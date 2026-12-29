@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
-public import TauCeti.AlgebraicGeometry.Frobenius.Partial.FiberProduct
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
+public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
@@ -84,57 +84,31 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 namespace GlobalShtuka
 
-/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`, which is
-`Over.pullbackLeftHom S.hom i` without its structure over `S`. -/
--- Exposed, since the restriction of the stack of shtukas is along `Over.pullbackLeftHom S.hom i`.
--- The lemmas below are, by this definition, those on `Over.pullbackLeftHom`.
-@[expose]
-def levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
+/-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. It abbreviates
+`Over.pullbackLeftMap S.hom i`, with target written as `pullback S.hom f`. -/
+abbrev levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
     pullback S.hom N.hom ⟶ pullback S.hom f :=
-  (Over.pullbackLeftHom S.hom i).left
-
-/-- The morphism `id_S × i` is the identity on the first factor. -/
-@[reassoc (attr := simp)]
-lemma levelMap_fst (i : N ⟶ Over.mk f) :
-    levelMap S i ≫ pullback.fst S.hom f = pullback.fst S.hom N.hom :=
-  Over.w (Over.pullbackLeftHom S.hom i)
-
-/-- The morphism `id_S × i` is `i` on the second factor. -/
-@[reassoc (attr := simp)]
-lemma levelMap_snd (i : N ⟶ Over.mk f) :
-    levelMap S i ≫ pullback.snd S.hom f = pullback.snd S.hom N.hom ≫ i.left := by
-  rw [levelMap, Over.pullbackLeftHom_left]
-  exact Over.pullbackLeftMap_snd S.hom i
-
-/-- The morphism `id_S × 𝟙` is the identity. -/
-@[simp]
-lemma levelMap_id : levelMap (f := N.hom) S (𝟙 N) = 𝟙 _ :=
-  congrArg Over.Hom.left (Over.pullbackLeftHom_id S.hom N)
-
-/-- The morphisms `id_S × i` are compatible with composition. -/
-lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
-    levelMap S u ≫ levelMap S i = levelMap S i' := by
-  subst hu
-  exact congrArg Over.Hom.left (Over.pullbackLeftHom_comp S.hom u i).symm
+  Over.pullbackLeftMap S.hom i
 
 /-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
 lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
     levelMap S' i ≫ baseChangeMap f ψ = baseChangeMap N.hom ψ ≫ levelMap S i := by
-  apply pullback.hom_ext <;> simp
+  apply pullback.hom_ext <;> simp [levelMap, Over.pullbackLeftMap_def]
 
 /-- The partial Frobenius endomorphisms `Frob_S × id` commute with `id_S × i`. -/
 lemma partialFrobenius_comp_levelMap (ha : Nat.card k = p ^ a) (i : N ⟶ Over.mk f) :
     partialFrobenius (IsPullback.of_hasPullback S.hom N.hom).flip ha ≫ levelMap S i =
       levelMap S i ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha := by
   have h : levelMap S i = pullback.mapSnd S.hom f N.hom i.left (Over.w i) :=
-    pullback.hom_ext (by simp) (by simp)
+    pullback.hom_ext (by simp [levelMap, Over.pullbackLeftMap_def])
+      (by simp [levelMap, Over.pullbackLeftMap_def])
   rw [h, partialFrobenius_comp_mapSnd]
 
 end GlobalShtuka
 
 section LegsAvoid
 
-open GlobalShtuka (levelMap levelMap_snd levelMap_comp levelMap_comp_baseChangeMap)
+open GlobalShtuka (levelMap levelMap_comp_baseChangeMap)
 
 /-- The legs `x` **avoid** `i : N ⟶ X` if all the modifications of a shtuka with legs `x` are
 defined on the image of `S × N` in `S × X`. For separated `X` this says that the images of the legs
@@ -160,21 +134,22 @@ theorem legsAvoid_iff_disjoint [IsSeparated f] {i : N ⟶ Over.mk f} :
       pullback.lift (pullback.fst _ _) (pullback.snd _ _) (by
         rw [← Over.w (x b), ← Over.w i, ← pullback.condition_assoc])
     have hl : l ≫ levelMap S i = pullback.fst _ _ ≫ graphSection (x b) :=
-      pullback.hom_ext (by simp [l]) (by simp [l, pullback.condition])
+      pullback.hom_ext (by simp [l, levelMap, Over.pullbackLeftMap_def])
+        (by simp [l, levelMap, Over.pullbackLeftMap_def, pullback.condition])
     refine mem_legsCompl_iff.mp (h (c b) (x := l w) trivial) b rfl
       ⟨pullback.fst (x b).left i.left w, ?_⟩
     exact congr($hl.symm w)
   · rintro h j z -
     refine mem_legsCompl_iff.mpr fun b _ ⟨s, hs⟩ ↦ h b ⟨s, rfl⟩ ⟨pullback.snd S.hom N.hom z, ?_⟩
     have h₁ : pullback.snd S.hom f (levelMap S i z) = i.left (pullback.snd S.hom N.hom z) :=
-      congr($(levelMap_snd i) z)
+      congr($(Over.pullbackLeftMap_snd S.hom i) z)
     rw [← h₁, ← hs]
     exact congr($(graphSection_snd (x b)) s)
 
 /-- If the legs avoid `N`, they avoid every `N'` over `N`. -/
 theorem LegsAvoid.comp {i : N ⟶ Over.mk f} (h : LegsAvoid c x i) (u : N' ⟶ N) :
     LegsAvoid c x (u ≫ i) := fun j ↦ by
-  rw [← levelMap_comp rfl, Scheme.Hom.comp_preimage, legsAvoid_iff.mp h j,
+  rw [levelMap, Over.pullbackLeftMap_comp, Scheme.Hom.comp_preimage, legsAvoid_iff.mp h j,
     Scheme.Hom.preimage_top]
 
 /-- If there are no legs, they avoid every `N`. -/
@@ -241,7 +216,7 @@ def restrictLevelComp (h : LegsAvoid c x i) (u : N' ⟶ N) {i' : N' ⟶ Over.mk 
     (h' : LegsAvoid c x i') :
     restrictLevel (ha := ha) (n := n) i h ⋙ restrictLevel (f := N.hom) u (.of_isEmpty _ _ _) ≅
       restrictLevel i' h' :=
-  pullbackCompIsoOfEq _ (levelMap_comp hu) _
+  pullbackCompIsoOfEq _ ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu)) _
 
 /-! On bundles, `restrictLevelComp` is the comparison of the pullback along `id_S × i'` with the
 successive pullbacks along `id_S × i` and `id_S × u`. -/
@@ -249,15 +224,17 @@ successive pullbacks along `id_S × i` and `id_S × u`. -/
 @[simp] theorem restrictLevelComp_hom_app_hom_hom_app (h : LegsAvoid c x i) (u : N' ⟶ N)
     {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') (E : GlobalShtuka ha c n x)
     (j : Fin (m + 1)) : ((restrictLevelComp h u hu h').hom.app E).hom.hom.app j =
-      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).hom.app
-        (E.chain.bundle j).obj :=
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+        ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu))).hom.app
+          (E.chain.bundle j).obj :=
   pullbackCompIsoOfEq_hom_app_hom_hom_app _ _ _ E j
 
 @[simp] theorem restrictLevelComp_inv_app_hom_hom_app (h : LegsAvoid c x i) (u : N' ⟶ N)
     {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') (E : GlobalShtuka ha c n x)
     (j : Fin (m + 1)) : ((restrictLevelComp h u hu h').inv.app E).hom.hom.app j =
-      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).inv.app
-        (E.chain.bundle j).obj :=
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+        ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu))).inv.app
+          (E.chain.bundle j).obj :=
   pullbackCompIsoOfEq_inv_app_hom_hom_app _ _ _ E j
 
 /-- Restriction of shtukas to `N` commutes with base change along `ψ : S' ⟶ S`. -/
@@ -416,7 +393,8 @@ trivializations. -/
 @[simp] theorem trivialization_restrict_hom (φ : LevelStructure h E) (u : N' ⟶ N)
     {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') (j : Fin (m + 1)) :
     (trivialization (φ.restrict u hu h') j).hom =
-      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).inv.app
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+        ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu))).inv.app
           (E.chain.bundle j).obj ≫
         (FiniteLocallyFreeSheaf.pullback (levelMap S u)).map (trivialization φ j).hom ≫
           (pullbackFreeIso (levelMap S u) _).hom := by
@@ -431,10 +409,12 @@ trivializations. -/
     (trivialization (φ.restrict u hu h') j).inv =
       (pullbackFreeIso (levelMap S u) _).inv ≫
         (FiniteLocallyFreeSheaf.pullback (levelMap S u)).map (trivialization φ j).inv ≫
-          (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).hom.app
+          (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+            ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu))).hom.app
             (E.chain.bundle j).obj :=
   (congrArg Iso.inv (Iso.ext
-    (β := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp hu)).symm.app
+    (β := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+        ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu))).symm.app
         (E.chain.bundle j).obj ≪≫
       (FiniteLocallyFreeSheaf.pullback (levelMap S u)).mapIso (trivialization φ j) ≪≫
         pullbackFreeIso _ _)
@@ -485,7 +465,8 @@ shtukas. -/
     (h' : LegsAvoid c x i') :
     restrict (E := E) ((restrictLevel i h).mapIso e ≪≫ φ) u hu h' =
       (restrictLevel i' h').mapIso e ≪≫ φ.restrict u hu h' := by
-  have hn := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (levelMap_comp (S := S) hu)).inv.naturality
+  have hn := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq
+    ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu))).inv.naturality
     (e.hom.hom.hom.app 0)
   simp only [Functor.comp_map] at hn
   refine ext_of_trivialization 0 (Iso.ext ?_)
@@ -518,7 +499,7 @@ shtukas. -/
   refine ext_of_trivialization 0 (Iso.ext ?_)
   simp only [trivialization_restrict_hom]
   exact FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_inv_app_comp_map_comp_pullbackFreeIso_hom
-    (levelMap_comp (f := N.hom) rfl) _ _ _ _
+    (Over.pullbackLeftMap_comp S.hom v u).symm _ _ _ _
 
 /-- Restricting a level structure along the identity of `N` does not change it. -/
 @[simp] theorem restrict_id (φ : LevelStructure h E) (hi : 𝟙 N ≫ i = i) :
@@ -526,7 +507,7 @@ shtukas. -/
   -- Restriction along `𝟙 N` is idempotent, and it is injective, since `id_S × 𝟙 N` is an
   -- isomorphism.
   have : IsIso (levelMap (f := N.hom) S (𝟙 N)) := by
-    rw [levelMap_id]
+    rw [levelMap, Over.pullbackLeftMap_id]
     infer_instance
   have hφ : (φ.restrict (𝟙 N) hi h).restrict (𝟙 N) hi h = φ.restrict (𝟙 N) hi h := by
     simp only [restrict_restrict, Category.comp_id]
@@ -544,7 +525,9 @@ theorem restrict_baseChange (φ : LevelStructure h E) (ψ : S' ⟶ S)
   have h₀ :=
     FiniteLocallyFreeSheaf.pullback_map_pullbackCompIsoOfCommSq_comp_pullbackFreeIso_hom_of_comp_eq
       ⟨levelMap_comp_baseChangeMap i ψ⟩ ⟨levelMap_comp_baseChangeMap i' ψ⟩
-      ⟨levelMap_comp_baseChangeMap (f := N.hom) u ψ⟩ (levelMap_comp hu) (levelMap_comp hu)
+      ⟨levelMap_comp_baseChangeMap (f := N.hom) u ψ⟩
+      ((Over.pullbackLeftMap_comp S'.hom u i).symm.trans (congrArg _ hu))
+      ((Over.pullbackLeftMap_comp S.hom u i).symm.trans (congrArg _ hu))
       (trivialization φ 0).hom
   refine ext_of_trivialization 0 (Iso.ext ?_)
   simp only [trivialization_restrict_hom, trivialization_baseChange_hom]
@@ -667,7 +650,7 @@ with the pullback of `A` to `Spec Ω × N`. -/
         (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =
       u.left.appTop ≫ (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N'.hom).appTop := by
     rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop]
-    exact congrArg Scheme.Hom.appTop (levelMap_snd u)
+    exact congrArg Scheme.Hom.appTop (Over.pullbackLeftMap_snd _ u)
   -- Pulling `A` back to `Spec Ω × N` and then to `Spec Ω × N'` is pulling it back to `N'` first.
   have hA : ((A.val.map (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop).submatrix
         ULift.down.{u} ULift.down.{u}).map (levelMap (Over.mk (Spec.algebraMap k Ω)) u).appTop =

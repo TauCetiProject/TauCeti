@@ -59,7 +59,7 @@ public section
 open CategoryTheory Limits Opposite Bicategory
 open scoped Pseudofunctor.StrongTrans
 
-universe u₀ v₀ u' v' w w' u
+universe w w' u
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -72,63 +72,6 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S : Over (Spec (.of k))}
   {I : Type w} [Fintype I] {m : ℕ}
 
-section Formal
-
-/-! The Frobenius isomorphisms of a restricted shtuka and of the trivial shtuka, for a chain of
-objects of an arbitrary pseudofunctor `M` with an endomorphism `φ` in place of the Frobenius
-twist. -/
-
-open Stack
-
-variable {C : Type u₀} [Category.{v₀} C] {M M' : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', max u' v'}}
-  {R R' : Fin m → LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', max u' v'}} {T : LocallyDiscrete Cᵒᵖ}
-
-private lemma structureIso_map_isoChain_map_hom {r : ∀ j, M ⟶ R j} {r' : ∀ j, M' ⟶ R' j}
-    (a : M ⟶ M') (b : ∀ j, R j ⟶ R' j) (κ : ∀ j, r j ≫ b j ≅ a ≫ r' j) (φ : M ⟶ M) (φ' : M' ⟶ M')
-    (e : φ ≫ a ≅ a ≫ φ')
-    (z : (isoInserter.{u', v'} (isoChain.proj.{u', v'} r 0 ≫ φ)
-      (isoChain.proj.{u', v'} r (Fin.last m))).obj T) :
-    (isoInserter.structureIso.{u', v'} (((isoInserter.map.{u', v'} (isoChain.map a b κ) a
-      (α_ _ _ _ ≪≫ whiskerLeftIso _ e ≪≫ (α_ _ _ _).symm ≪≫
-        whiskerRightIso (isoChain.mapCompProj a b κ 0).symm φ' ≪≫ α_ _ _ _)
-      (isoChain.mapCompProj a b κ (Fin.last m)).symm).app T).toFunctor.obj z)).hom =
-    (e.inv.as.app T).toNatTrans.app (((isoChain.proj.{u', v'} r 0).app T).toFunctor.obj
-        (((isoInserter.forget.{u', v'} _ _).app T).toFunctor.obj z)) ≫
-      (a.app T).toFunctor.map (isoInserter.structureIso.{u', v'} z).hom := by
-  refine (isoInserter.structureIso_map_app_obj_hom.{u', v'} _ _ _ _ z).trans ?_
-  have key {D D' : Type _} [Category D] [Category D'] (G : D ⥤ D') {A : D} {B B' : D'} {g : A ⟶ A}
-      (hg : g = 𝟙 A) (x : G.obj A ⟶ B) (y : B ⟶ B') {g' : B' ⟶ B'} (hg' : g' = 𝟙 B') :
-      ((((𝟙 _ ≫ G.map g) ≫ 𝟙 _) ≫ x) ≫ 𝟙 _) ≫ y ≫ g' = x ≫ y := by
-    simp [hg, hg']
-  -- The associators and the comparisons `mapCompProj` have identities as components.
-  exact key (φ'.app T).toFunctor
-    congr($(isoChain.mapCompProj_hom_as_app a b κ 0 T).toNatTrans.app _) _ _
-    congr($(isoChain.mapCompProj_inv_as_app a b κ (Fin.last m) T).toNatTrans.app _)
-
-private lemma structureIso_lift_isoChain_lift_hom {K : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', max u' v'}}
-    (r : ∀ j, M ⟶ R j) (o : K ⟶ M) (φ : M ⟶ M) (e : o ≫ φ ≅ o) (z : K.obj T) :
-    (isoInserter.structureIso.{u', v'} (((isoInserter.lift.{u', v'}
-      (isoChain.proj.{u', v'} r 0 ≫ φ) (isoChain.proj.{u', v'} r (Fin.last m))
-      (isoChain.lift.{u', v'} r (fun _ ↦ o) fun _ ↦ Iso.refl _)
-      ((α_ _ _ _).symm ≪≫ whiskerRightIso
-          (isoChain.liftCompProj.{u', v'} r (fun _ ↦ o) (fun _ ↦ Iso.refl _) 0) φ ≪≫ e ≪≫
-        (isoChain.liftCompProj.{u', v'} r (fun _ ↦ o) (fun _ ↦ Iso.refl _)
-          (Fin.last m)).symm)).app T).toFunctor.obj z)).hom =
-      (e.hom.as.app T).toNatTrans.app z := by
-  refine (isoInserter.structureIso_lift_app_obj_hom.{u', v'} _ _ _ _ _ z).trans ?_
-  have key {D D' : Type _} [Category D] [Category D'] (G : D ⥤ D') {A : D} {B : D'} {g : A ⟶ A}
-      (hg : g = 𝟙 A) (x : G.obj A ⟶ B) {g' : B ⟶ B} (hg' : g' = 𝟙 B) :
-      𝟙 _ ≫ G.map g ≫ x ≫ g' = x := by
-    simp [hg, hg']
-  -- The associator and the comparisons `liftCompProj` have identities as components.
-  exact key (φ.app T).toFunctor
-    congr($(isoChain.liftCompProj_hom_as_app.{u', v'} r (fun _ ↦ o) (fun _ ↦ Iso.refl _) 0
-      T).toNatTrans.app z) _
-    congr($(isoChain.liftCompProj_inv_as_app.{u', v'} r (fun _ ↦ o) (fun _ ↦ Iso.refl _)
-      (Fin.last m) T).toNatTrans.app z)
-
-end Formal
-
 namespace shtukaStack
 
 variable (ha : Nat.card k = p ^ a) (n : ℕ)
@@ -137,7 +80,7 @@ section Restrict
 
 variable {c : I → Fin m} {x : I → (S ⟶ Over.mk f)} {J : Type w'} [Fintype J] {c' : J → Fin m}
   {N : Over (Spec (.of k))} (i : N ⟶ Over.mk f) {x' : J → (S ⟶ Over.mk N.hom)}
-  (h : ∀ j, legsCompl c' x' j ≤ GlobalShtuka.levelMap S i ⁻¹ᵁ legsCompl c x j)
+  (h : ∀ j, legsCompl c' x' j ≤ (Over.pullbackLeftHom S.hom i).left ⁻¹ᵁ legsCompl c x j)
 
 -- The bodies of `restrict` and `trivial` are exposed so that the lemmas about points of
 -- iso-inserters and of stacks of chains apply to them.
@@ -182,8 +125,22 @@ lemma structureIso_restrict_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ
           (((bundle ha c n x 0).app T).toFunctor.obj z) ≫
         ((Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i)).app T).toFunctor.map
           (Stack.isoInserter.structureIso.{u + 1, u} z).hom :=
-  -- `restrict` is by definition the morphism of iso-inserters in the formal lemma.
-  structureIso_map_isoChain_map_hom.{u + 1, u, u + 1, u} _ _ _ _ _ _ z
+  -- `restrict` is by definition the morphism of iso-inserters in the lemma.
+  Stack.isoChain.structureIso_map_map_app_obj_hom.{u + 1, u} _ _ _ _ _ _ z
+
+/-- The inverse of the Frobenius isomorphism of the restriction of a shtuka, as in
+`structureIso_restrict_app_obj_hom`. -/
+@[simp]
+lemma structureIso_restrict_app_obj_inv (T : LocallyDiscrete (Over S.left)ᵒᵖ)
+    (z : (shtukaStack ha c n x).obj T) :
+    (Stack.isoInserter.structureIso.{u + 1, u}
+        (((restrict ha n i h).app T).toFunctor.obj z)).inv =
+      ((Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i)).app T).toFunctor.map
+          (Stack.isoInserter.structureIso.{u + 1, u} z).inv ≫
+        ((vectorBundleStack.frobeniusRestrictIso S ha n i).hom.as.app T).toNatTrans.app
+          (((bundle ha c n x 0).app T).toFunctor.obj z) :=
+  -- As for `structureIso_restrict_app_obj_hom`.
+  Stack.isoChain.structureIso_map_map_app_obj_inv.{u + 1, u} _ _ _ _ _ _ z
 
 end Restrict
 
@@ -240,6 +197,24 @@ lemma bundle_app_obj_trivialChain_app_obj (j : Fin (m + 1)) (T : LocallyDiscrete
       Descent.freeVectorBundle n (((Over.fiberProduct S.left).obj
         (Over.mk (pullback.fst S.hom f))).obj T.as.unop) := (rfl)
 
+/-- The modifications of the trivial chain are identities. -/
+@[simp]
+lemma stepIso_trivialChain_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) (j : Fin m) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((trivialChain n c x).app T).toFunctor.obj z) j).hom =
+      𝟙 _ :=
+  -- `trivialChain` is by definition the morphism `isoChain.lift` given by identities.
+  Stack.isoChain.stepIso_lift_app_obj_hom.{u + 1, u} _ _ _ T z j
+
+/-- The inverses of the modifications of the trivial chain are identities. -/
+@[simp]
+lemma stepIso_trivialChain_app_obj_inv (T : LocallyDiscrete (Over S.left)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) (j : Fin m) :
+    (Stack.isoChain.stepIso.{u + 1, u} (((trivialChain n c x).app T).toFunctor.obj z) j).inv =
+      𝟙 _ :=
+  -- As for `stepIso_trivialChain_app_obj_hom`.
+  Stack.isoChain.stepIso_lift_app_obj_inv.{u + 1, u} _ _ _ T z j
+
 /-- The Frobenius isomorphism of the trivial shtuka is the identification of the Frobenius twist
 of the free bundle with the free bundle. -/
 @[simp]
@@ -249,7 +224,18 @@ lemma structureIso_trivial_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ)
         (((trivial ha n c x).app T).toFunctor.obj z)).hom =
       ((vectorBundleStack.freePointFrobeniusIso f S ha n).hom.as.app T).toNatTrans.app z :=
   -- As for `structureIso_restrict_app_obj_hom`, by the definition of `trivial`.
-  structureIso_lift_isoChain_lift_hom.{u + 1, u, u + 1, u} _ _ _ _ z
+  Stack.isoChain.structureIso_lift_lift_app_obj_hom.{u + 1, u} _ _ _ _ z
+
+/-- The inverse of the Frobenius isomorphism of the trivial shtuka, as in
+`structureIso_trivial_app_obj_hom`. -/
+@[simp]
+lemma structureIso_trivial_app_obj_inv (T : LocallyDiscrete (Over S.left)ᵒᵖ)
+    (z : (Stack.terminal.{u + 1, u} (C := Over S.left)).obj T) :
+    (Stack.isoInserter.structureIso.{u + 1, u}
+        (((trivial ha n c x).app T).toFunctor.obj z)).inv =
+      ((vectorBundleStack.freePointFrobeniusIso f S ha n).inv.as.app T).toNatTrans.app z :=
+  -- As for `structureIso_restrict_app_obj_hom`, by the definition of `trivial`.
+  Stack.isoChain.structureIso_lift_lift_app_obj_inv.{u + 1, u} _ _ _ _ z
 
 end Trivial
 
@@ -267,7 +253,9 @@ abbrev shtukaStack.restrictLevel :
     shtukaStack ha c n x ⟶
       shtukaStack ha (PEmpty.elim : PEmpty.{1} → Fin m) n
         (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom)) :=
-  shtukaStack.restrict ha n i fun j ↦ le_top.trans (legsAvoid_iff.mp h j).ge
+  shtukaStack.restrict ha n i fun j ↦ le_top.trans (by
+    rw [Over.pullbackLeftHom_left]
+    exact (legsAvoid_iff.mp h j).ge)
 
 /-- The **stack of global shtukas with full level structure** along `i : N ⟶ X`, for legs which
 avoid `N`. It classifies the shtukas of `shtukaStack ha c n x` with an isomorphism of their
