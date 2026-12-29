@@ -182,7 +182,6 @@ noncomputable def lineHomologyEquiv :
     bijective_toSpanSingleton_lineHomologyClass
 
 /-- The marked homology equivalence sends `k` to `k` times the line class. -/
-@[simp]
 theorem lineHomologyEquiv_apply (k : ℤ) :
     lineHomologyEquiv k = k • lineHomologyClass 1 := by
   rw [lineHomologyEquiv, LinearEquiv.ofBijective_apply]
@@ -213,7 +212,6 @@ theorem intersectionForm_lineHomologyEquiv_complexOrientation
 
 /-- In the same line-class coordinates, reversing the complex orientation negates the
 intersection form of `CP²`. -/
-@[simp]
 theorem intersectionForm_lineHomologyEquiv_oppositeOrientation
     (hE : finrank ℝ (Fin 2 → ℂ) = 4) (k l : ℤ) :
     (-projectivePlaneHomologicalOrientation).intersectionForm hE rfl
