@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.RamificationInertia.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 
 /-!
@@ -25,7 +26,8 @@ basis, is treated in `TauCeti.RingTheory.DiscreteValuationRing.TotallyRamified`.
 ## Main results
 
 * `TauCeti.IsDiscreteValuationRing.span_range_pow_mul_eq_top`: if the residue classes of the `y j`
-  span `l` over `k`, then the products `ϖ ^ i * y j` with `i < e` span `S` over `R`.
+  span `l` over `k`, then the products `ϖ ^ i * y j` with `i < e` span `S` over `R`. Here `R` can be
+  any local ring over which `S` is finite.
 * `TauCeti.IsDiscreteValuationRing.exists_basis_pow_mul`: if they form a basis, then so do the
   products.
 * `TauCeti.IsDiscreteValuationRing.residue_basis_pow_mul_repr`: the coordinates on the block `i = 0`
@@ -42,49 +44,60 @@ open IsLocalRing Module
 
 namespace TauCeti.IsDiscreteValuationRing
 
-variable {R S : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-  [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
-  [Module.Free R S] [Module.Finite R S]
+section Span
 
-/-- Let `ϖ` be a uniformizer of `S` and `e` the ramification index of `S` over `R`. If the residue
-classes of finitely many elements `y j` of `S` span the residue field of `S` over that of `R`, then
+variable {R S : Type*} [CommRing R] [IsLocalRing R] [CommRing S] [IsDomain S]
+  [IsDiscreteValuationRing S] [Algebra R S] [IsLocalHom (algebraMap R S)] [Module.Finite R S]
+
+/-- Let `R` be a local ring and `S` a discrete valuation ring that is finite over `R`. Let `ϖ` be a
+uniformizer of `S` and `e` the ramification index of `S` over `R`. If the residue classes of
+elements `y j` of `S` span the residue field of `S` over that of `R`, then
 the products `ϖ ^ i * y j` with `i < e` span `S` over `R`. -/
-theorem span_range_pow_mul_eq_top {ι : Type*} [Finite ι] {ϖ : S} (hϖ : Irreducible ϖ) {y : ι → S}
+theorem span_range_pow_mul_eq_top {ι : Type*} {ϖ : S} (hϖ : Irreducible ϖ) {y : ι → S}
     (hy : Submodule.span (ResidueField R) (Set.range (residue S ∘ y)) = ⊤) :
     Submodule.span R (Set.range fun p : Fin ((maximalIdeal S).ramificationIdx R) × ι ↦
       ϖ ^ (p.1 : ℕ) * y p.2) = ⊤ := by
-  have := Fintype.ofFinite ι
   set e := (maximalIdeal S).ramificationIdx R
   set N := Submodule.span R (Set.range fun p : Fin e × ι ↦ ϖ ^ (p.1 : ℕ) * y p.2)
   -- Every element of `S` is, modulo `ϖ`, a combination of the `y j` with coefficients in `R`.
-  have hstep (s : S) : ∃ c : ι → R, ϖ ∣ s - ∑ j, c j • y j := by
-    obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun (ResidueField R)).1
-      (hy.ge (Submodule.mem_top (x := residue S s)))
-    choose c' hc' using fun j ↦ residue_surjective (c j)
-    refine ⟨c', ?_⟩
-    rw [← Ideal.mem_span_singleton, ← hϖ.maximalIdeal_eq, ← residue_eq_zero_iff, map_sub, ← hc,
-      map_sum, sub_eq_zero]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← hc', Algebra.smul_def, Algebra.smul_def, map_mul, ResidueField.algebraMap_residue,
-      Function.comp_apply]
+  have hstep (s : S) : ∃ z ∈ Submodule.span R (Set.range y), ϖ ∣ s - z := by
+    let ρ : S →ₗ[R] ResidueField S := (IsScalarTower.toAlgHom R S (ResidueField S)).toLinearMap
+    have hρ (s : S) : ρ s = residue S s := by simp [ρ]
+    have hs : residue S s ∈ (Submodule.span R (Set.range y)).map ρ := by
+      rw [Submodule.map_span, ← Set.range_comp, show ρ ∘ y = residue S ∘ y from funext fun _ ↦ hρ _,
+        ← Submodule.restrictScalars_span R (ResidueField R) residue_surjective, hy]
+      exact Submodule.mem_top
+    obtain ⟨z, hz, hzs⟩ := hs
+    exact ⟨z, hz, (hϖ.residue_eq_zero_iff_dvd _).mp (by rw [map_sub, ← hzs, hρ, sub_self])⟩
   -- Hence `ϖ ^ i S ⊆ N + ϖ ^ (i + 1) S` for `i < e`, and `S = N + ϖ ^ e S = N + 𝔪_R S`.
   have hpow (n : ℕ) (hn : n ≤ e) (s : S) : ∃ x ∈ N, ϖ ^ n ∣ s - x := by
     induction n with
     | zero => exact ⟨0, N.zero_mem, by simp⟩
     | succ n ih =>
       obtain ⟨x, hx, r, hr⟩ := ih (by omega)
-      obtain ⟨c, r', hr'⟩ := hstep r
-      refine ⟨x + ϖ ^ n * ∑ j, c j • y j, add_mem hx ?_, r', ?_⟩
-      · rw [Finset.mul_sum]
-        refine sum_mem fun j _ ↦ ?_
-        rw [mul_smul_comm]
-        exact N.smul_mem _ (Submodule.subset_span ⟨(⟨n, hn⟩, j), rfl⟩)
-      · linear_combination hr + ϖ ^ n * hr'
+      obtain ⟨z, hz, r', hr'⟩ := hstep r
+      have hN : Submodule.span R (Set.range y) ≤ N.comap (LinearMap.mulLeft R (ϖ ^ n)) := by
+        rw [Submodule.span_le]
+        rintro _ ⟨j, rfl⟩
+        exact Submodule.subset_span ⟨(⟨n, hn⟩, j), rfl⟩
+      exact ⟨x + ϖ ^ n * z, add_mem hx (hN hz), r', by linear_combination hr + ϖ ^ n * hr'⟩
   refine top_le_iff.1 (Submodule.le_of_le_smul_of_le_jacobson (I := maximalIdeal R)
     Module.Finite.fg_top (IsLocalRing.ringJacobson_eq_maximalIdeal R).ge fun s _ ↦ ?_)
+  -- The zero ideal of `S` lies over a prime strictly below `𝔪_R`, so `𝔪_R S ≠ 0`.
+  have h : (maximalIdeal R).map (algebraMap R S) ≠ ⊥ := fun h ↦
+    (Ideal.IsIntegral.under_lt_under (R := R) (bot_lt_iff_ne_bot.mpr
+      (IsDiscreteValuationRing.not_a_field S))).not_ge <|
+        (le_maximalIdeal Ideal.IsPrime.ne_top').trans (Ideal.map_le_iff_le_comap.mp h.le)
   obtain ⟨x, hx, hs⟩ := hpow e le_rfl s
-  rw [Ideal.smul_top_eq_map, ← add_sub_cancel x s]
-  exact Submodule.add_mem_sup hx (by simpa [mem_map_maximalIdeal_iff hϖ] using hs)
+  rw [Ideal.smul_top_eq_map, ← add_sub_cancel x s, map_maximalIdeal_eq_pow_ramificationIdx h,
+    ← hϖ.span_pow_eq_maximalIdeal_pow]
+  exact Submodule.add_mem_sup hx (by simpa [Ideal.mem_span_singleton] using hs)
+
+end Span
+
+variable {R S : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  [CommRing S] [IsDomain S] [IsDiscreteValuationRing S] [Algebra R S]
+  [Module.Free R S] [Module.Finite R S]
 
 /-- **An integral basis.** Let `ϖ` be a uniformizer of `S` and `e` the ramification index of `S`
 over `R`. If the residue classes of the elements `y j` of `S` form a basis of the residue field of

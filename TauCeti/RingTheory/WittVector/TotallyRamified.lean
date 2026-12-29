@@ -116,7 +116,9 @@ noncomputable def powerBasisOfIrreducible {π : O} (hπ : Irreducible π) :
       (hres (residue O s)).imp fun _ hr ↦ residue_eq_residue_iff.1 hr.symm
   have hres' := surjective_algebraMap_residueField_iff.2 hres
   have : Module.Finite (WittVector p κ) O := by
-    refine IsDiscreteValuationRing.finite_of_isPrecomplete hres' fun h ↦ hp ?_
+    have : Module.Finite (ResidueField (WittVector p κ)) (ResidueField O) :=
+      .of_surjective (Algebra.linearMap _ _) hres'
+    refine IsDiscreteValuationRing.finite_of_isPrecomplete fun h ↦ hp ?_
     simpa [(_root_.WittVector.irreducible p).maximalIdeal_eq, Ideal.map_span] using h
   IsDiscreteValuationRing.powerBasisOfIrreducible hres' hπ
 

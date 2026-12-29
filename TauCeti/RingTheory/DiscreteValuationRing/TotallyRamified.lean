@@ -11,11 +11,13 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.RamificationInertia.Ramification
+import Mathlib.RingTheory.LocalRing.Length
+import Mathlib.RingTheory.OrderOfVanishing.Basic
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Algebra.Ring.Units
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
-import TauCeti.RingTheory.LocalRing.Monogenic
+import TauCeti.RingTheory.DiscreteValuationRing.IntegralBasis
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
@@ -45,7 +47,8 @@ smaller than `e = v_A(ϖ)`. This makes the powers linearly independent over `R`,
 polynomial of degree `e` with unit leading coefficient vanishing at `π` an Eisenstein
 polynomial. Finiteness of `A` over `R` enters only through Nakayama's lemma, to pass from
 `A = R + R π + ⋯ + R π ^ (e - 1) + ϖ A`, which follows from the residue fields agreeing, to the
-spanning statement. Over a complete `R`, Nakayama's lemma for complete rings gives finiteness.
+spanning statement. Over a complete `R`, Nakayama's lemma for complete rings gives finiteness, more
+generally whenever the residue field of `A` is finite over that of `R`.
 
 ## Main results
 
@@ -54,8 +57,8 @@ spanning statement. Over a complete `R`, Nakayama's lemma for complete rings giv
 * `TauCeti.IsDiscreteValuationRing.linearIndependent_pow`: they are linearly independent over `R`.
 * `TauCeti.IsDiscreteValuationRing.isEisensteinAt_of_aeval_eq_zero`: a polynomial of degree `e`
   with unit leading coefficient and root `π` is Eisenstein.
-* `TauCeti.IsDiscreteValuationRing.finite_of_isPrecomplete`: over a complete `R` with the same
-  residue field, `A` is finite.
+* `TauCeti.IsDiscreteValuationRing.finite_of_isPrecomplete`: over a complete local ring `R`
+  whose maximal ideal does not map to zero, `A` is finite if the residue extension is finite.
 * `TauCeti.IsDiscreteValuationRing.span_pow_eq_top`: if `A` is finite over `R` with the same residue
   field, they span `A`. Here `R` can be any local ring.
 * `TauCeti.IsDiscreteValuationRing.powerBasisOfIrreducible`: the power basis of `A` over `R`
@@ -206,49 +209,46 @@ section Generation
 
 variable {R A : Type*} [CommRing R] [IsLocalRing R] [CommRing A] [IsDomain A]
   [_root_.IsDiscreteValuationRing A] [Algebra R A] [IsLocalHom (algebraMap R A)]
-  (hres : Function.Surjective (algebraMap (ResidueField R) (ResidueField A)))
-include hres
 
-/-- If `A` has the residue field of `R` and `𝔪_R A = (π ^ n)` for a uniformizer `π` of `A`, then
-`1, π, …, π ^ (n - 1)` span `A` over `R` modulo `𝔪_R A`. -/
-private theorem top_le_span_pow_sup_smul_top {π : A} (hπ : Irreducible π) {n : ℕ}
-    (hn : (maximalIdeal R).map (algebraMap R A) = Ideal.span {π ^ n}) :
-    ⊤ ≤ Submodule.span R (Set.range fun i : Fin n => π ^ (i : ℕ)) ⊔
-      maximalIdeal R • (⊤ : Submodule R A) := by
-  intro x _
-  obtain ⟨y, hy, hxy⟩ := IsLocalRing.exists_mem_span_pow_sub_mem (I := ⊥)
-    (surjective_algebraMap_residueField_iff.1 hres) (by rw [bot_sup_eq, hπ.maximalIdeal_eq]) n x
-  refine Submodule.mem_sup.mpr ⟨y, hy, x - y, ?_, add_sub_cancel _ _⟩
-  rwa [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, hn, ← bot_sup_eq (Ideal.span _)]
-
-/-- Let `R` be a complete local ring and `A` a discrete valuation ring over `R` with the residue
-field of `R`. If the maximal ideal of `R` does not map to zero, then `A` is a finite `R`-module. -/
+/-- Let `R` be a complete local ring and `A` a discrete valuation ring over `R` whose residue field
+is finite over that of `R`. If the maximal ideal of `R` does not map to zero, then `A` is a finite
+`R`-module. -/
 theorem finite_of_isPrecomplete [IsPrecomplete (maximalIdeal R) R]
+    [Module.Finite (ResidueField R) (ResidueField A)]
     (h : (maximalIdeal R).map (algebraMap R A) ≠ ⊥) : Module.Finite R A := by
   obtain ⟨π, hπ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible A
   obtain ⟨n, hn⟩ := _root_.IsDiscreteValuationRing.ideal_eq_span_pow_irreducible h hπ
-  -- The classes of `1, π, …, π ^ (n - 1)` span `A / 𝔪_R A`.
-  have hspan := top_le_iff.mp (top_le_span_pow_sup_smul_top hres hπ hn)
-  rw [sup_comm, ← Submodule.map_mkQ_eq_top] at hspan
-  have : Module.Finite R (A ⧸ (maximalIdeal R • ⊤ : Submodule R A)) :=
-    ⟨hspan ▸ (Submodule.fg_span (Set.finite_range _)).map _⟩
+  -- `A / 𝔪_R A` has finite length over `A`, and so over `R`, as the residue extension is finite.
+  have hA : Module.length A (A ⧸ (maximalIdeal R).map (algebraMap R A)) ≠ ⊤ := by
+    rw [hn, Module.length_ne_top_iff]
+    exact isFiniteLength_quotient_span_singleton A
+      (mem_nonZeroDivisors_of_ne_zero (pow_ne_zero n hπ.ne_zero))
+  have hR : Module.length R (A ⧸ (maximalIdeal R).map (algebraMap R A)) ≠ ⊤ := by
+    rw [IsLocalRing.length_restrictScalars R A]
+    exact WithTop.mul_ne_top hA Module.length_ne_top
+  have := (isFiniteLength_iff_isNoetherian_isArtinian.mp (Module.length_ne_top_iff.mp hR)).1
+  have : Module.Finite R (A ⧸ (maximalIdeal R • ⊤ : Submodule R A)) := by
+    rw [Ideal.smul_top_eq_map]
+    exact .equiv (Submodule.Quotient.restrictScalarsEquiv R _).symm
   exact .of_finite_quotient_maximalIdeal_smul_top (S := A) A
 
 /-- **The powers of a uniformizer span.** Let `R` be a local ring and `A` a discrete valuation ring
 that is finite over `R` and has the residue field of `R`. Then the powers `1, π, …, π ^ (e - 1)` of
 a uniformizer `π` of `A` span `A` over `R`, where `e` is the ramification index of `A` over `R`. -/
-theorem span_pow_eq_top [Module.Finite R A] {π : A} (hπ : Irreducible π) :
+theorem span_pow_eq_top [Module.Finite R A]
+    (hres : Function.Surjective (algebraMap (ResidueField R) (ResidueField A)))
+    {π : A} (hπ : Irreducible π) :
     Submodule.span R
       (Set.range fun i : Fin ((maximalIdeal A).ramificationIdx R) => π ^ (i : ℕ)) = ⊤ := by
-  -- The zero ideal of `A` lies over a prime strictly below `𝔪_R`, so `𝔪_R A ≠ 0`.
-  have h : (maximalIdeal R).map (algebraMap R A) ≠ ⊥ := fun h ↦
-    (Ideal.IsIntegral.under_lt_under (R := R) (bot_lt_iff_ne_bot.mpr
-      (_root_.IsDiscreteValuationRing.not_a_field A))).not_ge <|
-        (le_maximalIdeal Ideal.IsPrime.ne_top').trans (Ideal.map_le_iff_le_comap.mp h.le)
-  have hn := (map_maximalIdeal_eq_pow_ramificationIdx h).trans
-    (hπ.span_pow_eq_maximalIdeal_pow _).symm
-  exact top_le_iff.mp (Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
-    (ringJacobson_eq_maximalIdeal R).ge (top_le_span_pow_sup_smul_top hres hπ hn))
+  have hone : Submodule.span (ResidueField R) (Set.range (residue A ∘ fun _ : Unit ↦ 1)) = ⊤ := by
+    refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
+    obtain ⟨r, rfl⟩ := hres x
+    simpa [Set.range_comp, Algebra.smul_def] using
+      Submodule.mem_span_singleton.mpr ⟨r, Algebra.smul_def r (1 : ResidueField A)⟩
+  rw [← span_range_pow_mul_eq_top hπ hone]
+  congr 1
+  ext x
+  simp
 
 end Generation
 
