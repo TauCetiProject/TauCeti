@@ -8,12 +8,16 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Analysis.Convex.Combination
 import Mathlib.Analysis.Convex.Segment
 import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 
 /-!
-# Convex hulls equal to the whole space
+# Dilates of convex hulls, and convex hulls equal to the whole space
+
+A combination of points of `s` with nonnegative weights of total `c` lies in the dilate
+`c • convexHull 𝕜 s`.
 
 The convex hull of the integers in an archimedean linearly ordered field is the whole field:
 every scalar `y` lies on the segment between an integer below `y` and an integer above it.
@@ -29,6 +33,8 @@ to have the whole space as convex hull, as Voronoi tessellations require.
 
 ## Main results
 
+* `Finset.sum_smul_mem_smul_convexHull`: a nonnegative combination of points of `s` lies in the
+  dilate of the convex hull of `s` by the total weight.
 * `TauCeti.convexHull_range_intCast`: the convex hull of the integers is the whole field.
 * `TauCeti.convexHull_eq_univ_iff`: in a nontrivial finite-dimensional real normed space, the
   convex hull of `A` is the whole space exactly when no nonzero continuous linear functional is
@@ -38,6 +44,25 @@ to have the whole space as convex hull, as Voronoi tessellations require.
 public section
 
 open Set Metric
+open scoped Pointwise
+
+/-- A combination of points of a nonempty set `s` with nonnegative weights lies in the dilate of the
+convex hull of `s` by the total weight. Points of weight zero need not lie in `s`. -/
+theorem Finset.sum_smul_mem_smul_convexHull {ι 𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {t : Finset ι} {x : ι → 𝕜} {z : ι → E}
+    {s : Set E} (hs : s.Nonempty) (hx : ∀ i ∈ t, 0 ≤ x i) (hxs : ∀ i ∈ t, x i ≠ 0 → z i ∈ s) :
+    ∑ i ∈ t, x i • z i ∈ (∑ i ∈ t, x i) • convexHull 𝕜 s := by
+  classical
+  obtain h | h := (Finset.sum_nonneg hx).eq_or_lt'
+  · rw [h, zero_smul_set (convexHull_nonempty_iff.2 hs), Set.mem_zero]
+    exact Finset.sum_eq_zero fun i hi ↦ by
+      rw [(Finset.sum_eq_zero_iff_of_nonneg hx).1 h i hi, zero_smul]
+  · refine ⟨t.centerMass x z, ?_, ?_⟩
+    · rw [← Finset.centerMass_filter_ne_zero]
+      refine Finset.centerMass_mem_convexHull _ (fun i hi ↦ hx i (Finset.mem_filter.1 hi).1) ?_
+        fun i hi ↦ hxs i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2
+      rwa [Finset.sum_filter_ne_zero]
+    · simp only [Finset.centerMass, smul_inv_smul₀ h.ne']
 
 namespace TauCeti
 

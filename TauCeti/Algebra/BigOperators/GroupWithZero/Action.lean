@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Data.Finset.NoncommProd
+import TauCeti.Algebra.BigOperators.Group.Finset.Extend
 
 /-!
 # Scalar multiplication in finite sums and noncommutative products
@@ -21,6 +22,8 @@ family that commutes pairwise on `s`, in a possibly noncommutative monoid.
   zero-weight terms may differ because a zero scalar acts by zero.
 * `Function.Injective.sum_smul_extend_zero`: a weighted sum of an extension by zero is the
   original sum with weights pulled back along the injection.
+* `Function.Injective.sum_extend_zero_smul`: a combination whose weights are an extension by zero is
+  the original combination of the vectors pulled back along the injection.
 * `Finset.smul_noncommProd`: `b ^ s.card • s.noncommProd f _ = s.noncommProd (b • f ·) _`.
 -/
 
@@ -69,3 +72,12 @@ theorem Function.Injective.sum_smul_extend_zero {ι κ R M : Type*} [Fintype ι]
   refine Fintype.sum_of_injective e he _ _ (fun j hj ↦ ?_) (fun i ↦ ?_)
   · simp [Function.extend_apply' _ _ _ hj]
   · rw [he.extend_apply]
+
+/-- A combination whose weights are extended by zero along an injection is the original combination
+of the vectors pulled back along the injection. -/
+theorem Function.Injective.sum_extend_zero_smul {ι κ R M : Type*} [Fintype ι] [Fintype κ]
+    [Zero R] [AddCommMonoid M] [SMulWithZero R M] {e : ι → κ} (he : Function.Injective e)
+    (x : ι → R) (g : κ → M) :
+    ∑ j, Function.extend e x 0 j • g j = ∑ i, x i • g (e i) :=
+  he.sum_comp_extend_zero_of_forall_mem (fun _ _ ↦ Finset.mem_univ _) (fun j a ↦ a • g j)
+    fun _ ↦ zero_smul R _

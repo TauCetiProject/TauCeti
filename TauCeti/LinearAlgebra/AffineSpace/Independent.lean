@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.Independent
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.FinCases
+import TauCeti.Algebra.BigOperators.Group.Finset.Extend
 
 /-!
 # Affine independence of small and coned families, and affine interpolation
@@ -18,6 +19,9 @@ import Mathlib.Tactic.FinCases
 * `AffineIndependent.eq_of_linearCombination_eq`: for an affinely independent family,
   `Finsupp.linearCombination` is injective on finitely supported weight families with the same
   total weight.
+* `AffineIndependent.eq_apply_of_sum_smul_eq`: the weights of a combination of points of an affinely
+  independent finite set `s` are determined by the point and the total weight, also when the points
+  are listed by an injective family that may contain points outside `s`.
 * `TauCeti.affineIndependent_iff_linearIndependent_vsub_vsub`: three points of an affine space
   are affinely independent iff the two vectors from the middle point to the outer points are
   linearly independent.
@@ -57,6 +61,18 @@ theorem AffineIndependent.eq_of_linearCombination_eq {p : ι → V} (hp : Affine
   by_cases hi : i ∈ (w₁ - w₂).support
   · exact hp.eq_zero_of_sum_eq_zero h0 h1 i hi
   · exact Finsupp.notMem_support_iff.1 hi
+
+/-- Barycentric coordinates with respect to an affinely independent finite set `s` are unique: if a
+combination of the points `p i` with weights supported on `s` agrees with a combination of the
+points of `s` with the same total weight, then the weights agree. -/
+theorem AffineIndependent.eq_apply_of_sum_smul_eq [Fintype ι] {s : Finset V}
+    (hs : AffineIndependent k ((↑) : s → V)) {p : ι → V} (hp : Function.Injective p) {x : ι → k}
+    {a : V → k} (hx : ∀ i, x i ≠ 0 → p i ∈ s) (hsum : ∑ i, x i = ∑ v ∈ s, a v)
+    (h : ∑ i, x i • p i = ∑ v ∈ s, a v • v) {i : ι} (hi : p i ∈ s) : x i = a (p i) := by
+  rw [← hs.eq_of_sum_eq_sum_subtype (w₁ := Function.extend p x 0) (w₂ := a) ?_ ?_ _ hi,
+    hp.extend_apply]
+  · rw [← hsum, hp.sum_comp_extend_zero_of_forall_mem hx (fun _ c ↦ c) fun _ ↦ rfl]
+  · rw [← h, hp.sum_comp_extend_zero_of_forall_mem hx (fun v c ↦ c • v) fun _ ↦ zero_smul k _]
 
 end LinearCombination
 

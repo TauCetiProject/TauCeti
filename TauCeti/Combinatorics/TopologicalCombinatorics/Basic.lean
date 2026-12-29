@@ -320,7 +320,9 @@ theorem prefixSum_kuhnVertex {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
   simpa only [← prefixSum_val_add_one_eq_sum_Iic, Fin.val_castSucc] using
     sum_Iic_kuhnVertex_castSucc v σ t i
 
-private theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
+/-- The partial sums of a later vertex of a staircase chain exceed those of an earlier vertex by `0`
+or `1`. -/
+theorem sum_Iic_kuhnVertex_sub_mem_Icc {n : ℕ}
     (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n)) {s t : Fin (n + 1)} (hst : s ≤ t)
     (i : Fin (n + 1)) :
     (∑ k ∈ Iic i, kuhnVertex v σ t k) - (∑ k ∈ Iic i, kuhnVertex v σ s k) ∈

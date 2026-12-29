@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Convex.SimplicialComplex.Glue
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Cells
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Algebra.BigOperators.Group.Finset.Extend
+import TauCeti.Algebra.Order.Floor.BigOperators
 import TauCeti.Analysis.Convex.StdSimplex.Combination
 import TauCeti.Data.Fin.Tuple.Spacing
 import TauCeti.LinearAlgebra.AffineSpace.Combination
@@ -202,15 +204,16 @@ theorem exists_eq_intCast_of_sum_smul_kuhnVertex_eq (v : Fin (n + 1) → ℤ) (�
 /-- **The simplices of the staircase chains and their faces are unimodular**: if a combination of
 the points of a subset of a staircase simplex is an integer vector and the sum of its weights is an
 integer, then all the weights are integers. -/
-theorem exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex [CharZero 𝕜] [DecidableEq 𝕜]
+theorem exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex [DecidableEq 𝕜]
     {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} {s : Finset (Fin (n + 1) → 𝕜)}
     (hs : s ⊆ kuhnSimplex 𝕜 c) {w : (Fin (n + 1) → 𝕜) → 𝕜} {m : ℤ} {z : Fin (n + 1) → ℤ}
     (hm : ∑ x ∈ s, w x = m) (hz : ∑ x ∈ s, w x • x = Int.cast ∘ z) {x : Fin (n + 1) → 𝕜}
     (hx : x ∈ s) : ∃ k : ℤ, w x = k := by
+  obtain _ | _ := subsingleton_or_nontrivial 𝕜
+  · exact ⟨0, Subsingleton.elim _ _⟩
   -- Extend the weights by zero to all the vertices of the chain.
   let p (t : Fin (n + 1)) : Fin (n + 1) → 𝕜 := Int.cast ∘ kuhnVertex c.1 c.2 t
-  have hp : Function.Injective p :=
-    Int.cast_injective.comp_left.comp (kuhnVertex_injective c.1 c.2)
+  have hp : Function.Injective p := (affineIndependent_intCast_comp_kuhnVertex c.1 c.2).injective
   have himage : image p {t | p t ∈ s} = s := by
     ext x
     simp only [mem_image, mem_filter, mem_univ, true_and]
@@ -229,7 +232,7 @@ theorem exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex [CharZero 𝕜] [
 
 /-- An integer vector parallel to a face `s` of a staircase simplex is an integer combination of
 differences of points of `s`. -/
-theorem intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex [CharZero 𝕜] [DecidableEq 𝕜]
+theorem intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex [DecidableEq 𝕜]
     {c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} {s : Finset (Fin (n + 1) → 𝕜)}
     (hs : s ⊆ kuhnSimplex 𝕜 c) {z : Fin (n + 1) → ℤ}
     (hz : (Int.cast ∘ z : Fin (n + 1) → 𝕜) ∈ vectorSpan 𝕜 (s : Set (Fin (n + 1) → 𝕜))) :
@@ -238,9 +241,18 @@ theorem intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex [CharZero 𝕜] [D
   have hint (x) (hx : x ∈ s) : ∃ k : ℤ, w x = k :=
     exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex hs (m := 0) (by simpa using hw) hwz hx
   choose! b hb using hint
-  refine mem_vectorSpan_finset_iff.2 ⟨b, ?_, ?_⟩
-  · exact_mod_cast (sum_congr rfl fun x hx ↦ (hb x hx).symm).trans hw
-  · exact (sum_congr rfl fun x hx ↦ by rw [hb x hx, Int.cast_smul_eq_zsmul]).trans hwz
+  obtain rfl | ⟨p, hp⟩ := s.eq_empty_or_nonempty
+  · simp [← hwz]
+  -- the integers `b x` have sum zero in `𝕜`, so the combination is one of the differences `x - p`
+  have hb0 : ((∑ x ∈ s, b x : ℤ) : 𝕜) = 0 := by
+    rw [Int.cast_sum, ← hw]
+    exact sum_congr rfl fun x hx ↦ (hb x hx).symm
+  have h : (Int.cast ∘ z : Fin (n + 1) → 𝕜) = ∑ x ∈ s, b x • (x -ᵥ p) := by
+    simp only [vsub_eq_sub, smul_sub, sum_sub_distrib, ← sum_smul]
+    rw [← Int.cast_smul_eq_zsmul 𝕜 (∑ x ∈ s, b x), hb0, zero_smul, sub_zero, ← hwz]
+    exact sum_congr rfl fun x hx ↦ by rw [hb x hx, Int.cast_smul_eq_zsmul]
+  rw [h]
+  exact sum_mem fun x hx ↦ Submodule.smul_mem _ _ (vsub_mem_vectorSpan ℤ hx hp)
 
 /-- The vertex set of a staircase simplex is affinely independent. -/
 theorem affineIndependent_kuhnSimplex [DecidableEq 𝕜] (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) :
@@ -428,33 +440,6 @@ theorem exists_mem_kuhnCells_mem_convexHull (hN : 0 < N) {x : Fin (n + 1) → �
   · simpa [hv] using ⟨hal j, hau j⟩
   · simpa [hv, σ, u, z] using Tuple.monotone_sort u (Fin.rev_le_rev.2 hkl)
 
-/-- The partial sums of a later vertex of a staircase chain exceed those of an earlier vertex by `0`
-or `1`. -/
-private lemma sum_Iic_kuhnVertex_le_and_le {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
-    {a b : Fin (n + 1)} (hab : a ≤ b) (j : Fin (n + 1)) :
-    ∑ i ∈ Iic j, kuhnVertex v σ a i ≤ ∑ i ∈ Iic j, kuhnVertex v σ b i ∧
-      ∑ i ∈ Iic j, kuhnVertex v σ b i ≤ ∑ i ∈ Iic j, kuhnVertex v σ a i + 1 := by
-  induction j using Fin.lastCases with
-  | last => simp [← Fin.top_eq_last]
-  | cast j =>
-    rw [sum_Iic_kuhnVertex_castSucc, sum_Iic_kuhnVertex_castSucc]
-    split_ifs with h h'
-    · simp
-    · exact absurd (h.trans_le hab) h'
-    · simp
-    · simp
-
-/-- If integers all lie in `{a, a + 1}` and one of them is `a`, then the integer part of their
-average is `a`. -/
-private lemma floor_sum_div_card_eq {ι : Type*} {s : Finset ι} {f : ι → ℤ} {a : ℤ}
-    (h : ∀ i ∈ s, a ≤ f i ∧ f i ≤ a + 1) {i : ι} (hi : i ∈ s) (hia : f i = a) :
-    ⌊(∑ i ∈ s, (f i : ℚ)) / #s⌋ = a := by
-  have hpos : (0 : ℚ) < #s := by exact_mod_cast card_pos.2 ⟨i, hi⟩
-  rw [Int.floor_eq_iff, le_div_iff₀ hpos, div_lt_iff₀ hpos, mul_comm, mul_comm (_ + _),
-    ← nsmul_eq_mul, ← nsmul_eq_mul, ← sum_const, ← sum_const]
-  exact ⟨sum_le_sum fun j hj ↦ mod_cast (h j hj).1,
-    sum_lt_sum (fun j hj ↦ mod_cast (h j hj).2) ⟨i, hi, by simp [hia]⟩⟩
-
 /-- If the average of `s` lies in the simplex of a cell, then a point `y` of `s` whose partial sums
 differ from those of every point of `s` as they do for two vertices of a chain is a vertex of that
 cell. -/
@@ -503,7 +488,7 @@ private lemma mem_kuhnCellVertices_of_mem_convexHull_average
       rw [sum_add_distrib, hcard, add_div]
       simp only [prefixSum_def, ← sum_div]
       rw [sum_comm]
-    rw [hsum, ← Int.floor_eq_iff, floor_sum_div_card_eq key hy (by simp [A])] at h
+    rw [hsum, ← Int.floor_eq_iff, Int.floor_sum_div_card_eq key ⟨y, hy, by simp [A]⟩] at h
     exact h.symm
 
 /-- **Faces of cells by partial sums.** At a positive scale, a set of grid points lies in the vertex
@@ -515,15 +500,19 @@ theorem exists_mem_kuhnCells_subset_kuhnCellVertices_iff (hN : 0 < N)
       (∀ j, ∑ i ∈ Iic j, x i ≤ ∑ i ∈ Iic j, y i ∧ ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, x i + 1) ∨
       ∀ j, ∑ i ∈ Iic j, y i ≤ ∑ i ∈ Iic j, x i ∧ ∑ i ∈ Iic j, x i ≤ ∑ i ∈ Iic j, y i + 1 := by
   constructor
-  · rintro ⟨⟨v, σ⟩, hc, hsc⟩
+  · rintro ⟨c, hc, hsc⟩
     refine ⟨hsc.trans (mem_kuhnCells_iff_kuhnCellVertices_subset.1 hc), fun x hx y hy ↦ ?_⟩
     obtain ⟨a, rfl⟩ := mem_kuhnCellVertices.1 (hsc hx)
     obtain ⟨b, rfl⟩ := mem_kuhnCellVertices.1 (hsc hy)
-    exact (le_total a b).imp sum_Iic_kuhnVertex_le_and_le sum_Iic_kuhnVertex_le_and_le
+    refine (le_total a b).imp (fun hab j ↦ ?_) fun hba j ↦ ?_
+    · have := mem_Icc.1 (sum_Iic_kuhnVertex_sub_mem_Icc c.1 c.2 hab j)
+      omega
+    · have := mem_Icc.1 (sum_Iic_kuhnVertex_sub_mem_Icc c.1 c.2 hba j)
+      omega
   · rintro ⟨hgrid, hs⟩
     obtain rfl | hne := s.eq_empty_or_nonempty
     · obtain ⟨c, hc, -⟩ := exists_mem_kuhnCells_mem_convexHull (𝕜 := ℚ) (n := n) hN
-        (x := Pi.single 0 (N : ℚ)) (fun i ↦ by simp [Pi.single_apply]; split_ifs <;> simp) (by simp)
+        (x := Pi.single 0 (N : ℚ)) (fun i ↦ by rw [Pi.single_apply]; positivity) (by simp)
       exact ⟨c, hc, empty_subset _⟩
     -- the barycenter of `s` lies in the simplex of a cell, and the points of `s` are vertices of
     -- that cell
@@ -604,10 +593,8 @@ theorem exists_mem_kuhnCells_image_extend_subset_iff {k : ℕ} (hN : 0 < N)
     (∃ c ∈ kuhnCells n N, s.image (Function.extend e · 0) ⊆ kuhnCellVertices c) ↔
       ∃ c ∈ kuhnCells k N, s ⊆ kuhnCellVertices c := by
   have hsum (T : Finset (Fin (n + 1))) (x : Fin (k + 1) → ℤ) :
-      ∑ i ∈ T, Function.extend e x 0 i = ∑ i with e i ∈ T, x i := by
-    rw [← sum_preimage e T e.injective.injOn _ fun i _ ↦
-      Function.extend_apply' x (0 : Fin (n + 1) → ℤ) i]
-    exact sum_congr (by ext; simp) fun i _ ↦ e.injective.extend_apply x 0 i
+      ∑ i ∈ T, Function.extend e x 0 i = ∑ i with e i ∈ T, x i :=
+    e.injective.sum_comp_extend_zero T x (fun _ a ↦ a) fun _ _ ↦ rfl
   -- a partial sum of an extended point is zero or a partial sum of the point
   have hIic (j : Fin (n + 1)) : ({i | e i ∈ Iic j} : Finset (Fin (k + 1))) = ∅ ∨
       ∃ m, ({i | e i ∈ Iic j} : Finset (Fin (k + 1))) = Iic m := by

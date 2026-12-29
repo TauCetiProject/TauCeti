@@ -8,11 +8,13 @@ module
 public import TauCeti.Combinatorics.TopologicalCombinatorics.Triangulation
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.BigOperators.Group.Finset.Preimage
+import TauCeti.Algebra.BigOperators.Group.Finset.Extend
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
+import TauCeti.Analysis.Convex.Hull
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.LinearAlgebra.AffineSpace.Combination
+import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
 # The canonical refinement of a dilated triangulation
@@ -43,6 +45,8 @@ contains it. In particular dilation preserves unimodular triangulations.
 
 * `Geometry.SimplicialComplex.mem_faces_canonicalRefinement_iff_exists_orderEmbedding`: the faces of
   the canonical refinement are the images of the Kuhn simplices for the ordered faces of `K`.
+* `Geometry.SimplicialComplex.vertices_canonicalRefinement`: for `0 < N`, the vertices of the
+  canonical refinement are the images of the grid points with support in a face of `K`.
 * `Geometry.SimplicialComplex.space_canonicalRefinement`: for `0 < N`, the canonical refinement
   covers `N • |K|`.
 * `Geometry.SimplicialComplex.exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement`: each
@@ -68,44 +72,10 @@ open scoped Pointwise
 
 variable {𝕜 E : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E] {n : ℕ}
 
-omit [AddCommGroup E] [Module 𝕜 E] in
-/-- For coefficients supported on `s`, a sum over the indices is a sum over the points of `s`. -/
-private lemma sum_extend_eq {ι M : Type*} [Fintype ι] [AddCommMonoid M] {s : Finset E} (w : ι ↪ E)
-    {x : ι → 𝕜} (hx : ∀ i, x i ≠ 0 → w i ∈ s) (F : 𝕜 → E → M) (hF : ∀ v, F 0 v = 0) :
-    ∑ v ∈ s, F (Function.extend w x 0 v) v = ∑ i, F (x i) (w i) := by
-  rw [← sum_preimage w s w.injective.injOn _ fun v _ hv ↦ by
-    rw [Function.extend_apply' _ _ _ hv, Pi.zero_apply, hF]]
-  simp only [w.injective.extend_apply]
-  refine sum_subset (subset_univ _) fun i _ hi ↦ ?_
-  rw [by_contra fun h ↦ hi (mem_preimage.2 (hx i h)), hF]
-
-/-- Barycentric coordinates with respect to an affinely independent finite set `s` are unique: if a
-combination of the points `w i` with coefficients supported on `s` agrees with a combination of the
-points of `s` with the same sum of coefficients, then the coefficients agree. -/
-private lemma eq_of_sum_smul_eq {ι : Type*} [Fintype ι] {s : Finset E}
-    (hs : AffineIndependent 𝕜 ((↑) : s → E)) (w : ι ↪ E) {x : ι → 𝕜} {a : E → 𝕜}
-    (hx : ∀ i, x i ≠ 0 → w i ∈ s) (hsum : ∑ i, x i = ∑ v ∈ s, a v)
-    (h : ∑ i, x i • w i = ∑ v ∈ s, a v • v) {i : ι} (hi : w i ∈ s) : x i = a (w i) := by
-  rw [← hs.eq_of_sum_eq_sum_subtype (w₁ := Function.extend w x 0) (w₂ := a) ?_ ?_ _ hi,
-    w.injective.extend_apply]
-  · rw [← hsum, sum_extend_eq w hx (fun a _ ↦ a) fun _ ↦ rfl]
-  · rw [← h, sum_extend_eq w hx (fun a v ↦ a • v) fun _ ↦ zero_smul 𝕜 _]
-
-/-- A combination of points `w i` with weights on a finite set `s` has a coordinate vector supported
-on `s`. -/
-private lemma exists_sum_smul_eq {ι : Type*} [Fintype ι] {s : Finset E} (w : ι ↪ E)
-    (hw : (s : Set E) ⊆ Set.range w) (a : E → 𝕜) :
-    ∃ x : ι → 𝕜, (∀ i, x i ≠ 0 → w i ∈ s) ∧ (∀ i, w i ∈ s → x i = a (w i)) ∧
-      ∑ i, x i = ∑ v ∈ s, a v ∧ ∑ i, x i • w i = ∑ v ∈ s, a v • v := by
-  classical
-  have hs {i : ι} : i ∈ s.preimage w w.injective.injOn ↔ w i ∈ s := mem_preimage
-  refine ⟨fun i ↦ if i ∈ s.preimage w w.injective.injOn then a (w i) else 0,
-    fun i hi ↦ by_contra fun h ↦ hi (ite_eq_right (mt hs.1 h)),
-    fun i hi ↦ ite_eq_left (hs.2 hi), ?_, ?_⟩
-  · rw [sum_ite_mem, univ_inter, sum_preimage w s _ a fun v hv h ↦ absurd (hw hv) h]
-  · simp only [ite_smul, zero_smul]
-    rw [sum_ite_mem, univ_inter,
-      sum_preimage w s _ (fun v ↦ a v • v) fun v hv h ↦ absurd (hw hv) h]
+/-- The linear map with values `w i` at the unit vectors, as a function. -/
+private lemma coe_linearCombination (w : Fin (n + 1) → E) :
+    ⇑(Fintype.linearCombination 𝕜 w) = fun x ↦ ∑ i, x i • w i :=
+  funext fun x ↦ Fintype.linearCombination_apply 𝕜 w x
 
 namespace Geometry.SimplicialComplex
 
@@ -114,18 +84,10 @@ variable [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {K : SimplicialComplex �
 
 /-- A combination with nonnegative coefficients of sum `N` supported on a nonempty set `s` lies in
 the dilate `N • conv s`. -/
-private lemma sum_smul_mem_smul_convexHull (hs : s.Nonempty) (hx0 : ∀ i, 0 ≤ x i)
+private lemma sum_smul_mem_natCast_smul_convexHull (hs : s.Nonempty) (hx0 : ∀ i, 0 ≤ x i)
     (hxN : ∑ i, x i = N) (hxs : ∀ i, x i ≠ 0 → w i ∈ s) :
-    ∑ i, x i • w i ∈ (N : 𝕜) • convexHull 𝕜 (s : Set E) := by
-  obtain rfl | hN := N.eq_zero_or_pos
-  · have h0 : ∀ i, x i = 0 := by simpa [sum_eq_zero_iff_of_nonneg fun i _ ↦ hx0 i] using hxN
-    simp [h0, Set.zero_smul_set (convexHull_nonempty_iff.2 (coe_nonempty.2 hs))]
-  · have hN' : (0 : 𝕜) < N := Nat.cast_pos.2 hN
-    refine ⟨∑ i, (x i / N) • w i, ?_, by simp [smul_sum, smul_smul, mul_div_cancel₀ _ hN'.ne']⟩
-    rw [← finsum_eq_sum_of_fintype]
-    refine (convex_convexHull 𝕜 _).finsum_mem (fun i ↦ div_nonneg (hx0 i) hN'.le) ?_ fun i hi ↦
-      subset_convexHull 𝕜 _ (hxs i fun h ↦ hi (by simp [h]))
-    rw [finsum_eq_sum_of_fintype, ← sum_div, hxN, div_self hN'.ne']
+    ∑ i, x i • w i ∈ (N : 𝕜) • convexHull 𝕜 (s : Set E) :=
+  hxN ▸ sum_smul_mem_smul_convexHull (coe_nonempty.2 hs) (fun i _ ↦ hx0 i) fun i _ ↦ hxs i
 
 /-- A combination supported on a face `s` of `K` that lies in the dilate of a face `t` is supported
 on `t`. -/
@@ -140,11 +102,12 @@ private lemma mem_of_sum_smul_mem_smul_convexHull (hs : s ∈ K.faces) (ht : t �
   have hN' : (N : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
   -- the point lies in the dilate of `s ∩ t`, and its coordinates with respect to `s` are unique
   have hst := K.inter_subset_convexHull hs ht ⟨(Set.mem_smul_set_iff_inv_smul_mem₀ hN' _ _).1
-    (sum_smul_mem_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN hxs),
+    (sum_smul_mem_natCast_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN hxs),
     (Set.mem_smul_set_iff_inv_smul_mem₀ hN' _ _).1 h⟩
   rw [← coe_inter, Finset.mem_convexHull'] at hst
   obtain ⟨μ, -, hμ1, hμ⟩ := hst
-  have := eq_of_sum_smul_eq (K.indep hs) w (a := fun v ↦ if v ∈ t then N * μ v else 0) hxs
+  have := (K.indep hs).eq_apply_of_sum_smul_eq w.injective
+    (a := fun v ↦ if v ∈ t then N * μ v else 0) hxs
     (by rw [← sum_filter, filter_mem_eq_inter, ← mul_sum, hμ1, mul_one, hxN])
     (by
       simp only [ite_smul, zero_smul]
@@ -167,13 +130,14 @@ private lemma injOn_linearCombination (K : SimplicialComplex 𝕜 E) (w : Fin (n
   obtain ⟨hy0, hyN⟩ := space_kuhnComplex_subset hy
   simp only [Fintype.linearCombination_apply] at hxy
   have hys (i) (hi : y i ≠ 0) : w i ∈ s := mem_of_sum_smul_mem_smul_convexHull ht hs hy0 hyN hyt
-    (hxy ▸ sum_smul_mem_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN hxs) hi
+    (hxy ▸ sum_smul_mem_natCast_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN hxs) hi
   funext i
   by_cases hi : w i ∈ s
   · rw [← w.injective.extend_apply y 0 i]
-    refine eq_of_sum_smul_eq (K.indep hs) w hxs ?_ ?_ hi
-    · rw [sum_extend_eq w hys (fun a _ ↦ a) fun _ ↦ rfl, hxN, hyN]
-    · rw [sum_extend_eq w hys (fun a v ↦ a • v) fun _ ↦ zero_smul 𝕜 _, hxy]
+    refine (K.indep hs).eq_apply_of_sum_smul_eq w.injective hxs ?_ ?_ hi
+    · rw [w.injective.sum_comp_extend_zero_of_forall_mem hys (fun _ a ↦ a) fun _ ↦ rfl, hxN, hyN]
+    · rw [w.injective.sum_comp_extend_zero_of_forall_mem hys (fun v a ↦ a • v)
+        fun _ ↦ zero_smul 𝕜 _, hxy]
   · rw [not_imp_comm.1 (hxs i) hi, not_imp_comm.1 (hys i) hi]
 
 /-- **The canonical refinement** of the dilate `N • K` of a geometric simplicial complex `K`, for
@@ -220,8 +184,7 @@ of `K` contains the supports of all vertices. -/
   rw [canonicalRefinement, mem_map_faces]
   simp only [mem_restrictConvexHull_faces, and_assoc]
   refine exists_congr fun u ↦ and_congr_right fun hu ↦ and_congr (convexHull_subset_iff hu) ?_
-  rw [← coe_inj, coe_image]
-  rfl
+  rw [← coe_inj, coe_image, coe_linearCombination]
 
 /-- The canonical refinement of a complex at every scale has finitely many faces. -/
 theorem finite_faces_canonicalRefinement (K : SimplicialComplex 𝕜 E) (w : Fin (n + 1) ↪ E)
@@ -238,7 +201,33 @@ theorem exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement
   rw [coe_image]
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨hx0, hxN⟩ := space_kuhnComplex_subset ((kuhnComplex 𝕜 n N).subset_space hu hx)
-  exact sum_smul_mem_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN (hus x hx)
+  exact sum_smul_mem_natCast_smul_convexHull (K.nonempty_of_mem_faces hs) hx0 hxN (hus x hx)
+
+/-- **The vertices of the canonical refinement**: at a positive scale they are the combinations of
+the points `w i` whose coefficients are a grid point with support in a face of `K`. -/
+@[simp] theorem vertices_canonicalRefinement (hN : 0 < N) :
+    (K.canonicalRefinement w N).vertices = (fun y : Fin (n + 1) → ℤ ↦ ∑ i, (y i : 𝕜) • w i) ''
+      {y | y ∈ simplexGrid n N ∧ ∃ s ∈ K.faces, ∀ i, y i ≠ 0 → w i ∈ s} := by
+  rw [canonicalRefinement, vertices_map, vertices_restrictConvexHull, vertices_kuhnComplex hN,
+    coe_linearCombination]
+  ext p
+  constructor
+  · rintro ⟨_, ⟨⟨y, hy, rfl⟩, s, hs, hys⟩, rfl⟩
+    exact ⟨y, ⟨hy, s, hs, fun i hi ↦ hys i (Int.cast_ne_zero.2 hi)⟩, rfl⟩
+  · rintro ⟨y, ⟨hy, s, hs, hys⟩, rfl⟩
+    exact ⟨_, ⟨⟨y, hy, rfl⟩, s, hs, fun i hi ↦ hys i (Int.cast_ne_zero.1 hi)⟩, rfl⟩
+
+/-- A vertex of a Kuhn simplex with support in a set `s` of points of `L` gives a point of `L`. -/
+private lemma sum_smul_mem_of_mem_kuhnComplex_faces {L : Submodule ℤ E}
+    {u : Finset (Fin (n + 1) → 𝕜)} (hu : u ∈ (kuhnComplex 𝕜 n N).faces) (hx : x ∈ u)
+    (hsL : (s : Set E) ⊆ L) (hxs : ∀ i, x i ≠ 0 → w i ∈ s) : ∑ i, x i • w i ∈ L := by
+  obtain ⟨-, c, -, huc⟩ := mem_kuhnComplex_faces.1 hu
+  obtain ⟨y, -, rfl⟩ := mem_kuhnSimplex.1 (huc hx)
+  refine L.sum_mem fun i _ ↦ ?_
+  by_cases hi : y i = 0
+  · simp [hi]
+  · rw [Function.comp_apply, Int.cast_smul_eq_zsmul]
+    exact L.smul_mem _ (hsL (hxs i (by simpa using hi)))
 
 /-- The vertices of the canonical refinement of a complex with vertices in `L` lie in `L`. -/
 theorem vertices_canonicalRefinement_subset {L : Submodule ℤ E} (hL : K.vertices ⊆ L) :
@@ -247,40 +236,29 @@ theorem vertices_canonicalRefinement_subset {L : Submodule ℤ E} (hL : K.vertic
   intro p hp
   obtain ⟨u, hu, ⟨s, hs, hus⟩, hup⟩ := mem_faces_canonicalRefinement.1 (mem_vertices.1 hp)
   obtain ⟨x, hx, rfl⟩ := mem_image.1 (hup ▸ mem_singleton_self p)
-  obtain ⟨-, c, -, huc⟩ := mem_kuhnComplex_faces.1 hu
-  obtain ⟨y, -, rfl⟩ := mem_kuhnSimplex.1 (huc hx)
-  refine L.sum_mem fun i _ ↦ ?_
-  by_cases hi : y i = 0
-  · simp [hi]
-  · rw [Function.comp_apply, Int.cast_smul_eq_zsmul]
-    exact L.smul_mem _ (hL (mem_vertices_of_mem_faces hs (hus _ hx i (by simpa using hi))))
+  exact sum_smul_mem_of_mem_kuhnComplex_faces hu hx
+    (fun v hv ↦ hL (mem_vertices_of_mem_faces hs hv)) (hus x hx)
 
 /-- A point of the scaled simplex with support in a face of `K` lies in a Kuhn simplex consisting of
-such points: the smallest one containing it. -/
+such points, since the points with support in that face form an extreme subset of the scaled
+simplex. -/
 private lemma mem_space_restrictConvexHull (hs : s ∈ K.faces) (hx : x ∈ (kuhnComplex 𝕜 n N).space)
     (hxs : ∀ i, x i ≠ 0 → w i ∈ s) :
     x ∈ ((kuhnComplex 𝕜 n N).restrictConvexHull
       {x | ∃ s ∈ K.faces, ∀ i, x i ≠ 0 → w i ∈ s}).space := by
-  classical
+  have hB : IsExtreme 𝕜 (kuhnComplex 𝕜 n N).space
+      {y ∈ (kuhnComplex 𝕜 n N).space | ∀ i, y i ≠ 0 → w i ∈ s} := by
+    refine ⟨fun y hy ↦ hy.1, ?_⟩
+    rintro y hy z hz _ ⟨-, h⟩ ⟨a, b, ha, hb, -, rfl⟩
+    refine ⟨hy, fun i hi ↦ h i ?_⟩
+    have hy0 := (space_kuhnComplex_subset hy).1 i
+    have hz0 := (space_kuhnComplex_subset hz).1 i
+    exact (add_pos_of_pos_of_nonneg (mul_pos ha (hy0.lt_of_ne' hi)) (mul_nonneg hb.le hz0)).ne'
   obtain ⟨u, hu, hxu⟩ := mem_space_iff.1 hx
-  obtain ⟨a, ha0, ha1, rfl⟩ := Finset.mem_convexHull'.1 hxu
-  have hx' : ∑ y ∈ u with a y ≠ 0, a y • y ∈
-      convexHull 𝕜 ((u.filter fun y ↦ a y ≠ 0 : Finset _) : Set (Fin (n + 1) → 𝕜)) :=
-    Finset.mem_convexHull'.2 ⟨a, fun y hy ↦ ha0 y (mem_filter.1 hy).1,
-      by rw [sum_filter_ne_zero, ha1], rfl⟩
-  have hu' : (u.filter fun y ↦ a y ≠ 0) ∈ (kuhnComplex 𝕜 n N).faces :=
-    (kuhnComplex 𝕜 n N).down_closed hu (filter_subset _ _)
-      (coe_nonempty.1 (convexHull_nonempty_iff.1 ⟨_, hx'⟩))
-  have hsum : ∑ y ∈ u with a y ≠ 0, a y • y = ∑ y ∈ u, a y • y :=
-    sum_filter_of_ne fun y _ h h0 ↦ h (by rw [h0, zero_smul])
-  refine mem_space_iff.2 ⟨_, mem_restrictConvexHull_faces.2
-    ⟨hu', (convexHull_subset_iff hu').2 ⟨s, hs, fun y hy i hi ↦ hxs i ?_⟩⟩, hsum ▸ hx'⟩
-  obtain ⟨hyu, hay⟩ := mem_filter.1 hy
-  have h0 (z) (hz : z ∈ u) : 0 ≤ z i :=
-    (space_kuhnComplex_subset ((kuhnComplex 𝕜 n N).subset_space hu hz)).1 i
-  rw [Finset.sum_apply]
-  exact (sum_pos' (fun z hz ↦ mul_nonneg (ha0 z hz) (h0 z hz)) ⟨y, hyu,
-    mul_pos ((ha0 y hyu).lt_of_ne' hay) ((h0 y hyu).lt_of_ne' hi)⟩).ne'
+  obtain ⟨t, -, ht, hxt⟩ := exists_subset_mem_restrict_faces hB hu hxu ⟨hx, hxs⟩
+  obtain ⟨ht, htB⟩ := mem_restrict_faces.1 ht
+  exact mem_space_iff.2 ⟨t, mem_restrictConvexHull_faces.2
+    ⟨ht, (convexHull_subset_iff ht).2 ⟨s, hs, fun y hy ↦ (htB hy).2⟩⟩, hxt⟩
 
 /-- For `0 < N`, the canonical refinement covers the dilate `N • |K|`, when `w` lists all the
 vertices of `K`. -/
@@ -296,7 +274,7 @@ vertices of `K`. -/
     obtain ⟨s, hs, hqs⟩ := mem_space_iff.1 hq
     obtain ⟨μ, hμ0, hμ1, rfl⟩ := Finset.mem_convexHull'.1 hqs
     -- the coordinate vector of the point lies in the scaled simplex
-    obtain ⟨x, hxs, hx, hx1, hxq⟩ := exists_sum_smul_eq w
+    obtain ⟨x, hxs, hx, hx1, hxq⟩ := exists_sum_smul_eq_of_subset_range w.injective
       (fun v hv ↦ hw (mem_vertices_of_mem_faces hs hv)) fun v ↦ N * μ v
     have hx0 (i) : 0 ≤ x i := by
       by_cases hi : w i ∈ s
@@ -307,15 +285,6 @@ vertices of `K`. -/
     · rw [space_kuhnComplex hN]
       exact ⟨hx0, by rw [hx1, ← mul_sum, hμ1, mul_one]⟩
     · simp only [Fintype.linearCombination_apply, hxq, mul_smul, smul_sum]
-
-omit [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] in
-/-- Extending the coefficients by zero does not change a combination. -/
-private lemma sum_extend_smul_eq {k : ℕ} (w : Fin (n + 1) ↪ E) (e : Fin (k + 1) ↪o Fin (n + 1))
-    (x : Fin (k + 1) → 𝕜) :
-    ∑ i, Function.extend e x 0 i • w i = ∑ i, x i • w (e i) := by
-  rw [← sum_preimage e univ e.injective.injOn (fun i ↦ Function.extend e x 0 i • w i)
-    fun i _ hi ↦ by rw [Function.extend_apply' _ _ _ hi, Pi.zero_apply, zero_smul]]
-  simp only [preimage_univ, e.injective.extend_apply]
 
 /-- **The canonical refinement restricts to the canonical triangulations of the dilated faces**: at
 a positive scale, its faces are the images of the Kuhn simplices in the coordinates of a single
@@ -351,7 +320,8 @@ theorem mem_faces_canonicalRefinement_iff_exists_orderEmbedding [DecidableEq E] 
     refine ⟨_, hIs, k, e, by rw [Set.range_comp, range_orderEmbOfFin, coe_image], u.image (· ∘ e),
       (image_extend_mem_kuhnComplex_faces_iff hN e).1 (huu.symm ▸ hu), ?_⟩
     rw [image_image]
-    exact image_congr fun x hx ↦ (sum_extend_smul_eq w e (x ∘ e)).symm.trans (by rw [hue hx])
+    exact image_congr fun x hx ↦
+      (e.injective.sum_extend_zero_smul (x ∘ e) w).symm.trans (by rw [hue hx])
   · rintro ⟨s, hs, k, e, hes, u, hu, rfl⟩
     refine ⟨_, (image_extend_mem_kuhnComplex_faces_iff hN e).2 hu, ⟨s, hs, ?_⟩, ?_⟩
     · simp only [forall_mem_image]
@@ -360,7 +330,7 @@ theorem mem_faces_canonicalRefinement_iff_exists_orderEmbedding [DecidableEq E] 
         by_contra fun h ↦ hi (Function.extend_apply' x (0 : Fin (n + 1) → 𝕜) i h)
       exact mem_coe.1 (hes ▸ Set.mem_range_self a)
     · rw [image_image]
-      exact image_congr fun x _ ↦ sum_extend_smul_eq w e x
+      exact image_congr fun x _ ↦ e.injective.sum_extend_zero_smul x w
 
 end Geometry.SimplicialComplex
 
@@ -399,12 +369,14 @@ private lemma edgeLattice_inf_directionLattice_le [DecidableEq E] (hsL : (s : Se
   intro z hz
   obtain ⟨hzs, hzt⟩ := AddSubgroup.mem_inf.1 hz
   let f : (Fin (n + 1) → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ w
-  have hf : ((u.image fun x ↦ ∑ i, x i • w i : Finset E) : Set E) = f '' u := coe_image
+  have hf : ((u.image fun x ↦ ∑ i, x i • w i : Finset E) : Set E) = f '' u := by
+    rw [coe_image, coe_linearCombination]
   -- `z` is the image of a combination `x` of the points of `u` with weights `a` of sum `0`
   have hzt := ((L.mem_directionLattice _).1 hzt).2
   rw [hf, ← f.coe_toAffineMap, ← AffineMap.map_vectorSpan, Submodule.mem_map] at hzt
   obtain ⟨x, hx, hxz⟩ := hzt
-  replace hxz : ∑ i, x i • w i = z := hxz
+  replace hxz : ∑ i, x i • w i = z := by
+    rwa [LinearMap.toAffineMap_linear, coe_linearCombination] at hxz
   obtain ⟨a, ha, hax⟩ := mem_vectorSpan_finset_iff.1 hx
   -- `z` is an integer combination of the points of `s`, so the coordinates of `x` are integers
   rw [L.edgeLattice_eq_vectorSpan_int s hsL, Submodule.mem_toAddSubgroup,
@@ -425,7 +397,7 @@ private lemma edgeLattice_inf_directionLattice_le [DecidableEq E] (hsL : (s : Se
   have hxm : x = Int.cast ∘ fun i ↦ if w i ∈ s then m (w i) else 0 := by
     funext i
     by_cases hi : w i ∈ s
-    · simpa [hi] using eq_of_sum_smul_eq hind w (a := fun v ↦ (m v : ℝ)) hxs
+    · simpa [hi] using hind.eq_apply_of_sum_smul_eq w.injective (a := fun v ↦ (m v : ℝ)) hxs
         (by rw [hx0]; exact_mod_cast hm.symm)
         (by simpa only [Int.cast_smul_eq_zsmul, hmz] using hxz) hi
     · simpa [hi] using not_imp_comm.1 (hxs i) hi
@@ -436,19 +408,18 @@ private lemma edgeLattice_inf_directionLattice_le [DecidableEq E] (hsL : (s : Se
     exact intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex huc hx
   rw [L.edgeLattice_eq_vectorSpan_int _ htL, Submodule.mem_toAddSubgroup, hf,
     ← LinearMap.coe_restrictScalars ℤ, ← LinearMap.coe_toAffineMap, ← AffineMap.map_vectorSpan]
-  exact ⟨x, hxu, hxz⟩
+  refine ⟨x, hxu, ?_⟩
+  rw [LinearMap.toAffineMap_linear, LinearMap.coe_restrictScalars, coe_linearCombination]
+  exact hxz
 
 /-- **The index does not grow under dilation**: the index of a simplex of the canonical refinement
-of a complex with vertices in `L` divides the index of every face `s` of the complex whose dilate
-contains the simplex. -/
-theorem latticeIndex_dvd_of_mem_faces_canonicalRefinement (hL : K.vertices ⊆ L) (hs : s ∈ K.faces)
-    (ht : t ∈ (K.canonicalRefinement w N).faces)
+divides the index of every face `s` of the complex with vertices in `L` whose dilate contains the
+simplex. -/
+theorem latticeIndex_dvd_of_mem_faces_canonicalRefinement (hs : s ∈ K.faces)
+    (hsL : (s : Set E) ⊆ L) (ht : t ∈ (K.canonicalRefinement w N).faces)
     (hts : (t : Set E) ⊆ (N : ℝ) • convexHull ℝ (s : Set E)) :
     L.latticeIndex t ∣ L.latticeIndex s := by
   classical
-  have htL : (t : Set E) ⊆ L := fun p hp ↦
-    vertices_canonicalRefinement_subset hL (mem_vertices_of_mem_faces ht hp)
-  have hsL : (s : Set E) ⊆ L := fun v hv ↦ hL (mem_vertices_of_mem_faces hs hv)
   have hspan : vectorSpan ℝ (t : Set E) ≤ vectorSpan ℝ (s : Set E) := by
     rw [vectorSpan_def, Submodule.span_le]
     rintro _ ⟨p, hp, q, hq, rfl⟩
@@ -466,6 +437,10 @@ theorem latticeIndex_dvd_of_mem_faces_canonicalRefinement (hL : K.vertices ⊆ L
     obtain ⟨hx0, hxN⟩ := space_kuhnComplex_subset ((kuhnComplex ℝ n N).subset_space hu hx)
     exact mem_of_sum_smul_mem_smul_convexHull hs' hs hx0 hxN (hus' x hx)
       (hts (mem_coe.2 (mem_image_of_mem _ hx))) hi
+  have htL : ((u.image fun x ↦ ∑ i, x i • w i : Finset E) : Set E) ⊆ L := by
+    rw [coe_image]
+    exact Set.image_subset_iff.2 fun x hx ↦
+      sum_smul_mem_of_mem_kuhnComplex_faces hu hx hsL (hus x hx)
   rw [latticeIndex_def, latticeIndex_def]
   refine dvd_trans ?_ (AddSubgroup.relIndex_dvd_of_le_right hdir)
   rw [← AddSubgroup.inf_relIndex_right (L.edgeLattice s)]
@@ -478,7 +453,8 @@ theorem latticeIndex_eq_one_of_mem_faces_canonicalRefinement (hL : K.vertices �
     (hK : ∀ s ∈ K.faces, L.latticeIndex s = 1) (ht : t ∈ (K.canonicalRefinement w N).faces) :
     L.latticeIndex t = 1 := by
   obtain ⟨s, hs, hts⟩ := exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement ht
-  exact Nat.dvd_one.1 (hK s hs ▸ latticeIndex_dvd_of_mem_faces_canonicalRefinement hL hs ht hts)
+  exact Nat.dvd_one.1 (hK s hs ▸ latticeIndex_dvd_of_mem_faces_canonicalRefinement hs
+    (fun _ hv ↦ hL (mem_vertices_of_mem_faces hs hv)) ht hts)
 
 end Index
 
