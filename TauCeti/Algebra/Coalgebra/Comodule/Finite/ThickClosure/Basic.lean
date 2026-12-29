@@ -218,6 +218,10 @@ theorem le_linearlySplitThickClosure (P : ObjectProperty (FGComoduleCat.{u, v, w
     P ≤ linearlySplitThickClosure P :=
   fun X hX _ _ hPQ ↦ hPQ X hX
 
+/-- The thick closure of a nonempty class is nonempty. So it is closed under finite direct sums. -/
+instance [P.Nonempty] : (linearlySplitThickClosure P).Nonempty :=
+  .mono (le_linearlySplitThickClosure P)
+
 /-- The thick closure of a class is thick. -/
 instance isLinearlySplitThick_linearlySplitThickClosure
     (P : ObjectProperty (FGComoduleCat.{u, v, w} R C)) :
@@ -428,6 +432,10 @@ theorem tensorThickHull_tensorPow (U : FGComoduleCat.{u, v, u} R C) (n : ℕ) :
 theorem tensorThickHull_self (U : FGComoduleCat.{u, v, u} R C) : tensorThickHull U U :=
   (tensorThickHull U).prop_of_iso (ρ_ U) (tensorThickHull_tensorPow U 1)
 
+/-- The thick tensor hull is nonempty. So it is closed under finite direct sums. -/
+instance (U : FGComoduleCat.{u, v, u} R C) : (tensorThickHull U).Nonempty :=
+  ObjectProperty.nonempty_of_prop (tensorThickHull_self U)
+
 /-- The thick tensor hull of `U` contains the unit and is closed under tensor products. -/
 instance : (tensorThickHull U).IsMonoidal where
   prop_unit := tensorThickHull_tensorPow U 0
@@ -452,9 +460,8 @@ theorem tensorThickHull_le_iff {P : ObjectProperty (FGComoduleCat.{u, v, u} R C)
 
 /-- The direct summands of finite sums of tensor powers of `U` lie in the thick tensor hull. -/
 theorem tensorPowRetractHull_le_tensorThickHull (U : FGComoduleCat.{u, v, u} R C) :
-    tensorPowRetractHull U ≤ tensorThickHull U := by
-  have := ObjectProperty.nonempty_of_prop (tensorThickHull_self U)
-  exact tensorPowRetractHull_le_of_tensorPow (tensorThickHull_tensorPow U)
+    tensorPowRetractHull U ≤ tensorThickHull U :=
+  tensorPowRetractHull_le_of_tensorPow (tensorThickHull_tensorPow U)
 
 /-- **Change of coefficients.** If `X` lies in the thick tensor hull of `U`, then `A ⊗ X` lies in
 the thick tensor hull of `A ⊗ U`. -/
