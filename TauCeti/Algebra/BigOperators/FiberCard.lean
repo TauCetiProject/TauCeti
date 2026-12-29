@@ -8,12 +8,15 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.SetTheory.Cardinal.Finite
 
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+
 /-!
 # Finitely supported products of values that depend on a map
 
 A finitely supported product `∏ᶠ a, f (g a)`, whose factors depend only on the values of a map `g`,
 is a finite product over these values `b`, with the number of elements of the fibers `g a = b` as
-exponents. The fibers over the `b` with `f b = 1` can be infinite.
+exponents. The fibers over the `b` with `f b = 1` can be infinite. The version for a product over a
+finset is `TauCeti.prod_pow_card_filter_eq_prod_comp`.
 
 ## Main results
 
@@ -37,11 +40,9 @@ theorem finprod_comp_eq_prod_pow_natCard {α β M : Type*} [CommMonoid M] (g : �
     (hS : ∀ a, f (g a) ≠ 1 → g a ∈ S) :
     ∏ᶠ a, f (g a) = ∏ b ∈ S, f b ^ Nat.card {a // g a = b} := by
   classical
-  rw [finprod_eq_prod_of_mulSupport_subset (s := hf.toFinset) _ hf.coe_toFinset.ge,
-    ← Finset.prod_fiberwise_of_maps_to' (g := g) (t := S)
-      (fun a ha => hS a (hf.mem_toFinset.mp ha)) f]
+  rw [finprod_eq_prod _ hf,
+    ← prod_pow_card_filter_eq_prod_comp (fun a ha => hS a (hf.mem_toFinset.mp ha)) f]
   refine Finset.prod_congr rfl fun b _ => ?_
-  rw [Finset.prod_const]
   rcases eq_or_ne (f b) 1 with h | h
   · rw [h, one_pow, one_pow]
   · refine congrArg (f b ^ ·) (Nat.subtype_card _ fun a => ?_).symm

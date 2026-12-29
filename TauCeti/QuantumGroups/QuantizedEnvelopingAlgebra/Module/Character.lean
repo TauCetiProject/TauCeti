@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CompleteReducibility
 
 import TauCeti.Algebra.BigOperators.FiberCard
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CategoryO.Multiplicity
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable.Integrable
 
@@ -121,10 +122,10 @@ private theorem natCard_eq_of_forall_finsum_finrank_eq (hq : IsGenericQuantumPar
   have hmem {x : X} (hx : Nat.card {k // wt k = x} ≠ Nat.card {k // wt' k = x}) :
       x ∈ Set.range wt ∪ Set.range wt' := by
     by_contra h
-    simp only [Set.mem_union, Set.mem_range, not_or, not_exists] at h
-    have := Subtype.isEmpty_of_false h.1
-    have := Subtype.isEmpty_of_false h.2
-    simp at hx
+    rw [Set.mem_union, not_or] at h
+    rw [← Function.occCount_def wt, ← Function.occCount_def wt',
+      Function.occCount_of_notMem_range wt x h.1, Function.occCount_of_notMem_range wt' x h.2] at hx
+    exact hx rfl
   have hdom {x : X} (hx : Nat.card {k // wt k = x} ≠ Nat.card {k // wt' k = x}) :
       D.IsDominant x := by
     rcases hmem hx with ⟨k, rfl⟩ | ⟨k, rfl⟩
