@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.HilbertSchmidt
 
 /-!
 # The Hilbert–Schmidt energy of an `L²` operator field
@@ -23,6 +24,8 @@ their columns.
 
 * `MeasureTheory.Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq`:
   `∫ ‖U x‖_HS² dμ = ∑ i, ‖U(·)(b i)‖²` for `U ∈ L²`.
+* `MeasureTheory.Lp.norm_sq_le_integral_sq_hilbertSchmidtNorm`: `‖U‖² ≤ ∫ ‖U x‖_HS² dμ` for
+  `U ∈ L²`, whose norm is defined with the operator norm at each point.
 * `MeasureTheory.Lp.integral_hilbertSchmidtInner_eq_sum_inner`:
   `∫ ⟪U x, U' x⟫_HS dμ = ∑ i, ⟪U(·)(b i), U'(·)(b i)⟫` for `U, U' ∈ L²`.
 * `MeasureTheory.Lp.integral_hilbertSchmidtInner_of_isSymmetric`: an operator on `L²` operator
@@ -54,6 +57,20 @@ theorem Lp.integral_sq_hilbertSchmidtNorm_eq_sum_norm_sq (U : Lp (V →L[𝕜] W
   filter_upwards [ae_all_iff.2 fun i ↦
     (ContinuousLinearMap.apply 𝕜 W (b i)).coeFn_compLpL U] with x hx
   simp only [hx, ContinuousLinearMap.apply_apply]
+
+/-- **The Hilbert–Schmidt energy dominates the `L²` norm.** The norm of `U ∈ L²` is defined with the
+operator norm at each point, which the Hilbert–Schmidt norm dominates, so
+`‖U‖² ≤ ∫ ‖U x‖_HS²`. -/
+theorem Lp.norm_sq_le_integral_sq_hilbertSchmidtNorm [FiniteDimensional 𝕜 V]
+    (U : Lp (V →L[𝕜] W) 2 μ) :
+    letI := FiniteDimensional.completeSpace 𝕜 V
+    ‖U‖ ^ 2 ≤ ∫ x, (U x).hilbertSchmidtNorm ^ 2 ∂μ := by
+  let := FiniteDimensional.completeSpace 𝕜 V
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 V
+  rw [← Lp.integral_norm_sq_eq_norm_sq]
+  exact integral_mono ((Lp.memLp U).integrable_norm_pow two_ne_zero)
+    (Lp.memLp U).hilbertSchmidtNorm.integrable_sq fun x ↦ pow_le_pow_left₀ (norm_nonneg _)
+      ((U x).norm_le_hilbertSchmidtNorm b ((U x).hilbertSchmidtEnergy_ne_top b)) 2
 
 open scoped InnerProductSpace in
 /-- **The integrated Hilbert–Schmidt inner product of `L²` operator fields is the sum of the `L²`
