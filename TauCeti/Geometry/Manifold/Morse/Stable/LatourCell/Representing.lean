@@ -249,7 +249,7 @@ omit h hf hdense in
 open MonoidalCategory in
 /-- The composition map carries the boundary of the product of a trajectory space and a Latour
 cell off the pairs of an unbroken trajectory and an unbroken half-trajectory. -/
-private theorem mapsTo_codRestrict_morseLatourCellComp (x y : criticalPoints 𝓘(ℝ, E) f)
+theorem mapsTo_codRestrict_morseLatourCellComp (x y : criticalPoints 𝓘(ℝ, E) f)
     (hA : ∀ p, hX.morseLatourCellComp hc x y p ∈
       (range (Subtype.val : ↥(hX.morseLatourCellBoundary c x)ᶜ → hX.morseLatourCell c x))ᶜ) :
     MapsTo (TopCat.ofHom (X := ↑((TopPair.ofSubset ((range (Subtype.val :

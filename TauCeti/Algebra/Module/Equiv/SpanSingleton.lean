@@ -47,11 +47,13 @@ unit of `K` and `a ↦ a • x` is bijective.
   to the base ring which has a left inverse carries generators to generators.
 * `LinearMap.span_singleton_eq_top_of_span_singleton_apply_eq_top`: any linear map between
   modules isomorphic to the base ring reflects generators.
+* `LinearMap.injective_of_span_singleton_apply_eq_top`: a linear map between modules isomorphic to
+  the base ring whose range contains a generator is injective.
 * `LinearMap.eq_id_of_apply_eq_self`: over a domain, an endomorphism of a module isomorphic to the
   base ring which fixes a nonzero element is the identity.
 
 An endomorphism of a module isomorphic to the base ring is right multiplication by an element in
-coordinates, which is how the last result is proved. The last two results are used to compare top
+coordinates, which is how the last result is proved. The last three results are used to compare top
 and local homology of manifolds, where local homology is a copy of the coefficient ring.
 -/
 
@@ -204,6 +206,21 @@ theorem span_singleton_eq_top_of_span_singleton_apply_eq_top {R M N : Type*} [Co
   have hu := eN.span_singleton_eq_top_iff_isUnit.1 hx
   rw [hxe, map_smul, map_smul, smul_eq_mul] at hu
   exact eM.span_singleton_eq_top_iff_isUnit.2 (isUnit_of_mul_isUnit_left hu)
+
+/-- **Linear maps between modules isomorphic to the base ring that hit a generator are injective.**
+If `f : M →ₗ[R] N`, both `M` and `N` are isomorphic to the commutative semiring `R`, and `f x` spans
+`N` for some `x`, then `f` is injective: in coordinates `eM y * eN (f x) = eM x * eN (f y)`, and
+`eN (f x)` is a unit. -/
+theorem injective_of_span_singleton_apply_eq_top {R M N : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N)
+    (eM : M ≃ₗ[R] R) (eN : N ≃ₗ[R] R) {x : M} (hx : Submodule.span R {f x} = ⊤) :
+    Function.Injective f := by
+  have key (y : M) : eM y * eN (f x) = eM x * eN (f y) := by
+    have h : eM y • x = eM x • y := eM.injective (by simp [mul_comm])
+    simpa using congrArg (fun z ↦ eN (f z)) h
+  intro y z hyz
+  exact eM.injective ((eN.span_singleton_eq_top_iff_isUnit.1 hx).mul_left_injective
+    ((key y).trans ((congrArg (eM x * eN ·) hyz).trans (key z).symm)))
 
 /-- **An endomorphism of a module isomorphic to the base ring fixing a nonzero element is the
 identity**, over a domain: in coordinates it is right multiplication by an element `a`, and

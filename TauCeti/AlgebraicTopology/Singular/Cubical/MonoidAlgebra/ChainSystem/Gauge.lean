@@ -20,10 +20,11 @@ twisting sum of `(x, y)` the coefficients of the two factors through `z` multipl
 
 A chain system representing classes `μ x y` is carried to one representing the rescaled classes
 `((u x)⁻¹ * u y) • μ x y` (`TauCeti.TwistingChainSystem.IsRepresenting.gauge`). For signs
-`ε : P → ℤˣ` this is the intended effect of a change of orientations: if the orientation of each
-space `M x y` is multiplied by `ε x * ε y`, as is expected when the orientation of the unstable
-manifold of each critical point `x` of a Morse function is multiplied by `ε x`, then the relative
-fundamental classes are multiplied by `ε x * ε y`. That geometric input is not formalized here.
+`ε : P → ℤˣ` this is the effect of a change of orientations: when the orientation of the unstable
+manifold of each critical point `x` of a Morse function is multiplied by `ε x`, the orientations of
+the spaces `M x y`, and so their relative fundamental classes, are multiplied by `ε x * ε y`. For
+chain systems that extend to the compactified unstable manifolds this is
+`TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`.
 The orientation relation (5.11) of Barraud, Damian, Humilière and Oancea, which compares the
 boundary orientation of a face `M x z × M z y` with its product orientation through the sign
 `(-1) ^ (ind x - ind z)`, is compatible with such a change, since the factor `ε z` appears twice.

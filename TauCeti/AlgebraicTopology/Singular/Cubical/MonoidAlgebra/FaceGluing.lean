@@ -1091,7 +1091,7 @@ variable {U : P → TopCat.{u}} {κ : ∀ x y, C(M x y × U y, U x)} {S : Twisti
 /-- The cell sum of `x` of chains `σ` with representatives `a y` of `s x y` and `b y` of `σ y` is
 the push-forward from the boundary `B x` of the sum over the faces of the cross products
 `a y × b y`, carried to `B x` by the composition maps. -/
-private theorem cellChainSum_eq_sum_face {σ : ∀ x, normalizedCubicalChainAlgebra (U x) k}
+theorem cellChainSum_eq_sum_face {σ : ∀ x, normalizedCubicalChainAlgebra (U x) k}
     (hσ : ∀ x, σ x ∈ cubicalChainGrading (U x) k (-ind x)) {x : P}
     (hκB : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x}, ∀ p, κ x y.val p ∈ B x)
     (a : ∀ y : {y // 0 ≤ ind y ∧ ind y < ind x},

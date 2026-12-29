@@ -30,7 +30,11 @@ of some critical points multiplies the sign of a rigid trajectory from `x` to `y
 for signs `ε`, so the gauge transformation by `ε` turns an integral representing chain system for
 one choice of orientations into one for the other, with an isomorphic DG Morse complex
 (`IsMorseSmale.exists_isRepresenting_and_nonempty_dgMorseComplex_iso`, in
-`TauCeti.Geometry.Manifold.Morse.DG.Orientation`).
+`TauCeti.Geometry.Manifold.Morse.DG.Orientation`). Conversely, over any commutative ring, two
+chain systems over which cell chain systems represent fundamental classes of the compactified
+unstable manifolds represent classes that differ by such a gauge
+(`IsMorseSmale.exists_units_smul_eq_of_cellChainSystem`, in
+`TauCeti.Geometry.Manifold.Morse.DG.CellUniqueness`).
 
 ## Main definitions
 
