@@ -67,10 +67,10 @@ private theorem isIntegral_of_mem_range {x : ℍ[F,c₁,c₂,c₃]} (hint : IsIn
   exact ⟨two_mul r ▸ hr.add hr, hr.pow 2⟩
 
 /-- **Integral quaternions.** A quaternion `x` over a field `F` is integral over a ring `R` exactly
-when its reduced trace `2 x.re + c₂ x.imI` and its reduced norm `normForm c₁ c₂ c₃ x` are. -/
+when its reduced trace `reducedTrace c₁ c₂ c₃ x` and its reduced norm `normForm c₁ c₂ c₃ x` are. -/
 theorem isIntegral_iff {x : ℍ[F,c₁,c₂,c₃]} :
-    IsIntegral R x ↔ IsIntegral R (2 * x.re + c₂ * x.imI) ∧ IsIntegral R (normForm c₁ c₂ c₃ x) := by
-  rw [← reducedTrace_apply]
+    IsIntegral R x ↔
+      IsIntegral R (reducedTrace c₁ c₂ c₃ x) ∧ IsIntegral R (normForm c₁ c₂ c₃ x) := by
   have hq := monic_reducedCharpoly c₁ c₂ c₃ x
   refine ⟨fun hint => ?_, fun ⟨ht, hn⟩ => ?_⟩
   · by_cases hx : x ∈ (algebraMap F ℍ[F,c₁,c₂,c₃]).range
@@ -92,13 +92,13 @@ theorem isIntegral_iff {x : ℍ[F,c₁,c₂,c₃]} :
 
 /-- **Integral quaternions over an integrally closed domain.** If `R` is integrally closed with
 fraction field `F`, a quaternion `x ∈ ℍ[F,c₁,c₂,c₃]` is integral over `R` exactly when its reduced
-trace `2 x.re + c₂ x.imI` and its reduced norm `normForm c₁ c₂ c₃ x` lie in `R`. The `R`-algebra
-structure may be any one compatible with the `F`-algebra structure. -/
+trace `reducedTrace c₁ c₂ c₃ x` and its reduced norm `normForm c₁ c₂ c₃ x` lie in `R`. The
+`R`-algebra structure may be any one compatible with the `F`-algebra structure. -/
 theorem isIntegral_iff_mem_range [IsFractionRing R F] [IsIntegrallyClosed R]
     [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
     [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
     {x : ℍ[F,c₁,c₂,c₃]} :
-    IsIntegral R x ↔ 2 * x.re + c₂ * x.imI ∈ (algebraMap R F).range ∧
+    IsIntegral R x ↔ reducedTrace c₁ c₂ c₃ x ∈ (algebraMap R F).range ∧
       normForm c₁ c₂ c₃ x ∈ (algebraMap R F).range := by
   have halg : alg = QuaternionAlgebra.instAlgebra := Algebra.algebra_ext _ _ fun r => by
     rw [@IsScalarTower.algebraMap_apply R F ℍ[F,c₁,c₂,c₃] _ _ _ _ _ alg tower]
@@ -118,7 +118,7 @@ theorem star_mem_of_isIntegral [IsFractionRing R F] [IsIntegrallyClosed R]
     star x ∈ Λ := by
   obtain ⟨⟨t, ht⟩, -⟩ := isIntegral_iff_mem_range.1 hint
   have hstar : star x = algebraMap R ℍ[F,c₁,c₂,c₃] t - x := by
-    rw [IsScalarTower.algebraMap_apply R F, ht, coe_algebraMap, ← self_add_star',
+    rw [IsScalarTower.algebraMap_apply R F, ht, coe_algebraMap, coe_reducedTrace,
       add_sub_cancel_left]
   rw [hstar]
   exact Λ.sub_mem (Λ.algebraMap_mem t) hx

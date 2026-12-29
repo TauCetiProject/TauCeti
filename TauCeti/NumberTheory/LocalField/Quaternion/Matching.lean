@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Algebra.Quaternion.Matching.Basic
-public import TauCeti.NumberTheory.LocalField.Quaternion.NormImage
 import TauCeti.Algebra.Quaternion.CentralSimple
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Isotropy
 
 /-!

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Quaternion
-public import TauCeti.Algebra.Quaternion.NormForm
+public import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.Logic.Function.Basic
 
 /-!
@@ -25,7 +25,8 @@ A ring homomorphism `f : R →+* S` acts on quaternions coordinatewise.
 * `TauCeti.QuaternionAlgebra.mem_range_map`: a quaternion lies in the range of `map` exactly when
   its four coordinates lie in the range of `f`.
 * `TauCeti.QuaternionAlgebra.normForm_map`: the coefficientwise map carries the reduced norm to
-  the image of the reduced norm.
+  the image of the reduced norm, and `TauCeti.QuaternionAlgebra.reducedTrace_map` says the same of
+  the reduced trace.
 -/
 
 public section
@@ -115,6 +116,14 @@ theorem map_surjective_iff : Function.Surjective (map a b c f ha hb hc) ↔
 @[simp]
 theorem map_bijective_iff : Function.Bijective (map a b c f ha hb hc) ↔ Function.Bijective f := by
   simp only [Function.Bijective, map_injective_iff, map_surjective_iff]
+
+/-- Coefficientwise maps carry the reduced trace to the image of the reduced trace. -/
+@[simp]
+theorem reducedTrace_map (q : ℍ[R,a,b,c]) :
+    _root_.QuaternionAlgebra.reducedTrace a' b' c' (map a b c f ha hb hc q) =
+      f (_root_.QuaternionAlgebra.reducedTrace a b c q) := by
+  subst hb
+  simp [_root_.QuaternionAlgebra.reducedTrace_apply, map_ofNat f 2]
 
 /-- Coefficientwise maps carry the reduced norm to the image of the reduced norm. -/
 @[simp]

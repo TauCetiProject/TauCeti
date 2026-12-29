@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Quaternion.Matching.Basic
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.Algebra.Quaternion.CentralSimple
 
 /-!
