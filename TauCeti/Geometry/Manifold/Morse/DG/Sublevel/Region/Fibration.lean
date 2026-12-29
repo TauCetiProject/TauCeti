@@ -46,7 +46,8 @@ Morse complex of `M` (`TauCeti.IsAdaptedPseudoGradient.morseFibrationComparison`
 points in `W`. Over the whole of a closed manifold and for a weak homotopy equivalence `θ`, the
 fibration theorem of Barraud, Damian, Humilière and Oancea says that the latter is a
 quasi-isomorphism for chains representing the fundamental classes of the cells. The corresponding
-statement for a region, where `θ` is any map, is proved in
+statement for a union `W` of path components of a strict sublevel `{f < b}`, where `θ` is any map
+sending the critical points in `W` to `y₀`, is proved in
 `TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Fibration.QuasiIso`.
 
 Such regions occur for the finite-dimensional approximations of a free loop space `𝓛M`: the
@@ -359,7 +360,7 @@ theorem dgMorseRegionFibrationHomologyMap_def (p : C(Z, Y)) (n : ℕ) :
 
 /-- When the fibration comparison of a saturated region is a quasi-isomorphism, it is an isomorphism
 on homology. -/
-theorem isIso_dgMorseRegionFibrationHomologyMap {p : C(Z, Y)}
+theorem isIso_dgMorseRegionFibrationHomologyMap_of_quasiIso {p : C(Z, Y)}
     (hq : QuasiIso (hX.dgMorseRegionFibrationHom hf hdense hW hc h hθ Γ p)) (n : ℕ) :
     IsIso (hX.dgMorseRegionFibrationHomologyMap hf hdense hW hc h hθ Γ p n) := by
   rw [dgMorseRegionFibrationHomologyMap_def]

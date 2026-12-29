@@ -38,7 +38,10 @@ as coefficients, acting by right multiplication, the twisted complex is the free
 (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule`).
 When the rows at the generators of a set `s` are carried by `s`, the coefficient vectors carried
 by `s` form a subcomplex
-(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`).
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_mem_supported`). When the rows at the
+generators of `s` vanish outside a set `t`, the differential on the vectors carried by `s` is the
+differential of the module, modulo the vectors carried by `t`
+(`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_sub_mapRange_mem_supported`).
 
 These are ordinary tensor products; no semi-free filtration, resolution or derived
 comparison is asserted.
@@ -217,6 +220,18 @@ theorem coefficientDifferential_apply_of_forall_m_eq_zero {f : P →₀ M} {x : 
   split_ifs with h
   · rfl
   · rw [not_not.mp h, map_zero]
+
+/-- If the rows at the generators of `s` vanish outside `t`, then on coefficient vectors carried by
+`s` the coefficient differential is the differential of the module applied to every coefficient, up
+to a coefficient vector carried by `t`. -/
+theorem coefficientDifferential_sub_mapRange_mem_supported {s t : Set P}
+    (hst : ∀ x ∈ s, ∀ y ∉ t, m.m x y = 0) {f : P →₀ M} (hf : f ∈ Finsupp.supported M R s) :
+    m.coefficientDifferential hM f - Finsupp.mapRange.linearMap dM f ∈
+      Finsupp.supported M R t := by
+  refine (Finsupp.mem_supported' R _).2 fun y hy ↦ ?_
+  rw [_root_.sub_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply, sub_eq_zero]
+  exact m.coefficientDifferential_apply_of_forall_m_eq_zero hM fun x hx ↦
+    hst x ((Finsupp.mem_supported R f).1 hf (Finsupp.mem_support_iff.2 hx)) y hy
 
 /-- If the rows at the generators of `s` are carried by `s`, the coefficient differential sends
 coefficient vectors carried by `s` to coefficient vectors carried by `s`. So the coefficient

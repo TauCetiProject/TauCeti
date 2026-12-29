@@ -38,7 +38,6 @@ the manifold, `X` is the manifold.
 ## Main definitions
 
 * `TauCeti.MoorePathPullback.actionPairMap`: the map `(ω, d) ↦ (d, ω • s d)`, as a map of pairs.
-* `TauCeti.MooreReplacementPullback.baseProj`: the projection `B ×_Y Z' → B → X`.
 * `TauCeti.MooreReplacementPullback.appendPairMap`: the map `(x, d) ↦ (d, append (x, s d))`, as a
   map of pairs.
 
@@ -60,39 +59,6 @@ public noncomputable section
 open CategoryTheory HomologicalComplex
 
 universe u
-
-namespace TauCeti
-
-variable {F D T : Type u} [TopologicalSpace F] [TopologicalSpace D] [TopologicalSpace T]
-
-/-- A map of pairs `F × (D, S) ⟶ (T, q⁻¹(S))` which underlies a fibre homotopy equivalence over `D`
-induces isomorphisms on relative cubical homology. -/
-private theorem isIso_homologyMap_cubicalChainComplexMap_of_fiberHomotopyEquiv
-    {q : TopCat.of T ⟶ TopCat.of D}
-    (φ : FiberHomotopyEquiv (ContinuousMap.snd : C(F × D, D)) q.hom) (S : Set D)
-    (Φ : (TopPair.ofSubset (X := TopCat.of D) S).prodLeft (TopCat.of F) ⟶
-      TopPair.ofSubset (q ⁻¹' S))
-    (hΦ : ∀ z : F × D, TopPair.Hom.fst Φ z = φ.toFun z) (k : Type u) [Ring k] (n : ℕ) :
-    IsIso (homologyMap (TopPair.cubicalChainComplexMap k Φ) n) := by
-  let i : (TopPair.ofSubset (X := TopCat.of D) S).prodLeft (TopCat.of F) ≅
-      TopPair.ofSubset (X := TopCat.of (F × D)) (ContinuousMap.snd ⁻¹' S) :=
-    TopPair.isoOfHomeo (Homeomorph.refl (F × D)) fun z ↦ by
-      refine TopPair.mem_range_prodLeft_map.trans ?_
-      rw [TopPair.range_ofSubset_map, TopPair.range_ofSubset_map]
-      -- the identity homeomorphism sends `z` to `z` by definition
-      exact Set.mem_preimage.symm
-  have h : Φ = i.hom ≫ φ.preimagePairMap S :=
-    TopPair.hom_ext_of_fst _ <| by
-      ext1 z
-      rw [TopPair.Hom.fst_comp, FiberHomotopyEquiv.preimagePairMap_fst]
-      exact (hΦ z).trans (congrArg φ.toFun (TopPair.isoOfHomeo_hom_fst_apply _ _ z)).symm
-  rw [h, TopPair.cubicalChainComplexMap_comp, homologyMap_comp]
-  have : IsIso (homologyMap (TopPair.cubicalChainComplexMap k (φ.preimagePairMap S)) n) := by
-    rw [← FiberHomotopyEquiv.relativeCubicalChainHomotopyEquiv_hom]
-    infer_instance
-  infer_instance
-
-end TauCeti
 
 namespace TauCeti.MoorePathPullback
 
@@ -139,8 +105,8 @@ isomorphisms from the relative cubical homology of `Ω_{y₀} Y × (D, S)` to th
 `θ^*P_{y₀} Y` along `e`, relative to its part over `S`. -/
 theorem isIso_homologyMap_cubicalChainComplexMap_actionPairMap (k : Type u) [Ring k] (n : ℕ) :
     IsIso (homologyMap (TopPair.cubicalChainComplexMap k (actionPairMap s hs S)) n) :=
-  isIso_homologyMap_cubicalChainComplexMap_of_fiberHomotopyEquiv (actionFiberHomotopyEquiv s hs) S
-    _ (fun z ↦ Subtype.ext ((coe_actionPairMap_fst_apply s hs S z).trans
+  (actionFiberHomotopyEquiv s hs).isIso_homologyMap_cubicalChainComplexMap_of_fst_eq S _
+    (fun z ↦ Subtype.ext ((coe_actionPairMap_fst_apply s hs S z).trans
       (coe_actionFiberHomotopyEquiv_toFun_apply s hs z).symm)) k n
 
 end TauCeti.MoorePathPullback
@@ -153,14 +119,6 @@ variable {D B X Y Z : Type u} [TopologicalSpace D] [TopologicalSpace B] [Topolog
   [TopologicalSpace Y] [TopologicalSpace Z] (p : C(Z, Y)) {θ : C(B, Y)} {y₀ : Y} {j : C(B, X)}
   {e : TopCat.of D ⟶ TopCat.of X} (s : C(D, MoorePathPullback θ y₀))
   (hs : ∀ d, j (s d).point = e d) (S : Set D)
-
-variable (θ j) in
-/-- The projection `(b, (z, γ)) ↦ j b` of the homotopy pullback `B ×_Y Z'` of `θ : B → Y` and
-`p : Z → Y` to `B`, followed by a map `j : B → X`. -/
-def baseProj : C(MooreReplacementPullback p θ, X) := ⟨fun y ↦ j y.fst, by fun_prop⟩
-
-@[simp]
-theorem baseProj_apply (y : MooreReplacementPullback p θ) : baseProj p θ j y = j y.fst := (rfl)
 
 /-- **Appending a section of a path fibration.** Let `s : D → θ^*P_{y₀} Y` be a family of Moore
 paths, and `e : D → X` the map under `s` followed by a map `j : B → X`. The map
@@ -188,8 +146,10 @@ include hs in
 /-- For injective `j`, a point `(d, y)` of the pullback along `e` lies over `(s d).point`. -/
 private theorem point_eq_fst (hj : Function.Injective j)
     (q : {q : D × MooreReplacementPullback p θ // e q.1 = TopCat.ofHom (baseProj p θ j) q.2}) :
-    (s q.val.1).point = q.val.2.fst :=
-  hj ((hs _).trans q.property)
+    (s q.val.1).point = q.val.2.fst := by
+  have hq := q.property
+  simp only [TopCat.hom_ofHom, baseProj_apply] at hq
+  exact hj ((hs _).trans hq)
 
 /-- For injective `j`, the pullback of `B ×_Y Z'` along `e` is the homotopy pullback of `p` and the
 map `d ↦ θ (s d).point`. -/
@@ -197,7 +157,7 @@ private def pullbackHomeomorph (hj : Function.Injective j) :
     MooreReplacementPullback p (θ.comp ⟨fun d ↦ (s d).point, by fun_prop⟩) ≃ₜ
       {q : D × MooreReplacementPullback p θ // e q.1 = TopCat.ofHom (baseProj p θ j) q.2} where
   toFun y := ⟨(y.fst, ⟨((s y.fst).point, y.snd), y.property⟩),
-    (hs _).symm⟩
+    (hs _).symm.trans (baseProj_apply (j := j) p ⟨((s y.fst).point, y.snd), y.property⟩).symm⟩
   invFun q := ⟨(q.val.1, q.val.2.snd),
     (congrArg θ (point_eq_fst p s hs hj q)).trans q.val.2.property⟩
   left_inv _ := rfl
@@ -242,8 +202,8 @@ part over `S`. -/
 theorem isIso_homologyMap_cubicalChainComplexMap_appendPairMap (hj : Function.Injective j)
     (k : Type u) [Ring k] (n : ℕ) :
     IsIso (homologyMap (TopPair.cubicalChainComplexMap k (appendPairMap p s hs S)) n) :=
-  isIso_homologyMap_cubicalChainComplexMap_of_fiberHomotopyEquiv
-    (appendFiberHomotopyEquiv p s hs hj) S _ (fun z ↦ Subtype.ext
+  (appendFiberHomotopyEquiv p s hs hj).isIso_homologyMap_cubicalChainComplexMap_of_fst_eq S _
+    (fun z ↦ Subtype.ext
       ((coe_appendPairMap_fst_apply p s hs S z).trans
         (coe_appendFiberHomotopyEquiv_toFun_apply p s hs hj z).symm)) k n
 

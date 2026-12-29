@@ -76,7 +76,7 @@ theorem nonempty_homology_complexFunctor_fibrationLocalSystem_iso {Z : Type} [To
         (TopCat.of (MooreReplacementPullback p D.eval))).homology n) := by
   obtain ⟨Γ, hΓ⟩ :=
     D.exists_cellChainSystem_forall_quasiIso_dgMorseRegionFibrationHom hWb hWp
-  exact ⟨@asIso _ _ _ _ _ (D.isAdapted.isIso_dgMorseRegionFibrationHomologyMap D.isMorse
+  exact ⟨@asIso _ _ _ _ _ (D.isAdapted.isIso_dgMorseRegionFibrationHomologyMap_of_quasiIso D.isMorse
     D.subset_closure_range_level D.isSublevelSaturated D.level_ne D.isMorseSmale D.eval_eq Γ
       (hΓ p) n)⟩
 

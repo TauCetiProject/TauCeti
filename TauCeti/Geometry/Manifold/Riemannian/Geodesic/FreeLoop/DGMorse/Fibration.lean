@@ -13,19 +13,27 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Bas
 
 Let `M` be a closed Riemannian manifold. The finite-dimensional approximations of the free loop
 space `𝓛M` are the energy carriers `{E < c} ⊆ Mⁿ⁺¹`, which map to `𝓛M` by the closed broken geodesic
-through a tuple. The part of the carrier over a union `S` of path components of `𝓛M`, such as the
-contractible loops, has DG Morse data
-(`TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`). For each such datum and each map
-`p : Z → 𝓛M`, for instance an evaluation fibration over `𝓛M`, this file identifies the DG Morse
-homology with coefficients in the DG local system of `p` with the homology of the homotopy pullback
-of `p` to the approximation. This is the fibration theorem at each stage of the DG Morse homology of
-`𝓛M`, which is defined as a colimit over the approximations.
+through a tuple. When `c` is a regular value of the energy, and over a ring whose only unit is `1`,
+the part of the carrier over the path component of a loop `γ₀`, such as the contractible loops when
+`M` is connected, has a DG Morse datum whose Morse function has the carrier as strict sublevel at
+`c` (`TauCeti.Manifold.exists_dgMorseRegionDatum_freeLoopRegion`).
+
+This file takes as input a DG Morse datum `D` on the part of the carrier over any union `S` of path
+components of `𝓛M`, whose Morse function has the carrier as a strict sublevel. The evaluation of `D`
+sends the critical points to `γ₀` and is homotopic to the closed broken geodesic map, so such a
+datum can exist only when the broken geodesics through its critical points lie in the path
+component of `γ₀`. Over a ring whose only unit is `1`, and for each map `p : Z → 𝓛M`, for instance
+an evaluation fibration over `𝓛M`, this file identifies the DG Morse homology of `D` with
+coefficients in the DG local system of `p` with the homology of the homotopy pullback of `p` to the
+approximation. The DG Morse homology of `𝓛M` is a colimit over the approximations, so this is the
+fibration theorem at each of its stages whose Morse function has the carrier as a strict sublevel.
 
 ## Main results
 
-* `TauCeti.Manifold.nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion`: the
-  DG Morse homology of a finite approximation of `𝓛M`, with coefficients in the DG local system of a
-  map over `𝓛M`, is the homology of the homotopy pullback.
+* `TauCeti.Manifold.nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion`: over
+  a ring whose only unit is `1`, the DG Morse homology of a finite approximation of `𝓛M`, for a DG
+  Morse datum whose Morse function has the energy carrier as a strict sublevel, with coefficients in
+  the DG local system of a map over `𝓛M`, is the homology of the homotopy pullback.
 
 ## References
 

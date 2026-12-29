@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 import TauCeti.Topology.CWComplex.Classical.Image
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Serre fibrations over relative CW complexes with all cells attached along the base
@@ -527,49 +528,6 @@ private theorem nonempty_isColimit_cofan_of_mem_serreFibrations
   -- `TopTriple.ofInclusions`, which `rw [Category.assoc]` does not see, so reassociate by a term.
   exact (Category.assoc _ _ _).trans (hα i)
 
-/-- **A relative CW complex read in a subspace containing it.** If `C ⊆ A`, the preimages of `C` and
-`D` in the subspace `A` form a relative CW complex with the same cells and characteristic maps. -/
-private theorem exists_relCWComplex_preimage_subtypeVal {A : Set B}
-    [RelCWComplex.FiniteDimensional C] (hCA : C ⊆ A) (hA : A.Nonempty) :
-    ∃ (_ : RelCWComplex (X := _root_.TopCat.of A) (Subtype.val ⁻¹' C) (Subtype.val ⁻¹' D))
-      (_ : RelCWComplex.FiniteDimensional (Subtype.val ⁻¹' C : Set (_root_.TopCat.of A)))
-      (ε : ∀ m, cell (X := _root_.TopCat.of A) (Subtype.val ⁻¹' C) m ≃ cell C m),
-      ∀ m j, ∀ z ∈ closedBall (0 : Fin m → ℝ) 1,
-        (map (C := (Subtype.val ⁻¹' C : Set (_root_.TopCat.of A))) m j z).val =
-          map m (ε m j) z := by
-  classical
-  obtain ⟨a₀, ha₀⟩ := hA
-  -- Transport the complex along a retraction of sets `r : B → A`.
-  let r : B → A := fun b ↦ if h : b ∈ A then ⟨b, h⟩ else ⟨a₀, ha₀⟩
-  have hr (a : A) : r a = a := dite_eq_left a.property
-  have hr' {b : B} (hb : b ∈ A) : (r b : B) = b := congrArg Subtype.val (hr ⟨b, hb⟩)
-  have himage : r '' C = Subtype.val ⁻¹' C := by
-    ext a
-    exact ⟨fun ⟨b, hb, hba⟩ ↦ by rw [mem_preimage, ← hba, hr' (hCA hb)]; exact hb,
-      fun ha ↦ ⟨a, ha, hr a⟩⟩
-  have hemb : IsEmbedding (C.domRestrict r) :=
-    (funext fun x ↦ hr ⟨x, hCA x.property⟩ : C.domRestrict r = inclusion hCA) ▸ .inclusion hCA
-  have hclC : IsClosed C := RelCWComplex.isClosed (C := C) (D := D)
-  have hclD : IsClosed (Subtype.val ⁻¹' D : Set A) :=
-    (RelCWComplex.isClosedBase C).preimage continuous_subtypeVal
-  have hpre : r ⁻¹' (Subtype.val ⁻¹' D) ∩ C = D := by
-    ext b
-    refine ⟨fun ⟨hb, hbC⟩ ↦ hr' (hCA hbC) ▸ hb, fun hb ↦ ⟨?_, base_subset_complex hb⟩⟩
-    rw [mem_preimage, mem_preimage, hr' (hCA (base_subset_complex hb))]
-    exact hb
-  have hcl : closure (r '' (C \ D)) ⊆ r '' C :=
-    closure_minimal (image_mono sdiff_subset)
-      (himage ▸ hclC.preimage continuous_subtypeVal)
-  have hC' : (Subtype.val ⁻¹' D ∪ r '' C : Set A) = Subtype.val ⁻¹' C := by
-    rw [himage]
-    exact union_eq_right.2 (preimage_mono base_subset_complex)
-  refine ⟨hemb.relCWComplex hclC subset_rfl hclD hpre hcl hC',
-    hemb.finiteDimensional_relCWComplex hclC subset_rfl hclD hpre hcl hC',
-    hemb.relCWComplexCellEquiv hclC subset_rfl hclD hpre hcl hC', fun m j z hz ↦ ?_⟩
-  refine (congrArg Subtype.val (congrFun
-    (hemb.coe_map_relCWComplex hclC subset_rfl hclD hpre hcl hC' m j) z)).trans ?_
-  exact hr' (hCA (closedCell_subset_complex _ _ (mem_image_of_mem _ hz)))
-
 variable (p) in
 /-- The restriction `p⁻¹(A) → A` of `p`, as a morphism of spaces. -/
 private abbrev restrictOver (A : Set B) : _root_.TopCat.of (p ⁻¹' A) ⟶ _root_.TopCat.of A :=
@@ -587,16 +545,11 @@ private def preimagePairIso {A s t : Set B} (hst : s ⊆ t) (htA : t ⊆ A) :
     TopPair.ofInclusion (X := _root_.TopCat.of (p ⁻¹' A))
         (preimage_mono (f := restrictOver p A) (preimage_mono (f := Subtype.val) hst)) ≅
       TopPair.ofInclusion (X := E) (preimage_mono (f := p) hst) :=
-  TopPair.isoOfHomeo
-    { toFun x := ⟨x.val.val, x.property⟩
-      invFun x := ⟨⟨x.val, htA x.property⟩, x.property⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
-      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
+  TopPair.isoOfHomeo (Homeomorph.Set.preimageVal (preimage_mono (f := p) htA))
     fun x ↦ by
       rw [TopPair.range_ofInclusion_map, TopPair.range_ofInclusion_map]
-      exact Iff.rfl
+      exact Iff.of_eq (congrArg (fun y : E ↦ p y ∈ s) (congrArg Subtype.val
+        (Homeomorph.Set.preimageVal_apply (preimage_mono (f := p) htA) x))).symm
 
 omit [T2Space B] [RelCWComplex C D] in
 variable (p) in
@@ -632,7 +585,7 @@ private theorem pullbackPairIso_hom_comp_pullbackPreimagePairMap {A : Set B} (hD
       (congrArg (TopPair.Hom.fst (pullbackPreimagePairMap (restrictOver p A) (corestrict g hgA)
         (preimage_mono (f := Subtype.val) hDA) (fun y ↦ hgA y) fun _ hy ↦ hgS hy))
           (TopPair.isoOfHomeo_hom_fst_apply _ _ x))).trans
-            (TopPair.isoOfHomeo_hom_fst_apply _ _ _)
+            ((TopPair.isoOfHomeo_hom_fst_apply _ _ _).trans (Homeomorph.Set.preimageVal_apply _ _))
 
 /-- **The relative homology over a complex read on one-cell complexes over its cells.** Let `(C, D)`
 be a finite-dimensional relative CW complex in `B` with all cells attached along the base, let `A`

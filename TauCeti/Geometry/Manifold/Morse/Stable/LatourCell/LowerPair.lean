@@ -12,10 +12,11 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Homology
 # Fundamental chains of a Latour cell relative to its lower part
 
 Let `f` be a Morse function on a compact boundaryless manifold `M` with an adapted pseudo-gradient,
-and `x` a critical point of index `m` on the level `c₀`. For small `ε > 0`, the homology of the
-Latour cell `Ū(x)` relative to the half-trajectories ending in `{f ≤ c₀ - ε}` is free of rank one,
-in degree `m`, on the image of a fundamental class of `Ū(x)` relative to its boundary
-(`eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell` in
+and `x` a critical point of index `m` on the level `c₀`, the Latour cell `Ū(x)` being cut along
+levels `c` which are not critical values. For small `ε > 0`, the homology of `Ū(x)` relative to the
+half-trajectories ending in `{f ≤ c₀ - ε}` is free of rank one, in degree `m`, on the image of a
+fundamental class of `Ū(x)` relative to its boundary
+(`eventually_isZero_and_bijective_toSpanSingleton_homologyMap` in
 `TauCeti.IsAdaptedPseudoGradient`). This file states this on chains: a cubical chain of `Ū(x)` which
 represents a fundamental class relative to the boundary also represents a generator of the homology
 relative to the lower part. This is the input of the Künneth theorem over the cells of a critical

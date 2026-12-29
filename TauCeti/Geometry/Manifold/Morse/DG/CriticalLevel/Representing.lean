@@ -184,40 +184,14 @@ private theorem rowFiniteTwistedDifferential_sub_mapRange_mem_supported {a b c�
         Finsupp.mapRange.linearMap (cubicalChainDifferential (MooreLoopSpace Y y₀) R) u ∈
       Finsupp.supported (loopChainAlgebra Y y₀ R) R
         {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a} := by
-  rw [rowFiniteTwistedDifferential_apply, add_sub_cancel_left]
-  refine (Finsupp.mem_supported' R _).2 fun y hy ↦ ?_
-  rw [Finsupp.sum_apply]
-  refine Finset.sum_eq_zero fun x hx ↦ ?_
-  have hxb : f x ≤ b := hu hx
-  have hay : a < f y := not_le.1 hy
-  have hxy : f x ≤ f y := by
-    by_contra! hyx
-    have hy₀ := hcrit y y.property ⟨hay.le, hyx.le.trans hxb⟩
-    have hx₀ := hcrit x x.property ⟨(hay.trans hyx).le, hxb⟩
-    exact hyx.ne (hy₀.trans hx₀.symm)
-  dsimp only
-  rw [smul_apply, TwistingCocycle.toRowFinite_m,
-    hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S hxy, smul_zero]
-
-omit [Countable ι] in
-/-- If `D u` lies in the lower critical points, the coefficients of `u` on the level are cycles. -/
-private theorem differential_apply_eq_zero {a b c₀ : ℝ} (hac : a < c₀)
-    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = c₀)
-    {u : criticalPoints 𝓘(ℝ, E) f →₀ loopChainAlgebra Y y₀ R}
-    (hu : u ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R
-      {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b})
-    (hdu : rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
-        (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
-        (hX.barraudCorneaCocycle hf hdense hθ hc S).toRowFinite.m u ∈
-      Finsupp.supported (loopChainAlgebra Y y₀ R) R {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a})
-    {x : criticalPoints 𝓘(ℝ, E) f} (hx : f x = c₀) :
-    cubicalChainDifferential (MooreLoopSpace Y y₀) R (u x) = 0 := by
-  have hd := sub_mem hdu
-    (hX.rowFiniteTwistedDifferential_sub_mapRange_mem_supported hf hc hdense hθ hcrit (S := S) hu)
-  rw [sub_sub_cancel] at hd
-  exact (Finsupp.mapRange_apply (hf := map_zero _)).symm.trans
-    ((Finsupp.mem_supported' R _).1 hd x (hac.trans_eq hx.symm).not_ge)
+  rw [← RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule
+    (hA := cubicalChain_isDGAlgebra (MooreLoopSpace Y y₀) R)]
+  refine RowFiniteTwistingCocycle.coefficientDifferential_sub_mapRange_mem_supported _ _
+    (fun x hx y hy ↦ ?_) hu
+  rw [TwistingCocycle.toRowFinite_m, hX.barraudCorneaCocycle_m_eq_zero_of_le hf hdense hθ hc S]
+  by_contra! hyx
+  exact hyx.ne ((hcrit y y.property ⟨(not_le.1 hy).le, hyx.le.trans hx⟩).trans
+    (hcrit x x.property ⟨((not_le.1 hy).trans hyx).le, hx⟩).symm)
 
 variable (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
 
@@ -276,29 +250,30 @@ private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a �
   let j := inclusion (inter_subset_left (s := criticalPoints 𝓘(ℝ, E) f) (t := f ⁻¹' {c₀}))
   have hj : Function.Injective j := inclusion_injective inter_subset_left
   let A := cubicalChainModuleEquiv (MooreLoopSpace Y y₀) K R
-  -- Modulo the lower critical points, `u` is a combination `u₀` of those on the level.
-  let u₀ := u.comapDomain j hj.injOn
-  have hu₀ : Finsupp.mapDomain j u₀ - u ∈ Finsupp.supported (loopChainAlgebra Y y₀ R) R
-      {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ a} :=
-    Finsupp.mapDomain_comapDomain_sub_mem_supported R hj (fun x hx ↦ or_iff_not_imp_right.2
-      fun hxa ↦ ⟨⟨x, x.property, hcrit x x.property ⟨(not_le.1 hxa).le, hx⟩⟩, rfl⟩) hu
-  -- The coefficients of `u₀` are cycles, since `D u` vanishes at the critical points of the level.
-  have hdu₀ (x) : cubicalChainDifferential (MooreLoopSpace Y y₀) R (u₀ x) = 0 :=
-    hX.differential_apply_eq_zero hf hc hdense hθ hac hcrit hu hdu (x := j x) x.property.2
-  let y := Finsupp.mapRange.linearMap A.symm.toLinearMap u₀
-  have hAy : Finsupp.mapRange.linearMap A.toLinearMap y = u₀ := Finsupp.ext fun x ↦ by simp [y]
-  have hdy : Finsupp.mapRange.linearMap (cubicalChainModuleDifferential _ K R) y = 0 :=
-    Finsupp.ext fun x ↦ by simp [y, A, ← cubicalChainModuleEquiv_symm_differential, hdu₀]
-  have hyw := add_mem (hX.morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn h hf hc
-    hdense hθ K Γ hu₀) huw
-  rw [map_sub, sub_add_sub_cancel, ← hAy,
-    hX.morsePathPullbackComparison_mapDomain h hf hc hdense hθ K Γ _ he y] at hyw
   -- The part of the path fibration over `{f ≤ b}`, relative to the part over `{f ≤ a}`.
   let ι' : C((sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).fst, MoorePathPullback θ y₀) :=
     ContinuousMap.subtypeVal {z | (f ∘ MoorePathPullback.proj θ y₀) z ≤ b}
   have hι' : range ι' = MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ b} := Subtype.range_coe
   have hιa : Subtype.val '' range (sublevelPair (f ∘ MoorePathPullback.proj θ y₀) hab).map =
       MoorePathPullback.proj θ y₀ ⁻¹' {y | f y ≤ a} := image_val_range_sublevelPair_map _ hab
+  -- Across the level, the twisted differential is that of the coefficients, and the comparison is
+  -- the relative Künneth map of the Latour cells of the level, read in the chains of the loops.
+  refine Finsupp.exists_sub_mem_supported_and_add_sub_mem_of_mapDomain R hj hb
+    (fun x ↦ (hac.trans_eq (show f x = c₀ from x.property.2).symm).not_ge)
+    (fun x hx ↦ or_iff_not_imp_right.2 fun hxa ↦
+      ⟨⟨x, x.property, hcrit x x.property ⟨(not_le.1 hxa).le, hx⟩⟩, rfl⟩)
+    (fun v hv ↦ hX.rowFiniteTwistedDifferential_sub_mapRange_mem_supported hf hc hdense hθ hcrit
+      (S := S) hv)
+    (fun v hv ↦ hX.morsePathPullbackComparison_mem_cubicalChainModuleSupportedIn h hf hc hdense hθ
+      K Γ hv)
+    (fun u₀ hdu₀ w hw hyw ↦ ?_) hu hw hdu huw
+  have hdu₀' (x) : cubicalChainDifferential (MooreLoopSpace Y y₀) R (u₀ x) = 0 :=
+    (Finsupp.mapRange_apply (hf := map_zero _)).symm.trans (DFunLike.congr_fun hdu₀ x)
+  let y := Finsupp.mapRange.linearMap A.symm.toLinearMap u₀
+  have hAy : Finsupp.mapRange.linearMap A.toLinearMap y = u₀ := Finsupp.ext fun x ↦ by simp [y]
+  have hdy : Finsupp.mapRange.linearMap (cubicalChainModuleDifferential _ K R) y = 0 :=
+    Finsupp.ext fun x ↦ by simp [y, A, ← cubicalChainModuleEquiv_symm_differential, hdu₀']
+  rw [← hAy, hX.morsePathPullbackComparison_mapDomain h hf hc hdense hθ K Γ _ he y] at hyw
   obtain ⟨y', w', hw', hy', hyw'⟩ :=
     exists_differential_eq_and_sum_cubicalChainPairing_add_sub_mem K K hP hν heν hcol
       (ι := ι') IsEmbedding.subtypeVal
@@ -307,19 +282,9 @@ private theorem isMorseSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a �
       (fun x z ↦ (leftActMap_apply _ _ _).trans
         (hX.coe_morseActionPairMap_fst_apply h hf hc hdense hθ (j x) hab (hb x) z).symm)
       (y := y) (w := w) hdy (hι' ▸ hw) (hιa ▸ hyw)
-  let u' := Finsupp.mapDomain j (Finsupp.mapRange.linearMap A.toLinearMap y')
-  have hu' : u' ∈ Finsupp.supported _ R {x : criticalPoints 𝓘(ℝ, E) f | f x ≤ b} :=
-    Finsupp.mapDomain_mem_supported R (s := univ) (subset_univ _) fun z _ ↦ hb z
-  have hdu' : Finsupp.mapRange.linearMap (cubicalChainDifferential (MooreLoopSpace Y y₀) R) u' =
-      Finsupp.mapDomain j u₀ := by
-    rw [← hAy, ← hy', Finsupp.mapRange.linearMap_apply, ← Finsupp.mapDomain_mapRange _ _ _ _
-      (map_add _)]
-    exact congrArg _ (Finsupp.ext fun x ↦ by simp [A, cubicalChainModuleEquiv_differential])
-  refine ⟨u', hu', w', hι' ▸ hw', ?_, ?_⟩
-  · have := add_mem
-      (hX.rowFiniteTwistedDifferential_sub_mapRange_mem_supported hf hc hdense hθ hcrit
-        (S := S) hu') hu₀
-    rwa [hdu', sub_add_sub_cancel] at this
+  refine ⟨Finsupp.mapRange.linearMap A.toLinearMap y', w', hι' ▸ hw', ?_, ?_⟩
+  · rw [← hAy, ← hy']
+    exact Finsupp.ext fun x ↦ by simp [A, cubicalChainModuleEquiv_differential]
   · rw [hX.morsePathPullbackComparison_mapDomain h hf hc hdense hθ K Γ j he y', ← hιa]
     exact hyw'
 

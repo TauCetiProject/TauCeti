@@ -107,20 +107,18 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-! ### The homotopy pullback over the sublevels -/
 
-omit [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- A path in `{f ≤ s}` starting in a union `W` of path components of `{f < b}`, for `s < b`, stays
-in `W`. -/
-private theorem mem_of_joined [TopologicalSpace M] {b s : ℝ} (hs : s < b)
-    (hWp : ∀ x ∈ W, pathComponentIn {m | f m < b} x ⊆ W) ⦃y z : {m | f m ≤ s}⦄
-    (hy : (y : M) ∈ W) (hyz : Joined y z) : (z : M) ∈ W :=
-  hWp y hy ⟨hyz.somePath.map continuous_subtypeVal, fun t ↦
-    (show f _ ≤ s from (hyz.somePath t).property).trans_lt hs⟩
-
 variable (f θ) in
 /-- The projection of the homotopy pullback `W ×_Y Z'` to the manifold. -/
 private abbrev regionProj : TopCat.of (MooreReplacementPullback p θ) ⟶ TopCat.of M :=
   TopCat.ofHom (MooreReplacementPullback.baseProj p θ (.subtypeVal W))
+
+omit [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
+/-- The projection of the homotopy pullback to the manifold sends a point to the point of `W` under
+it. -/
+private theorem regionProj_apply (y : MooreReplacementPullback p θ) :
+    regionProj θ p y = (y.fst : M) :=
+  MooreReplacementPullback.baseProj_apply (j := .subtypeVal W) p y
 
 omit [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
@@ -132,30 +130,12 @@ private theorem mem_serreFibrations_restrictPreimage_regionProj {b s : ℝ} (hs 
       (TopCat.ofHom ((regionProj θ p).hom.restrictPreimage {m | f m ≤ s})) := by
   have hp : IsHurewiczFibration.{0} fun y : MooreReplacementPullback p θ ↦ y.fst :=
     (MooreReplacement.isHurewiczFibration_endpoint.{0} p).pullback θ
-  have hpS := hp.restrictPreimage_subtypeVal_comp (mem_of_joined hs hWp)
+  have hpS :=
+    hp.restrictPreimage_subtypeVal_comp (mem_of_joined_of_forall_pathComponentIn_subset hs hWp)
   have hcoe : Subtype.val ∘ (fun y : MooreReplacementPullback p θ ↦ y.fst) = regionProj θ p :=
-    funext fun y ↦ (MooreReplacementPullback.baseProj_apply (j := .subtypeVal W) p y).symm
+    funext fun y ↦ (regionProj_apply p y).symm
   rw [hcoe] at hpS
   exact IsHurewiczFibration.mem_serreFibrations hpS
-
-include hf hW in
-/-- **A saturated region deforms along with the sublevels across a band without critical points.**
--/
-private theorem exists_regionDeformation {a s : ℝ}
-    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∉ Icc a s) :
-    ∃ Φ : C(unitInterval × W, W), (∀ w, Φ (0, w) = w) ∧ (∀ t w, f (Φ (t, w)) ≤ f w) ∧
-      ∀ w : W, f w ≤ s → f (Φ (1, w)) ≤ a := by
-  obtain ⟨Φ, hΦ₀, hΦ, hΦ₁⟩ := exists_ambientSublevelDeformation hf.contMDiff
-    (isClosed_Icc.preimage hf.contMDiff.continuous).isCompact fun y hay hyb hy ↦
-      hcrit y (mem_criticalPoints_iff_mfderiv_eq_zero.2 hy) ⟨hay, hyb⟩
-  -- The deformation does not raise `f`, so it does not leave the saturated set `W`.
-  have hmem (z : unitInterval × W) : Φ (z.1, z.2) ∈ W := by
-    let γ := (PathConnectedSpace.somePath (0 : unitInterval) z.1).map
-      (f := fun t ↦ Φ (t, z.2)) (by fun_prop)
-    exact isSublevelSaturated_iff.1 hW z.2 z.2.property _
-      ⟨γ.cast (hΦ₀ _).symm rfl, fun t ↦ hΦ _ _⟩
-  exact ⟨⟨fun z ↦ ⟨Φ (z.1, z.2), hmem z⟩, by fun_prop⟩, fun w ↦ Subtype.ext (hΦ₀ w),
-    fun t w ↦ hΦ t w, fun w hw ↦ (hΦ₁ w hw).le⟩
 
 omit [FiniteDimensional ℝ E] [T2Space M] in
 include hf in
@@ -201,9 +181,7 @@ omit [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Spac
 private theorem setOf_comp_regionProj_le (s : ℝ) :
     {z | (f ∘ regionProj θ p) z ≤ s} =
       {y : MooreReplacementPullback p θ | f y.fst ≤ s} := Set.ext fun y ↦ by
-  rw [mem_ofPred_eq, mem_ofPred_eq, Function.comp_apply]
-  exact iff_of_eq (congrArg (f · ≤ s)
-    (MooreReplacementPullback.baseProj_apply (j := .subtypeVal W) p y))
+  rw [mem_ofPred_eq, mem_ofPred_eq, Function.comp_apply, regionProj_apply]
 
 /-! ### The appending maps of the Latour cells of a critical level -/
 
@@ -254,9 +232,7 @@ private theorem isEmpty_pullback_regionProj {b : ℝ}
       (hX.morseLatourPath h hf hc (hdense x) w).length
     rw [← MoorePath.target_def, target_morseLatourPath] at this
     exact this.2
-  · rw [← hX.morseLatourCellEndpoint_apply c x w, hwy,
-      show regionProj θ p y = y.fst from
-        MooreReplacementPullback.baseProj_apply (j := .subtypeVal W) p y]
+  · rw [← hX.morseLatourCellEndpoint_apply c x w, hwy, regionProj_apply]
     exact y.fst.property
 
 variable (E f W) in
@@ -303,34 +279,6 @@ private theorem eventually_nonempty_isColimit_cofan_homologyMap_regionAppendPair
 variable {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
   {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
-
-omit [Countable ι] in
-/-- **Across one critical level the differential of the DG Morse complex is the differential of the
-coefficients**: the Barraud–Cornea cocycle lowers the value of `f`, so its entries out of the
-critical points in `{f ≤ b}` end in `{f ≤ a}`. -/
-private theorem coefficientDifferential_sub_mapRange_mem_supported {a b c₀ : ℝ}
-    (hcrit : ∀ y ∈ criticalPoints 𝓘(ℝ, E) f, f y ∈ Icc a b → f y = c₀)
-    {u : criticalPointsIn 𝓘(ℝ, E) f W →₀
-      cubicalChainModule (MooreReplacement.Fiber p y₀) (MooreLoopSpace Y y₀) R}
-    (hu : u ∈ Finsupp.supported _ R {x : criticalPointsIn 𝓘(ℝ, E) f W | f x ≤ b}) :
-    (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).toRowFinite.coefficientDifferential
-          (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p y₀)
-            (MooreLoopSpace Y y₀) R) u -
-        Finsupp.mapRange.linearMap (cubicalChainModuleDifferential (MooreReplacement.Fiber p y₀)
-          (MooreLoopSpace Y y₀) R) u ∈
-      Finsupp.supported _ R {x : criticalPointsIn 𝓘(ℝ, E) f W | f x ≤ a} := by
-  refine (Finsupp.mem_supported' R _).2 fun y hy ↦ ?_
-  have hay : a < f y := not_le.1 hy
-  rw [sub_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply, sub_eq_zero]
-  refine RowFiniteTwistingCocycle.coefficientDifferential_apply_of_forall_m_eq_zero _ _
-    fun x hx ↦ ?_
-  have hxb : f x ≤ b := not_lt.1 fun hbx ↦
-    hx ((Finsupp.mem_supported' R u).1 hu x (not_le.2 hbx))
-  rw [TwistingCocycle.toRowFinite_m,
-    hX.regionBarraudCorneaCocycle_m_eq_zero_of_le hf hdense hW hc hθ]
-  by_contra! hyx
-  exact hyx.ne ((hcrit y y.val.property ⟨hay.le, hyx.le.trans hxb⟩).trans
-    (hcrit x x.val.property ⟨(hay.trans hyx).le, hxb⟩).symm)
 
 variable (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
 
@@ -413,27 +361,6 @@ private theorem isRegionSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a 
   let j : LevelPoint E f W c₀ → criticalPointsIn 𝓘(ℝ, E) f W := levelIncl
   have hj : Function.Injective j := fun x y hxy ↦
     Subtype.ext (Subtype.ext (congrArg (fun z ↦ (z.val : M)) hxy))
-  -- Modulo the lower critical points, `u` is a combination `y` of those on the level.
-  let y := u.comapDomain j hj.injOn
-  have hy₀ : Finsupp.mapDomain j y - u ∈ Finsupp.supported _ R
-      {x : criticalPointsIn 𝓘(ℝ, E) f W | f x ≤ a} :=
-    Finsupp.mapDomain_comapDomain_sub_mem_supported R hj (fun x hx ↦ or_iff_not_imp_right.2
-      fun hxa ↦ ⟨⟨⟨x, x.val.property, hcrit x x.val.property ⟨(not_le.1 hxa).le, hx⟩⟩,
-        x.property⟩, rfl⟩) hu
-  -- The coefficients of `y` are cycles, since `D u` vanishes at the critical points of the level.
-  have hdy : Finsupp.mapRange.linearMap
-      (cubicalChainModuleDifferential (MooreReplacement.Fiber p y₀) (MooreLoopSpace Y y₀) R) y =
-        0 := by
-    refine Finsupp.ext fun x ↦ ?_
-    have hd := sub_mem hdu
-      (hX.coefficientDifferential_sub_mapRange_mem_supported hf hdense hW hc hθ p hcrit (S := S) hu)
-    rw [sub_sub_cancel] at hd
-    exact (Finsupp.mem_supported' R _).1 hd (j x)
-      (hac.trans_eq (show f x = c₀ from x.val.property.2).symm).not_ge
-  have hyw := add_mem (hX.regionFibrationComparison_mem_cubicalChainModuleSupportedIn hf hdense hW
-    hc h hθ K Γ p fun x hx ↦ (Finsupp.mem_supported R _).1 hy₀ hx) huw
-  rw [map_sub, sub_add_sub_cancel,
-    hX.regionFibrationComparison_mapDomain hf hdense hW hc h hθ p K Γ _ he y] at hyw
   -- The part of the homotopy pullback over `{f ≤ b}`, relative to the part over `{f ≤ a}`.
   let ι' : C((sublevelPair (f ∘ regionProj θ p) hab).fst, MooreReplacementPullback p θ) :=
     ContinuousMap.subtypeVal {z | (f ∘ regionProj θ p) z ≤ b}
@@ -441,6 +368,23 @@ private theorem isRegionSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a 
     Subtype.range_coe.trans (setOf_comp_regionProj_le p b)
   have hιa : ι' '' range (sublevelPair (f ∘ regionProj θ p) hab).map = {y | f y.fst ≤ a} :=
     (image_val_range_sublevelPair_map _ hab).trans (setOf_comp_regionProj_le p a)
+  -- Across the level, the differential of the DG Morse complex is that of the coefficients, and the
+  -- comparison is the relative Künneth map of the Latour cells of the level.
+  refine Finsupp.exists_sub_mem_supported_and_add_sub_mem_of_mapDomain R hj hb
+    (fun x ↦ (hac.trans_eq (show f x = c₀ from x.val.property.2).symm).not_ge)
+    (fun x hx ↦ or_iff_not_imp_right.2 fun hxa ↦ ⟨⟨⟨x, x.val.property,
+      hcrit x x.val.property ⟨(not_le.1 hxa).le, hx⟩⟩, x.property⟩, rfl⟩)
+    (fun v hv ↦ RowFiniteTwistingCocycle.coefficientDifferential_sub_mapRange_mem_supported _ _
+      (fun x hx y hy ↦ ?_) hv)
+    (fun v hv ↦ hX.regionFibrationComparison_mem_cubicalChainModuleSupportedIn hf hdense hW hc h
+      hθ K Γ p fun x hx ↦ (Finsupp.mem_supported R _).1 hv hx)
+    (fun y hdy w hw hyw ↦ ?_) hu hw hdu huw
+  · rw [TwistingCocycle.toRowFinite_m,
+      hX.regionBarraudCorneaCocycle_m_eq_zero_of_le hf hdense hW hc hθ]
+    by_contra! hyx
+    exact hyx.ne ((hcrit y y.val.property ⟨(not_le.1 hy).le, hyx.le.trans hx⟩).trans
+      (hcrit x x.val.property ⟨((not_le.1 hy).trans hyx).le, hx⟩).symm)
+  rw [hX.regionFibrationComparison_mapDomain hf hdense hW hc h hθ p K Γ _ he y] at hyw
   obtain ⟨y', w', hw', hy', hyw'⟩ :=
     exists_differential_eq_and_sum_cubicalChainPairing_add_sub_mem (MooreLoopSpace Y y₀) K
       hP hν heν hcol (ι := ι') IsEmbedding.subtypeVal
@@ -448,16 +392,9 @@ private theorem isRegionSublevelQuasiIso_of_isColimit {a b c₀ : ℝ} (hab : a 
         ((ContinuousMap.id _).prodMap (hX.regionCellEvaluation hf hdense hW hc h hθ (j x))))
       (fun x z ↦ (hX.coe_regionAppendPairMap_fst_apply hf hdense hW hc h hθ p (j x) hab (hb x)
         z).symm) (y := y) (w := w) hdy (hι' ▸ hw) (hιa ▸ hyw)
-  have hu' : Finsupp.mapDomain j y' ∈ Finsupp.supported _ R
-      {x : criticalPointsIn 𝓘(ℝ, E) f W | f x ≤ b} :=
-    Finsupp.mapDomain_mem_supported R (s := univ) (subset_univ _) fun z _ ↦ hb z
-  refine ⟨Finsupp.mapDomain j y', hu', w', hι' ▸ hw', ?_, ?_⟩
-  · have := add_mem (hX.coefficientDifferential_sub_mapRange_mem_supported hf hdense hW hc hθ p
-      hcrit (S := S) hu') hy₀
-    rwa [Finsupp.mapRange.linearMap_apply, ← Finsupp.mapDomain_mapRange _ _ _ _ (map_add _),
-      ← Finsupp.mapRange.linearMap_apply, hy', sub_add_sub_cancel] at this
-  · rw [hX.regionFibrationComparison_mapDomain hf hdense hW hc h hθ p K Γ j he y', ← hιa]
-    exact hyw'
+  refine ⟨y', w', hι' ▸ hw', hy', ?_⟩
+  rw [hX.regionFibrationComparison_mapDomain hf hdense hW hc h hθ p K Γ j he y', ← hιa]
+  exact hyw'
 
 /-- **Fundamental chains of the Latour cells give a quasi-isomorphism at every critical level below
 `b`**, for a union `W` of path components of `{f < b}`. -/
@@ -521,11 +458,13 @@ private theorem isRegionSublevelQuasiIso_of_forall_notMem {a s : ℝ}
   have hdw := sub_mem (hX.regionFibrationComparison_mem_cubicalChainModuleSupportedIn hf hdense hW
     hc h hθ K Γ p fun x hx ↦ hua hx) huw
   rw [sub_sub_cancel] at hdw
-  obtain ⟨Φ, hΦ₀, hΦ, hΦ₁⟩ := exists_regionDeformation hf hW hcrit
+  obtain ⟨Φ, hΦ₀, hΦ, hΦ₁⟩ := hW.exists_bandDeformation hf.contMDiff
+    (isClosed_Icc.preimage hf.contMDiff.continuous).isCompact fun y hay hyb hy ↦
+      hcrit y (mem_criticalPoints_iff_mfderiv_eq_zero.2 hy) ⟨hay, hyb⟩
   obtain ⟨y, hy, hwy⟩ := ((MooreReplacement.isHurewiczFibration_endpoint p).pullback
     θ).exists_sub_differential_mem_cubicalChainModuleSupportedIn (S := {m : W | f m ≤ s})
       (A := {m : W | f m ≤ a}) Φ hΦ₀ (fun t m hm ↦ (hΦ t m).trans hm)
-      (fun t m hm ↦ (hΦ t m).trans hm) hΦ₁ hw hdw
+      (fun t m hm ↦ (hΦ t m).trans hm) (fun m hm ↦ (hΦ₁ m hm).le) hw hdw
   refine ⟨0, zero_mem _, y, hy, by simpa using hua, ?_⟩
   rw [map_zero, zero_add, ← neg_sub]
   exact neg_mem hwy
@@ -640,7 +579,7 @@ Morse homology of `W` in degree `-n`, with coefficients in the DG local system o
 homology `H_n(W ×_Y Z')` of the homotopy pullback. -/
 theorem isIso_dgMorseRegionFibrationHomologyMap_of_isRepresenting (n : ℕ) :
     IsIso (hX.dgMorseRegionFibrationHomologyMap hf hdense hW hc h hθ Γ p n) :=
-  hX.isIso_dgMorseRegionFibrationHomologyMap hf hdense hW hc h hθ Γ
+  hX.isIso_dgMorseRegionFibrationHomologyMap_of_quasiIso hf hdense hW hc h hθ Γ
     (hX.quasiIso_dgMorseRegionFibrationHom_of_isRepresenting hf hdense hW hc h hθ p Γ hWb hWp hν hΓ)
       n
 

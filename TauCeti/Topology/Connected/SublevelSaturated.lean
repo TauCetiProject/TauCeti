@@ -35,6 +35,8 @@ space, are of this kind.
   sublevel, or of any saturated set, are saturated.
 * `TauCeti.IsSublevelSaturated.image_preimage`: the part of a saturated set mapped by a continuous
   map into a union of path components is saturated.
+* `TauCeti.mem_of_joined_of_forall_pathComponentIn_subset`: a path in a sublevel `{f ≤ s}` starting
+  in a union of path components of a strict sublevel `{f < b}`, with `s < b`, stays in it.
 -/
 
 public section
@@ -114,5 +116,14 @@ theorem isSublevelSaturated_setOf_le (a : α) : IsSublevelSaturated f {x | f x �
 /-- Strict sublevels are saturated. -/
 theorem isSublevelSaturated_setOf_lt (a : α) : IsSublevelSaturated f {x | f x < a} :=
   fun _ hx ↦ pathComponentIn_subset.trans fun _ hy ↦ lt_of_le_of_lt hy hx
+
+/-- **Paths in a lower sublevel stay in a union of path components of a strict sublevel.** Let `W`
+contain the path component in the strict sublevel `{f < b}` of each of its points, and let `s < b`.
+Then a point of the sublevel `{f ≤ s}` joined in it to a point of `W` lies in `W`. -/
+theorem mem_of_joined_of_forall_pathComponentIn_subset {b s : α} (hs : s < b)
+    (hW : ∀ x ∈ W, pathComponentIn {y | f y < b} x ⊆ W) ⦃y z : {x | f x ≤ s}⦄
+    (hy : (y : X) ∈ W) (hyz : Joined y z) : (z : X) ∈ W :=
+  hW y hy ⟨hyz.somePath.map continuous_subtypeVal, fun t ↦
+    (show f _ ≤ s from (hyz.somePath t).property).trans_lt hs⟩
 
 end TauCeti
