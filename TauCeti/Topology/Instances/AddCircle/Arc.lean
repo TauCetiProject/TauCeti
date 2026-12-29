@@ -86,8 +86,11 @@ theorem _root_.IsClosed.exists_Icc_inside_period_and_subset_image_Ioo {𝕜 : Ty
   have hu : Icc a u ⊆ S := (Icc_subset_Ico_right hul).trans hlS
   have hv : Icc v (a + p) ⊆ S := (Icc_subset_Ioc_left hrv).trans hrS
   have hCperiod : C ⊆ ((↑) : 𝕜 → AddCircle p) '' Ioo a (a + p) := by
+    have hcoe : ⇑(AddCircle.openPartialHomeomorphCoe p a) = ((↑) : 𝕜 → AddCircle p) :=
+      funext (AddCircle.openPartialHomeomorphCoe_apply p a)
     have h := (AddCircle.openPartialHomeomorphCoe p a).image_source_eq_target
-    change ((↑) : 𝕜 → AddCircle p) '' Ioo a (a + p) = {(a : AddCircle p)}ᶜ at h
+    rw [OpenPartialHomeomorph.coe_toPartialEquiv, hcoe, AddCircle.openPartialHomeomorphCoe_source,
+      AddCircle.openPartialHomeomorphCoe_target] at h
     rwa [h, subset_compl_singleton_iff]
   have huv : u < v := (hul.trans_le (hl.2.trans hr.1)).trans hrv
   refine ⟨u, v, hau, huv, hvp, ?_⟩
