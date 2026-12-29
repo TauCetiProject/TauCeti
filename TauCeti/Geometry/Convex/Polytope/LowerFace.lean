@@ -39,6 +39,8 @@ below `ω` at every other point of `A`. The geometric cells of the regular subdi
 * `Set.IsLowerFace.image`: lower faces are preserved by maps with an affine left inverse.
 * `Set.Finite.exists_isLowerFace_mem_convexHull`: the convex hulls of the lower faces of a finite
   set cover its convex hull, for any heights.
+* `Set.Finite.exists_pos_forall_isLowerFace_subset`: if some lower faces cover the convex hull of
+  a finite set, every lower face for heights close enough to the given ones lies in one of them.
 * `Set.Finite.exists_forall_isLowerFace_singleton_and_forall_affineIndependent`: some heights on a
   finite set make every point a lower face and every lower face affinely independent.
 
@@ -231,6 +233,79 @@ theorem Finite.exists_isLowerFace_mem_convexHull (hA : A.Finite) (ω : E → �
   obtain ⟨g, hle, hg⟩ := A.exists_affineMap_le_mem_convexHull ω hx
   refine ⟨A.filter fun y => g y = ω y, isLowerFace_iff_le.2 ⟨by exact_mod_cast A.filter_subset _,
     g, fun y hy => ⟨hle y hy, by simp [Finset.mem_coe.1 hy]⟩⟩, by simpa using hg⟩
+
+/-- Let `g` be an affine function that equals the heights `ω` on `t ⊆ A`, and let the convex hull
+of `t` contain the barycenter of a lower face `s` for heights `ω'` that differ from `ω` by less than
+`ε`. Then the mean of `ω - g` over `s` is at most `2 * ε`. -/
+private theorem IsLowerFace.sum_sub_le {ω' : E → 𝕜} (hs : A.IsLowerFace ω' s) (hne : s.Nonempty)
+    (htA : (t : Set E) ⊆ A) {g : E →ᵃ[𝕜] 𝕜} (hg : ∀ y ∈ t, g y = ω y) {ε : 𝕜}
+    (hω' : ∀ a ∈ A, |ω' a - ω a| < ε)
+    (hb : ∑ x ∈ s, (#s : 𝕜)⁻¹ • x ∈ convexHull 𝕜 (t : Set E)) :
+    ∑ x ∈ s, (ω x - g x) ≤ #s * (2 * ε) := by
+  obtain ⟨hsA, f, hf⟩ := isLowerFace_iff_le.1 hs
+  have hcard : (0 : 𝕜) < #s := by exact_mod_cast hne.card_pos
+  have hw : ∑ _x ∈ s, (#s : 𝕜)⁻¹ = 1 := by simp [hcard.ne']
+  obtain ⟨v, hv₀, hv, hvb⟩ := Finset.mem_convexHull'.1 hb
+  have hclose (x : E) (hx : x ∈ A) := abs_lt.1 (hω' x hx)
+  have key : ∑ x ∈ s, (#s : 𝕜)⁻¹ * ω' x ≤ ∑ x ∈ s, (#s : 𝕜)⁻¹ * g x + ε :=
+    calc ∑ x ∈ s, (#s : 𝕜)⁻¹ * ω' x = f (∑ x ∈ s, (#s : 𝕜)⁻¹ • x) := by
+          rw [f.map_sum_smul_of_sum_eq_one s _ hw]
+          exact sum_congr rfl fun x hx => by rw [(hf x (hsA hx)).2.2 hx, smul_eq_mul]
+      _ = ∑ y ∈ t, v y * f y := by
+          rw [← hvb, f.map_sum_smul_of_sum_eq_one t _ hv]
+          rfl
+      _ ≤ ∑ y ∈ t, v y * (g y + ε) := sum_le_sum fun y hy => mul_le_mul_of_nonneg_left
+          (by linarith [(hf y (htA hy)).1, (hclose y (htA hy)).2, hg y hy]) (hv₀ y hy)
+      _ = g (∑ y ∈ t, v y • y) + ε := by
+          rw [g.map_sum_smul_of_sum_eq_one t _ hv]
+          simp [mul_add, sum_add_distrib, ← sum_mul, hv]
+      _ = ∑ x ∈ s, (#s : 𝕜)⁻¹ * g x + ε := by
+          rw [hvb, g.map_sum_smul_of_sum_eq_one s _ hw]
+          rfl
+  rw [← mul_sum, ← mul_sum, inv_mul_le_iff₀ hcard, mul_add, mul_inv_cancel_left₀ hcard.ne'] at key
+  have : ∑ x ∈ s, ω x ≤ ∑ x ∈ s, (ω' x + ε) :=
+    sum_le_sum fun x hx => by linarith [(hclose x (hsA hx)).1]
+  rw [sum_add_distrib, sum_const, nsmul_eq_mul] at this
+  rw [sum_sub_distrib]
+  linarith
+
+/-- **Small perturbations of the heights refine the subdivision.** Let `T` be a set of lower faces
+of a finite set `A` whose convex hulls cover the convex hull of `A`. For all heights `ω'` close
+enough to `ω` on `A`, every nonempty lower face is contained in a member of `T`. For `ω' = ω`, this
+says that `T` contains all maximal lower faces. -/
+theorem Finite.exists_pos_forall_isLowerFace_subset (hA : A.Finite) {T : Set (Finset E)}
+    (hT : ∀ t ∈ T, A.IsLowerFace ω t)
+    (hcov : convexHull 𝕜 A ⊆ ⋃ t ∈ T, convexHull 𝕜 (t : Set E)) :
+    ∃ δ > 0, ∀ ω' : E → 𝕜, (∀ a ∈ A, |ω' a - ω a| < δ) → ∀ s : Finset E, s.Nonempty →
+      A.IsLowerFace ω' s → ∃ t ∈ T, s ⊆ t := by
+  classical
+  have hTfin : T.Finite := hA.toFinset.powerset.finite_toSet.subset fun t ht =>
+    Finset.mem_coe.2 <| Finset.mem_powerset.2 fun _ hx => hA.mem_toFinset.2 ((hT t ht).subset hx)
+  have := hTfin.to_subtype
+  have := hA.to_subtype
+  choose g hg using fun t : T => (isLowerFace_iff_le.1 (hT t t.property)).2
+  -- The perturbation must be small compared with the gaps between `ω` and the functions `g t`.
+  obtain ⟨δ, hδ, hsmall⟩ := TauCeti.exists_pos_forall_mul_lt
+    (fun _ : {p : T × A // (p.2 : E) ∉ p.1.val} => 2 * (#hA.toFinset : 𝕜))
+    (d := fun p => ω p.val.2 - g p.val.1 p.val.2) fun ⟨⟨t, a⟩, hat⟩ =>
+      sub_pos.2 ((hg t a a.property).1.lt_of_ne (mt (hg t a a.property).2.1 hat))
+  obtain ⟨ε, hε, hεδ⟩ := exists_between hδ
+  refine ⟨ε, hε, fun ω' hω' s hs hsl => ?_⟩
+  have hcard : (0 : 𝕜) < #s := by exact_mod_cast hs.card_pos
+  -- Some `t` in `T` has the barycenter of `s` in its convex hull.
+  obtain ⟨t, htT, hbt⟩ := mem_iUnion₂.1 <| hcov <| (convex_convexHull 𝕜 A).sum_mem
+    (fun _ _ => (inv_pos.2 hcard).le) (by simp [hcard.ne'])
+    fun x hx => subset_convexHull 𝕜 A (hsl.subset hx)
+  refine ⟨t, htT, fun a ha => by_contra fun hat => ?_⟩
+  have hsum := hsl.sum_sub_le hs (hT t htT).subset
+    (fun y hy => (hg ⟨t, htT⟩ y ((hT t htT).subset hy)).2.2 hy) hω' hbt
+  have hsingle := single_le_sum (f := fun x => ω x - g ⟨t, htT⟩ x)
+    (fun x hx => sub_nonneg.2 (hg ⟨t, htT⟩ x (hsl.subset hx)).1) ha
+  have hcle : (#s : 𝕜) ≤ #hA.toFinset :=
+    Nat.cast_le.2 (Finset.card_le_card fun x hx => hA.mem_toFinset.2 (hsl.subset hx))
+  have := hsmall ε hε hεδ ⟨(⟨t, htT⟩, ⟨a, hsl.subset ha⟩), hat⟩
+  dsimp only at this hsingle
+  nlinarith
 
 end Field
 
