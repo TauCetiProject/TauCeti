@@ -197,6 +197,12 @@ theorem twoCellIncl_lift : TopCat.ofHom (twoCellIncl γ) ≫ lift γ f F h = f :
 theorem threeCell_lift (i : ι) : threeCell γ i ≫ lift γ f F h = F i :=
   cellAttachmentCell_lift (attachingMap γ) f F h i
 
+/-- On `X`, the map `lift γ f F h` is the restriction of `f`. -/
+@[reassoc (attr := simp)]
+theorem incl_lift :
+    TopCat.ofHom (incl γ) ≫ lift γ f F h = TopCat.ofHom (TwoCellAttachment.incl γ) ≫ f := by
+  rw [← twoCellIncl_comp_incl, TopCat.ofHom_comp, Category.assoc, twoCellIncl_lift]
+
 end Lift
 
 variable {γ} in

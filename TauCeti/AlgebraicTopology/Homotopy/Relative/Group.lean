@@ -467,6 +467,15 @@ theorem boundaryFundamentalGroupHom_mk (p : RelGenLoop (Fin 1) X) :
   rw [boundaryFundamentalGroupHom_apply, boundaryHom_apply, boundary_mk]
   exact HomotopyGroup.pi1MulEquivFundamentalGroup_mk _
 
+/-- The boundary homomorphism `π_2(X, A, a₀) →* π₁(A, a₀)` is natural in the based pair. -/
+theorem boundaryFundamentalGroupHom_comp_mapHom (f : X ⟶ Y) :
+    boundaryFundamentalGroupHom.comp (mapHom f) =
+      (FundamentalGroup.mapOfEq (TopPair.Hom.snd f.toTopPairHom).hom f.map_basepoint).comp
+        boundaryFundamentalGroupHom :=
+  MonoidHom.ext fun a ↦ by
+    simp [boundaryFundamentalGroupHom_apply, boundary_map,
+      HomotopyGroup.pi1MulEquivFundamentalGroup_map]
+
 /-- **Exactness at `π₁(A, a₀)`**: the loops of `A` that bound in `(X, A)` are those that die in
 `X`. -/
 theorem range_boundaryFundamentalGroupHom :
