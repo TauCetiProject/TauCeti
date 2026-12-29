@@ -400,10 +400,7 @@ noncomputable def yOneQuotientTopCoarseModuliData : CoarseModuliData (gammaZero 
   (gammaZeroKatzMazurQuotientData B N hN).coarseModuliDataOfIsCategoricalQuotient
     (yOneCoarseModuliData hN h4)
     (exists_coarseModuliData (gammaZeroRelRepData B N hN)
-      ((RelRepData.hasProperty_iff _).mpr fun X ↦
-        have := (RelRepData.hasProperty_iff _).mp
-          (hasProperty_isFinite_gammaZeroRelRepData B N hN) X
-        inferInstance)).choose
+      (hasProperty_isAffineHom_gammaZeroRelRepData B N hN)).choose
     (q := yOneQuotientπ hN h4 ⊤) (by exact isCategoricalQuotient_mapAut_comp_gammaZero hN h4)
 
 /-- The morphism of coarse moduli schemes induced by `[Γ₁(N)] ⟶ [Γ₀(N)]`, `(E, P) ↦ (E, ⟨P⟩)`, is
@@ -479,6 +476,15 @@ theorem yOneQuotientπ_comp_yOneQuotientToJLine :
       (EllObj.yOne (Spec (.of R)) N).curve.toJLine (EllObj.yOne (Spec (.of R)) N).structureMap := by
   rw [← ofRepresentableBy_toJLine (gammaOneRepresentableBy (hN := hN) h4),
     ← map_yOneQuotientCoarseModuliData]
+  exact map_toJLine _ _ _
+
+/-- The `j`-map of `Y₁(N)/(ℤ/Nℤ)ˣ` is that of the coarse moduli scheme of `[Γ₀(N)]`. -/
+@[simp]
+theorem yOneQuotientTopCoarseModuliData_toJLine :
+    (yOneQuotientTopCoarseModuliData hN h4).toJLine = yOneQuotientToJLine hN h4 ⊤ := by
+  refine (cancel_epi (yOneQuotientπ hN h4 ⊤)).mp ?_
+  rw [yOneQuotientπ_comp_yOneQuotientToJLine, ← map_yOneQuotientTopCoarseModuliData,
+    ← ofRepresentableBy_toJLine (gammaOneRepresentableBy (hN := hN) h4)]
   exact map_toJLine _ _ _
 
 /-- The `j`-map of `Y_H` is a morphism over `Spec R`. -/
