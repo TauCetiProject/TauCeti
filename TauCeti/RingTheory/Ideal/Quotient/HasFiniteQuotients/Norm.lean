@@ -21,19 +21,11 @@ namespace TauCeti
 
 open scoped nonZeroDivisors
 
-/-- The absolute norm on nonzero ideals of a Dedekind domain with finite quotients is Northcott.
-For nonzero ideals it equals quotient cardinality, whose sublevel sets are finite by
-`Ring.HasFiniteQuotients.finite_cardQuot_le`. -/
+/-- The absolute norm on nonzero ideals of a Dedekind domain with finite quotients is Northcott:
+for every bound, only finitely many nonzero ideals have absolute norm at most that bound. -/
 instance instNorthcottAbsNormNonZeroDivisors {R : Type*} [CommRing R] [IsDedekindDomain R]
     [Ring.HasFiniteQuotients R] :
-    Northcott (fun I : (Ideal R)⁰ ↦ Ideal.absNorm (I : Ideal R)) := by
-  constructor
-  intro B
-  have hfinite : {I : (Ideal R)⁰ | (I : Ideal R).cardQuot ≤ B}.Finite :=
-    (Ring.HasFiniteQuotients.finite_cardQuot_le (S := R) B).preimage
-      Subtype.val_injective.injOn
-  refine hfinite.subset fun I hI ↦ ?_
-  simpa only [Set.mem_ofPred_eq,
-    Ideal.absNorm_of_ne_bot (mem_nonZeroDivisors_iff_ne_zero.mp I.property)] using hI
+    Northcott (fun I : (Ideal R)⁰ ↦ Ideal.absNorm (I : Ideal R)) :=
+  ⟨Ring.HasFiniteQuotients.finite_absNorm_le₀⟩
 
 end TauCeti
