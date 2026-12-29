@@ -164,8 +164,7 @@ theorem HasGaussNorm.gaussTerm_le_rpow_mul_rpow_pow {σ : ℝ} (h : HasGaussNorm
   exacts [ht.1, h.gaussTerm_le n]
 
 /-- If `|x|_σ` is finite and `x₀` has size zero, then `|x|_ρ` is at most any given `ε > c` for some
-exponent `ρ ∈ (0, σ]`: for `ρ → 0` the limit of the term of index `n ≥ 1` is at most `cⁿ ≤ c`, with
-equality to `cⁿ` if `xₙ` has positive size. -/
+exponent `ρ ∈ (0, σ]`. -/
 theorem HasGaussNorm.exists_gaussNorm_le_of_apply_coeff_zero_eq_zero {σ : ℝ}
     (h : HasGaussNorm f c σ x) (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hσ : 0 < σ)
     (hx : f (x.coeff 0) = 0) {ε : ℝ} (hε : c < ε) : ∃ ρ ∈ Ioc 0 σ, gaussNorm f c ρ x ≤ ε := by
@@ -173,6 +172,7 @@ theorem HasGaussNorm.exists_gaussNorm_le_of_apply_coeff_zero_eq_zero {σ : ℝ}
   · refine ⟨σ, ⟨hσ, le_rfl⟩, ?_⟩
     rw [gaussNorm_eq_of_eq_zero hf le_rfl hc1 (.inl rfl), hx, Real.zero_rpow hσ.ne']
     exact hε.le
+  -- For `ρ = t σ` with `t → 0`, the bound for the terms of index `n ≥ 1` tends to `cⁿ ≤ c`.
   set M := max (gaussNorm f c σ x) 1
   have hM : 0 < M := zero_lt_one.trans_le (le_max_right _ _)
   have hlim : Tendsto (fun t : ℝ ↦ M ^ t * c ^ (1 - t)) (𝓝[>] 0) (𝓝 c) := by

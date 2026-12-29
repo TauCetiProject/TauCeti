@@ -69,7 +69,9 @@ local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
 
 /-- **The integral relative Robba ring `ℛ^int`**: the `O`-subalgebra of the ramified Witt vectors
-with a finite Gauss norm `|x|_ρ` for some exponent `ρ > 0`. -/
+with a finite Gauss norm `|x|_ρ` for some exponent `ρ > 0`. For `c < 1` it does not depend on `c`
+(`mem_integralRobbaSubalgebra_iff_exists`). As for the Gauss norms, `c = 1` is allowed; then it
+consists of the bounded vectors. -/
 noncomputable def integralRobbaSubalgebra : Subalgebra O (W A) :=
   (⨆ ρ : Ioi (0 : ℝ), gaussSubalgebra (f := f) hf hO hπ hc hc1 ρ.property).copy
     {x | ∃ ρ > 0, HasGaussNorm f c ρ x} <| by

@@ -717,11 +717,12 @@ theorem gaussNorm_mul_le (hx : HasGaussNorm f c ρ x) (hy : HasGaussNorm f c ρ 
     gaussNorm f c ρ (x * y) ≤ gaussNorm f c ρ x * gaussNorm f c ρ y :=
   gaussNorm_le (gaussTerm_mul_le_mul hf hO hπ hc hc1 hρ hx hy)
 
-/-- **The inverse of `1 - z`** has Gauss norm at most `1` if `z` has and `z₀ = 0`. No completeness
-is needed: the coordinates of the inverse are eventually those of the partial sums of `∑ zⁿ`. -/
+/-- **The inverse `y` of `1 - z`** has a finite Gauss norm, which is at most `1`, if this holds for
+`z` and `z₀ = 0`. Completeness of `A` is not assumed. -/
 theorem hasGaussNorm_and_gaussNorm_le_one_of_one_sub_mul_eq_one {z : W A}
     (hz : HasGaussNorm f c ρ z) (hz1 : gaussNorm f c ρ z ≤ 1) (hz0 : z.coeff 0 = 0)
     (h : (1 - z) * y = 1) : HasGaussNorm f c ρ y ∧ gaussNorm f c ρ y ≤ 1 := by
+  -- The `n`-th coordinate of `y` is that of the partial sums of `∑ zⁱ` with more than `n` terms.
   let S (n : ℕ) : W A := ∑ i ∈ Finset.range n, z ^ i
   have hS (n : ℕ) : HasGaussNorm f c ρ (S n) ∧ gaussNorm f c ρ (S n) ≤ 1 := by
     have h1 : gaussNorm f c ρ (1 : W A) ≤ 1 := gaussNorm_one_le hρ (by simpa using hO 1)

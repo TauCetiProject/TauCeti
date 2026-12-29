@@ -174,6 +174,7 @@ local notation "G'" => gaussSubalgebra (π := π) (f := f')
   (le_of_lt (And.right hc))
 
 /-- **`ℛ^int → ℛ` is natural in the coefficient algebra.** -/
+@[simp]
 theorem ExtendedRobbaRing.map_integralRobbaToExtendedRobba (x : Rⁱ) :
     ExtendedRobbaRing.map hpow hπ hc hpow' hπ' g hg (integralRobbaToExtendedRobba hpow hπ hc x) =
       integralRobbaToExtendedRobba hpow' hπ' hc

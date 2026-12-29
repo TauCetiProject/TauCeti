@@ -518,13 +518,14 @@ theorem coeff_algebraMap_pow_mul (hπ : algebraMap O A π = 0) (n : ℕ) (x : W 
 
 /-- **The inverse of `1 - z` in coordinates.** Suppose that `π = 0` in `A` and `z_0 = 0`. If `y` is
 the inverse of `1 - z`, its first `k` coordinates are those of the partial sum `∑_{i < k} z ^ i` of
-the geometric series, because the first `k` coordinates of the difference `z ^ k * y` vanish. -/
+the geometric series. -/
 theorem coeff_eq_coeff_geom_sum (hπ : algebraMap O A π = 0) {y z : W A} (hz : z.coeff 0 = 0)
     (h : (1 - z) * y = 1) {n k : ℕ} (hnk : n < k) :
     y.coeff n = (∑ i ∈ Finset.range k, z ^ i).coeff n := by
   have hy : y - ∑ i ∈ Finset.range k, z ^ i = z ^ k * y := by
     linear_combination (∑ i ∈ Finset.range k, z ^ i) * h - y * mul_neg_geom_sum z k
-  -- For `z = V u` and `k = m + 1`, the power `z ^ k` is `π ^ m * V (u ^ k)`.
+  -- The first `k` coordinates of this difference vanish: for `z = V u` and `k = m + 1`, the power
+  -- `z ^ k` is `π ^ m * V (u ^ k)`.
   have hzk : truncate k (z ^ k) = 0 := (mem_ker_truncate _).mpr fun i hi ↦ by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hnk.ne_bot
     have hV := verschiebung_pow_pow_succ 1 m (mk fun i ↦ z.coeff (i + 1) : W A)
