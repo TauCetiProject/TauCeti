@@ -80,7 +80,8 @@ theorem isFinite_qPowerFrobeniusCommGrpHom_comp_sub_id [QuasiCompact G.X.hom]
     IsFinite (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left := by
   let f := (CommGrp.forget₂Grp _).map (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G)
   have : Etale f.hom.hom.left := etale_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G ψ
-  exact (Grp.isFinite_iff_isFinite_kernel_of_flat_of_field f).2 inferInstance
+  exact (Grp.isFinite_iff_isFinite_kernel_of_flat_of_field f f.hom.hom.left.isOpenMap).2
+    inferInstance
 
 /-- **`F ≫ ψ − id` is an isogeny**, for every endomorphism `ψ` of a geometrically connected
 commutative group scheme `G` locally of finite presentation over the finite field `k`. -/
@@ -106,13 +107,6 @@ section Extension
 
 variable (E : Type u) [Field E] [Algebra k E] [Module.Finite k E]
 
-/-- A positive power of Frobenius is Frobenius followed by a power of Frobenius. -/
-private theorem qPowerFrobeniusCommGrpHom_pow_eq_comp {n : ℕ} (hn : n ≠ 0) :
-    (End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ n).asHom =
-      qPowerFrobeniusCommGrpHom k a ha G ≫
-        (End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ (n - 1)).asHom := by
-  conv_lhs => rw [← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn), pow_succ, End.mul_asHom]
-
 /-- **The points over a finite extension are counted by the degree of `F ^ n − id`.** For a
 commutative group scheme `G` of finite type over the finite field `k` and an extension `E` of `k`
 of degree `n`, the degree of `F ^ n − id`, the rank of its kernel, is `|G(E)|`. -/
@@ -127,7 +121,8 @@ theorem degree_qPowerFrobeniusCommGrpHom_pow_sub_id [QuasiCompact G.X.hom]
     ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ Module.finrank k E).asHom - 𝟙 G)
   have hf : f = (CommGrp.forget₂Grp _).map (qPowerFrobeniusCommGrpHom k a ha G ≫
       (End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ (Module.finrank k E - 1)).asHom - 𝟙 G) := by
-    rw [← qPowerFrobeniusCommGrpHom_pow_eq_comp k a ha G Module.finrank_pos.ne']
+    simp only [f]
+    rw [← pow_sub_one_mul Module.finrank_pos.ne', End.mul_asHom]
   have : Etale (kernel f).X.hom := by
     rw [hf]
     infer_instance
@@ -148,7 +143,7 @@ theorem isogenyOfDegree_qPowerFrobeniusCommGrpHom_pow_sub_id :
         ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ Module.finrank k E).asHom - 𝟙 G))
       (Nat.card (Over.mk (Spec.algebraMap k E) ⟶ G.X)) where
   isIsogeny := by
-    rw [qPowerFrobeniusCommGrpHom_pow_eq_comp k a ha G Module.finrank_pos.ne']
+    rw [← pow_sub_one_mul Module.finrank_pos.ne', End.mul_asHom]
     exact isIsogeny_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G _
   degree_eq :=
     have : ConnectedSpace G.X.left := GeometricallyConnected.connectedSpace_of_subsingleton G.X.hom

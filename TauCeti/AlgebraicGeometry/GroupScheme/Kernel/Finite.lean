@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
-public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
@@ -27,8 +26,8 @@ import TauCeti.CategoryTheory.Monoidal.Grp.KernelPair
 A homomorphism of group schemes locally of finite type is locally quasi-finite exactly when its
 scheme-theoretic kernel is locally quasi-finite over the base. A proper homomorphism is finite
 exactly when its kernel is finite, and so is a homomorphism which is an fpqc cover. Over a field it
-is enough that the homomorphism be flat and universally open, for instance flat and locally of
-finite presentation, and the kernel of a homomorphism from a quasi-compact group scheme is finite as
+is enough that the homomorphism be flat and open, for instance flat and locally of finite
+presentation, and the kernel of a homomorphism from a quasi-compact group scheme is finite as
 soon as it is locally quasi-finite. The criterion for proper homomorphisms is used to characterize
 isogenies of abelian varieties.
 
@@ -92,10 +91,8 @@ theorem isFinite_iff_isFinite_kernel_of_isFpqcCover {S : Scheme.{u}} {G H : Grp 
   refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
   -- `f` is a torsor under its kernel, base changed to `H`.
   let := kernelAction f
-  have : IsFinite ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X.hom :=
-    inferInstanceAs (IsFinite (pullback.snd (kernel f).X.hom H.X.hom))
   have := IsFpqcCover.descendsAlong @IsFinite.{u}
-  exact MorphismProperty.of_isTorsor_of_le_fpqcTopology @IsFinite.{u} le_rfl ‹_›
+  exact MorphismProperty.of_isTorsor_of_le_fpqcTopology @IsFinite.{u} le_rfl inferInstance
     (isTorsor_fpqcTopology_kernel f)
 
 section Field
@@ -112,15 +109,15 @@ theorem isFinite_kernel_of_locallyQuasiFinite [QuasiCompact G.X.hom]
     infer_instance
   exact .of_locallyQuasiFinite _
 
-/-- A flat and universally open homomorphism of group schemes over a field, for instance one that is
-flat and locally of finite presentation, is finite exactly when its scheme-theoretic kernel is
-finite over the field. It need not be surjective: its image is an open subgroup scheme, which is
+/-- A flat homomorphism of group schemes over a field whose underlying map is open, for instance one
+that is flat and locally of finite presentation, is finite exactly when its scheme-theoretic kernel
+is finite over the field. It need not be surjective: its image is an open subgroup scheme, which is
 closed because the base is a field. -/
 theorem isFinite_iff_isFinite_kernel_of_flat_of_field [Flat f.hom.hom.left]
-    [UniversallyOpen f.hom.hom.left] :
+    (hf : IsOpenMap f.hom.hom.left) :
     IsFinite f.hom.hom.left ↔ IsFinite (kernel f).X.hom := by
   refine ⟨fun _ ↦ inferInstance, fun _ ↦ ?_⟩
-  have hU := isOpenSubgroup_range f f.hom.hom.left.isOpenMap.isOpen_range
+  have hU := isOpenSubgroup_range f hf.isOpen_range
   let g := H.openSubgroupLift hU f subset_rfl
   let i := H.openSubgroupι hU
   have hgi : g ≫ i = f := H.openSubgroupLift_openSubgroupι hU f subset_rfl
@@ -135,11 +132,16 @@ theorem isFinite_iff_isFinite_kernel_of_flat_of_field [Flat f.hom.hom.left]
   have hp : IsPullback (𝟙 _) g.hom.hom.left f.hom.hom.left i.hom.hom.left :=
     .of_horiz_isIso_mono ⟨by rw [Category.id_comp, hl]⟩
   have : Flat g.hom.hom.left := MorphismProperty.of_isPullback hp ‹_›
-  have : UniversallyOpen g.hom.hom.left := MorphismProperty.of_isPullback hp ‹_›
+  have hg : IsOpenMap g.hom.hom.left := by
+    rw [i.hom.hom.left.isOpenEmbedding.isOpenMap_iff]
+    rw [← hl] at hf
+    simpa using hf
   have : Surjective g.hom.hom.left := by
     rw [surjective_iff, ← Set.range_eq_univ, Scheme.Pullback.range_snd_of_isPullback hp,
       Set.preimage_eq_univ_iff]
     exact hi.le
+  have : IsFpqcCover g.hom.hom.left :=
+    ⟨‹_›, ‹_›, .of_isOpenMap (𝒰 := g.hom.hom.left.cover (P := ⊤) _root_.trivial) fun _ ↦ hg⟩
   have : IsFinite (kernel g).X.hom := by
     let e : kernel f ≅ kernel g := (kernelIsoOfEq hgi).symm ≪≫ kernelCompMono g i
     exact (MorphismProperty.over_iso_iff (@IsFinite : MorphismProperty Scheme.{u})

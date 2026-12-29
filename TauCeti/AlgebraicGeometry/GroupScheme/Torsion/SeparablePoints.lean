@@ -5,8 +5,11 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
+import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.GeometricPoints
 import TauCeti.GroupTheory.ExponentPrime.Basic
 
 /-!
@@ -42,13 +45,18 @@ theorem natCard_ker_zpowGroupHom_of_isSepClosed (A : CommGrp (Over S)) (n : ℤ)
     [IsFinite (torsion A n).X.hom] [Etale (torsion A n).X.hom] (x : Spec (.of Ω) ⟶ S) :
     Nat.card ((zpowGroupHom n : (Over.mk x ⟶ A.X) →* (Over.mk x ⟶ A.X)).ker) =
       (torsion A n).X.hom.finrank (x default) := by
-  let T := FiniteEtaleScheme.ofHom (torsion A n).X.hom
-  let e := torsionPointsMulEquiv A n (Over.mk x)
-  let i := ((FiniteEtaleScheme.fiberCompInclIso x).app T).toEquiv
-  calc
-    _ = Nat.card ((FiniteEtaleScheme.fiber x).obj T) :=
-      Nat.card_congr (e.toEquiv.symm.trans i.symm)
-    _ = _ := FiniteEtaleScheme.natCard_fiber_obj T x
+  let f := (CommGrp.forget₂Grp (Over S)).map (n : End A).asHom
+  have : IsFinite (kernel f).X.hom := torsion_eq_kernel A n ▸ ‹_›
+  have : Etale (kernel f).X.hom := torsion_eq_kernel A n ▸ ‹_›
+  have hf : IsMonHom.monoidHom f.hom.hom (Over.mk x) = zpowGroupHom n := by
+    refine MonoidHom.ext fun (y : Over.mk x ⟶ A.X) ↦ ?_
+    simp only [f, CommGrp.forget₂Grp_map_hom, CommGrp.intCast_hom_hom_hom]
+    -- `f` has the same underlying scheme `A.X` as source and target.
+    change y ≫ (𝟙 A.X ^ n) = y ^ n
+    rw [GrpObj.comp_zpow, Category.comp_id]
+  rw [torsion_eq_kernel, ← natCard_ker_eq_finrank_kernel f x, hf]
+  -- `rfl`: the two sides differ by the identification of `(CommGrp.forget₂Grp _).obj A` with `A`.
+  rfl
 
 /-- If the finite étale `ℓ`-torsion has rank `ℓ ^ r` at the image of `x`, its points above `x`
 form an elementary abelian group of rank `r`. -/

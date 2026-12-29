@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.FieldPoints
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Frobenius on points over finite extensions and on the fibres of the Lang map
@@ -86,7 +87,7 @@ noncomputable def extensionPointsMulEquiv :
       (IsMonHom.monoidHom ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^
         Module.finrank k E).asHom - 𝟙 G).hom.hom.hom (Over.mk (Spec.algebraMap k Ω))).ker :=
   let φ : (Over.mk (Spec.algebraMap k E) ⟶ G.X) →* (Over.mk (Spec.algebraMap k Ω) ⟶ G.X) :=
-    .mk' (AlgebraicGeometry.specOverMap e ≫ ·) fun _ _ ↦ comp_mul _ _ _
+    ((yonedaMonObj G.X).map (AlgebraicGeometry.specOverMap e).op).hom
   have hφ : Function.Injective φ :=
     have : Epi (AlgebraicGeometry.specOverMap e).left := by
       rw [AlgebraicGeometry.specOverMap_left]
@@ -95,8 +96,9 @@ noncomputable def extensionPointsMulEquiv :
     (epi_iff_forall_injective _).1 this _
   (MonoidHom.ofInjective hφ).trans <| MulEquiv.subgroupCongr <| Subgroup.ext fun x ↦
     Iff.trans (exists_congr fun y ↦ by
-      rw [Over.OverMorphism.ext_iff]
-      simp [φ]) (exists_SpecMap_comp_eq_iff_comp_pow_sub_id_eq_one k a ha G E e x)
+      have hy : φ y = AlgebraicGeometry.specOverMap e ≫ y := yonedaMonObj_map_hom_apply _ _ y
+      rw [hy, Over.OverMorphism.ext_iff]
+      simp) (exists_SpecMap_comp_eq_iff_comp_pow_sub_id_eq_one k a ha G E e x)
 
 /-- The identification of `G(E)` with the kernel of `F ^ n − id` on `G(Ω)` is extension of
 scalars. -/

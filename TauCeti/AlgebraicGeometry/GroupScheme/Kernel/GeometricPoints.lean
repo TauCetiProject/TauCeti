@@ -21,8 +21,8 @@ and let `x` be a point of `S` with values in a separably closed field `Ω`. The 
 geometric points of its kernel by its degree.
 
 The statement and its proof generalize
-`TauCeti.GroupScheme.natCard_ker_zpowGroupHom_of_isSepClosed`, which is the case of multiplication
-by an integer `n` on a commutative group scheme.
+`TauCeti.GroupScheme.natCard_ker_zpowGroupHom_of_isSepClosed`, which is deduced from it as the case
+of multiplication by an integer `n` on a commutative group scheme.
 
 ## References
 
