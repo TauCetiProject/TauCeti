@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Coroot
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
+import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
 # Root groups of a split maximal torus
@@ -103,6 +104,11 @@ theorem rootPoints_ofAdd (i : ι) (a : A) :
     D.rootPoints i (.ofAdd a) =
       (D.rootHom i).hom.mapDomain ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) :=
   (rfl)
+
+/-- The group of points `x_i(A)` is the image of the group of all `A`-points of `𝔾ₐ`. -/
+theorem range_rootPoints (i : ι) :
+    (D.rootPoints (A := A) i).range = ((D.rootHom i).hom.mapDomain (A := A)).range := by
+  rw [rootPoints, MonoidHom.range_comp_of_surjective _ _ (MulEquiv.surjective _)]
 
 /-- A root group is injective on `A`-points. -/
 theorem rootPoints_injective (i : ι) : Function.Injective (D.rootPoints (A := A) i) := by
