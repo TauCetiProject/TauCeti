@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.WeylFractionalIntegral.ComplexOrder
 import TauCeti.Analysis.MellinTransform.NormalizedContinuation
 import TauCeti.Analysis.PDE.Wave.Riesz.Laplace
 import TauCeti.Topology.Algebra.Support.Prod
+import TauCeti.Topology.Order.Compact
 
 /-!
 # The Riesz distribution at zero is the Dirac measure
@@ -170,17 +171,10 @@ private theorem rieszPairing_zero_mul {f : ℝ → ℂ} (hf : ContDiff ℝ ∞ f
     by_cases h : p.1 ∈ tsupport f
     · simp [hχ1 _ h _ hp]
     · simp [image_eq_zero_of_notMem_tsupport h]
-  -- The derivatives of `f` vanish near `+∞`, so `M(f, α) / Γ(α)` has the entire continuation
+  -- `f` vanishes near `+∞`, so `M(f, α) / Γ(α)` has the entire continuation
   -- `L_f = TauCeti.normalizedMellinContinuation f`, with `L_f(0) = f(0)`.
-  have hdecay : IsSmoothExpDecay f := by
-    refine ⟨hf.contDiffOn, fun n ↦
-      ⟨1, one_pos, (Asymptotics.isBigO_zero _ _).congr' ?_ EventuallyEq.rfl⟩⟩
-    have h := hfc.iteratedFDeriv (𝕜 := ℝ) n
-    rw [hasCompactSupport_iff_eventuallyEq, coclosedCompact_eq_cocompact] at h
-    filter_upwards [h.filter_mono atTop_le_cocompact, eventually_ge_atTop 0] with t ht ht0
-    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 0)
-      (hf.contDiffAt.of_le (mod_cast le_top)) ht0, iteratedDeriv_eq_iteratedFDeriv, ht]
-    simp
+  have hdecay : IsSmoothExpDecay f :=
+    .of_eventuallyEq_zero hf.contDiffOn hfc.eventuallyEq_zero_atTop
   -- On `Re α > n - 1`, `R(α)[f ⊗ χ] = I^α_- f(0) = M(f, α) / Γ(α)`, so `L_f` is the continuation.
   have hF := eq_rieszPairing_of_differentiable (μ := volume) hφ hφc
     hdecay.differentiable_normalizedMellinContinuation ((finrank ℝ E : ℝ) - 1) fun z hz ↦ by
