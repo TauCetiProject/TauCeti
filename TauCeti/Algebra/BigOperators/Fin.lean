@@ -81,11 +81,15 @@ Along a divisibility chain `d₀ ∣ d₁ ∣ ⋯`, the product of the first `k`
 product of the entries at any `k` distinct positions. This is what makes the leading `k × k`
 minors of a diagonal matrix with chained entries the smallest ones in divisibility.
 
-A tuple is determined by its leading partial sums `∑_{j < k} a j`, and a tuple without zero entries
-by its leading partial products (`Fin.eq_of_forall_prod_castLE_eq₀`). For the tuple of quotients
-`f (j + 1) / f j` these telescope (`Fin.prod_castLE_div₀`). In a canonically ordered
+A tuple is determined by its leading partial sums `∑_{j < k} a j`. In a canonically ordered
 monoid each leading partial sum is at most the total. These are the facts about the dominance order
 of exponent vectors (compare leading partial sums) that triangular expansions in Hecke rings use.
+
+In a commutative monoid with zero and cancellation by nonzero factors, a tuple of nonzero
+entries is determined by its leading partial products (`Fin.eq_of_forall_prod_castLE_eq₀`).
+In a commutative group with zero, the product of the first `m` quotients `f (j + 1) / f j`
+is `f m / f 0` if `f` does not vanish from `0` through `m` (`Fin.prod_castLE_div₀`).
+These identities are used to recover and prescribe parameters of bidiagonal products.
 
 A product over the pairs `Fin 2 → α` is the double product over their two entries, and a
 product over the triples `Fin 3 → α` is the triple product over their three entries. More
