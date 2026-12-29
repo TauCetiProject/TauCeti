@@ -200,16 +200,17 @@ theorem isSheafFor_bigPresheaf_singleton_of_flat_of_surjective {T T' : Over S} (
   let A := Γ(T.left, ⊤)
   let A' := Γ(T'.left, ⊤)
   let M := Γ((pullback T.hom).obj F, ⊤)
-  obtain ⟨Z, _, g₁, g₂, κ, hg, hκ₁, hκ₂⟩ := TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq f
-  have hamitsur := lTensor_mk_one_sub_mk_one_eq_zero_of_bigSectionsRestrict_eq F f g₁ g₂ hg κ
-    hκ₁ hκ₂
+  obtain ⟨Z, _, g₁, g₂, κ, hg, hκ₁, hκ₂⟩ :=
+    TauCeti.AlgebraicGeometry.exists_isAffine_isPullback_tensorProduct f f
+  have hamitsur := lTensor_mk_one_sub_mk_one_eq_zero_of_bigSectionsRestrict_eq F f g₁ g₂ hg.w
+    κ.toRingHom hκ₁ hκ₂
   let e := bigSectionsBaseChange F f
   rw [Presieve.isSheafFor_singleton]
   intro x hx
   obtain ⟨y, rfl⟩ := e.surjective x
   -- Compatibility on `Z` places `y` in the kernel of the Amitsur differential, so `y = 1 ⊗ m`.
   let y' : A' ⊗[A] M := y
-  have hy := hamitsur y (hx g₁ g₂ hg)
+  have hy := hamitsur y (hx g₁ g₂ hg.w)
   obtain ⟨m, hm⟩ := (Module.FaithfullyFlat.exact_mk_one_lTensor_sub_mk_one A' M y').mp hy
   have hxm : bigSectionsRestrict F f m = e y :=
     (bigSectionsBaseChange_one_tmul F f m).symm.trans (congrArg e hm)
