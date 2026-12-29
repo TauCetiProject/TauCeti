@@ -18,6 +18,8 @@ factor set are preserved.
 
 These comparisons allow crossed systems presented by sections to be restricted
 without choosing new lifts or replacing a noncentral kernel by an abelian one.
+For a normal subgroup `H`, conjugation by an element of the middle group preserves the
+restricted extension, and is compatible with its inclusion and its projection.
 In particular they apply to Clifford extensions with kernel `End_N(A)ˣ`, the unit
 group of the equivariant endomorphism algebra (the commutant).
 -/
@@ -72,6 +74,31 @@ theorem restrict_conjAct (S : GroupExtension N E G) (H : Subgroup G)
   have h := congrArg Subtype.val ((S.restrict H).inl_conjAct_comm (e := e) (n := n))
   simpa only [restrict_inl, Subgroup.coe_mul, Subgroup.coe_inv] using
     h.trans (S.inl_conjAct_comm (e := (e : E)) (n := n)).symm
+
+/-- The restriction of an extension that induces a given action of `G` on its kernel induces the
+restricted action of `H`. -/
+theorem InducesAction.restrict {M : Type*} [CommGroup M] [MulDistribMulAction G M]
+    {S : GroupExtension M E G} (hS : S.InducesAction) (H : Subgroup G) :
+    (S.restrict H).InducesAction := inducesAction_iff.2 fun e m ↦ by
+  rw [restrict_conjAct, inducesAction_iff.1 hS, Subgroup.smul_def, restrict_rightHom]
+
+/-- For a normal subgroup `H`, conjugation by `e : E` on the inverse image of `H` acts on the kernel
+by the conjugation action of `e`. -/
+@[simp]
+theorem conjNormal_restrict_inl (S : GroupExtension N E G) (H : Subgroup G) [H.Normal] (e : E)
+    (n : N) :
+    MulAut.conjNormal e ((S.restrict H).inl n) = (S.restrict H).inl (S.conjAct e n) :=
+  Subtype.ext <| by
+    rw [MulAut.conjNormal_apply, restrict_inl, restrict_inl, S.inl_conjAct_comm]
+
+/-- For a normal subgroup `H`, the projection of the restricted extension intertwines conjugation by
+`e : E` with conjugation by its image in `G`. -/
+@[simp]
+theorem restrict_rightHom_conjNormal (S : GroupExtension N E G) (H : Subgroup G) [H.Normal] (e : E)
+    (x : H.comap S.rightHom) :
+    (S.restrict H).rightHom (MulAut.conjNormal e x) =
+      MulAut.conjNormal (S.rightHom e) ((S.restrict H).rightHom x) :=
+  Subtype.ext <| by simp [MulAut.conjNormal_apply]
 
 namespace Section
 

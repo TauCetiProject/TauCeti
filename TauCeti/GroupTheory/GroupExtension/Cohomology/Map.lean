@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
 public import TauCeti.RepresentationTheory.Rep.OfMulDistribMulAction
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 
 /-!
 # Pushing factor sets forward along a coefficient map
@@ -26,6 +27,8 @@ the morphism of representations `φ = MulDistribMulActionHom.toRepHom f`
   extends over the identity on the quotient precisely when it takes one class to the other.
 * `TauCeti.FactorSet.cohomologyClass_map`: **the class of the pushforward is the image of the class
   under `groupCohomology.map (MonoidHom.id G) f.toRepHom 2`.**
+* `TauCeti.FactorSet.map_cohomologyClass_eq_card_nsmul`: the norm of a finite normal subgroup `N`
+  multiplies classes in `H²(G, M)` by the order of `N`.
 -/
 
 public section
@@ -54,6 +57,22 @@ theorem cohomologyClass_map (α : FactorSet G M) :
   -- Both sides are now `Additive.ofMul (f (α _))`; they differ only in the type of the equation,
   -- the carrier of `Rep.ofMulDistribMulAction G N`, which is `Additive N` by definition.
   rfl
+
+/-- **The norm of a finite normal subgroup `N` acts on `H²(G, M)` as the order of `N`**: if
+`f : M →*[G] M` is `m ↦ ∏ n : N, n • m`, then the map it induces on `H²(G, M)` multiplies the class
+of every factor set by the cardinality of `N`. -/
+theorem map_cohomologyClass_eq_card_nsmul (N : Subgroup G) [N.Normal] [Fintype N]
+    (f : M →*[G] M) (hf : ∀ m, f m = ∏ n : N, (n : G) • m) (α : FactorSet G M) :
+    groupCohomology.map (MonoidHom.id G) f.toRepHom 2 α.cohomologyClass =
+      Nat.card N • α.cohomologyClass := by
+  rw [← cohomologyClass_map, eq_comm, nsmul_cohomologyClass_eq_iff]
+  refine ⟨fun g ↦ ∏ n : N, (α (g, n) / α (n, g)), fun g h ↦ ?_⟩
+  -- `sum_smul_apply_of_isCocycle₂` computes the norm of a value of `α`, written additively.
+  have key := congrArg Additive.toMul
+    (TauCeti.groupCohomology.sum_smul_apply_of_isCocycle₂ N α.isCocycle₂_ofMul g h)
+  simp only [toMul_add, toMul_sub, toMul_sum, toMul_nsmul, Additive.toMul_smul, toMul_ofMul] at key
+  simp only [map_apply, hf, key, div_mul_cancel_left, Finset.prod_div_distrib, smul_div', mul_inv,
+    inv_div, div_div_div_eq, mul_comm]
 
 end FactorSet
 

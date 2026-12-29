@@ -9,8 +9,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisDescent
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
+import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
+
 /-!
-# Galois descent for ideles
+# Galois descent for ideles and idele classes
 
 For an extension of number fields `L/K`, the extension map of ideles `I_K → I_L` is injective
 (`ideleExtension_injective`), and its image is fixed by every automorphism of `L/K`
@@ -24,6 +26,10 @@ I_K = (I_L)^{Gal(L/K)}.
 Both are the corresponding statements for adeles (`adeleExtension_injective`,
 `mem_range_adeleExtension_iff`), applied to an idele and to its inverse.
 
+The same holds for idele classes. The extension map `C_K → C_L` is injective
+(`ideleClassExtension_injective`), and for `L/K` Galois its image is the set of idele classes fixed
+by `Gal(L/K)` (`mem_range_ideleClassExtension_iff`). The second statement uses Hilbert's Theorem 90.
+
 ## Main results
 
 * `TauCeti.GlobalNumberFields.ideleExtension_injective`: the extension map of ideles is
@@ -32,6 +38,15 @@ Both are the corresponding statements for adeles (`adeleExtension_injective`,
   every automorphism of `L/K`.
 * `TauCeti.GlobalNumberFields.mem_range_ideleExtension_iff`: for `L/K` Galois, an idele of `L`
   is extended from `K` exactly when it is fixed by `Gal(L/K)`.
+* `TauCeti.GlobalNumberFields.smul_ideleClassExtension_eq_ideleClassExtension_smul`: for
+  `F ⊆ K ⊆ L` with `K/F` normal, `Aut(L/F)` acts on idele classes extended from `K` through its
+  restriction to `K`.
+* `TauCeti.GlobalNumberFields.ideleClassEquiv_ideleClassExtension`: transport of idele classes
+  along field isomorphisms commutes with extension.
+* `TauCeti.GlobalNumberFields.ideleClassExtension_injective`: the extension map of idele classes is
+  injective.
+* `TauCeti.GlobalNumberFields.mem_range_ideleClassExtension_iff`: for `L/K` Galois, an idele class
+  of `L` is extended from `K` exactly when it is fixed by `Gal(L/K)`.
 * `TauCeti.GlobalNumberFields.ideleClassExtension_bijective`: when `algebraMap K L` is
   surjective, extension of idele classes is bijective.
 
@@ -85,34 +100,123 @@ theorem mem_range_ideleExtension_iff [IsGalois K L] {a : IdeleGroup (𝓞 L) L} 
   rw [coe_ideleExtension]
   exact hb
 
-/-- **Extension of idele classes along a surjective `algebraMap` is bijective**: when every
-element of `L` comes from `K`, a principal idele of `L` extended from `K` is the extension of a
-principal idele of `K`, and every idele of `L` is fixed by the trivial group `Gal(L/K)`, so it
-descends to `K`. -/
+section Tower
+
+variable {F K L : Type*} [Field F] [Field K] [NumberField K] [Field L] [NumberField L]
+  [Algebra F K] [Algebra F L] [Algebra K L] [IsScalarTower F K L] [Normal F K]
+
+/-- For `F ⊆ K ⊆ L` with `K/F` normal, `σ ∈ Aut(L/F)` acts on an idele extended from `K` through
+its restriction to `K`. -/
+theorem smul_ideleExtension_eq_ideleExtension_smul (σ : L ≃ₐ[F] L) (x : IdeleGroup (𝓞 K) K) :
+    σ • ideleExtension K L x = ideleExtension K L (σ.restrictNormal K • x) :=
+  Units.ext <| by
+    rw [coe_idele_smul, coe_ideleExtension, coe_ideleExtension, coe_idele_smul,
+      adeleGaloisAction_apply, adeleGaloisAction_apply]
+    exact adeleEquiv_adeleExtension K L (fun y ↦ (σ.restrictNormal_commutes K y).symm) _
+
+/-- For `F ⊆ K ⊆ L` with `K/F` normal, `σ ∈ Aut(L/F)` acts on an idele class extended from `K`
+through its restriction to `K`. -/
+theorem smul_ideleClassExtension_eq_ideleClassExtension_smul (σ : L ≃ₐ[F] L)
+    (c : IdeleClassGroup (𝓞 K) K) :
+    σ • ideleClassExtension K L c = ideleClassExtension K L (σ.restrictNormal K • c) := by
+  induction c using QuotientGroup.induction_on with | H a => ?_
+  rw [ideleClassExtension_mk, ideleClass_smul_mk, ideleClass_smul_mk, ideleClassExtension_mk,
+    smul_ideleExtension_eq_ideleExtension_smul]
+
+end Tower
+
+/-- **Transport of idele classes commutes with extension**: if ring isomorphisms `e : K ≃+* K'` and
+`f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then extending an idele class of `K` to
+`L` and transporting it along `f` is transporting it along `e` and extending it to `L'`. -/
+theorem ideleClassEquiv_ideleClassExtension {K' L' : Type*} [Field K'] [NumberField K'] [Field L']
+    [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (c : IdeleClassGroup (𝓞 K) K) :
+    ideleClassEquiv f (ideleClassExtension K L c) =
+      ideleClassExtension K' L' (ideleClassEquiv e c) := by
+  induction c using QuotientGroup.induction_on with | H a => ?_
+  rw [ideleClassExtension_mk, ideleClassEquiv_mk, ideleClassEquiv_mk, ideleClassExtension_mk]
+  refine congrArg _ (Units.ext ?_)
+  rw [Units.coe_map, coe_ideleExtension, coe_ideleExtension, Units.coe_map]
+  exact adeleEquiv_adeleExtension K L hef _
+
+variable {K L} in
+/-- **Idele classes extended from `K` are fixed by `Aut(L/K)`.** -/
+@[simp]
+theorem smul_ideleClassExtension (σ : L ≃ₐ[K] L) (c : IdeleClassGroup (𝓞 K) K) :
+    σ • ideleClassExtension K L c = ideleClassExtension K L c := by
+  induction c using QuotientGroup.induction_on with | H a => ?_
+  rw [ideleClassExtension_mk, ideleClass_smul_mk, smul_ideleExtension]
+
+private theorem ideleClassExtension_injective_of_isGalois [IsGalois K L] :
+    Function.Injective (ideleClassExtension K L) := by
+  refine (injective_iff_map_eq_one _).2 fun x hx ↦ ?_
+  induction x using QuotientGroup.induction_on with | H a => ?_
+  rw [ideleClassExtension_mk, QuotientGroup.eq_one_iff] at hx
+  obtain ⟨y, hy⟩ := hx
+  -- The extended idele is fixed by `Gal(L/K)`, so the element `y` that it comes from lies in `K`.
+  have hfix (σ : L ≃ₐ[K] L) : σ (y : L) = y := by
+    have h : σ • y = y := IdeleGroup.unitEmbedding_injective (𝓞 L) L <| by
+      rw [← smul_unitEmbedding, hy, smul_ideleExtension]
+    exact congrArg Units.val h
+  obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) (y : L)).2 hfix
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact y.ne_zero (by rw [← hc, map_zero])
+  rw [QuotientGroup.eq_one_iff]
+  refine ⟨Units.mk0 c hc0, ideleExtension_injective K L ?_⟩
+  rw [ideleExtension_unitEmbedding, ← hy]
+  exact congrArg _ (Units.ext hc)
+
+/-- **The extension map of idele classes `C_K → C_L` is injective.** -/
+theorem ideleClassExtension_injective : Function.Injective (ideleClassExtension K L) := by
+  -- It is enough to show this for the composite with the extension to the normal closure of `L/K`.
+  let N := IntermediateField.normalClosure K L (AlgebraicClosure L)
+  have : NumberField N := .of_module_finite K N
+  have : IsGalois K N := {}
+  have h := ideleClassExtension_injective_of_isGalois K N
+  rw [← ideleClassExtension_comp K L N] at h
+  exact Function.Injective.of_comp h
+
+/-- **Galois descent for idele classes**: for a Galois extension `L/K`, an idele class of `L` is
+extended from an idele class of `K` exactly when it is fixed by every element of `Gal(L/K)`. In
+other words `C_K = (C_L)^{Gal(L/K)}`. -/
+theorem mem_range_ideleClassExtension_iff [IsGalois K L] {c : IdeleClassGroup (𝓞 L) L} :
+    c ∈ (ideleClassExtension K L).range ↔ ∀ σ : L ≃ₐ[K] L, σ • c = c := by
+  refine ⟨?_, fun hc ↦ ?_⟩
+  · rintro ⟨b, rfl⟩ σ
+    exact smul_ideleClassExtension σ b
+  induction c using QuotientGroup.induction_on with | H a => ?_
+  -- `σ a / a` is a principal idele, and by Hilbert 90 the cocycle `y` of units is a coboundary.
+  have hy (σ : L ≃ₐ[K] L) : ∃ y : Lˣ, IdeleGroup.unitEmbedding (𝓞 L) L y = σ • a / a := by
+    have h := hc σ
+    rwa [ideleClass_smul_mk, ← div_eq_one, ← QuotientGroup.mk_div, QuotientGroup.eq_one_iff] at h
+  choose y hy using hy
+  have hcoc : groupCohomology.IsMulCocycle₁ y := fun σ τ ↦
+    IdeleGroup.unitEmbedding_injective (𝓞 L) L <| by
+      rw [map_mul, ← smul_unitEmbedding, hy, hy, hy, smul_div', mul_smul, div_mul_div_cancel]
+  obtain ⟨z, hz⟩ :=
+    groupCohomology.isMulCoboundary₁_of_isMulCocycle₁_of_aut_to_units y hcoc
+  -- So `a / z` is an idele fixed by `Gal(L/K)`, and it has the same class as `a`.
+  obtain ⟨b, hb⟩ := (mem_range_ideleExtension_iff K L
+      (a := a / IdeleGroup.unitEmbedding (𝓞 L) L z)).2 fun σ ↦ by
+    have h : σ • (a / IdeleGroup.unitEmbedding (𝓞 L) L z) =
+        a / IdeleGroup.unitEmbedding (𝓞 L) L z := by
+      rw [smul_div', smul_unitEmbedding, div_eq_div_iff_div_eq_div, ← hy, ← hz, map_div]
+    rw [← coe_idele_smul, h]
+  refine ⟨b, ?_⟩
+  rw [ideleClassExtension_mk, hb, QuotientGroup.mk_div, div_eq_self, QuotientGroup.eq_one_iff]
+  exact ⟨z, rfl⟩
+
+/-- **Extension of idele classes along a surjective `algebraMap` is bijective**: every idele class
+of `L` is fixed by the trivial group `Gal(L/K)`, so it descends to `K`. -/
 theorem ideleClassExtension_bijective (h : Function.Surjective (algebraMap K L)) :
     Function.Bijective (ideleClassExtension K L) := by
-  refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · -- A principal idele of `L` extended from `K` is the extension of a principal idele of `K`.
-    induction x using QuotientGroup.induction_on with | H a => ?_
-    rw [ideleClassExtension_mk, QuotientGroup.eq_one_iff] at hx
-    obtain ⟨y, hy⟩ := hx
-    obtain ⟨c, hc⟩ := h y
-    have hc0 : c ≠ 0 := by
-      rintro rfl
-      exact y.ne_zero (by rw [← hc, map_zero])
-    rw [QuotientGroup.eq_one_iff]
-    refine ⟨Units.mk0 c hc0, ideleExtension_injective K L ?_⟩
-    rw [ideleExtension_unitEmbedding, ← hy]
-    exact congrArg _ (Units.ext hc)
-  · -- Every idele of `L` is fixed by the trivial group `Gal(L/K)`, so it descends to `K`.
-    induction x using QuotientGroup.induction_on with | H a => ?_
-    have : IsGalois K L :=
-      IsGalois.of_algEquiv (AlgEquiv.ofBijective (Algebra.ofId K L) ⟨(algebraMap K L).injective, h⟩)
-    have hσ (σ : L ≃ₐ[K] L) : σ = 1 := AlgEquiv.ext fun x ↦ by
-      obtain ⟨c, rfl⟩ := h x
-      exact σ.commutes c
-    obtain ⟨b, hb⟩ := (mem_range_ideleExtension_iff K L (a := a)).2 fun σ ↦ by
-      rw [hσ σ, map_one, RingAut.one_apply]
-    exact ⟨b, by rw [ideleClassExtension_mk, hb]⟩
+  have : IsGalois K L :=
+    IsGalois.of_algEquiv (AlgEquiv.ofBijective (Algebra.ofId K L) ⟨(algebraMap K L).injective, h⟩)
+  have hσ (σ : L ≃ₐ[K] L) : σ = 1 := AlgEquiv.ext fun x ↦ by
+    obtain ⟨c, rfl⟩ := h x
+    exact σ.commutes c
+  exact ⟨ideleClassExtension_injective K L, fun c ↦
+    (mem_range_ideleClassExtension_iff K L).2 fun σ ↦ by rw [hσ σ, one_smul]⟩
 
 end TauCeti.GlobalNumberFields

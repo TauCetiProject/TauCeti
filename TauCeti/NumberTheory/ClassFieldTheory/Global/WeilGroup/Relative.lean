@@ -7,6 +7,9 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Invariant
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 
 /-!
 # The relative Weil group of an extension of number fields
@@ -20,7 +23,9 @@ in which `W_{L/K}` acts on the idele class group `C_L` by conjugation through `G
 `W_{L/K}` is the relative global Weil group. This file constructs the extension as a twisted
 product, and proves that it is determined up to an equivalence of extensions by its class.
 
-This is a construction of abstract groups. The topology of `W_{L/K}` is not defined here.
+The group `W_{L/K}` carries the topology for which `C_L`, with its own topology, is an open
+subgroup. It is a locally compact topological group, and the projection to the finite discrete
+group `Gal(L/K)` is continuous.
 
 ## Main definitions
 
@@ -36,6 +41,10 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `nonempty_equiv_relativeGlobalWeilExtension_iff`: an extension with the same action is
   equivalent to it exactly when its class has invariant `1/[L:K]`.
 * `nonempty_splitting_relativeGlobalWeilExtension_iff`: it splits only for `L = K`.
+* `isOpenEmbedding_inl_relativeGlobalWeilExtension`: `C_L` is an open subgroup of `W_{L/K}`, with
+  the topology of the idele class group.
+* `isOpenQuotientMap_rightHom_relativeGlobalWeilExtension`: the projection `W_{L/K} → Gal(L/K)` is
+  an open quotient map.
 
 ## References
 
@@ -75,6 +84,46 @@ instance : Group (RelativeGlobalWeilGroup K L) :=
 def relativeGlobalWeilExtension :
     GroupExtension (IdeleClassGroup (𝓞 L) L) (RelativeGlobalWeilGroup K L) (L ≃ₐ[K] L) :=
   (relativeGlobalWeilFactorSet K L).groupExtension
+
+/-! ### The topology -/
+
+/-- The topology of the relative Weil group: `C_L` is open in it, with its own topology
+(`isOpenEmbedding_inl_relativeGlobalWeilExtension`). -/
+@[no_expose]
+instance : TopologicalSpace (RelativeGlobalWeilGroup K L) :=
+  inferInstanceAs (TopologicalSpace (relativeGlobalWeilFactorSet K L).Extension)
+
+instance : IsTopologicalGroup (RelativeGlobalWeilGroup K L) :=
+  FactorSet.Extension.isTopologicalGroup (α := relativeGlobalWeilFactorSet K L)
+    continuous_of_discreteTopology
+
+instance : LocallyCompactSpace (RelativeGlobalWeilGroup K L) :=
+  inferInstanceAs (LocallyCompactSpace (relativeGlobalWeilFactorSet K L).Extension)
+
+/-- **`C_L` is an open subgroup of `W_{L/K}`**, with the topology of the idele class group. -/
+theorem isOpenEmbedding_inl_relativeGlobalWeilExtension :
+    Topology.IsOpenEmbedding (relativeGlobalWeilExtension K L).inl := by
+  rw [relativeGlobalWeilExtension, FactorSet.groupExtension_inl]
+  exact (relativeGlobalWeilFactorSet K L).isOpenEmbedding_inl
+
+/-- The projection `W_{L/K} → Gal(L/K)` is an open quotient map. -/
+theorem isOpenQuotientMap_rightHom_relativeGlobalWeilExtension :
+    IsOpenQuotientMap (relativeGlobalWeilExtension K L).rightHom := by
+  rw [relativeGlobalWeilExtension, FactorSet.groupExtension_rightHom]
+  exact ⟨(relativeGlobalWeilFactorSet K L).rightHom_surjective,
+    (relativeGlobalWeilFactorSet K L).continuous_rightHom,
+    (relativeGlobalWeilFactorSet K L).isOpenMap_rightHom⟩
+
+variable {K L} in
+/-- A homomorphism from `W_{L/K}` to a group or monoid with continuous left translations is
+continuous exactly when its restriction to `C_L` is. -/
+theorem continuous_relativeGlobalWeilGroup_iff {H : Type*} [MulOneClass H] [TopologicalSpace H]
+    [ContinuousConstSMul H H] (φ : RelativeGlobalWeilGroup K L →* H) :
+    Continuous φ ↔ Continuous (φ.comp (relativeGlobalWeilExtension K L).inl) :=
+  φ.continuous_iff_continuous_comp_of_isOpenEmbedding
+    (isOpenEmbedding_inl_relativeGlobalWeilExtension K L)
+
+/-! ### The class of the extension -/
 
 /-- The relative Weil group acts on `C_L` by conjugation through the action of `Gal(L/K)`. -/
 theorem inducesAction_relativeGlobalWeilExtension :

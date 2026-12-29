@@ -26,8 +26,14 @@ morphism `Rep.ofMulDistribMulAction G M ⟶ Rep.ofMulDistribMulAction G N`, acti
 elements of `M` read additively. It is the intertwining map
 `MulDistribMulActionHom.toIntertwiningMap` as a morphism in the category of representations.
 
+Both are special cases of a homomorphism `φ : M →* N` from a `G`-module to a `G'`-module that is
+equivariant along `f : G' →* G`. Such a pair `(f, φ)` is what the change-of-group maps of group
+cohomology take.
+
 ## Main definitions
 
+* `TauCeti.Rep.mapOfMulDistribMulAction f φ hφ`: a homomorphism `φ : M →* N` equivariant along `f`,
+  as a morphism `Rep.res f (Rep.ofMulDistribMulAction G M) ⟶ Rep.ofMulDistribMulAction G' N`.
 * `TauCeti.Rep.resOfMulDistribMulActionHom f hf`: the identity of `M` as a morphism
   `Rep.res f (Rep.ofMulDistribMulAction G M) ⟶ Rep.ofMulDistribMulAction G' M` of
   `G'`-representations.
@@ -48,6 +54,29 @@ open CategoryTheory
 
 namespace TauCeti.Rep
 
+section Map
+
+universe u
+
+variable {G G' : Type*} {M N : Type u} [Monoid G] [Monoid G'] [CommGroup M] [CommGroup N]
+  [MulDistribMulAction G M] [MulDistribMulAction G' N] (f : G' →* G) (φ : M →* N)
+  (hφ : ∀ (g : G') (m : M), φ (f g • m) = g • φ m)
+
+/-- A homomorphism `φ : M →* N` from a `G`-module to a `G'`-module that is equivariant along
+`f : G' →* G`, as a morphism from the restriction of `M` along `f` to `N`. -/
+noncomputable def mapOfMulDistribMulAction :
+    Rep.res f (Rep.ofMulDistribMulAction G M) ⟶ Rep.ofMulDistribMulAction G' N :=
+  Rep.ofHom (σ := (Rep.ofMulDistribMulAction G' N).ρ)
+    ⟨φ.toAdditive.toIntLinearMap, fun g ↦ LinearMap.ext fun x ↦
+      congrArg Additive.ofMul (hφ g x.toMul)⟩
+
+@[simp]
+theorem mapOfMulDistribMulAction_hom_apply (x : Additive M) :
+    (mapOfMulDistribMulAction f φ hφ).hom x = Additive.ofMul (φ x.toMul) :=
+  (rfl)
+
+end Map
+
 variable {G G' M : Type*} [Monoid G] [Monoid G'] [CommGroup M] [MulDistribMulAction G M]
   [MulDistribMulAction G' M] (f : G' →* G) (hf : ∀ (g : G') (m : M), g • m = f g • m)
 
@@ -55,8 +84,7 @@ variable {G G' M : Type*} [Monoid G] [Monoid G'] [CommGroup M] [MulDistribMulAct
 `G'`-module `M`. -/
 noncomputable def resOfMulDistribMulActionHom :
     Rep.res f (Rep.ofMulDistribMulAction G M) ⟶ Rep.ofMulDistribMulAction G' M :=
-  Rep.ofHom (σ := (Rep.ofMulDistribMulAction G' M).ρ)
-    ⟨LinearMap.id, fun g ↦ LinearMap.ext fun x ↦ congrArg Additive.ofMul (hf g x.toMul).symm⟩
+  mapOfMulDistribMulAction f (MonoidHom.id M) fun g m ↦ (hf g m).symm
 
 @[simp]
 theorem resOfMulDistribMulActionHom_hom_apply (x : Additive M) :

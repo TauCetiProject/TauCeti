@@ -68,7 +68,8 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
   topological groups `G_K ⧸ galoisSubgroup K L σ ≃ₜ* Gal(L/K)`.
 * `TauCeti.fixingOpenNormalSubgroup K L`: for a finite `L/K`, the open normal subgroup of `G_K`
   fixing the normal closure of `L` in `Kˢ`, with no embedding chosen; isomorphic extensions give
-  the same subgroup (`AlgEquiv.fixingOpenNormalSubgroup_eq`).
+  the same subgroup (`AlgEquiv.fixingOpenNormalSubgroup_eq`), and larger extensions give smaller
+  subgroups (`TauCeti.fixingOpenNormalSubgroup_le_of_isScalarTower`).
 * `TauCeti.absoluteGaloisGroupExtend K L σ`: the injective continuous homomorphism
   `Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K` between Mathlib's absolute Galois
   groups, `galoisSubgroupEquiv K L σ` followed by the inclusion of `galoisSubgroup K L σ`;
@@ -673,6 +674,24 @@ theorem _root_.AlgEquiv.fixingOpenNormalSubgroup_eq {M : Type*} [Field M] [Algeb
   -- The subgroup underlying `fixingOpenNormalSubgroup` is by definition the fixing subgroup of the
   -- normal closure; the lemma that states this assumes that the extension is normal.
   exact congrArg IntermediateField.fixingSubgroup h
+
+/-- For finite extensions `K ⊆ L ⊆ M` with `M/L` separable, the open normal subgroup of `G_K` cut
+out by `M` lies in the one cut out by `L`. -/
+theorem fixingOpenNormalSubgroup_le_of_isScalarTower (M : Type*) [Field M] [Algebra K M]
+    [Algebra L M] [IsScalarTower K L M] [FiniteDimensional K M] [Algebra.IsSeparable L M] :
+    fixingOpenNormalSubgroup K M ≤ fixingOpenNormalSubgroup K L := by
+  have h : normalClosure K L (SeparableClosure K) ≤ normalClosure K M (SeparableClosure K) := by
+    refine normalClosure_le_iff.2 fun f ↦ ?_
+    -- Every embedding `f` of `L` into `Kˢ` extends to `M`.
+    let _ := f.toRingHom.toAlgebra
+    have : IsScalarTower K L (SeparableClosure K) := .of_algebraMap_eq fun x ↦ (f.commutes x).symm
+    let g : M →ₐ[L] SeparableClosure K := IsSepClosed.lift
+    refine le_trans ?_ (AlgHom.fieldRange_le_normalClosure (g.restrictScalars K))
+    rintro _ ⟨x, rfl⟩
+    exact ⟨algebraMap L M x, g.commutes x⟩
+  -- The subgroup underlying `fixingOpenNormalSubgroup` is by definition the fixing subgroup of the
+  -- normal closure; the lemma that states this assumes that the extension is normal.
+  exact IntermediateField.fixingSubgroup_antitone h
 
 variable {K L} [Normal K L]
 
