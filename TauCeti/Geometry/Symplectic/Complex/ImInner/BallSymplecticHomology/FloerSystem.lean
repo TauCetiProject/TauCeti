@@ -152,13 +152,13 @@ variable {a b : ℝ} {B : Set G} {J : ℝ × ℝ → G → AlmostComplexStructur
     (fun _ y ↦ a * ‖y‖ ^ 2) (fun _ y ↦ b * ‖y‖ ^ 2) R u₀)
   (hJ : ContDiff ℝ (⊤ : ℕ∞)
     fun p : (ℝ × ℝ) × G ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-  (hJt : ∀ z, ∀ x ∈ closure B, (imInnerSymplecticForm G).Tames (J z x)) (hB : 0 ∈ B)
-include hab hcyl hJ hJt hB
+  (hJt : ∀ z, ∀ x ∈ closure B, (imInnerSymplecticForm G).Tames (J z x))
+include hab hcyl hJ hJt
 
 /-- **The continuation cylinders between two slopes.** Let `a ≤ b`, and let `J` be a smooth family
 of tame almost complex structures, cylindrical near the ends. The only Floer cylinder from the
 origin to the origin for the continuation homotopy from `a ‖z‖²` to `b ‖z‖²` is the constant one. -/
-theorem connectingCylinderSet_continuationHomotopy_mul_norm_sq :
+theorem connectingCylinderSet_continuationHomotopy_mul_norm_sq (hB : 0 ∈ B) :
     (imInnerSymplecticForm G).connectingCylinderSet J (fun _ _ ↦ 0)
       (continuationHomotopy (fun _ y ↦ a * ‖y‖ ^ 2) fun _ y ↦ b * ‖y‖ ^ 2) B 0 0 = {0} := by
   have hH (c : ℝ) : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun (_ : ℝ) (y : G) ↦ c * ‖y‖ ^ 2) :=
@@ -198,8 +198,10 @@ theorem continuationMatrix_continuationHomotopy_mul_norm_sq_apply [Nontrivial G]
   have hx := orbitConleyZehnderIndex_mul_norm_sq_of_periodic ha hHa x.property.2.1 x.property.1
   have hy := orbitConleyZehnderIndex_mul_norm_sq_of_periodic hb hHb y.property.2.1 y.property.1
   split_ifs with hab'
-  · have hx₀ : x.val = 0 :=
-      (periodicOrbitsIn_mul_norm_sq ha hB).subset (mem_periodicOrbitsIn.2 x.property)
+  · have hx₀ : x.val = 0 := eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+      imInnerSymplecticForm_apply_ofComplexModule_eq_inner ha x.property.2.1 x.property.1
+    -- The generator `x` is the origin and has values in `B`.
+    have hB : 0 ∈ B := by simpa [hx₀] using x.property.2.2 0
     have hy₀ : y.val = 0 :=
       (periodicOrbitsIn_mul_norm_sq hb hB).subset (mem_periodicOrbitsIn.2 y.property)
     rw [continuationMatrix_apply_of_eq (hx.trans (by rw [hab', hy])), hx₀, hy₀,
@@ -267,7 +269,7 @@ private theorem continuationMatrix_continuationAlmostComplex_mul_norm_sq_apply (
     (isCylindricalNearEnds_continuationHomotopy _ (hJm.of_le (by simp)) (hJp.of_le (by simp))
       (contDiff_uncurry_mul_norm_sq ℂ a) (contDiff_uncurry_mul_norm_sq ℂ b) 0)
     (contDiff_continuationAlmostComplex _ hJm hJp)
-    (fun z x _ ↦ tames_continuationAlmostComplex _ z x) (mem_univ 0) ha hb _ _ x y
+    (fun z x _ ↦ tames_continuationAlmostComplex _ z x) ha hb _ _ x y
 
 variable [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) univ)]
   [Fintype ((imInnerSymplecticForm G).periodicOrbitsIn (fun _ y ↦ b * ‖y‖ ^ 2) univ)]
