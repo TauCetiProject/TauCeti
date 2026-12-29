@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Projection.DualNorm
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.Probability.Moments.Variance
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -198,26 +199,24 @@ theorem MeasureTheory.Measure.thinShellVar_le_mul_poincareConstant (μ : Measure
     ENNReal.ofReal μ.thinShellVar ≤ 4 * (finrank ℝ E : ℝ≥0∞) * μ.poincareConstant := by
   have hm := h2.aemeasurable.pow_const (2 : ℕ)
   rw [μ.thinShellVar_eq_variance hm hmean]
-  by_cases h4 : MemLp (fun x : E ↦ ‖x‖ ^ 2) 2 μ
-  · by_cases htop : μ.poincareConstant = ⊤
-    · by_cases hn : finrank ℝ E = 0
-      · have hz : (fun x ↦ ‖x‖ ^ 2) =ᵐ[μ] 0 :=
-          (integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) h2.integrable_sq).mp
-            (by simpa [hn] using hmean)
-        rw [variance_congr hz, variance_zero]
-        simp
-      simp [htop, hn]
-    have hp := Measure.poincareConstant_le_iff.mp (le_of_eq (ENNReal.coe_toNNReal htop).symm)
-    have hbound := hp.apply _ (contDiff_norm_sq ℝ) h4 (by
-      simp_rw [TauCeti.norm_fderiv_norm_sq]
-      exact h2.const_mul 2)
-    simp_rw [TauCeti.norm_fderiv_norm_sq] at hbound
-    simp only [mul_pow, integral_const_mul, hmean] at hbound
-    refine (ENNReal.ofReal_le_ofReal hbound).trans_eq ?_
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, ENNReal.coe_toNNReal htop]
-    norm_num [ENNReal.ofReal_mul, mul_comm]
-  · rw [variance_of_not_memLp hm.aestronglyMeasurable h4]
-    simp
+  by_cases hv : variance (fun x : E ↦ ‖x‖ ^ 2) μ = 0
+  · simp [hv]
+  by_cases htop : μ.poincareConstant = ⊤
+  · have hpos := hm.aestronglyMeasurable.integral_pos_of_nonneg_ae_of_variance_ne_zero
+      (Filter.Eventually.of_forall fun _ ↦ sq_nonneg _) hv
+    rw [hmean] at hpos
+    have hn : finrank ℝ E ≠ 0 := by exact_mod_cast hpos.ne'
+    simp [htop, hn]
+  have h4 := memLp_two_of_variance_ne_zero hm.aestronglyMeasurable hv
+  have hp := Measure.poincareConstant_le_iff.mp (le_of_eq (ENNReal.coe_toNNReal htop).symm)
+  have hbound := hp.apply _ (contDiff_norm_sq ℝ) h4 (by
+    simp_rw [TauCeti.norm_fderiv_norm_sq]
+    exact h2.const_mul 2)
+  simp_rw [TauCeti.norm_fderiv_norm_sq] at hbound
+  simp only [mul_pow, integral_const_mul, hmean] at hbound
+  refine (ENNReal.ofReal_le_ofReal hbound).trans_eq ?_
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, ENNReal.coe_toNNReal htop]
+  norm_num [ENNReal.ofReal_mul, mul_comm]
 
 namespace TauCeti.IsCenteredWithCovariance
 
