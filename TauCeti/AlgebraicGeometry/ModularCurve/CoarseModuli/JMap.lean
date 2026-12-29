@@ -71,6 +71,13 @@ theorem toJLine_comp_SpecMap_C :
     C.toJLine ≫ Spec.map (CommRingCat.ofHom (Polynomial.C : R →+* R[X])) = C.structureMap :=
   C.hom_ext fun X α ↦ by simp
 
+/-- If a coarse moduli scheme over `R` is affine over `Spec R`, it is affine over the `j`-line. -/
+instance isAffineHom_toJLine [IsAffineHom C.structureMap] : IsAffineHom C.toJLine := by
+  have : IsAffineHom (C.toJLine ≫ Spec.map (CommRingCat.ofHom (Polynomial.C : R →+* R[X]))) := by
+    rw [toJLine_comp_SpecMap_C]
+    infer_instance
+  exact .of_comp _ (Spec.map (CommRingCat.ofHom (Polynomial.C : R →+* R[X])))
+
 /-- The morphisms of coarse moduli schemes induced by morphisms of moduli problems are morphisms
 over the `j`-line. -/
 @[reassoc (attr := simp)]

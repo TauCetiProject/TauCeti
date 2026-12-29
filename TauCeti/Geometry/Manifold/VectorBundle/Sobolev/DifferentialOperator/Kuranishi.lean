@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Quadratic
 import Mathlib.Analysis.Normed.Module.Complemented
 import TauCeti.Analysis.Calculus.NormalForm.LyapunovSchmidt
 import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.BundleMap
 
 /-!
 # Kuranishi's method for elliptic equations with a quadratic term
@@ -31,6 +33,10 @@ For the map `F u = L u + R (Q (u, u)) : H^s → H^(s - l)` this `φ` is the Lyap
 As `F` takes values in `L H^s`, no obstruction is left: `φ u ∈ ker L` if and only if `F u = 0`
 (`HasStrictFDerivAt.lyapunovSchmidtChart_mem_ker_iff`). By elliptic regularity the solutions of
 class `H^s` are smooth.
+
+The two properties `L (φ u) = F u` and `φ u - u ∈ L H^(s + l)` determine `φ u`. So `φ` has the
+symmetries of the equation: it commutes with every smooth bundle endomorphism of `V` with which
+`v ↦ L v + R (Q (v, v))` commutes.
 
 ## Main results
 
@@ -75,6 +81,7 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
   {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
   [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
@@ -96,6 +103,31 @@ variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] 
   (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F →L[ℝ] F →L[ℝ] G, fun x ↦ V x →L[ℝ] V x →L[ℝ] W x⟯)
   {s t : ℝ}
 
+omit [T2Space M] [CompactSpace M] [IsManifold I₀ ∞ M] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F V I₀] [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G W I₀] in
+/-- If the quadratic map `v ↦ L v + R (Q (v, v))` commutes with a linear bundle map, then so does
+its linear part `L`. -/
+private theorem apply_clmApply_eq_of_forall_add_bilin
+    {τ : Cₛ^∞⟮I₀; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
+    (hτ : ∀ v, L (τ.clmApply v) + R ((Q.clmApply (τ.clmApply v)).clmApply (τ.clmApply v)) =
+      τ.clmApply (L v + R ((Q.clmApply v).clmApply v))) (v : Cₛ^∞⟮I₀; F, V⟯) :
+    L (τ.clmApply v) = τ.clmApply (L v) := by
+  -- Compare the identity at `v` and at `-v`.
+  have h₁ := hτ v
+  have h₂ := hτ (-v)
+  have hneg (w : Cₛ^∞⟮I₀; F, V⟯) : (Q.clmApply (-w)).clmApply (-w) = (Q.clmApply w).clmApply w := by
+    ext x
+    simp
+  have hτneg (w : Cₛ^∞⟮I₀; F, V⟯) : τ.clmApply (-w) = -τ.clmApply w := by
+    simpa using map_neg τ.clmApplyLinearMap w
+  rw [hτneg, hneg, hneg, map_neg, map_neg] at h₂
+  rw [ContMDiffSection.clmApply_add] at h₁ h₂
+  rw [hτneg] at h₂
+  have h := congrArg (fun w ↦ (2⁻¹ : ℝ) • w) (congrArg₂ (· - ·) h₁ h₂)
+  simp only [add_sub_add_right_eq_sub, sub_neg_eq_add, ← two_smul ℝ, smul_smul] at h
+  simpa using h
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The solutions `u ∈ H^s` of `L u + R (Q (u, u)) = 0` are the smooth ones. -/
 private theorem add_bilin_eq_zero_iff (hLe : IsSectionElliptic ⟨L, hL⟩) (hkl : k < l)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (h : t + l = s) (hk : t + k ≤ s)
@@ -122,6 +154,53 @@ private theorem add_bilin_eq_zero_iff (hLe : IsSectionElliptic ⟨L, hL⟩) (hkl
   · rintro ⟨v, rfl, hv⟩
     rw [hsmooth, hv, map_zero]
 
+/-- A map `φ` of `H^s` with `L (φ u) = L u + R (Q (u, u))` and `φ u - u ∈ L H^(s + l)` commutes with
+the smooth bundle endomorphisms of `V` with which `v ↦ L v + R (Q (v, v))` commutes, as
+`L H^(s + l)` meets the kernel of `L` trivially. -/
+private theorem sobolevMapCLM_apply_eq_of_forall_sub_mem (hLe : IsSectionElliptic ⟨L, hL⟩)
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (hsplit : IsCompl (LinearMap.range L) (LinearMap.ker L)) (h : t + l = s) (hk : t + k ≤ s)
+    {τ : Cₛ^∞⟮I₀; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
+    (hτ : ∀ v, L (τ.clmApply v) + R ((Q.clmApply (τ.clmApply v)).clmApply (τ.clmApply v)) =
+      τ.clmApply (L v + R ((Q.clmApply v).clmApply v)))
+    {φ : A.sobolevSpace s → A.sobolevSpace s}
+    (hφ : ∀ u, A.sobolevDifferentialOperatorCLM A hL h.le (φ u) =
+      A.sobolevDifferentialOperatorCLM A hL h.le u + B.sobolevDifferentialOperatorCLM A hR hk
+        (A.sobolevBilinOfFinrankLtTwoMulL A B Q hs u u))
+    (hφ' : ∀ u, φ u - u ∈ (A.sobolevDifferentialOperatorCLM A hL (le_refl (s + l))).range)
+    (u : A.sobolevSpace s) :
+    φ (A.sobolevMapCLM A τ.contMDiff s u) = A.sobolevMapCLM A τ.contMDiff s (φ u) := by
+  have hT {r r' : ℝ} (hr : r' + l ≤ r) :=
+    SquareChartPartition.sobolevDifferentialOperatorCLM_sobolevMapCLM_of_forall A A A A hL hL
+      (apply_clmApply_eq_of_forall_add_bilin Q hτ) hr hr
+  -- The identity for `L + R ∘ Q` passes from smooth sections to Sobolev sections by density.
+  have hF : A.sobolevDifferentialOperatorCLM A hL h.le (φ (A.sobolevMapCLM A τ.contMDiff s u)) =
+      A.sobolevDifferentialOperatorCLM A hL h.le (A.sobolevMapCLM A τ.contMDiff s (φ u)) := by
+    rw [hT, hφ, hφ]
+    set T := A.sobolevMapCLM A τ.contMDiff s
+    have hc : Continuous fun u ↦ A.sobolevDifferentialOperatorCLM A hL h.le u +
+        B.sobolevDifferentialOperatorCLM A hR hk
+          (A.sobolevBilinOfFinrankLtTwoMulL A B Q hs u u) := by fun_prop
+    refine congrFun ((A.denseRange_ofContMDiffSection s).equalizer (hc.comp T.continuous)
+      ((A.sobolevMapCLM A τ.contMDiff t).continuous.comp hc) (funext fun v ↦ ?_)) u
+    simp only [Function.comp_apply, T,
+      SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
+      SquareChartPartition.sobolevDifferentialOperatorCLM_ofContMDiffSection,
+      SquareChartPartition.sobolevBilinOfFinrankLtTwoMulL_ofContMDiffSection, ← map_add, hτ]
+  refine sub_eq_zero.1 (Submodule.disjoint_def.1
+    (hLe.isCompl_range_sobolevDifferentialOperatorCLM_map A A (rfl : s + l = s + l)
+      hsplit).disjoint _ ?_ ?_)
+  · -- Both sides differ from the image of `u` by elements of `L H^(s + l)`.
+    obtain ⟨w, hw⟩ := hφ' u
+    have hw' : A.sobolevMapCLM A τ.contMDiff s (φ u - u) ∈
+        (A.sobolevDifferentialOperatorCLM A hL (le_refl (s + l))).range :=
+      ⟨A.sobolevMapCLM A τ.contMDiff (s + l) w,
+        (hT le_rfl w).trans (congrArg (A.sobolevMapCLM A τ.contMDiff s) hw)⟩
+    have h' := Submodule.sub_mem _ (hφ' (A.sobolevMapCLM A τ.contMDiff s u)) hw'
+    rwa [map_sub, sub_sub_sub_cancel_right] at h'
+  · rw [← hLe.ker_sobolevDifferentialOperatorCLM A A h.le]
+    exact LinearMap.mem_ker.2 (by simpa [sub_eq_zero] using hF)
+
 include hR in
 /-- **Kuranishi's local model.** Let `L` be an elliptic operator of order `l` on the smooth
 sections of `V → M`, where `M` is compact of dimension `n`, with `Γ(V) = im L ⊕ ker L`. Let `R` be
@@ -130,7 +209,9 @@ an operator of order `k < l` with `im R ⊆ im L`, let `Q` be a smooth fibrewise
 with analytic inverse and tangent to the identity, that moves every point along the complement
 `L (H^(s + l))` of `ker L`. It sends `u` into the finite-dimensional space `ker L` if and only if
 `u` is the class of a smooth `v` with `L v + R (Q (v, v)) = 0`. For the regularity of solutions of
-class `H^s` see `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq_of_add_bilin`. -/
+class `H^s` see `TauCeti.IsSectionElliptic.exists_ofContMDiffSection_eq_of_add_bilin`. The map `φ`
+commutes with the action on `H^s` of every smooth bundle endomorphism of `V` with which
+`v ↦ L v + R (Q (v, v))` commutes. -/
 theorem exists_openPartialHomeomorph_add_bilin (hLe : IsSectionElliptic ⟨L, hL⟩) (hkl : k < l)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hsplit : IsCompl (LinearMap.range L) (LinearMap.ker L))
@@ -139,6 +220,10 @@ theorem exists_openPartialHomeomorph_add_bilin (hLe : IsSectionElliptic ⟨L, hL
       0 ∈ φ.source ∧ φ 0 = 0 ∧ HasStrictFDerivAt φ (.id ℝ (A.sobolevSpace s)) 0 ∧
       ContDiff ℝ ω φ ∧ ContDiffOn ℝ ω φ.symm φ.target ∧
       (∀ u, φ u - u ∈ (A.sobolevDifferentialOperatorCLM A hL (le_refl (s + l))).range) ∧
+      (∀ τ : Cₛ^∞⟮I₀; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯,
+        (∀ v, L (τ.clmApply v) + R ((Q.clmApply (τ.clmApply v)).clmApply (τ.clmApply v)) =
+          τ.clmApply (L v + R ((Q.clmApply v).clmApply v))) →
+        ∀ u, φ (A.sobolevMapCLM A τ.contMDiff s u) = A.sobolevMapCLM A τ.contMDiff s (φ u)) ∧
       ∀ u, φ u ∈ (LinearMap.ker L).map (A.ofContMDiffSection s) ↔
         ∃ v, A.ofContMDiffSection s v = u ∧ L v + R ((Q.clmApply v).clmApply v) = 0 := by
   have h : s - l + l = s := sub_add_cancel _ _
@@ -166,20 +251,26 @@ theorem exists_openPartialHomeomorph_add_bilin (hLe : IsSectionElliptic ⟨L, hL
   set S := B.sobolevDifferentialOperatorCLM A hR hk
   set b := A.sobolevBilinOfFinrankLtTwoMulL A B Q hs
   obtain ⟨hfC, hf, hf0⟩ := contDiff_and_hasStrictFDerivAt_add_apply_self T S b
+  -- `F` takes values in the range of `T`.
+  have hrange (u) : T u + S (b u u) - (T 0 + S (b 0 0)) ∈ T.range := by
+    rw [hf0, sub_zero]
+    exact T.range.add_mem ⟨u, rfl⟩
+      (hLe.sobolevDifferentialOperatorCLM_mem_range_of_range_le A A h B hR hRL hk _)
+  have hsub (u) := hf.lyapunovSchmidtChart_sub_sub_mem hT hC hK u
+  simp only [sub_zero] at hsub
   refine ⟨hf.lyapunovSchmidtChart hT hC hK, hf.mem_lyapunovSchmidtChart_source hT hC hK,
     hf.lyapunovSchmidtChart_self hT hC hK, hf.hasStrictFDerivAt_lyapunovSchmidtChart hT hC hK, ?_,
-    hf.contDiffOn_lyapunovSchmidtChart_symm hT hC hK hfC.contDiffOn, fun u ↦ ?_, fun u ↦ ?_⟩
+    hf.contDiffOn_lyapunovSchmidtChart_symm hT hC hK hfC.contDiffOn, hsub, fun τ hτ ↦ ?_,
+    fun u ↦ ?_⟩
   · rw [hf.coe_lyapunovSchmidtChart]
     exact contDiff_iff_contDiffAt.2 fun u ↦
       ContinuousLinearMap.HasGeneralizedInverse.contDiffAt_lyapunovSchmidtMap hT hC hK
         hfC.contDiffAt
-  · simpa only [sub_zero] using hf.lyapunovSchmidtChart_sub_sub_mem hT hC hK u
-  · -- `F` takes values in the range of `T`, so the chart straightens its zero set.
-    have hrange : T u + S (b u u) - (T 0 + S (b 0 0)) ∈ T.range := by
-      rw [hf0, sub_zero]
-      exact T.range.add_mem ⟨u, rfl⟩
-        (hLe.sobolevDifferentialOperatorCLM_mem_range_of_range_le A A h B hR hRL hk _)
-    rw [← hker, hf.lyapunovSchmidtChart_mem_ker_iff hT hC hK hrange, hf0]
+  · refine sobolevMapCLM_apply_eq_of_forall_sub_mem A B hR Q hLe hs hsplit h hk hτ (fun u ↦ ?_) hsub
+    rw [hf.coe_lyapunovSchmidtChart,
+      ContinuousLinearMap.HasGeneralizedInverse.apply_lyapunovSchmidtMap,
+      (Submodule.projectionL_eq_self_iff hK.symm _).2 (hrange u), hf0, sub_zero]
+  · rw [← hker, hf.lyapunovSchmidtChart_mem_ker_iff hT hC hK (hrange u), hf0]
     exact add_bilin_eq_zero_iff A B hR Q hLe hkl hs h hk u
 
 end IsSectionElliptic

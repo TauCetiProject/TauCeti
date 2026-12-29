@@ -62,16 +62,26 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
   by extension and contraction along a localization at denominators outside the ideal.
 * `Ideal.AssociatedGraded.ker_algebraMap`: the kernel of `R → gr_I R` is `I`, so
   `R ⧸ I → gr_I R` is injective (`Ideal.AssociatedGraded.algebraMap_quotient_injective`).
+* `Ideal.quotientEquivGradedPiece_mul_of_isUnit`: if a nonzerodivisor `t` generates `I` and
+  `u` is a unit, replacing `t` by `u * t` scales the degree-`n` input by `(u mod I) ^ n`.
+* `Ideal.quotientEquivGradedPiece_symm_mul_of_isUnit`: under the same hypotheses, the old
+  coordinate is the new coordinate multiplied by `(u mod I) ^ n`.
 * `Ideal.AssociatedGraded.map_id` and `Ideal.AssociatedGraded.map_comp`: functoriality.
 * `Ideal.AssociatedGraded.map_injective_iff`: `gr_I R → gr_J S` is injective exactly when
   `Iⁿ ∩ f⁻¹(Jⁿ⁺¹) ⊆ Iⁿ⁺¹` for every `n`.
 * `Ideal.AssociatedGraded.map_surjective`: it is surjective when `f` is and `J ≤ I.map f`.
 * `Ideal.AssociatedGraded.mvPolynomialHom_map_of_isHomogeneous`: the image of a homogeneous
   polynomial of degree `ν` is the degree-`ν` class of its value.
+* `Ideal.AssociatedGraded.eval_homogeneousComponent_mem_pow_succ`: if the reduction of `F` maps to
+  zero, the degree-`ν` component of `F` has value in `I ^ (ν + 1)`.
 * `Ideal.AssociatedGraded.mvPolynomialHom_surjective`: the map is onto when the `aᵢ` generate `I`.
 
 ## References
 
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  Proposition VI.1.10, p. 194, for the graded pieces defining Breuil–Kisin twists.
+* For the analogous change of uniformizer in different quotient coordinates, see
+  `TauCeti.residueFieldEquivMaximalIdealGradedOfUniformizer_change`.
 * M. F. Atiyah and I. G. Macdonald, *Introduction to Commutative Algebra*, Chapter 10.
 * H. Matsumura, *Commutative Ring Theory*, §14.
 * The Stacks project, Lemma 00NO.
@@ -623,6 +633,33 @@ theorem quotientEquivGradedPiece_symm_mk (ht : t ∈ R⁰) (hI : I = span {t}) (
       Ideal.Quotient.mk I b :=
   (LinearEquiv.symm_apply_eq _).2 (quotientEquivGradedPiece_mk ht hI n b).symm
 
+/-- If a nonzerodivisor `t` generates `I` and `u` is a unit, the trivialization for `u * t`
+in degree `n` multiplies the input by the `n`th power of the class of `u` before applying
+the trivialization for `t`. -/
+-- This compares two choices of generator, neither of which is a preferred simp normal form.
+theorem quotientEquivGradedPiece_mul_of_isUnit (ht : t ∈ R⁰) (hI : I = span {t})
+    {u : R} (hu : IsUnit u) (n : ℕ) (q : R ⧸ I) :
+    quotientEquivGradedPiece (mul_mem hu.mem_nonZeroDivisors ht)
+      (hI.trans (span_singleton_mul_left_unit hu t).symm) n q =
+        quotientEquivGradedPiece ht hI n (Ideal.Quotient.mk I u ^ n * q) := by
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective q
+  rw [← map_pow, ← map_mul, quotientEquivGradedPiece_mk, quotientEquivGradedPiece_mk]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  dsimp only
+  rw [mul_pow, mul_comm (u ^ n), mul_assoc]
+
+/-- If a nonzerodivisor `t` generates `I` and `u` is a unit, the coordinate of a degree-`n`
+element for `t` is its coordinate for `u * t` multiplied by the `n`th power of the class of `u`. -/
+-- The choice of the new generator depends on the unit, so this is not a simp rule.
+theorem quotientEquivGradedPiece_symm_mul_of_isUnit (ht : t ∈ R⁰) (hI : I = span {t})
+    {u : R} (hu : IsUnit u) (n : ℕ) (x : I.GradedPiece n) :
+    (quotientEquivGradedPiece ht hI n).symm x =
+      Ideal.Quotient.mk I u ^ n *
+        (quotientEquivGradedPiece (mul_mem hu.mem_nonZeroDivisors ht)
+          (hI.trans (span_singleton_mul_left_unit hu t).symm) n).symm x := by
+  rw [LinearEquiv.symm_apply_eq, ← quotientEquivGradedPiece_mul_of_isUnit ht hI hu,
+    LinearEquiv.apply_symm_apply]
+
 end RegularPrincipal
 
 section map
@@ -867,6 +904,16 @@ theorem mvPolynomialHom_homogeneousComponent (ha : ∀ i, a i ∈ I)
   · intro hν
     rw [homogeneousComponent_eq_zero ν F (by simp only [Finset.mem_range] at hν; omega)]
     simp
+
+/-- If `mvPolynomialHom` sends the reduction of `F` to zero, then the value at `a` of the
+homogeneous component of `F` of degree `ν` lies in `I ^ (ν + 1)`. -/
+theorem eval_homogeneousComponent_mem_pow_succ (ha : ∀ i, a i ∈ I) {F : MvPolynomial σ R}
+    (hF : mvPolynomialHom I ha (F.map (Ideal.Quotient.mk I)) = 0) (ν : ℕ) :
+    (homogeneousComponent ν F).eval a ∈ I ^ (ν + 1) := by
+  have hν := mvPolynomialHom_homogeneousComponent ha ν (F.map (Ideal.Quotient.mk I))
+  rwa [← map_homogeneousComponent,
+    mvPolynomialHom_map_of_isHomogeneous ha (homogeneousComponent_isHomogeneous _ _), hF,
+    DirectSum.zero_apply, map_zero, mk_eq_zero_iff] at hν
 
 /-- A homogeneous polynomial maps into the summand of the same degree. -/
 theorem mvPolynomialHom_of_isHomogeneous (ha : ∀ i, a i ∈ I) {ν : ℕ}

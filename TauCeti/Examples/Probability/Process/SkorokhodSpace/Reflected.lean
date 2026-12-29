@@ -57,6 +57,10 @@ noncomputable def descendingPath : Cadlag ℝ :=
 @[simp] theorem descendingPath_apply (t : ℝ≥0) : descendingPath t = -(t : ℝ) := by
   simp [descendingPath]
 
+/-- The path `t ↦ -t` is continuous. -/
+theorem continuous_descendingPath : Continuous descendingPath :=
+  mem_range_ofContinuous.1 (Set.mem_range_self _)
+
 /-- The running infimum of `t ↦ -t` at time `t` is `-t`. -/
 theorem runningInf_descendingPath_apply (t : ℝ≥0) : runningInf descendingPath t = -(t : ℝ) := by
   refine le_antisymm ?_ ?_
@@ -90,11 +94,9 @@ theorem firstPassageBelow_descendingPath (a : ℝ) :
 /-- For `a ≥ 0`, the path `t ↦ -t` equals `-a` when it passes below `-a`, since it is continuous and
 starts at `0`. -/
 example {a : ℝ} (ha : 0 ≤ a) :
-    descendingPath (firstPassageBelow a descendingPath).toNNReal = -a := by
-  have hc : Continuous descendingPath :=
-    (by fun_prop : Continuous fun t : ℝ≥0 ↦ -(t : ℝ)).congr fun t ↦ (descendingPath_apply t).symm
-  exact apply_firstPassageBelow hc.continuousWithinAt.leftLim_eq.le (by simpa using ha)
-    (by simp [firstPassageBelow_descendingPath])
+    descendingPath (firstPassageBelow a descendingPath).toNNReal = -a :=
+  apply_firstPassageBelow continuous_descendingPath.continuousWithinAt.leftLim_eq.le
+    (by simpa using ha) (by simp [firstPassageBelow_descendingPath])
 
 /-- The path `-2 · 1_{[1, ∞)}` passes below `-1` at time `1`. -/
 theorem firstPassageBelow_jumpPath : firstPassageBelow 1 (Aldous.jumpPath (-2) 1) = 1 := by

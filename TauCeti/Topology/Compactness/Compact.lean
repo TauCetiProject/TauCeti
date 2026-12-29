@@ -27,7 +27,9 @@ with a family of compact sets eventually contained in every open neighbourhood o
 that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`),
 cluster points over `b` of maps whose graph frequently meets a compact set along a filter
 `l ≤ 𝓝 b` (`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values
-tend to the cocompact filter, whose images therefore lie in no fixed compact set, and passing from
+tend to the cocompact filter, whose images therefore lie in no fixed compact set, families whose
+images under a continuous map converge to a point outside its range, which therefore tend to the
+cocompact filter (`Continuous.tendsto_cocompact_of_tendsto_comp`), and passing from
 constants valid near each point of a compact set to one constant valid on all of it, also for
 eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), and for
 positive multipliers `c` with `c * g ≤ h` near each point, one of which then works on a
@@ -617,6 +619,18 @@ theorem compactSpace_complSingleton_iff_isOpen_singleton [CompactSpace X] [T2Spa
   have hrange : range (Subtype.val : {x : X // x ≠ x₀} → X) = {x₀}ᶜ := by ext; simp
   rw [← hrange]
   exact (isCompact_range continuous_subtypeVal).isClosed
+
+/-- **A family whose image converges outside the range leaves every compact set.** Let `f : X → Y`
+be a continuous map into a Hausdorff space, and let `g` be a family of points of `X` such that
+`f ∘ g` converges to a point that is not in the range of `f`. Then `g` tends to the cocompact filter
+of `X`. -/
+theorem _root_.Continuous.tendsto_cocompact_of_tendsto_comp {Y ι : Type*}
+    [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : Continuous f) {g : ι → X} {l : Filter ι}
+    {y : Y} (hy : y ∉ range f) (h : Tendsto (f ∘ g) l (𝓝 y)) : Tendsto g l (cocompact X) := by
+  refine hasBasis_cocompact.tendsto_right_iff.2 fun K hK ↦ ?_
+  have hyK : y ∉ f '' K := fun hyK ↦ hy (image_subset_range f K hyK)
+  filter_upwards [h ((hK.image hf).isClosed.isOpen_compl.mem_nhds hyK)] with i hi hiK
+  exact hi (mem_image_of_mem f hiK)
 
 /-- In a compact space `X`, the inclusion of `{x : X // x ≠ x₀}` into `X` tends to `x₀` along the
 cocompact filter. -/

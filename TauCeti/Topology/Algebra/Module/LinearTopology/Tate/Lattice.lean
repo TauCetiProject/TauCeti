@@ -42,6 +42,7 @@ for a different notion without a topology: a finitely generated `R`-submodule of
 * `Submodule.IsTateLattice.map`: an open continuous linear map sends lattices to lattices.
 * `Submodule.IsTateLattice.prod`: products of lattices.
 * `Submodule.IsTateLattice.sup`: sums of lattices, when addition is separately continuous.
+* `Submodule.IsTateLattice.sup_of_fg`: sums of a lattice and a finitely generated submodule.
 * `Submodule.IsTateLattice.of_le`: a submodule containing a lattice, and finitely generated modulo
   it, is a lattice, when addition is separately continuous.
 * `Submodule.isTateLattice_iff_fg`: the lattices of a discrete module.
@@ -128,6 +129,12 @@ theorem of_le [SeparatelyContinuousAdd M] (hL : L.IsTateLattice) (h : L ≤ L')
 theorem sup [SeparatelyContinuousAdd M] (hL : L.IsTateLattice) (hL' : L'.IsTateLattice) :
     (L ⊔ L').IsTateLattice :=
   hL.of_le le_sup_left (by simpa [map_sup] using hL'.fg_map_mkQ hL.isOpen)
+
+/-- The sum of a lattice and a finitely generated submodule is a lattice. In particular, every
+element lies in a lattice as soon as there is one. -/
+theorem sup_of_fg [SeparatelyContinuousAdd M] (hL : L.IsTateLattice) (hL' : L'.FG) :
+    (L ⊔ L').IsTateLattice :=
+  hL.of_le le_sup_left (by simpa [map_sup] using hL'.map L.mkQ)
 
 /-- The product of two lattices is a lattice. -/
 theorem prod {L' : Submodule R N} (hL : L.IsTateLattice) (hL' : L'.IsTateLattice) :

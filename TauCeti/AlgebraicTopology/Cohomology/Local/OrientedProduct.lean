@@ -29,19 +29,19 @@ selected by orientations of `E` and `F`.
   `z ∈ Hₚ(E, E ∖ {0}; ℤ)` and `z' ∈ H_q(F, F ∖ {0}; ℤ)` to `μ (⟨a, z⟩ ⊗ ⟨b, z'⟩)`
   (`TauCeti.singularKronecker_complZeroPairCross_localHomologyCross`). The proof embeds `E` and `F`
   openly into Hausdorff spaces, spheres in positive dimension
-  (`TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_eq_top`), where `z` and `z'` are
-  multiples of images of absolute classes `x` and `y`. There the local cross product is
+  (`TauCeti.exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ`), where `z` and `z'`
+  become the images of absolute classes `x` and `y`. There the local cross product is
   the image of the homology cross product `x × y`
   (`TauCeti.localHomologyCross_singularHomologyπ_tmul`),
   and the Kronecker pairing of the cup product of pullbacks along the projections with `x × y` is
   the product of the pairings
   (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross`).
-* **The sign.** For orientations `ω₁` of `E` and `ω₂` of `F`, of dimensions `m + 1` and `n + 1`, the
-  product of the selected generators is `(-1) ^ ((m + 1) (n + 1))` times the generator selected by
+* **The product orientation.** For orientations `ω₁` of `E` and `ω₂` of `F`, of dimensions `m + 1`
+  and `n + 1`, the product of the selected generators is the generator selected by
   the product orientation `ω₁.prod ω₂`, which lists a basis of `E` before one of `F`
   (`Orientation.complZeroPairCross_localCohomologyClass`). The local cross product of the selected
-  local orientations is the same sign times the local orientation of `ω₁.prod ω₂`
-  (`TauCeti.localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod`), and the
+  local orientations is the local orientation of `ω₁.prod ω₂`
+  (`TauCeti.localHomologyRestriction_localHomologyCross_eq_prod`), and the
   generators pair to one with the local orientations, so this is the Kronecker pairing above.
 
 These are the fibre values of the product of the integral Thom classes of two oriented vector
@@ -54,7 +54,7 @@ bundles, which give the Whitney product formulas for integral Thom and Euler cla
 * `TauCeti.singularKronecker_complZeroPairCross_localHomologyCross`: the Kronecker pairing of the
   product of local classes with the local cross product of local homology classes.
 * `Orientation.complZeroPairCross_localCohomologyClass`: the product of the generators selected by
-  two orientations is the Koszul sign times the generator selected by the product orientation.
+  two orientations is the generator selected by the product orientation.
 * `Orientation.complZeroPairCross_localCohomologyClass_reindex`: the same, recorded in any degree
   equal to the sum of the two dimensions.
 
@@ -160,17 +160,16 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
           (localHomologyCross {0} {0} p q (z ⊗ₜ z'))) =
       μ ((TopPair.ofSubset (X := TopCat.of E) ({0}ᶜ : Set E)).singularKronecker ℤ p a z ⊗ₜ
         (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularKronecker ℤ q b z') := by
-  subst hp hq
-  obtain ⟨M₁, _, _, e₁, he₁, μ₁, hμ₁⟩ :=
-    exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top E
-  obtain ⟨M₂, _, _, e₂, he₂, μ₂, hμ₂⟩ :=
-    exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top F
+  obtain ⟨M₁, _, _, e₁, he₁, hf₁, h₁⟩ :=
+    exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ hp
+  obtain ⟨M₂, _, _, e₂, he₂, hf₂, h₂⟩ :=
+    exists_isOpenEmbedding_localHomologyMap_eq_singularHomologyπ hq
+  obtain ⟨μ₁, hμ₁⟩ := h₁ z
+  obtain ⟨μ₂, hμ₂⟩ := h₂ z'
   have hiso₁ := TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := A) (f := TopCat.ofHom e₁) he₁ 0
-    (Module.finrank ℝ E)
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := A) (f := TopCat.ofHom e₁) he₁ 0 p
   have hiso₂ := TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton
-    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := B) (f := TopCat.ofHom e₂) he₂ 0
-    (Module.finrank ℝ F)
+    (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ) (M := B) (f := TopCat.ofHom e₂) he₂ 0 q
   obtain ⟨a, rfl⟩ := (@asIso _ _ _ _ _ hiso₁).toLinearEquiv.surjective a
   obtain ⟨b, rfl⟩ := (@asIso _ _ _ _ _ hiso₂).toLinearEquiv.surjective b
   simp only [Iso.toLinearEquiv_apply, asIso_hom]
@@ -178,14 +177,6 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
   refine (ConcreteCategory.congr_hom (TopPair.singularKronecker_naturality _ ℤ _ _) _).trans ?_
   rw [TopPair.singularKronecker_naturality, ConcreteCategory.comp_apply,
     TopPair.singularKronecker_naturality, ConcreteCategory.comp_apply]
-  have hf₁ : e₁ ⁻¹' {e₁ 0} ⊆ {0} := fun v hv ↦ he₁.injective hv
-  have hf₂ : e₂ ⁻¹' {e₂ 0} ⊆ {0} := fun v hv ↦ he₂.injective hv
-  obtain ⟨c₁, hc₁⟩ := Submodule.mem_span_singleton.1
-    (hμ₁.ge (Submodule.mem_top (x := localHomologyMap (A := ModuleCat.{0} ℤ)
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) e₁ hf₁ (Module.finrank ℝ E) z)))
-  obtain ⟨c₂, hc₂⟩ := Submodule.mem_span_singleton.1
-    (hμ₂.ge (Submodule.mem_top (x := localHomologyMap (A := ModuleCat.{0} ℤ)
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) e₂ hf₂ (Module.finrank ℝ F) z')))
   have hfg : ⇑(e₁.prodMap e₂) ⁻¹' {e₁.prodMap e₂ 0} ⊆ ({0} : Set (E × F)) :=
     fun _ hv ↦ (he₁.injective.prodMap he₂.injective) hv
   have hP : ({e₁.prodMap e₂ 0} : Set (M₁ × M₂)) ⊆ {e₁ 0} ×ˢ {e₂ 0} :=
@@ -194,10 +185,9 @@ theorem singularKronecker_complZeroPairCross_localHomologyCross {E F : Type}
     ← localHomologyRestriction_localHomologyCross_localHomologyMap_tmul e₁ e₂ hf₁ hf₂ hP hfg,
     ← localHomologyMap_def _ e₁ hf₁, ← localHomologyMap_def _ e₂ hf₂]
   simp only [ConcreteCategory.comp_apply]
-  rw [← hc₁, ← hc₂]
-  simp only [LinearMap.map_smul, TensorProduct.smul_tmul_smul]
-  exact congrArg _ (singularKronecker_singularRelativeCupPullback_localHomologyCross
-    (e₁ 0) (e₂ 0) μ a b μ₁ μ₂)
+  rw [hμ₁, hμ₂]
+  exact singularKronecker_singularRelativeCupPullback_localHomologyCross
+    (e₁ 0) (e₂ 0) μ a b μ₁ μ₂
 
 end TauCeti
 
@@ -208,9 +198,8 @@ open TauCeti
 /-- **The product of oriented local cohomology generators.** For orientations `ω₁` and `ω₂` of
 real normed spaces `E` and `F` of dimensions `m + 1` and `n + 1`, the product
 `pr₁^* g₁ ⌣ pr₂^* g₂` (`TauCeti.complZeroPairCross`, along the multiplication of `ULift ℤ`) of the
-integral local cohomology generators `g₁` and `g₂` they select is `(-1) ^ ((m + 1) (n + 1))` times
-the generator selected by the product orientation `ω₁.prod ω₂`, which lists a basis of `E` before
-one of `F`. -/
+integral local cohomology generators `g₁` and `g₂` they select is the generator selected by the
+product orientation `ω₁.prod ω₂`, which lists a basis of `E` before one of `F`. -/
 theorem complZeroPairCross_localCohomologyClass {E F : Type} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {m n : ℕ} (ω₁ : Orientation ℝ E (Fin (m + 1)))
@@ -218,29 +207,26 @@ theorem complZeroPairCross_localCohomologyClass {E F : Type} [NormedAddCommGroup
     complZeroPairCross ℤ E F (ModuleCat.uliftTensorSelfIso ℤ).inv
         (ModuleCat.uliftTensorSelfIso ℤ).hom (m + 1) (n + 1) (m + 1 + n + 1) rfl
         (ω₁.localCohomologyClass hE) (ω₂.localCohomologyClass hF) =
-      (-1 : ℤ) ^ ((m + 1) * (n + 1)) •
-        (ω₁.prod ω₂ hE hF).localCohomologyClass (n := m + 1 + n)
-          (finrank_prod_eq_succ hE hF rfl) := by
+      (ω₁.prod ω₂ hE hF).localCohomologyClass (n := m + 1 + n)
+        (finrank_prod_eq_succ hE hF rfl) := by
   refine (ω₁.prod ω₂ hE hF).localCohomology_ext (n := m + 1 + n) (finrank_prod_eq_succ hE hF rfl) ?_
   have hlo : ((ω₁.prod ω₂ hE hF).localOrientation (n := m + 1 + n)
       (finrank_prod_eq_succ hE hF rfl)).val =
-      (-1 : ℤ) ^ ((m + 1) * (n + 1)) • localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
+      localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
         (singleton_prod_singleton.ge : ({0} : Set (E × F)) ⊆ {0} ×ˢ {0}) (m + 1 + (n + 1))
         (localHomologyCross {0} {0} (m + 1) (n + 1)
           ((ω₁.localOrientation hE).val ⊗ₜ (ω₂.localOrientation hF).val)) := by
-    rw [localHomologyRestriction_localHomologyCross_eq_neg_one_pow_smul_prod hE hF,
+    rw [localHomologyRestriction_localHomologyCross_eq_prod hE hF,
       LocalOrientation.prod_localOrientation, finCongr_refl, Orientation.reindex_refl,
-      Equiv.refl_apply, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
-  rw [map_zsmul, ModuleCat.hom_zsmul, LinearMap.smul_apply,
-    kronecker_localCohomologyClass, hlo, map_zsmul]
-  refine congrArg _
-    ((singularKronecker_complZeroPairCross_localHomologyCross _ hE hF _ _ _ _).trans ?_)
+      Equiv.refl_apply]
+  rw [kronecker_localCohomologyClass, hlo]
+  refine (singularKronecker_complZeroPairCross_localHomologyCross _ hE hF _ _ _ _).trans ?_
   rw [kronecker_localCohomologyClass, kronecker_localCohomologyClass]
   exact (ModuleCat.uliftTensorSelfIso_hom_tmul ℤ 1 1).trans (ULift.ext (mul_one _))
 
 /-- **The product of oriented local cohomology generators, in any recorded degree.** The product
 `pr₁^* g₁ ⌣ pr₂^* g₂` of the generators selected by orientations `ω₁` and `ω₂` of `E` and `F`,
-recorded in a degree `k + 1` equal to `(m + 1) + (n + 1)`, is `(-1) ^ ((m + 1) (n + 1))` times the
+recorded in a degree `k + 1` equal to `(m + 1) + (n + 1)`, is the
 generator selected by the product orientation `ω₁.prod ω₂`, with its index type recast to
 `Fin (k + 1)`. This is `Orientation.complZeroPairCross_localCohomologyClass` for a degree that is
 equal, but not definitionally equal, to `(m + 1) + (n + 1)`. -/
@@ -252,9 +238,8 @@ theorem complZeroPairCross_localCohomologyClass_reindex {E F : Type} [NormedAddC
     complZeroPairCross ℤ E F (ModuleCat.uliftTensorSelfIso ℤ).inv
         (ModuleCat.uliftTensorSelfIso ℤ).hom (m + 1) (n + 1) (k + 1) h
         (ω₁.localCohomologyClass hE) (ω₂.localCohomologyClass hF) =
-      (-1 : ℤ) ^ ((m + 1) * (n + 1)) •
-        (Orientation.reindex ℝ (E × F) (finCongr h) (ω₁.prod ω₂ hE hF)).localCohomologyClass
-          (finrank_prod_eq_succ hE hF h) := by
+      (Orientation.reindex ℝ (E × F) (finCongr h) (ω₁.prod ω₂ hE hF)).localCohomologyClass
+        (finrank_prod_eq_succ hE hF h) := by
   obtain rfl : k = m + 1 + n := by omega
   simpa only [finCongr_refl, Orientation.reindex_refl, Equiv.refl_apply] using
     complZeroPairCross_localCohomologyClass ω₁ ω₂ hE hF

@@ -62,8 +62,11 @@ nonzero and not a root of unity.
 * `TauCeti.TwoSidedBoson.IsStringOperators.F_stringVec`,
   `TauCeti.TwoSidedBoson.IsStringOperators.E_stringVec_succ`: the operators `F` and `E` on the
   vectors `l^(n-s) κ_s`, if `L c = 0`.
-* `TauCeti.TwoSidedBoson.IsStringOperators.E_F_eq_self_of_pow_eq_zero`: `E F x = x` if a power of
-  `E` kills `x`.
+* `TauCeti.TwoSidedBoson.IsStringOperators.isGenericQuantumParameter`: `p` is generic if `F` and `E`
+  exist and the kernel of `L` is not zero.
+* `TauCeti.TwoSidedBoson.IsStringOperators.E_F_eq_self_of_pow_eq_zero`,
+  `TauCeti.TwoSidedBoson.IsStringOperators.E_F_eq_self_of_removeLeft_pow_eq_zero`: `E F x = x` if a
+  power of `E` or a power of `L` kills `x`.
 
 The formulas for `l`, `r`, `L` and `R` below assume that the relevant quantum factorial is not zero.
 
@@ -290,6 +293,12 @@ variable {M} in
 theorem IsPrimitive.flip {m : ℤ} {c : V} (h : M.IsPrimitive m c) : M.flip.IsPrimitive m c :=
   ⟨h.removeRight_eq_zero, h.removeLeft_eq_zero, h.scale_eq⟩
 
+variable {M} in
+/-- The primitive vectors of `M` and of `M.flip` are the same. -/
+@[simp] theorem isPrimitive_flip_iff {m : ℤ} {c : V} :
+    M.flip.IsPrimitive m c ↔ M.IsPrimitive m c :=
+  ⟨fun h => M.flip_flip ▸ h.flip, IsPrimitive.flip⟩
+
 /-- The zero vector is primitive of every weight. -/
 @[simp] theorem isPrimitive_zero (m : ℤ) : M.IsPrimitive m 0 := ⟨map_zero _, map_zero _, by simp⟩
 
@@ -300,6 +309,17 @@ theorem IsPrimitive.smul {m : ℤ} {c : V} (h : M.IsPrimitive m c) (a : K) :
   removeLeft_eq_zero := by rw [map_smul, h.removeLeft_eq_zero, smul_zero]
   removeRight_eq_zero := by rw [map_smul, h.removeRight_eq_zero, smul_zero]
   scale_eq := by rw [map_smul, h.scale_eq, smul_comm]
+
+variable {M} in
+/-- A primitive vector that is zero when its weight is less than `s` is primitive of a weight
+`m ≥ s`: the zero vector is primitive of every weight. -/
+theorem IsPrimitive.exists_le {w : ℤ} {c : V} {s : ℕ} (hc : M.IsPrimitive w c)
+    (h0 : w < s → c = 0) : ∃ m : ℕ, s ≤ m ∧ M.IsPrimitive m c := by
+  rcases lt_or_ge w s with h | h
+  · rw [h0 h]
+    exact ⟨s, le_rfl, M.isPrimitive_zero _⟩
+  · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le ((Int.natCast_nonneg s).trans h)
+    exact ⟨m, by exact_mod_cast h, hc⟩
 
 /-- The vectors `κ_s = (r - l S)ˢ c / [s]!`. If the left removal operator kills `c`, it kills all of
 them. -/
@@ -589,6 +609,59 @@ theorem E_F_eq_self_of_pow_eq_zero (hFE : M.IsStringOperators F E) {j : ℕ} {x 
   simpa using h 0
 
 variable {c : V}
+
+/-- **The parameter is generic** if the left strings have operators `F` and `E` and the kernel of
+`L` is not zero. -/
+theorem isGenericQuantumParameter (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0)
+    (hc : c ≠ 0) : IsGenericQuantumParameter p := by
+  -- If `[n]! = 0`, then `l^(n) c = 0`, and `Eⁿ` maps `l^(n) c` to `c`.
+  refine forall_quantumFactorial_ne_zero_iff.1 fun n h => hc ?_
+  have h1 : M.dividedLeft n c = 0 := by
+    rw [dividedLeft_def, quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero h,
+      LinearMap.zero_apply]
+  clear h
+  induction n with
+  | zero => simpa using h1
+  | succ n ih => exact ih (by rw [← hFE.E_dividedLeft_succ n c hL, h1, map_zero])
+
+/-- If `Lⁿ x = 0`, then `Eⁿ x = 0`. -/
+theorem E_pow_eq_zero_of_removeLeft_pow_eq_zero (hFE : M.IsStringOperators F E) {n : ℕ} {x : V}
+    (hx : (M.removeLeft ^ n) x = 0) : (E ^ n) x = 0 := by
+  -- The vector `c = Lⁿ x` is in the kernel of `L`, and `Lⁿ l^(n) c` is a nonzero multiple of `c`.
+  -- So a multiple of `l^(n) c`, which `Eⁿ⁺¹` kills, can be subtracted from `x`.
+  induction n generalizing x with
+  | zero => simpa using hx
+  | succ n ih =>
+    have hL : M.removeLeft ((M.removeLeft ^ n) x) = 0 := by
+      rwa [pow_succ', mul_apply_eq_comp] at hx
+    have hstep {y : V} (hy : (M.removeLeft ^ n) y = 0) : (E ^ (n + 1)) y = 0 := by
+      rw [pow_succ', mul_apply_eq_comp, ih hy, map_zero]
+    rcases eq_or_ne ((M.removeLeft ^ n) x) 0 with h0 | h0
+    · exact hstep h0
+    have hp := hFE.isGenericQuantumParameter hL h0
+    have h1 (k : ℕ) : ∃ a : K, a ≠ 0 ∧ (M.removeLeft ^ k) (M.dividedLeft k ((M.removeLeft ^ n) x)) =
+        a • (M.removeLeft ^ n) x := by
+      induction k with
+      | zero => exact ⟨1, one_ne_zero, by simp⟩
+      | succ k ih =>
+        obtain ⟨a, ha, h⟩ := ih
+        refine ⟨p ^ (-k : ℤ) * a, mul_ne_zero (zpow_ne_zero _ hp.ne_zero) ha, ?_⟩
+        rw [pow_succ, mul_apply_eq_comp,
+          M.removeLeft_dividedLeft_succ (quantumFactorial_ne_zero hp _),
+          hL, map_zero, smul_zero, add_zero, map_smul, h, smul_smul]
+    have h2 (k : ℕ) : (E ^ (k + 1)) (M.dividedLeft k ((M.removeLeft ^ n) x)) = 0 := by
+      induction k with
+      | zero => simpa using hFE.E_eq_zero _ hL
+      | succ k ih => rw [pow_succ, mul_apply_eq_comp, hFE.E_dividedLeft_succ k _ hL, ih]
+    obtain ⟨a, ha, h⟩ := h1 n
+    have h3 := hstep (y := x - a⁻¹ • M.dividedLeft n ((M.removeLeft ^ n) x))
+      (by rw [map_sub, map_smul, h, inv_smul_smul₀ ha, sub_self])
+    rwa [map_sub, map_smul, h2, smul_zero, sub_zero] at h3
+
+/-- `E F x = x` for every vector `x` killed by a power of `L`. -/
+theorem E_F_eq_self_of_removeLeft_pow_eq_zero (hFE : M.IsStringOperators F E) {n : ℕ} {x : V}
+    (hx : (M.removeLeft ^ n) x = 0) : E (F x) = x :=
+  hFE.E_F_eq_self_of_pow_eq_zero (hFE.E_pow_eq_zero_of_removeLeft_pow_eq_zero hx)
 
 /-- If `L c = 0` and `s ≤ n`, then `F` maps `l^(n-s) κ_s` to `l^(n+1-s) κ_s`. -/
 theorem F_stringVec (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n s : ℕ}

@@ -83,6 +83,10 @@ When elements have predecessors, as in `ℕ`, a function monotone or antitone on
 there with a globally monotone or antitone function (`MonotoneOn.exists_monotone_eqOn_Iio`,
 `AntitoneOn.exists_antitone_eqOn_Iio`).
 
+A function which agrees on every `(-∞, t]` with a monotone (antitone) function, which may depend on
+`t`, is monotone (antitone) (`TauCeti.monotone_of_forall_exists_eqOn_Iic`,
+`TauCeti.antitone_of_forall_exists_eqOn_Iic`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -129,6 +133,9 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   `Iic c`, then `x ↦ f (x ⊓ c)` is monotone (antitone).
 * `MonotoneOn.exists_monotone_eqOn_Iio`, `AntitoneOn.exists_antitone_eqOn_Iio`: a function monotone
   (antitone) on `Iio c` agrees there with a monotone (antitone) function.
+* `TauCeti.monotone_of_forall_exists_eqOn_Iic`, `TauCeti.antitone_of_forall_exists_eqOn_Iic`: a
+  function which agrees on every `Iic t` with some monotone (antitone) function is monotone
+  (antitone).
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -379,6 +386,19 @@ theorem AntitoneOn.exists_antitone_eqOn_Iio {α β : Type*} [Preorder α] [PredO
   hf.dual_right.exists_monotone_eqOn_Iio
 
 namespace TauCeti
+
+/-- A function which agrees on every `(-∞, t]` with a monotone function, which may depend on `t`, is
+monotone. -/
+theorem monotone_of_forall_exists_eqOn_Iic {α β : Type*} [Preorder α] [Preorder β] {f : α → β}
+    (h : ∀ t, ∃ g : α → β, Monotone g ∧ EqOn f g (Iic t)) : Monotone f := fun s t hst ↦ by
+  obtain ⟨g, hg, hfg⟩ := h t
+  simpa only [hfg (mem_Iic.2 hst), hfg self_mem_Iic] using hg hst
+
+/-- A function which agrees on every `(-∞, t]` with an antitone function, which may depend on `t`,
+is antitone. -/
+theorem antitone_of_forall_exists_eqOn_Iic {α β : Type*} [Preorder α] [Preorder β] {f : α → β}
+    (h : ∀ t, ∃ g : α → β, Antitone g ∧ EqOn f g (Iic t)) : Antitone f :=
+  monotone_of_forall_exists_eqOn_Iic (β := βᵒᵈ) h
 
 /-- If `f` is antitone on `s ∩ (-∞, a]` and monotone on `s ∩ [a, ∞)` with `a ∈ s`, then `f`
 attains its minimum on `s` at `a`. -/

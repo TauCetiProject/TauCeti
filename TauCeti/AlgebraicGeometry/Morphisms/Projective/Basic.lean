@@ -130,6 +130,16 @@ instance : MorphismProperty.IsStableUnderBaseChange @IsProjective.{u} where
     exact ⟨⟨(QuasicoherentSheaf.pullback f).obj F, hF, _,
       MorphismProperty.of_isPullback h'.flip hi, b.lift_fst _ _ _⟩⟩
 
+/-- The base change `X ×_S Y ⟶ Y` of a projective morphism `X ⟶ S` is projective. -/
+instance pullback_snd (f : X ⟶ S) (g : Y ⟶ S) [IsProjective f] :
+    IsProjective (pullback.snd f g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasPullback _ _) ‹_›
+
+/-- The base change `X ×_S Y ⟶ X` of a projective morphism `Y ⟶ S` is projective. -/
+instance pullback_fst (f : X ⟶ S) (g : Y ⟶ S) [IsProjective g] :
+    IsProjective (pullback.fst f g) :=
+  MorphismProperty.of_isPullback (IsPullback.of_hasPullback _ _).flip ‹_›
+
 /-- **A projective morphism carries a relatively ample line bundle**, for instance the pullback of
 the twisting sheaf `𝒪(1)` along a closed immersion over the base into the projective bundle of a
 finite-type module. -/

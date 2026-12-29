@@ -61,6 +61,7 @@ All declarations are in the namespace `TauCeti.Matrix.SpecialOrthogonalGroup`.
 * `nonempty_poles_iff`: `K` has a pole exactly when it is nontrivial.
 * `smul_eq_or_eq_neg_of_natCard_orbit_le_two`: for finite `K`, a pole with at most two images
   spans a line preserved by `K`.
+* `poles.smul_eq_self_of_isCyclic`: a cyclic group of rotations fixes every pole.
 * `isCyclic_of_card_orbitRel_quotient_poles_eq_two`: if a finite `K` has two orbits of poles, it is
   cyclic.
 * A finite group of rotations has finitely many poles, and the stabilizer of a pole is cyclic,
@@ -237,6 +238,14 @@ of rotations about the axis through the pole (`isCyclic_stabilizer_of_ne_zero`).
 instance [Finite K] (p : poles K) : IsCyclic (stabilizer K p) := by
   rw [SubMulAction.stabilizer_of_subMul]
   exact isCyclic_stabilizer_of_ne_zero K (poles.coe_ne_zero p)
+
+/-- A cyclic group of rotations fixes each of its poles, even for an infinite cyclic group. -/
+@[simp]
+theorem poles.smul_eq_self_of_isCyclic [IsCyclic K] (k : K) (p : poles K) : k • p = p := by
+  apply mem_stabilizer_iff.mp
+  rw [TauCeti.stabilizer_eq_top_of_isCyclic (fun _ ↦ card_fixedBy_poles) p
+    (poles.exists_ne_one_smul_eq p)]
+  exact Subgroup.mem_top _
 
 /-- **In the two-orbit case, `K` is cyclic.** If a finite group `K` of rotations has exactly two
 orbits of poles, then `K` fixes every pole

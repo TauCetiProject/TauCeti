@@ -271,6 +271,20 @@ theorem sub_demazureOperator_mul_ι_mem_invariants (hδ : P.coroot s δ = 1)
   rw [← demazureOperator_eq_zero_iff (hs := hs), map_sub,
     demazureOperator_mul_ι_of_mem_invariants hδ (demazureOperator_mem_invariants p), sub_self]
 
+/-- For `α_s^∨(δ) = 1`, the product `δ (α_s - δ) = -δ s(δ)` is `s`-invariant. -/
+theorem ι_mul_ι_root_sub_mem_invariants (hδ : P.coroot s δ = 1) :
+    ι k X δ * ι k X (P.root s - δ) ∈ P.invariants s := by
+  rw [mem_invariants, map_mul, map_apply_ι, map_apply_ι, map_sub,
+    P.reflection_apply_of_coroot_eq_one hδ, P.reflection_root_self]
+  simp only [map_sub, map_neg]
+  ring
+
+/-- For `α_s^∨(δ) = 1`, the Demazure operator takes the value `1` on `α_s - δ`. -/
+theorem demazureOperator_ι_root_sub (hδ : P.coroot s δ = 1) :
+    P.demazureOperator s hs (ι k X (P.root s - δ)) = 1 := by
+  rw [demazureOperator_ι, map_sub, P.coroot_root, hδ]
+  norm_num
+
 /-- For `α_s^∨(δ) = 1`, the Demazure operator `∂_s` maps onto the invariants `R^s`. -/
 theorem range_demazureOperator (hδ : P.coroot s δ = 1) :
     LinearMap.range (P.demazureOperator s hs) = Subalgebra.toSubmodule (P.invariants s) := by

@@ -53,6 +53,9 @@ transformations, are proved.
 * `TauCeti.hasSum_ordinaryHypergeometric`: on the open unit ball, `₂F₁ a b c` is the sum of its
   series, and `TauCeti.summable_norm_ordinaryHypergeometricCoefficient_smul_pow`: the series
   converges absolutely there.
+* `TauCeti.ordinaryHypergeometricCoefficient_nonneg`, `TauCeti.one_le_ordinaryHypergeometric`: for
+  nonnegative parameters the coefficients are nonnegative, and `1 ≤ ₂F₁(a, b; c; x)` for
+  `0 ≤ x < 1`.
 * `TauCeti.hasSum_multichoose_mul_multichoose_mul_pow`: with lower parameter `1`, the coefficients
   are products of generalized multichoose numbers, so `∑ (a)ₙ (b)ₙ / (n!)² xⁿ = ₂F₁(a, b; 1; x)`.
   For `a = b` over `𝕂` this is `TauCeti.hasSum_multichoose_sq_mul_pow`.
@@ -205,6 +208,14 @@ theorem ordinaryHypergeometricCoefficient_one_eq_multichoose_mul {K : Type*} [Fi
     Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, ascPochhammer_eval_one]
   ring
 
+/-- For nonnegative parameters, the hypergeometric coefficients are nonnegative. -/
+theorem ordinaryHypergeometricCoefficient_nonneg {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {a b c : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (n : ℕ) :
+    0 ≤ ordinaryHypergeometricCoefficient a b c n := by
+  rw [ordinaryHypergeometricCoefficient_eq_div]
+  exact div_nonneg (mul_nonneg (ascPochhammer_eval_nonneg ha n) (ascPochhammer_eval_nonneg hb n))
+    (mul_nonneg (ascPochhammer_eval_nonneg hc n) (Nat.cast_nonneg _))
+
 variable {𝕂 : Type*} (𝔸 : Type*) [RCLike 𝕂] [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
 /-- The radius of convergence of the hypergeometric series `₂F₁(a, b; c; ·)` is at least `1`, for
@@ -256,6 +267,15 @@ theorem hasSum_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) {x : �
     (mem_eball_ordinaryHypergeometricSeries_radius a b c hx)
   rw [ordinaryHypergeometricSeries_apply_eq'] at h
   exact h
+
+/-- For nonnegative parameters and `0 ≤ x < 1`, `₂F₁(a, b; c; x)` is at least its constant
+term `1`. -/
+theorem one_le_ordinaryHypergeometric {a b c x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (hx0 : 0 ≤ x) (hx1 : x < 1) : 1 ≤ ₂F₁ a b c x := by
+  have h := le_hasSum (hasSum_ordinaryHypergeometric a b c
+    (by rwa [Real.norm_of_nonneg hx0] : ‖x‖ < 1)) 0 fun n _ =>
+      smul_nonneg (ordinaryHypergeometricCoefficient_nonneg ha hb hc n) (pow_nonneg hx0 n)
+  simpa [ordinaryHypergeometricCoefficient_eq_div] using h
 
 variable {𝔸} in
 /-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a

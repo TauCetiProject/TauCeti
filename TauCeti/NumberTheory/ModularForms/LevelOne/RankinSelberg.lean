@@ -78,7 +78,7 @@ the Satake parameters.
 * D. Bump, *Automorphic Forms and Representations* (1997), §1.6.
 * H. Iwaniec, *Spectral Methods of Automorphic Forms* (2002), Chapter 3.
 * R. Holowinsky and K. Soundararajan, *Mass equidistribution for Hecke eigenforms*, Ann. of Math.
-  **172** (2010), §2, (2.1)–(2.2).
+  **172** (2010), §2, p. 1523, the display before (2.1), for the Euler product of `L(s, sym² f)`.
 -/
 
 public section

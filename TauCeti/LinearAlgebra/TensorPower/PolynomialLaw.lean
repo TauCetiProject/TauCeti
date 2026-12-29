@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Multilinear.BaseChange
 public import TauCeti.LinearAlgebra.TensorAlgebra.Projection
 public import TauCeti.RingTheory.PolynomialLaw.Power
 public import TauCeti.RingTheory.PolynomialLaw.TensorProduct
@@ -20,6 +21,11 @@ in `TensorPower R d M`. It is constructed by embedding `M` in its tensor algebra
 `d`th power after scalar extension, and projecting to degree `d`. No factorial is inverted.
 The law, rather than just its ground values, determines the integral linear comparison
 from homogeneous divided powers to tensor powers.
+
+Composing the diagonal law with the linear map on `TensorPower R d M` given by a multilinear map
+`f` in `d` variables gives the polynomial law `m ↦ f (m, …, m)`,
+`MultilinearMap.toPolynomialLaw f`. After scalar extension to `S` it is the diagonal value of the
+`S`-multilinear extension of `f` (`MultilinearMap.toPolynomialLaw_toFun`).
 
 The construction uses Mathlib's tensor algebra decomposition by Eric Wieser and its
 polynomial laws by Antoine Chambert-Loir and María Inés de Frutos-Fernández. For the
@@ -146,3 +152,66 @@ theorem diagonalLaw_comp_toPolynomialLaw (d : ℕ) (f : M →ₗ[R] N) :
       simp only [diagonalLaw, LinearMap.toPolynomialLaw_comp, PolynomialLaw.comp_assoc]
 
 end TensorPower
+
+namespace MultilinearMap
+
+variable {R : Type u} [CommSemiring R] {M : Type*} {N : Type*} [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module R N] {d : ℕ}
+
+/-- The polynomial law `m ↦ f (m, …, m)` of a multilinear map `f` in `d` variables. -/
+def toPolynomialLaw (f : (Fin d → M) →ₘₗ[R] N) : M →ₚₗ[R] N :=
+  (PiTensorProduct.lift f).toPolynomialLaw.comp (TensorPower.diagonalLaw R M d)
+
+/-- The law of `f` is the diagonal tensor law followed by the linear map on tensor powers given by
+`f`. -/
+theorem toPolynomialLaw_def (f : (Fin d → M) →ₘₗ[R] N) :
+    f.toPolynomialLaw =
+      (PiTensorProduct.lift f).toPolynomialLaw.comp (TensorPower.diagonalLaw R M d) :=
+  (rfl)
+
+/-- After scalar extension to `S`, the law `m ↦ f (m, …, m)` is the diagonal value of the
+`S`-multilinear extension of `f`, with values in `S ⊗[R] N`. -/
+theorem toPolynomialLaw_toFun (f : (Fin d → M) →ₘₗ[R] N) (S : Type*) [CommSemiring S]
+    [Algebra R S] (x : S ⊗[R] M) :
+    f.toPolynomialLaw.toFun S x =
+      ((TensorProduct.mk R S N 1).compMultilinearMap f).liftBaseChange S fun _ ↦ x := by
+  classical
+  obtain ⟨n, s, m, rfl⟩ := TensorProduct.exists_sum_tmul_eq x
+  rw [toPolynomialLaw, PolynomialLaw.toFun_comp_apply, LinearMap.toPolynomialLaw_toFun,
+    TensorPower.diagonalLaw_toFun_sum_tmul, Fintype.piFinset_univ, _root_.map_sum, map_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  simp [smul_tmul']
+
+/-- The ground map of the law of `f` is `m ↦ f (m, …, m)`. -/
+@[simp]
+theorem ground_toPolynomialLaw (f : (Fin d → M) →ₘₗ[R] N) (m : M) :
+    f.toPolynomialLaw.ground m = f fun _ ↦ m := by
+  simp [toPolynomialLaw]
+
+/-- The law `m ↦ f (m, …, m)` of a multilinear map in `d` variables is homogeneous of
+degree `d`. -/
+theorem isHomogeneousOfDegree_toPolynomialLaw (f : (Fin d → M) →ₘₗ[R] N) :
+    f.toPolynomialLaw.IsHomogeneousOfDegree d := by
+  simpa [toPolynomialLaw] using
+    (LinearMap.isHomogeneousOfDegree_toPolynomialLaw (PiTensorProduct.lift f)).comp
+      (TensorPower.isHomogeneousOfDegree_diagonalLaw d)
+
+/-- The law of a multilinear map `f` precomposed with a linear map `g` in every variable is the law
+of `f` precomposed with `g`. -/
+theorem toPolynomialLaw_compLinearMap {M' : Type*} [AddCommMonoid M'] [Module R M']
+    (f : (Fin d → M) →ₘₗ[R] N) (g : M' →ₗ[R] M) :
+    (f.compLinearMap fun _ ↦ g).toPolynomialLaw = f.toPolynomialLaw.comp g.toPolynomialLaw := by
+  rw [toPolynomialLaw, toPolynomialLaw, ← PolynomialLaw.comp_assoc,
+    TensorPower.diagonalLaw_comp_toPolynomialLaw, PolynomialLaw.comp_assoc,
+    ← LinearMap.toPolynomialLaw_comp, PiTensorProduct.lift_comp_map]
+
+/-- The law of `f` followed by a linear map `g` is the law of `g ∘ f`. -/
+theorem _root_.LinearMap.toPolynomialLaw_compMultilinearMap {P : Type*} [AddCommMonoid P]
+    [Module R P] (g : N →ₗ[R] P) (f : (Fin d → M) →ₘₗ[R] N) :
+    (g.compMultilinearMap f).toPolynomialLaw = g.toPolynomialLaw.comp f.toPolynomialLaw := by
+  rw [toPolynomialLaw, toPolynomialLaw, PolynomialLaw.comp_assoc, ← LinearMap.toPolynomialLaw_comp]
+  congr 2
+  ext
+  simp
+
+end MultilinearMap

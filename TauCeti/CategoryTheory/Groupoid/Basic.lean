@@ -28,6 +28,7 @@ and exchanging the arrows inverts the loop.
 * `CategoryTheory.Groupoid.finite_hom`: in a groupoid whose automorphism groups are finite, every
   hom-set is finite.
 * `CategoryTheory.Groupoid.inv_endOf_comp_inv`: the inverse of the loop `a ≫ b⁻¹` is `b ≫ a⁻¹`.
+* `CategoryTheory.Groupoid.autMulEquivEnd`: in a groupoid, automorphisms and endomorphisms agree.
 -/
 
 public section
@@ -54,5 +55,25 @@ inverse of the loop along `a` and back along `b`. -/
 theorem inv_endOf_comp_inv {x y : D} (a b : x ⟶ y) :
     (End.of (a ≫ Groupoid.inv b))⁻¹ = End.of (b ≫ Groupoid.inv a) :=
   inv_eq_of_mul_eq_one_left (End.ext (by simp))
+
+section IsGroupoid
+
+variable {C : Type*} [Category* C] [IsGroupoid C]
+
+/-- In a groupoid every endomorphism is an automorphism. -/
+noncomputable def autMulEquivEnd (x : C) : Aut x ≃* End x :=
+  .ofBijective Aut.toEnd
+    ⟨fun _ _ h ↦ Aut.ext (Iso.ext (congrArg End.asHom h)), fun f ↦ ⟨.of (asIso f.asHom), rfl⟩⟩
+
+@[simp]
+theorem autMulEquivEnd_apply {x : C} (e : Aut x) : autMulEquivEnd x e = .of e.asIso.hom :=
+  (rfl)
+
+@[simp]
+theorem autMulEquivEnd_symm_apply_hom {x : C} (f : End x) :
+    ((autMulEquivEnd x).symm f).asIso.hom = f.asHom :=
+  congrArg End.asHom ((autMulEquivEnd x).apply_symm_apply f)
+
+end IsGroupoid
 
 end CategoryTheory.Groupoid

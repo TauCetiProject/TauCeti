@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Plumbing.OneVertex
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Order.Filter.AtTopBot.Basic
-import TauCeti.RingTheory.PowerSeries.Zigzag
+import TauCeti.RingTheory.PowerSeries.Zigzag.Basic
 
 /-!
 # The lattice complex of one vertex, and the completed lattice homology of the `(-1)`-framed vertex

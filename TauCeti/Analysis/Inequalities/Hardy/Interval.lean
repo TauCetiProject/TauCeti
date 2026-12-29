@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Rpow
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
@@ -35,7 +36,8 @@ Unlike `TauCeti.hardy_deriv_le` on `(0, ∞)`, only absolute continuity on the c
 
 * `TauCeti.hardy_deriv_Ioc_le`: Hardy's inequality on `(0, a]`, in `ℝ≥0∞`;
   `TauCeti.hardy_deriv_Ioc_sub_le` is the same on `(b, a]` with `b ≥ 0` for the increment
-  `F(x) - F(b)`.
+  `F(x) - F(b)`, and `TauCeti.hardy_deriv_Ioc_sub_left_le` is the inequality on `(b, a]`, for any
+  real `b`, with the distance `x - b` to the left end in place of `x`.
 * `TauCeti.hardy_integrableOn_Ioc_div_sq` and `TauCeti.hardy_setIntegral_Ioc_div_sq_le`: for
   real `f` with `f'²` integrable on `(0, a]`, the function `(f(x) / x)²` is integrable there and
   `∫₀^a (f(x) / x)² dx ≤ 4 ∫₀^a f'(x)² dx`.
@@ -111,6 +113,23 @@ theorem hardy_deriv_Ioc_le {p : ℝ} (hp : 1 < p) {a : ℝ} {F : ℝ → E}
     ∫⁻ x in Ioc 0 a, (‖F x‖ₑ / ENNReal.ofReal x) ^ p ≤
       ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioc 0 a, ‖deriv F x‖ₑ ^ p := by
   simpa only [hF0, sub_zero] using hardy_deriv_Ioc_sub_le hp le_rfl hF
+
+/-- **Hardy's inequality for the distance to the left end of an interval**: for `p > 1`, `b ∈ ℝ`
+and `F` absolutely continuous on `[b, a]`,
+`∫_b^a (‖F(x) - F(b)‖ / (x - b))^p dx ≤ (p / (p - 1))^p ∫_b^a ‖F'(x)‖^p dx`. -/
+theorem hardy_deriv_Ioc_sub_left_le {p : ℝ} (hp : 1 < p) {a b : ℝ} {F : ℝ → E}
+    (hF : AbsolutelyContinuousOnInterval F b a) :
+    ∫⁻ x in Ioc b a, (‖F x - F b‖ₑ / ENNReal.ofReal (x - b)) ^ p ≤
+      ENNReal.ofReal ((p / (p - 1)) ^ p) * ∫⁻ x in Ioc b a, ‖deriv F x‖ₑ ^ p := by
+  -- The translation `x ↦ x + b` moves the left end `0` to `b`.
+  have hadd (f : ℝ → ℝ≥0∞) : ∫⁻ x in Ioc 0 (a - b), f (x + b) = ∫⁻ x in Ioc b a, f x := by
+    simpa using (measurePreserving_add_right (volume : Measure ℝ) b).setLIntegral_comp_preimage_emb
+      (measurableEmbedding_addRight b) f (Ioc b a)
+  have hF' : AbsolutelyContinuousOnInterval (fun x ↦ F (x + b)) 0 (a - b) := by
+    simpa using AbsolutelyContinuousOnInterval.comp_mul_add (γ := F) (a := 0) (b := a - b)
+      (c := 1) (d := b) (by simpa using hF)
+  rw [← hadd, ← hadd fun x ↦ ‖deriv F x‖ₑ ^ p]
+  simpa [deriv_comp_add_const] using hardy_deriv_Ioc_sub_le hp le_rfl hF'
 
 end Deriv
 

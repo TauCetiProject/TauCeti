@@ -75,12 +75,9 @@ private theorem of_mulOneSub_eq {b : A} (hb : IsCoprime a b) {q : A} (hq : q ∈
 
 /-- `[b (1 - a) / a]` only depends on the residue of `b` modulo `a`. -/
 private theorem of_mulOneSub_congr {b b' : A} (hb : IsCoprime a b) (hb' : IsCoprime a b')
-    (h : b' - b ∈ span {a}) : of (.mulOneSub ha hb') = of (.mulOneSub ha hb) := by
-  obtain ⟨k, hk⟩ := mem_span_singleton'.mp h
-  refine isMennickeSymbol_of.map_eq_of_snd_eq (by simp)
-    (I.mul_mem_left k (sub_mem_comm_iff.mp ha)) ?_
-  simp only [MennickePair.mulOneSub_snd, MennickePair.mulOneSub_fst]
-  linear_combination (1 - a) * hk.symm
+    (h : b' - b ∈ span {a}) : of (.mulOneSub ha hb') = of (.mulOneSub ha hb) :=
+  isMennickeSymbol_of.map_eq_of_dvd_snd_sub (by simp)
+    (by simpa [sub_mul] using (mem_span_singleton.mp h).mul_right (1 - a))
 
 /-- `[b b' (1 - a) / a] = [b (1 - a) / a] [b' (1 - a) / a]`. -/
 private theorem of_mulOneSub_mul {b b' : A} (hb : IsCoprime a b) (hb' : IsCoprime a b') :
