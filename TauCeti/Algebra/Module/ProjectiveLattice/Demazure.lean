@@ -360,6 +360,12 @@ theorem mem_stepLattice {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
     v ∈ x.stepLattice hϖ i ↔ v ∈ x.step i := by
   rw [← mem_toSubmodule, toSubmodule_stepLattice]
 
+/-- The first member `L 0` of the chain is `Λ₀`. -/
+@[simp]
+theorem stepLattice_zero {ϖ : B} (hϖ : ϖ ∈ nonZeroDivisors B)
+    (x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀) : x.stepLattice hϖ 0 = Λ₀ :=
+  toSubmodule_injective <| (toSubmodule_stepLattice ..).trans x.step_zero
+
 end Step
 
 section OfSteps
