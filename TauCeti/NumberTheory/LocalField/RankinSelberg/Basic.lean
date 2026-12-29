@@ -16,8 +16,8 @@ upper-unitriangular matrices. The local Rankin–Selberg integral of `GLₙ × G
 on `GLₙ(F)` with a function `W'` on `GLₘ(F)`, where `W(u g) = ψ_n(u) W(g)` and
 `W'(u g) = ψ_m⁻¹(u) W'(g)` for the character `ψ_n(u) = ψ(u₁₂ + ⋯ + u_{n-1,n})`, over the matrices
 `[[g, 0, 0], [x, I_j, 0], [0, 0, I]]` with `g ∈ N_m \ GLₘ(F)` and `x` a `j × m` matrix. This file
-defines these matrices. The space `N_m \ GLₘ(F)` is `TauCeti.UnipotentQuotient`, the equivariance
-of `W` and `W'` is `TauCeti.IsWhittakerFunction`, and `g ↦ |det g|` is
+defines these matrices. The space `N_m \ GLₘ(F)` is `TauCeti.UpperUnitriangularQuotient`, the
+equivariance of `W` and `W'` is `TauCeti.IsWhittakerFunction`, and `g ↦ |det g|` is
 `Matrix.GeneralLinearGroup.absDet`. The integrals are in
 `TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank` and
 `TauCeti.NumberTheory.LocalField.RankinSelberg.EqualRank`.
@@ -101,34 +101,40 @@ theorem coe_blockEmbedding_apply (h : m + j ≤ n) (g : GL (Fin m) R)
       rw [dite_eq_left hb, dite_eq_right (by omega), dite_eq_right ha, one_apply_ne (by omega)]
     · rw [dite_eq_right hb]
 
+/-- The matrix `diag(k, I)` of size `n`, as `diag(diag(k, I_j), I)`. -/
+private theorem stabilizeGL_eq_stabilizeGL_reindexGL (h : m + j ≤ n) (k : GL (Fin m) R) :
+    stabilizeGL R ((Nat.le_add_right m j).trans h) k =
+      stabilizeGL R h (finSumFinEquiv.reindexGL R (fromBlocksGL (k, 1))) := by
+  rw [← stabilizeGL_eq_reindexGL_fromBlocksGL, stabilizeGL_stabilizeGL]
+
 /-- For `x = 0`, and in particular for `j = 0`, the block embedding is `g ↦ diag(g, I)`. -/
 @[simp]
 theorem blockEmbedding_zero (h : m + j ≤ n) (g : GL (Fin m) R) :
     blockEmbedding h g 0 = stabilizeGL R ((Nat.le_add_right m j).trans h) g := by
-  rw [blockEmbedding_def, lowerBlockGL_zero, mul_one, ← stabilizeGL_eq_reindexGL_fromBlocksGL,
-    stabilizeGL_stabilizeGL]
+  rw [blockEmbedding_def, lowerBlockGL_zero, mul_one, stabilizeGL_eq_stabilizeGL_reindexGL h]
 
 /-- Left multiplication by `diag(u, I)` multiplies `g` by `u` and leaves `x` unchanged. -/
 theorem stabilizeGL_mul_blockEmbedding (h : m + j ≤ n) (u g : GL (Fin m) R)
     (x : Matrix (Fin j) (Fin m) R) :
     stabilizeGL R ((Nat.le_add_right m j).trans h) u * blockEmbedding h g x =
       blockEmbedding h (u * g) x := by
-  rw [← blockEmbedding_zero h u, blockEmbedding_def, blockEmbedding_def, blockEmbedding_def,
-    lowerBlockGL_zero, mul_one, ← map_mul, ← map_mul, ← mul_assoc, ← map_mul, Prod.mk_mul_mk,
-    one_mul]
+  have key : fromBlocksGL (u, 1) * (fromBlocksGL (g, 1) * lowerBlockGL x) =
+      (fromBlocksGL (u * g, 1) * lowerBlockGL x : GL (Fin m ⊕ Fin j) R) := by
+    ext1
+    simp [coe_lowerBlockGL, coe_fromBlocksGL, fromBlocks_multiply]
+  simp only [stabilizeGL_eq_stabilizeGL_reindexGL h, blockEmbedding_def, ← map_mul, key]
 
 /-- Right multiplication by `diag(k, I)` multiplies both `g` and `x` by `k`. -/
 theorem blockEmbedding_mul_stabilizeGL (h : m + j ≤ n) (g k : GL (Fin m) R)
     (x : Matrix (Fin j) (Fin m) R) :
     blockEmbedding h g x * stabilizeGL R ((Nat.le_add_right m j).trans h) k =
       blockEmbedding h (g * k) (x * (k : Matrix (Fin m) (Fin m) R)) := by
-  have key : (lowerBlockGL x : GL (Fin m ⊕ Fin j) R) * fromBlocksGL (k, 1) =
-      fromBlocksGL (k, 1) * lowerBlockGL (x * (k : Matrix (Fin m) (Fin m) R)) := by
+  have key : fromBlocksGL (g, 1) * lowerBlockGL x * fromBlocksGL (k, 1) =
+      (fromBlocksGL (g * k, 1) * lowerBlockGL (x * (k : Matrix (Fin m) (Fin m) R)) :
+        GL (Fin m ⊕ Fin j) R) := by
     ext1
     simp [coe_lowerBlockGL, coe_fromBlocksGL, fromBlocks_multiply]
-  rw [← blockEmbedding_zero h k, blockEmbedding_def, blockEmbedding_def, blockEmbedding_def,
-    lowerBlockGL_zero, mul_one, ← map_mul, ← map_mul, mul_assoc, key, ← mul_assoc, ← map_mul,
-    Prod.mk_mul_mk, one_mul]
+  simp only [stabilizeGL_eq_stabilizeGL_reindexGL h, blockEmbedding_def, ← map_mul, key]
 
 /-- Right multiplication by the lower unipotent matrix of `y` translates `x` by `y`. -/
 theorem blockEmbedding_mul_blockEmbedding_one (h : m + j ≤ n) (g : GL (Fin m) R)

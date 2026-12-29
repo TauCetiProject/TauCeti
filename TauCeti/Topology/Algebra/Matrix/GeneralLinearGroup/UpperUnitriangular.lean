@@ -20,6 +20,7 @@ In particular they form a locally compact group if the general linear group is l
 ## Main results
 
 * `TauCeti.isClosed_upperUnitriangularGroup`: the closedness instance.
+* `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 
 ## References
 
@@ -56,3 +57,17 @@ instance [LocallyCompactSpace (GL ι R)] : LocallyCompactSpace (upperUnitriangul
   (isClosed_upperUnitriangularGroup ι R).isClosedEmbedding_subtypeVal.locallyCompactSpace
 
 end TauCeti
+
+/-- Order-preserving reindexing of upper-unitriangular matrices is continuous. -/
+theorem OrderIso.continuous_reindexUpperUnitriangularGroup {m m' R : Type*} [Fintype m]
+    [Fintype m'] [LinearOrder m] [LinearOrder m'] [Ring R] [TopologicalSpace R] (e : m ≃o m') :
+    Continuous (e.reindexUpperUnitriangularGroup R) := by
+  have hval : Continuous fun g ↦
+      ((e.reindexUpperUnitriangularGroup R g : GL m' R) : Matrix m' m' R) := by
+    simp only [OrderIso.coe_reindexUpperUnitriangularGroup]
+    exact (Units.continuous_val.comp continuous_subtypeVal).matrix_submatrix _ _
+  refine continuous_induced_rng.2 (Units.continuous_iff.2 ⟨hval, ?_⟩)
+  refine ((Units.continuous_coe_inv.comp continuous_subtypeVal).matrix_submatrix
+    e.symm e.symm).congr fun g ↦ ?_
+  simpa only [map_inv, InvMemClass.coe_inv, Function.comp_apply] using
+    (e.coe_reindexUpperUnitriangularGroup R g⁻¹).symm

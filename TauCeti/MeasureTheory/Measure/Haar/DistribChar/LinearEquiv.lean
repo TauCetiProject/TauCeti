@@ -79,8 +79,9 @@ theorem map_addHaar_eq_smul (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMe
     ← Measure.map_map (measurable_const_smul g) c.continuous.measurable]
   exact hg
 
-/-- **Change of variables for a linear automorphism**: substituting `e x` for `x` in an integral with
-respect to an additive Haar measure divides it by the Haar character of the determinant of `e`. -/
+/-- **Change of variables for a linear automorphism**: substituting `e x` for `x` in an integral
+with respect to an additive Haar measure divides it by the Haar character of the determinant of
+`e`. -/
 theorem integral_comp_addHaar {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (e : V ≃ₗ[K] V) (μ : Measure V) [μ.IsAddHaarMeasure] (f : V → E) :
     ∫ x, f (e x) ∂μ = (distribHaarChar K e.det)⁻¹ • ∫ x, f x ∂μ := by

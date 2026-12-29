@@ -31,7 +31,7 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
 ## Main declarations
 
 * `TauCeti.upperUnitriangularGroup`: the subgroup `Uₙ(R)` of `GLₙ(R)`.
-* `TauCeti.UnipotentQuotient`: the quotient `Uₙ(R) \ GLₙ(R)`.
+* `TauCeti.UpperUnitriangularQuotient`: the quotient `Uₙ(R) \ GLₙ(R)`.
 * `TauCeti.UpperUnitriangularGroup.ext`: upper-unitriangular group elements are determined
   by their entries strictly above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.mul_apply_of_lt`: the entries strictly above the diagonal of
@@ -139,7 +139,7 @@ def upperUnitriangularGroup : Subgroup (GL m R) where
 /-- The quotient `Uₘ(R) \ GLₘ(R)`: the orbits of the upper-unitriangular matrices acting by left
 multiplication. `GLₘ(R)` acts on it by right translation, `U x ↦ U (x g)`, written
 `MulOpposite.op g • q`. -/
-abbrev UnipotentQuotient : Type _ :=
+abbrev UpperUnitriangularQuotient : Type _ :=
   MulAction.orbitRel.Quotient (upperUnitriangularGroup m R) (GL m R)
 
 end Ring
@@ -336,6 +336,18 @@ theorem isUnipotent_toLin (g : upperUnitriangularGroup m R) :
 end CommRing
 
 end UpperUnitriangularGroup
+
+/-- If `m` has at most one element, then `Uₘ(R)` is trivial, and the representative of a coset is
+its only element. -/
+@[simp]
+theorem UpperUnitriangularQuotient.out_mk {m R : Type*} [Fintype m] [LinearOrder m] [Subsingleton m]
+    [Ring R] (g : GL m R) : (Quotient.mk _ g : UpperUnitriangularQuotient m R).out = g := by
+  obtain ⟨u, hu⟩ := MulAction.orbitRel_apply.1
+    (Quotient.mk_out (s := MulAction.orbitRel (upperUnitriangularGroup m R) (GL m R)) g)
+  have hu₁ : u = 1 :=
+    UpperUnitriangularGroup.ext fun i j hij ↦ absurd (Subsingleton.elim i j) hij.ne
+  rw [← hu, hu₁]
+  exact one_smul _ g
 
 /-! ### Coordinates on the upper-unitriangular group -/
 

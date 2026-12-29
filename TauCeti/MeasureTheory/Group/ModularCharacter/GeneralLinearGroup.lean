@@ -71,18 +71,18 @@ theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι : Type*} [Fintype 
         simp [z]
       have h := Group.Abelianization.commutator_le_ker
         (modularCharacter : GL ι K →* ℝ≥0).toHomUnits hmem
-      replace h := congrArg Units.val (MonoidHom.mem_ker.1 h)
-      rwa [MonoidHom.coe_toHomUnits, Units.val_one, map_mul, map_inv, hz, inv_one, mul_one,
-        map_pow] at h
+      simpa [hz] using congrArg Units.val (MonoidHom.mem_ker.1 h)
     exact (pow_eq_one_iff_of_nonneg zero_le Fintype.card_ne_zero).1 hpow
 
 namespace TauCeti.UpperUnitriangularGroup
 
-/-- Conjugation by a diagonal matrix multiplies the parameter of a transvection by an arbitrary
-`a ≠ 0`, and preserves the modular character. So `e(a d) = e((a - 1) d) e(d)` and `e(d)` have the
-same modular character. -/
+/-- If `K` has an element other than `0` and `1`, then the modular character of the group of
+upper-unitriangular matrices is `1` at every transvection. -/
 private theorem modularCharacter_transvection {n : ℕ} {a : K} (ha₀ : a ≠ 0) (ha₁ : a ≠ 1)
     {i j : Fin n} (hij : i < j) (c : K) : modularCharacter (transvection hij c) = 1 := by
+  -- Conjugation by a diagonal matrix multiplies the parameter of a transvection by `a` and
+  -- preserves the modular character. So `e(a d) = e((a - 1) d) e(d)` and `e(d)` have the same
+  -- modular character.
   let t : Fin n → Kˣ := Function.update 1 i (Units.mk0 a ha₀)
   let d : K := (a - 1)⁻¹ * c
   have hc : c + d = a * d := by
@@ -101,8 +101,7 @@ private theorem modularCharacter_transvection {n : ℕ} {a : K} (ha₀ : a ≠ 0
   exact mul_right_cancel₀ ((Group.isUnit _).map modularCharacter).ne_zero
     (h.symm.trans (one_mul _).symm)
 
-/-- **The group of upper-unitriangular matrices over a locally compact field is unimodular.** -/
-theorem modularCharacter_eq_one {n : ℕ} :
+private theorem modularCharacter_eq_one_fin {n : ℕ} :
     (modularCharacter : upperUnitriangularGroup (Fin n) K →* ℝ≥0) = 1 := by
   rcases finite_or_infinite K with hK | hK
   · ext g : 1
@@ -116,21 +115,37 @@ theorem modularCharacter_eq_one {n : ℕ} :
     · obtain ⟨i, j, hij, -, c, rfl⟩ := mem_superdiagonalTransvections_iff.1 hg
       exact modularCharacter_transvection ha₀ ha₁ hij c
 
+/-- **The group of upper-unitriangular matrices over a locally compact field is unimodular.** -/
+theorem modularCharacter_eq_one {ι : Type*} [Fintype ι] [LinearOrder ι] :
+    (modularCharacter : upperUnitriangularGroup ι K →* ℝ≥0) = 1 := by
+  let e : Fin (Fintype.card ι) ≃o ι := Fintype.orderIsoFinOfCardEq ι rfl
+  let E : upperUnitriangularGroup (Fin (Fintype.card ι)) K ≃ₜ* upperUnitriangularGroup ι K :=
+    { e.reindexUpperUnitriangularGroup K with
+      continuous_toFun := e.continuous_reindexUpperUnitriangularGroup
+      continuous_invFun := by
+        have h := e.symm.continuous_reindexUpperUnitriangularGroup (R := K)
+        rw [OrderIso.reindexUpperUnitriangularGroup_symm] at h
+        exact h }
+  ext g : 1
+  rw [← E.apply_symm_apply g, ContinuousMulEquiv.modularCharacter_apply,
+    modularCharacter_eq_one_fin, one_apply, one_apply]
+
 /-- **The invariant measure on `N \ GLₙ(K)`**: for a second countable locally compact Hausdorff
 field `K`, such as a local field, there is a nonzero measure on the space of cosets `N x` that is
 finite on compact sets and invariant under the right translations `N x ↦ N (x g)`. -/
-theorem exists_smulInvariantMeasure [SecondCountableTopology K] (n : ℕ)
-    [MeasurableSpace (GL (Fin n) K)] [BorelSpace (GL (Fin n) K)] :
-    ∃ ρ : Measure (UnipotentQuotient (Fin n) K), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
-      SMulInvariantMeasure (GL (Fin n) K)ᵐᵒᵖ (UnipotentQuotient (Fin n) K) ρ := by
-  let μ : Measure (GL (Fin n) K) := (haar : Measure (GL (Fin n) K)).inv
-  let ν : Measure (upperUnitriangularGroup (Fin n) K) := haar.inv
+theorem exists_smulInvariantMeasure [SecondCountableTopology K] (ι : Type*)
+    [Fintype ι] [LinearOrder ι]
+    [MeasurableSpace (GL ι K)] [BorelSpace (GL ι K)] :
+    ∃ ρ : Measure (UpperUnitriangularQuotient ι K), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
+      SMulInvariantMeasure (GL ι K)ᵐᵒᵖ (UpperUnitriangularQuotient ι K) ρ := by
+  let μ : Measure (GL ι K) := (haar : Measure (GL ι K)).inv
+  let ν : Measure (upperUnitriangularGroup ι K) := haar.inv
   obtain ⟨ρ, ⟨hfin, hinv, hρ⟩, -⟩ := Subgroup.exists_unique_quotientMeasure _ μ ν fun u ↦ by
     rw [modularCharacter_eq_one, GeneralLinearGroup.modularCharacter_eq_one, one_apply,
       one_apply]
   refine ⟨ρ, ?_, hfin, hinv⟩
   rintro rfl
-  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : GL (Fin n) K)
+  obtain ⟨f, hfc, hfn, hf1⟩ := exists_continuous_nonneg_pos (1 : GL ι K)
   refine (f.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) hfc hfn hf1).ne' ?_
   rw [hρ f f.continuous hfc, integral_zero_measure]
 

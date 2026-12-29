@@ -45,18 +45,18 @@ private theorem distribHaarChar_mk0 {a : ℝ} (ha : 0 < a) :
 
 /-- The equal-rank integral for a point mass, `W = 2`, `W' = 3`, `Φ = 5`, `|det| = 2`, `s = 1`. -/
 theorem equalRankIntegral_dirac : equalRankIntegral
-    ((dirac (Units.mk0 (2 : ℝ) two_ne_zero)).map (unitsEquivUnipotentQuotient ℝ))
+    ((dirac (Units.mk0 (2 : ℝ) two_ne_zero)).map (unitsEquivUpperUnitriangularQuotient ℝ))
     (fun _ ↦ 2) (fun _ ↦ 3) (fun _ ↦ 5) 1 = 60 := by
   rw [equalRankIntegral_def, integral_map_equiv, integral_dirac, equalRankIntegrand_def,
-    out_unitsEquivUnipotentQuotient, absDet_apply,
+    out_unitsEquivUpperUnitriangularQuotient, absDet_apply,
     GeneralLinearGroup.det_uniqueContinuousMulEquiv_symm_apply (m := Fin 1),
     distribHaarChar_mk0 two_pos]
   norm_num
 
 /-- The unequal-rank integral for a point mass, `W = 2`, `W' = 3`, `|det| = 4`, `s = 1`. -/
 theorem unequalRankIntegral_dirac (h : 1 + 0 < 2) : unequalRankIntegral h
-    ((dirac (Units.mk0 (4 : ℝ) four_ne_zero)).map (unitsEquivUnipotentQuotient ℝ)) (dirac 0)
-    (fun _ : GL (Fin 2) ℝ ↦ 2) (fun _ ↦ 3) 1 = 12 := by
+    ((dirac (Units.mk0 (4 : ℝ) four_ne_zero)).map (unitsEquivUpperUnitriangularQuotient ℝ))
+    (dirac 0) (fun _ : GL (Fin 2) ℝ ↦ 2) (fun _ ↦ 3) 1 = 12 := by
   have h4 : ((4 : ℝ) : ℂ) ^ (1 / 2 : ℂ) = 2 := by
     rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, ← Complex.ofReal_cpow four_pos.le,
       ← Real.sqrt_eq_rpow, show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq two_pos.le]
@@ -67,8 +67,8 @@ theorem unequalRankIntegral_dirac (h : 1 + 0 < 2) : unequalRankIntegral h
   norm_num
 
 /-- The equal-rank integral vanishes for `Φ = 0`. -/
-example {n : ℕ} (ρ : Measure (UnipotentQuotient (Fin (n + 1)) ℝ)) (W W' : GL (Fin (n + 1)) ℝ → ℂ)
-    (s : ℂ) :
+example {n : ℕ} (ρ : Measure (UpperUnitriangularQuotient (Fin (n + 1)) ℝ))
+    (W W' : GL (Fin (n + 1)) ℝ → ℂ) (s : ℂ) :
     equalRankIntegral ρ W W' 0 s = 0 := by
   simpa using equalRankIntegral_const_smul_test ρ W W' 0 s 0
 
@@ -76,8 +76,9 @@ example {n : ℕ} (ρ : Measure (UnipotentQuotient (Fin (n + 1)) ℝ)) (W W' : G
 example (m j : ℕ) : m + j < m + 3 ↔ j = 0 ∨ j = 1 ∨ j = 2 := by omega
 
 /-- Over `ℝ` there is a nonzero invariant measure on `N \ GLₘ`. -/
-example (m : ℕ) : ∃ ρ : Measure (UnipotentQuotient (Fin m) ℝ), ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
-    SMulInvariantMeasure (GL (Fin m) ℝ)ᵐᵒᵖ (UnipotentQuotient (Fin m) ℝ) ρ :=
-  UpperUnitriangularGroup.exists_smulInvariantMeasure m
+example (m : ℕ) : ∃ ρ : Measure (UpperUnitriangularQuotient (Fin m) ℝ), ρ ≠ 0 ∧
+    IsFiniteMeasureOnCompacts ρ ∧
+    SMulInvariantMeasure (GL (Fin m) ℝ)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin m) ℝ) ρ :=
+  UpperUnitriangularGroup.exists_smulInvariantMeasure (Fin m)
 
 end TauCeti.Examples.RankinSelberg

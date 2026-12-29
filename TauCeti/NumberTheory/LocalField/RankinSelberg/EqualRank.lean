@@ -21,6 +21,7 @@ Let `F` be a local field and `N ⊆ GLₙ(F)` the upper-unitriangular matrices. 
 where `eₙ = (0, …, 0, 1)`, so that `eₙ g` is the last row of `g`. In contrast to the integrals for
 `m < n` (`TauCeti.NumberTheory.LocalField.RankinSelberg.UnequalRank`), the exponent is `s` and a
 function `Φ` is needed. The rank is written `n + 1`, so that there is a last row.
+The definitions and results hold over any locally compact commutative ring `F`.
 
 ## Main definitions
 
@@ -32,8 +33,8 @@ function `Φ` is needed. The rank is written `n + 1`, so that there is a last ro
 * `TauCeti.RankinSelberg.equalRankIntegrand_coe_mul`: the integrand is a function on `N \ GLₙ`.
 * `TauCeti.RankinSelberg.equalRankIntegral_add_left`,
   `TauCeti.RankinSelberg.equalRankIntegral_add_right`,
-  `TauCeti.RankinSelberg.equalRankIntegral_add_test` and the `const_smul` lemmas: linearity in
-  each of `W`, `W'` and `Φ`.
+  `TauCeti.RankinSelberg.equalRankIntegral_add_test` and the `const_smul` lemmas: additivity for
+  absolutely convergent integrals, and homogeneity, in each of `W`, `W'` and `Φ`.
 * `TauCeti.RankinSelberg.equalRankIntegral_absDet_cpow_mul_left`: twisting by `|det| ^ t` translates
   `s` to `s + t`.
 * `TauCeti.RankinSelberg.equalRankIntegral_comp_mul_right`: translating `W`, `W'` and `Φ` by `k`
@@ -58,7 +59,8 @@ open scoped NNReal
 
 namespace TauCeti.RankinSelberg
 
-variable {F : Type*} [Field F] [TopologicalSpace F] [IsTopologicalRing F] [LocallyCompactSpace F]
+variable {F : Type*} [CommRing F] [TopologicalSpace F] [IsTopologicalRing F]
+  [LocallyCompactSpace F]
   {n : ℕ}
 
 /-- The integrand `W(g) W'(g) Φ(eₙ g) |det g| ^ s` of the equal-rank local Rankin–Selberg integral.
@@ -111,11 +113,11 @@ variable [MeasurableSpace (GL (Fin (n + 1)) F)]
 `N \ GLₙ(F)`. A coset `q` enters through the representative `q.out`; for Whittaker functions of
 opposite characters the integrand does not depend on it (`equalRankIntegrand_coe_mul`). This is
 Mathlib's Bochner integral, which is `0` if the integrand is not integrable. -/
-def equalRankIntegral (ρ : Measure (UnipotentQuotient (Fin (n + 1)) F))
+def equalRankIntegral (ρ : Measure (UpperUnitriangularQuotient (Fin (n + 1)) F))
     (W W' : GL (Fin (n + 1)) F → ℂ) (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ) : ℂ :=
   ∫ q, equalRankIntegrand W W' Φ s q.out ∂ρ
 
-variable (ρ : Measure (UnipotentQuotient (Fin (n + 1)) F)) (W W' : GL (Fin (n + 1)) F → ℂ)
+variable (ρ : Measure (UpperUnitriangularQuotient (Fin (n + 1)) F)) (W W' : GL (Fin (n + 1)) F → ℂ)
   (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ)
 
 theorem equalRankIntegral_def :
@@ -195,7 +197,7 @@ theorem equalRankIntegral_absDet_cpow_mul_right (t : ℂ) :
 /-- **Equivariance under `GLₙ`**: right translation of `W`, `W'` and `Φ` by `k` multiplies
 `Ψ(s, W, W', Φ)` by `|det k| ^ (-s)`. -/
 theorem equalRankIntegral_comp_mul_right [MeasurableMul (GL (Fin (n + 1)) F)]
-    [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UnipotentQuotient (Fin (n + 1)) F) ρ]
+    [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ρ]
     {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1)) F → ℂ} (hW : IsWhittakerFunction ψ W)
     (hW' : IsWhittakerFunction ψ⁻¹ W') (Φ : (Fin (n + 1) → F) → ℂ) (s : ℂ)
     (k : GL (Fin (n + 1)) F) :

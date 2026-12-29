@@ -172,9 +172,14 @@ theorem coe_stabilizeGL_mem_unitary [StarRing A] {m n : ℕ} (h : m ≤ n) {u : 
 theorem stabilizeGL_mem_upperUnitriangularGroup {m n : ℕ} (h : m ≤ n) {u : GL (Fin m) A}
     (hu : u ∈ upperUnitriangularGroup (Fin m) A) :
     stabilizeGL A h u ∈ upperUnitriangularGroup (Fin n) A := by
-  rw [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_def] at hu ⊢
-  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩ <;> rw [coe_stabilizeGL_apply] <;> split_ifs
-  exacts [hu.1 hij, one_apply_ne (ne_of_gt hij), hu.2 _, one_apply_eq i]
+  rw [UpperUnitriangularGroup.mem_iff, isUpperUnitriangular_iff] at hu ⊢
+  refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩ <;> rw [coe_stabilizeGL_apply]
+  · split_ifs with h
+    · exact hu.1 (Fin.mk_lt_mk.2 (Fin.lt_def.1 hij))
+    · exact one_apply_ne hij.ne'
+  · split_ifs with h
+    · exact hu.2 _
+    · exact one_apply_eq i
 
 /-- Stabilization to the same size is the identity. -/
 @[simp]
