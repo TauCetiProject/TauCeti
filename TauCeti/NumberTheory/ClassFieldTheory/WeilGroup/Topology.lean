@@ -65,8 +65,10 @@ topologies; the description used here needs no choice.
 * `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
 * `TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`: a homomorphism from `W_K` with open kernel
   has finite inertia image.
-* `TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`: such a homomorphism sends
-  every element of the inertia group to an element of finite order.
+* `TauCeti.ClassFieldTheory.isOfFinOrder_apply_iff_of_weilDegree_eq`: for such a homomorphism,
+  whether the image of an element has finite order depends only on the degree. In particular, every
+  element of the inertia group is sent to an element of finite order
+  (`TauCeti.ClassFieldTheory.isOfFinOrder_apply_of_weilDegree_eq_one`).
 * `TauCeti.ClassFieldTheory.exists_pow_mem_of_weilDegree_eq_one`: an open subgroup of `W_K`
   contains a nontrivial power of each element of the inertia group.
 * `W_K` is a locally compact, totally disconnected Hausdorff group
@@ -258,14 +260,23 @@ theorem finite_image_ker_weilDegree {M : Type*} [MulOneClass M] (φ : WeilGroup 
   (φ.isLocallyConstant_of_isOpen_ker hφ).finite_image_of_isCompact (isCompact_ker_weilDegree K)
 
 variable {K} in
+/-- For a homomorphism with open kernel from the Weil group, whether the image of an element has
+finite order depends only on the degree of the element. -/
+theorem isOfFinOrder_apply_iff_of_weilDegree_eq {M : Type*} [Monoid M] {φ : WeilGroup K →* M}
+    (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {v w : WeilGroup K}
+    (h : weilDegree K v = weilDegree K w) : IsOfFinOrder (φ v) ↔ IsOfFinOrder (φ w) := by
+  obtain ⟨n, hn, h⟩ := φ.exists_pow_eq_pow_of_finite_image_ker (weilDegree K)
+    (finite_image_ker_weilDegree φ hφ) h
+  exact ⟨fun hv ↦ .of_pow (h ▸ hv.pow) hn, fun hw ↦ .of_pow (h ▸ hw.pow) hn⟩
+
+variable {K} in
 /-- A homomorphism with open kernel from the Weil group sends every element of degree `0`, that is
 every element of the inertia group, to an element of finite order. -/
 theorem isOfFinOrder_apply_of_weilDegree_eq_one {M : Type*} [Monoid M] {φ : WeilGroup K →* M}
     (hφ : IsOpen (φ.ker : Set (WeilGroup K))) {w : WeilGroup K} (hw : weilDegree K w = 1) :
-    IsOfFinOrder (φ w) := by
-  obtain ⟨n, hn, h⟩ := φ.exists_pow_eq_pow_of_finite_image_ker (weilDegree K)
-    (finite_image_ker_weilDegree φ hφ) (hw.trans (map_one _).symm)
-  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, by simpa using h⟩
+    IsOfFinOrder (φ w) :=
+  (isOfFinOrder_apply_iff_of_weilDegree_eq hφ (hw.trans (map_one _).symm)).2 <|
+    map_one φ ▸ .one
 
 variable {K} in
 /-- An open subgroup of the Weil group contains a nontrivial power of each element of degree `0`,

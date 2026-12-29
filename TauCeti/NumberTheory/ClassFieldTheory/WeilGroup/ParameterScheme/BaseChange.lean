@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocyclesBaseChange
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Cocycles.BaseChange
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.BaseChange
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.ParameterScheme.Basic
 
@@ -49,11 +49,6 @@ variable {K : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   (R : Type u) [CommRing R] [Algebra k R]
   {H : _root_.CommHopfAlgCat.{u} k} {ρ : WeilDiscretization Δ →* Aut H}
 
-/-- The base change of an action with open kernel has open kernel. -/
-theorem isOpen_ker_baseChangeAction (hρ : IsOpen (ρ.ker : Set (WeilDiscretization Δ))) :
-    IsOpen ((baseChangeAction R ρ).ker : Set (WeilDiscretization Δ)) :=
-  Subgroup.isOpen_mono (ker_le_ker_baseChangeAction R ρ) hρ
-
 variable [Algebra.FiniteType k H] (hp : IsUnit (ringChar 𝓀[K] : k))
   (hρ : IsOpen (ρ.ker : Set (WeilDiscretization Δ)))
 
@@ -87,7 +82,7 @@ theorem pullbackParameterSchemePointsIso_hom_app_apply {A : CommAlgCat.{u} R}
 noncomputable def pullbackParameterSchemeIso :
     (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap k R)))).obj (parameterScheme ρ hp) ≅
       parameterScheme (baseChangeAction R ρ) (by simpa using hp.map (algebraMap k R)) :=
-  isoOfPointsIso (pullbackParameterSchemePointsIso R hp hρ)
+  (pullbackParameterSchemePointsIso R hp hρ).isoOfPointsIso
     (parameterSchemePointsIso _ (isOpen_ker_baseChangeAction R hρ))
 
 /-- The comparison of the base change of the parameter scheme with the parameter scheme of the base
@@ -98,6 +93,6 @@ theorem pullbackParameterSchemePointsIso_hom_app_comp {A : CommAlgCat.{u} R}
     dsimp% (pullbackParameterSchemePointsIso R hp hρ).hom.app A c ≫
         (pullbackParameterSchemeIso R hp hρ).hom =
       (parameterSchemePointsIso _ (isOpen_ker_baseChangeAction R hρ)).hom.app A c :=
-  hom_app_comp_isoOfPointsIso_hom _ _ c
+  Iso.hom_app_comp_isoOfPointsIso_hom _ _ c
 
 end TauCeti.ClassFieldTheory.WeilDiscretization

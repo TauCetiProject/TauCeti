@@ -230,6 +230,20 @@ theorem baseChangeAction_asIso_inv (ρ : Θ →* Aut H) (θ : Θ) :
     (baseChangeAction K ρ θ).asIso.inv = baseChangeMap (ρ θ).asIso.inv :=
   (rfl)
 
+variable (K) in
+/-- The base change of an action through a homomorphism `η` is the base change of the action,
+composed with `η`. -/
+theorem baseChangeAction_comp {Γ : Type*} [Monoid Γ] (ρ : Θ →* Aut H) (η : Γ →* Θ) :
+    baseChangeAction K (ρ.comp η) = (baseChangeAction K ρ).comp η :=
+  (MonoidHom.comp_assoc _ _ _).symm
+
+variable (K) in
+/-- The base change of an automorphism of `H` depends only on the automorphism: the base change of
+an action is the action followed by the base change of the tautological action of `Aut H`. -/
+theorem baseChangeAction_id_apply (ρ : Θ →* Aut H) (θ : Θ) :
+    baseChangeAction K (.id (Aut H)) (ρ θ) = baseChangeAction K ρ θ := by
+  rw [← MonoidHom.comp_apply, ← baseChangeAction_comp, MonoidHom.id_comp]
+
 end Action
 
 /-- If a surjective coordinate map and its composite with a lift commute with base-change
