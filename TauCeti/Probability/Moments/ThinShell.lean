@@ -127,9 +127,12 @@ theorem MeasureTheory.Measure.directionalThinShellWidth_nonneg (μ : Measure E) 
 /-- The directional parameter is the normalized norm of the third moment vector.
 This lets one estimate a single mixed moment by the dual norm inequality. -/
 theorem MeasureTheory.Measure.directionalThinShellWidth_eq_norm_integral_div
-    [CompleteSpace E] (μ : Measure E) (h3 : Integrable (fun x ↦ ‖x‖ ^ 2 • x) μ) :
+    (μ : Measure E) (h3 : Integrable (fun x ↦ ‖x‖ ^ 2 • x) μ) :
     μ.directionalThinShellWidth =
       ‖∫ x, ‖x‖ ^ 2 • x ∂μ‖ / Real.sqrt (finrank ℝ E) := by
+  rcases Nat.eq_zero_or_pos (finrank ℝ E) with hn | hn
+  · simp [Measure.directionalThinShellWidth_def, hn]
+  have := Module.finite_of_finrank_pos hn
   rw [Measure.directionalThinShellWidth_def, ← TauCeti.iSup_sphere_inner_eq_norm]
   congr 1
   refine iSup_congr fun u ↦ ?_
@@ -194,13 +197,18 @@ end TauCeti.IsCenteredWithCovariance
 /-- For a finite measure with mean squared radius equal to the dimension, the optimal
 Poincaré constant bounds the thin-shell variance by `4 n C_P`. -/
 theorem MeasureTheory.Measure.thinShellVar_le_mul_poincareConstant (μ : Measure E)
-    [IsFiniteMeasure μ] (h2 : MemLp (fun x ↦ ‖x‖) 2 μ)
+    [IsFiniteMeasure μ]
     (hmean : ∫ x, ‖x‖ ^ 2 ∂μ = (finrank ℝ E : ℝ)) :
     ENNReal.ofReal μ.thinShellVar ≤ 4 * (finrank ℝ E : ℝ≥0∞) * μ.poincareConstant := by
-  have hm := h2.aemeasurable.pow_const (2 : ℕ)
-  rw [μ.thinShellVar_eq_variance hm hmean]
-  by_cases hv : variance (fun x : E ↦ ‖x‖ ^ 2) μ = 0
+  by_cases hv : μ.thinShellVar = 0
   · simp [hv]
+  have hm : AEMeasurable (fun x : E ↦ ‖x‖ ^ 2) μ := by
+    by_cases hn : finrank ℝ E = 0
+    · simp only [Measure.thinShellVar_def, hn, Nat.cast_zero, sub_zero] at hv
+      simpa only [Real.sqrt_sq (sq_nonneg _)] using
+        (Integrable.of_integral_ne_zero hv).aemeasurable.sqrt
+    exact (Integrable.of_integral_ne_zero (hmean.trans_ne (Nat.cast_ne_zero.mpr hn))).aemeasurable
+  rw [μ.thinShellVar_eq_variance hm hmean] at hv ⊢
   by_cases htop : μ.poincareConstant = ⊤
   · have hpos := hm.aestronglyMeasurable.integral_pos_of_nonneg_ae_of_variance_ne_zero
       (Filter.Eventually.of_forall fun _ ↦ sq_nonneg _) hv
@@ -208,6 +216,9 @@ theorem MeasureTheory.Measure.thinShellVar_le_mul_poincareConstant (μ : Measure
     have hn : finrank ℝ E ≠ 0 := by exact_mod_cast hpos.ne'
     simp [htop, hn]
   have h4 := memLp_two_of_variance_ne_zero hm.aestronglyMeasurable hv
+  have hnorm : AEMeasurable (fun x : E ↦ ‖x‖) μ := by
+    simpa only [Real.sqrt_sq (norm_nonneg _)] using hm.sqrt
+  have h2 := (memLp_two_iff_integrable_sq hnorm.aestronglyMeasurable).2 (h4.integrable one_le_two)
   have hp := Measure.poincareConstant_le_iff.mp (le_of_eq (ENNReal.coe_toNNReal htop).symm)
   have hbound := hp.apply _ (contDiff_norm_sq ℝ) h4 (by
     simp_rw [TauCeti.norm_fderiv_norm_sq]
@@ -231,7 +242,7 @@ theorem thinShellVar_eq_variance (h : IsCenteredWithCovariance id LinearMap.id �
 /-- The optimal Poincaré constant bounds the isotropic thin-shell variance by `4 n C_P`. -/
 theorem thinShellVar_le_mul_poincareConstant (h : IsCenteredWithCovariance id LinearMap.id μ) :
     ENNReal.ofReal μ.thinShellVar ≤ 4 * (finrank ℝ E : ℝ≥0∞) * μ.poincareConstant := by
-  apply μ.thinShellVar_le_mul_poincareConstant h.memLp.norm
+  apply μ.thinShellVar_le_mul_poincareConstant
   simpa only [id_eq, LinearMap.trace_id] using h.integral_norm_sq
 
 end TauCeti.IsCenteredWithCovariance
