@@ -42,8 +42,6 @@ Householder reduction to Hessenberg form repeats column by column.
   `|γ|² = ‖x‖₂²`, and its direction agrees with `x` off `i₀`.
 * `Matrix.unitaryGroupOf.exists_reflection_mul_apply_eq_zero`: some reflector in a vector
   vanishing at the coordinates before a row `r` clears a column of a matrix below row `r`.
-* `Matrix.unitaryGroupOf.reflection_one_mulVec_apply_of_eq_zero`: a reflector in `w` keeps the
-  entries of a vector at the coordinates where `w` vanishes.
 
 ## References
 
@@ -154,12 +152,6 @@ theorem exists_reflection_mulVec_eq_single (x : n → 𝕜) (i₀ : n) :
         ‖γ‖ ^ 2 = ∑ i, ‖x i‖ ^ 2 ∧ ∀ i, i ≠ i₀ → v i = x i := by
   obtain ⟨v, γ, -, hv, hγ, hvx⟩ := exists_reflection_mulVec_eq_add_single x (Finset.mem_univ i₀)
   exact ⟨v, γ, by simpa [← Pi.zero_def] using hv, hγ, fun i ↦ hvx i (Finset.mem_univ i)⟩
-
-/-- A reflector in a vector `w` with `w i = 0` keeps the `i`-th entry of every vector. -/
-theorem reflection_one_mulVec_apply_of_eq_zero {w : n → 𝕜} {i : n} (hw : w i = 0) (x : n → 𝕜) :
-    (((reflection (isHermitian_one (α := 𝕜)) w : GL n 𝕜) : Matrix n n 𝕜) *ᵥ x) i = x i := by
-  rw [reflection_mulVec]
-  simp [hw]
 
 /-- **Householder reflectors clear a column below a row.** For a matrix `B` with `p` rows, a row
 index `r` and a column index `c`, some reflector in a vector `w` vanishing at the coordinates

@@ -95,17 +95,15 @@ private theorem exists_householder_apply_eq_zero (A : Matrix (Fin n) (Fin n) �
         simp only [B, conjTranspose_mul, conjTranspose_val_reflection_one, Matrix.mul_assoc]
       -- As the reflector fixes `e_j`, column `j` of the conjugate is the reflector applied to
       -- column `j` of `B`.
-      rw [hQ, hHBH, ← col_apply (_ * B * _) j i, ← mulVec_single_one, ← mulVec_mulVec,
-        reflection_one_mulVec_single (hw j (by omega)), ← mulVec_mulVec, mulVec_single_one]
+      rw [hQ, hHBH, mul_reflection_one_apply_of_eq_zero _ (hw j (by omega))]
       rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
       · -- Column `j < m` of `B` vanishes below row `j + 1 ≤ m`, where `w` vanishes.
-        rw [reflection_one_mulVec_eq_self fun l ↦ ?_]
+        rw [reflection_one_mul_apply_of_disjoint B (v := w) (j := j) fun l ↦ ?_]
         · exact hB i j hj hij
         · by_cases hl : l.val < m + 1
           · exact Or.inl (hw l hl)
           · exact Or.inr (hB l j hj (by omega))
-      · rw [← col_mul_eq_mulVec_col, col_apply]
-        exact hBw i j hj (by omega)
+      · exact hBw i j hj (by omega)
 
 /-- **Householder reduction to Hessenberg form.** Every square matrix `A` of order `n` over `ℝ` or
 `ℂ` is unitarily similar to an upper Hessenberg matrix `Qᴴ A Q` by the product

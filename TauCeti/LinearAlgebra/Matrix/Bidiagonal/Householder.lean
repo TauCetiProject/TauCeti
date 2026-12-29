@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Bidiagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Reflector
-import Mathlib.Data.Fin.Tuple.Take
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # Householder bidiagonalization
@@ -83,15 +83,13 @@ private theorem exists_reflection_mul_mul_reflection_apply_eq_zero
   -- `H` keeps the rows `i < k`.
   have hrow (i : Fin m) (j : Fin n) (hi : i.val < k) : (H * B) i j = B i j := by
     rw [← col_apply (H * B) j i, col_mul_eq_mulVec_col,
-      reflection_one_mulVec_apply_of_eq_zero (hx i hi), col_apply]
+      reflection_mulVec_apply_of_eq_zero isHermitian_one (hx i hi), col_apply]
   refine ⟨x, y, hx, hy, fun hn ↦ hy0 (Or.inl hn), fun i j hj hij ↦ ?_, fun i j hi hij ↦ ?_⟩
   · -- `G` keeps the column `j ≤ k`; for `j < k` it vanishes at the rows `≥ k`, where `x` may
     -- not vanish.
-    rw [← col_apply (_ * G) j i, ← mulVec_single_one, ← mulVec_mulVec,
-      reflection_one_mulVec_single (hy j hj), mulVec_single_one, col_apply]
+    rw [mul_reflection_one_apply_of_eq_zero _ (hy j hj)]
     rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | hj
-    · rw [← col_apply (H * B) j i, col_mul_eq_mulVec_col, reflection_one_mulVec_eq_self
-        fun l ↦ ?_]
+    · rw [reflection_one_mul_apply_of_disjoint B (v := x) (j := j) fun l ↦ ?_]
       · exact hB₁ i j hj hij
       · by_cases hl : l.val < k
         · exact Or.inl (hx l hl)
@@ -99,14 +97,11 @@ private theorem exists_reflection_mul_mul_reflection_apply_eq_zero
     · exact hBx i j hj (by omega)
   · -- Row `i ≤ k`: for `i < k` it vanishes at the columns `> k`, where `y` may not vanish.
     rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | hi
-    · rw [hGB, conjTranspose_apply, ← col_apply (G * _) i j, col_mul_eq_mulVec_col,
-        reflection_one_mulVec_eq_self fun l ↦ ?_, col_apply, conjTranspose_apply, star_star,
-        hrow i j hi]
+    · rw [mul_reflection_one_apply_of_disjoint (H * B) (v := y) (i := i) fun l ↦ ?_, hrow i j hi]
       · exact hB₂ i j hi hij
       · by_cases hl : l.val < k + 1
         · exact Or.inl (hy l hl)
-        · refine Or.inr ?_
-          rw [col_apply, conjTranspose_apply, hrow i l hi, hB₂ i l hi (by omega), star_zero]
+        · exact Or.inr ((hrow i l hi).trans (hB₂ i l hi (by omega)))
     · rw [hGB, conjTranspose_apply, hBy j i hi (by omega), star_zero]
 
 /-- The reduction after `k` rounds: there are reflectors `H₀, …, H_{k-1}` on the left, the `l`-th
@@ -190,13 +185,13 @@ theorem exists_householder_isUpperBidiagonal (A : Matrix (Fin m) (Fin n) 𝕜) :
       Matrix (Fin n) (Fin n) 𝕜)).prod =
       (List.ofFn fun k : Fin (n - 2) ↦ ((reflection (isHermitian_one (α := 𝕜))
         (v (Fin.castLE hn k)) : GL (Fin n) 𝕜) : Matrix (Fin n) (Fin n) 𝕜)).prod := by
-    rw [← List.prod_take_mul_prod_drop _ (n - 2), ← Fin.ofFn_take_eq_take_ofFn hn,
-      List.prod_eq_one (l := List.drop _ _), Matrix.mul_one]
-    · exact congrArg (List.prod ∘ List.ofFn) (funext (Fin.take_apply _ hn _))
+    rw [← List.prod_ofFn_mul_prod_ofFn hn]
+    refine Eq.trans ?_ (Matrix.mul_one _)
+    apply congrArg (_ * ·)
+    apply List.prod_eq_one
     intro M hM
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.1 hM
-    simp only [List.getElem_drop, List.getElem_ofFn]
-    rw [hv0 _ (by simp at hi ⊢; omega)]
+    obtain ⟨l, rfl⟩ := List.mem_ofFn.1 hM
+    rw [hv0 _ (by simp; omega)]
     simp
   refine ⟨u, fun k ↦ v (Fin.castLE hn k), hu, fun k i hik ↦ hv _ i hik, ?_⟩
   intro P Q
