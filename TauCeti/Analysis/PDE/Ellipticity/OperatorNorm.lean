@@ -20,10 +20,7 @@ Euclidean space keeps the constants of `T` (`TauCeti.PDE.comp_comp_mem_ellipticC
 Conversely, an elliptic matrix is close to a multiple of the identity in operator norm, so the
 operator `-div (a ∇u)` is a perturbation of a multiple of the Laplacian. For a matrix `A` with the
 inverse-coercive bounds `λ ‖ξ‖² ≤ ξ · A ξ` and `Λ⁻¹ ‖ξ‖² ≤ ξ · A⁻¹ ξ`, the map `ξ ↦ ξ - Λ⁻¹ A ξ` has
-norm at most `√(1 - λ / Λ) < 1` (`TauCeti.PDE.norm_sub_inv_smul_toEuclideanCLM_apply_le`). For a
-uniformly elliptic coefficient matrix `a(x)` with operator bound `Λ`, whose inverse-coercive upper
-constant is `Λ² / λ`, this says that `ξ ↦ ξ - (λ / Λ²) a(x) ξ` has norm at most
-`√(1 - (λ / Λ)²) < 1` (`TauCeti.PDE.UniformlyEllipticOn.norm_sub_smul_toEuclideanCLM_apply_le`).
+norm at most `√(1 - λ / Λ) < 1` (`TauCeti.PDE.norm_sub_inv_smul_toEuclideanCLM_apply_le`).
 -/
 
 public section
@@ -87,25 +84,6 @@ theorem norm_sub_inv_smul_toEuclideanCLM_apply_le {ι : Type*} [Fintype ι] [Dec
         gcongr
         exact hlower ξ
     _ = (1 - lam / Lam) * ‖ξ‖ ^ 2 := by ring
-
-/-- **Uniformly elliptic coefficients are close to a multiple of the identity.** If `a` is
-uniformly elliptic with constants `0 < λ ≤ Λ` at `x`, then `ξ ↦ ξ - (λ / Λ²) a(x) ξ` is a
-contraction: `‖ξ - (λ / Λ²) a(x) ξ‖ ≤ √(1 - (λ / Λ)²) ‖ξ‖`. This is
-`TauCeti.PDE.norm_sub_inv_smul_toEuclideanCLM_apply_le` for the inverse-coercive upper constant
-`Λ² / λ` of `a(x)`. -/
-theorem UniformlyEllipticOn.norm_sub_smul_toEuclideanCLM_apply_le {ι X : Type*} [Fintype ι]
-    [DecidableEq ι] {Ω : Set X} {a : X → Matrix ι ι ℝ} {lam Lam : ℝ}
-    (h : UniformlyEllipticOn Ω a lam Lam) {x : X} (hx : x ∈ Ω) (ξ : EuclideanSpace ℝ ι) :
-    ‖ξ - (lam / Lam ^ 2) • Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) ξ‖ ≤
-      √(1 - (lam / Lam) ^ 2) * ‖ξ‖ := by
-  have hlower : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ) := by
-    simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx
-  have hle : lam ≤ Lam ^ 2 / lam :=
-    (le_div_iff₀ h.pos).2 (by nlinarith [mul_self_le_mul_self h.pos.le h.le])
-  have hρ : (lam / Lam) ^ 2 = lam / (Lam ^ 2 / lam) := by rw [div_div_eq_mul_div, div_pow, sq lam]
-  rw [← inv_div (Lam ^ 2) lam, hρ]
-  exact norm_sub_inv_smul_toEuclideanCLM_apply_le h.pos hle hlower
-    (inverse_quadratic_lower_bound_of_bounds h.pos hlower (h.upper_bound hx)) ξ
 
 end PDE
 

@@ -30,10 +30,9 @@ deviation from the field is the mean oscillation of the operators.
   uniformly elliptic on a measurable set, are essentially bounded there, and
   `TauCeti.PDE.IsUniformlyEllipticAE.memLp_top_toEuclideanCLM` is the same statement for the
   almost-everywhere inverse-coercive predicate.
-* `TauCeti.PDE.UniformlyEllipticOn.memLp_toEuclideanCLM_apply`: such a field applied to an `Lʳ`
-  vector field gives an `Lʳ` vector field, and
-  `TauCeti.PDE.IsUniformlyEllipticAE.memLp_toEuclideanCLM_apply` is the same statement for the
-  almost-everywhere inverse-coercive predicate.
+* `TauCeti.PDE.IsUniformlyEllipticAE.memLp_toEuclideanCLM_apply`: a measurable field, uniformly
+  elliptic in the almost-everywhere inverse-coercive sense, applied to an `Lʳ` vector field gives an
+  `Lʳ` vector field.
 * `TauCeti.PDE.UniformlyEllipticOn.locallyIntegrable_toEuclideanCLM`: the operators of a
   measurable, uniformly elliptic field are locally integrable.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_uniformlyEllipticOn_const_and_setAverage_le`: freezing
@@ -86,14 +85,6 @@ theorem memLp_top_toEuclideanCLM (hell : UniformlyEllipticOn s a lam Lam) (hs : 
     (ha : AEStronglyMeasurable a (μ.restrict s)) :
     MemLp (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) ⊤ (μ.restrict s) :=
   (hell.isUniformlyEllipticAE hs.nullMeasurableSet).memLp_top_toEuclideanCLM ha
-
-/-- A measurable field, uniformly elliptic on a measurable set, applied to an `Lʳ` vector field
-gives an `Lʳ` vector field there. -/
-theorem memLp_toEuclideanCLM_apply (hell : UniformlyEllipticOn s a lam Lam) (hs : MeasurableSet s)
-    (ha : AEStronglyMeasurable a (μ.restrict s)) {r : ℝ≥0∞} {g : X → EuclideanSpace ℝ n}
-    (hg : MemLp g r (μ.restrict s)) :
-    MemLp (fun x => toEuclideanCLM (𝕜 := ℝ) (a x) (g x)) r (μ.restrict s) :=
-  (hell.isUniformlyEllipticAE hs.nullMeasurableSet).memLp_toEuclideanCLM_apply ha hg
 
 /-- The operators of a measurable, uniformly elliptic coefficient field are locally integrable. -/
 theorem locallyIntegrable_toEuclideanCLM [TopologicalSpace X] [IsLocallyFiniteMeasure μ]
