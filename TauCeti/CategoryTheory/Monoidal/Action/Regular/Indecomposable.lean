@@ -11,15 +11,30 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Simple
 import TauCeti.CategoryTheory.Monoidal.Action.UnitEvaluation
 import TauCeti.CategoryTheory.Products.Basic
+import TauCeti.CategoryTheory.Simple.Basic
 
 /-!
 # Indecomposability of the regular left action
 
-The regular left action with simple tensor unit has no nontrivial product
-decomposition into actions that preserve zero morphisms in the module variable.
-The unit detects the zero factor since every object is a left translate of the unit.
+Let `C` be a monoidal category with zero morphisms which is idempotent complete and whose tensor
+unit is simple. Its regular left action then has no nontrivial product decomposition into left
+actions on categories with zero morphisms whose translation functors preserve zero morphisms in
+the module variable: one of the two factors is a zero category.
+
+Idempotent completeness is what makes the argument work in this generality. A decomposition makes
+the projection onto the first factor an idempotent endomorphism of the image of the tensor unit,
+and splitting that idempotent is what forces it to be zero or the identity
+(`TauCeti.idempotent_eq_zero_or_id_of_simple`); the unit then detects the zero factor, since every
+object is a left translate of the unit.
+
 This is the regular case of the indecomposability condition in EGNO,
 *Tensor Categories*, Definition 7.3.6.
+
+## Main results
+
+* `CategoryTheory.Equivalence.regularModuleIndecomposable`: a left-linear equivalence from the
+  regular action of an idempotent-complete monoidal category with zero morphisms and simple unit
+  to a product action with zero-preserving translations has a zero factor.
 -/
 
 public section
@@ -28,27 +43,17 @@ namespace CategoryTheory.Equivalence
 
 open Limits MonoidalCategory MonoidalLeftAction
 
-private theorem idempotent_eq_zero_or_id_of_simple {C : Type*} [Category* C]
-    [HasZeroMorphisms C] [IsIdempotentComplete C] {X : C} [Simple X]
-    {e : X ⟶ X} (he : e ≫ e = e) : e = 0 ∨ e = 𝟙 X := by
-  obtain ⟨Y, i, r, hir, hri⟩ := IsIdempotentComplete.idempotents_split X e he
-  let _ : IsSplitMono i := ⟨⟨r, hir⟩⟩
-  by_cases hi : i = 0
-  · exact Or.inl (by rw [← hri, hi, comp_zero])
-  · let _ : IsIso i := isIso_of_mono_of_ne_zero hi
-    right
-    rw [← hri, ← cancel_epi i]
-    simp only [← Category.assoc, hir, Category.id_comp, Category.comp_id]
-
-
 variable {C M N : Type*} [Category* C] [MonoidalCategory C]
   [Category* M] [Category* N] [MonoidalLeftAction C M] [MonoidalLeftAction C N]
   [HasZeroMorphisms M] [HasZeroMorphisms N]
   [∀ X : C, (actionLeft M X).PreservesZeroMorphisms]
   [∀ X : C, (actionLeft N X).PreservesZeroMorphisms]
 
-/-- A left-linear equivalence from the regular action to a diagonal product action has a
-zero factor if the tensor unit is simple. -/
+/-- **The regular left action is indecomposable.** Let `C` be monoidal with zero morphisms,
+idempotent complete, and with simple tensor unit, and let `M` and `N` carry left `C`-actions with
+zero morphisms whose translation functors `X ⊙ₗ -` preserve zero morphisms. Then a left-linear
+equivalence from the regular action `C` to the product action `M × N` forces one of the two
+factors to be a zero category. -/
 theorem regularModuleIndecomposable [HasZeroMorphisms C] [IsIdempotentComplete C]
     [Simple (𝟙_ C)] (E : C ≌ M × N) [E.functor.LeftLinear C] :
     (∀ m : M, IsZero m) ∨ (∀ n : N, IsZero n) := by
@@ -62,8 +67,7 @@ theorem regularModuleIndecomposable [HasZeroMorphisms C] [IsIdempotentComplete C
     simpa [e, Functor.map_comp] using hp
   have translate (X : C) : E.functor.obj X ≅ X ⊙ₗ U :=
     (Functor.LeftLinear.μₗUnitIso E.functor X).symm
-  rcases idempotent_eq_zero_or_id_of_simple he with
-    h | h
+  rcases _root_.TauCeti.idempotent_eq_zero_or_id_of_simple he with h | h
   · have hp₀ : p = 0 := by
       simpa [e] using congrArg E.functor.map h
     have hU : IsZero U.1 := (IsZero.iff_id_eq_zero _).2 (congrArg (fun f => f.1) hp₀)
