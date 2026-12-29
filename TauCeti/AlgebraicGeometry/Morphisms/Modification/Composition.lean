@@ -20,7 +20,8 @@ The auxiliary results show that a modification pulls back every dense open to a 
 and that its isomorphism locus can be shrunk to have preimage in any prescribed dense open.
 
 Conversely, if `f ≫ g` and `g` are modifications, so is `f`
-(`TauCeti.AlgebraicGeometry.IsModification.of_comp`).
+(`TauCeti.AlgebraicGeometry.IsModification.of_comp`), and if `f ≫ g` is dominant and `g` is a
+modification, then `f` is dominant (`TauCeti.AlgebraicGeometry.IsModification.isDominant_of_comp`).
 No integrality, reducedness or Noetherian hypothesis is needed.
 
 ## References
@@ -105,6 +106,21 @@ theorem of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [hfg : IsModification (f ≫ g)] [hg
   · have : IsIso (f ∣_ g ⁻¹ᵁ (V₁ ⊓ V₂) ≫ g ∣_ (V₁ ⊓ V₂)) := by
       rwa [← morphismRestrict_comp]
     exact IsIso.of_isIso_comp_right _ (g ∣_ (V₁ ⊓ V₂))
+
+/-- If `f ≫ g` is dominant and `g` is a modification, then `f` is dominant: over the dense preimage
+of an isomorphism locus of `g`, `f` is the restriction of `f ≫ g` up to an isomorphism. -/
+theorem isDominant_of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsDominant (f ≫ g)] [hg : IsModification g] :
+    IsDominant f := by
+  obtain ⟨V, _, hV, _⟩ := hg.exists_isIso_morphismRestrict
+  have := Opens.isDominant_ι hV
+  have : IsDominant (f ∣_ g ⁻¹ᵁ V ≫ g ∣_ V) := by
+    rw [← morphismRestrict_comp]
+    exact IsZariskiLocalAtTarget.restrict (P := @IsDominant) inferInstance V
+  have : IsDominant (f ∣_ g ⁻¹ᵁ V) := IsDominant.of_comp_of_isOpenImmersion _ (g ∣_ V)
+  have : IsDominant ((f ⁻¹ᵁ g ⁻¹ᵁ V).ι ≫ f) := by
+    rw [← morphismRestrict_ι]
+    infer_instance
+  exact IsDominant.of_comp (f ⁻¹ᵁ g ⁻¹ᵁ V).ι f
 
 /-- The morphism property of being a modification is stable under composition. -/
 instance isStableUnderComposition : IsStableUnderComposition @IsModification where
