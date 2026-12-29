@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Perfect
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
-public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Minuscule
+public import TauCeti.Algebra.Module.ProjectiveLattice.Minuscule
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
 public import TauCeti.RingTheory.Grassmannian.Perfect
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Grassmannian
