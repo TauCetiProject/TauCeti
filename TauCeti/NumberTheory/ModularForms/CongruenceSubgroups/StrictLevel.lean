@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
-import TauCeti.Analysis.Complex.UpperHalfPlane.Cpow
-import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
 # The strict level of a subgroup of `SL₂(ℤ)`
@@ -24,10 +22,6 @@ exactly when it contains `Γ(N)` for `N` its strict level.
 The definition is the order of the image of `T` modulo the normal core of `Γ`, the largest normal
 subgroup of `SL(2, ℤ)` contained in `Γ`, whose elements are exactly those all of whose conjugates
 lie in `Γ`.
-
-The conjugate `σ Tⁿ σ⁻¹` acts on the upper half-plane as the translation by `n` in the coordinate
-`τ` of the cusp `σ ∞`, that is, at the points `σ τ`. The last section describes this action and its
-automorphy factor.
 
 ## Main declarations
 
@@ -55,9 +49,6 @@ automorphy factor.
 * `CongruenceSubgroup.IsCongruenceSubgroup.strictLevel_pos`,
   `CongruenceSubgroup.IsCongruenceSubgroup.strictLevel_ne_zero`: every congruence subgroup has
   positive (hence nonzero) strict level.
-* `Matrix.SpecialLinearGroup.conj_T_zpow_smul_smul`: `σ Tⁿ σ⁻¹` carries `σ τ` to `σ (τ + n)`.
-* `Matrix.SpecialLinearGroup.denom_conj_T_zpow_cpow_mul`: the cocycle relation for complex powers
-  of the automorphy factor of `σ Tⁿ σ⁻¹`.
 
 ## References
 
@@ -255,46 +246,3 @@ theorem IsCongruenceSubgroup.strictLevel_ne_zero {Γ : Subgroup SL(2, ℤ)}
   h.strictLevel_pos.ne'
 
 end CongruenceSubgroup
-
-/-! ### The action of conjugate translations -/
-
-namespace Matrix.SpecialLinearGroup
-
-open UpperHalfPlane
-
-/-- The conjugate `σ Tⁿ σ⁻¹` carries `σ τ` to `σ (τ + n)`. -/
-theorem conj_T_zpow_smul_smul (σ : SL(2, ℤ)) (n : ℤ) (τ : ℍ) :
-    (σ * ModularGroup.T ^ n * σ⁻¹) • σ • τ = σ • ((n : ℝ) +ᵥ τ) := by
-  rw [smul_smul, inv_mul_cancel_right, mul_smul, modular_T_zpow_smul]
-
-/-- **Complex powers of the automorphy factor of a conjugate translation.** For `γ = σ Tⁿ σ⁻¹`, the
-cocycle relation `j(γ, σ τ) j(σ, τ) = j(σ, τ + n)` for `j([a, b; c, d], τ) = c τ + d` also holds for
-the principal branches of the `w`-th powers. For a general product of two matrices it holds only up
-to a constant. -/
-theorem denom_conj_T_zpow_cpow_mul (σ : SL(2, ℤ)) (n : ℤ) (w : ℂ) (τ : ℍ) :
-    denom (σ * ModularGroup.T ^ n * σ⁻¹ : SL(2, ℤ)) (σ • τ : ℍ) ^ w * denom σ τ ^ w =
-      denom σ ((n : ℝ) +ᵥ τ : ℍ) ^ w := by
-  have hd : denom σ τ ≠ 0 := denom_ne_zero σ τ
-  have hdw : denom σ τ ^ w ≠ 0 := by simp [Complex.cpow_eq_zero_iff, hd]
-  have hcoc : denom (σ * ModularGroup.T ^ n * σ⁻¹ : SL(2, ℤ)) (σ • τ : ℍ) =
-      denom σ ((n : ℝ) +ᵥ τ : ℍ) / denom σ τ := by
-    have h₁ := denom_mapGL_mul (σ * ModularGroup.T ^ n * σ⁻¹) σ τ
-    have h₂ := denom_mapGL_mul σ (ModularGroup.T ^ n) τ
-    have hT : denom (mapGL ℝ (ModularGroup.T ^ n)) τ = 1 := by
-      rw [ModularGroup.denom_mapGL, ModularGroup.coe_T_zpow]
-      simp
-    rw [inv_mul_cancel_right, h₂, hT, mul_one, modular_T_zpow_smul] at h₁
-    simp only [ModularGroup.denom_mapGL, ← ModularGroup.denom_apply] at h₁
-    exact eq_div_of_mul_eq hd h₁.symm
-  -- `c τ + d` and `c (τ + n) + d` lie on the same side of the real axis, or `c = 0`
-  have him (z : ℍ) : (denom σ z).im = σ 1 0 * z.im := by simp [ModularGroup.denom_apply]
-  rw [hcoc, ← eq_div_iff hdw]
-  rcases lt_trichotomy (σ 1 0) 0 with hc | hc | hc
-  · have h (z : ℍ) : (denom σ z).im < 0 := him z ▸ mul_neg_of_neg_of_pos (mod_cast hc) z.im_pos
-    exact TauCeti.div_cpow_of_im_neg (h _) (h _) w
-  · have h (z : ℍ) : denom σ z = σ 1 1 := by rw [ModularGroup.denom_apply]; simp [hc]
-    rw [h ((n : ℝ) +ᵥ τ), ← h τ, div_self hd, div_self hdw, Complex.one_cpow]
-  · have h (z : ℍ) : 0 < (denom σ z).im := him z ▸ mul_pos (mod_cast hc) z.im_pos
-    exact TauCeti.div_cpow_of_im_pos (h _) (h _) w
-
-end Matrix.SpecialLinearGroup
