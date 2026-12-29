@@ -30,7 +30,8 @@ the **reduced determinant equation** `Q * a * d - m * b * c = 1`, which is the i
 computation below runs on.
 
 Such a `W` exists exactly because `Q` and `m` are coprime: Bézout supplies `Q * x + m * y = 1`,
-and `!![Q * x, -y; N, Q]` is an Atkin–Lehner matrix. That is `atkinLehnerMatrix N Q`, a choice
+and `!![Q * x, -y; N, Q]` is an Atkin–Lehner matrix (`isAtkinLehnerMatrix_of_bezout`). Taking
+`Nat.gcdA` and `Nat.gcdB` for `x` and `y` gives `atkinLehnerMatrix N Q`, a choice
 and not a canonical object — but the choice does not matter, because any two Atkin–Lehner
 matrices for the same `Q` differ by an element of `Γ₀(N)` on either side
 (`IsAtkinLehnerMatrix.exists_mem_Gamma0_eq_mul_left` and its right-handed twin), and a form on
@@ -67,6 +68,8 @@ normalizes `Γ₁(N)` too, and acts on the diamond labels through `Nat.IsExactDi
 
 ## Main results
 
+* `TauCeti.isAtkinLehnerMatrix_of_bezout`: every Bézout relation `Q * x + (N / Q) * y = 1` gives
+  the Atkin–Lehner matrix `!![Q * x, -y; N, Q]`.
 * `TauCeti.isAtkinLehnerMatrix_atkinLehnerMatrix`, `TauCeti.isAtkinLehnerMatrix_atkinLiMatrix`:
   the witnesses work, for every exact divisor.
 * `TauCeti.isAtkinLehnerMatrix_one_iff_mem_Gamma0`, `TauCeti.isAtkinLehnerMatrix_fricke`: the two
@@ -171,6 +174,21 @@ theorem isAtkinLehnerMatrix_of_entries {m : ℕ} (hm : N = Q * m) (a b c d : ℤ
     rw [Matrix.det_fin_two_of]
     linear_combination (Q : ℤ) * h
 
+/-- **A Bézout relation gives an Atkin–Lehner matrix.** If `Q ∣ N` and
+`Q * x + (N / Q) * y = 1`, then `!![Q * x, -y; N, Q]` is an Atkin–Lehner matrix for `Q`. Such a
+relation exists exactly when `Q` is an exact divisor of `N`, and `atkinLehnerMatrix N Q` is the
+matrix of the pair `(Nat.gcdA Q (N / Q), Nat.gcdB Q (N / Q))`. -/
+theorem isAtkinLehnerMatrix_of_bezout (hQN : Q ∣ N) {x y : ℤ}
+    (h : (Q : ℤ) * x + ((N / Q : ℕ) : ℤ) * y = 1) :
+    IsAtkinLehnerMatrix N Q !![(Q : ℤ) * x, -y; (N : ℤ), (Q : ℤ)] where
+  dvd_apply_zero_zero := by simp
+  dvd_apply_one_zero := by simp
+  dvd_apply_one_one := by simp
+  det_eq := by
+    have hN : (N : ℤ) = Q * (N / Q : ℕ) := by exact_mod_cast (Nat.mul_div_cancel' hQN).symm
+    rw [Matrix.det_fin_two_of]
+    linear_combination (Q : ℤ) * h + y * hN
+
 /-- The Bézout witness `!![Q * x, -y; N, Q]`, where `Q * x + (N / Q) * y = 1`. It is an
 Atkin–Lehner matrix for every exact divisor `Q` of `N` (`isAtkinLehnerMatrix_atkinLehnerMatrix`),
 and every other one differs from it by an element of `Γ₀(N)`. -/
@@ -194,23 +212,12 @@ theorem atkinLehnerMatrix_one_one : atkinLehnerMatrix N Q 1 1 = Q := by
   simp [atkinLehnerMatrix_def]
 
 /-- **Every exact divisor carries an Atkin–Lehner matrix.** Coprimality of `Q` and `N / Q` is
-exactly what Bézout needs, and it is used nowhere else in this file. -/
+exactly what Bézout needs: it supplies the relation of `isAtkinLehnerMatrix_of_bezout`. -/
 theorem isAtkinLehnerMatrix_atkinLehnerMatrix (h : Q ∥ N) :
     IsAtkinLehnerMatrix N Q (atkinLehnerMatrix N Q) := by
-  have hbez : (1 : ℤ) = Q * Nat.gcdA Q (N / Q) + (N / Q : ℕ) * Nat.gcdB Q (N / Q) := by
-    have := Nat.gcd_eq_gcd_ab Q (N / Q)
-    rwa [h.coprime, Nat.cast_one] at this
-  have hm : N = Q * (N / Q) := (Nat.mul_div_cancel' h.dvd).symm
-  have key := isAtkinLehnerMatrix_of_entries hm (Nat.gcdA Q (N / Q)) (-Nat.gcdB Q (N / Q)) 1 1
-    (by linear_combination -hbez)
-  have : atkinLehnerMatrix N Q =
-      !![(Q : ℤ) * Nat.gcdA Q (N / Q), -Nat.gcdB Q (N / Q);
-         (Q : ℤ) * ((N / Q : ℕ) : ℤ) * 1, (Q : ℤ) * 1] := by
-    have hN : (N : ℤ) = (Q : ℤ) * ((N / Q : ℕ) : ℤ) := by
-      exact_mod_cast congrArg (Nat.cast : ℕ → ℤ) hm
-    rw [atkinLehnerMatrix, hN]
-    norm_num
-  rwa [this]
+  have hbez := Nat.gcd_eq_gcd_ab Q (N / Q)
+  rw [h.coprime, Nat.cast_one] at hbez
+  exact isAtkinLehnerMatrix_of_bezout h.dvd hbez.symm
 
 /-- **The Atkin–Li normalized Atkin–Lehner matrix** `!![Q, 1; N * z, Q * w]`, where
 `Q * w - (N / Q) * z = 1`: in the notation `!![Q * x, y; N * z, Q * w]` of Atkin and Li it has
