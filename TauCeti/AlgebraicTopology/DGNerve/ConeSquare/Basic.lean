@@ -464,8 +464,8 @@ lemma edgeFst_mappingCoconeSquare_one_edge :
   rw [square.edgeFst_one_edge_eq_δ, ι_zero_mappingCoconeSquare,
     Equiv.apply_symm_apply, δ_zero_zeroTriangle]
 
-/-- The cone square edge is an equivalence precisely when the corresponding
-map becomes invertible in the homotopy category. -/
+/-- The edge from `X` to `Y` in the cone square is an equivalence precisely when
+`f` becomes invertible in the homotopy category. -/
 lemma isEquivalence_edgeFst_mappingConeSquare_zero_iff :
     (square.edgeFst (mappingConeSquare R f) 0).IsEquivalence ↔
       IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f) :=
@@ -473,8 +473,8 @@ lemma isEquivalence_edgeFst_mappingConeSquare_zero_iff :
     (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
       (isEquivalence_edgeMk_cochainComplex_iff f)
 
-/-- The cone square edge is an equivalence precisely when the corresponding
-map becomes invertible in the homotopy category. -/
+/-- The edge from `Y` to `mappingCone f` in the cone square is an equivalence precisely when
+`mappingCone.inr f` becomes invertible in the homotopy category. -/
 lemma isEquivalence_edgeSnd_mappingConeSquare_one_iff :
     (square.edgeSnd (mappingConeSquare R f) 1).IsEquivalence ↔
       IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map (mappingCone.inr f)) :=
@@ -491,8 +491,8 @@ lemma isEquivalence_edgeFst_mappingCoconeSquare_zero_iff :
     (edgeMk_edge R (CochainComplex C ℤ) _).symm)).trans
       (isEquivalence_edgeMk_cochainComplex_iff (mappingCocone.fst f))
 
-/-- The cocone square edge is an equivalence precisely when the corresponding
-map becomes invertible in the homotopy category. -/
+/-- The edge from `X` to `Y` in the cocone square is an equivalence precisely when
+`f` becomes invertible in the homotopy category. -/
 lemma isEquivalence_edgeSnd_mappingCoconeSquare_one_iff :
     (square.edgeSnd (mappingCoconeSquare R f) 1).IsEquivalence ↔
       IsIso ((_root_.HomotopyCategory.quotient C (.up ℤ)).map f) :=

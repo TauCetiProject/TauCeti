@@ -47,6 +47,9 @@ of finite type over `E`.
 
 * `TauCeti.MaxUnramifiedCompletion.nonabelianH1ToKottwitzSet_injective`: the map is injective.
 * `TauCeti.MaxUnramifiedCompletion.mem_range_nonabelianH1ToKottwitzSet_iff`: the image of the map.
+* `exists_twistedNorm_eq_one_and_mk_eq_nonabelianH1ToKottwitzSet` in the namespace
+  `TauCeti.MaxUnramifiedCompletion`: each value of the map is the class of some `b` with
+  `b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`, also if the action is not continuous.
 * `TauCeti.MaxUnramifiedCompletion.mapDomain_nonabelianH1ToKottwitzSet`: naturality in `G`.
 * `TauCeti.MaxUnramifiedCompletion.isOfFinOrder_nonabelianH1ToKottwitzSetHom`: for commutative `G`,
   the values of the map have finite order.
@@ -158,6 +161,16 @@ theorem mapDomain_nonabelianH1ToKottwitzSet {H' : Type*} [Semiring H'] [HopfAlge
   exact (NonabelianH1.toTwistedConjClasses_map (pointsInclusion_smul E H')
     (pointsInclusion_smul E H) (.id _) rfl (GaloisPoints.map (Unramified E) φ) (by simp)
     (BialgHom.mapDomain φ) (BialgHom.mapValue_mapDomain φ _) (mapDomain_pointsInclusion φ) x).symm
+
+/-- Each class from Galois cohomology is the class of some `b ∈ G(Breve E)` with
+`b * σ b * ⋯ * σ^(r - 1) b = 1` for some `r ≠ 0`. The action on `G(E^{ur})` need not be continuous.
+For a continuous action, `mem_range_nonabelianH1ToKottwitzSet_iff` has the converse. -/
+theorem exists_twistedNorm_eq_one_and_mk_eq_nonabelianH1ToKottwitzSet
+    (x : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
+    ∃ r ≠ 0, ∃ b, (mapValue (frobenius E : Breve E →ₐ[E] Breve E)).twistedNorm r b = 1 ∧
+      .mk _ b = nonabelianH1ToKottwitzSet E H x :=
+  NonabelianH1.exists_twistedNorm_eq_one_and_mk_eq_toTwistedConjClasses
+    (B := WithConv (H →ₐ[E] Breve E)) (pointsInclusion_smul E H) x
 
 section ContinuousSMul
 

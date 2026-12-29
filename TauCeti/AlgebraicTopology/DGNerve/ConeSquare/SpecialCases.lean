@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.DGNerve.ConeSquare.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Stable.Fiber
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.AlgebraicTopology.Quasicategory.Limit.EquivalenceSquare
 public import TauCeti.AlgebraicTopology.DGNerve.Zero
 
@@ -16,7 +15,7 @@ public import TauCeti.AlgebraicTopology.DGNerve.Zero
 
 For a linear preadditive category, the cone and cocone of an identity are zero vertices of
 the dg nerve of cochain complexes when the identity has a homotopy cofibre. More generally,
-a contraction of the cone gives `isZeroVertex_mappingCocone_of_homotopy`.
+a contraction of the cone gives `isZeroVertex_mappingCocone_of_cone_contraction`.
 For a map with zero source or zero target, the corresponding edge equivalence identifies
 the cone with the target complex or with the shift of the source complex, respectively.
 The zero-source case assumes a homotopy cofibre and the zero-target case assumes binary
@@ -58,7 +57,7 @@ theorem isZeroVertex_mappingCone_id (K : CochainComplex C ℤ) [HasHomotopyCofib
 
 variable (R) in
 /-- The mapping cocone of a map with a contractible cone is a zero vertex of the dg nerve. -/
-theorem isZeroVertex_mappingCocone_of_homotopy {X Y : CochainComplex C ℤ}
+theorem isZeroVertex_mappingCocone_of_cone_contraction {X Y : CochainComplex C ℤ}
     (f : X ⟶ Y) [HasHomotopyCofiber f] (h : Homotopy (𝟙 (mappingCone f)) 0) :
     (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
       ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone f)) :=
@@ -75,7 +74,7 @@ variable (R) in
 theorem isZeroVertex_mappingCocone_id (K : CochainComplex C ℤ) [HasHomotopyCofiber (𝟙 K)] :
     (dgNerve R (CochainComplex C ℤ)).IsZeroVertex
       ((dgNerveEquiv R (CochainComplex C ℤ)).symm (mappingCocone (𝟙 K))) :=
-  isZeroVertex_mappingCocone_of_homotopy R (𝟙 K)
+  isZeroVertex_mappingCocone_of_cone_contraction R (𝟙 K)
     (homotopyCofiber.homotopyToZeroOfId K fun j ↦ ⟨j - 1, by simp⟩)
 
 /-- If `K` is zero, the inclusion from `L` to `mappingCone g` induces an equivalence
@@ -152,7 +151,7 @@ private theorem isFiberSquare_mappingCoconeSquare_of_edge_equivalence
   refine IsInitialVertex.isEquivalence ?_ hz.isInitialVertex
     (square.edgeSnd (mappingCoconeSquare R f) 0)
   rw [vertex_mappingCoconeSquare_zero_zero]
-  exact (isZeroVertex_mappingCocone_of_homotopy R f h).isInitialVertex
+  exact (isZeroVertex_mappingCocone_of_cone_contraction R f h).isInitialVertex
 
 /-- The cone square of a map with contractible source is a cofibre square. -/
 theorem isCofiberSquare_mappingConeSquare_of_homotopy_id_zero (hX : Homotopy (𝟙 X) 0) :
