@@ -66,19 +66,15 @@ open scoped ContDiff Distributions ENNReal NNReal
 
 variable {p : ℝ≥0∞}
 
-section InnerProductSpace
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-
 /-- Weak derivatives of `u` along `1` and along `I` assemble to a weak Fréchet derivative, whose
 `Lᵖ` norm is at most the sum of the `Lᵖ` norms of the two. -/
-private theorem exists_hasWeakFDerivOn_eLpNorm_le_add [Fact (1 ≤ p)] {V : Opens ℂ}
+private theorem exists_hasWeakFDerivOn_eLpNorm_le_add {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [CompleteSpace F] [Fact (1 ≤ p)] {V : Opens ℂ}
     {u g₁ gI : ℂ → F} (hloc : LocallyIntegrableOn u V volume)
     (hg₁ : HasWeakLineDerivOn volume V u g₁ 1) (hgI : HasWeakLineDerivOn volume V u gI I) :
     ∃ D : ℂ → ℂ →L[ℝ] F, HasWeakFDerivOn volume V u D ∧
       eLpNorm D p (volume.restrict V) ≤
         eLpNorm g₁ p (volume.restrict V) + eLpNorm gI p (volume.restrict V) := by
-  have := FiniteDimensional.completeSpace ℂ F
   let D : ℂ → ℂ →L[ℝ] F := fun z => reCLM.smulRight (g₁ z) + imCLM.smulRight (gI z)
   have hD1 (z : ℂ) : D z 1 = g₁ z := by simp [D]
   have hDI (z : ℂ) : D z I = gI z := by simp [D]
@@ -101,6 +97,10 @@ private theorem exists_hasWeakFDerivOn_eLpNorm_le_add [Fact (1 ≤ p)] {V : Open
           eLpNorm_add_le (f := fun z => ‖g₁ z‖) (g := fun z => ‖gI z‖) Fact.out
       _ = eLpNorm g₁ p (volume.restrict V) + eLpNorm gI p (volume.restrict V) := by
           rw [eLpNorm_norm _ hm₁, eLpNorm_norm _ hmI]
+
+section InnerProductSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-- **Interior `W^{1,p}` estimate with a fixed outer domain.** For `1 < p < ∞`, an `Lʳ` solution
 of `\bar∂u = f` on `U` with `f ∈ Lᵖ(U)` and `p ≤ r ≤ ∞` has a weak derivative on an open
