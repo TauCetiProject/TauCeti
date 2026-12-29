@@ -357,6 +357,11 @@ theorem tensorBimod_hom_ext {f g : P.tensorBimod Q ⟶ W}
     (h : tensorπ P Q ≫ f.hom = tensorπ P Q ≫ g.hom) : f = g :=
   Bimod.hom_ext _ _ (tensor_hom_ext h)
 
+/-- The quotient map `P ⊗ Q ⟶ P ⊗_S Q` is an epimorphism of bimodules. -/
+instance (P : Bimod R S) (Q : Bimod S T) : Epi (tensorBimodπ P Q) where
+  left_cancellation f g h := tensorBimod_hom_ext <| by
+    simpa only [comp_hom', tensorBimodπ_hom] using congrArg Hom.hom h
+
 /-- The universal property of the tensor product of bimodules: morphisms of bimodules
 `P ⊗_S Q ⟶ W` correspond to `S`-balanced morphisms `P ⊗ Q ⟶ W` compatible with the outer
 actions, by composing with the quotient map `P ⊗ Q ⟶ P ⊗_S Q`. -/
