@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.HittingTime
 public import TauCeti.Probability.Distributions.Bernoulli.UniqueSuccess
-public import TauCeti.Probability.OptimalStopping.Secretary.RelativeRanks
+public import TauCeti.Probability.OptimalStopping.Secretary.Rank.Rule
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Probability.Independence.Basic
@@ -18,9 +17,8 @@ import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
 
 A *threshold rule* with threshold `r` passes over the first `r - 1` candidates, numbered
 `0, …, r - 2`, and stops at the first relatively best candidate after them, or at the last
-candidate `n - 1` if there is none. It is the hitting time `TauCeti.thresholdRule n r R` of the
-set `{0}` by the relative ranks between the times `r - 1` and `n - 1`, and so a stopping time of the
-rank filtration.
+candidate `n - 1` if there is none. This is the rule `TauCeti.rankRule` with target `{0}` started at
+time `r - 1`, and so a stopping time of the rank filtration (`TauCeti.isStoppingTime_rankRule`).
 
 For measurable relative ranks satisfying `TauCeti.IsRelativeRanks`, the extreme thresholds
 `1` and `n` take the first and last candidates almost surely when `n ≥ 1`. For `1 ≤ r ≤ n`,
@@ -37,7 +35,7 @@ probability; in particular `p (n + 1) = 0`.
 ## Main definitions
 
 * `TauCeti.thresholdRule n r R`: the first `i ∈ [r - 1, n - 1]` with `R i = 0`, and `n - 1` if
-  there is none.
+  there is none. It is an abbreviation for a `TauCeti.rankRule`.
 * `TauCeti.thresholdWinProb n r`: `1 / n` for `r = 1`, and `(r - 1) / n * ∑_{k = r}^{n} 1 / (k - 1)`
   otherwise.
 
@@ -45,10 +43,8 @@ probability; in particular `p (n + 1) = 0`.
 
 * `TauCeti.IsRelativeRanks.ae_thresholdRule_one_eq_zero` gives the stopping time at threshold
   one when the first record event is null-measurable.
-* `TauCeti.thresholdRule_of_le` gives the stopping time at every threshold `r ≥ n`, and
-  `TauCeti.thresholdWinProb_self` the winning probability at threshold `n`.
-* `TauCeti.isStoppingTime_thresholdRule`: a threshold rule is a stopping time of the rank
-  filtration.
+* `TauCeti.thresholdWinProb_self` gives the winning probability at threshold `n`, where the rule
+  stops at the last candidate.
 * `TauCeti.integral_stoppedValue_thresholdRule`: for relative ranks of `n` candidates in uniformly
   random order and `1 ≤ r ≤ n`, the threshold rule with threshold `r` selects the best candidate
   with probability `TauCeti.thresholdWinProb n r`. It needs the record events at indices
@@ -75,9 +71,10 @@ variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {n r : ℕ} {R
 
 /-- The threshold rule with threshold `r` for `n` candidates: the first candidate
 `i ∈ [r - 1, n - 1]` that is relatively best (`R i = 0`), and the last candidate `n - 1` if there
-is none. It passes over the candidates `0, …, r - 2`. -/
-noncomputable def thresholdRule (n r : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
-  fun ω ↦ (Function.hittingBtwn (R · ω) {0} (r - 1) (n - 1) : ℕ)
+is none. It passes over the candidates `0, …, r - 2`. It is an abbreviation, so the lemmas on
+`TauCeti.rankRule` apply to it. -/
+noncomputable abbrev thresholdRule (n r : ℕ) (R : ℕ → Ω → ℕ) : Ω → WithTop ℕ :=
+  rankRule n (r - 1) (fun _ ↦ {0}) R
 
 /-- The formula `1 / n` for `r = 1`, and `(r - 1) / n * ∑_{k = r}^{n} 1 / (k - 1)` otherwise. For
 `1 ≤ r ≤ n` it is the probability that the threshold rule with threshold `r` selects the best of `n`
@@ -86,46 +83,15 @@ meaning. -/
 noncomputable def thresholdWinProb (n r : ℕ) : ℝ :=
   if r = 1 then 1 / n else ((r : ℝ) - 1) / n * ∑ k ∈ Finset.Icc r n, 1 / ((k : ℝ) - 1)
 
-/-- The threshold rule unfolded as a hitting time. -/
-theorem thresholdRule_apply (ω : Ω) :
-    thresholdRule n r R ω = (Function.hittingBtwn (R · ω) {0} (r - 1) (n - 1) : ℕ) :=
-  (rfl)
-
-/-- The threshold rule stops at the last candidate at the latest. -/
-theorem thresholdRule_le (ω : Ω) : thresholdRule n r R ω ≤ (n - 1 : ℕ) := by
-  rw [thresholdRule_apply, Nat.cast_le]
-  exact Function.hittingBtwn_le _ _ _ _
-
-/-- The threshold rule with threshold `r ≤ n` passes over the first `r - 1` candidates. -/
-theorem le_thresholdRule (hrn : r ≤ n) (ω : Ω) :
-    ((r - 1 : ℕ) : WithTop ℕ) ≤ thresholdRule n r R ω := by
-  rw [thresholdRule_apply, Nat.cast_le]
-  exact Function.start_le_hittingBtwn (by omega)
-
-/-- With threshold `r ≥ n` the rule always stops at `n - 1`, the last candidate when `n ≥ 1`. -/
-theorem thresholdRule_of_le (h : n ≤ r) (ω : Ω) : thresholdRule n r R ω = (n - 1 : ℕ) := by
-  rw [thresholdRule_apply, Function.hittingBtwn_of_le (Nat.sub_le_sub_right h 1)]
-
-/-- With threshold `n` the rule always stops at `n - 1`, the last candidate when `n ≥ 1`. -/
-@[simp]
-theorem thresholdRule_self (ω : Ω) : thresholdRule n n R ω = (n - 1 : ℕ) :=
-  thresholdRule_of_le le_rfl ω
-
 /-- Under the relative rank law, threshold one stops at time zero almost surely when the
 first record event is null-measurable. At horizon zero the rule returns zero by convention. -/
 theorem IsRelativeRanks.ae_thresholdRule_one_eq_zero (h : IsRelativeRanks μ n R)
     (hm : NullMeasurableSet {ω | R 0 ω = 0} μ) : ∀ᵐ ω ∂μ, thresholdRule n 1 R ω = 0 := by
   rcases eq_or_ne n 0 with rfl | hn
-  · exact Filter.Eventually.of_forall fun ω ↦ by simpa using thresholdRule_of_le zero_le_one ω
+  · exact Filter.Eventually.of_forall fun ω ↦ by simp
   filter_upwards [h.ae_rank_zero_eq_zero hn hm] with ω hω
-  rw [thresholdRule_apply, Nat.sub_self, Function.hittingBtwn_eq_start (Nat.zero_le _)
-    (Set.mem_singleton_iff.mpr hω), Nat.cast_zero]
-
-/-- A threshold rule is a stopping time of the rank filtration. -/
-theorem isStoppingTime_thresholdRule (hR : ∀ i, Measurable (R i)) :
-    IsStoppingTime (rankFiltration R hR) (thresholdRule n r R) :=
-  Adapted.isStoppingTime_hittingBtwn (fun _ ↦ measurable_rankFiltration hR le_rfl)
-    (measurableSet_singleton 0)
+  rw [thresholdRule, rankRule_const_apply, Nat.sub_self,
+    Function.hittingBtwn_eq_start (Nat.zero_le _) (Set.mem_singleton_iff.mpr hω), Nat.cast_zero]
 
 /-- The threshold rule with threshold `1` wins with probability `1 / n`. -/
 @[simp]
@@ -222,7 +188,8 @@ theorem integral_stoppedValue_thresholdRule
   -- The rule wins exactly when one of these trials is a record.
   have hprob := thresholdWinProb_add_one_eq_oneSuccessProb n (r - 1)
   rw [Nat.sub_add_cancel hr] at hprob
-  rw [hprob, funext (secretaryReward_def n R), funext (thresholdRule_apply (R := R) (n := n))]
+  rw [hprob, thresholdRule, funext (secretaryReward_def n R),
+    funext (rankRule_const_apply n (r - 1) {0} R)]
   -- Membership in the success set {0} reduces to the record condition R j ω = 0.
   have hhit (p : ℕ → ℝ) := integral_stoppedValue_lastSuccessReward_hittingBtwn
     (μ := μ) (n := n) (k := r - 1) (X := R) (S := {0}) (p := p)
