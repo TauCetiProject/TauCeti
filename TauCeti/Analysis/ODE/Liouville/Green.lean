@@ -55,8 +55,8 @@ Variation of parameters turns the equation for `ε` into the Volterra integral e
 
 whose kernel is bounded by `1/2` because `ξ` is increasing. Both the solution and its sharp
 bound `|ε| ≤ exp(V / 2) - 1` follow from `TauCeti.exists_volterra_solution_exp_sub_one`.
-`TauCeti.exists_liouvilleGreen_volterra` handles continuous complex phases `ζ` with nondecreasing
-real part and kernel bound `Q`. Here we take `ζ = 2ξ` and `Q = 1/2`.
+`TauCeti.exists_liouvilleGreen_volterra` handles continuous complex phases `ζ` with
+kernel bound `Q`. Here we take `ζ = 2ξ` and `Q = 1/2`.
 Writing the solution as
 `ε = e^{2ξ} I / 2 - T / 2` with the tail integrals `T = ∫ₓ^∞ Φ (1 + ε)` and
 `I = ∫ₓ^∞ e^{-2ξ} Φ (1 + ε)`, the function `w₂ = y_- (1 - T / 2) + y_+ I / 2` is differentiated
@@ -148,10 +148,10 @@ private lemma norm_mul_one_add_le {Φ ε : ℂ} {C : ℝ} (hε : ‖ε‖ ≤ C)
   exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (by simp [hε])) (norm_nonneg _)
 
 /-- The two tails in the split kernel are integrable when the error is bounded on the
-tail and the exponential weight has nonincreasing norm. -/
-private lemma integrableOn_liouvilleGreen_tails {ζ Φ ε : ℝ → ℂ} {a x C : ℝ}
+tail and the exponential weight is bounded. -/
+private lemma integrableOn_liouvilleGreen_tails {ζ Φ ε : ℝ → ℂ} {a x B C : ℝ}
     (hζc : ContinuousOn ζ (Ioi a))
-    (hm : AntitoneOn (fun v ↦ ‖Complex.exp (-ζ v)‖) (Ioi a))
+    (hm : ∀ v ∈ Ioi x, ‖Complex.exp (-ζ v)‖ ≤ B)
     (hx : x ∈ Ioi a) (hΦ : IntegrableOn Φ (Ioi x))
     (hεm : AEStronglyMeasurable ε (volume.restrict (Ioi x)))
     (hb : ∀ v ∈ Ioi x, ‖ε v‖ ≤ C) :
@@ -165,16 +165,16 @@ private lemma integrableOn_liouvilleGreen_tails {ζ Φ ε : ℝ → ℂ} {a x C 
   have hc : ContinuousOn (fun v ↦ Complex.exp (-ζ v)) (Ioi x) :=
     Complex.continuous_exp.comp_continuousOn (hζc.mono hsub).neg
   exact ⟨hG, hG.bdd_mul (hc.aestronglyMeasurable measurableSet_Ioi)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun v hv ↦ hm hx (hsub hv) (le_of_lt hv))⟩
+    (ae_restrict_of_forall_mem measurableSet_Ioi hm)⟩
 
-/-- For a continuous complex phase ζ with nondecreasing real part, a kernel
-`(exp (ζ x - ζ v) - 1) / 2` bounded in norm by `Q` for `a < x < v`, and Φ integrable
-on every tail of `(a, ∞)`, the Volterra error equation has a continuous solution.
-We give the equation split into two integrable tails and the bound
-`‖ε x‖ ≤ exp (Q * ∫ₓ^∞ ‖Φ‖) - 1`. -/
+/-- Suppose `ζ` is continuous on `(a, ∞)`, `Φ` is integrable on every tail, and
+`K(x,v) = (exp (ζ x - ζ v) - 1) / 2` has norm at most `Q` for `a < x < v`.
+The Volterra equation `ε(x) = ∫ₓ^∞ K(x,v) Φ(v) (1 + ε(v)) dv` has a continuous solution
+with `‖ε x‖ ≤ exp (Q * ∫ₓ^∞ ‖Φ‖) - 1`. We give the equation in split form
+`ε(x) = exp (ζ x) / 2 · ∫ₓ^∞ exp (-ζ) Φ (1 + ε) - (∫ₓ^∞ Φ (1 + ε)) / 2`,
+with both integrands integrable on `(x, ∞)`. -/
 lemma exists_liouvilleGreen_volterra {ζ Φ : ℝ → ℂ} {a Q : ℝ}
     (hζc : ContinuousOn ζ (Ioi a))
-    (hm : AntitoneOn (fun v ↦ ‖Complex.exp (-ζ v)‖) (Ioi a))
     (hK : ∀ x ∈ Ioi a, ∀ v ∈ Ioi x, ‖(Complex.exp (ζ x - ζ v) - 1) / 2‖ ≤ Q)
     (hΦi : ∀ x ∈ Ioi a, IntegrableOn Φ (Ioi x)) :
     ∃ ε : ℝ → ℂ, ContinuousOn ε (Ioi a) ∧
@@ -208,6 +208,13 @@ lemma exists_liouvilleGreen_volterra {ζ Φ : ℝ → ℂ} {a Q : ℝ}
   refine ⟨ε, hεc, hεle, fun x hx ↦ ?_⟩
   have hsub : Ioi x ⊆ Ioi a := Ioi_subset_Ioi (le_of_lt hx)
   have hV := antitoneOn_integral_Ioi (fun v _ ↦ norm_nonneg (Φ v)) fun y hy ↦ (hΦi y hy).norm
+  have hm (v : ℝ) (hv : v ∈ Ioi x) :
+      ‖Complex.exp (-ζ v)‖ ≤ (Q * 2 + 1) * ‖Complex.exp (-ζ x)‖ := by
+    have h := hK x hx v hv
+    rw [norm_div, Complex.norm_two, div_le_iff₀ two_pos] at h
+    rw [show -ζ v = ζ x - ζ v + -ζ x by abel, Complex.exp_add, norm_mul]
+    exact mul_le_mul_of_nonneg_right ((norm_le_norm_sub_add _ 1).trans
+      (add_le_add h (le_of_eq (norm_one : ‖(1 : ℂ)‖ = 1)))) (norm_nonneg _)
   obtain ⟨hG, hE⟩ := integrableOn_liouvilleGreen_tails hζc hm hx (hΦi x hx)
     ((hεc.mono hsub).aestronglyMeasurable measurableSet_Ioi) fun v hv ↦
       (hεle v (hsub hv)).trans (sub_le_sub_right (Real.exp_le_exp.mpr
@@ -246,8 +253,9 @@ private lemma norm_exp_mul_integral_le {ξ : ℝ → ℝ} {Φ ε : ℝ → ℂ} 
 
 /-- Variation of parameters for Liouville–Green approximants. At `x`, suppose the two
 approximants solve `y'' = (q + s Φ) y`, their ratio is encoded by `p = m E`, and
-`p' D - m' = 2 s m` with `p D = m`. The split Volterra tails `T, I` with the indicated
-derivatives then give a solution of `W'' = q W` at that point. -/
+`p' D - m' = 2 s m` with `p D = m`. Suppose also that `T' = -Φ (1 + ε)`, `I' = -D Φ (1 + ε)`
+and `ε = E I / 2 - T / 2` at `x`. Then `W = m (1 - T / 2) + p I / 2` has derivative
+`W' = m' (1 - T / 2) + p' I / 2` at `x`, and `W'` has derivative `q W` there. -/
 lemma hasDerivAt_liouvilleGreen_variationOfParameters
     {m p m' p' T I : ℝ → ℂ} {x : ℝ} {q s Φ ε E D : ℂ}
     (hm : HasDerivAt m (m' x) x) (hp : HasDerivAt p (p' x) x)
@@ -425,9 +433,6 @@ theorem exists_liouvilleGreen_atTop {f ξ : ℝ → ℝ} {g Φ : ℝ → ℂ} {a
   have hΦc := continuousOn_liouvilleGreen_control hf hf0 hg hΦ
   obtain ⟨ε, hεc, hεle, hint⟩ := exists_liouvilleGreen_volterra
     (ζ := fun v ↦ ↑(2 * ξ v : ℝ)) (Q := 1 / 2) (by fun_prop)
-    (fun x hx v hv hxv ↦ by
-      simp only [Complex.norm_exp, Complex.neg_re, Complex.ofReal_re, Real.exp_le_exp]
-      linarith [hξm hx hv hxv])
     (fun x hx v hv ↦ by
       simpa only [mul_sub, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_exp,
         Complex.ofReal_one, Complex.ofReal_ofNat] using norm_liouvilleGreen_kernel_le hξm hx

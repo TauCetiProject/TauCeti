@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.ODE.Liouville.Green
@@ -130,7 +129,6 @@ lemma exists_solution_tendsto_exp_mul_of_nonneg_re (hk : k ≠ 0) (hkr : 0 ≤ k
   have hΦn (t : ℝ) : ‖Φ t‖ = ‖g t‖ / ‖k‖ := by rw [norm_neg, norm_div]
   obtain ⟨ε, hεc, hεle, hint⟩ := exists_liouvilleGreen_volterra
     (ζ := fun v ↦ 2 * k * v) (Q := 1) (by fun_prop)
-    ((Complex.antitone_norm_exp_neg_mul_ofReal (w := 2 * k) (by simpa using hkr)).antitoneOn _)
     (fun _ _ _ hv ↦ norm_kernel_le hkr (le_of_lt hv)) hΦi
   simp only [one_mul, hΦn] at hεle
   set G : ℝ → ℂ := fun t ↦ Φ t * (1 + ε t)
@@ -231,17 +229,17 @@ lemma tendsto_weighted_primitive {b : ℝ} (hk : 0 < k.re) {u : ℝ → ℂ}
   field_simp
   ring
 
-/-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = (k² + g) u` on `(a, ∞)` with
+/-- **Reduction of order.** If `0 < re k` and `u` solves `u'' = q u` on `(a, ∞)` with
 `exp (k x) u(x) → 1`, then for some `b > a` the function `w = 2k u ∫_b^x u⁻²` solves the same
 equation on `(b, ∞)`, with derivative `2k (u' ∫_b^x u⁻² + u⁻¹)`, and `exp (-k x) w(x) → 1`. -/
-lemma exists_dominant (hk : 0 < k.re) {u u' : ℝ → ℂ}
-    (hu : ∀ x ∈ Ioi a, HasDerivAt u (u' x) x ∧ HasDerivAt u' ((k ^ 2 + g x) * u x) x)
+lemma exists_dominant (hk : 0 < k.re) {q u u' : ℝ → ℂ}
+    (hu : ∀ x ∈ Ioi a, HasDerivAt u (u' x) x ∧ HasDerivAt u' (q x * u x) x)
     (ha : Tendsto (fun x : ℝ ↦ Complex.exp (k * x) * u x) atTop (𝓝 1)) :
     ∃ b > a, (∀ x ∈ Ioi b,
       HasDerivAt (fun x ↦ 2 * k * (u x * ∫ t in b..x, (u t ^ 2)⁻¹))
         (2 * k * (u' x * (∫ t in b..x, (u t ^ 2)⁻¹) + (u x)⁻¹)) x ∧
       HasDerivAt (fun x ↦ 2 * k * (u' x * (∫ t in b..x, (u t ^ 2)⁻¹) + (u x)⁻¹))
-        ((k ^ 2 + g x) * (2 * k * (u x * ∫ t in b..x, (u t ^ 2)⁻¹))) x) ∧
+        (q x * (2 * k * (u x * ∫ t in b..x, (u t ^ 2)⁻¹))) x) ∧
       Tendsto (fun x : ℝ ↦ Complex.exp (-k * x) * (2 * k * (u x * ∫ t in b..x, (u t ^ 2)⁻¹)))
         atTop (𝓝 1) := by
   have hn : ∀ᶠ t : ℝ in atTop, Complex.exp (k * t) * u t ≠ 0 := ha.eventually_ne one_ne_zero
@@ -310,7 +308,7 @@ theorem exists_solution_tendsto_exp_mul (hk : k ≠ 0)
       have hneg : 0 < (-k).re := by simpa using hkr
       obtain ⟨u, u', hu, -, ha⟩ :=
         exists_solution_tendsto_exp_mul_of_nonneg_re (neg_ne_zero.2 hk) hneg.le hgc hgi
-      obtain ⟨b, hb, hw, hwlim⟩ := exists_dominant hneg (by simpa using hu) ha
+      obtain ⟨b, hb, hw, hwlim⟩ := exists_dominant hneg hu ha
       exact ⟨b, hb.le, _, _,
         fun x hx ↦ by simpa only [neg_sq] using hw x hx,
         by simpa only [neg_neg] using hwlim⟩

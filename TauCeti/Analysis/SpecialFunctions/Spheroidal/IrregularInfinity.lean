@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.ODE.SecondOrder.NormalForm
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
@@ -69,24 +68,6 @@ private lemma continuousOn_spheroidalPotential (lam μ : ℂ) :
   exact (continuousOn_const.div hq.continuousOn h).add
     (continuousOn_const.div (hq.pow 2).continuousOn fun x hx ↦ pow_ne_zero 2 (h x hx))
 
-/-- The potential is `O(x⁻²)` where `x² ≥ 2`. -/
-private lemma norm_spheroidalPotential_le (lam μ : ℂ) {x : ℝ} (hx : 2 ≤ x ^ 2) :
-    ‖spheroidalPotential lam μ x‖ ≤ (2 * (‖lam‖ + ‖μ ^ 2 - 1‖)) * (x ^ 2)⁻¹ := by
-  have hq' : x ^ 2 / 2 ≤ x ^ 2 - 1 := by linarith
-  have hcast : ‖(x : ℂ) ^ 2 - 1‖ = x ^ 2 - 1 := by
-    rw [show (x : ℂ) ^ 2 - 1 = ((x ^ 2 - 1 : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
-      Real.norm_of_nonneg (by linarith)]
-  have hl (c : ℝ) (hc : 0 ≤ c) : c / (x ^ 2 - 1) ≤ c / (x ^ 2 / 2) :=
-    div_le_div_of_nonneg_left hc (by positivity) hq'
-  have hr (c : ℝ) (hc : 0 ≤ c) : c / (x ^ 2 - 1) ^ 2 ≤ c / (x ^ 2 - 1) :=
-    div_le_div_of_nonneg_left hc (by linarith) (by nlinarith)
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_div, norm_div, norm_pow, hcast]
-  calc
-    _ ≤ ‖lam‖ / (x ^ 2 / 2) + ‖μ ^ 2 - 1‖ / (x ^ 2 / 2) :=
-      add_le_add (hl _ (norm_nonneg _)) ((hr _ (norm_nonneg _)).trans (hl _ (norm_nonneg _)))
-    _ = _ := by ring
-
 /-- The potential is integrable on every ray `(c, ∞)` with `c > 1`. -/
 private lemma integrableOn_spheroidalPotential (lam μ : ℂ) {c : ℝ} (hc : 1 < c) :
     IntegrableOn (spheroidalPotential lam μ) (Ioi c) := by
@@ -96,10 +77,13 @@ private lemma integrableOn_spheroidalPotential (lam μ : ℂ) {c : ℝ} (hc : 1 
   refine (hl.integrableOn_of_isBigO_atTop ?_
     (integrableAtFilter_rpow_atTop_iff.2 (by norm_num : (-2 : ℝ) < -1))).mono_set
       Ioi_subset_Ici_self
-  refine Asymptotics.IsBigO.of_bound (2 * (‖lam‖ + ‖μ ^ 2 - 1‖)) ?_
-  filter_upwards [eventually_gt_atTop (2 : ℝ)] with x hx
-  rw [Real.rpow_neg (by linarith), Real.rpow_two, Real.norm_of_nonneg (by positivity)]
-  exact norm_spheroidalPotential_le lam μ (by nlinarith)
+  have h := (isBigO_inv_sq_sub_one_Ici hc).mono (le_principal_iff.2 (Ici_mem_atTop c))
+  have hb := h.trans ((tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 2)).isBigO_one ℝ)
+  have h₂ := (h.mul hb).const_mul_left (μ ^ 2 - 1)
+  simp only [mul_one] at h₂
+  unfold spheroidalPotential
+  simpa only [div_eq_mul_inv, inv_pow, ← sq] using
+    (h.const_mul_left lam).add h₂
 
 /-- The factor `(x² - 1)^{-1/2}` of the substitution that removes the first derivative. -/
 private noncomputable def spheroidalWeight (x : ℝ) : ℂ := (↑(√(x ^ 2 - 1)) : ℂ)⁻¹
@@ -111,9 +95,10 @@ private lemma hasDerivAt_spheroidalWeight {x : ℝ} (hx : 1 < x ^ 2) :
   have hs : (↑(√(x ^ 2 - 1)) : ℂ) ≠ 0 := by exact_mod_cast (Real.sqrt_pos.2 hq).ne'
   have hsq : (↑(√(x ^ 2 - 1)) : ℂ) ^ 2 = (x : ℂ) ^ 2 - 1 := by
     exact_mod_cast Real.sq_sqrt hq.le
-  have h := (Real.hasDerivAt_sqrt hq.ne').comp x ((hasDerivAt_pow 2 x).sub_const 1)
+  have h := Real.hasDerivAt_sqrt_sq_add (p := -1) x (by linarith)
+  simp only [← sub_eq_add_neg] at h
   refine (h.ofReal_comp.inv hs).congr_deriv ?_
-  simp only [spheroidalWeight, Function.comp_apply]
+  unfold spheroidalWeight
   push_cast
   rw [← hsq]
   field_simp
