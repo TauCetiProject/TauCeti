@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.Frobenius.Contraction
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.HighestWeight
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
+import TauCeti.LinearAlgebra.Span.GroupAction
 import TauCeti.QuantumGroups.Frobenius.SerreRelation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
@@ -87,28 +89,23 @@ private def IsKilled (D : CartanDatum ι X Y) (k : Type*) [Field k] [Algebra ℤ
 
 variable [IsScalarTower k (IntegralFormBaseChange D k) M]
 
-/-- An operator that maps the words of sum less than `N` into a subspace maps their span into it. -/
-private theorem smul_mem_of_mem_wordSpan {m : M} {N : ℕ} {P : Submodule k M}
-    {u : IntegralFormBaseChange D k} (hu : ∀ N' < N, ∀ x, IsWord D k L m N' x → u • x ∈ P) {x : M}
-    (hx : x ∈ wordSpan D k L m N) : u • x ∈ P := by
-  have : wordSpan D k L m N ≤ P.comap (Algebra.lsmul k k M u) :=
-    Submodule.span_le.2 fun x ⟨N', hN', hx⟩ => hu N' hN' x hx
-  exact this hx
-
 /-- If `ℓᵢ ∤ r`, then `Fᵢ^(r)` kills the span of the words of sum less than `N` when it kills these
 words. -/
 private theorem dividedF_smul_eq_zero_of_mem_wordSpan {m : M} {N : ℕ}
     (ih : ∀ N' < N, ∀ y, IsWord D k L m N' y → IsKilled D k L y) {i : ι} {r : ℕ}
     (hr : ¬ D.frobeniusOrder L i ∣ r) {x : M} (hx : x ∈ wordSpan D k L m N) :
-    specializedDividedF D k i r • x = 0 :=
-  (Submodule.mem_bot k).1 (smul_mem_of_mem_wordSpan
-    (fun N' hN' y hy => (Submodule.mem_bot k).2 (ih N' hN' y hy i r hr).2) hx)
+    specializedDividedF D k i r • x = 0 := by
+  refine LinearMap.eqOn_span (f := Algebra.lsmul k k M (specializedDividedF D k i r)) (g := 0) ?_ hx
+  rintro y ⟨N', hN', hy⟩
+  exact (ih N' hN' y hy i r hr).2
 
 /-- The operator `Fᵢ^(ℓᵢ b')`, `b' ≤ b`, raises the bound on the sums by at most `b`. -/
 private theorem dividedF_smul_mem_wordSpan {m : M} {N b b' : ℕ} (hb : b' ≤ b) (i : ι) {z : M}
     (hz : z ∈ wordSpan D k L m N) :
     specializedDividedF D k i (D.frobeniusOrder L i * b') • z ∈ wordSpan D k L m (N + b) := by
-  refine smul_mem_of_mem_wordSpan (fun N' hN' x hx => Submodule.subset_span ?_) hz
+  refine smul_mem_span_of_forall_smul_mem ?_ hz
+  rintro x ⟨N', hN', hx⟩
+  refine Submodule.subset_span ?_
   obtain rfl | hb0 := Nat.eq_zero_or_pos b'
   · rw [mul_zero, specializedDividedF_zero, one_smul]
     exact ⟨N', by omega, hx⟩
@@ -119,14 +116,14 @@ variable {w : X → Submodule k M} {lam : X} {m : M}
 /-- The weight of a word is in `X*`, and it is `λ` minus a sum of simple roots. -/
 private theorem IsWord.exists_mem (h : SatisfiesWeightLaws D M w) (hm : m ∈ w lam)
     (hlam : lam ∈ D.modifiedWeightLattice L) {N : ℕ} {x : M} (hx : IsWord D k L m N x) :
-    ∃ c : ι →₀ ℕ, lam - Finsupp.linearCombination ℕ D.root c ∈ D.modifiedWeightLattice L ∧
-      x ∈ w (lam - Finsupp.linearCombination ℕ D.root c) := by
+    ∃ c : ι →₀ ℕ, lam - D.degreeWeight c ∈ D.modifiedWeightLattice L ∧
+      x ∈ w (lam - D.degreeWeight c) := by
   induction hx with
   | nil => exact ⟨0, by simpa using hlam, by simpa using hm⟩
   | @cons _ _ _ i b _ ih =>
     obtain ⟨c, hc, hxc⟩ := ih
     refine ⟨c + Finsupp.single i (D.frobeniusOrder L i * b), ?_⟩
-    rw [map_add, Finsupp.linearCombination_single, ← sub_sub]
+    rw [map_add, D.degreeWeight_single, ← sub_sub]
     refine ⟨sub_mem hc ?_, h.dividedF_smul_mem hxc i _⟩
     rw [mul_comm, mul_smul]
     exact nsmul_mem (D.frobeniusOrder_nsmul_root_mem_modifiedWeightLattice L i) b
@@ -275,7 +272,7 @@ private theorem IsWord.dividedF_smul_eq_zero
   | _ r ihr =>
   by_contra hne
   have hF : IsHighestWeightVector D G.piece
-      (lam - Finsupp.linearCombination ℕ D.root c - r • D.root i)
+      (lam - D.degreeWeight c - r • D.root i)
       (specializedDividedF D k i r • x) := by
     refine ⟨h.dividedF_smul_mem hxc i r, fun j n => ?_, hne⟩
     obtain rfl | hij := eq_or_ne j i
@@ -287,16 +284,10 @@ private theorem IsWord.dividedF_smul_eq_zero
       · rw [(hE j).1 _ hn, smul_zero]
   -- the weight of `Fᵢ^(r) x` is not `λ`
   have h1 := hm.weight_unique hF h hm.span_eq_top hF.span_eq_top
-  have h2 : Finsupp.linearCombination ℕ D.root (c + Finsupp.single i r) =
-      Finsupp.linearCombination ℕ D.root 0 := by
-    rw [map_add, Finsupp.linearCombination_single, map_zero]
-    rw [sub_sub] at h1
-    exact sub_eq_self.1 h1.symm
-  have h3 := DFunLike.congr_fun (D.linearIndependent_root.restrict_scalars' ℕ h2) i
-  have h4 : r = 0 := by
-    simp at h3
-    omega
-  exact hr (h4 ▸ dvd_zero _)
+  rw [sub_sub] at h1
+  obtain _ | r := r
+  · exact hr (dvd_zero _)
+  · exact D.add_succ_nsmul_root_ne_zero (D.degreeWeight_mem_closure c) i r (sub_eq_self.1 h1.symm)
 
 /-! ### The simple module -/
 
@@ -320,30 +311,25 @@ private theorem IsHighestWeightVector.span_isWord
   obtain ⟨u, rfl⟩ := Submodule.mem_span_singleton.1 (hm.span_eq_top ▸ Submodule.mem_top (x := x))
   have hmS : m ∈ Submodule.span k {x | ∃ N, IsWord D k L m N x} :=
     Submodule.subset_span ⟨0, .nil⟩
-  refine hm.smul_mem_of_dividedF_smul_mem h hmS (fun i r s hs => ?_) u
-  induction hs using Submodule.span_induction with
-  | mem s hs =>
-    obtain ⟨N, hs⟩ := hs
-    by_cases hr : D.frobeniusOrder L i ∣ r + 1
-    · obtain ⟨b, hb⟩ := hr
-      have hb0 : 0 < b := Nat.pos_of_ne_zero (by rintro rfl; simp at hb)
-      rw [hb]
-      exact Submodule.subset_span ⟨N + b, hs.cons i hb0⟩
-    · rw [(hs.isKilled hζ h hm hlam i _ hr).2]
-      exact zero_mem _
-  | zero => rw [smul_zero]; exact zero_mem _
-  | add x y _ _ hx hy => rw [smul_add]; exact add_mem hx hy
-  | smul c x _ hx => rw [smul_algebra_smul_comm]; exact Submodule.smul_mem _ c hx
+  refine hm.smul_mem_of_dividedF_smul_mem h hmS (fun i r s hs =>
+    smul_mem_span_of_forall_smul_mem ?_ hs) u
+  rintro s ⟨N, hs⟩
+  by_cases hr : D.frobeniusOrder L i ∣ r + 1
+  · obtain ⟨b, hb⟩ := hr
+    have hb0 : 0 < b := Nat.pos_of_ne_zero (by rintro rfl; simp at hb)
+    rw [hb]
+    exact Submodule.subset_span ⟨N + b, hs.cons i hb0⟩
+  · rw [(hs.isKilled hζ h hm hlam i _ hr).2]
+    exact zero_mem _
 
 /-- An element of `U_k` that kills all words acts by `0` on `M`. -/
 private theorem IsHighestWeightVector.smul_eq_zero_of_forall_isWord
     (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) (h : SatisfiesWeightLaws D M G.piece)
     (hm : IsHighestWeightVector D G.piece lam m) (hlam : lam ∈ D.modifiedWeightLattice L)
     {u : IntegralFormBaseChange D k} (hu : ∀ N x, IsWord D k L m N x → u • x = 0) (x : M) :
-    u • x = 0 := by
-  have hle : Submodule.span k {x | ∃ N, IsWord D k L m N x} ≤
-      LinearMap.ker (Algebra.lsmul k k M u) := Submodule.span_le.2 fun x ⟨N, hx⟩ => hu N x hx
-  exact hle (hm.span_isWord hζ h hlam ▸ Submodule.mem_top)
+    u • x = 0 :=
+  LinearMap.congr_fun (LinearMap.ext_on (f := Algebra.lsmul k k M u) (g := 0)
+    (hm.span_isWord hζ h hlam) fun x ⟨N, hx⟩ => hu N x hx) x
 
 /-- **`Eᵢ^(n)` acts by `0` unless `ℓᵢ ∣ n`** on a simple type-1 module with highest weight in `X*`,
 where `ζ²` has order `L` (`0` if `ζ` is not a root of unity) and `ℓᵢ` is the order of `ζ^(2 dᵢ)`.
