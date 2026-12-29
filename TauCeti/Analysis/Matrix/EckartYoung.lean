@@ -11,11 +11,12 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.SingularValues
-import TauCeti.Analysis.Matrix.HoffmanWielandt
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Attainment
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
@@ -33,14 +34,15 @@ minimizer is not unique: for `A = diag(3, 1)` and `k = 1`, both `diag(3, 0)` and
 at spectral distance `1` from `A`.
 
 The operator of `truncSVD A k` is `A` composed with the orthogonal projection onto the span of the
-first `k` right singular vectors, so the spectral statements are the operator results
+first `k` right singular vectors, so the statements about it are operator results read through
+`Matrix.toEuclideanLin`. The singular values of the error come from
+`LinearMap.singularValues_sub_comp_rightSingularBasis_starProjection`, and its spectral norm from
 `ContinuousLinearMap.nnnorm_sub_comp_rightSingularBasis_starProjection` and
-`ContinuousLinearMap.singularValue_eq_linearMap_singularValues` read through
-`Matrix.toEuclideanLin`. The Frobenius lower bound is the singular-value Hoffman–Wielandt
-inequality, since a matrix of rank at most `k` has zero singular values from index `k` on. The
-statement for unitarily invariant seminorms is the operator form
+`ContinuousLinearMap.singularValue_eq_linearMap_singularValues`. Optimality in every unitarily
+invariant seminorm is the operator form
 `TauCeti.UnitarilyInvariantSeminorm.map_sub_comp_rightSingularBasis_starProjection_le` of Mirsky's
-theorem.
+theorem, and the spectral and Frobenius lower bounds are its cases for the operator norm and the
+Frobenius norm.
 
 The spectral norm is Mathlib's scoped `Matrix.Norms.L2Operator` instance and the Frobenius norm is
 Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only the one it uses.
@@ -315,6 +317,34 @@ theorem rank_truncSVD_le (A : Matrix m n 𝕜) (k : ℕ) : (truncSVD A k).rank �
   rw [rank_eq_finrank_range_toEuclideanLin, toEuclideanLin_truncSVD]
   exact (toEuclideanLin A).finrank_range_comp_rightSingularBasis_starProjection_le k
 
+section UnitarilyInvariant
+
+/-- The singular values of the truncation error `A - truncSVD A k` are the tail of those of `A`:
+`σᵢ(A - truncSVD A k) = σ_{k+i}(A)`. -/
+theorem singularValues_toEuclideanLin_sub_truncSVD (A : Matrix m n 𝕜) (k i : ℕ) :
+    (toEuclideanLin (A - truncSVD A k)).singularValues i =
+      (toEuclideanLin A).singularValues (k + i) := by
+  rw [map_sub, toEuclideanLin_truncSVD]
+  exact (toEuclideanLin A).singularValues_sub_comp_rightSingularBasis_starProjection k i
+
+/-- **Mirsky's theorem.** For every unitarily invariant seminorm `N` on the linear maps
+`EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 m`, the least value of `N (A - B)` over the matrices
+`B` of rank at most `k` is attained by the truncated singular value expansion `truncSVD A k`.
+The spectral and Frobenius cases are `isLeast_rankApproximation_l2` and
+`isLeast_rankApproximation_frobenius_sq`. -/
+theorem isLeast_rankApproximation_unitarilyInvariantSeminorm
+    (N : TauCeti.UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
+    (A : Matrix m n 𝕜) (k : ℕ) :
+    IsLeast {t : ℝ | ∃ B : Matrix m n 𝕜, B.rank ≤ k ∧ t = N (toEuclideanLin (A - B))}
+      (N (toEuclideanLin (A - truncSVD A k))) := by
+  refine ⟨⟨truncSVD A k, rank_truncSVD_le A k, rfl⟩, ?_⟩
+  rintro _ ⟨B, hB, rfl⟩
+  rw [map_sub toEuclideanLin, map_sub toEuclideanLin, toEuclideanLin_truncSVD]
+  exact N.map_sub_comp_rightSingularBasis_starProjection_le _
+    (by rwa [← rank_eq_finrank_range_toEuclideanLin])
+
+end UnitarilyInvariant
+
 section L2
 
 open scoped Matrix.Norms.L2Operator
@@ -341,9 +371,9 @@ theorem isLeast_rankApproximation_l2 (A : Matrix m n 𝕜) (k : ℕ) :
       ((toEuclideanLin A).singularValues k) := by
   refine ⟨⟨truncSVD A k, rank_truncSVD_le A k, (l2_opNorm_sub_truncSVD A k).symm⟩, ?_⟩
   rintro _ ⟨B, hB, rfl⟩
-  have h := (toEuclideanLin A).abs_singularValues_sub_singularValues_le (toEuclideanLin B) k
-  rw [singularValues_toEuclideanLin_eq_zero_of_rank_le hB le_rfl, sub_zero] at h
-  simpa only [l2_opNorm_def, LinearEquiv.trans_apply, map_sub] using (le_abs_self _).trans h
+  have h := (isLeast_rankApproximation_unitarilyInvariantSeminorm
+    (TauCeti.UnitarilyInvariantSeminorm.opNorm 𝕜 _ _) A k).2 ⟨B, hB, rfl⟩
+  rwa [opNorm_toEuclideanLin, opNorm_toEuclideanLin, l2_opNorm_sub_truncSVD] at h
 
 end L2
 
@@ -355,25 +385,13 @@ open scoped Matrix.Norms.Frobenius
 `∑_{i ≥ k} σᵢ²` of the singular values. -/
 theorem frobenius_norm_sub_truncSVD_sq (A : Matrix m n 𝕜) (k : ℕ) :
     ‖A - truncSVD A k‖ ^ 2 = tailSq A k := by
-  rw [← frobenius_toEuclideanLin,
-    TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply (toEuclideanLin A).rightSingularBasis,
-    map_sub, toEuclideanLin_truncSVD, tailSq_def, ← finrank_euclideanSpace (𝕜 := 𝕜)]
-  generalize toEuclideanLin A = T
-  set v := T.rightSingularBasis
-  have hj (j : Fin (finrank 𝕜 (EuclideanSpace 𝕜 n))) :
-      ‖T (v j) - T ((v.spanIndices {i | (i : ℕ) < k}).starProjection (v j))‖ ^ 2 =
-        if k ≤ (j : ℕ) then T.singularValues j ^ 2 else 0 := by
-    rw [v.starProjection_spanIndices_apply_self]
-    by_cases hjk : (j : ℕ) < k
-    · simp [hjk, not_le.2 hjk]
-    · simp [hjk, not_lt.1 hjk, v, T.norm_apply_rightSingularBasis]
-  simp_rw [LinearMap.sub_apply, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hj]
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ if k ≤ i then T.singularValues i ^ 2 else 0),
-    ← Finset.sum_filter]
-  congr 1
-  ext i
-  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-  omega
+  rw [frobenius_norm_sq_eq_sum_sq_singularValues_of_min_le _ (min_le_right _ _), tailSq_def,
+    Finset.sum_Ico_eq_sum_range]
+  simp_rw [singularValues_toEuclideanLin_sub_truncSVD]
+  -- The terms with `k + i ≥ card n` vanish.
+  refine (Finset.sum_subset (Finset.range_mono (Nat.sub_le _ k)) fun i _ hi ↦ ?_).symm
+  rw [Finset.mem_range, not_lt] at hi
+  rw [singularValues_toEuclideanLin_eq_zero_of_min_le A (by omega), sq, zero_mul]
 
 /-- **The Eckart–Young–Mirsky theorem in the Frobenius norm.** The squared tail `∑_{i ≥ k} σᵢ²`
 of the singular values of `A` is the least squared Frobenius distance `‖A - B‖_F²` from `A` to a
@@ -383,16 +401,11 @@ theorem isLeast_rankApproximation_frobenius_sq (A : Matrix m n 𝕜) (k : ℕ) :
     IsLeast {t : ℝ | ∃ B : Matrix m n 𝕜, B.rank ≤ k ∧ t = ‖A - B‖ ^ 2} (tailSq A k) := by
   refine ⟨⟨truncSVD A k, rank_truncSVD_le A k, (frobenius_norm_sub_truncSVD_sq A k).symm⟩, ?_⟩
   rintro _ ⟨B, hB, rfl⟩
-  refine le_trans ?_
-    (sum_sq_singularValues_toEuclideanLin_sub_le_frobenius_norm_sub_sq A B
-      (k := Fintype.card n))
-  rw [tailSq_def, Fin.sum_univ_eq_sum_range (fun i ↦
-    ((toEuclideanLin A).singularValues i - (toEuclideanLin B).singularValues i) ^ 2),
-    Finset.range_eq_Ico]
-  refine (Finset.sum_le_sum_of_subset_of_nonneg (Finset.Ico_subset_Ico_left (Nat.zero_le k))
-    fun _ _ _ ↦ sq_nonneg _).trans_eq' ?_
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [singularValues_toEuclideanLin_eq_zero_of_rank_le hB (Finset.mem_Ico.1 hi).1, sub_zero]
+  have h := (isLeast_rankApproximation_unitarilyInvariantSeminorm
+    (TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 _ _) A k).2 ⟨B, hB, rfl⟩
+  rw [frobenius_toEuclideanLin, frobenius_toEuclideanLin] at h
+  rw [← frobenius_norm_sub_truncSVD_sq]
+  exact pow_le_pow_left₀ (norm_nonneg _) h 2
 
 /-- **The Frobenius error of the projection onto leading left singular vectors.** If the columns
 of `U` are orthonormal, `Uᴴ * U = 1`, and are eigenvectors of `A * Aᴴ` for the first `r` squared
@@ -430,33 +443,5 @@ theorem frobenius_norm_sub_mul_conjTranspose_mul_sq (A : Matrix m n 𝕜) {r : �
     linarith
 
 end Frobenius
-
-section UnitarilyInvariant
-
-/-- The singular values of the truncation error `A - truncSVD A k` are the tail of those of `A`:
-`σᵢ(A - truncSVD A k) = σ_{k+i}(A)`. -/
-theorem singularValues_toEuclideanLin_sub_truncSVD (A : Matrix m n 𝕜) (k i : ℕ) :
-    (toEuclideanLin (A - truncSVD A k)).singularValues i =
-      (toEuclideanLin A).singularValues (k + i) := by
-  rw [map_sub, toEuclideanLin_truncSVD]
-  exact (toEuclideanLin A).singularValues_sub_comp_rightSingularBasis_starProjection k i
-
-/-- **Mirsky's theorem.** For every unitarily invariant seminorm `N` on the linear maps
-`EuclideanSpace 𝕜 n →ₗ[𝕜] EuclideanSpace 𝕜 m`, the least value of `N (A - B)` over the matrices
-`B` of rank at most `k` is attained by the truncated singular value expansion `truncSVD A k`.
-The spectral and Frobenius cases are `isLeast_rankApproximation_l2` and
-`isLeast_rankApproximation_frobenius_sq`. -/
-theorem isLeast_rankApproximation_unitarilyInvariantSeminorm
-    (N : TauCeti.UnitarilyInvariantSeminorm 𝕜 (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m))
-    (A : Matrix m n 𝕜) (k : ℕ) :
-    IsLeast {t : ℝ | ∃ B : Matrix m n 𝕜, B.rank ≤ k ∧ t = N (toEuclideanLin (A - B))}
-      (N (toEuclideanLin (A - truncSVD A k))) := by
-  refine ⟨⟨truncSVD A k, rank_truncSVD_le A k, rfl⟩, ?_⟩
-  rintro _ ⟨B, hB, rfl⟩
-  rw [map_sub toEuclideanLin, map_sub toEuclideanLin, toEuclideanLin_truncSVD]
-  exact N.map_sub_comp_rightSingularBasis_starProjection_le _
-    (by rwa [← rank_eq_finrank_range_toEuclideanLin])
-
-end UnitarilyInvariant
 
 end Matrix
