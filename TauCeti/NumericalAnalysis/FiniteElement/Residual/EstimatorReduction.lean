@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MvPolynomial.Divergence
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Refinement
+public import TauCeti.NumericalAnalysis.FiniteElement.Residual.Estimator
+import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
@@ -28,7 +29,8 @@ residual a posteriori error estimator for the equation `-div(A ∇u) = f` sums t
 
 where `F_{i,a}` is the facet of `K_i` opposite its vertex `a` and
 `[D ∇q]_{i,a} = ⟪D_i ∇q_i - D_j ∇q_j, ν_{i,a}⟫` is the jump of the normal flux to the cell `K_j`
-across it, which is `0` on a boundary facet. An adaptive method marks cells that carry a fixed
+across it, which is `0` on a boundary facet (`TauCeti.SimplicialMesh.residualIndicatorSq` and
+`TauCeti.SimplicialMesh.normalFluxJump`). An adaptive method marks cells that carry a fixed
 fraction of the estimator, refines them, and computes a new discrete function `u_h'` on the refined
 mesh `M'`. The estimator is the square root of `∑_i η_i²`, and the results below are about this sum
 of squares, the squared estimator. This file shows that it then decreases by a fixed factor, up to
@@ -69,8 +71,6 @@ regularity alone only if the facet has two different vertices.
 
 public section
 
-noncomputable section
-
 open MeasureTheory Set MvPolynomial Affine
 open scoped ENNReal RealInnerProductSpace Gradient Matrix
 
@@ -78,39 +78,27 @@ namespace TauCeti.SimplicialMesh
 
 variable {d : ℕ} [NeZero d]
 
-/-! ### The indicator of a polynomial family -/
-
-/-- The size `|K|^(1/d)` of a cell. -/
-local notation "size(" K ")" => volume.real (Affine.Simplex.closedInterior K) ^ (d : ℝ)⁻¹
-
-/-- The divergence of the polynomial flux `B ∇r`. -/
-local notation "divFlux(" B ", " r ", " x ")" =>
-  polynomialEvalₗ (Fin d) (polyDivergence (Matrix.map B C *ᵥ polyGradient r)) x
-
-/-- The jump of the normal flux of the family `q` across the facet of the cell `i` opposite `a`. -/
-local notation "jump(" M ", " D ", " q ", " i ", " a ", " x ")" =>
-  Option.elim (SimplicialMesh.neighbor M i a) 0 fun j ↦
-    ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (D i) (∇ (polynomialEvalₗ (Fin d) (q i)) x) -
-      Matrix.toEuclideanCLM (𝕜 := ℝ) (D j) (∇ (polynomialEvalₗ (Fin d) (q j)) x),
-      Affine.Simplex.facetNormal (SimplicialMesh.cell M i) a⟫
+/-! ### Changing the discrete function on a fixed mesh -/
 
 /-- The scaled facet residual is bounded by the energies of the two adjacent cells. -/
-private theorem exists_rpow_volume_mul_setIntegral_jump_sq_le (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) :
+private theorem exists_cellSize_mul_setIntegral_normalFluxJump_sq_le (hd : 2 ≤ d) (k : ℕ)
+    (σ Lam : ℝ) :
     ∃ A : ℝ, 0 ≤ A ∧ ∀ M : SimplicialMesh d,
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ,
         (∀ i, ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (D i)‖ ≤ Lam) →
       ∀ r : Fin M.numCells → MvPolynomial (Fin d) ℝ, (∀ i, (r i).totalDegree ≤ k) →
-      ∀ i a, size(M.cell i) * (∫ x in ((M.cell i).faceOpposite a).closedInterior,
-          jump(M, D, r, i, a, x) ^ 2 ∂μHE[d - 1]) ≤
+      ∀ i a, (M.cell i).cellSize * (∫ x in ((M.cell i).faceOpposite a).closedInterior,
+          polynomialEvalₗ (Fin d) (M.normalFluxJump D r i a) x ^ 2 ∂μHE[d - 1]) ≤
         (M.neighborFacet i a).elim 0 fun p ↦
           A * (∫ x in (M.cell i).closedInterior, ‖∇ (polynomialEvalₗ (Fin d) (r i)) x‖ ^ 2) +
           A * (∫ x in (M.cell p.1).closedInterior,
             ‖∇ (polynomialEvalₗ (Fin d) (r p.1)) x‖ ^ 2) := by
-  obtain ⟨c, hc, hsize⟩ := Affine.Simplex.exists_rpow_volume_le_mul_cellDiam d
+  obtain ⟨c, hc, hsize⟩ := Affine.Simplex.exists_cellSize_le_and_cellDiam_le d σ
   obtain ⟨B, hB, htr⟩ :=
     exists_cellDiam_mul_setIntegral_inner_toEuclideanCLM_gradient_sq_le d k σ Lam
   refine ⟨2 * (c * ((1 + |σ|) * B)), by positivity, fun M hσ D hD r hr i a ↦ ?_⟩
+  simp only [polynomialEvalₗ_normalFluxJump]
   rw [M.neighbor_def]
   cases hn : M.neighborFacet i a with
   | none => simp
@@ -131,13 +119,13 @@ private theorem exists_rpow_volume_mul_setIntegral_jump_sq_le (hd : 2 ≤ d) (k 
     have hbound (l : Fin M.numCells) (e : Fin (d + 1))
         (hl : ((M.cell l).faceOpposite e).closedInterior = F)
         (hh : (M.cell i).cellDiam ≤ (1 + |σ|) * (M.cell l).cellDiam) :
-        size(M.cell i) * (∫ x in F, g l x ^ 2 ∂μHE[d - 1]) ≤
+        (M.cell i).cellSize * (∫ x in F, g l x ^ 2 ∂μHE[d - 1]) ≤
           c * ((1 + |σ|) * B) * E l := by
       have ht := htr (M.cell l) (hσ l) (D l) (hD l) (r l) (hr l) e ((M.cell i).facetNormal a)
       rw [hl, (M.cell i).norm_facetNormal, one_pow, mul_one] at ht
       calc _ ≤ c * ((1 + |σ|) * (M.cell l).cellDiam) * ∫ x in F, g l x ^ 2 ∂μHE[d - 1] := by
             gcongr
-            exact (hsize _).trans (by gcongr)
+            exact (hsize _).1.trans (by gcongr)
         _ = c * (1 + |σ|) * ((M.cell l).cellDiam * ∫ x in F, g l x ^ 2 ∂μHE[d - 1]) := by ring
         _ ≤ _ := by rw [← mul_assoc c, mul_assoc _ B]; gcongr
     have hdi := (M.cell i).cellDiam_nonneg
@@ -150,95 +138,57 @@ private theorem exists_rpow_volume_mul_setIntegral_jump_sq_le (hd : 2 ≤ d) (k 
       (g := g i) (h := fun x ↦ -g j x) (by simpa using hgint i) (by simpa using hgint j)
     simp only [Real.norm_eq_abs, sq_abs, abs_neg, ← sub_eq_add_neg] at hadd
     simp only [inner_sub_left]
-    linarith [mul_le_mul_of_nonneg_left hadd (by positivity : 0 ≤ size(M.cell i))]
-
-/-- The squared residual indicator of the family `q` for the right-hand side `f` on the cell `i`. -/
-local notation "indicatorSq(" M ", " D ", " f ", " q ", " i ")" =>
-  size(SimplicialMesh.cell M i) ^ 2 *
-      (∫ x in Affine.Simplex.closedInterior (SimplicialMesh.cell M i),
-        (f x + divFlux(D i, q i, x)) ^ 2) +
-    size(SimplicialMesh.cell M i) *
-      ∑ a, ∫ x in Affine.Simplex.closedInterior
-        (Affine.Simplex.faceOpposite (SimplicialMesh.cell M i) a),
-          jump(M, D, q, i, a, x) ^ 2 ∂μHE[d - 1]
-
-/-- The squared residual indicator is nonnegative. -/
-private theorem indicatorSq_nonneg (M : SimplicialMesh d)
-    (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ) (f : EuclideanSpace ℝ (Fin d) → ℝ)
-    (q : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells) :
-    0 ≤ indicatorSq(M, D, f, q, i) :=
-  add_nonneg (mul_nonneg (sq_nonneg _) (integral_nonneg fun _ ↦ sq_nonneg _))
-    (mul_nonneg (Real.rpow_nonneg measureReal_nonneg _)
-      (Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _))
+    linarith [mul_le_mul_of_nonneg_left hadd (M.cell i).cellSize_nonneg]
 
 /-- The residual indicators of a family of polynomials without right-hand side are bounded by its
 broken energy. -/
-private theorem exists_sum_indicatorSq_zero_le (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) :
+private theorem exists_sum_residualIndicatorSq_zero_le (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) :
     ∃ A : ℝ, 0 ≤ A ∧ ∀ M : SimplicialMesh d,
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ,
         (∀ i, ‖Matrix.toEuclideanCLM (𝕜 := ℝ) (D i)‖ ≤ Lam) →
       ∀ r : Fin M.numCells → MvPolynomial (Fin d) ℝ, (∀ i, (r i).totalDegree ≤ k) →
-      ∑ i, (size(M.cell i) ^ 2 * (∫ x in (M.cell i).closedInterior, divFlux(D i, r i, x) ^ 2) +
-        size(M.cell i) * ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-          jump(M, D, r, i, a, x) ^ 2 ∂μHE[d - 1]) ≤
+      ∑ i, M.residualIndicatorSq D r 0 i ≤
         A * ∑ i, ∫ x in (M.cell i).closedInterior,
           ‖∇ (polynomialEvalₗ (Fin d) (r i)) x‖ ^ 2 := by
-  obtain ⟨c, _, hsize⟩ := Affine.Simplex.exists_rpow_volume_le_mul_cellDiam d
+  obtain ⟨c, _, hsize⟩ := Affine.Simplex.exists_cellSize_le_and_cellDiam_le d σ
   obtain ⟨B, hB, hdiv⟩ := exists_sq_cellDiam_mul_setIntegral_polyDivergence_sq_le d k σ Lam
-  obtain ⟨A, hA, hjump⟩ := exists_rpow_volume_mul_setIntegral_jump_sq_le hd k σ Lam
+  obtain ⟨A, hA, hjump⟩ := exists_cellSize_mul_setIntegral_normalFluxJump_sq_le hd k σ Lam
   refine ⟨c ^ 2 * B + 2 * ((d + 1) * A), by positivity, fun M hσ D hD r hr ↦ ?_⟩
   set E : Fin M.numCells → ℝ := fun l ↦
     ∫ x in (M.cell l).closedInterior, ‖∇ (polynomialEvalₗ (Fin d) (r l)) x‖ ^ 2
   have hE (l : Fin M.numCells) : 0 ≤ E l := integral_nonneg fun _ ↦ sq_nonneg _
   have hcell (i : Fin M.numCells) :
-      size(M.cell i) ^ 2 * (∫ x in (M.cell i).closedInterior, divFlux(D i, r i, x) ^ 2) ≤
-        c ^ 2 * B * E i := by
-    calc _ ≤ (c * (M.cell i).cellDiam) ^ 2 *
-          ∫ x in (M.cell i).closedInterior, divFlux(D i, r i, x) ^ 2 := by
-          gcongr
-          exact hsize _
-      _ = c ^ 2 * ((M.cell i).cellDiam ^ 2 *
-          ∫ x in (M.cell i).closedInterior, divFlux(D i, r i, x) ^ 2) := by ring
-      _ ≤ c ^ 2 * (B * E i) :=
-          mul_le_mul_of_nonneg_left (hdiv _ (hσ i) _ (hD i) _ (hr i)) (sq_nonneg c)
-      _ = _ := by ring
-  have hfacet : ∑ i, ∑ a, size(M.cell i) * (∫ x in ((M.cell i).faceOpposite a).closedInterior,
-      jump(M, D, r, i, a, x) ^ 2 ∂μHE[d - 1]) ≤ 2 * ((d + 1) * A) * ∑ i, E i := by
+      (M.cell i).cellSize ^ 2 * (∫ x in (M.cell i).closedInterior, polynomialEvalₗ (Fin d)
+        (polyDivergence ((D i).map C *ᵥ polyGradient (r i))) x ^ 2) ≤ c ^ 2 * B * E i := by
+    have hs := (M.cell i).cellSize_nonneg
+    refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hs (hsize (M.cell i)).1 2)
+      (integral_nonneg fun _ ↦ sq_nonneg _)).trans ?_
+    rw [mul_pow, mul_assoc, mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hdiv _ (hσ i) _ (hD i) _ (hr i)) (sq_nonneg c)
+  have hfacet : ∑ i, ∑ a, (M.cell i).cellSize *
+      (∫ x in ((M.cell i).faceOpposite a).closedInterior,
+        polynomialEvalₗ (Fin d) (M.normalFluxJump D r i a) x ^ 2 ∂μHE[d - 1]) ≤
+      2 * ((d + 1) * A) * ∑ i, E i := by
     refine (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦
       hjump M hσ D hD r hr i a).trans ?_
     refine (M.sum_elim_neighborFacet_add_le fun i ↦ mul_nonneg hA (hE i)).trans_eq ?_
     rw [← Finset.mul_sum]
     ring
+  simp only [residualIndicatorSq_def, Pi.zero_apply, zero_add]
   simp only [Finset.mul_sum] at hfacet ⊢
   rw [Finset.sum_add_distrib]
   refine (add_le_add (Finset.sum_le_sum fun i _ ↦ hcell i) hfacet).trans_eq ?_
   rw [← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
-/-- The jump of the normal flux of a polynomial family is square integrable on the facet. -/
-private theorem memLp_jump (M : SimplicialMesh d) (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ)
-    (q : Fin M.numCells → MvPolynomial (Fin d) ℝ) (i : Fin M.numCells) (a : Fin (d + 1)) :
-    MemLp (fun x ↦ jump(M, D, q, i, a, x)) 2
-      (μHE[d - 1].restrict ((M.cell i).faceOpposite a).closedInterior) := by
-  cases M.neighbor i a with
-  | none => simp
-  | some j =>
-    have h (l : Fin M.numCells) :=
-      ((M.cell i).faceOpposite a).memLp_euclideanHausdorffMeasure_inner_toEuclideanCLM_gradient
-        (q l) (D l) ((M.cell i).facetNormal a) 2
-    simpa only [Option.elim_some, inner_sub_left, Pi.sub_def] using (h i).sub (h j)
-
 /-- **The residual indicators under a change of the discrete function.** For `d ≥ 2`, a degree bound
 `k`, a shape bound `σ` and a coefficient bound `Λ` there is `C ≥ 0` such that, on every mesh with
 `h_K ≤ σ ρ_K`, for cellwise constant coefficients `D_i` with `‖D_i‖ ≤ Λ`, for all families `q`, `q'`
 of polynomials on the cells with `q'_i - q_i` of degree at most `k`, for every `f` that is almost
 everywhere strongly measurable on each cell, and for every `δ > 0`,
-`∑_i η_i(q')² ≤ (1 + δ) ∑_i η_i(q)² + (1 + δ⁻¹) C ∑_i ‖∇(q'_i - q_i)‖²_{L²(K_i)}`. Here
-`η_i(q)² = |K_i|^(2/d) ‖f + div(D_i ∇q_i)‖²_{L²(K_i)}
-  + |K_i|^(1/d) ∑_a ‖[D ∇q]_{i,a}‖²_{L²(F_{i,a})}`
-is the squared residual indicator, with the jump of the normal flux `[D ∇q]_{i,a}` across the facet
-`F_{i,a}` of `K_i` opposite its vertex `a`, which is `0` on a boundary facet. The function `f` need
+`∑_i η_i(q')² ≤ (1 + δ) ∑_i η_i(q)² + (1 + δ⁻¹) C ∑_i ‖∇(q'_i - q_i)‖²_{L²(K_i)}`, where `η_i(q)²` is
+the squared residual indicator `TauCeti.SimplicialMesh.residualIndicatorSq`. The function `f` need
 not be square integrable: `‖f + div(D_i ∇q_i)‖²_{L²(K_i)}` stands for the Bochner integral of the
 square, which is `0` if the residual is not square integrable on `K_i`. That happens for `q` and
 `q'` on the same cells. -/
@@ -251,30 +201,36 @@ theorem exists_sum_residualIndicatorSq_le_add (hd : 2 ≤ d) (k : ℕ) (σ Lam :
         (∀ i, AEStronglyMeasurable f (volume.restrict (M.cell i).closedInterior)) →
       ∀ q q' : Fin M.numCells → MvPolynomial (Fin d) ℝ, (∀ i, (q' i - q i).totalDegree ≤ k) →
       ∀ δ : ℝ, 0 < δ →
-        ∑ i, indicatorSq(M, D, f, q', i) ≤ (1 + δ) * ∑ i, indicatorSq(M, D, f, q, i) +
+        ∑ i, M.residualIndicatorSq D q' f i ≤ (1 + δ) * ∑ i, M.residualIndicatorSq D q f i +
           (1 + δ⁻¹) * (A * ∑ i, ∫ x in (M.cell i).closedInterior,
             ‖∇ (polynomialEvalₗ (Fin d) (q' i - q i)) x‖ ^ 2) := by
-  obtain ⟨A, hA, hres⟩ := exists_sum_indicatorSq_zero_le hd k σ Lam
+  obtain ⟨A, hA, hres⟩ := exists_sum_residualIndicatorSq_zero_le hd k σ Lam
   refine ⟨A, hA, fun M hσ D hD f hf q q' hq δ hδ ↦ ?_⟩
   refine le_trans ?_ (add_le_add le_rfl (mul_le_mul_of_nonneg_left
     (hres M hσ D hD (fun i ↦ q' i - q i) hq) (by positivity)))
   rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  have hcont (p : MvPolynomial (Fin d) ℝ) :
-      MemLp (polynomialEvalₗ (Fin d) p) 2 (volume.restrict (M.cell i).closedInterior) := by
+  have hs := (M.cell i).cellSize_nonneg
+  let g (p : Fin M.numCells → MvPolynomial (Fin d) ℝ) : EuclideanSpace ℝ (Fin d) → ℝ :=
+    polynomialEvalₗ (Fin d) (polyDivergence ((D i).map C *ᵥ polyGradient (p i)))
+  have hg (p) : MemLp (g p) 2 (volume.restrict (M.cell i).closedInterior) := by
     simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
-      (M.cell i).memLp_euclideanHausdorffMeasure_polynomialEvalₗ p 2
-  have hcell := TauCeti.MeasureTheory.integral_norm_add_sq_le ((hf i).add (hcont (polyDivergence
-    ((D i).map C *ᵥ polyGradient (q i)))).aestronglyMeasurable) (hcont (polyDivergence
-      ((D i).map C *ᵥ polyGradient (q' i - q i)))) hδ
+      (M.cell i).memLp_euclideanHausdorffMeasure_polynomialEvalₗ _ 2
+  have hJ (p a) := ((M.cell i).faceOpposite a).memLp_euclideanHausdorffMeasure_polynomialEvalₗ
+    (M.normalFluxJump D p i a) 2
+  have hcell := TauCeti.MeasureTheory.integral_norm_add_sq_le
+    ((hf i).add (hg q).aestronglyMeasurable) (hg fun l ↦ q' l - q l) hδ
   have hfacet (a : Fin (d + 1)) := TauCeti.MeasureTheory.integral_norm_add_sq_le
-    (M.memLp_jump D q i a).aestronglyMeasurable (M.memLp_jump D (fun l ↦ q' l - q l) i a) hδ
-  have hdiv (x : EuclideanSpace ℝ (Fin d)) : f x + divFlux(D i, q i, x) +
-      divFlux(D i, q' i - q i, x) = f x + divFlux(D i, q' i, x) := by
-    simp only [map_sub, Matrix.mulVec_sub, Pi.sub_apply]
+    (hJ q a).aestronglyMeasurable (hJ (fun l ↦ q' l - q l) a) hδ
+  have hdiv (x : EuclideanSpace ℝ (Fin d)) :
+      f x + g q x + g (fun l ↦ q' l - q l) x = f x + g q' x := by
+    simp only [g, map_sub, Matrix.mulVec_sub, Pi.sub_apply]
     ring
-  have hjump (a : Fin (d + 1)) (x : EuclideanSpace ℝ (Fin d)) : jump(M, D, q, i, a, x) +
-      jump(M, D, (fun l ↦ q' l - q l), i, a, x) = jump(M, D, q', i, a, x) := by
+  have hjump (a : Fin (d + 1)) (x : EuclideanSpace ℝ (Fin d)) :
+      polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x +
+        polynomialEvalₗ (Fin d) (M.normalFluxJump D (fun l ↦ q' l - q l) i a) x =
+      polynomialEvalₗ (Fin d) (M.normalFluxJump D q' i a) x := by
+    simp only [polynomialEvalₗ_normalFluxJump]
     cases M.neighbor i a with
     | none => simp
     | some j =>
@@ -286,8 +242,10 @@ theorem exists_sum_residualIndicatorSq_le_add (hd : 2 ≤ d) (k : ℕ) (σ Lam :
   simp only [hjump, Real.norm_eq_abs, sq_abs] at hfacet
   have hsum := Finset.sum_le_sum fun a (_ : a ∈ Finset.univ) ↦ hfacet a
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hsum
+  simp only [residualIndicatorSq_def, Pi.zero_apply, zero_add]
   refine (add_le_add (mul_le_mul_of_nonneg_left hcell (by positivity))
-    (mul_le_mul_of_nonneg_left hsum (by positivity))).trans_eq ?_
+    (mul_le_mul_of_nonneg_left hsum hs)).trans_eq ?_
+  simp only [g]
   ring
 
 /-! ### Refining the mesh for a fixed discrete function -/
@@ -296,23 +254,25 @@ variable {M M' : SimplicialMesh d}
 
 /-- The facet residuals of the subcells of a cell are bounded by those of the cell, for the same
 discrete function. The facets between two subcells contribute nothing. -/
-private theorem IsRefinement.sum_setIntegral_jump_sq_le (h : M.IsRefinement M')
+private theorem IsRefinement.sum_setIntegral_normalFluxJump_sq_le (h : M.IsRefinement M')
     (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ) (q : Fin M.numCells → MvPolynomial (Fin d) ℝ)
     (i : Fin M.numCells) :
     ∑ j with h.parent j = i, ∑ b, (∫ x in ((M'.cell j).faceOpposite b).closedInterior,
-        jump(M', (D ∘ h.parent), (q ∘ h.parent), j, b, x) ^ 2 ∂μHE[d - 1]) ≤
+        polynomialEvalₗ (Fin d) (M'.normalFluxJump (D ∘ h.parent) (q ∘ h.parent) j b) x ^ 2
+          ∂μHE[d - 1]) ≤
       ∑ a, ∫ x in ((M.cell i).faceOpposite a).closedInterior,
-        jump(M, D, q, i, a, x) ^ 2 ∂μHE[d - 1] := by
+        polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x ^ 2 ∂μHE[d - 1] := by
   classical
   let T : Fin M'.numCells × Fin (d + 1) → Fin (d + 1) → ℝ := fun p a ↦
-    ∫ x in ((M'.cell p.1).faceOpposite p.2).closedInterior, jump(M, D, q, i, a, x) ^ 2 ∂μHE[d - 1]
+    ∫ x in ((M'.cell p.1).faceOpposite p.2).closedInterior,
+      polynomialEvalₗ (Fin d) (M.normalFluxJump D q i a) x ^ 2 ∂μHE[d - 1]
   have hT (p a) : 0 ≤ T p a := integral_nonneg fun _ ↦ sq_nonneg _
   let P : Fin M'.numCells × Fin (d + 1) → Fin (d + 1) → Prop := fun p a ↦
     ((M'.cell p.1).faceOpposite p.2).closedInterior ⊆ ((M.cell i).faceOpposite a).closedInterior
   -- A facet of a subcell separates two subcells, or it has the jump of a facet of the cell.
   have hle (p : Fin M'.numCells × Fin (d + 1)) (hp : h.parent p.1 = i) :
-      (∫ x in ((M'.cell p.1).faceOpposite p.2).closedInterior, jump(M', (D ∘ h.parent),
-        (q ∘ h.parent), p.1, p.2, x) ^ 2 ∂μHE[d - 1]) ≤
+      (∫ x in ((M'.cell p.1).faceOpposite p.2).closedInterior, polynomialEvalₗ (Fin d)
+        (M'.normalFluxJump (D ∘ h.parent) (q ∘ h.parent) p.1 p.2) x ^ 2 ∂μHE[d - 1]) ≤
           ∑ a, if P p a then T p a else 0 := by
     subst hp
     have h0 (a : Fin (d + 1)) : 0 ≤ if P p a then T p a else 0 := by
@@ -321,63 +281,60 @@ private theorem IsRefinement.sum_setIntegral_jump_sq_le (h : M.IsRefinement M')
     rcases h.neighbor_eq_some_or_exists_subset_faceOpposite p.1 p.2 with
       ⟨j', hj', hpar⟩ | ⟨a, hF, hν, hn⟩
     · refine le_of_eq_of_le ?_ (Finset.sum_nonneg fun a _ ↦ h0 a)
-      simp [hj', hpar]
+      simp [normalFluxJump_eq_of_neighbor_eq_some _ _ hj', hpar]
     · refine le_of_eq_of_le ?_ (Finset.single_le_sum (fun a _ ↦ h0 a) (Finset.mem_univ a))
       rw [ite_eq_left hF]
-      simp only [T, ← hn, Option.elim_map, Function.comp_def, hν]
+      simp only [T, normalFluxJump_def, ← hn, Option.elim_map, Function.comp_def, hν]
   rw [← Finset.sum_product', ← Finset.filter_product_left, Finset.univ_product_univ]
   refine (Finset.sum_le_sum fun p hp ↦ hle p (Finset.mem_filter.1 hp).2).trans ?_
   rw [Finset.sum_comm]
   refine Finset.sum_le_sum fun a _ ↦ ?_
   rw [← Finset.sum_filter, Finset.filter_filter]
-  exact (h.sum_setIntegral_faceOpposite (M.memLp_jump D q i a).integrable_sq).le
+  exact (h.sum_setIntegral_faceOpposite
+    (((M.cell i).faceOpposite a).memLp_euclideanHausdorffMeasure_polynomialEvalₗ
+      _ 2).integrable_sq).le
 
 /-- The indicators of the subcells of a cell `i` add up to at most `t` times the indicator of `i`,
 if the sizes of the subcells are at most `t` times the size of `i`. -/
-private theorem IsRefinement.sum_indicatorSq_le_mul (h : M.IsRefinement M')
+private theorem IsRefinement.sum_residualIndicatorSq_le_mul (h : M.IsRefinement M')
     (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ) {f : EuclideanSpace ℝ (Fin d) → ℝ}
     (q : Fin M.numCells → MvPolynomial (Fin d) ℝ) {i : Fin M.numCells}
     (hf : MemLp f 2 (volume.restrict (M.cell i).closedInterior)) {t : ℝ}
-    (hsize : ∀ j, h.parent j = i → size(M'.cell j) ≤ t * size(M.cell i)) :
-    ∑ j with h.parent j = i,
-        indicatorSq(M', (D ∘ h.parent), f, (q ∘ h.parent), j) ≤
-      t * indicatorSq(M, D, f, q, i) := by
-  set s := size(M.cell i)
-  have hs : 0 ≤ s := by positivity
-  have hle (j : Fin M'.numCells) (hj : h.parent j = i) : size(M'.cell j) ≤ s :=
-    Real.rpow_le_rpow measureReal_nonneg (measureReal_mono (h.parent_eq_iff.1 hj)
+    (hsize : ∀ j, h.parent j = i → (M'.cell j).cellSize ≤ t * (M.cell i).cellSize) :
+    ∑ j with h.parent j = i, M'.residualIndicatorSq (D ∘ h.parent) (q ∘ h.parent) f j ≤
+      t * M.residualIndicatorSq D q f i := by
+  set s := (M.cell i).cellSize with hsdef
+  have hle (j : Fin M'.numCells) (hj : h.parent j = i) : (M'.cell j).cellSize ≤ s := by
+    rw [hsdef, Affine.Simplex.cellSize_def, Affine.Simplex.cellSize_def]
+    exact Real.rpow_le_rpow measureReal_nonneg (measureReal_mono (h.parent_eq_iff.1 hj)
       (M.cell i).isCompact_closedInterior.measure_lt_top.ne) (by positivity)
   have hts : 0 ≤ t * s := by
     obtain ⟨j, hj⟩ := h.parent_surjective i
-    exact le_trans (by positivity) (hsize j hj)
-  have hdiv : MemLp (fun x ↦ divFlux(D i, q i, x)) 2
-      (volume.restrict (M.cell i).closedInterior) := by
+    exact (M'.cell j).cellSize_nonneg.trans (hsize j hj)
+  set g : EuclideanSpace ℝ (Fin d) → ℝ :=
+    polynomialEvalₗ (Fin d) (polyDivergence ((D i).map C *ᵥ polyGradient (q i))) with hgdef
+  have hg : MemLp g 2 (volume.restrict (M.cell i).closedInterior) := by
     simpa only [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] using
-      (M.cell i).memLp_euclideanHausdorffMeasure_polynomialEvalₗ
-        (polyDivergence ((D i).map C *ᵥ polyGradient (q i))) 2
-  have hG : IntegrableOn (fun x ↦ (f x + divFlux(D i, q i, x)) ^ 2) (M.cell i).closedInterior :=
-    (hf.add hdiv).integrable_sq
-  have hcell := h.sum_setIntegral_closedInterior hG
-  have hfacet := h.sum_setIntegral_jump_sq_le D q i
+      (M.cell i).memLp_euclideanHausdorffMeasure_polynomialEvalₗ _ 2
+  have hcell := h.sum_setIntegral_closedInterior (f := fun x ↦ (f x + g x) ^ 2)
+    (hf.add hg).integrable_sq
+  have hfacet := h.sum_setIntegral_normalFluxJump_sq_le D q i
+  simp only [residualIndicatorSq_def]
   rw [Finset.sum_add_distrib, mul_add]
   refine add_le_add ?_ ?_
   · calc _ ≤ ∑ j with h.parent j = i, t * s ^ 2 *
-          ∫ x in (M'.cell j).closedInterior, (f x + divFlux(D i, q i, x)) ^ 2 := by
+          ∫ x in (M'.cell j).closedInterior, (f x + g x) ^ 2 := by
           refine Finset.sum_le_sum fun j hj ↦ ?_
           obtain rfl := (Finset.mem_filter.1 hj).2
           refine mul_le_mul_of_nonneg_right ?_ (integral_nonneg fun _ ↦ sq_nonneg _)
           rw [sq, sq, ← mul_assoc]
-          exact mul_le_mul (hsize j rfl) (hle j rfl) (by positivity) hts
+          exact mul_le_mul (hsize j rfl) (hle j rfl) (M'.cell j).cellSize_nonneg hts
       _ = _ := by rw [← Finset.mul_sum, hcell]; ring
-  · calc _ ≤ ∑ j with h.parent j = i, t * s * ∑ b,
-          ∫ x in ((M'.cell j).faceOpposite b).closedInterior, jump(M', (D ∘ h.parent),
-            (q ∘ h.parent), j, b, x) ^ 2 ∂μHE[d - 1] := by
-          refine Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_right
-            (hsize j (Finset.mem_filter.1 hj).2)
-            (Finset.sum_nonneg fun b _ ↦ integral_nonneg fun _ ↦ sq_nonneg _)
-      _ ≤ _ := by
-          rw [← Finset.mul_sum, ← mul_assoc]
-          exact mul_le_mul_of_nonneg_left hfacet hts
+  · refine (Finset.sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_right
+      (hsize j (Finset.mem_filter.1 hj).2)
+      (Finset.sum_nonneg fun b _ ↦ integral_nonneg fun _ ↦ sq_nonneg _)).trans ?_
+    rw [← Finset.mul_sum, ← mul_assoc]
+    exact mul_le_mul_of_nonneg_left hfacet hts
 
 /-- **Refinement reduces the residual indicators of a fixed function.** Let `M'` be a refinement of
 `M`, let `S` be a set of marked cells of `M`, and let every cell of `M'` in a marked cell `K_i` have
@@ -394,9 +351,9 @@ theorem IsRefinement.sum_residualIndicatorSq_le (h : M.IsRefinement M')
     (D : Fin M.numCells → Matrix (Fin d) (Fin d) ℝ) {f : EuclideanSpace ℝ (Fin d) → ℝ}
     (hf : ∀ i, MemLp f 2 (volume.restrict (M.cell i).closedInterior))
     (q : Fin M.numCells → MvPolynomial (Fin d) ℝ) :
-    ∑ j, indicatorSq(M', (D ∘ h.parent), f, (q ∘ h.parent), j) ≤
-      ∑ i, indicatorSq(M, D, f, q, i) -
-        (1 - κ ^ (d : ℝ)⁻¹) * ∑ i ∈ S, indicatorSq(M, D, f, q, i) := by
+    ∑ j, M'.residualIndicatorSq (D ∘ h.parent) (q ∘ h.parent) f j ≤
+      ∑ i, M.residualIndicatorSq D q f i -
+        (1 - κ ^ (d : ℝ)⁻¹) * ∑ i ∈ S, M.residualIndicatorSq D q f i := by
   classical
   have hd : (0 : ℝ) ≤ (d : ℝ)⁻¹ := by positivity
   -- A marked cell has a subcell, so its volume ratio is nonnegative.
@@ -406,9 +363,10 @@ theorem IsRefinement.sum_residualIndicatorSq_le (h : M.IsRefinement M')
       (ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
         ((M.cell _).interior_closedInterior_nonempty finrank_euclideanSpace_fin)).ne'
           (M.cell _).isCompact_closedInterior.measure_lt_top.ne)
-  have hstep (i : Fin M.numCells) := h.sum_indicatorSq_le_mul D q (hf i)
+  have hstep (i : Fin M.numCells) := h.sum_residualIndicatorSq_le_mul D q (hf i)
     (t := if i ∈ S then κ ^ (d : ℝ)⁻¹ else 1) fun j hj ↦ by
       subst hj
+      rw [Affine.Simplex.cellSize_def, Affine.Simplex.cellSize_def]
       split_ifs with hi
       · rw [← Real.mul_rpow (hκ hi) measureReal_nonneg]
         exact Real.rpow_le_rpow measureReal_nonneg (hS j hi) hd
@@ -432,9 +390,8 @@ constant matrix `D_i` on each cell of `M`, with `‖D_i‖ ≤ Λ`, let `f` be s
 cell, and let `u_h`, `u_h' ∈ H¹(Ω)` be piecewise polynomials on `M` and `M'`, given by families `q`
 and `q'`, whose difference has degree at most `k` on every cell of `M'`. Then
 `∑_j η'_j(u_h')² ≤ ϱ ∑_i η_i(u_h)² + C ‖∇(u_h' - u_h)‖²_{L²(Ω)}`, where
-`η_i(u_h)² = |K_i|^(2/d) ‖f + div(D_i ∇q_i)‖²_{L²(K_i)}
-  + |K_i|^(1/d) ∑_a ‖[D ∇q]_{i,a}‖²_{L²(F_{i,a})}`
-is the squared residual indicator, and `η'_j` is the indicator on `M'`. -/
+`η_i(u_h)²` is the squared residual indicator `TauCeti.SimplicialMesh.residualIndicatorSq` of `q`,
+and `η'_j` is the indicator on `M'`. -/
 theorem exists_estimator_reduction (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) {θ κ : ℝ} (hθ : θ ≠ 0)
     (hκ : κ < 1) :
     ∃ ϱ A : ℝ, 0 ≤ ϱ ∧ ϱ < 1 ∧ 0 ≤ A ∧ ∀ {M M' : SimplicialMesh d} (h : M.IsRefinement M'),
@@ -454,9 +411,9 @@ theorem exists_estimator_reduction (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) {θ �
       ∀ S : Finset (Fin M.numCells),
         (∀ j, h.parent j ∈ S → volume.real (M'.cell j).closedInterior ≤
           κ * volume.real (M.cell (h.parent j)).closedInterior) →
-        θ ^ 2 * ∑ i, indicatorSq(M, D, f, q, i) ≤ ∑ i ∈ S, indicatorSq(M, D, f, q, i) →
-        ∑ j, indicatorSq(M', (D ∘ h.parent), f, q', j) ≤
-          ϱ * ∑ i, indicatorSq(M, D, f, q, i) + A * ‖W1p.gradient (uh' - uh)‖ ^ 2 := by
+        θ ^ 2 * ∑ i, M.residualIndicatorSq D q f i ≤ ∑ i ∈ S, M.residualIndicatorSq D q f i →
+        ∑ j, M'.residualIndicatorSq (D ∘ h.parent) q' f j ≤
+          ϱ * ∑ i, M.residualIndicatorSq D q f i + A * ‖W1p.gradient (uh' - uh)‖ ^ 2 := by
   obtain ⟨A, hA, hpert⟩ := exists_sum_residualIndicatorSq_le_add hd k σ Lam
   -- Refinement gains the factor `1 - l`, and the perturbation with `δ = l` costs `1 + l`.
   set κ₀ := max κ 0
@@ -471,8 +428,8 @@ theorem exists_estimator_reduction (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) {θ �
     (mul_le_mul (sub_le_self 1 hκd0) (min_le_right _ _) hm.le zero_le_one).trans_eq (one_mul 1)
   refine ⟨(1 + l) * (1 - l), (1 + l⁻¹) * A, by nlinarith, by nlinarith, by positivity, ?_⟩
   intro M M' h hσ D hD f hf q q' hq uh uh' huh huh' S hS hmark
-  set H := ∑ i, indicatorSq(M, D, f, q, i)
-  have hH : 0 ≤ H := Finset.sum_nonneg fun i _ ↦ indicatorSq_nonneg M D f q i
+  set H := ∑ i, M.residualIndicatorSq D q f i
+  have hH : 0 ≤ H := Finset.sum_nonneg fun i _ ↦ M.residualIndicatorSq_nonneg D q f i
   have hsub (j : Fin M'.numCells) := h.closedInterior_subset_parent j
   have hred := h.sum_residualIndicatorSq_le (κ := κ₀) (fun j hj ↦ (hS j hj).trans
     (mul_le_mul_of_nonneg_right (le_max_left _ _) measureReal_nonneg)) D hf q
@@ -487,7 +444,7 @@ theorem exists_estimator_reduction (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) {θ �
       ae_restrict_of_ae_restrict_of_subset (hsub j) (huh _)] with x hx hx' hx''
     rw [hx, Pi.sub_apply, hx', hx'', map_sub, Pi.sub_apply, Function.comp_apply]
   rw [← M'.norm_gradient_sq_eq_sum_of_ae_eq_polynomialEvalₗ hval] at hdiff
-  have hmin : min (θ ^ 2) 1 * H ≤ ∑ i ∈ S, indicatorSq(M, D, f, q, i) :=
+  have hmin : min (θ ^ 2) 1 * H ≤ ∑ i ∈ S, M.residualIndicatorSq D q f i :=
     (mul_le_mul_of_nonneg_right (min_le_left _ _) hH).trans hmark
   have hmarked := mul_le_mul_of_nonneg_left hmin (sub_nonneg.2 hκd.le)
   rw [← mul_assoc] at hmarked

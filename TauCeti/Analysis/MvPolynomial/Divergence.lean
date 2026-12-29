@@ -31,6 +31,8 @@ evaluation of the formal divergence `polyDivergence v = ∑ₗ ∂ₗ vₗ`.
   are polynomials of degree at most `deg q - 1`.
 * `TauCeti.sq_polynomialEvalₗ_polyDivergence_le`: the square of the divergence is bounded by the
   squared derivatives of the components.
+* `TauCeti.polynomialEvalₗ_polyDivergence_mem_polynomialsDegLE`: the divergence of a field of
+  degree at most `k` has degree at most `k - 1`.
 -/
 
 public section
@@ -91,5 +93,14 @@ theorem sq_polynomialEvalₗ_polyDivergence_le (v : ι → MvPolynomial ι ℝ) 
   refine ((fderiv ℝ (polynomialEvalₗ ι (v l)) x).le_opNorm
     (EuclideanSpace.single l 1)).trans_eq ?_
   simp
+
+/-- The divergence of a polynomial field of total degree at most `k` evaluates to a polynomial
+function of degree at most `k - 1`. -/
+theorem polynomialEvalₗ_polyDivergence_mem_polynomialsDegLE {k : ℕ} {v : ι → MvPolynomial ι ℝ}
+    (hv : v ∈ polyFieldsTotalDegreeLE ι ℝ k) :
+    polynomialEvalₗ ι (polyDivergence v) ∈ polynomialsDegLE ι (k - 1) := by
+  rw [polynomialEvalₗ_mem_polynomialsDegLE_iff, ← mem_restrictTotalDegree]
+  exact map_polyDivergence_polyFieldsTotalDegreeLE _
+    ⟨v, polyFieldsTotalDegreeLE_mono (by omega) hv, rfl⟩
 
 end TauCeti

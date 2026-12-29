@@ -6,18 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Operator.BallBound
-import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Integral.FullSimplex
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -45,6 +50,8 @@ cell. This file collects the facts with which estimates are transferred between 
   `∫_K g = |det J_K| ∫_K̂ g ∘ F_K` (`Affine.Simplex.setIntegral_closedInterior_eq`), with the lower
   bound `∫_K λₐ λ_b ≥ m |K|` for products of barycentric coordinates, where `m > 0` depends only on
   `n` (`Affine.Simplex.exists_mul_volume_le_setIntegral_coord_mul_coord`);
+* the change of variables for surface integrals over a simplex of any codimension
+  (`Affine.Simplex.setIntegral_euclideanHausdorffMeasure_closedInterior`);
 * the comparison of iterated derivatives, `‖Dⁱ(v ∘ F_K)(x)‖ ≤ ‖J_K‖ⁱ ‖Dⁱ v (F_K x)‖` and
   `‖Dⁱ v (F_K x)‖ ≤ ‖J_K⁻¹‖ⁱ ‖Dⁱ(v ∘ F_K)(x)‖`, for every function `v`.
 
@@ -55,9 +62,10 @@ and `|det J_K| ≈ h_Kⁿ`, with constants depending only on `n` and `σ`
 `Affine.Simplex.inv_abs_det_cellJacobian_le`). The values of a linear map on spanning edges of the
 cell then control `h_K` times its norm
 (`Affine.Simplex.exists_sq_cellDiam_mul_sq_opNorm_le_mul_sum_sq`). This is how local estimates
-on the reference simplex become estimates on a cell with explicit powers of `h_K`. Without shape
-regularity, `|K| ^ (1 / n)` is at most a constant times `h_K`
-(`Affine.Simplex.exists_rpow_volume_le_mul_cellDiam`).
+on the reference simplex become estimates on a cell with explicit powers of `h_K`.
+
+The size `|K| ^ (1 / n)` of a cell (`Affine.Simplex.cellSize`) is then comparable to its diameter
+(`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`).
 
 ## References
 
@@ -436,6 +444,13 @@ theorem setIntegral_closedInterior_eq {G : Type*} [NormedAddCommGroup G] [Normed
   exact LinearMap.integral_image_affine (K.cellJacobian.toLinearEquiv : _ →ₗ[ℝ] _) (K.points 0) g
     (fullSimplex n) volume
 
+/-- The volume of a cell is `|det J_K|` times the volume of the reference simplex. -/
+theorem measureReal_closedInterior_eq :
+    volume.real K.closedInterior =
+      |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n)).det| *
+        volume.real (fullSimplex n) := by
+  simpa using K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
+
 /-- The integral over a cell of a product of two barycentric coordinates is at least a multiple of
 the volume of the cell, with a positive factor depending only on the dimension. -/
 theorem exists_mul_volume_le_setIntegral_coord_mul_coord (n : ℕ) :
@@ -474,12 +489,9 @@ theorem exists_mul_volume_le_setIntegral_coord_mul_coord (n : ℕ) :
       exact mul_pos (this a) (this b))
   obtain ⟨p, -, hp⟩ := Finset.exists_min_image (Finset.univ : Finset (Fin (n + 1) × Fin (n + 1)))
     (fun p ↦ I p.1 p.2) Finset.univ_nonempty
-  have hV : 0 < volume.real (fullSimplex n) := by
-    simpa using hpos (continuous_const (y := (1 : ℝ))) (fun _ _ ↦ zero_le_one) fun _ _ ↦ one_pos
+  have hV := volume_real_fullSimplex_pos n
   refine ⟨I p.1 p.2 / volume.real (fullSimplex n), div_pos (hI _ _) hV, fun K hK a b ↦ ?_⟩
-  have h1 := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
-  simp only [setIntegral_const, smul_eq_mul, mul_one] at h1
-  rw [K.setIntegral_closedInterior_eq, h1, smul_eq_mul]
+  rw [K.setIntegral_closedInterior_eq, K.measureReal_closedInterior_eq, smul_eq_mul]
   simp only [K.coord_cellMap hK]
   calc _ = |K.cellJacobian.toContinuousLinearMap.det| * I p.1 p.2 := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left (hp (a, b) (Finset.mem_univ _)) (abs_nonneg _)
@@ -513,23 +525,84 @@ theorem norm_iteratedFDeriv_le_pow_mul_norm_iteratedFDeriv_comp_cellMap
   rwa [K.comp_cellJacobian_eq_comp_cellMap, iteratedFDeriv_comp_add_right,
     ← cellMap_eq_cellJacobian_add] at h
 
-/-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, is bounded by a constant
-depending only on `n` times its diameter. -/
-theorem exists_rpow_volume_le_mul_cellDiam (n : ℕ) [NeZero n] :
+/-- The size `|K| ^ (1 / n)` of an `n`-simplex `K` of `ℝⁿ`. Under shape regularity it is comparable
+to the diameter (`Affine.Simplex.exists_cellSize_le_and_cellDiam_le`); unlike the diameter, it is
+divided by `2 ^ (1 / n)` by every bisection of the cell. -/
+noncomputable def cellSize : ℝ :=
+  volume.real K.closedInterior ^ (n : ℝ)⁻¹
+
+theorem cellSize_def : K.cellSize = volume.real K.closedInterior ^ (n : ℝ)⁻¹ :=
+  (rfl)
+
+/-- The size of a cell is positive. -/
+theorem cellSize_pos : 0 < K.cellSize := by
+  refine Real.rpow_pos_of_pos ?_ _
+  rw [measureReal_closedInterior_eq]
+  exact mul_pos K.abs_det_cellJacobian_pos (volume_real_fullSimplex_pos n)
+
+/-- The size of a cell is nonnegative. -/
+theorem cellSize_nonneg : 0 ≤ K.cellSize :=
+  K.cellSize_pos.le
+
+/-- The `n`-th power of the size of an `n`-simplex of `ℝⁿ` is its volume. -/
+@[simp]
+theorem cellSize_pow : K.cellSize ^ n = volume.real K.closedInterior := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · -- In dimension zero the simplex is the whole space, a point of volume one.
+    simp [volume_euclideanSpace_eq_dirac, Subsingleton.elim (K.points 0) 0]
+  · exact Real.rpow_inv_natCast_pow measureReal_nonneg hn.ne'
+
+/-- **Size and diameter of a cell are comparable.** For every real `σ` there is `C ≥ 0` such that
+every `n`-simplex `K` of `ℝⁿ`, `n ≥ 1`, satisfies `|K| ^ (1 / n) ≤ C h_K`, and also
+`h_K ≤ C |K| ^ (1 / n)` if `h_K ≤ σ ρ_K`. -/
+theorem exists_cellSize_le_and_cellDiam_le (n : ℕ) [NeZero n] (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ K : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n,
-      volume.real K.closedInterior ^ (n : ℝ)⁻¹ ≤ C * K.cellDiam := by
-  refine ⟨volume.real (fullSimplex n) ^ (n : ℝ)⁻¹ * n, by positivity, fun K ↦ ?_⟩
-  have hvol := K.setIntegral_closedInterior_eq fun _ ↦ (1 : ℝ)
-  simp only [setIntegral_const, smul_eq_mul, mul_one] at hvol
-  have hd := K.cellDiam_nonneg
-  calc volume.real K.closedInterior ^ (n : ℝ)⁻¹
-      ≤ ((n * K.cellDiam) ^ n * volume.real (fullSimplex n)) ^ (n : ℝ)⁻¹ := by
-        rw [hvol]
-        gcongr
-        exact K.abs_det_cellJacobian_le
-    _ = _ := by
-        rw [Real.mul_rpow (by positivity) measureReal_nonneg,
-          Real.pow_rpow_inv_natCast (by positivity) (NeZero.ne n)]
-        ring
+      K.cellSize ≤ C * K.cellDiam ∧
+        (K.cellDiam ≤ σ * K.cellInball → K.cellDiam ≤ C * K.cellSize) := by
+  have hn : n ≠ 0 := NeZero.ne n
+  set V := volume.real (fullSimplex n)
+  have hV : 0 < V := volume_real_fullSimplex_pos n
+  -- The `n`-th root `t` of the volume of the reference simplex.
+  set t := V ^ (n : ℝ)⁻¹
+  have _ : 0 < t := Real.rpow_pos_of_pos hV _
+  have htn : t ^ n = V := Real.rpow_inv_natCast_pow hV.le hn
+  set c := 4 * diam (fullSimplex n) * |σ|
+  have _ : 0 ≤ c := by positivity [diam_nonneg (s := fullSimplex n)]
+  refine ⟨max (n * t) (c / t), by positivity, fun K ↦ ⟨?_, fun hK ↦ ?_⟩⟩
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) K.cellDiam_nonneg)
+    refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellDiam_nonneg]) ?_
+    rw [cellSize_pow, measureReal_closedInterior_eq, mul_right_comm, mul_pow, htn]
+    exact mul_le_mul_of_nonneg_right K.abs_det_cellJacobian_le hV.le
+  · refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_right _ _) K.cellSize_nonneg)
+    refine le_of_pow_le_pow_left₀ hn (by positivity [K.cellSize_nonneg]) ?_
+    have h := K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
+    rw [← abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)] at h
+    have hvol : volume.real K.closedInterior = |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ]
+        EuclideanSpace ℝ (Fin n)).det| * V := K.measureReal_closedInterior_eq
+    -- The volume `V` of the reference simplex cancels.
+    calc K.cellDiam ^ n ≤ c ^ n * |(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ]
+          EuclideanSpace ℝ (Fin n)).det| := h
+      _ = (c / t * K.cellSize) ^ n := by
+        rw [mul_pow (c / t), div_pow c, htn, cellSize_pow, hvol]
+        field_simp
+
+/-- **Change of variables from the reference simplex**, for surface integrals: the integral over a
+closed `n`-simplex in a finite-dimensional inner product space is the Jacobian of the map from the
+reference simplex times the integral of the composition. -/
+theorem setIntegral_euclideanHausdorffMeasure_closedInterior {V G : Type*}
+    [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V]
+    [BorelSpace V] [NormedAddCommGroup G] [NormedSpace ℝ G] (K : Simplex ℝ V n) (g : V → G) :
+    ∫ x in K.closedInterior, g x ∂μHE[n] =
+      K.cellMap.linear.normDet • ∫ x in fullSimplex n, g (K.cellMap x) := by
+  obtain ⟨L, hL⟩ := K.cellMap.lipschitzWith_of_finiteDimensional
+  let F : EuclideanSpace ℝ (Fin n) →ᴬ[ℝ] V :=
+    ⟨K.cellMap, K.cellMap.continuous_of_finiteDimensional⟩
+  have hderiv (x : EuclideanSpace ℝ (Fin n)) :
+      (fderiv ℝ K.cellMap x).toLinearMap.normDet = K.cellMap.linear.normDet :=
+    congrArg (fun T ↦ T.toLinearMap.normDet) (F.fderiv (x := x))
+  have h := hL.integral_image_eq_integral_normDet_fderiv_smul
+    (isClosed_fullSimplex n).measurableSet K.cellMap_injective.injOn g
+  simpa only [finrank_euclideanSpace_fin, K.cellMap_image_fullSimplex, hderiv,
+    integral_smul] using h
 
 end Affine.Simplex

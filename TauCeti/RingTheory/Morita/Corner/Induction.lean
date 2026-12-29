@@ -52,6 +52,8 @@ non-unital homomorphisms. For `e = 1` it recovers extension of scalars
 
 ## Main results
 
+* `IsIdempotentElem.Induction.includeRight_bijective`: when `φ` is bijective, `n ↦ e ⊗ n`
+  identifies `N` with the corner of `Be ⊗_A N`.
 * `IsIdempotentElem.Induction.finite` and `IsIdempotentElem.Induction.projective`: induction
   preserves finitely generated modules and projective modules. Projectivity follows by lifting
   maps through surjections on corners and applying the universal property of induction.
@@ -291,15 +293,9 @@ def includeRight : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (he.Induction 
 theorem coe_includeRight_apply (n : N) : (includeRight he φ N n : he.Induction φ N) =
     tmul he φ 1 n := (rfl)
 
-/-- The unit of induction along a surjection onto a corner is surjective. -/
-theorem includeRight_surjective (hφ : Function.Surjective φ) :
-    Function.Surjective (includeRight he φ N) := by
-  rintro ⟨x, hx⟩
-  suffices ∃ n : N, tmul he φ 1 n = e • x by
-    obtain ⟨n, hn⟩ := this
-    refine ⟨n, Subtype.ext ?_⟩
-    rw [coe_includeRight_apply, hn, he.smul_eq_self_of_mem_smul_top hx]
-  clear hx
+/-- When `φ` is surjective, every multiple `e • x` in `Be ⊗_A N` is of the form `e ⊗ n`. -/
+theorem exists_tmul_one_eq_smul (hφ : Function.Surjective φ) (x : he.Induction φ N) :
+    ∃ n : N, tmul he φ 1 n = e • x := by
   induction x using induction_on with
   | tmul b n =>
     obtain ⟨a, ha⟩ := hφ (he.compress b)
@@ -308,6 +304,14 @@ theorem includeRight_surjective (hφ : Function.Surjective φ) :
     obtain ⟨m, hm⟩ := hx
     obtain ⟨n, hn⟩ := hy
     exact ⟨m + n, by rw [tmul_add, hm, hn, smul_add]⟩
+
+/-- The unit of induction along a surjection onto a corner is surjective. -/
+theorem includeRight_surjective (hφ : Function.Surjective φ) :
+    Function.Surjective (includeRight he φ N) := by
+  rintro ⟨x, hx⟩
+  obtain ⟨n, hn⟩ := exists_tmul_one_eq_smul hφ x
+  refine ⟨n, Subtype.ext ?_⟩
+  rw [coe_includeRight_apply, hn, he.smul_eq_self_of_mem_smul_top hx]
 
 /-- The balanced biadditive map `(x, n) ↦ x • g n` attached to a `φ`-semilinear map `g`. -/
 private def liftAux (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q))) :
@@ -368,6 +372,33 @@ theorem liftEquiv_apply (g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ Q)))
 @[simp]
 theorem coe_liftEquiv_symm_apply (f : he.Induction φ N →ₗ[B] Q) (n : N) :
     (liftEquiv.symm f n : Q) = f (tmul he φ 1 n) := (rfl)
+
+/-- When `φ` is bijective, the unit `n ↦ e ⊗ n` into the corner of `Be ⊗_A N` is injective. -/
+theorem includeRight_injective (hφ : Function.Bijective φ) :
+    Function.Injective (includeRight he φ N) := by
+  -- Map `Be ⊗_A N` to the module coinduced from `N`, whose corner is also `N`.
+  let ψ : A ≃+* he.Corner := RingEquiv.ofBijective φ hφ
+  let _ : Module he.Corner N := Module.compHom N (ψ.symm : he.Corner →+* A)
+  -- The corner ring acts on `N` through `ψ.symm`, by definition of `Module.compHom`.
+  have hsmul (c : he.Corner) (n : N) : c • n = ψ.symm c • n := rfl
+  have hφsmul (a : A) (n : N) : φ a • n = a • n := by
+    rw [hsmul, ← RingEquiv.ofBijective_apply φ hφ, ψ.symm_apply_apply]
+  let g : N →ₛₗ[φ] ↥(e • (⊤ : Submodule ℤ (↥(e • (⊤ : Submodule ℤ B)) →ₗ[he.Corner] N))) :=
+    { toFun n := (he.smulTopCoindEquiv N).symm n
+      map_add' m n := _root_.map_add _ m n
+      map_smul' a n := by rw [← map_smul, hφsmul] }
+  -- The underlying function of `g` is the inverse of evaluation at `e`.
+  have hg (n : N) : g n = (he.smulTopCoindEquiv N).symm n := rfl
+  intro m n h
+  have h' : lift g (tmul he φ 1 m) = lift g (tmul he φ 1 n) := by
+    rw [← coe_includeRight_apply, h, coe_includeRight_apply]
+  rw [lift_tmul, lift_tmul, one_smul, one_smul, hg, hg] at h'
+  exact (he.smulTopCoindEquiv N).symm.injective (Subtype.ext h')
+
+/-- **The corner of `Be ⊗_A N` is `N`**, through `n ↦ e ⊗ n`, when `φ` is bijective. -/
+theorem includeRight_bijective (hφ : Function.Bijective φ) :
+    Function.Bijective (includeRight he φ N) :=
+  ⟨includeRight_injective hφ, includeRight_surjective hφ.2⟩
 
 section Map
 
