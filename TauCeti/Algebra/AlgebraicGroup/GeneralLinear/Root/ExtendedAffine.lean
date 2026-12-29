@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.ExtendedAffine
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.AlcoveShift
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NewtonPoint
@@ -351,6 +351,14 @@ theorem iwahoriWeylLift_apply (u : kˣ)
         permutationGL g.right := by
   rw [← iwahoriWeylLift_inl, ← iwahoriWeylLift_inr u, ← map_mul,
     SemidirectProduct.inl_left_mul_inr_right]
+
+/-- The standard lift of an Iwahori–Weyl element is a monomial matrix. -/
+@[simp]
+theorem _root_.Units.iwahoriWeylLift_mem_monomialGL {n : ℕ} (u : kˣ)
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)) :
+    iwahoriWeylLift u w ∈ monomialGL k n := by
+  rw [iwahoriWeylLift_apply]
+  exact diagGL_mul_permutationGL_mem_monomialGL _ _
 
 /-- Conjugation by the lift of `(a, σ)` moves the entry of a matrix at `(σ⁻¹ i, σ⁻¹ j)` to the
 position `(i, j)` and multiplies it by `u ^ (a j - a i)`. -/

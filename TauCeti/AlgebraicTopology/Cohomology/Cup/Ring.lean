@@ -106,6 +106,13 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   cohomology ring, `of i aⁱ = (of 1 a)ⁱ`.
 * `TopCat.singularCohomologyPow_smul`, `TopCat.singularCohomologyPow_neg`: `(c • a)ᵈ = cᵈ • aᵈ`
   and `(-a)ᵈ = (-1)ᵈ • aᵈ`.
+* `TopCat.singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul`,
+  `TopCat.singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul`: if `f^* a' = -a`, then
+  `f^*(a'ᵈ) = (-1)ᵈ • aᵈ` and `⟨a'ᵈ, f_* z⟩ = (-1)ᵈ • ⟨aᵈ, z⟩`.
+* `TopCat.smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul`,
+  `TopCat.singularKronecker_singularCohomologyPow_ne_zero_iff`: if moreover `f_* z = ε • z'`, then
+  `ε • ⟨a'ᵈ, z'⟩ = (-1)ᵈ • ⟨aᵈ, z⟩`, and for `ε` regular on `k` one pairing vanishes exactly when
+  the other does.
 
 ## References
 
@@ -118,7 +125,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory DirectSum
+open CategoryTheory MonoidalCategory DirectSum AlgebraicTopology
 
 universe w
 
@@ -737,6 +744,73 @@ theorem singularCohomologyPow_neg {m : ℕ}
     (h : d * m = n) :
     singularCohomologyPow (-a) d h = (-1 : k) ^ d • singularCohomologyPow a d h := by
   rw [← singularCohomologyPow_smul, neg_one_smul]
+
+/-- **Cup powers of a class that pulls back to a negative**: if `f^* a' = -a`, then
+`f^*(a'ᵈ) = (-1)ᵈ • aᵈ`. -/
+theorem singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n) :
+    TopCat.singularCohomologyMap f n (singularCohomologyPow a' d hn) =
+      (-1 : ℤ) ^ d • singularCohomologyPow a d hn := by
+  rw [singularCohomologyMap_singularCohomologyPow, h, singularCohomologyPow_neg,
+    ← Int.cast_smul_eq_zsmul k, Int.cast_pow, Int.cast_neg, Int.cast_one]
+
+/-- **Pairings of cup powers of a class that pulls back to a negative**: if `f^* a' = -a`, then
+`⟨a'ᵈ, f_* z⟩ = (-1)ᵈ • ⟨aᵈ, z⟩` for every homology class `z` of degree `n = d * m`. -/
+theorem singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n)
+    (z : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X) :
+    (Y.singularKronecker k n (singularCohomologyPow a' d hn)).hom
+        ((((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map f).hom
+          z) =
+      (-1 : ℤ) ^ d • (X.singularKronecker k n (singularCohomologyPow a d hn)).hom z := by
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← singularKronecker_naturality,
+    singularCohomologyMap_singularCohomologyPow_eq_neg_one_pow_smul h, map_zsmul,
+    ModuleCat.hom_zsmul, LinearMap.smul_apply]
+
+/-- **Comparison of the pairings of cup powers**: if `f^* a' = -a` and homology classes `z` and
+`z'` of degree `n = d * m` satisfy `f_* z = ε • z'`, then `ε • ⟨a'ᵈ, z'⟩ = (-1)ᵈ • ⟨aᵈ, z⟩`. For
+fundamental classes of compact oriented manifolds with `Y` preconnected, `ε` is the degree of `f`
+(`TauCeti.HomologicalOrientation.map_fundamentalClassOver_eq_degree_smul`). -/
+theorem smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n) {ε : ℤ}
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X}
+    {z' : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj Y}
+    (hz : (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map f).hom
+      z = ε • z') :
+    ε • (Y.singularKronecker k n (singularCohomologyPow a' d hn)).hom z' =
+      (-1 : ℤ) ^ d • (X.singularKronecker k n (singularCohomologyPow a d hn)).hom z := by
+  rw [← map_zsmul, ← hz, singularKronecker_singularCohomologyPow_map_eq_neg_one_pow_smul h]
+
+/-- **Nonvanishing of the pairings of cup powers**: if `f^* a' = -a` and homology classes `z` and
+`z'` of degree `n = d * m` satisfy `f_* z = ε • z'`, where multiplication by the integer `ε` is
+injective on `k` (for `k = ℤ`, where `ε ≠ 0`), then `⟨a'ᵈ, z'⟩ ≠ 0` if and only if
+`⟨aᵈ, z⟩ ≠ 0`. -/
+theorem singularKronecker_singularCohomologyPow_ne_zero_iff {f : X ⟶ Y} {m : ℕ}
+    {a' : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    {a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) m}
+    (h : TopCat.singularCohomologyMap f m a' = -a) (d : ℕ) {n : ℕ} (hn : d * m = n) {ε : ℤ}
+    (hε : IsSMulRegular k ε)
+    {z : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X}
+    {z' : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj Y}
+    (hz : (((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map f).hom
+      z = ε • z') :
+    (Y.singularKronecker k n (singularCohomologyPow a' d hn)).hom z' ≠ 0 ↔
+      (X.singularKronecker k n (singularCohomologyPow a d hn)).hom z ≠ 0 := by
+  -- Both sides of the pairing formula are regular integer multiples of one of the two pairings.
+  -- The pairings take values in `𝟙_ (ModuleCat k)`, which is `ModuleCat.of k k` by definition, with
+  -- the same action of `ℤ`, so `hε` applies to them.
+  have hε' : IsSMulRegular (𝟙_ (ModuleCat.{w} k) : ModuleCat.{w} k) ε := hε
+  have hd : IsSMulRegular (𝟙_ (ModuleCat.{w} k) : ModuleCat.{w} k) ((-1 : ℤ) ^ d) :=
+    (isUnit_one.neg.pow d).isSMulRegular _
+  have hεd := smul_singularKronecker_singularCohomologyPow_eq_neg_one_pow_smul h d hn hz
+  exact (hε'.ne_iff' (smul_zero ε)).symm.trans
+    (hεd.congr_left.not.trans (hd.ne_iff' (smul_zero _)))
 
 end Pow
 

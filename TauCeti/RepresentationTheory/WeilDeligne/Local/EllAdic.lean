@@ -85,11 +85,7 @@ theorem exists_hasExpMonodromy_weilGroup (hρ : ∀ v, Continuous (ρ · v)) :
   have hc := isOpenEmbedding_inertiaToWeil K
   obtain ⟨N, hN⟩ := exists_hasExpMonodromy_of_semiconjBy hℓ T (ρ := ρ.comp (inertiaToWeil K))
     (fun v ↦ (hρ v).comp hc.continuous) (weilDegree_eq_ofAdd_one_iff.1 hΦ) (ρ.toHomUnits Φ)
-    fun σ ↦ by
-      have h : Φ * inertiaToWeil K σ =
-          inertiaToWeil K (MulAut.conjNormal (weilToAbsolute K Φ) σ) * Φ :=
-        injective_weilToAbsolute K <| by simp
-      simp [SemiconjBy, ← map_mul, h]
+    fun σ ↦ by simp [SemiconjBy, ← map_mul]
   refine ⟨N, (Representation.hasExpMonodromy_comp_iff hc.continuous hc.isOpenMap).1 ?_⟩
   convert hN using 2 with σ
   simp

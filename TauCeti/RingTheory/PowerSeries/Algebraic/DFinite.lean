@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Algebraic.Basic
+public import TauCeti.RingTheory.PowerSeries.Algebraic.Degree
 public import TauCeti.RingTheory.PowerSeries.DFinite.Basic
 public import TauCeti.RingTheory.PowerSeries.Rational
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Polynomial.Derivative
+import TauCeti.Data.Fin.LastNeZero
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSpan
 import TauCeti.RingTheory.Adjoin.Polynomial.Basic
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.DFinite.Subalgebra
 
@@ -37,6 +40,11 @@ every derivative of `f` has a nonzero multiple in `R[X][f]`
 `1, f, …, f^(d-1)`, `d = deg P` (`Submodule.adjoin_le_saturation_span_range_natDegree`).
 Any `d + 1` such derivatives are linearly dependent over `R[X]`.
 
+Allowing a polynomial right side lowers the order by one
+(`PowerSeries.exists_inhomogeneous_equation_lt_algDegree`): the series `1, f, f', …, f⁽ᵈ⁻¹⁾` all lie
+in the field `K(X)(f)`, whose dimension over `K(X)` is the degree `d` of `f`, so they are linearly
+dependent. For instance the Catalan series `C` satisfies `X (1 − 4X) C' + (1 − 2X) C = 1`.
+
 ## Main results
 
 * `PowerSeries.exists_smul_iterate_derivative_mem_span_pow`: for a simple root, every derivative
@@ -45,6 +53,9 @@ Any `d + 1` such derivatives are linearly dependent over `R[X]`.
 * `PowerSeries.exists_equation_le_natDegree`: a root `f` of a nonzero `P ∈ R[X][Y]` satisfies an
   equation of order at most the degree of `P` in `Y`.
 * `PowerSeries.isDFinite_of_isAlgebraic`: algebraic series are D-finite.
+* `PowerSeries.exists_inhomogeneous_equation_lt_algDegree`,
+  `PowerSeries.exists_inhomogeneous_equation_lt_natDegree`: over every field, an algebraic series of
+  degree `d` satisfies an equation with polynomial right side of order less than `d`.
 
 The proof is adapted from B. Braams, `lean-COMB`, file `COMB/DFinite/Algebraic.lean`
 (<https://github.com/bjbraams/lean-COMB>), there in characteristic zero over a field.
@@ -56,6 +67,11 @@ The proof is adapted from B. Braams, `lean-COMB`, file `COMB/DFinite/Algebraic.l
 * P. Flajolet and R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
   Note B.12, p. 749.
 * S. Melczer, *An Invitation to Analytic Combinatorics*, Springer, 2021, Proposition 2.14, p. 60.
+
+The inhomogeneous bound is adapted from C. Defant's formalization in
+AxiomMath/EnumerativeCombinatorics (<https://github.com/AxiomMath/EnumerativeCombinatorics>,
+Apache-2.0, commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa),
+`EnumerativeCombinatorics/AlgebraicSeries/DFiniteOfAlgebraic.lean`.
 -/
 
 public section
@@ -127,6 +143,8 @@ theorem exists_equation_le_natDegree {f : K⟦X⟧} {P : R[X][X]} (hP : P ≠ 0)
 
 end Domain
 
+section
+
 variable {k K : Type*} [Field k] [CommRing K] [IsDomain K] [Algebra k K]
 
 /-- **Algebraic series are D-finite.** Over a field `k`, every series `f` over a domain `K` that
@@ -137,8 +155,54 @@ theorem isDFinite_of_isAlgebraic {f : K⟦X⟧} (hf : IsAlgebraic k[X] f) : IsDF
   obtain ⟨n, -, c, hc, h⟩ := exists_equation_le_natDegree hP hPf
   exact isDFinite_def.mpr ⟨n, c, hc, h⟩
 
+end
+
+variable {K : Type*} [Field K]
+
+/-- **Inhomogeneous order bound for algebraic series** (Stanley, proof of Theorem 6.4.6): over every
+field, an algebraic series `f` of degree `d` satisfies a linear differential equation with
+coefficients in `K[X]`, nonzero leading coefficient, polynomial right side and order less than
+`d`. -/
+theorem exists_inhomogeneous_equation_lt_algDegree {f : K⟦X⟧} (hf : IsAlgebraic K[X] f) :
+    ∃ n < algDegree f, ∃ (c : Fin (n + 1) → K[X]) (p : K[X]), c (Fin.last n) ≠ 0 ∧
+      ∑ i, c i • (d⁄dX)^[i] f = (p : K⟦X⟧) := by
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.mpr (algDegree_pos_iff.mpr hf)
+  -- The `m + 2` series `1, f, …, f⁽ᵐ⁾` lie in `K(X)(f)`, which has dimension `m + 1`.
+  have hdep := not_linearIndependent_of_coe_mem_adjoin hf (ι := Fin (m + 2)) (by simp [hm])
+    (v := Fin.cons 1 fun i : Fin (m + 1) ↦ (d⁄dX)^[i] f) <| by
+      refine Fin.cases ?_ fun i ↦ ?_
+      · simp
+      · simpa using iterate_derivative_mem_adjoin hf i
+  obtain ⟨g, hg, hne⟩ := Fintype.not_linearIndependent_iff.mp hdep
+  simp only [Fin.sum_univ_succ (n := m + 1), Fin.cons_zero, Fin.cons_succ] at hg
+  have hg0 : g 0 • (1 : K⟦X⟧) = (g 0 : K⟦X⟧) := by
+    rw [Algebra.smul_def, mul_one, algebraMap_polynomial_powerSeries]
+  rw [hg0] at hg
+  -- A derivative occurs in the relation, since `1 ≠ 0`.
+  have hc : (fun i : Fin (m + 1) ↦ g i.succ) ≠ 0 := fun h0 ↦ by
+    have hsucc (i : Fin (m + 1)) : g i.succ = 0 := congrFun h0 i
+    simp only [hsucc, zero_smul, Finset.sum_const_zero, add_zero, Polynomial.coe_eq_zero_iff] at hg
+    obtain ⟨i, hi⟩ := hne
+    exact hi (Fin.cases hg hsucc i)
+  obtain ⟨n, c, hcn, hn, hsum⟩ := TauCeti.exists_last_ne_zero_of_ne_zero
+    (P := fun N (c : Fin (N + 1) → K[X]) ↦
+      N ≤ m ∧ ∑ i, c i • (d⁄dX)^[i] f = ((-g 0 : K[X]) : K⟦X⟧))
+    (fun N c hlast ⟨_, h⟩ ↦ ⟨by omega, by simpa [Fin.sum_univ_castSucc, hlast] using h⟩)
+    hc ⟨le_rfl, by rw [Polynomial.coe_neg]; exact eq_neg_of_add_eq_zero_right hg⟩
+  exact ⟨n, by omega, c, -g 0, hcn, hsum⟩
+
+/-- Over every field, if `P(X, f) = 0` for a nonzero `P` of degree `d` in `Y`, then `f` satisfies a
+linear differential equation with coefficients in `K[X]`, nonzero leading coefficient, polynomial
+right side and order less than `d`. -/
+theorem exists_inhomogeneous_equation_lt_natDegree {f : K⟦X⟧} {P : K[X][X]} (hP : P ≠ 0)
+    (hPf : Polynomial.aeval f P = 0) :
+    ∃ n < P.natDegree, ∃ (c : Fin (n + 1) → K[X]) (p : K[X]), c (Fin.last n) ≠ 0 ∧
+      ∑ i, c i • (d⁄dX)^[i] f = (p : K⟦X⟧) := by
+  obtain ⟨n, hn, h⟩ := exists_inhomogeneous_equation_lt_algDegree ⟨P, hP, hPf⟩
+  exact ⟨n, hn.trans_le (algDegree_le_natDegree hP hPf), h⟩
+
 /-- Over every field, rational power series are D-finite. -/
-theorem IsRational.isDFinite {f : k⟦X⟧} (hf : IsRational f) : IsDFinite k f :=
+theorem IsRational.isDFinite {f : K⟦X⟧} (hf : IsRational f) : IsDFinite K f :=
   isDFinite_of_isAlgebraic hf.isAlgebraic
 
 end PowerSeries

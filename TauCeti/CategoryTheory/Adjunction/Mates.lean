@@ -59,7 +59,17 @@ its component at `d` is invertible exactly when `R₂.obj (H.obj d)` lies in the
 this component is a bijection from `X ⟶ R₁.obj d` to `G.obj X ⟶ R₂.obj (H.obj d)` as soon as the
 two-square is invertible at `X`, also when `G` is not full.
 
+For four adjunctions, suppose the inverse mate of the comparison is invertible.
+Precomposing the mapped double mate and right base change with the first unit gives
+the image of the second unit. If the second unit is invertible at the chosen object,
+composing with the image of its inverse gives the identity.
+
 ## Main declarations
+
+* `CategoryTheory.Adjunction.unit_comp_map_mateEquiv_comp_mateEquiv_eq_map_unit`:
+  the composite giving the image of the second unit;
+* `CategoryTheory.Adjunction.unit_comp_map_mateEquiv_comp_mateEquiv_comp_map_inv_unit`:
+  the resulting identity;
 
 * `CategoryTheory.Adjunction.isIso_iterated_mateEquiv` for an invertible square of left adjoints;
 * `CategoryTheory.Adjunction.iterated_mateEquiv_vcomp` for two vertically adjacent squares
@@ -491,5 +501,50 @@ end EssImage
 end Adjunction
 
 end Equivalence
+
+namespace Adjunction
+
+variable {A B C D : Type*} [Category A] [Category B] [Category C] [Category D]
+  {F : A ⥤ B} {R : B ⥤ A} {G : C ⥤ D} {T : D ⥤ C}
+  {J : C ⥤ A} {S : A ⥤ C} {K : D ⥤ B} {V : B ⥤ D}
+
+/-- If the inverse mate of `α` is invertible, map the double mate along `S` and
+follow it by right base change. Precomposing with the unit of `j` gives the image
+under `T` of the unit of `k` at `X`. -/
+theorem unit_comp_map_mateEquiv_comp_mateEquiv_eq_map_unit
+    (f : F ⊣ R) (g : G ⊣ T) (j : J ⊣ S) (k : K ⊣ V)
+    (α : S ⋙ G ⟶ F ⋙ V) [IsIso ((mateEquiv j k).symm α)] (X : D) :
+    j.unit.app (T.obj X) ≫
+      S.map ((mateEquiv g f (inv ((mateEquiv j k).symm α))).app X) ≫
+      (mateEquiv f g α).app (K.obj X) = T.map (k.unit.app X) := by
+  let p := TwoSquare.hComp (inv ((mateEquiv j k).symm α)) α
+  have hp : G.map (j.unit.app (T.obj X)) ≫ p.app (T.obj X) = k.unit.app (G.obj (T.obj X)) := by
+    simpa only [p, TwoSquare.hComp_app, asIso_inv] using
+      ((mateEquiv_eq_iff_unit_compat j k (asIso ((mateEquiv j k).symm α)) α).mp
+        ((mateEquiv j k).apply_symm_apply α) (T.obj X)).symm
+  have q : j.unit.app (T.obj X) ≫ (mateEquiv g g p).app X = T.map (k.unit.app X) := by
+    have h := g.homEquiv_naturality_right_square_iff (j.unit.app (T.obj X))
+      ((mateEquiv g g p).app X) (𝟙 (T.obj X)) (k.unit.app X)
+    simp only [Functor.id_obj, id_comp] at h
+    apply h.mp
+    rw [g.homEquiv_counit, mateEquiv_counit g g p X, g.homEquiv_symm_id, ← assoc, hp]
+    exact k.unit_naturality (g.counit.app X)
+  rw [mateEquiv_vcomp g f g] at q
+  simpa only [TwoSquare.vComp_app] using q
+
+/-- If the inverse mate of `α` and the unit of `k` at `X` are invertible, the double mate
+mapped by `S` followed by right base change identifies with the identity on `T.obj X`
+via the two units. -/
+theorem unit_comp_map_mateEquiv_comp_mateEquiv_comp_map_inv_unit
+    (f : F ⊣ R) (g : G ⊣ T) (j : J ⊣ S) (k : K ⊣ V)
+    (α : S ⋙ G ⟶ F ⋙ V) [IsIso ((mateEquiv j k).symm α)] (X : D) [IsIso (k.unit.app X)] :
+    j.unit.app (T.obj X) ≫
+      S.map ((mateEquiv g f (inv ((mateEquiv j k).symm α))).app X) ≫
+      (mateEquiv f g α).app (K.obj X) ≫ T.map (inv (k.unit.app X)) =
+        𝟙 (T.obj X) := by
+  rw [← assoc (S.map _), ← assoc, f.unit_comp_map_mateEquiv_comp_mateEquiv_eq_map_unit g j k α X]
+  exact IsIso.hom_inv_id_map (k.unit.app X) T
+
+end Adjunction
 
 end CategoryTheory
