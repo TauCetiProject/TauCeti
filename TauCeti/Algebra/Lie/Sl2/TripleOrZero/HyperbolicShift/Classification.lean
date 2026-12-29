@@ -9,10 +9,8 @@ public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.HyperbolicShift.Existence
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.PrimitivePair
-import TauCeti.Algebra.Lie.ToEndPow
 import TauCeti.LinearAlgebra.BilinearForm.Null.Pair
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
-import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # Classification of integral alcove shifts in orthogonal and symplectic Lie algebras
@@ -143,29 +141,22 @@ variable (K M) in
 private abbrev primitives (h e : L) (n : ℕ) : Submodule K M :=
   LinearMap.ker (toEnd K L M e) ⊓ (toEnd K L M h).eigenspace (n : K)
 
-/-- If `Y` is diagonalizable with integral eigenvalues and preserves `p`, then `p` is contained in a
-subspace as soon as its eigenvectors are. -/
-private theorem le_of_forall_apply_eq_smul {Y : End K M}
-    (hY : ⨆ i : ℤ, Y.eigenspace (i : K) = ⊤) {p N : Submodule K M} (hp : ∀ x ∈ p, Y x ∈ p)
-    (hN : ∀ i : ℤ, ∀ x ∈ p, Y x = (i : K) • x → x ∈ N) : p ≤ N := by
-  rw [← inf_top_eq p, ← hY]
-  refine (p.inf_iSup_eigenspace_algebraMap (k := K) hp fun i : ℤ ↦ (i : K)).trans_le ?_
-  exact iSup_le fun i x hx ↦ hN i x hx.1 (End.mem_eigenspace_iff.mp hx.2)
+/-- If `y` commutes with `e` and `f` and is diagonalizable with integral eigenvalues, then `U_n` is
+contained in a subspace as soon as the eigenvectors of `y` in `U_n` are. -/
+private theorem primitives_le_of_forall (t : IsSl2TripleOrZero h e f) (hey : ⁅e, y⁆ = 0)
+    (hfy : ⁅f, y⁆ = 0) (hint : ⨆ i : ℤ, (toEnd K L M y).eigenspace (i : K) = ⊤) {N : Submodule K M}
+    (hN : ∀ i : ℤ, ∀ x ∈ primitives K M h e n, ⁅y, x⁆ = (i : K) • x → x ∈ N) :
+    primitives K M h e n ≤ N := by
+  refine Submodule.le_of_forall_mem_eigenspace_algebraMap (k := K) (f := toEnd K L M y)
+    (μ := fun i : ℤ ↦ (i : K)) (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace hey hfy) ?_ ?_
+  · simp [hint]
+  · simpa using hN
 
 /-- The symmetry of `γ_n`, in terms of `B`. -/
 private theorem apply_swap (hs : (B.primitiveForm h e f n).IsSymm) (hu : u ∈ primitives K M h e n)
     (hv : v ∈ primitives K M h e n) :
     B v ((toEnd K L M f ^ n) u) = B u ((toEnd K L M f ^ n) v) := by
   simpa only [primitiveForm_apply, RingHom.id_apply] using hs.eq ⟨v, hv⟩ ⟨u, hu⟩
-
-/-- Eigenvectors of `y` are orthogonal for `γ_n` unless their eigenvalues add up to zero. -/
-private theorem apply_eq_zero_of_add_ne_zero (hB : B.lieInvariant L) (hfy : ⁅f, y⁆ = 0) {a b : K}
-    (hyu : ⁅y, u⁆ = a • u) (hyv : ⁅y, v⁆ = b • v) (hab : a + b ≠ 0) (n : ℕ) :
-    B u ((toEnd K L M f ^ n) v) = 0 := by
-  refine (hB.isSkewAdjoint_toEnd y).apply_eq_zero_of_mem_genEigenspace (.of_ne_zero hab)
-    (End.mem_eigenspace_iff.mpr hyu) (End.mem_eigenspace_iff.mpr ?_)
-  rw [toEnd_apply_apply, lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfy, neg_zero]), hyv,
-    map_smul]
 
 variable [CharZero K]
 
@@ -177,47 +168,46 @@ private theorem apply_lie_self (hB : B.lieInvariant L) (hs : (B.primitiveForm h 
   rwa [apply_swap hs hu hxu, self_eq_neg] at h
 
 /-- If `y` acts on `U_n` by a nonzero operator, then `U_n` has eigenvectors of `y` for `a > 0` and
-`-a` that are not orthogonal. -/
+`-a` that are isotropic and not orthogonal. -/
 private theorem exists_pair (hB : B.lieInvariant L) (t : IsSl2TripleOrZero h e f)
     (hey : ⁅e, y⁆ = 0) (hfy : ⁅f, y⁆ = 0)
     (hint : ⨆ i : ℤ, (toEnd K L M y).eigenspace (i : K) = ⊤)
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (hs : (B.primitiveForm h e f n).IsSymm)
     (hy : ∃ w ∈ primitives K M h e n, ⁅y, w⁆ ≠ 0) :
     ∃ a : ℤ, 0 < a ∧ ∃ u ∈ primitives K M h e n, ∃ v ∈ primitives K M h e n, ⁅y, u⁆ = (a : K) • u ∧
-      ⁅y, v⁆ = ((-a : ℤ) : K) • v ∧ B u ((toEnd K L M f ^ n) v) ≠ 0 := by
-  have hstab (N : Submodule K M) := le_of_forall_apply_eq_smul (N := N)
-    (p := primitives K M h e n) hint
-    (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace hey hfy)
+      ⁅y, v⁆ = ((-a : ℤ) : K) • v ∧ B u ((toEnd K L M f ^ n) u) = 0 ∧
+      B v ((toEnd K L M f ^ n) v) = 0 ∧ B u ((toEnd K L M f ^ n) v) ≠ 0 := by
+  have horth {a b : ℤ} (hab : a + b ≠ 0) {u v : M} (hu : ⁅y, u⁆ = (a : K) • u)
+      (hv : ⁅y, v⁆ = (b : K) • v) : B u ((toEnd K L M f ^ n) v) = 0 :=
+    apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul hB hfy (.of_ne_zero (by exact_mod_cast hab)) hu hv
+      n
   obtain ⟨a, u, hu, hyu, hau⟩ :
       ∃ a : ℤ, ∃ u ∈ primitives K M h e n, ⁅y, u⁆ = (a : K) • u ∧ (a : K) • u ≠ 0 := by
     obtain ⟨w, hw, hw0⟩ := hy
     by_contra! hcon
-    exact hw0 (hstab (LinearMap.ker (toEnd K L M y))
-      (fun a u hu hyu ↦ hyu.trans (hcon a u hu hyu)) hw)
+    have hker : primitives K M h e n ≤ LinearMap.ker (toEnd K L M y) :=
+      primitives_le_of_forall t hey hfy hint fun a u hu hyu ↦ by
+        rw [LinearMap.mem_ker, toEnd_apply_apply, hyu, hcon a u hu hyu]
+    exact hw0 (by simpa using hker hw)
   obtain ⟨ha, hu0⟩ := smul_ne_zero_iff.mp hau
+  rw [Int.cast_ne_zero] at ha
   obtain ⟨v, hv, hyv, huv⟩ : ∃ v ∈ primitives K M h e n, ⁅y, v⁆ = ((-a : ℤ) : K) • v ∧
       B u ((toEnd K L M f ^ n) v) ≠ 0 := by
     by_contra! hcon
     refine hu0 (congrArg Subtype.val (hnd.1 ⟨u, hu⟩ fun p ↦ ?_))
     rw [primitiveForm_apply]
-    refine hstab (LinearMap.ker (B u ∘ₗ (toEnd K L M f ^ n))) (fun b v hv hyv ↦ ?_) p.property
+    refine primitives_le_of_forall t hey hfy hint (N := LinearMap.ker (B u ∘ₗ (toEnd K L M f ^ n)))
+      (fun b v hv hyv ↦ ?_) p.property
+    rw [LinearMap.mem_ker, LinearMap.comp_apply]
     rcases eq_or_ne b (-a) with rfl | hab
     · exact hcon v hv hyv
-    · exact apply_eq_zero_of_add_ne_zero hB hfy hyu hyv
-        (by exact_mod_cast fun h ↦ hab (by omega)) n
-  rcases lt_or_gt_of_ne (Int.cast_ne_zero.mp ha) with hneg | hpos
-  · exact ⟨-a, by omega, v, hv, u, hu, hyv, by rwa [neg_neg], by rwa [apply_swap hs hu hv]⟩
-  · exact ⟨a, hpos, u, hu, v, hv, hyu, hyv, huv⟩
-
-omit [CharZero K] in
-/-- Two isotropic vectors for `B(u, fⁿ v)` that are not orthogonal span a plane. -/
-private theorem finrank_span_pair (huu : B u ((toEnd K L M f ^ n) u) = 0)
-    (hvv : B v ((toEnd K L M f ^ n) v) = 0) (huv : B u ((toEnd K L M f ^ n) v) ≠ 0) :
-    finrank K (Submodule.span K {u, v}) = 2 := by
-  have hli : LinearIndependent K ![u, v] := by
-    apply linearIndependent_pair_of_null (b := B.compl₂ (toEnd K L M f ^ n)) <;>
-      rwa [LinearMap.compl₂_apply]
-  rw [← Matrix.range_cons_cons_empty u v ![], finrank_span_eq_card hli, Fintype.card_fin]
+    · exact horth (by omega) hyu hyv
+  have huu := horth (by omega) hyu hyu
+  have hvv := horth (by omega) hyv hyv
+  rcases lt_or_gt_of_ne ha with hneg | hpos
+  · exact ⟨-a, by omega, v, hv, u, hu, hyv, by rwa [neg_neg], hvv, huu,
+      by rwa [apply_swap hs hu hv]⟩
+  · exact ⟨a, hpos, u, hu, v, hv, hyu, hyv, huu, hvv, huv⟩
 
 /-- If `U_n` is a hyperbolic plane, then the derived algebra of the centralizer kills its isotropic
 lines: they are stable under the centralizer, which thus acts on them by scalars. -/
@@ -246,12 +236,13 @@ private theorem lie_eq_zero_of_le_span_pair (hB : B.lieInvariant L) (t : IsSl2Tr
 variable [FiniteDimensional K M] {J : Finset ℕ}
 
 /-- For `n ∈ J`, the eigenvectors `u` and `v` of a hyperbolic shift for `1` and `-1` in `U_n` are
-not orthogonal, and unique up to scalars. -/
+isotropic, not orthogonal, and unique up to scalars. -/
 private theorem IsHyperbolicShift.exists_pair (s : IsHyperbolicShift K M h e f y J)
     (hB : B.lieInvariant L) (t : IsSl2TripleOrZero h e f)
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (hs : (B.primitiveForm h e f n).IsSymm)
     (hn : n ∈ J) :
     ∃ u ∈ primitives K M h e n, ∃ v ∈ primitives K M h e n, ⁅y, u⁆ = u ∧ ⁅y, v⁆ = -v ∧
+      B u ((toEnd K L M f ^ n) u) = 0 ∧ B v ((toEnd K L M f ^ n) v) = 0 ∧
       B u ((toEnd K L M f ^ n) v) ≠ 0 ∧
       (∀ w ∈ primitives K M h e n, ⁅y, w⁆ = w → ∃ c : K, c • u = w) ∧
       ∀ w ∈ primitives K M h e n, ⁅y, w⁆ = -w → ∃ c : K, c • v = w := by
@@ -263,7 +254,7 @@ private theorem IsHyperbolicShift.exists_pair (s : IsHyperbolicShift K M h e f y
     refine ⟨w, hw.1, ?_⟩
     rw [show ⁅y, w⁆ = w by simpa using hw.2]
     exact fun h ↦ hw0 (Subtype.ext h)
-  obtain ⟨a, ha, u, hu, v, hv, hyu, hyv, huv⟩ :=
+  obtain ⟨a, ha, u, hu, v, hv, hyu, hyv, huu, hvv, huv⟩ :=
     TauCeti.exists_pair hB t s.lie_e s.lie_f (s.iSup_eigenspace_toEnd_intCast_eq_top t) hnd hs hy
   have hu0 : u ≠ 0 := by rintro rfl; simp at huv
   have hv0 : v ≠ 0 := by rintro rfl; simp at huv
@@ -272,7 +263,7 @@ private theorem IsHyperbolicShift.exists_pair (s : IsHyperbolicShift K M h e f y
       exact_mod_cast s.eq_zero_or_eq_one_or_eq_neg_one t hu0 hyu
     omega
   simp only [Int.cast_one, Int.cast_neg, one_smul, neg_smul] at hyu hyv
-  refine ⟨u, hu, v, hv, hyu, hyv, huv, fun w hw hyw ↦ ?_, fun w hw hyw ↦ ?_⟩
+  refine ⟨u, hu, v, hv, hyu, hyv, huu, hvv, huv, fun w hw hyw ↦ ?_, fun w hw hyw ↦ ?_⟩
   · obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ⟨u, hu, by simpa using hyu⟩
       (fun h ↦ hu0 (congrArg Subtype.val h))).mp h1 ⟨w, hw, by simpa using hyw⟩
     exact ⟨c, congrArg Subtype.val hc⟩
@@ -289,18 +280,18 @@ private theorem IsHyperbolicShift.lie_eq_zero_of_lie_eq_zsmul (s : IsHyperbolicS
     (hs : ∀ n ∈ J, (B.primitiveForm h e f n).IsSymm) {x : L} (hex : ⁅e, x⁆ = 0) (hfx : ⁅f, x⁆ = 0)
     {i : ℤ} (hi : 2 ≤ |i|) (hx : ⁅y, x⁆ = i • x) (m : M) : ⁅x, m⁆ = 0 := by
   refine t.lie_eq_zero_of_forall_ker_toEnd_e_inf_eigenspace (K := K) hfx (fun n ↦ ?_) m
-  refine le_of_forall_apply_eq_smul (N := LinearMap.ker (toEnd K L M x))
-    (s.iSup_eigenspace_toEnd_intCast_eq_top t)
-    (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f) fun c p hp hyp ↦ ?_
-  rw [toEnd_apply_apply] at hyp
+  suffices hle : primitives K M h e n ≤ LinearMap.ker (toEnd K L M x) from
+    fun p hp ↦ by simpa using hle hp
+  refine primitives_le_of_forall t s.lie_e s.lie_f (s.iSup_eigenspace_toEnd_intCast_eq_top t)
+    fun c p hp hyp ↦ ?_
   rw [LinearMap.mem_ker, toEnd_apply_apply]
   by_contra hxp
   have hxpU := t.lie_mem_ker_toEnd_e_inf_eigenspace hex hfx hp
   have hp0 : p ≠ 0 := by rintro rfl; simp at hxp
   -- `x` moves the eigenvalue `c` of `p` to the eigenvalue `i + c`, so these are `1` and `-1`.
   have hyxp : ⁅y, ⁅x, p⁆⁆ = ((i + c : ℤ) : K) • ⁅x, p⁆ := by
-    rw [leibniz_lie, hx, hyp, lie_smul, zsmul_lie, ← Int.cast_smul_eq_zsmul K, ← add_smul,
-      Int.cast_add]
+    rw [leibniz_lie, hx, hyp]
+    simp [add_smul, Int.cast_smul_eq_zsmul]
   have hc : c = 0 ∨ c = 1 ∨ c = -1 := by
     exact_mod_cast s.eq_zero_or_eq_one_or_eq_neg_one t hp0 hyp
   have hic : i + c = 0 ∨ i + c = 1 ∨ i + c = -1 := by
@@ -311,7 +302,7 @@ private theorem IsHyperbolicShift.lie_eq_zero_of_lie_eq_zsmul (s : IsHyperbolicS
     rw [hyp, smul_eq_zero, Int.cast_eq_zero] at h0
     have := h0.resolve_right hp0
     grind
-  obtain ⟨u, hu, v, hv, -, -, huv, h1, h2⟩ := s.exists_pair hB t (hnd n) (hs n hnJ) hnJ
+  obtain ⟨u, hu, v, hv, -, -, -, -, huv, h1, h2⟩ := s.exists_pair hB t (hnd n) (hs n hnJ) hnJ
   have hself := apply_lie_self hB (hs n hnJ) hfx hp hxpU
   have hvu : B v ((toEnd K L M f ^ n) u) ≠ 0 := by rwa [apply_swap (hs n hnJ) hu hv]
   obtain ⟨rfl, hic⟩ | ⟨rfl, hic⟩ : (c = 1 ∧ i + c = -1) ∨ (c = -1 ∧ i + c = 1) := by grind
@@ -333,16 +324,14 @@ private theorem IsHyperbolicShift.exists_lie_eq_zero_apply_ne_zero
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (hs : (B.primitiveForm h e f n).IsSymm)
     (hn : n ∈ J) (h3 : 3 ≤ finrank K (primitives K M h e n)) :
     ∃ w ∈ primitives K M h e n, ⁅y, w⁆ = 0 ∧ B w ((toEnd K L M f ^ n) w) ≠ 0 := by
-  have hstab (N : Submodule K M) := le_of_forall_apply_eq_smul (N := N)
-    (p := primitives K M h e n) (s.iSup_eigenspace_toEnd_intCast_eq_top t)
-    (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f)
-  obtain ⟨u, -, v, -, hyu, hyv, huv, h1, h2⟩ := s.exists_pair hB t hnd hs hn
+  have hstab (N : Submodule K M) := primitives_le_of_forall (n := n) (N := N) t s.lie_e s.lie_f
+    (s.iSup_eigenspace_toEnd_intCast_eq_top t)
+  obtain ⟨u, -, v, -, -, -, huu, hvv, huv, h1, h2⟩ := s.exists_pair hB t hnd hs hn
   by_contra! hcon
   -- The kernel of `y` on `U_n` is not zero, because `U_n` is not the plane of `u` and `v`.
   obtain ⟨w, hw, hyw, hw0⟩ : ∃ w ∈ primitives K M h e n, ⁅y, w⁆ = 0 ∧ w ≠ 0 := by
     by_contra! hker
     have hle : primitives K M h e n ≤ Submodule.span K {u, v} := hstab _ fun c p hp hyp ↦ by
-      rw [toEnd_apply_apply] at hyp
       by_cases hp0 : p = 0
       · exact hp0 ▸ Submodule.zero_mem _
       rcases s.eq_zero_or_eq_one_or_eq_neg_one t hp0 hyp with hc | hc | hc <;> rw [hc] at hyp
@@ -351,21 +340,14 @@ private theorem IsHyperbolicShift.exists_lie_eq_zero_apply_ne_zero
         exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
       · obtain ⟨a, rfl⟩ := h2 p hp (by simpa using hyp)
         exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-    have huu : B u ((toEnd K L M f ^ n) u) = 0 :=
-      apply_eq_zero_of_add_ne_zero (a := 1) (b := 1) hB s.lie_f (by simpa using hyu)
-        (by simpa using hyu) (by rw [one_add_one_eq_two]; exact two_ne_zero) n
-    have hvv : B v ((toEnd K L M f ^ n) v) = 0 :=
-      apply_eq_zero_of_add_ne_zero (a := -1) (b := -1) hB s.lie_f (by simpa using hyv)
-        (by simpa using hyv)
-        (by rw [← neg_add, one_add_one_eq_two]; exact neg_ne_zero.mpr two_ne_zero) n
     have := Submodule.finrank_mono hle
-    rw [finrank_span_pair huu hvv huv] at this
+    rw [finrank_span_pair_of_null (b := B.compl₂ (toEnd K L M f ^ n)) (by simpa using huu)
+      (by simpa using hvv) (by simpa using huv)] at this
     omega
   -- By polarization the kernel is isotropic, and it is orthogonal to the other eigenvectors.
   refine hw0 (congrArg Subtype.val (hnd.1 ⟨w, hw⟩ fun p ↦ ?_))
   rw [primitiveForm_apply]
   refine hstab (LinearMap.ker (B w ∘ₗ (toEnd K L M f ^ n))) (fun c p hp hyp ↦ ?_) p.property
-  rw [toEnd_apply_apply] at hyp
   rw [LinearMap.mem_ker, LinearMap.comp_apply]
   rcases eq_or_ne c 0 with rfl | hc
   · have hyp : ⁅y, p⁆ = 0 := by simpa using hyp
@@ -373,8 +355,8 @@ private theorem IsHyperbolicShift.exists_lie_eq_zero_apply_ne_zero
     simp only [map_add, LinearMap.add_apply, hcon w hw hyw, hcon p hp hyp, apply_swap hs hw hp,
       zero_add, add_zero] at h
     exact add_self_eq_zero.mp h
-  · exact apply_eq_zero_of_add_ne_zero (a := 0) hB s.lie_f (by simpa using hyw) hyp
-      (by simpa using hc) n
+  · exact apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul (a := 0) hB s.lie_f
+      (.of_ne_zero (by simpa using hc)) (by simpa using hyw) hyp n
 
 end InvariantForm
 
@@ -398,8 +380,8 @@ private theorem apply_smul_eq_apply_smul (s : IsIntegralAlcoveShift K M e f y)
   have hT : skewAdjointOfPrimitivePair hB f n u v = 0 :=
     s.eq_zero_of_lie_eq_zsmul _ (t.lie_e_skewAdjointOfPrimitivePair hB hu hv)
       (t.lie_f_skewAdjointOfPrimitivePair hB hu hv) (a + b) hab <| by
-        rw [lie_skewAdjointOfPrimitivePair hB n s.lie_f, hyu, hyv, map_smul, map_smul,
-          LinearMap.smul_apply, ← add_smul, ← Int.cast_add, Int.cast_smul_eq_zsmul]
+        rw [lie_skewAdjointOfPrimitivePair hB n s.lie_f, hyu, hyv]
+        simp [add_smul, Int.cast_smul_eq_zsmul]
   rw [← sub_eq_zero, ← t.skewAdjointOfPrimitivePair_lie hB hu.2 hv.2 hw, hT, zero_lie]
 
 /-- If `γ_n` is alternating, then an integral alcove shift kills `U_n`. -/
@@ -407,10 +389,9 @@ private theorem lie_eq_zero_of_isAlt (s : IsIntegralAlcoveShift K M e f y)
     (hB : ∀ x y, B y x = ε * B x y) (t : IsSl2TripleOrZero h e f)
     (hnd : (B.primitiveForm h e f n).Nondegenerate) (ha : (B.primitiveForm h e f n).IsAlt)
     (hw : w ∈ primitives K M h e n) : ⁅y, w⁆ = 0 := by
-  refine le_of_forall_apply_eq_smul (N := LinearMap.ker (toEnd K _ M y))
-    s.iSup_eigenspace_toEnd_intCast_eq_top
-    (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f) (fun a u hu hyu ↦ ?_) hw
-  rw [toEnd_apply_apply] at hyu
+  suffices hle : primitives K M h e n ≤ LinearMap.ker (toEnd K _ M y) by simpa using hle hw
+  refine primitives_le_of_forall t s.lie_e s.lie_f s.iSup_eigenspace_toEnd_intCast_eq_top
+    fun a u hu hyu ↦ ?_
   rw [LinearMap.mem_ker, toEnd_apply_apply, hyu]
   rcases eq_or_ne a 0 with rfl | ha0
   · simp
@@ -434,18 +415,13 @@ private theorem exists_pair_of_isSymm (s : IsIntegralAlcoveShift K M e f y)
       ⁅y, v⁆ = -v ∧ ∀ p ∈ primitives K M h e n, ⁅y, p⁆ ∈ Submodule.span K {u, v}) ∧
       3 ≤ finrank K (primitives K M h e n) := by
   have hinv := B.lieInvariant_skewAdjointLieSubalgebra
-  have hstab (N : Submodule K M) := le_of_forall_apply_eq_smul (N := N)
-    (p := primitives K M h e n) s.iSup_eigenspace_toEnd_intCast_eq_top
-    (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f)
-  obtain ⟨a, ha, u, hu, v, hv, hyu, hyv, huv⟩ :=
+  have hstab (N : Submodule K M) := primitives_le_of_forall (n := n) (N := N) t s.lie_e s.lie_f
+    s.iSup_eigenspace_toEnd_intCast_eq_top
+  obtain ⟨a, ha, u, hu, v, hv, hyu, hyv, huu, hvv, huv⟩ :=
     exists_pair hinv t s.lie_e s.lie_f s.iSup_eigenspace_toEnd_intCast_eq_top hnd hs hy
   have hvu : B v ((toEnd K _ M f ^ n) u) ≠ 0 := by rwa [apply_swap hs hu hv]
   have hu0 : u ≠ 0 := by rintro rfl; simp at huv
   have hv0 : v ≠ 0 := by rintro rfl; simp at huv
-  have huu : B u ((toEnd K _ M f ^ n) u) = 0 := apply_eq_zero_of_add_ne_zero hinv s.lie_f hyu hyu
-    (by exact_mod_cast (by omega : a + a ≠ 0)) n
-  have hvv : B v ((toEnd K _ M f ^ n) v) = 0 := apply_eq_zero_of_add_ne_zero hinv s.lie_f hyv hyv
-    (by exact_mod_cast (by omega : -a + -a ≠ 0)) n
   -- `y` lies in the derived algebra of the centralizer, so `U_n` is not the plane of `u` and `v`.
   have hnle : ¬ primitives K M h e n ≤ Submodule.span K {u, v} := fun hle ↦ by
     have := lie_eq_zero_of_le_span_pair hinv t s hs hu huu huv hle
@@ -466,14 +442,15 @@ private theorem exists_pair_of_isSymm (s : IsIntegralAlcoveShift K M e f y)
       (fun hc ↦ hpos hw hyw (by grind)) fun hc ↦ hneg hw hyw (by grind))
   refine ⟨⟨u, hu, v, hv, hu0, hv0, by simpa using hyu, by simpa using hyv, fun p hp ↦ ?_⟩, ?_⟩
   · refine hstab ((Submodule.span K {u, v}).comap (toEnd K _ M y)) (fun c w hw hyw ↦ ?_) hp
-    rw [Submodule.mem_comap, hyw]
+    rw [Submodule.mem_comap, toEnd_apply_apply, hyw]
     rcases lt_trichotomy c 0 with hc | rfl | hc
     · exact Submodule.smul_mem _ _ (hneg hw hyw (by grind))
     · simp
     · exact Submodule.smul_mem _ _ (hpos hw hyw (by grind))
   · have := Submodule.finrank_lt_finrank_of_lt
       (lt_of_le_not_ge (Submodule.span_le.mpr (Set.pair_subset hu hv)) hnle)
-    rwa [finrank_span_pair huu hvv huv] at this
+    rwa [finrank_span_pair_of_null (b := B.compl₂ (toEnd K _ M f ^ n)) (by simpa using huu)
+      (by simpa using hvv) (by simpa using huv)] at this
 
 /-- **Integral alcove shifts are hyperbolic shifts.** For a nondegenerate symmetric or alternating
 form `B`, an integral alcove shift of a triple in `skewAdjointLieSubalgebra B` is a hyperbolic shift
@@ -548,27 +525,23 @@ private theorem exists_mem_span_lie (s : IsHyperbolicShift K M h e f y J)
       (∀ p ∈ primitives K M h e n, ⁅z, p⁆ = ⁅y, p⁆) ∧
       ∀ m : ℕ, m ≠ n → ∀ p ∈ primitives K M h e m, ⁅z, p⁆ = 0 := by
   have hinv := B.lieInvariant_skewAdjointLieSubalgebra
-  obtain ⟨u, hu, v, hv, hyu, hyv, huv, h1, h2⟩ := s.exists_pair hinv t hnd hs hn
+  obtain ⟨u, hu, v, hv, hyu, hyv, huu, hvv, huv, h1, h2⟩ := s.exists_pair hinv t hnd hs hn
   obtain ⟨w, hw, hyw, hww⟩ := s.exists_lie_eq_zero_apply_ne_zero hinv t hnd hs hn h3
   have hyu1 : ⁅y, u⁆ = (1 : K) • u := by rw [hyu, one_smul]
   have hyv1 : ⁅y, v⁆ = (-1 : K) • v := by rw [hyv, neg_one_smul]
   have hyw0 : ⁅y, w⁆ = (0 : K) • w := by rw [hyw, zero_smul]
-  have horth {a b : K} {u v : M} := apply_eq_zero_of_add_ne_zero hinv s.lie_f (a := a) (b := b)
-    (u := u) (v := v)
-  have huu := horth hyu1 hyu1 (by rw [one_add_one_eq_two]; exact two_ne_zero) n
-  have hvv := horth hyv1 hyv1
-    (by rw [← neg_add, one_add_one_eq_two]; exact neg_ne_zero.mpr two_ne_zero) n
+  have horth {a b : K} {u v : M} (hu : ⁅y, u⁆ = a • u) (hv : ⁅y, v⁆ = b • v) (hab : a + b ≠ 0) :=
+    apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul hinv s.lie_f (.of_ne_zero hab) hu hv n
   refine ⟨(B u ((toEnd K _ M f ^ n) v))⁻¹ • skewAdjointOfPrimitivePair hB f n u v,
     Submodule.smul_mem _ _ (skewAdjointOfPrimitivePair_mem_span_lie hB t hs hu hv hw
-      (horth hyu1 hyw0 (by simp) n) (horth hyv1 hyw0 (by simp) n) hww),
+      (horth hyu1 hyw0 (by simp)) (horth hyv1 hyw0 (by simp)) hww),
     by rw [lie_smul, t.lie_f_skewAdjointOfPrimitivePair hB hu hv, smul_zero], fun p hp ↦ ?_,
     fun m hm p hp ↦ by
       rw [smul_lie, t.skewAdjointOfPrimitivePair_lie_eq_zero hB hu.2 hv.2 hp hm, smul_zero]⟩
   -- Compare the two sides on the eigenvectors of `y` in `U_n`.
   rw [← sub_eq_zero, ← sub_lie, ← toEnd_apply_apply K, ← LinearMap.mem_ker]
-  refine le_of_forall_apply_eq_smul (s.iSup_eigenspace_toEnd_intCast_eq_top t)
-    (fun _ ↦ t.lie_mem_ker_toEnd_e_inf_eigenspace s.lie_e s.lie_f) (fun c p hp hyp ↦ ?_) hp
-  rw [toEnd_apply_apply] at hyp
+  refine primitives_le_of_forall t s.lie_e s.lie_f (s.iSup_eigenspace_toEnd_intCast_eq_top t)
+    (fun c p hp hyp ↦ ?_) hp
   rw [LinearMap.mem_ker, toEnd_apply_apply, sub_lie, sub_eq_zero, smul_lie,
     t.skewAdjointOfPrimitivePair_lie hB hu.2 hv.2 hp]
   by_cases hp0 : p = 0

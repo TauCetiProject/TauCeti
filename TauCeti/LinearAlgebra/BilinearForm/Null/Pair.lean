@@ -23,7 +23,9 @@ may be degenerate.
 
 ## Main results
 
-* `LinearMap.BilinForm.linearIndependent_pair_of_null`: `x` and `y` are linearly independent.
+* `LinearMap.BilinForm.linearIndependent_pair_of_null` and
+  `LinearMap.BilinForm.finrank_span_pair_of_null`: `x` and `y` are linearly independent, so they
+  span a plane.
 * `LinearMap.BilinForm.restrict_span_pair_nondegenerate_of_null` and
   `LinearMap.BilinForm.sigPos_sigNeg_restrict_span_pair_of_null`: the plane of `x` and `y`.
 * `LinearMap.BilinForm.restrict_orthogonal_span_pair_nondegenerate_of_null` and
@@ -52,6 +54,12 @@ theorem linearIndependent_pair_of_null (hx : b x x = 0) (hy : b y y = 0) (hxy : 
     map_zero, LinearMap.zero_apply, mul_zero, zero_add, add_zero, mul_eq_zero, hxy,
     or_false] at h1 h2
   exact ⟨h2, h1⟩
+
+/-- Two null vectors that are not orthogonal span a two-dimensional subspace. -/
+theorem finrank_span_pair_of_null (hx : b x x = 0) (hy : b y y = 0) (hxy : b x y ≠ 0) :
+    finrank K (Submodule.span K {x, y}) = 2 := by
+  rw [← Matrix.range_cons_cons_empty x y ![],
+    finrank_span_eq_card (linearIndependent_pair_of_null hx hy hxy), Fintype.card_fin]
 
 /-- A reflexive form is nondegenerate on the plane spanned by two null vectors that are not
 orthogonal. -/
@@ -89,9 +97,7 @@ theorem sigPos_sigNeg_restrict_span_pair_of_null (hs : b.IsSymm) (hx : b x x = 0
     QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
       ((restrict_span_pair_nondegenerate_of_null hs.isRefl hx hy hxy).toQuadraticMap
         (isSymm_iff_flip.mp (hs.restrict P)))
-  have hdim : finrank K P = 2 := by
-    have h := finrank_span_eq_card (linearIndependent_pair_of_null hx hy hxy)
-    rwa [Matrix.range_cons_cons_empty, Fintype.card_fin] at h
+  have hdim : finrank K P = 2 := finrank_span_pair_of_null hx hy hxy
   have : FiniteDimensional K P := FiniteDimensional.of_finrank_pos (by omega)
   -- The vector `x + t y` has square `2 t b(x, y)`, of either sign.
   have hval (t : K) : ∃ v : P, Q v = t := by

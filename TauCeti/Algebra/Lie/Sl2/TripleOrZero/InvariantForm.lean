@@ -67,6 +67,9 @@ By the same two orthogonality relations, `B` pairs a primitive vector of weight 
 
 * `TauCeti.IsSl2TripleOrZero.apply_toEnd_f_pow_apply_eq_zero`: for `u` primitive of weight `m`, `v`
   of weight `n` and `j ≤ n`, `B(u, fʲ v) = 0` unless `m = n = j`.
+* `LinearMap.BilinForm.apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul`: eigenvectors `u` and `v` of
+  an element commuting with `f` satisfy `B(u, fⁿ v) = 0` unless their eigenvalues add up to zero,
+  over a field.
 * `TauCeti.IsSl2TripleOrZero.nondegenerate_primitiveForm`: `γ_n` is nondegenerate.
 * `LinearMap.BilinForm.isAlt_primitiveForm_of_isSymm` and
   `LinearMap.BilinForm.isAlt_primitiveForm_of_isAlt`, with their symmetric counterparts: the
@@ -121,6 +124,17 @@ theorem apply_lie_toEnd_pow_apply_of_lie_eq_zero (hB : B.lieInvariant L) {x : L}
     (n : ℕ) (u v : M) :
     B ⁅x, u⁆ ((toEnd R L M f ^ n) v) = -B u ((toEnd R L M f ^ n) ⁅x, v⁆) := by
   rw [hB, TauCeti.lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfx, neg_zero])]
+
+/-- **Orthogonality of eigenvectors for the pairing `B(u, fⁿ v)`.** For an invariant form `B` and
+`x` commuting with `f`, eigenvectors `u` and `v` of `x` satisfy `B(u, fⁿ v) = 0` if the sum of their
+eigenvalues is regular, for instance if it is a nonzero element of a field. -/
+theorem apply_toEnd_pow_apply_eq_zero_of_lie_eq_smul (hB : B.lieInvariant L) {x : L}
+    (hfx : ⁅f, x⁆ = 0) {a b : R} (hab : IsSMulRegular R (a + b)) {u v : M} (hu : ⁅x, u⁆ = a • u)
+    (hv : ⁅x, v⁆ = b • v) (n : ℕ) : B u ((toEnd R L M f ^ n) v) = 0 := by
+  refine (hB.isSkewAdjoint_toEnd x).apply_eq_zero_of_mem_genEigenspace hab
+    (End.mem_eigenspace_iff.mpr hu) (End.mem_eigenspace_iff.mpr ?_)
+  rw [toEnd_apply_apply, TauCeti.lie_pow_toEnd_of_lie_eq_zero (by rw [← lie_skew, hfx, neg_zero]),
+    hv, map_smul]
 
 /-- For a symmetric invariant form `B`, the form `γ_n` is `(-1)ⁿ`-symmetric. -/
 theorem primitiveForm_swap_of_isSymm (hB : B.lieInvariant L) (hs : B.IsSymm)

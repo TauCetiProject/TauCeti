@@ -12,7 +12,7 @@ import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.ToEndPow
 
 /-!
-# The centralizer of a triple in an orthogonal or symplectic Lie algebra
+# Skew-adjoint operators of pairs of primitive vectors
 
 Let `B` be a symmetric or alternating bilinear form on a finite-dimensional vector space `M` over a
 field `K` of characteristic zero, and let `(h, e, f)` be a zero-inclusive `sl₂` triple in the Lie
@@ -32,9 +32,12 @@ has weight zero, and with `f` because the bracket telescopes to terms containing
 
 which is the operator of the pair `u, v` for the form `γ_n`. An element `x` that commutes with `f`
 acts on these operators as a derivation, `⁅x, T_n(u, v)⁆ = T_n(x u, v) + T_n(u, x v)`. So if `u` and
-`v` are eigenvectors of `x`, then `T_n(u, v)` is an eigenvector of `ad x` in the centralizer of the
-triple. In this way the roots of the centralizer are read off from the eigenvalues on the
-spaces `U_n`.
+`v` are eigenvectors of `x` for `a` and `b`, then `⁅x, T_n(u, v)⁆ = (a + b) T_n(u, v)`. That the
+operators `T_n(u, v)` span the centralizer of the triple is not proved here.
+
+The definition, the derivation property and the commutation with `h` hold over every commutative
+ring. Characteristic zero and finite dimension are used for the commutation with `e` and `f` and for
+the action on the spaces `U_m`.
 
 ## Main definitions
 
@@ -44,7 +47,8 @@ spaces `U_n`.
 
 * `LinearMap.BilinForm.lie_skewAdjointOfPrimitivePair`: elements commuting with `f` act as
   derivations.
-* `TauCeti.IsSl2TripleOrZero.lie_e_skewAdjointOfPrimitivePair` and
+* `TauCeti.IsSl2TripleOrZero.lie_h_skewAdjointOfPrimitivePair`,
+  `TauCeti.IsSl2TripleOrZero.lie_e_skewAdjointOfPrimitivePair` and
   `TauCeti.IsSl2TripleOrZero.lie_f_skewAdjointOfPrimitivePair`: `T_n(u, v)` commutes with the
   triple.
 * `TauCeti.IsSl2TripleOrZero.skewAdjointOfPrimitivePair_lie`: the action on `U_n`.
@@ -195,8 +199,9 @@ theorem skewAdjointOfPrimitivePair_lie (t : IsSl2TripleOrZero h e f)
       B p ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) v) • u -
         B u ((toEnd K (skewAdjointLieSubalgebra B) M f ^ n) p) • v := by
   rw [t.skewAdjointOfPrimitivePair_lie_aux hB hu hv hp, ← hB p,
-    apply_toEnd_pow_apply_of_lieInvariant B.lieInvariant_skewAdjointLieSubalgebra, ← mul_assoc,
-    ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+    apply_toEnd_pow_apply_of_lieInvariant B.lieInvariant_skewAdjointLieSubalgebra]
+  -- The two signs `(-1)ⁿ` cancel.
+  simp [← mul_assoc, ← mul_pow]
 
 /-- The operator `T_n(u, v)` kills the primitive vectors of the weights `m ≠ n`. -/
 theorem skewAdjointOfPrimitivePair_lie_eq_zero (t : IsSl2TripleOrZero h e f)

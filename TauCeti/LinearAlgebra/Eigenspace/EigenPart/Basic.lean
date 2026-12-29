@@ -133,13 +133,10 @@ section Spanning
 To prove that it lies in `U`, it suffices to test its eigenvectors. -/
 theorem le_of_forall_mem_eigenspace (h : D ≤ ⨆ r : K, F.eigenspace r)
     (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
-    (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
-  have hsplit := D.inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ F)
-    (fun _ _ hx ↦ hd _ hx) (fun r : K ↦ fun _ ↦ r)
-  simp only [iInf_const] at hsplit
-  refine (le_inf le_rfl h).trans ?_
-  rw [hsplit]
-  exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
+    (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U :=
+  Submodule.le_of_forall_mem_eigenspace_algebraMap (k := K) (μ := fun r ↦ r) hd
+    (by simpa only [Algebra.algebraMap_self_apply] using h)
+    (by simpa only [Algebra.algebraMap_self_apply] using he)
 
 variable (h : D ≤ ⨆ r : K, F.eigenspace r)
 
