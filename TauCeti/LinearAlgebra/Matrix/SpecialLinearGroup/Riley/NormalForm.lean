@@ -24,7 +24,8 @@ knot. No irreducibility is needed, and the characteristic of `K` is arbitrary.
 
 ## Main results
 
-* `TauCeti.exists_conj_eq_rileyA_rileyB`: the normal form for two matrices.
+* `TauCeti.exists_conj_rileyA_rileyB_of_trace_eq`: the normal form for two matrices with the same
+  trace.
 * `TauCeti.exists_conj_rileyA_rileyB`: the normal form for the images of two conjugate elements of
   a group.
 
@@ -160,7 +161,7 @@ the same trace that do not commute are simultaneously conjugate to Riley's pair
 (Macasieb–Petersen–van Luijk, Proposition 2.1). The traces determine the parameters, up to
 exchanging `l` and `l⁻¹`: see `TauCeti.trace_eq_of_conj_rileyA` and
 `TauCeti.trace_mul_inv_eq_of_conj_rileyA_rileyB`. -/
-theorem exists_conj_eq_rileyA_rileyB [IsAlgClosed K] {X Y : SL(2, K)}
+theorem exists_conj_rileyA_rileyB_of_trace_eq [IsAlgClosed K] {X Y : SL(2, K)}
     (htr : (X : Matrix (Fin 2) (Fin 2) K).trace = (Y : Matrix (Fin 2) (Fin 2) K).trace)
     (hXY : ¬Commute X Y) :
     ∃ (l : Kˣ) (u : K) (g : SL(2, K)), g * rileyA l * g⁻¹ = X ∧ g * rileyB l u * g⁻¹ = Y := by
@@ -199,7 +200,7 @@ theorem exists_conj_rileyA_rileyB {G : Type*} [Group G] [IsAlgClosed K] {a b : G
     (hab : IsConj a b) (ρ : G →* SL(2, K)) (hρ : ¬Commute (ρ a) (ρ b)) :
     ∃ (l : Kˣ) (u : K) (g : SL(2, K)),
       g * rileyA l * g⁻¹ = ρ a ∧ g * rileyB l u * g⁻¹ = ρ b := by
-  refine exists_conj_eq_rileyA_rileyB ?_ hρ
+  refine exists_conj_rileyA_rileyB_of_trace_eq ?_ hρ
   obtain ⟨c, hc⟩ := isConj_iff.1 hab
   rw [← hc, _root_.map_mul, _root_.map_mul, _root_.map_inv, SpecialLinearGroup.trace_mul_mul_inv]
 

@@ -92,6 +92,12 @@ theorem revSwap_doubleTwistWord_zpow (k n : ℤ) :
 def doubleTwistRelator (k n : ℤ) : FreeGroup (Fin 2) :=
   of 0 * doubleTwistWord k ^ n * (of 1)⁻¹ * (doubleTwistWord k ^ n)⁻¹
 
+/-- The defining formula of `TauCeti.doubleTwistRelator`. -/
+theorem doubleTwistRelator_def (k n : ℤ) :
+    doubleTwistRelator k n =
+      of 0 * doubleTwistWord k ^ n * (of 1)⁻¹ * (doubleTwistWord k ^ n)⁻¹ :=
+  (rfl)
+
 /-- A homomorphism kills the relator exactly when it respects the relation
 `a w_k ^ n = w_k ^ n b`. -/
 theorem map_doubleTwistRelator_eq_one_iff {G : Type*} [Group G] (f : FreeGroup (Fin 2) →* G)

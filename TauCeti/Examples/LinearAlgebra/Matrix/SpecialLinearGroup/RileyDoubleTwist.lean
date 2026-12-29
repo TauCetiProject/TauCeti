@@ -52,7 +52,7 @@ private theorem phi_neg_four : doubleTwistPhi ℤ (-4) = -Polynomial.X := by
     Polynomial.Chebyshev.S_one, show (2 : ℤ) * -2 = -4 by norm_num] at h
 
 /-- The trace polynomial of `w_2 = a b⁻¹ a⁻¹ b`. -/
-theorem trace_two :
+theorem doubleTwistRileyTrace_two :
     doubleTwistRileyTrace 2 = X 0 ^ 2 + (2 - X 1) * X 0 + 2 := by
   rw [doubleTwistRileyTrace_def, phi_neg_two, show (2 : ℤ) + 1 = 3 by norm_num,
     show (2 : ℤ) - 1 = 1 by norm_num, phi_three, phi_one]
@@ -60,29 +60,31 @@ theorem trace_two :
   ring
 
 /-- Riley's polynomial of the trefoil `J(2, 2)` is `y - 1 - u`. -/
-theorem trefoil : doubleTwistRileyPolynomial 2 1 = X 1 - 1 - X 0 := by
+theorem doubleTwistRileyPolynomial_two_one : doubleTwistRileyPolynomial 2 1 = X 1 - 1 - X 0 := by
   rw [doubleTwistRileyPolynomial_one, doubleTwistRileyScalar_def, phi_neg_two,
     show (2 : ℤ) - 1 = 1 by norm_num, phi_one]
   simp only [map_neg, map_one]
   ring
 
 /-- Riley's polynomial of the figure-eight knot `J(2, -2)` is `u ^ 2 + (3 - y) u + 3 - y`. -/
-theorem figureEight :
+theorem doubleTwistRileyPolynomial_two_neg_one :
     doubleTwistRileyPolynomial 2 (-1) = X 0 ^ 2 + (3 - X 1) * X 0 + 3 - X 1 := by
   have h := doubleTwistRileyPolynomial_add_one 2 0
-  rw [zero_add, zero_sub, trefoil, doubleTwistRileyPolynomial_zero, trace_two] at h
+  rw [zero_add, zero_sub, doubleTwistRileyPolynomial_two_one,
+    doubleTwistRileyPolynomial_zero, doubleTwistRileyTrace_two] at h
   linear_combination h
 
 /-- Riley's polynomial of `J(2, 4)`. -/
-theorem two_two :
+theorem doubleTwistRileyPolynomial_two_two :
     doubleTwistRileyPolynomial 2 2 =
       -X 0 ^ 3 + (2 * X 1 - 3) * X 0 ^ 2 - (X 1 ^ 2 - 3 * X 1 + 4) * X 0 + 2 * X 1 - 3 := by
   have h := doubleTwistRileyPolynomial_add_one 2 1
-  rw [one_add_one_eq_two, sub_self, trefoil, doubleTwistRileyPolynomial_zero, trace_two] at h
+  rw [one_add_one_eq_two, sub_self, doubleTwistRileyPolynomial_two_one,
+    doubleTwistRileyPolynomial_zero, doubleTwistRileyTrace_two] at h
   linear_combination h
 
 /-- Riley's polynomial of `J(4, 2)`. -/
-theorem four_one :
+theorem doubleTwistRileyPolynomial_four_one :
     doubleTwistRileyPolynomial 4 1 =
       -X 0 ^ 3 + (X 1 - 5) * X 0 ^ 2 + (3 * X 1 - 8) * X 0 + 2 * X 1 - 3 := by
   rw [doubleTwistRileyPolynomial_one, doubleTwistRileyScalar_def, phi_neg_four,
@@ -91,33 +93,36 @@ theorem four_one :
   ring
 
 /-- Riley's polynomial of the unknot `J(1, 2)` is `1`. -/
-theorem unknot : doubleTwistRileyPolynomial 1 1 = 1 := by
+theorem doubleTwistRileyPolynomial_one_one : doubleTwistRileyPolynomial 1 1 = 1 := by
   rw [doubleTwistRileyPolynomial_one, doubleTwistRileyScalar_def, phi_neg_one, sub_self, phi_zero]
   simp
 
-/-- In a representation of `⟨a, b | a (a b) = (a b) b⟩` in `SL₂` of an algebraically closed field,
-the images of `a` and `b` commute, since Riley's polynomial has no zeros. -/
-theorem commute_of_unknot {K : Type*} [Field K] [IsAlgClosed K]
+/-- In a representation of the group `⟨a, b | a (a b) = (a b) b⟩` of the unknot `J(1, 2)` in `SL₂`
+of an algebraically closed field, the images of `a` and `b` commute, since Riley's polynomial has no
+zeros. -/
+theorem commute_of_doubleTwistGroup_one_one_hom {K : Type*} [Field K] [IsAlgClosed K]
     (ρ : DoubleTwistGroup 1 1 →* SL(2, K)) :
     Commute (ρ (PresentedGroup.of 0)) (ρ (PresentedGroup.of 1)) := by
   by_contra h
   obtain ⟨l, u, g, h0, -⟩ := exists_conj_rileyRep_of_doubleTwistGroup_hom ρ h
-  rw [unknot, map_one] at h0
+  rw [doubleTwistRileyPolynomial_one_one, map_one] at h0
   exact one_ne_zero h0
 
 /-- Over `𝔽₂`, Riley's pair at `l = 1`, `u = 1` defines a representation of the trefoil group. -/
-theorem exists_lift_trefoil_zmod_two :
+theorem exists_lift_doubleTwist_two_one_rileyRep_one_one_zmod_two :
     ∃ ρ : DoubleTwistGroup 2 1 →* SL(2, ZMod 2),
       ρ.comp (PresentedGroup.mk _) = rileyRep 1 1 := by
-  rw [exists_lift_doubleTwist_iff, rileyValue_doubleTwistWord_zpow_neg, trefoil]
+  rw [exists_lift_doubleTwist_iff, rileyValue_doubleTwistWord_zpow_neg,
+    doubleTwistRileyPolynomial_two_one]
   simp
 
 /-- Over `𝔽₂`, Riley's pair at `l = 1`, `u = 0` does not define a representation of the trefoil
 group. -/
-theorem not_exists_lift_trefoil_zmod_two :
+theorem not_exists_lift_doubleTwist_two_one_rileyRep_one_zero_zmod_two :
     ¬∃ ρ : DoubleTwistGroup 2 1 →* SL(2, ZMod 2),
       ρ.comp (PresentedGroup.mk _) = rileyRep 1 0 := by
-  rw [exists_lift_doubleTwist_iff, rileyValue_doubleTwistWord_zpow_neg, trefoil]
+  rw [exists_lift_doubleTwist_iff, rileyValue_doubleTwistWord_zpow_neg,
+    doubleTwistRileyPolynomial_two_one]
   simp
 
 end TauCeti.RileyDoubleTwistExamples
