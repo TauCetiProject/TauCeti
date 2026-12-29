@@ -512,17 +512,16 @@ private theorem norm_apply_le_mode {ω : ℕ → ℝ} {ω₀ : ℝ} (hω₀ : 0 
   exact norm_le_mode T hω₀ S hS hM (hω k) (congrArg WithLp.fst hD).symm
     (congrArg WithLp.snd hD).symm
 
-/-- **The a priori estimate.** Let the frequencies satisfy `ω₀ ≤ |ωₖ|` for some `ω₀ > 0`. For a
-bound `M`, there is a constant `C` such that `‖x‖ ≤ C ‖(∂s + A) x‖` for every `x` in the Sobolev
-space `H¹` of maps with the frequencies `ω` along `s`, for the asymptotic operator `A` of every
-infinitesimally symplectic loop `S` with `‖S t‖ ≤ M` for all `t`. In particular `∂s + A` is
+/-- **The a priori estimate.** For `ω₀ > 0` and a bound `M`, there is a constant `C` such that
+`‖x‖ ≤ C ‖(∂s + A) x‖` for all frequencies `ω` with `ω₀ ≤ |ωₖ|` for every `k`, every `x` in the
+Sobolev space `H¹` of maps with the frequencies `ω` along `s`, and the asymptotic operator `A` of
+every infinitesimally symplectic loop `S` with `‖S t‖ ≤ M` for all `t`. In particular `∂s + A` is
 injective with closed range. -/
-theorem exists_forall_norm_le_mul_norm_torusModeOperator {ω : ℕ → ℝ} {ω₀ : ℝ} (hω₀ : 0 < ω₀)
-    (hω : ∀ k, ω₀ ≤ |ω k|) (M : ℝ) :
-    ∃ C, ∀ S : C(AddCircle T, F →L[ℝ] F),
+theorem exists_forall_norm_le_mul_norm_torusModeOperator {ω₀ : ℝ} (hω₀ : 0 < ω₀) (M : ℝ) :
+    ∃ C, ∀ ω : ℕ → ℝ, (∀ k, ω₀ ≤ |ω k|) → ∀ S : C(AddCircle T, F →L[ℝ] F),
       (∀ t v w, (inner ℂ (S t v) w).im + (inner ℂ v (S t w)).im = 0) → (∀ t, ‖S t‖ ≤ M) →
         ∀ x, ‖x‖ ≤ C * ‖torusModeOperator T ω S x‖ := by
-  refine ⟨√(modeConstant T ω₀ M) + 1, fun S hS hM x ↦ ?_⟩
+  refine ⟨√(modeConstant T ω₀ M) + 1, fun ω hω S hS hM x ↦ ?_⟩
   have hx₁ : ‖(x : 𝕏[F]).1‖ ≤ √(modeConstant T ω₀ M) * ‖torusModeOperator T ω S x‖ := by
     rw [← abs_of_nonneg (Real.sqrt_nonneg (modeConstant T ω₀ M)), ← Real.norm_eq_abs, ← norm_smul]
     refine lp.norm_mono two_ne_zero fun k ↦ ?_
@@ -604,7 +603,7 @@ theorem isInvertible_torusModeOperator {ω : ℕ → ℝ} {ω₀ : ℝ} (hω₀ 
     (torusModeOperator T ω S).IsInvertible := by
   -- The method of continuity along `τ ↦ τ • S`, from the a priori estimate, uniform along the
   -- path, and surjectivity at `τ = 0`.
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_mul_norm_torusModeOperator (F := F) T hω₀ hω ‖S‖
+  obtain ⟨C, hC⟩ := exists_forall_norm_le_mul_norm_torusModeOperator (F := F) T hω₀ ‖S‖
   have hL : ContinuousOn (fun τ : ℝ ↦ torusModeOperator T ω (τ • S)) (Set.Icc 0 1) :=
     ((continuous_torusModeOperator T ω).comp (continuous_id.smul continuous_const)).continuousOn
   have hτ (τ : ℝ) (hτ : τ ∈ Set.Icc (0 : ℝ) 1) (t : AddCircle T) : ‖(τ • S) t‖ ≤ ‖S‖ := by
@@ -615,7 +614,7 @@ theorem isInvertible_torusModeOperator {ω : ℕ → ℝ} {ω₀ : ℝ} (hω₀ 
     rw [zero_smul ℝ S]
     exact surjective_torusModeOperator_zero T hω₀ hω
   have h := isPreconnected_Icc.isInvertible_of_forall_norm_le hL
-    (fun τ hτ' x ↦ hC (τ • S) (inner_smul_apply_im_add_inner_smul_apply_im_eq_zero T S hS τ)
+    (fun τ hτ' x ↦ hC ω hω (τ • S) (inner_smul_apply_im_add_inner_smul_apply_im_eq_zero T S hS τ)
       (hτ τ hτ') x)
     (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one) h0
   rwa [one_smul ℝ S] at h
