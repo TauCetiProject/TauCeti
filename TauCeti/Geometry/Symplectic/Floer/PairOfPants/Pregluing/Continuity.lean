@@ -230,7 +230,7 @@ theorem exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add (ω :
     ∃ R₀, ContinuousOn ξ (Ioi R₀) :=
   ω.exists_continuousOn_Ioi_of_eventually_ae_floerConformal_add
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc hGc
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt
     ((eventually_ge_atTop 1).mono fun R hR ↦
       (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR).differentiableOn two_ne_zero) hB
     ((eventually_gt_atTop 1).mono fun R hR ↦

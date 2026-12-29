@@ -162,7 +162,6 @@ theorem exists_continuousOn_Ioi_of_eventually_ae_floerConformal_add
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {w : ℝ → ℝ × ℝ → V} {ℓ : ℝ → W1p V U ρ p →L[ℝ] F} {A B : ℝ}
     (hw : ∀ᶠ R in atTop, DifferentiableOn ℝ (w R) U)
@@ -185,7 +184,7 @@ theorem exists_continuousOn_Ioi_of_eventually_ae_floerConformal_add
     ∃ R₀, ContinuousOn ξ (Ioi R₀) := by
   obtain ⟨r, hr, hcont⟩ :=
     exists_pos_continuousOn_of_ae_floerConformal_add_of_comp_prod_eq_id (P := ℝ) (F := F)
-      hρ hU hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt A.toNNReal B
+      hρ hU hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt A.toNNReal B
   -- Beyond some `R₀` all the bounds hold and `ξ_R` is small.
   obtain ⟨R₀, hR₀⟩ := eventually_atTop.1 (hw.and (hB.and (hδ.and (hℓ.and (hA.and (hℓξ.and
     (hξF.and (hξ.norm.eventually_le_const (by simpa using hr)))))))))

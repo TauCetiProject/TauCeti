@@ -219,8 +219,7 @@ theorem hasStrictFDerivAt_floerConformalSection_zero_and_eq_zero_iff_of_contDiff
   · exact hasStrictFDerivAt_floerConformalSection_zero hρ hp hpt hJ.continuous.continuousOn hGc hJ'c
       hG'c hw hwC hJA hJd hJ'A (LipschitzWith.uniformEquicontinuous _ A hJ'L) hGd hGA
       (LipschitzWith.uniformEquicontinuous _ A hGL)
-      (fun z ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hKs z _)
-      (fun z ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hKt z _)
+      (.of_forall fun z ↦ ω.differentiable_hamiltonianVectorField_of_contDiff_uncurry hKt z _)
   · exact floerConformalSection_eq_zero_iff (fst_ae_eq_continuousValue hρ hp hpt) hU
       hJ.continuous.continuousOn hGc hρ.isWeight.aemeasurable (hU.mono hρ.isWeight.pos) hw hwC hJA
       (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hJd z) (hJ'A z))

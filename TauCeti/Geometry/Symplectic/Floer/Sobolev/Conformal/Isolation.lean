@@ -98,7 +98,7 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
           ω.floerConformalZerothOrder ρ J Ks Kt z (u z + continuousValue p hρ x z) = 0) →
       x = 0 := by
   obtain ⟨S, -, hS, hSiff⟩ := exists_hasStrictFDerivAt_forall_eq_zero_iff_of_finite_compl hρ hU hp
-    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hu huB huF
+    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKt hu huB huF
   -- No other zero of the section lies in a ball of radius `r` about `0`.
   have hiso := not_accPt_levelSet_of_injective_of_isClosed_range (c := 0) hS.hasFDerivAt hinj
     hclosed
