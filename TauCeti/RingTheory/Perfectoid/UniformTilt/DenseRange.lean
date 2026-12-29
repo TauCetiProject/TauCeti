@@ -38,25 +38,6 @@ namespace TauCeti.Perfectoid.uniformTilt
 variable [IsUniform A] [Fact (IsTopologicallyNilpotent (p : A))]
   [Fact (IsTopologicallyNilpotent (p : B))]
 
-/-- Within a ball of radius r, a second sharp correction with error at most c r also bounds
-the combined error by c r when c dominates the gauge of p and c r ≤ r. -/
-private theorem gauge_sub_sharp_add_le (ϖ : PseudoUniformizerRoots p A)
-    {c r : ℝ} (hc : ϖ.gauge (p : A) ≤ c) (hcr : c * r ≤ r)
-    {a : A} {y z : uniformTilt p A} (ha : ϖ.gauge a ≤ r)
-    (hy : ϖ.gauge (a - coeff p A 0 y) ≤ r)
-    (hz : ϖ.gauge (a - coeff p A 0 y - coeff p A 0 z) ≤ c * r) :
-    ϖ.gauge (a - coeff p A 0 (y + z)) ≤ c * r := by
-  have sub {u v : A} {d : ℝ} (hu : ϖ.gauge u ≤ d) (hv : ϖ.gauge v ≤ d) :
-      ϖ.gauge (u - v) ≤ d := by
-    rw [sub_eq_add_neg]
-    exact (ϖ.isNonarchimedean_gauge _ _).trans (max_le hu (by rwa [map_neg_eq_map]))
-  have h₁ : ϖ.gauge (coeff p A 0 y) ≤ r := by simpa using sub ha hy
-  have h₂ : ϖ.gauge (coeff p A 0 z) ≤ r := by simpa using sub hy (hz.trans hcr)
-  have he := (gauge_sharp_add_sub_le ϖ y z).trans
-    (mul_le_mul hc (max_le h₁ h₂) (le_max_of_le_left (apply_nonneg _ _))
-      ((apply_nonneg _ _).trans hc))
-  simpa only [sub_sub_sub_cancel_right] using sub hz he
-
 /-- For a continuous homomorphism matching the two parameters, an element bounded by d
 with image bounded by r admits a sharp correction with errors at most c d and c r when
 c lies between the source gauge of p and one, and c ^ n * d ≤ r. -/
@@ -114,13 +95,11 @@ theorem RingHom.isPerfectoidTateRing_of_denseRange [IsPerfectoidTateRing p A]
   have hc₀ := (apply_nonneg _ _).trans_lt hc
   apply ψ.isPerfectoidTateRing_of_exists_gauge_sub_pow_le hp.out.one_lt hc'
   intro b
-  have hne : {x : B | ψ.gauge ((b : B) - x) < c} ∈ 𝓝 (b : B) := by
-    have ht : Tendsto (fun x : B ↦ (b : B) - x) (𝓝 (b : B)) (𝓝 0) := by
-      have hcont : Continuous (fun x : B ↦ (b : B) - x) := continuous_const.sub continuous_id
-      simpa only [sub_self] using hcont.tendsto (b : B)
-    exact ht (ψ.gauge_hasBasis_nhds_zero.mem_of_mem hc₀)
-  obtain ⟨a, ha'⟩ := hd.exists_mem_open isOpen_interior ⟨_, mem_interior_iff_mem_nhds.mpr hne⟩
-  have ha : ψ.gauge ((b : B) - f a) < c := interior_subset ha'
+  obtain ⟨a, ha'⟩ := hd.mem_nhds
+    ((ψ.gauge_hasBasis_nhds_zero.nhds_of_zero (b : B)).mem_of_mem hc₀)
+  have ha : ψ.gauge ((b : B) - f a) < c := by
+    rw [map_sub_rev]
+    exact ha'
   have hb : ψ.gauge (f a) ≤ 1 := by
     have h := ψ.isNonarchimedean_gauge (b : B) (-((b : B) - f a))
     rw [← sub_eq_add_neg, sub_sub_cancel, map_neg_eq_map] at h
