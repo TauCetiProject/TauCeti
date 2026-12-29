@@ -233,7 +233,7 @@ variable (M) in
 let `t i` be representatives of the right cosets of the image of `Δ` in `Γ`. The weights of `D(X)`
 on the representation induced from `M` are the weights on `M` of the conjugates of this homomorphism
 by the `t i`. -/
-theorem weightSpace_induced_restrictActing_ne_bot_iff {X ι : Type*} [Finite ι] {t : ι → Γ}
+theorem weightSpace_induced_restrictActing_ne_bot_iff {X ι : Type*} {t : ι → Γ}
     (ht : Function.Bijective fun p : Δ × ι ↦ j p.1 * t p.2) (π : H →ₗc[R] MonoidAlgebra R X)
     (x : X) :
     DiagonalizableGroup.weightSpace (induced (restrictActing ρ j).hom.toCoalgHom M)
@@ -241,6 +241,8 @@ theorem weightSpace_induced_restrictActing_ne_bot_iff {X ι : Type*} [Finite ι]
       ∃ i, DiagonalizableGroup.weightSpace M
         (π.comp (coordinateInlConj ρ j (t i)).hom.toCoalgHom) x ≠ ⊥ := by
   classical
+  have : Finite ι :=
+    .of_surjective _ (Prod.snd_surjective.comp (Equiv.ofBijective _ ht).symm.surjective)
   have := Fintype.ofFinite ι
   let := Corestrict (M := induced (restrictActing ρ j).hom.toCoalgHom M)
     (action ρ).coordinateInl.hom.toCoalgHom

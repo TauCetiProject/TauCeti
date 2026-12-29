@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Induction
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Dominant
 public import TauCeti.LinearAlgebra.RootSystem.HalfIntegral.TestRoot
+import TauCeti.Algebra.MonoidAlgebra.Finite
 
 /-!
 # Test representations of the dual group
@@ -77,8 +78,7 @@ universe u v w
 
 variable {k M : Type u} {I : Type v} {N : Type w} [Field k] [IsAlgClosed k]
   {K : FiniteTypeCommHopfAlgCat.{u, u} k} [ConnectedSpace (PrimeSpectrum K)]
-  [AddCommGroup M] [AddCommGroup N] [Finite I] [DecidableEq I]
-  [Module.Finite ℤ N]
+  [AddCommGroup M] [AddCommGroup N] [DecidableEq I]
   {P : RootDatum I M N} {ι : k →+* ℂ} {q : ℝ}
   {π : K →ₐc[k] MonoidAlgebra k (Multiplicative M)} {hπ : Function.Surjective π}
   (hT : HopfIdeal.IsMaximalTorus k K.obj (HopfIdeal.kerOfSurjective π hπ))
@@ -124,6 +124,13 @@ theorem dominantRealPart_eq_zero_of_forall_exists_iotaWeight_eq_intCast
     (hV : ∀ a μ, (basePointsRepresentation (R := k) (H := H) (V a) γ).HasEigenvalue μ →
       ∃ n : ℤ, iotaWeight ι q μ = n) :
     dominantRealPart ι q f π b γ = 0 := by
+  have : Finite I := finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
+  -- The character group of a torus in a group of finite type is finitely generated, so its dual is.
+  have : Module.Finite ℤ (Additive (Multiplicative M)) :=
+    MonoidAlgebra.finite_additive_of_surjective (f := (π : K →ₐ[k] _)) hπ
+  have : Module.Finite ℤ M := .equiv (AddEquiv.additiveMultiplicative M).toIntLinearEquiv
+  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
+  have : Module.Finite ℤ N := .equiv P.toLinearMap.flip.toPerfPair.symm
   have hdom := hasConjRealPart_dominantRealPart b hneg hrefl
   obtain ⟨w, hw⟩ := hneg.exists_weylGroup_dominantRealPart_smul hT hf b hroots hrefl
   set d := dominantRealPart ι q f π b γ
