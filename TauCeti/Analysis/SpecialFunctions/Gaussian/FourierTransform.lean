@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.Covariance
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Bilinear
 
 /-!
@@ -226,12 +227,25 @@ theorem fourier_gaussianCovariance (ρ : ℝ) {α : ℝ} (hα : 0 < α) (ξ : E)
   push_cast [b]
   field_simp
 
-/-- **Fourier inversion for the Gaussian density.** For `B > 0`, the integral of
+/-- **Fourier inversion for the Gaussian density.** The integral of
 `exp (-i x θ) exp (i θ A - θ² B / 2)` over `θ ∈ ℝ` is `2π` times the value at `x` of the Gaussian
-density of mean `A` and variance `B`. -/
-theorem integral_cexp_neg_mul_I_mul_cexp_sub_sq {B : ℝ} (hB : 0 < B) (A x : ℝ) :
+density of mean `A` and variance `B`. For `B ≤ 0` both sides are `0`. -/
+theorem integral_cexp_neg_mul_I_mul_cexp_sub_sq (A B x : ℝ) :
     ∫ θ : ℝ, cexp (-(x * θ * I)) * cexp (θ * A * I - θ ^ 2 * B / 2) =
       2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ) := by
+  rcases le_or_gt B 0 with hB | hB
+  · -- The integrand has modulus at least one, so it is not integrable on the line.
+    have hint : ¬ Integrable fun θ : ℝ ↦
+        cexp (-(x * θ * I)) * cexp (θ * A * I - θ ^ 2 * B / 2) := fun h ↦ by
+      have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) := h.mono (by fun_prop) (.of_forall fun θ ↦ by
+        have hphase : ‖cexp (-(x * θ * I))‖ = 1 := by simp [Complex.norm_exp]
+        rw [norm_mul, hphase, one_mul, norm_exp_ofReal_mul_I_sub_sq_mul_div_two, norm_one]
+        exact Real.one_le_exp (by nlinarith [sq_nonneg θ]))
+      have := ((integrable_const_iff.1 h1).resolve_left one_ne_zero).measure_univ_lt_top
+      simp at this
+    have hsqrt : √(2 * π * B) = 0 :=
+      Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (by positivity) hB)
+    simp [integral_undef hint, hsqrt]
   have hb : 0 < ((B / 2 : ℝ) : ℂ).re := by simpa using hB
   have h := fourierIntegral_gaussian hb ((A - x : ℝ) : ℂ)
   have hsqrt : √(π / (B / 2)) = 2 * π / √(2 * π * B) := by

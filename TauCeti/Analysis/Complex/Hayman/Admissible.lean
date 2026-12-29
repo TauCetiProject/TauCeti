@@ -50,8 +50,9 @@ admissibility.
 * `TauCeti.IsHaymanAdmissible.exists_tendsto_haymanA_eq_natCast`: the saddle-point equation
   `a(ζₙ) = n` is solvable for all large `n`, with `ζₙ → ρ⁻`.
 * `TauCeti.IsHaymanAdmissible.coeff_isEquivalent`: Hayman's theorem.
-* `TauCeti.IsHaymanAdmissible.exists_tendsto_sq_mul_haymanB`: the angle `θ₀` satisfies
-  `θ₀(r)² b(r) → ∞`, so the arc `|θ| ≤ θ₀(r)` is wide compared with the Gaussian on it.
+* `TauCeti.IsHaymanAdmissible.exists_tendsto_sq_mul_haymanB`: some angle `θ₀` with locality
+  and decay satisfies `θ₀(r)² b(r) → ∞`, so the arc `|θ| ≤ θ₀(r)` is wide compared with the
+  Gaussian on it.
 
 The exponential function is admissible, and Hayman's theorem for it is Stirling's formula: see
 `TauCeti.Examples.Analysis.Complex.HaymanChecks`.
@@ -254,7 +255,7 @@ private theorem norm_integral_div_sub_gaussian_le (hF : Continuous F) (hg : 0 < 
         ((Set.Ioc (-π) π).indicator F θ - g * exp (θ * A * I - θ ^ 2 * B / 2)) := by
     simp_rw [mul_sub]
     rw [integral_sub h₁ h₂, intervalIntegral.integral_of_le (by linarith [Real.pi_pos]),
-      ← integral_indicator measurableSet_Ioc, ← integral_cexp_neg_mul_I_mul_cexp_sub_sq hB₀,
+      ← integral_indicator measurableSet_Ioc, ← integral_cexp_neg_mul_I_mul_cexp_sub_sq,
       ← integral_const_mul]
     simp only [Set.indicator_mul_right, mul_left_comm]
   have hbound := norm_integral_le_of_norm_le (integrable_majorant (ε := ε) (g := g) hB₀)
@@ -295,10 +296,11 @@ theorem re_eq_self (hG : IsHaymanAdmissible G R₀ ρ) {r : ℝ} (hr : R₀ < r)
 /-- As `r → ρ⁻`, `r` eventually lies in the interval `(R₀, ρ)`. -/
 theorem eventually_lt (hG : IsHaymanAdmissible G R₀ ρ) :
     ∀ᶠ r in leftNhdsRadius ρ, R₀ < r ∧ ENNReal.ofReal r < ρ :=
-  eventually_lt_and_ofReal_lt_leftNhdsRadius hG.nonneg hG.lt_radius
+  eventually_lt_and_ofReal_lt_leftNhdsRadius hG.lt_radius
 
-/-- The angle `θ₀` of an admissible function satisfies `θ₀(r)² b(r) → ∞`: the arc `|θ| ≤ θ₀(r)` on
-which `G` is close to a Gaussian of standard deviation `b(r)^(-1/2)` is wide compared with it. -/
+/-- For an admissible function there is an angle `θ₀` with locality and decay for which
+`θ₀(r)² b(r) → ∞`: the arc `|θ| ≤ θ₀(r)` on which `G` is close to a Gaussian of standard deviation
+`b(r)^(-1/2)` is wide compared with it. -/
 theorem exists_tendsto_sq_mul_haymanB (hG : IsHaymanAdmissible G R₀ ρ) :
     ∃ θ₀ : ℝ → ℝ,
       (∀ r : ℝ, R₀ < r → ENNReal.ofReal r < ρ → 0 < θ₀ r ∧ θ₀ r < π) ∧
@@ -423,8 +425,8 @@ private theorem two_mul_le_of_exp_neg_div_sqrt_le {B x : ℝ} (hB : 0 < B)
 Chapter II, Lemma 3). -/
 theorem tendsto_haymanA (hG : IsHaymanAdmissible G R₀ ρ) :
     Tendsto (haymanA G) (leftNhdsRadius ρ) atTop := by
-  obtain ⟨R, hR, hRρ, -, hmono⟩ := hG.exists_strictMonoOn_haymanA
-  have hmem := eventually_lt_and_ofReal_lt_leftNhdsRadius hR hRρ
+  obtain ⟨R, -, hRρ, -, hmono⟩ := hG.exists_strictMonoOn_haymanA
+  have hmem := eventually_lt_and_ofReal_lt_leftNhdsRadius hRρ
   have : NeZero ρ := ⟨hG.radius_pos.ne'⟩
   obtain ⟨r₁, hr₁⟩ := hmem.exists
   -- Near `ρ`, `a` is increasing, hence bounded below; so it is enough that `(a + 1)² → ∞`.
@@ -433,8 +435,7 @@ theorem tendsto_haymanA (hG : IsHaymanAdmissible G R₀ ρ) :
   filter_upwards [
     hG.eventually_exp_neg_haymanA_add_one_sq_le (ε := Real.exp (-1) / √(2 * π)) (by positivity),
     hG.tendsto_b.eventually_gt_atTop (K ^ 2), hmem,
-    eventually_lt_and_ofReal_lt_leftNhdsRadius (hR.trans hr₁.1.le) hr₁.2]
-    with r hr hb hrR hrr₁
+    eventually_lt_and_ofReal_lt_leftNhdsRadius hr₁.2] with r hr hb hrR hrr₁
   have hB : 0 < haymanB G r := (sq_nonneg K).trans_lt hb
   have hsq : K ^ 2 < (haymanA G r + 1) ^ 2 := by
     linarith [two_mul_le_of_exp_neg_div_sqrt_le hB hr]
@@ -449,8 +450,8 @@ theorem tendsto_haymanA (hG : IsHaymanAdmissible G R₀ ρ) :
 with `a(ζₙ) = n` for all large `n`. -/
 theorem exists_tendsto_haymanA_eq_natCast (hG : IsHaymanAdmissible G R₀ ρ) :
     ∃ ζ : ℕ → ℝ, Tendsto ζ atTop (leftNhdsRadius ρ) ∧ ∀ᶠ n in atTop, haymanA G (ζ n) = n := by
-  obtain ⟨R, hR, hRρ, hcont, hmono⟩ := hG.exists_strictMonoOn_haymanA
-  have hmem := eventually_lt_and_ofReal_lt_leftNhdsRadius hR hRρ
+  obtain ⟨R, -, hRρ, hcont, hmono⟩ := hG.exists_strictMonoOn_haymanA
+  have hmem := eventually_lt_and_ofReal_lt_leftNhdsRadius hRρ
   have : NeZero ρ := ⟨hG.radius_pos.ne'⟩
   have hbasis := hasBasis_leftNhdsRadius hG.radius_pos.ne'
   have hconn : IsPreconnected {r | R < r ∧ ENNReal.ofReal r < ρ} :=
@@ -467,7 +468,7 @@ theorem exists_tendsto_haymanA_eq_natCast (hG : IsHaymanAdmissible G R₀ ρ) :
   have hev := (hroot s₀ hs₀.1 hs₀.2).mono hζ
   refine ⟨ζ, hbasis.tendsto_right_iff.2 fun S hS ↦ ?_, hev.mono fun n h ↦ h.2⟩
   obtain ⟨s, hsS, hsR⟩ :=
-    ((eventually_lt_and_ofReal_lt_leftNhdsRadius hS.1 hS.2).and hmem).exists
+    ((eventually_lt_and_ofReal_lt_leftNhdsRadius hS.2).and hmem).exists
   filter_upwards [hev, tendsto_natCast_atTop_atTop.eventually_gt_atTop (haymanA G s)] with n hn hns
   exact ⟨hsS.1.trans ((hmono.lt_iff_lt hsR hn.1).1 (hn.2 ▸ hns)), hn.1.2⟩
 

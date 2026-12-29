@@ -149,10 +149,13 @@ theorem mem_leftNhdsRadius_iff {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) {t : Set ℝ} 
   simp only [(hasBasis_leftNhdsRadius hρ).mem_iff, Set.subset_def, Set.mem_ofPred_eq,
     and_imp, and_assoc]
 
-/-- For `0 ≤ R < ρ`, eventually `R < r < ρ` as `r → ρ⁻`. -/
-theorem eventually_lt_and_ofReal_lt_leftNhdsRadius {ρ : ℝ≥0∞} {R : ℝ} (hR : 0 ≤ R)
-    (hRρ : ENNReal.ofReal R < ρ) : ∀ᶠ r in leftNhdsRadius ρ, R < r ∧ ENNReal.ofReal r < ρ :=
-  (hasBasis_leftNhdsRadius (zero_le.trans_lt hRρ).ne').mem_of_mem ⟨hR, hRρ⟩
+/-- For `R < ρ`, eventually `R < r < ρ` as `r → ρ⁻`. The real `R` may be negative, provided that
+`ρ ≠ 0`. -/
+theorem eventually_lt_and_ofReal_lt_leftNhdsRadius {ρ : ℝ≥0∞} {R : ℝ}
+    (hRρ : ENNReal.ofReal R < ρ) : ∀ᶠ r in leftNhdsRadius ρ, R < r ∧ ENNReal.ofReal r < ρ := by
+  have hmem := (hasBasis_leftNhdsRadius (zero_le.trans_lt hRρ).ne').mem_of_mem (i := max R 0)
+    ⟨le_max_right R 0, by simpa [ENNReal.ofReal_max] using hRρ⟩
+  filter_upwards [hmem] with r hr using ⟨(le_max_left R 0).trans_lt hr.1, hr.2⟩
 
 /-- The sets `{r | R < r < ρ}`, which form a basis of `r → ρ⁻`, are intervals. -/
 theorem ordConnected_setOf_lt_and_ofReal_lt (R : ℝ) (ρ : ℝ≥0∞) :
@@ -165,7 +168,7 @@ theorem eventually_pos_and_ofReal_lt_leftNhdsRadius (ρ : ℝ≥0∞) :
     ∀ᶠ r in leftNhdsRadius ρ, 0 < r ∧ ENNReal.ofReal r < ρ := by
   rcases eq_or_ne ρ 0 with rfl | hρ
   · simp
-  · exact eventually_lt_and_ofReal_lt_leftNhdsRadius le_rfl
+  · exact eventually_lt_and_ofReal_lt_leftNhdsRadius
       (ENNReal.ofReal_zero.trans_lt (pos_of_ne_zero hρ))
 
 variable {a : ℕ → ℝ} {ρ : ℝ≥0∞} {G : ℂ → ℂ}
