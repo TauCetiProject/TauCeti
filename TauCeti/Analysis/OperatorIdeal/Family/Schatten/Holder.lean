@@ -23,7 +23,8 @@ for the extended Schatten gauges, with constant one
 (`TauCeti.schattenGauge_comp_le_schattenGauge_mul_schattenGauge`). Both sides may be infinite. In
 particular the product of an operator of `S_p` with one of `S_q` lies in `S_r`; for instance,
 combined with `TauCeti.schattenGauge_adjoint`, it gives `‖A† B‖_r ≤ ‖A‖_{2r} ‖B‖_{2r}` for every
-`r ≥ 1`.
+`r ≥ 1`. By induction, a product `X₀ X₁ ⋯ Xₙ₋₁` of `n ≥ 1` operators on one Hilbert space satisfies
+`‖X₀ X₁ ⋯ Xₙ₋₁‖_r ≤ ∏ᵢ ‖Xᵢ‖_{pᵢ}` when `1/r = ∑ᵢ 1/pᵢ` (`TauCeti.schattenGauge_prod_ofFn_le`).
 
 For finite `p` and `q` the inequality combines Horn's inequality for approximation numbers,
 `∑_{n < k} aₙ(S T)^r ≤ ∑_{n < k} (aₙ(S) aₙ(T))^r`
@@ -107,5 +108,29 @@ theorem schattenGauge_comp_le_schattenGauge_mul_schattenGauge (p q r : ℝ≥0�
     exact (schattenGauge_comp_le_right r S T).trans
       (mul_le_mul_right (enorm_le_schattenGauge ∞ T) _)
   exact schattenGauge_comp_le_schattenGauge_mul_schattenGauge_of_ne_top hp hq S T
+
+/-- **Hölder's inequality for products of several operators.** For `1 ≤ p₀, …, pₙ₋₁, r ≤ ∞` with
+`∑ᵢ 1/pᵢ = 1/r` and `n ≠ 0`, bounded operators on a Hilbert space satisfy
+`‖X₀ X₁ ⋯ Xₙ₋₁‖_r ≤ ∏ᵢ ‖Xᵢ‖_{pᵢ}`. -/
+theorem schattenGauge_prod_ofFn_le {n : ℕ} (hn : n ≠ 0) (p : Fin n → ℝ≥0∞)
+    [∀ i, Fact (1 ≤ p i)] (r : ℝ≥0∞) [hr : Fact (1 ≤ r)] (hpr : ∑ i, (p i)⁻¹ = r⁻¹)
+    (X : Fin n → E →L[𝕜] E) :
+    schattenGauge r (List.ofFn X).prod ≤ ∏ i, schattenGauge (p i) (X i) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  clear hn
+  induction n generalizing r with
+  | zero =>
+    obtain rfl : p 0 = r := by simpa using hpr
+    simp
+  | succ n ih =>
+    -- Split off the first factor; the others have the combined exponent `q`.
+    set q : ℝ≥0∞ := (∑ i : Fin (n + 1), (p i.succ)⁻¹)⁻¹
+    have hq : ∑ i : Fin (n + 1), (p i.succ)⁻¹ = q⁻¹ := (inv_inv _).symm
+    rw [Fin.sum_univ_succ, hq] at hpr
+    have : Fact (1 ≤ q) := ⟨hr.out.trans (ENNReal.inv_le_inv.1 (hpr ▸ le_add_self))⟩
+    have : (p 0).HolderTriple q r := ⟨hpr⟩
+    rw [List.ofFn_succ, List.prod_cons, Fin.prod_univ_succ, mul_def]
+    exact (schattenGauge_comp_le_schattenGauge_mul_schattenGauge (p 0) q r _ _).trans
+      (mul_le_mul_right (ih q (p := fun i ↦ p i.succ) hq fun i ↦ X i.succ) _)
 
 end TauCeti

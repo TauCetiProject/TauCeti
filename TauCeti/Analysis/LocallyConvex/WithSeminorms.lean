@@ -13,7 +13,9 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 Semilinear maps bounded with respect to families of seminorms are closed under composition.
 This supplies composite bounds without requiring topologies on the modules or directedness of
-the seminorm families.
+the seminorm families. On a compact set, finitely many continuous seminorms weighted by
+continuous functions are dominated by one continuous seminorm
+(`Seminorm.exists_continuous_sum_mul_le`).
 
 If every `𝕜`-seminorm on a topological additive group whose composites with a family of maps are
 continuous is itself continuous, then the same holds for every `σ`-semilinear map into a
@@ -32,7 +34,10 @@ countably generated, so the space is complete if and only if every sequence that
 each seminorm converges (`WithSeminorms.completeSpace_iff`). Likewise, convergence is convergence
 to `0` of every seminorm of the difference (`WithSeminorms.tendsto_nhds_iff_tendsto_zero`), so a
 family of points is continuous as soon as its seminorm differences are dominated by those of a
-continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`).
+continuous family (`WithSeminorms.continuous_of_seminorm_sub_le`). Similarly, a family in a
+seminormed group is continuous as soon as the norms of its differences are dominated by a
+continuous seminorm of the differences of a continuous family
+(`TauCeti.continuous_of_norm_sub_le_seminorm`).
 -/
 
 public section
@@ -63,6 +68,23 @@ theorem IsBounded.comp {p : ι → Seminorm 𝕜 E} {q : ι' → Seminorm 𝕜�
     _ = C • (s.sup q).comp f := smul_comp _ _ _
     _ ≤ C • (D • t.sup p) := IsOrderedSMul.smul_le_smul_left _ _ ht C
     _ = _ := (mul_smul C D (t.sup p)).symm
+
+/-- On a compact set `K`, finitely many continuous seminorms `p i`, weighted by functions `w i`
+continuous on `K`, are dominated by a single continuous seminorm `q`:
+`∑ i, p i a * w i x ≤ q a` for every vector `a` and every `x ∈ K`. -/
+theorem exists_continuous_sum_mul_le {𝕜 E X ι : Type*} [SeminormedRing 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [TopologicalSpace X] [Fintype ι] {p : ι → Seminorm 𝕜 E}
+    (hp : ∀ i, Continuous (p i)) {w : ι → X → ℝ} {K : Set X} (hK : IsCompact K)
+    (hw : ∀ i, ContinuousOn (w i) K) :
+    ∃ q : Seminorm 𝕜 E, Continuous q ∧ ∀ a, ∀ x ∈ K, ∑ i, p i a * w i x ≤ q a := by
+  choose B hB using fun i ↦ hK.exists_bound_of_continuousOn (hw i)
+  refine ⟨∑ i, (B i).toNNReal • p i,
+    continuous_finsetSum fun i _ ↦ (hp i).const_smul (B i).toNNReal, fun a x hx ↦ ?_⟩
+  rw [sum_apply]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [smul_apply, NNReal.smul_def, smul_eq_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right
+    ((le_abs_self _).trans ((hB i x hx).trans (Real.le_coe_toNNReal _))) (apply_nonneg (p i) a)
 
 end Seminorm
 
@@ -103,6 +125,36 @@ theorem continuous_of_seminorm_sub_le {𝕜 𝕜' E F ι ι' X : Type*} [NormedF
   have hg' := hq.tendsto_nhds_iff_tendsto_zero.1 (hg.tendsto t₀)
   exact squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun t ↦ hC t t₀)
     (by simpa using (tendsto_finsetSum s fun j _ ↦ hg' j).const_mul C)
+
+/-- A bilinear map is jointly continuous if each output seminorm is bounded by a constant
+times a product of finite sums of the defining seminorms of the two inputs. -/
+theorem continuous_bilinear_of_seminorm_le {𝕜 E F G ι κ σ : Type*} [NormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G]
+    {p : SeminormFamily 𝕜 E ι} {q : SeminormFamily 𝕜 F κ} {r : SeminormFamily 𝕜 G σ}
+    (hp : WithSeminorms p) (hq : WithSeminorms q) (hr : WithSeminorms r)
+    (B : E →ₗ[𝕜] F →ₗ[𝕜] G)
+    (h : ∀ i, ∃ (s : Finset ι) (t : Finset κ) (C : ℝ), ∀ x y,
+      r i (B x y) ≤ C * (∑ j ∈ s, p j x) * ∑ k ∈ t, q k y) :
+    Continuous fun z : E × F ↦ B z.1 z.2 := by
+  have := hp.isTopologicalAddGroup
+  have := hq.isTopologicalAddGroup
+  refine continuous_iff_continuousAt.2 fun z ↦ hr.tendsto_nhds_iff_tendsto_zero.2 fun i ↦ ?_
+  obtain ⟨s, t, C, bound⟩ := h i
+  let P (x : E) := ∑ j ∈ s, p j x
+  let Q (y : F) := ∑ k ∈ t, q k y
+  have hP : Continuous P := continuous_finsetSum s fun j _ ↦ hp.continuous_seminorm j
+  have hQ : Continuous Q := continuous_finsetSum t fun k _ ↦ hq.continuous_seminorm k
+  -- Split the difference at the old first argument and the new second argument.
+  let M (w : E × F) := C * P (w.1 - z.1) * Q w.2 + C * P z.1 * Q (w.2 - z.2)
+  have hM : Continuous M :=
+    ((continuous_const.mul (hP.comp (continuous_fst.sub continuous_const))).mul
+      (hQ.comp continuous_snd)).add
+        (continuous_const.mul (hQ.comp (continuous_snd.sub continuous_const)))
+  refine squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun w ↦ ?_) (hM.tendsto' z 0 (by simp [M, P, Q]))
+  rw [← sub_add_sub_cancel _ (B z.1 w.2) _, ← LinearMap.map_sub₂, ← map_sub]
+  exact (map_add_le_add _ _ _).trans (add_le_add (bound _ _) (bound _ _))
 
 variable {𝕜 E ι β : Type*} [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
   [UniformSpace E] [IsUniformAddGroup E] {p : SeminormFamily 𝕜 E ι}
@@ -182,5 +234,17 @@ theorem continuous_of_continuous_comp_seminorm {𝕜 𝕜₂ ι L F : Type*} [Se
   -- continuous.
   have hq := hsem (q.val.comp ψ) fun i ↦ q.property.comp (hψ i)
   exact hq.continuousAt.eventually (gt_mem_nhds (by simpa using hε))
+
+/-- **Continuity by domination by a continuous seminorm.** A family `f : X → E` in a seminormed
+group is continuous if every `‖f t - f t₀‖` is at most `ρ (a t - a t₀)`, for a continuous seminorm
+`ρ` on an additive group `S` with continuous subtraction and a continuous family `a : X → S`. -/
+theorem continuous_of_norm_sub_le_seminorm {𝕜 S E X : Type*} [SeminormedRing 𝕜] [AddGroup S]
+    [SMul 𝕜 S] [TopologicalSpace S] [ContinuousSub S] [SeminormedAddCommGroup E]
+    [TopologicalSpace X] {a : X → S} (ha : Continuous a) {ρ : Seminorm 𝕜 S} (hρ : Continuous ρ)
+    {f : X → E} (h : ∀ t t₀, ‖f t - f t₀‖ ≤ ρ (a t - a t₀)) : Continuous f := by
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ tendsto_iff_norm_sub_tendsto_zero.2 ?_
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (h · t₀) ?_
+  simpa [Function.comp_def] using
+    (hρ.comp (ha.sub (continuous_const (y := a t₀)))).tendsto t₀
 
 end TauCeti

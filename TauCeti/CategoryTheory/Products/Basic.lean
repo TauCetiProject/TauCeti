@@ -14,13 +14,15 @@ public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.CategoryTheory.Adjunction.Limits
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Terminal
 
 /-!
 # Basic structures on product categories
 
 This file supplies componentwise smallness, countability, zero morphisms, and zero objects for
 Cartesian product categories. These structures let additive constructions and invariants apply to
-products.
+products. An object of a product category is zero exactly when both components are
+(`CategoryTheory.Prod.isZero_iff`).
 
 It also shows that pushout and pullback squares in a product category are detected
 componentwise: a square in `C × D` is a pushout (resp. pullback) exactly when both of its
@@ -67,14 +69,6 @@ instance instCountableCategoryProd [CountableCategory C] [CountableCategory D] :
     CountableCategory (C × D) where
   countableHom X Y := Function.Injective.countable (f := fun f : X ⟶ Y ↦ (f.1, f.2))
     (fun _ _ h ↦ Prod.hom_ext (congrArg _root_.Prod.fst h) (congrArg _root_.Prod.snd h))
-
-/-- A pair of zero objects is a zero object of the product category. -/
-instance [HasZeroObject C] [HasZeroObject D] : HasZeroObject (C × D) where
-  zero := ⟨(0, 0),
-    { unique_to _ := ⟨⟨⟨(default, default)⟩, fun _ =>
-        Prod.hom_ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩
-      unique_from _ := ⟨⟨⟨(default, default)⟩, fun _ =>
-        Prod.hom_ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)⟩⟩ }⟩
 
 end TauCeti
 
@@ -162,6 +156,14 @@ theorem prod (h₁ : IsPullback f.1 g.1 g'.1 f'.1) (h₂ : IsPullback f.2 g.2 g'
 end IsPullback
 
 namespace Prod
+
+/-- The first projection is essentially surjective when the second factor is inhabited. -/
+instance essSurj_fst [Nonempty D] : (Prod.fst C D).EssSurj :=
+  (Prod.fst C D).essSurj_of_surj _root_.Prod.fst_surjective
+
+/-- The second projection is essentially surjective when the first factor is inhabited. -/
+instance essSurj_snd [Nonempty C] : (Prod.snd C D).EssSurj :=
+  (Prod.snd C D).essSurj_of_surj _root_.Prod.snd_surjective
 
 universe w w'
 
@@ -259,9 +261,46 @@ instance preservesColimitsOfSize_snd : Limits.PreservesColimitsOfSize.{w', w} (P
   Limits.preservesColimits_of_natIso (F := Prod.swap C D ⋙ Prod.fst D C)
     (NatIso.ofComponents fun _ ↦ Iso.refl _)
 
+open Limits
+
+/-- A pair is zero precisely when each of its coordinates is zero. -/
+@[simp] theorem isZero_iff (X : C × D) : IsZero X ↔ IsZero X.1 ∧ IsZero X.2 := by
+  constructor
+  · intro h
+    -- Both projections preserve the empty limit and colimit.
+    constructor
+    · exact {
+        unique_to Y := ⟨isInitialEquivUnique _ _ (h.isInitial.isInitialObj (fst C D) X) Y⟩
+        unique_from Y := ⟨isTerminalEquivUnique _ _ (h.isTerminal.isTerminalObj (fst C D) X) Y⟩ }
+    · exact {
+        unique_to Y := ⟨isInitialEquivUnique _ _ (h.isInitial.isInitialObj (snd C D) X) Y⟩
+        unique_from Y := ⟨isTerminalEquivUnique _ _ (h.isTerminal.isTerminalObj (snd C D) X) Y⟩ }
+  · rintro ⟨h, k⟩
+    -- Product homs are definitionally pairs. Forgetting their unique second entry
+    -- identifies them with the homs in the first category.
+    have pair {P : Type v₁} {Q : Type v₂} (hp : Nonempty (Unique P)) (hq : Nonempty (Unique Q)) :
+        Nonempty (Unique (P × Q)) := by
+      obtain ⟨u⟩ := hq
+      exact (Equiv.prodUnique P Q).uniqueCongr.nonempty_congr.mpr hp
+    exact {
+      unique_to Y := pair (h.unique_to Y.1) (k.unique_to Y.2)
+      unique_from Y := pair (h.unique_from Y.1) (k.unique_from Y.2) }
+
 end Prod
 
 end CategoryTheory
+
+namespace TauCeti
+
+open Limits ZeroObject
+
+variable {C D : Type*} [Category* C] [Category* D]
+
+/-- A pair of zero objects is a zero object of the product category. -/
+instance [HasZeroObject C] [HasZeroObject D] : HasZeroObject (C × D) where
+  zero := ⟨(0, 0), (Prod.isZero_iff _).2 ⟨isZero_zero C, isZero_zero D⟩⟩
+
+end TauCeti
 
 namespace CategoryTheory.NatTrans
 

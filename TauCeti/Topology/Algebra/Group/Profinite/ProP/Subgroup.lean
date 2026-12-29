@@ -37,6 +37,8 @@ algebraically and then promoted to a profinite subgroup.
   group is pro-`p`.
 * `IsProP.topologicalClosure`, `Subgroup.isProP_topologicalClosure_iff`: the topological closure
   of a pro-`p` subgroup is pro-`p`, and the converse holds as well.
+* `IsProP.tendsto_pow_pow_of_mem`: if `g` belongs to a compact, totally disconnected
+  pro-`p` subgroup, the powers `g ^ (p ^ n)` converge to the identity.
 
 ## References
 
@@ -136,5 +138,17 @@ theorem topologicalClosure {H : Subgroup G} (hH : IsProP p H) :
   H.isProP_topologicalClosure_iff.mpr hH
 
 end IsProP
+
+omit [CompactSpace G] [TotallyDisconnectedSpace G] in
+open Filter Topology in
+/-- If `g` belongs to a compact, totally disconnected pro-`p` subgroup, the powers
+`g ^ (p ^ n)` converge to the identity in the ambient group. -/
+theorem IsProP.tendsto_pow_pow_of_mem {H : Subgroup G} {g : G}
+    (hH : IsProP p H) (hc : IsCompact (H : Set G)) [TotallyDisconnectedSpace H]
+    (hg : g ∈ H) : Tendsto (fun n : ℕ ↦ g ^ p ^ n) atTop (𝓝 1) := by
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hc
+  have hlim := hH.tendsto_pow_pow ⟨g, hg⟩
+  simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one] using
+    (continuous_subtypeVal.tendsto (1 : H)).comp hlim
 
 end TauCeti

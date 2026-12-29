@@ -21,8 +21,7 @@ nonnegative coefficients can thus be evaluated first and shown to be finite afte
 The main application is to infinite products. If `F` has constant coefficient one and finite
 coefficients, and `F(X) = Z(r X) F(r X)` with `r < 1`, then `F(t) = ∏_{i ≥ 1} Z(rⁱ t)` at every `t`,
 and this value is finite as soon as `Z(r t)` is. The corresponding statement for the coefficientwise
-topology is `PowerSeries.WithPiTopology.hasProd_rescale_pow_of_nonneg`; it says nothing about
-values.
+topology is `PowerSeries.WithPiTopology.hasProd_rescale_pow`; it says nothing about values.
 
 ## Main results
 

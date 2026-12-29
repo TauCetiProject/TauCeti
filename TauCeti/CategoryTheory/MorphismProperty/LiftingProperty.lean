@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.CategoryTheory.MorphismProperty.IsSmall
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 
@@ -31,6 +32,13 @@ These are the formal steps that transfer generating cofibrations along a left ad
 construction of projective model structures on diagram categories or on module categories. The
 image of a small class of morphisms is small (`MorphismProperty.isSmall_strictMap`), so such
 transferred generators remain admissible for the small object argument.
+
+Passing to the opposite category exchanges the left and right lifting properties
+(`MorphismProperty.llp_op` and `MorphismProperty.rlp_op`).
+
+In a category with a terminal object, the split monomorphisms are the morphisms with the left
+lifting property against all morphisms to terminal objects
+(`MorphismProperty.splitMonomorphisms_eq_llp_isTerminal`).
 
 ## References
 
@@ -96,6 +104,37 @@ instance isSmall_strictMap (T : MorphismProperty C) [IsSmall.{w} T] (F : C ⥤ D
   obtain ⟨ι, A, B, f, rfl⟩ := (isSmall_iff_eq_ofHoms.{w} T).1 inferInstance
   rw [strictMap_ofHoms]
   infer_instance
+
+/-- The left lifting property against `W.op` in the opposite category is the right lifting property
+against `W`. -/
+@[simp]
+lemma llp_op (W : MorphismProperty C) : W.op.llp = W.rlp.op := by
+  ext X Y f
+  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
+
+/-- The right lifting property against `W.op` in the opposite category is the left lifting property
+against `W`. -/
+@[simp]
+lemma rlp_op (W : MorphismProperty C) : W.op.rlp = W.llp.op := by
+  ext X Y f
+  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
+
+variable (C) in
+/-- In a category with a terminal object, the split monomorphisms are the morphisms with the left
+lifting property against all morphisms to terminal objects. -/
+theorem splitMonomorphisms_eq_llp_isTerminal [Limits.HasTerminal C] :
+    splitMonomorphisms C =
+      llp (fun _ Y _ ↦ Nonempty (Limits.IsTerminal Y) : MorphismProperty C) := by
+  ext X Y f
+  constructor
+  · intro (hf : IsSplitMono f) Z T p ⟨hT⟩
+    exact ⟨fun {a b} _ ↦ CommSq.HasLift.mk'
+      ⟨retraction f ≫ a, IsSplitMono.id_assoc f a, hT.hom_ext _ _⟩⟩
+  · intro hf
+    have := hf (Limits.terminal.from X) ⟨Limits.terminalIsTerminal⟩
+    have sq : CommSq (𝟙 X) f (Limits.terminal.from X) (Limits.terminal.from Y) :=
+      ⟨Limits.terminal.hom_ext _ _⟩
+    exact IsSplitMono.mk' ⟨sq.lift, sq.fac_left⟩
 
 end MorphismProperty
 

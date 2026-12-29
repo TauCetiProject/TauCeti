@@ -14,9 +14,9 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.RingTheory.FractionalIdeal.Norm
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -35,8 +35,6 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
-* `NumberField.FiniteAdeleRing.mem_toFractionalIdeal_iff_forall_norm_le`: `a` lies in the
-  fractional ideal of `t` exactly when `‖a‖_v ≤ ‖t_v‖` at every finite place `v`.
 * `NumberField.FiniteAdeleRing.exists_units_forall_norm_apply_eq`: a finite idele with prescribed
   norms of its components.
 * `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`: the generalised index of a finite
@@ -65,7 +63,8 @@ properties `genIndex_eq_cardQuot`, `genIndex_det_map_eq_one` and `genIndex_map` 
 `New.genIndex_eq_card`, `New.genIndex_det_eq_one` and `New.genIndex_star` in the same file; here
 they come from the fractional ideal of a finite idele instead.
 `genIndex_units_eq_inv_norm` is adapted from
-https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
+https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213; the computation of the ideal
+norm in it is now `NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_finprod_norm`.
 -/
 
 public section
@@ -86,6 +85,7 @@ def genIndex : 𝔸ᶠ[K] →*₀ ℚ where
   toFun a := if h : IsUnit a then
     FractionalIdeal.absNorm ((toFractionalIdeal h.unit : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
       FractionalIdeal (𝓞 K)⁰ K) else 0
+  -- `𝔸ᶠ[K]` is nontrivial since `K` has a finite place, an instance from `FinitePlace.Basic`
   map_zero' := dite_eq_right not_isUnit_zero
   map_one' := by
     rw [dite_eq_left isUnit_one, IsUnit.unit_one, map_one, Units.val_one,
@@ -117,30 +117,7 @@ theorem genIndex_unitsOfAdicCompletion (v : HeightOneSpectrum (𝓞 K)) (u : (v.
 `[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
 theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
     (genIndex K t : ℝ) = ‖(t : 𝔸ᶠ[K])‖⁻¹ := by
-  have hnorm (v : HeightOneSpectrum (𝓞 K)) :
-      ‖(t : 𝔸ᶠ[K]) v‖ = ((Nat.card (𝓞 K ⧸ v.asIdeal) : ℝ) ^ adicOrd t v)⁻¹ := by
-    rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow v (coe_units_apply_ne_zero t v),
-      adicOrd_def, zpow_neg, inv_inv, Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  rw [FiniteAdeleRing.norm_eq_finprod_of_unit, genIndex_units,
-    ← FractionalIdeal.finprod_zpow_count_units_eq_absNorm (toFractionalIdeal t),
-    ← Rat.coe_castHom,
-    map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
-    finprod_congr hnorm, finprod_inv_distrib, inv_inv]
-  simp
-
-/-- **Membership in the fractional ideal of a finite idele, through norms.** An element `a` of `K`
-lies in the fractional ideal of the finite idele `t` exactly when `‖a‖_v ≤ ‖t_v‖` in the
-completion at every finite place `v`. -/
-theorem mem_toFractionalIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {a : K} :
-    a ∈ (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) ↔
-      ∀ v : HeightOneSpectrum (𝓞 K), ‖(a : v.adicCompletion K)‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
-  rw [mem_toFractionalIdeal_iff]
-  refine forall_congr' fun v ↦ ?_
-  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
-  have hcoe : algebraMap K (v.adicCompletion K) a = a := by
-    simp [HeightOneSpectrum.algebraMap_adicCompletion]
-  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
-    hcoe, FiniteAdeleRing.coe_units_inv_apply, norm_mul, norm_inv, inv_mul_le_iff₀ ht, mul_one]
+  rw [genIndex_units, absNorm_toFractionalIdeal_eq_inv_finprod_norm, norm_eq_finprod_of_unit]
 
 /-- **Finite ideles of prescribed norms.** If `R v` is the norm of a nonzero element of the
 completion at every finite place `v`, and `R v = 1` at all but finitely many `v`, then some finite

@@ -13,16 +13,19 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 
 /-!
 # Finite pushforward of module sheaves
 
-Pushforward along a finite morphism preserves finite presentation in two settings:
+Pushforward along a finite morphism preserves finite type of quasi-coherent modules
+(`AlgebraicGeometry.Scheme.Modules.isFiniteType_pushforward_of_isFinite`), and it preserves finite
+presentation in two settings:
 * when the target is locally Noetherian and the source module is quasi-coherent and of finite type,
   permitting coherent coefficients on a closed subscheme to be viewed as coherent coefficients on
   its ambient scheme (in particular under a projective embedding);
 * without Noetherian hypotheses, when the morphism is also locally of finite presentation and the
-  source module is finitely presented (Stacks, Lemma 29.21.4 (0562)).
+  source module is finitely presented (see Stacks, Lemma 10.36.23 (0564) for the affine case).
 
 The affine calculation uses the existing quasi-coherent pushforward theorem and the
 tilde/global-sections comparison. A finite module over a finite algebra is finite over the
@@ -33,7 +36,7 @@ over a finite and finitely presented algebra is finitely presented over the base
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.5.
 * The Stacks Project, Tag 01Y6 (coherent pushforward along finite morphisms).
-* [The Stacks Project, Lemma 29.21.4](https://stacks.math.columbia.edu/tag/0562)
+* [The Stacks Project, Lemma 10.36.23](https://stacks.math.columbia.edu/tag/0564)
 -/
 
 public section
@@ -55,6 +58,12 @@ theorem finite_sections_pushforward (M : X.Modules) [M.IsQuasicoherent] [M.IsFin
   -- along `f.app U`, definitionally as objects of `ModuleCat`.
   exact ((f.app U).hom.finite_restrictScalars_iff_of_finite (f.finite_app U hU) _).mpr
     (M.finite_sections_of_isAffineOpen _ (hU.preimage f))
+
+/-- **Finite pushforward preserves finite type.** The direct image of a quasi-coherent module of
+finite type along a finite morphism is of finite type. No Noetherian hypothesis is needed. -/
+instance isFiniteType_pushforward_of_isFinite (f : X ⟶ Y) [IsFinite f] (M : X.Modules)
+    [M.IsQuasicoherent] [M.IsFiniteType] : ((pushforward f).obj M).IsFiniteType :=
+  isFiniteType_of_finite_sections _ fun U hU ↦ M.finite_sections_pushforward f U hU
 
 /-- The sections of a finite pushforward along a locally finitely presented morphism over an affine
 open form a finitely presented module if the original sheaf is finitely presented. -/
@@ -140,8 +149,8 @@ instance isFinitePresentation_pushforward_of_isFinite [IsLocallyNoetherian Y]
     exact Module.finitePresentation_of_finite _ _
 
 /-- Direct image along a finite, locally finitely presented morphism preserves finite presentation
-of `𝒪_X`-modules (Stacks, Lemma 29.21.4 (0562)). -/
-@[stacks 0562]
+of `𝒪_X`-modules. For the underlying algebra, see Stacks, Lemma 10.36.23 (0564). -/
+@[stacks 0564 "affine case"]
 instance isFinitePresentation_pushforward_of_isFinite_of_locallyOfFinitePresentation
     (f : X ⟶ Y) [IsFinite f] [LocallyOfFinitePresentation f]
     (M : X.Modules) [M.IsFinitePresentation] :

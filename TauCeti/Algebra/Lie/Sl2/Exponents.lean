@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Lie.Sl2.Centralizer
 public import TauCeti.Algebra.Lie.Sl2.Principal
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
-import TauCeti.Algebra.Lie.Weights.Dimension
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 
 /-!
@@ -40,7 +40,7 @@ group (`IsSl2Triple.exponents_eq`).
 basis `pᵢ` with `[2ρ^∨, pᵢ] = 2 dᵢ pᵢ` (`IsSl2Triple.exists_basis_ker_ad_e`). These are the
 directions of the slice `f + ker (ad e)`; coordinates in such a basis are the coefficients of the
 Drinfeld–Sokolov normal form
-(`IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_add_sum_tmul`).
+(`IsSl2Triple.existsUnique_mem_positiveNilradical_expGauge_eq_sliceConnection`).
 
 The exponents are also attached to a Dynkin type, as the explicit lists
 `TauCeti.DynkinType.exponents`. For type `A` the agreement of the two is
@@ -273,10 +273,8 @@ theorem sum_exponents_eq_ncard_posRoots :
 `2 dᵢ + 1` is the dimension of the irreducible `sl₂`-module of highest weight `2 dᵢ`. -/
 theorem sum_map_two_mul_add_one_exponents :
     (t.exponents.map (2 * · + 1)).sum = finrank K L := by
-  rw [TauCeti.finrank_eq_finrank_cartan_add_two_mul_ncard_posRoots H b,
-    ← t.sum_exponents_eq_ncard_posRoots, ← t.card_exponents, Multiset.sum_map_add,
-    Multiset.sum_map_mul_left, add_comm]
-  simp
+  rw [← t.sum_map_add_one_highestWeights (K := K) (M := L), ← t.map_two_mul_exponents]
+  simp only [Multiset.map_map, Function.comp_apply]
 
 /-! ### The smallest and the largest exponent -/
 

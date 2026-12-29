@@ -14,6 +14,8 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Analysis.Approximation.HaarSpace.Alternation
+import TauCeti.Analysis.Approximation.HaarSpace.Uniqueness
+import TauCeti.Order.Interval.Finite
 
 /-!
 # Best uniform approximation by polynomials
@@ -34,7 +36,7 @@ polynomials `p` of degree at most `n` attaining `‖f - p‖ = Eₙ(f)` on a non
 increasing points. Uniqueness of the best uniform approximation (`TauCeti.existsUnique_bestApprox`)
 also holds. All three are the special case of the corresponding results for a Haar space
 (`TauCeti.inf'_abs_le_infDist_of_isHaarSpace`, `TauCeti.norm_sub_eq_infDist_iff_equioscillates`,
-`TauCeti.existsUnique_norm_sub_eq_infDist_of_isHaarSpace`): `TauCeti.polyDegLE a b n` is the Haar
+`TauCeti.IsHaarSpace.existsUnique_norm_sub_eq_infDist`): `TauCeti.polyDegLE a b n` is the Haar
 space `TauCeti.polyRestrict (Set.Icc a b) (n + 1)` of dimension `n + 1`
 (`TauCeti.polyDegLE_eq_polyRestrict`, `TauCeti.isHaarSpace_polyDegLE`).
 
@@ -44,6 +46,7 @@ space `TauCeti.polyRestrict (Set.Icc a b) (n + 1)` of dimension `n + 1`
 * `TauCeti.bestApproxError`: the error `Eₙ(f)` of best uniform approximation.
 * `TauCeti.le_bestApproxError_iff`, `TauCeti.bestApproxError_lt_iff`: `Eₙ(f)` as an infimum of
   the errors `‖f - p‖` over the polynomials `p` of degree at most `n`.
+* `TauCeti.bestApproxError_eq_zero_of_le`: `Eₙ(f) = 0` when `b ≤ a`.
 * `TauCeti.exists_norm_sub_eq_bestApproxError`: a polynomial of best approximation exists.
 * `ContinuousOn.exists_forall_abs_sub_eval_le_bestApproxError`: the same for a function continuous
   on `[a, b]`, with the bound at every point.
@@ -131,6 +134,16 @@ theorem bestApproxError_toContinuousMapOn {p : ℝ[X]} (hp : p.natDegree ≤ n) 
     bestApproxError a b n (p.toContinuousMapOn (Icc a b)) = 0 :=
   Metric.infDist_zero_of_mem (toContinuousMapOn_mem_polyDegLE hp)
 
+/-- If `b ≤ a`, then `[a, b]` has at most one point and `Eₙ(f) = 0` for every `f`. -/
+@[simp]
+theorem bestApproxError_eq_zero_of_le (hba : b ≤ a) (f : C(Icc a b, ℝ)) :
+    bestApproxError a b n f = 0 := by
+  have := (subsingleton_Icc_of_ge hba).coe_sort
+  obtain ⟨c, hc⟩ :=
+    Function.isConst_iff_exists_forall_eq.mp (Function.IsConst.of_subsingleton_domain ⇑f)
+  have hp : (C c).toContinuousMapOn (Icc a b) = f := by ext x; simp [hc x]
+  rw [← hp, bestApproxError_toContinuousMapOn (by simp)]
+
 /-- Allowing a larger degree can only lower the error: `Eₘ(f) ≤ Eₙ(f)` for `n ≤ m`. -/
 theorem bestApproxError_antitone (f : C(Icc a b, ℝ)) :
     Antitone fun n ↦ bestApproxError a b n f := fun _ _ hmn ↦
@@ -202,6 +215,41 @@ theorem norm_sub_eq_bestApproxError_iff (hab : a < b) (f : C(Icc a b, ℝ))
     (toContinuousMapOn_mem_polyDegLE hp), equioscillates_iff]
   simp
 
+/-- Let `p` have degree at most `n`. If `|f - p| ≤ E` on `[a, b]` and `f - p` takes the values
+`±E` with alternating signs at `n + 2` strictly increasing points, then `‖f - p‖ = E` and
+`Eₙ(f) = E`. -/
+theorem norm_sub_eq_and_bestApproxError_eq_of_alternating {f : C(Icc a b, ℝ)} {p : ℝ[X]}
+    (hp : p.natDegree ≤ n) {E : ℝ} (hE : ∀ t : Icc a b, |f t - p.eval (t : ℝ)| ≤ E)
+    {x : Fin (n + 2) → Icc a b} (hx : StrictMono x) {σ : ℝ} (hσ : σ = 1 ∨ σ = -1)
+    (halt : ∀ i, f (x i) - p.eval (x i : ℝ) = σ * (-1) ^ (i : ℕ) * E) :
+    ‖f - p.toContinuousMapOn (Icc a b)‖ = E ∧ bestApproxError a b n f = E := by
+  obtain ⟨hnorm, heq⟩ := norm_eq_and_equioscillates_of_forall_abs_le
+    (g := f - p.toContinuousMapOn (Icc a b)) hE hx hσ halt
+  rw [bestApproxError_def]
+  exact ⟨hnorm, (norm_sub_eq_infDist_of_equioscillates isHaarSpace_polyDegLE
+    (toContinuousMapOn_mem_polyDegLE hp) heq).symm.trans hnorm⟩
+
+/-- If `f` attains its minimum at `s` and its maximum at `t`, the constant halfway between
+these values attains the best uniform error `E₀(f) = (f t - f s) / 2`
+(Sun, *Elementary Approximation Theory*, Corollary 3.5.3). -/
+theorem norm_sub_C_and_bestApproxError_zero_of_min_max {f : C(Icc a b, ℝ)} {s t : Icc a b}
+    (hs : ∀ u, f s ≤ f u) (ht : ∀ u, f u ≤ f t) :
+    ‖f - (C ((f t + f s) / 2)).toContinuousMapOn (Icc a b)‖ = (f t - f s) / 2 ∧
+    bestApproxError a b 0 f = (f t - f s) / 2 := by
+  have hlo : (f t - f s) / 2 ≤ bestApproxError a b 0 f := by
+    refine le_bestApproxError_iff.mpr fun p hp ↦ ?_
+    rw [eq_C_of_natDegree_le_zero hp, div_le_iff₀' (by norm_num : (0 : ℝ) < 2)]
+    simpa [Real.dist_eq, sub_sub_sub_cancel_right, abs_of_nonneg (sub_nonneg.mpr (hs t))] using
+      (f - (C (p.coeff 0)).toContinuousMapOn (Icc a b)).dist_le_two_norm t s
+  have hhi : ‖f - (C ((f t + f s) / 2)).toContinuousMapOn (Icc a b)‖ ≤ (f t - f s) / 2 := by
+    refine (ContinuousMap.norm_le _ (div_nonneg (sub_nonneg.mpr (hs t)) (by norm_num))).mpr
+      fun u ↦ ?_
+    simp only [sub_apply, toContinuousMapOn_apply, toContinuousMap_apply, eval_C,
+      Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hs u, ht u]
+  have hbest := bestApproxError_le_norm_sub (n := 0) f (p := C ((f t + f s) / 2)) (by simp)
+  exact ⟨hhi.antisymm (hlo.trans hbest), (hbest.trans hhi).antisymm hlo⟩
+
 /-- **Existence and uniqueness of best uniform approximation.** For `a < b`, every natural
 number `n`, and every `f ∈ C(Set.Icc a b, ℝ)`, there is a unique real polynomial `p` of degree
 at most `n` such that `‖f - p‖ = Eₙ(f)`. -/
@@ -211,7 +259,9 @@ theorem existsUnique_bestApprox (hab : a < b) (n : ℕ) (f : C(Icc a b, ℝ)) :
   obtain ⟨p, hp, hpE⟩ := exists_norm_sub_eq_bestApproxError (n := n) f
   refine ⟨p, ⟨hp, hpE⟩, fun q ⟨hq, hqE⟩ ↦ ?_⟩
   -- The restrictions of `p` and `q` to `[a, b]` coincide, and `[a, b]` is infinite.
-  have hpq := (existsUnique_norm_sub_eq_infDist_of_isHaarSpace hab _ isHaarSpace_polyDegLE f).unique
+  obtain ⟨_, hx⟩ := Set.exists_strictMono_fin_Icc hab (n + 1)
+  have hV : IsHaarSpace (polyDegLE a b n) (n + 1) := isHaarSpace_polyDegLE
+  have hpq := (hV.existsUnique_norm_sub_eq_infDist (hV.finrank_eq hx.injective).ge f).unique
     (y₁ := ⟨_, toContinuousMapOn_mem_polyDegLE hq⟩) (y₂ := ⟨_, toContinuousMapOn_mem_polyDegLE hp⟩)
     hqE hpE
   refine eq_of_infinite_eval_eq q p ((Icc_infinite hab).mono fun t ht ↦ ?_)

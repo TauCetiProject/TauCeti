@@ -47,6 +47,13 @@ is unique, with no hypothesis on `f`.
   one stage vector, for every field, point and step.
 * `TauCeti.ButcherTableau.IsExplicit.pow_eq_zero`: the matrix of an explicit tableau with `s`
   stages satisfies `A ^ s = 0`.
+* `TauCeti.ButcherTableau.isStage_autonomous_iff`: under `c i = ∑ j, A i j`, the stages of the
+  autonomous system `(t, y)' = (1, f(t, y))` are the vectors `(1, k i)` with `k` a stage vector of
+  `y' = f(t, y)`.
+* `TauCeti.ButcherTableau.isStage_neg_comp_neg_iff`,
+  `TauCeti.ButcherTableau.increment_neg_comp_neg`: time reversal; the stage vectors and the
+  increment of the reversed field `(r, v) ↦ -f (-r) v` with step `h` are the negatives of those of
+  `f` with step `-h`.
 * `TauCeti.ButcherTableau.isStage_iff_of_isExplicit`: for an explicit tableau the stage equations
   only involve earlier stages.
 * `TauCeti.ButcherTableau.IsExplicit.stages_eq_stageMap_iterate`: for an explicit tableau with
@@ -118,6 +125,17 @@ variable {T} {f : ℝ → E → E} {t : ℝ} {y : E} {h : ℝ} {k : Fin s → E}
 theorem isStage_iff :
     T.IsStage f t y h k ↔ ∀ i, k i = f (t + T.c i * h) (y + h • ∑ j, T.A i j • k j) := Iff.rfl
 
+/-- **The stages of the autonomous form.** Under the row-sum condition `c i = ∑ j, A i j`, the
+vectors `(1, k i)` solve the stage equations of the autonomous system `(t, y)' = (1, f(t, y))` from
+`(t, y)` exactly when the `k i` solve those of `y' = f(t, y)`. -/
+theorem isStage_autonomous_iff (hc : ∀ i, T.c i = ∑ j, T.A i j) {t' : ℝ} :
+    T.IsStage (fun _ z ↦ ((1 : ℝ), uncurry f z)) t' (t, y) h (fun i ↦ ((1 : ℝ), k i)) ↔
+      T.IsStage f t y h k := by
+  have hz (i : Fin s) : (t, y) + h • ∑ j, T.A i j • ((1 : ℝ), k j) =
+      (t + T.c i * h, y + h • ∑ j, T.A i j • k j) := by
+    ext <;> simp [Prod.fst_sum, Prod.snd_sum, hc i, mul_comm]
+  simp only [isStage_iff, hz, uncurry_apply_pair, Prod.mk.injEq, true_and]
+
 /-- The stage vectors are the fixed points of the stage map. -/
 theorem isStage_iff_isFixedPt : T.IsStage f t y h k ↔ IsFixedPt (T.stageMap f t y h) k := by
   rw [isStage_iff, IsFixedPt, funext_iff]
@@ -152,6 +170,41 @@ noncomputable def increment : E := ∑ i, T.b i • T.stages f t y h i
 
 variable (T f t y h) in
 theorem increment_def : T.increment f t y h = ∑ i, T.b i • T.stages f t y h i := (rfl)
+
+/-! ### Time reversal -/
+
+/-- **Time reversal of the stage equations.** If `v` solves `v' = f(r, v)`, then `r ↦ v (-r)`
+solves `w' = -f(-r, w)`. The stage vectors of the reversed field from `(t, y)` with step `h` are
+the negatives of the stage vectors of `f` from `(-t, y)` with step `-h`. -/
+theorem isStage_neg_comp_neg_iff :
+    T.IsStage (fun r v ↦ -f (-r) v) t y h k ↔ T.IsStage f (-t) y (-h) (-k) := by
+  refine forall_congr' fun i ↦ ?_
+  simp only [Pi.neg_apply, smul_neg, Finset.sum_neg_distrib, neg_smul, neg_neg,
+    show -t + T.c i * -h = -(t + T.c i * h) by ring]
+  exact neg_eq_iff_eq_neg.symm
+
+/-- **Time reversal of the stage vector.** The stage vector of the reversed field
+`(r, v) ↦ -f (-r) v` from `(t, y)` with step `h` is the negative of the stage vector of `f` from
+`(-t, y)` with step `-h`, junk values included. -/
+theorem stages_neg_comp_neg :
+    T.stages (fun r v ↦ -f (-r) v) t y h = -T.stages f (-t) y (-h) := by
+  by_cases hk : ∃! k, T.IsStage f (-t) y (-h) k
+  · have hk' : T.IsStage f (-t) y (-h) (-(-T.stages f (-t) y (-h))) := by
+      rw [neg_neg]
+      exact isStage_stages hk
+    refine stages_eq_of_isStage (isStage_neg_comp_neg_iff.2 hk') fun k' hk' ↦ ?_
+    rw [← neg_neg k', hk.unique (isStage_neg_comp_neg_iff.1 hk') (isStage_stages hk)]
+  · rw [stages_of_not_existsUnique hk, neg_zero, stages_of_not_existsUnique]
+    rintro ⟨k, hk', huniq⟩
+    refine hk ⟨-k, isStage_neg_comp_neg_iff.1 hk', fun k'' hk'' ↦ ?_⟩
+    rw [← neg_neg k'', huniq (-k'') (isStage_neg_comp_neg_iff.2 (by rwa [neg_neg]))]
+
+/-- **Time reversal of the increment function.** The increment of the reversed field
+`(r, v) ↦ -f (-r) v` at `(t, y)` with step `h` is the negative of the increment of `f` at `(-t, y)`
+with step `-h`: one step of size `h` for the reversed field is one step of size `-h` for `f`. -/
+theorem increment_neg_comp_neg :
+    T.increment (fun r v ↦ -f (-r) v) t y h = -T.increment f (-t) y (-h) := by
+  simp only [increment_def, stages_neg_comp_neg, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
 
 /-! ### Explicit tableaux -/
 

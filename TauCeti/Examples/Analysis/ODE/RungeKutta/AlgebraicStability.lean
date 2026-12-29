@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Midpoint
 public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Trapezoid
@@ -23,6 +24,10 @@ These examples test `TauCeti.ButcherTableau.algStabMatrix`,
   are algebraically stable.
 * The two-stage Radau IIA tableau `A = (5/12, -1/12; 3/4, 1/4)`, `b = (3/4, 1/4)` has
   `M = (1/16) (1, -1; -1, 1)` and is algebraically stable.
+* The two-stage Gauss tableau `TauCeti.Examples.ButcherTableau.gaussLegendre`,
+  `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`, `c = (1/2 - √3/6, 1/2 + √3/6)`, is
+  defined here with its `simp` lemmas. Its inverse and the uniqueness of its stage vectors are
+  in `TauCeti.Examples.Analysis.ODE.RungeKutta.StageUniqueness`.
 * The trapezoidal tableau `TauCeti.trapezoid`, `A = (0, 0; 1/2, 1/2)`, `b = (1/2, 1/2)`, has
   `M = diag (-1/4, 1/4)` and is not algebraically stable. On the dissipative field
   `f r u = λ(r) u` over `ℝ` with `λ(t) = -6` and `λ(r) = 0` for `r ≠ t`, its step of size `1`
@@ -76,6 +81,18 @@ theorem implicitMidpoint_isAlgebraicallyStable : implicitMidpoint.IsAlgebraicall
 noncomputable def radauIIA : ButcherTableau 2 :=
   ⟨!![5 / 12, -1 / 12; 3 / 4, 1 / 4], ![3 / 4, 1 / 4], ![1 / 3, 1]⟩
 
+/-- The stage matrix of the two-stage Radau IIA tableau. -/
+@[simp]
+theorem radauIIA_A : radauIIA.A = !![5 / 12, -1 / 12; 3 / 4, 1 / 4] := (rfl)
+
+/-- The weights of the two-stage Radau IIA tableau. -/
+@[simp]
+theorem radauIIA_b : radauIIA.b = ![3 / 4, 1 / 4] := (rfl)
+
+/-- The nodes of the two-stage Radau IIA tableau. -/
+@[simp]
+theorem radauIIA_c : radauIIA.c = ![1 / 3, 1] := (rfl)
+
 /-- The algebraic stability matrix of the two-stage Radau IIA tableau is
 `(1/16) (1, -1; -1, 1)`. -/
 theorem radauIIA_algStabMatrix :
@@ -94,6 +111,27 @@ theorem radauIIA_isAlgebraicallyStable : radauIIA.IsAlgebraicallyStable := by
       ext i j
       fin_cases i <;> fin_cases j <;> norm_num [Matrix.vecMulVec_apply]
     exact hM ▸ Matrix.posSemidef_vecMulVec_self_star _
+
+/-! ### The two-stage Gauss tableau -/
+
+/-- The two-stage Gauss tableau `A = (1/4, 1/4 - √3/6; 1/4 + √3/6, 1/4)`, `b = (1/2, 1/2)`,
+`c = (1/2 - √3/6, 1/2 + √3/6)`. -/
+noncomputable def gaussLegendre : ButcherTableau 2 :=
+  ⟨!![1 / 4, 1 / 4 - √3 / 6; 1 / 4 + √3 / 6, 1 / 4], ![1 / 2, 1 / 2],
+    ![1 / 2 - √3 / 6, 1 / 2 + √3 / 6]⟩
+
+/-- The stage matrix of the two-stage Gauss tableau. -/
+@[simp]
+theorem gaussLegendre_A : gaussLegendre.A = !![1 / 4, 1 / 4 - √3 / 6; 1 / 4 + √3 / 6, 1 / 4] :=
+  (rfl)
+
+/-- The weights of the two-stage Gauss tableau. -/
+@[simp]
+theorem gaussLegendre_b : gaussLegendre.b = ![1 / 2, 1 / 2] := (rfl)
+
+/-- The nodes of the two-stage Gauss tableau. -/
+@[simp]
+theorem gaussLegendre_c : gaussLegendre.c = ![1 / 2 - √3 / 6, 1 / 2 + √3 / 6] := (rfl)
 
 /-! ### The trapezoidal rule -/
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Topology.Order.Interval.Basic
@@ -96,7 +97,9 @@ by itself; at `z = r`, Lean's totalized inverse gives value one.
 
 Two integers whose images in `ℂ` are at distance less than `1` are equal
 (`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
-integer (`TauCeti.ne_intCast_of_mem_ball`). On any compact subset of `ℂ` avoiding the nonpositive
+integer (`TauCeti.ne_intCast_of_mem_ball`). If `‖z - n‖ ≤ 1/2`, then `n` is a nearest integer
+to `z` (`TauCeti.norm_sub_intCast_le_of_norm_sub_le_half`).
+On any compact subset of `ℂ` avoiding the nonpositive
 integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
 (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
 numbers embedded in `ℂ` form a closed set (`Complex.isClosed_range_natCast`), and negating
@@ -137,7 +140,9 @@ same absolute value compare in norm as their imaginary parts compare in absolute
 point `z` of the closed upper half-plane does not decrease the norm
 (`Complex.norm_le_norm_add_ofReal_mul_I`), and every point `z + s * I` of the vertical line
 through such a `z` has norm at least `(‖z‖ + s) / 2`
-(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`).
+(`Complex.norm_add_div_two_le_norm_add_ofReal_mul_I`). For any `z` and a vertical shift leading away
+from the real axis, `0 ≤ s * z.im`, one has `s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + s * I‖ ^ 2`
+(`Complex.sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I`).
 
 The difference of the real parts of two points is at most their distance
 (`Complex.re_sub_re_le_dist`), their squared distance is the sum of the squares of the differences
@@ -146,6 +151,12 @@ difference of the real parts then the imaginary parts agree
 (`Complex.im_eq_im_of_dist_le_re_sub_re`). A closed disc `closedBall c R` with `θ + R < c.re`,
 and an open disc `ball c R` with `θ + R ≤ c.re`, lie in the open half-plane `{z | θ < z.re}`
 (`Complex.closedBall_subset_setOfPred_lt_re`, `Complex.ball_subset_setOfPred_lt_re`).
+
+For `0 ≤ r`, the circle of centre `c` and radius `r` has the equation
+`(z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2` in real coordinates
+(`Complex.mem_sphere_iff_re_im`) and the equation `(z - c) * conj (z - c) = r ^ 2` in terms of `z`
+and its conjugate (`Complex.mem_sphere_iff_mul_conj`). The points of the line through `a` and `b`
+are the `a + r * (b - a)` with `r` real (`Complex.mem_affineSpan_pair_iff`).
 
 On the closed right half-plane `0 ≤ z.re`, `1 + z` has real part and norm at least `1`
 (`Complex.one_le_re_one_add`, `Complex.one_le_norm_one_add`). More generally, on the closed
@@ -500,6 +511,17 @@ theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : 
     (m : ℤ) : z ≠ m := by
   rintro rfl
   exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
+
+/-- An integer within distance `1/2` of `z` is a nearest integer to `z`. -/
+theorem norm_sub_intCast_le_of_norm_sub_le_half {z : ℂ} {n : ℤ}
+    (h : ‖z - n‖ ≤ 1 / 2) (m : ℤ) : ‖z - n‖ ≤ ‖z - m‖ := by
+  rcases eq_or_ne m n with rfl | hm
+  · exact le_rfl
+  have h₁ : 1 ≤ dist (n : ℂ) (m : ℂ) :=
+    le_of_not_gt fun hlt => hm (eq_of_dist_intCast_lt_one hlt).symm
+  have ht := dist_triangle (n : ℂ) z (m : ℂ)
+  rw [dist_comm (n : ℂ) z, dist_eq_norm z, dist_eq_norm z (m : ℂ)] at ht
+  linarith
 
 open Complex in
 /-- `2 i Im (conj ω₁ ω₂) = ω₂ conj ω₁ - ω₁ conj ω₂`. -/
@@ -931,6 +953,24 @@ differences of their real and imaginary parts. -/
 theorem sq_dist_eq_re_im (z w : ℂ) : dist z w ^ 2 = (z.re - w.re) ^ 2 + (z.im - w.im) ^ 2 := by
   rw [dist_eq_re_im, Real.sq_sqrt (by positivity)]
 
+/-- The equation of a circle in the complex plane, in real coordinates. -/
+theorem mem_sphere_iff_re_im {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ Metric.sphere c r ↔ (z.re - c.re) ^ 2 + (z.im - c.im) ^ 2 = r ^ 2 := by
+  rw [Metric.mem_sphere, ← sq_dist_eq_re_im, sq_eq_sq₀ dist_nonneg hr]
+
+/-- The equation of a circle in the complex plane, in terms of `z` and its conjugate. -/
+theorem mem_sphere_iff_mul_conj {c z : ℂ} {r : ℝ} (hr : 0 ≤ r) :
+    z ∈ Metric.sphere c r ↔ (z - c) * conj (z - c) = r ^ 2 := by
+  rw [mem_sphere_iff_norm, mul_conj', ← sq_eq_sq₀ (norm_nonneg _) hr]
+  norm_cast
+
+/-- The points of the line through `a` and `b` in the complex plane are the points
+`a + r * (b - a)` for real `r`. -/
+theorem mem_affineSpan_pair_iff {a b z : ℂ} :
+    z ∈ line[ℝ, a, b] ↔ ∃ r : ℝ, z = a + r * (b - a) := by
+  simp only [mem_affineSpan_pair_iff_exists_lineMap_eq, AffineMap.lineMap_apply, vsub_eq_sub,
+    vadd_eq_add, real_smul, add_comm _ a, eq_comm]
+
 /-- If the distance between two complex numbers is at most the difference of their real parts,
 then they have the same imaginary part. -/
 theorem im_eq_im_of_dist_le_re_sub_re {z w : ℂ} (h : dist z w ≤ z.re - w.re) : z.im = w.im := by
@@ -974,6 +1014,15 @@ theorem norm_le_norm_add_ofReal_mul_I (z : ℂ) (hz : 0 ≤ z.im) {s : ℝ} (hs 
   have him : (z + (s : ℂ) * I).im = z.im + s := by simp
   exact (norm_le_norm_iff_abs_im_le_abs_im_of_abs_re_eq z (by simp)).2
     (abs_le_abs (by linarith) (by linarith))
+
+/-- For a vertical shift `s * I` leading away from the real axis, `0 ≤ s * z.im`, the squared
+distance of `z + s * I` from the origin is at least `s ^ 2 + ‖z‖ ^ 2`. -/
+theorem sq_add_sq_norm_le_sq_norm_add_ofReal_mul_I (z : ℂ) {s : ℝ} (hs : 0 ≤ s * z.im) :
+    s ^ 2 + ‖z‖ ^ 2 ≤ ‖z + (s : ℂ) * I‖ ^ 2 := by
+  have hre : (z + (s : ℂ) * I).re = z.re := by simp
+  have him : (z + (s : ℂ) * I).im = z.im + s := by simp
+  rw [Complex.sq_norm, Complex.sq_norm, normSq_apply, normSq_apply, hre, him]
+  linarith
 
 /-- For `z` in the closed upper half-plane and every real `s`, the point `z + s * I` of the
 vertical line through `z` is at distance at least `(‖z‖ + s) / 2` from the origin. -/

@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Bernstein.Basic
--- Proof-only: `linear_combination`.
+-- Proof-only: sums divided by a scalar, evaluation of scalar multiples, `field_simp` and
+-- `linear_combination`.
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Polynomial.Eval.SMul
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -17,9 +21,10 @@ The central moments of the Bernstein basis `bₙ,ₖ = bernsteinPolynomial R n k
 binomial distribution with parameters `n` and `x`. They satisfy `Tₙ,₀ = 1`, `Tₙ,₁ = 0` and the
 recurrence `Tₙ,ₛ₊₂ = X (1 - X) (T'ₙ,ₛ₊₁ + n (s + 1) Tₙ,ₛ)`, which follows from
 `X (1 - X) b'ₙ,ₖ = (k - n X) bₙ,ₖ`. By induction on `s`, `Tₙ,ₛ` is a polynomial in `n` of degree
-at most `⌊s/2⌋` whose coefficients are polynomials in `X` that do not depend on `n`. Everything
-here holds over any commutative ring; the resulting bound `|Tₙ,ₛ(x)| ≤ Aₛ n^⌊s/2⌋` on `[0, 1]` is
-in `TauCeti/Analysis/Approximation/PositiveOperators/BernsteinCentralMoment.lean`.
+at most `⌊s/2⌋` whose coefficients are polynomials in `X` that do not depend on `n`. Except
+for the statements about the nodes `k / n`, which need a field, everything here holds over any
+commutative ring; the resulting bound `|Tₙ,ₛ(x)| ≤ Aₛ n^⌊s/2⌋` on `[0, 1]` is
+in `TauCeti/Analysis/Approximation/PositiveOperators/Bernstein/CentralMoment.lean`.
 
 ## Main definitions
 
@@ -31,8 +36,14 @@ in `TauCeti/Analysis/Approximation/PositiveOperators/BernsteinCentralMoment.lean
 * `TauCeti.map_bernsteinCentralMoment`: `Tₙ,ₛ` commutes with ring homomorphisms.
 * `TauCeti.bernsteinCentralMoment_add_two`: `Tₙ,ₛ₊₂ = X (1 - X) (T'ₙ,ₛ₊₁ + n (s + 1) Tₙ,ₛ)`.
 * `TauCeti.bernsteinCentralMoment_two`: `Tₙ,₂ = n X (1 - X)`.
+* `TauCeti.bernsteinCentralMoment_three`, `TauCeti.bernsteinCentralMoment_four`:
+  `Tₙ,₃ = n X (1 - X) (1 - 2X)` and `Tₙ,₄ = 3 n² (X (1 - X))² + n X (1 - X) (1 - 6 X (1 - X))`.
 * `TauCeti.exists_bernsteinCentralMoment_eq_sum`: `Tₙ,ₛ = ∑_{j ≤ ⌊s/2⌋} nʲ Pₛ,ⱼ` with polynomials
   `Pₛ,ⱼ` independent of `n`.
+* `TauCeti.sum_div_sub_pow_mul_eval_bernsteinPolynomial`: over a field,
+  `∑_{k ≤ n} (k / n - x)ˢ bₙ,ₖ(x) = Tₙ,ₛ(x) / nˢ`.
+* `TauCeti.eval_sum_smul_bernsteinPolynomial_quadratic`: the Bernstein polynomials of a quadratic
+  centred at `x`, evaluated at `x`.
 
 ## References
 
@@ -109,6 +120,25 @@ theorem bernsteinCentralMoment_two (n : ℕ) :
   simpa only [bernsteinCentralMoment_def, map_natCast, nsmul_eq_mul,
     sub_sq_comm ((n : R[X]) * X)] using bernsteinPolynomial.variance R n
 
+/-- `Tₙ,₃ = n X (1 - X) (1 - 2X)`: the third central moment of the Bernstein basis. -/
+@[simp]
+theorem bernsteinCentralMoment_three (n : ℕ) :
+    bernsteinCentralMoment R n 3 = (n : R[X]) * X * (1 - X) * (1 - 2 * X) := by
+  rw [bernsteinCentralMoment_add_two, bernsteinCentralMoment_two, bernsteinCentralMoment_one_right]
+  simp only [derivative_mul, derivative_natCast, derivative_X, derivative_sub, derivative_one]
+  ring
+
+/-- `Tₙ,₄ = 3 n² (X (1 - X))² + n X (1 - X) (1 - 6 X (1 - X))`: the fourth central moment of the
+Bernstein basis. -/
+@[simp]
+theorem bernsteinCentralMoment_four (n : ℕ) :
+    bernsteinCentralMoment R n 4 = 3 * (n : R[X]) ^ 2 * (X * (1 - X)) ^ 2 +
+      (n : R[X]) * X * (1 - X) * (1 - 6 * (X * (1 - X))) := by
+  rw [bernsteinCentralMoment_add_two, bernsteinCentralMoment_three, bernsteinCentralMoment_two]
+  simp only [derivative_mul, derivative_natCast, derivative_X, derivative_sub, derivative_one,
+    derivative_ofNat, map_mul, map_add, map_natCast, map_one, map_ofNat, Nat.cast_ofNat]
+  ring
+
 /-- `Tₙ,ₛ` is a polynomial in `n` of degree at most `⌊s/2⌋` whose coefficients `Pₛ,ⱼ` are
 polynomials in `X` that do not depend on `n`: `Tₙ,ₛ = ∑_{j ≤ ⌊s/2⌋} nʲ Pₛ,ⱼ`, with `Pₛ,ⱼ = 0` for
 `j > ⌊s/2⌋`. -/
@@ -144,5 +174,37 @@ theorem exists_bernsteinCentralMoment_eq_sum (s : ℕ) :
     rw [bernsteinCentralMoment_add_two, show (s + 2) / 2 + 1 = s / 2 + 2 by omega, ← h₁, ← h₀,
       ← sum_add_distrib, mul_sum]
     exact sum_congr rfl fun j _ ↦ by ring
+
+section Field
+
+variable {K : Type*} [Field K] {n : ℕ}
+
+/-- The central moments of the nodes `k / n` themselves:
+`∑_{k ≤ n} (k / n - x)ˢ bₙ,ₖ(x) = Tₙ,ₛ(x) / nˢ`. -/
+theorem sum_div_sub_pow_mul_eval_bernsteinPolynomial (hn : (n : K) ≠ 0) (s : ℕ) (x : K) :
+    ∑ k ∈ range (n + 1), ((k : K) / n - x) ^ s * (bernsteinPolynomial K n k).eval x =
+      (bernsteinCentralMoment K n s).eval x / (n : K) ^ s := by
+  rw [eval_bernsteinCentralMoment, sum_div]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [div_sub' hn, div_pow, div_mul_eq_mul_div]
+
+/-- The Bernstein polynomial of degree `n` of the quadratic `t ↦ a + b (t - x) + c (t - x)²` has
+the value `a + c x (1 - x) / n` at `x`: the affine part is reproduced, and the quadratic part
+contributes the variance. -/
+theorem eval_sum_smul_bernsteinPolynomial_quadratic (hn : (n : K) ≠ 0) (a b c x : K) :
+    (∑ k ∈ range (n + 1), (a + b * (k / n - x) + c * (k / n - x) ^ 2) •
+      bernsteinPolynomial K n k).eval x = a + c * (x * (1 - x) / n) := by
+  have h₀ := sum_div_sub_pow_mul_eval_bernsteinPolynomial hn 0 x
+  have h₁ := sum_div_sub_pow_mul_eval_bernsteinPolynomial hn 1 x
+  have h₂ := sum_div_sub_pow_mul_eval_bernsteinPolynomial hn 2 x
+  simp only [pow_zero, one_mul, pow_one, bernsteinCentralMoment_zero_right,
+    bernsteinCentralMoment_one_right, bernsteinCentralMoment_two, eval_one, eval_zero, eval_mul,
+    eval_sub, eval_X, eval_natCast, zero_div, div_one] at h₀ h₁ h₂
+  simp only [eval_finsetSum, eval_smul, smul_eq_mul, add_mul, mul_assoc, sum_add_distrib,
+    ← mul_sum, h₀, h₁, h₂]
+  field_simp
+  ring
+
+end Field
 
 end TauCeti

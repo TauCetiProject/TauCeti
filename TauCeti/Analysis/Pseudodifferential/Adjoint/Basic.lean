@@ -56,7 +56,8 @@ support.
 * `TauCeti.Symbol.integral_inner_quantizeSchwartzValue_adjoint`: the quantization of `a*` is the
   formal adjoint of the quantization of `a`, and
   `TauCeti.Symbol.coefficient_eq_adjoint_of_forall_integral_inner_eq`: `a*` is the only symbol, of
-  any order, with this property.
+  any order, with this property, since a symbol is determined by the pairings of its quantization
+  (`TauCeti.Symbol.coefficient_eq_of_forall_integral_inner_eq`).
 * `TauCeti.Symbol.quantizeUniformCLM_adjoint`: as an operator on Schwartz space, the quantization
   of `a*` is the right quantization of the pointwise adjoint `a(x, ξ)†`.
 * `TauCeti.Symbol.HasCompactSpatialSupport.exists_norm_fourier_slice_sub_smul_le`: the decay of
@@ -524,15 +525,9 @@ theorem coefficient_eq_adjoint_of_forall_integral_inner_eq (ha : a.HasCompactSpa
       HasCompactSupport v →
         ∫ x, inner ℂ (quantizeSchwartzValue a.coefficient u x) (v x) =
           ∫ x, inner ℂ (u x) (quantizeSchwartzValue b.coefficient v x)) :
-    b.coefficient = (adjoint a ha).coefficient := by
-  refine coefficient_eq_of_forall_quantizeSchwartzValue_eq fun v hv ↦
-    eq_of_forall_integral_inner_eq_of_continuous (𝕜 := ℂ) (μ := volume)
-      (b.contDiff_quantizeSchwartzValue v).continuous
-      ((adjoint a ha).contDiff_quantizeSchwartzValue v).continuous fun u ↦ ?_
-  have hu := u.hasCompactSupport
-  simpa only [HasCompactSupport.toSchwartzMap_toFun] using
-    (h (hu.toSchwartzMap u.contDiff) v hu hv).symm.trans
-      (integral_inner_quantizeSchwartzValue_adjoint a ha _ v)
+    b.coefficient = (adjoint a ha).coefficient :=
+  coefficient_eq_of_forall_integral_inner_eq fun u v hu hv ↦
+    (h u v hu hv).symm.trans (integral_inner_quantizeSchwartzValue_adjoint a ha u v)
 
 end Adjoint
 

@@ -20,14 +20,14 @@ sequence on cubical chains of `E' → B`, on every page from the first one on
 **every** Brown model `M` at `b` (`TauCeti.BrownModel`) is isomorphic to that Serre spectral
 sequence from the second page `E₂` on, page `3` in Mathlib's numbering
 (`TauCeti.BrownModel.exists_forall_isIso_hom_cubicalSerreSpectralSequence`), whatever its
-generators in `Type`, such as the critical points of a Morse function. When `p` is a Serre
-fibration, the same holds for the Serre spectral sequence of `p` on singular chains
+generators in the universe of `B` and `R`, such as the critical points of a Morse function. When
+`p` is a Serre fibration, the same holds for the Serre spectral sequence of `p` on singular chains
 (`TauCeti.BrownModel.exists_forall_isIso_hom_serreSpectralSequence`).
 
-The spaces `E` and `B`, the ring `R` and the generators of `M` all live in `Type`: the Serre
-spectral sequences are spectral sequences in `ModuleCat.{0} R`, while the index spectral sequence
+The spaces `E` and `B`, the ring `R` and the generators of `M` live in one universe `u`: the Serre
+spectral sequences are spectral sequences in `ModuleCat.{u} R`, while the index spectral sequence
 of a model whose generators lie in a universe `v` is one in `ModuleCat.{v} R`, so the two can only
-be compared when `v = 0`.
+be compared when `v = u`.
 
 The comparison runs through Brown's model of `C`. Any two Brown models at `b` are homologous
 (`TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`), and over the chains on the Moore loops,
@@ -40,16 +40,24 @@ in general, since the first page of the index spectral sequence is a sum over th
 `M`, while that of the Serre spectral sequence is a sum over the cells of `C`.
 
 This is the comparison of spectral sequences in the fibration theorem of Barraud, Damian,
-Humilière and Oancea (BDHO Theorem 7.2.1) for every Brown model. The isomorphism is not claimed to
-be induced by the fibration comparison of `M` itself. For the DG Morse complex of a Morse
-function on a manifold in `Type` with base in `Type`, with no condition on the indices of its
-critical points, apply these results to its Brown model
+Humilière and Oancea (BDHO Theorem 7.2.1) for every Brown model over a CW base. The isomorphism is
+not claimed to be induced by the fibration comparison of `M` itself. Over a path-connected base with
+no CW structure, such as a closed connected manifold, the corresponding statement for a Serre
+fibration is `TauCeti.BrownModel.exists_forall_isIso_hom_arbitraryBaseSerreSpectralSequence`. For
+the DG Morse complex of a Morse function on a manifold in `Type` with base in `Type`, with no
+condition on the indices of its critical points, apply these results to its Brown model
 `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`: the dot-notation term
 `(hX.morseBrownModel h hf hc hdense hθ K Γ hε).exists_forall_isIso_hom_serreSpectralSequence`
-applied to `τ hW hp`, and likewise for the cubical version. This Morse case is conditional on the
-hypothesis `hε` of `TauCeti.IsAdaptedPseudoGradient.morseBrownModel`, that the path-loop
-augmentation of the evaluated Latour cells is a quasi-isomorphism, which is not discharged in
-general.
+applied to `τ hW hp`, and likewise for the cubical version. The hypothesis `hε` of
+`TauCeti.IsAdaptedPseudoGradient.morseBrownModel`, that the path-loop augmentation of the evaluated
+Latour cells is a quasi-isomorphism, holds over every commutative ring when `θ` is a weak homotopy
+equivalence and the chains of the cell chain system `Γ` represent fundamental classes of the Latour
+cells (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
+`exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_isRepresenting`). When
+`1` is the only unit of the ring, such a `Γ` exists over every chain system `S` representing the
+fundamental classes of the trajectory spaces, so the Barraud–Cornea cocycle of `S` is the cocycle of
+a Brown model
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_brownModel_cocycle_eq`).
 
 ## Main results
 
@@ -72,14 +80,16 @@ noncomputable section
 
 open CategoryTheory Set Topology Topology.RelCWComplex
 
+universe u
+
 namespace TauCeti
 
 open MooreReplacement
 
 namespace BrownModel
 
-variable {E B : Type} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
-  [CWComplex C] {H : Type*} {R : Type} [CommRing R] {P : Type} {ind : P → ℤ}
+variable {E B : Type u} [TopologicalSpace E] [TopologicalSpace B] [T2Space B] {b : B} {C : Set B}
+  [CWComplex C] {H : Type*} {R : Type u} [CommRing R] {P : Type u} {ind : P → ℤ}
   (M : BrownModel B b H R P ind)
   (τ : ∀ (n : ℕ) (j : cell C n), MoorePathBetween B b (map n j 0)) (hC : pathComponent b ⊆ C)
 include τ hC

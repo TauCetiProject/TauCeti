@@ -155,6 +155,65 @@ theorem IsInducedPath.concat {p : G.Walk u v} (hp : p.IsInducedPath) (h : G.Adj 
     · exact .inl p.end_mem_support
     · exact .inr rfl
 
+/-- Extend both ends of an induced path by distinct, nonadjacent outside vertices,
+each having only the corresponding end as a neighbour on the path. -/
+theorem IsInducedPath.cons_concat {p : G.Walk u v} (hp : p.IsInducedPath)
+    (hwu : G.Adj w u) (hvx : G.Adj v x) (hwx : Gᶜ.Adj w x)
+    (hw : w ∉ p.support) (hx : x ∉ p.support)
+    (hl : ∀ y ∈ p.support, G.Adj y w → y = u)
+    (hr : ∀ y ∈ p.support, G.Adj y x → y = v) :
+    ((p.cons hwu).concat hvx).IsInducedPath := by
+  have h := hp.reverse.concat hwu.symm (by simpa using hw) fun y hy hne ha ↦
+    hne (hl y (by simpa using hy) ha)
+  have h' : (p.cons hwu).IsInducedPath := by simpa using h.reverse
+  refine h'.concat hvx (by simp [hx, hwx.ne.symm]) ?_
+  intro y hy hne ha
+  rw [support_cons, List.mem_cons] at hy
+  exact hy.elim (fun he ↦ hwx.2 (he ▸ ha)) fun hm ↦ hne (hr y hm ha)
+
+/-- A segment of an induced path avoiding both ends but containing a neighbour
+of each is the whole interior. It runs from the second to the penultimate vertex
+and is two edges shorter than the original path. -/
+theorem IsInducedPath.interior_eq_of_isSubwalk {s t : V} {p : G.Walk u v} {q : G.Walk s t}
+    (hp : p.IsInducedPath) (hsub : q.IsSubwalk p)
+    (hu : u ∉ q.support) (hv : v ∉ q.support)
+    (huq : ∃ w ∈ q.support, G.Adj w u) (hvq : ∃ w ∈ q.support, G.Adj w v) :
+    p.length = q.length + 2 ∧ s = p.snd ∧ t = p.penultimate ∧
+      p.interior = {w | w ∈ q.support} := by
+  have first {x y z : V} {l : G.Walk x y} {m : G.Walk y z}
+      (h : (l.append m).IsInducedPath) (hx : x ∉ m.support)
+      (hadj : ∃ w ∈ m.support, G.Adj w x) : s(x, y) ∈ l.edges := by
+    obtain ⟨w, hw, hwx⟩ := hadj
+    have hmem := h.isChordless.mem_edges (l.append m).start_mem_support
+      (support_subset_support_append_right _ _ hw) hwx.symm
+    rw [edges_append, List.mem_append] at hmem
+    have he := hmem.resolve_right fun he ↦ hx (m.fst_mem_support_of_mem_edges he)
+    have hwy : w = y := by
+      by_contra hn
+      exact h.isPath.ne_of_mem_support_of_append hn (l.snd_mem_support_of_mem_edges he) hw rfl
+    rwa [hwy] at he
+  obtain ⟨l, r, rfl⟩ := hsub
+  have hlq := hp.of_isSubwalk (isSubwalk_of_append_left rfl)
+  have hqr := hp.of_isSubwalk (isSubwalk_of_append_right (append_assoc l q r).symm)
+  have hl := first hlq hu huq
+  have hr : s(v, t) ∈ r.edges := by
+    have hrev := hqr.reverse
+    rw [reverse_append] at hrev
+    simpa using first hrev (by simpa using hv) (by simpa using hvq)
+  have hlp := hlq.of_isSubwalk (isSubwalk_of_append_left rfl)
+  have hrp := hqr.of_isSubwalk (isSubwalk_of_append_right rfl)
+  have hr' : s(t, v) ∈ r.edges := Sym2.eq_swap ▸ hr
+  refine ⟨?_, hp.isPath.eq_snd_of_mem_edges (by simp [hl]),
+    hp.isPath.eq_penultimate_of_mem_edges (by simp [hr]), ?_⟩
+  · simp only [length_append, hlp.isPath.length_eq_one_of_mem_edges hl,
+      hrp.isPath.length_eq_one_of_mem_edges hr']
+    omega
+  · ext w
+    rw [mem_interior, Set.mem_ofPred_eq, mem_support_append_iff, mem_support_append_iff,
+      hlp.isPath.eq_adj_toWalk_of_mem_edges hl, hrp.isPath.eq_adj_toWalk_of_mem_edges hr']
+    simp only [Adj.support_toWalk, List.mem_cons]
+    grind [start_mem_support, end_mem_support]
+
 /-! ### Holes -/
 
 /-- A closed walk is a *hole* if it is a chordless cycle of length at least four. A hole of the

@@ -9,7 +9,7 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.MeasureTheory.Measure.Weighted
 public import Mathlib.Probability.Distributions.Geometric
 public import Mathlib.Probability.Distributions.Uniform
-import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Probability.GaltonWatson.GeometricOffspring
 
 /-!
 # One step of the spine of Kesten's tree
@@ -235,13 +235,11 @@ theorem map_left_right_spineStepLaw_geometricMeasure {p : unitInterval} (hp0 : p
       (geometricMeasure p).prod (geometricMeasure p) := by
   have hpos : 0 < (p : ℝ) := unitInterval.pos_iff_ne_zero.2 hp0
   have hlt : 0 < 1 - (p : ℝ) := sub_pos.2 (unitInterval.lt_one_iff_ne_one.2 hp1)
-  have hm : offspringMean (geometricMeasure p) = ENNReal.ofReal ((1 - (p : ℝ)) / p) := by
-    rw [offspringMean_def, TauCeti.Probability.lintegral_cast_geometricMeasure]
   refine Measure.ext_of_singleton fun ⟨a, b⟩ ↦ ?_
   have hright : (geometricMeasure p).prod (geometricMeasure p) {(a, b)} =
       geometricMeasure p {a} * geometricMeasure p {b} := by
     rw [← Set.singleton_prod_singleton, prod_prod]
-  rw [map_left_right_spineStepLaw_singleton, hright, hm]
+  rw [map_left_right_spineStepLaw_singleton, hright, offspringMean_geometricMeasure]
   simp only [geometricMeasure_singleton hp0]
   rw [← ENNReal.ofReal_div_of_pos (div_pos hlt hpos),
     ← ENNReal.ofReal_mul (geometricMeasure_nonneg p a)]
