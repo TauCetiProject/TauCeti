@@ -42,20 +42,21 @@ with `bⱼ = v₀ + ⋯ + vⱼ`, the simplex with base `v` and step order `σ` i
   staircase simplex.
 * `TauCeti.TopologicalCombinatorics.convexHull_inter_convexHull_kuhnSimplex_subset`: two
   staircase simplices meet in the simplex on their common vertices.
-* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_mem_convexHull`: every point of the scaled
-  simplex lies in the simplex of a cell.
+* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_mem_convexHull`: for `0 < N`, every point
+  of the scaled simplex lies in the simplex of a cell.
 * `TauCeti.TopologicalCombinatorics.space_kuhnComplex`,
   `TauCeti.TopologicalCombinatorics.facets_kuhnComplex`,
-  `TauCeti.TopologicalCombinatorics.vertices_kuhnComplex`: the Kuhn triangulation covers the scaled
-  simplex, its facets are the simplices of the cells and its vertices are the grid points.
+  `TauCeti.TopologicalCombinatorics.vertices_kuhnComplex`: for `0 < N`, the Kuhn triangulation
+  covers the scaled simplex, its facets are the simplices of the cells and its vertices are the grid
+  points.
 * `TauCeti.TopologicalCombinatorics.exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex`,
   `TauCeti.TopologicalCombinatorics.intCast_comp_mem_vectorSpan_int_of_subset_kuhnSimplex`: the
   staircase simplices and their faces are unimodular for the lattice of integer vectors.
-* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_subset_kuhnCellVertices_iff`: a set of grid
-  points lies in a cell exactly when, for any two of its points, all partial sums of one exceed
-  those of the other by `0` or `1`.
-* `TauCeti.TopologicalCombinatorics.image_extend_mem_kuhnComplex_faces_iff`: the Kuhn triangulation
-  restricts to the Kuhn triangulation of each face of the scaled simplex.
+* `TauCeti.TopologicalCombinatorics.exists_mem_kuhnCells_subset_kuhnCellVertices_iff`: for `0 < N`,
+  a set of grid points lies in a cell exactly when, for any two of its points, all partial sums of
+  one exceed those of the other by `0` or `1`.
+* `TauCeti.TopologicalCombinatorics.image_extend_mem_kuhnComplex_faces_iff`: for `0 < N`, the Kuhn
+  triangulation restricts to the Kuhn triangulation of each face of the scaled simplex.
 
 ## Implementation notes
 
@@ -579,8 +580,9 @@ Kuhn triangulation is the set of points with nonnegative coordinates and coordin
 
 /-! ### Faces of the scaled simplex -/
 
-/-- Extending the points by zero along an increasing map `e` of the coordinates identifies the sets
-of vertices of the cells of a smaller simplex with those of a face of the larger one. -/
+/-- At a positive scale, extending the points by zero along an increasing map `e` of the coordinates
+identifies the sets of vertices of the cells of a smaller simplex with those of a face of the larger
+one. -/
 theorem exists_mem_kuhnCells_image_extend_subset_iff {k : ℕ} (hN : 0 < N)
     (e : Fin (k + 1) ↪o Fin (n + 1)) {s : Finset (Fin (k + 1) → ℤ)} :
     (∃ c ∈ kuhnCells n N, s.image (Function.extend e · 0) ⊆ kuhnCellVertices c) ↔
@@ -618,9 +620,10 @@ theorem exists_mem_kuhnCells_image_extend_subset_iff {k : ℕ} (hN : 0 < N)
       · simp only [hj, sum_empty, le_refl, zero_add, zero_le_one, and_self]
       · simpa only [hj] using h m
 
-/-- **The Kuhn triangulation restricts to the faces of the simplex.** For an increasing map `e` of
-the coordinates, extending by zero carries the faces of the Kuhn triangulation of a smaller simplex
-to those faces of the larger one whose points have support in the range of `e`. -/
+/-- **The Kuhn triangulation restricts to the faces of the simplex.** At a positive scale, for an
+increasing map `e` of the coordinates, extending by zero carries the faces of the Kuhn triangulation
+of a smaller simplex to those faces of the larger one whose points have support in the range of
+`e`. -/
 theorem image_extend_mem_kuhnComplex_faces_iff {k : ℕ} (hN : 0 < N)
     (e : Fin (k + 1) ↪o Fin (n + 1)) {s : Finset (Fin (k + 1) → 𝕜)} :
     s.image (Function.extend e · 0) ∈ (kuhnComplex 𝕜 n N).faces ↔
@@ -654,7 +657,7 @@ theorem image_extend_mem_kuhnComplex_faces_iff {k : ℕ} (hN : 0 < N)
       exact ⟨y, hy⟩
     exact (key s').2 h
 
-/-- The vertices of the Kuhn triangulation are all the grid points. -/
+/-- At a positive scale, the vertices of the Kuhn triangulation are all the grid points. -/
 @[simp] theorem vertices_kuhnComplex (hN : 0 < N) :
     (kuhnComplex 𝕜 n N).vertices = (Int.cast ∘ ·) '' (simplexGrid n N : Set (Fin (n + 1) → ℤ)) := by
   ext x

@@ -21,21 +21,21 @@ import TauCeti.Logic.Function.Extend
 # The canonical refinement of a dilated triangulation
 
 Let `K` be a geometric simplicial complex and let `w : Fin (n + 1) ↪ E` list points of `E`, among
-them the vertices of `K`. For a scale `N`, every simplex of the dilate `N • K` is cut into simplices
-by the hyperplanes on which a sum of consecutive barycentric coordinates, in the order of `w`, is an
-integer. These pieces fit together to a refinement of `N • K`, the canonical refinement.
+them the vertices of `K`. For a scale `N > 0`, every simplex of the dilate `N • K` is cut into
+simplices by the hyperplanes on which a sum of consecutive barycentric coordinates, in the order of
+`w`, is an integer. These pieces fit together to a refinement of `N • K`, the canonical refinement.
 
 It is obtained here in one step from the Kuhn triangulation of the scaled simplex
 `{x | 0 ≤ x, ∑ i, x i = N}` in `Fin (n + 1) → 𝕜`. The points of this simplex whose support is
 contained in a face of `K` are mapped bijectively onto `N • |K|` by `x ↦ ∑ i, x i • w i`, and the
-canonical refinement is the image of the Kuhn simplices consisting of such points. Since the Kuhn
-triangulation restricts to the Kuhn triangulation of every face of the simplex, the refinement
-restricts on the dilate of a face `s` of `K` to the canonical triangulation of `N • conv s` for the
-order of the points of `s` in `w`.
+canonical refinement is the image of the Kuhn simplices consisting of such points. For `0 < N` the
+Kuhn triangulation restricts to the Kuhn triangulation of every face of the simplex, so the
+refinement restricts on the dilate of a face `s` of `K` to the canonical triangulation of
+`N • conv s` for the order of the points of `s` in `w`.
 
-If `K` is a lattice triangulation of `P`, then the canonical refinement is a lattice triangulation
-of `N • P`, and the index of each of its simplices divides the index of any face of `K` whose dilate
-contains it. In particular dilation preserves unimodular triangulations.
+If `K` is a lattice triangulation of `P` and `0 < N`, then the canonical refinement is a lattice
+triangulation of `N • P`, and the index of each of its simplices divides the index of any face of
+`K` whose dilate contains it. In particular dilation preserves unimodular triangulations.
 
 ## Main definitions
 
@@ -44,20 +44,21 @@ contains it. In particular dilation preserves unimodular triangulations.
 
 ## Main statements
 
-* `Geometry.SimplicialComplex.mem_faces_canonicalRefinement_iff_exists_orderEmbedding`: the faces of
-  the canonical refinement are the images of the Kuhn simplices for the ordered faces of `K`.
+* `Geometry.SimplicialComplex.mem_faces_canonicalRefinement_iff_exists_orderEmbedding`: for `0 < N`,
+  the faces of the canonical refinement are the images of the Kuhn simplices for the ordered faces
+  of `K`.
 * `Geometry.SimplicialComplex.vertices_canonicalRefinement`: for `0 < N`, the vertices of the
   canonical refinement are the images of the grid points with support in a face of `K`.
 * `Geometry.SimplicialComplex.space_canonicalRefinement`: for `0 < N`, the canonical refinement
   covers `N • |K|`.
 * `Geometry.SimplicialComplex.exists_subset_smul_convexHull_of_mem_faces_canonicalRefinement`: each
   of its faces lies in the dilate of a face of `K`.
-* `Submodule.IsLatticeTriangulation.canonicalRefinement`: the canonical refinement of a lattice
-  triangulation of `P` is a lattice triangulation of `N • P`.
+* `Submodule.IsLatticeTriangulation.canonicalRefinement`: for `0 < N`, the canonical refinement of a
+  lattice triangulation of `P` is a lattice triangulation of `N • P`.
 * `Submodule.latticeIndex_dvd_of_mem_faces_canonicalRefinement`: the index of a simplex of the
-  refinement divides the index of each face of `K` whose dilate contains it.
-* `Submodule.latticeIndex_eq_one_of_mem_faces_canonicalRefinement`: if all faces of `K` have index
-  `1`, then so do all faces of the canonical refinement.
+  refinement divides the index of each face of `K` with vertices in `L` whose dilate contains it.
+* `Submodule.latticeIndex_eq_one_of_mem_faces_canonicalRefinement`: if the vertices of `K` lie in
+  `L` and all faces of `K` have index `1`, then so do all faces of the canonical refinement.
 
 ## References
 
