@@ -21,7 +21,7 @@ For a spectral parameter `k : ℂ` the function `D_k(s) = ∫₀ˢ e^{2ikt} dt`,
 solution of `-f'' + q f = k² f` that behaves like `e^{ikx}` at `+∞`.
 
 For `Im k ≥ 0` and `s ≥ 0` the exponential in the integral is at most one, which gives
-`‖D_k(s)‖ ≤ s` and `‖D_k(s)‖ ≤ 1 / ‖k‖`. Both are contained, up to a constant, in
+`‖D_k(s)‖ ≤ s` and `‖D_k(s)‖ ≤ 1 / ‖k‖`. Together they imply the bound
 `‖D_k(s)‖ ≤ (1 + s) / (1 + ‖k‖)`, which is uniform in `k`.
 
 ## Main definitions and results
@@ -90,18 +90,13 @@ theorem jostKernel_neg_conj (k : ℂ) (s : ℝ) : jostKernel (-conj k) s = conj 
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   simp [← Complex.exp_conj, Complex.conj_ofNat]
 
-/-- For `Im k ≥ 0` and `s ≥ 0` the exponential `e^{2iks}` is at most one in norm. -/
-theorem norm_exp_two_mul_I_mul_le_one {k : ℂ} (hk : 0 ≤ k.im) {s : ℝ} (hs : 0 ≤ s) :
-    ‖Complex.exp (2 * Complex.I * k * s)‖ ≤ 1 := by
-  simpa only [mul_assoc, mul_comm (s : ℂ)] using
-    Complex.norm_exp_mul_I_mul_ofReal_mul_le_one (c := 2) zero_le_two hs hk
-
 /-- For `Im k ≥ 0` and `s ≥ 0` the kernel is at most `s` in norm. -/
 theorem norm_jostKernel_le {k : ℂ} (hk : 0 ≤ k.im) {s : ℝ} (hs : 0 ≤ s) : ‖jostKernel k s‖ ≤ s := by
   rw [jostKernel]
   simpa [abs_of_nonneg hs] using intervalIntegral.norm_integral_le_of_norm_le_const (C := 1)
-    (a := 0) (b := s) fun t ht ↦
-      norm_exp_two_mul_I_mul_le_one hk (uIoc_of_le hs ▸ ht).1.le
+    (a := 0) (b := s) fun t ht ↦ by
+      rw [mul_assoc (2 * Complex.I), mul_comm k]
+      exact Complex.norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (uIoc_of_le hs ▸ ht).1.le hk
 
 /-- For `Im k ≥ 0` and `a ≤ x ≤ y` the translated kernel satisfies
 `‖D_k(y - x)‖ ≤ (1 + |a|) (1 + |y|)`, a product of a constant and the first-moment weight. -/
@@ -114,10 +109,13 @@ theorem norm_jostKernel_sub_le {k : ℂ} (hk : 0 ≤ k.im) {a x y : ℝ} (hax : 
 theorem norm_jostKernel_le_inv_norm {k : ℂ} (hk : 0 ≤ k.im) (hk₀ : k ≠ 0) {s : ℝ} (hs : 0 ≤ s) :
     ‖jostKernel k s‖ ≤ ‖k‖⁻¹ := by
   have hk' : 0 < ‖k‖ := norm_pos_iff.2 hk₀
+  have he : ‖Complex.exp (2 * Complex.I * k * s)‖ ≤ 1 := by
+    rw [mul_assoc (2 * Complex.I), mul_comm k]
+    exact Complex.norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two hs hk
   have h : 2 * ‖k‖ * ‖jostKernel k s‖ ≤ 1 + 1 := by
     have := norm_sub_le (Complex.exp (2 * Complex.I * k * s)) 1
     rw [← two_mul_I_mul_jostKernel] at this
-    simpa using this.trans (add_le_add_left (norm_exp_two_mul_I_mul_le_one hk hs) _)
+    simpa using this.trans (add_le_add_left he _)
   rw [← one_div, le_div_iff₀ hk']
   linarith
 

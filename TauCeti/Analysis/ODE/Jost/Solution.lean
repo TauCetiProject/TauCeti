@@ -11,8 +11,11 @@ public import TauCeti.Analysis.ODE.Jost.Volterra
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Algebra.Order.Group.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.TailIntegral
+import TauCeti.MeasureTheory.Function.L1Space.FirstMoment
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper.AbsolutelyContinuous
 
 /-!
 # The Jost solutions of the Schrödinger equation on the line
@@ -57,7 +60,7 @@ solution `f₊` of the reflected potential.
 public section
 
 open Filter MeasureTheory Set
-open scoped ComplexConjugate Topology
+open scoped ComplexConjugate ComplexOrder Topology
 
 noncomputable section
 
@@ -120,7 +123,7 @@ theorem isJostVolterraLeft_modifiedJostMinus (hk : 0 ≤ k.im)
 theorem bddAbove_norm_modifiedJostMinus (hk : 0 ≤ k.im)
     (hq : ∀ a, IntegrableOn (fun x ↦ (1 + |x|) • q x) (Iio a)) (a : ℝ) :
     BddAbove ((fun x ↦ ‖modifiedJostMinus q k x‖) '' Iic a) := by
-  refine bddAbove_norm_comp_neg_iff.1 (fun b ↦ ?_) a
+  refine forall_bddAbove_image_comp_neg_Ici_iff.1 (fun b ↦ ?_) a
   simpa [modifiedJostMinus_apply] using
     bddAbove_norm_modifiedJostPlus hk (integrableOn_moment_comp_neg_iff.2 hq) b
 
@@ -147,17 +150,19 @@ theorem modifiedJostMinus_conj_neg_conj (hk : 0 ≤ k.im)
     modifiedJostMinus (fun y ↦ conj (q y)) (-conj k) x = conj (modifiedJostMinus q k x) :=
   modifiedJostPlus_conj_neg_conj hk (integrableOn_moment_comp_neg_iff.2 hq) (-x)
 
-/-- For the zero potential `m₊ = 1`. -/
+/-- For the zero potential `m₊ = 1`, for every `k`. -/
 @[simp]
-theorem modifiedJostPlus_zero (hk : 0 ≤ k.im) : modifiedJostPlus 0 k = 1 :=
-  isJostVolterra_zero.1 (isJostVolterra_modifiedJostPlus hk (by simp))
+theorem modifiedJostPlus_zero (k : ℂ) : modifiedJostPlus 0 k = 1 :=
+  isJostVolterra_zero.1 (Classical.epsilon_spec
+    (p := fun m ↦ IsJostVolterra 0 k m ∧ ∀ a, BddAbove ((fun x ↦ ‖m x‖) '' Ici a))
+    ⟨1, isJostVolterra_zero.2 rfl, fun a ↦ ⟨1, by simp [upperBounds]⟩⟩).1
 
-/-- For the zero potential `m₋ = 1`. -/
+/-- For the zero potential `m₋ = 1`, for every `k`. -/
 @[simp]
-theorem modifiedJostMinus_zero (hk : 0 ≤ k.im) : modifiedJostMinus 0 k = 1 := by
+theorem modifiedJostMinus_zero (k : ℂ) : modifiedJostMinus 0 k = 1 := by
   funext x
   rw [modifiedJostMinus_apply]
-  exact congrFun (modifiedJostPlus_zero hk) (-x)
+  exact congrFun (modifiedJostPlus_zero k) (-x)
 
 /-! ### The Jost solutions -/
 
@@ -186,15 +191,15 @@ theorem jostMinus_eq_jostPlus_neg (q : ℝ → ℂ) (k : ℂ) (x : ℝ) :
 
 /-- For the zero potential `f₊(x, k) = e^{ikx}`. -/
 @[simp]
-theorem jostPlus_zero (hk : 0 ≤ k.im) (x : ℝ) :
+theorem jostPlus_zero (k : ℂ) (x : ℝ) :
     jostPlus 0 k x = Complex.exp (Complex.I * k * x) := by
-  simp [jostPlus_apply, hk]
+  simp [jostPlus_apply]
 
 /-- For the zero potential `f₋(x, k) = e^{-ikx}`. -/
 @[simp]
-theorem jostMinus_zero (hk : 0 ≤ k.im) (x : ℝ) :
+theorem jostMinus_zero (k : ℂ) (x : ℝ) :
     jostMinus 0 k x = Complex.exp (-(Complex.I * k * x)) := by
-  simp [jostMinus_apply, hk]
+  simp [jostMinus_apply]
 
 /-- For a real potential, reflecting `k` in the imaginary axis conjugates `f₊`. -/
 theorem jostPlus_neg_conj (hk : 0 ≤ k.im)
@@ -229,8 +234,9 @@ private theorem integrableOn_exp_mul_modifiedJostPlus (hk : 0 ≤ k.im)
     push_cast
     ring_nf
   rw [h, norm_mul]
-  exact mul_le_of_le_one_right (norm_nonneg _)
-    (norm_exp_two_mul_I_mul_le_one hk (sub_nonneg.2 hy.le))
+  refine mul_le_of_le_one_right (norm_nonneg _) ?_
+  rw [mul_assoc (2 * Complex.I), mul_comm k]
+  exact Complex.norm_exp_mul_I_mul_ofReal_mul_le_one zero_le_two (sub_nonneg.2 hy.le) hk
 
 /-- The derivative of `f₊` is `e^{ikx} (ik m₊(x) + m₊'(x))`. -/
 theorem hasDerivAt_jostPlus (hk : 0 ≤ k.im)

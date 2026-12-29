@@ -16,7 +16,8 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 For `f` integrable on `(c, ∞)` the tail `x ↦ ∫ y in Ioi x, f y` is absolutely continuous on compact
 subintervals of `[c, ∞)`, with derivative `-f x` at almost every `x > c`. No continuity of `f` is
 needed; at a point of continuity the derivative is given by
-`MeasureTheory.IntegrableOn.hasDerivAt_integral_Ioi`.
+`MeasureTheory.IntegrableOn.hasDerivAt_integral_Ioi` in
+`TauCeti.MeasureTheory.Integral.IntegralEqImproper`.
 
 ## Main results
 

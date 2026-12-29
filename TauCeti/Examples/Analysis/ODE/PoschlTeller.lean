@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.ODE.Jost.Solution
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The Jost solutions of the Pöschl–Teller potential
@@ -27,8 +26,11 @@ Schrödinger operator. The computation checks the signs and the normalization of
 
 ## Main results
 
-* `TauCeti.Examples.PoschlTeller.isJostVolterra`: the Volterra equation for
-  `(k + i tanh x) / (k + i)`.
+* `TauCeti.Examples.PoschlTeller.isJostVolterra`,
+  `TauCeti.Examples.PoschlTeller.isJostVolterraLeft`: the Volterra equations at `+∞` and at `-∞` for
+  `(k + i tanh x) / (k + i)` and `(k - i tanh x) / (k + i)`.
+* `TauCeti.Examples.PoschlTeller.modifiedJostPlus_eq`,
+  `TauCeti.Examples.PoschlTeller.modifiedJostMinus_eq`: these functions are `m₊` and `m₋`.
 * `TauCeti.Examples.PoschlTeller.jostPlus_eq`, `TauCeti.Examples.PoschlTeller.jostMinus_eq`: the
   formulas for the Jost solutions.
 * `TauCeti.Examples.PoschlTeller.jostPlus_I`: `f₊(x, i) = 1 / (2 cosh x)`.
@@ -63,16 +65,13 @@ theorem potential_neg (x : ℝ) : potential (-x) = potential x := by simp [poten
 /-- Exponential decay of `1 / cosh²`, with room for a linear weight. -/
 private theorem one_add_abs_mul_inv_cosh_sq_le (x : ℝ) :
     (1 + |x|) * (1 / Real.cosh x ^ 2) ≤ 4 * Real.exp (-|x|) := by
-  have hc : Real.exp |x| ≤ 2 * Real.cosh x := by
-    simpa using Real.exp_le_two_mul_cosh |x|
-  have h₁ : 1 + |x| ≤ Real.exp |x| := by linarith [Real.add_one_le_exp |x|]
-  have h₂ : Real.exp |x| * Real.exp |x| ≤ 4 * Real.cosh x ^ 2 := by
-    nlinarith [Real.exp_pos |x|]
-  rw [mul_one_div, Real.exp_neg, div_le_iff₀ (by positivity)]
-  have h₃ : Real.exp |x| ≤ (Real.exp |x|)⁻¹ * (4 * Real.cosh x ^ 2) := by
-    rw [inv_mul_eq_div, le_div_iff₀ (Real.exp_pos _)]
-    exact h₂
-  linarith
+  calc (1 + |x|) * (1 / Real.cosh x ^ 2) ≤ Real.exp |x| * (4 * Real.exp (-(2 * |x|))) := by
+        gcongr
+        · exact add_comm |x| 1 ▸ Real.add_one_le_exp |x|
+        · exact Real.one_sub_tanh_sq x ▸ Real.one_sub_tanh_sq_le x
+    _ = 4 * Real.exp (-|x|) := by
+        rw [mul_left_comm, ← Real.exp_add]
+        ring_nf
 
 /-- The norm of the potential. -/
 private theorem norm_potential (x : ℝ) : ‖potential x‖ = 2 * (1 / Real.cosh x ^ 2) := by
@@ -85,8 +84,8 @@ private theorem continuous_potential : Continuous potential :=
 
 /-- The Pöschl–Teller potential has finite first moment. -/
 theorem integrable_moment_potential : Integrable fun x ↦ (1 + |x|) • potential x := by
-  have he : Integrable fun x : ℝ ↦ 8 * Real.exp (-|x|) :=
-    (TauCeti.MeasureTheory.integrable_comp_abs (integrableOn_exp_neg_Ioi 0)).const_mul 8
+  have he : Integrable fun x : ℝ ↦ 8 * Real.exp (-|x|) := by
+    simpa using (integrable_exp_neg_mul_abs one_pos).const_mul 8
   refine he.mono' ((by fun_prop : Continuous fun x : ℝ ↦ 1 + |x|).smul
     continuous_potential).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
   rw [norm_smul, norm_potential, Real.norm_of_nonneg (by positivity)]
@@ -104,9 +103,6 @@ private theorem hasDerivAt_ofReal_tanh (x : ℝ) :
     HasDerivAt (fun x : ℝ ↦ (Real.tanh x : ℂ)) ((1 / Real.cosh x ^ 2 : ℝ) : ℂ) x :=
   (Real.hasDerivAt_tanh x).ofReal_comp
 
-private theorem continuous_ofReal_tanh : Continuous fun x : ℝ ↦ (Real.tanh x : ℂ) :=
-  continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_ofReal_tanh x).continuousAt
-
 /-- The function `(k + i tanh x) / (k + i)` is bounded. -/
 private theorem norm_add_I_mul_tanh_div_le (k : ℂ) (x : ℝ) :
     ‖(k + Complex.I * Real.tanh x) / (k + Complex.I)‖ ≤ (‖k‖ + 1) / ‖k + Complex.I‖ := by
@@ -122,10 +118,10 @@ private theorem integrableOn_kernel (hk : 0 ≤ k.im) (x : ℝ) :
     IntegrableOn (fun y : ℝ ↦ jostKernel k (y - x) * potential y *
       ((k + Complex.I * Real.tanh y) / (k + Complex.I))) (Ioi x) := by
   have hD : Continuous fun y ↦ jostKernel k (y - x) := by fun_prop
+  have hm : Continuous fun y : ℝ ↦ (k + Complex.I * Real.tanh y) / (k + Complex.I) := by fun_prop
   refine ((integrable_moment_potential.norm.const_mul (1 + |x|)).mul_const
-    ((‖k‖ + 1) / ‖k + Complex.I‖)).integrableOn.mono' ((hD.mul continuous_potential).mul
-      ((continuous_const.add (continuous_const.mul continuous_ofReal_tanh)).div_const _)
-      ).aestronglyMeasurable
+    ((‖k‖ + 1) / ‖k + Complex.I‖)).integrableOn.mono'
+      ((hD.mul continuous_potential).mul hm).aestronglyMeasurable
     (ae_restrict_of_forall_mem measurableSet_Ioi fun y (hy : x < y) ↦ ?_)
   rw [norm_mul, norm_mul, norm_smul, Real.norm_of_nonneg (by positivity), ← mul_assoc]
   gcongr
@@ -173,12 +169,23 @@ theorem isJostVolterra (hk : 0 ≤ k.im) :
           rw [mul_assoc, abs_of_nonneg hy₀]
           gcongr
 
+/-- The function `(k - i tanh x) / (k + i)` solves the Volterra equation of the Jost solution at
+`-∞` for the Pöschl–Teller potential. -/
+theorem isJostVolterraLeft (hk : 0 ≤ k.im) :
+    IsJostVolterraLeft potential k fun x ↦ (k - Complex.I * Real.tanh x) / (k + Complex.I) := by
+  simpa [isJostVolterraLeft_iff_comp_neg] using isJostVolterra hk
+
 /-- The function `m₊` of the Pöschl–Teller potential. -/
 theorem modifiedJostPlus_eq (hk : 0 ≤ k.im) (x : ℝ) :
     modifiedJostPlus potential k x = (k + Complex.I * Real.tanh x) / (k + Complex.I) :=
   (congrFun ((isJostVolterra hk).eq_modifiedJostPlus hk
     (fun _ ↦ integrable_moment_potential.integrableOn) fun _ ↦
       ⟨_, by rintro _ ⟨y, -, rfl⟩; exact norm_add_I_mul_tanh_div_le k y⟩) x).symm
+
+/-- The function `m₋` of the Pöschl–Teller potential. -/
+theorem modifiedJostMinus_eq (hk : 0 ≤ k.im) (x : ℝ) :
+    modifiedJostMinus potential k x = (k - Complex.I * Real.tanh x) / (k + Complex.I) := by
+  simp [modifiedJostMinus_apply, modifiedJostPlus_eq hk, sub_eq_add_neg]
 
 /-- The Jost solution `f₊(x, k) = e^{ikx} (k + i tanh x) / (k + i)`. -/
 theorem jostPlus_eq (hk : 0 ≤ k.im) (x : ℝ) :
@@ -190,7 +197,7 @@ theorem jostPlus_eq (hk : 0 ≤ k.im) (x : ℝ) :
 theorem jostMinus_eq (hk : 0 ≤ k.im) (x : ℝ) :
     jostMinus potential k x =
       Complex.exp (-(Complex.I * k * x)) * ((k - Complex.I * Real.tanh x) / (k + Complex.I)) := by
-  simp [jostMinus_eq_jostPlus_neg, jostPlus_eq hk, sub_eq_add_neg]
+  rw [jostMinus_apply, modifiedJostMinus_eq hk]
 
 /-- At `k = i` the Jost solution is `1 / (2 cosh x)`. -/
 theorem jostPlus_I (x : ℝ) :
