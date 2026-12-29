@@ -50,6 +50,8 @@ preserve every `K`-subspace of `V`, although not every subspace is a subrepresen
 
 ## Main results
 
+* `TauCeti.IntegralModel.exists_fg_forall_basePointsRepresentation_mem`: integral points are bounded
+  in every representation.
 * `TauCeti.IntegralModel.exists_le_isFullLattice_mapsTo_basePointsRepresentation`: the existence of
   lattices preserved by the integral points.
 * `TauCeti.IntegralModel.exists_subcomodule_eq_iff_forall_mapsTo_endOfPoint`: the criterion with
@@ -180,17 +182,13 @@ theorem mapsTo_basePointsRepresentation_of_mem_integralPoints {g : WithConv (K �
   exact N.mapsTo_endOfPoint_span_image ⊥
     (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩) (Submodule.subset_span ⟨m, hm, rfl⟩)
 
-end Semiring
-
-variable {O K A V : Type*} [CommRing O] [Field K] [Algebra O K] [AddCommGroup V] [Module K V]
-  [Module O V] [IsScalarTower O K V]
-
 variable (K A) in
-/-- The integral points send a finitely generated `O`-submodule into a finitely generated one: they
-are bounded in every representation. For generators `m` of `P` with coactions `∑ wᵢ ⊗ aᵢ`, the
-translate of `m` by an integral point `x` is `∑ x(aᵢ) wᵢ`. -/
-private theorem exists_fg_forall_basePointsRepresentation_mem [Semiring A] [HopfAlgebra O A]
-    [Comodule K (K ⊗[O] A) V] {P : Submodule O V} (hP : P.FG) :
+/-- **Integral points are bounded in every representation.** Let `𝒢 = Spec A` be an affine group
+scheme over `O`, and `V` a representation of its base change to `K`. For every finitely generated
+`O`-submodule `P` of `V`, the translates of `P` by the integral points of `𝒢` lie in one finitely
+generated `O`-submodule: if the coaction of `m` is `∑ wᵢ ⊗ aᵢ`, an integral point `x` sends `m` to
+`∑ x(aᵢ) wᵢ`. -/
+theorem exists_fg_forall_basePointsRepresentation_mem {P : Submodule O V} (hP : P.FG) :
     ∃ W : Submodule O V, W.FG ∧ ∀ g ∈ integralPoints O K A, ∀ m ∈ P,
       Comodule.basePointsRepresentation V g m ∈ W := by
   obtain ⟨s, hs⟩ := hP
@@ -208,6 +206,11 @@ private theorem exists_fg_forall_basePointsRepresentation_mem [Semiring A] [Hopf
   exact Submodule.mem_span_bot_image_tensorProductMk_iff.mp <|
     W.endOfPoint_one_tmul_mem_span_image ⊥ (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩)
       (hsW ⟨m, hm, rfl⟩)
+
+end Semiring
+
+variable {O K A V : Type*} [CommRing O] [Field K] [Algebra O K] [AddCommGroup V] [Module K V]
+  [Module O V] [IsScalarTower O K V]
 
 variable (A) in
 /-- **Integral points preserve a lattice.** Let `𝒢 = Spec A` be an affine group scheme over a
