@@ -13,6 +13,7 @@ import TauCeti.Algebra.Regular.SMul
 import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Filtration.Demazure.BaseChange
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.TensorProduct
 
 /-!
@@ -620,11 +621,6 @@ variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} 
   {Λ₀ : ProjectiveLattice B (Localization.Away (n : B)) (κ → Localization.Away (n : B))}
   {Λ₀' : ProjectiveLattice B' (Localization.Away (n : B')) (κ → Localization.Away (n : B'))}
 
-omit [FaithfulSMul B' (Localization.Away (n : B'))] in
-private theorem map_span_natCast [Algebra B B'] :
-    (Ideal.span {(n : B)}).map (algebraMap B B') = Ideal.span {(n : B')} := by
-  rw [Ideal.map_span, Set.image_singleton, map_natCast]
-
 /-- **Base change of lattices in `B[1/n]^κ` with a Demazure filtration.** Let `f : B →+* B'` be a
 ring map such that `n` is a nonzerodivisor of `B'`, and let `Λ₀'` be the base change of `Λ₀` along
 `f`. This is `TauCeti.ProjectiveLattice.DemazureSublattice.baseChange` for `I = (n)` and the algebra
@@ -637,8 +633,8 @@ noncomputable def awayNatCastBaseChange (f : B →+* B') (h : Λ₀.awayNatCastB
   letI := (Localization.awayNatCastMap n f).toAlgebra
   haveI := Localization.isScalarTower_awayNatCastMap n f
   haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  x.baseChange (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _)) map_span_natCast
-    span_natCast_subtype_lTensor_injective
+  x.baseChange (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _))
+    (Ideal.map_span_natCast _ n) span_natCast_subtype_lTensor_injective
     ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h)
 
 variable (f : B →+* B') (h : Λ₀.awayNatCastBaseChange f = Λ₀')
@@ -668,7 +664,7 @@ theorem lattice_awayNatCastBaseChange :
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   rw [ProjectiveLattice.awayNatCastBaseChange_eq_baseChange, x.awayNatCastBaseChange_eq_baseChange f
-    h map_span_natCast span_natCast_subtype_lTensor_injective
+    h (Ideal.map_span_natCast _ n) span_natCast_subtype_lTensor_injective
     ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h), lattice_baseChange]
 
 /-- **The quotient of a base change.** Let `x'` be the base change of `x`, with lattice `Λ'`. The
@@ -681,7 +677,7 @@ noncomputable def quotientAwayNatCastBaseChangeEquiv :
   haveI := Localization.isScalarTower_awayNatCastMap n f
   haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   x.quotientBaseChangeEquiv (Submonoid.powers (n : B)) (.finitePow κ (.linearMap _ _))
-    map_span_natCast span_natCast_subtype_lTensor_injective
+    (Ideal.map_span_natCast _ n) span_natCast_subtype_lTensor_injective
     ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h)
     ((x.awayNatCastBaseChange_eq_baseChange f h _ _ _).symm.trans hx)
 
@@ -720,7 +716,7 @@ theorem step_awayNatCastBaseChange (i : ℕ) : (x.awayNatCastBaseChange f h).ste
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  rw [x.awayNatCastBaseChange_eq_baseChange f h map_span_natCast
+  rw [x.awayNatCastBaseChange_eq_baseChange f h (Ideal.map_span_natCast _ n)
       span_natCast_subtype_lTensor_injective
       ((ProjectiveLattice.awayNatCastBaseChange_eq_baseChange f Λ₀).symm.trans h),
     step_baseChange, Localization.coe_compLeft_linearMap_awayNatCastMap]

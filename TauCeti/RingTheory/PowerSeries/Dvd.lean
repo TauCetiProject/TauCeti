@@ -143,8 +143,8 @@ theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
 variable (R) in
 /-- The variable is a nonzerodivisor of `R⟦X⟧`, for every semiring `R`. -/
 theorem X_mem_nonZeroDivisors : (X : R⟦X⟧) ∈ nonZeroDivisors R⟦X⟧ :=
-  mem_nonZeroDivisors_iff.2 ⟨fun _ h ↦ X_mul_injective (h.trans (mul_zero X).symm),
-    fun _ h ↦ mul_X_injective (h.trans (zero_mul X).symm)⟩
+  -- `PowerSeries.X` is by definition the variable of the power series in variables from `Unit`.
+  MvPowerSeries.X_mem_nonZeroDivisors
 
 /-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
 theorem X_mul_C_mem_nonZeroDivisors_iff {r : R} :

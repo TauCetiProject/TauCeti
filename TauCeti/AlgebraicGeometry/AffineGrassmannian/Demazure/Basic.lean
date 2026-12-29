@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.Basic
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Demazure
 
 import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # The Demazure resolution of the bounded pieces of the loop Grassmannian of `GL_n`
@@ -77,27 +78,20 @@ attribute [local instance] ProjectiveLattice.instAlgebraPowerSeries
   ProjectiveLattice.instIsScalarTowerPowerSeriesLaurentSeries
   ProjectiveLattice.instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
 
-private theorem algebraMap_X {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
-    letI := f.hom.toRingHom.toAlgebra
-    algebraMap A⟦X⟧ B⟦X⟧ PowerSeries.X = PowerSeries.X :=
-  -- The structure map of `instAlgebraPowerSeries` is by definition `PowerSeries.map f`.
-  PowerSeries.map_X _
-
 private theorem map_span_X {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
     letI := f.hom.toRingHom.toAlgebra
     (Ideal.span {(PowerSeries.X : A⟦X⟧)}).map (algebraMap A⟦X⟧ B⟦X⟧) =
       Ideal.span {(PowerSeries.X : B⟦X⟧)} := by
   let := f.hom.toRingHom.toAlgebra
-  rw [Ideal.map_span, Set.image_singleton]
-  exact congrArg (fun x ↦ Ideal.span {x}) (algebraMap_X f)
+  rw [Ideal.map_span, Set.image_singleton, PowerSeries.algebraMap_X (A := A) (S := B)]
 
 private theorem span_X_subtype_lTensor_injective {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
     letI := f.hom.toRingHom.toAlgebra
     Function.Injective ((Ideal.span {(PowerSeries.X : A⟦X⟧)}).subtype.lTensor B⟦X⟧) := by
   let := f.hom.toRingHom.toAlgebra
-  exact Ideal.span_singleton_subtype_lTensor_injective
-    ((congrArg (· ∈ nonZeroDivisors B⟦X⟧) (algebraMap_X f)).mpr
-      (PowerSeries.X_mem_nonZeroDivisors B))
+  exact Ideal.span_singleton_subtype_lTensor_injective <| by
+    rw [PowerSeries.algebraMap_X (A := A) (S := B)]
+    exact PowerSeries.X_mem_nonZeroDivisors B
 
 /-- Base change of a lattice chain of type `μ` along a morphism of coefficient algebras. -/
 noncomputable def demazureMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
