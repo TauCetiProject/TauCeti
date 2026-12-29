@@ -49,7 +49,7 @@ or connectivity hypothesis:
   exhaustive, multiplicative, closed when the basepoint is closed, and compact when `X` is compact
   Hausdorff;
 * the functoriality of `J` in based continuous maps, by continuous monoid homomorphisms that
-  preserve the filtration;
+  preserve the filtration and depend continuously on the map;
 * the `T₁` property of `J X` for `T₁` spaces `X`, and path-connectedness of `J X` for
   path-connected `X`.
 
@@ -76,6 +76,10 @@ or connectivity hypothesis:
 * The multiplication of `J X` is continuous on the compactly generated product `k(J X × J X)`: `J X`
   is an instance of `TauCeti.KContinuousMul`. So products of continuous families of reduced words
   over compactly generated spaces are continuous (`Continuous.mul_of_kContinuousMul`).
+* `TauCeti.JamesReducedProduct.continuous_letter_mul_prod`,
+  `TauCeti.JamesReducedProduct.continuous_map_prod`: for a continuous family of letters, or of based
+  maps, over a locally compact space `K`, the products with the letters, or the induced maps, are
+  jointly continuous on `J X × K`.
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
@@ -616,6 +620,11 @@ theorem mul_mem_filtration {r s : ℕ} {w w' : JamesReducedProduct X x₀}
   rw [mem_filtration_iff, length_mul]
   exact Nat.add_le_add hw hw'
 
+/-- Left multiplication by a letter carries `J_r X` into `J_(r+1) X`. -/
+theorem letter_mul_mem_filtration {r : ℕ} (x : X) {w : JamesReducedProduct X x₀}
+    (hw : w ∈ filtration X x₀ r) : letter x * w ∈ filtration X x₀ (r + 1) :=
+  add_comm 1 r ▸ mul_mem_filtration (letter_mem_filtration_one x) hw
+
 /-- The product of a word of `J_(r + 1) X` and a letter stays in `J_(r + 1) X` exactly when the word
 lies in `J_r X` or the letter is the basepoint. -/
 theorem mul_letter_mem_filtration_iff {r : ℕ} {w : JamesReducedProduct X x₀} {x : X}
@@ -761,6 +770,17 @@ private theorem continuous_mul_right {K : Type v} [TopologicalSpace K] [LocallyC
     Continuous fun p : JamesReducedProduct X x₀ × K => p.1 * f p.2 :=
   continuous_prod_iff.2 fun _ _ g =>
     (continuous_mk_mul g).comp ((hf.comp continuous_snd).prodMk continuous_fst)
+
+/-- Left multiplication by a continuous family of letters over a locally compact space `K` is
+jointly continuous with the right factor. The products of `K` with compact Hausdorff spaces are
+required to be compactly generated, which holds for locally compact Hausdorff spaces of the same
+universe and for the unit interval. -/
+theorem continuous_letter_mul_prod {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
+    [∀ S : CompHaus.{u}, UCompactlyGeneratedSpace.{u} (S × K)] {g : K → X} (hg : Continuous g) :
+    Continuous fun p : JamesReducedProduct X x₀ × K => letter (g p.2) * p.1 := by
+  refine continuous_prod_iff.2 fun n S v => ?_
+  simp only [← mk_cons]
+  exact continuous_mk ((hg.comp continuous_snd).finCons (v.continuous.comp continuous_fst))
 
 /-- The James reduced product is a monoid in compactly generated spaces: the multiplication
 `k(J X × J X) → J X` is continuous on the compactly generated product. So the product of two
@@ -926,6 +946,32 @@ theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ =
     map (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) =
       (map g hg).comp (map f hf : JamesReducedProduct X x₀ →ₜ* JamesReducedProduct Y y₀) :=
   hom_ext fun _ _ => by simp
+
+/-- `TauCeti.JamesReducedProduct.map_comp` on a reduced word. -/
+theorem map_map (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀)
+    (w : JamesReducedProduct X x₀) :
+    map g hg (map f hf w) = map (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) w :=
+  (DFunLike.congr_fun (map_comp g hg f hf) w).symm
+
+/-- The homomorphism induced by a constant map sends every word to the unit. -/
+theorem map_eq_one_of_forall_eq (f : C(X, Y)) (hf : ∀ x, f x = y₀) (w : JamesReducedProduct X x₀) :
+    map f (hf x₀) w = 1 := by
+  induction w using induction_on with
+  | one => exact map_one _
+  | letter_mul x _ w ih => rw [map_mul, map_letter, hf, letter_basepoint, one_mul, ih]
+
+/-- The homomorphisms induced by a continuous family of based maps `F k : X → Y`, parametrized by a
+locally compact space `K`, are jointly continuous in the word and the parameter. As in
+`TauCeti.JamesReducedProduct.continuous_letter_mul_prod`, the products of `K` with compact
+Hausdorff spaces are required to be compactly generated. -/
+theorem continuous_map_prod {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
+    [∀ S : CompHaus.{u}, UCompactlyGeneratedSpace.{u} (S × K)] {F : K → C(X, Y)}
+    (hF : Continuous fun p : K × X => F p.1 p.2) (h₀ : ∀ k, F k x₀ = y₀) :
+    Continuous fun p : JamesReducedProduct X x₀ × K => map (F p.2) (h₀ p.2) p.1 := by
+  refine continuous_prod_iff.2 fun n S g => ?_
+  simp only [map_mk]
+  exact continuous_mk (continuous_pi fun i => hF.comp
+    (continuous_snd.prodMk ((continuous_apply i).comp (g.continuous.comp continuous_fst))))
 
 theorem length_map_le (f : C(X, Y)) (hf : f x₀ = y₀) (w : JamesReducedProduct X x₀) :
     length (map f hf w) ≤ length w := by
