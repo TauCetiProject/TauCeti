@@ -36,6 +36,8 @@ distance of a random walk on `G` to the uniform law is controlled.
 
 ## Main results
 
+* `TauCeti.sum_irreducibleCharacter_ne_one`: a sum over the nontrivial irreducible characters is the
+  sum over all of them, less the term of the trivial character.
 * `MeasureTheory.Measure.plancherelSum_def`: the Plancherel sum as a sum over the nontrivial
   irreducible characters.
 * `MeasureTheory.Measure.plancherelSum_eq_card_mul_sum_sq_sub_sq`: for every measure,
@@ -59,6 +61,21 @@ distance of a random walk on `G` to the uniform law is controlled.
 public section
 
 open Finset
+
+/-- A sum over the nontrivial irreducible complex characters is the sum over all of them, less the
+term of the trivial character. -/
+theorem TauCeti.sum_irreducibleCharacter_ne_one {G M : Type*} [Group G]
+    [Invertible (Nat.card G : ℂ)] [AddCommGroup M]
+    [DecidablePred fun i => irreducibleCharacter (G := G) ℂ i ≠ 1] (F : (G → ℂ) → M) :
+    ∑ i with irreducibleCharacter (G := G) ℂ i ≠ 1, F (irreducibleCharacter ℂ i) =
+      ∑ i, F (irreducibleCharacter (G := G) ℂ i) - F 1 := by
+  classical
+  obtain ⟨i₀, hi₀⟩ := exists_irreducibleCharacter_eq_one ℂ G
+  replace hi₀ : irreducibleCharacter ℂ i₀ = 1 := hi₀
+  have h : ({i | irreducibleCharacter (G := G) ℂ i ≠ 1} : Finset _) = univ.erase i₀ := by
+    ext i
+    simp [← hi₀, (irreducibleCharacter_injective (G := G) ℂ).eq_iff]
+  rw [h, sum_erase_eq_sub (mem_univ i₀), hi₀]
 
 namespace MeasureTheory.Measure
 
@@ -91,32 +108,13 @@ theorem plancherelSum_eq_card_mul_sum_sq_sub_sq (ν : Measure G) :
       ((Fintype.card G * ∑ g, ν.real {g} ^ 2 - (∑ g, ν.real {g}) ^ 2 : ℝ) : ℂ) := by
   classical
   set a : G → ℂ := fun g => (ν.real {g} : ℂ) with ha
-  obtain ⟨i₀, hi₀⟩ := TauCeti.exists_irreducibleCharacter_eq_one ℂ G
-  -- The term of index `i` in the sum over all irreducible characters.
-  set T : Fin (Nat.card (ConjClasses G)) → ℂ := fun i =>
-    TauCeti.irreducibleCharacter ℂ i 1 *
-      ∑ h, ∑ k, a h * a k * TauCeti.irreducibleCharacter ℂ i (h * k⁻¹) with hT
-  have hall : ∑ i, T i = Fintype.card G * ∑ h, a h ^ 2 := by
-    simpa [hT, sq, Nat.card_eq_fintype_card] using
-      TauCeti.sum_characterDegree_mul_sum_sum_mul_irreducibleCharacter_mul_inv a a
-  -- Only the index `i₀` of the trivial character is excluded from the Plancherel sum.
-  have hfilter : ({i | ¬TauCeti.irreducibleCharacter ℂ i ≠ 1} : Finset _) = {i₀} := by
-    ext i
-    simp only [ne_eq, not_not, mem_filter, mem_univ, true_and, mem_singleton]
-    exact ⟨fun h => TauCeti.irreducibleCharacter_injective ℂ (h.trans hi₀.symm),
-      fun h => h ▸ hi₀⟩
-  have hi₀T : T i₀ = (∑ h, a h) ^ 2 := by
-    rw [hT]
-    simp only [hi₀, one_mul, mul_one]
-    rw [sq, sum_mul_sum]
-  have hsplit := sum_filter_add_sum_filter_not univ
-    (fun i => TauCeti.irreducibleCharacter ℂ i ≠ 1) T
-  rw [hfilter, sum_singleton, hi₀T, hall] at hsplit
-  rw [plancherelSum_def]
-  refine (Finset.sum_congr rfl fun i _ => ?_).trans (eq_sub_of_add_eq hsplit) |>.trans ?_
-  · simp [hT, ha]
-  · push_cast
-    simp [ha]
+  have hall := TauCeti.sum_characterDegree_mul_sum_sum_mul_irreducibleCharacter_mul_inv a a
+  simp only [← TauCeti.irreducibleCharacter_one] at hall
+  rw [plancherelSum_def, TauCeti.sum_irreducibleCharacter_ne_one fun χ =>
+    χ 1 * ∑ h, ∑ k, ((ν.real {h} * ν.real {k} : ℝ) : ℂ) * χ (h * k⁻¹)]
+  simp only [Complex.ofReal_mul]
+  rw [hall]
+  simp [ha, sq, sum_mul_sum, Nat.card_eq_fintype_card]
 
 variable [MeasurableSingletonClass G]
 
