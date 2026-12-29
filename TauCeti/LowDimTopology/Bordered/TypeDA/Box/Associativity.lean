@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
-import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.LinearAlgebra.Pi.Prod
 import TauCeti.LinearAlgebra.TensorAlgebra.MatrixPower
 
