@@ -115,9 +115,10 @@ private theorem neg_one_pow_mul_choose_mul_ascPochhammer {d₁ d₂ d₃ i₁ i�
     rw [Nat.cast_descFactorial_eq_div hk₃, Nat.cast_descFactorial_eq_div hk₂,
       Nat.cast_descFactorial_eq_div hs₂, Nat.cast_descFactorial_eq_div hs₁,
       Nat.cast_choose ℝ hk, hsign]
-    have hs : ((-1 : ℝ) ^ (d₁ - i₁ - k)) ^ 2 = 1 := by rw [sq, neg_one_pow_mul_neg_one_pow]
+    conv_rhs =>
+      rw [← mul_div_assoc, mul_right_comm _ _ ((-1 : ℝ) ^ (d₁ - i₁ - k)),
+        mul_assoc ((-1 : ℝ) ^ k) ((-1 : ℝ) ^ (d₁ - i₁ - k)), neg_one_pow_mul_neg_one_pow, mul_one]
     field_simp
-    exact hs.symm
   · -- Off the support of Racah's summand one of the falling factorials vanishes.
     trans 0
     · simp only [mul_eq_zero, Nat.cast_eq_zero, Nat.descFactorial_eq_zero_iff_lt]
@@ -322,13 +323,13 @@ theorem threeJ_spin_one_zero {d i : ℕ} (h : i ≤ d) :
     push_cast
     field_simp
   rw [hR, add_comm 1 c]
-  simp only [Nat.factorial_succ]
+  simp only [Nat.factorial_succ, Nat.factorial_zero]
+  conv_rhs => rw [div_eq_mul_inv, ← Real.sqrt_div_self]
   push_cast
   have hs := (Real.sqrt_pos.2 hX).ne'
   push_cast at hs
   field_simp
-  rw [Real.sq_sqrt (by positivity), Nat.factorial_zero, Nat.cast_one]
-  linear_combination (-2 * ((e + 1) * (e + 1 + 1) * (e + 2 + 1) : ℝ)) * hci
+  linear_combination -2 * (e + 3 : ℝ) * hci
 
 /-- **Spin one, `m₃ = 1`** (DLMF 34.3.3): for `-j ≤ m ≤ j - 1`,
 `(j j 1; m -m-1 1) = (-1)^{j - m} √(2 (j - m) (j + m + 1) / (2j (2j + 1) (2j + 2)))`. For `m = j`,
