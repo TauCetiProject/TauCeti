@@ -76,7 +76,7 @@ lemma cubicalFace_mem_mixedCycles (i : Fin (n + 1)) (ε : Bool)
     (P := IsAdmissibleMixedSupport X j (n + 1) m)
     (fun _ _ hZ h ↦ (hZ.preimage_cubeFace i ε).mono h) (fun x hx ↦ ?_) hy).2
   rw [add_assoc, ← Nat.cast_add_one]
-  exact mem_pointsOfDimension_and_of_mem_support_mixedCycles ⟨α, hα⟩ hx
+  exact mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles ⟨α, hα⟩ hx
 
 omit [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))] in
 /-- The degeneracies of a mixed cycle in the directions of the cube are mixed cycles. -/
@@ -88,7 +88,7 @@ lemma cubicalCyclesDegen_mem_mixedCycles (i : Fin (n + 1))
   exact (mem_pointsOfDimension_and_closure_of_mem_support_pullback _ (n := 1)
     (fun _ hx ↦ by rw [height_eq_height_cubeForget_add_one i hx, Nat.cast_one])
     (fun _ _ hZ h ↦ (hZ.preimage_cubeForget i).mono h)
-    (fun _ ↦ mem_pointsOfDimension_and_of_mem_support_mixedCycles ⟨α, hα⟩) hy).2
+    (fun _ ↦ mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles ⟨α, hα⟩) hy).2
 
 /-! ### Degeneracies of the simplex
 
@@ -108,7 +108,7 @@ def mixedSimplexDegen (j : ℤ) (n : ℕ) (i : Fin (m + 1)) :
         (AffineSpace.map _ (cubeForget X i))
         (fun _ ↦ height_eq_height_add_of_isFiberGenericPoint k _ 1)
         (fun Z _ hZ h ↦ (hZ.preimage_simplexMap (l := m + 1) i.predAboveOrderHom).mono ?_)
-        (fun _ ↦ mem_pointsOfDimension_and_of_mem_support_mixedCycles α) hy
+        (fun _ ↦ mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles α) hy
       rwa [hi, simplexMap_predAbove]
 
 /-- Forgetting admissibility, a degeneracy in the direction of the simplex is the flat pullback of
@@ -188,7 +188,7 @@ def mixedSimplexFace (j : ℤ) (n : ℕ) (i : Fin (m + 2)) :
         (fun _ _ hZ h ↦ (hZ.preimage_simplexMap i.succAboveOrderEmb.toOrderHom).mono
           (by rwa [hi])) (fun x hx ↦ ?_) hy
       rw [add_right_comm, add_assoc j, ← Nat.cast_add_one]
-      exact mem_pointsOfDimension_and_of_mem_support_mixedCycles α hx
+      exact mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles α hx
 
 /-- Forgetting admissibility, a face in the direction of the simplex is the restriction of cycles
 to the face. -/

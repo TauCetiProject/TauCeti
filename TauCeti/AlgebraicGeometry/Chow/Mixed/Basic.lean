@@ -179,8 +179,8 @@ lemma isAdmissibleMixedSupport_zero_right_iff
 
 /-- In cube degree `0`, the inverse image of an admissible support for simplicial cycles is
 admissible. -/
-lemma IsAdmissibleSimplexSupport.preimage_over {Z : Set 𝔸(ULift.{u} (Fin m); X)}
-    (hZ : IsAdmissibleSimplexSupport X j m Z) :
+lemma IsAdmissibleSimplexSupport.isAdmissibleMixedSupport_preimage_over
+    {Z : Set 𝔸(ULift.{u} (Fin m); X)} (hZ : IsAdmissibleSimplexSupport X j m Z) :
     IsAdmissibleMixedSupport X j 0 m
       ((𝔸(ULift.{u} (Fin 0); 𝔸(ULift.{u} (Fin m); X)) ↘ 𝔸(ULift.{u} (Fin m); X)) ⁻¹' Z) :=
   fun l φ ↦ isAdmissibleCubeSupport_zero_iff.mpr fun y hy ↦ by
@@ -204,7 +204,7 @@ lemma mem_mixedCycles_iff {α : cubicalCycles 𝔸(ULift.{u} (Fin m); X) (j + m)
 
 /-- The components of a mixed cycle have dimension `j + m + n`, and their closures are
 admissible. -/
-lemma mem_pointsOfDimension_and_of_mem_support_mixedCycles (α : mixedCycles X j n m)
+lemma mem_pointsOfDimension_and_closure_of_mem_support_mixedCycles (α : mixedCycles X j n m)
     {v : 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin m); X))}
     (hv : v ∈ (α.val : AlgebraicCycle _ ℤ).support) :
     v ∈ pointsOfDimension _ (j + m + n) ∧ IsAdmissibleMixedSupport X j n m (closure {v}) :=
@@ -222,12 +222,11 @@ def mixedCyclesCodRestrict {A : Type*} [AddZeroClass A]
     (F : A →+ AlgebraicCycle 𝔸(ULift.{u} (Fin n); 𝔸(ULift.{u} (Fin m); X)) ℤ)
     (hF : ∀ a, ∀ v ∈ (F a).support,
       v ∈ pointsOfDimension _ (j + m + n) ∧ IsAdmissibleMixedSupport X j n m (closure {v})) :
-    A →+ mixedCycles X j n m where
-  toFun a := ⟨⟨F a, mem_cubicalCycles_iff.mpr fun v hv ↦ mem_admissibleCubePoints_iff.mpr
-      ⟨(hF a v hv).1, (hF a v hv).2.isAdmissibleCubeSupport⟩⟩,
-    mem_mixedCycles_iff.mpr fun v hv ↦ (hF a v hv).2⟩
-  map_zero' := mixedCycles_ext (map_zero F)
-  map_add' a b := mixedCycles_ext (map_add F a b)
+    A →+ mixedCycles X j n m :=
+  (F.codRestrict (cubicalCycles _ (j + m) n) fun a ↦ mem_cubicalCycles_iff.mpr fun v hv ↦
+    mem_admissibleCubePoints_iff.mpr
+      ⟨(hF a v hv).1, (hF a v hv).2.isAdmissibleCubeSupport⟩).codRestrict (mixedCycles X j n m)
+        fun a ↦ mem_mixedCycles_iff.mpr fun v hv ↦ (hF a v hv).2
 
 /-- The underlying algebraic cycle is unchanged. -/
 @[simp]
