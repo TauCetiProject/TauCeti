@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Representing
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.CellUniqueness
 
 /-!
-# Integral representing chain systems with fundamental Latour cells are unique up to signs
+# Representing chain systems with fundamental Latour cells are unique up to gauge and homotopy
 
 Let `f` be a Morse function on a compact boundaryless manifold `M`, `X` a pseudo-gradient adapted to
 `f` satisfying the Morse–Smale condition, and record broken trajectories and half-trajectories on
@@ -21,8 +21,8 @@ complex of `f` is built from a twisting chain system `S` on the compactified tra
 there are such systems in which `Γ` represents fundamental classes `ν x` of the cells relative to
 their boundaries
 (`IsMorseSmale.exists_isRepresenting_and_exists_cellChainSystem_isRepresenting`, in
-`TauCeti.IsAdaptedPseudoGradient`). This file shows that `S` is then unique, up to the choice of
-the orientations of the cells and up to homotopy.
+`TauCeti.IsAdaptedPseudoGradient`). This file shows that `S` is then unique up to the choice of
+the fundamental classes of the cells, which acts by a gauge transformation, and up to homotopy.
 
 Let `(S, Γ)` and `(S', Γ')` be two such pairs, `S` representing classes `μ x y` and `S'` classes
 `μ' x y` of `H_{ind x - ind y - 1}(L(x, y), ∂L(x, y); k)`. There are units `u x` of `k`, signs if

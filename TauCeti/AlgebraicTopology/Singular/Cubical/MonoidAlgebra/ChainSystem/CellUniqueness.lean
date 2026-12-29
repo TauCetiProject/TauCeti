@@ -10,19 +10,20 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Prod
 
 /-!
-# Twisting chain systems with representing cells are determined up to units
+# The classes of twisting chain systems with representing cells are determined up to units
 
 Let `S` be a twisting chain system on spaces `M x y` with composition maps
 `M x y × M y z → M x z`, and `C` a cell chain system over `S` on cells `U x` with composition maps
 `κ x y : M x y × U y → U x`. In Morse theory `M x y` is a compactified trajectory space and `U x` a
 compactified unstable manifold (a Latour cell). Suppose that `S` represents classes
 `μ x y ∈ H(M x y, ∂ M x y; k)` and `C` represents fundamental classes `ν x ∈ H(U x, ∂ U x; k)`, with
-coefficients in a commutative ring `k`. This file shows that `μ` is determined up to units of `k`
-attached to the generators: if `S'`, `C'`, `μ'`, `ν'` are other such data, there are units `u x`
-with `ν' x = (u x)⁻¹ • ν x` for `0 ≤ ind x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y` for
-`0 ≤ ind y < ind x` (`TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`). So `S'`
-represents the same classes as the gauge transformation of `S` by `u`
-(`TauCeti.TwistingChainSystem.gauge`).
+coefficients in a commutative ring `k`. This file shows that, when the spaces and the cells are
+compact with collared boundaries and the cells have connected interiors, `μ` is determined up to
+units of `k` attached to the generators: if `S'`, `C'`, `μ'`, `ν'` are other such data, there are
+units `u x` with `ν' x = (u x)⁻¹ • ν x` for `0 ≤ ind x` and `μ' x y = ((u x)⁻¹ * u y) • μ x y` for
+`0 ≤ ind y < ind x` (`TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`). So, when all
+indices are nonnegative, as Morse indices are, `S'` represents the same classes as the gauge
+transformation of `S` by `u` (`TauCeti.TwistingChainSystem.gauge`).
 
 The proof compares the two systems at the interior points of the faces `M x y × U y` of `∂ U x`. The
 boundary of the chain of `U x` is the sum of the face chains, and near an interior point `a` of the
@@ -43,7 +44,8 @@ determined up to units (`TauCeti.IsFundamentalClassRel.exists_units_smul_eq`).
 * `TauCeti.CellChainSystem.IsRepresenting.homologyMap_cubicalHomologyKunnethPair_eq`: the face
   condition holds for every representing cell chain system.
 * `TauCeti.CellChainSystem.IsRepresenting.exists_units_smul_eq`: the classes of a twisting chain
-  system carrying a cell chain system of fundamental classes are determined up to units.
+  system carrying a cell chain system of fundamental classes are determined up to units, on the
+  pairs with `0 ≤ ind y < ind x`.
 
 ## References
 

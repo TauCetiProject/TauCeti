@@ -57,10 +57,12 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   complement `∂X` is compact and collared, the map `Hₙ(X) → Hₙ(X, ∂X)` on top-degree normalized
   cubical homology is injective, the cubical form of
   `TauCeti.injective_singularHomologyπ_of_isCollared`.
-* `TauCeti.cubicalHomology_compl_range_ext_of_isCollared`: a relative class of a compact space with
-  collared boundary is determined by its images in the local homology at the interior points.
-* `TauCeti.IsFundamentalClassRel.exists_units_smul_eq`: over a connected interior, two relative
-  fundamental classes differ by a unit of the coefficient ring, for instance a commutative ring.
+* `TauCeti.cubicalHomology_compl_range_ext_of_isCollared`: for a compact space with collared
+  boundary, a relative class of top degree `n`, the dimension of the interior, is determined by its
+  images in the local homology at the interior points.
+* `TauCeti.IsFundamentalClassRel.exists_units_smul_eq`: with coefficients in a Dedekind-finite ring,
+  such as a commutative ring, two fundamental classes relative to a collared boundary differ by a
+  unit when the interior is connected.
 * `TauCeti.isFundamentalClassRel_iff_span_homologyMap_eq_top`: fundamental classes relative to a
   subspace, read in local cubical homology.
 * `TauCeti.isFundamentalClassRel_smul_iff`: unit multiples of fundamental classes relative to a

@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Relative
 public import TauCeti.Topology.ContinuousMap.CodRestrict
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Triple
 
 /-!
 # Representing cycles glued from faces
@@ -258,24 +259,21 @@ theorem IsRepresentingChain.isCubicalRepresentative_of_cubicalChainDifferential_
   classical
   subst hmn
   obtain ⟨s, rfl, hs⟩ := (isRepresentingChain_iff _ _).1 ha
-  -- The sum of the faces is a cycle `w` of `A`, since its image in `X` is a boundary.
-  have hcyc : cubicalChainDifferential A k (cubicalChainLof _ k _ (∑ i, c i)) = 0 := by
-    refine cubicalChainSumMap_injective (f := ContinuousMap.subtypeVal A) Subtype.val_injective ?_
-    rw [map_zero, ← cubicalChainDifferential_cubicalChainSumMap, cubicalChainSumMap_lof, ← hac,
-      cubicalChainDifferential_cubicalChainDifferential]
-  obtain ⟨w, hw⟩ := exists_iCycles_eq_of_cubicalChainDifferential_lof_eq_zero _ hcyc
-  -- So the boundary class of `ν` is the class of `w`.
-  have hδ := hs.cubicalHomologyδ_eq w (by
+  -- The sum of the faces is a cycle of `A`, since its image in `X` is the boundary of `s`. So it
+  -- represents a class `β` of `Hₘ(A, A ∖ {p})`, which is the image of `∂ ν`.
+  have hb : NormalizedCubicalChain.map k (ContinuousMap.subtypeVal A) m (∑ j, c j) =
+      NormalizedCubicalChain.boundary X k m s := by
     rw [cubicalChainDifferential_lof_succ] at hac
-    exact (congrArg _ hw).trans (DirectSum.of_injective m hac).symm)
-  rw [hδ]
-  -- Off `p`, the cycle `w` differs from `cᵢ` by the chains of the other faces.
-  refine IsCubicalRepresentative.of_sub_mem_range (c' := ∑ j, c j)
-    ((TopPair.isCubicalRepresentative_iff _ _).2
-      ⟨(cyclesMap (cokernel.π ((normalizedCubicalChainComplex k).map
-        (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map)) m).hom w,
-        (congrArg _ hw.symm).trans (moduleCat_iCycles_cyclesMap_apply _ _ _ w).symm,
-        (moduleCat_homologyMap_homologyπ _ _ w).symm⟩) ?_
+    exact (DirectSum.of_injective m hac).symm
+  let T : TopTriple := TopTriple.of
+    (TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)).map (TopPair.ofSubset A).map
+    (TopPair.ofSubset _).isEmbedding_map (TopPair.ofSubset A).isEmbedding_map
+  obtain ⟨β, hβ⟩ := exists_isCubicalRepresentative_of_d_mem
+    (P := TopPair.ofSubset ({p}ᶜ : Set (TopPair.ofSubset A).snd)) (∑ j, c j)
+    ((d_eq_zero_of_map_eq_boundary (P := TopPair.ofSubset A) hb).symm ▸ zero_mem _)
+  have hδ := T.homologyMap_cubicalHomologyδ_eq_of_isCubicalRepresentative hs hβ hb
+  -- Off `p`, the sum differs from `cᵢ` by the chains of the other faces.
+  refine IsCubicalRepresentative.of_sub_mem_range (c' := ∑ j, c j) (hδ.symm ▸ hβ) ?_
   refine (NormalizedCubicalChain.supportedIn_def k _ m).le ?_
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), sub_add_cancel_left]
   refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj ↦ ?_)

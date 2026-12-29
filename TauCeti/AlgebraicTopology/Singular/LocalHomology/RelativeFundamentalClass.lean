@@ -83,9 +83,9 @@ the connecting morphism.
   interior local images of exactly one class of `Hₙ(X, ∂X)`.
 * `TauCeti.localHomology_range_ext_of_isCollared`: a class of `Hₙ(X, ∂X)`, with coefficients in any
   module, is determined by its interior local images.
-* `TauCeti.exists_units_smul_eq_of_forall_span_eq_top`: over a connected interior, two classes of
-  `Hₙ(X, ∂X; K)` generating the local homology at every interior point differ by a unit of the
-  coefficient ring `K`, for instance a commutative ring.
+* `TauCeti.exists_units_smul_eq_of_forall_span_eq_top`: with coefficients in a Dedekind-finite ring
+  `K`, such as a commutative ring, two classes of `Hₙ(X, ∂X; K)` generating the local homology at
+  every interior point differ by a unit of `K` when the interior is connected.
 * `TauCeti.existsUnique_span_localHomologyRestriction_range_eq_top`: when the coefficients form a
   Dedekind-finite ring whose only unit is `1`, exactly one class of `Hₙ(X, ∂X)` generates the
   local homology at every interior point.
