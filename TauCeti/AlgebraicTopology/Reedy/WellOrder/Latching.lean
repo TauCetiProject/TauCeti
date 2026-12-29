@@ -103,6 +103,7 @@ lemma latchingIndexIioEquivalence_inverse_obj_functor_obj (j : J) (s : Set.Iio j
     (latchingIndexIioEquivalence j).inverse.obj
       ((latchingIndexIioEquivalence j).functor.obj s) = s := by
   apply Subtype.ext
+  -- Compute the strict-prefix object functions on the underlying value.
   rfl
 
 /-- Every latching index is the image of its recovered strict-prefix element. -/
@@ -126,9 +127,15 @@ variable {J : Type w} [LinearOrder J]
 def iicTopIioEquiv (j : J) : Set.Iio j ≃o Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) where
   toFun s := ⟨⟨s.val, s.property.le⟩, s.property⟩
   invFun s := ⟨s.val.val, s.property⟩
-  left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
-  map_rel_iff' := Iff.rfl
+  left_inv _ := by
+    -- Both interval maps preserve the underlying value.
+    exact Subtype.ext rfl
+  right_inv _ := by
+    -- Both interval maps preserve the underlying value.
+    exact Subtype.ext rfl
+  map_rel_iff' := by
+    -- Both interval maps preserve the underlying order relation.
+    rfl
 
 /-- Compare latching indices at the top of a closed interval and at its ambient stage. -/
 -- The closed-interval latching-diagram statement needs the object values of this equivalence.

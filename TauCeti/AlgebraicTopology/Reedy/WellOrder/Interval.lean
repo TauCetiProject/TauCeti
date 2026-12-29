@@ -43,9 +43,20 @@ def iicToIio {i j : J} (h : i < j) : Set.Iic i →o Set.Iio j where
   toFun k := ⟨k.val, lt_of_le_of_lt k.property h⟩
   monotone' _ _ h := h
 
+/-- The value of the closed-to-strict interval inclusion. -/
 @[simp]
 lemma iicToIio_apply {i j : J} (h : i < j) (k : Set.Iic i) :
     iicToIio h k = ⟨k.val, lt_of_le_of_lt k.property h⟩ := (rfl)
+
+/-- The image of a closed-interval element lies below the strict interval's top. -/
+lemma iicToIio_le {i j : J} (hi : i < j) (a : Set.Iic i) :
+    iicToIio hi a ≤ ⟨i, hi⟩ := a.property
+
+/-- A strict lower element regarded as an element below the top of `Set.Iic j`. -/
+-- Appended-cocone statements require this strict-prefix inclusion to compute on objects.
+@[expose]
+def topIio (s : J) (hs : s < j) : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) :=
+  ⟨⟨s, hs.le⟩, hs⟩
 
 /-- The order isomorphism between a closed interval and its successor's strict interval. -/
 -- Reindexing map statements require this equivalence to compute on objects.
@@ -65,6 +76,7 @@ def iicIioSuccEquiv [SuccOrder J] {j : J} (hj : ¬IsMax j) :
     -- Both interval maps preserve the underlying order relation.
     rfl
 
+/-- The inverse successor-interval equivalence on an element. -/
 @[simp]
 lemma iicIioSuccEquiv_symm_apply [SuccOrder J] {j : J} (hj : ¬IsMax j)
     (k : Set.Iio (Order.succ j)) :
@@ -81,12 +93,14 @@ def iicTopLatchingDiagramIso (X : J ⥤ C) (j : J) :
     exact (Category.comp_id _).trans <|
       (congrArg (fun q ↦ X.map q) (Subsingleton.elim _ _)).trans (Category.id_comp _).symm)
 
+/-- The forward component of the latching-diagram comparison. -/
 @[simp]
 lemma iicTopLatchingDiagramIso_hom_app (X : J ⥤ C) (j : J)
     (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
       (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory) :
     (iicTopLatchingDiagramIso X j).hom.app u = 𝟙 _ := (rfl)
 
+/-- The inverse component of the latching-diagram comparison. -/
 @[simp]
 lemma iicTopLatchingDiagramIso_inv_app (X : J ⥤ C) (j : J)
     (u : (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
@@ -102,6 +116,7 @@ noncomputable def iicTopLatchingObjIso (X : J ⥤ C) (j : J)
       ⟨j, le_rfl⟩ ≅ MorphismProperty.latchingObj (⊤ : MorphismProperty J) X j :=
   HasColimit.isoOfEquivalence (iicTopLatchingEquivalence j) (iicTopLatchingDiagramIso X j)
 
+/-- The injection formula for the latching-object comparison. -/
 @[reassoc (attr := simp)]
 lemma ι_iicTopLatchingObjIso_hom (X : J ⥤ C) (j : J)
     [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
@@ -129,8 +144,14 @@ private def app (i : J) (hi : i ≤ j) : X.obj i ⟶ (ofCocone c).obj ⟨i, hi�
     τ.app ⟨i, h⟩ ≫ (ofCoconeObjIso c i h).inv
   else
     have h' : i = j := le_antisymm hi (by simpa using h)
-    eqToHom (by rw [h']) ≫ top ≫ (ofCoconeObjIsoPt c).inv ≫
-      eqToHom (by subst h'; rfl)
+    eqToHom (by
+      subst h'
+      -- The transport is along the resulting reflexive index equality.
+      rfl) ≫ top ≫ (ofCoconeObjIsoPt c).inv ≫
+      eqToHom (by
+      subst h'
+      -- The transport is along the resulting reflexive index equality.
+      rfl)
 
 /-- Compatibility needed at the appended vertex. -/
 -- Appending a natural transformation needs this compatibility predicate to unfold.
@@ -177,7 +198,10 @@ private def app (i : J) (hi : i ≤ j) : (ofCocone c).obj ⟨i, hi⟩ ⟶ Y.obj 
     (ofCoconeObjIso c i h).hom ≫ τ.app ⟨i, h⟩
   else
     have h' : i = j := le_antisymm hi (by simpa using h)
-    eqToHom (by subst h'; rfl) ≫ (ofCoconeObjIsoPt c).hom ≫ top ≫
+    eqToHom (by
+      subst h'
+      -- The transport is along the resulting reflexive index equality.
+      rfl) ≫ (ofCoconeObjIsoPt c).hom ≫ top ≫
       eqToHom (by rw [← h'])
 
 /-- Compatibility needed at the appended vertex. -/
@@ -221,6 +245,7 @@ open SmallObject SuccStruct
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 
+/-- The component of an appended incoming map below the last vertex. -/
 @[simp]
 lemma toLast_app_of_lt {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
     (τ : restriction X j ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
@@ -229,6 +254,7 @@ lemma toLast_app_of_lt {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
   dsimp [toLast, ToLast.app]
   rw [dite_eq_left hi]
 
+/-- The component of an appended incoming map at the last vertex. -/
 @[simp]
 lemma toLast_app_top {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
     (τ : restriction X j ⟶ Z) (c : Cocone Z) (top : X.obj j ⟶ c.pt)
@@ -238,6 +264,7 @@ lemma toLast_app_top {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C}
   rw [dite_eq_right (by simp)]
   simp
 
+/-- The component of an appended outgoing map below the last vertex. -/
 @[simp]
 lemma fromLast_app_of_lt {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
     (τ : Z ⟶ restriction Y j) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
@@ -246,6 +273,7 @@ lemma fromLast_app_of_lt {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
   dsimp [fromLast, FromLast.app]
   rw [dite_eq_left hi]
 
+/-- The component of an appended outgoing map at the last vertex. -/
 @[simp]
 lemma fromLast_app_top {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
     (τ : Z ⟶ restriction Y j) (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
@@ -318,6 +346,7 @@ def toLastFixed {j : J} {T X : J ⥤ C} (τ : restriction T j ⟶ restriction X 
     iicDiagram T j ⟶ iicDiagram X j :=
   toLast τ (fixedCocone X j) top h ≫ (ofCoconeFixedIso X j).hom
 
+/-- The old component of an appended map between fixed diagrams. -/
 @[simp]
 lemma toLastFixed_app_of_lt {j : J} {T X : J ⥤ C}
     (τ : restriction T j ⟶ restriction X j) (top : T.obj j ⟶ X.obj j)
@@ -328,6 +357,7 @@ lemma toLastFixed_app_of_lt {j : J} {T X : J ⥤ C}
     ofCoconeFixedIso_hom_app_of_lt X j i hi]
   simp
 
+/-- The new component of an appended map between fixed diagrams. -/
 @[simp]
 lemma toLastFixed_app_top {j : J} {T X : J ⥤ C}
     (τ : restriction T j ⟶ restriction X j) (top : T.obj j ⟶ X.obj j)

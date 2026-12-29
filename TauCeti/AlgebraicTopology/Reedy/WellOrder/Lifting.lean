@@ -152,10 +152,7 @@ private lemma compatible_newLift (d : LiftOn φ π a b sq (Set.Iio j))
       ((latchingIndexIioEquivalence j).functor.obj s')) ≫
     X.map ((latchingIndexIioEquivalence j).functor.obj s').obj.hom =
       d.l.app s' ≫ X.map (homOfLE hs.le)
-  cases (show (latchingIndexIioEquivalence j).inverse.obj
-    ((latchingIndexIioEquivalence j).functor.obj s') = s' from by
-      apply Subtype.ext
-      rfl)
+  cases latchingIndexIioEquivalence_inverse_obj_functor_obj j s'
   apply congrArg (fun q ↦ d.l.app s' ≫ X.map q)
   exact Subsingleton.elim _ _
 

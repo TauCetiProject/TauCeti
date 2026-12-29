@@ -61,35 +61,41 @@ section RecursiveStages
 
 variable [OrderBot J] [SuccOrder J] [WellFoundedLT J]
 
+omit [HasColimitsOfSize.{w, w} C] [HasPushouts C] [SuccOrder J] [WellFoundedLT J] in
+private lemma prefixFactorization_bot (x : (factorizationPresheaf φ).sections) :
+    prefixFactorization x (⊥ : J) = empty := by
+  have hZ : (prefixFactorization x (⊥ : J)).Z = (empty (φ := φ)).Z := by
+    refine CategoryTheory.Functor.hext
+      (fun a ↦ (not_lt_bot a.property).elim) ?_
+    intro a
+    exact (not_lt_bot a.property).elim
+  apply FactorizationOn.ext hZ
+  -- The empty source diagram is definitionally unchanged.
+  · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
+    intro a
+    exact (not_lt_bot a.property).elim
+  -- The empty target diagram is definitionally unchanged.
+  · refine natTrans_heq_of_heq_app hZ rfl _ _ ?_
+    intro a
+    exact (not_lt_bot a.property).elim
+
 private lemma transfiniteSection_eq_prefixFactorization_extend_isMin
     (j : J) (hj : IsMin j) :
     ExtendsPrefix (I := I) (J' := J') (transfiniteSection (φ := φ) (I := I) (J' := J')) j := by
   let x := transfiniteSection (φ := φ) (I := I) (J' := J')
   obtain rfl : j = ⊥ := by simpa using hj
-  have hpre : prefixFactorization x (⊥ : J) = empty := by
-    have hZ : (prefixFactorization x (⊥ : J)).Z = (empty (φ := φ)).Z := by
-      refine CategoryTheory.Functor.hext
-        (fun a ↦ (not_lt_bot a.property).elim) ?_
-      intro a
-      exact (not_lt_bot a.property).elim
-    apply FactorizationOn.ext hZ
-    · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
-      intro a
-      exact (not_lt_bot a.property).elim
-    · refine natTrans_heq_of_heq_app hZ rfl _ _ ?_
-      intro a
-      exact (not_lt_bot a.property).elim
   refine ⟨factorizationData I J' (corner (prefixFactorization x ⊥)), ?_⟩
   have he := (inductionData (φ := φ) (I := I) (J' := J')).sectionsMk_val_op_bot
     (initial (φ := φ) (I := I) (J' := J'))
   -- Unfold `transfiniteSection` and fold `prefixFactorization` to rewrite the empty prefix.
   change x.val (Opposite.op (⊥ : J)) = (prefixFactorization x ⊥).extend _
-  rw [hpre]
+  rw [prefixFactorization_bot]
   simpa only [x, transfiniteSection, initial] using he
 
 private lemma transfiniteSection_eq_prefixFactorization_extend_succ
     (j : J) (hj : ¬IsMax j) :
-    ExtendsPrefix (I := I) (J' := J') (transfiniteSection (φ := φ) (I := I) (J' := J')) (Order.succ j) := by
+    ExtendsPrefix (I := I) (J' := J')
+      (transfiniteSection (φ := φ) (I := I) (J' := J')) (Order.succ j) := by
   let x := transfiniteSection (φ := φ) (I := I) (J' := J')
   let e := (default : (inductionData (φ := φ) (I := I) (J' := J')).Extension
     (initial (φ := φ) (I := I) (J' := J')) (Order.succ j))
@@ -105,7 +111,8 @@ private lemma transfiniteSection_eq_prefixFactorization_extend_succ
   have he := e.map_succ j (Order.lt_succ_of_not_isMax hj)
   -- Unfold `transfiniteSection` and fold `prefixFactorization` to compare the glued prefixes.
   change x.val (Opposite.op (Order.succ j)) = (prefixFactorization x (Order.succ j)).extend _
-  rw [show prefixFactorization x (Order.succ j) = glue x' from (congrArg glue hx).symm]
+  have hprefix : prefixFactorization x (Order.succ j) = glue x' := (congrArg glue hx).symm
+  rw [hprefix]
   simpa only [x, transfiniteSection, Functor.WellOrderInductionData.sectionsMk,
     homOfLE_refl, op_id, map_id, id_apply, e, x', d₀, inductionData] using! he
 
@@ -122,6 +129,7 @@ private lemma transfiniteSection_eq_prefixFactorization_extend_isSuccLimit
       property := fun _ ↦ by
         dsimp
         rw [← comp_apply, ← Functor.map_comp]
+        -- The two reindexing maps are equal after functoriality.
         rfl }
   have hx : x' = prefixSection x j := by
     apply Subtype.ext
@@ -131,7 +139,8 @@ private lemma transfiniteSection_eq_prefixFactorization_extend_isSuccLimit
   have he := e.map_limit j hj (le_refl j)
   -- Unfold `transfiniteSection` and fold `prefixFactorization` to compare the glued prefixes.
   change x.val (Opposite.op j) = (prefixFactorization x j).extend _
-  rw [show prefixFactorization x j = glue x' from (congrArg glue hx).symm]
+  have hprefix : prefixFactorization x j = glue x' := (congrArg glue hx).symm
+  rw [hprefix]
   simpa only [x, transfiniteSection, Functor.WellOrderInductionData.sectionsMk,
     homOfLE_refl, op_id, map_id, id_apply, e, x', inductionData] using! he
 
@@ -302,6 +311,7 @@ private lemma ι_totalTargetLatchingObjIso_hom (x : (factorizationPresheaf φ).s
       colimit.ι (latchingDiagram (⊤ : MorphismProperty J) j ⋙ totalZ x)
         ((iicTopLatchingEquivalence j).functor.obj u) := by
   rw [totalTargetLatchingObjIso, HasColimit.ι_isoOfEquivalence_hom]
+  -- Compute the component of `totalTargetLatchingDiagramIso`.
   rfl
 
 omit [HasPushouts C] in
@@ -351,6 +361,7 @@ private lemma totalI_app_iicTop (x : (factorizationPresheaf φ).sections) (j : J
       (Category.comp_id _)
   have hdi : (totalI x).app ((iicTopLatchingEquivalence j).functor.obj u).obj.left =
       d.i.app ⟨(e.inverse.obj u).val.val, (e.inverse.obj u).property⟩ := by
+    -- Compute `totalI` and the first component of `glue`.
     rfl
   exact hdi.trans hcancel.symm
 

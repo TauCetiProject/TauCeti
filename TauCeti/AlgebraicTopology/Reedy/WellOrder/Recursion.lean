@@ -353,15 +353,18 @@ def restrictIic (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j) :
       φ.app k.val
     exact fac_app d ⟨k.val, k.property.trans h⟩
 
+/-- The intermediate object after closed-interval restriction. -/
 @[simp]
 lemma restrictIic_Z_obj (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
     (k : Set.Iic i) : (d.restrictIic h).Z.obj k = d.Z.obj ⟨k.val, k.property.trans h⟩ := (rfl)
 
+/-- The first component after closed-interval restriction. -/
 @[simp]
 lemma restrictIic_i_app (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
     (k : Set.Iic i) :
     (d.restrictIic h).i.app k = d.i.app ⟨k.val, k.property.trans h⟩ := (rfl)
 
+/-- The second component after closed-interval restriction. -/
 @[simp]
 lemma restrictIic_p_app (d : FactorizationOn φ (Set.Iic j)) {i : J} (h : i ≤ j)
     (k : Set.Iic i) :
@@ -585,14 +588,17 @@ def restrictIicOfLT (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j) :
     change d.i.app (iicToIio h k) ≫ d.p.app (iicToIio h k) = φ.app k.val
     exact fac_app d (iicToIio h k)
 
+/-- The intermediate object after strict-to-closed restriction. -/
 @[simp]
 lemma restrictIicOfLT_Z_obj (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j)
     (k : Set.Iic i) : (d.restrictIicOfLT h).Z.obj k = d.Z.obj (iicToIio h k) := (rfl)
 
+/-- The first component after strict-to-closed restriction. -/
 @[simp]
 lemma restrictIicOfLT_i_app (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j)
     (k : Set.Iic i) : (d.restrictIicOfLT h).i.app k = d.i.app (iicToIio h k) := (rfl)
 
+/-- The second component after strict-to-closed restriction. -/
 @[simp]
 lemma restrictIicOfLT_p_app (d : FactorizationOn φ (Set.Iio j)) {i : J} (h : i < j)
     (k : Set.Iic i) : (d.restrictIicOfLT h).p.app k = d.p.app (iicToIio h k) := (rfl)
@@ -613,7 +619,7 @@ private lemma restrictIicOfLT_glue_Z (x : ((Set.Iio j).subtypeVal_monotone.funct
     factorizationPresheaf φ).sections) {i : J} (hi : i < j) :
     ((glue x).restrictIicOfLT hi).Z = (stage x ⟨i, hi⟩).Z := by
     refine CategoryTheory.Functor.hext
-      (fun a ↦ compareObj x (show iicToIio hi a ≤ ⟨i, hi⟩ from a.property)) ?_
+      (fun a ↦ compareObj x (iicToIio_le hi a)) ?_
     intro a b f
     -- Unfold `restrictIicOfLT`, the map of `glue`, and `compareObj`.
     change (eqToHom (compareObj x (leOfHom f)) ≫
@@ -622,8 +628,7 @@ private lemma restrictIicOfLT_glue_Z (x : ((Set.Iio j).subtypeVal_monotone.funct
           Set.Iic (iicToIio hi b).val) ⟶
         ⟨(iicToIio hi b).val, le_rfl⟩)) ≍
       (stage x ⟨i, hi⟩).Z.map f
-    rw [stage_Z_map_to_top x (show iicToIio hi a ≤ iicToIio hi b from
-      leOfHom f) (show iicToIio hi b ≤ ⟨i, hi⟩ from b.property)]
+    rw [stage_Z_map_to_top x (leOfHom f) (iicToIio_le hi b)]
     simp only [eqToHom_trans_assoc, eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
     exact heq_of_eq (congrArg (fun q : a ⟶ b ↦ (stage x ⟨i, hi⟩).Z.map q)
       (Subsingleton.elim _ _))
@@ -633,23 +638,27 @@ lemma restrictIicOfLT_glue (x : ((Set.Iio j).subtypeVal_monotone.functor.op ⋙
     (glue x).restrictIicOfLT hi = x.val (Opposite.op ⟨i, hi⟩) := by
   have hZ := restrictIicOfLT_glue_Z x hi
   apply FactorizationOn.ext hZ
+  -- The source functor of the first component is definitionally unchanged.
   · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
     intro a
     -- Unfold `restrictIicOfLT` and the first component of `glue`.
     change (stage x (iicToIio hi a)).i.app
       ⟨(iicToIio hi a).val, le_rfl⟩ ≍
       (stage x ⟨i, hi⟩).i.app a
-    rw [stage_i_app x (show iicToIio hi a ≤ ⟨i, hi⟩ from a.property)]
+    rw [stage_i_app x (iicToIio_le hi a)]
     simp only [comp_eqToHom_heq_iff]
+    -- The remaining transport is along a reflexive object equality.
     rfl
+  -- The target functor of the second component is definitionally unchanged.
   · refine natTrans_heq_of_heq_app hZ rfl _ _ ?_
     intro a
     -- Unfold `restrictIicOfLT` and the second component of `glue`.
     change (stage x (iicToIio hi a)).p.app
       ⟨(iicToIio hi a).val, le_rfl⟩ ≍
       (stage x ⟨i, hi⟩).p.app a
-    rw [stage_p_app x (show iicToIio hi a ≤ ⟨i, hi⟩ from a.property)]
+    rw [stage_p_app x (iicToIio_le hi a)]
     simp only [eqToHom_comp_heq_iff]
+    -- The remaining transport is along a reflexive object equality.
     rfl
 
 end CategoryTheory.MorphismProperty.WellOrder.FactorizationOn

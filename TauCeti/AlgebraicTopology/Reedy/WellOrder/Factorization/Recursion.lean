@@ -69,6 +69,7 @@ private lemma restrictIic_extend (d : FactorizationOn φ (Set.Iio j))
     (d.extend hf).restrictIic hi.le = d.restrictIicOfLT hi := by
   have hZ := restrictIic_extend_Z d hf hi
   apply FactorizationOn.ext hZ
+  -- The source functor of the first component is definitionally unchanged.
   · refine natTrans_heq_of_heq_app rfl hZ _ _ ?_
     intro a
     -- Unfold the first components of `restrictIic`, `restrictIicOfLT`, and `extend`.
@@ -77,6 +78,7 @@ private lemma restrictIic_extend (d : FactorizationOn φ (Set.Iio j))
     rw [extendI_app_of_lt d hf a.val (lt_of_le_of_lt a.property hi)]
     exact comp_eqToHom_heq (d.i.app ⟨a.val, lt_of_le_of_lt a.property hi⟩)
       (ofCocone_obj_eq (newCocone d hf) a.val (lt_of_le_of_lt a.property hi)).symm
+  -- The target functor of the second component is definitionally unchanged.
   · refine natTrans_heq_of_heq_app hZ rfl _ _ ?_
     intro a
     -- Unfold the second components of `restrictIic`, `restrictIicOfLT`, and `extend`.

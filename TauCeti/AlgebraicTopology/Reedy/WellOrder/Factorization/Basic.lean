@@ -77,13 +77,8 @@ def targetCocone (d : FactorizationOn φ (Set.Iio j)) : Cocone d.Z where
         rw [← Category.assoc, d.p.naturality]
         simp only [Category.comp_id, subsetDiagram_map]
         rw [Category.assoc, ← Y.map_comp]
+        -- The two maps in a preorder are equal by proof irrelevance.
         rfl }
-
-/-- A strict lower element regarded as an element below the top of `Set.Iic j`. -/
--- The appended cocone statement computes its strict-prefix indices through this function.
-@[expose]
-def topIio (s : J) (hs : s < j) : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) :=
-  ⟨⟨s, hs.le⟩, hs⟩
 
 /-- The first factor of a strict-prefix factorization, extended to the top of `Set.Iic j`. -/
 noncomputable def topI (d : FactorizationOn φ (Set.Iio j)) :
@@ -170,6 +165,7 @@ noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
           ofCocone (targetCocone d)).map g = (ofCocone (targetCocone d)).map
             (homOfLE (leOfHom f)) := rfl
         simp only [hm] at h
+        -- Close the associativity-normalized conversion side goals.
         convert h using 1 <;> simp only [Category.assoc, Category.comp_id] <;> rfl }
 
 /-- A strict-prefix `newCocone` leg is the corresponding corner leg. -/
