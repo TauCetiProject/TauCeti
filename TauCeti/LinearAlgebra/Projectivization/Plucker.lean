@@ -69,10 +69,8 @@ theorem mk_plucker_eq_mk_plucker_iff {x y : Fin p → ι → K} (hx : LinearInde
       ext s
       rw [← plucker_eq_repr_ιMulti, ← ha, Units.smul_def, Units.smul_def, map_smul,
         smul_apply, Pi.smul_apply, ← plucker_eq_repr_ιMulti]
-    ext v
-    rw [exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hx,
-      exteriorPower.mem_span_range_iff_ι_mul_ιMulti_eq_zero hy, hι, Units.smul_def,
-      Submodule.coe_smul, mul_smul_comm, smul_eq_zero_iff_right a.ne_zero]
+    rw [Units.smul_def] at hι
+    exact exteriorPower.span_range_eq_of_ιMulti_eq_smul hx hι
   · intro h
     -- Write `x` in the basis `y` of the common span.
     have hxy (i : Fin p) : x i ∈ Submodule.span K (range y) := h ▸ Submodule.subset_span ⟨i, rfl⟩

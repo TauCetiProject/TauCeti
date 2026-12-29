@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ExteriorPower.Plucker
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.Order.AbsoluteValue.Int
+import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.Shear
 
@@ -18,11 +19,12 @@ A matrix whose entries lie in the unit ball of a nonarchimedean absolute value
 contracts the maximum norm on every exterior power. If its inverse also has
 entries in the unit ball, it preserves these norms.
 
-A maximal minor of a linearly independent family provides a pivot matrix.
-Cramer's rule shows that normalizing by this matrix puts every entry in the
-unit ball. This is the local row reduction used to compare exterior norms of
-intersecting subspaces, without a discreteness or completeness assumption on
-the valued field.
+If some columns form the identity matrix, the largest absolute value of the
+Plücker coordinates bounds every entry. This estimate holds for any absolute value.
+For a linearly independent family, a maximal minor of largest absolute value gives a
+pivot matrix. Normalization by this matrix puts every entry in the unit ball. This
+row reduction compares exterior norms of intersecting subspaces without a
+discreteness or completeness assumption on the valued field.
 
 ## References
 
@@ -60,6 +62,17 @@ theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ)
   · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp he
     rw [Matrix.det_zero_of_column_eq hne (fun k ↦ by simp [hij]), map_zero]
     exact Real.iSup_nonneg_of_nonnegHomClass v _
+
+omit [Fintype ι] in
+/-- If the columns selected by `e` form the identity matrix, the maximum
+absolute value of the Plücker coordinates bounds every matrix entry. -/
+theorem apply_le_iSup_plucker_of_submatrix_eq_one [Finite ι] (v : AbsoluteValue K ℝ)
+    {x : Matrix (Fin p) ι K} {e : Fin p → ι} (h : x.submatrix id e = 1) (i : Fin p) (j : ι) :
+    v (x i j) ≤ ⨆ s, v (plucker x.row s) := by
+  have hb := v.det_submatrix_le_iSup_plucker x (Function.update e i j)
+  rw [← Matrix.updateCol_submatrix_eq_submatrix_update, h, ← Matrix.cramer_apply,
+    Matrix.cramer_one] at hb
+  exact hb
 
 /-- A matrix with entries in the nonarchimedean unit ball contracts the
 maximum norm on every exterior power. -/
@@ -138,16 +151,18 @@ theorem exists_pivot_inv_mul_le_one [Finite ι] (v : AbsoluteValue K ℝ)
     rw [← hs, ← hP, hz, map_zero] at hle
     linarith
   refine ⟨e, hP0, hP ▸ hs, fun i j ↦ ?_⟩
-  have hcr := congrFun (P.det_smul_inv_mulVec_eq_cramer (fun k ↦ x k j)
-    (isUnit_iff_ne_zero.mpr hP0)) i
-  have heq : P.updateCol i (fun k ↦ x k j) = x.submatrix id (Function.update e i j) := by
-    simpa only [P, id_eq] using Matrix.updateCol_submatrix_eq_submatrix_update x id e i j
-  have hb := v.det_submatrix_le_iSup_plucker x (Function.update e i j)
-  rw [← hs, ← hP, ← heq] at hb
-  have hid : P.det * (P⁻¹ * x) i j = (P.updateCol i (fun k ↦ x k j)).det := by
-    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, Matrix.cramer_apply] using hcr
-  rw [← hid, map_mul] at hb
-  exact (mul_le_mul_iff_right₀ (v.pos hP0)).mp (by simpa [mul_comm] using hb)
+  have hunit := isUnit_iff_ne_zero.mpr hP0
+  have hminor : (P⁻¹ * x).submatrix id e = 1 := by
+    rw [Matrix.submatrix_mul _ _ id id _ Function.bijective_id, Matrix.submatrix_id_id]
+    exact P.nonsing_inv_mul hunit
+  refine (v.apply_le_iSup_plucker_of_submatrix_eq_one hminor i j).trans ?_
+  have hdet (t : powersetCard ι p) :
+      plucker (P⁻¹ * x).row t = (P⁻¹).det * plucker x.row t := by
+    rw [plucker_apply, plucker_apply]
+    exact Matrix.det_submatrix_mul_left P⁻¹ x (powersetCard.ofFinEmbEquiv.symm t)
+  simp_rw [hdet, map_mul]
+  rw [← Real.mul_iSup_of_nonneg (v.nonneg _), ← hs, ← hP,
+    ← map_mul, P.det_nonsing_inv_mul_det hunit, map_one]
 
 /-- An independent family can be supported on pivot coordinates by a change
 of coordinates integral in both directions. Its pivot determinant attains the
