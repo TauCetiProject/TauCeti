@@ -183,10 +183,10 @@ theorem _root_.Subgroup.exists_openNormalSubgroup_surjective_map_mk' (H : Subgro
       (φ : H.map (QuotientGroup.mk' N.toSubgroup) →* H ⧸ V.toSubgroup),
       Function.Surjective φ := by
   obtain ⟨N, hN⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
-  have hN' : N.toSubgroup.subgroupOf H ≤ V.toSubgroup := hN
+  rw [Subgroup.comap_subtype] at hN
   let e := Subgroup.quotientSubgroupOfMulEquivMap N.toSubgroup H
-  exact ⟨N, (QuotientGroup.mapOfLE hN').comp e.symm.toMonoidHom,
-    (QuotientGroup.mapOfLE_surjective hN').comp e.symm.surjective⟩
+  exact ⟨N, (QuotientGroup.mapOfLE hN).comp e.symm.toMonoidHom,
+    (QuotientGroup.mapOfLE_surjective hN).comp e.symm.surjective⟩
 
 /-- If `x` and `y` agree modulo a normal subgroup `K` of a profinite group, then for every open
 subgroup `U` of `K` some nonzero power of `y` is the same power of `x` times an element of `U`. -/
