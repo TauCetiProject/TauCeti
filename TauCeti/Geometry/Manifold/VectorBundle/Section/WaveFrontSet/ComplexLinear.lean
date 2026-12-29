@@ -34,6 +34,10 @@ The same remark for functionals `T` on the bundle tests of a complex bundle with
 the imaginary part of `T` is its real part composed with `i`, so `T` is microlocally regular
 wherever its real part is (`TauCeti.BundleTest.IsMicrolocallyAt.of_re_of_conjLinear`).
 
+The normal set of a smooth map is symmetric under `ξ ↦ -ξ`, so the wave front condition for pulling
+`u` back can be checked on `WF(u_ℂ)`
+(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_extendComplexCLM_iff`).
+
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators I*, second edition,
@@ -128,6 +132,12 @@ theorem waveFrontSet_constSMulCLM {c : ℂ} (hc : c ≠ 0) (u : BundleDistributi
   simp only [mem_waveFrontSet_iff, isMicrolocallySmoothAt_def, isMicrolocallyAt_constSMulCLM_iff
     Distribution.isInvariantMicrolocalRegularity_isMicrolocallySmoothAt hc]
 
+/-- A complex multiple of a distributional section has no larger wave front set. -/
+theorem waveFrontSet_constSMulCLM_subset (c : ℂ) (u : BundleDistribution I M F V) :
+    waveFrontSet I (constSMulCLM c u) ⊆ waveFrontSet I u := by
+  rw [constSMulCLM_eq_mapCLM]
+  exact waveFrontSet_mapCLM_subset _ u
+
 /-- **The wave front set of a distributional section is the symmetrized wave front set of its
 complex-linear extension**: `WF(u) = WF(u_ℂ) ∪ -WF(u_ℂ)`. -/
 theorem waveFrontSet_eq_waveFrontSet_extendComplexCLM_union (u : BundleDistribution I M F V) :
@@ -138,6 +148,22 @@ theorem waveFrontSet_eq_waveFrontSet_extendComplexCLM_union (u : BundleDistribut
     waveFrontSet_constSMulCLM (neg_ne_zero.2 Complex.I_ne_zero), union_self] at h
   rw [h]
   exact congrArg _ (ext fun p ↦ mem_waveFrontSet_conj_postcomp_iff)
+
+/-- **The wave front hypothesis for pulling back can be tested on `u_ℂ`.** The wave front set of a
+distributional section `u` of a complex bundle avoids the normal set of a map `f` exactly when the
+wave front set of the complex-linear functional `u_ℂ` does, because the normal set is symmetric
+under `ξ ↦ -ξ`. -/
+theorem comp_mfderiv_ne_zero_extendComplexCLM_iff {D A X : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [TopologicalSpace A] {J : ModelWithCorners ℝ D A} [TopologicalSpace X]
+    [ChartedSpace A X] {u : BundleDistribution I M F V} {f : X → M} :
+    (∀ p ∈ waveFrontSet I (extendComplexCLM u), ∀ x, f x = p.proj →
+        p.snd ∘L mfderiv J I f x ≠ 0) ↔
+      ∀ p ∈ waveFrontSet I u, ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0 := by
+  rw [waveFrontSet_eq_waveFrontSet_extendComplexCLM_union]
+  refine ⟨fun h p hp x hx h0 ↦ ?_, fun h p hp ↦ h p (Or.inl hp)⟩
+  obtain hp | hp := hp
+  · exact h p hp x hx h0
+  · exact h _ hp x hx ((ContinuousLinearMap.neg_comp _ _).trans (neg_eq_zero.2 h0))
 
 section
 
