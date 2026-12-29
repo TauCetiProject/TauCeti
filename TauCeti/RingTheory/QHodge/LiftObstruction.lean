@@ -64,13 +64,6 @@ variable {p : ℕ} [hp : Fact p.Prime] {Q D K : Type*} [CommRing Q] [DeltaRing p
   (H : IsRationalComparison (q - 1) π c) {F : AlgFiltration D}
 include H
 
-/-- `(q - 1) ^ k z` lies in the `n`-th step if `z` lies in the step `n - k`. -/
-private theorem self_pow_mul_mem {n k : ℕ} {z : Q}
-    (hz : z ∈ (naiveFiltration F c).ideal (n - k)) :
-    (q - 1) ^ k * z ∈ (naiveFiltration F c).ideal n := by
-  refine (naiveFiltration F c).antitone (by lia : n ≤ k + (n - k)) (AlgFiltration.mul_mem _ ?_ hz)
-  simpa using SetLike.pow_mem_graded k (H.self_mem_naiveFiltration_ideal_one (F := F))
-
 /-- Let `[p]_q = p (1 + (q - 1) v) + (q - 1) ^ (p - 1)`. Then `[p]_q (γ x + (q - 1) w)` lies in the
 `p`-th step if and only if `p (v δ x - (1 + (q - 1) v) w) + (q - 1) ^ (p - 2) δ x` lies in the step
 `p - 1`: up to elements of the `p`-th step, the former is `-(q - 1)` times the latter. -/
@@ -84,7 +77,7 @@ private theorem gamma_add_mem_iff {x v w : Q} (hx : x ∈ frobeniusPreimageIdeal
   have hxp : x ^ (m + 2) ∈ (naiveFiltration F c).ideal (m + 2) := by
     simpa using SetLike.pow_mem_graded (m + 2) (H.mem_naiveFiltration_ideal_one_of_map_mem hxF)
   have hw : (q - 1) ^ (m + 1) * w ∈ (naiveFiltration F c).ideal (m + 1) :=
-    H.self_pow_mul_mem (by simp)
+    H.self_pow_mul_mem_naiveFiltration_ideal (by simp)
   have h := pAnalog_mul_gamma hx
   rw [frobenius_apply] at h
   simp only [Nat.add_sub_cancel, show m + 2 - 1 = m + 1 from rfl] at hv ⊢
@@ -114,14 +107,11 @@ theorem apply_delta_mem_of_apply_eq
   obtain ⟨d, hd⟩ := hc (v * delta p x - (1 + (q - 1) * v) * w)
   have hp2 := hp.out.two_le
   have hd' : (p : D) * d + π (delta p x) ∈ F.ideal 1 := by
-    have hcoeff : coeff (p - 2) (c (p * (v * delta p x - (1 + (q - 1) * v) * w) +
-        (q - 1) ^ (p - 2) * delta p x)) = algebraMap D K (p * d + π (delta p x)) := by
-      rw [map_add, map_mul, map_natCast, map_mul, map_pow, H.map_self, map_add,
-        ← map_natCast (C (R := K)), coeff_C_mul, ← hd, coeff_X_pow_mul', ite_eq_left le_rfl,
-        Nat.sub_self, coeff_zero_eq_constantCoeff_apply, H.constantCoeff_apply, map_add, map_mul,
-        map_natCast]
+    have hcoeff (z : Q) : coeff (p - 2) (c (p * z + (q - 1) ^ (p - 2) * delta p x)) =
+        p * coeff (p - 2) (c z) + algebraMap D K (π (delta p x)) := by
+      simp [H.map_self, H.constantCoeff_apply, coeff_X_pow_mul', ← nsmul_eq_mul]
     refine hF ?_
-    rw [Ideal.mem_comap, ← hcoeff]
+    rw [Ideal.mem_comap, map_add, map_mul, map_natCast, hd, ← hcoeff]
     simpa [show p - 1 - (p - 2) = 1 by lia] using mem_naiveFiltration_ideal.1 h (p - 2)
   rw [← add_sub_cancel_left ((p : D) * d) (π (delta p x))]
   exact sub_mem (Ideal.mem_sup_left hd')
@@ -146,16 +136,18 @@ theorem exists_mem_naiveFiltration_ideal_apply_eq_gamma (hpK : IsUnit (p : K)) {
     rw [this, ← mul_neg, mul_pow]
   let w := t * (v * delta p x + (q - 1) ^ (p - 2) * e)
   refine ⟨gamma p q x + (q - 1) * w, ?_, by simp [H.proj_self_eq_zero]⟩
-  rw [naiveFiltration_ideal, Ideal.mem_comap, ← Ideal.unit_mul_mem_iff_mem _ (H.isUnit_apply_qInteger hpK),
-    ← map_mul, ← Ideal.mem_comap, ← naiveFiltration_ideal, H.gamma_add_mem_iff hx hxF hv]
+  rw [naiveFiltration_ideal, Ideal.mem_comap,
+    ← Ideal.unit_mul_mem_iff_mem _ (H.isUnit_apply_qInteger hpK), ← map_mul, ← Ideal.mem_comap,
+    ← naiveFiltration_ideal, H.gamma_add_mem_iff hx hxF hv]
   have hδe : delta p x - p * e ∈ (naiveFiltration F c).ideal 1 :=
     H.mem_naiveFiltration_ideal_one_of_map_mem (by
       rwa [map_sub, map_mul, map_natCast, ← hab, mul_comm, add_sub_cancel_right])
   have h₁ : (q - 1) ^ (p - 2) * (delta p x - p * e) ∈ (naiveFiltration F c).ideal (p - 1) :=
-    H.self_pow_mul_mem ((naiveFiltration F c).antitone (by have := hp.out.two_le; lia) hδe)
+    H.self_pow_mul_mem_naiveFiltration_ideal
+      ((naiveFiltration F c).antitone (by have := hp.out.two_le; lia) hδe)
   have h₂ : (q - 1) ^ (p - 1) * (p * (-v) ^ (p - 1) *
       (v * delta p x + (q - 1) ^ (p - 2) * e)) ∈ (naiveFiltration F c).ideal (p - 1) :=
-    H.self_pow_mul_mem (by simp)
+    H.self_pow_mul_mem_naiveFiltration_ideal (by simp)
   convert add_mem h₁ h₂ using 1
   linear_combination -(p : Q) * (v * delta p x + (q - 1) ^ (p - 2) * e) * ht
 

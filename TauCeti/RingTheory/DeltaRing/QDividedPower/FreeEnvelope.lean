@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DeltaRing.CompleteEnvelope
 public import TauCeti.RingTheory.DeltaRing.FreeAlgebra
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
+import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.Regular.Flat
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Quotient
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
@@ -15,6 +16,7 @@ import TauCeti.RingTheory.DeltaRing.DerivedComplete
 import TauCeti.RingTheory.DeltaRing.Frobenius.Preimage
 import TauCeti.RingTheory.Polynomial.QInteger
 import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.RingHom.Pure
 
 /-!
 # The `q`-divided power envelope of the variables of a free `δ`-algebra
@@ -174,7 +176,8 @@ theorem isDeltaMap_algebraMap_freeDeltaAlgebra :
 variable (p q) in
 /-- The variable `x_s` of the free `δ`-algebra maps to the generator `x_s`. -/
 theorem algebraMap_X_zero (s : S) :
-    algebraMap (FreeDeltaAlgebra p A S) (FreeEnvelope p q S) (FreeDeltaAlgebra.X s 0) = X p q s := by
+    algebraMap (FreeDeltaAlgebra p A S) (FreeEnvelope p q S) (FreeDeltaAlgebra.X s 0) =
+      X p q s := by
   rw [X]
 
 /-- The variable `x_{s,n} = δⁿ x_s` of the free `δ`-algebra maps to `δⁿ x_s`. -/
@@ -248,14 +251,13 @@ private theorem isDerivedComplete_sup {T : Type*} [CommRing T] [Algebra (FreeDel
       Ideal.span {qInteger (algebraMap A (FreeDeltaAlgebra p A S) q) p}) T := by
   rw [← isDerivedComplete_map_iff (S := T)]
   refine hT.of_le ?_
-  rw [Ideal.map_sup, Ideal.map_span, Ideal.map_span, Set.image_singleton, Set.image_singleton,
-    map_natCast, map_qInteger, sup_le_iff, Ideal.span_singleton_le_iff_mem,
-    Ideal.span_singleton_le_iff_mem]
+  simp only [Ideal.map_sup, Ideal.map_span, Set.image_singleton, map_natCast, map_qInteger,
+    sup_le_iff, Ideal.span_singleton_le_iff_mem]
   exact ⟨Ideal.subset_span (by simp), span_sub_one_natCast_eq_span_sub_one_qInteger (algebraMap
     (FreeDeltaAlgebra p A S) T (algebraMap A _ q)) p ▸ Ideal.subset_span (by simp)⟩
 
-/-- Two `δ`-maps from the envelope to `T` that agree on `A` and on the generators `x_s` are equal, if
-`T` is derived `(q - 1, p)`-complete and `[p]_q` is a nonzerodivisor on `T`. -/
+/-- Two `δ`-maps from the envelope to `T` that agree on `A` and on the generators `x_s` are equal,
+if `T` is derived `(q - 1, p)`-complete and `[p]_q` is a nonzerodivisor on `T`. -/
 theorem isDeltaMap_ext {T : Type*} [CommRing T] [DeltaRing p T] {u v : FreeEnvelope p q S →+* T}
     (hu : IsDeltaMap p u) (hv : IsDeltaMap p v)
     (hT : IsDerivedComplete (Ideal.span {u (algebraMap A _ q) - 1, (p : T)}) T)
@@ -326,37 +328,6 @@ theorem existsUnique_ringHom {T : Type*} [CommRing T] [DeltaRing p T] {f : A →
   exact isDeltaMap_ext hv hu (hvq ▸ hT) (hvq ▸ hreg) (hvA.trans huA.symm)
     fun s ↦ (hvX s).trans (huX s).symm
 
-omit hp in
-/-- Let `(q - 1, p)` be a weakly regular pair of a ring `E`. Then `[p]_q` is regular on the
-`(q - 1, p)`-adic completion of `E`, because `(q - 1, [p]_q)` is another weakly regular pair
-generating the same ideal. -/
-private theorem isRegular_qInteger_adicCompletion {E : Type*} [CommRing E] {q : E}
-    (h : IsWeaklyRegular E [q - 1, (p : E)]) :
-    IsRegular (qInteger
-      (algebraMap E (AdicCompletion (Ideal.span {q - 1, (p : E)}) E) q) p) := by
-  have h' : IsWeaklyRegular E [q - 1, qInteger q p] :=
-    (isWeaklyRegular_append_singleton_iff_of_ofList_eq (rs := [q - 1]) (by
-      simpa [Ideal.ofList, Set.pair_comm, or_comm, Set.insert_def] using
-        span_sub_one_natCast_eq_span_sub_one_qInteger q p)).1 h
-  rw [← map_qInteger, ← isLeftRegular_iff_isRegular,
-    span_sub_one_natCast_eq_span_sub_one_qInteger]
-  exact fun a b hab ↦ ((isWeaklyRegular_cons_iff _ _ _).1 h'.adicCompletion_span_pair_swap).1
-    (by simpa [Algebra.smul_def] using hab)
-
-omit hp in
-/-- The adic completion of a ring for the pair `(q - 1, p)` is derived complete. -/
-private theorem isDerivedComplete_adicCompletion {E : Type*} [CommRing E] (q : E) :
-    IsDerivedComplete (Ideal.span
-        {algebraMap E (AdicCompletion (Ideal.span {q - 1, (p : E)}) E) q - 1,
-          (p : AdicCompletion (Ideal.span {q - 1, (p : E)}) E)})
-      (AdicCompletion (Ideal.span {q - 1, (p : E)}) E) := by
-  have := AdicCompletion.isAdicComplete (I := Ideal.span {q - 1, (p : E)})
-    (Submodule.fg_span (by simp)) (M := E)
-  have h : IsDerivedComplete (Ideal.span {q - 1, (p : E)})
-      (AdicCompletion (Ideal.span {q - 1, (p : E)}) E) := .of_isAdicComplete
-  rw [← isDerivedComplete_map_iff (S := AdicCompletion (Ideal.span {q - 1, (p : E)}) E)] at h
-  simpa [Ideal.map_span, Set.image_pair] using h
-
 /-- If `(q - 1, p)` is a weakly regular pair of `A`, the envelope is a retract of the
 `(q - 1, p)`-adic completion of an `A`-algebra `E` on which the pair is weakly regular too. One
 takes for `E` the universal `δ`-ring over `A` with elements `y s` such that `[p]_q` divides
@@ -376,9 +347,15 @@ private theorem exists_leftInverse_adicCompletion (h : IsWeaklyRegular A [q - 1,
   let T := AdicCompletion (Ideal.span {i q - 1, (p : E)}) E
   let _ : DeltaRing p T := adicCompletion hpI
   have hET : IsDeltaMap p (algebraMap E T) := isDeltaMap_algebraMap_adicCompletion hpI
+  have hT : IsDerivedComplete (Ideal.span {algebraMap E T (i q) - 1, (p : T)}) T := by
+    have h := AdicCompletion.isAdicComplete_self (Ideal.span {i q - 1, (p : E)})
+      (Submodule.fg_span (by simp))
+    rw [Ideal.map_span, Set.image_pair, map_sub, map_one, map_natCast] at h
+    exact .of_isAdicComplete
   -- The map `u` sends the generators to the `y s`.
   obtain ⟨u, ⟨hu, huA, huX⟩, -⟩ := existsUnique_ringHom (S := S) (hET.comp hiδ)
-    (isDerivedComplete_adicCompletion (i q)) (isRegular_qInteger_adicCompletion hE)
+    hT (map_qInteger (algebraMap E T) _ _ ▸ hE.isRegular_algebraMap_adicCompletion
+      (span_sub_one_natCast_eq_span_sub_one_qInteger (i q) p))
     (y := fun s ↦ algebraMap E T (y s)) fun s ↦ by
       rw [mem_frobeniusPreimageIdeal, ← hET.map_frobenius, hyz, RingHom.comp_apply, map_mul,
         ← map_qInteger, ← map_qInteger]
@@ -389,7 +366,9 @@ private theorem exists_leftInverse_adicCompletion (h : IsWeaklyRegular A [q - 1,
   obtain ⟨k, ⟨hk, hki, hky, -⟩, -⟩ := hup (D := FreeEnvelope p q S) isDeltaMap_algebraMap
     (X p q) z' fun s ↦ by rw [hz', map_qInteger]
   obtain ⟨v, hv, hvk⟩ := exists_isDeltaMap_comp_algebraMap_adicCompletion hE hpI hk
-    (by rw [map_sub, map_one, map_natCast, ← RingHom.comp_apply, hki]; exact isDerivedComplete_self)
+    (by
+      rw [Ideal.map_span, Set.image_pair, map_sub, map_one, map_natCast, ← RingHom.comp_apply, hki]
+      exact isDerivedComplete_self)
   -- The `δ`-map `v ∘ u` fixes the generators, so it is the identity.
   have hvu : v.comp u = .id _ := by
     have hA : (v.comp u).comp (algebraMap A _) = algebraMap A _ := by
@@ -405,22 +384,18 @@ envelope has no `(q - 1)`-torsion, and its reduction modulo `q - 1` has no `p`-t
 theorem isWeaklyRegular (h : IsWeaklyRegular A [q - 1, (p : A)]) :
     IsWeaklyRegular (FreeEnvelope p q S) [q - 1, (p : A)] := by
   obtain ⟨E, _, i, u, v, hE, hu, hvu⟩ := exists_leftInverse_adicCompletion (S := S) h
-  -- Regularity descends along `u`, because `v` maps the extension of an ideal back to it.
+  -- Regularity descends along the split map `u`, because ideals are contracted along it.
   let T := AdicCompletion (Ideal.span {i q - 1, (p : E)}) E
   algebraize [u]
+  have hpure : u.IsPure := .of_comp (g := v) (RingHom.ext (f := v.comp u) (g := .id _) hvu ▸ .id _)
   refine (isWeaklyRegular_map_algebraMap_iff (FreeEnvelope p q S) _ _).1
-    (IsWeaklyRegular.of_comap_map_eq (S := T) ?_ fun J ↦ le_antisymm (fun x hx ↦ ?_)
-      Ideal.le_comap_map)
-  · -- On `T` the pair is weakly regular, as `E → T` is the adic completion.
-    rw [← isWeaklyRegular_map_algebraMap_iff T]
-    have := (isWeaklyRegular_map_algebraMap_iff T T _).2 hE.adicCompletion_span_pair
-    have huq : algebraMap (FreeEnvelope p q S) T (algebraMap A _ q) = algebraMap E T (i q) :=
-      RingHom.congr_fun hu q
-    simpa only [List.map_cons, List.map_nil, map_sub, map_one, map_natCast,
-      huq] using this
-  · have := Ideal.mem_map_of_mem v (Ideal.mem_comap.1 hx)
-    rwa [Ideal.map_map, RingHom.algebraMap_toAlgebra, RingHom.ext (f := v.comp u) (g := .id _) hvu,
-      Ideal.map_id, hvu] at this
+    (IsWeaklyRegular.of_comap_map_eq (S := T) ?_ hpure.comap_map_eq_self)
+  -- On `T` the pair is weakly regular, as `E → T` is the adic completion.
+  rw [← isWeaklyRegular_map_algebraMap_iff T]
+  have := (isWeaklyRegular_map_algebraMap_iff T T _).2 hE.adicCompletion_span_pair
+  have huq : algebraMap (FreeEnvelope p q S) T (algebraMap A _ q) = algebraMap E T (i q) :=
+    RingHom.congr_fun hu q
+  simpa only [List.map_cons, List.map_nil, map_sub, map_one, map_natCast, huq] using this
 
 /-! ### The reduction modulo `q - 1` -/
 
@@ -436,6 +411,7 @@ noncomputable abbrev reduction : FreeEnvelope p q S →+* Reduction p q S :=
 
 variable (p q S) in
 /-- In the reduction modulo `q - 1`, the element `q` becomes `1`. -/
+@[simp]
 theorem reduction_algebraMap_self :
     reduction p q S (algebraMap A (FreeEnvelope p q S) q) = 1 := by
   rw [← sub_eq_zero, ← map_one (reduction p q S), ← map_sub, Ideal.Quotient.eq_zero_iff_mem]

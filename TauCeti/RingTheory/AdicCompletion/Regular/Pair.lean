@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.AdicCompletion.Iterated
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Weakly regular pairs in adic completions
@@ -32,6 +34,8 @@ completion and that `p` is a nonzerodivisor modulo `d`.
   order on the `(a, b)`-adic completion.
 * `RingTheory.Sequence.IsWeaklyRegular.adicCompletion_span_pair`: the pair on the `(a, b)`-adic
   completion.
+* `RingTheory.Sequence.IsWeaklyRegular.isRegular_algebraMap_adicCompletion`: if `(a, c) = (a, b)`,
+  then `c` is a nonzerodivisor of the `(a, b)`-adic completion of the ring.
 
 ## References
 
@@ -103,3 +107,16 @@ theorem adicCompletion_span_pair :
     _).mp h'
 
 end RingTheory.Sequence.IsWeaklyRegular
+
+/-- Let `(a, b)` be a weakly regular pair of a ring `R`, and let `c` be an element with
+`(a, c) = (a, b)`. Then `c` is a nonzerodivisor of the `(a, b)`-adic completion of `R`, because
+`(a, c)` is a weakly regular pair too. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.isRegular_algebraMap_adicCompletion {c : R}
+    (h : IsWeaklyRegular R [a, b]) (hc : Ideal.span {a, b} = Ideal.span {a, c}) :
+    _root_.IsRegular (algebraMap R (AdicCompletion (Ideal.span {a, b}) R) c) := by
+  have h' : IsWeaklyRegular R [a, c] :=
+    (isWeaklyRegular_append_singleton_iff_of_ofList_eq (rs := [a]) (by
+      simpa only [List.singleton_append, Ideal.ofList_pair] using hc)).1 h
+  rw [← isLeftRegular_iff_isRegular, hc]
+  exact fun x y hxy ↦ ((isWeaklyRegular_cons_iff _ _ _).1 h'.adicCompletion_span_pair_swap).1
+    (by simpa [Algebra.smul_def] using hxy)

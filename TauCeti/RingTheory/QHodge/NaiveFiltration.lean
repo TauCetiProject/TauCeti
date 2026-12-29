@@ -191,6 +191,13 @@ theorem self_mem_naiveFiltration_ideal_one :
   simpa using (H.self_mul_mem_naiveFiltration_ideal_succ_iff (F := F) (n := 0) (x := 1)).2
     (by simp)
 
+/-- `h ^ k z` lies in the `n`-th step if `z` lies in the step `n - k`. -/
+theorem self_pow_mul_mem_naiveFiltration_ideal {n k : ℕ} {z : Q}
+    (hz : z ∈ (naiveFiltration F c).ideal (n - k)) :
+    h ^ k * z ∈ (naiveFiltration F c).ideal n := by
+  refine (naiveFiltration F c).antitone (by lia : n ≤ k + (n - k)) (AlgFiltration.mul_mem _ ?_ hz)
+  simpa using SetLike.pow_mem_graded k (H.self_mem_naiveFiltration_ideal_one (F := F))
+
 /-- An element whose projection lies in `F¹` lies in the first step. -/
 theorem mem_naiveFiltration_ideal_one_of_map_mem {x : Q} (hx : π x ∈ F.ideal 1) :
     x ∈ (naiveFiltration F c).ideal 1 := by

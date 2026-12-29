@@ -360,7 +360,8 @@ theorem isDistinguished_powerSeriesOneAddX_iff (f : A⟦X⟧) :
 
 /-- **Coefficientwise application of a `δ`-map `A → B` is a `δ`-map**, if `p` is a nonzerodivisor of
 `B`, for any `δ`-structures on `A⟦X⟧` and `B⟦X⟧` which extend those of `A` and `B` by `δ q = 0`,
-where `q = 1 + X`, for instance `TauCeti.DeltaRing.powerSeriesOneAddX`. No continuity of these structures is assumed. -/
+where `q = 1 + X`, for instance `TauCeti.DeltaRing.powerSeriesOneAddX`. No continuity of these
+structures is assumed. -/
 theorem isDeltaMap_map_powerSeries {B : Type*} [CommRing B] [DeltaRing p B] [DeltaRing p A⟦X⟧]
     [DeltaRing p B⟦X⟧] (hCA : IsDeltaMap p (PowerSeries.C (R := A)))
     (hCB : IsDeltaMap p (PowerSeries.C (R := B)))

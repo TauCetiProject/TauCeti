@@ -80,12 +80,11 @@ derived `(a, b) B`-complete extends to a `δ`-map from the `(a, b)`-adic complet
 theorem exists_isDeltaMap_comp_algebraMap_adicCompletion {a b : A}
     (h : RingTheory.Sequence.IsWeaklyRegular A [a, b])
     (hp : (p : A) ∈ Ideal.span {a, b}) {f : A →+* B} (hf : IsDeltaMap p f)
-    (hB : IsDerivedComplete (Ideal.span {f a, f b}) B) :
+    (hB : IsDerivedComplete ((Ideal.span {a, b}).map f) B) :
     letI := adicCompletion hp
     ∃ g : AdicCompletion (Ideal.span {a, b}) A →+* B, IsDeltaMap p g ∧
       g.comp (algebraMap A (AdicCompletion (Ideal.span {a, b}) A)) = f := by
   let := adicCompletion hp
-  rw [← Set.image_pair, ← Ideal.map_span] at hB
   algebraize [f]
   let g := (h.uniqueAlgHomAdicCompletion (isDerivedComplete_map_iff.1 hB)).default
   have hg : g.toRingHom.comp (algebraMap A _) = f := g.comp_algebraMap
