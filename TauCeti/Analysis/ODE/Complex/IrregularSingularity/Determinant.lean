@@ -71,8 +71,8 @@ theorem IsFormalGauge.X_pow_mul_derivative_det (hT : IsFormalGauge r A B T) :
     have hmap : T.map D = (X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX := by
       ext i j
       rw [map_apply, smul_apply, Matrix.smul_apply, map_apply]
-    rw [hmap, isFormalGauge_iff.1 hT, Matrix.mul_neg, Matrix.neg_mul, sub_neg_eq_add,
-      neg_add_eq_sub]
+    rw [hmap, ← formalDeriv_def, isFormalGauge_iff.1 hT, Matrix.mul_neg, Matrix.neg_mul,
+      sub_neg_eq_add, neg_add_eq_sub]
   have h := D.leibniz_det_of_map_eq_mul_sub_mul hD
   rw [smul_apply, smul_eq_mul, trace_neg, trace_neg, neg_sub_neg, mul_comm T.det] at h
   exact h

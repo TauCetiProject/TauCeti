@@ -66,11 +66,18 @@ theorem matrix_ext {M N : Matrix m n R⟦X⟧} (h : ∀ k, M.map (coeff k) = N.m
 def matrixOfCoefficients (M : ℕ → Matrix m n R) : Matrix m n R⟦X⟧ :=
   Matrix.of fun i j ↦ mk fun k ↦ M k i j
 
+omit [Semiring R] in
+/-- Each entry is the series assembled from the corresponding entries of the coefficients. -/
+@[simp]
+theorem matrixOfCoefficients_apply (M : ℕ → Matrix m n R) (i : m) (j : n) :
+    matrixOfCoefficients M i j = mk (fun k ↦ M k i j) :=
+  (rfl)
+
 @[simp]
 theorem map_coeff_matrixOfCoefficients (M : ℕ → Matrix m n R) (k : ℕ) :
     (matrixOfCoefficients M).map (coeff k) = M k := by
   ext i j
-  simp [matrixOfCoefficients]
+  simp
 
 /-- The diagonal sequence of coefficients agrees with each coherent approximation
 through its last determined order. -/

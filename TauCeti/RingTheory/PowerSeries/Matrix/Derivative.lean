@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.Derivation.Matrix.Basic
-public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!

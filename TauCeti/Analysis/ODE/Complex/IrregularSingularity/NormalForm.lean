@@ -159,7 +159,8 @@ theorem isFormalGauge_iff_map_ofPowerSeries {A B T : Matrix ι ι R⟦X⟧} :
     ext i j
     simp only [Matrix.smul_apply, map_apply, smul_eq_mul, ← PowerSeries.coe_derivative,
       ← HahnSeries.ofPowerSeries_X, map_mul, map_pow]
-  rw [hX, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_sub _ (map_sub _), isFormalGauge_iff]
+  rw [hX, ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.map_sub _ (map_sub _),
+    isFormalGauge_iff, formalDeriv_def]
   exact (Matrix.map_injective HahnSeries.ofPowerSeries_injective).eq_iff.symm
 
 /-- **Uniqueness of the normal form.** If a gauge transformation `M` carries the normal form
@@ -322,7 +323,7 @@ theorem existsUnique_formalNormalForm_of_conj [Algebra ℚ R] (hr : r ≠ 0) (A 
     have hd : (Q : Matrix ι ι R⟦X⟧).map d⁄dX = 0 := by
       ext
       simp [Q]
-    rw [isFormalGauge_iff, hd, smul_zero, eq_comm, sub_eq_zero]
+    rw [isFormalGauge_iff, formalDeriv_def, hd, smul_zero, eq_comm, sub_eq_zero]
     simp only [A', Matrix.mul_assoc, Units.mul_inv_cancel_left]
   have hA' : A'.map constantCoeff = diagonal D := by
     simp only [A', Matrix.map_mul, hQ₀, hQ₀', hA, Matrix.mul_assoc, Units.inv_mul_cancel_left,
