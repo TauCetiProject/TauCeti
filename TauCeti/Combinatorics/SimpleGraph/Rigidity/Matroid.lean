@@ -13,6 +13,8 @@ public import TauCeti.Combinatorics.Matroid.Linear.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Rigidity.Matrix
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Combinatorics.Matroid.Linear.CompleteGraph
+import TauCeti.Combinatorics.Matroid.Linear.Matrix
+import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank.AlgebraicIndependent
 import TauCeti.Topology.Algebra.MvPolynomial.AlgebraicIndependent
@@ -268,20 +270,14 @@ rigidity matrix at any generic placement. -/
 theorem eRk_rigidityMatroid_image [Finite V] (hp : IsGenericPlacement p) (F : Set G.edgeSet) :
     (G.rigidityMatroid d).eRk ((↑) '' F) =
       ((G.rigidityMatrix p).submatrix ((↑) : F → G.edgeSet) id).rank := by
-  have hrow : ((G.rigidityMatrix p).submatrix ((↑) : F → G.edgeSet) id).row =
-      fun e : F ↦ (G.rigidityMatrix p).row e :=
-    funext fun e ↦ by rw [Matrix.row_submatrix_eq_comp, Function.comp_id]
-  rw [← eRk_comap, hp.isLinearMatroid_comap_rigidityMatroid.eRk_eq_finrank, image_eq_range,
-    ← Matrix.finrank_span_range_row, hrow]
+  rw [← eRk_comap, hp.isLinearMatroid_comap_rigidityMatroid.eRk_eq_rank_submatrix]
 
 /-- The rank of the rigidity matroid is the rank of the rigidity matrix at any generic placement. -/
 theorem eRank_rigidityMatroid [Finite V] (hp : IsGenericPlacement p) :
     (G.rigidityMatroid d).eRank = (G.rigidityMatrix p).rank := by
-  have hE : (G.rigidityMatroid d).eRank =
-      (G.rigidityMatroid d).eRk ((↑) '' (univ : Set G.edgeSet)) := by
-    rw [← eRk_ground, SimpleGraph.rigidityMatroid_ground, image_univ, Subtype.range_coe]
-  rw [hE, ← eRk_comap, hp.isLinearMatroid_comap_rigidityMatroid.eRk_eq_finrank, image_univ,
-    ← Matrix.finrank_span_range_row]
+  have h := hp.isLinearMatroid_comap_rigidityMatroid (G := G)
+  rw [← h.eRank_eq_rank, ← eRk_ground (comap _ _), h.ground_eq, eRk_comap, image_univ,
+    Subtype.range_coe, ← SimpleGraph.rigidityMatroid_ground (d := d), eRk_ground]
 
 end TauCeti.IsGenericPlacement
 
@@ -313,9 +309,7 @@ theorem Hom.rigidityMatroid_indep_image_iff (f : G →g H) (hf : Function.Inject
     {I : Set (Sym2 V)} (hI : I ⊆ G.edgeSet) :
     (H.rigidityMatroid d).Indep (Sym2.map f '' I) ↔ (G.rigidityMatroid d).Indep I := by
   classical
-  have hE : Sym2.map f '' I ⊆ H.edgeSet := by
-    rintro _ ⟨e, he, rfl⟩
-    exact f.map_mem_edgeSet (hI he)
+  have hE : Sym2.map f '' I ⊆ H.edgeSet := (image_mono hI).trans f.image_edgeSet_subset
   have hpre : ((↑) ⁻¹' (Sym2.map f '' I) : Set H.edgeSet) = f.mapEdgeSet '' ((↑) ⁻¹' I) := by
     ext ⟨e, he⟩
     simp only [mem_preimage, mem_image, Subtype.ext_iff, Hom.mapEdgeSet_coe, Subtype.exists]
@@ -350,12 +344,8 @@ theorem rigidityMatroid_eq_restrict_of_le {G' : SimpleGraph V} (h : G' ≤ G) :
 theorem Iso.rigidityMatroid_map (φ : G ≃g H) :
     (G.rigidityMatroid d).map (Sym2.map φ) (Sym2.map.injective φ.injective).injOn =
       H.rigidityMatroid d := by
-  have hE : Sym2.map φ '' G.edgeSet = H.edgeSet := by
-    refine Subset.antisymm (image_subset_iff.2 fun e he ↦ φ.map_mem_edgeSet_iff.2 he) ?_
-    intro e he
-    exact ⟨Sym2.map φ.symm e, φ.symm.map_mem_edgeSet_iff.2 he, by simp [Sym2.map_map]⟩
   refine (Hom.rigidityMatroid_map (φ : G →g H) φ.injective).trans ?_
-  exact restrict_eq_self_iff.2 (hE.trans rigidityMatroid_ground.symm)
+  exact restrict_eq_self_iff.2 (φ.bijOn_edgeSet.image_eq.trans rigidityMatroid_ground.symm)
 
 end Hom
 

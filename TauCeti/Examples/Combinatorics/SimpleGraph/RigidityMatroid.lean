@@ -134,10 +134,8 @@ example : ((⊤ : SimpleGraph (Fin 4)).rigidityMatroid 2).eRank = 5 := by
 example : ((cycleGraph 4).rigidityMatroid 1).eRank = 3 := by
   have h := (cycleGraph 4).isGraphicMatroid_cycleMatroid.eRk_add_numComponents subset_rfl
   have hcomp : numComponents (cycleGraph 4).edgeSet = 1 := by
-    rw [numComponents_def, fromEdgeSet_edgeSet, Nat.card_eq_one_iff_unique]
-    have hc : (cycleGraph 4).Connected := connected_cycleGraph_add_one
-    exact ⟨hc.preconnected.subsingleton_connectedComponent,
-      hc.nonempty.map (connectedComponentMk _)⟩
+    rw [numComponents_def, fromEdgeSet_edgeSet]
+    exact card_connectedComponent_eq_one_iff.2 connected_cycleGraph_add_one
   rw [hcomp, Nat.card_fin, ← cycleMatroid_ground, eRk_ground] at h
   rw [rigidityMatroid_one]
   exact ENat.add_left_injective_of_ne_top (ENat.natCast_ne_top 1) (h.trans (by norm_num))

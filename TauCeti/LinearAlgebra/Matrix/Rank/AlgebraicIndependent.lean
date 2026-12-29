@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Rank
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
@@ -52,9 +53,7 @@ theorem linearIndepOn_row_map_aeval [IsDomain K] [Nontrivial L] (hx : AlgebraicI
     LinearIndepOn K (P.map (aeval x)).row s := by
   -- The kernel of evaluation at `x` is zero, so it lies in the kernel of evaluation at `y`.
   have hker : RingHom.ker (aeval (R := R) x).toRingHom ≤ RingHom.ker (aeval (R := R) y).toRingHom :=
-    fun q hq ↦ by
-      rw [hx.eq_zero_of_aeval_eq_zero q hq]
-      exact zero_mem _
+    (algebraicIndependent_iff_ker_eq_bot.1 hx).trans_le bot_le
   exact LinearIndependent.map_of_ker_le hker (v := fun (i : s) j ↦ P i j) h.linearIndependent
 
 /-- The linearly independent sets of rows of a matrix of polynomials over `R` are the same at any
@@ -70,9 +69,8 @@ end Domain
 independent over `R` is at least its rank at any other point. -/
 theorem rank_map_aeval_le [Field K] [Algebra R K] [Field L] [Algebra R L] [Finite m] [Finite n]
     {x : σ → K} (hx : AlgebraicIndependent R x) (P : Matrix m n (MvPolynomial σ R)) (y : σ → L) :
-    (P.map (aeval y)).rank ≤ (P.map (aeval x)).rank := by
-  refine P.rank_map_le_rank_map_of_ker_le (aeval y).toRingHom (aeval x).toRingHom fun q hq ↦ ?_
-  rw [hx.eq_zero_of_aeval_eq_zero q hq]
-  exact zero_mem _
+    (P.map (aeval y)).rank ≤ (P.map (aeval x)).rank :=
+  P.rank_map_le_rank_map_of_ker_le (aeval y).toRingHom (aeval x).toRingHom
+    ((algebraicIndependent_iff_ker_eq_bot.1 hx).trans_le bot_le)
 
 end AlgebraicIndependent
