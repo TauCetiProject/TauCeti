@@ -181,8 +181,9 @@ theorem ambientAction_realReflection_realCoroot {β : Dual K H} (hβ : β ∈ R.
 theorem realReflection_smul_apply_realCoroot {β : Dual K H} (hβ : β ∈ R.realRoots hA)
     (μ : Dual K H) :
     (R.realReflection hβ • μ) (R.realCoroot hA β) = -μ (R.realCoroot hA β) := by
-  rw [weylGroup_smul_def, R.weylGroup_apply_apply, realReflection_inv,
-    ambientAction_realReflection_realCoroot, map_neg]
+  simpa only [realReflection_smul, Module.preReflection_apply, Dual.eval_apply] using
+    Module.apply_preReflection (x := β) (f := Dual.eval K H (R.realCoroot hA β))
+      (apply_realCoroot_self hβ) μ
 
 end Definition
 

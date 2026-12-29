@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Coxeter
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # The fundamental domain of a Cartan realization
@@ -232,8 +233,8 @@ theorem minimalCosetRep_eq_iff_smul_eq {lam : Dual K H} (hlam : R.IsDominant lam
       (R.weylCoxeterSystem hdiag hoff hzero).minimalCosetRep {i | lam (R.coroot i) = 0} v ↔
       u • lam = v • lam := by
   rw [CoxeterSystem.minimalCosetRep_eq_minimalCosetRep_iff,
-    R.parabolic_eq_stabilizer hdiag hoff hzero hlam, MulAction.mem_stabilizer_iff,
-    mul_smul, inv_smul_eq_iff, eq_comm]
+    R.parabolic_eq_stabilizer hdiag hoff hzero hlam,
+    ← TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer]
 
 /-- Cosets of the standard parabolic on the walls through a dominant weight are the weights
 in its orbit. -/
