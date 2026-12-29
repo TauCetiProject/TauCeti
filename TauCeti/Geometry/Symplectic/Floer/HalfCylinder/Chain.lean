@@ -58,6 +58,9 @@ The chain is found one link at a time. The `u_n` pass near `y` at heights `τ_n 
   first trajectory of the chain, which starts at `y`.
 * `TauCeti.SymplecticForm.reflTransGen_isActionIncreasingConnection_of_tendsto`: the chain of
   connecting trajectories from the end of the limit to the common end of the sequence.
+* `TauCeti.SymplecticForm.IsFloerHalfCylinder.tendstoLocallyUniformly_fderiv_comp_add`: pointwise
+  convergence of translates of half-cylinders at heights tending to infinity gives locally uniform
+  convergence of their derivatives.
 
 ## References
 
@@ -262,6 +265,31 @@ private theorem exists_subseq_tendstoLocallyUniformly_comp_add {u : ℕ → ℝ 
       (lintegral_congr_ae ?_).trans_le (hvE j)
     filter_upwards [ae_restrict_mem (measurableSet_Ioi.prod measurableSet_Icc)] with z hz
     rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgv j z ⟨hz.1, mem_univ _⟩)]
+
+/-- **Translates of half-cylinders that converge pointwise converge in `C¹`.** Let `u_k` be, for
+large `k`, Floer half-cylinders on `(a, ∞) × ℝ` with energy at most `E` in a compact set, all with
+the end `x`, and let `σ_k → ∞`, along a countably generated filter. If the translates
+`u_k(· + (σ_k, 0))` converge pointwise to a map `v`, then their derivatives converge to that of `v`,
+locally uniformly on the plane. -/
+theorem tendstoLocallyUniformly_fderiv_comp_add {ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {u : ι → ℝ × ℝ → V}
+    (hu : ∀ᶠ k in l, ω.IsFloerHalfCylinder H J K E a x (u k)) {σ : ι → ℝ}
+    (hσ : Tendsto σ l atTop) {v : ℝ × ℝ → V}
+    (hv : ∀ z, Tendsto (fun k ↦ u k (z + (σ k, 0))) l (𝓝 (v z))) :
+    TendstoLocallyUniformly (fun k z ↦ fderiv ℝ (u k) (z + (σ k, 0))) (fderiv ℝ v) l := by
+  refine tendstoLocallyUniformly_iff_forall_isCompact.2 fun C hC ↦
+    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  by_contra hcon
+  -- Otherwise a sequence stays away from the limit, although a subsequence of it converges.
+  obtain ⟨k, hk, hkP⟩ := exists_seq_forall_of_frequently
+    ((not_eventually.1 hcon).and_eventually hu)
+  obtain ⟨φ, hφ, g, -, -, -, -, -, hg, hdg⟩ := exists_subseq_tendstoLocallyUniformly_comp_add hH
+    hHper hJ hK hJt (fun n ↦ (hkP n).2) (hσ.comp hk)
+  obtain rfl : g = v := funext fun z ↦
+    tendsto_nhds_unique (hg.tendsto_at z) ((hv z).comp (hk.comp hφ.tendsto_atTop))
+  obtain ⟨n, hn⟩ := (Metric.tendstoUniformlyOn_iff.1
+    (tendstoLocallyUniformly_iff_forall_isCompact.1 hdg C hC) ε hε).exists
+  exact (hkP (φ n)).1 hn
 
 /-- A half-cylinder takes every action between that of one of its loops and that of its end. -/
 private theorem exists_hamiltonianAction_eq (hJper : Periodic J 1)
