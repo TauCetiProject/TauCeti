@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Prod
 public import TauCeti.Geometry.Symplectic.ConleyZehnder.FrameChange
 public import TauCeti.Geometry.Symplectic.Prod.Basic
+public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Symplectic.Coordinates
 
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 
@@ -81,9 +82,9 @@ theorem toMatrix_prod_reindex_eq_J {b : Basis (ι ⊕ ι) ℝ V} {b' : Basis (κ
     (hb' : LinearMap.BilinForm.toMatrix b' ω'.toBilinForm = J κ ℝ) :
     LinearMap.BilinForm.toMatrix ((b.prod b').reindex (Equiv.sumSumSumComm ι κ ι κ).symm)
       (ω.prod ω').toBilinForm = J (ι ⊕ κ) ℝ := by
-  rw [← symplecticSum_J, ← hb, ← hb']
-  ext ((i | i) | (i | i)) ((j | j) | (j | j)) <;>
-    simp [LinearMap.BilinForm.toMatrix_apply, symplecticSum_def, Equiv.sumSumSumComm]
+  rw [← symplecticSum_J, ← hb, ← hb', ← LinearMap.BilinForm.toMatrix_prod_reindex_sumSumSumComm]
+  congr 1
+  ext <;> simp
 
 /-- **Matrices of product maps.** In the regrouped product of symplectic bases, the symplectic
 matrix of the product `A × B` of linear maps preserving `ω` and `ω'` is the direct sum of their

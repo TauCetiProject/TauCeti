@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Int.Cast.Lemmas
+import Mathlib.Data.Nat.Cast.Basic
 public import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
@@ -20,6 +22,8 @@ by their values on `M`.
 ## Main definitions
 
 * `Algebra.GrothendieckGroup.map`: the homomorphism `f^gp : M^gp →* N^gp` induced by `f : M →* N`.
+* `Algebra.GrothendieckGroup.mulEquivMultiplicativeInt`: the isomorphism
+  `M^gp ≃* Multiplicative ℤ` induced by `e : M ≃* Multiplicative ℕ`.
 
 ## Main statements
 
@@ -103,5 +107,32 @@ theorem map_map (g : N →* P) (f : M →* N) (x : GrothendieckGroup M) :
   (Localization.monoidOf ⊤).map_map _ _ _ x
 
 end Map
+
+section Nat
+
+/-- An isomorphism `e : M ≃* Multiplicative ℕ` induces an isomorphism `M^gp ≃* Multiplicative ℤ`,
+sending `of m` to `e m`. For additive monoids see `Algebra.GrothendieckAddGroup.addEquivInt`. -/
+noncomputable def mulEquivMultiplicativeInt (e : M ≃* Multiplicative ℕ) :
+    GrothendieckGroup M ≃* Multiplicative ℤ :=
+  MonoidHom.toMulEquiv
+    (lift ((Nat.castAddMonoidHom ℤ).toMultiplicative.comp e.toMonoidHom))
+    (zpowersHom _ (of (e.symm (.ofAdd 1))))
+    (lift.symm.injective <| MonoidHom.ext fun m ↦ by
+      obtain ⟨n, rfl⟩ := e.symm.surjective m
+      change zpowersHom _ _ (lift _ (of _)) = of _
+      rw [lift_of]
+      simp [zpowersHom_apply, -Submonoid.LocalizationMap.toMonoidHom_apply, ← map_pow,
+        ← ofAdd_nsmul])
+    (MonoidHom.ext_mint <| by
+      rw [MonoidHom.comp_apply, zpowersHom_apply, toAdd_ofAdd, zpow_one, lift_of]
+      simp)
+
+/-- The isomorphism `mulEquivMultiplicativeInt e` sends `of m` to `e m`. Not `@[simp]`, as for
+`lift_of`. -/
+theorem mulEquivMultiplicativeInt_of (e : M ≃* Multiplicative ℕ) (m : M) :
+    mulEquivMultiplicativeInt e (of m) = .ofAdd ((e m).toAdd : ℤ) :=
+  lift_of _ m
+
+end Nat
 
 end Algebra.GrothendieckGroup
