@@ -12,8 +12,9 @@ import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 # `Tor` of a finite product of modules
 
 For a finite family of modules `M i` over a commutative ring `A`, the module `Torₙ(∏ M i, N)`
-vanishes exactly when every `Torₙ(M i, N)` does (`ModuleCat.isZero_Tor_pi_iff`). The product of two
-modules is `ModuleCat.isZero_Tor_prod`.
+vanishes exactly when every `Torₙ(M i, N)` does (`ModuleCat.isZero_Tor_pi_iff`). The proof is by
+induction on the family, using that `Torₙ(X × Y, N)` vanishes if `Torₙ(X, N)` and `Torₙ(Y, N)` do
+(`ModuleCat.isZero_Tor_prod`).
 -/
 
 public section

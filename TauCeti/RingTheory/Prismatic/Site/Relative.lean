@@ -179,9 +179,11 @@ theorem point_algebraMap (X : RelativePrismCat A R) (a : A.obj ⧸ A.obj.prism.i
     X.point (algebraMap _ R a) = Prism.Hom.reductionMap X.structureMap.hom a :=
   congr($(X.point_comp_algebraMap) a)
 
-/-- The object given by a map of bounded prisms `X → B` out of an object over `(A, I)` with a map
-from `R`. The body is exposed because the statements about the structure map of the pushforward, and
-about morphisms into it, use that its underlying bounded prism is `B`. -/
+-- The body is exposed because the statements about the structure map of the pushforward, and about
+-- morphisms into it, use that its underlying bounded prism is `B`.
+/-- The pushforward of `X` along a map of bounded prisms `g : X → B`: the bounded prism `B` with
+structure map the composite of that of `X` with `g`, and with the map from `R` given by that of `X`
+followed by the reduction of `g`. -/
 @[expose, simps]
 def pushforward (X : RelativePrismCat A R) {B : BoundedPrismCat.{u} p} (g : X.prism ⟶ B) :
     RelativePrismCat A R where
