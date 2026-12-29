@@ -21,6 +21,7 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 import TauCeti.AlgebraicTopology.UniversalCover.Compact
 import TauCeti.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Universal covers of Lie groups and subgroup covers of manifolds
@@ -427,18 +428,16 @@ theorem Path.exists_homotopic_contMDiff_extend (n : ℕ∞) [IsManifold J n M] (
   refine ⟨γ', ?_, ?_⟩
   · -- The endpoint of the lift recovers the original path class.
     have h := apply_one_eq_ofBasedPath (g := fun t ↦ C t)
-      (hC.continuous.comp continuous_subtypeVal) (BasedPath.ofPath γ') (fun _ ↦ rfl)
-      (h₀ 0 le_rfl)
-    change C 1 = _ at h
-    rw [ofBasedPath_ofPath, h₁ 1 le_rfl] at h
+      (hC.continuous.comp continuous_subtypeVal) (BasedPath.ofPath γ')
+      (fun _ ↦ by simp only [BasedPath.ofPath_apply, γ', Path.ofLine_apply, c, Function.comp_apply])
+      (by rw [Set.Icc.coe_zero]; exact h₀ 0 le_rfl)
+    rw [Set.Icc.coe_one, ofBasedPath_ofPath, h₁ 1 le_rfl] at h
     exact Path.Homotopic.Quotient.exact (eq_of_heq (UniversalCover.mk.inj h).2)
-  · have hext : γ'.extend = c := by
-      ext t
-      rcases le_or_gt t 0 with h | h
-      · rw [γ'.extend_of_le_zero h, hc₀ t h]
-      rcases le_or_gt 1 t with h' | h'
-      · rw [γ'.extend_of_one_le h', hc₁ t h']
-      exact γ'.extend_apply ⟨h.le, h'.le⟩
+  · -- By definition, `Path.extend` applies `Set.IccExtend` to the restriction of `c`.
+    have hext : γ'.extend = c :=
+      Set.IccExtend_eq_self zero_le_one c
+        (fun t ht ↦ (hc₀ t ht.le).trans (hc₀ 0 le_rfl).symm)
+        (fun t ht ↦ (hc₁ t ht.le).trans (hc₁ 1 le_rfl).symm)
     rwa [hext]
 
 variable (J) in
@@ -455,8 +454,7 @@ theorem FundamentalGroup.exists_contMDiff_ofCurve_eq (n : ℕ∞) [IsManifold J 
   refine congrArg FundamentalGroup.fromPath (Eq.trans ?_ hp)
   rw [Path.Homotopic.Quotient.eq.2 h]
   congr 1
-  ext τ
-  simp [Path.ofLine]
+  simpa only [sub_zero, mul_one, zero_add] using Path.ofLine_extend p'
 
 end Representatives
 
