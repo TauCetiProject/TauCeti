@@ -1,0 +1,169 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+
+/-!
+# Continuity of the projection of a parabolic subgroup of `GL m R` onto its Levi subgroup
+
+For a topological ring `R` and a ranking `b` of the finite index type `m`, the projection
+`TauCeti.leviProjection b R` of the block upper triangular subgroup of `GL m R` onto the block
+diagonal subgroup is continuous. It is an open quotient map, because the inclusion of the Levi
+subgroup is a continuous section.
+
+## Main definitions
+
+* `TauCeti.continuousLeviProjection b R`: the Levi projection, as a continuous homomorphism.
+* `TauCeti.leviProjectionRestrict R h`: for a ranking `b'` finer than `b`, the Levi projection of
+  `b` from the parabolic subgroup of `b'` to the parabolic subgroup it defines in the Levi subgroup
+  of `b`.
+* `TauCeti.leviSubgroupLeviProjection R b' b`: the projection from the parabolic subgroup that `b'`
+  defines in the Levi subgroup of `b` onto the Levi subgroup of `b'`.
+* `TauCeti.leviSubgroupLeviInclusion R h`: the inclusion of the Levi subgroup of `b'` into that
+  parabolic subgroup.
+
+## Main results
+
+* `TauCeti.isOpenQuotientMap_continuousLeviProjection`: the projection is an open quotient map.
+* `TauCeti.leviSubgroupLeviProjection_leviProjectionRestrict`: the two projections for a finer
+  ranking `b'` compose to the Levi projection of `b'`.
+-/
+
+public section
+
+open Matrix Topology
+
+namespace TauCeti
+
+variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] {b : m → α}
+  {R : Type*} [CommRing R] [TopologicalSpace R]
+
+variable (b R) in
+/-- **The projection of a standard parabolic subgroup of `GL m R` onto its Levi subgroup**, as a
+continuous homomorphism. -/
+@[expose] def continuousLeviProjection : blockTriangularGroup R b →ₜ* leviSubgroup b R where
+  toMonoidHom := leviProjection b R
+  continuous_toFun := by
+    have h : Continuous fun p : blockTriangularGroup R b ↦
+        (p : GL m R).val.blockDiagonalPart b := by
+      refine continuous_matrix fun i j ↦ ?_
+      simp only [blockDiagonalPart_apply]
+      split_ifs
+      · exact (Units.continuous_val.comp continuous_subtypeVal).matrix_elem i j
+      · exact continuous_const
+    have hv (p : blockTriangularGroup R b) :
+        (leviProjection b R p : GL m R).val = (p : GL m R).val.blockDiagonalPart b :=
+      coe_leviProjection p
+    refine continuous_induced_rng.2 (Units.continuous_iff.2 ⟨h.congr fun p ↦ (hv p).symm, ?_⟩)
+    -- The inverse of the projection of `p` is the projection of `p⁻¹`.
+    have hi : Continuous fun p : blockTriangularGroup R b ↦ p⁻¹ :=
+      continuous_induced_rng.2 (continuous_inv.comp continuous_subtypeVal)
+    refine (h.comp hi).congr fun p ↦ (hv p⁻¹).symm.trans ?_
+    rw [map_inv]
+    rfl
+
+/-- The continuous Levi projection is the Levi projection. -/
+@[simp]
+theorem continuousLeviProjection_apply (p : blockTriangularGroup R b) :
+    continuousLeviProjection b R p = leviProjection b R p :=
+  (rfl)
+
+/-- The Levi projection is an open quotient map. -/
+theorem isOpenQuotientMap_continuousLeviProjection [IsTopologicalRing R] :
+    IsOpenQuotientMap (continuousLeviProjection b R) :=
+  MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
+    IsQuotientMap.of_inverse (continuous_inclusion leviSubgroup_le_blockTriangularGroup)
+      (continuousLeviProjection b R).continuous leviProjection_inclusion
+
+omit [LinearOrder α] in
+/-- The Levi subgroup is closed in `GL m R` if `R` is Hausdorff. -/
+theorem isClosed_leviSubgroup [T1Space R] : IsClosed (leviSubgroup b R : Set (GL m R)) := by
+  have h : (leviSubgroup b R : Set (GL m R)) =
+      ⋂ (i : m) (j : m) (_ : b i ≠ b j), {g : GL m R | (g : Matrix m m R) i j = 0} := by
+    ext g
+    simp
+  rw [h]
+  exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
+    isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
+
+section Refinement
+
+variable {β : Type*} [LinearOrder β] {b' : m → β}
+
+variable (b' R) in
+/-- For a ranking `b'`, the projection onto the Levi subgroup of `b'` of the parabolic subgroup that
+`b'` defines in the Levi subgroup of `b`. -/
+def leviSubgroupLeviProjection (b : m → α) :
+    (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) →ₜ* leviSubgroup b' R :=
+  (continuousLeviProjection b' R).comp
+    { toFun g := ⟨g, g.property⟩
+      map_one' := rfl
+      map_mul' _ _ := rfl
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
+
+omit [LinearOrder α] in
+/-- The matrix of the projection onto the Levi subgroup of `b'` is the block diagonal part. -/
+@[simp]
+theorem coe_leviSubgroupLeviProjection
+    (g : (blockTriangularGroup R b').subgroupOf (leviSubgroup b R)) :
+    ((leviSubgroupLeviProjection R b' b g : GL m R) : Matrix m m R) =
+      (g : GL m R).val.blockDiagonalPart b' :=
+  coe_leviProjection (b := b') (R := R) ⟨g, g.property⟩
+
+variable (R) in
+/-- For a ranking `b'` finer than `b`, the inclusion of the Levi subgroup of `b'` into the parabolic
+subgroup that `b'` defines in the Levi subgroup of `b`. -/
+def leviSubgroupLeviInclusion (h : ∀ i j, b i < b j → b' i < b' j) :
+    leviSubgroup b' R →ₜ* (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) where
+  toFun g := ⟨⟨g, leviSubgroup_le_of_lt_imp_lt h g.property⟩,
+    leviSubgroup_le_blockTriangularGroup g.property⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+
+/-- The inclusion of the Levi subgroup of `b'` is the identity on matrices. -/
+@[simp]
+theorem coe_leviSubgroupLeviInclusion (h : ∀ i j, b i < b j → b' i < b' j)
+    (g : leviSubgroup b' R) : ((leviSubgroupLeviInclusion R h g : leviSubgroup b R) : GL m R) = g :=
+  (rfl)
+
+variable (R) in
+/-- For a ranking `b'` finer than `b`, the Levi projection for `b` sends the parabolic subgroup of
+`b'` onto the parabolic subgroup that `b'` defines in the Levi subgroup of `b`. -/
+def leviProjectionRestrict (h : ∀ i j, b i < b j → b' i < b' j) :
+    blockTriangularGroup R b' →ₜ* (blockTriangularGroup R b').subgroupOf (leviSubgroup b R) where
+  toFun p := ⟨leviProjection b R (Subgroup.inclusion (blockTriangularGroup_le_of_lt_imp_lt h) p),
+    (leviProjection_mem_blockTriangularGroup_iff h _).2 p.property⟩
+  map_one' := Subtype.ext (by simp)
+  map_mul' _ _ := Subtype.ext (by simp)
+  continuous_toFun := ((continuousLeviProjection b R).continuous.comp
+    (continuous_inclusion (blockTriangularGroup_le_of_lt_imp_lt h))).subtype_mk _
+
+/-- The restricted Levi projection is the Levi projection. -/
+@[simp]
+theorem coe_leviProjectionRestrict (h : ∀ i j, b i < b j → b' i < b' j)
+    (p : blockTriangularGroup R b') :
+    (leviProjectionRestrict R h p : leviSubgroup b R) =
+      leviProjection b R (Subgroup.inclusion (blockTriangularGroup_le_of_lt_imp_lt h) p) :=
+  (rfl)
+
+/-- Projecting to the Levi subgroup of `b` and then to that of the finer ranking `b'` is projecting
+to the Levi subgroup of `b'`. -/
+theorem leviSubgroupLeviProjection_leviProjectionRestrict (h : ∀ i j, b i < b j → b' i < b' j)
+    (p : blockTriangularGroup R b') :
+    leviSubgroupLeviProjection R b' b (leviProjectionRestrict R h p) = leviProjection b' R p := by
+  refine Subtype.ext (Units.ext ?_)
+  rw [coe_leviSubgroupLeviProjection, coe_leviProjectionRestrict,
+    blockDiagonalPart_leviProjection h]
+  exact (coe_leviProjection p).symm
+
+end Refinement
+
+end TauCeti

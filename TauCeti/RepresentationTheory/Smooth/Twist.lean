@@ -29,6 +29,13 @@ autoequivalence of `SmoothRep A G` (`SmoothRep.twistEquiv`).
   `twist χ ⋙ twist χ⁻¹ ≅ 𝟭` and `twist χ⁻¹ ⋙ twist χ ≅ 𝟭`.
 * `TauCeti.SmoothRep.twistEquiv χ hχ`: the twist as an autoequivalence of `SmoothRep A G`.
 
+## Main results
+
+* `TauCeti.SmoothRep.twist_obj_obj_ρ_apply`, `TauCeti.SmoothRep.twist_map_hom_hom_apply`: the action
+  on a twist, and the twist of a morphism.
+* `TauCeti.SmoothRep.additive_twist`, `TauCeti.SmoothRep.linear_twist`: over a commutative ring the
+  twist is additive and linear.
+
 ## References
 
 * I. Bernstein and A. Zelevinsky, *Representations of the group GL(n, F)*, Russian Math. Surveys
@@ -57,6 +64,18 @@ abbrev twist (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) : SmoothRep.{w} A G 
   map f := ObjectProperty.homMk <| Rep.ofHom <| IntertwiningMap.charTwistLinearEquiv χ f.hom.hom
   map_id _ := by ext; simp
   map_comp _ _ := by ext; simp
+
+/-- In the twist by `χ`, the element `g` acts by `χ g • ρ g`. This is not a `simp` lemma, because
+`simp` first rewrites the twisted object on its left side. -/
+theorem twist_obj_obj_ρ_apply (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) (V : SmoothRep.{w} A G)
+    (g : G) (v : V.obj) : ((twist χ hχ).obj V).obj.ρ g v = χ g • V.obj.ρ g v :=
+  charTwist_apply_apply χ V.obj.ρ g v
+
+/-- The twist of a morphism is the same linear map. This is not a `simp` lemma, because `simp` first
+rewrites the twisted morphism on its left side. -/
+theorem twist_map_hom_hom_apply (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) {V W : SmoothRep.{w} A G}
+    (f : V ⟶ W) (v : V.obj) : ((twist χ hχ).map f).hom.hom v = f.hom.hom v :=
+  congrFun (IntertwiningMap.coe_charTwistLinearEquiv χ f.hom.hom) v
 
 /-- **Twisting by the trivial character is the identity**: `twist 1 ≅ 𝟭`, with components the
 identity of the underlying module. -/
@@ -115,5 +134,22 @@ def twistEquiv (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) :
 instance isEquivalence_twist (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ) :
     (twist.{w} χ hχ).IsEquivalence :=
   (twistEquiv χ hχ).isEquivalence_functor
+
+section Ring
+
+variable {A : Type u} {G : Type v} [CommRing A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] (χ : G →* Aˣ) (hχ : IsSmoothCharacter χ)
+
+/-- Twisting preserves addition of morphisms. -/
+instance additive_twist : (twist.{w} χ hχ).Additive where
+  map_add {_ _ f k} := ObjectProperty.hom_ext _ <| Rep.hom_ext <|
+    map_add (IntertwiningMap.charTwistLinearEquiv χ) f.hom.hom k.hom.hom
+
+/-- Twisting is linear over the coefficient ring. -/
+instance linear_twist : (twist.{w} χ hχ).Linear A where
+  map_smul {_ _} f a := ObjectProperty.hom_ext _ <| Rep.hom_ext <|
+    map_smul (IntertwiningMap.charTwistLinearEquiv χ) a f.hom.hom
+
+end Ring
 
 end TauCeti.SmoothRep
