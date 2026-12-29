@@ -18,7 +18,6 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
-import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.LocallyConstant
 
