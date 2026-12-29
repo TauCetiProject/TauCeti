@@ -20,11 +20,11 @@ flat tube of nontrivial holonomy, the label is `(+, 0)`, with local series `1 / 
 weight is `1` in every multiplicity.
 
 For a closed form `σ`, every `σ`-compatible `J` can be changed near `C`, among the `σ`-compatible
-structures, so that this holds
+structures, so that `C` has this label and these weights
 (`TauCeti.NormallyFramedTorus.exists_compatible_forall_embeddedTorusWeight_eq_one`).
-The holonomy of the tube is chosen of infinite order. Then the normal operators of all finite covers
-of `C`, with all real twists, are injective, and `C` is the only compact curve near `C`, so no other
-curve of the count lies in the tube.
+In the proof, `J` is changed so that `C` becomes the core of a flat tube whose holonomy has infinite
+order. Then the normal operators of all finite covers of `C`, with all real twists, are injective,
+and `C` is the only compact curve near `C`, so no other curve of the count lies in the tube.
 
 ## Main results
 
@@ -78,7 +78,7 @@ theorem embeddedTorusWeight_range_comp_zeroSection (h : IsFlatTube σ J Φ) (hψ
 
 end IsFlatTube
 
-/-- **Every square-zero torus has weight one for a compatible structure which is flat near it.** Let
+/-- **Every square-zero torus has weight one after a compatible change of `J` near it.** Let
 `T` be a normally framed pseudoholomorphic torus in a four-manifold with a closed compatible form
 `σ`, and let `V` be an open neighbourhood of `T`. There is a `σ`-compatible almost complex structure
 `J'`, equal to `J` outside `V`, such that
