@@ -41,6 +41,10 @@ compact set.
 * `TauCeti.flowDomain`: the domain of the maximal flow, in `(time, point)` order.
 * `TauCeti.flowOf`: the maximal flow, total with junk values outside `flowDomain`, recorded by
   `TauCeti.flowOf_of_notMem`.
+* `TauCeti.mem_flowDomain_smul_iff`: scaling a field by `c` scales time by `c`, with full domain
+  at `c = 0`. The corresponding value law needs endpoint uniqueness
+  (`TauCeti.flowOf_smul_apply_of_unique`), supplied for C¹ fields on Hausdorff C¹ manifolds by
+  `ContMDiff.flowOf_smul`.
 * `TauCeti.ordConnected_setOf_mem_flowDomain`: the times of the flow through a point form an
   interval, and `TauCeti.isLUB_setOf_mem_flowDomain_of_notMem` identifies a finite right endpoint.
 * `TauCeti.flowOf_mem_connectedComponent`: the flow keeps every point in its connected component.
@@ -181,6 +185,63 @@ theorem flowOf_zero (v : (x : M) → TangentSpace I x) (x : M) : flowOf v 0 x = 
 theorem flowOf_of_notMem {v : (x : M) → TangentSpace I x} {t : ℝ} {x : M}
     (ht : (t, x) ∉ flowDomain v) : flowOf v t x = x := by
   rw [flowOf_apply, maximalIntegralCurve_eq_of_not_mem (mem_flowDomain.not.mp ht)]
+
+/-- The zero field has a constant solution through every point at all times. -/
+@[simp high] theorem mem_flowDomain_zeroField (t : ℝ) (x : M) :
+    (t, x) ∈ flowDomain (0 : (y : M) → TangentSpace I y) := by
+  have h := isMIntegralCurve_const (I := I) (v := 0) (x := x) rfl
+  rw [mem_flowDomain, h.maximalIntegralCurveInterval_eq_univ rfl]
+  exact mem_univ _
+
+-- Rescale the witness chosen at the requested time. The intermediate flow values need
+-- not come from the same solution. Taking a preimage works for either sign of c.
+private theorem exists_scaled_solution {v : (x : M) → TangentSpace I x} {c t : ℝ} {x : M}
+    (ht : c = 0 ∨ (t * c, x) ∈ flowDomain v) :
+    (t, x) ∈ flowDomain (c • v) ∧ ∃ γ : ℝ → M,
+      IsMIntegralCurveOn γ (c • v) (uIcc 0 t) ∧ γ 0 = x ∧ γ t = flowOf v (t * c) x := by
+  rcases ht with rfl | ht
+  · rw [zero_smul, mul_zero, flowOf_zero]
+    exact ⟨mem_flowDomain_zeroField t x, _, (isMIntegralCurve_const rfl).isMIntegralCurveOn _,
+      rfl, rfl⟩
+  obtain ⟨γ, a, b, hγ, hx, h0, htc, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+  have hopen : IsOpen ((· * c) ⁻¹' Ioo a b) := isOpen_Ioo.preimage (by fun_prop)
+  have h : uIcc 0 t ⊆ (· * c) ⁻¹' Ioo a b := by
+    rw [← image_subset_iff, image_mul_const_uIcc, zero_mul]
+    exact ordConnected_Ioo.uIcc_subset h0 htc
+  refine ⟨?_, _, (hγ.comp_mul c).mono h, by simp [hx], heq.symm⟩
+  rw [← hopen.interior_eq] at h
+  simpa only [mem_flowDomain, comp_apply, zero_mul, hx, sub_zero] using
+    (hγ.comp_mul c).sub_mem_maximalIntegralCurveInterval h
+
+/-- Scaling a vector field rescales its time domain. The zero multiple always has full
+domain, even if the original field admits no solution through the given point. -/
+@[simp high] theorem mem_flowDomain_smul_iff {v : (x : M) → TangentSpace I x} {c t : ℝ} {x : M} :
+    (t, x) ∈ flowDomain (c • v) ↔ c = 0 ∨ (t * c, x) ∈ flowDomain v := by
+  refine ⟨fun ht ↦ or_iff_not_imp_left.mpr fun hc ↦ ?_, fun ht ↦ (exists_scaled_solution ht).1⟩
+  have h : (t * c * c⁻¹, x) ∈ flowDomain (c • v) := by rwa [mul_inv_cancel_right₀ hc]
+  simpa only [inv_smul_smul₀ hc] using (exists_scaled_solution (Or.inr h)).1
+
+/-- Negating the field reverses its time domain. -/
+@[simp high] theorem mem_flowDomain_neg_iff {v : (x : M) → TangentSpace I x} {t : ℝ} {x : M} :
+    (t, x) ∈ flowDomain (-v) ↔ (-t, x) ∈ flowDomain v := by
+  simpa only [neg_one_smul, mul_neg_one, or_iff_right (by norm_num : (-1 : ℝ) ≠ 0)] using
+    (mem_flowDomain_smul_iff (v := v) (c := -1) (t := t) (x := x))
+
+/-- Scaling the field scales time in its flow if solutions of the scaled equation from
+`x` agree at time `t`. Outside the domain the two sides both return the initial point. -/
+theorem flowOf_smul_apply_of_unique {v : (x : M) → TangentSpace I x} {c t : ℝ} {x : M}
+    (huniq : (t, x) ∈ flowDomain (c • v) → ∀ γ δ : ℝ → M,
+      IsMIntegralCurveOn γ (c • v) (uIcc 0 t) → γ 0 = x →
+      IsMIntegralCurveOn δ (c • v) (uIcc 0 t) → δ 0 = x → γ t = δ t) :
+    flowOf (c • v) t x = flowOf v (t * c) x := by
+  by_cases ht : (t, x) ∈ flowDomain (c • v)
+  · obtain ⟨γ, a, b, hγ, hx, h0, ht', heq⟩ :=
+      exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+    rw [flowOf_apply, heq]
+    obtain ⟨δ, hδ, hy, hval⟩ := (exists_scaled_solution (mem_flowDomain_smul_iff.mp ht)).2
+    exact (huniq ht γ δ (hγ.mono (ordConnected_Ioo.uIcc_subset h0 ht')) hx hδ hy).trans hval
+  rw [flowOf_of_notMem ht, flowOf_of_notMem (fun h ↦ ht (mem_flowDomain_smul_iff.mpr (.inr h)))]
 
 /-- Each value of the totalized trajectory is attained at a time in the flow domain,
 provided the trajectory is defined at some time. -/
@@ -324,6 +385,17 @@ theorem _root_.IsMIntegralCurve.flowOf_eq {γ : ℝ → M} (hγ : IsMIntegralCur
     flowOf v t (γ 0) = γ t := by
   rw [flowOf_apply]
   exact hγ.maximalIntegralCurve_eq hv t
+
+/-- For a C¹ vector field on a Hausdorff C¹ manifold, multiplying the field by a real scalar
+`c` gives the time-`t * c` map at time `t`. This includes zero, negative and undefined times. -/
+theorem _root_.ContMDiff.flowOf_smul
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (c t : ℝ) :
+    flowOf (c • v) t = flowOf v (t * c) := by
+  funext x
+  apply flowOf_smul_apply_of_unique
+  intro _ γ δ hγ hx hδ hy
+  exact hγ.eqOn_of_isPreconnected hδ isPreconnected_uIcc left_mem_uIcc
+    (fun _ _ ↦ hv.contMDiffAt.const_smul_section) (hx.trans hy.symm) right_mem_uIcc
 
 /-- The velocity of a maximal-flow trajectory is the vector field at the current point,
 whenever the trajectory is in its domain. -/
