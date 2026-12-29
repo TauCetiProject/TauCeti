@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.LocallyConvex.WeakSpace
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Analysis.Normed.Module.DoubleDual
 import TauCeti.Analysis.Normed.Module.Dual.Basic
@@ -133,24 +134,26 @@ theorem denseRange_inclusionInDoubleDualWeak (𝕜 E : Type*) [NontriviallyNorme
   -- The weak-star topology is that of pointwise convergence, so it suffices to find, for finitely
   -- many functionals `f ∈ s`, a vector `x` with `f x = φ f` for all of them.
   have hind : Topology.IsInducing fun (ψ : WeakDual 𝕜 (StrongDual 𝕜 E)) f ↦ ψ f :=
-    ⟨WeakDual.isWeak.eq_induced⟩
+    WeakDual.isWeak.isInducing
   rw [hind.closure_eq_preimage_closure_image, mem_preimage, _root_.mem_closure_iff]
   intro o ho hφ
   obtain ⟨s, u, hu, hs⟩ := isOpen_pi_iff.1 ho _ hφ
-  obtain ⟨x, hx⟩ : (fun f : s ↦ φ f) ∈
-      LinearMap.range (LinearMap.pi fun f : s ↦ (f : StrongDual 𝕜 E).toLinearMap) := by
-    -- Otherwise a linear combination of the `f ∈ s` vanishes on `E` but not at `φ`.
-    by_contra h
-    obtain ⟨c, hc, hle⟩ := Submodule.exists_le_ker_of_notMem h
-    refine hc ?_
-    have h0 : ∑ f : s, (c fun g ↦ if f = g then 1 else 0) • (f : StrongDual 𝕜 E) = 0 := by
-      ext x
-      have := hle (LinearMap.mem_range_self _ x)
-      rw [LinearMap.mem_ker, LinearMap.pi_apply_eq_sum_univ] at this
-      simpa [mul_comm] using this
-    rw [LinearMap.pi_apply_eq_sum_univ]
-    simpa [mul_comm] using congr(φ $h0)
-  exact ⟨_, hs fun f hf ↦ by simpa using (congr_fun hx ⟨f, hf⟩) ▸ (hu f hf).2, _, ⟨_, rfl⟩, rfl⟩
+  let N := Submodule.span 𝕜 (s : Set (StrongDual 𝕜 E))
+  have : FiniteDimensional 𝕜 N := FiniteDimensional.span_finset 𝕜 s
+  let P := ((topDualPairing 𝕜 E).domRestrict N).flip
+  have hP : Function.Injective P.flip := by
+    simp only [P, LinearMap.flip_flip]
+    exact topDualPairing_injective.comp N.injective_subtype
+  have hsurj : Function.Surjective P :=
+    (@LinearMap.flip_injective_iff₂ 𝕜 E N _ _ _ _ _ P _).mp hP
+  obtain ⟨x, hx⟩ := hsurj (φ.toStrongDual.toLinearMap.domRestrict N)
+  refine ⟨_, hs ?_, _, ⟨(toWeakSpace 𝕜 E) x, rfl⟩, rfl⟩
+  intro f hf
+  have heq : f x = φ f := by
+    simpa only [P, LinearMap.flip_apply, LinearMap.domRestrict_apply, topDualPairing_apply,
+      ContinuousLinearMap.coe_coe, WeakDual.toStrongDual_apply] using
+        LinearMap.congr_fun hx ⟨f, Submodule.subset_span hf⟩
+  simpa using heq ▸ (hu f hf).2
 
 end NormedSpace
 
