@@ -78,7 +78,7 @@ noncomputable def groupCohomologyAdZeroLinearEquivOdd {k G : Type u}
   LinearMap.equivOfSurjectiveOfKerEq
     (groupCohomologyπOdd (Rep.of (adZeroRepresentation ρ)) g hg i hi).hom (lowerLeft ρ)
     (groupCohomologyπOdd_surjective _ g hg i hi)
-    (fun x ↦ ⟨⟨⟨!![0, 0; x, 0], by simp⟩, mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3 _⟩,
+    (fun x ↦ ⟨⟨⟨!![0, 0; x, 0], by simp⟩, ρ.mem_ker_norm_adZero hu h2.mem_nonZeroDivisors h3 _⟩,
       by simp [lowerLeft]⟩)
     (ker_groupCohomologyπOdd_adZero ρ g hg hu h2 i hi)
 
@@ -105,7 +105,7 @@ theorem groupCohomologyAdZeroLinearEquivOdd_H1π
       (c g : Matrix (Fin 2) (Fin 2) k) 1 0 := by
   let A := Rep.of (adZeroRepresentation ρ)
   let X : LinearMap.ker A.norm.asHom.hom.toLinearMap :=
-    ⟨c g, mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3 (c g)⟩
+    ⟨c g, ρ.mem_ker_norm_adZero hu h2.mem_nonZeroDivisors h3 (c g)⟩
   have hc : partialNormCocycle A g hg X = c := by
     apply cocycles₁_ext_of_closure_eq_top (s := {g})
     · rw [← Subgroup.zpowers_eq_closure, Subgroup.eq_top_iff']
@@ -123,7 +123,7 @@ theorem groupCohomologyAdZeroLinearEquivOdd_symm_apply (i : ℕ) (hi : Odd i) (x
     (groupCohomologyAdZeroLinearEquivOdd ρ g hg hu h2 h3 i hi).symm x =
       groupCohomologyπOdd (Rep.of (adZeroRepresentation ρ)) g hg i hi
         ⟨⟨!![0, 0; x, 0], by simp⟩,
-          by apply mem_ker_norm_adZero ρ hu h2.mem_nonZeroDivisors h3⟩ := by
+          by apply ρ.mem_ker_norm_adZero hu h2.mem_nonZeroDivisors h3⟩ := by
   rw [LinearEquiv.symm_apply_eq, groupCohomologyAdZeroLinearEquivOdd_groupCohomologyπOdd]
   simp
 

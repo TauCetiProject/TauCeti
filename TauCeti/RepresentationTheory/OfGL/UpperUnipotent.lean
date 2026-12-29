@@ -154,7 +154,8 @@ theorem norm_adZeroRepresentation_eq_zero_of_upperRightHom [Group G] [Fintype G]
 
 /-- If the image of `ρ` contains the standard upper transvection and two and three are
 non-zero-divisors, every trace-zero matrix lies in the kernel of the adjoint norm. -/
-theorem mem_ker_norm_adZero [Group G] [Fintype G] (ρ : G →* GL (Fin 2) k) {g : G}
+theorem _root_.MonoidHom.mem_ker_norm_adZero [Group G] [Fintype G]
+    (ρ : G →* GL (Fin 2) k) {g : G}
     (hu : ρ g = upperRightHom 1)
     (h2 : (2 : k) ∈ k⁰) (h3 : (3 : k) ∈ k⁰)
     (X : LinearMap.ker (traceLinearMap (Fin 2) k k)) :
