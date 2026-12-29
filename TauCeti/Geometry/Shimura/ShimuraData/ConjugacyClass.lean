@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Basic
 import Mathlib.GroupTheory.GroupAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.GroupAction.Prod
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Deligne torus conjugacy classes
@@ -67,6 +68,15 @@ theorem ofHom_eq_ofHom_iff {h h' : H ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S} :
     ofHom h = ofHom h' ↔
       ∃ g : HopfAlgebra.points (R := ℝ) (H := H) (CommAlgCat.of ℝ ℝ), g • h' = h := by
   rw [← mem_orbit_iff, orbit_ofHom, MulAction.mem_orbit_iff]
+
+/-- The stabilizer of a member of a conjugacy class is its stabilizer among all homomorphisms, that
+is, the centralizer of the homomorphism in the real points. -/
+@[simp]
+theorem stabilizer_orbit_coe {X : ConjugacyClass H} (h : X.orbit) :
+    MulAction.stabilizer (WithConv (H →ₐ[ℝ] ℝ)) h =
+      MulAction.stabilizer (WithConv (H →ₐ[ℝ] ℝ)) h.val :=
+  (MulAction.stabilizer_eq_of_injective Subtype.val Subtype.val_injective
+    fun _ ↦ MulAction.orbitRel.Quotient.orbit.coe_smul).symm
 
 /-- The full conjugacy class containing the composites with an algebraic group homomorphism. -/
 noncomputable def map (f : K ⟶ H) (X : ConjugacyClass H) : ConjugacyClass K :=
