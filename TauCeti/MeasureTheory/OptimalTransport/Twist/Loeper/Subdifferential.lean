@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.FrechetSubdifferential
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.Loeper.Sufficiency
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.FrechetSubdifferential.Danskin
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
@@ -58,8 +59,10 @@ to be `c`-convex with respect to `{x₀}` (survey, arXiv p. 40), while
   `x₀`;
 * `TauCeti.satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential` and
   `TauCeti.satisfiesLoeperMaximumPrinciple_of_convex_image_cSuperdifferential` — the converses;
-* `TauCeti.satisfiesWeakMTW_of_isPreconnected_cSuperdifferential` — if every `c`-subdifferential is
+* `IsOpen.satisfiesWeakMTW_of_isPreconnected_cSuperdifferential` — if every `c`-subdifferential is
   preconnected, then the cost satisfies A3w;
+* `IsOpen.exists_closedBall_not_isPreconnected_cSuperdifferential` — if the cost fails A3w, then for
+  the cost restricted to some closed ball of targets some `c`-subdifferential is not preconnected;
 * `TauCeti.satisfiesLoeperMaximumPrinciple_tfae` — Loeper's theorem, the survey's Theorem 4.6.
 
 ## References
@@ -345,6 +348,8 @@ end TopologicalTarget
 
 section Loeper
 
+open Metric
+
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {c : E × F → ℝ} {U : Set E} {V : Set F}
 
@@ -358,8 +363,8 @@ other.
 
 The source `U` must be open: the cost `c (x, y) = -⟪x, y⟫ + x₁² y₂² / 2` on `ℝ² × ℝ²` fails A3w at
 `x = 0`, while for `U = {0}` every `c`-subdifferential is `V` itself. -/
-theorem satisfiesWeakMTW_of_isPreconnected_cSuperdifferential [CompleteSpace E] (hU : IsOpen U)
-    (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
+theorem _root_.IsOpen.satisfiesWeakMTW_of_isPreconnected_cSuperdifferential [CompleteSpace E]
+    (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
     (hnd : ∀ x ∈ U, ∀ y ∈ interior V,
       (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
@@ -375,17 +380,58 @@ theorem satisfiesWeakMTW_of_isPreconnected_cSuperdifferential [CompleteSpace E] 
       DifferentiableAt ℝ (fun x' ↦ c (x', y)) x :=
     ((hc.comp (contDiffOn_id.prodMk contDiffOn_const) fun x' hx' ↦ ⟨hx', hy⟩).contDiffAt
       (hU.mem_nhds hx)).differentiableAt four_ne_zero
-  have hswap : ContDiffOn ℝ 4 (fun q : F × E ↦ c (q.2, q.1)) (V ×ˢ U) :=
-    hc.comp (contDiffOn_snd.prodMk contDiffOn_fst) fun q hq ↦ ⟨hq.2, hq.1⟩
-  have hcont (x : E) (hx : x ∈ U) : ContinuousOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V := by
-    intro y hy
-    simpa only [fderivWithin_of_isOpen hU hx] using
-      (ContDiffWithinAt.fderivWithin (m := 0) (f := fun (y : F) (x' : E) ↦ c (x', y))
-        (hswap (y, x) ⟨hy, hx⟩) contDiffWithinAt_const hU.uniqueDiffOn (by norm_num) hy
-          fun _ _ ↦ hx).continuousWithinAt
+  have hcont (x : E) (hx : x ∈ U) : ContinuousOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V :=
+    (ContDiffOn.fderiv_left (f := fun x y ↦ c (x, y)) (n := 0) hU
+      (hc.of_le (by norm_num))).continuousOn.comp
+        (continuous_const.prodMk continuous_id).continuousOn fun _ hy ↦ ⟨hx, hy⟩
   exact ((satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential hU hdiff hcont htw
     h).satisfiesWeakMTW hU (hc.mono (prod_mono_right interior_subset)) htw hnd).mtwTensor_nonneg
       hx hy hηξ
+
+/-- **Failure of A3w gives a disconnected `c`-subdifferential on a closed ball of targets.** Let
+`U` be an open subset of a real Banach space, `V` a subset of a real normed space, and `c` a cost of
+class `C⁴` on `U × interior V`, twisted on `V` and nondegenerate on `U × interior V`. If `c` fails
+A3w on `U × V`, there are a closed ball `Y ⊆ interior V` of positive radius and a real potential on
+`U` one of whose `c`-superdifferential sections, for the cost restricted to `U × Y`, is not
+preconnected. -/
+theorem _root_.IsOpen.exists_closedBall_not_isPreconnected_cSuperdifferential [CompleteSpace E]
+    (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U ×ˢ interior V))
+    (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
+    (hnd : ∀ x ∈ U, ∀ y ∈ interior V,
+      (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
+    (h : ¬SatisfiesWeakMTW c U V) :
+    ∃ y₀ : F, ∃ r > 0, closedBall y₀ r ⊆ interior V ∧ ∃ φ : E → ℝ, ∃ x₀ : U,
+      ¬IsPreconnected {y : closedBall y₀ r | (x₀, y) ∈ cSuperdifferential
+        (fun z : U × closedBall y₀ r ↦ c (z.1, z.2)) fun x : U ↦ (φ x : EReal)} := by
+  by_contra! hcon
+  refine h (satisfiesWeakMTW_iff.2 fun x hx y hy ξ η hηξ ↦ ?_)
+  obtain ⟨s, hs, hsV⟩ := Metric.isOpen_iff.1 isOpen_interior y hy
+  have hcs : ContDiffOn ℝ 4 c (U ×ˢ ball y s) := hc.mono (prod_mono_right hsV)
+  have htws (x : E) (hx : x ∈ U) : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) (ball y s) :=
+    (htw x hx).mono (hsV.trans interior_subset)
+  -- Any two points of a section over `ball y s` lie in the section over a smaller closed ball.
+  have hA3 : SatisfiesWeakMTW c U (ball y s) := by
+    refine hU.satisfiesWeakMTW_of_isPreconnected_cSuperdifferential hcs htws
+      (fun x hx y hy ↦ hnd x hx y (hsV (interior_subset hy))) fun _ _ _ φ _ x₀ ↦
+        isPreconnected_of_forall_pair fun a ha b hb ↦ ?_
+    obtain ⟨r, hr, hrs⟩ := exists_between (max_lt (mem_ball.1 a.property) (mem_ball.1 b.property))
+    have hY : closedBall y r ⊆ ball y s := closedBall_subset_ball hrs
+    have hpre := (hcon y r ((dist_nonneg.trans (le_max_left _ _)).trans_lt hr) (hY.trans hsV)
+      φ x₀).image _ (continuous_inclusion hY).continuousOn
+    simp only [mem_ofPred_eq, mk_mem_cSuperdifferential_coe_iff] at ha hb hpre ⊢
+    refine ⟨_, image_subset_iff.2 fun _ ↦ id, ?_, ?_, hpre⟩
+    · exact ⟨⟨a, ((le_max_left _ _).trans_lt hr).le⟩, ha, rfl⟩
+    · exact ⟨⟨b, ((le_max_right _ _).trans_lt hr).le⟩, hb, rfl⟩
+  -- The tensor at `(x, y)` is the same with respect to `ball y s` and to `V`.
+  obtain ⟨L, hL⟩ := hnd x hx y hy
+  have hO : IsOpen (U ×ˢ ball y s) := hU.prod isOpen_ball
+  have hD : ContDiffAt ℝ 1 (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y :=
+    ((ContDiffOn.fderiv_partial_of_isOpen (hcs.of_le (by norm_num)) hO).contDiffAt
+      (hO.mem_nhds ⟨hx, mem_ball_self hs⟩)).comp y (contDiffAt_const.prodMk contDiffAt_id)
+  have hyb : ball y s ∈ nhds y := ball_mem_nhds y hs
+  rw [← (htws x hx).mtwTensor_eq_of_mem_nhds hyb (htw x hx) (mem_interior_iff_mem_nhds.1 hy)
+    (hL ▸ hD.hasStrictFDerivAt_fderiv one_ne_zero)]
+  exact hA3.mtwTensor_nonneg hx (mem_interior_iff_mem_nhds.2 hyb) hηξ
 
 /-- **Loeper's theorem** (De Philippis–Figalli survey, Theorem 4.6, arXiv p. 38). Let `E` be a
 finite-dimensional real normed space, `F` a real normed space, `U ⊆ E` and `V ⊆ F` open, and `c` a
@@ -437,7 +483,7 @@ theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] (hU : IsO
       (differentiableAt_id.prodMk (differentiableAt_const y))
   have hderiv := (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hc₁)
     (hU.prod hV)).continuousOn
-  tfae_have 1 → 4 := fun h ↦ satisfiesWeakMTW_of_isPreconnected_cSuperdifferential hU hc htw
+  tfae_have 1 → 4 := fun h ↦ hU.satisfiesWeakMTW_of_isPreconnected_cSuperdifferential hc htw
     (fun x hx y hy ↦ hnd x hx y (interior_subset hy)) fun _ hKV _ _ hφ ↦
       h _ (hφ.of_comp_right (c := fun z : U × V ↦ c (z.1, z.2)) (Set.inclusion hKV))
   tfae_have 3 → 1 := fun h φ _ x₀ ↦

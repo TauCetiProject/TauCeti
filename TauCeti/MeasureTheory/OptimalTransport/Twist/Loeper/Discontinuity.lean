@@ -9,13 +9,11 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.MeasureTheory.OptimalTransport.Monge
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.MaTrudingerWang
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.MeasureTheory.OptimalTransport.Disconnected.CSuperdifferential.Smooth
 import TauCeti.MeasureTheory.OptimalTransport.Twist.Loeper.Subdifferential
 
 /-!
-# Failure of A3w yields discontinuous optimal maps
+# Failure of A3w yields smooth densities admitting no continuous optimal map
 
 Let `U` be an open set of source points and `V` a set of target points in finite-dimensional real
 inner product spaces, and let `c` be a cost of class `C⁴` on `U × interior V`, twisted on `V`,
@@ -25,12 +23,14 @@ the regularity of optimal transport maps. In the form of the De Philippis–Figa
 `c`-superdifferential is preconnected, then A3w holds (Theorem 4.6, (i) ⇒ (iv)), while a
 disconnected one yields smooth positive densities whose optimal map is discontinuous (Theorem 4.5).
 This file combines the two. If `c` fails A3w on `U × V`, there are a closed ball `Y ⊆ interior V`
-and smooth positive probability densities on `U` and `Y` between which no optimal transport map is
-continuous.
+and smooth positive probability densities on `U` and `Y` between which no Kantorovich-optimal
+transport map is continuous. The survey obtains the optimal map from a separate existence theorem;
+here its existence is neither assumed nor proved, so the conclusion is about every optimal map there
+may be.
 
 ## Main statements
 
-* `TauCeti.exists_contDiff_density_not_continuous_of_not_satisfiesWeakMTW` — failure of A3w yields
+* `IsOpen.exists_contDiff_density_not_continuous_of_not_satisfiesWeakMTW` — failure of A3w yields
   smooth positive probability densities between which no optimal transport map is continuous.
 
 ## References
@@ -48,56 +48,12 @@ open scoped ContDiff
 
 namespace TauCeti
 
-/-- If `c` fails A3w on `U × V`, there are a closed ball `Y ⊆ interior V` and a real potential on
-`U` one of whose `c`-superdifferential sections, for the cost restricted to `U × Y`, is not
-preconnected. -/
-private theorem exists_closedBall_not_isPreconnected_cSuperdifferential {E F : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {c : E × F → ℝ} {U : Set E} {V : Set F} (hU : IsOpen U)
-    (hc : ContDiffOn ℝ 4 c (U ×ˢ interior V))
-    (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
-    (hnd : ∀ x ∈ U, ∀ y ∈ interior V,
-      (fderiv ℝ (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y).IsInvertible)
-    (h : ¬SatisfiesWeakMTW c U V) :
-    ∃ y₀ : F, ∃ r > 0, closedBall y₀ r ⊆ interior V ∧ ∃ φ : E → ℝ, ∃ x₀ : U,
-      ¬IsPreconnected {y : closedBall y₀ r | (x₀, y) ∈ cSuperdifferential
-        (fun z : U × closedBall y₀ r ↦ c (z.1, z.2)) fun x : U ↦ (φ x : EReal)} := by
-  by_contra! hcon
-  refine h (satisfiesWeakMTW_iff.2 fun x hx y hy ξ η hηξ ↦ ?_)
-  obtain ⟨s, hs, hsV⟩ := Metric.isOpen_iff.1 isOpen_interior y hy
-  have hcs : ContDiffOn ℝ 4 c (U ×ˢ ball y s) := hc.mono (prod_mono_right hsV)
-  have htws (x : E) (hx : x ∈ U) : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) (ball y s) :=
-    (htw x hx).mono (hsV.trans interior_subset)
-  -- Any two points of a section over `ball y s` lie in the section over a smaller closed ball.
-  have hA3 : SatisfiesWeakMTW c U (ball y s) := by
-    refine satisfiesWeakMTW_of_isPreconnected_cSuperdifferential hU hcs htws
-      (fun x hx y hy ↦ hnd x hx y (hsV (interior_subset hy))) fun _ _ _ φ _ x₀ ↦
-        isPreconnected_of_forall_pair fun a ha b hb ↦ ?_
-    obtain ⟨r, hr, hrs⟩ := exists_between (max_lt (mem_ball.1 a.property) (mem_ball.1 b.property))
-    have hY : closedBall y r ⊆ ball y s := closedBall_subset_ball hrs
-    have hpre := (hcon y r ((dist_nonneg.trans (le_max_left _ _)).trans_lt hr) (hY.trans hsV)
-      φ x₀).image _ (continuous_inclusion hY).continuousOn
-    simp only [mem_ofPred_eq, mk_mem_cSuperdifferential_coe_iff] at ha hb hpre ⊢
-    refine ⟨_, image_subset_iff.2 fun _ ↦ id, ?_, ?_, hpre⟩
-    · exact ⟨⟨a, ((le_max_left _ _).trans_lt hr).le⟩, ha, rfl⟩
-    · exact ⟨⟨b, ((le_max_right _ _).trans_lt hr).le⟩, hb, rfl⟩
-  -- The tensor at `(x, y)` is the same with respect to `ball y s` and to `V`.
-  obtain ⟨L, hL⟩ := hnd x hx y hy
-  have hO : IsOpen (U ×ˢ ball y s) := hU.prod isOpen_ball
-  have hD : ContDiffAt ℝ 1 (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x) y :=
-    ((ContDiffOn.fderiv_partial_of_isOpen (hcs.of_le (by norm_num)) hO).contDiffAt
-      (hO.mem_nhds ⟨hx, mem_ball_self hs⟩)).comp y (contDiffAt_const.prodMk contDiffAt_id)
-  have hyb : ball y s ∈ nhds y := ball_mem_nhds y hs
-  rw [← mtwTensor_eq_of_mem_nhds (htws x hx) hyb (htw x hx) (mem_interior_iff_mem_nhds.1 hy)
-    (hL ▸ hD.hasStrictFDerivAt_fderiv one_ne_zero)]
-  exact hA3.mtwTensor_nonneg hx (mem_interior_iff_mem_nhds.2 hyb) hηξ
-
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {c : E × F → ℝ} {U : Set E}
   {V : Set F}
 
-/-- **Failure of A3w yields smooth densities with a discontinuous optimal map** (De
+/-- **Failure of A3w yields smooth densities admitting no continuous Kantorovich-optimal map** (De
 Philippis–Figalli survey, Theorems 4.5 and 4.6, p. 38). Let `U` be open and let `c` be a cost of
 class `C⁴` on `U × interior V`, twisted on `V`, nondegenerate on `U × interior V`, and bounded on
 `U × K` for every compact `K ⊆ interior V`. If `c` does not satisfy the weak Ma–Trudinger–Wang
@@ -112,7 +68,7 @@ but `U = {0}` carries no probability density. On the unit disc `U`, the cost
 `c (x, y) + 1 / (1 - ‖x‖²)` satisfies every other hypothesis; every transport map then has infinite
 cost, hence is optimal, and some transport maps are continuous. For the cost
 `c (x, y) - 1 / (1 - ‖x‖²)`, no constant `m` is admissible. -/
-theorem exists_contDiff_density_not_continuous_of_not_satisfiesWeakMTW (hU : IsOpen U)
+theorem _root_.IsOpen.exists_contDiff_density_not_continuous_of_not_satisfiesWeakMTW (hU : IsOpen U)
     (hc : ContDiffOn ℝ 4 c (U ×ˢ interior V))
     (hcb : ∀ K ⊆ interior V, IsCompact K → Bornology.IsBounded (c '' (U ×ˢ K)))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)
@@ -135,7 +91,7 @@ theorem exists_contDiff_density_not_continuous_of_not_satisfiesWeakMTW (hU : IsO
               fun y ↦ ENNReal.ofReal (g y)) T →
           ¬Continuous T := by
   obtain ⟨y₀, r, hr, hY, φ, x₀, hS⟩ :=
-    exists_closedBall_not_isPreconnected_cSuperdifferential hU hc htw hnd h
+    hU.exists_closedBall_not_isPreconnected_cSuperdifferential hc htw hnd h
   have hYK := isCompact_closedBall y₀ r
   have hYc : closedBall y₀ r ⊆ closure (interior (closedBall y₀ r)) :=
     (closure_ball y₀ hr.ne').ge.trans (closure_mono ball_subset_interior_closedBall)
@@ -145,6 +101,9 @@ theorem exists_contDiff_density_not_continuous_of_not_satisfiesWeakMTW (hU : IsO
   have hmem (z : U × closedBall y₀ r) : c (z.1, z.2) ∈ c '' (U ×ˢ closedBall y₀ r) :=
     mem_image_of_mem c ⟨z.1.property, z.2.property⟩
   have hm₀ (z : U × closedBall y₀ r) : m₀ ≤ c (z.1, z.2) := csInf_le hbdd (hmem z)
+  have hshift := cSuperdifferential_add_add (fun z : U × closedBall y₀ r ↦ c (z.1, z.2))
+    (fun _ ↦ 0) (fun _ ↦ -m₀) fun x : U ↦ (φ x : EReal)
+  simp only [add_zero, EReal.coe_zero, sub_zero, ← sub_eq_add_neg] at hshift
   obtain ⟨f, g, hf, hg, hfpos, hgpos, hμ, hν, hT⟩ :=
     exists_contDiff_density_not_continuous_of_not_isPreconnected hU hYK hYc
       (c := fun z : U × closedBall y₀ r ↦ c (z.1, z.2) - m₀) (φ := fun x : U ↦ (φ x : EReal))
@@ -153,14 +112,14 @@ theorem exists_contDiff_density_not_continuous_of_not_satisfiesWeakMTW (hU : IsO
           fun z ↦ ⟨z.1.property, hY z.2.property⟩).sub continuous_const)
       (fun z ↦ sub_nonneg.2 (hm₀ z))
       ⟨M - m₀, forall_mem_range.2 fun z ↦ sub_le_sub_right (hM (hmem z)) m₀⟩
-      (by simpa only [mk_mem_cSuperdifferential_coe_iff, sub_sub_eq_add_sub, add_sub_right_comm,
-        add_le_add_iff_right] using hS)
+      (by rwa [hshift])
   refine ⟨y₀, r, hr, hY, f, g, hf, hg, hfpos, hgpos, hμ, hν,
     ⟨m₀, fun x hx y hy ↦ hm₀ (⟨x, hx⟩, ⟨y, hy⟩)⟩, fun m hm T hopt ↦ hT T ?_⟩
   have hmm₀ : m ≤ m₀ := le_csInf ⟨_, hmem (x₀, ⟨y₀, mem_closedBall_self hr.le⟩)⟩
     (forall_mem_image.2 fun z hz ↦ hm z.1 hz.1 z.2 hz.2)
-  refine (isKantorovichOptimalTransportMap_add_split_iff (f := fun _ ↦ ENNReal.ofReal (m₀ - m))
-    (g := 0) aemeasurable_const aemeasurable_const (by simp) (by simp)).1 ?_
+  refine (AEMeasurable.isKantorovichOptimalTransportMap_add_split_iff
+    (f := fun _ ↦ ENNReal.ofReal (m₀ - m)) (g := 0) aemeasurable_const aemeasurable_const
+    (by simp) (by simp)).1 ?_
   convert hopt using 2 with z
   rw [Pi.zero_apply, add_zero, ← ENNReal.ofReal_add (sub_nonneg.2 (hm₀ z)) (sub_nonneg.2 hmm₀),
     sub_add_sub_cancel]

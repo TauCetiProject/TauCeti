@@ -66,9 +66,9 @@ respect to the target for the swapped cost `fun z ↦ c z.swap`.
 * `TauCeti.hasStrictFDerivAt_cExp` and `ContDiffAt.hasStrictFDerivAt_cExp` — the derivative of
   the `c`-exponential of a twisted nondegenerate cost is minus the inverse of the mixed derivative,
   when the momentum map is strictly differentiable, respectively when the cost is `C²`;
-* `TauCeti.cExp_eventuallyEq_of_mem_nhds` — near the momentum of a point `y` where the cost is
-  nondegenerate, the `c`-exponential is the same for all neighbourhoods `V` of `y` on which the
-  cost is twisted;
+* `Set.InjOn.cExp_eventuallyEq_of_mem_nhds` — near the momentum of a point `y` where the momentum
+  map is strictly differentiable with invertible derivative, the `c`-exponential is the same for all
+  neighbourhoods `V` of `y` on which the cost is twisted;
 * `TauCeti.contDiffAt_cExp` and `ContDiffAt.eventually_cExp_mem_and_neg_fderiv_cExp` — the
   `c`-exponential of a `C^(n + 1)` (`n ≠ 0`) twisted nondegenerate cost is `C^n` jointly in the
   source point and the momentum, and inverts the momentum map nearby;
@@ -329,7 +329,7 @@ theorem _root_.ContDiffAt.hasStrictFDerivAt_cExp (hc : ContDiffAt ℝ 2 c (x, y)
 map `y' ↦ Dₓ c (x, y')` is strictly differentiable at `y`, with derivative an isomorphism `L`. Then
 the `c`-exponentials with respect to `V` and to `V'` agree near the momentum `-Dₓ c (x, y)` of
 `y`. -/
-theorem cExp_eventuallyEq_of_mem_nhds {V' : Set F}
+theorem _root_.Set.InjOn.cExp_eventuallyEq_of_mem_nhds {V' : Set F}
     (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V) (hV : V ∈ 𝓝 y)
     (htw' : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V') (hV' : V' ∈ 𝓝 y)
     {L : F ≃L[ℝ] StrongDual ℝ E}
