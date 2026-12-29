@@ -7,21 +7,19 @@ module
 
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.RingTheory.Nilpotent.Defs
-public import TauCeti.Algebra.Order.UpperLower
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift.Basic
-import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.Algebra.Ring.Commutator
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
-# Weight shifts in an ordered group
+# Weight shifts and matrix inversion
 
-Let `w : n → M` give a weight in an ordered group to each index. For a set `S` of positive elements
-a matrix which shifts the weight into `S` (`Matrix.HasWeightShift`) is nilpotent, and if `S` is
-moreover an upper set, `g⁻¹ - 1` shifts the weight into `S` whenever `g - 1` does.
+Let `w : n → M` give a weight in an additive group to each index. If the set `S` of allowed
+shifts is closed under addition and excludes zero, a matrix with shifts in `S` is nilpotent.
+In particular, `g⁻¹ - 1` has shifts in `S` whenever `g - 1` does.
 
 ## Main results
 
@@ -30,6 +28,7 @@ moreover an upper set, `g⁻¹ - 1` shifts the weight into `S` whenever `g - 1` 
   characterize block unitriangularity.
 * `Matrix.HasWeightShift.isNilpotent` and `Matrix.HasWeightShift.isNilpotent_of_addLeftStrictMono`:
   a matrix with positive shifts is nilpotent under right strict or left order invariance.
+* `Matrix.HasWeightShift.isNilpotent_of_zero_notMem`: nilpotency without an order on the weights.
 * `Matrix.HasWeightShift.units_inv_sub_one`: passage to the inverse.
 * `Matrix.HasWeightShift.commutator_sub_one`: the weight shifts of a commutator.
 
@@ -66,18 +65,13 @@ theorem hasWeightShift_Ioi_zero_iff_blockUnitriangular [AddGroupWithOne R] [Deci
   exact ⟨fun h i j hij ↦ by_contra fun hne ↦ (h i j hne).not_ge hij,
     fun h i j hne ↦ lt_of_not_ge fun hle ↦ hne (h i j hle)⟩
 
-section Ordered
+section Shifts
 
 variable [DecidableEq n]
 
 section AddGroup
 
 variable [AddGroup M]
-
-/-- If `X - 1` shifts into a set containing zero, so does `X`. -/
-theorem HasWeightShift.of_sub_one [AddGroupWithOne R] {X : Matrix n n R}
-    (hX : HasWeightShift w S (X - 1)) (h0 : (0 : M) ∈ S) : HasWeightShift w S X :=
-  sub_add_cancel X 1 ▸ hX.add (hasWeightShift_one w h0)
 
 variable [Fintype n]
 
@@ -88,6 +82,8 @@ theorem HasWeightShift.mul_sub_one [Ring R] {X Y : Matrix n n R}
     HasWeightShift w S (X * Y - 1) := by
   rw [TauCeti.mul_sub_one_eq_add_add_mul]
   exact (hX.add hY).add ((hX.mul hY).mono hS)
+
+section Ordered
 
 variable [Preorder M]
 
@@ -104,51 +100,84 @@ theorem HasWeightShift.isNilpotent_of_addLeftStrictMono [AddLeftStrictMono M] [S
     (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
   -- The negated weights increase along every nonzero entry.
   refine isNilpotent_of_weight_lt (fun i ↦ -w i) fun i j h ↦ ?_
-  have hlt : w i + -w i < w i + -w j := by
-    rw [add_neg_cancel, ← sub_eq_add_neg]
-    exact hS (hasWeightShift_iff.mp hX i j h)
-  exact (add_lt_add_iff_left (w i)).mp hlt
+  rw [neg_lt_iff_pos_add', ← sub_eq_add_neg]
+  exact hS (hasWeightShift_iff.mp hX i j h)
+
+end Ordered
+
+end AddGroup
+
+variable [AddGroup M] [Fintype n]
+
+/-- A matrix with shifts in an additively closed set excluding zero is nilpotent. -/
+theorem HasWeightShift.isNilpotent_of_zero_notMem [Semiring R] {X : Matrix n n R}
+    (hX : HasWeightShift w S X) (hS : S + S ⊆ S) (h0 : 0 ∉ S) : IsNilpotent X := by
+  classical
+  -- Along a nonzero entry the set of possible predecessors grows strictly.
+  let pred (j : n) := Finset.univ.filter fun i ↦ w i - w j ∈ S
+  refine isNilpotent_of_weight_lt (fun j ↦ (pred j).card) fun i j h ↦ ?_
+  have hij := hasWeightShift_iff.mp hX i j h
+  refine Finset.card_lt_card ⟨?_, ?_⟩
+  · intro k hk
+    have hki := (Finset.mem_filter.mp hk).2
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hS ⟨_, hki, _, hij, sub_add_sub_cancel _ _ _⟩⟩
+  · intro hji
+    have hi := hji (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hij⟩)
+    exact h0 (sub_self (w i) ▸ (Finset.mem_filter.mp hi).2)
 
 variable [Ring R]
 
-/-- If `g - 1` shifts the weight into an upper set of positive elements, so does `g⁻¹ - 1`. -/
-theorem HasWeightShift.units_inv_sub_one [AddLeftMono M] {g : (Matrix n n R)ˣ}
-    (hg : HasWeightShift w S ((g : Matrix n n R) - 1)) (hS : IsUpperSet S)
-    (h0 : S ⊆ Set.Ioi 0) : HasWeightShift w S (((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1) := by
-  have hI : S ⊆ Set.Ici 0 := h0.trans Set.Ioi_subset_Ici_self
+/-- If `g - 1` shifts the weight into an additively closed set excluding zero, so does `g⁻¹ - 1`. -/
+theorem HasWeightShift.units_inv_sub_one {g : (Matrix n n R)ˣ}
+    (hg : HasWeightShift w S ((g : Matrix n n R) - 1)) (hS : S + S ⊆ S)
+    (h0 : 0 ∉ S) : HasWeightShift w S (((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1) := by
   set X : Matrix n n R := (g : Matrix n n R) - 1 with hX
-  let : AddLeftStrictMono M := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).lt_iff_lt.mpr h⟩
-  obtain ⟨N, hN⟩ := (hg.isNilpotent_of_addLeftStrictMono h0).neg
-  have hsum : HasWeightShift w (Set.Ici 0) (∑ k ∈ Finset.range N, (-X) ^ k) :=
-    HasWeightShift.sum fun k _ ↦ (hg.neg.mono hI).pow Set.self_mem_Ici
-      ((IsUpperSet.Ici 0).add_subset_of_subset_Ici subset_rfl) k
+  obtain ⟨N, hN⟩ := (hg.isNilpotent_of_zero_notMem hS h0).neg
   have hinv : ((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) = ∑ k ∈ Finset.range N, (-X) ^ k := by
     refine Units.inv_eq_of_mul_eq_one_right ?_
     have h := mul_neg_geom_sum (-X) N
     rwa [hN, sub_zero, sub_neg_eq_add, hX, add_sub_cancel] at h
-  have : ((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1 =
+  have heq : ((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1 =
       -X * ((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) := by
     rw [hX, neg_sub, sub_mul, one_mul, Units.mul_inv]
-  rw [this, hinv]
-  exact (hg.neg.mul hsum).mono (hS.add_subset_of_subset_Ici subset_rfl)
+  rw [heq, hinv, Finset.mul_sum]
+  have hpow (k : ℕ) : HasWeightShift w S (-X * (-X) ^ k) := by
+    induction k with
+    | zero =>
+      rw [pow_zero, mul_one]
+      exact hg.neg
+    | succ k ih =>
+      rw [pow_succ, ← mul_assoc]
+      exact (ih.mul hg.neg).mono hS
+  exact HasWeightShift.sum fun k _ ↦ hpow k
 
-end AddGroup
+end Shifts
 
-variable [Fintype n] [AddCommGroup M] [Preorder M] [IsOrderedAddMonoid M] [Ring R]
+variable [Fintype n] [DecidableEq n] [AddCommGroup M] [Ring R]
 
-/-- Let `T` be an upper set. If `g - 1` and `h - 1` shift the weight into `S` and `T`, and `g⁻¹` and
-`h⁻¹` have nonnegative weight shifts, then `⁅g, h⁆ - 1` shifts the weight into `S + T`. -/
+/-- If both increments and their inverse increments shift into the respective additively closed
+sets `S` and `T`, the commutator minus one shifts into `S + T`. -/
 theorem HasWeightShift.commutator_sub_one {g h : (Matrix n n R)ˣ}
     (hg : HasWeightShift w S ((g : Matrix n n R) - 1))
-    (hh : HasWeightShift w T ((h : Matrix n n R) - 1)) (hT : IsUpperSet T)
-    (hg' : HasWeightShift w (Set.Ici 0) ((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R))
-    (hh' : HasWeightShift w (Set.Ici 0) ((h⁻¹ : (Matrix n n R)ˣ) : Matrix n n R)) :
+    (hh : HasWeightShift w T ((h : Matrix n n R) - 1)) (hS : S + S ⊆ S) (hT : T + T ⊆ T)
+    (hg' : HasWeightShift w S (((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1))
+    (hh' : HasWeightShift w T (((h⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1)) :
     HasWeightShift w (S + T) (((⁅g, h⁆ : (Matrix n n R)ˣ) : Matrix n n R) - 1) := by
-  have hST : IsUpperSet (S + T) := hT.add_left
-  have habs := hST.add_subset_of_subset_Ici (T := Set.Ici (0 : M)) subset_rfl
   rw [Units.val_commutatorElement_sub_one_eq_mul_sub_mul]
-  exact ((((hg.mul hh).sub (add_comm T S ▸ hh.mul hg)).mul hg').mono habs |>.mul hh').mono habs
-
-end Ordered
+  have hgs : S + T + S ⊆ S + T := by
+    rw [add_right_comm]
+    exact Set.add_subset_add_right hS
+  have hht : S + T + T ⊆ S + T := by
+    rw [add_assoc]
+    exact Set.add_subset_add_left hT
+  have hcomm := (hg.mul hh).sub (add_comm T S ▸ hh.mul hg)
+  have hleft := (hcomm.mul hg').mono hgs
+  rw [mul_sub, mul_one] at hleft
+  have hprod := hleft.add hcomm
+  rw [sub_add_cancel] at hprod
+  have hright := (hprod.mul hh').mono hht
+  rw [mul_sub, mul_one] at hright
+  have hfinal := hright.add hprod
+  rwa [sub_add_cancel] at hfinal
 
 end Matrix

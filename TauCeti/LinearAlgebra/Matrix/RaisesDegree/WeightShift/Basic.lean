@@ -28,6 +28,7 @@ The results for an ordered group of weights are in
 ## Main definitions and results
 
 * `Matrix.HasWeightShift`: the support condition.
+* `Matrix.HasWeightShift.of_sub_one`: adding the identity when zero is an allowed shift.
 * `Matrix.HasWeightShift.mul`: the weight shifts add under multiplication.
 * `Matrix.HasWeightShift.mem_add_of_mulVec_ne_zero`: the action on vectors with supported weights.
 
@@ -115,6 +116,11 @@ theorem hasWeightShift_one [DecidableEq n] [Zero R] [One R] (hS : (0 : M) ∈ S)
     HasWeightShift w S (1 : Matrix n n R) := by
   intro i j h
   rwa [Matrix.eq_of_one_apply_ne_zero (g := w) i j h, sub_self]
+
+/-- If `X - 1` shifts into a set containing zero, so does `X`. -/
+theorem HasWeightShift.of_sub_one [DecidableEq n] [AddGroupWithOne R] {X : Matrix n n R}
+    (hX : HasWeightShift w S (X - 1)) (h0 : (0 : M) ∈ S) : HasWeightShift w S X :=
+  sub_add_cancel X 1 ▸ hX.add (hasWeightShift_one w h0)
 
 /-- Products add the weight shifts. -/
 theorem HasWeightShift.mul [Fintype n] [NonUnitalNonAssocSemiring R] {X Y : Matrix n n R}

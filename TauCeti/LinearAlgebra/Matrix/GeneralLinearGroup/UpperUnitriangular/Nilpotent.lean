@@ -102,14 +102,16 @@ theorem mem_superdiagonalSubgroup_iff_vanishesBelow (r : ℕ)
     g ∈ superdiagonalSubgroup (R := R) r ↔
       VanishesBelow r
         (((g : Matrix.GeneralLinearGroup (Fin n) R) : Matrix (Fin n) (Fin n) R) - 1) := by
-  rw [superdiagonalSubgroup, Subgroup.mem_comap, mem_weightShiftSubgroup,
-    ← vanishesBelow_iff_hasWeightShift, ← vanishesBelow_iff_hasWeightShift]
+  rw [superdiagonalSubgroup, Subgroup.mem_comap, Subgroup.subtype_apply, mem_weightShiftSubgroup]
+  rw [← vanishesBelow_iff_hasWeightShift, ← vanishesBelow_iff_hasWeightShift]
   -- for `r = 0` the condition on `g⁻¹` holds in `U_n`, and for `r > 0` it follows from that on `g`
   refine and_iff_left_of_imp fun hg ↦ ?_
   obtain rfl | hr := r.eq_zero_or_pos
-  · exact (vanishesBelow_one_sub_one g⁻¹).mono zero_le_one
-  · exact (hg.hasWeightShift.units_inv_sub_one (IsUpperSet.Ici _)
-      (Set.Ici_subset_Ioi.2 (Int.natCast_pos.2 hr))).vanishesBelow
+  · rw [← Subgroup.coe_inv]
+    exact (vanishesBelow_one_sub_one g⁻¹).mono zero_le_one
+  · exact (hg.hasWeightShift.units_inv_sub_one
+      ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))
+      (Int.natCast_pos.2 hr).not_ge).vanishesBelow
 
 /-- Membership in `U^r` means that the matrix differs from the identity only on the `r`-th and
 higher superdiagonals. -/
@@ -166,8 +168,9 @@ theorem commutator_superdiagonalSubgroup_le (r s : ℕ) :
   rw [Subgroup.map_commutator]
   refine (Subgroup.commutator_mono (Subgroup.map_comap_le _ _) (Subgroup.map_comap_le _ _)).trans ?_
   exact (commutator_weightShiftSubgroup_le (w := fun i : Fin n ↦ -(i : ℤ)) (R := R)
-    (IsUpperSet.Ici (r : ℤ)) (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r))
-    (IsUpperSet.Ici (s : ℤ)) (Set.Ici_subset_Ici.2 (Int.natCast_nonneg s))).trans <|
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 (Int.natCast_nonneg r)))
+    ((IsUpperSet.Ici _).add_subset_of_subset_Ici
+      (Set.Ici_subset_Ici.2 (Int.natCast_nonneg s)))).trans <|
     weightShiftSubgroup_mono <|
     Nat.cast_add (R := ℤ) r s ▸ Set.Ici_add_Ici_subset _ _
 

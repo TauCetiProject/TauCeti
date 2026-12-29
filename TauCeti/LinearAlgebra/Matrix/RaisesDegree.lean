@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.LDU
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import TauCeti.Algebra.Order.UpperLower
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import Mathlib.Order.SuccPred.Int
 import Mathlib.RingTheory.Nilpotent.Basic
@@ -352,8 +353,9 @@ theorem RaisesDegree.inv_sub_one [CommRing A] [Fintype η] [DecidableEq η]
   have hunit : IsUnit X := X.isUnit_iff_isUnit_det.mpr (hX.det_eq_one_of_sub_one hd' ▸ isUnit_one)
   obtain ⟨u, rfl⟩ := hunit
   rw [← coe_units_inv]
-  exact (hX.hasWeightShift.units_inv_sub_one (IsUpperSet.Ici d)
-    (Set.Ici_subset_Ioi.2 hd')).raisesDegree
+  exact (hX.hasWeightShift.units_inv_sub_one
+    ((IsUpperSet.Ici d).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 hd'.le))
+    hd'.not_ge).raisesDegree
 
 /-- If `X - 1` raises the degree `deg` by at least `d`, then `Xᵀ - 1` raises the opposite degree
 `-deg` by at least `d`. -/
@@ -398,10 +400,12 @@ theorem RaisesDegree.commutator_sub_one [CommRing A] [Fintype η] [DecidableEq �
     RaisesDegree deg (d + d') (X * Y * X⁻¹ * Y⁻¹ - 1) := by
   obtain ⟨u, rfl⟩ := X.isUnit_iff_isUnit_det.mpr (hX.det_eq_one_of_sub_one hd ▸ isUnit_one)
   obtain ⟨v, rfl⟩ := Y.isUnit_iff_isUnit_det.mpr (hY.det_eq_one_of_sub_one hd' ▸ isUnit_one)
-  have hu := (hX.inv_sub_one hd.le).mono hd.le |>.of_sub_one.hasWeightShift
-  have hv := (hY.inv_sub_one hd'.le).mono hd'.le |>.of_sub_one.hasWeightShift
+  have hu := (hX.inv_sub_one hd.le).hasWeightShift
+  have hv := (hY.inv_sub_one hd'.le).hasWeightShift
   rw [← coe_units_inv] at hu hv
-  have h := hX.hasWeightShift.commutator_sub_one hY.hasWeightShift (IsUpperSet.Ici d') hu hv
+  have h := hX.hasWeightShift.commutator_sub_one hY.hasWeightShift
+    ((IsUpperSet.Ici d).add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 hd.le))
+    ((IsUpperSet.Ici d').add_subset_of_subset_Ici (Set.Ici_subset_Ici.2 hd'.le)) hu hv
   simpa only [commutatorElement_def, Units.val_mul, coe_units_inv] using
     (h.mono (Set.Ici_add_Ici_subset d d')).raisesDegree
 
