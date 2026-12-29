@@ -136,10 +136,9 @@ private theorem nsmul_solutionCoeff_succ (A : Matrix m m R⟦X⟧) (B : Matrix n
 theorem exists_map_derivative_eq_mul_sub_mul (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧)
     (Y₀ : Matrix n m R) :
     ∃ Y : Matrix n m R⟦X⟧, Y.map d⁄dX = Y * A - B * Y ∧ Y.map constantCoeff = Y₀ := by
-  set Y : Matrix n m R⟦X⟧ := of fun i j ↦ mk fun k ↦ solutionCoeff A B Y₀ k i j
-  have hY (k : ℕ) : Y.map (coeff k) = solutionCoeff A B Y₀ k := by
-    ext i j
-    simp [Y]
+  let Y := matrixOfCoefficients (solutionCoeff A B Y₀)
+  have hY (k : ℕ) : Y.map (coeff k) = solutionCoeff A B Y₀ k :=
+    map_coeff_matrixOfCoefficients _ k
   refine ⟨Y, matrix_ext fun k ↦ ?_, by rw [← coeff_zero_eq_constantCoeff, hY 0, solutionCoeff]⟩
   rw [map_coeff_map_derivative, map_coeff_mul_sub_mul, hY, nsmul_solutionCoeff_succ]
   simp only [hY]

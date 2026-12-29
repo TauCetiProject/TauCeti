@@ -66,7 +66,7 @@ open Polynomial
 
 /-- If a polynomial annihilates one of two commuting endomorphisms and is surjective
 at the other, their difference is surjective. -/
-theorem Commute.surjective_sub_of_aeval {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+theorem Commute.surjective_sub_of_aeval {R M : Type*} [CommSemiring R] [AddCommGroup M] [Module R M]
     {L S : Module.End R M} {p : R[X]} (hc : Commute L S) (hS : aeval S p = 0)
     (hL : Function.Surjective (aeval L p)) : Function.Surjective (L - S) := by
   obtain ⟨G, hG⟩ := hc.sub_dvd_aeval_sub_aeval p

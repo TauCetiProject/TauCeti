@@ -44,7 +44,7 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 
 * `TauCeti.IsFormalGauge r A B T`: `X^(r+1) T′ = A T - T B`, with the entrywise derivative
   `Matrix.formalDeriv`. The two systems can have different sizes.
-* `TauCeti.leadingBlock A p a`: the diagonal block of `A(0)` with label `a`.
+* `A.constantCoeffBlock p a`: the diagonal block of `A(0)` with label `a`.
 
 ## Main results
 
@@ -200,24 +200,21 @@ variable {ι κ R : Type*}
 
 /-- The leading block of `A` at the label `a` of a partition `p` of the indices: the constant
 terms of the entries with both indices labelled `a`. -/
-def leadingBlock [Semiring R] (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ) :
+def _root_.Matrix.constantCoeffBlock [Semiring R] (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ) :
     Matrix {i // p i = a} {i // p i = a} R :=
-  (A.map constantCoeff).submatrix Subtype.val Subtype.val
-
-/-- The leading block is a submatrix of the constant term. -/
-theorem leadingBlock_def [Semiring R] (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ) :
-    leadingBlock A p a = (A.map constantCoeff).submatrix Subtype.val Subtype.val :=
-  (rfl)
+  (A.map constantCoeff).toSquareBlock p a
 
 /-- The leading block is the diagonal block of the constant term. -/
-theorem leadingBlock_eq_toSquareBlock [Semiring R] (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ) :
-    leadingBlock A p a = (A.map constantCoeff).toSquareBlock p a :=
+theorem _root_.Matrix.constantCoeffBlock_eq_toSquareBlock [Semiring R]
+    (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ) :
+    A.constantCoeffBlock p a = (A.map constantCoeff).toSquareBlock p a :=
   (rfl)
 
 /-- The entries of the leading block are the constant terms of the entries of `A`. -/
 @[simp]
-theorem leadingBlock_apply [Semiring R] (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ)
-    (i j : {i // p i = a}) : leadingBlock A p a i j = constantCoeff (A i j) :=
+theorem _root_.Matrix.constantCoeffBlock_apply [Semiring R]
+    (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (a : κ)
+    (i j : {i // p i = a}) : A.constantCoeffBlock p a i j = constantCoeff (A i j) :=
   (rfl)
 
 end LeadingBlock
@@ -306,8 +303,8 @@ private theorem existsUnique_splittingStep [DecidableEq κ] {r : ℕ} (hr : r �
     {A : Matrix ι ι R⟦X⟧}
     (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
     (hspec : Pairwise fun a b ↦
-      IsCoprime (leadingBlock A p a).charpoly
-        (leadingBlock A p b).charpoly)
+      IsCoprime (A.constantCoeffBlock p a).charpoly
+        (A.constantCoeffBlock p b).charpoly)
     (k : ℕ) (s : ℕ → Matrix ι ι R × Matrix ι ι R)
     (hs : ∀ j < k, SplittingStep r A p j s (s j)) :
     ∃! x, SplittingStep r A p k s x := by
@@ -346,8 +343,8 @@ block-off-diagonal, `B` block diagonal, and `X^(r+1) T′ = A T - T B`. -/
 theorem existsUnique_formalBlockSplitting [DecidableEq κ] {r : ℕ} (hr : r ≠ 0)
     (A : Matrix ι ι R⟦X⟧) (p : ι → κ) (hblock : ∀ i j, p i ≠ p j → constantCoeff (A i j) = 0)
     (hspec : Pairwise fun a b ↦
-      IsCoprime (leadingBlock A p a).charpoly
-        (leadingBlock A p b).charpoly) :
+      IsCoprime (A.constantCoeffBlock p a).charpoly
+        (A.constantCoeffBlock p b).charpoly) :
     ∃! TB : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧,
       TB.1.map constantCoeff = 1 ∧
       (∀ i j, p i = p j → ∀ n ≠ 0, coeff n (TB.1 i j) = 0) ∧

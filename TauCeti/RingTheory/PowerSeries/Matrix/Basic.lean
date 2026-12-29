@@ -29,10 +29,11 @@ of completed chains: such a map is bijective exactly when its reduction modulo `
 * `PowerSeries.matrix_ext`: two matrices of power series with the same coefficient matrices are
   equal.
 * `PowerSeries.map_coeff_matrix_mul`: the coefficients of a product of matrices of power series.
-* `PowerSeries.map_coeff_matrix_mul_of_forall_lt_right`,
-  `PowerSeries.map_coeff_matrix_mul_of_forall_lt_left`: the lowest possibly nonzero coefficient of
-  a product with a factor whose coefficients vanish in degrees below `k`.
-* `PowerSeries.map_coeff_X_pow_smul_map_C`: the coefficients of `X ^ k` times a matrix of
+* `Matrix.map_coeff_matrix_mul_of_forall_lt` and its specializations
+  `Matrix.map_coeff_matrix_mul_of_forall_lt_right` and
+  `Matrix.map_coeff_matrix_mul_of_forall_lt_left`: the lowest possibly nonzero coefficient of
+  a product given lower bounds on the orders of the factors.
+* `Matrix.map_coeff_X_pow_smul_map_C`: the coefficients of `X ^ k` times a matrix of
   constants.
 * `PowerSeries.finite_of_map_coeff_mul_eq_one`: over a semiring with the strong rank
   condition, an identity coefficient in a product through a finite index type forces the outer
@@ -96,31 +97,38 @@ theorem map_coeff_matrix_mul [Fintype m] (M : Matrix l m R⟦X⟧) (N : Matrix m
   simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, coeff_mul, Matrix.sum_apply]
   exact Finset.sum_comm
 
-/-- If the coefficient matrices of `N` vanish in degrees below `k`, the `k`-th coefficient matrix
-of `M * N` is the constant coefficient matrix of `M` times the `k`-th one of `N`. -/
-theorem map_coeff_matrix_mul_of_forall_lt_right [Fintype m] (M : Matrix l m R⟦X⟧)
-    {N : Matrix m n R⟦X⟧} {k : ℕ} (hN : ∀ j < k, N.map (coeff j) = 0) :
-    (M * N).map (coeff k) = M.map constantCoeff * N.map (coeff k) := by
-  rw [map_coeff_matrix_mul, Finset.sum_eq_single_of_mem (0, k) (mem_antidiagonal.2 (zero_add k)),
-    coeff_zero_eq_constantCoeff]
+/-- If the coefficients of the factors vanish below degrees `a` and `b`, only the product of
+their degree `a` and degree `b` coefficients contributes in degree `a + b`. -/
+theorem _root_.Matrix.map_coeff_matrix_mul_of_forall_lt [Fintype m]
+    (M : Matrix l m R⟦X⟧) (N : Matrix m n R⟦X⟧) {a b : ℕ}
+    (hM : ∀ i < a, M.map (coeff i) = 0) (hN : ∀ j < b, N.map (coeff j) = 0) :
+    (M * N).map (coeff (a + b)) = M.map (coeff a) * N.map (coeff b) := by
+  rw [map_coeff_matrix_mul, Finset.sum_eq_single_of_mem (a, b) (mem_antidiagonal.2 rfl)]
   rintro ⟨i, j⟩ hij hne
   rw [mem_antidiagonal] at hij
-  rw [hN j (by grind), Matrix.mul_zero]
+  by_cases hi : i < a
+  · rw [hM i hi, Matrix.zero_mul]
+  · rw [hN j (by grind), Matrix.mul_zero]
+
+/-- If the coefficient matrices of `N` vanish in degrees below `k`, the `k`-th coefficient matrix
+of `M * N` is the constant coefficient matrix of `M` times the `k`-th one of `N`. -/
+theorem _root_.Matrix.map_coeff_matrix_mul_of_forall_lt_right [Fintype m]
+    (M : Matrix l m R⟦X⟧) {N : Matrix m n R⟦X⟧} {k : ℕ} (hN : ∀ j < k, N.map (coeff j) = 0) :
+    (M * N).map (coeff k) = M.map constantCoeff * N.map (coeff k) := by
+  simpa only [zero_add, coeff_zero_eq_constantCoeff] using
+    M.map_coeff_matrix_mul_of_forall_lt N (a := 0) (by simp) hN
 
 /-- If the coefficient matrices of `M` vanish in degrees below `k`, the `k`-th coefficient matrix
 of `M * N` is the `k`-th coefficient matrix of `M` times the constant one of `N`. -/
-theorem map_coeff_matrix_mul_of_forall_lt_left [Fintype m] {M : Matrix l m R⟦X⟧}
-    (N : Matrix m n R⟦X⟧) {k : ℕ} (hM : ∀ j < k, M.map (coeff j) = 0) :
+theorem _root_.Matrix.map_coeff_matrix_mul_of_forall_lt_left [Fintype m]
+    {M : Matrix l m R⟦X⟧} (N : Matrix m n R⟦X⟧) {k : ℕ} (hM : ∀ j < k, M.map (coeff j) = 0) :
     (M * N).map (coeff k) = M.map (coeff k) * N.map constantCoeff := by
-  rw [map_coeff_matrix_mul, Finset.sum_eq_single_of_mem (k, 0) (mem_antidiagonal.2 (add_zero k)),
-    coeff_zero_eq_constantCoeff]
-  rintro ⟨i, j⟩ hij hne
-  rw [mem_antidiagonal] at hij
-  rw [hM i (by grind), Matrix.zero_mul]
+  simpa only [add_zero, coeff_zero_eq_constantCoeff] using
+    M.map_coeff_matrix_mul_of_forall_lt N (b := 0) hM (by simp)
 
 /-- The coefficient matrices of `X ^ k • M.map C` for a matrix `M` of constants: `M` in degree `k`
 and `0` in every other degree. -/
-theorem map_coeff_X_pow_smul_map_C (M : Matrix m n R) (j k : ℕ) :
+theorem _root_.Matrix.map_coeff_X_pow_smul_map_C (M : Matrix m n R) (j k : ℕ) :
     ((X ^ k : R⟦X⟧) • M.map C).map (coeff j) = if j = k then M else 0 := by
   ext a b
   split_ifs with h <;> simp [h]

@@ -226,7 +226,7 @@ private theorem exists_formalNormalForm [Algebra ℚ R] (hr : r ≠ 0) (A : Matr
       IsFormalGauge r A (normalFormMatrix TΛ.2) TΛ.1 := by
   obtain ⟨⟨T₁, b⟩, hT₁, -, hb, hg⟩ := (existsUnique_formalBlockSplitting hr A id hdiag
     fun i j hij ↦ by
-      simp only [leadingBlock_eq_toSquareBlock, charpoly_toSquareBlock_id, map_apply]
+      simp only [constantCoeffBlock_eq_toSquareBlock, charpoly_toSquareBlock_id, map_apply]
       exact Polynomial.isCoprime_X_sub_C_of_isUnit_sub (hunit hij)).exists
   have hb' : b = diagonal fun i ↦ b i i := by
     refine Matrix.ext fun i j ↦ ?_
@@ -320,10 +320,9 @@ theorem existsUnique_formalNormalForm_of_conj [Algebra ℚ R] (hr : r ≠ 0) (A 
   have hQ₀' : ((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧).map constantCoeff = ↑P⁻¹ := by rw [hQ', hC]
   set A' : Matrix ι ι R⟦X⟧ := ((Q⁻¹ : GL ι R⟦X⟧) : Matrix ι ι R⟦X⟧) * A * Q
   have hgauge : IsFormalGauge r A A' Q := by
-    have hd : (Q : Matrix ι ι R⟦X⟧).map d⁄dX = 0 := by
-      ext
-      simp [Q]
-    rw [isFormalGauge_iff, formalDeriv_def, hd, smul_zero, eq_comm, sub_eq_zero]
+    have hd : (Q : Matrix ι ι R⟦X⟧).formalDeriv = 0 := by
+      rw [hQ, Matrix.formalDeriv_map_C]
+    rw [isFormalGauge_iff, hd, smul_zero, eq_comm, sub_eq_zero]
     simp only [A', Matrix.mul_assoc, Units.mul_inv_cancel_left]
   have hA' : A'.map constantCoeff = diagonal D := by
     simp only [A', Matrix.map_mul, hQ₀, hQ₀', hA, Matrix.mul_assoc, Units.inv_mul_cancel_left,
