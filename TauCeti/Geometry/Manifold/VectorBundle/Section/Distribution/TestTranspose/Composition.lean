@@ -146,8 +146,7 @@ theorem extendCompactlySupportedBundleDistribution_comp_left
       R.extendBundleDistributionCLM (A.extendCompactlySupportedBundleDistribution T) := by
   obtain ⟨g, hg, hg1⟩ := (BundleTest.mem_compactlySupportedDual.1
     T.property).exists_contMDiffMap_one_nhds_hasCompactSupport J
-  have h := (hA.choose_spec.isTestDensityTranspose_testDensityTranspose.comp_left
-    (S := R.densityTranspose.toLinearMap) hQ).testDensityTranspose_eq
+  have h := testDensityTranspose_comp_left hA (S := R.densityTranspose.toLinearMap) hQ
   refine DFunLike.ext _ _ fun χ ↦ ?_
   rw [ContinuousLinearMap.extendBundleDistributionCLM_apply,
     extendCompactlySupportedBundleDistribution_apply T hg hg1,
@@ -196,10 +195,7 @@ theorem extendCompactlySupportedBundleDistribution_comp_right
   refine Eq.trans ?_ (P.extendBundleDistributionCLM_apply T.val _).symm
   refine BundleTest.map_eq_map_of_eventuallyEq T.val ?_
   filter_upwards [hh1, isOpen_interior.mem_nhdsSet.2 hTY] with z hz hzY
-  have hgA : A.cutoffTestDensityTranspose g hg φ = BundleTest.cutoff (F' →L[ℝ] ℝ)
-      (fun y ↦ W y →L[ℝ] DensityBundle J N y) g hg (A.testDensityTranspose φ) :=
-    BundleTest.ext fun y ↦ by rw [cutoffTestDensityTranspose_apply, BundleTest.cutoff_apply]
-  rw [cutoffTestDensityTranspose_apply, hz, one_smul, hgA]
+  rw [cutoffTestDensityTranspose_apply, hz, one_smul, cutoffTestDensityTranspose_eq_cutoff]
   refine eqOn_of_forall_integralDensity_apply_eq (τ := ((BundleTest.ofCompactlySupported K _ _).symm
     (P.densityTranspose (BundleTest.cutoff (F' →L[ℝ] ℝ) (fun y ↦ W y →L[ℝ] DensityBundle J N y) g
       hg (A.testDensityTranspose φ)))).val) isOpen_interior (fun t ht ↦ ?_) z hzY

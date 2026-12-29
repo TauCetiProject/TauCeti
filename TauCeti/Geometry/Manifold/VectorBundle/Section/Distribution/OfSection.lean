@@ -133,6 +133,7 @@ def BundleDistribution.ofSectionₗ (hu : LocallyIntegrableSection I G u) :
     rw [h, integralDensity_smul, smul_eq_mul, RingHom.id_apply]
 
 /-- The linear functional of a locally integrable section `u` sends `φ` to `∫ φ (u)`. -/
+@[simp]
 theorem BundleDistribution.ofSectionₗ_apply (hu : LocallyIntegrableSection I G u)
     (φ : DualDensityTest I M G W) :
     ofSectionₗ hu φ = integralDensity fun x ↦ φ x (u x) :=
