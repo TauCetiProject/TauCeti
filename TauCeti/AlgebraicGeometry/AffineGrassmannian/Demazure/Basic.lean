@@ -42,7 +42,8 @@ vectors is `TauCeti.AffineGrassmannian.wittDemazureResolution`.
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.stepLattice_demazureMap`: the lattices of the chain of a base change
+* `TauCeti.AffineGrassmannian.stepLattice_demazureMap`, `TauCeti.AffineGrassmannian.step_demazureMap`:
+  the lattices of the chain of a base change
   are the base changes of the lattices of the chain.
 * `TauCeti.AffineGrassmannian.demazureMap_id`, `TauCeti.AffineGrassmannian.demazureMap_comp`: base
   change of chains is functorial.
@@ -124,6 +125,17 @@ theorem stepLattice_demazureMap (i : ℕ) :
     demazureMap_eq_baseChange f x (PowerSeries.map_algebraMap_span_X (R := A) (S := B))
       (PowerSeries.span_X_subtype_lTensor_injective (R := A) (S := B)),
     DemazureSublattice.step_baseChange]
+
+/-- The members of the chain of a base change, as submodules, are spanned by the coefficientwise
+images of the members of the chain. -/
+@[simp]
+theorem step_demazureMap (i : ℕ) :
+    (demazureMap f x).step i = Submodule.span B⟦X⟧
+      ((fun v : Fin n → A⸨X⸩ ↦ fun i ↦ HahnSeries.mapRingHom f.hom.toRingHom (v i)) ''
+        x.step i) := by
+  rw [← DemazureSublattice.toSubmodule_stepLattice (PowerSeries.X_mem_nonZeroDivisors B),
+    stepLattice_demazureMap, toSubmodule_latticeMap, ← coe_toSubmodule,
+    DemazureSublattice.toSubmodule_stepLattice]
 
 /-- Base change of chains along the identity is the identity. -/
 @[simp]

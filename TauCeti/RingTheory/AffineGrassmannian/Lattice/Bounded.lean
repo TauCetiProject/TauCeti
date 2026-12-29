@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Quotient.Subquotient
+import TauCeti.RingTheory.Spectrum.Prime.Rank.Exact
 
 /-!
 # Lattices of bounded pole order
@@ -745,21 +746,18 @@ private theorem IsBounded.finite_projective_relQuotient_windowLattice (hΛ : Λ.
   exact ⟨.equiv (quotientJetEquiv hΛ.1), .of_equiv (quotientJetEquiv hΛ.1)⟩
 
 omit [Finite ι] in
-/-- For lattices `Λ'' ≤ Λ' ≤ Λ` in `R⸨X⸩^ι` such that `Λ ⧸ Λ'` is projective over `R`, the sequence
-`0 → Λ' ⧸ Λ'' → Λ ⧸ Λ'' → Λ ⧸ Λ' → 0` splits over `R`. -/
-private theorem nonempty_relQuotient_equiv_prod (h : Λ' ≤ Λ) (h' : Λ'' ≤ Λ')
-    [Module.Projective R (RelQuotient Λ Λ')] :
-    Nonempty (RelQuotient Λ Λ'' ≃ₗ[R] RelQuotient Λ' Λ'' × RelQuotient Λ Λ') := by
-  have hΛ := toSubmodule_le_toSubmodule.mpr h
-  have hΛ' := toSubmodule_le_toSubmodule.mpr h'
-  obtain ⟨e, -, -⟩ := Function.Exact.exists_linearEquiv_prod_of_projective
-    (f := (Submodule.Subquotient.map .id hΛ le_rfl).restrictScalars R)
-    (g := (Submodule.Subquotient.map .id le_rfl hΛ').restrictScalars R)
-    (by simpa only [LinearMap.coe_restrictScalars] using
-      Submodule.Subquotient.exact_map_id_map_id hΛ hΛ')
-    (by simp [Submodule.Subquotient.map_injective_iff])
-    (by simp [Submodule.Subquotient.map_surjective_iff])
-  exact ⟨e⟩
+/-- For lattices `Λ'' ≤ Λ' ≤ Λ` in `R⸨X⸩^ι`, the sequence `0 → Λ' ⧸ Λ'' → Λ ⧸ Λ'' → Λ ⧸ Λ' → 0` of
+`R`-modules is exact. -/
+private theorem exact_relQuotient (h : Λ' ≤ Λ) (h' : Λ'' ≤ Λ') :
+    let f : RelQuotient Λ' Λ'' →ₗ[R] RelQuotient Λ Λ'' := (Submodule.Subquotient.map .id
+      (toSubmodule_le_toSubmodule.mpr h) le_rfl).restrictScalars R
+    let g : RelQuotient Λ Λ'' →ₗ[R] RelQuotient Λ Λ' := (Submodule.Subquotient.map .id
+      le_rfl (toSubmodule_le_toSubmodule.mpr h')).restrictScalars R
+    Function.Exact f g ∧ Function.Injective f ∧ Function.Surjective g := by
+  simp only [LinearMap.coe_restrictScalars]
+  exact ⟨Submodule.Subquotient.exact_map_id_map_id _ _,
+    (Submodule.Subquotient.map_injective_iff ..).2 (by simp),
+    (Submodule.Subquotient.map_surjective_iff ..).2 (by simp)⟩
 
 variable (R) in
 /-- **Quotients of lattices are finite projective over the coefficients.** For lattices `Λ' ≤ Λ` in
@@ -772,8 +770,9 @@ theorem finite_projective_relQuotient (h : Λ' ≤ Λ) :
   obtain ⟨_, _⟩ := hΛ.finite_projective_relQuotient_windowLattice
   obtain ⟨_, _⟩ :=
     (hN'.mono (le_max_right N N')).finite_projective_relQuotient_windowLattice
-  -- `Λ ⧸ Λ'` is a direct summand of the quotient of a window by `Λ'`.
-  obtain ⟨e⟩ := nonempty_relQuotient_equiv_prod hΛ.le_windowLattice h
+  obtain ⟨hfg, hf, hg⟩ := exact_relQuotient hΛ.le_windowLattice h
+  -- The sequence splits, so `Λ ⧸ Λ'` is a direct summand of the quotient of a window by `Λ'`.
+  obtain ⟨e, -, -⟩ := hfg.exists_linearEquiv_prod_of_projective hf hg
   exact ⟨.of_surjective (LinearMap.fst R _ _ ∘ₗ e.toLinearMap)
       (Prod.fst_surjective.comp e.surjective),
     .of_split (e.symm.toLinearMap ∘ₗ LinearMap.inl R _ _) (LinearMap.fst R _ _ ∘ₗ e.toLinearMap)
@@ -784,10 +783,10 @@ theorem finite_projective_relQuotient (h : Λ' ≤ Λ) :
 theorem rankAtStalk_relQuotient_eq_add (h : Λ' ≤ Λ) (h' : Λ'' ≤ Λ') :
     Module.rankAtStalk (R := R) (RelQuotient Λ Λ'') =
       Module.rankAtStalk (RelQuotient Λ' Λ'') + Module.rankAtStalk (RelQuotient Λ Λ') := by
+  obtain ⟨_, _⟩ := finite_projective_relQuotient R (h'.trans h)
   obtain ⟨_, _⟩ := finite_projective_relQuotient R h
-  obtain ⟨_, _⟩ := finite_projective_relQuotient R h'
-  obtain ⟨e⟩ := nonempty_relQuotient_equiv_prod h h'
-  rw [Module.rankAtStalk_eq_of_equiv e, Module.rankAtStalk_prod]
+  obtain ⟨hfg, hf, hg⟩ := exact_relQuotient h h'
+  exact hfg.rankAtStalk_eq_add hf hg
 
 /-- For lattices `Λ' ≤ Λ` in `R⸨X⸩^ι`, the quotient `Λ ⧸ Λ'` has rank zero over `R` exactly when
 the lattices are equal. -/

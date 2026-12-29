@@ -230,21 +230,8 @@ variable {A B : CommAlgCat.{u} R} (f : A ⟶ B)
 @[simp]
 theorem latticeMap_windowLattice (N : ℕ) :
     latticeMap n f (windowLattice A (Fin n) N) = windowLattice B (Fin n) N := by
-  rw [windowLattice_eq_diagonal, latticeMap_diagonal, windowLattice_eq_diagonal]
-
-/-- The kernel of the base change of a bounded lattice is the kernel of the base change of the
-quotient by its kernel. -/
-private theorem coe_boundedTensorEquiv_latticeMap {N : ℕ}
-    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N}) :
-    letI := f.hom.toRingHom.toAlgebra
-    haveI : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
-    (boundedTensorEquiv R B (Fin n) N
-        ⟨latticeMap n f Λ.val, isBounded_latticeMap n f Λ.property⟩).val =
-      (Grassmannian.baseChangeMkQ B (boundedTensorEquiv R A (Fin n) N Λ).val).ker := by
   let := f.hom.toRingHom.toAlgebra
-  have : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
-  simp only [latticeMap_eq_baseChange]
-  exact boundedTensorEquiv_baseChange A Λ
+  exact baseChange_windowLattice
 
 /-- For lattices `Λ' ≤ Λ` over `A` and `f : A → B`, the rank over `B` of the quotient of their base
 changes is the rank over `A` of `Λ ⧸ Λ'` at the image of the given prime. -/
@@ -253,28 +240,7 @@ theorem rankAtStalk_relQuotient_latticeMap {Λ Λ' : ProjectiveLattice A⟦X⟧ 
     rankAtStalk (R := B) (RelQuotient (latticeMap n f Λ) (latticeMap n f Λ')) 𝔮 =
       rankAtStalk (R := A) (RelQuotient Λ Λ') (𝔮.comap f.hom.toRingHom) := by
   let := f.hom.toRingHom.toAlgebra
-  have : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
-  -- For the quotients of `X ^ (-N) A⟦X⟧ⁿ` this is base change of the quotients by the kernels.
-  have key {N : ℕ} {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)} (hΛ : Λ.IsBounded N) :
-      rankAtStalk (R := B) (RelQuotient (windowLattice B (Fin n) N) (latticeMap n f Λ)) 𝔮 =
-        rankAtStalk (R := A) (RelQuotient (windowLattice A (Fin n) N) Λ)
-          (𝔮.comap f.hom.toRingHom) := by
-    obtain ⟨_, _, _⟩ := (boundedTensorEquiv R A (Fin n) N ⟨Λ, hΛ⟩).property
-    rw [← rankAtStalk_quotient_boundedTensorEquiv (R := R) B ⟨_, isBounded_latticeMap n f hΛ⟩,
-      ← rankAtStalk_quotient_boundedTensorEquiv (R := R) A ⟨Λ, hΛ⟩,
-      coe_boundedTensorEquiv_latticeMap n f ⟨Λ, hΛ⟩,
-      Grassmannian.rankAtStalk_quotient_ker_baseChangeMkQ, RingHom.algebraMap_toAlgebra]
-  obtain ⟨N₁, h₁⟩ := Λ.exists_isBounded
-  obtain ⟨N₂, h₂⟩ := Λ'.exists_isBounded
-  have hΛ := h₁.mono (le_max_left N₁ N₂)
-  have hA := congrFun (rankAtStalk_relQuotient_eq_add hΛ.le_windowLattice h)
-    (𝔮.comap f.hom.toRingHom)
-  have h' : latticeMap n f Λ' ≤ latticeMap n f Λ := by
-    simpa only [latticeMap_eq_baseChange] using baseChange_mono _ _ h
-  have hB := congrFun (rankAtStalk_relQuotient_eq_add
-    (isBounded_latticeMap n f hΛ).le_windowLattice h') 𝔮
-  rw [Pi.add_apply, ← key hΛ, ← key (h₂.mono (le_max_right N₁ N₂))] at hA
-  exact Nat.add_right_cancel (hB.symm.trans hA)
+  exact rankAtStalk_relQuotient_baseChange h 𝔮
 
 /-- **Naturality of the Grassmannian point of a bounded lattice.** The point of the base change of a
 lattice along `f : A → B` is the base change of its point. -/
@@ -285,9 +251,9 @@ theorem boundedGrassmannianPoint_latticeMap {N r : ℕ}
         (fun 𝔮 ↦ by rw [← latticeMap_windowLattice n f, rankAtStalk_relQuotient_latticeMap n f
           Λ.property.le_windowLattice, h]) =
       Grassmannian.map f.hom (boundedGrassmannianPoint R Λ h) := by
-  refine Grassmannian.ext ?_
-  rw [toSubmodule_boundedGrassmannianPoint, coe_boundedTensorEquiv_latticeMap,
-    Grassmannian.map_toSubmodule, toSubmodule_boundedGrassmannianPoint]
+  let := f.hom.toRingHom.toAlgebra
+  have : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
+  exact boundedGrassmannianPoint_baseChange Λ h
 
 end GrassmannianPoint
 

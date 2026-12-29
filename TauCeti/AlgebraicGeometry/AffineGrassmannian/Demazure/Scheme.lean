@@ -47,7 +47,8 @@ the chart `TauCeti.AffineGrassmannian.latticeChart R n N` is the image of a `k`-
 
 ## Main results
 
-* `TauCeti.AffineGrassmannian.isProjectiveOver_demazureScheme`: the scheme `D_μ` is projective.
+* `TauCeti.AffineGrassmannian.isProjectiveOver_demazureScheme`: the scheme `D_μ` is projective;
+  `TauCeti.AffineGrassmannian.isProper_demazureScheme_hom`: its structure morphism is proper.
 * `TauCeti.AffineGrassmannian.isProper_demazureSchemeToLatticeChart_left`: the morphism to the chart
   is proper.
 * `TauCeti.AffineGrassmannian.mem_schubertLatticeSubfunctor_iff_exists_comp_eq`: over a field, the
@@ -366,6 +367,10 @@ noncomputable def demazureScheme : Over (Spec (.of R)) :=
 instance isProjectiveOver_demazureScheme : (demazureScheme R n μ).left.IsProjectiveOver R :=
   inferInstanceAs ((familyScheme R n (univ.sup μ) μ).left.IsProjectiveOver R)
 
+/-- The structure morphism of the Demazure resolution is proper. -/
+instance isProper_demazureScheme_hom : IsProper (demazureScheme R n μ).hom :=
+  Scheme.IsProjectiveOver.isProper R (X := (demazureScheme R n μ).left)
+
 variable (R) in
 /-- **The points of the Demazure scheme.** For every commutative `R`-algebra `A`, the chains of
 lattices of type `μ` that start at `A⟦X⟧ⁿ` correspond to the morphisms `Spec A ⟶ D_μ` over
@@ -461,8 +466,6 @@ theorem demazureSchemeEquiv_comp_demazureSchemeToLatticeChart {A : Type u} [Comm
 /-- The morphism from the Demazure resolution to the chart of lattices is proper. -/
 instance isProper_demazureSchemeToLatticeChart_left :
     IsProper (demazureSchemeToLatticeChart R n μ).left := by
-  have : IsProper (demazureScheme R n μ).hom :=
-    Scheme.IsProjectiveOver.isProper R (X := (demazureScheme R n μ).left)
   have : IsProper (Over.mk (latticeChartToSpec R n (univ.sup μ))).hom := by
     simpa using isProper_latticeChartToSpec R n (univ.sup μ)
   exact (demazureSchemeToLatticeChart R n μ).isProper_left

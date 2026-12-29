@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.BaseChange
 public import TauCeti.RingTheory.LaurentSeries.Module.CoefficientWindow
 public import TauCeti.RingTheory.Grassmannian.Basic
+import TauCeti.RingTheory.Grassmannian.BaseChange
 
 /-!
 # Bounded lattices as stable kernels in a scalar-extended coefficient window
@@ -37,7 +38,10 @@ inclusions `X ^ k Λ ⊆ Λ'` between bounded lattices
 (`TauCeti.ProjectiveLattice.map_shift_pow_boundedTensorEquiv_le_iff`).
 
 If `X ^ (-N) A⟦X⟧^ι ⧸ Λ` has constant rank, the kernel of `Λ` is a point of a Grassmannian of the
-window over `R` (`TauCeti.ProjectiveLattice.boundedGrassmannianPoint`).
+window over `R` (`TauCeti.ProjectiveLattice.boundedGrassmannianPoint`). This point commutes with
+base change of `A` (`TauCeti.ProjectiveLattice.boundedGrassmannianPoint_baseChange`), as base change
+preserves the ranks of quotients of lattices
+(`TauCeti.ProjectiveLattice.rankAtStalk_relQuotient_baseChange`).
 
 No flatness or reducedness is assumed; the test algebras may have nilpotents.
 
@@ -477,6 +481,55 @@ theorem boundedTensorEquiv_baseChange
     rw [coe_boundedTensorEquiv_apply, Submodule.comap_coe, LinearEquiv.coe_toLinearMap]
     exact Set.image_preimage_eq _ eA.surjective
   rw [himage]
+
+variable {A} in
+/-- **Base change of quotients of lattices.** For lattices `Λ' ≤ Λ` over `A` and an `A`-algebra `B`,
+the rank over `B` of the quotient of their base changes is the rank over `A` of `Λ ⧸ Λ'` at the image
+of the given prime. -/
+theorem rankAtStalk_relQuotient_baseChange
+    {Λ Λ' : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩)} (h : Λ' ≤ Λ) (𝔮 : PrimeSpectrum B) :
+    Module.rankAtStalk (R := B) (RelQuotient
+        (Λ.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+          (.finitePow ι (.linearMap A⸨X⸩ B⸨X⸩)))
+        (Λ'.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+          (.finitePow ι (.linearMap A⸨X⸩ B⸨X⸩)))) 𝔮 =
+      Module.rankAtStalk (R := A) (RelQuotient Λ Λ') (𝔮.comap (algebraMap A B)) := by
+  -- For the quotients of `X ^ (-N) A⟦X⟧^ι` this is base change of the quotients by the kernels.
+  have key {N : ℕ} {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩)} (hΛ : Λ.IsBounded N) :
+      Module.rankAtStalk (R := B) (RelQuotient (windowLattice B ι N)
+          (Λ.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+            (.finitePow ι (.linearMap A⸨X⸩ B⸨X⸩)))) 𝔮 =
+        Module.rankAtStalk (R := A) (RelQuotient (windowLattice A ι N) Λ)
+          (𝔮.comap (algebraMap A B)) := by
+    obtain ⟨_, _, _⟩ := (boundedTensorEquiv A A ι N ⟨Λ, hΛ⟩).property
+    rw [← rankAtStalk_quotient_boundedTensorEquiv (R := A) B ⟨_, hΛ.baseChange⟩,
+      ← rankAtStalk_quotient_boundedTensorEquiv (R := A) A ⟨Λ, hΛ⟩,
+      boundedTensorEquiv_baseChange A ⟨Λ, hΛ⟩,
+      Module.Grassmannian.rankAtStalk_quotient_ker_baseChangeMkQ]
+  obtain ⟨N₁, h₁⟩ := Λ.exists_isBounded
+  obtain ⟨N₂, h₂⟩ := Λ'.exists_isBounded
+  have hΛ := h₁.mono (le_max_left N₁ N₂)
+  have hA := congrFun (rankAtStalk_relQuotient_eq_add hΛ.le_windowLattice h)
+    (𝔮.comap (algebraMap A B))
+  have hB := congrFun (rankAtStalk_relQuotient_eq_add
+    (hΛ.baseChange (A := B)).le_windowLattice (baseChange_mono _ _ h)) 𝔮
+  rw [Pi.add_apply, ← key hΛ, ← key (h₂.mono (le_max_right N₁ N₂))] at hA
+  exact Nat.add_right_cancel (hB.symm.trans hA)
+
+variable {A} in
+/-- **Naturality of the Grassmannian point of a bounded lattice.** The point of the base change of a
+lattice along `A → B` is the base change of its point. -/
+theorem boundedGrassmannianPoint_baseChange {r : ℕ}
+    (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (ι → A⸨X⸩) // Λ.IsBounded N})
+    (h : ∀ 𝔭, Module.rankAtStalk (R := A) (RelQuotient (windowLattice A ι N) Λ.val) 𝔭 = r) :
+    boundedGrassmannianPoint R ⟨Λ.val.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+        (.finitePow ι (.linearMap A⸨X⸩ B⸨X⸩)), Λ.property.baseChange⟩
+        (fun 𝔮 ↦ by rw [← baseChange_windowLattice (R := A),
+          rankAtStalk_relQuotient_baseChange Λ.property.le_windowLattice, h]) =
+      Module.Grassmannian.map (IsScalarTower.toAlgHom R A B) (boundedGrassmannianPoint R Λ h) := by
+  refine Module.Grassmannian.ext ?_
+  rw [toSubmodule_boundedGrassmannianPoint, boundedTensorEquiv_baseChange,
+    Module.Grassmannian.map_toAlgHom_toSubmodule, toSubmodule_boundedGrassmannianPoint]
 
 /-- Raising the pole bound commutes with base change: the scalar extension of the kernel of a
 lattice at the bound `N + 1` is obtained from the scalar extension of its kernel at `N` by the
