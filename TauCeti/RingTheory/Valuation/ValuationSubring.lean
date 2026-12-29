@@ -729,8 +729,9 @@ theorem HasExtension.comap_valuationSubring_eq {L Δ : Type*} [Field L]
 theorem _root_.ValuationSubring.hasExtension_valuation_of_comap_eq {L : Type*} [Field L]
     [Algebra K L] {V : ValuationSubring K} {W : ValuationSubring L}
     (h : W.comap (algebraMap K L) = V) : V.valuation.HasExtension W.valuation :=
-  ⟨(isEquiv_iff_valuationSubring _ _).2 (by
-    rw [valuationSubring_comap, V.valuationSubring_valuation, W.valuationSubring_valuation, h])⟩
+  .ofComapInteger <| by
+    rw [ValuationSubring.integer_valuation, ValuationSubring.integer_valuation]
+    exact congrArg ValuationSubring.toSubring h
 
 /-- The extension of valuation rings inside a field extension is torsion-free. -/
 instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]

@@ -53,8 +53,8 @@ that `Γ_L / Γ_K` is torsion, `Valuation.isMulTorsion_quotient_valueGroup`, is 
   linearly independent over the residue field of `K` are linearly independent.
 * `Valuation.HasExtension.exists_valuationIndependent_mul`: a standard valuation independent family,
   of products of representatives of `Γ_L / Γ_K` with residually independent units.
-* `Valuation.HasExtension.exists_valuationIndependent_fin`: a finite extension contains a valuation
-  independent family of `[Γ_L : Γ_K] · [k_L : k_K]` nonzero elements.
+* `Valuation.HasExtension.exists_valuationIndependent_fin`: an extension with `Γ_L / Γ_K` finite
+  contains a valuation independent family of `[Γ_L : Γ_K] · finrank k_K k_L` nonzero elements.
 * `Valuation.HasExtension.ramificationIdx_mul_finrank_residueField_le_finrank`: the fundamental
   inequality `[Γ_L : Γ_K] · [k_L : k_K] ≤ [L : K]`.
 * `Valuation.HasExtension.isAlgebraic_residue` and the instance
@@ -168,8 +168,10 @@ theorem linearIndependent_mul_of_linearIndependent_residue {κ ι : Type*} {x : 
 
 /-- **A standard valuation independent family.** An extension `L / K` of valued fields contains
 elements `x q` whose values represent the classes `q` of `Γ_L / Γ_K` and elements `y j` of the
-valuation ring whose residues are linearly independent over `k_K`, `[k_L : k_K]` in number. The
-products `x q * y j` are nonzero and valuation independent over `K`. -/
+valuation ring whose residues are linearly independent over `k_K`. The number of the `y j` is
+`finrank k_K k_L`: it is `[k_L : k_K]` for a finite residue extension, and `0` for an infinite one,
+where the family is empty. The products `x q * y j` are nonzero and valuation independent over
+`K`. -/
 theorem exists_valuationIndependent_mul :
     ∃ (x : vL.valueGroup ⧸ ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup → L)
       (y : Fin (finrank (ResidueField K₀) (ResidueField L₀)) → L₀),
@@ -192,10 +194,12 @@ theorem exists_valuationIndependent_mul :
     fun q j ↦ (linearIndependent_mul_of_linearIndependent_residue vK vL hg hinj hyli).ne_zero
       (q, j), valuationIndependent_mul_of_linearIndependent_residue vK vL hg hinj hyli⟩
 
-/-- **A valuation independent family with `e · f` members.** A finite extension `L / K` of valued
-fields contains a valuation independent family of `e · f` nonzero elements, where
-`e = [Γ_L : Γ_K]` and `f = [k_L : k_K]`. -/
-theorem exists_valuationIndependent_fin [Module.Finite K L] :
+/-- **A valuation independent family with `e · f` members.** An extension `L / K` of valued fields
+with `Γ_L / Γ_K` finite contains a valuation independent family of `e · f` nonzero elements, where
+`e = [Γ_L : Γ_K]` and `f = finrank k_K k_L`, which is `0` for an infinite residue extension. A
+finite extension `L / K` satisfies the hypothesis. -/
+theorem exists_valuationIndependent_fin
+    [((vL.comap (algebraMap K L)).valueGroup).IsFiniteRelIndex vL.valueGroup] :
     ∃ b : Fin (vL.ramificationIdx K * finrank (ResidueField K₀) (ResidueField L₀)) → L,
       (∀ i, b i ≠ 0) ∧ vL.ValuationIndependent K b := by
   obtain ⟨x, y, -, -, h0, hvi⟩ := exists_valuationIndependent_mul vK vL

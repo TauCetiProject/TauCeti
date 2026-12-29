@@ -39,10 +39,10 @@ elements with linearly independent residues automatically have value `1`.
 
 * `Valuation.ValuationIndependent.linearIndependent`: a valuation independent family of nonzero
   elements of a division ring is linearly independent over a field.
-* `Valuation.ValuationIndependent.linearIndependent_sigma`: for valuations with values in one group
-  that agree on `K`, families of elements of nonzero value, each valuation independent for its own
-  valuation, are together linearly independent if each member has a smaller value for every other
-  valuation.
+* `Valuation.ValuationIndependent.linearIndependent_sigma`: for valuations with values in one
+  ordered monoid that agree on `K`, families of elements of nonzero value, each valuation
+  independent for its own valuation, are together linearly independent if each member has a smaller
+  value for every other valuation.
 * `Valuation.IsEquiv.valuationIndependent_iff`: valuation independence only depends on the
   equivalence class of the valuation.
 * `Valuation.valuationIndependent_of_exists_superset`: valuation independence can be tested on
@@ -275,14 +275,15 @@ end DivisionRing
 
 section Sigma
 
-variable {K L Γ ι : Type*} [Field K] [Ring L] [Algebra K L] [LinearOrderedCommGroupWithZero Γ]
+variable {K L Γ ι : Type*} [Field K] [Ring L] [Algebra K L]
+  [LinearOrderedCommMonoidWithZero Γ] [Nontrivial Γ]
   {u : ι → Valuation L Γ} {κ : ι → Type*} {b : ∀ i, κ i → L}
 
 /-- **Families that are valuation independent for different valuations.** Let `u i` be valuations
-on a `K`-algebra `L`, with values in one group and with the same restriction to `K`. For each `i`
-let `b i` be a family of elements of nonzero value that is valuation independent for `u i`, and
-suppose that each `b j k` has a smaller value for every other `u i` than for `u j`. Then the
-families `b i` together are linearly independent over `K`. -/
+on a `K`-algebra `L`, with values in one ordered monoid and with the same restriction to `K`. For
+each `i` let `b i` be a family of elements of nonzero value that is valuation independent for
+`u i`, and suppose that each `b j k` has a smaller value for every other `u i` than for `u j`. Then
+the families `b i` together are linearly independent over `K`. -/
 theorem ValuationIndependent.linearIndependent_sigma
     (hb : ∀ i, (u i).ValuationIndependent K (b i)) (h0 : ∀ i k, u i (b i k) ≠ 0)
     (hu : ∀ i j (a : K), u i (algebraMap K L a) = u j (algebraMap K L a))
@@ -310,17 +311,15 @@ theorem ValuationIndependent.linearIndependent_sigma
   -- For `u i`, the group of `i` has at least the largest value, and the others have a smaller one.
   have hi : u i (c ⟨i, k⟩ • b i k) ≤ u i (∑ l ∈ T i, c ⟨i, l⟩ • b i l) :=
     valuationIndependent_iff_forall_le.1 (hb i) (T i) (fun l ↦ c ⟨i, l⟩) k (hT.2 hik)
-  have hj : u i (∑ j ∈ (s.image Sigma.fst).erase i, ∑ l ∈ T j, c ⟨j, l⟩ • b j l) <
-      u i (c ⟨i, k⟩ • b i k) := by
-    refine (u i).map_sum_lt hM fun j hj ↦ (u i).map_sum_lt hM fun l hl ↦ ?_
-    by_cases ha : c ⟨j, l⟩ = 0
-    · simpa [ha] using pos_iff_ne_zero.2 hM
-    refine lt_of_lt_of_le ?_ (hmax ⟨j, l⟩ (hT.1 hl))
-    rw [hval, hval]
-    exact mul_lt_mul_of_pos_left (hlt i j (Finset.ne_of_mem_erase hj).symm l)
-      (pos_iff_ne_zero.2 (hc0 ha))
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_image_of_mem Sigma.fst hik)] at hsum
-  have h := (u i).map_add_eq_of_lt_left (hj.trans_le hi)
+  have h := (u i).map_sum_eq_of_lt (f := fun j ↦ ∑ l ∈ T j, c ⟨j, l⟩ • b j l)
+    (Finset.mem_image_of_mem Sigma.fst hik) fun j hj ↦ by
+      refine ((u i).map_sum_lt hM fun l hl ↦ ?_).trans_le hi
+      by_cases ha : c ⟨j, l⟩ = 0
+      · simpa [ha] using pos_iff_ne_zero.2 hM
+      refine lt_of_lt_of_le ?_ (hmax ⟨j, l⟩ (hT.1 hl))
+      have hij : i ≠ j := fun h ↦ (Finset.mem_sdiff.1 hj).2 (Finset.mem_singleton.2 h.symm)
+      rw [hval, hval]
+      exact mul_lt_mul_of_pos_left (hlt i j hij l) (pos_iff_ne_zero.2 (hc0 ha))
   rw [hsum, map_zero] at h
   exact hM (le_antisymm (hi.trans h.symm.le) zero_le)
 

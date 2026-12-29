@@ -11,6 +11,7 @@ import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Integral.Prufer
 import TauCeti.RingTheory.Valuation.Ramification.FundamentalInequality
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
 /-!
 # The fundamental inequality for all prolongations of a valuation
@@ -50,8 +51,6 @@ a nonunit of the other prolongations makes the inequality strict.
 
 ## Main results
 
-* `Valuation.HasExtension.exists_isEquiv_map_algebraMap_eq_pow`: valuations of `L` that extend `vK`
-  can be replaced by equivalent ones with values in the codomain of `vK` that agree on `K`.
 * `Valuation.exists_map_eq_one_and_forall_map_mul_lt`: separation of the prolongations relative to a
   finite set of elements.
 * `Valuation.HasExtension.sum_ramificationIdx_mul_residueDegree_le_finrank`: the fundamental
@@ -78,58 +77,10 @@ namespace Valuation
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-/-- **Prolongations with values in the base value group.** Let `vL` extend `vK`, and suppose that
-the `n`-th power of every value of `vL` is the value of an element of `K`, where `n ≠ 0`. Then `vL`
-is equivalent to a valuation `u` with values in the codomain of `vK` that restricts to the `n`-th
-power of `vK`. Different extensions of `vK` thereby become comparable. -/
-theorem HasExtension.exists_isEquiv_map_algebraMap_eq_pow {K L Γ₀ Γ₁ : Type*}
-    [CommRing K] [Ring L] [Algebra K L]
-    [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Γ₁]
-    (vK : Valuation K Γ₀) (vL : Valuation L Γ₁) [vK.HasExtension vL] {n : ℕ} (hn : n ≠ 0)
-    (h : ∀ x : L, ∃ a : K, vL (algebraMap K L a) = vL x ^ n) :
-    ∃ u : Valuation L Γ₀, u.IsEquiv vL ∧ ∀ a : K, u (algebraMap K L a) = vK a ^ n := by
-  choose f hf using h
-  have hle {x y : L} : vK (f x) ≤ vK (f y) ↔ vL x ≤ vL y := by
-    rw [← val_map_le_iff vK vL, hf, hf, pow_le_pow_iff_left₀ zero_le zero_le hn]
-  let u : Valuation L Γ₀ :=
-    { toFun x := vK (f x)
-      map_zero' := by
-        rw [← map_zero vK, ← val_map_eq_iff vK vL, hf, map_zero, map_zero, map_zero, zero_pow hn]
-      map_one' := by
-        rw [← map_one vK, ← val_map_eq_iff vK vL, hf, map_one, map_one, map_one, one_pow]
-      map_mul' x y := by
-        rw [← map_mul, ← val_map_eq_iff vK vL, map_mul, map_mul, hf, hf, hf, map_mul, mul_pow]
-      map_add_le_max' x y := by
-        rw [le_max_iff, hle, hle, ← le_max_iff]
-        exact vL.map_add x y }
-  have hu (x : L) : u x = vK (f x) := rfl
-  refine ⟨u, fun x y ↦ hle, fun a ↦ ?_⟩
-  rw [hu, ← map_pow, ← val_map_eq_iff vK vL, hf, map_pow, map_pow]
-
 section Separation
 
 variable [Algebra.IsAlgebraic K L] {Γ ι : Type*} [LinearOrderedCommGroupWithZero Γ] [Finite ι]
   {u : ι → Valuation L Γ} {i : ι}
-
-/-- If the valuations `u j` agree on `K` and `u i` is not equivalent to any other of them, then some
-element of `L` has value `1` for `u i` and value less than `1` for the others. -/
-private theorem exists_map_eq_one_and_forall_map_lt_one
-    (hu : ∀ j (a : K), u j (algebraMap K L a) = u i (algebraMap K L a))
-    (hne : ∀ j ≠ i, ¬ (u j).IsEquiv (u i)) :
-    ∃ t : L, u i t = 1 ∧ ∀ j ≠ i, u j t < 1 := by
-  classical
-  let _ := Fintype.ofFinite ι
-  let W (j : ι) : ValuationSubring L := (u j).valuationSubring
-  obtain ⟨t, ht⟩ := ValuationSubring.exists_valuation_eq_one_and_lt_one
-    ((W i).comap (algebraMap K L)) (Finset.univ.image W) fun A hA ↦ by
-      obtain ⟨j, -, rfl⟩ := Finset.mem_image.1 hA
-      ext a
-      simp [W, hu j]
-  obtain ⟨h1, h2⟩ := ht (W i) (Finset.mem_image_of_mem W (Finset.mem_univ i))
-  refine ⟨t (W i), (u i).isEquiv_valuation_valuationSubring.eq_one_iff_eq_one.2 h1,
-    fun j hj ↦ (u j).isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.2
-      (h2 (W j) (Finset.mem_image_of_mem W (Finset.mem_univ j)) fun h ↦ hne j hj ?_)⟩
-  exact (isEquiv_iff_valuationSubring _ _).2 h
 
 /-- The case of one element of `Valuation.exists_map_eq_one_and_forall_map_mul_lt`, with an element
 `z` of value at most `1` for all the valuations. -/
@@ -161,7 +112,8 @@ private theorem exists_map_eq_one_and_forall_map_mul_lt_of_ne_zero
     field_simp at hds
     linear_combination hds
   -- Multiply `s` by an element separating `W` from the other prolongations.
-  obtain ⟨t, ht1, ht⟩ := exists_map_eq_one_and_forall_map_lt_one hu hne
+  obtain ⟨t, ht1, ht⟩ := exists_map_eq_one_and_forall_map_lt_one (K := K)
+    (fun j a b ↦ by simp only [comap_apply, hu j]) hne
   refine ⟨algebraMap _ L s * t, by rw [map_mul, hs1, ht1, one_mul], fun j ↦ ?_, fun j hj ↦ ?_⟩
   · rw [map_mul]
     refine mul_le_one (hD j s) ?_
@@ -173,7 +125,8 @@ private theorem exists_map_eq_one_and_forall_map_mul_lt_of_ne_zero
         algebraMap _ L s ^ (n - 1) * algebraMap _ L d * (t ^ n * algebraMap K L a) := by
       rw [mul_pow, mul_pow, ← pow_sub_one_mul hn.ne' (algebraMap _ L s)]
       linear_combination algebraMap _ L s ^ (n - 1) * t ^ n * hxs
-    rw [ha, ← hu j, ← map_pow, hstx, map_mul, map_mul, map_mul, map_pow, map_pow]
+    rw [ha, ← hu j, ← map_pow, hstx]
+    simp only [map_mul, map_pow]
     refine (mul_le_of_le_one_left' (mul_le_one (pow_le_one (hD j s) _) (hD j d))).trans_lt ?_
     exact mul_lt_of_lt_one_left (pos_iff_ne_zero.2 ((hu j a).symm ▸ ha0))
       (pow_lt_one₀ zero_le (ht j hj) hn.ne')

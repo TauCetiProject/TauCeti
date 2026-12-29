@@ -135,15 +135,15 @@ theorem isDefectlessIn_congr {L' : Type*} [Field L'] [Algebra K L'] (e : L ≃�
       (W.valuation.comap (e : L →+* L')) :=
     (Valuation.isEquiv_iff_valuationSubring _ _).2 (by
       rw [valuationSubring_valuation, Valuation.valuationSubring_comap, valuationSubring_valuation])
+  let E₀ : ValuationSubring L' ≃ ValuationSubring L :=
+    { toFun W := W.comap (e : L →+* L')
+      invFun W := W.comap (e.symm : L' →+* L)
+      left_inv W := by ext; simp
+      right_inv W := by ext; simp }
+  have hE₀ (W) : E₀ W = W.comap (e : L →+* L') := rfl
   let E : {W : ValuationSubring L' // W.comap (algebraMap K L') = V} ≃
       {W : ValuationSubring L // W.comap (algebraMap K L) = V} :=
-    { toFun W := ⟨W.val.comap (e : L →+* L'), (hcomap W).trans W.property⟩
-      invFun W := ⟨W.val.comap (e.symm : L' →+* L), by
-        rw [← hcomap, comap_comap]
-        convert W.property
-        ext; simp⟩
-      left_inv W := Subtype.ext (by ext; simp)
-      right_inv W := Subtype.ext (by ext; simp) }
+    E₀.subtypeEquiv fun W ↦ by rw [hE₀, hcomap]
   have hE (W) : (E W).val = W.val.comap (e : L →+* L') := rfl
   rw [isDefectlessIn_iff, isDefectlessIn_iff, ← e.toLinearEquiv.finrank_eq, ← finsum_comp_equiv E]
   refine Eq.congr_left (finsum_congr fun W ↦ ?_)
