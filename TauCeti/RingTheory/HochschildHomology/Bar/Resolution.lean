@@ -307,6 +307,8 @@ theorem hochschildBarπ_hochschildBarComplexSemilinearMap (x : hochschildBarChai
     ((hochschildBarπ k' A').f 0).hom (((hochschildBarComplexSemilinearMap σ φ hφ e he).f 0).hom x) =
       φ (((hochschildBarπ k A).f 0).hom x) :=
   (hochschildBarπ_f_zero_hom_apply k' A' _).trans <|
+    (congrArg (hochschildBarAugmentation k' A')
+      (hochschildBarComplexSemilinearMap_f_hom_apply σ φ hφ e he 0 x)).trans <|
     (hochschildBarAugmentation_hochschildBarChainsSemilinearMap σ φ hφ e he x).trans
       congr(φ $(hochschildBarπ_f_zero_hom_apply k A x)).symm
 

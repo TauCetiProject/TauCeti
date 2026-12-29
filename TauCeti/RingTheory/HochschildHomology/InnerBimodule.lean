@@ -210,12 +210,12 @@ over `φ` for the inner actions (`TauCeti.InnerBimodule.semilinearMap_smul_left`
 (`TauCeti.InnerBimodule.semilinearMap_smul_enveloping`). -/
 noncomputable def semilinearMap : InnerBimodule k A →ₛₗ[σ] InnerBimodule k' A' where
   toFun x := of (e x.toEnveloping)
-  map_add' _ _ := InnerBimodule.ext (map_add e _ _)
+  map_add' _ _ := InnerBimodule.ext (by simp only [toEnveloping_add, map_add])
   map_smul' c x := InnerBimodule.ext <| by
     have h := (e.toSemilinearMapOfAlgebra
       (Algebra.TensorProduct.apply_algebraMap_of_tmul_one (φ := φ) (fun c ↦ congr($hφ c))
         fun a ↦ by simpa using he a 1)).map_smulₛₗ c x.toEnveloping
-    rwa [RingHom.toSemilinearMapOfAlgebra_apply, RingHom.toSemilinearMapOfAlgebra_apply] at h
+    simpa only [toEnveloping_smul_base, RingHom.toSemilinearMapOfAlgebra_apply] using h
 
 @[simp]
 theorem toEnveloping_semilinearMap (x : InnerBimodule k A) :
@@ -244,6 +244,15 @@ theorem semilinearMap_smul_enveloping (y : A ⊗[k] Aᵐᵒᵖ) (x : InnerBimodu
     semilinearMap σ φ hφ e he (y • x) = e y • semilinearMap σ φ hφ e he x :=
   InnerBimodule.ext (by simp)
 
+/-- The identities of `k`, `A` and the enveloping algebra induce the identity. -/
+@[simp]
+theorem semilinearMap_id (h : (RingHom.id A).comp (algebraMap k A) =
+      (algebraMap k A).comp (RingHom.id k))
+    (he : ∀ a b : A, RingHom.id (A ⊗[k] Aᵐᵒᵖ) (a ⊗ₜ op b) =
+      RingHom.id A a ⊗ₜ op (RingHom.id A b)) :
+    semilinearMap (RingHom.id k) (RingHom.id A) h (RingHom.id (A ⊗[k] Aᵐᵒᵖ)) he = LinearMap.id :=
+  LinearMap.ext fun x ↦ InnerBimodule.ext <| by simp
+
 /-- The semilinear maps compose. -/
 theorem semilinearMap_comp {k'' A'' : Type*} [CommSemiring k''] [Semiring A''] [Algebra k'' A'']
     (σ' : k' →+* k'') (φ' : A' →+* A'')
@@ -271,6 +280,15 @@ structures. It is linear over `φ` for the inner actions
 noncomputable def map : InnerBimodule k A →ₗ[k] InnerBimodule k B :=
   semilinearMap (RingHom.id k) (φ : A →+* B) φ.comp_algebraMap
     (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ) (by simp)
+
+/-- Over the identity of the ground ring, the semilinear map is `TauCeti.InnerBimodule.map`. -/
+theorem semilinearMap_id_eq_map
+    (h : (φ : A →+* B).comp (algebraMap k A) = (algebraMap k B).comp (RingHom.id k))
+    (he : ∀ a b, (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ) (a ⊗ₜ op b) =
+      (φ : A →+* B) a ⊗ₜ op ((φ : A →+* B) b)) :
+    semilinearMap (RingHom.id k) (φ : A →+* B) h
+      (Algebra.TensorProduct.map φ φ.op : A ⊗[k] Aᵐᵒᵖ →+* B ⊗[k] Bᵐᵒᵖ) he = map φ :=
+  (rfl)
 
 @[simp]
 theorem toEnveloping_map (x : InnerBimodule k A) :

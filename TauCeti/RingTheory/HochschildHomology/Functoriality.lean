@@ -54,11 +54,12 @@ case `σ = RingHom.id k`.
 
 ## Main results
 
-* `TauCeti.hochschildChainsSemilinearMap_comp`,
+* `TauCeti.hochschildChainsSemilinearMap_id`, `TauCeti.hochschildChainsSemilinearMap_comp`,
   `TauCeti.hochschildChainFace_hochschildChainsSemilinearMap`,
   `TauCeti.hochschildChainDegeneracy_hochschildChainsSemilinearMap`,
   `TauCeti.hochschildBoundary_hochschildChainsSemilinearMap`: the maps over a change of the ground
-  ring compose, and commute with the faces, the degeneracies and the boundary.
+  ring are compatible with identities and composition, and commute with the faces, the degeneracies
+  and the boundary.
 * `TauCeti.hochschildChainFace_comp_hochschildChainsMap`,
   `TauCeti.hochschildChainDegeneracy_comp_hochschildChainsMap`: the maps commute with the faces and
   degeneracies.
@@ -116,6 +117,14 @@ entry. -/
 theorem hochschildChainsSemilinearMap_tmul_tprod {n : ℕ} (m : M) (a : Fin n → A) :
     hochschildChainsSemilinearMap σ φ hφ f n (m ⊗ₜ tprod k a) = f m ⊗ₜ tprod k' (φ ∘ a) := by
   simp [hochschildChainsSemilinearMap, Function.comp_def]
+
+/-- The identities induce the identity on chains, as a semilinear map over the identity of `k`. -/
+@[simp]
+theorem hochschildChainsSemilinearMap_id
+    (h : (RingHom.id A).comp (algebraMap k A) = (algebraMap k A).comp (RingHom.id k)) (n : ℕ) :
+    hochschildChainsSemilinearMap (RingHom.id k) (RingHom.id A) h (LinearMap.id : M →ₗ[k] M) n =
+      LinearMap.id :=
+  hochschildChains_hom_ext fun m a ↦ by simp
 
 /-- The semilinear maps of chains compose. -/
 theorem hochschildChainsSemilinearMap_comp {k'' A'' M'' : Type u} [CommRing k''] [Ring A'']

@@ -35,7 +35,8 @@ results apply to `Algebra.TensorProduct.mapRingHom` and to `MvPolynomial.mapEnve
 
 * `TauCeti.hochschildBarChainsSemilinearMap_eq_hochschildChainsSemilinearMap`: the maps are the maps
   of Hochschild chains with coefficients in the inner bimodules.
-* `TauCeti.hochschildBarChainsSemilinearMap_comp`: the maps compose.
+* `TauCeti.hochschildBarChainsSemilinearMap_id`, `TauCeti.hochschildBarChainsSemilinearMap_comp`:
+  the maps are compatible with identities and composition.
 * `TauCeti.hochschildBarBoundary_hochschildBarChainsSemilinearMap`: compatibility with the
   differentials.
 * `TauCeti.hochschildBarAugmentation_hochschildBarChainsSemilinearMap`: compatibility with the
@@ -101,6 +102,19 @@ theorem hochschildBarChainsSemilinearMap_tmul_tprod {n : ℕ} (a b : A) (v : Fin
     hochschildBarChainsSemilinearMap σ φ hφ e he n (.of (a ⊗ₜ op b) ⊗ₜ tprod k v) =
       .of (φ a ⊗ₜ op (φ b)) ⊗ₜ tprod k' (φ ∘ v) := by
   simp only [hochschildBarChainsSemilinearMap_tmul_tprod', he]
+
+/-- The identities of `k`, `A` and the enveloping algebra induce the identity on bar chains. -/
+@[simp]
+theorem hochschildBarChainsSemilinearMap_id
+    (h : (RingHom.id A).comp (algebraMap k A) = (algebraMap k A).comp (RingHom.id k))
+    (he : ∀ a b : A, RingHom.id (A ⊗[k] Aᵐᵒᵖ) (a ⊗ₜ op b) =
+      RingHom.id A a ⊗ₜ op (RingHom.id A b)) (n : ℕ) :
+    hochschildBarChainsSemilinearMap (RingHom.id k) (RingHom.id A) h (RingHom.id (A ⊗[k] Aᵐᵒᵖ))
+      he n = LinearMap.id := by
+  refine LinearMap.ext fun x ↦ ?_
+  rw [hochschildBarChainsSemilinearMap_eq_hochschildChainsSemilinearMap,
+    InnerBimodule.semilinearMap_id, hochschildChainsSemilinearMap_id, LinearMap.id_apply,
+    LinearMap.id_apply]
 
 /-- The maps of bar chains induced by changes of rings compose. -/
 theorem hochschildBarChainsSemilinearMap_comp {k'' A'' : Type u} [CommRing k''] [Ring A'']
