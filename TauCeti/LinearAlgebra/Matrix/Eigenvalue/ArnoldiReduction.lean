@@ -35,12 +35,6 @@ variable {n : ℕ}
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The first Arnoldi column is the normalized starting vector, or zero if it vanishes. -/
-theorem arnoldiBasis_apply_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι 𝕜) (b : ι → 𝕜) (n : ℕ) (i : ι) :
-    arnoldiBasis A b (n + 1) i 0 = b i / (energyNorm 1 b : 𝕜) := by
-  simp [energyNorm_one, div_eq_mul_inv, mul_comm]
-
 /-- **Uniqueness of Arnoldi reduction up to column phases.** At full grade any unitary
 Hessenberg reduction whose first column is proportional to the normalized starting
 vector is the Arnoldi basis times a diagonal phase matrix. -/
@@ -53,9 +47,10 @@ theorem eq_arnoldiBasis_mul_phase (A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)
       Uᴴ * A * U = (diagonal s)ᴴ * lanczosMatrix A b (n + 1) * diagonal s := by
   have h := lanczosMatrix_isUnreducedHessenberg hb
   rw [lanczosMatrix_eq] at h ⊢
-  apply TauCeti.exists_phase_eq_mul_of_isUpperHessenberg (A.arnoldiBasis_mem_unitary hb)
+  apply TauCeti.exists_phase_eq_mul_of_isUpperHessenberg
+    (Matrix.mem_unitaryGroup_iff'.mpr (conjTranspose_arnoldiBasis_mul_arnoldiBasis hb))
     hU h.isUpperHessenberg hH _ σ
-  · simpa only [arnoldiBasis_apply_zero] using hcol
+  · simpa [energyNorm_one, div_eq_inv_mul] using hcol
   · exact fun i j hij _ ↦ (isUnreducedHessenberg_fin_iff.mp h).2 i j hij
 
 end Matrix

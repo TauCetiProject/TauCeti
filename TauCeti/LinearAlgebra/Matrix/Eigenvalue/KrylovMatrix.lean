@@ -115,15 +115,12 @@ theorem IsUpperHessenberg.isUnreducedHessenberg_iff_det_krylovMatrix_ne_zero
     Finset.mem_filter, Finset.mem_univ, true_and]
   constructor
   · intro h j i hij
-    exact (isUnreducedHessenberg_fin_iff.mp h).2 _ _
-      (Fin.val_add_one_of_lt (lt_of_lt_of_le hij (Fin.le_last j)))
+    have hi : i ≠ Fin.last n := (lt_of_lt_of_le (show i < j from hij) (Fin.le_last j)).ne
+    simpa only [Fin.succ_castPred_eq_add_one, Fin.castSucc_castPred] using
+      h.apply_succ_castSucc_ne_zero (i.castPred hi)
   · intro h
-    refine isUnreducedHessenberg_fin_iff.mpr ⟨isUpperHessenberg_fin_iff.mp hH, ?_⟩
-    intro i j hij
-    have hji : j < i := by omega
-    have he : j + 1 = i :=
-      Fin.ext ((Fin.val_add_one_of_lt (lt_of_lt_of_le hji (Fin.le_last i))).trans hij.symm)
-    simpa only [he] using h i j hji
+    refine isUnreducedHessenberg_fin_succ_iff.mpr ⟨hH, fun j ↦ ?_⟩
+    simpa only [Fin.coeSucc_eq_succ] using h j.succ j.castSucc j.castSucc_lt_succ
 
 /-- The grade of a starting vector is full iff a unitary Hessenberg reduction
 starting in its direction is unreduced. The column multiplier need not be normalized. -/
@@ -136,8 +133,8 @@ theorem finrank_krylov_eq_iff_isUnreducedHessenberg [StarRing R]
   have hUU : Uᴴ * U = 1 := Unitary.star_mul_self_of_mem hU
   have hc : c ≠ 0 := by
     rintro rfl
-    have h := congrArg (fun M ↦ M 0 0) hUU
-    simp [Matrix.mul_apply, hcol] at h
+    apply det_ne_zero_of_left_inverse hUU
+    exact det_eq_zero_of_column_eq_zero 0 fun i ↦ by rw [hcol, zero_mul]
   have hv : (fun i ↦ U i 0) = c • b := by
     funext i
     rw [Pi.smul_apply, smul_eq_mul, hcol]
