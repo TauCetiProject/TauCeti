@@ -34,13 +34,20 @@ group it is the square root `w ↦ ‖w‖ ^ (1/2)` of the norm. The homomorphis
 * the nilpotent element `N = dψ(e)` of `Lie(G)`, for the raising matrix `e` of `sl₂`.
 
 They satisfy the Weil–Deligne relation `Ad(ρ(w)) N = (χ w) ^ 2 • N`, that is,
-`Ad(ρ(w)) N = ‖w‖ • N` for a Weil group. This file proves that `ψ ↦ (ρ, N)` is a bijection from
-conjugacy classes of homomorphisms onto conjugacy classes of pairs in which `N` is nilpotent and
-the adjoint action of `W` through `ρ` is semisimple. The second condition holds for Weil–Deligne
-parameters that are Frobenius semisimple and have finite inertia image.
-
-Conjugacy is under the rational points of a closed subgroup of `G` with the full Lie algebra. For an
+`Ad(ρ(w)) N = ‖w‖ • N` for a Weil group. This file proves two statements about `ψ ↦ (ρ, N)`, for
+conjugacy under the rational points of a closed subgroup of `G` with the full Lie algebra. For an
 L-group this is the dual group. The group `G` itself need not be connected.
+
+* If `G` is of finite type, two homomorphisms are conjugate exactly when their pairs are.
+* If moreover `k` is algebraically closed and the closed subgroup is reductive, then every pair that
+  satisfies the Weil–Deligne relation, with `N` nilpotent and the adjoint action of `W` through `ρ`
+  semisimple, comes from a homomorphism.
+
+So, under the hypotheses of the second statement, `ψ ↦ (ρ, N)` is a bijection from conjugacy classes
+of homomorphisms `ψ` for which the adjoint action through `ρ` is semisimple onto conjugacy classes
+of such pairs. The adjoint action through `ρ` need not be semisimple for an arbitrary `ψ`, because
+the restriction of `ψ` to `W` is an arbitrary homomorphism. It is semisimple for Weil–Deligne
+parameters whose adjoint composite is Frobenius semisimple and whose inertia image is finite.
 
 For uniqueness, the neutral elements `h` and `h'` of two homomorphisms with the same pair `(ρ, N)`
 are fixed by `Ad ∘ ρ`. By Kostant's theorem a point that commutes with `ρ` and fixes `N` carries `h`
@@ -164,9 +171,10 @@ theorem exists_smul_eq_of_langlandsHom_eq {ψ ψ' : ArthurHom W H}
   · rw [neutral_smul, hgh]
   · rw [nilpotent_smul, hge, he]
 
-/-- **Arthur homomorphisms and Weil–Deligne pairs have the same conjugacy classes.** Two Arthur
-homomorphisms are conjugate under a closed subgroup with the full Lie algebra exactly when the pairs
-of their Langlands homomorphisms and nilpotent elements are. -/
+/-- **Conjugacy of Arthur homomorphisms is conjugacy of their pairs.** Two Arthur homomorphisms are
+conjugate under a closed subgroup with the full Lie algebra exactly when the pairs of their
+Langlands homomorphisms and nilpotent elements are. Which pairs arise is the subject of
+`exists_langlandsHom_eq_and_forall_exists_smul_eq`. -/
 theorem exists_smul_eq_iff_exists_conj_langlandsHom_eq {ψ ψ' : ArthurHom W H} (χ : W →* kˣ)
     (hJ : J.lieSubalgebra (B := k) = ⊤) :
     (∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup H J (CommAlgCat.of k k), g • ψ = ψ') ↔
