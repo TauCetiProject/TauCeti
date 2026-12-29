@@ -37,8 +37,9 @@ The map `Ind_H^G W → V`, the criterion that `V` is the direct sum of the trans
   `H`-stable subspace `W` span `V`, then `dim V ≤ [G : H] · dim W`.
 * `Subrepresentation.nonempty_equiv_ind_of_iSup_map_eq_top`: if moreover
   `[G : H] · dim W ≤ dim V`, then `ρ` is induced from the representation of `H` on `W`.
-* `Representation.Equiv.exists_iSup_map_eq_top`: conversely, a representation induced from `H`
-  has an `H`-stable subspace with spanning translates and `dim V = [G : H] · dim W`.
+* `Representation.Equiv.exists_iSup_map_eq_top`: a representation induced from a free module
+  over a nontrivial commutative ring has an `H`-stable submodule with spanning translates and
+  `finrank k V = H.index * finrank k W`, without any finiteness assumptions.
 
 ## References
 
@@ -50,10 +51,10 @@ public section
 
 open Module Representation
 
+namespace Subrepresentation
+
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
   {ρ : Representation k G V} {H : Subgroup G}
-
-namespace Subrepresentation
 
 /-- **Spanning translates bound the dimension.** If the translates `ρ g W` of an `H`-stable
 subspace `W` span `V`, then `dim V ≤ [G : H] · dim W`. -/
@@ -84,11 +85,14 @@ end Subrepresentation
 
 namespace Representation
 
+variable {k G V : Type*} [CommRing k] [Nontrivial k] [Group G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V} {H : Subgroup G}
+
 /-- **Induced representations carry a system of imprimitivity.** If `ρ` is induced from a
-representation of a finite-index subgroup `H`, then `V` has an `H`-stable subspace `W`, the image
-of the inducing representation, whose translates span `V` and with `dim V = [G : H] · dim W`. -/
-theorem Equiv.exists_iSup_map_eq_top [H.FiniteIndex] {U : Type*} [AddCommGroup U]
-    [Module k U] {σ : Representation k H U} (e : ρ.Equiv (Representation.ind H.subtype σ)) :
+representation of `H` on a free module, its image `W` in `V` is `H`-stable, its translates span
+`V`, and `finrank k V = H.index * finrank k W` even at infinite index. -/
+theorem Equiv.exists_iSup_map_eq_top {U : Type*} [AddCommGroup U] [Module k U] [Module.Free k U]
+    {σ : Representation k H U} (e : ρ.Equiv (Representation.ind H.subtype σ)) :
     ∃ W : Subrepresentation (ρ.comp H.subtype), ⨆ g, W.toSubmodule.map (ρ g) = ⊤ ∧
       finrank k V = H.index * finrank k W.toSubmodule := by
   -- `W` is the image in `V` of the generators `⟦1 ⊗ u⟧` of the induced representation.
