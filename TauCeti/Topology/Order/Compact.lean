@@ -48,6 +48,10 @@ ultrafilter eventually lies in a closed interval, where it converges by compactn
 In a nonempty compact linear order whose closed rays are closed, every set, including the empty
 set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least element of its
 closed set of upper bounds.
+
+A curve on a closed ray `(-∞, T]` or `[T, ∞)` with a limit at the open end traces, together with
+that limit, a compact set (`ContinuousOn.isCompact_insert_image_Iic`,
+`ContinuousOn.isCompact_insert_image_Ici`).
 -/
 
 public section
@@ -203,6 +207,40 @@ theorem Ultrafilter.tendsto_atBot_or_nhds_or_atTop {ι α : Type*} [LinearOrder 
       ⟨(not_le.1 h.1).le, (not_le.1 h.2).le⟩
   obtain ⟨e, -, he⟩ := isCompact_Icc.ultrafilter_le_nhds' (l.map a) hab
   exact .inr (.inl ⟨e, by rwa [Ultrafilter.coe_map] at he⟩)
+
+/-- A curve defined on a closed ray `(-∞, T]` of a linear order whose closed intervals are compact,
+and converging as `t → -∞`, traces, together with its limit, a compact set. -/
+theorem ContinuousOn.isCompact_insert_image_Iic {α Y : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+    (hγ : ContinuousOn γ (Iic T)) (hγp : Tendsto γ atBot (𝓝 p)) :
+    IsCompact (insert p (γ '' Iic T)) := by
+  classical
+  have : Nonempty α := ⟨T⟩
+  refine isCompact_of_finite_subcover fun U hUo hsU ↦ ?_
+  -- A member `U i` of the cover contains `p`, hence the points `γ t` for `t ≤ a`.
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hsU (mem_insert p _))
+  obtain ⟨a, ha⟩ := eventually_atBot.1 (hγp.eventually ((hUo i).mem_nhds hi))
+  -- Finitely many members cover the rest, the image of the compact interval `[a, T]`.
+  have hc : IsCompact (γ '' Icc a T) :=
+    isCompact_Icc.image_of_continuousOn (hγ.mono Icc_subset_Iic_self)
+  obtain ⟨s, hs⟩ := hc.elim_finite_subcover U hUo
+    ((image_mono Icc_subset_Iic_self).trans ((subset_insert _ _).trans hsU))
+  refine ⟨insert i s, ?_⟩
+  rintro _ (rfl | ⟨x, hx, rfl⟩)
+  · exact mem_iUnion₂.2 ⟨i, Finset.mem_insert_self i s, hi⟩
+  rcases le_total x a with hxa | hax
+  · exact mem_iUnion₂.2 ⟨i, Finset.mem_insert_self i s, ha x hxa⟩
+  · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (hs ⟨x, ⟨hax, hx⟩, rfl⟩)
+    exact mem_iUnion₂.2 ⟨j, Finset.mem_insert_of_mem hj, hxj⟩
+
+/-- A curve defined on a closed ray `[T, ∞)` of a linear order whose closed intervals are compact,
+and converging as `t → ∞`, traces, together with its limit, a compact set. -/
+theorem ContinuousOn.isCompact_insert_image_Ici {α Y : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+    (hγ : ContinuousOn γ (Ici T)) (hγp : Tendsto γ atTop (𝓝 p)) :
+    IsCompact (insert p (γ '' Ici T)) :=
+  -- The ray `Ici T` of `α` is the ray `Iic T` of the order dual `αᵒᵈ`, where `atTop` is `atBot`.
+  hγ.isCompact_insert_image_Iic (α := αᵒᵈ) (T := OrderDual.toDual T) hγp
 
 namespace TauCeti
 

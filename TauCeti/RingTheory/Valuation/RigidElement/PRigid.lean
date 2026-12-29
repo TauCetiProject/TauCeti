@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Valuation.RigidElement.Creation
 import TauCeti.Algebra.Group.Coprime
-import TauCeti.GroupTheory.Index.Supremum
+import TauCeti.GroupTheory.Index.Sup.Basic
 import Mathlib.Data.ZMod.Units
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.LinearCombination

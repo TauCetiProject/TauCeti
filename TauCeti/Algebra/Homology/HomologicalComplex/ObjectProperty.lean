@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Kernels
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
 import TauCeti.CategoryTheory.ObjectProperty.ContainsZero
@@ -35,6 +36,9 @@ from `P`. The second is the analogue for complexes of `DerivedCategory.homologyI
   If `P` is closed under isomorphisms, they are closed under quasi-isomorphisms.
 * If `P` contains zero and is closed under cokernels, complexes with terms in `P` are closed under
   the canonical truncations `τ≥n` (`CochainComplex.termsIn_truncGE`).
+* If `P` is closed under kernels of epimorphisms between its objects, the cycles in degrees `≥ n` of
+  a bounded above cochain complex which is exact in degrees `> n` satisfy `P` as soon as its terms
+  in degrees `≥ n` do.
 
 ## Main results
 
@@ -47,6 +51,8 @@ from `P`. The second is the analogue for complexes of `DerivedCategory.homologyI
 * `HomologicalComplex.homologyIn_isZero_iff`: the complexes with zero homology are the acyclic ones
 * `HomologicalComplex.termsIn_double_iff`, `HomologicalComplex.homologyIn_double_iff`: the criteria
   for a two-term complex `X₀ ⟶ X₁`, the second in terms of its kernel and cokernel
+* `CochainComplex.prop_cycles_of_exactAt_gt`: the cycles of a bounded above complex with an exact
+  tail
 
 ## References
 
@@ -316,3 +322,23 @@ theorem CochainComplex.termsIn_truncGE {C : Type u} [Category.{v} C] [Abelian C]
   · exact P.prop_of_iso (K.truncGEXIsoOpcycles n).symm
       (P.prop_of_isColimit_cokernelCofork (K.opcyclesIsCokernel (n - 1) n (by simp)) (hK _) (hK _))
   · exact P.prop_of_isZero ((K.truncGE n).isZero_of_isStrictlyGE n i)
+
+/-- Let `P` be a class of objects of an abelian category which is closed under kernels of
+epimorphisms between its objects. If a bounded above cochain complex `K` is exact in degrees `> n`
+and its terms in degrees `≥ n` satisfy `P`, then so do its cycles in degrees `≥ n`. -/
+theorem CochainComplex.prop_cycles_of_exactAt_gt {C : Type u} [Category.{v} C] [Abelian C]
+    {P : ObjectProperty C}
+    (hP : ∀ S : ShortComplex C, S.ShortExact → P S.X₂ → P S.X₃ → P S.X₁)
+    (K : CochainComplex C ℤ) (b : ℤ) [K.IsStrictlyLE b] {n : ℤ} (hK : ∀ i, n ≤ i → P (K.X i))
+    (hn : ∀ i, n < i → K.ExactAt i) {i : ℤ} (hi : n ≤ i) : P (K.cycles i) := by
+  -- Descend from the degrees above the last term, where the terms and the cycles vanish.
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, b < i + k := ⟨(b - i + 1).toNat, by lia⟩
+  induction k generalizing i with
+  | zero =>
+    have hZ : IsZero (K.X i) := K.isZero_of_isStrictlyLE b i (by simpa using hk)
+    exact hP (.mk (K.iCycles i) (0 : K.X i ⟶ K.X i) (by simp))
+      { exact := ShortComplex.exact_of_isZero_X₂ _ hZ
+        epi_g := ⟨fun _ _ _ ↦ hZ.eq_of_src _ _⟩ } (hK i hi) (hK i hi)
+  | succ k ih =>
+    exact hP _ (K.cyclesShortComplex_shortExact_of_iso (j := i + 1) rfl (hn _ (by lia))
+      (Iso.refl _) (Iso.refl _)) (hK i hi) (ih (by lia) (by push_cast at hk; lia))

@@ -420,10 +420,7 @@ theorem exists_eventually_forall_le_apply_and_edist_le_of_forall_mem_moreauYosid
     have hfin : edist x₁ (U k₀ 0) ≠ ⊤ := by
       rw [edist_comm]
       exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top hk₀.2.1
-    refine ne_top_of_le_ne_top ?_
-      ((moreauYosida_le φ τ₀ hfin).trans (add_le_add (hS k₀) le_rfl))
-    exact EReal.add_ne_top (EReal.coe_ne_top S) (mt EReal.coe_ennreal_eq_top_iff.1
-      (ENNReal.div_ne_top (ENNReal.pow_ne_top hfin) (by simp [hτ₀.ne'])))
+    exact moreauYosida_ne_top hτ₀ hfin (ne_top_of_le_ne_top (EReal.coe_ne_top S) (hS k₀))
   set m := (moreauYosida φ τ₀ x₁).toReal
   have hm : moreauYosida φ τ₀ x₁ = m := (EReal.coe_toReal hm_top h₀).symm
   -- By the propagation of coercivity, `Amin` bounds the constants `φ_{τ'}(U k 0)` from below.
