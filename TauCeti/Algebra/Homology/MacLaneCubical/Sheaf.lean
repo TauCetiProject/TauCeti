@@ -29,7 +29,7 @@ So universal constructions on `Q(Φ)` transfer to sheaves on any site. As a firs
 `G ⊣ U` be an adjunction with `U : D ⥤ T`, such as the free-forgetful adjunction of modules.
 If the augmentation `Q(U ⋙ G)(M) ⟶ M[0]` given by the counit is a quasi-isomorphism in degree `0`
 for all `M : D`, then so is the augmentation for the induced adjunction on sheaves
-(`CategoryTheory.Sheaf.quasiIsoAt_macLaneAugmentation_adjunction_counit_app`).
+(`CategoryTheory.Sheaf.quasiIsoAt_macLaneAugmentation_adjunction_counit_app_zero`).
 
 ## References
 
@@ -133,50 +133,54 @@ theorem composeAndSheafify_deviation [Preadditive V] (Φ : V ⥤ D) {A B : Sheaf
 /-- Exactness of `G(U(M × M)) ⟶ G(U(M)) ⟶ M` for all `M : D` gives exactness of the corresponding
 sequence of presheaves with values in `D`. -/
 private theorem exact_additivityShortComplex_whiskerRight
-    (h : ∀ M : D, (additivityShortComplex adj.counit M).Exact) (P : Kᵒᵖ ⥤ D) :
-    (additivityShortComplex (adj.whiskerRight Kᵒᵖ).counit P).Exact := by
+    (h : ∀ M : D, (adj.counit.additivityShortComplex M).Exact) (P : Kᵒᵖ ⥤ D) :
+    ((adj.whiskerRight Kᵒᵖ).counit.additivityShortComplex P).Exact := by
   refine (ShortComplex.exact_iff_evaluation _).2 fun S ↦ ?_
   let e := ((evaluation Kᵒᵖ D).obj S).mapCubePowerIso P 1
-  have hf : ((additivityShortComplex (adj.whiskerRight Kᵒᵖ).counit P).map
+  have hf : (((adj.whiskerRight Kᵒᵖ).counit.additivityShortComplex P).map
       ((evaluation Kᵒᵖ D).obj S)).f = (U ⋙ G).deviation
         (((evaluation Kᵒᵖ D).obj S).map (Pi.π (fun _ : Fin 1 → Bool ↦ P) fun _ ↦ false))
-        (((evaluation Kᵒᵖ D).obj S).map (Pi.π (fun _ : Fin 1 → Bool ↦ P) fun _ ↦ true)) :=
-    (U ⋙ G).whiskeringRight_obj_deviation_app _ _ S
-  have hg : ((additivityShortComplex (adj.whiskerRight Kᵒᵖ).counit P).map
+        (((evaluation Kᵒᵖ D).obj S).map (Pi.π (fun _ : Fin 1 → Bool ↦ P) fun _ ↦ true)) := by
+    rw [ShortComplex.map_f, NatTrans.additivityShortComplex_f]
+    exact (U ⋙ G).whiskeringRight_obj_deviation_app _ _ S
+  have hg : (((adj.whiskerRight Kᵒᵖ).counit.additivityShortComplex P).map
       ((evaluation Kᵒᵖ D).obj S)).g = adj.counit.app (P.obj S) := by
-    simp [additivityShortComplex]
+    rw [ShortComplex.map_g, NatTrans.additivityShortComplex_g]
+    simp
   -- Below, the terms of the evaluated complex are `(U ⋙ G).obj (Q.obj S)` by definition, for `Q`
   -- the power `cubePower P 1` or `P`; `exact` is used where `rw` would need this syntactically.
   refine (ShortComplex.exact_iff_of_iso ?_).1 (h (P.obj S))
   refine ShortComplex.isoMk ((U ⋙ G).mapIso e.symm) (Iso.refl _) (Iso.refl _) ?_ ?_
   · rw [hf, Iso.refl_hom, Category.comp_id]
     exact (U ⋙ G).map_mapCubePowerIso_inv_comp_deviation ((evaluation Kᵒᵖ D).obj S) P 1 _ _
-  · rw [hg, Iso.refl_hom, Iso.refl_hom, Category.comp_id]
+  · rw [hg, Iso.refl_hom, Iso.refl_hom, Category.comp_id, NatTrans.additivityShortComplex_g]
     exact Category.id_comp _
 
 /-- Let `G ⊣ U` be an adjunction. If the cubical construction of `U ⋙ G` computes
 `M` in degree `0` for every object `M`, then the cubical construction of the induced functor on
 sheaves computes `A` in degree `0` for every sheaf `A`. -/
-theorem quasiIsoAt_macLaneAugmentation_adjunction_counit_app [J.HasSheafCompose U]
-    (h : ∀ M : D, QuasiIsoAt ((macLaneAugmentation adj.counit).app M) 0) (A : Sheaf J D) :
-    QuasiIsoAt ((macLaneAugmentation (Sheaf.adjunction J adj).counit).app A) 0 := by
+theorem quasiIsoAt_macLaneAugmentation_adjunction_counit_app_zero [J.HasSheafCompose U]
+    (h : ∀ M : D, QuasiIsoAt (adj.counit.macLaneAugmentation.app M) 0) (A : Sheaf J D) :
+    QuasiIsoAt ((Sheaf.adjunction J adj).counit.macLaneAugmentation.app A) 0 := by
   have (M : D) : Epi (adj.counit.app M) :=
-    ((quasiIsoAt_macLaneAugmentation_app_iff _ M).1 (h M)).2
+    ((NatTrans.quasiIsoAt_macLaneAugmentation_app_zero_iff _ M).1 (h M)).2
   have : U.Faithful := adj.faithful_R_of_epi_counit_app
   have hP := exact_additivityShortComplex_whiskerRight (K := K) adj
-    (fun M ↦ ((quasiIsoAt_macLaneAugmentation_app_iff _ M).1 (h M)).1) A.obj
-  rw [quasiIsoAt_macLaneAugmentation_app_iff]
+    (fun M ↦ ((NatTrans.quasiIsoAt_macLaneAugmentation_app_zero_iff _ M).1 (h M)).1) A.obj
+  rw [NatTrans.quasiIsoAt_macLaneAugmentation_app_zero_iff]
   refine ⟨(ShortComplex.exact_iff_of_iso ?_).1 (hP.map (presheafToSheaf J D)), inferInstance⟩
   let W := (whiskeringRight Kᵒᵖ D D).obj (U ⋙ G)
   let e := (sheafToPresheaf J D).mapCubePowerIso A 1
-  have hf : (additivityShortComplex (Sheaf.adjunction J adj).counit A).f =
+  have hf : ((Sheaf.adjunction J adj).counit.additivityShortComplex A).f =
       (presheafToSheaf J D).map (W.deviation
         ((sheafToPresheaf J D).map (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ false))
-        ((sheafToPresheaf J D).map (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ true))) :=
-    composeAndSheafify_deviation J (U ⋙ G) _ _
-  have hg : (additivityShortComplex (Sheaf.adjunction J adj).counit A).g =
+        ((sheafToPresheaf J D).map (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ true))) := by
+    rw [NatTrans.additivityShortComplex_f]
+    exact composeAndSheafify_deviation J (U ⋙ G) _ _
+  have hg : ((Sheaf.adjunction J adj).counit.additivityShortComplex A).g =
       (presheafToSheaf J D).map ((adj.whiskerRight Kᵒᵖ).counit.app A.obj) ≫
         (sheafificationAdjunction J D).counit.app A := by
+    rw [NatTrans.additivityShortComplex_g]
     refine Sheaf.hom_ext ?_
     simp
   -- Below, the terms of the sheafified complex are `(presheafToSheaf J D).obj (W.obj Q)` by

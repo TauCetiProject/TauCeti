@@ -42,7 +42,7 @@ homotopy between `Q(F)(f + g)` and `Q(F)(f) + Q(F)(g)`
 * `Q(F)(A)` is contractible if `A` is zero, although its terms need not be zero
   (`CategoryTheory.Functor.macLaneComplexHomotopyIdZero`).
 
-The construction is natural in `F` (`CategoryTheory.Functor.macLaneComplexMapNatTrans`), and it
+The construction is natural in `F` (`CategoryTheory.NatTrans.macLaneComplex`), and it
 commutes with additive functors applied after `F` (`CategoryTheory.Functor.macLaneComplexCompIso`)
 and with functors preserving finite products applied before `F`
 (`CategoryTheory.Functor.compMacLaneComplexIso`).
@@ -176,8 +176,8 @@ theorem mapCubePowerIso_hom_naturality {A B : C} (f : A ⟶ B) (n : ℕ) :
     H.map (cubePowerMap f n) ≫ (H.mapCubePowerIso B n).hom =
       (H.mapCubePowerIso A n).hom ≫ cubePowerMap (H.map f) n := by
   ext x
-  rw [Category.assoc, mapCubePowerIso_hom_π, ← H.map_comp, Limits.Pi.map_π, H.map_comp,
-    Category.assoc, Limits.Pi.map_π, mapCubePowerIso_hom_π_assoc]
+  simp only [Category.assoc, mapCubePowerIso_hom_π, mapCubePowerIso_hom_π_assoc, ← H.map_comp,
+    Pi.map_π]
 
 end Map
 
@@ -366,7 +366,8 @@ private theorem map_d_aux (α : F ⟶ G) (A : C) (n : ℕ) :
     Preadditive.zsmul_comp, macLaneFace_comp_app]
 
 /-- The map of cubical constructions induced by a natural transformation. -/
-noncomputable def macLaneComplexMapNatTrans (α : F ⟶ G) : F.macLaneComplex ⟶ G.macLaneComplex where
+noncomputable def _root_.CategoryTheory.NatTrans.macLaneComplex (α : F ⟶ G) :
+    F.macLaneComplex ⟶ G.macLaneComplex where
   app A := ChainComplex.ofHom (fun n ↦ α.app (cubePower A n)) fun n ↦ by
     simp only [macLaneComplex_obj_d]
     exact map_d_aux α A n
@@ -375,20 +376,19 @@ noncomputable def macLaneComplexMapNatTrans (α : F ⟶ G) : F.macLaneComplex �
     exact α.naturality (cubePowerMap f n)
 
 @[simp]
-theorem macLaneComplexMapNatTrans_app_f (α : F ⟶ G) (A : C) (n : ℕ) :
-    ((macLaneComplexMapNatTrans α).app A).f n = α.app (cubePower A n) :=
+theorem _root_.CategoryTheory.NatTrans.macLaneComplex_app_f (α : F ⟶ G) (A : C) (n : ℕ) :
+    (α.macLaneComplex.app A).f n = α.app (cubePower A n) :=
   (rfl)
 
 @[simp]
-theorem macLaneComplexMapNatTrans_id :
-    macLaneComplexMapNatTrans (𝟙 F) = 𝟙 F.macLaneComplex := by
+theorem _root_.CategoryTheory.NatTrans.macLaneComplex_id :
+    NatTrans.macLaneComplex (𝟙 F) = 𝟙 F.macLaneComplex := by
   ext A n
   rfl
 
 @[reassoc (attr := simp)]
-theorem macLaneComplexMapNatTrans_comp (α : F ⟶ G) (β : G ⟶ H) :
-    macLaneComplexMapNatTrans α ≫ macLaneComplexMapNatTrans β =
-      macLaneComplexMapNatTrans (α ≫ β) := by
+theorem _root_.CategoryTheory.NatTrans.macLaneComplex_comp (α : F ⟶ G) (β : G ⟶ H) :
+    α.macLaneComplex ≫ β.macLaneComplex = (α ≫ β).macLaneComplex := by
   ext A n
   rfl
 
