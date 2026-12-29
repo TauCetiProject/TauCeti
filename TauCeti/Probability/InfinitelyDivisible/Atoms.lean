@@ -62,6 +62,35 @@ private theorem HasLevyTriplet.measure_singleton_eq_zero_of_gaussVar_pos (h : Ha
   rw [h.norm_charFun]
   exact (Real.exp_le_exp.2 (le_neg.2 (T.gaussVar_mul_sq_div_two_le_neg_re_exponent t))).trans ht
 
+/-- If `|r| ≤ M`, then `exp (2 (r - M)) ≤ exp (-M) + 4 r² / M²`. -/
+private theorem exp_two_mul_sub_le {r M : ℝ} (h : |r| ≤ M) :
+    Real.exp (2 * (r - M)) ≤ Real.exp (-M) + 4 / M ^ 2 * r ^ 2 := by
+  -- Either `r ≤ M / 2`, or `r > M / 2` and then the second term is at least `1`.
+  rcases le_or_gt r (M / 2) with hle | hgt
+  · exact (Real.exp_le_exp.2 (by linarith)).trans (le_add_of_nonneg_right (by positivity))
+  · have hM : 0 < M := by linarith [le_abs_self r]
+    have h1 : 1 ≤ 4 / M ^ 2 * r ^ 2 := by
+      rw [div_mul_eq_mul_div, one_le_div (by positivity)]
+      nlinarith
+    calc Real.exp (2 * (r - M)) ≤ 1 := Real.exp_le_one_iff.2 (by linarith [le_abs_self r])
+      _ ≤ _ := h1.trans (le_add_of_nonneg_left (Real.exp_pos _).le)
+
+/-- A bound `‖charFun μ t‖ ≤ exp (Re (charFun ρ t) - ρ(ℝ))` by a compound Poisson modulus gives
+`‖charFun μ t‖² ≤ exp (-ρ(ℝ)) + 4 / ρ(ℝ)² * ‖charFun ρ t‖²`. -/
+private theorem norm_charFun_sq_le_of_norm_charFun_le_exp (μ ρ : Measure ℝ) {t : ℝ}
+    (h : ‖charFun μ t‖ ≤ Real.exp ((charFun ρ t).re - ρ.real univ)) :
+    ‖charFun μ t‖ ^ 2 ≤ Real.exp (-ρ.real univ) + 4 / ρ.real univ ^ 2 * ‖charFun ρ t‖ ^ 2 := by
+  set M := ρ.real univ
+  set r := (charFun ρ t).re
+  have hrM : |r| ≤ M := (Complex.abs_re_le_norm _).trans (norm_charFun_le t)
+  have hr : r ^ 2 ≤ ‖charFun ρ t‖ ^ 2 := by
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) (Complex.abs_re_le_norm _) 2
+  calc ‖charFun μ t‖ ^ 2 ≤ Real.exp (r - M) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+    _ = Real.exp (2 * (r - M)) := by rw [sq, ← Real.exp_add]; ring_nf
+    _ ≤ Real.exp (-M) + 4 / M ^ 2 * r ^ 2 := exp_two_mul_sub_le hrM
+    _ ≤ _ := by gcongr
+
 /-- An infinite Lévy measure makes a law with a triplet diffuse: the squared atoms sum to `0`. -/
 private theorem HasLevyTriplet.tsum_measureReal_singleton_sq_eq_zero (h : HasLevyTriplet μ T)
     (hν : T.levyMeasure univ = ∞) : ∑' x : ℝ, μ.real {x} ^ 2 = 0 := by
@@ -71,9 +100,10 @@ private theorem HasLevyTriplet.tsum_measureReal_singleton_sq_eq_zero (h : HasLev
     obtain ⟨ρ, hρν, hρfin, hρ1, hρN⟩ :=
       T.levyMeasure.exists_le_isFiniteMeasure_forall_measure_singleton_le_one_le_measure_univ
         hν (n + 1)
-    have hb := tsum_measureReal_singleton_sq_le_of_norm_charFun_le μ ρ fun t ↦ by
-      rw [h.norm_charFun]
-      exact Real.exp_le_exp.2 (T.re_exponent_le_of_le hρν t)
+    have hb := tsum_measureReal_singleton_sq_le_of_norm_charFun_sq_le μ ρ (by positivity)
+      fun t ↦ norm_charFun_sq_le_of_norm_charFun_le_exp μ ρ <| by
+        rw [h.norm_charFun]
+        exact Real.exp_le_exp.2 (T.re_exponent_le_of_le hρν t)
     -- Atoms of mass at most `1` have squares summing to at most `ρ(ℝ)`.
     have hS := ENNReal.toReal_mono (by finiteness) (ρ.tsum_measure_singleton_sq_le hρ1)
     rw [ENNReal.tsum_toReal_eq fun _ ↦ by finiteness, one_mul] at hS
