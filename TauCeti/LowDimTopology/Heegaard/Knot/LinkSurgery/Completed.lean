@@ -81,8 +81,9 @@ series need not be a polynomial.
 **Homology.** When `∂_s ∘ ∂_s = 0`, the homology of `𝔄⁻(H, s)` is the `(U_q)`-adic completion of
 the homology of `A⁻(H, s)`, by `LinearMap.toMvPowerSeriesHomologyEquiv` applied to the differential
 of `A⁻(H, s)`: the complex `A⁻(H, s)` has finitely many generators over the Noetherian ring
-`𝔽₂[U_q | q ∈ K]`. This is the passage from the polynomial complexes to the completed ones on
-which the link surgery formula is stated.
+`𝔽₂[U_q | q ∈ K]`. This is the passage from the polynomial complexes to the completed ones. When
+every component carries exactly one `w` and one `z`, and `H` has no further basepoints, the latter
+have the form of the complexes in the link surgery formula.
 
 As in `TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery`, the coefficients count nonnegative
 domains rather than holomorphic disks, and `∂ ∘ ∂ = 0` is a hypothesis.
