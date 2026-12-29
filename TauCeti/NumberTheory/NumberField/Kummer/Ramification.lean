@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.GeneratedField.Basic
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.GaloisClosure
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.Different.Derivative
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Radical extensions of number fields are unramified away from `n a`
@@ -191,18 +192,12 @@ theorem isUnramifiedIn_adjoin_simple_span_natCast_of_pow_eq_of_dvd_ord {E : Type
     exact Algebra.isUnramifiedIn_bot
   intro P _ hP
   -- Some prime lies over `(p)`, so `p` is a prime number.
-  have hpp : p.Prime := by
-    have : (Ideal.span {(p : ℤ)}).IsPrime := by
-      rw [Ideal.over_def P (Ideal.span {(p : ℤ)})]
-      infer_instance
-    rwa [Ideal.span_singleton_prime (by exact_mod_cast hp0), ← Nat.prime_iff_prime_int] at this
+  have hpp : p.Prime := P.prime_of_isPrime_of_liesOver hp0
   refine Algebra.IsUnramifiedIn.comp (hK p hpp fun h ↦ hp (dvd_mul_of_dvd_right h l))
     (fun q hq hqp ↦ ?_) P ‹_› hP
   -- A prime `q` of `𝓞 K` above `p` contains no natural number prime to `p`.
-  have hnat (n : ℕ) (hn : ¬ p ∣ n) : (n : 𝓞 K) ∉ q := by
-    rw [← map_natCast (algebraMap ℤ (𝓞 K)), ← Ideal.mem_of_liesOver q (Ideal.span {(p : ℤ)}),
-      Ideal.mem_span_singleton]
-    exact_mod_cast hn
+  have hnat (n : ℕ) (hn : ¬ p ∣ n) : (n : 𝓞 K) ∉ q :=
+    mt (Ideal.natCast_mem_iff_dvd_of_liesOver q).mp hn
   let v : HeightOneSpectrum (𝓞 K) :=
     ⟨q, hq, Ideal.ne_bot_of_liesOver_of_ne_bot (p := Ideal.span {(p : ℤ)}) (by simpa using hp0) q⟩
   exact isUnramifiedIn_adjoin_simple_of_pow_eq_of_dvd_ord hy (v := v)
