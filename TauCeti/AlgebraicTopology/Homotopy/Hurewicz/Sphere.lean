@@ -370,16 +370,17 @@ lemma singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz :
 
 /-- **Comparison of the two identifications `Hₙ₊₂(Dⁿ⁺², Sⁿ⁺¹; R) ≅ R`.** The automorphism of `R`
 given by the inverse of `TauCeti.singularHomologyDiskBoundaryPairIso` and
-`TauCeti.singularHomologyDiskBoundaryPairHurewiczIso` carries the Hurewicz class of the tautological
-loop to the standard generator of the homology of the sphere. -/
+`TauCeti.singularHomologyDiskBoundaryPairHurewiczIso` is the standard generator of the homology of
+the sphere followed by the inverse of the Hurewicz class of the tautological loop. -/
 @[reassoc]
-lemma singularHomologyDiskBoundaryPairIso_inv_comp_hurewiczIso_hom_comp_hurewicz :
+lemma singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyDiskBoundaryPairHurewiczIso_hom :
     (singularHomologyDiskBoundaryPairIso.{w} R (n + 2)).inv ≫
-        (singularHomologyDiskBoundaryPairHurewiczIso.{w} n R).hom ≫
-          GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)) =
-      (reducedSingularHomologyTopCatSphereIso R (n + 1)).inv ≫
-        (reducedSingularHomologyι R (n + 1)).app (TopCat.diskBoundary.{w} (n + 2)) := by
-  rw [singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz]
+        (singularHomologyDiskBoundaryPairHurewiczIso.{w} n R).hom =
+      ((reducedSingularHomologyTopCatSphereIso R (n + 1)).inv ≫
+        (reducedSingularHomologyι R (n + 1)).app (TopCat.diskBoundary.{w} (n + 2))) ≫
+          (asIso (GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)))).inv := by
+  rw [Iso.eq_comp_inv, asIso_hom, Category.assoc,
+    singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz]
   exact singularHomologyDiskBoundaryPairIso_inv_comp_singularHomologyδ R (n + 1)
 
 /-- The connecting morphism of the disk pair sends the generator given by
