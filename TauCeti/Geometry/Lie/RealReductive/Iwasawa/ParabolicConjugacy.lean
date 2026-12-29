@@ -11,7 +11,6 @@ import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
 import TauCeti.Geometry.Lie.Adjoint.Normalizer
 import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
 import TauCeti.Geometry.Lie.RealReductive.RestrictedWeylGroup
-import TauCeti.Geometry.Lie.RealReductive.TraceForm
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
@@ -28,7 +27,7 @@ identity component `K⁰` of `K`. The group `G` need not be connected.
 The maximal abelian subspaces of `𝔭` are conjugate under `K⁰`
 (`TauCeti.Lie.CartanInvolution.exists_map_Ad_eq`), so it remains to move one positive system of `𝔞`
 to another by an element of `N_{K⁰}(𝔞)`
-(`TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_pos`).
+(`TauCeti.Lie.CartanInvolution.exists_forall_restrictedRoots_pos`).
 
 ## Main results
 
@@ -132,13 +131,8 @@ private theorem exists_map_Ad_eq_and_forall_pos [IsTopologicalGroup G] (h : D.ca
   have hreg : ∀ μ ∈ D'.𝔞.restrictedRoots, μ (e H₀) ≠ 0 := fun _ hμ ↦
     hne _ ((Submodule.comp_mem_restrictedRoots_iff he).2 hμ)
   -- Correct `k₀` by an element of `N_{K⁰}(𝔞')`.
-  obtain ⟨w, hw, X', hwX, hX'⟩ : ∃ w ∈ D.K.ambientConnectedComponentOfOne ⊓ adjointNormalizer D'.𝔞,
-      ∃ X' : D'.𝔞, Ad (I := I) w (e H₀) = X' ∧
-        ∀ μ ∈ D'.𝔞.restrictedRoots, 0 < μ H₀' → 0 < μ X' := by
-    have hR := D.cartan.toCartanInvolution_reductiveCartanDatum
-    have h := D.cartan.reductiveCartanDatum.exists_forall_restrictedRoots_pos (𝔞 := D'.𝔞)
-      (by rw [hR]; exact h𝔞') hreg H₀'
-    rwa [hR] at h
+  obtain ⟨w, hw, X', hwX, hX'⟩ :=
+    CartanInvolution.exists_forall_restrictedRoots_pos h𝔞' hreg H₀'
   obtain ⟨hwK, hwN⟩ := Subgroup.mem_inf.1 hw
   refine ⟨w * k₀, mul_mem hwK hk₀, ?_, X', ?_, hX'⟩
   · rw [← mem_adjointNormalizer_iff_map_eq.1 hwN, ← hmap, ← Submodule.map_comp]

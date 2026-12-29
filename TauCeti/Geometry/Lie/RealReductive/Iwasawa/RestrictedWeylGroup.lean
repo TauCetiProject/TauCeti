@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Basic
 public import TauCeti.Geometry.Lie.RealReductive.RestrictedWeylGroup
-import TauCeti.Geometry.Lie.RealReductive.TraceForm
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -19,7 +18,7 @@ abelian subspace `𝔞` of `𝔭`, and let `W = N_K(𝔞) / Z_K(𝔞)` be the re
 root, so every orbit of `W` in `𝔞` meets the closed positive chamber, and `W` is transitive on the
 open chambers. The elements of `W` which come from the identity component `K⁰` of `K` suffice for
 this, since they include the reflections
-(`TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_mul_nonneg`).
+(`TauCeti.Lie.CartanInvolution.exists_forall_restrictedRoots_mul_nonneg`).
 
 The decomposition `G = K A K`, whose middle factor is unique modulo `W`, is in
 `TauCeti.Geometry.Lie.RealReductive.Iwasawa.KAK`.
@@ -57,20 +56,6 @@ instance finite_restrictedWeylGroup : Finite (D.cartan.restrictedWeylGroup D.�
   D.cartan.finite_restrictedWeylGroup D.isMaximalAbelianInP.le_cartanP
     fun _ hX _ hY ↦ D.lie_eq_zero hX hY
 
-/-- The identity component of the fixed subgroup of the reductive Cartan datum of the Cartan
-involution of `D` is contained in the fixed subgroup of the Cartan involution. -/
-private theorem mem_fixedSubgroup_of_mem_ambientConnectedComponentOfOne [IsTopologicalGroup G]
-    {w : G} (hw : w ∈ D.cartan.reductiveCartanDatum.fixedSubgroup.ambientConnectedComponentOfOne) :
-    w ∈ D.cartan.fixedSubgroup := by
-  have hK := Subgroup.ambientConnectedComponentOfOne_le _ hw
-  rwa [D.cartan.toCartanInvolution_reductiveCartanDatum] at hK
-
-/-- `𝔞` is maximal abelian in `𝔭` for the reductive Cartan datum of the Cartan involution. -/
-private theorem isMaximalAbelianInP_reductiveCartanDatum :
-    D.cartan.reductiveCartanDatum.differential.IsMaximalAbelianInP D.𝔞 := by
-  rw [D.cartan.toCartanInvolution_reductiveCartanDatum]
-  exact D.isMaximalAbelianInP
-
 /-- **Every orbit of the restricted Weyl group in `𝔞` meets the closed positive chamber.** -/
 theorem exists_restrictedWeylGroupAction_mem_chamber (X : D.𝔞) :
     ∃ w, (D.cartan.restrictedWeylGroupAction D.𝔞 w X : LeftInvariantDerivation I G) ∈
@@ -78,11 +63,9 @@ theorem exists_restrictedWeylGroupAction_mem_chamber (X : D.𝔞) :
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   obtain ⟨H₀, -, hpos⟩ := D.exists_regular
   obtain ⟨w, hw, X', hX', h⟩ :=
-    D.cartan.reductiveCartanDatum.exists_forall_restrictedRoots_mul_nonneg
-      D.isMaximalAbelianInP_reductiveCartanDatum X H₀
+    CartanInvolution.exists_forall_restrictedRoots_mul_nonneg D.isMaximalAbelianInP X H₀
   obtain ⟨v, rfl⟩ := (CartanInvolution.exists_restrictedWeylGroupAction_eq_iff_exists_Ad_eq
-    D.isMaximalAbelianInP).2
-      ⟨w, D.mem_fixedSubgroup_of_mem_ambientConnectedComponentOfOne hw.1, hX'⟩
+    D.isMaximalAbelianInP).2 ⟨w, Subgroup.ambientConnectedComponentOfOne_le _ hw.1, hX'⟩
   refine ⟨v, D.coe_mem_chamber.2 fun μ hμ ↦ ?_⟩
   rw [hpos] at hμ
   exact nonneg_of_mul_nonneg_left (h μ hμ.1) hμ.2
@@ -94,11 +77,10 @@ theorem exists_forall_pos_restrictedWeylGroupAction {X : D.𝔞}
     ∃ w, ∀ μ ∈ D.positiveRestrictedRoots, 0 < μ (D.cartan.restrictedWeylGroupAction D.𝔞 w X) := by
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   obtain ⟨H₀, -, hpos⟩ := D.exists_regular
-  obtain ⟨w, hw, X', hX', h⟩ := D.cartan.reductiveCartanDatum.exists_forall_restrictedRoots_pos
-    D.isMaximalAbelianInP_reductiveCartanDatum hX H₀
+  obtain ⟨w, hw, X', hX', h⟩ :=
+    CartanInvolution.exists_forall_restrictedRoots_pos D.isMaximalAbelianInP hX H₀
   obtain ⟨v, rfl⟩ := (CartanInvolution.exists_restrictedWeylGroupAction_eq_iff_exists_Ad_eq
-    D.isMaximalAbelianInP).2
-      ⟨w, D.mem_fixedSubgroup_of_mem_ambientConnectedComponentOfOne hw.1, hX'⟩
+    D.isMaximalAbelianInP).2 ⟨w, Subgroup.ambientConnectedComponentOfOne_le _ hw.1, hX'⟩
   refine ⟨v, fun μ hμ ↦ ?_⟩
   rw [hpos] at hμ
   exact h μ hμ.1 hμ.2

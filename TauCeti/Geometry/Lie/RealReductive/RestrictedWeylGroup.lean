@@ -53,9 +53,9 @@ The action of `W` on the closed positive chamber is in
   reflections of the restricted roots.
 * `TauCeti.Lie.CartanInvolution.exists_restrictedWeylGroupAction_eq_iff_exists_Ad_eq`: conjugacy
   under `K` in `𝔞` is conjugacy under `W`.
-* `TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_mul_nonneg`: `N_{K⁰}(𝔞)`, for the
+* `TauCeti.Lie.CartanInvolution.exists_forall_restrictedRoots_mul_nonneg`: `N_{K⁰}(𝔞)`, for the
   identity component `K⁰` of `K`, moves every element of `𝔞` into the closed chamber of any other.
-* `TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_pos`: `N_{K⁰}(𝔞)` moves every
+* `TauCeti.Lie.CartanInvolution.exists_forall_restrictedRoots_pos`: `N_{K⁰}(𝔞)` moves every
   regular element of `𝔞` into the open chamber of any other.
 
 ## Proof of the conjugacy
@@ -317,27 +317,27 @@ end TauCeti.Lie.CartanInvolution
 
 /-! ### Moving an element into a chamber by the identity component of `K` -/
 
-namespace TauCeti.Lie.ReductiveCartanDatum
+namespace TauCeti.Lie.CartanInvolution
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
-  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G] [IsTopologicalGroup G]
+  [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [IsTopologicalGroup G]
 
-variable (D : ReductiveCartanDatum I G) {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
+variable {D : CartanInvolution I G} {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
 
-/-- **Every element of `𝔞` can be moved into any closed chamber by `N_{K⁰}(𝔞)`.** Let `X` and `H₀`
-be elements of a maximal abelian subspace `𝔞` of `𝔭`. Some `w` in the identity component of the
-fixed subgroup of the Cartan involution normalizes `𝔞`, and no restricted root takes values of
-opposite signs at `Ad w X` and at `H₀`. -/
-theorem exists_forall_restrictedRoots_mul_nonneg
+/-- **Moving an element of `𝔞` into a closed chamber**, for a reductive Cartan datum. The statement
+does not involve the form of the datum, so it holds for every Cartan involution
+(`TauCeti.Lie.CartanInvolution.exists_forall_restrictedRoots_mul_nonneg`). -/
+private theorem exists_forall_restrictedRoots_mul_nonneg_aux (D : ReductiveCartanDatum I G)
     (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) (X H₀ : 𝔞) :
     ∃ w ∈ D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞,
       ∃ X' : 𝔞, Ad (I := I) w X = X' ∧ ∀ μ ∈ 𝔞.restrictedRoots, 0 ≤ μ X' * μ H₀ := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
   let θ := D.toCartanInvolution
   let C := D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞
-  have hC : C ≤ θ.normalizerK 𝔞 := fun _ hx ↦ CartanInvolution.mem_normalizerK.2
+  have hC : C ≤ θ.normalizerK 𝔞 := fun _ hx ↦ mem_normalizerK.2
     ⟨Subgroup.ambientConnectedComponentOfOne_le _ hx.1,
       mem_adjointNormalizer_iff_forall_mem.1 hx.2⟩
   have : Finite (θ.restrictedWeylGroup 𝔞) :=
@@ -365,6 +365,17 @@ theorem exists_forall_restrictedRoots_mul_nonneg
     fun μ hμ ↦ (TauCeti.mem_closedChamber.1 hw ⟨μ, hμ⟩).trans_eq
       (congrArg (fun T : 𝔞 →ₗ[ℝ] 𝔞 ↦ μ (T X) * μ H₀) (hρ n ⟨n, hn, rfl⟩))⟩
 
+/-- **Every element of `𝔞` can be moved into any closed chamber by `N_{K⁰}(𝔞)`.** Let `X` and `H₀`
+be elements of a maximal abelian subspace `𝔞` of `𝔭`. Some `w` in the identity component of the
+fixed subgroup of the Cartan involution normalizes `𝔞`, and no restricted root takes values of
+opposite signs at `Ad w X` and at `H₀`. -/
+theorem exists_forall_restrictedRoots_mul_nonneg
+    (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) (X H₀ : 𝔞) :
+    ∃ w ∈ D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞,
+      ∃ X' : 𝔞, Ad (I := I) w X = X' ∧ ∀ μ ∈ 𝔞.restrictedRoots, 0 ≤ μ X' * μ H₀ := by
+  rw [← D.toCartanInvolution_reductiveCartanDatum] at h𝔞 ⊢
+  exact exists_forall_restrictedRoots_mul_nonneg_aux D.reductiveCartanDatum h𝔞 X H₀
+
 /-- **Regular elements can be moved into any chamber by `N_{K⁰}(𝔞)`.** Let `X` be a regular element
 of a maximal abelian subspace `𝔞` of `𝔭`, and `H₀` an element of `𝔞`. Some `w` in the identity
 component of the fixed subgroup of the Cartan involution normalizes `𝔞` and has `μ (Ad w X) > 0` for
@@ -374,17 +385,15 @@ theorem exists_forall_restrictedRoots_pos
     (H₀ : 𝔞) :
     ∃ w ∈ D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞,
       ∃ X' : 𝔞, Ad (I := I) w X = X' ∧ ∀ μ ∈ 𝔞.restrictedRoots, 0 < μ H₀ → 0 < μ X' := by
-  obtain ⟨w, hw, X', hX', h⟩ := D.exists_forall_restrictedRoots_mul_nonneg h𝔞 X H₀
+  obtain ⟨w, hw, X', hX', h⟩ := exists_forall_restrictedRoots_mul_nonneg h𝔞 X H₀
   refine ⟨w, hw, X', hX', fun μ hμ hμH ↦ (nonneg_of_mul_nonneg_left (h μ hμ) hμH).lt_of_ne' ?_⟩
   -- `μ ∘ Ad w` is a restricted root, so it does not vanish at `X`.
-  let θ := D.toCartanInvolution
-  let n : θ.normalizerK 𝔞 := ⟨w, CartanInvolution.mem_normalizerK.2
+  let n : D.normalizerK 𝔞 := ⟨w, mem_normalizerK.2
     ⟨Subgroup.ambientConnectedComponentOfOne_le _ hw.1,
       mem_adjointNormalizer_iff_forall_mem.1 hw.2⟩⟩
-  have hn : θ.restrictedWeylGroupAction 𝔞 (QuotientGroup.mk n) X = X' := Subtype.ext <| by
-    rw [CartanInvolution.restrictedWeylGroupAction_mk, CartanInvolution.coe_normalizerKAction_apply,
-      hX']
+  have hn : D.restrictedWeylGroupAction 𝔞 (QuotientGroup.mk n) X = X' := Subtype.ext <| by
+    rw [restrictedWeylGroupAction_mk, coe_normalizerKAction_apply, hX']
   rw [← hn]
-  exact hX _ ((θ.comp_restrictedWeylGroupAction_mem_restrictedRoots_iff 𝔞 _).2 hμ)
+  exact hX _ ((D.comp_restrictedWeylGroupAction_mem_restrictedRoots_iff 𝔞 _).2 hμ)
 
-end TauCeti.Lie.ReductiveCartanDatum
+end TauCeti.Lie.CartanInvolution

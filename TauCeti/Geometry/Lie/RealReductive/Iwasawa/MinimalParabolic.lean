@@ -384,7 +384,8 @@ private theorem exists_lie_eq {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.restric
         LinearMap.ker (LieAlgebra.ad ℝ (LeftInvariantDerivation I G) H₀) := by
       rw [LinearMap.mem_ker, LieAlgebra.ad_apply, ← hf, hY, Submodule.coe_zero]
     rw [Submodule.ker_ad_eq_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top hH₀] at hker
-    exact Submodule.disjoint_def.1 D.disjoint_restrictedRootSpace_zero_Nplus _ hker Y.property
+    exact Submodule.disjoint_def.1
+      D.disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus _ hker Y.property
   obtain ⟨Y, hY⟩ := LinearMap.injective_iff_surjective.1 hinj ⟨Z, hZ⟩
   exact ⟨Y, Y.property, (hf Y).symm.trans (congrArg Subtype.val hY)⟩
 
@@ -482,7 +483,8 @@ theorem mem_minimalParabolic_iff_forall_Ad_sub_mem {g : G} : g ∈ D.minimalPara
       rw [LinearMap.mem_ker, LieAlgebra.ad_apply, lie_sub, ← h1, D.lie_eq_zero H₀.property hX,
         sub_zero]
     rw [Submodule.ker_ad_eq_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top hH₀] at hker
-    exact Submodule.disjoint_def.1 D.disjoint_restrictedRootSpace_zero_Nplus _ hker hmem
+    exact Submodule.disjoint_def.1
+      D.disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus _ hker hmem
   have hg := mul_mem (D.Nplus_le_minimalParabolic hn) (D.L_le_minimalParabolic hz)
   rwa [mul_inv_cancel_left] at hg
 

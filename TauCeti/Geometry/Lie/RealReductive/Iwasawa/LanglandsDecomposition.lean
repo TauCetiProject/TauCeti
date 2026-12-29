@@ -168,14 +168,14 @@ theorem coe_K_mul_coe_minimalParabolic :
     (D.Nplus_le_minimalParabolic n.property), (mul_assoc _ _ _).symm⟩
 
 /-- `M` and `P` have the same intersection with `K`. -/
-theorem subgroupOf_K_minimalParabolic :
+theorem minimalParabolic_subgroupOf_K :
     D.minimalParabolic.subgroupOf D.K = D.M.subgroupOf D.K := by
   rw [← Subgroup.inf_subgroupOf_left, K_inf_minimalParabolic]
 
 /-- **`K ⧸ M ≃ₜ G ⧸ P`**, the homeomorphism induced by the inclusion of `K` in `G`. -/
 def quotientMHomeomorph : D.K ⧸ D.M.subgroupOf D.K ≃ₜ G ⧸ D.minimalParabolic :=
   have := topologicalGroup_of_lieGroup (G := G) I ∞
-  (Subgroup.quotientHomeomorphOfEq D.subgroupOf_K_minimalParabolic.symm).trans
+  (Subgroup.quotientHomeomorphOfEq D.minimalParabolic_subgroupOf_K.symm).trans
     (Subgroup.quotientSubgroupOfHomeomorph D.cartan.isCompact_fixedSubgroup
       D.isClosed_minimalParabolic D.coe_K_mul_coe_minimalParabolic)
 

@@ -335,8 +335,9 @@ theorem isCompl_sup_lieSubalgebraOfSubgroup_Nplus :
   rwa [toPositive_cartan, toPositive_𝔞, toPositive_N] at h
 
 /-- `𝔤₀ ∩ 𝔫₊ = 0`. -/
-theorem disjoint_restrictedRootSpace_zero_Nplus : Disjoint (D.𝔞.restrictedRootSpace 0)
-    (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule := by
+theorem disjoint_restrictedRootSpace_zero_lieSubalgebraOfSubgroup_Nplus :
+    Disjoint (D.𝔞.restrictedRootSpace 0)
+      (lieSubalgebraOfSubgroup (I := I) D.Nplus).toSubmodule := by
   rw [D.lieSubalgebraOfSubgroup_Nplus_eq_positiveRestrictedRootSubalgebra D.regular_spec.2,
     Submodule.toSubmodule_positiveRestrictedRootSubalgebra]
   exact Submodule.disjoint_restrictedRootSpace_zero_positiveRestrictedRootSpace
