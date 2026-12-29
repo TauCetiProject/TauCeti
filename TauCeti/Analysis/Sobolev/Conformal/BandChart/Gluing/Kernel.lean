@@ -714,7 +714,7 @@ private theorem endGluingKer_arith {X C' Bd τ L B' R δ θ ε₀ : ℝ} (hX0 : 
 /-- **The gluing map at an end is injective for long necks.** Let `φ` be a conformal band chart of
 a domain `U` of the plane, and let `Tr : W^{1,2}(ℝ × S¹, V) → W^{1,2}_0(U, V)` be a far-end
 transfer: on `L²` jets it is the transfer along `φ` with a cutoff `β` whose jet coefficient is
-essentially bounded by `τ` and, beyond some height `a`, is that of the cutoff `1`. Suppose that the
+essentially bounded and, beyond some height `a`, is that of the cutoff `1`. Suppose that the
 conformal scale `r` and the weight `ρ` satisfy `r √ρ ≥ 1` beyond the height `a`. Let `D` be a
 first-order operator on `U`, realized from `W^{1,2}_0(U, V)` to `L²(U, W)` through an essentially
 bounded coefficient field `M` on the conformal jets of `ρ`, and let `D_N` be a first-order operator

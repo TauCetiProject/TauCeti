@@ -649,8 +649,8 @@ private theorem exists_restrictH1_cutoff (hρm : Measurable ρ) (hφ : ContDiff 
 at most as large as the kernels of the pieces.** Let `Φ` be a conformal band chart of a domain `U`
 of the plane, whose chart `φ` is `C²` and leaves every compact subset of `U` as `s → +∞`, and let
 `ρ` be a measurable weight on `U`. Let `Tr` be a far-end transfer of sections of the cylinder to
-`U`: on `L²` jets the transfer along `φ` with a cutoff `β`, whose jet coefficient is bounded by `τ`
-and, beyond the height `a`, is that of the cutoff `1`; beyond `a` let also `r √ρ ≥ 1` for the
+`U`: on `L²` jets the transfer along `φ` with a cutoff `β`, whose jet coefficient is essentially
+bounded and, beyond the height `a`, is that of the cutoff `1`; beyond `a` let also `r √ρ ≥ 1` for the
 conformal scale `r` of the chart. Let `D` be a first-order operator on `U`, realized from
 `W^{1,2}_0(U, V)` to `L²(U, W)` through an essentially bounded coefficient field `M` on the
 conformal jets of `ρ`, and let `D_N` be a first-order operator on the cylinder `ℝ × S¹` with an

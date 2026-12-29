@@ -131,7 +131,7 @@ private theorem exists_pos_forall_eq_zero_of_injective_of_forall
 `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective` for a weight `ρ`
 of bounded geometry on an open set `U` with finite complement, with the conditions on the Floer data
 and the bound on `ρ^(-1/2) ∂t u` required only over `U`, stated for weak solutions. The Hamiltonian
-vector fields of `K_s(z)` and `K_t(z)` are assumed differentiable on all of `V` for `z ∈ U`, whereas
+vector field of `K_t(z)` is assumed differentiable on all of `V` for `z ∈ U`, whereas
 that theorem needs this only along `u`. Let `u`,
 continuous on `U`, solve the Floer equation on `U`, with linearized operator
 `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)`, `2 < p < ∞`, injective with closed range; the equation and
@@ -213,7 +213,7 @@ finitely many points, `ρ` a weight of bounded geometry on `U` and `2 < p < ∞`
 every map `ξ` of class `C²` on `U` whose orthonormal jet `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` lies in
 `Lᵖ(U, ρ ds dt)` has its class in `W^{1,p}_0(U)`. Let the Floer data `(J, K_s, K_t)` satisfy the
 hypotheses of `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective`
-over the points of `U`, with the Hamiltonian vector fields of `K_s(z)` and `K_t(z)` differentiable
+over the points of `U`, with the Hamiltonian vector field of `K_t(z)` differentiable
 on all of `V` for `z ∈ U`, whereas that theorem needs this only along `u`. Let `u`, `C²` on `U`
 with `ρ^(-1/2) ∂t u` bounded there, solve the Floer equation on `U`, with linearized operator
 `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` injective with closed range. If `w_k` are solutions of class

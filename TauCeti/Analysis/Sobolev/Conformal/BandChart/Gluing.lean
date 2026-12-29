@@ -632,8 +632,8 @@ let `a` be an `Lᵖ` scale of a measure `μ` on `U`, `1 ≤ p < ∞`
 (`TauCeti.ConformalBandChart.IsLpScale`), with its `Lᵖ` isometry `L` between the strip and
 `Lᵖ(U, μ)`, and let `E ⊆ Lᵖ(U, μ)` be a space of jets, such as a Sobolev space of `U`. Let
 `Tr : W^{1,p}(ℝ × S¹, V) → E` be a far-end transfer: on `Lᵖ` jets it is the first-order operator
-of a jet coefficient `Λ` followed by `L`, where `Λ` is bounded by `τ` and, beyond some height `b`,
-equal to the jet coefficient `Λ₁` in which the ends are compared. Let `D` be a first-order operator
+of a jet coefficient `Λ` followed by `L`, where `Λ` is essentially bounded and, beyond some height
+`b`, equal to the jet coefficient `Λ₁` in which the ends are compared. Let `D` be a first-order operator
 on `U`, realized from `E` to `Lᵖ(U, μ; W)` through a coefficient field `M` essentially bounded for
 `μ`, and let `D_N` be a first-order operator on the cylinder `ℝ × S¹` with an essentially bounded
 coefficient field `N`. Suppose that their ends match: read along `φ` with `Λ₁`, the coefficient
