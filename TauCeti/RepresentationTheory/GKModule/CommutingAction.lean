@@ -66,6 +66,26 @@ theorem ext {A A' : CommutingAction M G} (h : A.ρ = A'.ρ) : A = A' := by
   cases A'
   congr
 
+/-- An element of `G` acts by an endomorphism of the `(𝔤, K)`-module. -/
+def toHom (g : G) : M.Hom M where
+  toLinearMap := A.ρ g
+  map_lie' := A.map_lie g _ _
+  map_ρ := A.map_ρ g
+
+@[simp]
+theorem toHom_apply (g : G) (v : V) : A.toHom g v = A.ρ g v :=
+  (rfl)
+
+/-- The commuting action of a monoid `H` obtained by restriction along `φ : H →* G`. -/
+def comp {H : Type*} [Monoid H] (φ : H →* G) : CommutingAction M H where
+  ρ := A.ρ.comp φ
+  map_lie h := A.map_lie (φ h)
+  map_ρ h := A.map_ρ (φ h)
+
+@[simp]
+theorem comp_ρ {H : Type*} [Monoid H] (φ : H →* G) : (A.comp φ).ρ = A.ρ.comp φ :=
+  (rfl)
+
 /-- A `(𝔤, K)`-submodule is stable if the additional action preserves it. -/
 def IsStable (U : GKSubmodule M) : Prop :=
   ∀ (g : G) ⦃v : V⦄, v ∈ U → A.ρ g v ∈ U
@@ -106,6 +126,14 @@ structure IsIrreducible : Prop where
 theorem isIrreducible (h : M.IsIrreducible) : A.IsIrreducible :=
   ⟨h.nontrivial, fun U _ hU ↦ (h.eq_bot_or_eq_top U).resolve_left hU⟩
 
+/-- A one-dimensional module is irreducible for every commuting action. -/
+theorem isIrreducible_of_finrank_eq_one (h : Module.finrank k V = 1) : A.IsIrreducible := by
+  have := isSimpleModule_iff_finrank_eq_one.mpr h
+  refine ⟨Module.nontrivial_of_finrank_pos (R := k) (h ▸ one_pos), fun U _ hU ↦ ?_⟩
+  refine GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective ?_)
+  refine (eq_bot_or_eq_top U.toLieSubmodule.toSubmodule).resolve_left fun hU' ↦ hU ?_
+  exact GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective hU')
+
 /-- `B` occurs as a subquotient of `A` for the three actions simultaneously. -/
 def IsSubquotientOf (B : CommutingAction N G) (A : CommutingAction M G) : Prop :=
   ∃ (U : GKSubmodule M) (hU : A.IsStable U) (f : (M.submodule U).Hom N),
@@ -125,6 +153,15 @@ theorem isIntertwiningMap_id (A : CommutingAction M G) :
     A.ρ.IsIntertwiningMap A.ρ (Hom.id M).toLieModuleHom.toLinearMap := by
   refine ⟨fun g v ↦ ?_⟩
   simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, Hom.id_apply]
+
+/-- If two actions on a `(𝔤, K)`-module commute, the operators of one are joint endomorphisms for
+the other. -/
+theorem isIntertwiningMap_toHom {H : Type*} [Monoid H] (C : CommutingAction M H) {h : H}
+    (hC : ∀ g, Commute (C.ρ h) (A.ρ g)) :
+    A.ρ.IsIntertwiningMap A.ρ (C.toHom h).toLieModuleHom.toLinearMap := by
+  refine ⟨fun g v ↦ ?_⟩
+  simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, toHom_apply]
+  simpa using LinearMap.congr_fun (hC g) v
 
 /-- The composition of joint intertwiners is a joint intertwiner. -/
 theorem _root_.Representation.IsIntertwiningMap.comp_gkModuleHom {q : N.Hom P} {f : M.Hom N}
@@ -164,6 +201,14 @@ theorem _root_.Representation.IsIntertwiningMap.isStable_comap {f : M.Hom N}
   rw [GKSubmodule.mem_comap, e]
   exact hU g (GKSubmodule.mem_comap.mp hv)
 
+/-- The eigenspaces of a joint endomorphism are stable under the additional action. -/
+theorem _root_.Representation.IsIntertwiningMap.isStable_eigenspace {f : M.Hom M}
+    (hf : A.ρ.IsIntertwiningMap A.ρ f.toLieModuleHom.toLinearMap) (c : k) :
+    A.IsStable (f.eigenspace c) := by
+  intro g v hv
+  have e : f (A.ρ g v) = A.ρ g (f v) := hf.isIntertwining g v
+  rw [Hom.mem_eigenspace, e, Hom.mem_eigenspace.mp hv, map_smul]
+
 /-- Any nonzero joint intertwiner to an irreducible target is surjective. -/
 theorem IsIrreducible.surjective_of_exists_ne_zero (hB : B.IsIrreducible) {f : M.Hom N}
     (hf : A.ρ.IsIntertwiningMap B.ρ f.toLieModuleHom.toLinearMap)
@@ -200,6 +245,25 @@ theorem IsSubquotientOf.of_surjective (h : B.IsSubquotientOf A) (q : N.Hom P)
   refine ⟨U, hU, q.comp f, hq.comp_gkModuleHom hf, ?_⟩
   rw [Hom.coe_comp]
   exact hs.comp hf'
+
+/-- An element of `G` acting on the ambient module by a scalar acts on every joint subquotient by
+the same scalar. -/
+theorem IsSubquotientOf.apply_eq_smul (h : B.IsSubquotientOf A) {g : G} {c : k}
+    (hc : ∀ v, A.ρ g v = c • v) (w : W) : B.ρ g w = c • w := by
+  obtain ⟨U, hU, f, hf, hs⟩ := h
+  obtain ⟨v, rfl⟩ := hs w
+  have e : f ((A.submodule U hU).ρ g v) = B.ρ g (f v) := hf.isIntertwining g v
+  rw [← e, ← map_smul]
+  congr 1
+  exact Subtype.ext (by rw [submodule_ρ_apply_coe, hc, LieSubmodule.coe_smul])
+
+/-- Occurrence as a joint subquotient is preserved by restriction along a homomorphism `H →* G`. -/
+theorem IsSubquotientOf.comp (h : B.IsSubquotientOf A) {H : Type*} [Monoid H] (φ : H →* G) :
+    (B.comp φ).IsSubquotientOf (A.comp φ) := by
+  obtain ⟨U, hU, f, hf, hs⟩ := h
+  have hU' : (A.comp φ).IsStable U := fun h ↦ hU (φ h)
+  have e : (A.comp φ).submodule U hU' = (A.submodule U hU).comp φ := ext rfl
+  exact ⟨U, hU', f, e ▸ ⟨fun h ↦ hf.isIntertwining (φ h)⟩, hs⟩
 
 /-- An irreducible joint action stays irreducible on a nonzero quotient. -/
 theorem IsIrreducible.of_surjective [Nontrivial D] (hB : B.IsIrreducible)
@@ -377,6 +441,11 @@ structure IsAdmissible : Prop where
   /-- At each compact open level all the compact multiplicities are finite. -/
   hasFiniteMultiplicities_invariants : ∀ J : OpenSubgroup G, IsCompact (J : Set G) →
     (M.submodule (A.invariants J.toSubgroup)).ρ.HasFiniteMultiplicities
+
+/-- A finite-dimensional module is admissible for every smooth commuting action. -/
+theorem isAdmissible_of_finiteDimensional [FiniteDimensional k V] [A.ρ.IsSmooth] :
+    A.IsAdmissible :=
+  ⟨inferInstance, fun _ _ ↦ Representation.hasFiniteMultiplicities_of_finiteDimensional _⟩
 
 /-- An irreducible admissible subquotient for all three actions. -/
 structure IsIrreducibleAdmissibleSubquotientOf
