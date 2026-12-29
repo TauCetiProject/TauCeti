@@ -30,6 +30,9 @@ threshold by the tail there, uniformly in the threshold. The tails at the propor
 at most a constant multiple of `y ^ t F((y, ∞))`. Both bounds enter the Fuk–Nagaev inequality for
 sums with a truncated maximum.
 
+The number of independent variables of law `F` whose sum is of the order of `y` is of the order of
+the cutoff index `⌊1 / F((y, ∞))⌋`. The file records its asymptotics at `y = δ x`, as `x → ∞`.
+
 ## Main results
 
 * `TauCeti.tendsto_one_sub_laplaceTransform_div_tailFn`: **the Abelian estimate**
@@ -43,6 +46,12 @@ sums with a truncated maximum.
   and `t > α`, the truncated moments are dominated by the tail,
   `∫_{u ≤ y} u ^ t dF ≤ K y ^ t F((y, ∞))` for all `y > 0` (by the layer-cake formula and
   Karamata's theorem).
+* `TauCeti.tendsto_natFloor_inv_tailFn_atTop`,
+  `TauCeti.tendsto_natFloor_inv_tailFn_mul_tailFn_const_mul`,
+  `TauCeti.tendsto_natFloor_inv_tailFn_mul_tailFn` and
+  `TauCeti.tendsto_comp_natFloor_inv_tailFn_div`: for `δ > 0` the cutoff index
+  `N = ⌊1 / F((δ x, ∞))⌋` satisfies `N → ∞`, `N F((δ x, ∞)) → 1`, `N F((x, ∞)) → δ ^ α` and
+  `a N / (δ x) → 1` as `x → ∞`, for a tail of index `-α` and a quantile norming `a`.
 
 ## References
 
@@ -201,5 +210,60 @@ theorem exists_setIntegral_rpow_le_mul_tailFn (F : Measure ℝ≥0) [IsFiniteMea
           · exact (hpos _).le
           · exact le_max_right _ _
           · exact hanti hyy₀.le
+
+/-! ### The cutoff index -/
+
+/-- If the tail of `F` never vanishes, its inverse at `δ x` tends to `∞` with `x`. -/
+private theorem tendsto_inv_tailFn_const_mul_atTop {F : Measure ℝ≥0} (hpos : ∀ x, 0 < tailFn F x)
+    {δ : ℝ} (hδ : 0 < δ) : Tendsto (fun x : ℝ ↦ (tailFn F (δ * x))⁻¹) atTop atTop :=
+  ((tendsto_nhdsWithin_iff.2 ⟨tendsto_tailFn_atTop F, .of_forall hpos⟩).comp
+    (tendsto_id.const_mul_atTop hδ)).inv_tendsto_nhdsGT_zero
+
+/-- If the tail of `F` never vanishes, the cutoff index `⌊1 / F((δ x, ∞))⌋` tends to `∞` with `x`,
+for every `δ > 0`. -/
+theorem tendsto_natFloor_inv_tailFn_atTop {F : Measure ℝ≥0} (hpos : ∀ x, 0 < tailFn F x) {δ : ℝ}
+    (hδ : 0 < δ) : Tendsto (fun x : ℝ ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊) atTop atTop :=
+  tendsto_nat_floor_atTop.comp (tendsto_inv_tailFn_const_mul_atTop hpos hδ)
+
+/-- If the tail of `F` never vanishes, the cutoff index `N = ⌊1 / F((δ x, ∞))⌋` satisfies
+`N F((δ x, ∞)) → 1` as `x → ∞`, for every `δ > 0`. -/
+theorem tendsto_natFloor_inv_tailFn_mul_tailFn_const_mul {F : Measure ℝ≥0}
+    (hpos : ∀ x, 0 < tailFn F x) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun x : ℝ ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊ * tailFn F (δ * x)) atTop (𝓝 1) :=
+  ((tendsto_nat_floor_div_atTop (R := ℝ)).comp
+    (tendsto_inv_tailFn_const_mul_atTop hpos hδ)).congr fun x ↦ by
+      simp only [Function.comp_apply, div_inv_eq_mul]
+
+/-- If the tail of a finite measure `F` is regularly varying with index `-α`, the cutoff index
+`N = ⌊1 / F((δ x, ∞))⌋` satisfies `N F((x, ∞)) → δ ^ α` as `x → ∞`, for every `δ > 0`. -/
+theorem tendsto_natFloor_inv_tailFn_mul_tailFn {F : Measure ℝ≥0} [IsFiniteMeasure F] {α : ℝ}
+    (hF : IsRegularlyVarying (-α) (tailFn F)) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun x : ℝ ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊ * tailFn F x) atTop (𝓝 (δ ^ α)) := by
+  have hpos := hF.pos_of_antitone (antitone_tailFn F)
+  have h := (tendsto_natFloor_inv_tailFn_mul_tailFn_const_mul hpos hδ).div (hF.tendsto_div δ hδ)
+    (Real.rpow_pos_of_pos hδ _).ne'
+  rw [Real.rpow_neg hδ.le, one_div, inv_inv] at h
+  refine h.congr fun x ↦ ?_
+  have := (hpos (δ * x)).ne'
+  have := (hpos x).ne'
+  simp only [Pi.div_apply, mul_comm x δ]
+  field_simp
+
+/-- Let the tail of a finite measure `F` be regularly varying with index `-α`, `α > 0`, and let `a`
+be a quantile norming, `n F((a n, ∞)) → 1`. The norming at the cutoff index
+`N = ⌊1 / F((δ x, ∞))⌋` satisfies `a N / (δ x) → 1` as `x → ∞`, for every `δ > 0`. -/
+theorem tendsto_comp_natFloor_inv_tailFn_div {F : Measure ℝ≥0} [IsFiniteMeasure F] {α : ℝ}
+    (hα : 0 < α) (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ}
+    (ha : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun x : ℝ ↦ a ⌊(tailFn F (δ * x))⁻¹⌋₊ / (δ * x)) atTop (𝓝 1) := by
+  have hpos := hF.pos_of_antitone (antitone_tailFn F)
+  have hN := tendsto_natFloor_inv_tailFn_atTop hpos hδ
+  -- The tails at `a N` and at `δ x` are both asymptotic to `1 / N`.
+  have h := (ha.comp hN).div (tendsto_natFloor_inv_tailFn_mul_tailFn_const_mul hpos hδ) one_ne_zero
+  rw [div_one] at h
+  simpa only [Real.one_rpow, id_eq] using hF.tendsto_div_of_tendsto_comp_div (antitone_tailFn F)
+    (neg_neg_of_pos hα) one_pos (tendsto_id.const_mul_atTop hδ) (h.congr' (by
+      filter_upwards [hN.eventually_ne_atTop 0] with x hx
+      exact mul_div_mul_left _ _ (Nat.cast_ne_zero.2 hx)))
 
 end TauCeti

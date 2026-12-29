@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 public import Mathlib.Probability.IdentDistrib
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Data.Finset.Range
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.Independence.Integration
@@ -143,6 +144,36 @@ private theorem lintegral_sq_sum_sub_eq {X : ℕ → Ω → ℤ} (hindep : iInde
     hmean]
   simp
 
+/-- The sums of an independent family of integer variables over two disjoint finite sets of indices
+are independent. -/
+private theorem indepFun_sum_sum {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
+    (hm : ∀ i, AEMeasurable (X i) P) {s t : Finset ℕ} (hst : Disjoint s t) :
+    IndepFun (fun ω ↦ ∑ i ∈ s, X i ω) (fun ω ↦ ∑ i ∈ t, X i ω) P := by
+  have h := (hindep.indepFun_finset₀ s t hst hm).comp
+    (φ := fun x : s → ℤ ↦ ∑ i, x i) (ψ := fun x : t → ℤ ↦ ∑ i, x i)
+    (measurable_of_countable _) (measurable_of_countable _)
+  have hsum (u : Finset ℕ) (ω : Ω) : ∑ i : u, X i ω = ∑ i ∈ u, X i ω :=
+    Finset.sum_coe_sort u fun i ↦ X i ω
+  simpa only [Function.comp_def, hsum] using h
+
+/-- The bound of `measure_sum_eq_le` in terms of any `n ≥ 1` with `n ≤ 2 (#t + 1)`, for the sections
+of the event that the sums over two blocks add up to `k`. -/
+private theorem measure_sum_mem_section_le {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {C : ℝ}
+    (hC : ∀ (n : ℕ) (k : ℤ), √(n : ℝ) * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} ≤ C)
+    {n : ℕ} (hn : 0 < n) {t : Finset ℕ} (ht : n ≤ 2 * (t.card + 1)) (k j : ℤ) :
+    P ((fun ω ↦ ∑ i ∈ t, X i ω) ⁻¹' (Prod.mk j ⁻¹' {p : ℤ × ℤ | p.1 + p.2 = k})) ≤
+      ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) := by
+  have hC0 : 0 ≤ C := by simpa using hC 0 0
+  have hb : ENNReal.ofReal ((C + 1) / √(t.card + 1 : ℝ)) ≤
+      ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) := by
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [div_le_div_iff₀ (by positivity) (by positivity), mul_assoc, ← Real.sqrt_mul zero_le_two]
+    gcongr
+    exact_mod_cast ht
+  simpa only [Set.preimage_ofPred_eq, ← eq_sub_iff_add_eq'] using
+    (measure_sum_eq_le hindep hident hC t (k - j)).trans hb
+
 /-- Split the first `n` indices into `s` and a set `t` with `n ≤ 2 (#t + 1)`. On the event that the
 sum of all `n` variables is `k`, a function `f` of the sum over `s` has integral at most
 `(C + 1) √2 / √n` times its integral over the whole space: whatever the sum over `s` is, the sum
@@ -158,27 +189,12 @@ private theorem setLIntegral_comp_sum_le {X : ℕ → Ω → ℤ} (hindep : iInd
   have hm (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
   have hsm (s : Finset ℕ) : AEMeasurable (fun ω ↦ ∑ i ∈ s, X i ω) P :=
     Finset.aemeasurable_fun_sum s fun i _ ↦ hm i
-  have hind : IndepFun (fun ω ↦ ∑ i ∈ s, X i ω) (fun ω ↦ ∑ i ∈ t, X i ω) P := by
-    have h := (hindep.indepFun_finset₀ s t hst hm).comp
-      (φ := fun x : s → ℤ ↦ ∑ i, x i) (ψ := fun x : t → ℤ ↦ ∑ i, x i)
-      (measurable_of_countable _) (measurable_of_countable _)
-    have hsum (u : Finset ℕ) (ω : Ω) : ∑ i : u, X i ω = ∑ i ∈ u, X i ω :=
-      Finset.sum_coe_sort u fun i ↦ X i ω
-    simpa only [Function.comp_def, hsum] using h
-  have hC0 : 0 ≤ C := by simpa using hC 0 0
-  have hb : ENNReal.ofReal ((C + 1) / √(t.card + 1 : ℝ)) ≤
-      ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) := by
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [div_le_div_iff₀ (by positivity) (by positivity), mul_assoc, ← Real.sqrt_mul zero_le_two]
-    gcongr
-    exact_mod_cast ht
   simp only [← hun, Finset.sum_union hst]
-  refine hind.setLIntegral_comp_le_mul_lintegral (hsm s) (hsm t)
+  refine (indepFun_sum_sum hindep hm hst).setLIntegral_comp_le_mul_lintegral (hsm s) (hsm t)
     (s := {p : ℤ × ℤ | p.1 + p.2 = k}) .of_discrete (f := f)
     (measurable_of_countable _) (.of_forall fun j ↦ ?_)
   rw [Measure.map_apply_of_aemeasurable (hsm t) .of_discrete]
-  simpa only [Set.preimage_ofPred_eq, ← eq_sub_iff_add_eq'] using
-    (measure_sum_eq_le hindep hident hC t (k - j)).trans hb
+  exact measure_sum_mem_section_le hindep hident hC hn ht k j
 
 /-- On the event that the sum of all `n` variables is `k`, the squared deviation from its mean of
 the sum over `s` has integral at most `#s Var[X 0] (C + 1) √2 / √n`; see
@@ -196,19 +212,6 @@ private theorem setLIntegral_sq_sum_sub_le {X : ℕ → Ω → ℤ} (hindep : iI
     mul_comm _ (ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)))]
   exact setLIntegral_comp_sum_le hindep hident hC hn hst hun ht k
     fun j ↦ ENNReal.ofReal (((j : ℝ) - s.card * P[fun ω ↦ (X 0 ω : ℝ)]) ^ 2)
-
-/-- The first `n` indices split into two disjoint sets of size at least `n / 2 - 1`. -/
-private theorem exists_disjoint_union_eq_range (n : ℕ) :
-    ∃ s t : Finset ℕ, Disjoint s t ∧ s ∪ t = Finset.range n ∧ n ≤ 2 * (s.card + 1) ∧
-      n ≤ 2 * (t.card + 1) ∧ (s.card : ℝ) + t.card = n := by
-  have hs : (Finset.range (n / 2)).card = n / 2 := Finset.card_range _
-  have ht : (Finset.Ico (n / 2) n).card = n - n / 2 := Nat.card_Ico _ _
-  refine ⟨Finset.range (n / 2), Finset.Ico (n / 2) n, ?_, ?_, by omega, by omega, ?_⟩
-  · simpa only [Finset.range_eq_Ico] using Finset.Ico_disjoint_Ico_consecutive 0 (n / 2) n
-  · simpa only [Finset.range_eq_Ico] using
-      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2)
-  · norm_cast
-    omega
 
 /-- The bound of `sq_mul_measureReal_sum_le` in `ℝ≥0∞`. The sum is split into two halves: if it is
 `k`, one half is far from its mean, and the other half takes a prescribed value with probability
@@ -230,7 +233,8 @@ private theorem ofReal_sq_mul_measure_sum_le {X : ℕ → Ω → ℤ} (hindep : 
     (measurable_of_countable fun j : ℤ ↦
       ENNReal.ofReal (((j : ℝ) - s.card * m) ^ 2)).comp_aemeasurable
         (Finset.aemeasurable_fun_sum s fun i _ ↦ (hident i).aemeasurable_fst)
-  obtain ⟨s, t, hst, hun, hs, ht, hcard⟩ := exists_disjoint_union_eq_range n
+  obtain ⟨s, t, hst, hun, hst', hs, ht⟩ := Finset.exists_disjoint_union_eq_range n
+  have hcard : (s.card : ℝ) + t.card = n := by exact_mod_cast hst'
   have hsplit : ∀ ω ∈ E, (k - n * m : ℝ) = D s ω + D t ω := fun ω hω ↦ by
     rw [← hcard, ← hω.out, ← hun, Finset.sum_union hst]
     push_cast [D]
@@ -250,9 +254,9 @@ private theorem ofReal_sq_mul_measure_sum_le {X : ℕ → Ω → ℤ} (hindep : 
     _ ≤ 2 * (ENNReal.ofReal (s.card * v) * ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ)) +
           ENNReal.ofReal (t.card * v) * ENNReal.ofReal ((C + 1) * √2 / √(n : ℝ))) := by
         gcongr
-        · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst hun ht k
+        · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst hun (by omega) k
         · exact setLIntegral_sq_sum_sub_le hindep hident hX hC hn hst.symm
-            (Finset.union_comm s t ▸ hun) hs k
+            (Finset.union_comm s t ▸ hun) (by omega) k
     _ = _ := by
         rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity), ← add_mul, hcard,
           ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_ofNat,
@@ -318,9 +322,6 @@ private theorem measureReal_sum_eq_inter_le {X : ℕ → Ω → ℤ} (hindep : i
   have hcast (i : ℕ) : IdentDistrib (fun ω ↦ (X i ω : ℝ)) (fun ω ↦ (X 0 ω : ℝ)) P P :=
     (hident i).comp (measurable_of_countable _)
   set A := {j : ℤ | (j : ℝ) ≤ s.card * P[fun ω ↦ (X 0 ω : ℝ)] - ε}
-  have hA : NullMeasurableSet {ω | ∑ i ∈ s, X i ω ∈ A} P :=
-    (Finset.aemeasurable_fun_sum s fun i _ ↦ (hident i).aemeasurable_fst).nullMeasurable
-      .of_discrete
   -- The sum over `s` alone is far below its mean with small probability.
   have htail : P.real {ω | ∑ i ∈ s, X i ω ∈ A} ≤
       Real.exp (-ε ^ 2 / (2 * (n * P[fun ω ↦ (X 0 ω : ℝ) ^ 2]))) := by
@@ -342,17 +343,14 @@ private theorem measureReal_sum_eq_inter_le {X : ℕ → Ω → ℤ} (hindep : i
         ((hcast i).comp (measurable_id.pow_const 2)).integral_eq
       simp only [Function.comp_apply, hsq, Finset.sum_const, nsmul_eq_mul]
       gcongr
-  have h := setLIntegral_comp_sum_le hindep hident hC hn hst hun ht k (A.indicator 1)
-  have hind (ω : Ω) : A.indicator (1 : ℤ → ℝ≥0∞) (∑ i ∈ s, X i ω) =
-      {ω | ∑ i ∈ s, X i ω ∈ A}.indicator 1 ω := by
-    simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply]
-  simp only [hind] at h
-  have hA' := hA.mono_ac (Measure.restrict_le_self (s :=
-    {ω | ∑ i ∈ Finset.range n, X i ω = k})).absolutelyContinuous
-  rw [lintegral_indicator_one₀ hA, lintegral_indicator_one₀ hA', Measure.restrict_apply₀ hA'] at h
-  have h' := ENNReal.toReal_mono (by finiteness) h
-  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at h'
-  exact h'.trans (by gcongr; exact htail)
+  have hm (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  have h := (indepFun_sum_sum hindep hm hst).measureReal_preimage_inter_preimage_le
+    (Finset.aemeasurable_fun_sum s fun i _ ↦ hm i) (Finset.aemeasurable_fun_sum t fun i _ ↦ hm i)
+    (t := A) .of_discrete (s := {p : ℤ × ℤ | p.1 + p.2 = k}) .of_discrete fun j _ ↦
+      ENNReal.toReal_le_of_le_ofReal (by positivity)
+        (measure_sum_mem_section_le hindep hident hC hn ht k j)
+  simp only [← hun, Finset.sum_union hst]
+  exact h.trans (by gcongr; exact htail)
 
 /-- **The point probabilities of a sum of nonnegative variables below the mean.** Let
 `X 0, X 1, …` be independent, identically distributed, with values in `ℕ` almost surely, and with a
@@ -377,7 +375,8 @@ theorem exists_sqrt_mul_measureReal_sum_le_mul_exp (X : ℕ → Ω → ℤ) (hin
   set m := P[fun ω ↦ (X 0 ω : ℝ)]
   set M := P[fun ω ↦ (X 0 ω : ℝ) ^ 2]
   set E := {ω | ∑ i ∈ Finset.range n, X i ω = k}
-  obtain ⟨s, t, hst, hun, hs, ht, hcard⟩ := exists_disjoint_union_eq_range n
+  obtain ⟨s, t, hst, hun, hst', hs, ht⟩ := Finset.exists_disjoint_union_eq_range n
+  have hcard : (s.card : ℝ) + t.card = n := by exact_mod_cast hst'
   let A (s : Finset ℕ) := {ω | ((∑ i ∈ s, X i ω : ℤ) : ℝ) ≤ s.card * m - (n * m - k) / 2}
   have hε : 0 ≤ (n * m - k) / 2 := by linarith
   -- One of the two halves is at least `(n m - k) / 2` below its mean.
@@ -391,9 +390,9 @@ theorem exists_sqrt_mul_measureReal_sum_le_mul_exp (X : ℕ → Ω → ℤ) (hin
       linarith
     exact h.imp (⟨·, hω⟩) (⟨·, hω⟩)
   have hhalf := (measureReal_mono hsub).trans <| (measureReal_union_le _ _).trans <| add_le_add
-    (measureReal_sum_eq_inter_le hindep hident h0 hC hn hst hun ht k hε)
+    (measureReal_sum_eq_inter_le hindep hident h0 hC hn hst hun (by omega) k hε)
     (measureReal_sum_eq_inter_le hindep hident h0 hC hn hst.symm
-      (Finset.union_comm s t ▸ hun) hs k hε)
+      (Finset.union_comm s t ▸ hun) (by omega) k hε)
   have hexp : -((n * m - k) / 2) ^ 2 / (2 * (n * M)) = -(n * m - k) ^ 2 / (8 * n * M) := by
     rw [div_pow, ← neg_div, div_div]
     congr 1

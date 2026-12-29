@@ -40,6 +40,8 @@ renewal theorems with infinite mean, are proved.
   summands whose tail `F((x, ∞))` is regularly varying with index `-α`, `α < 1`, and for `γ > 0`,
   `P(∑ i ∈ s, X i ≥ x, max X i ≤ γ x) ≤ e^{1/γ} (K |s| F((x, ∞)))^{1/γ}`, with `K` independent of
   the finite set `s`.
+* `ProbabilityTheory.iIndepFun.measureReal_sum_ge_eq_zero_of_nonpos`: the degenerate case `y ≤ 0`,
+  where the event is null as soon as `x > 0`.
 
 ## Implementation notes
 
@@ -73,7 +75,7 @@ variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- If `x > 0` and `y ≤ 0`, nonnegative summands never have a sum at least `x` while each is at
 most `y`. -/
-private theorem measureReal_sum_ge_eq_zero_of_nonpos {X : ι → Ω → ℝ≥0} (s : Finset ι) {x y : ℝ}
+theorem measureReal_sum_ge_eq_zero_of_nonpos {X : ι → Ω → ℝ≥0} (s : Finset ι) {x y : ℝ}
     (hx : 0 < x) (hy : y ≤ 0) :
     P.real {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} = 0 := by
   have hempty : {ω | x ≤ ∑ i ∈ s, (X i ω : ℝ) ∧ ∀ i ∈ s, (X i ω : ℝ) ≤ y} = ∅ :=

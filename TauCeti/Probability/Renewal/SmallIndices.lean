@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Asymptotics.RegularVariation.Karamata
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Probability.Renewal.LargeDeviation
 
 /-!
@@ -86,19 +87,6 @@ private theorem exists_eventually_sum_natCast_div_le {F : Measure ℝ≥0} [IsFi
   rw [div_mul_eq_mul_div, le_div_iff₀ hL]
   linarith
 
-/-- The number `N = ⌊1 / F((δ x, ∞))⌋` of indices up to the scale `δ x` tends to `∞`, and
-`N F((δ x, ∞)) → 1`. -/
-private theorem tendsto_natFloor_inv_tailFn {F : Measure ℝ≥0} (hpos : ∀ x, 0 < tailFn F x) {δ : ℝ}
-    (hδ : 0 < δ) :
-    Tendsto (fun x : ℝ ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊) atTop atTop ∧
-      Tendsto (fun x : ℝ ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊ * tailFn F (δ * x)) atTop (𝓝 1) := by
-  have hinv : Tendsto (fun x ↦ (tailFn F (δ * x))⁻¹) atTop atTop :=
-    ((tendsto_nhdsWithin_iff.2 ⟨tendsto_tailFn_atTop F, .of_forall hpos⟩).comp
-      (tendsto_id.const_mul_atTop hδ)).inv_tendsto_nhdsGT_zero
-  exact ⟨tendsto_nat_floor_atTop.comp hinv,
-    ((tendsto_nat_floor_div_atTop (R := ℝ)).comp hinv).congr fun x ↦ by
-      simp only [Function.comp_apply, div_inv_eq_mul]⟩
-
 /-- With `N = ⌊1 / F((δ x, ∞))⌋`, the product
 `x F((x, ∞)) ^ 2 N ^ 2 / a N` tends to `δ ^ (2 α - 1)`. -/
 private theorem tendsto_mul_tailFn_sq_mul_div {F : Measure ℝ≥0} [IsFiniteMeasure F] (hα : 0 < α)
@@ -107,42 +95,15 @@ private theorem tendsto_mul_tailFn_sq_mul_div {F : Measure ℝ≥0} [IsFiniteMea
     Tendsto (fun x : ℝ ↦ x * tailFn F x ^ 2 *
       (⌊(tailFn F (δ * x))⁻¹⌋₊ * (⌊(tailFn F (δ * x))⁻¹⌋₊ / a ⌊(tailFn F (δ * x))⁻¹⌋₊))) atTop
       (𝓝 (δ ^ (2 * α - 1))) := by
-  have hpos := hF.pos_of_antitone (antitone_tailFn F)
-  set N : ℝ → ℕ := fun x ↦ ⌊(tailFn F (δ * x))⁻¹⌋₊
-  have hδx : Tendsto (fun x : ℝ ↦ δ * x) atTop atTop := tendsto_id.const_mul_atTop hδ
-  obtain ⟨hN, h1⟩ : Tendsto N atTop atTop ∧ Tendsto (fun x ↦ N x * tailFn F (δ * x)) atTop (𝓝 1) :=
-    tendsto_natFloor_inv_tailFn hpos hδ
-  -- `N F((x, ∞)) → δ ^ α`.
-  have h2 : Tendsto (fun x ↦ N x * tailFn F x) atTop (𝓝 (δ ^ α)) := by
-    have h := h1.div (hF.tendsto_div δ hδ) (Real.rpow_pos_of_pos hδ _).ne'
-    rw [Real.rpow_neg hδ.le, one_div, inv_inv] at h
-    refine h.congr fun x ↦ ?_
-    have := (hpos (δ * x)).ne'
-    have := (hpos x).ne'
-    simp only [Pi.div_apply, mul_comm x δ]
-    field_simp
-  -- `a N ∼ δ x`, since the tails at both points are asymptotic to `1 / N`.
-  have h3 : Tendsto (fun x ↦ a (N x) / (δ * x)) atTop (𝓝 1) := by
-    have h := hF.tendsto_div_of_tendsto_comp_div (antitone_tailFn F) (neg_neg_of_pos hα) one_pos hδx
-      (b := fun x ↦ a (N x)) ?_
-    · rwa [Real.one_rpow] at h
-    · have h := (ha.comp hN).div h1 one_ne_zero
-      rw [div_one] at h
-      refine h.congr' ?_
-      filter_upwards [hN.eventually_ne_atTop 0] with x hx
-      have := (hpos (δ * x)).ne'
-      have : (N x : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hx
-      simp only [Pi.div_apply, Function.comp_apply]
-      field_simp
-  have h := ((h2.pow 2).mul (h3.inv₀ one_ne_zero)).mul_const δ⁻¹
+  have h := (((tendsto_natFloor_inv_tailFn_mul_tailFn hF hδ).pow 2).mul
+    ((tendsto_comp_natFloor_inv_tailFn_div hα hF ha hδ).inv₀ one_ne_zero)).mul_const δ⁻¹
   have hval : (δ ^ α) ^ 2 * 1⁻¹ * δ⁻¹ = δ ^ (2 * α - 1) := by
     rw [Real.rpow_sub_one hδ.ne', mul_comm 2 α, Real.rpow_mul hδ.le, Real.rpow_two]
     ring
   rw [hval] at h
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
-  have hNx : N x = ⌊(tailFn F (δ * x))⁻¹⌋₊ := rfl
-  rw [inv_div, ← hNx]
+  rw [inv_div]
   field_simp
 
 /-- **Small indices are negligible for `α > 1/2`.** Let `F` be a probability measure on `ℝ≥0` whose
@@ -167,7 +128,7 @@ theorem exists_eventually_sum_convolutionPower_Icc_le_rpow (F : Measure ℝ≥0)
   obtain ⟨C, hC⟩ := F.exists_measureReal_convolutionPower_Icc_le ⟨hα0, hα.2⟩ hF hapos ha
   obtain ⟨K, hK0, hK⟩ := exists_eventually_sum_natCast_div_le hα.1 hF hapos ha
   refine ⟨|C| * K * 2, fun δ hδ ↦ ?_⟩
-  have hN := (tendsto_natFloor_inv_tailFn (hF.pos_of_antitone (antitone_tailFn F)) hδ).1
+  have hN := tendsto_natFloor_inv_tailFn_atTop (hF.pos_of_antitone (antitone_tailFn F)) hδ
   have hlim := tendsto_mul_tailFn_sq_mul_div hα0 hF ha hδ
   have hcoe : Tendsto (fun x : ℝ≥0 ↦ (x : ℝ)) atTop atTop := NNReal.tendsto_coe_atTop.2 tendsto_id
   have hδα : 0 < δ ^ (2 * α - 1) := by positivity

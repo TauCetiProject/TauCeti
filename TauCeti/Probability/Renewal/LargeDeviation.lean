@@ -12,11 +12,12 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
+import TauCeti.Data.Finset.Range
 import TauCeti.MeasureTheory.Group.Convolution.IntervalBound
 import TauCeti.MeasureTheory.Group.Convolution.Subadditive
 import TauCeti.Probability.Distributions.Stable.PDF
 import TauCeti.Probability.Independence.InfinitePi
-import TauCeti.Probability.Independence.SectionBound
+import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.LocalLimit.UniformBound
 import TauCeti.Probability.Moments.FukNagaev
 import TauCeti.Probability.Renewal.StableLimit
@@ -453,30 +454,25 @@ theorem _root_.ProbabilityTheory.iIndepFun.exists_measureReal_sum_range_mem_Icc_
   have := hindep.isProbabilityMeasure
   rcases le_or_gt γ 0 with hγ | hγ
   · refine ⟨0, fun n x h hx _ ↦ ?_⟩
-    have hempty : {ω | ∑ i ∈ Finset.range n, (X i ω : ℝ) ∈ Icc x (x + h) ∧
-        ∀ i < n, (X i ω : ℝ) ≤ γ * x} = ∅ := eq_empty_of_forall_notMem fun ω ⟨hS, hmax⟩ ↦
-      (hS.1.trans (Finset.sum_nonpos fun i hi ↦ (hmax i (Finset.mem_range.1 hi)).trans
-        (mul_nonpos_of_nonpos_of_nonneg hγ hx.le))).not_gt hx
-    rw [hempty, measureReal_empty, zero_mul, zero_mul, zero_div]
+    rw [zero_mul, zero_mul, zero_div]
+    refine (measureReal_mono fun ω hω ↦ ?_).trans_eq
+      (iIndepFun.measureReal_sum_ge_eq_zero_of_nonpos (X := X) (Finset.range n) hx
+        (mul_nonpos_of_nonpos_of_nonneg hγ hx.le))
+    exact ⟨hω.1.1, fun i hi ↦ hω.2 i (Finset.mem_range.1 hi)⟩
   obtain ⟨C, hC⟩ := exists_measureReal_sum_mem_Icc_and_half_le_sum_le hindep hid hα hF ha han hγ
   refine ⟨2 * C, fun n x h hx hh ↦ ?_⟩
   -- One of the two halves of the indices carries at least half of the sum.
-  have hdisj : Disjoint (Finset.Ico 0 (n / 2)) (Finset.Ico (n / 2) n) :=
-    Finset.Ico_disjoint_Ico_consecutive _ _ _
-  have hunion : Finset.Ico 0 (n / 2) ∪ Finset.Ico (n / 2) n = Finset.range n := by
-    rw [Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2), Finset.range_eq_Ico]
-  have h1 := hC n _ _ hdisj hunion (by rw [Nat.card_Ico]; omega) x h hx hh
-  have h2 := hC n _ _ hdisj.symm (by rw [Finset.union_comm, hunion])
-    (by rw [Nat.card_Ico]; omega) x h hx hh
+  obtain ⟨s, t, hst, hun, -, hs, ht⟩ := Finset.exists_disjoint_union_eq_range n
+  have h1 := hC n s t hst hun ht x h hx hh
+  have h2 := hC n t s hst.symm (Finset.union_comm s t ▸ hun) hs x h hx hh
   refine ((measureReal_mono fun ω hω ↦ ?_).trans (measureReal_union_le _ _)).trans
     ((add_le_add h1 h2).trans_eq (by ring))
   obtain ⟨hS, hmax⟩ := hω
-  have hsum : ∑ i ∈ Finset.range n, (X i ω : ℝ) =
-      ∑ i ∈ Finset.Ico 0 (n / 2), (X i ω : ℝ) + ∑ i ∈ Finset.Ico (n / 2) n, (X i ω : ℝ) := by
-    rw [← hunion, Finset.sum_union hdisj]
-  have hx' := hsum ▸ hS.1
-  by_cases hs : x / 2 ≤ ∑ i ∈ Finset.Ico 0 (n / 2), (X i ω : ℝ)
-  · exact .inl ⟨hS, hs, fun i hi ↦ hmax i ((Finset.mem_Ico.1 hi).2.trans_le (Nat.div_le_self n 2))⟩
-  · exact .inr ⟨hS, by linarith, fun i hi ↦ hmax i (Finset.mem_Ico.1 hi).2⟩
+  have hx' := hS.1
+  rw [← hun, Finset.sum_union hst] at hx'
+  have hlt (i : ℕ) (hi : i ∈ s ∪ t) : i < n := Finset.mem_range.1 (hun ▸ hi)
+  by_cases hsx : x / 2 ≤ ∑ i ∈ s, (X i ω : ℝ)
+  · exact .inl ⟨hS, hsx, fun i hi ↦ hmax i (hlt i (Finset.mem_union_left t hi))⟩
+  · exact .inr ⟨hS, by linarith, fun i hi ↦ hmax i (hlt i (Finset.mem_union_right s hi))⟩
 
 end TauCeti.Probability

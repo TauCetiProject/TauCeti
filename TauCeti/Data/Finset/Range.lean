@@ -18,6 +18,7 @@ lower set of naturals (`Finset.mem_iff_lt_card_of_isLowerSet`).
 Filtering `range h` by `c * s ≤ m` truncates the range at `m / c + 1` when `c > 0`.
 Every finite set with `n` elements is listed without repetition by `range n`
 (`Finset.exists_injOn_image_range_eq`).
+The segment `range n` splits into two halves (`Finset.exists_disjoint_union_eq_range`).
 -/
 
 public section
@@ -66,5 +67,17 @@ theorem exists_injOn_image_range_eq {α : Type*} [DecidableEq α] [Nonempty α] 
   obtain ⟨v, hv⟩ := (range n).finite_toSet.exists_bijOn_of_encard_eq (t := (s : Set α))
     (by rw [Set.encard_coe_eq_coe_finsetCard, Set.encard_coe_eq_coe_finsetCard, card_range, hs])
   exact ⟨v, hv.injOn, by exact_mod_cast hv.image_eq⟩
+
+/-- The first `n` natural numbers split into two disjoint sets, each with at least `(n - 1) / 2`
+elements. -/
+theorem exists_disjoint_union_eq_range (n : ℕ) :
+    ∃ s t : Finset ℕ, Disjoint s t ∧ s ∪ t = range n ∧ #s + #t = n ∧
+      n ≤ 2 * #s + 1 ∧ n ≤ 2 * #t + 1 := by
+  have hs : #(range (n / 2)) = n / 2 := card_range _
+  have ht : #(Ico (n / 2) n) = n - n / 2 := Nat.card_Ico _ _
+  refine ⟨range (n / 2), Ico (n / 2) n, ?_, ?_, by omega, by omega, by omega⟩
+  · simpa only [range_eq_Ico] using Ico_disjoint_Ico_consecutive 0 (n / 2) n
+  · simpa only [range_eq_Ico] using
+      Ico_union_Ico_eq_Ico (Nat.zero_le _) (Nat.div_le_self n 2)
 
 end Finset
