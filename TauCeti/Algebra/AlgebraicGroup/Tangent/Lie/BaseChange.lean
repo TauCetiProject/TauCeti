@@ -65,7 +65,10 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
 * `Derivation.cotangentDualBaseChangeEquiv`: the Lie algebra of `Spec (S ⊗[R] H)` is the scalar
   extension of the Lie algebra of `Spec H`.
 * `Derivation.cotangentDualBaseChangeEquiv_bracket`: the comparison is a homomorphism of Lie
-  algebras.
+  algebras. `Derivation.lie_cotangentDualBaseChangeEquiv_tmul` computes the bracket of `s ⊗ x` and
+  `t ⊗ y`.
+* `Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff`: scalar extension along an
+  injective map sends nonzero tangent vectors to nonzero tangent vectors.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
   class of `1 ⊗ h`, which determines it (`TauCeti.Bialgebra.dual_ext_cotangentMap_one_tmul`).
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv`: under the
@@ -533,6 +536,23 @@ theorem cotangentDualBaseChangeEquiv_bracket
   apply (cotangentLinearEquiv (B := S)).injective
   simp only [cotangentLinearEquiv_cotangentDualBaseChangeEquiv, cotangentLinearEquiv_bracket,
     tangentScalarExtensionEquiv_bracket, LieEquiv.map_lie]
+
+/-- The bracket of the scalar extensions `s ⊗ x` and `t ⊗ y` of two tangent vectors is
+`(s * t) ⊗ ⁅x, y⁆`. -/
+@[simp]
+theorem lie_cotangentDualBaseChangeEquiv_tmul (s t : S)
+    (x y : Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    ⁅cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x), cotangentDualBaseChangeEquiv R S H (t ⊗ₜ y)⁆ =
+      cotangentDualBaseChangeEquiv R S H ((s * t) ⊗ₜ ⁅x, y⁆) := by
+  rw [← cotangentDualBaseChangeEquiv_bracket, LieAlgebra.ExtendScalars.bracket_tmul]
+
+/-- Along an injective scalar map, the scalar extension of a tangent vector vanishes exactly when the
+vector does. -/
+theorem cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff [FaithfulSMul R S]
+    {x : Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x) = 0 ↔ x = 0 := by
+  rw [LinearEquiv.map_eq_zero_iff, ← TensorProduct.mk_apply]
+  exact map_eq_zero_iff _ (Module.Flat.tensorProduct_mk_injective R _ S)
 
 /-- The base-changed functional `s ⊗ x` takes the value `s * x (dh)` on the cotangent class of
 `1 ⊗ h`. These classes span the cotangent space of `S ⊗[R] H` over `S`, so this determines the

@@ -316,7 +316,8 @@ theorem exists_smul_eq_of_mem_adjointWeightSpace
   have hw : Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom :=
     (Derivation.mem_nontrivialAdjointWeights ..).mpr
       ⟨fun h ↦ hα (ofAdd_eq_one.mp h), (Submodule.ne_bot_iff _).mpr ⟨x, hx, hx₀⟩⟩
-  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ⟨x, hx⟩ (by simpa using hx₀)).mp
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' ⟨x, hx⟩
+    ((Submodule.mk_eq_zero _ hx).not.mpr hx₀)).mp
     (T.finrank_adjointWeightSpace_eq_one hH hw) ⟨y, hy⟩
   exact ⟨c, congrArg Subtype.val hc⟩
 

@@ -104,8 +104,10 @@ theorem _root_.Derivation.algEquivSelf_apply_single_mul {R B X : Type*} [CommSem
           (d (MonoidAlgebra.single x 1)) +
         Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R X) B
           (d (MonoidAlgebra.single y 1)) := by
-  rw [← mul_one (1 : R), ← MonoidAlgebra.single_mul_single,
-    Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, add_comm]
+  have h : MonoidAlgebra.single (x * y) (1 : R) =
+      MonoidAlgebra.single x 1 * MonoidAlgebra.single y 1 := by
+    rw [MonoidAlgebra.single_mul_single, mul_one]
+  rw [h, Bialgebra.CounitAlgebra.algEquivSelf_apply_mul, add_comm]
   simp only [MonoidAlgebra.counit_single, CommSemiring.counit_apply, map_one, one_mul]
 
 /-- When a tangent vector of `D(X)` separates the characters of a set `s` in a domain `R`, `V` is

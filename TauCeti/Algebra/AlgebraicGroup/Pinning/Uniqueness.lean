@@ -156,7 +156,8 @@ private theorem hom_ext_of_finiteType {L : CommHopfAlgCat.{u} k} [Algebra.Finite
   suffices h : (derivationCompLieHom (B := k) f.hom).comp e.toLieHom =
       (derivationCompLieHom (B := k) g.hom).comp e.toLieHom by
     ext1 d
-    simpa using LieHom.congr_fun h (e.symm d)
+    simpa only [LieHom.comp_apply, LieEquiv.coe_toLieHom, derivationCompLieHom_apply,
+      LieEquiv.apply_symm_apply] using LieHom.congr_fun h (e.symm d)
   refine T.lieHom_ext hH hB hBT (fun x hx ↦ ?_) fun α hα x hx ↦ ?_
   · rw [T.mem_adjointWeightSpace_one_iff hH, lieSubalgebra_definingIdeal, LieHom.mem_range] at hx
     obtain ⟨d, hd⟩ := hx

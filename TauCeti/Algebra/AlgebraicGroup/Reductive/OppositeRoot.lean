@@ -134,12 +134,8 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
   have hxK : xK ∈
       Derivation.adjointWeightSpace (T.baseChange K).coordinateMap.hom (Multiplicative.ofAdd α) :=
     T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hx 1
-  have hxK₀ : xK ≠ 0 := by
-    intro h
-    apply hx₀
-    apply Module.Flat.tensorProduct_mk_injective k _ K
-    rw [TensorProduct.mk_apply, TensorProduct.mk_apply, TensorProduct.tmul_zero]
-    exact e.injective (h.trans e.map_zero.symm)
+  have hxK₀ : xK ≠ 0 :=
+    Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff.not.mpr hx₀
   obtain ⟨y, hy, hxy⟩ :=
     (T.baseChange K).exists_mem_adjointWeightSpace_neg_lie_ne_zero_of_isAlgClosed
       (hH.baseChange (K := K)) hα hxK hxK₀
@@ -154,8 +150,8 @@ theorem exists_mem_adjointWeightSpace_neg_lie_ne_zero
     intro v hv
     rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LinearMap.mem_ker,
       TensorProduct.mk_apply, LinearMap.comp_apply, LieAlgebra.ad_apply,
-      LinearEquiv.coe_toLinearMap, ← Derivation.cotangentDualBaseChangeEquiv_bracket,
-      LieAlgebra.ExtendScalars.bracket_tmul, h v hv, TensorProduct.tmul_zero, map_zero]
+      LinearEquiv.coe_toLinearMap, Derivation.lie_cotangentDualBaseChangeEquiv_tmul, h v hv,
+      TensorProduct.tmul_zero, map_zero]
   exact hker hz
 
 /-- **The negative of a root of a reductive group is a root**, for a split maximal torus over a
@@ -225,18 +221,12 @@ private theorem lie_lie_ne_zero
     (hy : y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)))
     (hxy : ⁅x, y⁆ ≠ 0) : ⁅x, ⁅x, y⁆⁆ ≠ 0 := by
   let K := AlgebraicClosure k
-  have hlie (v w : Dual k (Bialgebra.CotangentSpace k H)) :
-      ⁅Derivation.cotangentDualBaseChangeEquiv k K H (1 ⊗ₜ v),
-          Derivation.cotangentDualBaseChangeEquiv k K H (1 ⊗ₜ w)⁆ =
-        Derivation.cotangentDualBaseChangeEquiv k K H (1 ⊗ₜ ⁅v, w⁆) := by
-    rw [← Derivation.cotangentDualBaseChangeEquiv_bracket, LieAlgebra.ExtendScalars.bracket_tmul,
-      one_mul]
   have h := (T.baseChange K).lie_lie_ne_zero_of_isAlgClosed (hH.baseChange (K := K))
     (T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hx 1)
     (T.cotangentDualBaseChangeEquiv_tmul_mem_adjointWeightSpace K hy 1)
-    (by rw [hlie]; simpa using hxy)
-  rw [hlie, hlie] at h
-  exact fun h0 ↦ h (by rw [h0, TensorProduct.tmul_zero, map_zero])
+  simp only [Derivation.lie_cotangentDualBaseChangeEquiv_tmul, one_mul, ne_eq,
+    Derivation.cotangentDualBaseChangeEquiv_one_tmul_eq_zero_iff] at h
+  exact h hxy
 
 /-- **Root vectors belong to `sl₂`-triples of weight vectors.** In a reductive group over a field of
 characteristic zero, a nonzero vector `x` of the weight space of a nonzero character `α` of a split
