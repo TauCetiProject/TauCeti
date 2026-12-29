@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Derivation.MapCoeffs
 import Mathlib.RingTheory.PolynomialAlgebra
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Derivation.BaseChange
 import TauCeti.RingTheory.Derivation.Basic
 
@@ -52,6 +53,8 @@ integration by parts in `X` shows that `D.implicitDeriv (C u)` is surjective.
   `Derivation.mapCoeffs` over commutative rings.
 * `Derivation.implicitDeriv`: the extension of `D` to `A[X]` sending `X` to a given polynomial.
 * `Derivation.apply_eval₂_eq_mul`: the chain rule for evaluation of polynomials.
+* `Derivation.apply_mul_apply_eq_eval₂`: if a polynomial `P` and its derivative generate the
+  constant `r`, then `r` times the derivative of a root of `P` is a polynomial in that root.
 * `Derivation.eq_implicitDeriv` and `Derivation.implicitDeriv_map`: uniqueness of the extension, and
   its compatibility with ring homomorphisms.
 * `Derivation.coeff_implicitDeriv`: the coefficient formula when `X` is sent to a constant.
@@ -259,6 +262,27 @@ theorem implicitDeriv_deriv {A : Type*} [CommRing A] [Differential A] (v : A[X])
   (eq_implicitDeriv (Differential.implicitDeriv_C v) (Differential.implicitDeriv_X v)).symm
 
 end ImplicitDeriv
+
+/-- **The derivative of a root of a polynomial.** Suppose that `a P + b P' = r` is constant and that
+`φ` is compatible with the derivations `δ` of `A` and `D` of `B`. Then for every root `g` of `P` in
+`B`, `r D(g)` is the value at `g` of the polynomial `-b P^δ`, where `P^δ` is `P` with its
+coefficients differentiated. -/
+theorem apply_mul_apply_eq_eval₂ {R S A B : Type*} [CommRing R] [CommSemiring S] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra S B] {δ : Derivation R A A} {D : Derivation S B B}
+    {φ : A →+* B} {P a b : A[X]} {r : A} (hD : ∀ x, D (φ x) = φ (δ x))
+    (h : a * P + b * derivative P = C r) {g : B} (hg : P.eval₂ φ g = 0) :
+    φ r * D g = (-(b * PolynomialModule.equivPolynomial (δ.mapCoeffs P))).eval₂ φ g := by
+  let _ := φ.toAlgebra
+  have h₁ := (δ.restrictScalars ℤ).apply_aeval_eq' (D.restrictScalars ℤ) (Algebra.linearMap A B)
+    (fun x ↦ by simp [RingHom.algebraMap_toAlgebra, hD]) g P
+  have h₂ := congrArg (aeval g) h
+  rw [← RingHom.algebraMap_toAlgebra φ, ← aeval_def] at hg
+  have hδ : (δ.restrictScalars ℤ).mapCoeffs P = δ.mapCoeffs P := by ext; simp
+  simp only [hg, map_zero, ← PolynomialModule.aeval_equivPolynomial, smul_eq_mul,
+    restrictScalars_apply, hδ] at h₁
+  simp only [map_add, map_mul, hg, mul_zero, zero_add, aeval_C] at h₂
+  rw [← RingHom.algebraMap_toAlgebra φ, ← aeval_def, ← h₂, map_neg, map_mul]
+  linear_combination -aeval g b * h₁
 
 section ImplicitDerivConst
 

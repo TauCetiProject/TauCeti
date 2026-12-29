@@ -85,6 +85,8 @@ These bounds control the growth of hypergeometric coefficients.
 * `Nat.Gamma_natCast_succ_add_one_add_mul_I` — the Gamma recurrence on positive
   natural vertical lines.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
+* `Complex.ne_neg_natCast_of_le_norm` — a positive lower bound on `‖b + n‖` for all natural
+  `n` excludes the poles of `Γ`.
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
   positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
   the real axis.
@@ -395,6 +397,11 @@ theorem Gamma_natCast_add_one_add_half (k : ℕ) :
 theorem Gamma_add_natCast_eq_ascPochhammer_eval_mul {c : ℂ} (hc : ∀ m : ℕ, c ≠ -m) (k : ℕ) :
     Gamma (c + k) = (ascPochhammer ℂ k).eval c * Gamma c := by
   rw [← Gamma_add_nat_div_Gamma_eq c hc, div_mul_cancel₀ _ (Gamma_ne_zero hc)]
+
+/-- A positive uniform lower bound on `‖b + n‖` excludes the nonpositive integers. -/
+theorem ne_neg_natCast_of_le_norm {b : ℂ} {δ : ℝ} (hδ : 0 < δ)
+    (h : ∀ n : ℕ, δ ≤ ‖b + n‖) (m : ℕ) : b ≠ -m := by
+  exact norm_sub_pos_iff.mp (by simpa only [sub_neg_eq_add] using hδ.trans_le (h m))
 
 /-- A complex number with positive real part is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
@@ -980,6 +987,12 @@ theorem isEquivalent_factorial_div_ascPochhammer_eval_succ {s : ℂ} (hs : ∀ m
 end Complex
 
 namespace Complex
+
+open scoped Nat in
+/-- `Γ(2ℓ + 2) = (2ℓ + 1)!` for every natural number `ℓ`. -/
+theorem Gamma_two_mul_natCast_add_two (ℓ : ℕ) :
+    Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
+  rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring, Gamma_nat_eq_factorial]
 
 /-- Gamma is analytic away from the nonpositive integers. -/
 @[fun_prop]

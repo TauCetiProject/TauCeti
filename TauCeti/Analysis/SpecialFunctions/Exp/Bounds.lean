@@ -36,6 +36,7 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
 * `TauCeti.mul_exp_one_sub_lt_one`: `x exp (1 - x) < 1` for `x ≠ 1`.
 * `TauCeti.mul_exp_neg_sq_div_two_le`: `s exp (-(s² / 2)) ≤ exp (-(1 / 2))` for every real `s`.
 * `Real.one_add_le_exp_sub_sq_div_four`: `1 + v ≤ exp (v - v² / 4)` for `0 ≤ v ≤ 1 / 8`.
+* `TauCeti.two_mul_add_one_le_two_mul_exp_half`: `2 u + 1 ≤ 2 exp (u / 2)` for every real `u`.
 * `TauCeti.eventually_mul_add_lt_exp_mul`: `A x + B < exp (a x)` eventually, for `0 < a`.
 * `TauCeti.tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero`: `(A x + B) exp (-(a x)) → 0` as
   `x → ∞`, for `0 < a`.
@@ -188,6 +189,16 @@ theorem _root_.Real.one_add_le_exp_sub_sq_div_four {v : ℝ} (hv0 : 0 ≤ v) (hv
     nlinarith [mul_nonneg (sq_nonneg v) (show 0 ≤ 1 - 5 * v by linarith)]
   rw [← Real.exp_log (by linarith : (0 : ℝ) < 1 + v)]
   exact Real.exp_le_exp.2 (by nlinarith)
+
+/-- The line `2 * u + 1` lies below `2 * exp (u / 2)`. -/
+theorem two_mul_add_one_le_two_mul_exp_half (u : ℝ) : 2 * u + 1 ≤ 2 * exp (u / 2) := by
+  have h1 : 2 ≤ exp (3 / 4) := by
+    rw [← log_le_iff_le_exp two_pos]
+    linarith [log_two_lt_d9]
+  have h2 : exp (u / 2) = exp (3 / 4) * exp (u / 2 - 3 / 4) := by
+    rw [← exp_add]
+    ring_nf
+  nlinarith [add_one_le_exp (u / 2 - 3 / 4), exp_pos (u / 2 - 3 / 4)]
 
 /-- An affine function of `x` is eventually smaller than `exp (a x)` when `0 < a`. -/
 theorem eventually_mul_add_lt_exp_mul {a : ℝ} (ha : 0 < a) (A B : ℝ) :

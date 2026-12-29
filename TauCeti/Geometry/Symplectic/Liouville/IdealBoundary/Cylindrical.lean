@@ -17,7 +17,8 @@ values of `flowOf` outside the maximal flow domain.
 
 On a Liouville completion, this boundary determines a cylindrical set up to
 modification on a compact set. It is the quotient image of the cylindrical part outside
-any compact set witnessing cylindricality.
+any compact set witnessing cylindricality. The boundary of an open cylindrical set is open, and that
+of a closed cylindrical set is compact.
 
 ## References
 
@@ -268,5 +269,49 @@ theorem liouvilleBoundaryAtInfinity_eq_iff
   · exact hs.liouvilleBoundaryAtInfinity_congr hZ hc hu
 
 end
+
+namespace IsLiouvilleCompletion
+
+variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
+  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {W : Set M}
+  (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
+include h hZ
+
+/-- On a Liouville completion, the boundary at infinity of an open cylindrical set is open. -/
+theorem isOpen_liouvilleBoundaryAtInfinity (hs : IsCylindricalAtInfinity Z s) (ho : IsOpen s) :
+    IsOpen (liouvilleBoundaryAtInfinity Z s) := by
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
+  have hc := h.isCompleteVectorField hZ
+  refine IdealContactBoundary.isQuotientMap_mk.isOpen_preimage.1
+    (isOpen_iff_mem_nhds.2 fun x hx ↦ ?_)
+  have := h.finiteDimensional x
+  have := FiniteDimensional.completeSpace ℝ E
+  obtain ⟨K, hK, hKs⟩ := isCylindricalAtInfinity_iff_exists_isCompact.1 hs
+  -- Flow `x` out of `K`. Nearby points are then in `s` and outside `K` too, so they stay in `s`.
+  obtain ⟨a, ha⟩ := (((mk_mem_liouvilleBoundaryAtInfinity_iff hZ1 hc x).1 hx).and
+    (((h.notMem_liouvilleSkeleton_iff hZ).1 x.property).eventually hK.compl_mem_cocompact)).exists
+  have hcont : Continuous fun y : ↥(liouvilleSkeleton Z)ᶜ ↦ flowOf Z a y := by
+    rw [flowOf_eq_globalFlow hZ1 hc]
+    exact ((globalFlow Z hZ1 hc).continuous_toFun a).comp continuous_subtypeVal
+  filter_upwards [((ho.inter hK.isClosed.isOpen_compl).preimage hcont).mem_nhds ha] with y hy
+  rw [mem_preimage, mk_mem_liouvilleBoundaryAtInfinity_iff hZ1 hc]
+  filter_upwards [eventually_ge_atTop a] with t ht
+  rw [← sub_add_cancel t a, ← h.flowOf_flowOf hZ]
+  exact (hKs _ hy.2 (t - a) (sub_nonneg.2 ht)).2 hy.1
+
+/-- On a Liouville completion, the boundary at infinity of a closed cylindrical set is closed. -/
+theorem isClosed_liouvilleBoundaryAtInfinity (hs : IsCylindricalAtInfinity Z s)
+    (hcl : IsClosed s) : IsClosed (liouvilleBoundaryAtInfinity Z s) := by
+  rw [← isOpen_compl_iff, ← liouvilleBoundaryAtInfinity_compl
+    ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) (h.isCompleteVectorField hZ) hs]
+  exact h.isOpen_liouvilleBoundaryAtInfinity hZ hs.compl hcl.isOpen_compl
+
+/-- On a Liouville completion, the boundary at infinity of a closed cylindrical set is compact. -/
+theorem isCompact_liouvilleBoundaryAtInfinity (hs : IsCylindricalAtInfinity Z s)
+    (hcl : IsClosed s) : IsCompact (liouvilleBoundaryAtInfinity Z s) :=
+  have := h.compactSpace_idealContactBoundary hZ
+  (h.isClosed_liouvilleBoundaryAtInfinity hZ hs hcl).isCompact
+
+end IsLiouvilleCompletion
 
 end TauCeti

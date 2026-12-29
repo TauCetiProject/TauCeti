@@ -420,6 +420,13 @@ theorem botEquiv_symm_apply_val (T : StandardYoungTableau outer)
   -- By definition the inverse of `botEquiv` relabels along `sdiffBotCellsEquiv` in the same way.
   congrArg (fun d => (T d).val) (outer.sdiffBotCellsEquiv_apply c)
 
+/-- The inverse straight-shape comparison preserves the cell of each label. -/
+theorem coe_labeling_symm_botEquiv_symm (T : StandardYoungTableau outer)
+    (k : Fin (outer.card - (⊥ : YoungDiagram).card)) :
+    (((botEquiv outer).symm T).labeling.symm k : ℕ × ℕ) =
+      T.toTableau.symm (k.cast (by simp [YoungDiagram.card])) :=
+  (rfl)
+
 /-- The semistandard tableau underlying the inverse straight-shape comparison has the
 original numeric labels. -/
 @[simp]

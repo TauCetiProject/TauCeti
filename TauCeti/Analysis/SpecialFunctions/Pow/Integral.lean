@@ -96,6 +96,8 @@ leaving the Sobolev space.
 * `TauCeti.lintegral_ofReal_rpow_Ioi`: `∫⁻ t in (0, ∞), t ^ s = ∞`, for every `s`.
 * `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`: `∫⁻ t in (c, ∞), t ^ s = -c ^ (s + 1) / (s + 1)` for
   `s < -1` and `0 < c`.
+* `TauCeti.lintegral_ofReal_rpow_Ioc` and `TauCeti.lintegral_ofReal_rpow_Ici_of_lt`: the same two
+  values over `(0, a]` and over `[c, ∞)`.
 * `TauCeti.eLpNorm_indicator_rpow`: the `L^r` norm of `t ^ a` on `(0, ∞)` restricted to a measurable
   set `S` is `(∫_{S ∩ (0, ∞)} t ^ (a r)) ^ (1 / r)`.
 * `TauCeti.lintegral_indicator_ofReal_rpow_Ioi`: the same integral truncated at the height where
@@ -236,6 +238,18 @@ theorem lintegral_ofReal_rpow_Ioi_of_lt (hs : s < -1) {c : ℝ} (hc : 0 < c) :
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_rpow_of_lt hs hc) hnn,
     integral_Ioi_rpow_of_lt hs hc]
 
+/-- The lower integral of `t ^ s` over `(0, a]`, for `-1 < s` and `0 ≤ a`: the half-open form of
+`TauCeti.lintegral_ofReal_rpow_Ioo`. -/
+theorem lintegral_ofReal_rpow_Ioc (hs : -1 < s) {a : ℝ} (ha : 0 ≤ a) :
+    ∫⁻ t in Ioc 0 a, ENNReal.ofReal (t ^ s) = ENNReal.ofReal (a ^ (s + 1) / (s + 1)) := by
+  rw [← setLIntegral_congr Ioo_ae_eq_Ioc, lintegral_ofReal_rpow_Ioo hs ha]
+
+/-- The lower integral of `t ^ s` over `[c, ∞)`, for `s < -1` and `0 < c`: the closed form of
+`TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`. -/
+theorem lintegral_ofReal_rpow_Ici_of_lt (hs : s < -1) {c : ℝ} (hc : 0 < c) :
+    ∫⁻ t in Ici c, ENNReal.ofReal (t ^ s) = ENNReal.ofReal (-c ^ (s + 1) / (s + 1)) := by
+  rw [← setLIntegral_congr Ioi_ae_eq_Ici, lintegral_ofReal_rpow_Ioi_of_lt hs hc]
+
 /-- If `f t ≤ C t ^ p` on `(0, a]`, then `t ^ s f t` has lower integral at most
 `C a ^ (s + p + 1) / (s + p + 1)` over `(0, a]`, for `-1 < s + p`. The function `f` need be neither
 measurable nor nonnegative: `ENNReal.ofReal` replaces negative values by `0`. -/
@@ -252,9 +266,8 @@ theorem setLIntegral_Ioc_ofReal_rpow_mul_le {p C a : ℝ} {f : ℝ → ℝ} (hsp
       exact ENNReal.ofReal_le_ofReal
         (mul_le_mul_of_nonneg_left (h t ht) (Real.rpow_nonneg ht.1.le _))
     _ = _ := by
-      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_congr Ioo_ae_eq_Ioc.symm,
-        lintegral_ofReal_rpow_Ioo hsp ha, ← ENNReal.ofReal_mul'
-          (div_nonneg (Real.rpow_nonneg ha _) (by linarith))]
+      rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_ofReal_rpow_Ioc hsp ha,
+        ← ENNReal.ofReal_mul' (div_nonneg (Real.rpow_nonneg ha _) (by linarith))]
 
 /-- If `f t ≤ C t ^ p` on `(c, ∞)`, `c > 0`, then `t ^ s f t` has lower integral at most
 `-C c ^ (s + p + 1) / (s + p + 1)` over `(c, ∞)`, for `s + p < -1`. The function `f` need be neither
@@ -412,7 +425,7 @@ theorem lintegral_indicator_le_ofReal_rpow_Ioi (hs : s < -1) {c : ℝ} (hc : 0 <
     field_simp
   rw [lintegral_indicator measurableSet_Ici, Measure.restrict_restrict measurableSet_Ici,
     Set.inter_eq_self_of_subset_left (Set.Ici_subset_Ioi.2 hbc),
-    ← setLIntegral_congr Ioi_ae_eq_Ici, lintegral_ofReal_rpow_Ioi_of_lt hs hbc, hreal, hab,
+    lintegral_ofReal_rpow_Ici_of_lt hs hbc, hreal, hab,
     ENNReal.ofReal_rpow_of_pos hb0, ← ENNReal.ofReal_mul hconst.le]
 
 /-- At a positive `t`, the power threshold `c * t ^ γ` is the `γ`-th power of the linear threshold
