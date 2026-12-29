@@ -25,8 +25,8 @@ On the K-injective replacements `I(L)` and `I(N)` it applies `F` to the `R`-line
 with a map `ε : RF N ⟶ M` is an isomorphism as soon as composing `RF g` with `ε⟦n⟧` is a bijection
 in every degree (`TauCeti.isIso_derivedHomRightDerivedFunctorMap_comp`).
 
-This applies to an adjunction `RF ⊣ G` between triangulated full subcategories `P` of `D(C)` and
-`P'` of `D(D)` compatible with the shifts: `TauCeti.derivedHomAdjunctionIso` is the resulting
+This applies to an adjunction `RF ⊣ G` between full subcategories `P` of `D(C)` and `P'` of
+`D(D)` that are stable under the shifts: `TauCeti.derivedHomAdjunctionIso` is the resulting
 isomorphism `RHom(L, G K) ≅ RHom(RF L, K)`, which on cohomology is the adjunction bijection
 (`TauCeti.derivedHomHomologyLinearEquiv_derivedHomAdjunctionIso_hom`). For the right adjoint of
 total direct image of quasi-coherent complexes on schemes this is global duality
@@ -388,8 +388,8 @@ section Adjunction
 variable {P : ObjectProperty (DerivedCategory C)} {P' : ObjectProperty (DerivedCategory D)}
   [P.IsStableUnderShift ℤ] [P'.IsStableUnderShift ℤ]
   {hF : ∀ X : P.FullSubcategory, P' (F.rightDerivedFunctor.obj X.obj)}
-  {G : P'.FullSubcategory ⥤ P.FullSubcategory} [G.CommShift ℤ]
-  (adj : P'.lift (P.ι ⋙ F.rightDerivedFunctor) hF ⊣ G) [adj.CommShift ℤ]
+  {G : P'.FullSubcategory ⥤ P.FullSubcategory}
+  (adj : P'.lift (P.ι ⋙ F.rightDerivedFunctor) hF ⊣ G)
 
 omit [HasKInjectiveResolutions D] in
 @[reassoc]
@@ -404,13 +404,17 @@ private lemma ι_map_commShiftIso_lift (X : P.FullSubcategory) (n : ℤ) :
   exact (Category.comp_id _).symm.trans h
 
 omit [HasKInjectiveResolutions D] in
-/-- For an adjunction `RF ⊣ G` between triangulated full subcategories of the derived categories,
-composing `RF g` for `g : L ⟶ (G K)⟦n⟧` with the counit at `K`, shifted by `n`, is a bijection
-`(L ⟶ (G K)⟦n⟧) ≃ (RF L ⟶ K⟦n⟧)` of morphisms in the ambient derived categories. -/
+/-- For an adjunction `RF ⊣ G` between full subcategories of the derived categories that are stable
+under the shifts, composing `RF g` for `g : L ⟶ (G K)⟦n⟧` with the counit at `K`, shifted by `n`,
+is a bijection `(L ⟶ (G K)⟦n⟧) ≃ (RF L ⟶ K⟦n⟧)` of morphisms in the ambient derived categories. -/
 theorem bijective_rightDerivedFunctor_map_comp_counit (L : P.FullSubcategory)
     (K : P'.FullSubcategory) (n : ℤ) :
     Function.Bijective fun g : L.obj ⟶ (G.obj K).obj⟦n⟧ ↦ F.rightDerivedFunctor.map g ≫
       (F.rightDerivedFunctor.commShiftIso n).hom.app _ ≫ (P'.ι.map (adj.counit.app K))⟦n⟧' := by
+  -- The right adjoint `G` commutes with the shift, compatibly with the adjunction, because the
+  -- left adjoint does.
+  let := adj.rightAdjointCommShift ℤ
+  have := adj.commShift_of_leftAdjoint ℤ
   let F' := P'.lift (P.ι ⋙ F.rightDerivedFunctor) hF
   have h₁ : Function.Bijective fun g : L ⟶ (G.obj K)⟦n⟧ ↦
       F'.map g ≫ (F'.commShiftIso n).hom.app (G.obj K) ≫ (adj.counit.app K)⟦n⟧' := by
@@ -460,8 +464,8 @@ theorem bijective_rightDerivedFunctor_map_comp_counit (L : P.FullSubcategory)
     exact ((congrArg (_ ≫ _ ≫ ·) hn).trans (congrArg (_ ≫ ·) hc)).symm
   exact (congrArg Function.Bijective key).mpr hR'
 
-/-- **The derived Hom complexes of an adjunction `RF ⊣ G`.** For an adjunction between triangulated
-full subcategories of the derived categories, whose left adjoint is the right derived functor `RF`
+/-- **The derived Hom complexes of an adjunction `RF ⊣ G`.** For an adjunction between full
+subcategories of the derived categories that are stable under the shifts, whose left adjoint is the right derived functor `RF`
 of an `R`-linear functor `F`, `RHom(L, G K) ≅ RHom(RF L, K)` in `D(R)`. The isomorphism is
 `derivedHomRightDerivedFunctorMap` followed by the counit `RF (G K) ⟶ K`; on cohomology it is the
 adjunction bijection `(L ⟶ (G K)⟦n⟧) ≃ (RF L ⟶ K⟦n⟧)`
