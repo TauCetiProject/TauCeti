@@ -14,6 +14,7 @@ public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import TauCeti.Algebra.Group.Action.Basic
 public import TauCeti.Dynamics.ForwardOrbit
 import Mathlib.GroupTheory.GroupAction.Basic
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Invariant-and-witness orbit criteria
@@ -48,6 +49,7 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   of `a` whose fiber lies in `s`, together with a witness set `W ⊆ H` covering `s`.
 * `MulAction.orbit_eq_of_invariant_list`: specialization of `MulAction.orbit_eq_of_invariant` to an
   explicit witness list `ws : List G`.
+* `MulAction.orbit_bot`: the orbit of a point under the trivial subgroup is its singleton.
 * `MulAction.orbit_eq_of_eq_top`: a subgroup equal to `⊤` has the same orbits as the ambient
   group.
 * `MulAction.exists_mem_smul_eq_iff_orbit_eq`: an element of a subgroup `H` carries `a` to `b`
@@ -116,6 +118,14 @@ theorem orbit_eq_of_invariant_list {G α S : Type*} {β : Sort*} [SetLike S G] [
   orbit_eq_of_invariant f {g | g ∈ ws} hf hs hws fun x hx ↦ by
     obtain ⟨g, hg, rfl⟩ := List.mem_map.mp (hcov x hx)
     exact ⟨g, hg, rfl⟩
+
+/-- The orbit of a point under the trivial subgroup is the singleton containing it. -/
+@[simp]
+theorem orbit_bot (G : Type*) {α : Type*} [Group G] [MulAction G α] (a : α) :
+    orbit (⊥ : Subgroup G) a = {a} := by
+  refine Set.Subsingleton.eq_singleton_of_mem ?_ (mem_orbit_self _)
+  rw [subsingleton_orbit_iff_mem_fixedPoints, TauCeti.fixedPoints_bot]
+  exact Set.mem_univ _
 
 /-- If a subgroup `H` equals `⊤`, its orbits coincide with those of the ambient group. -/
 @[to_additive /-- If an additive subgroup `H` equals `⊤`, its orbits coincide with those of the
