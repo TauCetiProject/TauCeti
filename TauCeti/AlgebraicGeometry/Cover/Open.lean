@@ -11,7 +11,6 @@ public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Basic
 public import Mathlib.CategoryTheory.EquivalenceRelation
-import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
 # Open covers of schemes
@@ -27,8 +26,8 @@ open cover of its source. Lifts along a jointly monic pair glue along an open co
 `S`-schemes, and of their base changes, are determined by their restrictions to an open cover of
 `S`.
 Morphisms out of a scheme are determined by their restrictions to the spectra of the members of
-a cover by affine opens. A set of points of a scheme is open, or closed, if its inverse images in
-the members of an open cover are.
+a cover by affine opens. A set of points of a scheme is open if its inverse images in the members
+of a cover by open maps are, and for open covers the same holds for closed sets.
 
 ## Main results
 
@@ -42,6 +41,8 @@ the members of an open cover are.
   through `A` or through `B` on each member of an open cover of `T`.
 * `AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom`: each member of the pullback cover
   forms a cartesian square with the corresponding member of the original cover.
+* `AlgebraicGeometry.Scheme.Cover.isOpen_iff_of_isOpenMap`: being open is tested on the members of
+  a cover whose morphisms are open maps.
 * `AlgebraicGeometry.Scheme.OpenCover.isOpen_iff` and
   `AlgebraicGeometry.Scheme.OpenCover.isClosed_iff`: being open or closed is tested on the members
   of an open cover.
@@ -121,6 +122,16 @@ theorem AlgebraicGeometry.Scheme.Cover.isPullback_pullbackHom {X Y : Scheme.{u}}
     PreZeroHypercover.pullback₁_f, Scheme.Cover.pullbackHom]
   exact IsPullback.of_hasPullback _ _
 
+/-- A set of points of a scheme is open exactly when its inverse images in the members of a cover
+are, if the morphisms of the cover are open maps. -/
+theorem AlgebraicGeometry.Scheme.Cover.isOpen_iff_of_isOpenMap {X : Scheme.{u}}
+    {P : MorphismProperty Scheme.{u}} (𝒰 : X.Cover.{v} (precoverage P))
+    (h : ∀ i, IsOpenMap (𝒰.f i)) {s : Set X} : IsOpen s ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' s) := by
+  refine ⟨fun hs i ↦ hs.preimage (𝒰.f i).continuous,
+    fun hs ↦ isOpen_iff_forall_mem_open.mpr fun x hx ↦ ?_⟩
+  obtain ⟨i, y, rfl⟩ := 𝒰.exists_eq x
+  exact ⟨_, Set.image_preimage_subset (𝒰.f i) s, h i _ (hs i), y, hx, rfl⟩
+
 namespace AlgebraicGeometry.Scheme.OpenCover
 
 /-- A target-local property holds if it holds on explicit pullback models over a cover. -/
@@ -139,8 +150,7 @@ theorem of_forall_isPullback {X Y : Scheme.{u}} (𝒰 : Y.OpenCover.{v}) {f : X 
 cover are. -/
 theorem isOpen_iff {X : Scheme.{u}} (𝒰 : X.OpenCover.{v}) {s : Set X} :
     IsOpen s ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' s) :=
-  Cover.isOpen_iff_of_fppf <| 𝒰.changeProp (Q := @Flat ⊓ @LocallyOfFinitePresentation) fun _ ↦
-    ⟨inferInstance, inferInstance⟩
+  𝒰.isOpen_iff_of_isOpenMap fun i ↦ (𝒰.f i).isOpenEmbedding.isOpenMap
 
 /-- A set of points of a scheme is closed exactly when its inverse images in the members of an open
 cover are. -/
