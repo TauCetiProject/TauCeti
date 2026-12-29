@@ -36,7 +36,12 @@ This file defines these invariants and proves their basic properties:
   weight computed by Sage and Magma;
 * the Hodge numbers add up to the degree;
 * the shift `(α, β) ↦ (μ + α, μ + β)` translates all recorded heights by the same integer, so it
-  preserves the weight, the Hodge numbers and the Hodge vector.
+  preserves the weight, the Hodge numbers and the Hodge vector;
+* the negation `(α, β) ↦ (-α, -β)` reflects the recorded heights `h ↦ k - h`, with
+  `k = β.count 0 - α.count 0 - 1`, so it preserves the weight and reverses the Hodge vector. Hence
+  for a pair stable under negation, such as the pair of a cyclotomic datum, the Hodge numbers are
+  symmetric, `h_p = h_{w-p}` for `p ≤ w`, and the Hodge vector is a palindrome. This is the
+  combinatorial form of the symmetry `h^{p,q} = h^{q,p}` of a Hodge structure.
 
 For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge vector is `(0)`.
 
@@ -56,8 +61,14 @@ For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge v
   `hodgeNumber_pos_iff`, `sum_range_hodgeNumber` and `sum_hodgeVector`.
 * `TauCeti.Hypergeometric.Parameters.recordedHeights_vadd`, `weight_vadd` and
   `hodgeVector_vadd`: invariance under shifts.
+* `TauCeti.Hypergeometric.Parameters.recordedHeights_neg`, `weight_neg`, `hodgeNumber_neg` and
+  `hodgeVector_neg`: the behaviour under negation.
+* `TauCeti.Hypergeometric.Parameters.hodgeNumber_symm` and `reverse_hodgeVector`: the symmetry of
+  the Hodge numbers of a pair stable under negation, and `minHeight_add_maxHeight_of_neg_eq`, the
+  centre of that symmetry.
 * `TauCeti.Hypergeometric.CyclotomicData.weight`, `hodgeVector`: the weight and the Hodge vector
-  of a cyclotomic datum, those of its parameter pair.
+  of a cyclotomic datum, those of its parameter pair, with `reverse_hodgeVector`: that vector is a
+  palindrome.
 
 ## References
 
@@ -553,6 +564,115 @@ theorem hodgeNumber_vadd (μ : AddCircle (1 : ℚ)) (p : ℕ) :
 theorem hodgeVector_vadd (μ : AddCircle (1 : ℚ)) : (μ +ᵥ P).hodgeVector = P.hodgeVector := by
   simp [hodgeVector_def]
 
+/-! ### Negation -/
+
+/-- Negation reflects the recorded heights: those of `-P` are the `k - h` for the recorded heights
+`h` of `P`, where `k = β.count 0 - α.count 0 - 1`. Away from the class `0` negation reverses the
+order of the representatives, and the class `0` keeps its representative `1`. -/
+theorem recordedHeights_neg :
+    (-P).recordedHeights =
+      P.recordedHeights.map fun h : ℤ ↦ P.β.count 0 - P.α.count 0 - 1 - h := by
+  have hinj : Function.Injective (Neg.neg : AddCircle (1 : ℚ) → AddCircle (1 : ℚ)) :=
+    neg_injective
+  rw [recordedHeights_def, recordedHeights_def, neg_α, Multiset.toFinset_map,
+    Finset.sum_image fun _ _ _ _ h ↦ hinj h,
+    ← Multiset.mapAddMonoidHom_apply fun h : ℤ ↦ (P.β.count 0 : ℤ) - P.α.count 0 - 1 - h, map_sum]
+  refine Finset.sum_congr rfl fun a ha ↦ ?_
+  rw [Multiset.mem_toFinset] at ha
+  have hβa : P.β.count a = 0 := Multiset.count_eq_zero.2 (P.notMem_β_of_mem_α ha)
+  have hZ := P.countingFunction_neg_rep_neg a
+  -- Reflecting the index `j ↦ c - 1 - j` of the block of `-a` gives the reflected block of `a`.
+  have hrefl : (Multiset.range (P.α.count a)).map (fun j ↦ P.α.count a - 1 - j) =
+      Multiset.range (P.α.count a) := by
+    rw [← Finset.range_val, ← Finset.image_val_of_injOn fun i hi j hj h ↦ by
+      simp only [Finset.coe_range, Set.mem_Iio] at hi hj h; omega,
+      Finset.range_image_pred_top_sub]
+  simp only [Multiset.count_map_eq_count' _ _ hinj, Multiset.mapAddMonoidHom_apply,
+    Multiset.map_map, Function.comp_def]
+  conv_lhs => rw [← hrefl, Multiset.map_map]
+  refine Multiset.map_congr rfl fun j hj ↦ ?_
+  rw [Multiset.mem_range] at hj
+  simp only [Function.comp_apply]
+  push_cast [Nat.sub_sub, Nat.cast_sub (by omega : 1 + j ≤ P.α.count a)]
+  linarith
+
+/-- Negation sends the least recorded height to `β.count 0 - α.count 0 - 1` minus the greatest one.
+The hypothesis is needed: for the pair of degree `0` both extremes are `0`, while the right side
+is `-1`. -/
+theorem minHeight_neg (hd : 0 < P.degree) :
+    (-P).minHeight = P.β.count 0 - P.α.count 0 - 1 - P.maxHeight := by
+  refine ((-P).isLeast_minHeight (by rwa [degree_neg])).unique ⟨?_, ?_⟩
+  · exact P.recordedHeights_neg ▸ Multiset.mem_map.2 ⟨_, P.maxHeight_mem hd, rfl⟩
+  · intro x hx
+    obtain ⟨h, hh, rfl⟩ := Multiset.mem_map.1 (P.recordedHeights_neg ▸ hx)
+    linarith [P.le_maxHeight hh]
+
+/-- Negation sends the greatest recorded height to `β.count 0 - α.count 0 - 1` minus the least one.
+The hypothesis is needed: for the pair of degree `0` both extremes are `0`, while the right side
+is `-1`. -/
+theorem maxHeight_neg (hd : 0 < P.degree) :
+    (-P).maxHeight = P.β.count 0 - P.α.count 0 - 1 - P.minHeight := by
+  refine ((-P).isGreatest_maxHeight (by rwa [degree_neg])).unique ⟨?_, ?_⟩
+  · exact P.recordedHeights_neg ▸ Multiset.mem_map.2 ⟨_, P.minHeight_mem hd, rfl⟩
+  · intro x hx
+    obtain ⟨h, hh, rfl⟩ := Multiset.mem_map.1 (P.recordedHeights_neg ▸ hx)
+    linarith [P.minHeight_le hh]
+
+/-- Negation preserves the weight. -/
+@[simp]
+theorem weight_neg : (-P).weight = P.weight := by
+  rcases Nat.eq_zero_or_pos P.degree with hd | hd
+  · rw [P.weight_of_degree_eq_zero hd, (-P).weight_of_degree_eq_zero (by rwa [degree_neg])]
+  rw [weight_def, weight_def, P.minHeight_neg hd, P.maxHeight_neg hd]
+  congr 1
+  ring
+
+/-- Negation reverses the Hodge numbers: `h_p(-P) = h_{w-p}(P)` for `p ≤ w`. The bound is needed,
+since `h_p(-P) = 0` for `p > w` while `h_{w-p}(P) = h_0(P)` is positive for positive degree. -/
+theorem hodgeNumber_neg (hp : p ≤ P.weight) :
+    (-P).hodgeNumber p = P.hodgeNumber (P.weight - p) := by
+  rcases Nat.eq_zero_or_pos P.degree with hd | hd
+  · rw [P.hodgeNumber_of_degree_eq_zero hd,
+      (-P).hodgeNumber_of_degree_eq_zero (by rwa [degree_neg])]
+  have hinj : Function.Injective fun h : ℤ ↦ P.β.count 0 - P.α.count 0 - 1 - h :=
+    fun _ _ h ↦ by simpa using h
+  have hmax := P.minHeight_add_weight
+  rw [hodgeNumber_def, hodgeNumber_def, recordedHeights_neg, P.minHeight_neg hd,
+    show (P.β.count 0 : ℤ) - P.α.count 0 - 1 - P.maxHeight + p =
+      P.β.count 0 - P.α.count 0 - 1 - (P.minHeight + (P.weight - p : ℕ)) by
+      push_cast [Nat.cast_sub hp]
+      linarith,
+    Multiset.count_map_eq_count' _ _ hinj]
+
+/-- Negation reverses the Hodge vector. -/
+@[simp]
+theorem hodgeVector_neg : (-P).hodgeVector = P.hodgeVector.reverse := by
+  refine List.ext_getElem (by simp) fun p h₁ h₂ ↦ ?_
+  simp only [length_hodgeVector, weight_neg] at h₁
+  rw [getElem_hodgeVector, List.getElem_reverse, getElem_hodgeVector, length_hodgeVector,
+    Nat.add_sub_cancel, P.hodgeNumber_neg (by omega)]
+
+/-- For a pair stable under negation, the recorded heights are symmetric about
+`(β.count 0 - α.count 0 - 1) / 2`: the extremes add up to `β.count 0 - α.count 0 - 1`. -/
+theorem minHeight_add_maxHeight_of_neg_eq (hneg : -P = P) (hd : 0 < P.degree) :
+    P.minHeight + P.maxHeight = P.β.count 0 - P.α.count 0 - 1 := by
+  have h := P.maxHeight_neg hd
+  rw [hneg] at h
+  linarith
+
+/-- **Symmetry of the Hodge numbers.** For a pair stable under negation, `h_p = h_{w-p}` for
+`p ≤ w`. This holds for the pair of every cyclotomic datum. The bound is needed: the Legendre pair
+`α = (1/2, 1/2)`, `β = (1, 1)` has `w = 1` and `h_2 = 0`, while `h_{1-2} = h_0 = 1` in `ℕ`. -/
+theorem hodgeNumber_symm (hneg : -P = P) (hp : p ≤ P.weight) :
+    P.hodgeNumber p = P.hodgeNumber (P.weight - p) := by
+  conv_lhs => rw [← hneg]
+  exact P.hodgeNumber_neg hp
+
+/-- For a pair stable under negation, the Hodge vector is a palindrome. -/
+theorem reverse_hodgeVector (hneg : -P = P) : P.hodgeVector.reverse = P.hodgeVector := by
+  conv_rhs => rw [← hneg]
+  exact P.hodgeVector_neg.symm
+
 end Parameters
 
 /-! ### Cyclotomic data -/
@@ -570,6 +690,12 @@ theorem weight_def : D.weight = D.toParameters.weight := (rfl)
 noncomputable def hodgeVector : List ℕ := D.toParameters.hodgeVector
 
 theorem hodgeVector_def : D.hodgeVector = D.toParameters.hodgeVector := (rfl)
+
+/-- The Hodge vector of a cyclotomic datum is a palindrome, since its parameter pair is stable
+under negation. -/
+@[simp]
+theorem reverse_hodgeVector : D.hodgeVector.reverse = D.hodgeVector :=
+  D.toParameters.reverse_hodgeVector D.neg_toParameters
 
 end CyclotomicData
 

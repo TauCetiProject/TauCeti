@@ -45,6 +45,7 @@ Since an alternating `k`-form on `E` vanishes when `k` exceeds the dimension of 
   `k`-forms, as topological vector spaces. It commutes with multiplication by smooth functions
   (`TauCeti.TestForm.formEquiv_smulLeftCLM`).
 * `TauCeti.TestForm.ofFunction`: the test zero-form of a compactly supported smooth function.
+* `TauCeti.TestForm.ofSmoothForm`: the test form of a compactly supported smooth form.
 
 ## References
 
@@ -216,6 +217,23 @@ theorem ofFunction_apply_eq {χ ψ : C^∞⟮I, M; ℝ⟯} (hχ : HasCompactSupp
     ofFunction χ hχ x = ofFunction ψ hψ x := by
   rw [← formDensityDoubleDualEquiv_formEquiv_apply, formEquiv_ofFunction, h,
     ← formEquiv_ofFunction ψ hψ, formDensityDoubleDualEquiv_formEquiv_apply]
+
+/-- A compactly supported smooth `k`-form as a test form. -/
+def ofSmoothForm (ζ : SmoothForm I M ℝ k)
+    (hζ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ζ.val)) : TestForm I M k :=
+  formEquiv.symm <| BundleTest.ofCompactlySupported I _ _ ⟨ζ.toContMDiffSection, by
+    rw [ContMDiffSection.mem_compactlySupported, ContMDiffSection.tsupport_def]
+    simp only [SmoothForm.toContMDiffSection_apply]
+    exact hζ⟩
+
+/-- The form of the test form of a compactly supported smooth form `ζ` is `ζ`. -/
+@[simp]
+theorem coe_formEquiv_ofSmoothForm (ζ : SmoothForm I M ℝ k)
+    (hζ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ζ.val)) :
+    ⇑(formEquiv (ofSmoothForm ζ hζ)) = ζ.val := by
+  funext x
+  simp only [ofSmoothForm, ContinuousLinearEquiv.apply_symm_apply,
+    BundleTest.coe_ofCompactlySupported, SmoothForm.toContMDiffSection_apply]
 
 end TestForm
 

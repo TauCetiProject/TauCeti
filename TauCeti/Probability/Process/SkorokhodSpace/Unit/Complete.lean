@@ -18,7 +18,8 @@ import TauCeti.Topology.UnitInterval.OrderIso
 Billingsley's J1 distance on `D([0,1]; E)` makes the space complete only in the trivial case: if
 `E` is separated, exactly when `E` has at most one point
 (`TauCeti.CadlagUnit.completeSpace_iff_subsingleton`). In particular `D([0,1]; ℝ)` is not complete,
-although `ℝ` is.
+although `ℝ` is. This concerns the metric and not the topology, which is Polish when that of `E` is
+(`TauCeti.CadlagUnit.polishSpace_iff`).
 
 The obstruction is a jump that moves to time `0`. The path equal to `a` before time `u` and to `b`
 from `u` on is `restrictUnit 1 (finStepPath ![u] ![a, b])`. For jump times `u` and `v` in `(0, 1)`,
@@ -29,8 +30,11 @@ and moves no time by much more than `|u - v|`
 (`Filter.Tendsto.inseparable_of_tendsto_restrictUnit_finStepPath`), since the values of a limit
 would be inseparable from `a` at time `0` and from `b` at all later times.
 
-On the half-line, the distance of Ethier and Kurtz also controls the slopes of the time changes, and
-is complete when `E` is (`TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace`).
+Distances that control the slopes of the time changes, and not only their displacement, are complete
+when `E` is: that of Ethier and Kurtz on the half-line
+(`TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace`), and Billingsley's distance
+`TauCeti.CadlagUnit.j1LogEDist` on the unit interval, which defines the same topology as the J1
+distance.
 
 ## References
 

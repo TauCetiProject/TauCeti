@@ -807,14 +807,6 @@ theorem map_mem_weightSpace_of_semilinear
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
   simpa [hk, hτ, LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap hc] using congrArg g (hm (-y))
 
-omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
-/-- If every word of length `l` in the `Eᵢ` kills `m`, so does every longer word. -/
-theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
-    (h : ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0) {w : List ι}
-    (hw : l ≤ w.length) : (w.map (e D q)).prod • m = 0 := by
-  rw [← List.take_append_drop (w.length - l) w, List.map_append, List.prod_append, mul_smul,
-    h _ (by simp; omega), smul_zero]
-
 /-- If every weight vector is killed by all long words in a family `x : κ → U`, then so is every
 vector of a type-1 weight module. -/
 theorem IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero
@@ -894,7 +886,8 @@ theorem InOint.of_iSup_range (hg : ⨆ a, LinearMap.range (g a) = ⊤)
   induction m using iSup_range_induction g hg with
   | image a x =>
     obtain ⟨l, hl⟩ := (hP a).exists_list_prod_e_smul_eq_zero x
-    exact ⟨l, fun w hw => by rw [← map_smul, list_prod_map_e_smul_eq_zero_of_le hl hw, map_zero]⟩
+    exact ⟨l, fun w hw => by
+      rw [← map_smul, list_prod_map_smul_eq_zero_of_le_length hl hw, map_zero]⟩
   | zero => exact ⟨0, fun w _ => smul_zero _⟩
   | add x y hx hy =>
     obtain ⟨l, hl⟩ := hx

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # The Euler characteristic of a sphere
@@ -21,7 +22,8 @@ and one in dimension `n`.  In particular `χ(S⁰) = 2`, and the Euler character
 * `TauCeti.eulerChar_sphere_eq_one_sub`: the unit sphere of a `d`-dimensional space has
   `χ = 1 - (-1)ᵈ`, including the empty sphere in dimension zero.
 * `TauCeti.eulerChar_onePoint`: the one-point compactification of a `d`-dimensional real vector
-  space, a `d`-sphere, has `χ = 1 + (-1)ᵈ`. For the Riemann sphere `OnePoint ℂ` this is `2`.
+  space, a `d`-sphere, has `χ = 1 + (-1)ᵈ`.
+* `TauCeti.eulerChar_onePoint_complex`: the Riemann sphere `OnePoint ℂ` has `χ = 2`.
 
 ## References
 
@@ -92,5 +94,10 @@ theorem eulerChar_onePoint {V : Type u} [AddCommGroup V] [Module ℝ V] [FiniteD
   rw [(onePointEquivSphereOfFinrankEq
       (ι := ULift.{u} (Fin (finrank ℝ V + 1))) (by simp)).eulerChar_eq,
     eulerChar_sphere (n := finrank ℝ V) (by simp)]
+
+/-- **The Euler characteristic of the Riemann sphere** `OnePoint ℂ` is `2`. -/
+theorem eulerChar_onePoint_complex : eulerChar (OnePoint ℂ) = 2 := by
+  rw [eulerChar_onePoint, Complex.finrank_real_complex]
+  norm_num
 
 end TauCeti

@@ -295,12 +295,16 @@ theorem contMDiffAt_liouvilleFlowOutRadius (hx : x ∈ liouvilleFlowOut Z V) :
 /-- **The radial function is a radial function of the Liouville field**: `dρ(Z) = ρ` on the
 flow-out of the boundary. -/
 theorem mvfderiv_liouvilleFlowOutRadius_apply (hx : x ∈ liouvilleFlowOut Z V) :
-    mvfderiv I (liouvilleFlowOutRadius Z V) x (Z x) = liouvilleFlowOutRadius Z V x :=
-  mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
-    ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
+    mvfderiv I (liouvilleFlowOutRadius Z V) x (Z x) = liouvilleFlowOutRadius Z V x := by
+  have hZ₁ := (h.contMDiff_of_interior_eq hZ).of_le (m := 1) (by simp)
+  have hγ := isMIntegralCurveAt_flowOf hZ₁ (mem_flowDomain_zero (hZ₁ x))
+  exact (hγ.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq (a := 1)
     ((h.contMDiffAt_liouvilleFlowOutRadius hZ hc hι hιs hιV hdim hx).mdifferentiableAt
       (by simp))
-    (Eventually.of_forall fun s ↦ h.liouvilleFlowOutRadius_flowOf_of_mem hZ hc hx s)
+    (Eventually.of_forall fun s ↦ by
+      simpa only [Function.comp_apply, one_mul] using
+        h.liouvilleFlowOutRadius_flowOf_of_mem hZ hc hx s)).trans
+    (one_mul _)
 
 /-! ### The Reeb flow of the boundary -/
 

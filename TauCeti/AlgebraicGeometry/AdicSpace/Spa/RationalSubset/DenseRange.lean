@@ -19,7 +19,7 @@ Proposition 7.48.** Wedhorn states that for an affinoid ring `A` the canonical m
 proves the **preimage** direction, and the inducing property it gives, for an arbitrary continuous
 ring homomorphism `φ : A → B` with dense image between Huber rings: every rational subset of
 `Spa(B, B⁺)` is the preimage under `spaComap φ` of a rational subset of `Spa(A, A⁺)`. Wedhorn's
-image statement additionally needs `spaComap φ` to be surjective, which is not proved here.
+image statement follows when `spaComap φ` is surjective, by injectivity of preimage.
 Neither ring is assumed complete, and the plus rings `A⁺ ⊆ A` and `B⁺ ⊆ B` are arbitrary subrings
 with `φ(A⁺) ⊆ B⁺`.
 
@@ -38,6 +38,10 @@ of Tate algebras.
 * `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange`: every
   member of the rational family of `Spa(B, B⁺)` is the preimage under `spaComap φ` of a member of
   the rational family of `Spa(A, A⁺)`.
+* `TauCeti.ValuationSpectrum.mem_spaRationalFamily_of_preimage_of_denseRange`: if `spaComap φ`
+  is also surjective, a subset with rational preimage is rational.
+* `TauCeti.Huber.Pair.Hom.mem_spaRationalFamily_of_preimage_of_denseRange`: the same criterion
+  for a morphism of Huber pairs with dense image and surjective pullback.
 * `TauCeti.ValuationSpectrum.isInducing_spaComap_of_denseRange`: `spaComap φ` is inducing.
 * `TauCeti.Huber.Pair.Hom.exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange` and
   `TauCeti.Huber.Pair.Hom.isInducing_spaComap_of_denseRange`: the same two results for a morphism
@@ -140,6 +144,18 @@ theorem exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange [IsHuber
   rw [spaComap_preimage_rationalSubset, hpert _ _ hTT' hT'T hs',
     rationalSubset_insert_of_forall_vle Bplus T s 0 fun v _ ↦ v.toValuativeRel.zero_vle s]
 
+/-- For a continuous homomorphism of Huber rings with dense image and surjective pullback on
+adic spectra, a subset with rational preimage is rational. -/
+theorem mem_spaRationalFamily_of_preimage_of_denseRange [IsHuberRing A] [IsHuberRing B]
+    {φ : A →+* B} (hφc : Continuous φ) (hφ : DenseRange φ) (Aplus : Subring A)
+    (Bplus : Subring B) (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (hsurj : Function.Surjective (spaComap φ hφc Aplus Bplus hplus)) {U : Set (spa Aplus)}
+    (hU : spaComap φ hφc Aplus Bplus hplus ⁻¹' U ∈ spaRationalFamily Bplus) :
+    U ∈ spaRationalFamily Aplus := by
+  obtain ⟨W, hW, hWU⟩ :=
+    exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus hplus hU
+  rwa [← hsurj.preimage_injective hWU]
+
 /-- **Pullback of adic spectra along a continuous homomorphism of Huber rings with dense image is
 inducing.** For the completion `A → Â` this is the inducing part of Wedhorn Proposition 7.48; here
 neither ring needs to be complete, and `A⁺`, `B⁺` are arbitrary subrings with `φ(A⁺) ⊆ B⁺`.
@@ -175,6 +191,16 @@ theorem exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange (f : Hom
   rw [spaComap_def]
   exact ValuationSpectrum.exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange
     f.continuous_toRingHom hf S.plus T.plus f.map_mem_plus hU
+
+/-- For a morphism of Huber pairs with dense image and surjective pullback on adic spectra,
+a subset with rational preimage is rational. -/
+theorem mem_spaRationalFamily_of_preimage_of_denseRange (f : Hom S T)
+    (hf : DenseRange f.toRingHom) (hsurj : Function.Surjective f.spaComap)
+    {U : Set (spa S.plus)} (hU : f.spaComap ⁻¹' U ∈ spaRationalFamily T.plus) :
+    U ∈ spaRationalFamily S.plus := by
+  rw [spaComap_def] at hsurj hU
+  exact ValuationSpectrum.mem_spaRationalFamily_of_preimage_of_denseRange f.continuous_toRingHom hf
+    S.plus T.plus f.map_mem_plus hsurj hU
 
 /-- **The map of adic spectra induced by a morphism of Huber pairs with dense image is inducing.**
 For the completion morphism this is the inducing part of Wedhorn Proposition 7.48. -/

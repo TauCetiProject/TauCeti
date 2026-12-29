@@ -69,10 +69,13 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   subspace of `Lᵖ(Ω)`.
 * `TauCeti.mul_two_sub_lt_two_mul_of_lt_two_mul`: for `r ≥ 1`, the condition `r > n/2` implies
   the condition `n (2 - r) < 2 r`, that is `r > 2n/(n+2)`, of
-  `TauCeti.W1p0.integrable_mul_value_of_memLp`, `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`
-  and `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`.
+  `TauCeti.W1p0.integrable_mul_value_of_memLp` and
+  `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`.
 * `TauCeti.eq_one_of_mul_two_sub_lt_two_mul`: for `r ≤ 1` and a natural number `n ≥ 1`, the
   condition `n (2 - r) < 2 r` forces `n = 1`.
+* `TauCeti.two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul`: for finite `r`, the condition
+  `n (2 - r) < 2 r` gives the condition `2 n < r (n + 2)` in `ℝ≥0∞` of
+  `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`.
 * `TauCeti.W1p.norm_setIntegral_mul_value_le_of_finrank_eq_one`: in dimension one, for
   `1 ≤ p < ∞` and `Ω` of finite measure, the pairing of `L¹(Ω)` with `W^{1,p}_0(Ω)` satisfies
   `|∫_Ω f v| ≤ C ‖f‖_{L¹(Ω)} ‖∇v‖_{Lᵖ(Ω)}`.
@@ -80,8 +83,9 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   function times a `W^{1,2}_0(Ω)` function is integrable.
 * `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`: for `r ≥ 1` with `r > 2n/(n+2)`, the
   pairing satisfies `|∫_Ω f v| ≤ C ‖f‖_{Lʳ(Ω)} ‖v‖` with `C` depending on `Ω` and `r` only.
-* `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`: for `r ≥ 1` with `r > 2n/(n+2)`,
-  an `Lʳ(Ω)` function acts on `W^{1,2}_0(Ω)` as a continuous linear functional `v ↦ ∫_Ω f v`.
+* `TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`: for `1 ≤ r ≤ ∞` with
+  `r > 2n/(n+2)`, an `Lʳ(Ω)` function acts on `W^{1,2}_0(Ω)` as a continuous linear functional
+  `v ↦ ∫_Ω f v`.
 
 ## References
 
@@ -592,6 +596,14 @@ theorem eq_one_of_mul_two_sub_lt_two_mul {n : ℕ} {r : ℝ} (hn : 0 < n) (hr : 
   have : n < 2 := by exact_mod_cast h2
   omega
 
+/-- **`n (2 - r) < 2 r` in `ℝ≥0∞`.** For a finite exponent `r`, the condition `n (2 - r) < 2 r`
+gives `2 n < r (n + 2)` in `ℝ≥0∞`, the form of the condition, admitting `r = ∞`, in
+`TauCeti.W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp`. -/
+theorem two_mul_lt_mul_add_two_of_mul_two_sub_lt_two_mul {n : ℕ} {r : ℝ≥0}
+    (hrn : (n : ℝ) * (2 - r) < 2 * r) : 2 * (n : ℝ≥0∞) < r * (n + 2) := by
+  have h : 2 * (n : ℝ) < r * (n + 2) := by linarith
+  exact_mod_cast h
+
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E}
@@ -754,20 +766,32 @@ theorem W1p0.exists_norm_setIntegral_mul_value_le [Nontrivial E]
     _ = _ := by ring
 
 /-- **An `Lʳ` function acts continuously on `W^{1,2}_0(Ω)`.** Let `n ≥ 1` be the dimension, let
-`Ω` have finite measure, and let `r ≥ 1` with `n (2 - r) < 2 r`, that is `r > 2n/(n + 2)` (which
-is automatic for `n ≤ 2` and `r > 1`, and at `r = 1` holds exactly for `n = 1`). For
+`Ω` have finite measure, and let `1 ≤ r ≤ ∞` with `2 n < r (n + 2)`, that is `r > 2n/(n + 2)`
+(which is automatic for `n ≤ 2` and `r > 1`, and at `r = 1` holds exactly for `n = 1`). For
 `f ∈ Lʳ(Ω)`, the pairing `v ↦ ∫_Ω f v` is a continuous linear functional on `W^{1,2}_0(Ω)`. This
-is the right-hand side of the weak formulation of an elliptic equation with `Lʳ` data. -/
+is the right-hand side of the weak formulation of an elliptic equation with `Lʳ` data. For finite
+`r` the condition is `n (2 - r) < 2 r` of `TauCeti.W1p0.exists_norm_setIntegral_mul_value_le`; for
+`r = ∞` the datum lies in `L²(Ω)`, as `Ω` has finite measure. -/
 theorem W1p0.exists_strongDual_apply_eq_setIntegral_of_memLp [Nontrivial E]
-    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0} (hr : 1 ≤ r)
-    (hrn : (finrank ℝ E : ℝ) * (2 - r) < 2 * r)
+    (hOmega : mu Omega ≠ ∞) {r : ℝ≥0∞} (hr : 1 ≤ r)
+    (hrn : 2 * (finrank ℝ E : ℝ≥0∞) < r * (finrank ℝ E + 2))
     {f : E → ℝ} (hf : MemLp f r (mu.restrict Omega)) :
     ∃ ℓ : StrongDual ℝ (W1p0 mu Omega 2), ∀ v : W1p0 mu Omega 2,
       ℓ v = ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu := by
-  obtain ⟨C, -, hC⟩ := W1p0.exists_norm_setIntegral_mul_value_le hOmega hr hrn
+  -- A finite exponent `s` with the hypotheses of the bounded pairing: `s = r`, or `s = 2` for
+  -- `r = ∞`.
+  obtain ⟨s, hs, hsn, hfs⟩ : ∃ s : ℝ≥0, 1 ≤ s ∧ (finrank ℝ E : ℝ) * (2 - s) < 2 * s ∧
+      MemLp f s (mu.restrict Omega) := by
+    rcases eq_or_ne r ⊤ with rfl | hrt
+    · have : IsFiniteMeasure (mu.restrict Omega) := isFiniteMeasure_restrict.2 hOmega
+      exact ⟨2, one_le_two, by norm_num, hf.mono_exponent le_top⟩
+    lift r to ℝ≥0 using hrt
+    have hrn' : 2 * (finrank ℝ E : ℝ) < r * (finrank ℝ E + 2) := by exact_mod_cast hrn
+    exact ⟨r, by exact_mod_cast hr, by linarith, hf⟩
+  obtain ⟨C, -, hC⟩ := W1p0.exists_norm_setIntegral_mul_value_le hOmega hs hsn
   exact ⟨(W1p0.setIntegralMulₗ f
-    (W1p0.integrable_mul_value_of_memLp hOmega hr hrn hf)).mkContinuous
-    (C * (eLpNorm f r (mu.restrict Omega)).toReal) (hC hf), fun v => rfl⟩
+    (W1p0.integrable_mul_value_of_memLp hOmega hs hsn hfs)).mkContinuous
+    (C * (eLpNorm f s (mu.restrict Omega)).toReal) (hC hfs), fun v => rfl⟩
 
 end DualPairing
 

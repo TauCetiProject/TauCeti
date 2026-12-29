@@ -44,6 +44,12 @@ def cohomologyPushforwardIsoOfIsAffineHom (M : X.Modules) [M.IsQuasicoherent] (n
   f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage M
     (f.isZero_higherDirectImage_succ_of_isAffineHom M) n
 
+/-- The affine comparison is the comparison given by vanishing of positive higher direct images. -/
+lemma cohomologyPushforwardIsoOfIsAffineHom_eq (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) :
+    cohomologyPushforwardIsoOfIsAffineHom f M n =
+      f.cohomologyPushforwardIsoOfIsZeroHigherDirectImage M
+        (f.isZero_higherDirectImage_succ_of_isAffineHom M) n := (rfl)
+
 /-- The affine cohomology comparison is natural in the quasi-coherent coefficient module. -/
 @[reassoc]
 theorem cohomologyPushforwardIsoOfIsAffineHom_naturality {M N : X.Modules} [M.IsQuasicoherent]

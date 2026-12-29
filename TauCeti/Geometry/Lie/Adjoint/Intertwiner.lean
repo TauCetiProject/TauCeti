@@ -76,9 +76,9 @@ private theorem apply_mulInvariantExp_smul (hφ : ContMDiff I J ∞ φ) (X : Gro
     letI : T2Space H := J.t2Space_of_lieGroup ∞
     φ (mulInvariantExp (I := I) (t • X)) =
       mulInvariantExp (I := J) (t • φ.groupLieAlgebraMap I J X) := by
-  have h := ContMDiffMonoidMorphism.map_mulInvariantExp ⟨φ, hφ⟩ (t • X)
-  rw [map_smul] at h
-  exact h
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  let _ : T2Space H := J.t2Space_of_lieGroup ∞
+  rw [φ.map_mulInvariantExp hφ, map_smul]
 
 /-- **Infinitesimal equivariance, from `𝔤` to `𝔥`.** If a linear map `L : 𝔤 → 𝔥` intertwines the
 adjoint actions along a smooth homomorphism `φ : G → H`, `L (Ad(g) Y) = Ad(φ g) (L Y)`, then

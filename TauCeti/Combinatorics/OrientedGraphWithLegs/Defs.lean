@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Set.Operations
+public import Mathlib.Order.Filter.TendstoCofinite
 public import TauCeti.Combinatorics.Graph.OfEndpoints
 import Mathlib.Data.Set.Finite.Lattice
 
@@ -16,6 +17,7 @@ import Mathlib.Data.Set.Finite.Lattice
 `OrientedGraphWithLegs` records vertices and edges, with two ordered endpoints for each
 relatively compact edge and one marked endpoint for each leg. The optional endpoints
 `src?` and `tgt?` give a uniform interface for both kinds of edge.
+`LocallyFinite` bounds all incident edges at each vertex, including loops and legs.
 `LocallyFiniteNonLoop` bounds the non-loop edges incident to each vertex; with finitely many
 vertices it leaves only finitely many legs (`LocallyFiniteNonLoop.finite_compactEdges_compl`).
 `compactGraph` forgets the legs and the orientation, giving a multigraph (`Graph`) on all
@@ -96,6 +98,13 @@ theorem tgt?_leg (e : (↑G.compactEdgesᶜ : Type _)) :
     G.tgt? e = (G.legEndpoint e).elim (fun _ ↦ none) some :=
   G.tgt?_of_notMem e.property
 
+/-- A leg meets precisely its marked vertex, regardless of its orientation. -/
+theorem leg_incident_iff (e : (↑G.compactEdgesᶜ : Type _)) (v : G.Vertex) :
+    (G.src? e = some v ∨ G.tgt? e = some v) ↔
+      (G.legEndpoint e).elim id id = v := by
+  rw [src?_leg, tgt?_leg]
+  cases G.legEndpoint e <;> simp
+
 /-- An edge is relatively compact exactly when it has both an origin and an end; a leg has only
 one of the two. -/
 theorem mem_compactEdges_iff_isSome {e : G.Edge} :
@@ -115,6 +124,26 @@ theorem locallyFiniteNonLoop_iff :
     G.LocallyFiniteNonLoop ↔
       ∀ v, {e | G.src? e ≠ G.tgt? e ∧ (G.src? e = some v ∨ G.tgt? e = some v)}.Finite :=
   Iff.rfl
+
+/-- Each vertex meets only finitely many edges, including loops and legs. -/
+def LocallyFinite : Prop :=
+  ∀ v, {e | G.src? e = some v ∨ G.tgt? e = some v}.Finite
+
+theorem locallyFinite_iff :
+    G.LocallyFinite ↔ ∀ v, {e | G.src? e = some v ∨ G.tgt? e = some v}.Finite := Iff.rfl
+
+/-- Local finiteness still holds when loops are discarded. -/
+theorem LocallyFinite.locallyFiniteNonLoop {G : OrientedGraphWithLegs}
+    (h : G.LocallyFinite) : G.LocallyFiniteNonLoop :=
+  G.locallyFiniteNonLoop_iff.mpr fun v ↦ (h v).subset fun _ he ↦ he.2
+
+/-- Only finitely many compact edges end at any given vertex. -/
+theorem LocallyFinite.tendstoCofinite_tgt {G : OrientedGraphWithLegs} (h : G.LocallyFinite) :
+    Filter.TendstoCofinite G.tgt := by
+  refine (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr fun v ↦
+    ((G.locallyFinite_iff.mp h v).preimage Subtype.val_injective.injOn).subset ?_
+  intro e he
+  exact Or.inr ((G.tgt?_of_mem e.property).trans (congrArg some he))
 
 /-- A graph with legs, finitely many vertices and finitely many non-loop edges at each vertex has
 finitely many legs: each leg is a non-loop edge at its marked endpoint. -/

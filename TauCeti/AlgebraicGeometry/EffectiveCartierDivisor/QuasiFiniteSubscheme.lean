@@ -6,10 +6,13 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Relative.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Fiber
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.IsoLocus
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.RingTheory.RegularLocalRing.Basic
@@ -21,7 +24,8 @@ A closed subscheme of a smooth relative curve is a relative effective Cartier di
 its projection to the base is flat, locally quasi-finite, and locally of finite presentation.
 Over a field its ideal is the unit ideal away from its support and a nonzero ideal in a
 discrete valuation ring at every point of the support. The fibre criterion then gives
-the result over an arbitrary base.
+the result over an arbitrary base. Over a field, a locally quasi-finite subscheme of a scheme which
+is a smooth curve near it is an effective Cartier divisor, whatever the scheme is elsewhere.
 
 ## References
 
@@ -76,6 +80,32 @@ theorem isEffectiveCartier_of_locallyQuasiFinite_of_field {k : Type u} [Field k]
   · refine ⟨1, IsSMulRegular.one _, ?_⟩
     rw [Ideal.span_singleton_one]
     exact not_not.mp (mt ((I.mem_support_iff_stalkIdeal_ne_top x).mpr) hx)
+
+/-- **A locally quasi-finite subscheme of the smooth locus of dimension one is an effective Cartier
+divisor**, reduced or not, on a scheme locally of finite presentation over a field. -/
+theorem isEffectiveCartier_of_locallyQuasiFinite_of_subset_smoothLocusOfDim {k : Type u} [Field k]
+    [X.Over (Spec (.of k))] [LocallyOfFinitePresentation (X ↘ Spec (.of k))]
+    [LocallyQuasiFinite (I.subschemeι ≫ X ↘ Spec (.of k))]
+    (hs : (I.support : Set X) ⊆ smoothLocusOfDim k X 1) : I.IsEffectiveCartier := by
+  let U := smoothLocusOfDim k X 1
+  have h : (I.support : Set X) ⊆ U.ι.isoLocus := hs.trans (U.ι.le_isoLocus_iff.mpr
+    (U.ι.isIso_morphismRestrict_of_le_opensRange (Opens.opensRange_ι U).ge))
+  have : LocallyQuasiFinite ((I.comap U.ι).subschemeι ≫ U.toScheme ↘ Spec (.of k)) := by
+    have hp := I.isPullback_comap_subschemeι U.ι
+    have := MorphismProperty.of_isPullback (P := @IsOpenImmersion) hp inferInstance
+    rw [← comp_over U.ι (Spec (.of k)), hp.w_assoc]
+    infer_instance
+  exact (isEffectiveCartier_comap_iff_of_support_subset_isoLocus U.ι h).mp
+    (isEffectiveCartier_of_locallyQuasiFinite_of_field (U.toScheme ↘ Spec (.of k)))
+
+/-- A subscheme with finite support in the smooth locus of dimension one is an effective Cartier
+divisor, on a scheme locally of finite presentation over a field. -/
+theorem isEffectiveCartier_of_finite_support_of_subset_smoothLocusOfDim {k : Type u} [Field k]
+    [X.Over (Spec (.of k))] [LocallyOfFinitePresentation (X ↘ Spec (.of k))]
+    (hI : (I.support : Set X).Finite) (hs : (I.support : Set X) ⊆ smoothLocusOfDim k X 1) :
+    I.IsEffectiveCartier :=
+  have := I.isFinite_subschemeι_comp_of_finite_support k hI
+  isEffectiveCartier_of_locallyQuasiFinite_of_subset_smoothLocusOfDim hs
 
 /-- A flat, locally quasi-finite closed subscheme of a smooth relative curve is a relative
 effective Cartier divisor if it is locally of finite presentation over the base. -/
