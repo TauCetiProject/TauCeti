@@ -90,12 +90,29 @@ theorem walkLength_cons (ι : M → E) (a b c : M) (l : List M) :
     walkLength ι a b (c :: l) = dist (ι a) (ι c) + walkLength ι c b l := by
   simp [walkLength_def]
 
+/-- Joining two walks at a common endpoint adds their lengths. -/
+@[simp]
+theorem walkLength_append_cons (ι : M → E) (a b c : M) (l r : List M) :
+    walkLength ι a b (l ++ c :: r) = walkLength ι a c l + walkLength ι c b r := by
+  induction l generalizing a with
+  | nil => simp
+  | cons x l ih => simp [ih, add_assoc]
+
+/-- Reversing a walk preserves its length. -/
+@[simp]
+theorem walkLength_reverse (ι : M → E) (a b : M) (l : List M) :
+    walkLength ι b a l.reverse = walkLength ι a b l := by
+  induction l generalizing a with
+  | nil => simp [dist_comm]
+  | cons x l ih => simp [ih, dist_comm, add_comm]
+
 /-- The embedded chord between the endpoints is no longer than any walk joining them. -/
 theorem dist_le_walkLength (ι : M → E) (a b : M) (l : List M) :
     dist (ι a) (ι b) ≤ walkLength ι a b l := by
-  let _ := PseudoMetricSpace.induced ι inferInstance
   rw [walkLength_def, List.map_zip_eq_zipWith]
-  simpa using! (List.nil_sublist l).sum_zipWith_dist_le a b
+  unfold Function.curry
+  rw [← List.zipWith_map (f := dist) (g := ι) (h := ι)]
+  simpa using (List.nil_sublist (l.map ι)).sum_zipWith_dist_le (ι a) (ι b)
 
 /-- The length of a walk is nonnegative. -/
 @[simp]
@@ -123,6 +140,13 @@ theorem le_sampleGraphEDist_iff {ι : M → E} {S : Set M} {ε : ℝ} {a b : M} 
         c ≤ ENNReal.ofReal (walkLength ι a b l) := by
   simp only [sampleGraphEDist_def, le_iInf_iff, and_imp]
 
+/-- A strict upper bound on the graph distance is witnessed by an admissible walk. -/
+theorem sampleGraphEDist_lt_iff {ι : M → E} {S : Set M} {ε : ℝ} {a b : M} {c : ℝ≥0∞} :
+    sampleGraphEDist ι S ε a b < c ↔ ∃ l : List M, (∀ u ∈ l, u ∈ S) ∧
+      List.IsChain (fun u v ↦ dist (ι u) (ι v) ≤ ε) (a :: l ++ [b]) ∧
+        ENNReal.ofReal (walkLength ι a b l) < c := by
+  simp only [sampleGraphEDist_def, iInf_lt_iff, exists_prop, and_assoc]
+
 /-- The sample graph distance is at most the length of every admissible walk. -/
 theorem sampleGraphEDist_le_ofReal_walkLength {ι : M → E} {S : Set M} {ε : ℝ} {a b : M}
     {l : List M} (hl : ∀ u ∈ l, u ∈ S)
@@ -136,6 +160,49 @@ theorem sampleGraphEDist_eq_top_iff {ι : M → E} {S : Set M} {ε : ℝ} {a b :
       List.IsChain (fun u v ↦ dist (ι u) (ι v) ≤ ε) (a :: l ++ [b]) := by
   simp [sampleGraphEDist_def, iInf_eq_top]
 
+/-- Enlarging the sample and increasing the step bound can only shorten the distance. -/
+theorem sampleGraphEDist_le_of_subset_of_le (ι : M → E) {S T : Set M} {ε ε' : ℝ}
+    (hST : S ⊆ T) (hε : ε ≤ ε') (a b : M) :
+    sampleGraphEDist ι T ε' a b ≤ sampleGraphEDist ι S ε a b := by
+  refine le_sampleGraphEDist_iff.2 fun l hl h ↦ ?_
+  exact sampleGraphEDist_le_ofReal_walkLength (fun u hu ↦ hST (hl u hu))
+    (h.imp fun _ _ huv ↦ huv.trans hε)
+
+/-- Reversing admissible walks exchanges the endpoints of the graph distance. -/
+theorem sampleGraphEDist_comm (ι : M → E) (S : Set M) (ε : ℝ) (a b : M) :
+    sampleGraphEDist ι S ε a b = sampleGraphEDist ι S ε b a := by
+  suffices ∀ x y, sampleGraphEDist ι S ε x y ≤ sampleGraphEDist ι S ε y x from
+    le_antisymm (this a b) (this b a)
+  intro x y
+  refine le_sampleGraphEDist_iff.2 fun l hl h ↦ ?_
+  rw [← walkLength_reverse]
+  refine sampleGraphEDist_le_ofReal_walkLength (fun u hu ↦ hl u (List.mem_reverse.mp hu)) ?_
+  have hr : List.IsChain (fun u v ↦ dist (ι u) (ι v) ≤ ε) (y :: l ++ [x]).reverse :=
+    List.isChain_reverse.mpr (h.imp fun u v huv ↦ by rwa [dist_comm])
+  simpa using hr
+
+/-- The graph distance satisfies the triangle inequality through a sampled vertex. -/
+theorem sampleGraphEDist_triangle (ι : M → E) {S : Set M} (ε : ℝ) (a b : M) {c : M}
+    (hc : c ∈ S) :
+    sampleGraphEDist ι S ε a b ≤ sampleGraphEDist ι S ε a c + sampleGraphEDist ι S ε c b := by
+  conv_rhs =>
+    simp only [sampleGraphEDist_def, ENNReal.iInf_add]
+    simp only [ENNReal.add_iInf]
+  simp only [le_iInf_iff, and_imp]
+  intro l hl h r hr k
+  rw [← ENNReal.ofReal_add (walkLength_nonneg ι a c l) (walkLength_nonneg ι c b r),
+    ← walkLength_append_cons]
+  apply sampleGraphEDist_le_ofReal_walkLength
+  · simp only [List.forall_mem_append, List.forall_mem_cons]
+    exact ⟨hl, hc, hr⟩
+  · simpa only [List.append_assoc, List.cons_append, List.nil_append] using
+      h.append_overlap (l₃ := r ++ [b]) k (by simp)
+
+/-- The embedded chord is a lower bound even when no admissible walk exists. -/
+theorem ofReal_dist_le_sampleGraphEDist (ι : M → E) (S : Set M) (ε : ℝ) (a b : M) :
+    ENNReal.ofReal (dist (ι a) (ι b)) ≤ sampleGraphEDist ι S ε a b :=
+  le_sampleGraphEDist_iff.2 fun l _ _ ↦ ENNReal.ofReal_le_ofReal (dist_le_walkLength ι a b l)
+
 /-- An admissible direct edge realizes the graph distance, regardless of the sample. -/
 theorem _root_.Set.sampleGraphEDist_eq_of_dist_le {ι : M → E} {ε : ℝ} {a b : M}
     (S : Set M) (hab : dist (ι a) (ι b) ≤ ε) :
@@ -143,8 +210,7 @@ theorem _root_.Set.sampleGraphEDist_eq_of_dist_le {ι : M → E} {ε : ℝ} {a b
   apply le_antisymm
   · rw [← walkLength_nil]
     exact sampleGraphEDist_le_ofReal_walkLength (by simp) (by simpa using hab)
-  · exact le_sampleGraphEDist_iff.2 fun l _ _ ↦
-      ENNReal.ofReal_le_ofReal (dist_le_walkLength ι a b l)
+  · exact ofReal_dist_le_sampleGraphEDist ι S ε a b
 
 /-- At nonnegative radius, the graph distance from any point to itself vanishes. -/
 @[simp]
@@ -253,7 +319,8 @@ theorem _root_.LipschitzWith.sampleGraphEDist_le_ofReal_of_dist_le {ι : M → E
         simp only [sum_add_distrib]
         rw [sum_range_succ' (fun k ↦ dist (p k) (x k)),
           sum_range_succ (fun k ↦ dist (p (k + 1)) (x (k + 1)))]
-        simp [h₀, h₁]
+        simp only [h₀, h₁, dist_self, sum_const, card_range, nsmul_eq_mul, Nat.cast_add,
+          Nat.cast_one, add_zero]
         linarith
 
 /-- **Upper bound for the sample graph distance.** Let a geodesic segment join `a` to `b`, let
