@@ -95,12 +95,14 @@ theorem mk_eq_mk_iff {z z' : {z : X × Y // p z.1 = q z.2}} :
     mk p q z = mk p q z' ↔ ∃ (g : Quiver.Total C) (h : g.left = p z.val.1),
       act g z.val.1 h = z'.val.1 ∧ act g z.val.2 (h.trans z.property) = z'.val.2 := by
   rw [Quotient.eq, orbitSetoid_iff]
-  simp only [Subtype.ext_iff, coe_act_fiberProduct, Prod.ext_iff, fiberProductAnchor_eq_fst]
+  simp only [Subtype.ext_iff, Quiver.Total.coe_act_fiberProduct, Prod.ext_iff,
+    fiberProductAnchor_eq_fst]
 
 /-- Points in the same orbit of the diagonal action have the same class. -/
 @[simp]
-theorem mk_act (g : Quiver.Total C) (z : {z : X × Y // p z.1 = q z.2})
-    (h : g.left = fiberProductAnchor p q z) : mk p q (act g z h) = mk p q z :=
+theorem _root_.Quiver.Total.balancedProductMk_act (g : Quiver.Total C)
+    (z : {z : X × Y // p z.1 = q z.2}) (h : g.left = fiberProductAnchor p q z) :
+    BalancedProduct.mk p q (act g z h) = BalancedProduct.mk p q z :=
   (Quotient.sound (orbitSetoid_iff.2 ⟨g, h, rfl⟩)).symm
 
 /-- A map on the fibre product that is invariant under the diagonal action descends to the balanced
@@ -131,7 +133,7 @@ under the action on `X`, for instance the projection of a principal action to it
 def base (ha : ∀ (g : Quiver.Total C) (x : X) (h : g.left = p x), a (act g x h) = a x) :
     BalancedProduct p q → B :=
   lift (fun z ↦ a z.val.1) fun g z h ↦ by
-    rw [coe_act_fiberProduct]
+    rw [g.coe_act_fiberProduct]
     exact ha g z.val.1 _
 
 /-- The map to the base sends `[x, y]` to `a x`. -/
@@ -170,10 +172,10 @@ include hP in
 /-- **The diagonal action is principal over the balanced product** when the action on the first
 factor is principal. -/
 theorem fiberProduct : IsPrincipal (fiberProductAnchor p q) (BalancedProduct.mk p q) :=
-  isPrincipal_quotientMk fun _ z h hz ↦ by
+  isPrincipal_quotientMk fun g z h hz ↦ by
     rw [fiberProductAnchor_eq_fst]
     exact (hP.act_eq_self_iff (h.trans (fiberProductAnchor_eq_fst z))).1 <|
-      (congrArg Prod.fst (coe_act_fiberProduct _ _ h)).symm.trans (congrArg (fun z ↦ z.val.1) hz)
+      (congrArg Prod.fst (g.coe_act_fiberProduct _ h)).symm.trans (congrArg (fun z ↦ z.val.1) hz)
 
 /-- The arrow carrying a point `(x, y)` of the fibre product to a point `(x', y')` of the same orbit
 is the arrow carrying `x` to `x'`. -/
@@ -185,7 +187,7 @@ theorem div_fiberProduct {z z' : {z : X × Y // p z.1 = q z.2}}
           congrArg (BalancedProduct.base q hP.apply_act) h) := by
   refine (hP.eq_div_iff _).2
     ⟨((hP.fiberProduct q).div_left h).trans (fiberProductAnchor_eq_fst z), ?_⟩
-  exact (congrArg Prod.fst (coe_act_fiberProduct _ _ _)).symm.trans
+  exact (congrArg Prod.fst (Quiver.Total.coe_act_fiberProduct _ _ _)).symm.trans
     (congrArg (fun z ↦ z.val.1) ((hP.fiberProduct q).act_div h))
 
 end IsPrincipal

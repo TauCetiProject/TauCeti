@@ -43,7 +43,7 @@ def orbitSetoid (p : X → C) [GroupoidAction C p] : Setoid X where
       symm := by
         rintro x _ ⟨g, h, rfl⟩
         exact ⟨⟨g.right, g.left, inv g.hom⟩, (p_act g x h).symm,
-          act_inv_act g x h⟩
+          g.act_inv_act x h⟩
       trans := by
         rintro x _ _ ⟨g, hg, rfl⟩ ⟨k, hk, rfl⟩
         have hgk : g.right = k.left := (p_act g x hg).symm.trans hk.symm

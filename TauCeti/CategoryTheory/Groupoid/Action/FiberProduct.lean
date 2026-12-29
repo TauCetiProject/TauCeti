@@ -78,8 +78,8 @@ instance instFiberProduct : GroupoidAction C (fiberProductAnchor p q) where
 
 /-- An arrow acts on both components of a point of a fibre product. -/
 @[simp]
-theorem coe_act_fiberProduct (g : Quiver.Total C) (z : {z : X × Y // p z.1 = q z.2})
-    (h : g.left = fiberProductAnchor p q z) :
+theorem _root_.Quiver.Total.coe_act_fiberProduct (g : Quiver.Total C)
+    (z : {z : X × Y // p z.1 = q z.2}) (h : g.left = fiberProductAnchor p q z) :
     (act g z h).val = (act g z.val.1 (h.trans (fiberProductAnchor_eq_fst z)),
       act g z.val.2 (h.trans (fiberProductAnchor_eq_snd z))) :=
   (rfl)

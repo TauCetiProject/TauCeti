@@ -237,14 +237,16 @@ theorem fiberEquiv_symm_apply {m n : C} (f : m ⟶ n) [IsIso f] (x : {x : X // p
 /-- Acting by an arrow whose morphism is an isomorphism, for instance any arrow of a groupoid, and
 then by its inverse is the identity. -/
 @[simp]
-theorem act_inv_act (a : Quiver.Total C) [IsIso a.hom] (x : X) (h : a.left = p x) :
+theorem _root_.Quiver.Total.act_inv_act (a : Quiver.Total C) [IsIso a.hom] (x : X)
+    (h : a.left = p x) :
     act (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C) (act a x h) (p_act a x h).symm = x := by
   simpa only [coe_fiberMap] using congrArg Subtype.val (fiberMap_inv_fiberMap a.hom ⟨x, h.symm⟩)
 
 /-- Acting by the inverse of an arrow whose morphism is an isomorphism, for instance any arrow of a
 groupoid, and then by the arrow itself is the identity. -/
 @[simp]
-theorem act_act_inv (a : Quiver.Total C) [IsIso a.hom] (x : X) (h : a.right = p x) :
+theorem _root_.Quiver.Total.act_act_inv (a : Quiver.Total C) [IsIso a.hom] (x : X)
+    (h : a.right = p x) :
     act a (act (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C) x h)
       (p_act (⟨a.right, a.left, inv a.hom⟩ : Quiver.Total C) x h).symm = x := by
   simpa only [coe_fiberMap] using congrArg Subtype.val (fiberMap_fiberMap_inv a.hom ⟨x, h.symm⟩)

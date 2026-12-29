@@ -180,7 +180,7 @@ theorem div_symm [IsGroupoid C] {x y : X} (hxy : a x = a y) :
   set g := hP.div hxy
   have hg : g.left = p x := hP.div_left hxy
   refine ((hP.eq_div_iff _).2 ⟨hP.div_right hxy, ?_⟩).symm
-  exact (act_congr rfl (hP.act_div hxy).symm _ _).trans (act_inv_act g x hg)
+  exact (act_congr rfl (hP.act_div hxy).symm _ _).trans (g.act_inv_act x hg)
 
 end IsPrincipal
 
@@ -200,7 +200,7 @@ theorem isPrincipal_quotientMk [IsGroupoid C]
     have hinv := hfree (k.comp ⟨g.right, g.left, inv g.hom⟩ hr) x
       ((Quiver.Total.comp_left _ _ _).trans hk) <| by
         rw [act_comp k _ x hk hr]
-        exact (act_congr rfl hkx _ (p_act g x hg).symm).trans (act_inv_act g x hg)
+        exact (act_congr rfl hkx _ (p_act g x hg).symm).trans (g.act_inv_act x hg)
     rw [← hg] at hinv
     exact (Quiver.Total.comp_inv_comp_right k g hr (Quiver.Total.comp_right _ _ _)).symm.trans
       ((Quiver.Total.comp_congr hinv rfl _ rfl).trans (Quiver.Total.unit_comp g))
