@@ -99,6 +99,10 @@ instance instModuleFree [Module.Free A M] : Module.Free B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Free B (B ⊗[A] M))
 
+instance instModuleProjective [Module.Projective A M] : Module.Projective B (TensorAlong f M) :=
+  letI := f.toAlgebra
+  (inferInstance : Module.Projective B (B ⊗[A] M))
+
 instance instModuleInvertible [Module.Invertible A M] : Module.Invertible B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Invertible B (B ⊗[A] M))
@@ -323,6 +327,11 @@ def map (g : M →ₗ[A] M') : TensorAlong f M →ₗ[B] TensorAlong f M' :=
 /-- `map f g` is Mathlib's base change `g.baseChange B` for `f.toAlgebra`. -/
 theorem map_def (g : M →ₗ[A] M') : map f g = (letI := f.toAlgebra; g.baseChange B) :=
   (rfl)
+
+@[simp]
+protected theorem map_add (g g' : M →ₗ[A] M') : map f (g + g') = map f g + map f g' :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_add g g'
 
 @[simp]
 theorem map_tmul (g : M →ₗ[A] M') (b : B) (m : M) : map f g (tmul b m) = tmul b (g m) :=

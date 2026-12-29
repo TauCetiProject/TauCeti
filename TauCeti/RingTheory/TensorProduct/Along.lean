@@ -17,7 +17,8 @@ For a ring homomorphism `f : A →+* B` and a commutative `A`-algebra `S`, the e
 `TauCeti.TensorAlong f S = B ⊗[A, f] S` is a commutative `B`-algebra through its left factor. It is
 the pushout of `f` and `A → S`: ring homomorphisms out of it are pairs of ring homomorphisms out of
 `B` and `S` that agree on `A` (`TauCeti.TensorAlong.liftRingHom`,
-`TauCeti.TensorAlong.ringHom_ext`). As for modules, the `A`-algebra structure `f.toAlgebra` on `B`
+`TauCeti.TensorAlong.ringHom_ext`), and `B`-algebra homomorphisms out of it are determined on `S`
+(`TauCeti.TensorAlong.algHom_ext`). As for modules, the `A`-algebra structure `f.toAlgebra` on `B`
 is not installed as an instance, so that `B = A` with `f` an endomorphism is allowed. In that case
 `B ⊗[A, f] S` is the twist `TauCeti.AlgebraTwist f S`
 (`TauCeti.TensorAlong.algebraTwistEquiv`).
@@ -66,6 +67,12 @@ theorem tmul_mul_tmul (b b' : B) (s s' : S) :
   simp only [tmul_def]
   exact letI := f.toAlgebra; Algebra.TensorProduct.tmul_mul_tmul b b' s s'
 
+@[simp]
+theorem tmul_pow (b : B) (s : S) (n : ℕ) :
+    (tmul b s ^ n : TensorAlong f S) = tmul (b ^ n) (s ^ n) := by
+  simp only [tmul_def]
+  exact letI := f.toAlgebra; Algebra.TensorProduct.tmul_pow b s n
+
 theorem one_def : (1 : TensorAlong f S) = tmul 1 1 := by
   rw [tmul_def]
   exact letI := f.toAlgebra; Algebra.TensorProduct.one_def
@@ -109,6 +116,12 @@ theorem ringHom_ext [Semiring C] {φ ψ : TensorAlong f S →+* C}
   -- By definition, the algebra map of `B ⊗[A] S` is `includeLeftRingHom`.
   refine Algebra.TensorProduct.ringHom_ext hB (RingHom.ext fun s ↦ ?_)
   simpa [tmul_def] using congr($hS s)
+
+/-- `B`-algebra homomorphisms out of `B ⊗[A, f] S` agree once they agree on the tensors `1 ⊗ s`. -/
+@[ext high]
+theorem algHom_ext [Semiring C] [Algebra B C] {φ ψ : TensorAlong f S →ₐ[B] C}
+    (h : ∀ s : S, φ (tmul 1 s) = ψ (tmul 1 s)) : φ = ψ :=
+  AlgHom.toLinearMap_injective (TensorAlong.ext h)
 
 variable [CommSemiring C] (g : B →+* C) (h : S →+* C) (H : ∀ a, h (algebraMap A S a) = g (f a))
 
