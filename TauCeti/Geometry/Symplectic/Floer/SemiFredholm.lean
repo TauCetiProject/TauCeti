@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.CauchyRiemann
 import TauCeti.Topology.Constructions.SumProd
@@ -173,6 +174,48 @@ theorem IsCylindricalNearEnds.eq_projIcc (hcyl : IsCylindricalNearEnds J Ks Kt J
       (hcyl.hamiltonianT_eq_of_le (s, t) h₁).trans (hcyl.hamiltonianT_eq_of_le (|R|, t) hR).symm⟩
   · rw [projIcc_of_mem _ ⟨hs.le, hs'.le⟩]
     exact ⟨rfl, rfl, rfl⟩
+
+/-- **Cylindrical data factor through a compact set.** Floer data of period one in `t` that are
+cylindrical near the ends take at every point of the plane the values they take at some point of a
+fixed compact rectangle `[-|R|, |R|] × [0, 1]`. This makes estimates with constants for a compact
+set of parameters uniform over the cylinder. -/
+theorem IsCylindricalNearEnds.exists_isCompact_forall_mem_and_comp_eq
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) :
+    ∃ (Q : Set (ℝ × ℝ)) (φ : ℝ × ℝ → ℝ × ℝ), IsCompact Q ∧ (∀ z, φ z ∈ Q) ∧
+      (fun z ↦ J (φ z)) = J ∧ (fun z ↦ Ks (φ z)) = Ks ∧ (fun z ↦ Kt (φ z)) = Kt := by
+  refine ⟨Icc (-|R|) |R| ×ˢ Icc 0 1,
+    fun z ↦ (projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1, Int.fract z.2),
+    isCompact_Icc.prod isCompact_Icc,
+    fun _ ↦ ⟨Subtype.coe_prop _, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
+    funext fun z ↦ .trans ?_ (hcyl.eq_projIcc z.1 z.2).1.symm,
+    funext fun z ↦ .trans ?_ (hcyl.eq_projIcc z.1 z.2).2.1.symm,
+    funext fun z ↦ .trans ?_ (hcyl.eq_projIcc z.1 z.2).2.2.symm⟩
+  · exact Function.Periodic.apply_fract (f := fun t ↦ J (_, t)) (hJper _) z.2
+  · exact Function.Periodic.apply_fract (f := fun t ↦ Ks (_, t)) (hKsper _) z.2
+  · exact Function.Periodic.apply_fract (f := fun t ↦ Kt (_, t)) (hKtper _) z.2
+
+/-- Two choices of Floer data that are cylindrical near the ends with the same end data and radius
+`R` agree at the points `(s, t)` with `s ∉ [-|R|, |R|]`. -/
+theorem IsCylindricalNearEnds.eq_of_notMem_Icc
+    {J' : ℝ × ℝ → V → AlmostComplexStructure V} {Ks' Kt' : ℝ × ℝ → V → ℝ} {u' : ℝ × ℝ → V}
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u)
+    (hcyl' : IsCylindricalNearEnds J' Ks' Kt' Jm Jp Hm Hp R u') {z : ℝ × ℝ}
+    (hz : z.1 ∉ Icc (-|R|) |R|) : J z = J' z ∧ Ks z = Ks' z ∧ Kt z = Kt' z := by
+  have hR := le_abs_self R
+  rw [mem_Icc, not_and_or, not_le, not_le] at hz
+  have hs : z.1 ∉ Ioo (-R) R := fun h ↦ by rcases hz with hz | hz <;> linarith [h.1, h.2]
+  refine ⟨?_, (hcyl.hamiltonianS_eq_zero z hs).trans (hcyl'.hamiltonianS_eq_zero z hs).symm, ?_⟩ <;>
+    rcases hz with hz | hz
+  · have h : z.1 ≤ -R := by linarith
+    rw [hcyl.almostComplex_eq_of_le_neg z h, hcyl'.almostComplex_eq_of_le_neg z h]
+  · have h : R ≤ z.1 := by linarith
+    rw [hcyl.almostComplex_eq_of_le z h, hcyl'.almostComplex_eq_of_le z h]
+  · have h : z.1 ≤ -R := by linarith
+    rw [hcyl.hamiltonianT_eq_of_le_neg z h, hcyl'.hamiltonianT_eq_of_le_neg z h]
+  · have h : R ≤ z.1 := by linarith
+    rw [hcyl.hamiltonianT_eq_of_le z h, hcyl'.hamiltonianT_eq_of_le z h]
 
 /-- Floer data cylindrical near the ends with radius `R` are cylindrical near the ends with every
 larger radius. -/

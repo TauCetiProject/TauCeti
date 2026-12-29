@@ -264,12 +264,12 @@ private theorem forall_pos_eventually_norm_floerLinearization_add_le (hO : IsOpe
       (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
       isWeight_cylindricalWeight hL₀ hcore
-      (fun z hz ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_thricePuncturedSphereReal hJ
-        hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_thricePuncturedSphereReal hKs
-        hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_thricePuncturedSphereReal hKt
-        hp₀ (hcore hz) _)
+      (fun z hz ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
       (contDiffOn_one_of_mem_floerPairsOfPants hv) (fun z hz ↦ hF hv z (hcore hz)) hε
   -- On the ends the data do not depend on the parameter, and the error is quadratic.
   obtain ⟨δ₂, hδ₂, A, h₂⟩ := exists_pos_forall_notMem_truncation_norm_floerLinearization_le
@@ -384,12 +384,12 @@ theorem eventually_eq_and_eqOn_of_injective_floerPairOfPantsExtendedOperator
       (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
       (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I)
       isOpen_thricePuncturedSphereReal.measurableSet hL₀
-      (fun z hz ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_thricePuncturedSphereReal hJ
-        hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_thricePuncturedSphereReal hKs
-        hp₀ (hcore hz) _)
-      (fun z hz ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_thricePuncturedSphereReal hKt
-        hp₀ (hcore hz) _)
+      (fun z hz ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
+      (fun z hz ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_thricePuncturedSphereReal hp₀
+        (hcore hz) _ (by simp))
       (fun z hz ↦ (contDiffOn_one_of_mem_floerPairsOfPants hv).contDiffAt
         (isOpen_thricePuncturedSphereReal.mem_nhds (hcore hz)))
       (fun z hz hzT ↦ floerParameterDeriv_eq_zero_of_notMem_truncation hO hKH hJeq hp₀ v hz hzT) 2)

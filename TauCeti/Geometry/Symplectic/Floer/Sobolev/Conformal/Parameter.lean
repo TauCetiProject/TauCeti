@@ -64,16 +64,6 @@ namespace TauCeti.SymplecticForm
 variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-omit [FiniteDimensional ℝ V] in
-/-- Data `f(p, z, x)` that are smooth over `O × U × V`, for open sets `O` of parameters and `U` of
-the plane, are `Cⁿ` in all variables together at every point over `O × U`, for every finite `n`. -/
-theorem contDiffAt_of_contDiffOn_prod_prod_univ {W : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℝ W] {O : Set P} {U : Set (ℝ × ℝ)} (hO : IsOpen O) (hU : IsOpen U)
-    {f : (P × (ℝ × ℝ)) × V → W} (hf : ContDiffOn ℝ (⊤ : ℕ∞) f ((O ×ˢ U) ×ˢ univ)) {p : P}
-    (hp : p ∈ O) {z : ℝ × ℝ} (hz : z ∈ U) (x : V) {n : ℕ} : ContDiffAt ℝ n f ((p, z), x) :=
-  (hf.contDiffAt (((hO.prod hU).prod isOpen_univ).mem_nhds ⟨⟨hp, hz⟩, mem_univ x⟩)).of_le
-    (mod_cast le_top)
-
 /-- The parameter derivative of a constant family of data is in every `Lʳ`. -/
 theorem memLp_floerParameterDeriv_const (ω : SymplecticForm V) (J : ℝ × ℝ → V → V →L[ℝ] V)
     (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) (p : P) (r : ℝ≥0∞) (μ : Measure (ℝ × ℝ)) :

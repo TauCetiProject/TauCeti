@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
-import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
@@ -87,27 +86,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {Ks Kt : ℝ × ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ}
   {B : Set V} {E : ℝ} {u v : ℝ × ℝ → V}
 
-/-- **Cylindrical data factor through a compact set.** Floer data of period one in `t` that are
-cylindrical near the ends take at every point of the plane the values they take at some point of a
-fixed compact rectangle `[-|R|, |R|] × [0, 1]`. This makes estimates with constants for a compact
-set of parameters uniform over the cylinder. -/
-private theorem exists_isCompact_forall_mem_and_comp_eq_of_isCylindricalNearEnds {u₀ : ℝ × ℝ → V}
-    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
-    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hJper : ∀ s t, J (s, t + 1) = J (s, t)) :
-    ∃ (Q : Set (ℝ × ℝ)) (φ : ℝ × ℝ → ℝ × ℝ), IsCompact Q ∧ (∀ z, φ z ∈ Q) ∧
-      (fun z ↦ J (φ z)) = J ∧ (fun z ↦ Ks (φ z)) = Ks ∧ (fun z ↦ Kt (φ z)) = Kt := by
-  refine ⟨Icc (-|R|) |R| ×ˢ Icc 0 1,
-    fun z ↦ (projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1, Int.fract z.2),
-    isCompact_Icc.prod isCompact_Icc,
-    fun _ ↦ ⟨Subtype.coe_prop _, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩,
-    funext fun z ↦ .trans ?_ (hcyl.eq_projIcc z.1 z.2).1.symm,
-    funext fun z ↦ .trans ?_ (hcyl.eq_projIcc z.1 z.2).2.1.symm,
-    funext fun z ↦ .trans ?_ (hcyl.eq_projIcc z.1 z.2).2.2.symm⟩
-  · exact Function.Periodic.apply_fract (f := fun t ↦ J (_, t)) (hJper _) z.2
-  · exact Function.Periodic.apply_fract (f := fun t ↦ Ks (_, t)) (hKsper _) z.2
-  · exact Function.Periodic.apply_fract (f := fun t ↦ Kt (_, t)) (hKtper _) z.2
-
 /-- **The `t`-part of the perturbed derivative is bounded.** Let the Floer data be smooth, of period
 one in `t` and cylindrical near the ends, with `J` tamed by `ω` on the compact set `B`. There is one
 bound for `∂t u - X_{Kt}(u)` on the whole cylinder, for all Floer cylinders `u` with values in `B`
@@ -126,7 +104,7 @@ private theorem exists_forall_norm_fderiv_sub_hamiltonianVectorField_le_of_mem_f
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   obtain ⟨Q, φ, hQ, hφ, -, -, hKtφ⟩ :=
-    exists_isCompact_forall_mem_and_comp_eq_of_isCylindricalNearEnds hcyl hKsper hKtper hJper
+    hcyl.exists_isCompact_forall_mem_and_comp_eq hKsper hKtper hJper
   obtain ⟨M', hM'⟩ := (hQ.prod hB).exists_bound_of_continuousOn (f := fun q : (ℝ × ℝ) × V ↦
     ω.hamiltonianVectorField (Kt q.1) q.2)
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0)
@@ -159,7 +137,7 @@ theorem exists_pos_forall_norm_floerLinearization_sub_le_of_mem_floerCylinderSet
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_sub_hamiltonianVectorField_le_of_mem_floerCylinderSet
     hcyl hKs hKt hJ hKsper hKtper hJper hB hJt E
   obtain ⟨Q, φ, hQ, hφ, hJφ, hKsφ, hKtφ⟩ :=
-    exists_isCompact_forall_mem_and_comp_eq_of_isCylindricalNearEnds hcyl hKsper hKtper hJper
+    hcyl.exists_isCompact_forall_mem_and_comp_eq hKsper hKtper hJper
   obtain ⟨δ, hδ, A, hA, h⟩ :=
     ω.exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero (hQ.prod hB)
       (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
@@ -202,7 +180,7 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_sub_hamiltonianVectorField_le_of_mem_floerCylinderSet
     hcyl hKs hKt hJ hKsper hKtper hJper hB hJt E
   obtain ⟨Q, φ, hQ, hφQ, hJQ, hKsφ, hKtφ⟩ :=
-    exists_isCompact_forall_mem_and_comp_eq_of_isCylindricalNearEnds hcyl hKsper hKtper hJper
+    hcyl.exists_isCompact_forall_mem_and_comp_eq hKsper hKtper hJper
   obtain ⟨ε, hε, h⟩ := ω.exists_pos_forall_eq_zero_of_floerOperator_add_eq_zero
     (hQ.prod hB)
     (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
@@ -363,38 +341,16 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
   obtain ⟨φ, hφ, v, hv, hlim, hdlim⟩ := exists_subseq_tendstoLocallyUniformly_floerCylinderSet hKs
     hKt hJ hKsper hKtper hB hJt fun n ↦ (hf n).1
   have hw (n : ℕ) := (hf (φ n)).1
-  have hwm (n : ℕ) := tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-    hJper hB hJt hLm (hw n) hxm (hf (φ n)).2.1
-  have hwp (n : ℕ) := tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-    hJper hB hJt hLp (hw n) hxp (hf (φ n)).2.2
-  -- The limit runs between orbits of the same actions, so it has the same ends as the sequence.
-  obtain ⟨ym, hymper, hym, hymB, hvm⟩ :=
-    exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-      hJper hB hJt hLm hndm hv
-  obtain ⟨yp, hypper, hyp, hypB, hvp⟩ :=
-    exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-      hJper hB hJt hLp hndp hv
-  -- The lemmas on limits are for families of data; here the family is constant.
-  have hcyl' := fun _ : Unit ↦ hcyl
-  have hKs' := fun _ : Unit ↦ hKs
-  have hKt' := fun _ : Unit ↦ hKt
-  have hJ' := fun _ : Unit ↦ hJ
-  have hKsper' := fun _ : Unit ↦ hKsper
-  have hKtper' := fun _ : Unit ↦ hKtper
-  have hJper' := fun _ : Unit ↦ hJper
-  have hJt' := fun _ : Unit ↦ hJt
-  obtain ⟨hAm, hAp⟩ := hbreak v hv ym yp hymper hym hypper hyp hvm hvp
-    (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atBot (c := fun _ ↦ ()) (c₀ := ()) hcyl'
-      hKs' hKt' hJ' hKsper' hKtper' hB hJt' hw hv hlim hdlim hxm hym hwm hvm)
-    (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop (c := fun _ ↦ ()) (c₀ := ()) hcyl'
-      hKs' hKt' hJ' hKsper' hKtper' hB hJt' hw hv hlim hdlim hxp hyp hwp hvp)
-    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot (c := fun _ ↦ ())
-      (c₀ := ()) hcyl' hKt' hJ' hKsper' hKtper' hJper' hB hJt' hLm hndm hw hv hlim hdlim hwm hvm)
-    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop (c := fun _ ↦ ())
-      (c₀ := ()) hcyl' hKt' hJ' hKtper' hJper' hB hJt' hLp hndp hw hv hlim hdlim hwp hvp)
-  obtain ⟨rfl, rfl, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq
-    (c := fun _ ↦ ()) (c₀ := ()) hcyl' hKs' hKt' hJ' hKsper' hKtper' hJper' hB hJt' hw hv hlim hdlim
-    hLm hLp hndm hndp hxm hxp hym hyp hwm hwp hvm hvp hAm hAp
+  -- The limit runs between orbits of the same actions, so it has the same ends as the sequence. The
+  -- lemma on the ends of a limit is for families of data; here the family is constant.
+  obtain ⟨hwm, hwp, ym, yp, ⟨hymper, hym, hymB, hvm, hAym, hcm⟩,
+      ⟨hypper, hyp, hypB, hvp, hAyp, hcp⟩, hends⟩ :=
+    exists_ends_of_tendstoLocallyUniformly_of_mem_floerCylinderSet (c := fun _ ↦ ()) (c₀ := ())
+      (fun _ : Unit ↦ hcyl) (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (fun _ ↦ hKsper)
+      (fun _ ↦ hKtper) (fun _ ↦ hJper) hB (fun _ ↦ hJt) hLm hLp hndm hndp hxm hxp hw hv hlim hdlim
+      (fun n ↦ (hf (φ n)).2.1) fun n ↦ (hf (φ n)).2.2
+  obtain ⟨hAm, hAp⟩ := hbreak v hv ym yp hymper hym hypper hyp hvm hvp hAym hAyp hcm hcp
+  obtain ⟨rfl, rfl, hunif⟩ := hends hAm hAp
   -- So the limit is isolated, and the sequence is eventually constant.
   obtain ⟨ε, hε, hiso⟩ := exists_pos_forall_eq_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
     hJper hB hJt hv
@@ -403,9 +359,9 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
       (hndp yp hypper hxp hypB) hv hvm hvp (hinj v hv (hvm.tendsto_at 0) (hvp.tendsto_at 0)))
   refine ⟨φ, hφ, v, (Metric.tendstoUniformly_iff.1 hunif ε hε).mono fun n hn ↦ hiso _ (hw n)
     (fun z ↦ by rw [← dist_eq_norm, dist_comm]; exact (hn z).le)
-    (integrableOn_norm_sub_sq_of_mem_floerCylinderSet (i := ()) (j := ()) hcyl' hKt' hJ' hJper' hB
-      hJt' hLm hLp hxm (hndm ym hymper hxm hymB) hxp (hndp yp hypper hxp hypB) (hw n) hv (hwm n)
-      (hwp n) hvm hvp)⟩
+    (integrableOn_norm_sub_sq_of_mem_floerCylinderSet (i := ()) (j := ()) (fun _ : Unit ↦ hcyl)
+      (fun _ ↦ hKt) (fun _ ↦ hJ) (fun _ ↦ hJper) hB (fun _ ↦ hJt) hLm hLp hxm
+      (hndm ym hymper hxm hymB) hxp (hndp yp hypper hxp hypB) (hw n) hv (hwm n) (hwp n) hvm hvp)⟩
 
 /-- **Finiteness of rigid continuation cylinders below the action gap.** In the situation of
 `TauCeti.SymplecticForm.finite_setOf_mem_floerCylinderSet_and_tendsto`, breaking is excluded when

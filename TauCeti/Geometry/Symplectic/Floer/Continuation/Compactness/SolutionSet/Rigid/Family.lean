@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Fredholm.Parametric
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
@@ -19,9 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.En
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Family
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.MeasureTheory.Function.Lp.Indicator.NormBound
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
 # Rigid continuation cylinders in families of data are finite in number
@@ -31,9 +28,12 @@ Let `F` be a finite-dimensional complex inner product space with the symplectic 
 compatible almost complex structures `J_p(z, x)` depend smoothly on a parameter `p` in a
 finite-dimensional space `P`, with cylindrical data `(J₋, H₋)` and `(J₊, H₊)` on the ends that do
 not depend on `p`. For `P = ℝ` this is a homotopy between two choices of continuation data from
-`(J₋, H₋)` to `(J₊, H₊)`. The solutions of the family are the pairs `(p, u)` of a parameter and a
-Floer cylinder `u` for the data at `p`, and the linearization at such a pair is the extended
-operator
+`(J₋, H₋)` to `(J₊, H₊)`. The standing assumptions are that the suspended Hamiltonian vector fields
+of `H₋` and `H₊` (`TauCeti.SymplecticForm.timeDependentHamiltonianSuspension`) are globally
+Lipschitz, which restricts the growth of `H₋` and `H₊`, and that the one-periodic orbits of `H₋` and
+`H₊` in a compact set `B` are nondegenerate. The solutions of the family are the pairs `(p, u)` of a
+parameter and a Floer cylinder `u` in `B` for the data at `p`, and the linearization at such a pair
+is the extended operator
 
 `(ξ, μ) ↦ D_{p,u} ξ + ∂_p(Floer operator)(u) μ : W^{1,2}(ℝ × S¹) × P → L²(ℝ × S¹)`,
 
@@ -41,7 +41,7 @@ of index `CZ(x₊) - CZ(x₋) + dim P` for a cylinder from `x₋` to `x₊`. Let
 the data be regular: the extended operators at all solutions of the family over a compact set `C`
 of parameters are onto, and so are the operators of the nonstationary connecting trajectories of the
 end data. This file proves that there are only finitely many solutions `(p, u)` with `p ∈ C` from
-`x₋` to `x₊`, with values in a compact set and bounded energy. For `P = ℝ` they lie at finitely many
+`x₋` to `x₊`, with values in `B` and bounded energy. For `P = ℝ` they lie at finitely many
 parameters, at which `D_{p,u}` has index `-1` and is not onto, and they are the cylinders counted by
 the chain homotopy between the continuation maps of the two choices of data.
 
@@ -72,9 +72,9 @@ The finiteness for a single datum, in
 
 In the namespace `TauCeti.SymplecticForm`:
 
-* `eventually_eq_of_injective_floerCylinderExtendedOperator`: a cylinder whose extended operator is
-  injective with closed range is isolated among the pairs of a parameter and a cylinder with the
-  same ends.
+* `eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator`: a cylinder whose extended
+  operator is injective with closed range is isolated among the pairs of a parameter and a cylinder
+  with the same ends.
 * `finite_setOf_mem_floerCylinderSet_family_of_orbitConleyZehnderIndex_sub_add_finrank_eq_zero`:
   finiteness of the regular solutions of index zero of the family.
 
@@ -152,34 +152,6 @@ theorem floerCylinderExtendedOperator_const (ω : SymplecticForm V)
         (ContinuousLinearMap.fst ℝ (H1 V) P) := by
   rw [floerCylinderExtendedOperator_def, coprod_floerParameterOperator_const]
 
-omit [FiniteDimensional ℝ V] in
-/-- The member at `p ∈ O` of a family that is smooth over `O` is smooth. -/
-private theorem contDiff_slice {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    {f : (P × (ℝ × ℝ)) × V → W} (hf : ContDiffOn ℝ (⊤ : ℕ∞) f ((O ×ˢ univ) ×ˢ univ)) {p : P}
-    (hp : p ∈ O) : ContDiff ℝ (⊤ : ℕ∞) fun q : (ℝ × ℝ) × V ↦ f ((p, q.1), q.2) := by
-  rw [← contDiffOn_univ, ← univ_prod_univ]
-  exact hf.comp_prodMap_prodMk_right fun _ ↦ mk_mem_prod hp
-
-omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
-/-- On the ends the data do not depend on the parameter. -/
-private theorem data_eq_of_notMem_Icc
-    (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀) {p p' : P}
-    (hp : p ∈ O) (hp' : p' ∈ O) {z : ℝ × ℝ} (hz : z.1 ∉ Icc (-|R|) |R|) :
-    J p z = J p' z ∧ Ks p z = Ks p' z ∧ Kt p z = Kt p' z := by
-  have hR := le_abs_self R
-  rw [mem_Icc, not_and_or, not_le, not_le] at hz
-  have hs : z.1 ∉ Ioo (-R) R := fun h ↦ by rcases hz with hz | hz <;> linarith [h.1, h.2]
-  refine ⟨?_, ((hcyl p hp).hamiltonianS_eq_zero z hs).trans
-    ((hcyl p' hp').hamiltonianS_eq_zero z hs).symm, ?_⟩ <;> rcases hz with hz | hz
-  · have h : z.1 ≤ -R := by linarith
-    rw [(hcyl p hp).almostComplex_eq_of_le_neg z h, (hcyl p' hp').almostComplex_eq_of_le_neg z h]
-  · have h : R ≤ z.1 := by linarith
-    rw [(hcyl p hp).almostComplex_eq_of_le z h, (hcyl p' hp').almostComplex_eq_of_le z h]
-  · have h : z.1 ≤ -R := by linarith
-    rw [(hcyl p hp).hamiltonianT_eq_of_le_neg z h, (hcyl p' hp').hamiltonianT_eq_of_le_neg z h]
-  · have h : R ≤ z.1 := by linarith
-    rw [(hcyl p hp).hamiltonianT_eq_of_le z h, (hcyl p' hp').hamiltonianT_eq_of_le z h]
-
 /-- On the ends the parameter derivative of the family vanishes, since there the data do not depend
 on the parameter. -/
 private theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
@@ -188,7 +160,7 @@ private theorem floerParameterDeriv_eq_zero_of_notMem_Icc (hO : IsOpen O)
     ω.floerParameterDeriv (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) Ks Kt u p₀ z =
       0 :=
   ω.floerParameterDeriv_eq_zero u (Filter.mem_of_superset (hO.mem_nhds hp₀) fun q hq ↦ by
-    obtain ⟨hJq, hKsq, hKtq⟩ := data_eq_of_notMem_Icc hcyl hq hp₀ hz
+    obtain ⟨hJq, hKsq, hKtq⟩ := (hcyl q hq).eq_of_notMem_Icc (hcyl p₀ hp₀) hz
     exact ⟨by simp only [hJq], hKsq, hKtq⟩)
 
 omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
@@ -200,7 +172,7 @@ private theorem floerOperator_eq_zero_of_notMem_Icc
     (hz : z.1 ∉ Icc (-|R|) |R|) :
     ω.floerOperator (fun z y ↦ (J p' z y).toLinearMap.toContinuousLinearMap) (Ks p') (Kt p') w z =
       0 := by
-  obtain ⟨hJz, hKsz, hKtz⟩ := data_eq_of_notMem_Icc hcyl hp hp' hz
+  obtain ⟨hJz, hKsz, hKtz⟩ := (hcyl p hp).eq_of_notMem_Icc (hcyl p' hp') hz
   rw [← ω.floerOperator_congr_data (J := fun z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) w
     (by simp only [hJz]) hKsz hKtz]
   exact (ω.floerOperator_eq_zero_iff (J p) _ _ w z).2
@@ -228,9 +200,9 @@ private theorem memLp_floerParameterDeriv_of_mem_floerCylinderSet :
       p₀) 2 stripMeasure :=
   ω.memLp_floerParameterDeriv (L := Icc (-|R|) |R| ×ˢ Icc 0 1)
     (MeasurableSet.univ.prod measurableSet_Icc) (isCompact_Icc.prod isCompact_Icc)
-    (fun z _ ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_univ hJ hp₀ (mem_univ z) _)
-    (fun z _ ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_univ hKs hp₀ (mem_univ z) _)
-    (fun z _ ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_univ hKt hp₀ (mem_univ z) _)
+    (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
+    (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
+    (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
     (fun _ _ ↦ (contDiff_of_mem_floerCylinderSet (n := 1) hv).contDiffAt)
     (fun _ hz hzL ↦ floerParameterDeriv_eq_zero_of_notMem_Icc hO hcyl hp₀ v
       fun h ↦ hzL ⟨h, hz.2⟩) 2
@@ -266,14 +238,14 @@ private theorem forall_pos_eventually_norm_floerLinearization_add_le {ι : Type*
     ω.exists_pos_forall_mem_norm_floerLinearization_add_floerParameterDeriv_le (p := p₀) (u := v)
       (J := fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
       (ρ := fun _ ↦ 1) ⟨isOpen_univ, continuousOn_const, fun _ _ ↦ one_pos⟩ hL (subset_univ _)
-      (fun z _ ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_univ hJ hp₀ (mem_univ z) _)
-      (fun z _ ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_univ hKs hp₀ (mem_univ z) _)
-      (fun z _ ↦ contDiffAt_of_contDiffOn_prod_prod_univ hO isOpen_univ hKt hp₀ (mem_univ z) _)
+      (fun z _ ↦ hJ.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
+      (fun z _ ↦ hKs.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
+      (fun z _ ↦ hKt.contDiffAt_prod_prod_univ hO isOpen_univ hp₀ (mem_univ z) _ (by simp))
       (contDiff_of_mem_floerCylinderSet (n := 1) hv).contDiffOn (fun z _ ↦ hF hv z) hε
   -- On the ends the data do not depend on the parameter, and the error is quadratic.
   obtain ⟨δ₂, hδ₂, A, hA, h₂⟩ :=
     exists_pos_forall_norm_floerLinearization_sub_le_of_mem_floerCylinderSet (hcyl p₀ hp₀)
-      (contDiff_slice hKs hp₀) (contDiff_slice hKt hp₀) (contDiff_slice hJ hp₀) (hKsper p₀ hp₀)
+      (hKs.contDiff_slice hp₀) (hKt.contDiff_slice hp₀) (hJ.contDiff_slice hp₀) (hKsper p₀ hp₀)
       (hKtper p₀ hp₀) (hJper p₀ hp₀) hB (hJt p₀ hp₀) hv
   filter_upwards [Metric.tendstoUniformly_iff.1 hwv (min δ₁ (min δ₂ (ε / (2 * A))))
       (by positivity), Metric.tendsto_nhds.1 hpp₀ δ₁ hδ₁,
@@ -313,8 +285,8 @@ private theorem exists_nonneg_forall_norm_fderiv_sub_le {p : P} (hp : p ∈ O) {
     (hw : w ∈ ω.floerCylinderSet (J p) (Ks p) (Kt p) B E) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ z, ‖fderiv ℝ (w - v) z‖ ≤ M := by
   have hbd {q : P} (hq : q ∈ O) := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet
-    (hcyl q hq) ((contDiff_slice hKs hq).of_le (by simp)) ((contDiff_slice hKt hq).of_le (by simp))
-    ((contDiff_slice hJ hq).of_le (by simp)) (hKsper q hq) (hKtper q hq) hB (hJt q hq) E
+    (hcyl q hq) ((hKs.contDiff_slice hq).of_le (by simp)) ((hKt.contDiff_slice hq).of_le (by simp))
+    ((hJ.contDiff_slice hq).of_le (by simp)) (hKsper q hq) (hKtper q hq) hB (hJt q hq) E
   obtain ⟨M₁, hM₁⟩ := hbd hp
   obtain ⟨M₂, hM₂⟩ := hbd hp₀
   have h (z : ℝ × ℝ) : ‖fderiv ℝ (w - v) z‖ ≤ M₁ + M₂ := by
@@ -339,7 +311,7 @@ private theorem exists_pos_forall_memLp_jet_sub
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   obtain ⟨δ, hδ, A, hA, h₂⟩ :=
     exists_pos_forall_norm_floerLinearization_sub_le_of_mem_floerCylinderSet (hcyl p₀ hp₀)
-      (contDiff_slice hKs hp₀) (contDiff_slice hKt hp₀) (contDiff_slice hJ hp₀) (hKsper p₀ hp₀)
+      (hKs.contDiff_slice hp₀) (hKt.contDiff_slice hp₀) (hJ.contDiff_slice hp₀) (hKsper p₀ hp₀)
       (hKtper p₀ hp₀) (hJper p₀ hp₀) hB (hJt p₀ hp₀) hv
   refine ⟨δ, hδ, fun p hp w hw hwδ hL2 ↦ ?_⟩
   obtain ⟨M, hM₀, hdξ⟩ := exists_nonneg_forall_norm_fderiv_sub_le hcyl hKs hKt hJ hKsper hKtper hB
@@ -353,9 +325,9 @@ private theorem exists_pos_forall_memLp_jet_sub
         (jet (w - v) z) :=
     (ω.continuous_floerJetCoeff (J := fun z y ↦ (J p₀ z y).toLinearMap.toContinuousLinearMap)
       (Ks := Ks p₀) (Kt := Kt p₀)
-      (fun _ ↦ ((contDiff_slice hJ hp₀).of_le (hle (n := 1))).contDiffAt)
-      (fun _ ↦ ((contDiff_slice hKs hp₀).of_le (hle (n := 2))).contDiffAt)
-      (fun _ ↦ ((contDiff_slice hKt hp₀).of_le (hle (n := 2))).contDiffAt)
+      (fun _ ↦ ((hJ.contDiff_slice hp₀).of_le (hle (n := 1))).contDiffAt)
+      (fun _ ↦ ((hKs.contDiff_slice hp₀).of_le (hle (n := 2))).contDiffAt)
+      (fun _ ↦ ((hKt.contDiff_slice hp₀).of_le (hle (n := 2))).contDiffAt)
       (contDiff_of_mem_floerCylinderSet hv)).clm_apply (StripSobolev.continuous_jet
         (hξ.of_le one_le_two))
   have hL : IsCompact (Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
@@ -401,7 +373,8 @@ energy at most `E`, whose extended operator is injective with closed range. If `
 cylinders from `x₋` to `x₊` for the data at `p_k → p₀`, with the same bounds, that converge to `v`
 uniformly, with derivatives converging locally uniformly, then `p_k = p₀` and `w_k = v` for all
 large `k`. -/
-theorem eventually_eq_of_injective_floerCylinderExtendedOperator [CompleteSpace P] (hO : IsOpen O)
+theorem eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator [CompleteSpace P]
+    (hO : IsOpen O)
     (hcyl : ∀ p ∈ O, IsCylindricalNearEnds (J p) (Ks p) (Kt p) Jm Jp Hm Hp R u₀)
     (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Ks)) ((O ×ˢ univ) ×ˢ univ))
     (hKt : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry (uncurry Kt)) ((O ×ˢ univ) ×ˢ univ))
@@ -434,7 +407,7 @@ theorem eventually_eq_of_injective_floerCylinderExtendedOperator [CompleteSpace 
     (hJc p hp z x hx).tames
   obtain ⟨hM, C, T, hest⟩ :=
     memLp_and_exists_hasSemiFredholmEstimate_floerJetCoeff_of_mem_floerCylinderSet (hcyl p₀ hp₀)
-      (contDiff_slice hKs hp₀) (contDiff_slice hKt hp₀) (contDiff_slice hJ hp₀) (hKsper p₀ hp₀)
+      (hKs.contDiff_slice hp₀) (hKt.contDiff_slice hp₀) (hJ.contDiff_slice hp₀) (hKsper p₀ hp₀)
       (hKtper p₀ hp₀) hB (hJc p₀ hp₀) hLm hLp hxm hxp hndm hndp hv hvm hvp
   have hS := memLp_floerParameterDeriv_of_mem_floerCylinderSet hO hcyl hKs hKt hJ hp₀ hv
   obtain ⟨δ, hδ, hjet⟩ := exists_pos_forall_memLp_jet_sub hcyl hKs hKt hJ hKsper hKtper hJper hB hJt
@@ -455,8 +428,8 @@ theorem eventually_eq_of_injective_floerCylinderExtendedOperator [CompleteSpace 
     (fun z ↦ by rw [Pi.sub_apply, ← dist_eq_norm, dist_comm]; exact (hkδ z).le)
     (integrableOn_norm_sub_sq_of_mem_floerCylinderSet (J := fun c : O ↦ J c)
       (Ks := fun c : O ↦ Ks c) (Kt := fun c : O ↦ Kt c) (i := ⟨p k, hp k⟩) (j := ⟨p₀, hp₀⟩)
-      (fun c ↦ hcyl c c.property) (fun c ↦ contDiff_slice hKt c.property)
-      (fun c ↦ contDiff_slice hJ c.property) (fun c ↦ hJper c c.property) hB
+      (fun c ↦ hcyl c c.property) (fun c ↦ hKt.contDiff_slice c.property)
+      (fun c ↦ hJ.contDiff_slice c.property) (fun c ↦ hJper c c.property) hB
       (fun c ↦ hJt c c.property) hLm hLp hxm hndm hxp hndp (hw k) hv (hwm k) (hwp k) hvm hvp)
   set x : H1 V := ⟨hj.toLp _, toLp_jet_mem_W1p ENNReal.ofNat_ne_top hξ hper hj⟩
   have hxz : ((x : Lp (V × V × V) 2 stripMeasure) : ℝ × ℝ → V × V × V) =ᵐ[stripMeasure]
@@ -489,92 +462,6 @@ variable {P F : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensi
   {R : ℝ} {u₀ : ℝ × ℝ → F} {B : Set F} {E : ℝ} {O C : Set P} {km kp : ℝ≥0} {xm xp : ℝ → F}
 
 attribute [local instance] InnerProductSpace.complexToReal
-
-omit [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] in
-/-- **Neither breaking nor kernel for a cylinder with surjective stabilization of index zero.** Let
-`v` be a Floer cylinder from `y₋` to `y₊` for one choice of data, where chains of connecting
-trajectories for regular end data run from `x₋` to `y₋` and from `y₊` to `x₊`. If the extension of
-`D_v` by a finite-dimensional space `S₀` is onto, and `CZ(x₊) - CZ(x₋) + dim S₀ = 0`, then
-`y₋ = x₋`, `y₊ = x₊` and the extension is injective. -/
-private theorem eq_and_eq_and_injective_coprod_of_reflTransGen
-    {J : ℝ × ℝ → F → AlmostComplexStructure F} {Ks Kt : ℝ × ℝ → F → ℝ}
-    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
-    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hJper : ∀ s t, J (s, t + 1) = J (s, t))
-    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp)) (hB : IsCompact B)
-    (hJc : ∀ z x, ω.Compatible (J z x))
-    (hLm : LipschitzWith km (ω.timeDependentHamiltonianSuspension Hm))
-    (hLp : LipschitzWith kp (ω.timeDependentHamiltonianSuspension Hp))
-    (hndm : ∀ y : ℝ → F, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (y 0))
-    (hndp : ∀ y : ℝ → F, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y 0))
-    (hregm : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hm Jm B y₀ y₁ v →
-      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (Jm w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hm w.2) v))
-    (hregp : ∀ y₀ y₁ v, ω.IsConnectingTrajectory Hp Jp B y₀ y₁ v →
-      (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
-        (fun w y ↦ (Jp w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ Hp w.2) v))
-    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) {ym yp : ℝ → F}
-    (hym : ∀ t, HasDerivAt ym (ω.hamiltonianVectorField (Hm t) (ym t)) t)
-    (hyp : ∀ t, HasDerivAt yp (ω.hamiltonianVectorField (Hp t) (yp t)) t) {v : ℝ × ℝ → F}
-    (hv : v ∈ ω.floerCylinderSet J Ks Kt B E)
-    (hvm : TendstoUniformly (fun s t ↦ v (s, t)) ym atBot)
-    (hvp : TendstoUniformly (fun s t ↦ v (s, t)) yp atTop)
-    (hcm : Relation.ReflTransGen (ω.IsActionIncreasingConnection Hm Jm B) xm ym)
-    (hcp : Relation.ReflTransGen (ω.IsActionIncreasingConnection Hp Jp B) yp xp)
-    {S₀ : Type*} [NormedAddCommGroup S₀] [NormedSpace ℝ S₀] [FiniteDimensional ℝ S₀]
-    {S : S₀ →L[ℝ] Lp F 2 stripMeasure}
-    (hsurj : Surjective ((ω.floerSobolevOperator 2
-      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v).coprod S))
-    (hindex : ω.orbitConleyZehnderIndex hHp
-          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
-        ω.orbitConleyZehnderIndex hHm
-          (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) +
-      Module.finrank ℝ S₀ = 0) :
-    ym = xm ∧ yp = xp ∧ Injective ((ω.floerSobolevOperator 2
-      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v).coprod S) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  obtain ⟨hJm₂, hHm₃⟩ := hcyl.contDiff_endData_neg (hJ.of_le (hle (n := 2)))
-    (hKt.of_le (hle (n := 3)))
-  obtain ⟨hJp₂, hHp₃⟩ := hcyl.contDiff_endData_pos (hJ.of_le (hle (n := 2)))
-    (hKt.of_le (hle (n := 3)))
-  obtain ⟨hfred, hidx⟩ :=
-    isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
-      hKsper hKtper hHm hHp hB hJc hLm hLp hym hyp
-      (hndm ym (periodic_of_tendsto_of_mem_floerCylinderSet hv hvm.tendsto_at) hym
-        (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at))
-      (hndp yp (periodic_of_tendsto_of_mem_floerCylinderSet hv hvp.tendsto_at) hyp
-        (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvp.tendsto_at)) hv hvm hvp
-  have := hfred.finite_ker
-  have := hfred.finite_coker
-  have hnonneg : (0 : ℝ) ≤ ((ω.floerSobolevOperator 2
-      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt v).index : ℝ) +
-        Module.finrank ℝ S₀ := mod_cast (Int.natCast_nonneg _).trans_eq
-    (ContinuousLinearMap.finrank_ker_coprod_eq_index_add_of_surjective _ S hsurj)
-  -- The chains raise the index, and the index of the extension is not negative.
-  have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃
-    (hcyl.periodic_hamiltonian_neg hKtper) hJm₂ (hcyl.periodic_almostComplex_neg hJper) hB
-    (fun t x ↦ hcyl.compatible_almostComplex_neg (B := univ) (fun z x _ ↦ hJc z x) t x
-      (mem_univ x)) hLm hndm hregm hym hxm hcm
-  have hp := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHp₃
-    (hcyl.periodic_hamiltonian_pos hKtper) hJp₂ (hcyl.periodic_almostComplex_pos hJper) hB
-    (fun t x ↦ hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x) t x
-      (mem_univ x)) hLp hndp hregp hxp hyp hcp
-  rw [hidx] at hnonneg
-  rcases hm with rfl | hm <;> rcases hp with rfl | hp
-  · refine ⟨rfl, rfl, (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _
-      (ContinuousLinearMap.finiteDimensional_ker_coprod _ S) hsurj ?_).injective⟩
-    rw [ContinuousLinearMap.index_coprod]
-    exact_mod_cast hidx ▸ hindex
-  all_goals linarith
 
 /-- **Rigid continuation cylinders in a family of data are finite in number.** Let `F` be a complex
 inner product space with the symplectic form `ω = Im ⟪·, ·⟫`, and let `O` be an open set of
@@ -642,47 +529,33 @@ theorem finite_setOf_mem_floerCylinderSet_family_of_orbitConleyZehnderIndex_sub_
     exists_subseq_tendstoLocallyUniformly_floerCylinderSet_family hO hKs hKt hJ hKsper hKtper hB
       (fun p hp z x ↦ (hJc p hp z x).tames) hC hCO (fun n ↦ (hf n).1) fun n ↦ (hf n).2.1
   have hO₀ := hCO hp₀
-  have hcyl' (c : O) := hcyl c c.property
-  have hKs' (c : O) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ks c)) := contDiff_slice hKs c.property
-  have hKt' (c : O) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Kt c)) := contDiff_slice hKt c.property
+  have hKs' (c : O) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Ks c)) := hKs.contDiff_slice c.property
+  have hKt' (c : O) : ContDiff ℝ (⊤ : ℕ∞) (uncurry (Kt c)) := hKt.contDiff_slice c.property
   have hJ' (c : O) : ContDiff ℝ (⊤ : ℕ∞) fun q : (ℝ × ℝ) × F ↦
-    (J c q.1 q.2).toLinearMap.toContinuousLinearMap := contDiff_slice hJ c.property
-  have hKsper' (c : O) := hKsper c c.property
-  have hKtper' (c : O) := hKtper c c.property
-  have hJper' (c : O) := hJper c c.property
-  have hJt' (c : O) (z : ℝ × ℝ) (x : F) (_ : x ∈ B) := (hJc c c.property z x).tames
+      (J c q.1 q.2).toLinearMap.toContinuousLinearMap :=
+    hJ.contDiff_slice c.property
   let c (n : ℕ) : O := ⟨(f (φ n)).1, hCO (hf (φ n)).1⟩
   let c₀ : O := ⟨p₀, hO₀⟩
   have hw (n : ℕ) : (f (φ n)).2 ∈ ω.floerCylinderSet (J (c n)) (Ks (c n)) (Kt (c n)) B E :=
     (hf (φ n)).2.1
-  have hwm (n : ℕ) := tendstoUniformly_atBot_of_mem_floerCylinderSet (hcyl' (c n)) (hKs' _) (hKt' _)
-    (hJ' _) (hKsper' _) (hKtper' _) (hJper' _) hB (hJt' _) hLm (hw n) hxm (hf (φ n)).2.2.1
-  have hwp (n : ℕ) := tendstoUniformly_atTop_of_mem_floerCylinderSet (hcyl' (c n)) (hKs' _) (hKt' _)
-    (hJ' _) (hKsper' _) (hKtper' _) (hJper' _) hB (hJt' _) hLp (hw n) hxp (hf (φ n)).2.2.2
-  obtain ⟨ym, hymper, hym, hymB, hvm⟩ :=
-    exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet (hcyl' c₀) (hKs' _) (hKt' _)
-      (hJ' _) (hKsper' _) (hKtper' _) (hJper' _) hB (hJt' _) hLm hndm hv
-  obtain ⟨yp, hypper, hyp, hypB, hvp⟩ :=
-    exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet (hcyl' c₀) (hKs' _) (hKt' _)
-      (hJ' _) (hKsper' _) (hKtper' _) (hJper' _) hB (hJt' _) hLp hndp hv
+  obtain ⟨hwm, hwp, ym, yp, ⟨hymper, hym, hymB, hvm, -, hcm⟩, ⟨hypper, hyp, hypB, hvp, -, hcp⟩,
+      hends⟩ := exists_ends_of_tendstoLocallyUniformly_of_mem_floerCylinderSet (c := c) (c₀ := c₀)
+    (fun c ↦ hcyl c c.property) hKs' hKt' hJ' (fun c ↦ hKsper c c.property)
+    (fun c ↦ hKtper c c.property) (fun c ↦ hJper c c.property) hB
+    (fun c z x _ ↦ (hJc c c.property z x).tames) hLm hLp hndm hndp hxm hxp hw hv hlim hdlim
+    (fun n ↦ (hf (φ n)).2.2.1) fun n ↦ (hf (φ n)).2.2.2
   -- The limit is regular, so no trajectory breaks off, and the extended operator is bijective.
   have hsurj := hreg p₀ hp₀ v hv
-  obtain ⟨rfl, rfl, hinj⟩ := eq_and_eq_and_injective_coprod_of_reflTransGen hω (hcyl' c₀) (hKs' _)
-    (hKt' _) (hJ' _) (hKsper' _) (hKtper' _) (hJper' _) hHm hHp hB (hJc p₀ hO₀) hLm hLp hndm hndp
-    hregm hregp hxm hxp hym hyp hv hvm hvp
-    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot (c := c) (c₀ := c₀)
-      hcyl' hKt' hJ' hKsper' hKtper' hJper' hB hJt' hLm hndm hw hv hlim hdlim hwm hvm)
-    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop (c := c) (c₀ := c₀)
-      hcyl' hKt' hJ' hKtper' hJper' hB hJt' hLp hndp hw hv hlim hdlim hwp hvp)
+  obtain ⟨rfl, rfl, hinj⟩ := eq_and_eq_and_injective_coprod_of_reflTransGen hω (hcyl p₀ hO₀)
+    (hKs' c₀) (hKt' c₀) (hJ' c₀) (hKsper p₀ hO₀) (hKtper p₀ hO₀) (hJper p₀ hO₀) hHm hHp hB
+    (hJc p₀ hO₀) hLm hLp hndm hndp hregm hregp hxm hxp hym hyp hv hvm hvp hcm hcp
     (floerCylinderExtendedOperator_def ω J Ks Kt p₀ v ▸ hsurj) hindex
   rw [← floerCylinderExtendedOperator_def] at hinj
   -- So no energy is lost at the ends, and the limit is isolated.
-  obtain ⟨-, -, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq (c := c) (c₀ := c₀)
-    hcyl' hKs' hKt' hJ' hKsper' hKtper' hJper' hB hJt' hw hv hlim hdlim hLm hLp hndm hndp hxm hxp
-    hym hyp hwm hwp hvm hvp rfl rfl
-  exact ⟨φ, hφ, (p₀, v), (eventually_eq_of_injective_floerCylinderExtendedOperator hO hcyl hKs hKt
-    hJ hKsper hKtper hJper hB (fun p hp z x _ ↦ hJc p hp z x) hLm hLp hxm (hndm ym hymper hxm hymB)
-    hxp (hndp yp hypper hxp hypB) hO₀ hv hvm hvp hinj
+  obtain ⟨-, -, hunif⟩ := hends rfl rfl
+  exact ⟨φ, hφ, (p₀, v), (eventually_eq_and_eq_of_injective_floerCylinderExtendedOperator hO hcyl
+    hKs hKt hJ hKsper hKtper hJper hB (fun p hp z x _ ↦ hJc p hp z x) hLm hLp hxm
+    (hndm ym hymper hxm hymB) hxp (hndp yp hypper hxp hypB) hO₀ hv hvm hvp hinj
     (by rw [hsurj.range_eq]; exact isClosed_univ) (fun n ↦ (c n).property) hpp₀ hw hwm hwp hunif
     hdlim).mono fun _ h ↦ Prod.ext h.1 h.2⟩
 
