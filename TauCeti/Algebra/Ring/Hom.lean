@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.Equiv
+public import Mathlib.Algebra.Ring.Subring.Defs
 import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Data.Nat.Cast.Basic
@@ -34,7 +35,8 @@ operators.
 A ring homomorphism fixes natural number casts, so it preserves membership statements of the form
 `n ^ k * x ∈ A`: if it maps `A` into `B`, then `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`. This
 controls denominators under ring endomorphisms that preserve a subring, as in integrality arguments
-for Hazewinkel's functional equation.
+for Hazewinkel's functional equation. If `σ` preserves a subring `A` and `b - n w σ(b) ∈ A` for some
+`w ∈ A`, then `b ∈ A` as soon as some `n ^ k * b` lies in `A`, as in Dwork's integrality criterion.
 
 A ring equivalence `e : R ≃+* S` transports polynomial equations in both directions by applying
 `e` and `e.symm`. In particular, it preserves solvability of the binary quadratic norm equation
@@ -79,6 +81,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   `n`-th iterate of `σ`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
   `n ^ k * x ∈ A` implies `n ^ k * f x ∈ B`.
+* `Set.MapsTo.mem_of_sub_natCast_mul_mem`: if a ring endomorphism `σ` maps a subring `A` into
+  itself, `w ∈ A` and `b - n * w * σ b ∈ A`, then `n ^ k * b ∈ A` implies `b ∈ A`.
 * `Set.MapsTo.ringHom_pow`: if a ring endomorphism `f` maps `A` into itself, so does `f ^ n`.
 * `RingHomSurjective.pow`: the powers of a surjective ring endomorphism are surjective.
 * `RingEquiv.exists_eq_sq_sub_mul_sq_map_iff`: a ring equivalence preserves solvability of
@@ -246,6 +250,23 @@ theorem natCast_pow_mul_apply_mem {R S F : Type*} [Semiring R] [Semiring S]
     [FunLike F R S] [RingHomClass F R S] {f : F} {A : Set R} {B : Set S} (hf : MapsTo f A B)
     {n k : ℕ} {x : R} (hx : (n : R) ^ k * x ∈ A) : (n : S) ^ k * f x ∈ B := by
   simpa only [map_mul, map_pow, map_natCast] using hf hx
+
+/-- **Descent of denominators.** Let the ring endomorphism `σ` map the subring `A` into itself. If
+`b - n * w * σ b` lies in `A` for some `w ∈ A`, then so does `b`, provided some `n ^ k * b` does. -/
+theorem mem_of_sub_natCast_mul_mem {R S : Type*} [Ring R] [SetLike S R] [SubringClass S R]
+    {σ : R →+* R} {A : S} (hσ : MapsTo σ A A) {n : ℕ} {w b : R} (hw : w ∈ A)
+    (hb : b - n * w * σ b ∈ A) {k : ℕ} (hk : (n : R) ^ k * b ∈ A) : b ∈ A := by
+  induction k with
+  | zero => simpa using hk
+  | succ k ih =>
+    refine ih ?_
+    -- `n ^ k * b = n ^ k * (b - n * w * σ b) + w * (n ^ (k + 1) * σ b)`.
+    have hcomm : w * ((n : R) ^ (k + 1) * σ b) = (n : R) ^ k * (n * w * σ b) := by
+      rw [← mul_assoc, ← ((Nat.cast_commute n w).pow_left (k + 1)).eq, pow_succ]
+      simp only [mul_assoc]
+    have := add_mem (mul_mem (pow_mem (natCast_mem A n) k) hb)
+      (mul_mem hw (hσ.natCast_pow_mul_apply_mem hk))
+    rwa [hcomm, ← mul_add, sub_add_cancel] at this
 
 end Set.MapsTo
 
