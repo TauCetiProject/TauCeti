@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.ODE.Basic
 public import Mathlib.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Analysis.ODE.Gronwall.Discrete
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 
@@ -19,7 +20,8 @@ controls their distance at any other time in a closed interval. The same holds f
 solutions, whose velocities differ from the field by bounded residuals. The estimates follow from
 `TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le` applied to the difference of the curves and
 do not require completeness of the state space. The same lemma bounds a single integral curve of a
-field of linear growth.
+field of linear growth, and shows that an integral curve cannot enter or leave the kernel of a
+linear map `ℓ` if the field `W` satisfies `‖ℓ (W z)‖ ≤ K ‖ℓ z‖`.
 
 ## Main results
 
@@ -31,6 +33,10 @@ field of linear growth.
 * `IsIntegralCurveOn.norm_le_of_norm_le`: the a priori bound
   `‖y t‖ ≤ exp (K |t - s|) ‖y s‖ + B₀ · gronwallBound 0 K 1 |t - s|` on an integral curve of a
   field with `‖w t z‖ ≤ K ‖z‖ + B₀`, from any reference time `s` in the interval.
+* `IsIntegralCurveOn.apply_eq_zero_iff`: a linear map `ℓ` with `‖ℓ (W z)‖ ≤ K ‖ℓ z‖` vanishes
+  always or never along an integral curve of `W`.
+* `IsIntegralCurveOn.apply_nonneg`: the sign of a linear form `ℓ` with `|ℓ (W z)| ≤ K |ℓ z|` does
+  not change along an integral curve of `W`.
 -/
 
 public section
@@ -96,5 +102,36 @@ theorem IsIntegralCurveOn.norm_le_of_norm_le {w : ℝ → E → E} {y : ℝ → 
   have h := TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le hs hy le_rfl
     (fun r hr => hw r hr _) t ht
   rwa [TauCeti.gronwallBound_eq_mul_exp_add_mul, mul_comm (‖y s‖)] at h
+
+section Invariance
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {W : E → E} {K : ℝ} {γ : ℝ → E}
+  {s : Set ℝ} {t₀ t : ℝ}
+
+/-- **Invariance of the kernel of a linear map.** If `‖ℓ (W z)‖ ≤ K ‖ℓ z‖` for all `z`, then along
+an integral curve of `W` on a preconnected set of times `ℓ` vanishes either always or never. -/
+theorem IsIntegralCurveOn.apply_eq_zero_iff (hγ : IsIntegralCurveOn γ (fun _ ↦ W) s)
+    (hs : IsPreconnected s) (ℓ : E →L[ℝ] F) (hW : ∀ z, ‖ℓ (W z)‖ ≤ K * ‖ℓ z‖) (ht₀ : t₀ ∈ s)
+    (ht : t ∈ s) : ℓ (γ t) = 0 ↔ ℓ (γ t₀) = 0 := by
+  have key {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) (h : ℓ (γ a) = 0) : ℓ (γ b) = 0 := by
+    have hsub : uIcc a b ⊆ s := hs.ordConnected.uIcc_subset ha hb
+    exact TauCeti.eq_zero_of_norm_deriv_le_mul_norm_self_of_mem_Icc
+      (fun r hr ↦ ℓ.hasFDerivAt.comp_hasDerivWithinAt r ((hγ r (hsub hr)).mono hsub))
+      (fun r _ ↦ hW (γ r)) left_mem_uIcc h b right_mem_uIcc
+  exact ⟨key ht ht₀, key ht₀ ht⟩
+
+/-- **Invariance of a half-space.** If `|ℓ (W z)| ≤ K |ℓ z|` for all `z`, for a linear form `ℓ`,
+then the sign of `ℓ` does not change along an integral curve of `W` on a preconnected set of
+times. -/
+theorem IsIntegralCurveOn.apply_nonneg (hγ : IsIntegralCurveOn γ (fun _ ↦ W) s)
+    (hs : IsPreconnected s) (ℓ : E →L[ℝ] ℝ) (hW : ∀ z, ‖ℓ (W z)‖ ≤ K * ‖ℓ z‖) (ht₀ : t₀ ∈ s)
+    (ht : t ∈ s) (h₀ : 0 ≤ ℓ (γ t₀)) : 0 ≤ ℓ (γ t) := by
+  by_contra! h
+  -- Otherwise `ℓ` vanishes somewhere in between, hence always.
+  obtain ⟨r, hr, hr0⟩ := hs.intermediate_value ht ht₀
+    (ℓ.continuous.comp_continuousOn hγ.continuousOn) ⟨h.le, h₀⟩
+  exact h.ne ((hγ.apply_eq_zero_iff hs ℓ hW hr ht).2 hr0)
+
+end Invariance
 
 end

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Geometry.Manifold.Corners.Depth
+import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 import TauCeti.Analysis.ODE.OrthantFlow
 import TauCeti.Geometry.Manifold.Corners.Face
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
@@ -99,6 +100,48 @@ private theorem exists_mem_nhds_chartField [IsManifold J 1 M] [IsManifold J (n +
   · exact hXS _ hzV j hj (by simpa [extChartAt] using hxj)
   · rwa [(extChartAt J a).right_inv hzt]
 
+/-- The coordinate flow behind `TauCeti.exists_contMDiffOn_localFlow_of_range_eq`. Under the
+hypotheses of that theorem there are a `C^(n+1)` flow `Ψ` on `ℝ^ι` and a product neighbourhood
+`U × (-ε, ε)` of `(a, 0)` such that for `x ∈ U` the curve `t ↦ Ψ (φ x) t`, where `φ` is the chart at
+`a`, stays in the image of `V` under `φ`, solves the equation of the field read in the chart, and
+stays in the faces of the chart it starts in and off the others. -/
+private theorem exists_contDiff_localFlow_extChartAt [IsManifold J 1 M] [IsManifold J (n + 2) M]
+    (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i})
+    (hX : ContMDiffOn J J.tangent (n + 1) (fun x ↦ (⟨x, X x⟩ : TangentBundle J M)) V)
+    (hV : V ∈ 𝓝 a) (hXS : ∀ x ∈ V, ∀ i ∈ S, J (chartAt H x x) i = 0 →
+      WithLp.ofLp (p := 2) (X x) i = 0) :
+    ∃ Ψ : EuclideanSpace ℝ ι → ℝ → EuclideanSpace ℝ ι,
+      ContDiff ℝ (n + 1) (fun p : EuclideanSpace ℝ ι × ℝ ↦ Ψ p.1 p.2) ∧
+      (∀ z, Ψ z 0 = z) ∧ (∀ z t u, Ψ z (t + u) = Ψ (Ψ z t) u) ∧
+      ∃ U ∈ 𝓝 a, U ⊆ (extChartAt J a).source ∧ ∃ ε > 0, ∀ x ∈ U, ∀ t ∈ Ioo (-ε) ε,
+        Ψ (extChartAt J a x) t ∈ (extChartAt J a).target ∩ (extChartAt J a).symm ⁻¹' V ∧
+        HasDerivAt (Ψ (extChartAt J a x)) (chartField X a (Ψ (extChartAt J a x) t)) t ∧
+        ∀ i ∈ S, Ψ (extChartAt J a x) t i = 0 ↔ extChartAt J a x i = 0 := by
+  let φ := extChartAt J a
+  have hrange (x : M) : ∀ i ∈ S, 0 ≤ φ x i := by
+    have h : φ x ∈ range J := by simp [φ, extChartAt]
+    rwa [hJ] at h
+  obtain ⟨s, hs, hsV, hXs, hsS⟩ := exists_mem_nhds_chartField hJ hX hV hXS
+  obtain ⟨Ψ, hΨ, hΨ0, hΨadd, hΨz, hΨn, hΨd⟩ := ODE.exists_contDiff_localFlow_orthant hXs hs hsS
+  -- Pull the properties of `Ψ` near `(φ a, 0)` back to `M × ℝ` along the chart.
+  have hφ : Tendsto (fun p : M × ℝ ↦ (φ p.1, p.2)) (𝓝 (a, 0)) (𝓝 (φ a, 0)) :=
+    (ContinuousAt.comp (x := (a, 0)) (continuousAt_extChartAt (I := J) a)
+      continuousAt_fst).prodMk_nhds continuousAt_snd
+  have hs' : ∀ᶠ p in 𝓝 (φ a, (0 : ℝ)), Ψ p.1 p.2 ∈ s :=
+    hΨ.continuous.continuousAt.eventually_mem (by simpa only [hΨ0] using hs)
+  -- Shrink to a product neighbourhood on which they hold.
+  obtain ⟨U, hU, T, hT, hUT⟩ := mem_nhds_prod_iff.1
+    ((continuousAt_fst.eventually_mem (extChartAt_source_mem_nhds (I := J) a)).and
+      ((hφ.eventually hs').and (hφ.eventually hΨd)))
+  obtain ⟨ε, hε, hεT⟩ := Metric.mem_nhds_iff.1 hT
+  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hεT
+  refine ⟨Ψ, hΨ, hΨ0, hΨadd, U, hU, fun x hx ↦ (hUT (mk_mem_prod hx (mem_of_mem_nhds hT))).1,
+    ε, hε, fun x hx t ht ↦ ?_⟩
+  obtain ⟨-, h₁, h₂⟩ := hUT (mk_mem_prod hx (hεT ht))
+  -- `Ψ` preserves the orthant, so the curve stays in the domain of the inverse chart.
+  exact ⟨hsV ⟨h₁, fun i hi ↦ (hΨn _ _ i hi).2 (hrange x i hi)⟩, h₂ (hrange x),
+    fun i hi ↦ hΨz _ _ i hi⟩
+
 end TauCeti
 
 open TauCeti
@@ -143,11 +186,8 @@ theorem IsMIntegralCurveOn.depth_eq_of_range_eq [IsManifold J 2 M]
     (((convex_ball r ε).ordConnected).inter hs.ordConnected).isPreconnected
   filter_upwards [Metric.mem_nhdsWithin_iff.2 ⟨ε, hε, subset_rfl⟩] with t ht
   have hsrc' : γ t ∈ (chartAt H (γ r)).source := by simpa using (hball ht).1
-  rw [ModelWithCorners.depth_eq_card_filter_chartAt_of_range_eq two_ne_zero hJ hsrc',
-    ModelWithCorners.depth_eq_card_filter_chartAt_of_range_eq two_ne_zero hJ
-      (mem_chart_source H (γ r))]
-  congr 1
-  refine Finset.filter_congr fun i _ ↦ and_congr_right fun hi ↦ ?_
+  refine ModelWithCorners.depth_eq_of_forall_chartAt_apply_eq_zero_iff two_ne_zero hJ hsrc'
+    (mem_chart_source H (γ r)) fun i hi ↦ ?_
   simpa [extChartAt] using hcurve.apply_eq_zero_iff hconn (EuclideanSpace.proj i) (hWS · i hi)
     ⟨Metric.mem_ball_self hε, hr⟩ ht
 
@@ -171,57 +211,38 @@ theorem TauCeti.exists_contMDiffOn_localFlow_of_range_eq [IsManifold J 1 M] [IsM
           (∀ u, Φ x (t + u) = Φ (Φ x t) u) ∧
           (∀ i ∈ S, J (chartAt H a (Φ x t)) i = 0 ↔ J (chartAt H a x) i = 0) ∧
           J.depth (Φ x t) = J.depth x := by
-  classical
   have : IsManifold J (n + 1) M := .of_le (n := (n + 2 : ℕ∞ω)) (by gcongr; exact one_le_two)
   let φ := extChartAt J a
-  have hrange (x : M) : ∀ i ∈ S, 0 ≤ φ x i := by
-    have h : φ x ∈ range J := by simp [φ, extChartAt]
-    rwa [hJ] at h
-  obtain ⟨s, hs, hsV, hXs, hsS⟩ := exists_mem_nhds_chartField hJ hX hV hXS
-  obtain ⟨Ψ, hΨ, hΨ0, hΨadd, hΨz, hΨn, hΨd⟩ := ODE.exists_contDiff_localFlow_orthant hXs hs hsS
-  have hgood : ∀ᶠ p in 𝓝 ((a, 0) : M × ℝ), p.1 ∈ φ.source ∧ Ψ (φ p.1) p.2 ∈ s ∧
-      HasDerivAt (Ψ (φ p.1)) (chartField X a (Ψ (φ p.1) p.2)) p.2 := by
-    have hφ : Tendsto (fun p : M × ℝ ↦ (φ p.1, p.2)) (𝓝 (a, 0)) (𝓝 (φ a, 0)) :=
-      (ContinuousAt.comp (x := (a, 0)) (continuousAt_extChartAt (I := J) a)
-        continuousAt_fst).prodMk_nhds continuousAt_snd
-    have hs' : ∀ᶠ p in 𝓝 (φ a, (0 : ℝ)), Ψ p.1 p.2 ∈ s :=
-      hΨ.continuous.continuousAt.eventually_mem (by simpa only [hΨ0] using hs)
-    filter_upwards [continuousAt_fst.eventually_mem (extChartAt_source_mem_nhds (I := J) a),
-      hφ.eventually hs', hφ.eventually hΨd] with p h₁ h₂ h₃
-    exact ⟨h₁, h₂, h₃ (hrange p.1)⟩
-  obtain ⟨U, hU, T, hT, hUT⟩ := mem_nhds_prod_iff.1 hgood
-  obtain ⟨ε, hε, hεT⟩ := Metric.mem_nhds_iff.1 hT
-  rw [Real.ball_eq_Ioo, zero_sub, zero_add] at hεT
-  have hUT' {x : M} {t : ℝ} (hx : x ∈ U) (ht : t ∈ Ioo (-ε) ε) := hUT (mk_mem_prod hx (hεT ht))
-  have h0 : (0 : ℝ) ∈ Ioo (-ε) ε := ⟨neg_lt_zero.2 hε, hε⟩
-  have hdom {x : M} {t : ℝ} (hx : x ∈ U) (ht : t ∈ Ioo (-ε) ε) :
-      Ψ (φ x) t ∈ φ.target ∩ φ.symm ⁻¹' V :=
-    hsV ⟨(hUT' hx ht).2.1, fun i hi ↦ (hΨn _ _ i hi).2 (hrange x i hi)⟩
-  have hface {x : M} {t : ℝ} (hx : x ∈ U) (ht : t ∈ Ioo (-ε) ε) (i : ι) (hi : i ∈ S) :
-      J (chartAt H a (φ.symm (Ψ (φ x) t))) i = 0 ↔ J (chartAt H a x) i = 0 := by
-    have h : φ (φ.symm (Ψ (φ x) t)) i = 0 ↔ φ x i = 0 := by
-      rw [φ.right_inv (hdom hx ht).1]
-      exact hΨz _ _ i hi
-    simpa only [φ, extChartAt_coe, Function.comp_apply] using h
+  -- The flow is the coordinate flow `Ψ`, read through the chart `φ` at `a`.
+  obtain ⟨Ψ, hΨ, hΨ0, hΨadd, U, hU, hUφ, ε, hε, h⟩ :=
+    exists_contDiff_localFlow_extChartAt hJ hX hV hXS
   refine ⟨U, hU, ε, hε, fun x t ↦ φ.symm (Ψ (φ x) t), ?_, fun x hx ↦ ⟨?_, ?_, fun t ht ↦ ?_⟩⟩
   · -- Regularity: the chart, then the coordinate flow, then the inverse chart.
     have hchart : ContMDiffOn (J.prod 𝓘(ℝ)) 𝓘(ℝ, EuclideanSpace ℝ ι × ℝ) (n + 1)
         (fun p : M × ℝ ↦ (φ p.1, p.2)) (U ×ˢ Ioo (-ε) ε) :=
       ((contMDiffOn_extChartAt (n := (n + 1 : ℕ∞ω))).comp contMDiff_fst.contMDiffOn fun p hp ↦ by
         rw [mem_preimage, ← extChartAt_source J]
-        exact (hUT' hp.1 h0).1).prodMk_space contMDiff_snd.contMDiffOn
+        exact hUφ hp.1).prodMk_space contMDiff_snd.contMDiffOn
     exact (contMDiffOn_extChartAt_symm a).comp (hΨ.contMDiff.comp_contMDiffOn hchart)
-      fun p hp ↦ (hdom hp.1 hp.2).1
-  · simp only [hΨ0]
-    exact φ.left_inv (hUT' hx h0).1
-  · exact IsMIntegralCurveOn.of_extChartAt_symm_of_hasDerivWithinAt
-      (fun t ht ↦ (hUT' hx ht).2.2.hasDerivWithinAt) fun t ht ↦ (hdom hx ht).1
-  · have hsrc : φ.symm (Ψ (φ x) t) ∈ (chartAt H a).source := by
-      simpa [φ] using φ.map_target (hdom hx ht).1
-    refine ⟨⟨(hdom hx ht).2, hsrc⟩, fun u ↦ ?_, hface hx ht, ?_⟩
-    · simp only [φ.right_inv (hdom hx ht).1, hΨadd]
-    rw [ModelWithCorners.depth_eq_card_filter_chartAt_of_range_eq (r := 1) one_ne_zero hJ hsrc,
-      ModelWithCorners.depth_eq_card_filter_chartAt_of_range_eq (r := 1) one_ne_zero hJ
-        (by simpa [φ] using (hUT' hx h0).1)]
-    congr 1
-    exact Finset.filter_congr fun i _ ↦ and_congr_right fun hi ↦ hface hx ht i hi
+      fun p hp ↦ (h p.1 hp.1 p.2 hp.2).1.1
+  · -- Initial value.
+    simp only [hΨ0]
+    exact φ.left_inv (hUφ hx)
+  · -- Integral curve of `X`: read the equation of the coordinate flow in the chart.
+    exact IsMIntegralCurveOn.of_extChartAt_symm_of_hasDerivWithinAt
+      (fun t ht ↦ (h x hx t ht).2.1.hasDerivWithinAt) fun t ht ↦ (h x hx t ht).1.1
+  · -- The curve stays in `V` and in the chart domain; group law, faces and depth.
+    obtain ⟨⟨htarget, htV⟩, -, hzero⟩ := h x hx t ht
+    have hsrc : φ.symm (Ψ (φ x) t) ∈ (chartAt H a).source := by
+      simpa [φ] using φ.map_target htarget
+    have hinv : φ (φ.symm (Ψ (φ x) t)) = Ψ (φ x) t := φ.right_inv htarget
+    have hface (i : ι) (hi : i ∈ S) :
+        J (chartAt H a (φ.symm (Ψ (φ x) t))) i = 0 ↔ J (chartAt H a x) i = 0 := by
+      have h : φ (φ.symm (Ψ (φ x) t)) i = 0 ↔ φ x i = 0 := by
+        rw [hinv]
+        exact hzero i hi
+      simpa only [φ, extChartAt_coe, Function.comp_apply] using h
+    refine ⟨⟨htV, hsrc⟩, fun u ↦ ?_, hface,
+      ModelWithCorners.depth_eq_of_forall_chartAt_apply_eq_zero_iff (r := 1) one_ne_zero hJ hsrc
+        (by simpa [φ] using hUφ hx) hface⟩
+    simp only [hinv, hΨadd]

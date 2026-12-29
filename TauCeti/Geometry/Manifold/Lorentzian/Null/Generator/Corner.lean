@@ -73,6 +73,35 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {F : N → M} {L : (y : N) → TangentSpace I (F y)} {U : Set N} {y : N}
 
+/-- The flow of the field `X` on `N` with `dF X = L`, from which the null generators are obtained:
+`X` exists because `L` is tangent to `N`, it is `C¹` because `F` is an immersion, and it is tangent
+to the faces. -/
+private theorem exists_vectorField_localFlow [IsManifold J 2 N]
+    (hJ : range J = {z | ∀ i ∈ S, 0 ≤ z i}) (hF : g.IsNullHypersurface J F) (hU : IsOpen U)
+    (hF2 : ContMDiffOn J I 2 F U)
+    (hL1 : ContMDiffOn J I.tangent 1
+      (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) U)
+    (hLS : ∀ y ∈ U, ∃ w : TangentSpace J y,
+      (∀ i ∈ S, J (chartAt H' y y) i = 0 → WithLp.ofLp (p := 2) w i = 0) ∧
+        mfderiv J I F y w = L y) (hy : y ∈ U) :
+    ∃ X : (z : N) → TangentSpace J z, (∀ z ∈ U, mfderiv J I F z (X z) = L z) ∧
+      ∃ V ∈ 𝓝 y, ∃ ε > 0, ∃ Φ : N → ℝ → N,
+        ContMDiffOn (J.prod 𝓘(ℝ)) J 1 (fun p : N × ℝ ↦ Φ p.1 p.2) (V ×ˢ Ioo (-ε) ε) ∧
+        ∀ z ∈ V, Φ z 0 = z ∧ IsMIntegralCurveOn (Φ z) X (Ioo (-ε) ε) ∧
+          ∀ t ∈ Ioo (-ε) ε, Φ z t ∈ U ∩ (chartAt H' y).source ∧
+            (∀ u, Φ z (t + u) = Φ (Φ z t) u) ∧
+            (∀ i ∈ S, J (chartAt H' y (Φ z t)) i = 0 ↔ J (chartAt H' y z) i = 0) ∧
+            J.depth (Φ z t) = J.depth z := by
+  have : IsManifold J 1 N := .of_le (n := 2) one_le_two
+  have : IsManifold J ((0 : ℕ) + 2) N := by simpa
+  choose! X hXS hX using hLS
+  have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
+    one_add_one_eq_two.le hL1 hX
+  obtain ⟨V, hV, ε, hε, Φ, hΦ, h⟩ :=
+    TauCeti.exists_contMDiffOn_localFlow_of_range_eq (n := 0) hJ
+      (by simpa using hX1) (hU.mem_nhds hy) hXS
+  exact ⟨X, hX, V, hV, ε, hε, Φ, by simpa using hΦ, h⟩
+
 /-- **The local flow of null generators at boundary points and corners.** Let `L` be a `C¹` null
 normal, on an open set `U`, of a `C²` null hypersurface `F : N → M` of a `C¹` nondegenerate metric,
 where `N` is modelled on the region `{z | ∀ i ∈ S, 0 ≤ z i}`. Suppose that `L` is tangent on `U` to
@@ -97,15 +126,9 @@ theorem exists_contMDiffOn_localFlow_of_range_eq [IsManifold J 2 N]
           curveVelocity I (F ∘ Φ z) t = L (Φ z t) ∧ (∀ u, Φ z (t + u) = Φ (Φ z t) u) ∧
           (∀ i ∈ S, J (chartAt H' y (Φ z t)) i = 0 ↔ J (chartAt H' y z) i = 0) ∧
           J.depth (Φ z t) = J.depth z := by
-  have : IsManifold J 1 N := .of_le (n := 2) one_le_two
-  have : IsManifold J ((0 : ℕ) + 2) N := by simpa
-  choose! X hXS hX using hLS
-  have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
-    one_add_one_eq_two.le hL1 hX
-  obtain ⟨V, hV, ε, hε, Φ, hΦ, h⟩ :=
-    TauCeti.exists_contMDiffOn_localFlow_of_range_eq (n := 0) hJ
-      (by simpa using hX1) (hU.mem_nhds hy) hXS
-  refine ⟨V, hV, ε, hε, Φ, by simpa using hΦ, fun z hz ↦ ?_⟩
+  obtain ⟨X, hX, V, hV, ε, hε, Φ, hΦ, h⟩ :=
+    exists_vectorField_localFlow hJ hF hU hF2 hL1 hLS hy
+  refine ⟨V, hV, ε, hε, Φ, hΦ, fun z hz ↦ ?_⟩
   obtain ⟨h0, hcurve, hmem⟩ := h z hz
   refine ⟨h0, hL.isPregeodesicOn_comp hF hcov hk hU hF2 hL1 hX hcurve isOpen_Ioo.uniqueDiffOn
     fun t ht ↦ (hmem t ht).1.1, fun t ht ↦ ⟨(hmem t ht).1, ?_, (hmem t ht).2⟩⟩
@@ -135,14 +158,8 @@ theorem exists_isGeodesicOn_comp_of_range_eq [IsManifold J 2 N]
       ∀ t ∈ u, J.depth (τ t) = J.depth y ∧
         (g (F (τ t))).toBilinForm.IsNull (curveVelocity I (F ∘ τ) t) ∧
         ∃ c : ℝ, 0 < c ∧ curveVelocity I (F ∘ τ) t = c • L (τ t) := by
-  have : IsManifold J 1 N := .of_le (n := 2) one_le_two
-  have : IsManifold J ((0 : ℕ) + 2) N := by simpa
-  choose! X hXS hX using hLS
-  have hX1 := hF.isImmersion.contMDiffOn_vectorField_of_mfderiv_eq one_ne_zero hU hF2
-    one_add_one_eq_two.le hL1 hX
-  obtain ⟨V, hV, ε, hε, Φ, -, h⟩ :=
-    TauCeti.exists_contMDiffOn_localFlow_of_range_eq (n := 0) hJ
-      (by simpa using hX1) (hU.mem_nhds hy) hXS
+  obtain ⟨X, hX, V, hV, ε, hε, Φ, -, h⟩ :=
+    exists_vectorField_localFlow hJ hF hU hF2 hL1 hLS hy
   obtain ⟨h0, hcurve, hmem⟩ := h y (mem_of_mem_nhds hV)
   obtain ⟨φ, u, hu, hu', h0u, hφ0, hφu, hφ, hgeo, hvel, hnull⟩ :=
     hL.exists_isGeodesicOn_comp_of_isMIntegralCurveOn hF hcov hk hU hF2 hL1 hX hcurve

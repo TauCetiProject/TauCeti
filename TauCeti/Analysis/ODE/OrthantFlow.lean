@@ -11,7 +11,7 @@ public import Mathlib.Analysis.ODE.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Calculus.ContDiff.OrthantExtension
-import TauCeti.Analysis.ODE.Gronwall.TwoSided
+import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 import TauCeti.Analysis.ODE.InitialCondition
 
 /-!
@@ -32,12 +32,10 @@ pointing strictly inward along a face has a local flow in forward time only
 The field is extended to a compactly supported `C^(n+1)` field `W` on `ℝ^ι` which is tangent to the
 whole hyperplanes `{z | z i = 0}`, `i ∈ S` (`exists_contDiff_eqOn_orthant`). Since `W` is Lipschitz,
 `|W z i| ≤ K |z i|`, and by Grönwall's inequality a coordinate `i ∈ S` of an integral curve of `W`
-vanishes always or never.
+vanishes always or never (`IsIntegralCurveOn.apply_eq_zero_iff`).
 
 ## Main results
 
-* `IsIntegralCurveOn.apply_eq_zero_iff`: a linear map `ℓ` with `‖ℓ (W z)‖ ≤ K ‖ℓ z‖` vanishes
-  always or never along an integral curve of `W`.
 * `TauCeti.ODE.exists_contDiff_eventually_eq_orthant`: the extended field.
 * `TauCeti.ODE.exists_contDiff_localFlow_orthant`: the local flow.
 -/
@@ -46,39 +44,6 @@ public section
 
 open Filter Set Topology
 open scoped ContDiff NNReal
-
-section Invariance
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {W : E → E} {K : ℝ} {γ : ℝ → E} {s : Set ℝ} {t₀ t : ℝ}
-
-/-- **Invariance of the kernel of a linear map.** If `‖ℓ (W z)‖ ≤ K ‖ℓ z‖` for all `z`, then along
-an integral curve of `W` on a preconnected set of times `ℓ` vanishes either always or never. -/
-theorem IsIntegralCurveOn.apply_eq_zero_iff (hγ : IsIntegralCurveOn γ (fun _ ↦ W) s)
-    (hs : IsPreconnected s) (ℓ : E →L[ℝ] F) (hW : ∀ z, ‖ℓ (W z)‖ ≤ K * ‖ℓ z‖) (ht₀ : t₀ ∈ s)
-    (ht : t ∈ s) : ℓ (γ t) = 0 ↔ ℓ (γ t₀) = 0 := by
-  have key {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) (h : ℓ (γ a) = 0) : ℓ (γ b) = 0 := by
-    have hsub : uIcc a b ⊆ s := hs.ordConnected.uIcc_subset ha hb
-    have := TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le (f := ℓ ∘ γ) (δ := 0) (ε := 0)
-      left_mem_uIcc (fun r hr ↦ ℓ.hasFDerivAt.comp_hasDerivWithinAt r
-        ((hγ r (hsub hr)).mono hsub)) (by simp [h]) (fun r _ ↦ by simpa using hW (γ r))
-      b right_mem_uIcc
-    simpa [gronwallBound_ε0_δ0] using this
-  exact ⟨key ht ht₀, key ht₀ ht⟩
-
-/-- **Invariance of a half-space.** If `|ℓ (W z)| ≤ K |ℓ z|` for all `z`, for a linear form `ℓ`,
-then the sign of `ℓ` does not change along an integral curve of `W` on a preconnected set of
-times. -/
-theorem IsIntegralCurveOn.apply_nonneg (hγ : IsIntegralCurveOn γ (fun _ ↦ W) s)
-    (hs : IsPreconnected s) (ℓ : E →L[ℝ] ℝ) (hW : ∀ z, ‖ℓ (W z)‖ ≤ K * ‖ℓ z‖) (ht₀ : t₀ ∈ s)
-    (ht : t ∈ s) (h₀ : 0 ≤ ℓ (γ t₀)) : 0 ≤ ℓ (γ t) := by
-  by_contra! h
-  -- Otherwise `ℓ` vanishes somewhere in between, hence always.
-  obtain ⟨r, hr, hr0⟩ := hs.intermediate_value ht ht₀
-    (ℓ.continuous.comp_continuousOn hγ.continuousOn) ⟨h.le, h₀⟩
-  exact h.ne ((hγ.apply_eq_zero_iff hs ℓ hW hr ht).2 hr0)
-
-end Invariance
 
 namespace TauCeti.ODE
 
