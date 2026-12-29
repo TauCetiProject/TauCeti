@@ -147,6 +147,7 @@ theorem BiorthogonalAt.integrable_conj_smul [Fact (1 ≤ p)] {a b : ι → Ω �
 variable [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- The coefficient of `a j ⊗ x` at `i` is `x` for `i = j` and zero otherwise. -/
+@[simp]
 theorem BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp [DecidableEq ι]
     {a b : ι → Ω → 𝕜} (h : BiorthogonalAt a b p μ) (i j : ι) (x : E) :
     ∫ ω, conj (b i ω) • ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (h.coord j)) ω ∂μ =

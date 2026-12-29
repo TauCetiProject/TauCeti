@@ -29,8 +29,7 @@ the functions `a₁ i` have σ-finite support (`TauCeti.firstChaos_le_bochnerUpp
 families that agree almost everywhere this holds for every measure, unless both exponents are
 infinite (`TauCeti.firstChaos_le_bochnerUpperEndpoint_of_ae_eq`).
 
-When the two families have the same index type and agree almost everywhere, as they do for the
-classes of one family of functions at two exponents, a vector `w` of `X₀ ∩ X₁` gives the element
+When the families agree almost everywhere at `i`, a vector `w` of `X₀ ∩ X₁` gives the element
 `a i ⊗ w` of the intersection of the two spans. This is the continuous linear map
 `TauCeti.CompatibleCouple.chaosTermInter`.
 
@@ -143,33 +142,34 @@ end Basic
 
 section Matching
 
-variable {a₀ : ι → Lp 𝕜 p₀ μ} {a₁ : ι → Lp 𝕜 p₁ μ} (ha : ∀ i, a₀ i =ᵐ[μ] a₁ i)
+variable {a₀ : ι → Lp 𝕜 p₀ μ} {a₁ : ι → Lp 𝕜 p₁ μ}
+  (i : ι) (ha : a₀ i =ᵐ[μ] a₁ i)
 
 include ha in
-/-- For families of coordinates that agree almost everywhere, `a₀ i ⊗ w` and `a₁ i ⊗ w` are the same
+/-- If the coordinates agree almost everywhere at `i`, `a₀ i ⊗ w` and `a₁ i ⊗ w` are the same
 element of the sum of the two spans when `w ∈ X₀ ∩ X₁`. -/
-theorem firstChaosCouple_fstToSum_chaosTerm_interFst (i : ι) (w : C.inter) :
+theorem firstChaosCouple_fstToSum_chaosTerm_interFst (w : C.inter) :
     (C.firstChaosCouple a₀ a₁).fstToSum (chaosTerm a₀ i (C.interFst w)) =
       (C.firstChaosCouple a₀ a₁).sndToSum (chaosTerm a₁ i (C.interSnd w)) := by
   rw [fstToSum_eq_sndToSum_iff, firstChaosCouple_embed₀_eq_embed₁_iff, coe_chaosTerm, coe_chaosTerm]
-  filter_upwards [ha i, (toSpanSingleton 𝕜 (C.interFst w)).coeFn_compLp (a₀ i),
+  filter_upwards [ha, (toSpanSingleton 𝕜 (C.interFst w)).coeFn_compLp (a₀ i),
     (toSpanSingleton 𝕜 (C.interSnd w)).coeFn_compLp (a₁ i)] with ω h h₀ h₁
   rw [h₀, h₁, h, toSpanSingleton_apply, toSpanSingleton_apply, map_smul, map_smul,
     C.embed₀_interFst]
 
 /-- The elementary tensor `w ↦ a i ⊗ w` from `X₀ ∩ X₁` into the intersection of the two spans, for
-families of coordinates that agree almost everywhere. -/
-def chaosTermInter (i : ι) : C.inter →L[𝕜] (C.firstChaosCouple a₀ a₁).inter :=
-  C.interMap (chaosTerm a₀ i) (chaosTerm a₁ i) (C.firstChaosCouple_fstToSum_chaosTerm_interFst ha i)
+coordinates that agree almost everywhere at `i`. -/
+def chaosTermInter : C.inter →L[𝕜] (C.firstChaosCouple a₀ a₁).inter :=
+  C.interMap (chaosTerm a₀ i) (chaosTerm a₁ i) (C.firstChaosCouple_fstToSum_chaosTerm_interFst i ha)
 
 @[simp]
-theorem coe_chaosTermInter_fst (i : ι) (w : C.inter) :
-    (C.chaosTermInter ha i w).val.1 = chaosTerm a₀ i w.val.1 := by
+theorem coe_chaosTermInter_fst (w : C.inter) :
+    (C.chaosTermInter i ha w).val.1 = chaosTerm a₀ i w.val.1 := by
   simp [chaosTermInter]
 
 @[simp]
-theorem coe_chaosTermInter_snd (i : ι) (w : C.inter) :
-    (C.chaosTermInter ha i w).val.2 = chaosTerm a₁ i w.val.2 := by
+theorem coe_chaosTermInter_snd (w : C.inter) :
+    (C.chaosTermInter i ha w).val.2 = chaosTerm a₁ i w.val.2 := by
   simp [chaosTermInter]
 
 end Matching

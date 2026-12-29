@@ -148,9 +148,9 @@ theorem exists_truncation_eq_sum_chaosTermInter {f : Lp X₀ p₀ μ} {g : Lp X�
     (hfg : ∀ᵐ ω ∂μ, C.embed₀ (f ω) = C.embed₁ (g ω)) :
     ∃ w : ι → C.inter, ∀ t : Finset ι,
       h₀.truncation X₀ t f =
-        (∑ i ∈ t, C.chaosTermInter (h₀.coord_ae_eq_coord h₁) i (w i)).val.1 ∧
+        (∑ i ∈ t, C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i) (w i)).val.1 ∧
       h₁.truncation X₁ t g =
-        (∑ i ∈ t, C.chaosTermInter (h₀.coord_ae_eq_coord h₁) i (w i)).val.2 := by
+        (∑ i ∈ t, C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i) (w i)).val.2 := by
   refine ⟨fun i ↦ ⟨(∫ ω, conj (b i ω) • f ω ∂μ, ∫ ω, conj (b i ω) • g ω ∂μ),
     C.mem_inter_iff.2 (C.embed₀_integral_eq_embed₁_integral
       (h₀.integrable_conj_smul i (Lp.memLp f)) (h₁.integrable_conj_smul i (Lp.memLp g)) ?_)⟩,
@@ -177,7 +177,7 @@ theorem dense_iSup_range_chaosTermInter {M₀ M₁ : ℝ}
     (hM : ∃ᶠ t in atTop,
       (∀ f : firstChaos h₀.coord X₀, ‖h₀.truncation X₀ t (f : Lp X₀ p₀ μ)‖ ≤ M₀ * ‖f‖) ∧
       ∀ g : firstChaos h₁.coord X₁, ‖h₁.truncation X₁ t (g : Lp X₁ p₁ μ)‖ ≤ M₁ * ‖g‖) :
-    Dense ((⨆ i, (C.chaosTermInter (h₀.coord_ae_eq_coord h₁) i).range :
+    Dense ((⨆ i, (C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i)).range :
       Submodule 𝕜 (C.firstChaosCouple h₀.coord h₁.coord).inter) :
         Set (C.firstChaosCouple h₀.coord h₁.coord).inter) := by
   refine fun x ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
@@ -186,7 +186,7 @@ theorem dense_iSup_range_chaosTermInter {M₀ M₁ : ℝ}
   obtain ⟨t, ⟨ht₀, ht₁⟩, hf, hg⟩ := (hM.and_eventually
     ((h₀.eventually_dist_truncation_lt x.val.1 M₀ hε).and
       (h₁.eventually_dist_truncation_lt x.val.2 M₁ hε))).exists
-  refine ⟨∑ i ∈ t, C.chaosTermInter (h₀.coord_ae_eq_coord h₁) i (w i),
+  refine ⟨∑ i ∈ t, C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i) (w i),
     Submodule.sum_mem _ fun i _ ↦ Submodule.mem_iSup_of_mem i ⟨w i, rfl⟩, ?_⟩
   rw [dist_comm, Subtype.dist_eq, Prod.dist_eq, max_lt_iff]
   constructor
@@ -194,10 +194,11 @@ theorem dense_iSup_range_chaosTermInter {M₀ M₁ : ℝ}
   · simpa only [(hw t).2] using hg ht₁
 
 /-- Sufficiently large truncations fix both components of a given finite sum of elementary tensors
-in the intersection of the two spans. -/
-theorem eventually_truncation_eq_of_mem_iSup_range
+in the intersection of the two spans. The two endpoints may use different tests. -/
+theorem eventually_truncation_eq_of_mem_iSup_range {b₀ b₁ : ι → Ω → 𝕜}
+    (h₀ : BiorthogonalAt a b₀ p₀ μ) (h₁ : BiorthogonalAt a b₁ p₁ μ)
     {x : (C.firstChaosCouple h₀.coord h₁.coord).inter}
-    (hx : x ∈ ⨆ i, (C.chaosTermInter (h₀.coord_ae_eq_coord h₁) i).range) :
+    (hx : x ∈ ⨆ i, (C.chaosTermInter i (h₀.coord_ae_eq_coord h₁ i)).range) :
     ∀ᶠ t in atTop, h₀.truncation X₀ t (x.val.1 : Lp X₀ p₀ μ) = x.val.1 ∧
       h₁.truncation X₁ t (x.val.2 : Lp X₁ p₁ μ) = x.val.2 := by
   classical
