@@ -263,12 +263,9 @@ theorem isUnitary_linearIsometryEquiv (e : X ≃ₗᵢ[𝕜] Y) :
 theorem isUnitary_hom_iff_forall_inner (e : X ≅ Y) :
     IsUnitary e.hom ↔ ∀ x x' : X,
       inner 𝕜 ((e.hom : X →L[𝕜] Y) x) ((e.hom : X →L[𝕜] Y) x') = inner 𝕜 x x' := by
-  rw [Iso.isUnitary_hom_iff, dagger_eq_adjoint]
-  refine eq_comm.trans ((ContinuousLinearMap.eq_adjoint_iff (e.inv : Y →L[𝕜] X)
-    (e.hom : X →L[𝕜] Y)).trans ⟨fun h x x' ↦ ?_, fun h y x ↦ ?_⟩)
-  · exact (h _ x').symm.trans (congrArg (inner 𝕜 · x') (Iso.hom_inv_id_apply e x))
-  · exact (h _ x).symm.trans
-      (congrArg (inner 𝕜 · ((e.hom : X →L[𝕜] Y) x)) (Iso.inv_hom_id_apply e y))
+  rw [Iso.isUnitary_hom_iff, ← Iso.hom_comp_eq_id, comp_eq_comp, dagger_eq_adjoint, id_eq_id,
+    ← ContinuousLinearMap.one_def]
+  exact (ContinuousLinearMap.inner_map_map_iff_adjoint_comp_self (e.hom : X →L[𝕜] Y)).symm
 
 /-- Bundling a linear isometric equivalence gives a unitary Hilbert-space arrow. -/
 @[simp] theorem isUnitary_ofHom_linearIsometryEquiv {E F : Type v}

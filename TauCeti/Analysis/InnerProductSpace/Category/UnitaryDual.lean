@@ -15,8 +15,9 @@ import TauCeti.Analysis.InnerProductSpace.Dual
 # The unitary dual functor of finite-dimensional Hilbert spaces
 
 The dual Hilbert spaces `X* = StrongDual 𝕜 X`, with the standard cups and caps, form a unitary dual
-functor on `TauCeti.FDHilbertCat 𝕜`. The canonical comparison `Y* ⊗ X* ≅ (X ⊗ Y)*` sends
-`⟪y, ·⟫ ⊗ ⟪x, ·⟫` to `⟪x ⊗ y, ·⟫`, hence it preserves inner products and is unitary.
+functor on `TauCeti.FDHilbertCat 𝕜`. Mates are transposes, so taking mates commutes with the dagger.
+The canonical comparison `Y* ⊗ X* ≅ (X ⊗ Y)*` sends `⟪y, ·⟫ ⊗ ⟪x, ·⟫` to `⟪x ⊗ y, ·⟫`, hence it
+preserves inner products and is unitary.
 
 In the pivotal structure which this unitary dual functor induces, the isomorphism `X ≅ X**` is
 evaluation, `x ↦ (φ ↦ φ x)`. The left and the right trace of an endomorphism are both its linear
@@ -81,7 +82,11 @@ private theorem inner_rightDualTensorIso_inv_hom (s t : dual Y ⊗[𝕜] dual X)
 
 /-- The dual Hilbert spaces, with the standard cups and caps, form a unitary dual functor. -/
 instance isUnitaryDualFunctor : IsUnitaryDualFunctor (FDHilbertCat.{u, u} 𝕜) where
-  dagger_rightAdjointMate := dagger_rightAdjointMate
+  dagger_rightAdjointMate f := by
+    ext1
+    rw [ObjectProperty.dagger_hom, HilbertCat.dagger_eq_adjoint, rightAdjointMate_hom,
+      rightAdjointMate_hom, ObjectProperty.dagger_hom, HilbertCat.dagger_eq_adjoint]
+    exact ContinuousLinearMap.adjoint_precomp _
   isUnitary_rightDualTensorIso_hom X Y := by
     let ι := (HilbertCat.isFiniteDimensional.{u, u} 𝕜).ι
     have h : IsUnitary (rightDualTensorIso X Y).symm.hom := (Functor.isUnitary_map_iff ι _).1
