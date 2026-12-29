@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.WordSeries.Rational.Basic
 public import TauCeti.RingTheory.WordSeries.Rescale
 public import Mathlib.RingTheory.LaurentSeries
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Data.Fin.Sum
 import TauCeti.RingTheory.LaurentSeries.RatFunc
 import TauCeti.RingTheory.MvPowerSeries.Basic
 
@@ -68,55 +69,55 @@ open scoped LaurentSeries PowerSeries RatFunc Ring
 
 namespace TauCeti.WordSeries
 
-variable {K : Type*} [Field K]
-
 section Coefficients
 
-variable {w : FreeMonoid (Unit ⊕ Unit)} {k : ℕ}
+variable {A K : Type*} [Unique A] [Field K] {w : FreeMonoid (A ⊕ A)} {k : ℕ}
 
 /-- The words with `k` letters `y` that reduce to `1` are the words of content `(k, k)`. -/
 private theorem toFreeGroup_eq_one_and_content_eq_iff :
-    toFreeGroup w = 1 ∧ (content w).toAdd (.inr ()) = k ↔
+    toFreeGroup w = 1 ∧ (content w).toAdd (.inr default) = k ↔
       content w = ofAdd (∑ i, Finsupp.single i k) := by
-  have h (i : Unit ⊕ Unit) : (∑ i, Finsupp.single i k) i = k := by cases i <;> simp
+  have h : ∀ i : A ⊕ A, (∑ i, Finsupp.single i k) i = k := by simp [Unique.forall_iff]
   rw [FreeMonoid.toFreeGroup_eq_one_iff_of_unique, ← ofAdd.symm_apply_eq, Finsupp.ext_iff]
   simp only [Multiplicative.ofAdd_symm_eq, h, Sum.forall, Unique.forall_iff]
   grind
 
-variable (f : WordSeries (Unit ⊕ Unit) K)
+variable (f : WordSeries (A ⊕ A) K)
 
 /-- After the substitution `y ↦ X y`, the coefficient of a word in `K((X))` is a monomial whose
 exponent is the number of letters `y`. -/
-private theorem algebraMap_coeff_rescale_map (w : FreeMonoid (Unit ⊕ Unit)) :
+private theorem algebraMap_coeff_rescale_map (w : FreeMonoid (A ⊕ A)) :
     algebraMap K⟮X⟯ K⸨X⸩ (coeff w (rescale (Sum.elim 1 fun _ => RatFunc.X)
-      (map (algebraMap K K⟮X⟯) f))) = single ((content w).toAdd (.inr ()) : ℤ) (coeff w f) := by
-  have h : (w.toList.map (Sum.elim 1 fun _ : Unit => (RatFunc.X : K⟮X⟯))).prod =
-      RatFunc.X ^ (content w).toAdd (.inr ()) := by
+      (map (algebraMap K K⟮X⟯) f))) =
+        single ((content w).toAdd (.inr default) : ℤ) (coeff w f) := by
+  have h : (w.toList.map (Sum.elim 1 fun _ : A => (RatFunc.X : K⟮X⟯))).prod =
+      RatFunc.X ^ (content w).toAdd (.inr default) := by
     rw [toAdd_content_apply]
-    exact List.prod_map_eq_pow_single (Sum.inr ()) _ <| by simp +contextual
+    exact List.prod_map_eq_pow_single (Sum.inr default) _ <| by
+      simp +contextual [Unique.forall_iff]
   simp [h, RatFunc.coe_C, -toAdd_content_apply]
 
 /-- The coefficients of the words that reduce to `1`, after the substitution `y ↦ X y`, as a
 summable family of Laurent series. -/
 private def diagonalFamily :
-    SummableFamily ℤ K {w : FreeMonoid (Unit ⊕ Unit) // toFreeGroup w = 1} where
-  toFun w := single ((content w.val).toAdd (.inr ()) : ℤ) (coeff w.val f)
+    SummableFamily ℤ K {w : FreeMonoid (A ⊕ A) // toFreeGroup w = 1} where
+  toFun w := single ((content w.val).toAdd (.inr default) : ℤ) (coeff w.val f)
   isPWO_iUnion_support' := bddBelow_Ici.isWF.isPWO.mono <| Set.iUnion_subset fun _ =>
     HahnSeries.support_single_subset.trans <|
       Set.singleton_subset_iff.2 (Int.natCast_nonneg _)
   finite_co_support' g := by
     refine ((FreeMonoid.finite_setOfPred_content_eq (∑ i, .single i g.toNat)).preimage
       Subtype.val_injective.injOn).subset fun w hw => ?_
-    have hg : g = (content w.val).toAdd (.inr ()) := by
-      by_contra h
-      exact hw (HahnSeries.coeff_single_of_ne h)
+    have hg : g = (content w.val).toAdd (.inr default) :=
+      HahnSeries.eq_of_mem_support_single hw
     exact toFreeGroup_eq_one_and_content_eq_iff.1 ⟨w.property, by simp [hg]⟩
 
-private theorem diagonalFamily_apply (w : {w : FreeMonoid (Unit ⊕ Unit) // toFreeGroup w = 1}) :
-    diagonalFamily f w = single ((content w.val).toAdd (.inr ()) : ℤ) (coeff w.val f) := rfl
+private theorem diagonalFamily_apply (w : {w : FreeMonoid (A ⊕ A) // toFreeGroup w = 1}) :
+    diagonalFamily f w = single ((content w.val).toAdd (.inr default) : ℤ) (coeff w.val f) := rfl
 
-/-- For a series `f` in the letters `x` and `y`, the coefficient of `1` in `f(x, X x⁻¹)` is defined,
-and it is the diagonal of the abelianization of `f`. -/
+/-- For a series `f` in the letters `x = inl a` and `y = inr a`, with `a` the only element of the
+alphabet `A`, the coefficient of `1` in `f(x, X x⁻¹)` is defined, and it is the diagonal of the
+abelianization of `f`. -/
 theorem hasLaurentCoeff_one_rescale_map :
     HasLaurentCoeff (rescale (Sum.elim 1 fun _ => RatFunc.X) (map (algebraMap K K⟮X⟯) f)) 1
       ((abelianize f).diagonal : K⸨X⸩) := by
@@ -128,8 +129,8 @@ theorem hasLaurentCoeff_one_rescale_map :
   obtain ⟨k, rfl⟩ | hn := em (∃ k : ℕ, (k : ℤ) = n)
   · rw [LaurentSeries.coeff_coe_powerSeries, MvPowerSeries.coeff_diagonal, coeff_abelianize]
     -- Both sides are sums over the words of content `(k, k)`.
-    refine (finsum_subtype_eq_finsum_cond (f := fun w : FreeMonoid (Unit ⊕ Unit) =>
-      (single ((content w).toAdd (.inr ()) : ℤ) (coeff w f)).coeff (k : ℤ)) _).trans
+    refine (finsum_subtype_eq_finsum_cond (f := fun w : FreeMonoid (A ⊕ A) =>
+      (single ((content w).toAdd (.inr default) : ℤ) (coeff w f)).coeff (k : ℤ)) _).trans
       (finsum_congr fun w => ?_)
     simp only [finsum_eq_if, HahnSeries.coeff_single, ← ite_and, Nat.cast_inj, Set.mem_ofPred,
       ← toFreeGroup_eq_one_and_content_eq_iff, eq_comm (a := k)]
@@ -140,7 +141,9 @@ theorem hasLaurentCoeff_one_rescale_map :
 
 end Coefficients
 
-section Rational
+section Lift
+
+variable {K : Type*} [CommRing K] [IsDomain K]
 
 variable (K) in
 /-- The substitution `s ↦ x`, `t ↦ X y`, from polynomials over `K` in the noncommuting letters
@@ -158,18 +161,10 @@ def diagonalLift : FreeAlgebra K (Fin 2) →ₐ[K] FreeAlgebra K⟮X⟯ (Unit �
     diagonalLift K (FreeAlgebra.ι K 1) = (RatFunc.X : K⟮X⟯) • FreeAlgebra.ι _ (.inr ()) := by
   simp [diagonalLift]
 
-/-- The correspondence `s ↦ x`, `t ↦ y` between the two pairs of letters. -/
-private def lettersEquiv : Fin 2 ≃ Unit ⊕ Unit :=
-  finTwoEquiv.trans Equiv.boolEquivPUnitSumPUnit
-
-private theorem lettersEquiv_zero : lettersEquiv 0 = .inl () := rfl
-
-private theorem lettersEquiv_one : lettersEquiv 1 = .inr () := rfl
-
 variable (K) in
 /-- The substitution `s ↦ x`, `t ↦ y`, from polynomials to word series. -/
 private def relabel : FreeAlgebra K (Fin 2) →ₐ[K] WordSeries (Unit ⊕ Unit) K :=
-  (ofFreeAlgebra K _).comp (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ lettersEquiv))
+  (ofFreeAlgebra K _).comp (FreeAlgebra.lift K (FreeAlgebra.ι K ∘ unitSumUnitEquivFinTwo.symm))
 
 /-- The substitution `s ↦ x`, `t ↦ X y` is `s ↦ x`, `t ↦ y` followed by `y ↦ X y`. -/
 private theorem ofFreeAlgebra_diagonalLift (p : FreeAlgebra K (Fin 2)) :
@@ -179,18 +174,23 @@ private theorem ofFreeAlgebra_diagonalLift (p : FreeAlgebra K (Fin 2)) :
   | grade0 r =>
     rw [AlgHom.commutes, AlgHom.commutes, IsScalarTower.algebraMap_apply K K⟮X⟯, AlgHom.commutes]
     simp only [algebraMap_eq_C, map_C, rescale_C]
-  | grade1 i => fin_cases i <;> simp [relabel, lettersEquiv_zero, lettersEquiv_one]
+  | grade1 i => fin_cases i <;> simp [relabel]
   | mul p q hp hq => simp only [map_mul, hp, hq]
   | add p q hp hq => simp only [map_add, hp, hq]
 
+omit [IsDomain K] in
 private theorem abelianize_relabel (p : FreeAlgebra K (Fin 2)) :
-    abelianize (relabel K p) = MvPowerSeries.rename lettersEquiv
+    abelianize (relabel K p) = MvPowerSeries.rename unitSumUnitEquivFinTwo.symm
       (FreeAlgebra.lift K MvPolynomial.X p : MvPolynomial (Fin 2) K) := by
   rw [relabel, AlgHom.comp_apply, FreeAlgebra.abelianize_ofFreeAlgebra, MvPowerSeries.rename_coe]
   simp only [FreeAlgebra.hom_map_lift, Function.comp_def, FreeAlgebra.lift_ι_apply,
     MvPolynomial.rename_X]
 
-variable {F : MvPowerSeries (Fin 2) K} {P Q : MvPolynomial (Fin 2) K}
+end Lift
+
+section Rational
+
+variable {K : Type*} [Field K] {F : MvPowerSeries (Fin 2) K} {P Q : MvPolynomial (Fin 2) K}
 
 /-- Let `F = P / Q` be a power series in `s` and `t`, for polynomials `P` and `Q` with
 `Q(0, 0) ≠ 0`, and let `P'` and `Q'` be noncommutative polynomials whose abelianizations are `P` and
@@ -211,7 +211,7 @@ theorem hasLaurentCoeff_one_diagonal (hQ : MvPolynomial.constantCoeff Q ≠ 0)
   -- `f` is the quotient `P'(x, y) Q'(x, y)⁻¹`, and its abelianization is `F`.
   obtain ⟨f, hf⟩ : ∃ f, f * relabel K Q' = relabel K P' :=
     ⟨_, Ring.inverse_mul_cancel_right _ _ hu⟩
-  have hfF : abelianize f = MvPowerSeries.rename lettersEquiv F := by
+  have hfF : abelianize f = MvPowerSeries.rename unitSumUnitEquivFinTwo.symm F := by
     rw [← (hu.map abelianize).mul_left_inj, ← map_mul, hf, abelianize_relabel, abelianize_relabel,
       hP', hQ', ← hF, map_mul, mul_comm]
   have hS : rescale (Sum.elim 1 fun _ => RatFunc.X) (map (algebraMap K K⟮X⟯) f) =
@@ -219,7 +219,7 @@ theorem hasLaurentCoeff_one_diagonal (hQ : MvPolynomial.constantCoeff Q ≠ 0)
         (ofFreeAlgebra K⟮X⟯ (Unit ⊕ Unit) (diagonalLift K Q'))⁻¹ʳ := by
     simp only [ofFreeAlgebra_diagonalLift]
     rw [Ring.eq_mul_inverse_iff_mul_eq _ _ _ ((hu.map (map _)).map _), ← map_mul, ← map_mul, hf]
-  rw [← hS, ← MvPowerSeries.diagonal_rename lettersEquiv, ← hfF]
+  rw [← hS, ← MvPowerSeries.diagonal_rename unitSumUnitEquivFinTwo.symm, ← hfF]
   exact hasLaurentCoeff_one_rescale_map f
 
 /-- The diagonal of a rational power series `P / Q` in two variables, with `Q(0, 0) ≠ 0`, is a

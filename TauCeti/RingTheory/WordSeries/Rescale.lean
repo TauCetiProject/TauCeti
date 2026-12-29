@@ -57,6 +57,8 @@ def rescale : WordSeries ι R →ₐ[R] WordSeries ι R :=
   (Matrix.uniqueAlgEquiv (m := Unit)).toAlgHom.comp <| weightMatrix <|
     (Matrix.uniqueRingEquiv (m := Unit) (A := R)).symm.toMonoidHom.comp (FreeMonoid.lift a)
 
+/-- The coefficient of a word in a rescaled series is the original coefficient times the product of
+the scalars of its letters, where each occurrence of the letter `x_i` contributes a factor `a i`. -/
 @[simp] theorem coeff_rescale (f : WordSeries ι R) (w : FreeMonoid ι) :
     coeff w (rescale a f) = (w.toList.map a).prod * coeff w f := by
   simp [rescale, FreeMonoid.lift_apply]
@@ -67,15 +69,13 @@ def rescale : WordSeries ι R →ₐ[R] WordSeries ι R :=
 
 @[simp] theorem rescale_monomial (w : FreeMonoid ι) (r : R) :
     rescale a (monomial w r) = monomial w ((w.toList.map a).prod * r) := by
-  ext v
-  by_cases h : v = w <;> simp [h]
+  simp [rescale, FreeMonoid.lift_apply]
 
 @[simp] theorem rescale_C (r : R) : rescale a (C r) = C r := by
   simpa only [algebraMap_eq_C] using (rescale a).commutes r
 
 @[simp] theorem rescale_X (i : ι) : rescale a (X i) = a i • X i := by
-  ext w
-  by_cases h : w = .of i <;> simp [h]
+  simp [rescale]
 
 @[simp] theorem rescale_one : rescale (1 : ι → R) = AlgHom.id R _ := by
   ext f w
