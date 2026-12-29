@@ -222,14 +222,11 @@ theorem formalModuleHom_eq_iff (a : O) (u : PowerSeries O) :
     (hf.formalModuleHom hg hπ a).toPowerSeries = u ↔
       u.constantCoeff = 0 ∧ u.coeff 1 = a ∧ f.subst u = u.subst g := by
   have hu := hf.isLubinTateInterpolant_formalModuleHom hg hπ a
-  constructor
-  · rintro rfl
-    exact ⟨hu.constantCoeff_eq_zero, hu.coeff_single (), by
-      simpa only [PowerSeries.toMvPowerSeries_unit, ← PowerSeries.subst_def] using hu.subst_eq⟩
-  · rintro ⟨h₀, h₁, h⟩
-    apply hu.unique hf hg hπ
-    exact ⟨h₀, fun _ ↦ h₁, by
-      simpa only [PowerSeries.toMvPowerSeries_unit, ← PowerSeries.subst_def] using h⟩
+  have h := isSemilinearLubinTateInterpolant_unit_iff (φ := .id O) (f := f) (g := g) (a := a)
+    (u := u)
+  rw [isSemilinearLubinTateInterpolant_id_iff, PowerSeries.map_id, id_eq] at h
+  rw [← h]
+  exact ⟨fun e ↦ e ▸ hu, hu.unique hf hg hπ⟩
 
 /-- The linear coefficient of `[a]_(f, g)` is `a`. -/
 @[simp]

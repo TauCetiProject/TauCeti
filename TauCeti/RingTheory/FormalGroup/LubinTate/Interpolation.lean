@@ -18,8 +18,8 @@ import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.LocalRing.ResidueField.Map
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.MvPowerSeries.Cotangent
-import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Equiv
+import TauCeti.RingTheory.MvPowerSeries.InverseFunction
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -604,12 +604,8 @@ theorem subst [Fintype σ] {f g h : O⟦X⟧} (hg : constantCoeff g = 0)
   have hs := MvPowerSeries.hasSubst_of_constantCoeff_zero hG₀
   refine ⟨MvPowerSeries.constantCoeff_subst_eq_zero hs hG₀ hH.constantCoeff_eq_zero,
     fun j ↦ ?_, ?_⟩
-  · have hd := congrArg MvPowerSeries.constantCoeff (MvPowerSeries.pderiv_subst hs H j)
-    simp only [map_sum, map_mul, MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero hs hG₀,
-      Algebra.algebraMap_self_apply, ← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,
-      MvPowerSeries.coeff_pderiv, zero_add, zero_apply, Nat.cast_zero, mul_one,
-      hH.coeff_single, (hG _).coeff_single] at hd
-    exact hd
+  · simpa [Matrix.mul_apply, hH.coeff_single, (hG _).coeff_single] using
+      congrFun₂ (MvPowerSeries.jacobianAtZero_subst (fun _ : Unit ↦ H) hG₀) () j
   · rw [← MvPowerSeries.subst_powerSeriesSubst hs
         (.of_constantCoeff_zero hH.constantCoeff_eq_zero), hH.subst_eq,
       MvPowerSeries.subst_comp_subst_apply (.toMvPowerSeries hg) hs, MvPowerSeries.map_subst hs,
