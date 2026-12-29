@@ -83,10 +83,8 @@ theorem prod_map_isobaricTwists [CommGroup G] (ω t : α → G) (s : Multiset (�
   intro p _
   rw [map_map, Function.comp_def]
   have h : ((twistString p.2).map fun k => t p.1 ^ k).prod = 1 := by
-    have he := Finset.prod_zpow_eq_zpow_sum
+    simpa using Finset.prod_zpow_eq_zpow_sum
       ⟨twistString p.2, nodup_twistString p.2⟩ (t p.1) id
-    change _ = t p.1 ^ ((twistString p.2).map id).sum at he
-    simpa using he
   simp [prod_map_mul, h, pow_succ']
 
 /-- The dual determinant is the inverse of the transformed determinant.
