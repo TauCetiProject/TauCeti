@@ -237,13 +237,13 @@ theorem degreeTupleSumLT_def (f : Fin r → ℕ → M) (d : ℤ) :
   (rfl)
 
 @[simp]
-theorem degreeTupleSum_zero (f : Fin 0 → ℕ → M) (d : ℤ) :
+theorem degreeTupleSum_fin_zero (f : Fin 0 → ℕ → M) (d : ℤ) :
     degreeTupleSum f d = if d = 0 then 1 else 0 := by
   rw [degreeTupleSum_def, degreeTuples_zero]
   split_ifs <;> simp
 
 @[simp]
-theorem degreeTupleSumLT_zero (f : Fin 0 → ℕ → M) (d : ℤ) : degreeTupleSumLT f d = 1 := by
+theorem degreeTupleSumLT_fin_zero (f : Fin 0 → ℕ → M) (d : ℤ) : degreeTupleSumLT f d = 1 := by
   simp [degreeTupleSumLT_def]
 
 /-- The sum over tuples of depth `r` with largest entry `d` vanishes for `d < r - 1`. -/
@@ -422,15 +422,15 @@ theorem multiplePowerSumLT_eq_sum_monicTuplesLT (ε : Fin r → F) (s : Fin r �
 
 /-- The empty array has `S_d(∅) = 1` for `d = 0` and `S_d(∅) = 0` otherwise. -/
 @[simp]
-theorem multiplePowerSum_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
+theorem multiplePowerSum_fin_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
     multiplePowerSum F ε s d = if d = 0 then 1 else 0 :=
-  degreeTupleSum_zero _ d
+  degreeTupleSum_fin_zero _ d
 
 /-- The empty array has `S_{<d}(∅) = 1` for every integer `d`. -/
 @[simp]
-theorem multiplePowerSumLT_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
+theorem multiplePowerSumLT_fin_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
     multiplePowerSumLT F ε s d = 1 :=
-  degreeTupleSumLT_zero _ d
+  degreeTupleSumLT_fin_zero _ d
 
 /-- `S_d(ε; s) = 0` whenever `d < r - 1`, as no `r` monic polynomials of strictly decreasing
 degrees have largest degree `d`. -/
@@ -515,15 +515,15 @@ theorem polylogPowerSumLT_def (ε : Fin r → F) (s : Fin r → ℕ) (d : ℤ) :
 
 /-- The empty array has `Si_d(∅) = 1` for `d = 0` and `Si_d(∅) = 0` otherwise. -/
 @[simp]
-theorem polylogPowerSum_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
+theorem polylogPowerSum_fin_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
     polylogPowerSum F ε s d = if d = 0 then 1 else 0 :=
-  degreeTupleSum_zero _ d
+  degreeTupleSum_fin_zero _ d
 
 /-- The empty array has `Si_{<d}(∅) = 1` for every integer `d`. -/
 @[simp]
-theorem polylogPowerSumLT_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
+theorem polylogPowerSumLT_fin_zero (ε : Fin 0 → F) (s : Fin 0 → ℕ) (d : ℤ) :
     polylogPowerSumLT F ε s d = 1 :=
-  degreeTupleSumLT_zero _ d
+  degreeTupleSumLT_fin_zero _ d
 
 /-- `Si_d(ε; s) = 0` whenever `d < r - 1`. -/
 theorem polylogPowerSum_eq_zero_of_lt (ε : Fin r → F) (s : Fin r → ℕ) {d : ℤ} (h : d + 1 < r) :
