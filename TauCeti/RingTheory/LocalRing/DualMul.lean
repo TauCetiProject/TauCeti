@@ -53,6 +53,8 @@ theorem IsLocalRing.exists_dual_mul_eq_algHom [IsLocalRing B] (ht : t ≠ 0) (z 
       mem_jacobson_iff_not_isUnit.mpr fun hu ↦ ht (hu.mul_left_eq_zero.mp ha)
   obtain ⟨γ, hγ⟩ :=
     (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ z.toLinearMap).mpr h_ker
-  exact ⟨γ, fun b ↦ LinearMap.congr_fun hγ b⟩
+  exact ⟨γ, fun b ↦ by
+    simpa only [LinearMap.comp_apply, LinearMap.mulLeft_apply, AlgHom.toLinearMap_apply] using
+      LinearMap.congr_fun hγ b⟩
 
 end TauCeti
