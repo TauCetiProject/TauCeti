@@ -47,7 +47,7 @@ theorem cyclicEigenProj_apply_eq_moduleEnd_cyclicEigenProj {A : V →L[𝕜] V} 
     invOf_eq_inv, inv_pow, ← pow_mul, ← ContinuousLinearMap.toLinearMap_pow,
     ContinuousLinearMap.coe_coe]
 /-- The Fourier projector sends vectors fixed by `A ^ m` to the `ξ ^ a` eigenspace. -/
-theorem cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self
+theorem apply_cyclicEigenProj_eq_smul_of_pow_apply_eq_self
     {A : V →L[𝕜] V} {ξ : 𝕜} {m a : ℕ} {v : V}
     (hξ : ξ ^ m = 1) (hv : (A ^ m) v = v) :
     A (cyclicEigenProj A ξ m a v) = ξ ^ a • cyclicEigenProj A ξ m a v := by
