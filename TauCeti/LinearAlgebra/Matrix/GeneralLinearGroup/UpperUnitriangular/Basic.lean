@@ -340,8 +340,9 @@ end UpperUnitriangularGroup
 /-- If `m` has at most one element, then `Uₘ(R)` is trivial, and the representative of a coset is
 its only element. -/
 @[simp]
-theorem UpperUnitriangularQuotient.out_mk {m R : Type*} [Fintype m] [LinearOrder m] [Subsingleton m]
-    [Ring R] (g : GL m R) : (Quotient.mk _ g : UpperUnitriangularQuotient m R).out = g := by
+theorem UpperUnitriangularQuotient.out_mk_of_subsingleton {m R : Type*} [Fintype m]
+    [LinearOrder m] [Subsingleton m] [Ring R] (g : GL m R) :
+    (Quotient.mk _ g : UpperUnitriangularQuotient m R).out = g := by
   obtain ⟨u, hu⟩ := MulAction.orbitRel_apply.1
     (Quotient.mk_out (s := MulAction.orbitRel (upperUnitriangularGroup m R) (GL m R)) g)
   have hu₁ : u = 1 :=

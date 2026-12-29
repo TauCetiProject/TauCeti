@@ -97,9 +97,8 @@ theorem det_mulRightMatrixLinearEquiv {m R : Type*} [Fintype m] [CommRing R] (g 
     LinearMap.ext fun X ↦ Matrix.ext fun i j ↦ by
       simp [e, Matrix.mul_apply_eq_vecMul, Matrix.row_def]
   refine Units.ext ?_
-  rw [LinearEquiv.coe_det, h, LinearMap.det_conj, LinearMap.det_pi, Finset.prod_const,
-    Finset.card_univ, ← Matrix.mulVecLin_transpose, Matrix.det_mulVecLin, Matrix.det_transpose,
-    Units.val_pow_eq_pow_val, val_det_apply]
+  rw [LinearEquiv.coe_det, h, LinearMap.det_conj, LinearMap.det_pi]
+  simp [← Matrix.mulVecLin_transpose]
 
 end MulRight
 

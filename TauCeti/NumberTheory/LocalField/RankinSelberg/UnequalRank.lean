@@ -280,7 +280,8 @@ theorem unequalRankIntegral_comp_mul_blockEmbedding_one [MeasurableSpace (GL (Fi
   simp only [unequalRankIntegral_def, unequalRankIntegrand_def,
     blockEmbedding_mul_blockEmbedding_one]
   congr! 2 with q
-  exact integral_add_right_eq_self (unequalRankIntegrand h W W' s q.out) y
+  simpa only [unequalRankIntegrand_def] using
+    integral_add_right_eq_self (unequalRankIntegrand h W W' s q.out) y
 
 /-! ### Convergence and holomorphy -/
 

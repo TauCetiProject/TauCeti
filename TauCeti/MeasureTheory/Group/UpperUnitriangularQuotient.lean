@@ -32,7 +32,8 @@ private theorem measurable_uniqueContinuousMulEquiv_out :
     Measurable fun q : UpperUnitriangularQuotient (Fin 1) R ↦
       GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) R q.out :=
   measurable_from_quotient.2 <| by
-    simpa only [Function.comp_def, Quotient.mk''_eq_mk, UpperUnitriangularQuotient.out_mk] using
+    simpa only [Function.comp_def, Quotient.mk''_eq_mk,
+      UpperUnitriangularQuotient.out_mk_of_subsingleton] using
       (map_continuous (GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) R)).measurable
 
 variable (R) in
@@ -42,7 +43,8 @@ def unitsEquivUpperUnitriangularQuotient : Rˣ ≃ᵐ UpperUnitriangularQuotient
   toFun a := Quotient.mk _ ((GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) R).symm a)
   invFun q := GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) R q.out
   left_inv a := by
-    simp only [UpperUnitriangularQuotient.out_mk, ContinuousMulEquiv.apply_symm_apply]
+    simp only [UpperUnitriangularQuotient.out_mk_of_subsingleton,
+      ContinuousMulEquiv.apply_symm_apply]
   right_inv q := by simp only [ContinuousMulEquiv.symm_apply_apply, Quotient.out_eq]
   measurable_toFun := measurable_quotient_mk''.comp (map_continuous _).measurable
   measurable_invFun := measurable_uniqueContinuousMulEquiv_out
@@ -64,6 +66,6 @@ theorem unitsEquivUpperUnitriangularQuotient_symm_apply (q : UpperUnitriangularQ
 theorem out_unitsEquivUpperUnitriangularQuotient (a : Rˣ) :
     (unitsEquivUpperUnitriangularQuotient R a).out =
       (GeneralLinearGroup.uniqueContinuousMulEquiv (Fin 1) R).symm a := by
-  rw [unitsEquivUpperUnitriangularQuotient_apply, UpperUnitriangularQuotient.out_mk]
+  rw [unitsEquivUpperUnitriangularQuotient_apply, UpperUnitriangularQuotient.out_mk_of_subsingleton]
 
 end TauCeti

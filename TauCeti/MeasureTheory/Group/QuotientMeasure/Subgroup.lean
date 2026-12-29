@@ -101,8 +101,7 @@ theorem integral_out_mul_eq_self {G : Type*} [Group G] [MeasurableSpace G] [Meas
     obtain ⟨h, hh⟩ := TauCeti.MulAction.exists_smul_out_eq hq
     rw [← hh, Subgroup.smul_def, smul_eq_mul, hf]
   simp only [hout]
-  exact (measurePreserving_smul (MulOpposite.op k) ρ).integral_comp
-    (measurableEmbedding_const_smul _) fun q ↦ f q.out
+  exact integral_smul_eq_self (fun q : orbitRel.Quotient H G ↦ f q.out)
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
