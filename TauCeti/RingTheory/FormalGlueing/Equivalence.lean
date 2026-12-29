@@ -12,8 +12,6 @@ import Mathlib.Basic.Countable.Small
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.ChangeSource
-import TauCeti.Algebra.Module.LocalizedModule.Map
-import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.FormalGlueing.Injectivity
 import TauCeti.RingTheory.FormalGlueing.Modules
@@ -215,17 +213,12 @@ private theorem exists_extension_sections [Module.Flat R S] (D : FormalGlueData.
   -- The cokernel vanishes after inverting each `fₖ`, as the comparison becomes bijective.
   have hQ : (Ideal.span (Set.range f)).primaryComponent
       (D.formal ⧸ LinearMap.range (c.liftBaseChange S)) = ⊤ := by
-    rw [hrange, ← hG, Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized]
-    intro g hg
+    rw [hrange, ← hG]
+    refine Ideal.primaryComponent_span_coker_eq_top_of_surjective_localizedMap _ fun g hg ↦ ?_
     obtain ⟨k, rfl⟩ : g ∈ Set.range f := by simpa [G] using hg
-    have hS := (LinearMap.localizedMap_surjective_iff_subsingleton_localized_coker
-      (.powers (algebraMap R S (f k)))
-        ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S)).mp (by
-        rw [← Algebra.algebraMapSubmonoid_powers,
-          LocalizedModule.map_algebraMapSubmonoid_surjective_iff]
-        exact (bijective_localizedMap_liftBaseChange_fst D k).2)
-    rw [← Algebra.algebraMapSubmonoid_powers] at hS
-    exact (LocalizedModule.restrictScalarsEquiv (.powers (f k)) S _).subsingleton
+    rw [← Algebra.algebraMapSubmonoid_powers,
+      LocalizedModule.map_algebraMapSubmonoid_surjective_iff]
+    exact (bijective_localizedMap_liftBaseChange_fst D k).2
   obtain ⟨E, _, _, i, φ, hi, hE, hφ, hφi⟩ := LinearMap.exists_extension_of_injective_liftBaseChange
     c _ ⟨G, hG⟩ hI (by
       rw [hc]

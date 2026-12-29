@@ -213,14 +213,8 @@ theorem exists_extension_ker_coprod_of_formalGlueing
     exact surjective_localizedMap_liftBaseChange_snd_ker_coprod f g (.powers r)
       (by rw [Algebra.algebraMapSubmonoid_powers]; exact hf_surj r hr)
       (by rw [Algebra.algebraMapSubmonoid_powers]; exact hg r hr)
-  have hQ_tors : I.primaryComponent (N ⧸ ψ.range) = ⊤ := by
-    rw [Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized]
-    intro r hr
-    have hS : Subsingleton (LocalizedModule (.powers (algebraMap R S r)) (N ⧸ ψ.range)) :=
-      (ψ.localizedMap_surjective_iff_subsingleton_localized_coker _).mp (hψ_loc r hr)
-    rw [← Algebra.algebraMapSubmonoid_powers] at hS
-    exact (LocalizedModule.restrictScalarsEquiv (.powers r) S (N ⧸ ψ.range)).subsingleton
-  exact exists_extension_of_injective_liftBaseChange c I ⟨G, rfl⟩ hG hψ_inj hQ_tors
+  exact exists_extension_of_injective_liftBaseChange c I ⟨G, rfl⟩ hG hψ_inj
+    (Ideal.primaryComponent_span_coker_eq_top_of_surjective_localizedMap ψ hψ_loc)
 
 /-- **Formal gluing of modules (Stacks 05ER, essential surjectivity).** Given `f : M →ₗ[R] P` and
 `g : N →ₗ[S] P` such that `f.liftBaseChange S` is injective and becomes surjective on every
