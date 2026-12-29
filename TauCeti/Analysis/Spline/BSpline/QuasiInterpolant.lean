@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Spline.BSpline.DualFunctional
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Polynomial.Eval.SpanSubPow
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Spline.BSpline.Marsden
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.BoundedSmul
@@ -199,9 +200,8 @@ private theorem eNorm_mul_bSpline_le {t : ℕ → ℝ} (ht : Monotone t) {k l j 
   have hlj : l ≤ j + k := not_lt.1 fun h ↦ (hx.1.trans_lt hxj.2).not_ge (ht (by omega))
   gcongr
   refine (hL h).trans (mul_le_mul' (mul_le_mul' le_rfl ?_) ?_)
-  · rw [ENNReal.rpow_neg, ENNReal.rpow_neg]
-    refine ENNReal.inv_le_inv.2 (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal ?_)
-      (inv_nonneg.2 ENNReal.toReal_nonneg))
+  · refine ENNReal.rpow_le_rpow_of_nonpos (ENNReal.ofReal_le_ofReal ?_)
+      (neg_nonpos.mpr (inv_nonneg.mpr ENNReal.toReal_nonneg))
     exact sub_le_sub (ht (by omega)) (ht hjl)
   · exact eLpNorm_mono_measure _ (Measure.restrict_mono (Icc_subset_Icc (ht (by omega))
       (ht (by omega))) le_rfl)
@@ -225,8 +225,8 @@ private theorem eLpNorm_sum_mul_bSpline_le {t : ℕ → ℝ} (ht : Monotone t) {
     eLpNorm h p (volume.restrict (Icc (t (l - k)) (t (l + k + 1))))
   have hpt (x : ℝ) (hx : x ∈ Ico (t l) (t (l + 1))) :
       ‖∑ j ∈ range n, L j h * bSpline t k j x‖ₑ ≤ M := by
-    refine (eNorm_sum_le _ _).trans ((sum_le_sum fun j hj ↦
-      eNorm_mul_bSpline_le ht (hL j (mem_range.1 hj)) h hx).trans ?_)
+    refine (eNorm_sum_le_of_le _ fun j hj ↦
+      eNorm_mul_bSpline_le ht (hL j (mem_range.1 hj)) h hx).trans ?_
     rw [← mul_sum, ← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ bSpline_nonneg ht k j x]
     exact mul_le_of_le_one_right' (ENNReal.ofReal_le_one.2 (ht.sum_bSpline_le_one k n x))
   have hmeas : AEStronglyMeasurable (fun x ↦ ∑ j ∈ range n, L j h * bSpline t k j x)

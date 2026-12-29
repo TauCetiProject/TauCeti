@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # The Bochner integral extended to a linear map on all functions
@@ -30,8 +31,7 @@ theorem exists_linearMap_eq_integral {α 𝕜 E : Type*} [MeasurableSpace α] (�
     [NormedDivisionRing 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E] [Module 𝕜 E]
     [NormSMulClass 𝕜 E] :
     ∃ L : (α → E) →ₗ[𝕜] E, ∀ f, Integrable f μ → L f = ∫ x, f x ∂μ := by
-  have : SMulCommClass ℝ 𝕜 E :=
-    ⟨fun r c x ↦ (map_real_smul (smulAddHom 𝕜 E c) (continuous_const.smul continuous_id) r x).symm⟩
+  have := (ContinuousConstSMul.smulCommClass_real 𝕜 E).symm
   let S : Submodule 𝕜 (α → E) :=
     { carrier := {f | Integrable f μ}
       add_mem' := Integrable.add

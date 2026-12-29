@@ -229,11 +229,13 @@ theorem _root_.Monotone.exists_dual_bSpline {t : ℕ → ℝ} (ht : Monotone t) 
     split_ifs <;> simp [hk.ne']
 
 /-- Hölder's inequality on `[a,b]` for a density bounded almost everywhere by
-`C / (b - a)` times a linear functional of norm at most one. The scale is `(b - a)^(-1/p)`. -/
+`C / (b - a)` times a continuous linear map of norm at most one.
+The scale is `(b - a)^(-1/p)`. -/
 theorem eNorm_integral_smul_apply_le_eLpNorm {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    [NormedSpace ℝ E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a b : ℝ} (hab : a < b) {p : ℝ≥0∞} (hp : 1 ≤ p)
     {g : ℝ → ℝ} {C : ℝ} (hg : ∀ᵐ x ∂volume.restrict (Icc a b), ‖g x‖ ≤ C / (b - a))
-    {L : E →L[ℝ] ℝ} (hL : ‖L‖ ≤ 1) (f : ℝ → E) :
+    {L : E →L[ℝ] F} (hL : ‖L‖ ≤ 1) (f : ℝ → E) :
     ‖∫ x in Icc a b, (g x • L) (f x)‖ₑ ≤ ENNReal.ofReal C *
       ENNReal.ofReal (b - a) ^ (-(p.toReal)⁻¹) * eLpNorm f p (volume.restrict (Icc a b)) := by
   have hh := (ENNReal.ofReal_pos.2 (sub_pos.2 hab)).ne'
