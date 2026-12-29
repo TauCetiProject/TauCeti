@@ -20,9 +20,9 @@ exact sequences `0 → ρ₁ → ρ → σ → 0` as finite presentation of modu
 ring, a smooth extension `ρ` of finitely presented `ρ₁` and `σ` is finitely presented, and a
 kernel of a surjection from a smooth representation of finite type onto a finitely presented one
 is of finite type. Over any commutative ring, quotients of finitely presented representations by
-subrepresentations of finite type are finitely presented. Over a Noetherian ring, finite direct
-sums of finitely presented representations are finitely presented, by splitting off one summand
-at a time.
+subrepresentations of finite type are finitely presented. Over a Noetherian ring, for a group with
+a compact open subgroup, finite direct sums of finitely presented representations are finitely
+presented, by splitting off one summand at a time.
 
 A compact induction `c-Ind_U^G τ` need not be projective, so the module-theoretic proofs do not
 apply verbatim. They go through because a map out of `c-Ind_U^G τ` lifts along a surjection
@@ -46,8 +46,9 @@ length by subrepresentations of finite type
   representation by a subrepresentation of finite type is finitely presented.
 * `Representation.IsFinitelyPresented.of_exact`: over a Noetherian ring, an extension of
   finitely presented representations that is smooth is finitely presented.
-* `Representation.isFinitelyPresented_directSum`: over a Noetherian ring, a finite direct sum of
-  finitely presented representations is finitely presented.
+* `Representation.isFinitelyPresented_directSum`: over a Noetherian ring, for a group with a
+  compact open subgroup, a finite direct sum of finitely presented representations is finitely
+  presented.
 
 ## References
 

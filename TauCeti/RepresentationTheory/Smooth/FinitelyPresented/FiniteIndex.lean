@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented.Exact
-import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Mackey
 import TauCeti.RingTheory.Artinian.FiniteLength
@@ -69,8 +68,6 @@ theorem isFinitelyPresented_compactInduction_comp_subtype (hQ : IsOpen (Q : Set 
     [AddCommGroup W] [Module A W] (σ : Representation A (U : Subgroup G) W) [IsSmooth σ]
     (hW : IsFiniteLength A W) :
     IsFinitelyPresented (σ.compactInduction.toRepresentation.comp Q.subtype) := by
-  have : Finite (DoubleCoset.Quotient (Q : Set G) ((U : Subgroup G) : Set G)) :=
-    Finite.of_equiv _ (DoubleCoset.quotientInvEquiv (U : Subgroup G) Q)
   -- The Mackey subgroup `Q ∩ s U s⁻¹`, as a compact open subgroup of `Q`.
   let M (s : G) : OpenSubgroup Q :=
     ⟨(mackeySubgroup s U Q).subgroupOf Q, Subgroup.isOpen_mackeySubgroup_subgroupOf _ Q U.isOpen s⟩

@@ -191,9 +191,7 @@ theorem IntertwiningMap.finite_asModule_ker_res_iff {G : Type*} [Group G]
     (S : Subgroup G) [S.FiniteIndex] :
     Module.Finite A[S] (f.res S.subtype).ker.toRepresentation.asModule ↔
       Module.Finite A[G] f.ker.toRepresentation.asModule := by
-  have hker : (f.res S.subtype).ker = f.ker.res S.subtype := SetLike.ext fun v ↦ by
-    rw [mem_ker, Subrepresentation.mem_res, mem_ker, coe_res]
-  rw [hker, Subrepresentation.toRepresentation_res]
+  rw [ker_res, Subrepresentation.toRepresentation_res]
   exact finite_asModule_comp_subtype_iff _ S
 
 /-- A finite direct sum of finitely generated representations is finitely generated. -/
