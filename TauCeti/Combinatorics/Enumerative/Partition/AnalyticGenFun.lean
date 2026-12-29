@@ -182,11 +182,17 @@ theorem partitionGenFun_ofReal {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_im]
 
 /-- On `[0, 1)` the partition generating function dominates the geometric series:
-`(1 - x)⁻¹ ≤ Re P(x)`, because every partition number `p(n)` is at least `1`. -/
-theorem inv_one_sub_le_re_partitionGenFun {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
-    (1 - x)⁻¹ ≤ (partitionGenFun x).re :=
-  hasSum_le (fun n ↦ le_mul_of_one_le_left (by positivity) (mod_cast Fintype.card_pos))
-    (hasSum_geometric_of_lt_one h0 h1) (hasSum_partitionGenFun_ofReal (by rwa [abs_of_nonneg h0]))
+`(1 - x)⁻¹ ≤ Re P(x)`, because every partition number `p(n)` is at least `1`. For `x ≥ 1` both
+sides are at most `0`. -/
+theorem inv_one_sub_le_re_partitionGenFun {x : ℝ} (h0 : 0 ≤ x) :
+    (1 - x)⁻¹ ≤ (partitionGenFun x).re := by
+  rcases lt_or_ge x 1 with h1 | h1
+  · exact hasSum_le (fun n ↦ le_mul_of_one_le_left (by positivity) (mod_cast Fintype.card_pos))
+      (hasSum_geometric_of_lt_one h0 h1)
+      (hasSum_partitionGenFun_ofReal (by rwa [abs_of_nonneg h0]))
+  · rw [partitionGenFun_eq_zero_of_one_le_norm (by rwa [Complex.norm_real, norm_of_nonneg h0]),
+      Complex.zero_re]
+    exact inv_nonpos.2 (sub_nonpos.2 h1)
 
 open scoped Topology in
 /-- The partition generating function, which is real on `[0, 1)`, tends to `+∞` there as
@@ -199,7 +205,7 @@ theorem tendsto_re_partitionGenFun_nhdsLT_one :
     · filter_upwards [self_mem_nhdsWithin] with x hx using sub_pos.2 hx
   refine tendsto_atTop_mono' _ ?_ (tendsto_inv_nhdsGT_zero.comp hsub)
   filter_upwards [Ioo_mem_nhdsLT one_pos] with x hx
-  exact inv_one_sub_le_re_partitionGenFun hx.1.le hx.2
+  exact inv_one_sub_le_re_partitionGenFun hx.1.le
 
 /-- The modulus of the partition generating function at `q` is at most its modulus at `‖q‖`. Outside
 the open unit disc both are `0`. -/
