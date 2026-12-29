@@ -328,9 +328,9 @@ on `𝔤 ⊗ B`. In that case the deformations of the oper with constant symbol,
 gauge transformations by `N`, do not deform the connection. -/
 theorem HasOperSymbol.operAnchor_surjective_iff (h : HasOperSymbol e A ψ) :
     Function.Surjective (h.operAnchor D hodd) ↔ 𝔟 ≤ LinearMap.range (D.adConnection A) := by
-  simp only [Function.Surjective, ← Set.mem_range, ← (h.exact_operAnchor_cokerForget D hodd _).eq,
-    (Submodule.Quotient.mk_surjective _).forall, cokerForget_mk, Submodule.Quotient.mk_eq_zero,
-    Subtype.forall, IsMemLE.le_iff_mem_imp_mem]
+  rw [← Submodule.mapQConnecting_surjective_iff fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd,
+    ← LinearMap.range_eq_top, ← LinearMap.range_eq_top]
+  exact (LinearMap.range_neg _).congr_left
 
 end Fibre
 
@@ -408,9 +408,10 @@ theorem HasOperSymbol.coe_algebroidMap_id (h : HasOperSymbol e A ψ)
 /-- Base change of algebroid fibres along a composite is the composite of the base changes. -/
 theorem HasOperSymbol.coe_algebroidMap_comp (h : HasOperSymbol e A ψ)
     {E : Type*} [CommRing E] [Algebra R E] {D'' : Derivation R E E} (φ' : C →ₐ[R] E)
-    (hφ' : ∀ x, D'' (φ' x) = φ' (D' x)) (hφ'' : ∀ x, D'' (φ'.comp φ x) = φ'.comp φ (D x))
+    (hφ' : ∀ x, D'' (φ' x) = φ' (D' x))
     (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
-    (h.algebroidMap D hodd (φ'.comp φ) hφ'' y :
+    (h.algebroidMap D (D' := D'') hodd (φ'.comp φ)
+        (fun x ↦ by rw [AlgHom.comp_apply, hφ', hφ, AlgHom.comp_apply]) y :
         Derivation R H (Bialgebra.CounitAlgebra R H E) ⧸ 𝔫[E]) =
       (h.mapValue φ).algebroidMap D' hodd φ' hφ' (h.algebroidMap D hodd φ hφ y) := by
   obtain ⟨y, hy⟩ := y
@@ -479,9 +480,10 @@ theorem HasOperSymbol.deformationMap_id (h : HasOperSymbol e A ψ)
 equality of the cokernels for the two ways to write the base change of `A`. -/
 theorem HasOperSymbol.deformationMap_comp (h : HasOperSymbol e A ψ)
     {E : Type*} [CommRing E] [Algebra R E] {D'' : Derivation R E E} (φ' : C →ₐ[R] E)
-    (hφ' : ∀ x, D'' (φ' x) = φ' (D' x)) (hφ'' : ∀ x, D'' (φ'.comp φ x) = φ'.comp φ (D x))
+    (hφ' : ∀ x, D'' (φ' x) = φ' (D' x))
     (y : 𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) :
-    h.deformationMap D hodd (φ'.comp φ) hφ'' y =
+    h.deformationMap D (D' := D'') hodd (φ'.comp φ)
+        (fun x ↦ by rw [AlgHom.comp_apply, hφ', hφ, AlgHom.comp_apply]) y =
       Submodule.quotEquivOfEq _ _
         (congrArg LinearMap.range <| ((h.mapValue φ).mapValue φ').unipotentAdConnection_congr D''
           hodd _ (Derivation.mapValue_mapValue φ' φ A))
@@ -500,16 +502,22 @@ theorem HasOperSymbol.cokerForget_deformationMap (h : HasOperSymbol e A ψ)
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   rw [deformationMap_mk, cokerForget_mk, cokerForget_mk, Submodule.mapQ_apply]
 
+/-! As above, the next proof and that of `mem_range_algebroidMap_iff` unfold the maps between the
+kernels and the cokernels: the general statements about `Submodule.mapQConnecting` are about the
+induced maps `LinearMap.restrict` and `Submodule.mapQ`, which these definitions name. -/
+
 /-- **The anchor commutes with base change.** -/
 theorem HasOperSymbol.operAnchor_algebroidMap (h : HasOperSymbol e A ψ)
     (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
     (h.mapValue φ).operAnchor D' hodd (h.algebroidMap D hodd φ hφ y) =
       h.deformationMap D hodd φ hφ (h.operAnchor D hodd y) := by
-  obtain ⟨y, hy⟩ := y
-  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-  rw [algebroidMap_mk, operAnchor_mk, operAnchor_mk, deformationMap_mk]
-  refine congrArg _ (Subtype.ext ?_)
-  simp [D.mapValue_adConnection φ D' hφ]
+  refine .trans ?_ (map_neg (h.deformationMap D hodd φ hφ) _).symm
+  exact congrArg Neg.neg <| LinearMap.congr_fun (Submodule.mapQConnecting_comp_restrict_mapQ
+    (fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd)
+    (fun _ ↦ (h.mapValue φ).adConnection_mem_of_mem_unipotent D' hodd)
+    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+    (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))) y
 
 variable {φ}
 
@@ -548,30 +556,15 @@ theorem HasOperSymbol.mem_range_algebroidMap_iff (h : HasOperSymbol e A ψ)
     {y : LinearMap.ker ((h.mapValue φ).quotientAdConnection D' hodd)} :
     y ∈ LinearMap.range (h.algebroidMap D hodd φ hφ) ↔
       (h.mapValue φ).operAnchor D' hodd y ∈ LinearMap.range (h.deformationMap D hodd φ hφ) := by
-  constructor
-  · rintro ⟨y, rfl⟩
-    exact ⟨_, (h.operAnchor_algebroidMap D hodd φ hφ y).symm⟩
-  · rintro ⟨v, hv⟩
-    obtain ⟨y, hy⟩ := y
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-    obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ v
-    rw [deformationMap_mk, operAnchor_mk, Submodule.Quotient.eq] at hv
-    obtain ⟨⟨n, hn⟩, hnv⟩ := hv
-    -- `n - x` has the same class as `-x`, and `∇_ad (n - x) = φ ∘ v`.
-    replace hnv : D'.adConnection (Derivation.mapValue φ A) (n - x) = Derivation.mapValue φ v := by
-      rw [map_sub, sub_eq_iff_eq_add]
-      simpa only [coe_unipotentAdConnection_apply, sub_neg_eq_add, Submodule.coe_add]
-        using congrArg Subtype.val hnv
-    obtain ⟨m, hm⟩ := hreg (n - x)
-      (hnv ▸ HopfIdeal.mapValue_mem_lieSubalgebra _ φ v.property) ⟨v, hnv.symm⟩
-    have hm' : D.adConnection A m = v := mapValue_injective hinj <| by
-      rw [D.mapValue_adConnection φ D' hφ, hm, hnv]
-    refine ⟨⟨Submodule.Quotient.mk (-m), (h.mk_mem_ker_quotientAdConnection_iff D hodd).mpr ?_⟩,
-      Subtype.ext ?_⟩
-    · rw [map_neg, hm']
-      exact neg_mem v.property
-    · rw [coe_algebroidMap_mk, Submodule.Quotient.eq, map_neg, hm]
-      simpa using hn
+  refine (Submodule.mem_range_restrict_mapQ_iff
+    (fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd)
+    (fun _ ↦ (h.mapValue φ).adConnection_mem_of_mem_unipotent D' hodd)
+    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+    (LinearMap.ext (D.mapValue_adConnection φ D' hφ A)) (mapValue_injective hinj) ?_).trans
+      neg_mem_iff.symm
+  rintro x ⟨v, hv, hvx⟩
+  exact hreg x (hvx ▸ HopfIdeal.mapValue_mem_lieSubalgebra _ φ hv) ⟨v, hvx⟩
 
 end BaseChange
 

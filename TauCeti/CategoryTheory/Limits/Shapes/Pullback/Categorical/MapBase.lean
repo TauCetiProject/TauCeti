@@ -220,6 +220,48 @@ theorem mapBaseEquivalence_functor : (mapBaseEquivalence F G H).functor = mapBas
 theorem mapBaseEquivalence_inverse : (mapBaseEquivalence F G H).inverse = liftBase F G H :=
   (rfl)
 
+/-! The unit and the counit of the equivalence are the identity on both components. -/
+
+@[simp]
+theorem mapBaseEquivalence_unitIso_hom_app_fst (x : F ⊡ G) :
+    ((mapBaseEquivalence F G H).unitIso.hom.app x).fst = 𝟙 x.fst :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_unitIso_hom_app_snd (x : F ⊡ G) :
+    ((mapBaseEquivalence F G H).unitIso.hom.app x).snd = 𝟙 x.snd :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_unitIso_inv_app_fst (x : F ⊡ G) :
+    ((mapBaseEquivalence F G H).unitIso.inv.app x).fst = 𝟙 x.fst :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_unitIso_inv_app_snd (x : F ⊡ G) :
+    ((mapBaseEquivalence F G H).unitIso.inv.app x).snd = 𝟙 x.snd :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_counitIso_hom_app_fst (y : (F ⋙ H) ⊡ (G ⋙ H)) :
+    ((mapBaseEquivalence F G H).counitIso.hom.app y).fst = 𝟙 y.fst :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_counitIso_hom_app_snd (y : (F ⋙ H) ⊡ (G ⋙ H)) :
+    ((mapBaseEquivalence F G H).counitIso.hom.app y).snd = 𝟙 y.snd :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_counitIso_inv_app_fst (y : (F ⋙ H) ⊡ (G ⋙ H)) :
+    ((mapBaseEquivalence F G H).counitIso.inv.app y).fst = 𝟙 y.fst :=
+  (rfl)
+
+@[simp]
+theorem mapBaseEquivalence_counitIso_inv_app_snd (y : (F ⋙ H) ⊡ (G ⋙ H)) :
+    ((mapBaseEquivalence F G H).counitIso.inv.app y).snd = 𝟙 y.snd :=
+  (rfl)
+
 /-- Lifting the base along a fully faithful functor is an equivalence, with inverse `mapBase`. -/
 instance isEquivalence_liftBase : (liftBase F G H).IsEquivalence :=
   mapBaseEquivalence_inverse F G H ▸ (mapBaseEquivalence F G H).isEquivalence_inverse

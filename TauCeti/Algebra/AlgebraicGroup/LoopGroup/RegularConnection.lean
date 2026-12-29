@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.TorsorDerivation
+import TauCeti.CategoryTheory.Equivalence.Trans
 import TauCeti.RingTheory.Derivation.FormalFlow
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -717,6 +718,71 @@ theorem puncturedPullbackEquivalence_inverse_map_snd [Algebra ℚ R]
     {x y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)}
     (f : x ⟶ y) : ((puncturedPullbackEquivalence F F').inverse.map f).snd = f.snd :=
   (rfl)
+
+/-! The unit and the counit of the equivalence are the identity on both components. By
+`CategoryTheory.Equivalence.trans_unit_app` and its analogues they are composites of those of the
+two equivalences `CategoricalPullback.mapBaseEquivalence`, whose components are identities by
+definition. -/
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_hom_app_fst [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.hom.app x).fst = 𝟙 x.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_unit_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_hom_app_snd [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.hom.app x).snd = 𝟙 x.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_unit_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.snd))
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_inv_app_fst [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.inv.app x).fst = 𝟙 x.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_unitInv_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_unitIso_inv_app_snd [Algebra ℚ R]
+    (x : (F ⋙ regularToPuncturedGaugeGroupoid k H R) ⊡
+      (F' ⋙ regularToPuncturedGaugeGroupoid k H R)) :
+    ((puncturedPullbackEquivalence F F').unitIso.inv.app x).snd = 𝟙 x.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_unitInv_app _ _ x)).trans
+    (Category.comp_id (𝟙 x.snd))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_hom_app_fst [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.hom.app y).fst = 𝟙 y.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_counit_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_hom_app_snd [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.hom.app y).snd = 𝟙 y.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_counit_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.snd))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_inv_app_fst [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.inv.app y).fst = 𝟙 y.fst :=
+  (congrArg CategoricalPullback.Hom.fst (Equivalence.trans_counitInv_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.fst))
+
+@[simp]
+theorem puncturedPullbackEquivalence_counitIso_inv_app_snd [Algebra ℚ R]
+    (y : (F ⋙ regularGaugeGroupoidFiber k H R) ⊡ (F' ⋙ regularGaugeGroupoidFiber k H R)) :
+    ((puncturedPullbackEquivalence F F').counitIso.inv.app y).snd = 𝟙 y.snd :=
+  (congrArg CategoricalPullback.Hom.snd (Equivalence.trans_counitInv_app _ _ y)).trans
+    (Category.comp_id (𝟙 y.snd))
 
 end Pullback
 

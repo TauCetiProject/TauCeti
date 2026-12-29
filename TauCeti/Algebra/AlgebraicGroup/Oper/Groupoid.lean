@@ -228,9 +228,17 @@ theorem isIsomorphic_objEquiv_iff :
 
 variable (D e) in
 /-- **The connection of an oper**, as a functor from the groupoid of opers to the gauge groupoid. It
-is the inclusion into the isomonodromy groupoid of opers followed by its comparison functor. -/
+is the inclusion into the isomonodromy groupoid of opers followed by its comparison functor, see
+`Derivation.OperGroupoid.inclusion_comp_toGaugeGroupoid`. -/
 noncomputable def toGaugeGroupoid : D.OperGroupoid e ⥤ D.GaugeGroupoid H :=
   wideSubcategoryInclusion (operGauge D e) ⋙ IsomonodromyGroupoid.toGaugeGroupoid D Subtype.val
+
+variable (D e) in
+/-- The connection of an oper is that of the oper as an object of the isomonodromy groupoid. -/
+theorem inclusion_comp_toGaugeGroupoid :
+    wideSubcategoryInclusion (operGauge D e) ⋙ IsomonodromyGroupoid.toGaugeGroupoid D Subtype.val =
+      toGaugeGroupoid D e :=
+  (rfl)
 
 /-- The functor sends an oper to its connection. -/
 @[simp]
@@ -253,7 +261,7 @@ theorem gauge_toGaugeGroupoid_map {a b' : D.OperGroupoid e} (f : a ⟶ b') :
   IsomonodromyGroupoid.gauge_toGaugeGroupoid_map f.hom
 
 instance : (toGaugeGroupoid D e).Faithful := by
-  unfold toGaugeGroupoid; infer_instance
+  rw [← inclusion_comp_toGaugeGroupoid]; infer_instance
 
 section Map
 
@@ -284,8 +292,9 @@ theorem map_comp_inclusion :
 /-- The connection of an oper commutes with base change. -/
 theorem map_comp_toGaugeGroupoid :
     map φ hφ ⋙ toGaugeGroupoid D' e = toGaugeGroupoid D e ⋙ GaugeGroupoid.map φ D' hφ := by
-  rw [toGaugeGroupoid, toGaugeGroupoid, ← Functor.assoc, map_comp_inclusion, Functor.assoc,
-    IsomonodromyGroupoid.map_comp_toGaugeGroupoid, Functor.assoc]
+  rw [← inclusion_comp_toGaugeGroupoid, ← inclusion_comp_toGaugeGroupoid, ← Functor.assoc,
+    map_comp_inclusion, Functor.assoc, IsomonodromyGroupoid.map_comp_toGaugeGroupoid,
+    Functor.assoc]
 
 @[simp]
 theorem map_obj_objEquiv
