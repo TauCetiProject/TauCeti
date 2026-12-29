@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Fourier.BooleanCube.Influence
 import Mathlib.Analysis.Complex.ExponentialBounds
-import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Data.Fintype.Pi
 
@@ -165,16 +164,19 @@ theorem sixteen_div_twentyFive_le_variance_tribes
   rw [variance_tribes]
   set m := Fintype.card β
   set t : ℝ := (2 ^ Fintype.card κ)⁻¹
+  have ht : 0 ≤ t := by positivity
   have ht₁ : t ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ one_le_two)
   -- Bernoulli's inequality bounds `B = (1 - t) ^ m` below by `1 - m t ≥ 1 / 2`.
   have hB₁ : 1 / 2 ≤ (1 - t) ^ m := by
     have h := one_add_mul_le_pow (a := -t) (by linarith) m
     rw [← sub_eq_add_neg] at h
     linarith
-  -- As `B (1 + m t) ≤ 1` and `1 + m t ≥ 5 / 4`, `B ≤ 4 / 5`.
+  -- As `B (1 + t) ^ m = (1 - t ^ 2) ^ m ≤ 1` and `(1 + t) ^ m ≥ 1 + m t ≥ 5 / 4`, `B ≤ 4 / 5`.
   have hB₂ : (1 - t) ^ m ≤ 4 / 5 := by
-    have h := pow_mul_one_add_mul_one_sub_le_one (sub_nonneg.2 ht₁) m
-    rw [sub_sub_cancel] at h
+    have h := one_add_mul_le_pow (a := t) (by linarith) m
+    have h' : (1 - t) ^ m * (1 + t) ^ m ≤ 1 := by
+      rw [← mul_pow]
+      exact pow_le_one₀ (by nlinarith) (by nlinarith)
     nlinarith [pow_nonneg (sub_nonneg.2 ht₁) m]
   nlinarith
 

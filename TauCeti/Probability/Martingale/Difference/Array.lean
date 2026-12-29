@@ -28,7 +28,8 @@ each entry by a factor measurable for the previous σ-algebra preserves the prop
 the products stay integrable (in particular, stopping each row at a predictable time does), and
 square-integrable entries of one row are orthogonal. It also builds the array of a single martingale
 difference sequence scaled by a constant in each row, as in the central limit theorem, and the
-array whose entries are centred functions of the terms of an independent sequence.
+array whose entries are integrable centred measurable functions of the terms of an independent
+sequence.
 
 ## Main definitions
 
@@ -53,9 +54,9 @@ array whose entries are centred functions of the terms of an independent sequenc
   partial row sum of square-integrable entries is the sum of their second moments.
 * `TauCeti.MeasureTheory.isMartingaleDiffArray_const_mul`: a martingale difference sequence,
   scaled by a constant in each row and cut to the row lengths, is a martingale difference array.
-* `TauCeti.MeasureTheory.isMartingaleDiffArray_comp_succ_of_iIndepFun`: centred functions
-  `g n j (U (j + 1))` of an independent sequence `U` form a martingale difference array for the
-  natural filtration of `U`;
+* `TauCeti.MeasureTheory.isMartingaleDiffArray_comp_succ_of_iIndepFun`: integrable centred
+  measurable functions `g n j (U (j + 1))` of an independent sequence `U` form a martingale
+  difference array for the natural filtration of `U`;
   `TauCeti.MeasureTheory.isMartingaleDiffArray_const_mul_succ_of_iIndepFun` is the case of
   independent centred variables scaled by a constant in each row.
 

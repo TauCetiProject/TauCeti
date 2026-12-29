@@ -96,8 +96,8 @@ theorem spikeArray_of_le (U : ℕ → Ω → ℝ) {n j : ℕ} (hj : n ≤ j) (ω
       n * ((Set.Iio ((n : ℝ) ^ 2)⁻¹).indicator 1 (U (j + 1) ω) - ((n : ℝ) ^ 2)⁻¹) :=
   ite_eq_right hj.not_gt
 
-/-- The function of `U (j + 1)` which entry `j` of row `n` is: two values, separated by a
-threshold. -/
+/-- The function of `U (j + 1)` which entry `j` of row `n` is: at most two values, separated
+by a threshold. -/
 private def entry (n j : ℕ) (x : ℝ) : ℝ :=
   if j < n then if x < 1 / 2 then (√n)⁻¹ else -(√n)⁻¹
   else if x < ((n : ℝ) ^ 2)⁻¹ then n - (n : ℝ)⁻¹ else -(n : ℝ)⁻¹
@@ -230,9 +230,9 @@ private lemma measure_preimage_Iio {j : ℕ}
     μ (U (j + 1) ⁻¹' Set.Iio ((n : ℝ) ^ 2)⁻¹) = ENNReal.ofReal ((n : ℝ) ^ 2)⁻¹ := by
   have h : (Subtype.val ⁻¹' Set.Iio ((n : ℝ) ^ 2)⁻¹ : Set I) = Set.Iio ⟨_, inv_sq_mem n⟩ :=
     Set.preimage_subtypeVal_Iio ⟨_, inv_sq_mem n⟩
-  rw [← Measure.map_apply_of_aemeasurable hlaw.aemeasurable measurableSet_Iio, hlaw.map_eq,
-    ← unitInterval.measurePreserving_subtypeVal.map_eq,
-    Measure.map_apply measurable_subtypeVal measurableSet_Iio, h, unitInterval.volume_Iio]
+  rw [← unitInterval.volume_Iio (x := ⟨_, inv_sq_mem n⟩), ← h,
+    unitInterval.measurePreserving_subtypeVal.measure_preimage measurableSet_Iio.nullMeasurableSet]
+  exact hlaw.measure_eq (p := (· < ((n : ℝ) ^ 2)⁻¹)) measurableSet_Iio
 
 /-- When `U 1, U 2, …` are uniform on `[0, 1]`, a spike occurs in row `n` with probability at most
 `1/n`. -/
