@@ -81,10 +81,13 @@ theorem exists_mem_autGroup_eqOn [L.IsRelational] (hM : L.IsUltrahomogeneous M) 
     { toFun := fun x => f x
       inj' := fun x y h => Subtype.ext (hf (hmem x) (hmem y) h)
       map_fun' := fun g => isEmptyElim g
-      map_rel' := fun R x => hrel R (fun i => x i) fun i => hmem (x i) }
+      map_rel' := fun R x => (hrel R _ fun i => hmem (x i)).trans
+        ((Substructure.closure L s).subtype.map_rel R x) }
+  have he (x : Substructure.closure L s) : e x = f x := rfl
   obtain ⟨φ, hφ⟩ := hM _ (Substructure.fg_closure hs) e
-  exact ⟨φ.toEquiv, φ.toEquiv_mem_autGroup, fun x hx =>
-    (DFunLike.congr_fun hφ ⟨x, Substructure.subset_closure hx⟩).symm⟩
+  refine ⟨φ.toEquiv, φ.toEquiv_mem_autGroup, fun x hx => ?_⟩
+  have hφx : φ.toEquiv x = φ x := rfl
+  simpa [he, hφx] using (DFunLike.congr_fun hφ ⟨x, Substructure.subset_closure hx⟩).symm
 
 /-- **Cosets and embeddings.** For an ultrahomogeneous structure `M` and a finite set `s ⊆ M`, the
 cosets of the pointwise stabilizer of `s` in the automorphism group are the embeddings into `M` of

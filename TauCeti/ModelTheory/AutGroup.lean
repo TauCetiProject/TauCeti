@@ -175,9 +175,18 @@ theorem autGroup_sum {L' : Language} [L'.Structure M] :
     (L.sum L').autGroup M = L.autGroup M ⊓ L'.autGroup M := by
   ext σ
   simp only [Subgroup.mem_inf, mem_autGroup_iff]
-  exact ⟨fun h => ⟨⟨fun f => h.1 (.inl f), fun R => h.2 (.inl R)⟩,
-      ⟨fun f => h.1 (.inr f), fun R => h.2 (.inr R)⟩⟩,
-    fun h => ⟨fun f => f.casesOn h.1.1 h.2.1, fun R => R.casesOn h.1.2 h.2.2⟩⟩
+  refine ⟨fun h => ⟨⟨fun f => ?_, fun R => ?_⟩, ⟨fun f => ?_, fun R => ?_⟩⟩,
+    fun h => ⟨fun f => ?_, fun R => ?_⟩⟩
+  · simpa only [funMap_sumInl] using h.1 (.inl f)
+  · simpa only [relMap_sumInl] using h.2 (.inl R)
+  · simpa only [funMap_sumInr] using h.1 (.inr f)
+  · simpa only [relMap_sumInr] using h.2 (.inr R)
+  · rcases f with f | f
+    · simpa only [funMap_sumInl] using h.1.1 f
+    · simpa only [funMap_sumInr] using h.2.1 f
+  · rcases R with R | R
+    · simpa only [relMap_sumInl] using h.1.2 R
+    · simpa only [relMap_sumInr] using h.2.2 R
 
 /-! ### Languages without symbols -/
 

@@ -16,12 +16,14 @@ A *flow* of a topological group `G` is a continuous action of `G` on a nonempty 
 space, and a flow is *minimal* when all its orbits are dense. A *universal minimal flow* is a
 minimal flow that maps onto every minimal flow by a continuous equivariant map.
 
-The main result is a way to find one. Let `x₀` be a point with dense orbit in a space `X` and let
-`S` be an extremely amenable subgroup of `G`. Every flow `Y` has a point `y₀` fixed by `S`, and we
-ask when `g • x₀ ↦ g • y₀` extends to a continuous map `X → Y`. This holds if two elements `g`, `h`
-of `G` for which `g • x₀` and `h • x₀` are close to a common point of `X` satisfy `h ∈ V g S`, for a
-prescribed neighbourhood `V` of `1`. If `S` is the stabilizer of `x₀`, this condition says that the
-orbit of `x₀`, with the structure induced by `X`, is the coset space `G ⧸ S`.
+The main result is a way to find one. Let `x₀` be a point with dense orbit in a space `X`, let `S`
+be a subgroup of `G`, and let `y₀` be a point of a flow `Y` that is fixed by `S`. We ask when
+`g • x₀ ↦ g • y₀` extends to a continuous map `X → Y`. This holds if two elements `g`, `h` of `G`
+for which `g • x₀` and `h • x₀` are close to a common point of `X` satisfy `h ∈ V g S`, for a
+prescribed neighbourhood `V` of `1`. If `S` is the stabilizer of `x₀`, this condition implies that
+the inverse `g • x₀ ↦ g S` of the orbit map, from the orbit with the topology induced by `X` to
+`G ⧸ S`, is continuous. If `S` is extremely amenable, every flow has a point fixed by `S`, so `X`
+maps to every flow.
 
 ## Main definitions
 
@@ -31,8 +33,10 @@ orbit of `x₀`, with the structure induced by `X`, is the coset space `G ⧸ S`
 
 * `TauCeti.IsUniversalMinimalFlow.of_forall_exists_continuous`: a minimal flow with a continuous
   equivariant map to every minimal flow is universal; such maps are automatically surjective.
-* `TauCeti.ExtremelyAmenable.exists_continuous_mulActionHom`: the extension of the orbit map of a
-  point fixed by an extremely amenable subgroup.
+* `TauCeti.exists_continuous_mulActionHom_of_forall_smul_eq`: the extension of the orbit map of a
+  point fixed by a subgroup.
+* `TauCeti.ExtremelyAmenable.exists_continuous_mulActionHom`: for an extremely amenable subgroup,
+  the extension gives a continuous equivariant map to every flow.
 
 ## References
 
@@ -84,27 +88,24 @@ theorem IsUniversalMinimalFlow.of_forall_exists_continuous {X : Type v} [Topolog
   isMinimal := inferInstance
   exists_continuous_surjective Y _ _ _ _ _ _ _ := by
     obtain ⟨π, hπ⟩ := h Y
-    -- the range of `π` is closed, and it is dense because it is invariant
-    refine ⟨π, hπ, Set.range_eq_univ.1 ?_⟩
-    rw [← (isCompact_range hπ).isClosed.closure_eq]
-    refine (dense_of_nonempty_smul_invariant G (Set.range_nonempty π) fun g => ?_).closure_eq
+    -- the range of `π` is nonempty, closed and invariant
+    refine ⟨π, hπ, Set.range_eq_univ.1 ((eq_empty_or_univ_of_smul_invariant_closed G
+      (isCompact_range hπ).isClosed fun g => ?_).resolve_left (Set.range_nonempty π).ne_empty)⟩
     rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
     exact ⟨g • x, map_smul π g x⟩
 
-/-- **Extension of orbit maps.** Let `x₀` have a dense orbit in `X`, and let `S` be an extremely
-amenable subgroup of `G`. Suppose that for each `x : X` and each neighbourhood `V` of `1` in `G`,
-any two `g`, `h` with `g • x₀` and `h • x₀` close enough to `x` satisfy `h ∈ V g S`. Then `X` has a
-continuous equivariant map to every nonempty compact Hausdorff space on which `G` acts continuously.
-It sends `x₀` to a point fixed by `S`. -/
-theorem ExtremelyAmenable.exists_continuous_mulActionHom {S : Subgroup G}
-    (hS : ExtremelyAmenable.{u, v} S) {X : Type*} [TopologicalSpace X] [MulAction G X]
-    [ContinuousConstSMul G X] {x₀ : X} (hx₀ : Dense (orbit G x₀))
+/-- **Extension of orbit maps.** Let `x₀` have a dense orbit in `X`, and let `y₀` be a point of a
+compact Hausdorff space `Y`, on which `G` acts continuously, that is fixed by a subgroup `S` of `G`.
+Suppose that for each `x : X` and each neighbourhood `V` of `1` in `G`, any two `g`, `h` with
+`g • x₀` and `h • x₀` close enough to `x` satisfy `h ∈ V g S`. Then some continuous equivariant map
+from `X` to `Y` sends `x₀` to `y₀`. -/
+theorem exists_continuous_mulActionHom_of_forall_smul_eq {S : Subgroup G} {X Y : Type*}
+    [TopologicalSpace X] [MulAction G X] [ContinuousConstSMul G X] [TopologicalSpace Y]
+    [CompactSpace Y] [T2Space Y] [MulAction G Y] [ContinuousSMul G Y] {x₀ : X} {y₀ : Y}
+    (hy₀ : ∀ s ∈ S, s • y₀ = y₀) (hx₀ : Dense (orbit G x₀))
     (hloc : ∀ (x : X), ∀ V ∈ 𝓝 (1 : G), ∃ N ∈ 𝓝 x, ∀ g h : G, g • x₀ ∈ N → h • x₀ ∈ N →
-      ∃ v ∈ V, ∃ s ∈ S, h = v * g * s)
-    (Y : Type v) [TopologicalSpace Y] [CompactSpace Y] [T2Space Y] [Nonempty Y] [MulAction G Y]
-    [ContinuousSMul G Y] :
-    ∃ π : X →[G] Y, Continuous π ∧ ∀ s ∈ S, s • π x₀ = π x₀ := by
-  obtain ⟨y₀, hy₀⟩ := hS.exists_forall_smul_eq Y
+      ∃ v ∈ V, ∃ s ∈ S, h = v * g * s) :
+    ∃ π : X →[G] Y, Continuous π ∧ π x₀ = y₀ := by
   -- if `g • x₀` and `h • x₀` are close to `x`, then `h • y₀` is close to any point `y` close to
   -- which `g • y₀` lies
   have key (x : X) (y : Y) (W : Set Y) (hW : W ∈ 𝓝 y) : ∃ N ∈ 𝓝 x, ∃ W' ∈ 𝓝 y, ∀ g h : G,
@@ -115,8 +116,7 @@ theorem ExtremelyAmenable.exists_continuous_mulActionHom {S : Subgroup G}
     obtain ⟨N, hN, h⟩ := hloc x V hV
     refine ⟨N, hN, W', hW', fun g k hg hk hgy => ?_⟩
     obtain ⟨v, hv, s, hs, rfl⟩ := h g k hg hk
-    have hs' : s • y₀ = y₀ := hy₀ ⟨s, hs⟩
-    rw [mul_smul, mul_smul, hs']
+    rw [mul_smul, mul_smul, hy₀ s hs]
     exact hVW (Set.mk_mem_prod hv hgy)
   -- so `g • y₀` converges as `g • x₀` tends to `x`
   have hlim (x : X) : ∃ y, Tendsto (fun g : G => g • y₀) (comap (· • x₀) (𝓝 x)) (𝓝 y) := by
@@ -140,11 +140,30 @@ theorem ExtremelyAmenable.exists_continuous_mulActionHom {S : Subgroup G}
     exact (hf x).congr fun g => (hf₀ g).symm
   have hcont : Continuous f :=
     (continuous_extendFrom hx₀ fun x => ⟨f x, hf' x⟩).congr fun x => extendFrom_eq (hx₀ x) (hf' x)
-  refine ⟨⟨f, fun g => congrFun (Continuous.ext_on hx₀ (by fun_prop) (by fun_prop) ?_)⟩, hcont,
-    fun s hs => ?_⟩
-  · rintro _ ⟨k, rfl⟩
-    simp only [id_eq, ← mul_smul, hf₀]
-  · have h₁ : f x₀ = y₀ := by simpa using hf₀ 1
-    exact h₁.symm ▸ hy₀ ⟨s, hs⟩
+  have hsmul (g : G) : (fun x => f (g • x)) = fun x => g • f x :=
+    Continuous.ext_on hx₀ (by fun_prop) (by fun_prop) <| by
+      rintro _ ⟨k, rfl⟩
+      simp only [← mul_smul, hf₀]
+  let π : X →[G] Y := ⟨f, fun g => congrFun (hsmul g)⟩
+  have hπ : ⇑π = f := rfl
+  exact ⟨π, hπ ▸ hcont, by simpa [hπ] using hf₀ 1⟩
+
+/-- **Maps from a dense orbit to every flow.** Let `x₀` have a dense orbit in `X`, and let `S` be an
+extremely amenable subgroup of `G`. Suppose that for each `x : X` and each neighbourhood `V` of `1`
+in `G`, any two `g`, `h` with `g • x₀` and `h • x₀` close enough to `x` satisfy `h ∈ V g S`. Then
+`X` has a continuous equivariant map to every nonempty compact Hausdorff space on which `G` acts
+continuously. It sends `x₀` to a point fixed by `S`. -/
+theorem ExtremelyAmenable.exists_continuous_mulActionHom {S : Subgroup G}
+    (hS : ExtremelyAmenable.{u, v} S) {X : Type*} [TopologicalSpace X] [MulAction G X]
+    [ContinuousConstSMul G X] {x₀ : X} (hx₀ : Dense (orbit G x₀))
+    (hloc : ∀ (x : X), ∀ V ∈ 𝓝 (1 : G), ∃ N ∈ 𝓝 x, ∀ g h : G, g • x₀ ∈ N → h • x₀ ∈ N →
+      ∃ v ∈ V, ∃ s ∈ S, h = v * g * s)
+    (Y : Type v) [TopologicalSpace Y] [CompactSpace Y] [T2Space Y] [Nonempty Y] [MulAction G Y]
+    [ContinuousSMul G Y] :
+    ∃ π : X →[G] Y, Continuous π ∧ ∀ s ∈ S, s • π x₀ = π x₀ := by
+  obtain ⟨y₀, hy₀⟩ := hS.exists_forall_smul_eq Y
+  have hy₀' (s : G) (hs : s ∈ S) : s • y₀ = y₀ := by simpa [Subgroup.smul_def] using hy₀ ⟨s, hs⟩
+  obtain ⟨π, hπ, hπ₀⟩ := exists_continuous_mulActionHom_of_forall_smul_eq hy₀' hx₀ hloc
+  exact ⟨π, hπ, by simpa only [hπ₀] using hy₀'⟩
 
 end TauCeti

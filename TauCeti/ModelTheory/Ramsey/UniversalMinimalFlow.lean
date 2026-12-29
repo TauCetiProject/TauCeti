@@ -72,7 +72,8 @@ private theorem exists_mem_autGroup_sum_order
     choose y hyF hy using hz
     obtain rfl : (fun i => g⁻¹ • y i) = z := funext hy
     rcases R with R | R
-    · exact mem_autGroup_iff_forall_relMap.1 (h⁻¹ * g).property R _
+    · simpa only [relMap_sumInl, Subgroup.smul_def, Equiv.Perm.smul_def, Function.comp_def] using
+        mem_autGroup_iff_forall_relMap.1 (h⁻¹ * g).property R fun i => g⁻¹ • y i
     · cases R
       -- the only relation symbol of `Language.order` is the order symbol
       refine (relMap_leSymb (L := L.sum Language.order) _).trans
@@ -108,11 +109,11 @@ theorem EmbeddingRamsey.exists_continuous_mulActionHom_orbitClosure
   refine ⟨_, ((BinRel.isOpen_setOf_forall_apply_eq F id (s : BinRel M)).preimage
     continuous_subtypeVal).mem_nhds fun _ _ _ _ => rfl, fun g h hg hh => ?_⟩
   obtain ⟨σ, hσ, hσF⟩ := exists_mem_autGroup_sum_order hM (F := F) (g := g) (h := h)
-    fun x hx y hy => (hg x hx y hy).trans (hh x hx y hy).symm
+    fun x hx y hy => by simpa using (hg x hx y hy).trans (hh x hx y hy).symm
   let u : L.autGroup M := ⟨σ, hle hσ⟩
   refine ⟨h * u * g⁻¹, hFV ((mem_fixingSubgroup_iff _).2 fun x hx => ?_), u⁻¹,
     inv_mem (Subgroup.mem_subgroupOf.2 hσ), by group⟩
-  have hu : u • g⁻¹ • x = h⁻¹ • x := hσF x hx
+  have hu : u • g⁻¹ • x = h⁻¹ • x := by simpa [u, Subgroup.smul_def] using hσF x hx
   rw [mul_smul, mul_smul, hu, smul_inv_smul]
 
 /-- **The universal minimal flow of an automorphism group** (Kechris, Pestov and Todorčević,

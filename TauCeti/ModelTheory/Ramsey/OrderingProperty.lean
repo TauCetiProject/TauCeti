@@ -72,19 +72,21 @@ private theorem exists_finset_of_isMinimal (hmin : IsMinimal H (orbitClosure H r
     (g : H) : ∃ B : Finset M, ∀ h : H, ∃ k : H, (∀ a ∈ A, k • a ∈ B) ∧
       ∀ a ∈ A, ∀ b ∈ A, (h • r) (k • a) (k • b) = (g • r) a b := by
   classical
-  -- the relations in which `k` maps `A`, with the restriction of `g • r`, form an open set, and
-  -- these sets cover the orbit closure
-  obtain ⟨T, hT⟩ := (isClosed_orbitClosure H r).isCompact.elim_finite_subcover
-    (fun k : H => {s : BinRel M | ∀ a ∈ A, ∀ b ∈ A, s (k • a) (k • b) = (g • r) a b})
-    (fun k => isOpen_setOf_forall_apply_eq A (k • ·) (g • r)) fun s hs => by
-      have hgr := (orbitClosure H s).smul_mem g (isMinimal_orbitClosure_iff.1 hmin s hs)
-      obtain ⟨k, hk⟩ := mem_orbitClosure_iff.1 hgr A
-      refine Set.mem_iUnion.2 ⟨k⁻¹, fun a ha b hb => ?_⟩
-      simpa [Subgroup.smul_def] using hk a ha b hb
+  have : CompactSpace (orbitClosure H r) :=
+    isCompact_iff_compactSpace.1 (isClosed_orbitClosure H r).isCompact
+  let x₀ : orbitClosure H r := ⟨r, self_mem_orbitClosure H r⟩
+  -- the relations that agree with `g • r` on `A` form an open set, and finitely many translates of
+  -- it cover the orbit closure
+  let U : Set (orbitClosure H r) := {s | ∀ a ∈ A, ∀ b ∈ A, (s : BinRel M) a b = (g • r) a b}
+  have hU : IsOpen U :=
+    (isOpen_setOf_forall_apply_eq A id (g • r)).preimage continuous_subtypeVal
+  obtain ⟨T, hT⟩ := isCompact_univ.exists_finite_cover_smul H hU
+    ⟨g • x₀, fun a _ b _ => by simp [x₀]⟩
   refine ⟨T.biUnion fun k => A.image (k • ·), fun h => ?_⟩
-  obtain ⟨k, hkT, hk⟩ := Set.mem_iUnion₂.1
-    (hT ((orbitClosure H r).smul_mem h (self_mem_orbitClosure H r)))
-  exact ⟨k, fun a ha => Finset.mem_biUnion.2 ⟨k, hkT, Finset.mem_image_of_mem _ ha⟩, hk⟩
+  obtain ⟨k, hkT, hk⟩ := Set.mem_iUnion₂.1 (hT (Set.mem_univ (h • x₀)))
+  refine ⟨k, fun a ha => Finset.mem_biUnion.2 ⟨k, hkT, Finset.mem_image_of_mem _ ha⟩,
+    fun a ha b hb => ?_⟩
+  simpa [x₀, Subgroup.smul_def] using Set.mem_smul_set_iff_inv_smul_mem.1 hk a ha b hb
 
 /-- **Minimality and the ordering property** (Kechris, Pestov and Todorčević, Theorem 7.4): the
 orbit closure of `r` under `H` is minimal if and only if `r` has the ordering property for `H`. -/
@@ -130,7 +132,8 @@ theorem hasOrderingProperty_top (hr : r ∈ linearOrders M) :
     Subtype.val_injective
     ((MulAction.injective h).comp (Subtype.val_injective.comp (e.injective.comp hι)))
   have hk' (a : A) : (⟨k, Subgroup.mem_top k⟩ : (⊤ : Subgroup (Equiv.Perm M))) • (a : M) =
-      h • (e (ι a) : M) := hk a
+      h • (e (ι a) : M) := by
+    simpa [Subgroup.smul_def] using hk a
   refine ⟨⟨k, Subgroup.mem_top k⟩, fun a ha => ?_, fun a ha b hb => Bool.eq_iff_iff.2 ?_⟩
   · obtain ⟨b, hb, hbe⟩ := Finset.mem_image.1 (e (ι ⟨a, ha⟩)).property
     rwa [hk' ⟨a, ha⟩, ← hbe, smul_inv_smul]
