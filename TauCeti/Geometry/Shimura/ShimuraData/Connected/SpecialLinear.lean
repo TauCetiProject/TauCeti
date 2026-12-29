@@ -90,9 +90,9 @@ group is the conjugation homomorphism `GL₂ → PGL₂`. -/
 theorem specialLinearCenterQuotientIso_hom_comp_sl2AdjointIso_hom_comp :
     (ProjectiveGeneralLinear.specialLinearCenterQuotientIso 2 ℚ).hom ≫ sl2AdjointIso.hom ≫
         (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι =
-      ProjectiveGeneralLinear.conjugationMap 2 ℚ :=
-  (congrArg _ (Category.assoc _ _ _)).trans ((Iso.hom_inv_id_assoc _ _).trans
-    (ProjectiveGeneralLinear.generalLinearCenterQuotientIso_hom_comp 2 ℚ))
+      ProjectiveGeneralLinear.conjugationMap 2 ℚ := by
+  rw [sl2AdjointIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc]
+  exact ProjectiveGeneralLinear.generalLinearCenterQuotientIso_hom_comp 2 ℚ
 
 /-- **The connected Shimura datum on `SL₂`**: the class, under the identity component of
 `PGL₂(ℝ)`, of the composite `S → GL₂ → PGL₂` of the standard homomorphism with the projection. -/

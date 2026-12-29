@@ -292,14 +292,40 @@ theorem centerQuotientIsoOfIsCentral_id :
       (CommHopfAlgCat.isCentralIsogeny_id G.obj).isCentral_kernelHopfIdeal = Iso.refl _ :=
   FiniteTypeCommHopfAlgCat.centerQuotientCongr_id
 
+section comp
+
+variable (hH : reductiveCommHopfAlgProperty k H) (g : L.obj ⟶ H.obj)
+  (hg : Function.Injective g.hom) (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral)
+
 /-- The isomorphisms of adjoint groups induced by central covers respect composition. -/
-theorem centerQuotientIsoOfIsCentral_comp (hH : reductiveCommHopfAlgProperty k H)
-    (g : L.obj ⟶ H.obj) (hg : Function.Injective g.hom)
-    (hker' : (CommHopfAlgCat.kernelHopfIdeal g).IsCentral) :
-    hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
-        (hG.isCentral_kernelHopfIdeal_comp f hker g hker') =
-      hH.centerQuotientIsoOfIsCentral g hg hker' ≪≫ hG.centerQuotientIsoOfIsCentral f hf hker :=
-  FiniteTypeCommHopfAlgCat.centerQuotientCongr_comp f _ _ g _ _
+@[simp]
+theorem centerQuotientIsoOfIsCentral_trans :
+    hH.centerQuotientIsoOfIsCentral g hg hker' ≪≫ hG.centerQuotientIsoOfIsCentral f hf hker =
+      hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
+        (hG.isCentral_kernelHopfIdeal_comp f hker g hker') :=
+  FiniteTypeCommHopfAlgCat.centerQuotientCongr_trans f _ _ g _ _
+
+/-- Composing the isomorphisms of adjoint groups induced by two central covers gives the isomorphism
+induced by the composite. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientIsoOfIsCentral_hom_comp_hom :
+    (hH.centerQuotientIsoOfIsCentral g hg hker').hom ≫
+        (hG.centerQuotientIsoOfIsCentral f hf hker).hom =
+      (hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
+        (hG.isCentral_kernelHopfIdeal_comp f hker g hker')).hom :=
+  congrArg Iso.hom (hG.centerQuotientIsoOfIsCentral_trans f hf hker hH g hg hker')
+
+/-- Composing the inverses of the isomorphisms of adjoint groups induced by two central covers gives
+the inverse of the isomorphism induced by the composite. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientIsoOfIsCentral_inv_comp_inv :
+    (hG.centerQuotientIsoOfIsCentral f hf hker).inv ≫
+        (hH.centerQuotientIsoOfIsCentral g hg hker').inv =
+      (hG.centerQuotientIsoOfIsCentral (g ≫ f) (hf.comp hg)
+        (hG.isCentral_kernelHopfIdeal_comp f hker g hker')).inv :=
+  congrArg Iso.inv (hG.centerQuotientIsoOfIsCentral_trans f hf hker hH g hg hker')
+
+end comp
 
 end centerQuotientIsoOfIsCentral
 

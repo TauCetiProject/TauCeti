@@ -307,8 +307,8 @@ theorem centralCoverEquiv_comp (g : G''.obj.obj ⟶ G'.obj.obj) (hg : Function.I
         (G.property.reductive.isCentral_kernelHopfIdeal_comp f hker g hker') =
       (centralCoverEquiv f hf hker).trans (centralCoverEquiv g hg hker') := by
   simp only [centralCoverEquiv_eq_adjointCongr, ← adjointCongr_trans]
-  exact congrArg adjointCongr (G.property.reductive.centerQuotientIsoOfIsCentral_comp f hf hker
-    G'.property.reductive g hg hker')
+  exact congrArg adjointCongr (G.property.reductive.centerQuotientIsoOfIsCentral_trans f hf hker
+    G'.property.reductive g hg hker').symm
 
 end centralCoverEquiv
 

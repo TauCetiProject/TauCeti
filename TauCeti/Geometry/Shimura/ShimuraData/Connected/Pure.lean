@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Derived.Semisimple
 public import TauCeti.Geometry.Shimura.ShimuraData.CenterQuotient
 public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Basic
+import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
 # Connected Shimura data and pure Shimura data
@@ -15,7 +16,8 @@ public import TauCeti.Geometry.Shimura.ShimuraData.Connected.Basic
 Let `(G, X)` be a pure Shimura datum and `h` a member of `X`. The composite of `h` with
 `G → G^ad` satisfies SV1–SV3, and the derived group `G_der` has the same adjoint group as `G`. So
 `h` determines a connected Shimura datum on `G_der`, whose class is the `G^ad(ℝ)⁺`-conjugacy class
-of `S → G_ℝ → G^ad_ℝ`. It does not change when `h` is conjugated by `G(ℝ)⁺`. The same construction
+of `S → G_ℝ → G^ad_ℝ`. It does not change when `h` is conjugated by an element of `G(ℝ)` with image
+in `G^ad(ℝ)⁺`, for instance by an element of `G(ℝ)⁺`. The same construction
 applies to every semisimple group with a chosen isomorphism of its adjoint group with `G^ad`.
 
 Conversely, a connected Shimura datum on `G` gives a pure Shimura datum on `G^ad`, by enlarging the
@@ -84,17 +86,29 @@ theorem toConnected_X (h : D.Point) :
         CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) :=
   ConnectedDatum.ofHom_X _ _
 
-/-- The connected Shimura datum of a member of `X` is unchanged under conjugation by the identity
-component of `G(ℝ)`. -/
+/-- The connected Shimura datum of a member of `X` is unchanged under conjugation by the real points
+of `G` whose image in `G^ad(ℝ)` lies in the identity component `G^ad(ℝ)⁺`. -/
 theorem toConnected_smul
     {g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)}
-    (hg : g ∈ Subgroup.connectedComponentOfOne _) (h : D.Point) :
+    (hg : BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι).hom g ∈
+      Subgroup.connectedComponentOfOne _) (h : D.Point) :
     D.toConnected e (g • h) = D.toConnected e h := by
   refine ConnectedDatum.ext ?_
-  simp only [toConnected_X, ← ShimuraData.ConnectedConjugacyClass.map_ofHom]
+  rw [toConnected_X, toConnected_X,
+    ← ShimuraData.ConnectedConjugacyClass.map_ofHom (CommHopfAlgCat.baseChangeMap e.hom),
+    ← ShimuraData.ConnectedConjugacyClass.map_ofHom (CommHopfAlgCat.baseChangeMap e.hom)]
   -- The action on the members of a class is by definition the action on homomorphisms.
-  exact congrArg _ (congrArg _
-    (ShimuraData.ConnectedConjugacyClass.ofHom_eq_ofHom_iff.mpr ⟨g, hg, rfl⟩))
+  exact congrArg _ (ShimuraData.ConnectedConjugacyClass.ofHom_eq_ofHom_iff.mpr
+    ⟨_, hg, (CommHopfAlgCat.Hom.comp_smul _ g h.val).symm⟩)
+
+/-- The connected Shimura datum of a member of `X` is unchanged under conjugation by the identity
+component of `G(ℝ)`. -/
+theorem toConnected_smul_of_mem_connectedComponentOfOne
+    {g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)}
+    (hg : g ∈ Subgroup.connectedComponentOfOne _) (h : D.Point) :
+    D.toConnected e (g • h) = D.toConnected e h :=
+  D.toConnected_smul e (Subgroup.map_connectedComponentOfOne_le
+    (BialgHom.continuous_mapDomain _) (Subgroup.mem_map_of_mem _ hg)) h
 
 /-- Transport of the connected Shimura datum of a member of a pure Shimura datum. -/
 @[simp]
@@ -125,6 +139,15 @@ group of the derived group with `G^ad`. -/
 theorem toConnectedDerived_eq_toConnected (h : D.Point) :
     D.toConnectedDerived h = D.toConnected D.G.property.centerQuotientDerivedIso.symm h :=
   (rfl)
+
+/-- The class of the connected Shimura datum on the derived group is the class of the composite of
+`h` with the projection to `G^ad`, read in the adjoint group of the derived group. -/
+@[simp]
+theorem toConnectedDerived_X (h : D.Point) :
+    (D.toConnectedDerived h).X = ShimuraData.ConnectedConjugacyClass.ofHom
+      (CommHopfAlgCat.baseChangeMap D.G.property.centerQuotientDerivedIso.inv ≫
+        CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val) := by
+  rw [toConnectedDerived_eq_toConnected, toConnected_X, Iso.symm_hom]
 
 end PureDatum
 

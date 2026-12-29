@@ -88,12 +88,34 @@ theorem centerQuotientIsoOfIsIsogeny_id :
     centerQuotientIsoOfIsIsogeny (𝟙 G.obj) (CommHopfAlgCat.isIsogeny_id G.obj) hG = Iso.refl _ :=
   centerQuotientCongr_id
 
-/-- The comparisons of center quotients respect composition of isogenies. -/
-theorem centerQuotientIsoOfIsIsogeny_comp (g : L.obj ⟶ H.obj) (hg : CommHopfAlgCat.IsIsogeny g) :
-    centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG =
-      centerQuotientIsoOfIsIsogeny g hg (.of_injective (f.hom : H.obj →ₐ[k] G.obj) hf.injective hG) ≪≫
-        centerQuotientIsoOfIsIsogeny f hf hG :=
-  centerQuotientCongr_comp f _ _ g _ _
+section comp
+
+variable (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (g : L.obj ⟶ H.obj)
+  (hg : CommHopfAlgCat.IsIsogeny g)
+
+/-- Composing the comparisons of center quotients gives the comparison for the composite isogeny. -/
+@[simp]
+theorem centerQuotientIsoOfIsIsogeny_trans :
+    centerQuotientIsoOfIsIsogeny g hg hH ≪≫ centerQuotientIsoOfIsIsogeny f hf hG =
+      centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG :=
+  centerQuotientCongr_trans f _ _ g _ _
+
+/-- Composing the forward coordinate morphisms gives the comparison for the composite isogeny. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientIsoOfIsIsogeny_hom_comp_hom :
+    (centerQuotientIsoOfIsIsogeny g hg hH).hom ≫ (centerQuotientIsoOfIsIsogeny f hf hG).hom =
+      (centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG).hom :=
+  congrArg Iso.hom (centerQuotientIsoOfIsIsogeny_trans f hf hG hH g hg)
+
+/-- Composing the inverse coordinate morphisms gives the inverse comparison for the composite
+isogeny. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientIsoOfIsIsogeny_inv_comp_inv :
+    (centerQuotientIsoOfIsIsogeny f hf hG).inv ≫ (centerQuotientIsoOfIsIsogeny g hg hH).inv =
+      (centerQuotientIsoOfIsIsogeny (g ≫ f) (hg.comp hf) hG).inv :=
+  congrArg Iso.inv (centerQuotientIsoOfIsIsogeny_trans f hf hG hH g hg)
+
+end comp
 
 end centerQuotientIsoOfIsIsogeny
 

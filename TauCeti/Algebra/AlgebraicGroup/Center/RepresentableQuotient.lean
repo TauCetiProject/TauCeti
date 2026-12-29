@@ -349,11 +349,30 @@ theorem kernelHopfIdeal_centerQuotientι_comp_comp :
     ← K.kernelHopfIdeal_centerQuotientι_eq, ← CommHopfAlgCat.kernelHopfIdeal_comp, hker]
 
 /-- The isomorphisms of center quotients induced by homomorphisms respect composition. -/
-theorem centerQuotientCongr_comp :
-    centerQuotientCongr (g ≫ f) (faithfullyFlat_centerQuotientι_comp_comp f hf g hg)
-        (kernelHopfIdeal_centerQuotientι_comp_comp f hker g hker') =
-      centerQuotientCongr g hg hker' ≪≫ centerQuotientCongr f hf hker :=
-  Iso.ext (centerQuotientCongr_hom_unique _ _ _ (by simp)).symm
+@[simp]
+theorem centerQuotientCongr_trans :
+    centerQuotientCongr g hg hker' ≪≫ centerQuotientCongr f hf hker =
+      centerQuotientCongr (g ≫ f) (faithfullyFlat_centerQuotientι_comp_comp f hf g hg)
+        (kernelHopfIdeal_centerQuotientι_comp_comp f hker g hker') :=
+  Iso.ext (centerQuotientCongr_hom_unique _ _ _ (by simp))
+
+/-- Composing the isomorphisms of center quotients induced by two homomorphisms gives the
+isomorphism induced by the composite. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientCongr_hom_comp_hom :
+    (centerQuotientCongr g hg hker').hom ≫ (centerQuotientCongr f hf hker).hom =
+      (centerQuotientCongr (g ≫ f) (faithfullyFlat_centerQuotientι_comp_comp f hf g hg)
+        (kernelHopfIdeal_centerQuotientι_comp_comp f hker g hker')).hom :=
+  congrArg Iso.hom (centerQuotientCongr_trans f hf hker g hg hker')
+
+/-- Composing the inverses of the isomorphisms of center quotients induced by two homomorphisms
+gives the inverse of the isomorphism induced by the composite. -/
+@[reassoc (attr := simp)]
+theorem centerQuotientCongr_inv_comp_inv :
+    (centerQuotientCongr f hf hker).inv ≫ (centerQuotientCongr g hg hker').inv =
+      (centerQuotientCongr (g ≫ f) (faithfullyFlat_centerQuotientι_comp_comp f hf g hg)
+        (kernelHopfIdeal_centerQuotientι_comp_comp f hker g hker')).inv :=
+  congrArg Iso.inv (centerQuotientCongr_trans f hf hker g hg hker')
 
 end comp
 
