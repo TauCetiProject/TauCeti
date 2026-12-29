@@ -26,7 +26,8 @@ finite limits (`TauCeti.CategoryTheory.Action.Smooth.Limits`).
 * `Action.SmoothSet.mem_jointlySurjectivePretopology_iff` and
   `Action.SmoothSet.ofArrows_mem_jointlySurjectivePretopology_iff`: a presieve or a family covers
   exactly when the images of its maps exhaust the target.
-* `Action.SmoothSet.orbitCover`: the inclusions of the orbits cover each smooth set.
+* `Action.SmoothSet.ofArrows_orbitι_mem_jointlySurjectivePretopology`:
+  the inclusions of the orbits cover each smooth set.
 * `Action.SmoothSet.singleton_mem_jointlySurjectivePretopology_iff`: the singleton criterion.
 * `Action.SmoothSet.mem_toGrothendieck_jointlySurjectivePretopology_iff` and
   `Action.SmoothSet.ofArrows_mem_toGrothendieck_jointlySurjectivePretopology_iff`: the same for a
@@ -84,7 +85,7 @@ theorem ofArrows_mem_jointlySurjectivePretopology_iff {ι : Type*} {Y : ι → S
   Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff _
 
 /-- The orbit inclusions cover a smooth set. -/
-theorem orbitCover (Z : SmoothSet G) :
+theorem ofArrows_orbitι_mem_jointlySurjectivePretopology (Z : SmoothSet G) :
     Presieve.ofArrows (smoothOrbit Z) (orbitι Z) ∈ jointlySurjectivePretopology G Z := by
   apply ofArrows_mem_jointlySurjectivePretopology_iff.mpr
   intro z

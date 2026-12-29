@@ -117,7 +117,7 @@ theorem smoothSet_mem_range_map_op_iff_of_transitive
         by rw [← hc, _root_.map_smul, mul_smul, mul_smul, smul_inv_smul, hb]⟩
     -- Separatedness turns agreement on the orbit cover into equality on Z.
     apply ((Presieve.isSheaf_pretopology (jointlySurjectivePretopology G)).mp
-      hF _ (orbitCover Z)).isSeparatedFor.ext
+      hF _ (ofArrows_orbitι_mem_jointlySurjectivePretopology Z)).isSeparatedFor.ext
     rintro _ _ ⟨z⟩
     exact agree z
 

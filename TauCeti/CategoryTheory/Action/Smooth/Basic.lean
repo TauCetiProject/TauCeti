@@ -27,6 +27,7 @@ orbit of a smooth `G`-set is finite.
 * `OpenSubgroup.isSmooth_ofMulAction_quotient`: the cosets of an open subgroup form a smooth set.
 * `Action.isSmooth.orbit`: each orbit in a smooth set is smooth.
 * `Action.SmoothSet.smoothOrbit` and `Action.SmoothSet.orbitι`: an orbit and its inclusion.
+* `Action.SmoothSet.smoothOrbitEquiv`: the orbit carrier equivalence respects the action.
 * `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
 -/
 
@@ -116,18 +117,29 @@ theorem orbitι_apply (z : Z.obj.V) (w : (smoothOrbit Z z).obj.V) :
   exact (Action.Hom.ofMulActionHom_hom_apply (TauCeti.MulAction.orbitInclusion G z) w).trans
     (TauCeti.MulAction.orbitInclusion_apply G z w)
 
+/-- The orbit carrier equivalence preserves the action. -/
+@[simp]
+theorem smoothOrbitEquiv_smul (z : Z.obj.V) (g : G) (w : (smoothOrbit Z z).obj.V) :
+    smoothOrbitEquiv Z z (g • w) = g • smoothOrbitEquiv Z z w := by
+  apply Subtype.ext
+  simpa only [Action.Hom.toMulActionHom_apply, orbitι_apply, MulAction.orbit.coe_smul] using
+    _root_.map_smul (orbitι Z z).hom.toMulActionHom g w
+
+/-- The inverse orbit carrier equivalence preserves the action. -/
+@[simp]
+theorem smoothOrbitEquiv_symm_smul (z : Z.obj.V) (g : G) (w : MulAction.orbit G z) :
+    (smoothOrbitEquiv Z z).symm (g • w) = g • (smoothOrbitEquiv Z z).symm w := by
+  apply (smoothOrbitEquiv Z z).injective
+  rw [Equiv.apply_symm_apply, smoothOrbitEquiv_smul, Equiv.apply_symm_apply]
+
 /-- The orbit inclusion has image exactly the orbit of the chosen point. -/
 @[simp]
 theorem range_orbitι (z : Z.obj.V) :
     Set.range (orbitι Z z).hom.toMulActionHom = MulAction.orbit G z := by
-  ext x
-  constructor
-  · rintro ⟨w, rfl⟩
-    rw [Action.Hom.toMulActionHom_apply, orbitι_apply]
-    exact (smoothOrbitEquiv Z z w).property
-  · intro hx
-    refine ⟨(smoothOrbitEquiv Z z).symm ⟨x, hx⟩, ?_⟩
-    rw [Action.Hom.toMulActionHom_apply, orbitι_apply, Equiv.apply_symm_apply]
+  have h : ⇑(orbitι Z z).hom.toMulActionHom = Subtype.val ∘ smoothOrbitEquiv Z z := by
+    funext w
+    rw [Action.Hom.toMulActionHom_apply, orbitι_apply, Function.comp_apply]
+  rw [h, EquivLike.range_comp, Subtype.range_val]
 
 end SmoothSet
 
