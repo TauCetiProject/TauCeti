@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.Torsion.CyclicPower.AutCount
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Data.Multiset.Fintype
+import TauCeti.RingTheory.AdjoinRoot.Card
 
 /-!
 # Product formulas for primary centralizer orders
@@ -60,8 +61,8 @@ theorem centralizerCount_eq_prod [Finite F] (f : MonicIrreducible F)
     PrincipalIdealRing.isMaximal_of_irreducible f.property.2
   have := f.property.1.finite_quotient
   have : Finite (F[X] ⧸ Ideal.span {f.val}) := Module.finite_of_finite F
-  have hQ : Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree := by
-    rw [Module.natCard_eq_pow_finrank (K := F), finrank_quotient_span_eq_natDegree]
+  have hQ : Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree :=
+    AdjoinRoot.natCard_eq_pow_natDegree_of_monic f.property.1
   have hcol := fun k : ℕ ↦ μ.2.parts.card_filter_univ_coe (k < ·)
   rw [f.centralizerCount_eq_natCard_linearEquiv_pi μ _ (Multiset.map_univ_coe _)]
   rw [natCard_linearEquiv_pi_quotient_span_singleton_pow
@@ -82,9 +83,8 @@ theorem centralizerCount_eq_pow_mul_prod_qPochhammer (f : MonicIrreducible F)
           ((Nat.card F : K) ^ f.val.natDegree)⁻¹ (μ.2.parts.count i) := by
   have : (Ideal.span {f.val}).IsMaximal :=
     PrincipalIdealRing.isMaximal_of_irreducible f.property.2
-  have := f.property.1.finite_quotient
-  have hQ : Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree := by
-    rw [Module.natCard_eq_pow_finrank (K := F), finrank_quotient_span_eq_natDegree]
+  have hQ : Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree :=
+    AdjoinRoot.natCard_eq_pow_natDegree_of_monic f.property.1
   have hcol := fun k : ℕ ↦ μ.2.parts.card_filter_univ_coe (k < ·)
   rw [f.centralizerCount_eq_natCard_linearEquiv_pi μ _ (Multiset.map_univ_coe _)]
   rw [natCard_linearEquiv_pi_quotient_span_singleton_pow_eq_pow_mul_prod_qPochhammer

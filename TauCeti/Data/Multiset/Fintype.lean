@@ -57,6 +57,7 @@ variable {α : Type*} [DecidableEq α] {m : Multiset α}
 
 /-- Filtering the finite type of occurrences by a predicate on values counts the elements
 of the filtered multiset with multiplicity. -/
+@[simp]
 theorem card_filter_univ_coe (s : Multiset α) (p : α → Prop) [DecidablePred p] :
     (Finset.univ.filter fun x : s ↦ p (x : α)).card = (s.filter p).card := by
   conv_rhs => rw [← map_univ_coe s, filter_map, card_map]
