@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.RingTheory.MvPolynomial.FlatnessVector
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Taylor
 public import TauCeti.RingTheory.MvPolynomial.SecondFundamentalForm
-import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.CrossProduct
-import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
@@ -178,29 +178,32 @@ theorem two_smul_asymptoticForm_two (P : MvPolynomial (Fin 3) R) (i : Fin 3) :
     asymptoticCoeff_comm P (i.succAbove 1) (i.succAbove 0)]
   ring
 
-/-- The value of the asymptotic form of order `s` at a point `p` and at `α` is the value at `p` of
-the Taylor form of order `s` in the direction `α₀ (eⱼ ⨯₃ ∇P(p)) + α₁ (eₖ ⨯₃ ∇P(p))`. -/
+/-- The value of the asymptotic form of order `s` at `α`, with the coefficients mapped by a ring
+homomorphism `f`, is the value of the Taylor form of order `s` in the direction
+`α₀ (eⱼ ⨯₃ f(∇P)) + α₁ (eₖ ⨯₃ f(∇P))`. For `f = eval p` this is the value at the point `p`. -/
 @[simp]
-theorem eval₂_asymptoticForm (P : MvPolynomial (Fin 3) R) (i : Fin 3) (s : ℕ) (p : Fin 3 → R)
-    (α : Fin 2 → R) :
-    eval₂ (eval p) α (asymptoticForm P i s) =
-      eval₂ (eval p) (∑ a, α a • (Pi.single (i.succAbove a) 1 ⨯₃ (eval p ∘ polyGradient P)))
+theorem eval₂_asymptoticForm {S : Type*} [CommRing S] (f : MvPolynomial (Fin 3) R →+* S)
+    (P : MvPolynomial (Fin 3) R) (i : Fin 3) (s : ℕ) (α : Fin 2 → S) :
+    eval₂ f α (asymptoticForm P i s) =
+      eval₂ f (∑ a, α a • (Pi.single (i.succAbove a) 1 ⨯₃ (f ∘ polyGradient P)))
         (taylorForm P s) := by
   have h (a : Fin 2) (m : Fin 3) :
-      eval p ((Pi.single (i.succAbove a) 1 ⨯₃ polyGradient P) m) =
-        (Pi.single (i.succAbove a) 1 ⨯₃ (eval p ∘ polyGradient P)) m := by
+      f ((Pi.single (i.succAbove a) 1 ⨯₃ polyGradient P) m) =
+        (Pi.single (i.succAbove a) 1 ⨯₃ (f ∘ polyGradient P)) m := by
     rw [← RingHom.map_single_cross, Function.comp_apply]
   rw [asymptoticForm_def, ← coe_eval₂Hom, map_aeval, algebraMap_eq, eval₂Hom_comp_C, coe_eval₂Hom]
   congr 1
   ext1 m
   simp [h, Finset.sum_apply, mul_comm]
 
-/-- The value of a coefficient of the second fundamental form at a point `p` is given by the same
-formula in the values at `p` of the gradient and the Hessian matrix. -/
-theorem eval_asymptoticCoeff (P : MvPolynomial (Fin 3) R) (m n : Fin 3) (p : Fin 3 → R) :
-    eval p (asymptoticCoeff P m n) =
-      (Pi.single m 1 ⨯₃ (eval p ∘ polyGradient P)) ⬝ᵥ
-        (hessian pderiv P).map (eval p) *ᵥ (Pi.single n 1 ⨯₃ (eval p ∘ polyGradient P)) := by
+/-- The image of a coefficient of the second fundamental form under a ring homomorphism `f`, such as
+the evaluation at a point, is given by the same formula in the images under `f` of the gradient and
+the Hessian matrix. -/
+theorem map_asymptoticCoeff {S : Type*} [CommRing S] (f : MvPolynomial (Fin 3) R →+* S)
+    (P : MvPolynomial (Fin 3) R) (m n : Fin 3) :
+    f (asymptoticCoeff P m n) =
+      (Pi.single m 1 ⨯₃ (f ∘ polyGradient P)) ⬝ᵥ
+        (hessian pderiv P).map f *ᵥ (Pi.single n 1 ⨯₃ (f ∘ polyGradient P)) := by
   rw [asymptoticCoeff_def, RingHom.map_dotProduct, ← RingHom.map_single_cross,
     ← RingHom.map_single_cross]
   congr 1
@@ -234,19 +237,14 @@ and `H` the Hessian matrix of `P`: up to the factor `-Nᵢ²`, it does not depen
 theorem asymptoticDiscriminant_eq_neg_mul (P : MvPolynomial (Fin 3) R) (i : Fin 3) :
     asymptoticDiscriminant P i =
       -(pderiv i P ^ 2 * (polyGradient P ⬝ᵥ (hessian pderiv P).adjugate *ᵥ polyGradient P)) := by
-  have h (a b : Fin 3) : hessian pderiv P a b = hessian pderiv P b a :=
-    (isSymm_hessian_pderiv P).apply b a
-  have h₁ := h 1 0
-  have h₂ := h 2 0
-  have h₃ := h 2 1
-  rw [asymptoticDiscriminant_def, ← polyGradient_apply]
+  have h : (Pi.single (i.succAbove 0) 1 ⬝ᵥ Pi.single (i.succAbove 1) 1 ⨯₃ polyGradient P) ^ 2 =
+      pderiv i P ^ 2 := by
+    rw [single_one_dotProduct, ← polyGradient_apply]
+    fin_cases i <;> simp [cross_apply, Fin.succAbove]
+  rw [asymptoticDiscriminant_def, sq]
+  nth_rw 2 [asymptoticCoeff_comm]
+  rw [← h, ← cross_dotProduct_mulVec_cross_mul_sub_mul, neg_sub]
   simp only [asymptoticCoeff_def]
-  generalize polyGradient P = N at *
-  generalize hessian pderiv P = H at *
-  fin_cases i <;>
-  · simp [cross_apply, dotProduct, mulVec, Fin.sum_univ_three, adjugate_fin_three, h₁, h₂, h₃,
-      Fin.succAbove]
-    ring
 
 /-- If a nonzero constant vector `u` is orthogonal to the gradient of `P`, as for a cylinder in the
 direction `u`, then every asymptotic discriminant of `P` vanishes. -/
@@ -317,9 +315,9 @@ theorem radical_secondFundamentalForm_eq_bot_iff [NeZero (2 : K)]
     rw [QuadraticForm.polarDiscr_fin_two, h₀, h₁, h₀₁, discrim, asymptoticDiscriminant_def, map_sub,
       map_mul, map_pow]
     ring
-  rw [← QuadraticMap.nondegenerate_iff_radical_eq_bot, ← QuadraticMap.nondegenerate_polar_iff,
-    LinearMap.nondegenerate_iff_det_ne_zero b, ← LinearMap.BilinForm.toMatrix_eq_toMatrix₂,
-    ← QuadraticForm.polarDiscr_def, hdet, neg_ne_zero, mul_ne_zero_iff_left]
+  rw [← QuadraticMap.nondegenerate_iff_radical_eq_bot, ← QuadraticMap.nondegenerate_polar_iff]
+  refine (LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).trans ?_
+  rw [← QuadraticForm.polarDiscr_def, hdet, neg_ne_zero, mul_ne_zero_iff_left]
   exact mul_ne_zero two_ne_zero two_ne_zero
 
 /-- At a point `p` where the component `i` of the gradient is nonzero, the asymptotic vectors are
