@@ -103,17 +103,20 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
   rw [isArithFrobeniusLift_def.1 hσ, ← frobenius_eq_galAction] at hτj
   let _ : Algebra 𝒪[K] Ω := (ι.comp (algebraMap 𝒪[K] (AlgebraicClosure K))).toAlgebra
   let _ : Algebra 𝒪[Breve K] Ω := (j.comp (algebraMap 𝒪[Breve K] (Breve K))).toAlgebra
-  have hι (x : 𝒪[K]) : algebraMap 𝒪[K] Ω x = ι (algebraMap 𝒪[K] (AlgebraicClosure K) x) := rfl
+  have hι (x : 𝒪[K]) : algebraMap 𝒪[K] Ω x = ι (algebraMap 𝒪[K] (AlgebraicClosure K) x) := by
+    rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
   have hj' (x : 𝒪[Breve K]) : algebraMap 𝒪[Breve K] Ω x = j x := by
     rw [RingHom.algebraMap_toAlgebra, RingHom.comp_apply, Algebra.algebraMap_ofSubsemiring_apply]
+  -- `j` and `ι` agree on `K`, because they agree on the maximal unramified extension
+  have hK (a : K) : j (algebraMap K (Breve K) a) = ι (algebraMap K (AlgebraicClosure K) a) := by
+    rw [IsScalarTower.algebraMap_apply K (Unramified K) (AlgebraicClosure K),
+      IntermediateField.algebraMap_apply, ← hj, ← coe_toAlgHom, AlgHom.commutes]
   have : IsScalarTower 𝒪[K] 𝒪[Breve K] Ω := .of_algebraMap_eq fun x ↦ by
-    rw [hι, hj', ← Algebra.algebraMap_ofSubsemiring_apply, algebraMap_algebraMap_integer_breve,
-      IsScalarTower.algebraMap_apply 𝒪[K] K (AlgebraicClosure K),
-      IsScalarTower.algebraMap_apply K (Unramified K) (AlgebraicClosure K),
-      IntermediateField.algebraMap_apply, ← hj, ← coe_toAlgHom, AlgHom.commutes,
-      Algebra.algebraMap_ofSubsemiring_apply]
+    rw [hι, hj', ← Algebra.algebraMap_ofSubsemiring_apply, algebraMap_algebraMap_integer_breve, hK,
+      IsScalarTower.algebraMap_apply 𝒪[K] K, Algebra.algebraMap_ofSubsemiring_apply]
   have hτ (x : 𝒪[K]) : τ (algebraMap 𝒪[K] Ω x) = algebraMap 𝒪[K] Ω x := by
     rw [hι, hτι, IsScalarTower.algebraMap_apply 𝒪[K] K (AlgebraicClosure K)]
+    -- `rw` cannot use this lemma: `σ` is an element of `Gal(AlgebraicClosure K/K)` only by unfolding
     exact congrArg ι (AlgEquiv.commutes (A₁ := AlgebraicClosure K) σ _)
   -- `ι` as a homomorphism of `𝒪[K]`-algebras; it has the same underlying function
   let ι' : AlgebraicClosure K →ₐ[𝒪[K]] Ω := { ι with commutes' := fun x ↦ (hι x).symm }

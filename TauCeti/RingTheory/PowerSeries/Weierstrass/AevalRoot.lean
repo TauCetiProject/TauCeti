@@ -161,7 +161,7 @@ theorem map_aevalRoot_of_comp_eq {A' B' : Type*} [CommRing A'] [CommRing B'] [Al
   have h : σA.comp (H.aevalRoot hs) = ε := H.algHom_ext
     (by simp [PowerSeries.algHom_coe_eq_aeval, hs, aeval_algHom_apply])
     (by simp [σA, ε])
-  exact DFunLike.congr_fun h ψ
+  simpa [σA, ε] using DFunLike.congr_fun h ψ
 
 /-- An `A`-algebra homomorphism `ψ : B →ₐ[A] C` commutes with evaluation at a root of `g`: the
 image of the value of `φ` at `s` is the value of `φ` at the root `ψ s`. -/
