@@ -29,9 +29,10 @@ from `Q(u)` exactly when `Q(u)` and `u³` are coprime.
 
 ## Main results
 
-* `AdjoinRoot.of_mul_root_C_mul_X_sub_C`: the root satisfies `p Z = r`.
-* `AdjoinRoot.isUnit_of_C_mul_X_sub_C_iff_isCoprime`: `p` is a unit in `A[Z] / (p Z - r)` exactly
-  when `p` and `r` are coprime.
+* `AdjoinRoot.of_mul_add_mul_root_eq_one_of_mul_add_mul_eq_one`: a Bézout relation
+  `s p + t r = 1` makes `s + t Z` the inverse of `p` in `A[Z] / (p Z - r)`.
+* `AdjoinRoot.isUnit_of_self_iff_isCoprime`: `p` is a unit in `A[Z] / (p Z - r)` exactly when `p`
+  and `r` are coprime.
 * `AdjoinRoot.awayEquivOfIsCoprime_symm_invSelf`: the isomorphism sends `1 / p` to `s + t Z` for
   any Bézout relation `s p + t r = 1`.
 * `AdjoinRoot.isLocalization_away_of_isCoprime`: for coprime `p` and `r`, `A[Z] / (p Z - r)` is
@@ -46,20 +47,11 @@ open Polynomial
 
 namespace AdjoinRoot
 
-variable {A : Type*} [CommRing A] (p r : A)
-
-/-- **The root of `p Z - r` solves `p Z = r`.** -/
-@[simp]
-theorem of_mul_root_C_mul_X_sub_C :
-    of (C p * X - C r) p * root (C p * X - C r) = of (C p * X - C r) r := by
-  have h := mk_self (f := C p * X - C r)
-  rwa [map_sub, map_mul, mk_C, mk_X, mk_C, sub_eq_zero] at h
-
-variable {p r}
+variable {A : Type*} [CommRing A] {p r : A}
 
 /-- **A Bézout relation `s p + t r = 1` makes `s + t Z` the inverse of `p` in
 `A[Z] / (p Z - r)`.** -/
-theorem of_mul_add_of_mul_root_eq_one {s t : A} (h : s * p + t * r = 1) :
+theorem of_mul_add_mul_root_eq_one_of_mul_add_mul_eq_one {s t : A} (h : s * p + t * r = 1) :
     of (C p * X - C r) p * (of _ s + of _ t * root (C p * X - C r)) = 1 := by
   have h' := congrArg (of (C p * X - C r)) h
   simp only [map_add, map_mul, map_one] at h'
@@ -68,9 +60,9 @@ theorem of_mul_add_of_mul_root_eq_one {s t : A} (h : s * p + t * r = 1) :
 /-- **`p` becomes a unit in `A[Z] / (p Z - r)` exactly when `p` and `r` are coprime.** For
 instance `p` stays a non-unit when `r = 0` and `p` is not a unit of `A`. -/
 @[simp]
-theorem isUnit_of_C_mul_X_sub_C_iff_isCoprime :
+theorem isUnit_of_self_iff_isCoprime :
     IsUnit (of (C p * X - C r) p) ↔ IsCoprime p r := by
-  rw [of, RingHom.comp_apply, isUnit_mk_iff_isCoprime]
+  rw [← mk_C, isUnit_mk_iff_isCoprime]
   refine ⟨fun ⟨u, v, h⟩ ↦ ⟨v.eval 0, -u.eval 0, ?_⟩, fun ⟨s, t, h⟩ ↦ ⟨-C t, C s + C t * X, ?_⟩⟩
   · have h' := congrArg (eval 0) h
     simp only [eval_add, eval_mul, eval_sub, eval_C, eval_X, mul_zero, zero_sub, eval_one] at h'
@@ -90,10 +82,10 @@ def awayEquivOfIsCoprime (h : IsCoprime p r) :
       linear_combination
         algebraMap A _ r * IsLocalization.Away.mul_invSelf (S := Localization.Away p) p))
     (IsLocalization.Away.liftAlgHom p (f := Algebra.ofId A _)
-      (isUnit_of_C_mul_X_sub_C_iff_isCoprime.mpr h))
+      (isUnit_of_self_iff_isCoprime.mpr h))
     ((IsLocalization.algHom_subsingleton (Submonoid.powers p)).elim _ _)
     (algHom_ext <| by
-      have hp := isUnit_of_C_mul_X_sub_C_iff_isCoprime.mpr h
+      have hp := isUnit_of_self_iff_isCoprime.mpr h
       refine hp.mul_left_cancel ?_
       have hinv := congrArg (IsLocalization.Away.liftAlgHom p (f := Algebra.ofId A _) hp)
         (IsLocalization.Away.mul_invSelf (S := Localization.Away p) p)
@@ -125,9 +117,9 @@ Bézout relation `s p + t r = 1`. -/
 theorem awayEquivOfIsCoprime_symm_invSelf {s t : A} (hst : s * p + t * r = 1) :
     (awayEquivOfIsCoprime h).symm (IsLocalization.Away.invSelf p) =
       of _ s + of _ t * root (C p * X - C r) := by
-  have hp : IsUnit (of (C p * X - C r) p) := isUnit_of_C_mul_X_sub_C_iff_isCoprime.mpr h
+  have hp : IsUnit (of (C p * X - C r) p) := isUnit_of_self_iff_isCoprime.mpr h
   refine hp.mul_left_cancel ?_
-  rw [of_mul_add_of_mul_root_eq_one hst, ← algebraMap_eq, ← (awayEquivOfIsCoprime h).symm.commutes,
-    ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+  rw [of_mul_add_mul_root_eq_one_of_mul_add_mul_eq_one hst, ← algebraMap_eq,
+    ← (awayEquivOfIsCoprime h).symm.commutes, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
 
 end AdjoinRoot
