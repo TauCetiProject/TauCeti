@@ -45,32 +45,30 @@ namespace TauCeti
 
 variable {s : Set ℝ} {t₀ T c : ℝ}
 
-/-- A Ricci flow whose scale has at least reciprocal growth near a finite endpoint
+/-- Divergence of the clock along any nontrivial filter supported on the time domain
 gives a volume-normalized Ricci flow for all forward times. -/
 theorem IsRicciFlowOn.isVolumeNormalizedRicciFlowOn_Ici_volumeNormalizedFamily
     {g₀ : Metric} {g : ℝ → Metric}
     (hg : IsRicciFlowOn g s) (hs : IsOpen s) (hconv : Convex ℝ s)
-    (ht₀ : t₀ ∈ s) (hT : s ∈ 𝓝[<] T) (hc : 0 < c)
-    (hle : ∀ᶠ t in 𝓝[<] T, c / (T - t) ≤ g₀.volumeNormalizationScale (g t)) :
+    (ht₀ : t₀ ∈ s) {l : Filter ℝ} [NeBot l] (hl : s ∈ l)
+    (hτ : Tendsto (g₀.volumeNormalizedTime g t₀) l atTop) :
     IsVolumeNormalizedRicciFlowOn (g₀.volumeNormalizedFamily g t₀ s) (Ici 0) := by
   have h := hg.isSmoothMetricFamilyOn
-  have hτ := h.tendsto_volumeNormalizedTime_atTop hs hconv ht₀ hT hc hle
   refine (hg.isVolumeNormalizedRicciFlowOn_volumeNormalizedFamily hs hconv ht₀ g₀).mono ?_
   simpa only [volumeNormalizedTime_self] using
-    hconv.isPreconnected.intermediate_value_Ici ht₀ (le_principal_iff.mpr hT)
+    hconv.isPreconnected.intermediate_value_Ici ht₀ (le_principal_iff.mpr hl)
       (h.contDiffOn_volumeNormalizedTime hs).continuousOn hτ
 
-/-- In original time the inverse scale differentiates to minus twice the normalized
-mean scalar curvature divided by dimension. -/
-theorem IsRicciFlowOn.hasDerivAt_inv_volumeNormalizationScale
-    {g : ℝ → Metric}
-    (hg : IsRicciFlowOn g s) (g₀ : Metric) {t : ℝ} (ht : t ∈ interior s) :
-    HasDerivAt (fun q ↦ (g₀.volumeNormalizationScale (g q))⁻¹)
-      (-(2 / dim) * (g₀.volumeNormalizedMetric (g t)).averageScalarCurvature) t := by
-  have hpos := g₀.volumeNormalizationScale_pos (g t)
-  rw [averageScalarCurvature_volumeNormalizedMetric]
-  convert (hg.hasDerivAt_volumeNormalizationScale g₀ ht).inv hpos.ne' using 1
-  field_simp
+/-- A Ricci flow whose scale has at least reciprocal growth near a finite endpoint
+gives a volume-normalized Ricci flow for all forward times. -/
+theorem IsRicciFlowOn.isVolumeNormalizedRicciFlowOn_Ici_volumeNormalizedFamily_of_div_sub_le
+    {g₀ : Metric} {g : ℝ → Metric}
+    (hg : IsRicciFlowOn g s) (hs : IsOpen s) (hconv : Convex ℝ s)
+    (ht₀ : t₀ ∈ s) (hT : s ∈ 𝓝[<] T) (hc : 0 < c)
+    (hle : ∀ᶠ t in 𝓝[<] T, c / (T - t) ≤ g₀.volumeNormalizationScale (g t)) :
+    IsVolumeNormalizedRicciFlowOn (g₀.volumeNormalizedFamily g t₀ s) (Ici 0) :=
+  hg.isVolumeNormalizedRicciFlowOn_Ici_volumeNormalizedFamily hs hconv ht₀ hT
+    (hg.isSmoothMetricFamilyOn.tendsto_volumeNormalizedTime_atTop hs hconv ht₀ hT hc hle)
 
 /-- At a finite endpoint where the scale diverges, a limiting normalized mean
 scalar curvature determines the leading coefficient of the inverse scale. -/
@@ -87,19 +85,21 @@ theorem IsRicciFlowOn.tendsto_inv_volumeNormalizationScale_div_sub
     (fun t ht ↦ hg.hasDerivAt_inv_volumeNormalizationScale g₀
       (interior_maximal has isOpen_Ioo ht))
     (fun t _ ↦ (hasDerivAt_id' t).const_sub T) (by simp) ha.inv_tendsto_atTop ?_ ?_
-  · simpa using (tendsto_const_nhds (x := T)).sub
-      (tendsto_id.mono_right (nhdsWithin_le_nhds (a := T) (s := Iio T)))
+  · simp only [Tendsto, Filter.map_subLeft_nhdsLT, sub_self]
+    exact nhdsWithin_le_nhds
   · simpa only [div_neg, div_one, neg_mul, neg_neg] using hr.const_mul (2 / dim)
 
 omit [Nonempty M] in
-/-- If the normalized mean tends to `n(n-1)κ` and a normalized metric coefficient
+/-- In dimension `n > 1`, assume the clock and scale both diverge at `T`.
+If the normalized mean tends to `n(n-1)κ` and a normalized metric coefficient
 converges to `L`, then rescaling the original metric by `1 / (2(n-1)(T-t))`
 gives limiting coefficient `κL`. Both input limits are in normalized time. -/
 theorem IsRicciFlowOn.tendsto_inner_div_remainingTime
     {g₀ : Metric} {g : ℝ → Metric}
     (hg : IsRicciFlowOn g s) (hs : IsOpen s) (hconv : Convex ℝ s)
-    (ht₀ : t₀ ∈ s) (hT : s ∈ 𝓝[<] T) (hc : 0 < c)
-    (hle : ∀ᶠ t in 𝓝[<] T, c / (T - t) ≤ g₀.volumeNormalizationScale (g t))
+    (ht₀ : t₀ ∈ s) (hT : s ∈ 𝓝[<] T)
+    (hτ : Tendsto (g₀.volumeNormalizedTime g t₀) (𝓝[<] T) atTop)
+    (ha : Tendsto (fun t ↦ g₀.volumeNormalizationScale (g t)) (𝓝[<] T) atTop)
     (hn : 1 < Module.finrank ℝ E) {κ L : ℝ}
     (hr : Tendsto (fun τ ↦ (g₀.volumeNormalizedFamily g t₀ s τ).averageScalarCurvature)
       atTop (𝓝 (dim * (dim - 1) * κ)))
@@ -110,11 +110,6 @@ theorem IsRicciFlowOn.tendsto_inner_div_remainingTime
       (𝓝[<] T) (𝓝 (κ * L)) := by
   let : Nonempty M := ⟨x⟩
   have h := hg.isSmoothMetricFamilyOn
-  have hτ := h.tendsto_volumeNormalizedTime_atTop hs hconv ht₀ hT hc hle
-  have ha : Tendsto (fun t ↦ g₀.volumeNormalizationScale (g t)) (𝓝[<] T) atTop := by
-    refine tendsto_atTop_mono' _ hle ?_
-    simpa only [pow_one, div_eq_mul_inv] using
-      ((tendsto_inv_pow_sub_nhdsLT_iff (a := T)).mpr one_ne_zero).const_mul_atTop hc
   have heq : ∀ᶠ t in 𝓝[<] T,
       g₀.volumeNormalizedFamily g t₀ s (g₀.volumeNormalizedTime g t₀ t) =
         g₀.volumeNormalizedMetric (g t) := by
@@ -135,5 +130,31 @@ theorem IsRicciFlowOn.tendsto_inner_div_remainingTime
   have hpos := g₀.volumeNormalizationScale_pos (g t)
   have ht' : 0 < T - t := sub_pos.mpr ht
   field_simp
+
+omit [Nonempty M] in
+/-- In dimension `n > 1`, assume the scale eventually dominates `c / (T - t)` for `c > 0`.
+If the normalized mean tends to `n(n-1)κ` and a normalized metric coefficient
+converges to `L`, then rescaling the original metric by `1 / (2(n-1)(T-t))`
+gives limiting coefficient `κL`. Both input limits are in normalized time. -/
+theorem IsRicciFlowOn.tendsto_inner_div_remainingTime_of_div_sub_le
+    {g₀ : Metric} {g : ℝ → Metric}
+    (hg : IsRicciFlowOn g s) (hs : IsOpen s) (hconv : Convex ℝ s)
+    (ht₀ : t₀ ∈ s) (hT : s ∈ 𝓝[<] T) (hc : 0 < c)
+    (hle : ∀ᶠ t in 𝓝[<] T, c / (T - t) ≤ g₀.volumeNormalizationScale (g t))
+    (hn : 1 < Module.finrank ℝ E) {κ L : ℝ}
+    (hr : Tendsto (fun τ ↦ (g₀.volumeNormalizedFamily g t₀ s τ).averageScalarCurvature)
+      atTop (𝓝 (dim * (dim - 1) * κ)))
+    {x : M} {u v : TangentSpace I x}
+    (hL : Tendsto (fun τ ↦ (g₀.volumeNormalizedFamily g t₀ s τ).inner x u v)
+      atTop (𝓝 L)) :
+    Tendsto (fun t ↦ (g t).inner x u v / (2 * (dim - 1) * (T - t)))
+      (𝓝[<] T) (𝓝 (κ * L)) := by
+  let : Nonempty M := ⟨x⟩
+  have hτ := hg.isSmoothMetricFamilyOn.tendsto_volumeNormalizedTime_atTop hs hconv ht₀ hT hc hle
+  have ha : Tendsto (fun t ↦ g₀.volumeNormalizationScale (g t)) (𝓝[<] T) atTop := by
+    refine tendsto_atTop_mono' _ hle ?_
+    simpa only [pow_one, div_eq_mul_inv] using
+      ((tendsto_inv_pow_sub_nhdsLT_iff (a := T)).mpr one_ne_zero).const_mul_atTop hc
+  exact hg.tendsto_inner_div_remainingTime hs hconv ht₀ hT hτ ha hn hr hL
 
 end TauCeti

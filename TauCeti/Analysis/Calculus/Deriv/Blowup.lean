@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 
 /-!
 # Divergence from a reciprocal derivative bound
@@ -36,19 +36,12 @@ theorem tendsto_atTop_of_div_sub_le_deriv {f f' : ℝ → ℝ} {T c : ℝ} (hc :
     have hl := ((hasDerivAt_id' t).const_sub T).log (sub_pos.mpr ht.2).ne'
     simpa only [F, neg_mul, one_mul, mul_neg, sub_eq_add_neg, div_eq_mul_inv] using
       (h ht).1.fun_add (hl.const_mul c)
-  have hm : MonotoneOn F (Ioo a T) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ioo a T)
-    · exact fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt
-    · exact fun t ht ↦ (hd t (interior_subset ht)).differentiableAt.differentiableWithinAt
-    · intro t ht
-      rw [(hd t (interior_subset ht)).deriv]
-      exact sub_nonneg.mpr (h (interior_subset ht)).2
+  have hm : MonotoneOn F (Ioo a T) :=
+    monotoneOn_of_hasDerivAt_nonneg (convex_Ioo a T) hd
+      (fun t ht ↦ sub_nonneg.mpr (h (interior_subset ht)).2)
   obtain ⟨b, hab, hb⟩ := exists_between ha
   have hzero : Tendsto (fun t ↦ T - t) (𝓝[<] T) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
-    · simpa using (tendsto_const_nhds (x := T)).sub
-        (tendsto_id.mono_right (nhdsWithin_le_nhds (a := T) (s := Iio T)))
-    · filter_upwards [self_mem_nhdsWithin] with t ht using sub_pos.mpr ht
+    simp only [Tendsto, Filter.map_subLeft_nhdsLT, sub_self, le_refl]
   have hlog := (Real.tendsto_log_nhdsGT_zero.comp hzero).const_mul_atBot hc
   refine tendsto_atTop_mono' _ ?_ (tendsto_atTop_add_const_left _ (F b)
     (tendsto_neg_atTop_iff.mpr hlog))

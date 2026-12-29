@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normalization.Family
 import TauCeti.Analysis.Calculus.Deriv.Blowup
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Endpoint behaviour of the volume-normalized clock
@@ -55,16 +56,7 @@ theorem IsSmoothMetricFamilyOn.tendsto_volumeNormalizedTimeInv
     (ht₀ : t₀ ∈ s) (hT : s ∈ 𝓝[<] T)
     (hτ : Tendsto (g₀.volumeNormalizedTime g t₀) (𝓝[<] T) atTop) :
     Tendsto (g₀.volumeNormalizedTimeInv g t₀ s) atTop (𝓝[<] T) := by
-  intro u hu
-  obtain ⟨a, ha, hau⟩ := mem_nhdsLT_iff_exists_Ioo_subset.mp (inter_mem hT hu)
-  obtain ⟨b, hab, hb⟩ := exists_between ha
-  have hcont := hg.contDiffOn_volumeNormalizedTime (g₀ := g₀) (t₀ := t₀) hs
-  have him := (convex_Ioo a T).isPreconnected.intermediate_value_Ici
-    (show b ∈ Ioo a T from ⟨hab, hb⟩) (le_principal_iff.mpr (Ioo_mem_nhdsLT ha))
-    (hcont.continuousOn.mono (hau.trans inter_subset_left)) hτ
-  refine mem_map.mpr (mem_of_superset (Ici_mem_atTop _) (him.trans ?_))
-  rintro _ ⟨t, ht, rfl⟩
-  rw [mem_preimage, hg.volumeNormalizedTimeInv_volumeNormalizedTime hs hconv ht₀ (hau ht).1]
-  exact (hau ht).2
+  exact (hg.contDiffOn_volumeNormalizedTime hs).continuousOn.tendsto_nhdsLT_of_leftInvOn
+    (fun _ ht ↦ hg.volumeNormalizedTimeInv_volumeNormalizedTime hs hconv ht₀ ht) hT hτ
 
 end TauCeti
