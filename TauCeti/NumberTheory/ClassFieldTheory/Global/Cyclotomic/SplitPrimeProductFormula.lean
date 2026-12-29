@@ -49,7 +49,7 @@ local notation "Ω" => AlgebraicClosure ℚ
 /-- **The product formula over `ℚ(μ_M)` at a split prime.** Let `q ≡ 1 mod M` be a prime, `φ` an
 arithmetic Frobenius element at a place `𝔅` of `Ω` above `q`, and `φ' u` automorphisms over
 `ℚ(μ)` restricting to `(s u)⁻¹ φ (s u)`, with `s u` acting on `μ_M` by `u`. Let `χ` be a locally
-constant character of `Gal(Ω/ℚ(μ))` and `y ∈ ℚ(μ)`, nonzero. Suppose that `χ` is trivial at every
+constant character of `Gal(Ω/ℚ(μ))` and `y ∈ ℚ(μ)`. Suppose that `χ` is trivial at every
 element acting as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0` and on the
 inertia groups above `q`, and at every other place of `Ω` trivial on the decomposition group, or on
 the inertia group with `y` a unit there. If `k u` is the order of `s u y` at `𝔅`, then
@@ -60,7 +60,7 @@ theorem unramifiedProductFormula_adjoin_of_modEq_one {M : ℕ} [NeZero M] {μ : 
     (hφ : 𝔅.IsFrob Gal(Ω/ℚ) q φ) {s : (ZMod M)ˣ → Gal(Ω/ℚ)}
     (hs : ∀ u, localModularCyclotomicCharacter ℚ M (s u) = u) {φ' : (ZMod M)ˣ → Ω ≃ₐ[ℚ⟮μ⟯] Ω}
     (hφ' : ∀ u, (φ' u).restrictScalars ℚ = (s u)⁻¹ * φ * s u) {V : Type*} [AddCommGroup V]
-    (χ : (Ω ≃ₐ[ℚ⟮μ⟯] Ω) →* Multiplicative V) (hχ : IsLocallyConstant χ) {y : ℚ⟮μ⟯} (hy : y ≠ 0)
+    (χ : (Ω ≃ₐ[ℚ⟮μ⟯] Ω) →* Multiplicative V) (hχ : IsLocallyConstant χ) {y : ℚ⟮μ⟯}
     (hreal : ∀ g : Ω ≃ₐ[ℚ⟮μ⟯] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) →
       (σ (y : Ω)).re < 0 → χ g = 1)
     (hI : ∀ B : ValuationSubring Ω, B.valuation (q : Ω) < 1 →
@@ -73,8 +73,10 @@ theorem unramifiedProductFormula_adjoin_of_modEq_one {M : ℕ} [NeZero M] {μ : 
   have : IsCyclotomicExtension {M} ℚ ℚ⟮μ⟯ := hμ.intermediateField_adjoin_isCyclotomicExtension ℚ
   have : NumberField ℚ⟮μ⟯ := IsCyclotomicExtension.numberField {M} ℚ _
   have : Fact q.Prime := ⟨hq⟩
-  have hsinv : ∀ u, localModularCyclotomicCharacter ℚ M ((s u)⁻¹ : Gal(Ω/ℚ)) = u⁻¹ := fun u ↦ by
-    rw [localModularCyclotomicCharacter_inv, hs]
+  -- `y` is nonzero, as its conjugates have the valuation of a power of `q`
+  have hy : y ≠ 0 := fun h ↦ zpow_ne_zero (k 1)
+    (𝔅.valuation.ne_zero_iff.mpr (Nat.cast_ne_zero.mpr hq.ne_zero)) (by simp [← hk 1, h])
+  have hsinv u : localModularCyclotomicCharacter ℚ M ((s u)⁻¹ : Gal(Ω/ℚ)) = u⁻¹ := by simp [hs]
   -- the places `w u` of `ℚ(μ)` below `(s u)⁻¹ • 𝔅` are distinct, with residue fields of order `q`
   have hAq : ∀ u, ((s u)⁻¹ • 𝔅).valuation (q : Ω) < 1 := fun u ↦
     isAboveLevel_iff.mp ((isAboveLevel_smul_iff _).mpr (isAboveLevel_iff.mpr h𝔅))
@@ -106,7 +108,7 @@ theorem unramifiedProductFormula_adjoin_of_modEq_one {M : ℕ} [NeZero M] {μ : 
     · exact (hoff B (hB.ne_top_of_ne_bot (FaithfulSMul.algebraMap_injective _ _) v.ne_bot)
         hqB).imp_right fun h ↦
           ⟨h.1, (ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff B hB y).mp h.2⟩
-  have key := unramifiedProductFormula w (fun u ↦ (s u)⁻¹ • 𝔅) φ' χ hy hχ hreal hwinj hw
+  have key := unramifiedProductFormula w (fun u ↦ (s u)⁻¹ • 𝔅) φ' χ hχ hreal hwinj hw
     (fun u ↦ hI _ (hAq u)) hFrob hplaces
   -- the orders of `y` at the places `w u`
   refine Eq.trans (Finset.sum_congr rfl fun u _ ↦ ?_) key
@@ -116,7 +118,6 @@ theorem unramifiedProductFormula_adjoin_of_modEq_one {M : ℕ} [NeZero M] {μ : 
   have h := (ValuationSubring.valuation_pointwise_smul_smul_eq_iff 𝔅 (s u)⁻¹
     (a := s u • (y : Ω)) (b := (q : Ω) ^ k u)).mpr (by rw [AlgEquiv.smul_def, hk, map_zpow₀])
   rw [inv_smul_smul] at h
-  rw [IntermediateField.algebraMap_apply, map_natCast]
-  simpa only [AlgEquiv.smul_def, map_zpow₀, map_natCast] using h
+  simpa only [IntermediateField.algebraMap_apply, AlgEquiv.smul_def, map_zpow₀, map_natCast] using h
 
 end TauCeti.GaloisRep

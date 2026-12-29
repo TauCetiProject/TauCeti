@@ -14,7 +14,7 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.NumberTheory.Cyclotomic.Inertia
 import TauCeti.NumberTheory.Cyclotomic.Place.Decomposition
-import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.AboveLevel
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above.Level
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.CyclotomicInertia
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
@@ -31,7 +31,7 @@ constant cocycle for `Υ⁻¹` with values in an `O`-module, vanishing on the in
 with trivial cyclotomic character that fix `μ_N`.
 
 Let `Z` be killed by `m`, let `q ≡ 1 mod N m` be a prime, `φ` an arithmetic Frobenius at a place
-`𝔅` above `q`, `a ≡ 1 mod N` prime to `l`, and `y ∈ Ωˣ` fixed by `Gal(Ω/ℚ(μ_{N m}))`, a unit away
+`𝔅` above `q`, `a ≡ 1 mod N` prime to `l`, and `y ∈ Ω` fixed by `Gal(Ω/ℚ(μ_{N m}))`, a unit away
 from `l` and `q` at every place where `Z` does not vanish on the decomposition group. The
 reciprocity law (`TauCeti.GaloisRep.sum_mul_smul_apply_eq_zero`) says that
 
@@ -293,7 +293,7 @@ for `Υ⁻¹`, `Υ = cycᵉ ψ` (`TauCeti.GaloisRep.cyclotomicPowDirichlet`), va
 fixing `μ_N` of the inertia groups at the places not above `l` and of the local sets
 `TauCeti.GaloisRep.cyclotomicKerAbove` above `l`, and killed by `m`. Let `q ≡ 1 mod N m` be a
 prime, `φ` an arithmetic Frobenius element at a place `𝔅` of `Ω` above `q`, `a ≡ 1 mod N` prime
-to `l`, and `y ∈ Ωˣ` fixed by `Gal(Ω/ℚ(μ_{N m}))` such that at every place `B` of `Ω` prime to
+to `l`, and `y ∈ Ω` fixed by `Gal(Ω/ℚ(μ_{N m}))` such that at every place `B` of `Ω` prime to
 `l q`, either `Z` vanishes on the decomposition group or `y` is a unit. For elements `s u` acting
 on `μ_{N m}` by the units `u` mod `N m` and `k u = ord_𝔅 (s u y)`,
 `(∑_u k_u uᵉ ψ(u)) · 2 (aᵉ - 1) · Z(φ) = 0`. -/
@@ -305,7 +305,7 @@ theorem sum_mul_smul_apply_eq_zero {R : Set (Gal(Ω/ℚ) →₀ O)} {Z : Gal(Ω/
     (hm : ∀ g, m • Z g = 0) {q : ℕ} (hq : q.Prime) (hqm : q ≡ 1 [MOD N * m])
     {𝔅 : ValuationSubring Ω} (h𝔅 : 𝔅.valuation (q : Ω) < 1) {φ : Gal(Ω/ℚ)}
     (hφ : 𝔅.IsFrob Gal(Ω/ℚ) q φ) {a : ℕ} (ha : a ≡ 1 [MOD N]) (hal : ¬ l ∣ a) {y : Ω}
-    (hy0 : y ≠ 0) (hy : ∀ g : Gal(Ω/ℚ), χ (N * m) g = 1 → g y = y)
+    (hy : ∀ g : Gal(Ω/ℚ), χ (N * m) g = 1 → g y = y)
     (hoff : ∀ B : ValuationSubring Ω, B.valuation (l : Ω) = 1 → B.valuation (q : Ω) = 1 →
       (∀ g ∈ B.decompositionGroup Gal(Ω/ℚ), Z g = 0) ∨ B.valuation y = 1)
     (s : (ZMod (N * m))ˣ → Gal(Ω/ℚ)) (hs : ∀ u, χ (N * m) (s u) = u) (k : (ZMod (N * m))ˣ → ℤ)
@@ -336,7 +336,6 @@ theorem sum_mul_smul_apply_eq_zero {R : Set (Gal(Ω/ℚ) →₀ O)} {Z : Gal(Ω/
       inv_mul_cancel])
   have key := unramifiedProductFormula_adjoin_of_modEq_one hμ hq hqm h𝔅 hφ hs hφ' χ' hχloc
     (y := ⟨y, (mem_adjoin_iff_forall_localModularCyclotomicCharacter_eq_one hμ).mpr hy⟩)
-    (fun h ↦ hy0 (by simpa using congrArg (algebraMap ℚ⟮μ⟯ Ω) h))
     (fun g σ hσ _ ↦ hreal g σ hσ) hI hplaces hk
   -- evaluate: `χ'(φ' u) = 2 (aᵉ - 1) Υ(s u) Z(φ) = 2 (aᵉ - 1) uᵉ ψ(u) Z(φ)`
   simp only [hχ', hφ', toAdd_ofAdd,

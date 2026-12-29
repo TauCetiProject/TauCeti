@@ -148,7 +148,7 @@ open ClassFieldTheory
 /-- **The product formula on valuations.** Let `L` be a number field, `Ω` an algebraic closure of
 `L` and `χ` a locally constant character of `Gal(Ω/L)` with values in an abelian group. Let `w i`
 be distinct places of `L`, with places `A i` of `Ω` above them, at which `χ` is unramified, and
-arithmetic Frobenius elements `φ i` at `A i`. Let `y ∈ L`, nonzero. Suppose that `χ` is trivial at
+arithmetic Frobenius elements `φ i` at `A i`. Let `y ∈ L`. Suppose that `χ` is trivial at
 every element acting as complex conjugation for an embedding `σ : Ω → ℂ` with `σ y < 0` (automatic
 for `L` totally complex, `AlgEquiv.not_forall_apply_eq_conj_of_isTotallyComplex`, or `y` totally
 positive), and that at every other finite place `χ` is trivial on the decomposition group, or on
@@ -156,7 +156,7 @@ the inertia group with `y` a unit there. Then `∑ i, ord_{w i}(y) • χ (φ i)
 theorem unramifiedProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField L] [Field Ω]
     [Algebra L Ω] [Normal L Ω] [IsAlgClosed Ω] {ι : Type*} [Fintype ι]
     (w : ι → HeightOneSpectrum (𝓞 L)) (A : ι → ValuationSubring Ω) (φ : ι → Ω ≃ₐ[L] Ω)
-    {M : Type*} [AddCommGroup M] (χ : (Ω ≃ₐ[L] Ω) →* Multiplicative M) {y : L} (hy : y ≠ 0)
+    {M : Type*} [AddCommGroup M] (χ : (Ω ≃ₐ[L] Ω) →* Multiplicative M) {y : L}
     (hχ : IsLocallyConstant χ)
     (hreal : ∀ g : Ω ≃ₐ[L] Ω, ∀ σ : Ω →+* ℂ, (∀ x, σ (g x) = conj (σ x)) →
       (σ (algebraMap L Ω y)).re < 0 → χ g = 1)
@@ -167,6 +167,8 @@ theorem unramifiedProductFormula {L : Type} {Ω : Type*} [Field L] [NumberField 
       B.LiesOver v → (∀ g ∈ B.decompositionGroup (Ω ≃ₐ[L] Ω), χ g = 1) ∨
         ((∀ g ∈ B.inertiaGroup (Ω ≃ₐ[L] Ω), χ g = 1) ∧ v.valuation L y = 1)) :
     ∑ i, ((w i).valuation L).ord y • (χ (φ i)).toAdd = 0 := by
+  rcases eq_or_ne y 0 with rfl | hy
+  · simp [Valuation.ord_zero]
   have h := prod_eq_one_of_lift_finiteIdeleArtinMap_eq χ hχ hw (Units.mk0 y hy) hreal hoff
     (c := fun i ↦ χ (φ i) ^ (-((w i).valuation L).ord y)) fun χc ψ hχc i ↦ by
       rw [← hχc]

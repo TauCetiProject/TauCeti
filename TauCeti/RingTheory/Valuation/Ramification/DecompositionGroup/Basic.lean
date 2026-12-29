@@ -246,15 +246,6 @@ theorem IsFrob.pow {Γ : Type*} [Group Γ] [MulSemiringAction Γ Ω] {A : Valuat
     rw [pow_succ, pow_succ]
     exact ValuationSubring.IsFrob.mul Γ A ih hσ
 
-/-- Restricting the scalars of a field automorphism does not change its action on valuation
-subrings. -/
-@[simp]
-theorem restrictScalars_smul {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra S Ω]
-    [Algebra R Ω] [IsScalarTower R S Ω] (σ : Ω ≃ₐ[S] Ω) (B : ValuationSubring Ω) :
-    σ.restrictScalars R • B = σ • B := by
-  ext x
-  simp only [mem_smul_pointwise_iff_exists, AlgEquiv.smul_def, AlgEquiv.restrictScalars_apply]
-
 /-- A field automorphism lies in the decomposition group of `A` exactly when its restriction of
 scalars does. This is not tagged `simp`, as `simp` proves it from `mem_decompositionGroup_iff` and
 `restrictScalars_smul`. -/
