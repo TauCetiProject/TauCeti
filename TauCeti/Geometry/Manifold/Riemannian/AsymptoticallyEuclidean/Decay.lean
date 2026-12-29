@@ -20,6 +20,9 @@ their first derivatives like `‖x‖ ^ (-t - 1)` and their second derivatives l
 `‖x‖ ^ (-t - 2)`. In the language of `TauCeti.IsSymbolAtInfinity` they are symbols of order
 `-t` and regularity `2` at infinity
 (`TauCeti.IsAsymptoticallyEuclideanEnd.isSymbolAtInfinity_pullbackMetricCoeff_sub_one`).
+Conversely, a smooth injective map with invertible differential whose coefficients decay in this way
+is an end on the exterior of every sufficiently large ball
+(`TauCeti.IsAsymptoticallyEuclideanEnd.eventually_of_isSymbolAtInfinity`).
 In particular, for `t > 0`, `g_ij → δ_ij` and `∂g_ij = o(‖x‖⁻¹)` as `‖x‖ → ∞`
 (`TauCeti.IsAsymptoticallyEuclideanEnd.tendsto_pullbackMetricCoeff` and
 `TauCeti.IsAsymptoticallyEuclideanEnd.isLittleO_fderiv_pullbackMetricCoeff`).
@@ -95,6 +98,53 @@ theorem isSymbolAtInfinity_pullbackMetricCoeff_sub_one (h : IsAsymptoticallyEucl
     have hx0 : 0 < ‖x‖ := h.radius_pos.trans (by simpa using hx)
     rw [Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _)]
     exact hC k hk i j x hx
+
+/-- **Ends from the decay of the metric coefficients.** Let `φ` be smooth and injective with
+invertible differential on the exterior of a ball, and suppose that the entries `g_ij - δ_ij` of its
+pulled-back metric coefficients are symbols of order `-t` and regularity `2` at infinity. Then `φ`,
+on the exterior of every sufficiently large ball, is an asymptotically Euclidean end of order `t`.
+This is the converse of
+`TauCeti.IsAsymptoticallyEuclideanEnd.isSymbolAtInfinity_pullbackMetricCoeff_sub_one`. -/
+theorem eventually_of_isSymbolAtInfinity (hn : 0 < n)
+    (hφ : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I ∞ φ (closedBall 0 R)ᶜ)
+    (hinj : InjOn φ (closedBall 0 R)ᶜ)
+    (hinv : ∀ x ∈ (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ,
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ x).IsInvertible)
+    (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ (pullbackMetricCoeff I φ x - 1) i j) :
+    ∀ᶠ r in atTop, IsAsymptoticallyEuclideanEnd I t r φ := by
+  -- One constant bounds the finitely many derivatives of order at most two near infinity.
+  have hO (p : Fin 3 × Fin n × Fin n) := ((hg p.2.1 p.2.2).isBigO_iteratedFDeriv
+    (j := p.1) (by omega)).exists_nonneg
+  choose C hC0 hC using hO
+  have hbound : ∀ᶠ x in cobounded (EuclideanSpace ℝ (Fin n)), ∀ p : Fin 3 × Fin n × Fin n,
+      ‖iteratedFDeriv ℝ (p.1 : ℕ) (fun y ↦ (pullbackMetricCoeff I φ y - 1) p.2.1 p.2.2) x‖ ≤
+        C p * ‖‖x‖ ^ (-t - (p.1 : ℕ))‖ := eventually_all.2 fun p ↦ (hC p).bound
+  have hC2 : ∀ᶠ x in cobounded (EuclideanSpace ℝ (Fin n)), ∀ i j,
+      ContDiffAt ℝ 2 (fun y ↦ (pullbackMetricCoeff I φ y - 1) i j) x :=
+    eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ (hg i j).eventually_contDiffAt
+  obtain ⟨R₁, -, hR₁⟩ := (hasBasis_cobounded_compl_closedBall
+    (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1 (hbound.and hC2)
+  filter_upwards [eventually_ge_atTop R, eventually_ge_atTop R₁, eventually_gt_atTop 0]
+    with r hr hr₁ hr0
+  have hsub : (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ ⊆ (closedBall 0 R)ᶜ :=
+    compl_subset_compl.2 (closedBall_subset_closedBall hr)
+  have hsub₁ : (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ ⊆ (closedBall 0 R₁)ᶜ :=
+    compl_subset_compl.2 (closedBall_subset_closedBall hr₁)
+  refine
+    { radius_pos := hr0
+      dim_pos := hn
+      contMDiffOn := hφ.mono hsub
+      injOn := hinj.mono hsub
+      isInvertible_mfderiv := fun x hx ↦ hinv x (hsub hx)
+      contDiffOn_pullbackMetricCoeff := fun i j x hx ↦ ?_
+      exists_norm_iteratedFDeriv_le := ⟨∑ p, C p, fun k hk i j x hx ↦ ?_⟩ }
+  · simpa [Matrix.sub_apply] using
+      (((hR₁ (hsub₁ hx)).2 i j).add (contDiffAt_const (c := (1 : Matrix (Fin n) (Fin n) ℝ) i j))
+        ).contDiffWithinAt
+  · refine ((hR₁ (hsub₁ hx)).1 (⟨k, by omega⟩, i, j)).trans ?_
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
+    exact mul_le_mul_of_nonneg_right (Finset.single_le_sum (fun p _ ↦ hC0 p) (Finset.mem_univ _))
+      (Real.rpow_nonneg (norm_nonneg x) _)
 
 /-- The metric coefficients of an end of positive order tend to `δ_ij` at infinity, since
 `|g_ij - δ_ij| ≤ C |x| ^ (-t)`. -/
