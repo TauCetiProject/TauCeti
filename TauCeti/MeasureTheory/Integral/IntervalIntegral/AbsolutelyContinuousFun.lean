@@ -88,8 +88,8 @@ where this derivative always exists, for the canonical one.
   of factorial bounds on iterated integrals.
 * `TauCeti.intervalIntegral.intervalIntegrable_mul_add_integral` and
   `TauCeti.intervalIntegral.sq_add_integral_sub_sq`: integrability and integration by parts for
-  the square of a primitive `c + ∫_{t₀}^· f` valued in a normed ring / commutative real normed
-  algebra.
+  the square of a primitive `c + ∫_{t₀}^· f` valued in a normed ring / finite-dimensional
+  commutative real normed algebra.
 * `TauCeti.intervalIntegral.sub_eq_add_integral_sub_of_eq_add_integral`,
   `TauCeti.intervalIntegral.intervalIntegrable_sub_mul_sub_of_eq_add_integral`,
   `TauCeti.intervalIntegral.sub_sq_sub_sub_sq_eq_of_eq_add_integral`,
@@ -315,11 +315,11 @@ end TauCeti
 
 namespace AbsolutelyContinuousOnInterval
 
-variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {f f' g g' : ℝ → A} {a b : ℝ}
 
-/-- **Integration by parts** for absolutely continuous functions valued in a complete real normed
-algebra. The derivatives may be supplied only almost everywhere. -/
+/-- **Integration by parts** for absolutely continuous functions valued in a finite-dimensional
+real normed ring. The derivatives may be supplied only almost everywhere. -/
 theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt
     (hf : AbsolutelyContinuousOnInterval f a b)
     (hg : AbsolutelyContinuousOnInterval g a b)
@@ -360,33 +360,32 @@ theorem integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt_of_integrable {A : Type
   by_cases hA : CompleteSpace A
   swap
   · simp [integral_of_not_completeSpace hA]
-  have hsum : Integrable (fun x ↦ f x * g' x + f' x * g x) := hfg'.add hf'g
+  have hsum : Integrable (fun x ↦ f' x * g x + f x * g' x) := hf'g.add hfg'
   have hsub (a b : ℝ) : f b * g b - f a * g a =
-      ∫ x in a..b, (f x * g' x + f' x * g x) := by
-    rw [intervalIntegral.integral_add hfg'.intervalIntegrable hf'g.intervalIntegrable,
-      (hf a b).integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt (hg a b)
-        (hff'.mono fun _ ht _ ↦ ht) (hgg'.mono fun _ ht _ ↦ ht), sub_add_cancel]
+      ∫ x in a..b, (f' x * g x + f x * g' x) :=
+    (((hf a b).fun_mul' (hg a b)).integral_eq_sub_of_ae_hasDerivAt <|
+      (hff'.and hgg').mono fun _ ⟨ht, hu⟩ _ ↦ ht.mul hu).symm
   have htop : Tendsto (fun b ↦ f b * g b) atTop
-      (𝓝 (f 0 * g 0 + ∫ x in Ioi 0, (f x * g' x + f' x * g x))) := by
+      (𝓝 (f 0 * g 0 + ∫ x in Ioi 0, (f' x * g x + f x * g' x))) := by
     have h := (intervalIntegral_tendsto_integral_Ioi 0 hsum.integrableOn tendsto_id).const_add
       (f 0 * g 0)
     exact h.congr fun b ↦ by simp only [id_eq]; rw [← hsub 0 b, add_sub_cancel]
   have hbot : Tendsto (fun a ↦ f a * g a) atBot
-      (𝓝 (f 0 * g 0 - ∫ x in Iic 0, (f x * g' x + f' x * g x))) := by
+      (𝓝 (f 0 * g 0 - ∫ x in Iic 0, (f' x * g x + f x * g' x))) := by
     have h := (intervalIntegral_tendsto_integral_Iic 0 hsum.integrableOn tendsto_id).const_sub
       (f 0 * g 0)
     exact h.congr fun a ↦ by simp only [id_eq]; rw [← hsub a 0, sub_sub_cancel]
-  have htop0 : f 0 * g 0 + ∫ x in Ioi 0, (f x * g' x + f' x * g x) = 0 :=
+  have htop0 : f 0 * g 0 + ∫ x in Ioi 0, (f' x * g x + f x * g' x) = 0 :=
     IntegrableAtFilter.eq_zero_of_tendsto ⟨Ioi 0, Ioi_mem_atTop 0, hfg.integrableOn⟩
       (fun _ ↦ volume_eq_top_of_mem_atTop) htop
-  have hbot0 : f 0 * g 0 - ∫ x in Iic 0, (f x * g' x + f' x * g x) = 0 :=
+  have hbot0 : f 0 * g 0 - ∫ x in Iic 0, (f' x * g x + f x * g' x) = 0 :=
     IntegrableAtFilter.eq_zero_of_tendsto ⟨Iic 0, Iic_mem_atBot 0, hfg.integrableOn⟩
       (fun _ ↦ volume_eq_top_of_mem_atBot) hbot
-  have htot : ∫ x, (f x * g' x + f' x * g x) = 0 := by
+  have htot : ∫ x, (f' x * g x + f x * g' x) = 0 := by
     rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hsum.integrableOn hsum.integrableOn,
       (sub_eq_zero.1 hbot0).symm, eq_neg_of_add_eq_zero_right htop0, add_neg_cancel]
-  rw [integral_add hfg' hf'g] at htot
-  exact eq_neg_of_add_eq_zero_left htot
+  rw [integral_add hf'g hfg'] at htot
+  exact eq_neg_of_add_eq_zero_right htot
 
 end TauCeti
 
@@ -690,17 +689,15 @@ theorem intervalIntegrable_mul_add_integral {A : Type*} [NormedRing A] [NormedSp
   exact hfab.mul_continuousOn hcont
 
 /-- **Integration by parts for the square of an indefinite integral.** If `f : ℝ → A` is interval
-integrable on `t₀..a` and `t₀..b` with values in a commutative real normed algebra `A`, then
+integrable on `t₀..a` and `t₀..b` with values in a finite-dimensional commutative real normed
+algebra `A`, then
 `(c + ∫ s in t₀..b, f s) ^ 2 - (c + ∫ s in t₀..a, f s) ^ 2 =
   2 * ∫ s in a..b, f s * (c + ∫ u in t₀..s, f u)`. -/
 theorem sq_add_integral_sub_sq {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
-    {f : ℝ → A} (c : A) {t₀ a b : ℝ}
+    [FiniteDimensional ℝ A] {f : ℝ → A} (c : A) {t₀ a b : ℝ}
     (hfa : IntervalIntegrable f volume t₀ a) (hfb : IntervalIntegrable f volume t₀ b) :
     (c + ∫ s in t₀..b, f s) ^ 2 - (c + ∫ s in t₀..a, f s) ^ 2 =
       2 * ∫ s in a..b, f s * (c + ∫ u in t₀..s, f u) := by
-  by_cases hA : CompleteSpace A
-  swap
-  · simp [_root_.intervalIntegral, integral_of_not_completeSpace hA]
   -- Re-center the primitive at `a` using additivity so all derivatives live on `uIcc a b`.
   have hfab : IntervalIntegrable f volume a b := hfa.symm.trans hfb
   let c' : A := c + ∫ u in t₀..a, f u
@@ -753,12 +750,12 @@ theorem intervalIntegrable_sub_mul_sub_of_eq_add_integral {A : Type*} [NormedRin
     (hG₁.trans ((hG₁.symm.trans hG₂).mono_set hsub)) (hX t ht) (hY t ht)]
 
 /-- **Square-difference identity for two integral equations sharing an additive driving term.**
-If `X` and `Y` take values in a commutative real normed algebra `A` and satisfy
+If `X` and `Y` take values in a finite-dimensional commutative real normed algebra `A` and satisfy
 `X t = x + w t + ∫ u in t₀..t, F u` and `Y t = y + w t + ∫ u in t₀..t, G u` for all
 `t ∈ uIcc t₁ t₂`, with `F` and `G` interval integrable on `t₀..t₁` and `t₀..t₂`, then
 `(X t₂ - Y t₂) ^ 2 - (X t₁ - Y t₁) ^ 2 = 2 * ∫ u in t₁..t₂, (F u - G u) * (X u - Y u)`. -/
 theorem sub_sq_sub_sub_sq_eq_of_eq_add_integral {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
-    {x y : A} {w X Y F G : ℝ → A} {t₀ t₁ t₂ : ℝ}
+    [FiniteDimensional ℝ A] {x y : A} {w X Y F G : ℝ → A} {t₀ t₁ t₂ : ℝ}
     (hF₁ : IntervalIntegrable F volume t₀ t₁) (hF₂ : IntervalIntegrable F volume t₀ t₂)
     (hG₁ : IntervalIntegrable G volume t₀ t₁) (hG₂ : IntervalIntegrable G volume t₀ t₂)
     (hX : ∀ t ∈ uIcc t₁ t₂, X t = x + w t + ∫ u in t₀..t, F u)
@@ -776,15 +773,16 @@ theorem sub_sq_sub_sub_sq_eq_of_eq_add_integral {A : Type*} [NormedCommRing A] [
   exact _root_.intervalIntegral.integral_congr fun u hu ↦ by rw [← hsub u hu]
 
 /-- **Sum-of-squares energy identity for two integral equations sharing an additive driving term.**
-If `X` and `Y` take values in `ι → A` for a commutative real normed algebra `A` and satisfy
-`X t i = x i + w t i + ∫ u in t₀..t, F u i` and `Y t i = y i + w t i + ∫ u in t₀..t, G u i` for
-all `t ∈ uIcc t₁ t₂` and `i ∈ s`, with `F · i` and `G · i` interval integrable on `t₀..t₁` and
-`t₀..t₂`, then the change in `∑ i ∈ s, (X t i - Y t i) ^ 2` from `t₁` to `t₂` equals twice the
-integrated drift-difference pairing `∫ u in t₁..t₂, ∑ i ∈ s, (F u i - G u i) * (X u i - Y u i)`.
+If `X` and `Y` take values in `ι → A` for a finite-dimensional commutative real normed algebra `A`
+and satisfy `X t i = x i + w t i + ∫ u in t₀..t, F u i` and
+`Y t i = y i + w t i + ∫ u in t₀..t, G u i` for all `t ∈ uIcc t₁ t₂` and `i ∈ s`, with `F · i`
+and `G · i` interval integrable on `t₀..t₁` and `t₀..t₂`, then the change in
+`∑ i ∈ s, (X t i - Y t i) ^ 2` from `t₁` to `t₂` equals twice the integrated drift-difference
+pairing `∫ u in t₁..t₂, ∑ i ∈ s, (F u i - G u i) * (X u i - Y u i)`.
 No continuity assumption on `X`, `Y`, or `w` is needed because the shared `w` cancels.
 For `A = ℝ`, this is the `ℓ²`-energy identity. -/
 theorem sum_sub_sq_eq_of_eq_add_integral {ι A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
-    (s : Finset ι) {x y : ι → A} {w X Y F G : ℝ → ι → A} {t₀ t₁ t₂ : ℝ}
+    [FiniteDimensional ℝ A] (s : Finset ι) {x y : ι → A} {w X Y F G : ℝ → ι → A} {t₀ t₁ t₂ : ℝ}
     (hF₁ : ∀ i ∈ s, IntervalIntegrable (fun u ↦ F u i) volume t₀ t₁)
     (hF₂ : ∀ i ∈ s, IntervalIntegrable (fun u ↦ F u i) volume t₀ t₂)
     (hG₁ : ∀ i ∈ s, IntervalIntegrable (fun u ↦ G u i) volume t₀ t₁)
