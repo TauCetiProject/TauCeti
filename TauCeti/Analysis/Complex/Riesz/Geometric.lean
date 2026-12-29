@@ -20,9 +20,9 @@ open Complex
 
 namespace TauCeti
 
-/-- Factoring the second difference cancels one denominator against each
-of the two power increments, including at `z = 0` and `z = 1`. -/
-theorem riesz_geometric_factorization {x r : ℝ} (hx : 0 < x) (hr : 0 < r)
+/-- Factor the second difference into the two divided power differences.
+At `z = 0` and `z = 1` both sides vanish by the convention for division by zero. -/
+theorem riesz_geometric_factorization (x : ℝ) {r : ℝ} (hr : 0 < r)
     (z : ℂ) (m : ℕ) :
     let g (y : ℝ) := (m : ℂ) / (z * (1 - z)) * (y : ℂ) ^ z
     g (x * r * r) - (1 + r : ℂ) * g (x * r) + (r : ℂ) * g x =
@@ -34,7 +34,7 @@ theorem riesz_geometric_factorization {x r : ℝ} (hx : 0 < x) (hr : 0 < r)
     simp only [div_eq_mul_inv, mul_inv, inv_neg]
     ring
   simp only [g, hd, div_eq_mul_inv]
-  linear_combination -(m : ℂ) * z⁻¹ * (z - 1)⁻¹ * cpow_geometricSecondDiff_eq_mul hx hr z
+  linear_combination -(m : ℂ) * z⁻¹ * (z - 1)⁻¹ * cpow_geometricSecondDiff_eq_mul x hr z
 
 /-- For `Re z ≤ min 1 σ`, a single term contributes at most
 `32 x^σ m / (T + |Im z|)²` to the norm of the geometric second difference. -/
@@ -51,7 +51,7 @@ theorem norm_riesz_geometric_term_le {x r σ T : ℝ} {z : ℂ} (m : ℕ)
     (by rw [sub_re, one_re]; linarith)
   rw [sub_im, one_im, sub_zero] at h₂
   intro g
-  rw [riesz_geometric_factorization hx₀ hr₀ z m]
+  rw [riesz_geometric_factorization x hr₀ z m]
   simp only [norm_mul, norm_neg, norm_natCast, norm_cpow_eq_rpow_re_of_pos hx₀,
     norm_real, Real.norm_eq_abs, abs_of_pos hr₀]
   calc
