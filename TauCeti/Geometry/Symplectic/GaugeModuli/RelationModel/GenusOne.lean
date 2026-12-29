@@ -102,19 +102,10 @@ theorem isPreconnected_relationSet_genus_one {r : ℕ} {ζ : ℂ} (hζ : IsPrimi
     IsPreconnected (relationSet r ζ 1) := by
   have := isPretransitive_conjAct_relationSet_genus_one hζ
   obtain ⟨x⟩ := nonempty_relationSet_genus_one r ζ hζ
-  convert isPreconnected_range (f := fun u : specialUnitaryGroup (Fin r) ℂ ↦
-    ConjAct.toConjAct u • (x : Fin 1 → specialUnitaryGroup (Fin r) ℂ ×
-      specialUnitaryGroup (Fin r) ℂ)) ?_ using 1
-  · ext y
-    constructor
-    · intro hy
-      obtain ⟨u, hu⟩ := MulAction.exists_smul_eq (ConjAct (specialUnitaryGroup (Fin r) ℂ)) x ⟨y, hy⟩
-      exact ⟨ConjAct.ofConjAct u, congrArg Subtype.val hu⟩
-    · rintro ⟨u, rfl⟩
-      exact conjAct_smul_mem_relationSet _ x.property
-  · refine continuous_pi fun j ↦ ?_
-    simp only [Pi.smul_apply, Prod.smul_def, ConjAct.smul_def, ConjAct.ofConjAct_toConjAct]
-    fun_prop
+  have hs : Function.Surjective fun u : specialUnitaryGroup (Fin r) ℂ ↦ ConjAct.toConjAct u • x :=
+    (MulAction.surjective_smul _ x).comp ConjAct.toConjAct.surjective
+  exact isPreconnected_iff_preconnectedSpace.2
+    (hs.denseRange.preconnectedSpace (continuous_conjAct_smul_relationSet r ζ 1).along_fst)
 
 /-- At genus one, for a primitive `r`-th root of unity `ζ`, `relationModuli r ζ 1` is simply
 connected. -/

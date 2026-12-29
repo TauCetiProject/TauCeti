@@ -184,10 +184,10 @@ private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
     isPreconnected_iff_preconnectedSpace.1 SU2.isPreconnected_setOf_commutatorElement_ne_negOne
   have h11 : ((1, 1) : SU2 × SU2) ∈ U := fun h ↦
     negOne_ne_one (h.symm.trans (commutatorElement_one_left 1))
-  have hZ : PreconnectedSpace {q : (Fin g → SU2 × SU2) × U |
-      commutatorProduct g q.1 = negOne * ⁅q.2.val.1, q.2.val.2⁆⁻¹} := by
-    refine preconnectedSpace_fiberProduct (h := fun u : U ↦ negOne * ⁅u.val.1, u.val.2⁆⁻¹)
-      (u₀ := ⟨(1, 1), h11⟩) (continuous_commutatorProduct g).isProperMap
+  let h (u : U) : SU2 := negOne * ⁅u.val.1, u.val.2⁆⁻¹
+  have hZ : PreconnectedSpace ((commutatorProduct g).Pullback h) := by
+    refine preconnectedSpace_fiberProduct (u₀ := ⟨(1, 1), h11⟩)
+      (continuous_commutatorProduct g).isProperMap
       (continuous_const.mul (hcomm.comp continuous_subtypeVal).inv) (fun x u hxu ↦ ?_) ?_
     · refine (map_nhds_commutatorProduct_of_not_commute
         (exists_not_commute_of_commutatorProduct_ne_one ?_)).ge
@@ -196,10 +196,9 @@ private theorem isPreconnected_relationSet_succ (hg : 1 ≤ g)
     · convert ih using 1
       ext x
       rw [mem_relationSet_neg_one_iff]
-      simp
+      simp [h]
   have hW : IsPreconnected (Y ∩ {q | q.2 ∈ U}) := by
-    convert isPreconnected_range (f := fun q : {q : (Fin g → SU2 × SU2) × U |
-      commutatorProduct g q.1 = negOne * ⁅q.2.val.1, q.2.val.2⁆⁻¹} ↦
+    convert isPreconnected_range (f := fun q : (commutatorProduct g).Pullback h ↦
         ((q.val.1, q.val.2.val) : (Fin g → SU2 × SU2) × (SU2 × SU2))) (by fun_prop) using 1
     ext ⟨x, p⟩
     constructor

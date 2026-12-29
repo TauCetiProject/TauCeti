@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Constructions.Basic
+import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Clopen subsets and preconnected sets
@@ -141,22 +143,9 @@ theorem preconnectedSpace_fiberProduct {X U G : Type*} [TopologicalSpace X]
     {F : X → G} {h : U → G} (hF : IsProperMap F) (hh : Continuous h)
     (hopen : ∀ x u, F x = h u → 𝓝 (F x) ≤ Filter.map F (𝓝 x)) {u₀ : U}
     (h₀ : IsPreconnected (F ⁻¹' {h u₀})) :
-    PreconnectedSpace {q : X × U | F q.1 = h q.2} := by
-  -- The projection to `U` is open and closed; its image of a closed set `K ∩ (X ×_G U)` is the
-  -- preimage of the closed set `(F × id)(K)` under `u ↦ (h u, u)`.
-  have hclosed : IsClosedMap fun q : {q : X × U | F q.1 = h q.2} ↦ q.val.2 := by
-    intro C hC
-    obtain ⟨K, hK, rfl⟩ := isClosed_induced_iff.1 hC
-    convert (hF.universally_closed U K hK).preimage (hh.prodMk continuous_id) using 1
-    ext u
-    constructor
-    · rintro ⟨⟨⟨x, v⟩, hxv⟩, hxK, rfl⟩
-      exact ⟨(x, v), hxK, Prod.ext hxv rfl⟩
-    · rintro ⟨⟨x, v⟩, hxK, hxv⟩
-      obtain ⟨h₁, rfl : v = u⟩ := Prod.ext_iff.1 hxv
-      exact ⟨⟨(x, v), h₁⟩, hxK, rfl⟩
-  refine IsOpenMap.preconnectedSpace_of_isClosedMap
-    (f := fun q : {q : X × U | F q.1 = h q.2} ↦ q.val.2) ?_ hclosed (b := u₀) ?_
+    PreconnectedSpace (F.Pullback h) := by
+  refine IsOpenMap.preconnectedSpace_of_isClosedMap ?_ (hF.pullback_snd hh).isClosedMap
+    (b := u₀) ?_
   · refine IsOpenMap.of_nhds_le ?_
     rintro ⟨⟨x, u⟩, hxu⟩ s hs
     rw [Filter.mem_map, nhds_subtype_eq_comap, Filter.mem_comap] at hs
@@ -165,14 +154,13 @@ theorem preconnectedSpace_fiberProduct {X U G : Type*} [TopologicalSpace X]
     have hFA : F '' A ∈ 𝓝 (h u) := hxu ▸ hopen x u hxu (Filter.image_mem_map hA)
     filter_upwards [hB, hh.continuousAt hFA] with v hvB ⟨y, hyA, hy⟩
     exact hts (a := ⟨(y, v), hy⟩) (hAB ⟨hyA, hvB⟩)
-  · have := isPreconnected_iff_preconnectedSpace.1 h₀
-    convert isPreconnected_range (f := fun x : F ⁻¹' {h u₀} ↦
-      (⟨(x, u₀), x.property⟩ : {q : X × U | F q.1 = h q.2})) (by fun_prop) using 1
-    ext ⟨⟨x, u⟩, hxu⟩
-    constructor
-    · rintro rfl
-      exact ⟨⟨x, hxu⟩, rfl⟩
-    · rintro ⟨y, hy⟩
-      exact (congrArg (fun q ↦ q.val.2) hy).symm
+  · -- The fibre over `u₀` is homeomorphic to `F⁻¹(h u₀)`.
+    have := isPreconnected_iff_preconnectedSpace.1 h₀
+    let e := Function.Pullback.fstPreimageHomeomorph (f := h) (g := F) u₀
+    convert (Homeomorph.pullbackComm F h).isPreconnected_preimage.2
+      (isPreconnected_iff_preconnectedSpace.2
+        (e.symm.surjective.denseRange.preconnectedSpace e.symm.continuous)) using 1
+    ext q
+    simp [Function.Pullback.fst, Function.Pullback.snd]
 
 end TauCeti
