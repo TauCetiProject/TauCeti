@@ -233,7 +233,9 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
   have h𝒮 (i : ℕ) (x) (hx : x ∈ 𝒮 i) := symmetricAlgebra_coact_mem_decomposeTensor (H := H) hx
   -- The graded case applies to the quotient of `Sym V` by the homogeneous core `J` of `ker φ`.
   let J := ((RingHom.ker (φ : SymmetricAlgebra k V →+* A)).homogeneousCore 𝒮).toIdeal
-  have hJ (x) (hx : x ∈ J) := φ.coact_mem_map_includeLeft_homogeneousCore_ker hφ h𝒮 hx
+  have hJ (x) (hx : x ∈ J) :=
+    Ideal.coact_mem_map_includeLeft_homogeneousCore _
+      (fun _ ↦ φ.coact_mem_map_includeLeft_ker hφ) h𝒮 hx
   let := quotient J hJ
   let := GradedAlgebra.gradedAlgebraQuotientPiece 𝒮 J (HomogeneousIdeal.isHomogeneous _)
   have h𝒬 (i : ℕ) (x) := quotient_coact_mem_decomposeTensor h𝒮 J hJ (i := i) (x := x)
@@ -245,7 +247,8 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
       (congrArg (Ideal.Quotient.mk J)
         (SymmetricAlgebra.algebraMap_homogeneousSubmoduleZeroEquiv_apply k V ⟨y, hy⟩))⟩
   -- Its invariants map onto those of `A`, by homogenization with the element `1` of `V`.
-  have hJφ : ∀ x ∈ J, φ x = 0 := Ideal.toIdeal_homogeneousCore_le 𝒮 _
+  have hJφ (x) (hx : x ∈ J) : φ x = 0 := by
+    simpa using Ideal.toIdeal_homogeneousCore_le 𝒮 _ hx
   let ψ := Ideal.Quotient.liftₐ J φ hJφ
   have hψ (x : SymmetricAlgebra k V) : ψ (Ideal.Quotient.mk J x) = φ x := by
     rw [← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
@@ -259,6 +262,6 @@ theorem finiteType_coinvariants [Algebra.FiniteType k A] :
   refine (Set.injOn_iff_map_eq_zero ψ (GradedAlgebra.quotientPiece 𝒮 J i)).2 fun x hx hx0 ↦ ?_
   obtain ⟨y, hy, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒮 J).1 hx
   exact Ideal.Quotient.eq_zero_iff_mem.2
-    (Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hy⟩ ((hψ y).symm.trans hx0))
+    (Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hy⟩ (by simpa [hψ] using hx0))
 
 end TauCeti.Bialgebra.IsGeometricallyReductive

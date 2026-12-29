@@ -9,11 +9,12 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
-import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Graded comodule algebras
@@ -26,12 +27,13 @@ example to keep in mind is the symmetric algebra of a comodule, with its grading
 (`TauCeti.ComoduleAlgebra.symmetricAlgebra_coact_mem_decomposeTensor`).
 
 The homogeneous components of an invariant of `A` are then invariant, and the coaction of the
-quotient of `A` by a homogeneous stable ideal preserves the induced grading. For an equivariant
-algebra map `φ : A → B` that need not be compatible with any grading of `B`, the largest homogeneous
-ideal contained in the kernel of `φ` is stable, and `φ` reflects invariance of the elements of `𝒜 i`
-if it is injective on `𝒜 i`. Hence if `𝒜` is a grading by `ℕ` and `φ` is surjective, is injective on
-each `𝒜 i` and takes the value `1` at an element of degree one, then `φ` maps the invariants of `A`
-onto those of `B`: the proof homogenizes a preimage. The statements on `φ` require `H` to be flat.
+quotient of `A` by a homogeneous stable ideal preserves the induced grading. The largest homogeneous
+ideal contained in a stable ideal, for instance in the kernel of an equivariant algebra map, is
+stable. An equivariant algebra map `φ : A → B`, which need not be compatible with any grading of
+`B`, reflects invariance of the elements of `𝒜 i` if it is injective on `𝒜 i`. Hence if `𝒜` is a
+grading by `ℕ` and `φ` is surjective, is injective on each `𝒜 i` and takes the value `1` at an
+element of degree one, then `φ` maps the invariants of `A` onto those of `B`: the proof homogenizes
+a preimage. The statements on homogeneous cores and on `φ` require `H` to be flat.
 
 ## Main results
 
@@ -39,8 +41,8 @@ onto those of `B`: the proof homogenizes a preimage. The statements on `φ` requ
   invariant.
 * `TauCeti.ComoduleAlgebra.quotient_coact_mem_decomposeTensor`: the coaction of a quotient
   preserves the images of the pieces.
-* `AlgHom.coact_mem_map_includeLeft_homogeneousCore_ker`: the homogeneous core of the kernel of an
-  equivariant algebra map is stable.
+* `Ideal.coact_mem_map_includeLeft_homogeneousCore`: the homogeneous core of a stable ideal is
+  stable.
 * `AlgHom.mem_coinvariants_of_map_mem_coinvariants`: an equivariant map that is injective on a piece
   reflects invariance of the elements of that piece.
 * `AlgHom.coinvariantsMap_surjective_of_mem_one`: lifting invariants by homogenization.
@@ -63,9 +65,9 @@ decomposition of the comodule algebra. So the invariants of a graded comodule al
 subalgebra. -/
 theorem isHomogeneous_coinvariants
     (h𝒜 : ∀ i, ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i) :
-    SetLike.IsHomogeneous 𝒜 (coinvariants R H A) := fun i x hx ↦ by
-  rw [← SetLike.mem_coe, SetLike.mem_coe, mem_coinvariants_iff_mem_fixedSubcomodule] at hx ⊢
-  exact Comodule.decompose_mem_fixedSubcomodule 𝒜 h𝒜 hx i
+    SetLike.IsHomogeneous 𝒜 (coinvariants R H A) := fun i _ hx ↦
+  mem_coinvariants_iff_mem_fixedSubcomodule.2 <| Comodule.decompose_mem_fixedSubcomodule 𝒜 h𝒜
+    (mem_coinvariants_iff_mem_fixedSubcomodule.1 hx) i
 
 end Invariants
 
@@ -108,23 +110,24 @@ variable {ι R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Mod
     Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
 include hφ
 
-/-- Let `φ : A → B` be an equivariant algebra map that is injective on `𝒜 i`, and let `a ∈ 𝒜 i`
-have its coaction in the image of `𝒜 i ⊗ H`. If `φ a` is invariant, then so is `a`. The map `φ` need
-not be injective on `A`; for an injective map see
+/-- Let `φ : A → B` be an equivariant algebra map that is injective on `𝒜 i`, and let the coaction
+map `𝒜 i` into the image of `𝒜 i ⊗ H`. If `a ∈ 𝒜 i` and `φ a` is invariant, then so is `a`. The map
+`φ` need not be injective on `A`; for an injective map see
 `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`. -/
 theorem _root_.AlgHom.mem_coinvariants_of_map_mem_coinvariants {i : ι} (hi : Set.InjOn φ (𝒜 i))
-    {a : A} (ha : a ∈ 𝒜 i)
-    (hcoact : Comodule.coact (R := R) (C := H) a ∈ decomposeTensor 𝒜 H i)
-    (haφ : φ a ∈ coinvariants R H B) : a ∈ coinvariants R H A := by
-  rw [decomposeTensor_apply] at hcoact
-  obtain ⟨z, hz⟩ := hcoact
-  have hinj : Function.Injective (φ.toLinearMap ∘ₗ (𝒜 i).subtype) := hi.injective
-  have hza : z = (⟨a, ha⟩ : 𝒜 i) ⊗ₜ[R] 1 := by
-    apply Module.Flat.rTensor_preserves_injective_linearMap (M := H) _ hinj
-    rw [LinearMap.rTensor_comp_apply, hz, AlgHom.rTensor_toLinearMap_apply, ← hφ,
-      mem_coinvariants.1 haφ]
-    simp
-  rw [mem_coinvariants, ← hz, hza, LinearMap.rTensor_tmul, Submodule.subtype_apply]
+    (h𝒜 : ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
+    {a : A} (ha : a ∈ 𝒜 i) (haφ : φ a ∈ coinvariants R H B) : a ∈ coinvariants R H A := by
+  simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule] at haφ ⊢
+  let N : Subcomodule R H A := .ofSubmodule (𝒜 i) h𝒜
+  have haN : a ∈ N := Subcomodule.mem_ofSubmodule.2 ha
+  let g := (φ.toComoduleHom hφ).comp N.subtype
+  have hg (x : N) : g x = φ x := by simp [g]
+  have hinj : Function.Injective g := fun x y h ↦ Subtype.ext <|
+    hi (Subcomodule.mem_ofSubmodule.1 x.property) (Subcomodule.mem_ofSubmodule.1 y.property)
+      (by rwa [hg, hg] at h)
+  simpa using N.subtype.mem_fixedSubcomodule
+    ((g.mem_fixedSubcomodule_iff_of_injective hinj ⟨a, haN⟩).1 (by rwa [hg]))
 
 /-- **Homogenizing invariants.** Let the coaction of `A` preserve a grading `𝒜` by degrees in `ℕ`,
 and let `φ : A → B` be a surjective equivariant algebra map that is injective on each `𝒜 i`. If
@@ -138,40 +141,44 @@ theorem _root_.AlgHom.coinvariantsMap_surjective_of_mem_one {𝒜 : ℕ → Subm
   obtain ⟨a, ha⟩ := hs b
   obtain ⟨n, p, hp, hφp⟩ := GradedAlgebra.exists_mem_grade_and_forall_map_eq_of_mem_one 𝒜 ht a
   have hpb : φ p = b := (hφp (φ : A →+* B) hφt).trans ha
-  exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) hp (h𝒜 n p hp)
+  exact ⟨⟨p, φ.mem_coinvariants_of_map_mem_coinvariants hφ (hi n) (h𝒜 n) hp
     (hpb ▸ b.property)⟩, Subtype.ext ((coe_coinvariantsMap φ hφ _).trans hpb)⟩
 
 end Map
 
 section HomogeneousCore
 
-variable {ι R H A B : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
-  [Semiring A] [Algebra R A] [Comodule R H A] [Semiring B] [Algebra R B] [Comodule R H B]
-  [DecidableEq ι] [AddMonoid ι] {𝒜 : ι → Submodule R A} [GradedAlgebra 𝒜]
+variable {ι R H A : Type*} [CommRing R] [Semiring H] [Bialgebra R H] [Module.Flat R H]
+  [Semiring A] [Algebra R A] [Comodule R H A] [DecidableEq ι] [AddMonoid ι]
+  {𝒜 : ι → Submodule R A} [GradedAlgebra 𝒜]
 
-/-- **The homogeneous core of the kernel of an equivariant map is stable.** Let the coaction of `A`
-preserve the grading `𝒜`, and let `φ : A → B` be an equivariant algebra map. The largest homogeneous
-ideal of `A` contained in the kernel of `φ` is stable under the coaction. The coactions need not be
-multiplicative. -/
-theorem _root_.AlgHom.coact_mem_map_includeLeft_homogeneousCore_ker (φ : A →ₐ[R] B)
-    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+/-- **The homogeneous core of a stable ideal is stable.** If the coaction of `A` preserves the
+grading `𝒜`, the largest homogeneous ideal of `A` contained in a stable left ideal `I` is stable
+under the coaction. The coaction need not be multiplicative. For the kernel of an equivariant map
+see `AlgHom.coact_mem_map_includeLeft_ker`. -/
+theorem _root_.Ideal.coact_mem_map_includeLeft_homogeneousCore (I : Ideal A)
+    (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
+      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H))
     (h𝒜 : ∀ i, ∀ x ∈ 𝒜 i, Comodule.coact (R := R) (C := H) x ∈ decomposeTensor 𝒜 H i)
-    {a : A} (ha : a ∈ ((RingHom.ker (φ : A →+* B)).homogeneousCore 𝒜).toIdeal) :
+    {a : A} (ha : a ∈ (I.homogeneousCore 𝒜).toIdeal) :
     Comodule.coact (R := R) (C := H) a ∈
-      ((RingHom.ker (φ : A →+* B)).homogeneousCore 𝒜).toIdeal.map
+      (I.homogeneousCore 𝒜).toIdeal.map
         (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
   simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜
-  -- The core is the sum of the subcomodules `𝒜 i ∩ ker φ`.
+  -- The core is the sum of the subcomodules `𝒜 i ∩ I`.
+  let J : Subcomodule R H A := .ofSubmodule (I.restrictScalars R) fun x hx ↦ by
+    rw [← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq]
+    simpa only [Algebra.TensorProduct.toRingHom_includeLeft, Submodule.restrictScalars_mem] using
+      hI x hx
   let N (i : ι) : Subcomodule R H A := .ofSubmodule (𝒜 i) (h𝒜 i)
-  let K (i : ι) := ((φ.toComoduleHom hφ).comp (N i).subtype).ker.map (N i).subtype
-  have hK {i : ι} {x : A} : x ∈ K i ↔ x ∈ 𝒜 i ∧ φ x = 0 := by
-    simp [K, N, Subcomodule.mem_map, and_comm]
+  let K (i : ι) := (J.comap (N i).subtype).map (N i).subtype
+  have hK {i : ι} {x : A} : x ∈ K i ↔ x ∈ 𝒜 i ∧ x ∈ I := by
+    simp [K, J, N, Subcomodule.mem_map, and_comm]
   refine (⨆ i, K i).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
   rw [Subcomodule.iSup_toSubmodule]
   refine le_antisymm (iSup_le fun i x hx ↦ ?_) fun x hx ↦ ?_
-  · obtain ⟨hxi, hx0⟩ := hK.1 (Subcomodule.mem_toSubmodule.1 hx)
-    exact Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hxi⟩ hx0
+  · obtain ⟨hxi, hxI⟩ := hK.1 (Subcomodule.mem_toSubmodule.1 hx)
+    exact Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hxi⟩ hxI
   · classical
     rw [← sum_support_decompose 𝒜 x]
     exact sum_mem fun i _ ↦ Submodule.mem_iSup_of_mem i <| Subcomodule.mem_toSubmodule.2 <| hK.2

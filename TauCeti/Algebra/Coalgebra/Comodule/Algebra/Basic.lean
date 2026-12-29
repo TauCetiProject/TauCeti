@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Right comodule algebra laws
@@ -129,8 +130,9 @@ theorem Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq
     Comodule.coact (R := R) (C := C) a ∈
       I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) := by
   have ha' := N.coact_mem (m := a) (by rwa [← Subcomodule.mem_toSubmodule, h])
-  rw [← Subcomodule.toSubmodule_carrier, h] at ha'
-  exact (Ideal.map_includeLeft_eq I).ge ha'
+  rw [Algebra.TensorProduct.toRingHom_includeLeft]
+  rwa [← Subcomodule.toSubmodule_carrier, h, ← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq,
+    Submodule.restrictScalars_mem] at ha'
 
 end ComoduleHom
 
