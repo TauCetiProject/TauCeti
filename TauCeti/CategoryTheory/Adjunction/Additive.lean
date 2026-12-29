@@ -11,16 +11,18 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 
 /-!
-# Right adjoints between preadditive categories are additive
+# Adjoint functors between preadditive categories are additive
 
 A right adjoint between preadditive categories preserves binary products and zero morphisms, so
-it is additive as soon as its source has binary products. Mathlib records this fact only for the
-functor of a `MoritaEquivalence`; this file records it as an instance for every right adjoint. In
-particular it applies to every functor that is an equivalence, through Mathlib's
-`CategoryTheory.Functor.isRightAdjoint_of_isEquivalence`, and so to both directions `e.functor`
-and `e.inverse` of an equivalence `e`. This makes the Grothendieck groups of module categories and
-the Cartan map functorial along equivalences of module categories, and lets finite biproducts be
-transported along them, as in the Krull-Schmidt theorem for quiver representations.
+it is additive as soon as its source has binary products. Dually, a left adjoint is additive as
+soon as its source has binary coproducts. Mathlib records this fact only for the functor of a
+`MoritaEquivalence`; this file records it for every right adjoint, as an instance, and for every
+left adjoint, as a theorem. In particular the instance applies to every functor that is an
+equivalence, through Mathlib's `CategoryTheory.Functor.isRightAdjoint_of_isEquivalence`, and so to
+both directions `e.functor` and `e.inverse` of an equivalence `e`. This makes the Grothendieck
+groups of module categories and the Cartan map functorial along equivalences of module categories,
+and lets finite biproducts be transported along them, as in the Krull-Schmidt theorem for quiver
+representations.
 
 Some hypothesis on the source is needed: an equivalence between one-object preadditive categories
 is an isomorphism of the multiplicative monoids of their endomorphism rings, which need not be
@@ -49,6 +51,15 @@ products. -/
 instance additive_of_isRightAdjoint [Preadditive C] [Preadditive D] [HasBinaryProducts C]
     (F : C ⥤ D) [F.IsRightAdjoint] : F.Additive :=
   F.additive_of_preserves_binary_products
+
+/-- A left adjoint between preadditive categories is additive, provided its source has binary
+coproducts. This is not an instance: together with `additive_of_isRightAdjoint` it makes some
+searches for `Functor.Additive` on categories of sheaves time out. -/
+theorem additive_of_isLeftAdjoint [Preadditive C] [Preadditive D] [HasBinaryCoproducts C]
+    (F : C ⥤ D) [F.IsLeftAdjoint] : F.Additive :=
+  have : HasBinaryBiproducts C := .of_hasBinaryCoproducts
+  have := preservesBinaryBiproducts_of_preservesBinaryCoproducts F
+  F.additive_of_preservesBinaryBiproducts
 
 end CategoryTheory.Functor
 
