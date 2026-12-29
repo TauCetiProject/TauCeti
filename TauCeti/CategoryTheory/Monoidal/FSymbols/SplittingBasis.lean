@@ -241,8 +241,9 @@ theorem eq_fSymbols_of_splittingLeft_comp_associator {P : FSymbols R N}
     P = φ.fSymbols hS := by
   refine FSymbols.ext <| funext fun a ↦ funext fun b ↦ funext fun c ↦ funext fun d ↦ ?_
   refine (fSymbols_F_eq_transpose (G := (P.Finv a b c d).transpose)
-    (H := (P.F a b c d).transpose) (hP a b c d) ?_).symm
-  rw [← Matrix.transpose_mul, P.Finv_mul_F, Matrix.transpose_one]
+    (H := (P.F a b c d).transpose) (fun x ↦ ?_) ?_).symm
+  · simpa only [Matrix.transpose_apply] using hP a b c d x
+  · rw [← Matrix.transpose_mul, P.Finv_mul_F, Matrix.transpose_one]
 
 variable (φ hS)
 
@@ -254,8 +255,9 @@ theorem existsUnique_splittingMatrix (a b c d : ι) :
       ∀ x, φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
         ∑ y, G x y • φ.splittingRight hS a b c d y := by
   classical
-  exact ⟨((φ.fSymbols hS).Finv a b c d).transpose, φ.splittingLeft_comp_associator hS a b c d,
+  refine ⟨((φ.fSymbols hS).Finv a b c d).transpose, fun x ↦ ?_,
     fun _ ↦ eq_transpose_Finv_of_splittingLeft_comp_associator⟩
+  simpa only [Matrix.transpose_apply] using φ.splittingLeft_comp_associator hS a b c d x
 
 end SplittingMatrix
 
