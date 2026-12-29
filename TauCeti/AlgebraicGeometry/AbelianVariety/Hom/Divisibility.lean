@@ -5,16 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Quotient
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
+import Mathlib.RingTheory.Flat.Equalizer
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Torsion.Unramified
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.SeparablyClosedPoints
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Torsion detects divisibility of homomorphisms
@@ -43,7 +46,9 @@ detecting divisibility of homomorphisms on Tate modules.
 
 Vanishing on torsion points descends along an extension `L / K` of the ground field, so
 divisibility does too: for `n ≠ 0`, a homomorphism `A_L ⟶ B_L` is defined over `K` as soon as `n`
-times it is.
+times it is. The cokernel of `Hom(A, B) → Hom(A_L, B_L)` is therefore torsion-free, so extension of
+the ground field stays injective on homomorphisms with coefficients in every commutative ring, and
+in particular on rational endomorphism algebras.
 
 ## Main results
 
@@ -57,6 +62,10 @@ times it is.
   criterion with `A[n]` tested on points with values in a separably closed field.
 * `AbelianVariety.zpow_mem_range_baseChangeMonoidHom_iff`: for `n ≠ 0`, `n • g` is defined over the
   ground field if and only if `g` is.
+* `AbelianVariety.CoefficientHom.baseChange_injective`: extension of the ground field is injective
+  on homomorphisms with coefficients in every commutative ring.
+* `AbelianVariety.End0.baseChange_injective`: extension of the ground field is injective on
+  rational endomorphism algebras.
 
 ## References
 
@@ -72,7 +81,7 @@ open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
-universe u
+universe u v
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
 
@@ -172,5 +181,64 @@ theorem zpow_mem_range_baseChangeMonoidHom_iff (L : Type u) [Field L] [Algebra K
   · rw [Hom.baseChangeMonoidHom_apply, ← hh, mulBy_eq_zpow, mulBy_eq_zpow]
     simp
   · rw [mulBy_eq_zpow, Hom.comp_zpow, Category.comp_id, hf]
+
+namespace CoefficientHom
+
+variable {R : Type v} [CommRing R] (L : Type u) [Field L] [Algebra K L]
+
+/-- **Extension of the ground field is injective on coefficient homomorphisms**, for every
+coefficient ring `R`. The map `Hom(A, B) → Hom(A_L, B_L)` is injective
+(`AbelianVariety.Hom.baseChange_injective`), and its cokernel is torsion-free, that is, flat over
+`ℤ`, since divisibility of homomorphisms descends along `L / K`
+(`AbelianVariety.zpow_mem_range_baseChangeMonoidHom_iff`). So the map stays injective after
+tensoring with any `R`. -/
+theorem baseChange_injective :
+    Function.Injective (baseChange (R := R) (A := A) (B := B) L) := by
+  let φ := (MonoidHom.toAdditive (Hom.baseChangeMonoidHom A B L)).toIntLinearMap
+  have hφ : Function.Injective φ := by
+    rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
+      Equiv.injective_comp]
+    simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
+      Hom.baseChange_injective A B L
+  have : Module.IsTorsionFree ℤ (_ ⧸ φ.range) :=
+    Submodule.isTorsionFree_quotient_iff.mpr fun n g hn hg ↦
+      (zpow_mem_range_baseChangeMonoidHom_iff L hn.ne_zero (g := g.toMul)).mp hg
+  have hbase : baseChange L = φ.baseChange R := by
+    ext f
+    obtain ⟨f, rfl⟩ := Additive.ofMul.surjective f
+    simp [φ]
+  rw [hbase, LinearMap.baseChange_eq_lTensor]
+  exact LinearMap.lTensor_injective_of_exact_of_flat φ.range.mkQ φ.range.mkQ_surjective φ hφ
+    φ.exact_map_mkQ_range R
+
+/-- Extension of the ground field cancels from an equation of coefficient homomorphisms
+(`AbelianVariety.CoefficientHom.baseChange_injective`). -/
+@[simp]
+theorem baseChange_inj {f g : CoefficientHom R A B} :
+    baseChange L f = baseChange L g ↔ f = g :=
+  (baseChange_injective L).eq_iff
+
+end CoefficientHom
+
+namespace End0
+
+variable {L : Type u} [Field L] [Algebra K L]
+
+/-- **Extension of the ground field is injective on rational endomorphism algebras**: it is
+`AbelianVariety.CoefficientHom.baseChange` for rational coefficients, which is injective
+(`AbelianVariety.CoefficientHom.baseChange_injective`). -/
+theorem baseChange_injective : Function.Injective (baseChange A L) := by
+  refine Function.Injective.of_comp_right ?_ (CoefficientHom.endEquiv ℚ A).surjective
+  simpa only [Function.comp_def, baseChange_endEquiv] using
+    (CoefficientHom.endEquiv ℚ (A.baseChange L)).injective.comp
+      (CoefficientHom.baseChange_injective L)
+
+/-- Extension of the ground field cancels from an equation in the rational endomorphism
+algebra. -/
+@[simp]
+theorem baseChange_inj {x y : End0 A} : baseChange A L x = baseChange A L y ↔ x = y :=
+  baseChange_injective.eq_iff
+
+end End0
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

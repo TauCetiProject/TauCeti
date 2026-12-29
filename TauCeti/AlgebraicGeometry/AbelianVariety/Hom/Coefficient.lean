@@ -10,10 +10,6 @@ public import TauCeti.CategoryTheory.Linear.Conj
 public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.TensorProduct.Maps
-import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility
-import TauCeti.LinearAlgebra.Quotient.Basic
-import Mathlib.RingTheory.Flat.Equalizer
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.FractionRing
 
@@ -29,10 +25,7 @@ On endomorphisms, this composition agrees with multiplication in the tensor prod
 in the convention that the right-hand factor acts first. See Kisin, Madapusi Pera and Shin,
 [*Honda–Tate theory for Shimura varieties*, §2.1.3](https://math.berkeley.edu/~swshin/HT.pdf)
 for the use of the units of the rational endomorphism algebra. Extension of the ground field
-is injective on homomorphisms with coefficients in every `R`
-(`AbelianVariety.CoefficientHom.baseChange_injective`); in particular it gives an injective
-`ℚ`-algebra map `End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`,
-`AbelianVariety.End0.baseChange_injective`).
+gives a `ℚ`-algebra map `End⁰(A) → End⁰(A_L)` (`AbelianVariety.End0.baseChange`).
 
 The `R`-linear category `WithCoefficients R K` uses these Hom spaces, so invertible
 coefficient homomorphisms are isomorphisms in the usual categorical sense. Over a localization
@@ -370,34 +363,6 @@ the native endomorphism-ring map. -/
     simp
   | add f g hf hg => simp [hf, hg]
 
-/-- **Extension of the ground field is injective on coefficient homomorphisms**, for every
-coefficient ring `R`. The map `Hom(A, B) → Hom(A_L, B_L)` is injective
-(`AbelianVariety.Hom.baseChange_injective`), and its cokernel is torsion-free, that is, flat over
-`ℤ`, since divisibility of homomorphisms descends along `L / K`
-(`AbelianVariety.zpow_mem_range_baseChangeMonoidHom_iff`). So the map stays injective after
-tensoring with any `R`. -/
-theorem baseChange_injective :
-    Function.Injective (baseChange (R := R) (A := A) (B := B) L) := by
-  let φ := (MonoidHom.toAdditive (Hom.baseChangeMonoidHom A B L)).toIntLinearMap
-  have hφ : Function.Injective φ := by
-    rw [AddMonoidHom.coe_toIntLinearMap, MonoidHom.coe_toAdditive, Equiv.comp_injective,
-      Equiv.injective_comp]
-    simpa only [Function.Injective, Hom.baseChangeMonoidHom_apply] using
-      Hom.baseChange_injective A B L
-  have : Module.IsTorsionFree ℤ (_ ⧸ φ.range) :=
-    Submodule.isTorsionFree_quotient_iff.mpr fun n g hn hg ↦
-      (zpow_mem_range_baseChangeMonoidHom_iff L hn.ne_zero (g := g.toMul)).mp hg
-  rw [baseChange, LinearMap.baseChange_eq_lTensor]
-  exact LinearMap.lTensor_injective_of_exact_of_flat φ.range.mkQ φ.range.mkQ_surjective φ hφ
-    φ.exact_map_mkQ_range R
-
-/-- Extension of the ground field cancels from an equation of coefficient homomorphisms
-(`AbelianVariety.CoefficientHom.baseChange_injective`). -/
-@[simp]
-theorem baseChange_inj {f g : CoefficientHom R A B} :
-    baseChange L f = baseChange L g ↔ f = g :=
-  (baseChange_injective L).eq_iff
-
 end FieldBaseChange
 
 /-- Coefficient homomorphisms for a rational algebra are obtained equally by extending the
@@ -477,21 +442,6 @@ lemma baseChange_endEquiv (f : CoefficientHom ℚ A A) :
     baseChange A L (CoefficientHom.endEquiv ℚ A f) =
       CoefficientHom.endEquiv ℚ (A.baseChange L) (CoefficientHom.baseChange L f) := by
   rw [baseChange, CoefficientHom.endEquiv_baseChange]
-
-/-- **Extension of the ground field is injective on rational endomorphism algebras**: it is
-`AbelianVariety.CoefficientHom.baseChange` for rational coefficients, which is injective
-(`AbelianVariety.CoefficientHom.baseChange_injective`). -/
-theorem baseChange_injective : Function.Injective (baseChange A L) := by
-  refine Function.Injective.of_comp_right ?_ (CoefficientHom.endEquiv ℚ A).surjective
-  simpa only [Function.comp_def, baseChange_endEquiv] using
-    (CoefficientHom.endEquiv ℚ (A.baseChange L)).injective.comp
-      (CoefficientHom.baseChange_injective L)
-
-/-- Extension of the ground field cancels from an equation in the rational endomorphism
-algebra. -/
-@[simp]
-theorem baseChange_inj {x y : End0 A} : baseChange A L x = baseChange A L y ↔ x = y :=
-  baseChange_injective.eq_iff
 
 end End0
 
