@@ -313,19 +313,6 @@ private theorem surjective_mfderiv_single
   let ⟨w, hw⟩ := hsurj (fun _ ↦ y) s fun _ ↦ v
   ⟨w, hw i⟩
 
-/-- There is a function with prescribed values at three distinct indices. -/
-private theorem exists_apply_eq_triple {α : Type*} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    (a b c : α) : ∃ x : κ → α, x i = a ∧ x j = b ∧ x k = c := by
-  classical
-  exact ⟨update (update (fun _ ↦ c) j b) i a, by simp, by simp [hij.symm],
-    by simp [hik.symm, hjk.symm]⟩
-
-/-- There is a function with prescribed values at two distinct indices. -/
-private theorem exists_apply_eq_pair {α : Type*} (hij : i ≠ j) (a b : α) :
-    ∃ x : κ → α, x i = a ∧ x j = b := by
-  classical
-  exact ⟨update (fun _ ↦ b) i a, by simp, by simp [hij.symm]⟩
-
 /-- Two members of an independent family of diffeomorphisms move two points independently. -/
 private theorem surjective_mfderiv_pair
     (hsurj : ∀ (x : κ → M) (s : S) (v : κ → E), ∃ w : TangentSpace IS s,
@@ -334,10 +321,11 @@ private theorem surjective_mfderiv_pair
     Surjective ((mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ i s y₁) s).toLinearMap.prod
       (mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ j s y₂) s).toLinearMap : ES →ₗ[ℝ] E × E) := by
   rintro ⟨v₁, v₂⟩
-  obtain ⟨x, rfl, rfl⟩ := exists_apply_eq_pair hij y₁ y₂
-  obtain ⟨v, rfl, rfl⟩ := exists_apply_eq_pair hij v₁ v₂
-  obtain ⟨w, hw⟩ := hsurj x s v
-  exact ⟨w, Prod.ext (hw i) (hw j)⟩
+  classical
+  obtain ⟨x, rfl, rfl⟩ : ∃ x : κ → M, x i = y₁ ∧ x j = y₂ :=
+    ⟨update (fun _ ↦ y₂) i y₁, update_self .., update_of_ne hij.symm ..⟩
+  obtain ⟨w, hw⟩ := hsurj x s (update (fun _ ↦ v₂) i v₁)
+  exact ⟨w, Prod.ext ((hw i).trans (update_self ..)) ((hw j).trans (update_of_ne hij.symm ..))⟩
 
 /-- Three members of an independent family of diffeomorphisms move three points independently. -/
 private theorem surjective_mfderiv_triple
@@ -348,10 +336,14 @@ private theorem surjective_mfderiv_triple
       ((mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ j s y₂) s).toLinearMap.prod
         (mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ k s y₃) s).toLinearMap) : ES →ₗ[ℝ] E × E × E) := by
   rintro ⟨v₁, v₂, v₃⟩
-  obtain ⟨x, rfl, rfl, rfl⟩ := exists_apply_eq_triple hij hik hjk y₁ y₂ y₃
-  obtain ⟨v, rfl, rfl, rfl⟩ := exists_apply_eq_triple hij hik hjk v₁ v₂ v₃
-  obtain ⟨w, hw⟩ := hsurj x s v
-  exact ⟨w, Prod.ext (hw i) (Prod.ext (hw j) (hw k))⟩
+  classical
+  obtain ⟨x, rfl, rfl, rfl⟩ : ∃ x : κ → M, x i = y₁ ∧ x j = y₂ ∧ x k = y₃ :=
+    ⟨update (update (fun _ ↦ y₃) j y₂) i y₁, by simp, by simp [hij.symm],
+      by simp [hik.symm, hjk.symm]⟩
+  obtain ⟨w, hw⟩ := hsurj x s (update (update (fun _ ↦ v₃) j v₂) i v₁)
+  exact ⟨w, Prod.ext ((hw i).trans (update_self ..)) (Prod.ext
+    ((hw j).trans ((update_of_ne hij.symm ..).trans (update_self ..)))
+    ((hw k).trans ((update_of_ne hik.symm ..).trans (update_of_ne hjk.symm ..))))⟩
 
 end Independent
 

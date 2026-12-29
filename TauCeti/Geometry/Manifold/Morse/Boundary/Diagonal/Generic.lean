@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
 import TauCeti.Geometry.Manifold.TangentCone.Prod
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 
 /-!
 # Morse–Smale triples from ordered flows near the identity
@@ -368,24 +369,6 @@ attribute [local instance low] chartedSpaceProd
 
 attribute [local instance] isManifold_chartedSpaceProd
 
-/-- If `w ↦ (e₁ w, e₂ w)` on `A` is transverse to `e₁ B × e₂ C`, for `e₁` and `e₂` injective, then
-`A`, `B` and `C` are in general position. -/
-private theorem sup_eq_top_and_inf_sup_eq_top {F : Type*} [AddCommGroup F] [Module ℝ F]
-    {e₁ e₂ : F →ₗ[ℝ] F} {A B C : Submodule ℝ F} (h₁ : Injective e₁) (h₂ : Injective e₂)
-    (h : A.map (e₁.prod e₂) ⊔ (B.map e₁).prod (C.map e₂) = ⊤) : A ⊔ B = ⊤ ∧ A ⊓ B ⊔ C = ⊤ := by
-  have key (b c : F) : ∃ w ∈ A, ∃ z₁ ∈ B, ∃ z₂ ∈ C, w + z₁ = b ∧ w + z₂ = c := by
-    obtain ⟨_, ⟨w, hw, rfl⟩, ⟨_, _⟩, ⟨⟨z₁, hz₁, rfl⟩, z₂, hz₂, rfl⟩, hsum⟩ :=
-      Submodule.mem_sup.1 (h.ge (Submodule.mem_top (x := (e₁ b, e₂ c))))
-    simp only [LinearMap.prod_apply, Function.prod, Prod.mk_add_mk, ← map_add, Prod.mk.injEq,
-      h₁.eq_iff, h₂.eq_iff] at hsum
-    exact ⟨w, hw, z₁, hz₁, z₂, hz₂, hsum⟩
-  refine ⟨eq_top_iff.2 fun b _ ↦ ?_, eq_top_iff.2 fun c _ ↦ ?_⟩
-  · obtain ⟨w, hw, z₁, hz₁, -, -, hb, -⟩ := key b 0
-    exact hb ▸ Submodule.add_mem_sup hw hz₁
-  · obtain ⟨w, hw, z₁, hz₁, z₂, hz₂, hb, hc⟩ := key 0 c
-    obtain rfl : w = -z₁ := eq_neg_iff_add_eq_zero.2 hb
-    exact hc ▸ Submodule.add_mem_sup (Submodule.mem_inf.2 ⟨hw, neg_mem hz₁⟩) hz₂
-
 /-- **Y-shaped flow lines with two generic leaves are transverse.** Let `f₀`, `f₁` and `f₂` be Morse
 functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`, `X₁` and `X₂`.
 Let `Ψ i s` be families of diffeomorphisms of `M` over a boundaryless finite-dimensional manifold
@@ -444,8 +427,9 @@ theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback {κ : Type*}
         span_mtangentConeAt_prod (subset_closure h₁) (subset_closure h₂),
         ← (Ψ i s).map_span_mtangentConeAt_preimage (by simp),
         ← (Ψ j s).map_span_mtangentConeAt_preimage (by simp)] at h
-      exact sup_eq_top_and_inf_sup_eq_top ((Ψ i s).isInvertible_mfderiv (by simp)).injective
-        ((Ψ j s).isInvertible_mfderiv (by simp)).injective h
+      exact (Submodule.map_prod_sup_prod_map_eq_top_iff
+        ((Ψ i s).isInvertible_mfderiv (by simp)).bijective
+        ((Ψ j s).isInvertible_mfderiv (by simp)).bijective).1 h
   · simp only [mem_ofPred_eq, isMorseSmaleTriple_iff, not_forall] at hs
     obtain ⟨a, b, c, y, hy, hne⟩ := hs
     obtain ⟨ha, hb, hc⟩ := (hX₀.mem_morseYSlice _ _).1 hy
