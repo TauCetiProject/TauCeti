@@ -15,8 +15,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Extending modifications of a local scheme
