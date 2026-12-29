@@ -92,7 +92,9 @@ total exponent there; that the limit exists is known when the total exponent is 
 @[simp]
 theorem schwarzChristoffelBoundary_apply_prevertex (a e : ι → ℝ) (z₀ : UpperHalfPlane) (j : ι) :
     schwarzChristoffelBoundary a e z₀ (a j) = schwarzChristoffelVertex a e z₀ j := by
-  rw [schwarzChristoffelBoundary, extendFrom, schwarzChristoffelVertex_eq_limUnder]
+  -- After unfolding `extendFrom` the two `limUnder` terms differ only in their `Nonempty`
+  -- instances, so `rw` closes the goal by `rfl`, using proof irrelevance.
+  rw [schwarzChristoffelBoundary, extendFrom, schwarzChristoffelVertex_def]
 
 private theorem exists_tendsto_schwarzChristoffelPrimitive_boundary (a e : ι → ℝ)
     (z₀ : UpperHalfPlane) (x : ℝ) (he : -1 < ∑ i with a i = x, e i) :

@@ -141,13 +141,7 @@ theorem schwarzChristoffelPolygon_hasNondegenerateEdges (a e : Fin (n + 1) → �
       rw [hrotate, schwarzChristoffelPolygon_apply_castSucc,
         schwarzChristoffelPolygon_apply_castSucc]
       apply schwarzChristoffelVertex_ne a e z₀ (ha j.castSucc_lt_succ)
-      · intro i _ hi
-        have hji : j.castSucc < i := (ha.lt_iff_lt).mp hi.1
-        have hij : i < j.succ := (ha.lt_iff_lt).mp hi.2
-        have hji' := Fin.lt_def.mp hji
-        have hij' := Fin.lt_def.mp hij
-        simp only [Fin.val_castSucc, Fin.val_succ] at hji' hij'
-        omega
+      · exact fun i _ ↦ notMem_Ioo_castSucc_succ a ha.monotone j i
       · exact hfinite _
       · exact hfinite _
 

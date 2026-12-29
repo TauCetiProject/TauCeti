@@ -108,13 +108,8 @@ private lemma exists_im_schwarzChristoffelVertex_succ_sub (a e : Fin (n + 1) →
       d * Real.sin (schwarzChristoffelEdgeAngle a e (a i.castSucc)) := by
   refine ⟨‖schwarzChristoffelVertex a e z₀ i.succ - schwarzChristoffelVertex a e z₀ i.castSucc‖,
     norm_pos_iff.mpr (sub_ne_zero.mpr ?_), ?_⟩
-  · refine (schwarzChristoffelVertex_ne a e z₀ (ha i.castSucc_lt_succ) ?_ (hfinite _)
-      (hfinite _)).symm
-    intro k _ hk
-    have hik := Fin.lt_def.mp ((ha.lt_iff_lt).mp hk.1)
-    have hki := Fin.lt_def.mp ((ha.lt_iff_lt).mp hk.2)
-    simp only [Fin.val_castSucc, Fin.val_succ] at hik hki
-    omega
+  · refine (schwarzChristoffelVertex_ne a e z₀ (ha i.castSucc_lt_succ)
+      (fun k _ ↦ notMem_Ioo_castSucc_succ a ha.monotone i k) (hfinite _) (hfinite _)).symm
   · simpa [Complex.sub_im] using
       im_exp_neg_mul_schwarzChristoffelVertex_succ_sub_eq a e z₀ ha.monotone 0 i
         (hfinite _) (hfinite _)
@@ -342,32 +337,6 @@ theorem schwarzChristoffelBoundary_ne_vertexAtInfinity
       ⟨lt_of_not_ge hx₀, lt_of_not_ge hxn⟩
     rw [h] at hi
     exact hi.false
-
-/-- If the total exponent at the last prevertex is greater than `-1` and the sum of all
-exponents is less than `-1`, the unbounded piece of the boundary leaving the last bounded vertex
-points along the positive real axis. -/
-lemma schwarzChristoffelVertexAtInfinity_sub_vertex_last_eq_norm
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
-    (hlast : -1 < ∑ i with a i = a (Fin.last n), e i) (hS : ∑ k, e k < -1) :
-    schwarzChristoffelVertexAtInfinity a e z₀ - schwarzChristoffelVertex a e z₀ (Fin.last n) =
-      (‖schwarzChristoffelVertexAtInfinity a e z₀ -
-        schwarzChristoffelVertex a e z₀ (Fin.last n)‖ : ℂ) := by
-  have hlt := schwarzChristoffelBoundary_lt_vertexAtInfinity a e z₀ hlast
-    (fun l _ ↦ ha l.le_last) hS
-  rw [schwarzChristoffelBoundary_apply_prevertex a e z₀ _] at hlt
-  exact Complex.eq_coe_norm_of_nonneg (sub_nonneg.mpr hlt.le)
-
-/-- If the total exponent at the first prevertex is greater than `-1` and the sum of all exponents
-is `-2`, the unbounded piece of the boundary arriving at the first bounded vertex points along the
-positive real axis. -/
-lemma schwarzChristoffelVertex_zero_sub_vertexAtInfinity_eq_norm
-    (a e : Fin (n + 1) → ℝ) (z₀ : UpperHalfPlane) (ha : Monotone a)
-    (h0 : -1 < ∑ i with a i = a 0, e i) (hsum : ∑ k, e k = -2) :
-    schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertexAtInfinity a e z₀ =
-      (‖schwarzChristoffelVertex a e z₀ 0 - schwarzChristoffelVertexAtInfinity a e z₀‖ : ℂ) := by
-  have hlt := schwarzChristoffelVertexAtInfinity_lt_boundary a e z₀ h0 (fun l _ ↦ ha l.zero_le) hsum
-  rw [schwarzChristoffelBoundary_apply_prevertex a e z₀ 0] at hlt
-  exact Complex.eq_coe_norm_of_nonneg (sub_nonneg.mpr hlt.le)
 
 /-- Both pieces incident to infinity point along the positive real axis when the total exponent
 is `-2`, so their sum, rotated by `-θ` with `θ ∈ (-π, 0)`, has strictly positive height. -/

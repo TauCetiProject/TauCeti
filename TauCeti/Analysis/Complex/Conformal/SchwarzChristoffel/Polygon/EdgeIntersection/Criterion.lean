@@ -78,7 +78,7 @@ theorem schwarzChristoffelBoundary_injective_of_polygon_edge_intersections
     obtain ⟨i, hi⟩ := hmem y hy
     exact (hleft i (B y) hi
       (by
-        change schwarzChristoffelBoundary a e z₀ y ∈ _
+        simp only [B]
         rw [← hxy]
         exact schwarzChristoffelBoundary_mem_edgeSet_last_of_le a e z₀ ha (hfinite 0) hS hx)).trans
       (schwarzChristoffelBoundary_apply_prevertex a e z₀ 0).symm
@@ -86,7 +86,7 @@ theorem schwarzChristoffelBoundary_injective_of_polygon_edge_intersections
     obtain ⟨i, hi⟩ := hmem y hy
     exact (hright i (B y) hi
       (by
-        change schwarzChristoffelBoundary a e z₀ y ∈ _
+        simp only [B]
         rw [← hxy]
         exact schwarzChristoffelBoundary_mem_edgeSet_last_prevertex_of_ge a e z₀ ha
           (hfinite _) hS hx)).trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ _).symm

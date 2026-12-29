@@ -85,16 +85,8 @@ theorem schwarzChristoffelBoundary_injective_of_edge_intersections
     simpa only [B, R] using
       schwarzChristoffelBoundary_image_Ici_eq_ray_prevertex a e z₀ (Fin.last (n + 1))
         (hfinite _) hlast hsum
-  have hmem (x : ℝ) (hx : x ∈ Icc (a 0) (a (Fin.last (n + 1)))) :
-      ∃ i : Fin (n + 1),
-        B x ∈ (schwarzChristoffelPolygon a e z₀).edgeSet ℝ i.castSucc.castSucc := by
-    obtain ⟨i, hi⟩ := exists_mem_Icc_castSucc_succ a (Nat.succ_ne_zero n) hx
-    refine ⟨i, ?_⟩
-    rw [schwarzChristoffelPolygon_edgeSet_castSucc_castSucc,
-      ← schwarzChristoffelBoundary_image_Icc_prevertex a e z₀
-        (ha i.castSucc_le_succ)
-        (fun k _ => notMem_Ioo_castSucc_succ a ha i k) (hfinite _) (hfinite _)]
-    exact ⟨x, hi, rfl⟩
+  have hmem (x : ℝ) (hx : x ∈ Icc (a 0) (a (Fin.last (n + 1)))) :=
+    exists_mem_edgeSet_schwarzChristoffelBoundary_of_mem_Icc a e z₀ ha hfinite hx
   refine injective_of_injOn_Iic_Icc_Ici (ha (Fin.zero_le _)) hleftInj hbounded hrightInj
     (fun x hx ↦ ?_) (fun x hx ↦ ?_) houter (fun y hy hyL ↦ ?_) fun y hy hyR ↦ ?_
   · exact hleftImage ▸ ⟨x, hx, rfl⟩

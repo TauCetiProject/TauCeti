@@ -71,7 +71,7 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_height
     schwarzChristoffelVertex_last_lt_vertexAtInfinity_lt_vertex_zero a e z₀ ha h0 hlast hsum
   have hline : ((1 : ℂ) * (V 0 - Vinf)).im = 0 := by
     simp [V, Vinf, Complex.sub_im, (Complex.lt_def.mp hl).2]
-  have hlast : ((1 : ℂ) * (V (Fin.last (n + 1)) - Vinf)).im = 0 := by
+  have hlast_line : ((1 : ℂ) * (V (Fin.last (n + 1)) - Vinf)).im = 0 := by
     simp [V, Vinf, Complex.sub_im, (Complex.lt_def.mp hr).2]
   have hheight' : ∀ k : Fin (n + 2), k ≠ 0 → k ≠ Fin.last (n + 1) →
       0 < ((1 : ℂ) * (V k - Vinf)).im := by
@@ -82,7 +82,7 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_eq_first_vertex_of_height
   rw [schwarzChristoffelPolygon_edgeSet_last] at hzleft
   obtain hleft | hright :=
     eq_endpoint_of_mem_segment_of_polyline_edge_of_im_mul_sub_pos
-      1 Vinf (V 0) V hn hline hline hlast
+      1 Vinf (V 0) V hn hline hline hlast_line
       hheight' i z hzleft hzi
   · simpa [V] using hleft
   · have hzge := (segment_subset_Icc hl.le hzleft).1
@@ -113,7 +113,7 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_
     simp [V, Vinf, Complex.sub_im, (Complex.lt_def.mp hr).2]
   have hfirst : ((1 : ℂ) * (V 0 - V (Fin.last (n + 1)))).im = 0 := by
     simp [Complex.sub_im, hbase]
-  have hlast : ((1 : ℂ) * (V (Fin.last (n + 1)) -
+  have hlast_line : ((1 : ℂ) * (V (Fin.last (n + 1)) -
       V (Fin.last (n + 1)))).im = 0 := by simp
   have hheight' : ∀ k : Fin (n + 2), k ≠ 0 → k ≠ Fin.last (n + 1) →
       0 < ((1 : ℂ) * (V k - V (Fin.last (n + 1)))).im := by
@@ -124,7 +124,7 @@ theorem schwarzChristoffelPolygon_bounded_edgeSet_last_prevertex_eq_last_vertex_
   obtain hleft | hright :=
     eq_endpoint_of_mem_segment_of_polyline_edge_of_im_mul_sub_pos
       1 (V (Fin.last (n + 1))) Vinf V hn
-      hline hfirst hlast hheight' i z hzright hzi
+      hline hfirst hlast_line hheight' i z hzright hzi
   · have hzle := (segment_subset_Icc hr.le hzright).2
     exact ((not_le_of_gt hl) (by simpa [V, Vinf, hleft] using hzle)).elim
   · simpa [V] using hright
