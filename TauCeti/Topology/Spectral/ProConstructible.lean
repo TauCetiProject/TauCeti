@@ -93,8 +93,13 @@ Recall that Mathlib orders topologies by *reverse* inclusion of their open sets,
   pro-constructible subset of a compact, quasi-sober, quasi-separated prespectral space that is
   stable under generalization is the intersection of the quasi-compact opens containing it. This
   is the pro-constructible case of `IsCompact.eq_sInter_of_stableUnderGeneralization`.
+* `IsSpectralMap.isInducing_of_specializes_imp` — a specialization-reflecting spectral map
+  from a quasi-sober, quasi-separated prespectral space to a prespectral space is inducing.
 * `IsSpectralMap.isEmbedding_of_generalizingMap` — an injective generalizing spectral map from
   a quasi-sober, quasi-separated prespectral space to a prespectral space is an embedding.
+* `IsSpectralMap.isQuotientMap_constructibleTopology` — a surjective spectral map from a
+  quasi-sober, quasi-separated prespectral space to a T₀ prespectral space is a quotient map
+  for the constructible topologies.
 * `IsSpectralMap.isQuotientMap_of_generalizingMap` — a surjective generalizing spectral map
   from a quasi-sober, quasi-separated prespectral space to a prespectral space is a quotient
   map. This generalizes Mathlib's `PrimeSpectrum.isQuotientMap_of_generalizingMap`.
@@ -454,7 +459,7 @@ theorem IsProConstructible.closure_image_eq_setOfPred_specializes [PrespectralSp
   · obtain ⟨U, ⟨ho, hc⟩, hyU, -⟩ :=
       PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open (mem_univ y) isOpen_univ
     have hy' : y ∈ closure (f '' s ∩ U) := ho.closure_inter ⟨hy, hyU⟩
-    rw [closure_eq_setOfPred_specializes_of_isCompact_preimage_ofTopology
+    rw [IsCompact.closure_eq_setOfPred_specializes_of_preimage_ofTopology
       (hs.isCompact_preimage_ofTopology_image_inter hf ho hc)] at hy'
     obtain ⟨_, ⟨⟨x, hx, rfl⟩, -⟩, hxy⟩ := hy'
     exact ⟨x, hx, hxy⟩
@@ -488,6 +493,18 @@ theorem IsProConstructible.eq_sInter_of_stableUnderGeneralization [CompactSpace 
 
 end CompactConstructible
 
+/-- A surjective spectral map from a quasi-sober, quasi-separated prespectral space to a
+T₀ prespectral space is a quotient map for the constructible topologies. -/
+theorem _root_.IsSpectralMap.isQuotientMap_constructibleTopology
+    [QuasiSober X] [PrespectralSpace X] [QuasiSeparatedSpace X] [PrespectralSpace Y] [T0Space Y]
+    {f : X → Y} (hf : IsSpectralMap f) (hsurj : Function.Surjective f) :
+    @IsQuotientMap X Y (constructibleTopology X) (constructibleTopology Y) f := by
+  refine (@isQuotientMap_iff_isClosed X Y f (constructibleTopology X)
+    (constructibleTopology Y)).2 ⟨hsurj, fun U ↦ ?_⟩
+  rw [← isProConstructible_iff_isClosed, ← isProConstructible_iff_isClosed]
+  refine ⟨fun h ↦ h.preimage hf, fun h ↦ ?_⟩
+  simpa only [image_preimage_eq U hsurj] using h.image hf
+
 /-- A surjective generalizing spectral map from a quasi-sober, quasi-separated prespectral
 space to a prespectral space is a quotient map. -/
 theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [QuasiSober X]
@@ -505,21 +522,29 @@ theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [QuasiSober X]
   apply ht.stableUnderSpecialization hw
   rwa [Set.mem_preimage, he]
 
+/-- A spectral map from a quasi-sober, quasi-separated prespectral space to a prespectral
+space induces the source topology if it reflects specializations. -/
+theorem _root_.IsSpectralMap.isInducing_of_specializes_imp [QuasiSober X]
+    [PrespectralSpace X] [QuasiSeparatedSpace X] [PrespectralSpace Y] {f : X → Y}
+    (hf : IsSpectralMap f) (h : ∀ ⦃x y⦄, f x ⤳ f y → x ⤳ y) : IsInducing f := by
+  refine isInducing_iff_nhds.mpr fun x ↦ le_antisymm
+    (Filter.tendsto_iff_comap.mp (hf.continuous.tendsto x)) ?_
+  refine le_nhds_iff.mpr fun V hxV hVo ↦ ?_
+  rw [Filter.mem_comap_iff_compl, ← mem_interior_iff_mem_nhds, interior_compl, Set.mem_compl_iff,
+    hVo.isClosed_compl.isProConstructible.closure_image_eq_setOfPred_specializes hf]
+  rintro ⟨z, hz, hzx⟩
+  exact hz ((h hzx).mem_open hVo hxV)
+
 /-- An injective generalizing spectral map from a quasi-sober, quasi-separated prespectral
 space to a prespectral space induces the subspace topology on its range. -/
 theorem _root_.IsSpectralMap.isEmbedding_of_generalizingMap [QuasiSober X]
     [PrespectralSpace X] [QuasiSeparatedSpace X] [PrespectralSpace Y] {f : X → Y}
     (hf : IsSpectralMap f) (hg : GeneralizingMap f) (hi : Function.Injective f) :
     IsEmbedding f := by
-  refine ⟨isInducing_iff_nhds.mpr fun x ↦ le_antisymm
-    (Filter.tendsto_iff_comap.mp (hf.continuous.tendsto x)) ?_, hi⟩
-  refine le_nhds_iff.mpr fun V hxV hVo ↦ ?_
-  rw [Filter.mem_comap_iff_compl, ← mem_interior_iff_mem_nhds, interior_compl, Set.mem_compl_iff,
-    hVo.isClosed_compl.isProConstructible.closure_image_eq_setOfPred_specializes hf]
-  -- A specialization from the image of the complement would lift to a point in V.
-  rintro ⟨z, hz, hzx⟩
-  obtain ⟨w, hw, he⟩ := hg hzx
-  exact hz (hi he ▸ hw.mem_open hVo hxV)
+  refine ⟨hf.isInducing_of_specializes_imp ?_, hi⟩
+  intro x y hxy
+  obtain ⟨w, hw, he⟩ := hg hxy
+  exact hi he ▸ hw
 
 /-- In a quasi-sober, quasi-separated prespectral space, a compact subset `K` and a disjoint closed
 subset `F` that is stable under generalization can be separated by disjoint open subsets. Ambient

@@ -335,7 +335,7 @@ instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
 
 /-- In a prespectral space the closure of a set compact in the constructible topology
 consists of the specializations of its points. -/
-theorem TauCeti.closure_eq_setOfPred_specializes_of_isCompact_preimage_ofTopology
+theorem IsCompact.closure_eq_setOfPred_specializes_of_preimage_ofTopology
     [PrespectralSpace X] {s : Set X}
     (hs : IsCompact (WithTopology.ofTopology ⁻¹' s : Set (WithConstructibleTopology X))) :
     closure s = {y | ∃ x ∈ s, x ⤳ y} := by
