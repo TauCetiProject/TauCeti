@@ -21,6 +21,8 @@ couple, `TauCeti.CompatibleCouple.lebesgue`, inside the common ambient space `L�
 (`TauCeti.L1AddLinfty`). This is the couple whose complex and real interpolation spaces are the
 `Lᵖ` and Lorentz spaces (Bergh–Löfström, Chapter 5). Its intersection is `L^{p₀} ∩ L^{p₁}`, the
 pairs of functions agreeing almost everywhere (`TauCeti.CompatibleCouple.mem_lebesgue_inter_iff`),
+and likewise for the couple `TauCeti.CompatibleCouple.lebesgueSubmodule` of a subspace of `L^{p₀}`
+and a subspace of `L^{p₁}` (`TauCeti.CompatibleCouple.mem_lebesgueSubmodule_inter_iff`),
 and its sum is `L^{p₀} + L^{p₁}`, in which two decompositions agree exactly when their sums agree
 almost everywhere (`TauCeti.CompatibleCouple.lebesgue_fstToSum_add_sndToSum_eq_iff`), and a
 decomposition is a function `g ∈ Lᵖ` exactly when its sum agrees with `g` almost everywhere
@@ -99,6 +101,37 @@ everywhere: it is `L^{p₀} ∩ L^{p₁}`. -/
 theorem mem_lebesgue_inter_iff {x : Lp E p₀ μ × Lp E p₁ μ} :
     x ∈ (lebesgue 𝕜 E μ p₀ p₁).inter ↔ ⇑x.1 =ᵐ[μ] ⇑x.2 := by
   rw [mem_inter_iff, lebesgue_embed₀, lebesgue_embed₁, L1AddLinfty.ofLp_eq_ofLp_iff]
+
+/-- The couple of a subspace `S` of `L^{p₀}` and a subspace `T` of `L^{p₁}`, both embedded in
+`L¹ + L^∞` as in the Lebesgue couple. -/
+def lebesgueSubmodule (S : Submodule 𝕜 (Lp E p₀ μ)) (T : Submodule 𝕜 (Lp E p₁ μ)) :
+    CompatibleCouple 𝕜 S T (L1AddLinfty 𝕜 E μ) where
+  embed₀ := L1AddLinfty.ofLp.comp S.subtypeL
+  embed₁ := L1AddLinfty.ofLp.comp T.subtypeL
+  embed₀_injective := L1AddLinfty.ofLp_injective.comp Subtype.val_injective
+  embed₁_injective := L1AddLinfty.ofLp_injective.comp Subtype.val_injective
+
+section LebesgueSubmodule
+
+variable {S : Submodule 𝕜 (Lp E p₀ μ)} {T : Submodule 𝕜 (Lp E p₁ μ)}
+
+@[simp]
+theorem lebesgueSubmodule_embed₀ :
+    (lebesgueSubmodule S T).embed₀ = L1AddLinfty.ofLp.comp S.subtypeL :=
+  (rfl)
+
+@[simp]
+theorem lebesgueSubmodule_embed₁ :
+    (lebesgueSubmodule S T).embed₁ = L1AddLinfty.ofLp.comp T.subtypeL :=
+  (rfl)
+
+/-- The intersection of the couple of a subspace `S` of `L^{p₀}` and a subspace `T` of `L^{p₁}`
+consists of the pairs of an element of `S` and an element of `T` that agree almost everywhere. -/
+theorem mem_lebesgueSubmodule_inter_iff {x : S × T} :
+    x ∈ (lebesgueSubmodule S T).inter ↔ ⇑(x.1 : Lp E p₀ μ) =ᵐ[μ] ⇑(x.2 : Lp E p₁ μ) :=
+  (mem_inter_iff _).trans L1AddLinfty.ofLp_eq_ofLp_iff
+
+end LebesgueSubmodule
 
 /-- Two decompositions `f₀ + f₁` and `g₀ + g₁` give the same element of `L^{p₀} + L^{p₁}` exactly
 when the sums agree almost everywhere. -/

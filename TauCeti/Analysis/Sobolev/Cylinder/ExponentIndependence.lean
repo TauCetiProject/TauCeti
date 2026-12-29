@@ -34,9 +34,9 @@ estimate for `D_M`. Its use is that `D_M - D_G` has order zero.
 * **Lowering the exponent.** If `D_M` is Fredholm at `p`, `x ∈ W^{1,q}` and `D_M x ∈ Lᵖ`, then
   `x ∈ W^{1,p}` (`TauCeti.StripSobolev.exists_mem_jetClosure_ae_eq_of_isFredholm`).
 
-So both inclusions of `W^{1,p} ∩ W^{1,q}`, the intersection of the couple `TauCeti.jetCouple`, have
-the regularity property of `LinearMap.kerEquivOfRegularity` and
-`LinearMap.cokerEquivOfRegularity`. Since `Lᵖ ∩ L^q`, the
+So both inclusions of `W^{1,p} ∩ W^{1,q}`, the intersection of the couple
+`TauCeti.CompatibleCouple.lebesgueSubmodule`, have the regularity property of
+`LinearMap.kerEquivOfRegularity` and `LinearMap.cokerEquivOfRegularity`. Since `Lᵖ ∩ L^q`, the
 intersection of the Lebesgue couple `TauCeti.CompatibleCouple.lebesgue`, is dense in `Lᵖ` and in
 `L^q` (`TauCeti.CompatibleCouple.isRegular_lebesgue`), the kernels and the cokernels of `D_M` on
 `W^{1,p}` and on `W^{1,q}` are those of `D_M` on `W^{1,p} ∩ W^{1,q}`:
@@ -66,6 +66,8 @@ open MeasureTheory Set Filter Topology Module
 open scoped ENNReal NNReal
 
 namespace TauCeti.CylinderSobolev
+
+open CompatibleCouple (lebesgueSubmodule mem_lebesgueSubmodule_inter_iff)
 
 open StripSobolev
 
@@ -141,14 +143,14 @@ private theorem exists_interFst_eq (x : W1p V p)
     (y : (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
     (hxy : ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).toLinearMap x =
       (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interFst y) :
-    ∃ x', (jetCouple (W1p V p) (W1p V q)).interFst x' = x := by
+    ∃ x', (lebesgueSubmodule (W1p V p) (W1p V q)).interFst x' = x := by
   rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     CompatibleCouple.interFst_apply] at hxy
   have hy := CompatibleCouple.mem_lebesgue_inter_iff.1 y.property
   rw [← hxy] at hy
   obtain ⟨x', hx'⟩ := exists_mem_W1p_ae_eq_of_isInvertible hle hq hpq hM hGp hGq hMG x
     ((Lp.memLp y.val.2).ae_eq hy.symm)
-  exact ⟨⟨(x, x'), mem_inter_jetCouple_iff.2 hx'.symm⟩, CompatibleCouple.interFst_apply _ _⟩
+  exact ⟨⟨(x, x'), mem_lebesgueSubmodule_inter_iff.2 hx'.symm⟩, CompatibleCouple.interFst_apply _ _⟩
 
 omit [FiniteDimensional ℝ V] in
 include hle hq hM hMp in
@@ -158,14 +160,14 @@ private theorem exists_interSnd_eq (x : W1p V q)
     (y : (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
     (hxy : ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL).toLinearMap x =
       (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interSnd y) :
-    ∃ x', (jetCouple (W1p V p) (W1p V q)).interSnd x' = x := by
+    ∃ x', (lebesgueSubmodule (W1p V p) (W1p V q)).interSnd x' = x := by
   rw [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
     CompatibleCouple.interSnd_apply] at hxy
   have hy := CompatibleCouple.mem_lebesgue_inter_iff.1 y.property
   rw [← hxy] at hy
   obtain ⟨x', hx'⟩ := exists_mem_jetClosure_ae_eq_of_isFredholm hle (ne_top_of_le_ne_top hq hle)
     hM hMp x ((Lp.memLp y.val.1).ae_eq hy)
-  exact ⟨⟨(x', x), mem_inter_jetCouple_iff.2 hx'⟩, CompatibleCouple.interSnd_apply _ _⟩
+  exact ⟨⟨(x', x), mem_lebesgueSubmodule_inter_iff.2 hx'⟩, CompatibleCouple.interSnd_apply _ _⟩
 
 include hle hq hpq hM hGp hGq hMG hMp in
 /-- **The kernel does not depend on the exponent.** Let `1 ≤ p ≤ q < ∞` with
@@ -181,18 +183,18 @@ theorem exists_ker_jetOperator_linearEquiv :
       ∀ x, (((e x : W1p V q) : Lp (V × V × V) q stripMeasure)) =ᵐ[stripMeasure]
         ((x : W1p V p) : Lp (V × V × V) p stripMeasure) := by
   let e₁ := LinearMap.kerEquivOfRegularity (R := ℝ) (M := W1p V p)
-    (M' := (jetCouple (W1p V p) (W1p V q)).inter) (N := Lp W p stripMeasure)
+    (M' := (lebesgueSubmodule (W1p V p) (W1p V q)).inter) (N := Lp W p stripMeasure)
     (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
-    (i := (jetCouple (W1p V p) (W1p V q)).interFst.toLinearMap)
+    (i := (lebesgueSubmodule (W1p V p) (W1p V q)).interFst.toLinearMap)
     (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interFst.toLinearMap)
     (f := ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).toLinearMap)
     (f' := jetOperatorInter (W1p V p) (W1p V q) M) (jetOperator_comp_subtypeL_interFst M)
     (CompatibleCouple.interFst_injective _) (CompatibleCouple.interFst_injective _)
     (exists_interFst_eq hle hq hpq hM hGp hGq hMG)
   let e₂ := LinearMap.kerEquivOfRegularity (R := ℝ) (M := W1p V q)
-    (M' := (jetCouple (W1p V p) (W1p V q)).inter) (N := Lp W q stripMeasure)
+    (M' := (lebesgueSubmodule (W1p V p) (W1p V q)).inter) (N := Lp W q stripMeasure)
     (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
-    (i := (jetCouple (W1p V p) (W1p V q)).interSnd.toLinearMap)
+    (i := (lebesgueSubmodule (W1p V p) (W1p V q)).interSnd.toLinearMap)
     (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interSnd.toLinearMap)
     (f := ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL).toLinearMap)
     (f' := jetOperatorInter (W1p V p) (W1p V q) M) (jetOperator_comp_subtypeL_interSnd M)
@@ -204,7 +206,8 @@ theorem exists_ker_jetOperator_linearEquiv :
     LinearMap.coe_kerEquivOfRegularity_apply, LinearMap.coe_kerEquivOfRegularity_apply,
     ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, CompatibleCouple.interFst_apply,
     CompatibleCouple.interSnd_apply]
-  exact (mem_inter_jetCouple_iff.1 (y : (jetCouple (W1p V p) (W1p V q)).inter).property).symm
+  exact (mem_lebesgueSubmodule_inter_iff.1
+    (y : (lebesgueSubmodule (W1p V p) (W1p V q)).inter).property).symm
 
 include hle hq hpq hM hGp hGq hMG hMp hMq in
 /-- **The cokernel does not depend on the exponent.** Let `1 ≤ p ≤ q < ∞` with
@@ -220,18 +223,18 @@ theorem exists_coker_jetOperator_linearEquiv :
         e (Submodule.Quotient.mk f) = Submodule.Quotient.mk g := by
   have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hle
   let e₁ := LinearMap.cokerEquivOfRegularity (R := ℝ) (M := W1p V p)
-    (M' := (jetCouple (W1p V p) (W1p V q)).inter) (N := Lp W p stripMeasure)
+    (M' := (lebesgueSubmodule (W1p V p) (W1p V q)).inter) (N := Lp W p stripMeasure)
     (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
-    (i := (jetCouple (W1p V p) (W1p V q)).interFst.toLinearMap)
+    (i := (lebesgueSubmodule (W1p V p) (W1p V q)).interFst.toLinearMap)
     (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interFst.toLinearMap)
     (f := ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).toLinearMap)
     (f' := jetOperatorInter (W1p V p) (W1p V q) M) (jetOperator_comp_subtypeL_interFst M)
     (CompatibleCouple.interFst_injective _) (exists_interFst_eq hle hq hpq hM hGp hGq hMG)
     (hMp.range_sup_range_eq_top (CompatibleCouple.isRegular_lebesgue hp hq).denseRange_interFst)
   let e₂ := LinearMap.cokerEquivOfRegularity (R := ℝ) (M := W1p V q)
-    (M' := (jetCouple (W1p V p) (W1p V q)).inter) (N := Lp W q stripMeasure)
+    (M' := (lebesgueSubmodule (W1p V p) (W1p V q)).inter) (N := Lp W q stripMeasure)
     (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
-    (i := (jetCouple (W1p V p) (W1p V q)).interSnd.toLinearMap)
+    (i := (lebesgueSubmodule (W1p V p) (W1p V q)).interSnd.toLinearMap)
     (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interSnd.toLinearMap)
     (f := ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL).toLinearMap)
     (f' := jetOperatorInter (W1p V p) (W1p V q) M) (jetOperator_comp_subtypeL_interSnd M)

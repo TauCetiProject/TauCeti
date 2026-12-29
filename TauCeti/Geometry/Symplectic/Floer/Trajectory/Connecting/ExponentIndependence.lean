@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ExponentIndependence
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
 # Regular connecting trajectories are regular at every exponent
@@ -158,12 +157,10 @@ theorem finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_l
           (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) -
         ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) := by
-  obtain ⟨r, hb⟩ := h.exists_closedBall
-  have hidx := hb.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ hJper
-    (isCompact_closedBall 0 r) hJc hL hx₀ hnd₀ hx₁ hnd₁
   rw [(h.floerSobolevOperator_eq_of_exponent hω hH hHper hJ hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hq hqt
-      le_rfl ENNReal.ofNat_ne_top).1, ← hidx, ContinuousLinearMap.index_of_surjective _ hsurj,
-    Int.cast_natCast]
+    le_rfl ENNReal.ofNat_ne_top).1]
+  exact h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ hJper hJc
+    hL hx₀ hnd₀ hx₁ hnd₁ hsurj
 
 /-- **The kernel of a rigid regular trajectory at every exponent.** Under the hypotheses of
 `finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_two_le`, if the Conley–Zehnder

@@ -275,7 +275,7 @@ theorem IsConnectingTrajectory.index_floerSobolevOperator_eq_orbitConleyZehnderI
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
@@ -288,8 +288,9 @@ theorem IsConnectingTrajectory.index_floerSobolevOperator_eq_orbitConleyZehnderI
         ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) := by
   let : InnerProductSpace ℝ F := InnerProductSpace.complexToReal
-  obtain ⟨hδ₀, hδ₁⟩ := h.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper hK
-    (fun t x _ ↦ (hJc t x).tames) hL hx₀ hnd₀ hx₁ hnd₁
+  obtain ⟨r, hb⟩ := h.exists_closedBall
+  obtain ⟨hδ₀, hδ₁⟩ := hb.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper
+    (isCompact_closedBall 0 r) (fun t x _ ↦ (hJc t x).tames) hL hx₀ hnd₀ hx₁ hnd₁
   have hJ1 := hJ.of_le one_le_two
   exact ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
     (Floer.isCylindricalNearEnds_comp_snd hJ1 (hH.of_le (by norm_num)) (R := 0) u)
@@ -308,7 +309,7 @@ theorem IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq_orbitConleyZe
     (hω : ∀ v w, ω v w = (inner ℂ v w).im)
     (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ 2 (fun p : ℝ × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJper : Periodic J 1) (hK : IsCompact K) (hJc : ∀ t x, ω.Compatible (J t x))
+    (hJper : Periodic J 1) (hJc : ∀ t x, ω.Compatible (J t x))
     (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
     (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
     (hnd₀ : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (x₀ 0))
@@ -323,8 +324,8 @@ theorem IsConnectingTrajectory.finrank_ker_floerSobolevOperator_eq_orbitConleyZe
           (continuous_iff_continuousAt.2 fun t ↦ (hx₁ t).continuousAt) -
         ω.orbitConleyZehnderIndex (hH.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) := by
-  rw [← h.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ hJper hK hJc
-      hL hx₀ hnd₀ hx₁ hnd₁,
+  rw [← h.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ hJper hJc hL
+      hx₀ hnd₀ hx₁ hnd₁,
     ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast]
 
 /-- **The Conley–Zehnder index increases along regular trajectories.** Let `ω = Im ⟪·, ·⟫`, let
@@ -355,7 +356,7 @@ theorem IsConnectingTrajectory.orbitConleyZehnderIndex_add_one_le
   obtain ⟨hδ₀, hδ₁⟩ := h.tendstoUniformlyOn_sliceDefect hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁
     hnd₁
   have hdim := h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ
-    hJper hK hJc hL hx₀ hnd₀ hx₁ hnd₁ hsurj
+    hJper hJc hL hx₀ hnd₀ hx₁ hnd₁ hsurj
   set D := ω.floerSobolevOperator 2 (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap)
     (fun _ _ ↦ 0) (fun w ↦ H w.2) u
   have hker : D.ker ≠ ⊥ := ω.ker_floerSobolevOperator_ne_bot hL hH2 hx₀ hnd₀ hx₁ hnd₁ hJ1
@@ -451,7 +452,7 @@ theorem IsConnectingTrajectory.eq_and_finrank_ker_floerSobolevOperator_eq_one_of
     (eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hH hHper hJ hJper hK hJc hL hnd
       hreg hx hy₁ hchain).resolve_right fun h' ↦ by linarith
   have hker := h.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω hH hHper hJ
-    hJper hK hJc hL hy hnd₀ hy₁ hnd₁ hsurj
+    hJper hJc hL hy hnd₀ hy₁ hnd₁ hsurj
   rw [hindex.antisymm hup, add_sub_cancel_left, Nat.cast_eq_one] at hker
   exact ⟨rfl, hker⟩
 
@@ -536,7 +537,7 @@ theorem exists_finite_isConnectingTrajectory_of_orbitConleyZehnderIndex_eq
       hμcz _ (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt), hindex]
     linarith
   · have hdim := hv.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
-      (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hK hJc hL hx₀
+      (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hJc hL hx₀
       (hnd _ hv.left_periodic hx₀ (hv.left_mem hcl)) hx₁
       (hnd _ hv.right_periodic hx₁ (hv.right_mem hcl))
       (hreg _ _ v hv (hv.exists_apply_ne_apply_zero hne))
@@ -614,7 +615,7 @@ theorem finite_brokenModuliSpace_of_orbitConleyZehnderIndex_eq
         (fun w y ↦ (J w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2)
           w).ker = 1 := by
     have hdim := hw.finrank_ker_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
-      (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hK hJc hL hy₀
+      (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hJc hL hy₀
       (hnd _ hw.left_periodic hy₀ (hw.left_mem hcl)) hy₁
       (hnd _ hw.right_periodic hy₁ (hw.right_mem hcl))
       (hreg _ _ w hw (hw.exists_apply_ne_apply_zero hne))

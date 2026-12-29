@@ -69,11 +69,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### Weighted sections at a lower exponent -/
 
-private theorem abs_deriv_slowWeight_le_one {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε ≤ 1) (s : ℝ) :
-    |deriv (slowWeight ε) s| ≤ 1 :=
-  (abs_deriv_slowWeight_le ε s).trans ((mul_le_of_le_one_right (abs_nonneg ε)
-    (slowWeight_le_one ε s)).trans (by rwa [abs_of_nonneg hε]))
-
 /-- Pointwise, the jet of `w ξ` for the slow weight `w` is at most `2 w` times the jet of `ξ`. -/
 private theorem norm_cutoffCoeff_slowWeight_le {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε ≤ 1) (z : ℝ × ℝ)
     (v : V × V × V) :

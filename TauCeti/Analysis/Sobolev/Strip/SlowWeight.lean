@@ -100,6 +100,12 @@ theorem abs_deriv_slowWeight_le (ε s : ℝ) :
     ← mul_assoc]
   exact mul_le_mul_of_nonneg_right h₁ hw.le
 
+/-- For a slope `0 ≤ ε ≤ 1`, the derivative of the slow weight is at most `1`. -/
+theorem abs_deriv_slowWeight_le_one {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε ≤ 1) (s : ℝ) :
+    |deriv (slowWeight ε) s| ≤ 1 :=
+  (abs_deriv_slowWeight_le ε s).trans ((mul_le_of_le_one_right (abs_nonneg ε)
+    (slowWeight_le_one ε s)).trans (by rwa [abs_of_nonneg hε]))
+
 /-- The slow weight of nonzero slope is integrable. -/
 theorem integrable_slowWeight {ε : ℝ} (hε : ε ≠ 0) : Integrable (slowWeight ε) :=
   integrable_inv_one_add_sq.comp_mul_left' hε

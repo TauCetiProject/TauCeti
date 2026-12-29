@@ -62,6 +62,8 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.ConformalSobolev
 
+open CompatibleCouple (lebesgueSubmodule mem_lebesgueSubmodule_inter_iff)
+
 variable {V : Type*} [NormedAddCommGroup V] {U : Set (ℝ × ℝ)} {ρ τ : ℝ × ℝ → ℝ} {p : ℝ≥0∞}
 
 /-! ### The estimate of a Fredholm operator on `W^{1,2}` -/
@@ -147,7 +149,7 @@ private theorem IsCauchyRiemannField.exists_interFst_eq (hM : IsCauchyRiemannFie
     (y : (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).inter)
     (h : (jetOperator 2 (areaMeasure U ρ) M).comp (W1p V U ρ 2).subtypeL x =
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interFst y) :
-    ∃ x₀, (jetCouple (W1p V U ρ 2) (W1p V U ρ p)).interFst x₀ = x := by
+    ∃ x₀, (lebesgueSubmodule (W1p V U ρ 2) (W1p V U ρ p)).interFst x₀ = x := by
   have hx := isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ.isWeight x)
   have hg : (fun z ↦ M z ((x : Lp (V × V × V) 2 (areaMeasure U ρ)) z)) =ᵐ[areaMeasure U ρ]
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interSnd y :=
@@ -156,7 +158,7 @@ private theorem IsCauchyRiemannField.exists_interFst_eq (hM : IsCauchyRiemannFie
       exact CompatibleCouple.mem_lebesgue_inter_iff.1 y.property)
   have hxp := hM.memLp_of_memLp_two hρ hp hpt hx (Lp.memLp _) ((memLp_congr_ae hg).2 (Lp.memLp _))
   exact ⟨⟨(x, ⟨hxp.toLp _, hx.toLp_mem_W1p hρ.isWeight hτ hpt hxp⟩),
-    mem_inter_jetCouple_iff.2 hxp.coeFn_toLp.symm⟩, CompatibleCouple.interFst_apply _ _⟩
+    mem_lebesgueSubmodule_inter_iff.2 hxp.coeFn_toLp.symm⟩, CompatibleCouple.interFst_apply _ _⟩
 
 /-- A jet in `W^{1,p}` with image in `L²` is a common jet. -/
 private theorem exists_interSnd_eq (hρ : IsWeight U ρ) (hM : MemLp M ∞ (areaMeasure U ρ))
@@ -169,7 +171,7 @@ private theorem exists_interSnd_eq (hρ : IsWeight U ρ) (hM : MemLp M ∞ (area
     (x : W1p V U ρ p) (y : (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).inter)
     (h : (jetOperator p (areaMeasure U ρ) M).comp (W1p V U ρ p).subtypeL x =
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interSnd y) :
-    ∃ x₀, (jetCouple (W1p V U ρ 2) (W1p V U ρ p)).interSnd x₀ = x := by
+    ∃ x₀, (lebesgueSubmodule (W1p V U ρ 2) (W1p V U ρ p)).interSnd x₀ = x := by
   have hx := isWeakJet_iff.2 (hasWeakFDerivOn_of_mem_W1p hρ x)
   have hg : (fun z ↦ M z ((x : Lp (V × V × V) p (areaMeasure U ρ)) z)) =ᵐ[areaMeasure U ρ]
       (CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p).interFst y :=
@@ -179,7 +181,7 @@ private theorem exists_interSnd_eq (hρ : IsWeight U ρ) (hM : MemLp M ∞ (area
   have hx2 := hx.memLp_two_of_memLp hρ hτ hM hC₂ hK hKU hE hp (Lp.memLp _)
     ((memLp_congr_ae hg).2 (Lp.memLp _))
   exact ⟨⟨(⟨hx2.toLp _, hx.toLp_mem_W1p hρ hτ ENNReal.ofNat_ne_top hx2⟩, x),
-    mem_inter_jetCouple_iff.2 hx2.coeFn_toLp⟩, CompatibleCouple.interSnd_apply _ _⟩
+    mem_lebesgueSubmodule_inter_iff.2 hx2.coeFn_toLp⟩, CompatibleCouple.interSnd_apply _ _⟩
 
 /-- **The Fredholm index does not depend on the exponent.** Let `M` be a Cauchy–Riemann field over a
 weight `ρ` of bounded geometry with a height function, and `2 ≤ p < ∞`. If the first-order operator
@@ -196,7 +198,7 @@ theorem IsCauchyRiemannField.isFredholm_and_index_eq (hM : IsCauchyRiemannField 
   obtain ⟨K, hKU, hK, C₂, hC₂, hE⟩ :=
     hτ.exists_eLpNorm_le_of_isFredholm ENNReal.ofNat_ne_top hw hM.memLp hF
   have hcl := hM.isClosed_range hρ hτ hp hpt hKU hK hC₂ hE
-  let D := jetCouple (W1p V U ρ 2) (W1p V U ρ p)
+  let D := lebesgueSubmodule (W1p V U ρ 2) (W1p V U ρ p)
   let C := CompatibleCouple.lebesgue ℝ V (areaMeasure U ρ) 2 p
   have hC : C.IsRegular := CompatibleCouple.isRegular_lebesgue ENNReal.ofNat_ne_top hpt
   exact hF.isFredholm_and_index_eq_of_regularity (E₀ := D.inter) (F₀ := C.inter)
