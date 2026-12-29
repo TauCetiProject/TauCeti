@@ -68,9 +68,8 @@ private lemma isBigO_hillDiscriminant_exp (hQ : Continuous Q) :
   have hdiv : C * Real.exp (π * |s.im|) / ‖s‖ ≤ C * Real.exp (π * |s.im|) :=
     div_le_self (by positivity) hs1
   calc ‖hillDiscriminant Q lam‖
-      ≤ ‖2 * Complex.cos (π * s)‖ + ‖hillDiscriminant Q lam - 2 * Complex.cos (π * s)‖ := by
-        simpa using norm_add_le (2 * Complex.cos (π * s))
-          (hillDiscriminant Q lam - 2 * Complex.cos (π * s))
+      ≤ ‖2 * Complex.cos (π * s)‖ + ‖hillDiscriminant Q lam - 2 * Complex.cos (π * s)‖ :=
+        norm_le_norm_add_norm_sub' _ _
     _ ≤ (2 + C) * Real.exp (π * |s.im|) := by linarith [hC lam hlam]
     _ ≤ (2 + C) * Real.exp (π * √‖lam‖) := by gcongr
 

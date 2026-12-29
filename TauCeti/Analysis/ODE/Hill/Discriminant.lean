@@ -196,13 +196,10 @@ theorem eventually_exp_div_two_le_hillDiscriminant_re (hQ : Continuous Q) :
   set t := √(-lam) with t_def
   have ht : 1 ≤ t := le_of_max_le_left hlam
   have htC : 2 * C ≤ t := le_of_max_le_right hlam
-  have hlam0 : lam ≤ 0 := by
-    have := Real.sqrt_pos.1 (lt_of_lt_of_le one_pos ht)
-    linarith
+  have hneg : 1 ≤ -lam := Real.one_le_sqrt.mp ht
+  have hlam0 : lam ≤ 0 := by linarith
   have hnorm : 1 ≤ ‖(lam : ℂ)‖ := by
-    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonpos hlam0, ← Real.sq_sqrt (by linarith :
-      0 ≤ -lam)]
-    nlinarith
+    simpa only [Complex.norm_real, Real.norm_eq_abs, abs_of_nonpos hlam0] using hneg
   have h := hC lam hnorm
   have hcos : Complex.cos (π * Complex.sqrt lam) = (Real.cosh (π * t) : ℂ) := by
     rw [Complex.sqrt_ofReal_of_nonpos hlam0, ← mul_assoc, Complex.cos_mul_I, Complex.ofReal_cosh]
