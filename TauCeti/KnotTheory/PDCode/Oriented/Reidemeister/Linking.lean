@@ -533,9 +533,10 @@ theorem ReidemeisterEquiv.exists_componentEquiv_overLinkingNumber {m : ℕ} {D :
 
 end Path
 
-/-- **The positive Hopf link is linked**: no chain of Reidemeister moves turns its diagram into a
-crossing-free unlink, since its two components have over-linking number `1`, while a code without
-crossings has no nonzero over-linking number. -/
+/-- **The positive Hopf link diagram is not Reidemeister equivalent to a crossing-free unlink**:
+no chain of Reidemeister moves turns its diagram into a crossing-free unlink, since its two
+components have over-linking number `1`, while a code without crossings has no nonzero
+over-linking number. -/
 theorem not_reidemeisterEquiv_positiveHopfLinkPDCode_unlink (orientations : Multiset Bool) :
     ¬ ReidemeisterEquiv positiveHopfLinkPDCode (unlink orientations) := by
   intro h
