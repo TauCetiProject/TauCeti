@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Excision
-public import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.CartierDivisor.Units
 import TauCeti.AlgebraicGeometry.Scheme.Regular
 
@@ -225,10 +223,8 @@ def boundaryDivisorEquiv
   AddEquiv.ofBijective ((weilToLineBundleClassHom X).comp (WeilDivisor.pushforward D)) (by
     have := IsNormalScheme.of_uniqueFactorizationMonoid_stalk (X := X)
     constructor
-    · intro a b hab
-      apply sub_eq_zero.mp
-      obtain ⟨f, hf⟩ := (X.exact_unitBoundaryDivisor_weilToLineBundleClassHom hD hU
-        (a - b)).mp (by rw [map_sub, hab, sub_self])
+    · refine (injective_iff_map_eq_zero _).mpr fun a ha ↦ ?_
+      obtain ⟨f, hf⟩ := (X.exact_unitBoundaryDivisor_weilToLineBundleClassHom hD hU a).mp ha
       rw [← hf]
       obtain ⟨g, hg⟩ := hunits f.toMul
       exact (X.exact_units_unitBoundaryDivisor hD (fun x ↦ (hU x).mp) f).mpr
@@ -263,8 +259,7 @@ def primeDivisorClassEquiv
 theorem primeDivisorClassEquiv_apply (n : ℤ) :
     primeDivisorClassEquiv hunits η hη n = Additive.ofMul (primeDivisorClass η ^ n) := by
   simp only [primeDivisorClassEquiv, AddEquiv.trans_apply, boundaryDivisorEquiv_apply]
-  rw [Finsupp.unique_single ((Finsupp.uniqueAddEquiv ()).symm n),
-    Finsupp.uniqueAddEquiv_symm_apply_apply, WeilDivisor.single_eq_zsmul_ofPoint]
+  rw [Finsupp.uniqueAddEquiv_symm_apply, WeilDivisor.single_eq_zsmul_ofPoint]
   rw [map_zsmul, WeilDivisor.pushforward_ofPoint, map_zsmul, weilToLineBundleClassHom_ofPoint,
     ofMul_zpow]
 
