@@ -194,7 +194,7 @@ private theorem preservesColimit_of_isZero_derivedRestrict {X Y : Scheme.{u}}
     (Functor.leftUnitor _).inv ≫
       Functor.whiskerRight V.ι.derivedRestrictAdjunction.unit f.totalDirectImage ≫
       (Functor.associator _ _ _).hom ≫
-      Functor.whiskerLeft V.ι.derivedRestrict (V.ι.totalDirectImageCompIsoOfIsOpenImmersion f).inv
+      Functor.whiskerLeft V.ι.derivedRestrict (V.ι.totalDirectImageCompIso f).inv
   have hα {Z : DerivedCategory X.Modules} (hZ : IsZero (U.ι.derivedRestrict.obj Z)) :
       IsIso (α.app Z) := by
     have := isIso_derivedRestrictAdjunction_unit_app_of_isZero hUV hZ
@@ -237,7 +237,7 @@ private theorem preservesDQCohCoproducts_of_two_opens {X Y : Scheme.{u}}
     have := hU M hM
     have := hUf M hM
     have : PreservesColimit (Discrete.functor M) (U.ι.totalDirectImage ⋙ f.totalDirectImage) :=
-      preservesColimit_of_natIso _ (U.ι.totalDirectImageCompIsoOfIsOpenImmersion f)
+      preservesColimit_of_natIso _ (U.ι.totalDirectImageCompIso f)
     have : PreservesColimit (Discrete.functor M ⋙ U.ι.totalDirectImage) f.totalDirectImage :=
       preservesColimit_comp_of_preservesColimit _ _
     have : PreservesColimit (Discrete.functor fun i ↦ (T i).obj₂) f.totalDirectImage :=

@@ -146,9 +146,14 @@ theorem _root_.MonoidHom.isOpen_ker_iff_exists_finiteGaloisIntermediateField [No
     refine ⟨M, (χ.existsUnique_comp_eq_iff_ker_le _ ?_).mpr hM⟩
     exact AlgEquiv.restrictNormalHom_surjective L
   · rintro ⟨M, ψ, rfl, _⟩
-    rw [← MonoidHom.comap_ker, Subgroup.coe_comap]
-    exact (isOpen_discrete _).preimage
-      (InfiniteGalois.restrictNormalHom_continuous M.toIntermediateField)
+    -- Pull back the additive kernel along the continuous change of type tags.
+    let r : Gal(L/K) →* Gal(M/K) := AlgEquiv.restrictNormalHom M
+    have hker : ((ψ.comp r).ker : Set Gal(L/K)) =
+        Additive.ofMul ⁻¹' ((ψ.toAdditive.comp r.toAdditive).ker : Set (Additive Gal(L/K))) :=
+      Set.ext fun σ ↦ by simp
+    rw [hker]
+    exact (M.toIntermediateField.isOpen_ker_comp_restrictNormalHom ψ.toAdditive).preimage
+      continuous_ofMul
 
 omit H in
 /-- **The closure of a subgroup is detected at the finite Galois levels.** In a normal extension

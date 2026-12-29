@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Geometry.Symplectic.Floer.Compactness.LowerSemicontinuity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
@@ -166,18 +167,6 @@ section BrokenLimit
 
 variable [T2Space M]
 
-/-- Masses of at least `ε > 0` at the points of finitely many finite sets have a nonnegative sum,
-and if it is less than `ε` there are no points. -/
-private theorem sum_masses_nonneg_and_eq_empty {ε : ℝ} (hε : 0 < ε) {α : Type*} {m : ℕ}
-    {Z : Fin m → Finset α} {μ : Fin m → α → ℝ} (hμ : ∀ i, ∀ z ∈ Z i, ε ≤ μ i z) :
-    0 ≤ ∑ i, ∑ z ∈ Z i, μ i z ∧ (∑ i, ∑ z ∈ Z i, μ i z < ε → ∀ i, Z i = ∅) := by
-  have h (i : Fin m) : 0 ≤ ∑ z ∈ Z i, μ i z :=
-    Finset.sum_nonneg fun z hz ↦ hε.le.trans (hμ i z hz)
-  refine ⟨Finset.sum_nonneg fun i _ ↦ h i, fun hlt i ↦
-    Finset.eq_empty_of_forall_notMem fun z hz ↦ ?_⟩
-  linarith [hμ i z hz, Finset.single_le_sum (fun z hz ↦ hε.le.trans (hμ i z hz)) hz,
-    Finset.single_le_sum (fun i _ ↦ h i) (Finset.mem_univ i)]
-
 omit [T2Space M] in
 /-- **Levels at heights of full cylinders, with the masses of their bubbles.** This is
 `IsNondegenerate.exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_cylindrical` for
@@ -316,7 +305,7 @@ theorem exists_pos_forall_exists_strictMono_levels_isFloerTrajectory (hω : ω.I
   obtain ⟨hγc, hwF⟩ := IsFloerTrajectory.forall_of_chain hω hH hHper hJ hJper hJt
     (fun i ↦ (hw₃ i).of_le (by norm_num)) hwper hwfl hwint (fun i ↦ hend _ (hbot i))
     (fun i ↦ hend _ (htop i)) (hγ₁ ▸ x₁.property)
-  obtain ⟨hnn, hempty⟩ := sum_masses_nonneg_and_eq_empty hε hμ
+  obtain ⟨hnn, hempty⟩ := Fintype.sum_sum_nonneg_and_eq_empty_of_le hε.le hμ
   -- The levels and their bubbles together carry at most the energy `A`.
   have htot : ∑ i, ((∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
       (fun w ↦ H w.2) (w i) z) + ∑ z ∈ Z' i, μ i z) ≤ A := le_of_forall_lt fun a ha ↦ by

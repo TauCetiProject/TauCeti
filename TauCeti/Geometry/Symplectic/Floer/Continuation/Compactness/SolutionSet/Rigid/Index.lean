@@ -37,7 +37,10 @@ surjective.
 * **Index.** The linearized operator `D_u` of a cylinder `u` in `B` from `y₋` to `y₊` is Fredholm of
   index `CZ(y₊) - CZ(y₋)`
   (`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, in the namespace
-  `TauCeti.SymplecticForm`).
+  `TauCeti.SymplecticForm`). So if `D_u` is surjective, `CZ(y₋) ≤ CZ(y₊)`
+  (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_le_of_mem_floerCylinderSet`), and `D_u` is
+  bijective in the case of equality
+  (`TauCeti.SymplecticForm.bijective_floerSobolevOperator_of_mem_floerCylinderSet`).
 * **Breaking.** A sequence of cylinders from `x₋` to `x₊` has a subsequence that converges to a
   cylinder `v` from `y₋` to `y₊`, where finite chains of connecting trajectories run from `x₋` to
   `y₋` and from `y₊` to `x₊`
@@ -131,6 +134,76 @@ theorem isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinder
       (contDiff_of_mem_floerCylinderSet hu) hLm hHm₃ hHmper hxm hxmper hndm hum.tendstoUniformlyOn
       hδm hLp hHp₃ hHpper hxp hxpper hndp hup.tendstoUniformlyOn hδp⟩
 
+/-- **A regular continuation cylinder does not lower the Conley–Zehnder index.** Under the
+hypotheses of `TauCeti.SymplecticForm.`
+`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, if the linearized
+operator of a Floer cylinder from the orbit `x₋` of `H₋` to the orbit `x₊` of `H₊` is surjective,
+then the Conley–Zehnder index of `x₋` is at most that of `x₊`. -/
+theorem orbitConleyZehnderIndex_le_of_mem_floerCylinderSet
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
+    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
+    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
+    (hsurj : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u)) :
+    ω.orbitConleyZehnderIndex hHm (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) ≤
+      ω.orbitConleyZehnderIndex hHp
+        (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) := by
+  have hidx := (isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl
+    hKs hKt hJ hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup).2
+  rw [ContinuousLinearMap.index_of_surjective _ hsurj, Int.cast_natCast] at hidx
+  exact sub_nonneg.1 (hidx ▸ Nat.cast_nonneg _)
+
+/-- **A regular continuation cylinder of index zero has a bijective linearized operator.** Under the
+hypotheses of `TauCeti.SymplecticForm.`
+`isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet`, if the linearized
+operator of a Floer cylinder between orbits of the same Conley–Zehnder index is surjective, then it
+is bijective. -/
+theorem bijective_floerSobolevOperator_of_mem_floerCylinderSet
+    (hω : ∀ v w, ω v w = (inner ℂ v w).im)
+    (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hHm : ContDiff ℝ 2 (uncurry Hm)) (hHp : ContDiff ℝ 2 (uncurry Hp))
+    (hB : IsCompact B) (hJc : ∀ z x, ω.Compatible (J z x))
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (xm 0))
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (xp 0))
+    {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E)
+    (hum : TendstoUniformly (fun s t ↦ u (s, t)) xm atBot)
+    (hup : TendstoUniformly (fun s t ↦ u (s, t)) xp atTop)
+    (hsurj : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u))
+    (hindex : ω.orbitConleyZehnderIndex hHm
+        (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) =
+      ω.orbitConleyZehnderIndex hHp
+        (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt)) :
+    Bijective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u) := by
+  obtain ⟨hfred, hidx⟩ :=
+    isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
+      hKsper hKtper hHm hHp hB hJc hLm hLp hxm hxp hndm hndp hu hum hup
+  rw [hindex, sub_self, Int.cast_eq_zero] at hidx
+  exact ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker hsurj hidx
+
 /-- **Finiteness of the continuation cylinders of index zero.** Let `ω = Im ⟪·, ·⟫`, and let the
 Floer data be smooth, of period one in `t` and cylindrical near the ends, with `J` compatible with
 `ω`. Let the suspended vector fields of `H₋` and `H₊` be globally Lipschitz, and let the
@@ -184,30 +257,28 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto_of_orbitConleyZehnderIndex
     (hKt.of_le (hle (n := 3)))
   obtain ⟨hJp₂, hHp₃⟩ := hcyl.contDiff_endData_pos (hJ.of_le (hle (n := 2)))
     (hKt.of_le (hle (n := 3)))
-  -- The index formula for a cylinder in `B` between two orbits.
-  have hind {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {ym yp : ℝ → F}
-      (hym : ∀ t, HasDerivAt ym (ω.hamiltonianVectorField (Hm t) (ym t)) t)
-      (hyp : ∀ t, HasDerivAt yp (ω.hamiltonianVectorField (Hp t) (yp t)) t)
-      (hum : TendstoUniformly (fun s t ↦ u (s, t)) ym atBot)
-      (hup : TendstoUniformly (fun s t ↦ u (s, t)) yp atTop) :=
-    isFredholm_and_index_eq_orbitConleyZehnderIndex_sub_of_mem_floerCylinderSet hω hcyl hKs hKt hJ
-      hKsper hKtper hHm hHp hB hJc hLm hLp hym hyp
-      (hndm ym (periodic_of_tendsto_of_mem_floerCylinderSet hu hum.tendsto_at) hym
-        (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hu hum.tendsto_at))
-      (hndp yp (periodic_of_tendsto_of_mem_floerCylinderSet hu hup.tendsto_at) hyp
-        (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hu hup.tendsto_at)) hu hum hup
+  -- The ends of a cylinder in `B` are nondegenerate orbits.
+  have hnm {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {y : ℝ → F}
+      (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hm t) (y t)) t)
+      (huy : TendstoUniformly (fun s t ↦ u (s, t)) y atBot) :=
+    hndm y (periodic_of_tendsto_of_mem_floerCylinderSet hu huy.tendsto_at) hy
+      (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hu huy.tendsto_at)
+  have hnp {u : ℝ × ℝ → F} (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {y : ℝ → F}
+      (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (Hp t) (y t)) t)
+      (huy : TendstoUniformly (fun s t ↦ u (s, t)) y atTop) :=
+    hndp y (periodic_of_tendsto_of_mem_floerCylinderSet hu huy.tendsto_at) hy
+      (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hu huy.tendsto_at)
   refine finite_setOf_mem_floerCylinderSet_and_tendsto hcyl hKs hKt hJ hKsper hKtper hJper hB
     (fun z x _ ↦ hJc z x) hLm hLp hndm hndp hxm hxp (fun u hu hum hup ↦ ?_)
     fun v hv ym yp _ hym _ hyp hvm hvp _ _ hcm hcp ↦ ?_
   · -- A surjective operator of index zero is injective.
-    obtain ⟨hfred, hidx⟩ := hind hu hxm hxp
-      (tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hJper hB hJt hLm
-        hu hxm hum)
-      (tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hJper hB hJt hLp
-        hu hxp hup)
-    rw [hindex, sub_self, Int.cast_eq_zero] at hidx
-    exact (ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hfred.finite_ker
-      (hreg u hu) hidx).injective
+    have hum' := tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hJper
+      hB hJt hLm hu hxm hum
+    have hup' := tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hJper
+      hB hJt hLp hu hxp hup
+    exact (bijective_floerSobolevOperator_of_mem_floerCylinderSet hω hcyl hKs hKt hJ hKsper hKtper
+      hHm hHp hB hJc hLm hLp hxm hxp (hnm hu hxm hum') (hnp hu hxp hup') hu hum' hup' (hreg u hu)
+      hindex).injective
   · -- The chains raise the index, and the index of the limit is not negative.
     have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃
       (hcyl.periodic_hamiltonian_neg hKtper) hJm₂ (hcyl.periodic_almostComplex_neg hJper) hB
@@ -217,9 +288,8 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto_of_orbitConleyZehnderIndex
       (hcyl.periodic_hamiltonian_pos hKtper) hJp₂ (hcyl.periodic_almostComplex_pos hJper) hB
       (fun t x ↦ hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x) t x
         (mem_univ x)) hLp hndp hregp hxp hyp hcp
-    have hidx := (hind hv hym hyp hvm hvp).2
-    rw [ContinuousLinearMap.index_of_surjective _ (hreg v hv), Int.cast_natCast] at hidx
-    have hnonneg := hidx.symm ▸ Nat.cast_nonneg (α := ℝ) _
+    have hvle := orbitConleyZehnderIndex_le_of_mem_floerCylinderSet hω hcyl hKs hKt hJ hKsper hKtper
+      hHm hHp hB hJc hLm hLp hym hyp (hnm hv hym hvm) (hnp hv hyp hvp) hv hvm hvp (hreg v hv)
     rcases hm with rfl | hm <;> rcases hp with rfl | hp
     · exact ⟨rfl, rfl⟩
     all_goals linarith

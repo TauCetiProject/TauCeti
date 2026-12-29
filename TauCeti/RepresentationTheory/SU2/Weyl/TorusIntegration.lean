@@ -136,16 +136,12 @@ theorem weyl_integration_formula_torus {f : SU2 → ℂ} (hf : Continuous f)
       ∫ t : torus, f (t : SU2) *
         (Complex.normSq (((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0 -
           ((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 1 1) : ℂ) ∂haarProb torus := by
-  have hmap : MeasurePreserving torusContinuousMulEquiv (haarProb Circle)
-      (haarProb torus) := MonoidHom.measurePreserving
-    (f := torusContinuousMulEquiv.toMulEquiv.toMonoidHom)
-    (μ := haarProb Circle) (ν := haarProb torus)
-    torusContinuousMulEquiv.continuous torusContinuousMulEquiv.surjective (by simp)
   rw [weyl_integration_formula_circle hf hconj]
   congr 1
   simpa only [torusContinuousMulEquiv_apply, coe_torusHom, torusMatrix_apply_zero_zero,
     torusMatrix_apply_one_one, Circle.coe_inv] using
-    hmap.integral_comp torusContinuousMulEquiv.toHomeomorph.measurableEmbedding
+    measurePreserving_torusContinuousMulEquiv.integral_comp
+      torusContinuousMulEquiv.toHomeomorph.measurableEmbedding
       (fun t : torus ↦ f (t : SU2) *
         (Complex.normSq (((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 0 0 -
           ((t : SU2) : Matrix (Fin 2) (Fin 2) ℂ) 1 1) : ℂ))
