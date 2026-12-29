@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import TauCeti.Topology.ContinuousMap.Polynormable
@@ -16,6 +17,8 @@ The existing section module over a normed field extension acts continuously for 
 frame topology. The native frame jet is linear over the extension field when the actual bundle
 frames are linear over that field. Its induced topology is therefore polynormable over the
 extension field as well as locally convex over the real numbers when the base field is real.
+Multiplication of sections by a fixed function with values in the extension field is continuous
+(`ContMDiffSection.continuous_smul_function_frameTopology_ofNormedAlgebra`).
 -/
 
 public noncomputable section
@@ -127,5 +130,21 @@ theorem continuousSMul_frameTopology_ofNormedAlgebra :
   let _ : PolynormableSpace 𝕜' Cₛ^n⟮I; F, V⟯ :=
     polynormableSpace_frameTopology_ofNormedAlgebra (𝕜' := 𝕜') e U hU
   infer_instance
+
+/-- Multiplication of sections by a fixed `C^n` function with values in the extension field is
+continuous for the frame topology. In each frame it multiplies the coefficients by the restricted
+function. -/
+theorem continuous_smul_function_frameTopology_ofNormedAlgebra (f : C^n⟮I, M; 𝓘(𝕜, 𝕜'), 𝕜'⟯) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ f • s) := by
+  let A (i : ι) : C^n⟮I, U i; 𝓘(𝕜, F →L[𝕜] F), F →L[𝕜] F⟯ :=
+    ⟨fun x ↦ ContinuousLinearMap.lsmul 𝕜 𝕜' (f x),
+      (ContinuousLinearMap.lsmul 𝕜 𝕜' : 𝕜' →L[𝕜] F →L[𝕜] F).contMDiff.comp
+        (f.contMDiff.comp contMDiff_subtypeVal)⟩
+  refine continuous_frameTopology_of_frameCoordinates_eq_clmApplyLinearMap e U hU e hU A
+    fun i s ↦ ContMDiffMap.ext fun x ↦ ?_
+  rw [ContMDiffMap.clmApplyLinearMap_apply, Trivialization.frameCoordinates_apply,
+    Trivialization.frameCoordinates_apply, smul_apply_of_normedAlgebra]
+  exact ((e i).linear 𝕜' (hU i x.property)).map_smul (f x) (s x)
 
 end ContMDiffSection
