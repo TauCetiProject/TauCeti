@@ -433,16 +433,23 @@ def extendCompactlySupportedBundleDistribution :
     refine DFunLike.ext _ _ fun φ ↦ ?_
     have hS := extendAux_apply (A := A) S hg (hg1.filter_mono (nhdsSet_mono subset_union_left)) φ
     have hT := extendAux_apply (A := A) T hg (hg1.filter_mono (nhdsSet_mono subset_union_right)) φ
+    have hsub : BundleTest.dsupport (S + T).val ⊆
+        BundleTest.dsupport S.val ∪ BundleTest.dsupport T.val := by
+      simpa only [Submodule.coe_add, FunLike.coe_add] using
+        BundleTest.dsupport_add_subset ⇑S.val ⇑T.val
     have hST := extendAux_apply (A := A) (S + T) hg
-      (hg1.filter_mono (nhdsSet_mono (BundleTest.dsupport_add_subset _ _))) φ
+      (hg1.filter_mono (nhdsSet_mono hsub)) φ
     rw [hST, _root_.add_apply, hS, hT, Submodule.coe_add, _root_.add_apply]
   map_smul' c T := by
     obtain ⟨g, hg, hg1⟩ := (BundleTest.mem_compactlySupportedDual.1
       T.property).exists_contMDiffMap_one_nhds_hasCompactSupport J
     refine DFunLike.ext _ _ fun φ ↦ ?_
     have hT := extendAux_apply (A := A) T hg hg1 φ
+    have hsub : BundleTest.dsupport (c • T).val ⊆ BundleTest.dsupport T.val := by
+      simpa only [Submodule.coe_smul, FunLike.coe_smul] using
+        BundleTest.dsupport_smul_subset c ⇑T.val
     have hcT := extendAux_apply (A := A) (c • T) hg
-      (hg1.filter_mono (nhdsSet_mono (BundleTest.dsupport_smul_subset c _))) φ
+      (hg1.filter_mono (nhdsSet_mono hsub)) φ
     rw [hcT, RingHom.id_apply, _root_.smul_apply, hT, Submodule.coe_smul, _root_.smul_apply]
 
 /-- The action of `A` on a compactly supported distributional section `T` is computed by any
