@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.Submodule.Essential
 public import TauCeti.Algebra.Module.Submodule.Superfluous
 public import Mathlib.LinearAlgebra.Dual.Lemmas
-public import Mathlib.RingTheory.SimpleModule.Basic
 
 /-!
 # Essential and superfluous submodules under linear duality
@@ -22,9 +21,6 @@ The dual action is specified by a linear equivalence `e : N ≃ₗ[k] Module.Dua
 `e (a • n) m = e n (op a • m)`. No competing global module instance on a linear-map type is
 introduced. The annihilator constructions use Mathlib's `Submodule.dualAnnihilator` and
 `Submodule.dualCoannihilator`; double annihilation uses their vector-space API.
-
-A module of any dimension is simple if its linear dual is simple for an action by transposes
-(`TauCeti.isSimpleModule_of_addEquiv_dual`).
 
 ## References
 
@@ -270,46 +266,5 @@ theorem isEssential_moduleDualAnnihilator_iff (S : Submodule Aᵐᵒᵖ M) :
     rw [← hann, h U hsum, htop]
 
 end Field
-
-section Simple
-
-variable {k A H M E : Type*} [CommRing k] [Ring A] [Ring H] [SMul k H] [AddCommGroup M] [Module k M]
-  [Module H M] [IsScalarTower k H M] [AddCommGroup E] [Module A E]
-
-/-- Let `M` be a module over a ring `H`, and a vector space over a field `k` which acts on `M`
-through `H`, not necessarily by central elements. Let `E` be a simple module over a ring `A` with an
-additive equivalence from `E` to the linear dual of `M`. If every element of `A` acts on `E` as the
-transpose of the action of some element of `H` on `M`, then `M` is simple. The dimension of `M` may
-be infinite. More generally `k` may be a commutative ring over which `M` and all its quotients are
-projective.
-
-For `H = Aᵐᵒᵖ` this is the duality of right and left modules above: `M` is simple if its left dual
-is. For `A = H` it applies to duals formed with an anti-endomorphism of `H`, such as the antipode of
-a Hopf algebra. -/
-theorem isSimpleModule_of_addEquiv_dual [Module.Projective k M]
-    [∀ P : Submodule k M, Module.Projective k (M ⧸ P)] [IsSimpleModule A E]
-    (e : E ≃+ Module.Dual k M)
-    (he : ∀ a : A, ∃ h : H, ∀ (φ : E) (m : M), e (a • φ) m = e φ (h • m)) :
-    IsSimpleModule H M := by
-  have := IsSimpleModule.nontrivial A E
-  have := (Module.nontrivial_dual_iff k).mp e.symm.toEquiv.nontrivial
-  refine { eq_bot_or_eq_top := fun P => ?_ }
-  let N : Submodule A E :=
-    { (P.restrictScalars k).dualAnnihilator.toAddSubmonoid.comap e.toAddMonoidHom with
-      smul_mem' := fun a φ hφ => by
-        obtain ⟨h, hh⟩ := he a
-        exact (Submodule.mem_dualAnnihilator _).mpr fun p hp =>
-          (hh φ p).trans ((Submodule.mem_dualAnnihilator _).mp hφ _ (P.smul_mem h hp)) }
-  have hN (f : Module.Dual k M) :
-      e.symm f ∈ N ↔ f ∈ (P.restrictScalars k).dualAnnihilator := by
-    change e (e.symm f) ∈ (P.restrictScalars k).dualAnnihilator ↔ _
-    rw [e.apply_symm_apply]
-  rcases eq_bot_or_eq_top N with h | h
-  · rw [← Submodule.restrictScalars_eq_top_iff k, ← Submodule.dualAnnihilator_eq_bot_iff]
-    exact .inr ((Submodule.eq_bot_iff _).mpr fun f hf => by simpa [h] using (hN f).mpr hf)
-  · rw [← Submodule.restrictScalars_eq_bot_iff k, ← Submodule.dualAnnihilator_eq_top_iff]
-    exact .inl (Submodule.eq_top_iff'.mpr fun f => (hN f).mp (h ▸ Submodule.mem_top))
-
-end Simple
 
 end TauCeti

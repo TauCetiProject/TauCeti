@@ -104,8 +104,8 @@ act locally nilpotently on the sum of the weight spaces. -/
 theorem SatisfiesWeightLaws.exists_forall_dividedE_smul_eq_zero (h : SatisfiesWeightLaws D M w)
     (hfin : {μ | w μ ≠ ⊥}.Finite) (i : ι) {x : M} (hx : x ∈ ⨆ μ, w μ) :
     ∃ B, ∀ r, B ≤ r → specializedDividedE D k i r • x = 0 := by
-  have hs := Submodule.hasFiniteSupport_smul_of_mem_iSup (e := specializedDividedE D k i)
-    (f := fun μ r => μ + r • D.root i) (fun μ => hfin.preimage fun r _ s _ hrs =>
+  have hs := Submodule.hasFiniteSupport_smul_of_mem_iSup hfin (e := specializedDividedE D k i)
+    (f := fun μ r => μ + r • D.root i) (fun μ r s hrs =>
       (D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i (add_left_cancel hrs))
     (fun μ x hx r => h.dividedE_smul_mem hx i r) hx
   simpa only [Nat.cofinite_eq_atTop, Filter.eventually_atTop] using
@@ -116,8 +116,8 @@ act locally nilpotently on the sum of the weight spaces. -/
 theorem SatisfiesWeightLaws.exists_forall_dividedF_smul_eq_zero (h : SatisfiesWeightLaws D M w)
     (hfin : {μ | w μ ≠ ⊥}.Finite) (i : ι) {x : M} (hx : x ∈ ⨆ μ, w μ) :
     ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0 := by
-  have hs := Submodule.hasFiniteSupport_smul_of_mem_iSup (e := specializedDividedF D k i)
-    (f := fun μ r => μ - r • D.root i) (fun μ => hfin.preimage fun r _ s _ hrs =>
+  have hs := Submodule.hasFiniteSupport_smul_of_mem_iSup hfin (e := specializedDividedF D k i)
+    (f := fun μ r => μ - r • D.root i) (fun μ r s hrs =>
       (D.linearIndependent_root.restrict_scalars' ℕ).smul_left_injective i (sub_right_inj.mp hrs))
     (fun μ x hx r => h.dividedF_smul_mem hx i r) hx
   simpa only [Nat.cofinite_eq_atTop, Filter.eventually_atTop] using

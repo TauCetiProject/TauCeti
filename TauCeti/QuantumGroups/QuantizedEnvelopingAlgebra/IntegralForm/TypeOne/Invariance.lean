@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Character
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.HighestWeight
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Reflection
 
 /-!
@@ -37,11 +36,9 @@ their existence is stated: that they do not depend on the word is not proved her
   `dim M_(uμ) = dim M_μ` for `u ∈ W`.
 * `SatisfiesWeightLaws.mapDomain_weightAction_formalCharacter`: `u (ch M) = ch M` for `u ∈ W` and
   finite-dimensional `M`.
-* `IsHighestWeightVector.sub_weightAction_mem_closure`: if a highest-weight vector of weight `λ`
-  generates `M` and the `Fᵢ^(r)` act locally nilpotently, then `λ - uμ` is a sum of simple roots for
-  every weight `μ` of `M` and every `u ∈ W`. By
-  `IsHighestWeightVector.sub_weightAction_mem_closure_of_finite` this holds if `M` has finitely many
-  weights.
+* `IsHighestWeightVector.sub_weightAction_mem_closure_of_finite`: if a highest-weight vector of
+  weight `λ` generates `M` and `M` has only finitely many weights, then `λ - uμ` is a sum of simple
+  roots for every weight `μ` of `M` and every `u ∈ W`.
 
 All are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 
@@ -52,7 +49,7 @@ All are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 
 public section
 
-open LaurentPolynomial Set _root_.Module
+open LaurentPolynomial _root_.Module
 
 namespace TauCeti
 
@@ -103,36 +100,21 @@ theorem SatisfiesWeightLaws.mapDomain_weightAction_formalCharacter [FiniteDimens
     InternalGrading.formalCharacter_coeff, InternalGrading.formalCharacter_coeff,
     h.finrank_piece_weightAction G.finite_piece_ne_bot]
 
-/-! ### The weights of highest-weight modules -/
-
-variable {lam : X} {m : M}
-
-/-- If a highest-weight vector of weight `λ` generates a type-1 module on which the divided powers
-of all `Fᵢ` act locally nilpotently, then `λ - uμ` is a sum of simple roots for every weight `μ` of
-the module and every `u` in the Weyl group. The module may have infinitely many weights. -/
-theorem IsHighestWeightVector.sub_weightAction_mem_closure
-    (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece)
-    (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
-    (hF : ∀ i, ∀ x : M, ∃ B, ∀ r, B ≤ r → specializedDividedF D k i r • x = 0)
-    {μ : X} (hμ : G.piece μ ≠ ⊥) (u : D.weylGroup) :
-    lam - D.weightAction u μ ∈ AddSubmonoid.closure (range D.root) := by
-  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction
-    (hm.exists_forall_dividedE_smul_eq_zero h hgen) hF u μ
-  refine hm.sub_mem_closure h hgen ?_
-  rw [← Submodule.nontrivial_iff_ne_bot] at hμ ⊢
-  exact e.toEquiv.nontrivial
-
 /-- If a highest-weight vector of weight `λ` generates a type-1 module with only finitely many
 weights, then `λ - uμ` is a sum of simple roots for every weight `μ` of the module and every `u` in
 the Weyl group. -/
-theorem IsHighestWeightVector.sub_weightAction_mem_closure_of_finite
+theorem IsHighestWeightVector.sub_weightAction_mem_closure_of_finite {lam : X} {m : M}
     (hm : IsHighestWeightVector D G.piece lam m) (h : SatisfiesWeightLaws D M G.piece)
     (hgen : Submodule.span (IntegralFormBaseChange D k) {m} = ⊤)
     (hfin : {μ | G.piece μ ≠ ⊥}.Finite) {μ : X} (hμ : G.piece μ ≠ ⊥) (u : D.weylGroup) :
-    lam - D.weightAction u μ ∈ AddSubmonoid.closure (range D.root) :=
-  hm.sub_weightAction_mem_closure h hgen (fun i _ =>
-    h.exists_forall_dividedF_smul_eq_zero hfin i
-      (G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top)) hμ u
+    lam - D.weightAction u μ ∈ AddSubmonoid.closure (Set.range D.root) := by
+  have hx (x : M) : x ∈ ⨆ μ, G.piece μ := G.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top
+  obtain ⟨e⟩ := h.nonempty_linearEquiv_weightAction
+    (fun i x => h.exists_forall_dividedE_smul_eq_zero hfin i (hx x))
+    (fun i x => h.exists_forall_dividedF_smul_eq_zero hfin i (hx x)) u μ
+  refine hm.sub_mem_closure h hgen ?_
+  rw [← Submodule.nontrivial_iff_ne_bot] at hμ ⊢
+  exact e.toEquiv.nontrivial
 
 end QuantizedEnvelopingAlgebra
 

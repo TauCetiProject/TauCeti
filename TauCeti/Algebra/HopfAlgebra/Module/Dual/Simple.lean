@@ -8,8 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
-public import TauCeti.Algebra.HopfAlgebra.Module.LeftDual
-import TauCeti.Algebra.Module.Submodule.Dual
 
 /-!
 # The dual of a simple module over a Hopf algebra
@@ -17,11 +15,6 @@ import TauCeti.Algebra.Module.Submodule.Dual
 Let `H` be a Hopf algebra over a field `k` with surjective antipode, and let `M` be an `H`-module.
 The common kernel of the functionals in a submodule of the contragredient dual of `M` is a submodule
 of `M`. Hence the dual of a finite-dimensional simple module is simple.
-
-Conversely, over any Hopf algebra, a module `M` of any dimension is simple if its dual is. If the
-antipode is bijective, the same two statements hold for the inverse-antipode contragredient of `M`:
-it is simple if `M` is simple and finite-dimensional, since `M` is then its dual, and `M` is simple
-if it is.
 
 ## Main definitions
 
@@ -36,15 +29,6 @@ if it is.
   the common kernel of `N` is `0` exactly when `N` is the whole dual.
 * `TauCeti.BialgebraModule.isSimpleModule_dual`: the dual of a finite-dimensional simple module is
   simple.
-* `TauCeti.BialgebraModule.isSimpleModule_of_isSimpleModule_dual`: a module with simple dual is
-  simple.
-* `TauCeti.BialgebraModule.isSimpleModule_dual_iff`: a finite-dimensional module is simple if and
-  only if its dual is.
-* `TauCeti.BialgebraModule.isSimpleModule_leftDual`: the inverse-antipode contragredient of a
-  finite-dimensional simple module is simple.
-* `TauCeti.BialgebraModule.isSimpleModule_of_isSimpleModule_leftDual`,
-  `TauCeti.BialgebraModule.isSimpleModule_leftDual_iff`: the converse, in any dimension, and the
-  equivalence for a finite-dimensional module.
 -/
 
 public section
@@ -129,46 +113,6 @@ theorem isSimpleModule_dual [IsSimpleModule H M]
   refine { eq_bot_or_eq_top := fun N => ?_ }
   rw [← dualCoannihilator_eq_top_iff (hS := hS), ← dualCoannihilator_eq_bot_iff (hS := hS)]
   exact (eq_bot_or_eq_top _).symm
-
-omit [FiniteDimensional k M] in
-variable (k H M) in
-/-- A module over a Hopf algebra is simple if its contragredient dual is. Nothing is assumed about
-the antipode or the dimension. -/
-theorem isSimpleModule_of_isSimpleModule_dual [IsSimpleModule H (Dual k H M)] :
-    IsSimpleModule H M :=
-  isSimpleModule_of_addEquiv_dual (dualEquiv k H M).toAddEquiv fun h =>
-    ⟨_, dualEquiv_smul_apply k H M h⟩
-
-/-- Over a Hopf algebra with surjective antipode, the contragredient dual of a finite-dimensional
-module is simple if and only if the module is. -/
-theorem isSimpleModule_dual_iff
-    (hS : Function.Surjective (HopfAlgebra.antipode k : H →ₗ[k] H)) :
-    IsSimpleModule H (Dual k H M) ↔ IsSimpleModule H M :=
-  ⟨fun _ => isSimpleModule_of_isSimpleModule_dual k H M, fun _ => isSimpleModule_dual hS⟩
-
-/-- **The inverse-antipode contragredient of a finite-dimensional simple module is simple**, over a
-Hopf algebra with bijective antipode. -/
-theorem isSimpleModule_leftDual [IsSimpleModule H M]
-    (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H)) :
-    IsSimpleModule H (LeftDual k H M hS) :=
-  have := IsSimpleModule.congr (leftDualEvalEquiv k H M hS).symm
-  isSimpleModule_of_isSimpleModule_dual k H _
-
-omit [FiniteDimensional k M] in
-/-- A module over a Hopf algebra with bijective antipode is simple if its inverse-antipode
-contragredient is. Nothing is assumed about the dimension. -/
-theorem isSimpleModule_of_isSimpleModule_leftDual
-    (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
-    [IsSimpleModule H (LeftDual k H M hS)] : IsSimpleModule H M :=
-  isSimpleModule_of_addEquiv_dual (leftDualEquiv k H M hS).toAddEquiv fun h =>
-    ⟨_, leftDualEquiv_smul_apply k H M hS h⟩
-
-/-- Over a Hopf algebra with bijective antipode, the inverse-antipode contragredient of a
-finite-dimensional module is simple if and only if the module is. -/
-theorem isSimpleModule_leftDual_iff
-    (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H)) :
-    IsSimpleModule H (LeftDual k H M hS) ↔ IsSimpleModule H M :=
-  ⟨fun _ => isSimpleModule_of_isSimpleModule_leftDual hS, fun _ => isSimpleModule_leftDual hS⟩
 
 end Field
 

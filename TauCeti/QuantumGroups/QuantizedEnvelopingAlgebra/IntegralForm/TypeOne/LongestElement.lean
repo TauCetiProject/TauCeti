@@ -49,7 +49,7 @@ isomorphic, and the statement for the action through the antipode gives the one 
 
 public section
 
-open CategoryTheory LaurentPolynomial Set
+open CategoryTheory LaurentPolynomial
 
 namespace TauCeti
 
@@ -60,9 +60,7 @@ open BialgebraModule
 section Module
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
-  {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k]
-
-variable [IsIntegralFormTensorSeparated D k] [Fintype ι]
+  {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k] [IsIntegralFormTensorSeparated D k] [Fintype ι]
 
 variable (k) in
 /-- **The dual of `L(λ)` is `L(-w₀λ)`**, for a Cartan datum of finite type, over every field `k` for
