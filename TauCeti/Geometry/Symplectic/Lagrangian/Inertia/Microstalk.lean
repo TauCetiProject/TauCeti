@@ -63,7 +63,7 @@ theorem microstalkShift_span_singleton (σ : SymplecticForm V) (h : IsCompl F T)
     dsimp only [Q]
     rw [lerayGraphForm_apply, ht]
     simp [y, v, self_eq_zero, ← σ.neg_eq a b]
-  change sigPos Q = _
+  rw [microstalkShift_def]
   split
   · rename_i hp
     have hn : sigPos Q ≠ 0 := by
@@ -73,13 +73,16 @@ theorem microstalkShift_span_singleton (σ : SymplecticForm V) (h : IsCompl F T)
       exact this.not_gt (mul_pos (by norm_num) hp)
     have hu : sigPos Q ≤ 1 :=
       (sigPos_le_finrank Q).trans (finrank_span_le_card ({v} : Set V))
-    omega
+    exact le_antisymm hu (Nat.one_le_iff_ne_zero.mpr hn)
   · rename_i hp
     apply (QuadraticForm.forall_nonpos_iff_sigPos_eq_zero Q).mp
-    rintro ⟨x, hx⟩
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    change Q (c • y) ≤ 0
-    rw [QuadraticMap.map_smul, smul_eq_mul, hy]
+    intro x
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
+    have hxy : c • y = x := by
+      apply Subtype.ext
+      rw [Submodule.coe_smul]
+      exact hc
+    rw [← hxy, QuadraticMap.map_smul, smul_eq_mul, hy]
     exact mul_nonpos_of_nonneg_of_nonpos (mul_self_nonneg c)
       (mul_nonpos_of_nonneg_of_nonpos (by norm_num) (le_of_not_gt hp))
 
