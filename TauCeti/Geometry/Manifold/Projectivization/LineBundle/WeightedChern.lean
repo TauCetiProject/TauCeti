@@ -5,36 +5,21 @@ Authors: JC Guu
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Sum
-public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Tensor
+public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Hermitian
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.HyperplaneClass
-public import TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass
-public import TauCeti.Topology.VectorBundle.Projectivization.Chern.WhitneySum
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
-public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
-public import TauCeti.LinearAlgebra.Projectivization.EnriquesCover
-public import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
-public import TauCeti.Geometry.Manifold.Projectivization.LineBundle
-public import TauCeti.Topology.VectorBundle.Riemannian.DirectSum
-import all TauCeti.Geometry.Manifold.Projectivization.LineBundle.Sum
-import all TauCeti.LinearAlgebra.Projectivization.EnriquesCover
-import all TauCeti.Geometry.Manifold.Projectivization.LineBundle
-import all TauCeti.Topology.VectorBundle.Riemannian.DirectSum
-import all Mathlib.Topology.VectorBundle.Basic
-import all Mathlib.Topology.FiberBundle.Basic
-import all Mathlib.Topology.VectorBundle.Riemannian
-import all TauCeti.LinearAlgebra.Projectivization.ZeroLocus
-import Mathlib.Algebra.BigOperators.Fin
+public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Basic
+import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Tensor
+import TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass
+import TauCeti.Topology.VectorBundle.Projectivization.Chern.WhitneySum
 
 /-!
 # Integral Chern classes of ordered projective twist sums
 
 The native tensor comparison computes the first Chern class of every integral twist, with the
-positive hyperplane class defined by the native hyperplane bundle. The three ordered summands
-retain their native coordinate projections, insertions and affine transitions.
-
-Open the scoped namespace `Projectivization.WeightedChern` to use the compatible fibre norms
-and complex inner products supplied by the native invariant-metric construction.
+positive hyperplane class defined by the native hyperplane bundle. Whitney's formula, applied
+through the ordered Hermitian identification of
+`TauCeti.Geometry.Manifold.Projectivization.LineBundle.Hermitian`, gives the total Chern class of
+the native diagonal bundle of three twists as the ordered three-factor product.
 
 ## References
 
@@ -42,7 +27,6 @@ and complex inner products supplied by the native invariant-metric construction.
   Chapter V, Section 15.A, Definition (15.2), pages 277–278.
 * J. Milnor and J. Stasheff, Characteristic Classes, Princeton, 1974, Section 14,
   formula (14.7) and Lemma 14.9.
-* I. Dolgachev, A Brief Introduction to Enriques Surfaces, arXiv:1412.7744v2, Section 4, page 12.
 -/
 
 public noncomputable section
@@ -52,6 +36,9 @@ open scoped Bundle Manifold ContDiff LinearAlgebra.Projectivization TensorProduc
   TauCeti.ModuleTopology
 
 namespace Projectivization
+
+variable {n : ℕ}
+
 
 variable {n : ℕ}
 
@@ -90,184 +77,7 @@ theorem firstChernClass_twistCore (k : ℤ) :
       (fun k : ℤ ↦ firstChernClass ℂ (twistCore (𝕜 := ℂ) (n := n) k).Fiber)
       firstChernClass_twistCore_add) k 1
 
-/-! ### Compatible continuous Hermitian structures -/
-
-open scoped TauCeti.ComplexManifold
-
-local instance twistCore_realVectorBundle (k : ℤ) :
-    VectorBundle ℝ ℂ (twistCore (𝕜 := ℂ) (n := n) k).Fiber :=
-  VectorBundle.restrictScalars ℝ ℂ ℂ (twistCore (𝕜 := ℂ) (n := n) k).Fiber
-
-local instance twistSumCore_realVectorBundle (k : Fin 3 → ℤ) :
-    VectorBundle ℝ (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber :=
-  VectorBundle.restrictScalars ℝ ℂ (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber
-
-/-- A chosen compatible real metric invariant under the native multiplication by `i` on a
-projective twist. The landed Hermitian averaging construction supplies it for every weight. -/
-def twistHermitianMetric (k : ℤ) :
-    {g : ContMDiffRiemannianMetric 𝓘(ℝ, Fin n → ℂ) 0 ℂ
-        (twistCore (𝕜 := ℂ) (n := n) k).Fiber //
-      ∀ x (v w : (twistCore (𝕜 := ℂ) (n := n) k).Fiber x),
-        g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w} := by
-  let h := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, Fin n → ℂ)) (n := 0) (F := ℂ)
-    (V := (twistCore (𝕜 := ℂ) (n := n) k).Fiber)
-  exact ⟨Classical.choose h, Classical.choose_spec h⟩
-
-namespace WeightedChern
-
-/-- The fibre norm induced by the chosen invariant metric, with the native fibre topology. -/
-@[expose, instance_reducible]
-def twistCoreNorm (k : ℤ) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
-    NormedAddCommGroup ((twistCore (𝕜 := ℂ) (n := n) k).Fiber x) := by
-  letI : RiemannianBundle (twistCore (𝕜 := ℂ) (n := n) k).Fiber :=
-    ⟨(twistHermitianMetric k).val.toRiemannianMetric⟩
-  exact instNormedAddCommGroupOfRiemannianBundleOfIsTopologicalAddGroupOfContinuousConstSMulReal
-    (E := (twistCore (𝕜 := ℂ) (n := n) k).Fiber) x
-
-attribute [scoped instance] twistCoreNorm
-
-/-- The compatible native complex inner product, obtained by Hermitian averaging. -/
-@[expose, instance_reducible]
-def twistCoreInnerProduct (k : ℤ) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
-    letI := twistCoreNorm k x
-    InnerProductSpace ℂ ((twistCore (𝕜 := ℂ) (n := n) k).Fiber x) :=
-  (twistHermitianMetric k).val.complexInnerProductSpace (twistHermitianMetric k).property x
-
-attribute [scoped instance] twistCoreInnerProduct
-
-end WeightedChern
-
-open scoped WeightedChern
-
-/-- The chosen metric supplies a continuous fibre norm on the actual native twist. -/
-instance continuousFiberNorm_twistCore (k : ℤ) :
-    ContinuousFiberNorm ℂ (twistCore (𝕜 := ℂ) (n := n) k).Fiber := by
-  let : RiemannianBundle (twistCore (𝕜 := ℂ) (n := n) k).Fiber :=
-    ⟨(twistHermitianMetric k).val.toRiemannianMetric⟩
-  let : IsContinuousRiemannianBundle ℂ (twistCore (𝕜 := ℂ) (n := n) k).Fiber :=
-    instIsContinuousRiemannianBundle
-      (twistHermitianMetric (n := n) k).val.toContinuousRiemannianMetric
-  infer_instance
-
-/-- A compatible invariant metric on the actual diagonal three-twist bundle. -/
-def twistSumHermitianMetric (k : Fin 3 → ℤ) :
-    {g : ContMDiffRiemannianMetric 𝓘(ℝ, Fin n → ℂ) 0 (Fin 3 → ℂ)
-        (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber //
-      ∀ x (v w : (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber x),
-        g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w} := by
-  let h := exists_contMDiffRiemannianMetric_inner_smul_I
-    (IB := 𝓘(ℝ, Fin n → ℂ)) (n := 0) (F := Fin 3 → ℂ)
-    (V := (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber)
-  exact ⟨Classical.choose h, Classical.choose_spec h⟩
-
-namespace WeightedChern
-
-/-- The compatible fibre norm on the native diagonal three-twist bundle. -/
-@[expose, instance_reducible]
-def twistSumCoreNorm (k : Fin 3 → ℤ) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
-    NormedAddCommGroup ((twistSumCore (𝕜 := ℂ) (n := n) k).Fiber x) := by
-  letI : RiemannianBundle (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber :=
-    ⟨(twistSumHermitianMetric k).val.toRiemannianMetric⟩
-  exact instNormedAddCommGroupOfRiemannianBundleOfIsTopologicalAddGroupOfContinuousConstSMulReal
-    (E := (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber) x
-
-attribute [scoped instance] twistSumCoreNorm
-
-/-- The compatible complex inner product on the native diagonal three-twist bundle. -/
-@[expose, instance_reducible]
-def twistSumCoreInnerProduct (k : Fin 3 → ℤ) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
-    letI := twistSumCoreNorm k x
-    InnerProductSpace ℂ ((twistSumCore (𝕜 := ℂ) (n := n) k).Fiber x) :=
-  (twistSumHermitianMetric k).val.complexInnerProductSpace (twistSumHermitianMetric k).property x
-
-attribute [scoped instance] twistSumCoreInnerProduct
-
-end WeightedChern
-
-/-- The chosen three-twist metric has a continuous native fibre norm. -/
-instance continuousFiberNorm_twistSumCore (k : Fin 3 → ℤ) :
-    ContinuousFiberNorm (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber := by
-  let : RiemannianBundle (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber :=
-    ⟨(twistSumHermitianMetric k).val.toRiemannianMetric⟩
-  let : IsContinuousRiemannianBundle (Fin 3 → ℂ)
-      (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber :=
-    instIsContinuousRiemannianBundle
-      (twistSumHermitianMetric (n := n) k).val.toContinuousRiemannianMetric
-  infer_instance
-
-/-- The ordered orthogonal sum of the three actual native twists. -/
-abbrev twistHermitianTriple (k : Fin 3 → ℤ) : ℙ ℂ (Fin (n + 1) → ℂ) → Type :=
-  HermitianSum ℂ (twistCore (k 0)).Fiber
-    (HermitianSum ℂ (twistCore (k 1)).Fiber (twistCore (k 2)).Fiber)
-
-/-- Reading the three marked coordinates identifies the native diagonal bundle fibre with the
-ordered iterated Hermitian sum fibre, complex-linearly and continuously. -/
-@[expose]
-def twistSumHermitianEquiv (k : Fin 3 → ℤ) (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
-    (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber x ≃L[ℂ] twistHermitianTriple k x :=
-  (Fin.consEquivL ℂ (fun _ : Fin 3 ↦ ℂ)).symm.trans
-    ((ContinuousLinearEquiv.refl ℂ ℂ).prodCongr (ContinuousLinearEquiv.finTwoArrow ℂ ℂ))
-
-/-- The ordered identification reads the native marked coordinate projections. -/
-@[simp]
-theorem twistSumHermitianEquiv_apply (k : Fin 3 → ℤ) (x : ℙ ℂ (Fin (n + 1) → ℂ))
-    (v : (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber x) :
-    twistSumHermitianEquiv k x v = (v 0, (v 1, v 2)) := rfl
-
-/-- The inverse is the sum of the three native coordinate insertions. -/
-theorem twistSumHermitianEquiv_symm_apply (k : Fin 3 → ℤ) (x : ℙ ℂ (Fin (n + 1) → ℂ))
-    (v : twistHermitianTriple k x) :
-    (twistSumHermitianEquiv k x).symm v =
-      (Pi.single 0 v.1 : Fin 3 → ℂ) + (Pi.single 1 v.2.1 : Fin 3 → ℂ) +
-        (Pi.single 2 v.2.2 : Fin 3 → ℂ) := by
-  rw [← Finset.univ_sum_single ((twistSumHermitianEquiv k x).symm v : Fin 3 → ℂ),
-    Fin.sum_univ_three]
-  rfl
-
-/-- The fibrewise ordered identification is continuous on total spaces, by the three landed
-native coordinate-projection maps. It lies over the identity of projective space. -/
-theorem continuous_twistSumHermitianEquiv (k : Fin 3 → ℤ) :
-    Continuous fun p : TotalSpace (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber ↦
-      TotalSpace.mk' (ℂ × (ℂ × ℂ)) p.proj (twistSumHermitianEquiv k p.proj p.snd) := by
-  apply FiberBundle.Prod.continuous_iff.mpr
-  refine ⟨(contMDiff_twistSumCore_apply k 0 (r := 0)).continuous, ?_⟩
-  exact FiberBundle.Prod.continuous_iff.mpr
-    ⟨(contMDiff_twistSumCore_apply k 1 (r := 0)).continuous,
-      (contMDiff_twistSumCore_apply k 2 (r := 0)).continuous⟩
-
-/-- The inverse, assembled from the marked coordinate insertions, is continuous on total spaces. -/
-theorem continuous_twistSumHermitianEquiv_symm (k : Fin 3 → ℤ) :
-    Continuous fun p : TotalSpace (ℂ × (ℂ × ℂ)) (twistHermitianTriple (n := n) k) ↦
-      TotalSpace.mk' (Fin 3 → ℂ) p.proj ((twistSumHermitianEquiv k p.proj).symm p.snd) :=
-  continuous_bundle_symm (twistSumHermitianEquiv k) (continuous_twistSumHermitianEquiv k)
-
-/-! ### Marked affine transitions -/
-
-/-- The ordered fibre identification intertwines the native affine coordinate changes with
-those of the three marked twist lines. -/
-theorem twistSumHermitianEquiv_coordChange (k : Fin 3 → ℤ) (i j : Fin (n + 1))
-    (x : ℙ ℂ (Fin (n + 1) → ℂ)) (v : Fin 3 → ℂ) :
-    twistSumHermitianEquiv k x ((twistSumCore k).coordChange i j x v) =
-      ((twistCore (k 0)).coordChange i j x (v 0),
-        ((twistCore (k 1)).coordChange i j x (v 1),
-          (twistCore (k 2)).coordChange i j x (v 2))) := by
-  change (((twistSumCore k).coordChange i j x v) 0,
-    (((twistSumCore k).coordChange i j x v) 1,
-      ((twistSumCore k).coordChange i j x v) 2)) = _
-  simp only [twistSumCore_coordChange_apply, twistCore_coordChange_apply]
-
-/-- In homogeneous coordinates the three affine transitions are the corresponding integral
-powers, including negative weights. Nonzero chart coordinates are precisely the usual overlap
-condition; the formula also retains the native convention outside that overlap. -/
-theorem twistSumHermitianEquiv_coordChange_mk (k : Fin 3 → ℤ) (i j : Fin (n + 1))
-    (z : Fin (n + 1) → ℂ) (hz : z ≠ 0) (v : Fin 3 → ℂ) :
-    twistSumHermitianEquiv k (mk ℂ z hz) ((twistSumCore k).coordChange i j (mk ℂ z hz) v) =
-      ((z i / z j) ^ (k 0) * v 0,
-        ((z i / z j) ^ (k 1) * v 1, (z i / z j) ^ (k 2) * v 2)) := by
-  rw [twistSumHermitianEquiv_coordChange]
-  simp only [twistCore_coordChange_apply, twistTransition_mk]
-  rfl
+open scoped TauCeti.ComplexManifold TwistHermitian
 
 /-! ### The ordered total Chern class -/
 
@@ -288,6 +98,13 @@ def evenHyperplaneClass (n : ℕ) : projectiveEvenCohomology n :=
   of (projectiveEvenCohomologyGrade n) 1
     ((TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))).uliftIntegralCohomologyEquiv 2 (hyperplaneClass n))
 
+/-- The even hyperplane class is the degree-one inclusion of the marked hyperplane class, after
+the native coefficient equivalence. -/
+theorem evenHyperplaneClass_def (n : ℕ) :
+    evenHyperplaneClass n = of (projectiveEvenCohomologyGrade n) 1
+      ((TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))).uliftIntegralCohomologyEquiv 2 (hyperplaneClass n)) :=
+  (rfl)
+
 local instance : Fact (finrank ℂ ℂ = finrank ℂ ℂ) := ⟨rfl⟩
 local instance : Fact (finrank ℂ (EuclideanSpace ℂ (Fin 2)) = finrank ℂ (ℂ × ℂ)) :=
   ⟨by simp⟩
@@ -303,8 +120,7 @@ theorem of_chernClass_twistCore_one (k : ℤ) :
       (chernClass ℂ (twistCore (𝕜 := ℂ) (n := n) k).Fiber ℂ 1) =
         k • evenHyperplaneClass n := by
   rw [chernClass_one_eq_uliftIntegralCohomologyEquiv_firstChernClass,
-    firstChernClass_twistCore, map_zsmul, map_zsmul]
-  rfl
+    firstChernClass_twistCore, map_zsmul, map_zsmul, evenHyperplaneClass_def]
 
 /-- The total Chern class of every integral native twist line. -/
 theorem totalChernClass_twistCore (k : ℤ) :
@@ -314,7 +130,8 @@ theorem totalChernClass_twistCore (k : ℤ) :
     of_chernClass_twistCore_one k]
 
 /-- Whitney's formula on the actual native diagonal bundle gives the ordered three-factor
-product; the total-space comparison is over the identity, with no unmerged normal-bundle input. -/
+product; the total-space comparison is over the identity, without assuming a normal-bundle
+identification. -/
 theorem totalChernClass_twistSumCore (k : Fin 3 → ℤ) :
     totalChernClass (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) k).Fiber
         (EuclideanSpace ℂ (Fin 3)) = ∏ i : Fin 3, (1 + k i • evenHyperplaneClass n) := by
@@ -356,7 +173,7 @@ theorem chernClass_twistSumCore_coefficients (k : Fin 3 → ℤ) :
         (k 0 * k 1 * k 2) • TopCat.singularCohomologyPow h 3 (by decide) := by
   dsimp only
   have h := totalChernClass_twistSumCore_expanded (n := n) k
-  simp only [evenHyperplaneClass] at h
+  simp only [evenHyperplaneClass_def] at h
   rw [← TopCat.of_singularCohomologyPow_evenSingularCohomology _ 2,
     ← TopCat.of_singularCohomologyPow_evenSingularCohomology _ 3] at h
   simp only [← map_zsmul] at h
@@ -379,8 +196,8 @@ theorem chernClass_twistSumCore_coefficients (k : Fin 3 → ℤ) :
       dite_true, dite_false, Nat.reduceEqDiff, smul_zero, add_zero, zero_add, eq_rec_constant]
       using congrArg (fun a : projectiveEvenCohomology n ↦ a 3) h
 
-/-- The mixed example includes a negative twist and the trivial summand: its three positive
-coefficients are `h`, `-2 h²` and `0`. -/
+/-- The mixed example includes a negative twist and the trivial summand: its degree-two,
+degree-four and degree-six terms are `h`, `-2 h²` and `0`. -/
 theorem totalChernClass_twistSumCore_neg_one_zero_two :
     totalChernClass (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) ![-1, 0, 2]).Fiber
         (EuclideanSpace ℂ (Fin 3)) =
@@ -388,7 +205,7 @@ theorem totalChernClass_twistSumCore_neg_one_zero_two :
   rw [totalChernClass_twistSumCore_expanded (n := n) ![-1, 0, 2]]
   norm_num [zsmul_eq_mul, sub_eq_add_neg]
 
-/-- Three degree-two twists have positive coefficients `6 h`, `12 h²` and `8 h³`. -/
+/-- Three degree-two twists have positive-degree Chern components `6 h`, `12 h²` and `8 h³`. -/
 theorem totalChernClass_twistSumCore_two :
     totalChernClass (Fin 3 → ℂ) (twistSumCore (𝕜 := ℂ) (n := n) (fun _ : Fin 3 ↦ (2 : ℤ))).Fiber
         (EuclideanSpace ℂ (Fin 3)) =
@@ -396,53 +213,5 @@ theorem totalChernClass_twistSumCore_two :
         8 * evenHyperplaneClass n ^ 3 := by
   rw [totalChernClass_twistSumCore_expanded (n := n) (fun _ : Fin 3 ↦ (2 : ℤ))]
   norm_num [zsmul_eq_mul]
-
-/-! ### Restriction to the actual closed Enriques zero set -/
-
-/-- The inclusion `ContinuousMap.subtypeVal enriquesZeroSet` of the common zero set of the
-native three quadrics in projective five-space is a closed embedding, by the landed projective
-zero-locus closedness theorem; no zero-locus atlas or intrinsic normal identification is
-assumed. -/
-theorem isClosedEmbedding_subtypeVal_enriquesZeroSet :
-    Topology.IsClosedEmbedding (ContinuousMap.subtypeVal enriquesZeroSet) := by
-  have h : IsClosed enriquesZeroSet := by
-    rw [enriquesZeroSet_eq]
-    exact isClosed_complexProjectiveZeroLocus enriquesQuadric
-  exact h.isClosedEmbedding_subtypeVal
-
-/-- The actual native three-quadric zero set is compact as a closed subset of projective space. -/
-instance compactSpace_enriquesZeroSet : CompactSpace enriquesZeroSet := by
-  change CompactSpace (complexProjectiveZeroLocus enriquesQuadric)
-  exact isCompact_iff_compactSpace.mp (isCompact_complexProjectiveZeroLocus enriquesQuadric)
-
-/-- The positive hyperplane class pulled back along the actual closed inclusion, in even
-integral cohomology. -/
-def enriquesEvenHyperplaneClass : ⨁ i : ℕ,
-    ((TopCat.of enriquesZeroSet).singularCohomology
-      (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (2 * i) : Type) :=
-  TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom (ContinuousMap.subtypeVal enriquesZeroSet))
-    (evenHyperplaneClass 5)
-
-/-- The ordered weighted model bundle restricted to the actual Enriques zero set has the same
-three-factor formula with the hyperplane class pulled back along its closed inclusion. -/
-theorem totalChernClass_enriques_twistSumCore (k : Fin 3 → ℤ) :
-    totalChernClass (Fin 3 → ℂ)
-        ((ContinuousMap.subtypeVal enriquesZeroSet : enriquesZeroSet → ℙ ℂ (Fin 6 → ℂ)) *ᵖ
-          (twistSumCore (𝕜 := ℂ) (n := 5) k).Fiber) (EuclideanSpace ℂ (Fin 3)) =
-      ∏ i : Fin 3, (1 + k i • enriquesEvenHyperplaneClass) := by
-  rw [totalChernClass_pullback, totalChernClass_twistSumCore, map_prod]
-  simp only [map_add, map_one, map_zsmul, enriquesEvenHyperplaneClass]
-
-/-- The quadratic model on the actual native Enriques zero set has Chern terms `6 h`, `12 h²`
-and `8 h³`, where `h` is the pulled-back marked hyperplane class. -/
-theorem totalChernClass_enriques_twistSumCore_two :
-    totalChernClass (Fin 3 → ℂ)
-        ((ContinuousMap.subtypeVal enriquesZeroSet : enriquesZeroSet → ℙ ℂ (Fin 6 → ℂ)) *ᵖ
-          (twistSumCore (𝕜 := ℂ) (n := 5) (fun _ : Fin 3 ↦ (2 : ℤ))).Fiber)
-        (EuclideanSpace ℂ (Fin 3)) =
-      1 + 6 * enriquesEvenHyperplaneClass + 12 * enriquesEvenHyperplaneClass ^ 2 +
-        8 * enriquesEvenHyperplaneClass ^ 3 := by
-  rw [totalChernClass_pullback, totalChernClass_twistSumCore_two]
-  simp only [map_add, map_one, map_mul, map_ofNat, map_pow, enriquesEvenHyperplaneClass]
 
 end Projectivization
