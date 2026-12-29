@@ -102,7 +102,7 @@ def ι (j : ℕ) : (stableStemSequence k).obj j ⟶ stableStem k :=
 
 /-- The structure maps of the stable stem are compatible with all the maps of the stable-stem
 sequence, the iterated suspensions. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 theorem map_comp_ι {i j : ℕ} (f : i ⟶ j) : (stableStemSequence k).map f ≫ ι k j = ι k i :=
   colimit.w (stableStemSequence k) f
 
@@ -176,8 +176,7 @@ theorem ι_desc {A : AddCommGrpCat.{0}} (f : ∀ j, (stableStemSequence k).obj j
 
 /-- The stable stem is the colimit of the stable-stem sequence, with structure maps `ιⱼ`. -/
 def isColimitCocone : IsColimit (cocone k) :=
-  (colimit.isColimit (stableStemSequence k)).ofIsoColimit
-    (Cocone.ext (Iso.refl (stableStem k)) fun _ ↦ Category.comp_id _)
+  colimit.isColimit (stableStemSequence k)
 
 /-! ### The unit of the zeroth stable stem -/
 

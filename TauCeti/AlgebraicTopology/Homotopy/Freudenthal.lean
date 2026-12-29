@@ -55,7 +55,7 @@ public section
 noncomputable section
 
 open Set Topology Topology.RelCWComplex Topology.Homotopy
-open scoped NNReal unitInterval
+open scoped unitInterval
 
 universe u
 
@@ -73,12 +73,9 @@ theorem isNConnected_meridian_of_cwComplex
     (meridian : C(W, Path (basepoint : ReducedSuspension W w₀) basepoint)).IsNConnected
       (2 * c - 1) := by
   -- A function on `W` vanishing exactly at the basepoint gives the durations of the Moore loops.
-  obtain ⟨N⟩ := nonempty_ndrPair_iff.2
-    ⟨isClosed_singleton, hasHomotopyExtensionProperty_singleton_of_cwComplex w₀⟩
-  let v : C(W, ℝ≥0) := ⟨fun w ↦ unitInterval.toNNReal (N.control w), by fun_prop⟩
-  have hv (w : W) : v w = 0 ↔ w = w₀ := by
-    rw [← mem_singleton_iff (a := w), ← N.control_eq_zero_iff, ← NNReal.coe_eq_zero]
-    exact Icc.coe_eq_zero
+  obtain ⟨v, hv⟩ := (hasHomotopyExtensionProperty_singleton_of_cwComplex
+    w₀).exists_continuousMap_nnreal_eq_zero_iff isClosed_singleton
+  simp only [mem_singleton_iff] at hv
   -- The one-letter words are a copy of `W`.
   let ℓ : C(W, JamesReducedProduct W w₀) := ⟨JamesReducedProduct.letter, by fun_prop⟩
   have hℓ : (ℓ.codRestrict (JamesReducedProduct.filtration W w₀ 1)

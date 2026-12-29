@@ -50,18 +50,17 @@ namespace TauCeti
 variable {n m : ℕ}
 
 /-- **The meridians of a sphere are highly connected**: for `n ≥ 1` the map of meridians
-`Sⁿ → Ω(ΣSⁿ)`, `x ↦ (s ↦ [x, s])`, is `(2n - 1)`-connected. -/
-theorem ReducedSuspension.isNConnected_meridian_sphere (hn : 1 ≤ n) :
-    (meridian : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1,
-      Path (basepoint : ReducedSuspension _ (sphereNorthPole n)) basepoint)).IsNConnected
-        (2 * n - 1) := by
-  -- The CW structure on the sphere has its `0`-cell at another pole: move it to the north pole.
-  obtain ⟨e, he⟩ := Sphere.exists_homeomorph_apply_eq
-    (spherePolePoint (Fintype.card_fin (n + 1))) (sphereNorthPole n)
-  let _ := sphereSpaceCWComplex (Fintype.card_fin (n + 1))
-  exact (isNConnected_meridian_iff_of_homeomorph e he).1 <|
-    isNConnected_meridian_of_cwComplex
-      (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell (Fintype.card_fin (n + 1))) hn
+`Sⁿ → Ω(ΣSⁿ)`, `y ↦ (s ↦ [y, s])`, is `(2n - 1)`-connected. Here `Sⁿ` is the unit sphere of
+`EuclideanSpace ℝ ι` for any `ι` with `n + 1` elements, with any basepoint `x`. -/
+theorem ReducedSuspension.isNConnected_meridian_sphere {ι : Type*} [Fintype ι]
+    (h : Fintype.card ι = n + 1) (x : sphere (0 : EuclideanSpace ℝ ι) 1) (hn : 1 ≤ n) :
+    (meridian : C(sphere (0 : EuclideanSpace ℝ ι) 1,
+      Path (basepoint : ReducedSuspension _ x) basepoint)).IsNConnected (2 * n - 1) := by
+  -- The CW structure on the sphere has its `0`-cell at a chosen pole: move it to `x`.
+  obtain ⟨e, he⟩ := Sphere.exists_homeomorph_apply_eq (spherePolePoint h) x
+  let _ := sphereSpaceCWComplex h
+  exact (e.isNConnected_meridian_iff he).1 <|
+    isNConnected_meridian_of_cwComplex (fun _ _ ↦ le_of_spherePolePoint_notMem_openCell h) hn
 
 variable [NeZero n]
 
@@ -73,7 +72,8 @@ theorem surjective_sphereSuspensionHom (h : m + 2 ≤ 2 * n) :
   exact (HomotopyGroup.homeomorphEquivOfEq (cubeSphereReducedSuspensionHomeomorph n)
     (cubeSphereReducedSuspensionHomeomorph_basepoint)).surjective.comp <|
     HomotopyGroup.surjective_suspension
-      (ReducedSuspension.isNConnected_meridian_sphere NeZero.one_le) (by omega)
+      (ReducedSuspension.isNConnected_meridian_sphere (Fintype.card_fin _) _ NeZero.one_le)
+      (by omega)
 
 /-- **The Freudenthal suspension theorem for spheres**: the suspension homomorphism
 `E : πₘ₊₁(Sⁿ) → πₘ₊₂(Sⁿ⁺¹)` is bijective for `m + 1 ≤ 2n - 2`. -/
@@ -84,6 +84,7 @@ theorem bijective_sphereSuspensionHom (h : m + 3 ≤ 2 * n) :
   exact (HomotopyGroup.homeomorphEquivOfEq (cubeSphereReducedSuspensionHomeomorph n)
     (cubeSphereReducedSuspensionHomeomorph_basepoint)).injective.comp <|
     HomotopyGroup.injective_suspension
-      (ReducedSuspension.isNConnected_meridian_sphere NeZero.one_le) (by omega)
+      (ReducedSuspension.isNConnected_meridian_sphere (Fintype.card_fin _) _ NeZero.one_le)
+      (by omega)
 
 end TauCeti

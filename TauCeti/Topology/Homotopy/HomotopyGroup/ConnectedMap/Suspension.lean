@@ -21,13 +21,12 @@ for `n + 1 < N` and surjective for `n + 1 ≤ N` (`HomotopyGroup.injective_suspe
 
 The connectivity of the map of meridians does not change along a based weak homotopy equivalence
 whose suspension is a weak homotopy equivalence, such as a based homeomorphism
-(`TauCeti.ReducedSuspension.isNConnected_meridian_iff`,
-`TauCeti.ReducedSuspension.isNConnected_meridian_iff_of_homeomorph`).
+(`ContinuousMap.isNConnected_meridian_iff`, `Homeomorph.isNConnected_meridian_iff`).
 
 ## Main results
 
-* `TauCeti.ReducedSuspension.isNConnected_meridian_iff`: invariance of the connectivity of the map
-  of meridians.
+* `ContinuousMap.isNConnected_meridian_iff`, `Homeomorph.isNConnected_meridian_iff`: invariance of
+  the connectivity of the map of meridians.
 * `HomotopyGroup.injective_suspension`, `HomotopyGroup.surjective_suspension`: the suspension
   homomorphism of a pointed space whose map of meridians is `N`-connected.
 
@@ -43,7 +42,9 @@ noncomputable section
 
 open Topology.Homotopy
 
-namespace TauCeti.ReducedSuspension
+section Invariance
+
+open TauCeti TauCeti.ReducedSuspension
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x₀ : X} {y₀ : Y} {n : ℕ}
 
@@ -51,7 +52,7 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {x₀ : X} {y�
 whose suspension is a weak homotopy equivalence.** If a based map `f : X → Y` and its suspension
 `Σf` are weak homotopy equivalences, then the map of meridians `X → Ω(ΣX)` is `n`-connected exactly
 when `Y → Ω(ΣY)` is. -/
-theorem isNConnected_meridian_iff (f : C(X, Y)) (hf : f x₀ = y₀)
+theorem ContinuousMap.isNConnected_meridian_iff (f : C(X, Y)) (hf : f x₀ = y₀)
     (hfw : f.IsWeakHomotopyEquivalence) (hsusp : (map f hf).IsWeakHomotopyEquivalence) :
     (meridian : C(X, Path (basepoint : ReducedSuspension X x₀) basepoint)).IsNConnected n ↔
       (meridian : C(Y, Path (basepoint : ReducedSuspension Y y₀) basepoint)).IsNConnected n :=
@@ -59,15 +60,15 @@ theorem isNConnected_meridian_iff (f : C(X, Y)) (hf : f x₀ = y₀)
     (ContinuousMap.ext fun x ↦ Path.ext <| funext fun s ↦ by simp)).symm
 
 /-- A based homeomorphism preserves the connectivity of the map of meridians. -/
-theorem isNConnected_meridian_iff_of_homeomorph (e : X ≃ₜ Y) (he : e x₀ = y₀) :
+theorem Homeomorph.isNConnected_meridian_iff (e : X ≃ₜ Y) (he : e x₀ = y₀) :
     (meridian : C(X, Path (basepoint : ReducedSuspension X x₀) basepoint)).IsNConnected n ↔
       (meridian : C(Y, Path (basepoint : ReducedSuspension Y y₀) basepoint)).IsNConnected n :=
   have h : (congr e he).toContinuousMap = map e.toContinuousMap he :=
     continuousMap_ext fun p ↦ (congr_mk e he p).trans (map_mk e.toContinuousMap he p).symm
-  isNConnected_meridian_iff e.toContinuousMap he e.isWeakHomotopyEquivalence
+  e.toContinuousMap.isNConnected_meridian_iff he e.isWeakHomotopyEquivalence
     (h ▸ (congr e he).isWeakHomotopyEquivalence)
 
-end TauCeti.ReducedSuspension
+end Invariance
 
 namespace HomotopyGroup
 
