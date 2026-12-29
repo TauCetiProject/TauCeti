@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.Current.AffineDual.Basic
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
+import TauCeti.Algebra.Lie.Current.ContinuousCohomology
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!
 # The affine Poisson bracket as a Lie–Poisson bracket
@@ -37,7 +39,8 @@ homomorphisms to `S`, each of exactly one (`TauCeti.CurrentAlgebra.levelOneLiftE
 none of the three hypotheses above. If `κ` identifies `L` with its dual, it follows that the
 connections `d + A dt` over any commutative `k`-algebra `S` are the `S`-valued continuous linear
 functionals on `ĝ` of level one (`TauCeti.CurrentAlgebra.connectionFunctional_bijective`), for the
-discrete topology on `S`.
+discrete topology on `S`. The functional of such a connection does not depend on the basis `b`, and
+it is defined for every `L` (`TauCeti.CurrentAlgebra.connectionFunctional`).
 
 ## Main definitions
 
@@ -52,7 +55,7 @@ discrete topology on `S`.
 * `TauCeti.CurrentAlgebra.affinePoisson_affineHamiltonian_affineHamiltonian`: the affine Poisson
   bracket is the Lie–Poisson bracket.
 * `TauCeti.CurrentAlgebra.evalConnection_affineHamiltonian`: the value of `H_v` at `d + A dt` is the
-  value at `v` of the functional of `d + A dt`.
+  value at `v` of the functional of `d + A dt`, over every commutative `k`-algebra.
 * `TauCeti.CurrentAlgebra.connectionFunctional_bijective`: if `κ` identifies `L` with its dual, the
   connections over `S` are the `S`-valued functionals of level one.
 
@@ -130,14 +133,6 @@ theorem affinePoisson_affineHamiltonian_affineHamiltonian (v w : ĝ) :
   obtain ⟨⟨y, c⟩, rfl⟩ := (ofProd cκ).surjective w
   simp [LieAlgebra.bracket_ofTwoCocycle, trivial_lie_zero, sub_eq_add_neg]
 
-/-- **The value of `H_v` at a connection** `d + A dt` is the value at `v` of the functional of level
-one of the connection. -/
-@[simp]
-theorem evalConnection_affineHamiltonian [TopologicalSpace k] [ContinuousAdd k]
-    [ContinuousConstSMul k k] (A : C) (v : ĝ) :
-    evalConnection b κ A (affineHamiltonian b hκ hκs v) = affineFunctional hκ hκs (A, 1) v := by
-  simp [affineHamiltonian_apply, affineFunctional_apply]
-
 /-! ### The universal property of the functions on connections -/
 
 section Lift
@@ -202,66 +197,86 @@ section Points
 variable {S : Type*} [CommRing S] [Algebra k S] [TopologicalSpace S]
 
 /-- The functional of level one on the central extension of a connection `d + A dt` over a
-commutative `k`-algebra `S`: its value at `v` is the value of `H_v` at `d + A dt`. For `S = k` it is
-`TauCeti.CurrentAlgebra.affineFunctional` of the pair `(A, 1)`
+commutative `k`-algebra `S`: it takes `x + a K` to `Res κ(A, x) dt + a`, for the `S((t))`-bilinear
+extension of `κ`. For `S = k` it is `TauCeti.CurrentAlgebra.affineFunctional` of the pair `(A, 1)`
 (`TauCeti.CurrentAlgebra.connectionFunctional_eq_affineFunctional`). -/
-def connectionFunctional (A : S⸨X⸩ ⊗[k] L) : ĝ →L[k] S :=
-  (ContinuousAlgHom.mk _ (continuous_evalConnection b κ A)).toContinuousLinearMap.comp
-    (affineHamiltonian b hκ hκs)
+def connectionFunctional (A : S⸨X⸩ ⊗[k] L) : ĝ →L[k] S where
+  toLinearMap := HahnSeries.coeff.linearMap (-1) ∘ₗ
+      (LinearMap.BilinForm.baseChange S⸨X⸩ κ A).restrictScalars k ∘ₗ
+        (HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L ∘ₗ (proj cκ : ĝ →ₗ[k] C) +
+    Algebra.linearMap k S ∘ₗ centralCoordinateForm (-κ) hκ.neg hκs.neg 1
+  cont := (((isLocallyConstant_coeff_baseChange_rTensor κ A).comp_continuous
+    (LieAlgebra.ofTwoCocycle.continuous_proj cκ)).add
+      ((LieAlgebra.ofTwoCocycle.isLocallyConstant_snd cκ).comp
+        fun a ↦ algebraMap k S (TrivialLieModule.equiv k C k a))).continuous.congr fun v ↦ by
+          simp [centralCoordinateForm_apply]
 
-/-- The value of the functional of a connection at `v` is the value of `H_v` at the connection. -/
+/-- The functional of a connection in terms of the two coordinates of the extension. -/
 theorem connectionFunctional_apply (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
-    connectionFunctional b hκ hκs A v = evalConnection b κ A (affineHamiltonian b hκ hκs v) :=
-  (rfl)
+    connectionFunctional hκ hκs A v = (LinearMap.BilinForm.baseChange S⸨X⸩ κ A
+        ((HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L (proj cκ v))).coeff (-1) +
+      algebraMap k S (TrivialLieModule.equiv k C k ((ofProd cκ).symm v).2) := by
+  simp [connectionFunctional, ContinuousLinearMap.coe_mk', centralCoordinateForm_apply]
+
+/-- The value of the functional of `d + A dt` at `x + a K` is `Res κ(A, x) dt + a`. -/
+@[simp]
+theorem connectionFunctional_ofProd (A : S⸨X⸩ ⊗[k] L) (x : C) (a : TrivialLieModule k C k) :
+    connectionFunctional hκ hκs A (ofProd cκ (x, a)) = (LinearMap.BilinForm.baseChange S⸨X⸩ κ A
+        ((HahnSeries.mapAlgHom (Algebra.ofId k S)).toLinearMap.rTensor L x)).coeff (-1) +
+      algebraMap k S (TrivialLieModule.equiv k C k a) := by
+  simp [connectionFunctional_apply]
 
 /-- The functional of a connection has level one. -/
 @[simp]
 theorem connectionFunctional_centralElement (A : S⸨X⸩ ⊗[k] L) :
-    connectionFunctional b hκ hκs A (centralElement cκ) = 1 := by
+    connectionFunctional hκ hκs A (centralElement cκ) = 1 := by
   simp [connectionFunctional_apply]
 
-/-- The value of the functional of `d + A dt` at the element `t^(-1-j) ⊗ x + a K` is the coefficient
-of order `j` of `κ(A, x)`, plus `a`. -/
+/-- **The value of `H_v` at a connection** `d + A dt` over a commutative `k`-algebra is the value at
+`v` of the functional of the connection. -/
 @[simp]
-theorem connectionFunctional_ofProd_single_tmul (A : S⸨X⸩ ⊗[k] L) (j : ℤ) (x : L)
-    (a : TrivialLieModule k C k) :
-    connectionFunctional b hκ hκs A (ofProd cκ (HahnSeries.single (-1 - j) 1 ⊗ₜ x, a)) =
-      (LinearMap.BilinForm.baseChange S⸨X⸩ κ A (1 ⊗ₜ x)).coeff j +
-        algebraMap k S (TrivialLieModule.equiv k C k a) := by
-  simp [connectionFunctional_apply, evalConnection_hamiltonian_single_tmul]
+theorem evalConnection_affineHamiltonian (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
+    evalConnection b κ A (affineHamiltonian b hκ hκs v) = connectionFunctional hκ hκs A v := by
+  simp [affineHamiltonian_apply, connectionFunctional_apply,
+    evalConnection_hamiltonian_eq_coeff_baseChange]
 
 /-- Over the base ring the functional of a connection is the functional of the pair `(A, 1)`. -/
 theorem connectionFunctional_eq_affineFunctional [TopologicalSpace k] [ContinuousAdd k]
     [ContinuousConstSMul k k] (A : C) :
-    connectionFunctional b hκ hκs A = affineFunctional hκ hκs (A, 1) := by
+    connectionFunctional hκ hκs A = affineFunctional hκ hκs (A, 1) := by
   ext v
-  rw [connectionFunctional_apply, evalConnection_affineHamiltonian]
+  simp [connectionFunctional_apply, affineFunctional_apply, HahnSeries.mapAlgHom_id,
+    residueProductPairing_apply_eq_coeff_baseChange]
 
 /-- The functional of a connection is natural in the coefficient algebra. -/
 theorem connectionFunctional_map {T : Type*} [CommRing T] [Algebra k T] [TopologicalSpace T]
     (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) (v : ĝ) :
-    connectionFunctional b hκ hκs
-        (LieAlgebra.ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) v =
-      g (connectionFunctional b hκ hκs A v) := by
-  rw [connectionFunctional_apply, connectionFunctional_apply, evalConnection_map,
-    AlgHom.comp_apply]
+    connectionFunctional hκ hκs ((HahnSeries.mapAlgHom g).toLinearMap.rTensor L A) v =
+      g (connectionFunctional hκ hκs A v) := by
+  have h : Algebra.ofId k T = g.comp (Algebra.ofId k S) := Subsingleton.elim _ _
+  rw [connectionFunctional_apply, connectionFunctional_apply, h, HahnSeries.mapAlgHom_comp,
+    AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply,
+    LinearMap.BilinForm.baseChange_rTensor_rTensor, HahnSeries.coeff_mapAlgHom, map_add,
+    AlgHom.commutes]
 
-/-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`. If `κ`
-identifies `L` with its dual, then the connections `d + A dt` over `S` correspond to the linear maps
-of level one from the central extension to `S` which are continuous for the discrete topology on
-`S`. The hypothesis on `κ` forces `L` to have finite rank. -/
-theorem connectionFunctional_bijective [DiscreteTopology S] (hκb : Function.Bijective κ) :
+/-- **Connections are the functionals of level one**, over every commutative `k`-algebra `S`. If `L`
+is free and `κ` identifies it with its dual, then the connections `d + A dt` over `S` correspond to
+the linear maps of level one from the central extension to `S` which are continuous for the discrete
+topology on `S`. The hypothesis on `κ` forces `L` to have finite rank. -/
+theorem connectionFunctional_bijective [Module.Free k L] [DiscreteTopology S]
+    (hκb : Function.Bijective κ) :
     Function.Bijective fun A : S⸨X⸩ ⊗[k] L ↦
-      (⟨connectionFunctional b hκ hκs A, connectionFunctional_centralElement b hκ hκs A⟩ :
+      (⟨connectionFunctional hκ hκs A, connectionFunctional_centralElement hκ hκs A⟩ :
         {ℓ : ĝ →L[k] S // ℓ (centralElement cκ) = 1}) := by
   obtain rfl : ‹TopologicalSpace S› = ⊥ := DiscreteTopology.eq_bot
   let : UniformSpace S := ⊥
   have : IsUniformAddGroup S := inferInstance
   have : IsLinearTopology S S := inferInstance
+  let b := Module.Free.chooseBasis k L
   convert (levelOneLiftEquiv (S := S) b hκ hκs).symm.bijective.comp
     (evalConnection_bijective (S := S) b hκb) using 3 with A
   ext v
-  simp [connectionFunctional_apply]
+  simp
 
 end Points
 

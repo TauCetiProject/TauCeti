@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.Algebra.Lie.Loop.Cocycle
 public import Mathlib.Topology.LocallyConstant.Basic
 -- Non-public: used only inside proofs.
+import TauCeti.Algebra.Lie.Current.BaseChange.Basic
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 
@@ -72,6 +73,8 @@ finite-dimensionality of `Z` is needed, as no basis of `Z` is used.
 * `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing`,
   `TauCeti.CurrentAlgebra.isLocallyConstant_residueProductPairing_left`: the residue product pairing
   is locally constant in each variable.
+* `TauCeti.CurrentAlgebra.isLocallyConstant_coeff_baseChange_rTensor`: so is the residue of the
+  pairing with a fixed current over an extension of the coefficient ring.
 * `TauCeti.CurrentAlgebra.residueClass`: its class in continuous second cohomology.
 * `TauCeti.CurrentAlgebra.residueClass_add`, `TauCeti.CurrentAlgebra.residueClass_smul`: the
   residue class is linear in the form.
@@ -140,6 +143,25 @@ theorem isLocallyConstant_residueProductPairing_left (R V : Type*) [CommRing R] 
     (AddMonoidHom.isOpen_ker_iff_eventually_eq_zero _).2 ?_
   filter_upwards [orderSubmodule_mem_nhds_zero R V (-M)] with u hu
   exact residueProductPairing_eq_zero_of_mem_orderSubmodule R V Φ hu hM (by omega)
+
+/-- The residue `Res Φ(A, u) dt` of the pairing with a fixed current `A ∈ S((t)) ⊗[R] L` over a
+commutative `R`-algebra `S` is a locally constant function of the current `u` over `R`. -/
+theorem isLocallyConstant_coeff_baseChange_rTensor {R S L : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [LieRing L] [LieAlgebra R L] (Φ : LinearMap.BilinForm R L) (A : S⸨X⸩ ⊗[R] L) :
+    IsLocallyConstant fun u : currentAlgebra R L ↦ (LinearMap.BilinForm.baseChange S⸨X⸩ Φ A
+      ((HahnSeries.mapAlgHom (Algebra.ofId R S)).toLinearMap.rTensor L u)).coeff (-1) := by
+  have h : Continuous fun u : currentAlgebra R L ↦ baseChangeHom R S L (1 ⊗ₜ u) := by
+    refine continuous_of_continuousAt_zero
+      ((baseChangeHom R S L).toLinearMap.toAddMonoidHom.comp
+        (TensorProduct.mk R S (currentAlgebra R L) 1).toAddMonoidHom) ?_
+    rw [ContinuousAt, map_zero]
+    refine ((hasBasis_nhds_zero R L).tendsto_iff (hasBasis_nhds_zero S _)).2 fun N _ ↦
+      ⟨N, trivial, fun u hu ↦ map_baseChangeHom_orderSubmodule_le N <|
+        Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1 hu)⟩
+  convert (isLocallyConstant_residueProductPairing S (S ⊗[R] L) (Φ.baseChange S)
+    ((LieAlgebra.ExtendScalars.cancelBaseChange R S S⸨X⸩ L).symm A)).comp_continuous h with u
+  rw [Function.comp_apply, residueProductPairing_baseChange,
+    cancelBaseChange_baseChangeHom_one_tmul, LieEquiv.apply_symm_apply]
 
 /-- The residue pairing of formal currents is jointly continuous, for any topology on the
 coefficient ring. -/

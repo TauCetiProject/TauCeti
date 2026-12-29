@@ -32,12 +32,11 @@ connection is the stabilizer of its functional
 (`TauCeti.CurrentAlgebra.mem_pointGaugeStabilizer_iff_forall_affineFunctional`).
 
 The loops here preserve the form `-κ` of the cocycle of `ĝ`, which is the same as preserving `κ`
-(`Derivation.adjointFormStabilizer_neg`). The first statement is proved for every Maurer–Cartan
-action of a group on the formal currents (`TauCeti.CurrentAlgebra.affineFunctional_lift`).
+(`Derivation.adjointFormStabilizer_neg`). The first statement is the case of a loop of the one for
+Maurer–Cartan pairs (`TauCeti.CurrentAlgebra.affineFunctional_maurerCartanLiftEquiv`).
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.affineFunctional_lift`: a Maurer–Cartan action on functionals.
 * `TauCeti.CurrentAlgebra.affineFunctional_lift_loopMaurerCartanAction`: the action of loops
   preserving `κ` on the functionals of connections.
 * `TauCeti.CurrentAlgebra.pointGauge_eq_iff_forall_affineFunctional`: if `κ` is injective as a map
@@ -64,29 +63,6 @@ attribute [local instance 1100] HahnSeries.instAlgebra
 
 namespace TauCeti.CurrentAlgebra
 
-/-! ### Maurer–Cartan actions -/
-
-section Action
-
-variable {k L Γ : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] [Group Γ]
-  [TopologicalSpace k] [ContinuousAdd k] [ContinuousConstSMul k k] {κ : LinearMap.BilinForm k L}
-  (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
-
-/-- **Maurer–Cartan actions on functionals.** Let a group `Γ` act on the formal currents by Lie
-automorphisms `φ g` with crossed homomorphism `θ`. The value of the functional of
-`(φ g A - c θ g, c)` at `g · v` is the value of the functional of `(A, c)` at `v`, for the lifted
-action on the central extension of level `κ`. -/
-theorem affineFunctional_lift (ρ : MaurerCartanAction Γ (-κ)) (g : Γ) (p : currentAlgebra k L × k)
-    (v : LieAlgebra.ofTwoCocycle (twoCocycleOfBilinear k L (-κ) hκ.neg hκs.neg)) :
-    affineFunctional hκ hκs (ρ.toMonoidHom g p.1 - p.2 • ρ.logDeriv g, p.2)
-        (ρ.lift hκ.neg hκs.neg g v) =
-      affineFunctional hκ hκs p v := by
-  rw [MaurerCartanAction.lift_apply, affineFunctional_maurerCartanLiftEquiv]
-
-end Action
-
-/-! ### Loops -/
-
 variable {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -111,7 +87,8 @@ theorem affineFunctional_lift_loopMaurerCartanAction
     affineFunctional hκ hκs (loopAdjoint R H g p.1 - p.2 • loopLogDeriv R H g, p.2)
         ((loopMaurerCartanAction R H (-κ)).lift hκ.neg hκs.neg g v) =
       affineFunctional hκ hκs p v := by
-  simpa using affineFunctional_lift hκ hκs (loopMaurerCartanAction R H (-κ)) g p v
+  simpa [MaurerCartanAction.lift_apply] using affineFunctional_maurerCartanLiftEquiv hκ hκs
+    ((loopMaurerCartanAction R H (-κ)).isMaurerCartanPair g) p v
 
 /-- **Gauge transformations in terms of functionals.** If `κ` is injective as a map from the
 Lie algebra to its dual, then a loop `g` preserving `κ` carries the connection `d + A dt` to

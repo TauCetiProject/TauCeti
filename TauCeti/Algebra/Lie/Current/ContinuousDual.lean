@@ -150,6 +150,17 @@ theorem residueFunctional_residueFunctionalEquiv_symm (hΦ : Function.Bijective 
     residueFunctional Φ ((residueFunctionalEquiv hΦ).symm ℓ) = ℓ :=
   (residueFunctionalEquiv hΦ).apply_symm_apply ℓ
 
+/-- **The coefficients of the current representing a continuous functional.** The form pairs the
+coefficient of `t ^ n` with `x` to the value of the functional at `t ^ (-1 - n) ⊗ x`. -/
+@[simp]
+theorem coeff_residueFunctionalEquiv_symm (hΦ : Function.Bijective Φ)
+    (ℓ : currentAlgebra R V →L[R] R) (n : ℤ) (x : V) :
+    Φ (coeff R V n ((residueFunctionalEquiv hΦ).symm ℓ)) x =
+      ℓ (HahnSeries.single (-1 - n) 1 ⊗ₜ x) := by
+  conv_rhs => rw [← residueFunctional_residueFunctionalEquiv_symm hΦ ℓ, residueFunctional_apply,
+    residueProductPairing_single_tmul_right]
+  simp
+
 /-- The current representing the functional of `A` is `A`. -/
 @[simp]
 theorem residueFunctionalEquiv_symm_residueFunctional (hΦ : Function.Bijective Φ)
