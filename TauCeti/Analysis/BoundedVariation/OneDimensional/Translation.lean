@@ -17,9 +17,10 @@ real `h`. Cut the line into the translates of `[0, |h|)` by multiples of `h`: fo
 increments of `f` along the grid `x + hℤ` add up to at most `V`, and it remains to integrate over
 `x ∈ [0, |h|)`.
 
-The pointwise variation `eVariationOn` is used, and the values lie in an arbitrary pseudometric
-space. For real functions on an arbitrary finite-dimensional space, the analogous estimate with the
-distributional variation is `TauCeti.lintegral_enorm_comp_add_sub_le_mul_totalVariationOn`.
+The pointwise variation `eVariationOn` is used, and the estimate in `ℝ≥0∞` holds for values in an
+arbitrary pseudo-extended-metric space. For real functions on an arbitrary finite-dimensional space,
+the analogous estimate with the distributional variation is
+`TauCeti.lintegral_enorm_comp_add_sub_le_mul_totalVariationOn`.
 
 ## Main results
 
@@ -36,9 +37,9 @@ open scoped ENNReal
 
 namespace BoundedVariationOn
 
-section PseudoMetric
+section PseudoEMetric
 
-variable {M : Type*} [PseudoMetricSpace M] {f : ℝ → M}
+variable {M : Type*} [PseudoEMetricSpace M] {f : ℝ → M}
 
 private theorem lintegral_edist_comp_add_right_le_of_pos (hf : BoundedVariationOn f univ) {h : ℝ}
     (hh : 0 < h) :
@@ -76,7 +77,7 @@ theorem lintegral_edist_comp_add_right_le (hf : BoundedVariationOn f univ) (h : 
   · rw [abs_of_pos hh]
     exact hf.lintegral_edist_comp_add_right_le_of_pos hh
 
-end PseudoMetric
+end PseudoEMetric
 
 variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
 
