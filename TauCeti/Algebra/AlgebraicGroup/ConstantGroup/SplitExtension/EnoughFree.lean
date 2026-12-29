@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.TensorGeneration
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProductResolution
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.LeftResolution
 
 /-!
 # Tensor generation for powers of extensions of a finite group by a diagonalizable group
@@ -150,13 +149,7 @@ theorem exists_forall_exists_isLeftResolution_tensorPower_semidirectProduct
   obtain ⟨U, hU, h⟩ :=
     (isSplitExtension_semidirectProduct_monoidAlgebraAut R Γ
       G).exists_containsEnoughFree_tensorPowRetractHull
-  refine ⟨U, hU, fun A _ _ V hV ↦ ?_⟩
-  have hI := ObjectProperty.ContainsEnoughFree.sumsOfExteriorProducts fun _ : I ↦
-    h.mono (le_inf le_rfl (tensorPowRetractHull_le_iff.mpr hU))
-  obtain ⟨K, ε, hε, hK, hKf⟩ := hI.exists_isLeftResolution_baseChange A V hV
-  refine ⟨K, ε, hε, fun n ↦ ⟨(hK n).2, (hK n).1, ?_⟩, hKf⟩
-  obtain ⟨X, hX, ⟨e⟩⟩ := (hK n).1
-  exact (tensorPowRetractHull _).prop_of_iso e (tensorPowRetractHull_obj _
-    (sumsOfExteriorProducts_le_tensorPowRetractHull (fun _ ↦ inf_le_left) _ hX))
+  exact ⟨U, hU, fun A _ _ V hV ↦
+    exists_isLeftResolution_iteratedTensorProduct (fun _ ↦ h) A V hV⟩
 
 end TauCeti.ConstantGroup

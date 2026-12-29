@@ -24,8 +24,8 @@ representation to a diagonalizable group.
 * `TauCeti.DiagonalizableGroup.weightSpace_eq_weightSpace_corestrict_obj`: the two descriptions of
   the weight spaces agree.
 * `CoalgHom.hasWeightsIn_corestrict_iff`, `CoalgHom.hasWeightsIn_corestrict_obj_iff`: the weights
-  of a comodule, or of a finitely generated comodule as a bundled object, lie in a finite set `T` exactly
-  when the projection `π.weightSum T` onto the weights in `T` is the identity of `V`.
+  of a comodule, or of an object of `TauCeti.FGComoduleCat`, lie in a finite set `T` exactly when
+  the projection `π.weightSum T` onto the weights in `T` is its identity.
 
 ## References
 

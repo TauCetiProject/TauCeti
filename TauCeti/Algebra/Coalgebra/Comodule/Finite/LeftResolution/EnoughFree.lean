@@ -142,6 +142,14 @@ theorem ContainsEnoughFree.mono (h : 𝒲.ContainsEnoughFree) (h𝒲 : 𝒲 ≤ 
   obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h N hN
   exact ⟨D, _, _, _, ‹_›, ‹_›, i, r, hr, hi, fun n ↦ h𝒲 _ (hD n)⟩
 
+/-- If `𝒲` contains enough free comodules, then so do the objects of `𝒲` on finite projective
+modules, since the free comodules in the definition are projective over `R`. -/
+theorem ContainsEnoughFree.inf_isProjective (h : 𝒲.ContainsEnoughFree) :
+    (𝒲 ⊓ FGComoduleCat.isProjective R C).ContainsEnoughFree := fun N hN ↦ by
+  obtain ⟨D, _, _, _, _, _, i, r, hr, hi, hD⟩ := h N hN
+  exact ⟨D, _, _, _, ‹_›, ‹_›, i, r, hr, hi, fun n ↦
+    ⟨hD n, (i.isProjective_corestrict_obj_iff _).mpr (isProjective_free R D (Fin n → R))⟩⟩
+
 /-- A class which contains enough free comodules has a member. -/
 theorem ContainsEnoughFree.nonempty (h : 𝒲.ContainsEnoughFree) : 𝒲.Nonempty := by
   obtain ⟨D, _, _, _, _, _, i, -, -, -, hD⟩ := h ⊥ Submodule.fg_bot
