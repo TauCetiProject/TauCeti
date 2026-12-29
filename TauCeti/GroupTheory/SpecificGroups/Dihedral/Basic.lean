@@ -842,20 +842,20 @@ section Lift
 variable {M N : Type*} {n : ℕ}
 
 open scoped Pointwise in
+/-- Any two adjacent reflections generate the dihedral group as a monoid. -/
+theorem _root_.ZMod.submonoidClosure_dihedralSr_add_one (a : ZMod n) :
+    Submonoid.closure {DihedralGroup.sr a, DihedralGroup.sr (a + 1)} = ⊤ := by
+  simpa [Subgroup.closure_toSubmonoid, Set.inv_insert, DihedralGroup.inv_sr] using
+    congrArg Subgroup.toSubmonoid (TauCeti.closure_dihedralSr_add_one a)
+
 /-- **A homomorphism out of the dihedral group is determined by its values at the reflections
 `sr 0` and `sr 1`**, which generate the group (`TauCeti.closure_dihedralSr_add_one`). -/
 @[ext]
 theorem dihedralGroup_monoidHom_ext [MulOneClass M] {f g : DihedralGroup n →* M}
     (h0 : f (.sr 0) = g (.sr 0)) (h1 : f (.sr 1) = g (.sr 1)) : f = g := by
-  set S : Set (DihedralGroup n) := {DihedralGroup.sr 0, DihedralGroup.sr 1}
-  have hS : S⁻¹ = S := by simp [S, Set.inv_insert, DihedralGroup.inv_sr]
-  -- `S` is closed under inversion, so the submonoid it generates is the subgroup it generates,
-  -- which is everything. Mathlib's `MonoidHom.eq_of_eqOn_dense` needs a monoid target, so the
-  -- submonoid form is the one that works for `MulOneClass`.
-  have hM : Submonoid.closure S = ⊤ := by
-    simpa [Subgroup.closure_toSubmonoid, hS] using
-      congrArg Subgroup.toSubmonoid (closure_dihedralSr_add_one (0 : ZMod n))
-  refine MonoidHom.eq_of_eqOn_denseM hM ?_
+  have h := ZMod.submonoidClosure_dihedralSr_add_one (0 : ZMod n)
+  rw [zero_add] at h
+  refine MonoidHom.eq_of_eqOn_denseM h ?_
   rintro _ (rfl | rfl)
   exacts [h0, h1]
 

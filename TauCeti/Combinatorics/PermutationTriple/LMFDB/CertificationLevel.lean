@@ -12,11 +12,11 @@ public import TauCeti.Combinatorics.PermutationTriple.LMFDB.PassportRecord.Basic
 # Certification levels of the stored fields of LMFDB Belyi records
 
 A row of the LMFDB tables of Belyi passports or Belyi maps stores many fields, and they are not all
-certified in the same way. This file classifies every stored field of a passport row
-(`TauCeti.PermutationTriple.LMFDB.PassportRecord`) and of a map row
-(`TauCeti.PermutationTriple.LMFDB.BelyiRecord`) into exactly one
-`TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no consumer reads more into a record
-than it asserts:
+certified in the same way. This file classifies every field of
+`TauCeti.PermutationTriple.LMFDB.PassportRecord` and of
+`TauCeti.PermutationTriple.LMFDB.BelyiRecord`, which reproduces selected columns of a map row, into
+exactly one `TauCeti.PermutationTriple.LMFDB.CertificationLevel`, so that no consumer reads more
+into a record than it asserts:
 
 * an *intrinsic theorem* is a value determined by the passport alone;
 * a *finite certificate* is checked against finite data supplied with the row;
@@ -114,8 +114,9 @@ inductive CertificationLevel : Type
 
 namespace PassportRecord
 
-/-- The stored fields of a row of the LMFDB table of Belyi passports. The stored search orders
-`a_s`, `b_s`, `c_s` form the single field `sortedAbc`. -/
+/-- The stored fields of a `PassportRecord`: the columns of the LMFDB table of Belyi passports,
+except the row identifier `id` and the older label `BelyiDB_plabel`. The stored search orders `a_s`,
+`b_s`, `c_s` form the single field `sortedAbc`. -/
 inductive StoredField : Type
   /-- `plabel`, the passport label. No value is certified; label semantics are separate. -/
   | plabel
@@ -413,7 +414,9 @@ end PassportRecord
 
 namespace BelyiRecord
 
-/-- The stored fields of a row of the LMFDB table of Belyi maps. -/
+/-- The stored fields of a `BelyiRecord`, which reproduces selected columns of a row of the LMFDB
+table of Belyi maps. The table has further columns, among them `group`, `abc` and
+`primitivization`. -/
 inductive StoredField : Type
   /-- `label`, the label of the Galois orbit. No value is certified: its trailing letter is an
   enumeration chosen by the database. -/

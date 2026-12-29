@@ -23,7 +23,7 @@ import TauCeti.MeasureTheory.Integral.Dilation
 
 The real extension of the Riesz gas kernel uses the squared radius `‖x‖ ^ 2 + y ^ 2`
 over a finite-dimensional real inner product space of dimension `d`. Its trace
-agrees with `gasKernel` away from the pole. With weight `|y| ^ (s + 1 - d)`, the
+equals the real representative of `gasKernel` everywhere. With weight `|y| ^ (s + 1 - d)`, the
 pairing with a compactly supported `C¹` test function is integrable for `d - 2 < s`.
 The negative weighted divergence has mass `gasKernelExtensionConstant d s` at the
 origin. Each open half-space contributes half of this mass.
@@ -106,6 +106,14 @@ Simplify the trace before applying the logarithm rule to the extension. -/
     simp only [gasKernelExtension_of_ne_zero hs, zero_pow (by decide : (2 : ℕ) ≠ 0), add_zero]
     rw [← Real.rpow_two, ← Real.rpow_mul (norm_nonneg x)]
     rw [show (2 : ℝ) * (-s / 2) = -s by ring]
+
+/-- The trace of the extension is the real representative of the kernel,
+including at the pole where both sides vanish. -/
+@[simp, simp↓] theorem gasKernelExtension_zero_snd {E : Type*} [SeminormedAddGroup E]
+    (s : ℝ) (x : E) : gasKernelExtension s (x, 0) = (gasKernel s x).toReal := by
+  by_cases hx : x = 0
+  · rw [hx, Prod.mk_zero_zero, gasKernelExtension_apply_zero, toReal_gasKernel_apply_zero]
+  · rw [← coe_gasKernelExtension_zero_snd s hx, EReal.toReal_coe]
 
 private theorem hasDerivAt_gasProfile {E : Type*} [NormedAddGroup E] (s : ℝ) {x : E} {y : ℝ}
     (hp : (x, y) ≠ 0) :
@@ -226,7 +234,8 @@ theorem gasKernelExtensionPairing_apply (s : ℝ)
 /-- The pairing vanishes at the pole for every test function. -/
 @[simp] theorem gasKernelExtensionPairing_zero (s : ℝ) (φ : E × ℝ → ℝ) :
     gasKernelExtensionPairing s φ 0 = 0 := by
-  simp [gasKernelExtensionPairing_apply, gradient_gasKernelExtension, deriv_gasKernelExtension]
+  rw [gasKernelExtensionPairing_apply, gradient_gasKernelExtension, deriv_gasKernelExtension]
+  simp
 
 /-- The weighted gradient pairing is a scalar multiple of the derivative of the test function
 at `p` in the direction `p`. At the pole both sides vanish with Lean's totalized derivatives. -/
