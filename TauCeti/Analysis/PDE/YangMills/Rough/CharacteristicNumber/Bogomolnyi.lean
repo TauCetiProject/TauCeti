@@ -81,17 +81,8 @@ private theorem integral_vectorFormInner_self_eq_zero_iff
 
 namespace HasCurvatureOn
 
-private theorem integrableOn_density (h : S.HasCurvatureOn Ω A F μ) (hE : S.energy Ω A μ < ∞)
-    (e : OrthonormalBasis (Fin 4) ℝ E) :
-    IntegrableOn (fun x => S.negInner.bilinearWedgePow (F x) e) Ω μ :=
-  h.integrableOn_bilinearWedgePow (k := 2) (by exact_mod_cast h.energy_lt_top_iff.1 hE)
-    two_ne_zero e S.negInner
-
 variable [Fact (finrank ℝ E = 4)] {o : Orientation ℝ E (Fin 4)} (hkl : 2 + 2 = finrank ℝ E)
-  {e : OrthonormalBasis (Fin 4) ℝ E} (he : e.toBasis.orientation = o)
   {F' : E → ⋀[ℝ]^2 E →ₗ[ℝ] S.NormedLieAlgebra}
-
-include he
 
 /-- The density `|F⁺|²` of a potential of finite energy is integrable. -/
 theorem integrableOn_vectorFormInner_vectorFormSelfDualPart (h : S.HasCurvatureOn Ω A F μ)
@@ -99,10 +90,12 @@ theorem integrableOn_vectorFormInner_vectorFormSelfDualPart (h : S.HasCurvatureO
     (hE : S.energy Ω A μ < ∞) :
     IntegrableOn (fun x => vectorFormInner (innerₗ S.NormedLieAlgebra) 2
       (o.vectorFormSelfDualPart hkl (F' x)) (o.vectorFormSelfDualPart hkl (F' x))) Ω μ := by
+  obtain ⟨e, he⟩ : ∃ e : OrthonormalBasis (Fin 4) ℝ E, e.toBasis.orientation = o :=
+    ⟨o.finOrthonormalBasis (by norm_num) Fact.out, o.finOrthonormalBasis_orientation _ _⟩
   have hint : Integrable (fun x => 2⁻¹ * (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy -
       S.negInner.bilinearWedgePow (F x) e)) (μ.restrict Ω) :=
     ((h.integrableOn_half_bilinearHilbertSchmidtEnergy hE).sub
-      (h.integrableOn_density hE e)).const_mul 2⁻¹
+      (h.integrableOn_bilinearWedgePow_of_energy_lt_top hE e S.negInner)).const_mul 2⁻¹
   refine hint.congr (hF'.mono fun x hx => ?_)
   simp only [half_bilinearHilbertSchmidtEnergy_sub_bilinearWedgePow_negInner hkl he hx]
   ring
@@ -114,13 +107,19 @@ theorem integrableOn_vectorFormInner_vectorFormAntiSelfDualPart (h : S.HasCurvat
     IntegrableOn (fun x => vectorFormInner (innerₗ S.NormedLieAlgebra) 2
       (o.vectorFormAntiSelfDualPart hkl (F' x))
       (o.vectorFormAntiSelfDualPart hkl (F' x))) Ω μ := by
+  obtain ⟨e, he⟩ : ∃ e : OrthonormalBasis (Fin 4) ℝ E, e.toBasis.orientation = o :=
+    ⟨o.finOrthonormalBasis (by norm_num) Fact.out, o.finOrthonormalBasis_orientation _ _⟩
   have hint : Integrable (fun x => 2⁻¹ * (2⁻¹ * (F x).bilinearHilbertSchmidtEnergy +
       S.negInner.bilinearWedgePow (F x) e)) (μ.restrict Ω) :=
     ((h.integrableOn_half_bilinearHilbertSchmidtEnergy hE).add
-      (h.integrableOn_density hE e)).const_mul 2⁻¹
+      (h.integrableOn_bilinearWedgePow_of_energy_lt_top hE e S.negInner)).const_mul 2⁻¹
   refine hint.congr (hF'.mono fun x hx => ?_)
   simp only [half_bilinearHilbertSchmidtEnergy_add_bilinearWedgePow_negInner hkl he hx]
   ring
+
+variable {e : OrthonormalBasis (Fin 4) ℝ E} (he : e.toBasis.orientation = o)
+
+include he
 
 /-- **The integrated Bogomol'nyi identity for the self-dual part**: `ℰ - χ = 2 ∫ |F⁺|²`. -/
 theorem toReal_energy_sub_characteristicNumber_negInner (h : S.HasCurvatureOn Ω A F μ)
@@ -131,7 +130,7 @@ theorem toReal_energy_sub_characteristicNumber_negInner (h : S.HasCurvatureOn Ω
         (o.vectorFormSelfDualPart hkl (F' x)) (o.vectorFormSelfDualPart hkl (F' x)) ∂μ := by
   rw [h.toReal_energy_eq_integral, h.characteristicNumber_eq,
     ← integral_sub (h.integrableOn_half_bilinearHilbertSchmidtEnergy hE)
-      (h.integrableOn_density hE e), ← integral_const_mul]
+      (h.integrableOn_bilinearWedgePow_of_energy_lt_top hE e S.negInner), ← integral_const_mul]
   exact integral_congr_ae (hF'.mono fun x hx =>
     half_bilinearHilbertSchmidtEnergy_sub_bilinearWedgePow_negInner hkl he hx)
 
@@ -144,7 +143,7 @@ theorem toReal_energy_add_characteristicNumber_negInner (h : S.HasCurvatureOn Ω
         (o.vectorFormAntiSelfDualPart hkl (F' x)) (o.vectorFormAntiSelfDualPart hkl (F' x)) ∂μ := by
   rw [h.toReal_energy_eq_integral, h.characteristicNumber_eq,
     ← integral_add (h.integrableOn_half_bilinearHilbertSchmidtEnergy hE)
-      (h.integrableOn_density hE e), ← integral_const_mul]
+      (h.integrableOn_bilinearWedgePow_of_energy_lt_top hE e S.negInner), ← integral_const_mul]
   exact integral_congr_ae (hF'.mono fun x hx =>
     half_bilinearHilbertSchmidtEnergy_add_bilinearWedgePow_negInner hkl he hx)
 
@@ -175,7 +174,7 @@ theorem characteristicNumber_negInner_eq_toReal_energy_iff (h : S.HasCurvatureOn
       ∀ᵐ x ∂μ.restrict Ω, o.vectorFormSelfDualPart hkl (F' x) = 0 := by
   have hP := h.toReal_energy_sub_characteristicNumber_negInner hkl he hF' hE
   rw [← integral_vectorFormInner_self_eq_zero_iff
-    (h.integrableOn_vectorFormInner_vectorFormSelfDualPart hkl he hF' hE)]
+    (h.integrableOn_vectorFormInner_vectorFormSelfDualPart hkl hF' hE)]
   constructor <;> intro <;> linarith
 
 /-- `ℰ = -χ` exactly when the curvature is self-dual almost everywhere. -/
@@ -186,7 +185,7 @@ theorem characteristicNumber_negInner_eq_neg_toReal_energy_iff (h : S.HasCurvatu
       ∀ᵐ x ∂μ.restrict Ω, o.vectorFormAntiSelfDualPart hkl (F' x) = 0 := by
   have hM := h.toReal_energy_add_characteristicNumber_negInner hkl he hF' hE
   rw [← integral_vectorFormInner_self_eq_zero_iff
-    (h.integrableOn_vectorFormInner_vectorFormAntiSelfDualPart hkl he hF' hE)]
+    (h.integrableOn_vectorFormInner_vectorFormAntiSelfDualPart hkl hF' hE)]
   constructor <;> intro <;> linarith
 
 /-- **The equality case of the topological lower bound of the energy**: `|χ| = ℰ` exactly when

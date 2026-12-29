@@ -23,7 +23,7 @@ import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Translation
-import TauCeti.MeasureTheory.Function.LpSeminorm.Flip
+import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Flip
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.MemLpLoc
 
@@ -195,11 +195,11 @@ private theorem curvatureOfFDeriv_sub (a a' : E →L[ℝ] S.NormedLieAlgebra)
     ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearComp_apply, lieL_apply]
   abel
 
-variable {S} [MeasurableSpace E] {μ : Measure E}
+variable {S} {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
 /-- The curvature of a measurable potential with a measurable derivative is measurable. -/
-theorem aestronglyMeasurable_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
-    {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
+theorem aestronglyMeasurable_curvatureOfFDeriv {a : α → E →L[ℝ] S.NormedLieAlgebra}
+    {D : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
     (hD : AEStronglyMeasurable D μ) :
     AEStronglyMeasurable (fun x => S.curvatureOfFDeriv (a x) (D x)) μ := by
   have h := S.continuous_curvatureOfFDeriv.comp_aestronglyMeasurable (ha.prodMk hD)
@@ -209,8 +209,8 @@ variable {p r : ℝ≥0∞} [ENNReal.HolderTriple p p r]
 
 /-- **The curvature of a potential in `Lᵖ` with derivative in `L^{p/2}` lies in `L^{p/2}`**: if
 `a ∈ Lᵖ` and `D ∈ Lʳ` with `1/r = 1/p + 1/p`, that is `r = p/2`, then the curvature lies in `Lʳ`. -/
-theorem memLp_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
-    {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : MemLp a p μ) (hD : MemLp D r μ) :
+theorem memLp_curvatureOfFDeriv {a : α → E →L[ℝ] S.NormedLieAlgebra}
+    {D : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : MemLp a p μ) (hD : MemLp D r μ) :
     MemLp (fun x => S.curvatureOfFDeriv (a x) (D x)) r μ := by
   -- The type arguments are explicit because unifying them through the norms on spaces of
   -- continuous linear maps is slow.
@@ -228,8 +228,8 @@ theorem memLp_curvatureOfFDeriv {a : E → E →L[ℝ] S.NormedLieAlgebra}
 
 /-- **The curvature is locally Lipschitz from `Lᵖ × L^{p/2}` to `L^{p/2}`**, where the exponent
 `r = p/2` is given by `1/r = 1/p + 1/p`. -/
-theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : E → E →L[ℝ] S.NormedLieAlgebra}
-    {D D' : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
+theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : α → E →L[ℝ] S.NormedLieAlgebra}
+    {D D' : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra} (ha : AEStronglyMeasurable a μ)
     (ha' : AEStronglyMeasurable a' μ) (hD : AEStronglyMeasurable D μ)
     (hD' : AEStronglyMeasurable D' μ) :
     eLpNorm (fun x => S.curvatureOfFDeriv (a x) (D x) - S.curvatureOfFDeriv (a' x) (D' x)) r μ ≤
@@ -239,7 +239,7 @@ theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : E → E →L[ℝ
         ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊ *
           (eLpNorm a' p μ * eLpNorm (a - a') p μ) := by
   set C := ‖lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra‖₊
-  have hmul {f g : E → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f μ)
+  have hmul {f g : α → E →L[ℝ] S.NormedLieAlgebra} (hf : AEStronglyMeasurable f μ)
       (hg : AEStronglyMeasurable g μ) :
       eLpNorm (fun x => (C : ℝ) * (‖f x‖ * ‖g x‖)) r μ ≤ C * (eLpNorm f p μ * eLpNorm g p μ) := by
     refine (eLpNorm_le_eLpNorm_mul_eLpNorm_of_norm (p := p) (q := p) (r := r)
@@ -269,8 +269,8 @@ theorem eLpNorm_curvatureOfFDeriv_sub_le (hr : 1 ≤ r) {a a' : E → E →L[ℝ
 /-- **The curvature is continuous from `Lᵖ × L^{p/2}` to `L^{p/2}`**: if `bᵢ → a` in `Lᵖ` and
 `Gᵢ → D` in `Lʳ`, where `1/r = 1/p + 1/p`, then the curvatures converge in `Lʳ`. -/
 theorem tendsto_eLpNorm_curvatureOfFDeriv_sub {ι : Type*} {l : Filter ι}
-    {a : E → E →L[ℝ] S.NormedLieAlgebra} {D : E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
-    {b : ι → E → E →L[ℝ] S.NormedLieAlgebra} {G : ι → E → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+    {a : α → E →L[ℝ] S.NormedLieAlgebra} {D : α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
+    {b : ι → α → E →L[ℝ] S.NormedLieAlgebra} {G : ι → α → E →L[ℝ] E →L[ℝ] S.NormedLieAlgebra}
     (ha : MemLp a p μ) (hba : Tendsto (fun i => eLpNorm (b i - a) p μ) l (𝓝 0))
     (hGD : Tendsto (fun i => eLpNorm (G i - D) r μ) l (𝓝 0)) :
     Tendsto (fun i => eLpNorm (fun x =>
