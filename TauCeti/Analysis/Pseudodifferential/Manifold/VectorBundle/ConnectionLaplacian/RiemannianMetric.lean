@@ -72,13 +72,19 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+  {g : Q → ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)}
+
+section Sobolev
+
+variable [∀ x, NormedSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
   (cov : _root_.CovariantDerivative 𝓘(ℝ, CoordinateSpace n) V E)
   [ContMDiffCovariantDerivative cov ∞]
   (hJ : ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M)
     (v : TangentSpace 𝓘(ℝ, CoordinateSpace n) x), cov (Complex.I • ⇑σ) x v = Complex.I • cov σ x v)
-  {ι κ : Type*} [Fintype ι] [Fintype κ] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
   (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
@@ -86,9 +92,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (b : Module.Basis κ ℂ V)
   (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
-  {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q]
-  {g : Q → ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (TangentSpace 𝓘(ℝ, CoordinateSpace n) : M → Type _)}
   (hg : ContMDiff (𝓘(ℝ, Q).prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod
       𝓘(ℝ, CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)) ∞
     (fun q : Q × M ↦ TotalSpace.mk' (CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)
@@ -132,6 +135,29 @@ theorem continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplaci
     refine congrArg (TotalSpace.mk' V q.2) ?_
     rw [(g q.1).leviCivitaConnection_def]
     exact congrArg (u q.2 + ·) (cov.complexSmoothRoughLaplacian_apply _ hJ u q.2)
+
+end Sobolev
+
+section Powers
+
+variable [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle V E] [VectorBundle ℝ V E]
+  [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  (cov : _root_.CovariantDerivative 𝓘(ℝ, CoordinateSpace n) V E)
+  [ContMDiffCovariantDerivative cov ∞]
+  (hJ : ∀ (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M)
+    (v : TangentSpace 𝓘(ℝ, CoordinateSpace n) x), cov (Complex.I • ⇑σ) x v = Complex.I • cov σ x v)
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+  (b : Module.Basis κ ℂ V)
+  (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+  (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+  (hg : ContMDiff (𝓘(ℝ, Q).prod 𝓘(ℝ, CoordinateSpace n)) (𝓘(ℝ, CoordinateSpace n).prod
+      𝓘(ℝ, CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)) ∞
+    (fun q : Q × M ↦ TotalSpace.mk' (CoordinateSpace n →L[ℝ] CoordinateSpace n →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ]
+        TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) q.2 ((g q.1).inner q.2)))
 
 variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [ContinuousFiberNorm V E]
@@ -262,5 +288,7 @@ theorem exists_continuous_negPow_posPow_id_add_complexSmoothRoughLaplacian (s : 
       (cov.continuous_sectionChartSobolevExtension_id_add_complexSmoothRoughLaplacian hJ he ψ t ρ
         hρ b hψ hρψ hg) s r
   exact ⟨L, fun p ↦ ⟨(H p).2.1, (H p).2.2.1, hL p, fun u ↦ ⟨_, hL' p u⟩⟩, hLc, hLc'⟩
+
+end Powers
 
 end CovariantDerivative

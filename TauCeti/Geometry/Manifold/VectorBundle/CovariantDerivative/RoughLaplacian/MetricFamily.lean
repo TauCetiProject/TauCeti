@@ -72,19 +72,19 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
   [IsManifold IP 1 P] {σ : Π y : M, V y}
   {g : P → ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
-  (hg : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
-    (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
-      q.2 ((g q.1).inner q.2)))
-include hg
 
-/-- **The second covariant derivatives of a smooth family of metrics are jointly smooth.** If the
-inner products of the metrics `g_p` are jointly smooth in the parameter `p` and the point, then for
-a smooth connection on `V`, a smooth section `σ` of `V`, and vector fields `X` and `Y` which are
-smooth on the open set `u`, the second covariant derivative `∇²σ(X, Y)` formed with the Levi-Civita
-connection of `g_p` is jointly smooth on `P × u`. -/
+/-- **The second covariant derivatives of a smooth family of metrics are jointly smooth.** Let `u`
+be an open set. If the inner products of the metrics `g_p` are jointly smooth in the parameter `p`
+and the point on `P × u`, then for a smooth connection on `V`, a smooth section `σ` of `V`, and
+vector fields `X` and `Y` which are smooth on `u`, the second covariant derivative `∇²σ(X, Y)`
+formed with the Levi-Civita connection of `g_p` is jointly smooth on `P × u`. -/
 theorem contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection
-    (hσ : CMDiff ∞ (T% σ)) {u : Set M} (hu : IsOpen u) {X Y : Π y : M, TangentSpace I y}
+    {u : Set M} (hu : IsOpen u)
+    (hg : ContMDiffOn (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        q.2 ((g q.1).inner q.2)) (univ ×ˢ u))
+    (hσ : CMDiff ∞ (T% σ)) {X Y : Π y : M, TangentSpace I y}
     (hX : CMDiff[u] ∞ (T% X)) (hY : CMDiff[u] ∞ (T% Y)) :
     ContMDiffOn (IP.prod I) (I.prod 𝓘(ℝ, F)) ∞
       (fun q : P × M ↦ TotalSpace.mk' F q.2
@@ -98,7 +98,7 @@ theorem contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection
   have h₁ := (cov.contMDiffOn_apply hu hX (n := ∞) (by
     simpa using hD.contMDiffOn.clm_bundle_apply hY)).comp hsnd hmaps
   have hLC := ContMDiffRiemannianMetric.contMDiffOn_uncurry_leviCivitaConnection (n := ∞) le_rfl hu
-    (by simpa using hg.contMDiffOn) (by simpa using hY)
+    (by simpa using hg) (by simpa using hY)
   have h₂ := (hD.comp_contMDiffOn hsnd).clm_bundle_apply
     (hLC.clm_bundle_apply (hX.comp hsnd hmaps))
   refine (h₁.sub_sectionAlong h₂).congr fun q hq ↦ ?_
@@ -110,7 +110,12 @@ of Riemannian metrics on `M` whose inner products are jointly smooth in the para
 point, and let `∇` be a smooth connection on `V`. For every section `σ` of `V`, the rough Laplacian
 `(∇*∇ σ)(x)` formed with the metric `g_p` and its Levi-Civita connection is jointly smooth in
 `(p, x)`; it is zero when `σ` is not smooth. -/
-theorem contMDiff_uncurry_roughLaplacian_leviCivitaConnection (σ : Π y : M, V y) :
+theorem contMDiff_uncurry_roughLaplacian_leviCivitaConnection
+    (hg : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
+      (fun q : P × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)
+        q.2 ((g q.1).inner q.2)))
+    (σ : Π y : M, V y) :
     ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, F)) ∞ fun q : P × M ↦ TotalSpace.mk' F q.2
       (letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g q.1).toRiemannianMetric⟩
       cov.roughLaplacian (g q.1).leviCivitaConnection σ q.2) := by
@@ -130,9 +135,9 @@ theorem contMDiff_uncurry_roughLaplacian_leviCivitaConnection (σ : Π y : M, V 
   have hsum := ContMDiffAt.sum_sectionAlong Finset.univ _ contMDiffAt_snd fun i _ ↦
     ContMDiffAt.sum_sectionAlong Finset.univ _ contMDiffAt_snd fun j _ ↦
       (contMDiffAt_chartInvGramMatrix_family (r := fun p ↦ (g p).toRiemannianMetric)
-        (hg (p, α)) i j).neg.smul_totalSpace
-      ((cov.contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection hg hσ
-        e.open_baseSet (hF i) (hF j)).contMDiffAt hnhds)
+        hα (hg (p, α)) i j).neg.smul_totalSpace
+      ((cov.contMDiffOn_uncurry_secondCovariantDerivative_leviCivitaConnection e.open_baseSet
+        hg.contMDiffOn hσ (hF i) (hF j)).contMDiffAt hnhds)
   refine hsum.congr_of_eventuallyEq ?_
   filter_upwards [hnhds] with q hq
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g q.1).toRiemannianMetric⟩
