@@ -35,6 +35,8 @@ gradient is the operator norm `‖fderiv ℝ f x‖`.
 * `MeasureTheory.Measure.PoincareInequality.map_smul` and
   `MeasureTheory.Measure.LogSobolevInequality.map_smul`: dilating the measure by `a`
   multiplies the constant by `a ^ 2`.
+* `MeasureTheory.Measure.LogSobolevInequality.entropy_exp_le`: the logarithmic Sobolev inequality
+  for exponentials, `Ent_μ(exp G) ≤ (C / 2) ∫ ‖∇G‖² exp G dμ`.
 * `TauCeti.Probability.not_poincareInequality_bernoulliMeasure`: a two-point measure `p δ₁ +
   (1 - p) δ₀` on `ℝ` with `0 < p < 1` satisfies no Poincaré inequality.
 
@@ -105,6 +107,33 @@ theorem LogSobolevInequality.apply {μ : Measure E} {C : ℝ} (h : LogSobolevIne
     (hf2log : Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) μ) :
     entropy μ (fun x ↦ f x ^ 2) ≤ 2 * C * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂μ :=
   h f hf hdf hf2 hf2log
+
+/-- **The logarithmic Sobolev inequality for exponentials.** Applied to `exp (G / 2)`, the
+inequality bounds the entropy of `exp G` by the energy of `G` weighted by `exp G`:
+`Ent_μ(exp G) ≤ (C / 2) ∫ ‖∇G‖² exp G dμ`. -/
+theorem LogSobolevInequality.entropy_exp_le [OpensMeasurableSpace E] {μ : Measure E} {C : ℝ}
+    (h : LogSobolevInequality μ C) {G : E → ℝ}
+    (hG : ContDiff ℝ ∞ G) (hexp : Integrable (fun x ↦ Real.exp (G x)) μ)
+    (hGexp : Integrable (fun x ↦ G x * Real.exp (G x)) μ)
+    (hdG : Integrable (fun x ↦ ‖fderiv ℝ G x‖ ^ 2 * Real.exp (G x)) μ) :
+    entropy μ (fun x ↦ Real.exp (G x)) ≤
+      C / 2 * ∫ x, ‖fderiv ℝ G x‖ ^ 2 * Real.exp (G x) ∂μ := by
+  set u : E → ℝ := fun x ↦ Real.exp (2⁻¹ * G x)
+  have hu : ContDiff ℝ ∞ u := (contDiff_const.mul hG).exp
+  have hu2 (x : E) : u x ^ 2 = Real.exp (G x) := by
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+  have hdu (x : E) : ‖fderiv ℝ u x‖ ^ 2 = 4⁻¹ * (‖fderiv ℝ G x‖ ^ 2 * Real.exp (G x)) := by
+    rw [(((hG.differentiable (by simp) x).hasFDerivAt.const_mul 2⁻¹).exp).fderiv, norm_smul,
+      norm_smul, mul_pow, mul_pow, Real.norm_of_nonneg (Real.exp_pos _).le, hu2]
+    norm_num
+    ring
+  have key := h.apply u hu ((memLp_two_iff_integrable_sq_norm ?_).2 ?_) ?_ ?_
+  · simp only [hu2, hdu, integral_const_mul] at key
+    linarith
+  · exact (hu.continuous_fderiv (by simp)).norm.aestronglyMeasurable
+  · simpa only [norm_norm, hdu] using hdG.const_mul 4⁻¹
+  · simpa only [hu2] using hexp
+  · simpa only [hu2, Real.log_exp, mul_comm] using hGexp
 
 theorem PoincareInequality.mono {μ : Measure E} {C C' : ℝ} (h : PoincareInequality μ C)
     (hC : C ≤ C') : PoincareInequality μ C' := fun f hf hfL hdf ↦
