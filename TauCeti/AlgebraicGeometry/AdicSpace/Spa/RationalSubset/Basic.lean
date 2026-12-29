@@ -494,9 +494,9 @@ theorem mem_rationalSubset_of_mem_span_of_valuation_ne_zero (Aplus : Subring A)
     (ha : a ∈ Ideal.span (T : Set A)) (ha0 : v.valuation a ≠ 0) :
     ∃ s ∈ T, v ∈ rationalSubset Aplus T s := by
   obtain ⟨s, hs, hs0, hmax'⟩ :=
-    Valuation.exists_mem_max_restrict_ne_zero (T := T) (Ideal.le_radical ha) ha0
+    v.valuation.exists_mem_max_ne_zero (T := T) (Ideal.le_radical ha) ha0
   have hmax : ∀ t ∈ T, v.toValuativeRel.vle t s := fun t ht ↦
-    (valuation_le_iff v t s).mp (v.valuation.restrict_le_iff.mp (hmax' t ht))
+    (valuation_le_iff v t s).mp (hmax' t ht)
   refine ⟨s, hs, (mem_rationalSubset_iff Aplus T s v).mpr ⟨hv, hmax, fun hzero ↦ ?_⟩⟩
   exact hs0 (by simpa using (valuation_le_iff v s 0).mpr hzero)
 
