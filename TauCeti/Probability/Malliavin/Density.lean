@@ -55,19 +55,6 @@ namespace TauCeti
 variable {Ω H : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
 
-/-- Dominated convergence in `L²`, for a sequence of classes with given representatives. -/
-private theorem tendsto_of_ae_tendsto_of_norm_le {E : Type*} [NormedAddCommGroup E]
-    {y : ℕ → Lp E 2 P} {F : ℕ → Ω → E} (hF : ∀ N, y N =ᵐ[P] F N) {A : Ω → ℝ} (hA : MemLp A 2 P)
-    (hFA : ∀ N, ∀ᵐ ω ∂P, ‖F N ω‖ ≤ A ω) {x : Lp E 2 P}
-    (hFx : ∀ᵐ ω ∂P, Tendsto (F · ω) atTop (𝓝 (x ω))) : Tendsto y atTop (𝓝 x) := by
-  rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-  refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le (by simp)
-    (.of_forall fun N ↦ Lp.aestronglyMeasurable _) hA.eNorm (.of_forall fun N ↦ ?_) ?_
-  · filter_upwards [hF N, hFA N] with ω h h'
-    exact h ▸ eNorm_le_iff_norm_le.2 (h'.trans (Real.le_norm_self _))
-  · filter_upwards [hFx, ae_all_iff.2 hF] with ω h h'
-    simpa only [h'] using h
-
 /-- Truncating the profile: let `f` be `C¹` and let the cylinder functional `F = f (W k₁, …, W kₙ)`
 and its gradient be square integrable. A closed set that contains the pairs of the truncations
 `(χ f) (W k₁, …, W kₙ)`, for `χ` smooth with compact support, contains the pair of `F`. -/
@@ -109,16 +96,16 @@ private theorem mem_of_forall_cutoff {S : Set (Lp ℝ 2 P × Lp H 2 P)} (hSc : I
     (measurable_wVec hk)).aestronglyMeasurable (hF N)
   have hD' (N : ℕ) := hB.mono' (stronglyMeasurable_cylinderGrad hk _).aestronglyMeasurable
     (hD N)
-  refine hSc.mem_of_tendsto (.prodMk_nhds
-    (tendsto_of_ae_tendsto_of_norm_le (fun N ↦ (hF' N).coeFn_toLp) hA hF ?_)
-    (tendsto_of_ae_tendsto_of_norm_le (fun N ↦ (hD' N).coeFn_toLp) hB hD ?_)) <| .of_forall
-    fun N ↦ hS (χ N) _ (hχ N).1 (hχ N).2.1 (hF' N).coeFn_toLp (hD' N).coeFn_toLp
-  · filter_upwards [hx₁] with ω h
-    simpa [h] using (hχ1 (wVec W k ω)).mul_const (f (wVec W k ω))
-  · filter_upwards [hx₂] with ω h
-    have h₀ : Tendsto (fun N ↦ cylinderGrad W k (χ N) ω) atTop (𝓝 0) :=
+  refine hSc.mem_of_tendsto (b := atTop) (.prodMk_nhds
+    (tendsto_Lp_of_ae_tendsto_of_norm_le ENNReal.ofNat_ne_top
+      (.of_forall fun N ↦ (hF' N).coeFn_toLp) hx₁ hA (.of_forall hF) (.of_forall fun ω ↦ ?_))
+    (tendsto_Lp_of_ae_tendsto_of_norm_le ENNReal.ofNat_ne_top
+      (.of_forall fun N ↦ (hD' N).coeFn_toLp) hx₂ hB (.of_forall hD) (.of_forall fun ω ↦ ?_))) <|
+    .of_forall fun N ↦ hS (χ N) _ (hχ N).1 (hχ N).2.1 (hF' N).coeFn_toLp (hD' N).coeFn_toLp
+  · simpa using (hχ1 (wVec W k ω)).mul_const (f (wVec W k ω))
+  · have h₀ : Tendsto (fun N ↦ cylinderGrad W k (χ N) ω) atTop (𝓝 0) :=
       squeeze_zero_norm (hχd · ω) (by simpa using hC.mul_const (∑ i, ‖k i‖))
-    simpa [hgrad, h] using ((hχ1 (wVec W k ω)).smul_const (cylinderGrad W k f ω)).add
+    simpa [hgrad] using ((hχ1 (wVec W k ω)).smul_const (cylinderGrad W k f ω)).add
       (h₀.const_smul (f (wVec W k ω)))
 
 namespace IsIsonormal
@@ -161,16 +148,18 @@ private theorem mem_of_hasCompactSupport_of_dense (hW : IsIsonormal W P) {K : Se
   have hGD (N : ℕ) (ω : Ω) : ‖cylinderGrad W (κ (ns N)) f ω‖ ≤ D * M :=
     (norm_cylinderGrad_le W _ f ω).trans (mul_le_mul (hD _) (hM ⟨N, rfl⟩) (by positivity)
       ((norm_nonneg _).trans (hD 0)))
-  refine hSc.mem_of_tendsto (.prodMk_nhds
-    (tendsto_of_ae_tendsto_of_norm_le (fun N ↦ (hF N).coeFn_toLp) (memLp_const C)
-      (fun N ↦ .of_forall fun ω ↦ hC _) ?_)
-    (tendsto_of_ae_tendsto_of_norm_le (fun N ↦ (hG N).coeFn_toLp) (memLp_const (D * M))
-      (fun N ↦ .of_forall (hGD N)) ?_)) <| .of_forall
+  refine hSc.mem_of_tendsto (b := atTop) (.prodMk_nhds
+    (tendsto_Lp_of_ae_tendsto_of_norm_le ENNReal.ofNat_ne_top
+      (.of_forall fun N ↦ (hF N).coeFn_toLp) hx₁ (memLp_const C)
+      (.of_forall fun N ↦ .of_forall fun ω ↦ hC _) ?_)
+    (tendsto_Lp_of_ae_tendsto_of_norm_le ENNReal.ofNat_ne_top
+      (.of_forall fun N ↦ (hG N).coeFn_toLp) hx₂ (memLp_const (D * M))
+      (.of_forall fun N ↦ .of_forall (hGD N)) ?_)) <| .of_forall
     fun N ↦ hS (κ (ns N)) _ (fun i ↦ hκK _ i trivial) (hF N).coeFn_toLp (hG N).coeFn_toLp
-  · filter_upwards [hx₁, hlim] with ω h hω
-    exact h ▸ (hf.continuous.tendsto _).comp hω
-  · filter_upwards [hx₂, hlim] with ω h hω
-    simp only [h, cylinderGrad_def]
+  · filter_upwards [hlim] with ω hω
+    exact (hf.continuous.tendsto _).comp hω
+  · filter_upwards [hlim] with ω hω
+    simp only [cylinderGrad_def]
     exact tendsto_finsetSum _ fun i _ ↦ (((ContinuousLinearMap.apply ℝ ℝ _).continuous.tendsto
       _).comp ((hfd.tendsto _).comp hω)).smul (hκ' i)
 

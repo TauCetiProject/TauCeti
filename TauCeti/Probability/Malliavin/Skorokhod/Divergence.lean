@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Malliavin.Divergence
 public import TauCeti.Probability.Malliavin.Skorokhod.Basic
+import TauCeti.LinearAlgebra.Span.NatIndexed
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Malliavin.Density
@@ -149,24 +150,13 @@ theorem IsDivergence.isSkorokhodIntegral (hG : IsDivergence W P u G) (hW : IsIso
     (fun n ↦ hW.condExp_ae_eq_of_ae_eq (hW.integrable_inner_coeFn u (e n)) (hg n) (hgm n))
     (hW.condExp_ae_eq_of_ae_eq ((Lp.memLp G).integrable one_le_two) hS hSm) hgm hSm
 
-/-- Finitely many vectors in the span of a sequence are combinations of common first terms. -/
-private theorem exists_eq_sum_fin_smul {e : ℕ → H} {n : ℕ} {k : Fin n → H}
-    (hk : ∀ i, k i ∈ Submodule.span ℝ (Set.range e)) :
-    ∃ (m : ℕ) (c : Fin n → Fin m → ℝ), ∀ i, k i = ∑ j, c i j • e j := by
-  choose c hc using fun i ↦ (Finsupp.mem_span_range_iff_exists_finsupp).1 (hk i)
-  obtain ⟨m, hm⟩ := (Finset.univ.biUnion fun i ↦ (c i).support).exists_nat_subset_range
-  refine ⟨m, fun i j ↦ c i j, fun i ↦ ?_⟩
-  rw [← hc i, Finsupp.sum_of_support_subset (s := Finset.range m) _
-    ((Finset.subset_biUnion_of_mem (fun i ↦ (c i).support) (Finset.mem_univ i)).trans hm) _
-    (by simp), Finset.sum_range]
-
 /-- The duality of a Skorokhod integral with cylinder functionals along the span of the basis. -/
 private theorem IsSkorokhodIntegral.integral_mul_comp_wVec (hS : IsSkorokhodIntegral P W e g S)
     (hW : IsIsonormal W P) (hg : ∀ n, g n =ᵐ[P] fun ω ↦ ⟪e n, u ω⟫) {n : ℕ} {k : Fin n → H}
     (hk : ∀ i, k i ∈ Submodule.span ℝ (Set.range e)) {f : EuclideanSpace ℝ (Fin n) → ℝ}
     (hf : ContDiff ℝ 1 f) {C D : ℝ} (hC : ∀ x, |f x| ≤ C) (hD : ∀ x, ‖fderiv ℝ f x‖ ≤ D) :
     ∫ ω, S ω * f (wVec W k ω) ∂P = ∫ ω, ⟪cylinderGrad W k f ω, u ω⟫ ∂P := by
-  obtain ⟨m, c, hc⟩ := exists_eq_sum_fin_smul hk
+  obtain ⟨m, c, hc⟩ := Submodule.exists_forall_eq_sum_fin_smul_of_forall_mem_span_range hk
   -- The linear map taking the coordinates along the basis to the coordinates along `k`.
   let A : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
     (EuclideanSpace.equiv (Fin n) ℝ).symm.toContinuousLinearMap.comp
