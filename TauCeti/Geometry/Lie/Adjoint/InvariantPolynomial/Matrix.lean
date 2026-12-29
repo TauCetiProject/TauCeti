@@ -248,8 +248,7 @@ theorem detInvariantPolynomial_eq_invariantPolynomialMapCoeff {K' : Type*} [Norm
     by_cases hρ₀ : MDifferentiableAt I 𝓘(𝕜, Matrix n n K) ρ 1
     swap
     · simp only [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hρ₀,
-        mfderiv_zero_of_not_mdifferentiableAt (mt hρ hρ₀), ContinuousLinearMap.comp_zero,
-        zero_apply]
+        mfderiv_zero_of_not_mdifferentiableAt (mt hρ hρ₀), ContinuousLinearMap.comp_zero]
       exact (Matrix.map_zero f (map_zero f)).symm
     have h : (ρ' : G → Matrix n n K') = L ∘ ρ := _root_.funext fun g ↦
       (hρ' g).trans (f.toContinuousLinearMap.mapMatrix_apply (ρ g)).symm

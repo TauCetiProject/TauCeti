@@ -30,8 +30,8 @@ derivative of the inclusion `ι : Circle → ℂ`, read as a real number by
 `TauCeti.imCircleLieAlgebra`. So the infinitesimal action is `L(ξ) J₀` for the complex structure
 `J₀ = i` and the *real weight* `L(ξ) = Im (ι_* (dχ ξ))` of `χ`
 (`ContinuousMonoidHom.groupLieAlgebraWeight`, defined in
-`TauCeti.Geometry.Lie.FundamentalVectorField.Circle`), which is therefore invariant under the
-adjoint action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are
+`TauCeti.Geometry.Lie.FundamentalVectorField.Circle`), which is invariant under the adjoint
+action (`ContinuousMonoidHom.groupLieAlgebraWeight_adjointContinuousLinearMap`). These are
 the hypotheses under which a connection on a principal `G`-bundle `P` induces a Hermitian
 connection on the line bundle `P ×_G ℂ_χ`, whose curvature is the image of the curvature of the
 connection under `L`. The formula holds on every complex normed space on which `G` acts through `χ`
@@ -205,10 +205,10 @@ on `T₁G` of `ContinuousMonoidHom.lieWeight_Ad`. -/
 theorem groupLieAlgebraWeight_adjointContinuousLinearMap {G : Type*} [TopologicalSpace G]
     [ChartedSpace HG G] [Group G] [LieGroup IG 1 G] (χ : G →ₜ* Circle) (g : G) (ξ : EG) :
     χ.groupLieAlgebraWeight IG (Lie.adjointContinuousLinearMap (I := IG) g ξ) =
-      χ.groupLieAlgebraWeight IG ξ := by
-  rw [groupLieAlgebraWeight_apply, groupLieAlgebraWeight_apply]
-  exact congrArg imCircleLieAlgebra
-    (((χ : G →* Circle).groupLieAlgebraMap_adjointContinuousLinearMap (I := 𝓡 1) g ξ).trans
-      (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative _ _))
+      χ.groupLieAlgebraWeight IG ξ :=
+  (χ.groupLieAlgebraWeight_apply _).trans <| (congrArg imCircleLieAlgebra <|
+    ((χ : G →* Circle).groupLieAlgebraMap_adjointContinuousLinearMap (I := 𝓡 1) g ξ).trans
+      (Lie.adjointContinuousLinearMap_apply_of_isMulCommutative _ _)).trans
+    (χ.groupLieAlgebraWeight_apply ξ).symm
 
 end ContinuousMonoidHom

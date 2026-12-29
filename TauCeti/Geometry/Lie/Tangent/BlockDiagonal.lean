@@ -79,8 +79,13 @@ private theorem mdifferentiableAt_submatrix (hφ : MDifferentiableAt (I₁.prod 
     (hρ : MDifferentiableAt I 𝓘(𝕜, Matrix p p K) ρ 1) (r : n → p) :
     MDifferentiableAt (I₁.prod I₂) 𝓘(𝕜, Matrix n n K) (fun g ↦ (ρ (φ g)).submatrix r r) 1 := by
   let L : Matrix p p K →L[𝕜] Matrix n n K :=
-    ⟨Matrix.submatrixLinearMap 𝕜 r r, continuous_id.matrix_submatrix r r⟩
-  exact L.mdifferentiableAt.comp 1 (hρ.comp_of_eq hφ (map_one φ))
+    ⟨Matrix.submatrixLinearMap 𝕜 r r,
+      (continuous_id.matrix_submatrix r r).congr fun A ↦
+        (Matrix.submatrixLinearMap_apply 𝕜 r r A).symm⟩
+  have hL : (fun g ↦ (ρ (φ g)).submatrix r r) = L ∘ ρ ∘ φ :=
+    funext fun g ↦ (Matrix.submatrixLinearMap_apply 𝕜 r r (ρ (φ g))).symm
+  rw [hL]
+  exact L.mdifferentiableAt.comp 1 (hρ.comp_of_eq 1 hφ (map_one φ))
 
 /-- **The blocks of a differentiable block-diagonal function are differentiable.** Let
 `φ : G₁ × G₂ → G` be a homomorphism and `ρ` a matrix-valued function on `G`, both differentiable at
@@ -102,9 +107,9 @@ theorem mdifferentiableAt_of_eq_fromBlocks_submatrix (hφ : MDifferentiableAt (I
     simp [h]
   constructor
   · rw [h₁]
-    exact (mdifferentiableAt_submatrix hφ hρ _).comp_of_eq mdifferentiableAt_inl (map_one _)
+    exact (mdifferentiableAt_submatrix hφ hρ _).comp_of_eq 1 mdifferentiableAt_inl (map_one _)
   · rw [h₂]
-    exact (mdifferentiableAt_submatrix hφ hρ _).comp_of_eq mdifferentiableAt_inr (map_one _)
+    exact (mdifferentiableAt_submatrix hφ hρ _).comp_of_eq 1 mdifferentiableAt_inr (map_one _)
 
 end Matrix
 
