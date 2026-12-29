@@ -585,7 +585,7 @@ theorem isSemilinearLubinTateInterpolant_unit_iff {φ : O →+* O} {f g : O⟦X�
   have h : (u.map φ).subst g =
       (MvPowerSeries.map φ u).subst fun i : Unit ↦ g.toMvPowerSeries i := by
     simp only [toMvPowerSeries_unit, map_eq_mvPowerSeries_map, subst_def]
-  rw [h]
+  rw [h, PowerSeries.constantCoeff_eq, PowerSeries.coeff_def Finsupp.single_eq_same]
   exact ⟨fun H ↦ ⟨H.constantCoeff_eq_zero, H.coeff_single (), H.subst_eq⟩,
     fun H ↦ ⟨H.1, fun _ ↦ H.2.1, H.2.2⟩⟩
 

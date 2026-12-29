@@ -13,24 +13,25 @@ import TauCeti.RingTheory.FormalGroup.LubinTate.SemilinearIso
 
 Let `O` be a complete discrete valuation ring with finite residue field of cardinality `q`, and let
 `π` and `ϖ = v π` be two uniformizers, with `v` a unit. This file compares the Lubin–Tate characters
-`χ_π` and `χ_ϖ` on an automorphism `σ` which restricts to a lift of Frobenius on a large unramified
-extension: there `χ_ϖ(σ) = v χ_π(σ)`.
+`χ_π` and `χ_ϖ` on automorphisms `σ` which act on a large unramified extension. If `σ` restricts to
+a lift of Frobenius there, then `χ_ϖ(σ) = v χ_π(σ)`.
 
 More precisely, let `A` be a complete discrete valuation ring over `O` in which `π` is a
 uniformizer, let `φ` be an `O`-algebra endomorphism of `A` lifting the `q`-power Frobenius of the
-residue field, and let `σ` be an automorphism of a domain over `A` which acts on `A` as `φ`. Suppose
-that `φ(w) = v w` for a unit `w` of `A`. By
+residue field, and suppose that `φ(w) = v w` for a unit `w` of `A`. Let `σ` be an automorphism of a
+domain over `A` which acts on `A` as an endomorphism `ψ` with `ψ(w) = c w` for a unit `c` of `O`;
+for example `ψ = φ` and `c = v`, or `ψ = id` and `c = 1`. By
 `TauCeti.IsLubinTateSeries.exists_formalGroupIso_map_eq_subst_act` there is an isomorphism
-`θ : F_f ≅ F_g` of Lubin–Tate modules over `A` with `θ^φ = θ ∘ [v]_f`. It carries torsion points to
+`θ : F_f ≅ F_g` of Lubin–Tate modules over `A` with `θ^ψ = θ ∘ [c]_f`. It carries torsion points to
 torsion points of the same exact level
 (`TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_iterate_eq_zero_iff`), and on a torsion point `t` of
-`F_f`, with `c = χ_π(σ)`,
+`F_f`, with `b = χ_π(σ)`,
 
-`σ(θ(t)) = θ^φ(σ(t)) = θ([v]_f([c]_f(t))) = [v c]_g(θ(t))`.
+`σ(θ(t)) = θ^ψ(σ(t)) = θ([c]_f([b]_f(t))) = [c b]_g(θ(t))`.
 
 ## Main results
 
-* `TauCeti.IsLubinTatePolynomial.character_eq_mul_character`: `χ_ϖ(σ) = v χ_π(σ)`.
+* `TauCeti.IsLubinTatePolynomial.character_eq_mul_character`: `χ_ϖ(σ) = c χ_π(σ)`.
 
 ## References
 
@@ -115,12 +116,13 @@ private theorem apply_aevalRoot_eq [IsLocalHom (algebraMap O A)] (hπ : Irreduci
         rw [hθ, H.aevalRoot_subst htA H' (.of_constantCoeff_zero' hθ₀) hsA]
     _ = _ := (hg.isDistinguishedAt_iterate _).aevalRoot_map_algebraMap hs _ hsA _
 
-/-- **Lubin–Tate characters of different uniformizers on a lift of Frobenius.** Let `π` and
+/-- **Comparison of the Lubin–Tate characters of different uniformizers.** Let `π` and
 `ϖ = v π` be uniformizers of `O`, with `v` a unit. Let `A` be a complete discrete valuation ring
 over `O` in which `π` is a uniformizer, let `φ` be an `O`-algebra endomorphism of `A` lifting the
 `q`-power Frobenius of the residue field, where `q` is the residue cardinality of `O`, and let `w`
 be a unit of `A` with `φ(w) = v w`. If an automorphism `σ` of a domain `B` over `A` acts on the
-image of `A` as `φ`, then `χ_ϖ(σ) = v χ_π(σ)`. -/
+image of `A` as an `O`-algebra endomorphism `ψ` with `ψ(w) = c w` for a unit `c` of `O`, then
+`χ_ϖ(σ) = c χ_π(σ)`. The case `ψ = φ` and `c = v` is that of a lift of Frobenius. -/
 theorem character_eq_mul_character (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π (Nat.card (ResidueField O)) f)
     (hL : ∀ m, ((f.comp^[m] X).map (algebraMap O B)).Splits) (hϖ : Irreducible ϖ)
@@ -128,19 +130,21 @@ theorem character_eq_mul_character (hπ : Irreducible π)
     (hL' : ∀ m, ((g.comp^[m] X).map (algebraMap O B)).Splits)
     (hA : Irreducible (algebraMap O A π)) {φ : A →ₐ[O] A}
     (hφ : ∀ x, residue A (φ x) = residue A x ^ Nat.card (ResidueField O)) {v : Oˣ}
-    (hv : ϖ = v * π) {w : Aˣ} (hw : φ w = algebraMap O A v * w) {σ : Gal(B/K)}
-    (hσ : ∀ x, σ (algebraMap A B x) = algebraMap A B (φ x)) :
-    character K hϖ hg hL' σ = v * character K hπ hf hL σ := by
+    (hv : ϖ = v * π) {w : Aˣ} (hw : φ w = algebraMap O A v * w) {ψ : A →ₐ[O] A}
+    {c : Oˣ} (hψ : ψ w = algebraMap O A c * w) {σ : Gal(B/K)}
+    (hσ : ∀ x, σ (algebraMap A B x) = algebraMap A B (ψ x)) :
+    character K hϖ hg hL' σ = c * character K hπ hf hL σ := by
   have : IsLocalHom (algebraMap O A) :=
     TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map _ hπ hA.not_isUnit
-  obtain ⟨θ, hθa, hθ₁, hθφ⟩ := hf.isLubinTateSeries.exists_formalGroupIso_map_eq_subst_act
+  obtain ⟨θ, hθa, hθ₁, hθψ⟩ := hf.isLubinTateSeries.exists_formalGroupIso_map_eq_subst_act
     hg.isLubinTateSeries hπ hϖ hA hφ hv hw
   have hθ₀ := θ.toHom.zero_constantCoeff
-  have hkey := map_subst_act_eq hπ hϖ hf.isLubinTateSeries hg.isLubinTateSeries hθa hθφ
+  have hkey {ψ : A →ₐ[O] A} {c : O} (h : ψ w = algebraMap O A c * w) :=
+    map_subst_act_eq hπ hϖ hf.isLubinTateSeries hg.isLubinTateSeries hθa (hθψ ψ c h)
   have hθfg : ((g.map (algebraMap O A) : A[X]) : PowerSeries A).subst θ.toHom.toPowerSeries =
       (θ.toHom.toPowerSeries.map (φ : A →+* A)).subst
         ((f.map (algebraMap O A) : A[X]) : PowerSeries A) := by
-    have h := hkey π
+    have h := hkey hw π
     rw [← hv, IsLubinTateSeries.formalModule_act_uniformizer,
       IsLubinTateSeries.formalModule_act_uniformizer] at h
     simpa only [polynomial_map_coe] using h.symm
@@ -159,6 +163,6 @@ theorem character_eq_mul_character (hπ : Irreducible π)
   simp only [aeval_iterate_comp_map_algebraMap] at hlevel
   have hs := (hlevel _).mpr ht
   exact (character_sub_mem_iff hϖ hg hL' σ hs ((hlevel m).not.mpr ht') _).mpr <|
-    apply_aevalRoot_eq hπ hf hL hϖ hg hσ hθ₀ (hkey _) ht htA hs
+    apply_aevalRoot_eq hπ hf hL hϖ hg hσ hθ₀ (hkey hψ _) ht htA hs
 
 end TauCeti.IsLubinTatePolynomial

@@ -87,8 +87,9 @@ private theorem lubinTateCharacter_mk_eq_mul_of_commutes (hπ : Irreducible π) 
     ← hg.character_eq_of_commutes (K := K) (K' := 𝒪[K]) hϖ hL' (fun m ↦ (hL' m).of_algHom ι) ι hτι,
     ← hf.character_eq_of_commutes (K := K) (K' := 𝒪[K]) hπ hL (fun m ↦ (hL m).of_algHom ι) ι hτι]
   exact IsLubinTatePolynomial.character_eq_mul_character
-    (φ := (integerFrobenius K : 𝒪[Breve K] →ₐ[𝒪[K]] 𝒪[Breve K])) hπ hf _ hϖ hg _
-    hπ.algebraMap_integer_breve (residue_integerFrobenius (E := K)) hv hw hτ
+    (φ := (integerFrobenius K : 𝒪[Breve K] →ₐ[𝒪[K]] 𝒪[Breve K]))
+    (ψ := (integerFrobenius K : 𝒪[Breve K] →ₐ[𝒪[K]] 𝒪[Breve K])) hπ hf _ hϖ hg _
+    hπ.algebraMap_integer_breve (residue_integerFrobenius (E := K)) hv hw hw hτ
 
 /-- **Lubin–Tate characters of two uniformizers on a Frobenius lift.** If `ϖ = v π` for a unit `v`,
 then `χ_ϖ(σ) = v χ_π(σ)` for every arithmetic Frobenius lift `σ`. -/
@@ -98,7 +99,8 @@ theorem lubinTateCharacter_mk_eq_mul_of_isArithFrobeniusLift (hπ : Irreducible 
     lubinTateCharacter hϖ (σ : Field.absoluteGaloisGroupAbelianization K) =
       v * lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) := by
   -- a common extension `τ` of `σ` and of the Frobenius of `Breve K`, on a field `Ω`
-  obtain ⟨Ω, _, ι, j, τ, hj, hτι, hτj⟩ := hσ.exists_ringEquiv_extends_frobenius
+  obtain ⟨Ω, _, ι, j, τ, hj, hτι, hτj⟩ := exists_ringEquiv_extends_galAction σ
+  rw [isArithFrobeniusLift_def.1 hσ, ← frobenius_eq_galAction] at hτj
   let _ : Algebra 𝒪[K] Ω := (ι.comp (algebraMap 𝒪[K] (AlgebraicClosure K))).toAlgebra
   let _ : Algebra 𝒪[Breve K] Ω := (j.comp (algebraMap 𝒪[Breve K] (Breve K))).toAlgebra
   have hι (x : 𝒪[K]) : algebraMap 𝒪[K] Ω x = ι (algebraMap 𝒪[K] (AlgebraicClosure K) x) := rfl
