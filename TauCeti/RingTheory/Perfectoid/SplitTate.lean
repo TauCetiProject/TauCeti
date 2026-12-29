@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.FiniteEtaleSplit.Root
-public import TauCeti.RingTheory.Ideal.Quotient.Frobenius
+public import TauCeti.RingTheory.Perfectoid.Basic
+import TauCeti.RingTheory.Huber.FiniteEtaleSplit.Uniformizer
 
 /-!
 # Frobenius over rings without nonsplit finite étale covers
@@ -16,6 +17,8 @@ Write `R°` for its power-bounded subring. For a prime `p`, suppose `a ∈ R°` 
 `R` and `p = a y` in `R` for a topologically nilpotent `y`. Then `x^p - a x = f` has a
 solution in `R°` for every `f ∈ R°`. For `a = ϖ^p` dividing `p` in `R°`, this gives
 surjectivity of Frobenius from `R°/(ϖ)` to `R°/(ϖ^p)`.
+If `R` is a uniform Tate ring and `p` is topologically nilpotent, such a pseudouniformizer
+exists. The surjectivity criterion then gives perfectoidness of `R`.
 
 This is the Frobenius step in the proof of Lemma 15.3 of P. Scholze,
 *Étale cohomology of diamonds*, with the additional condition on `y`.
@@ -45,5 +48,17 @@ theorem frobeniusModPow_surjective_of_isFiniteEtaleSplit
   obtain ⟨x, hx⟩ := exists_pow_sub_mul_eq hp.out.one_lt (ϖ ^ p) f (by simpa using hϖ.pow p) hy
     (by simpa using hp')
   exact ⟨x, -x, by rw [← hx, mul_neg, sub_right_comm, sub_self, zero_sub]⟩
+
+/-- A complete Hausdorff uniform Tate ring without nonsplit finite étale covers is
+perfectoid at every prime that is topologically nilpotent in the ring. -/
+theorem isPerfectoid_of_isFiniteEtaleSplit {A : Type*} [CommRing A] [UniformSpace A]
+    [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A] [CompleteSpace A] [T2Space A]
+    [IsUniform A] [IsFiniteEtaleSplit A] (ht : IsTopologicallyNilpotent (p : A)) :
+    Perfectoid.IsPerfectoidTateRing p A := by
+  obtain ⟨ϖ, y, hϖ, he, hy⟩ := exists_isPseudoUniformizer_pow_dvd_natCast hp.out.one_lt ht
+  have hd : ϖ ^ p ∣ (p : powerBoundedSubring A) := ⟨y, he⟩
+  refine .of_surjective ϖ hϖ hd ((frobeniusModPow_surjective_iff hd).mp ?_)
+  exact frobeniusModPow_surjective_of_isFiniteEtaleSplit hϖ.isUnit hy
+    (by simpa using congrArg (powerBoundedSubring A).subtype he)
 
 end TauCeti.Huber
