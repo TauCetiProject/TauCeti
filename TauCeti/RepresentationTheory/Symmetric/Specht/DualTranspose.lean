@@ -9,8 +9,8 @@ public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Specht.StandardBasis
-import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.RepresentationTheory.PermutationForm.ScalarExtension
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 /-!
 # The dual of a Specht module and the transposed shape
@@ -38,10 +38,10 @@ states the theorem over a field; the argument here needs no field.
 ## Main definitions
 
 * `TauCeti.signPolytabloidMap`: the map `Θ : M^(μᵗ) → M^μ`.
-* `TauCeti.spechtSubrepresentationDualTransposeEquiv`: the equivalence `S^μ ≅ (S^(μᵗ))^* ⊗ sgn` for
-  a Young diagram `μ`.
-* `TauCeti.spechtModuleDualConjugateEquiv`: the same for a partition `μ` of `n`, as an equivalence
-  of representations of `Sₙ`.
+* `TauCeti.spechtSubrepresentationEquivCharTwistSignDualTranspose`: the equivalence
+  `S^μ ≅ (S^(μᵗ))^* ⊗ sgn` for a Young diagram `μ`.
+* `TauCeti.spechtModuleEquivCharTwistSignDualConjugate`: the same for a partition `μ` of `n`, as
+  an equivalence of representations of `Sₙ`.
 
 ## Main results
 
@@ -49,14 +49,15 @@ states the theorem over a field; the argument here needs no field.
   polytabloid coefficients under transposition.
 * `TauCeti.range_signPolytabloidMap` and `TauCeti.mem_ker_signPolytabloidMap_iff`: the range and
   the kernel of `Θ`.
-* `TauCeti.spechtModuleDualConjugateEquiv_polytabloid`: the equivalence on polytabloids.
-* `TauCeti.spechtModuleDualConjugateEquiv_monoidAlgebraScalarMap`: the equivalence commutes with a
-  change of coefficient ring.
+* `TauCeti.spechtModuleEquivCharTwistSignDualConjugate_polytabloid`: the equivalence on
+  polytabloids.
+* `TauCeti.spechtModuleEquivCharTwistSignDualConjugate_monoidAlgebraScalarMap`: the equivalence
+  commutes with a change of coefficient ring.
 
 ## References
 
-* [G. D. James, *The Representation Theory of the Symmetric Groups*][james1978], Lemma 8.14 and
-  Theorem 8.15.
+* [G. D. James, *The Representation Theory of the Symmetric Groups*][james1978], Theorem 6.7,
+  Lemma 8.14 and Theorem 8.15.
 -/
 
 public section
@@ -126,7 +127,7 @@ private theorem tabloid_transpose_hom_ext {N : Type*} [AddCommMonoid N] [Module 
 variable (R) in
 /-- **The signed polytabloid map** `Θ : M^(μᵗ) → M^μ`, sending the tabloid `{tᵗ}` to `ε_t e_t`,
 where `ε_t` is the sign of the relabeling from the base tableau `t₀` to `t`
-(`TauCeti.signPolytabloidMap_single`).
+(`TauCeti.signPolytabloidMap_single`). Up to notation this is the map of James's Theorem 6.7.
 
 The definition chooses a tableau for each `μᵗ`-tabloid. The value does not depend on the choice:
 two tableaux with `{tᵗ} = {uᵗ}` differ by a column permutation, whose sign scales both `ε_t` and
@@ -266,107 +267,147 @@ private noncomputable def tabloidPairing (μ : YoungDiagram) :
       Module.Dual R (spechtSubrepresentation (R := R) μ).toSubmodule :=
   (tabloidForm (R := R) (shapePartition μ)).domRestrict₂ (spechtSubrepresentation μ).toSubmodule
 
+private theorem tabloidPairing_apply (μ : YoungDiagram)
+    (x : (permutationModule (R := R) (shapePartition μ)).V)
+    (w : (spechtSubrepresentation (R := R) μ).toSubmodule) :
+    tabloidPairing μ x w = tabloidForm (R := R) (shapePartition μ) x w :=
+  LinearMap.domRestrict₂_apply _ _ x w
+
 /-! ### The Specht module as a twisted dual -/
 
-/-- The linear equivalence underlying `spechtSubrepresentationDualTransposeEquiv`: the signed
-polytabloid map onto `S^μ` and the pairing of `M^(μᵗ)` onto the dual of `S^(μᵗ)` have the same
-kernel. -/
-private noncomputable def spechtDualTransposeLinearEquiv (t₀ : YoungTableau μ) :
-    (spechtSubrepresentation (R := R) μ).toSubmodule ≃ₗ[R]
-      Module.Dual R (spechtSubrepresentation (R := R) μ.transpose).toSubmodule :=
-  LinearMap.equivOfSurjectiveOfKerEq
-    ((signPolytabloidMap R t₀).codRestrict _ fun x =>
-      range_signPolytabloidMap (R := R) t₀ ▸ LinearMap.mem_range_self _ x)
-    (tabloidPairing μ.transpose)
-    (fun v => by
-      obtain ⟨x, hx⟩ := (range_signPolytabloidMap (R := R) t₀).ge v.property
-      exact ⟨x, Subtype.ext hx⟩)
-    (fun φ => (exists_tabloidForm_eq μ.transpose φ).imp fun _ h => LinearMap.ext h)
-    (by
-      ext x
-      rw [LinearMap.ker_codRestrict, mem_ker_signPolytabloidMap_iff, LinearMap.mem_ker,
-        LinearMap.ext_iff, Subtype.forall]
-      rfl)
+variable (R μ) in
+/-- The sign twist of the permutation module `M^(μᵗ)`, as a representation of the symmetric group on
+the labels of `μ`: the common source of the two maps with targets `S^μ` and `(S^(μᵗ))^* ⊗ sgn`. -/
+private noncomputable abbrev charTwistSignPermutationTranspose :
+    Representation R (Equiv.Perm (Fin μ.card))
+      (permutationModule (R := R) (shapePartition μ.transpose)).V :=
+  Representation.charTwist (signLinearCharacter R (Fin μ.card))
+    ((permutationModule (R := R) (shapePartition μ.transpose)).ρ.comp
+      (finCongr (YoungDiagram.card_transpose μ).symm).permCongrHom.toMonoidHom)
 
-private theorem spechtDualTransposeLinearEquiv_apply (t₀ : YoungTableau μ)
-    {x : (permutationModule (R := R) (shapePartition μ.transpose)).V}
-    {v : (spechtSubrepresentation (R := R) μ).toSubmodule}
-    (hx : signPolytabloidMap R t₀ x = v)
-    (w : (spechtSubrepresentation (R := R) μ.transpose).toSubmodule) :
-    spechtDualTransposeLinearEquiv t₀ v w =
-      tabloidForm (R := R) (shapePartition μ.transpose) x w := by
-  obtain ⟨v, hv⟩ := v
-  subst hx
-  exact LinearMap.congr_fun (LinearMap.equivOfSurjectiveOfKerEq_apply _ _ _ _ _ x) w
+/-- The signed polytabloid map as an intertwining map `M^(μᵗ) ⊗ sgn → S^μ`. -/
+private noncomputable def signPolytabloidIntertwiningMap (t₀ : YoungTableau μ) :
+    (charTwistSignPermutationTranspose R μ).IntertwiningMap
+      (spechtSubrepresentation (R := R) μ).toRepresentation :=
+  .codRestrict ((signPolytabloidMap R t₀).intertwiningMap_of_isIntertwiningMap _
+      (permutationModule (R := R) (shapePartition μ)).ρ fun σ x => by
+        rw [Representation.charTwist_apply_apply, coe_signLinearCharacter_apply, map_smul]
+        -- `permCongrHom` is `permCongr` on elements
+        refine (congrArg _ (signPolytabloidMap_apply_permCongr t₀ σ x)).trans ?_
+        rw [smul_smul, ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_smul])
+    _ fun x => (range_signPolytabloidMap (R := R) t₀).le (LinearMap.mem_range_self _ x)
+
+private theorem coe_signPolytabloidIntertwiningMap_apply (t₀ : YoungTableau μ)
+    (x : (permutationModule (R := R) (shapePartition μ.transpose)).V) :
+    (signPolytabloidIntertwiningMap t₀ x :
+      (permutationModule (R := R) (shapePartition μ)).V) = signPolytabloidMap R t₀ x :=
+  Representation.IntertwiningMap.codRestrict_apply_coe _ _ _ x
+
+variable (R μ) in
+/-- The pairing by the tabloid form as an intertwining map `M^(μᵗ) ⊗ sgn → (S^(μᵗ))^* ⊗ sgn`. -/
+private noncomputable def tabloidPairingIntertwiningMap :
+    (charTwistSignPermutationTranspose R μ).IntertwiningMap
+      (Representation.charTwist (signLinearCharacter R (Fin μ.card))
+        (Representation.dual ((spechtSubrepresentation (R := R) μ.transpose).toRepresentation.comp
+          (finCongr (YoungDiagram.card_transpose μ).symm).permCongrHom.toMonoidHom))) :=
+  (tabloidPairing μ.transpose).intertwiningMap_of_isIntertwiningMap _ _ fun σ x => by
+    rw [Representation.charTwist_apply_apply, Representation.charTwist_apply_apply, map_smul]
+    refine congrArg _ (LinearMap.ext fun w => ?_)
+    rw [Representation.dual_apply, Module.Dual.transpose_apply, LinearMap.comp_apply,
+      tabloidPairing_apply, tabloidPairing_apply, MonoidHom.comp_apply,
+      MonoidHom.comp_apply, map_inv, Subrepresentation.coe_toRepresentation_apply]
+    -- `permutationModule` carries `Representation.ofMulAction` by definition
+    exact permutationForm_ofMulAction_left _ _ _
+
+private theorem tabloidPairingIntertwiningMap_apply
+    (x : (permutationModule (R := R) (shapePartition μ.transpose)).V) :
+    tabloidPairingIntertwiningMap R μ x = tabloidPairing μ.transpose x :=
+  LinearMap.toIntertwiningMap _ _ _ _ x
+
+private theorem signPolytabloidIntertwiningMap_surjective (t₀ : YoungTableau μ) :
+    Function.Surjective (signPolytabloidIntertwiningMap (R := R) t₀) := fun v => by
+  obtain ⟨x, hx⟩ := (range_signPolytabloidMap (R := R) t₀).ge v.property
+  exact ⟨x, Subtype.ext ((coe_signPolytabloidIntertwiningMap_apply t₀ x).trans hx)⟩
+
+private theorem tabloidPairingIntertwiningMap_surjective :
+    Function.Surjective (tabloidPairingIntertwiningMap R μ) := fun φ => by
+  obtain ⟨x, hx⟩ := exists_tabloidForm_eq μ.transpose φ
+  refine ⟨x, (tabloidPairingIntertwiningMap_apply x).trans (LinearMap.ext fun w => ?_)⟩
+  rw [tabloidPairing_apply, hx]
+
+/-- Both maps out of `M^(μᵗ) ⊗ sgn` have the orthogonal complement of `S^(μᵗ)` as kernel. -/
+private theorem ker_signPolytabloidIntertwiningMap (t₀ : YoungTableau μ) :
+    (signPolytabloidIntertwiningMap (R := R) t₀).ker = (tabloidPairingIntertwiningMap R μ).ker := by
+  ext x
+  rw [Representation.IntertwiningMap.ker_toSubmodule,
+    Representation.IntertwiningMap.ker_toSubmodule, LinearMap.mem_ker, LinearMap.mem_ker,
+    Representation.IntertwiningMap.toLinearMap_apply,
+    Representation.IntertwiningMap.toLinearMap_apply, ← Subtype.coe_inj,
+    coe_signPolytabloidIntertwiningMap_apply, tabloidPairingIntertwiningMap_apply,
+    ZeroMemClass.coe_zero, ← LinearMap.mem_ker, mem_ker_signPolytabloidMap_iff, LinearMap.ext_iff]
+  simp only [LinearMap.zero_apply]
+  exact ⟨fun h w => (tabloidPairing_apply _ x w).trans (h w w.property),
+    fun h w hw => (tabloidPairing_apply _ x ⟨w, hw⟩).symm.trans (h ⟨w, hw⟩)⟩
 
 /-- **The Specht module is the sign twist of the dual of the Specht module of the transposed
 shape**, `S^μ ≅ (S^(μᵗ))^* ⊗ sgn`, over every commutative ring. The symmetric groups on the labels
 of `μ` and of `μᵗ` are identified along `YoungDiagram.card_transpose`.
 
 The equivalence sends `Θ x` to the pairing with `x` on `S^(μᵗ)`, where `Θ` is
-`TauCeti.signPolytabloidMap`. It depends on the base tableau `t₀` through a sign only
-(`TauCeti.spechtSubrepresentationDualTransposeEquiv_eq_sign_smul`). -/
-noncomputable def spechtSubrepresentationDualTransposeEquiv (t₀ : YoungTableau μ) :
+`TauCeti.signPolytabloidMap`: both maps are surjective, and they have the same kernel. It depends on
+the base tableau `t₀` through a sign only
+(`TauCeti.spechtSubrepresentationEquivCharTwistSignDualTranspose_eq_sign_smul`). -/
+noncomputable def spechtSubrepresentationEquivCharTwistSignDualTranspose (t₀ : YoungTableau μ) :
     (spechtSubrepresentation (R := R) μ).toRepresentation.Equiv
       (Representation.charTwist (signLinearCharacter R (Fin μ.card))
         (Representation.dual ((spechtSubrepresentation (R := R) μ.transpose).toRepresentation.comp
           (finCongr (YoungDiagram.card_transpose μ).symm).permCongrHom.toMonoidHom))) :=
-  .mk (spechtDualTransposeLinearEquiv t₀) fun σ => LinearMap.ext fun v => LinearMap.ext fun w => by
-    obtain ⟨x, hx⟩ := (range_signPolytabloidMap (R := R) t₀).ge v.property
-    have hσ : signPolytabloidMap R t₀ (((Equiv.Perm.sign σ : ℤ) : R) •
-        (permutationModule (R := R) (shapePartition μ.transpose)).ρ
-          ((finCongr (YoungDiagram.card_transpose μ).symm).permCongr σ) x) =
-        ((spechtSubrepresentation (R := R) μ).toRepresentation σ v : _) := by
-      rw [map_smul, signPolytabloidMap_apply_permCongr, smul_smul, ← Int.cast_mul,
-        Int.units_coe_mul_self, Int.cast_one, one_smul, hx]
-      exact (Subrepresentation.coe_toRepresentation_apply _ σ v).symm
-    refine (spechtDualTransposeLinearEquiv_apply t₀ hσ w).trans ?_
-    rw [LinearMap.comp_apply, Representation.charTwist_apply_apply, coe_signLinearCharacter_apply,
-      LinearMap.smul_apply, map_smul, LinearMap.smul_apply]
-    refine congrArg _ ((permutationForm_ofMulAction_left _ _ _).trans ?_)
-    rw [Representation.dual_apply, Module.Dual.transpose_apply]
-    refine ((spechtDualTransposeLinearEquiv_apply t₀ hx _).trans ?_).symm
-    rw [MonoidHom.comp_apply, map_inv, Subrepresentation.coe_toRepresentation_apply]
-    -- `permutationModule` carries `Representation.ofMulAction` by definition, and `permCongrHom` is
-    -- `permCongr` on elements
-    rfl
+  Representation.IntertwiningMap.equivOfSurjectiveOfKerEq
+    (signPolytabloidIntertwiningMap t₀) (tabloidPairingIntertwiningMap R μ)
+    (signPolytabloidIntertwiningMap_surjective t₀) tabloidPairingIntertwiningMap_surjective
+    (ker_signPolytabloidIntertwiningMap t₀)
 
 /-- If `v = Θ x` for the signed polytabloid map `Θ`, then the functional attached to `v` is the
 pairing with `x`. -/
-theorem spechtSubrepresentationDualTransposeEquiv_apply (t₀ : YoungTableau μ)
+theorem spechtSubrepresentationEquivCharTwistSignDualTranspose_apply (t₀ : YoungTableau μ)
     {x : (permutationModule (R := R) (shapePartition μ.transpose)).V}
     {v : (spechtSubrepresentation (R := R) μ).toSubmodule}
     (hx : signPolytabloidMap R t₀ x = v)
     (w : (spechtSubrepresentation (R := R) μ.transpose).toSubmodule) :
-    spechtSubrepresentationDualTransposeEquiv t₀ v w =
-      tabloidForm (R := R) (shapePartition μ.transpose) x w :=
-  spechtDualTransposeLinearEquiv_apply t₀ hx w
+    spechtSubrepresentationEquivCharTwistSignDualTranspose t₀ v w =
+      tabloidForm (R := R) (shapePartition μ.transpose) x w := by
+  obtain rfl : signPolytabloidIntertwiningMap t₀ x = v :=
+    Subtype.ext ((coe_signPolytabloidIntertwiningMap_apply t₀ x).trans hx)
+  rw [spechtSubrepresentationEquivCharTwistSignDualTranspose,
+    Representation.IntertwiningMap.equivOfSurjectiveOfKerEq_apply,
+    tabloidPairingIntertwiningMap_apply, tabloidPairing_apply]
 
 /-- Changing the base tableau multiplies the equivalence `S^μ ≅ (S^(μᵗ))^* ⊗ sgn` by a sign. -/
-theorem spechtSubrepresentationDualTransposeEquiv_eq_sign_smul (t₀ t₁ : YoungTableau μ)
+theorem spechtSubrepresentationEquivCharTwistSignDualTranspose_eq_sign_smul (t₀ t₁ : YoungTableau μ)
     (v : (spechtSubrepresentation (R := R) μ).toSubmodule) :
-    spechtSubrepresentationDualTransposeEquiv t₁ v =
+    spechtSubrepresentationEquivCharTwistSignDualTranspose t₁ v =
       ((Equiv.Perm.sign (relabelPerm t₁ t₀) : ℤ) : R) •
-        spechtSubrepresentationDualTransposeEquiv t₀ v := by
+        spechtSubrepresentationEquivCharTwistSignDualTranspose t₀ v := by
   obtain ⟨x, hx⟩ := (range_signPolytabloidMap (R := R) t₀).ge v.property
   have hx' :
       signPolytabloidMap R t₁ (((Equiv.Perm.sign (relabelPerm t₁ t₀) : ℤ) : R) • x) = v := by
     rw [signPolytabloidMap_eq_sign_smul t₀ t₁, map_smul, LinearMap.smul_apply, smul_smul,
       ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_smul, hx]
   refine LinearMap.ext fun w => ?_
-  rw [spechtSubrepresentationDualTransposeEquiv_apply t₁ hx', LinearMap.smul_apply,
-    spechtSubrepresentationDualTransposeEquiv_apply t₀ hx, map_smul, LinearMap.smul_apply]
+  rw [spechtSubrepresentationEquivCharTwistSignDualTranspose_apply t₁ hx', LinearMap.smul_apply,
+    spechtSubrepresentationEquivCharTwistSignDualTranspose_apply t₀ hx, map_smul,
+    LinearMap.smul_apply]
 
 /-- The functional on `S^(μᵗ)` attached to the polytabloid `e_t` reads off the coefficient of the
 tabloid `{tᵗ}`, up to the sign of the relabeling from `t₀` to `t`. -/
-theorem spechtSubrepresentationDualTransposeEquiv_polytabloid (t₀ t : YoungTableau μ)
+theorem spechtSubrepresentationEquivCharTwistSignDualTranspose_polytabloid (t₀ t : YoungTableau μ)
     (w : (spechtSubrepresentation (R := R) μ.transpose).toSubmodule) :
-    spechtSubrepresentationDualTransposeEquiv t₀
+    spechtSubrepresentationEquivCharTwistSignDualTranspose t₀
         ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩ w =
       ((Equiv.Perm.sign (relabelPerm t₀ t) : ℤ) : R) *
         (w : (permutationModule (R := R) (shapePartition μ.transpose)).V).coeff
           (tabloid (transpose t)) := by
-  rw [spechtSubrepresentationDualTransposeEquiv_apply t₀
+  rw [spechtSubrepresentationEquivCharTwistSignDualTranspose_apply t₀
     (signPolytabloidMap_sign_smul_single t₀ t) w, map_smul, LinearMap.smul_apply,
     permutationForm_single_left, one_mul, smul_eq_mul]
 
@@ -374,8 +415,8 @@ theorem spechtSubrepresentationDualTransposeEquiv_polytabloid (t₀ t : YoungTab
 extending coefficients from `R` to `S` carries `v` to `v'` and `w` to `w'`, then the value at `w'`
 of the functional attached to `v'` is the image in `S` of the value at `w` of the one attached to
 `v`. -/
-theorem spechtSubrepresentationDualTransposeEquiv_monoidAlgebraScalarMap (S : Type*) [CommRing S]
-    [Algebra R S] (t₀ : YoungTableau μ)
+theorem spechtSubrepresentationEquivCharTwistSignDualTranspose_monoidAlgebraScalarMap (S : Type*)
+    [CommRing S] [Algebra R S] (t₀ : YoungTableau μ)
     {v : (spechtSubrepresentation (R := R) μ).toSubmodule}
     {w : (spechtSubrepresentation (R := R) μ.transpose).toSubmodule}
     {v' : (spechtSubrepresentation (R := S) μ).toSubmodule}
@@ -384,14 +425,14 @@ theorem spechtSubrepresentationDualTransposeEquiv_monoidAlgebraScalarMap (S : Ty
       (v' : (permutationModule (shapePartition μ)).V))
     (hw : monoidAlgebraScalarMap R S _ (w : (permutationModule (shapePartition μ.transpose)).V) =
       (w' : (permutationModule (shapePartition μ.transpose)).V)) :
-    spechtSubrepresentationDualTransposeEquiv t₀ v' w' =
-      algebraMap R S (spechtSubrepresentationDualTransposeEquiv t₀ v w) := by
+    spechtSubrepresentationEquivCharTwistSignDualTranspose t₀ v' w' =
+      algebraMap R S (spechtSubrepresentationEquivCharTwistSignDualTranspose t₀ v w) := by
   obtain ⟨x, hx⟩ := (range_signPolytabloidMap (R := R) t₀).ge v.property
   have hx' : signPolytabloidMap S t₀ (monoidAlgebraScalarMap R S _ x) = v' := by
     rw [signPolytabloidMap_monoidAlgebraScalarMap, hx]
     exact hv
-  rw [spechtSubrepresentationDualTransposeEquiv_apply t₀ hx,
-    spechtSubrepresentationDualTransposeEquiv_apply t₀ hx', ← hw]
+  rw [spechtSubrepresentationEquivCharTwistSignDualTranspose_apply t₀ hx,
+    spechtSubrepresentationEquivCharTwistSignDualTranspose_apply t₀ hx', ← hw]
   exact permutationForm_monoidAlgebraScalarMap S _ _
 
 /-! ### Partitions of `n` -/
@@ -400,9 +441,9 @@ section Partition
 
 variable {n : ℕ}
 
-/-- The equivalence `spechtSubrepresentationDualTransposeEquiv`, with the transposed diagram known
-only up to an equation and both symmetric groups identified with `Sₙ`. -/
-private noncomputable def spechtModuleDualConjugateAux {D E : YoungDiagram}
+/-- The equivalence `spechtSubrepresentationEquivCharTwistSignDualTranspose`, with the transposed
+diagram known only up to an equation and both symmetric groups identified with `Sₙ`. -/
+private noncomputable def spechtModuleEquivCharTwistSignDualConjugateAux {D E : YoungDiagram}
     (h : D.transpose = E) (hD : n = D.card) (hE : n = E.card) (t₀ : YoungTableau D) :
     Representation.Equiv ((spechtSubrepresentation (R := R) D).toRepresentation.comp
         (finCongr hD).permCongrHom.toMonoidHom)
@@ -410,8 +451,8 @@ private noncomputable def spechtModuleDualConjugateAux {D E : YoungDiagram}
         (Representation.dual ((spechtSubrepresentation (R := R) E).toRepresentation.comp
           (finCongr hE).permCongrHom.toMonoidHom))) := by
   subst h
-  refine .mk (spechtSubrepresentationDualTransposeEquiv t₀).toLinearEquiv fun σ => ?_
-  refine ((spechtSubrepresentationDualTransposeEquiv (R := R) t₀).isIntertwining'
+  refine .mk (spechtSubrepresentationEquivCharTwistSignDualTranspose t₀).toLinearEquiv fun σ => ?_
+  refine ((spechtSubrepresentationEquivCharTwistSignDualTranspose (R := R) t₀).isIntertwining'
     ((finCongr hD).permCongr σ)).trans ?_
   rw [Representation.charTwist_apply, Representation.charTwist_apply,
     coe_signLinearCharacter_apply, coe_signLinearCharacter_apply, Equiv.Perm.sign_permCongr]
@@ -419,21 +460,21 @@ private noncomputable def spechtModuleDualConjugateAux {D E : YoungDiagram}
   -- transposed shape being cast in two steps on one side and in one step on the other
   rfl
 
-private theorem spechtModuleDualConjugateAux_eq_sign_smul {D E : YoungDiagram}
+private theorem spechtModuleEquivCharTwistSignDualConjugateAux_eq_sign_smul {D E : YoungDiagram}
     (h : D.transpose = E) (hD : n = D.card) (hE : n = E.card) (t₀ t₁ : YoungTableau D)
     (v : (spechtSubrepresentation (R := R) D).toSubmodule) :
-    spechtModuleDualConjugateAux h hD hE t₁ v =
+    spechtModuleEquivCharTwistSignDualConjugateAux h hD hE t₁ v =
       ((Equiv.Perm.sign (relabelPerm t₁ t₀) : ℤ) : R) •
-        spechtModuleDualConjugateAux h hD hE t₀ v := by
+        spechtModuleEquivCharTwistSignDualConjugateAux h hD hE t₀ v := by
   subst h
-  exact spechtSubrepresentationDualTransposeEquiv_eq_sign_smul t₀ t₁ v
+  exact spechtSubrepresentationEquivCharTwistSignDualTranspose_eq_sign_smul t₀ t₁ v
 
-private theorem spechtModuleDualConjugateAux_polytabloid {D E : YoungDiagram}
+private theorem spechtModuleEquivCharTwistSignDualConjugateAux_polytabloid {D E : YoungDiagram}
     (h : D.transpose = E) (hD : n = D.card) (hE : n = E.card) (t₀ t : YoungTableau D)
     (u : YoungTableau E)
     (hu : ∀ k, rowIndex u k = colIndex t (Fin.cast (hE.symm.trans hD) k))
     (w : (spechtSubrepresentation (R := R) E).toSubmodule) :
-    spechtModuleDualConjugateAux h hD hE t₀
+    spechtModuleEquivCharTwistSignDualConjugateAux h hD hE t₀
         ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩ w =
       ((Equiv.Perm.sign (relabelPerm t₀ t) : ℤ) : R) *
         (w : (permutationModule (R := R) (shapePartition E)).V).coeff (tabloid u) := by
@@ -441,11 +482,11 @@ private theorem spechtModuleDualConjugateAux_polytabloid {D E : YoungDiagram}
   have hut : tabloid u = tabloid (transpose t) :=
     tabloid_eq_iff_rowIndex_eq.mpr <| funext fun k => (hu k).trans (rowIndex_transpose t k).symm
   rw [hut]
-  exact spechtSubrepresentationDualTransposeEquiv_polytabloid t₀ t w
+  exact spechtSubrepresentationEquivCharTwistSignDualTranspose_polytabloid t₀ t w
 
-private theorem spechtModuleDualConjugateAux_monoidAlgebraScalarMap (S : Type*) [CommRing S]
-    [Algebra R S] {D E : YoungDiagram} (h : D.transpose = E) (hD : n = D.card) (hE : n = E.card)
-    (t₀ : YoungTableau D)
+private theorem spechtModuleEquivCharTwistSignDualConjugateAux_monoidAlgebraScalarMap (S : Type*)
+    [CommRing S] [Algebra R S] {D E : YoungDiagram} (h : D.transpose = E)
+    (hD : n = D.card) (hE : n = E.card) (t₀ : YoungTableau D)
     {v : (spechtSubrepresentation (R := R) D).toSubmodule}
     {w : (spechtSubrepresentation (R := R) E).toSubmodule}
     {v' : (spechtSubrepresentation (R := S) D).toSubmodule}
@@ -454,50 +495,51 @@ private theorem spechtModuleDualConjugateAux_monoidAlgebraScalarMap (S : Type*) 
       (v' : (permutationModule (shapePartition D)).V))
     (hw : monoidAlgebraScalarMap R S _ (w : (permutationModule (shapePartition E)).V) =
       (w' : (permutationModule (shapePartition E)).V)) :
-    spechtModuleDualConjugateAux h hD hE t₀ v' w' =
-      algebraMap R S (spechtModuleDualConjugateAux h hD hE t₀ v w) := by
+    spechtModuleEquivCharTwistSignDualConjugateAux h hD hE t₀ v' w' =
+      algebraMap R S (spechtModuleEquivCharTwistSignDualConjugateAux h hD hE t₀ v w) := by
   subst h
-  exact spechtSubrepresentationDualTransposeEquiv_monoidAlgebraScalarMap S t₀ hv hw
+  exact spechtSubrepresentationEquivCharTwistSignDualTranspose_monoidAlgebraScalarMap S t₀ hv hw
 
 /-- **The Specht module of a partition is the sign twist of the dual of the Specht module of the
 conjugate partition**, `S^μ ≅ (S^(μᵗ))^* ⊗ sgn` as representations of `Sₙ` over every commutative
 ring. It depends on the base tableau `t₀` through a sign only
-(`TauCeti.spechtModuleDualConjugateEquiv_eq_sign_smul`). -/
-noncomputable def spechtModuleDualConjugateEquiv (μ : n.Partition)
+(`TauCeti.spechtModuleEquivCharTwistSignDualConjugate_eq_sign_smul`). -/
+noncomputable def spechtModuleEquivCharTwistSignDualConjugate (μ : n.Partition)
     (t₀ : YoungTableau (YoungDiagram.ofPartition μ)) :
     Representation.Equiv (spechtModule (R := R) μ).ρ
       (Representation.charTwist (signLinearCharacter R (Fin n))
         (Representation.dual (spechtModule (R := R) μ.conjugate).ρ)) :=
-  spechtModuleDualConjugateAux (YoungDiagram.ofPartition_conjugate μ).symm
+  spechtModuleEquivCharTwistSignDualConjugateAux (YoungDiagram.ofPartition_conjugate μ).symm
     (YoungDiagram.card_ofPartition μ).symm (YoungDiagram.card_ofPartition μ.conjugate).symm t₀
 
 /-- Changing the base tableau multiplies the equivalence `S^μ ≅ (S^(μᵗ))^* ⊗ sgn` of
 representations of `Sₙ` by a sign. -/
-theorem spechtModuleDualConjugateEquiv_eq_sign_smul (μ : n.Partition)
+theorem spechtModuleEquivCharTwistSignDualConjugate_eq_sign_smul (μ : n.Partition)
     (t₀ t₁ : YoungTableau (YoungDiagram.ofPartition μ)) (v : spechtModule (R := R) μ) :
-    spechtModuleDualConjugateEquiv μ t₁ v =
-      ((Equiv.Perm.sign (relabelPerm t₁ t₀) : ℤ) : R) • spechtModuleDualConjugateEquiv μ t₀ v :=
-  spechtModuleDualConjugateAux_eq_sign_smul _ _ _ t₀ t₁ v
+    spechtModuleEquivCharTwistSignDualConjugate μ t₁ v =
+      ((Equiv.Perm.sign (relabelPerm t₁ t₀) : ℤ) : R) •
+        spechtModuleEquivCharTwistSignDualConjugate μ t₀ v :=
+  spechtModuleEquivCharTwistSignDualConjugateAux_eq_sign_smul _ _ _ t₀ t₁ v
 
 /-- The functional on `S^(μᵗ)` attached to the polytabloid `e_t` reads off the coefficient of the
 tabloid whose rows are the columns of `t`, up to the sign of the relabeling from `t₀` to `t`. The
 tabloid is given by any tableau `u` of the conjugate shape with those rows. -/
-theorem spechtModuleDualConjugateEquiv_polytabloid (μ : n.Partition)
+theorem spechtModuleEquivCharTwistSignDualConjugate_polytabloid (μ : n.Partition)
     (t₀ t : YoungTableau (YoungDiagram.ofPartition μ))
     (u : YoungTableau (YoungDiagram.ofPartition μ.conjugate))
     (hu : ∀ k, rowIndex u k = colIndex t (Fin.cast (by simp) k))
     (w : spechtModule (R := R) μ.conjugate) :
-    spechtModuleDualConjugateEquiv μ t₀
+    spechtModuleEquivCharTwistSignDualConjugate μ t₀
         ⟨polytabloid t, polytabloid_mem_spechtSubrepresentation t⟩ w =
       ((Equiv.Perm.sign (relabelPerm t₀ t) : ℤ) : R) *
         (w : (permutationModule (R := R)
           (shapePartition (YoungDiagram.ofPartition μ.conjugate))).V).coeff (tabloid u) :=
-  spechtModuleDualConjugateAux_polytabloid _ _ _ t₀ t u hu w
+  spechtModuleEquivCharTwistSignDualConjugateAux_polytabloid _ _ _ t₀ t u hu w
 
 /-- **The equivalence `S^μ ≅ (S^(μᵗ))^* ⊗ sgn` of representations of `Sₙ` commutes with a change of
 coefficient ring**, in the sense of
-`TauCeti.spechtSubrepresentationDualTransposeEquiv_monoidAlgebraScalarMap`. -/
-theorem spechtModuleDualConjugateEquiv_monoidAlgebraScalarMap (S : Type*) [CommRing S]
+`TauCeti.spechtSubrepresentationEquivCharTwistSignDualTranspose_monoidAlgebraScalarMap`. -/
+theorem spechtModuleEquivCharTwistSignDualConjugate_monoidAlgebraScalarMap (S : Type*) [CommRing S]
     [Algebra R S] (μ : n.Partition) (t₀ : YoungTableau (YoungDiagram.ofPartition μ))
     {v : spechtModule (R := R) μ} {w : spechtModule (R := R) μ.conjugate}
     {v' : spechtModule (R := S) μ} {w' : spechtModule (R := S) μ.conjugate}
@@ -507,9 +549,9 @@ theorem spechtModuleDualConjugateEquiv_monoidAlgebraScalarMap (S : Type*) [CommR
     (hw : monoidAlgebraScalarMap R S _
         (w : (permutationModule (shapePartition (YoungDiagram.ofPartition μ.conjugate))).V) =
       (w' : (permutationModule (shapePartition (YoungDiagram.ofPartition μ.conjugate))).V)) :
-    spechtModuleDualConjugateEquiv μ t₀ v' w' =
-      algebraMap R S (spechtModuleDualConjugateEquiv μ t₀ v w) :=
-  spechtModuleDualConjugateAux_monoidAlgebraScalarMap S _ _ _ t₀ hv hw
+    spechtModuleEquivCharTwistSignDualConjugate μ t₀ v' w' =
+      algebraMap R S (spechtModuleEquivCharTwistSignDualConjugate μ t₀ v w) :=
+  spechtModuleEquivCharTwistSignDualConjugateAux_monoidAlgebraScalarMap S _ _ _ t₀ hv hw
 
 end Partition
 
