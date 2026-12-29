@@ -256,12 +256,9 @@ theorem dgTensorMap_id_cohomologyMap_bijective [CharZero K] {B : Type*} [Ring B]
     {hB : IsDGAlgebra ℬ dB} {ψ : DGAlgHom hA hB} (hψ : Function.Bijective ψ.cohomologyMap) :
     Function.Bijective (dgTensorMap ψ (DGAlgHom.id (isDGAlgebra K))).cohomologyMap := by
   -- Both evaluations at `0` are quasi-isomorphisms.
-  have h := congrArg DGAlgHom.cohomologyMap (tensorEval_comp_dgTensorMap_id ψ 0)
-  rw [DGAlgHom.cohomologyMap_comp, DGAlgHom.cohomologyMap_comp] at h
-  refine ((tensorEval_cohomologyMap_bijective hB 0).of_comp_iff' _).1 ?_
-  convert hψ.comp (tensorEval_cohomologyMap_bijective hA 0) using 1
-  ext x
-  exact DFunLike.congr_fun h x
+  rwa [← DGAlgHom.bijective_cohomologyMap_comp_iff' (tensorEval_cohomologyMap_bijective hB 0),
+    tensorEval_comp_dgTensorMap_id,
+    DGAlgHom.bijective_cohomologyMap_comp_iff _ (tensorEval_cohomologyMap_bijective hA 0)]
 
 end PolynomialInterval
 
