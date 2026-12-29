@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 
 /-!
 # Regularity of Levi-Civita connections of nondegenerate metrics
@@ -251,6 +249,10 @@ theorem IsLeviCivitaConnection.contMDiffCovariantDerivative
     (h : g.IsLeviCivitaConnection cov) (hn : n ≤ ∞) (hnk : n + 1 ≤ k) :
     ContMDiffCovariantDerivative cov n where
   contMDiff := ⟨fun hY ↦ h.contMDiffOn hn hnk isOpen_univ hY⟩
+
+instance (g : ContMDiffNondegenerateMetric (I := I) (M := M) ∞) :
+    ContMDiffCovariantDerivative g.leviCivitaConnection ∞ :=
+  g.isLeviCivitaConnection_leviCivitaConnection.contMDiffCovariantDerivative le_rfl (by simp)
 
 end ContMDiffNondegenerateMetric
 

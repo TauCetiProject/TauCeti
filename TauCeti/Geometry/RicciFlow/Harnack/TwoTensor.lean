@@ -203,16 +203,6 @@ theorem abs_harnackM_le_of_bound
   rw [sub_add_cancel, abs_div, abs_of_nonneg (show 0 ≤ 2 * τ by positivity)] at hbound
   exact hbound.trans (add_le_add hm (div_le_div_of_nonneg_right hr' (by positivity)))
 
-/-- The Ricci square in Hamilton's two-tensor is the squared fibre norm of raised Ricci
-after tracing in an orthonormal basis. -/
-theorem sum_inner_ricciEndomorphism_self (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
-    ∑ i, ⟪A x (b i), A x (b i)⟫_ℝ =
-      ∑ i, ∑ j, cov.ricciTensor x (b i) (b j) ^ 2 := by
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [real_inner_self_eq_norm_sq, ← b.sum_sq_inner_left]
-  simp only [cov.inner_ricciEndomorphism_ofRiemannianBundle]
-
 variable {cov}
 
 /-- The curvature contraction in Hamilton's two-tensor, in orthonormal coordinates. -/

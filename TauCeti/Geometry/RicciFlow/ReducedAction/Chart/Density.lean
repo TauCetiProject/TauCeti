@@ -9,6 +9,8 @@ public import TauCeti.Geometry.RicciFlow.ReducedAction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase.SquareTime
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Geometry.Manifold.Riemannian.FirstVariation.ChartAction
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Variation
 
 /-!
 # The regularized action density in a fixed chart
@@ -204,6 +206,58 @@ theorem regularizedReducedActionDensity_eq_regularizedReducedActionChartDensity
       exact zero_apply _
     simp only [hzero, deriv_zero_of_not_differentiableAt hdk, map_zero, zero_div,
       zero_add, he]
+
+/-- In a chart, jointly regular square-time coefficients give a `C²` intrinsic density
+for a `C³` curve variation. -/
+theorem _root_.IsOpen.contDiffOn_regularizedReducedActionDensity_variation
+    {F : ℝ → ℝ → M} {x : M} {V : Set (ℝ × ℝ)} {S : Set ℝ} (hV : IsOpen V)
+    (hF : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (fun p : ℝ × ℝ ↦ F p.1 p.2) V)
+    (hx : MapsTo (fun p : ℝ × ℝ ↦ F p.1 p.2) V (extChartAt I x).source)
+    (ht : MapsTo Prod.snd V S)
+    (hG : ContDiffOn ℝ 2 (squareTimeChartMetric g T x) (S ×ˢ (extChartAt I x).target))
+    (hR : ContDiffOn ℝ 2 (squareTimeChartScalar g T x) (S ×ˢ (extChartAt I x).target)) :
+    ContDiffOn ℝ 2 (fun p : ℝ × ℝ ↦ regularizedReducedActionDensity g T (F p.1) p.2) V := by
+  let q := fun p : ℝ × ℝ ↦ extChartAt I x (F p.1 p.2)
+  let u := fun p : ℝ × ℝ ↦ fderiv ℝ q p (0, 1)
+  have hq : ContDiffOn ℝ 3 q V := hF.contDiffOn_extChartAt_comp hx
+  have hu : ContDiffOn ℝ 2 u V :=
+    (hq.fderiv_of_isOpen hV (by norm_num)).clm_apply contDiffOn_const
+  have hD := (contDiffOn_regularizedReducedActionChartDensity x hG hR).comp
+    (contDiffOn_snd.prodMk ((hq.of_le (by norm_num)).prodMk hu))
+    (fun p hp ↦ show (p.2, q p) ∈ S ×ˢ (extChartAt I x).target from
+      ⟨ht hp, (extChartAt I x).map_source (hx hp)⟩)
+  refine hD.congr fun p hp ↦ ?_
+  have ht : ∀ᶠ t in 𝓝 p.2, (p.1, t) ∈ V :=
+    (continuous_const.prodMk continuous_id).continuousAt.preimage_mem_nhds (hV.mem_nhds hp)
+  have hk : ∀ᶠ t in 𝓝 p.2, q (p.1, t) ∈ (extChartAt I x).target :=
+    ht.mono fun _ ht' ↦ (extChartAt I x).map_source (hx ht')
+  have he : F p.1 =ᶠ[𝓝 p.2] (extChartAt I x).symm ∘ fun t ↦ q (p.1, t) :=
+    ht.mono fun _ ht' ↦ ((extChartAt I x).left_inv (hx ht')).symm
+  have hu' := (hasDerivAt_slice_right
+    (((hq p hp).contDiffAt (hV.mem_nhds hp)).differentiableAt (by norm_num))).deriv
+  rw [regularizedReducedActionDensity_eq_regularizedReducedActionChartDensity hk he,
+    hu']
+  rfl
+
+/-- The intrinsic action density is `C²` at a `C³` variation point when the corresponding
+physical time is interior to the smooth metric family's domain. -/
+theorem variation_regularizedReducedActionDensity_contDiffAt [I.Boundaryless]
+    {F : ℝ → ℝ → M} {r s : ℝ} {J : Set ℝ}
+    (hJ : IsSmoothMetricFamilyOn g J) (ht : T - s ^ 2 ∈ interior J)
+    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 3 (fun p : ℝ × ℝ ↦ F p.1 p.2) (r, s)) :
+    ContDiffAt ℝ 2 (fun p : ℝ × ℝ ↦ regularizedReducedActionDensity g T (F p.1) p.2) (r, s) := by
+  obtain ⟨V, hV, hrs, hFV, hx⟩ := hF.exists_variation_chart (by norm_num)
+  let S := (fun q : ℝ ↦ T - q ^ 2) ⁻¹' interior J
+  have hS : IsOpen S := isOpen_interior.preimage (by fun_prop)
+  have htime : MapsTo (fun q : ℝ ↦ T - q ^ 2) S J := fun _ hq ↦ interior_subset hq
+  have hV' := hV.inter (hS.preimage continuous_snd)
+  have hrs' : (r, s) ∈ V ∩ Prod.snd ⁻¹' S := ⟨hrs, ht⟩
+  have hG := contDiffOn_squareTimeChartMetric hJ htime (F r s)
+  have hR := contDiffOn_squareTimeChartScalar hJ hS htime (F r s)
+  have hD := hV'.contDiffOn_regularizedReducedActionDensity_variation
+    (hFV.mono inter_subset_left) (hx.mono_left inter_subset_left) (fun _ hp ↦ hp.2)
+    (hG.of_le (by simp)) (hR.of_le (by simp))
+  exact hD.contDiffAt (hV'.mem_nhds hrs')
 
 /-- A quadratic lower bound for the chart density along a curve makes the squared
 coordinate velocity interval integrable whenever the action density is. -/

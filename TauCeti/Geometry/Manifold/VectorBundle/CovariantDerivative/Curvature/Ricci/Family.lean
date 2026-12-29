@@ -47,4 +47,19 @@ theorem ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner {p : P
   funext (hD.ricciTensor_eq_ricciTensor_leviCivitaConnection
     (g.metric_apply_eq_inner_of_apply_eq_inner hg))
 
+omit [RiemannianBundle (TangentSpace I : M → Type _)]
+  [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] in
+/-- A family member equal to a Riemannian metric has the scalar curvature of that metric. -/
+theorem scalarCurvature_eq_of_metric_eq {p : P}
+    {r : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)}
+    (hr : g.metric p = r.toNondegenerateMetric) (x : M) :
+    letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
+    (g.metric p).leviCivitaConnection.scalarCurvature x = r.scalarCurvature x := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨r.toRiemannianMetric⟩
+  simp only [ContMDiffRiemannianMetric.scalarCurvature_def,
+    CovariantDerivative.scalarCurvature_apply,
+    g.ricciTensor_eq_ricciTensor_leviCivitaConnection_of_apply_eq_inner
+      (g.metric p).isLeviCivitaConnection_leviCivitaConnection
+      (g.apply_eq_inner_of_metric_eq hr)]
+
 end TauCeti.Manifold.ContMDiffNondegenerateMetricFamily

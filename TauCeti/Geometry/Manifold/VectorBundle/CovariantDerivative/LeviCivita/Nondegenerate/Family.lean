@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Existence
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Family
 public import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
@@ -37,7 +36,7 @@ public section
 noncomputable section
 
 open Bundle FiberBundle Filter Set
-open scoped ContDiff Manifold Topology
+open scoped ContDiff Manifold RealInnerProductSpace Topology
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetricFamily
 
@@ -82,6 +81,16 @@ theorem apply_eq_leviCivitaConnection_of_apply_eq_inner
     cov Y x = CovariantDerivative.leviCivitaConnection I M Y x :=
   ContinuousLinearMap.ext fun v ↦ (g.isLeviCivitaConnection_of_apply_eq_inner hcov hg).uniqueness I
     (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I) hY v
+
+/-- A family connection compatible with the installed metric has the same curve acceleration
+as the installed Levi-Civita connection. -/
+theorem acceleration_eq_leviCivitaConnection_of_apply_eq_inner
+    (hcov : (g.metric p).IsLeviCivitaConnection cov)
+    (hg : ∀ y (u v : TangentSpace I y), g (p, y) u v = inner ℝ u v)
+    (γ : ℝ → M) (s : ℝ) :
+    cov.acceleration γ s = (CovariantDerivative.leviCivitaConnection I M).acceleration γ s :=
+  CovariantDerivative.acceleration_congr_covariantDerivative fun _ hY ↦
+    g.apply_eq_leviCivitaConnection_of_apply_eq_inner hcov hg hY
 
 end RiemannianBundle
 

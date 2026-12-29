@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.VectorBundle.Trivialization
 
@@ -265,6 +266,28 @@ theorem fderivWithin_comp_extChartAt_symm {f : M → F} {x : M} (α : M)
     rw [fderivWithin_zero_of_not_differentiableWithinAt (mt hiff.mpr hf),
       mfderiv_zero_of_not_mdifferentiableAt hf]
     exact (ContinuousLinearMap.zero_comp _).symm
+
+/-- In a boundaryless chart, evaluating the derivative of a model-valued map on a chart vector
+is the manifold derivative on the corresponding tangent vector. -/
+theorem fderiv_comp_extChartAt_symm_apply [I.Boundaryless] {f : M → F} (α : M) {k : E}
+    (hk : k ∈ (extChartAt I α).target) (a : E) :
+    let y := (extChartAt I α).symm k
+    fderiv 𝕜 (f ∘ (extChartAt I α).symm) k a =
+      mvfderiv I f y ((trivializationAt E (TangentSpace I) α).symm y a) := by
+  let y := (extChartAt I α).symm k
+  let e := trivializationAt E (TangentSpace I) α
+  have hy : y ∈ (chartAt H α).source := by
+    simpa only [extChartAt_source, y] using (extChartAt I α).map_target hk
+  have hye : y ∈ e.baseSet := by simpa [e] using hy
+  have hd := fderivWithin_comp_extChartAt_symm (f := f) α ((extChartAt I α).map_target hk)
+  rw [I.range_eq_univ, fderivWithin_univ, (extChartAt I α).right_inv hk] at hd
+  dsimp only
+  rw [← e.symmL_apply (R := 𝕜) hye]
+  calc
+    _ = (mfderiv I 𝓘(𝕜, F) f y ∘L e.symmL 𝕜 y : E →L[𝕜] F) a := by
+      rw [hd, TangentBundle.symmL_trivializationAt_eq_core hy]
+    _ = _ := congrArg (fun L : E →L[𝕜] F ↦ L a)
+      (mfderiv_comp_eq_mvfderiv_comp (I := I) f (e.symmL 𝕜 y))
 
 /-- On a boundaryless `C¹` manifold, the range of the differential of `f : M → F` at `x` is the
 range of the Fréchet derivative of `f` read in any extended chart whose source contains `x`; the
