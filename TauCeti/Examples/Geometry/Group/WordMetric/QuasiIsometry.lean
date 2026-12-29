@@ -74,8 +74,9 @@ example (L C : ℝ) :
 
 /-- For the family of all elements of a group, all word lengths are at most one. -/
 theorem wordLength_ofSet_univ_le_one {G : Type*} [Group G] (g : G) :
-    (Generators.ofSet (Subgroup.closure_univ (G := G))).wordLength g ≤ 1 :=
-  (Generators.ofSet Subgroup.closure_univ).wordLength_val_le_one ⟨g, Set.mem_univ g⟩
+    (Generators.ofSet (Subgroup.closure_univ (G := G))).wordLength g ≤ 1 := by
+  simpa only [Generators.ofSet_val] using
+    (Generators.ofSet Subgroup.closure_univ).wordLength_val_le_one ⟨g, Set.mem_univ g⟩
 
 /-- For an infinite group, the word metric of the family of all elements is not quasi-isometric to
 that of a finite generating family. -/

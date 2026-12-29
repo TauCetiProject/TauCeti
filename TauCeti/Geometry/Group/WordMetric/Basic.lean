@@ -192,7 +192,8 @@ theorem wordLength_le_mul_wordLength_map_add_one (Q : Group.Generators H κ) (f 
       have h₁ := Q.wordLength_mul_le ((f g')⁻¹ * Q.wordProd l * Q.wordProd [s])
         ((f g)⁻¹ * Q.wordProd (l ++ [s]))⁻¹
       have h₂ := Q.wordLength_mul_le ((f g')⁻¹ * Q.wordProd l) (Q.wordProd [s])
-      have h₃ : Q.wordLength (Q.wordProd [s]) ≤ 1 := Q.wordLength_wordProd_le [s]
+      have h₃ : Q.wordLength (Q.wordProd [s]) ≤ 1 := by
+        simpa only [List.length_singleton] using Q.wordLength_wordProd_le [s]
       rw [wordLength_inv] at h₁
       rw [he]
       omega
@@ -204,12 +205,13 @@ theorem wordLength_le_mul_wordLength_map_add_one (Q : Group.Generators H κ) (f 
 of `a ^ m ^ k` grows at most linearly in `k`, because `a ^ m ^ k = t ^ k * a * (t ^ k)⁻¹`. -/
 theorem wordLength_zpow_pow_le_of_conj_eq_zpow {a t : G} {m : ℤ} (h : t * a * t⁻¹ = a ^ m)
     (k : ℕ) : P.wordLength (a ^ m ^ k) ≤ 2 * k * P.wordLength t + P.wordLength a := by
-  have ht : SemiconjBy t a (a ^ m) := mul_inv_eq_iff_eq_mul.1 h
+  have ht : SemiconjBy t a (a ^ m) := h ▸ SemiconjBy.conj_mk t a
   have hconj (x : ℤ) : SemiconjBy t (a ^ x) (a ^ (m * x)) := by
     simpa only [zpow_mul] using ht.zpow_right x
   have hk : t ^ k * a * (t ^ k)⁻¹ = a ^ m ^ k := by
-    simpa [mul_left_iterate, SemiconjBy, mul_inv_eq_iff_eq_mul] using
-      SemiconjBy.pow_left_iterate hconj k 1
+    have hiter := (SemiconjBy.pow_left_iterate hconj k 1).eq
+    rw [mul_left_iterate_apply_one, zpow_one] at hiter
+    exact mul_inv_eq_of_eq_mul hiter
   have h₁ := P.wordLength_mul_le (t ^ k * a) (t ^ k)⁻¹
   have h₂ := P.wordLength_mul_le (t ^ k) a
   have h₃ := P.wordLength_pow_le t k
