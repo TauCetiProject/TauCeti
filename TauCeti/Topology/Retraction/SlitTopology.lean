@@ -205,6 +205,45 @@ theorem isQuotientMap_sumElim_subtypeVal {X : Type u} [TopologicalSpace X] {A B 
     hA.isClosedMap_subtypeVal.sumElim hB.isClosedMap_subtypeVal
   exact hclosed.isQuotientMap hcont hsurj
 
+/-- **Cut gluing from two closed pieces.** If `A` and `B` are closed subsets of `X` covering
+`X`, their disjoint union glues back to `X` by inclusion, with cut boundary
+`(Sum.elim Subtype.val Subtype.val) ⁻¹' (A ∩ B)`. -/
+@[expose]
+def CutGluing.ofClosedCover {X : Type u} [TopologicalSpace X] {A B : Set X}
+    (hA : IsClosed A) (hB : IsClosed B) (hcover : ∀ x : X, x ∈ A ∨ x ∈ B) :
+    CutGluing X (↥A ⊕ ↥B) where
+  q := ⟨Sum.elim (Subtype.val : A → X) (Subtype.val : B → X),
+    continuous_sumElim.mpr ⟨continuous_subtypeVal, continuous_subtypeVal⟩⟩
+  isQuotientMap_q := isQuotientMap_sumElim_subtypeVal hA hB hcover
+  B := (Sum.elim (Subtype.val : A → X) (Subtype.val : B → X)) ⁻¹' (A ∩ B)
+  isClosed_B := (hA.inter hB).preimage
+    (continuous_sumElim.mpr ⟨continuous_subtypeVal, continuous_subtypeVal⟩)
+  preimage_image_B_subset := by
+    exact Set.preimage_mono (Set.image_preimage_subset _ _)
+  injOn_compl_B := by
+    intro y₁ hy₁ y₂ hy₂ hq
+    cases y₁ with
+    | inl a₁ =>
+        cases y₂ with
+        | inl a₂ => exact congrArg Sum.inl (Subtype.ext hq)
+        | inr b₂ =>
+            have hval : (a₁ : X) = (b₂ : X) := hq
+            have hmem : (a₁ : X) ∈ A ∩ B := by
+              refine ⟨a₁.property, ?_⟩
+              rw [hval]
+              exact b₂.property
+            exact absurd hmem (by simpa using hy₁)
+    | inr b₁ =>
+        cases y₂ with
+        | inl a₂ =>
+            have hval : (b₁ : X) = (a₂ : X) := hq
+            have hmem : (a₂ : X) ∈ A ∩ B := by
+              refine ⟨a₂.property, ?_⟩
+              rw [← hval]
+              exact b₁.property
+            exact absurd hmem (by simpa using hy₂)
+        | inr b₂ => exact congrArg Sum.inr (Subtype.ext hq)
+
 section LocalModels
 
 /-- The closed upper half-plane used in the local plane slit model. -/
@@ -235,72 +274,15 @@ def planeSlitBoundary : Set (↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) :=
 gluing map is given by inclusion on both copies. The cut boundary `B` consists of the two copies
 of the `x`-axis. -/
 @[expose]
-def planeSlitGluing : CutGluing (ℝ × ℝ) (↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) where
-  q := ⟨planeSlitMap,
-    continuous_sumElim.mpr ⟨continuous_subtypeVal, continuous_subtypeVal⟩⟩
-  isQuotientMap_q := by
-    refine isQuotientMap_sumElim_subtypeVal ?_ ?_ ?_
-    · exact isClosed_le continuous_const continuous_snd
-    · exact isClosed_le continuous_snd continuous_const
-    · intro p
+def planeSlitGluing : CutGluing (ℝ × ℝ) (↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) :=
+  CutGluing.ofClosedCover (A := SlitUpperHalfPlane) (B := SlitLowerHalfPlane)
+    (isClosed_le continuous_const continuous_snd)
+    (isClosed_le continuous_snd continuous_const)
+    (by
+      intro p
       by_cases hp : 0 ≤ p.2
       · exact Or.inl hp
-      · exact Or.inr (le_of_lt (not_le.mp hp))
-  B := planeSlitBoundary
-  isClosed_B := by
-    have hcont : Continuous planeSlitBankCoord :=
-      continuous_sumElim.mpr ⟨continuous_snd.comp continuous_subtypeVal,
-        continuous_snd.comp continuous_subtypeVal⟩
-    exact isClosed_singleton.preimage hcont
-  preimage_image_B_subset := by
-    have hBimage : planeSlitMap '' planeSlitBoundary = {z : ℝ × ℝ | z.2 = 0} := by
-      ext z
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        cases y with
-        | inl p => simpa [planeSlitMap, planeSlitBoundary, planeSlitBankCoord] using hy
-        | inr p => simpa [planeSlitMap, planeSlitBoundary, planeSlitBankCoord] using hy
-      · intro hz
-        have hz0 : z.2 = 0 := hz
-        refine ⟨Sum.inl ⟨z, le_of_eq hz0.symm⟩, ?_, rfl⟩
-        simp [planeSlitBoundary, planeSlitBankCoord, hz0]
-    intro y hy
-    change y ∈ planeSlitMap ⁻¹' (planeSlitMap '' planeSlitBoundary) at hy
-    rw [hBimage] at hy
-    cases y with
-    | inl p => simpa [planeSlitMap, planeSlitBoundary, planeSlitBankCoord] using hy
-    | inr p => simpa [planeSlitMap, planeSlitBoundary, planeSlitBankCoord] using hy
-  injOn_compl_B := by
-    have hB_inl (p : ↥SlitUpperHalfPlane) :
-        (Sum.inl p : ↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) ∈ planeSlitBoundary ↔
-          p.val.2 = 0 := by
-      simp [planeSlitBoundary, planeSlitBankCoord]
-    have hB_inr (p : ↥SlitLowerHalfPlane) :
-        (Sum.inr p : ↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) ∈ planeSlitBoundary ↔
-          p.val.2 = 0 := by
-      simp [planeSlitBoundary, planeSlitBankCoord]
-    intro y₁ hy₁ y₂ hy₂ hq
-    cases y₁ with
-    | inl p₁ =>
-        cases y₂ with
-        | inl p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            exact congrArg Sum.inl (Subtype.ext hval)
-        | inr p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            have hzero : p₁.val.2 = 0 :=
-              le_antisymm (hval ▸ p₂.property) p₁.property
-            exact absurd ((hB_inl p₁).mpr hzero) hy₁
-    | inr p₁ =>
-        cases y₂ with
-        | inl p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            have hzero : p₁.val.2 = 0 :=
-              le_antisymm p₁.property (hval ▸ p₂.property)
-            exact absurd ((hB_inr p₁).mpr hzero) hy₁
-        | inr p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            exact congrArg Sum.inr (Subtype.ext hval)
+      · exact Or.inr (le_of_lt (not_le.mp hp)))
 
 @[simp]
 lemma planeSlitGluing_q_inl (p : ↥SlitUpperHalfPlane) :
@@ -313,12 +295,34 @@ lemma planeSlitGluing_q_inr (p : ↥SlitLowerHalfPlane) :
 @[simp]
 lemma planeSlitGluing_mem_B_inl (p : ↥SlitUpperHalfPlane) :
     (Sum.inl p : ↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) ∈ planeSlitGluing.B ↔
-      p.val.2 = 0 := Iff.rfl
+      p.val.2 = 0 := by
+  simp only [planeSlitGluing, CutGluing.ofClosedCover, SlitUpperHalfPlane, SlitLowerHalfPlane]
+  constructor
+  · rintro ⟨h₀, h₁⟩
+    simp only [Set.mem_ofPred_eq, Sum.elim_inl] at h₀ h₁
+    linarith
+  · intro h
+    refine ⟨?_, ?_⟩
+    · simp only [Set.mem_ofPred_eq, Sum.elim_inl]
+      linarith
+    · simp only [Set.mem_ofPred_eq, Sum.elim_inl]
+      linarith
 
 @[simp]
 lemma planeSlitGluing_mem_B_inr (p : ↥SlitLowerHalfPlane) :
     (Sum.inr p : ↥SlitUpperHalfPlane ⊕ ↥SlitLowerHalfPlane) ∈ planeSlitGluing.B ↔
-      p.val.2 = 0 := Iff.rfl
+      p.val.2 = 0 := by
+  simp only [planeSlitGluing, CutGluing.ofClosedCover, SlitUpperHalfPlane, SlitLowerHalfPlane]
+  constructor
+  · rintro ⟨h₀, h₁⟩
+    simp only [Set.mem_ofPred_eq, Sum.elim_inr] at h₀ h₁
+    linarith
+  · intro h
+    refine ⟨?_, ?_⟩
+    · simp only [Set.mem_ofPred_eq, Sum.elim_inr]
+      linarith
+    · simp only [Set.mem_ofPred_eq, Sum.elim_inr]
+      linarith
 
 /-- The closed half-plane used as ambient space for the local boundary slit model. -/
 abbrev SlitHalfPlane : Set (ℝ × ℝ) := {p | 0 ≤ p.2}
@@ -346,86 +350,15 @@ private def halfPlaneSlitBoundary : Set (↥SlitLeftHalfPlane ⊕ ↥SlitRightHa
 by the disjoint union of its closed left and right half-planes; the gluing map is inclusion on
 both copies. The cut boundary `B` consists of the two copies of the positive `y`-axis. -/
 def halfPlaneSlitGluing :
-    CutGluing ↥SlitHalfPlane (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) where
-  q := ⟨halfPlaneSlitMap,
-    continuous_sumElim.mpr ⟨continuous_subtypeVal, continuous_subtypeVal⟩⟩
-  isQuotientMap_q := by
-    refine isQuotientMap_sumElim_subtypeVal ?_ ?_ ?_
-    · exact isClosed_le (continuous_fst.comp continuous_subtypeVal) continuous_const
-    · exact isClosed_le continuous_const (continuous_fst.comp continuous_subtypeVal)
-    · intro p
+    CutGluing ↥SlitHalfPlane (↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) :=
+  CutGluing.ofClosedCover (A := SlitLeftHalfPlane) (B := SlitRightHalfPlane)
+    (isClosed_le (continuous_fst.comp continuous_subtypeVal) continuous_const)
+    (isClosed_le continuous_const (continuous_fst.comp continuous_subtypeVal))
+    (by
+      intro p
       by_cases hp : p.val.1 ≤ 0
       · exact Or.inl hp
-      · exact Or.inr (le_of_lt (not_le.mp hp))
-  B := halfPlaneSlitBoundary
-  isClosed_B := by
-    have hcont : Continuous halfPlaneSlitRayCoord := by
-      refine continuous_sumElim.mpr ⟨?_, ?_⟩
-      · exact continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)
-      · exact continuous_fst.comp (continuous_subtypeVal.comp continuous_subtypeVal)
-    exact isClosed_singleton.preimage hcont
-  preimage_image_B_subset := by
-    have hBimage : halfPlaneSlitMap '' halfPlaneSlitBoundary =
-        {z : ↥SlitHalfPlane | z.val.1 = 0} := by
-      ext z
-      constructor
-      · rintro ⟨y, hy, rfl⟩
-        cases y with
-        | inl p =>
-            simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
-        | inr p =>
-            simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
-      · intro hz
-        have hz0 : z.val.1 = 0 := hz
-        refine ⟨Sum.inl ⟨z, le_of_eq hz0⟩, ?_, rfl⟩
-        simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord, hz0]
-    intro y hy
-    change y ∈ halfPlaneSlitMap ⁻¹' (halfPlaneSlitMap '' halfPlaneSlitBoundary) at hy
-    rw [hBimage] at hy
-    cases y with
-    | inl p =>
-        simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
-    | inr p =>
-        simpa [halfPlaneSlitMap, halfPlaneSlitBoundary, halfPlaneSlitRayCoord] using hy
-  injOn_compl_B := by
-    have hB_inl (p : ↥SlitLeftHalfPlane) :
-        (Sum.inl p : ↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) ∈ halfPlaneSlitBoundary ↔
-          p.val.val.1 = 0 := by
-      simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord]
-    have hB_inr (p : ↥SlitRightHalfPlane) :
-        (Sum.inr p : ↥SlitLeftHalfPlane ⊕ ↥SlitRightHalfPlane) ∈ halfPlaneSlitBoundary ↔
-          p.val.val.1 = 0 := by
-      simp [halfPlaneSlitBoundary, halfPlaneSlitRayCoord]
-    intro y₁ hy₁ y₂ hy₂ hq
-    cases y₁ with
-    | inl p₁ =>
-        cases y₂ with
-        | inl p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            exact congrArg Sum.inl (Subtype.ext hval)
-        | inr p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            have hne₁ : p₁.val.val.1 ≠ 0 := fun hzero => hy₁ ((hB_inl p₁).mpr hzero)
-            have hne₂ : p₂.val.val.1 ≠ 0 := fun hzero => hy₂ ((hB_inr p₂).mpr hzero)
-            have hlt₁ : p₁.val.val.1 < 0 := lt_of_le_of_ne p₁.property hne₁
-            have hgt₂ : 0 < p₂.val.val.1 := lt_of_le_of_ne p₂.property (Ne.symm hne₂)
-            have hsame : p₁.val.val.1 = p₂.val.val.1 := congrArg (fun z : ↥SlitHalfPlane =>
-              z.val.1) hval
-            linarith
-    | inr p₁ =>
-        cases y₂ with
-        | inl p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            have hne₁ : p₁.val.val.1 ≠ 0 := fun hzero => hy₁ ((hB_inr p₁).mpr hzero)
-            have hne₂ : p₂.val.val.1 ≠ 0 := fun hzero => hy₂ ((hB_inl p₂).mpr hzero)
-            have hgt₁ : 0 < p₁.val.val.1 := lt_of_le_of_ne p₁.property (Ne.symm hne₁)
-            have hlt₂ : p₂.val.val.1 < 0 := lt_of_le_of_ne p₂.property hne₂
-            have hsame : p₁.val.val.1 = p₂.val.val.1 := congrArg (fun z : ↥SlitHalfPlane =>
-              z.val.1) hval
-            linarith
-        | inr p₂ =>
-            have hval : p₁.val = p₂.val := hq
-            exact congrArg Sum.inr (Subtype.ext hval)
+      · exact Or.inr (le_of_lt (not_le.mp hp)))
 
 end LocalModels
 

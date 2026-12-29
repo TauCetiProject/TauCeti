@@ -20,8 +20,8 @@ the complete global `IntervalRaySlitData SlitCylinder SlitStrip` for the cylinde
 * `TauCeti.slitRayPath`: the simple proper ray `Path (basePoint : OnePoint SlitCylinder) ∞`.
 * `TauCeti.cylinderIntervalRaySlitModel`: the complete global interval ray-slit model of the
   infinite cylinder cut along that ray.
-* `TauCeti.cylinderSlit_exists_retraction_via_intervalRaySlitData`: the cylinder retraction
-  obtained by applying `CutOpenData.exists_retraction` to that model's cut-open presentation.
+* `TauCeti.cylinderSlit_exists_retraction`: the cylinder retraction obtained from the
+  cylinder slit model by applying `CutOpenData.exists_retraction`.
 -/
 
 public section
@@ -387,12 +387,5 @@ def cylinderIntervalRaySlitModel : IntervalRaySlitData SlitCylinder SlitStrip :=
     cylinderSlitBoundary_subset
     cylinderSlitTheta_bank_iff
     exists_cylinderSlitTheta_eq_of_mem_finiteRay
-
-/-- The cylinder retracts onto its boundary circle, by applying
-`CutOpenData.exists_retraction` to the cut-open presentation of the assembled
-`IntervalRaySlitData`. -/
-theorem cylinderSlit_exists_retraction_via_intervalRaySlitData :
-    ∃ r : C(SlitCylinder, cylinderOrigBoundary), ∀ x : cylinderOrigBoundary, r x = x :=
-  cylinderIntervalRaySlitModel.cut.exists_retraction
 
 end TauCeti
