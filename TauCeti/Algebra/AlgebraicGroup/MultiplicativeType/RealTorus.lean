@@ -56,16 +56,17 @@ variable {H : Type*} [CommRing H] [HopfAlgebra ℝ H] (hsplit : SplitsOver ℝ �
 private theorem conjAe_smul_smul (χ : CharacterGroup ℝ ℂ H) : conjAe • conjAe • χ = χ := by
   rw [smul_smul, Algebra.IsQuadraticExtension.algEquiv_mul_self, one_smul]
 
-/-- Complex conjugation acts on the cocharacters as an involution. -/
-@[simp]
-theorem cocharacterAut_conjAe_conjAe (l : CocharacterGroup ℝ ℂ H) :
-    cocharacterAut H conjAe (cocharacterAut H conjAe l) = l :=
-  isPeriodicPt_cocharacterAut (σ := conjAe) (n := 2) (fun χ ↦ conjAe_smul_smul χ) l
-
 private theorem cocharacterAut_conjAe_apply (l : CocharacterGroup ℝ ℂ H)
     (χ : CharacterGroup ℝ ℂ H) :
     cocharacterAut H conjAe l (.ofMul χ) = l (.ofMul (conjAe • χ)) := by
   rw [cocharacterAut_apply_ofMul, conjAe_inv]
+
+/-- Complex conjugation acts on the cocharacters as an involution. -/
+@[simp]
+theorem cocharacterAut_conjAe_conjAe (l : CocharacterGroup ℝ ℂ H) :
+    cocharacterAut H conjAe (cocharacterAut H conjAe l) = l := by
+  refine LinearMap.ext fun x ↦ ?_
+  rw [← ofMul_toMul x, cocharacterAut_conjAe_apply, cocharacterAut_conjAe_apply, conjAe_smul_smul]
 
 private theorem splitPoints_mapValue_conjAe (b : WithConv (H →ₐ[ℝ] ℂ))
     (χ : CharacterGroup ℝ ℂ H) :

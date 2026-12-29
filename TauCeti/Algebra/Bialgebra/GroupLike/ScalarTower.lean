@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -56,11 +57,11 @@ theorem val_groupLikeScalarTowerHom (x : _root_.GroupLike L (L ⊗[k] A)) :
 
 /-- Extending the coefficients of a character from a scalar ring to itself does nothing. -/
 @[simp]
-theorem groupLikeScalarTowerHom_self (x : _root_.GroupLike L (L ⊗[k] A)) :
+theorem _root_.GroupLike.groupLikeScalarTowerHom_self (x : _root_.GroupLike L (L ⊗[k] A)) :
     groupLikeScalarTowerHom (K := L) x = x := by
   apply _root_.GroupLike.val_injective
-  rw [val_groupLikeScalarTowerHom, show IsScalarTower.toAlgHom k L L = AlgHom.id k L from
-    AlgHom.ext fun _ ↦ rfl, Algebra.TensorProduct.map_id, AlgHom.id_apply]
+  rw [val_groupLikeScalarTowerHom, TauCeti.IsScalarTower.toAlgHom_self,
+    Algebra.TensorProduct.map_id, AlgHom.id_apply]
 
 /-- Extending the coefficients of a character through a tower commutes with a bialgebra
 morphism. -/

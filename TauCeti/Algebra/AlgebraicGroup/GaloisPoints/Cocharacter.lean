@@ -83,11 +83,7 @@ values. -/
 theorem ofCocharacter_convMul [Coalgebra.IsCocomm k H]
     (ν ν' : WithConv (L ⊗[k] H →ₐc[L] LaurentPolynomial L)) (z : Lˣ) :
     ofCocharacter (ν * ν').ofConv z = ofCocharacter ν.ofConv z * ofCocharacter ν'.ofConv z := by
-  have h (l : WithConv (L ⊗[k] H →ₐc[L] LaurentPolynomial L)) : pointsHom L l.ofConv z =
-      AlgHom.mapValue (laurentEval z) (toConv l.ofConv.toAlgHom) := by
-    ext
-    simp [pointsHom_apply, BialgHom.mapDomain_apply]
-  simp only [ofCocharacter_apply, h, BialgHom.toAlgHom_convMul, map_mul]
+  simp only [ofCocharacter_apply, pointsHom_convMul, map_mul]
 
 /-- **The Galois action on the values of a cocharacter**: `σ(ν(z)) = (σν)(σ z)`. -/
 theorem smul_ofCocharacter (σ : L ≃ₐ[k] L) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) (z : Lˣ) :

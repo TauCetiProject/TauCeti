@@ -120,11 +120,7 @@ theorem cocharacterOfBialgHom_oppositeCocharacter (l : K ⊗[k] H →ₐc[K] K[T
 @[simp]
 theorem cocharacterOfBialgHom_trivialCocharacter :
     cocharacterOfBialgHom L (trivialCocharacter K (K ⊗[k] H)) = 0 := by
-  refine LinearMap.ext fun x ↦ ?_
-  obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
-  rw [cocharacterOfBialgHom_apply_eq_iff, LinearMap.zero_apply, T_zero]
-  generalize groupLikeScalarTowerHom (K := K) χ = x
-  simp [x.isGroupLikeElem_val.counit_eq_one]
+  simpa using cocharacterOfBialgHom_powCocharacter (L := L) (trivialCocharacter K (K ⊗[k] H)) 0
 
 /-- For a commutative group, the cocharacter attached to a convolution product is the sum of the
 cocharacters attached to the factors. -/
@@ -137,9 +133,10 @@ theorem cocharacterOfBialgHom_convMul [Coalgebra.IsCocomm k H]
   obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
   rw [cocharacterOfBialgHom_apply_eq_iff, LinearMap.add_apply, T_add,
     ← apply_groupLikeScalarTowerHom, ← apply_groupLikeScalarTowerHom]
-  generalize groupLikeScalarTowerHom (K := K) χ = x
-  have h := congrArg (fun f ↦ f.ofConv x.val) (BialgHom.toAlgHom_convMul l l')
-  simpa [AlgHom.convMul_apply, x.isGroupLikeElem_val.comul_eq_tmul_self] using h
+  have h := (groupLikeScalarTowerHom χ).isGroupLikeElem_val.ofConv_convMul_apply
+    (toConv l.ofConv.toLinearMap) (toConv l'.ofConv.toLinearMap)
+  rw [← BialgHom.toLinearMap_convMul] at h
+  simpa using h
 
 variable (k L K H) in
 /-- For a commutative group, the map from the morphisms `𝔾ₘ → Spec H` to `Hom(X, ℤ)` as a
@@ -266,12 +263,22 @@ theorem cocharacterOfBialgHom_cocharacterOfBialgHomEquiv_symm (hsplit : SplitsOv
     cocharacterOfBialgHom L ((cocharacterOfBialgHomEquiv K hsplit).symm c) = c :=
   (cocharacterOfBialgHomEquiv K hsplit).apply_symm_apply c
 
+/-- The morphism that corresponds to the cocharacter attached to `l` is `l`. -/
+@[simp]
+theorem cocharacterOfBialgHomEquiv_symm_cocharacterOfBialgHom (hsplit : SplitsOver k L H)
+    (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) :
+    (cocharacterOfBialgHomEquiv K hsplit).symm (cocharacterOfBialgHom L l) = l := by
+  rw [← cocharacterOfBialgHomEquiv_apply hsplit, Equiv.symm_apply_apply]
+
 /-- For a commutative group `Spec H` which splits over `L`, the homomorphism from the morphisms
 `𝔾ₘ → Spec H` to `Hom(X, ℤ)` is bijective. -/
 theorem cocharacterOfBialgHomMonoidHom_bijective [Coalgebra.IsCocomm k H]
     (hsplit : SplitsOver k L H) :
-    Function.Bijective (cocharacterOfBialgHomMonoidHom k L K H) :=
-  Multiplicative.ofAdd.bijective.comp
+    Function.Bijective (cocharacterOfBialgHomMonoidHom k L K H) := by
+  have h : ⇑(cocharacterOfBialgHomMonoidHom k L K H) =
+      Multiplicative.ofAdd ∘ cocharacterOfBialgHomEquiv K hsplit ∘ ofConv := funext fun l ↦ by simp
+  rw [h]
+  exact Multiplicative.ofAdd.bijective.comp
     ((cocharacterOfBialgHomEquiv K hsplit).bijective.comp ofConv_bijective)
 
 end Equiv

@@ -12,12 +12,15 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.TwistedConj
 /-!
 # The Galois action and the values of the cocharacters of a split group
 
-Let `T = Spec H` be an affine group over `k` and let `L` be a `k`-algebra. A cocharacter of `T_L`
-is given either by a morphism of bialgebras `ν : L ⊗[k] H → L[T, T⁻¹]` or by a homomorphism `X → ℤ`,
-where `X` is the group of characters of `T` over `L`. The map
-`TauCeti.MultiplicativeType.cocharacterOfBialgHom` from the first description to the second is
-equivariant for the automorphisms of `L` over `k`. If `T` splits over `L`, the two descriptions
-also give the same points `ν(u)` of `T(L)`, for `u ∈ Lˣ`.
+Let `T = Spec H` be an affine group over `k`, let `L` be a `k`-algebra with connected spectrum and
+let `X` be the group of characters of `T` over `L`. The map
+`TauCeti.MultiplicativeType.cocharacterOfBialgHom` attaches to a cocharacter of `T_L`, that is, to a
+morphism of bialgebras `ν : L ⊗[k] H → L[T, T⁻¹]`, a homomorphism `λ : X → ℤ`. This file proves that
+the map is equivariant for the automorphisms of `L` over `k`.
+
+Now let `L` be a domain such that `L ⊗[k] H` is torsion-free over `L` and `T` splits over `L`. Then
+`ν ↦ λ` is a bijection (`TauCeti.MultiplicativeType.cocharacterOfBialgHomEquiv`), and `ν` and `λ`
+give the same points `ν(u) = λ(u)` of `T(L)`, for `u ∈ Lˣ`.
 
 ## Main results
 
@@ -35,7 +38,7 @@ namespace TauCeti.MultiplicativeType
 
 variable {k L H : Type*}
 
-/-- **The Galois action in the two descriptions of cocharacters.** The homomorphism `X → ℤ` attached
+/-- **Equivariance for the Galois action.** The homomorphism `X → ℤ` attached
 to the conjugate `σ ν` is the image under `σ` of the one attached to `ν`. -/
 @[simp]
 theorem cocharacterOfBialgHom_scalarConjCocharacter [CommSemiring k] [CommRing L]
@@ -47,11 +50,10 @@ theorem cocharacterOfBialgHom_scalarConjCocharacter [CommSemiring k] [CommRing L
   obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
   obtain ⟨χ, rfl⟩ := MulAction.surjective σ χ
   have h := apply_groupLikeScalarTowerHom L ν χ
-  rw [groupLikeScalarTowerHom_self] at h
+  rw [GroupLike.groupLikeScalarTowerHom_self] at h
   rw [cocharacterOfBialgHom_apply_eq_iff, cocharacterAut_apply_ofMul, inv_smul_smul,
-    groupLikeScalarTowerHom_self]
-  refine (ν.scalarConjCocharacter_smul σ χ.val).trans ?_
-  rw [h]
+    GroupLike.groupLikeScalarTowerHom_self]
+  rw [ScalarAut.val_smul, BialgHom.scalarConjCocharacter_smul, h]
   -- `T n` is by definition the monomial `single n 1`
   exact (AddMonoidAlgebra.mapRingEquiv_single ..).trans (congrArg _ (map_one σ))
 
@@ -67,7 +69,7 @@ theorem ofCocharacter_eq_equiv_pointOfCocharacter [CommRing k] [CommRing L] [IsD
   apply (splitPointsMulEquiv L hsplit).injective
   ext χ
   have h := apply_groupLikeScalarTowerHom L ν χ
-  rw [groupLikeScalarTowerHom_self] at h
+  rw [GroupLike.groupLikeScalarTowerHom_self] at h
   rw [splitPointsMulEquiv_pointOfCocharacter, val_splitPointsMulEquiv_apply,
     MonoidHom.ofIntDual_apply_apply, toAdd_ofAdd,
     ← AlgHom.baseChangePointsMulEquiv_apply_ofConv, ← GaloisPoints.baseChangeEquiv_apply,

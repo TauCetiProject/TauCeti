@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import Mathlib.Algebra.Group.End
+import TauCeti.Algebra.Bialgebra.Hom.Convolution
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
@@ -60,9 +61,11 @@ The antipode gives inverses of points and hence conjugation by the generic point
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
   `BialgHom.powCocharacter_apply_eq_zero_iff` (nonzero powers have the same kernel) and the
   point formula `BialgHom.pointsHom_powCocharacter`. A cocharacter is determined by any of its
-  nonzero powers (`BialgHom.powCocharacter_injective`). For a cocommutative bialgebra these are the
-  powers for the convolution product (`BialgHom.toConv_powCocharacter`), and the opposite is the
-  inverse (`BialgHom.toConv_oppositeCocharacter_mul_toConv`).
+  nonzero powers (`BialgHom.powCocharacter_left_injective`). For a cocommutative bialgebra these
+  are the powers for the convolution product (`BialgHom.toConv_powCocharacter`), and the opposite is
+  the inverse (`BialgHom.toConv_oppositeCocharacter_mul_toConv`).
+* `TauCeti.Cocharacter.pointsHom_convMul`: for a cocommutative bialgebra, the values of a
+  convolution product of cocharacters are the products of their values.
 * `TauCeti.trivialCocharacter`: the trivial cocharacter, whose points are trivial
   (`TauCeti.Cocharacter.pointsHom_trivialCocharacter`). It is the power with exponent `0` of every
   cocharacter (`BialgHom.powCocharacter_zero`).
@@ -157,7 +160,7 @@ theorem powCocharacter_apply_eq_zero_iff (l : H →ₐc[R] LaurentPolynomial R) 
     (AddMonoidAlgebra.mapDomain_zero _)
 
 /-- A cocharacter is determined by any of its nonzero powers. -/
-theorem powCocharacter_injective {n : ℤ} (hn : n ≠ 0) :
+theorem powCocharacter_left_injective {n : ℤ} (hn : n ≠ 0) :
     Function.Injective fun l : H →ₐc[R] LaurentPolynomial R ↦ l.powCocharacter n :=
   fun l l' h ↦ BialgHom.ext fun x ↦
     AddMonoidAlgebra.mapDomain_injective (mul_left_injective₀ hn) <| by
@@ -609,16 +612,26 @@ theorem genericPoint_oppositeCocharacter_mul_genericPoint (l : H →ₐc[R] Laur
   rw [genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter,
     ← map_mul, inv_mul_cancel, map_one]
 
+/-- For a cocommutative bialgebra, the values of a convolution product of cocharacters are the
+products of their values. -/
+@[simp]
+theorem pointsHom_convMul [Coalgebra.IsCocomm R H]
+    (l l' : WithConv (H →ₐc[R] LaurentPolynomial R)) (u : Aˣ) :
+    pointsHom A (l * l').ofConv u = pointsHom A l.ofConv u * pointsHom A l'.ofConv u := by
+  have h (m : WithConv (H →ₐc[R] LaurentPolynomial R)) : pointsHom A m.ofConv u =
+      AlgHom.mapValue (laurentEval u) (toConv m.ofConv.toAlgHom) := by
+    ext
+    simp [pointsHom_apply, BialgHom.mapDomain_apply]
+  simp only [h, BialgHom.toAlgHom_convMul, map_mul]
+
 /-- For a cocommutative bialgebra, the opposite of a cocharacter is its inverse for the convolution
 product. -/
 @[simp]
 theorem _root_.BialgHom.toConv_oppositeCocharacter_mul_toConv [Coalgebra.IsCocomm R H]
     (l : H →ₐc[R] LaurentPolynomial R) : toConv l.oppositeCocharacter * toConv l = 1 := by
-  apply WithConv.ofConv_injective
-  apply genericPoint_injective
-  rw [BialgHom.genericPoint_self, BialgHom.genericPoint_self, BialgHom.toAlgHom_convMul,
-    BialgHom.toAlgHom_convOne, ofConv_toConv, ofConv_toConv, ← BialgHom.genericPoint_self,
-    ← BialgHom.genericPoint_self, genericPoint_oppositeCocharacter_mul_genericPoint]
+  apply BialgHom.convToAlgHom_injective
+  simp only [map_mul, map_one, BialgHom.convToAlgHom_apply, ← BialgHom.genericPoint_self,
+    genericPoint_oppositeCocharacter_mul_genericPoint]
 
 /-- For a cocommutative bialgebra, the powers of a cocharacter are its powers for the convolution
 product. -/
@@ -626,13 +639,9 @@ product. -/
 theorem _root_.BialgHom.toConv_powCocharacter [Coalgebra.IsCocomm R H]
     (l : H →ₐc[R] LaurentPolynomial R) (n : ℕ) :
     toConv (l.powCocharacter n) = toConv l ^ n := by
-  have h (m : WithConv (H →ₐc[R] LaurentPolynomial R)) :
-      toConv m.ofConv.toAlgHom = genericPoint R m.ofConv := m.ofConv.genericPoint_self.symm
-  apply WithConv.ofConv_injective
-  apply genericPoint_injective
-  rw [← h (toConv l ^ n), BialgHom.toAlgHom_convPow, h, ofConv_toConv, ofConv_toConv,
-    genericPoint_eq_pointsHom, genericPoint_eq_pointsHom, BialgHom.pointsHom_powCocharacter,
-    zpow_natCast, map_pow]
+  apply BialgHom.convToAlgHom_injective
+  simp only [map_pow, BialgHom.convToAlgHom_apply, ← BialgHom.genericPoint_self,
+    genericPoint_eq_pointsHom, BialgHom.pointsHom_powCocharacter, zpow_natCast]
 
 end Bialgebra
 
