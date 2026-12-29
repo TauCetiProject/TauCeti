@@ -54,10 +54,13 @@ the linearity of `T` is a structure over `p`.
 ## Main results
 
 * `TauCeti.PowerRepAction.RepLinear.isExtension_iff`: existence and uniqueness of the extension.
+* `TauCeti.PowerRepAction.RepLinear.creation_map` and
+  `TauCeti.PowerRepAction.RepLinear.annihilation_map`: the creation and annihilation maps of a
+  `G`-equivariant map are values of the functor of one leg. So they are fixed by the constant
+  tuples, and `TauCeti.PowerRepAction.RepLinear.excursion_mul_const` and
+  `TauCeti.PowerRepAction.RepLinear.excursion_const_mul` follow.
 * `TauCeti.PowerRepAction.RepLinear.excursionOperator_tensorUnit`: the operator of the unit datum is
   the identity.
-* `TauCeti.PowerRepAction.RepLinear.excursion_repPullbackProjective`: pulling back a representation
-  along a map of finite types reindexes the tuple in its excursion operator.
 * `TauCeti.PowerRepAction.RepLinear.excursion_repInflateProjective`: for a representation of `Q^I`,
   the operator is the scalar `β (γ • α 1)`.
 
@@ -328,6 +331,46 @@ theorem map_comp_annihilation {V V' : PowerRep R H I} (g : V ⟶ V')
     underlyingIso_inv_naturality]
   simp only [Category.assoc]
 
+/-- The creation map of a `G`-equivariant map `j` is the value of the functor of one leg at `j`,
+between the unit map and the comparison with the functor for `I`. -/
+theorem creation_map (V : PowerRep R H I) (j : 𝟙_ _ ⟶ (PowerRep.diagonal R H I).obj V) :
+    L.creation h hp V (ε (repRestrictProjective n) ≫ (repRestrictProjective n).map j) =
+      (ε (T.functor Unit) ≫ (T.functor Unit).map j).hom ≫ (T.diagonalIso V).hom := by
+  rw [creation_apply, Functor.Monoidal.η_ε_assoc, extension_map, Action.comp_forget_ε,
+    Action.comp_hom]
+  -- `Functor.comp_map` and `Action.forget_map` give the value of `T.underlying Unit` at `j`.
+  rfl
+
+/-- The annihilation map of a `G`-equivariant map `j` is the value of the functor of one leg at `j`,
+between the comparison with the functor for `I` and the counit map. -/
+theorem annihilation_map (V : PowerRep R H I) (j : (PowerRep.diagonal R H I).obj V ⟶ 𝟙_ _) :
+    L.annihilation h hp V ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) =
+      (T.diagonalIso V).inv ≫ ((T.functor Unit).map j ≫ η (T.functor Unit)).hom := by
+  rw [annihilation_apply, Category.assoc, Functor.Monoidal.η_ε, Category.comp_id, extension_map,
+    Action.comp_hom, Action.comp_forget_η]
+  -- `Functor.comp_map` and `Action.forget_map` give the value of `T.underlying Unit` at `j`.
+  rfl
+
+/-- The creation map of a `G`-equivariant map is fixed by the constant tuples: the elements of `Γ`
+that act on all legs at once. For a map that is only `N`-equivariant this fails in general. -/
+@[reassoc]
+theorem creation_map_comp_ρ_const (V : PowerRep R H I)
+    (j : 𝟙_ _ ⟶ (PowerRep.diagonal R H I).obj V) (γ : Γ) :
+    L.creation h hp V (ε (repRestrictProjective n) ≫ (repRestrictProjective n).map j) ≫
+        (((T.functor I).obj V).ρ fun _ ↦ γ).asHom =
+      L.creation h hp V (ε (repRestrictProjective n) ≫ (repRestrictProjective n).map j) := by
+  rw [creation_map, Category.assoc, ← T.ρ_const_comp_diagonalIso_hom,
+    Action.tensorUnit_hom_comp_ρ_assoc]
+
+/-- The annihilation map of a `G`-equivariant map is fixed by the constant tuples. -/
+@[reassoc]
+theorem ρ_const_comp_annihilation_map (V : PowerRep R H I)
+    (j : (PowerRep.diagonal R H I).obj V ⟶ 𝟙_ _) (γ : Γ) :
+    (((T.functor I).obj V).ρ fun _ ↦ γ).asHom ≫
+        L.annihilation h hp V ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) =
+      L.annihilation h hp V ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) := by
+  rw [annihilation_map, T.ρ_const_comp_diagonalIso_inv_assoc, Action.ρ_comp_tensorUnit_hom]
+
 /-- The creation map of `α`, followed by the annihilation map of `β`, is the value of the extension
 at `α ≫ β`. -/
 theorem creation_comp_annihilation (V : PowerRep R H I)
@@ -374,8 +417,7 @@ theorem asHom_excursion (V : PowerRep R H I) (γ : I → Γ)
 /-- For a map of finite types `f : I → J`, the excursion operator of the pullback of `V` at
 `γ : J → Γ` equals the operator of `V` at `γ ∘ f`. The two invariant maps are transported by
 the comparison of the restrictions to the diagonal. -/
--- Use this with `rw`: `Functor.comp_obj` simplifies the implicit domain of the bilinear
--- map `excursion` before a simp rule for this expression could apply.
+@[simp↓]
 theorem excursion_repPullbackProjective {J : Type} [Finite J] (f : I → J) (V : PowerRep R H I)
     (γ : J → Γ) (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
@@ -397,8 +439,7 @@ theorem excursion_repPullbackProjective {J : Type} [Finite J] (f : I → J) (V :
   simp only [Category.assoc, ← reassoc_of% (T.diagonalρ_apply_asHom _ _)]
   -- The objects of `diagonalρ` use the projection `V` of an action. Those of `extension`
   -- use `underlying`. The two unfold to the same objects, but `rw` does not match them.
-  erw [reassoc_of% hpull, ← Functor.map_comp_assoc, Iso.inv_hom_id_app,
-    (T.underlying Unit).map_id, Category.id_comp]
+  erw [reassoc_of% hpull, Iso.inv_hom_id_app_map_assoc]
 
 /-- A morphism `g : V ⟶ V'` of representations moves from `α` to `β`: the operator of `V'` at the
 image of `α` and at `β` is the operator of `V` at `α` and at the pullback of `β`. -/
@@ -412,6 +453,31 @@ theorem excursion_comp_map {V V' : PowerRep R H I} (g : V ⟶ V') (γ : I → Γ
   -- By `Functor.comp_map` and `Action.forget_map`, `(T.underlying I).map g` is the underlying
   -- morphism of `(T.functor I).map g`. The lemma is stated for this underlying morphism.
   exact Action.coefficient_comp_hom_left ((T.functor I).map g) _ _ γ
+
+/-- If `α` is `G`-equivariant, then the excursion operator does not change when the tuple is
+multiplied on the right by a constant tuple. -/
+theorem excursion_mul_const (V : PowerRep R H I) (γ : I → Γ) (δ : Γ)
+    (j : 𝟙_ _ ⟶ (PowerRep.diagonal R H I).obj V)
+    (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
+    L.excursion h hp V (γ * fun _ ↦ δ)
+        (ε (repRestrictProjective n) ≫ (repRestrictProjective n).map j) β =
+      L.excursion h hp V γ (ε (repRestrictProjective n) ≫ (repRestrictProjective n).map j) β := by
+  apply End.ext
+  rw [asHom_excursion, asHom_excursion]
+  exact Action.coefficient_mul_right _ _ (L.creation_map_comp_ρ_const h hp V j δ) γ
+
+/-- If `β` is `G`-equivariant, then the excursion operator does not change when the tuple is
+multiplied on the left by a constant tuple. -/
+theorem excursion_const_mul (V : PowerRep R H I) (γ : I → Γ) (δ : Γ)
+    (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
+    (j : (PowerRep.diagonal R H I).obj V ⟶ 𝟙_ _) :
+    L.excursion h hp V ((fun _ ↦ δ) * γ) α
+        ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) =
+      L.excursion h hp V γ α
+        ((repRestrictProjective n).map j ≫ η (repRestrictProjective n)) := by
+  apply End.ext
+  rw [asHom_excursion, asHom_excursion]
+  exact Action.coefficient_mul_left _ _ (L.ρ_const_comp_annihilation_map h hp V j δ) γ
 
 private theorem creation_comp_annihilation_of_comp_eq_smul (V : PowerRep R H I)
     {α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V}

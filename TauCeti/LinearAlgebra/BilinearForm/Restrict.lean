@@ -42,6 +42,12 @@ namespace LinearMap.BilinForm
 
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
+/-- Transposing a bilinear form commutes with restriction to a submodule. -/
+theorem flip_restrict (B : LinearMap.BilinForm R M) (W : Submodule R M) :
+    (B.restrict W).flip = B.flip.restrict W := by
+  ext x y
+  simp [restrict_apply]
+
 /-- The restriction of an alternating bilinear form to a submodule is alternating. -/
 theorem IsAlt.restrict {B : LinearMap.BilinForm R M} (hB : B.IsAlt) (p : Submodule R M) :
     (B.restrict p).IsAlt :=
