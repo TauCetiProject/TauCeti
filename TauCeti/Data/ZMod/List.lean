@@ -35,7 +35,8 @@ def zmodFunEquivList (α : Type*) (n : ℕ) [NeZero n] :
   exact List.Vector.toList_ofFn _
 
 /-- Recover a function value by indexing the list at the residue representative. -/
-@[simp] theorem zmodFunEquivList_symm_apply (l : {l : List α // l.length = n}) (x : ZMod n) :
+@[simp] theorem _root_.Subtype.zmodFunEquivList_symm_apply
+    (l : {l : List α // l.length = n}) (x : ZMod n) :
     (zmodFunEquivList α n).symm l x = l.val[x.val]'(x.val_lt.trans_eq l.property.symm) := by
   obtain ⟨F, rfl⟩ := (zmodFunEquivList α n).surjective l
   simp

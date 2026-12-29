@@ -20,7 +20,7 @@ import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount
 # Counting necklaces by Burnside's lemma
 
 A necklace of `n` beads with colours in `α` is a list of length `n` up to rotation, an element of
-Mathlib's `Cycle α` of length `n`. The number of necklaces over an alphabet of `k` letters is
+Mathlib's `Cycle α` of length `n`. For `n ≥ 1`, the number of necklaces over `k` colours is
 `(1 / n) ∑_{d ∣ n} φ(d) k ^ (n / d)`, stated here without the division
 (`TauCeti.card_cycle_length_mul`). The necklaces need not be primitive; the primitive ones
 correspond to the Lyndon words of `TauCeti.Combinatorics.Words.Necklace`.
@@ -90,14 +90,10 @@ def orbitRelQuotientEquivCycle (α : Type*) (n : ℕ) [NeZero n] :
 
 /-- The cycle of a list `l` of length `n` corresponds to the class of the function on `ZMod n` whose
 value at `x` is the entry of `l` at the least nonnegative representative of `x`. -/
-theorem orbitRelQuotientEquivCycle_symm_coe (l : List α) (hl : l.length = n) :
+theorem _root_.List.orbitRelQuotientEquivCycle_symm_coe (l : List α) (hl : l.length = n) :
     (orbitRelQuotientEquivCycle α n).symm ⟨(l : Cycle α), hl⟩ =
-      Quotient.mk _ fun x : ZMod n ↦ l[x.val]'(hl ▸ x.val_lt) := by
-  rw [Equiv.symm_apply_eq]
-  refine Subtype.ext ?_
-  rw [coe_orbitRelQuotientEquivCycle_mk]
-  refine congrArg _ (List.ext_getElem (by simp [hl]) fun i hi _ ↦ ?_)
-  simp [Nat.mod_eq_of_lt (hi.trans_eq hl)]
+      Quotient.mk _ fun x : ZMod n ↦ l[x.val]'(hl ▸ x.val_lt) :=
+  congrArg (Quotient.mk _) (funext (Subtype.zmodFunEquivList_symm_apply (n := n) ⟨l, hl⟩))
 
 /-- The count of necklaces, summed over the rotations. -/
 private theorem card_cycle_length_mul_eq_sum_addOrderOf :
