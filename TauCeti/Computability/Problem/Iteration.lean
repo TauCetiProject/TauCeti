@@ -1,0 +1,252 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Computability.Problem.Reducibility
+
+/-!
+# Adaptive multi-application computable reducibility
+
+An adaptive reduction from a problem `P` to `m` applications of a problem `Q` starts with a
+`P`-instance `X`, computes a first `Q`-instance `X₁` from `X`, receives an arbitrary solution `Y₁`
+to `X₁`, computes a second `Q`-instance `X₂` from `X ⊕ Y₁`, and continues for `m` queries before
+computing a `P`-solution to `X` from the accumulated oracle `X ⊕ Y₁ ⊕ ⋯ ⊕ Yₘ`.
+
+This file defines the recursive target predicate `ComputesInApps Q m A T`, asserting that `m`
+adaptive queries to `Q` starting from oracle `A` suffice to compute some member of `T`, and the
+resulting relation `ComputableReducibleIter m P Q` (`∀ X ∈ P.instances, ComputesInApps Q m X
+(P.solutions X)`). It establishes monotonicity in the oracle, target set, and right-hand problem;
+sequential composition (`ComputesInApps.bind` and `ComputableReducibleIter.trans` with `m * n`
+queries); padding when `Q` has a computable instance; exact identifications at `m = 0`
+(`AdmitsComputableSolutions`, equivalently `P ≤_c Problem.id`) and `m = 1` (`P ≤_c Q`); and the
+implication to `ω`-model reducibility `P ≤_ω Q`.
+
+## Main definitions
+
+* `TauCeti.ReverseMathematics.ComputesInApps`: `m` adaptive calls to `Q` from oracle `A` compute
+  some set in `T`.
+* `TauCeti.ReverseMathematics.ComputableReducibleIter`: `P` is computably reducible to `m`
+  adaptive applications of `Q`.
+
+## Main results
+
+* `TauCeti.ReverseMathematics.ComputesInApps.of_turingReducible`,
+  `TauCeti.ReverseMathematics.ComputesInApps.mono_target`,
+  `TauCeti.ReverseMathematics.ComputesInApps.mono_problem`: monotonicity laws.
+* `TauCeti.ReverseMathematics.ComputesInApps.bind`: sequential composition of adaptive queries.
+* `TauCeti.ReverseMathematics.ComputableReducibleIter.trans`: composing an `m`-call reduction with
+  an `n`-call reduction yields an `m * n`-call reduction.
+* `TauCeti.ReverseMathematics.computableReducibleIter_zero_iff`,
+  `TauCeti.ReverseMathematics.computableReducibleIter_one_iff`: characterizations for `0` and `1`
+  applications.
+* `TauCeti.ReverseMathematics.ComputableReducibleIter.omegaModelReducible`: every finite-call
+  adaptive computable reduction implies `ω`-model reducibility.
+
+## References
+
+* D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
+  Theory and Applications of Computability, Springer, 2022, Section 4.5.
+-/
+
+public section
+
+open TauCeti.SecondOrderArithmetic
+
+namespace TauCeti.ReverseMathematics
+
+/-! ### Adaptive multi-application computability -/
+
+/-- `ComputesInApps Q m A T` holds when `m` adaptive queries to the problem `Q`, starting from the
+oracle `A`, suffice to compute some set in `T`. -/
+def ComputesInApps (Q : Problem) : ℕ → Set ℕ → Set (Set ℕ) → Prop
+  | 0, A, T => ∃ Y ∈ T, TuringReducible Y.oracle A.oracle
+  | m + 1, A, T =>
+    ∃ X' ∈ Q.instances, TuringReducible X'.oracle A.oracle ∧
+      ∀ Y' ∈ Q.solutions X', ComputesInApps Q m (A.join Y') T
+
+@[simp]
+theorem computesInApps_zero {Q : Problem} {A : Set ℕ} {T : Set (Set ℕ)} :
+    ComputesInApps Q 0 A T ↔ ∃ Y ∈ T, TuringReducible Y.oracle A.oracle :=
+  Iff.rfl
+
+@[simp]
+theorem computesInApps_succ {Q : Problem} {m : ℕ} {A : Set ℕ} {T : Set (Set ℕ)} :
+    ComputesInApps Q (m + 1) A T ↔
+      ∃ X' ∈ Q.instances, TuringReducible X'.oracle A.oracle ∧
+        ∀ Y' ∈ Q.solutions X', ComputesInApps Q m (A.join Y') T :=
+  Iff.rfl
+
+/-- Increasing the starting oracle preserves `ComputesInApps`. -/
+theorem ComputesInApps.of_turingReducible {Q : Problem} {m : ℕ} {A B : Set ℕ} {T : Set (Set ℕ)}
+    (hAB : TuringReducible A.oracle B.oracle) (h : ComputesInApps Q m A T) :
+    ComputesInApps Q m B T := by
+  induction m generalizing A B with
+  | zero =>
+    obtain ⟨Y, hY, hYA⟩ := h
+    exact ⟨Y, hY, hYA.trans hAB⟩
+  | succ m ih =>
+    obtain ⟨X', hX', hX'A, hcont⟩ := h
+    refine ⟨X', hX', hX'A.trans hAB, fun Y' hY' => ih ?_ (hcont Y' hY')⟩
+    exact Set.join_turingReducible (hAB.trans Set.turingReducible_join_left)
+      Set.turingReducible_join_right
+
+/-- Enlarging the target collection preserves `ComputesInApps`. -/
+theorem ComputesInApps.mono_target {Q : Problem} {m : ℕ} {A : Set ℕ} {S T : Set (Set ℕ)}
+    (hST : S ⊆ T) (h : ComputesInApps Q m A S) : ComputesInApps Q m A T := by
+  induction m generalizing A with
+  | zero =>
+    obtain ⟨Y, hY, hYA⟩ := h
+    exact ⟨Y, hST hY, hYA⟩
+  | succ m ih =>
+    obtain ⟨X', hX', hX'A, hcont⟩ := h
+    exact ⟨X', hX', hX'A, fun Y' hY' => ih (hcont Y' hY')⟩
+
+/-- Replacing `Q` by a computably stronger problem preserves `ComputesInApps`. -/
+theorem ComputesInApps.mono_problem {Q R : Problem} {m : ℕ} {A : Set ℕ} {T : Set (Set ℕ)}
+    (hQR : Q ≤_c R) (h : ComputesInApps Q m A T) : ComputesInApps R m A T := by
+  induction m generalizing A with
+  | zero => exact h
+  | succ m ih =>
+    obtain ⟨X', hX', hX'A, hcont⟩ := h
+    obtain ⟨X'', hX'', hX''A, hback⟩ := hQR.exists_instance_of_turingReducible hX' hX'A
+    refine ⟨X'', hX'', hX''A, fun Y'' hY'' => ?_⟩
+    obtain ⟨Y', hY', hred⟩ := hback Y'' hY''
+    refine (ih (hcont Y' hY')).of_turingReducible ?_
+    have hswap : TuringReducible (Y''.join A).oracle (A.join Y'').oracle :=
+      Set.join_turingReducible Set.turingReducible_join_right Set.turingReducible_join_left
+    exact Set.join_turingReducible Set.turingReducible_join_left
+      (Set.turingReducible_join_left.trans (hred.trans hswap))
+
+/-- Sequential composition of adaptive queries: computing a member of `S` in `m` calls and then
+continuing from `A ⊕ Y` to compute a member of `T` in `n` calls takes `m + n` calls. -/
+theorem ComputesInApps.bind {Q : Problem} {m n : ℕ} {A : Set ℕ} {S T : Set (Set ℕ)}
+    (hm : ComputesInApps Q m A S) (hn : ∀ Y ∈ S, ComputesInApps Q n (A.join Y) T) :
+    ComputesInApps Q (m + n) A T := by
+  induction m generalizing A with
+  | zero =>
+    obtain ⟨Y, hY, hYA⟩ := hm
+    rw [Nat.zero_add]
+    exact (hn Y hY).of_turingReducible (Set.join_turingReducible (TuringReducible.refl _) hYA)
+  | succ m ih =>
+    rw [Nat.succ_add]
+    obtain ⟨X', hX', hX'A, hcont⟩ := hm
+    refine ⟨X', hX', hX'A, fun Y' hY' => ih (hcont Y' hY') fun Y hY => ?_⟩
+    refine (hn Y hY).of_turingReducible ?_
+    exact Set.join_turingReducible
+      (Set.turingReducible_join_left.trans Set.turingReducible_join_left)
+      Set.turingReducible_join_right
+
+/-- Any `A`-computable instance of `Q` allows padding a query count from `m` to `m + 1`. -/
+theorem ComputesInApps.succ_of_exists_instance {Q : Problem} {m : ℕ} {A X₀ : Set ℕ}
+    {T : Set (Set ℕ)} (h : ComputesInApps Q m A T) (hX₀ : X₀ ∈ Q.instances)
+    (hX₀A : TuringReducible X₀.oracle A.oracle) : ComputesInApps Q (m + 1) A T :=
+  ⟨X₀, hX₀, hX₀A, fun _ _ => h.of_turingReducible Set.turingReducible_join_left⟩
+
+/-- A Turing ideal modelling `Q` and containing `A` contains a member of `T` whenever
+`ComputesInApps Q m A T`. -/
+theorem ComputesInApps.exists_mem_of_modelsProblem {Q : Problem} {m : ℕ} {A : Set ℕ}
+    {T S : Set (Set ℕ)} (h : ComputesInApps Q m A T) (hS : IsTuringIdeal S)
+    (hQ : ModelsProblem S Q) (hAS : A ∈ S) : ∃ Y ∈ T, Y ∈ S := by
+  induction m generalizing A with
+  | zero =>
+    obtain ⟨Y, hY, hYA⟩ := h
+    exact ⟨Y, hY, hS.mem_of_turingReducible hAS hYA⟩
+  | succ m ih =>
+    obtain ⟨X', hX', hX'A, hcont⟩ := h
+    obtain ⟨Y', hY', hY'S⟩ :=
+      modelsProblem_iff.1 hQ X' hX' (hS.mem_of_turingReducible hAS hX'A)
+    exact ih (hcont Y' hY') (hS.join_mem hAS hY'S)
+
+/-! ### `m`-application adaptive computable reducibility -/
+
+/-- `P` is **computably reducible to `m` adaptive applications of `Q`** when every `P`-instance
+`X` computes a `P`-solution to `X` using `m` adaptive queries to `Q`. -/
+def ComputableReducibleIter (m : ℕ) (P Q : Problem) : Prop :=
+  ∀ X ∈ P.instances, ComputesInApps Q m X (P.solutions X)
+
+theorem computableReducibleIter_iff {m : ℕ} {P Q : Problem} :
+    ComputableReducibleIter m P Q ↔
+      ∀ X ∈ P.instances, ComputesInApps Q m X (P.solutions X) :=
+  Iff.rfl
+
+/-- Zero-application reducibility is admitting computable solutions. -/
+@[simp]
+theorem computableReducibleIter_zero_iff {P Q : Problem} :
+    ComputableReducibleIter 0 P Q ↔ P.AdmitsComputableSolutions := by
+  rw [computableReducibleIter_iff, Problem.admitsComputableSolutions_iff]
+  rfl
+
+/-- Zero-application reducibility is computable reducibility to `Problem.id`. -/
+theorem computableReducibleIter_zero_iff_computableReducible_id {P Q : Problem} :
+    ComputableReducibleIter 0 P Q ↔ P ≤_c Problem.id :=
+  computableReducibleIter_zero_iff.trans admitsComputableSolutions_iff_computableReducible_id
+
+/-- One-application adaptive computable reducibility is computable reducibility `≤_c`. -/
+@[simp]
+theorem computableReducibleIter_one_iff {P Q : Problem} :
+    ComputableReducibleIter 1 P Q ↔ P ≤_c Q := by
+  rw [computableReducibleIter_iff, computableReducible_iff]
+  exact forall₂_congr fun _ _ => exists_congr fun _ => and_congr_right fun _ =>
+    and_congr_right fun _ => forall₂_congr fun _ _ => computesInApps_zero
+
+/-- Pre-composing an `m`-application reduction with a computable reduction preserves the query
+bound. -/
+theorem ComputableReducibleIter.of_computableReducible_left {m : ℕ} {P Q R : Problem}
+    (hPQ : P ≤_c Q) (hQR : ComputableReducibleIter m Q R) :
+    ComputableReducibleIter m P R := by
+  intro X hX
+  obtain ⟨X', hX', hX'X, hback⟩ := computableReducible_iff.1 hPQ X hX
+  have hQ : ComputesInApps R m X (Q.solutions X') :=
+    (hQR X' hX').of_turingReducible hX'X
+  have h := hQ.bind (n := 0) fun Y' hY' => computesInApps_zero.2 (hback Y' hY')
+  simpa using h
+
+/-- Post-composing an `m`-application reduction with a computable reduction preserves the query
+bound. -/
+theorem ComputableReducibleIter.of_computableReducible_right {m : ℕ} {P Q R : Problem}
+    (hPQ : ComputableReducibleIter m P Q) (hQR : Q ≤_c R) :
+    ComputableReducibleIter m P R :=
+  fun X hX => (hPQ X hX).mono_problem hQR
+
+/-- Replacing each query of an `m`-call reduction to `Q` by an `n`-call reduction to `R` yields
+an `m * n`-call reduction to `R`. -/
+theorem ComputableReducibleIter.trans {m n : ℕ} {P Q R : Problem}
+    (hPQ : ComputableReducibleIter m P Q) (hQR : ComputableReducibleIter n Q R) :
+    ComputableReducibleIter (m * n) P R := by
+  have hstep : ∀ (k : ℕ) (A : Set ℕ) (T : Set (Set ℕ)),
+      ComputesInApps Q k A T → ComputesInApps R (k * n) A T := by
+    intro k
+    induction k with
+    | zero => intro A T h; simpa using h
+    | succ k ih =>
+      intro A T ⟨X', hX', hX'A, hcont⟩
+      have hQ : ComputesInApps R n A (Q.solutions X') :=
+        (hQR X' hX').of_turingReducible hX'A
+      have hbind := hQ.bind fun Y' hY' => ih (A.join Y') T (hcont Y' hY')
+      rwa [Nat.succ_mul, Nat.add_comm]
+  exact fun X hX => hstep m X (P.solutions X) (hPQ X hX)
+
+/-- If `Q` has a computable instance, query counts may be weakened upward. -/
+theorem ComputableReducibleIter.of_le {m n : ℕ} {P Q : Problem}
+    (h : ComputableReducibleIter m P Q) (hmn : m ≤ n) {X₀ : Set ℕ}
+    (hX₀ : X₀ ∈ Q.instances) (hX₀c : ComputablePred (· ∈ X₀)) :
+    ComputableReducibleIter n P Q := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  clear hmn
+  induction k with
+  | zero => simpa using h
+  | succ k ih =>
+    intro X hX
+    exact (ih X hX).succ_of_exists_instance hX₀
+      (((Set.turingReducible_empty_iff X₀).2 hX₀c).trans (Set.empty_turingReducible X.oracle))
+
+/-- Every finite-application adaptive computable reduction implies `ω`-model reducibility. -/
+theorem ComputableReducibleIter.omegaModelReducible {m : ℕ} {P Q : Problem}
+    (h : ComputableReducibleIter m P Q) : P ≤_ω Q :=
+  omegaModelReducible_iff.2 fun _ hS hQ =>
+    modelsProblem_iff.2 fun X hX hXS => (h X hX).exists_mem_of_modelsProblem hS hQ hXS
+
+end TauCeti.ReverseMathematics
