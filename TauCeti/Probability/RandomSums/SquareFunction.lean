@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Iterated
-import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 
 /-!
 # Square functions of random sums
@@ -97,14 +97,6 @@ theorem squareFunctionNorm_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) 
   ext t
   rw [e.sum_comp fun i ↦ ‖f i t‖ ^ 2]
 
-/-- The random sum `(ω, t) ↦ ∑ᵢ ξᵢ(ω) fᵢ(t)` is jointly almost everywhere strongly measurable. -/
-private theorem aestronglyMeasurable_sum_smul
-    (hξ : ∀ i, AEStronglyMeasurable (ξ i) P) (hf : ∀ i, AEStronglyMeasurable (f i) μ) :
-    AEStronglyMeasurable (fun z : Ω × A ↦ ∑ i, ξ i z.1 • f i z.2) (P.prod μ) :=
-  Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-    ((hξ i).comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_fst).smul
-      ((hf i).comp_quasiMeasurePreserving Measure.quasiMeasurePreserving_snd)
-
 /-- **Lower square function estimate.** If the random sums `∑ᵢ ξᵢ cᵢ` dominate the Euclidean norm
 of their coefficients in `L^{min p s}(P)` with constant `a`, then the square function of `f` in
 `Lˢ(μ)` is at most `a` times the `Lᵖ(P)` norm of `ω ↦ ‖∑ᵢ ξᵢ(ω) fᵢ‖_{Lˢ(μ)}`. -/
@@ -114,7 +106,7 @@ theorem squareFunctionNorm_le_mul_eLpNorm_eLpNorm_sum_smul [IsProbabilityMeasure
       a * eLpNorm (fun ω ↦ ∑ i, ξ i ω • c i) (min p s) P) :
     squareFunctionNorm μ s f ≤
       a * eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, ξ i ω • f i t) s μ) p P := by
-  have hG := aestronglyMeasurable_sum_smul hξ hf
+  have hG := aestronglyMeasurable_sum_smul_prod ξ f hξ hf
   calc squareFunctionNorm μ s f
       ≤ eLpNorm (fun t ↦ a * eLpNorm (fun ω ↦ ∑ i, ξ i ω • f i t) (min p s) P) s μ := by
         refine eLpNorm_mono_eNorm (by fun_prop) fun t ↦ ?_
@@ -138,7 +130,7 @@ theorem eLpNorm_eLpNorm_sum_smul_le_mul_squareFunctionNorm [IsProbabilityMeasure
       b * ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2)) :
     eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, ξ i ω • f i t) s μ) p P ≤
       b * squareFunctionNorm μ s f := by
-  have hG := aestronglyMeasurable_sum_smul hξ hf
+  have hG := aestronglyMeasurable_sum_smul_prod ξ f hξ hf
   have hG' : AEStronglyMeasurable (fun z : A × Ω ↦ ∑ i, ξ i z.2 • f i z.1) (μ.prod P) :=
     hG.prod_swap
   calc eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, ξ i ω • f i t) s μ) p P
@@ -157,38 +149,6 @@ theorem eLpNorm_eLpNorm_sum_smul_le_mul_squareFunctionNorm [IsProbabilityMeasure
 
 section Lp
 
-/-- Both sides of the square function estimates for finitely many `xᵢ ∈ Lˢ(μ; E)`, `s < ∞`, are
-unchanged when `μ` is replaced by its restriction to a set on which it is σ-finite and outside
-which all `xᵢ` vanish; there the random sum is measured by the mixed norm of its pointwise
-representative. -/
-private theorem exists_sigmaFinite_restrict_eq [Fact (1 ≤ s)] (hs : s ≠ ∞)
-    (hξ : ∀ i, AEStronglyMeasurable (ξ i) P) (x : ι → Lp E s μ) :
-    ∃ S, SigmaFinite (μ.restrict S) ∧
-      squareFunctionNorm (μ.restrict S) s (fun i ↦ x i) = squareFunctionNorm μ s (fun i ↦ x i) ∧
-      eLpNorm (fun ω ↦ ∑ i, ξ i ω • x i) p P =
-        eLpNorm (fun ω ↦ eLpNorm (fun t ↦ ∑ i, ξ i ω • x i t) s (μ.restrict S)) p P := by
-  -- The finite sum of the norms lies in `Lˢ(μ)`, so it vanishes outside a σ-finite set `S`.
-  have hg : MemLp (fun t ↦ ∑ i, ‖x i t‖) s μ :=
-    memLp_finsetSum _ fun i _ ↦ (Lp.memLp (x i)).norm
-  obtain ⟨S, hS, hzero, hσ⟩ := (MemLp.aefinStronglyMeasurable hg hs).exists_set_sigmaFinite
-  have hx : ∀ᵐ t ∂μ, t ∉ S → ∀ i, x i t = 0 := by
-    filter_upwards [(ae_restrict_iff' hS.compl).1 hzero] with t ht htS i
-    exact norm_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ norm_nonneg _).1 (ht htS) i
-      (Finset.mem_univ i))
-  refine ⟨S, hσ, ?_, ?_⟩
-  · simp only [squareFunctionNorm_def]
-    refine eLpNorm_restrict_eq_of_ae_compl_eq_zero ?_
-    filter_upwards [hx] with t ht htS
-    simp [ht htS]
-  · have hm : AEStronglyMeasurable (fun ω ↦ ∑ i, ξ i ω • x i) P :=
-      Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hξ i).smul_const (x i)
-    rw [← eLpNorm_eNorm _ hm]
-    congr 1
-    ext ω
-    rw [Lp.eNorm_sum_smul_eq_eLpNorm, eLpNorm_restrict_eq_of_ae_compl_eq_zero]
-    filter_upwards [hx] with t ht htS
-    simp [ht htS]
-
 /-- **Lower square function estimate in the Bochner space `Lˢ(μ; E)`.** For `1 ≤ s < ∞` and an
 arbitrary measure `μ`, if the random sums `∑ᵢ ξᵢ cᵢ` dominate the Euclidean norm of their
 coefficients in `L^{min p s}(P)` with constant `a`, then the square function of finitely many
@@ -198,10 +158,11 @@ theorem squareFunctionNorm_le_mul_eLpNorm_sum_smul [Fact (1 ≤ s)] [IsProbabili
     (ha : ∀ c : ι → E, ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2) ≤
       a * eLpNorm (fun ω ↦ ∑ i, ξ i ω • c i) (min p s) P) (x : ι → Lp E s μ) :
     squareFunctionNorm μ s (fun i ↦ x i) ≤ a * eLpNorm (fun ω ↦ ∑ i, ξ i ω • x i) p P := by
-  obtain ⟨S, hσ, hsq, hsum⟩ := exists_sigmaFinite_restrict_eq hs hξ x
-  rw [hsum, ← hsq]
-  exact squareFunctionNorm_le_mul_eLpNorm_eLpNorm_sum_smul hξ
-    (fun i ↦ (Lp.aestronglyMeasurable (x i)).restrict) ha
+  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s (Lp.aestronglyMeasurable_sqrt_sum_sq x)
+    (.of_forall fun t ↦ ?_)).trans
+      (mul_le_mul_right (eLpNorm_finsetSum_smul_Lp_mem_Icc Finset.univ (fun i _ ↦ hξ i) hs x).1 a)
+  rw [Real.eNorm_of_nonneg (Real.sqrt_nonneg _), eNorm_eq_self]
+  exact ha fun i ↦ x i t
 
 /-- **Upper square function estimate in the Bochner space `Lˢ(μ; E)`.** For `1 ≤ s < ∞` and an
 arbitrary measure `μ`, if the random sums `∑ᵢ ξᵢ cᵢ` are dominated in `L^{max p s}(P)` by `b`
@@ -212,10 +173,12 @@ theorem eLpNorm_sum_smul_le_mul_squareFunctionNorm [Fact (1 ≤ s)] [IsProbabili
     (hb : ∀ c : ι → E, eLpNorm (fun ω ↦ ∑ i, ξ i ω • c i) (max p s) P ≤
       b * ENNReal.ofReal √(∑ i, ‖c i‖ ^ 2)) (x : ι → Lp E s μ) :
     eLpNorm (fun ω ↦ ∑ i, ξ i ω • x i) p P ≤ b * squareFunctionNorm μ s (fun i ↦ x i) := by
-  obtain ⟨S, hσ, hsq, hsum⟩ := exists_sigmaFinite_restrict_eq hs hξ x
-  rw [hsum, ← hsq]
-  exact eLpNorm_eLpNorm_sum_smul_le_mul_squareFunctionNorm hξ
-    (fun i ↦ (Lp.aestronglyMeasurable (x i)).restrict) hb
+  have hG := aestronglyMeasurable_finsetSum_snd_smul_fst Finset.univ (fun i _ ↦ hξ i)
+    fun i _ ↦ Lp.aestronglyMeasurable (x i)
+  refine (eLpNorm_finsetSum_smul_Lp_mem_Icc Finset.univ (fun i _ ↦ hξ i) hs x).2.trans
+    (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' s hG.eLpNorm_prod_right (.of_forall fun t ↦ ?_))
+  rw [Real.eNorm_of_nonneg (Real.sqrt_nonneg _), eNorm_eq_self]
+  exact hb fun i ↦ x i t
 
 end Lp
 

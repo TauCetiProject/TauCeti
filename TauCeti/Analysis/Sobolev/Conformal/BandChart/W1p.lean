@@ -60,7 +60,10 @@ with the power `2 / p`.
   chart (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`), a case of the bound
   from any bound of that coefficient on any part of the strip
   (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le_of_norm_areaTransferCoeff_le`).
-  This is how `Lᵖ` norms on the ends of a surface are estimated from the strip.
+  This is how `Lᵖ` norms on the ends of a surface are estimated from the strip. In particular the
+  orthonormal jets of a family of maps tend to zero in `Lᵖ` on such a part when the jets read in
+  the chart do
+  (`TauCeti.ConformalBandChart.tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet`).
 * **Transfer of `W^{1,p}`.** For an essentially bounded `W^{1,p}` jet coefficient, the first-order
   operator of that coefficient followed by the isometry,
   `TauCeti.ConformalBandChart.areaTransfer`, sends the jet of every test section of the cylinder to
@@ -203,6 +206,14 @@ theorem coeFn_areaLpEquiv (hρ : IsWeight U ρ) (hp : p ≠ ∞)
     Φ.areaLpEquiv hρ hp h =ᵐ[areaMeasure U ρ]
       fun z ↦ (Φ.areaScale p ρ (Φ.bandCoord z))⁻¹ • h (Φ.bandCoord z) :=
   IsLpScale.coeFn_lpEquiv _ h
+
+include Φ in
+/-- `Lᵖ(U, ρ ds dt)` with values in a nontrivial space is nontrivial on a domain with a conformal
+band chart, for `1 ≤ p < ∞`: it is isometric to `Lᵖ` of the strip. -/
+theorem nontrivial_Lp_areaMeasure [Nontrivial W] (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
+    Nontrivial (Lp W p (areaMeasure U ρ)) :=
+  have := StripSobolev.nontrivial_Lp_stripMeasure (E := W) hp
+  (Φ.areaLpEquiv (W := W) hρ hp).injective.nontrivial
 
 end Lp
 
@@ -411,6 +422,30 @@ theorem eLpNorm_indicator_orthonormalJet_le (hρ : IsWeight U ρ) (hp : p ≠ �
     (fun ζ hζ ↦ Real.sqrt_pos.1
       (pos_of_mul_pos_right (one_pos.trans_le (hc ζ hζ).1) (Φ.scale_pos ζ).le))
     hfm hf
+
+/-- **Orthonormal jets tend to zero beyond a height when the jets read in the chart do.** Let `E` be
+a measurable set whose points read in the chart are those beyond the height `T`, where the chart
+lands in `U` and the conformal factor `r √ρ` read in the chart lies between `1` and `M`. If the maps
+`f_k` are eventually `C¹` on `U` and the jets of `f_k ∘ φ` beyond `T` tend to zero in `Lᵖ` of the
+strip, then for `1 ≤ p < ∞` the `Lᵖ(U, ρ ds dt)` norms on `E` of the orthonormal jets of `f_k` tend
+to zero. -/
+theorem tendsto_eLpNorm_indicator_orthonormalJet_of_tendsto_jet (hρ : IsWeight U ρ) (hp : p ≠ ∞)
+    {E : Set (ℝ × ℝ)} (hEm : MeasurableSet E) {T M : ℝ} (hE : ∀ ζ, Φ.chart ζ ∈ E ↔ T < ζ.1)
+    (hΦU : ∀ ζ : ℝ × ℝ, T < ζ.1 → Φ.chart ζ ∈ U)
+    (hc : ∀ ζ : ℝ × ℝ, T < ζ.1 →
+      1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) ∧ Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ M)
+    {ι : Type*} {l : Filter ι} {f : ι → ℝ × ℝ → V} (hfc : ∀ᶠ k in l, ContDiffOn ℝ 1 (f k) U)
+    (hlim : Tendsto (fun k ↦ eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator
+      (StripSobolev.jet (f k ∘ Φ.chart))) p StripSobolev.stripMeasure) l (𝓝 0)) :
+    Tendsto (fun k ↦ eLpNorm (E.indicator (orthonormalJet ρ (f k))) p (areaMeasure U ρ)) l
+      (𝓝 0) := by
+  have hM := ENNReal.Tendsto.const_mul hlim (Or.inr (ENNReal.ofReal_ne_top (r := M * (M + 2))))
+  rw [mul_zero] at hM
+  refine tendsto_nhds_bot_mono hM ?_
+  filter_upwards [hfc] with k hk
+  exact Φ.eLpNorm_indicator_orthonormalJet_le hρ hp hEm hE hc
+    (aestronglyMeasurable_orthonormalJet hρ hk) fun ζ hζ ↦
+      (hk.contDiffAt (hρ.isOpen.mem_nhds (hΦU ζ hζ))).differentiableAt one_ne_zero
 
 end ChartNorm
 

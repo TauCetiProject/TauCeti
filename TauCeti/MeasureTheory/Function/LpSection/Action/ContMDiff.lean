@@ -56,6 +56,7 @@ theorem IsContMDiff.continuous_lpSectionRepresentation_apply (h : Φ.IsContMDiff
     (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ) (hp : p ≠ ⊤) (f : LpSection 𝕜 F E p μ) :
     Continuous fun g ↦ Φ.lpSectionRepresentation hμ p g f :=
   Φ.continuous_lpSectionRepresentation_apply I hμ hp
-    (fun _ hs ↦ h.continuous_apply_section (contMDiff_inv_smul IG I n).continuous hs) f
+    (fun u ↦ h.continuous_apply_section (contMDiff_inv_smul IG I n).continuous
+      u.contMDiff.continuous) f
 
 end TauCeti.IsometricBundleAction

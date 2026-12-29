@@ -26,9 +26,9 @@ For separable `E`, against a pre-Brownian motion relative to the filtration, the
 integral is unique up to indistinguishability. For finite-dimensional `E` it has almost surely
 continuous paths.
 For an integrand with finite expected square energy it is square integrable and satisfies the
-isometry `E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`, in particular `E‖I_T‖² = E ∫_(0,T] ‖H‖²`. If moreover
-`W` has almost surely continuous paths, every predictable integrand whose paths almost surely have
-finite square energy on every finite horizon has a predictable integral.
+isometry `E⟪I_T, J_T⟫ = E ∫_(0,T] ⟪H, K⟫`, in particular `E‖I_T‖² = E ∫_(0,T] ‖H‖²`. Every
+predictable integrand whose paths almost surely have finite square energy on every finite horizon
+has a predictable integral; the paths of `W` need not be continuous.
 
 ## Main results
 
@@ -166,7 +166,7 @@ theorem _root_.OrthonormalBasis.isVectorItoIntegral_iff {ι : Type*} [Fintype ι
     IsVectorItoIntegral ℱ P W H I ↔
       ∀ k, IsItoIntegral ℱ P W (fun t ω ↦ ⟪b k, H t ω⟫_ℝ) (fun t ω ↦ ⟪b k, I t ω⟫_ℝ) := by
   refine ⟨fun h k ↦ h (b k), fun h v ↦ ?_⟩
-  have hs := IsItoIntegral.finsetSum Finset.univ fun k _ ↦ (h k).smul ⟪v, b k⟫_ℝ
+  have hs := Finset.univ.isItoIntegral_sum fun k _ ↦ (h k).smul ⟪v, b k⟫_ℝ
   have hexp (x : E) : ∑ k, ⟪v, b k⟫_ℝ * ⟪b k, x⟫_ℝ = ⟪v, x⟫_ℝ := b.sum_inner_mul_inner v x
   convert hs using 1 <;> funext t ω <;>
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hexp]
@@ -175,13 +175,12 @@ theorem _root_.OrthonormalBasis.isVectorItoIntegral_iff {ι : Type*} [Fintype ι
 in a finite orthonormal basis. -/
 private theorem exists_isVectorItoIntegral_of_coord {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℝ E) (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω)
     (hH : ∀ k, LocallyBrownianIntegrable ℱ P fun t ω ↦ ⟪b k, H t ω⟫_ℝ) :
     ∃ I : ℝ≥0 → Ω → E, IsVectorItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I := by
   -- Each coordinate has a strongly progressive continuous integral, hence a predictable version.
   have hk k : ∃ I : ℝ≥0 → Ω → ℝ,
       IsItoIntegral ℱ P W (fun t ω ↦ ⟪b k, H t ω⟫_ℝ) I ∧ IsStronglyPredictable ℱ I := by
-    obtain ⟨I, hI, hIp, -⟩ := (hH k).exists_isItoIntegral hW hWc
+    obtain ⟨I, hI, hIp, -⟩ := (hH k).exists_isItoIntegral hW
     obtain ⟨J, hJ, -, hJI⟩ :=
       hIp.stronglyAdapted.exists_isStronglyPredictable_indist_of_ae_continuous hI.ae_continuous
     exact ⟨J, hI.congr hJI.symm, hJ⟩
@@ -241,28 +240,27 @@ theorem IsVectorItoIntegral.memLp (hI : IsVectorItoIntegral ℱ P W H I)
   simp only [ContinuousLinearMap.toSpanSingleton_apply, b.sum_repr']
 
 /-- **Existence.** For finite-dimensional `E`, against a pre-Brownian motion relative to the
-filtration with almost surely continuous paths, a predictable `E`-valued integrand whose paths
-almost surely have finite square energy on every finite horizon has a predictable Itô integral. No
-usual conditions on the filtration are assumed. -/
+filtration, a predictable `E`-valued integrand whose paths almost surely have finite square energy
+on every finite horizon has a predictable Itô integral. Neither path continuity of `W` nor usual
+conditions on the filtration are assumed. -/
 theorem exists_isVectorItoIntegral (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) (hH : IsStronglyPredictable ℱ H)
+    (hH : IsStronglyPredictable ℱ H)
     (hH₂ : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, MemLp (fun t ↦ H t ω) 2 (timeMeasure T)) :
     ∃ I : ℝ≥0 → Ω → E, IsVectorItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I := by
-  exact exists_isVectorItoIntegral_of_coord (stdOrthonormalBasis ℝ E) hW hWc fun k ↦
+  exact exists_isVectorItoIntegral_of_coord (stdOrthonormalBasis ℝ E) hW fun k ↦
     IsStronglyPredictable.locallyBrownianIntegrable_of_ae_memLp_timeMeasure
       (hH.continuous_comp (continuous_const.inner continuous_id))
       (hH₂.mono fun ω hω T ↦ (hω T).const_inner _)
 
 /-- **Existence under finite expected energy.** For finite-dimensional `E`, against a pre-Brownian
-motion relative to the filtration with almost surely continuous paths, a predictable `E`-valued
-integrand with finite expected square energy on every finite horizon has a predictable Itô
-integral. -/
+motion relative to the filtration, a predictable `E`-valued integrand with finite expected square
+energy on every finite horizon has a predictable Itô integral. -/
 theorem exists_isVectorItoIntegral_of_memLp (hW : IsFilteredPreBrownianReal ℱ W P)
-    (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) (hH : IsStronglyPredictable ℱ H)
+    (hH : IsStronglyPredictable ℱ H)
     (hH₂ : ∀ T : ℝ≥0, MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P)) :
     ∃ I : ℝ≥0 → Ω → E, IsVectorItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  exact exists_isVectorItoIntegral_of_coord (stdOrthonormalBasis ℝ E) hW hWc fun k ↦
+  exact exists_isVectorItoIntegral_of_coord (stdOrthonormalBasis ℝ E) hW fun k ↦
     (hH.brownianIntegrable_const_inner hH₂ _).locallyBrownianIntegrable
 
 /-- **The Itô isometry, in inner-product form.** For finite-dimensional `E`, against a

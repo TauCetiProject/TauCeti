@@ -208,20 +208,10 @@ private theorem generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem [Finit
             generalLinearToPoint (R := R) n g₂ := by
     rw [diagonalPoint_def, ← pointsMulEquiv_symm_apply, ← pointsMulEquiv_symm_apply,
       ← pointsMulEquiv_symm_apply, map_mul, map_mul]
-  -- The coefficient matrix is multiplicative, so a convolution product of points takes it to the
-  -- product of the two matrices of values.
-  have hmul (f g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) (r c : ι) :
-      (f * g).ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r c) =
-        ∑ j, f.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b r j) *
-          g.ofConv (Comodule.coefficientMatrix (C := coordinateHopfAlgebra R n) b j c) := by
-    have h := congrFun (congrFun (Comodule.map_convMul_coefficientMatrix b
-      (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)) r) c
-    rw [← AlgHom.toLinearMap_convMul] at h
-    simpa only [Matrix.map_apply, Matrix.mul_apply, ofConv_toConv, AlgHom.toLinearMap_apply]
-      using h
-  rw [hpoint, hmul]
+  -- The coefficient matrix is multiplicative on points.
+  rw [hpoint, Comodule.convMul_apply_coefficientMatrix]
   refine S.sum_mem fun j _ ↦ S.mul_mem ?_ (generalLinearToPoint_apply_mem n S hg₂ hdet₂ _)
-  rw [hmul]
+  rw [Comodule.convMul_apply_coefficientMatrix]
   exact S.sum_mem fun l _ ↦ S.mul_mem (generalLinearToPoint_apply_mem n S hg₁ hdet₁ _)
     (diagonalPoint_update_one_coefficientMatrix_mem S b i hM hs l j)
 

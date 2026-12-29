@@ -76,6 +76,8 @@ coordinates over `K` and the opposite of `K⟦X⟧ ≃ₐ[K] K⟦X⟧`, with inv
   `X + a X²` is `∑_{n ≥ 0} (-a)ⁿ Cₙ X^(n + 1)`, with `Cₙ` the Catalan numbers.
 * `TauCeti.FormalCoordinate.homothety_inv_mul_ofStrictCoeffs_mul_homothety`: conjugating
   `X + ∑ bᵢ X^(i + 1)` by the homothety by `u` gives `X + ∑ uⁱ bᵢ X^(i + 1)`.
+* `TauCeti.FormalCoordinate.substAlgEquiv_homothety_apply`: the substitution automorphism of the
+  homothety by `u` is the rescaling `f(X) ↦ f(u X)`.
 * `TauCeti.FormalCoordinate.map_substAlgEquiv`: substitution commutes with base change of the
   coefficients.
 * `TauCeti.FormalCoordinate.constantCoeff_substAlgEquiv`: substitution automorphisms preserve
@@ -554,6 +556,11 @@ theorem toPowerSeries_homothety_mul (u : Rˣ) (φ : FormalCoordinate R) :
 theorem toPowerSeries_mul_homothety (φ : FormalCoordinate R) (u : Rˣ) :
     (φ * homothety u).toPowerSeries = rescale (u : R) φ.toPowerSeries := by
   rw [toPowerSeries_mul, toPowerSeries_homothety, ← rescale_eq_subst]
+
+/-- The substitution automorphism of the homothety by `u` is the rescaling `f(X) ↦ f(u X)`. -/
+theorem substAlgEquiv_homothety_apply (u : Rˣ) (f : R⟦X⟧) :
+    (homothety u).substAlgEquiv f = rescale (u : R) f := by
+  rw [substAlgEquiv_apply, toPowerSeries_homothety, ← rescale_eq_subst]
 
 /-- Conjugating a formal coordinate `φ` by the homothety by `u` gives the coordinate
 `u⁻¹ φ(u X)`, whose coefficient of `Xⁿ` is `uⁿ⁻¹` times that of `φ`. -/

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
-public import Mathlib.AlgebraicGeometry.Sites.MorphismProperty
+public import Mathlib.AlgebraicGeometry.Sites.Pretopology
 public import Mathlib.CategoryTheory.MorphismProperty.Local
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
+import TauCeti.CategoryTheory.MorphismProperty.Representable.Basic
 
 /-!
 # Locality of morphism properties for the precoverage of a morphism property
@@ -23,10 +25,16 @@ of `U` whenever `Q` contains identities. So a property `P` local at the source f
 `Scheme.precoverage Q` is stable under precomposition with morphisms with `Q`, and a property local
 at the target is stable under base change along them, although `e` need not be surjective.
 
+Morphisms of presheaves on schemes that are representable by morphisms with `Q` form a covering for
+the topology of `Scheme.precoverage Q` as soon as their base changes to schemes are jointly
+surjective.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.ofArrows_pair_mem_precoverage`: two morphisms with `Q` whose images
   cover a scheme form a covering family of `Scheme.precoverage Q`.
+* `AlgebraicGeometry.Scheme.isLocallySurjective_sigmaDesc`: a jointly surjective family of morphisms
+  `G i ⟶ F` representable by morphisms with `Q` gives a locally surjective morphism `∐ G ⟶ F`.
 * `CategoryTheory.MorphismProperty.respectsLeft_of_isLocalAtSource_precoverage`: source locality
   for `Scheme.precoverage Q` gives stability under precomposition with morphisms with `Q`.
 * `CategoryTheory.MorphismProperty.isStableUnderBaseChangeAgainst_of_isLocalAtTarget_precoverage`:
@@ -63,6 +71,28 @@ theorem ofArrows_pair_mem_precoverage {Q : MorphismProperty Scheme.{u}}
   (Scheme.ofArrows_mem_precoverage_iff Q).mpr
     ⟨fun x ↦ (hcov x).elim (fun hx ↦ ⟨true, hx⟩) fun hx ↦ ⟨false, hx⟩, by
       rintro (_ | _); exacts [he₂, he₁]⟩
+
+/-- Let `f i : G i ⟶ F` be morphisms of presheaves on schemes that are representable by morphisms
+with `Q`. If their base changes along every `g : h_T ⟶ F` are jointly surjective onto `T`, then
+`∐ G ⟶ F` is locally surjective for the topology of `Scheme.precoverage Q`. For open immersions and
+`G i = h_{X i}` this is the covering hypothesis of
+`AlgebraicGeometry.Scheme.LocalRepresentability.isRepresentable`. -/
+theorem isLocallySurjective_sigmaDesc {Q : MorphismProperty Scheme.{u}}
+    {F : Scheme.{u}ᵒᵖ ⥤ Type u} {ι : Type u} {G : ι → Scheme.{u}ᵒᵖ ⥤ Type u} {f : ∀ i, G i ⟶ F}
+    (hf : ∀ i, Q.presheaf (f i))
+    (hs : ∀ ⦃T : Scheme.{u}⦄ (g : yoneda.obj T ⟶ F) (x : T),
+      ∃ i, x ∈ Set.range ((hf i).rep.snd g)) :
+    Presheaf.IsLocallySurjective (grothendieckTopology Q) (Sigma.desc f) := by
+  refine ⟨fun {T} ξ ↦ ?_⟩
+  choose i hi using hs (yonedaEquiv.symm ξ)
+  have hT : Presieve.ofArrows _ (fun x ↦ (hf (i x)).rep.fiberSnd ξ) ∈ precoverage Q T :=
+    (ofArrows_mem_precoverage_iff Q).2 ⟨fun x ↦ ⟨x, hi x⟩, fun x ↦ (hf (i x)).property_snd _⟩
+  refine (grothendieckTopology Q).superset_covering ?_ (Precoverage.generate_mem_toGrothendieck hT)
+  rw [Sieve.generate_le_iff]
+  rintro _ _ ⟨x⟩
+  refine ⟨(Sigma.ι G (i x)).app _ ((hf (i x)).rep.fiberFst ξ), ?_⟩
+  rw [← NatTrans.comp_app_apply, Sigma.ι_comp_desc]
+  exact (hf (i x)).rep.app_fiberFst ξ
 
 end AlgebraicGeometry.Scheme
 

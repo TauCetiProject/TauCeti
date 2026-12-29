@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Independence.CharacteristicFunction
+import TauCeti.Probability.InfinitelyDivisible.IidArray
 
 /-!
 # Stable laws as limits of normalized sums
@@ -42,11 +43,20 @@ the stability relation for `k`.
   characteristic functions.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff`: the same criterion for
   the normalized sums of an independent identically distributed sequence on any probability space.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff_iid`: these normalized
+  sums converge in distribution to `ν` exactly when the sums of `n` independent draws from the law
+  of `(X 0 - b n / n) / a n` do.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff`: the normalized sums of an
+  independent sequence with law `μ` have the same limits in distribution as the normalized sums of
+  draws from `μ` on the product spaces `Fin n → ℝ`.
 * `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_prod_nhds`,
   `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`: if these
   normalized sums converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as `n → ∞` and
   `s → t`, in particular for `s = t`, where `φ` and `ψ` are the characteristic functions of `X 0`
   and `ν`.
+* `MeasureTheory.TendstoInDistribution.not_isDegenerate_map`: if normalized sums of identically
+  distributed variables converge in distribution to a law that is not a point mass, then the law of
+  `X 0` is not a point mass.
 * `ProbabilityTheory.iIndepFun.isInDomainOfAttraction_of_tendstoInDistribution`: if normalized
   sums of independent variables with law `μ` converge in distribution to `ν`, then `μ` lies in the
   domain of attraction of `ν`.
@@ -145,6 +155,44 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_d
     Measure.map_id]
   simp_rw [hindep.charFun_map_sum_range_sub_div hident]
 
+/-- **Normalized sums as the sums of the rows of an array.** Let `X 0, X 1, …` be independent
+identically distributed real random variables. The normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` converge in distribution to `ν` exactly when the sums of `n`
+independent draws from the law of `(X 0 - b n / n) / a n` do. For `n ≥ 1` the two sums have the same
+law. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff_iid
+    [IsProbabilityMeasure P] (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    [IsProbabilityMeasure ν] {a b : ℕ → ℝ} :
+    TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+        (fun _ ↦ P) ν ↔
+      TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ ∑ i, x i) atTop id
+        (fun n ↦ Measure.pi fun _ ↦ (P.map (X 0)).map fun x ↦ (x - b n / n) / a n) ν := by
+  rw [hindep.tendstoInDistribution_sum_range_sub_div_iff hident,
+    tendstoInDistribution_iid_iff_tendsto_charFun_pow]
+  refine forall_congr' fun t ↦ tendsto_congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hn' : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  rw [Measure.charFun_map_sub_div, mul_pow, ← exp_natCast_mul]
+  congr 2
+  push_cast
+  field_simp
+
+/-- **Sums of a sequence and sums on product spaces.** Let `X 0, X 1, …` be independent random
+variables with law `μ`. The normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` converge in
+distribution to `ν` exactly when the normalized sums of the `n` coordinates of `Fin n → ℝ`, under
+the product of `n` copies of `μ`, do. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff
+    [IsProbabilityMeasure P] [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
+    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P) :
+    TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ (∑ i, x i - b n) / a n) atTop id
+        (fun n ↦ Measure.pi fun _ : Fin n ↦ μ) ν ↔
+      TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+        (fun _ ↦ P) ν := by
+  rw [hindep.tendstoInDistribution_sum_range_sub_div_iff fun i ↦ (hlaw i).identDistrib (hlaw 0),
+    tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
+    Measure.map_id, (hlaw 0).map_eq]
+  simp_rw [charFun_map_pi_sum_sub_div]
+
 /-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
 distributed random variables converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as
 `n → ∞` and `s → t` jointly, for every `t`, where `φ` and `ψ` are the characteristic functions of
@@ -173,6 +221,33 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoIn
     Tendsto (fun n ↦ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖) :=
   (hindep.tendsto_norm_charFun_pow_prod_nhds hident hconv t).comp
     (tendsto_id.prodMk tendsto_const_nhds)
+
+/-- **Summands attracted to a law that is not a point mass are not constant.** Let `X 0, X 1, …` be
+identically distributed real random variables, and suppose that
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` converges in distribution to a law that is not a point mass, for
+some real constants `a n` and `b n`. Then the law of `X 0` is not a point mass. Independence is not
+needed. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.not_isDegenerate_map
+    [IsProbabilityMeasure P] [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : ¬ IsDegenerate ν) :
+    ¬ IsDegenerate (P.map (X 0)) := by
+  refine fun hdeg ↦ hν (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦ ?_)
+  -- If `X 0` is almost surely equal to a constant `c`, then so is every `X i`.
+  obtain ⟨c, hc⟩ := isDegenerate_iff.1 hdeg
+  have hXc (i : ℕ) : X i =ᵐ[P] fun _ ↦ c :=
+    HasLaw.ae_eq_of_dirac ⟨(hident i).aemeasurable_fst, (hident i).map_eq.trans hc⟩
+  -- The normalized sums are then almost surely constant, so their characteristic functions have
+  -- modulus one.
+  have hmap (n : ℕ) : P.map (fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) =
+      Measure.dirac ((n * c - b n) / a n) := by
+    refine (hasLaw_dirac_of_ae_eq ?_).map_eq
+    filter_upwards [ae_all_iff.2 hXc] with ω hω
+    simp [hω]
+  have hlim := (hconv.tendsto_charFun t).norm
+  simp only [hmap, (isDegenerate_dirac _).norm_charFun_eq_one, Measure.map_id] at hlim
+  exact tendsto_nhds_unique hlim tendsto_const_nhds
 
 /-- **The domain of attraction through random variables.** Let `X 0, X 1, …` be independent random
 variables with law `μ`, and let `a n > 0` for large `n`. If `(X 0 + ⋯ + X (n - 1) - b n) / a n`

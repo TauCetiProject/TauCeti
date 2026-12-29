@@ -10,22 +10,37 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
 /-!
-# Factorial bounds for products of powers
+# Factorial bounds and an exponential factorization for products of powers
 
 A product of nonnegative powers is bounded by a product of factorials times the exponential
 of the sum of the bases. In the square-root estimate, a small increase in the scale of the
 bases converts the Euclidean radius bound into a growth bound with rate `L`.
 
+For a sample of size `N` with letter counts `c`, the probability of its type class under a
+law `m` involves the product `∏ a, m a ^ c a`. When each observed letter has positive mass,
+factoring out the product at the empirical frequencies isolates the exponential decay due to
+the relative entropy of the empirical law with respect to `m`.
+
 ## Main results
 
 * `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div`: `∏ xᵢ ^ nᵢ ≤ (∏ nᵢ! tⁿⁱ) exp (∑ xᵢ / t)`.
 * `Finset.sqrt_prod_pow_le_exp_of_sum_le`: the square-root form with growth rate `L`.
+* `Finset.prod_pow_eq_mul_exp`: for `N ≠ 0` and `m a > 0` for `a ∈ s` with `c a ≠ 0`, the product
+  `∏ a ∈ s, m a ^ c a` equals `∏ a ∈ s, (c a / N) ^ c a` times `exp (-N D)`, where
+  `D = ∑ a ∈ s, (c a / N) * log ((c a / N) / m a)`.
+* `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`: for real bases of either sign,
+  `‖∏ xᵢ ^ nᵢ‖ ≤ (∏ nᵢ! e) exp (∑ xᵢ²)`.
+* `Finset.abs_mul_le_exp_sum_sq`: for two of the bases the constant is `1`,
+  `|xᵢ xⱼ| ≤ exp (∑ xₖ²)`.
 
 ## Provenance
 
-* This is the scalar estimate in `sqrt_prod_pow_le_exp` in
+The two bounds `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div` and
+`Finset.sqrt_prod_pow_le_exp_of_sum_le` come from the following sources.
+
+* The scalar estimate in `sqrt_prod_pow_le_exp` in
   [`JetConjugatesAndBounds.lean` of lsernau/grh-lean][short-proof].
-* Ports the approach of @sqrt-of-2,
+* The approach of @sqrt-of-2,
   [Tau Ceti PR #49967](https://github.com/TauCetiProject/TauCeti/pull/49967).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Kernels/JetConjugatesAndBounds.lean
@@ -98,5 +113,51 @@ theorem sqrt_prod_pow_le_exp_of_sum_le {ι : Type*} (s : Finset ι)
       simp_rw [hfactor, ← exp_sum, ← exp_add, ← exp_half]
       congr 1
       ring
+
+/-- A product of powers `∏ a ∈ s, m a ^ c a` with `m a > 0` wherever `c a ≠ 0` is
+the same product for the frequencies `c a / N` times `exp (-N D)`, where `D` is the sum of
+`(c a / N) * log ((c a / N) / m a)`. -/
+theorem prod_pow_eq_mul_exp {α : Type*} (s : Finset α) (m : α → ℝ) (c : α → ℕ)
+    {N : ℕ} (hN : N ≠ 0)
+    (hm : ∀ a ∈ s, c a ≠ 0 → 0 < m a) :
+    ∏ a ∈ s, m a ^ c a = (∏ a ∈ s, ((c a : ℝ) / N) ^ c a) *
+      Real.exp (-(N * ∑ a ∈ s, (c a : ℝ) / N * Real.log ((c a : ℝ) / N / m a))) := by
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  rw [mul_sum, ← sum_neg_distrib, Real.exp_sum, ← prod_mul_distrib]
+  refine prod_congr rfl fun a ha ↦ ?_
+  rcases eq_or_ne (c a) 0 with hc | hc
+  · simp [hc]
+  have hr : 0 < (c a : ℝ) / N / m a := div_pos (div_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hc))
+    (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))) (hm a ha hc)
+  rw [← mul_assoc, mul_div_cancel₀ _ hN']
+  rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hr, ← inv_pow, ← mul_pow]
+  congr 1
+  have : (c a : ℝ) / N ≠ 0 := by positivity
+  field_simp
+
+/-- A product of real powers grows at most like the exponential of the sum of the squared bases:
+`‖∏ xᵢ ^ nᵢ‖ ≤ (∏ nᵢ! e) exp (∑ xᵢ²)`, since `|t| ^ n ≤ n! exp |t| ≤ n! exp (1 + t²)`. -/
+theorem norm_prod_pow_le_prod_factorial_mul_exp_sum_sq {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+    (n : ι → ℕ) :
+    ‖∏ i ∈ s, x i ^ n i‖ ≤ (∏ i ∈ s, (n i).factorial * exp 1) * exp (∑ i ∈ s, x i ^ 2) := by
+  rw [norm_prod, exp_sum, ← prod_mul_distrib]
+  refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ ?_
+  have h := pow_div_factorial_le_exp _ (abs_nonneg (x i)) (n i)
+  rw [div_le_iff₀ (by positivity)] at h
+  rw [norm_pow, norm_eq_abs, mul_assoc, ← exp_add]
+  refine h.trans ?_
+  rw [mul_comm]
+  gcongr
+  nlinarith [sq_nonneg (|x i| - 1), sq_abs (x i)]
+
+/-- The product of two real numbers of a finite family, possibly the same one, is bounded by the
+exponential of the sum of the squares of the family: `|xᵢ xⱼ| ≤ exp (∑ xₖ²)`. -/
+theorem abs_mul_le_exp_sum_sq {ι : Type*} {s : Finset ι} (x : ι → ℝ) {i j : ι} (hi : i ∈ s)
+    (hj : j ∈ s) : |x i * x j| ≤ exp (∑ k ∈ s, x k ^ 2) := by
+  have h {k : ι} (hk : k ∈ s) : x k ^ 2 ≤ ∑ k ∈ s, x k ^ 2 :=
+    single_le_sum (f := fun k ↦ x k ^ 2) (fun _ _ ↦ sq_nonneg _) hk
+  refine le_trans ?_ ((le_add_of_nonneg_right zero_le_one).trans (add_one_le_exp _))
+  rw [abs_mul]
+  nlinarith [sq_nonneg (|x i| - |x j|), sq_abs (x i), sq_abs (x j), h hi, h hj]
 
 end Finset

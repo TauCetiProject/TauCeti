@@ -11,8 +11,8 @@ public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Presentable.Dense
 public import Mathlib.CategoryTheory.RestrictedYoneda
 public import TauCeti.CategoryTheory.Presentable.Ind
+public import TauCeti.CategoryTheory.Presentable.RestrictedYoneda
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseIff
-import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Presentable.Adjunction
 import Mathlib.CategoryTheory.Presentable.Limits
 
@@ -26,10 +26,10 @@ presentable objects (`TauCeti.equivIndFinitelyPresented`).
 We also record general presentability helpers used along the way:
 * finitely presentable objects are closed under finite coproducts
   (`CategoryTheory.isClosedUnderFiniteCoproducts_isFinitelyPresentable`);
-* `Presheaf.restrictedShrinkYoneda F` preserves filtered colimits when every `F.obj c` is
-  finitely presentable (`CategoryTheory.Functor.preservesFilteredColimits_restrictedShrinkYoneda`),
-  and satisfies `F ⋙ Presheaf.restrictedShrinkYoneda F ≅ yoneda` when `F` is fully faithful
-  (`CategoryTheory.Functor.compRestrictedShrinkYonedaIso`).
+* `Presheaf.restrictedShrinkYoneda F` satisfies `F ⋙ Presheaf.restrictedShrinkYoneda F ≅ yoneda`
+  when `F` is fully faithful (`CategoryTheory.Functor.compRestrictedShrinkYonedaIso`). It preserves
+  filtered colimits when every `F.obj c` is finitely presentable: see
+  `TauCeti.CategoryTheory.Presentable.RestrictedYoneda`.
 
 ## Main definitions
 
@@ -72,24 +72,6 @@ instance isClosedUnderFiniteCoproducts_isFinitelyPresentable :
 end PresentabilityHelpers
 
 namespace Functor
-
-/-- The restricted shrunk Yoneda functor along a functor landing in finitely presentable objects
-preserves filtered colimits. -/
-instance preservesFilteredColimits_restrictedShrinkYoneda {C : Type*} [Category* C]
-    {D : Type u} [Category.{v} D] [LocallySmall.{w} D] (F : C ⥤ D)
-    [∀ c, IsFinitelyPresentable.{w} (F.obj c)] :
-    PreservesFilteredColimitsOfSize.{w, w} (Presheaf.restrictedShrinkYoneda.{w} F) where
-  preserves_filtered_colimits J _ _ :=
-    preservesColimitsOfShape_of_evaluation _ _ fun ⟨c⟩ ↦ by
-      have : PreservesColimitsOfShape J (coyoneda.obj (op (F.obj c))) :=
-        (isFinitelyPresentable_iff_preservesFilteredColimitsOfSize.mp
-          (inferInstance : IsFinitelyPresentable.{w} (F.obj c))).preserves_filtered_colimits J
-      have : PreservesColimitsOfShape J
-          ((Presheaf.restrictedShrinkYoneda.{w} F ⋙
-            (evaluation _ _).obj (op c)) ⋙ uliftFunctor.{v, w}) :=
-        preservesColimitsOfShape_of_natIso
-          (shrinkCoyonedaObjCompUliftFunctorIso.{w} (op (F.obj c))).symm
-      exact preservesColimitsOfShape_of_reflects_of_preserves _ uliftFunctor.{v, w}
 
 /-- For a fully faithful functor `F : C ⥤ D` out of a category with `w`-small morphisms into a
 locally `w`-small category, composing `F` with `Presheaf.restrictedShrinkYoneda F` recovers

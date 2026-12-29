@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
+public import TauCeti.AlgebraicGeometry.AbelianScheme.CommGrp
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Endomorphism
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
@@ -27,7 +28,8 @@ any `f : T ⟶ S`:
   `(TauCeti.GroupScheme.endBaseChange f A.toOver).comp ρ` on the base change, where
   `TauCeti.GroupScheme.endBaseChange` is base change as a ring homomorphism of endomorphism rings
   of commutative group schemes; its target is `End (CommGrp.mk (A.baseChange f).toOver)` by
-  definition.
+  definition. The base change of an equivariant homomorphism is equivariant
+  (`TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange_comp_map`).
 
 It also shows that a regular function on the base change `A ×_K T` of an abelian scheme `A` over a
 field `K` takes equal values at any two points of `A ×_K T` with the same image in `T`
@@ -72,6 +74,55 @@ objects. -/
 lemma commGrpMk_baseChange_toOver (A : AbelianScheme S) [IsCommMonObj A.toOver] (f : T ⟶ S) :
     CommGrp.mk (A.baseChange f).toOver = (Over.pullback f).mapCommGrp.obj (CommGrp.mk A.toOver) :=
   (rfl)
+
+section Hom
+
+variable {A B : AbelianScheme S} [IsCommMonObj A.toOver] [IsCommMonObj B.toOver] (s : T ⟶ S)
+
+/-- Base change of homomorphisms of commutative abelian schemes is the pullback functor on
+commutative group objects. -/
+theorem homEquivCommGrp_baseChangeFunctor_map (u : A ⟶ B) :
+    homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
+      (Over.pullback s).mapCommGrp.map (homEquivCommGrp A B u) :=
+  -- The two sides are morphisms between the same objects by `commGrpMk_baseChange_toOver`, which
+  -- holds by definition but not reducibly, so `rw` does not apply across this identification.
+  CommGrp.hom_ext _ _ <| (homEquivCommGrp_apply_hom_hom_hom _).trans <|
+    (toOverHom_baseChangeFunctor_map s u).trans <|
+      (congrArg (Over.pullback s).map (homEquivCommGrp_apply_hom_hom_hom u).symm).trans
+        ((Over.pullback s).mapCommGrp_map_hom_hom_hom _).symm
+
+/-- The pullback functor on commutative group objects takes a commutative square of homomorphisms of
+commutative abelian schemes to a commutative square, whose objects are here written as the
+commutative group objects of the base changes. -/
+theorem mapCommGrp_map_comp_eq_comp_of_eq {C D : AbelianScheme S} [IsCommMonObj C.toOver]
+    [IsCommMonObj D.toOver] {a : CommGrp.mk A.toOver ⟶ CommGrp.mk B.toOver}
+    {b : CommGrp.mk B.toOver ⟶ CommGrp.mk D.toOver} {c : CommGrp.mk A.toOver ⟶ CommGrp.mk C.toOver}
+    {d : CommGrp.mk C.toOver ⟶ CommGrp.mk D.toOver} (h : a ≫ b = c ≫ d) :
+    CategoryStruct.comp (X := CommGrp.mk (A.baseChange s).toOver)
+        (Y := CommGrp.mk (B.baseChange s).toOver) (Z := CommGrp.mk (D.baseChange s).toOver)
+        ((Over.pullback s).mapCommGrp.map a) ((Over.pullback s).mapCommGrp.map b) =
+      CategoryStruct.comp (Y := CommGrp.mk (C.baseChange s).toOver)
+        ((Over.pullback s).mapCommGrp.map c) ((Over.pullback s).mapCommGrp.map d) :=
+  -- `CommGrp.mk (A.baseChange s).toOver` is the image of `CommGrp.mk A.toOver` under
+  -- `(Over.pullback s).mapCommGrp` by definition (`commGrpMk_baseChange_toOver`), but not
+  -- reducibly, so `rw` with `Functor.map_comp` does not apply to these composites.
+  (Functor.map_comp _ _ _).symm.trans
+    ((congrArg (Over.pullback s).mapCommGrp.map h).trans (Functor.map_comp _ _ _))
+
+/-- The base change of an equivariant homomorphism is equivariant for the actions on the base
+changes. -/
+theorem endBaseChange_comp_map {R : Type*} [Semiring R] {ρ : R →+* End (CommGrp.mk A.toOver)}
+    {τ : R →+* End (CommGrp.mk B.toOver)} (u : A ⟶ B)
+    (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A B u = homEquivCommGrp A B u ≫ (τ r).asHom) (r : R) :
+    (((GroupScheme.endBaseChange s A.toOver).comp ρ) r).asHom ≫
+        homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
+      homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) ≫
+        (((GroupScheme.endBaseChange s B.toOver).comp τ) r).asHom := by
+  rw [RingHom.comp_apply, RingHom.comp_apply, GroupScheme.endBaseChange_apply_asHom,
+    GroupScheme.endBaseChange_apply_asHom, homEquivCommGrp_baseChangeFunctor_map]
+  exact mapCommGrp_map_comp_eq_comp_of_eq s (hu r)
+
+end Hom
 
 /-- **Regular functions on the base change of an abelian scheme over a field are constant along
 the fibres.** For an abelian scheme `A` over a field `K` and a scheme `T` over `K`, a regular

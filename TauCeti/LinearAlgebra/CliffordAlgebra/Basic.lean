@@ -23,7 +23,9 @@ linear equivalence with the exterior algebra, and the commutation rule
 `CliffordAlgebra.ι_mul_ι_eq_ι_smul_sub_mul_ι` moving a vector past another, together with the
 square of a scalar plus a vector (`CliffordAlgebra.algebraMap_add_ι_mul_self`) and the
 extensionality of algebra equivalences on generators (`CliffordAlgebra.algEquiv_ext_ι`) and of
-ring homomorphisms on scalars and generators (`CliffordAlgebra.ringHom_ext`).
+ring homomorphisms on scalars and generators (`CliffordAlgebra.ringHom_ext`), as well as
+induction and ring-homomorphism extensionality from a spanning family
+(`CliffordAlgebra.induction_of_span_eq_top`, `CliffordAlgebra.ringHom_ext_of_span_eq_top`).
 A vector squares to its scalar inside a product (`CliffordAlgebra.ι_mul_ι_mul_eq_algebraMap_mul`),
 and `(e f) (f e) = Q e Q f` (`CliffordAlgebra.ι_mul_ι_mul_ι_mul_ι_swap`).
 Rescaling the factors of a product of vectors pulls the scalars out in front
@@ -123,6 +125,36 @@ theorem ringHom_ext {Q : QuadraticForm R M} {S : Type*} [Semiring S]
     (h_gen : ∀ v : M, f (ι Q v) = g (ι Q v)) : f = g := by
   refine RingHom.ext fun x ↦ ?_
   induction x using CliffordAlgebra.induction <;> simp_all
+
+/-- Induction principle for a Clifford algebra `CliffordAlgebra Q` from a family `v` spanning `M`:
+it suffices to treat scalars, the generators `ι Q (v i)`, products and sums. -/
+theorem induction_of_span_eq_top {Q : QuadraticForm R M} {σ : Type*} {v : σ → M}
+    (hv : Submodule.span R (Set.range v) = ⊤) {motive : CliffordAlgebra Q → Prop}
+    (algebraMap : ∀ r : R, motive (algebraMap R _ r))
+    (ι : ∀ i, motive (CliffordAlgebra.ι Q (v i)))
+    (mul : ∀ x y, motive x → motive y → motive (x * y))
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : CliffordAlgebra Q) :
+    motive x := by
+  refine CliffordAlgebra.induction algebraMap (fun m ↦ ?_) mul add x
+  induction (hv ▸ Submodule.mem_top : m ∈ Submodule.span R (Set.range v)) using
+    Submodule.span_induction with
+  | mem m hm =>
+    obtain ⟨i, rfl⟩ := hm
+    exact ι i
+  | zero => simpa using algebraMap 0
+  | add m m' _ _ hm hm' => simpa using add _ _ hm hm'
+  | smul r m _ hm => simpa [Algebra.smul_def] using mul _ _ (algebraMap r) hm
+
+/-- A ring homomorphism out of a Clifford algebra is determined by its values on scalars and on
+the generators `ι Q (v i)`, for a family `v` spanning the module. -/
+theorem ringHom_ext_of_span_eq_top {Q : QuadraticForm R M} {S : Type*} [Semiring S] {σ : Type*}
+    {v : σ → M} (hv : Submodule.span R (Set.range v) = ⊤) {f g : CliffordAlgebra Q →+* S}
+    (h_scalar : ∀ r : R, f (algebraMap R _ r) = g (algebraMap R _ r))
+    (h_gen : ∀ i, f (CliffordAlgebra.ι Q (v i)) = g (CliffordAlgebra.ι Q (v i))) :
+    f = g :=
+  RingHom.ext <| induction_of_span_eq_top hv h_scalar h_gen
+    (fun _ _ hx hy ↦ by rw [map_mul, map_mul, hx, hy])
+    (fun _ _ hx hy ↦ by rw [map_add, map_add, hx, hy])
 
 /-- Rescaling every factor of a product of vectors collects the product of the scalars in front
 of the product. -/

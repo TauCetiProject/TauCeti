@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import TauCeti.CategoryTheory.Monoidal.Epi
 
 /-!
 # Tensor powers of an object of a monoidal category
@@ -35,12 +37,17 @@ identity.
   isomorphic to the identity functor;
 * `TauCeti.tensorPowAddIso` and `TauCeti.tensorPowAddIso_assoc`: the block decomposition
   isomorphisms and their associativity;
-* `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`;
+* `TauCeti.tensorPowMulIso`: iterated tensor powers `(X^{⊗m})^{⊗n} ≅ X^{⊗(m * n)}`, computed by
+  `tensorPowMulIso_zero` and `tensorPowMulIso_succ_hom`;
 * `TauCeti.tensorPowSuccIso`: appending a factor on the right, with its compatibilities
   `TauCeti.tensorPowSuccIso_hom_whiskerRight_tensorPowAddIso_hom` and
   `TauCeti.tensorPowAddIso_hom_whiskerRight_tensorPowSuccIso_hom`;
 * `TauCeti.tensorPowAddCommIso`: the re-bracketing
-  `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`, which does not permute factors.
+  `tensorPow X m ⊗ tensorPow X n ≅ tensorPow X n ⊗ tensorPow X m`, which does not permute factors;
+* `Quiver.Hom.tensorPowQuotient`: the iterated product `tensorPow X n ⟶ Q n` of morphisms
+  `X ⊗ Q n ⟶ Q (n + 1)`, starting from a morphism `𝟙_ C ⟶ Q 0`. It is an epimorphism if these
+  morphisms are and tensoring with `X` preserves epimorphisms
+  (`Quiver.Hom.epi_tensorPowQuotient`).
 -/
 
 public section
@@ -241,6 +248,19 @@ def tensorPowMulIso (X : C) (m : ℕ) :
     whiskerLeftIso (tensorPow X m) (tensorPowMulIso X m n) ≪≫
       tensorPowAddIso X m (m * n) ≪≫
       eqToIso (congrArg (tensorPow X) (by rw [Nat.mul_succ, Nat.add_comm]))
+
+/-- Iterated tensor powers with no outer factor: `(X^{⊗m})^{⊗0} ≅ X^{⊗(m * 0)}` is the identity. -/
+@[simp]
+theorem tensorPowMulIso_zero (X : C) (m : ℕ) : tensorPowMulIso X m 0 = Iso.refl _ :=
+  (rfl)
+
+/-- The recursive step of iterated tensor powers, on morphisms: `(X^{⊗m})^{⊗(n + 1)}` is first
+taken to `X^{⊗m} ⊗ X^{⊗(m * n)}` and then joined into `X^{⊗(m * n + m)} = X^{⊗(m * (n + 1))}`. -/
+theorem tensorPowMulIso_succ_hom (X : C) (m n : ℕ) :
+    (tensorPowMulIso X m (n + 1)).hom =
+      tensorPow X m ◁ (tensorPowMulIso X m n).hom ≫ (tensorPowAddIso X m (m * n)).hom ≫
+        eqToHom (congrArg (tensorPow X) (Nat.mul_succ m n).symm) :=
+  (rfl)
 
 /-- Appending a factor on the right: `tensorPow X n ⊗ X ≅ tensorPow X (n + 1)`, the block
 decomposition with a second block of length one. -/
@@ -550,5 +570,37 @@ theorem tensorPowSuccIso_hom_naturality {X Y : C} (f : X ⟶ Y) (n : ℕ) :
     Category.assoc, Category.assoc]
 
 end Map
+
+section Quotient
+
+variable {X : C} {Q : ℕ → C} (r₀ : 𝟙_ C ⟶ Q 0) (m : ∀ n, X ⊗ Q n ⟶ Q (n + 1))
+
+/-- The iterated product `tensorPow X n ⟶ Q n` of morphisms `m n : X ⊗ Q n ⟶ Q (n + 1)`, starting
+from `r₀ : 𝟙_ C ⟶ Q 0`. -/
+def _root_.Quiver.Hom.tensorPowQuotient : (n : ℕ) → (tensorPow X n ⟶ Q n)
+  | 0 => r₀
+  | n + 1 => X ◁ tensorPowQuotient n ≫ m n
+
+/-- The iterated product with no factors is the first morphism. -/
+@[simp]
+theorem _root_.Quiver.Hom.tensorPowQuotient_zero : r₀.tensorPowQuotient m 0 = r₀ :=
+  (rfl)
+
+/-- The recursive step of the iterated product. -/
+theorem _root_.Quiver.Hom.tensorPowQuotient_succ (n : ℕ) :
+    r₀.tensorPowQuotient m (n + 1) = X ◁ r₀.tensorPowQuotient m n ≫ m n :=
+  (rfl)
+
+/-- The iterated product is an epimorphism if `r₀` and all `m n` are epimorphisms and tensoring with
+`X` on the left preserves epimorphisms. -/
+theorem _root_.Quiver.Hom.epi_tensorPowQuotient [(tensorLeft X).PreservesEpimorphisms] [Epi r₀]
+    [∀ n, Epi (m n)] (n : ℕ) : Epi (r₀.tensorPowQuotient m n) := by
+  induction n with
+  | zero => rwa [Quiver.Hom.tensorPowQuotient_zero]
+  | succ n ih =>
+    rw [Quiver.Hom.tensorPowQuotient_succ]
+    exact epi_comp _ _
+
+end Quotient
 
 end TauCeti

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.Banach
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Exact preimages from approximate preimages
@@ -28,9 +32,11 @@ The file also records the form of the open mapping theorem used to invert operat
 a bijective continuous linear map between Banach spaces is invertible. It also identifies
 Mathlib's equivalence `ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl`, which the open mapping
 theorem builds from an injective map and a complement of its range, with the underlying
-coproduct map. Finally, it records the consequence of the closed graph theorem used to turn
-regularity statements into estimates: a map between Banach spaces whose values all lie in the
-range of an injective bounded map `g` is bounded after composing with `g⁻¹`. For instance, if
+coproduct map, and chooses the complement inside a hyperplane that does not contain the range,
+when the target is finite-dimensional. Finally, it records the consequence of the closed graph
+theorem used to turn regularity statements into estimates: a map between Banach spaces whose
+values all lie in the range of an injective bounded map `g` is bounded after composing with
+`g⁻¹`. For instance, if
 every solution of an elliptic equation with data in one Banach space lies in a smaller Banach space
 of more regular functions, then the solution is bounded in the smaller space by the data.
 
@@ -41,9 +47,14 @@ of more regular functions, then the solution is bounded in the smaller space by 
 * `ContinuousLinearMap.exists_preimage_norm_le_of_mem_closure`: if every `y` lies in the closure of
   the image of the closed ball of radius `C * ‖y‖`, then for every `C' > C`, every `y` has a
   preimage of norm at most `C' * ‖y‖`.
+* `AddMonoidHom.exists_norm_le_norm_sub_apply_le_pow`: iterating an approximation step with relative
+  error `θ`, for a map into a product whose components are bounded with weights.
 * `ContinuousLinearMap.coe_coprodSubtypeLEquivOfIsCompl`: Mathlib's equivalence
   `f.coprodSubtypeLEquivOfIsCompl` of `E × G` with `F`, for an injective `f` whose range has
   the complement `G`, is `f.coprod G.subtypeL` as a continuous linear map.
+* `ContinuousLinearMap.exists_le_ker_and_equiv_prod_of_injective`: an injective `D` into a
+  finite-dimensional space whose range is not contained in a hyperplane `ker σ` has a complement
+  `C ≤ ker σ` of its range, with `(x, c) ↦ D x + c` a continuous linear equivalence `E × C ≃ F`.
 * `ContinuousLinearMap.isInvertible_iff_bijective`: by the open mapping theorem, a continuous
   linear map between Banach spaces is invertible exactly when it is bijective.
 * `ContinuousLinearMap.exists_comp_eq_of_range_le_range`: by the closed graph theorem, if the
@@ -53,9 +64,6 @@ of more regular functions, then the solution is bounded in the smaller space by 
   `y` of `g y = f x` are bounded by a constant multiple of `‖x‖`.
 * `ContinuousLinearMap.exists_continuousLinearEquiv_comp_eq_of_range_eq`: if moreover `f` is
   injective and the two ranges are equal, `g⁻¹ ∘ f` is a continuous linear equivalence.
-* `LinearMap.continuous_of_injective_comp_eq`: by the closed graph theorem, a linear map `e`
-  between Banach spaces is continuous when `g ∘ e = f` for continuous maps `f` and `g` into a
-  Hausdorff space with `g` injective.
 * `ContinuousLinearMap.spectrum_restrictScalars`: realification preserves the spectrum of an
   operator on a Banach space.
 
@@ -70,6 +78,32 @@ The series argument follows the second half of the proof of Mathlib's
 public section
 
 open Function Metric Set Filter Finset Topology
+open scoped NNReal
+
+/-- **Iterated approximate preimages with weights.** Let `T` be an additive map into a product of
+seminormed groups, and let `v` be a family of weights. Suppose that every `y` with
+`‖y i‖ ≤ M * v i` for all `i` is the image of a point of norm at most `C * M`, up to an error whose
+components are at most `θ * M * v i`. Then `k` steps reduce the error to `θ ^ k * M * v i`, for a
+point of norm at most `(1 + θ + ⋯ + θ ^ (k - 1)) * (C * M)`. -/
+theorem AddMonoidHom.exists_norm_le_norm_sub_apply_le_pow {E ι : Type*} {F : ι → Type*}
+    [SeminormedAddGroup E] [∀ i, SeminormedAddGroup (F i)] {T : E →+ ∀ i, F i}
+    {v : ι → ℝ} {θ C : ℝ≥0}
+    (hC : ∀ (y : ∀ i, F i) (M : ℝ≥0), (∀ i, ‖y i‖ ≤ M * v i) →
+      ∃ x, ‖x‖ ≤ C * M ∧ ∀ i, ‖(y - T x) i‖ ≤ θ * M * v i)
+    {y : ∀ i, F i} {M : ℝ≥0} (hy : ∀ i, ‖y i‖ ≤ M * v i) (k : ℕ) :
+    ∃ x, ‖x‖ ≤ (∑ j ∈ Finset.range k, (θ : ℝ) ^ j) * (C * M) ∧
+      ∀ i, ‖(y - T x) i‖ ≤ θ ^ k * M * v i := by
+  induction k with
+  | zero => exact ⟨0, by simp, by simpa using hy⟩
+  | succ k ih =>
+    obtain ⟨x, hx, hxy⟩ := ih
+    obtain ⟨x', hx', hxy'⟩ := hC (y - T x) (θ ^ k * M) (by simpa using hxy)
+    refine ⟨x' + x, (norm_add_le _ _).trans ((add_le_add hx' hx).trans_eq ?_), fun i ↦ ?_⟩
+    · rw [sum_range_succ]
+      push_cast
+      ring
+    · rw [map_add, sub_add_eq_sub_sub_swap, pow_succ', mul_assoc (θ : ℝ)]
+      simpa using hxy' i
 
 namespace ContinuousLinearMap
 
@@ -189,27 +223,36 @@ theorem isInvertible_iff_bijective {f : E →L[𝕜] F} : f.IsInvertible ↔ Bij
 
 end ContinuousLinearMap
 
-namespace LinearMap
+namespace ContinuousLinearMap
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E G X : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] [TopologicalSpace X] [T2Space X]
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {E F : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
 
-/-- **Continuity through an injective continuous map.** Let `e : E →ₗ[𝕜] G` be a linear map
-between Banach spaces, and let `f : E → X` and `g : G → X` be continuous maps into a Hausdorff
-space with `g` injective and `g ∘ e = f`. Then `e` is continuous: its graph is the closed set of
-pairs `(x, y)` with `g y = f x`, so the closed graph theorem applies. -/
-theorem continuous_of_injective_comp_eq (e : E →ₗ[𝕜] G) {f : E → X} {g : G → X}
-    (hf : Continuous f) (hg : Continuous g) (hg_inj : Injective g) (h : ∀ x, g (e x) = f x) :
-    Continuous e := by
-  refine e.continuous_of_isClosed_graph ?_
-  have : (e.graph : Set (E × G)) = {q | g q.2 = f q.1} := by
-    ext q
-    simp only [SetLike.mem_coe, mem_graph_iff, mem_ofPred_eq, ← h q.1, hg_inj.eq_iff]
-  rw [this]
-  exact isClosed_eq (hg.comp continuous_snd) (hf.comp continuous_fst)
+/-- **A complement of the range inside a hyperplane.** Let `D : E →L[𝕜] F` be injective, with `F`
+finite-dimensional over a complete field, and let its range not lie in the hyperplane `ker σ`,
+as witnessed by `σ (D v) ≠ 0`. Then the range of `D` has a complement `C` inside `ker σ`, and
+`(x, c) ↦ D x + c` is a continuous linear equivalence `E × C ≃ F`. -/
+theorem exists_le_ker_and_equiv_prod_of_injective (D : E →L[𝕜] F) (hinj : Injective D)
+    {σ : F →L[𝕜] 𝕜} {v : E} (hv : σ (D v) ≠ 0) :
+    ∃ (C : Submodule 𝕜 F) (L : (E × C) ≃L[𝕜] F),
+      (∀ c : C, σ c = 0) ∧ ∀ p : E × C, L p = D p.1 + p.2 := by
+  have : FiniteDimensional 𝕜 E := .of_injective D.toLinearMap hinj
+  have : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
+  have : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
+  have hcod : Codisjoint σ.ker D.range := by
+    rw [codisjoint_iff, eq_top_iff,
+      ← LinearMap.span_singleton_sup_ker_eq_top (σ : F →ₗ[𝕜] 𝕜) hv, sup_comm]
+    exact sup_le_sup_left
+      ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_range_self _ v)) _
+  obtain ⟨C, hCK, hC⟩ := hcod.exists_isCompl
+  have : CompleteSpace C := FiniteDimensional.completeSpace 𝕜 C
+  have hker : D.ker = ⊥ := LinearMap.ker_eq_bot.2 hinj
+  exact ⟨C, D.coprodSubtypeLEquivOfIsCompl hC.symm hker,
+    fun c ↦ LinearMap.mem_ker.1 (hCK c.property),
+    fun p ↦ by simp [← ContinuousLinearEquiv.coe_coe, coe_coprodSubtypeLEquivOfIsCompl]⟩
 
-end LinearMap
+end ContinuousLinearMap
 
 namespace ContinuousLinearMap
 

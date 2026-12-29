@@ -19,7 +19,9 @@ unfold to `Bundle.Trivial.trivialization B F`. This file registers the membershi
 to it directly.
 
 It also records that a section of `B × F` is continuous into the total space exactly when it is
-continuous as a map `B → F` (`Bundle.Trivial.continuous_section_iff`).
+continuous as a map `B → F` (`Bundle.Trivial.continuous_section_iff`), and that continuous maps of
+the bases and of the fibres induce a continuous map of total spaces of trivial bundles
+(`Bundle.Trivial.continuous_totalSpaceMap`).
 -/
 
 public section
@@ -38,5 +40,15 @@ theorem continuous_section_iff {B F : Type*} [TopologicalSpace B] [TopologicalSp
     Continuous (fun x ↦ TotalSpace.mk' F (E := Trivial B F) x (f x)) ↔ Continuous f := by
   rw [(isInducing_toProd B F).continuous_iff]
   exact continuous_prodMk.trans (and_iff_right continuous_id)
+
+/-- The map of total spaces of trivial bundles given by a continuous map `f` of the bases and a
+continuous map `g` of the fibres is continuous. -/
+theorem continuous_totalSpaceMap {B B' F F' : Type*} [TopologicalSpace B] [TopologicalSpace B']
+    [TopologicalSpace F] [TopologicalSpace F'] {f : B → B'} {g : F → F'} (hf : Continuous f)
+    (hg : Continuous g) :
+    Continuous fun x : TotalSpace F (Trivial B F) ↦
+      TotalSpace.mk' F' (E := Trivial B' F') (f x.proj) (g x.snd) :=
+  (isInducing_toProd B' F').continuous_iff.2
+    ((hf.prodMap hg).comp (isInducing_toProd B F).continuous)
 
 end Bundle.Trivial

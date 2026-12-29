@@ -21,13 +21,15 @@ decreasing filtration `Fᵃ V`, the sum of the `Vₙ` with `n ≥ a`. Points of 
 
 * A point `g` of `P(l)(A)` acts on the quotients of consecutive steps through its limit in the
   dynamic Levi. In terms of the projection `pₐ` onto weight `a`, `pₐ(g · x) = limit(g) · pₐ(x)` for
-  `x` in the scalar extension of `Fᵃ V`.
+  `x` in the scalar extension of `Fᵃ V`. When `A` is a ring, `g · x - x` therefore lies in the
+  scalar extension of `Fᵃ⁺¹ V` exactly when the limit of `g` fixes `pₐ(x)`.
 * Let `A` be a ring. A point `g` of the dynamic unipotent subgroup `U(l)(A)`, the kernel of the
   limit, acts as the identity on these quotients: `g · x - x` lies in the scalar extension of
   `Fᵃ⁺¹ V` for every `x` in that of `Fᵃ V`. This holds for every representation.
 * The converse also holds, and it is enough to test the regular representation `H`. If `H` is
   projective over `R`, for instance if `R` is a field, it is also enough to test the finite
-  representations.
+  representations. More generally this holds if `H` is flat and each of its elements lies in a
+  finite subcomodule.
 
 For the converse let `v` have weight `n`. If `g` acts as the identity on the quotients, then the
 component of `g · v` of weight `n` is `v`. This component is the constant coefficient of
@@ -38,6 +40,10 @@ the counit.
 
 * `BialgHom.baseChange_cocharacterWeightProj_endOfPoint`: the parabolic acts on the graded pieces
   through the limit.
+* `BialgHom.endOfPoint_sub_mem_baseChange_weightFiltration_iff` and, for points over the base ring,
+  `BialgHom.basePointsRepresentation_sub_mem_weightFiltration_iff`: a point of the parabolic moves a
+  vector of one step by an element of the next step exactly when its limit fixes the leading
+  component of the vector.
 * `BialgHom.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent`: the unipotent
   subgroup acts as the identity on the graded pieces of every representation.
 * `BialgHom.map_endOfPoint_baseChange_weightFiltration_of_sub_mem`: on any representation, a point
@@ -47,7 +53,8 @@ the counit.
 * `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_self`: detection on
   the regular representation.
 * `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration`: detection on finite
-  representations.
+  representations. The version with the suffix `_of_exists_mem` assumes that `H` is flat and that
+  each of its elements lies in a finite subcomodule.
 
 ## References
 
@@ -120,6 +127,17 @@ section Graded
 variable [CommRing A] [Algebra R A] (l : H →ₐc[R] LaurentPolynomial R)
   {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R H V]
 
+/-- A point `g` of the dynamic parabolic moves an element `x` of the filtration step at `a` by an
+element of the next step exactly when the limit of `g` fixes the component of `x` of weight `a`. -/
+theorem endOfPoint_sub_mem_baseChange_weightFiltration_iff (g : parabolic A l) {a : ℤ}
+    {x : A ⊗[R] V} (hx : x ∈ (l.weightFiltration V a).baseChange A) :
+    Comodule.endOfPoint V g.val.ofConv x - x ∈ (l.weightFiltration V (a + 1)).baseChange A ↔
+      Comodule.endOfPoint V (limit A l g).ofConv ((l.cocharacterWeightProj V a).baseChange A x) =
+        (l.cocharacterWeightProj V a).baseChange A x := by
+  rw [l.sub_mem_baseChange_weightFiltration_iff
+    (l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V g.property a hx) hx,
+    l.baseChange_cocharacterWeightProj_endOfPoint g hx]
+
 /-- Every point of the dynamic unipotent subgroup acts as the identity on the quotient of the
 filtration step at `a` by the next one, after extension to its value algebra. -/
 theorem endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent
@@ -127,10 +145,8 @@ theorem endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent
     (hx : x ∈ (l.weightFiltration V a).baseChange A) :
     Comodule.endOfPoint V g.ofConv x - x ∈ (l.weightFiltration V (a + 1)).baseChange A := by
   obtain ⟨hp, hlim⟩ := mem_unipotent_iff.mp hg
-  have hgx := l.mapsTo_baseChange_weightFiltration_of_mem_parabolic V hp a hx
-  rw [l.sub_mem_baseChange_weightFiltration_iff hgx hx,
-    l.baseChange_cocharacterWeightProj_endOfPoint ⟨g, hp⟩ hx, hlim, Comodule.endOfPoint_convOne,
-    LinearMap.id_apply]
+  rw [l.endOfPoint_sub_mem_baseChange_weightFiltration_iff ⟨g, hp⟩ hx, hlim,
+    Comodule.endOfPoint_convOne, LinearMap.id_apply]
 
 variable {g : WithConv (H →ₐ[R] A)}
 
@@ -197,6 +213,24 @@ theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_self :
     l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration hg
       Coalgebra.counit h
 
+/-- Suppose that `H` is flat over `R` and that each of its elements lies in a finite subcomodule.
+Then a point lies in `U(l)(A)` exactly when it acts as the identity on the quotients of consecutive
+steps of the weight filtration of every finite comodule, after extension to `A`. -/
+theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_exists_mem
+    [Module.Flat R H]
+    (hH : ∀ h : H, ∃ N : Subcomodule R H H, Module.Finite R N.toSubmodule ∧ h ∈ N) :
+    g ∈ unipotent A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
+      ∀ x ∈ (l.weightFiltration M a).baseChange A,
+        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A := by
+  refine ⟨fun hg _ _ _ ↦ l.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent hg,
+    fun hg ↦ mem_unipotent_iff.mpr
+      ⟨(l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration_of_exists_mem hH).mpr fun M a ↦
+        l.mapsTo_baseChange_weightFiltration_of_sub_mem (hg M a),
+        limit_eq_one_iff_coeff_conjugate.mpr fun h ↦ ?_⟩⟩
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq_of_exists_mem (hH h)
+  exact l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration
+    (hg M) φ m
+
 /-- **The dynamic unipotent subgroup is characterized by its action on graded pieces.** Suppose `H`
 is projective over `R`. A point lies in `U(l)(A)` exactly when it acts as the identity on the
 quotients of consecutive steps of the weight filtration of every finite comodule, after extension to
@@ -204,16 +238,30 @@ quotients of consecutive steps of the weight filtration of every finite comodule
 theorem mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration [Module.Projective R H] :
     g ∈ unipotent A l ↔ ∀ (M : FGComoduleCat.{u, v, v} R H) (a : ℤ),
       ∀ x ∈ (l.weightFiltration M a).baseChange A,
-        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A := by
-  refine ⟨fun hg _ _ _ ↦ l.endOfPoint_sub_mem_baseChange_weightFiltration_of_mem_unipotent hg,
-    fun hg ↦ mem_unipotent_iff.mpr
-      ⟨l.mem_parabolic_iff_mapsTo_baseChange_weightFiltration.mpr fun M a ↦
-        l.mapsTo_baseChange_weightFiltration_of_sub_mem (hg M a),
-        limit_eq_one_iff_coeff_conjugate.mpr fun h ↦ ?_⟩⟩
-  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) h
-  exact l.coeff_zero_conjugate_matrixCoefficient_of_sub_mem_baseChange_weightFiltration
-    (hg M) φ m
+        Comodule.endOfPoint M g.ofConv x - x ∈ (l.weightFiltration M (a + 1)).baseChange A :=
+  l.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_exists_mem
+    Subcomodule.exists_finite_subcomodule_mem
 
 end Graded
+
+/-- **The dynamic parabolic on the graded pieces, for points over the base ring.** A point `g` of
+the dynamic parabolic moves a vector `v` of the filtration step at `a` by an element of the next
+step exactly when the limit of `g` fixes the component of `v` of weight `a`. -/
+theorem basePointsRepresentation_sub_mem_weightFiltration_iff {R H V : Type*} [CommRing R]
+    [Semiring H] [HopfAlgebra R H] [AddCommGroup V] [Module R V] [Comodule R H V]
+    (l : H →ₐc[R] LaurentPolynomial R) (g : parabolic R l) {a : ℤ} {v : V}
+    (hv : v ∈ l.weightFiltration V a) :
+    Comodule.basePointsRepresentation V g.val v - v ∈ l.weightFiltration V (a + 1) ↔
+      Comodule.basePointsRepresentation V (limit R l g) (l.cocharacterWeightProj V a v) =
+        l.cocharacterWeightProj V a v := by
+  have hgv : Comodule.basePointsRepresentation V g.val v ∈ l.weightFiltration V a :=
+    (l.map_weightFiltration_basePointsRepresentation_of_mem_parabolic V g.property a).le
+      (Submodule.mem_map_of_mem hv)
+  have h := congrArg (TensorProduct.lid R V)
+    (l.baseChange_cocharacterWeightProj_endOfPoint g (Submodule.tmul_mem_baseChange_of_mem 1 hv))
+  rw [LinearMap.baseChange_eq_lTensor, LinearMap.lid_lTensor_apply, LinearMap.lTensor_tmul,
+    ← Comodule.basePointsRepresentation_apply, ← Comodule.basePointsRepresentation_apply] at h
+  rw [← l.cocharacterWeightProj_eq_zero_iff_of_mem_weightFiltration (Submodule.sub_mem _ hgv hv),
+    map_sub, sub_eq_zero, h]
 
 end BialgHom

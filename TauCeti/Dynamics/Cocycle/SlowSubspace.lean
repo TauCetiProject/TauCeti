@@ -5,8 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Dynamics.Cocycle.Basic
+import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import TauCeti.Analysis.Asymptotics.LogRate
+import TauCeti.Analysis.RCLike.NormSMul
 
 /-!
 # Slow subspaces of a linear cocycle
@@ -26,7 +31,7 @@ of Oseledets' multiplicative ergodic theorem.
 * `TauCeti.mem_slowSubspace_iff`: the defining condition.
 * `TauCeti.slowSubspace_mono`: `V_t(x) ≤ V_s(x)` for `t ≤ s`.
 * `TauCeti.comap_slowSubspace`: `v ∈ V_t(x)` if and only if `A(x) v ∈ V_t(T x)`, with no
-  hypothesis on `A x`.
+  hypothesis on `A x`. `TauCeti.cocycle_mem_slowSubspace_iff` is the version for `n` steps.
 * `TauCeti.map_slowSubspace_le`, `TauCeti.map_slowSubspace_of_surjective`,
   `TauCeti.map_slowSubspace`: `A(x) V_t(x) ≤ V_t(T x)`, with equality when `A x` is surjective, in
   particular when it is invertible.
@@ -34,6 +39,15 @@ of Oseledets' multiplicative ergodic theorem.
   eigenvector `v` of nonzero norm with nonzero eigenvalue `c`, `v ∈ V_t` if and only if
   `log ‖c‖ ≤ t`. So the slow subspaces contain the contracted directions before the expanded
   ones.
+* `TauCeti.norm_cocycle_apply_pos`: `‖A_n(x) v‖ > 0` for `v ≠ 0` along an orbit of invertible
+  factors.
+* `TauCeti.eventually_log_norm_cocycle_apply_lt_of_mem_slowSubspace`: the growth rate of a vector
+  of `V_t(x)`.
+* `TauCeti.mem_slowSubspace_iff_of_tendsto`: a vector with exact growth rate `l` lies in `V_t(x)`
+  exactly when `l ≤ t`.
+* `TauCeti.exists_norm_comp_subtypeL_slowSubspace_le`,
+  `TauCeti.exists_norm_cocycle_comp_starProjection_slowSubspace_le`: a growth bound that is uniform
+  on the unit ball of `V_t(x)`.
 
 ## References
 
@@ -42,6 +56,8 @@ of Oseledets' multiplicative ergodic theorem.
 -/
 
 public section
+
+open Filter Topology
 
 namespace TauCeti
 
@@ -114,6 +130,16 @@ theorem comap_slowSubspace :
     push_cast
     ring
 
+/-- A vector `v` lies in the slow subspace `V_t(x)` if and only if `A_n(x) v` lies in the slow
+subspace `V_t(T^n x)`. No invertibility is needed. -/
+theorem cocycle_mem_slowSubspace_iff (n : ℕ) :
+    cocycle A T n x v ∈ slowSubspace A T (T^[n] x) t ↔ v ∈ slowSubspace A T x t := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [← ih, ← comap_slowSubspace A T (T^[n] x) t, Submodule.mem_comap, cocycle_succ,
+      mul_apply_eq_comp, Function.iterate_succ_apply', ContinuousLinearMap.coe_coe]
+
 variable (A T x t) in
 /-- The generator carries the slow subspace at `x` into the slow subspace at `T x`. -/
 theorem map_slowSubspace_le :
@@ -173,6 +199,81 @@ theorem mem_slowSubspace_const_iff_of_apply_eq_smul {a : E →L[𝕜] E} {c : �
   · gcongr
     linarith
 
+variable {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} {v : E} {l t : ℝ}
+
+/-- Along an orbit of invertible factors, `‖A_n(x) v‖` is positive for `v ≠ 0`. -/
+theorem norm_cocycle_apply_pos {Ω 𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {A : Ω → E →L[𝕜] E} {T : Ω → Ω} {x : Ω} (hx : ∀ n, IsUnit (A (T^[n] x)))
+    {v : E} (hv : v ≠ 0) (n : ℕ) : 0 < ‖cocycle A T n x v‖ :=
+  norm_pos_iff.2 ((map_ne_zero_iff _ (injective_cocycle fun j _ ↦ hx j)).2 hv)
+
+/-- If `v ∈ V_t(x)` and `‖A_n(x) v‖` is positive for all `n`, then the growth rate of `v` is
+eventually less than any `b > t`. -/
+theorem eventually_log_norm_cocycle_apply_lt_of_mem_slowSubspace (hv : ∀ n, 0 < ‖cocycle A T n x v‖)
+    (h : v ∈ slowSubspace A T x t) {b : ℝ} (hb : t < b) :
+    ∀ᶠ n : ℕ in atTop, (n : ℝ)⁻¹ * Real.log ‖cocycle A T n x v‖ < b := by
+  obtain ⟨C, hC⟩ := mem_slowSubspace_iff.1 h ((b - t) / 2) (by linarith)
+  exact eventually_inv_mul_log_lt_of_le_mul_exp (.of_forall hv) (.of_forall hC) (by linarith)
+
+/-- If `‖A_n(x) v‖` is positive for all `n` and grows at the exact rate `l`, then `v` lies in the
+slow subspace `V_t(x)` if and only if `l ≤ t`. -/
+theorem mem_slowSubspace_iff_of_tendsto (hv : ∀ n, 0 < ‖cocycle A T n x v‖)
+    (h : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log ‖cocycle A T n x v‖) atTop (𝓝 l)) :
+    v ∈ slowSubspace A T x t ↔ l ≤ t := by
+  refine ⟨fun hvt ↦ le_of_forall_pos_le_add fun ε hε ↦ le_of_tendsto h
+    ((eventually_log_norm_cocycle_apply_lt_of_mem_slowSubspace hv hvt
+      (lt_add_of_pos_right t hε)).mono fun _ ↦ le_of_lt),
+    fun hlt ↦ mem_slowSubspace_iff.2 fun ε hε ↦ ?_⟩
+  obtain ⟨C, hC, h⟩ := (tendsto_inv_mul_log_iff hv).1 h ε hε
+  exact ⟨C, fun n ↦ (h n).1.trans (by gcongr)⟩
+
 end NormedField
+
+section NormedSpace
+
+open ContinuousLinearMap
+
+variable {Ω 𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {T : Ω → Ω} {x : Ω} {A : Ω → E →L[𝕜] E} {t : ℝ}
+
+/-- On a complete slow subspace, the exponential growth bound holds uniformly on the
+unit ball. The generator need not be invertible. -/
+theorem exists_norm_comp_subtypeL_slowSubspace_le [CompleteSpace (slowSubspace A T x t)]
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ‖cocycle A T n x ∘L (slowSubspace A T x t).subtypeL‖ ≤
+      C * Real.exp (n * (t + ε)) := by
+  let V := slowSubspace A T x t
+  let g := fun n : ℕ ↦
+    (((Real.exp (n * (t + ε)))⁻¹ : ℝ) : 𝕜) • (cocycle A T n x ∘L V.subtypeL)
+  have h (v : V) : ∃ C, ∀ n, ‖g n v‖ ≤ C := by
+    obtain ⟨C, hC⟩ := mem_slowSubspace_iff.mp v.property ε hε
+    refine ⟨C, fun n ↦ ?_⟩
+    simp only [g, smul_apply, comp_apply, Submodule.subtypeL_apply,
+      RCLike.norm_ofReal_smul_of_nonneg (inv_nonneg.mpr (Real.exp_nonneg _)),
+      inv_mul_le_iff₀ (Real.exp_pos _)]
+    exact (hC n).trans_eq (mul_comm _ _)
+  obtain ⟨C, hC⟩ := banach_steinhaus h
+  refine ⟨max C 1, lt_max_of_lt_right zero_lt_one, fun n ↦ ?_⟩
+  have hn := (hC n).trans (le_max_left C 1)
+  dsimp only [g] at hn
+  rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_of_pos (Real.exp_pos _),
+    inv_mul_le_iff₀ (Real.exp_pos _)] at hn
+  exact hn.trans_eq (mul_comm _ _)
+
+/-- The growth bound that is uniform on the unit ball of `V_t(x)`, in terms of the orthogonal
+projection onto `V_t(x)`: for every `ε > 0` there is `C` with `‖A_n(x) P‖ ≤ C e^(n (t + ε))`. -/
+theorem exists_norm_cocycle_comp_starProjection_slowSubspace_le {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {A : Ω → E →L[𝕜] E}
+    [CompleteSpace (slowSubspace A T x t)] {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, ‖cocycle A T n x ∘L (slowSubspace A T x t).starProjection‖ ≤
+      C * Real.exp (n * (t + ε)) := by
+  obtain ⟨C, hC, h⟩ := exists_norm_comp_subtypeL_slowSubspace_le (A := A) (T := T) (x := x)
+    (t := t) hε
+  refine ⟨C, hC, fun n ↦ opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
+  refine (le_of_opNorm_le _ (h n) ((slowSubspace A T x t).orthogonalProjectionOnto v)).trans ?_
+  gcongr
+  exact Submodule.norm_starProjection_apply_le _ v
+
+end NormedSpace
 
 end TauCeti

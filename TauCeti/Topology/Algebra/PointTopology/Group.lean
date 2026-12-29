@@ -71,6 +71,8 @@ its adelic points.
 * `TauCeti.PointTopology.coe_baseChangeConvHomeomorph_symm`: for a bialgebra, the inverse of the
   base-change homeomorphism of points is the convolution-monoid isomorphism
   `AlgHom.baseChangePointsMulEquiv`.
+* `TauCeti.PointTopology.baseChangePointsContinuousMulEquiv`: base change as an equivalence of
+  topological monoids of points.
 
 ## References
 
@@ -351,6 +353,48 @@ theorem coe_baseChangeConvHomeomorph_symm :
   rw [Homeomorph.symm_apply_eq]
   ext a
   simp
+
+open scoped TensorProduct
+
+/-- Base change identifies the topological monoids of points. The forward map extends a point
+of `A` to `K ⊗[k] A` and the inverse restricts along `a ↦ 1 ⊗ a`. -/
+noncomputable def baseChangePointsContinuousMulEquiv :
+    WithConv (A →ₐ[k] R) ≃ₜ* WithConv (K ⊗[k] A →ₐ[K] R) :=
+  AlgHom.baseChangePointsMulEquiv.toContinuousMulEquiv fun s ↦ by
+    rw [← coe_baseChangeConvHomeomorph_symm]
+    exact Homeomorph.isOpen_preimage _
+
+/-- Extending a point uses the convolution monoid equivalence. -/
+@[simp]
+theorem baseChangePointsContinuousMulEquiv_apply (x : WithConv (A →ₐ[k] R)) :
+    baseChangePointsContinuousMulEquiv (K := K) x =
+      AlgHom.baseChangePointsMulEquiv (K := K) x := by
+  simp [baseChangePointsContinuousMulEquiv]
+
+/-- Its inverse restricts a point along the canonical map into the tensor product. -/
+@[simp]
+theorem baseChangePointsContinuousMulEquiv_symm_apply (x : WithConv (K ⊗[k] A →ₐ[K] R)) :
+    (baseChangePointsContinuousMulEquiv (k := k) (K := K) (A := A) (R := R)).symm x =
+      (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := A) (R := R)).symm x := by
+  simp [baseChangePointsContinuousMulEquiv]
+
+/-- Forgetting continuity recovers the convolution monoid equivalence. -/
+@[simp]
+theorem toMulEquiv_baseChangePointsContinuousMulEquiv :
+    (baseChangePointsContinuousMulEquiv (k := k) (K := K) (A := A) (R := R) :
+      WithConv (A →ₐ[k] R) ≃* WithConv (K ⊗[k] A →ₐ[K] R)) =
+      AlgHom.baseChangePointsMulEquiv := by
+  simp [baseChangePointsContinuousMulEquiv]
+
+/-- The underlying homeomorphism is the inverse of restriction of points. -/
+@[simp]
+theorem toHomeomorph_baseChangePointsContinuousMulEquiv :
+    (baseChangePointsContinuousMulEquiv (k := k) (K := K) (A := A) (R := R)).toHomeomorph =
+      (baseChangeConvHomeomorph k K A R).symm := by
+  apply Homeomorph.ext
+  intro x
+  rw [coe_baseChangeConvHomeomorph_symm]
+  exact baseChangePointsContinuousMulEquiv_apply x
 
 end BaseChangeMulEquiv
 

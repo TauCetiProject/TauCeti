@@ -158,16 +158,28 @@ theorem integral_riemannZetaSPath_eq_vertical_sub_horizontal {f : ℂ → ℂ} {
   rw [← intervalIntegral.integral_add_adjacent_intervals hfirst hsecond,
     integral_zetaSPath_first_edge, integral_zetaSPath_second_edge, sub_eq_add_neg]
 
+/-- Away from height `0` the path keeps `s - 1` off the slit `(-∞, 0]`. -/
+theorem riemannZetaSPath_sub_one_mem_slitPlane (hT : T ≠ 0) (t : ℝ) :
+    riemannZetaSPath T t - 1 ∈ slitPlane := by
+  rcases le_total t 1 with h | h
+  · rw [riemannZetaSPath_of_le_one h]
+    exact Or.inl (by simp)
+  · rw [riemannZetaSPath_of_one_le h]
+    exact Or.inr (by simpa using hT)
+
 /-- Away from height `0` the path avoids the pole of `ζ` at `1`. -/
-theorem riemannZetaSPath_ne_one (hT : T ≠ 0) (t : ℝ) : riemannZetaSPath T t ≠ 1 := by
-  intro h
-  rcases le_total t 1 with h1 | h1
-  · rw [riemannZetaSPath_of_le_one h1] at h
-    have := congrArg re h
-    simp at this
-  · rw [riemannZetaSPath_of_one_le h1] at h
-    have := congrArg im h
-    simp [hT] at this
+theorem riemannZetaSPath_ne_one (hT : T ≠ 0) (t : ℝ) : riemannZetaSPath T t ≠ 1 :=
+  sub_ne_zero.mp (slitPlane_ne_zero (riemannZetaSPath_sub_one_mem_slitPlane hT t))
+
+/-- The path stays in `Re s ≥ 1/2` at parameters `t ≤ 2`. -/
+theorem half_le_re_riemannZetaSPath (ht : t ≤ 2) : 1 / 2 ≤ (riemannZetaSPath T t).re := by
+  rcases le_total t 1 with h | h
+  · rw [riemannZetaSPath_of_le_one h]
+    norm_num
+  · rw [riemannZetaSPath_of_one_le h]
+    simp only [add_re, sub_re, mul_re, ofReal_re, ofReal_im, I_re, I_im]
+    norm_num
+    linarith
 
 /-- If `ζ` has no zero on `[1/2, 1) + iT`, it has no zero along the path at parameters `t ≤ 2`. -/
 theorem riemannZeta_riemannZetaSPath_ne_zero

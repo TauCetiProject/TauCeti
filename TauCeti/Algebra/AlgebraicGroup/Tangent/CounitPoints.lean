@@ -57,6 +57,8 @@ Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of
   coefficient algebra.
 * `Derivation.mapDomain_dualNumberPoint`: a homomorphism of groups carries `1 + ε x` to
   `1 + ε dφ(x)`, for its differential `dφ` (`TauCeti.derivationComp`).
+* `WithConv.mapValue_inlAlgHom_mul_dualNumberPoint`: a point `g` conjugates `1 + ε x` to
+  `1 + ε Ad(g) x`.
 -/
 
 public section
@@ -131,6 +133,14 @@ theorem pointsMulEquiv_mapDomain {G : Type*} [Semiring G] [_root_.Bialgebra R G]
     exact (algEquivSelf_apply R G B x).trans (algEquivSelf_apply R H B x).symm
   rw [hCoeff]
   exact (BialgHom.mapDomain_mapValue_apply φ (algEquivSelf R H B).toAlgHom g).symm
+
+/-- Reading coefficient-valued points as counit-valued points commutes with changing the domain. -/
+@[simp]
+theorem mapDomain_pointsMulEquiv_symm_apply {G : Type*} [Semiring G] [_root_.Bialgebra R G]
+    (φ : G →ₐc[R] H) (f : WithConv (H →ₐ[R] B)) :
+    BialgHom.mapDomain (A := CounitAlgebra R G B) φ ((pointsMulEquiv R H B).symm f) =
+      (pointsMulEquiv R G B).symm (BialgHom.mapDomain φ f) := by
+  rw [MulEquiv.eq_symm_apply, pointsMulEquiv_mapDomain, MulEquiv.apply_symm_apply]
 
 section Naturality
 
@@ -260,6 +270,13 @@ theorem dualNumberPoint_add (x y : Derivation R H (Bialgebra.CounitAlgebra R H B
     (x + y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint := by
   simp only [dualNumberPoint, ofAdd_add, map_mul, Subgroup.coe_mul]
 
+/-- Subtracting tangent vectors divides their dual-number points:
+`1 + ε (x - y) = (1 + ε x) (1 + ε y)⁻¹`. -/
+@[simp]
+theorem dualNumberPoint_sub (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (x - y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint⁻¹ :=
+  eq_mul_inv_of_mul_eq (by rw [← dualNumberPoint_add, sub_add_cancel])
+
 /-- A tangent vector is determined by its dual-number point. -/
 theorem dualNumberPoint_injective :
     Function.Injective (dualNumberPoint (R := R) (H := H) (B := B)) := by
@@ -293,6 +310,23 @@ theorem mapDomain_dualNumberPoint {H' : Type*} [CommRing H'] [HopfAlgebra R H']
   · simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
   · simp only [BialgHom.mapDomain_apply_apply, dualNumberPoint_apply, snd_add, snd_inl, snd_inr,
       zero_add, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom]
+
+/-- **The adjoint action by dual-number points**: `g (1 + ε x) = (1 + ε Ad(g) x) g` for a point
+`g` of `G(B)`, regarded as a point of `G(B[ε])`. -/
+theorem _root_.WithConv.mapValue_inlAlgHom_mul_dualNumberPoint (g : WithConv (H →ₐ[R] B))
+    (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    AlgHom.mapValue (inlAlgHom R B B) g * x.dualNumberPoint =
+      (adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) x).dualNumberPoint *
+        AlgHom.mapValue (inlAlgHom R B B) g := by
+  have hg : AlgHom.mapValue (inlAlgHom R B B) g =
+      AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom.dualNumberMap
+        (dualNumberConstantPoint R H B
+          ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g)) := by
+    rw [dualNumberConstantPoint_def, AlgHom.mapValue_mapValue, AlgHom.dualNumberMap_comp_inlAlgHom,
+      ← AlgHom.mapValue_mapValue, ← Bialgebra.CounitAlgebra.pointsMulEquiv_eq_mapValue,
+      MulEquiv.apply_symm_apply]
+  rw [dualNumberPoint, dualNumberPoint, hg, ← map_mul, ← map_mul,
+    dualNumberConstantPoint_mul_tangentPoint]
 
 /-- **The points of `G(B[ε])` over the identity are the points `1 + ε x`** of tangent vectors. -/
 theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :
@@ -423,6 +457,11 @@ theorem dualNumberTangentEquiv_apply
     dualNumberTangentEquiv p =
       mapValue (inlAlgHom R B B) p.1 + (ε : B[ε]) • mapValue (inlAlgHom R B B) p.2 := by
   simp [dualNumberTangentEquiv]
+
+/-- The tangent vector `A + ε 0` is the constant tangent vector `A`. -/
+theorem dualNumberTangentEquiv_mk_zero (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    dualNumberTangentEquiv (A, 0) = mapValue (inlAlgHom R B B) A := by
+  rw [dualNumberTangentEquiv_apply, map_zero, smul_zero, add_zero]
 
 /-- A tangent vector over `B[ε]` splits into its classical and its first-order part. -/
 @[simp]

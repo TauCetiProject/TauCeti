@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.UnitFiltration.PadicModule
 public import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.NumberTheory.LocalField.DeepUnits.Basic
-import TauCeti.NumberTheory.LocalField.FiniteExtension.PadicRingHom
+import TauCeti.NumberTheory.LocalField.RingHom.Padic
 import TauCeti.NumberTheory.Padics.Complex.IwasawaLog
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology

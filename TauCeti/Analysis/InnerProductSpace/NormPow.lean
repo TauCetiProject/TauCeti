@@ -79,6 +79,8 @@ whenever `k < p`, including the behavior at the origin, on arbitrary real inner-
   `norm_rpow_smul_id_add_smulRight_le`, `trace_rpow_smul_id_add_smulRight`: the derivative of the
   radial field `x ↦ ‖x‖ ^ p • x` away from zero, its size `O(‖x‖ ^ p)`, and its trace
   `(dim E + p) ‖x‖ ^ p`.
+* `hasFDerivAt_inv_norm_smul_self_of_ne`: the derivative of the unit radial field `x ↦ x / ‖x‖`
+  away from zero.
 * `continuous_norm_rpow_smul_self`: for `p > -1` the radial field is continuous at the origin.
 * `norm_norm_rpow_smul_sub_le`: for `p ≤ 0` the radial field changes by `O(‖a - b‖ ‖b‖ ^ p)`
   between points `a` and `b` with `2 ‖a - b‖ ≤ ‖b‖`.
@@ -274,6 +276,20 @@ theorem fderiv_norm_rpow_smul_self_of_ne (p : ℝ) {x : E} (hx : x ≠ 0) :
     fderiv ℝ (fun y : E ↦ ‖y‖ ^ p • y) x =
       ‖x‖ ^ p • ContinuousLinearMap.id ℝ E + ((p * ‖x‖ ^ (p - 2)) • innerSL ℝ x).smulRight x :=
   (hasFDerivAt_norm_rpow_smul_self_of_ne p hx).fderiv
+
+/-- Away from the origin, the derivative of the unit radial field `x ↦ x / ‖x‖` is
+`v ↦ v / ‖x‖ - (⟪x, v⟫ / ‖x‖³) x`. This is the case `p = -1` of
+`hasFDerivAt_norm_rpow_smul_self_of_ne`, with integer powers of the norm. -/
+theorem hasFDerivAt_inv_norm_smul_self_of_ne {x : E} (hx : x ≠ 0) :
+    HasFDerivAt (fun y : E ↦ ‖y‖⁻¹ • y)
+      (‖x‖⁻¹ • ContinuousLinearMap.id ℝ E - (‖x‖ ^ 3)⁻¹ • (innerSL ℝ x).smulRight x) x := by
+  have h := hasFDerivAt_norm_rpow_smul_self_of_ne (-1) hx
+  have h3 : ‖x‖ ^ (-1 - 2 : ℝ) = (‖x‖ ^ 3)⁻¹ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_neg (norm_nonneg _)]
+    norm_num
+  simp only [Real.rpow_neg_one, h3] at h
+  refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  simp [sub_eq_add_neg, smul_smul]
 
 /-- For `p > -1` the radial field `x ↦ ‖x‖ ^ p • x` is continuous, also at the origin, where it
 vanishes. -/
@@ -1040,16 +1056,12 @@ private theorem norm_iteratedFDeriv_two_norm_rpow_two_add_sub_le_of_lt_two_mul {
     rw [show 2 + α - 2 = α by ring, abs_of_pos (by linarith : (0 : ℝ) < 2 + α),
       abs_of_pos hα0] at h
     exact h.trans (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
-  have hpow {c x : ℝ} (hc : 1 ≤ c) (hx : 0 ≤ x) : (c * x) ^ α ≤ c * x ^ α := by
-    rw [Real.mul_rpow (by linarith) hx]
-    gcongr
-    calc c ^ α ≤ c ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hc hα1
-      _ = c := Real.rpow_one c
   have h3 : ‖a‖ ^ α ≤ 3 * ‖a - b‖ ^ α :=
     (Real.rpow_le_rpow (norm_nonneg _) (by linarith [norm_sub_norm_le a b]) hα0.le).trans
-      (hpow (by norm_num) (norm_nonneg _))
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   have h2 : ‖b‖ ^ α ≤ 2 * ‖a - b‖ ^ α :=
-    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans (hpow (by norm_num) (norm_nonneg _))
+    (Real.rpow_le_rpow (norm_nonneg _) hab.le hα0.le).trans
+      (Real.mul_rpow_le_mul_rpow_of_one_le (by norm_num) (norm_nonneg _) hα1)
   calc _ ≤ _ := norm_sub_le _ _
     _ ≤ 6 * ‖a‖ ^ α + 6 * ‖b‖ ^ α := add_le_add (hB a) (hB b)
     _ ≤ 30 * ‖a - b‖ ^ α := by linarith

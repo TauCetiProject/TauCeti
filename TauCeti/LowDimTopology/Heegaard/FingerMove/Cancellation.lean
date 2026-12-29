@@ -153,10 +153,9 @@ theorem WeaklyAdmissible.exists_isStrictOrder_fingerMoveTipGenerators (hW : H.We
       IsStrictOrder _ s ∧ ∀ (χ' : Region ⊕ Fin 2 → ℤ) (g g' : H.fingerMoveTipGenerators hP 1),
         g ≠ g' →
           ((H.fingerMove hP).hatDomains χ' g (H.fingerMoveTipEquiv hP 1 0 g')).Nonempty → s g g' :=
-  ⟨fun g g' => (H.fingerMove hP).InlPrecedes g g',
-    { irrefl := fun g => hW.not_inlPrecedes_self
-        (fun _ hQ => (H.mem_periodicDomains_fingerMove_iff.mp hQ).2) g.val
-      trans := fun _ _ _ => InlPrecedes.trans },
+  have := hW.isStrictOrder_inlPrecedes (K := H.fingerMove hP)
+    fun _ hQ => (H.mem_periodicDomains_fingerMove_iff.mp hQ).2
+  ⟨Subtype.val ⁻¹'o (H.fingerMove hP).InlPrecedes, inferInstance,
     fun χ' _ _ => inlPrecedes_of_nonempty_hatDomains χ'⟩
 
 variable (hP) in

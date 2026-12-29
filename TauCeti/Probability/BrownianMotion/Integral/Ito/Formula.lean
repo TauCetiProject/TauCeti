@@ -147,7 +147,7 @@ theorem IsFilteredPreBrownianReal.exists_isItoIntegral_ito_formula
   have hloc : LocallyBrownianIntegrable ℱ P fun s ω ↦ deriv f (W s ω) :=
     hpred.locallyBrownianIntegrable_of_ae_continuous
       (hcont.mono fun ω hω ↦ (hf.continuous_deriv one_le_two).comp hω)
-  obtain ⟨I, hI, hprog, hmart⟩ := hloc.exists_isItoIntegral hW hcont
+  obtain ⟨I, hI, hprog, hmart⟩ := hloc.exists_isItoIntegral hW
   exact ⟨I, hI, hprog, hmart, hI.ito_formula hW hcont hf⟩
 
 end TauCeti.Probability

@@ -137,6 +137,13 @@ theorem inverseRatio_eq_mul_hypergeometricRatio (N : ℕ) (u : ℂ) :
 theorem hypergeometricRatio_zero (N : ℕ) : hypergeometricRatio N 0 = 1 := by
   simp [hypergeometricRatio_def]
 
+/-- At `N = 0`, division-by-zero totalization makes both parameters `0`, and `ρ_0 = 1`. -/
+@[simp]
+theorem hypergeometricRatio_zero_left (x : ℂ) : hypergeometricRatio 0 x = 1 := by
+  have h : ₂F₁ (0 : ℂ) 0 0 x = 1 := by
+    simpa using ordinaryHypergeometric_neg_nat_eq_sum 0 (0 : ℂ) 0 x
+  simp [hypergeometricRatio_def, h]
+
 /-- Analyticity of `ρ_N` inside the unit disc, away from zeros of its denominator. -/
 theorem analyticAt_hypergeometricRatio (N : ℕ) {x : ℂ} (hx : ‖x‖ < 1)
     (h : ₂F₁ (((N : ℂ) - 1) / (2 * N)) (((N : ℂ) - 1) / (2 * N))
@@ -230,12 +237,7 @@ positive derivative, up to that scalar. -/
 @[simp]
 theorem deriv_inverseRatio_zero (N : ℕ) : deriv (inverseRatio N) 0 = 1 := by
   rcases eq_or_ne N 0 with rfl | hN
-  · have h1 : ₂F₁ (0 : ℂ) 0 0 (1 : ℂ) = 1 := by
-      simpa using ordinaryHypergeometric_neg_nat_eq_sum 0 (0 : ℂ) 0 (1 : ℂ)
-    have hfun : inverseRatio 0 = id := by
-      funext u
-      simp [inverseRatio_def, h1]
-    simp [hfun]
+  · simp [funext (inverseRatio_eq_mul_hypergeometricRatio 0)]
   · obtain ⟨q, hq, -, hJ⟩ := exists_inverseRatio_eq_add_pow_mul hN
     rw [← iteratedDeriv_one, iteratedDeriv_inverseRatio_zero_eq hq hJ,
       Nat.descFactorial_of_lt (by omega)]
@@ -321,7 +323,7 @@ private theorem descended_residual_eq {N : ℕ} (hN : (N : ℂ) ≠ 0) {ρ : ℂ
     · simp [hN] at hx
 
 /-- `c = 2a₊ = (N + 1) / N` is not a nonpositive integer. -/
-private theorem natCast_ne_neg_two_mul_plus {N : ℕ} (hN : N ≠ 0) (k : ℕ) :
+theorem natCast_ne_neg_two_mul_plus {N : ℕ} (hN : N ≠ 0) (k : ℕ) :
     (k : ℂ) ≠ -(2 * (((N : ℂ) + 1) / (2 * N))) := by
   intro h
   have hN' : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN
@@ -330,7 +332,7 @@ private theorem natCast_ne_neg_two_mul_plus {N : ℕ} (hN : N ≠ 0) (k : ℕ) :
   exact absurd (Nat.cast_eq_zero.mp h') (by omega)
 
 /-- `c = 2a₋ = (N - 1) / N` is not a nonpositive integer when `N ≥ 2`. -/
-private theorem natCast_ne_neg_two_mul_minus {N : ℕ} (hN : 2 ≤ N) (k : ℕ) :
+theorem natCast_ne_neg_two_mul_minus {N : ℕ} (hN : 2 ≤ N) (k : ℕ) :
     (k : ℂ) ≠ -(2 * (((N : ℂ) - 1) / (2 * N))) := by
   obtain ⟨M, rfl⟩ : ∃ M, N = M + 2 := ⟨N - 2, by omega⟩
   intro h
@@ -417,9 +419,8 @@ theorem descendedInverseEquation_plus {N : ℕ} (hN : N ≠ 0) {x : ℂ} (hx₀ 
     x * (x - 1) ^ 2 * deriv (deriv y) x + (1 - 1 / N) * (x - 1) ^ 2 * deriv y x +
       (1 / 4 + (x - 1) / (4 * N ^ 2)) * y x = 0 := by
   have hev : ∀ᶠ w in 𝓝 x, w ∈ slitPlane ∧ 1 - w ∈ slitPlane :=
-    Filter.Eventually.and (isOpen_slitPlane.mem_nhds hx₀) <|
-      ((continuous_const.sub continuous_id).continuousAt (x := x)).eventually_mem
-        (isOpen_slitPlane.mem_nhds (one_sub_mem_slitPlane_of_norm_lt_one hx))
+    isOpen_slitPlane_inter_setOf_one_sub_mem_slitPlane.mem_nhds
+      ⟨hx₀, one_sub_mem_slitPlane_of_norm_lt_one hx⟩
   exact descendedInverseEquation_plus_of_hasDerivAt hN (slitPlane_ne_zero hx₀) hx
     (hev.mono fun w hw ↦ hasDerivAt_sqrt_one_sub_mul_cpow hw.1 hw.2)
 

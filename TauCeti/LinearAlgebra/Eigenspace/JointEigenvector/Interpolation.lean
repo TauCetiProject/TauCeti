@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Algebra.Algebra.Prod
 import TauCeti.Algebra.Algebra.Subalgebra.Pi
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # Interpolation on joint eigenspaces
@@ -69,28 +70,6 @@ theorem exists_mem_adjoin_apply_eq_smul_of_mem_iInf_eigenspace
       simp [hw, hz, smul_smul, mul_comm (w.2 χ) (z.2 χ)]
   exact (he _ hp).trans (congrArg (fun f : s → K ↦ f χ • x) hd)
 
-open scoped Classical in
-private theorem trace_eq_finrank_iInf_eigenspace_of_apply_eq_smul
-    {K A ι V : Type*} [Field K] [Semiring A] [Algebra K A] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] {a : ι → A} {s : Finset (ι → K)} (ρ : A →ₐ[K] End K V)
-    (q : s) {p : A}
-    (hspan : ⊤ ≤ ⨆ χ ∈ s, ⨅ i, (ρ (a i)).eigenspace (χ i))
-    (hp : ∀ (χ : s) {x : V}, x ∈ (⨅ i, (ρ (a i)).eigenspace (χ.val i)) →
-      ρ p x = (Pi.single q 1 : s → K) χ • x) :
-    LinearMap.trace K V (ρ p) = (finrank K ↥(⨅ i, (ρ (a i)).eigenspace (q.val i)) : K) := by
-  let E (χ : s) := ⨅ i, (ρ (a i)).eigenspace (χ.val i)
-  have hle : (⨆ χ, E χ) ≤ (E q).comap (ρ p) := by
-    refine iSup_le fun χ x hx ↦ ?_
-    rw [mem_comap, hp χ hx]
-    by_cases h : χ = q
-    · subst χ
-      simpa using hx
-    · simp [Pi.single_eq_of_ne h]
-  have htop : (⊤ : Submodule K V) ≤ ⨆ χ, E χ := by rwa [iSup_subtype]
-  have hproj : LinearMap.IsProj (E q) (ρ p) :=
-    ⟨fun _ ↦ hle (htop mem_top), fun x hx ↦ by simpa using hp q hx⟩
-  exact hproj.trace
-
 /-- If the joint eigenspaces span each of two finite-dimensional representations, equal traces
 on the generated subalgebra imply equal dimensions for each joint eigenspace. The
 characteristic-zero assumption lets one recover the dimension from the trace of the projector. -/
@@ -114,10 +93,12 @@ theorem finrank_iInf_eigenspace_eq_of_trace_eq
     |>.exists_finset_of_le_iSup F hW.ge
   let s := insert χ₀ (sV ∪ sW)
   let q : s := ⟨χ₀, Finset.mem_insert_self ..⟩
-  have hE : ⊤ ≤ ⨆ χ ∈ s, E χ := hsV.trans
-    (biSup_mono fun _ hχ ↦ Finset.mem_insert_of_mem (Finset.mem_union_left _ hχ))
-  have hF : ⊤ ≤ ⨆ χ ∈ s, F χ := hsW.trans
-    (biSup_mono fun _ hχ ↦ Finset.mem_insert_of_mem (Finset.mem_union_right _ hχ))
+  have hE : (⨆ χ : s, E χ.val) = ⊤ := top_le_iff.mp <| by
+    rw [iSup_subtype]
+    exact hsV.trans (biSup_mono fun _ hχ ↦ Finset.mem_insert_of_mem (Finset.mem_union_left _ hχ))
+  have hF : (⨆ χ : s, F χ.val) = ⊤ := top_le_iff.mp <| by
+    rw [iSup_subtype]
+    exact hsW.trans (biSup_mono fun _ hχ ↦ Finset.mem_insert_of_mem (Finset.mem_union_right _ hχ))
   -- Apply the common interpolation element to the direct product to cover both universes.
   let τ := (LinearMap.prodMapAlgHom K V W).comp (ρ.prod σ)
   obtain ⟨p, hp, hproj⟩ :=
@@ -134,8 +115,12 @@ theorem finrank_iInf_eigenspace_eq_of_trace_eq
   have hw (χ : s) {y : W} (hy : y ∈ F χ.val) :
       σ p y = (Pi.single q 1 : s → K) χ • y :=
     congrArg Prod.snd (hpair χ (zero_mem _) hy)
-  exact Nat.cast_injective (R := K)
-    ((trace_eq_finrank_iInf_eigenspace_of_apply_eq_smul ρ q hE hv).symm.trans
-      ((htrace p hp).trans (trace_eq_finrank_iInf_eigenspace_of_apply_eq_smul σ q hF hw)))
+  have htrV := LinearMap.trace_eq_finrank_of_iSup_eq_top (W := fun χ : s ↦ E χ.val) q hE
+    (fun x hx ↦ by simpa using hv q hx)
+    (fun χ hχ x hx ↦ by simpa [Pi.single_eq_of_ne hχ] using hv χ hx)
+  have htrW := LinearMap.trace_eq_finrank_of_iSup_eq_top (W := fun χ : s ↦ F χ.val) q hF
+    (fun y hy ↦ by simpa using hw q hy)
+    (fun χ hχ y hy ↦ by simpa [Pi.single_eq_of_ne hχ] using hw χ hy)
+  exact Nat.cast_injective (R := K) (htrV.symm.trans ((htrace p hp).trans htrW))
 
 end TauCeti

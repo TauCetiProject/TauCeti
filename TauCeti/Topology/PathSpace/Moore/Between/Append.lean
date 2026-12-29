@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Topology.PathSpace.Moore.Between.Equiv
 
 /-!
@@ -13,7 +14,8 @@ public import TauCeti.Topology.PathSpace.Moore.Between.Equiv
 Appending a chosen path from `b` to `c` identifies paths from `a` to `b` with paths from
 `a` to `c` up to homotopy. Both maps and both inverse homotopies commute strictly with the
 left action of Moore loops at `a`. In particular, paths from `a` to `b` are left-equivariantly
-homotopy equivalent to loops at `a`.
+homotopy equivalent to loops at `a`, and every such path `p` is joined to the chosen path preceded
+by the loop it corresponds to (`TauCeti.MoorePathBetween.joined_loopAppendHomotopyEquiv_symm_smul`).
 
 This is the left-module counterpart of the prepending equivalence. The left variance matters
 for free resolutions over loop chains: the free left loop module maps to path chains by
@@ -132,6 +134,14 @@ theorem loopAppendHomotopyEquiv_symm_smul (γ : MoorePathBetween X a b)
       ω * (loopAppendHomotopyEquiv γ).symm δ := by
   apply MooreLoopSpace.ext
   simp [MoorePath.trans_assoc]
+
+/-- Every path is joined to the chosen path preceded by the loop it corresponds to,
+`p ∼ (p ⋆ γ⁻¹) ⋆ γ`. -/
+theorem joined_loopAppendHomotopyEquiv_symm_smul (γ p : MoorePathBetween X a b) :
+    Joined ((loopAppendHomotopyEquiv γ).symm p • γ) p := by
+  obtain ⟨H⟩ := (loopAppendHomotopyEquiv γ).right_inv
+  have h : Joined _ _ := ⟨H.evalAt p⟩
+  simpa using h
 
 /-- For the constant path of length zero, the inverse loop-to-path equivalence is the
 identification of paths from `a` to itself with loops at `a`. -/

@@ -426,7 +426,7 @@ theorem mk_eq_one_of_fiberwise_trivial_of_subsingleton_cohomology_one_fiber (L :
     simpa only [LineBundleClass.pullback_mk] using
       (LineBundleClass.mk L).pullback_eq_one_of_fiberwise_trivial f hL (residueMap p)
   · intro p
-    exact (bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+    exact (bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
       L.obj (fun x ↦ L.obj.flat_stalk_over_base R x) (L.obj.finite_cohomology_of_isProper R) h₁
       (IsPullback.of_hasPullback f (residueMap p))).surjective
 

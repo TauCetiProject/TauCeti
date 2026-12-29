@@ -15,8 +15,11 @@ The support of a multiplicative convolution is the closure of the pointwise prod
 two supports, provided those supports have full measure. The additive versions give the
 corresponding statements for sums. A concentration lemma transports almost-everywhere
 membership through convolution. This permits support arguments for sums of independent jumps
-without moment or density assumptions.
+without moment or density assumptions. For instance, multiplicative convolution preserves the
+measures on `ℝ` carried by `(0, ∞)`.
 Finite sums of support points lie in the support of the matching convolution power.
+A point of the support of the right factor also lets local finiteness pass from the convolution
+to the left factor.
 -/
 
 public section
@@ -44,6 +47,15 @@ theorem ae_mem_mconv_of_ae_mem {S T C : Set M} (hC : MeasurableSet C) (hST : S *
     exact hT.mono fun y hy ↦ hST (Set.mul_mem_mul hx hy)
   · rw [mconv_eq_zero_of_not_sfinite_right μ hν]
     simp
+
+/-- The multiplicative convolution of two measures on `ℝ` carried by `(0, ∞)` is carried by
+`(0, ∞)`. -/
+theorem mconv_Iic_zero_eq_zero {μ ν : Measure ℝ} (hμ : μ (Iic 0) = 0) (hν : ν (Iic 0) = 0) :
+    (μ ∗ₘ ν) (Iic 0) = 0 := by
+  have hpos {κ : Measure ℝ} : κ (Iic 0) = 0 ↔ ∀ᵐ t ∂κ, t ∈ Ioi 0 := by
+    simp [measure_eq_zero_iff_ae_notMem]
+  exact hpos.mpr (ae_mem_mconv_of_ae_mem measurableSet_Ioi
+    (mul_subset_iff.mpr fun _ hx _ hy ↦ mul_pos hx hy) (hpos.mp hμ) (hpos.mp hν))
 
 variable {A : Type*} [AddMonoid A] [MeasurableSpace A] [MeasurableAdd₂ A]
 
@@ -77,6 +89,24 @@ theorem mul_mem_support_mconv {x y : M} (hx : x ∈ μ.support) (hy : y ∈ ν.s
     exact ENNReal.mul_pos ((mem_support_iff_forall x).mp hx s hs).ne'
       ((mem_support_iff_forall y).mp hy t ht).ne'
   exact hp.trans_le (measure_mono hst)
+
+omit [OpensMeasurableSpace M] in
+/-- If `μ ∗ₘ ν` is locally finite and `ν` is s-finite with nonempty support, then `μ` is locally
+finite. On a hereditarily Lindelöf space the support of every nonzero measure is nonempty, by
+`MeasureTheory.Measure.nonempty_support`. -/
+@[to_additive /-- If `μ ∗ ν` is locally finite and `ν` is s-finite with nonempty support, then `μ`
+is locally finite. On a hereditarily Lindelöf space the support of every nonzero measure is
+nonempty, by `MeasureTheory.Measure.nonempty_support`. -/]
+theorem isLocallyFiniteMeasure_of_mconv [IsLocallyFiniteMeasure (μ ∗ₘ ν)]
+    (hν : ν.support.Nonempty) : IsLocallyFiniteMeasure μ := by
+  obtain ⟨y, hy⟩ := hν
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨U, hU, hUlt⟩ := (μ ∗ₘ ν).finiteAt_nhds (x * y)
+  obtain ⟨s, hs, t, ht, hst⟩ := mem_nhds_prod_iff.mp (continuous_mul.continuousAt hU)
+  refine ⟨s, hs, ENNReal.lt_top_of_mul_ne_top_left (ne_top_of_le_ne_top hUlt.ne ?_)
+    ((mem_support_iff_forall y).mp hy t ht).ne'⟩
+  exact (apply_mul_apply_le_mconv μ ν s t).trans (measure_mono (mul_subset_iff.2 fun _ ha _ hb ↦
+    hst (mk_mem_prod ha hb)))
 
 /-- When the factor supports are conull, the multiplicative convolution support is the closure
 of their pointwise product. -/

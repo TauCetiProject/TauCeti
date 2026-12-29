@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Residue
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
+import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Affine
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -62,7 +63,7 @@ poles. This file defines that value and proves that it does not depend on the li
 The line shift is `TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue`. Its
 horizontal connectors vanish by Stirling's bounds on vertical strips
 (`TauCeti.exists_norm_Gamma_add_vertical_strip_le`,
-`TauCeti.exists_norm_inv_Gamma_add_vertical_strip_le`):
+`TauCeti.exists_norm_inv_Gamma_add_mul_le`):
 on `A ≤ Re t ≤ B`, `|Im t| = T`, the integrand is `O((1 + T)^K exp (-(π - |arg (-z)|) T))`.
 
 ## References
@@ -166,7 +167,7 @@ private theorem exists_norm_hypergeometricMellinBarnesIntegrand_strip_le (a b c 
   obtain ⟨Ca, _, Ka, Ta, ha⟩ := TauCeti.exists_norm_Gamma_add_vertical_strip_le a A B
   obtain ⟨Cb, _, Kb, Tb, hb⟩ := TauCeti.exists_norm_Gamma_add_vertical_strip_le b A B
   obtain ⟨Cs, _, Ks, Ts, hs⟩ := TauCeti.exists_norm_Gamma_add_vertical_strip_le 0 (-B) (-A)
-  obtain ⟨Cc, _, Kc, hc⟩ := TauCeti.exists_norm_inv_Gamma_add_vertical_strip_le c A B
+  obtain ⟨Cc, _, Kc, hc⟩ := TauCeti.exists_norm_inv_Gamma_add_mul_le c 1 A B
   obtain ⟨Cz, hzb⟩ := TauCeti.exists_norm_cpow_strip_le (neg_ne_zero.mpr hz) A B
   refine ⟨Ca * Cb * Cs * Cc * Cz, Ka + Kb + Ks + Kc, max (max Ta Tb) Ts, fun x hx T hT ↦ ?_⟩
   -- `Γ(-t)` is the case `w = 0` at the reflected point `-x - i T`.
@@ -178,8 +179,9 @@ private theorem exists_norm_hypergeometricMellinBarnesIntegrand_strip_le (a b c 
     ha x hx T (le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hT)
   have h2 : ‖Gamma (b + (x + T * I))‖ ≤ Cb * (1 + |T|) ^ Kb * Real.exp (-(π / 2) * |T|) :=
     hb x hx T (le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hT)
-  have h4 : ‖(Gamma (c + (x + T * I)))⁻¹‖ ≤ Cc * (1 + |T|) ^ Kc * Real.exp ((π / 2) * |T|) :=
-    hc x hx T
+  have h4 : ‖(Gamma (c + (x + T * I)))⁻¹‖ ≤
+      Cc * (1 + |T|) ^ (Kc : ℝ) * Real.exp ((π / 2) * |T|) := by
+    simpa using hc (x + T * I) (by simpa using hx.1) (by simpa using hx.2)
   have h5 : ‖(-z) ^ ((x : ℂ) + T * I)‖ ≤
       Cz * (1 + |T|) ^ (0 : ℝ) * Real.exp (|arg (-z)| * |T|) := by
     simpa only [Real.rpow_zero, mul_one] using hzb x hx T
