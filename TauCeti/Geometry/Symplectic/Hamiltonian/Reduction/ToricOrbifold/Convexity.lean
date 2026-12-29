@@ -51,6 +51,10 @@ hypotheses of the convexity charts on the orbit space of the null directions of 
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
 
+* `exists_isMulCommutative_le_stabilizer`: the torus of a point, a compact commutative subgroup of
+  its stabilizer with the same one-parameter subgroups.
+* `injective_and_range_groupLieAlgebraMap_comp_subtype`: `dπ` maps the Lie algebra of the torus of
+  `x` isomorphically onto the image of the isotropy algebra of `x`.
 * `exists_isConvexChart`: every point of `P / K` lies in a convexity chart of the induced map.
 * `exists_forall_quotientMk_eq`: `μ` is induced by a map on `P / K`.
 * `exists_map_nhds_eq`: `μ` maps the neighbourhoods of `x` onto the neighbourhoods of `μ x` in the
@@ -102,7 +106,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 contains a compact commutative subgroup with the same one-parameter subgroups: its identity
 component. Commutators in `G_x` lie in the kernel of `π`, which meets `G_x` in a finite group, so
 they are trivial on the connected group. -/
-private theorem exists_isMulCommutative_le_stabilizer [T2Space G]
+theorem exists_isMulCommutative_le_stabilizer [T2Space G]
     (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
     ∃ A : Subgroup G, IsMulCommutative A ∧ IsCompact (A : Set G) ∧ A ≤ stabilizer G x ∧
       ∀ ξ : GroupLieAlgebra I G, (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ A) ↔
@@ -129,6 +133,29 @@ private theorem exists_isMulCommutative_le_stabilizer [T2Space G]
     (hc.isConst_of_preconnectedSpace (a, b) (1, 1))
   refine Subtype.ext ?_
   simpa [c, mul_inv_eq_iff_eq_mul] using h1
+
+omit [CompactSpace T] in
+/-- **The Lie algebra of the torus of a point.** Let `A ≤ G` be a subgroup with the same
+one-parameter subgroups as the stabilizer `G_x`, such as the torus of `x` in
+`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.exists_isMulCommutative_le_stabilizer`. Then
+`dπ` maps the Lie algebra of `A` isomorphically onto the image of the isotropy algebra `𝔤_x`. -/
+theorem injective_and_range_groupLieAlgebraMap_comp_subtype [T2Space G]
+    (h : σ.IsToricOrbifoldPresentation I π μ) {x : P} {A : Subgroup G}
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] (d : Lie.EmbeddedLieSubgroupData I A F)
+    (hA : ∀ ξ : GroupLieAlgebra I G, (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ A) ↔
+      ∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ stabilizer G x) :
+    letI := d.chartedSpace
+    Injective ((π.groupLieAlgebraMap I IT).comp (A.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I)) ∧
+      range ((π.groupLieAlgebraMap I IT).comp (A.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I)) =
+        π.groupLieAlgebraMap I IT '' (InfinitesimalAction.fundamental I G IP P).isotropy x := by
+  let _ := d.chartedSpace
+  have hrange (ξ : GroupLieAlgebra I G) : ξ ∈ (A.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range ↔
+      ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x := by
+    rw [d.mem_range_groupLieAlgebraMap_subtype_iff, hA, Lie.mem_isotropy_fundamental_iff]
+  exact ⟨fun η η' hη ↦ d.injective_groupLieAlgebraMap_subtype
+    (h.injOn_groupLieAlgebraMap_isotropy x ((hrange _).1 ⟨η, rfl⟩) ((hrange _).1 ⟨η', rfl⟩) hη),
+    Set.ext fun τ ↦ ⟨fun ⟨η, hη⟩ ↦ ⟨_, (hrange _).1 ⟨η, rfl⟩, hη⟩, fun ⟨ξ, hξ, hξτ⟩ ↦
+      let ⟨η, hη⟩ := (hrange ξ).2 hξ; ⟨η, (congrArg _ hη).trans hξτ⟩⟩⟩
 
 /-! ### Convexity charts and local cones -/
 
@@ -168,12 +195,9 @@ private theorem exists_isConvexChart_and_map_nhds_eq [IP.Boundaryless] [T2Space 
       ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x := by
     rw [dA.mem_range_groupLieAlgebraMap_subtype_iff, hAexp, Lie.mem_isotropy_fundamental_iff]
   let i : FA →L[ℝ] ET := (π.groupLieAlgebraMap I IT).comp (A.subtype.groupLieAlgebraMap 𝓘(ℝ, FA) I)
-  have hi : Injective i := fun η η' hη ↦ dA.injective_groupLieAlgebraMap_subtype
-    (h.injOn_groupLieAlgebraMap_isotropy x ((hrange _).1 ⟨η, rfl⟩) ((hrange _).1 ⟨η', rfl⟩) hη)
-  have himage : range i = π.groupLieAlgebraMap I IT ''
+  obtain ⟨hi, himage⟩ : Injective i ∧ range i = π.groupLieAlgebraMap I IT ''
       (InfinitesimalAction.fundamental I G IP P).isotropy x :=
-    Set.ext fun τ ↦ ⟨fun ⟨η, hη⟩ ↦ ⟨_, (hrange _).1 ⟨η, rfl⟩, hη⟩, fun ⟨ξ, hξ, hξτ⟩ ↦
-      let ⟨η, hη⟩ := (hrange ξ).2 hξ; ⟨η, (congrArg _ hη).trans hξτ⟩⟩
+    h.injective_and_range_groupLieAlgebraMap_comp_subtype dA hAexp
   obtain ⟨n, χ, β, hn, hχ, hU, hnhds⟩ :=
     (h.isEquivariantMomentMap.toIsMomentMap.comp_monoidHom A.subtype
       (dA.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl)
