@@ -88,6 +88,16 @@ namespace DirectedWallSpaces
 
 variable {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L} (H : DirectedWallSpaces ρ ℒ)
 
+/-- If `c • m = d • m'` with `c` nonzero, every wall element with normal `m` is one with normal
+`m'`. For `d = 0` the normal `m` is zero, and so is its wall space. -/
+theorem wall_le_wall_of_zsmul_eq (n : Γ) {m m' : Λ →+ ℤ} {c d : ℤ} (hc : c ≠ 0)
+    (h : c • m = d • m') : H.wall n m ≤ H.wall n m' := by
+  rw [← H.rescale n m c hc, h]
+  by_cases hd : d = 0
+  · rw [hd, zero_smul, H.zero_normal]
+    exact bot_le
+  · rw [H.rescale n m' d hd]
+
 section KernelComparison
 
 variable {Λ : Type*} [AddCommGroup Λ] {ρ : Γ →+ Λ} {ℒ : Γ → Submodule R L}
@@ -97,11 +107,7 @@ variable {Λ : Type*} [AddCommGroup Λ] {ρ : Γ →+ Λ} {ℒ : Γ → Submodul
 theorem wall_le_wall_of_ker_ge (n : Γ) {m μ : Λ →+ ℤ} (hker : μ.ker ≤ m.ker) :
     H.wall n m ≤ H.wall n μ := by
   obtain ⟨a, b, ha, hab⟩ := μ.exists_ne_zero_zsmul_eq_of_ker_le m hker
-  rw [← H.rescale n m a ha, hab]
-  by_cases hb : b = 0
-  · rw [hb, zero_smul, H.zero_normal]
-    exact bot_le
-  · rw [H.rescale n μ b hb]
+  exact H.wall_le_wall_of_zsmul_eq n ha hab
 
 /-- Integral normals with the same kernel define the same wall spaces.
 In particular a change of coorientation preserves eligible coefficients. -/
@@ -186,13 +192,12 @@ theorem lie_eq_zero_of_same_normal {n n' : Γ} {m : Λ →+ ℤ} {x y : L}
   exact H.lie_eq_zero_of_normal_total_eq_zero hx hy htotal htotal
 
 /-- Rationally proportional integral normals give commuting wall elements.
-Proportionality is expressed by a common nonzero integral rescaling. -/
+Proportionality is expressed by an integral rescaling `c • m = d • m'` with `c` nonzero. For `d = 0`
+the normal `m` is zero, and so is its wall space. -/
 theorem lie_eq_zero_of_proportional {n n' : Γ} {m m' : Λ →+ ℤ} {x y : L}
     (hx : x ∈ H.wall n m) (hy : y ∈ H.wall n' m')
-    {c d : ℤ} (hc : c ≠ 0) (hd : d ≠ 0) (h : c • m = d • m') : ⁅x, y⁆ = 0 := by
-  apply H.lie_eq_zero_of_same_normal (n := n) (n' := n') (m := c • m)
-  · simpa only [H.rescale n m c hc] using hx
-  · simpa only [h, H.rescale n' m' d hd] using hy
+    {c d : ℤ} (hc : c ≠ 0) (h : c • m = d • m') : ⁅x, y⁆ = 0 :=
+  H.lie_eq_zero_of_same_normal (H.wall_le_wall_of_zsmul_eq n hc h hx) hy
 
 section Tangent
 

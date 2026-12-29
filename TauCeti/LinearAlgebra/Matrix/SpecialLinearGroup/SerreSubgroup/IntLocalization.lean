@@ -165,13 +165,8 @@ theorem commutator_top_ker_map_quotientMk_le_serreElementarySubgroup_of_isLocali
     have hx₁ : x = 1 := Subtype.ext (Subsingleton.elim _ _)
     rw [hx₁, commutatorElement_one_right]
     exact one_mem _
-  have hinj : Function.Injective (algebraMap ℤ A) := IsLocalization.injective A
-    (TauCeti.IsLocalization.le_nonZeroDivisors_of_nontrivial (.powers m) A)
-  refine commutator_top_ker_map_quotientMk_le_serreElementarySubgroup_of_isLocalization_int
-    (Submonoid.powers m) (u := (IsLocalization.Away.algebraMap_isUnit m).unit) (fun h ↦ hm ?_) I
-  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 h
-  have h' : algebraMap ℤ A (m ^ n) = algebraMap ℤ A 1 := by
-    simpa using congrArg Units.val h
-  exact (isUnit_pow_iff hn.ne').1 (hinj h' ▸ isUnit_one)
+  obtain ⟨u, hu⟩ := TauCeti.exists_not_isOfFinOrder_of_isLocalization_away (A := A) m hm
+  exact commutator_top_ker_map_quotientMk_le_serreElementarySubgroup_of_isLocalization_int
+    (.powers m) hu I
 
 end Ideal

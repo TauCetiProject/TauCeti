@@ -174,6 +174,7 @@ with the corresponding integral of `q`-th powers.
 * `Real.sqrt_pow_eq_rpow`: `√(x ^ n) = x ^ (n / 2)` for `0 ≤ x`.
 * `Real.pow_sqrt_eq_rpow`: `√x ^ n = x ^ (n / 2)` for `0 ≤ x`.
 * `Real.sq_rpow_div_two`: `(x ^ 2) ^ (s / 2) = x ^ s` for `0 ≤ x`.
+* `Real.abs_pow_rpow_div_natCast`: `|x ^ n| ^ (s / n) = |x| ^ s` for every real `x` and `n ≠ 0`.
 * `Real.rpow_div_two_sq`: `(x ^ (s / 2)) ^ 2 = x ^ s` for `0 ≤ x`.
 * `Real.sqrt_rpow_sq`: `(√x ^ y) ^ 2 = x ^ y` for `0 ≤ x`.
 * `Real.rpow_one_div_natCast_sub_le_iff`: `x ^ (1 / (d - i)) ≤ y ↔ x ≤ y ^ (d - i)` for `i < d`
@@ -418,6 +419,11 @@ theorem rpow_three_div_two_eq_mul_sqrt (x : ℝ) : x ^ (3 / 2 : ℝ) = x * √x 
 @[simp]
 theorem sq_rpow_div_two {a : ℝ} (ha : 0 ≤ a) (s : ℝ) : (a ^ 2) ^ (s / 2) = a ^ s := by
   rw [rpow_div_two_eq_sqrt s (sq_nonneg a), sqrt_sq ha]
+
+/-- For `n ≠ 0` and every real `x`, taking the real power `s / n` of `|x ^ n|` gives `|x| ^ s`. -/
+theorem abs_pow_rpow_div_natCast (x : ℝ) {n : ℕ} (hn : n ≠ 0) (s : ℝ) :
+    |x ^ n| ^ (s / n) = |x| ^ s := by
+  rw [abs_pow, ← rpow_natCast_mul (abs_nonneg x), mul_div_cancel₀ s (Nat.cast_ne_zero.mpr hn)]
 
 /-- For a nonnegative real number `a`, squaring the real power `a ^ (s / 2)` gives `a ^ s`. -/
 @[simp]

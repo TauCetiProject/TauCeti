@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Density
 public import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Sobolev.FiniteMeasure
-import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
+import TauCeti.Analysis.Sobolev.W1p.Holder.Embedding
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 

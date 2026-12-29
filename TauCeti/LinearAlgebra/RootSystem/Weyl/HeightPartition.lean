@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.PoincarePolynomial
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Polynomial.XPow.Regular
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!

@@ -44,6 +44,11 @@ Hence `a_f` sends `D⁺_QCoh(𝒪_Y)` into `D⁺_QCoh(𝒪_X)`
 `Scheme.Hom.exists_totalDirectImage_isLE` for the cohomological amplitude of `Rf_*`, through the
 orthogonality of the two halves of the standard t-structure on `D_QCoh`.
 
+Along the spectrum `f = Spec φ` of a ring map `φ : R ⟶ S`, `a_f` is `RHom_R(S, -)`, the right
+derived functor of coextension of scalars: `a_f(K~) ≅ RHom_R(S, K)~`
+(`TauCeti.AlgebraicGeometry.Coherent.pushforwardRightAdjointSpecMapIso`, in
+`TauCeti.AlgebraicGeometry.Modules.Derived.PushforwardRightAdjoint.Affine`).
+
 ## References
 
 * [Stacks Project, Lemma 48.3.1](https://stacks.math.columbia.edu/tag/0A9E).

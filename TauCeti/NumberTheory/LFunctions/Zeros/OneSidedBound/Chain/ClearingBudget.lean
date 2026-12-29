@@ -273,7 +273,8 @@ theorem sum_clearingBound_add_factorization_mul_log_le_denominatorBudget {o : �
   have hrhs :
       (Fintype.card (InfinitePlace E) : ℝ) * ((x : ℝ) * D.b) * log D.b ^ 3 /
         (((2 ^ D.e : ℕ) : ℝ) * (3 ^ D.e' + 1 - 2 ^ D.e : ℕ)) = D.denominatorBudget := by
-    rw [denominatorBudget_def, errorScale_def, Fintype.card_congr (P.hostPlaceEquiv (22 * D.e))]
+    rw [denominatorBudget_def, errorUnit_def, errorScale_def,
+      Fintype.card_congr (P.hostPlaceEquiv (22 * D.e))]
   rw [← hrhs]
   simp_rw [D.clearingBound_clearingParameters_eq]
   exact ThetaLift.sum_clearing_cost_mul_log_le S

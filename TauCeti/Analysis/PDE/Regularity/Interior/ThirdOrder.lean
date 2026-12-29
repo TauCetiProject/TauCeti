@@ -665,8 +665,8 @@ private theorem exists_hasWeakLineDerivOn_inner_gradient_and_toReal_eLpNorm_grad
     rw [hT]
     exact (continuousOn_matrix fun i j => (ha₁ i j).continuousOn).aestronglyMeasurable
       Metric.isOpen_ball.measurableSet
-  have hsec := hsecond mu (V := V) (δ := 2 * r) (by positivity) (hT ▸ hΩ) (hT ▸ ha) (hT ▸ hK) hb
-    hc hβae hγae hΛ' hβ' hK₂ hγ' hu
+  have hsec := hsecond mu (V := V) (δ := 2 * r) (by positivity) (hT ▸ hΩ) (hT ▸ ha)
+    (fun _ _ h => hK.mono (hT ▸ h)) hb hc hβae hγae hΛ' hβ' hK₂ hγ' hu
   choose G hGn hGd using fun j y => hsec (eb j) y
   refine ⟨⟨G, fun j y => (hGn j y).trans_eq ?_, hGd⟩, ?_⟩
   · simp only [hT, OrthonormalBasis.norm_eq_one, mul_one]

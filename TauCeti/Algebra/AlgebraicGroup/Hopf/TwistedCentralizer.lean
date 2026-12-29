@@ -33,7 +33,8 @@ J_b : CommAlgCat R ⥤ GrpCat,    A ↦ {g ∈ G(A ⊗[R] L) | g * b = b * σ(g)
 
 is `AlgHom.twistedCentralizerFunctor σ b`. For `L` the completed maximal unramified extension of a
 local field `R` and `σ` its Frobenius, this is the functor of points of the `σ`-centralizer `J_b`.
-This file does not prove that the functor is representable.
+If `R` and `L` are fields and the elements fixed by `σ` lie in `R`, the functor is represented by an
+affine group over `R` (`TauCeti.CommHopfAlgCat.twistedCentralizer`).
 
 If `c = g * b * σ(g)⁻¹`, conjugation by the image of `g` in `G(A ⊗[R] L)` is an isomorphism from
 `J_b` to `J_c`. These isomorphisms are compatible with products and inverses of the elements `g`.
