@@ -38,19 +38,19 @@ of `A`. This file proves four classical properties of `A ↦ Tr f(A)`.
   is convex on the Hermitian matrices with spectrum in `I`. With `U` the eigenvector unitary of
   `C = a A + b B`, the eigenvalues of `C` are the diagonal entries `a ⟨uᵢ, A uᵢ⟩ + b ⟨uᵢ, B uᵢ⟩`;
   scalar convexity and Peierls's inequality for `A` and `B` conclude.
-* **Log-majorization** (`TauCeti.re_trace_cfc_le_of_isWeaklyLogMajorizedBy`): if the sorted
-  eigenvalues of `A` are weakly log-majorized by those of `B`, then `Tr f(A) ≤ Tr f(B)` for `f`
-  monotone on `[0, ∞)` with `f ∘ exp` convex. For `f x = x ^ s` with `0 ≤ s` this is
-  `TauCeti.re_trace_rpow_le_of_isWeaklyLogMajorizedBy`.
+* **Log-majorization** (`Matrix.IsHermitian.re_trace_cfc_le_of_isWeaklyLogMajorizedBy`): if the
+  sorted eigenvalues of `A` are weakly log-majorized by those of `B`, then `Tr f(A) ≤ Tr f(B)` for
+  `f` monotone on `[0, ∞)` with `f ∘ exp` convex. For `f x = x ^ s` with `0 ≤ s` this is
+  `Matrix.PosSemidef.re_trace_rpow_le_of_isWeaklyLogMajorizedBy`.
 
 ## Main results
 
 * `TauCeti.re_trace_cfc_le_of_le`: monotone trace functions.
 * `TauCeti.sum_le_re_trace_cfc`: Peierls's inequality.
 * `TauCeti.convexOn_re_trace_cfc`: convex trace functions.
-* `TauCeti.re_trace_cfc_le_of_isWeaklyLogMajorizedBy`,
-  `TauCeti.re_trace_rpow_le_of_isWeaklyLogMajorizedBy`: trace functions and traces of real powers of
-  matrices with log-majorized eigenvalues.
+* `Matrix.IsHermitian.re_trace_cfc_le_of_isWeaklyLogMajorizedBy`,
+  `Matrix.PosSemidef.re_trace_rpow_le_of_isWeaklyLogMajorizedBy`: trace functions and traces of real
+  powers of matrices with log-majorized eigenvalues.
 
 ## References
 
@@ -155,15 +155,20 @@ theorem convexOn_re_trace_cfc {f : ℝ → ℝ} {I : Set ℝ} (hf : ConvexOn ℝ
         add_le_add (mul_le_mul_of_nonneg_left (sum_le_re_trace_cfc hf hA hAI hV) ha)
           (mul_le_mul_of_nonneg_left (sum_le_re_trace_cfc hf hB hBI hV) hb)
 
+end TauCeti
+
+namespace Matrix
+
 /-- **Trace functions and weak log-majorization.** If the sorted eigenvalues of `A` are weakly
 log-majorized by those of `B`, then `Tr φ(A) ≤ Tr φ(B)` for every `φ` which is monotone on `[0, ∞)`
 and for which `φ ∘ exp` is convex. -/
-theorem re_trace_cfc_le_of_isWeaklyLogMajorizedBy {A B : Matrix ι ι 𝕜} (hA : A.IsHermitian)
-    (hB : B.IsHermitian) (h : IsWeaklyLogMajorizedBy hA.eigenvalues₀ hB.eigenvalues₀) {φ : ℝ → ℝ}
+theorem IsHermitian.re_trace_cfc_le_of_isWeaklyLogMajorizedBy {A B : Matrix ι ι 𝕜}
+    (hA : A.IsHermitian) (hB : B.IsHermitian)
+    (h : TauCeti.IsWeaklyLogMajorizedBy hA.eigenvalues₀ hB.eigenvalues₀) {φ : ℝ → ℝ}
     (hφ : MonotoneOn φ (Set.Ici 0)) (hφe : ConvexOn ℝ Set.univ (φ ∘ Real.exp)) :
     RCLike.re (cfc φ A).trace ≤ RCLike.re (cfc φ B).trace := by
   have h' := h.prefixSum_comp_le hφ hφe (Fintype.card ι)
-  rw [prefixSum_of_le le_rfl, prefixSum_of_le le_rfl] at h'
+  rw [TauCeti.prefixSum_of_le le_rfl, TauCeti.prefixSum_of_le le_rfl] at h'
   simpa only [Function.comp_apply, hA.trace_cfc_eq_sum_eigenvalues₀,
     hB.trace_cfc_eq_sum_eigenvalues₀, map_sum, RCLike.ofReal_re] using h'
 
@@ -171,14 +176,14 @@ open scoped ComplexOrder in
 /-- If the sorted eigenvalues of a positive semidefinite matrix `A` are weakly log-majorized by
 those of a positive semidefinite matrix `B`, then `Tr (A ^ s) ≤ Tr (B ^ s)` for every real `0 ≤ s`,
 stated for the real parts of the traces. -/
-theorem re_trace_rpow_le_of_isWeaklyLogMajorizedBy {A B : Matrix ι ι 𝕜} (hA : A.PosSemidef)
-    (hB : B.PosSemidef)
-    (h : IsWeaklyLogMajorizedBy hA.isHermitian.eigenvalues₀ hB.isHermitian.eigenvalues₀) {s : ℝ}
-    (hs : 0 ≤ s) : RCLike.re (A ^ s).trace ≤ RCLike.re (B ^ s).trace := by
+theorem PosSemidef.re_trace_rpow_le_of_isWeaklyLogMajorizedBy {A B : Matrix ι ι 𝕜}
+    (hA : A.PosSemidef) (hB : B.PosSemidef)
+    (h : TauCeti.IsWeaklyLogMajorizedBy hA.isHermitian.eigenvalues₀ hB.isHermitian.eigenvalues₀)
+    {s : ℝ} (hs : 0 ≤ s) : RCLike.re (A ^ s).trace ≤ RCLike.re (B ^ s).trace := by
   rw [CFC.rpow_eq_cfc_real hA.nonneg, CFC.rpow_eq_cfc_real hB.nonneg]
-  refine re_trace_cfc_le_of_isWeaklyLogMajorizedBy hA.isHermitian hB.isHermitian h
+  refine hA.isHermitian.re_trace_cfc_le_of_isWeaklyLogMajorizedBy hB.isHermitian h
     (Real.monotoneOn_rpow_Ici_of_exponent_nonneg hs) ?_
   simpa [Function.comp_def, ← Real.exp_mul, mul_comm s] using
     convexOn_rpow_left (Real.exp_pos s)
 
-end TauCeti
+end Matrix

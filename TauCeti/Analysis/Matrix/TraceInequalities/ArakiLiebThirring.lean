@@ -151,15 +151,6 @@ theorem PosSemidef.prod_eigenvalues₀_rpow_mul_rpow_mul_rpow (hA : A.PosSemidef
   rw [h₁.det_eq_prod_eigenvalues₀, h₂.det_eq_prod_eigenvalues₀] at h
   exact_mod_cast h
 
-/-- By cyclicity of the trace, `Tr (B^(1/2) A B^(1/2))^m = Tr (A B)^m`. -/
-private theorem PosSemidef.trace_rpow_half_mul_mul_rpow_half_pow (hB : B.PosSemidef)
-    (A : Matrix n n 𝕜) (m : ℕ) :
-    ((B ^ (1 / 2 : ℝ) * A * B ^ (1 / 2 : ℝ)) ^ m).trace = ((A * B) ^ m).trace := by
-  have h : B ^ (1 / 2 : ℝ) * B ^ (1 / 2 : ℝ) = B := by
-    rw [← CFC.rpow_add_of_nonneg B (by positivity) (by positivity), add_halves,
-      CFC.rpow_one B hB.nonneg]
-  rw [Matrix.mul_assoc, trace_mul_pow_comm, Matrix.mul_assoc, h]
-
 end RCLike
 
 variable {A B : Matrix n n ℂ} {s t : ℝ}
@@ -258,7 +249,7 @@ theorem PosSemidef.le_re_trace_rpow_mul_rpow_mul_rpow_rpow_of_one_le (hA : A.Pos
       ((B ^ (t / 2) * A ^ t * B ^ (t / 2)) ^ s).trace.re := by
   rw [mul_comm s t, ← CFC.rpow_rpow_of_exponent_nonneg _ _ _ (zero_le_one.trans ht) hs
     (hA.rpow_mul_mul_rpow B _).nonneg]
-  exact TauCeti.re_trace_rpow_le_of_isWeaklyLogMajorizedBy (posSemidef_rpow _ _)
+  exact (posSemidef_rpow _ _).re_trace_rpow_le_of_isWeaklyLogMajorizedBy
     ((posSemidef_rpow A t).rpow_mul_mul_rpow B _)
     (hA.isWeaklyLogMajorizedBy_eigenvalues₀_rpow_mul_rpow_mul_rpow_of_one_le hB ht _ _) hs
 
@@ -271,8 +262,8 @@ theorem PosSemidef.re_trace_rpow_mul_rpow_mul_rpow_rpow_le_of_le_one (hA : A.Pos
       ((B ^ (1 / 2 : ℝ) * A * B ^ (1 / 2 : ℝ)) ^ (s * t)).trace.re := by
   rw [mul_comm s t, ← CFC.rpow_rpow_of_exponent_nonneg _ _ _ ht.1 hs
     (hA.rpow_mul_mul_rpow B _).nonneg]
-  exact TauCeti.re_trace_rpow_le_of_isWeaklyLogMajorizedBy
-    ((posSemidef_rpow A t).rpow_mul_mul_rpow B _) (posSemidef_rpow _ _)
+  exact ((posSemidef_rpow A t).rpow_mul_mul_rpow B _).re_trace_rpow_le_of_isWeaklyLogMajorizedBy
+    (posSemidef_rpow _ _)
     (hA.isWeaklyLogMajorizedBy_eigenvalues₀_rpow_mul_rpow_mul_rpow_of_le_one hB ht _ _) hs
 
 /-- **The Lieb–Thirring inequality for powers.** For positive semidefinite `A` and `B` and natural
