@@ -431,12 +431,10 @@ theorem isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one {ψ : Γ(W
       (s.gaugeFixedLinearizationHomotopySection hs hso hjo hA' 1 ψ) := by
   refine (isComplexLinearMap_iff_apply _ _ _).2 fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
   -- The components of `(j₁ θ, i φ)`.
-  have hθ : θ[s.variationComplexStructure ρ hρ j σ] = j.covectorComplexStructure θ[σ] := by
-    rw [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.symm_apply_eq,
-      ← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
-      ← j.covectorSectionComplexStructure_apply]
-    refine ContMDiffSection.ext fun y ↦ ?_
-    rw [ContMDiffSection.fstLinearMap_apply, variationComplexStructure_apply_apply]
+  have hθₛ : θₛ[s.variationComplexStructure ρ hρ j σ] =
+      j.covectorSectionComplexStructure θₛ[σ] :=
+    ContMDiffSection.ext fun y ↦ by
+      rw [ContMDiffSection.fstLinearMap_apply, variationComplexStructure_apply_apply]
   have hφ : (fun y ↦ (s.variationComplexStructure ρ hρ j σ y).2) =
       fun y ↦ Complex.I • (σ y).2 :=
     funext fun y ↦ by rw [variationComplexStructure_apply_apply]
@@ -446,7 +444,8 @@ theorem isComplexLinearMap_gaugeFixedLinearizationHomotopySection_one {ψ : Γ(W
       (φₛ[σ].contMDiff.mdifferentiable (by simp)) x
   have h := s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy hs hso
     hjo hA' 1 ψ (s.variationComplexStructure ρ hρ j σ) x
-  rw [hθ, hφ, s.gaugeFixedLinearizationHomotopy_one_covectorComplexStructure_I_smul hs hjo θ[σ]
+  rw [hθₛ, j.ofContMDiffSection_covectorSectionComplexStructure, hφ,
+    s.gaugeFixedLinearizationHomotopy_one_covectorComplexStructure_I_smul hs hjo θ[σ]
     (hψ x) hσ,
     ← s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy hs hso hjo
       hA' 1 ψ σ x] at h

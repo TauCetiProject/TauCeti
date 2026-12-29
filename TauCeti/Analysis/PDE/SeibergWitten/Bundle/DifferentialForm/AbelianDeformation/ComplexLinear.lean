@@ -394,13 +394,9 @@ theorem isComplexLinearMap_abelianDeformationHomotopySection_one :
       (s.abelianDeformationTargetComplexStructure o hQ b hs hso hjo)
       (s.abelianDeformationHomotopySection o hQ b hs hso hjo 1) := by
   refine (isComplexLinearMap_iff_apply _ _ _).2 fun θ ↦ ?_
-  have hθ : SmoothBundleForm.ofContMDiffSection (j.covectorSectionComplexStructure θ) =
-      j.covectorComplexStructure (SmoothBundleForm.ofContMDiffSection θ) := by
-    rw [j.covectorSectionComplexStructure_apply, SmoothBundleForm.toContMDiffSectionEquiv_apply,
-      SmoothBundleForm.ofContMDiffSection_toContMDiffSection,
-      SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
   refine s.ext_of_twoVectorEval fun x ↦ ?_
-  rw [twoVectorEval_apply, abelianDeformationHomotopySection_apply_eq_deformationTargetEval, hθ,
+  rw [twoVectorEval_apply, abelianDeformationHomotopySection_apply_eq_deformationTargetEval,
+    j.ofContMDiffSection_covectorSectionComplexStructure,
     SeibergWitten.deformationTargetEval_abelianDeformationHomotopy_one_covectorComplexStructure,
     twoVectorEval_apply,
     abelianDeformationTargetComplexStructure_apply_eq_rescaledDeformationComplexStructure,

@@ -155,21 +155,13 @@ theorem exists_forall_injective_gaugeFixedLinearizationHomotopySection_sqrt_smul
   obtain ⟨R, hR⟩ := s.exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_zero
     hs hjo hso h₂ hA' u.contMDiff hu₀
   refine ⟨R, fun r hr t ht ↦ (injective_iff_map_eq_zero _).2 fun σ hσ ↦ ?_⟩
-  have hφ : ContMDiff I₀ (ModelWithCorners.prod I₀ 𝓘(ℝ, S⁺)) ∞
-      (fun y ↦ TotalSpace.mk' S⁺ y (σ y).2) := by
-    simpa only [ContMDiffSection.sndLinearMap_apply] using
-      (ContMDiffSection.sndLinearMap ℝ I₀ (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) S⁺ ∞
-        (fun x : X ↦ TangentSpace I₀ x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x)
-        (SpinCStructure.halfSpinorBundle o hQ b ρ hρ 1 s) σ).contMDiff
-  have h := hR r hr t ht θ[σ] (fun y ↦ (σ y).2) hφ fun x ↦ by
-    rw [← ContMDiffSection.coe_smul,
-      ← s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy hs hso
-        hjo hA' t (√r • u) σ x, hσ]
-    exact Prod.ext rfl (Prod.ext (map_zero _) rfl)
-  refine ContMDiffSection.ext fun x ↦ Prod.ext ?_ (congrFun h.2 x)
-  have hθ := congrFun (congrArg Subtype.val h.1) x
-  rw [SmoothBundleForm.coe_ofContMDiffSection, ContMDiffSection.fstLinearMap_apply] at hθ
-  exact hθ
+  obtain ⟨hθ, hφ⟩ := hR r hr t ht θ[σ] (fun y ↦ (σ y).2)
+    (Bundle.Prod.contMDiff_snd.comp σ.contMDiff) fun x ↦ by
+      rw [← ContMDiffSection.coe_smul,
+        ← s.gaugeFixedLinearizationHomotopySection_apply_eq_gaugeFixedLinearizationHomotopy hs hso
+          hjo hA' t (√r • u) σ x, hσ, ContMDiffSection.coe_zero, Pi.zero_apply]
+      simp only [Prod.fst_zero, Prod.snd_zero, map_zero, Prod.mk_zero_zero]
+  exact s.eq_zero_of_ofContMDiffSection_eq_zero_of_snd_eq_zero hθ hφ
 
 /-! ### The orientation of the determinant line -/
 

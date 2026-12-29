@@ -111,6 +111,17 @@ def sobolevCanonicalDetLineOrientation :=
     (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD₁ hD hsub h.le h.le
       (by rw [← h]; gcongr))
 
+/-- The defining formula of `TauCeti.IsSectionElliptic.sobolevCanonicalDetLineOrientation`: it is
+`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation` for the extension of `D` to Sobolev spaces,
+as a compact perturbation of the extension of `D₁`. -/
+theorem sobolevCanonicalDetLineOrientation_def :
+    hD₁e.sobolevCanonicalDetLineOrientation A B hJ hJ' hD₁J hD hsub hk h =
+      (A.isComplexLinearMap_sobolevDifferentialOperatorCLM B hJ hJ' hD₁ hD₁J
+        h.le).canonicalDetLineOrientation (hD₁e.isFredholm_sobolevDifferentialOperatorCLM A B h)
+        (A.isCompactOperator_sobolevDifferentialOperatorCLM_sub B hD₁ hD hsub h.le h.le
+          (by rw [← h]; gcongr)) :=
+  (rfl)
+
 /-- **The canonical orientation does not depend on the complex-linear reference operator.** -/
 theorem sobolevCanonicalDetLineOrientation_congr
     {D₂ : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; G, W⟯}
