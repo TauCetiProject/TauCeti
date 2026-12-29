@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
@@ -56,15 +57,6 @@ namespace TauCeti.PDE
 
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)}
   {Ω : Opens (EuclideanSpace ℝ ι)}
-
-/-- A quadratic inequality `t² ≤ A Q² + B Q t` bounds `t` linearly in `Q`. -/
-private theorem le_mul_of_sq_le {t A B Q : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hQ : 0 ≤ Q)
-    (h : t ^ 2 ≤ A * Q ^ 2 + B * Q * t) : t ≤ (A + B + 1) * Q := by
-  by_contra! hlt
-  have hAB : 0 ≤ (A + B) * Q := by positivity
-  have hQt : Q ≤ t := by nlinarith
-  nlinarith [mul_le_mul_of_nonneg_left hQt (mul_nonneg hA hQ),
-    mul_pos (hAB.trans_lt (by linarith : (A + B) * Q < t)) (by linarith : 0 < t - (A + B) * Q)]
 
 /-- The right-hand side of the equation tested with a function `w` with `|w| ≤ S`:
 `∫_Ω f w - ∫_Ω ⟪F, ∇w⟫ ≤ ‖f‖_{L¹} S + ‖F‖_{L²} ‖∇w‖_{L²}`. -/
@@ -202,7 +194,11 @@ theorem exists_ae_abs_value_le_and_norm_le_of_mem_w1p0Submodule [mu.IsAddHaarMea
     (fun _ _ => rfl) hcb hc0 w).trans ((hw ⟨w, hw0⟩).trans_le
       (setIntegral_mul_sub_setIntegral_inner_le (hk₁ hf).1 (hk₂ hF).1 hsup))
   have hgrad : ‖W1p.gradient w‖ ≤ (k₁ * C₀ + k₂ + 1) * Q := by
-    refine le_mul_of_sq_le (by positivity) k₂.coe_nonneg hQ (le_of_mul_le_mul_left ?_ hlam)
+    have h := le_mul_of_mul_sq_le (S := ‖W1p.gradient w‖) one_pos (mul_nonneg k₁.coe_nonneg hC₀)
+      k₂.coe_nonneg hQ ?_
+    · rwa [div_one, add_comm (k₂ : ℝ)] at h
+    rw [one_mul]
+    refine le_of_mul_le_mul_left ?_ hlam
     calc _ ≤ _ := henergy
       _ ≤ k₁ * (lam * Q) * (C₀ * Q) + k₂ * (lam * Q) * ‖W1p.gradient w‖ := by
         gcongr

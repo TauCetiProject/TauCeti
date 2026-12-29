@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Normalized
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.EnergyForm.LowerOrder
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.ZeroBoundary
@@ -20,6 +19,7 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Global `C^{1,β}` well-posedness for divergence-form equations, with bounds by the data
@@ -92,19 +92,6 @@ namespace PDE
 
 variable {n : ℕ}
 
-/-- On a bounded set a Hölder function differs from a suitable constant by at most its Hölder
-constant times a power of the diameter. The set may be empty. -/
-private theorem exists_forall_norm_sub_le {X F : Type*} [PseudoMetricSpace X]
-    [NormedAddCommGroup F] {s : Set X} (hs : Bornology.IsBounded s) :
-    ∃ D : ℝ, 0 ≤ D ∧ ∀ {G : X → F} {K α : ℝ≥0}, HolderOnWith K α G s →
-      ∃ e : F, ∀ x ∈ s, ‖G x - e‖ ≤ K * D ^ (α : ℝ) := by
-  refine ⟨diam s, diam_nonneg, fun {G K α} hG => ?_⟩
-  rcases s.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
-  · exact ⟨0, by simp⟩
-  · exact ⟨G y, fun x hx => by
-      rw [← dist_eq_norm]
-      exact hG.dist_le_of_le hx hy (dist_le_diam_of_mem hs hx hy)⟩
-
 /-- **Lifting the boundary values.** Let `u` satisfy the weak form of
 `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` against one `v ∈ H¹₀(Ω)`, and let `∇g` agree almost everywhere on
 `Ω` with a field `Dg`. Then `u - g` satisfies the weak form of
@@ -135,13 +122,6 @@ private theorem energyFormH1_sub_eq_of_forall_w1p0 {Ω : Opens (EuclideanSpace �
       MemLp F ⊤ (volume.restrict Ω) →
         Integrable (fun x => ⟪F x, W1p.gradient v x⟫_ℝ) (volume.restrict Ω) := fun hF =>
     (memLp_inner_gradient hF v).integrable one_le_two
-  have hg : energyFormH1 a 0 0 g v =
-      ∫ x in Ω, ⟪continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x),
-        W1p.gradient v x⟫_ℝ := by
-    rw [energyFormH1_def]
-    refine integral_congr_ae (hgD.mono fun x hx => ?_)
-    simp only [continuousLinearMapOfBilin_apply, ContinuousLinearMap.flip_apply]
-    simp [energyIntegrand_apply, jetField_apply, hx]
   have hcg : Integrable (fun x => c x * W1p.value g x * W1p.value v x) (volume.restrict Ω) :=
     (hc.fun_mul (Lp.memLp _) : MemLp (fun x => c x * W1p.value g x) 2 _).integrable_mul (Lp.memLp _)
   have he : ∫ x in Ω, ⟪e, W1p.gradient v x⟫_ℝ = 0 := by
@@ -153,7 +133,8 @@ private theorem energyFormH1_sub_eq_of_forall_w1p0 {Ω : Opens (EuclideanSpace �
   simp_rw [inner_sub_left, sub_mul]
   rw [integral_sub hfv hcg, integral_sub (hint hH) hGe,
     integral_sub (hint hG) (hint hconst), he, energyFormH1_sub_left (b := 0) hac, hu,
-    energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) ha hc g v, hg]
+    energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) ha hc g v,
+    energyFormH1_zero_zero_eq_setIntegral_inner_continuousLinearMapOfBilin a hgD]
   ring
 
 /-- The hypotheses on the coefficients `a`, `c` and the data `f`, `G`, `g` of the Dirichlet problem
@@ -201,7 +182,8 @@ private theorem memLp_flux_and_norm_le
       ∀ x ∈ (Ω : Set _),
         ‖continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x)‖ ≤ Lam * Mg := by
   obtain ⟨hH, hle⟩ := holderOnWith_and_norm_le_continuousLinearMapOfBilin_flip_matrixBilinearForm
-    h.ell h.holder_a h.holder_Dg h.Dg_le
+    h.holder_a (fun x hx => (h.ell.opNorm_matrixBilinearForm_le hx).trans (Real.le_coe_toNNReal _))
+    h.holder_Dg h.Dg_le
   refine ⟨hH.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure, fun x hx => ?_⟩
   simpa [Real.coe_toNNReal _ h.ell.upper_nonneg] using hle x (subset_closure hx)
 
@@ -294,8 +276,8 @@ private theorem exists_ae_abs_value_sub_le_and_norm_sub_le {α : ℝ≥0} (hα :
     (μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) hrq
   obtain ⟨k₂, hk₂⟩ := exists_memLp_and_toReal_eLpNorm_le (E := EuclideanSpace ℝ (Fin (n + 1)))
     (μ := volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) (le_top (a := (r : ℝ≥0∞)))
-  obtain ⟨D, hD, hosc⟩ := exists_forall_norm_sub_le (F := EuclideanSpace ℝ (Fin (n + 1)))
-    hΩ.closure
+  set D := diam (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+  have hD : 0 ≤ D := diam_nonneg
   set V := ((volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) univ).toReal ^ q.toReal⁻¹
   refine ⟨C₀ * (k₁ + k₂) * (1 + V + D ^ (α : ℝ) + |ratio|), by positivity,
     fun {M u g a c f G Dg Ka KG Kg Mg lam Lam} h hg hug hu => ?_⟩
@@ -307,9 +289,10 @@ private theorem exists_ae_abs_value_sub_le_and_norm_sub_le {α : ℝ≥0} (hα :
   have hc := memLp_top_of_bound h.meas_c _ (hmem.mono h.norm_c_le)
   have hG := h.holder_G.memLp_top (μ := volume) hα hΩ.closure Ω.isOpen.measurableSet subset_closure
   obtain ⟨hH, -⟩ := h.memLp_flux_and_norm_le hα hΩ
-  obtain ⟨e, he⟩ := hosc h.holder_G
-  obtain ⟨hf', hf'le⟩ := memLp_sub_mul_and_toReal_eLpNorm_le (le_add_self.trans hnq.le)
+  obtain ⟨e, he⟩ := h.holder_G.exists_forall_norm_sub_le hΩ.closure
+  obtain ⟨hf', hf'le⟩ := memLp_sub_smul_and_toReal_eLpNorm_le (le_add_self.trans hnq.le)
     h.memLp_f h.meas_c (hmem.mono h.norm_c_le) hg
+  simp only [smul_eq_mul] at hf' hf'le
   obtain ⟨hF, hFle⟩ := h.memLp_flux_sub_and_toReal_eLpNorm_le hα hΩ hD he
   have hfv := fun v : W1p0 volume Ω 2 => W1p0.integrable_mul_value_of_memLp
     hΩ.measure_lt_top.ne (r := n + 1) (by simp) (by

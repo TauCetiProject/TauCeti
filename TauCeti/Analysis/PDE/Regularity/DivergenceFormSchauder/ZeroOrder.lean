@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.BoundaryDat
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.PDE.Regularity.FrozenCoefficient
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.LpSeminorm.HolderOnWith
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
@@ -46,7 +45,7 @@ This file adds the zero-order term to the global `C^{1,β}` theory without lower
 
 The zero-order term is moved to the right-hand side: `u` solves
 `-∂ᵢ(aⁱʲ ∂ⱼu) = (f - c u) - div G`, and `‖f - c u‖_{L^q} ≤ ‖f‖_{L^q} + Γ |Ω|^{1/q} ‖u‖_{L^∞}`
-(`MeasureTheory.memLp_sub_mul_and_toReal_eLpNorm_le`), so the estimate without lower-order terms
+(`MeasureTheory.memLp_sub_smul_and_toReal_eLpNorm_le`), so the estimate without lower-order terms
 (`TauCeti.PDE.exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule`) applies.
 
 ## References
@@ -175,7 +174,8 @@ theorem exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_mass {E
   have hcae : ∀ᵐ x ∂ν, ‖c x‖ ≤ Γ' := (ae_restrict_mem Ω.isOpen.measurableSet).mono fun x hx =>
     (hcΓ x hx).trans (le_max_left _ _)
   -- The datum `f - c u` of the equation without zero-order term lies in `L^q(Ω)`.
-  obtain ⟨hf', hf'le⟩ := memLp_sub_mul_and_toReal_eLpNorm_le hq1 hf hc hcae huinf
+  obtain ⟨hf', hf'le⟩ := memLp_sub_smul_and_toReal_eLpNorm_le hq1 hf hc hcae huinf
+  simp only [smul_eq_mul] at hf' hf'le
   have hcoeff := memLp_energyIntegrand_of_holderOnWith (mu := volume) subset_closure
     (hell.mono_set subset_closure) hα hKa
   obtain ⟨h, hae, hK, hM⟩ := H₀ hell hKa hKaM hKG hf' hug hDg hDgK hDgM

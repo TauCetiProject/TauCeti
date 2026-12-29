@@ -82,8 +82,9 @@ An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
 `(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`). So a
 function within `S` of an essentially bounded `g` is essentially bounded, with `L^∞` norm at most
 `S + ‖g‖_∞` (`MeasureTheory.memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le`). On a finite
-measure space, for `f ∈ L^q`, `1 ≤ q`, a coefficient `‖c‖ ≤ Γ` and an essentially bounded `u`,
-`‖f - c u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞` (`MeasureTheory.memLp_sub_mul_and_toReal_eLpNorm_le`).
+measure space, for `f ∈ L^q`, `1 ≤ q`, a scalar coefficient `‖c‖ ≤ Γ` and an essentially bounded
+`u`, `‖f - c • u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`
+(`MeasureTheory.memLp_sub_smul_and_toReal_eLpNorm_le`).
 -/
 
 public section
@@ -187,13 +188,14 @@ theorem memLp_top_and_toReal_eLpNorm_top_le_of_ae_norm_sub_le {u g : α → F} {
     (toReal_eLpNorm_top_le_max_of_ae_bound hu hub).trans_eq (max_eq_left (by positivity))⟩
 
 /-- **Multiplication by a bounded coefficient.** On a finite measure space, if `f ∈ L^q`, `1 ≤ q`,
-`c` is measurable with `‖c‖ ≤ Γ` almost everywhere and `u` is essentially bounded, then
-`f - c u ∈ L^q` with `‖f - c u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`. -/
-theorem memLp_sub_mul_and_toReal_eLpNorm_le [IsFiniteMeasure μ] {q : ℝ≥0∞} (hq : 1 ≤ q)
-    {c f u : α → ℝ} {Γ : ℝ} (hf : MemLp f q μ) (hc : AEStronglyMeasurable c μ)
+the scalar coefficient `c` is measurable with `‖c‖ ≤ Γ` almost everywhere and `u` is essentially
+bounded, then `f - c • u ∈ L^q` with `‖f - c • u‖_q ≤ ‖f‖_q + Γ μ(X)^{1/q} ‖u‖_∞`. -/
+theorem memLp_sub_smul_and_toReal_eLpNorm_le [IsFiniteMeasure μ] {q : ℝ≥0∞} (hq : 1 ≤ q)
+    {𝕜 : Type*} [NormedAddCommGroup 𝕜] [SMulZeroClass 𝕜 F] [IsBoundedSMul 𝕜 F] {c : α → 𝕜}
+    {f u : α → F} {Γ : ℝ} (hf : MemLp f q μ) (hc : AEStronglyMeasurable c μ)
     (hcΓ : ∀ᵐ x ∂μ, ‖c x‖ ≤ Γ) (hu : MemLp u ⊤ μ) :
-    MemLp (fun x => f x - c x * u x) q μ ∧
-      (eLpNorm (fun x => f x - c x * u x) q μ).toReal ≤
+    MemLp (fun x => f x - c x • u x) q μ ∧
+      (eLpNorm (fun x => f x - c x • u x) q μ).toReal ≤
         (eLpNorm f q μ).toReal + Γ * (μ Set.univ).toReal ^ q.toReal⁻¹ * (eLpNorm u ⊤ μ).toReal := by
   rcases eq_zero_or_neZero μ with rfl | _
   · simp
@@ -201,15 +203,14 @@ theorem memLp_sub_mul_and_toReal_eLpNorm_le [IsFiniteMeasure μ] {q : ℝ≥0∞
     obtain ⟨x, hx⟩ := hcΓ.exists
     exact (norm_nonneg _).trans hx
   set U := (eLpNorm u ⊤ μ).toReal
-  -- `|c u| ≤ Γ ‖u‖_∞` almost everywhere.
-  have hcu : ∀ᵐ x ∂μ, ‖c x * u x‖ ≤ Γ * U := by
+  -- `‖c • u‖ ≤ Γ ‖u‖_∞` almost everywhere.
+  have hcu : ∀ᵐ x ∂μ, ‖c x • u x‖ ≤ Γ * U := by
     filter_upwards [hcΓ, ae_le_lpNorm_exponent_top hu] with x hcx hux
     rw [← toReal_eLpNorm] at hux
-    rw [norm_mul]
-    exact mul_le_mul hcx hux (norm_nonneg _) hΓ
-  have hcum : AEStronglyMeasurable (fun x => c x * u x) μ := hc.mul hu.aestronglyMeasurable
+    exact (norm_smul_le _ _).trans (mul_le_mul hcx hux (norm_nonneg _) hΓ)
+  have hcum : AEStronglyMeasurable (fun x => c x • u x) μ := hc.smul hu.aestronglyMeasurable
   refine ⟨hf.sub (MemLp.of_bound hcum _ hcu), ?_⟩
-  have hle := (eLpNorm_sub_le (f := f) (g := fun x => c x * u x) hq).trans
+  have hle := (eLpNorm_sub_le (f := f) (g := fun x => c x • u x) hq).trans
     (add_le_add le_rfl (eLpNorm_le_of_ae_bound (p := q) hcum hcu))
   refine (ENNReal.toReal_mono (by finiteness) hle).trans_eq ?_
   rw [ENNReal.toReal_add hf.eLpNorm_ne_top (by finiteness), ENNReal.toReal_mul,
