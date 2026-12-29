@@ -162,8 +162,9 @@ noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
           ofCocone (targetCocone d)).map g = (ofCocone (targetCocone d)).map
             (homOfLE (leOfHom f)) := rfl
         simp only [hm] at h
-        convert h using 1 <;> simp only [Category.assoc, Category.comp_id]
-        all_goals apply Eq.refl }
+        have hself {A B : C} (f : A ⟶ B) : f = f := rfl
+        convert h using 1 <;> simp only [Category.assoc, Category.comp_id] <;>
+          exact hself _ }
 
 /-- Compatibility of the first map with the appended cocone. -/
 lemma compatible_i (d : FactorizationOn φ (Set.Iio j))
