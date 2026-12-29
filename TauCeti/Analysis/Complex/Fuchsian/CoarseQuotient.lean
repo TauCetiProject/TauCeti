@@ -187,7 +187,7 @@ theorem mdifferentiableAt_of_comp_quotientMk {E' : Type*} [NormedAddCommGroup E'
   have hψτ : ∀ w (hw : ‖w‖ < 1),
       (discCoordinateHomeomorph z₀).symm (.mk w hw) = ofComplex (ψ w) := fun w hw ↦ by
     rw [← ofComplex_apply ((discCoordinateHomeomorph z₀).symm _),
-      ← discCoordinateInv_eq_symm, Complex.UnitDisc.coe_mk]
+      coe_discCoordinateHomeomorph_symm_apply, Complex.UnitDisc.coe_mk]
   have hψ0 : ψ 0 = z₀ := discCoordinateInv_zero z₀
   have hε := chartRadius_pos Γ q.out
   set hopen := isOpenEmbedding_orbitRelQuotientMap_stabilizerBall_chartRadius Γ q.out

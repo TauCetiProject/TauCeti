@@ -46,12 +46,7 @@ theorem exists_coefficientRelation_and_hasFPowerSeriesOnBall_linearizingCoordina
       ∀ {u : ℂ}, u ∈ Metric.eball 0 (ENNReal.ofReal r) →
         Summable fun n : ℕ ↦
           ‖u ^ n • Complex.taylorCoeff (fun u ↦ H (ψ.toEquiv.invFun u)) 0 n‖ := by
-  have hr₀ : 0 < Real.tanh (ε / 2) := by
-    rw [← Real.tanh_zero]
-    exact Real.tanh_strictMono (half_pos ψ.ε_pos)
-  have hinv0 : ψ.toEquiv.invFun 0 = 0 := by
-    have h := ψ.toEquiv.left_inv' (by rw [ψ.toEquiv_source]; exact mem_ball_self hr₀)
-    rwa [ψ.map_zero] at h
+  have hinv0 := ψ.invFun_zero
   have htarget : ψ.toEquiv.target ∈ 𝓝 (0 : ℂ) := ψ.isOpen_target.mem_nhds ψ.zero_mem_target
   have hinv : AnalyticAt ℂ ψ.toEquiv.invFun 0 :=
     ψ.differentiableOn_invFun.analyticAt htarget

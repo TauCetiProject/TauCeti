@@ -93,7 +93,8 @@ theorem stripToDisk_diskToStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0 : ℂ
   have him := diskToStrip_logArgument_im_pos hθ hw
   rw [stripToDisk_def, exp_pi_mul_I_mul_diskToStrip (ne_of_apply_ne Complex.im him.ne')]
   simpa only [UpperHalfPlane.discCoordinate_def,
-    UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply, a, v, UpperHalfPlane.coe_mk,
+    UpperHalfPlane.coe_discCoordinateHomeomorph_symm_apply, UpperHalfPlane.discCoordinateInv_apply,
+    a, v, UpperHalfPlane.coe_mk,
     Complex.UnitDisc.coe_mk] using
     UpperHalfPlane.discCoordinate_discCoordinateHomeomorph_symm a v
 

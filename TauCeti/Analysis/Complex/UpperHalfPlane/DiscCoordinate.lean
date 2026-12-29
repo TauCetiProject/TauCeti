@@ -256,25 +256,21 @@ theorem coe_discCoordinateHomeomorph_apply (z τ : ℍ) :
 
 @[simp]
 theorem coe_discCoordinateHomeomorph_symm_apply (z : ℍ) (w : 𝔻) :
-    ((discCoordinateHomeomorph z).symm w : ℂ) = ((z : ℂ) - conj (z : ℂ) * w) / (1 - w) :=
+    ((discCoordinateHomeomorph z).symm w : ℂ) = discCoordinateInv z w :=
   (rfl)
-
-/-- The rational inverse agrees with the inverse of the disc homeomorphism on its domain. -/
-theorem discCoordinateInv_eq_symm (z : ℍ) (t : Complex.UnitDisc) :
-    discCoordinateInv z t = ((discCoordinateHomeomorph z).symm t : ℂ) :=
-  (coe_discCoordinateHomeomorph_symm_apply z t).symm
 
 /-- The rational inverse evaluates to the original point at its disc coordinate. -/
 @[simp]
 theorem discCoordinateInv_discCoordinate (z w : ℍ) :
     discCoordinateInv z (discCoordinate z w) = (w : ℂ) := by
   simpa only [coe_discCoordinateHomeomorph_apply, Homeomorph.symm_apply_apply] using
-    discCoordinateInv_eq_symm z (discCoordinateHomeomorph z w)
+    (coe_discCoordinateHomeomorph_symm_apply z (discCoordinateHomeomorph z w)).symm
 
 /-- The inverse chart formula at a complex point of the open unit disc. -/
 theorem discCoordinateInv_eq_symm_mk (z : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :
     discCoordinateInv z t = ((discCoordinateHomeomorph z).symm (.mk t ht) : ℂ) := by
-  simpa only [Complex.UnitDisc.coe_mk] using discCoordinateInv_eq_symm z (.mk t ht)
+  simpa only [Complex.UnitDisc.coe_mk] using
+    (coe_discCoordinateHomeomorph_symm_apply z (.mk t ht)).symm
 
 /-- The inverse coordinate is analytic at every point of the open unit disc. -/
 theorem analyticAt_discCoordinateInv (z : ℍ) {t : ℂ} (ht : ‖t‖ < 1) :

@@ -202,7 +202,7 @@ private theorem fourier_sum_rotated_residue_terms {ξ : ℂ} {m : ℕ} [NeZero m
       exact ContinuousLinearMap.cyclicEigenProj_apply_of_apply_eq_smul hm
         (hξ.ne_zero (NeZero.ne m)) (by simp [L])
     · rw [ite_eq_right hba]
-      exact ContinuousLinearMap.cyclicEigenProj_apply_eq_zero_of_apply_eq_smul_of_ne hξ hm
+      exact ContinuousLinearMap.cyclicEigenProj_apply_eq_zero_of_apply_eq_smul_of_ne hξ
         (ZMod.val_lt a) (ZMod.val_lt b) (fun h ↦ hba ((ZMod.val_injective m) h.symm)) (by simp [L])
   simp_rw [hterm, Finset.smul_sum]
   rw [Finset.sum_comm]

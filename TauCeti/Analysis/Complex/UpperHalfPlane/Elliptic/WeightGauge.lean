@@ -156,14 +156,12 @@ theorem inverseEllipticWeightGauge_automorphic (γ : SL(2, ℝ)) (τ₀ : ℍ) {
   let u := UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) τ₀
   let p := UpperHalfPlane.denom (Matrix.SpecialLinearGroup.mapGL ℝ γ) z
   have hu : u ≠ 0 := UpperHalfPlane.denom_ne_zero _ _
-  have hp : p ≠ 0 := UpperHalfPlane.denom_ne_zero _ _
   rw [inverseEllipticWeightGauge,
     discCoordinate_specialLinearGroup_smul_eq_inv_denom_sq_mul γ τ₀ hfix]
   rw [hH, UpperHalfPlane.coe_specialLinearGroup_smul_sub_conj_of_smul_eq_self hfix]
   have heq (x : ℂ) : (x * p⁻¹ * u) ^ (-k) * u ^ k = p ^ k * x ^ (-k) := by
-    rw [mul_zpow, mul_zpow, inv_zpow, zpow_neg, zpow_neg]
-    field_simp [zpow_ne_zero k hp, zpow_ne_zero k hu]
-    rw [zpow_neg_mul_zpow_self k hu, one_div]
+    rw [mul_zpow, mul_zpow, inv_zpow', neg_neg, mul_assoc,
+      zpow_neg_mul_zpow_self k hu, mul_one, mul_comm]
   rw [← mul_smul, heq, inverseEllipticWeightGauge, map_smul, mul_smul]
 /-- An automorphy germ pulls back through the disc coordinate at `τ₀` to a constant-equivariant
 germ. -/

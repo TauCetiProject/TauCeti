@@ -712,18 +712,11 @@ theorem mdifferentiableOn_differentialFrame (j : ℕ) :
 of the disc coordinate is a Möbius transformation, and the inverse reparametrization is
 biholomorphic. -/
 private theorem deriv_pointOf_zero_ne_zero : deriv ψ.pointOf 0 ≠ 0 := by
-  have hr : 0 < Real.tanh (ε / 2) := by
-    rw [← Real.tanh_zero]
-    exact Real.tanh_strictMono (half_pos ψ.ε_pos)
-  have h0s : (0 : ℂ) ∈ ψ.toEquiv.source := by rw [ψ.toEquiv_source]; exact mem_ball_self hr
   have h0t := ψ.zero_mem_target
-  have hinv0 : ψ.toEquiv.invFun 0 = 0 := by
-    have h := ψ.toEquiv.left_inv' h0s
-    rwa [ψ.map_zero] at h
   have hd : DifferentiableAt ℂ ψ.toEquiv.invFun 0 :=
     ψ.differentiableOn_invFun.differentiableAt (ψ.isOpen_target.mem_nhds h0t)
   have hM := hasDerivAt_discCoordinateInv z (zero_ne_one (α := ℂ))
-  rw [sub_zero, one_pow, div_one, ← hinv0] at hM
+  rw [sub_zero, one_pow, div_one, ← ψ.invFun_zero] at hM
   have hP : HasDerivAt ψ.pointOf (((z : ℂ) - conj (z : ℂ)) * deriv ψ.toEquiv.invFun 0) 0 :=
     by rw [pointOf_eq]
        exact hM.comp 0 hd.hasDerivAt
