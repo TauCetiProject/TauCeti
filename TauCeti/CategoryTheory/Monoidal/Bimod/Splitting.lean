@@ -14,9 +14,9 @@ Let `B` be a bimodule over monoid objects `P` and `R` of a monoidal category, wi
 `λ : P ⊗ B ⟶ B` and `ρ : B ⊗ R ⟶ B`, and let `e : B ⟶ B` be a morphism of bimodules. A splitting
 `r : B ⟶ W`, `s : W ⟶ B` of `e`, that is `r ≫ s = e` and `s ≫ r = 𝟙 W` in diagrammatic order,
 makes `W` a bimodule, with actions `r(λ)(1 ⊗ s)` and `r(ρ)(s ⊗ 1)`, and then `r` and `s` are
-morphisms of bimodules. So the category of bimodules is idempotent complete wherever the
-ambient category is. Two splittings of `e` give isomorphic bimodules, by the unique isomorphism
-compatible with the two retractions.
+morphisms of bimodules. So an idempotent bimodule endomorphism splits as a morphism of bimodules
+whenever its underlying morphism splits in the ambient category. Two splittings of `e` give
+isomorphic bimodules, by the unique isomorphism compatible with the two retractions.
 
 This is how a relative tensor product is formed from the range of a projector onto balanced
 tensors, and how a self-adjoint idempotent bimodule intertwiner is split in a category of
@@ -183,6 +183,13 @@ the given isomorphism. -/
 theorem ofSplittingIsoOfHom_inv_hom (i : W ≅ M.X) (hi : r ≫ i.hom = f.hom) :
     (ofSplittingIsoOfHom hsr hrs f i hi).inv.hom = i.inv := (rfl)
 
+/-- The isomorphism `Bimod.ofSplittingIsoOfHom` carries the retraction onto the bimodule on a
+splitting to the given morphism of bimodules `f`. -/
+@[reassoc (attr := simp)]
+theorem ofSplittingπ_comp_ofSplittingIsoOfHom_hom (i : W ≅ M.X) (hi : r ≫ i.hom = f.hom) :
+    ofSplittingπ hsr hrs ≫ (ofSplittingIsoOfHom hsr hrs f i hi).hom = f :=
+  Bimod.hom_ext _ _ hi
+
 /-- The bimodule on a splitting `r ≫ s = e`, `s ≫ r = 𝟙 W` of `e : B ⟶ B` is isomorphic to `M` when
 a morphism of bimodules `f : B ⟶ M` also splits `e`, with a section `t` of underlying objects. -/
 def ofSplittingIsoOfSection (t : M.X ⟶ B.X) (htf : t ≫ f.hom = 𝟙 M.X) (hft : f.hom ≫ t = e.hom) :
@@ -208,6 +215,14 @@ theorem ofSplittingIsoOfSection_inv_hom (t : M.X ⟶ B.X) (htf : t ≫ f.hom = �
     (hft : f.hom ≫ t = e.hom) :
     (ofSplittingIsoOfSection hsr hrs f t htf hft).inv.hom = t ≫ r := (rfl)
 
+/-- The isomorphism `Bimod.ofSplittingIsoOfSection` carries the retraction onto the bimodule on a
+splitting to the given morphism of bimodules `f`. -/
+@[reassoc (attr := simp)]
+theorem ofSplittingπ_comp_ofSplittingIsoOfSection_hom (t : M.X ⟶ B.X) (htf : t ≫ f.hom = 𝟙 M.X)
+    (hft : f.hom ≫ t = e.hom) :
+    ofSplittingπ hsr hrs ≫ (ofSplittingIsoOfSection hsr hrs f t htf hft).hom = f :=
+  ofSplittingπ_comp_ofSplittingIsoOfHom_hom _ _ _ _ _
+
 variable {W' : C} {r' : B.X ⟶ W'} {s' : W' ⟶ B.X} (hsr' : s' ≫ r' = 𝟙 W') (hrs' : r' ≫ s' = e.hom)
 
 /-- The bimodules on two splittings `r ≫ s = e` and `r' ≫ s' = e` of the same bimodule endomorphism
@@ -227,10 +242,8 @@ theorem ofSplittingIso_inv_hom : (ofSplittingIso hsr hrs hsr' hrs').inv.hom = s'
 other. -/
 @[reassoc (attr := simp)]
 theorem ofSplittingπ_comp_ofSplittingIso_hom :
-    ofSplittingπ hsr hrs ≫ (ofSplittingIso hsr hrs hsr' hrs').hom = ofSplittingπ hsr' hrs' := by
-  ext
-  rw [comp_hom', ofSplittingπ_hom, ofSplittingIso_hom_hom, ofSplittingπ_hom, reassoc_of% hrs,
-    hom_comp_of_splitting hsr' hrs']
+    ofSplittingπ hsr hrs ≫ (ofSplittingIso hsr hrs hsr' hrs').hom = ofSplittingπ hsr' hrs' :=
+  ofSplittingπ_comp_ofSplittingIsoOfSection_hom _ _ _ _ _ _
 
 end Iso
 

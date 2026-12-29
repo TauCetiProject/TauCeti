@@ -249,29 +249,31 @@ theorem tensorπ_comp_isoTensorBimodOfBalancedProjector_inv_hom :
   (congrArg (tensorπ M N ≫ ·) (ofSplittingIsoOfHom_inv_hom _ _ _ _ _)).trans
     (tensorπ_comp_isoTensorBimodXOfBalancedProjector_inv M N r s hsr hrs)
 
+/-- The isomorphism `Bimod.isoTensorBimodOfBalancedProjector` is compatible with the two quotient
+maps out of `X ⊗ Y`, as morphisms of bimodules: it carries the retraction onto the relative tensor
+product to `Bimod.tensorBimodπ`. -/
+@[reassoc (attr := simp)]
+theorem toTensorBimodOfBalancedProjector_comp_isoTensorBimodOfBalancedProjector_hom :
+    toTensorBimodOfBalancedProjector M N r s hsr hrs ≫
+      (isoTensorBimodOfBalancedProjector M N r s hsr hrs).hom = tensorBimodπ M N :=
+  ofSplittingπ_comp_ofSplittingIsoOfHom_hom _ _ _ _ _
+
+/-- An isomorphism of bimodules carrying `r` to the quotient map onto `X ⊗_Q Y` is
+`Bimod.isoTensorBimodOfBalancedProjector`. -/
+theorem eq_isoTensorBimodOfBalancedProjector
+    (e : tensorBimodOfBalancedProjector M N r s hsr hrs ≅ M.tensorBimod N)
+    (he : r ≫ e.hom.hom = tensorπ M N) :
+    e = isoTensorBimodOfBalancedProjector M N r s hsr hrs := by
+  ext
+  rw [isoTensorBimodOfBalancedProjector_hom_hom, ← he, reassoc_of% hsr]
+
 end Comparison
 
 /-! ### The unitors -/
 
 section Unitors
 
-variable [DaggerMonoidalCategory C]
-
-/-- For the regular bimodule of `Q` on the right, the balanced projector on `X ⊗ Q` is `ρ_X†ρ_X`.
-When `Q` is a Q-system this is the range projection of the isometry `ρ_X†`. -/
-theorem actRight_comp_dagger_actRight_eq_balancedProjector [DaggerFrobeniusBimod M] :
-    M.actRight ≫ dagger M.actRight = balancedProjector M (regular Q) :=
-  (DaggerFrobeniusBimod.actRight_comp_dagger_actRight' M).trans
-    (balancedProjector_eq_dagger_actRight_whiskerRight M (regular Q)).symm
-
-/-- For the regular bimodule of `Q` on the left, the balanced projector on `Q ⊗ Y` is `λ_Y†λ_Y`.
-When `Q` is a Q-system this is the range projection of the isometry `λ_Y†`. -/
-theorem actLeft_comp_dagger_actLeft_eq_balancedProjector [DaggerFrobeniusBimod N] :
-    N.actLeft ≫ dagger N.actLeft = balancedProjector (regular Q) N :=
-  (DaggerFrobeniusBimod.actLeft_comp_dagger_actLeft' N).trans
-    (balancedProjector_eq_whiskerLeft_dagger_actLeft (regular Q) N).symm
-
-variable [IsQSystem Q.X]
+variable [DaggerMonoidalCategory C] [IsQSystem Q.X]
 
 section Right
 
@@ -301,6 +303,14 @@ by the retraction `r`. -/
 theorem rightUnitorOfBalancedProjector_inv_hom :
     (rightUnitorOfBalancedProjector M r s hsr hrs).inv.hom = dagger M.actRight ≫ r :=
   ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _
+
+/-- The right unitor `X ⊗_Q Q ≅ X` carries the retraction from `X ⊗ Q` onto the relative tensor
+product to the right action of `Q`, as morphisms of bimodules. -/
+@[reassoc (attr := simp)]
+theorem toTensorBimodOfBalancedProjector_comp_rightUnitorOfBalancedProjector_hom :
+    toTensorBimodOfBalancedProjector M (regular Q) r s hsr hrs ≫
+      (rightUnitorOfBalancedProjector M r s hsr hrs).hom = M.actRightHom :=
+  ofSplittingπ_comp_ofSplittingIsoOfSection_hom _ _ _ _ _ _
 
 /-- The right unitor `X ⊗_Q Q ≅ X` of the relative tensor product is carried to Mathlib's right
 unitor `Bimod.rightUnitorBimod` by the comparison with `Bimod.tensorBimod`. -/
@@ -343,6 +353,14 @@ the retraction `r`. -/
 theorem leftUnitorOfBalancedProjector_inv_hom :
     (leftUnitorOfBalancedProjector N r s hsr hrs).inv.hom = dagger N.actLeft ≫ r :=
   ofSplittingIsoOfSection_inv_hom _ _ _ _ _ _
+
+/-- The left unitor `Q ⊗_Q Y ≅ Y` carries the retraction from `Q ⊗ Y` onto the relative tensor
+product to the left action of `Q`, as morphisms of bimodules. -/
+@[reassoc (attr := simp)]
+theorem toTensorBimodOfBalancedProjector_comp_leftUnitorOfBalancedProjector_hom :
+    toTensorBimodOfBalancedProjector (regular Q) N r s hsr hrs ≫
+      (leftUnitorOfBalancedProjector N r s hsr hrs).hom = N.actLeftHom :=
+  ofSplittingπ_comp_ofSplittingIsoOfSection_hom _ _ _ _ _ _
 
 /-- The left unitor `Q ⊗_Q Y ≅ Y` of the relative tensor product is carried to Mathlib's left
 unitor `Bimod.leftUnitorBimod` by the comparison with `Bimod.tensorBimod`. -/
