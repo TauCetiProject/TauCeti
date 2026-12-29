@@ -254,13 +254,10 @@ theorem IsFiniteTypePoint.map_of_isEquivalence {p : X.pointSet} (hp : IsFiniteTy
 theorem isFiniteTypePoint_pointSetMap_iff (f : X ⟶ Y) [∀ S, (f.app S).toFunctor.IsEquivalence]
     {p : X.pointSet} : IsFiniteTypePoint (pointSetMap f p) ↔ IsFiniteTypePoint p := by
   refine ⟨fun h ↦ ?_, (·.map_of_isEquivalence f)⟩
-  let E := f.equivalenceOfIsEquivalence
-  have := E.isEquivalence_inv_app
-  have hp : pointSetMap E.inv (pointSetMap f p) = p := by
-    have h := congrFun (pointSetMap_eq_of_iso E.unit) p
-    rw [pointSetMap_id] at h
-    exact (h.trans (congrFun (pointSetMap_comp _ _) p)).symm
-  exact hp ▸ h.map_of_isEquivalence E.inv
+  have := f.equivalenceOfIsEquivalence.isEquivalence_inv_app
+  have hp := (pointSetHomeomorphOfIsEquivalence f).symm_apply_apply p
+  rw [coe_pointSetHomeomorphOfIsEquivalence_symm, coe_pointSetHomeomorphOfIsEquivalence] at hp
+  exact hp ▸ h.map_of_isEquivalence f.equivalenceOfIsEquivalence.inv
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor
 
