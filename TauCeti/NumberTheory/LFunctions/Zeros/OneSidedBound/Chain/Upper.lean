@@ -20,14 +20,16 @@ theta lifts `U(X_0) → U(X_1) → ⋯ → U(X_m)` between standard definite uni
 CM field `E`. Stage `j` has even rank `n_j = k + j (t + 1)`, with `k = 3 ^ D.e' + 1 - 2 ^ D.e`
 and `t = 5 · 3 ^ D.e'`, and carries the row level `K_j` imposing congruence to `1` modulo the
 auxiliary level factor everywhere and modulo `πN` on the last row. At `j = 0` this recovers
-`AdmissibleData.sourceLevel`, `AdmissibleData.sourceWeightDiagram`, `AdmissibleData.sourceWeightRep`
-and `AdmissibleData.sourceForms`.
+`AdmissibleData.sourceLevel`, `AdmissibleData.sourceWeightDiagram`,
+`AdmissibleData.sourceWeightRep`, and (for the `K_0`-invariant subspace)
+`AdmissibleData.sourceForms`.
 
 The highest weight on `X_j` at an infinite place `v` is given by the column counts
 `upperChainColumnCount v h` for `h < n_j` and the determinant shift `upperChainDetShift j v`.
-Between consecutive ranks `n_j` and `n_{j+1}` no column occurs, and the shift increment equals the
-column count at height `n_j`, so the doubled Harish-Chandra parameters of stage `j` correspond
-under `TauCeti.ParamsCorrespond` to those of stage `j + 1`.
+Between consecutive ranks `n_j` and `n_{j+1}` no column occurs, and the difference
+`e_j(v) - (n_{j+1} / 2 - κ_{j+1}(v))` from the lift-character weight equals the column count at
+height `n_j`, so the doubled Harish-Chandra parameters of stage `j` correspond under
+`TauCeti.ParamsCorrespond` to those of stage `j + 1`.
 
 ## Main definitions
 
@@ -40,8 +42,9 @@ under `TauCeti.ParamsCorrespond` to those of stage `j + 1`.
   stage `j`.
 * `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightDiagram`: the Young diagram of stage `j`.
 * `TauCeti.OneSidedBound.AdmissibleData.upperChainWeightRep`,
-  `TauCeti.OneSidedBound.AdmissibleData.upperChainForms`: the coefficient representation and space
-  of algebraic modular forms of stage `j`.
+  `TauCeti.OneSidedBound.AdmissibleData.upperChainForms`,
+  `TauCeti.OneSidedBound.AdmissibleData.upperChainLevelForms`: the coefficient representation, the
+  ambient space `𝒜_j` of algebraic modular forms, and its `K_j`-invariant subspace at stage `j`.
 
 ## Main results
 
@@ -54,13 +57,14 @@ under `TauCeti.ParamsCorrespond` to those of stage `j + 1`.
   and has finitely many rational classes.
 * `TauCeti.OneSidedBound.AdmissibleData.upperChainColumnCount_eq_zero_of_mem_Ioo`,
   `TauCeti.OneSidedBound.AdmissibleData.upperChainDetShift_sub_eq_columnCount`: no column lies
-  strictly between `n_j` and `n_{j+1}`, and the determinant shift drop equals the column count at
-  height `n_j`.
+  strictly between `n_j` and `n_{j+1}`, and `e_j(v) - (n_{j+1} / 2 - κ_{j+1}(v))` equals the column
+  count at height `n_j`.
 * `TauCeti.OneSidedBound.AdmissibleData.paramsCorrespond_upperChain_iff`: the doubled
   Harish-Chandra parameters of stage `j` correspond under `TauCeti.ParamsCorrespond` to those of
   stage `j + 1`.
-* `TauCeti.OneSidedBound.AdmissibleData.finrank_upperChainForms`: the dimension of the forms at
-  stage `j`.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_upperChainLevelForms_iff`,
+  `TauCeti.OneSidedBound.AdmissibleData.finrank_upperChainLevelForms`: membership in and the
+  dimension of the `K_j`-invariant forms at stage `j`.
 
 ## Provenance
 
@@ -405,9 +409,23 @@ abbrev upperChainWeightRep (j : ℕ)
   (P.hostCMType s).schurWeightRep (D.upperChainRank j)
     (D.upperChainWeightDiagram j) (D.upperChainDetShift j)
 
-/-- The **algebraic modular forms of stage `j`** on the standard definite space `X_j` of rank `n_j`,
-invariant under the level `K_j`. -/
+/-- The **ambient algebraic modular forms of stage `j`** (`𝒜_j`) on the standard definite space
+`X_j` of rank `n_j`: the smooth coinduced functions of weight `(upperChainWeightDiagram j,
+upperChainDetShift j)`, as a subrepresentation for right translation by the finite adelic unitary
+group. -/
 abbrev upperChainForms (j : ℕ)
+    [∀ v : InfinitePlace E,
+      DecidableEq (BoundedSSYT (D.upperChainRank j) (D.upperChainWeightDiagram j v))] :
+    Subrepresentation (Representation.coind
+      (FramedHermitianSpace.standard E (Fin (D.upperChainRank j))).finiteRationalEmbedding
+      ((FramedHermitianSpace.standard E (Fin (D.upperChainRank j))).coefficientRep
+        (D.upperChainWeightRep j))) :=
+  (FramedHermitianSpace.standard E (Fin (D.upperChainRank j))).algebraicModularForms
+    (D.upperChainWeightRep j)
+
+/-- The **level-`K_j` algebraic modular forms of stage `j`** on the standard definite space `X_j`
+of rank `n_j`, invariant under the level `K_j`. At `j = 0`, this is `AdmissibleData.sourceForms`. -/
+abbrev upperChainLevelForms (j : ℕ)
     [∀ v : InfinitePlace E,
       DecidableEq (BoundedSSYT (D.upperChainRank j) (D.upperChainWeightDiagram j v))] :
     Submodule ℂ (Representation.coindV
@@ -417,27 +435,27 @@ abbrev upperChainForms (j : ℕ)
   (FramedHermitianSpace.standard E (Fin (D.upperChainRank j))).algebraicModularFormsOfLevel
     (D.upperChainWeightRep j) (D.upperChainLevel j) 1
 
-/-- Membership in `upperChainForms j` is invariance under right translation by `K_j`. -/
-theorem mem_upperChainForms_iff (j : ℕ)
+/-- Membership in `upperChainLevelForms j` is invariance under right translation by `K_j`. -/
+theorem mem_upperChainLevelForms_iff (j : ℕ)
     [∀ v : InfinitePlace E,
       DecidableEq (BoundedSSYT (D.upperChainRank j) (D.upperChainWeightDiagram j v))]
     {φ : Representation.coindV
       (FramedHermitianSpace.standard E (Fin (D.upperChainRank j))).finiteRationalEmbedding
       ((FramedHermitianSpace.standard E (Fin (D.upperChainRank j))).coefficientRep
         (D.upperChainWeightRep j))} :
-    φ ∈ D.upperChainForms j ↔ ∀ (u : D.upperChainLevel j) (g), φ.val (g * u) = φ.val g := by
-  rw [upperChainForms,
+    φ ∈ D.upperChainLevelForms j ↔ ∀ (u : D.upperChainLevel j) (g), φ.val (g * u) = φ.val g := by
+  rw [upperChainLevelForms,
     FramedHermitianSpace.algebraicModularFormsOfLevel_one_of_isOpen _ _
       (D.isUnitaryLevel_upperChainLevel j).isOpen,
     Representation.mem_weightSpace_coind_comp_subtype_iff]
   simp only [one_apply, one_smul]
 
-/-- The dimension of `upperChainForms j` is the number of rational classes of `K_j` times the
+/-- The dimension of `upperChainLevelForms j` is the number of rational classes of `K_j` times the
 number of tuples of bounded semistandard tableaux of the stage-`j` weight diagrams. -/
-theorem finrank_upperChainForms (j : ℕ)
+theorem finrank_upperChainLevelForms (j : ℕ)
     [∀ v : InfinitePlace E,
       DecidableEq (BoundedSSYT (D.upperChainRank j) (D.upperChainWeightDiagram j v))] :
-    finrank ℂ (D.upperChainForms j) =
+    finrank ℂ (D.upperChainLevelForms j) =
       Nat.card (DoubleCoset.Quotient
         ((FramedHermitianSpace.standard E (Fin (D.upperChainRank j))).finiteRationalPoints :
           Set (finiteAdelicUnitaryGroup E (Fin (D.upperChainRank j))))
