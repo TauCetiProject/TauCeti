@@ -57,6 +57,8 @@ submonoid `S`:
   map `M → M**` becomes bijective after localizing at `S` exactly when the localization `Mₛ` is
   reflexive over `Rₛ`. Taking duals commutes with localization for finitely presented modules,
   so `(M**)ₛ` is the double dual of `Mₛ` over `Rₛ`.
+* `LinearMap.exists_localized_map_mul_eq`: a linear map from an algebra to its base ring induces
+  an additive map on localizations at a submonoid and its image with the projection formula.
 * `AlgHom.bijective_localizedModule_map_iff_bijective_awayMap`: for an `R`-algebra map `φ` and
   `r : R`, localizing `φ` at the powers of `r` as a map of `R`-modules gives a bijection exactly
   when `Localization.awayMap φ (algebraMap R B r)` is bijective.
@@ -359,6 +361,44 @@ theorem bijective_map_dual_eval_iff (f : M →ₗ[R] M') [IsLocalizedModule S f]
     LinearMap.coe_restrictScalars]
 
 end LocalizedModule
+
+/-- An `A`-linear map `B → A` induces an additive map on localizations at `M` and its image
+that agrees with it on coefficients and satisfies the projection formula. -/
+theorem LinearMap.exists_localized_map_mul_eq {A B : Type*} [CommSemiring A] [CommSemiring B]
+    [Algebra A B] (M : Submonoid A) (S : Type*) [CommSemiring S] [Algebra A S]
+    [IsLocalization M S]
+    (S' : Type*) [CommSemiring S'] [Algebra B S']
+    [IsLocalization (Algebra.algebraMapSubmonoid B M) S']
+    (σ : B →ₗ[A] A) :
+    ∃ r : S' →+ S, (∀ b : B, r (algebraMap B S' b) = algebraMap A S (σ b)) ∧
+      ∀ x : S, ∀ y : S',
+        r (IsLocalization.map S' (algebraMap A B)
+          (show M ≤ (Algebra.algebraMapSubmonoid B M).comap (algebraMap A B)
+            from M.le_comap_map) x * y) = x * r y := by
+  let F : S →+* S' := IsLocalization.map S' (algebraMap A B)
+    (show M ≤ (Algebra.algebraMapSubmonoid B M).comap (algebraMap A B)
+      from M.le_comap_map)
+  let _ : Algebra S S' := F.toAlgebra
+  let _ : Algebra A S' := ((algebraMap B S').comp (algebraMap A B)).toAlgebra
+  have _ : IsScalarTower A B S' := .of_algebraMap_eq fun _ ↦ rfl
+  have _ : IsScalarTower A S S' :=
+    .of_algebraMap_eq fun a ↦ by
+      rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
+      unfold F
+      rw [IsLocalization.map_eq]
+  set r : S' →ₗ[S] S := IsLocalizedModule.mapExtendScalars M
+    (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ
+  have hrB (b : B) : r (algebraMap B S' b) = algebraMap A S (σ b) := by
+    have h := IsLocalizedModule.map_apply M (IsScalarTower.toAlgHom A B S').toLinearMap
+      (Algebra.linearMap A S) σ b
+    rw [← IsLocalizedModule.mapExtendScalars_apply_apply M
+      (IsScalarTower.toAlgHom A B S').toLinearMap (Algebra.linearMap A S) S σ] at h
+    simp only [AlgHom.toLinearMap_apply, IsScalarTower.coe_toAlgHom', Algebra.linearMap_apply] at h
+    exact h
+  have hrF (x : S) (y : S') : r (F x * y) = x * r y := by
+    rw [← RingHom.smul_toAlgebra F]
+    exact r.map_smul x y
+  exact ⟨r.toAddMonoidHom, hrB, hrF⟩
 
 /-- For an `R`-algebra map `φ : B → C` and `r : R`, the localization of `φ` at the powers of `r`,
 as a map of `R`-modules, is bijective if and only if the ring homomorphism
