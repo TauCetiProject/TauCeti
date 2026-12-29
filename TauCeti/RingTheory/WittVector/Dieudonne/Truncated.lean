@@ -141,7 +141,8 @@ def dieudonneToEnd : DieudonneRing p k →+* Module.End ℤ (TruncatedWittVector
 /-- The truncated Witt vectors `W_n(A)` of a commutative algebra `A` over a perfect ring `k` of
 characteristic `p` as a module over the Dieudonné ring `D_k`: `C ξ` acts as multiplication by
 `σ⁻ⁿ(ξ)`, `F` as the coordinatewise `p`-th power, and `V` as the Verschiebung. Because of the twist
-by `σ⁻ⁿ`, this action of the scalars differs from multiplication by the image of `ξ` in `W_n(A)`. -/
+by `σ⁻ⁿ`, this action of the scalars can differ from multiplication by the image of `ξ` in `W_n(A)`.
+The two agree when `σⁿ = id`, for instance when `k = 𝔽_p`. -/
 instance instModuleDieudonneRing : Module (DieudonneRing p k) (TruncatedWittVector p n A) :=
   Module.compHom _ (dieudonneToEnd p k n A)
 
@@ -232,14 +233,12 @@ theorem mapDieudonne_apply (f : A →ₐ[k] B) (x : TruncatedWittVector p n A) :
   simp [mapDieudonne]
 
 @[simp]
-theorem mapDieudonne_id : mapDieudonne p k n (AlgHom.id k A) = LinearMap.id := by
-  ext x i
-  simp
+theorem mapDieudonne_id : mapDieudonne p k n (AlgHom.id k A) = LinearMap.id :=
+  LinearMap.ext fun x ↦ by simp
 
 theorem mapDieudonne_comp {C : Type*} [CommRing C] [Algebra k C] (g : B →ₐ[k] C) (f : A →ₐ[k] B) :
-    mapDieudonne p k n (g.comp f) = mapDieudonne p k n g ∘ₗ mapDieudonne p k n f := by
-  ext x i
-  simp
+    mapDieudonne p k n (g.comp f) = mapDieudonne p k n g ∘ₗ mapDieudonne p k n f :=
+  LinearMap.ext fun x ↦ by simp [AlgHom.comp_toRingHom, map_comp]
 
 variable (p k n A) in
 /-- The Verschiebung `v : W_n(A) → W_{n+1}(A)` as a linear map over the Dieudonné ring. -/

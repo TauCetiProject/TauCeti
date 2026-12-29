@@ -16,8 +16,8 @@ A sequence of linear maps `f n : M n →ₗ[R] M (n + 1)` generates, for `i ≤ 
 `LinearMap.natLERec f i j h : M i →ₗ[R] M j` of the maps `f k` for `i ≤ k < j`. These composites
 form a directed system (`LinearMap.natLERec.directedSystem`), whose direct limit is the colimit of
 the sequence. A family of maps out of the `M n` compatible with the adjacent maps is compatible
-with all the composites (`LinearMap.apply_natLERec_eq`), and the composites of injective maps are
-injective.
+with all the composites (`LinearMap.apply_natLERec_eq`), and so is a family of maps between two
+sequences (`LinearMap.comp_natLERec`). The composites of injective maps are injective.
 
 This is the linear version of Mathlib's `FirstOrder.Language.DirectedSystem.natLERec` and of
 `ContinuousLinearMap.natLERec`, whose construction through `Nat.leRecOn` it follows. The ring of
@@ -84,6 +84,18 @@ theorem apply_natLERec_eq {Y : Sort*} (g : ∀ n, M n → Y) (hg : ∀ n x, g (n
     {i j : ℕ} (h : i ≤ j) (x : M i) : g j (natLERec f i j h x) = g i x := by
   rw [coe_natLERec]
   exact Nat.apply_leRecOn_eq g hg h x
+
+variable {f} in
+/-- A family of linear maps between two sequences that commutes with the adjacent maps commutes with
+all the composites. -/
+theorem comp_natLERec {N : ℕ → Type*} [∀ n, AddCommMonoid (N n)] [∀ n, Module R (N n)]
+    {f' : ∀ n, N n →ₗ[R] N (n + 1)} (g : ∀ n, M n →ₗ[R] N n)
+    (hg : ∀ n, g (n + 1) ∘ₗ f n = f' n ∘ₗ g n) {i j : ℕ} (h : i ≤ j) :
+    g j ∘ₗ natLERec f i j h = natLERec f' i j h ∘ₗ g i := by
+  induction j, h using Nat.le_induction with
+  | base => simp
+  | succ j hij ih =>
+    rw [natLERec_succ f hij, natLERec_succ f' hij, ← comp_assoc, hg, comp_assoc, ih, comp_assoc]
 
 variable {f} in
 /-- The composites of injective linear maps are injective. -/

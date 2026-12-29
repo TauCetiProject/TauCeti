@@ -203,11 +203,10 @@ theorem map_mem_primitive (f : H →ₐc[R] K) (hx : x ∈ primitive p n R H) :
     map n ((f : H →ₐ[R] K) : H →+* K) x ∈ primitive p n R K := by
   have h := map_comp_comulAlgHom_of_mem_primitive hx
     (Algebra.TensorProduct.map (f : H →ₐ[R] K) (f : H →ₐ[R] K))
-  rw [mem_primitive_iff]
-  convert h using 2
-  · ext i; simp [-Bialgebra.comulAlgHom_apply, BialgHom.comulAlgHom_apply_map]
-  · ext i; simp
-  · ext i; simp
+  rw [BialgHom.map_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight] at h
+  simpa only [mem_primitive_iff, AlgHom.comp_toRingHom, TruncatedWittVector.map_comp,
+    RingHom.comp_apply] using h
 
 /-- The identification of homomorphisms to `W_n` with primitive Witt vectors is natural:
 post-composing with a bialgebra homomorphism `f : H → K`, that is, restricting a homomorphism
@@ -267,6 +266,7 @@ theorem isPrimitiveElem_coeff_zero {x : TruncatedWittVector p (n + 1) H}
 
 /-- A Witt vector of length one is primitive exactly when its coordinate is a primitive element:
 homomorphisms `G → W_1 = 𝔾ₐ` are the primitive elements of the coordinate algebra of `G`. -/
+@[simp]
 theorem mem_primitive_one_iff {x : TruncatedWittVector p 1 H} :
     x ∈ primitive p 1 R H ↔ Bialgebra.IsPrimitiveElem R (x.coeff 0) := by
   refine ⟨isPrimitiveElem_coeff_zero, fun h ↦ mem_primitive_iff_comul_coeff.2 fun i ↦ ?_⟩

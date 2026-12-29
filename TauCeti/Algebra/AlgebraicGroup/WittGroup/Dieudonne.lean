@@ -36,10 +36,11 @@ multiplicative type is defined by Cartier duality instead, and is not treated he
 
 ## Main declarations
 
-* `TauCeti.WittGroup.primitiveSubmodule`: the primitive Witt vectors as a `D_k`-module, with
-  `TauCeti.WittGroup.dieudonneRing_F_smul_toAdd_primitiveMulEquiv` and
-  `TauCeti.WittGroup.dieudonneRing_V_smul_toAdd_primitiveMulEquiv` describing `F` and `V` on
-  homomorphisms `G → W_n`.
+* `TauCeti.WittGroup.primitiveSubmodule`: the primitive Witt vectors as a `D_k`-module. It is
+  identified with the additive group `TauCeti.WittGroup.primitive`, hence with `Hom(G, W_n)`, by
+  `TauCeti.WittGroup.primitiveSubmoduleAddEquiv`. The action of `F` and `V` on homomorphisms
+  `G → W_n` is described by `TauCeti.WittGroup.dieudonneRing_F_smul_toAdd_primitiveMulEquiv` and
+  `TauCeti.WittGroup.dieudonneRing_V_smul_toAdd_primitiveMulEquiv`.
 * `TauCeti.UnipotentDieudonneModule p k H`: the colimit of the primitive Witt vectors along the
   Verschiebung, with the canonical maps `TauCeti.UnipotentDieudonneModule.of`, which are injective
   (`TauCeti.UnipotentDieudonneModule.of_injective`), and the universal property
@@ -95,6 +96,25 @@ theorem mem_primitiveSubmodule {x : TruncatedWittVector p n H} :
     x ∈ primitiveSubmodule p n k H ↔ x ∈ primitive p n k H := by
   simp [primitiveSubmodule, mem_primitive_iff]
 
+variable (p n k H) in
+/-- The submodule `TauCeti.WittGroup.primitiveSubmodule` over the Dieudonné ring has the same
+elements as the additive subgroup `TauCeti.WittGroup.primitive`. Composed with
+`TauCeti.WittGroup.primitiveMulEquiv`, this identifies the group `Hom(G, W_n)` with
+`primitiveSubmodule p n k H`. -/
+def primitiveSubmoduleAddEquiv : primitiveSubmodule p n k H ≃+ primitive p n k H :=
+  AddEquiv.addSubgroupCongr (H := (primitiveSubmodule p n k H).toAddSubgroup) <|
+    AddSubgroup.ext fun _ ↦ mem_primitiveSubmodule
+
+@[simp]
+theorem coe_primitiveSubmoduleAddEquiv (x : primitiveSubmodule p n k H) :
+    (primitiveSubmoduleAddEquiv p n k H x : TruncatedWittVector p n H) = x :=
+  (rfl)
+
+@[simp]
+theorem coe_primitiveSubmoduleAddEquiv_symm (x : primitive p n k H) :
+    ((primitiveSubmoduleAddEquiv p n k H).symm x : TruncatedWittVector p n H) = x :=
+  (rfl)
+
 /-- The generator `F` of the Dieudonné ring acts on homomorphisms `G → W_n` by composition with
 the Frobenius of `W_n`. -/
 theorem dieudonneRing_F_smul_toAdd_primitiveMulEquiv
@@ -147,15 +167,15 @@ theorem coe_primitiveMap (f : H →ₐc[k] K) (x : primitiveSubmodule p n k H) :
   simp [primitiveMap]
 
 @[simp]
-theorem primitiveMap_id : primitiveMap (p := p) n (BialgHom.id k H) = LinearMap.id := by
-  ext x i
-  simp
+theorem primitiveMap_id : primitiveMap (p := p) n (BialgHom.id k H) = LinearMap.id :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
 
 theorem primitiveMap_comp {L : Type*} [CommRing L] [Bialgebra k L] (g : K →ₐc[k] L)
     (f : H →ₐc[k] K) :
-    primitiveMap (p := p) n (g.comp f) = primitiveMap n g ∘ₗ primitiveMap n f := by
-  ext x i
-  simp
+    primitiveMap (p := p) n (g.comp f) = primitiveMap n g ∘ₗ primitiveMap n f :=
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    simpa using LinearMap.congr_fun
+      (TruncatedWittVector.mapDieudonne_comp (g : K →ₐ[k] L) (f : H →ₐ[k] K)) x.val
 
 /-- The trivial homomorphism of affine monoid schemes induces the zero map of primitive Witt
 vectors. -/
@@ -314,7 +334,7 @@ theorem subsingleton_iff :
       ∀ a : H, Bialgebra.IsPrimitiveElem k a → a = 0 := by
   refine ⟨fun _ a ha ↦ ?_, fun h ↦ subsingleton_of_forall_eq 0 fun z ↦ ?_⟩
   · have hx : (TruncatedWittVector.oneEquiv p H).symm a ∈ primitiveSubmodule p 1 k H := by
-      simpa [mem_primitive_one_iff] using ha
+      simpa using ha
     have h : (⟨_, hx⟩ : primitiveSubmodule p 1 k H) = 0 := of_injective (Subsingleton.elim _ _)
     simpa using congrArg Subtype.val h
   · obtain ⟨n, x, rfl⟩ := exists_of z
@@ -337,25 +357,28 @@ induces a map of unipotent Dieudonné modules. If `H` and `K` are Hopf algebras,
 homomorphism of affine group schemes. -/
 def map (f : H →ₐc[k] K) :
     UnipotentDieudonneModule p k H →ₗ[DieudonneRing p k] UnipotentDieudonneModule p k K :=
-  lift (fun n ↦ of p n k K ∘ₗ primitiveMap n f) fun n ↦ by
-    rw [LinearMap.comp_assoc, primitiveMap_comp_primitiveVerschiebung]
-    ext x
-    simp
+  Module.DirectLimit.map (G := fun n ↦ primitiveSubmodule p n k H)
+    (G' := fun n ↦ primitiveSubmodule p n k K) (fun n ↦ primitiveMap n f) fun _ _ ↦
+      LinearMap.comp_natLERec (fun n ↦ primitiveMap n f) fun _ ↦
+        primitiveMap_comp_primitiveVerschiebung f
 
 @[simp]
 theorem map_of (f : H →ₐc[k] K) (x : primitiveSubmodule p n k H) :
-    map p f (of p n k H x) = of p n k K (primitiveMap n f x) := by
-  simp [map]
+    map p f (of p n k H x) = of p n k K (primitiveMap n f x) :=
+  Module.DirectLimit.map_apply_of (G := fun n ↦ primitiveSubmodule p n k H)
+    (G' := fun n ↦ primitiveSubmodule p n k K) _ _ x
 
 @[simp]
 theorem map_id : map p (BialgHom.id k H) = LinearMap.id := by
-  ext n x
-  simp
+  simp only [map, primitiveMap_id]
+  exact Module.DirectLimit.map_id (G := fun n ↦ primitiveSubmodule p n k H)
 
 theorem map_comp {L : Type*} [CommRing L] [Bialgebra k L] (g : K →ₐc[k] L) (f : H →ₐc[k] K) :
     map p (g.comp f) = map p g ∘ₗ map p f := by
-  ext n x
-  simp [primitiveMap_comp]
+  simp only [map, primitiveMap_comp]
+  exact (Module.DirectLimit.map_comp (G := fun n ↦ primitiveSubmodule p n k H)
+    (G' := fun n ↦ primitiveSubmodule p n k K) (G'' := fun n ↦ primitiveSubmodule p n k L)
+    _ _ _ _).symm
 
 /-- The trivial homomorphism of affine monoid schemes induces zero. -/
 @[simp]
