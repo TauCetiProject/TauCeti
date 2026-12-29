@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Generators
+import Mathlib.CategoryTheory.ObjectProperty.ClosureShift
 import TauCeti.CategoryTheory.ObjectProperty.Small
 
 /-!
-# Triangulated envelopes: exact functors and smallness
+# Triangulated envelopes and essentially small thick subcategories
 
 For a class `P` of objects of a pretriangulated category, `P.triangEnvelope` is the triangulated
 envelope of `P`: the retracts of the objects that finitely many extensions build from shifts of
@@ -22,19 +23,19 @@ This file proves that an exact functor respects triangulated envelopes. It also 
 triangulated target category, that the images of the objects of a generating class have the same
 envelope as the image of the functor.
 
-If the category is locally small and `P` is essentially small, then the triangulated envelope of `P`
-is essentially small, since up to isomorphism an extension is determined by its connecting
-morphism.
+If the category is locally small and `P` is essentially small, then `P` is contained in an
+essentially small thick subcategory, since up to isomorphism an extension is determined by its
+connecting morphism. This holds in every pretriangulated category.
 
 ## Main results
 
 * `CategoryTheory.ObjectProperty.triangEnvelope_bot`: the empty class has empty envelope.
 * `CategoryTheory.Functor.triangEnvelope_map_triangEnvelope`: taking the envelope before mapping
   does not change the envelope of the image.
-* `CategoryTheory.ObjectProperty.essentiallySmall_extensionProduct` and
-  `CategoryTheory.ObjectProperty.essentiallySmall_triangEnvelope`: the extensions of objects of two
-  essentially small classes form an essentially small class, and the triangulated envelope of an
-  essentially small class is essentially small.
+* `CategoryTheory.ObjectProperty.essentiallySmall_extensionProduct`: the extensions of objects of
+  two essentially small classes form an essentially small class.
+* `CategoryTheory.ObjectProperty.EssentiallySmall.exists_isTriangulated_ge`: an essentially small
+  class is contained in an essentially small thick subcategory.
 * `CategoryTheory.Functor.triangEnvelope_essImage_eq_map`: if the target category is triangulated
   and `P` is a classical generator of `C`, then the images of the objects of `P` have the same
   triangulated envelope as the image of the functor.
@@ -82,17 +83,54 @@ instance essentiallySmall_extensionProduct [LocallySmall.{w} C] (P Q : ObjectPro
   exact ⟨Z j, ⟨j⟩, ⟨Triangle.π₂.mapIso (isoTriangleOfIso₁₃ _ _ hT' (hT j) (Iso.refl _) (Iso.refl _)
     (by simp [j]))⟩⟩
 
-/-- In a locally small pretriangulated category, the triangulated envelope of an essentially small
-class of objects is essentially small. -/
-instance essentiallySmall_triangEnvelope [LocallySmall.{w} C] (P : ObjectProperty C)
+/-- **An essentially small class of objects lies in an essentially small thick subcategory.** In a
+locally small pretriangulated category, each essentially small class of objects is contained in an
+essentially small triangulated subcategory that is closed under retracts. The octahedral axiom is
+not assumed. -/
+theorem EssentiallySmall.exists_isTriangulated_ge [LocallySmall.{w} C] (P : ObjectProperty C)
     [ObjectProperty.EssentiallySmall.{w} P] :
-    ObjectProperty.EssentiallySmall.{w} P.triangEnvelope := by
-  have (n : ℕ) : ObjectProperty.EssentiallySmall.{w} (P.triangEnvelopeIter n) := by
+    ∃ Q : ObjectProperty C, P ≤ Q ∧ Q.IsTriangulated ∧ Q.IsStableUnderRetracts ∧
+      ObjectProperty.EssentiallySmall.{w} Q := by
+  -- Start with the shifts of `P` and of a zero object. In each step, add all extensions of the
+  -- objects obtained so far, and the retracts of these extensions.
+  let P₀ : ObjectProperty C := (P ⊔ .singleton 0).shiftClosure ℤ
+  let Q (n : ℕ) : ObjectProperty C := (fun R ↦ (R.extensionProduct R).retractClosure)^[n] P₀
+  have hQ (n : ℕ) : Q (n + 1) = ((Q n).extensionProduct (Q n)).retractClosure :=
+    Function.iterate_succ_apply' ..
+  have hP₀ : P ⊔ .singleton 0 ≤ P₀ := le_shiftClosure _
+  have hQ' (n : ℕ) : (Q n).ContainsZero ∧ (Q n).IsStableUnderShift ℤ ∧
+      ObjectProperty.EssentiallySmall.{w} (Q n) := by
     induction n with
-    | zero => rw [triangEnvelopeIter_zero]; infer_instance
-    | succ n ih => rw [triangEnvelopeIter_succ]; infer_instance
-  rw [triangEnvelope]
-  infer_instance
+    | zero =>
+      exact ⟨⟨0, isZero_zero C, hP₀ _ (Or.inr (by simp))⟩,
+        inferInstanceAs (P₀.IsStableUnderShift ℤ),
+        inferInstanceAs (ObjectProperty.EssentiallySmall.{w} P₀)⟩
+    | succ n ih =>
+      obtain ⟨_, _, _⟩ := ih
+      obtain ⟨Z, hZ, h⟩ := (Q n).exists_prop_of_containsZero
+      rw [hQ]
+      exact ⟨⟨Z, hZ, le_retractClosure _ _ (le_extensionProduct_left _ _ h)⟩, inferInstance,
+        inferInstance⟩
+  have (n : ℕ) := (hQ' n).1
+  have (n : ℕ) := (hQ' n).2.1
+  have (n : ℕ) := (hQ' n).2.2
+  have hmono : Monotone Q := monotone_nat_of_le_succ fun n ↦
+    hQ n ▸ (le_extensionProduct_left _).trans (le_retractClosure _)
+  have hsup {X : C} : (⨆ n, Q n) X ↔ ∃ n, Q n X := prop_iSup_iff _ _
+  have hretract : (⨆ n, Q n).IsStableUnderRetracts := ⟨fun r h ↦ by
+    obtain ⟨n, hn⟩ := hsup.1 h
+    exact hsup.2 ⟨n + 1, hQ n ▸ prop_retractClosure (le_extensionProduct_left _ _ hn) r⟩⟩
+  obtain ⟨Z, hZ, h⟩ := (Q 0).exists_prop_of_containsZero
+  refine ⟨⨆ n, Q n, (le_sup_left.trans hP₀).trans (le_iSup Q 0),
+    { exists_zero := ⟨Z, hZ, hsup.2 ⟨0, h⟩⟩
+      isStableUnderShiftBy a := ⟨fun X hX ↦ ?_⟩
+      toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ ?_ }, hretract, inferInstance⟩
+  · obtain ⟨n, hn⟩ := hsup.1 hX
+    exact hsup.2 ⟨n, (Q n).le_shift a _ hn⟩
+  · obtain ⟨n, hn⟩ := hsup.1 h₁
+    obtain ⟨m, hm⟩ := hsup.1 h₃
+    exact hsup.2 ⟨max n m + 1, hQ _ ▸ le_retractClosure _ _
+      ⟨_, _, _, _, _, hT, hmono (le_max_left n m) _ hn, hmono (le_max_right n m) _ hm⟩⟩
 
 end ObjectProperty
 

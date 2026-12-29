@@ -224,21 +224,20 @@ theorem localizingClosure_iff_triangEnvelope [IsTriangulated T] [HasCoproductsOf
     (monotone_localizingClosure P.le_triangEnvelope X h) hX
 
 omit hQ [Q.IsTriangulated] [Q.IsClosedUnderIsomorphisms] in
-/-- **The compact objects of a compactly generated triangulated category are essentially small.**
-Let `T` be locally small. If an essentially small class `P` of compact objects generates `T` as a
-localizing subcategory, then the class of all compact objects is essentially small. -/
-theorem essentiallySmall_isCompactForCoproducts [IsTriangulated T] [LocallySmall.{w} T]
+/-- **The compact objects of a compactly generated category are essentially small.** Let `T` be a
+locally small pretriangulated category. If an essentially small class `P` of compact objects
+generates `T` as a localizing subcategory, then the class of all compact objects is essentially
+small. -/
+theorem essentiallySmall_isCompactForCoproducts [LocallySmall.{w} T]
     {P : ObjectProperty T} [ObjectProperty.EssentiallySmall.{w} P]
     (hP : P ≤ IsCompactForCoproducts) (h : P.localizingClosure = ⊤) :
     ObjectProperty.EssentiallySmall.{w} (IsCompactForCoproducts (C := T)) := by
-  -- Add the zero object to `P`, so that its triangulated envelope is not empty.
-  let P' : ObjectProperty T := P ⊔ .singleton 0
-  have : P'.Nonempty := ⟨0, Or.inr (by simp)⟩
-  have hP' : P' ≤ IsCompactForCoproducts := sup_le hP (by simp)
-  refine .of_le.{w} (Q := P'.triangEnvelope) fun X hX ↦ ?_
-  rw [← P'.triangEnvelope.retractClosure_eq_self]
-  exact prop_retractClosure_of_prop_localizingClosure
-    (triangEnvelope_le_isCompactForCoproducts hP')
-    (monotone_localizingClosure (le_sup_left.trans P'.le_triangEnvelope) X (by simp [h])) hX
+  obtain ⟨Q, hPQ, _, _, _⟩ := EssentiallySmall.exists_isTriangulated_ge.{w} P
+  refine .of_le.{w} (Q := Q) fun X hX ↦ ?_
+  rw [← Q.retractClosure_eq_self]
+  -- `X` is a retract of an object of the triangulated subcategory of the compact objects in `Q`.
+  exact monotone_retractClosure inf_le_left _ <|
+    prop_retractClosure_of_prop_localizingClosure (Q := Q ⊓ IsCompactForCoproducts)
+      (fun _ hY ↦ hY.2) (monotone_localizingClosure (le_inf hPQ hP) X (by simp [h])) hX
 
 end CategoryTheory.ObjectProperty

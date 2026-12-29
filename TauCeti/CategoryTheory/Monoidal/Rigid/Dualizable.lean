@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Idempotents.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
+public import Mathlib.CategoryTheory.Shift.CommShift
 public import TauCeti.CategoryTheory.Monoidal.Closed.Dualizable
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfClosed
@@ -13,6 +15,7 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 public import TauCeti.CategoryTheory.NatTrans.IsoLocus
 import Mathlib.CategoryTheory.Monoidal.Rigid.Braided
 import TauCeti.CategoryTheory.Monoidal.Rigid.Retract
+import TauCeti.CategoryTheory.Monoidal.Shift
 
 /-!
 # The class of dualizable objects
@@ -20,7 +23,8 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Retract
 Let `C` be a monoidal category, not necessarily rigid. The objects of `C` that have a left dual form
 a class `TauCeti.IsLeftDualizable` of objects. It contains the unit and all invertible objects, and
 it is closed under isomorphisms and tensor products. If `C` is closed, or if idempotents split in
-`C`, it is also closed under retracts.
+`C`, it is also closed under retracts. If `C` has shifts by a group that commute with the functors
+`- ⊗ Y`, it is also closed under the shifts.
 
 If `C` is braided, then an object has a left dual if and only if it has a right dual, and the dual
 is again dualizable. So the full subcategory of the dualizable objects is a rigid category.
@@ -39,6 +43,7 @@ In a closed monoidal category `C`, the candidate for a left dual of `X` is the i
 * `TauCeti.isStableUnderRetracts_isLeftDualizable_of_monoidalClosed` and
   `TauCeti.isStableUnderRetracts_isLeftDualizable_of_isIdempotentComplete`: retracts of dualizable
   objects are dualizable.
+* `TauCeti.isStableUnderShift_isLeftDualizable`: shifts of dualizable objects are dualizable.
 * `TauCeti.IsLeftDualizable.rigidCategory`: in a braided category, the dualizable objects form a
   rigid category.
 
@@ -91,6 +96,16 @@ instance : (IsLeftDualizable (C := C)).IsMonoidal where
 instance isStableUnderRetracts_isLeftDualizable_of_isIdempotentComplete [IsIdempotentComplete C] :
     (IsLeftDualizable (C := C)).IsStableUnderRetracts where
   of_retract r := fun ⟨h⟩ ↦ h.exact.nonempty_hasLeftDual_of_retract r
+
+/-- If the functors `- ⊗ Y` commute with the shifts by a group, then the shifts of a dualizable
+object are dualizable. -/
+instance isStableUnderShift_isLeftDualizable {A : Type*} [AddGroup A] [HasShift C A]
+    [∀ Y : C, (tensorRight Y).CommShift A] : (IsLeftDualizable (C := C)).IsStableUnderShift A where
+  isStableUnderShiftBy a := ⟨fun X hX ↦
+    -- The shift of `X` is the tensor product of the shift of the unit with `X`.
+    IsLeftDualizable.prop_of_iso (((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫
+      (shiftFunctor C a).mapIso (λ_ X))
+        (ObjectProperty.prop_tensor (IsLeftDualizable.of_isInvertible ((𝟙_ C)⟦a⟧)) hX)⟩
 
 /-! ### Closed monoidal categories -/
 

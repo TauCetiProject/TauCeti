@@ -13,7 +13,6 @@ public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 import Mathlib.CategoryTheory.Adjunction.Additive
 import Mathlib.CategoryTheory.Triangulated.Yoneda
 import TauCeti.CategoryTheory.Monoidal.Closed.Dualizable
-import TauCeti.CategoryTheory.Monoidal.Shift
 import TauCeti.CategoryTheory.NatTrans.IsoLocus
 import TauCeti.CategoryTheory.Preadditive.Compact.Dualizable
 import TauCeti.CategoryTheory.Triangulated.Compact.Factorization
@@ -36,10 +35,10 @@ shows that the comparison is an isomorphism at the middle vertex of a distinguis
 is one at the outer vertices and their shifts. The comparison is not assumed to respect the shifts.
 
 Now let `C` have a compact unit and be generated, as a localizing subcategory, by dualizable
-objects. Then the dualizable objects are exactly the compact objects. If moreover `C` is
-triangulated and locally small, and the generating class is essentially small, then so is the class
-of dualizable objects. If `C` is also braided, then its compact objects thus form an essentially
-small rigid tensor triangulated category: the full subcategory is rigid by
+objects. Then the dualizable objects are exactly the compact objects. If moreover `C` is locally
+small and the generating class is essentially small, then so is the class of dualizable objects. If
+`C` is also triangulated and braided, then its compact objects thus form an essentially small rigid
+tensor triangulated category: the full subcategory is rigid by
 `TauCeti.IsLeftDualizable.rigidCategory`, and its tensor product is exact by
 `CategoryTheory.Functor.exists_commShift_isTriangulated_tensorLeft`.
 
@@ -70,22 +69,6 @@ open CategoryTheory Limits MonoidalCategory MonoidalClosed Opposite Pretriangula
 universe w v u
 
 namespace TauCeti
-
-section Shift
-
-variable {C : Type*} [Category* C] [MonoidalCategory C] {A : Type*} [AddGroup A] [HasShift C A]
-
-/-- If the functors `- ⊗ Y` commute with the shifts, then the shifts of a dualizable object are
-dualizable. -/
-instance isStableUnderShift_isLeftDualizable [∀ Y : C, (tensorRight Y).CommShift A] :
-    (IsLeftDualizable (C := C)).IsStableUnderShift A where
-  isStableUnderShiftBy a := ⟨fun X hX ↦
-    -- The shift of `X` is the tensor product of the shift of the unit with `X`.
-    IsLeftDualizable.prop_of_iso (((tensorRight X).commShiftIso a).app (𝟙_ C) ≪≫
-      (shiftFunctor C a).mapIso (λ_ X))
-        (ObjectProperty.prop_tensor (IsLeftDualizable.of_isInvertible ((𝟙_ C)⟦a⟧)) hX)⟩
-
-end Shift
 
 section Triangulated
 
@@ -165,15 +148,7 @@ end Triangulated
 section Compact
 
 variable {T : Type u} [Category.{v} T] [Preadditive T] [MonoidalCategory T] [MonoidalClosed T]
-
-/-- If the unit of a preadditive closed monoidal category is compact, then all dualizable objects
-are compact. -/
-theorem isLeftDualizable_le_isCompactForCoproducts (hT : IsCompactForCoproducts (𝟙_ T)) :
-    IsLeftDualizable (C := T) ≤ IsCompactForCoproducts := fun X hX ↦ by
-  obtain ⟨_⟩ := isLeftDualizable_iff.1 hX
-  exact hT.of_hasLeftDual X
-
-variable [HasZeroObject T] [HasShift T ℤ] [∀ n : ℤ, (shiftFunctor T n).Additive]
+  [HasZeroObject T] [HasShift T ℤ] [∀ n : ℤ, (shiftFunctor T n).Additive]
   [Pretriangulated T] {G : ObjectProperty T}
 
 /-- **Dualizable objects are the compact objects.** Let `T` be a closed monoidal pretriangulated
@@ -192,10 +167,10 @@ theorem isLeftDualizable_eq_isCompactForCoproducts [(IsLeftDualizable (C := T)).
   simp [hG]
 
 /-- **The class of dualizable objects is essentially small.** Let `T` be a locally small closed
-monoidal triangulated category with compact unit. If an essentially small class `G` of dualizable
+monoidal pretriangulated category with compact unit. If an essentially small class `G` of dualizable
 objects generates `T` as a localizing subcategory, then the class of all dualizable objects of `T`
 is essentially small. -/
-theorem essentiallySmall_isLeftDualizable [IsTriangulated T] [LocallySmall.{w} T]
+theorem essentiallySmall_isLeftDualizable [LocallySmall.{w} T]
     [ObjectProperty.EssentiallySmall.{w} G]
     (hT : IsCompactForCoproducts (𝟙_ T)) (hG : G.localizingClosure = ⊤)
     (hG' : G ≤ IsLeftDualizable) :
