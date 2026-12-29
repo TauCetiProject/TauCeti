@@ -38,27 +38,37 @@ abbrev C₂ : Type := Multiplicative (ZMod 2)
 /-- The nontrivial element of the group of order two. -/
 abbrev g : C₂ := .ofAdd 1
 
-private theorem eq_one_or_g (a : C₂) : a = 1 ∨ a = g := by decide +revert
+/-- The elements of the group of order two are `1` and `g`. -/
+theorem eq_one_or_g (a : C₂) : a = 1 ∨ a = g := by decide +revert
 
 private theorem inv_eq_self (a : C₂) : a⁻¹ = a := by decide +revert
 
-private theorem g_mul_g : g * g = 1 := by decide
+/-- The nontrivial element of the group of order two has square `1`. -/
+theorem g_mul_g : g * g = 1 := by decide
+
+section Monoid
+
+variable {R : Type*} [Monoid R] (c : TwistingCocycle (Additive C₂) R)
+
+/-- The value `ω(1, 1, 1)`. -/
+abbrev w : Rˣ := c.ω (.ofMul g) (.ofMul g) (.ofMul g)
+
+/-- The square of `ω(1, 1, 1)` is `1`. -/
+theorem w_mul_w : w c * w c = 1 := by
+  have hg : -(.ofMul g : Additive C₂) = .ofMul g := by decide
+  simpa only [hg] using c.ω_mul_ω_neg_eq_one (.ofMul g)
+
+/-- `ω(1, 1, 1)` is its own inverse. -/
+theorem w_inv : (w c)⁻¹ = w c := inv_eq_of_mul_eq_one_right (w_mul_w c)
+
+end Monoid
 
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R] (c : TwistingCocycle (Additive C₂) R)
 
-/-- The value `ω(1, 1, 1)`. -/
-private abbrev w : Rˣ := c.ω (.ofMul g) (.ofMul g) (.ofMul g)
-
-private theorem w_mul_w : w c * w c = 1 := by
-  have hg : -(.ofMul g : Additive C₂) = .ofMul g := by decide
-  simpa only [hg] using c.ω_mul_ω_neg_eq_one (.ofMul g)
-
-private theorem w_inv : (w c)⁻¹ = w c := inv_eq_of_mul_eq_one_right (w_mul_w c)
-
 /-- `F^{111}_1 = ω(1, 1, 1)`. -/
-private theorem F_eq_w (x y) : (ofTwistingCocycle c).F g g g g x y = w c := by
+theorem F_eq_w (x y) : (ofTwistingCocycle c).F g g g g x y = w c := by
   rw [ofTwistingCocycle_F, w_inv]
 
 private theorem scalar_one : (isDuality_ofTwistingCocycle c).scalar 1 = 1 := by
