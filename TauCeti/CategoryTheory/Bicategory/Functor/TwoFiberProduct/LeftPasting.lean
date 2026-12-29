@@ -93,16 +93,11 @@ of categorical pullbacks. -/
 def pullbackLeftPullbackSndAppIso (X : LocallyDiscrete Cᵒᵖ) :
     (CategoricalPullback.pullbackLeftPullbackSndEquiv (α.app X).toFunctor (β.app X).toFunctor
       (γ.app X).toFunctor).functor ≅ ((pullbackLeftPullbackSnd α β γ).app X).toFunctor :=
-  -- Both functors send `k` to `(k.fst.fst, k.snd, -)`, and both structure isomorphisms are
-  -- `k.fst.iso ≫ β k.iso`. The fibers are categorical pullbacks only definitionally, so cancelling
-  -- the identities needs `erw`.
-  NatIso.ofComponents
-    (fun k ↦ CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _)
-      (by
-        erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
-        exact pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X k))
-    (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-      ((Category.comp_id _).trans (Category.id_comp _).symm))
+  CategoricalPullback.isoPatchingFunctor (G := ((γ ≫ β).app X).toFunctor)
+    (CategoricalPullback.pullbackLeftPullbackSndEquiv (α.app X).toFunctor (β.app X).toFunctor
+      (γ.app X).toFunctor).functor
+    (liftNatIso α (γ ≫ β) _ _ (pullbackLeftPullbackSndSquareIso α β γ) X)
+    (pullbackLeftPullbackSndSquareIso_hom_as_app_toNatTrans_app α β γ X)
 
 instance isEquivalence_pullbackLeftPullbackSnd_app (X : LocallyDiscrete Cᵒᵖ) :
     ((pullbackLeftPullbackSnd α β γ).app X).toFunctor.IsEquivalence :=

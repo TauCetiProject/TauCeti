@@ -80,15 +80,11 @@ lemma whiskerLeft_mapBase_iso_hom :
 def mapBaseAppIso (X : LocallyDiscrete Cᵒᵖ) :
     CategoricalPullback.mapBase (α.app X).toFunctor (β.app X).toFunctor (ψ.app X).toFunctor ≅
       ((mapBase α β ψ).app X).toFunctor :=
-  -- Both functors keep the components, and both structure isomorphisms are the image under `ψ`. The
-  -- fibers are categorical pullbacks only definitionally, so cancelling the identities needs `erw`.
-  NatIso.ofComponents
-    (fun k ↦ CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _)
-      (by
-        erw [Functor.map_id, Functor.map_id, Category.id_comp, Category.comp_id]
-        exact mapBaseSquareIso_hom_as_app_toNatTrans_app α β ψ X k))
-    (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-      ((Category.comp_id _).trans (Category.id_comp _).symm))
+  CategoricalPullback.isoPatchingFunctor
+    (F := ((α ≫ ψ).app X).toFunctor) (G := ((β ≫ ψ).app X).toFunctor)
+    (CategoricalPullback.mapBase (α.app X).toFunctor (β.app X).toFunctor (ψ.app X).toFunctor)
+    (liftNatIso (α ≫ ψ) (β ≫ ψ) _ _ (mapBaseSquareIso α β ψ) X)
+    (mapBaseSquareIso_hom_as_app_toNatTrans_app α β ψ X)
 
 instance isEquivalence_mapBase_app (X : LocallyDiscrete Cᵒᵖ) [(ψ.app X).toFunctor.Full]
     [(ψ.app X).toFunctor.Faithful] : ((mapBase α β ψ).app X).toFunctor.IsEquivalence :=

@@ -37,6 +37,9 @@ quasi-compact if `Z` is (`QuasiCompactStack.compactSpace_pointSet_source`).
   `TauCeti.AlgebraicGeometry.QuasiCompactStack.comp`,
   `TauCeti.AlgebraicGeometry.FiniteTypeStack.baseChange`,
   `TauCeti.AlgebraicGeometry.FiniteTypeStack.comp`: base change and composition.
+* `TauCeti.AlgebraicGeometry.quasiCompactStack_snd_iff`,
+  `TauCeti.AlgebraicGeometry.finiteTypeStack_snd_iff`: locality on the target, for smooth surjective
+  morphisms representable by algebraic spaces.
 * `TauCeti.AlgebraicGeometry.quasiCompactStack_iff_of_sourceEquiv`,
   `TauCeti.AlgebraicGeometry.quasiCompactStack_comp_iff_of_isEquivalence`,
   `TauCeti.AlgebraicGeometry.finiteTypeStack_iff_of_sourceEquiv`,
@@ -193,6 +196,37 @@ theorem QuasiCompactStack.baseChange {f : X ⟶ Y} (hf : QuasiCompactStack f) (g
   (quasiCompactStack_iff_of_sourceEquiv (twoFiberProduct.swap.{u + 1, u} g f)
     (twoFiberProduct.swapCompSnd.{u + 1, u} g f).symm).2 (hf.baseChange_snd g)
 
+/-- **Locality on the target.** Let `b : Y' ⟶ Y` be representable by algebraic spaces, smooth and
+surjective, for instance a smooth atlas. Then `f` is quasi-compact exactly when its base change
+`X ×_Y Y' ⟶ Y'` is. -/
+theorem quasiCompactStack_snd_iff {Y' : SchPseudofunctor.{u}} {b : Y' ⟶ Y}
+    (hb : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) b) (f : X ⟶ Y) :
+    QuasiCompactStack (twoFiberProduct.snd.{u + 1, u} f b) ↔ QuasiCompactStack f := by
+  refine ⟨fun h T _ y ↦ ?_, fun h ↦ h.baseChange_snd b⟩
+  -- An atlas `d` of `T ×_Y Y'` is one of `T`, and restricts to an atlas `w` of `T` by a
+  -- quasi-compact scheme `W`.
+  let p := twoFiberProduct.fst.{u + 1, u} y b
+  let q := twoFiberProduct.snd.{u + 1, u} y b
+  obtain ⟨_, d, hd⟩ := exists_smoothAtlas_of_isRepresentableBySpaces
+    (hb.baseChange y).isRepresentableBySpaces ⟨T, _, StackInGroupoids.smoothAtlas_id T⟩
+  have : CompactSpace (ofScheme T).toSchPseudofunctor.pointSet :=
+    compactSpace_pointSet_ofScheme_iff.2 inferInstance
+  obtain ⟨W, hw, _⟩ := (hd.comp (hb.baseChange y)).exists_compactSpace
+  let i := ofSchemeMap W.ι
+  -- `|X ×_Y W|` is quasi-compact, as `W` lies over `Y'`.
+  have := (compactSpace_pointSet_twoFiberProduct_snd_iff f b (i ≫ d ≫ q)).1
+    (h.compactSpace_pointSet (i ≫ d ≫ q))
+  let e : (i ≫ d ≫ p) ≫ y ≅ 𝟙 _ ≫ (i ≫ d ≫ q) ≫ b :=
+    α_ _ _ _ ≪≫ whiskerLeftIso i (α_ _ _ _ ≪≫
+      whiskerLeftIso d (twoFiberProduct.iso.{u + 1, u} y b) ≪≫ (α_ _ _ _).symm) ≪≫
+        (α_ _ _ _).symm ≪≫ (λ_ _).symm
+  have := (compactSpace_pointSet_iff_of_isEquivalence
+    (twoFiberProduct.mapRight.{u + 1, u} f (𝟙 _) e)).2 this
+  have := (compactSpace_pointSet_twoFiberProduct_snd_iff f y (i ≫ d ≫ p)).2 this
+  -- `X ×_Y W ⟶ X ×_Y T` is surjective on points, as `W ⟶ T` is.
+  exact compactSpace_pointSet_of_surjective
+    (hw.isOpenQuotientMap_pointSetMap_fst (twoFiberProduct.snd.{u + 1, u} f y)).surjective
+
 /-- **Agreement with schemes.** The morphism of stacks induced by a morphism of schemes `g` is
 quasi-compact exactly when `g` is. -/
 @[simp]
@@ -258,6 +292,16 @@ theorem finiteTypeStack_comp_iff_of_isEquivalence {f : X ⟶ Y} (ψ : Y ⟶ Z)
   finiteTypeStack_iff.trans <|
     (and_congr (smoothLocal_comp_iff_of_isEquivalence (P := @LocallyOfFiniteType) ψ)
       (quasiCompactStack_comp_iff_of_isEquivalence ψ)).trans finiteTypeStack_iff.symm
+
+/-- **Locality on the target.** Let `b : Y' ⟶ Y` be representable by algebraic spaces, smooth and
+surjective, for instance a smooth atlas. Then `f` is of finite type exactly when its base change
+`X ×_Y Y' ⟶ Y'` is. -/
+theorem finiteTypeStack_snd_iff {Y' : SchPseudofunctor.{u}} {b : Y' ⟶ Y}
+    (hb : RepresentableProperty (Spaces.SmoothSpace ⊓ Spaces.SurjectiveOnPoints) b) (f : X ⟶ Y) :
+    FiniteTypeStack (twoFiberProduct.snd.{u + 1, u} f b) ↔ FiniteTypeStack f :=
+  finiteTypeStack_iff.trans <|
+    (and_congr (smoothLocal_snd_iff (P := @LocallyOfFiniteType) hb f)
+      (quasiCompactStack_snd_iff hb f)).trans finiteTypeStack_iff.symm
 
 namespace FiniteTypeStack
 

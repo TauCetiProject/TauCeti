@@ -617,6 +617,16 @@ def liftIso (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
   hom_inv_id := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) e.hom_inv_id
   inv_hom_id := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) e.inv_hom_id
 
+/-- The components `liftIso` of `e` over `X`, as a natural isomorphism of functors on `K X`. -/
+def liftNatIso (X : LocallyDiscrete Cᵒᵖ) :
+    (a.app X).toFunctor ⋙ (α.app X).toFunctor ≅ (b.app X).toFunctor ⋙ (β.app X).toFunctor :=
+  NatIso.ofComponents (liftIso α β a b e X) fun φ ↦ (e.hom.as.app X).toNatTrans.naturality φ
+
+@[simp]
+lemma liftNatIso_hom_app (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
+    (liftNatIso α β a b e X).hom.app k = (e.hom.as.app X).toNatTrans.app k :=
+  (rfl)
+
 /-- The naturality of `e` along `f`, on the components `liftIso`. -/
 private lemma liftIso_hom_naturality {X Y : LocallyDiscrete Cᵒᵖ} (f : X ⟶ Y) (k : K.obj X) :
     (α.app Y).toFunctor.map ((a.naturality f).hom.toNatTrans.app k) ≫
@@ -978,18 +988,11 @@ equivalence of categorical pullbacks. -/
 def pullbackRightPullbackFstAppIso (X : LocallyDiscrete Cᵒᵖ) :
     (CategoricalPullback.pullbackRightPullbackFstEquiv (α.app X).toFunctor (β.app X).toFunctor
       (γ.app X).toFunctor).functor ≅ ((pullbackRightPullbackFst α β γ).app X).toFunctor :=
-  -- Both functors send `k` to `(k.fst, k.snd.snd, -)`, and both structure isomorphisms are
-  -- `α k.iso ≫ k.snd.iso` (`pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app`). The
-  -- fibers of the 2-fiber products are categorical pullbacks only definitionally, so neither
-  -- `simp` nor `rw` can rewrite with the categorical pullback lemmas (even `Functor.map_id` fails
-  -- to fire); the identity cancellations are glued by unification instead.
-  NatIso.ofComponents
-    (fun k ↦ CategoricalPullback.mkIso (Iso.refl _) (Iso.refl _)
-      ((((congrArg (· ≫ _) (Functor.map_id _ _)).trans (Category.id_comp _)).trans
-        (pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X k)).trans
-          ((Category.comp_id _).symm.trans (congrArg (_ ≫ ·) (Functor.map_id _ _).symm))))
-    (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-      ((Category.comp_id _).trans (Category.id_comp _).symm))
+  CategoricalPullback.isoPatchingFunctor (F := ((γ ≫ α).app X).toFunctor)
+    (CategoricalPullback.pullbackRightPullbackFstEquiv (α.app X).toFunctor (β.app X).toFunctor
+      (γ.app X).toFunctor).functor
+    (liftNatIso (γ ≫ α) β _ _ (pullbackRightPullbackFstSquareIso α β γ) X)
+    (pullbackRightPullbackFstSquareIso_hom_as_app_toNatTrans_app α β γ X)
 
 instance isEquivalence_pullbackRightPullbackFst_app (X : LocallyDiscrete Cᵒᵖ) :
     ((pullbackRightPullbackFst α β γ).app X).toFunctor.IsEquivalence :=

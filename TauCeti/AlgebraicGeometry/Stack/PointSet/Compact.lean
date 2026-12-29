@@ -19,6 +19,8 @@ smooth atlas by a quasi-compact scheme.
 * `TauCeti.AlgebraicGeometry.compactSpace_pointSet_ofScheme_iff`: agreement with schemes.
 * `TauCeti.AlgebraicGeometry.compactSpace_pointSet_iff_of_isEquivalence`: invariance under
   equivalence.
+* `TauCeti.AlgebraicGeometry.SmoothAtlas.exists_compactSpace`: the restriction of a smooth atlas to
+  a quasi-compact open subscheme.
 * `TauCeti.AlgebraicGeometry.compactSpace_pointSet_iff_exists_smoothAtlas`: quasi-compactness of a
   stack through its atlases.
 -/
@@ -58,12 +60,11 @@ theorem compactSpace_pointSet_ofScheme_iff :
   ⟨fun _ ↦ (schemeHomeomorphPointSet U).symm.compactSpace,
     fun _ ↦ (schemeHomeomorphPointSet U).compactSpace⟩
 
-/-- **Quasi-compact atlases.** If `X` has a smooth atlas and `|X|` is quasi-compact, then `X` has a
-smooth atlas by a quasi-compact scheme. -/
+/-- **Quasi-compact atlases.** If `|X|` is quasi-compact, then every smooth atlas `U ⟶ X` restricts
+to a smooth atlas on some quasi-compact open subscheme of `U`. -/
 theorem SmoothAtlas.exists_compactSpace [CompactSpace X.pointSet]
     {a : (ofScheme U).toSchPseudofunctor ⟶ X} (ha : SmoothAtlas a) :
-    ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ X),
-      SmoothAtlas b ∧ CompactSpace V := by
+    ∃ W : U.Opens, SmoothAtlas (ofSchemeMap W.ι ≫ a) ∧ CompactSpace W := by
   -- As the atlas is open on points, finitely many quasi-compact opens of `U` cover `|X|`.
   obtain ⟨V, hV, hVa⟩ :=
     ha.isOpenQuotientMap.isOpenMap.exists_opens_image_eq_of_prespectralSpace
@@ -79,7 +80,7 @@ theorem SmoothAtlas.exists_compactSpace [CompactSpace X.pointSet]
   have hsurj : Function.Surjective (pointSetOfHom (ofSchemeMap W.ι ≫ a)) := fun p ↦ by
     obtain ⟨x, hx, rfl⟩ : p ∈ pointSetOfHom a '' V.carrier := hVa.symm ▸ Set.mem_univ p
     exact ⟨⟨x, hx⟩, pointSetOfHom_ofSheafMap_yoneda_map_comp W.ι a ⟨x, hx⟩⟩
-  exact ⟨W, ofSchemeMap W.ι ≫ a, ⟨Spaces.smoothSpace_def ▸ hsm,
+  exact ⟨W, ⟨Spaces.smoothSpace_def ▸ hsm,
     (pointSetMap_surjective_iff hsm.isRepresentableBySpaces).1
       (pointSetOfHom_surjective_iff.1 hsurj)⟩, isCompact_iff_compactSpace.1 hV⟩
 
@@ -92,6 +93,7 @@ theorem compactSpace_pointSet_iff_exists_smoothAtlas
   refine ⟨fun _ ↦ ?_, fun ⟨V, b, hb, _⟩ ↦
     Function.Surjective.compactSpace (continuous_pointSetOfHom b) hb.pointSetOfHom_surjective⟩
   obtain ⟨U, a, ha⟩ := hX
-  exact ha.exists_compactSpace
+  obtain ⟨W, hW, hWc⟩ := ha.exists_compactSpace
+  exact ⟨W, _, hW, hWc⟩
 
 end TauCeti.AlgebraicGeometry
