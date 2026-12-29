@@ -41,7 +41,8 @@ namespace Polynomial
 
 /-- If a nonzero integer-valued polynomial has a root in a field `K` over `ℚ`, only finitely
 many primes admitting a map `𝓞 K →+* ZMod p` fail to be prime divisors. -/
-theorem finite_setOf_notMem_primeDivisors_of_aeval_eq_zero {K : Type*} [Field K] [Algebra ℚ K]
+theorem finite_setOf_nonempty_ringHom_zmod_notMem_primeDivisors
+    {K : Type*} [Field K] [Algebra ℚ K]
     {f : ℚ[X]} (hf : ∀ n : ℤ, ∃ m : ℤ, f.eval (n : ℚ) = m) (hf0 : f ≠ 0)
     {x : K} (hx : aeval x f = 0) :
     {p : ℕ | p.Prime ∧ Nonempty (𝓞 K →+* ZMod p) ∧ p ∉ primeDivisors f}.Finite := by
@@ -74,7 +75,7 @@ theorem finite_setOf_notMem_primeDivisors {f : ℚ[X]}
     (hf : ∀ n : ℤ, ∃ m : ℤ, f.eval (n : ℚ) = m) (hf0 : f ≠ 0) {r : ℚ} (hr : f.IsRoot r) :
     {p : ℕ | p.Prime ∧ p ∉ primeDivisors f}.Finite := by
   have h : aeval r f = 0 := by rwa [coe_aeval_eq_eval, ← IsRoot.def]
-  refine (finite_setOf_notMem_primeDivisors_of_aeval_eq_zero hf hf0 h).subset ?_
+  refine (finite_setOf_nonempty_ringHom_zmod_notMem_primeDivisors hf hf0 h).subset ?_
   rintro p ⟨hp, hpf⟩
   exact ⟨hp, ⟨(Int.castRingHom _).comp Rat.ringOfIntegersEquiv.toRingHom⟩, hpf⟩
 
@@ -98,7 +99,7 @@ theorem _root_.Finset.infinite_setOf_forall_mem_primeDivisors {ι : Type*}
   have hbad (i) (hi : i ∈ s) : (bad i).Finite := by
     obtain ⟨x, hx⟩ := (hs i hi).exists_eval_eq_zero
       (natDegree_pos_iff_degree_pos.mp (by rw [natDegree_map]; exact hdeg i hi)).ne'
-    exact finite_setOf_notMem_primeDivisors_of_aeval_eq_zero (hf i hi) (hne i hi)
+    exact finite_setOf_nonempty_ringHom_zmod_notMem_primeDivisors (hf i hi) (hne i hi)
       (x := x) (by rwa [← eval_map_algebraMap])
   refine ((TauCeti.infinite_setOf_nonempty_ringHom_zmod K).sdiff
     (s.finite_toSet.biUnion hbad)).mono ?_
