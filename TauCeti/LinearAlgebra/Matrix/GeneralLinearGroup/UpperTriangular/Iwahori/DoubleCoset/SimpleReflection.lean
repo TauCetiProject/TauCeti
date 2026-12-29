@@ -138,7 +138,7 @@ variable {n : ℕ} [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSyst
   {ϖ : O} (hϖ : ϖ ∈ maximalIdeal O) {u : Lˣ} (hu : u = algebraMap O L ϖ)
   {w : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))} {k : Fin n}
 
-/-- The Iwahori subgroup of `GL_n(L)`. -/
+/-- The Iwahori subgroup of `GL_(n+1)(L)`. -/
 local notation "I" =>
   Subgroup.map (GeneralLinearGroup.map (algebraMap O L)) (iwahori (Fin (n + 1)) O)
 

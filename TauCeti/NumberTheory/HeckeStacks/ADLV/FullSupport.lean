@@ -15,8 +15,8 @@ public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CoxeterReduction
 import TauCeti.GroupTheory.Perm.WreathProduct.CycleProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 import TauCeti.NumberTheory.HeckeStacks.ADLV.KottwitzObstruction
-import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.ReductionPath
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.IwahoriWeyl
 
@@ -42,7 +42,9 @@ A nonempty `X_w(b)` determines the Kottwitz invariant of `b`
 Coxeter element `c` of `S_(n+1)`, which is a cycle of length `n + 1`. The power of `t_λ c` whose
 exponent is the order of `c` is a translation by a constant vector, because it commutes with
 `t_λ c`. So the class of the lift of `t_λ c` is basic, and it is the class of `b` because the
-Kottwitz invariants agree. If `λ` is constant, the same argument applies to `a t_λ` itself.
+Kottwitz invariants agree. If `λ` is constant, then `t_λ` is central, so the power of `a t_λ` whose
+exponent is the order of `a` is a translation by a constant vector, and the rest of the argument
+applies to `a t_λ` itself.
 
 The result is stated for a local ring `O` with a surjective endomorphism that extends to `σ`. It is
 then specialized to the fraction field of the Witt vectors of an algebraically closed field, and to

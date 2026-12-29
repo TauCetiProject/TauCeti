@@ -166,14 +166,9 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_swap (p : DiagonalRootIndex.
     diagonalExtendedAffineWeylGroupMulEquiv n
         (SemidirectProduct.inr (swap p.val.1.down p.val.2.down)) =
       (diagonalRootDatum n).weylGroupToExtendedAffine (RootPairing.weylGroup.ofIdx _ p) := by
-  refine Subtype.ext (.trans ?_
-    ((coe_diagonalExtendedAffineWeylGroupMulEquiv_eq_affineCoreflection p 0).trans ?_))
-  · congr 2
-    ext i <;> simp
-  · rw [RootPairing.affineCoreflection_zero, RootPairing.coe_weylGroupToExtendedAffine,
-      RootPairing.weylGroup.coe_ofIdx]
-    ext x
-    simp
+  obtain ⟨⟨⟨i⟩, ⟨j⟩⟩, hij⟩ := p
+  rw [diagonalExtendedAffineWeylGroupMulEquiv_inr,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap i j fun h ↦ hij (congrArg ULift.up h)]
 
 /-- The transposition of the coordinates `k` and `k + 1` corresponds to the reflection in the
 `k`-th simple root. -/

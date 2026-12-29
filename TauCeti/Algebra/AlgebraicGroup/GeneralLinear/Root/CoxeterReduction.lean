@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.GroupTheory.Coxeter.TwistedCoxeterElement.Basic
 public import TauCeti.GroupTheory.TwistedReduction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.Presentation
-import TauCeti.GroupTheory.Perm.AdjacentSwap.Commute
+import TauCeti.LinearAlgebra.RootSystem.Component.Base
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.TwistedCoxeter
 
 /-!
@@ -70,37 +70,6 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv
     apply_symm_apply, diagonalExtendedAffineWeylGroupMulEquiv_inr_swap_castSucc_succ,
     coe_diagonalSupportEquiv_symm]
 
-/-- The diagram `A_n` is connected: if `λ` is not constant, a nonempty set of simple roots which is
-orthogonal to its complement contains a simple root that does not vanish on `λ`. -/
-private theorem exists_root'_ne_zero_of_isOrthogonal {lam : Fin (n + 1) → ℤ}
-    (hne : ∃ i j, lam i ≠ lam j) {J : Set (diagonalRootBase.{u} n).support} (hJ : J.Nonempty)
-    (h : ∀ i ∈ J, ∀ k ∉ J, (diagonalRootDatum.{u} (n + 1)).IsOrthogonal i k) :
-    ∃ i ∈ J, (diagonalRootDatum.{u} (n + 1)).root' i (fun i ↦ lam i.down) ≠ 0 := by
-  -- Orthogonal simple roots have commuting reflections, which are adjacent transpositions.
-  have huniv : diagonalSupportEquiv.{u} n '' J = Set.univ := by
-    refine (eq_empty_or_eq_univ_of_swap_castSucc_succ_mul_comm _ ?_).resolve_left
-      (hJ.image _).ne_empty
-    rintro _ ⟨i, hi, rfl⟩ j hj
-    obtain ⟨k, rfl⟩ := (diagonalSupportEquiv.{u} n).surjective j
-    simpa only [typeAWeylGroupEquiv_ofIdx] using
-      ((weylGroup.commute_ofIdx_of_isOrthogonal _
-        (h i hi k fun hk ↦ hj (Set.mem_image_of_mem _ hk))).map
-          ((diagonalRootDatum.{u} (n + 1)).typeAWeylGroupEquiv (diagonalRootBase n)
-            (diagonalSupportEquiv n) (cartanMatrix_diagonalRootBase n))).eq
-  by_contra! hlam
-  have hconst (j : Fin (n + 1)) : lam j = lam 0 := by
-    induction j using Fin.induction with
-    | zero => rfl
-    | succ l ih =>
-      obtain ⟨i, hi, rfl⟩ := huniv.ge (Set.mem_univ l)
-      have hl := hlam _ hi
-      rw [← (diagonalSupportEquiv.{u} n).symm_apply_apply i, coe_diagonalSupportEquiv_symm,
-        diagonalRootDatum_root'_apply] at hl
-      rw [← ih]
-      simpa using (sub_eq_zero.1 hl).symm
-  obtain ⟨i, j, hij⟩ := hne
-  exact hij (by rw [hconst i, hconst j])
-
 /-- **Reduction of `a t_λ` to a Coxeter element in `ℤ ^ (n + 1) ⋊ S_(n+1)`.** Let `λ` be
 nonincreasing and not constant, and let `a` be a permutation which lies in no proper standard
 parabolic subgroup. Then there is a Coxeter element `c` of `S_(n+1)`, a product of all adjacent
@@ -123,9 +92,7 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement
   let e := diagonalSupportEquiv.{u} n
   let E := P.typeAWeylGroupEquiv b e (cartanMatrix_diagonalRootBase n)
   let ε := diagonalExtendedAffineWeylGroupMulEquiv.{u} (n + 1)
-  have hE (i : b.support) : E (weylGroup.ofIdx P i) = swap (e i).castSucc (e i).succ :=
-    typeAWeylGroupEquiv_ofIdx _ _ _ _ i
-  have hdom : (fun i ↦ lam i.down) ∈ dominantChamber P.flip b.flip := by
+  have hdom : (lam ·.down) ∈ dominantChamber P.flip b.flip := by
     refine (mem_dominantChamber _ _ _).2 fun i hi ↦ ?_
     obtain ⟨k, rfl⟩ := (mem_diagonalRootBase_support n i).1 hi
     rw [← flip_root', P.flip_flip, diagonalRootDatum_root'_apply]
@@ -136,15 +103,18 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement
       MulEquiv.apply_symm_apply] at hJ
     exact Set.image_injective.2 e.injective
       ((ha _ hJ).trans (Set.image_univ_of_surjective e.surjective).symm)
+  have h0 : ∃ i, P.root' i (lam ·.down) ≠ 0 := by
+    contrapose! hne
+    exact fun i j ↦ mem_corootKer_flip_diagonalRootDatum_iff.1 (mem_corootKer.2 hne) ⟨i⟩ ⟨j⟩
+  have hconn : (P.nonorthogonalGraph.comap ((↑) : b.support → _)).Preconnected :=
+    b.diagramGraph_cartanMatrix_eq_comap ▸ preconnected_diagramGraph_cartanMatrix_diagonalRootBase n
   obtain ⟨c, m, hc, -, -, hpath⟩ := b.exists_hasReductionPath_isTwistedCoxeterElement 1 hdom
-    (fun J hJ _ h ↦ exists_root'_ne_zero_of_isOrthogonal hne hJ h) (fun J _ ↦ ha' J)
+    (fun J ↦ b.exists_mem_root'_ne_zero_of_reachable (fun i k ↦ ⟨0, hconn _ k⟩) h0)
+    (fun J _ ↦ ha' J)
   rw [map_one, CoxeterSystem.isTwistedCoxeterElement_one_iff] at hc
   obtain ⟨l, hl, hl', rfl⟩ := hc
   refine ⟨_, m, CoxeterSystem.isTwistedCoxeterElement_one_iff.2
-    ⟨l.map e, hl.map e.injective, fun i ↦ ?_, rfl⟩, ?_⟩
-  · obtain ⟨j, rfl⟩ := e.surjective i
-    exact List.mem_map_of_mem (hl' j)
-  have hword := typeAWeylGroupEquiv_wordProd P b e (cartanMatrix_diagonalRootBase n) l
+    ⟨l.map e, hl.map e.injective, fun i ↦ List.mem_map.2 ⟨_, hl' _, e.apply_symm_apply i⟩, rfl⟩, ?_⟩
   have hε (w) : ε (inr (E w)) = P.weylGroupToExtendedAffine w :=
     diagonalExtendedAffineWeylGroupMulEquiv_inr_typeAWeylGroupEquiv w
   have hinl : ε (inl fun i ↦ .ofAdd (lam i)) = P.cocharacterTranslation (.ofAdd (lam ·.down)) :=
@@ -157,14 +127,14 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement
       P.weylGroupToExtendedAffine ((weylCoxeterSystem P b).wordProd l) =
         ε ((inl fun i ↦ .ofAdd (lam i)) *
           inr ((permCoxeterSystem (n + 1)).wordProd (l.map e))) := by
-    rw [weylCoxeterSystem_wordProd, map_mul, hinl, ← hword, hε]
+    rw [weylCoxeterSystem_wordProd, map_mul, hinl,
+      ← typeAWeylGroupEquiv_wordProd P b e (cartanMatrix_diagonalRootBase n) l, hε]
   rw [hsource, htarget] at hpath
   obtain ⟨y, hy, hpath⟩ := MonoidHom.HasReductionPath.exists_of_mul_right (ι := ε.toMonoidHom)
     (c := 1) (τ' := .id _) (t := fun i : b.support ↦ inr (E (weylGroup.ofIdx P i)))
     (ℓ' := fun w ↦ b.iwahoriWeylLength (ε w)) (fun x ↦ by simp) (fun x ↦ by simp)
     (fun k ↦ hε _) hpath
-  rw [mul_one] at hy
-  obtain rfl := ε.injective hy
-  exact hpath.of_forall_exists_eq fun k ↦ ⟨e k, by rw [hE]⟩
+  obtain rfl := ε.injective ((mul_one _).symm.trans hy)
+  exact hpath.of_forall_exists_eq fun k ↦ ⟨e k, by rw [typeAWeylGroupEquiv_ofIdx]⟩
 
 end TauCeti.GeneralLinear
