@@ -44,6 +44,8 @@ category of arrows of `T`. -/
 @[expose, simps]
 def arrowSystem : K ⥤ C ⥤ Arrow T where
   obj j := Comma.lift (E.obj j) (D.obj j) (p.app j)
+  -- by definition of `Comma.lift` and `Arrow.homMk`, the two components of the naturality square
+  -- are the naturality squares of `E.map g` and `D.map g`
   map g :=
     { app A := Arrow.homMk ((E.map g).app A) ((D.map g).app A)
         (congr_app (p.naturality g) A)
@@ -58,6 +60,7 @@ def arrowSystem : K ⥤ C ⥤ Arrow T where
 def arrowSystemCone {cE : Cone E} {c : Cone D} (φ : cE.pt ⟶ c.pt)
     (h : ∀ j, φ ≫ c.π.app j = cE.π.app j ≫ p.app j) : Cone (arrowSystem p) where
   pt := Comma.lift cE.pt c.pt φ
+  -- as for `arrowSystem`, the components of the squares are those for the cones `cE` and `c`
   π :=
     { app j :=
         { app A := Arrow.homMk ((cE.π.app j).app A) ((c.π.app j).app A)

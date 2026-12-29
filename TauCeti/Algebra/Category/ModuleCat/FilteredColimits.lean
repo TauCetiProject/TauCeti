@@ -90,6 +90,7 @@ def isColimitOfJointlySurjectiveOfMapEqZero {ι : Type u} [Preorder ι] [IsDirec
     IsColimit t := by
   let Φ := forget₂ (_root_.ModuleCat.{v} R) _root_.AddCommGrpCat.{v}
   let hc : IsColimit (Φ.mapCocone t) :=
+    -- by definition, `Φ` keeps the elements of the modules and the values of the maps
     AddCommGrpCat.isColimitOfJointlySurjectiveOfMapEqZero (Φ.mapCocone t) hsurj fun i x hx ↦
       let ⟨j, hij, h⟩ := hzero i x hx
       ⟨j, homOfLE hij, h⟩

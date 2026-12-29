@@ -194,6 +194,7 @@ theorem forall_isExtContinuousUpTo_iff {D : Jᵒᵖ ⥤ C ⥤ AddCommGrpCat.{w}}
     (∀ r, IsExtContinuousUpTo.{t} F c r) ↔ ∀ n, Nonempty (IsColimit (extCocone.{t} F c n)) := by
   simp only [isExtContinuousUpTo_iff, ← forall_bijective_iff_forall_bijectiveUpTo,
     (colimit.isColimit _).nonempty_isColimit_iff_isIso_desc]
+  -- by definition, `extColimitMap F c n` is the map from the colimit given by `extCocone F c n`
   exact forall_congr' fun n ↦ (ConcreteCategory.isIso_iff_bijective (extColimitMap.{t} F c n)).symm
 
 /-- Continuity up to level `r` is antitone in `r`. -/

@@ -121,6 +121,7 @@ over a ring `B` with a map `B ⟶ R`. -/
 noncomputable def toAdjoinFinsetDiagram :
     (Functor.const (Finset A)).obj B ⟶ adjoinFinsetDiagram R A where
   app s := b ≫ CommRingCat.ofHom (algebraMap R (Algebra.adjoin R (s : Set A)))
+  -- the transition maps of the constant functor are identities by definition
   naturality _ _ h := (Category.id_comp _).trans <| .symm <| (Category.assoc _ _ _).trans <|
     congrArg (b ≫ ·) (algebraMap_comp_adjoinFinsetDiagram_map R A h)
 

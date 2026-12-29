@@ -68,8 +68,10 @@ filtered colimit of test rings, and their fibre powers are affine over `Y`.
 
 A system over `Y` is a functor `D : Jᵒᵖ ⥤ (CommRingCat ⥤ Type)`, for `J` filtered, with a natural
 transformation to the constant functor at `Y`. The index category `J` is small relative to the
-rings. In the main theorem `Λ` lives in a universe containing `TestRingCat`, as in the results on
-dense subfunctors that it uses.
+rings. The colimit statements are read off on classes with
+`TauCeti.AddCommGrpCat.nonempty_isColimit_iff`, or, for the cocones of the definition, with
+`TauCeti.TestRingCat.nonempty_isColimit_cohomologyFunctor_mapCocone_iff`. In the main theorem `Λ`
+lives in a universe containing `TestRingCat`, as in the results on dense subfunctors that it uses.
 
 ## Provenance
 
@@ -108,7 +110,8 @@ def IsCohomologyContinuous (Y : CommRingCat.{u} ⥤ Type (max w u)) : Prop :=
     ∀ ⦃c : Cone D⦄, IsLimit c → ∀ n,
       Nonempty (IsColimit ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone c)))
 
-/-- Unfolding `TauCeti.TestRingCat.IsCohomologyContinuous`. -/
+/-- Unfolding `TauCeti.TestRingCat.IsCohomologyContinuous`. In terms of classes, the colimit
+statement is `TauCeti.TestRingCat.nonempty_isColimit_cohomologyFunctor_mapCocone_iff`. -/
 theorem isCohomologyContinuous_iff (Y : CommRingCat.{u} ⥤ Type (max w u)) :
     IsCohomologyContinuous.{t} Λ Y ↔
       ∀ ⦃J : Type u⦄ [SmallCategory J] [IsFiltered J]
@@ -125,6 +128,7 @@ continuous over `X`. -/
 theorem IsCohomologyContinuous.of_relativelyRepresentable (hY : IsCohomologyContinuous.{t} Λ Y)
     {q : X ⟶ Y} (hq : uliftCoyoneda.{w}.relativelyRepresentable q) :
     IsCohomologyContinuous.{t} Λ X := fun _ _ _ _ π hπ _ hc n ↦
+  -- by definition, the components of the composed map of systems are the maps `π.app j ≫ q`
   hY (π ≫ (Functor.const _).map q) (fun j ↦ MorphismProperty.comp_mem _ _ _ (hπ j) hq) hc n
 
 /-- Let `Λ`-cohomology be continuous over `Y`, a functor over `Hom(R, -)`. Then
@@ -165,7 +169,8 @@ theorem IsCohomologyContinuous.nonempty_isColimit_antitone
   have := IsFiltered.isConnected J
   -- by definition, `cohomologyFunctorOfAntitone Λ hV n` is the composite of
   -- `hV.subfunctorDiagram.rightOp` and `cohomologyFunctor Λ n`, so its value on the cocone `m` is
-  -- the cocone given by the limit cone `hV.subfunctorDiagram.mapCone m.op`
+  -- the cocone given by the limit cone `hV.subfunctorDiagram.mapCone m.op`; the maps to `Y` are the
+  -- inclusions of the `V (D j)`
   exact hY (Functor.whiskerLeft D.op hV.subfunctorDiagramι)
     (fun j ↦ hVι j.unop) (hV.isLimitMapConeSubfunctorDiagram m hm) n
 
@@ -203,6 +208,7 @@ private theorem app_comp_colimit_post {J : Type*} [Category* J] (B : J ⥤ CommR
     (ψ : E.obj (colimit B) ⟶ A) :
     θ.app (B.obj j) ≫ (colimit.ι (B ⋙ E) j).hom ≫ (colimit.post B E ≫ ψ).hom =
       colimit.ι B j ≫ θ.app (colimit B) ≫ ψ.hom := by
+  -- the functor `E ⋙ CommRingCat.isTestRing.ι` maps `f` to `(E.map f).hom` by definition
   have h : θ.app (B.obj j) ≫ (E.map (colimit.ι B j)).hom = colimit.ι B j ≫ θ.app (colimit B) :=
     (θ.naturality (colimit.ι B j)).symm
   rw [← ObjectProperty.FullSubcategory.comp_hom, colimit.ι_post_assoc,
@@ -232,37 +238,53 @@ private theorem exists_covers {Y : CommRingCat.{u} ⥤ Type (max w u)} {T : Comm
         q.app A.obj x = (c.π.app j ≫ π.app j).app A.obj d → ∃ z, φ.app A.obj z = d := by
   obtain ⟨B', r, s, hs⟩ :=
     Functor.relativelyRepresentable.exists_isPullback_of_natTrans_const π hπ q
+  -- by definition, `B'` is `B.op`, and `r` consists of the opposites of maps from `T` to the `B j`
   let B := B'.unop
   -- test rings through which all maps from the `B j` and from their colimit to test rings factor
-  obtain ⟨E, θ, hθ⟩ := exists_natTrans_testRing_and_factors fun o : Option (Shrink.{u} J) ↦
-    o.elim (colimit B) fun i ↦ B.obj ((equivShrink J).symm i)
-  have hθ' (j : J) (A : TestRingCat.{u}) (g : B.obj j ⟶ A.obj) :
-      ∃ ψ : E.obj (B.obj j) ⟶ A, θ.app (B.obj j) ≫ ψ.hom = g := by
-    obtain ⟨i, rfl⟩ := (equivShrink J).symm.surjective j
-    exact hθ (some i) A g
+  obtain ⟨E, θ, hθ⟩ := exists_natTrans_testRing_and_factors
+    (Sum.elim B.obj fun _ : Unit ↦ colimit B)
   let p : ((B ⋙ E) ⋙ CommRingCat.isTestRing.ι).op ⋙ uliftCoyoneda.{w} ⟶ D :=
     Functor.whiskerRight (NatTrans.op (B.whiskerLeft θ)) uliftCoyoneda.{w} ≫ s
   let k : Cocone (B ⋙ E) := colimit.cocone (B ⋙ E)
   let cE := uliftCoyoneda.{w}.mapCone (CommRingCat.isTestRing.ι.mapCocone k).op
+  -- by definition of `p` and `cE`, as `uliftCoyoneda` maps `f` to precomposition with `f`
+  have hp_app (j : J) (A : CommRingCat.{u}) (f : (E.obj (B.obj j)).obj ⟶ A) :
+      (p.app (op j)).app A ⟨f⟩ = (s.app (op j)).app A ⟨θ.app (B.obj j) ≫ f⟩ := rfl
+  have hcE_app (j : J) (A : CommRingCat.{u}) (f : (colimit (B ⋙ E)).obj ⟶ A) :
+      (cE.π.app (op j)).app A ⟨f⟩ = ⟨(colimit.ι (B ⋙ E) j).hom ≫ f⟩ := rfl
   let φ : cE.pt ⟶ c.pt := hc.lift ((Cone.postcompose p).obj cE)
+  -- by definition, the legs of `(Cone.postcompose p).obj cE` are the maps `cE.π.app j ≫ p.app j`
   have hφ (j : Jᵒᵖ) : φ ≫ c.π.app j = cE.π.app j ≫ p.app j := hc.fac _ j
   refine ⟨B ⋙ E, k, isColimitOfPreserves _ (colimit.isColimit (B ⋙ E)), p, φ, hφ, fun j ↦ ?_,
-    fun j A x d h ↦ ?_, fun j₀ A x d h ↦ ?_⟩
-  · exact MorphismProperty.comp_mem _ _ _ (Functor.relativelyRepresentable.map _ _)
+    fun ⟨j⟩ A x d h ↦ ?_, fun j₀ A x d h ↦ ?_⟩
+  · -- by definition, `p.app j` is the composite of `uliftCoyoneda.map (θ.app _).op` and `s.app j`
+    exact MorphismProperty.comp_mem _ _ _ (Functor.relativelyRepresentable.map _ _)
       (MorphismProperty.of_isPullback (hs j) hq)
-  · obtain ⟨g, -, hg⟩ := Types.exists_of_isPullback ((hs j).map ((evaluation _ _).obj A.obj)) x d h
-    obtain ⟨ψ, hψ⟩ := hθ' j.unop A g.down
-    exact ⟨ULift.up ψ.hom, (congrArg (fun f ↦ (s.app j).app A.obj (ULift.up f)) hψ).trans hg⟩
+  · -- the values at `A` of the pull-back square `hs j` form a pull-back square
+    obtain ⟨g, -, hg⟩ :=
+      Types.exists_of_isPullback ((hs (op j)).map ((evaluation _ _).obj A.obj)) x d h
+    obtain ⟨ψ, hψ⟩ : ∃ ψ : E.obj (B.obj j) ⟶ A, θ.app (B.obj j) ≫ ψ.hom = g.down :=
+      hθ (.inl j) A g.down
+    refine ⟨ULift.up ψ.hom, (hp_app j A.obj ψ.hom).trans ?_⟩
+    rw [hψ]
+    exact hg
   · have := IsFiltered.isConnected J
+    -- the maps `c.pt ⟶ D j ⟶ Y` agree, the index category being connected
+    have hd (j : Jᵒᵖ) : q.app A.obj x = (π.app j).app A.obj ((c.π.app j).app A.obj d) := by
+      have hj : c.π.app j₀ ≫ π.app j₀ = c.π.app j ≫ π.app j :=
+        nat_trans_from_is_connected (c.π ≫ π) j₀ j
+      rw [h, hj, NatTrans.comp_app, types_comp_apply]
     obtain ⟨φ', hφ'⟩ := (colimit.isColimit B).exists_hom_app_eq_of_isPullback
-      (ρ := NatTrans.unop r) (s := s) hs c x d fun j ↦
-      h.trans congr($(nat_trans_from_is_connected (c.π ≫ π) j₀ j).app A.obj d)
-    obtain ⟨ψ, hψ⟩ := hθ none A φ'
+      (ρ := NatTrans.unop r) (s := s) hs c x d hd
+    obtain ⟨ψ, hψ⟩ : ∃ ψ : E.obj (colimit B) ⟶ A, θ.app (colimit B) ≫ ψ.hom = φ' :=
+      hθ (.inr ()) A φ'
     refine ⟨ULift.up (colimit.post B E ≫ ψ).hom, Concrete.isLimit_ext _
       (isLimitOfPreserves ((evaluation _ _).obj A.obj) hc) _ _ fun ⟨j⟩ ↦ ?_⟩
-    refine (ConcreteCategory.congr_hom (congr_app (hφ (op j)) A.obj) _).trans
-      (Eq.trans (congrArg (fun f ↦ (s.app (op j)).app A.obj (ULift.up f)) ?_) (hφ' j))
-    exact (app_comp_colimit_post B θ j ψ).trans (congrArg (colimit.ι B j ≫ ·) hψ)
+    -- the legs of the image of `c` under evaluation at `A` are the maps `(c.π.app _).app A`
+    change (c.π.app (op j)).app A.obj (φ.app A.obj _) = (c.π.app (op j)).app A.obj d
+    rw [← types_comp_apply (φ.app A.obj), ← NatTrans.comp_app, hφ, NatTrans.comp_app,
+      types_comp_apply, hcE_app, hp_app, app_comp_colimit_post, hψ]
+    exact hφ' j
 
 /-! ### Continuity over a functor with an affine dense cover -/
 
@@ -280,6 +302,8 @@ private theorem isCoverFor_whiskerLeft_of_exists {T Y E D : CommRingCat.{u} ⥤ 
     IsCoverFor.{t} (locallyConstant Λ) (CommRingCat.isTestRing.ι.whiskerLeft p) :=
   (isCoverFor_iff _).2 (((hasDenseImage_iff Λ q).1 hq).of_preimage_le
     (CommRingCat.isTestRing.ι.whiskerLeft π) (by
+      -- by definition, a point of the range is a value of the map, and the value at `A` of the
+      -- restriction of a map to test rings is its value at `A.obj`
       rintro A d ⟨x, hx⟩
       exact h A x d hx)).isExtEquivFor
 
@@ -337,7 +361,7 @@ theorem IsCohomologyContinuous.of_hasDenseImage
   intro J _ _ D π hπ c hc n
   -- replace `J` by an equivalent category in the universe of the Ext groups
   have : Nonempty TestRingCat.{u} :=
-    let ⟨E, _⟩ := exists_natTrans_testRing_and_factors fun _ : PEmpty ↦ T
+    let ⟨E, _⟩ := exists_natTrans_testRing_and_factors fun _ : Empty ↦ T
     ⟨E.obj T⟩
   have := univLE_of_hasExt.{t, max (u + 1) w} TestRingCat.{u}
   have : Small.{t} J := Small.trans_univLE.{max (u + 1) w} J

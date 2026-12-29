@@ -179,7 +179,10 @@ variable {B : Type u} [Category.{v} B] {E Y : B ⥤ Type w}
 `Multiequalizer.ι` of `fiberPowerIndex p J`, without the lift of `E` along `uliftFunctor`. -/
 noncomputable def fiberPower.proj (p : E ⟶ Y) {J : Type} (j : J) : fiberPower p J ⟶ E where
   app A := ↾fun x ↦ (fiberPowerObjEquiv p J A x).val j
-  naturality _ _ g := by ext x; exact fiberPowerObjEquiv_map_val p J g x j
+  naturality _ _ g := by
+    ext x
+    simpa only [TypeCat.Fun.toFun_apply, types_comp_apply, TypeCat.ofHom_apply] using
+      fiberPowerObjEquiv_map_val p J g x j
 
 /-- The `j`-th projection takes the `j`-th entry of a family of points. -/
 @[simp]
@@ -191,20 +194,24 @@ theorem fiberPower.proj_app_apply (p : E ⟶ Y) {J : Type} (j : J) (A : B)
 /-- Two points of a fibre power are equal if all their projections agree. -/
 theorem fiberPower.obj_ext_proj {p : E ⟶ Y} {J : Type} {A : B} {x y : (fiberPower p J).obj A}
     (h : ∀ j : J, (fiberPower.proj p j).app A x = (fiberPower.proj p j).app A y) : x = y :=
-  (fiberPowerObjEquiv p J A).injective (Subtype.ext (funext h))
+  (fiberPowerObjEquiv p J A).injective <| Subtype.ext <| funext fun j ↦ by
+    simpa only [fiberPower.proj_app_apply] using h j
 
 /-- Two maps to a fibre power are equal if their composites with all projections agree. -/
 theorem fiberPower.hom_ext_proj {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} {f g : Z ⟶ fiberPower p J}
     (h : ∀ j : J, f ≫ fiberPower.proj p j = g ≫ fiberPower.proj p j) : f = g := by
   refine NatTrans.ext (funext fun A ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_)
-  exact fiberPower.obj_ext_proj fun j ↦ ConcreteCategory.congr_hom (congr_app (h j) A) x
+  refine fiberPower.obj_ext_proj fun j ↦ ?_
+  simpa only [NatTrans.comp_app, types_comp_apply] using
+    ConcreteCategory.congr_hom (congr_app (h j) A) x
 
 /-- The entries of a point of a fibre power of `p` have the same image under `p`. -/
 @[reassoc]
 theorem fiberPower.condition (p : E ⟶ Y) {J : Type} (i j : J) :
     fiberPower.proj p i ≫ p = fiberPower.proj p j ≫ p := by
   ext A x
-  exact (fiberPowerObjEquiv p J A x).property i j
+  simpa only [TypeCat.Fun.toFun_apply, NatTrans.comp_app, types_comp_apply,
+    fiberPower.proj_app_apply] using (fiberPowerObjEquiv p J A x).property i j
 
 /-- The map to a fibre power of `p` given by a family of maps with the same composite with `p`: the
 `Multiequalizer.lift` of the family, without the lift of `E` along `uliftFunctor`. -/
@@ -214,8 +221,36 @@ noncomputable def fiberPower.lift {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f
     (fun j ↦ f j ≫ { app A := ↾ULift.up })
     fun r ↦ by
       refine NatTrans.ext (funext fun A ↦ ConcreteCategory.hom_ext _ _ fun (z : Z.obj A) ↦ ?_)
-      have hz := ConcreteCategory.congr_hom (congr_app (h r.fst r.snd) A) z
+      have hz : p.app A ((f r.fst).app A z) = p.app A ((f r.snd).app A z) := by
+        simpa only [NatTrans.comp_app, types_comp_apply] using
+          ConcreteCategory.congr_hom (congr_app (h r.fst r.snd) A) z
+      -- by definition of `fiberPowerIndex` and `uliftFunctor`, the two composites send `z` to
+      -- `ULift.up (p.app A ((f _).app A z))`
       exact congrArg ULift.up hz
+
+/-- The `j`-th multiequalizer projection of `fiberPower.lift f h` is `f j`, followed by the lift of
+`E` along `uliftFunctor`. -/
+@[reassoc (attr := simp)]
+theorem fiberPower.lift_ι {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J → (Z ⟶ E))
+    (h : ∀ i j, f i ≫ p = f j ≫ p) (j : J) :
+    fiberPower.lift f h ≫ Multiequalizer.ι (fiberPowerIndex p J) j =
+      f j ≫ { app A := ↾ULift.up } :=
+  Multiequalizer.lift_ι ..
+
+/-- Pointwise action of `fiberPower.lift` under the `j`-th multiequalizer projection. -/
+@[simp]
+theorem fiberPower.lift_app_ι {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J → (Z ⟶ E))
+    (h : ∀ i j, f i ≫ p = f j ≫ p) (A : B) (z : Z.obj A) (j : J) :
+    (Multiequalizer.ι (fiberPowerIndex p J) j).app A ((fiberPower.lift f h).app A z) =
+      ULift.up ((f j).app A z) :=
+  -- composites of maps of functors are evaluated pointwise by definition
+  ConcreteCategory.congr_hom (congr_app (fiberPower.lift_ι f h j) A) z
+
+/-- Pointwise action of `fiberPower.lift` under `fiberPowerObjEquiv`. -/
+theorem fiberPowerObjEquiv_lift_app_val {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J → (Z ⟶ E))
+    (h : ∀ i j, f i ≫ p = f j ≫ p) (A : B) (z : Z.obj A) (j : J) :
+    (fiberPowerObjEquiv p J A ((fiberPower.lift f h).app A z)).val j = (f j).app A z := by
+  rw [fiberPowerObjEquiv_apply_val, fiberPower.lift_app_ι]
 
 /-- The `j`-th projection of `fiberPower.lift f h` is `f j`. -/
 @[reassoc (attr := simp)]
@@ -223,19 +258,16 @@ theorem fiberPower.lift_proj {p : E ⟶ Y} {J : Type} {Z : B ⥤ Type w} (f : J 
     (h : ∀ i j, f i ≫ p = f j ≫ p) (j : J) :
     fiberPower.lift f h ≫ fiberPower.proj p j = f j := by
   ext A z
-  -- `fiberPower.proj p j` takes a point to its projection `Multiequalizer.ι`, unlifted
-  refine (fiberPowerObjEquiv_apply_val p J A _ j).trans ?_
-  have hι : fiberPower.lift f h ≫ Multiequalizer.ι (fiberPowerIndex p J) j =
-      f j ≫ { app A := ↾ULift.up } :=
-    Multiequalizer.lift_ι (fiberPowerIndex p J) Z (fun j ↦ f j ≫ { app A := ↾ULift.up }) _ j
-  exact congrArg ULift.down (ConcreteCategory.congr_hom (congr_app hι A) z)
+  simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app, types_comp_apply,
+    fiberPower.proj_app_apply, fiberPowerObjEquiv_lift_app_val]
 
 /-- Reindexing along `σ` followed by the `j`-th projection is the `σ j`-th projection. -/
 @[reassoc (attr := simp)]
 theorem fiberPower.reindex_proj (p : E ⟶ Y) {J J' : Type} (σ : J' → J) (j : J') :
     fiberPower.reindex p σ ≫ fiberPower.proj p j = fiberPower.proj p (σ j) := by
   ext A x
-  exact fiberPowerObjEquiv_reindex_app_val p σ A x j
+  simp only [TypeCat.Fun.toFun_apply, NatTrans.comp_app, types_comp_apply,
+    fiberPower.proj_app_apply, fiberPowerObjEquiv_reindex_app_val]
 
 /-- The `(k + 2)`-fold fibre power is the fibre product over `Y` of the `(k + 1)`-fold one, formed
 by the first `k + 1` entries, and of `E`, the last entry. -/
@@ -245,15 +277,16 @@ theorem isPullback_fiberPower_reindex_castSucc (p : E ⟶ Y) (k : ℕ) :
   refine IsPullback.of_forall_isPullback_app fun A ↦ (Types.isPullback_iff _ _ _ _).2
     ⟨?_, fun x y h ↦ fiberPower.obj_ext_proj fun j ↦ ?_,
       fun x e h ↦ ?_⟩
-  · exact congr_app ((fiberPower.reindex_proj_assoc p Fin.castSucc (0 : Fin (k + 1)) p).trans
-      (fiberPower.condition p _ _)) A
+  · rw [← NatTrans.comp_app, ← NatTrans.comp_app, fiberPower.reindex_proj_assoc,
+      fiberPower.condition p (Fin.castSucc 0) (Fin.last (k + 1))]
   · induction j using Fin.lastCases with
     | last => exact h.2
     | cast j =>
       rw [fiberPower.proj_app_apply, fiberPower.proj_app_apply,
         ← fiberPowerObjEquiv_reindex_app_val, ← fiberPowerObjEquiv_reindex_app_val, h.1]
   · let z := fiberPowerObjEquiv p _ A x
-    have hz (i : Fin (k + 1)) : p.app A (z.val i) = p.app A e := (z.property i 0).trans h
+    have hz (i : Fin (k + 1)) : p.app A (z.val i) = p.app A e := (z.property i 0).trans <| by
+      simpa only [NatTrans.comp_app, types_comp_apply, fiberPower.proj_app_apply] using h
     let e' : { f : Fin (k + 2) → E.obj A // ∀ i j, p.app A (f i) = p.app A (f j) } :=
       ⟨Fin.snoc (α := fun _ ↦ E.obj A) z.val e, fun i j ↦ by
         induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp [hz]⟩
@@ -299,6 +332,8 @@ instance isCorepresentable_fiberPower_leftToRight (J : Type) [Nonempty J] :
     (fiberPower (Arrow.leftToRight (C := Type w)) J).IsCorepresentable := by
   let K : Arrow (Type w) := Arrow.mk (↾fun _ : ULift.{w} J ↦ PUnit.unit.{w + 1})
   let j₀ : J := Classical.arbitrary J
+  -- by definition, `Arrow.leftFunc.obj f` is the source of `f` and `Arrow.leftToRight.app f` is
+  -- `f.hom`; a map `g : K ⟶ f` is a square whose lower side is a point of the target of `f`
   let e (f : Arrow (Type w)) : (K ⟶ f) ≃ { e : J → Arrow.leftFunc.obj f //
       ∀ i j : J, Arrow.leftToRight.app f (e i) = Arrow.leftToRight.app f (e j) } :=
     { toFun g := ⟨fun j ↦ g.left ⟨j⟩, fun i j ↦

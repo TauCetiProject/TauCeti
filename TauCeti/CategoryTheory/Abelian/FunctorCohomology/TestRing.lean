@@ -96,8 +96,9 @@ every map `Hom(B', -) ⟶ Hom(B, -)` is a `Λ`-equivalence.
   test rings `A_j` preserved by the forgetful functor to types (for instance a small one),
   `Hⁿ_Λ(Hom(A, -))` is the colimit of the `Hⁿ_Λ(Hom(A_j, -))`: every class comes from some `A_j`,
   and a class at `A_j` that vanishes at `A` vanishes at some later `A_i`.
-* `TauCeti.TestRingCat.nonempty_isColimit_cohomologyFunctor_mapCocone`: a criterion in terms of
-  classes for `Hⁿ_Λ` to take a cone over a filtered system to a colimit, and
+* `TauCeti.TestRingCat.nonempty_isColimit_cohomologyFunctor_mapCocone_iff`: `Hⁿ_Λ` takes a cone over
+  a filtered system to a colimit if and only if every class on the vertex comes from a member of the
+  system and a class of a member vanishing on the vertex vanishes on a later member, and
   `TauCeti.TestRingCat.nonempty_isColimit_cohomologyFunctor_uliftCoyoneda`, the previous result in
   this form.
 
@@ -269,6 +270,13 @@ lemma cohomologyFunctor_map (n : ℕ) {Y Z : (CommRingCat.{u} ⥤ Type (max w u)
   -- both sides are `AddCommGrpCat.ofHom` of composition with the class of the map induced by `f`
   exact congrArg AddCommGrpCat.ofHom (AddMonoidHom.ext fun x ↦ (cohomologyMap_apply Λ _ x).symm)
 
+/-- `cohomologyFunctor Λ n` acts on classes by pull-back. -/
+lemma cohomologyFunctor_map_apply (n : ℕ) {Y Z : (CommRingCat.{u} ⥤ Type (max w u))ᵒᵖ} (f : Y ⟶ Z)
+    (x : (cohomologyFunctor.{t} Λ n).obj Y) :
+    (cohomologyFunctor.{t} Λ n).map f x = cohomologyMap Λ f.unop n x := by
+  rw [cohomologyFunctor_map]
+  exact AddCommGrpCat.ofHom_apply _ x
+
 /-- The direct system `a ↦ Hⁿ_Λ(V a)` of an antitone family of subfunctors `V a ⊆ Y`, with the
 restriction maps. -/
 @[expose]
@@ -289,16 +297,18 @@ lemma cohomologyFunctorOfAntitone_map {α : Type*} [Preorder α] {V : α → Sub
     (hV : Antitone V) (n : ℕ) {a b : α} (f : a ⟶ b) :
     (cohomologyFunctorOfAntitone.{t} Λ hV n).map f =
       AddCommGrpCat.ofHom (cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n) :=
-  cohomologyFunctor_map Λ n _
+  -- by definition, the left-hand side is `(cohomologyFunctor Λ n).map` of the opposite of the
+  -- inclusion `Subfunctor.homOfLe (hV f.le)`
+  cohomologyFunctor_map Λ n (Subfunctor.homOfLe (hV f.le)).op
 
 /-- `cohomologyFunctorOfAntitone Λ hV n` acts on classes by restriction. -/
 lemma cohomologyFunctorOfAntitone_map_apply {α : Type*} [Preorder α] {V : α → Subfunctor Y}
     (hV : Antitone V) (n : ℕ) {a b : α} (f : a ⟶ b)
     (x : (cohomologyFunctorOfAntitone.{t} Λ hV n).obj a) :
     (cohomologyFunctorOfAntitone.{t} Λ hV n).map f x =
-      cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n x := by
-  rw [cohomologyFunctorOfAntitone_map]
-  exact AddCommGrpCat.ofHom_apply _ x
+      cohomologyMap Λ (Subfunctor.homOfLe (hV f.le)) n x :=
+  -- the same identification as in `cohomologyFunctorOfAntitone_map`
+  cohomologyFunctor_map_apply Λ n (Subfunctor.homOfLe (hV f.le)).op x
 
 /-- Pull-back along `u : X ⟶ Y` over the members of an antitone family of subfunctors `V a ⊆ Y`, as
 a natural transformation `Hⁿ_Λ(V a) ⟶ Hⁿ_Λ(u⁻¹(V a))` of direct systems. -/
@@ -552,18 +562,28 @@ theorem exists_cohomologyMap_eq_zero_of_isColimit
       (fun _ ↦ Function.bijective_id) n
     exact ⟨j, 𝟙 j, @Subsingleton.elim _ this _ _⟩
 
-/-- The criterion for `Hⁿ_Λ(c.pt)` to be the colimit of the `Hⁿ_Λ(D j)`, for a cone `c` over a
-filtered system `D`, in terms of classes: every class on `c.pt` comes from some `D j`, and every
-class on `D j` that vanishes on `c.pt` vanishes on some later `D i`. -/
-theorem nonempty_isColimit_cohomologyFunctor_mapCocone
-    {D : Jᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u)} (c : Cone D) (n : ℕ)
-    (hsurj : ∀ x : cohomology.{t} Λ c.pt n, ∃ (j : J) (y : cohomology.{t} Λ (D.obj (op j)) n),
-      cohomologyMap Λ (c.π.app (op j)) n y = x)
-    (hzero : ∀ (j : J) (x : cohomology.{t} Λ (D.obj (op j)) n),
-      cohomologyMap Λ (c.π.app (op j)) n x = 0 →
-        ∃ (i : J) (f : j ⟶ i), cohomologyMap Λ (D.map f.op) n x = 0) :
-    Nonempty (IsColimit ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone c))) :=
-  ⟨AddCommGrpCat.isColimitOfJointlySurjectiveOfMapEqZero _ hsurj hzero⟩
+/-- For a cone `c` over a filtered system `D`, `Hⁿ_Λ(c.pt)` is the colimit of the `Hⁿ_Λ(D j)` if and
+only if every class on `c.pt` comes from some `D j`, and every class on `D j` that vanishes on
+`c.pt` vanishes on some later `D i`. -/
+theorem nonempty_isColimit_cohomologyFunctor_mapCocone_iff
+    {D : Jᵒᵖ ⥤ CommRingCat.{u} ⥤ Type (max w u)} (c : Cone D) (n : ℕ) :
+    Nonempty (IsColimit ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone c))) ↔
+      (∀ x : cohomology.{t} Λ c.pt n, ∃ (j : J) (y : cohomology.{t} Λ (D.obj (op j)) n),
+        cohomologyMap Λ (c.π.app (op j)) n y = x) ∧
+      ∀ (j : J) (x : cohomology.{t} Λ (D.obj (op j)) n),
+        cohomologyMap Λ (c.π.app (op j)) n x = 0 →
+          ∃ (i : J) (f : j ⟶ i), cohomologyMap Λ (D.map f.op) n x = 0 := by
+  -- the legs and the transition maps of the cocone are pull-backs
+  have hι (j : J) (x : cohomology.{t} Λ (D.obj (op j)) n) :
+      (((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone c)).ι.app j).hom x =
+        cohomologyMap Λ (c.π.app (op j)) n x :=
+    cohomologyFunctor_map_apply Λ n (c.π.app (op j)).op x
+  have hD {j i : J} (f : j ⟶ i) (x : cohomology.{t} Λ (D.obj (op j)) n) :
+      ((D.rightOp ⋙ cohomologyFunctor.{t} Λ n).map f).hom x = cohomologyMap Λ (D.map f.op) n x :=
+    cohomologyFunctor_map_apply Λ n (D.map f.op).op x
+  simp only [← hι, ← hD]
+  -- the groups of the cocone are the cohomology groups by definition, see `cohomologyFunctor_obj`
+  exact AddCommGrpCat.nonempty_isColimit_iff _
 
 /-- **Continuity along filtered colimits of test rings.** For a filtered colimit `A = colim_j A_j`
 of test rings, preserved by the forgetful functor to types, `Hⁿ_Λ(Hom(A, -))` is the colimit of the
@@ -572,9 +592,11 @@ theorem nonempty_isColimit_cohomologyFunctor_uliftCoyoneda
     (hc : IsColimit (CommRingCat.isTestRing.ι.mapCocone c)) (n : ℕ) :
     Nonempty (IsColimit ((cohomologyFunctor.{t} Λ n).mapCocone (coconeRightOpOfCone
       (uliftCoyoneda.{w}.mapCone (CommRingCat.isTestRing.ι.mapCocone c).op)))) :=
-  nonempty_isColimit_cohomologyFunctor_mapCocone Λ _ n
-    (exists_cohomologyMap_eq_of_isColimit.{t} Λ hc n)
-    fun _ x hx ↦ exists_cohomologyMap_eq_zero_of_isColimit.{t} Λ hc x hx
+  -- by definition, the legs of this cone are the maps `uliftCoyoneda.map (c.ι.app j).hom.op`, and
+  -- the transition maps of the system are the maps `uliftCoyoneda.map (L.map f).hom.op`
+  (nonempty_isColimit_cohomologyFunctor_mapCocone_iff Λ _ n).2
+    ⟨exists_cohomologyMap_eq_of_isColimit.{t} Λ hc n,
+      fun _ x hx ↦ exists_cohomologyMap_eq_zero_of_isColimit.{t} Λ hc x hx⟩
 
 end FilteredColimit
 

@@ -268,6 +268,8 @@ theorem Limits.IsColimit.exists_hom_app_eq_of_isPullback {C : Type u} [Category.
     (h : ∀ j, q.app A x = (π.app j).app A ((c.π.app j).app A d)) :
     ∃ φ : k.pt ⟶ A, ∀ j : J, (s.app (.op j)).app A (ULift.up (k.ι.app j ≫ φ)) =
       (c.π.app (.op j)).app A d := by
+  -- the statements on maps of functors are used at the points of their values at `A`; there, by
+  -- definition, `uliftCoyoneda.map f.op` is precomposition with `f`
   have hs' (j : Jᵒᵖ) := (hs j).map ((evaluation _ _).obj A)
   choose g hg₁ hg₂ using fun j : Jᵒᵖ ↦ Types.exists_of_isPullback (hs' j) x _ (h j)
   have hρ (j : J) : ρ.app j ≫ (g (.op j)).down = x.down := congrArg ULift.down (hg₁ (.op j))

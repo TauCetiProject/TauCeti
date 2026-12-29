@@ -60,10 +60,13 @@ noncomputable def isLimitMapConeSubfunctorDiagram {J : Type*} [Category* J] [IsC
   have key (s : Cone (D.op ⋙ hV.subfunctorDiagram)) (i j : Jᵒᵖ) :
       s.π.app i ≫ π.app i = s.π.app j ≫ π.app j :=
     nat_trans_from_is_connected (s.π ≫ π) i j
+  -- by definition, the inclusion into `F` of `Subfunctor.lift f _` is `f`, and that of a transition
+  -- map `Subfunctor.homOfLe _` is the inclusion of its source
   { lift s := Subfunctor.lift (s.π.app j₀ ≫ π.app j₀) (by
       refine le_trans (le_iInf fun j ↦ ?_) hm
       rw [key s j₀ (op j)]
       rintro A _ ⟨x, rfl⟩
+      -- the map to `F` is the inclusion of `V (D j)` after `s.π.app (op j)`
       exact ((s.π.app (op j)).app A x).property)
     fac s j := (cancel_mono (hV.subfunctorDiagramι.app (D.op.obj j))).1 (key s j₀ j)
     uniq s f hf := (cancel_mono (hV.subfunctorDiagramι.app (op m.pt))).1
