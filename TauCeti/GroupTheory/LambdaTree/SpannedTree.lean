@@ -50,8 +50,8 @@ tree `TauCeti.LyndonLength.ChiswellTree`.
   only if `a = b ≤ (x · y)`.
 * `PseudoMetric.spannedMetric_mk_mk`: the distance between two classes.
 * `PseudoMetric.spannedMetric_tip_tip`: the distance between the ends of `x` and `y` is `δ x y`.
-* `PseudoMetric.spannedMetric_tip_mk`, `PseudoMetric.spannedMetric_mk_tip`: the class of `(x, a)` is
-  at distance `a` from the end of `i₀` and at distance `δ i₀ x - a` from the end of `x`.
+* `PseudoMetric.spannedMetric_tip_base_mk`, `PseudoMetric.spannedMetric_mk_tip_self`: the class of
+  `(x, a)` is at distance `a` from the end of `i₀` and at distance `δ i₀ x - a` from the end of `x`.
 * `PseudoMetric.isGeodesic_spannedMetric`: the metric is geodesic.
 * `PseudoMetric.isTree_spannedMetric_iff`: the space is a `Λ`-tree if and only if the Gromov
   products of `δ` based at `i₀` lie in `Λ`.
@@ -258,7 +258,7 @@ theorem spannedMetric_tip_tip (x y : I) :
 
 /-- The class of `(x, a)` is at distance `a` from the end of `i₀`. -/
 @[simp]
-theorem spannedMetric_tip_mk (x : I) (a : Icc (0 : Λ) (δ i₀ x)) :
+theorem spannedMetric_tip_base_mk (x : I) (a : Icc (0 : Λ) (δ i₀ x)) :
     δ.spannedMetric h (SpannedTree.tip δ i₀ i₀) (SpannedTree.mk x a) = a := by
   have := a.property.1
   simp only [SpannedTree.tip, spannedMetric_mk_mk, δ.refl, two_nsmul]
@@ -272,9 +272,9 @@ theorem spannedMetric_mk_mk_self (x : I) (a b : Icc (0 : Λ) (δ i₀ x)) :
   grind [a.property.2, b.property.2]
 
 /-- The class of `(x, a)` is at distance `δ i₀ x - a` from the end of the segment of `x`. With
-`PseudoMetric.spannedMetric_tip_mk`, it lies between the end of `i₀` and the end of `x`. -/
+`PseudoMetric.spannedMetric_tip_base_mk`, it lies between the end of `i₀` and the end of `x`. -/
 @[simp]
-theorem spannedMetric_mk_tip (x : I) (a : Icc (0 : Λ) (δ i₀ x)) :
+theorem spannedMetric_mk_tip_self (x : I) (a : Icc (0 : Λ) (δ i₀ x)) :
     δ.spannedMetric h (SpannedTree.mk x a) (SpannedTree.tip δ i₀ x) = δ i₀ x - a := by
   rw [SpannedTree.tip, spannedMetric_mk_mk_self, abs_sub_comm,
     abs_of_nonneg (sub_nonneg.2 a.property.2)]
@@ -370,13 +370,13 @@ theorem isTree_spannedMetric_iff :
     induction q with | mk y b
     obtain ⟨c, hc⟩ := heven x y
     refine ⟨min (a : Λ) (min (b : Λ) c), ?_⟩
-    rw [spannedMetric_tip_mk, spannedMetric_tip_mk, spannedMetric_mk_mk, hc]
+    rw [spannedMetric_tip_base_mk, spannedMetric_tip_base_mk, spannedMetric_mk_mk, hc]
     simp only [two_nsmul]
     grind
   · induction p with | mk x a
     induction q with | mk y b
     induction r with | mk z c
-    simp only [spannedMetric_tip_mk]
+    simp only [spannedMetric_tip_base_mk]
     exact min_add_sub_pairDist_le h ⟨x, a⟩ ⟨y, b⟩ ⟨z, c⟩
 
 end ZeroHyperbolic
