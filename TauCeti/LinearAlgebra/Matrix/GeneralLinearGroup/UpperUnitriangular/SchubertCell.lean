@@ -158,7 +158,7 @@ Schubert cell of `w`. -/
 noncomputable def unitriangularInversionGroupEquivSchubertCell (w : Equiv.Perm (Fin n)) :
     unitriangularInversionGroup K w ≃ schubertCell K w :=
   ((unitriangularInversionGroupEquivBruhatCell K w).trans
-    (Equiv.Set.image _ _ (flagQuotientEquiv K n).injective)).trans
+    ((flagQuotientEquiv K n).image (bruhatCell K w))).trans
       (Set.equivOfEq w.schubertCell_def.symm)
 
 /-- The point of the Schubert cell attached to `j ∈ U_w` is the flag `j P_w E`. -/

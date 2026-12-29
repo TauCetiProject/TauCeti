@@ -64,8 +64,10 @@ theorem smul_eq_mulVec (g : GL n k) (v : n → k) : g • v = (g : Matrix n n k)
 /-- An invertible matrix over a commutative ring `R` acts on the submodules of `Rⁿ` as the
 automorphism `toLin g`. -/
 theorem toLin_smul_submodule {R : Type*} [CommRing R] (g : GL n R) (W : Submodule R (n → R)) :
-    toLin g • W = g • W :=
-  (rfl)
+    toLin g • W = g • W := by
+  ext v
+  simp only [Units.smul_def, Submodule.mem_smul_pointwise_iff_exists, Module.End.smul_def,
+    toLin_apply, mulVecLin_apply, Matrix.smul_eq_mulVec]
 
 /-- The action of `GL_n(k)` on the subspaces of `kⁿ` preserves the dimension. -/
 theorem finrank_smul_submodule (g : GL n k) (W : Submodule k (n → k)) :

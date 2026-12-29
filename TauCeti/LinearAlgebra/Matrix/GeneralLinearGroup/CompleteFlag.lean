@@ -127,8 +127,8 @@ theorem stabilizer_toFlag_basisFun :
     stabilizer (GL (Fin n) K) (Pi.basisFun K (Fin n)).toFlag = upperTriangularGroup (Fin n) K := by
   ext g
   rw [mem_stabilizer_iff, ← toLin_smul_flag, ← mem_stabilizer_iff,
-    Basis.mem_stabilizer_units_toFlag_iff, UpperTriangularGroup.mem_iff, coe_toLin,
-    LinearMap.toMatrix_eq_toMatrix', toMatrix'_mulVecLin]
+    Basis.mem_stabilizer_units_toFlag_iff]
+  simp [LinearMap.toMatrix_eq_toMatrix']
 
 end TauCeti
 

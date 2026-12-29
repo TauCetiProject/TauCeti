@@ -32,7 +32,10 @@ namespace TauCeti
 variable {G α : Type*} [Group G] [LE α] [MulAction G α]
   [CovariantClass G α HSMul.hSMul LE.le]
 
-/-- If a monoid acts by monotone maps, then so does its group of units. -/
+/-- If a monoid acts by monotone maps, then so does its group of units. In particular the units of
+`Module.End K V` act by monotone maps on `Submodule K V`; instance search does not find this from
+Mathlib's instance for `Submodule`, because it takes the action of the units from that of the
+monoid. -/
 instance covariantClass_units_smul_le {M β : Type*} [Monoid M] [LE β] [SMul M β]
     [CovariantClass M β HSMul.hSMul LE.le] : CovariantClass Mˣ β HSMul.hSMul LE.le :=
   ⟨fun u _ _ h ↦ by simpa only [Units.smul_def] using CovariantClass.elim (u : M) h⟩
