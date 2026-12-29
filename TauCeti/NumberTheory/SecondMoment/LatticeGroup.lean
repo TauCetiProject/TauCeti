@@ -258,9 +258,8 @@ theorem principalLevel_def (k₀ : κ) :
 
 /-- The principal level `K(M)` is contained in the lattice stabiliser `K`. -/
 theorem principalLevel_le_latticeStabilizer (k₀ : κ) :
-    S.principalLevel k₀ ≤ S.latticeStabilizer k₀ := by
-  rintro g ⟨k, -, rfl⟩
-  exact k.property
+    S.principalLevel k₀ ≤ S.latticeStabilizer k₀ :=
+  Subgroup.map_subtype_le _
 
 /-- An element of `GFin` lies in `K(M)` iff it lies in `K` and reduces to `1`. -/
 theorem mem_principalLevel_iff {k₀ : κ} {g : S.latticeUnitaryGroup k₀} :
@@ -275,9 +274,8 @@ theorem mem_principalLevel_iff {k₀ : κ} {g : S.latticeUnitaryGroup k₀} :
 /-- An element of `K` lies in `K(M)` iff its reduction is `1`. -/
 @[simp]
 theorem coe_mem_principalLevel_iff {k₀ : κ} {k : S.latticeStabilizer k₀} :
-    (k : S.latticeUnitaryGroup k₀) ∈ S.principalLevel k₀ ↔ S.reduction k₀ k = 1 := by
-  rw [mem_principalLevel_iff]
-  exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨k.property, h⟩⟩
+    (k : S.latticeUnitaryGroup k₀) ∈ S.principalLevel k₀ ↔ S.reduction k₀ k = 1 :=
+  (Subgroup.mem_map_iff_mem (Subgroup.subtype_injective _)).trans MonoidHom.mem_ker
 
 /-- Entrywise characterization of `K(M)`: integral entries, with `g - 1` of valuation `< 1` at
 every chosen place. -/
