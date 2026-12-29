@@ -263,8 +263,10 @@ private theorem exists_lpNorm_iteratedGradient_le_of_pullback {p : ℝ≥0∞} [
       simp only [hBdef, hC₁def, hL₁def]
       push_cast
       ring
-  exact hC₀ hA'li (fun x hx => nondivPullbackPrincipal_mem_ellipticCLMSet hΦ hΨ hΨΦ hΦΨ hx hlam
-    (hAΛ _) (hell _ (hΦ.mapsTo hx))) hη' hb' hbβ' hc' hcγ'
+  exact hC₀ hA'li (ae_restrict_of_forall_mem
+    ((H ⊓ U').isOpen.measurableSet.inter U'.isOpen.measurableSet) fun x hx =>
+      nondivPullbackPrincipal_mem_ellipticCLMSet hΦ hΨ hΨΦ hΦΨ hx.2 hlam (hAΛ _)
+        (hell _ (hΦ.mapsTo hx.2))) hη' hb' hbβ' hc' hcγ'
 
 /-- **The Calderón–Zygmund estimate near a boundary portion straightened by a `C^{1,1}` chart,
 uniformly in the VMO modulus.** Let `1 < p < ∞`, let `H = {x | t₀ < ⟪x, ν⟫}` with `ν ≠ 0` be a
@@ -554,7 +556,7 @@ private theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_mem_closur
     refine ⟨C, fun {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ u f _ heq => ?_⟩
     rw [inter_eq_right.2 (hKρ.trans hρΩ)]
     exact hC ((memLp_top_of_bound hAm Λ (ae_of_all _ hAΛ)).locallyIntegrable le_top)
-      (fun y _ => hAΛ y) (fun y _ => hell y) hη hb hbβ hc hcκ u f heq
+      (ae_of_all _ hAΛ) (ae_of_all _ hell) hη hb hbβ hc hcκ u f heq
   · obtain ⟨ν, γ, G, M, r, hν, hγ, hγν, hG, hM, hr, hΩr⟩ :=
       Set.hasC11GraphBoundary_iff.1 hbdry x ⟨hx, by rwa [Omega.isOpen.interior_eq]⟩
     obtain ⟨δ, hδ, hbd⟩ :=
