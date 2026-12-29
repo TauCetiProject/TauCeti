@@ -5,25 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.LowerIntervalSum
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
-# Block-product sums of a composite power series
+# Bell matrices of composite power series
 
-The *exponential coefficients* of a power series `u` over a commutative ring are the elements
-`m! [Xᵐ] u`. Weighting each block `B` of a set partition by the exponential coefficient of `u` of
-index `#B`, and summing the products of these weights over the partitions of an `n`-element set into
-`k` blocks, gives the value `B_{n,k}(u₁, u₂, …)` of the partial Bell polynomial at the exponential
-coefficients of `u`. The infinite matrix `B(u)` with these entries is the *Bell matrix* of `u`, also
-called its iteration matrix. The coefficient `u₀` does not occur, since blocks are nonempty.
+The *exponential coefficients* of a power series `u` are the elements `m! [Xᵐ] u`. The infinite
+matrix `B(u)` whose `(n, k)` entry is the value `B_{n,k}(u₁, u₂, …)` of the partial Bell polynomial
+`MvPolynomial.partialBell` at the exponential coefficients of `u` is the *Bell matrix* of `u`, also
+called its iteration matrix. The constant coefficient of `u` does not occur in it.
 
-This file proves that Bell matrices turn composition into the matrix product: if `g(0) = 0`, then
-`B(f(g)) = B(g) B(f)`. Since the Bell matrix of `X` is the identity, the Bell matrix of the
-compositional inverse of `g` is the inverse of the Bell matrix of `g`. Bell matrices are lower
-triangular, so all the sums are finite. The entries are written out as sums over set partitions.
+This file proves that Bell matrices turn composition into the matrix product: over a commutative
+ring, if `g(0) = 0`, then `B(f(g)) = B(g) B(f)`. Since the Bell matrix of `X` is the identity, the
+Bell matrix of the compositional inverse of `g` is the inverse of the Bell matrix of `g`. Bell
+matrices are lower triangular, so all the sums are finite.
 
 The Bell matrix of `u` is the matrix of lower-interval sums
 (`TauCeti.PartitionIncidence.lowerIntervalSum`) of the sequence of incidence functions on the
@@ -34,13 +32,12 @@ has to be inverted, so the result holds over every commutative ring.
 
 ## Main results
 
-* `PowerSeries.sum_finpartition_prod_factorial_mul_coeff_subst`: the Bell matrix of a composite,
+* `PowerSeries.eval_partialBell_subst`: the Bell matrix of a composite,
   `B_{n,k}(f(g)) = ∑ⱼ B_{n,j}(g) B_{j,k}(f)`.
-* `PowerSeries.sum_finpartition_prod_factorial_mul_coeff_X`: the Bell matrix of `X` is the identity
-  matrix.
-* `PowerSeries.sum_finpartition_mul_finpartition_substInvOfIsUnit_right` and
-  `PowerSeries.sum_finpartition_mul_finpartition_substInvOfIsUnit_left`: the Bell matrices of `g`
-  and of its compositional inverse are inverse to each other.
+* `PowerSeries.eval_partialBell_X`: the Bell matrix of `X` is the identity matrix.
+* `PowerSeries.sum_eval_partialBell_mul_substInvOfIsUnit_right` and
+  `PowerSeries.sum_eval_partialBell_mul_substInvOfIsUnit_left`: the Bell matrices of `g` and of its
+  compositional inverse are inverse to each other.
 
 ## References
 
@@ -51,30 +48,25 @@ has to be inverted, so the result holds over every commutative ring.
 
 public section
 
-open Finset
+open Finset MvPolynomial
 open scoped Nat
 
 namespace PowerSeries
 
-variable {R α : Type*} [DecidableEq α]
+variable {R : Type*}
 
 section CommRing
 
 variable [CommRing R]
 
 /-- **The Bell matrix of a composite** (Comtet, Theorem 3.7A). Over a commutative ring, let `g` be a
-power series with `g(0) = 0`. Then the sum, over the partitions of a finite set `s` into `k` blocks,
-of the products of the exponential coefficients `(#B)! [X^#B] f(g)` over the blocks `B` is
-`∑ⱼ B_{#s,j}(g) B_{j,k}(f)`, where `B_{n,k}(u)` denotes the same sum for the series `u` over the
-partitions of an `n`-element set, the value of the partial Bell polynomial at the exponential
-coefficients of `u`. In matrix form, `B(f(g)) = B(g) B(f)`. -/
-theorem sum_finpartition_prod_factorial_mul_coeff_subst (f : R⟦X⟧) {g : R⟦X⟧}
-    (hg : constantCoeff g = 0) (s : Finset α) (k : ℕ) :
-    ∑ P : Finpartition s with #P.parts = k, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B (f.subst g) =
-      ∑ j ∈ range (#s + 1),
-        (∑ P : Finpartition s with #P.parts = j, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B g) *
-          ∑ Q : Finpartition (univ : Finset (Fin j)) with #Q.parts = k,
-            ∏ B ∈ Q.parts, ((#B)! : R) * coeff #B f := by
+power series with `g(0) = 0`. Then `B_{n,k}(f(g)) = ∑ⱼ B_{n,j}(g) B_{j,k}(f)`, where `B_{n,k}(u)`
+denotes the value of the partial Bell polynomial at the exponential coefficients `m! [Xᵐ] u` of `u`.
+In matrix form, `B(f(g)) = B(g) B(f)`. -/
+theorem eval_partialBell_subst (f : R⟦X⟧) {g : R⟦X⟧} (hg : constantCoeff g = 0) (n k : ℕ) :
+    eval (fun m => (m ! : R) * coeff m (f.subst g)) (partialBell R n k) =
+      ∑ j ∈ range (n + 1), eval (fun m => (m ! : R) * coeff m g) (partialBell R n j) *
+        eval (fun m => (m ! : R) * coeff m f) (partialBell R j k) := by
   obtain ⟨F, hF, -⟩ :=
     TauCeti.PartitionIncidence.existsUnique_isMultiplicativeWith fun m => (m ! : R) * coeff m g
   obtain ⟨G, hG, -⟩ :=
@@ -87,24 +79,24 @@ theorem sum_finpartition_prod_factorial_mul_coeff_subst (f : R⟦X⟧) {g : R⟦
     refine sum_congr rfl fun j _ => ?_
     rw [mul_sum]
     exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
-  simp_rw [hFG.sum_finpartition_prod_eq_lowerIntervalSum,
-    hF.sum_finpartition_prod_eq_lowerIntervalSum, hG.sum_finpartition_prod_eq_lowerIntervalSum,
-    TauCeti.PartitionIncidence.lowerIntervalSum_mul F hG.isMultiplicative, card_fin]
+  simp_rw [← hFG.lowerIntervalSum_eq_eval_partialBell, ← hF.lowerIntervalSum_eq_eval_partialBell,
+    ← hG.lowerIntervalSum_eq_eval_partialBell,
+    TauCeti.PartitionIncidence.lowerIntervalSum_mul F hG.isMultiplicative]
 
 end CommRing
 
-/-- **The Bell matrix of `X` is the identity.** The sum, over the partitions of a finite set `s`
-into `k` blocks, of the products of the exponential coefficients of `X` at the block sizes is `1` if
-`#s = k` and `0` otherwise: only the partition into singletons contributes. -/
-theorem sum_finpartition_prod_factorial_mul_coeff_X [CommSemiring R] (s : Finset α) (k : ℕ) :
-    ∑ P : Finpartition s with #P.parts = k,
-      ∏ B ∈ P.parts, ((#B)! : R) * coeff #B (X : R⟦X⟧) = if #s = k then 1 else 0 := by
+/-- **The Bell matrix of `X` is the identity.** The value of the partial Bell polynomial `B_{n,k}`
+at the exponential coefficients of `X` is `1` if `n = k` and `0` otherwise. -/
+@[simp]
+theorem eval_partialBell_X [CommSemiring R] (n k : ℕ) :
+    eval (fun m => (m ! : R) * coeff m (X : R⟦X⟧)) (partialBell R n k) =
+      if n = k then 1 else 0 := by
   have h : (1 : TauCeti.PartitionIncidence R).IsMultiplicativeWith fun m =>
       (m ! : R) * coeff m (X : R⟦X⟧) :=
     TauCeti.PartitionIncidence.isMultiplicativeWith_one.isMultiplicativeWith_iff.2 fun n _ => by
       rw [coeff_X, mul_ite, mul_one, mul_zero]
       split_ifs with hn <;> simp [hn]
-  rw [h.sum_finpartition_prod_eq_lowerIntervalSum, TauCeti.PartitionIncidence.lowerIntervalSum_one]
+  rw [← h.lowerIntervalSum_eq_eval_partialBell, TauCeti.PartitionIncidence.lowerIntervalSum_one]
 
 section CommRing
 
@@ -112,30 +104,27 @@ variable [CommRing R]
 
 /-- **The Bell matrix of the compositional inverse**, as a right inverse. If `g(0) = 0` and `g'(0)`
 is a unit, then `B(g) B(h)` is the identity matrix, where `h` is the compositional inverse of `g`
-and `B(u)` is the matrix of the block-product sums of the exponential coefficients of `u`. -/
-theorem sum_finpartition_mul_finpartition_substInvOfIsUnit_right {g : R⟦X⟧}
-    (hg : constantCoeff g = 0) (hg' : IsUnit (coeff 1 g)) (s : Finset α) (k : ℕ) :
-    ∑ j ∈ range (#s + 1),
-      (∑ P : Finpartition s with #P.parts = j, ∏ B ∈ P.parts, ((#B)! : R) * coeff #B g) *
-        ∑ Q : Finpartition (univ : Finset (Fin j)) with #Q.parts = k,
-          ∏ B ∈ Q.parts, ((#B)! : R) * coeff #B (g.substInvOfIsUnit hg') =
-      if #s = k then 1 else 0 := by
-  rw [← sum_finpartition_prod_factorial_mul_coeff_subst _ hg, subst_substInvOfIsUnit_left _ hg,
-    sum_finpartition_prod_factorial_mul_coeff_X]
+and `B(u)` is the matrix of the values of the partial Bell polynomials at the exponential
+coefficients of `u`. -/
+theorem sum_eval_partialBell_mul_substInvOfIsUnit_right {g : R⟦X⟧} (hg : constantCoeff g = 0)
+    (hg' : IsUnit (coeff 1 g)) (n k : ℕ) :
+    ∑ j ∈ range (n + 1), eval (fun m => (m ! : R) * coeff m g) (partialBell R n j) *
+      eval (fun m => (m ! : R) * coeff m (g.substInvOfIsUnit hg')) (partialBell R j k) =
+      if n = k then 1 else 0 := by
+  rw [← eval_partialBell_subst _ hg, subst_substInvOfIsUnit_left _ hg, eval_partialBell_X]
 
 /-- **The Bell matrix of the compositional inverse**, as a left inverse. If `g(0) = 0` and `g'(0)`
 is a unit, then `B(h) B(g)` is the identity matrix, where `h` is the compositional inverse of `g`
-and `B(u)` is the matrix of the block-product sums of the exponential coefficients of `u`. -/
-theorem sum_finpartition_mul_finpartition_substInvOfIsUnit_left {g : R⟦X⟧}
-    (hg : constantCoeff g = 0) (hg' : IsUnit (coeff 1 g)) (s : Finset α) (k : ℕ) :
-    ∑ j ∈ range (#s + 1),
-      (∑ P : Finpartition s with #P.parts = j,
-        ∏ B ∈ P.parts, ((#B)! : R) * coeff #B (g.substInvOfIsUnit hg')) *
-        ∑ Q : Finpartition (univ : Finset (Fin j)) with #Q.parts = k,
-          ∏ B ∈ Q.parts, ((#B)! : R) * coeff #B g =
-      if #s = k then 1 else 0 := by
-  rw [← sum_finpartition_prod_factorial_mul_coeff_subst _ (constantCoeff_substInvOfIsUnit _ hg'),
-    subst_substInvOfIsUnit_right _ hg, sum_finpartition_prod_factorial_mul_coeff_X]
+and `B(u)` is the matrix of the values of the partial Bell polynomials at the exponential
+coefficients of `u`. -/
+theorem sum_eval_partialBell_mul_substInvOfIsUnit_left {g : R⟦X⟧} (hg : constantCoeff g = 0)
+    (hg' : IsUnit (coeff 1 g)) (n k : ℕ) :
+    ∑ j ∈ range (n + 1),
+      eval (fun m => (m ! : R) * coeff m (g.substInvOfIsUnit hg')) (partialBell R n j) *
+        eval (fun m => (m ! : R) * coeff m g) (partialBell R j k) =
+      if n = k then 1 else 0 := by
+  rw [← eval_partialBell_subst _ (constantCoeff_substInvOfIsUnit _ hg'),
+    subst_substInvOfIsUnit_right _ hg, eval_partialBell_X]
 
 end CommRing
 
