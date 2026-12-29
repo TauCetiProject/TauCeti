@@ -31,8 +31,9 @@ Under this isomorphism the Lie-group data of `U(n)` become the matrix-model data
 * its coadjoint action is the dual of conjugation, the representation
   `TauCeti.unitaryCoadjointRepresentation`
   (`TauCeti.coadjointRepresentation_comp_unitaryLieAlgebraEquiv`);
-* its Lie algebra has real dimension `n²`
-  (`TauCeti.finrank_groupLieAlgebra_unitaryGroup`).
+* its Lie algebra, and so the model space of any Lie group structure on `U(n)`, has real
+  dimension `n²` (`TauCeti.finrank_groupLieAlgebra_unitaryGroup`,
+  `TauCeti.finrank_model_unitaryGroup`).
 
 So the coadjoint orbits `U(n) ⧸ U(n)_ν` of the Lie group, the homogeneous manifolds of
 `TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Orbit`, can be computed in the matrix
@@ -49,7 +50,9 @@ the statements are made with `open scoped Matrix.Norms.L2Operator` and the local
 * `TauCeti.unitaryLieAlgebraEquiv_adjointRepresentation`,
   `TauCeti.coadjointRepresentation_comp_unitaryLieAlgebraEquiv`: the adjoint action of `U(n)` is
   conjugation, and its coadjoint action is the dual of conjugation.
-* `TauCeti.finrank_groupLieAlgebra_unitaryGroup`: the Lie algebra of `U(n)` has dimension `n²`.
+* `TauCeti.finrank_groupLieAlgebra_unitaryGroup`, `TauCeti.finrank_model_unitaryGroup`: the Lie
+  algebra of `U(n)`, and so the model space of any Lie group structure on `U(n)`, has dimension
+  `n²`.
 
 ## References
 
@@ -112,6 +115,19 @@ theorem finrank_groupLieAlgebra_unitaryGroup
   let e := ((ContinuousMulEquiv.refl (unitary (Matrix ι ι ℂ))).groupLieAlgebraLieEquiv IU
     (Unitary.model (Matrix ι ι ℂ))).trans (unitaryLieAlgebraEquiv ι)
   e.toLinearEquiv.finrank_eq.trans (finrank_unitaryLieAlgebra ι)
+
+variable (ι) in
+/-- **The model space of a Lie group structure on `U(n)` has real dimension `n²`**, for every
+structure of a finite-dimensional real Lie group on the topological group `U(n)`. This is the form
+needed by dimension formulas stated with the model space. -/
+theorem finrank_model_unitaryGroup
+    {EU : Type*} [NormedAddCommGroup EU] [NormedSpace ℝ EU] [FiniteDimensional ℝ EU]
+    {HU : Type*} [TopologicalSpace HU] (IU : ModelWithCorners ℝ EU HU)
+    [ChartedSpace HU (unitary (Matrix ι ι ℂ))] [LieGroup IU ∞ (unitary (Matrix ι ι ℂ))] :
+    finrank ℝ EU = Fintype.card ι ^ 2 :=
+  -- `GroupLieAlgebra IU U` is by definition the tangent space of `U` at the identity, which is the
+  -- model space `EU`, so the dimension of the Lie algebra is that of `EU`.
+  (finrank_groupLieAlgebra_unitaryGroup (IU := IU)).trans (sq _).symm
 
 /-! ### The adjoint and coadjoint actions of `U(n)` -/
 

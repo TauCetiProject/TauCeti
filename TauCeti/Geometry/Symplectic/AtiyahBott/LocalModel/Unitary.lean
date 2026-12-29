@@ -240,16 +240,6 @@ variable {k : Type*} [Fintype k] [DecidableEq k] [Nonempty k]
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 local notation "U" => Matrix.unitaryGroup k ℂ
 
-omit [Nonempty k] [IU.Boundaryless]
-  [IsIsometricSMul (Matrix.unitaryGroup k ℂ) (AdjointModule IU (Matrix.unitaryGroup k ℂ))] in
-include IU in
-variable (k IU) in
-/-- The model space of a Lie group structure on `U(n)` has dimension `n²`. -/
-private theorem finrank_model_unitaryGroup : finrank ℝ EU = Fintype.card k ^ 2 :=
-  -- `GroupLieAlgebra IU U` is by definition the tangent space of `U` at the identity, which is the
-  -- model space `EU`, so the dimension of the Lie algebra is that of `EU`.
-  (finrank_groupLieAlgebra_unitaryGroup (IU := IU) (ι := k)).trans (sq _).symm
-
 /-- **The dimension of the local model of a unitary bundle.** Over a closed connected oriented
 Riemannian surface of genus `g`, at a connection form `Θ` with central curvature on a principal
 `U(n)`-bundle, `n ≠ 0`, with `H⁰_Θ(𝔰𝔲(n), P) = 0`, the harmonic one-forms have dimension
