@@ -27,6 +27,11 @@ The occurrence condition is invariant under a bijective joint intertwiner of the
 candidate. A joint subquotient of a smooth ambient representation is smooth,
 even when the ambient representation fails the compact multiplicity test.
 
+The three actions are given by a family of operators indexed by `𝔤 ⊕ K ⊕ G`
+(`TauCeti.GKModule.CommutingAction.operator`). Irreducibility and occurrence as a
+joint subquotient only involve the subspaces stable under these operators, so results on
+modules over an algebra apply to joint actions through the free algebra on `𝔤 ⊕ K ⊕ G`.
+
 ## References
 
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations* (1979),
@@ -299,6 +304,86 @@ theorem IsSubquotientOf.trans (h : B.IsSubquotientOf A) (h' : A.IsSubquotientOf 
     simpa only [Hom.codRestrict_apply_coe, r, Hom.comp_apply, GKSubmodule.coe_incl] using ht
   exact (hpre.of_injective T.incl (C.isIntertwiningMap_incl T hT)
     T.incl_injective).of_surjective f hf sf
+
+/-! ### The operators of a joint action -/
+
+/-- The operators of a joint action, indexed by the disjoint union of `𝔤`, `K` and `G`. A joint
+submodule is a subspace stable under these operators, and a joint intertwiner is a linear map
+commuting with them. -/
+def operator (A : CommutingAction M G) : 𝔤 ⊕ K ⊕ G → Module.End k V :=
+  Sum.elim (LieModule.toEnd k 𝔤 V) (Sum.elim M.ρ A.ρ)
+
+@[simp]
+theorem operator_inl (A : CommutingAction M G) (x : 𝔤) :
+    A.operator (.inl x) = LieModule.toEnd k 𝔤 V x :=
+  (rfl)
+
+@[simp]
+theorem operator_inr_inl (A : CommutingAction M G) (g : K) :
+    A.operator (.inr (.inl g)) = M.ρ g :=
+  (rfl)
+
+@[simp]
+theorem operator_inr_inr (A : CommutingAction M G) (g : G) :
+    A.operator (.inr (.inr g)) = A.ρ g :=
+  (rfl)
+
+/-- The operators of a joint action preserve every stable `(𝔤, K)`-submodule. -/
+theorem IsStable.operator_mem {A : CommutingAction M G} {U : GKSubmodule M} (hU : A.IsStable U)
+    (i : 𝔤 ⊕ K ⊕ G) {v : V} (hv : v ∈ U) : A.operator i v ∈ U := by
+  obtain x | g | g := i
+  · exact U.toLieSubmodule.lie_mem hv
+  · exact U.apply_mem g hv
+  · exact hU g hv
+
+/-- The `(𝔤, K)`-submodule given by a subspace stable under the operators of a joint action. -/
+def ofOperatorMem (A : CommutingAction M G) (U : Submodule k V)
+    (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) : GKSubmodule M where
+  toLieSubmodule := { U with lie_mem := fun {x v} hv ↦ hU (.inl x) v hv }
+  apply_mem g v hv := hU (.inr (.inl g)) v hv
+
+@[simp]
+theorem mem_ofOperatorMem {A : CommutingAction M G} {U : Submodule k V}
+    {hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U} {v : V} : v ∈ A.ofOperatorMem U hU ↔ v ∈ U :=
+  Iff.rfl
+
+theorem isStable_ofOperatorMem (A : CommutingAction M G) (U : Submodule k V)
+    (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) : A.IsStable (A.ofOperatorMem U hU) :=
+  fun g v hv ↦ hU (.inr (.inr g)) v hv
+
+/-- Irreducibility in terms of the operators of the joint action. -/
+theorem isIrreducible_iff_operator : A.IsIrreducible ↔ Nontrivial V ∧
+    ∀ U : Submodule k V, (∀ i, ∀ v ∈ U, A.operator i v ∈ U) → U ≠ ⊥ → U = ⊤ := by
+  refine ⟨fun h ↦ ⟨h.nontrivial, fun U hU hne ↦ ?_⟩, fun h ↦ ⟨h.1, fun U hU hne ↦ ?_⟩⟩
+  · have := h.eq_top _ (A.isStable_ofOperatorMem U hU) fun h0 ↦ hne <|
+      (Submodule.eq_bot_iff U).2 fun v hv ↦ GKSubmodule.mem_bot.1 (h0 ▸ mem_ofOperatorMem.2 hv)
+    exact eq_top_iff.2 fun v _ ↦ mem_ofOperatorMem.1 (this ▸ GKSubmodule.mem_top v)
+  · have := h.2 U.toLieSubmodule.toSubmodule (fun i v hv ↦ hU.operator_mem i hv) fun h0 ↦ hne <|
+      GKSubmodule.ext fun v ↦ by
+        rw [GKSubmodule.mem_bot, ← Submodule.mem_bot k, ← h0]
+        exact Iff.rfl
+    refine GKSubmodule.toLieSubmodule_injective (LieSubmodule.toSubmodule_injective ?_)
+    rw [this, GKSubmodule.toLieSubmodule_top, LieSubmodule.top_toSubmodule]
+
+/-- Occurrence as a joint subquotient in terms of the operators of the joint actions. -/
+theorem isSubquotientOf_iff_operator : B.IsSubquotientOf A ↔
+    ∃ (U : Submodule k V) (hU : ∀ i, ∀ v ∈ U, A.operator i v ∈ U) (f : U →ₗ[k] W),
+      (∀ i (u : U), f ⟨A.operator i u, hU i u u.property⟩ = B.operator i (f u)) ∧
+        Function.Surjective f := by
+  constructor
+  · rintro ⟨U, hU, f, hf, hs⟩
+    refine ⟨U.toLieSubmodule.toSubmodule, fun i v hv ↦ hU.operator_mem i hv,
+      f.toLieModuleHom.toLinearMap, ?_, hs⟩
+    rintro (x | g | g) u
+    · exact f.map_lie x u
+    · exact (congrArg f (Subtype.ext (M.submodule_ρ_apply_coe U g u))).symm.trans
+        (f.map_ρ_apply g u)
+    · exact hf.isIntertwining g u
+  · rintro ⟨U, hU, f, hf, hs⟩
+    refine ⟨A.ofOperatorMem U hU, A.isStable_ofOperatorMem U hU,
+      ⟨{ f with map_lie' := fun {x u} ↦ hf (.inl x) u }, fun g u ↦ ?_⟩,
+      ⟨fun g u ↦ hf (.inr (.inr g)) u⟩, hs⟩
+    exact (congrArg f (Subtype.ext (M.submodule_ρ_apply_coe _ g u))).trans (hf (.inr (.inl g)) u)
 
 end Monoid
 

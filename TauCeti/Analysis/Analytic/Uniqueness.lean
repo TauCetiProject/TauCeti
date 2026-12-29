@@ -36,11 +36,10 @@ analytic at `x` that vanishes on a neighbourhood of points arbitrarily close to 
 neighbourhood of `x` (`AnalyticAt.eventuallyEq_zero_of_frequently_eventuallyEq`), without any
 connectedness: this is the local step of the identity principle.
 
-Over an `RCLike` field, a function analytic at `p` vanishes on a neighbourhood of `p` exactly when
-its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a neighbourhood of `0`.
-The nontrivial direction is the identity principle along each line: on a ball around `p` where `f`
-is analytic, the restriction to the line through `p` and a point `y` of the ball is analytic on a
-disc containing `0` and `1`, so it vanishes at `1`, that is at `y`.
+Over any nontrivially normed field, a function analytic at `p` vanishes on a neighbourhood of `p`
+exactly when its restriction `t ↦ f (p + t • v)` to every line through `p` vanishes on a
+neighbourhood of `0`: the coefficients of the restrictions are the diagonal values `q n (v, …, v)`
+of the power series `q` of `f` at `p`, and these determine the sum of `q`.
 
 Over a characteristic-zero normed field and into a complete codomain,
 `HasFPowerSeriesOnBall.hasSum_iteratedFDeriv` expresses a germ analytic at `p` on a ball around `p`
@@ -220,39 +219,6 @@ theorem Continuous.eventuallyEq_of_analyticContinuation {X : Type*}
     (fun u ↦ ((hfl u).and (hgl u)).mono fun _ h ↦ h.1.sub h.2)
     (eventuallyEq_iff_sub.1 h₀) t
 
-end NontriviallyNormedField
-
-section RCLike
-
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- The nontrivial direction of
-`AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul` for a complete
-codomain, where `f` is analytic on a ball around `p`. -/
-private theorem AnalyticAt.eventuallyEq_zero_of_forall_eventuallyEq_zero_comp_add_smul
-    [CompleteSpace F] {f : E → F} {p : E} (hf : AnalyticAt 𝕜 f p)
-    (h : ∀ v : E, (fun t : 𝕜 ↦ f (p + t • v)) =ᶠ[𝓝 0] 0) : f =ᶠ[𝓝 p] 0 := by
-  obtain ⟨r, hr, hfr⟩ := hf.exists_ball_analyticOnNhd
-  filter_upwards [ball_mem_nhds p hr] with y hy
-  set v := y - p
-  rcases eq_or_ne v 0 with hv | hv
-  · -- On the trivial direction the restriction is the constant `f p = f y`.
-    simpa [sub_eq_zero.1 hv] using (h 0).self_of_nhds
-  -- On the line through `p` and `y`, the restriction is analytic on a disc containing `0` and `1`.
-  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have hmem : ∀ t ∈ ball (0 : 𝕜) (r / ‖v‖), p + t • v ∈ ball p r := fun t ht ↦ by
-    rw [mem_ball_zero_iff, lt_div_iff₀ hv'] at ht
-    simpa [dist_eq_norm, norm_smul] using ht
-  have hline (t : 𝕜) : AnalyticAt 𝕜 (fun t : 𝕜 ↦ p + t • v) t := by fun_prop
-  have han : AnalyticOnNhd 𝕜 (fun t : 𝕜 ↦ f (p + t • v)) (ball (0 : 𝕜) (r / ‖v‖)) :=
-    fun t ht ↦ AnalyticAt.comp (g := f) (hfr _ (hmem t ht)) (hline t)
-  have h1 : (1 : 𝕜) ∈ ball (0 : 𝕜) (r / ‖v‖) := by
-    rw [mem_ball_zero_iff, norm_one, one_lt_div hv']
-    simpa [v, dist_eq_norm] using hy
-  simpa [v] using han.eqOn_zero_of_preconnected_of_eventuallyEq_zero
-    (convex_ball (0 : 𝕜) _).isPreconnected (mem_ball_self (div_pos hr hv')) (h v) h1
-
 /-- **An analytic function is determined near a point by its restrictions to lines.** A function
 analytic at `p` vanishes on a neighbourhood of `p` exactly when, for every direction `v`, the
 restriction `t ↦ f (p + t • v)` vanishes on a neighbourhood of `0`. -/
@@ -264,12 +230,27 @@ theorem AnalyticAt.eventuallyEq_zero_iff_forall_eventuallyEq_zero_comp_add_smul 
       have : Continuous fun t : 𝕜 ↦ p + t • v := by fun_prop
       simpa using this.tendsto (0 : 𝕜)
     exact hline.eventually h
-  -- Pass to the completion of `F`, as in Mathlib's identity principle.
-  let e : F →L[𝕜] UniformSpace.Completion F := UniformSpace.Completion.toComplL
-  have he : (e ∘ f) =ᶠ[𝓝 p] 0 :=
-    ((e.analyticAt _).comp hf).eventuallyEq_zero_of_forall_eventuallyEq_zero_comp_add_smul
-      fun v ↦ (h v).mono fun t ht ↦ by simp [ht]
-  exact he.mono fun y hy ↦ UniformSpace.Completion.coe_injective F (by simpa [e] using hy)
+  obtain ⟨q, r, hq⟩ := hf
+  -- The restriction to the line of direction `v` has the coefficients `q n (v, …, v)`.
+  have hqv (v : E) (n : ℕ) : (q n fun _ ↦ v) = 0 := by
+    let l : 𝕜 →L[𝕜] E := ContinuousLinearMap.toSpanSingleton 𝕜 v
+    have hshift : HasFPowerSeriesAt (fun y ↦ f (p + y)) q (l 0) := by
+      rw [map_zero]
+      exact ⟨r, hq.r_le, hq.r_pos, fun hy ↦ by simpa only [zero_add] using hq.hasSum hy⟩
+    simpa only [FormalMultilinearSeries.compContinuousLinearMap_apply, Function.comp_def, l,
+      ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
+      (hshift.compContinuousLinearMap.congr (h v)).apply_eq_zero n 1
+  filter_upwards [Metric.eball_mem_nhds p hq.r_pos] with y hy
+  have := hq.hasSum_sub hy
+  simp only [hqv] at this
+  exact this.unique hasSum_zero
+
+end NontriviallyNormedField
+
+section RCLike
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **The identity theorem for a family of analytic functions.** A point `x` of an open set `U`
 either lies in the interior of the common zero set of a family of functions analytic on `U`, or
