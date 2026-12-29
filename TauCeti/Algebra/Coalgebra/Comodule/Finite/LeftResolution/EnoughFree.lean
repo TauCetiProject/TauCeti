@@ -201,7 +201,7 @@ theorem ContainsEnoughFree.externalTensor (h₁ : 𝒲₁.ContainsEnoughFree)
     TensorProduct.AlgebraTensorModule.map r s, Coalgebra.TensorProduct.leftInverse_map hr hs,
     ?_, fun n ↦ 𝒲.prop_of_iso
       ((i.corestrictExternalTensorIso j _ _).symm ≪≫
-        (corestrict _).mapIso (externalTensorFreeIso R D E _ _ ≪≫ freeCongr R _ (e n)))
+        (corestrict _).mapIso (externalTensorFreeIso R D E _ _ ≪≫ freeIsoOfLinearEquiv R _ (e n)))
       (h _ _ (hD n) (hE 1))⟩
   rw [CoalgHom.toLinearMap_eq_ofClass, Coalgebra.TensorProduct.map_toLinearMap,
     TensorProduct.AlgebraTensorModule.map_eq]
@@ -234,7 +234,7 @@ theorem ContainsEnoughFree.baseChange (h : 𝒲.ContainsEnoughFree) {A : Type (m
   exact (corestrictCompBaseChangeIso A i).app _ ≪≫
     (corestrict (Coalgebra.TensorProduct.map (.id A A) i)).mapIso
       (baseChangeFreeIso R D (Fin n → R) A ≪≫
-        freeCongr A (A ⊗[R] D) (TensorProduct.piScalarRight R A A (Fin n)))
+        freeIsoOfLinearEquiv A (A ⊗[R] D) (TensorProduct.piScalarRight R A A (Fin n)))
 
 end BaseChange
 

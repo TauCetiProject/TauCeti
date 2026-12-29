@@ -11,10 +11,21 @@ public import TauCeti.Algebra.Coalgebra.Convolution
 /-!
 # The convolution algebra acts on a comodule
 
-Contracting a right coaction against a linear functional gives an endomorphism of the
-comodule. Coassociativity makes this an algebra homomorphism from the convolution algebra
+Contracting a right coaction against a linear functional `f` gives an endomorphism `m ↦ f ⇀ m` of
+the underlying module of the comodule. Coassociativity makes this an algebra homomorphism from the convolution algebra
 of the coalgebra's dual. Comodule morphisms intertwine these actions. Restricting this
 homomorphism to counit-valued derivations gives the differentiated action of an affine group.
+
+In general `m ↦ f ⇀ m` is not an endomorphism of the comodule.
+
+## Main results
+
+* `WithConv.coact_convolutionAction`: the coaction of `f ⇀ m` is that of `m`, with `f` acting on the
+  coalgebra.
+* `TauCeti.Comodule.convolutionAction_eq_self_iff`: the vectors fixed by `f` in terms of the
+  coaction.
+* `CoalgHom.corestrictCoact_convolutionAction_convPrecomp`: functionals pulled back along a
+  coalgebra map `C → D` to a cocommutative coalgebra act by endomorphisms of the `D`-comodule.
 
 ## References
 
