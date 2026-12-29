@@ -164,7 +164,7 @@ theorem geometricallyIntegral_of_section_of_isRegularLocalRing {k : Type u} [Fie
   have : GeometricallyIntegral (f.smoothLocus.ι ≫ f) :=
     TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section
       (s := IsOpenImmersion.lift f.smoothLocus.ι σ hrange) (by simp [hσ])
-  have : IsDominant f.smoothLocus.ι := ⟨by rwa [DenseRange, Scheme.Opens.range_ι]⟩
+  have := Opens.isDominant_ι hdense
   have := f.geometricallyReduced_of_dense_smoothLocus hdense
   have := TauCeti.AlgebraicGeometry.GeometricallyIrreducible.of_comp_isDominant
     f.smoothLocus.ι f

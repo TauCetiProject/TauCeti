@@ -80,7 +80,8 @@ private theorem exists_auxiliaryEllipticCurve :
       (genus_coverReflectionQuotient_eq_one hgen hy hS hR hnegR rfl (NeZero.ne 2) (by simpa))
       _ (coverReflectionQuotientOrigin_over hgen hy hS hR hnegR)
   exact ⟨A, hA, A.exists_pointed_iso_projModel_of_iso _ _
-    (coverReflectionQuotientOrigin_over hgen hy hS hR hnegR) e he.comp_over⟩
+    (coverReflectionQuotientOrigin_over hgen hy hS hR hnegR) e
+    (by rw [← A.over_projModel, he.comp_over])⟩
 
 /-- **The auxiliary elliptic curve `A` of the cubic cover** `C₃ : Y ^ 3 = f`: a Weierstrass equation
 for the quotient `C₃ / ⟨w⟩` by the reflection, a curve of genus one, with the image of `(O, 1)` as
@@ -131,7 +132,7 @@ theorem exists_variableChange_smul_eq_auxiliaryEllipticCurve (A' : WeierstrassCu
 
 /-- The isomorphism of `C₃ / ⟨w⟩` with the auxiliary elliptic curve is a morphism over `F`. -/
 instance : (coverReflectionQuotientIso hgen hy hS hR hnegR hn).hom.IsOver (Spec (.of F)) :=
-  ⟨coverReflectionQuotientIso_hom_projModelOver hgen hy hS hR hnegR hn⟩
+  ⟨by rw [over_projModel, coverReflectionQuotientIso_hom_projModelOver]⟩
 
 /-- **The points of the auxiliary elliptic curve are `Pic⁰` of the quotient `C₃ / ⟨w⟩`**: the
 composite of the identification of `A(F)` with `Pic⁰` of the projective model of `A` and pullback of

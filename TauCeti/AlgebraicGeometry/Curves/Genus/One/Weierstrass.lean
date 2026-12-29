@@ -132,6 +132,6 @@ theorem nonempty_pointedWeierstrassAtlas_of_genus_eq_one (k : Type u) [Field k]
     (hg : X.genus k = 1) (s : Spec (.of k) ⟶ X) (hs : s ≫ (X ↘ Spec (.of k)) = 𝟙 _) :
     Nonempty (PointedWeierstrassAtlas (X ↘ Spec (.of k)) s) := by
   obtain ⟨W, _, e, he⟩ := exists_iso_projModel_of_genus_eq_one k X hg s hs
-  exact W.nonempty_pointedWeierstrassAtlas_of_iso hs e he.comp_over
+  exact W.nonempty_pointedWeierstrassAtlas_of_iso hs e (by rw [← W.over_projModel, he.comp_over])
 
 end TauCeti.AlgebraicGeometry
