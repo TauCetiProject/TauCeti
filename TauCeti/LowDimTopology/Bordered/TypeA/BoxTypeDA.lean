@@ -24,6 +24,12 @@ either `P` is left bounded (`TauCeti.TypeDAStructure.IsLeftBounded`), with no co
 the operations of `M` vanish from some arity on, with no condition on `P`. For a differential module
 `M` this is `TauCeti.TypeDAStructure.boxModule`.
 
+As in `TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, the tensor product in `M ⊠ P` is taken over
+the ground ring `R` on the generators of `P`. The box tensor product of bordered Floer theory is
+taken over the ring of idempotents of `B`; it is written `M ⊠_I P` and is the restriction of
+`M ⊠ P` to a submodule, `TauCeti.TypeDAStructure.typeABoxTensorModule` in
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor.Basic`.
+
 In a basis `Y` of generators of `P`, the elements of `M ⊠ P` are the row vectors `ψ : Y → M`,
 standing for `∑ y, ψ y ⊗ y`. The operation `m_{n+1}(ψ, a₁, …, aₙ)` of `M ⊠ P` cuts `a₁, …, aₙ`
 into `k` consecutive, possibly empty, blocks, feeds each block to the operations `δ¹` of `P`, and
@@ -1196,7 +1202,9 @@ characteristic two, and suppose that `P` is left bounded or that the operations 
 some arity on. The row vectors `Y → M`, standing for `∑ y, ψ y ⊗ y`, form an `A∞` right module over
 `(A, dA)`. Its operation `m_{n+1}(ψ, a₁, …, aₙ)` (`TauCeti.TypeDAStructure.typeABoxAct`) sums, over
 the ways of cutting `a₁, …, aₙ` into consecutive, possibly empty, blocks, the operations of the
-matrix module of `M` on `ψ` and the coefficient matrices `δ` of `P` on the blocks. -/
+matrix module of `M` on `ψ` and the coefficient matrices `δ` of `P` on the blocks. All row vectors
+occur, since the tensor product is taken over `R` on the generators of `P`; the box tensor product
+over the idempotents is `TauCeti.TypeDAStructure.typeABoxTensorModule`. -/
 noncomputable def typeABoxModule [CharP R 2]
     (h : P.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
     UngradedAInfinityRightModule dA (Y → M) where
