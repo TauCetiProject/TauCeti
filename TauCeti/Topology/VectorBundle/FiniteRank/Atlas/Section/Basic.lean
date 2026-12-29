@@ -179,7 +179,7 @@ def map (f : A ⟶ D) : A.Section →ₗ[C(X, 𝕜)] D.Section where
 
 theorem map_comp (f : A ⟶ D) (g : D ⟶ C) : map (f ≫ g) = map g ∘ₗ map f := by ext; simp
 
-theorem map_add (f g : A ⟶ D) : map (f + g) = map f + map g := by ext; simp
+@[simp] theorem map_add (f g : A ⟶ D) : map (f + g) = map f + map g := by ext; simp
 
 end Section
 
@@ -275,7 +275,7 @@ noncomputable def trivialConstHomEquivSection (n : ℕ) (D : FiniteRankAtlas �
       (congrArg (f.fiberMap x) (trivialConstSectionBasis_apply j x))
   right_inv s := funext fun j ↦ Section.ext fun x ↦ by
     rw [Section.map_apply, trivialConstSectionBasis_apply, fiberMap_sum_coordSMul_single]
-  map_add' f g := by simp [Section.map_add, funext_iff]
+  map_add' f g := by simp [funext_iff]
 
 @[simp] theorem trivialConstHomEquivSection_apply {n : ℕ} {D : FiniteRankAtlas 𝕜 X}
     (f : trivial 𝕜 X (.const X n) ⟶ D) (i : Fin n) :

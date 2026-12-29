@@ -74,6 +74,7 @@ def pullback : A.Section →ₛₗ[(ContinuousMap.compRightAlgHom 𝕜 𝕜 f : 
 @[simp] theorem pullback_apply (s : A.Section) (x : X) : pullback f s x = s (f x) := (rfl)
 
 /-- Pullback of sections is natural in the bundle. -/
+@[simp]
 theorem map_pullback (g : A ⟶ D) (s : A.Section) :
     map (pullbackMap f g) (pullback f s) = pullback f (map g s) :=
   ext fun x ↦ by
@@ -97,7 +98,7 @@ theorem baseChange_map (g : A ⟶ D) (z : BalancedExtension _ A.Section) :
       map (pullbackMap f g) (baseChange A f z) := by
   refine LinearMap.congr_fun (f := baseChange D f ∘ₗ BalancedExtension.map _ (map g))
     (g := map (pullbackMap f g) ∘ₗ baseChange A f) (BalancedExtension.hom_ext fun s ↦ ?_) z
-  simp [map_pullback]
+  simp
 
 /-- For a trivial bundle of constant rank the comparison map is an isomorphism over any base: it
 carries the basis `1 ⊗ eᵢ` to the constant coordinate sections. -/
