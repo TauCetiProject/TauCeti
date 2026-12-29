@@ -47,13 +47,16 @@ theorem basicOpen_add (x y : M) : basicOpen (x + y) = basicOpen x ∩ basicOpen 
 instance : TopologicalSpace (AddMonoidSpectrum M) :=
   generateFrom (range basicOpen)
 
-/-- The principal opens form a basis, since they are closed under finite intersection. -/
-theorem isTopologicalBasis_basicOpen :
-    IsTopologicalBasis (range (basicOpen (M := M))) := by
-  apply isTopologicalBasis_of_subbasis_of_finiteInter rfl
+/-- Principal opens are closed under finite intersections, including the empty one. -/
+theorem finiteInter_range_basicOpen : FiniteInter (range (basicOpen (M := M))) := by
   refine ⟨⟨0, basicOpen_zero⟩, ?_⟩
   rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
   exact ⟨x + y, basicOpen_add x y⟩
+
+/-- The principal opens form a basis, since they are closed under finite intersection. -/
+theorem isTopologicalBasis_basicOpen :
+    IsTopologicalBasis (range (basicOpen (M := M))) :=
+  isTopologicalBasis_of_subbasis_of_finiteInter rfl finiteInter_range_basicOpen
 
 theorem isOpen_basicOpen (x : M) : IsOpen (basicOpen x) :=
   isTopologicalBasis_basicOpen.isOpen (mem_range_self x)
@@ -85,15 +88,12 @@ theorem continuous_comap (f : M →+ N) : Continuous (comap f) := by
 theorem exists_basicOpen_eq_of_fg {S : AddSubmonoid M} (hS : S.FG) :
     ∃ x : M, basicOpen x = {p : AddMonoidSpectrum M | S ≤ p.face.toAddSubmonoid} := by
   obtain ⟨s, rfl, hs⟩ := (AddSubmonoid.fg_iff _).mp hS
-  clear hS
-  induction s, hs using Set.Finite.induction_on with
-  | empty => exact ⟨0, by ext; simp⟩
-  | @insert a s _ _ ih =>
-    obtain ⟨x, hx⟩ := ih
-    refine ⟨a + x, ?_⟩
-    rw [basicOpen_add, hx]
-    ext p
-    simp [AddSubmonoid.closure_le, Set.insert_subset_iff]
+  have h := finiteInter_range_basicOpen.finiteInter_mem (hs.image basicOpen).toFinset
+  rw [Set.Finite.coe_toFinset, Set.sInter_image] at h
+  obtain ⟨x, hx⟩ := h (image_subset_range _ _)
+  refine ⟨x, hx.trans ?_⟩
+  ext p
+  simp [AddSubmonoid.closure_le, Set.subset_def]
 
 /-- For a finitely generated complementary face the generizations form a basic open. -/
 theorem exists_basicOpen_eq_Iic (p : AddMonoidSpectrum M) (hp : p.face.toAddSubmonoid.FG) :
