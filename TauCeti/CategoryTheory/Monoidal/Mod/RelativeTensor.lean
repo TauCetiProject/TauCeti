@@ -37,8 +37,10 @@ along the identification of right `A`-modules with bimodules over the trivial mo
 This file records the structure of these functors:
 
 * they depend functorially on `V` (`Bimod.rightModTensorFunctor`);
-* for fixed `V`, they preserve coequalizers (`Bimod.rightModTensorIsColimit` and
-  `Bimod.preservesCoequalizers_rightModTensor`);
+* for fixed `V`, they preserve colimits of every small shape that `C` has, in particular
+  coequalizers (`Bimod.isColimitMapCoconeRightModTensorOfIsColimit`,
+  `Bimod.preservesColimitsOfShape_rightModTensor` and
+  `Bimod.preservesColimitsOfSize_rightModTensor`);
 * tensoring with `V` and then with `W` is tensoring with `V ⊗_B W`
   (`Bimod.rightModTensorCompIso`), and tensoring with the regular bimodule `A` is the identity
   (`Bimod.rightModTensorRegularIso`);
@@ -737,19 +739,17 @@ theorem whiskerRight_whiskerRight_associator_hom_whiskerLeft_actLeft
       ((α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft) ≫ h.hom.unmop ▷ V.X := by
   rw [associator_naturality_left_assoc, ← whisker_exchange, Category.assoc]
 
-/-- Tensoring with a fixed bimodule maps every colimiting cofork of right modules to a
-colimiting cofork. On carriers this is `TauCeti.isColimitOfIsColimitCofork`: the cofork
-tensored with `A ⊗ V` and with `V` stays colimiting, and `M ⊗_A V` is pointwise the
-coequalizer of the two actions of `A`. -/
-noncomputable def rightModTensorIsColimit
-    {M₀ M₁ M : Mod Cᴹᵒᵖ (mop A.X)} (f g : M₀ ⟶ M₁) (p : M₁ ⟶ M)
-    (w : f ≫ p = g ≫ p) (hp : IsColimit (Cofork.ofπ p w)) :
-    IsColimit (Cofork.ofπ ((rightModTensor V).map p)
-      (by simp only [← Functor.map_comp, w]) :
-      Cofork ((rightModTensor V).map f) ((rightModTensor V).map g)) := by
+/-- Tensoring with a fixed bimodule maps every colimit cocone of right modules, over a small shape
+`J` for which `C` has colimits, to a colimit cocone. -/
+noncomputable def isColimitMapCoconeRightModTensorOfIsColimit {J : Type} [SmallCategory J]
+    [HasColimitsOfShape J C] {K : J ⥤ Mod Cᴹᵒᵖ (mop A.X)} {c : Cocone K} (hc : IsColimit c) :
+    IsColimit ((rightModTensor V).mapCocone c) := by
+  -- On carriers this is `TauCeti.isColimitOfIsColimitCofork`: the cocone tensored with `A ⊗ V`
+  -- and with `V` stays colimiting, and `M ⊗_A V` is pointwise the coequalizer of the two actions
+  -- of `A`. The carrier functors `U` preserves these colimits because `C` has them and the
+  -- tensor functors preserve them; `W` reflects colimits.
   let U := Mod.forget (D := Cᴹᵒᵖ) (mop A.X) ⋙ unmopFunctor C
   let W := Mod.forget (D := Cᴹᵒᵖ) (mop B.X) ⋙ unmopFunctor C
-  let K := parallelPair f g
   let α : K ⋙ U ⋙ tensorRight A.X ⋙ tensorRight V.X ⟶ K ⋙ U ⋙ tensorRight V.X :=
     { app j := γ[mop A.X, (K.obj j).X].unmop ▷ V.X
       naturality _ _ u := whiskerRight_whiskerRight_smul_whiskerRight V (K.map u) }
@@ -760,37 +760,34 @@ noncomputable def rightModTensorIsColimit
   let π : K ⋙ U ⋙ tensorRight V.X ⟶ K ⋙ rightModTensor V ⋙ W :=
     { app j := rightModTensorπ V (K.obj j)
       naturality _ _ u := (rightModTensorπ_map_hom V (K.map u)).symm }
-  let c := Cofork.ofπ p w
   have hπ (N : Mod Cᴹᵒᵖ (mop A.X)) :
       IsColimit (Cofork.ofπ (rightModTensorπ V N)
           ((rightModTensorπ_condition V N).trans (Category.assoc _ _ _).symm) :
         Cofork (γ[mop A.X, N.X].unmop ▷ V.X)
           ((α_ (unmop N.X) A.X V.X).hom ≫ unmop N.X ◁ V.actLeft)) :=
     tensorπIsColimit ((ofRightMod A).obj N) V
-  exact isColimitMapCoconeCoforkEquiv (rightModTensor V) w
-    (isColimitOfReflects W (TauCeti.isColimitOfIsColimitCofork (α := α) (β := β) (π := π)
-      (cH := W.mapCocone ((rightModTensor V).mapCocone c))
-      (f := γ[mop A.X, M.X].unmop ▷ V.X)
-      (g := (α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft)
-      (p := rightModTensorπ V M) (fun j ↦ hπ (K.obj j))
-      (isColimitOfPreserves (U ⋙ tensorRight A.X ⋙ tensorRight V.X) hp)
-      (isColimitOfPreserves (U ⋙ tensorRight V.X) hp)
-      (fun j ↦ whiskerRight_whiskerRight_smul_whiskerRight V (c.ι.app j))
-      (fun j ↦ whiskerRight_whiskerRight_associator_hom_whiskerLeft_actLeft V (c.ι.app j))
-      (fun j ↦ (rightModTensorπ_map_hom V (c.ι.app j)).symm) (hπ M)))
+  exact isColimitOfReflects W (TauCeti.isColimitOfIsColimitCofork (α := α) (β := β) (π := π)
+    (cH := W.mapCocone ((rightModTensor V).mapCocone c))
+    (f := γ[mop A.X, c.pt.X].unmop ▷ V.X)
+    (g := (α_ (unmop c.pt.X) A.X V.X).hom ≫ unmop c.pt.X ◁ V.actLeft)
+    (p := rightModTensorπ V c.pt) (fun j ↦ hπ (K.obj j))
+    (isColimitOfPreserves (U ⋙ tensorRight A.X ⋙ tensorRight V.X) hc)
+    (isColimitOfPreserves (U ⋙ tensorRight V.X) hc)
+    (fun j ↦ whiskerRight_whiskerRight_smul_whiskerRight V (c.ι.app j))
+    (fun j ↦ whiskerRight_whiskerRight_associator_hom_whiskerLeft_actLeft V (c.ι.app j))
+    (fun j ↦ (rightModTensorπ_map_hom V (c.ι.app j)).symm) (hπ c.pt))
 
-/-- Relative tensoring with any fixed bimodule preserves coequalizers under the ambient
-coequalizer and tensor-preservation assumptions. -/
-instance preservesCoequalizers_rightModTensor :
-    PreservesColimitsOfShape WalkingParallelPair (rightModTensor V) where
-  preservesColimit {K} := by
-    let f := K.map WalkingParallelPairHom.left
-    let g := K.map WalkingParallelPairHom.right
-    have : PreservesColimit (parallelPair f g) (rightModTensor V) := by
-      apply preservesColimit_of_preserves_colimit_cocone (coequalizerIsCoequalizer f g)
-      exact (isColimitMapCoconeCoforkEquiv (rightModTensor V) _).symm
-        (rightModTensorIsColimit V f g _ _ (coequalizerIsCoequalizer f g))
-    exact preservesColimit_of_iso_diagram (rightModTensor V) (diagramIsoParallelPair K).symm
+/-- Relative tensoring with a fixed bimodule preserves colimits of every small shape `J` for
+which `C` has colimits. With the ambient `HasCoequalizers C`, this gives preservation of
+coequalizers by instance inference. -/
+instance preservesColimitsOfShape_rightModTensor (J : Type) [SmallCategory J]
+    [HasColimitsOfShape J C] : PreservesColimitsOfShape J (rightModTensor V) where
+  preservesColimit := { preserves := fun hc ↦ ⟨isColimitMapCoconeRightModTensorOfIsColimit V hc⟩ }
+
+/-- If `C` has all small colimits, relative tensoring with a fixed bimodule preserves them. -/
+instance preservesColimitsOfSize_rightModTensor [HasColimitsOfSize.{0, 0} C] :
+    PreservesColimitsOfSize.{0, 0} (rightModTensor V) where
+  preservesColimitsOfShape := preservesColimitsOfShape_rightModTensor V _
 
 end Coequalizers
 
