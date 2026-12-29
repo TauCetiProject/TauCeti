@@ -162,13 +162,8 @@ theorem toSubmodule_awayNatCastBaseChange
   let := (Localization.awayNatCastMap n f).toAlgebra
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
-  -- Under these algebra structures, the coordinatewise `Algebra.linearMap` that
-  -- `awayNatCastBaseChange` is built from is the coordinatewise map of `awayNatCastMap n f`.
-  have h : ⇑((Algebra.linearMap (Localization.Away (n : B)) (Localization.Away (n : B'))).compLeft
-      ι) = (Localization.awayNatCastMap n f).compLeft ι := by
-    funext v i
-    simp [RingHom.algebraMap_toAlgebra]
-  rw [awayNatCastBaseChange_eq_baseChange, toSubmodule_baseChange, h]
+  rw [awayNatCastBaseChange_eq_baseChange, toSubmodule_baseChange]
+  exact congrArg _ (Set.image_congr fun _ _ ↦ funext fun _ ↦ by simp [RingHom.algebraMap_toAlgebra])
 
 /-- The coordinatewise image of a vector of a lattice lies in the base change of the lattice. -/
 theorem compLeft_mem_awayNatCastBaseChange
