@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.Fourier.Multiplier.Periodic
 public import TauCeti.Analysis.Fourier.Multiplier.TorusRestriction
-import TauCeti.Analysis.Fourier.AddCircle.Rescaling
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 
 /-!
@@ -82,6 +82,32 @@ theorem periodicMultiplierNorm_le_iff :
   rw [ENNReal.iInf_mul (by simp [hf])]
   exact le_iInf fun K ↦ K.property s c
 
+/-- The periodic multiplier norm bounds every polynomial test, also when it is infinite: a
+polynomial of seminorm zero has zero coefficients or exponent zero. -/
+theorem eLpNorm_sum_mFourier_smul_le_periodicMultiplierNorm [CompleteSpace X]
+    (s : Finset (d → ℤ)) (c : (d → ℤ) → X) :
+    eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • a k (c k)) p volume ≤
+      periodicMultiplierNorm p a * eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume := by
+  by_cases h : periodicMultiplierNorm p a = ∞
+  · by_cases h0 : eLpNorm (fun t ↦ ∑ k ∈ s, mFourier k t • c k) p volume = 0
+    · obtain rfl | hp := eq_or_ne p 0
+      · rw [eLpNorm_exponent_zero (by fun_prop)]
+        exact zero_le
+      have hc : Continuous fun t ↦ ∑ k ∈ s, mFourier k t • c k := by fun_prop
+      have hz : (fun t ↦ ∑ k ∈ s, mFourier k t • c k) = 0 :=
+        (hc.ae_eq_iff_eq volume continuous_zero).mp
+          ((eLpNorm_eq_zero_iff hp).mp h0)
+      have hk (k) (hk : k ∈ s) : c k = 0 := by
+        have h := UnitAddTorus.mFourierCoeff_sum_mFourier_smul s c k
+        rw [hz, ite_eq_left hk] at h
+        simpa [mFourierCoeff] using h.symm
+      rw [show (fun t ↦ ∑ k ∈ s, mFourier k t • a k (c k)) = 0 from
+        funext fun t ↦ Finset.sum_eq_zero fun k hks ↦ by simp [hk k hks]]
+      simp
+    · simp [h, ENNReal.top_mul h0]
+  · lift periodicMultiplierNorm p a to ℝ≥0 using h with C hC
+    exact periodicMultiplierNorm_le_iff.mp hC.ge s c
+
 /-- The zero symbol has periodic multiplier norm zero at every exponent. -/
 @[simp]
 theorem periodicMultiplierNorm_zero :
@@ -116,16 +142,7 @@ theorem exists_periodicMultiplier_of_norm_le [Fact (1 ≤ p)] (htop : p ≠ ∞)
         (∀ f n, AddCircle.fourierCoeff (B f) n = m n (AddCircle.fourierCoeff f n)) → B = A := by
   refine exists_periodicMultiplier_extension htop m C
     ((periodicMultiplier_polynomial_bound_iff _ _).mpr ?_)
-  intro s c
-  have hb := periodicMultiplierNorm_le_iff.mp h
-    (s.map (Equiv.funUnique (Fin 1) ℤ).symm.toEmbedding) (fun k ↦ c (k 0))
-  rw [UnitAddTorus.eLpNorm_sum_mFourier_smul_unique,
-    UnitAddTorus.eLpNorm_sum_mFourier_smul_unique] at hb
-  simp only [Finset.map_map, Function.Embedding.equiv_symm_toEmbedding_trans_toEmbedding,
-    Finset.map_refl, Equiv.funUnique_symm_apply, uniqueElim_const] at hb
-  have he := measurePreserving_equivAddCircle (T := P) (T' := 1)
-  rw [← eLpNorm_comp_measurePreserving (by fun_prop) he,
-    ← eLpNorm_comp_measurePreserving (by fun_prop) he] at hb
-  simpa only [Function.comp_def, fourier_equivAddCircle] using hb
+  exact UnitAddTorus.eLpNorm_sum_fourier_smul_le_of_unique (m := fun n ↦ m n)
+    (periodicMultiplierNorm_le_iff.mp h)
 
 end TauCeti
