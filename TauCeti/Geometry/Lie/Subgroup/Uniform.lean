@@ -95,7 +95,7 @@ theorem isCompactPAdicAnalytic_of_isUltrametricDist [CharZero 𝕜] [Fact p.Prim
     [CompactSpace G] (hlt : ‖(p : 𝕜)‖ < 1) : IsCompactPAdicAnalytic p G := by
   have := LocallyCompactSpace.of_locallyCompact_manifold G I
   have := IsLeftUniformAddGroup.completeSpace_of_weaklyLocallyCompactSpace E
-  have : TotallyDisconnectedSpace G := totallyDisconnectedSpace_of_isUltrametricDist I G
+  have : TotallySeparatedSpace G := totallySeparatedSpace_of_isUltrametricDist I G
   have hp : (p : 𝕜) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
   obtain ⟨r, ⟨U, hU, hpow, hpro⟩, hr, him⟩ :=
     ((eventually_exists_isPowerful_isProP I G hp hlt).and

@@ -10,7 +10,7 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 public import Mathlib.Topology.Connected.TotallyDisconnected
 
 /-!
-# Total disconnectedness of spaces with ultrametric charts
+# Total separation of spaces with ultrametric charts
 
 Inside a closed neighbourhood contained in a chart source, a sufficiently small
 clopen ball in coordinates pulls back to a clopen set in the whole space.
@@ -26,12 +26,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {H : Type*} [TopologicalSpace H]
 
-/-- A regular space charted on an ultrametric model is totally disconnected. -/
-theorem totallyDisconnectedSpace_of_isUltrametricDist (I : ModelWithCorners 𝕜 E H)
+/-- A regular space charted on an ultrametric model is totally separated. -/
+theorem totallySeparatedSpace_of_isUltrametricDist (I : ModelWithCorners 𝕜 E H)
     (M : Type*) [TopologicalSpace M] [ChartedSpace H M] [RegularSpace M]
-    [IsUltrametricDist E] : TotallyDisconnectedSpace M := by
+    [IsUltrametricDist E] : TotallySeparatedSpace M := by
   have : T1Space M := I.t1Space M
-  suffices TotallySeparatedSpace M by infer_instance
   refine totallySeparatedSpace_iff_exists_isClopen.mpr fun x y hxy ↦ ?_
   let e := extChartAt I x
   obtain ⟨K, hK, hclosed, hsub⟩ := exists_mem_nhds_isClosed_subset

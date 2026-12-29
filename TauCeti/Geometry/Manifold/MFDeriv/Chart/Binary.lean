@@ -43,6 +43,7 @@ theorem ContMDiffAt.hasStrictFDerivAt_extChartAt_of_slices
       (m ((extChartAt I x).symm w.1, (extChartAt J y).symm w.2))) L
       (extChartAt I x x, extChartAt J y y) := by
   have hxy : (I.prod J).IsInteriorPoint (x, y) := by
+    -- Express interiority as membership in the interior so that interior_prod applies.
     change (x, y) ∈ (I.prod J).interior (M × N)
     rw [ModelWithCorners.interior_prod]
     exact ⟨hx, hy⟩
