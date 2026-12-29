@@ -20,7 +20,7 @@ Euler-characteristic degree. Its degree is zero exactly when its class is trivia
 curve may be singular and the ground field need not be algebraically closed.
 Properness and the dimension bound give finite-dimensionality of the structure sheaf
 cohomology, so no cohomological hypothesis is required. In nonpositive degree each
-section vanishes everywhere or nowhere.
+section vanishes everywhere or nowhere, and so does the pullback of a section from another scheme.
 
 The zero divisor of a section gives these conclusions by its finite length. This is the
 section-theoretic input to positivity of ample line bundles on proper curves.
@@ -114,6 +114,21 @@ theorem nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos
   exact nonvanishingLocus_eq_bot_or_eq_top_of_isField_of_mk_eq_one
     (isField_of_universallyClosed k (X ↘ Spec (.of k)))
     ((L.eulerDegree_eq_zero_iff_of_ne_zero k s hs).mp he) s
+
+/-- Let `f : X ⟶ Y` be a morphism from a proper integral curve and `M` a line bundle on `Y` whose
+pullback to `X` has nonpositive degree. The inverse image in `X` of the nonvanishing locus of a
+global section of `M` is empty or all of `X`. -/
+theorem preimage_nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_pullback_nonpos
+    {Y : Scheme.{u}} (f : X ⟶ Y) (M : InvertibleSheaf Y)
+    (hd : ((pullback f).obj M).eulerDegree k ≤ 0) (s : Γ(M.obj, ⊤)) :
+    f ⁻¹ᵁ M.obj.nonvanishingLocus s = ⊥ ∨ f ⁻¹ᵁ M.obj.nonvanishingLocus s = ⊤ := by
+  -- This is the argument for one curve in the proof of
+  -- `InvertibleSheaf.nonvanishingLocus_eq_top_of_eulerDegree_pullback_nonpos`.
+  rw [← f.nonvanishingLocus_pullbackSectionsLE_top (M := M.obj) s]
+  -- `pullback_obj_obj` holds by `rfl`. Rewriting the module alone would leave the dependent
+  -- section in the old module, so the definitional equality is used here.
+  exact ((pullback f).obj M).nonvanishingLocus_eq_bot_or_eq_top_of_eulerDegree_nonpos k hd
+    (f.pullbackSectionsLE M.obj ⊤ ⊤ f.preimage_top.ge s)
 
 end
 
