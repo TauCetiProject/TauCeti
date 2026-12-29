@@ -88,11 +88,9 @@ theorem mem_congruenceSubgroup_iff_mapValue_eq_one {I : Ideal R} {x : WithConv (
 identity point `algebraMap k R ∘ ε` modulo `I`. -/
 theorem mem_congruenceSubgroup_iff {I : Ideal R} {x : WithConv (H →ₐ[k] R)} :
     x ∈ congruenceSubgroup k H I ↔ ∀ h, x.ofConv h - algebraMap k R (counit h) ∈ I := by
-  rw [mem_congruenceSubgroup_iff_mapValue_eq_one, AlgHom.mapValue_apply, WithConv.ext_iff,
-    ofConv_toConv, AlgHom.ext_iff]
-  refine forall_congr' fun h ↦ ?_
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.convOne_apply,
-    ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq]
+  rw [mem_congruenceSubgroup_iff_mapValue_eq_one,
+    ← map_one (AlgHom.mapValue (Ideal.Quotient.mkₐ k I)), AlgHom.mapValue_quotientMk_eq_iff]
+  simp only [AlgHom.convOne_apply]
 
 /-- A point `x` lies in the congruence subgroup of level `I` exactly when `x - 1`, computed in the
 convolution algebra of linear maps `H → R`, has values in `I`. -/
