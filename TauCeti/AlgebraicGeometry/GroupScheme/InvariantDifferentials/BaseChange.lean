@@ -226,13 +226,75 @@ theorem invariantDifferentialsBaseChangeIso_pullbackMap
     rw [pullbackCompIsoOfCommSq_hom_app]
     simp only [Category.assoc]
   rw [← Functor.map_comp, hsplit, Functor.map_comp]
-  have hcoh := Scheme.Modules.pullbackCompIsoOfCommSq_baseChange_comp
-    hp hq hf hleft hleft' M
-  simp only [← Category.assoc] at hcoh
-  conv_lhs => simp only [← Category.assoc]
-  rw [hcoh]
-  simp only [Category.assoc]
-  dsimp only [α']
+  -- Cancel the canonical pullback comparisons around the cube using the existing coherence law.
+  -- This is kept inline rather than factored out: the resulting identity is a rearrangement of
+  -- `pullback_map_pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp_hom_app`.
+  let qX := η[G].left
+  let qX' := η[G'].left
+  let qY := η[H].left
+  let qY' := η[H'].left
+  let fG := f.left
+  let fG' := f'.left
+  let CH : CommSq g qY' qY q := ⟨hq.symm⟩
+  let hfSq : CommSq p fG' fG q := ⟨hf⟩
+  let haSq : CommSq qX' g p qX := ⟨hp⟩
+  let Nq := (Scheme.Modules.pullback q).obj M
+  let Mf := (Scheme.Modules.pullback fG).obj M
+  let eQ := pullbackComp qX' fG' ≪≫ pullbackCongr hleft'
+  let eR := pullbackComp qX fG ≪≫ pullbackCongr hleft
+  let Qrhs := eQ.hom.app Nq
+  let QrhsInv := eQ.inv.app Nq
+  let q1 := (Scheme.Modules.pullback qX').map ((pullbackCompIsoOfCommSq hfSq).hom.app M)
+  let CGhom := (pullbackCompIsoOfCommSq CG).hom.app Mf
+  let CGinv := (pullbackCompIsoOfCommSq CG).inv.app Mf
+  let R := (Scheme.Modules.pullback g).map (eR.hom.app M)
+  let CHhom := (pullbackCompIsoOfCommSq CH).hom.app M
+  let P := (Scheme.Modules.pullback g).map (eR.inv.app M)
+  have hQ : Qrhs ≫ QrhsInv = 𝟙 _ := Iso.hom_inv_id_app eQ Nq
+  have hPR : P ≫ R =
+      𝟙 ((Scheme.Modules.pullback g).obj ((Scheme.Modules.pullback (η[H].left)).obj M)) := by
+    rw [show P ≫ R = (Scheme.Modules.pullback g).map (eR.inv.app M ≫ eR.hom.app M) by
+      simp only [P, R, ← Functor.map_comp]]
+    rw [Iso.inv_hom_id_app]
+    simp
+  have hcoher :=
+    Scheme.Modules.pullback_map_pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp_hom_app
+      q hleft' hleft haSq hfSq CH M
+  have hflip : (pullbackCompIsoOfCommSq haSq).hom.app Mf = CGinv := by
+    have hEq : haSq = CG.flip := Subsingleton.elim _ _
+    rw [hEq, ← pullbackCompIsoOfCommSq_inv_app_eq_flip CG]
+  rw [hflip] at hcoher
+  have hcoher' : q1 ≫ Qrhs = CGinv ≫ R ≫ CHhom := by
+    simpa only [q1, Qrhs, CGinv, R, CHhom, eQ, eR, Iso.trans_hom, Iso.symm_hom,
+      NatTrans.comp_app] using hcoher
+  have hCG : CGhom ≫ CGinv =
+      𝟙 ((Scheme.Modules.pullback g).obj
+        ((Scheme.Modules.pullback fG ⋙ Scheme.Modules.pullback qX).obj M)) := by
+    simpa only [CGhom, CGinv, Functor.comp_obj, Mf] using
+      Iso.hom_inv_id_app (pullbackCompIsoOfCommSq CG) Mf
+  have hq1 : q1 = CGinv ≫ R ≫ CHhom ≫ QrhsInv := by
+    calc
+      q1 = (q1 ≫ Qrhs) ≫ QrhsInv := by
+            rw [Category.assoc, hQ]; exact (Category.comp_id q1).symm
+      _ = (CGinv ≫ R ≫ CHhom) ≫ QrhsInv := by rw [hcoher']
+      _ = CGinv ≫ R ≫ CHhom ≫ QrhsInv := by simp only [Category.assoc]
+  have hS : (P ≫ CGhom) ≫ q1 = CHhom ≫ QrhsInv := by
+    rw [hq1]
+    calc
+      (P ≫ CGhom) ≫ (CGinv ≫ R ≫ CHhom ≫ QrhsInv)
+        = (P ≫ (CGhom ≫ CGinv)) ≫ R ≫ CHhom ≫ QrhsInv := by simp only [Category.assoc]
+      _ = (P ≫ 𝟙 _) ≫ R ≫ CHhom ≫ QrhsInv := by rw [hCG]
+      _ = P ≫ R ≫ CHhom ≫ QrhsInv := by rw [Category.comp_id]
+      _ = (P ≫ R) ≫ (CHhom ≫ QrhsInv) := by simp only [Category.assoc]
+      _ = CHhom ≫ QrhsInv := by rw [hPR, Category.id_comp]
+  have goal : ((P ≫ CGhom) ≫ q1) ≫
+      (Scheme.Modules.pullback qX').map ((Scheme.Modules.pullback fG').map θ ≫ α') =
+      (CHhom ≫ QrhsInv) ≫
+        (Scheme.Modules.pullback qX').map ((Scheme.Modules.pullback fG').map θ ≫ α') := by
+    rw [hS]
+  simpa only [qX, qX', qY, qY', fG, fG', P, CGhom, q1, CHhom, QrhsInv, Qrhs, R, CG, CH, hfSq,
+    eQ, eR, Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, NatTrans.comp_app, Functor.map_comp,
+    Mf, Nq, M, Category.assoc] using goal
 
 end
 

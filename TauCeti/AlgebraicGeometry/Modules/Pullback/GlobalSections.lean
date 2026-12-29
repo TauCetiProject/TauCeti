@@ -242,15 +242,20 @@ lemma moduleSpecΓPullbackTildeIso_hom_one_tmul (M : ModuleCat.{u} R) (m : M) :
     (tilde.toTildeΓNatIso (R := R)).app M
   have hcomp : (φ.moduleSpecΓPullbackTildeIso M).hom =
       (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).inv ≫
-        ((ModuleCat.extendScalars (algebraMap R S)).map tildeIso.hom ≫
-          (φ.moduleSpecΓPullbackIso (tilde M)).hom) := rfl
+        ((ModuleCat.extendScalars φ.hom).map tildeIso.hom ≫
+          (φ.moduleSpecΓPullbackIso (tilde M)).hom) := by
+    -- Here `algebraMap R S = φ.hom` by `RingHom.algebraMap_toAlgebra`, so the scalar
+    -- extension functor in `extendScalarsAlgebraMapIso` agrees with `extendScalars φ.hom`.
+    rw [moduleSpecΓPullbackTildeIso]
+    simp only [Iso.trans_hom, Iso.symm_hom]
+    erw [Functor.mapIso_hom]
   have hstep : (φ.moduleSpecΓPullbackTildeIso M).hom ((1 : S) ⊗ₜ[R] m) =
       (φ.moduleSpecΓPullbackIso (tilde M)).hom
         (ModuleCat.ExtendScalars.oneTmul φ.hom
           ((moduleSpecΓFunctor (R := R)).obj (tilde M)) (tildeIso.hom m)) := by
     rw [hcomp, ModuleCat.comp_apply, ModuleCat.comp_apply]
-    rw [ModuleCat.extendScalars_map_extendScalarsAlgebraMapIso_inv_tmul]
-    rw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
+    erw [ModuleCat.extendScalars_map_extendScalarsAlgebraMapIso_inv_tmul]
+    erw [ModuleCat.extendScalarsAlgebraMapIso_inv_tmul]
     rw [ModuleCat.ExtendScalars.oneTmul_apply]
   refine hstep.trans ?_
   rw [ModuleCat.ExtendScalars.oneTmul_apply]

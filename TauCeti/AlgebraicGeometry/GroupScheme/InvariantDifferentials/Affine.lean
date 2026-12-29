@@ -82,7 +82,6 @@ noncomputable def affineColieSectionsIso {R B : Type u} [CommRing R] [CommRing B
 
 /-- On underlying modules, `affineColieSectionsIso` is the chart comparison followed by the
 comparison of the relative differentials of `Spec B` with the Kähler differentials `Ω[B⁄R]`. -/
-@[simp]
 theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
     [Algebra R B] (G : Over (Spec (.of R))) [MonObj G]
     (chart : Spec (.of B) ⟶ G.left) [TauCeti.AlgebraicGeometry.FormallyEtale chart]
@@ -157,14 +156,11 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
             (ModuleCat.of B Ω[B⁄R])).hom
           (1 ⊗ₜ[B] KaehlerDifferential.D R B (x : B))) := by
   let _ : Algebra B R := (ε : B →+* R).toAlgebra
-  rw [affineColie]
-  -- Expose the composite's action on the conormal class through the Kähler differential.
-  change (((CommRingCat.ofHom (ε : B →+* R)).moduleSpecΓPullbackTildeIso
-      (ModuleCat.of B Ω[B⁄R])) ≪≫
-      (affineColieSectionsIso G chart hchart ε hu).symm).toLinearEquiv
-    (ε.kerCotangentEquivTensorKaehler ((RingHom.ker (ε : B →+* R)).toCotangent x)) = _
+  rw [affineColie_eq]
+  erw [LinearEquiv.trans_apply]
   rw [ε.kerCotangentEquivTensorKaehler_toCotangent]
-  rfl
+  conv_lhs => erw [Iso.toLinearEquiv_apply]
+  erw [Iso.trans_hom, Iso.symm_hom, ModuleCat.comp_apply]
 
 end
 

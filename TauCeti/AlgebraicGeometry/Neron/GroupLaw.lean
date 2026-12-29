@@ -129,26 +129,6 @@ theorem eq_toMonObj_of_isMonHom (h : MonObj M.model)
   rw [map_mul_comp_genericIso_hom, ← cancel_epi (LaxMonoidal.μ (Over.pullback j) _ _)]
   simpa using hh.mul_hom
 
-/-- A monoid structure `h` on `M.model` for which the marking factors as a composite of monoid
-homomorphisms has the unit section of the group law. -/
-theorem one_eq_of_isMonHom_comp {B : Over T} [GrpObj B] (N : NeronModel j B)
-    (h : MonObj N.model) {U : Over T} (hU : MonObj U)
-    (f : (Over.pullback j).obj N.model ⟶ U)
-    (hf : @IsMonHom (Over T) _ _ ((Over.pullback j).obj N.model) U
-      (Functor.monObjObj (F := Over.pullback j) N.model) hU f)
-    (g : U ⟶ B) (hg : @IsMonHom (Over T) _ _ U B hU inferInstance g)
-    (hmark : N.genericIso.hom = f ≫ g) :
-    @MonObj.one (Over S) _ _ N.model h =
-      @MonObj.one (Over S) _ _ N.model N.grpObj.toMonObj := by
-  let hsrc : MonObj ((Over.pullback j).obj N.model) :=
-    Functor.monObjObj (F := Over.pullback j) N.model
-  have hcomp : @IsMonHom (Over T) _ _ ((Over.pullback j).obj N.model) B hsrc inferInstance
-      N.genericIso.hom := by
-    rw [hmark]
-    exact @instIsMonHomComp (Over T) _ _ _ _ _ hsrc hU inferInstance f g hf hg
-  have heq : h = N.grpObj.toMonObj := N.eq_toMonObj_of_isMonHom h hcomp
-  exact congrArg (fun o : MonObj N.model => o.one) heq
-
 /-- Existence and uniqueness of the group law: the model carries exactly one group object
 structure for which the marking is a homomorphism (Bosch–Lütkebohmert–Raynaud, *Néron Models*,
 §1.2, Proposition 6). -/
@@ -201,21 +181,34 @@ end NeronModel
 
 variable {S T : Scheme.{u}} {j : T ⟶ S} {A : Over T} [GrpObj A]
 
+/-- The group law on a base change of a Néron model is the base change of its group law. -/
+theorem baseChange_grpObj_toMonObj {T S T' S' : Scheme.{u}} {j : T ⟶ S}
+    {j' : T' ⟶ S'} {g : S' ⟶ S} {g' : T' ⟶ T} {A : Over T} [GrpObj A]
+    (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
+    (NeronModel.baseChange sq M).grpObj.toMonObj =
+      Functor.monObjObj (F := Over.pullback g) M.model := by
+  let N := NeronModel.baseChange sq M
+  let h : MonObj N.model := Functor.monObjObj (F := Over.pullback g) M.model
+  let hU : MonObj ((Over.pullback g').obj ((Over.pullback j).obj M.model)) :=
+    Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj M.model)
+  let hsrc : MonObj ((Over.pullback j').obj N.model) :=
+    Functor.monObjObj (F := Over.pullback j') N.model
+  have hcomp : @IsMonHom (Over T') _ _ ((Over.pullback j').obj N.model)
+      ((Over.pullback g').obj A) hsrc inferInstance N.genericIso.hom := by
+    rw [NeronModel.baseChange_genericIso_hom sq M]
+    exact @instIsMonHomComp (Over T') _ _ _ _ _ hsrc hU inferInstance
+      ((Over.pullbackPullbackIsoOfComm sq.w).hom.app M.model)
+      ((Over.pullback g').map M.genericIso.hom)
+      (Over.isMonHom_pullbackPullbackIsoOfComm_app_hom sq.w M.model) (inferInstance)
+  exact (N.eq_toMonObj_of_isMonHom h hcomp).symm
+
 /-- The unit section of a base change of a Néron model is the base change of its unit section. -/
 theorem one_baseChange_model {T S T' S' : Scheme.{u}} {j : T ⟶ S}
     {j' : T' ⟶ S'} {g : S' ⟶ S} {g' : T' ⟶ T} {A : Over T} [GrpObj A]
     (sq : IsPullback j' g' g j) [Smooth g] (M : NeronModel j A) :
     η[(NeronModel.baseChange sq M).model] = η[(Over.pullback g).obj M.model] := by
-  let N := NeronModel.baseChange sq M
-  let h : MonObj N.model :=
-    Functor.monObjObj (F := Over.pullback g) M.model
-  let hU : MonObj ((Over.pullback g').obj ((Over.pullback j).obj M.model)) :=
-    Functor.monObjObj (F := Over.pullback g') ((Over.pullback j).obj M.model)
-  exact (N.one_eq_of_isMonHom_comp h hU
-    ((Over.pullbackPullbackIsoOfComm sq.w).hom.app M.model)
-    (Over.isMonHom_pullbackPullbackIsoOfComm_app_hom sq.w M.model)
-    ((Over.pullback g').map M.genericIso.hom) (inferInstance)
-    (NeronModel.baseChange_genericIso_hom sq M)).symm
+  exact congrArg (fun o : MonObj (NeronModel.baseChange sq M).model => o.one)
+    (baseChange_grpObj_toMonObj sq M)
 
 /-- The unit section of the base change of a Néron model projects to the base change of its unit
 section. -/

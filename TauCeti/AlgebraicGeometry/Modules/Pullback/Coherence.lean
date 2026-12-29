@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
 
 These formulas describe conjugation by the canonical comparisons for identities,
 composites, pasted squares, cubes of open restrictions over a commutative square,
-squares with a section, and compatible cubes of base-change comparisons.
+and squares with a section.
 -/
 
 public section
@@ -288,80 +288,5 @@ lemma pullback_map_pullbackCompIsoId_inv_app {X Y : Scheme.{u}} (e : X ≅ Y) (M
     pseudofunctor_left_unitality_app]
   simp [pullbackCongr]
 
-/-- The base-change comparisons of pullbacks around a compatible cube agree. For a commutative
-diagram of schemes
-```
-S' --g--> S
-|         |
-qX'       qX          qY' --q--> ...
-v         v
-X' --p--> X --f--> Y  --q--> Y'
-```
-with `qX ≫ f = qY`, `qX' ≫ f' = qY'` and the three squares over `g` and `q`, the two routes from
-`g^* qY^* M` to `qX'^* f'^* q^* M` agree. -/
-theorem pullbackCompIsoOfCommSq_baseChange_comp
-    {S S' X X' Y Y' : Scheme.{u}} {g : S' ⟶ S}
-    {qX : S ⟶ X} {qX' : S' ⟶ X'} {p : X' ⟶ X} (hp : qX' ≫ p = g ≫ qX)
-    {qY : S ⟶ Y} {qY' : S' ⟶ Y'} {q : Y' ⟶ Y} (hq : qY' ≫ q = g ≫ qY)
-    {f : X ⟶ Y} {f' : X' ⟶ Y'} (hf : p ≫ f = f' ≫ q)
-    (hleft : qX ≫ f = qY) (hleft' : qX' ≫ f' = qY') (M : Y.Modules) :
-    (pullback g).map ((pullbackCongr hleft).inv.app M) ≫
-        (pullback g).map ((pullbackComp qX f).inv.app M) ≫
-        (pullbackCompIsoOfCommSq (⟨hp.symm⟩ : CommSq g qX' qX p)).hom.app
-          ((pullback f).obj M) ≫
-        (pullback qX').map ((pullbackCompIsoOfCommSq (⟨hf⟩ : CommSq p f' f q)).hom.app M) =
-      (pullbackCompIsoOfCommSq (⟨hq.symm⟩ : CommSq g qY' qY q)).hom.app M ≫
-        (pullbackCongr hleft').inv.app ((pullback q).obj M) ≫
-        (pullbackComp qX' f').inv.app ((pullback q).obj M) := by
-  let CG : CommSq g qX' qX p := ⟨hp.symm⟩
-  let CH : CommSq g qY' qY q := ⟨hq.symm⟩
-  let Nq := (pullback q).obj M
-  let M1 := (pullbackComp qX' f').hom.app Nq
-  let M2 := (pullbackCongr hleft').hom.app Nq
-  let Ginv := (pullback g).map ((pullbackCongr hleft).inv.app M) ≫
-    (pullback g).map ((pullbackComp qX f).inv.app M)
-  let Gcomp := (pullback g).map
-    ((pullbackComp qX f).hom.app M ≫ (pullbackCongr hleft).hom.app M)
-  let CGhom := (pullbackCompIsoOfCommSq CG).hom.app ((pullback f).obj M)
-  let Smap : (pullback qX').obj ((pullback f ⋙ pullback p).obj M) ⟶
-      (pullback f' ⋙ pullback qX').obj Nq :=
-    (pullback qX').map ((pullbackCompIsoOfCommSq (⟨hf⟩ : CommSq p f' f q)).hom.app M)
-  let CHhom := (pullbackCompIsoOfCommSq CH).hom.app M
-  have hcoh := pullback_map_pullbackCompIsoOfCommSq_hom_app_comp_pullbackComp_hom_app
-    q hleft' hleft (⟨hp⟩ : CommSq qX' g p qX)
-    (⟨hf⟩ : CommSq p f' f q) (⟨hq.symm⟩ : CommSq g qY' qY q) M
-  have hflip : (pullbackCompIsoOfCommSq (⟨hp⟩ : CommSq qX' g p qX)).hom.app
-      ((pullback f).obj M) = (pullbackCompIsoOfCommSq CG).inv.app ((pullback f).obj M) := by
-    have hsq : (⟨hp⟩ : CommSq qX' g p qX) = CG.flip := Subsingleton.elim _ _
-    rw [hsq, ← pullbackCompIsoOfCommSq_inv_app_eq_flip CG ((pullback f).obj M)]
-  rw [hflip] at hcoh
-  have hGcancel : Ginv ≫ Gcomp = 𝟙 _ := by
-    dsimp only [Ginv, Gcomp]
-    rw [← Functor.map_comp, ← Functor.map_comp]
-    have hcomp : ((pullbackCongr hleft).inv.app M ≫ (pullbackComp qX f).inv.app M) ≫
-        ((pullbackComp qX f).hom.app M ≫ (pullbackCongr hleft).hom.app M) =
-        𝟙 ((pullback qY).obj M) := by
-      rw [Category.assoc, Iso.inv_hom_id_app_assoc, Iso.inv_hom_id_app]
-    rw [hcomp]
-    exact (pullback g).map_id _
-  have hmain : (Ginv ≫ CGhom ≫ Smap) ≫ M1 ≫ M2 = CHhom := by
-    have hS : Smap ≫ M1 ≫ M2 =
-        (pullbackCompIsoOfCommSq CG).inv.app ((pullback f).obj M) ≫ Gcomp ≫ CHhom := by
-      simpa only [Smap, M1, M2, CHhom, Gcomp, Nq, CH] using hcoh
-    calc (Ginv ≫ CGhom ≫ Smap) ≫ M1 ≫ M2
-        = Ginv ≫ CGhom ≫ (Smap ≫ M1 ≫ M2) := by simp only [Category.assoc]
-      _ = Ginv ≫ CGhom ≫ ((pullbackCompIsoOfCommSq CG).inv.app
-            ((pullback f).obj M) ≫ Gcomp ≫ CHhom) := by rw [hS]
-      _ = Ginv ≫ Gcomp ≫ CHhom := by
-            dsimp only [CGhom]; simp only [Iso.hom_inv_id_app_assoc]
-      _ = CHhom := by rw [← Category.assoc, hGcancel, Category.id_comp]
-  calc Ginv ≫ CGhom ≫ Smap
-      = (Ginv ≫ CGhom ≫ Smap) ≫ (M1 ≫ M2) ≫
-          ((pullbackCongr hleft').inv.app Nq ≫
-            (pullbackComp qX' f').inv.app Nq) := by simp [M1, M2]
-    _ = CHhom ≫ ((pullbackCongr hleft').inv.app Nq ≫
-            (pullbackComp qX' f').inv.app Nq) := by rw [← Category.assoc, hmain]
-    _ = CHhom ≫ (pullbackCongr hleft').inv.app Nq ≫
-            (pullbackComp qX' f').inv.app Nq := rfl
 
 end AlgebraicGeometry.Scheme.Modules
