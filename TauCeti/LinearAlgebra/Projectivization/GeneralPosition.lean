@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projectivization.Collinear
 public import TauCeti.LinearAlgebra.Projectivization.Independence
 import Mathlib.GroupTheory.CosetCover
+import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.Projectivization.Collinear
 
 /-!
@@ -22,9 +23,9 @@ points are pairwise distinct and that no three of them are collinear
 
 A point `p` extends a tuple in general position exactly when `p` avoids the spans of the points of
 the tuple, taken in numbers less than `d` (`Projectivization.isGeneralPosition_cons_iff`).
-Over an infinite field, finitely many finite families in general position can be extended by one
-common point (`Projectivization.exists_forall_isGeneralPosition_cons`), since `V` is not the union
-of finitely many proper subspaces.
+If `K` is infinite and `V` is nonzero, finitely many `n`-tuples in general position can be extended
+by one common point (`Projectivization.exists_forall_isGeneralPosition_cons`), since `V` is not the
+union of finitely many proper subspaces.
 
 The analogous notion for vectors instead of points is `TauCeti.generalPositionSystem`.
 
@@ -153,7 +154,7 @@ theorem isGeneralPosition_cons_iff {n : ℕ} {p : ℙ K V} {x : Fin n → ℙ K 
       LinearIndepOn K (fun i ↦ (x i).rep) (t : Set (Fin n)) := by
     have hy : (fun i ↦ (x i).rep) = (fun i ↦ (y i).rep) ∘ Fin.succ := by ext; simp [y]
     rw [hy]
-    exact ⟨fun h ↦ h.comp_of_image (Fin.succ_injective n).injOn, fun h ↦ h.image_of_comp⟩
+    exact TauCeti.linearIndepOn_image_iff _ (Fin.succ_injective n).injOn
   have hp (t : Finset (Fin n)) :
       LinearIndepOn K (fun i ↦ (y i).rep) (insert 0 (Fin.succ '' (t : Set _))) ↔
         LinearIndepOn K (fun i ↦ (x i).rep) (t : Set (Fin n)) ∧
@@ -212,8 +213,6 @@ theorem exists_forall_isGeneralPosition_cons [Infinite K] [Nontrivial V] {n : �
   have hv0 : v ≠ 0 := fun h0 ↦ hv none (h0 ▸ zero_mem _)
   refine ⟨mk K v hv0, fun x hxS ↦ isGeneralPosition_cons_iff.2
     ⟨hx x hxS, fun s hs hmem ↦ hv (some ⟨⟨x, hxS⟩, s, hs⟩) ?_⟩⟩
-  obtain ⟨a, ha⟩ := exists_smul_eq_mk_rep K v hv0
-  rw [← ha] at hmem
-  exact (Submodule.smul_mem_iff_of_isUnit _ a.isUnit).1 hmem
+  exact (mk_mem_projectivization_iff _ hv0).1 ((mem_projectivization_iff_rep_mem _ _).2 hmem)
 
 end Projectivization

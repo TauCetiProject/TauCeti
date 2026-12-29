@@ -25,10 +25,10 @@ the rotations `t (x₀, …, xₙ) = (xₙ, x₀, …, xₙ₋₁)`, form a prec
 since repeating an entry of an injective word does not give an injective word. Its Hochschild
 complex `(S, b)` is a subcomplex of the complex of ordered configurations of `X`.
 
-If finitely many words of `S` of the same length can always be extended by a common first letter
-(`TauCeti.ConfigurationSystem.HasCommonExtensions`), then prepending this letter contracts every
-given cycle, both for the alternating sum `b` of all the faces and for the alternating sum `b'` of
-all the faces but the last. Therefore
+If the empty word belongs to `S`, and finitely many words of `S` of the same length can always be
+extended by a common first letter (`TauCeti.ConfigurationSystem.HasCommonExtensions`), then
+prepending this letter contracts every given cycle, both for the alternating sum `b` of all the
+faces and for the alternating sum `b'` of all the faces but the last. Therefore
 
 * `(S, b')` is acyclic (`TauCeti.ConfigurationSystem.acyclic_barComplex`),
 * `(S, b)` is a resolution of the trivial representation `k`
@@ -135,15 +135,21 @@ theorem reindexHom_comp (e : Fin m ↪ Fin n) (f : Fin l ↪ Fin m) :
     have h : S.reindex f (S.reindex e x) = S.reindex (f.trans e) x := by ext; simp
     simp [h]
 
-variable (n) in
+/-- The trivial permutation of the entries. -/
+private theorem of_reindexHom_one :
+    End.of (S.reindexHom k (1 : Equiv.Perm (Fin n)).toEmbedding) = 1 :=
+  End.ext <| by
+    rw [End.one_asHom, Equiv.Perm.one_def, Equiv.refl_toEmbedding, reindexHom_refl]
+
 /-- Iterating a permutation of the entries. -/
 private theorem of_reindexHom_pow (σ : Equiv.Perm (Fin n)) (j : ℕ) :
     End.of (S.reindexHom k σ.toEmbedding) ^ j = .of (S.reindexHom k (σ ^ j).toEmbedding) := by
   induction j with
-  | zero => exact congrArg End.of (S.reindexHom_refl k).symm
+  | zero => rw [pow_zero, pow_zero, of_reindexHom_one]
   | succ j ih =>
-    rw [pow_succ, ih, pow_succ' σ]
-    exact congrArg End.of (S.reindexHom_comp k _ _)
+    refine End.ext ?_
+    rw [pow_succ, ih, End.mul_asHom, reindexHom_comp, pow_succ' σ, Equiv.Perm.mul_def,
+      Equiv.trans_toEmbedding]
 
 /-- **The precyclic object of a system of configurations.** Its term in degree `n` is the
 permutation representation on the words of length `n + 1`, its faces delete an entry, and its cyclic
@@ -162,8 +168,8 @@ def precyclic (S : ConfigurationSystem G X) : PrecyclicObject (Rep k G) where
     rw [Fin.succAbove_succ_of_le _ _ hij, Fin.predAbove_succ_of_le _ _ hij] at h
     simp [h]
   t_pow n := by
-    rw [of_reindexHom_pow, ← Equiv.Perm.inv_def, inv_pow, Fin.finRotate_pow_self, inv_one]
-    exact congrArg End.of (S.reindexHom_refl k)
+    rw [of_reindexHom_pow, ← Equiv.Perm.inv_def, inv_pow, Fin.finRotate_pow_self, inv_one,
+      of_reindexHom_one]
   t_comp_δ_zero n := by
     rw [reindexHom_comp]
     congr 1
@@ -184,6 +190,14 @@ theorem precyclic_δ (i : Fin (n + 2)) :
 theorem precyclic_t_asHom (n : ℕ) :
     ((S.precyclic k).t n).asHom = S.reindexHom k (finRotate (n + 1)).symm.toEmbedding := rfl
 
+/-- The powers of the cyclic operator permute the entries of the words by the powers of the
+rotation. -/
+@[simp]
+theorem precyclic_t_pow_asHom (n j : ℕ) :
+    ((S.precyclic k).t n ^ j).asHom =
+      S.reindexHom k ((finRotate (n + 1)).symm ^ j).toEmbedding :=
+  congrArg End.asHom (of_reindexHom_pow k _ j)
+
 /-- The rotation of a word: its entry at `i + 1` is the entry of the word at `i`, and its entry at
 `0` is the last entry of the word. -/
 theorem coe_reindex_finRotate_symm (x : S.carrier (n + 1)) :
@@ -192,6 +206,59 @@ theorem coe_reindex_finRotate_symm (x : S.carrier (n + 1)) :
   funext i
   cases i using Fin.cases <;>
     simp [Fin.finRotate_symm_succ, Fin.finRotate_symm_zero, -finRotate_symm_apply]
+
+/-! ### The operators on words -/
+
+section Operators
+
+variable {k}
+
+/-- The bar boundary of a chain is the alternating sum of all its faces but the last. -/
+theorem barBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) :
+    ((S.precyclic k).barBoundary n).hom c =
+      ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
+        (S.reindexHom k (Fin.succAboveEmb i.castSucc)).hom c := by
+  simp [PrecyclicObject.barBoundary_def, Rep.sum_hom, Rep.zsmul_hom,
+    Representation.IntertwiningMap.sum_apply]
+
+/-- The bar boundary of a word is the alternating sum of all its faces but the last. -/
+@[simp]
+theorem barBoundary_single (x : S.carrier (n + 2)) (r : k) :
+    ((S.precyclic k).barBoundary n).hom (single x r) =
+      ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
+        single (S.reindex (Fin.succAboveEmb i.castSucc) x) r := by
+  simp only [barBoundary_hom_apply, reindexHom_single]
+
+/-- The Hochschild boundary of a chain is the alternating sum of all its faces. -/
+theorem hochschildBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) :
+    ((S.precyclic k).hochschildBoundary n).hom c =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (S.reindexHom k (Fin.succAboveEmb i)).hom c := by
+  simp [PrecyclicObject.hochschildBoundary_def, Rep.sum_hom, Rep.zsmul_hom,
+    Representation.IntertwiningMap.sum_apply]
+
+/-- The Hochschild boundary of a word is the alternating sum of all its faces. -/
+@[simp]
+theorem hochschildBoundary_single (x : S.carrier (n + 2)) (r : k) :
+    ((S.precyclic k).hochschildBoundary n).hom (single x r) =
+      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • single (S.reindex (Fin.succAboveEmb i) x) r := by
+  simp only [hochschildBoundary_hom_apply, reindexHom_single]
+
+/-- The cyclic norm of a word is the signed sum of all its rotations. -/
+@[simp]
+theorem cyclicNorm_single (x : S.carrier (n + 1)) (r : k) :
+    ((S.precyclic k).cyclicNorm n).asHom.hom (single x r) =
+      ∑ j ∈ Finset.range (n + 1), ((-1 : ℤ) ^ n) ^ j •
+        single (S.reindex ((finRotate (n + 1)).symm ^ j).toEmbedding x) r := by
+  have hT (j : ℕ) : (S.precyclic k).cyclicOperator n ^ j =
+      ((-1 : ℤ) ^ n) ^ j • (S.precyclic k).t n ^ j := by
+    rw [← smul_pow]
+    exact congrArg (· ^ j) (End.ext (by rw [PrecyclicObject.cyclicOperator_asHom, End.smul_asHom]))
+  simp only [PrecyclicObject.cyclicNorm_def, hT, End.sum_asHom, End.smul_asHom,
+    precyclic_t_pow_asHom, Rep.sum_hom, Rep.zsmul_hom, Representation.IntertwiningMap.sum_apply,
+    Representation.IntertwiningMap.coe_zsmul, Pi.smul_apply]
+  exact Finset.sum_congr rfl fun j _ ↦ congrArg _ (reindexHom_single _ x r)
+
+end Operators
 
 /-! ### The inclusion in the complex of ordered configurations -/
 
@@ -384,21 +451,6 @@ private theorem exists_mem_supported_canPrepend [S.HasCommonExtensions]
     (c : MonoidAlgebra k (S.carrier n)) : ∃ a, c ∈ supported k k {x | CanPrepend a x} := by
   obtain ⟨a, ha⟩ := HasCommonExtensions.exists_forall_cons_mem c.coeff.support
   exact ⟨a, mem_supported.2 fun x hx ↦ ha x hx⟩
-
-/-- The bar boundary of a chain is the alternating sum of all its faces but the last. -/
-private theorem barBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) :
-    ((S.precyclic k).barBoundary n).hom c =
-      ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) •
-        (S.reindexHom k (Fin.succAboveEmb i.castSucc)).hom c := by
-  simp [PrecyclicObject.barBoundary_def, Rep.sum_hom, Rep.zsmul_hom,
-    Representation.IntertwiningMap.sum_apply]
-
-/-- The Hochschild boundary of a chain is the alternating sum of all its faces. -/
-private theorem hochschildBoundary_hom_apply (c : MonoidAlgebra k (S.carrier (n + 2))) :
-    ((S.precyclic k).hochschildBoundary n).hom c =
-      ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • (S.reindexHom k (Fin.succAboveEmb i)).hom c := by
-  simp [PrecyclicObject.hochschildBoundary_def, Rep.sum_hom, Rep.zsmul_hom,
-    Representation.IntertwiningMap.sum_apply]
 
 /-- For the alternating sum of all the faces but the last, the cone contracts cycles. -/
 private theorem barBoundary_cone {a : X} {c : MonoidAlgebra k (S.carrier (n + 2))}

@@ -354,13 +354,14 @@ private lemma exists_comp_normConeInBar_eq {n : ℕ} {A : C} (z : A ⟶ X.normCo
     -- `z = (y, u)`, and the map to the Hochschild complex sends `z` to `u`, up to sign
     obtain ⟨y, u, rfl⟩ : ∃ (y : A ⟶ X.obj (n + 1 + 1)) (u : A ⟶ X.obj (n + 1)),
         z = y ≫ X.normConeInBar (n + 1) + u ≫ X.normConeInHochschild n := by
-      refine ⟨z ≫ (X.normConeXSuccIso n).hom ≫ biprod.fst,
-        z ≫ (X.normConeXSuccIso n).hom ≫ biprod.snd, ?_⟩
-      have h := biprod.total (X := X.obj (n + 1 + 1)) (Y := X.obj (n + 1)) =≫
-        (X.normConeXSuccIso n).inv
-      simp only [Preadditive.add_comp, Category.assoc, inl_normConeXSuccIso_inv,
-        inr_normConeXSuccIso_inv, Category.id_comp] at h
-      simp only [Category.assoc, ← Preadditive.comp_add, h, Iso.hom_inv_id, Category.comp_id]
+      -- the norm cone and its inclusions are those of the mapping cone of `-N` by definition
+      obtain ⟨p, q, h⟩ : ∃ (p : X.normCone.X (n + 1) ⟶ X.obj (n + 1 + 1))
+          (q : X.normCone.X (n + 1) ⟶ X.obj (n + 1)),
+          p ≫ X.normConeInBar (n + 1) + q ≫ X.normConeInHochschild n = 𝟙 _ :=
+        ⟨_, _, (add_comm _ _).trans <| fstX_inlX_add_sndX_inrX
+          (-(ChainComplex.truncate.map X.cyclicNormHom)) (n + 1) n rfl⟩
+      refine ⟨z ≫ p, z ≫ q, ?_⟩
+      rw [Category.assoc, Category.assoc, ← Preadditive.comp_add, h, Category.comp_id]
     have hu : u = 0 := by
       rcases neg_one_pow_eq_or ℤ (n + 1) with h | h <;> simpa [h] using hz
     refine ⟨y, by simp [hu], ?_⟩
