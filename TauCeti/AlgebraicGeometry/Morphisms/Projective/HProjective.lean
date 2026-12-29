@@ -54,7 +54,11 @@ the spectrum of a ring the two notions agree.
   H-projective over `Spec R` exactly when it is projective over `R`.
 * `TauCeti.AlgebraicGeometry.isHProjective_iff_isHQuasiProjective_and_universallyClosed`: the
   H-projective morphisms are the universally closed H-quasi-projective ones.
-* H-quasi-projective morphisms are quasi-compact, separated and locally of finite type.
+* `TauCeti.AlgebraicGeometry.isHQuasiProjective_iff_exists_fin` and
+  `TauCeti.AlgebraicGeometry.isHQuasiProjective_iff_exists_isImmersion_pullbackLift`: the same two
+  forms of H-quasi-projectivity, with quasi-compact immersions.
+* H-quasi-projective morphisms are stable under base change and composition (a multiplicative
+  morphism property), and are quasi-compact, separated and locally of finite type.
 
 ## References
 
@@ -101,6 +105,61 @@ class IsHQuasiProjective (f : X ⟶ S) : Prop where
       (specULiftZIsTerminal.from S)),
     IsImmersion i ∧ QuasiCompact i ∧ i ≫ pullback.snd _ _ = f
 
+/-- `ℙ^σ_S` is a closed subscheme of `ℙⁿ_S` over `S` for some `n ≥ 0`: for `σ` empty it is empty,
+and otherwise renaming the coordinates identifies it with `ℙⁿ_S` for `n + 1` the cardinality of
+`σ`. -/
+private theorem exists_isClosedImmersion_fin (σ : Type u) [Finite σ] (S : Scheme.{u}) :
+    ∃ (n : ℕ) (φ : pullback (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
+        (specULiftZIsTerminal.from S) ⟶ pullback
+        (Proj.toSpecCoeff (homogeneousSubmodule (ULift.{u} (Fin (n + 1))) (ULift.{u} ℤ)))
+        (specULiftZIsTerminal.from S)),
+      IsClosedImmersion φ ∧ φ ≫ pullback.snd _ _ = pullback.snd _ _ := by
+  cases isEmpty_or_nonempty σ
+  · -- Projective space on no coordinates is `Proj (Sym 0)`, which is empty, so `ℙ^σ_S` is empty.
+    let b : Module.Basis σ (ULift.{u} ℤ) (σ →₀ ULift.{u} ℤ) := Finsupp.basisSingleOne
+    have : IsEmpty (pullback (C := Scheme.{u}) (Proj.toSpecCoeff (homogeneousSubmodule σ _))
+        (specULiftZIsTerminal.from S)) :=
+      ⟨fun x ↦ isEmptyElim ((pullback.fst _ _ ≫ b.projSymmetricAlgebraIsoPolynomial.inv) x)⟩
+    have : Unique (ULift.{u} (Fin (0 + 1))) := inferInstanceAs (Unique (ULift (Fin 1)))
+    exact ⟨0, pullback.snd _ _ ≫ inv (pullback.snd _ _), inferInstance, by simp⟩
+  · have : Fintype σ := Fintype.ofFinite σ
+    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := σ))
+    -- Renaming the coordinates gives an isomorphism `ℙ^σ_S ≅ ℙⁿ_S` over `S`.
+    let E := Proj.polynomialIsoOfEquiv (ULift.{u} ℤ)
+      ((Fintype.equivFin σ).trans ((finCongr hn).trans Equiv.ulift.symm))
+    exact ⟨n, pullback.map _ _ _ _ E.hom (𝟙 S) (𝟙 _) (by simp [E]) (by simp), inferInstance,
+      by simp⟩
+
+/-- **The Segre step.** For finite `σ` and `τ`, projective space `ℙ^σ` over `ℙ^τ_S` is a closed
+subscheme of some `ℙ^ρ_S` over `S`: it is the product of `ℙ^σ_S` and `ℙ^τ_S` over `S`, which embeds
+into a projective space over `S` by the Segre embedding. -/
+private theorem exists_isClosedImmersion_pullback_pullback (σ τ : Type u) [Finite σ] [Finite τ]
+    (S : Scheme.{u}) :
+    ∃ (ρ : Type u) (_ : Finite ρ)
+      (E : pullback (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
+          (specULiftZIsTerminal.from (pullback
+            (Proj.toSpecCoeff (homogeneousSubmodule τ (ULift.{u} ℤ)))
+            (specULiftZIsTerminal.from S))) ⟶
+        pullback (Proj.toSpecCoeff (homogeneousSubmodule ρ (ULift.{u} ℤ)))
+          (specULiftZIsTerminal.from S)),
+      IsClosedImmersion E ∧ E ≫ pullback.snd _ _ = pullback.snd _ _ ≫ pullback.snd _ _ := by
+  let π (ρ : Type u) := Proj.toSpecCoeff (homogeneousSubmodule ρ (ULift.{u} ℤ))
+  let P (ρ : Type u) : Over S := (Over.pullback (specULiftZIsTerminal.from S)).obj
+    (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule ρ (ULift.{u} ℤ))))
+  obtain ⟨ρ, _, E, hE⟩ := exists_isClosedImmersion_pullback_finite_product
+    (fun k : WalkingPair ↦ WalkingPair.casesOn k (P σ) (P τ)) <| by
+      rintro (_ | _)
+      exacts [⟨σ, inferInstance, 𝟙 _, inferInstanceAs (IsClosedImmersion (𝟙 _))⟩,
+        ⟨τ, inferInstance, 𝟙 _, inferInstanceAs (IsClosedImmersion (𝟙 _))⟩]
+  let e := (isPullback_mapSnd_snd (P τ).hom _ (specULiftZIsTerminal.comp_from _)
+    (π σ)).isoPullback ≪≫ (Over.prodLeftIsoPullback (P σ) (P τ)).symm
+  have hE' : E.left ≫ pullback.snd (Proj.toSpecCoeff (homogeneousSubmodule ρ (ULift.{u} ℤ)))
+      (specULiftZIsTerminal.from S) = (prod.fst : P σ ⨯ P τ ⟶ P σ).left ≫
+      pullback.snd (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
+        (specULiftZIsTerminal.from S) :=
+    (Over.w E).trans (Over.w prod.fst).symm
+  exact ⟨ρ, inferInstance, e.hom ≫ E.left, inferInstance, by simp [e, hE', P, π]⟩
+
 /-! ### H-projective morphisms -/
 
 section IsHProjective
@@ -128,20 +187,8 @@ theorem isHProjective_iff_exists_fin (f : X ⟶ S) :
         (specULiftZIsTerminal.from S)),
       IsClosedImmersion i ∧ i ≫ pullback.snd _ _ = f := by
   refine ⟨fun ⟨σ, _, i, hi, hf⟩ ↦ ?_, fun ⟨n, i, hi, hf⟩ ↦ ⟨_, inferInstance, i, hi, hf⟩⟩
-  cases isEmpty_or_nonempty σ
-  · -- Projective space on no coordinates is `Proj (Sym 0)`, which is empty, so `X` is empty.
-    let b : Module.Basis σ (ULift.{u} ℤ) (σ →₀ ULift.{u} ℤ) := Finsupp.basisSingleOne
-    have : IsEmpty X := ⟨fun x ↦ isEmptyElim
-      ((i ≫ pullback.fst _ _ ≫ b.projSymmetricAlgebraIsoPolynomial.inv) x)⟩
-    have : Unique (ULift.{u} (Fin (0 + 1))) := inferInstanceAs (Unique (ULift (Fin 1)))
-    exact ⟨0, f ≫ inv (pullback.snd _ _), inferInstance, by simp⟩
-  · have : Fintype σ := Fintype.ofFinite σ
-    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := σ))
-    -- Renaming the coordinates gives an isomorphism `ℙ^σ_S ≅ ℙⁿ_S` over `S`.
-    let E := Proj.polynomialIsoOfEquiv (ULift.{u} ℤ)
-      ((Fintype.equivFin σ).trans ((finCongr hn).trans Equiv.ulift.symm))
-    exact ⟨n, i ≫ pullback.map _ _ _ _ E.hom (𝟙 S) (𝟙 _) (by simp [E]) (by simp),
-      inferInstance, by simp [hf]⟩
+  obtain ⟨n, φ, _, hφ⟩ := exists_isClosedImmersion_fin σ S
+  exact ⟨n, i ≫ φ, inferInstance, by simp [hφ, hf]⟩
 
 namespace IsHProjective
 
@@ -168,28 +215,13 @@ instance comp (f : X ⟶ Y) (g : Y ⟶ S) [IsHProjective f] [IsHProjective g] :
     IsHProjective (f ≫ g) := by
   obtain ⟨σ, _, i, hi, rfl⟩ := IsHProjective.exists_isClosedImmersion (f := f)
   obtain ⟨τ, _, j, hj, rfl⟩ := IsHProjective.exists_isClosedImmersion (f := g)
-  -- `X ⊆ ℙ^σ_Y ⊆ ℙ^σ_{ℙ^τ_S}`, where `ℙ^σ_{ℙ^τ_S}` is the product of `ℙ^σ_S` and `ℙ^τ_S` over `S`,
-  -- which embeds into some `ℙ^ρ_S` by the Segre embedding.
-  let π (ρ : Type u) := Proj.toSpecCoeff (homogeneousSubmodule ρ (ULift.{u} ℤ))
-  -- The base change `ℙ^σ_Y ⟶ ℙ^σ_{ℙ^τ_S}` of the closed immersion `j`.
+  -- `X ⊆ ℙ^σ_Y ⊆ ℙ^σ_{ℙ^τ_S}`, which is a closed subscheme of some `ℙ^ρ_S` by the Segre step.
   have := MorphismProperty.of_isPullback (P := @IsClosedImmersion)
-    (isPullback_mapSnd_snd j _ (specULiftZIsTerminal.comp_from j) (π σ)).flip hj
-  let P (ρ : Type u) : Over S := (Over.pullback (specULiftZIsTerminal.from S)).obj
-    (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule ρ (ULift.{u} ℤ))))
-  obtain ⟨ρ, _, E, hE⟩ := exists_isClosedImmersion_pullback_finite_product
-    (fun k : WalkingPair ↦ WalkingPair.casesOn k (P σ) (P τ)) <| by
-      rintro (_ | _)
-      exacts [⟨σ, inferInstance, 𝟙 _, inferInstanceAs (IsClosedImmersion (𝟙 _))⟩,
-        ⟨τ, inferInstance, 𝟙 _, inferInstanceAs (IsClosedImmersion (𝟙 _))⟩]
-  let e := (isPullback_mapSnd_snd (P τ).hom _ (specULiftZIsTerminal.comp_from _)
-    (π σ)).isoPullback ≪≫ (Over.prodLeftIsoPullback (P σ) (P τ)).symm
-  have hE' : E.left ≫ pullback.snd (Proj.toSpecCoeff (homogeneousSubmodule ρ (ULift.{u} ℤ)))
-      (specULiftZIsTerminal.from S) = (prod.fst : P σ ⨯ P τ ⟶ P σ).left ≫
-      pullback.snd (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
-        (specULiftZIsTerminal.from S) :=
-    (Over.w E).trans (Over.w prod.fst).symm
-  exact ⟨ρ, inferInstance, i ≫ pullback.mapSnd (π σ) _ _ j (specULiftZIsTerminal.comp_from j) ≫
-    e.hom ≫ E.left, inferInstance, by simp [e, hE', P, π]⟩
+    (isPullback_mapSnd_snd j _ (specULiftZIsTerminal.comp_from j)
+      (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))).flip hj
+  obtain ⟨ρ, _, E, _, hE⟩ := exists_isClosedImmersion_pullback_pullback σ τ S
+  exact ⟨ρ, inferInstance, i ≫ pullback.mapSnd _ _ _ j (specULiftZIsTerminal.comp_from j) ≫ E,
+    inferInstance, by simp [hE]⟩
 
 /-- The base change `X ×_S Y ⟶ Y` of an H-projective morphism `X ⟶ S` is H-projective. -/
 instance pullback_snd (f : X ⟶ S) (g : Y ⟶ S) [IsHProjective f] :
@@ -238,6 +270,43 @@ end IsHProjective
 
 /-! ### H-quasi-projective morphisms -/
 
+section IsHQuasiProjective
+
+/-- **H-quasi-projectivity through an immersion into `Proj ℤ[σ] ×_ℤ S`.** A morphism `f : X ⟶ S` is
+H-quasi-projective exactly when, for some finite set `σ` of coordinates and some
+`g : X ⟶ Proj ℤ[σ]`, the morphism `(g, f) : X ⟶ Proj ℤ[σ] ×_ℤ S` is a quasi-compact immersion. -/
+theorem isHQuasiProjective_iff_exists_isImmersion_pullbackLift (f : X ⟶ S) :
+    IsHQuasiProjective f ↔ ∃ (σ : Type u) (_ : Finite σ)
+      (g : X ⟶ Proj (homogeneousSubmodule σ (ULift.{u} ℤ))),
+      IsImmersion (pullback.lift (f := Proj.toSpecCoeff (homogeneousSubmodule σ _))
+          (g := specULiftZIsTerminal.from S) g f (specULiftZIsTerminal.hom_ext _ _)) ∧
+        QuasiCompact (pullback.lift (f := Proj.toSpecCoeff (homogeneousSubmodule σ _))
+          (g := specULiftZIsTerminal.from S) g f (specULiftZIsTerminal.hom_ext _ _)) := by
+  refine ⟨fun ⟨σ, hσ, i, hi, hi', hf⟩ ↦ ⟨σ, hσ, i ≫ pullback.fst _ _, ?_⟩,
+    fun ⟨σ, hσ, g, hg, hg'⟩ ↦ ⟨σ, hσ, _, hg, hg', pullback.lift_snd _ _ _⟩⟩
+  have h : pullback.lift (f := Proj.toSpecCoeff (homogeneousSubmodule σ _))
+      (g := specULiftZIsTerminal.from S) (i ≫ pullback.fst _ _) f
+      (specULiftZIsTerminal.hom_ext _ _) = i :=
+    pullback.hom_ext (by simp) (by simp [hf])
+  rw [h]
+  exact ⟨hi, hi'⟩
+
+/-- **H-quasi-projectivity through `ℙⁿ_S`.** A morphism `f : X ⟶ S` is H-quasi-projective exactly
+when for some `n ≥ 0` it is the composite of a quasi-compact immersion into
+`ℙⁿ_S = Proj ℤ[x₀, …, xₙ] ×_ℤ S` and the projection to `S`. -/
+theorem isHQuasiProjective_iff_exists_fin (f : X ⟶ S) :
+    IsHQuasiProjective f ↔ ∃ (n : ℕ)
+      (i : X ⟶ pullback
+        (Proj.toSpecCoeff (homogeneousSubmodule (ULift.{u} (Fin (n + 1))) (ULift.{u} ℤ)))
+        (specULiftZIsTerminal.from S)),
+      IsImmersion i ∧ QuasiCompact i ∧ i ≫ pullback.snd _ _ = f := by
+  refine ⟨fun ⟨σ, _, i, _, _, hf⟩ ↦ ?_,
+    fun ⟨n, i, hi, hi', hf⟩ ↦ ⟨_, inferInstance, i, hi, hi', hf⟩⟩
+  obtain ⟨n, φ, _, hφ⟩ := exists_isClosedImmersion_fin σ S
+  exact ⟨n, i ≫ φ, inferInstance, inferInstance, by simp [hφ, hf]⟩
+
+end IsHQuasiProjective
+
 namespace IsHQuasiProjective
 
 /-- H-projective morphisms are H-quasi-projective. -/
@@ -273,6 +342,25 @@ instance : MorphismProperty.IsStableUnderBaseChange @IsHQuasiProjective.{u} wher
       (specULiftZIsTerminal.comp_from f) (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
     exact ⟨σ, hσ, _, MorphismProperty.of_isPullback (h.of_bot' t) hi,
       MorphismProperty.of_isPullback (h.of_bot' t) hi', t.lift_snd _ _ _⟩
+
+/-- **H-quasi-projective morphisms are stable under composition.** -/
+instance comp (f : X ⟶ Y) (g : Y ⟶ S) [IsHQuasiProjective f] [IsHQuasiProjective g] :
+    IsHQuasiProjective (f ≫ g) := by
+  obtain ⟨σ, _, i, _, _, rfl⟩ := IsHQuasiProjective.exists_isImmersion (f := f)
+  obtain ⟨τ, _, j, hj, hj', rfl⟩ := IsHQuasiProjective.exists_isImmersion (f := g)
+  -- `X ⊆ ℙ^σ_Y ⊆ ℙ^σ_{ℙ^τ_S}`, which is a closed subscheme of some `ℙ^ρ_S` by the Segre step.
+  have t := (isPullback_mapSnd_snd j _ (specULiftZIsTerminal.comp_from j)
+    (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))).flip
+  have := MorphismProperty.of_isPullback (P := @IsImmersion) t hj
+  have := MorphismProperty.of_isPullback (P := @QuasiCompact) t hj'
+  obtain ⟨ρ, _, E, _, hE⟩ := exists_isClosedImmersion_pullback_pullback σ τ S
+  exact ⟨ρ, inferInstance, i ≫ pullback.mapSnd _ _ _ j (specULiftZIsTerminal.comp_from j) ≫ E,
+    inferInstance, inferInstance, by simp [hE]⟩
+
+/-- H-quasi-projective morphisms form a multiplicative morphism property. -/
+instance : MorphismProperty.IsMultiplicative @IsHQuasiProjective.{u} where
+  id_mem _ := inferInstance
+  comp_mem f g _ _ := comp f g
 
 /-- The base change `X ×_S Y ⟶ Y` of an H-quasi-projective morphism `X ⟶ S` is
 H-quasi-projective. -/
