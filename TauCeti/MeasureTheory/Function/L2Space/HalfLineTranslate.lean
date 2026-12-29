@@ -115,8 +115,9 @@ theorem _root_.MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_self
     ← zero_add t, ← integral_comp_add_right_Ioi (fun x ↦ f x * g x), zero_add]
   simp only [RCLike.inner_apply, conj_trivial, mul_comm]
 
-/-- If `|f x| ≤ C e^{-ax}` for almost every `x > t`, then the translate of `f` by `t` has at most
-the norm `C e^{-at} / √(2a)` of the translate of the bound. No regularity of `f` is needed. -/
+/-- If `|f x| ≤ C e^{-ax}` for almost every `x > t`, where `0 < a`, then the translate of `f` by `t`
+has norm at most `C e^{-at} / √(2a)`, the norm of the translate of the bound. No regularity of `f`
+is needed. -/
 theorem norm_tailTranslate_le_of_norm_le_mul_exp {C a : ℝ} (ha : 0 < a)
     (h : ∀ᵐ x ∂volume.restrict (Ioi t), ‖f x‖ ≤ C * Real.exp (-(a * x))) :
     ‖tailTranslate f t‖ ≤ C / √(2 * a) * Real.exp (-(a * t)) := by
@@ -276,8 +277,8 @@ theorem hasDerivAt_tailTranslate (hf : SuperexponentialDecay f) (hf' : Superexpo
   exact inv_mul_le_of_le_mul₀ (norm_nonneg _) ((norm_nonneg _).trans (hle' t (sub_one_lt t).le))
     (hmv.trans_eq (mul_comm _ _))
 
-/-- The integral of the curve `t ↦ f(· + t)` over `(s, ∞)` is the translate by `s` of the tail
-integral `x ↦ ∫ₓ^∞ f`. -/
+/-- For a superexponentially decaying `f`, the integral of the curve `t ↦ f(· + t)` over `(s, ∞)` is
+the translate by `s` of the tail integral `x ↦ ∫ₓ^∞ f`. -/
 theorem integral_Ioi_tailTranslate (hf : SuperexponentialDecay f) (s : ℝ) : ∫ t in Ioi s,
     TauCeti.tailTranslate f t = TauCeti.tailTranslate (fun x ↦ ∫ y in Ioi x, f y) s := by
   have hd (x : ℝ) : HasDerivAt (fun x ↦ ∫ y in Ioi x, f y) (-1 * f x) x := by

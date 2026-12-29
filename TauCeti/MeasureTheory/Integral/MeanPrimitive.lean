@@ -112,7 +112,7 @@ theorem continuous_meanPrimitive (hf : Integrable f) : Continuous (meanPrimitive
     exact (((continuous_of_discreteTopology (f := fun s : SignType ↦ (s : ℝ))).continuousAt.comp
       h).div_const 2).mul_const _
 
-/-- The half-sign kernel on a set `B`, for a measure without atoms:
+/-- The half-sign kernel on a set `B`, for a measure `μ` without atoms and `f` integrable on `B`:
 `∫_B ½ sign(x - y) f(y) dμ(y) = ∫_{B ∩ (-∞, x]} f dμ - ½ ∫_B f dμ`. -/
 theorem _root_.MeasureTheory.IntegrableOn.setIntegral_sign_sub_div_two_mul {μ : Measure ℝ}
     [NullSingletonClass μ] {B : Set ℝ} (hf : IntegrableOn f B μ) (x : ℝ) : ∫ y in B, (SignType.sign
@@ -129,14 +129,14 @@ theorem _root_.MeasureTheory.IntegrableOn.setIntegral_sign_sub_div_two_mul {μ :
     (Integrable.div_const hf 2), integral_indicator measurableSet_Iic,
     Measure.restrict_restrict measurableSet_Iic, integral_div]
 
-/-- The mean primitive is the primitive that vanishes at `-∞`, minus half the total integral. -/
+/-- For integrable `f`, `ε f` is the primitive that vanishes at `-∞`, minus half the integral. -/
 theorem _root_.MeasureTheory.Integrable.meanPrimitive_eq_setIntegral_Iic (hf : Integrable f)
     (x : ℝ) : meanPrimitive f x = (∫ y in Iic x, f y) - (∫ y, f y) / 2 := by
   rw [meanPrimitive_def]
   simpa using hf.integrableOn.setIntegral_sign_sub_div_two_mul (B := univ) x
 
-/-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g dν` of a function
-integrable for `ν` is integrable. -/
+/-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g dν` of a function `g`
+integrable for an s-finite measure `ν` is integrable. -/
 theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic {μ ν : Measure ℝ} [SFinite ν]
     (hf : Integrable f μ) (hg : Integrable g ν) :
     Integrable (fun x ↦ f x * ∫ y in Iic x, g y ∂ν) μ := by

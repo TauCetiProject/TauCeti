@@ -267,10 +267,10 @@ theorem tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_tracyWi
     ((measurable_iSup_eigenvalues_gaussianEnsemble.sub_const 2).const_mul _) measurable_const)).symm
 
 /-- **The Tracy–Widom limit of the largest GOE eigenvalue, for a solution of the Painlevé II
-equation** (Anderson–Guionnet–Zeitouni, Theorem 3.1.7). Let `q` solve `q'' = x q + 2 q³` with
-`q(x) / Ai(x) → 1` as `x → ∞`. Then the largest eigenvalue of the GOE of size `N = n + 1` satisfies
-`P(N^{2/3} (λ_max - 2) ≤ s) → √F₂(s) exp(-½ ∫ₛ^∞ q(x) dx)`. Such a `q` is the Hastings–McLeod
-function (`TauCeti.eqOn_hastingsMcLeod`). -/
+equation** (Anderson–Guionnet–Zeitouni, Theorem 3.1.7). Let `q` be a `C²` solution of
+`q'' = x q + 2 q³` with `q(x) / Ai(x) → 1` as `x → ∞`. Then the largest eigenvalue of the GOE of
+size `N = n + 1` satisfies `P(N^{2/3} (λ_max - 2) ≤ s) → √F₂(s) exp(-½ ∫ₛ^∞ q(x) dx)`. Such a `q` is
+the Hastings–McLeod function (`TauCeti.eqOn_hastingsMcLeod`). -/
 theorem tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_of_painleveII
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) (P n)) {q : ℝ → ℝ}
     (hq : ContDiff ℝ 2 q) (hPII : ∀ x, deriv (deriv q) x = x * q x + 2 * q x ^ 3)

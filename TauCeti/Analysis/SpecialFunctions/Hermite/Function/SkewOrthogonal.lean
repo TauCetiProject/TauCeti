@@ -142,8 +142,8 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
       rw [dilatedHermiteFunction_two_mul_neg, one_mul]]
     ring
 
-/-- For even `n` the mean primitive of `φₙ` is orthogonal to `φ₀, …, φₙ₋₁`. For `φ₀` this is a
-case of the skew-orthogonality, and the ladder relation and `ε φ' = φ` propagate it. -/
+/-- For `0 < c` and even `n` the mean primitive of `φₙ` is orthogonal to `φ₀, …, φₙ₋₁`. For `φ₀`
+this is a case of the skew-orthogonality, and the ladder relation and `ε φ' = φ` propagate it. -/
 theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero (hc : 0 < c) {i : ℕ}
     (hi : i < 2 * m) :
     ∫ x, dilatedHermiteFunction c i x * meanPrimitive (dilatedHermiteFunction c (2 * m)) x = 0 := by

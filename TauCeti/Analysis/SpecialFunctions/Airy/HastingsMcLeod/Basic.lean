@@ -611,9 +611,9 @@ theorem airyResolventDiag_pos (s : ℝ) : 0 < airyResolventDiag s := by
 local notation "Λ" => fun t : ℝ ↦ ∫ x in Ioi t, Real.airyAi x
 
 /-- The vector `∫ₛ^∞ (1 - ∫ₜ^∞ Ai(x) dx) a_t dt` of `L²(0, ∞)`. The integral converges since `a_t`
-decays superexponentially. The coefficient `1 - ∫ₜ^∞ Ai = ∫_{-∞}^t Ai` tends to `1` as `t → ∞`, so
-it is not in `L²(s, ∞)`, and the integral cannot be read as the value of the `L²` adjoint of the
-Airy transform at this coefficient. -/
+decays superexponentially. The coefficient `1 - ∫ₜ^∞ Ai` is the primitive of `Ai` that tends to `1`
+at `∞`. It is therefore not in `L²(s, ∞)`, and the integral cannot be read as the value of the `L²`
+adjoint of the Airy transform at this coefficient. -/
 def airyPrimitiveSource (s : ℝ) : L2₊ :=
   ∫ t in Ioi s, (1 - ∫ x in Ioi t, Real.airyAi x) • 𝐚 t
 

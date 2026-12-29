@@ -40,8 +40,8 @@ theorem MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' {ι ι' κ A
   obtain ⟨i | i, rfl⟩ := e.surjective k <;> simp [h, coe_sumPiEquivProdPi_symm]
 
 /-- **Grouping the coordinates of a product measure into pairs.** For `e : ι ⊕ ι ≃ κ` the map
-`x ↦ fun i ↦ (x (e (inl i)), x (e (inr i)))` carries the product of the measures `μ k` to the
-product of the measures `μ (e (inl i)) ⊗ μ (e (inr i))`. -/
+`x ↦ fun i ↦ (x (e (inl i)), x (e (inr i)))` carries the product of the σ-finite measures `μ k` to
+the product of the measures `μ (e (inl i)) ⊗ μ (e (inr i))`. -/
 theorem MeasureTheory.measurePreserving_pi_pair {ι κ A : Type*} [Fintype ι] [Fintype κ]
     [MeasurableSpace A] (e : ι ⊕ ι ≃ κ) (μ : κ → Measure A) [∀ k, SigmaFinite (μ k)] :
     MeasurePreserving (fun (x : κ → A) (i : ι) ↦ (x (e (.inl i)), x (e (.inr i))))

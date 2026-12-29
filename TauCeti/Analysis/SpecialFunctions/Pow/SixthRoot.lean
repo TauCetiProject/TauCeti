@@ -21,28 +21,28 @@ namespace Real
 
 variable {x r : ℝ}
 
-/-- `(x^{-1/4})² = 1 / √x`. -/
+/-- `(x^{-1/4})² = 1 / √x` for `0 ≤ x`. -/
 theorem rpow_neg_one_div_four_sq (hx : 0 ≤ x) : (x ^ (-(1 / 4 : ℝ))) ^ 2 = (√x)⁻¹ := by
   rw [← rpow_mul_natCast hx, sqrt_eq_rpow, ← rpow_neg hx]
   norm_num
 
-/-- `x^{1/12} = √(x^{1/6})`. -/
+/-- `x^{1/12} = √(x^{1/6})` for `0 ≤ x`. -/
 theorem rpow_one_div_twelve_eq_sqrt_rpow_one_div_six (hx : 0 ≤ x) :
     x ^ ((1 : ℝ) / 12) = √(x ^ ((1 : ℝ) / 6)) := by
   rw [sqrt_eq_rpow, ← rpow_mul hx]
   norm_num
 
-/-- `x^{2/3} = (x^{1/6})⁴`. -/
+/-- `x^{2/3} = (x^{1/6})⁴` for `0 ≤ x`. -/
 theorem rpow_two_div_three_eq_rpow_one_div_six_pow_four (hx : 0 ≤ x) :
     x ^ (2 / 3 : ℝ) = (x ^ ((1 : ℝ) / 6)) ^ 4 := by
   rw [← rpow_mul_natCast hx]
   norm_num
 
-/-- `√(2 r⁶) = √2 r³`. -/
+/-- `√(2 r⁶) = √2 r³` for `0 ≤ r`. -/
 theorem sqrt_two_mul_pow_six (hr : 0 ≤ r) : √(2 * r ^ 6) = √2 * r ^ 3 := by
   rw [sqrt_mul zero_le_two, show r ^ 6 = (r ^ 3) ^ 2 by ring, sqrt_sq (by positivity)]
 
-/-- `√(r⁶ / 2) = r³ / √2`. -/
+/-- `√(r⁶ / 2) = r³ / √2` for `0 ≤ r`. -/
 theorem sqrt_pow_six_div_two (hr : 0 ≤ r) : √(r ^ 6 / 2) = r ^ 3 / √2 := by
   rw [sqrt_div' _ zero_le_two, show r ^ 6 = (r ^ 3) ^ 2 by ring, sqrt_sq (by positivity)]
 

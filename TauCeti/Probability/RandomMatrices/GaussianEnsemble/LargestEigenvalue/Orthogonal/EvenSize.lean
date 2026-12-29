@@ -72,14 +72,14 @@ section EdgePair
 variable {V W F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W] [NormedAddCommGroup F] [NormedSpace ℝ F] {s : ℝ}
 
-/-- The curves `f n` converge to `f₀` pointwise on `[s, ∞)`, with a common bound. -/
+/-- The curves `f n` converge to `f₀` pointwise on `[s, ∞)`, with a common bound for large `n`. -/
 private structure EdgeBounded (f : ℕ → ℝ → V) (f₀ : ℝ → V) (s : ℝ) : Prop where
   continuous (n : ℕ) : Continuous (f n)
   tendsto (t : ℝ) : s ≤ t → Tendsto (f · t) atTop (𝓝 (f₀ t))
   bound : ∃ C, ∀ᶠ n in atTop, ∀ t, s ≤ t → ‖f n t‖ ≤ C
 
 /-- The curves `f n` converge to `f₀` pointwise on `[s, ∞)`, with the common majorant
-`C e^{-t/2}`. -/
+`C e^{-t/2}` for large `n`. -/
 private structure EdgeLimit (f : ℕ → ℝ → V) (f₀ : ℝ → V) (s : ℝ) : Prop where
   continuous (n : ℕ) : Continuous (f n)
   tendsto (t : ℝ) : s ≤ t → Tendsto (f · t) atTop (𝓝 (f₀ t))

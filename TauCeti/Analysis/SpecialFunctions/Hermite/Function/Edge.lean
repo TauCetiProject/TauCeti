@@ -900,7 +900,7 @@ private theorem abs_edgeHermiteFunction_succ_le {m : ℕ} (hm : m ≠ 0) {C₀ s
     _ = _ := by ring
 
 /-- **Uniform bounds for the rescaled Hermite functions of indices `n` and `n - 1`** at the
-centre `√(2n)`: on `[s, ∞)` both are at most `C e^{-t/2}` for large `n`. -/
+centre `√(2n)`: on `[s, ∞)` both have absolute value at most `C e^{-t/2}` for large `n`. -/
 theorem exists_abs_edgeHermiteFunction_le (s : ℝ) :
     ∃ C : ℝ, ∃ N : ℕ, ∀ n ≥ N, ∀ t ≥ s, |edgeHermiteFunction n n t| ≤ C * Real.exp (-(t / 2)) ∧
       |edgeHermiteFunction (n - 1) n t| ≤ C * Real.exp (-(t / 2)) := by
