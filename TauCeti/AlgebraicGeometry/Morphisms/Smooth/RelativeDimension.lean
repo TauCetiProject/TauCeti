@@ -63,7 +63,7 @@ subsets of a Jacobson scheme, so they contain closed points.
   (`AlgebraicGeometry.Scheme.Hom.relativeDimension_le_of_smooth_comp_toField`);
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_toNat_trdeg_functionField`:
   a smooth integral scheme has relative dimension given by its function field;
-* `TauCeti.AlgebraicGeometry.existsUnique_smoothOfRelativeDimension`: a smooth morphism
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_smoothOfRelativeDimension`: a smooth morphism
   with connected source has a unique relative dimension;
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
   the relative dimension of a smooth map between smooth irreducible schemes over a field
@@ -220,6 +220,12 @@ theorem smoothOfRelativeDimension_one_of_isFunctionField [X.Over (Spec (.of k))]
 
 end Field
 
+end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open TauCeti.AlgebraicGeometry
+
 /-- A smooth morphism with connected source has a unique relative dimension. -/
 theorem existsUnique_smoothOfRelativeDimension {X S : Scheme.{u}} (f : X ⟶ S)
     [Smooth f] [ConnectedSpace X] :
@@ -244,12 +250,6 @@ theorem existsUnique_smoothOfRelativeDimension {X S : Scheme.{u}} (f : X ⟶ S)
   have : SmoothOfRelativeDimension (n x) f := hglobal
   have : SmoothOfRelativeDimension m f := hm
   exact PureRelativeDimension.unique (d := m) (e := n x) f
-
-end TauCeti.AlgebraicGeometry
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-open TauCeti.AlgebraicGeometry
 
 /-- A nonempty fibre of a morphism smooth of relative dimension `n` has dimension `n`. -/
 theorem topologicalKrullDim_fiber_eq_of_smoothOfRelativeDimension {X S : Scheme.{u}}
