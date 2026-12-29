@@ -166,6 +166,13 @@ theorem mapAlgHom_hom_toBaseChange (g : S →ₐ[R] S') (f : (P.baseChange S).Ho
   liftBaseChange_hom_toBaseChange ..
 
 @[simp]
+theorem mapAlgHom_hom_tmul (g : S →ₐ[R] S') (f : (P.baseChange S).Hom (Q.baseChange S))
+    (Λ : D.Lattice) (s : S') (m : P.obj Λ) :
+    (f.mapAlgHom g).hom Λ (s ⊗ₜ[R] m) =
+      s • Q.baseChangeMap g Λ (f.hom Λ (P.toBaseChange S Λ m)) :=
+  liftBaseChange_hom_tmul ..
+
+@[simp]
 theorem mapAlgHom_hom_baseChangeMap (g : S →ₐ[R] S') (f : (P.baseChange S).Hom (Q.baseChange S))
     (Λ : D.Lattice) (x : (P.baseChange S).obj Λ) :
     (f.mapAlgHom g).hom Λ (P.baseChangeMap g Λ x) = Q.baseChangeMap g Λ (f.hom Λ x) := by
@@ -176,55 +183,55 @@ theorem mapAlgHom_hom_baseChangeMap (g : S →ₐ[R] S') (f : (P.baseChange S).H
 @[simp]
 theorem mapAlgHom_algHomId (f : (P.baseChange S).Hom (Q.baseChange S)) :
     f.mapAlgHom (.id R S) = f :=
-  ext_toBaseChange fun Λ m ↦ by rw [mapAlgHom_hom_toBaseChange, baseChangeMap_id]
+  baseChange_hom_ext fun Λ m ↦ by rw [mapAlgHom_hom_toBaseChange, baseChangeMap_id]
 
 @[simp]
 theorem mapAlgHom_mapAlgHom (g : S →ₐ[R] S') (g' : S' →ₐ[R] S'')
     (f : (P.baseChange S).Hom (Q.baseChange S)) :
     (f.mapAlgHom g).mapAlgHom g' = f.mapAlgHom (g'.comp g) :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
 theorem mapAlgHom_id (g : S →ₐ[R] S') :
     (Hom.id (P.baseChange S)).mapAlgHom g = .id (P.baseChange S') :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
 theorem mapAlgHom_comp (g : S →ₐ[R] S') (f' : (Q.baseChange S).Hom (T.baseChange S))
     (f : (P.baseChange S).Hom (Q.baseChange S)) :
     (f'.comp f).mapAlgHom g = (f'.mapAlgHom g).comp (f.mapAlgHom g) :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
 theorem mapAlgHom_baseChange (g : S →ₐ[R] S') (f : P.Hom Q) :
     (f.baseChange S).mapAlgHom g = f.baseChange S' :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
 theorem mapAlgHom_zero (g : S →ₐ[R] S') :
     (0 : (P.baseChange S).Hom (Q.baseChange S)).mapAlgHom g = 0 :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
 theorem mapAlgHom_add (g : S →ₐ[R] S') (f f' : (P.baseChange S).Hom (Q.baseChange S)) :
     (f + f').mapAlgHom g = f.mapAlgHom g + f'.mapAlgHom g :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
 theorem mapAlgHom_neg (g : S →ₐ[R] S') (f : (P.baseChange S).Hom (Q.baseChange S)) :
     (-f).mapAlgHom g = -f.mapAlgHom g :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 @[simp]
 theorem mapAlgHom_sub (g : S →ₐ[R] S') (f f' : (P.baseChange S).Hom (Q.baseChange S)) :
     (f - f').mapAlgHom g = f.mapAlgHom g - f'.mapAlgHom g :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 /-- Extension of scalars of homomorphisms along `g` is semilinear over `g`. -/
 @[simp]
 theorem mapAlgHom_smul (g : S →ₐ[R] S') (s : S) (f : (P.baseChange S).Hom (Q.baseChange S)) :
     (s • f).mapAlgHom g = g s • f.mapAlgHom g :=
-  ext_toBaseChange fun Λ m ↦ by simp
+  baseChange_hom_ext fun Λ m ↦ by simp
 
 end Hom
 
@@ -256,6 +263,34 @@ theorem mapAlgHom_equiv_toBaseChange (g : S →ₐ[R] S') (e : (P.baseChange S).
     (e.mapAlgHom g).equiv Λ (P.toBaseChange S' Λ m) =
       Q.baseChangeMap g Λ (e.equiv Λ (P.toBaseChange S Λ m)) := by
   rw [← mapAlgHom_equiv_baseChangeMap, baseChangeMap_toBaseChange]
+
+@[simp]
+theorem mapAlgHom_equiv_tmul (g : S →ₐ[R] S') (e : (P.baseChange S).Iso (Q.baseChange S))
+    (Λ : D.Lattice) (s : S') (m : P.obj Λ) :
+    (e.mapAlgHom g).equiv Λ (s ⊗ₜ[R] m) =
+      s • Q.baseChangeMap g Λ (e.equiv Λ (P.toBaseChange S Λ m)) := by
+  rw [← smul_toBaseChange, map_smul, mapAlgHom_equiv_toBaseChange]
+
+@[simp]
+theorem mapAlgHom_equiv_symm_baseChangeMap (g : S →ₐ[R] S')
+    (e : (P.baseChange S).Iso (Q.baseChange S)) (Λ : D.Lattice) (x : (Q.baseChange S).obj Λ) :
+    ((e.mapAlgHom g).equiv Λ).symm (Q.baseChangeMap g Λ x) =
+      P.baseChangeMap g Λ ((e.equiv Λ).symm x) :=
+  ((e.mapAlgHom g).equiv Λ).injective <| by simp
+
+@[simp]
+theorem mapAlgHom_equiv_symm_toBaseChange (g : S →ₐ[R] S')
+    (e : (P.baseChange S).Iso (Q.baseChange S)) (Λ : D.Lattice) (m : Q.obj Λ) :
+    ((e.mapAlgHom g).equiv Λ).symm (Q.toBaseChange S' Λ m) =
+      P.baseChangeMap g Λ ((e.equiv Λ).symm (Q.toBaseChange S Λ m)) := by
+  rw [← mapAlgHom_equiv_symm_baseChangeMap, baseChangeMap_toBaseChange]
+
+@[simp]
+theorem mapAlgHom_equiv_symm_tmul (g : S →ₐ[R] S') (e : (P.baseChange S).Iso (Q.baseChange S))
+    (Λ : D.Lattice) (s : S') (m : Q.obj Λ) :
+    ((e.mapAlgHom g).equiv Λ).symm (s ⊗ₜ[R] m) =
+      s • P.baseChangeMap g Λ ((e.equiv Λ).symm (Q.toBaseChange S Λ m)) := by
+  rw [← smul_toBaseChange, map_smul, mapAlgHom_equiv_symm_toBaseChange]
 
 @[simp]
 theorem mapAlgHom_algHomId (e : (P.baseChange S).Iso (Q.baseChange S)) :
@@ -315,7 +350,7 @@ theorem ofPoint_equiv_apply (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.bas
     (Λ : D.Lattice) (m : P.obj Λ) : (ofPoint g e).equiv Λ m =
       Q.baseChangeSelfIso.equiv Λ (Q.baseChangeMap g Λ (e.equiv Λ (P.toBaseChange S Λ m))) := by
   rw [← mapAlgHom_equiv_toBaseChange]
-  simp [ofPoint, ← toBaseChange_apply]
+  simp [ofPoint]
 
 /-- The value at an `R`-point `g` of the extension of scalars of `e : P ≃ Q` is `e`. -/
 @[simp]
@@ -329,7 +364,7 @@ extension of scalars of `e` along the composite `S → R → S'`. -/
 @[simp]
 theorem baseChange_ofPoint (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) :
     (ofPoint g e).baseChange S' = e.mapAlgHom ((Algebra.ofId R S').comp g) :=
-  toHom_injective <| Hom.ext_toBaseChange fun Λ m ↦ by
+  Iso.ext_baseChange fun Λ m ↦ by
     -- both sides are images of `e (1 ⊗ m)`, along `S → R` and `R → S'` and along the composite
     simpa [toBaseChange_baseChangeSelfIso_equiv] using
       Q.baseChangeMap_baseChangeMap g (Algebra.ofId R S') Λ (e.equiv Λ (P.toBaseChange S Λ m))
@@ -350,6 +385,13 @@ theorem ofPoint_refl (g : S →ₐ[R] R) : ofPoint g (refl (P.baseChange S)) = r
 theorem ofPoint_symm (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S)) :
     ofPoint g e.symm = (ofPoint g e).symm := by
   simp [ofPoint]
+
+@[simp]
+theorem ofPoint_equiv_symm_apply (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S))
+    (Λ : D.Lattice) (m : Q.obj Λ) : ((ofPoint g e).equiv Λ).symm m =
+      P.baseChangeSelfIso.equiv Λ
+        (P.baseChangeMap g Λ ((e.equiv Λ).symm (Q.toBaseChange S Λ m))) := by
+  simpa using ofPoint_equiv_apply g e.symm Λ m
 
 @[simp]
 theorem ofPoint_trans (g : S →ₐ[R] R) (e : (P.baseChange S).Iso (Q.baseChange S))
@@ -398,7 +440,7 @@ theorem Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm (g : T →ₐ[S] T')
     (e : (P.baseChange T).Iso (P.baseChange T)) :
     ((P.baseChangeTowerIso S T).symm.autCongr e).mapAlgHom g =
       (P.baseChangeTowerIso S T').symm.autCongr (e.mapAlgHom (g.restrictScalars R)) := by
-  refine toHom_injective <| Hom.ext_toBaseChange fun Λ m ↦
+  refine Iso.ext_baseChange fun Λ m ↦
     EquivLike.injective ((P.baseChangeTowerIso S T').equiv Λ) ?_
   have h := baseChangeTowerIso_equiv_baseChangeMap g Λ ((P.baseChange S).toBaseChange T Λ m)
   rw [baseChangeMap_toBaseChange] at h
@@ -408,7 +450,7 @@ theorem Iso.mapAlgHom_autCongr_baseChangeTowerIso_symm (g : T →ₐ[S] T')
   -- The lemma `baseChangeTowerIso_equiv` is excluded because it would replace the components of the
   -- tower isomorphism by equivalences of representations, to which these equations do not apply.
   simpa [-baseChangeTowerIso_equiv, baseChangeTowerIso_equiv_baseChangeMap, h] using
-    (e.toHom.mapAlgHom_hom_baseChangeMap (g.restrictScalars R) Λ
+    (mapAlgHom_equiv_baseChangeMap (g.restrictScalars R) e Λ
       ((P.baseChangeTowerIso S T).equiv Λ ((P.baseChange S).toBaseChange T Λ m))).symm
 
 end Tower

@@ -688,19 +688,33 @@ theorem baseChange_equiv_toBaseChange (e : P.Iso Q) (Λ : D.Lattice) (m : P.obj 
   rw [toBaseChange_apply, toBaseChange_apply, baseChange_equiv_tmul]
 
 @[simp]
-theorem baseChange_refl : (refl P).baseChange S = refl (P.baseChange S) := by
-  ext Λ x
+theorem baseChange_equiv_symm_toBaseChange (e : P.Iso Q) (Λ : D.Lattice) (m : Q.obj Λ) :
+    ((e.baseChange S).equiv Λ).symm (Q.toBaseChange S Λ m) =
+      P.toBaseChange S Λ ((e.equiv Λ).symm m) :=
+  ((e.baseChange S).equiv Λ).injective <| by simp
+
+variable {S} in
+/-- An isomorphism out of the extension of scalars of a periodic system is determined by its values
+on the vectors `1 ⊗ m`. -/
+@[ext high]
+theorem ext_baseChange {Q : PeriodicSystem.{v, w'} D S} {e e' : (P.baseChange S).Iso Q}
+    (h : ∀ Λ (m : P.obj Λ),
+      e.equiv Λ (P.toBaseChange S Λ m) = e'.equiv Λ (P.toBaseChange S Λ m)) : e = e' := by
+  refine Iso.ext <| funext fun Λ ↦ DFunLike.ext _ _ fun x ↦ ?_
   induction x using baseChange_induction with
-  | smul s m => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  | smul s m => rw [map_smul, map_smul, h]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+
+@[simp]
+theorem baseChange_refl : (refl P).baseChange S = refl (P.baseChange S) := by
+  ext Λ m
+  simp
 
 @[simp]
 theorem baseChange_trans (e : P.Iso Q) (e' : Q.Iso T) :
     (e.trans e').baseChange S = (e.baseChange S).trans (e'.baseChange S) := by
-  ext Λ x
-  induction x using baseChange_induction with
-  | smul s m => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
+  ext Λ m
+  simp
 
 @[simp]
 theorem baseChange_symm (e : P.Iso Q) : e.symm.baseChange S = (e.baseChange S).symm := by
@@ -736,8 +750,8 @@ theorem baseChangeSelfIso_equiv_toBaseChange (Λ : D.Lattice) (m : P.obj Λ) :
 /-- The inverse of the isomorphism `R ⊗ M_Λ ≃ M_Λ` is `m ↦ 1 ⊗ m`. -/
 @[simp]
 theorem baseChangeSelfIso_equiv_symm_apply (Λ : D.Lattice) (m : P.obj Λ) :
-    (P.baseChangeSelfIso.equiv Λ).symm m = 1 ⊗ₜ[R] m :=
-  (P.rep Λ).baseChangeSelfEquiv_symm_apply m
+    (P.baseChangeSelfIso.equiv Λ).symm m = P.toBaseChange R Λ m :=
+  ((P.rep Λ).baseChangeSelfEquiv_symm_apply m).trans (P.toBaseChange_apply R Λ m).symm
 
 /-- Extension of scalars of a periodic system in two steps `R → S → T` is extension of scalars along
 the composite. -/

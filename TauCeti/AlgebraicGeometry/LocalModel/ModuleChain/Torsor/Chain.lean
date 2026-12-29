@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.IsSheafFor
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Zariski.Basic
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.AutomorphismGroup
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Torsor.Basic
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
-import TauCeti.Algebra.AlgebraicGroup.IsSheafFor
-import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.StructureSheaf
 import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.LocallyStandard
 
 /-!
@@ -109,15 +108,8 @@ standard chain, for a topology `J` coarser than the fpqc topology. -/
 @[expose, simps]
 def autPointsSheaf (hJ : J ≤ CommAlgCat.fpqcTopology R) : Sheaf J GrpCat.{u} :=
   ⟨(CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
-      HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra, by
-    -- The points of any Hopf algebra in a sheaf of algebras form a sheaf, by
-    -- `Presieve.IsSheaf.comp_pointsFunctor`. Here the sheaf is `A ↦ A`, with values regarded as
-    -- algebras over `O`.
-    refine Presheaf.isSheaf_of_isSheaf_comp J _ (forget GrpCat.{u}) <|
-      (isSheaf_iff_isSheaf_of_type _ _).mpr <| Presieve.IsSheaf.comp_pointsFunctor
-        (P := unopUnop _ ⋙ CommAlgCat.restrictScalars.{u} (algebraMap O R)) ?_ D.autHopfAlgebra
-    exact Presieve.isSheaf_of_le _ hJ <|
-      (isSheaf_iff_isSheaf_of_type _ _).mp (CommAlgCat.isSheaf_forget_fpqcTopology R)⟩
+      HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra,
+    HopfAlgebra.isSheaf_restrictScalars_pointsFunctor (algebraMap O R) D.autHopfAlgebra hJ⟩
 
 end PointsSheaf
 

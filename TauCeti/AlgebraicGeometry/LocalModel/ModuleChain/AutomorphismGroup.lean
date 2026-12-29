@@ -214,9 +214,8 @@ the extension of scalars along `g` of the automorphism given by `f`. -/
 theorem mapAlgHom_autPointsEquiv {S : Type u} [CommRing S] [Algebra O S] (g : R →ₐ[O] S)
     (f : WithConv (D.autHopfAlgebra →ₐ[O] R)) :
     (autPointsEquiv hϖ R f).mapAlgHom g = autPointsEquiv hϖ S (AlgHom.mapValue g f) :=
-  Iso.toHom_injective <| Hom.ext_toBaseChange fun Λ v ↦ by
-    rw [Iso.toHom_hom, Iso.toHom_hom, Representation.Equiv.coe_toIntertwiningMap,
-      Representation.Equiv.coe_toIntertwiningMap, Iso.mapAlgHom_equiv_toBaseChange]
+  Iso.ext_baseChange fun Λ v ↦ by
+    rw [Iso.mapAlgHom_equiv_toBaseChange]
     refine (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
     rw [toBaseChange_apply, toBaseChange_apply]
     exact (autPointsEquiv_mapValue hϖ g f Λ v).symm

@@ -128,7 +128,7 @@ theorem Hom.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology {P : PeriodicSystem.{u
       simp [hc _ _ f hf])
   have hc' (Λ : D.Lattice) (m : P.obj Λ) : c'.hom Λ (P.toBaseChange X.unop Λ m) = c Λ m :=
     Hom.liftBaseChange_hom_toBaseChange ..
-  refine ⟨c', fun Y f hf ↦ ext_toBaseChange fun Λ m ↦ ?_, fun d hd ↦ ext_toBaseChange fun Λ m ↦
+  refine ⟨c', fun Y f hf ↦ baseChange_hom_ext fun Λ m ↦ ?_, fun d hd ↦ baseChange_hom_ext fun Λ m ↦
     baseChange_ext_of_mem_fpqcTopology hW fun Y f hf ↦ ?_⟩
   · rw [mapAlgHom_hom_toBaseChange, hc', hc Λ m f hf]
   · rw [hc', hc Λ m f hf, ← hd f hf, mapAlgHom_hom_toBaseChange]
