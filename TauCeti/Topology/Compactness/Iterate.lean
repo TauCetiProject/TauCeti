@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Topology.Compactness.Compact
 import Mathlib.Order.Iterate
+import TauCeti.Dynamics.Flow.Basic
 
 /-!
 # Compact sets under iteration
 
-If each point of a compact set returns to its interior at a positive time,
-a finite union of successive images of the set is stable under the map.
+Let `g` be a continuous self-map. Suppose each point of a compact set returns to its
+interior at a positive time. A finite union of successive images of the set is stable
+under `g`.
 This construction generalizes the trapping region argument in
 `Homeomorph.IsContractingToFixedPoints.exists_isOpen_isCompact_mapsTo`.
 
-Let a continuous map `g` preserve a set `B`. Suppose each point of a compact set `K`
+Suppose `g` preserves a set `B`. Suppose each point of a compact set `K`
 enters the interior of `B`. Then some iterate of `g` maps a neighborhood of `K` into `B`.
 This applies to the trapping regions in
 `Homeomorph.IsContractingToFixedPoints.exists_mapsTo_iterate`.
@@ -32,21 +34,21 @@ public section
 
 open Set
 
-/-- Let `A` be compact. Suppose each point returns to the interior of `A` after a positive
-number of steps. For some `N`, the union of the images at times zero through `N` is stable. -/
+/-- Let `g` be continuous and `A` compact. Suppose each point of `A` returns to its interior
+under `g` after a positive number of steps. For some `N`, the union of the images of `A`
+at times zero through `N` is stable under `g`. -/
 theorem IsCompact.exists_mapsTo_accumulate_image_iterate_of_iterate_mem_interior
     {X : Type*} [TopologicalSpace X] {g : X → X} {A : Set X}
     (hA : IsCompact A) (hg : Continuous g)
     (hret : ∀ x ∈ A, ∃ n : ℕ, g^[n + 1] x ∈ interior A) :
     ∃ N : ℕ, MapsTo g (accumulate (fun n ↦ g^[n] '' A) N)
       (accumulate (fun n ↦ g^[n] '' A) N) := by
-  let U (n : ℕ) := g^[n + 1] ⁻¹' interior A
-  have hopen (N : ℕ) : IsOpen (accumulate U N) :=
-    isOpen_biUnion (s := Iic N) fun n _ ↦ isOpen_interior.preimage (hg.iterate (n + 1))
-  have hcover : A ⊆ ⋃ N, accumulate U N := by
-    rw [iUnion_accumulate]
-    exact fun x hx ↦ mem_iUnion.mpr (hret x hx)
-  obtain ⟨N, hN⟩ := hA.elim_directed_cover _ hopen hcover directed_accumulate
+  obtain ⟨N, hN⟩ := (Flow.fromIter hg).exists_forall_exists_mem_Ioo_apply_mem
+    (W := interior A) hA isOpen_interior fun x hx ↦ by
+      obtain ⟨n, hn⟩ := hret x hx
+      refine ⟨n + 1, Nat.succ_pos _, ?_⟩
+      rw [Flow.fromIter_apply]
+      exact hn
   refine ⟨N, ?_⟩
   intro y hy
   obtain ⟨k, hk, x, hx, rfl⟩ := mem_accumulate.mp hy
@@ -54,12 +56,13 @@ theorem IsCompact.exists_mapsTo_accumulate_image_iterate_of_iterate_mem_interior
   rcases lt_or_eq_of_le hk with hlt | heq
   · exact mem_accumulate.mpr ⟨k + 1, hlt, x, hx, rfl⟩
   subst k
-  obtain ⟨m, hm, hmx⟩ := mem_accumulate.mp (hN hx)
-  refine mem_accumulate.mpr ⟨N - m, Nat.sub_le .., g^[m + 1] x, interior_subset hmx, ?_⟩
-  rw [← Function.iterate_add_apply g, ← Nat.add_assoc, Nat.sub_add_cancel hm]
+  obtain ⟨t, ⟨ht, htN⟩, htx⟩ := hN x hx
+  rw [Flow.fromIter_apply] at htx
+  refine mem_accumulate.mpr ⟨N + 1 - t, by omega, g^[t] x, interior_subset htx, ?_⟩
+  rw [← Function.iterate_add_apply g, Nat.sub_add_cancel (Nat.le_succ_of_le htN.le)]
 
-/-- If every point of a compact set `A` returns to its interior at some positive
-time, a compact superset of `A` is stable under the map. -/
+/-- Let `g` be continuous. If every point of a compact set `A` returns to its interior
+under `g` at some positive time, a compact superset of `A` is stable under `g`. -/
 theorem IsCompact.exists_isCompact_superset_mapsTo_of_iterate_mem_interior
     {X : Type*} [TopologicalSpace X] {g : X → X} {A : Set X}
     (hA : IsCompact A) (hg : Continuous g)
@@ -69,8 +72,8 @@ theorem IsCompact.exists_isCompact_superset_mapsTo_of_iterate_mem_interior
   refine ⟨_, isCompact_accumulate (fun n ↦ hA.image (hg.iterate n)) N, ?_, hN⟩
   exact fun x hx ↦ mem_accumulate.mpr ⟨0, Nat.zero_le _, x, hx, rfl⟩
 
-/-- Suppose `g` maps `B` into itself. If each point of a compact set `K` enters the interior
-of `B`, then some iterate of `g` maps a neighborhood of `K` into `B`. -/
+/-- Suppose a continuous map `g` sends `B` into itself. If each point of a compact set `K`
+enters the interior of `B` under `g`, some iterate of `g` maps a neighborhood of `K` into `B`. -/
 theorem IsCompact.exists_subset_interior_preimage_iterate
     {X : Type*} [TopologicalSpace X] {g : X → X} {B K : Set X}
     (hk : IsCompact K) (hg : Continuous g) (hB : MapsTo g B B)

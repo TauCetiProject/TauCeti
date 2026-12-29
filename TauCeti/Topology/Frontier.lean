@@ -254,7 +254,7 @@ end Straddle
 Each fixed stage eventually lies in `C`, but the stage `j i - m` eventually leaves `C` for
 each fixed `m`. Then the last stage `T i` in `C` and the gap `j i - T i` both tend to infinity.
 The next stage eventually meets the frontier of `C`. -/
-theorem exists_tendsto_atTop_and_inter_frontier_nonempty
+theorem _root_.Filter.Eventually.exists_tendsto_atTop_and_inter_frontier_nonempty
     {ι Y : Type*} [TopologicalSpace Y] {l : Filter ι}
     {F : ι → ℕ → Set Y} {C : Set Y} {j : ι → ℕ}
     (hmono : ∀ᶠ i in l, Monotone (F i)) (hconn : ∀ᶠ i in l, ∀ n, IsConnected (F i n))
@@ -286,10 +286,10 @@ theorem exists_tendsto_atTop_and_inter_frontier_nonempty
     exact ⟨hs, he, (hc _).isPreconnected.inter_frontier_nonempty
       ⟨x, hm (Nat.le_succ _) hx, hs hx⟩ (Set.not_subset.mp he)⟩
 
-/-- Suppose `B` is compact and connected with `B ⊆ D '' B`. The maps `f i` are eventually
-continuous along `l`. They eventually send each compact set into `C`, but escape on the
-iterates of `B` at each fixed distance from the last index. Eventually, at the first exit,
-some point of the iterate maps to the frontier of `C`. -/
+/-- Let `D` be a continuous self-map and `B` a compact connected set with `B ⊆ D '' B`.
+The maps `f i` are eventually continuous along `l`. They eventually send each compact set
+into `C`, but escape on the iterates of `B` at each fixed distance from the last index.
+Eventually, at the first exit, some point of the iterate maps to the frontier of `C`. -/
 theorem _root_.Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image
     {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] {l : Filter ι}
     {D : X → X} {B : Set X} {f : ι → X → Y} {C : Set Y} {j : ι → ℕ}
@@ -310,8 +310,8 @@ theorem _root_.Continuous.exists_tendsto_atTop_and_mem_frontier_of_subset_image
     (hcontrol _ (hb.image (hD.iterate n))).mono fun _ hi ↦ hi.image_subset
   have he (m) : ∀ᶠ i in l, ¬ F i (j i - m) ⊆ C := by
     simpa only [F, Set.not_subset, Set.exists_mem_image] using hexit m
-  obtain ⟨T, ht, hgap, hfirst⟩ := TauCeti.exists_tendsto_atTop_and_inter_frontier_nonempty
-    (F := F) (j := j) hmono hconn hfixed he
+  obtain ⟨T, ht, hgap, hfirst⟩ := hmono.exists_tendsto_atTop_and_inter_frontier_nonempty
+    (F := F) (j := j) hconn hfixed he
   refine ⟨T, ht, hgap, ?_⟩
   filter_upwards [hfirst] with i hi
   obtain ⟨hin, hout, hfront⟩ := hi

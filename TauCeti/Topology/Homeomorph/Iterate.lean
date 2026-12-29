@@ -43,8 +43,9 @@ namespace Homeomorph
 variable {X : Type*} [TopologicalSpace X] [WeaklyLocallyCompactSpace X]
   [LocallyConnectedSpace X]
 
-/-- If all inverse orbits tend to `p`, every compact set lies in the interior of a
-compact connected neighborhood of `p` that the inverse maps into itself. -/
+/-- Let `X` be weakly locally compact and locally connected. If every inverse orbit of `e`
+tends to `p`, each compact set lies in the interior of a compact connected neighborhood
+of `p` that the inverse maps into itself. -/
 theorem exists_isCompact_isConnected_mapsTo_symm_subset_interior
     (e : X ≃ₜ X) {p : X} (he : ∀ x, Tendsto (fun n ↦ e.symm^[n] x) atTop (𝓝 p))
     {K : Set X} (hK : IsCompact K) :
@@ -80,11 +81,12 @@ theorem exists_isCompact_isConnected_mapsTo_symm_subset_interior
     mem_interior_iff_mem_nhds.mp (hn (mem_insert ..)),
     Function.Semiconj.mapsTo_image (hcomm.iterate_left n) hstable, (subset_insert _ _).trans hn⟩
 
-/-- Suppose the maps are eventually continuous and eventually send each compact set
-into `C`. For each neighborhood of `p`, suppose the maps escape on its iterates at
-each fixed distance from `j i`. Choose a compact connected neighborhood containing
-`K` in its interior.
-Its first exit gives a frontier value, and both the last index before exit and
+/-- Let `X` be weakly locally compact and locally connected. Suppose `K` is compact and
+every inverse orbit of `e` tends to `p`. The maps `f i` are eventually continuous and
+eventually send each compact set into `C`. For each neighborhood of `p`, suppose they
+eventually escape on its iterates at each fixed distance from `j i`. Then there is a
+compact connected neighborhood of `p` with `K` in its interior, stable under `e.symm`.
+Eventually, its first exit gives a frontier value. Both the last index before exit and
 the gap to `j i` tend to infinity. -/
 theorem exists_isCompact_tendsto_atTop_and_mem_frontier
     {ι Y : Type*} [TopologicalSpace Y] {l : Filter ι} {f : ι → X → Y}
