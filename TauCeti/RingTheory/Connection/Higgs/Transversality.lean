@@ -40,10 +40,9 @@ theorem isGriffithsTransversal_iff_contract_on {R A Ω M : Type*}
     intro φ
     have hφ : φ ∈ Submodule.span A s := by rw [hs]; exact Submodule.mem_top
     refine (Submodule.image_span_subset (LinearMap.tensorComponent.flip (c m)) s
-      (F (i - 1))).2 ?_ ⟨φ, hφ, rfl⟩
+      (F (i - 1))).2 ?_ ⟨φ, hφ, LinearMap.flip_apply LinearMap.tensorComponent φ (c m)⟩
     intro ψ hψ
-    change LinearMap.tensorComponent ψ (c m) ∈ F (i - 1)
-    rw [← contract_apply]
+    rw [LinearMap.flip_apply, ← contract_apply]
     rw [← ht i] at hm
     induction hm using Submodule.span_induction with
     | zero => simp

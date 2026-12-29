@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Group.Units.Defs
 public import Mathlib.Algebra.Module.Submodule.Range
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.OrzechProperty
 import Mathlib.LinearAlgebra.DFinsupp
+import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.RingTheory.Finiteness.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
 
@@ -27,6 +29,9 @@ It also records that an endomorphism that is multiplication by a unit on each me
 family of submodules is bijective. There the module need not be finitely generated, and the
 submodules need not be independent.
 
+A surjection from a finite free module onto any module whose rank is not smaller is bijective.
+Mathlib's `OrzechProperty.bijective_of_surjective_of_finrank_le` asks for a free target.
+
 ## Main results
 
 * `OrzechProperty.ker_eq_of_surjective`: a surjection `X ↠ P ≅ X ⧸ L` whose kernel contains `L`
@@ -38,6 +43,8 @@ submodules need not be independent.
   with finitely generated quotient into itself maps it onto itself.
 * `LinearMap.bijective_of_forall_mem_eq_units_smul`: an endomorphism that is multiplication by a
   unit on each member of a spanning family of submodules is bijective.
+* `Function.Surjective.bijective_of_finrank_le`: a surjection `M ↠ N` from a finite free module
+  with `finrank M ≤ finrank N` is bijective.
 
 ## References
 
@@ -78,6 +85,21 @@ theorem Submodule.map_eq_iff_mapsTo_of_surjective {R M : Type*} [Ring R] [Orzech
   have hinj := OrzechProperty.injective_of_surjective_endomorphism _ (mapQ_surjective _ _ f h hf)
   conv_lhs => rw [← le_antisymm ((mapQ_injective_iff _ _ _ h).mp hinj) h]
   exact map_comap_eq_of_surjective hf N
+
+/-- Over a semiring with the Orzech property, a surjection from a finite free module onto a module
+of at least the same rank is bijective. Freeness of the target is not assumed: it follows from the
+bijectivity. -/
+theorem Function.Surjective.bijective_of_finrank_le {R M N : Type*} [Semiring R]
+    [OrzechProperty R] [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+    [AddCommMonoid N] [Module R N] {f : M →ₗ[R] N} (hf : Function.Surjective f)
+    (h : Module.finrank R M ≤ Module.finrank R N) : Function.Bijective f := by
+  cases subsingleton_or_nontrivial R
+  · have := Module.subsingleton R M
+    exact ⟨Function.injective_of_subsingleton f, hf⟩
+  have : Module.Finite R N := .of_surjective f hf
+  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank h
+  exact OrzechProperty.bijective_of_surjective_of_injective _ f
+    ((Module.finBasis R M).injective_constr_of_linearIndependent (R₂ := ℕ) hv) hf
 
 namespace LinearMap
 

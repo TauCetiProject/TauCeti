@@ -62,6 +62,8 @@ are the terms one takes as the local intersection numbers of `g` with `f`.
   neighbourhood.
 * `TauCeti.HomologicalOrientation.localEval_of_mem`: the local evaluation vanishes at points
   that `g` maps into `A`.
+* `TauCeti.HomologicalOrientation.localEval_of_frequently_notMem`: the local evaluation vanishes at
+  points in every punctured neighbourhood of which `g` takes values outside `A`.
 * `TauCeti.HomologicalOrientation.localEval_neg` and
   `TauCeti.HomologicalOrientation.localEval_neg_class`: reversing the orientation of `N` or
   negating `c` negates the local evaluation.
@@ -90,7 +92,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Module Set
+open CategoryTheory Filter Module Set Topology
 
 /-- A map `g` sending an open set `U` into `A` except at `z` restricts to a map of pairs
 `(U, U ∖ {z}) ⟶ (X, A)`. -/
@@ -176,6 +178,16 @@ evaluation is `0`. -/
 theorem localEval_of_not_isolated {z : N}
     (h : ¬ ∃ U, IsOpen U ∧ z ∈ U ∧ ∀ x ∈ U, g x ∉ A → x = z) : o.localEval V c g z = 0 :=
   dite_eq_right h
+
+/-- **The local evaluation vanishes at a point which is not isolated** among the points that `g`
+sends outside `A`. -/
+theorem localEval_of_frequently_notMem {z : N} (h : ∃ᶠ x in 𝓝[≠] z, g x ∉ A) :
+    o.localEval V c g z = 0 := by
+  refine o.localEval_of_not_isolated V c g ?_
+  rintro ⟨U, hU, hz, hUz⟩
+  refine h (eventually_nhdsWithin_iff.2 ?_)
+  filter_upwards [hU.mem_nhds hz] with x hx hxz hgx
+  exact hxz (hUz x hx hgx)
 
 /-- **The local evaluation along any isolating neighbourhood.** For an open neighbourhood `U` of `z`
 that `g` maps into `A` except at `z`, the local evaluation of `c` along `g` at `z` is the Kronecker

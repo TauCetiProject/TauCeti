@@ -56,13 +56,24 @@ theorem abs_mul_abs [CompleteSpace E] (T : AdjointableMap A E F) :
     T.abs * T.abs = T.adjoint.comp T :=
   CFC.sqrt_mul_sqrt_self _ (adjoint_comp_self_nonneg T)
 
+/-- The modulus `|T|` is the only positive square root of `T* ∘ T`. -/
+theorem abs_unique [CompleteSpace E] {T : AdjointableMap A E F} {P : AdjointableMap A E E}
+    (hP : 0 ≤ P) (h : P * P = T.adjoint.comp T) : T.abs = P :=
+  CFC.sqrt_unique h hP
+
 @[simp]
 theorem abs_zero [CompleteSpace E] : (0 : AdjointableMap A E F).abs = 0 := by
   rw [abs, adjoint_zero, zero_comp, CFC.sqrt_zero]
 
+/-- The modulus of an adjointable operator is the identity if and only if the operator is an
+adjointable isometry. -/
+theorem abs_eq_id_iff [CompleteSpace E] {T : AdjointableMap A E F} :
+    T.abs = .id A E ↔ T.adjoint.comp T = .id A E := by
+  rw [abs, ← one_def, CFC.sqrt_eq_one_iff _ (adjoint_comp_self_nonneg T)]
+
 @[simp]
-theorem abs_id [CompleteSpace E] : (AdjointableMap.id A E).abs = AdjointableMap.id A E := by
-  rw [abs, adjoint_id, id_comp, ← one_def, CFC.sqrt_one]
+theorem abs_id [CompleteSpace E] : (AdjointableMap.id A E).abs = AdjointableMap.id A E :=
+  abs_eq_id_iff.mpr (by rw [adjoint_id, id_comp])
 
 @[simp]
 theorem abs_one [CompleteSpace E] : (1 : AdjointableMap A E E).abs = 1 :=

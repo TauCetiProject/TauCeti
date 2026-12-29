@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.KrikunFormula
+public import TauCeti.Combinatorics.Enumerative.KrikunFormula.Basic
 import TauCeti.Data.Nat.Choose.Central
 
 /-!
