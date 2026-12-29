@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.LIntegral
 public import Mathlib.MeasureTheory.Measure.WithDensity
-import TauCeti.MeasureTheory.Measure.Prod.WithDensity
+import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
 # Skew translations of a product measure
@@ -42,31 +41,30 @@ variable {α : Type*} [MeasurableSpace α] {G : Type*} [MeasurableSpace G] [AddG
 variable (ν) in
 /-- For a right-invariant s-finite measure `ν` and a measurable `f`, the map `(x, y) ↦ y - f x`
 is quasi-measure-preserving from `μ.prod ν` to `ν`: each of its sections is a translation. -/
-theorem quasiMeasurePreserving_sub_comp_fst [MeasurableAdd G] [MeasurableSub₂ G] (μ : Measure α)
+theorem quasiMeasurePreserving_sub_comp_fst [MeasurableSub₂ G] (μ : Measure α)
     {f : α → G} (hf : Measurable f) :
     QuasiMeasurePreserving (fun p : α × G ↦ p.2 - f p.1) (μ.prod ν) ν := by
   have hq : Measurable fun p : α × G ↦ p.2 - f p.1 := measurable_snd.sub (hf.comp measurable_fst)
-  refine ⟨hq.aemeasurable, AbsolutelyContinuous.mk fun s hs hs0 ↦ ?_⟩
-  have hx (x : α) : ν (Prod.mk x ⁻¹' ((fun p : α × G ↦ p.2 - f p.1) ⁻¹' s)) = 0 := by
-    simpa only [Set.preimage_preimage, sub_eq_add_neg] using
-      (measure_preimage_add_right ν (-f x) s).trans hs0
-  rw [map_apply hq hs, prod_apply (hq hs)]
-  simp [hx]
+  have : MeasurableAdd₂ G := TauCeti.measurableAdd₂_of_measurableSub₂
+  exact QuasiMeasurePreserving.prod_of_right hq.aemeasurable
+    (ae_of_all _ fun x ↦ (measurePreserving_sub_right ν (f x)).quasiMeasurePreserving)
 
 /-- An almost everywhere measurable `ρ` on `G` gives an almost everywhere measurable joint function
 `(x, y) ↦ ρ (y - f x)` for `μ.prod ν`. -/
-theorem _root_.AEMeasurable.comp_sub_comp_fst [MeasurableAdd G] [MeasurableSub₂ G] (μ : Measure α)
-    {f : α → G} (hf : Measurable f) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν) :
+theorem _root_.AEMeasurable.comp_sub_comp_fst [MeasurableSub₂ G] (μ : Measure α)
+    {f : α → G} (hf : Measurable f) {β : Type*} [MeasurableSpace β]
+    {ρ : G → β} (hρ : AEMeasurable ρ ν) :
     AEMeasurable (fun p : α × G ↦ ρ (p.2 - f p.1)) (μ.prod ν) :=
   hρ.comp_quasiMeasurePreserving (quasiMeasurePreserving_sub_comp_fst ν μ hf)
 
 /-- **The joint law of `(x, η + f x)`.** For a right-invariant s-finite measure `ν`, the skew
 translation `(x, z) ↦ (x, z + f x)` carries `μ.prod (ν.withDensity ρ)` to `μ.prod ν` weighted by
 the joint density `ρ (y - f x)`. -/
-theorem map_skew_add_prod_withDensity [MeasurableAdd₂ G] [MeasurableSub₂ G] (μ : Measure α)
+theorem map_skew_add_prod_withDensity [MeasurableSub₂ G] (μ : Measure α)
     {f : α → G} (hf : Measurable f) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν) :
     (μ.prod (ν.withDensity ρ)).map (fun p ↦ (p.1, p.2 + f p.1)) =
       (μ.prod ν).withDensity fun p ↦ ρ (p.2 - f p.1) := by
+  have : MeasurableAdd₂ G := TauCeti.measurableAdd₂_of_measurableSub₂
   have hS : Measurable fun p : α × G ↦ (p.1, p.2 + f p.1) :=
     measurable_fst.prodMk (measurable_snd.add (hf.comp measurable_fst))
   have hh := hρ.comp_sub_comp_fst μ hf
@@ -84,26 +82,26 @@ theorem map_skew_add_prod_withDensity [MeasurableAdd₂ G] [MeasurableSub₂ G] 
 /-- **The law of `η + f x`.** For a right-invariant s-finite measure `ν` and an s-finite `μ`, the
 image of `μ.prod (ν.withDensity ρ)` under `(x, z) ↦ z + f x` is `ν` weighted by
 `y ↦ ∫ ρ (y - f x) dμ(x)`. -/
-theorem map_add_prod_withDensity [MeasurableAdd₂ G] [MeasurableSub₂ G] (μ : Measure α)
+theorem map_add_prod_withDensity [MeasurableSub₂ G] (μ : Measure α)
     [SFinite μ] {f : α → G} (hf : Measurable f) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν) :
     (μ.prod (ν.withDensity ρ)).map (fun p ↦ p.2 + f p.1) =
       ν.withDensity fun y ↦ ∫⁻ x, ρ (y - f x) ∂μ := by
+  have : MeasurableAdd₂ G := TauCeti.measurableAdd₂_of_measurableSub₂
   have hT : Measurable fun p : α × G ↦ p.2 + f p.1 := measurable_snd.add (hf.comp measurable_fst)
   have hh := hρ.comp_sub_comp_fst μ hf
   rw [← snd_map_prodMk measurable_fst hT, map_skew_add_prod_withDensity μ hf hρ]
   -- The second marginal of the joint density: integrate out `x` by Tonelli.
   ext s hs
-  rw [snd_apply hs, withDensity_prod_apply hh (measurable_snd hs), withDensity_apply _ hs]
-  have hhs := hh.restrict (s := Set.univ ×ˢ s)
-  rw [← prod_restrict, restrict_univ] at hhs
-  exact lintegral_lintegral_swap (f := fun x y ↦ ρ (y - f x)) hhs
+  rw [snd_apply hs, withDensity_apply _ (measurable_snd hs), ← Set.univ_prod,
+    setLIntegral_prod_symm _ hh.restrict, restrict_univ, withDensity_apply _ hs]
 
 /-- **The law of `η + f x` has a finite density almost everywhere.** If `μ` is finite and `ρ` has
 finite integral, then `y ↦ ∫ ρ (y - f x) dμ(x)` is finite for `ν`-almost every `y`: its integral
 is `μ univ * ∫ ρ dν`. -/
-theorem ae_lintegral_sub_ne_top [MeasurableAdd₂ G] [MeasurableSub₂ G] {μ : Measure α}
+theorem ae_lintegral_sub_ne_top [MeasurableSub₂ G] {μ : Measure α}
     [IsFiniteMeasure μ] {f : α → G} (hf : Measurable f) {ρ : G → ℝ≥0∞} (hρ : AEMeasurable ρ ν)
     (hρ₁ : ∫⁻ z, ρ z ∂ν ≠ ∞) : ∀ᵐ y ∂ν, ∫⁻ x, ρ (y - f x) ∂μ ≠ ∞ := by
+  have : MeasurableAdd₂ G := TauCeti.measurableAdd₂_of_measurableSub₂
   refine (ae_lt_top' (hρ.comp_sub_comp_fst μ hf).lintegral_prod_left' (ne_of_lt ?_)).mono
     fun y hy ↦ hy.ne
   -- By Tonelli and the right invariance of `ν`, the integral is `∫ ρ dν * μ univ`.

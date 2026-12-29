@@ -212,13 +212,13 @@ theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Meas
   exact ⟨hpos, hfin,
     (isProbabilityMeasure_bayesPosterior_iff (NeZero.ne μ₀) hm).2 hfin⟩
 
-/-- A nonnegative potential `Φ(·; y)` has evidence at most the mass of the prior, since the
-likelihood is then at most `1`. -/
+/-- If the potential is nonnegative almost everywhere under the prior, the likelihood is at most
+`1` almost everywhere, so the evidence is at most the mass of the prior. -/
 theorem evidence_le_measure_univ {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
-    (hΦ : ∀ u, 0 ≤ Φ u y) : evidence μ₀ Φ y ≤ μ₀ Set.univ := by
+    (hΦ : ∀ᵐ u ∂μ₀, 0 ≤ Φ u y) : evidence μ₀ Φ y ≤ μ₀ Set.univ := by
   rw [evidence_def, ← lintegral_one]
-  refine lintegral_mono fun u ↦ ?_
+  refine lintegral_mono_ae (hΦ.mono fun u hu ↦ ?_)
   rw [likelihood_def, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_nonpos]
-  exact hΦ u
+  exact hu
 
 end TauCeti
