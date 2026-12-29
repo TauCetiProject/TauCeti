@@ -45,6 +45,8 @@ neighbourhood inside any given identity neighbourhood.
   `IsCompact.exists_isOpen_superset_add_subset`: an open set containing `A * K` with `K` compact
   contains `V * K` for an open superset `V` of `A`. Outer regularity arguments use it to thicken
   an arbitrary set to an open one.
+* `Filter.Tendsto.eventually_mul_mem_mul_of_isCompact`: small right perturbations of a compact
+  subset of `S` eventually lie in `W * S` for each identity neighborhood `W`.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
 * `IsCompact.closure_range_mul` and `IsCompact.closure_range_inv`, with their additive forms:
   families with relatively compact range are closed under pointwise products and inverses.
@@ -149,6 +151,19 @@ theorem IsCompact.exists_isOpen_superset_mul_subset {G : Type*} [TopologicalSpac
     rintro _ ⟨v, hv, k, hk, rfl⟩
     by_contra hvk
     exact hv ⟨v * k, hvk, k⁻¹, inv_mem_inv.2 hk, mul_inv_cancel_right v k⟩
+
+open Filter in
+/-- If `g` tends to the identity, then eventually every right translate of `K` by `g i`
+lies in `W * S` for any compact subset `K` of `S` and any identity neighborhood `W`. -/
+theorem Filter.Tendsto.eventually_mul_mem_mul_of_isCompact {G ι : Type*} [Group G]
+    [TopologicalSpace G] [ContinuousMul G] {l : Filter ι} {g : ι → G} {W : Set G}
+    (hg : Tendsto g l (𝓝 1)) (hw : W ∈ 𝓝 1) {K S : Set G} (hk : IsCompact K) (hKS : K ⊆ S) :
+    ∀ᶠ i in l, ∀ u ∈ K, u * g i ∈ W * S := by
+  obtain ⟨V, hV, hKV⟩ := compact_open_separated_mul_right hk
+    (isOpen_interior.mul_right (s := interior W) (t := S))
+    (hKS.trans (subset_mul_right S (mem_interior_iff_mem_nhds.mpr hw)))
+  filter_upwards [hg hV] with i hi u hu
+  exact mul_subset_mul_right interior_subset (hKV (Set.mul_mem_mul hu hi))
 
 /-- The quotient `t / s` of a closed set `t` by a compact set `s` is closed. -/
 @[to_additive /-- The difference `t - s` of a closed set `t` and a compact set `s` is closed. -/]
