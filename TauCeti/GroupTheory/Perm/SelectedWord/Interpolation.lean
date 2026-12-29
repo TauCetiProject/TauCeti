@@ -142,7 +142,7 @@ theorem nonempty_of_natCard_pow_dvd (F K : Type*) [Field F] [Field K] [Algebra F
     Finite.card_eq.1 (by simp [hk, Nat.card_prod, Nat.card_fun])
   obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one F (one_ne_zero (α := K))
   exact ⟨((interpolation β.injective (Units.val_injective.comp t.injective)
-    fun i => (t i).ne_zero).mapCoeff f.toAddMonoidHom hf).ofEquivProd e⟩
+    fun i => (t i).ne_zero).mapCoeffs f.toAddMonoidHom hf).ofEquivProd e⟩
 
 /-- **The decoder of the field with `p ^ (m + 1)` elements.** For a prime `p` and at most `2 ^ m`
 addresses, there is an `(m, m + 1)`-decoder with coefficients in `ZMod p` on every finite scratch
@@ -174,6 +174,6 @@ theorem prodCongrRight_mem_gateFamilies_pow_of_forall_mem_prod {p L : ℕ} [Fact
   classical
   obtain ⟨D⟩ := Decoder.nonempty_of_pow_dvd_natCard p hA hS
   rw [mul_assoc]
-  exact D.mem_gateFamilies_pow_of_forall_mem_prod G hG hπ
+  exact D.prodCongrRight_mem_gateFamilies_pow_of_forall_mem_prod G hG hπ
 
 end TauCeti

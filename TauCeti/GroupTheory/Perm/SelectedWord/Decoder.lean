@@ -33,16 +33,17 @@ in a product `G₀ G₁ ⋯` of `L` commutative subgroups of exponent dividing `
 
 * `TauCeti.Decoder`: `(m, r)`-decoders for the addresses `A` on the scratch set `S`, with
   coefficients in `R`.
-* `TauCeti.Decoder.mapCoeff`: change of coefficients.
+* `TauCeti.Decoder.mapCoeffs`: change of coefficients.
 * `TauCeti.Decoder.ofEquivProd`: a decoder on `S` is one on every set in bijection with some
   `S × T`.
 
 ## Main results
 
-* `TauCeti.Decoder.monoidHom_mem_gateFamilies_pow`: the table `a ↦ φ (Pi.single a 1)` is a word of
-  length `r (2 m + 1)`.
-* `TauCeti.Decoder.mem_gateFamilies_pow_of_forall_mem_prod`: a table with entries in a product of
-  `L` commutative subgroups of exponent dividing `n` is a word of length `L r (2 m + 1)`.
+* `TauCeti.Decoder.prodCongrRight_monoidHom_single_mem_gateFamilies_pow`: the table
+  `a ↦ φ (Pi.single a 1)` is a word of length `r (2 m + 1)`.
+* `TauCeti.Decoder.prodCongrRight_mem_gateFamilies_pow_of_forall_mem_prod`: a table with entries
+  in a product of `L` commutative subgroups of exponent dividing `n` is a word of length
+  `L r (2 m + 1)`.
 -/
 
 public section
@@ -76,7 +77,7 @@ section AddCommMonoid
 variable [AddCommMonoid R] [One R] [AddCommMonoid R'] [One R']
 
 /-- Change of coefficients of a decoder along an additive homomorphism that preserves `1`. -/
-def mapCoeff (D : Decoder R A S m r) (f : R →+ R') (hf : f 1 = 1) : Decoder R' A S m r where
+def mapCoeffs (D : Decoder R A S m r) (f : R →+ R') (hf : f 1 = 1) : Decoder R' A S m r where
   mask i s := f ∘ D.mask i s
   move := D.move
   move_mem := D.move_mem
@@ -86,12 +87,12 @@ def mapCoeff (D : Decoder R A S m r) (f : R →+ R') (hf : f 1 = 1) : Decoder R'
       congr(f ($(D.sum_mask_move a s) b))
 
 @[simp]
-theorem mapCoeff_mask (D : Decoder R A S m r) (f : R →+ R') (hf : f 1 = 1) (i : Fin r) (s : S) :
-    (D.mapCoeff f hf).mask i s = f ∘ D.mask i s := (rfl)
+theorem mapCoeffs_mask (D : Decoder R A S m r) (f : R →+ R') (hf : f 1 = 1) (i : Fin r) (s : S) :
+    (D.mapCoeffs f hf).mask i s = f ∘ D.mask i s := (rfl)
 
 @[simp]
-theorem mapCoeff_move (D : Decoder R A S m r) (f : R →+ R') (hf : f 1 = 1) :
-    (D.mapCoeff f hf).move = D.move := (rfl)
+theorem mapCoeffs_move (D : Decoder R A S m r) (f : R →+ R') (hf : f 1 = 1) :
+    (D.mapCoeffs f hf).move = D.move := (rfl)
 
 /-- A decoder on `S` gives one on every set `S'` in bijection with a product `S × T`: the moves and
 the masks do not use the second factor. -/
@@ -134,7 +135,7 @@ private theorem round_mem_gateFamilies_pow (D : Decoder R A S m r)
 the permutations of `X`. Through an `(m, r)`-decoder on `S`, the table that applies `φ` of the unit
 vector at the address to `X`, and restores the state of the scratch `S` whatever it is, is a word of
 length `r (2 m + 1)`. Its controlled permutations apply to `X` only values of `φ`. -/
-theorem monoidHom_mem_gateFamilies_pow (D : Decoder R A S m r)
+theorem prodCongrRight_monoidHom_single_mem_gateFamilies_pow (D : Decoder R A S m r)
     (φ : Multiplicative (A → R) →* Perm X) :
     (fun a => prodCongrRight fun _ : S => φ (.ofAdd (Pi.single a 1))) ∈
       gateFamilies A {q | ∀ s, q s ∈ Set.range φ} ^ (r * (2 * m + 1)) := by
@@ -150,7 +151,7 @@ be `L` commutative subgroups of the permutations of `X` in which `g ^ n = 1`, an
 `π a` of a table lie in the product `G₀ G₁ ⋯`. Through an `(m, r)`-decoder on `S` with coefficients
 in `ZMod n`, the table that applies `π a` to `X` and restores the scratch is a word of length
 `L r (2 m + 1)`. Each of its controlled permutations takes its values in one of the subgroups. -/
-theorem mem_gateFamilies_pow_of_forall_mem_prod [Finite A] {n L : ℕ}
+theorem prodCongrRight_mem_gateFamilies_pow_of_forall_mem_prod [Finite A] {n L : ℕ}
     (D : Decoder (ZMod n) A S m r) (G : Fin L → Subgroup (Perm X)) [∀ j, IsMulCommutative (G j)]
     (hG : ∀ j, ∀ g ∈ G j, g ^ n = 1) {π : A → Perm X}
     (hπ : ∀ a, π a ∈ (List.ofFn fun j => (G j : Set (Perm X))).prod) :
@@ -166,7 +167,8 @@ theorem mem_gateFamilies_pow_of_forall_mem_prod [Finite A] {n L : ℕ}
     have hsub : {q : S → Perm X | ∀ s, q s ∈ Set.range (φ j)} ⊆ {q | ∃ j, ∀ s, q s ∈ G j} :=
       fun q hq => ⟨j, fun s => hφ j (hq s)⟩
     simpa only [hφg] using
-      pow_subset_pow_left (gateFamilies_mono hsub) (D.monoidHom_mem_gateFamilies_pow (φ j))
+      pow_subset_pow_left (gateFamilies_mono hsub)
+        (D.prodCongrRight_monoidHom_single_mem_gateFamilies_pow (φ j))
   simpa only [hg] using prodCongrRight_list_prod_mem_gateFamilies_pow hword
 
 end Decoder
