@@ -41,6 +41,8 @@ so do the depths and labels from the time `k` on.
 * `TauCeti.LabelledTree.exists_ancestralWalk_eq`: every closed walk is the walk of ancestral labels
   of a labelled tree, up to the label of the root.
 * `TauCeti.LabelledTree.ancestralWalk_injective`: the walk determines the labelled tree.
+* `TauCeti.LabelledTree.visitAtom_eq_of_mem` shows that any member of a visit atom represents
+  the same atom.
 * `TauCeti.LabelledTree.ancestorLabel_eq_of_mem_visitAtom`: the visits on either side of a time
   determine the ancestral labels at this time.
 
@@ -150,6 +152,13 @@ def visitAtom (i j : ℕ) (x : LabelledTree n) : Set (LabelledTree n) :=
 
 theorem self_mem_visitAtom (i j : ℕ) (x : LabelledTree n) : x ∈ visitAtom i j x :=
   fun _ _ ↦ rfl
+
+/-- Any member of a visit atom represents the same atom. -/
+theorem visitAtom_eq_of_mem {i j : ℕ} {x y : LabelledTree n} (h : y ∈ visitAtom i j x) :
+    visitAtom i j y = visitAtom i j x := by
+  ext z
+  simp only [mem_visitAtom]
+  exact forall₂_congr fun k hk ↦ by rw [mem_visitAtom.1 h k hk]
 
 /-! ### Steps of the walk of ancestral labels -/
 

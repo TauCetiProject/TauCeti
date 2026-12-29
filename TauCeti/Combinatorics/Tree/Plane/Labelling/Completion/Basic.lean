@@ -373,8 +373,9 @@ theorem existsUnique_mem_visitAtom_exploresAfter (x : LabelledTree n)
     · rw [mem_visitAtom.1 hyx k ⟨k.zero_le, le_rfl⟩, hh]
     · rw [ancestorLabel_eq_of_mem_visitAtom (.inl hyx), hy, htake,
         List.drop_left' (by simp; omega)]
-  exact ⟨y, ⟨hyx, hyz⟩, fun y' hy' ↦ hyz.eq_of_mem_visitAtom hy'.2 <| mem_visitAtom.2 fun j hj ↦
-    (mem_visitAtom.1 hy'.1 j hj).trans (mem_visitAtom.1 hyx j hj).symm⟩
+  refine ⟨y, ⟨hyx, hyz⟩, fun y' hy' ↦ hyz.eq_of_mem_visitAtom hy'.2 ?_⟩
+  rw [visitAtom_eq_of_mem hyx]
+  exact hy'.1
 
 /-- If the labels of a labelled tree are positive when started at the label `i`, then so are the
 labels of the ancestors of the visited vertices. -/

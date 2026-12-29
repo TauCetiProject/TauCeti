@@ -22,28 +22,26 @@ open Finset
 
 namespace TauCeti.Examples.Completion
 
-/-- The sum in the count of the completions, when one edge remains and the revealed vertex is a
-child of the root with the label `1`. -/
-theorem sum_completions (x : LabelledTree 2) {k : ℕ} (hk : x.visit k = (1, 0)) :
-    ∑ m ∈ (univ : Finset (Fin 2)).piAntidiag 1, ∏ j : Fin 2,
-      positiveLabelCount (((1 : ℕ) : ℤ) + x.ancestorLabel k j).toNat (m j) = 4 := by
-  have h₁ : x.ancestorLabel k 1 = 0 := by rw [x.ancestorLabel_of_le (by rw [hk]), hk]
-  have h₂ : positiveLabelCount 1 0 = 1 := positiveLabelCount_succ_zero 0
-  have h₃ : positiveLabelCount 1 1 = 2 := by simp [positiveLabelCount_succ_succ 0 0]
-  rw [piAntidiag_univ_fin_eq_antidiagonalTuple, Nat.antidiagonalTuple_two, sum_map]
-  simp [Nat.antidiagonal_succ, h₁, h₂, h₃]
-
--- The first step goes to a child with the label `1`: there are four completions.
-example {x : LabelledTree 2} (hx : x ∈ LabelledTree.positive 2 1) (h : x.visit 1 = (1, 0)) :
-    (LabelledTree.positive 2 1 ∩ LabelledTree.visitAtom 0 1 x).ncard = 4 := by
-  rw [LabelledTree.ncard_positive_inter_visitAtom_zero hx (h := 1) (r := 1) (by rw [h]) rfl]
-  exact sum_completions x h
-
--- The last step comes from a child with the label `1`: there are four completions.
-example {x : LabelledTree 2} (hx : x ∈ LabelledTree.positive 2 1) (h : x.visit 3 = (1, 0)) :
-    (LabelledTree.positive 2 1 ∩ LabelledTree.visitAtom 3 (2 * 2) x).ncard = 4 := by
-  rw [LabelledTree.ncard_positive_inter_visitAtom_two_mul hx (h := 1) (r := 1) (by decide)
-    (by rw [h]) rfl]
-  exact sum_completions x h
+-- Revealing the first or the last step gives the same count of four completions.
+example {x : LabelledTree 2} (hx : x ∈ LabelledTree.positive 2 1) :
+    (x.visit 1 = (1, 0) → (LabelledTree.positive 2 1 ∩ LabelledTree.visitAtom 0 1 x).ncard = 4) ∧
+    (x.visit 3 = (1, 0) →
+      (LabelledTree.positive 2 1 ∩ LabelledTree.visitAtom 3 (2 * 2) x).ncard = 4) := by
+  have sum_completions {k : ℕ} (hk : x.visit k = (1, 0)) :
+      ∑ m ∈ (univ : Finset (Fin 2)).piAntidiag 1, ∏ j : Fin 2,
+        positiveLabelCount (((1 : ℕ) : ℤ) + x.ancestorLabel k j).toNat (m j) = 4 := by
+    have h₁ : x.ancestorLabel k 1 = 0 := by rw [x.ancestorLabel_of_le (by rw [hk]), hk]
+    have h₂ : positiveLabelCount 1 0 = 1 := positiveLabelCount_succ_zero 0
+    have h₃ : positiveLabelCount 1 1 = 2 := by simp [positiveLabelCount_succ_succ 0 0]
+    rw [piAntidiag_univ_fin_eq_antidiagonalTuple, Nat.antidiagonalTuple_two, sum_map]
+    simp [Nat.antidiagonal_succ, h₁, h₂, h₃]
+  constructor
+  · intro h
+    rw [LabelledTree.ncard_positive_inter_visitAtom_zero hx (h := 1) (r := 1) (by rw [h]) rfl]
+    exact sum_completions h
+  · intro h
+    rw [LabelledTree.ncard_positive_inter_visitAtom_two_mul hx (h := 1) (r := 1) (by decide)
+      (by rw [h]) rfl]
+    exact sum_completions h
 
 end TauCeti.Examples.Completion

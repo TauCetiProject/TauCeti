@@ -165,10 +165,7 @@ theorem positiveLaw_real_visitAtom_exploresAfter (x : LabelledTree n) (m : Fin (
       Set.subset_empty_iff.1 fun y ⟨hy, hyx, z, _, hz⟩ ↦ he.subset ⟨hy, hyx, z, hz⟩
     simp only [positiveLaw_real_apply, he, he', Set.ncard_empty, Nat.cast_zero, zero_div, zero_mul]
   · -- Replace `x` by a labelled tree with positive labels and the same visits up to the time `k`.
-    have hatom : visitAtom 0 k x = visitAtom 0 k x' := Set.ext fun y ↦ by
-      simp only [mem_visitAtom]
-      exact forall₂_congr fun j hj ↦ by rw [mem_visitAtom.1 hx' j hj]
-    rw [hatom, ← ancestorLabel_eq_of_mem_visitAtom (.inl hx')]
+    rw [← visitAtom_eq_of_mem hx', ← ancestorLabel_eq_of_mem_visitAtom (.inl hx')]
     have key (B : ∀ j, Set (LabelledTree (m j))) :
         (positive n i ∩ {y ∈ visitAtom 0 k x' | ∃ z : ∀ j, LabelledTree (m j),
           (∀ j, z j ∈ B j) ∧ y.ExploresAfter k fun j ↦ ⟨m j, z j⟩}).ncard =
