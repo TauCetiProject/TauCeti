@@ -128,6 +128,10 @@ instance isTriangulated_isLeftDualizable : (IsLeftDualizable (C := C)).IsTriangu
           (IsIso.epi_of_iso (τ.app ((op T.obj₁)⟦(-1 : ℤ)⟧)))
           ((NatTrans.isoLocus_iff τ _).1 (hτ h₃)) ((NatTrans.isoLocus_iff τ _).1 (hτ h₁))
           (IsIso.mono_of_iso (τ.app ((op T.obj₃)⟦(1 : ℤ)⟧)))
+      -- By definition of `preadditiveCoyoneda`, `τ` is composition with the comparison.
+      have hτ₂ : ⇑(τ.app (op T.obj₂)).hom =
+        fun x : t ⟶ _ ↦ x ≫ (dualTensorIhomFlip Z).app (op T.obj₂) := rfl
+      rw [← hτ₂]
       exact ConcreteCategory.bijective_of_isIso (τ.app (op T.obj₂))
 
 end
