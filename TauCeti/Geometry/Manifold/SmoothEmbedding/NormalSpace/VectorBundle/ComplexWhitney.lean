@@ -20,6 +20,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.RankOne
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Continuous
 import TauCeti.LinearAlgebra.Complex.Realification
 
 /-!
@@ -34,11 +35,29 @@ splitting
 `T_x M × (N_f)_x ≃ T_(f x) N`, `(a, u) ↦ df_x a + r_x u`.
 
 The construction is metric-dependent, but its Chern-class consequence is not: it is obtained by
-transporting the Whitney formula across the induced continuous complex bundle equivalence.
+transporting the Whitney formula across the induced continuous complex bundle equivalence.  The
+intrinsic normal bundle carries the Hermitian metric induced by the orthogonal representatives.
 
 For the diagonal, the existing quotient coordinate is `u = w - v`.  With the product Hermitian
 metric its orthogonal representative is `(-u / 2, u / 2)`, and the splitting is therefore
 `(a, u) ↦ (a - u / 2, a + u / 2)`.
+
+## Main results
+
+* `TauCeti.SmoothEmbedding.complexTangentProdNormalEquiv`: the Hermitian splitting
+  `T_x M × (N_f)_x ≃ T_(f x) N`, whose total maps are real smooth
+  (`TauCeti.SmoothEmbedding.contMDiff_complexTangentProdNormalEquiv_restrictScalars`).
+* `TauCeti.SmoothEmbedding.totalChernClass_pullback_tangentSpace_eq_mul`: for a complex embedding
+  of a compact manifold, `c(f^* TN) = c(TM) c(N_f)` for the actual tangent, intrinsic normal and
+  ambient tangent bundles, with its degree-one, degree-two and naturality forms
+  (`TauCeti.SmoothEmbedding.chernClass_one_pullback_tangentSpace_eq_add`,
+  `TauCeti.SmoothEmbedding.of_chernClass_two_pullback_tangentSpace_eq`,
+  `TauCeti.SmoothEmbedding.evenSingularCohomologyAlgHom_totalChernClass_tangentSpace_eq_mul`,
+  `TauCeti.SmoothEmbedding.singularCohomologyMap_chernClass_one_tangentSpace_eq_add`).
+* `TauCeti.SmoothEmbedding.chernClass_one_diagonal_pullback_tangentSpace`: for the analytic
+  diagonal `Δ : P → P × P`, `c₁(Δ^* T(P × P)) = 2 c₁(TP)`, specialized to the complex projective
+  line in
+  `TauCeti.SmoothEmbedding.complexProjectiveLine_chernClass_one_diagonal_pullback_tangentSpace`.
 
 ## References
 
@@ -50,6 +69,123 @@ public noncomputable section
 
 open Bundle CategoryTheory Filter Function Manifold Module MonoidalCategory
 open scoped ContDiff InnerProductSpace Manifold
+
+namespace TauCeti
+
+attribute [local instance 1100] ModuleCat.instLinear
+
+/-- The even integral cohomology ring, graded so that index `i` is cohomological degree `2i`. -/
+local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
+  (TopCat.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) $X (2 * i) : Type))
+
+section ChernClasses
+
+variable {B : Type} [TopologicalSpace B] [CompactSpace B]
+  {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
+  {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
+  [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
+  [ContinuousFiberNorm F₁ E₁]
+  {F₂ : Type} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
+  {E₂ : B → Type} [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℂ (E₂ x)]
+  [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle ℂ F₂ E₂]
+  [ContinuousFiberNorm F₂ E₂]
+  {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+  {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
+  [ContinuousFiberNorm F E]
+  {V₁ : Type} [NormedAddCommGroup V₁] [InnerProductSpace ℂ V₁] [CompleteSpace V₁]
+  [FiniteDimensional ℂ V₁] [Fact (finrank ℂ V₁ = finrank ℂ F₁)]
+  {V₂ : Type} [NormedAddCommGroup V₂] [InnerProductSpace ℂ V₂] [CompleteSpace V₂]
+  [FiniteDimensional ℂ V₂] [Fact (finrank ℂ V₂ = finrank ℂ F₂)]
+  {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [FiniteDimensional ℂ V] [Fact (finrank ℂ V = finrank ℂ F)]
+
+/-- **Whitney multiplicativity transported across an actual complex bundle equivalence.**
+The Hermitian metric is only used to produce such an equivalence; the equality itself follows
+from invariance of integral Chern classes under continuous complex bundle equivalence. -/
+theorem totalChernClass_eq_mul_of_continuousLinearEquiv_hermitianSum
+    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
+    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
+    (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] E x)
+    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
+      TotalSpace.mk' F p.proj (Φ p.proj p.snd)) :
+    totalChernClass F E V =
+      totalChernClass F₁ E₁ V₁ * totalChernClass F₂ E₂ V₂ := by
+  rw [← totalChernClass_hermitianSum (V := V₁₂)]
+  exact (totalChernClass_eq_of_continuousLinearEquiv (V := V) (V' := V₁₂) hΦ).symm
+
+/-- **Naturality and Whitney multiplicativity for a split pullback.**  If the pullback of a
+complex bundle along `g` is continuously complex-linearly equivalent to a Hermitian sum, then
+the pullback of its total Chern class is the product of the two summands' total Chern classes.
+The chosen Hermitian structures enter only through the displayed bundle equivalence. -/
+theorem evenSingularCohomologyAlgHom_totalChernClass_eq_mul_of_hermitianSum
+    {A : Type} [TopologicalSpace A] [CompactSpace A]
+    {F₀ : Type} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀] [FiniteDimensional ℂ F₀]
+    {D : A → Type} [∀ x, NormedAddCommGroup (D x)] [∀ x, InnerProductSpace ℂ (D x)]
+    [TopologicalSpace (TotalSpace F₀ D)] [FiberBundle F₀ D] [VectorBundle ℂ F₀ D]
+    [ContinuousFiberNorm F₀ D]
+    {V₀ : Type} [NormedAddCommGroup V₀] [InnerProductSpace ℂ V₀] [CompleteSpace V₀]
+    [FiniteDimensional ℂ V₀] [Fact (finrank ℂ V₀ = finrank ℂ F₀)]
+    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
+    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
+    (g : C(B, A)) (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] D (g x))
+    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
+      TotalSpace.mk' F₀ (g p.proj) (Φ p.proj p.snd)) :
+    TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom g) (totalChernClass F₀ D V₀) =
+      totalChernClass F₁ E₁ V₁ * totalChernClass F₂ E₂ V₂ := by
+  rw [evenSingularCohomologyAlgHom_totalChernClass (V' := V₁₂) hΦ]
+  exact totalChernClass_hermitianSum
+
+/-- Degree-one form of naturality and Whitney multiplicativity for a split pullback. -/
+theorem singularCohomologyMap_chernClass_one_eq_add_of_hermitianSum
+    {A : Type} [TopologicalSpace A] [CompactSpace A]
+    {F₀ : Type} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀] [FiniteDimensional ℂ F₀]
+    {D : A → Type} [∀ x, NormedAddCommGroup (D x)] [∀ x, InnerProductSpace ℂ (D x)]
+    [TopologicalSpace (TotalSpace F₀ D)] [FiberBundle F₀ D] [VectorBundle ℂ F₀ D]
+    [ContinuousFiberNorm F₀ D]
+    {V₀ : Type} [NormedAddCommGroup V₀] [InnerProductSpace ℂ V₀] [CompleteSpace V₀]
+    [FiniteDimensional ℂ V₀] [Fact (finrank ℂ V₀ = finrank ℂ F₀)]
+    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
+    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
+    (g : C(B, A)) (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] D (g x))
+    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
+      TotalSpace.mk' F₀ (g p.proj) (Φ p.proj p.snd)) :
+    TopCat.singularCohomologyMap (TopCat.ofHom g) 2 (chernClass F₀ D V₀ 1) =
+      chernClass F₁ E₁ V₁ 1 + chernClass F₂ E₂ V₂ 1 := by
+  have h := singularCohomologyMap_chernClass (V := V₀) (V' := V₁₂) hΦ 1
+  rw [chernClass_one_hermitianSum (V₁ := V₁) (V₂ := V₂) (V := V₁₂)] at h
+  exact h
+
+/-- Degree-one consequence of the transported complex Whitney splitting. -/
+theorem chernClass_one_eq_add_of_continuousLinearEquiv_hermitianSum
+    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
+    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
+    (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] E x)
+    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
+      TotalSpace.mk' F p.proj (Φ p.proj p.snd)) :
+    chernClass F E V 1 = chernClass F₁ E₁ V₁ 1 + chernClass F₂ E₂ V₂ 1 := by
+  rw [← chernClass_one_hermitianSum (V := V₁₂)]
+  exact (chernClass_eq_of_continuousLinearEquiv (V := V) (V' := V₁₂) hΦ 1).symm
+
+/-- Degree-two consequence in the integral graded cup ring.  Writing the assertion after the
+canonical inclusion into total even cohomology keeps all cup products in their native degrees. -/
+theorem of_chernClass_two_eq_of_continuousLinearEquiv_hermitianSum
+    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
+    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
+    (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] E x)
+    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
+      TotalSpace.mk' F p.proj (Φ p.proj p.snd)) :
+    DirectSum.of evenH(TopCat.of B) 2 (chernClass F E V 2) =
+      ∑ i ∈ Finset.range 3,
+        DirectSum.of evenH(TopCat.of B) i (chernClass F₁ E₁ V₁ i) *
+          DirectSum.of evenH(TopCat.of B) (2 - i) (chernClass F₂ E₂ V₂ (2 - i)) := by
+  rw [← of_chernClass_hermitianSum (V := V₁₂) 2]
+  exact congrArg (DirectSum.of evenH(TopCat.of B) 2)
+    ((chernClass_eq_of_continuousLinearEquiv (V := V) (V' := V₁₂) hΦ 2).symm)
+
+end ChernClasses
+
+end TauCeti
 
 namespace TauCeti.SmoothEmbedding
 
@@ -107,7 +243,7 @@ variable {E V H G M N : Type*}
   [IsManifold J 1 N]
   {n : ℕ∞ω}
 
-local instance : VectorBundle ℝ V (TangentSpace J : N → Type _) :=
+scoped instance : VectorBundle ℝ V (TangentSpace J : N → Type _) :=
   VectorBundle.restrictScalars ℝ ℂ V (TangentSpace J : N → Type _)
 
 /-- A smoothly varying Hermitian metric on the native complex tangent bundle, expressed as an
@@ -122,32 +258,32 @@ class HermitianTangentBundle where
 variable [HermitianTangentBundle (J := J) (N := N)]
 
 /-- The real Riemannian bundle underlying the chosen Hermitian tangent metric. -/
-local instance : RiemannianBundle (TangentSpace J : N → Type _) :=
+scoped instance : RiemannianBundle (TangentSpace J : N → Type _) :=
   ⟨(HermitianTangentBundle.metric (J := J) (N := N)).toRiemannianMetric⟩
 
-local instance : IsContMDiffRiemannianBundle (J.restrictScalars ℝ) ∞ V
+scoped instance : IsContMDiffRiemannianBundle (J.restrictScalars ℝ) ∞ V
     (TangentSpace J : N → Type _) := inferInstance
 
-local instance : IsContinuousRiemannianBundle V (TangentSpace J : N → Type _) :=
+scoped instance : IsContinuousRiemannianBundle V (TangentSpace J : N → Type _) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := J.restrictScalars ℝ) (n := ∞)
 
-local instance : ContinuousFiberNorm V (TangentSpace J : N → Type _) :=
+scoped instance : ContinuousFiberNorm V (TangentSpace J : N → Type _) :=
   inferInstance
 
 -- Install the metric norm while fixing the inherited additive structure to the native tangent
 -- one. This specializes the no-diamond construction used by `RiemannianBundle`.
 /-- The normed additive structure induced by the chosen Hermitian tangent metric. -/
-local instance (y : N) : NormedAddCommGroup (TangentSpace J y) :=
+scoped instance (y : N) : NormedAddCommGroup (TangentSpace J y) :=
   let h := (HermitianTangentBundle.metric (J := J) (N := N)).toRiemannianMetric
   (h.toCore y).toNormedAddCommGroupOfTopology (h.continuousAt y) (h.isVonNBounded y)
 
 /-- The complex inner product induced by the chosen Hermitian tangent metric. -/
-local instance (y : N) : InnerProductSpace ℂ (TangentSpace J y) :=
+scoped instance (y : N) : InnerProductSpace ℂ (TangentSpace J y) :=
   (HermitianTangentBundle.metric (J := J) (N := N)).complexInnerProductSpace
     (HermitianTangentBundle.inner_smul_I (J := J) (N := N)) y
 
-local instance (y : N) : CompleteSpace (TangentSpace J y) :=
+scoped instance (y : N) : CompleteSpace (TangentSpace J y) :=
   FiniteDimensional.completeSpace ℂ (TangentSpace J y)
 
 private theorem starProjection_restrictScalars_apply_hermitian (y : N)
@@ -604,6 +740,83 @@ theorem continuous_complexNormalRepresentative
 
 end Continuity
 
+/-! ### The induced Hermitian metric on the intrinsic normal bundle -/
+
+/-- The Hermitian inner product on an intrinsic complex normal fibre induced by the orthogonal
+representatives, `⟪u, v⟫ = ⟪r_x u, r_x v⟫`.  It identifies the normal fibre isometrically with the
+Hermitian orthogonal complement of the tangent range. -/
+@[expose, instance_reducible] def complexNormalInnerCore (f : SmoothEmbedding I J n M N)
+    (hn : n ≠ 0) (x : M) : InnerProductSpace.Core ℂ (f.isImmersion.NormalSpace x hn) where
+  inner u v := ⟪f.complexNormalRepresentative x hn u, f.complexNormalRepresentative x hn v⟫_ℂ
+  conj_inner_symm u v := inner_conj_symm _ _
+  re_inner_nonneg u := inner_self_nonneg
+  add_left u v w := by rw [map_add, inner_add_left]
+  smul_left u v c := by rw [map_smul, inner_smul_left]
+  definite u h := by
+    have h0 : f.complexNormalRepresentative x hn u = 0 := inner_self_eq_zero.1 h
+    rw [← f.normalClass_complexNormalRepresentative x hn u, h0, map_zero]
+
+/-- The quadratic form of the induced normal inner product is continuous for the quotient
+topology. -/
+theorem continuousAt_complexNormalInnerCore (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (x : M) :
+    ContinuousAt (fun u ↦ (f.complexNormalInnerCore hn x).inner u u) 0 :=
+  ((f.complexNormalRepresentative x hn).continuous.inner
+    (f.complexNormalRepresentative x hn).continuous).continuousAt
+
+/-- The unit ball of the induced normal inner product is bounded for the quotient topology: it
+is contained in the image of the ambient unit ball under the normal quotient map. -/
+theorem isVonNBounded_complexNormalInnerCore (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (x : M) :
+    Bornology.IsVonNBounded ℂ
+      {u | RCLike.re ((f.complexNormalInnerCore hn x).inner u u) < 1} := by
+  refine (((NormedSpace.isVonNBounded_ball ℂ (TangentSpace J (f x)) 1).image
+    (f.isImmersion.normalClassL x hn)).subset fun u hu ↦ ?_)
+  refine ⟨f.complexNormalRepresentative x hn u, ?_, ?_⟩
+  · have hu' : ‖f.complexNormalRepresentative x hn u‖ ^ 2 < 1 := by
+      rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
+      exact hu
+    rw [mem_ball_zero_iff]
+    nlinarith [norm_nonneg (f.complexNormalRepresentative x hn u)]
+  · rw [IsImmersion.normalClassL_apply]
+    exact f.normalClass_complexNormalRepresentative x hn u
+
+/-- The intrinsic normal fibres carry the metric induced by the Hermitian representatives.  Its
+topology is the existing quotient topology. -/
+scoped instance (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
+    NormedAddCommGroup (f.isImmersion.NormalSpace x hn) :=
+  (f.complexNormalInnerCore hn x).toNormedAddCommGroupOfTopology
+    (f.continuousAt_complexNormalInnerCore hn x) (f.isVonNBounded_complexNormalInnerCore hn x)
+
+/-- The induced Hermitian inner product on the intrinsic normal fibres. -/
+scoped instance (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
+    InnerProductSpace ℂ (f.isImmersion.NormalSpace x hn) :=
+  .ofCoreOfTopology (f.complexNormalInnerCore hn x) (f.continuousAt_complexNormalInnerCore hn x)
+    (f.isVonNBounded_complexNormalInnerCore hn x)
+
+/-- The norm of the induced normal metric is the norm of the orthogonal representative. -/
+theorem norm_complexNormal_eq (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M)
+    (u : f.isImmersion.NormalSpace x hn) :
+    ‖u‖ = ‖f.complexNormalRepresentative x hn u‖ := by
+  rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), norm_eq_sqrt_re_inner (𝕜 := ℂ)]
+  rfl
+
+/-- The fibre norm of the induced Hermitian metric is continuous on the intrinsic normal total
+space. -/
+theorem continuousFiberNorm_complexNormal [FiniteDimensional ℂ E] [IsManifold I 1 M]
+    (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) {K : Type*} :
+    letI := f.instTopologicalSpaceNormalBundle (K := K) hn
+    ContinuousFiberNorm K (fun x ↦ f.isImmersion.NormalSpace x hn) := by
+  let := f.instTopologicalSpaceNormalBundle (K := K) hn
+  have : IsManifold I ((0 : ℕ∞ω) + 1) M := by rw [zero_add]; infer_instance
+  have hm : (0 : ℕ∞ω) + 1 ≤ n := by
+    rw [zero_add]
+    exact ENat.one_le_iff_ne_zero_withTop.mpr hn
+  refine ⟨((ContinuousFiberNorm.continuous_norm (F := V)
+    (E := (f : M → N) *ᵖ (TangentSpace J))).comp
+      (f.continuous_complexNormalRepresentative (m := 0) (K := K) hn hm)).congr fun p ↦ ?_⟩
+  exact (f.norm_complexNormal_eq hn p.proj p.snd).symm
+
 section Diagonal
 
 variable {X K P : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
@@ -716,132 +929,346 @@ theorem complexProjectiveLine_diagonalHermitianTangentNormalEquiv_apply
 
 end Diagonal
 
-end TauCeti.SmoothEmbedding
+/-! ### Chern classes of the actual tangent, normal and ambient tangent bundles -/
 
-namespace TauCeti
+section ChernTransport
 
 attribute [local instance 1100] ModuleCat.instLinear
+
+variable {E₀ V₀ P₀ H₀ G₀ M₀ N₀ : Type}
+  [NormedAddCommGroup E₀] [NormedSpace ℂ E₀] [FiniteDimensional ℂ E₀]
+  [NormedAddCommGroup V₀] [NormedSpace ℂ V₀] [FiniteDimensional ℂ V₀]
+  [NormedAddCommGroup P₀] [NormedSpace ℂ P₀] [FiniteDimensional ℂ P₀]
+  [TopologicalSpace H₀] [TopologicalSpace G₀]
+  {I₀ : ModelWithCorners ℂ E₀ H₀} {J₀ : ModelWithCorners ℂ V₀ G₀}
+  [I₀.Boundaryless] [J₀.Boundaryless]
+  [TopologicalSpace M₀] [ChartedSpace H₀ M₀] [IsManifold I₀ 1 M₀]
+  [TopologicalSpace N₀] [ChartedSpace G₀ N₀] [IsManifold J₀ 1 N₀]
+  [HermitianTangentBundle (J := I₀) (N := M₀)] [HermitianTangentBundle (J := J₀) (N := N₀)]
+  {n₀ : ℕ∞ω}
+
+/-- The Hermitian tangent--normal splitting, read as a fibrewise complex-linear equivalence from
+the orthogonal sum of the actual tangent bundle and the intrinsic normal bundle (with the
+induced metric) to the pullback of the ambient tangent bundle. -/
+def complexTangentNormalSumEquiv (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀) (hn : n₀ ≠ 0) (x : M₀) :
+    HermitianSum ℂ (TangentSpace I₀ : M₀ → Type) (fun x ↦ f.isImmersion.NormalSpace x hn) x ≃L[ℂ]
+      ((f : M₀ → N₀) *ᵖ (TangentSpace J₀)) x :=
+  { toFun v := f.complexTangentProdNormalEquiv hn x v
+    map_add' v w := by exact map_add (f.complexTangentProdNormalEquiv hn x) v w
+    map_smul' c v := by exact map_smul (f.complexTangentProdNormalEquiv hn x) c v
+    invFun w := (f.complexTangentProdNormalEquiv hn x).symm w
+    left_inv v := by exact (f.complexTangentProdNormalEquiv hn x).symm_apply_apply v
+    right_inv w := (f.complexTangentProdNormalEquiv hn x).apply_symm_apply w
+    continuous_toFun := by exact (f.complexTangentProdNormalEquiv hn x).continuous
+    continuous_invFun := by exact (f.complexTangentProdNormalEquiv hn x).symm.continuous }
+
+omit [FiniteDimensional ℂ E₀] in
+/-- The fibrewise splitting is `(a, u) ↦ df_x a + r_x u`. -/
+@[simp]
+theorem complexTangentNormalSumEquiv_apply (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀) (hn : n₀ ≠ 0)
+    (x : M₀)
+    (v : HermitianSum ℂ (TangentSpace I₀ : M₀ → Type)
+      (fun x ↦ f.isImmersion.NormalSpace x hn) x) :
+    f.complexTangentNormalSumEquiv hn x v =
+      mfderiv I₀ J₀ f x (HermitianSum.toProd x v).1 +
+        f.complexNormalRepresentative x hn (HermitianSum.toProd x v).2 :=
+  f.complexTangentProdNormalEquiv_apply hn x v
+
+/-- The tangent--normal splitting is continuous on total spaces, with codomain the actual pullback
+of the ambient tangent bundle. -/
+theorem continuous_complexTangentNormalSumEquiv (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀)
+    (hn : n₀ ≠ 0) (hdim : finrank ℂ P₀ = finrank ℂ V₀ - finrank ℂ E₀) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    Continuous fun p : TotalSpace (E₀ × P₀)
+        (HermitianSum ℂ (TangentSpace I₀ : M₀ → Type) fun x ↦ f.isImmersion.NormalSpace x hn) ↦
+      TotalSpace.mk' V₀ (E := (f : M₀ → N₀) *ᵖ (TangentSpace J₀)) p.proj
+        (f.complexTangentNormalSumEquiv hn p.proj p.snd) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  have : IsManifold I₀ ((0 : ℕ∞ω) + 1) M₀ := by rw [zero_add]; infer_instance
+  have : IsManifold J₀ ((0 : ℕ∞ω) + 1) N₀ := by rw [zero_add]; infer_instance
+  have h1 : (0 : ℕ∞ω) + 1 ≤ n₀ := by
+    rw [zero_add]
+    exact ENat.one_le_iff_ne_zero_withTop.mpr hn
+  have h := f.contMDiff_complexTangentProdNormalEquiv_restrictScalars (m := 0) hn h1 (by simp)
+    hdim
+  exact h.continuous
+
+variable [CompactSpace M₀]
+  {W W₁ W₂ : Type}
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W] [FiniteDimensional ℂ W]
+  [Fact (finrank ℂ W = finrank ℂ V₀)]
+  [NormedAddCommGroup W₁] [InnerProductSpace ℂ W₁] [CompleteSpace W₁] [FiniteDimensional ℂ W₁]
+  [Fact (finrank ℂ W₁ = finrank ℂ E₀)]
+  [NormedAddCommGroup W₂] [InnerProductSpace ℂ W₂] [CompleteSpace W₂] [FiniteDimensional ℂ W₂]
+  [Fact (finrank ℂ W₂ = finrank ℂ P₀)]
+
+/-- **Whitney formula for a complex embedding.**  The total Chern class of the pullback of the
+ambient tangent bundle is the product of the total Chern classes of the actual tangent bundle and
+the intrinsic normal bundle, `c(f^* TN) = c(TM) c(N_f)`.  The normal bundle carries the metric
+induced by the Hermitian representatives; the Chern classes do not depend on this choice. -/
+theorem totalChernClass_pullback_tangentSpace_eq_mul (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀)
+    (hn : n₀ ≠ 0) (hdim : finrank ℂ P₀ = finrank ℂ V₀ - finrank ℂ E₀) :
+    letI : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceFiberBundle hn hdim
+    haveI : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceVectorBundle hn hdim
+    haveI : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.continuousFiberNorm_complexNormal hn
+    totalChernClass V₀ ((f : M₀ → N₀) *ᵖ (TangentSpace J₀)) W =
+      totalChernClass E₀ (TangentSpace I₀ : M₀ → Type) W₁ *
+        totalChernClass P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) W₂ := by
+  let _ : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceFiberBundle hn hdim
+  have _ : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceVectorBundle hn hdim
+  have _ : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.continuousFiberNorm_complexNormal hn
+  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀)))) =
+      finrank ℂ (E₀ × P₀)) := ⟨finrank_euclideanSpace_fin⟩
+  exact totalChernClass_eq_mul_of_continuousLinearEquiv_hermitianSum
+    (V₁₂ := EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀))))
+    (f.complexTangentNormalSumEquiv hn) (f.continuous_complexTangentNormalSumEquiv hn hdim)
+
+/-- Degree-one form of the Whitney formula for a complex embedding,
+`c₁(f^* TN) = c₁(TM) + c₁(N_f)`. -/
+theorem chernClass_one_pullback_tangentSpace_eq_add (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀)
+    (hn : n₀ ≠ 0) (hdim : finrank ℂ P₀ = finrank ℂ V₀ - finrank ℂ E₀) :
+    letI : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceFiberBundle hn hdim
+    haveI : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceVectorBundle hn hdim
+    haveI : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.continuousFiberNorm_complexNormal hn
+    chernClass V₀ ((f : M₀ → N₀) *ᵖ (TangentSpace J₀)) W 1 =
+      chernClass E₀ (TangentSpace I₀ : M₀ → Type) W₁ 1 +
+        chernClass P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) W₂ 1 := by
+  let _ : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceFiberBundle hn hdim
+  have _ : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceVectorBundle hn hdim
+  have _ : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.continuousFiberNorm_complexNormal hn
+  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀)))) =
+      finrank ℂ (E₀ × P₀)) := ⟨finrank_euclideanSpace_fin⟩
+  exact chernClass_one_eq_add_of_continuousLinearEquiv_hermitianSum
+    (V₁₂ := EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀))))
+    (f.complexTangentNormalSumEquiv hn) (f.continuous_complexTangentNormalSumEquiv hn hdim)
 
 /-- The even integral cohomology ring, graded so that index `i` is cohomological degree `2i`. -/
 local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
   (TopCat.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) $X (2 * i) : Type))
 
-section ChernClasses
-
-variable {B : Type} [TopologicalSpace B] [CompactSpace B]
-  {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
-  {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
-  [TopologicalSpace (TotalSpace F₁ E₁)] [FiberBundle F₁ E₁] [VectorBundle ℂ F₁ E₁]
-  [ContinuousFiberNorm F₁ E₁]
-  {F₂ : Type} [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] [FiniteDimensional ℂ F₂]
-  {E₂ : B → Type} [∀ x, NormedAddCommGroup (E₂ x)] [∀ x, InnerProductSpace ℂ (E₂ x)]
-  [TopologicalSpace (TotalSpace F₂ E₂)] [FiberBundle F₂ E₂] [VectorBundle ℂ F₂ E₂]
-  [ContinuousFiberNorm F₂ E₂]
-  {F : Type} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
-  {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℂ (E x)]
-  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
-  [ContinuousFiberNorm F E]
-  {V₁ : Type} [NormedAddCommGroup V₁] [InnerProductSpace ℂ V₁] [CompleteSpace V₁]
-  [FiniteDimensional ℂ V₁] [Fact (finrank ℂ V₁ = finrank ℂ F₁)]
-  {V₂ : Type} [NormedAddCommGroup V₂] [InnerProductSpace ℂ V₂] [CompleteSpace V₂]
-  [FiniteDimensional ℂ V₂] [Fact (finrank ℂ V₂ = finrank ℂ F₂)]
-  {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-  [FiniteDimensional ℂ V] [Fact (finrank ℂ V = finrank ℂ F)]
-
-/-- **Whitney multiplicativity transported across an actual complex bundle equivalence.**
-The Hermitian metric is only used to produce such an equivalence; the equality itself follows
-from invariance of integral Chern classes under continuous complex bundle equivalence. -/
-theorem totalChernClass_eq_mul_of_continuousLinearEquiv_hermitianSum
-    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
-    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
-    (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] E x)
-    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
-      TotalSpace.mk' F p.proj (Φ p.proj p.snd)) :
-    totalChernClass F E V =
-      totalChernClass F₁ E₁ V₁ * totalChernClass F₂ E₂ V₂ := by
-  rw [← totalChernClass_hermitianSum (V := V₁₂)]
-  exact (totalChernClass_eq_of_continuousLinearEquiv (V := V) (V' := V₁₂) hΦ).symm
-
-/-- **Naturality and Whitney multiplicativity for a split pullback.**  If the pullback of a
-complex bundle along `g` is continuously complex-linearly equivalent to a Hermitian sum, then
-the pullback of its total Chern class is the product of the two summands' total Chern classes.
-The chosen Hermitian structures enter only through the displayed bundle equivalence. -/
-theorem evenSingularCohomologyAlgHom_totalChernClass_eq_mul_of_hermitianSum
-    {A : Type} [TopologicalSpace A] [CompactSpace A]
-    {F₀ : Type} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀] [FiniteDimensional ℂ F₀]
-    {D : A → Type} [∀ x, NormedAddCommGroup (D x)] [∀ x, InnerProductSpace ℂ (D x)]
-    [TopologicalSpace (TotalSpace F₀ D)] [FiberBundle F₀ D] [VectorBundle ℂ F₀ D]
-    [ContinuousFiberNorm F₀ D]
-    {V₀ : Type} [NormedAddCommGroup V₀] [InnerProductSpace ℂ V₀] [CompleteSpace V₀]
-    [FiniteDimensional ℂ V₀] [Fact (finrank ℂ V₀ = finrank ℂ F₀)]
-    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
-    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
-    (g : C(B, A)) (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] D (g x))
-    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
-      TotalSpace.mk' F₀ (g p.proj) (Φ p.proj p.snd)) :
-    TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom g) (totalChernClass F₀ D V₀) =
-      totalChernClass F₁ E₁ V₁ * totalChernClass F₂ E₂ V₂ := by
-  rw [evenSingularCohomologyAlgHom_totalChernClass (V' := V₁₂) hΦ]
-  exact totalChernClass_hermitianSum
-
-/-- Degree-one form of naturality and Whitney multiplicativity for a split pullback. -/
-theorem singularCohomologyMap_chernClass_one_eq_add_of_hermitianSum
-    {A : Type} [TopologicalSpace A] [CompactSpace A]
-    {F₀ : Type} [NormedAddCommGroup F₀] [NormedSpace ℂ F₀] [FiniteDimensional ℂ F₀]
-    {D : A → Type} [∀ x, NormedAddCommGroup (D x)] [∀ x, InnerProductSpace ℂ (D x)]
-    [TopologicalSpace (TotalSpace F₀ D)] [FiberBundle F₀ D] [VectorBundle ℂ F₀ D]
-    [ContinuousFiberNorm F₀ D]
-    {V₀ : Type} [NormedAddCommGroup V₀] [InnerProductSpace ℂ V₀] [CompleteSpace V₀]
-    [FiniteDimensional ℂ V₀] [Fact (finrank ℂ V₀ = finrank ℂ F₀)]
-    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
-    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
-    (g : C(B, A)) (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] D (g x))
-    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
-      TotalSpace.mk' F₀ (g p.proj) (Φ p.proj p.snd)) :
-    TopCat.singularCohomologyMap (TopCat.ofHom g) 2 (chernClass F₀ D V₀ 1) =
-      chernClass F₁ E₁ V₁ 1 + chernClass F₂ E₂ V₂ 1 := by
-  have h := singularCohomologyMap_chernClass (V := V₀) (V' := V₁₂) hΦ 1
-  rw [chernClass_one_hermitianSum (V₁ := V₁) (V₂ := V₂) (V := V₁₂)] at h
-  exact h
-
-/-- Degree-one consequence of the transported complex Whitney splitting. -/
-theorem chernClass_one_eq_add_of_continuousLinearEquiv_hermitianSum
-    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
-    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
-    (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] E x)
-    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
-      TotalSpace.mk' F p.proj (Φ p.proj p.snd)) :
-    chernClass F E V 1 = chernClass F₁ E₁ V₁ 1 + chernClass F₂ E₂ V₂ 1 := by
-  rw [← chernClass_one_hermitianSum (V := V₁₂)]
-  exact (chernClass_eq_of_continuousLinearEquiv (V := V) (V' := V₁₂) hΦ 1).symm
-
-/-- Degree-two consequence in the integral graded cup ring.  Writing the assertion after the
-canonical inclusion into total even cohomology keeps all cup products in their native degrees. -/
-theorem of_chernClass_two_eq_of_continuousLinearEquiv_hermitianSum
-    {V₁₂ : Type} [NormedAddCommGroup V₁₂] [InnerProductSpace ℂ V₁₂] [CompleteSpace V₁₂]
-    [FiniteDimensional ℂ V₁₂] [Fact (finrank ℂ V₁₂ = finrank ℂ (F₁ × F₂))]
-    (Φ : ∀ x, (HermitianSum ℂ E₁ E₂) x ≃L[ℂ] E x)
-    (hΦ : Continuous fun p : TotalSpace (F₁ × F₂) (HermitianSum ℂ E₁ E₂) ↦
-      TotalSpace.mk' F p.proj (Φ p.proj p.snd)) :
-    DirectSum.of evenH(TopCat.of B) 2 (chernClass F E V 2) =
+/-- Degree-two form of the Whitney formula for a complex embedding,
+`c₂(f^* TN) = c₂(TM) + c₁(TM) c₁(N_f) + c₂(N_f)`, in the integral graded cup ring. -/
+theorem of_chernClass_two_pullback_tangentSpace_eq (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀)
+    (hn : n₀ ≠ 0) (hdim : finrank ℂ P₀ = finrank ℂ V₀ - finrank ℂ E₀) :
+    letI : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceFiberBundle hn hdim
+    haveI : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceVectorBundle hn hdim
+    haveI : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.continuousFiberNorm_complexNormal hn
+    DirectSum.of evenH(TopCat.of M₀) 2
+        (chernClass V₀ ((f : M₀ → N₀) *ᵖ (TangentSpace J₀)) W 2) =
       ∑ i ∈ Finset.range 3,
-        DirectSum.of evenH(TopCat.of B) i (chernClass F₁ E₁ V₁ i) *
-          DirectSum.of evenH(TopCat.of B) (2 - i) (chernClass F₂ E₂ V₂ (2 - i)) := by
-  rw [← of_chernClass_hermitianSum (V := V₁₂) 2]
-  exact congrArg (DirectSum.of evenH(TopCat.of B) 2)
-    ((chernClass_eq_of_continuousLinearEquiv (V := V) (V' := V₁₂) hΦ 2).symm)
+        DirectSum.of evenH(TopCat.of M₀) i (chernClass E₀ (TangentSpace I₀ : M₀ → Type) W₁ i) *
+          DirectSum.of evenH(TopCat.of M₀) (2 - i)
+            (chernClass P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) W₂ (2 - i)) := by
+  let _ : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceFiberBundle hn hdim
+  have _ : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceVectorBundle hn hdim
+  have _ : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.continuousFiberNorm_complexNormal hn
+  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀)))) =
+      finrank ℂ (E₀ × P₀)) := ⟨finrank_euclideanSpace_fin⟩
+  exact of_chernClass_two_eq_of_continuousLinearEquiv_hermitianSum
+    (V₁₂ := EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀))))
+    (f.complexTangentNormalSumEquiv hn) (f.continuous_complexTangentNormalSumEquiv hn hdim)
 
-/-- For the diagonal pullback of a product tangent bundle, both summands are the actual tangent
-bundle.  In particular this gives `c₁(Δ^*T(CP¹ × CP¹)) = 2 c₁(TCP¹)` when specialized to the
-native analytic diagonal of the complex projective line. -/
-theorem chernClass_one_hermitianSum_self
-    {VΔ : Type} [NormedAddCommGroup VΔ] [InnerProductSpace ℂ VΔ] [CompleteSpace VΔ]
-    [FiniteDimensional ℂ VΔ] [Fact (finrank ℂ VΔ = finrank ℂ (F₁ × F₁))] :
-    chernClass (F₁ × F₁) (HermitianSum ℂ E₁ E₁) VΔ 1 =
-      2 • chernClass F₁ E₁ V₁ 1 := by
-  rw [chernClass_one_hermitianSum (V₁ := V₁) (V₂ := V₁) (V := VΔ)]
-  exact (two_nsmul (chernClass F₁ E₁ V₁ 1)).symm
+omit [CompactSpace M₀] in
+/-- The splitting is continuous as a map into the ambient tangent bundle over `f`. -/
+theorem continuous_mk_complexTangentNormalSumEquiv (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀)
+    (hn : n₀ ≠ 0) (hdim : finrank ℂ P₀ = finrank ℂ V₀ - finrank ℂ E₀) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    Continuous fun p : TotalSpace (E₀ × P₀)
+        (HermitianSum ℂ (TangentSpace I₀ : M₀ → Type) fun x ↦ f.isImmersion.NormalSpace x hn) ↦
+      TotalSpace.mk' V₀ (E := TangentSpace J₀) (f p.proj)
+        (f.complexTangentNormalSumEquiv hn p.proj p.snd) :=
+  (Pullback.continuous_lift V₀ (TangentSpace J₀) (f : M₀ → N₀)).comp
+    (f.continuous_complexTangentNormalSumEquiv hn hdim)
 
-end ChernClasses
+/-- **Naturality and Whitney multiplicativity for a complex embedding.**  Pulling back the total
+Chern class of the ambient tangent bundle along `f` gives `f^* c(TN) = c(TM) c(N_f)`. -/
+theorem evenSingularCohomologyAlgHom_totalChernClass_tangentSpace_eq_mul [CompactSpace N₀]
+    (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀) (hn : n₀ ≠ 0)
+    (hdim : finrank ℂ P₀ = finrank ℂ V₀ - finrank ℂ E₀) :
+    letI : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceFiberBundle hn hdim
+    haveI : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceVectorBundle hn hdim
+    haveI : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.continuousFiberNorm_complexNormal hn
+    TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom f.toContinuousMap)
+        (totalChernClass V₀ (TangentSpace J₀ : N₀ → Type) W) =
+      totalChernClass E₀ (TangentSpace I₀ : M₀ → Type) W₁ *
+        totalChernClass P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) W₂ := by
+  let _ : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceFiberBundle hn hdim
+  have _ : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceVectorBundle hn hdim
+  have _ : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.continuousFiberNorm_complexNormal hn
+  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀)))) =
+      finrank ℂ (E₀ × P₀)) := ⟨finrank_euclideanSpace_fin⟩
+  exact evenSingularCohomologyAlgHom_totalChernClass_eq_mul_of_hermitianSum
+    (V₁₂ := EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀))))
+    f.toContinuousMap (f.complexTangentNormalSumEquiv hn)
+    (f.continuous_mk_complexTangentNormalSumEquiv hn hdim)
 
-end TauCeti
+/-- Degree-one naturality for a complex embedding, `f^* c₁(TN) = c₁(TM) + c₁(N_f)`. -/
+theorem singularCohomologyMap_chernClass_one_tangentSpace_eq_add [CompactSpace N₀]
+    (f : SmoothEmbedding I₀ J₀ n₀ M₀ N₀) (hn : n₀ ≠ 0)
+    (hdim : finrank ℂ P₀ = finrank ℂ V₀ - finrank ℂ E₀) :
+    letI : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceFiberBundle hn hdim
+    haveI : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.normalSpaceVectorBundle hn hdim
+    haveI : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+      f.continuousFiberNorm_complexNormal hn
+    TopCat.singularCohomologyMap (TopCat.ofHom f.toContinuousMap) 2
+        (chernClass V₀ (TangentSpace J₀ : N₀ → Type) W 1) =
+      chernClass E₀ (TangentSpace I₀ : M₀ → Type) W₁ 1 +
+        chernClass P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) W₂ 1 := by
+  let _ : FiberBundle P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceFiberBundle hn hdim
+  have _ : VectorBundle ℂ P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.normalSpaceVectorBundle hn hdim
+  have _ : ContinuousFiberNorm P₀ (fun x ↦ f.isImmersion.NormalSpace x hn) :=
+    f.continuousFiberNorm_complexNormal hn
+  have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀)))) =
+      finrank ℂ (E₀ × P₀)) := ⟨finrank_euclideanSpace_fin⟩
+  exact singularCohomologyMap_chernClass_one_eq_add_of_hermitianSum
+    (V₁₂ := EuclideanSpace ℂ (Fin (finrank ℂ (E₀ × P₀))))
+    f.toContinuousMap (f.complexTangentNormalSumEquiv hn)
+    (f.continuous_mk_complexTangentNormalSumEquiv hn hdim)
+
+end ChernTransport
+
+/-! ### Chern classes of the diagonal pullback of a product tangent bundle -/
+
+section DiagonalChern
+
+attribute [local instance 1100] ModuleCat.instLinear
+
+variable {X K P : Type} [NormedAddCommGroup X] [NormedSpace ℂ X] [FiniteDimensional ℂ X]
+  [TopologicalSpace K] {L : ModelWithCorners ℂ X K} [L.Boundaryless]
+  [TopologicalSpace P] [ChartedSpace K P] [IsManifold L ∞ P]
+  [HermitianTangentBundle (J := L) (N := P)]
+  [HermitianTangentBundle (J := L.prod L) (N := P × P)]
+
+/-- The native product identification `T_(x,x)(P × P) ≃ T_x P × T_x P`, read as a fibrewise
+complex-linear equivalence from the orthogonal sum `TP ⊕ TP` to the diagonal pullback of the
+product tangent bundle. -/
+def diagonalTangentSumEquiv (x : P) :
+    HermitianSum ℂ (TangentSpace L : P → Type) (TangentSpace L : P → Type) x ≃L[ℂ]
+      ((diagonal (I := L) (M := P) : P → P × P) *ᵖ (TangentSpace (L.prod L))) x where
+  toFun v := (TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x)).symm v
+  map_add' v w := by
+    exact map_add (TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x)).symm v w
+  map_smul' c v := by
+    exact map_smul (TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x)).symm c v
+  invFun w := TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x) w
+  left_inv v := by
+    exact (TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x)).apply_symm_apply v
+  right_inv w :=
+    (TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x)).symm_apply_apply w
+  continuous_toFun := by
+    exact (TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x)).symm.continuous
+  continuous_invFun := by
+    exact (TauCeti.Manifold.tangentSpaceProdEquiv (I := L) (J := L) (x, x)).continuous
+
+omit [FiniteDimensional ℂ X] [HermitianTangentBundle (J := L.prod L) (N := P × P)] in
+/-- The fibrewise identification is continuous on total spaces, with codomain the actual pullback
+of the product tangent bundle along the analytic diagonal. -/
+theorem continuous_diagonalTangentSumEquiv :
+    Continuous fun p : TotalSpace (X × X)
+        (HermitianSum ℂ (TangentSpace L : P → Type) (TangentSpace L : P → Type)) ↦
+      TotalSpace.mk' (X × X)
+        (E := (diagonal (I := L) (M := P) : P → P × P) *ᵖ (TangentSpace (L.prod L))) p.proj
+        (diagonalTangentSumEquiv p.proj p.snd) := by
+  have hc := (FiberBundle.Prod.isInducing_diag X (TangentSpace L : P → Type) X
+    (TangentSpace L : P → Type)).continuous
+  have h₁ : Continuous fun p : TotalSpace (X × X)
+      (HermitianSum ℂ (TangentSpace L : P → Type) (TangentSpace L : P → Type)) ↦
+        (⟨p.proj, (HermitianSum.toProd p.proj p.snd).1⟩ : TangentBundle L P) :=
+    continuous_fst.comp hc
+  have h₂ : Continuous fun p : TotalSpace (X × X)
+      (HermitianSum ℂ (TangentSpace L : P → Type) (TangentSpace L : P → Type)) ↦
+        (⟨p.proj, (HermitianSum.toProd p.proj p.snd).2⟩ : TangentBundle L P) :=
+    continuous_snd.comp hc
+  have h : Continuous fun p : TotalSpace (X × X)
+      (HermitianSum ℂ (TangentSpace L : P → Type) (TangentSpace L : P → Type)) ↦
+        (⟨diagonal (I := L) p.proj, diagonalTangentSumEquiv p.proj p.snd⟩ :
+          TangentBundle (L.prod L) (P × P)) :=
+    (TauCeti.Manifold.continuous_mk_tangentSpaceProdEquiv_symm
+      (f := fun p : TotalSpace (X × X)
+        (HermitianSum ℂ (TangentSpace L : P → Type) (TangentSpace L : P → Type)) ↦
+          (p.proj, p.proj)) h₁ h₂).congr fun p ↦
+      TotalSpace.ext (diagonal_apply p.proj).symm HEq.rfl
+  refine (inducing_pullbackTotalSpaceEmbedding (X × X) (TangentSpace (L.prod L))
+    (diagonal (I := L) (M := P) : P → P × P)).continuous_iff.2 ?_
+  exact (FiberBundle.continuous_proj _ _).prodMk h
+
+variable [CompactSpace P]
+  {W₁ WΔ WΔ' : Type}
+  [NormedAddCommGroup W₁] [InnerProductSpace ℂ W₁] [CompleteSpace W₁] [FiniteDimensional ℂ W₁]
+  [Fact (finrank ℂ W₁ = finrank ℂ X)]
+  [NormedAddCommGroup WΔ] [InnerProductSpace ℂ WΔ] [CompleteSpace WΔ] [FiniteDimensional ℂ WΔ]
+  [Fact (finrank ℂ WΔ = finrank ℂ (X × X))]
+
+/-- **The first Chern class of the diagonal pullback doubles.**  For the analytic diagonal
+`Δ : P → P × P`, `c₁(Δ^* T(P × P)) = 2 c₁(TP)`.  The Hermitian metrics on `TP` and `T(P × P)` are
+arbitrary; the identification uses only the native product tangent coordinates. -/
+theorem chernClass_one_diagonal_pullback_tangentSpace :
+    chernClass (X × X)
+        ((diagonal (I := L) (M := P) : P → P × P) *ᵖ (TangentSpace (L.prod L))) WΔ 1 =
+      2 • chernClass X (TangentSpace L : P → Type) W₁ 1 := by
+  rw [chernClass_one_eq_add_of_continuousLinearEquiv_hermitianSum (V₁ := W₁) (V₂ := W₁)
+    (V₁₂ := WΔ) diagonalTangentSumEquiv continuous_diagonalTangentSumEquiv, two_nsmul]
+
+/-- **The total Chern class of the diagonal pullback is a square**,
+`c(Δ^* T(P × P)) = c(TP)²`. -/
+theorem totalChernClass_diagonal_pullback_tangentSpace :
+    totalChernClass (X × X)
+        ((diagonal (I := L) (M := P) : P → P × P) *ᵖ (TangentSpace (L.prod L))) WΔ =
+      totalChernClass X (TangentSpace L : P → Type) W₁ ^ 2 := by
+  rw [totalChernClass_eq_mul_of_continuousLinearEquiv_hermitianSum (V₁ := W₁) (V₂ := W₁)
+    (V₁₂ := WΔ) diagonalTangentSumEquiv continuous_diagonalTangentSumEquiv, sq]
+
+/-- **The first Chern class of the actual diagonal pullback for `CP¹`**,
+`c₁(Δ^* T(CP¹ × CP¹)) = 2 c₁(TCP¹)`, for any Hermitian metrics on `TCP¹` and `T(CP¹ × CP¹)`. -/
+theorem complexProjectiveLine_chernClass_one_diagonal_pullback_tangentSpace
+    (h₁ : HermitianTangentBundle (J := 𝓘(ℂ, Fin 1 → ℂ)) (N := ComplexProjectiveSpace 1))
+    (h₂ : HermitianTangentBundle (J := 𝓘(ℂ, Fin 1 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ))
+      (N := ComplexProjectiveSpace 1 × ComplexProjectiveSpace 1))
+    {W₁ WΔ : Type}
+    [NormedAddCommGroup W₁] [InnerProductSpace ℂ W₁] [CompleteSpace W₁] [FiniteDimensional ℂ W₁]
+    [Fact (finrank ℂ W₁ = finrank ℂ (Fin 1 → ℂ))]
+    [NormedAddCommGroup WΔ] [InnerProductSpace ℂ WΔ] [CompleteSpace WΔ] [FiniteDimensional ℂ WΔ]
+    [Fact (finrank ℂ WΔ = finrank ℂ ((Fin 1 → ℂ) × (Fin 1 → ℂ)))] :
+    letI := h₁
+    letI := h₂
+    chernClass ((Fin 1 → ℂ) × (Fin 1 → ℂ))
+        ((diagonal (I := 𝓘(ℂ, Fin 1 → ℂ)) (M := ComplexProjectiveSpace 1) :
+            ComplexProjectiveSpace 1 → ComplexProjectiveSpace 1 × ComplexProjectiveSpace 1) *ᵖ
+          (TangentSpace (𝓘(ℂ, Fin 1 → ℂ).prod 𝓘(ℂ, Fin 1 → ℂ)))) WΔ 1 =
+      2 • chernClass (Fin 1 → ℂ)
+        (TangentSpace 𝓘(ℂ, Fin 1 → ℂ) : ComplexProjectiveSpace 1 → Type) W₁ 1 :=
+  letI := h₁
+  letI := h₂
+  chernClass_one_diagonal_pullback_tangentSpace
+
+end DiagonalChern
+
+end TauCeti.SmoothEmbedding
