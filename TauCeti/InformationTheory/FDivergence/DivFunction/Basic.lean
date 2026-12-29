@@ -145,15 +145,15 @@ theorem xmin_def : f.xmin = sInf {x | f x ≠ ∞} := (rfl)
 
 theorem xmax_def : f.xmax = sSup {x | f x ≠ ∞} := (rfl)
 
-theorem eventually_ne_top_nhds_one : ∀ᶠ x in 𝓝 1, f x ≠ ∞ :=
+theorem eventually_apply_ne_top_nhds_one : ∀ᶠ x in 𝓝 1, f x ≠ ∞ :=
   f.continuous.continuousAt.eventually_ne (by simp)
 
 theorem xmin_lt_one : f.xmin < 1 := by
-  obtain ⟨a, ha, hfa⟩ := f.eventually_ne_top_nhds_one.exists_lt
+  obtain ⟨a, ha, hfa⟩ := f.eventually_apply_ne_top_nhds_one.exists_lt
   exact sInf_lt_iff.2 ⟨a, hfa, ha⟩
 
 theorem one_lt_xmax : 1 < f.xmax := by
-  obtain ⟨a, ha, hfa⟩ := f.eventually_ne_top_nhds_one.exists_gt
+  obtain ⟨a, ha, hfa⟩ := f.eventually_apply_ne_top_nhds_one.exists_gt
   exact lt_sSup_iff.2 ⟨a, hfa, ha⟩
 
 theorem one_mem_Ioo : 1 ∈ Ioo f.xmin f.xmax := ⟨f.xmin_lt_one, f.one_lt_xmax⟩
@@ -173,7 +173,7 @@ theorem apply_eq_top_of_lt_xmin (hx : x < f.xmin) : f x = ∞ :=
 theorem apply_eq_top_of_xmax_lt (hx : f.xmax < x) : f x = ∞ :=
   not_not.1 fun h ↦ hx.not_ge (le_sSup h)
 
-theorem ne_top_of_mem_Ioo (hx : x ∈ Ioo f.xmin f.xmax) : f x ≠ ∞ :=
+theorem apply_ne_top_of_mem_Ioo (hx : x ∈ Ioo f.xmin f.xmax) : f x ≠ ∞ :=
   f.ordConnected_setOf_ne_top.Ioo_sInf_sSup_subset hx
 
 /-- A divergence function is infinite at the lower end of its effective domain, unless it is `0`. -/
@@ -194,7 +194,7 @@ theorem apply_xmax_eq_top (h : f.xmax ≠ ∞) : f f.xmax = ∞ := by
 function is finite there. -/
 theorem mem_Ioo_xmin_xmax_iff (hx0 : x ≠ 0) (hx : x ≠ ∞) :
     x ∈ Ioo f.xmin f.xmax ↔ f x ≠ ∞ := by
-  refine ⟨ne_top_of_mem_Ioo, fun h ↦ ⟨(sInf_le h).lt_of_ne ?_, (le_sSup h).lt_of_ne ?_⟩⟩
+  refine ⟨apply_ne_top_of_mem_Ioo, fun h ↦ ⟨(sInf_le h).lt_of_ne ?_, (le_sSup h).lt_of_ne ?_⟩⟩
   · rintro rfl
     exact h (apply_xmin_eq_top hx0)
   · rintro rfl
@@ -203,14 +203,14 @@ theorem mem_Ioo_xmin_xmax_iff (hx0 : x ≠ 0) (hx : x ≠ ∞) :
 /-- The lower end of the effective domain is `0` if and only if the divergence function is finite
 on `(0, 1)`. -/
 theorem xmin_eq_zero_iff : f.xmin = 0 ↔ ∀ x ∈ Ioo 0 1, f x ≠ ∞ := by
-  refine ⟨fun h x hx ↦ ne_top_of_mem_Ioo ⟨h ▸ hx.1, hx.2.trans f.one_lt_xmax⟩, fun h ↦ ?_⟩
+  refine ⟨fun h x hx ↦ apply_ne_top_of_mem_Ioo ⟨h ▸ hx.1, hx.2.trans f.one_lt_xmax⟩, fun h ↦ ?_⟩
   by_contra h0
   exact h _ ⟨pos_iff_ne_zero.2 h0, f.xmin_lt_one⟩ (apply_xmin_eq_top h0)
 
 /-- The upper end of the effective domain is `∞` if and only if the divergence function is finite
 on `(1, ∞)`. -/
 theorem xmax_eq_top_iff : f.xmax = ∞ ↔ ∀ x ∈ Ioo 1 ∞, f x ≠ ∞ := by
-  refine ⟨fun h x hx ↦ ne_top_of_mem_Ioo ⟨f.xmin_lt_one.trans hx.1, h ▸ hx.2⟩, fun h ↦ ?_⟩
+  refine ⟨fun h x hx ↦ apply_ne_top_of_mem_Ioo ⟨f.xmin_lt_one.trans hx.1, h ▸ hx.2⟩, fun h ↦ ?_⟩
   by_contra h0
   exact h _ ⟨f.one_lt_xmax, lt_top_iff_ne_top.2 h0⟩ (apply_xmax_eq_top h0)
 
@@ -260,8 +260,10 @@ theorem xmin_add : (f + g).xmin = max f.xmin g.xmin := by
     (max_le (sInf_le_sInf fun x hx ↦ ?_) (sInf_le_sInf fun x hx ↦ ?_))
   · rcases lt_or_ge y 1 with hy1 | hy1
     · refine sInf_le ?_
-      simp [ne_top_of_mem_Ioo (f := f) ⟨(le_max_left _ _).trans_lt hy, hy1.trans f.one_lt_xmax⟩,
-        ne_top_of_mem_Ioo (f := g) ⟨(le_max_right _ _).trans_lt hy, hy1.trans g.one_lt_xmax⟩]
+      simp [apply_ne_top_of_mem_Ioo (f := f)
+          ⟨(le_max_left _ _).trans_lt hy, hy1.trans f.one_lt_xmax⟩,
+        apply_ne_top_of_mem_Ioo (f := g)
+          ⟨(le_max_right _ _).trans_lt hy, hy1.trans g.one_lt_xmax⟩]
     · exact (f + g).xmin_lt_one.le.trans hy1
   all_goals simp_all
 
@@ -274,8 +276,10 @@ theorem xmax_add : (f + g).xmax = min f.xmax g.xmax := by
   rotate_left 2
   · rcases lt_or_ge 1 y with hy1 | hy1
     · refine le_sSup ?_
-      simp [ne_top_of_mem_Ioo (f := f) ⟨f.xmin_lt_one.trans hy1, hy.trans_le (min_le_left _ _)⟩,
-        ne_top_of_mem_Ioo (f := g) ⟨g.xmin_lt_one.trans hy1, hy.trans_le (min_le_right _ _)⟩]
+      simp [apply_ne_top_of_mem_Ioo (f := f)
+          ⟨f.xmin_lt_one.trans hy1, hy.trans_le (min_le_left _ _)⟩,
+        apply_ne_top_of_mem_Ioo (f := g)
+          ⟨g.xmin_lt_one.trans hy1, hy.trans_le (min_le_right _ _)⟩]
     · exact hy1.trans (f + g).one_lt_xmax.le
   all_goals simp_all
 

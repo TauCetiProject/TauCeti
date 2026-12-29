@@ -40,8 +40,8 @@ expectations.
   supremum of its supporting lines at the rational points of the interior of the effective domain.
 * `TauCeti.DivFunction.exists_mul_le_apply_add`: a divergence function which does not vanish at `∞`
   grows at least linearly.
-* `TauCeti.DivFunction.eq_zero_iff`: if the real function is strictly convex near `1`, then `1` is
-  the only zero.
+* `TauCeti.DivFunction.apply_eq_zero_iff`: if the real function is strictly convex near `1`, then
+  `1` is the only zero.
 
 ## Provenance
 
@@ -142,7 +142,7 @@ reals at which `f` is finite. -/
 private theorem ofReal_preimage_Ioo_subset_interior :
     ENNReal.ofReal ⁻¹' Ioo f.xmin f.xmax
       ⊆ interior {x : ℝ | 0 ≤ x ∧ f (ENNReal.ofReal x) ≠ ∞} :=
-  interior_maximal (fun _ hx ↦ ⟨(pos_of_ofReal_mem_Ioo hx).le, ne_top_of_mem_Ioo hx⟩)
+  interior_maximal (fun _ hx ↦ ⟨(pos_of_ofReal_mem_Ioo hx).le, apply_ne_top_of_mem_Ioo hx⟩)
     f.isOpen_ofReal_preimage_Ioo
 
 /-- The real function of a divergence function is convex on the interior of its effective
@@ -180,7 +180,7 @@ theorem rightDeriv_add {g : DivFunction} {x : ℝ} (hf : ENNReal.ofReal x ∈ Io
   have h : (f + g).realFun =ᶠ[𝓝 x] f.realFun + g.realFun := by
     filter_upwards [f.isOpen_ofReal_preimage_Ioo.mem_nhds hf,
       g.isOpen_ofReal_preimage_Ioo.mem_nhds hg] with y hfy hgy
-      using realFun_add (ne_top_of_mem_Ioo hfy) (ne_top_of_mem_Ioo hgy)
+      using realFun_add (apply_ne_top_of_mem_Ioo hfy) (apply_ne_top_of_mem_Ioo hgy)
   rw [rightDeriv_def, h.derivWithin_eq_of_nhds]
   exact ((hasDerivWithinAt_rightDeriv hf).add (hasDerivWithinAt_rightDeriv hg)).derivWithin
     (uniqueDiffWithinAt_Ioi x)
@@ -255,7 +255,7 @@ theorem apply_eq_iSup_rat {y : ℝ≥0∞} (hy : y ≠ ∞) :
       f (ENNReal.ofReal q) ≤ ⨆ (q : ℚ) (_ : ENNReal.ofReal q ∈ Ioo f.xmin f.xmax),
         ENNReal.ofReal (f.realFun q + f.rightDeriv q * (y.toReal - q)) := by
     refine le_iSup₂_of_le q hq ?_
-    rw [← ofReal_realFun (ne_top_of_mem_Ioo hq)]
+    rw [← ofReal_realFun (apply_ne_top_of_mem_Ioo hq)]
     exact ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right h)
   rcases lt_trichotomy y 1 with hy1 | rfl | hy1
   · -- `z` is `y`, or the lower end of the effective domain, where `f` is infinite
@@ -303,7 +303,7 @@ theorem exists_mul_le_apply_add (hf : f ∞ ≠ 0) :
   have hx1 : (1 : ℝ) < x := mod_cast hx.1
   have hpos : 0 < f.realFun x := by
     rw [realFun_def]
-    exact ENNReal.toReal_pos (by simpa using hfx) (ne_top_of_mem_Ioo hx')
+    exact ENNReal.toReal_pos (by simpa using hfx) (apply_ne_top_of_mem_Ioo hx')
   have hc : 0 < f.rightDeriv x := pos_of_mul_pos_left
     (hpos.trans_le (realFun_le_rightDeriv_mul hx')) (sub_pos.2 hx1).le
   refine ⟨(f.rightDeriv x).toNNReal, (f.rightDeriv x * x).toNNReal,
@@ -335,7 +335,7 @@ theorem apply_top_eq_zero_or_eq_top : f ∞ = 0 ∨ f ∞ = ∞ := by
 
 /-- If the real function of `f` is strictly convex on a neighbourhood of `1`, then `1` is the only
 zero of `f`. -/
-theorem eq_zero_iff {a b : ℝ} (ha : a < 1) (hb : 1 < b)
+theorem apply_eq_zero_iff {a b : ℝ} (ha : a < 1) (hb : 1 < b)
     (hf : StrictConvexOn ℝ (Ioo a b) f.realFun) {x : ℝ≥0∞} : f x = 0 ↔ x = 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   -- strict convexity excludes a second zero `z` of the real function in `(a, b)`

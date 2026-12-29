@@ -466,11 +466,12 @@ theorem _root_.ENNReal.le_of_forall_rat_mem_Ioo {α : Type*} [TopologicalSpace �
     [ClosedIicTopology α] {f : ℝ≥0∞ → α} {a b x : ℝ≥0∞} {c : α}
     (hf : ContinuousOn f (Set.Icc a b)) (hab : a < b) (hx : x ∈ Set.Icc a b)
     (h : ∀ q : ℚ, ENNReal.ofReal q ∈ Set.Ioo a b → f (ENNReal.ofReal q) ≤ c) : f x ≤ c := by
-  set s : Set ℝ≥0∞ := {y | y ∈ Set.Ioo a b ∧ ∃ q : ℚ, ENNReal.ofReal q = y}
-  have hs : Set.Ioo a b ⊆ closure s := fun y hy ↦ mem_closure_iff.2 fun U hU hyU ↦ by
-    obtain ⟨l, u, hlu, hsub⟩ := (hU.inter isOpen_Ioo).exists_Ioo_subset ⟨y, hyU, hy⟩
-    obtain ⟨q, -, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlu
-    exact ⟨_, (hsub hq).1, (hsub hq).2, q, rfl⟩
+  have hD : Dense (Set.range fun q : ℚ ↦ ENNReal.ofReal q) :=
+    dense_of_exists_between fun _ _ hlt ↦ by
+      obtain ⟨q, -, hq⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlt
+      exact ⟨_, ⟨q, rfl⟩, hq⟩
+  set s : Set ℝ≥0∞ := Set.Ioo a b ∩ Set.range fun q : ℚ ↦ ENNReal.ofReal q
+  have hs : Set.Ioo a b ⊆ closure s := hD.open_subset_closure_inter isOpen_Ioo
   have hxs : x ∈ closure s := closure_minimal hs isClosed_closure (closure_Ioo hab.ne ▸ hx)
   have hsub : s ⊆ Set.Icc a b := fun _ hy ↦ Set.Ioo_subset_Icc_self hy.1
   refine closure_minimal ?_ isClosed_Iic (((hf x hx).mono hsub).mem_closure_image hxs)
