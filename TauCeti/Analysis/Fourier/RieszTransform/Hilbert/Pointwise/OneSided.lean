@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Ei
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Hilbert transforms of one-sided functions
@@ -109,11 +110,9 @@ theorem hasHilbertTransformAt_indicator_exp_neg_of_ne_zero {a : ℝ} (ha : 0 < a
     (hx : x ≠ 0) :
     HasHilbertTransformAt ((Ici (0 : ℝ)).indicator fun t => Real.exp (-a * t))
       (π⁻¹ * Real.exp (-a * x) * Real.expIntegralEi (a * x)) x := by
-  have hmul : Tendsto (fun ε : ℝ => a * ε) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_iff_comap.2 (comap_mulLeft_nhdsGT_zero ha).ge
   rw [hasHilbertTransformAt_iff_tendsto]
-  refine (((Real.tendsto_expIntegralEi_Ici (mul_ne_zero ha.ne' hx)).comp hmul).const_mul
-    (π⁻¹ * Real.exp (-a * x))).congr' ?_
+  refine (((Real.tendsto_expIntegralEi_Ici (mul_ne_zero ha.ne' hx)).comp
+    (tendsto_const_mul_nhdsGT_zero ha)).const_mul (π⁻¹ * Real.exp (-a * x))).congr' ?_
   exact Eventually.of_forall fun ε => (hilbertTruncated_indicator_exp_neg ha x ε).symm
 
 /-- **The one-sided exponential** (King (5.99)–(5.100)). For `a > 0`,
@@ -153,7 +152,7 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_neg {x ε : ℝ} (hx :
     simp only [mem_ofPred_eq, abs_of_neg (show x - y < 0 by linarith)]
     linarith
   rw [hilbertTruncated_indicator_inv_one_add, hset, integral_Ici_eq_integral_Ioi,
-    (integral_Ioi_inv_sub_mul_inv_one_add hx₁ (by norm_num) hx).2]
+    integral_Ioi_inv_sub_mul_inv_one_add hx₁ (by norm_num) hx]
   simp only [add_zero, Real.log_one, zero_sub, sub_zero]
   field_simp
 
@@ -185,11 +184,14 @@ private theorem hilbertTruncated_indicator_inv_one_add_of_pos {x ε : ℝ} (hε 
       (sub_ne_zero.2 (ne_of_gt (by linarith [hy.2] : y < x)))).mul
       ((continuousAt_const.add continuousAt_id).inv₀
         (by linarith [hy.1] : (0 : ℝ) < 1 + y).ne')).continuousWithinAt
-  have hR := integral_Ioi_inv_sub_mul_inv_one_add (a := x + ε) h1x (by linarith) (by linarith)
+  have ha : -1 < x + ε := by linarith
+  have hxa : x < x + ε := by linarith
   rw [hilbertTruncated_indicator_inv_one_add, hset]
   rw [setIntegral_union
     (Set.disjoint_left.2 fun y h1 (h2 : x + ε < y) => by linarith [h1.2]) measurableSet_Ioi
-    ((hgc.integrableOn_Icc).mono_set Ico_subset_Icc_self) hR.1, hR.2]
+    ((hgc.integrableOn_Icc).mono_set Ico_subset_Icc_self)
+    (integrableOn_Ioi_inv_sub_mul_inv_one_add ha hxa),
+    integral_Ioi_inv_sub_mul_inv_one_add h1x ha hxa]
   rw [integral_Ico_eq_integral_Ioc,
     ← intervalIntegral.integral_of_le (by linarith),
     intervalIntegral.integral_eq_sub_of_hasDerivAt hd

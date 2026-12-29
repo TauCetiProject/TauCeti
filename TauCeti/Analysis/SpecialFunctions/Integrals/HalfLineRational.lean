@@ -44,6 +44,9 @@ Finally, for `c > 0` and `z ≠ 0` with `c + z` in the slit plane,
 antiderivative `z⁻¹ (log t - log (t + z))`, which tends to `0` at `+∞`. This is the model
 integral of the Stieltjes transform of `t⁻¹`, which diverges at `0`.
 
+With `t = y + 1` and `r = -(1 + x)`, the negative of the real integral of `1 / (t (t + r))`
+gives the tail integral of the kernel `1 / (x - y)` against `1 / (1 + y)`.
+
 ## Main results
 
 * `TauCeti.hasDerivAt_mul_arctan_div`: `a arctan (y / a)` is an antiderivative of
@@ -65,6 +68,12 @@ integral of the Stieltjes transform of `t⁻¹`, which diverges at `0`.
 * `TauCeti.integrableOn_Ioi_one_div_mul_add` and `TauCeti.integral_Ioi_one_div_mul_add`: the real
   case `∫_c^∞ 1 / (t (t + r)) dt = (log (c + r) - log c) / r` for `c > 0`, `c + r > 0` and
   `r ≠ 0`.
+* `TauCeti.hasDerivAt_log_sub_log` gives the antiderivative
+  `(1 + x)⁻¹ (log (1 + y) - log (x - y))` of `(x - y)⁻¹ (1 + y)⁻¹` for `x ≠ -1` and `y ≠ -1, x`.
+* `TauCeti.integrableOn_Ioi_inv_sub_mul_inv_one_add` gives integrability on `(a, ∞)` for
+  `x < a` and `-1 < a`, including `x = -1`.
+* `TauCeti.integral_Ioi_inv_sub_mul_inv_one_add` evaluates this integral for `x ≠ -1`,
+  `x < a` and `-1 < a` as `-(1 + x)⁻¹ (log (1 + a) - log (x - a))`.
 -/
 
 public section
@@ -385,24 +394,31 @@ theorem hasDerivAt_log_sub_log {x y : ℝ} (hx : 1 + x ≠ 0) (hy : 1 + y ≠ 0)
   field_simp
   ring
 
-/-- The integral of `y ↦ (x - y)⁻¹ (1 + y)⁻¹` over `(a, ∞)`, for `x < a` and `-1 < a`: the
-integrand is integrable there, and the integral is minus the antiderivative at `a`. -/
+private theorem inv_sub_mul_inv_one_add_eq_neg_comp_add (x : ℝ) :
+    (fun y => (x - y)⁻¹ * (1 + y)⁻¹) =
+      fun y => -(1 / ((y + 1) * (y + 1 + -(1 + x)))) := by
+  funext y
+  simp only [show 1 + y + -(1 + x) = -(x - y) by ring, add_comm y 1,
+    one_div, mul_inv_rev, inv_neg, neg_mul, neg_neg]
+
+/-- For `-1 < a` and `x < a`, the product `(x - y)⁻¹ (1 + y)⁻¹` is integrable on `(a, ∞)`,
+including when `x = -1`. -/
+theorem integrableOn_Ioi_inv_sub_mul_inv_one_add {x a : ℝ} (ha : -1 < a) (hxa : x < a) :
+    IntegrableOn (fun y => (x - y)⁻¹ * (1 + y)⁻¹) (Ioi a) := by
+  rw [inv_sub_mul_inv_one_add_eq_neg_comp_add]
+  exact ((integrableOn_Ioi_comp_add_right_iff (c := 1)).2
+    (integrableOn_Ioi_one_div_mul_add (r := -(1 + x)) (by linarith) (by linarith))).neg
+
+/-- For `x ≠ -1`, `-1 < a` and `x < a`, the integral of `(x - y)⁻¹ (1 + y)⁻¹` over `(a, ∞)`
+is `-(1 + x)⁻¹ (log (1 + a) - log (x - a))`, where `Real.log (x - a) = Real.log (a - x)`. -/
 theorem integral_Ioi_inv_sub_mul_inv_one_add {x a : ℝ} (hx : 1 + x ≠ 0) (ha : -1 < a)
     (hxa : x < a) :
-    IntegrableOn (fun y => (x - y)⁻¹ * (1 + y)⁻¹) (Ioi a) ∧
-      ∫ y in Ioi a, (x - y)⁻¹ * (1 + y)⁻¹ =
-        -((1 + x)⁻¹ * (Real.log (1 + a) - Real.log (x - a))) := by
+    ∫ y in Ioi a, (x - y)⁻¹ * (1 + y)⁻¹ =
+      -((1 + x)⁻¹ * (Real.log (1 + a) - Real.log (x - a))) := by
   have hc : 0 < a + 1 := by linarith
   have hcr : 0 < a + 1 + -(1 + x) := by linarith
-  let f := fun t : ℝ => 1 / (t * (t + -(1 + x)))
-  have heq : (fun y => (x - y)⁻¹ * (1 + y)⁻¹) = fun y => -f (y + 1) := by
-    funext y
-    simp only [f, show 1 + y + -(1 + x) = -(x - y) by ring, add_comm y 1,
-      one_div, mul_inv_rev, inv_neg, neg_mul, neg_neg]
-  rw [heq, integral_neg, integral_comp_add_right_Ioi]
-  refine ⟨(integrableOn_Ioi_comp_add_right_iff (f := f) (c := 1) |>.2
-    (integrableOn_Ioi_one_div_mul_add hc hcr)).neg, ?_⟩
-  unfold f
+  rw [inv_sub_mul_inv_one_add_eq_neg_comp_add, integral_neg,
+    integral_comp_add_right_Ioi (fun t => 1 / (t * (t + -(1 + x))))]
   rw [integral_Ioi_one_div_mul_add hc hcr (neg_ne_zero.mpr hx)]
   rw [show a + 1 + -(1 + x) = -(x - a) by ring, Real.log_neg_eq_log, add_comm a 1]
   rw [div_eq_mul_inv, inv_neg]
