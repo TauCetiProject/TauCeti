@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.CategoryTheory.Inserter.UniversalProperty
@@ -123,7 +122,7 @@ def mk (C : ModificationChain n (legsCompl c x))
     (e : (FiniteLocallyFreeSheaf.pullback
       (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj (C.bundle 0).obj ≅
         (C.bundle (Fin.last m)).obj) : GlobalShtuka ha c n x :=
-  ⟨{ obj := C, hom := e.hom }, inferInstanceAs (IsIso e.hom)⟩
+  Inserter.IsoInserter.mk C e
 
 /-- The chain of `mk C e` is `C`. -/
 @[simp]
@@ -172,6 +171,37 @@ theorem frobeniusIso_hom_app_last {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
   -- of `bundleFunctor`, the inclusion of the bundles of rank `n` and the pullback.
   φ.hom.comm.symm
 
+section FrobeniusIsoOfEq
+
+variable {i₀ i₁ : Fin (m + 1)} (h₀ : i₀ = 0) (h₁ : i₁ = Fin.last m)
+
+/-- The Frobenius isomorphism `(Frob_S × id_X)^* E₀ ≅ E_m` of a global shtuka, with `E₀` and `E_m`
+written as `E_{i₀}` and `E_{i₁}` for indices `i₀ = 0` and `i₁ = m`. -/
+def frobeniusIsoOfEq (E : GlobalShtuka ha c n x) :
+    (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).obj (E.chain.bundle i₀).obj ≅
+      (E.chain.bundle i₁).obj :=
+  (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).mapIso
+      (eqToIso (congrArg (fun i ↦ (E.chain.bundle i).obj) h₀)) ≪≫
+    E.frobeniusIso ≪≫ eqToIso (congrArg (fun i ↦ (E.chain.bundle i).obj) h₁.symm)
+
+/-- For the indices `0` and `m` themselves, `frobeniusIsoOfEq` is the Frobenius isomorphism. -/
+@[simp]
+theorem frobeniusIsoOfEq_rfl (E : GlobalShtuka ha c n x) :
+    E.frobeniusIsoOfEq rfl rfl = E.frobeniusIso := by
+  simp [frobeniusIsoOfEq]
+
+/-- Morphisms of global shtukas commute with the transported Frobenius isomorphisms. This is
+`frobeniusIso_hom_app_last` for indices equal to `0` and `m`. -/
+@[reassoc]
+theorem frobeniusIsoOfEq_hom_naturality {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
+    (FiniteLocallyFreeSheaf.frobeniusTwist f S ha).map (φ.hom.hom.app i₀) ≫
+        (F.frobeniusIsoOfEq h₀ h₁).hom =
+      (E.frobeniusIsoOfEq h₀ h₁).hom ≫ φ.hom.hom.app i₁ := by
+  subst h₀ h₁
+  simp [frobeniusIso_hom_app_last]
+
+end FrobeniusIsoOfEq
+
 /-- A morphism of chains that commutes with the Frobenius isomorphisms is a morphism of shtukas. -/
 def homMk {E F : GlobalShtuka ha c n x} (φ : E.chain ⟶ F.chain)
     (h : E.frobeniusIso.hom ≫ φ.app (Fin.last m) =
@@ -191,7 +221,7 @@ def isoMk {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain)
       (FiniteLocallyFreeSheaf.pullback
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (e.hom.app 0) ≫
         F.frobeniusIso.hom) : E ≅ F :=
-  (isGlobalShtuka ha c n x).isoMk (Inserter.mkIso e h.symm)
+  Inserter.IsoInserter.isoMk e h.symm
 
 @[simp]
 theorem isoMk_hom_hom_hom {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain) (h) :
@@ -228,8 +258,7 @@ def lift (H : C ⥤ ModificationChain n (legsCompl c x))
           (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) ≅
       H ⋙ ModificationChain.bundleFunctor n _ (Fin.last m) ⋙ FixedRank.toFiniteLocallyFree _ n) :
     C ⥤ GlobalShtuka ha c n x :=
-  (isGlobalShtuka ha c n x).lift (Inserter.lift _ _ H η.hom)
-    fun A ↦ inferInstanceAs (IsIso (η.hom.app A))
+  Inserter.IsoInserter.lift H η
 
 variable (H : C ⥤ ModificationChain n (legsCompl c x))
   (η : H ⋙ ModificationChain.bundleFunctor n _ 0 ⋙ FixedRank.toFiniteLocallyFree _ n ⋙
@@ -255,8 +284,7 @@ def natIsoMk {G G' : C ⥤ GlobalShtuka ha c n x}
       (FiniteLocallyFreeSheaf.pullback
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map ((e.hom.app A).app 0) ≫
         (G'.obj A).frobeniusIso.hom) : G ≅ G' :=
-  NatIso.ofComponents (fun A ↦ isoMk (e.app A) (h A))
-    fun g ↦ (forget ha c n x).map_injective (e.hom.naturality g)
+  Inserter.IsoInserter.natIsoMk e fun A ↦ (h A).symm
 
 @[simp] theorem natIsoMk_hom_app_hom_hom {G G' : C ⥤ GlobalShtuka ha c n x}
     (e : G ⋙ forget ha c n x ≅ G' ⋙ forget ha c n x) (h) (A : C) :

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Different.Herbrand
 public import TauCeti.NumberTheory.LocalField.Herbrand.Tower
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
 import TauCeti.Data.Nat.RoundUp
+import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.NumberTheory.LocalField.FiniteExtension.GaloisInduction
 import TauCeti.NumberTheory.LocalField.Herbrand.PPrimary
 import TauCeti.NumberTheory.LocalField.Norm.PrimeDegree
@@ -303,7 +304,7 @@ private theorem normAddEstimate_of_forall_finrank_lt
   rcases subsingleton_or_nontrivial (L ≃ₐ[K] L) with hG | hG
   · -- A trivial Galois group: the norm, the product of the conjugates, is the identity.
     have hN (x : 𝒪[L]) : algebraMap 𝒪[K] 𝒪[L] (Algebra.norm 𝒪[K] x) = x := by
-      rw [algebraMap_norm_integerRing_eq_prod_automorphisms, Fintype.prod_subsingleton _ 1,
+      rw [IsGaloisGroup.algebraMap_norm_eq_prod (L ≃ₐ[K] L), Fintype.prod_subsingleton _ 1,
         one_smul]
     have h0 : Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β = 0 :=
       FaithfulSMul.algebraMap_injective 𝒪[K] 𝒪[L] (by simp [hN])

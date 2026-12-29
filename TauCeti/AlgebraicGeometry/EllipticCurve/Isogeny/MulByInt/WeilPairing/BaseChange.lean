@@ -81,8 +81,9 @@ theorem principal_map_eq_weilPairingDivisor {n : ℤ} (hchar : (n : F) ≠ 0)
   obtain ⟨R₀, hR₀⟩ := W.toAffine.exists_point_zsmul_eq_of_zsmul_eq_zero hchar hT
   -- write both divisors as sums over the `n`-torsion, `∑_{n • S = O} ((R₀ + S) - (S))`
   rw [weilPairingDivisor_eq_sum W hchar hR₀] at hg
-  rw [weilPairingDivisor_eq_sum (W.map f) hcharK
-    (R₀ := R₀.mapAlong f f.injective) (by rw [← Point.mapAlong_zsmul, hR₀])]
+  rw [← Point.mapAlongHom_apply, weilPairingDivisor_map_eq_sum W (W.map f) hchar hcharK
+    (Point.mapAlongHom f f.injective) (W.torsionMapAlong_bijective f hchar)
+    (fun S ↦ by simp) hR₀]
   set s₀ := (finite_setOf_zsmul_eq W (psiFunctionField_ne_zero W hchar) 0).toFinset
   -- present the divisor of `g` as the pushforward of a divisor on points, the form taken by
   -- `principal_map_eq_pushforward`
@@ -93,17 +94,7 @@ theorem principal_map_eq_weilPairingDivisor {n : ℤ} (hchar : (n : F) ≠ 0)
     simp [map_sum]
   rw [hpush] at hg
   rw [FunctionField.principal_map_eq_pushforward W.toAffine f hg]
-  simp only [map_sum, map_sub, WeilDivisor.pushforward_ofPoint, Point.mapAlong_add]
-  -- the `n`-torsion of `W` maps bijectively onto that of `W.map f`
-  refine Finset.sum_nbij (fun S ↦ S.mapAlong f f.injective) (fun S hS ↦ ?_)
-    (Point.mapAlong_injective f f.injective).injOn (fun S' hS' ↦ ?_) fun _ _ ↦ rfl
-  · simp only [s₀, Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hS ⊢
-    rw [← Point.mapAlong_zsmul, hS, Point.mapAlong_zero]
-  · simp only [Set.Finite.coe_toFinset, Set.mem_ofPred_eq] at hS'
-    obtain ⟨S, hS⟩ := (W.torsionMapAlong_bijective f hchar).2
-      ⟨S', (Submodule.mem_torsionBy_iff _ _).mpr hS'⟩
-    refine ⟨S, ?_, by simpa using congrArg Subtype.val hS⟩
-    simp [s₀]
+  simp only [map_sum, map_sub, WeilDivisor.pushforward_ofPoint, Point.mapAlongHom_apply]
 
 /-- **The Weil pairing is functorial under change of field** (Silverman III.8.1): for a
 homomorphism `f` of separably closed fields and `N` invertible,
