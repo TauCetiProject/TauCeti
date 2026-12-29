@@ -35,8 +35,9 @@ a cone.
 * `CategoryTheory.Over.addActionQuotient.isEquivalence_map_app_of_isPullback`: `map τ f h` is an
   equivalence if the square of `τ ⊗ₘ f` over `f ⊗ₘ f` is cartesian and the action morphism
   `E' ⊗ C ⟶ C'`, `(g, x) ↦ g +ᵥ f x`, is flat, surjective and locally of finite presentation.
-  This is the equivalence criterion of Behrend and Fantechi for presentations of cone stacks, with
-  the cartesian condition on the whole square
+  This is a sufficient form of the equivalence criterion of Behrend and Fantechi for presentations
+  of cone stacks, with the cartesian condition on the whole square and the action morphism assumed
+  fppf rather than only surjective
   (`TauCeti.CategoryTheory.AddModObj.actionGroupoid.isEquivalence_map_hom_app_iff`).
 
 ## References
@@ -129,8 +130,9 @@ lemma mapComp_def {E'' C'' : Over S} [AddGrpObj E''] [AddModObj E'' C''] (τ : E
 the square of `τ ⊗ₘ f : E ⊗ C ⟶ E' ⊗ C'` over `f ⊗ₘ f : C ⊗ C ⟶ C' ⊗ C'`, along
 `(e, x) ↦ (x, e +ᵥ x)`, is cartesian, and such that the action morphism `E' ⊗ C ⟶ C'`,
 `(g, x) ↦ g +ᵥ f x`, is flat, surjective and locally of finite presentation. Then the morphism
-`[C/E] ⟶ [C'/E']` induced by `(τ, f)` is an equivalence on every fibre (Behrend and Fantechi,
-Proposition 1.7, with the cartesian condition on the whole square). -/
+`[C/E] ⟶ [C'/E']` induced by `(τ, f)` is an equivalence on every fibre. This is a sufficient form
+of Behrend and Fantechi, Proposition 1.7, with the cartesian condition on the whole square and the
+action morphism assumed fppf rather than only surjective. -/
 theorem isEquivalence_map_app_of_isPullback (τ : E ⟶ E') [IsAddMonHom τ] (f : C ⟶ C')
     (h : δ[E,C] ≫ f = (τ ⊗ₘ f) ≫ δ[E',C'])
     (hf : IsPullback (τ ⊗ₘ f) (lift (snd E C) δ[E,C]) (lift (snd E' C') δ[E',C']) (f ⊗ₘ f))

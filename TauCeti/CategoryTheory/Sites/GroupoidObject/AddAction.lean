@@ -37,14 +37,14 @@ E ⊗ X ---τ ⊗ₘ f---> E' ⊗ X'
   v                    v
 X ⊗ X ---f ⊗ₘ f---> X' ⊗ X'
 ```
-with vertical maps `(e, x) ↦ (x, e +ᵥ x)` is cartesian. It is moreover a local equivalence, which
-makes the induced morphism of quotient stacks an equivalence, exactly when the action morphism
-`E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve. This is the equivalence criterion
-of Behrend and Fantechi for presentations `[C/E] ⟶ [D/F]` of cone stacks (Proposition 1.7), with
-the cartesian condition asked of the whole square. For actions by translation along homomorphisms
-`d : E ⟶ A` and `d' : E' ⟶ A'`, as for the presentation `[E₁/E₀]` of a two-term complex of vector
-bundles, the whole square is cartesian if and only if the square of `d` over `d'` is, which is the
-condition of Proposition 1.7.
+with vertical maps `(e, x) ↦ (x, e +ᵥ x)` is cartesian. It is moreover a local equivalence, which,
+when `[X/E]` is a stack, makes the induced morphism of quotient stacks an equivalence on fibres,
+exactly when the action morphism `E' ⊗ X ⟶ X'`, `(g, x) ↦ g +ᵥ f x`, generates a covering sieve.
+This is the equivalence criterion of Behrend and Fantechi for presentations `[C/E] ⟶ [D/F]` of cone
+stacks (Proposition 1.7), with the cartesian condition asked of the whole square. For actions by
+translation along homomorphisms `d : E ⟶ A` and `d' : E' ⟶ A'`, as for the presentation `[E₁/E₀]`
+of a two-term complex of vector bundles, the whole square is cartesian if and only if the square of
+`d` over `d'` is, which is the condition of Proposition 1.7.
 
 ## Main declarations
 
