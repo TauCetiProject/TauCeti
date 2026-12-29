@@ -47,6 +47,8 @@ commutes, by
 
 ## Main results
 
+* `TauCeti.RelativeQFVSystem.verschiebung_scalarHom_mul`: the Verschiebung maps are
+  `A[q]`-linear.
 * `TauCeti.RelativeQFVSystem.systemHom_app_map_algebraMap`: the square above commutes.
 
 ## References
@@ -141,6 +143,21 @@ theorem verschiebung_scalarHom {d m : S} (h : (d : ℕ) ∈ divisors m)
     (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1 : (X ^ (d : ℕ) - 1 : A[X]) ∣ X ^ (m : ℕ) - 1) x
   rw [← Φ.frobenius_scalarHom h, Φ.verschiebung_frobenius, xPowSubOneTransfer_algHomOfDvd, map_mul,
     map_qInteger, map_pow, scalarHom_root]
+
+/-- The Verschiebung maps of a relative q-FV-system are linear over `A[q] / (q ^ m - 1)`, which acts
+on `E_d` through its quotient `A[q] / (q ^ d - 1)`. -/
+@[simp]
+theorem verschiebung_scalarHom_mul {d m : S} (h : (d : ℕ) ∈ divisors m)
+    (z : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) (x : E d) :
+    Φ.verschiebung h (Φ.scalarHom d
+        (algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) z) * x) =
+      Φ.scalarHom m z * Φ.verschiebung h x := by
+  induction z using AdjoinRoot.induction_on with
+  | ih p =>
+    induction p using Polynomial.induction_on' with
+    | add p p' hp hp' => simp only [map_add, add_mul, hp, hp']
+    | monomial n a =>
+      simp [← C_mul_X_pow_eq_monomial, ← Algebra.smul_def]
 
 /-- **Compatibility with the comparison maps `c_m`.** On the image of `qW_m(A)`, the map
 `qW_m(R) → E_m` is `c_m : qW_m(A) → A[q] / (q ^ m - 1)` followed by the scalar map to `E_m`. -/

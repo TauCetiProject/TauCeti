@@ -240,6 +240,15 @@ theorem verschiebung_system_scalarHom {d m : S} (h : (d : ℕ) ∈ divisors m)
       (system Λ S R).scalarHom m (xPowSubOneTransfer (mem_divisors.1 h).1 x) := by
   simpa using (system Λ S R).verschiebung_scalarHom h x
 
+/-- The Verschiebung maps of relative q-Witt vectors are linear over `A[q] / (q ^ m - 1)`. -/
+@[simp]
+theorem verschiebung_system_scalarHom_mul {d m : S} (h : (d : ℕ) ∈ divisors m)
+    (z : AdjoinRoot (X ^ (m : ℕ) - 1 : A[X])) (x : RelativeQWittVector Λ d R) :
+    verschiebung h ((system Λ S R).scalarHom d
+        (algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) z) * x) =
+      (system Λ S R).scalarHom m z * verschiebung h x := by
+  simpa using (system Λ S R).verschiebung_scalarHom_mul h z x
+
 /-- In `qW_m(R/A)` the image of `y ∈ qW_m(A)` is equal to the image of `c_m(y)`. -/
 @[simp]
 theorem ofQWitt_map_algebraMap (m : ℕ+) (y : QWittVector m A) :
@@ -259,11 +268,9 @@ theorem ofQWitt_verschiebung_mul_map {d m : ℕ+} (h : (d : ℕ) ∈ divisors m)
     ofQWitt Λ m R (QWittVector.verschiebung h (x * QWittVector.map d (algebraMap A R) y)) =
       ofQWitt Λ m R (QWittVector.verschiebung h x) *
         (system Λ ⊤ R).scalarHom ⟨m, mem_top.2 m.pos⟩ z := by
-  have hF := frobenius_system_scalarHom (Λ := Λ) (R := R) (d := ⟨d, mem_top.2 d.pos⟩)
-    (m := ⟨m, mem_top.2 m.pos⟩) h z
-  rw [hz] at hF
-  rw [← verschiebung_ofQWitt, map_mul, ofQWitt_map_algebraMap, ← hF, mul_comm,
-    verschiebung_frobenius_mul, verschiebung_ofQWitt, mul_comm]
+  rw [mul_comm x, ← verschiebung_ofQWitt, map_mul, ofQWitt_map_algebraMap, ← hz,
+    verschiebung_system_scalarHom_mul (d := ⟨d, mem_top.2 d.pos⟩) (m := ⟨m, mem_top.2 m.pos⟩) h,
+    verschiebung_ofQWitt, mul_comm]
 
 private theorem systemHomApp_relativeComparisonSystem_ofQWitt (m : ℕ+) (x : QWittVector m A) :
     systemHomApp Λ.relativeComparisonSystem ⟨m, mem_top.2 m.pos⟩ (ofQWitt Λ m A x) =

@@ -622,6 +622,14 @@ theorem oneEquiv_teichmuller (r : R) : oneEquiv Λ R (teichmuller Λ 1 r) = r :=
 theorem oneEquiv_symm_apply (r : R) : (oneEquiv Λ R).symm r = teichmuller Λ 1 r := by
   rw [AlgEquiv.symm_apply_eq, oneEquiv_teichmuller]
 
+/-- The isomorphisms `qW_1(R/A) ≃ R` are natural in the pair `(A, R)`. -/
+@[simp]
+theorem oneEquiv_map (f : ArithmeticLambdaHom Λ Λ') (g : R →+* R')
+    (hg : ∀ a, g (algebraMap A R a) = algebraMap A' R' (f a)) (x : RelativeQWittVector Λ 1 R) :
+    oneEquiv Λ' R' (map 1 f g hg x) = g (oneEquiv Λ R x) := by
+  obtain ⟨r, rfl⟩ := (oneEquiv Λ R).symm.surjective x
+  simp
+
 /-- The ring `qW_m(R/A)` is nonzero for `m ≠ 0` and `R` nonzero. -/
 instance [NeZero m] [Nontrivial R] : Nontrivial (RelativeQWittVector Λ m R) :=
   ((oneEquiv Λ R : _ →ₐ[A] R).comp
