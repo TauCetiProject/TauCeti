@@ -64,8 +64,8 @@ one recorded for `D`.
   boundary of a domain is null-homologous in the surface.
 * `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.curveHomologyMap_injective`: curve
   homology embeds in the first homology of the surface modulo the attaching circles.
-* `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.domainBoundary_eq_zero_iff`: the
-  domains without boundary are the constant ones.
+* `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.domainBoundary_eq_zero_iff`: on a
+  connected surface, the domains without boundary are the constant ones.
 * `TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition.exists_periodicDomains_addEquiv_ker`:
   the periodic domains are the relations between the attaching circles.
 
@@ -180,6 +180,8 @@ theorem exists_d_eq_arcChain_domainBoundary [CompactSpace X]
   have hdb : ((singularChains ℤ).obj (TopCat.of X)).d 2 1 (b₀ - w) =
       d.arcChain (c ∘ Sum.inl, c ∘ Sum.inr) := by
     rw [map_sub, hdw, sub_sub_cancel, d.arcChain_eq_sum_curveArc, Sum.elim_comp_inl_inr]
+    -- The sum in `hdw` uses the `ℤ`-module structure of the chains and `arcChain_eq_sum_curveArc`
+    -- the integer multiples of the additive group: the two actions agree only propositionally.
     exact Finset.sum_congr rfl fun a _ ↦ int_smul_eq_zsmul _ _ _
   obtain ⟨D', hD', hdeg'⟩ := hκ _ _ hdb
   -- The degrees at the chosen points are unchanged, so the domain is the given one.
@@ -208,7 +210,9 @@ theorem arcClass_domainBoundary (hR : d.IsRegionDecomposition o R) [CompactSpace
   rw [arcClass_apply, EmbeddingLike.map_eq_zero_iff, H₁.mk_eq_zero_iff]
   exact mem_boundaries₁ b hb
 
-/-- **The null-homologous cycles of `α ∪ β` are the boundaries of domains.** -/
+/-- **The null-homologous cycles of `α ∪ β` are the boundaries of domains**, for a compact oriented
+surface decomposed into the regions of the drawn region system, on which every curve carries an
+intersection point. -/
 theorem arcClass_eq_zero_iff (hR : d.IsRegionDecomposition o R) [CompactSpace X]
     (hE : finrank ℝ E = 2) (hα : Function.Surjective H.alpha) (hβ : Function.Surjective H.beta)
     {c : H.arcCycles} : d.arcClass c = 0 ↔ c.val ∈ H.domainBoundary.range := by
@@ -226,8 +230,9 @@ theorem curveHomologyMap_injective (hR : d.IsRegionDecomposition o R) [CompactSp
     Function.Injective (d.curveHomologyMap (hR.arcClass_domainBoundary hE hα hβ)) :=
   hR.toIsRegionDrawing.curveHomologyMap_injective hE _ hα hβ
 
-/-- **Only multiples of the surface have no boundary.** On a connected closed surface, the domains
-with zero boundary are the constant ones. -/
+/-- **Only multiples of the surface have no boundary.** On a connected closed surface decomposed
+into the regions of the drawn region system, on which every curve carries an intersection point, the
+domains with zero boundary are the constant ones. -/
 theorem domainBoundary_eq_zero_iff (hR : d.IsRegionDecomposition o R) [CompactSpace X]
     [PreconnectedSpace X] (hE : finrank ℝ E = 2) (hα : Function.Surjective H.alpha)
     (hβ : Function.Surjective H.beta) {D : Region → ℤ} :

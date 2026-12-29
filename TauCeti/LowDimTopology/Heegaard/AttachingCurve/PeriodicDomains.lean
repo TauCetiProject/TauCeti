@@ -15,7 +15,8 @@ Let `M` be a `3`-manifold with a Heegaard splitting along the surface `Σ`, and 
 `(Σ, α, β, z)` be a pointed Heegaard diagram of `M`: a region system `H` drawn on `Σ` by the
 attaching curves of the two handlebodies, with the regions of `H` the components of `Σ ∖ (α ∪ β)`
 (`TauCeti.HeegaardRegionSystem.Drawing.IsRegionDecomposition`), and with an intersection point on
-every curve. This file identifies the combinatorial homology groups of `H` with homology of `M`.
+every curve. This file identifies the periodic domains of `H` with `H₂(M; ℤ)` and embeds the curve
+homology of `H` in `H₁(M; ℤ)`.
 
 * For a diagram with one basepoint, the group of periodic domains is isomorphic to `H₂(M; ℤ)`:
   `IsRegionDecomposition.nonempty_periodicDomains_addEquiv_homology_two`.
@@ -63,15 +64,6 @@ variable {Point : Type u} {Region : Type v} {Basepoint : Type w} {E : Type*} {M 
   [ChartedSpace F ↥(s.left ∩ s.right)]
   {o : HomologicalOrientation ↥(s.left ∩ s.right) F 2} {R : Region → Set ↥(s.left ∩ s.right)}
 
-/-- **Boundaries of domains are null-homologous in the Heegaard surface**, when
-the surface is decomposed into the regions of the drawn region system and every curve carries an
-intersection point. -/
-theorem arcClass_domainBoundary_of_splitting (hR : d.IsRegionDecomposition o R)
-    (hF : finrank ℝ F = 2) (hαs : Function.Surjective H.alpha) (hβs : Function.Surjective H.beta)
-    (D : Region → ℤ) : d.arcClass ⟨_, H.domainBoundary_mem_arcCycles D⟩ = 0 :=
-  have := isCompact_iff_compactSpace.1 s.isCompact_left_inter_right
-  hR.arcClass_domainBoundary hF hαs hβs D
-
 /-- **Curve homology embeds in the first homology of the manifold.** For a Heegaard diagram of a
 closed `3`-manifold `M`, drawn by the attaching curves of a splitting on a surface decomposed into
 its regions, the homomorphism `CurveHomology → H₁(M; ℤ)` is injective if every attaching curve meets
@@ -82,7 +74,7 @@ theorem curveHomologyToManifoldHomology_injective (hR : d.IsRegionDecomposition 
     (hβ : ∀ k, d.curves.beta.curve k = s.rightAttachingCurve hE ψ k)
     (hαs : Function.Surjective H.alpha) (hβs : Function.Surjective H.beta) :
     Function.Injective (d.curveHomologyToManifoldHomology hα hβ
-      (hR.arcClass_domainBoundary_of_splitting hF hαs hβs)) :=
+      (hR.arcClass_domainBoundary hF hαs hβs)) :=
   d.curveHomologyToManifoldHomology_injective hα hβ _ hαs hβs fun _ ↦
     hR.mem_range_domainBoundary hF
 
@@ -99,7 +91,6 @@ theorem nonempty_periodicDomains_addEquiv_homology_two [Subsingleton Basepoint] 
     (hβ : ∀ k, d.betaClass k = s.rightAttachingClass hE ψ k)
     (hαs : Function.Surjective H.alpha) (hβs : Function.Surjective H.beta) :
     Nonempty (H.periodicDomains ≃+ ((singularChains ℤ).obj (TopCat.of M)).homology 2) := by
-  have := isCompact_iff_compactSpace.1 s.isCompact_left_inter_right
   have := isPathConnected_iff_pathConnectedSpace.1 (s.isPathConnected_left_inter_right hE)
   obtain ⟨e, -⟩ := hR.exists_periodicDomains_addEquiv_ker hF hαs hβs
   obtain ⟨e'⟩ := s.nonempty_homology_two_linearEquiv_ker_attachingClass hE φ ψ

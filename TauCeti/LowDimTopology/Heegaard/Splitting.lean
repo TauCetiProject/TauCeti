@@ -110,6 +110,9 @@ theorem isCompact_left_inter_right : IsCompact (s.left ∩ s.right) := by
   have := isCompact_iff_compactSpace.1 (isCompact_handlebody s.genus)
   exact (isCompact_iff_compactSpace.2 φ.symm.compactSpace).inter_right s.isClosed_right
 
+instance : CompactSpace ↥(s.left ∩ s.right) :=
+  isCompact_iff_compactSpace.1 s.isCompact_left_inter_right
+
 /-- The Heegaard splitting with its two handlebodies exchanged. -/
 def symm : HeegaardSplitting M where
   genus := s.genus

@@ -159,7 +159,8 @@ theorem iUnion_range_arc (h : ∀ i, (S.markedParams P i).Nonempty) :
     ?_
   obtain ⟨i, θ, rfl⟩ := S.mem_support.1 hx
   obtain ⟨φ, t, rfl⟩ := AddCircle.exists_positiveArc_cyclicSucc_eq (h i) θ
-  exact mem_iUnion.2 ⟨⟨S.curve i φ, S.mem_markedParams.1 φ.property⟩, t, by rw [arc_curve]; rfl⟩
+  exact mem_iUnion.2 ⟨⟨S.curve i φ, S.mem_markedParams.1 φ.property⟩, t, by
+    rw [arc_curve, ContinuousMap.comp_apply, curveMap_apply, Path.coe_toContinuousMap]⟩
 
 /-- The singular `1`-chain of an integer function on the marked points, read as a chain on the arcs:
 the coefficient at `x` is that of the arc starting at `x`. -/

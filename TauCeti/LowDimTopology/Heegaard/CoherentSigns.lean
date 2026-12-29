@@ -55,9 +55,11 @@ of the periodic domains with values in `ℤˣ` (`CoherentSigns.quotientRangeCobo
 geometric singly pointed diagram of `Y` the periodic domains are `H₂(Y; ℤ) ≅ ℤ^{b₁(Y)}`, which gives
 the `2^{b₁(Y)}` equivalence classes of orientation systems of Ozsváth and Szabó. The isomorphism of
 the periodic domains with `H₂(Y; ℤ)` is proved in
-`TauCeti.LowDimTopology.Heegaard.AttachingCurve.PeriodicDomains`, for a diagram whose surface is
-decomposed into its regions and in which every curve meets the other family. The comparison with
-orientation systems on Whitney disks is not formalized.
+`TauCeti.LowDimTopology.Heegaard.AttachingCurve.PeriodicDomains` for a region system with one
+basepoint drawn on the surface of a Heegaard splitting of `Y`, when the surface is decomposed into
+the regions, every curve meets the other family, and the curves have the homology classes of the
+attaching curves. Obtaining such a drawing and its regions from a geometric diagram is not
+formalized, and neither is the comparison with orientation systems on Whitney disks.
 
 **Signed counts.** For a sign `ε(x, y, D) ∈ ℤˣ` on domains, standing for the signs of the counted
 disks in a reference orientation system, the signed hat coefficient
