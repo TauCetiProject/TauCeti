@@ -31,7 +31,9 @@ if the Gromov products lie in `Λ`.
 
 All comparisons with `(x · y)` are stated for its double `δ i₀ x + δ i₀ y - δ x y`, which lies in
 `Λ`. So the construction of the metric and of its segments does not need the Gromov products to lie
-in `Λ`.
+in `Λ`. The quotient and the functions on it (`SpannedTree.mk`, `SpannedTree.lift`) are defined
+without assuming that the order of `Λ` is compatible with its addition (`IsOrderedAddMonoid Λ`); the
+description above, by the gluing and by the metric, uses this compatibility.
 
 For a Lyndon length function `l` on a group and `δ g f = l (g⁻¹ * f)`, `i₀ = 1`, this is Chiswell's
 tree `TauCeti.LyndonLength.ChiswellTree`.
@@ -109,9 +111,10 @@ variable (δ i₀) in
 /-- The space spanned by a pseudometric `δ` on `I` and a point `i₀` of `I`: the quotient of the set
 of pairs `(x, a)` with `0 ≤ a ≤ δ i₀ x` that identifies two pairs at the same distances
 `a + b - 2 min (a, b, (x · y))` from all the pairs, where `(x · y)` is the Gromov product based at
-`i₀`. When `δ` is `0`-hyperbolic with respect to `i₀`, this identifies `(x, a)` and `(y, b)` if and
-only if `a = b ≤ (x · y)` (`PseudoMetric.SpannedTree.mk_eq_mk_iff`), and
-`PseudoMetric.spannedMetric` is a geodesic `Λ`-metric on the quotient. -/
+`i₀`. When `Λ` is an ordered group (`IsOrderedAddMonoid Λ`) and `δ` is `0`-hyperbolic with respect
+to `i₀`, this identifies `(x, a)` and `(y, b)` if and only if `a = b ≤ (x · y)`
+(`PseudoMetric.SpannedTree.mk_eq_mk_iff`), and `PseudoMetric.spannedMetric` is a geodesic
+`Λ`-metric on the quotient. -/
 def SpannedTree : Type _ :=
   Quotient (Setoid.ker (pairDist δ i₀))
 
@@ -135,7 +138,7 @@ def tip (x : I) : δ.SpannedTree i₀ :=
   mk x ⟨δ i₀ x, δ.nonneg i₀ x, le_rfl⟩
 
 instance : Inhabited (δ.SpannedTree i₀) :=
-  ⟨tip δ i₀ i₀⟩
+  ⟨mk i₀ ⟨δ i₀ i₀, by simp⟩⟩
 
 /-- The end of the segment of `x` is the class of `(x, δ i₀ x)`. -/
 @[simp]
@@ -155,8 +158,9 @@ theorem mk_zero (x : I) (hx : (0 : Λ) ∈ Icc 0 (δ i₀ x)) : mk x ⟨0, hx⟩
 omit [IsOrderedAddMonoid Λ] in
 /-- The classes of `(x, a)` and `(y, b)` are equal if and only if the two pairs are at the same
 distances `a + c - 2 min (a, c, (x · z))` and `b + c - 2 min (b, c, (y · z))` from every pair
-`(z, c)`, without any hypothesis on `δ`. When `δ` is `0`-hyperbolic with respect to `i₀`, this
-simplifies to `PseudoMetric.SpannedTree.mk_eq_mk_iff`. -/
+`(z, c)`, without any hypothesis on `δ`. When `Λ` is an ordered group (`IsOrderedAddMonoid Λ`) and
+`δ` is `0`-hyperbolic with respect to `i₀`, this simplifies to
+`PseudoMetric.SpannedTree.mk_eq_mk_iff`. -/
 theorem mk_eq_mk_iff_forall {x y : I} {a : Icc (0 : Λ) (δ i₀ x)} {b : Icc (0 : Λ) (δ i₀ y)} :
     mk x a = mk y b ↔ ∀ (z : I) (c : Icc (0 : Λ) (δ i₀ z)),
       (a : Λ) + c - min (2 • (a : Λ)) (min (2 • (c : Λ)) (δ i₀ x + δ i₀ z - δ x z)) =
@@ -177,8 +181,9 @@ variable {β : Sort*}
 
 omit [IsOrderedAddMonoid Λ] in
 /-- A function of the pairs `(x, a)` taking the same value on any two pairs with the same class
-descends to the spanned space. By `PseudoMetric.SpannedTree.eq_and_two_nsmul_le_of_mk_eq_mk`, it is
-enough that it takes the same value on `(x, a)` and `(y, b)` whenever `a = b ≤ (x · y)`. -/
+descends to the spanned space. When `Λ` is an ordered group (`IsOrderedAddMonoid Λ`), it is enough
+that it takes the same value on `(x, a)` and `(y, b)` whenever `a = b ≤ (x · y)`, by
+`PseudoMetric.SpannedTree.eq_and_two_nsmul_le_of_mk_eq_mk`. -/
 def lift (φ : ∀ x : I, Icc (0 : Λ) (δ i₀ x) → β)
     (hφ : ∀ ⦃x y : I⦄ ⦃a : Icc (0 : Λ) (δ i₀ x)⦄ ⦃b : Icc (0 : Λ) (δ i₀ y)⦄,
       mk x a = mk y b → φ x a = φ y b) :
