@@ -13,8 +13,10 @@ public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.RootsOfUnity.Congruence
+import TauCeti.Topology.Compactness.InverseSystem
 
 /-!
 # Tate modules of abelian groups
@@ -54,6 +56,8 @@ introducing an elliptic-curve-specific copy of the inverse-limit machinery.
   (`TauCeti.TateModule.mapLinearMap_injective`, `TauCeti.TateModule.range_mapLinearMap_eq_ker`).
   It is assembled from the exactness of each level `A[pⁿ] → B[pⁿ] → C[pⁿ]`
   (`TauCeti.TateModule.exact_levelMap`).
+* `TauCeti.TateModule.mem_range_map_iff`: if each level map `A[pⁿ] → B[pⁿ]` has finite kernel, a
+  point of `T_p B` comes from `T_p A` exactly when each of its components comes from `A[pⁿ]`.
 * `TauCeti.TateModule.continuous_iff`: a map into the Tate module is continuous exactly when
   all its finite-level components are locally constant.
 * `TauCeti.TateModule.continuous_map_apply`: a family of homomorphisms moving each torsion point
@@ -296,19 +300,21 @@ theorem map_injective_of_injective {f : A →+ B} (hf : Function.Injective f) :
   refine ext fun n ↦ Subtype.ext (hf ?_)
   simpa only [proj_map, levelMap_apply] using congrArg (fun z ↦ (proj n z : B)) h
 
-/-- If a homomorphism is injective on each torsion level, a Tate-module point lies in its
-image exactly when each component lies in the corresponding finite-level image. Uniqueness
-of the finite-level preimages ensures their compatibility. -/
-theorem mem_range_map_iff (f : A →+ B)
-    (hf : ∀ n, Function.Injective (levelMap (p := p) f n)) (x : TateModule p B) :
-    x ∈ (map f).range ↔ ∀ n, proj n x ∈ (levelMap f n).range := by
+/-- If a homomorphism has finite kernel on each torsion level, for instance if it is injective
+there, a Tate-module point lies in its image exactly when each component lies in the corresponding
+finite-level image. The preimages of a component form a coset of the finite kernel, so compatible
+preimages exist by Kőnig's lemma. -/
+theorem mem_range_map_iff (f : A →+ B) [∀ n, Finite (levelMap (p := p) f n).ker]
+    (x : TateModule p B) : x ∈ (map f).range ↔ ∀ n, proj n x ∈ (levelMap f n).range := by
   constructor
   · rintro ⟨y, rfl⟩ n
     exact ⟨proj n y, (proj_map f y n).symm⟩
   · intro hx
-    choose y hy using hx
-    have hcompat (n : ℕ) : tateModuleTransition p A n (y (n + 1)) = y n :=
-      hf n (by rw [levelMap_tateModuleTransition, hy, hy, proj_succ])
+    obtain ⟨y, hcompat, hy⟩ :=
+      exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage
+        (fun n ↦ tateModuleTransition p A n) (fun n ↦ tateModuleTransition p B n)
+        (fun n ↦ levelMap f n) (levelMap_tateModuleTransition f) (fun n ↦ proj n x)
+        (proj_succ x) hx fun n ↦ Set.finite_coe_iff.1 ((levelMap f n).finite_fiber (proj n x))
     exact ⟨mk y hcompat, ext fun n ↦ by simpa only [proj_map, proj_mk] using hy n⟩
 
 variable {C : Type*} [AddCommGroup C] {f : A →+ B} {g : B →+ C}
@@ -324,10 +330,11 @@ theorem exact_levelMap (hfg : Function.Exact f g) (hf : Function.Injective f) (n
 Injectivity of the first map is `map_injective_of_injective`. -/
 theorem exact_map (hfg : Function.Exact f g) (hf : Function.Injective f) :
     Function.Exact (map (p := p) f) (map (p := p) g) := by
+  have (n : ℕ) : Finite (levelMap (p := p) f n).ker := by
+    rw [(AddMonoidHom.ker_eq_bot_iff _).2 fun _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h))]
+    infer_instance
   intro x
-  rw [← AddMonoidHom.coe_range, SetLike.mem_coe,
-    mem_range_map_iff f fun _ _ _ h ↦ Subtype.ext (hf (congrArg Subtype.val h)),
-    TateModule.ext_iff]
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe, mem_range_map_iff f, TateModule.ext_iff]
   refine forall_congr' fun n ↦ ?_
   rw [proj_map, map_zero, AddMonoidHom.mem_range]
   exact exact_levelMap hfg hf n (proj n x)

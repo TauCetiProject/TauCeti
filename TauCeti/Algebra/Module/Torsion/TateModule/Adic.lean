@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.Submodule.Pointwise.IdealSpanSingletonPow
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Algebra.Module.Torsion.TateModule
+import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
 
 /-!
 # The `ϖ`-adic Tate module of a module
@@ -562,15 +563,10 @@ theorem surjective_adicTateModuleδ (hϖ : Surjective fun x : M₂ ↦ ϖ • x)
     Surjective (adicTateModuleδ ϖ hfg hf hg) := by
   intro c
   -- Representatives `z n` of the components of `c` satisfy `z (n + 1) = z n + ϖ ^ n • w n`.
-  choose z hz using fun n ↦ Submodule.Quotient.mk_surjective _ (c.val n)
+  obtain ⟨z, rfl⟩ := AdicCompletion.mk_surjective (Ideal.span {ϖ}) M₁ c
   have hzw (n : ℕ) : ∃ w, ϖ ^ n • w = z (n + 1) - z n := by
-    have h : Submodule.Quotient.mk (z (n + 1)) = c.val n := by
-      rw [← c.property n.le_succ, ← hz (n + 1)]
-      rfl
-    have hmem := (Submodule.Quotient.eq _).1 (h.trans (hz n).symm)
-    rw [Submodule.ideal_span_singleton_pow_smul, Submodule.mem_smul_pointwise_iff_exists] at hmem
-    obtain ⟨w, -, hw⟩ := hmem
-    exact ⟨w, hw⟩
+    have hmem := (Submodule.Quotient.eq _).1 (z.mk_eq_mk n.le_succ)
+    rwa [Submodule.ideal_span_singleton_pow_smul, Submodule.mem_smul_top_iff_exists] at hmem
   choose w hw using hzw
   choose r hr using hϖ
   -- Choose `y n` with `ϖ • y (n + 1) = y n + f (w n)`, so that `ϖ ^ n • y n = f (z n)`. Then the
@@ -587,7 +583,7 @@ theorem surjective_adicTateModuleδ (hϖ : Surjective fun x : M₂ ↦ ϖ • x)
     (fun n ↦ by rw [← map_smul, ← hyz, hfg.apply_apply_eq_zero])
     (fun n ↦ by rw [← map_smul, hy, map_add, hfg.apply_apply_eq_zero, add_zero]),
     AdicCompletion.ext fun n ↦ ?_⟩
-  rw [adicTateModuleδ_apply_val, ← hz n]
+  rw [adicTateModuleδ_apply_val, AdicCompletion.mk_apply_coe, Submodule.mkQ_apply]
   exact adicTateModuleLevelδ_eq ϖ hfg hf hg _
     (by rw [adicTateModule.coe_proj, adicTateModule.coe_limπ_mk]) (hyz n)
 

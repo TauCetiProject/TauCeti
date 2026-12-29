@@ -52,6 +52,7 @@ natural in the short exact sequence (`TauCeti.tateModuleLevelδ_levelMap`,
 * `TauCeti.tateModuleLevelδ_transition`: multiplication by `p` on torsion corresponds to reduction.
 * `TauCeti.exact_levelMap_tateModuleLevelδ`: the kernel of the level map `M₃[pⁿ] → M₁ ⧸ (p)ⁿM₁`
   is the image of `M₂[pⁿ]`.
+* `TauCeti.tateModuleδ_map_eq_zero`: the map to the completion vanishes on the image of `T_p M₂`.
 * `TauCeti.surjective_tateModuleLevelδ`, `TauCeti.surjective_tateModuleδ`: when multiplication
   by `p` is surjective on `M₂`, each level map and the map to the completion are surjective.
 * `TauCeti.bijective_tateModuleLevelδ`: each level map is bijective when multiplication by `p` is
@@ -167,6 +168,15 @@ theorem tateModuleδ_apply_val (x : TateModule p M₃) (n : ℕ) :
     (tateModuleδ p hfg hf hg x).val n = tateModuleLevelδ p hfg hf hg n (TateModule.proj n x) := by
   rw [tateModuleLevelδ_apply, ← proj_equivAdicTateModule]
   exact adicTateModuleδ_apply_val (p : ℤ) hfg hf hg _ n
+
+/-- The map from the Tate module of `M₃` to the completion of `M₁` vanishes on the image of the
+Tate module of `M₂`. -/
+@[simp]
+theorem tateModuleδ_map_eq_zero (x : TateModule p M₂) :
+    tateModuleδ p hfg hf hg (TateModule.map g.toAddMonoidHom x) = 0 :=
+  AdicCompletion.ext fun n ↦ by
+    rw [tateModuleδ_apply_val, TateModule.proj_map, AdicCompletion.val_zero_apply]
+    exact (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).2 ⟨_, rfl⟩
 
 /-- **Surjectivity onto the completion.** If multiplication by `p` is surjective on `M₂`, every
 element of the `p`-adic completion of `M₁` comes from the Tate module of `M₃`. -/

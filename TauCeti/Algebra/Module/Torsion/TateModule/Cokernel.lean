@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Torsion.TateModule.Snake
-import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.Padics.TensorPrimaryComponent
-import TauCeti.Topology.Compactness.InverseSystem
 
 /-!
 # The cokernel of the Tate map of a surjection with divisible source
@@ -35,11 +33,10 @@ degree of `β` and of the determinant of `T_ℓ β` are compared.
 The inputs are exactness at each level (`TauCeti.exact_levelMap_tateModuleLevelδ`, read off from
 `TauCeti.exact_torsionByMap_torsionByδ`) and the surjectivity of `δ`
 (`TauCeti.surjective_tateModuleδ`), which needs no finiteness: divisibility of `M₂` lets the
-representatives be divided by `p` one level at a time. Exactness at `T_p M₃` uses König's lemma, in
-the form
-`TauCeti.exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage`, which
-lifts compatible families along a levelwise map of towers with finite fibres; the fibres of
-`M₂[pⁿ] → M₃[pⁿ]` are cosets of the image of `M₁[pⁿ]` (`TauCeti.TateModule.exact_levelMap`).
+representatives be divided by `p` one level at a time. Exactness at `T_p M₃` follows from
+exactness at each level by `TauCeti.TateModule.mem_range_map_iff`, which needs the kernels of the
+maps `M₂[pⁿ] → M₃[pⁿ]` to be finite: they are the images of the levels `M₁[pⁿ]`
+(`TauCeti.TateModule.exact_levelMap`).
 The size of the completion of a finite group is `TauCeti.natCard_adicCompletion_span_singleton`.
 
 ## Main statements
@@ -67,41 +64,20 @@ section Level
 variable (p : ℕ) {M₁ M₂ M₃ : Type*} [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup M₃]
   {f : M₁ →ₗ[ℤ] M₂} {g : M₂ →ₗ[ℤ] M₃} (hfg : Exact f g) (hf : Injective f) (hg : Surjective g)
 
-/-- The map from the Tate module of `M₃` to the completion of `M₁` vanishes on the image of the
-Tate module of `M₂`. -/
-@[simp]
-theorem tateModuleδ_map_eq_zero (x : TateModule p M₂) :
-    tateModuleδ p hfg hf hg (TateModule.map g.toAddMonoidHom x) = 0 :=
-  AdicCompletion.ext fun n ↦ by
-    rw [tateModuleδ_apply_val, TateModule.proj_map, AdicCompletion.val_zero_apply]
-    exact (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).2 ⟨_, rfl⟩
-
 /-- **Exactness at `T_p M₃`.** If the levels `M₁[pⁿ]` are finite, the kernel of `T_p M₃ → M̂₁` is
 the image of `T_p M₂`. -/
 theorem exact_map_tateModuleδ [∀ n, Finite (TateModuleLevel p M₁ n)] :
     Exact (TateModule.map (p := p) g.toAddMonoidHom) (tateModuleδ p hfg hf hg) := by
+  have (n : ℕ) : Finite (TateModule.levelMap (p := p) g.toAddMonoidHom n).ker := by
+    rw [(TateModule.exact_levelMap (f := f.toAddMonoidHom) (g := g.toAddMonoidHom) hfg hf
+      n).addMonoidHom_ker_eq]
+    exact (Set.finite_range _).to_subtype
   intro y
-  refine ⟨fun hy ↦ ?_, ?_⟩
-  · -- Finite-level preimages exist by exactness at each level. They form cosets of the finite
-    -- groups `f(M₁[pⁿ])`, so König's lemma makes them compatible.
-    have hmem (n : ℕ) : TateModule.proj n y ∈ Set.range (TateModule.levelMap g.toAddMonoidHom n) :=
-      (exact_levelMap_tateModuleLevelδ p hfg hf hg n _).1 <| by
-        simpa using congrArg (fun c : AdicCompletion _ M₁ ↦ c.val n) hy
-    obtain ⟨x, hx, hxy⟩ :=
-      exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage
-        (fun n ↦ tateModuleTransition p M₂ n) (fun n ↦ tateModuleTransition p M₃ n)
-        (fun n ↦ TateModule.levelMap g.toAddMonoidHom n)
-        (fun n ↦ TateModule.levelMap_tateModuleTransition _ n) (fun n ↦ TateModule.proj n y)
-        (fun n ↦ TateModule.proj_succ y n) hmem fun n ↦ by
-          have : Finite (TateModule.levelMap (p := p) g.toAddMonoidHom n).ker := by
-            rw [(TateModule.exact_levelMap (f := f.toAddMonoidHom) (g := g.toAddMonoidHom) hfg hf
-              n).addMonoidHom_ker_eq]
-            exact (Set.finite_range _).to_subtype
-          exact Set.finite_coe_iff.1 (AddMonoidHom.finite_fiber _ _)
-    exact ⟨TateModule.mk x hx, TateModule.ext fun n ↦ by
-      rw [TateModule.proj_map, TateModule.proj_mk]; exact hxy n⟩
-  · rintro ⟨x, rfl⟩
-    exact tateModuleδ_map_eq_zero p hfg hf hg x
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe, TateModule.mem_range_map_iff,
+    AdicCompletion.ext_iff]
+  refine forall_congr' fun n ↦ ?_
+  rw [tateModuleδ_apply_val, AdicCompletion.val_zero_apply]
+  exact exact_levelMap_tateModuleLevelδ p hfg hf hg n _
 
 /-- **The cokernel of a Tate map.** If multiplication by `p` is surjective on `M₂` and the levels
 `M₁[pⁿ]` are finite, the cokernel of `T_p M₂ → T_p M₃` is the `p`-adic completion of `M₁`: by
