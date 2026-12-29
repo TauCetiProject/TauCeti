@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-import TauCeti.Analysis.Complex.ClosedUnitDisc
+import TauCeti.Analysis.Complex.UnitDisc.Coordinates
 import TauCeti.Topology.Homeomorph.Prod
 
 /-!
