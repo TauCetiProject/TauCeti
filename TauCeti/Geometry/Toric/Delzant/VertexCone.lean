@@ -553,12 +553,15 @@ theorem existsUnique_isDelzant_facetPolyhedron_eq (hi : IsIntegralLattice i) (hn
         rwa [hb'] at h
       · rw [image_eq_range, ← hb', b'.span_eq]
   lift F to Finset (N × ℝ) using hF
+  -- Index the families by the finite set `F` itself rather than by its coercion to `Set (N × ℝ)`.
+  dsimp only [Finset.coe_sort_coe] at hFΔ hFP hact
   refine ⟨F, ⟨isDelzant_iff_isRationalSimple.2 ⟨hFΔ, fun x hx ↦ ?_⟩, hFP⟩,
     fun F' ⟨hFΔ', hFP'⟩ ↦ Finset.coe_injective <|
       eq_of_isRationalSimple_of_facetPolyhedron_eq hi F'.finite_toSet F.finite_toSet
         hFΔ'.isRationalSimple hFΔ (hFP'.trans hFP.symm)⟩
-  have hx' : x ∈ Δ.extremePoints ℝ := by rw [← hFP]; exact hx
-  exact (congrArg (Submodule.span ℤ) (hact x hx')).trans (hs x hx').2.1
+  rw [hFP] at hx
+  rw [hact x hx]
+  exact (hs x hx).2.1
 
 /-- **Delzant polytopes, characterized by their vertex cones.** A subset `Δ` of `V*` is cut out
 by the Delzant presentation of a finite set of pairs (inward normal, support constant) exactly when
