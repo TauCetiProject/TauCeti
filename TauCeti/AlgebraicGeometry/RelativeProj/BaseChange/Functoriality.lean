@@ -156,20 +156,9 @@ theorem relativeProjMap_pullbackCompIsoOfCommSq_hom_comp_relativeProjPullbackHom
   refine (congrArg (_ ≫ ·) (Category.assoc _ _ _).symm).trans ((Category.assoc _ _ _).symm.trans
     ((congrArg (· ≫ _) ?_).trans (Category.assoc _ _ _)))
   refine (congrArg (_ ≫ ·) (Proj.map_comp _ _ _ _).symm).trans ((Proj.map_comp _ _ _ _).symm.trans
-    ((Proj.map_congr ?_ _ _).trans (Proj.map_comp _ _ _ _)))
-  refine GradedRingHom.ext fun x ↦ ?_
-  simp only [GradedRingHom.comp_apply, CommMon.gradedSectionsGradedHom_apply,
-    pullbackGradedSectionsGradedHom_apply]
-  ext n
-  rw [CommMon.gradedSectionsMap_apply, pullbackGradedSections_apply, pullbackGradedSections_apply,
-    pullbackGradedSections_apply, pullbackGradedSections_apply]
-  rw [Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X t _ n)
-      (pullback_obj_obj_X r A n),
-    Scheme.Modules.eqToHom_app_pullbackSectionsLE_eqToHom_app (pullback_obj_obj_X l _ n)
-      (pullback_obj_obj_X b A n), pullbackCompIsoOfCommSq_hom_app_hom_hom_hom]
-  exact (Scheme.Modules.eqToHom_comp_comp_eqToHom_app _ _ _ _ _).trans (congrArg _
-    (Scheme.Modules.pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE sq _ _ _ hV _ hV' _ hO hO'
-      _))
+    ((Proj.map_congr
+      (gradedSectionsGradedHom_pullbackCompIsoOfCommSq_comp_pullbackGradedSectionsGradedHom sq A hV
+        hV' hO hO') _ _).trans (Proj.map_comp _ _ _ _)))
 
 end CommSq
 
