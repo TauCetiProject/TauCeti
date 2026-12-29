@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.LeafCount
+public import TauCeti.Combinatorics.Tree.Plane.Leaf.Count
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 
