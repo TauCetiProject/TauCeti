@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.PointProcess.Poisson.Basic
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Probability.Distributions.Poisson.Chernoff
 import TauCeti.Probability.Moments.Poisson.Tail
 
@@ -13,13 +16,20 @@ import TauCeti.Probability.Moments.Poisson.Tail
 # Tails of the counts of a Poisson random measure
 
 The number of points of a Poisson random measure in a set `A` exceeds a level `R`, at least six
-times the intensity of `A`, with probability at most `2 ^ (-R)`. So the counts on a sequence of
-growing sets are, at each level proportional to the intensity, exceptional with a probability that
-is summable against every power of the intensity.
+times the intensity of `A`, with probability at most `2 ^ (-R)`.
+
+For a Poisson random measure on `E × X`, where `E` is a normed space of dimension `d > 0` and the
+intensity is the product of a Haar measure and a finite measure, the intensity of the cylinder over
+a ball of radius `r` is a constant times `r ^ d`. So for a small enough `c > 0` the ball of radius
+`c * R` holds at least `R ^ d` centres with probability at most `2 ^ (-R ^ d)`, for every `R ≥ 0`.
+Along the radii `R = 2 ^ n` these bounds are summable against every geometric weight.
 
 ## Main results
 
-* `TauCeti.Probability.IsPoissonRandomMeasure.measure_ofReal_le_apply_le_two_rpow_neg`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.measure_ofReal_le_apply_le_two_rpow_neg`: the bound
+  on the tail of the count of a set.
+* `TauCeti.Probability.IsPoissonRandomMeasure.exists_measure_ofReal_pow_le_apply_ball_prod_le`: the
+  bound for the number of centres in a ball.
 
 ## References
 
@@ -29,8 +39,8 @@ is summable against every power of the intensity.
 
 public section
 
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open MeasureTheory Measure Metric Module ProbabilityTheory Set
+open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
@@ -68,5 +78,37 @@ theorem IsPoissonRandomMeasure.measure_ofReal_le_apply_le_two_rpow_neg
         ((h.hasLaw_toReal hB hfin).hasPoissonUpperMGF_map_cast_poissonMeasure
           |>.measureReal_ge_le_two_rpow_neg h6)
     _ = 2 ^ (-R) := by rw [← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
+
+/-- **Balls with many centres are unlikely.** Let the intensity of a Poisson random measure on
+`E × X` be the product of a Haar measure on a real normed space `E` of dimension `d > 0` and a
+finite measure on `X`. Then there is `c > 0` such that every ball of radius `c * R`, for `R ≥ 0`,
+holds at least `R ^ d` centres with probability at most `2 ^ (-R ^ d)`. -/
+theorem IsPoissonRandomMeasure.exists_measure_ofReal_pow_le_apply_ball_prod_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E]
+    [MeasurableSpace E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure] {ν : Measure X}
+    [IsFiniteMeasure ν] {N : Ω → Measure (E × X)} (h : IsPoissonRandomMeasure P N (m.prod ν)) :
+    ∃ c : ℝ, 0 < c ∧ ∀ (x : E) (R : ℝ), 0 ≤ R →
+      P {ω | ENNReal.ofReal (R ^ finrank ℝ E) ≤ N ω (ball x (c * R) ×ˢ univ)} ≤
+        2 ^ (-R ^ finrank ℝ E) := by
+  -- `a` is the intensity of the cylinder over the unit ball.
+  obtain ⟨a, ha⟩ : ∃ a : ℝ≥0, (a : ℝ≥0∞) = m (ball 0 1) * ν univ :=
+    ⟨_, ENNReal.coe_toNNReal (ENNReal.mul_ne_top measure_ball_lt_top.ne (measure_ne_top ν _))⟩
+  have hc1 : (6 * (a : ℝ) + 1)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [a.coe_nonneg])
+  refine ⟨(6 * a + 1)⁻¹, by positivity, fun x R hR ↦
+    h.measure_ofReal_le_apply_le_two_rpow_neg ?_⟩
+  rw [prod_prod, addHaar_ball m x (by positivity), mul_assoc, ← ha, ← ENNReal.ofReal_coe_nnreal,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_ofNat 6,
+    ← ENNReal.ofReal_mul (by norm_num)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc 6 * (((6 * (a : ℝ) + 1)⁻¹ * R) ^ finrank ℝ E * a)
+      = (6 * (a : ℝ) + 1)⁻¹ ^ finrank ℝ E * (6 * a) * R ^ finrank ℝ E := by ring
+    _ ≤ (6 * (a : ℝ) + 1)⁻¹ * (6 * a) * R ^ finrank ℝ E := by
+        gcongr
+        exact pow_le_of_le_one (by positivity) hc1 finrank_pos.ne'
+    _ ≤ 1 * R ^ finrank ℝ E := by
+        gcongr
+        rw [inv_mul_le_one₀ (by positivity)]
+        linarith
+    _ = R ^ finrank ℝ E := one_mul _
 
 end TauCeti.Probability

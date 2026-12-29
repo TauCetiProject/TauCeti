@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.BallUnion.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 import TauCeti.MeasureTheory.MeasurableSpace.Relation
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Topology.Connected.OverlapChain
 
@@ -52,6 +55,10 @@ configurations.
   `MeasureTheory.Measure.measurable_clusterVolume`,
   `MeasureTheory.Measure.measurable_clusterBallCount`: the measurability of the events and
   quantities above.
+* `MeasureTheory.Measure.originCluster_subset_closedBall`,
+  `MeasureTheory.Measure.clusterVolume_le_clusterDiam_pow_mul`: a cluster of finite diameter `D`
+  lies in the closed ball of radius `D` about the origin, and in dimension `d` the volume of the
+  cluster is at most `D ^ d` times that of the unit ball.
 
 ## References
 
@@ -342,8 +349,7 @@ theorem originCluster_subset_closedBall (h : μ.clusterDiam ≠ ∞) :
   have h0 : (0 : E) ∈ μ.originCluster := by
     rw [originCluster_def] at hx ⊢
     exact mem_connectedComponentIn (connectedComponentIn_nonempty_iff.1 ⟨x, hx⟩)
-  rw [mem_closedBall, dist_edist]
-  exact ENNReal.toReal_mono h (edist_le_ediam_of_mem hx h0)
+  exact mem_closedBall.2 (dist_le_diam_of_mem' h hx h0)
 
 /-- The cluster of the origin grows with the configuration. -/
 @[gcongr]
@@ -445,6 +451,15 @@ theorem clusterVolume_mono (h : μ ≤ ν) : μ.clusterVolume ≤ ν.clusterVolu
 theorem measurable_clusterVolume [LocallyConnectedSpace E] [SecondCountableTopology E]
     [OpensMeasurableSpace E] : Measurable (clusterVolume : Measure (E × ℝ) → ℝ≥0∞) :=
   measurable_measure_connectedComponentIn_ballUnion volume 0
+
+/-- In a real normed space of dimension `d`, the volume of the cluster of the origin is at most that
+of the unit ball times the power `d` of the diameter of the cluster. -/
+theorem clusterVolume_le_clusterDiam_pow_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
+    (μ : Measure (E × ℝ)) :
+    μ.clusterVolume ≤ μ.clusterDiam ^ Module.finrank ℝ E * volume (ball (0 : E) 1) := by
+  rw [clusterVolume_def, clusterDiam_def, mul_comm]
+  exact (measure_mono subset_closure).trans (addHaar_closure_le_mul_ediam_pow volume _)
 
 end Volume
 

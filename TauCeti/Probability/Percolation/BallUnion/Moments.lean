@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.AnnulusCrossing
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Analysis.SpecificLimits.ENNReal
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.Probability.PointProcess.Poisson.Tail
@@ -18,8 +18,9 @@ Let `D`, `|C|` and `#C` be the diameter, the volume and the number of balls of t
 origin in the Poisson Boolean model on `ℝ^d` with intensity `γ` and radius law `ν`. This file proves
 that, for `s > 0`, the moments `E D ^ s`, `E |C| ^ (s / d)` and `E #C ^ (s / d)` are finite when
 `ν` has a finite moment of order `d + s` and `γ` is annulus-subcritical, that is, the probability of
-crossing the annulus between the spheres of radii `r` and `2 r` tends to `0`. No rate is assumed:
-the moment of the radius alone decides how fast the size of the cluster decays.
+crossing the annulus between the spheres of radii `r` and `2 r` tends to `0`. No rate is assumed for
+these probabilities. The measure `ν` is σ-finite for the diameter and the volume, and finite for the
+number of balls; it need not be a probability measure.
 
 The order `d + s` is the natural one. The probability that one ball of radius at least `r` covers
 the origin is of the order of the tail moment `∫_{[r, ∞)} ρ ^ d ν(dρ)`, whose own moment of order
@@ -28,28 +29,31 @@ the origin is of the order of the tail moment `∫_{[r, ∞)} ρ ^ d ν(dρ)`, w
 The argument sums over the scales `10 ^ n`. The renormalisation probability `π` satisfies
 `π(10 α) ≤ K π(α) ^ 2 + C ε(α)`, with `ε` the tail moment of `ν`. Once `π` is small the quadratic
 term contracts faster than any power of the scale grows, so `∑ 10 ^ (s n) π(10 ^ n)` converges as
-soon as `∑ 10 ^ (s n) ε(10 ^ n)` does, which is the moment condition on `ν`. The first sum bounds
-`E D ^ s`. The volume of the cluster is at most a constant times `D ^ d`. The number of balls is
-large only if `D` is, or if a ball about the origin holds many more centres than its mean, which is
-exponentially unlikely.
+soon as `∑ 10 ^ (s n) ε(10 ^ n)` does, which follows from the moment condition on `ν`. The
+probability that `D ≥ 18 α` is at most `π(α) + C' ε(α)`, so the two sums together bound the
+contribution of the scales `10 ^ n`, `n ≥ 0`, to `E D ^ s`, and the bounded values of `D` contribute
+a finite amount. The volume of the cluster is at most a constant times `D ^ d`. The number of balls
+is large only if `D` is, or if a ball about the origin holds many more centres than its mean, which
+is exponentially unlikely.
 
 ## Main results
 
 * `MeasureTheory.Measure.tsum_rpow_pow_mul_radiusTail_lt_top`: the tail moments of `ν` of order `d`
   are summable over the scales against the power `s`, when `ν` has a finite moment of order `d + s`.
 * `MeasureTheory.Measure.tsum_rpow_pow_mul_renormProb_lt_top`: so are the renormalisation
-  probabilities, when they tend to `0`.
-* `MeasureTheory.Measure.clusterVolume_le_clusterDiam_pow_mul`: the volume of the cluster is at most
-  that of a ball whose radius is the diameter of the cluster.
+  probabilities, under the same moment condition, when they tend to `0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_clusterDiam_rpow_lt_top`: the moment of the
-  diameter is finite when the renormalisation probabilities tend to `0`.
+  diameter of order `s` is finite when `ν` is σ-finite with a finite moment of order `d + s` and the
+  renormalisation probabilities tend to `0`.
 * `TauCeti.Probability.lintegral_clusterVolume_rpow_lt_top`,
   `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_clusterBallCount_rpow_lt_top`: a finite
-  moment of the diameter gives finite moments of the volume and of the number of balls.
+  moment of the diameter of order `s` gives finite moments of order `s / d` of the volume, for a
+  random configuration of any law, and of the number of balls, for a Poisson one with finite `ν`.
 * `TauCeti.lintegral_clusterDiam_rpow_lt_top_of_mem_annulusSubcriticalSet`,
   `TauCeti.lintegral_clusterVolume_rpow_lt_top_of_mem_annulusSubcriticalSet`,
   `TauCeti.lintegral_clusterBallCount_rpow_lt_top_of_mem_annulusSubcriticalSet`: the three moments
-  are finite at every annulus-subcritical intensity.
+  are finite at every annulus-subcritical intensity, when `ν` has a finite moment of order `d + s`
+  and is σ-finite, for the diameter and the volume, or finite, for the number of balls.
 
 ## References
 
@@ -120,31 +124,13 @@ theorem tsum_rpow_pow_mul_renormProb_lt_top {m : Measure E} [m.IsAddHaarMeasure]
     (b := fun n ↦ γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) (10 ^ n))
     (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
     (ENNReal.rpow_ne_top_of_nonneg hs.le ENNReal.ofNat_ne_top)
-    (fun n ↦ renormProb_ne_top m γ ν _)
+    (renormProb_ne_top m γ ν _)
     (hπ.comp (tendsto_pow_atTop_atTop_of_one_lt (by norm_num))) (fun n ↦ ?_) ?_
   · rw [pow_succ']
     exact renormProb_ten_mul_le m γ ν (10 ^ n)
   · simp_rw [mul_left_comm (((10 : ℝ≥0∞) ^ s) ^ _), ENNReal.tsum_mul_left]
     refine ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne) ?_
     simpa using (tsum_rpow_pow_mul_radiusTail_lt_top hs (b := 10) (by norm_num) hν).ne
-
-/-- The volume of the cluster of the origin is at most that of a ball whose radius is the diameter
-of the cluster. -/
-theorem clusterVolume_le_clusterDiam_pow_mul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
-    (μ : Measure (E × ℝ)) :
-    μ.clusterVolume ≤ μ.clusterDiam ^ finrank ℝ E * volume (ball (0 : E) 1) := by
-  rw [clusterVolume_def]
-  rcases eq_or_ne μ.clusterDiam ∞ with hD | hD
-  · have : Nontrivial E := by
-      by_contra hE
-      rw [not_nontrivial_iff_subsingleton] at hE
-      simp [clusterDiam_def, ediam_subsingleton subsingleton_of_subsingleton] at hD
-    rw [hD, ENNReal.top_pow finrank_pos.ne', ENNReal.top_mul (measure_ball_pos _ _ one_pos).ne']
-    exact le_top
-  · refine (measure_mono (originCluster_subset_closedBall hD)).trans_eq ?_
-    rw [addHaar_closedBall _ _ ENNReal.toReal_nonneg, ENNReal.ofReal_pow ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal hD]
 
 end MeasureTheory.Measure
 
@@ -176,9 +162,7 @@ theorem IsPoissonRandomMeasure.lintegral_clusterDiam_rpow_lt_top [SigmaFinite ν
         γ * m (ball 0 10) * ν.radiusTail (finrank ℝ E) (10 ^ n) := by
     refine (measure_mono fun ω hω ↦ ?_).trans (h.measure_le_clusterDiam_le (by positivity))
     have := (ENNReal.lt_div_iff_mul_lt (.inl (by norm_num)) (.inl (by norm_num))).1 hω.2
-    rw [mem_ofPred_eq, ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_pow (by norm_num),
-      ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat, mul_comm]
-    exact this.le
+    simpa [ENNReal.ofReal_mul, ENNReal.ofReal_pow, mul_comm] using this.le
   have hsum : ∑' n : ℕ, ((10 : ℝ≥0∞) ^ s) ^ n *
       P (univ ∩ {ω | (10 : ℝ≥0∞) ^ n < (N ω).clusterDiam / 18}) < ∞ := by
     refine (tsum_le_tsum fun n ↦ mul_le_mul_right (hterm n) _).trans_lt ?_
@@ -197,84 +181,21 @@ theorem IsPoissonRandomMeasure.lintegral_clusterDiam_rpow_lt_top [SigmaFinite ν
   exact ENNReal.lt_top_of_mul_ne_top_left h18.ne (ENNReal.inv_ne_zero.2
     (ENNReal.rpow_ne_top_of_nonneg hs.le ENNReal.ofNat_ne_top))
 
-/-- The doubly exponential decay `2 ^ (-(2 ^ d) ^ n)` is summable against `2 ^ (s n)`. -/
-private theorem tsum_rpow_pow_mul_two_rpow_neg_lt_top (hs : 0 < s) {d : ℕ} (hd : d ≠ 0) :
-    ∑' n : ℕ, ((2 : ℝ≥0∞) ^ s) ^ n * 2 ^ (-((2 : ℝ) ^ d) ^ n) < ∞ := by
-  obtain ⟨B, _, hB⟩ := TauCeti.exists_rpow_mul_exp_neg_mul_le (σ := s + 1) (c := Real.log 2)
-    (by positivity) (Real.log_pos one_lt_two)
-  have hle (n : ℕ) : ((2 : ℝ≥0∞) ^ s) ^ n * 2 ^ (-((2 : ℝ) ^ d) ^ n) ≤
-      ENNReal.ofReal (B * (1 / 2) ^ n) := by
-    have hx : (0 : ℝ) < 2 ^ n := by positivity
-    have hreal : ((2 : ℝ≥0∞) ^ s) ^ n * 2 ^ (-((2 : ℝ) ^ d) ^ n) =
-        ENNReal.ofReal (((2 : ℝ) ^ n) ^ s * 2 ^ (-((2 : ℝ) ^ d) ^ n)) := by
-      rw [ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_pos hx,
-        ← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
-        ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul,
-        mul_comm s]
-    rw [hreal]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hpow : (2 : ℝ) ^ n ≤ (2 ^ d) ^ n := by
-      gcongr
-      exact le_self_pow₀ one_le_two hd
-    calc ((2 : ℝ) ^ n) ^ s * 2 ^ (-((2 : ℝ) ^ d) ^ n)
-        ≤ ((2 : ℝ) ^ n) ^ s * 2 ^ (-(2 : ℝ) ^ n) := by gcongr; exact one_le_two
-      _ = ((2 : ℝ) ^ n) ^ (s + 1) * Real.exp (-(Real.log 2 * 2 ^ n)) * (1 / 2) ^ n := by
-          rw [Real.rpow_add_one hx.ne', Real.rpow_def_of_pos two_pos, one_div, inv_pow, mul_neg]
-          field_simp
-      _ ≤ B * (1 / 2) ^ n := by gcongr; exact hB _ hx.le
-  refine (tsum_le_tsum hle).trans_lt ?_
-  exact ((summable_geometric_two.mul_left B).tsum_ofReal_lt_top)
-
-/-- In a Poisson Boolean model with a finite radius law, on a space of positive dimension `d`, there
-is `c > 0` such that `ball 0 (c * 2 ^ n)` contains at least `(2 ^ d) ^ n` centres with probability
-at most `2 ^ (-(2 ^ d) ^ n)`, for every `n`. -/
-private theorem IsPoissonRandomMeasure.exists_measure_le_apply_ball_le [IsFiniteMeasure ν]
-    [Nontrivial E] (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) :
-    ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, P {ω | (2 ^ finrank ℝ E : ℝ≥0∞) ^ n ≤
-      N ω (ball 0 (c * 2 ^ n) ×ˢ univ)} ≤ 2 ^ (-((2 : ℝ) ^ finrank ℝ E) ^ n) := by
-  set d := finrank ℝ E
-  have hd : d ≠ 0 := finrank_pos.ne'
-  -- `a` is the mean number of centres in the unit ball.
-  have hfin : (γ : ℝ≥0∞) * m (ball 0 1) * ν univ ≠ ∞ := ENNReal.mul_ne_top
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne) (measure_ne_top ν _)
-  obtain ⟨a, ha⟩ : ∃ a : ℝ≥0, (a : ℝ≥0∞) = γ * m (ball 0 1) * ν univ :=
-    ⟨_, ENNReal.coe_toNNReal hfin⟩
-  have hc1 : (6 * (a : ℝ) + 1)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [a.coe_nonneg])
-  refine ⟨(6 * a + 1)⁻¹, by positivity, fun n ↦ ?_⟩
-  have hmass : (γ • m.prod ν) (ball 0 ((6 * (a : ℝ) + 1)⁻¹ * 2 ^ n) ×ˢ univ) =
-      ENNReal.ofReal (((6 * (a : ℝ) + 1)⁻¹ * 2 ^ n) ^ d * a) := by
-    rw [smul_apply, prod_prod, addHaar_ball m 0 (by positivity), ENNReal.smul_def, smul_eq_mul,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal, ha]
-    ring
-  have hR : 6 * (γ • m.prod ν) (ball 0 ((6 * (a : ℝ) + 1)⁻¹ * 2 ^ n) ×ˢ univ) ≤
-      ENNReal.ofReal (((2 : ℝ) ^ d) ^ n) := by
-    rw [hmass, ← ENNReal.ofReal_ofNat 6, ← ENNReal.ofReal_mul (by norm_num)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    calc 6 * (((6 * (a : ℝ) + 1)⁻¹ * 2 ^ n) ^ d * a)
-        = (6 * (a : ℝ) + 1)⁻¹ ^ d * (6 * a) * ((2 : ℝ) ^ d) ^ n := by
-          rw [mul_pow, ← pow_mul, ← pow_mul, mul_comm n d]
-          ring
-      _ ≤ (6 * (a : ℝ) + 1)⁻¹ * (6 * a) * ((2 : ℝ) ^ d) ^ n := by
-          gcongr
-          exact pow_le_of_le_one (by positivity) hc1 hd
-      _ ≤ 1 * ((2 : ℝ) ^ d) ^ n := by
-          gcongr
-          rw [inv_mul_le_one₀ (by positivity)]
-          linarith
-      _ = _ := one_mul _
-  have key := h.measure_ofReal_le_apply_le_two_rpow_neg hR
-  rwa [ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_pow zero_le_two,
-    ENNReal.ofReal_ofNat] at key
-
 /-- In a Poisson Boolean model with a finite radius law, on a space of positive dimension `d`, the
 cluster of the origin has more than `(2 ^ d) ^ n` balls only if its diameter is at least of the
-order of `2 ^ n`, up to an event of probability at most `2 ^ (-(2 ^ d) ^ n)`. -/
+order of `2 ^ n`, up to an event of probability at most `2⁻¹ ^ (2 ^ d) ^ n`. -/
 private theorem IsPoissonRandomMeasure.exists_measure_lt_clusterBallCount_le [IsFiniteMeasure ν]
     [Nontrivial E] (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) :
     ∃ a : ℝ≥0∞, a ≠ ∞ ∧ ∀ n : ℕ, P {ω | (2 ^ finrank ℝ E : ℝ≥0∞) ^ n < (N ω).clusterBallCount} ≤
       P {ω | (2 : ℝ≥0∞) ^ n < a * (N ω).clusterDiam} +
-        2 ^ (-((2 : ℝ) ^ finrank ℝ E) ^ n) := by
-  obtain ⟨c, hc, hN⟩ := h.exists_measure_le_apply_ball_le
+        2⁻¹ ^ (2 ^ finrank ℝ E) ^ n := by
+  rw [← prod_smul_right] at h
+  obtain ⟨c, hc, hN'⟩ := h.exists_measure_ofReal_pow_le_apply_ball_prod_le
+  have hN (n : ℕ) : P {ω | (2 ^ finrank ℝ E : ℝ≥0∞) ^ n ≤ N ω (ball 0 (c * 2 ^ n) ×ˢ univ)} ≤
+      2⁻¹ ^ (2 ^ finrank ℝ E) ^ n := by
+    have := hN' 0 (2 ^ n) (by positivity)
+    rw [pow_right_comm, ENNReal.rpow_neg, ← ENNReal.inv_rpow] at this
+    exact_mod_cast this
   have hc0 : ENNReal.ofReal c ≠ 0 := (ENNReal.ofReal_pos.2 hc).ne'
   refine ⟨2 * (ENNReal.ofReal c)⁻¹, ENNReal.mul_ne_top ENNReal.ofNat_ne_top
     (ENNReal.inv_ne_top.2 hc0), fun n ↦ (measure_mono fun ω hω ↦ ?_).trans
@@ -291,8 +212,8 @@ private theorem IsPoissonRandomMeasure.exists_measure_lt_clusterBallCount_le [Is
         rw [two_mul]
         exact ENNReal.lt_add_right (by simp) (by simp)
     _ = 2 * (ENNReal.ofReal c)⁻¹ * ENNReal.ofReal (c * 2 ^ n) := by
-        rw [ENNReal.ofReal_mul hc.le, ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
-          mul_assoc, ← mul_assoc _⁻¹, ENNReal.inv_mul_cancel hc0 ENNReal.ofReal_ne_top, one_mul]
+        simp [ENNReal.ofReal_mul hc.le, ENNReal.ofReal_pow, mul_assoc,
+          ENNReal.inv_mul_cancel_left hc0 ENNReal.ofReal_ne_top]
     _ ≤ 2 * (ENNReal.ofReal c)⁻¹ * (N ω).clusterDiam := by gcongr
 
 /-- **Moments of the number of balls.** In a Poisson Boolean model in dimension `d` with a finite
@@ -328,7 +249,9 @@ theorem IsPoissonRandomMeasure.lintegral_clusterBallCount_rpow_lt_top [IsFiniteM
     (ENNReal.rpow_lt_top_of_nonneg hs.le ENNReal.ofNat_ne_top)
     ((tsum_le_tsum fun n ↦ mul_le_mul_right (hterm n) _).trans_lt ?_)⟩)
   simp_rw [mul_add, tsum_add]
-  exact ENNReal.add_lt_top.2 ⟨hDsum, tsum_rpow_pow_mul_two_rpow_neg_lt_top hs hd⟩
+  exact ENNReal.add_lt_top.2 ⟨hDsum, ENNReal.tsum_pow_mul_pow_pow_lt_top
+    (ENNReal.rpow_ne_top_of_nonneg hs.le ENNReal.ofNat_ne_top) (ENNReal.inv_lt_one.2
+      ENNReal.one_lt_two) (Nat.one_lt_two_pow hd)⟩
 
 end NormedSpace
 
