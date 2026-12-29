@@ -276,6 +276,17 @@ theorem sphereEval_linearSubst_transpose_orthogonal_apply [CommSemiring R] [Alge
   rw [LinearIsometryEquiv.coe_smul_unitSphere, UnitaryGroup.toLinearIsometryEquiv_apply, hinv]
   simp [Matrix.mulVec, dotProduct]
 
+/-- A linear isometry `e` acts on `H_d` by `p ↦ p ∘ e⁻¹`. -/
+theorem eval_harmonicRep_ofLinearIsometryEquiv {d : ℕ}
+    (e : EuclideanSpace ℝ σ ≃ₗᵢ[ℝ] EuclideanSpace ℝ σ)
+    (p : harmonicSubmodule σ ℝ d) (x : EuclideanSpace ℝ σ) :
+    eval (fun i ↦ x i) (harmonicRep σ ℝ d (Matrix.UnitaryGroup.ofLinearIsometryEquiv e) p :
+      MvPolynomial σ ℝ) = eval (fun i ↦ e.symm x i) (p : MvPolynomial σ ℝ) := by
+  rw [eval_harmonicRep_apply, ← map_inv]
+  refine congrArg (fun v : σ → ℝ ↦ eval v (p : MvPolynomial σ ℝ)) ?_
+  exact congrArg (fun v : EuclideanSpace ℝ σ ↦ v.ofLp)
+    (Matrix.UnitaryGroup.toLp_ofLinearIsometryEquiv_mulVec e⁻¹ x)
+
 /-- **Orthogonal equivariance of spherical harmonics**: the algebraic `O(σ)`-action
 `MvPolynomial.harmonicRep` on `harmonicSubmodule σ ℝ d` intertwines under
 `harmonicSphereRestriction` with the geometric pullback `x ↦ g⁻¹ • x` on the unit sphere. -/
