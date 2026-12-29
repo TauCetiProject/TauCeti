@@ -95,29 +95,26 @@ theorem isNilpotentOn_of_distTriang (z : CatCenter C) [NatTrans.CommShift z.asHo
     z.isNilpotentOn Z :=
   isNilpotentOn_iff.2 ⟨2, z.sq_app_eq_zero_of_distTriang hT⟩
 
-/-- The square of a natural number annihilates the cone of multiplication by that
-number on any object of a pretriangulated category. -/
-theorem sq_nsmul_id_eq_zero_of_distTriang {X Z : C} {m : ℕ} {g : X ⟶ Z} {h : Z ⟶ X⟦(1 : ℤ)⟧}
-    (ht : Triangle.mk (m • 𝟙 X) g h ∈ distTriang C) : m ^ 2 • 𝟙 Z = 0 := by
-  let z : CatCenter C := m • (1 : CatCenter C)
-  have hz (A : C) : z.app A = m • 𝟙 A := by
-    have he : z.asHom = m • (1 : CatCenter C).asHom :=
-      map_nsmul End.addEquiv m (1 : CatCenter C)
-    change z.asHom.app A = _
-    rw [he, NatTrans.app_nsmul]
-    exact congrArg (m • ·) (app_one A)
-  let : NatTrans.CommShift z.asHom ℤ := by
-    constructor
-    intro a
-    ext A
-    simpa using (show (shiftFunctor C a).map (z.app A) = z.app (A⟦a⟧) by
-      simp [hz])
-  have he := z.sq_app_eq_zero_of_distTriang (X := X) (g := g) (h := h) (by rwa [hz])
-  simpa only [pow_two, CatCenter.mul_app, hz, Preadditive.nsmul_comp,
-    Category.id_comp, mul_smul] using he
-
 end Pretriangulated
 
 end CatCenter
 
 end CategoryTheory
+
+open CategoryTheory Pretriangulated Limits
+
+namespace TauCeti
+
+variable {C : Type*} [Category* C] [HasZeroObject C] [Preadditive C] [HasShift C ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
+
+/-- The square of a natural number annihilates the cone of multiplication by that
+number on any object of a pretriangulated category. -/
+theorem sq_nsmul_id_eq_zero_of_distTriang {X Z : C} {m : ℕ} {g : X ⟶ Z} {h : Z ⟶ X⟦(1 : ℤ)⟧}
+    (ht : Triangle.mk (m • 𝟙 X) g h ∈ distTriang C) : m ^ 2 • 𝟙 Z = 0 := by
+  have he := CatCenter.sq_app_eq_zero_of_distTriang (m • (1 : CatCenter C))
+    (X := X) (g := g) (h := h) (by simpa only [CatCenter.app_smul, CatCenter.app_one] using ht)
+  simpa only [pow_two, CatCenter.mul_app, CatCenter.app_smul, CatCenter.app_one,
+    Preadditive.nsmul_comp, Category.id_comp, mul_smul] using he
+
+end TauCeti

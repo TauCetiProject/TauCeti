@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Center.Basic
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import Mathlib.CategoryTheory.Shift.CommShift
+public import TauCeti.CategoryTheory.Center.Linear
 
 /-!
 # Central elements commuting with the shifts
@@ -40,5 +41,17 @@ lemma pow_app_shift (z : CatCenter C) [NatTrans.CommShift z.asHom A] (X : C) (a 
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, mul_app, mul_app, ih, app_shift, Functor.map_comp]
+
+/-- The identity central element commutes with every shift. -/
+instance : NatTrans.CommShift (1 : CatCenter C).asHom A :=
+  inferInstanceAs (NatTrans.CommShift (𝟙 (𝟭 C)) A)
+
+/-- Natural multiples of a central element commuting with additive shifts commute with them. -/
+instance [Preadditive C] [∀ a : A, (shiftFunctor C a).Additive] (n : ℕ) (z : CatCenter C)
+    [NatTrans.CommShift z.asHom A] : NatTrans.CommShift (n • z).asHom A where
+  shift_comm a := by
+    ext X
+    simpa [CatCenter.app] using (show (shiftFunctor C a).map ((n • z).app X) = (n • z).app (X⟦a⟧) by
+      rw [app_smul, Functor.map_nsmul, app_smul, app_shift])
 
 end CategoryTheory.CatCenter
