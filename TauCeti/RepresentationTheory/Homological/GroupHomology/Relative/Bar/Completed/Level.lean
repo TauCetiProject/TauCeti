@@ -229,6 +229,26 @@ lemma mapQuotient_toLevelCoefficients (hJ : J ≤ J') (f : G →* G') (hN : N �
       (toLevelCoefficients J' N' M').hom (u.hom m) :=
   mapQuotientLinearMap_apply hJ f hN u m
 
+/-- Over the identity of the group and of the ideal, `mapQuotient` is `map`. -/
+lemma mapQuotient_id_apply {M' : Rep.{w} k G} (u : M ⟶ M') (x : (levelCoefficients J N M).V) :
+    (mapQuotient (le_refl J) (.id G) N.comap_id.ge u).hom x = (map J N u).hom x := by
+  obtain ⟨m, rfl⟩ := exists_toLevelCoefficients_eq J N x
+  rw [mapQuotient_toLevelCoefficients, map_toLevelCoefficients]
+
+/-- The maps `mapQuotient` compose. -/
+lemma mapQuotient_mapQuotient {J'' : Ideal k} {G'' : Type*} [Group G''] {M'' : Rep.{w} k G''}
+    {N'' : Subgroup G''} [N''.Normal] (hJ : J ≤ J') (f : G →* G') (hN : N ≤ N'.comap f)
+    (u : M ⟶ Rep.res f M') (hJ' : J' ≤ J'') (f' : G' →* G'') (hN' : N' ≤ N''.comap f')
+    (u' : M' ⟶ Rep.res f' M'') (x : (levelCoefficients J N M).V) :
+    (mapQuotient hJ' f' hN' u').hom ((mapQuotient hJ f hN u).hom x) =
+      (mapQuotient (N' := N'') (hJ.trans hJ') (f'.comp f)
+        (by rw [← Subgroup.comap_comap]; exact hN.trans (Subgroup.comap_mono hN'))
+        (u ≫ (Rep.resFunctor f).map u')).hom x := by
+  obtain ⟨m, rfl⟩ := exists_toLevelCoefficients_eq J N x
+  rw [mapQuotient_toLevelCoefficients, mapQuotient_toLevelCoefficients,
+    mapQuotient_toLevelCoefficients]
+  simp
+
 end MapQuotient
 
 /-- If `N` acts trivially on `M ⧸ J M`, the projection of `M` onto the coefficients `(M ⧸ J M)_N` of

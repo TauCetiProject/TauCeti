@@ -62,9 +62,9 @@ with the limit of the chains of the finite quotients of `H`.
 
 * `TauCeti.completedRelativeBarSequence.shortExact`: the completed bar complexes form a short exact
   sequence.
-* `TauCeti.completedRelativeBarChains.homologyMap_of_comp_homologyOneIso_hom`,
-  `TauCeti.completedRelativeBarChains.homologyMap_map_comp_homologyOneIso_hom`: `homologyOneIso` is
-  compatible with the maps from the homology of the abstract groups, and natural in the pair.
+* `TauCeti.completedRelativeBarChains.homologyMap_of_τ₃_comp_homologyOneIso_hom`,
+  `TauCeti.completedRelativeBarChains.homologyMap_map_τ₃_comp_homologyOneIso_hom`: `homologyOneIso`
+  is compatible with the maps from the homology of the abstract groups, and natural in the pair.
 
 ## References
 
@@ -514,7 +514,7 @@ lemma homologyMap_τ₃_comp_homologyOneIso_hom_comp_proj
 /-- The isomorphism `homologyOneIso` is compatible with the maps from the relative homology of the
 abstract groups. -/
 @[reassoc (attr := simp)]
-lemma homologyMap_of_comp_homologyOneIso_hom :
+lemma homologyMap_of_τ₃_comp_homologyOneIso_hom :
     homologyMap (completedRelativeBarSequence.of I H M).τ₃ 1 ≫ (homologyOneIso I H M).hom =
       (relativeBarChains.homologyOneIso H M).hom ≫
         ModuleCat.ofHom (CompletedRelativeBarH1.of I H M) :=
@@ -530,7 +530,7 @@ lemma homologyMap_of_comp_homologyOneIso_hom :
 variable {I H M} in
 /-- The isomorphism `homologyOneIso` is natural in the pair. -/
 @[reassoc (attr := simp)]
-theorem homologyMap_map_comp_homologyOneIso_hom {Γ' : Type u} [Group Γ'] [TopologicalSpace Γ']
+theorem homologyMap_map_τ₃_comp_homologyOneIso_hom {Γ' : Type u} [Group Γ'] [TopologicalSpace Γ']
     [CompactSpace Γ'] [SeparatelyContinuousMul Γ'] {H' : Subgroup Γ'} {M' : Rep.{u} R Γ'}
     [∀ n : ℕ, Finite (M'.V ⧸ (I ^ n • ⊤ : Submodule R M'.V))]
     (f : Γ →* Γ') (hf : Continuous f) (hH : H ≤ H'.comap f) (u : M ⟶ Rep.res f M') :

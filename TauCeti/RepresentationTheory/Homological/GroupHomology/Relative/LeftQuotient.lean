@@ -333,6 +333,28 @@ lemma leftQuotientShortComplexMap_τ₃ (hab : f'.comp a = b.comp f)
     (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x)) :
     (leftQuotientShortComplexMap hab hαβ).τ₃ = leftQuotientMap hab hαβ := (rfl)
 
+@[simp]
+lemma leftQuotientShortComplexMap_id :
+    leftQuotientShortComplexMap (f := f) (f' := f) (φ := φ) (φ' := φ) (a := .id G) (b := .id H)
+      (α := 𝟙 A) (β := 𝟙 B) rfl (fun _ ↦ rfl) = 𝟙 (leftQuotientShortComplex f φ) :=
+  ShortComplex.hom_ext _ _ leftChainsMap_id leftChainsMap_id leftQuotientMap_id
+
+/-- Morphisms of short complexes of left-action chains compose along pasted squares. -/
+@[reassoc]
+lemma leftQuotientShortComplexMap_comp_leftQuotientShortComplexMap {G'' H'' : Type u} [Group G'']
+    [Group H''] {A'' : Rep.{u} k G''} {B'' : Rep.{u} k H''} {f'' : G'' →* H''}
+    {φ'' : A'' ⟶ Rep.res f'' B''} {a' : G' →* G''} {α' : A' ⟶ Rep.res a' A''} {b' : H' →* H''}
+    {β' : B' ⟶ Rep.res b' B''}
+    (hab : f'.comp a = b.comp f) (hαβ : ∀ x, φ'.hom (α.hom x) = β.hom (φ.hom x))
+    (hab' : f''.comp a' = b'.comp f') (hαβ' : ∀ x, φ''.hom (α'.hom x) = β'.hom (φ'.hom x)) :
+    leftQuotientShortComplexMap hab hαβ ≫ leftQuotientShortComplexMap hab' hαβ' =
+      leftQuotientShortComplexMap (a := a'.comp a) (b := b'.comp b)
+        (α := α ≫ (Rep.resFunctor a).map α') (β := β ≫ (Rep.resFunctor b).map β')
+        (by rw [← MonoidHom.comp_assoc, hab', MonoidHom.comp_assoc, hab, MonoidHom.comp_assoc])
+        (fun x ↦ by simp [hαβ, hαβ']) :=
+  ShortComplex.hom_ext _ _ (leftChainsMap_comp ..).symm (leftChainsMap_comp ..).symm
+    (leftQuotientMap_comp_leftQuotientMap ..)
+
 /-- The connecting maps `leftQuotientδ` are natural in the pair. -/
 @[reassoc]
 lemma leftQuotientδ_naturality (hf : Function.Injective f) [Mono φ]
