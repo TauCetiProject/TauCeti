@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Group.WordMetric.Space
+public import TauCeti.Topology.MetricSpace.Coarse.QuasiIsometry
+import Mathlib.Data.Fintype.Order
+import Mathlib.Data.Set.Finite.Lattice
+import TauCeti.Analysis.Polynomial.Exp.Growth
+import TauCeti.GroupTheory.Coset.Fiber
+
+/-!
+# Quasi-isometries of word metrics
+
+The word metrics of two finite generating families of one group are bi-Lipschitz equivalent, so the
+identity is a quasi-isometry between them, without additive error. More generally, a homomorphism
+between groups with finite generating families is a quasi-isometry of the word metrics if its kernel
+is finite and its image has finite index.
+
+Finiteness of the kernel alone is not enough. If conjugation by an element `t` raises `a` to a power
+`a ^ m` with `|m| ≥ 2`, then the length of `a ^ m ^ k` grows at most linearly in `k`, so
+`n ↦ a ^ n` is not a quasi-isometric embedding of `ℤ`, even when `a` has infinite order.
+
+## Main statements
+
+* `Group.Generators.quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric`: change of
+  finite generating families is a quasi-isometry, with explicit constants.
+* `Group.Generators.exists_quasiIsometryWith_map`: homomorphisms with finite kernel and image of
+  finite index are quasi-isometries.
+* `Group.Generators.not_quasiIsometricEmbeddingWith_zpow`: the powers of an element conjugate to a
+  proper power of itself are not quasi-isometrically embedded.
+
+## References
+
+* C. Drutu and M. Kapovich, *Geometric Group Theory*, §7.9 and Exercise 7.83.
+-/
+
+public section
+
+open Metric
+
+namespace Group.Generators
+
+variable {G H ι κ : Type*} [Group G] [Group H] (P : Generators G ι)
+
+/-- **Change of generators is a quasi-isometry.** For finite generating families `P` and `Q` of a
+group, the identity is a quasi-isometry from the word metric of `P` to that of `Q`, without additive
+error. The multiplicative constant is the largest of `1`, the `Q`-lengths of the elements of `P` and
+the `P`-lengths of the elements of `Q`. -/
+@[to_additive /-- **Change of generators is a quasi-isometry.** For finite generating families `P`
+and `Q` of an additive group, the identity is a quasi-isometry from the word metric of `P` to that
+of `Q`, without additive error. The multiplicative constant is the largest of `1`, the `Q`-lengths
+of the elements of `P` and the `P`-lengths of the elements of `Q`. -/]
+theorem quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric [Finite ι] [Finite κ]
+    (Q : Generators G κ) :
+    QuasiIsometryWith
+      (max (max 1 (⨆ i, Q.wordLength (P.val i) : ℕ)) (⨆ i, P.wordLength (Q.val i) : ℕ)) 0
+      (P.toWithWordMetric.symm.trans Q.toWithWordMetric) := by
+  have hlip := P.lipschitzWith_toWithWordMetric_symm_trans_toWithWordMetric Q
+  have hanti := P.antilipschitzWith_toWithWordMetric_symm_trans_toWithWordMetric Q
+  simpa only [mul_zero, add_zero, NNReal.coe_natCast] using
+    (hlip.quasiIsometricEmbeddingWith hanti).quasiIsometryWith le_rfl fun y ↦
+      (MulEquiv.surjective _ y).imp fun x hx ↦ (dist_eq_zero.2 hx).le
+
+/-- The word metrics of two finite generating families of a group are quasi-isometric. -/
+@[to_additive /-- The word metrics of two finite generating families of an additive group are
+quasi-isometric. -/]
+theorem quasiIsometric_withWordMetric [Finite ι] [Finite κ] (Q : Generators G κ) :
+    Metric.QuasiIsometric P.WithWordMetric Q.WithWordMetric :=
+  (P.quasiIsometryWith_toWithWordMetric_symm_trans_toWithWordMetric Q).quasiIsometric
+
+/-- **Homomorphisms with finite kernel and image of finite index are quasi-isometries** of the word
+metrics of finite generating families. -/
+@[to_additive /-- **Additive homomorphisms with finite kernel and image of finite index are
+quasi-isometries** of the word metrics of finite generating families. -/]
+theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H κ) (f : G →* H)
+    [Finite f.ker] [f.range.FiniteIndex] :
+    ∃ L C, QuasiIsometryWith L C (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
+  -- Every element of `H` lies within `K` of the image.
+  let K := ⨆ q : H ⧸ f.range, Q.wordLength q.out
+  have hK (h : H) : ∃ g, Q.wordLength ((f g)⁻¹ * h) ≤ K := by
+    obtain ⟨_, ⟨g, rfl⟩, hg⟩ := Q.exists_wordLength_le_of_finiteIndex f.range h
+    exact ⟨g, by rwa [← Q.wordLength_inv, mul_inv_rev, inv_inv]⟩
+  -- Finitely many elements have images of length at most `2 * K + 1`.
+  have hfin : {g | Q.wordLength (f g) ≤ 2 * K + 1}.Finite :=
+    (Q.finite_setOf_wordLength_le _).preimage' fun h _ ↦ Set.finite_coe_iff.1 (f.finite_fiber h)
+  obtain ⟨M, hM⟩ := (hfin.image P.wordLength).bddAbove
+  have hlip := (P.lipschitzWith_map Q f
+    (Finite.le_ciSup fun i ↦ Q.wordLength (f (P.val i)))).coarseLipschitzWith
+  have hemb := (hlip.weaken (le_max_left _ (M : ℝ)) zero_le_one).quasiIsometricEmbeddingWith
+    fun x y ↦ by
+      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hK
+        (fun g hg ↦ hM ⟨g, hg, rfl⟩) ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
+      rw [map_mul, map_inv] at h
+      simp only [Function.comp_apply, P.dist_eq_wordLength x y, Q.dist_toWithWordMetric]
+      calc _ ≤ (M : ℝ) * (Q.wordLength ((f (P.toWithWordMetric.symm x))⁻¹ *
+            f (P.toWithWordMetric.symm y)) + 1) := by exact_mod_cast h
+        _ ≤ _ := by gcongr; exact le_max_right _ _
+  refine ⟨_, _, hemb.quasiIsometryWith (Nat.cast_nonneg K) fun y ↦ ?_⟩
+  obtain ⟨g, hg⟩ := hK (Q.toWithWordMetric.symm y)
+  exact ⟨P.toWithWordMetric g, by simpa [Q.dist_eq_wordLength] using hg⟩
+
+/-- **Distorted cyclic subgroups.** If conjugation by `t` raises `a` to a power `m ≠ ±1`, then
+`n ↦ a ^ n` is not a quasi-isometric embedding of `ℤ` into any word metric of the group. The
+generating family may be infinite, and `a` may have finite order. -/
+theorem not_quasiIsometricEmbeddingWith_zpow {a t : G} {m : ℤ} (hm : m.natAbs ≠ 1)
+    (h : t * a * t⁻¹ = a ^ m) (L C : ℝ) :
+    ¬ QuasiIsometricEmbeddingWith L C fun n : ℤ ↦ P.toWithWordMetric (a ^ n) := by
+  -- For `m = 0` the element `a` is trivial, and `m` may be replaced by `2`.
+  wlog hm' : 2 ≤ m.natAbs generalizing m
+  · obtain rfl : m = 0 := by omega
+    obtain rfl : a = 1 := by simpa [mul_inv_eq_one] using h
+    exact this (m := 2) (by decide) (by simp) le_rfl
+  intro hf
+  have hL : 0 < L := zero_lt_one.trans_le hf.one_le
+  -- The embedding bounds `|m| ^ k` by a linear function of `k`, but `|m| ^ k` grows faster.
+  obtain ⟨A, hA⟩ := exists_nat_ge (L * (2 * P.wordLength t))
+  obtain ⟨B, hB⟩ := exists_nat_ge (L * (P.wordLength a + C))
+  obtain ⟨k, -, hk⟩ := Nat.exists_mul_add_lt_pow_sub_one hm' A B
+  have hk' : (A : ℝ) * k + B < |(m : ℝ)| ^ k := by
+    rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+    exact_mod_cast hk.trans_le (Nat.sub_le _ _)
+  have h₁ := hf.dist_le_mul 0 (m ^ k)
+  have h₂ : (P.wordLength (a ^ m ^ k) : ℝ) ≤ 2 * k * P.wordLength t + P.wordLength a := by
+    exact_mod_cast P.wordLength_zpow_pow_le_of_conj_eq_zpow h k
+  simp only [Int.dist_eq, P.dist_toWithWordMetric, Int.cast_zero, zero_sub, abs_neg, Int.cast_pow,
+    abs_pow, zpow_zero, inv_one, one_mul] at h₁
+  linarith [mul_le_mul_of_nonneg_left h₂ hL.le, mul_le_mul_of_nonneg_right hA k.cast_nonneg]
+
+end Group.Generators

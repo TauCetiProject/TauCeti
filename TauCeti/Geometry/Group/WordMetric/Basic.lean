@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Group.WordMetric
 public import Mathlib.GroupTheory.Index
 import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Comparing word lengths
@@ -25,7 +26,10 @@ We use Mathlib's signed words throughout. In particular a generator may be the i
 and a finite family may be empty. Successive word prefixes differ by at most one in the
 word metric, word lengths depend only on the set of generators and are preserved by group
 isomorphisms, and finite-index subgroups admit a uniform bound on the distance of group
-elements to the subgroup. In a commutative group the product of a word over a finite family is a
+elements to the subgroup. If the image of a homomorphism is coarsely dense and only short elements
+have short images, then the length of an element is bounded by an affine function of the length of
+its image. If a conjugate of `a` is the power `a ^ m`, then the elements `a ^ m ^ k` have length
+at most linear in `k`. In a commutative group the product of a word over a finite family is a
 product of powers of the generators, with exponents bounded by the length of the word.
 -/
 
@@ -152,6 +156,66 @@ theorem wordLength_map_mulEquiv (e : G ≃* H) (g : G) :
       (wordLength_val_le_one _) g
   · simpa using (P.map (e : G →* H) e.surjective).wordLength_map_le_mul P (e.symm : H →* G) (M := 1)
       (fun i ↦ by simpa using P.wordLength_val_le_one i) (e g)
+
+/-- **Lower bound for the lengths of images.** Suppose that every element of the target of `f` lies
+within word distance `K` of the image of `f`, and that the elements whose images have length at most
+`2 * K + 1` have length at most `M`. Then `P.wordLength g ≤ M * (Q.wordLength (f g) + 1)` for every
+`g`. The generating families may be infinite. -/
+@[to_additive /-- **Lower bound for the lengths of images.** Suppose that every element of the
+target of `f` lies within word distance `K` of the image of `f`, and that the elements whose images
+have length at most `2 * K + 1` have length at most `M`. Then
+`P.wordLength g ≤ M * (Q.wordLength (f g) + 1)` for every `g`. The generating families may be
+infinite. -/]
+theorem wordLength_le_mul_wordLength_map_add_one (Q : Group.Generators H κ) (f : G →* H) {K M : ℕ}
+    (hK : ∀ h, ∃ g, Q.wordLength ((f g)⁻¹ * h) ≤ K)
+    (hM : ∀ g, Q.wordLength (f g) ≤ 2 * K + 1 → P.wordLength g ≤ M) (g : G) :
+    P.wordLength g ≤ M * (Q.wordLength (f g) + 1) := by
+  -- Follow a word from `1` to `f g` and choose a point of the image near each of its prefixes.
+  suffices key : ∀ (l : List (κ × Bool)) (g : G), Q.wordLength ((f g)⁻¹ * Q.wordProd l) ≤ K →
+      P.wordLength g ≤ M * (l.length + 1) by
+    obtain ⟨l, hl, he⟩ := Q.exists_isGeodesic (f g)
+    simpa only [← hl.eq, he] using key l g (by simp [he])
+  intro l
+  induction l using List.reverseRecOn with
+  | nil =>
+    intro g hg
+    have hg' : Q.wordLength (f g) ≤ K := by simpa using hg
+    simpa using hM g (by omega)
+  | append_singleton l s ih =>
+    intro g hg
+    obtain ⟨g', hg'⟩ := hK (Q.wordProd l)
+    have hstep : P.wordLength (g'⁻¹ * g) ≤ M := by
+      refine hM _ ?_
+      have he : f (g'⁻¹ * g) = (f g')⁻¹ * Q.wordProd l * Q.wordProd [s] *
+          ((f g)⁻¹ * Q.wordProd (l ++ [s]))⁻¹ := by
+        simp [wordProd_append, mul_assoc]
+      have h₁ := Q.wordLength_mul_le ((f g')⁻¹ * Q.wordProd l * Q.wordProd [s])
+        ((f g)⁻¹ * Q.wordProd (l ++ [s]))⁻¹
+      have h₂ := Q.wordLength_mul_le ((f g')⁻¹ * Q.wordProd l) (Q.wordProd [s])
+      have h₃ : Q.wordLength (Q.wordProd [s]) ≤ 1 := Q.wordLength_wordProd_le [s]
+      rw [wordLength_inv] at h₁
+      rw [he]
+      omega
+    calc P.wordLength g = P.wordLength (g' * (g'⁻¹ * g)) := by rw [mul_inv_cancel_left]
+      _ ≤ M * (l.length + 1) + M := (P.wordLength_mul_le _ _).trans (add_le_add (ih g' hg') hstep)
+      _ = M * ((l ++ [s]).length + 1) := by rw [List.length_append, List.length_singleton]; ring
+
+/-- **Exponential distortion.** If conjugation by `t` raises `a` to the power `m`, then the length
+of `a ^ m ^ k` grows at most linearly in `k`, because `a ^ m ^ k = t ^ k * a * (t ^ k)⁻¹`. -/
+theorem wordLength_zpow_pow_le_of_conj_eq_zpow {a t : G} {m : ℤ} (h : t * a * t⁻¹ = a ^ m)
+    (k : ℕ) : P.wordLength (a ^ m ^ k) ≤ 2 * k * P.wordLength t + P.wordLength a := by
+  have ht : SemiconjBy t a (a ^ m) := mul_inv_eq_iff_eq_mul.1 h
+  have hconj (x : ℤ) : SemiconjBy t (a ^ x) (a ^ (m * x)) := by
+    simpa only [zpow_mul] using ht.zpow_right x
+  have hk : t ^ k * a * (t ^ k)⁻¹ = a ^ m ^ k := by
+    simpa [mul_left_iterate, SemiconjBy, mul_inv_eq_iff_eq_mul] using
+      SemiconjBy.pow_left_iterate hconj k 1
+  have h₁ := P.wordLength_mul_le (t ^ k * a) (t ^ k)⁻¹
+  have h₂ := P.wordLength_mul_le (t ^ k) a
+  have h₃ := P.wordLength_pow_le t k
+  rw [wordLength_inv] at h₁
+  rw [← hk]
+  linarith
 
 /-- Change of generators with the supremum of the source generator lengths as constant.
 Only the source family needs to be finite. The supremum is zero for an empty family
