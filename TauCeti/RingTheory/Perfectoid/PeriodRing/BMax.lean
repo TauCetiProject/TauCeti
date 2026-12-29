@@ -29,6 +29,7 @@ If `R` is a domain with principal `ker θ`, then `B⁺_max` embeds in `B_max`, a
 * `BMax.map p f hf`: the map induced by `f : R →+* S`.
 * `BMax.frobenius p R`: the Frobenius endomorphism.
 * `BMax.instMulSemiringAction`: the action of a group acting on `R`.
+* `BMax.mulSemiringActionComp`: the action of a monoid through a homomorphism to such a group.
 * `BMax.equivAway`: the presentation `B_max ≃ B⁺_max[1/t]`.
 * `BMax.frobeniusPowMapMonoidHom`: the action of `ℕ × G` by the operators `φ ^ n ∘ g`.
 * `BMax.periodUnit`: a nonzero element of the period line, as a unit of `B_max`.
@@ -351,6 +352,33 @@ theorem frobenius_smul (g : G) (x : BMax p R) : frobenius p R (g • x) = g • 
   frobenius_map p _ _ x
 
 end Action
+
+section ActionComp
+
+variable (R) {G Γ : Type*} [Group G] [MulSemiringAction G R] [Monoid Γ] (j : Γ →* G)
+
+/-- The action on `B_max(R)` of a monoid `Γ` through a homomorphism `j` to a group acting on `R`: an
+element `γ` acts as `j γ`.
+
+This is `MulSemiringAction.compHom`, named so that two copies of it over a concrete ring are
+compared through their arguments, without unfolding the semiring structure of `B_max`. -/
+@[expose, instance_reducible]
+def mulSemiringActionComp : MulSemiringAction Γ (BMax p R) :=
+  MulSemiringAction.compHom (BMax p R) j
+
+/-- In the action through `j`, an element `γ` acts as `j γ`. -/
+theorem mulSemiringActionComp_smul_def (γ : Γ) (x : BMax p R) :
+    letI := mulSemiringActionComp p R j
+    γ • x = j γ • x :=
+  rfl
+
+/-- The action through `j` is `ℤ_p`-linear. -/
+theorem smulCommClass_mulSemiringActionComp :
+    letI := mulSemiringActionComp p R j
+    SMulCommClass Γ ℤ_[p] (BMax p R) :=
+  SMul.comp.smulCommClass j
+
+end ActionComp
 
 section FrobeniusPow
 

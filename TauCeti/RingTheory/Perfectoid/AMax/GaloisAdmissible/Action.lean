@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
-public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
+public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax
 public import TauCeti.RingTheory.WittVector.Tensor.Map
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
@@ -37,44 +37,75 @@ namespace TauCeti.GaloisRep
 open Perfectoid TensorProduct Topology
 open scoped TauCeti.Perfectoid.ACris
 
+/-- The ring of integers `𝓞_ℂ_ℓ` of `ℂ_ℓ`, under a name of its own, with instances that are single
+constants applied to `ℓ`.
+
+It is only for use as the ring of the period ring `BMax ℓ`. The type `𝓞_ℂ_[ℓ]` contains the field
+structure of `ℂ_ℓ`, with its proofs; Lean replaces these proofs by auxiliary constants in the value
+of a definition but not in its type, and comparing the two copies of the semiring structure of
+`B_max` then takes the kernel many minutes. -/
+abbrev PeriodBase (ℓ : ℕ) [Fact ℓ.Prime] : Type := 𝓞_ℂ_[ℓ]
+
+namespace PeriodBase
+
 variable (ℓ : ℕ) [Fact ℓ.Prime]
 
-/-- The period ring `B_max` of `𝓞_ℂ_ℓ`: the localization of `B⁺_max` at the nonzero elements of its
-cyclotomic period line. -/
-abbrev BMax : Type _ := Perfectoid.Canonical.BMax ℓ 𝓞_ℂ_[ℓ]
+/-- The ring structure of `𝓞_ℂ_ℓ`. -/
+scoped instance (priority := high) instCommRing : CommRing (PeriodBase ℓ) :=
+  ValuationSubring.instCommRingSubtypeMem _
 
-variable {ℓ} {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
+/-- `ℓ` is not a unit in `𝓞_ℂ_ℓ`. -/
+scoped instance (priority := high) instFactNotIsUnit : Fact ¬IsUnit (ℓ : PeriodBase ℓ) :=
+  inferInstanceAs (Fact ¬IsUnit (ℓ : 𝓞_ℂ_[ℓ]))
+
+/-- `𝓞_ℂ_ℓ` is `ℓ`-adically complete. -/
+scoped instance (priority := high) instIsAdicComplete :
+    IsAdicComplete (Ideal.span {(ℓ : PeriodBase ℓ)}) (PeriodBase ℓ) :=
+  PadicComplexInt.isAdicComplete_span_p ℓ
+
+/-- The action of `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)` on `𝓞_ℂ_ℓ`. -/
+scoped instance (priority := high) instMulSemiringAction :
+    MulSemiringAction (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (PeriodBase ℓ) :=
+  PadicComplexInt.instMulSemiringAction
+
+end PeriodBase
+
+open scoped PeriodBase
+
+/-- The period ring `B_max` of `𝓞_ℂ_ℓ`. -/
+abbrev BMax (ℓ : ℕ) [Fact ℓ.Prime] : Type := Canonical.BMax ℓ (PeriodBase ℓ)
+
+variable {ℓ : ℕ} [Fact ℓ.Prime] {Γ V : Type*} [Monoid Γ] [AddCommGroup V] [Module ℤ_[ℓ] V]
 
 /-- The action of `Γ` on `B_max` through `j` and the action of `Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
 @[expose, instance_reducible]
 def bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) : MulSemiringAction Γ (BMax ℓ) :=
-  MulSemiringAction.compHom (BMax ℓ) j
-
-/-- The pulled-back action on `B_max` is the local Galois action. -/
-theorem bMaxAction_smul_def (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ))
-    (g : Γ) (x : BMax ℓ) :
-    letI := bMaxAction j
-    g • x = j g • x :=
-  rfl
+  Canonical.BMax.mulSemiringActionComp ℓ (PeriodBase ℓ) j
 
 /-- The action of `Γ` on `B_max` is `ℤ_ℓ`-linear. -/
 theorem smulCommClass_bMaxAction (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) :
     letI := bMaxAction j
     SMulCommClass Γ ℤ_[ℓ] (BMax ℓ) :=
-  SMul.comp.smulCommClass j
+  Canonical.BMax.smulCommClass_mulSemiringActionComp ℓ (PeriodBase ℓ) j
+
+/-- In the action of `Γ` on `B_max` through `j`, an element `g` acts as `j g`. -/
+theorem bMaxAction_smul_def (j : Γ →* (PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)) (g : Γ) (x : BMax ℓ) :
+    letI := bMaxAction j
+    g • x = j g • x :=
+  Canonical.BMax.mulSemiringActionComp_smul_def ℓ (PeriodBase ℓ) j g x
 
 variable (ℓ) in
 /-- The `ℤ_ℓ`-algebra endomorphism `φ ^ m ∘ s` of `B_max`, for `s ∈ Gal(ℚ_ℓᵃˡᵍ/ℚ_ℓ)`. -/
 def frobGal (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) : BMax ℓ →ₐ[ℤ_[ℓ]] BMax ℓ :=
-  (Perfectoid.Canonical.BMax.frobenius ℓ 𝓞_ℂ_[ℓ]).restrictScalars ℤ_[ℓ] ^ m *
+  (Canonical.BMax.frobenius ℓ (PeriodBase ℓ)).restrictScalars ℤ_[ℓ] ^ m *
     MulSemiringAction.toAlgHom ℤ_[ℓ] (BMax ℓ) s
 
 /-- Evaluation of the Frobenius–Galois algebra map. -/
 @[simp]
 theorem frobGal_apply (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ) (x : BMax ℓ) :
-    frobGal ℓ m s x = (Perfectoid.Canonical.BMax.frobenius ℓ 𝓞_ℂ_[ℓ])^[m] (s • x) :=
+    frobGal ℓ m s x = (Canonical.BMax.frobenius ℓ (PeriodBase ℓ))^[m] (s • x) :=
   congrFun (AlgHom.coe_pow
-    ((Perfectoid.Canonical.BMax.frobenius ℓ 𝓞_ℂ_[ℓ]).restrictScalars ℤ_[ℓ]) m) (s • x)
+    ((Canonical.BMax.frobenius ℓ (PeriodBase ℓ)).restrictScalars ℤ_[ℓ]) m) (s • x)
 
 /-- `frobGal ℓ m s` on the image of `W(𝓞_ℂ_ℓ♭)`: the Witt vector Frobenius iterated `m` times after
 the map induced by `s`. -/
@@ -82,9 +113,9 @@ theorem frobGal_algebraMap (m : ℕ) (s : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] Padic
     (w : WittVector ℓ (PreTilt 𝓞_ℂ_[ℓ] ℓ)) :
     frobGal ℓ m s (algebraMap _ (BMax ℓ) w) = algebraMap _ (BMax ℓ) (WittVector.frobenius^[m]
       (WittVector.map (PreTilt.map ℓ (PadicComplexInt.galoisEquiv s).toRingHom) w)) := by
-  rw [frobGal_apply, Perfectoid.Canonical.BMax.smul_algebraMap_wittVector,
+  rw [frobGal_apply, Canonical.BMax.smul_algebraMap_wittVector,
     PadicComplexInt.toRingHom_eq_galoisEquiv,
-    Perfectoid.Canonical.BMax.iterate_frobenius_algebraMap_wittVector]
+    Canonical.BMax.iterate_frobenius_algebraMap_wittVector]
 
 /-- The map `W(𝓞_ℂ_ℓ♭) ⊗ O → B_max ⊗ ℚ_ℓᵃˡᵍ` for a coefficient ring `O`. -/
 def periodTensorMap (O : PadicAlgCl.CoeffRing ℓ) :
@@ -126,7 +157,7 @@ theorem frobGal_mul (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlg
     frobGal ℓ m s * frobGal ℓ n t = frobGal ℓ (m + n) (s * t) :=
   AlgHom.ext fun x ↦ by
     rw [AlgHom.mul_apply, frobGal_apply, frobGal_apply, frobGal_apply,
-      Perfectoid.Canonical.BMax.frobenius_pow_comp_smul_comp]
+      Canonical.BMax.frobenius_pow_comp_smul_comp]
 
 /-- Composing two operators `φ ^ m (s) ⊗ a` and `φ ^ n (t) ⊗ b` of `B_max ⊗ V`. -/
 theorem map_frobGal_map_frobGal (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)

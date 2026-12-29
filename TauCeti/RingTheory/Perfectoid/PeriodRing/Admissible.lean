@@ -32,9 +32,9 @@ nothing, and it is not a notion of torsion crystalline representation. On genera
 `PotentiallyMaxAdmissible` does not provide one open subgroup over which `ρ` becomes admissible.
 
 If `G` multiplies a nonzero element `t` of the period line of `B⁺_max` by a character `χ` with
-values in `ℤ_pˣ`, then `χ ^ c` is admissible for every integer `c`, with period `t ^ (-c)`. For `G` the
-Galois group of a field `K` between `ℚ_p` and `PadicAlgCl p`, acting on `R = 𝓞_ℂ_[p]`, `χ` is the
-cyclotomic character, and this is the case of the Tate twists `ℤ_p(c)`.
+values in `ℤ_pˣ`, then `χ ^ c` is admissible for every integer `c`, with period `t ^ (-c)`. For `G`
+the Galois group of a field `K` between `ℚ_p` and `PadicAlgCl p`, acting on `R = 𝓞_ℂ_[p]`, `χ` is
+the cyclotomic character, and this is the case of the Tate twists `ℤ_p(c)`.
 
 ## Main definitions
 
@@ -97,8 +97,8 @@ variable {p : ℕ} [Fact p.Prime] (R : Type*) [CommRing R] [Fact ¬IsUnit (p : R
 `l`-almost all `γ`. -/
 noncomputable def maxPeriodsAlong (ρ : Representation ℤ_[p] Γ T) (l : Filter Γ) :
     Submodule ℤ_[p] (Canonical.BMax p R ⊗[ℤ_[p]] T) :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   ρ.periodInvariantsFilter (Canonical.BMax p R) ℤ_[p] l
 
 /-- The periods of `ρ` along `l` are the elements of `B_max ⊗ T` fixed by the diagonal action of
@@ -106,11 +106,11 @@ noncomputable def maxPeriodsAlong (ρ : Representation ℤ_[p] Γ T) (l : Filter
 @[simp]
 theorem mem_maxPeriodsAlong_iff {ρ : Representation ℤ_[p] Γ T} {l : Filter Γ}
     {x : Canonical.BMax p R ⊗[ℤ_[p]] T} :
-    letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-    haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+    letI := Canonical.BMax.mulSemiringActionComp p R j
+    haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
     x ∈ maxPeriodsAlong R j ρ l ↔ ∀ᶠ γ in l, ρ.periodAction (Canonical.BMax p R) γ x = x :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   Representation.mem_periodInvariantsFilter_iff ρ l
 
 /-- `D_pcris(T)`, for a topology on `G`: the elements of `B_max ⊗ T` fixed by `j(γ) ⊗ ρ(γ)` for all
@@ -130,8 +130,8 @@ with `j γ` near `1`. -/
 @[simp]
 theorem mem_dPcris_iff [TopologicalSpace G] {ρ : Representation ℤ_[p] Γ T}
     {x : Canonical.BMax p R ⊗[ℤ_[p]] T} :
-    letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-    haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+    letI := Canonical.BMax.mulSemiringActionComp p R j
+    haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
     x ∈ dPcris R j ρ ↔
       ∀ᶠ γ in (𝓝 1).comap j, ρ.periodAction (Canonical.BMax p R) γ x = x := by
   rw [dPcris_def, mem_maxPeriodsAlong_iff]
@@ -176,49 +176,49 @@ theorem potentiallyMaxAdmissible_iff_span_dPcris_eq_top [TopologicalSpace G] :
 /-- `ρ` is admissible along `l` if and only if its comparison map for `B_max` along `l` is
 surjective. -/
 theorem maxAdmissibleAlong_iff_periodComparisonFilter_surjective :
-    letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-    haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+    letI := Canonical.BMax.mulSemiringActionComp p R j
+    haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
     MaxAdmissibleAlong R j ρ l ↔
       Function.Surjective (ρ.periodComparisonFilter (Canonical.BMax p R) ℤ_[p] l) :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   (ρ.periodComparisonFilter_surjective_iff_span_eq_top l).symm
 
 /-- `ρ` is admissible if and only if its comparison map for `B_max` is surjective. -/
 theorem maxAdmissible_iff_periodComparison_surjective :
-    letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-    haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+    letI := Canonical.BMax.mulSemiringActionComp p R j
+    haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
     MaxAdmissible R j ρ ↔
       Function.Surjective (ρ.periodComparison (Canonical.BMax p R) ℤ_[p]) :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   (maxAdmissibleAlong_iff_periodComparisonFilter_surjective R j).trans
     ρ.periodComparisonFilter_surjective_top_iff
 
 /-- The periods along `⊤` are the elements of `B_max ⊗ T` fixed by every `γ`. -/
 @[simp]
 theorem maxPeriodsAlong_top :
-    letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-    haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+    letI := Canonical.BMax.mulSemiringActionComp p R j
+    haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
     maxPeriodsAlong R j ρ ⊤ = ρ.periodInvariants (Canonical.BMax p R) ℤ_[p] :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   ρ.periodInvariantsFilter_top
 
 /-- The periods along a finer filter contain the periods along a coarser one. -/
 theorem maxPeriodsAlong_antitone : Antitone (maxPeriodsAlong R j ρ) :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   ρ.periodInvariantsFilter_antitone
 
 /-- For a homomorphism `φ : Γ' →* Γ`, the periods of `ρ ∘ φ` along `l'` are the periods of `ρ`
 along the image filter `l'.map φ`. -/
 theorem maxPeriodsAlong_comp {Γ' : Type*} [Monoid Γ'] (φ : Γ' →* Γ) (l' : Filter Γ') :
     maxPeriodsAlong R (j.comp φ) (ρ.comp φ) l' = maxPeriodsAlong R j ρ (l'.map φ) :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) (j.comp φ)
-  haveI : SMulCommClass Γ' ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass (j.comp φ)
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
+  letI := Canonical.BMax.mulSemiringActionComp p R (j.comp φ)
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R (j.comp φ)
   ρ.periodInvariantsFilter_comp φ (fun _ _ ↦ rfl) l'
 
 variable {R} {j}
@@ -227,8 +227,8 @@ variable {R} {j}
 theorem MaxAdmissibleAlong.mono (h : MaxAdmissibleAlong R j ρ l) (hl : l' ≤ l) :
     MaxAdmissibleAlong R j ρ l' := by
   rw [maxAdmissibleAlong_iff_periodComparisonFilter_surjective] at h ⊢
-  let := MulSemiringAction.compHom (Canonical.BMax p R) j
-  have : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  let := Canonical.BMax.mulSemiringActionComp p R j
+  have := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   exact ρ.periodComparisonFilter_surjective_of_le hl h
 
 /-- Admissibility along `l` passes to quotients: it is carried along a surjective linear map that is
@@ -238,8 +238,8 @@ theorem MaxAdmissibleAlong.of_surjective {T' : Type*} [AddCommGroup T'] [Module 
     (hf : ∀ᶠ γ in l, ∀ x, f (ρ γ x) = ρ' γ (f x)) (hsurj : Function.Surjective f) :
     MaxAdmissibleAlong R j ρ' l := by
   rw [maxAdmissibleAlong_iff_periodComparisonFilter_surjective] at h ⊢
-  let := MulSemiringAction.compHom (Canonical.BMax p R) j
-  have : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  let := Canonical.BMax.mulSemiringActionComp p R j
+  have := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   exact Representation.periodComparisonFilter_surjective_of_surjective f hf hsurj h
 
 /-- An admissible representation is potentially admissible. -/
@@ -274,8 +274,8 @@ theorem periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong {c : ℤ} {x : T}
     (hρ : ∀ᶠ γ in l, ρ γ x = ((χ (j γ) ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
     ((Canonical.BMax.periodUnit ht h0 ^ (-c) : (Canonical.BMax p R)ˣ) : Canonical.BMax p R)
       ⊗ₜ[ℤ_[p]] x ∈ maxPeriodsAlong R j ρ l :=
-  letI := MulSemiringAction.compHom (Canonical.BMax p R) j
-  haveI : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  letI := Canonical.BMax.mulSemiringActionComp p R j
+  haveI := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   Representation.tmul_mem_periodInvariantsFilter hρ
     (.of_forall fun γ ↦
       Canonical.BMax.zpow_smul_smul_periodUnit_zpow_neg ht h0 (hχ (j γ)) c)
@@ -289,8 +289,8 @@ theorem maxAdmissibleAlong_of_zpow {c : ℤ}
     (hρ : ∀ᶠ γ in l, ∀ x, ρ γ x = ((χ (j γ) ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
     MaxAdmissibleAlong R j ρ l := by
   rw [maxAdmissibleAlong_iff_periodComparisonFilter_surjective]
-  let := MulSemiringAction.compHom (Canonical.BMax p R) j
-  have : SMulCommClass Γ ℤ_[p] (Canonical.BMax p R) := SMul.comp.smulCommClass j
+  let := Canonical.BMax.mulSemiringActionComp p R j
+  have := Canonical.BMax.smulCommClass_mulSemiringActionComp p R j
   exact Representation.periodComparisonFilter_surjective_of_smul_smul_eq _ _
     (Canonical.BMax.periodUnit ht h0 ^ (-c)).isUnit hρ
     (.of_forall fun γ ↦
