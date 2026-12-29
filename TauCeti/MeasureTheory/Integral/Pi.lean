@@ -40,6 +40,10 @@ Mathlib's: reduce a `Fin (n + 1)`-indexed product to a binary product measure al
 `MeasureTheory.lintegral_prod_mul`, and transfer an arbitrary `Fintype` index to `Fin` along
 `MeasureTheory.measurePreserving_piCongrLeft`.
 
+`TauCeti.integral_pi_unique` and `TauCeti.integral_pi_option_unique` identify integrals over one and
+two independent samples, indexed by `ι` and `Option ι` for a type `ι` with one element, with
+integrals for the measure and for its product with itself.
+
 The coordinate replacement bounds use `TauCeti.measurePreserving_piSplitAt` to isolate one
 coordinate at a time before applying Fubini. For finite products of probability measures,
 summing these bounds controls the difference of the product integrals.
@@ -784,6 +788,26 @@ theorem integral_pi_comp_perm {ι β E : Type*} [Fintype ι] [MeasurableSpace β
   congr 1
   funext i
   exact (Equiv.piCongrLeft_apply_apply (fun _ ↦ β) σ x i).symm
+
+/-- An integral over functions on a type `ι` with one element is an integral over their value. -/
+theorem integral_pi_unique {ι β E : Type*} [Fintype ι] [Unique ι] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure β) (g : β → E) :
+    ∫ x : ι → β, g (x default) ∂Measure.pi (fun _ ↦ ν) = ∫ b, g b ∂ν := by
+  obtain rfl : ‹Fintype ι› = Unique.fintype := Subsingleton.elim _ _
+  exact (measurePreserving_funUnique ν ι).integral_comp' g
+
+/-- The mean of a function of two independent samples of `ν`, indexed by `Option ι` for a type `ι`
+with one element, is its integral for the product measure `ν.prod ν`. -/
+theorem integral_pi_option_unique {ι β E : Type*} [Fintype ι] [Unique ι] [MeasurableSpace β]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (ν : Measure β) [SigmaFinite ν] (g : β → β → E) :
+    ∫ x : Option ι → β, g (x (some default)) (x none) ∂Measure.pi (fun _ ↦ ν) =
+      ∫ p : β × β, g p.1 p.2 ∂ν.prod ν := by
+  obtain rfl : ‹Fintype ι› = Unique.fintype := Subsingleton.elim _ _
+  rw [← (measurePreserving_piOptionEquivProd_symm (β := fun _ : Option ι ↦ β)
+    fun _ ↦ ν).integral_comp (MeasurableEquiv.measurableEmbedding _)]
+  exact ((measurePreserving_funUnique ν ι).prod (.id ν)).integral_comp
+    ((MeasurableEquiv.funUnique ι β).prodCongr (.refl β)).measurableEmbedding
+    fun p : β × β ↦ g p.1 p.2
 
 section Replacement
 

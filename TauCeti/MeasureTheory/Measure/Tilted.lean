@@ -53,7 +53,8 @@ members of concrete families of distributions.
 * `MeasureTheory.Measure.withDensity_tilted_exp_neg`: a tilt is undone by the density
   `exp (-f x) * ∫ y, exp (f y) ∂μ`, so `μ` is recovered from `μ.tilted f`; in particular a measure
   with an integrable exponential weight is σ-finite
-  (`MeasureTheory.Measure.sigmaFinite_of_integrable_exp`).
+  (`MeasureTheory.Measure.sigmaFinite_of_integrable_exp`), and all tilts of a measure that is not
+  σ-finite are zero (`MeasureTheory.Measure.tilted_of_not_sigmaFinite`).
 * `TauCeti.pi_tilted_eq_withDensity`: the product of tilted measures has the
   product of their normalized exponential weights as its density.
 -/
@@ -358,5 +359,10 @@ theorem sigmaFinite_of_integrable_exp {α : Type*} [MeasurableSpace α] {μ : Me
     {f : α → ℝ} (hf : Integrable (fun x ↦ exp (f x)) μ) : SigmaFinite μ := by
   rw [← withDensity_tilted_exp_neg hf]
   infer_instance
+
+/-- If `μ` is not σ-finite, then no `exp ∘ f` is `μ`-integrable, so every tilted measure is `0`. -/
+theorem tilted_of_not_sigmaFinite {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    (hμ : ¬SigmaFinite μ) (f : α → ℝ) : μ.tilted f = 0 :=
+  tilted_of_not_integrable fun h ↦ hμ (sigmaFinite_of_integrable_exp h)
 
 end MeasureTheory.Measure
