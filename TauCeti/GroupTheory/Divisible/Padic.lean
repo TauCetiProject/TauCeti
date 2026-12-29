@@ -16,17 +16,21 @@ A divisible abelian group is a direct sum of copies of `ℚ` and of `ℚ_p/ℤ_p
 The multiplicities are indexed by bases of its torsion-free quotient and its `p`-torsion.
 This also classifies the maximal divisible subgroup of an arbitrary abelian group. Conversely,
 an arbitrary decomposition into rational and p-adic quotient copies determines both
-multiplicities as the corresponding module ranks. The primary statements transport
-`IsAddPGroup.exists_addEquiv_ratCirclePrimarySum` and
-`AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_ratCirclePrimarySum` through
-`ratCirclePrimaryEquivPadicQuotient`.
+multiplicities as the corresponding module ranks.
+
+For a p-primary group with surjective multiplication by p, use
+`IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum` to prescribe a basis of the p-torsion
+and identify its basis lines with the cyclic subgroups of the summands. Without a chosen
+basis, `IsAddPGroup.exists_nonempty_addEquiv_padicQuotientPrimarySum` gives a decomposition
+with an index type in the same universe as the group.
 
 ## Main results
 
 * `Module.Basis.exists_addEquiv_rat_padicQuotientSum`: classification of divisible groups.
 * `Module.Basis.exists_addEquiv_maxDivisible_rat_padicQuotientSum`: classification of the maximal
   divisible subgroup, with summands labelled by the caller's basis index types.
-* `IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum`: the p-primary classification.
+* `IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum`: classification with a prescribed basis.
+* `IsAddPGroup.exists_nonempty_addEquiv_padicQuotientPrimarySum`: basis-free classification.
 * `AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotientPrimarySum`: recover the primary
   multiplicity.
 * `AddEquiv.lift_rank_quotient_torsion_eq_lift_mk_of_padicQuotient` and
@@ -71,7 +75,9 @@ theorem _root_.Module.Basis.exists_addEquiv_rat_padicQuotientSum {A ι₀ : Type
       (x : (ι₀ →₀ ℚ) × (⨁ p : Nat.Primes, (ι p →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])))) :
       (AddEquiv.prodCongr (AddEquiv.refl _) E).symm x = (x.1, E.symm x.2) := rfl
   have hE (p : Nat.Primes) (i : ι p) (a : ZMod p) :
-      E (DirectSum.of _ p (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a))) =
+      E (DirectSum.of _ p
+        (Finsupp.single i
+          (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a))) =
         DirectSum.of _ p (Finsupp.single i
           (Submodule.Quotient.mk ((a.val : ℚ_[p]) / p))) := by
     simp only [E, pruferSumEquivPadicQuotientSum]
@@ -80,7 +86,8 @@ theorem _root_.Module.Basis.exists_addEquiv_rat_padicQuotientSum {A ι₀ : Type
         Finsupp.mapRange.addEquiv (ratCirclePrimaryEquivPadicQuotient q) x)
       (hf := fun q ↦ map_zero (Finsupp.mapRange.addEquiv
         (ratCirclePrimaryEquivPadicQuotient q)))
-      (i := p) (b := Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a))
+      (i := p) (b := Finsupp.single i
+        (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a))
     refine hmap.trans ?_
     exact congrArg (DirectSum.of _ p) (by
       rw [Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_single,
@@ -159,11 +166,13 @@ theorem _root_.IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum {p : ℕ} [Fa
   obtain ⟨e, he⟩ := hA.exists_addEquiv_ratCirclePrimarySum b
   let E := Finsupp.mapRange.addEquiv (ι := ι) (ratCirclePrimaryEquivPadicQuotient p)
   refine ⟨e.trans E, fun i a ↦ ?_⟩
-  rw [← ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent,
+  rw [← ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent p
+    (dvd_pow_self (p : ℕ) one_ne_zero),
     AddEquiv.symm_trans_apply]
-  have h : E (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a)) =
+  have h : E (Finsupp.single i
+    (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a)) =
       Finsupp.single i (ratCirclePrimaryEquivPadicQuotient p
-        (ZMod.toRatCirclePrimaryComponent p a)) := by
+        (ZMod.toRatCirclePrimaryComponent p (dvd_pow_self (p : ℕ) one_ne_zero) a)) := by
     simp [E, Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_single]
   rw [← h, AddEquiv.symm_apply_apply]
   exact he i a

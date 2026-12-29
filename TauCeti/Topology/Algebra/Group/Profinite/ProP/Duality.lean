@@ -9,32 +9,36 @@ public import TauCeti.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.GroupTheory.Exponent
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Pontryagin duals of pro-p groups
 
 Every continuous circle character of a compact nonarchimedean pro-p group is killed by
-a power of p (and has p-power order when p is prime).
+a power of p. For prime p this gives the p-primary torsion hypothesis for classifying
+the discrete dual of a compact abelian pro-p group.
 -/
 
 public section
 
 namespace TauCeti
 
-/-- The Pontryagin dual of a compact nonarchimedean pro-p group is p-primary. -/
+/-- Each character of a compact nonarchimedean pro-p group is killed by some power of p. -/
 theorem IsProP.isPGroup_pontryaginDual {p : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
     [NonarchimedeanGroup G] [CompactSpace G] (hG : IsProP p G) :
     IsPGroup p (PontryaginDual G) := by
   intro χ
-  let N : OpenNormalSubgroup G := ⟨⟨χ.ker,
-    ContinuousMonoidHom.isOpen_ker_of_nonarchimedean χ Circle.hasNoSmallSubgroups⟩, inferInstance⟩
-  have hfinite : Finite (G ⧸ N.toSubgroup) :=
-    N.toSubgroup.quotient_finite_of_isOpen N.isOpen
-  obtain ⟨n, hn⟩ := hG.exists_forall_pow_pow_eq_one N
+  have hopen := χ.isOpen_ker_of_nonarchimedean Circle.hasNoSmallSubgroups
+  have : Finite χ.toMonoidHom.range := by
+    rw [← SetLike.coe_sort_coe, MonoidHom.coe_range]
+    exact (χ.toMonoidHom.finite_range_of_isOpen_ker hopen).to_subtype
+  obtain ⟨n, hn⟩ := (hG.isPGroup_range χ.toMonoidHom hopen).exists_exponent_dvd_pow
+  rw [MonoidHom.exponent_range_eq_orderOf] at hn
   refine ⟨n, PontryaginDual.ext fun x ↦ ?_⟩
-  have hx := hn (x : G ⧸ N.toSubgroup)
-  simp only [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, N] at hx
-  have hx' : χ (x ^ p ^ n) = 1 := MonoidHom.mem_ker.mp hx
-  simpa only [PontryaginDual.one_apply, map_pow, pow_apply] using hx'
+  rw [pow_apply, PontryaginDual.one_apply]
+  have hx := DFunLike.congr_fun (orderOf_dvd_iff_pow_eq_one.mp hn) x
+  rw [pow_apply, one_apply] at hx
+  exact hx
 
 end TauCeti

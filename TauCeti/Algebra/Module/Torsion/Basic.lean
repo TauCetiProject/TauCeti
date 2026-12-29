@@ -63,8 +63,10 @@ submodule.
 ## Main definitions
 
 * `TauCeti.AddSubgroup.torsionByPiEquiv`: torsion of a product is the product of torsions.
-* `TauCeti.AddSubgroup.torsionByFinsuppEquiv`: torsion of a direct sum is the direct sum
-  of torsions.
+* `TauCeti.Submodule.torsionByFinsuppEquiv`: the submodule killed by a scalar is the direct
+  sum of the coordinate submodules killed by that scalar.
+* `TauCeti.AddSubgroup.torsionByFinsuppEquiv`: the subgroup killed by an integer `n` is the
+  direct sum of the subgroups killed by the same `n`.
 * `TauCeti.AddSubgroup.torsionByTorsionByEquiv`: nested torsion for `a ∣ b`.
 * `TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd`: in a group killed by `n`, torsion by `m`
   equals torsion by `gcd m n`.
@@ -200,6 +202,36 @@ theorem monotone_torsionBy_pow (R M : Type*) [CommSemiring R] [AddCommMonoid M] 
     (a : R) : Monotone fun n ↦ _root_.Submodule.torsionBy R M (a ^ n) :=
   fun _ _ h ↦ Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow _ h)
 
+/-- A finitely supported family is killed by a scalar `a` exactly when each coordinate is
+killed by `a`. -/
+noncomputable def torsionByFinsuppEquiv (ι R M : Type*) [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (a : R) :
+    (ι →₀ _root_.Submodule.torsionBy R M a) ≃ₗ[R]
+      _root_.Submodule.torsionBy R (ι →₀ M) a := by
+  let f := Finsupp.mapRange.linearMap (α := ι) (_root_.Submodule.torsionBy R M a).subtype
+  have hf : Function.Injective f :=
+    Finsupp.mapRange_injective _ (map_zero _) Subtype.val_injective
+  have hr : LinearMap.range f = _root_.Submodule.torsionBy R (ι →₀ M) a := by
+    rw [Finsupp.range_mapRange_linearMap _ (Submodule.ker_subtype _)]
+    ext x
+    simp [Finsupp.mem_submodule_iff, Finsupp.ext_iff, Submodule.mem_torsionBy_iff]
+  exact (LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)
+
+/-- The direct-sum equivalence for elements killed by `a` preserves each coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_apply_coe {ι R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (a : R) (x : ι →₀ _root_.Submodule.torsionBy R M a) (i : ι) :
+    (torsionByFinsuppEquiv ι R M a x : ι →₀ M) i = (x i : M) := by
+  rfl
+
+/-- The inverse equivalence for elements killed by `a` preserves each coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_symm_apply_coe {ι R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] (a : R) (x : _root_.Submodule.torsionBy R (ι →₀ M) a) (i : ι) :
+    ((torsionByFinsuppEquiv ι R M a).symm x i : M) = (x : ι →₀ M) i := by
+  simpa only [LinearEquiv.apply_symm_apply] using
+    (torsionByFinsuppEquiv_apply_coe a ((torsionByFinsuppEquiv ι R M a).symm x) i).symm
+
 end Submodule
 
 namespace AddSubgroup
@@ -306,20 +338,12 @@ theorem torsionByPiEquiv_symm_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, 
       ∀ i, A i) i = (x i).val :=
   by simp [torsionByPiEquiv]
 
-/-- Fixed-order torsion in a finitely supported direct sum is the direct sum of the
-fixed-order torsion subgroups. -/
+/-- The subgroup of a finitely supported direct sum killed by the integer `n` is the direct
+sum of the subgroups killed by `n`. -/
 noncomputable def torsionByFinsuppEquiv (ι A : Type*) [AddCommGroup A] (n : ℤ) :
     (ι →₀ _root_.AddSubgroup.torsionBy A n) ≃+
-      _root_.AddSubgroup.torsionBy (ι →₀ A) n := by
-  let f := Finsupp.mapRange.addMonoidHom (ι := ι) (_root_.AddSubgroup.torsionBy A n).subtype
-  have hf : Function.Injective f :=
-    Finsupp.mapRange_injective _ (map_zero _) Subtype.val_injective
-  have hr : f.range = _root_.AddSubgroup.torsionBy (ι →₀ A) n := by
-    ext x
-    simp only [AddMonoidHom.mem_range, f, Finsupp.mapRange.addMonoidHom_apply]
-    rw [← Set.mem_range, Finsupp.range_mapRange]
-    simp [Finsupp.ext_iff, _root_.AddSubgroup.torsionBy, Submodule.mem_torsionBy_iff]
-  exact (AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hr)
+      _root_.AddSubgroup.torsionBy (ι →₀ A) n :=
+  (Submodule.torsionByFinsuppEquiv ι ℤ A n).toAddEquiv
 
 /-- The direct-sum torsion equivalence preserves each underlying coordinate. -/
 @[simp]
