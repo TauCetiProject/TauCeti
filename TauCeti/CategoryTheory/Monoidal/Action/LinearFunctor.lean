@@ -34,7 +34,8 @@ diagrams. This file develops the structure these functors form:
 * `Adjunction.rightAdjointLaxLeftLinear`: the right adjoint of an oplax left-linear functor is lax
   left-linear; when the left adjoint is left-linear, the unit and counit are left-linear;
 * `Functor.LeftLinear.ofOplaxLeftLinear`: an oplax left-linear functor with invertible lineators
-  is left-linear;
+  is left-linear, and `Functor.RightLinear.ofOplaxRightLinear` is the same statement for right
+  actions;
 * `Functor.LaxLeftLinear.lineator`: the lineators of a lax left-linear functor as a natural
   transformation;
 * `Adjunction.linearityMate`, `Adjunction.leftAdjointOplaxLeftLinear`: the left adjoint of a lax
@@ -55,7 +56,7 @@ diagrams. This file develops the structure these functors form:
 The constructions follow their monoidal counterparts in Mathlib: `Functor.LaxMonoidal.comp`,
 `NatTrans.IsMonoidal`, `Adjunction.rightAdjointLaxMonoidal`, `Equivalence.inverseMonoidal`,
 `Adjunction.leftAdjointOplaxMonoidal` (for `leftAdjointOplaxLeftLinear`) and
-`Functor.Monoidal.ofOplaxMonoidal` (for `ofOplaxLeftLinear`).
+`Functor.Monoidal.ofOplaxMonoidal` (for `ofOplaxLeftLinear` and `ofOplaxRightLinear`).
 
 ## References
 
@@ -252,6 +253,47 @@ lemma ofLaxRightLinear_δᵣ (F : E ⥤ E') [F.LaxRightLinear C]
     letI := ofLaxRightLinear (C := C) F
     δᵣ F d c = CategoryTheory.inv (μᵣ F d c) := by
   rfl
+
+/-- An oplax right-linear functor whose lineators `δᵣ F d c` are isomorphisms is right-linear,
+with lax lineators their inverses. This is `Functor.LeftLinear.ofOplaxLeftLinear` for right
+actions. -/
+@[instance_reducible]
+noncomputable def ofOplaxRightLinear (F : E ⥤ E') [inst : F.OplaxRightLinear C]
+    [∀ (d : E) (c : C), IsIso (δᵣ F d c)] : F.RightLinear C :=
+  { inst with
+    μᵣ d c := CategoryTheory.inv (δᵣ F d c)
+    μᵣ_naturality_right d _ _ f :=
+      (CommSq.vert_inv (g := asIso (δᵣ F d _)) (h := asIso (δᵣ F d _))
+        ⟨δᵣ_naturality_right F d f⟩).w
+    μᵣ_naturality_left f c :=
+      (CommSq.vert_inv (g := asIso (δᵣ F _ c)) (h := asIso (δᵣ F _ c))
+        ⟨δᵣ_naturality_left F f c⟩).w
+    μᵣ_associativity d c c' := by
+      rw [IsIso.inv_comp_eq, δᵣ_associativity_assoc]
+      simp
+    μᵣ_unitality d := by
+      rw [IsIso.eq_inv_comp, δᵣ_unitality_hom]
+    μᵣ_comp_δᵣ _ _ := IsIso.inv_hom_id _
+    δᵣ_comp_μᵣ _ _ := IsIso.hom_inv_id _ }
+
+/-- The lax lineators of `RightLinear.ofOplaxRightLinear F` are the inverses of the oplax ones. -/
+lemma ofOplaxRightLinear_μᵣ (F : E ⥤ E') [F.OplaxRightLinear C]
+    [∀ (d : E) (c : C), IsIso (δᵣ F d c)] (d : E) (c : C) :
+    letI := ofOplaxRightLinear (C := C) F
+    μᵣ F d c = CategoryTheory.inv (δᵣ F d c) := by
+  rfl
+
+/-- The oplax lineators of `RightLinear.ofOplaxRightLinear F` are those of `F`. -/
+lemma ofOplaxRightLinear_δᵣ (F : E ⥤ E') [F.OplaxRightLinear C]
+    [∀ (d : E) (c : C), IsIso (δᵣ F d c)] (d : E) (c : C) :
+    @OplaxRightLinear.δᵣ _ _ _ _ F C _ _ _ _
+      (ofOplaxRightLinear (C := C) F).toOplaxRightLinear d c = δᵣ F d c := by rfl
+
+/-- The oplax right-linear structure of `RightLinear.ofOplaxRightLinear F` is that of `F`. -/
+lemma ofOplaxRightLinear_toOplaxRightLinear (F : E ⥤ E') [inst : F.OplaxRightLinear C]
+    [∀ (d : E) (c : C), IsIso (δᵣ F d c)] :
+    (ofOplaxRightLinear (C := C) F).toOplaxRightLinear = inst :=
+  (rfl)
 
 end RightLinear
 
