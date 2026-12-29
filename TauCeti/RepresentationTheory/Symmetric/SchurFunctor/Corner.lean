@@ -127,9 +127,9 @@ variable {R w} in
 private theorem apply_homogeneousWordMonomial_comp_comp (f : SchurAlgebra R ι n)
     (π σ : Equiv.Perm (Fin n)) :
     f (homogeneousWordMonomial R ι (w ∘ π) (w ∘ σ)) =
-      f (homogeneousWordMonomial R ι (w ∘ (π * σ⁻¹ : Equiv.Perm (Fin n))) w) :=
-  congrArg f <| homogeneousWordMonomial_eq_of_wordPairCount_eq R ι <|
-    (wordPairCount_eq_wordPairCount_comp_iff w).2 ⟨σ, by rw [inv_mul_cancel_right], rfl⟩
+      f (homogeneousWordMonomial R ι (w ∘ (π * σ⁻¹ : Equiv.Perm (Fin n))) w) := by
+  rw [← homogeneousWordMonomial_comp_perm R ι _ w σ, Function.comp_assoc, ← Equiv.Perm.coe_mul,
+    inv_mul_cancel_right]
 
 /-! ### Permutations of the letters -/
 

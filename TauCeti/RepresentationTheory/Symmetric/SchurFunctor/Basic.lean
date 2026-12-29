@@ -76,6 +76,7 @@ its values can be read as elements of `eM`. -/
 
 /-- The group algebra acts on `eM` through its identification with the corner of the Schur
 algebra. -/
+@[simp]
 theorem coe_smul_schurFunctor_obj (M : ModuleCat.{v} (SchurAlgebra R ι n))
     (a : MonoidAlgebra R (Equiv.Perm (Fin n))) (x : (schurFunctor R w).obj M) :
     (a • x).val = (multilinearCornerEquiv R w a).val • x.val :=

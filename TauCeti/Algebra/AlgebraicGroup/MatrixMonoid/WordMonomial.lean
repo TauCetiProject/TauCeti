@@ -31,6 +31,8 @@ which the Schur algebra acts on tensor space in the word basis.
   letter-pair counts exactly when they differ by a simultaneous place permutation.
 * `TauCeti.MatrixMonoid.homogeneousWordMonomial`: the word monomial in the degree-`n`
   coordinate coalgebra.
+* `TauCeti.MatrixMonoid.homogeneousWordMonomial_comp_perm`: it is unchanged by a simultaneous
+  place permutation of the two words.
 * `TauCeti.MatrixMonoid.comul_homogeneousWordMonomial` and
   `TauCeti.MatrixMonoid.counit_homogeneousWordMonomial`: its comultiplication and counit.
 * `TauCeti.SchurAlgebra.mul_apply_homogeneousWordMonomial`: convolution evaluated on word
@@ -128,6 +130,13 @@ theorem homogeneousWordMonomial_eq_of_wordPairCount_eq {I J I' J' : Fin n → ι
     (h : wordPairCount I J = wordPairCount I' J') :
     homogeneousWordMonomial R ι I J = homogeneousWordMonomial R ι I' J' := by
   simp only [homogeneousWordMonomial, h]
+
+/-- Permuting the places of both words simultaneously does not change the word monomial. -/
+@[simp]
+theorem homogeneousWordMonomial_comp_perm (I J : Fin n → ι) (σ : Equiv.Perm (Fin n)) :
+    homogeneousWordMonomial R ι (I ∘ σ) (J ∘ σ) = homogeneousWordMonomial R ι I J :=
+  homogeneousWordMonomial_eq_of_wordPairCount_eq R ι
+    (wordPairCount_eq_wordPairCount_iff.2 ⟨σ, rfl, rfl⟩).symm
 
 /-- Every monomial basis vector of the degree-`n` coordinate coalgebra is a word monomial. -/
 theorem exists_homogeneousWordMonomial_eq (s : {s : (ι × ι) →₀ ℕ // s.degree = n}) :
