@@ -7,10 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.LevelModulus
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.LastLevel.Index
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.FrameIndex
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Gram, chosen, and twist factors of a descent pair
@@ -27,7 +26,8 @@ of the column-frame stabilizers (`relIndex_levelGroup_mul_natCard`) splits the n
 factor into a product `O.chosenFactor * O.twistFactor` (`gramFactor_div_natCard`), where:
 
 * `O.chosenFactor = ∏_{w ∈ C} (∏_{i = t + 1}^{n} (1 - q_w ^ (-i))) / |GL_r(k_w)|` depends
-  only on the chosen places (and `r`, `n`) and is nonzero (`chosenFactor_ne_zero`);
+  only on the chosen places (and `r`, `n`), is nonzero (`chosenFactor_ne_zero`), and equals `1`
+  when `C` is empty (`chosenFactor_eq_one_of_chosen_eq_empty`);
 * `O.twistFactor = (Nm Q) ^ (r t) ∏_{w ∈ Q} ∏_{i = t + 1}^{n} (1 - q_w ^ (-i))` is the
   product of `TauCeti.ThetaLift.rallisResidueFactor` over the twist places
   (`twistFactor_eq_prod_rallisResidueFactor`), depends only on the twist places (and `r`, `n`),
@@ -47,8 +47,6 @@ In the namespace `TauCeti.ThetaLift.DescentPair`:
 
 In the namespace `TauCeti.ThetaLift.DescentPair`:
 
-* `natCard_quotient_completedIdeal_levelModulus`: the cardinality of the residue ring of
-  `O.levelModulus c`.
 * `relIndex_levelGroup_mul_blockMass`: `[K₀ : K_O] · c_Ψ = O.gramFactor / #M_{n × r}(Ô / M Q Ô)`.
 * `relIndex_levelGroup_mul_natCard`: `[K₀ : K_O] · |∏_{w ∈ Q} GL_r(k_w)|` as the product of
   column-frame stabilizer indices over `C ⊕ Q`.
@@ -84,25 +82,6 @@ local notation "𝔽" w => IsLocalRing.ResidueField (HeightOneSpectrum.adicCompl
 namespace DescentPair
 
 variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : DescentPair Φ r n)
-
-/-- The cardinality of the residue ring of the level modulus `O.levelModulus c` is
-`(∏_{w ∈ C} q_w) ^ c · ∏_{w ∈ Q} q_w`. -/
-theorem natCard_quotient_completedIdeal_levelModulus (c : ℕ) :
-    Nat.card (integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus c).finitePart) =
-      (∏ w ∈ O.chosen, Nat.card (𝔽 w)) ^ c * ∏ w ∈ O.twist, Nat.card (𝔽 w) := by
-  rw [natCard_quotient_completedIdeal E (O.levelModulus c).finitePart_ne_bot,
-    finitePart_levelModulus, map_mul, map_pow, map_prod, map_prod]
-  simp only [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm]
-
-/-- At `c = 1`, the cardinality of the residue ring of `O.levelModulus 1` is the product of the
-residue field sizes over the chosen and twist places. -/
-theorem natCard_quotient_completedIdeal_levelModulus_one :
-    Nat.card (integralAdeles (𝓞 E) E ⧸ completedIdeal E (O.levelModulus 1).finitePart) =
-      ∏ i : O.chosen ⊕ O.twist, Nat.card (𝔽 (columnFixingPlaces O.chosen O.twist i)) := by
-  rw [natCard_quotient_completedIdeal_levelModulus, pow_one, Fintype.prod_sum_type,
-    ← Finset.prod_coe_sort O.chosen (fun w ↦ Nat.card (𝔽 w)),
-    ← Finset.prod_coe_sort O.twist (fun w ↦ Nat.card (𝔽 w))]
-  rfl
 
 /-- The mass `c_Ψ` of the block datum modulo `M · Q = O.levelModulus 1`: the sum of squared norms
 of the block datum, divided by `#M_{n × r}(Ô / M Q Ô)` and by `|∏_{w ∈ C} GL_r(k_w)|`. -/
@@ -183,6 +162,7 @@ theorem chosenFactor_def :
   (rfl)
 
 /-- The chosen-place factor is nonzero, since `q_w ^ i > 1` for every `i ≥ 1`. -/
+@[simp]
 theorem chosenFactor_ne_zero : O.chosenFactor ≠ 0 := by
   refine Finset.prod_ne_zero_iff.mpr fun w _ ↦
     div_ne_zero (Finset.prod_ne_zero_iff.mpr fun i hi ↦ ?_)
@@ -191,6 +171,7 @@ theorem chosenFactor_ne_zero : O.chosenFactor ≠ 0 := by
   exact_mod_cast (one_lt_pow₀ (Finite.one_lt_card (α := 𝔽 w)) (by grind)).ne'
 
 /-- The twist factor is nonzero, since `q_w > 1` and `q_w ^ i > 1` for every `i ≥ 1`. -/
+@[simp]
 theorem twistFactor_ne_zero : O.twistFactor ≠ 0 := by
   refine mul_ne_zero (pow_ne_zero _ (Finset.prod_ne_zero_iff.mpr fun w _ ↦
       Nat.cast_ne_zero.mpr Nat.card_pos.ne'))
@@ -198,7 +179,13 @@ theorem twistFactor_ne_zero : O.twistFactor ≠ 0 := by
   rw [sub_ne_zero, inv_pow, ne_comm, Ne, inv_eq_one]
   exact_mod_cast (one_lt_pow₀ (Finite.one_lt_card (α := 𝔽 w)) (by grind)).ne'
 
+/-- With no chosen places, the chosen-place factor is `1`. -/
+@[simp]
+theorem chosenFactor_eq_one_of_chosen_eq_empty (h : O.chosen = ∅) : O.chosenFactor = 1 := by
+  simp [chosenFactor, h]
+
 /-- With no twist places, the twist factor is `1`. -/
+@[simp]
 theorem twistFactor_eq_one_of_twist_eq_empty (h : O.twist = ∅) : O.twistFactor = 1 := by
   simp [twistFactor, h]
 
@@ -223,13 +210,7 @@ theorem twistFactor_eq_prod_rallisResidueFactor :
   rw [rallisResidueFactor_eq_prod]
   push_cast
   congr 1
-  have htop : Fintype.card r + (n - Fintype.card r + 1) = n + 1 := by
-    have := O.card_lt
-    omega
-  rw [← Finset.Ico_add_one_right_eq_Icc, ← htop]
-  simpa only [add_zero, Nat.Ico_zero_eq_range, add_comm _ (n - Fintype.card r + 1)] using
-    (Finset.prod_Ico_add' (fun i ↦ (1 - (Nat.card (𝔽 w) : ℂ)⁻¹ ^ i)) 0 (Fintype.card r)
-      (n - Fintype.card r + 1)).symm
+  rw [Finset.Icc_add_one_left_eq_Ioc, Finset.prod_Ioc_eq_prod_range, Nat.sub_sub_self O.card_lt.le]
 
 /-- The index of `O.levelGroup` in `K₀` times `|∏_{w ∈ Q} GL_r(k_w)|` is the product over all
 level places `C ⊕ Q` of the index in `GL_n(k_w)` of the column-frame stabilizer of `O.embedding`. -/
@@ -248,6 +229,8 @@ theorem relIndex_levelGroup_mul_natCard :
     ext h
     rw [mem_columnFixingResidueSubgroup_iff, Subgroup.mem_pi]
     simp only [Set.mem_univ, true_implies, Sum.forall, H]
+    -- The places `columnFixingPlaces O.chosen O.twist (.inl w)` and `w.val` (resp. `.inr w`)
+    -- agree by definition, matching the dependent residue-field types on both sides.
     exact Iff.rfl
   rw [levelGroup_eq_residueLevel,
     relIndex_residueLevel (columnFixingPlaces_injective O.disjoint)
