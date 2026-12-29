@@ -430,8 +430,8 @@ private lemma zsmul_colCochain_app_face {n : ℕ}
   exact congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) hm
 
 /-- The fraction cocycle of `f_i • x` is `(-1) ^ i` times the boundary of
-`colCochain e f i.succAbove x`, by the cofactor expansion of `σ(f_i) · det(l_1, …, l_d)` for witnesses
-with `l_j(σ f) = 1`. -/
+`colCochain e f i.succAbove x`, by the cofactor expansion of `σ(f_i) · det(l_1, …, l_d)` for
+witnesses with `l_j(σ f) = 1`. -/
 private lemma fracCocycle_fst_smul {n : ℕ}
     (f : Fin (n + 1) → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg)) (i : Fin (n + 1))
     (x : ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :
