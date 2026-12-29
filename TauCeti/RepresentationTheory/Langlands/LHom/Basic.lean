@@ -267,17 +267,23 @@ section Comp
 
 variable [IsTopologicalSemiring E]
 
+/-- For an L-homomorphism `(f', a')` and a continuous crossed cocycle `a` with values in the points
+of its source, the crossed cocycle `w ↦ f'(a(w)) a'(w)` is continuous. -/
+theorem continuous_twistEquiv_map (ψ : LHom τ υ) {a : CrossedCocycle (pointsAction τ E)}
+    (ha : Continuous a) :
+    Continuous (ψ.cocycle.twistEquiv (a.map (BialgHom.mapDomain ψ.hom.hom :
+      WithConv (B →ₐ[E] E) →* WithConv (C →ₐ[E] E)) ψ.mapDomain_pointsAction)) := by
+  refine (((BialgHom.continuous_mapDomain ψ.hom.hom).comp ha).mul
+    ψ.continuous_cocycle).congr fun w ↦ ?_
+  rw [CrossedCocycle.twistEquiv_apply, CrossedCocycle.map_apply, Pi.mul_apply, Function.comp_apply]
+
 /-- **Composition of L-homomorphisms**: `(f', a') ∘ (f, a) = (f' ∘ f, w ↦ f'(a(w)) a'(w))`. -/
 def comp (ψ : LHom τ υ) (φ : LHom σ τ) : LHom σ υ where
   hom := ψ.hom ≫ φ.hom
   cocycle := ψ.cocycle.twistEquiv
     (φ.cocycle.map (BialgHom.mapDomain ψ.hom.hom :
       WithConv (B →ₐ[E] E) →* WithConv (C →ₐ[E] E)) ψ.mapDomain_pointsAction)
-  continuous_cocycle := by
-    refine (((BialgHom.continuous_mapDomain ψ.hom.hom).comp φ.continuous_cocycle).mul
-      ψ.continuous_cocycle).congr fun w ↦ ?_
-    rw [CrossedCocycle.twistEquiv_apply, CrossedCocycle.map_apply, Pi.mul_apply,
-      Function.comp_apply]
+  continuous_cocycle := ψ.continuous_twistEquiv_map φ.continuous_cocycle
   cocycle_smul w := by
     rw [CrossedCocycle.twistEquiv_apply, CrossedCocycle.map_apply, mul_smul, ← Category.assoc,
       ← CommHopfAlgCat.Hom.smul_comp, ψ.cocycle_smul, Category.assoc,
@@ -321,6 +327,29 @@ theorem ofEquivariant_comp_ofEquivariant (g : C ⟶ B)
     (ofEquivariant g hg).comp (ofEquivariant f hf) =
       ofEquivariant (g ≫ f) (fun w ↦ by rw [reassoc_of% hg w, hf w, Category.assoc]) :=
   LHom.ext (by simp) (CrossedCocycle.ext fun _ ↦ by simp [-BialgHom.mapDomain_apply])
+
+/-- An L-homomorphism `φ`, followed by the L-homomorphism `(1, b)`, is `(1, b)`. -/
+@[simp]
+theorem ofCocycle_comp (b : CrossedCocycle (pointsAction υ E)) (hb : Continuous b)
+    (φ : LHom σ τ) : (ofCocycle τ b hb).comp φ = ofCocycle σ b hb :=
+  LHom.ext (CommHopfAlgCat.hom_ext (BialgHom.comp_unitBialgHom_comp_counitBialgHom _)) <|
+    CrossedCocycle.ext fun w ↦ by
+      rw [comp_cocycle_apply, ofCocycle_hom, _root_.CommHopfAlgCat.hom_ofHom,
+        BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_mul, ofCocycle_cocycle,
+        ofCocycle_cocycle]
+
+/-- The L-homomorphism `(1, a)`, followed by `(f', a')`, is `(1, w ↦ f'(a(w)) a'(w))`. -/
+@[simp]
+theorem comp_ofCocycle (ψ : LHom τ υ) (a : CrossedCocycle (pointsAction τ E))
+    (ha : Continuous a) :
+    ψ.comp (ofCocycle σ a ha) = ofCocycle σ
+      (ψ.cocycle.twistEquiv (a.map (BialgHom.mapDomain ψ.hom.hom :
+        WithConv (B →ₐ[E] E) →* WithConv (C →ₐ[E] E)) ψ.mapDomain_pointsAction))
+      (ψ.continuous_twistEquiv_map ha) :=
+  LHom.ext (CommHopfAlgCat.hom_ext (BialgHom.unitBialgHom_comp_counitBialgHom_comp _)) <|
+    CrossedCocycle.ext fun w ↦ by
+      rw [comp_cocycle_apply, ofCocycle_cocycle, ofCocycle_cocycle,
+        CrossedCocycle.twistEquiv_apply, CrossedCocycle.map_apply]
 
 /-! ### Conjugation -/
 
@@ -375,6 +404,16 @@ theorem pointHom_smul_apply (g : WithConv (B →ₐ[E] E)) (φ : LHom σ τ) (x 
   refine SemidirectProduct.ext ?_ (by simp)
   rw [pointHom_left, smul_hom, h]
   simp [mul_assoc]
+
+/-- The conjugate of `(1, a)` by `g` is `(1, g • a)`. -/
+@[simp]
+theorem smul_ofCocycle (g : WithConv (B →ₐ[E] E)) (a : CrossedCocycle (pointsAction τ E))
+    (ha : Continuous a) :
+    g • ofCocycle σ a ha = ofCocycle σ (g • a)
+      (CrossedCocycle.continuous_smul ha (continuous_action_const _)) :=
+  LHom.ext (by rw [smul_hom, ofCocycle_hom, ofCocycle_hom,
+      CommHopfAlgCat.smul_hom_unit_comp_counit])
+    (by rw [smul_cocycle, ofCocycle_cocycle, ofCocycle_cocycle])
 
 omit [SeparatelyContinuousMul (LGroup τ E)] in
 /-- Conjugation of the outer factor of a composite conjugates the composite. -/

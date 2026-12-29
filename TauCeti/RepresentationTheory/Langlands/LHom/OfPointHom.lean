@@ -21,8 +21,8 @@ map on points of a homomorphism `G₁ → G₂` of affine groups.
 The points of a split reductive group over an infinite field are dense. By
 `TauCeti.HopfIdeal.vanishingIdeal_top` the points of every reduced affine group of finite type over
 an algebraically closed field are dense. Over a finite field density can fail, and then uniqueness
-can fail: the identity and the `q`-power map of `GL₁` agree on the points with values in the field of `q`
-elements.
+can fail: the identity and the `q`-power map of `GL₁` agree on the points with values in the field
+of `q` elements.
 
 ## Main definitions
 
