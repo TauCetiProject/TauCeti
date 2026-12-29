@@ -9,16 +9,21 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Basic.Real.Sign
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.Algebra.Order.Field.GeomSum
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Basic.Real.Sign
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Sign
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.Topology.Compactness.Normed
 
@@ -49,6 +54,8 @@ inclusion.
 * `TauCeti.integral_pow_mul_exp_neg_mul_Ioi`: evaluation in terms of a factorial.
 * `TauCeti.lintegral_ofReal_exp_neg_mul_mul_lintegral`: an iterated exponential integral is a
   Stieltjes-kernel integral.
+* `TauCeti.integrableOn_Ioi_of_norm_le_mul_exp_neg_mul`: a measurable function bounded by
+  `C * exp (-(c * t))` with `0 < c` is integrable on `(a, ∞)`.
 * `TauCeti.integrableOn_exp_mul_Ioi_iff`: `exp (a * ·)` is integrable on `(c, ∞)` exactly when
   `a < 0`.
 * `TauCeti.integrableOn_exp_mul_Iic_iff`: `exp (a * ·)` is integrable on `(-∞, c]` exactly when
@@ -114,6 +121,10 @@ inclusion.
   integrability and norm bound on `(0, ∞)` for a locally integrable function bounded almost
   everywhere on a tail. `TauCeti.integrableOn_exp_neg_mul_smul_of_ae_norm_le` is the absolute
   convergence of the Laplace integral of such a function.
+* `TauCeti.integrableOn_exp_neg_mul_smul_of_isBigO_id`,
+  `TauCeti.integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le`: the Laplace integral of a
+  function locally integrable on `[0, ∞)` converges absolutely at every real `x > 0` if the function
+  grows at most linearly, or if its integrals over intervals of a fixed length are bounded.
 * `TauCeti.memLp_exp_mul_mul_of_eventually_eq`,
   `TauCeti.not_memLp_exp_mul_of_eventually_eq_one`: a cutoff `χ` equal to `1` near `-∞` and `0`
   near `+∞` stays in every `Lᵖ` against a growing exponential, `exp (c s) χ s` for `c > 0`, but
@@ -132,6 +143,14 @@ open Asymptotics Filter MeasureTheory Set
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- A function on `(a, ∞)` bounded in norm by `C * exp (-(c * t))` with `0 < c` is integrable. -/
+theorem integrableOn_Ioi_of_norm_le_mul_exp_neg_mul {E : Type*} [NormedAddCommGroup E] {g : ℝ → E}
+    {C c a : ℝ} (hc : 0 < c) (hg : AEStronglyMeasurable g (volume.restrict (Ioi a)))
+    (hb : ∀ t ∈ Ioi a, ‖g t‖ ≤ C * Real.exp (-(c * t))) : IntegrableOn g (Ioi a) := by
+  simp only [← neg_mul] at hb
+  exact ((exp_neg_integrableOn_Ioi a hc).const_mul C).mono' hg
+    ((ae_restrict_mem measurableSet_Ioi).mono hb)
 
 /-- Natural powers times an exponentially decaying factor are integrable on `(0, ∞)`. -/
 theorem integrableOn_pow_mul_exp_neg_mul_Ioi (n : ℕ) {b : ℝ} (hb : 0 < b) :
@@ -917,6 +936,66 @@ theorem integrableOn_exp_neg_mul_smul_of_ae_norm_le {E : Type*} [NormedAddCommGr
   simpa using (integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le hx (le_max_right τ 0) 0
     hf (ae_restrict_of_ae_restrict_of_subset
       ((Ioi_subset_Ioi (le_max_left τ 0)).trans Ioi_subset_Ici_self) hM)).1
+
+/-- If `f` is locally integrable on `[0, ∞)` and grows at most linearly, then its Laplace integral
+converges absolutely at every real `x > 0`. -/
+theorem integrableOn_exp_neg_mul_smul_of_isBigO_id {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ} (hf : LocallyIntegrableOn f (Ici 0))
+    (ho : f =O[atTop] id) (hx : 0 < x) :
+    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
+  have ho' : f =O[atTop] fun t ↦ Real.exp (x / 2 * t) :=
+    ho.trans (by simpa [Function.id_def] using
+      (isLittleO_pow_exp_pos_mul_atTop 1 (half_pos hx)).isBigO)
+  simpa only [neg_mul] using
+    (integrableOn_exp_neg_smul_of_isBigO_exp hf ho' (half_lt_self hx)).mono_set Ioi_subset_Ici_self
+
+/-- If `f` is locally integrable on `[0, ∞)` and `∫_t^{t+δ} ‖f‖ ≤ M` for every `t ≥ a`, for some
+`δ > 0`, then its Laplace integral converges absolutely at every real `x > 0`. -/
+theorem integrableOn_exp_neg_mul_smul_of_forall_integral_norm_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a δ M x : ℝ}
+    (hf : LocallyIntegrableOn f (Ici 0)) (hδ : 0 < δ) (hM : ∀ t ≥ a, ∫ r in t..t + δ, ‖f r‖ ≤ M)
+    (hx : 0 < x) :
+    IntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ioi 0) := by
+  set b := max a 0
+  have hb : 0 ≤ b := le_max_right a 0
+  set q := Real.exp (-(x * δ)) with hq
+  have hq1 : q < 1 := Real.exp_lt_one_iff.2 (neg_neg_of_pos (mul_pos hx hδ))
+  have hM0 : 0 ≤ M := (intervalIntegral.integral_nonneg (by linarith)
+    fun _ _ ↦ norm_nonneg _).trans (hM a le_rfl)
+  have hg : LocallyIntegrableOn (fun t ↦ Real.exp (-(x * t)) • f t) (Ici 0) :=
+    hf.continuousOn_smul isClosed_Ici.isLocallyClosed (by fun_prop)
+  -- The integral over the `k`-th interval `[b + k δ, b + (k + 1) δ]` is at most `M q ^ k`.
+  have hblock (k : ℕ) : ∫ t in b + k * δ..b + (k + 1 : ℕ) * δ, ‖Real.exp (-(x * t)) • f t‖ ≤
+      M * q ^ k := by
+    set s := b + k * δ
+    have hs : uIcc s (s + δ) ⊆ Ici 0 := fun t ht ↦
+      (le_min (by positivity) (by positivity)).trans ht.1
+    rw [show b + (k + 1 : ℕ) * δ = s + δ by push_cast; ring]
+    calc _ ≤ ∫ t in s..s + δ, Real.exp (-(x * s)) * ‖f t‖ := by
+          refine intervalIntegral.integral_mono_on (by linarith) (hg.intervalIntegrable hs).norm
+            ((hf.intervalIntegrable hs).norm.const_mul _) fun t ht ↦ ?_
+          rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+          exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (by nlinarith [ht.1])) (norm_nonneg _)
+      _ ≤ M * q ^ k := by
+          rw [intervalIntegral.integral_const_mul, mul_comm M, hq, ← Real.exp_natCast_mul]
+          exact mul_le_mul (Real.exp_le_exp.2 (by nlinarith)) (hM s (le_add_of_le_of_nonneg
+            (le_max_left a 0) (by positivity))) (intervalIntegral.integral_nonneg (by linarith)
+              fun _ _ ↦ norm_nonneg _) (Real.exp_pos _).le
+  rw [← Ioc_union_Ioi_eq_Ioi hb]
+  refine IntegrableOn.union (hg.integrableOn_Ioc_of_Ici b) ?_
+  refine integrableOn_Ioi_of_intervalIntegral_norm_bounded (M / (1 - q)) b
+    (b := fun n : ℕ ↦ b + n * δ) (fun n ↦ ?_)
+    (tendsto_atTop_add_const_left _ _ (tendsto_natCast_atTop_atTop.atTop_mul_const hδ))
+    (.of_forall fun n ↦ ?_)
+  · exact (hg.mono_set (Ici_subset_Ici.2 hb)).integrableOn_Ioc_of_Ici _
+  · have hsum := intervalIntegral.sum_integral_adjacent_intervals (μ := volume)
+      (f := fun t ↦ ‖Real.exp (-(x * t)) • f t‖) (a := fun k : ℕ ↦ b + k * δ) (n := n)
+      fun k _ ↦ (hg.intervalIntegrable fun t ht ↦
+        (le_min (by positivity) (by positivity)).trans ht.1).norm
+    simp only [Nat.cast_zero, zero_mul, add_zero] at hsum
+    rw [← hsum]
+    exact (Finset.sum_le_sum fun k _ ↦ hblock k).trans
+      (sum_range_mul_pow_le_div_one_sub hM0 (Real.exp_pos _).le hq1 n)
 
 section Cutoff
 

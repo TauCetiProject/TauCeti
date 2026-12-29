@@ -53,6 +53,8 @@ each orbit is continuous since the base is compact.
   `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 * The `C(B, 𝕜)`-module structure on `TauCeti.ContinuousSection 𝕜 F E`, by pointwise
   multiplication (`TauCeti.ContinuousSection.continuousMap_smul_apply`).
+* `TauCeti.ContinuousSection.modelFiberEquiv`: changing the model fibre of the bundle does not
+  change this module.
 * `TauCeti.ContinuousSection.evalCLM`: evaluation at a point, a continuous linear map of norm at
   most `1` for the sup norm.
 * `TauCeti.ContinuousSection.compBundleMap`: transport along a bundle map, functorial by
@@ -64,6 +66,8 @@ each orbit is continuous since the base is compact.
 
 ## Main results
 
+* `IsCompact.exists_forall_norm_section_le`: on a compact set, the fibre norms of a section
+  continuous there are bounded.
 * `TauCeti.ContinuousSection.norm_apply_le` and `TauCeti.ContinuousSection.norm_le_iff`: the
   characterisation of the sup norm.
 * `TauCeti.ContinuousSection.instCompleteSpace`: completeness for finite-rank bundles.
@@ -88,6 +92,17 @@ open Bundle Filter Set Topology
 open scoped NNReal
 
 namespace TauCeti
+
+/-- **A continuous section is bounded on a compact set**: if the fibre norm is continuous on the
+total space and the section `s` is continuous on the compact set `K`, as a map into the total space,
+then its fibre norms are bounded on `K`. -/
+theorem _root_.IsCompact.exists_forall_norm_section_le {B F : Type*} [TopologicalSpace B]
+    {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+    [ContinuousFiberNorm F E] {K : Set B} (hK : IsCompact K) {s : ∀ x, E x}
+    (hs : ContinuousOn (fun x ↦ TotalSpace.mk' F x (s x)) K) : ∃ C ≥ 0, ∀ x ∈ K, ‖s x‖ ≤ C := by
+  obtain ⟨C, hC⟩ := hK.bddAbove_image hs.norm_bundle_of_continuousFiberNorm
+  exact ⟨max C 0, le_max_right _ _, fun x hx ↦
+    (hC (mem_image_of_mem _ hx)).trans (le_max_left _ _)⟩
 
 /-! ### The module of continuous sections -/
 
@@ -222,6 +237,36 @@ instance : Module C(B, 𝕜) (ContinuousSection 𝕜 F E) where
 /-- The action of the scalars is the action of the constant functions. -/
 instance : IsScalarTower 𝕜 C(B, 𝕜) (ContinuousSection 𝕜 F E) where
   smul_assoc c f s := ext fun x ↦ by simp [mul_smul]
+
+/-- **Change of model fibre.** The module of continuous sections does not depend on the model fibre
+used to present the bundle: if the total space of `E` with model fibre `F'` has the topology induced
+along the identity of points from the one with model fibre `F`, for instance after transport along
+an isomorphism `F ≃L[𝕜] F'` (`VectorBundle.exists_modelFiber_of_continuousLinearEquiv`), then the
+two presentations have the same continuous sections. -/
+def modelFiberEquiv {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E] [VectorBundle 𝕜 F' E]
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) :
+    ContinuousSection 𝕜 F E ≃ₗ[C(B, 𝕜)] ContinuousSection 𝕜 F' E where
+  toFun s := mk 𝕜 s (h_ind.continuous_iff.2 s.continuous)
+  invFun s := mk 𝕜 s (h_ind.continuous.comp s.continuous)
+  map_add' _ _ := ext fun _ ↦ by simp
+  map_smul' _ _ := ext fun _ ↦ by simp
+  left_inv _ := ext fun _ ↦ by simp
+  right_inv _ := ext fun _ ↦ by simp
+
+@[simp]
+theorem modelFiberEquiv_apply {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E] [VectorBundle 𝕜 F' E]
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd)
+    (s : ContinuousSection 𝕜 F E) (x : B) : modelFiberEquiv h_ind s x = s x :=
+  (rfl)
+
+@[simp]
+theorem modelFiberEquiv_symm_apply {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    [TopologicalSpace (TotalSpace F' E)] [FiberBundle F' E] [VectorBundle 𝕜 F' E]
+    (h_ind : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd)
+    (s : ContinuousSection 𝕜 F' E) (x : B) : (modelFiberEquiv h_ind).symm s x = s x :=
+  (rfl)
 
 /-! ### The sup norm -/
 
