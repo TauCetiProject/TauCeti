@@ -459,8 +459,8 @@ theorem mem_flowDomain_and_apply_flowOf_eq_add
 /-- Flowing for time `-t` undoes flowing for time `t`. -/
 theorem flowOf_neg_flowOf
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
-    (ht : (t, x) ∈ flowDomain v) : flowOf v (-t) (flowOf v t x) = x := by
-  rw [(flowOf_add hv ht (neg_mem_flowDomain_flowOf ht)).2, add_neg_cancel, flowOf_zero]
+    (ht : (t, x) ∈ flowDomain v) : flowOf v (-t) (flowOf v t x) = x :=
+  maximalIntegralCurve_maximalIntegralCurve_neg hv (mem_flowDomain.mp ht)
 
 /-- If `x` returns to itself at time `t`, it does so at every natural multiple of `t`. -/
 theorem flowOf_natCast_mul_of_flowOf_eq
