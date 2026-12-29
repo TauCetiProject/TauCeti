@@ -506,6 +506,27 @@ lemma supportedHRestrictEquiv_apply (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
     F.supportedHRestrictEquiv hZS W n x = F.supportedHRestrict S inf_le_left n x :=
   (rfl)
 
+/-- The restriction isomorphism commutes with restricting the ambient open. -/
+lemma supportedHRestrictEquiv_restrict (hZS : Z ≤ S) {W' W : Opens X} (h : W' ≤ W) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))]
+    [Subsingleton (F.supportedH Z W' n)] [Subsingleton (F.supportedH Z W' (1 + n))]
+    (x : F.supportedH S W n) :
+    F.supportedHRestrictEquiv hZS W' n (F.supportedHRestrict S h n x) =
+      F.supportedHRestrict S (inf_le_inf_right Z.compl h) n
+        (F.supportedHRestrictEquiv hZS W n x) := by
+  simp only [supportedHRestrictEquiv_apply, supportedHRestrict_supportedHRestrict]
+
+/-- Unique extension across `Z` commutes with restriction of the ambient open. -/
+lemma supportedHRestrictEquiv_symm_restrict (hZS : Z ≤ S) {W' W : Opens X} (h : W' ≤ W) (n : ℕ)
+    [Subsingleton (F.supportedH Z W n)] [Subsingleton (F.supportedH Z W (1 + n))]
+    [Subsingleton (F.supportedH Z W' n)] [Subsingleton (F.supportedH Z W' (1 + n))]
+    (x : F.supportedH S (W ⊓ Z.compl) n) :
+    F.supportedHRestrict S h n ((F.supportedHRestrictEquiv hZS W n).symm x) =
+      (F.supportedHRestrictEquiv hZS W' n).symm
+        (F.supportedHRestrict S (inf_le_inf_right Z.compl h) n x) := by
+  apply (F.supportedHRestrictEquiv hZS W' n).injective
+  rw [supportedHRestrictEquiv_restrict, AddEquiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
 /-- Vanishing for the smaller support and on its complement implies vanishing for the larger
 support. -/
 theorem subsingleton_supportedH_of_le (hZS : Z ≤ S) (W : Opens X) (n : ℕ)
@@ -528,6 +549,51 @@ theorem subsingleton_supportedH_of_finite_filtration
       have : Subsingleton (F.supportedH (S (k + 1)) W n) := ih
       have : Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) := hlayer k hk
       exact F.subsingleton_supportedH_of_le (hS k hk) W n
+
+/-- If the endpoint and successive open layers of a finite closed filtration have vanishing
+supported cohomology in degrees `n` and `1 + n`, removing the next support at any stage induces
+an isomorphism on cohomology in degree `n`. -/
+noncomputable def supportedHRestrictEquiv_of_finite_filtration
+    (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k) (W : Opens X) (n : ℕ)
+    (hN : Subsingleton (F.supportedH (S N) W n) ∧ Subsingleton (F.supportedH (S N) W (1 + n)))
+    (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) ∧
+      Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) (1 + n)))
+    (k : ℕ) (hk : k < N) :
+    F.supportedH (S k) W n ≃+ F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n := by
+  letI : Subsingleton (F.supportedH (S (k + 1)) W n) :=
+    F.subsingleton_supportedH_of_finite_filtration S N hS W n hN.1
+      (fun i hi ↦ (hlayer i hi).1) (k + 1) (by omega)
+  letI : Subsingleton (F.supportedH (S (k + 1)) W (1 + n)) :=
+    F.subsingleton_supportedH_of_finite_filtration S N hS W (1 + n) hN.2
+      (fun i hi ↦ (hlayer i hi).2) (k + 1) (by omega)
+  exact F.supportedHRestrictEquiv (hS k hk) W n
+
+@[simp]
+lemma supportedHRestrictEquiv_of_finite_filtration_apply
+    (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k) (W : Opens X) (n : ℕ)
+    (hN : Subsingleton (F.supportedH (S N) W n) ∧ Subsingleton (F.supportedH (S N) W (1 + n)))
+    (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) ∧
+      Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) (1 + n)))
+    (k : ℕ) (hk : k < N) (x : F.supportedH (S k) W n) :
+    F.supportedHRestrictEquiv_of_finite_filtration S N hS W n hN hlayer k hk x =
+      F.supportedHRestrict (S k) inf_le_left n x :=
+  (rfl)
+
+/-- Every class away from the next support has a unique extension to `W` under the
+finite-filtration vanishing hypotheses. -/
+theorem existsUnique_supportedH_restrict_of_finite_filtration
+    (S : ℕ → Closeds X) (N : ℕ) (hS : ∀ k < N, S (k + 1) ≤ S k) (W : Opens X) (n : ℕ)
+    (hN : Subsingleton (F.supportedH (S N) W n) ∧ Subsingleton (F.supportedH (S N) W (1 + n)))
+    (hlayer : ∀ k < N, Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) ∧
+      Subsingleton (F.supportedH (S k) (W ⊓ (S (k + 1)).compl) (1 + n)))
+    (k : ℕ) (hk : k < N) (x : F.supportedH (S k) (W ⊓ (S (k + 1)).compl) n) :
+    ∃! y : F.supportedH (S k) W n, F.supportedHRestrict (S k) inf_le_left n y = x := by
+  let e := F.supportedHRestrictEquiv_of_finite_filtration S N hS W n hN hlayer k hk
+  have he (y : F.supportedH (S k) W n) : e y = F.supportedHRestrict (S k) inf_le_left n y := rfl
+  refine ⟨e.symm x, ?_, fun y hy ↦ e.injective ?_⟩
+  · change e (e.symm x) = x
+    exact e.apply_symm_apply x
+  · rw [he, hy, e.apply_symm_apply]
 
 
 end supportSequence
