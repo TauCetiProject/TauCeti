@@ -181,25 +181,13 @@ theorem regionTrackEvaluation_morseContinuationSpaceTargetComp
           w *
         mooreLoopEvaluation (hX₁.source_regionLevelPath hf₁ hdense₁ hW₁)
           (hX₁.target_regionLevelPath hf₁ hdense₁ hW₁) hθ y z b := by
-  -- The second half of the composite is that of `w` followed by the trajectory `b`.
-  have h := hX₀.symm_morseLatourPath_snd_morseContinuationSpaceTargetComp φ hX₁ h₁ hf₁ hc₁ hdense₁
-    p y z w b
-  have hsnd : hX₁.regionNegLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ z
-      ⟨(hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p y z (w, b)).val.2,
-        hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property _⟩ =
-      (hX₁.regionNegLatourPath hf₁ hdense₁ hW₁ hc₁ h₁ y
-        ⟨w.val.2,
-          hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property w⟩).trans
-        (hX₁.regionLevelPath hf₁ hdense₁ hW₁ y z b)
-        (by rw [target_regionNegLatourPath, source_regionLevelPath]) := by
-    refine MoorePath.map_subtypeVal_injective ?_
-    rw [MoorePath.map_trans]
-    simp only [map_subtypeVal_regionNegLatourPath, map_subtypeVal_regionLevelPath]
-    exact h
   refine MooreLoopSpace.ext ?_
   rw [MooreLoopSpace.toMoorePath_mul]
-  simp only [toMoorePath_regionTrackEvaluation, toMoorePath_mooreLoopEvaluation, hsnd]
-  simp only [coe_morseContinuationSpaceTargetComp_apply]
+  -- The second half of the composite is that of `w` followed by the trajectory `b`.
+  simp only [toMoorePath_regionTrackEvaluation, toMoorePath_mooreLoopEvaluation,
+    coe_morseContinuationSpaceTargetComp_apply,
+    hX₁.regionNegLatourPath_morseLatourCellComp hf₁ hdense₁ hW₁ hc₁ h₁ y z ⟨w.val.2,
+      hX₀.snd_val_fst_mem_of_mapsTo φ hX₁ hf₁ hW₀ hφ h₀ hf₀ hc₀ hdense₀ p.property w⟩ b]
   exact MoorePath.mapTrack_trans_right H _ _ _ _ _
 
 end Evaluation

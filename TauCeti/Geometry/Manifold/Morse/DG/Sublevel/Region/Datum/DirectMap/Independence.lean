@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Perturbation
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Representing
 import TauCeti.Topology.Homotopy.Family
+import TauCeti.Topology.Homotopy.Trans
 
 /-!
 # Independence of the direct maps between DG Morse data
@@ -107,10 +108,12 @@ private theorem continuous_trans_family {Φ : C(unitInterval × M, M')}
     continuous_induced_rng.2 <| by
       simp only [comp_def, ContinuousMap.coe_mapsToRestrict_apply, ContinuousMap.curry_apply]
       fun_prop
-  have hK₁ : Continuous fun p : unitInterval × (unitInterval × W₀) ↦ K₁ p.1 p.2 :=
-    φ₁.continuous.comp hH'
-  have hK₂ : Continuous fun p : unitInterval × (unitInterval × W₀) ↦ K₂ p.1 p.2 :=
-    D₁.evalHomotopy.continuous.comp (continuous_snd.fst.prodMk hΦ')
+  have hK₁ : Continuous fun p : unitInterval × (unitInterval × W₀) ↦ K₁ p.1 p.2 := by
+    simp only [K₁, ContinuousMap.Homotopy.comp_apply, ContinuousMap.Homotopy.refl_apply]
+    exact φ₁.continuous.comp hH'
+  have hK₂ : Continuous fun p : unitInterval × (unitInterval × W₀) ↦ K₂ p.1 p.2 := by
+    simp only [K₂, ContinuousMap.Homotopy.compContinuousMap_apply]
+    exact D₁.evalHomotopy.continuous.comp (continuous_snd.fst.prodMk hΦ')
   have hK := Continuous.homotopy_trans (F := fun _ : unitInterval ↦ Hj)
     (G := fun l ↦ (K₁ l).trans (K₂ l)) ((map_continuous Hj).comp continuous_snd)
     (hK₁.homotopy_trans hK₂)
@@ -181,10 +184,9 @@ map. -/
 private def transRefl (T : D₀.DirectMapDatum D₁ Hj) : D₀.DirectMapDatum D₁ Hj :=
   { T with
     mapHomotopy := T.mapHomotopy.trans (.refl T.map)
-    mapHomotopy_mem := fun t x hx ↦ by
-      rw [ContinuousMap.Homotopy.trans_apply]
-      split_ifs
-      exacts [T.mapHomotopy_mem _ x hx, by simpa using T.mapsTo hx] }
+    mapHomotopy_mem := ContinuousMap.Homotopy.trans_apply_mem
+      (S := fun x ↦ {y | x ∈ W₀ → y ∈ W₁}) T.mapHomotopy_mem
+      fun _ _ hx ↦ by simpa using T.mapsTo hx }
 
 omit [DecidablePred (· ∈ W₀)] [DecidablePred (· ∈ W₁)] in
 /-- The homotopy of `T.transRefl` is that of `T` followed by a constant homotopy. -/
@@ -244,9 +246,8 @@ private theorem nonempty_parametrizedCocycle_transRefl_transRefl (T T' : D₀.Di
       (T.mapHomotopy.symm.trans T'.mapHomotopy) fun l x hx ↦ by simpa using hQW 1 l x hx
   refine T.transRefl.nonempty_parametrizedCocycle_of_homotopy T'.transRefl (hΨ.of_le (by simp)) hMS
     hΨΦ (Q.trans R.toHomotopy) (fun s l x hx ↦ ?_) (fun s x ↦ ?_) fun s x ↦ ?_
-  · rw [ContinuousMap.Homotopy.trans_apply]
-    split_ifs
-    exacts [hQW _ l x hx, (R.prop _).2.2 l x hx]
+  · exact ContinuousMap.Homotopy.trans_apply_mem (S := fun q ↦ {y | q.2 ∈ W₀ → y ∈ W₁})
+      (fun s q ↦ hQW s q.1 q.2) (fun s q ↦ (R.prop s).2.2 q.1 q.2) s (l, x) hx
   · simp only [transRefl_mapHomotopy_apply, ContinuousMap.Homotopy.trans_apply]
     split_ifs
     exacts [hQ₀ _ x, (R.prop _).1 x]
@@ -269,8 +270,11 @@ theorem nonempty_homotopy_hom_app (T T' : D₀.DirectMapDatum D₁ Hj) (hW₁ : 
   exact ⟨(η.homotopy 𝓕.isDGRightModule).symm.trans
     ((ζ.homotopy 𝓕.isDGRightModule).symm.trans (η'.homotopy 𝓕.isDGRightModule))⟩
 
-/-- **The direct map between DG Morse data induces a map in homology which does not depend on the
-choices** of the Morse–Smale map, of the homotopy from `g` to it, and of the chain system. -/
+/-- **The map in homology induced by the direct map between DG Morse data does not depend on the
+choices.** Let `W₁` be open, with no critical point of the Morse function of `D₁` on its frontier,
+and let `T` and `T'` be direct map data from `D₀` to `D₁` along the same map `g` and the same
+homotopy `Hj`. Their Morse–Smale maps, homotopies and chain systems can differ. Then their direct
+maps induce the same map in homology, for every DG local system `𝓕`. -/
 theorem homologyMap_hom_app_eq (T T' : D₀.DirectMapDatum D₁ Hj) (hW₁ : IsOpen W₁)
     (hfr : ∀ x ∈ frontier W₁, mfderiv 𝓘(ℝ, E') 𝓘(ℝ) D₁.morseFunction x ≠ 0)
     (𝓕 : DGLocalSystem.{uM} Y y₀ k) (n : ℤ) :

@@ -63,7 +63,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   ambient manifolds, these Moore paths are those of the trajectories and configurations.
 * `regionLevelPath_morseBrokenTrajectorySpaceComp`: the Moore paths of the broken trajectories
   in a region concatenate along the composition maps.
-* `regionLatourPath_morseLatourCellComp`: so do those of the broken half-trajectories.
+* `regionLatourPath_morseLatourCellComp`, `regionNegLatourPath_morseLatourCellComp`: so do those of
+  the broken half-trajectories leaving a critical point, and of those ending at one.
 * `regionContinuationPath_morseContinuationSpaceSourceComp`,
   `regionContinuationPath_morseContinuationSpaceTargetComp`: the Moore paths of the configurations
   between the regions concatenate along the composition maps.
@@ -307,6 +308,26 @@ theorem target_regionNegLatourPath (r : criticalPointsIn 𝓘(ℝ, E) f W)
   Subtype.ext <| by
     rw [regionNegLatourPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_target_codRestrict,
       ContinuousMap.coe_mk, MoorePath.target_symm, source_morseLatourPath]
+
+/-- **The Moore paths of the broken half-trajectories ending at a critical point of a saturated
+region concatenate** along the composition maps of the Latour cells of `-X`: a half-trajectory `w`
+ending at `y`, followed by a broken trajectory `b` from `y` to `z`, runs along the Moore path of `w`
+and then along that of `b`. -/
+theorem regionNegLatourPath_morseLatourCellComp (y z : criticalPointsIn 𝓘(ℝ, E) f W)
+    (w : {w : (hX.neg hf).morseLatourCell (-c) y // w.val.1 ∈ W})
+    (b : hX.morseBrokenTrajectorySpace c y z) :
+    hX.regionNegLatourPath hf hdense hW hc h z
+        ⟨(hX.neg hf).morseLatourCellComp (neg_apply_ne_of_forall_criticalPoints_ne hc)
+          (Set.equivOfEq criticalPoints_neg.symm z) (Set.equivOfEq criticalPoints_neg.symm y)
+          (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c y z b, w.val),
+          by rw [coe_morseLatourCellComp_apply]; exact w.property⟩ =
+      (hX.regionNegLatourPath hf hdense hW hc h y w).trans
+        (hX.regionLevelPath hf hdense hW y z b)
+        (by rw [target_regionNegLatourPath, source_regionLevelPath]) := by
+  refine MoorePath.map_subtypeVal_injective ?_
+  rw [MoorePath.map_trans]
+  simp only [map_subtypeVal_regionNegLatourPath, map_subtypeVal_regionLevelPath]
+  exact hX.symm_morseLatourPath_neg_morseLatourCellComp h hf hc hdense y z w.val b
 
 end Latour
 

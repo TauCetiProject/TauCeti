@@ -91,7 +91,9 @@ theorem exists_isParametrizedMorseSmaleMap_homotopicWith (hX₀ : IsAdaptedPseud
         fun f ↦ (∀ x, f (0, x) = φ₀ x) ∧ (∀ x, f (1, x) = φ₁ x) ∧
           ∀ t, ∀ x ∈ K, f (t, x) ∈ U := by
   obtain ⟨g, hg, ⟨G⟩⟩ := F.exists_contMDiff_homotopicWith ⊤ hφ₀ hφ₁ hK hU hF
-  obtain ⟨hg₀, hg₁, hgK⟩ := by simpa using G.prop 1
+  have hgG : (∀ x, g (0, x) = φ₀ x) ∧ (∀ x, g (1, x) = φ₁ x) ∧
+      ∀ t : unitInterval, ∀ x ∈ K, g (t, x) ∈ U := by simpa using G.prop 1
+  obtain ⟨hg₀, hg₁, hgK⟩ := hgG
   obtain ⟨k, V, hV, hsurj⟩ :=
     exists_eventually_forall_surjective_mfderiv_orderedFlowOf (I := 𝓘(ℝ, E')) (M := M')
   have hc (i : Fin k) : IsCompleteVectorField (V i) :=
@@ -104,7 +106,7 @@ theorem exists_isParametrizedMorseSmaleMap_homotopicWith (hX₀ : IsAdaptedPseud
       orderedFlowOf V t (g q) ∈ U :=
     (isCompact_Icc.prod hK).eventually_forall_of_forall_eventually fun q hq ↦
       (hcont.comp (continuous_fst.prodMk (g.continuous.comp continuous_snd))).continuousAt
-        (hU.mem_nhds (by simpa [h0] using hgK q.1 hq.1.1 hq.1.2 q.2 hq.2))
+        (hU.mem_nhds (by simpa [h0] using hgK ⟨q.1, hq.1⟩ q.2 hq.2))
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hsmall
   -- For times arbitrarily close to zero, the ordered flow damped at the ends makes `g` Morse–Smale.
   have hMS := hX₀.frequently_isParametrizedMorseSmaleMap_orderedFlowOf hX₁ hf₀ hf₁

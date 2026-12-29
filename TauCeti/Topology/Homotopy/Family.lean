@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Basic
 import Mathlib.Topology.Algebra.Algebra
+import TauCeti.Topology.Homotopy.Path
 import TauCeti.Topology.Homotopy.Trans
 
 /-!
@@ -36,27 +37,6 @@ open Set unitInterval
 
 variable {Λ X Y : Type*} [TopologicalSpace Λ] [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- A family of homotopies `F l : f₀ l ≃ f₁ l` which is continuous in the parameter `l`, the time
-and the point, as a homotopy between maps `Λ × X → Y`. -/
-private def familyHomotopy {f₀ f₁ : Λ → C(X, Y)} (F : ∀ l, (f₀ l).Homotopy (f₁ l))
-    (hF : Continuous fun p : Λ × (I × X) ↦ F p.1 p.2) :
-    (⟨fun q ↦ f₀ q.1 q.2, by
-        simpa [Function.comp_def] using
-          hF.comp (f := fun q : Λ × X ↦ (q.1, ((0 : I), q.2))) (by fun_prop)⟩ :
-      C(Λ × X, Y)).Homotopy ⟨fun q ↦ f₁ q.1 q.2, by
-        simpa [Function.comp_def] using
-          hF.comp (f := fun q : Λ × X ↦ (q.1, ((1 : I), q.2))) (by fun_prop)⟩ where
-  toFun p := F p.2.1 (p.1, p.2.2)
-  continuous_toFun := hF.comp (f := fun p : I × (Λ × X) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop)
-  map_zero_left q := by simp
-  map_one_left q := by simp
-
-/-- The values of the homotopy of a family of homotopies are those of the family. -/
-private theorem familyHomotopy_apply {f₀ f₁ : Λ → C(X, Y)} (F : ∀ l, (f₀ l).Homotopy (f₁ l))
-    (hF : Continuous fun p : Λ × (I × X) ↦ F p.1 p.2) (p : I × (Λ × X)) :
-    familyHomotopy F hF p = F p.2.1 (p.1, p.2.2) :=
-  rfl
-
 /-- **A family of concatenations of homotopies is continuous.** If two families of homotopies
 `F l : f₀ l ≃ f₁ l` and `G l : f₁ l ≃ f₂ l` are continuous in the parameter `l`, the time and the
 point, then so are their concatenations. -/
@@ -64,10 +44,13 @@ theorem Continuous.homotopy_trans {f₀ f₁ f₂ : Λ → C(X, Y)} {F : ∀ l, 
     {G : ∀ l, (f₁ l).Homotopy (f₂ l)} (hF : Continuous fun p : Λ × (I × X) ↦ F p.1 p.2)
     (hG : Continuous fun p : Λ × (I × X) ↦ G p.1 p.2) :
     Continuous fun p : Λ × (I × X) ↦ ((F p.1).trans (G p.1)) p.2 := by
-  -- The families are homotopies between maps `Λ × X → Y`, whose concatenation is continuous.
-  refine (((familyHomotopy F hF).trans (familyHomotopy G hG)).continuous.comp
-    (f := fun p : Λ × (I × X) ↦ (p.2.1, (p.1, p.2.2))) (by fun_prop)).congr fun p ↦ ?_
-  simp [familyHomotopy_apply, ContinuousMap.Homotopy.trans_apply]
+  -- The tracks of the points form families of paths parametrized by `Λ × X`.
+  have h := Path.trans_continuous_family (fun q : Λ × X ↦ (F q.1).evalAt q.2)
+    (hF.comp (f := fun w : (Λ × X) × I ↦ (w.1.1, (w.2, w.1.2))) (by fun_prop))
+    (fun q ↦ (G q.1).evalAt q.2)
+    (hG.comp (f := fun w : (Λ × X) × I ↦ (w.1.1, (w.2, w.1.2))) (by fun_prop))
+  refine (h.comp (f := fun p : Λ × (I × X) ↦ ((p.1, p.2.2), p.2.1)) (by fun_prop)).congr fun p ↦ ?_
+  exact congrArg (· p.2.1) (ContinuousMap.Homotopy.evalAt_trans (F p.1) (G p.1) p.2.2).symm
 
 namespace ContinuousMap.Homotopy
 

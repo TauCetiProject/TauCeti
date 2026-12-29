@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 import TauCeti.Geometry.Manifold.Morse.PseudoGradient.SublevelSaturated
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
+import TauCeti.Topology.Homotopy.Trans
 
 /-!
 # Perturbing a map between sublevels to a Morse–Smale map
@@ -129,10 +130,9 @@ theorem exists_homotopy_isMorseSmaleMap_mapsTo (hX₀ : IsAdaptedPseudoGradient 
   obtain ⟨φ, H, hφ, hMS, hH⟩ := exists_homotopy_isMorseSmaleMap hX₀ hX₁ hf₀ hf₁ g₁
     ((hX₁.contMDiff_flow_apply 1).comp hg) isClosed_closure.isCompact hWo hK
   refine ⟨φ, F.trans H, hφ, hMS, fun x hx ↦ by simpa using hH 1 x hx, fun s x hx ↦ ?_⟩
-  rw [ContinuousMap.Homotopy.trans_apply]
-  split_ifs with hs
-  · exact hX₁.flow_mem_of_mem hW₁ (hgW hx) (by linarith [s.property.1] : (0 : ℝ) ≤ 2 * s)
-  · exact hH _ x (subset_closure hx)
+  exact ContinuousMap.Homotopy.trans_apply_mem (S := fun x ↦ {y | x ∈ W₀ → y ∈ W₁})
+    (fun s _ hx ↦ hX₁.flow_mem_of_mem hW₁ (hgW hx) s.property.1)
+    (fun s x hx ↦ hH s x (subset_closure hx)) s x hx
 
 end Perturbation
 

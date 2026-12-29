@@ -359,13 +359,8 @@ theorem Homotopy.exists_contMDiff_homotopicWith [CompactSpace M] {f₀ f₁ : C(
     (isClosed_univ.prod (Finite.isClosed (by simp))) hV hcV hD
   refine ⟨g.comp .prodSwap, hg.comp (contMDiff_snd.prodMk contMDiff_fst), ?_⟩
   -- First the time of `H` is reparametrized, then `G` smooths the result.
-  let c' : C(unitInterval × unitInterval, unitInterval) := ⟨fun p ↦
-    ⟨(1 - p.1) * p.2 + p.1 * c p.2, by
-    constructor
-    · nlinarith [mul_nonneg (unitInterval.one_sub_nonneg p.1) (unitInterval.nonneg p.2),
-        mul_nonneg (unitInterval.nonneg p.1) (unitInterval.nonneg (c p.2))]
-    · nlinarith [mul_nonneg (unitInterval.one_sub_nonneg p.1) (unitInterval.one_sub_nonneg p.2),
-        mul_nonneg (unitInterval.nonneg p.1) (unitInterval.one_sub_nonneg (c p.2))]⟩, by fun_prop⟩
+  let c' : C(unitInterval × unitInterval, unitInterval) :=
+    ⟨fun p ↦ Icc.convexComb p.2 (c p.2) p.1, by fun_prop⟩
   let G₀ : H.toContinuousMap.HomotopyWith (f.comp (.comp .prodSwap
       ((ContinuousMap.subtypeVal unitInterval).prodMap (.id N))))
       fun f ↦ (∀ x, f (0, x) = f₀ x) ∧ (∀ x, f (1, x) = f₁ x) ∧ ∀ t, ∀ x ∈ K, f (t, x) ∈ U :=

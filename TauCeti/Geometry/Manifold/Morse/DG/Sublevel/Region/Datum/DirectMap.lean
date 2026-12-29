@@ -78,7 +78,9 @@ required to be compatible with orientations, and the direct map can depend on th
 only unit is `1`, direct data exist along every such `ψ`
 (`TauCeti.DGMorseRegionDatum.DirectDatum.exists_toMap_eq`).
 
-The direct maps of direct map data are independent of the choices, for the same `g` and `Hj`: see
+If `W₁` is open and no critical point of the Morse function of `D₁` lies on its frontier, the direct
+maps of two direct map data with the same `g` and `Hj` are chain homotopic, and so induce the same
+map in homology: see `TauCeti.DGMorseRegionDatum.DirectMapDatum.nonempty_homotopy_hom_app` and
 `TauCeti.DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_eq` in the file
 `TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Independence`. This file neither
 compares the two constructions nor proves that the direct maps of direct data are independent of the

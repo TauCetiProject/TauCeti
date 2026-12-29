@@ -44,12 +44,13 @@ by a homotopy `H` from `θ₀` to `θ ∘ φ`. A Moore path `γ` in `B` and a Mo
 starting at `φ γ.target` give the Moore path `(θ₀ ∘ γ) · (track of H at γ.target) · (θ ∘ δ)`
 (`TauCeti.MoorePath.mapTrack`). It is multiplicative in `γ` on the left and in `δ` on the right
 (`TauCeti.MoorePath.mapTrack_trans_left`, `TauCeti.MoorePath.mapTrack_trans_right`), and depends
-continuously on the paths and on `φ` and `H` (`Continuous.moorePath_mapTrack`).
+continuously on the paths and on `φ` and `H` (`Continuous.moorePath_mapTrack`). Splitting `γ`
+at `τ` is the case of the two pieces `γ|[0, τ]` and `γ|[τ, ∞)`, with `φ` the identity.
 
-Tracks and splitting are natural in the target: if the homotopy `H'` is `H` followed by a map `g`,
-the track of `H'` is the track of `H` mapped by `g`
-(`ContinuousMap.Homotopy.map_mooreTrack`), and so is the splitting along `H'`
-(`TauCeti.MoorePath.map_mapSplit`).
+Tracks, joining and splitting are natural in the target: if the homotopy `H'` is `H` followed by a
+map `g`, the track of `H'` is the track of `H` mapped by `g`
+(`ContinuousMap.Homotopy.map_mooreTrack`), and so are the join of two paths by a track of `H'`
+(`TauCeti.MoorePath.map_mapTrack`) and the splitting along `H'` (`TauCeti.MoorePath.map_mapSplit`).
 
 ## Main definitions
 
@@ -114,6 +115,12 @@ theorem source_mooreTrack : (H.mooreTrack b).source = θ₀ b := by
 theorem target_mooreTrack : (H.mooreTrack b).target = θ₁ b := by
   rw [mooreTrack_eq_toMoorePath, Path.target_toMoorePath]
 
+/-- Replacing the ends of a homotopy by equal maps does not change its tracks. -/
+@[simp]
+theorem mooreTrack_cast {θ₀' θ₁' : C(B, X)} (h₀ : θ₀ = θ₀') (h₁ : θ₁ = θ₁') :
+    (H.cast h₀ h₁).mooreTrack b = H.mooreTrack b :=
+  TauCeti.MoorePath.ext (by simp) fun t ↦ by simp
+
 /-- The **track loop** of a homotopy `H` from `θ₀` to `θ₁` at a point `b` which both maps send to
 `x`: the track `t ↦ H (t, b)`, as a Moore loop at `x` of length one. -/
 def mooreTrackLoop {b : B} {x : X} (h₀ : θ₀ b = x) (h₁ : θ₁ b = x) : TauCeti.MooreLoopSpace X x :=
@@ -157,87 +164,6 @@ end ContinuousMap.Homotopy
 namespace TauCeti
 
 namespace MoorePath
-
-/-- A Moore path `γ` mapped by `θ₀` up to the time `τ` and by `θ₁` from then on, joined at `γ τ`
-by the track of a homotopy `H` from `θ₀` to `θ₁`:
-`θ₀ ∘ γ|[0, τ]`, then `t ↦ H (t, γ τ)`, then `θ₁ ∘ γ|[τ, ∞)`. -/
-def mapSplit (H : θ₀.Homotopy θ₁) (γ : MoorePath B) (τ : ℝ≥0) : MoorePath X :=
-  ((γ.truncate τ).map θ₀).trans ((H.mooreTrack (γ τ)).trans ((γ.drop τ).map θ₁) (by simp))
-    (by simp)
-
-variable (H : θ₀.Homotopy θ₁)
-
-theorem mapSplit_def (γ : MoorePath B) (τ : ℝ≥0) :
-    γ.mapSplit H τ = ((γ.truncate τ).map θ₀).trans
-      ((H.mooreTrack (γ τ)).trans ((γ.drop τ).map θ₁) (by simp)) (by simp) :=
-  (rfl)
-
-@[simp]
-theorem source_mapSplit (γ : MoorePath B) (τ : ℝ≥0) : (γ.mapSplit H τ).source = θ₀ γ.source := by
-  simp [mapSplit]
-
-@[simp]
-theorem target_mapSplit (γ : MoorePath B) (τ : ℝ≥0) : (γ.mapSplit H τ).target = θ₁ γ.target := by
-  simp [mapSplit]
-
-/-- Splitting a Moore path adds the length one of the track to its length. -/
-@[simp]
-theorem length_mapSplit (γ : MoorePath B) (τ : ℝ≥0) : (γ.mapSplit H τ).length = γ.length + 1 := by
-  simp only [mapSplit, length_trans, length_map, length_truncate, length_drop,
-    ContinuousMap.Homotopy.length_mooreTrack]
-  rw [add_left_comm, add_comm (min τ γ.length), min_comm τ, tsub_add_min, add_comm]
-
-/-- Split at time `0`, a Moore path is the track at its source followed by its image under `θ₁`. -/
-@[simp]
-theorem mapSplit_zero (γ : MoorePath B) :
-    γ.mapSplit H 0 = (H.mooreTrack γ.source).trans (γ.map θ₁) (by simp) := by
-  simp [mapSplit, source_def]
-
-/-- Split at its length, a Moore path is its image under `θ₀` followed by the track at its
-target. -/
-@[simp]
-theorem mapSplit_length (γ : MoorePath B) :
-    γ.mapSplit H γ.length = (γ.map θ₀).trans (H.mooreTrack γ.target) (by simp) := by
-  simp [mapSplit, target_def]
-
-/-- Splitting a concatenation inside its second piece maps the first piece by `θ₀`. -/
-@[simp]
-theorem mapSplit_trans_length_add (α β : MoorePath B) (h : α.target = β.source) (u : ℝ≥0) :
-    (α.trans β h).mapSplit H (α.length + u) =
-      (α.map θ₀).trans (β.mapSplit H u) (by simp [h]) := by
-  simp only [mapSplit, truncate_trans_length_add, drop_trans_length_add, trans_apply_length_add,
-    map_trans]
-  exact trans_assoc ..
-
-/-- Splitting a concatenation inside its first piece maps the second piece by `θ₁`. -/
-theorem mapSplit_trans_of_le (α β : MoorePath B) (h : α.target = β.source) {τ : ℝ≥0}
-    (hτ : τ ≤ α.length) :
-    (α.trans β h).mapSplit H τ = (α.mapSplit H τ).trans (β.map θ₁) (by simp [h]) := by
-  simp only [mapSplit, truncate_trans_of_le _ _ _ hτ, drop_trans_of_le _ _ _ hτ,
-    trans_apply_of_le _ _ _ hτ, map_trans]
-  -- Reassociate `(θ₀ ∘ α|[0, τ]) · ((track · θ₁ ∘ α|[τ, ∞)) · θ₁ ∘ β)` on the right.
-  refine Eq.trans ?_ (trans_assoc _ _ _ _ (by simp [h])).symm
-  congr 1
-  exact (trans_assoc _ _ _ _ (by simp [h])).symm
-
-/-- **Splitting is natural in the target**: if the homotopy `H'` is `H` followed by `g`, splitting
-along `H'` is splitting along `H` and then mapping by `g`. -/
-theorem map_mapSplit {X' : Type*} [TopologicalSpace X'] (g : C(X, X')) {θ₀' θ₁' : C(B, X')}
-    {H' : θ₀'.Homotopy θ₁'} (hH : ∀ p, H' p = g (H p)) (γ : MoorePath B) (τ : ℝ≥0) :
-    (γ.mapSplit H τ).map g = γ.mapSplit H' τ := by
-  obtain rfl : g.comp θ₀ = θ₀' := ContinuousMap.ext fun b ↦ by simpa using (hH (0, b)).symm
-  obtain rfl : g.comp θ₁ = θ₁' := ContinuousMap.ext fun b ↦ by simpa using (hH (1, b)).symm
-  simp only [mapSplit_def, map_trans, map_map, H.map_mooreTrack _ g hH]
-
-/-- Splitting is continuous in the path and the time. -/
-@[fun_prop]
-theorem _root_.Continuous.moorePath_mapSplit {Y : Type*} [TopologicalSpace Y]
-    {f : Y → MoorePath B} {g : Y → ℝ≥0} (hf : Continuous f) (hg : Continuous g) :
-    Continuous fun y ↦ (f y).mapSplit H (g y) := by
-  simp only [mapSplit]
-  refine ((continuous_map θ₀).comp (hf.moorePath_truncate hg)).moorePath_trans
-    ((H.mooreTrack.continuous.comp (hf.moorePath_eval hg)).moorePath_trans
-      ((continuous_map θ₁).comp (hf.moorePath_drop hg)) _) _
 
 /-! ### Joining two Moore paths by a track -/
 
@@ -294,6 +220,15 @@ theorem mapTrack_trans_right (γ : MoorePath B) (δ ε : MoorePath B') (hδ : δ
   simp only [mapTrack, map_trans]
   exact (trans_assoc _ _ _ _ (by simp [hδ])).symm
 
+/-- **Joining by a track is natural in the target**: if the homotopy `H'` is `H` followed by `g`,
+joining along `H'` is joining along `H` and then mapping by `g`. -/
+theorem map_mapTrack {X' : Type*} [TopologicalSpace X'] (g : C(X, X')) {θ₀' : C(B, X')}
+    {H' : θ₀'.Homotopy ((g.comp θ).comp φ)} (hH : ∀ p, H' p = g (H p)) (γ : MoorePath B)
+    (δ : MoorePath B') (h : φ γ.target = δ.source) :
+    (γ.mapTrack H δ h).map g = γ.mapTrack H' δ h := by
+  obtain rfl : g.comp θ₀ = θ₀' := ContinuousMap.ext fun b ↦ by simpa using (hH (0, b)).symm
+  simp only [mapTrack_def, map_trans, map_map, H.map_mooreTrack _ g hH]
+
 /-- **Joining by a track is continuous**, in the two paths and in a parameter on which the map `φ`
 and the homotopy depend continuously. -/
 theorem _root_.Continuous.moorePath_mapTrack {Y Λ : Type*} [TopologicalSpace Y]
@@ -313,6 +248,83 @@ theorem _root_.Continuous.moorePath_mapTrack {Y Λ : Type*} [TopologicalSpace Y]
     ((continuous_map θ).comp hg) _
 
 end MapTrack
+
+/-! ### Switching maps at a time -/
+
+/-- A Moore path `γ` mapped by `θ₀` up to the time `τ` and by `θ₁` from then on, joined at `γ τ`
+by the track of a homotopy `H` from `θ₀` to `θ₁`:
+`θ₀ ∘ γ|[0, τ]`, then `t ↦ H (t, γ τ)`, then `θ₁ ∘ γ|[τ, ∞)`. It is `TauCeti.MoorePath.mapTrack`
+for the two pieces of `γ` and the identity of `B`. -/
+def mapSplit (H : θ₀.Homotopy θ₁) (γ : MoorePath B) (τ : ℝ≥0) : MoorePath X :=
+  (γ.truncate τ).mapTrack (φ := .id B) (H.cast rfl (ContinuousMap.comp_id θ₁).symm) (γ.drop τ)
+    (by simp)
+
+variable (H : θ₀.Homotopy θ₁)
+
+theorem mapSplit_def (γ : MoorePath B) (τ : ℝ≥0) :
+    γ.mapSplit H τ = (γ.truncate τ).mapTrack (φ := .id B)
+      (H.cast rfl (ContinuousMap.comp_id θ₁).symm) (γ.drop τ) (by simp) :=
+  (rfl)
+
+@[simp]
+theorem source_mapSplit (γ : MoorePath B) (τ : ℝ≥0) : (γ.mapSplit H τ).source = θ₀ γ.source := by
+  simp [mapSplit]
+
+@[simp]
+theorem target_mapSplit (γ : MoorePath B) (τ : ℝ≥0) : (γ.mapSplit H τ).target = θ₁ γ.target := by
+  simp [mapSplit]
+
+/-- Splitting a Moore path adds the length one of the track to its length. -/
+@[simp]
+theorem length_mapSplit (γ : MoorePath B) (τ : ℝ≥0) : (γ.mapSplit H τ).length = γ.length + 1 := by
+  rw [mapSplit, length_mapTrack, length_truncate, length_drop, add_right_comm, min_comm,
+    add_comm (min _ _), tsub_add_min]
+
+/-- Split at time `0`, a Moore path is the track at its source followed by its image under `θ₁`. -/
+@[simp]
+theorem mapSplit_zero (γ : MoorePath B) :
+    γ.mapSplit H 0 = (H.mooreTrack γ.source).trans (γ.map θ₁) (by simp) := by
+  simp [mapSplit, mapTrack, source_def]
+
+/-- Split at its length, a Moore path is its image under `θ₀` followed by the track at its
+target. -/
+@[simp]
+theorem mapSplit_length (γ : MoorePath B) :
+    γ.mapSplit H γ.length = (γ.map θ₀).trans (H.mooreTrack γ.target) (by simp) := by
+  simp [mapSplit, mapTrack, target_def]
+
+/-- Splitting a concatenation inside its second piece maps the first piece by `θ₀`. -/
+@[simp]
+theorem mapSplit_trans_length_add (α β : MoorePath B) (h : α.target = β.source) (u : ℝ≥0) :
+    (α.trans β h).mapSplit H (α.length + u) =
+      (α.map θ₀).trans (β.mapSplit H u) (by simp [h]) := by
+  simp only [mapSplit, truncate_trans_length_add, drop_trans_length_add]
+  exact mapTrack_trans_left ..
+
+/-- Splitting a concatenation inside its first piece maps the second piece by `θ₁`. -/
+theorem mapSplit_trans_of_le (α β : MoorePath B) (h : α.target = β.source) {τ : ℝ≥0}
+    (hτ : τ ≤ α.length) :
+    (α.trans β h).mapSplit H τ = (α.mapSplit H τ).trans (β.map θ₁) (by simp [h]) := by
+  simp only [mapSplit, truncate_trans_of_le _ _ _ hτ, drop_trans_of_le _ _ _ hτ]
+  exact mapTrack_trans_right ..
+
+/-- **Splitting is natural in the target**: if the homotopy `H'` is `H` followed by `g`, splitting
+along `H'` is splitting along `H` and then mapping by `g`. -/
+theorem map_mapSplit {X' : Type*} [TopologicalSpace X'] (g : C(X, X')) {θ₀' θ₁' : C(B, X')}
+    {H' : θ₀'.Homotopy θ₁'} (hH : ∀ p, H' p = g (H p)) (γ : MoorePath B) (τ : ℝ≥0) :
+    (γ.mapSplit H τ).map g = γ.mapSplit H' τ := by
+  obtain rfl : g.comp θ₀ = θ₀' := ContinuousMap.ext fun b ↦ by simpa using (hH (0, b)).symm
+  obtain rfl : g.comp θ₁ = θ₁' := ContinuousMap.ext fun b ↦ by simpa using (hH (1, b)).symm
+  exact map_mapTrack _ g (by simpa using hH) _ _ _
+
+/-- Splitting is continuous in the path and the time. -/
+@[fun_prop]
+theorem _root_.Continuous.moorePath_mapSplit {Y : Type*} [TopologicalSpace Y]
+    {f : Y → MoorePath B} {g : Y → ℝ≥0} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun y ↦ (f y).mapSplit H (g y) :=
+  Continuous.moorePath_mapTrack (l := fun _ ↦ ()) (φ := fun _ ↦ .id B)
+    (H := fun _ ↦ H.cast rfl (ContinuousMap.comp_id θ₁).symm) (H.continuous.comp continuous_snd)
+    continuous_const (hf.moorePath_truncate hg) (hf.moorePath_drop hg) _
 
 end MoorePath
 
