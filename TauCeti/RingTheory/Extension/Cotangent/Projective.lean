@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.Syntomic.Basic
 import Mathlib.RingTheory.RingHom.LocallyStandardSmooth
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
-import TauCeti.RingTheory.Extension.Generators
+import TauCeti.RingTheory.Extension.Smooth
 import TauCeti.RingTheory.Finiteness.Projective
 import TauCeti.RingTheory.Regular.Presentation
 import TauCeti.RingTheory.Smooth.Lifting

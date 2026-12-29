@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Extension.Cotangent.Dual
 public import TauCeti.RingTheory.Extension.Cotangent.Projective
-public import TauCeti.RingTheory.Extension.Generators
+public import TauCeti.RingTheory.Extension.Smooth
 import TauCeti.LinearAlgebra.Dual.Transpose
 
 /-!
@@ -248,9 +248,8 @@ private theorem toHom_map_selfHom (x : (Generators.self R S).toExtension.coeffH1
     (coeffH1Cotangent.changeScalars T x)
   rw [← hx, LinearEquiv.apply_symm_apply]
   -- By naturality in `N`, it is enough to treat the map `x ↦ 1 ⊗ x`.
-  have hh : (h.liftBaseChange T).restrictScalars S ∘ₗ TensorProduct.mk S T _ 1 = h := by
-    ext
-    simp
+  have hh : (h.liftBaseChange T).restrictScalars S ∘ₗ TensorProduct.mk S T _ 1 = h :=
+    (LinearMap.liftBaseChangeEquiv T).symm_apply_apply h
   conv_lhs => rw [← hh]
   rw [coeffH1CotangentEquivHom_symm_comp, coeffH1Cotangent.map_mapCoeff,
     coeffH1Cotangent.toHom_mapCoeff, LinearMap.restrictScalars_self,
@@ -301,9 +300,8 @@ theorem toBaseChange_self (x : Algebra.H1DualCotangentComplex R S) :
   let h := TensorProduct.mk S S (Algebra.H1DualCotangentComplex R S) 1
   have hP := coeffH1CotangentEquivHom_map_eq_comp_toBaseChange (.id P)
     ((P.coeffH1CotangentEquivHom S _).symm h)
-  have hh : h.liftBaseChange S = LinearMap.id := by
-    ext
-    simp [h]
+  have hh : h.liftBaseChange S = LinearMap.id :=
+    (LinearMap.liftBaseChangeEquiv S).apply_symm_apply LinearMap.id
   rw [coeffH1Cotangent.map_id, LinearMap.id_apply, LinearEquiv.apply_symm_apply, hh,
     LinearMap.id_comp] at hP
   exact (LinearMap.congr_fun hP x).symm
@@ -325,21 +323,13 @@ theorem toBaseChange_trans (U : Type*) [CommRing U] [Algebra R U] [Algebra S U] 
     rw [coeffH1Cotangent.map_comp_apply, coeffH1Cotangent.toHom_map_eq_comp_toBaseChange,
       coeffH1CotangentEquivHom_map_eq_comp_toBaseChange, hy] at hU
     simpa using (LinearMap.congr_fun hU x).symm
-  have h₁ : h.liftBaseChange U = LinearMap.id := by
+  have h₁ : h.liftBaseChange U = LinearMap.id :=
+    (LinearMap.liftBaseChangeEquiv U).apply_symm_apply LinearMap.id
+  have h₂ : (h.liftBaseChange T).liftBaseChange U =
+      (AlgebraTensorModule.cancelBaseChange S T U U _).toLinearMap := by
     ext
     simp [h]
-  have h₂ : h.liftBaseChange T =
-      (AlgebraTensorModule.cancelBaseChange S T U U _).toLinearMap.restrictScalars T ∘ₗ
-        TensorProduct.mk T U _ 1 := by
-    ext
-    simp [h]
-  have h₃ : (h.liftBaseChange T ∘ₗ toBaseChange R S T).liftBaseChange U =
-      (AlgebraTensorModule.cancelBaseChange S T U U _).toLinearMap ∘ₗ
-        (toBaseChange R S T).baseChange U := by
-    rw [h₂]
-    ext
-    simp
-  simpa [h₁, h₃] using hx
+  rwa [LinearMap.liftBaseChange_comp, h₁, h₂] at hx
 
 variable [Smooth S T]
 

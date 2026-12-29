@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Extension.Basic
-public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.RingHom.StandardSmooth
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import TauCeti.RingTheory.Smooth.Jacobian
@@ -243,18 +242,6 @@ theorem Etale.exists_tensorProduct_algEquiv_of_surjective
     IsStandardSmoothOfRelativeDimension.exists_tensorProduct_algEquiv_of_surjective 0 R R₀ B₀ hsurj
   exact ⟨A, inferInstance, inferInstance,
     Etale.iff_isStandardSmoothOfRelativeDimension_zero.mpr hA, he⟩
-
-/-- Let `f : P → E` be a homomorphism of presentations of `R`-algebras. If `E` is formally smooth
-over `P` and `P` is formally smooth over `R`, then `E` is formally smooth over `R`. -/
-theorem Extension.Hom.formallySmooth_ring {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
-    [Algebra R S] [Algebra R T] [Algebra S T] {P : Extension R S} {E : Extension R T}
-    [FormallySmooth R P.Ring] (f : P.Hom E) (hf : f.toRingHom.FormallySmooth) :
-    FormallySmooth R E.Ring := by
-  let := f.toRingHom.toAlgebra
-  have : IsScalarTower R P.Ring E.Ring :=
-    .of_algebraMap_eq fun r ↦ (f.toRingHom_algebraMap r).symm
-  have : FormallySmooth P.Ring E.Ring := hf
-  exact .comp R P.Ring E.Ring
 
 /-- **Lifting standard smooth algebras along presentations.** Let `P → S` be a presentation of an
 `R`-algebra with kernel `I`, and let `T` be a standard smooth `S`-algebra. Then `T` has a

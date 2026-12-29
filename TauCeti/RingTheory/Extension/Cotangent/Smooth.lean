@@ -7,7 +7,8 @@ module
 
 public import Mathlib.RingTheory.RingHom.Smooth
 public import Mathlib.RingTheory.Smooth.Basic
-public import TauCeti.RingTheory.Extension.Generators
+public import TauCeti.RingTheory.Extension.Smooth
+import TauCeti.RingTheory.Extension.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
@@ -76,11 +77,11 @@ theorem H1Cotangent.map_equivH1CotangentOfFormallySmooth_symm {P P' : Extension 
 /-- Let `f` be a homomorphism of presentations over `S → T` whose map of rings is formally smooth.
 Then `T ⊗[S] (S ⊗[P] Ω[P⁄R])` is a direct summand of `T ⊗[E] Ω[E⁄R]`. -/
 theorem CotangentSpace.exists_retraction_liftBaseChange {T : Type*} [CommRing T] [Algebra R T]
-    [Algebra S T] [IsScalarTower R S T]
-    {P : Extension.{w} R S} {E : Extension.{w'} R T} (f : P.Hom E)
+    [Algebra S T] {P : Extension.{w} R S} {E : Extension.{w'} R T} (f : P.Hom E)
     (hf : f.toRingHom.FormallySmooth) :
     ∃ ρ : E.CotangentSpace →ₗ[T] T ⊗[S] P.CotangentSpace,
       ρ ∘ₗ (CotangentSpace.map f).liftBaseChange T = LinearMap.id := by
+  have := f.isScalarTower
   let := f.toRingHom.toAlgebra
   have : IsScalarTower R P.Ring E.Ring :=
     .of_algebraMap_eq fun r ↦ (f.toRingHom_algebraMap r).symm

@@ -142,16 +142,26 @@ theorem equivOfFormallySmooth_symm :
 
 variable {P P'}
 
-/-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
-theorem equivOfFormallySmooth_apply (f : P'.Hom P) (x : P.H1DualCotangentComplex) :
-    equivOfFormallySmooth P P' x = H1DualCotangentComplex.map f x := by
+/-- The isomorphism `equivOfFormallySmooth` is compatible with the maps induced by homomorphisms
+from a third presentation. -/
+theorem equivOfFormallySmooth_map {Q : Extension.{w''} R S} (f : Q.Hom P) (g : Q.Hom P')
+    (x : P.H1DualCotangentComplex) :
+    H1DualCotangentComplex.map g (equivOfFormallySmooth P P' x) =
+      H1DualCotangentComplex.map f x := by
   obtain ⟨y, rfl⟩ := (map_toInfinitesimal_bijective P).surjective x
   rw [equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.ofBijective_symm_apply_apply]
-  -- The middle equivalence is by definition the map induced by `P'.homInfinitesimal P`.
-  change H1DualCotangentComplex.map P'.toInfinitesimal
-    (H1DualCotangentComplex.map (P'.homInfinitesimal P) y) = _
-  rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← map_comp, ← map_comp, map_eq]
+  -- The other two factors of `equivOfFormallySmooth` are by definition the maps induced by
+  -- homomorphisms of presentations.
+  change H1DualCotangentComplex.map g (H1DualCotangentComplex.map P'.toInfinitesimal
+    (H1DualCotangentComplex.map (P'.homInfinitesimal P) y)) = _
+  simp only [← LinearMap.comp_apply, ← map_comp]
+  rw [map_eq]
+
+/-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
+theorem equivOfFormallySmooth_apply (f : P'.Hom P) (x : P.H1DualCotangentComplex) :
+    equivOfFormallySmooth P P' x = H1DualCotangentComplex.map f x := by
+  simpa using equivOfFormallySmooth_map f (.id P') x
 
 end Map
 
