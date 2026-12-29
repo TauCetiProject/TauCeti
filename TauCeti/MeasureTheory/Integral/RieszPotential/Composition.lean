@@ -257,6 +257,14 @@ theorem lintegral_enorm_sub_rpow_mul_enorm_rpow {α β : ℝ} (hα : 0 < α) (h�
   congr 2
   exact (composition_const hα hβ hαn hβn).symm
 
+/-- The constant `A(n, α + β) / (A(n, α) A(n, β))` of the composition formula is positive for
+`α, β > 0` with `α + β < n`. -/
+theorem rieszPotentialConst_add_div_mul_pos {n : ℕ} {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
+    (hαβ : α + β < n) :
+    0 < rieszPotentialConst n (α + β) / (rieszPotentialConst n α * rieszPotentialConst n β) :=
+  div_pos (rieszPotentialConst_pos (add_pos hα hβ) hαβ)
+    (mul_pos (rieszPotentialConst_pos hα (by linarith)) (rieszPotentialConst_pos hβ (by linarith)))
+
 /-- **The composition formula for Riesz kernels** ([L, (1.1.3)], p. 45): for `α, β > 0` with
 `α + β < n` and every `x`,
 
@@ -275,8 +283,7 @@ theorem integral_rpow_mul_rpow {α β : ℝ} (hα : 0 < α) (hβ : 0 < β)
     rw [← hn]; exact_mod_cast (add_pos hα hβ).trans hαβ)
   set C : ℝ := rieszPotentialConst n (α + β) /
     (rieszPotentialConst n α * rieszPotentialConst n β) with hC
-  have hCpos : 0 < C := div_pos (rieszPotentialConst_pos (add_pos hα hβ) hαβ)
-    (mul_pos (rieszPotentialConst_pos hα (by linarith)) (rieszPotentialConst_pos hβ (by linarith)))
+  have hCpos : 0 < C := rieszPotentialConst_add_div_mul_pos hα hβ hαβ
   have hae : (fun y : E ↦ ENNReal.ofReal (‖x - y‖ ^ (α - n) * ‖y‖ ^ (β - n))) =ᵐ[volume]
       fun y ↦ ‖x - y‖ₑ ^ (α - n) * ‖y‖ₑ ^ (β - n) := by
     filter_upwards [Measure.ae_ne volume x, Measure.ae_ne volume 0] with y hyx hy0
