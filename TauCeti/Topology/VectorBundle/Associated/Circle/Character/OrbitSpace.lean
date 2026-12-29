@@ -295,7 +295,7 @@ normal Hausdorff space with finite stabilizers, finitely many up to conjugacy. T
 `c₁(M ×_{χᵏ} ℂ) / k ∈ H²(M / G; ℚ)`, the rational first Chern class of the orbifold line bundle
 `M ×_χ ℂ` over `M / G`. It does not depend on `k` (`TauCeti.eq_orbitRationalFirstChernClass_iff`).
 By convention it is `0` when no nonzero power of `χ` has local equivariant maps
-(`TauCeti.orbitRationalFirstChernClass_of_not_exists`). -/
+(`TauCeti.orbitRationalFirstChernClass_eq_zero_of_not_exists`). -/
 def orbitRationalFirstChernClass (χ : G →* Circle) :
     (TopCat.of (orbitRel.Quotient G M)).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ ℚ) 2 :=
@@ -309,7 +309,7 @@ variable {χ ψ : G →* Circle} {k : ℕ}
 
 /-- The rational first Chern class is zero, by convention, for a character no nonzero power of which
 has local equivariant maps. -/
-theorem orbitRationalFirstChernClass_of_not_exists
+theorem orbitRationalFirstChernClass_eq_zero_of_not_exists
     (h : ¬∃ k : ℕ, k ≠ 0 ∧ HasLocalEquivariantMaps M (χ ^ k)) :
     orbitRationalFirstChernClass M χ = 0 := by
   rw [orbitRationalFirstChernClass, dite_eq_right h]
@@ -388,8 +388,8 @@ theorem orbitRationalFirstChernClass_pow (χ : G →* Circle) (n : ℕ) :
     rw [eq_comm, eq_orbitRationalFirstChernClass_iff hk h', smul_comm,
       nsmul_orbitRationalFirstChernClass h, ← map_nsmul, ← orbitFirstChernClass_pow]
     exact congrArg _ (orbitFirstChernClass_congr _ (pow_right_comm χ k n))
-  · rw [orbitRationalFirstChernClass_of_not_exists H, smul_zero,
-      orbitRationalFirstChernClass_of_not_exists]
+  · rw [orbitRationalFirstChernClass_eq_zero_of_not_exists H, smul_zero,
+      orbitRationalFirstChernClass_eq_zero_of_not_exists]
     rintro ⟨k, hk, h⟩
     exact H ⟨n * k, mul_ne_zero hn hk, pow_mul χ n k ▸ h⟩
 
@@ -399,8 +399,8 @@ theorem orbitRationalFirstChernClass_inv (χ : G →* Circle) :
     orbitRationalFirstChernClass M χ⁻¹ = -orbitRationalFirstChernClass M χ := by
   by_cases H : ∃ k : ℕ, k ≠ 0 ∧ HasLocalEquivariantMaps M (χ ^ k)
   swap
-  · rw [orbitRationalFirstChernClass_of_not_exists H, neg_zero,
-      orbitRationalFirstChernClass_of_not_exists]
+  · rw [orbitRationalFirstChernClass_eq_zero_of_not_exists H, neg_zero,
+      orbitRationalFirstChernClass_eq_zero_of_not_exists]
     rintro ⟨k, hk, h⟩
     exact H ⟨k, hk, by simpa using h.inv⟩
   obtain ⟨k, hk, h⟩ := H
