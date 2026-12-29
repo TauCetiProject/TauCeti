@@ -320,7 +320,7 @@ open Finset
 variable [SeminormedAddCommGroup E] [Module ℝ E]
 
 /-- At a collision-free configuration, the Gibbs weight is the real exponential of the
-scaled real pair energy. -/
+scaled real Hamiltonian, including the pair interaction and external potential. -/
 theorem gasWeight_of_injective (s : ℝ) (V : E → ℝ) (β : ℝ) (N : ℕ)
     {x : Fin (N + 1) → E} (hx : Function.Injective x) :
     gasWeight s V β N x = ENNReal.ofReal (Real.exp
