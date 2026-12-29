@@ -17,8 +17,9 @@ vectors. Naturality allows one to compare proposed constructions over a polynomi
 first, where the uniformizer is regular.
 
 * `TwistedRamifiedWittVector.algEquivOfGhostMap` shows that the coordinate identification
-  for any competing natural algebra structure is itself an algebra equivalence. It suffices
-  to have one surjective specialization from a model with regular coefficient uniformizer.
+  is an algebra equivalence if `π` is regular on the source coefficient algebra `P`,
+  the source ghosts form an algebra map, and specialization is a surjective algebra map
+  acting coordinatewise.
 * `TwistedRamifiedWittVector.eq_ramifiedEquiv_of_naturality` characterizes the comparison
   with ordinary ramified Witt vectors by its ghosts and naturality.
 * `RamifiedWittVector.eq_twistedTeichmuller_of_naturality` similarly characterizes the
@@ -58,8 +59,9 @@ variable {P : Type*} [CommRing P] [Algebra O P] {B C : Type*}
 /-- Uniqueness of the natural twisted Witt algebra structure in given coordinates.
 
 Let `C` and `B` be proposed models over `P` and `A`, with coordinate maps `u` and `e`.
-If the ghosts over `P` form an algebra map and specialization acts coordinatewise,
-then `e` preserves the algebra operations, even when `π` is a zero divisor in `A`.
+Suppose `π` is regular on `P`, the ghosts of `u` form an algebra map, and specialization
+`p : C →ₐ[O] B` is surjective and acts coordinatewise via `f`. Then `e` preserves the algebra
+operations, even when `π` is a zero divisor in `A`.
 
 For a natural structure on sequences take `P = MvPolynomial A O` and evaluate each
 variable at its index. The resulting map on sequences is surjective by lifting each
@@ -114,16 +116,17 @@ theorem eq_ramifiedEquiv_of_naturality
     (hnat : ∀ f : MvPolynomial ℕ O →ₐ[O] A,
       c (map f (mk X)) = RamifiedWittVector.map f v) :
     c = ⇑ramifiedEquiv := by
-  have hv : v = ramifiedEquiv (mk X : TW (MvPolynomial ℕ O)) := by
-    apply RamifiedWittVector.ghostMap_injective
-      (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)
-    funext n
-    simp only [RamifiedWittVector.ghostMap_apply, hghost, ghostComponent_ramifiedEquiv]
+  simp only [RamifiedWittVector.ghostComponent_apply] at hghost
+  have hv := eq_ramifiedOfTwistedPoly (π := π) (Q := Q) (s := v.coeff) hghost
   funext x
   have hx : map (aeval x.coeff) (mk X : TW (MvPolynomial ℕ O)) = x := by
     ext n
     simp
-  simpa only [hv, ← ramifiedEquiv_map, hx] using hnat (aeval x.coeff)
+  have hc := hnat (aeval x.coeff)
+  rw [hx] at hc
+  rw [hc]
+  ext n
+  rw [RamifiedWittVector.coeff_map, hv, coeff_ramifiedEquiv]
 
 end TwistedRamifiedWittVector
 
