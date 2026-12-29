@@ -16,7 +16,7 @@ Let `B` be a Dedekind domain with fraction field `L` and `u` a height-one prime 
 valuation ring `O ⊆ L` and residue field `ℓ`. The ring `O` is the localization of `B` at `u`
 (`IsDedekindDomain.HeightOneSpectrum.isLocalization_valuationSubring`), so every element of `O` is
 a quotient `b / s` with `b, s ∈ B` and `s ∉ u`, and every residue is the quotient of two residues
-of elements of `B`. This file draws two consequences.
+of elements of `B`. In particular reduction identifies `ℓ` with `B ⧸ u`.
 
 A map on residues is determined by its values on `B`: if a ring endomorphism `τ` of `L` preserves
 `B` and satisfies `ψ (res (τ b)) = σ (ψ (res b))` for a ring map `ψ` from `ℓ` to a nontrivial
@@ -24,14 +24,17 @@ ring `Ω` and a ring endomorphism `σ` of `Ω`, then `τ` preserves `O` and sati
 identity on `O`. For an automorphism `τ` of `L` over the fraction field of a subring of `B`, this
 is how an automorphism of a geometric point of `B` becomes an action on residues.
 
-As `O` is the localization of `B` at `u`, reduction identifies `ℓ` with `B ⧸ u`.
-
 If `B` is integral over `A` and the residues of `A` are the images of a ring map `π : A → k`,
 then `ℓ` is algebraic over `k`. When `π` is surjective and `u` contains the image of its kernel,
 the residue map of `A` factors through `π`.
 
+The results on maps and on `A` take the algebra structure of `O` over `B` as a hypothesis, since
+there is no such instance in general. The inclusion of `B` in `L` gives one, as a definition.
+
 ## Main definitions
 
+* `IsDedekindDomain.HeightOneSpectrum.valuationSubringAlgebra`: the algebra structure of `O` over
+  `B` given by the inclusion of `B` in `L`.
 * `IsDedekindDomain.HeightOneSpectrum.quotientEquivResidueField`: the isomorphism of `B ⧸ u` with
   the residue field at `u`.
 
@@ -62,19 +65,30 @@ variable {B L : Type*} [CommRing B] [IsDedekindDomain B] [Field L] [Algebra B L]
 section Quotient
 
 /-- The algebra structure of the valuation ring at `u` over `B` that is given by the inclusion of
-`B` in `L`. It serves to define `quotientEquivResidueField`. -/
-private noncomputable local instance valuationSubringAlgebra :
-    Algebra B (u.valuation L).valuationSubring :=
+`B` in `L`. It is not an instance: the results on residues at `u` take any algebra structure that is
+compatible with `L`, and this one is
+(`IsDedekindDomain.HeightOneSpectrum.isScalarTower_valuationSubring`). -/
+@[implicit_reducible]
+noncomputable def valuationSubringAlgebra : Algebra B (u.valuation L).valuationSubring :=
   ((algebraMap B L).codRestrict (u.valuation L).valuationSubring u.valuation_le_one).toAlgebra
 
-private theorem algebraMap_valuationSubring (b : B) :
+attribute [local instance] valuationSubringAlgebra
+
+/-- The algebra map of `IsDedekindDomain.HeightOneSpectrum.valuationSubringAlgebra` sends `b` to its
+image in `L`, as an element of the valuation ring at `u`. -/
+@[simp]
+theorem algebraMap_valuationSubring (b : B) :
     algebraMap B (u.valuation L).valuationSubring b = ⟨algebraMap B L b, u.valuation_le_one b⟩ := by
   rw [RingHom.algebraMap_toAlgebra]
   exact Subtype.ext (RingHom.codRestrict_apply _ _ _ b)
 
-private local instance : IsScalarTower B (u.valuation L).valuationSubring L :=
+/-- The algebra structure `IsDedekindDomain.HeightOneSpectrum.valuationSubringAlgebra` is compatible
+with the inclusions of `B` and of the valuation ring at `u` in `L`. -/
+theorem isScalarTower_valuationSubring : IsScalarTower B (u.valuation L).valuationSubring L :=
   .of_algebraMap_eq fun b ↦ by
     rw [u.algebraMap_valuationSubring, ValuationSubring.algebraMap_apply]
+
+attribute [local instance] isScalarTower_valuationSubring
 
 variable (L) in
 /-- **The residue field at `u` is `B ⧸ u`**: the isomorphism of `B ⧸ u` with the residue field of
