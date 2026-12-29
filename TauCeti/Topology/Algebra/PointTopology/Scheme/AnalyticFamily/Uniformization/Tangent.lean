@@ -13,8 +13,8 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Group
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.TopologicalGroup
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.HolomorphicHom
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+import TauCeti.Geometry.Lie.Exponential.HolomorphicHom
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Immersion
 
 /-!

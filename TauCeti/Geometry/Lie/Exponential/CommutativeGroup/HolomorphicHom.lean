@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.ComplexTorus
 public import TauCeti.Geometry.Manifold.Algebra.Monoid
-import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-import TauCeti.Geometry.Lie.Functor
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Lie.Exponential.HolomorphicHom
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
 # Holomorphic homomorphisms of commutative complex Lie groups
@@ -19,7 +16,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 Let `G` and `G'` be complex Lie groups modelled on finite-dimensional complex spaces `E` and `E'`.
 A holomorphic homomorphism `γ : G → G'` satisfies `γ (exp v) = exp (dγ v)`, where `exp` is the
 exponential of the underlying real Lie group and `dγ : E → E'` is the complex derivative of `γ` at
-the identity.
+the identity (`ContMDiffMonoidMorphism.map_mulInvariantExp_complex`).
 
 If `G` and `G'` are commutative, `dγ` therefore takes the kernel of `exp : E → G` into the kernel of
 `exp : E' → G'`. When `G` is moreover preconnected, every `ℂ`-linear map with this property is the
@@ -36,10 +33,8 @@ first lattice into the second. This is the complex analogue of
 
 ## Main results
 
-* `ContMDiffMonoidMorphism.map_mulInvariantExp_complex`: a holomorphic homomorphism intertwines the
-  exponentials through its complex derivative at the identity.
-* `ContMDiffMonoidMorphism.eq_mfderiv_of_map_mulInvariantExp`: the derivative is the only
-  `ℂ`-linear map with this property.
+* `ContMDiffMonoidMorphism.mfderiv_mem_ker_mulInvariantExpAddMonoidHom`: the derivative of a
+  holomorphic homomorphism takes the kernel of the exponential into the kernel of the exponential.
 
 ## References
 
@@ -75,42 +70,6 @@ local instance {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedS
     [IsScalarTower ℝ ℂ F] [TopologicalSpace K] [ChartedSpace F K] [Group K]
     [LieGroup 𝓘(ℂ, F) ∞ K] : LieGroup 𝓘(ℝ, F) ∞ K :=
   LieGroup.restrictScalars_self ℝ (𝕜 := ℂ)
-
-/-- **A holomorphic homomorphism intertwines the exponentials through its complex derivative at the
-identity**: `γ (exp v) = exp (dγ v)`. -/
-theorem map_mulInvariantExp_complex (γ : ContMDiffMonoidMorphism 𝓘(ℂ, E) 𝓘(ℂ, E') ω G G') (v : E) :
-    γ (mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) (v : GroupLieAlgebra 𝓘(ℝ, E) G)) =
-      mulInvariantExp (I := 𝓘(ℝ, E')) (G := G')
-        (mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E') γ 1 v : GroupLieAlgebra 𝓘(ℝ, E') G') := by
-  have hγ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') ∞ γ.toMonoidHom := by
-    have h := (γ.contMDiff_toFun.of_le le_top : ContMDiff _ _ ∞ _).restrictScalars ℝ
-    rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at h
-  -- The real derivative of `γ` at the identity is its complex derivative.
-  exact (γ.toMonoidHom.map_mulInvariantExp hγ v).trans <|
-    congrArg (mulInvariantExp (I := 𝓘(ℝ, E')) (G := G')) <|
-      (γ.toMonoidHom.groupLieAlgebraMap_apply 𝓘(ℝ, E) v).trans <|
-        ((γ.contMDiff_toFun 1).mdifferentiableAt
-          (by simp)).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v
-
-/-- The derivative at the identity of a holomorphic homomorphism `γ` is the only `ℂ`-linear map `F`
-with `exp (F v) = γ (exp v)`. -/
-theorem eq_mfderiv_of_map_mulInvariantExp (γ : ContMDiffMonoidMorphism 𝓘(ℂ, E) 𝓘(ℂ, E') ω G G')
-    {F : E →ₗ[ℂ] E'}
-    (hF : ∀ v : E, mulInvariantExp (I := 𝓘(ℝ, E')) (G := G') (F v : GroupLieAlgebra 𝓘(ℝ, E') G') =
-      γ (mulInvariantExp (I := 𝓘(ℝ, E)) (G := G) (v : GroupLieAlgebra 𝓘(ℝ, E) G))) (v : E) :
-    F v = mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E') γ 1 v := by
-  have : FiniteDimensional ℂ E := .of_restrictScalars_finite ℝ ℂ E
-  -- A linear map `L` is the derivative at `0` of `exp ∘ L`, read in the chart at the identity.
-  have key (L : E →L[ℂ] E') : HasFDerivAt (fun w : E ↦ extChartAt 𝓘(ℂ, E') (1 : G')
-      (mulInvariantExp (I := 𝓘(ℝ, E')) (L w : GroupLieAlgebra 𝓘(ℝ, E') G'))) L 0 := by
-    have h := hasFDerivAt_extChartAt_mulInvariantExp_zero_complex (E := E') (G := G')
-    rw [← map_zero L] at h
-    exact (h.comp 0 L.hasFDerivAt).congr_fderiv (ContinuousLinearMap.id_comp L)
-  -- The tangent spaces at the identity are by definition the model spaces.
-  let D : E →L[ℂ] E' := mfderiv 𝓘(ℂ, E) 𝓘(ℂ, E') γ 1
-  exact DFunLike.congr_fun ((key F.toContinuousLinearMap).unique <|
-    (key D).congr_of_eventuallyEq <| .of_forall fun w ↦ congrArg (extChartAt 𝓘(ℂ, E') (1 : G'))
-      ((hF w).trans (γ.map_mulInvariantExp_complex w))) v
 
 variable [IsMulCommutative G] [IsMulCommutative G']
 
