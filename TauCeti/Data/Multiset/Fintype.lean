@@ -15,7 +15,8 @@ together with an occurrence index below its multiplicity. When `m` has no duplic
 occurs once, so an element is determined by its value: this file records that the coercion to
 the ambient type is injective exactly when `m` has no duplicates
 (`Multiset.nodup_iff_injective_coe`). It also records that the occurrence index of an element is
-below the multiplicity of its value.
+below the multiplicity of its value. Filtering the type by a predicate on values counts each
+matching occurrence once (`Multiset.card_filter_univ_coe`).
 
 The file also records that reindexing a family along a bijection preserves the multiset of its
 values (`Multiset.map_univ_val_eq_of_equiv`, and `Multiset.coe_ofFn_comp_perm` for a permutation of
@@ -53,6 +54,14 @@ theorem exists_fin_univ_val_map_eq {α : Type*} {s : Multiset α} {n : ℕ} (hs 
   exact ⟨fun j ↦ l[j.val], by rw [Fin.univ_val_map, List.ofFn_getElem]⟩
 
 variable {α : Type*} [DecidableEq α] {m : Multiset α}
+
+/-- Filtering the finite type of occurrences by a predicate on values counts the elements
+of the filtered multiset with multiplicity. -/
+theorem card_filter_univ_coe (s : Multiset α) (p : α → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun x : s ↦ p (x : α)).card = (s.filter p).card := by
+  conv_rhs => rw [← map_univ_coe s, filter_map, card_map]
+  rw [Finset.card_def, Finset.filter_val]
+  rfl
 
 /-- The occurrence index `j` of an element `⟨a, j⟩` of a multiset is below the multiplicity of
 `a`. -/
