@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FloorStep
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -35,6 +37,8 @@ the truncated mean, in renewal theory and for domains of attraction of stable la
   `TauCeti.IsRegularlyVarying.integral_of_neg_one_lt`, `TauCeti.IsRegularlyVarying.integral`:
   the integral `x ↦ ∫ t in c..x, U t` is regularly varying with index `ρ + 1` when it is
   eventually positive, when `ρ > -1`, and when `ρ ≥ -1` and `U ≥ 0` on `(c, ∞)`.
+* `TauCeti.IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil`: Karamata's theorem for a
+  regularly varying sequence, `n * a n / (a 1 + ⋯ + a n) → ρ + 1` for `ρ ≥ -1`.
 
 ## Implementation notes
 
@@ -359,5 +363,39 @@ theorem IsRegularlyVarying.integral (h : IsRegularlyVarying ρ U) (hU : Measurab
     intervalIntegral_pos_of_pos_on (hii hy (hy.trans hx.le))
       (fun t ht ↦ hx₀ t ((le_max_left _ _).trans ht.1.le)) hx
   linarith
+
+/-! ### Karamata's theorem for sequences -/
+
+/-- The sum of the terms `a 1, …, a n` is the integral over `(0, n]` of the extension
+`x ↦ a ⌈x⌉₊`. -/
+private theorem integral_natCeil_eq_sum_Icc (a : ℕ → ℝ) (n : ℕ) :
+    ∫ t in (0 : ℝ)..n, a ⌈t⌉₊ = ∑ k ∈ Finset.Icc 1 n, a k := by
+  have hfloor := intervalIntegral_floor_div (fun k ↦ a (k + 1)) 1 n
+  simp only [mul_one, div_one, one_smul] at hfloor
+  rw [← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  simp only [Nat.add_comm 1]
+  rw [← hfloor]
+  -- Off the countable set of natural numbers, `⌈t⌉₊ = ⌊t⌋₊ + 1` for `t > 0`.
+  refine integral_congr_ae ?_
+  filter_upwards [(countable_range (Nat.cast : ℕ → ℝ)).ae_notMem volume] with t ht hmem
+  rw [uIoc_of_le n.cast_nonneg] at hmem
+  congr 1
+  refine le_antisymm (Nat.ceil_le_floor_add_one t) (Nat.succ_le_of_lt (Nat.lt_ceil.2 ?_))
+  exact (Nat.floor_le hmem.1.le).lt_of_ne fun h ↦ ht ⟨_, h⟩
+
+/-- **Karamata's theorem for sequences.** If `a` is regularly varying with index `ρ ≥ -1`, then
+`n * a n / ∑ k ∈ Finset.Icc 1 n, a k → ρ + 1`. -/
+theorem IsRegularlyVarying.tendsto_natCast_mul_div_sum_Icc_of_natCeil {a : ℕ → ℝ}
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) (hρ : -1 ≤ ρ) :
+    Tendsto (fun n : ℕ ↦ n * a n / ∑ k ∈ Finset.Icc 1 n, a k) atTop (𝓝 (ρ + 1)) := by
+  have hint (x : ℝ) : IntegrableOn (fun t ↦ a ⌈t⌉₊) (Ioc 0 x) := by
+    refine Measure.integrableOn_of_bounded (M := ∑ k ∈ Finset.range (⌈x⌉₊ + 1), |a k|)
+      measure_Ioc_lt_top.ne (measurable_from_nat.comp Nat.measurable_ceil).aestronglyMeasurable
+      ((ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun t ht ↦ ?_))
+    exact Finset.single_le_sum (f := fun k ↦ |a k|) (fun _ _ ↦ abs_nonneg _)
+      (Finset.mem_range.2 (Nat.lt_succ_of_le (Nat.ceil_mono ht.2)))
+  refine ((h.tendsto_mul_div_integral (measurable_from_nat.comp Nat.measurable_ceil) hint hρ).comp
+    tendsto_natCast_atTop_atTop).congr fun n ↦ ?_
+  simp only [Function.comp_apply, Nat.ceil_natCast, integral_natCeil_eq_sum_Icc]
 
 end TauCeti
