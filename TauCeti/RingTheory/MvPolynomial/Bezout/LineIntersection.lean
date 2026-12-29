@@ -196,11 +196,8 @@ theorem card_lines_le_totalDegree_of_not_subset_zeroLocus [Infinite K]
     simp [F, AffineMap.eval_compMvPolynomial]
   have hF : F ≠ 0 := fun hF ↦ hfx₀ (by simpa [zeroLocus_span, hF] using (hFf ⟨x₀, hx₀⟩).symm)
   -- A line of `s` is the image of its preimage in `s`.
-  have hmap (ℓ) (hℓ : ℓ ≤ s) : (ℓ.comap s.subtype).map s.subtype = ℓ := by
-    ext x
-    refine ⟨?_, fun hx ↦ ⟨⟨x, hℓ hx⟩, hx, rfl⟩⟩
-    rintro ⟨y, hy, rfl⟩
-    exact hy
+  have hmap (ℓ) (hℓ : ℓ ≤ s) : (ℓ.comap s.subtype).map s.subtype = ℓ :=
+    SetLike.coe_injective (image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hℓ hx⟩, rfl⟩)
   calc #S = #(S.image fun ℓ ↦ ℓ.comap s.subtype) := by
         refine (Finset.card_image_of_injOn fun ℓ hℓ ℓ' hℓ' h ↦ ?_).symm
         rw [← hmap ℓ (hSs ℓ hℓ), ← hmap ℓ' (hSs ℓ' hℓ')]
