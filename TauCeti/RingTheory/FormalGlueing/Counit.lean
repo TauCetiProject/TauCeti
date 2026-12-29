@@ -182,19 +182,23 @@ end Chart
 
 section Counit
 
-/-- The identification `αₖ` carries the base change to `S` of the projection `H⁰(D) → M'` to the
-base change to `S` of the projection `H⁰(D) → Mₖ`: for `x ∈ S ⊗[R] H⁰(D)` with image `x'` in `M'`,
-`αₖ(x' ⊗ 1) = (S ⊗ prₖ)(x)`. -/
-theorem formalIso_liftBaseChange_fst_tmul_one (D : FormalGlueData.{v₁, v₂} R S f) (k : ι)
-    (x : S ⊗[R] D.sections) :
-    D.formalIso k ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S x ⊗ₜ 1) =
-      (D.sectionsChart k).lTensor S x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, add_tmul, hx, hy]
-  | tmul s p =>
-    have h := congr(s • $((mem_sections.mp p.property).1 k))
-    rw [← (D.formalIso k).map_smul, smul_tmul', smul_tmul', smul_eq_mul, mul_one] at h
-    simpa using h
+/-- The component `S ⊗[R] H⁰(D) → M'` over `S` of the comparison, followed by the localization
+`M' → S ⊗[R] Mₖ` of `M'` away from `fₖ` given by `αₖ`, is the base change to `S` of the projection
+`H⁰(D) → Mₖ`. -/
+theorem localization_comp_liftBaseChange_fst (D : FormalGlueData.{v₁, v₂} R S f) (k : ι) :
+    ((TensorProduct.comm R _ _ ≪≫ₗ (D.formalIso k).restrictScalars R).toLinearMap ∘ₗ
+        TensorProduct.mk R (Localization.Away (f k)) D.formal 1) ∘ₗ
+      ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S).restrictScalars R =
+    (D.sectionsChart k).lTensor S :=
+  LinearMap.ext fun x ↦ by
+    simpa [sectionsChart] using D.formalIso_liftBaseChange_fst_tmul_one LinearMap.id k x
+
+/-- For a finite family `f`, the base change `R[1/fₖ] ⊗[R] H⁰(D) → Mₖ` of the projection
+`H⁰(D) → Mₖ` is bijective. -/
+theorem bijective_liftBaseChange_sectionsChart [Finite ι] (D : FormalGlueData.{v₁, v₂} R S f)
+    (k : ι) : Function.Bijective ((D.sectionsChart k).liftBaseChange (Localization.Away (f k))) :=
+  ((isLocalizedModule_iff_isBaseChange (.powers (f k)) (Localization.Away (f k))
+    (D.sectionsChart k)).mp inferInstance).liftBaseChange_bijective
 
 /-- The `k`-th chart component `R[1/fₖ] ⊗[R] H⁰(D) → Mₖ` of the counit `Can(H⁰(D)) ⟶ D` is the
 base change of the projection `H⁰(D) → Mₖ`. -/
@@ -213,8 +217,7 @@ theorem bijective_canAdjunction_counit_app_chart [Finite ι]
     (D : FormalGlueData.{max u₁ u₂ v w, max u₁ u₂ v w} R S f) (k : ι) :
     Function.Bijective (((canAdjunction.{v} R S f).counit.app D).chart k) := by
   rw [canAdjunction_counit_app_chart]
-  exact ((isLocalizedModule_iff_isBaseChange (.powers (f k)) (Localization.Away (f k))
-    (D.sectionsChart k)).mp inferInstance).liftBaseChange_bijective
+  exact D.bijective_liftBaseChange_sectionsChart k
 
 /-- For a finite family `f`, the counit `Can(H⁰(D)) ⟶ D` is an isomorphism if and only if its
 component `S ⊗[R] H⁰(D) → M'` over `S` is bijective. -/
@@ -256,16 +259,11 @@ theorem bijective_canAdjunction_counit_app_formal_of_span_eq_top [Finite ι]
   rw [canAdjunction_counit_app, homOfSections_formal, LinearMap.comp_id]
   -- Check bijectivity after inverting each `fᵢ`, where both sides become `S ⊗[R] Mᵢ`: the target
   -- through `αᵢ`, the source through the projection `H⁰(D) → Mᵢ`.
-  let e (k : ι) : Localization.Away (f k) ⊗[R] D.formal ≃ₗ[R] S ⊗[R] D.chart k :=
-    TensorProduct.comm R _ _ ≪≫ₗ (D.formalIso k).restrictScalars R
-  have hcomp (k : ι) :
-      ((e k).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f k)) D.formal 1) ∘ₗ
-        ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S).restrictScalars R =
-      (D.sectionsChart k).lTensor S :=
-    LinearMap.ext fun x ↦ by simpa [e] using D.formalIso_liftBaseChange_fst_tmul_one k x
   exact IsLocalizedModule.bijective_of_comp_eq_of_span_eq_top hf
     (fun k ↦ (D.sectionsChart k).lTensor S)
-    (fun k ↦ (e k).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f k)) D.formal 1) _ hcomp
+    (fun k ↦ (TensorProduct.comm R _ _ ≪≫ₗ (D.formalIso k).restrictScalars R).toLinearMap ∘ₗ
+      TensorProduct.mk R (Localization.Away (f k)) D.formal 1) _
+    D.localization_comp_liftBaseChange_fst
 
 include hf in
 /-- If the `fᵢ` generate the unit ideal, the unit `M → H⁰(Can M)` of `Can ⊣ H⁰` is an

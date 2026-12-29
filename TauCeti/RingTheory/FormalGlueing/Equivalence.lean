@@ -11,8 +11,10 @@ import Mathlib.Algebra.Module.Shrink
 import Mathlib.Basic.Countable.Small
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
+import TauCeti.Algebra.Module.LocalizedModule.ChangeSource
 import TauCeti.Algebra.Module.LocalizedModule.Map
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.RingTheory.FormalGlueing.Injectivity
 import TauCeti.RingTheory.FormalGlueing.Modules
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -35,10 +37,10 @@ glueing datum `D`, with module `M'` over `S` and module of compatible families `
 (`TauCeti.FormalGlueData.bijective_canAdjunction_counit_app_chart`). Its component
 `S ⊗[R] H⁰(D) → M'` over `S` becomes bijective after inverting each `fₖ`, so its kernel and
 cokernel are `I`-power torsion. The kernel vanishes, as `H⁰(D)` and `M'` have the same `I`-power
-torsion. The extension of `H⁰(D)` by the cokernel descends along `R → S`
-(`LinearMap.exists_extension_of_injective_liftBaseChange`) to an `R`-module `E` with
-`S ⊗[R] E = M'`, whose elements give compatible families; so `E = H⁰(D)` and the cokernel
-vanishes.
+torsion. So `M'` is an extension of `S ⊗[R] H⁰(D)` by the cokernel, and this extension descends
+along `R → S` (`LinearMap.exists_extension_of_injective_liftBaseChange`) to an extension `E` of
+`H⁰(D)` with `S ⊗[R] E = M'`. The elements of `E` give compatible families, so `E = H⁰(D)` and the
+cokernel vanishes.
 
 The descent of extensions takes all modules in the universe of `R` and `S`, so the surjectivity
 of the comparison, and with it the equivalence, are proved for glueing data whose modules live in
@@ -52,9 +54,8 @@ that universe.
   universe of `R` and `S`, the comparison `S ⊗[R] H⁰(D) → M'` is bijective.
 * `TauCeti.FormalGlueData.essSurj_can`: every glueing datum is isomorphic to `Can` of a module.
 * `TauCeti.FormalGlueData.isEquivalence_can`: `Can` is an equivalence.
-* `TauCeti.FormalGlueData.isIso_canAdjunction_counit`: when the index type of `f` also lives in the
-  universe of `R` and `S`, the counit `Can(H⁰(D)) ⟶ D` of `Can ⊣ H⁰` is an isomorphism, so `Can`
-  and `H⁰` are quasi-inverse equivalences.
+* `TauCeti.FormalGlueData.isIso_canAdjunction_counit`: the counit `Can(H⁰(D)) ⟶ D` of `Can ⊣ H⁰`
+  is an isomorphism, so `Can` and `H⁰` are quasi-inverse equivalences.
 
 ## References
 
@@ -77,37 +78,16 @@ section Comparison
 variable {R : Type u₁} {S : Type u₂} [CommRing R] [CommRing S] [Algebra R S] {ι : Type w}
   {f : ι → R} (D : FormalGlueData.{v₁, v₂} R S f) (k : ι)
 
-/-- The component `S ⊗[R] H⁰(D) → M'` over `S` of the comparison followed by the localization of
-`M'` away from `fₖ` is the localization of `S ⊗[R] H⁰(D)` away from `fₖ`. -/
-private theorem localization_comp_liftBaseChange_fst :
+/-- The comparison `S ⊗[R] H⁰(D) → M'` becomes bijective after inverting `fₖ`, as both sides become
+`S ⊗[R] Mₖ`. -/
+private theorem bijective_localizedMap_liftBaseChange_fst [Finite ι] :
+    Function.Bijective (LocalizedModule.map (.powers (f k))
+      (((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S).restrictScalars R)) := by
+  refine (IsLocalizedModule.comp_iff_bijective_localizedMap (.powers (f k)) _
     ((TensorProduct.comm R _ _ ≪≫ₗ (D.formalIso k).restrictScalars R).toLinearMap ∘ₗ
-        TensorProduct.mk R (Localization.Away (f k)) D.formal 1) ∘ₗ
-      ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S).restrictScalars R =
-    (D.sectionsChart k).lTensor S :=
-  LinearMap.ext fun x ↦ by simpa using D.formalIso_liftBaseChange_fst_tmul_one k x
-
-/-- An element of the kernel of `S ⊗[R] H⁰(D) → M'` is killed by a power of each `fₖ`. -/
-private theorem exists_pow_smul_eq_zero_of_liftBaseChange_fst_eq_zero [Finite ι]
-    {x : S ⊗[R] D.sections}
-    (hx : (LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S x = 0) :
-    ∃ n : ℕ, f k ^ n • x = 0 := by
-  have h := congr($(localization_comp_liftBaseChange_fst D k) x)
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hx, map_zero] at h
-  obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsLocalizedModule.exists_of_eq (S := .powers (f k))
-    (f := (D.sectionsChart k).lTensor S) (h.symm.trans (map_zero _).symm)
-  exact ⟨n, by simpa [Submonoid.smul_def] using hn⟩
-
-/-- Every element of `M'`, multiplied by a power of each `fₖ`, lies in the image of
-`S ⊗[R] H⁰(D) → M'`. -/
-private theorem exists_pow_smul_mem_range_liftBaseChange_fst [Finite ι] (y : D.formal) :
-    ∃ n : ℕ, f k ^ n • y ∈
-      LinearMap.range ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S) := by
-  obtain ⟨⟨_, n, rfl⟩, x, hx⟩ := IsLocalizedModule.exists_smul_mem_range_of_map_surjective
-    (.powers (f k)) _ _ (by
-      rw [IsLocalizedModule.map_eq_id_of_comp_eq _ _ _
-        (localization_comp_liftBaseChange_fst D k)]
-      exact Function.surjective_id) y
-  exact ⟨n, x, hx⟩
+      TensorProduct.mk R (Localization.Away (f k)) D.formal 1)).mp ?_
+  rw [localization_comp_liftBaseChange_fst]
+  infer_instance
 
 variable [Finite ι] [Module.Flat R S]
   (hI : Function.Bijective (Ideal.quotientMap ((Ideal.span (Set.range f)).map (algebraMap R S))
@@ -132,13 +112,9 @@ theorem injective_liftBaseChange_fst_sections :
     have hreg : IsSMulRegular (D.chart k) (f k) :=
       (bijective_smul_of_localizationAwayModule (r := f k) (Localization.Away (f k))).injective
     exact IsSMulRegular.right_eq_zero_of_smul (hreg.pow n) (by simpa using congr(($hn).val.2 k))
-  · -- The kernel is killed by powers of `g = fₖ`, so it vanishes after inverting `g`.
-    obtain ⟨k, rfl⟩ : g ∈ Set.range f := by simpa [G] using hg
-    rw [LinearMap.localizedMap_injective_iff_subsingleton_localized_ker,
-      LocalizedModule.subsingleton_iff]
-    rintro ⟨x, hx⟩
-    obtain ⟨n, hn⟩ := exists_pow_smul_eq_zero_of_liftBaseChange_fst_eq_zero D k hx
-    exact ⟨algebraMap R S (f k) ^ n, ⟨n, rfl⟩, Subtype.ext (by simpa [← map_pow] using hn)⟩
+  · obtain ⟨k, rfl⟩ : g ∈ Set.range f := by simpa [G] using hg
+    rw [← Algebra.algebraMapSubmonoid_powers, LocalizedModule.map_algebraMapSubmonoid_injective_iff]
+    exact (bijective_localizedMap_liftBaseChange_fst D k).1
 
 end Comparison
 
@@ -149,117 +125,53 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] {ι : Type w} {f
   (hI : Function.Bijective (Ideal.quotientMap ((Ideal.span (Set.range f)).map (algebraMap R S))
     (algebraMap R S) Ideal.le_comap_map))
 
-/-- A linear map into a module on which `r` is regular vanishes at `e` if it vanishes on the image
-of `i` and a power of `r` carries `e` into that image. -/
-private theorem apply_eq_zero_of_comp_eq_zero {K E X : Type*} [AddCommGroup K] [Module R K]
-    [AddCommGroup E] [Module R E] [AddCommGroup X] [Module R X] {i : K →ₗ[R] E} {L : E →ₗ[R] X}
-    (hL : L ∘ₗ i = 0) {r : R} (hr : IsSMulRegular X r) {e : E}
-    (he : ∃ n : ℕ, r ^ n • e ∈ LinearMap.range i) : L e = 0 := by
-  obtain ⟨n, x, hx⟩ := he
-  refine IsSMulRegular.right_eq_zero_of_smul (hr.pow n) ?_
-  rw [← map_smul, ← hx]
-  exact congr($hL x)
-
-/-- If `i` is injective and a power of `r` carries every element of `E` into its image, then `i`
-becomes bijective after inverting `r`. -/
-private theorem bijective_localizedMap_of_exists_pow_smul_mem_range {K E : Type*} [AddCommGroup K]
-    [Module R K] [AddCommGroup E] [Module R E] {i : K →ₗ[R] E} (hi : Function.Injective i) {r : R}
-    (htors : ∀ e, ∃ n : ℕ, r ^ n • e ∈ LinearMap.range i) :
-    Function.Bijective (LocalizedModule.map (.powers r) i) := by
-  refine ⟨LocalizedModule.map_injective _ _ hi,
-    (i.localizedMap_surjective_iff_subsingleton_localized_coker _).mpr
-      (LocalizedModule.subsingleton_iff.mpr fun q ↦ ?_)⟩
-  induction q using Submodule.Quotient.induction_on with
-  | H e =>
-    obtain ⟨n, hn⟩ := htors e
-    exact ⟨r ^ n, ⟨n, rfl⟩, by rwa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]⟩
-
 variable {D : FormalGlueData.{u, u} R S f} {E : Type u} [AddCommGroup E] [Module R E]
   {i : D.sections →ₗ[R] E} {φ : E →ₗ[R] D.formal}
 
-/-- An extension `E` of `H⁰(D)` by `I`-power torsion has localizations away from the `fₖ` given by
-the charts: this is the `R`-linear map `E → Mₖ` extending the projection `H⁰(D) → Mₖ`. -/
-private def extensionChart (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i) (k : ι) : E →ₗ[R] D.chart k :=
-  (IsLocalizedModule.iso (.powers (f k)) (D.sectionsChart k)).toLinearMap ∘ₗ
-    ((LinearEquiv.ofBijective _ (bijective_localizedMap_of_exists_pow_smul_mem_range hi
-      (htors · k))).symm.restrictScalars R).toLinearMap ∘ₗ
-    LocalizedModule.mkLinearMap (.powers (f k)) E
-
-private theorem extensionChart_eq (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i) (k : ι) (e : E) :
-    extensionChart hi htors k e = IsLocalizedModule.iso (.powers (f k)) (D.sectionsChart k)
-      ((LinearEquiv.ofBijective _ (bijective_localizedMap_of_exists_pow_smul_mem_range hi
-        (htors · k))).symm (LocalizedModule.mk e 1)) := (rfl)
-
-private theorem extensionChart_apply (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i) (k : ι) (p : D.sections) :
-    extensionChart hi htors k (i p) = p.val.2 k := by
-  rw [extensionChart_eq, ← LocalizedModule.map_mk, LinearEquiv.ofBijective_symm_apply_apply,
-    IsLocalizedModule.iso_mk_one, sectionsChart_apply]
-
-/-- The image in `M'` and the images in the charts of an element of the extension `E` form a
-compatible family. -/
-private theorem mem_sections_extension (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i)
+/-- Let `E` contain `H⁰(D)` with `E → M'` extending the projection `H⁰(D) → M'`, and let maps
+`E → Mₖ` extend the projections `H⁰(D) → Mₖ`. If `H⁰(D) → E` becomes bijective after inverting each
+`fₖ`, the images of an element of `E` form a compatible family. -/
+private theorem mem_sections_extension
+    (hb : ∀ k, Function.Bijective (LocalizedModule.map (.powers (f k)) i))
+    {L : ∀ k, E →ₗ[R] D.chart k} (hL : ∀ k, L k ∘ₗ i = D.sectionsChart k)
     (hφi : φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype) (e : E) :
-    (φ e, fun k ↦ extensionChart hi htors k e) ∈ D.sections := by
-  -- Each condition is the vanishing of a linear map into a module on which some `fₖ` is regular,
-  -- and it holds on the image of `H⁰(D)`, which a power of `fₖ` carries `e` into.
-  refine mem_sections.mpr ⟨fun k ↦ sub_eq_zero.mp ?_, fun k l ↦ sub_eq_zero.mp ?_⟩
-  · have hreg : IsSMulRegular (S ⊗[R] D.chart k) (f k) := by
-      have hu : IsUnit (algebraMap R (Module.End R (D.chart k)) (f k)) :=
-        (Module.End.isUnit_iff _).mpr
-          (bijective_smul_of_localizationAwayModule (r := f k) (Localization.Away (f k)))
-      exact ((Module.End.isUnit_iff _).mp
-        (by simpa using hu.map (Module.End.lTensorAlgHom R (D.chart k) S))).injective
-    refine apply_eq_zero_of_comp_eq_zero (i := i)
-      (L := ((D.formalIso k).restrictScalars R).toLinearMap ∘ₗ
-          (TensorProduct.mk R D.formal (Localization.Away (f k))).flip 1 ∘ₗ φ -
-        TensorProduct.mk R S (D.chart k) 1 ∘ₗ extensionChart hi htors k) ?_ hreg (htors e k)
-    refine LinearMap.ext fun p ↦ sub_eq_zero.mpr ?_
-    simpa [extensionChart_apply, ← LinearMap.comp_apply φ i, hφi] using
+    (φ e, fun k ↦ L k e) ∈ D.sections := by
+  -- Each condition is an equality of maps out of `E` into a module on which some `fₖ` acts
+  -- invertibly, so it suffices to check it on `H⁰(D)`.
+  refine mem_sections.mpr ⟨fun k ↦ ?_, fun k l ↦ ?_⟩
+  · refine congr($((IsLocalizedModule.bijective_precomp_of_bijective_localizedMap _ i (hb k)
+      (IsLocalizedModule.map_units ((D.sectionsChart k).lTensor S))).injective
+      (a₁ := ((D.formalIso k).restrictScalars R).toLinearMap ∘ₗ
+        (TensorProduct.mk R D.formal (Localization.Away (f k))).flip 1 ∘ₗ φ)
+      (a₂ := TensorProduct.mk R S (D.chart k) 1 ∘ₗ L k) (LinearMap.ext fun p ↦ ?_)) e)
+    simpa [← LinearMap.comp_apply φ i, hφi, ← LinearMap.comp_apply (L k) i, hL] using
       (mem_sections.mp p.property).1 k
-  · have hreg : IsSMulRegular (Localization.Away (f k) ⊗[R] D.chart l) (f k) :=
-      (bijective_smul_of_localizationAwayModule (r := f k) (Localization.Away (f k))).injective
-    refine apply_eq_zero_of_comp_eq_zero (i := i)
-      (L := (D.chartIso k l).toLinearMap ∘ₗ TensorProduct.mk R _ _ 1 ∘ₗ
-          extensionChart hi htors k -
-        TensorProduct.mk R _ _ 1 ∘ₗ extensionChart hi htors l) ?_ hreg (htors e k)
-    refine LinearMap.ext fun p ↦ sub_eq_zero.mpr ?_
-    simpa [extensionChart_apply] using (mem_sections.mp p.property).2 k l
-
-/-- The compatible family of an element of the extension `E`: its image in `M'` and its images in
-the charts. -/
-private def extensionToSections (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i)
-    (hφi : φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype) : E →ₗ[R] D.sections :=
-  (φ.prod (LinearMap.pi fun k ↦ extensionChart hi htors k)).codRestrict _
-    (mem_sections_extension hi htors hφi)
-
-private theorem extensionToSections_fst (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i)
-    (hφi : φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype) (e : E) :
-    (extensionToSections hi htors hφi e).val.1 = φ e := (rfl)
-
-private theorem extensionToSections_snd (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i)
-    (hφi : φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype) (e : E) (k : ι) :
-    (extensionToSections hi htors hφi e).val.2 k = extensionChart hi htors k e := (rfl)
+  · refine congr($((IsLocalizedModule.bijective_precomp_of_bijective_localizedMap _ i (hb k)
+      (IsLocalizedModule.map_units
+        (TensorProduct.mk R (Localization.Away (f k)) (D.chart l) 1))).injective
+      (a₁ := (D.chartIso k l).toLinearMap ∘ₗ TensorProduct.mk R _ _ 1 ∘ₗ L k)
+      (a₂ := TensorProduct.mk R _ _ 1 ∘ₗ L l) (LinearMap.ext fun p ↦ ?_)) e)
+    simpa [← LinearMap.comp_apply (L _) i, hL] using (mem_sections.mp p.property).2 k l
 
 include hI in
 /-- An extension `E` of `H⁰(D)` by `I`-power torsion, with base change `M'` compatibly with the
 projection `H⁰(D) → M'`, is `H⁰(D)` itself. -/
-private theorem surjective_of_extension [Module.Flat R S] (hi : Function.Injective i)
-    (htors : ∀ e k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i) (hφ : IsBaseChange S φ)
-    (hφi : φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype) : Function.Surjective i := by
+private theorem surjective_of_extension [Module.Flat R S]
+    (hb : ∀ k, Function.Bijective (LocalizedModule.map (.powers (f k)) i))
+    (hφ : IsBaseChange S φ) (hφi : φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype) :
+    Function.Surjective i := by
   classical
-  let j := extensionToSections hi htors hφi
+  -- The projections `H⁰(D) → Mₖ` extend along `i`, which is bijective after inverting `fₖ`.
+  choose L hL using fun k ↦ (IsLocalizedModule.bijective_precomp_of_bijective_localizedMap _ i
+    (hb k) (IsLocalizedModule.map_units (D.sectionsChart k))).surjective (D.sectionsChart k)
+  replace hL (k : ι) : L k ∘ₗ i = D.sectionsChart k := hL k
+  let j : E →ₗ[R] D.sections :=
+    (φ.prod (LinearMap.pi L)).codRestrict _ (mem_sections_extension hb hL hφi)
   have hji (p : D.sections) : j (i p) = p :=
-    sections_ext ((extensionToSections_fst hi htors hφi _).trans congr($hφi p)) fun k ↦
-      (extensionToSections_snd hi htors hφi _ k).trans (extensionChart_apply hi htors k p)
-  -- `j` is injective: an element of its kernel vanishes in the charts, so it is `I`-power torsion,
-  -- and `φ` is injective on `I`-power torsion as its base change to `S` is bijective.
+    sections_ext congr($hφi p) fun k ↦ congr($(hL k) p).trans (sectionsChart_apply D k p)
+  -- `j` is injective: an element of its kernel vanishes in the charts, which are localizations of
+  -- `E`, so it is `I`-power torsion, and `φ` is injective on `I`-power torsion as its base change
+  -- to `S` is bijective.
   let G := (Set.finite_range f).toFinset
   have hG : Ideal.span (G : Set R) = Ideal.span (Set.range f) := by simp [G]
   rw [← hG] at hI
@@ -270,26 +182,22 @@ private theorem surjective_of_extension [Module.Flat R S] (hi : Function.Injecti
     have htor : e ∈ (Ideal.span (G : Set R)).primaryComponent E := by
       refine (Ideal.mem_primaryComponent_span_iff G).mpr fun g hg ↦ ?_
       obtain ⟨k, rfl⟩ : g ∈ Set.range f := by simpa [G] using hg
-      have hk : extensionChart hi htors k e = 0 :=
-        (extensionToSections_snd hi htors hφi e k).symm.trans (by simpa using congr(($he).val.2 k))
-      rw [extensionChart_eq, LinearEquiv.map_eq_zero_iff, LinearEquiv.map_eq_zero_iff,
-        ← LocalizedModule.zero_mk 1, LocalizedModule.mk_eq] at hk
-      obtain ⟨⟨_, hu⟩, hn⟩ := hk
-      obtain ⟨n, rfl⟩ := Submonoid.mem_powers_iff _ _ |>.mp hu
-      exact ⟨n, by simpa [Submonoid.smul_def] using hn⟩
-    have := hφtors (a₁ := ⟨e, htor⟩) (a₂ := 0)
-      (by simpa using (extensionToSections_fst hi htors hφi e).symm.trans congr(($he).val.1))
+      have : IsLocalizedModule.Away (f k) (L k) :=
+        (IsLocalizedModule.comp_iff_of_bijective_localizedMap _ i (L k) (hb k)).mp
+          (by rw [hL k]; infer_instance)
+      exact (IsLocalizedModule.Away.eq_zero_iff (L k)).mp congr(($he).val.2 k)
+    have := hφtors (a₁ := ⟨e, htor⟩) (a₂ := 0) (by simpa using (congr(($he).val.1) : φ e = 0))
     simpa using congr(($this).val)
   exact fun e ↦ ⟨j e, hj (hji (j e))⟩
 
 include hI in
-/-- The extension of `H⁰(D)` by the cokernel of `S ⊗[R] H⁰(D) → M'`, which is `I`-power torsion,
-descends along `R → S` to an extension `E` of `H⁰(D)` by `I`-power torsion with base change `M'`. -/
+/-- `M'` is an extension of `S ⊗[R] H⁰(D)` by the cokernel of `S ⊗[R] H⁰(D) → M'`, which is
+`I`-power torsion, and this extension descends along `R → S` to an extension `E` of `H⁰(D)` with
+`S ⊗[R] E = M'`. In particular `H⁰(D) → E` becomes bijective after inverting each `fₖ`. -/
 private theorem exists_extension_sections [Module.Flat R S] (D : FormalGlueData.{u, u} R S f) :
     ∃ (E : Type u) (_ : AddCommGroup E) (_ : Module R E) (i : D.sections →ₗ[R] E)
-      (φ : E →ₗ[R] D.formal), Function.Injective i ∧
-        (∀ (e : E) k, ∃ n : ℕ, f k ^ n • e ∈ LinearMap.range i) ∧ IsBaseChange S φ ∧
-        φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype := by
+      (φ : E →ₗ[R] D.formal), (∀ k, Function.Bijective (LocalizedModule.map (.powers (f k)) i)) ∧
+        IsBaseChange S φ ∧ φ ∘ₗ i = LinearMap.fst R _ _ ∘ₗ D.sections.subtype := by
   classical
   -- Shrink `H⁰(D)` to the universe of `R` and `S`, where extensions descend.
   let eK := Shrink.linearEquiv.{u} R D.sections
@@ -304,26 +212,30 @@ private theorem exists_extension_sections [Module.Flat R S] (D : FormalGlueData.
     exact LinearMap.range_eq_top.mpr (eK.baseChange R S _ _).surjective
   let G := (Set.finite_range f).toFinset
   have hG : Ideal.span (G : Set R) = Ideal.span (Set.range f) := by simp [G]
+  -- The cokernel vanishes after inverting each `fₖ`, as the comparison becomes bijective.
   have hQ : (Ideal.span (Set.range f)).primaryComponent
       (D.formal ⧸ LinearMap.range (c.liftBaseChange S)) = ⊤ := by
-    rw [← hG, Submodule.eq_top_iff']
-    rintro ⟨y⟩
-    refine (Ideal.mem_primaryComponent_span_iff G).mpr fun g hg ↦ ?_
+    rw [hrange, ← hG, Ideal.primaryComponent_span_eq_top_iff_subsingleton_localized]
+    intro g hg
     obtain ⟨k, rfl⟩ : g ∈ Set.range f := by simpa [G] using hg
-    obtain ⟨n, hn⟩ := exists_pow_smul_mem_range_liftBaseChange_fst D k y
-    refine ⟨n, (Submodule.Quotient.mk_eq_zero _).mpr ?_⟩
-    rw [hrange]
-    simpa using hn
+    have hS := (LinearMap.localizedMap_surjective_iff_subsingleton_localized_coker
+      (.powers (algebraMap R S (f k)))
+        ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S)).mp (by
+        rw [← Algebra.algebraMapSubmonoid_powers,
+          LocalizedModule.map_algebraMapSubmonoid_surjective_iff]
+        exact (bijective_localizedMap_liftBaseChange_fst D k).2)
+    rw [← Algebra.algebraMapSubmonoid_powers] at hS
+    exact (LocalizedModule.restrictScalarsEquiv (.powers (f k)) S _).subsingleton
   obtain ⟨E, _, _, i, φ, hi, hE, hφ, hφi⟩ := LinearMap.exists_extension_of_injective_liftBaseChange
     c _ ⟨G, hG⟩ hI (by
       rw [hc]
       exact (injective_liftBaseChange_fst_sections D hI).comp (eK.baseChange R S _ _).injective) hQ
-  refine ⟨E, inferInstance, inferInstance, i ∘ₗ eK.symm.toLinearMap, φ,
-    hi.comp eK.symm.injective, fun e k ↦ ?_, hφ, ?_⟩
-  · rw [LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr eK.symm.surjective)]
-    obtain ⟨n, hn⟩ := (Ideal.mem_primaryComponent_span_iff G).mp
-      (hG ▸ hE ▸ Submodule.mem_top (x := Submodule.Quotient.mk e)) (f k) (by simp [G])
-    exact ⟨n, (Submodule.Quotient.mk_eq_zero _).mp (by simpa using hn)⟩
+  refine ⟨E, inferInstance, inferInstance, i ∘ₗ eK.symm.toLinearMap, φ, fun k ↦ ?_, hφ, ?_⟩
+  · have hr : LinearMap.range (i ∘ₗ eK.symm.toLinearMap) = LinearMap.range i :=
+      LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr eK.symm.surjective)
+    rw [← hG, ← hr] at hE
+    refine Ideal.bijective_localizedMap_of_primaryComponent_span_eq_top ?_ hE (by simp [G])
+    exact hi.comp eK.symm.injective
   · rw [← LinearMap.comp_assoc, hφi]
     ext p
     simp [c]
@@ -339,10 +251,10 @@ theorem bijective_liftBaseChange_fst_sections [Module.Flat R S]
     Function.Bijective ((LinearMap.fst R _ _ ∘ₗ D.sections.subtype).liftBaseChange S) := by
   refine ⟨injective_liftBaseChange_fst_sections D hI, ?_⟩
   -- The descended extension `E` is `H⁰(D)` itself, so the comparison is `S ⊗[R] E ≃ M'`.
-  obtain ⟨E, _, _, i, φ, hi, htors, hφ, hφi⟩ := exists_extension_sections hI D
+  obtain ⟨E, _, _, i, φ, hb, hφ, hφi⟩ := exists_extension_sections hI D
   rw [← hφi, LinearMap.liftBaseChange_comp, LinearMap.coe_comp]
   exact hφ.liftBaseChange_bijective.2.comp
-    (LinearMap.lTensor_surjective S (surjective_of_extension hI hi htors hφ hφi))
+    (LinearMap.lTensor_surjective S (surjective_of_extension hI hb hφ hφi))
 
 end Surjectivity
 
@@ -356,7 +268,8 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S
 include hI in
 /-- **Every glueing datum comes from a module.** If `R → S` is flat and induces an isomorphism
 modulo the ideal generated by a finite family `f`, every glueing datum in the universe of `R` and
-`S` is isomorphic to `Can` of an `R`-module, namely of its module of compatible families. -/
+`S` is isomorphic to `Can` of an `R`-module. The comparison of a glueing datum with the base change
+to `S` of its module of compatible families is `bijective_liftBaseChange_fst_sections`. -/
 @[stacks 05ER "essential surjectivity of `Can`"]
 theorem essSurj_can : (can.{u} R S f).EssSurj where
   mem_essImage D := by
@@ -369,9 +282,7 @@ theorem essSurj_can : (can.{u} R S f).EssSurj where
           D.sectionsChart k := LinearMap.ext fun p ↦ (sectionsChart_apply D k p).symm
       rw [homOfSections_chart, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, hk,
         LinearMap.liftBaseChange_comp]
-      exact ((isLocalizedModule_iff_isBaseChange (.powers (f k)) (Localization.Away (f k))
-        (D.sectionsChart k)).mp inferInstance).liftBaseChange_bijective.comp
-          (eK.baseChange R _ _ _).bijective
+      exact (D.bijective_liftBaseChange_sectionsChart k).comp (eK.baseChange R _ _ _).bijective
 
 include hI in
 /-- **Formal glueing of modules.** If `R → S` is flat and induces an isomorphism modulo the ideal
@@ -387,17 +298,20 @@ end Equivalence
 
 section Counit
 
-variable {R S ι : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S] {f : ι → R}
-  [Finite ι]
+variable {R S : Type max u w} [CommRing R] [CommRing S] [Algebra R S] [Module.Flat R S]
+  {ι : Type w} {f : ι → R} [Finite ι]
   (hI : Function.Bijective (Ideal.quotientMap ((Ideal.span (Set.range f)).map (algebraMap R S))
     (algebraMap R S) Ideal.le_comap_map))
 
 include hI in
 /-- If `R → S` is flat and induces an isomorphism modulo the ideal generated by a finite family `f`,
 the counit `Can(H⁰(D)) ⟶ D` of `Can ⊣ H⁰` is an isomorphism, so `Can` and `H⁰` are quasi-inverse
-equivalences. The adjunction takes the index type of `f` in the universe of `R` and `S`. -/
-theorem isIso_canAdjunction_counit : IsIso (canAdjunction.{u} R S f).counit := by
-  have := isEquivalence_can hI
+equivalences. The adjunction `canAdjunction` relates modules and glueing data in a universe
+containing those of `R`, `S` and the index type of `f`, while the equivalence `isEquivalence_can` is
+proved in the universe of `R` and `S`; so `R` and `S` are taken here in a universe containing that
+of the index type, which covers families indexed by `Fin t`. -/
+theorem isIso_canAdjunction_counit : IsIso (canAdjunction.{max u w} R S f).counit := by
+  have := isEquivalence_can.{w, max u w} hI
   infer_instance
 
 end Counit
