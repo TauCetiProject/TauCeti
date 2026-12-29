@@ -40,8 +40,9 @@ file proves what is needed for it, in any `δ`-ring `D` and for `α ≠ 1`:
 For the last statement give `φ^i x` weight `1` and `Φ_{p ^ i}(q)` weight `α`, for `i ≤ n`, where for
 `i = 0` this is `Φ₁(q) = q - 1`. Then a multiple of `Γ_n` by a power of `p` has weight at least
 `p ^ (n - i)`. This is proved by induction on `n`, and the powers of `p` come from the formula
-`p δ Γ = φ Γ - Γ ^ p`. As `Φ_{p ^ i}(q)` divides `(φ^i x) ^ α`, elements of weight `α m` are
-divisible by its `m`-th power. Finally, the values `Φ_{p ^ i}(q)` are pairwise coprime once `p` is
+`p δ Γ = φ Γ - Γ ^ p`. For `i ≥ 1`, the element `Φ_{p ^ i}(q)` divides `(φ^i x) ^ α`, because
+`[p]_q` divides `φ (x ^ α)` and `δ q = 0`. Hence elements of weight `α m` are divisible by its
+`m`-th power. Finally, the values `Φ_{p ^ i}(q)` for `i ≥ 1` are pairwise coprime once `p` is
 inverted. In contrast to the original proof, this does not use the free `δ`-ring on `x`, or that its
 Frobenius is flat.
 
