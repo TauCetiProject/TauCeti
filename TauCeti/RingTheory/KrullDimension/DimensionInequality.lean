@@ -187,10 +187,9 @@ private theorem height_add_trdeg_residueField_le_of_adjoin_singleton_eq_top [IsN
     rw [hQ, hpoly, hdeg, map_one]
   · -- `x` is algebraic: `B = A[X] ⧸ ker ψ` with `ker ψ` not in the minimal prime `0` of `A[X]`.
     have hQ : Q.height + 1 ≤ Q'.height := by
-      have h : (Q'.map (Quotient.mk (RingHom.ker ψ.toRingHom))).height = Q.height := by
-        rw [RingHom.ker_eq_comap_bot]
-        exact (height_comap_map_quotientMk_of_surjective hψ ⊥ Q).trans
-          ((RingEquiv.quotientBot B).symm.height_map Q)
+      have h : (Q'.map (Quotient.mk (RingHom.ker ψ.toRingHom))).height = Q.height :=
+        (height_map_quotientMk_ker_of_surjective hψ Q').trans
+          (congrArg height (map_comap_of_surjective _ hψ Q))
       rw [← h]
       refine height_map_quotientMk_add_one_le (comap_mono bot_le) fun m hm hle ↦ hker ?_
       rw [IsDomain.minimalPrimes_eq_singleton_bot, Set.mem_singleton_iff] at hm

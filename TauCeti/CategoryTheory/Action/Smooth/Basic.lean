@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
-public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.CategoryTheory.Action.Basic
+public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
@@ -23,6 +23,7 @@ orbit of a smooth `G`-set is finite.
 * `Action.SmoothSet G`: the category of smooth `G`-sets.
 * `Action.SmoothSet.forgetToType G`: the underlying set of a smooth `G`-set.
 * `Action.isSmooth G` is closed under isomorphisms.
+* `OpenSubgroup.isSmooth_ofMulAction_quotient`: the cosets of an open subgroup form a smooth set.
 * `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
 -/
 
@@ -55,6 +56,12 @@ variable {G}
 theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
   Iff.rfl
+
+/-- The left action on the cosets of an open subgroup is smooth. -/
+theorem _root_.OpenSubgroup.isSmooth_ofMulAction_quotient [ContinuousConstSMul (ConjAct G) G]
+    (H : OpenSubgroup G) :
+    isSmooth G (ofMulAction G (G ⧸ (H : Subgroup G))) :=
+  (isSmooth_iff _).2 H.isOpen_stabilizer_quotient
 
 /-- A `G`-set isomorphic to a smooth `G`-set is smooth. -/
 instance : (isSmooth G).IsClosedUnderIsomorphisms where

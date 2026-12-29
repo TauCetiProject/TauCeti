@@ -25,12 +25,15 @@ multiple of `‖R u‖` (`TauCeti.IsReadingBounded`), then `σ` factors through 
 continuity to the closure of the range of `R` (`TauCeti.continuousSymbolExtension`). The extended
 symbols are continuous, being locally uniform limits of continuous symbols.
 
-Suppose conversely that every `R u` is close to a closed subspace `𝒦` of `H` as soon as the readings
-of `σ u` at the unit frequencies over a partition of unity are small. Then the elements with
-vanishing extended symbol lie in `𝒦` (`TauCeti.mem_of_continuousSymbolExtension_eq_zero`). If
-moreover `H` is complete, `𝒦` consists of elements of the closure with vanishing symbol, and every
-continuous symbol is a limit of symbols `σ u`, then the extended symbol map is surjective, by
-successive approximation
+Suppose conversely that every `R u` is close to a subset `𝒦` of `H` as soon as the readings
+of `σ u` at the unit frequencies over a partition of unity are small. Then so is every element of
+the closure with small extended symbol
+(`TauCeti.exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le`),
+and the elements with vanishing extended symbol lie in `𝒦` when `𝒦` is closed
+(`TauCeti.mem_of_continuousSymbolExtension_eq_zero`). If
+moreover `H` is complete, `𝒦` consists of elements of the closure with vanishing
+symbol, and every continuous symbol is a limit of symbols `σ u`, then the extended symbol map is
+surjective, by successive approximation
 (`AddMonoidHom.exists_apply_eq_of_mem_closure_range`,
 `TauCeti.continuousSymbolExtension_surjective`). For the extensions of pseudodifferential operators
 to Sobolev spaces, and `𝒦` the compact operators, this is the exact sequence of compact operators,
@@ -50,10 +53,15 @@ norm limits of pseudodifferential operators and continuous symbols
 * `TauCeti.continuousSymbolExtension_toRangeClosure`: the extended symbol of `R u` is `σ u`.
 * `TauCeti.eq_continuousSymbolExtension`: the extended symbol map is the only one with continuous
   readings which extends `σ`.
+* `TauCeti.continuous_apply_continuousSymbolExtension`: the values of the extended symbol at a
+  covector depend continuously on the element of the closure.
 * `TauCeti.norm_chartFrameReading_continuousSymbolExtension_le`: estimates of readings of symbols
   pass to the closure.
+* `TauCeti.exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le`:
+  elements with small extended symbol are close to every set that is close to the `R u` with
+  small symbols.
 * `TauCeti.mem_of_continuousSymbolExtension_eq_zero`: elements with vanishing extended symbol lie in
-  every closed subspace that is close to the `R u` with small symbols.
+  every closed set that is close to the `R u` with small symbols.
 * `TauCeti.continuousSymbolExtension_surjective`: surjectivity of the extended symbol map.
 
 ## References
@@ -282,6 +290,16 @@ theorem continuous_chartFrameReading_continuousSymbolExtension
     Continuous fun T ↦ chartFrameReading t t' c (continuousSymbolExtension h T).val z :=
   continuous_chartFrameReading_limitSymbol c t t' z
 
+/-- The values of the extended symbol at a covector depend continuously on the element of the
+closure: so does their image under every linear map from `Hom(E_x, F_x)` to a topological vector
+space, such as the evaluation at a vector followed by a linear functional on `F_x`. -/
+theorem continuous_apply_continuousSymbolExtension {X : Type*} [AddCommGroup X] [Module ℂ X]
+    [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul ℂ X] (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (ℓ : (E x →ₗ[ℂ] F x) →ₗ[ℂ] X) :
+    Continuous fun T ↦ ℓ ((continuousSymbolExtension h T).val x ξ) :=
+  (ℓ ∘ₗ (preferredReading (V := V) (W := W) (E := E) (F := F)
+    x).symm.toLinearMap).continuous_of_finiteDimensional.comp (limitReading R σ x ξ).continuous
+
 /-- **Uniqueness of the extended symbol map.** A linear map from the closure of the range of `R` to
 the continuous homogeneous symbols whose readings at positions over the base sets and nonzero
 frequencies depend continuously on the element of the closure, and which sends every `R u` to
@@ -335,8 +353,8 @@ variable [T2Space M] {ι : Type*} [Fintype ι]
   (T' : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (T' i)]
   (hθ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (θ i) 1 x = 1)
   (hθT : ∀ i, (c i).symm '' tsupport (θ i) ⊆ (T i).baseSet ∩ (T' i).baseSet)
-  {𝒦 : Submodule ℂ H} {C : ℝ}
-  (hlow : ∀ u r, 0 ≤ r → (∀ i, ∀ y ∈ tsupport (θ i), ∀ η : CoordinateSpace n, ‖η‖ = 1 →
+  {𝒦 : Set H} {C : ℝ}
+  (hlow : ∀ u r, 0 < r → (∀ i, ∀ y ∈ tsupport (θ i), ∀ η : CoordinateSpace n, ‖η‖ = 1 →
     ‖chartFrameReading (T i) (T' i) (c i) (σ u).val (y, η)‖ ≤ r) →
       ∃ k ∈ 𝒦, ‖R u - k‖ ≤ C * r)
 
@@ -361,36 +379,64 @@ private theorem exists_forall_norm_chartFrameReading_continuousSymbolExtension_l
 
 include hc hθT hlow in
 omit [T2Space M] [Fintype ι] in
-/-- **Elements with vanishing symbol.** Let `cᵢ` be charts with cutoffs `θᵢ` supported over
-trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`, and `𝒦` a closed subspace of `H` such that a bound `r` for
-the readings of `σ u` at the unit frequencies over the supports of the `θᵢ` gives an element of `𝒦`
-at distance at most `C r` from `R u`. Then every element of the closure of the range of `R` whose
-extended symbol vanishes lies in `𝒦`. -/
-theorem mem_of_continuousSymbolExtension_eq_zero [Finite ι] (h𝒦 : IsClosed (𝒦 : Set H))
-    {S : R.rangeClosure} (hS : continuousSymbolExtension h S = 0) : (S : H) ∈ 𝒦 := by
+/-- **Elements with small symbol are close to `𝒦`.** Let `cᵢ` be charts with cutoffs `θᵢ`
+supported over trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`, and `𝒦` a subset of `H` such that a bound
+`r > 0` for the readings of `σ u` at the unit frequencies over the supports of the `θᵢ` gives an
+element of `𝒦` at distance at most `C r` from `R u`. Then a bound `r > 0` for the same readings of
+the extended symbol of an element `S` of the closure of the range of `R` gives an element of `𝒦`
+at distance at most `(1 + |C|) r` from `S`. -/
+theorem exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le
+    [Finite ι] {S : R.rangeClosure} {r : ℝ} (hr : 0 < r)
+    (hS : ∀ i, ∀ y ∈ tsupport (θ i), ∀ η : CoordinateSpace n, ‖η‖ = 1 →
+      ‖chartFrameReading (T i) (T' i) (c i) (continuousSymbolExtension h S).val (y, η)‖ ≤ r) :
+    ∃ k ∈ 𝒦, ‖(S : H) - k‖ ≤ (1 + |C|) * r := by
   -- The readings over the partition are bounded with a common constant `B`.
   obtain ⟨B, hB, hBS⟩ := exists_forall_norm_chartFrameReading_continuousSymbolExtension_le h hc T T'
     hθT
-  rw [← SetLike.mem_coe, ← h𝒦.closure_eq, Metric.mem_closure_iff]
-  intro ε hε
-  set δ := ε / (1 + |C| * B)
+  set δ := r / (1 + |C| * B)
   have hδ : 0 < δ := by positivity
   obtain ⟨u, hu⟩ := Metric.denseRange_iff.1 R.denseRange_toRangeClosure S δ hδ
   have hu' : ‖(S : H) - R u‖ < δ := by
     rwa [← dist_eq_norm, ← R.coe_toRangeClosure, ← Subtype.dist_eq]
-  obtain ⟨k, hk, hkC⟩ := hlow u (B * δ) (by positivity) fun i y hy η hη ↦ by
-    -- `σ u` is the symbol of `R u - S`.
+  obtain ⟨k, hk, hkC⟩ := hlow u (r + B * δ) (by positivity) fun i y hy η hη ↦ by
+    -- The symbol `σ u` is that of `S` plus that of `R u - S`.
     have h₁ := hBS (R.toRangeClosure u - S) i y hy η hη
-    rw [map_sub, hS, sub_zero, continuousSymbolExtension_toRangeClosure, Submodule.coe_sub,
-      R.coe_toRangeClosure, norm_sub_rev] at h₁
-    exact h₁.trans (mul_le_mul_of_nonneg_left hu'.le hB)
+    rw [map_sub, continuousSymbolExtension_toRangeClosure, Submodule.coe_sub, Submodule.coe_sub,
+      R.coe_toRangeClosure, norm_sub_rev (R u), Bundle.Trivialization.chartFrameReading_sub] at h₁
+    calc _ ≤ ‖chartFrameReading (T i) (T' i) (c i) (continuousSymbolExtension h S).val (y, η)‖ +
+          ‖chartFrameReading (T i) (T' i) (c i) (σ u).val (y, η) -
+            chartFrameReading (T i) (T' i) (c i) (continuousSymbolExtension h S).val (y, η)‖ :=
+          norm_le_norm_add_norm_sub' _ _
+      _ ≤ r + B * δ := add_le_add (hS i y hy η hη) (h₁.trans (mul_le_mul_of_nonneg_left hu'.le hB))
   refine ⟨k, hk, ?_⟩
-  calc dist (S : H) k ≤ ‖(S : H) - R u‖ + ‖R u - k‖ := by
-        rw [dist_eq_norm]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
-    _ < δ + |C| * (B * δ) := add_lt_add_of_lt_of_le hu' (hkC.trans (by gcongr; exact le_abs_self C))
-    _ = ε := by
-        rw [show δ + |C| * (B * δ) = (1 + |C| * B) * δ by ring]
-        exact mul_div_cancel₀ _ (by positivity)
+  calc ‖(S : H) - k‖ ≤ ‖(S : H) - R u‖ + ‖R u - k‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ δ + |C| * (r + B * δ) := add_le_add hu'.le (hkC.trans (by gcongr; exact le_abs_self C))
+    _ = (1 + |C|) * r := by
+        rw [show δ + |C| * (r + B * δ) = (1 + |C| * B) * δ + |C| * r by ring,
+          mul_div_cancel₀ _ (by positivity)]
+        ring
+
+include hc hθT hlow in
+omit [T2Space M] [Fintype ι] in
+/-- **Elements with vanishing symbol.** Let `cᵢ` be charts with cutoffs `θᵢ` supported over
+trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`, and `𝒦` a closed subset of `H` such that a bound
+`r > 0` for the readings of `σ u` at the unit frequencies over the supports of the `θᵢ` gives an
+element of `𝒦` at distance at most `C r` from `R u`. Then every element of the closure of the
+range of `R` whose extended symbol vanishes lies in `𝒦`. -/
+theorem mem_of_continuousSymbolExtension_eq_zero [Finite ι] (h𝒦 : IsClosed 𝒦)
+    {S : R.rangeClosure} (hS : continuousSymbolExtension h S = 0) : (S : H) ∈ 𝒦 := by
+  rw [← h𝒦.closure_eq, Metric.mem_closure_iff]
+  intro ε hε
+  obtain ⟨k, hk, hkS⟩ :=
+    exists_mem_norm_sub_le_of_forall_norm_chartFrameReading_continuousSymbolExtension_le h hc T T'
+      hθT hlow (S := S) (by positivity : 0 < ε / (2 + |C|)) fun i y _ η _ ↦ by
+        rw [hS, Submodule.coe_zero, Bundle.Trivialization.chartFrameReading_zero, norm_zero]
+        positivity
+  refine ⟨k, hk, ?_⟩
+  rw [dist_eq_norm]
+  calc ‖(S : H) - k‖ ≤ (1 + |C|) * (ε / (2 + |C|)) := hkS
+    _ < (2 + |C|) * (ε / (2 + |C|)) := by gcongr; linarith
+    _ = ε := mul_div_cancel₀ _ (by positivity)
 
 /-- The readings of a continuous homogeneous symbol at the unit frequencies over a partition of
 unity, as a continuous function on a compact space. -/
@@ -421,15 +467,16 @@ include hc hθ hθT hlow in
 cutoffs `θᵢ` whose pullbacks add up to `1`, supported over trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`.
 Suppose that
 
-* a bound `r` for the readings of `σ u` at the unit frequencies over the supports of the `θᵢ` gives
-  an element of a subspace `𝒦` at distance at most `C r` from `R u`;
+* a bound `r > 0` for the readings of `σ u` at the unit frequencies over the supports of the `θᵢ`
+  gives an element of a subset `𝒦` at distance at most `C r` from `R u`;
 * `𝒦` lies in the closure of the range of `R`, and its elements have vanishing extended symbol;
 * the readings of every continuous homogeneous symbol at these frequencies are uniform limits of the
   readings of symbols `σ u`.
 
 Then every continuous homogeneous symbol is the extended symbol of an element of the closure of the
 range of `R`. -/
-theorem continuousSymbolExtension_surjective [CompleteSpace H] (h𝒦R : 𝒦 ≤ R.rangeClosure)
+theorem continuousSymbolExtension_surjective [CompleteSpace H]
+    (h𝒦R : 𝒦 ⊆ (R.rangeClosure : Set H))
     (h𝒦 : ∀ S : R.rangeClosure, (S : H) ∈ 𝒦 → continuousSymbolExtension h S = 0)
     (happrox : ∀ G ∈ continuousSectionHomogeneousCotangentSymbols n V E W F m, ∀ δ > 0, ∃ u,
       ∀ i, ∀ y ∈ tsupport (θ i), ∀ η : CoordinateSpace n, ‖η‖ = 1 →
@@ -466,7 +513,10 @@ theorem continuousSymbolExtension_surjective [CompleteSpace H] (h𝒦R : 𝒦 �
     R.toRangeClosure.toAddMonoidHom (C := C) (fun u ↦ ?_)
     (Metric.mem_closure_range_iff.2 fun δ hδ ↦ ?_)
   · set g := ρ.comp (continuousSymbolExtension h).toAddMonoidHom (R.toRangeClosure.toAddMonoidHom u)
-    obtain ⟨k, hk, hkC⟩ := hlow u ‖g‖ (norm_nonneg g) fun i y hy η hη ↦ by
+    -- A vanishing reading is lifted by `0`.
+    rcases eq_or_ne g 0 with hg | hg
+    · exact ⟨0, by rw [map_zero, hg], by rw [norm_zero, hg, norm_zero, mul_zero]⟩
+    obtain ⟨k, hk, hkC⟩ := hlow u ‖g‖ (norm_pos_iff.2 hg) fun i y hy η hη ↦ by
       have h₁ := g.norm_coe_le_norm ⟨i, (y, η), hy, by simpa using hη⟩
       simpa only [g, ρ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
         partitionReading_apply, continuousSymbolExtension_toRangeClosure] using h₁

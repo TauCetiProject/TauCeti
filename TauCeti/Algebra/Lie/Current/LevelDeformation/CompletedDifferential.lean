@@ -35,6 +35,8 @@ The case of interest is the critical level, but the statements do not need a con
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.completedCotangentToOuterDerivation`: the morphism `θ`.
+* `TauCeti.CurrentAlgebra.completedLevelDividedDerivation`: the representative
+  `∑ χ (f_(i,j)) * δ_(x (i,j))` of `θ (∑ f_(i,j) dq_(i,j))`, for a choice of the lifts.
 
 ## Main results
 
@@ -71,7 +73,7 @@ variable
 
 /-- The images of the coordinates in the center have lifts to the deformation which tend to zero as
 `j → -∞`, uniformly in `i`. -/
-private theorem exists_tendsto_lift (hχ : Continuous χ) :
+theorem exists_tendsto_lift_coord (hχ : Continuous χ) :
     ∃ x : ι × ℤ → (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a),
       Tendsto x (comap Prod.snd atBot) (𝓝 0) ∧
         ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2) := by
@@ -105,7 +107,8 @@ def completedCotangentToOuterDerivation :
     (isLeftRegular_levelParameter Φ hΦ hΦs a)
     (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) (isInducing_levelParameter_mul Φ hΦ hΦs a)
-    χ hχ (exists_tendsto_lift hχ).choose_spec.1 (exists_tendsto_lift hχ).choose_spec.2 hρ hχρ
+    χ hχ (exists_tendsto_lift_coord hχ).choose_spec.1 (exists_tendsto_lift_coord hχ).choose_spec.2
+    hρ hχρ
 
 /-- **The morphism `θ` is computed by every family of lifts** `x (i,j)` of `χ q_(i,j)` to the
 deformation which tends to zero as `j → -∞`, uniformly in `i`. -/
@@ -124,7 +127,38 @@ theorem completedCotangentToOuterDerivation_ofCompletedDifferential
   rw [completedCotangentToOuterDerivation,
     AlgHom.completedDifferentialToOuterDerivationHom_ofCompletedDifferential]
   exact LinearMap.congr_fun (AlgHom.completedDifferentialToOuterDerivation_eq _ _ _ _ _ _ _ _ _ _ hx
-    fun p ↦ ((exists_tendsto_lift hχ).choose_spec.2 p).trans (hxχ p).symm) ξ
+    fun p ↦ ((exists_tendsto_lift_coord hχ).choose_spec.2 p).trans (hxχ p).symm) ξ
+
+/-- **The derivation of `Û` attached to a continuous differential** by lifts `x (i,j)` of
+`χ q_(i,j)` to the deformation which tend to zero as `j → -∞`, uniformly in `i`: it sends
+`∑ f_(i,j) dq_(i,j)` to `∑ χ (f_(i,j)) * δ_(x (i,j))`, for the divided commutators `δ_x` of
+`TauCeti.CurrentAlgebra.levelDividedDerivation`. It is an instance of
+`AlgHom.completedDifferentialToDerivation`, whose general lemmas apply. -/
+abbrev completedLevelDividedDerivation
+    {x : ι × ℤ → (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a)}
+    (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0)) :
+    CompletedDifferential ι K →ₛₗ[(χ : LaurentCoordinateAlgebra ι K →+* Subalgebra.center K Û)]
+      continuousDerivationLieAlgebra K Û :=
+  (levelSpecialization Φ hΦ hΦs a).completedDifferentialToDerivation
+    (levelParameter Φ hΦ hΦs a) (levelParameter_mem_center Φ hΦ hΦs a)
+    (isLeftRegular_levelParameter Φ hΦ hΦs a)
+    (exists_levelParameter_mul_eq_of_levelSpecialization_eq_zero Φ hΦ hΦs a)
+    (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a) (isInducing_levelParameter_mul Φ hΦ hΦs a)
+    χ hχ hx
+
+/-- The value of `θ` at a continuous differential is the class of the derivation attached to it by
+any family of lifts which tends to zero. -/
+theorem completedCotangentToOuterDerivation_eq_mkQ
+    {x : ι × ℤ → (Subalgebra.center K Û).comap (levelSpecialization Φ hΦ hΦs a)}
+    (hx : Tendsto x (comap Prod.snd atBot) (𝓝 0))
+    (hxχ : ∀ p, levelSpecialization Φ hΦ hΦs a (x p) = χ (coord p.1 p.2))
+    (α : ρ.CompletedCotangent hρ) :
+    completedCotangentToOuterDerivation hχ hρ hχρ α =
+      LieIdeal.mkQ _ (completedLevelDividedDerivation hχ hx
+        ((ρ.ofCompletedDifferential hρ).symm α)) := by
+  rw [← AlgHom.completedDifferentialToOuterDerivation_apply,
+    ← completedCotangentToOuterDerivation_ofCompletedDifferential hχ hρ hχρ hx hxχ,
+    ContinuousLinearEquiv.apply_symm_apply]
 
 /-- On finite sums `∑ f dg` the morphism `θ` on continuous differentials is the morphism `θ` on the
 algebraic differentials of the center, composed with the map of differentials along `χ`. -/

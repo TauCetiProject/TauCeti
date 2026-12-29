@@ -39,6 +39,9 @@ used to work one summand at a time:
   immersions gives a closed immersion from the coproduct;
 * `TauCeti.AlgebraicGeometry.isLocallyNoetherian_sigma`: a coproduct of locally Noetherian schemes
   is locally Noetherian;
+* `TauCeti.AlgebraicGeometry.comp_SpecMap_fst_eq_comp_SpecMap_snd_iff`: the two components of
+  `Spec (R × S) = Spec R ⊔ Spec S` are disjoint, so two morphisms through them agree only on the
+  empty scheme;
 * `AlgebraicGeometry.nonempty_isColimit_cofanMk_of_isPullback`: coproduct decompositions of schemes,
   with an arbitrary small index type, are stable under base change.
 -/
@@ -153,6 +156,19 @@ cover of it. -/
 instance isLocallyNoetherian_sigma [hX : ∀ i, IsLocallyNoetherian (X i)] :
     IsLocallyNoetherian (∐ X) :=
   (isLocallyNoetherian_iff_openCover (sigmaOpenCover X)).mpr hX
+
+/-- The two components `Spec R ⟶ Spec (R × S)` and `Spec S ⟶ Spec (R × S)` of
+`Spec (R × S) = Spec R ⊔ Spec S` are disjoint: morphisms `g : P ⟶ Spec R` and `h : P ⟶ Spec S`
+have equal composites with them exactly when `P` is empty. -/
+theorem comp_SpecMap_fst_eq_comp_SpecMap_snd_iff {R S : Type u} [CommRing R] [CommRing S]
+    {P : Scheme.{u}} (g : P ⟶ Spec (.of R)) (h : P ⟶ Spec (.of S)) :
+    g ≫ Spec.map (CommRingCat.ofHom (RingHom.fst R S)) =
+        h ≫ Spec.map (CommRingCat.ofHom (RingHom.snd R S)) ↔ IsEmpty P := by
+  -- Through `coprodSpec : Spec R ⨿ Spec S ≅ Spec (R × S)`, this is the disjointness of the
+  -- coproduct summands.
+  rw [← coprodSpec_inl, ← coprodSpec_inr, ← Category.assoc, ← Category.assoc, cancel_mono]
+  exact ⟨fun e => Scheme.isEmpty_of_commSq ⟨e⟩ (isCompl_range_inl_inr _ _).disjoint,
+    fun _ => isInitialOfIsEmpty.hom_ext _ _⟩
 
 end TauCeti.AlgebraicGeometry
 
