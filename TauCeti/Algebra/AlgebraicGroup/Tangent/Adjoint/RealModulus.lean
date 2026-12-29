@@ -5,17 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Intertwining
-public import TauCeti.RepresentationTheory.Charpoly
+public import TauCeti.RepresentationTheory.Character.SqrtAbsDet
 
 /-!
-# The positive half modulus of a real parabolic
+# The positive half modulus of a morphism of real affine groups
 
-For a homomorphism to a Levi group, restrict the adjoint action of the
-parabolic to the kernel of the differential. The absolute determinant on
-this kernel gives the parabolic modulus. Its positive square root occurs
-in the left covariance condition for normalized induction.
+For a homomorphism `P → M` of real affine groups with finite-dimensional cotangent
+spaces, restrict the adjoint representation of `P(ℝ)` to the kernel of the differential.
+Take the positive square root of the absolute determinant on this kernel.
+
+The application is normalized induction for the projection of a real parabolic
+to its Levi quotient. In that case the kernel identifies with the Lie algebra of
+the unipotent radical and the absolute determinant gives the parabolic modulus.
+The identification with the unipotent radical is motivation here and remains to be proved.
 -/
 
 public noncomputable section
@@ -23,7 +26,6 @@ public noncomputable section
 namespace BialgHom
 
 open TauCeti WithConv Derivation
-open scoped NNReal
 
 attribute [local instance] adjointComodule
 
@@ -34,25 +36,23 @@ variable {H K : Type*} [CommRing H] [CommRing K] [HopfAlgebra ℝ H] [HopfAlgebr
 local notation "W" => φ.dualCotangentIntertwiner.ker.toSubmodule
 local notation "ρ" => φ.dualCotangentIntertwiner.ker.toRepresentation
 
-/-- The positive square root of the absolute determinant of the adjoint action
-on the kernel of the differential, as a complex character. -/
+/-- For the group homomorphism `P → M` represented by `φ : H →ₐc[ℝ] K`, with `K` the
+coordinate ring of `P`, the character of `P(ℝ)` in `ℂˣ` given by the positive square
+root of the absolute determinant of the adjoint action on the kernel of the differential. -/
 def realHalfModulus : WithConv (K →ₐ[ℝ] ℝ) →* ℂˣ :=
-  let e : ℝ →*₀ ℂ := (Complex.ofRealHom : ℝ →*₀ ℂ)
-  let t := e.comp ((NNReal.toRealHom : ℝ≥0 →*₀ ℝ).comp
-    (NNReal.sqrtHom.comp (nnNormHom : ℝ →*₀ ℝ≥0)))
-  (Units.map t.toMonoidHom).comp (Representation.detChar (V := W) ρ)
+  Representation.sqrtAbsDetChar (V := W) ρ
 
-/-- The character takes the positive root, including on the other components. -/
+/-- The value at `g` is `√|det ρ(g)|`, where `ρ` is the adjoint action on the kernel of
+the differential. The formula holds at every real point, including those with negative
+determinant on the kernel. -/
+@[simp]
 theorem coe_realHalfModulus_apply (g : WithConv (K →ₐ[ℝ] ℝ)) :
-    (φ.realHalfModulus g : ℂ) = Real.sqrt
-      |LinearMap.det (M := W) (ρ g)| := by
-  change ((↑(NNReal.sqrt ‖((Representation.detChar (V := W) ρ) g : ℝ)‖₊) : ℝ) : ℂ) = _
-  rw [Representation.coe_detChar_apply, Real.coe_sqrt, coe_nnNorm, Real.norm_eq_abs]
+    (φ.realHalfModulus g : ℂ) = Real.sqrt |LinearMap.det (M := W) (ρ g)| := by
+  rw [realHalfModulus, Representation.coe_sqrtAbsDetChar_apply]
 
-/-- Squaring recovers the positive modulus. -/
+/-- Squaring recovers the absolute determinant of the adjoint action on the kernel. -/
 theorem realHalfModulus_sq (g : WithConv (K →ₐ[ℝ] ℝ)) :
-    (φ.realHalfModulus g : ℂ) ^ 2 =
-      (|LinearMap.det (M := W) (ρ g)| : ℝ) := by
-  rw [coe_realHalfModulus_apply, ← Complex.ofReal_pow, Real.sq_sqrt (abs_nonneg _)]
+    (φ.realHalfModulus g : ℂ) ^ 2 = (|LinearMap.det (M := W) (ρ g)| : ℝ) := by
+  rw [realHalfModulus, Representation.sqrtAbsDetChar_sq]
 
 end BialgHom

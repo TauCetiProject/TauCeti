@@ -65,8 +65,9 @@ boundary values in `C^{k+1,α}(Ω)` enter global gradient estimates with constan
   continuous linear map `W^{1,∞}(Ω) → C^{0,1}(closure Ω)`, with
   `TauCeti.W1p.lipschitzRepresentativeL_apply` (it is the precise representative on `Ω`),
   `TauCeti.W1p.ae_lipschitzRepresentativeL_eq`, `TauCeti.W1p.lipschitzRepresentativeL_eq_iff`,
-  `TauCeti.W1p.lipschitzWith_lipschitzRepresentativeL` (the sharp constant `‖∇u‖_∞`) and
-  `TauCeti.W1p.norm_lipschitzRepresentativeL_apply_le`.
+  `TauCeti.W1p.lipschitzWith_lipschitzRepresentativeL` (the sharp constant `‖∇u‖_∞`),
+  `TauCeti.W1p.norm_lipschitzRepresentativeL_apply_le` and
+  `TauCeti.W1p.norm_lipschitzRepresentativeL_le` (operator norm at most `2`).
 * `TauCeti.W1p0.exists_lipschitzOnWith_ae_eq_of_ae_norm_gradient_le`: a function of
   `W^{1,p}_0(Ω)` with essentially bounded gradient near a point `x` that is a limit of points
   outside a closed set `F ⊇ Ω` has a representative that is Lipschitz near `x` and vanishes at
@@ -234,6 +235,11 @@ theorem W1p.norm_lipschitzRepresentativeL_apply_le (u : W1p μ Ω ∞)
     (x : closure (Ω : Set E)) : ‖W1p.lipschitzRepresentativeL hΩ u x‖ ≤ ‖W1p.value u‖ :=
   (W1p.lipschitzRepresentative_spec hΩ u).2.2 x
 
+/-- The Lipschitz representative on a convex domain, as an operator
+`W^{1,∞}(Ω) → C^{0,1}(closure Ω)`, has norm at most `2`, whatever the domain. -/
+theorem W1p.norm_lipschitzRepresentativeL_le :
+    ‖W1p.lipschitzRepresentativeL (μ := μ) hΩ‖ ≤ 2 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_two _
 
 omit hΩ in
 /-- **A representative vanishing at a boundary point.** Let `Ω` lie in a closed set `F` and let

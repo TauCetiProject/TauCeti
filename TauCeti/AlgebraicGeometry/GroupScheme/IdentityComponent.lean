@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # The identity component of a group scheme
@@ -344,10 +345,8 @@ instance finiteIndex_identityComponentPoints [Finite (ConnectedComponents G.X.le
 rational point for every `n > 0` lies in the identity component. -/
 theorem mem_identityComponentPoints_of_forall_exists_pow_eq
     [Finite (ConnectedComponents G.X.left)] {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X}
-    (hp : ∀ n : ℕ, 0 < n → ∃ q, q ^ n = p) : p ∈ G.identityComponentPoints := by
-  have h : G.identityComponentPoints.index ≠ 0 := Subgroup.FiniteIndex.index_ne_zero
-  obtain ⟨q, rfl⟩ := hp _ (Nat.factorial_pos G.identityComponentPoints.index)
-  exact Subgroup.pow_mem_of_index_ne_zero_of_dvd h q fun _ hm hle ↦ Nat.dvd_factorial hm hle
+    (hp : ∀ n : ℕ, 0 < n → ∃ q, q ^ n = p) : p ∈ G.identityComponentPoints :=
+  G.identityComponentPoints.mem_of_forall_exists_pow_eq fun n hn ↦ hp n (Nat.pos_of_ne_zero hn)
 
 end LocallyOfFiniteType
 
