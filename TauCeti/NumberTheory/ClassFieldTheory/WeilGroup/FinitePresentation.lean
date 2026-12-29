@@ -96,9 +96,9 @@ theorem isFinitelyPresented_quotient_comap_toWeil (hΔ : Δ ≤ (weilToTameQuoti
       Set (wildInertiaSubgroup K))) :
     Group.IsFinitelyPresented (WeilDiscretization Δ ⧸ P.comap (toWeil Δ)) := by
   have h := map_ofWild_comap_wildInertiaToWeil Δ hPw
-  have : ((P.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K)).map
-      (ofWild Δ)).Normal := h ▸ inferInstance
-  have := isFinitelyPresented_quotient_map_ofWild hΔ _ hP
-  exact .equiv (QuotientGroup.quotientMulEquivOfEq h)
+  refine isFinitelyPresented_quotient_of_le_range_ofWild hΔ _
+    (h.ge.trans (Subgroup.map_le_range _ _)) ?_
+  rw [← h, Subgroup.coe_map]
+  exact (isOpenEmbedding_ofWild Δ).isOpenMap _ hP
 
 end TauCeti.ClassFieldTheory.WeilDiscretization

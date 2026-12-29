@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.Torsion.Basic
-import Mathlib.Algebra.GroupWithZero.Action.Regular
 import TauCeti.Data.Nat.Cast.Prime
 
 /-!
