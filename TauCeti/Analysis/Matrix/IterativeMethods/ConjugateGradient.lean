@@ -95,10 +95,8 @@ theorem isCGIterate_zero_iff : IsCGIterate A b x₀ 0 x ↔ x = x₀ := by
 
 /-- The residual `b − A x` of a conjugate gradient iterate lies in `K_(k+1)(A, b − A x₀)`. -/
 theorem IsCGIterate.residual_mem_krylov (hx : IsCGIterate A b x₀ k x) :
-    b - A *ᵥ x ∈ krylov A (b - A *ᵥ x₀) (k + 1) := by
-  have h : b - A *ᵥ x = (b - A *ᵥ x₀) - A *ᵥ (x - x₀) := by rw [mulVec_sub]; abel
-  rw [h]
-  exact sub_mem (self_mem_krylov k.succ_pos) (mulVec_mem_krylov_succ hx.1)
+    b - A *ᵥ x ∈ krylov A (b - A *ᵥ x₀) (k + 1) :=
+  sub_mulVec_mem_krylov_succ hx.1
 
 /-- **The Galerkin characterisation.** For positive definite `A`, a point `x` is the `k`-th
 conjugate gradient iterate if and only if it lies in `x₀ + K_k(A, b − A x₀)` and its residual
