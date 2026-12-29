@@ -55,6 +55,19 @@ open periodMaxEnvelopeOfIdeal.Completion (divP)
 
 variable {p : ℕ} [Fact p.Prime]
 
+/-- The divided powers of `p` in `ℤ_p` are multiples of `p`: `γ_(n + 1)(p) = p g n` with
+`g 0 = 1`. -/
+private theorem exists_dpow_succ_natCast_eq_natCast_mul : ∃ g : ℕ → ℤ_[p], g 0 = 1 ∧
+    ∀ n, (PadicInt.dividedPowers p).dpow (n + 1) (p : ℤ_[p]) = p * g n := by
+  have hg (n : ℕ) : ∃ c : ℤ_[p], (PadicInt.dividedPowers p).dpow (n + 1) (p : ℤ_[p]) = p * c :=
+    Ideal.mem_span_singleton.mp ((PadicInt.dividedPowers p).dpow_mem (Nat.succ_ne_zero n)
+      (Ideal.mem_span_singleton_self _))
+  choose g hg using hg
+  refine ⟨g, ?_, hg⟩
+  have h := hg 0
+  rw [zero_add, (PadicInt.dividedPowers p).dpow_one (Ideal.mem_span_singleton_self _)] at h
+  exact (mul_eq_left₀ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)).mp h.symm
+
 section General
 
 variable {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {I : Ideal A}
@@ -71,15 +84,7 @@ theorem exists_completionToMax_logOneAdd_eq_mul (x : I) :
   set L := (Completion.dividedPowers p I).logOneAdd (RingHom.id _)
     ⟨algebraMap A _ (x : A), Completion.algebraMap_mem_pdIdeal p I x.property⟩ with hL
   set y := divP p I x
-  -- `γ_(n + 1)(p) = p g n` in `ℤ_p`
-  have hg (n : ℕ) : ∃ c : ℤ_[p], (PadicInt.dividedPowers p).dpow (n + 1) (p : ℤ_[p]) = p * c :=
-    Ideal.mem_span_singleton.mp ((PadicInt.dividedPowers p).dpow_mem (Nat.succ_ne_zero n)
-      (Ideal.mem_span_singleton_self _))
-  choose g hg using hg
-  have hg0 : g 0 = 1 := by
-    have h := hg 0
-    rw [zero_add, (PadicInt.dividedPowers p).dpow_one (Ideal.mem_span_singleton_self _)] at h
-    exact (mul_eq_left₀ (Nat.cast_ne_zero.mpr hp0)).mp h.symm
+  obtain ⟨g, hg0, hg⟩ := exists_dpow_succ_natCast_eq_natCast_mul (p := p)
   -- the partial sums of the series are `x (1 + (x / p) ∑ n! c n)`
   let c (n : ℕ) : Â := (n + 1) * (-1) ^ (n + 1) * algebraMap ℤ_[p] Â (g (n + 1)) * y ^ n
   have hterm (n : ℕ) : completionToMax p I ((-1) ^ n * (n.factorial : Completion p I) *
