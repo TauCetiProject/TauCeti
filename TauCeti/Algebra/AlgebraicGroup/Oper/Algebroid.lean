@@ -309,7 +309,7 @@ theorem HasOperSymbol.exact_operAnchor_cokerForget (h : HasOperSymbol e A ψ) :
   exact (Submodule.exact_mapQConnecting_mapQ_subtype _).linearMap_ker_eq
 
 /-- **The anchor is surjective when the adjoint connection is.** In that case the deformations of
-the oper do not deform the connection. -/
+the oper with constant symbol, modulo `N`, do not deform the connection. -/
 theorem HasOperSymbol.operAnchor_surjective (h : HasOperSymbol e A ψ)
     (hA : Function.Surjective (D.adConnection A)) : Function.Surjective (h.operAnchor D hodd) := by
   have : Subsingleton (𝔤 ⧸ LinearMap.range (D.adConnection A)) :=
@@ -384,8 +384,9 @@ private theorem HasOperSymbol.restrict_comp_unipotentAdConnection (h : HasOperSy
   simp only [LinearMap.comp_apply, LinearMap.coe_restrict_apply, coe_unipotentAdConnection_apply,
     D.mapValue_adConnection φ D' hφ]
 
-/-- **Base change of first-order deformations** with constant symbol, along an algebra map
-`φ : B → C` intertwining the derivations: the class of `C₁ ∈ 𝔟 ⊗ B` goes to that of `φ ∘ C₁`. -/
+/-- **Base change of first-order deformations** with constant symbol, modulo `N`, along an algebra
+map `φ : B → C` intertwining the derivations: the class of `C₁ ∈ 𝔟 ⊗ B` goes to that of
+`φ ∘ C₁`. -/
 noncomputable def HasOperSymbol.deformationMap (h : HasOperSymbol e A ψ) :
     (𝔟[B] ⧸ LinearMap.range (h.unipotentAdConnection D hodd)) →ₗ[R]
       𝔟[C] ⧸ LinearMap.range ((h.mapValue φ).unipotentAdConnection D' hodd) :=
@@ -436,8 +437,8 @@ variable (hinj : Function.Injective φ)
 include hinj hreg
 
 /-- **Injectivity on deformations.** Let `φ : B → C` be injective, and suppose that a tangent vector
-`x` over `C` comes from `B` whenever `∇_ad x` does. Then base change of first-order deformations of
-the oper along `φ` is injective. -/
+`x` over `C` comes from `B` whenever `∇_ad x` does. Then base change along `φ` of first-order
+deformations of the oper, with constant symbol and modulo `N`, is injective. -/
 theorem HasOperSymbol.deformationMap_injective (h : HasOperSymbol e A ψ) :
     Function.Injective (h.deformationMap D hodd φ hφ) := by
   refine LinearMap.injective_mapQ_of_regular (h.restrict_comp_unipotentAdConnection D hodd φ hφ)

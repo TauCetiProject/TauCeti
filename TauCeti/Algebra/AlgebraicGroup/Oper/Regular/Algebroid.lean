@@ -12,11 +12,14 @@ public import TauCeti.Algebra.AlgebraicGroup.Oper.Algebroid
 # The algebroid fibre of a regular oper
 
 Let `D + A` be a connection with an oper symbol on the trivial `G`-torsor over the formal disc
-`Spec S⟦t⟧`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Algebroid`. There the algebroid fibre at
-`D + A`, the kernel of `∇_ad : (𝔤/𝔫) ⊗ S⟦t⟧ → (𝔤/𝔟) ⊗ S⟦t⟧`, is mapped by the anchor to the
-first-order deformations of the oper, the cokernel of `∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧`. This file
-computes the kernel and the image of the anchor over the disc, and compares both modules with those
-of the restriction of `D + A` to the punctured disc `Spec S⸨t⸩`.
+`Spec S⟦t⟧`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Algebroid`. There the anchor maps the
+algebroid fibre at `D + A`, the kernel of `∇_ad : (𝔤/𝔫) ⊗ S⟦t⟧ → (𝔤/𝔟) ⊗ S⟦t⟧`, to the cokernel of
+`∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧`. This cokernel classifies the first-order deformations of `A` with the
+same constant symbol, up to the gauge action of `N = U_G(2ρ^∨)`, and in this file **deformations**
+of the oper are always meant in this sense: the symbol is fixed, and gauge transformations by the
+torus are not divided out. The file computes the kernel and the image of the anchor over the disc,
+and compares both modules with those of the restriction of `D + A` to the punctured disc
+`Spec S⸨t⸩`.
 
 **On the disc**, over a `ℚ`-algebra `S`, connections have no nontrivial deformations, and the
 infinitesimal automorphisms of each are `Lie(G)(S)`, by evaluation at `t = 0`. So the anchor is
@@ -28,15 +31,21 @@ exact sequence
 0 → Lie(G)(S) → ker (∇_ad on (𝔤/𝔫) ⊗ S⟦t⟧) → coker (∇_ad : 𝔫 ⊗ S⟦t⟧ → 𝔟 ⊗ S⟦t⟧) → 0.
 ```
 
-It is the fibre at `D + A` of the sequence that expresses the Lie algebroid of the regular
-isomonodromy groupoid as an extension of the tangent bundle of the space of regular opers by the
-adjoint bundle of its universal `G`-torsor.
-
 **Restriction to the punctured disc** is injective on the algebroid fibres, and also on the
 deformations when `S` has no additive torsion. In that case an element of the algebroid fibre at the
 restricted oper comes from the disc exactly when its anchor is a deformation that comes from the
-disc. So the algebroid over regular opers consists of the elements of the algebroid over all opers
-whose anchor is tangent to the regular ones.
+disc.
+
+**Geometric interpretation.** Suppose that the root datum is adjoint, that is, the roots span the
+character lattice of the torus. Then every oper can be normalized to have symbol `1`, and normalized
+opers are isomorphic as opers exactly when a point of `N` relates them, see
+`TauCeti.Algebra.AlgebraicGroup.Oper.Normalization`. So for a normalized oper the deformations above
+are the tangent vectors at `D + A` to the space of opers up to isomorphism. The exact sequence is
+then the fibre at `D + A` of the one that expresses the Lie algebroid of the regular isomonodromy
+groupoid as an extension of the tangent bundle of the space of regular opers by the adjoint bundle
+of its universal `G`-torsor, and the statement about restriction says that this algebroid consists
+of the elements of the algebroid over all opers whose anchor is tangent to the regular ones. For
+other root data the results below hold as stated, for deformations with constant symbol modulo `N`.
 
 ## Main definitions
 
@@ -95,7 +104,7 @@ section Rational
 variable [Algebra ℚ S]
 
 /-- **The anchor is surjective on the disc**, over a `ℚ`-algebra `S`: the first-order deformations
-of the oper `D + A` with constant symbol do not deform its connection. -/
+of the oper `D + A` with constant symbol, modulo `N`, do not deform its connection. -/
 theorem operAnchor_powerSeries_surjective :
     Function.Surjective (h.operAnchor (d⁄dX.restrictScalars R) hodd) :=
   h.operAnchor_surjective _ hodd (Derivation.adConnection_derivative_surjective A)
@@ -127,9 +136,9 @@ theorem regularIsotropyMap_mapValue
 /-- **The kernel of the anchor on the disc** is the image of `Lie(G)(S)`. -/
 theorem exact_regularIsotropyMap_operAnchor :
     Function.Exact (h.regularIsotropyMap hodd)
-      (h.operAnchor (d⁄dX.restrictScalars R) hodd) := fun y ↦ by
-  rw [h.exact_isotropyMap_operAnchor _ hodd y, regularIsotropyMap, LinearMap.coe_comp,
-    LinearEquiv.coe_toLinearMap, EquivLike.range_comp]
+      (h.operAnchor (d⁄dX.restrictScalars R) hodd) := by
+  rw [regularIsotropyMap, LinearEquiv.precomp_exact_iff_exact]
+  exact h.exact_isotropyMap_operAnchor _ hodd
 
 end Rational
 
@@ -139,17 +148,18 @@ theorem algebroidMap_ofPowerSeriesAlg_injective :
       (HahnSeries.ofPowerSeriesAlg ℤ R) (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R S)) :=
   h.algebroidMap_injective _ hodd _ HahnSeries.ofPowerSeries_injective
 
-/-- **Restriction of first-order deformations of an oper from the disc to the punctured disc is
-injective**, when `S` has no additive torsion. -/
+/-- **Restriction of first-order deformations of an oper, with constant symbol and modulo `N`, from
+the disc to the punctured disc is injective**, when `S` has no additive torsion. -/
 theorem deformationMap_ofPowerSeriesAlg_injective [HasUniqueDiv S] :
     Function.Injective (h.deformationMap (d⁄dX.restrictScalars R) hodd
       (HahnSeries.ofPowerSeriesAlg ℤ R) (relativeLaurentSeriesDerivation_ofPowerSeriesAlg R S)) :=
   h.deformationMap_injective _ hodd _ HahnSeries.ofPowerSeries_injective fun _ ↦
     HopfAlgebra.adConnection_mem_range_mapValue_ofPowerSeriesAlg_iff.mp
 
-/-- **The algebroid over regular opers.** Let `S` have no additive torsion. An element of the
+/-- **The algebroid fibre at a regular oper.** Let `S` have no additive torsion. An element of the
 algebroid fibre at the restriction of an oper to the punctured disc comes from the algebroid fibre
-on the disc exactly when its anchor comes from a first-order deformation on the disc. -/
+on the disc exactly when its anchor comes from a first-order deformation on the disc, with constant
+symbol and modulo `N`. -/
 theorem mem_range_algebroidMap_ofPowerSeriesAlg_iff [HasUniqueDiv S]
     {y : LinearMap.ker ((h.mapValue (HahnSeries.ofPowerSeriesAlg ℤ R)).quotientAdConnection
       (relativeLaurentSeriesDerivation R S) hodd)} :

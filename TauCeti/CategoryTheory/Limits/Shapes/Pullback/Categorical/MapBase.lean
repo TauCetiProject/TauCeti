@@ -31,7 +31,8 @@ which extend over the additional part of the divisor.
 * `CategoryTheory.Limits.CategoricalPullback.isEquivalence_mapBase`: it is an equivalence for `H`
   fully faithful.
 * `CategoryTheory.Limits.CategoricalPullback.mapBaseEquivalence`: this equivalence, whose
-  inverse `CategoryTheory.Limits.CategoricalPullback.liftBase` keeps both components.
+  inverse `CategoryTheory.Limits.CategoricalPullback.liftBase` keeps both components and is an
+  equivalence too (`CategoryTheory.Limits.CategoricalPullback.isEquivalence_liftBase`).
 
 ## References
 
@@ -183,6 +184,16 @@ theorem liftBase_map_snd {y z : (F ⋙ H) ⊡ (G ⋙ H)} (f : y ⟶ z) :
     ((liftBase F G H).map f).snd = f.snd :=
   (rfl)
 
+/-- Lifting the base does not change the first component. -/
+@[simp]
+theorem liftBase_comp_π₁ : liftBase F G H ⋙ π₁ F G = π₁ (F ⋙ H) (G ⋙ H) :=
+  (rfl)
+
+/-- Lifting the base does not change the second component. -/
+@[simp]
+theorem liftBase_comp_π₂ : liftBase F G H ⋙ π₂ F G = π₂ (F ⋙ H) (G ⋙ H) :=
+  (rfl)
+
 /-- **Changing the base along a fully faithful functor** is an equivalence, whose inverse
 `CategoricalPullback.liftBase` keeps both components. -/
 -- As for `mapBase`, the projections must reduce in the types of lemmas about composites.
@@ -208,6 +219,10 @@ theorem mapBaseEquivalence_functor : (mapBaseEquivalence F G H).functor = mapBas
 @[simp]
 theorem mapBaseEquivalence_inverse : (mapBaseEquivalence F G H).inverse = liftBase F G H :=
   (rfl)
+
+/-- Lifting the base along a fully faithful functor is an equivalence, with inverse `mapBase`. -/
+instance isEquivalence_liftBase : (liftBase F G H).IsEquivalence :=
+  mapBaseEquivalence_inverse F G H ▸ (mapBaseEquivalence F G H).isEquivalence_inverse
 
 end LiftBase
 
