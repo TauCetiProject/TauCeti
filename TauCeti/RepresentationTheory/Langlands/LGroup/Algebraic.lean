@@ -11,9 +11,8 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Semisimple
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Topology
-import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Algebraic homomorphisms from `SL₂` to the L-group
@@ -40,8 +39,8 @@ on their `SL₂` factors.
   commuting value at a diagonal matrix preserves and reflects semisimple elements of the L-group.
 * `TauCeti.Langlands.LGroup.IsAlgebraic.map` and
   `TauCeti.Langlands.LGroup.isAlgebraic_map_comp_iff_of_surjective`: homomorphisms of L-groups
-  preserve algebraic homomorphisms, and closed immersions over an algebraically closed field detect
-  them.
+  preserve algebraic homomorphisms, and closed immersions over an infinite field detect them among
+  the homomorphisms with values in `G(k)`.
 -/
 
 public section
@@ -196,9 +195,9 @@ variable {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W'] {σ' : W' �
   {φ : H' ⟶ H} {f : W →* W'}
 
 /-- **Closed immersions detect algebraic homomorphisms.** Let `G` be a closed subgroup of `G'` over
-an algebraically closed field. A homomorphism from `SL₂(k)` to `G(k)` is algebraic exactly when it
+an infinite field. A homomorphism from `SL₂(k)` to `G(k)` is algebraic exactly when it
 is algebraic as a homomorphism to the L-group of `G'`. -/
-theorem isAlgebraic_map_comp_iff_of_surjective [IsAlgClosed k]
+theorem isAlgebraic_map_comp_iff_of_surjective [Infinite k]
     (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
     (hφ : Function.Surjective φ.hom) (hθ : ∀ s, (θ s).right = 1) :
     IsAlgebraic ((LGroup.map φ f h k).comp θ) ↔ IsAlgebraic θ := by
@@ -212,7 +211,7 @@ theorem isAlgebraic_map_comp_iff_of_surjective [IsAlgClosed k]
   have hker : (HopfIdeal.kerOfSurjective φ.hom hφ).toIdeal ≤
       RingHom.ker g.hom.toAlgHom.toRingHom := fun x hx ↦ by
     rw [HopfIdeal.mem_toIdeal, HopfIdeal.mem_kerOfSurjective] at hx
-    refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun p ↦ ?_
+    refine SpecialLinear.eq_of_forall_algHom_apply_eq fun p ↦ ?_
     obtain ⟨s, hs⟩ := (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm.surjective
       (WithConv.toConv p)
     have := congrArg (fun q ↦ q.ofConv x) (hval s)

@@ -18,7 +18,7 @@ induced homomorphism of L-groups `f : G(k) ⋊ W → G'(k) ⋊ W` is an Arthur p
 construction is compatible with conjugation, with the restrictions to the two factors, with
 boundedness, and with the associated Langlands parameters: `φ_{f ∘ ψ} = f ∘ φ_ψ`.
 
-If `G` is a closed subgroup of `G'` and `k` is algebraically closed, then the Arthur parameters of
+If `G` is a closed subgroup of `G'` and `k` is infinite, then the Arthur parameters of
 `G'` that arise are those with values in the L-group of `G`.
 
 ## Main definitions
@@ -124,9 +124,9 @@ theorem map_injective_of_surjective (hφ : Function.Surjective φ.hom) :
     simpa using DFunLike.congr_fun hψ x
 
 /-- **Arthur parameters with values in a closed subgroup.** Let `G` be a closed subgroup of `G'`,
-stable under `W`, over an algebraically closed field. An Arthur parameter of `G'` comes from one of
+stable under `W`, over an infinite perfect field. An Arthur parameter of `G'` comes from one of
 `G` if and only if its `G'(k)`-coordinates lie in `G(k)`. -/
-theorem mem_range_map_iff_of_surjective [IsAlgClosed k] (hφ : Function.Surjective φ.hom)
+theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective φ.hom)
     {ψ' : ArthurParameter σ' I} :
     ψ' ∈ Set.range (map (I := I) h) ↔
       ∀ x, (ψ' x).left ∈ (BialgHom.mapDomain (A := k) φ.hom).range := by
@@ -231,6 +231,14 @@ theorem IsBounded.map [T2Space k] {c : ArthurParameterClass σ I} (hc : c.IsBoun
     (c.map h).IsBounded := by
   induction c using Quotient.inductionOn with
   | h ψ => simpa using ((isBounded_mk ψ).mp hc).map h
+
+/-- For a closed immersion `G → G'` a class of Arthur parameters of `G` is bounded exactly when its
+image is. -/
+theorem isBounded_map_iff_of_surjective [T2Space k] (hφ : Function.Surjective φ.hom)
+    {c : ArthurParameterClass σ I} : (c.map h).IsBounded ↔ c.IsBounded := by
+  induction c using Quotient.inductionOn with
+  | h ψ =>
+    rw [map_mk, isBounded_mk, isBounded_mk, ArthurParameter.isBounded_map_iff_of_surjective h hφ]
 
 end ArthurParameterClass
 

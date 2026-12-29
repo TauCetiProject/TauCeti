@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.PointsSubgroup
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.ToLin
@@ -22,7 +23,8 @@ characteristic different from two, and let `{g | g C gᵀ = C}` be the group
 `TauCeti.ConstantForm.pointsSubgroup C` of matrices which preserve it. Two homomorphisms from a
 monoid to this group which are conjugate in the general linear group are conjugate in the group. A
 homomorphism to the general linear group is conjugate to one with values in this group exactly when
-it preserves some invertible matrix of the same symmetry.
+it preserves some invertible matrix of the same symmetry. For alternating matrices this second
+statement holds over every field.
 
 The condition `g C gᵀ = C` says that `g` is an isometry of the bilinear form with matrix `C⁻¹`, so
 these are the results of `TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy` for isometry
@@ -32,7 +34,9 @@ groups, in matrix form.
 
 * `TauCeti.ConstantForm.postcomp_subtype_pointsSubgroup_injective`: the inclusion in the general
   linear group is injective on conjugacy classes of homomorphisms.
-* `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff`: the image of this map.
+* `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff` and
+  `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt`: the image of this
+  map.
 -/
 
 public section
@@ -53,61 +57,6 @@ private theorem matrixLinearEquiv_mem_isometryGroup_iff (hC : IsUnit C) (g : GL 
   simpa [Matrix.toBilin'_apply'] using (Matrix.transpose_map_mul_mul_eq_self_iff
     (σ := RingHom.id K) (Q := C⁻¹) (g := (g : Matrix ι ι K))).symm
 
-/- Restriction of `matrixLinearEquiv` to the group preserving `C`. -/
-private noncomputable def isometryEquiv (hC : IsUnit C) :
-    pointsSubgroup C ≃* (Matrix.toBilin' C⁻¹).isometryGroup :=
-  (matrixLinearEquiv.subgroupMap _).trans <| MulEquiv.subgroupCongr <| by
-    ext e
-    obtain ⟨g, rfl⟩ := matrixLinearEquiv.surjective e
-    exact (Subgroup.mem_map_iff_mem matrixLinearEquiv.injective).trans
-      (matrixLinearEquiv_mem_isometryGroup_iff hC g).symm
-
-private theorem subtype_comp_isometryEquiv (hC : IsUnit C) :
-    (Subgroup.subtype _).comp (isometryEquiv hC).toMonoidHom =
-      matrixLinearEquiv.toMonoidHom.comp (pointsSubgroup C).subtype :=
-  rfl
-
-/- A class of homomorphisms to `GL` comes from the group preserving `C` exactly when it comes from
-the isometry group of the form with matrix `C⁻¹`. -/
-private theorem postcomp_matrixLinearEquiv_mem_range_iff (hC : IsUnit C)
-    {c : ConjugacyClass L (GL ι K)} :
-    ConjugacyClass.postcomp matrixLinearEquiv.toMonoidHom c ∈ Set.range
-        (ConjugacyClass.postcomp (Matrix.toBilin' C⁻¹).isometryGroup.subtype) ↔
-      c ∈ Set.range (ConjugacyClass.postcomp (pointsSubgroup C).subtype) := by
-  constructor
-  · rintro ⟨d, hd⟩
-    have h : (pointsSubgroup C).subtype.comp (isometryEquiv hC).symm.toMonoidHom =
-        matrixLinearEquiv.symm.toMonoidHom.comp (Subgroup.subtype _) := by
-      ext1 x
-      obtain ⟨y, rfl⟩ := (isometryEquiv hC).surjective x
-      simpa using (matrixLinearEquiv.symm_apply_eq.mpr
-        (DFunLike.congr_fun (subtype_comp_isometryEquiv hC) y)).symm
-    refine ⟨ConjugacyClass.postcomp (isometryEquiv hC).symm.toMonoidHom d, ?_⟩
-    rw [← ConjugacyClass.postcomp_comp, h, ConjugacyClass.postcomp_comp, hd,
-      ← ConjugacyClass.postcomp_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
-      MulEquiv.toMonoidHom_symm_comp_toMonoidHom, ConjugacyClass.postcomp_id]
-  · rintro ⟨d, rfl⟩
-    refine ⟨ConjugacyClass.postcomp (isometryEquiv hC).toMonoidHom d, ?_⟩
-    simp only [← ConjugacyClass.postcomp_comp, subtype_comp_isometryEquiv]
-
-private theorem nondegenerate_toBilin'_inv (hC : IsUnit C) :
-    (Matrix.toBilin' C⁻¹).Nondegenerate :=
-  LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero.mpr
-    (Matrix.isUnit_nonsing_inv_det C ((Matrix.isUnit_iff_isUnit_det C).mp hC)).ne_zero
-
-private theorem transpose_inv_of_transpose_eq_smul (hC : IsUnit C) (hε : Cᵀ = ε • C) :
-    C⁻¹ᵀ = ε • C⁻¹ := by
-  have hdet := (Matrix.isUnit_iff_isUnit_det C).mp hC
-  have h : ε • C⁻¹ᵀ * C = 1 := by
-    rw [Matrix.smul_mul, ← Matrix.mul_smul, ← hε, ← Matrix.transpose_mul,
-      Matrix.mul_nonsing_inv _ hdet, Matrix.transpose_one]
-  simpa using congrArg Matrix.transpose (Matrix.inv_eq_left_inv h)
-
-private theorem toBilin'_apply_swap {D : Matrix ι ι K} (hD : Dᵀ = ε • D) (x y : ι → K) :
-    Matrix.toBilin' D y x = ε * Matrix.toBilin' D x y := by
-  simpa [Matrix.toBilin'_apply'] using
-    Matrix.apply_comp_dotProduct_mulVec (σ := RingHom.id K) (fun _ ↦ rfl) (by simpa using hD) y x
-
 /-- **The inclusion of the group preserving a constant form is injective on conjugacy classes of
 homomorphisms.** Let `C` be invertible with `Cᵀ = ε C`, so symmetric for `ε = 1` and alternating for
 `ε = -1`. If two homomorphisms to the group of matrices `g` with `g C gᵀ = C` are conjugate in the
@@ -116,16 +65,54 @@ theorem postcomp_subtype_pointsSubgroup_injective [IsAlgClosed K] (h2 : (2 : K) 
     (hC : IsUnit C) (hε : Cᵀ = ε • C) :
     Function.Injective (ConjugacyClass.postcomp (pointsSubgroup C).subtype :
       ConjugacyClass L (pointsSubgroup C) → ConjugacyClass L (GL ι K)) := by
-  intro c d h
-  have hcd : ConjugacyClass.postcomp (isometryEquiv hC).toMonoidHom c =
-      ConjugacyClass.postcomp (isometryEquiv hC).toMonoidHom d := by
-    apply LinearMap.BilinForm.postcomp_subtype_isometryGroup_injective h2
-      (nondegenerate_toBilin'_inv hC)
-      (toBilin'_apply_swap (transpose_inv_of_transpose_eq_smul hC hε))
-    simp only [← ConjugacyClass.postcomp_comp, subtype_comp_isometryEquiv]
-    simp only [ConjugacyClass.postcomp_comp, h]
-  simpa [← ConjugacyClass.postcomp_comp] using
-    congrArg (ConjugacyClass.postcomp (isometryEquiv hC).symm.toMonoidHom) hcd
+  have hinj := ConjugacyClass.postcomp_subtype_injective_iff.mp
+    (LinearMap.BilinForm.postcomp_subtype_isometryGroup_injective (L := L) h2
+      (nondegenerate_toBilin'_of_isUnit (Matrix.isUnit_nonsing_inv_iff.mpr hC))
+      (forall_toBilin'_apply_eq_mul_iff.mpr ((transpose_inv_eq_smul_iff hC).mpr hε)))
+  refine ConjugacyClass.postcomp_subtype_injective_iff.mpr fun ρ σ hρ hσ hρσ ↦ ?_
+  obtain ⟨e, he, h⟩ := hinj (matrixLinearEquiv.toMonoidHom.comp ρ)
+    (matrixLinearEquiv.toMonoidHom.comp σ)
+    (fun x ↦ (matrixLinearEquiv_mem_isometryGroup_iff hC _).mpr (hρ x))
+    (fun x ↦ (matrixLinearEquiv_mem_isometryGroup_iff hC _).mpr (hσ x)) <| by
+      rw [← ConjugacyClass.postcomp_conjugacyClass, hρσ, ConjugacyClass.postcomp_conjugacyClass]
+  obtain ⟨g, rfl⟩ := matrixLinearEquiv.surjective e
+  refine ⟨g, (matrixLinearEquiv_mem_isometryGroup_iff hC g).mp he, MonoidHom.ext fun x ↦
+    matrixLinearEquiv.injective ?_⟩
+  rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul, map_mul, map_inv]
+  exact DFunLike.congr_fun h x
+
+/- A homomorphism is conjugate to one that preserves `C` exactly when, as an action on column
+vectors, it is conjugate to one that preserves the form with matrix `C⁻¹`. -/
+private theorem mem_range_postcomp_subtype_isometryGroup_iff (hC : IsUnit C) {φ : L →* GL ι K} :
+    (matrixLinearEquiv.toMonoidHom.comp φ).conjugacyClass ∈ Set.range
+        (ConjugacyClass.postcomp (Matrix.toBilin' C⁻¹).isometryGroup.subtype) ↔
+      φ.conjugacyClass ∈ Set.range (ConjugacyClass.postcomp (pointsSubgroup C).subtype) := by
+  rw [ConjugacyClass.mem_range_postcomp_subtype_iff, ConjugacyClass.mem_range_postcomp_subtype_iff,
+    matrixLinearEquiv.surjective.exists]
+  refine exists_congr fun g ↦ forall_congr' fun x ↦ ?_
+  rw [← matrixLinearEquiv_mem_isometryGroup_iff hC, map_mul, map_mul, map_inv,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
+/- Every nondegenerate form on column vectors has a matrix `D⁻¹` with `D` invertible, so preserving
+a nondegenerate form is the same as preserving an invertible matrix. -/
+private theorem exists_nondegenerate_mem_isometryGroup_iff
+    {P : LinearMap.BilinForm K (ι → K) → Prop} {φ : L →* GL ι K} :
+    (∃ B : LinearMap.BilinForm K (ι → K), B.Nondegenerate ∧ P B ∧
+        ∀ g, matrixLinearEquiv.toMonoidHom.comp φ g ∈ B.isometryGroup) ↔
+      ∃ D : Matrix ι ι K, IsUnit D ∧ P (Matrix.toBilin' D⁻¹) ∧ ∀ g, φ g ∈ pointsSubgroup D := by
+  constructor
+  · rintro ⟨B, hB, hP, h⟩
+    have hu : IsUnit (LinearMap.BilinForm.toMatrix' B).det :=
+      (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hB).isUnit
+    have hB' : Matrix.toBilin' ((LinearMap.BilinForm.toMatrix' B)⁻¹)⁻¹ = B := by
+      rw [Matrix.nonsing_inv_nonsing_inv _ hu, Matrix.toBilin'_toMatrix']
+    have hD : IsUnit (LinearMap.BilinForm.toMatrix' B)⁻¹ :=
+      Matrix.isUnit_nonsing_inv_iff.mpr ((Matrix.isUnit_iff_isUnit_det _).mpr hu)
+    exact ⟨_, hD, hB'.symm ▸ hP, fun g ↦
+      (matrixLinearEquiv_mem_isometryGroup_iff hD _).mp (hB'.symm ▸ h g)⟩
+  · rintro ⟨D, hD, hP, h⟩
+    exact ⟨_, nondegenerate_toBilin'_of_isUnit (Matrix.isUnit_nonsing_inv_iff.mpr hD), hP, fun g ↦
+      (matrixLinearEquiv_mem_isometryGroup_iff hD _).mpr (h g)⟩
 
 /-- **Homomorphisms preserving a form.** Let `C` be invertible with `Cᵀ = ε C`. A homomorphism to
 the general linear group is conjugate to one with values in the group of matrices `g` with
@@ -135,27 +122,28 @@ theorem mem_range_postcomp_subtype_pointsSubgroup_iff (h2 : (2 : K) ≠ 0)
     (hsq : ∀ a : K, IsSquare a) (hC : IsUnit C) (hε : Cᵀ = ε • C) {φ : L →* GL ι K} :
     φ.conjugacyClass ∈ Set.range (ConjugacyClass.postcomp (pointsSubgroup C).subtype) ↔
       ∃ D : Matrix ι ι K, IsUnit D ∧ Dᵀ = ε • D ∧ ∀ g, φ g ∈ pointsSubgroup D := by
-  rw [← postcomp_matrixLinearEquiv_mem_range_iff hC, ConjugacyClass.postcomp_conjugacyClass,
+  rw [← mem_range_postcomp_subtype_isometryGroup_iff hC,
     LinearMap.BilinForm.mem_range_postcomp_subtype_isometryGroup_iff h2 hsq
-      (nondegenerate_toBilin'_inv hC)
-      (toBilin'_apply_swap (transpose_inv_of_transpose_eq_smul hC hε))]
-  constructor
-  · rintro ⟨B, hB, hBε, h⟩
-    have hu : IsUnit (LinearMap.BilinForm.toMatrix' B) := by
-      rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
-        ← LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero, Matrix.toBilin'_toMatrix']
-      exact hB
-    refine ⟨(LinearMap.BilinForm.toMatrix' B)⁻¹, by simpa using hu,
-      transpose_inv_of_transpose_eq_smul hu ?_, fun g ↦ ?_⟩
-    · ext i j
-      simp [LinearMap.BilinForm.toMatrix'_apply, hBε (Pi.single i 1)]
-    · rw [← matrixLinearEquiv_mem_isometryGroup_iff (by simpa using hu),
-        Matrix.nonsing_inv_nonsing_inv _ ((Matrix.isUnit_iff_isUnit_det _).mp hu),
-        Matrix.toBilin'_toMatrix']
-      exact h g
-  · rintro ⟨D, hD, hDε, h⟩
-    exact ⟨_, nondegenerate_toBilin'_inv hD,
-      toBilin'_apply_swap (transpose_inv_of_transpose_eq_smul hD hDε),
-      fun g ↦ (matrixLinearEquiv_mem_isometryGroup_iff hD _).mpr (h g)⟩
+      (nondegenerate_toBilin'_of_isUnit (Matrix.isUnit_nonsing_inv_iff.mpr hC))
+      (forall_toBilin'_apply_eq_mul_iff.mpr ((transpose_inv_eq_smul_iff hC).mpr hε)),
+    exists_nondegenerate_mem_isometryGroup_iff (P := fun B ↦ ∀ x y, B y x = ε * B x y)]
+  refine exists_congr fun D ↦ and_congr_right fun hD ↦ ?_
+  rw [forall_toBilin'_apply_eq_mul_iff, transpose_inv_eq_smul_iff hD]
+
+/-- **Homomorphisms preserving an alternating form.** Let `C` be invertible and alternating. A
+homomorphism to the general linear group is conjugate to one with values in the group of matrices
+`g` with `g C gᵀ = C` if and only if it preserves some invertible alternating matrix `D`. This holds
+over every field. -/
+theorem mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt (hC : IsUnit C)
+    (hCa : (Matrix.toBilin' C).IsAlt) {φ : L →* GL ι K} :
+    φ.conjugacyClass ∈ Set.range (ConjugacyClass.postcomp (pointsSubgroup C).subtype) ↔
+      ∃ D : Matrix ι ι K, IsUnit D ∧ (Matrix.toBilin' D).IsAlt ∧ ∀ g, φ g ∈ pointsSubgroup D := by
+  rw [← mem_range_postcomp_subtype_isometryGroup_iff hC,
+    LinearMap.BilinForm.IsAlt.mem_range_postcomp_subtype_isometryGroup_iff
+      ((isAlt_toBilin'_inv_iff hC).mpr hCa)
+      (nondegenerate_toBilin'_of_isUnit (Matrix.isUnit_nonsing_inv_iff.mpr hC)),
+    exists_nondegenerate_mem_isometryGroup_iff (P := fun B ↦ B.IsAlt)]
+  refine exists_congr fun D ↦ and_congr_right fun hD ↦ ?_
+  rw [isAlt_toBilin'_inv_iff hD]
 
 end TauCeti.ConstantForm

@@ -53,8 +53,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
 * `TauCeti.Langlands.LGroup.map_injective` and `TauCeti.Langlands.LGroup.isEmbedding_map`: a closed
-  immersion of affine groups gives an injective homomorphism of L-groups, and an embedding of
-  topological spaces.
+  immersion of affine groups and an injective homomorphism `W → W'` give an injective homomorphism
+  of L-groups, which is a topological embedding if `W → W'` is one.
 * `TauCeti.Langlands.LGroup.exists_map_comp_eq_iff`: the homomorphisms to the L-group of `G'` which
   factor through the L-group of a closed subgroup.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is

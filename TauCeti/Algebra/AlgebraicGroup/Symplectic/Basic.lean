@@ -49,6 +49,8 @@ the zero ring.
   `TauCeti.Symplectic.pointsMulEquivGLSymplectic` reads it in `Fin m ⊕ Fin m` coordinates.
 * `TauCeti.Symplectic.pointsMulEquiv_comp_coordinateMap`: the matrix of a point is that of its
   restriction to the coordinate Hopf algebra of `GL (m + m)`.
+* `TauCeti.ConstantForm.pointsSubgroup_JFin`: the matrices preserving `Jₘ` are the symplectic
+  matrices.
 * `TauCeti.Symplectic.mem_range_mapDomain_coordinateMap_iff`: a point of `GL (m + m)` comes from
   `Sp₂ₘ` exactly when its matrix is symplectic.
 * `TauCeti.Symplectic.pointsMulEquiv_apply_entry`: each matrix entry of a point is
@@ -122,11 +124,6 @@ theorem coordinateMap_def :
         (definingHopfIdeal R m) :=
   ConstantForm.coordinateMap_def R (m + m) (JFin m R)
 
-/-- The symplectic coordinate morphism is surjective. -/
-theorem coordinateMap_surjective : Function.Surjective (coordinateMap R m).hom := by
-  rw [coordinateMap_def]
-  exact CommHopfAlgCat.mkQuotient_surjective _ _
-
 /-- The symplectic subgroup scheme of `GL (m + m)`. -/
 noncomputable abbrev groupScheme := ConstantForm.groupScheme R (m + m) (JFin m R)
 
@@ -177,6 +174,12 @@ theorem inclusion_def :
 section Points
 
 variable {A : Type w} [CommRing A] [Algebra R A]
+
+/-- The matrices preserving the standard alternating form are the symplectic matrices. -/
+theorem _root_.TauCeti.ConstantForm.pointsSubgroup_JFin (m : ℕ) (A : Type*) [CommRing A] :
+    ConstantForm.pointsSubgroup (JFin m A) = GLSymplecticFin m A := by
+  ext g
+  rw [ConstantForm.mem_pointsSubgroup_iff, GLSymplecticFin.mem_iff]
 
 /-- An ambient point belongs to the subgroup cut out by the symplectic Hopf ideal exactly when
 its matrix is symplectic. -/
@@ -279,9 +282,8 @@ theorem mem_range_mapDomain_coordinateMap_iff
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra R (m + m) →ₐ[R] A)) :
     g ∈ (BialgHom.mapDomain (A := A) (coordinateMap R m).hom).range ↔
       GeneralLinear.pointsMulEquiv (m + m) g ∈ GLSymplecticFin m A := by
-  rw [coordinateMap_def, ← SetLike.mem_coe, MonoidHom.coe_range,
-    CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe]
-  exact mem_definingPointsSubgroup_iff R m g
+  rw [ConstantForm.mem_range_mapDomain_coordinateMap_iff, JFin_map,
+    ConstantForm.pointsSubgroup_JFin]
 
 /-- The matrix entry of a symplectic point is its value on the corresponding
 general-linear coordinate pulled back along the symplectic inclusion. -/

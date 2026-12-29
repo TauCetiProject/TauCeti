@@ -86,6 +86,8 @@ a relation between `C` and `Cᵀ`.
   `inclusion_def` exposing the quotient-spectrum presentations.
 * `TauCeti.ConstantForm.mem_definingPointsSubgroup_iff`: an ambient point is cut out exactly
   when its matrix `M` satisfies `M C Mᵀ = C`.
+* `TauCeti.ConstantForm.mem_range_mapDomain_coordinateMap_iff`: a point of `GLₙ` comes from the
+  subgroup exactly when its matrix preserves `C`.
 * `TauCeti.ConstantForm.hopfIdealPointsSubgroup_definingHopfIdeal`: the matrix subgroup cut out
   by the defining Hopf ideal is `TauCeti.ConstantForm.pointsSubgroup` of `C` read in `A`.
 * `TauCeti.ConstantForm.mul_mul_transpose_of_mem_hopfIdealPointsSubgroup`: every matrix point of
@@ -350,6 +352,11 @@ theorem coordinateMap_def :
   unfold coordinateMap
   rfl
 
+/-- The coordinate morphism is surjective. -/
+theorem coordinateMap_surjective : Function.Surjective (coordinateMap R n C).hom := by
+  rw [coordinateMap_def]
+  exact CommHopfAlgCat.mkQuotient_surjective _ _
+
 /-- The coordinate morphism sends an ambient coordinate to its quotient class. -/
 -- Not `@[simp]`: its left-hand side subsumes that of the `@[simp]` elimination lemma
 -- `coordinateMap_relationMatrix`, and the raw quotient-class form is not the normal form —
@@ -490,6 +497,16 @@ theorem mem_definingPointsSubgroup_iff
     GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear n g.ofConv
   rw [← hg]
   exact definingHopfIdeal_toIdeal_le_ker_iff R n C g.ofConv
+
+/-- A point of `GLₙ` comes from a point of the subgroup preserving `C` exactly when its matrix
+preserves `C` read in the value algebra. -/
+theorem mem_range_mapDomain_coordinateMap_iff
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)) :
+    g ∈ (BialgHom.mapDomain (A := A) (coordinateMap R n C).hom).range ↔
+      GeneralLinear.pointsMulEquiv n g ∈ pointsSubgroup (C.map (algebraMap R A)) := by
+  rw [coordinateMap_def, ← SetLike.mem_coe, MonoidHom.coe_range,
+    CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe, mem_pointsSubgroup_iff]
+  exact mem_definingPointsSubgroup_iff R n C g
 
 variable (A) in
 /-- **The matrix points of the constant-form group scheme**: the subgroup of `GLₙ(A)` cut out by

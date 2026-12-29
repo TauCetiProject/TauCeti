@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.Algebra.AlgebraicGroup.Orthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
 import TauCeti.CategoryTheory.Comma.Over
 
@@ -278,10 +279,10 @@ determinant one. -/
 theorem mem_range_mapDomain_coordinateMap_iff
     (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] A)) :
     g ∈ (BialgHom.mapDomain (A := A) (coordinateMap R n).hom).range ↔
-      (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) A) ∈
-        Matrix.specialOrthogonalGroup (Fin n) A := by
+      GeneralLinear.pointsMulEquiv n g ∈ GLSpecialOrthogonal (Fin n) A := by
   rw [coordinateMap_def, ← SetLike.mem_coe, MonoidHom.coe_range,
-    CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe]
+    CommHopfAlgCat.range_mapDomain_mkQuotient, SetLike.mem_coe,
+    GLSpecialOrthogonal.mem_iff_mem_specialOrthogonalGroup]
   exact mem_definingPointsSubgroup_iff R n g
 
 /-- Read a cut-out ambient point as a special orthogonal matrix. -/

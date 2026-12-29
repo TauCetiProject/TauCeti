@@ -20,7 +20,7 @@ Let a group `W` act on affine groups `G = Spec H` and `G' = Spec H'` over a fiel
 homomorphism is an admissible parameter of `G'`, and this construction descends to conjugacy
 classes.
 
-If `G` is a closed subgroup of `G'` and `k` is algebraically closed, then the parameters of `G'`
+If `G` is a closed subgroup of `G'` and `k` is infinite, then the parameters of `G'`
 that arise are those with values in the L-group of `G`.
 
 ## Main definitions
@@ -105,9 +105,9 @@ theorem map_injective_of_surjective (hφ : Function.Surjective φ.hom) :
     simpa using DFunLike.congr_fun hρ x
 
 /-- **Parameters with values in a closed subgroup.** Let `G` be a closed subgroup of `G'`, stable
-under `W`, over an algebraically closed field. An admissible parameter of `G'` comes from one of `G`
+under `W`, over an infinite perfect field. An admissible parameter of `G'` comes from one of `G`
 if and only if its `G'(k)`-coordinates lie in `G(k)`. -/
-theorem mem_range_map_iff_of_surjective [IsAlgClosed k] (hφ : Function.Surjective φ.hom)
+theorem mem_range_map_iff_of_surjective [Infinite k] (hφ : Function.Surjective φ.hom)
     {ρ' : AdmissibleParameter σ' I} :
     ρ' ∈ Set.range (map (I := I) h) ↔
       ∀ x, (ρ' x).left ∈ (BialgHom.mapDomain (A := k) φ.hom).range := by
@@ -202,6 +202,15 @@ theorem IsTempered.map [T2Space k] {c : AdmissibleParameterClass σ I} (hc : c.I
     (c.map h).IsTempered := by
   induction c using Quotient.inductionOn with
   | h ρ => simpa using ((isTempered_mk ρ).mp hc).map h
+
+/-- For a closed immersion `G → G'` a class of admissible parameters of `G` is tempered exactly when
+its image is. -/
+theorem isTempered_map_iff_of_surjective [T2Space k] (hφ : Function.Surjective φ.hom)
+    {c : AdmissibleParameterClass σ I} : (c.map h).IsTempered ↔ c.IsTempered := by
+  induction c using Quotient.inductionOn with
+  | h ρ =>
+    rw [map_mk, isTempered_mk, isTempered_mk,
+      AdmissibleParameter.isTempered_map_iff_of_surjective h hφ]
 
 end AdmissibleParameterClass
 

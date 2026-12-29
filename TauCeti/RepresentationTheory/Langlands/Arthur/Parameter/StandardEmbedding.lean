@@ -29,7 +29,8 @@ file describes the resulting map on conjugacy classes.
   form, or preserves a nondegenerate symmetric form and has determinant one.
 
 The field `k` is algebraically closed of characteristic different from two, except that self-duality
-holds over every perfect field, and `W` is any topological group. In the main example `k = ℂ` and
+holds over every perfect field and the image for the symplectic group is described over every
+infinite perfect field, and `W` is any topological group. In the main example `k = ℂ` and
 `W` is the Weil group of a local field `F`. If `F` is nonarchimedean, then the classes are those of
 the set usually called `Ψ⁺`. Every quasi-split odd special orthogonal or symplectic group over `F`
 is split, so this covers all of them. For a quasi-split even special orthogonal group that is not
@@ -87,13 +88,15 @@ variable {m : ℕ} {σ : W →* Aut (Symplectic.coordinateHopfAlgebra k m)} [Fin
   (h : ∀ w, (τ w).asIso.hom ≫ Symplectic.coordinateMap k m =
     Symplectic.coordinateMap k m ≫ (σ w).asIso.hom)
 
-omit [IsAlgClosed k] [TopologicalSpace k] in
-private theorem mem_range_iff_mem_pointsSubgroup_JFin
-    (g : WithConv (GeneralLinear.coordinateHopfAlgebra k (m + m) →ₐ[k] k)) :
-    g ∈ (BialgHom.mapDomain (A := k) (Symplectic.coordinateMap k m).hom).range ↔
-      GeneralLinear.pointsMulEquiv (m + m) g ∈ ConstantForm.pointsSubgroup (JFin m k) :=
-  (Symplectic.mem_range_mapDomain_coordinateMap_iff k m g).trans <|
-    GLSymplecticFin.mem_iff.trans (ConstantForm.mem_pointsSubgroup_iff _).symm
+omit [IsAlgClosed k] [SeparatelyContinuousMul (LGroup σ k)]
+  [SeparatelyContinuousMul (LGroup τ k)] in
+/-- The composite of an Arthur parameter with values in `Sp₂ₘ(k)` with the standard embedding has
+symplectic values. -/
+theorem ArthurParameter.toGeneralLinear_map_mem_GLSymplecticFin [PerfectField k]
+    (ψ : ArthurParameter σ I) (x : (W × SL(2, k)) × SL(2, k)) :
+    LGroup.toGeneralLinear hτ (ψ.map h x) ∈ GLSymplecticFin m k := by
+  rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
+  exact (Symplectic.mem_range_mapDomain_coordinateMap_iff k m _).mp ⟨_, rfl⟩
 
 namespace ArthurParameterClass
 
@@ -102,23 +105,25 @@ include hτ in
 Let `Sp₂ₘ` be the dual group of a split group. An Arthur parameter with values in `Sp₂ₘ(k)` is
 determined up to conjugation by its composite with the standard embedding in `GL₂ₘ(k)`. -/
 theorem map_symplectic_injective (h2 : (2 : k) ≠ 0) : Function.Injective (map (I := I) h) :=
-  map_injective_of_postcomp_subtype_injective hτ h (Symplectic.coordinateMap_surjective k m)
-    mem_range_iff_mem_pointsSubgroup_JFin <|
-      ConstantForm.postcomp_subtype_pointsSubgroup_injective (ε := -1) h2 (isUnit_JFin m k)
+  map_injective_of_postcomp_subtype_injective hτ h (ConstantForm.coordinateMap_surjective k _ _)
+    (Symplectic.mem_range_mapDomain_coordinateMap_iff k m) <| by
+      rw [← ConstantForm.pointsSubgroup_JFin]
+      exact ConstantForm.postcomp_subtype_pointsSubgroup_injective (ε := -1) h2 (isUnit_JFin m k)
         (by simp [JFin_transpose])
 
+omit [IsAlgClosed k] in
 /-- **The image of the standard embedding of a symplectic group.** The class of an Arthur parameter
 of `GL₂ₘ` comes from `Sp₂ₘ` if and only if its `GL₂ₘ(k)`-coordinate preserves a nondegenerate
-alternating form. -/
-theorem mk_mem_range_map_symplectic_iff (h2 : (2 : k) ≠ 0) {ψ : ArthurParameter τ I} :
+alternating form. This holds over every infinite perfect field. -/
+theorem mk_mem_range_map_symplectic_iff [PerfectField k] [Infinite k] {ψ : ArthurParameter τ I} :
     (Quotient.mk _ ψ : ArthurParameterClass τ I) ∈ Set.range (map (I := I) h) ↔
-      ∃ D : Matrix (Fin (m + m)) (Fin (m + m)) k, IsUnit D ∧ D.transpose = -D ∧
+      ∃ D : Matrix (Fin (m + m)) (Fin (m + m)) k, IsUnit D ∧ (Matrix.toBilin' D).IsAlt ∧
         ∀ x, LGroup.toGeneralLinear hτ (ψ x) ∈ ConstantForm.pointsSubgroup D := by
-  rw [mk_mem_range_map_iff hτ h (Symplectic.coordinateMap_surjective k m)
-      mem_range_iff_mem_pointsSubgroup_JFin,
-    ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff (ε := -1) h2
-      (fun a ↦ IsAlgClosed.isSquare a) (isUnit_JFin m k) (by simp [JFin_transpose])]
-  simp [-LGroup.toGeneralLinear_apply, -ConstantForm.mem_pointsSubgroup_iff]
+  rw [mk_mem_range_map_iff hτ h (ConstantForm.coordinateMap_surjective k _ _)
+      (Symplectic.mem_range_mapDomain_coordinateMap_iff k m), ← ConstantForm.pointsSubgroup_JFin,
+    ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt (isUnit_JFin m k)
+      (isAlt_toBilin'_JFin m k)]
+  simp [-ConstantForm.mem_pointsSubgroup_iff]
 
 omit [IsAlgClosed k] in
 /-- The composite of an Arthur parameter with values in `Sp₂ₘ(k)` with the standard embedding is
@@ -129,8 +134,8 @@ theorem isSelfDual_map_symplectic [PerfectField k] (c : ArthurParameterClass σ 
   | h ψ =>
     rw [map_mk]
     refine isSelfDual_mk_of_mem_pointsSubgroup hτ (isUnit_JFin m k) fun x ↦ ?_
-    rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
-    exact (mem_range_iff_mem_pointsSubgroup_JFin _).mp ⟨_, rfl⟩
+    rw [ConstantForm.pointsSubgroup_JFin]
+    exact ψ.toGeneralLinear_map_mem_GLSymplecticFin hτ h x
 
 end ArthurParameterClass
 
@@ -155,20 +160,6 @@ variable {n : ℕ} {σ : W →* Aut (SpecialOrthogonal.coordinateHopfAlgebra k n
   (h : ∀ w, (τ w).asIso.hom ≫ SpecialOrthogonal.coordinateMap k n =
     SpecialOrthogonal.coordinateMap k n ≫ (σ w).asIso.hom)
 
-omit [IsAlgClosed k] [TopologicalSpace k] in
-private theorem mem_range_iff_mem_GLSpecialOrthogonal
-    (g : WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] k)) :
-    g ∈ (BialgHom.mapDomain (A := k) (SpecialOrthogonal.coordinateMap k n).hom).range ↔
-      GeneralLinear.pointsMulEquiv n g ∈ GLSpecialOrthogonal (Fin n) k :=
-  (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n g).trans
-    GLSpecialOrthogonal.mem_iff_mem_specialOrthogonalGroup.symm
-
-omit [IsAlgClosed k] [TopologicalSpace k] in
-private theorem pointsSubgroup_one_eq :
-    ConstantForm.pointsSubgroup (1 : Matrix (Fin n) (Fin n) k) = GLOrthogonal (Fin n) k := by
-  ext g
-  rw [GLOrthogonal.mem_iff', ConstantForm.mem_pointsSubgroup_iff, Matrix.mul_one]
-
 omit [IsAlgClosed k] [SeparatelyContinuousMul (LGroup σ k)]
   [SeparatelyContinuousMul (LGroup τ k)] in
 /-- The composite of an Arthur parameter with values in `SOₙ(k)` with the standard embedding has
@@ -177,7 +168,7 @@ theorem ArthurParameter.toGeneralLinear_map_mem_GLSpecialOrthogonal [PerfectFiel
     (ψ : ArthurParameter σ I) (x : (W × SL(2, k)) × SL(2, k)) :
     LGroup.toGeneralLinear hτ (ψ.map h x) ∈ GLSpecialOrthogonal (Fin n) k := by
   rw [LGroup.toGeneralLinear_apply, ArthurParameter.map_apply, LGroup.map_left]
-  exact (mem_range_iff_mem_GLSpecialOrthogonal _).mp ⟨_, rfl⟩
+  exact (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n _).mp ⟨_, rfl⟩
 
 namespace ArthurParameterClass
 
@@ -192,19 +183,16 @@ theorem map_specialOrthogonal_eq_iff (h2 : (2 : k) ≠ 0) {ψ ψ' : ArthurParame
   rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ]
   constructor
   · intro hψ
-    let F (ψ : ArthurParameter σ I) :
-        (W × SL(2, k)) × SL(2, k) →* ConstantForm.pointsSubgroup (1 : Matrix (Fin n) (Fin n) k) :=
-      ((LGroup.toGeneralLinear hτ).comp (ψ.map h).toMonoidHom).codRestrict _ fun x ↦ by
-        rw [pointsSubgroup_one_eq]
-        exact GLSpecialOrthogonal.le_GLOrthogonal
-          (ψ.toGeneralLinear_map_mem_GLSpecialOrthogonal hτ h x)
-    have hF : (F ψ).conjugacyClass = (F ψ').conjugacyClass :=
-      ConstantForm.postcomp_subtype_pointsSubgroup_injective (ε := 1) h2 isUnit_one (by simp) <| by
-        rwa [MonoidHom.ConjugacyClass.postcomp_conjugacyClass,
-          MonoidHom.ConjugacyClass.postcomp_conjugacyClass]
-    obtain ⟨g, hg⟩ := MonoidHom.conjugacyClass_eq_iff.mp hF
-    exact ⟨g, pointsSubgroup_one_eq (k := k) ▸ g.property,
-      fun x ↦ congrArg Subtype.val (DFunLike.congr_fun hg x)⟩
+    have hinj := ConstantForm.postcomp_subtype_pointsSubgroup_injective
+      (L := (W × SL(2, k)) × SL(2, k)) (ε := 1) h2 (isUnit_one (M := Matrix (Fin n) (Fin n) k))
+      (by simp)
+    rw [ConstantForm.pointsSubgroup_one] at hinj
+    obtain ⟨g, hgO, hg⟩ := MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _
+      (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal
+        (ψ.toGeneralLinear_map_mem_GLSpecialOrthogonal hτ h x))
+      (fun x ↦ GLSpecialOrthogonal.le_GLOrthogonal
+        (ψ'.toGeneralLinear_map_mem_GLSpecialOrthogonal hτ h x)) hψ
+    exact ⟨g, hgO, DFunLike.congr_fun hg⟩
   · rintro ⟨g, -, hg⟩
     exact MonoidHom.conjugacyClass_eq_iff.mpr ⟨g, MonoidHom.ext hg⟩
 
@@ -218,7 +206,8 @@ theorem map_specialOrthogonal_injective_of_odd (h2 : (2 : k) ≠ 0) (hn : Odd n)
   refine Quotient.ind₂ fun ψ ψ' hψ ↦ ?_
   obtain ⟨g, hgO, hg⟩ := (map_specialOrthogonal_eq_iff hτ h h2).mp hψ
   refine (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h
-    (SpecialOrthogonal.coordinateMap_surjective k n) mem_range_iff_mem_GLSpecialOrthogonal).mpr ?_
+    (SpecialOrthogonal.coordinateMap_surjective k n)
+    (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n)).mpr ?_
   -- One of `g` and `-g` has determinant one.
   obtain hdet | hdet :=
     det_eq_one_or_neg_one_of_mem_orthogonalGroup (GLOrthogonal.mem_iff_mem_orthogonalGroup.mp hgO)
@@ -237,39 +226,19 @@ theorem mk_mem_range_map_specialOrthogonal_iff (h2 : (2 : k) ≠ 0) {ψ : Arthur
       (∃ D : Matrix (Fin n) (Fin n) k, IsUnit D ∧ D.IsSymm ∧
         ∀ x, LGroup.toGeneralLinear hτ (ψ x) ∈ ConstantForm.pointsSubgroup D) ∧
       ∀ x, (LGroup.toGeneralLinear hτ (ψ x)).det = 1 := by
-  rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.coordinateMap_surjective k n)
-    mem_range_iff_mem_GLSpecialOrthogonal]
   have hform := ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff (ε := 1) h2
     (fun a ↦ IsAlgClosed.isSquare a) isUnit_one (by simp)
     (φ := (LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom)
   simp only [one_smul, MonoidHom.comp_apply, ArthurParameter.coe_toMonoidHom] at hform
   simp only [Matrix.IsSymm]
-  rw [← hform, pointsSubgroup_one_eq]
-  -- Conjugate homomorphisms have the same determinant.
-  have hdet {θ : (W × SL(2, k)) × SL(2, k) →* GL (Fin n) k} (hθ : θ.conjugacyClass =
-      ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom).conjugacyClass) (x) :
-      (θ x).det = (LGroup.toGeneralLinear hτ (ψ x)).det := by
-    obtain ⟨g, rfl⟩ := MonoidHom.conjugacyClass_eq_iff.mp hθ
-    simp [-LGroup.toGeneralLinear_apply, mul_right_comm]
-  constructor
-  · rintro ⟨c, hc⟩
-    refine ⟨⟨MonoidHom.ConjugacyClass.postcomp
-      (Subgroup.inclusion GLSpecialOrthogonal.le_GLOrthogonal) c, ?_⟩, ?_⟩
-    · rw [← MonoidHom.ConjugacyClass.postcomp_comp, Subgroup.subtype_comp_inclusion, hc]
-    · revert hc
-      refine c.induction_on fun θ hθ x ↦ ?_
-      rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass] at hθ
-      rw [← hdet hθ]
-      exact Units.ext (GLSpecialOrthogonal.mem_iff.mp (θ x).property).2
-  · rintro ⟨⟨c, hc⟩, hψ⟩
-    revert hc
-    refine c.induction_on fun θ hθ ↦ ?_
-    rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass] at hθ
-    refine ⟨(((GLOrthogonal (Fin n) k).subtype.comp θ).codRestrict _ fun x ↦
-      GLSpecialOrthogonal.mem_iff.mpr ⟨(θ x).property, ?_⟩).conjugacyClass, ?_⟩
-    · exact congrArg Units.val ((hdet hθ x).trans (hψ x))
-    · rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass, ← hθ]
-      exact congrArg _ (MonoidHom.ext fun _ ↦ rfl)
+  rw [mk_mem_range_map_iff hτ h (SpecialOrthogonal.coordinateMap_surjective k n)
+    (SpecialOrthogonal.mem_range_mapDomain_coordinateMap_iff k n), ← hform,
+    ConstantForm.pointsSubgroup_one, MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff,
+    MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff, ← exists_and_right]
+  -- Conjugation does not change the determinant.
+  simp only [GLSpecialOrthogonal.mem_iff, forall_and, Units.val_mul, Matrix.det_units_conj,
+    MonoidHom.comp_apply, ArthurParameter.coe_toMonoidHom, Units.ext_iff,
+    Matrix.GeneralLinearGroup.val_det_apply, Units.val_one]
 
 omit [IsAlgClosed k] in
 /-- The composite of an Arthur parameter with values in `SOₙ(k)` with the standard embedding is
@@ -280,7 +249,7 @@ theorem isSelfDual_map_specialOrthogonal [PerfectField k] (c : ArthurParameterCl
   | h ψ =>
     rw [map_mk]
     refine isSelfDual_mk_of_mem_pointsSubgroup hτ isUnit_one fun x ↦ ?_
-    rw [pointsSubgroup_one_eq]
+    rw [ConstantForm.pointsSubgroup_one]
     exact GLSpecialOrthogonal.le_GLOrthogonal (ψ.toGeneralLinear_map_mem_GLSpecialOrthogonal hτ h x)
 
 end ArthurParameterClass

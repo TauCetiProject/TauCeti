@@ -9,13 +9,14 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.PointsSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.Functoriality
-import TauCeti.GroupTheory.SemidirectProduct
+public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 
 /-!
 # Arthur parameters of general linear groups
 
 Let `W` act trivially on `GLₙ` over a field `k`, so that the L-group is `GLₙ(k) × W`. Then an Arthur
-parameter `ψ` is determined by its `GLₙ(k)`-coordinate, an `n`-dimensional representation of
+parameter `ψ` is determined by its `GLₙ(k)`-coordinate
+`TauCeti.Langlands.LGroup.toGeneralLinear`, an `n`-dimensional representation of
 `(W × SL₂(k)) × SL₂(k)`, and two Arthur parameters are conjugate exactly when these representations
 are isomorphic. The *dual* of a class of Arthur parameters is given by the inverse transpose. A
 class is self-dual if the representation preserves an invertible bilinear form.
@@ -30,7 +31,6 @@ because `τ` often has another form.
 
 ## Main definitions
 
-* `TauCeti.Langlands.LGroup.toGeneralLinear`: the projection from the L-group to `GLₙ(K)`.
 * `TauCeti.Langlands.ArthurParameterClass.dual`: the dual of a class of Arthur parameters of `GLₙ`.
 * `TauCeti.Langlands.ArthurParameterClass.IsSelfDual`: self-dual classes.
 
@@ -59,36 +59,7 @@ open scoped MatrixGroups SemidirectProduct
 
 namespace TauCeti.Langlands
 
-universe u v w
-
-namespace LGroup
-
-variable {k : Type u} [CommRing k] {n : ℕ} {W : Type v} [Group W]
-  {τ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} (hτ : τ = 1)
-  {K : Type w} [CommRing K] [Algebra k K]
-
-/-- **The projection from the L-group `GLₙ(K) × W` to `GLₙ(K)`**, for a trivial action of `W`. -/
-def toGeneralLinear : LGroup τ K →* GL (Fin n) K :=
-  (GeneralLinear.pointsMulEquiv (R := k) n).toMonoidHom.comp <|
-    SemidirectProduct.lift (.id _) 1 fun w ↦ by ext1 g; simp [hτ]
-
-@[simp]
-theorem toGeneralLinear_apply (x : LGroup τ K) :
-    toGeneralLinear hτ x = GeneralLinear.pointsMulEquiv n x.left := by
-  simp [toGeneralLinear, SemidirectProduct.lift_apply]
-
-/-- The projection takes the element `(g, 1)` of the L-group to `g`. -/
-theorem toGeneralLinear_inl_symm (g : GL (Fin n) K) :
-    toGeneralLinear hτ (inl ((GeneralLinear.pointsMulEquiv n).symm g)) = g := by
-  rw [toGeneralLinear_apply, left_inl, MulEquiv.apply_symm_apply]
-
-/-- An element of the L-group of `GLₙ` is determined by its `GLₙ(K)`-coordinate and its
-`W`-coordinate. -/
-theorem ext_toGeneralLinear {x y : LGroup τ K} (h : toGeneralLinear hτ x = toGeneralLinear hτ y)
-    (hr : x.right = y.right) : x = y :=
-  SemidirectProduct.ext ((GeneralLinear.pointsMulEquiv n).injective (by simpa using h)) hr
-
-end LGroup
+universe u v
 
 variable {k : Type u} [Field k] [TopologicalSpace k] {n : ℕ} {W : Type v} [Group W]
   [TopologicalSpace W] {τ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} [Finite τ.range]
@@ -105,7 +76,7 @@ theorem ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq [SeparatelyContinuousMul 
     MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq]
   constructor
   · rintro ⟨x, rfl⟩
-    exact ⟨LGroup.toGeneralLinear hτ x, by ext1 y; simp [-LGroup.toGeneralLinear_apply]⟩
+    exact ⟨LGroup.toGeneralLinear hτ x, by ext1 y; simp⟩
   · rintro ⟨g, hg⟩
     refine ⟨⟨inl ((GeneralLinear.pointsMulEquiv n).symm g), by simp [MonoidHom.mem_ker]⟩,
       ArthurParameter.ext fun y ↦ LGroup.ext_toGeneralLinear hτ ?_ (by simp)⟩
@@ -140,7 +111,7 @@ theorem ArthurParameter.mk_eq_mk_iff_exists_mem {ψ ψ' : ArthurParameter σ I} 
     · rw [LGroup.toGeneralLinear_apply, LGroup.coe_mapKer, LGroup.map_left]
       exact (hS _).mp ⟨_, rfl⟩
     · ext1 y
-      simp [-LGroup.toGeneralLinear_apply]
+      simp
   · rintro ⟨g, hgS, hg⟩
     obtain ⟨g₀, hg₀⟩ := (hS ((GeneralLinear.pointsMulEquiv n).symm g)).mpr (by simpa using hgS)
     refine ⟨⟨inl g₀, by simp [MonoidHom.mem_ker]⟩, ArthurParameter.map_injective_of_surjective h hφ
@@ -149,7 +120,7 @@ theorem ArthurParameter.mk_eq_mk_iff_exists_mem {ψ ψ' : ArthurParameter σ I} 
     simp only [MonoidHom.comp_apply, coe_toMonoidHom] at hy
     rw [hy, map_smul, smul_apply, map_mul, map_mul, map_inv, LGroup.coe_mapKer, LGroup.map_inl,
       hg₀, LGroup.toGeneralLinear_inl_symm]
-    simp [-LGroup.toGeneralLinear_apply]
+    simp
 
 namespace ArthurParameterClass
 
@@ -165,53 +136,37 @@ theorem map_injective_of_postcomp_subtype_injective
   rw [map_mk, map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hψ
   have hmem (ψ : ArthurParameter σ I) (x) :
       (LGroup.toGeneralLinear hτ).comp (ψ.map h).toMonoidHom x ∈ S := by
-    simpa using (hS _).mp ⟨(ψ x).left, rfl⟩
-  have := @hinj (MonoidHom.codRestrict _ S (hmem ψ)).conjugacyClass
-    (MonoidHom.codRestrict _ S (hmem ψ')).conjugacyClass <| by
-      rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass,
-        MonoidHom.ConjugacyClass.postcomp_conjugacyClass]
-      -- `S.subtype.comp (f.codRestrict S _)` is `f` by definition.
-      exact hψ
-  obtain ⟨g, hg⟩ := MonoidHom.conjugacyClass_eq_iff.mp this
-  exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hφ hS).mpr ⟨g, g.property,
-    MonoidHom.ext fun x ↦ congrArg Subtype.val (DFunLike.congr_fun hg x)⟩
+    simpa [LGroup.toGeneralLinear_apply] using (hS _).mp ⟨(ψ x).left, rfl⟩
+  exact (ArthurParameter.mk_eq_mk_iff_exists_mem hτ h hφ hS).mpr <|
+    MonoidHom.ConjugacyClass.postcomp_subtype_injective_iff.mp hinj _ _ (hmem ψ) (hmem ψ') hψ
 
 include hφ hS in
 /-- Let `G` be a closed subgroup of `GLₙ` and `S` the group of its points in `GLₙ(k)`, for an
-algebraically closed field `k`. The class of an Arthur parameter of `GLₙ` comes from `G` if and only
+infinite perfect field `k`. The class of an Arthur parameter of `GLₙ` comes from `G` if and only
 if its `GLₙ(k)`-coordinate is conjugate to a homomorphism with values in `S`. -/
-theorem mk_mem_range_map_iff [IsAlgClosed k] {ψ : ArthurParameter τ I} :
+theorem mk_mem_range_map_iff [Infinite k] {ψ : ArthurParameter τ I} :
     (Quotient.mk _ ψ : ArthurParameterClass τ I) ∈ Set.range (map (I := I) h) ↔
       ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom).conjugacyClass ∈
         Set.range (MonoidHom.ConjugacyClass.postcomp S.subtype) := by
+  rw [MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff]
   constructor
   · rintro ⟨c, hc⟩
     induction c using Quotient.inductionOn with
     | h ψ₀ =>
       rw [map_mk, ArthurParameter.mk_eq_mk_iff_conjugacyClass_eq hτ] at hc
-      refine ⟨(((LGroup.toGeneralLinear hτ).comp (ψ₀.map h).toMonoidHom).codRestrict S
-        fun x ↦ ?_).conjugacyClass, ?_⟩
-      · simpa using (hS _).mp ⟨(ψ₀ x).left, rfl⟩
-      · rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass]
-        -- `S.subtype.comp (f.codRestrict S _)` is `f` by definition.
-        exact hc
-  · rintro ⟨c, hc⟩
-    revert hc
-    refine c.induction_on fun θ hθ ↦ ?_
-    rw [MonoidHom.ConjugacyClass.postcomp_conjugacyClass, MonoidHom.conjugacyClass_eq_iff] at hθ
-    obtain ⟨g, hg⟩ := hθ
+      rw [← MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff, ← hc,
+        MonoidHom.ConjugacyClass.mem_range_postcomp_subtype_iff]
+      exact ⟨1, fun x ↦ by
+        simpa [LGroup.toGeneralLinear_apply] using (hS _).mp ⟨(ψ₀ x).left, rfl⟩⟩
+  · rintro ⟨g, hg⟩
     -- The conjugate of `ψ` by `g` has values in `S`, so it comes from `G`.
     let x : (rightHom : LGroup τ k →* W).ker :=
       ⟨inl ((GeneralLinear.pointsMulEquiv n).symm g), by simp [MonoidHom.mem_ker]⟩
-    have hx : LGroup.toGeneralLinear hτ x = g := LGroup.toGeneralLinear_inl_symm hτ g
     obtain ⟨ψ₀, hψ₀⟩ := (ArthurParameter.mem_range_map_iff_of_surjective h hφ (ψ' := x • ψ)).mpr
       fun y ↦ (hS _).mpr <| by
         rw [← LGroup.toGeneralLinear_apply hτ, ArthurParameter.smul_apply, map_mul, map_mul,
-          map_inv, hx]
-        have hy := DFunLike.congr_fun hg y
-        simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
-          ArthurParameter.coe_toMonoidHom] at hy
-        exact hy ▸ (θ y).property
+          map_inv, LGroup.toGeneralLinear_inl_symm]
+        exact hg y
     exact ⟨Quotient.mk _ ψ₀, by
       rw [map_mk, hψ₀]
       exact MulAction.orbitRel.Quotient.quotient_smul_eq⟩
@@ -233,6 +188,12 @@ namespace ArthurParameterClass
 def dual : ArthurParameterClass τ I → ArthurParameterClass τ I :=
   map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom) fun w ↦ by simp [hτ]
 
+/-- The dual is the map on classes induced by the inverse transpose. -/
+theorem dual_def (c : ArthurParameterClass τ I) :
+    dual hτ c = c.map (φ := (GeneralLinear.inverseTransposeCoordinateIso k n).hom)
+      fun w ↦ by simp [hτ] :=
+  (rfl)
+
 /-- The dual is the class of the composite with the inverse transpose. -/
 @[simp]
 theorem dual_mk (ψ : ArthurParameter τ I) : dual hτ (Quotient.mk _ ψ) =
@@ -243,8 +204,14 @@ theorem dual_mk (ψ : ArthurParameter τ I) : dual hτ (Quotient.mk _ ψ) =
 /-- The dual of the dual of a class is the class itself. -/
 @[simp]
 theorem dual_dual (c : ArthurParameterClass τ I) : dual hτ (dual hτ c) = c := by
-  rw [dual, map_map]
+  rw [dual_def, dual_def, map_map]
   simp
+
+/-- The dual of a class is bounded exactly when the class is. -/
+@[simp]
+theorem isBounded_dual_iff [T2Space k] {c : ArthurParameterClass τ I} :
+    (dual hτ c).IsBounded ↔ c.IsBounded :=
+  ⟨fun hc ↦ dual_dual hτ c ▸ hc.map _, fun hc ↦ hc.map _⟩
 
 /-- A class of Arthur parameters of `GLₙ` is **self-dual** if it is equal to its dual. -/
 def IsSelfDual (c : ArthurParameterClass τ I) : Prop :=
@@ -273,7 +240,8 @@ theorem isSelfDual_mk_iff {ψ : ArthurParameter τ I} :
       Matrix.GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
         ((LGroup.toGeneralLinear hτ).comp ψ.toMonoidHom) := by
     ext1 x
-    simpa using GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso k (ψ x).left
+    simpa [LGroup.toGeneralLinear_apply] using
+      GeneralLinear.pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso k (ψ x).left
   rw [h]
 
 /-- **Parameters preserving a form are self-dual.** If the `GLₙ(k)`-coordinates `g` of the values of
