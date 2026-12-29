@@ -65,8 +65,13 @@ local finiteness: a generation may contain infinitely many particles in a bounde
   root followed by a member of generation `n` of the field rooted at that child; in particular
   generation `n + 1` is empty exactly when generation `n` of every child field is
   (`TauCeti.BranchingRandomWalk.generation_succ_eq_empty_iff`).
+* `TauCeti.BranchingRandomWalk.mem_generation_add`,
+  `TauCeti.BranchingRandomWalk.tsum_indicator_generation_add`: generation `m + n` consists of the
+  generations `n` of the fields rooted at the members of generation `m`, and sums over it split
+  accordingly.
 * `TauCeti.BranchingRandomWalk.measurePreserving_subtree`: the field rooted at a fixed address
-  has the field law.
+  has the field law; hence an almost sure property of the field holds almost surely in all the
+  fields `subtree ω u` at once (`TauCeti.BranchingRandomWalk.ae_forall_subtree`).
 * `TauCeti.BranchingRandomWalk.measurable_pathMeasure`,
   `TauCeti.BranchingRandomWalk.measurable_population`: both measure-valued maps are measurable.
 * `TauCeti.BranchingRandomWalk.lintegral_pathMeasure`,
@@ -183,6 +188,12 @@ theorem measurePreserving_subtree (L : Measure Family) (u : Address) :
       fun _ _ h ↦ List.append_cancel_left h
   · rw [fieldLaw_eq_zero hL]
     exact ⟨measurable_subtree u, Measure.map_zero _⟩
+
+/-- A property that holds for almost every field holds, almost surely, for the fields rooted at all
+addresses, used or not. -/
+theorem ae_forall_subtree {L : Measure Family} {p : Environment → Prop}
+    (h : ∀ᵐ ω ∂fieldLaw L, p ω) : ∀ᵐ ω ∂fieldLaw L, ∀ u, p (subtree ω u) :=
+  ae_all_iff.2 fun u ↦ (measurePreserving_subtree L u).quasiMeasurePreserving.ae h
 
 /-! ### Presence -/
 
@@ -337,6 +348,42 @@ the root is empty. -/
 theorem generation_succ_eq_empty_iff {n : ℕ} {ω : Environment} :
     generation (n + 1) ω = ∅ ↔ ∀ i, ω [] i ≠ none → generation n (subtree ω [i + 1]) = ∅ := by
   simp [generation_succ]
+
+/-- A member of generation `m + n` is a member of generation `m` followed by a member of
+generation `n` of the field rooted there. -/
+theorem mem_generation_add {m n : ℕ} {ω : Environment} {w : Address} :
+    w ∈ generation (m + n) ω ↔
+      w.take m ∈ generation m ω ∧ w.drop m ∈ generation n (subtree ω (w.take m)) := by
+  have hp := present_append ω (w.take m) (w.drop m)
+  rw [List.take_append_drop] at hp
+  simp only [mem_generation, hp, List.length_take, List.length_drop]
+  grind
+
+/-- **Splitting a generation.** A sum over generation `m + n` is a sum over the members `u` of
+generation `m` of the sums over generation `n` of the fields rooted at the `u`. -/
+theorem tsum_indicator_generation_add (m n : ℕ) (ω : Environment) (g : Address → ENNReal) :
+    ∑' w, (generation (m + n) ω).indicator g w =
+      ∑' u, (generation m ω).indicator
+        (fun u ↦ ∑' v, (generation n (subtree ω u)).indicator (fun v ↦ g (u ++ v)) v) u := by
+  have hinj : Function.Injective fun w : Address ↦ (w.take m, w.drop m) := fun w w' h ↦ by
+    simp only [Prod.mk.injEq] at h
+    rw [← List.take_append_drop m w, h.1, h.2, List.take_append_drop]
+  -- The summand at a pair `(u, v)`; it vanishes unless `u` has length `m`.
+  let F : Address × Address → ENNReal := fun p ↦ (generation m ω).indicator
+    (fun u ↦ (generation n (subtree ω u)).indicator (fun v ↦ g (u ++ v)) p.2) p.1
+  calc ∑' w, (generation (m + n) ω).indicator g w
+      = ∑' w : Address, F (w.take m, w.drop m) := by
+        refine tsum_congr fun w ↦ ?_
+        by_cases h₁ : w.take m ∈ generation m ω <;>
+          by_cases h₂ : w.drop m ∈ generation n (subtree ω (w.take m)) <;>
+          simp [F, indicator, -mem_generation, mem_generation_add, h₁, h₂]
+    _ = ∑' p, F p := hinj.tsum_eq fun p hp ↦ by
+        obtain ⟨hl, -⟩ := mem_of_indicator_ne_zero hp
+        exact ⟨p.1 ++ p.2, by simp [← hl]⟩
+    _ = _ := by
+        rw [tsum_prod']
+        refine tsum_congr fun u ↦ ?_
+        by_cases hu : u ∈ generation m ω <;> simp [F, -mem_generation, hu]
 
 /-- Once a generation is empty, so are all later ones. -/
 theorem generation_eq_empty_of_le {m n : ℕ} {ω : Environment} (h : generation m ω = ∅)
@@ -704,6 +751,17 @@ theorem generation_one (ω : Environment) :
   · rintro ⟨i, h, rfl⟩
     exact ⟨⟨i, rfl⟩, h⟩
 
+/-- A sum over the first generation is a sum over the occupied slots of the root family: slot `i`
+holds the child `[i + 1]`. -/
+theorem tsum_indicator_generation_one (ω : Environment) (g : Address → ENNReal) :
+    ∑' u, (generation 1 ω).indicator g u = ∑' i, (ω [] i).elim 0 fun _ ↦ g [i + 1] := by
+  refine (Function.Injective.tsum_eq (g := fun i : ℕ ↦ [i + 1]) (fun i j h ↦ by simpa using h)
+    fun u hu ↦ ?_).symm.trans (tsum_congr fun i ↦ ?_)
+  · obtain ⟨hl, hp⟩ := mem_of_indicator_ne_zero hu
+    obtain ⟨j, rfl⟩ := List.length_eq_one_iff.1 hl
+    exact ⟨j - 1, by simp [Nat.sub_add_cancel ((present_singleton ω j).1 hp).1]⟩
+  · cases h : ω [] i <;> simp [indicator, h]
+
 /-- The first generation has as many particles as the root family has children. -/
 theorem encard_generation_one (ω : Environment) :
     (generation 1 ω).encard = numChildren (ω []) := by
@@ -751,19 +809,10 @@ theorem childMeasure_univ (f : Family) : childMeasure f univ = numChildren f := 
 
 /-- The first population is the point measure of the root family. -/
 theorem population_one (ω : Environment) : population 1 ω = childMeasure (ω []) := by
-  rw [childMeasure_def]
-  ext s hs
-  rw [population_eq_sum, Measure.sum_apply _ hs, Measure.sum_apply _ hs]
-  refine (Function.Injective.tsum_eq (g := fun i : ℕ ↦ [i + 1]) (fun i j h ↦ by simpa using h)
-    fun u hu ↦ ?_).symm.trans (tsum_congr fun i ↦ ?_)
-  · by_contra hr
-    refine hu ?_
-    have hg : u ∉ generation 1 ω := by
-      rintro ⟨hl, hp⟩
-      obtain ⟨j, rfl⟩ := List.length_eq_one_iff.1 hl
-      exact hr ⟨j - 1, by simp [Nat.sub_add_cancel ((present_singleton ω j).1 hp).1]⟩
-    simp [hg]
-  · cases h : ω [] i <;> simp [h]
+  refine Measure.ext_of_lintegral _ fun g _ ↦ ?_
+  rw [lintegral_population, tsum_indicator_generation_one, lintegral_childMeasure]
+  refine tsum_congr fun i ↦ ?_
+  cases h : ω [] i <;> simp [h]
 
 /-- The first population has the law of the point measure of a family of law `L`. -/
 theorem fieldLaw_map_population_one (L : Measure Family) [IsProbabilityMeasure L] :
