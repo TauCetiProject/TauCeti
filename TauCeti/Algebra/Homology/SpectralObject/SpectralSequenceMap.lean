@@ -308,6 +308,19 @@ section FirstPage
 
 variable [data.HasFirstPageComputation]
 
+/-- Rewriting the endpoints of the first-page interval transports the first-page identification
+along the resulting equality of cohomology objects. -/
+@[reassoc]
+lemma spectralSequenceFirstPageXIso_hom_comp_eqToHom (X : SpectralObject C ι)
+    [X.HasSpectralSequence data] (pq : κ) (i₁ i₂ : ι)
+    (hi₁ : i₁ = data.i₁ pq) (hi₂ : i₂ = data.i₂ pq) (n : ℤ) (hn : n = data.deg pq) :
+    (X.spectralSequenceFirstPageXIso data pq _ _ rfl rfl n hn).hom ≫
+      eqToHom (by subst hi₁; subst hi₂; rfl) =
+      (X.spectralSequenceFirstPageXIso data pq i₁ i₂ hi₁ hi₂ n hn).hom := by
+  subst hi₁
+  subst hi₂
+  simp
+
 /-- **The morphism of spectral sequences on the first page.** On the first page, whose objects are
 identified with objects `H^n(f)` of the spectral objects by Mathlib's
 `spectralSequenceFirstPageXIso`, the morphism of spectral sequences induced by `φ` is the
