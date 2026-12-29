@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Quadratic.Transformation
 
 /-!
@@ -25,23 +24,18 @@ principal branch `Complex.gaussHypergeometric` on the regions printed with them:
 The last two hold for all complex parameters: when the common third parameter is a nonpositive
 integer, both sides are the junk value `0` of `Complex.gaussHypergeometric`.
 
-The identities hold near `0` for Mathlib's series `₂F₁`
+When no third parameter is a nonpositive integer, the identities hold near `0` for Mathlib's
+series `₂F₁`
 (`TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq`,
 `TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq`,
 `TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq`), and the principal branch is the
 series near `0`. Both sides are holomorphic on the regions, which are connected, so the identity
-theorem extends them. Holomorphy of the right sides rests on the arguments staying in the cut
-plane: `1 − (z/(2 − z))² = (2s/(1 + s²))²` with `s = √(1 − z)` in the right half-plane, and
-`1 − 4z(1 − z) = (1 − 2z)²` with `Re(1 − 2z) > 0`.
+theorem extends the identities to those regions. For `q = −z/(2 − z)`, the identity
+`(1 + q)/(1 − q) = 1 − z` puts `q` in the doubly cut plane, so `1 − q² ∈ slitPlane`.
+For the other two transformations, `1 − 4z(1 − z) = (1 − 2z)²` with `Re(1 − 2z) > 0`.
 
 ## Main results
 
-* `Complex.gaussHypergeometric_eventuallyEq_ordinaryHypergeometric`: near `0`, the principal
-  branch is the series `₂F₁` when the third parameter is not a nonpositive integer.
-* `Complex.one_sub_div_two_sub_sq_mem_slitPlane`: `z ↦ (z/(2 − z))²` maps the cut plane into
-  itself.
-* `Complex.one_sub_four_mul_mul_one_sub_mem_slitPlane`: `z ↦ 4z(1 − z)` maps the half-plane
-  `Re z < 1/2` into the cut plane.
 * `Complex.gaussHypergeometric_quadratic_15_8_13`: DLMF 15.8.13 on the cut plane.
 * `Complex.gaussHypergeometric_quadratic_15_8_18`: DLMF 15.8.18 on `Re z < 1/2`.
 * `Complex.gaussHypergeometric_quadratic_15_8_20`: DLMF 15.8.20 on `Re z < 1/2`.
@@ -64,49 +58,6 @@ open Filter
 open scoped Topology
 
 namespace Complex
-
-/-- Near `0`, the principal branch `F(a, b; c; ·)` is Mathlib's series `₂F₁ a b c` when
-`c ∉ {0, −1, −2, …}`. -/
-theorem gaussHypergeometric_eventuallyEq_ordinaryHypergeometric (a b : ℂ) {c : ℂ}
-    (hc : ∀ k : ℕ, c ≠ -k) : gaussHypergeometric a b c =ᶠ[𝓝 0] ₂F₁ a b c :=
-  eventually_of_mem (Metric.ball_mem_nhds 0 one_pos) fun _ hw =>
-    gaussHypergeometric_eq_ordinaryHypergeometric a b hc (mem_ball_zero_iff.mp hw)
-
-/-- The map `z ↦ (z/(2 − z))²` sends the cut plane `1 − z ∈ slitPlane` into itself. -/
-theorem one_sub_div_two_sub_sq_mem_slitPlane {z : ℂ} (hz : 1 - z ∈ slitPlane) :
-    1 - (z / (2 - z)) ^ 2 ∈ slitPlane := by
-  -- With `s = √(1 − z)` in the right half-plane, `1 − (z/(2 − z))² = v²` for
-  -- `v = 2 (s + s⁻¹)⁻¹`, which is in the right half-plane too.
-  set s := sqrt (1 - z)
-  have hs : 0 < s.re := (sqrt_re_pos_iff _).2 hz
-  have hs₀ : s ≠ 0 := fun h => by simp [h] at hs
-  have hinv : 0 < (s + s⁻¹).re := by
-    rw [add_re, inv_re]
-    exact add_pos hs (div_pos hs (normSq_pos.2 hs₀))
-  have hinv₀ : s + s⁻¹ ≠ 0 := fun h => by simp [h] at hinv
-  have hv : 0 < (2 * (s + s⁻¹)⁻¹).re := by
-    simp only [mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero, inv_re]
-    exact mul_pos two_pos (div_pos hinv (normSq_pos.2 hinv₀))
-  have h₁ : 1 + s ^ 2 ≠ 0 := fun h => hinv₀ <| by
-    field_simp
-    linear_combination h
-  have h : 1 - (z / (2 - z)) ^ 2 = 2 * (s + s⁻¹)⁻¹ * (2 * (s + s⁻¹)⁻¹) := by
-    rw [show z = 1 - s ^ 2 by rw [sq_sqrt]; ring, show 2 - (1 - s ^ 2) = 1 + s ^ 2 by ring,
-      show s + s⁻¹ = (1 + s ^ 2) / s by field_simp; ring]
-    field_simp
-    ring
-  rw [h]
-  exact TauCeti.mul_mem_slitPlane_of_re_pos hv hv
-
-/-- The map `z ↦ 4z(1 − z)` sends the half-plane `Re z < 1/2` into the cut plane, since
-`1 − 4z(1 − z) = (1 − 2z)²` with `Re(1 − 2z) > 0`. -/
-theorem one_sub_four_mul_mul_one_sub_mem_slitPlane {z : ℂ} (hz : z.re < 1 / 2) :
-    1 - 4 * z * (1 - z) ∈ slitPlane := by
-  have h : 0 < (1 - 2 * z).re := by
-    simp only [sub_re, one_re, mul_re, re_ofNat, im_ofNat, zero_mul, sub_zero]
-    linarith
-  rw [show 1 - 4 * z * (1 - z) = (1 - 2 * z) * (1 - 2 * z) by ring]
-  exact TauCeti.mul_mem_slitPlane_of_re_pos h h
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.13): on the cut plane
 `1 − z ∈ slitPlane` and for `2b ∉ {0, −1, −2, …}`,
@@ -135,13 +86,13 @@ theorem gaussHypergeometric_quadratic_15_8_13 (a : ℂ) {b z : ℂ} (hb : ∀ k 
       have h : ContinuousAt (fun w : ℂ => (w / (2 - w)) ^ 2) 0 := by
         fun_prop (disch := norm_num)
       simpa using h.tendsto
-    filter_upwards [gaussHypergeometric_eventuallyEq_ordinaryHypergeometric a b hb,
-      (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric (a / 2) (a / 2 + 1 / 2)
-        hb').comp_tendsto hφ,
+    have hball : ∀ᶠ w : ℂ in 𝓝 0, ‖w‖ < 1 :=
+      continuousAt_id.norm.eventually (gt_mem_nhds (by simp))
+    filter_upwards [hball, hφ.eventually hball,
       TauCeti.ordinaryHypergeometric_quadratic_15_8_13_eventuallyEq
-        fun k hk => hb k (by rw [hk, neg_neg])] with w h₁ h₂ h₃
-    rw [Function.comp_apply, Function.comp_apply] at h₂
-    rw [h₁, h₃, h₂]
+        fun k hk => hb k (by rw [hk, neg_neg])] with w hw hwφ heq
+    rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ hb hw,
+      gaussHypergeometric_eq_ordinaryHypergeometric _ _ hb' hwφ, heq]
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.18): on the half-plane
 `Re z < 1/2`, `F(a, b; a + b + 1/2; 4z(1 − z)) = F(2a, 2b; a + b + 1/2; z)`. This holds for all
@@ -165,12 +116,13 @@ theorem gaussHypergeometric_quadratic_15_8_18 (a b : ℂ) {z : ℂ} (hz : z.re <
       (mem_slitPlane_iff.2 (Or.inl (by rw [sub_re, one_re]; linarith [hw.out])))
   · have hφ : Tendsto (fun w : ℂ => 4 * w * (1 - w)) (𝓝 0) (𝓝 0) := by
       simpa using (by fun_prop : Continuous fun w : ℂ => 4 * w * (1 - w)).tendsto 0
-    filter_upwards [(gaussHypergeometric_eventuallyEq_ordinaryHypergeometric a b hc).comp_tendsto
-        hφ, gaussHypergeometric_eventuallyEq_ordinaryHypergeometric (2 * a) (2 * b) hc,
+    have hball : ∀ᶠ w : ℂ in 𝓝 0, ‖w‖ < 1 :=
+      continuousAt_id.norm.eventually (gt_mem_nhds (by simp))
+    filter_upwards [hball, hφ.eventually hball,
       TauCeti.ordinaryHypergeometric_quadratic_15_8_18_eventuallyEq
-        fun k hk => hc k (by rw [hk, neg_neg])] with w h₁ h₂ h₃
-    rw [Function.comp_apply, Function.comp_apply] at h₁
-    rw [h₁, h₂, h₃]
+        fun k hk => hc k (by rw [hk, neg_neg])] with w hw hwφ heq
+    rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hwφ,
+      gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hw, heq]
 
 /-- **A quadratic transformation of the principal branch** (DLMF 15.8.20): on the half-plane
 `Re z < 1/2`, `F(a, 1 − a; c; z) = (1 − z)^{c−1} F(c/2 − a/2, c/2 + a/2 − 1/2; c; 4z(1 − z))`.
@@ -198,12 +150,12 @@ theorem gaussHypergeometric_quadratic_15_8_20 (a c : ℂ) {z : ℂ} (hz : z.re <
         (f := fun v => 4 * v * (1 - v)) (by fun_prop))
   · have hφ : Tendsto (fun w : ℂ => 4 * w * (1 - w)) (𝓝 0) (𝓝 0) := by
       simpa using (by fun_prop : Continuous fun w : ℂ => 4 * w * (1 - w)).tendsto 0
-    filter_upwards [gaussHypergeometric_eventuallyEq_ordinaryHypergeometric a (1 - a) hc,
-      (gaussHypergeometric_eventuallyEq_ordinaryHypergeometric (c / 2 - a / 2)
-        (c / 2 + a / 2 - 1 / 2) hc).comp_tendsto hφ,
+    have hball : ∀ᶠ w : ℂ in 𝓝 0, ‖w‖ < 1 :=
+      continuousAt_id.norm.eventually (gt_mem_nhds (by simp))
+    filter_upwards [hball, hφ.eventually hball,
       TauCeti.ordinaryHypergeometric_quadratic_15_8_20_eventuallyEq
-        fun k hk => hc k (by rw [hk, neg_neg])] with w h₁ h₂ h₃
-    rw [Function.comp_apply, Function.comp_apply] at h₂
-    rw [h₁, h₃, h₂]
+        fun k hk => hc k (by rw [hk, neg_neg])] with w hw hwφ heq
+    rw [gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hw,
+      gaussHypergeometric_eq_ordinaryHypergeometric _ _ hc hwφ, heq]
 
 end Complex
