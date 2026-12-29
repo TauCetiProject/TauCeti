@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Basic
+import TauCeti.Analysis.Complex.Coordinates
 import TauCeti.Analysis.SpecialFunctions.Beta.Vertical
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.Analysis.SpecialFunctions.IncompleteBeta.Hypergeometric
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.CauchyKernel
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
@@ -37,16 +39,16 @@ On the line `|s| ≥ c > |x|`, so the Cauchy kernel is the geometric series
 (2π)⁻¹ ∫_ℝ s^{−a} (1 − s)^{−b} / (s − x) dy = Γ(a + b) / Γ(b) · 𝐅(a + b, 1; a + 1; x),
 ```
 
-where `𝐅` is the regularized hypergeometric function. For real parameters the right side is an
-incomplete beta function by DLMF 8.17.8.
+where `𝐅` is the regularized hypergeometric function. For real `a > 0`, `b > -a` and `|x| < c`,
+multiplying this by `x^a (1 − x)^b` gives `Γ(a + b) / (Γ(a) Γ(b)) · B_x(a, b)`, by DLMF 8.17.8.
 
 ## Main results
 
 * `Complex.integrable_vertical_beta_div_sub`: absolute convergence, for complex parameters with
   `Re (a + b) > 0` and any line that avoids `0`, `1` and `x`.
 * `Complex.integral_vertical_beta_div_sub`: the value of the integral for complex parameters.
-* `TauCeti.Gamma_div_mul_incompleteBeta_eq_integral_vertical`: the integral as a multiple of
-  `B_x(a, b)`, for `a > 0`, real `b > -a` and `|x| < c < 1`.
+* `TauCeti.Gamma_div_mul_incompleteBeta_eq_integral_vertical`: `x^a (1 − x)^b` times the
+  integral is `Γ(a + b) / (Γ(a) Γ(b)) · B_x(a, b)`, for `a > 0`, real `b > -a` and `|x| < c < 1`.
 * `TauCeti.regularizedIncompleteBeta_eq_integral_vertical`: DLMF 8.17.10.
 
 ## References
@@ -67,18 +69,6 @@ variable (a : ℂ) {b x : ℂ} {c : ℝ}
 
 /-! ### Complex parameters -/
 
-/-- The points `c + iy` of a vertical line that avoids `x` differ from `x`. -/
-private theorem add_I_mul_sub_ne_zero (hx : x.re ≠ c) (y : ℝ) : (c + I * y - x : ℂ) ≠ 0 :=
-  fun h => hx (by simpa [sub_eq_zero, eq_comm] using congrArg re h)
-
-/-- One factor split off the power, up to a common factor `v`: for `s ≠ 0` and `s ≠ x`,
-`s ^ (-a) / (s - x) = (1 + x / (s - x)) s ^ (-(a + 1))`. -/
-private theorem cpow_neg_mul_div_sub_eq (v : ℂ) {s : ℂ} (hs : s ≠ 0) (hsx : s - x ≠ 0) :
-    s ^ (-a) * v / (s - x) = (1 + x / (s - x)) * (s ^ (-(a + 1)) * v) := by
-  rw [neg_add, ← sub_eq_add_neg, cpow_sub _ _ hs, cpow_one]
-  field_simp
-  ring
-
 /-- The integrand `s ^ (-a) (1 - s) ^ (-b) / (s - x)`, `s = c + iy`, of the vertical-line integral
 of the incomplete beta function is integrable for `Re (a + b) > 0` on every line `Re s = c` that
 avoids `0`, `1` and `x`. -/
@@ -95,9 +85,12 @@ theorem integrable_vertical_beta_div_sub (hc₀ : c ≠ 0) (hc₁ : c ≠ 1) (hx
     rw [norm_one, norm_div]
     gcongr
     simpa using abs_re_le_norm (c + I * y - x)
-  · have hs : (c + I * y : ℂ) ≠ 0 := by
-      simpa using add_I_mul_sub_ne_zero (x := 0) (by simpa using hc₀.symm) y
-    exact (cpow_neg_mul_div_sub_eq a _ hs (add_I_mul_sub_ne_zero hx y)).symm
+  · have hs : (c + I * y : ℂ) ≠ 0 := by simpa only [mul_comm] using ofReal_add_mul_I_ne_zero hc₀ y
+    have hsx : (c + I * y : ℂ) ≠ x :=
+      sub_ne_zero.1 (by simpa only [mul_comm] using ofReal_add_mul_I_sub_ne_zero hx y)
+    beta_reduce
+    rw [mul_div_right_comm, cpow_div_sub_eq_one_add_mul_cpow_sub_one _ hs hsx, neg_add,
+      ← sub_eq_add_neg, mul_assoc]
 
 /-- The `n`-th term of the expansion, by Cauchy's Beta integral: it is `Γ(a + b) / Γ(b)` times the
 `n`-th term of the series of `𝐅(a + b, 1; a + 1; x)`. -/
@@ -112,11 +105,9 @@ private theorem integral_pow_mul_vertical_beta (hc₀ : 0 < c) (hc₁ : c < 1)
   have hsum : a + 1 + n + b - 1 = a + b + n := by ring
   rw [hsum, add_sub_cancel, one_cpow, mul_one,
     Gamma_add_natCast_eq_ascPochhammer_eval_mul (ne_neg_natCast_of_re_pos hab)] at h
-  rw [integral_const_mul, mul_left_comm, h, regularizedGaussHGFunSeries,
-    regularizedHGFunSeries_coeff, regularizedHGFunCoeff]
+  rw [integral_const_mul, mul_left_comm, h, coeff_regularizedGaussHGFunSeries,
+    ascPochhammer_eval_one]
   have hfac : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  simp only [Multiset.insert_eq_cons, Multiset.map_cons, Multiset.map_singleton,
-    Multiset.prod_cons, Multiset.prod_singleton, ascPochhammer_eval_one]
   field_simp
 
 /-- **The vertical-line integral of the incomplete beta function, for complex parameters.** For
@@ -138,13 +129,12 @@ theorem integral_vertical_beta_div_sub (hx : ‖x‖ < c) (hc₁ : c < 1) (hab :
     simp only [F, k]
     rw [neg_add, ← sub_eq_add_neg, cpow_sub _ _ (hs0 y), cpow_natCast, div_pow]
     ring
-  have hk : Integrable k := integrable_vertical_beta (a + 1) (by simpa using hc₀.ne')
-    (by simpa [sub_eq_zero] using hc₁.ne') (by simp only [add_re, one_re] at hab ⊢; linarith)
   have hFi (n : ℕ) : Integrable (F n) :=
     (integrable_vertical_beta (a + 1 + n) (by simpa using hc₀.ne')
       (by simpa [sub_eq_zero] using hc₁.ne')
       (by simp only [add_re, one_re, natCast_re] at hab ⊢; linarith [n.cast_nonneg (α := ℝ)])
       ).const_mul _
+  have hk : Integrable k := by simpa [F, k] using hFi 0
   have hr : ‖x‖ / c < 1 := (div_lt_one hc₀).2 hx
   have hsum : Summable fun n => ∫ y, ‖F n y‖ := by
     refine .of_nonneg_of_le (fun n => integral_nonneg fun y => norm_nonneg _) (fun n => ?_)
@@ -159,10 +149,13 @@ theorem integral_vertical_beta_div_sub (hx : ‖x‖ < c) (hc₁ : c < 1) (hab :
     have hlt : ‖x / (c + I * y)‖ < 1 := by
       rw [norm_div]
       exact (div_le_div_of_nonneg_left (norm_nonneg x) hc₀ (hs y)).trans_lt hr
-    have hsx := add_I_mul_sub_ne_zero (((re_le_norm x).trans_lt hx).ne) y
+    have hsx : (c + I * y - x : ℂ) ≠ 0 := by
+      simpa only [mul_comm] using ofReal_add_mul_I_sub_ne_zero ((re_le_norm x).trans_lt hx).ne y
     have hs0' := hs0 y
-    simp only [hF]
-    rw [tsum_mul_right, tsum_geometric_of_norm_lt_one hlt, cpow_neg_mul_div_sub_eq a _ hs0' hsx]
+    simp only [hF, k]
+    rw [tsum_mul_right, tsum_geometric_of_norm_lt_one hlt, mul_div_right_comm,
+      cpow_div_sub_eq_one_add_mul_cpow_sub_one _ hs0' (sub_ne_zero.1 hsx), neg_add,
+      ← sub_eq_add_neg, mul_assoc]
     congr 1
     field_simp
     ring
