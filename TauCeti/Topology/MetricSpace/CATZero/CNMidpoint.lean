@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.CATZero.Midpoint
 import TauCeti.Analysis.Normed.Lp.ProdLp.Dist
+import TauCeti.Topology.MetricSpace.CATZero.Barycenter
 
 /-!
 # Midpoint maps satisfying the CN inequality
@@ -28,6 +29,8 @@ complete spaces, having a CN midpoint map is equivalent to being CAT(0).
 * `TauCeti.IsCNMidpoint.of_isometry`: CN midpoint maps restrict along isometric embeddings, for
   instance to a subset closed under the midpoint map.
 * `TauCeti.IsCNMidpoint.withLp_prod`: the coordinatewise midpoint map of an `L²` product.
+* `TauCeti.IsCNMidpoint.sum_mul_dist_sq_le`, `TauCeti.IsCNMidpoint.mul_dist_sq_le`: the CN
+  inequality and an approximate variance inequality for `z ↦ Σ_x π x d(z, f x)²`.
 * `TauCeti.isCNMidpoint_midpoint`: the affine midpoint in a Euclidean space.
 
 ## References
@@ -71,18 +74,55 @@ theorem dist_apply_right (hm : IsCNMidpoint m) (a b : X) : dist (m a b) b = dist
   (dist_eq_half_of_forall_dist_sq_le (hm a b)).2
 
 /-- Every metric midpoint of `a` and `b` is at distance `0` from `m a b`. -/
-theorem dist_eq_zero (hm : IsCNMidpoint m) {a b m' : X} (ha : dist a m' = dist a b / 2)
+theorem dist_apply_eq_zero (hm : IsCNMidpoint m) {a b m' : X} (ha : dist a m' = dist a b / 2)
     (hb : dist m' b = dist a b / 2) : dist m' (m a b) = 0 :=
   dist_eq_zero_of_forall_dist_sq_le (hm a b) ha hb
 
 /-- A CN midpoint map is symmetric up to distance `0`. -/
-theorem dist_comm_eq_zero (hm : IsCNMidpoint m) (a b : X) : dist (m a b) (m b a) = 0 :=
-  hm.dist_eq_zero (by rw [dist_comm, hm.dist_apply_right, dist_comm])
+theorem dist_apply_comm_eq_zero (hm : IsCNMidpoint m) (a b : X) : dist (m a b) (m b a) = 0 :=
+  hm.dist_apply_eq_zero (by rw [dist_comm, hm.dist_apply_right, dist_comm])
     (by rw [dist_comm, hm.dist_left_apply, dist_comm])
 
 /-- A CN midpoint map is idempotent up to distance `0`. -/
-theorem dist_apply_self_left_eq_zero (hm : IsCNMidpoint m) (a : X) : dist (m a a) a = 0 := by
+theorem dist_apply_self_eq_zero (hm : IsCNMidpoint m) (a : X) : dist (m a a) a = 0 := by
   rw [hm.dist_apply_right, dist_self, zero_div]
+
+/-! ### Weighted sums of squared distances -/
+
+section Sum
+
+variable {V : Type*} [Fintype V] {π : V → ℝ}
+
+/-- The CN inequality averaged over a finite family of points: the function
+`G z = Σ_x π x d(z, f x)²` satisfies `G (m a b) ≤ (G a + G b) / 2 - d(a, b)² / 4`. -/
+theorem sum_mul_dist_sq_le (hm : IsCNMidpoint m) (hπ : ∀ x, 0 ≤ π x) (hπ1 : ∑ x, π x = 1)
+    (f : V → X) (a b : X) :
+    ∑ x, π x * dist (m a b) (f x) ^ 2 ≤
+      (∑ x, π x * dist a (f x) ^ 2 + ∑ x, π x * dist b (f x) ^ 2) / 2 - dist a b ^ 2 / 4 := by
+  have h := sum_mul_dist_sq_le_of_dist_sq_le (s := Finset.univ) (fun x _ => hπ x) f
+    fun x _ => hm.dist_sq_le a b (f x)
+  rw [hπ1] at h
+  linarith
+
+/-- The approximate variance inequality. If `v` is a lower bound of `G z = Σ_x π x d(z, f x)²`,
+then `(1 - 2⁻ᵏ) d(z, y)² ≤ G y - G z + 2ᵏ (G z - v)` for every `k`: the estimate at `m z y`
+improves the constant for `y`. -/
+theorem mul_dist_sq_le (hm : IsCNMidpoint m) (hπ : ∀ x, 0 ≤ π x) (hπ1 : ∑ x, π x = 1)
+    (f : V → X) {v : ℝ} (hv : ∀ z, v ≤ ∑ x, π x * dist z (f x) ^ 2) (z : X) (k : ℕ) (y : X) :
+    (1 - (1 / 2) ^ k) * dist z y ^ 2 ≤ ∑ x, π x * dist y (f x) ^ 2 -
+      ∑ x, π x * dist z (f x) ^ 2 + 2 ^ k * (∑ x, π x * dist z (f x) ^ 2 - v) := by
+  induction k generalizing y with
+  | zero => linarith [hv y]
+  | succ k ih =>
+    have h := ih (m z y)
+    rw [hm.dist_left_apply z y] at h
+    have h' := hm.sum_mul_dist_sq_le hπ hπ1 f z y
+    rw [pow_succ (1 / 2 : ℝ), pow_succ (2 : ℝ)]
+    linarith
+
+end Sum
+
+/-! ### CAT(0) spaces, subspaces and products -/
 
 /-- A complete pseudometric space with a CN midpoint map is CAT(0). -/
 theorem isCATZeroSpace [CompleteSpace X] (hm : IsCNMidpoint m) : IsCATZeroSpace X :=

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.MetricPoincare.Basic
 public import TauCeti.Topology.MetricSpace.CATZero.CNMidpoint
-import TauCeti.Topology.MetricSpace.CATZero.Barycenter
 
 /-!
 # The Fréchet variance of a finite family of points
@@ -115,33 +114,6 @@ theorem pairEnergy_le_four_mul_frechetVariance (hπ : ∀ x, 0 ≤ π x) (hπ1 :
 namespace IsCNMidpoint
 
 variable {m : X → X → X}
-
-/-- The CN inequality averaged over a finite family of points: the function
-`G z = Σ_x π x d(z, f x)²` satisfies `G (m a b) ≤ (G a + G b) / 2 - d(a, b)² / 4`. -/
-theorem sum_mul_dist_sq_le (hm : IsCNMidpoint m) (hπ : ∀ x, 0 ≤ π x) (hπ1 : ∑ x, π x = 1)
-    (f : V → X) (a b : X) :
-    ∑ x, π x * dist (m a b) (f x) ^ 2 ≤
-      (∑ x, π x * dist a (f x) ^ 2 + ∑ x, π x * dist b (f x) ^ 2) / 2 - dist a b ^ 2 / 4 := by
-  have h := sum_mul_dist_sq_le_of_dist_sq_le (s := Finset.univ) (fun x _ => hπ x) f
-    fun x _ => hm.dist_sq_le a b (f x)
-  rw [hπ1] at h
-  linarith
-
-/-- The approximate variance inequality. If `v` is a lower bound of `G z = Σ_x π x d(z, f x)²`,
-then `(1 - 2⁻ᵏ) d(z, y)² ≤ G y - G z + 2ᵏ (G z - v)` for every `k`: the estimate at `m z y`
-improves the constant for `y`. -/
-private theorem mul_dist_sq_le (hm : IsCNMidpoint m) (hπ : ∀ x, 0 ≤ π x) (hπ1 : ∑ x, π x = 1)
-    (f : V → X) {v : ℝ} (hv : ∀ z, v ≤ ∑ x, π x * dist z (f x) ^ 2) (z : X) (k : ℕ) (y : X) :
-    (1 - (1 / 2) ^ k) * dist z y ^ 2 ≤ ∑ x, π x * dist y (f x) ^ 2 -
-      ∑ x, π x * dist z (f x) ^ 2 + 2 ^ k * (∑ x, π x * dist z (f x) ^ 2 - v) := by
-  induction k generalizing y with
-  | zero => linarith [hv y]
-  | succ k ih =>
-    have h := ih (m z y)
-    rw [hm.dist_left_apply z y] at h
-    have h' := hm.sum_mul_dist_sq_le hπ hπ1 f z y
-    rw [pow_succ (1 / 2 : ℝ), pow_succ (2 : ℝ)]
-    linarith
 
 /-- **The Fréchet variance in a space with a CN midpoint map.** For a probability vector of
 weights, twice the Fréchet variance is at most the pairwise energy. Neither completeness nor the
