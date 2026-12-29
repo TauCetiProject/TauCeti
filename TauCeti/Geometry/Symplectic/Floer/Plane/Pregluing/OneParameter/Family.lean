@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Constraint
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Geometry.Symplectic.Floer.Gluing.OneParameter
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Truncation
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
@@ -29,7 +28,8 @@ normalized by the end constraint `TauCeti.Floer.PSSPlane.endConstraint`, exist, 
 large `R` and depend continuously on `R`, under uniform bounds on the data and hypotheses on the
 decay of `u` and `v`
 (`TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter`). This file derives these
-hypotheses from the geometric ones, in which only the values of the data near a compact set enter.
+hypotheses from geometric ones, in which the uniform bounds on the data required by the gluing
+theorem are replaced by conditions near a compact set.
 
 * **Decay.** The loops of `u` and of `v` converge to their asymptotic orbits exponentially in `C¹`,
   at a common rate, if these orbits are nondegenerate
@@ -39,8 +39,14 @@ hypotheses from the geometric ones, in which only the values of the data near a 
   one-periodic orbits in `B` are nondegenerate, `D_u` is bijective and `D_v` is onto with a kernel
   of dimension one, then the glued family exists for the data `(H, J)` themselves
   (`TauCeti.SymplecticForm.exists_continuousOn_endConstraint_eq_zero_ae_floerConformal`).
-  Nothing is assumed on `J` and `H` away from `B`, except that the suspended Hamiltonian vector
-  field of `H` is Lipschitz, which defines its flow and hence the nondegeneracy of the orbits.
+  No uniform bounds on `J`, `H` and their derivatives are assumed away from `B`. The data are still
+  assumed smooth, `H` of period one and `J` equal to `J_e` on the end everywhere, and the suspended
+  Hamiltonian vector field of `H` globally Lipschitz, which defines its flow and hence the
+  nondegeneracy of the orbits.
+
+Both statements read the data on the end in the form that the results on Floer planes ask for, and
+use that the ends of `v` are orbits
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.endData_and_hasDerivAt_ends`).
 
 For the second statement the data are truncated outside a neighbourhood of `B`, through almost
 complex structures
@@ -68,54 +74,6 @@ open scoped ENNReal NNReal Manifold
 
 namespace TauCeti
 
-namespace Floer.PSSPlane
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
-  {x : ℝ → V} {u v : ℝ × ℝ → V}
-
-/-- **Glued planes stay near the broken plane.** Let `u` and `v` take values in a compact set `K`,
-let the loops of `u`, read in the end lift, converge uniformly to `x` as `s → ∞` and those of `v` as
-`s → -∞`, and let `U` be a neighbourhood of `K`. Then there is `r > 0` such that for every large
-gluing parameter `R` the maps `w_R + ξ`, for the pre-glued plane `w_R = preglueEnd x u v R` and
-`ξ ∈ W^{1,p}(ℂ)` of norm at most `r`, take values in `U`. -/
-theorem exists_pos_eventually_preglueEnd_add_continuousValue_mem {K : Set V} (hK : IsCompact K)
-    (huK : ∀ z, u z ∈ K) (hvK : ∀ z, v z ∈ K)
-    (hux : TendstoUniformly (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) x atTop)
-    (hvx : TendstoUniformly (fun s t ↦ v (s, t)) x atBot) {U : Set V} (hU : U ∈ 𝓝ˢ K)
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ∃ r > 0, ∀ᶠ R in atTop, ∀ ξ : W1p V univ cylindricalWeight p, ‖ξ‖ ≤ r → ∀ z,
-      preglueEnd x u v R z + continuousValue p hasBoundedGeometry_cylindricalWeight ξ z ∈ U := by
-  obtain ⟨W, hW, hKW, hWU⟩ := mem_nhdsSet_iff_exists.1 hU
-  obtain ⟨δ, hδ, hδW⟩ := hK.exists_thickening_subset_open hW hKW
-  set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
-  -- The pre-glued plane is `u`, or the pre-glued cylinder of `u ∘ φ` and `v`, near `K`.
-  obtain ⟨r₀, hr₀, h⟩ := exists_pos_eventually_preglue_add_continuousValue_mem hK
-    (fun z ↦ huK _) hvK hux hvx (Metric.isOpen_thickening.mem_nhdsSet.2
-      (Metric.self_subset_thickening (half_pos hδ) K)) p
-  refine ⟨δ / 2 / (‖T‖ + 1), by positivity, ?_⟩
-  filter_upwards [h, eventually_ge_atTop 1] with R hR hR₁ ξ hξ z
-  have hpre : preglueEnd x u v R z ∈ Metric.thickening (δ / 2) K := by
-    rcases le_or_gt (positive.endCoord (Complex.equivRealProdCLM.symm z)).re (R - 1) with hz | hz
-    · rw [preglueEnd_of_le hz]
-      exact Metric.self_subset_thickening (half_pos hδ) K (huK z)
-    · have h₀ := hR 0 (by simpa using hr₀.le)
-        ((positive.endCoord (Complex.equivRealProdCLM.symm z)).re - R,
-          (positive.endCoord (Complex.equivRealProdCLM.symm z)).im)
-      rw [map_zero, FunLike.coe_zero, Pi.zero_apply, add_zero] at h₀
-      rwa [preglueEnd_def, ite_eq_left (by linarith)]
-  have hval : ‖T ξ z‖ < δ / 2 := by
-    calc ‖T ξ z‖ ≤ ‖T‖ * ‖ξ‖ := ((T ξ).norm_coe_le_norm z).trans (T.le_opNorm ξ)
-      _ ≤ ‖T‖ * (δ / 2 / (‖T‖ + 1)) := by gcongr
-      _ < (‖T‖ + 1) * (δ / 2 / (‖T‖ + 1)) := by gcongr; linarith
-      _ = δ / 2 := by field_simp
-  obtain ⟨y, hy, hyz⟩ := Metric.mem_thickening_iff.1 hpre
-  refine hWU (hδW (Metric.mem_thickening_iff.2 ⟨y, hy, ?_⟩))
-  rw [dist_eq_norm] at hyz ⊢
-  rw [add_sub_right_comm]
-  linarith [norm_add_le (preglueEnd x u v R z - y) (T ξ z)]
-
-end Floer.PSSPlane
-
 namespace SymplecticForm
 
 open Floer Floer.PSSPlane
@@ -124,43 +82,35 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {T₀ : ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : ℝ → V → AlmostComplexStructure V} {B : Set V} {L : ℝ≥0} {x x₁ : ℝ → V} {u v : ℝ × ℝ → V}
 
-/-- **The coefficients of the linearized operator along a connecting trajectory are bounded**, at
-every point of the plane. -/
-private theorem IsConnectingTrajectory.exists_forall_norm_floerJetCoeff_le
-    (hv : ω.IsConnectingTrajectory H Je B x x₁ v) (hHs : ContDiff ℝ 2 (uncurry H))
-    (hH : Periodic H 1)
-    (hJe : ContDiff ℝ 2 (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap))
-    (hJeper : Periodic Je 1) (hB : IsCompact B) (hJet : ∀ t, ∀ y ∈ B, ω.Tames (Je t y)) :
-    ∃ C, ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ C := by
-  obtain ⟨M, hM⟩ := hv.exists_forall_norm_fderiv_le hHs hH hJe hB hJet
-  obtain ⟨Cv, hCv⟩ := hB.isBounded.exists_norm_le
-  have hX : Continuous fun p : ℝ × V ↦ ω.hamiltonianVectorField (H p.1) p.2 :=
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hHs).continuous
-  obtain ⟨CX, hCX⟩ := (isCompact_Icc.prod hB).exists_bound_of_continuousOn
-    (s := Icc (0 : ℝ) 1 ×ˢ B) hX.continuousOn
-  obtain ⟨C, hC⟩ := ω.exists_forall_norm_floerJetCoeff_le hHs (hJe.of_le one_le_two) v Cv (M + CX)
-  refine ⟨C, fun ζ ↦ ?_⟩
-  -- By periodicity it suffices to bound the coefficients over the strip.
-  have hper : ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ = ω.floerJetCoeff
-        (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) v
-          (ζ.1, Int.fract ζ.2) := by
-    have h := ω.floerJetCoeff_comp_add_right
-      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) v
-      (0, (⌊ζ.2⌋ : ℝ)) (ζ.1, Int.fract ζ.2)
-    have hJz (t : ℝ) : Je (t + ⌊ζ.2⌋) = Je t := by simpa using hJeper.int_mul ⌊ζ.2⌋ t
-    have hHz (t : ℝ) : H (t + ⌊ζ.2⌋) = H t := by simpa using hH.int_mul ⌊ζ.2⌋ t
-    have hvz (w : ℝ × ℝ) : v (w + (0, (⌊ζ.2⌋ : ℝ))) = v w := by
-      rw [show w + (0, (⌊ζ.2⌋ : ℝ)) = (w.1, w.2 + ⌊ζ.2⌋) from Prod.ext (add_zero _) rfl]
-      simpa using (hv.periodic w.1).int_mul ⌊ζ.2⌋ w.2
-    simpa [hJz, hHz, hvz] using h.symm
-  rw [hper]
-  have ht : Int.fract ζ.2 ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
-  refine hC _ ht (hCv _ (hv.mem _)) ?_
-  rw [sliceDefect_def]
-  refine (norm_sub_le _ _).trans (add_le_add ?_ (hCX (_, _) ⟨ht, hv.mem _⟩))
-  exact (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hM _)
+/-- **The end data of a broken PSS plane.** Let `H` be a smooth Hamiltonian of period one, and `J`
+a smooth family of almost complex structures on the plane, tamed by `ω` on `B`, which beyond the
+height `T₀` of the end is `J_e(t, y)`. Then beyond the height `max T₀ 2` of the end the perturbation
+of the positive PSS plane given by `H` is `H(t) dt` and `J` is `J_e`, as the results on Floer planes
+of `TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Basic` ask of their data. The structures
+`J_e` are `C²`, of period one and tamed by `ω` on `B`, and the ends of a connecting trajectory `v`
+in `B` for `(H, J_e)` are orbits of `H`. -/
+theorem IsConnectingTrajectory.endData_and_hasDerivAt_ends
+    (hv : ω.IsConnectingTrajectory H Je B x x₁ v) (hH : Periodic H 1)
+    (hHs : ContDiff ℝ (⊤ : ℕ∞) (uncurry H))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hB : IsCompact B) (hJt : ∀ z, ∀ y ∈ B, ω.Tames (J z y)) :
+    (∀ w y, w ≠ 0 → max T₀ 2 ≤ (positive.endCoord w).re →
+      positive.perturbation H w y = H (positive.endCoord w).im y • positive.endAngularForm w) ∧
+    (∀ ζ : ℝ × ℝ, max T₀ 2 ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2) ∧
+    (∀ t, ∀ y ∈ B, ω.Tames (Je t y)) ∧
+    ContDiff ℝ 2 (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) ∧
+    Periodic Je 1 ∧ (∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) ∧
+    ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t := by
+  have hJe : ContDiff ℝ 2 (fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap) :=
+    contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) (hJ.of_le (by simp))
+  have hJet (t : ℝ) (y : V) (hy : y ∈ B) := ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t
+  have hJeper := periodic_endStructure_of_eq hJeq
+  exact ⟨fun w y _ hw ↦ perturbation_eq_smul_endAngularForm
+      (by simpa using (le_max_right _ _).trans hw) y,
+    fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ), hJet, hJe, hJeper,
+    hv.hasDerivAt_ends (hHs.of_le (by simp)) hH hJe.continuous hJeper hB hJet⟩
 
 /-- **The exponential decay of a broken PSS plane.** Let `H` be a smooth Hamiltonian of period one
 with globally Lipschitz suspension, and `J(z, y)` a smooth family of almost complex structures on
@@ -193,18 +143,10 @@ theorem IsFloerPlane.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp
       ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x₁ t‖ + ‖fderiv ℝ v (s, t) -
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x₁ t))‖ ≤
           C * Real.exp (-(κ * s)) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
-  have hKH (w : ℂ) (y : V) (_ : w ≠ 0) (hw : max T₀ 2 ≤ (positive.endCoord w).re) :
-      positive.perturbation H w y = H (positive.endCoord w).im y • positive.endAngularForm w :=
-    perturbation_eq_smul_endAngularForm (by simpa using (le_max_right _ _).trans hw) y
-  have hJeq' (ζ : ℝ × ℝ) (hζ : max T₀ 2 ≤ ζ.1) := hJeq ζ ((le_max_left _ _).trans hζ)
-  have hJet (t : ℝ) (y : V) (hy : y ∈ B) := ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t
-  have hJe := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
-    (hJ.of_le (hle (n := 2)))
-  have hJeper := periodic_endStructure_of_eq hJeq
-  have hHs' : ContDiff ℝ 3 (uncurry H) := hHs.of_le (hle (n := 3))
-  obtain ⟨hx, hx₁⟩ := hv.hasDerivAt_ends (hHs.of_le (hle (n := 2))) hH hJe hJeper hB hJet hL hnd
+  obtain ⟨hKH, hJeq', hJet, hJe, hJeper, hx, hx₁⟩ :=
+    hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
+  have hHs' : ContDiff ℝ 3 (uncurry H) := hHs.of_le (by simp)
   -- The decay of the plane, to an orbit that has to be `x`.
   obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq' hL hnd (hK 1)
     (hK Complex.I) hJ
@@ -254,36 +196,19 @@ private theorem IsFloerPlane.exists_forall_norm_fderiv_le_and_norm_floerJetCoeff
     ∃ C, (∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ C) ∧ (∀ z, ‖fderiv ℝ v z‖ ≤ C) ∧
       ∀ z, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ H p.2) v z‖ ≤ C := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
-  have hJet (t : ℝ) (y : V) (hy : y ∈ B) := ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t
-  have hJe := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
-    (hJ.of_le (hle (n := 2)))
-  have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (hle (n := 2))
-  have hKH (w : ℂ) (y : V) (_ : w ≠ 0) (hw : max T₀ 2 ≤ (positive.endCoord w).re) :
-      positive.perturbation H w y = H (positive.endCoord w).im y • positive.endAngularForm w :=
-    perturbation_eq_smul_endAngularForm (by simpa using (le_max_right _ _).trans hw) y
-  have hJeq' (ζ : ℝ × ℝ) (hζ : max T₀ 2 ≤ ζ.1) := hJeq ζ ((le_max_left _ _).trans hζ)
+  obtain ⟨hKH, hJeq', hJet, hJe, hJeper, -⟩ := hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
+  have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by simp)
   obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt
     hJeq' hL hnd (hK 1) (hK Complex.I) hJ
   obtain ⟨Cu, hCu⟩ :=
     exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes hKH hH hB hJet
       hJeq' hL hnd (hK 1) (hK Complex.I) hJ (hE x u hu)
   obtain ⟨Cv, hCv⟩ := hv.exists_forall_norm_fderiv_le hHs2 hH hJe hB hJet
-  obtain ⟨Cc, hCc⟩ := hv.exists_forall_norm_floerJetCoeff_le hHs2 hH hJe
-    (periodic_endStructure_of_eq hJeq) hB hJet
+  obtain ⟨Cc, hCc⟩ := hv.exists_forall_norm_floerJetCoeff_le hHs2 hH hJe hJeper hB hJet
   exact ⟨max Cu (max Cv Cc), fun z ↦ (hCu z).trans (le_max_left _ _),
     fun z ↦ (hCv z).trans ((le_max_left _ _).trans (le_max_right _ _)),
     fun z ↦ (hCc z).trans ((le_max_right _ _).trans (le_max_right _ _))⟩
-
-/-- A continuous linear map onto a Banach space with a finite-dimensional kernel has a continuous
-right inverse. -/
-private theorem exists_comp_eq_id_of_surjective {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {T : E →L[ℝ] F} (hT : Surjective T) (_ : FiniteDimensional ℝ T.ker) :
-    ∃ Q : F →L[ℝ] E, T.comp Q = .id ℝ F :=
-  let ⟨Q, hQ⟩ := ContinuousLinearMap.HasRightInverse.of_surjective_of_finiteDimensional_ker hT
-  ⟨Q, ContinuousLinearMap.ext hQ⟩
 
 /-! ### Comparison with truncated data -/
 
@@ -345,7 +270,8 @@ private theorem floerJetCoeff_congr_of_eventually_nhdsSet
     (hz.mono fun _ hy ↦ (hy z.2).1) .rfl (hz.mono fun _ hy ↦ (hy z.2).2)
 
 /-- The family glued from a broken PSS plane, given data that agree with `J`, `J_e` and `H` near `B`
-and satisfy the bounds of the Newton iteration, and the decay of the broken plane. -/
+and satisfy the bounds of the Newton iteration, the decay of the broken plane, and right inverses
+of the linearized operators along `u` and `v`. -/
 private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : 2 < p) (hpt : p ≠ ∞) (hB : IsCompact B)
     (hu : ω.IsFloerPlane (positive.perturbation H) J B x u)
@@ -368,8 +294,13 @@ private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
       (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u))
-    (hDv : Surjective (ω.floerSobolevOperator p
-      (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
+    (hQu : (ω.floerConformalW1pOperator univ cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I)
+        u).HasRightInverse)
+    (hQv : (ω.floerSobolevOperator p (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun w ↦ H w.2) v).HasRightInverse)
     (hkv : Module.finrank ℝ (ω.floerSobolevOperator p
       (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun w ↦ H w.2) v).ker = 1)
@@ -419,9 +350,7 @@ private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ
     (contDiff_uncurry_perturbation (p := positive) hH' hH's 1)
     (contDiff_uncurry_perturbation (p := positive) hH' hH's Complex.I)
   have hkeru := LinearMap.ker_eq_bot.2 hDu.injective
-  obtain ⟨Qu, hQu⟩ := exists_comp_eq_id_of_surjective hDu.surjective
-    (by rw [hkeru]; infer_instance)
-  obtain ⟨Qv, hQv⟩ := exists_comp_eq_id_of_surjective hDv (.of_finrank_eq_succ hkv)
+  rcases hQu, hQv with ⟨⟨Qu, hQu⟩, Qv, hQv⟩
   simp only [← hxX] at hux hvx
   obtain ⟨C', r₁, ξ, hr₁, ⟨R₁, hξc⟩, hξ⟩ :=
     exists_eventually_exists_endConstraint_eq_zero_ae_floerConformal_preglueEnd_add ω (ℓ := 2)
@@ -439,7 +368,9 @@ private theorem exists_continuousOn_endConstraint_eq_zero_of_truncation {p : ℝ
       (fun z y ↦ ((hJ's.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
         y).hasFDerivAt) hdJ' hdJ'L
       (fun z y ↦ ((hG.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero
-        y).hasFDerivAt) hdG' hdG'L (hcu ▸ hQu) (hcu ▸ hkeru) (hcv ▸ hQv) (hcv ▸ hkv) hj hl
+        y).hasFDerivAt) hdG' hdG'L
+      (hcu ▸ ContinuousLinearMap.ext (f := _ ∘L Qu) (g := .id ℝ _) hQu) (hcu ▸ hkeru)
+      (hcv ▸ ContinuousLinearMap.ext (f := _ ∘L Qv) (g := .id ℝ _) hQv) (hcv ▸ hkv) hj hl
   -- Near the pre-glued planes the truncated data and the original ones give the same equation.
   have hξ0 : Tendsto ξ atTop (𝓝 0) := squeeze_zero_norm' (hξ.mono fun _ hR ↦ hR.2.1)
     (Real.tendsto_const_mul_exp_neg_mul_atTop C' hκ)
@@ -509,13 +440,9 @@ theorem exists_continuousOn_endConstraint_eq_zero_ae_floerConformal {p : ℝ≥0
                   continuousValue p hasBoundedGeometry_cylindricalWeight η z) = 0) ↔ η = ξ R) := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
-  have hJ2 := hJ.of_le (hle (n := 2))
   have hHs3 : ContDiff ℝ 3 (uncurry H) := hHs.of_le (hle (n := 3))
-  have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (hle (n := 2))
-  have hJet (t : ℝ) (y : V) (hy : y ∈ B) := ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t
-  have hJe := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le) hJ2
-  have hJeper := periodic_endStructure_of_eq hJeq
-  obtain ⟨hx, hx₁⟩ := hv.hasDerivAt_ends hHs2 hH hJe hJeper hB hJet hL hnd
+  obtain ⟨-, hJeq', hJet, hJe, hJeper, hx, hx₁⟩ :=
+    hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
   -- The decay and the bounds along the broken plane.
   obtain ⟨κ, hκ, C, hux, hvx, -⟩ :=
     hu.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp hv hH hHs hJ hJeq hB hJt hL hnd
@@ -524,6 +451,11 @@ theorem exists_continuousOn_endConstraint_eq_zero_ae_floerConformal {p : ℝ≥0
   have : FiniteDimensional ℝ (ω.floerSobolevOperator p
       (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun w ↦ H w.2) v).ker := .of_finrank_eq_succ hkv
+  have : FiniteDimensional ℝ (ω.floerConformalW1pOperator univ cylindricalWeight p
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) u).ker := by
+    rw [LinearMap.ker_eq_bot.2 hDu.injective]; infer_instance
   have hj := hv.memLp_jet_fderiv_apply_one_zero hp hpt hHs3 hH hJe hJeper hB hJet hL hx
     (hnd x hu.periodic hx (hu.asymptotic_mem hB.isClosed)) hx₁
     (hnd x₁ hv.right_periodic hx₁ (hv.right_mem hB.isClosed))
@@ -531,11 +463,13 @@ theorem exists_continuousOn_endConstraint_eq_zero_ae_floerConformal {p : ℝ≥0
   -- Truncate the data outside a neighbourhood of `B`.
   obtain ⟨J', Je', H', hJ's, hH's, hH', hJ'eq, h, A, hJ'A, hdJ', hdJ'L, hdG', hdG'L⟩ :=
     ω.exists_almostComplexStructure_eventually_nhdsSet_eq_and_bounds (T₀ := max T₀ 2) hH hHs3
-      (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans hζ)) hJ2 hB
+      hJeq' (hJ.of_le (hle (n := 2))) hB
   exact exists_continuousOn_endConstraint_eq_zero_of_truncation hp hpt hB hu hv
     ((hu.contDiff_of_contDiff ((hK 1).of_le (by simp)) ((hK Complex.I).of_le (by simp)) hJ).of_le
-      (hle (n := 2))) hx hκ hux hvx huM hvM hvc hj hDu hDv hkv hl (le_max_right _ _) hJ's hH's hH'
-    hJ'eq h hJ'A hdJ' hdJ'L hdG' hdG'L
+      (hle (n := 2))) hx hκ hux hvx huM hvM hvc hj hDu
+    (.of_surjective_of_finiteDimensional_ker hDu.surjective)
+    (.of_surjective_of_finiteDimensional_ker hDv) hkv hl (le_max_right _ _) hJ's hH's hH' hJ'eq h
+    hJ'A hdJ' hdJ'L hdG' hdG'L
 
 end SymplecticForm
 

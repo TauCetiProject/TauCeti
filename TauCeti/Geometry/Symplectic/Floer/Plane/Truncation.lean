@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.CompactFamily
 import TauCeti.Analysis.Calculus.ContDiff.Prod
+import TauCeti.Analysis.Calculus.FDeriv.Congr
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 
@@ -246,29 +247,6 @@ theorem exists_planeData_eventually_nhdsSet_eq_and_bounds (ω : SymplecticForm V
     fun z ↦ (hall z).2.2.1, fun z ↦ (hall z).2.2.2⟩
 
 /-! ### Truncations through almost complex structures -/
-
-omit [FiniteDimensional ℝ V] in
-/-- The bounds of the derivative of a map `g` and of the Lipschitz constant of that derivative
-pass to a `C²` map `f` that agrees with `g` near a closed set `D` and is constant off `D`. -/
-private theorem norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : V → F} (hf : ContDiff ℝ 2 f) {D : Set V}
-    (hD : IsClosed D) (hfg : f =ᶠ[𝓝ˢ D] g) {c : F} (hc : ∀ y ∉ D, f y = c) {C : ℝ≥0}
-    (hg : ∀ y, ‖fderiv ℝ g y‖ ≤ C) (hgL : LipschitzWith C (fderiv ℝ g)) :
-    (∀ y, ‖fderiv ℝ f y‖ ≤ C) ∧ LipschitzWith C (fderiv ℝ f) := by
-  have hin {y : V} (hy : y ∈ D) : fderiv ℝ f =ᶠ[𝓝 y] fderiv ℝ g :=
-    EventuallyEq.fderiv (eventually_nhdsSet_iff_forall.1 hfg y hy)
-  have hout {y : V} (hy : y ∉ D) : fderiv ℝ f =ᶠ[𝓝 y] fun _ ↦ 0 := by
-    simpa using EventuallyEq.fderiv (𝕜 := ℝ) (f₁ := f) (f := fun _ ↦ c)
-      (eventually_of_mem (hD.isOpen_compl.mem_nhds hy) hc)
-  refine ⟨fun y ↦ ?_, lipschitzWith_of_nnNorm_fderiv_le
-    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) fun y ↦ ?_⟩
-  · by_cases hy : y ∈ D
-    · exact (hin hy).self_of_nhds ▸ hg y
-    · simp [(hout hy).self_of_nhds]
-  · by_cases hy : y ∈ D
-    · rw [(hin hy).fderiv_eq]
-      exact norm_fderiv_le_of_lipschitz ℝ hgL
-    · simp [(hout hy).fderiv_eq]
 
 /-- The zeroth-order term of the Floer operator on the plane, for the perturbation given by the
 product of a Hamiltonian with a function `χ` of the target point, vanishes off the support of

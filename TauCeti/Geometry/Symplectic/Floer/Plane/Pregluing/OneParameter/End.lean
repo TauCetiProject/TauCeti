@@ -12,11 +12,12 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Calculus.Deriv.LevelCrossing
+import TauCeti.Analysis.Normed.Operator.BallBound
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.Family
 import TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.Surjectivity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
-import TauCeti.Topology.Maps.IsOpenMap
+import TauCeti.Topology.Maps.IsOpenMap.Ray
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -49,7 +50,9 @@ asymptotic orbit is `x₁` because nondegenerate orbits are isolated. They are d
 `R`: far out on the end, a common plane for two parameters would be close in `C¹` to `v`, and the
 end constraint would make it cross a hyperplane transverse to `v` twice. That they exhaust a
 neighbourhood of the broken plane is
-`TauCeti.Floer.PSSPlane.exists_tendsto_eventually_eq_preglueEnd_add_continuousValue`. The Floer
+`TauCeti.Floer.PSSPlane.exists_tendsto_eventually_eq_preglueEnd_add_continuousValue`, and a
+family of different planes that exhausts such neighbourhoods is an open embedding of a ray
+(`Continuous.exists_isOpenEmbedding_comp_inclusion_Ioi`). The Floer
 equation on the plane is not invariant under translations along the end, so unlike for broken
 trajectories (`TauCeti.Geometry.Symplectic.Floer.Gluing.End`) no quotient is taken.
 
@@ -75,76 +78,9 @@ open scoped ENNReal NNReal Manifold
 
 namespace TauCeti
 
-namespace Floer.PSSPlane
-
-/-- **The end lift as a continuous map**: the map `(s, t) ↦ exp (2π ε (s + i t))` in the real
-coordinates `ℝ × ℝ ≃ ℂ`, where `ε` is the sign of the end. Precomposition with it reads a continuous
-map of the plane on the cylindrical end. -/
-noncomputable def realEndLift (p : PSSPlane) : C(ℝ × ℝ, ℝ × ℝ) where
-  toFun := realChart p.cylindricalEndLift
-  continuous_toFun := (contDiff_realChart (n := 0) p.contDiff_cylindricalEndLift).continuous
-
-@[simp]
-theorem coe_realEndLift (p : PSSPlane) : ⇑p.realEndLift = realChart p.cylindricalEndLift :=
-  (rfl)
-
-end Floer.PSSPlane
-
 namespace SymplecticForm
 
 open Floer Floer.PSSPlane
-
-/-- **An end of a space from a family that exhausts a neighbourhood of a limit point.** Let `M` be a
-subset of a Hausdorff space `X`, and `G` a continuous injective family in `M`, for `R > a`, that
-converges to a point `u ∉ M` as `R → ∞`, while its images under maps `T_R : X → Y` converge to
-`v`. Suppose that every `w ∈ M` near `u`, for which `T_R w` is near `v` for some large `R`, is
-`G_{R'}` with `|R' - R| ≤ 1`. Then `G` is an open embedding of a shorter ray and leaves every
-compact subset of `M`. -/
-private theorem exists_isOpenEmbedding_of_injective {X Y : Type*} [TopologicalSpace X] [T2Space X]
-    [TopologicalSpace Y] {M : Set X} {u : X} (hu : u ∉ M) {v : Y} {T : ℝ → X → Y}
-    (hT : ∀ R, Continuous (T R)) {a : ℝ} {G : Ioi a → M} (hG : Continuous G) (hinj : Injective G)
-    (hGu : Tendsto (fun R ↦ (G R).val) atTop (𝓝 u))
-    (hGv : Tendsto (fun R : Ioi a ↦ T R (G R).val) atTop (𝓝 v))
-    (hnear : ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ, ∀ w : M, ∀ R ≥ ρ, w.val ∈ U → T R w.val ∈ W →
-      ∃ R' : ℝ, |R' - R| ≤ 1 ∧ ∀ h : a < R', G ⟨R', h⟩ = w) :
-    ∃ (R₀ : ℝ) (G : Ioi R₀ → M), IsOpenEmbedding G ∧
-      Tendsto (fun R ↦ (G R).val) atTop (𝓝 u) ∧
-      Tendsto (fun R : Ioi R₀ ↦ T R (G R).val) atTop (𝓝 v) ∧
-      Tendsto G atTop (cocompact _) ∧
-      ∀ r : ℝ, ∃ U ∈ 𝓝 u, ∃ W ∈ 𝓝 v, ∃ ρ, ∀ w : M, ∀ R ≥ ρ, w.val ∈ U → T R w.val ∈ W →
-        ∃ R' : Ioi R₀, r < R' ∧ G R' = w := by
-  obtain ⟨U, hU, W, hW, ρ, hρ⟩ := hnear
-  obtain ⟨R₁, hR₁⟩ := eventually_atTop.1 ((hGu.eventually (eventually_mem_nhds_iff.2 hU)).and
-    (hGv.eventually (eventually_mem_nhds_iff.2 hW)))
-  have hnear' (w : M) {R : ℝ} (hRρ : ρ ≤ R) (hR : a + 1 < R) (hwU : w.val ∈ U)
-      (hwW : T R w.val ∈ W) : ∃ R' : Ioi a, (R' : ℝ) ∈ Icc (R - 1) (R + 1) ∧ G R' = w := by
-    obtain ⟨R', hR', h⟩ := hρ w R hRρ hwU hwW
-    obtain ⟨h₁, h₂⟩ := abs_le.1 hR'
-    exact ⟨⟨R', show a < R' by linarith⟩, ⟨by linarith, by linarith⟩, h _⟩
-  let b := max (a + 1) (max ρ (R₁ : ℝ))
-  obtain ⟨hab, hρb, hR₁b⟩ : a + 1 ≤ b ∧ ρ ≤ b ∧ (R₁ : ℝ) ≤ b := by simp [b]
-  let i : Ioi b → Ioi a := fun R ↦ ⟨R, (show a < b by linarith).trans R.property⟩
-  have hi : IsOpenEmbedding i := .of_comp _ isOpen_Ioi.isOpenEmbedding_subtypeVal
-    isOpen_Ioi.isOpenEmbedding_subtypeVal
-  have hib : Tendsto i atTop atTop := tendsto_Ioi_atTop.2 (tendsto_comp_val_Ioi_atTop.2 tendsto_id)
-  -- A compact subset of `M` is closed in `X` and does not contain `u`.
-  have hco : Tendsto G atTop (cocompact _) := hasBasis_cocompact.tendsto_right_iff.2 fun C hC ↦
-    (hGu.eventually ((hC.image continuous_subtypeVal).isClosed.isOpen_compl.mem_nhds
-      (show u ∉ Subtype.val '' C by rintro ⟨w, -, rfl⟩; exact hu w.property))).mono
-        fun R hR hRC ↦ hR (mem_image_of_mem _ hRC)
-  refine ⟨b, G ∘ i, hG.isOpenEmbedding_comp_of_isCompact_image_mem_nhds hinj hi
-      (fun R ↦ ⟨Subtype.val ⁻¹' Icc (R - 1) (R + 1), ?_, ?_⟩), hGu.comp hib, hGv.comp hib,
-    hco.comp hib, fun r ↦ ⟨U, hU, W, hW, max b r + 2, fun w R hR hwU hwW ↦ ?_⟩⟩
-  · refine (IsInducing.subtypeVal.isCompact_preimage_iff ?_).2 isCompact_Icc
-    rw [Subtype.range_coe]
-    exact fun r hr ↦ show a < r by linarith [hr.1, mem_Ioi.1 R.property]
-  · obtain ⟨hRU, hRW⟩ := hR₁ (i R) (hR₁b.trans R.property.le)
-    filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds hRU,
-      ((hT R).comp continuous_subtypeVal).continuousAt.preimage_mem_nhds hRW] with w hwU hwW
-    exact hnear' w (hρb.trans R.property.le) (hab.trans_lt R.property) hwU hwW
-  · obtain ⟨hb, hr⟩ := max_le_iff.1 (le_sub_iff_add_le.2 hR)
-    obtain ⟨R', hR', h⟩ := hnear' w (by linarith) (by linarith) hwU hwW
-    exact ⟨⟨R', show b < R' by linarith [hR'.1]⟩, show r < R' by linarith [hR'.1], h⟩
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {T₀ : ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -240,18 +176,9 @@ private theorem exists_pos_forall_isFloerPlane_preglueEnd_add_continuousValue (h
               continuousValue p hasBoundedGeometry_cylindricalWeight ξ z) = 0) →
       ω.IsFloerPlane (positive.perturbation H) J B x₁ fun z ↦ preglueEnd x u v R z +
         continuousValue p hasBoundedGeometry_cylindricalWeight ξ z := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
-  have hKH (w : ℂ) (y : V) (_ : w ≠ 0) (hw : max T₀ 2 ≤ (positive.endCoord w).re) :
-      positive.perturbation H w y = H (positive.endCoord w).im y • positive.endAngularForm w :=
-    perturbation_eq_smul_endAngularForm (by simpa using (le_max_right _ _).trans hw) y
-  have hJeq' (ζ : ℝ × ℝ) (hζ : max T₀ 2 ≤ ζ.1) := hJeq ζ ((le_max_left _ _).trans hζ)
-  have hJet (t : ℝ) (y : V) (hy : y ∈ B) := ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t
-  have hJe := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
-    (hJ.of_le (hle (n := 2)))
-  have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (hle (n := 2))
-  obtain ⟨hx, hx₁⟩ := hv.hasDerivAt_ends hHs2 hH hJe (periodic_endStructure_of_eq hJeq) hB hJet hL
-    hnd
+  obtain ⟨hKH, hJeq', -, -, -, hx, hx₁⟩ := hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
+  have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by simp)
   obtain ⟨ε, hε, hiso⟩ := ω.exists_pos_forall_eq_of_isNondegenerateFixedPt hL hx₁
     (hnd x₁ hv.right_periodic hx₁ (hv.right_mem hB.isClosed))
   set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
@@ -267,10 +194,8 @@ private theorem exists_pos_forall_isFloerPlane_preglueEnd_add_continuousValue (h
     hnd (hK 1) (hK Complex.I) hJ ((contDiffOn_univ.1 hc).of_le (by simp)) hmem
     fun z ↦ (ω.floerOperator_eq_zero_iff J _ _ _ z).1 (hF z (mem_univ z))
   -- That orbit is close to `x₁`.
-  have hval (z : ℝ × ℝ) : ‖T ξ z‖ ≤ ε / 2 := by
-    calc ‖T ξ z‖ ≤ ‖T‖ * ‖ξ‖ := ((T ξ).norm_coe_le_norm z).trans (T.le_opNorm ξ)
-      _ ≤ (‖T‖ + 1) * (ε / 2 / (‖T‖ + 1)) := by gcongr; linarith
-      _ = ε / 2 := by field_simp
+  have hval (z : ℝ × ℝ) : ‖T ξ z‖ ≤ ε / 2 :=
+    ((T ξ).norm_coe_le_norm z).trans (T.norm_apply_le_of_norm_le_div hξ)
   have hvR : Tendsto (fun s ↦ v (s - 2 * R, 0)) atTop (𝓝 (x₁ 0)) :=
     (hv.tendstoUniformly_atTop.tendsto_at 0).comp (tendsto_atTop_add_const_right _ _ tendsto_id)
   have hyx : dist (y 0) (x₁ 0) ≤ ε / 2 := by
@@ -299,10 +224,7 @@ private theorem exists_forall_eq_of_preglueEnd_add_continuousValue_eq (hne : x �
         preglueEnd x u v R' z +
           continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R') z) → R = R' := by
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
-  have hKH (w : ℂ) (y : V) (_ : w ≠ 0) (hw : max T₀ 2 ≤ (positive.endCoord w).re) :
-      positive.perturbation H w y = H (positive.endCoord w).im y • positive.endAngularForm w :=
-    perturbation_eq_smul_endAngularForm (by simpa using (le_max_right _ _).trans hw) y
-  have hJeq' (ζ : ℝ × ℝ) (hζ : max T₀ 2 ≤ ζ.1) := hJeq ζ ((le_max_left _ _).trans hζ)
+  obtain ⟨hKH, hJeq', -⟩ := hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
   set T := continuousValue (V := V) p hasBoundedGeometry_cylindricalWeight
   set g : ℝ → ℝ × ℝ → V := fun R z ↦ preglueEnd x u v R z + T (ξ R) z
   set φ := realChart positive.cylindricalEndLift
@@ -383,15 +305,8 @@ private theorem exists_nhds_forall_exists_eq_preglueEnd_add_continuousValue (hp 
           continuousValue p hasBoundedGeometry_cylindricalWeight (ξ R') z := by
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hK (τ : ℂ) := contDiff_uncurry_perturbation (p := positive) hH hHs τ
-  have hKH (w : ℂ) (y : V) (_ : w ≠ 0) (hw : max T₀ 2 ≤ (positive.endCoord w).re) :
-      positive.perturbation H w y = H (positive.endCoord w).im y • positive.endAngularForm w :=
-    perturbation_eq_smul_endAngularForm (by simpa using (le_max_right _ _).trans hw) y
-  have hJeq' (ζ : ℝ × ℝ) (hζ : max T₀ 2 ≤ ζ.1) := hJeq ζ ((le_max_left _ _).trans hζ)
-  have hJet (t : ℝ) (y : V) (hy : y ∈ B) := ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t
-  have hJe := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
-    (hJ.of_le (hle (n := 2)))
-  obtain ⟨hx, hx₁⟩ := hv.hasDerivAt_ends (hHs.of_le (hle (n := 2))) hH hJe
-    (periodic_endStructure_of_eq hJeq) hB hJet hL hnd
+  obtain ⟨hKH, hJeq', hJet, hJe, -, hx, hx₁⟩ :=
+    hv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
   obtain ⟨κ, hκ, C, hux, hvx, hvp⟩ :=
     hu.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp hv hH hHs hJ hJeq hB hJt hL hnd
   have hs {y : ℝ → V} {w : ℝ × ℝ → V} (hw : ω.IsFloerPlane (positive.perturbation H) J B y w) :=
@@ -466,23 +381,47 @@ private theorem exists_isOpenEmbedding_of_continuousOn_preglueEnd
     ⟨⟨_, (hG R R.property).contDiff.continuous⟩, mem_floerPlaneSpace.2 (hG R R.property)⟩
   have hval : Tendsto (Subtype.val : Ioi a → ℝ) atTop atTop :=
     tendsto_comp_val_Ioi_atTop.2 tendsto_id
-  refine exists_isOpenEmbedding_of_injective (T := fun R (w : C(ℝ × ℝ, V)) ↦
-      translationFlow ((1, 0) : ℝ × ℝ) (2 * R) (w.comp positive.realEndLift)) (G := G)
-    (fun h ↦ hne (hu.asymptotic_unique (mem_floerPlaneSpace.1 h))) (fun R ↦ by fun_prop) ?_
-    (fun R R' h ↦ Subtype.ext (hinj R R.property R' R'.property fun z ↦
-      congrArg (fun w ↦ w.val z) h)) ?_ ?_ ?_
-  · exact Continuous.subtype_mk (ContinuousMap.continuous_of_continuous_uncurry _
-      (continuous_preglueEnd_add_continuousValue ha hx hu.periodic u.continuous v.continuous
-        hv.periodic hξc)) _
-  · exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2
+  have hT (R : ℝ) : Continuous fun w : C(ℝ × ℝ, V) ↦
+      translationFlow ((1, 0) : ℝ × ℝ) (2 * R) (w.comp positive.realEndLift) := by
+    fun_prop
+  have hGc : Continuous G := Continuous.subtype_mk (ContinuousMap.continuous_of_continuous_uncurry _
+    (continuous_preglueEnd_add_continuousValue ha hx hu.periodic u.continuous v.continuous
+      hv.periodic hξc)) _
+  have hGu : Tendsto (fun R ↦ (G R).val) atTop (𝓝 u) :=
+    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2
       ((tendstoLocallyUniformly_preglueEnd_add_continuousValue hξ).comp_tendsto hval)
-  · exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2
+  have hGv : Tendsto (fun R : Ioi a ↦ translationFlow ((1, 0) : ℝ × ℝ) (2 * R)
+      ((G R).val.comp positive.realEndLift)) atTop (𝓝 v) :=
+    ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2
       (((tendstoLocallyUniformly_preglueEnd_add_continuousValue_realChart (u := u) hu.periodic
         hv.periodic hξ).comp_tendsto hval).congr fun R z ↦ by simp [G])
-  · obtain ⟨U, hU, W, hW, ρ, h⟩ := hnear
-    refine ⟨U, hU, W, hW, ρ, fun w R hR hwU hwW ↦ ?_⟩
-    obtain ⟨R', hR', hw⟩ := h w R hR hwU hwW
-    exact ⟨R', hR', fun _ ↦ Subtype.ext (ContinuousMap.ext fun z ↦ (hw z).symm)⟩
+  -- A compact subset of the moduli space is closed and does not contain `u`.
+  have hum : u ∉ ω.floerPlaneSpace (positive.perturbation H) J B x₁ := fun h ↦
+    hne (hu.asymptotic_unique (mem_floerPlaneSpace.1 h))
+  have hco : Tendsto G atTop (cocompact _) := hasBasis_cocompact.tendsto_right_iff.2 fun C hC ↦
+    (hGu.eventually ((hC.image continuous_subtypeVal).isClosed.isOpen_compl.mem_nhds
+      (show u ∉ Subtype.val '' C by rintro ⟨w, -, rfl⟩; exact hum w.property))).mono
+        fun R hR hRC ↦ hR (mem_image_of_mem _ hRC)
+  obtain ⟨U, hU, W, hW, ρ, hρ⟩ := hnear
+  obtain ⟨b, hab, hemb, hi, hex⟩ := hGc.exists_isOpenEmbedding_comp_inclusion_Ioi
+    (fun R R' h ↦ Subtype.ext (hinj R R.property R' R'.property fun z ↦
+      congrArg (fun w ↦ w.val z) h))
+    (P := fun R w ↦ w.val ∈ U ∧
+      translationFlow ((1, 0) : ℝ × ℝ) (2 * R) (w.val.comp positive.realEndLift) ∈ W)
+    (by
+      filter_upwards [hGu.eventually (eventually_mem_nhds_iff.2 hU),
+        hGv.eventually (eventually_mem_nhds_iff.2 hW)] with R hRU hRW
+      exact Filter.Eventually.and (continuous_subtypeVal.continuousAt.preimage_mem_nhds hRU)
+        (((hT R).comp continuous_subtypeVal).continuousAt.preimage_mem_nhds hRW))
+    (by
+      filter_upwards [eventually_ge_atTop ρ, eventually_gt_atTop (a + 1)] with R hRρ hRa w hw
+      obtain ⟨R', hR', h⟩ := hρ w R hRρ hw.1 hw.2
+      exact ⟨⟨R', show a < R' by linarith [(abs_le.1 hR').1]⟩, hR',
+        Subtype.ext (ContinuousMap.ext fun z ↦ (h z).symm)⟩)
+  refine ⟨b, G ∘ inclusion (Ioi_subset_Ioi hab), hemb, hGu.comp hi, hGv.comp hi, hco.comp hi,
+    fun r ↦ ?_⟩
+  obtain ⟨ρ', hρ'⟩ := eventually_atTop.1 (hex r)
+  exact ⟨U, hU, W, hW, ρ', fun w R hR hwU hwW ↦ hρ' R hR w ⟨hwU, hwW⟩⟩
 
 /-- **A broken PSS plane is one end of the moduli space.** Let `H` be a smooth Hamiltonian of period
 one with globally Lipschitz suspended Hamiltonian vector field, and `J(z, y)` a smooth family of
@@ -534,15 +473,10 @@ theorem exists_isOpenEmbedding_floerPlaneSpace (hp : 2 < p) (hpt : p ≠ ∞) (h
         ∀ w : ω.floerPlaneSpace (positive.perturbation H) J B x₁, ∀ R ≥ ρ, w.val ∈ U →
         translationFlow ((1, 0) : ℝ × ℝ) (2 * R) (w.val.comp positive.realEndLift) ∈ W →
           ∃ R' : Ioi R₀, r < R' ∧ G R' = w := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hKu := hu.mono (subset_of_mem_nhdsSet hB₀B)
   have hKv := hv.mono (subset_of_mem_nhdsSet hB₀B)
-  have hJet (t : ℝ) (y : V) (hy : y ∈ B) := ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t
-  have hJe := contDiff_uncurry_endStructure_of_eq (fun ζ hζ ↦ hJeq ζ hζ.le)
-    (hJ.of_le (hle (n := 2)))
-  have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (hle (n := 2))
-  obtain ⟨hx, hx₁⟩ := hKv.hasDerivAt_ends hHs2 hH hJe (periodic_endStructure_of_eq hJeq) hB hJet hL
-    hnd
+  obtain ⟨-, -, hJet, hJe, -, hx, hx₁⟩ := hKv.endData_and_hasDerivAt_ends hH hHs hJ hJeq hB hJt
+  have hHs2 : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by simp)
   -- The action increases along `v`, so its ends are different.
   have hne : x ≠ x₁ := fun h ↦
     (hKv.hamiltonianAction_lt hHs2 hH hJe hB hJet hx hx₁ hnv).ne (congrArg _ h)

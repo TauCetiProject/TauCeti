@@ -32,6 +32,10 @@ the same equation. An operator with closed range and a finite-dimensional kernel
 The quotients `ξ_h / h` are therefore bounded in `W^{1,q}`, and their jets converge pointwise to the
 jet of `∂_s u`, which lies in `L^q` by Fatou's lemma.
 
+The coefficients of the linearized operator along a connecting trajectory are bounded on the whole
+plane (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_forall_norm_floerJetCoeff_le`), as the
+gluing theorem also asks.
+
 ## References
 
 * A. Floer, *The unregularized gradient flow of the symplectic action*, Comm. Pure Appl. Math.
@@ -188,6 +192,44 @@ theorem exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv (hq : 2 < 
     (ω.memLp_floerJetCoeff hH2 hJ1 (h.contDiff_nat 1) h.tendstoUniformly_atBot.tendstoUniformlyOn
       h.tendstoUniformly_atTop.tendstoUniformlyOn hδ₀ hδ₁)
     (h.memLp_jet_fderiv_apply_one_zero hq hqt hH hHper hJ hJper hK hJt hL hx₀ hnd₀ hx₁ hnd₁ hcl)
+
+/-- **The coefficients of the linearized operator along a connecting trajectory are bounded**, at
+every point of the plane, if `H` is `C²` and `J` is `C²`, both of period one in `t`, and `J` is
+tamed by `ω` on the compact set `K`. -/
+theorem exists_forall_norm_floerJetCoeff_le (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
+    ∃ C, ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) u ζ‖ ≤ C := by
+  obtain ⟨M, hM⟩ := h.exists_forall_norm_fderiv_le hH hHper hJ hK hJt
+  obtain ⟨Cu, hCu⟩ := hK.isBounded.exists_norm_le
+  have hX : Continuous fun p : ℝ × V ↦ ω.hamiltonianVectorField (H p.1) p.2 :=
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous
+  obtain ⟨CX, hCX⟩ := (isCompact_Icc.prod hK).exists_bound_of_continuousOn
+    (s := Icc (0 : ℝ) 1 ×ˢ K) hX.continuousOn
+  obtain ⟨C, hC⟩ := ω.exists_forall_norm_floerJetCoeff_le hH (hJ.of_le one_le_two) u Cu (M + CX)
+  refine ⟨C, fun ζ ↦ ?_⟩
+  -- By periodicity it suffices to bound the coefficients over the strip.
+  have hper : ω.floerJetCoeff (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ H p.2) u ζ = ω.floerJetCoeff
+        (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) u
+          (ζ.1, Int.fract ζ.2) := by
+    have h' := ω.floerJetCoeff_comp_add_right
+      (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun p ↦ H p.2) u
+      (0, (⌊ζ.2⌋ : ℝ)) (ζ.1, Int.fract ζ.2)
+    have hJz (t : ℝ) : J (t + ⌊ζ.2⌋) = J t := by simpa using hJper.int_mul ⌊ζ.2⌋ t
+    have hHz (t : ℝ) : H (t + ⌊ζ.2⌋) = H t := by simpa using hHper.int_mul ⌊ζ.2⌋ t
+    have huz (w : ℝ × ℝ) : u (w + (0, (⌊ζ.2⌋ : ℝ))) = u w := by
+      rw [show w + (0, (⌊ζ.2⌋ : ℝ)) = (w.1, w.2 + ⌊ζ.2⌋) from Prod.ext (add_zero _) rfl]
+      simpa using (h.periodic w.1).int_mul ⌊ζ.2⌋ w.2
+    simpa [hJz, hHz, huz] using h'.symm
+  rw [hper]
+  have ht : Int.fract ζ.2 ∈ Icc (0 : ℝ) 1 := ⟨Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
+  refine hC _ ht (hCu _ (h.mem _)) ?_
+  rw [sliceDefect_def]
+  refine (norm_sub_le _ _).trans (add_le_add ?_ (hCX (_, _) ⟨ht, h.mem _⟩))
+  exact (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hM _)
 
 end SymplecticForm.IsConnectingTrajectory
 
