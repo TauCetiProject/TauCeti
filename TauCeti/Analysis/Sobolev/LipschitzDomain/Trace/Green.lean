@@ -268,11 +268,10 @@ theorem W1p.setIntegral_directionalProductIntegrand_eq_setIntegral_frontierTrace
           W1p.frontierTraceOfIsLipschitzDomain hq hΩ hb v x) ∂μHE[finrank ℝ E - 1] := by
   -- The outer normal has unit norm almost everywhere for surface measure.
   let σ := (μHE[finrank ℝ E - 1] : Measure E).restrict (frontier (Ω : Set E))
-  have hν : MemLp (outerNormal volume ⊤ (Ω : Set E)) ∞ σ := by
-    refine memLp_top_of_bound measurable_outerNormal.aestronglyMeasurable 1 ?_
-    refine (ae_restrict_iff' isClosed_frontier.measurableSet).2 ?_
-    filter_upwards [(hΩ.frontier_inter_ae_eq_reducedBoundary (μ := volume) ⊤).mem_iff]
-      with x hx hxf using (norm_outerNormal (hx.mp ⟨hxf, Set.mem_univ x⟩)).le
+  have hν1 : ∀ᵐ x ∂σ, ‖outerNormal volume ⊤ (Ω : Set E) x‖ = 1 := by
+    simpa using hΩ.ae_norm_outerNormal_eq_one (μ := volume) ⊤
+  have hν : MemLp (outerNormal volume ⊤ (Ω : Set E)) ∞ σ :=
+    memLp_top_of_bound measurable_outerNormal.aestronglyMeasurable 1 (hν1.mono fun _ ↦ Eq.le)
   let a := (hν.const_inner (𝕜 := ℝ) e).toLp _
   let R := fun z : W1p volume Ω p × W1p volume Ω q ↦
     (ContinuousLinearMap.mul ℝ ℝ).lpPairing σ p q
