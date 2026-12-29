@@ -10,13 +10,14 @@ public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.HyperplaneCl
 public import TauCeti.LinearAlgebra.Projectivization.EnriquesCover
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
+public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Basic
+import TauCeti.Algebra.DirectSum.Pow
 import TauCeti.Topology.Algebra.Projectivization.ZeroLocus
 import TauCeti.Topology.VectorBundle.ConstantRank
 import TauCeti.Topology.VectorBundle.TrivialEmbedding
 import TauCeti.Topology.VectorBundle.Projectivization.Chern.Subbundle
 import TauCeti.Topology.VectorBundle.Projectivization.Chern.FirstChernClass
 import TauCeti.Topology.VectorBundle.Projectivization.Splitting.Chern
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Integral Chern classes of the projective tangent bundle
@@ -26,8 +27,16 @@ in a trivial Hermitian bundle realizes both the coordinate splitting and the spl
 original radial line and tangent lift. Whitney's formula and normalization give the total tangent
 class as a power of one plus the positive hyperplane class.
 
+The class so computed is the total Chern class of every Hermitian bundle isomorphic to the native
+tangent bundle (`Projectivization.totalChernClass_eq_eulerTangentTotalChernClass`), so it does not
+depend on the chosen embedding.
+
 For complex projective five-space we compute the two lowest positive-degree classes and pull
-them back along the inclusion of the common zero locus of the Enriques quadrics.
+them back along the inclusion of the common zero locus of the Enriques quadrics. The pulled-back
+class is the pullback of the class on projective five-space
+(`Projectivization.enriquesAmbientTangentTotalChernClass_eq_pullback`) and the total Chern class of
+every Hermitian bundle isomorphic to the restricted tangent bundle
+(`Projectivization.totalChernClass_eq_enriquesAmbientTangentTotalChernClass`).
 
 ## References
 
@@ -40,64 +49,6 @@ noncomputable section
 open Bundle CategoryTheory DirectSum Function Module MonoidalCategory TauCeti
 open scoped Manifold LinearAlgebra.Projectivization InnerProductSpace Topology
 
-section
-open GradedMonoid
-variable {A : ℕ → Type*} [∀ i, AddCommMonoid (A i)] [GSemiring A]
-
-private def homogeneousPower (h : A 1) : (k : ℕ) → A k
-  | 0 => GOne.one
-  | k + 1 => GMul.mul (homogeneousPower h k) h
-
-private theorem of_homogeneousPower (h : A 1) (k : ℕ) :
-    of A k (homogeneousPower h k) = of A 1 h ^ k := by
-  induction k with
-  | zero => exact (one_def A).symm
-  | succ k ih =>
-    calc
-      _ = of A k (homogeneousPower h k) * of A 1 h :=
-        (of_mul_of (homogeneousPower h k) h).symm
-      _ = _ := by rw [ih, pow_succ]
-
-private theorem homogeneousPower_one (h : A 1) : homogeneousPower h 1 = h := by
-  have hh : of A 1 (homogeneousPower h 1) = of A 1 h :=
-    (of_homogeneousPower h 1).trans (pow_one _)
-  simpa only [of_eq_same] using congrArg (fun x : ⨁ i, A i ↦ x 1) hh
-
-private theorem homogeneousPower_two (h : A 1) : homogeneousPower h 2 = GMul.mul h h := by
-  change GMul.mul (homogeneousPower h 1) h = _
-  rw [homogeneousPower_one]
-
-private theorem eulerPowerSixExpansion {R : Type*} [Semiring R] (a : R) :
-    (1 + a) ^ 6 = 1 + 6 • a + 15 • a ^ 2 + 20 • a ^ 3 + 15 • a ^ 4 + 6 • a ^ 5 + a ^ 6 := by
-  noncomm_ring
-
-private theorem eulerGradedExpansion (h : A 1) :
-    (1 + of A 1 h) ^ 6 =
-      of A 0 GOne.one + of A 1 (6 • h) + of A 2 (15 • homogeneousPower h 2) +
-        of A 3 (20 • homogeneousPower h 3) + of A 4 (15 • homogeneousPower h 4) +
-          of A 5 (6 • homogeneousPower h 5) + of A 6 (homogeneousPower h 6) := by
-  simp only [map_nsmul, of_homogeneousPower, ← one_def]
-  exact eulerPowerSixExpansion (of A 1 h)
-
-private theorem eulerPowerSixCoefficients (h : A 1) :
-    ((1 + of A 1 h) ^ 6 : ⨁ i, A i) 1 = 6 • h ∧
-      ((1 + of A 1 h) ^ 6 : ⨁ i, A i) 2 = 15 • GMul.mul h h := by
-  constructor
-  · have h₁ := congrArg (fun x : ⨁ i, A i ↦ x 1) (eulerGradedExpansion h)
-    simpa only [DirectSum.add_apply, of_eq_same,
-      of_eq_of_ne 0 1 _ (by decide), of_eq_of_ne 2 1 _ (by decide),
-      of_eq_of_ne 3 1 _ (by decide), of_eq_of_ne 4 1 _ (by decide),
-      of_eq_of_ne 5 1 _ (by decide), of_eq_of_ne 6 1 _ (by decide),
-      zero_add, add_zero] using h₁
-  · have h₂ := congrArg (fun x : ⨁ i, A i ↦ x 2) (eulerGradedExpansion h)
-    simpa only [DirectSum.add_apply, of_eq_same,
-      of_eq_of_ne 0 2 _ (by decide), of_eq_of_ne 1 2 _ (by decide),
-      of_eq_of_ne 3 2 _ (by decide), of_eq_of_ne 4 2 _ (by decide),
-      of_eq_of_ne 5 2 _ (by decide), of_eq_of_ne 6 2 _ (by decide),
-      zero_add, add_zero, homogeneousPower_two] using h₂
-
-end
-
 attribute [local instance 1100] ModuleCat.instLinear
 
 local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
@@ -106,12 +57,15 @@ local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
 private theorem eulerPowerSixIntegralCup (X : TopCat.{0}) (h : evenH(X) 1) :
     let c := (1 + DirectSum.of evenH(X) 1 h) ^ 6
     c 1 = 6 • h ∧ c 2 = 15 • X.singularCup ℤ (λ_ _).inv (λ_ _).hom 2 2 4 rfl h h := by
-  have hcoeff := eulerPowerSixCoefficients (A := evenH(X)) h
-  refine ⟨hcoeff.1, hcoeff.2.trans ?_⟩
-  have hcup : GradedMonoid.GMul.mul (A := evenH(X)) h h =
-      X.singularCup ℤ (λ_ _).inv (λ_ _).hom 2 2 4 rfl h h :=
-    X.evenSingularCohomologyGCommRing_gMul (i := 1) (j := 1) h h
-  exact congrArg (fun c : evenH(X) 2 ↦ 15 • c) hcup
+  -- The component of degree `d` of `(1 + h) ^ 6` is `(6 choose d) • hᵈ`.
+  have hc (d : ℕ) := DirectSum.aeval_of_one_apply (R := ℤ) (A := evenH(X)) h
+    ((1 + Polynomial.X) ^ 6) d
+  simp only [map_pow, map_add, map_one, Polynomial.aeval_X, Polynomial.coeff_one_add_X_pow,
+    Nat.cast_smul_eq_nsmul] at hc
+  refine ⟨(hc 1).trans ?_, (hc 2).trans ?_⟩
+  · rw [pow_one, DirectSum.of_eq_same, Nat.choose_one_right]
+  · rw [pow_two, X.of_mul_of_evenSingularCohomology]
+    rfl
 
 private theorem eulerIntegralCupPullback {X Y : TopCat.{0}} (f : X ⟶ Y) (h : evenH(Y) 1)
     (c : ⨁ i, evenH(Y) i)
@@ -306,16 +260,12 @@ theorem iSup_eulerCoordinateRanges
   intro u _
   let e := eulerMiddleImageEquiv j hj x
   let a : Fin (n + 1) → ℂ := e.symm u
-  have ha : (∑ i : Fin (n + 1), Pi.single i (a i)) = a := by
-    funext i
-    simpa only [Finset.sum_apply, Finset.mem_univ, ite_true] using
-      Finset.sum_pi_single i a Finset.univ
   have hu : (∑ i : Fin (n + 1), eulerCoordinateInjection j hj i x (a i)) = u := by
     change (∑ i : Fin (n + 1), e (Pi.single i (a i))) = u
     calc
       _ = e (∑ i : Fin (n + 1), Pi.single i (a i)) :=
         (map_sum e (fun i : Fin (n + 1) ↦ Pi.single i (a i)) Finset.univ).symm
-      _ = e a := congrArg e ha
+      _ = e a := congrArg e (Finset.univ_sum_single a)
       _ = u := e.apply_symm_apply u
   rw [← hu]
   exact Submodule.sum_mem _ fun i _ ↦
@@ -583,17 +533,33 @@ include hc in
 def eulerTangentTotalChernForEmbedding : ⨁ i, evenH(TopCat.of (Base n)) i :=
   (eulerTangentFrames j hj hc).totalChernClass (E := MiddleImage j)
 
+include hc in
+/-- Any bundle isomorphic to the native tangent bundle has the class of its Hermitian lift. -/
+theorem totalChernClass_eq_eulerTangentTotalChernForEmbedding
+    {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
+    {E' : Base n → Type} [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)]
+    [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℂ F' E']
+    [ContinuousFiberNorm F' E'] {V' : Type} [NormedAddCommGroup V'] [InnerProductSpace ℂ V']
+    [CompleteSpace V'] [FiniteDimensional ℂ V'] [Fact (finrank ℂ V' = finrank ℂ F')]
+    (Φ : ∀ x, E' x ≃L[ℂ] Tangent x)
+    (hΦ : Continuous fun p : TotalSpace F' E' ↦
+      TotalSpace.mk' (Fin n → ℂ) (E := Tangent) p.proj (Φ p.proj p.snd)) :
+    TauCeti.totalChernClass F' E' V' = eulerTangentTotalChernForEmbedding j hj hc :=
+  ((eulerTangentFrames j hj hc).totalChernClass_eq_of_range_eq (E := MiddleImage j)
+    (φ := fun x ↦ (eulerTangentInImage j hj x).toLinearMap ∘ₗ (Φ x).toLinearMap)
+    (fun x ↦ (injective_eulerTangentInImage j hj x).comp (Φ x).injective)
+    (fun x ↦ LinearMap.range_comp_of_range_eq_top _ (Φ x).toLinearEquiv.range)
+    ((continuous_eulerTangentInImage j hj hc).comp hΦ)).symm
+
 /-- The embedding in the Whitney formula exists for the actual positive twist line. -/
 theorem exists_eulerLineEmbedding (n : ℕ) :
     ∃ (N : ℕ) (j : ∀ x : Base n, Line n x →L[ℂ] (Fin N → ℂ)),
       Continuous (fun p : TotalSpace ℂ (Line n) ↦ j p.proj p.snd) ∧ ∀ x, Injective (j x) :=
   exists_continuous_injective_fin_of_compactSpace (𝕜 := ℂ) (F := ℂ) (E := Line n)
 
-/-- The actual inclusion of the common zero locus of the three Enriques quadrics. -/
-public def enriquesEulerInclusion : C(enriquesZeroSet, ℙ ℂ (Fin 6 → ℂ)) :=
-  ⟨Subtype.val, continuous_subtypeVal⟩
-
-local instance : CompactSpace enriquesZeroSet := by
+/-- The common zero locus of the Enriques quadrics is compact, as a closed subset of complex
+projective space. -/
+public instance compactSpace_enriquesZeroSet : CompactSpace enriquesZeroSet := by
   apply isCompact_iff_compactSpace.mp
   rw [enriquesZeroSet_eq]
   exact isCompact_complexProjectiveZeroLocus enriquesQuadric
@@ -615,22 +581,28 @@ theorem eulerTangentChernClasses_five :
 
 /-- The pullback of the positive hyperplane class along the actual Enriques inclusion. -/
 public abbrev enriquesEulerHyperplaneClass : evenH(TopCat.of enriquesZeroSet) 1 :=
-  TopCat.singularCohomologyMap (TopCat.ofHom enriquesEulerInclusion) 2 (integralHyperplaneClass 5)
+  TopCat.singularCohomologyMap (TopCat.ofHom (ContinuousMap.subtypeVal enriquesZeroSet)) 2
+    (integralHyperplaneClass 5)
 
 /-- The first two integral Chern classes of the ambient tangent restricted to the Enriques K3
 cover. The restriction is along the subtype inclusion of the actual common zero locus. -/
 theorem eulerTangentChernClasses_enriques :
-    ((eulerTangentFrames j₅ hj₅ hc₅).pullback enriquesEulerInclusion).totalChernClass
-      (E := (enriquesEulerInclusion : enriquesZeroSet → Base 5) *ᵖ (MiddleImage j₅)) 1 =
+    ((eulerTangentFrames j₅ hj₅ hc₅).pullback
+      (ContinuousMap.subtypeVal enriquesZeroSet)).totalChernClass
+      (E := (ContinuousMap.subtypeVal enriquesZeroSet : enriquesZeroSet → Base 5) *ᵖ
+        (MiddleImage j₅)) 1 =
       6 • enriquesEulerHyperplaneClass ∧
-    ((eulerTangentFrames j₅ hj₅ hc₅).pullback enriquesEulerInclusion).totalChernClass
-      (E := (enriquesEulerInclusion : enriquesZeroSet → Base 5) *ᵖ (MiddleImage j₅)) 2 =
+    ((eulerTangentFrames j₅ hj₅ hc₅).pullback
+      (ContinuousMap.subtypeVal enriquesZeroSet)).totalChernClass
+      (E := (ContinuousMap.subtypeVal enriquesZeroSet : enriquesZeroSet → Base 5) *ᵖ
+        (MiddleImage j₅)) 2 =
       15 • (TopCat.of enriquesZeroSet).singularCup ℤ (λ_ _).inv (λ_ _).hom 2 2 4 rfl
         enriquesEulerHyperplaneClass enriquesEulerHyperplaneClass := by
   let hT := eulerTangentFrames j₅ hj₅ hc₅
-  have hp := hT.totalChernClass_pullback (E := MiddleImage j₅) enriquesEulerInclusion
+  have hp := hT.totalChernClass_pullback (E := MiddleImage j₅)
+    (ContinuousMap.subtypeVal enriquesZeroSet)
   obtain ⟨h₁, h₂⟩ := eulerTangentChernClasses_five j₅ hj₅ hc₅
-  have h := eulerIntegralCupPullback (TopCat.ofHom enriquesEulerInclusion)
+  have h := eulerIntegralCupPullback (TopCat.ofHom (ContinuousMap.subtypeVal enriquesZeroSet))
     (integralHyperplaneClass 5) (hT.totalChernClass (E := MiddleImage j₅)) h₁ h₂
   let X := TopCat.of enriquesZeroSet
   exact ⟨(congrArg (fun (c : ⨁ k, evenH(X) k) ↦ c 1) hp).trans h.1,
@@ -639,8 +611,42 @@ theorem eulerTangentChernClasses_enriques :
 include hc₅ in
 /-- The total class of the pullback tangent realization for a fixed line embedding. -/
 def eulerTangentRestrictedChernForEmbedding : ⨁ i, evenH(TopCat.of enriquesZeroSet) i :=
-  ((eulerTangentFrames j₅ hj₅ hc₅).pullback enriquesEulerInclusion).totalChernClass
-    (E := (enriquesEulerInclusion : enriquesZeroSet → Base 5) *ᵖ (MiddleImage j₅))
+  ((eulerTangentFrames j₅ hj₅ hc₅).pullback
+      (ContinuousMap.subtypeVal enriquesZeroSet)).totalChernClass
+    (E := (ContinuousMap.subtypeVal enriquesZeroSet : enriquesZeroSet → Base 5) *ᵖ
+        (MiddleImage j₅))
+
+/-- The restricted class for a fixed embedding is the pullback of the class on projective
+five-space. -/
+theorem eulerTangentRestrictedChernForEmbedding_eq :
+    eulerTangentRestrictedChernForEmbedding j₅ hj₅ hc₅ =
+      TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom (ContinuousMap.subtypeVal enriquesZeroSet))
+        (eulerTangentTotalChernForEmbedding j₅ hj₅ hc₅) := by
+  unfold eulerTangentRestrictedChernForEmbedding eulerTangentTotalChernForEmbedding
+  exact (eulerTangentFrames j₅ hj₅ hc₅).totalChernClass_pullback (E := MiddleImage j₅)
+    (ContinuousMap.subtypeVal enriquesZeroSet)
+
+/-- Any bundle on the Enriques zero locus isomorphic to the restricted tangent bundle of
+projective five-space has the class of the restricted Hermitian lift. -/
+theorem totalChernClass_eq_eulerTangentRestrictedChernForEmbedding
+    {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
+    {E' : enriquesZeroSet → Type} [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)]
+    [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℂ F' E']
+    [ContinuousFiberNorm F' E'] {V' : Type} [NormedAddCommGroup V'] [InnerProductSpace ℂ V']
+    [CompleteSpace V'] [FiniteDimensional ℂ V'] [Fact (finrank ℂ V' = finrank ℂ F')]
+    (Φ : ∀ y : enriquesZeroSet, E' y ≃L[ℂ] Tangent (y : Base 5))
+    (hΦ : Continuous fun p : TotalSpace F' E' ↦
+      TotalSpace.mk' (Fin 5 → ℂ) (E := Tangent) (p.proj : Base 5) (Φ p.proj p.snd)) :
+    TauCeti.totalChernClass F' E' V' = eulerTangentRestrictedChernForEmbedding j₅ hj₅ hc₅ :=
+  (((eulerTangentFrames j₅ hj₅ hc₅).pullback (ContinuousMap.subtypeVal enriquesZeroSet)
+    ).totalChernClass_eq_of_range_eq
+    (E := (ContinuousMap.subtypeVal enriquesZeroSet : enriquesZeroSet → Base 5) *ᵖ
+        (MiddleImage j₅))
+    (φ := fun y ↦ (eulerTangentInImage j₅ hj₅ y).toLinearMap ∘ₗ (Φ y).toLinearMap)
+    (fun y ↦ (injective_eulerTangentInImage j₅ hj₅ y).comp (Φ y).injective)
+    (fun y ↦ LinearMap.range_comp_of_range_eq_top _ (Φ y).toLinearEquiv.range)
+    (Pullback.continuous_iff.2 ⟨FiberBundle.continuous_proj F' E',
+      by exact (continuous_eulerTangentInImage j₅ hj₅ hc₅).comp hΦ⟩)).symm
 
 end Enriques
 
@@ -661,13 +667,37 @@ private theorem eulerLineEmbedding_injective (n : ℕ) (x : Base n) :
   (exists_eulerLineEmbedding n).choose_spec.choose_spec.2 x
 
 /-- The total integral Chern class of the native projective tangent bundle, computed in the
-Hermitian model given by the image of the Euler lift. -/
+Hermitian model given by the image of the Euler lift. It is the total Chern class of every
+Hermitian bundle isomorphic to the tangent bundle
+(`Projectivization.totalChernClass_eq_eulerTangentTotalChernClass`). -/
 public def eulerTangentTotalChernClass (n : ℕ) : ⨁ i, evenH(TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))) i :=
   let j := eulerLineEmbedding n
   let hj := eulerLineEmbedding_injective n
   let hc := eulerLineEmbedding_continuous n
   letI := Fact.mk (eulerMiddleImageFrames j hj hc)
   eulerTangentTotalChernForEmbedding j hj hc
+
+/-- **The class `eulerTangentTotalChernClass n` is the total Chern class of the tangent bundle of
+`ℙⁿ`.** A complex vector bundle `E'` over `ℙⁿ` with fibre inner products, isomorphic to the native
+tangent bundle by fibrewise complex-linear equivalences `Φ` that are continuous on total spaces, has
+total Chern class `eulerTangentTotalChernClass n`. In particular the class does not depend on the
+embedding chosen in its definition. -/
+public theorem totalChernClass_eq_eulerTangentTotalChernClass {n : ℕ}
+    {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
+    {E' : ℙ ℂ (Fin (n + 1) → ℂ) → Type} [∀ x, NormedAddCommGroup (E' x)]
+    [∀ x, InnerProductSpace ℂ (E' x)]
+    [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℂ F' E']
+    [ContinuousFiberNorm F' E'] {V' : Type} [NormedAddCommGroup V'] [InnerProductSpace ℂ V']
+    [CompleteSpace V'] [FiniteDimensional ℂ V'] [Fact (finrank ℂ V' = finrank ℂ F')]
+    (Φ : ∀ x, E' x ≃L[ℂ] TangentSpace 𝓘(ℂ, Fin n → ℂ) x)
+    (hΦ : Continuous fun p : TotalSpace F' E' ↦
+      TotalSpace.mk' (Fin n → ℂ) (E := TangentSpace 𝓘(ℂ, Fin n → ℂ)) p.proj (Φ p.proj p.snd)) :
+    TauCeti.totalChernClass F' E' V' = eulerTangentTotalChernClass n := by
+  let j := eulerLineEmbedding n
+  let hj := eulerLineEmbedding_injective n
+  let hc := eulerLineEmbedding_continuous n
+  let := Fact.mk (eulerMiddleImageFrames j hj hc)
+  exact totalChernClass_eq_eulerTangentTotalChernForEmbedding j hj hc Φ hΦ
 
 /-- The total Chern class of the native projective tangent is the power of
 one plus the positive hyperplane class determined by the Euler sequence. -/
@@ -694,13 +724,51 @@ public theorem eulerTangentChernClasses_projectiveFive :
   let := Fact.mk (eulerMiddleImageFrames j hj hc)
   exact eulerTangentChernClasses_five j hj hc
 
-/-- The total class of the actual Enriques pullback of the native projective tangent. -/
+/-- The total class of the actual Enriques pullback of the native projective tangent. It is the
+pullback of `eulerTangentTotalChernClass 5` along the inclusion
+(`Projectivization.enriquesAmbientTangentTotalChernClass_eq_pullback`) and the total Chern class of
+every Hermitian bundle isomorphic to the restricted tangent bundle
+(`Projectivization.totalChernClass_eq_enriquesAmbientTangentTotalChernClass`). -/
 public def enriquesAmbientTangentTotalChernClass : ⨁ i, evenH(TopCat.of enriquesZeroSet) i :=
   let j := eulerLineEmbedding 5
   let hj := eulerLineEmbedding_injective 5
   let hc := eulerLineEmbedding_continuous 5
   letI := Fact.mk (eulerMiddleImageFrames j hj hc)
   eulerTangentRestrictedChernForEmbedding j hj hc
+
+/-- **Naturality**: the class of the restricted tangent is the pullback of the class of the tangent
+bundle of `ℙ⁵` along the inclusion of the Enriques zero locus. -/
+public theorem enriquesAmbientTangentTotalChernClass_eq_pullback :
+    enriquesAmbientTangentTotalChernClass =
+      TopCat.evenSingularCohomologyAlgHom (TopCat.ofHom (ContinuousMap.subtypeVal enriquesZeroSet))
+        (eulerTangentTotalChernClass 5) := by
+  let j := eulerLineEmbedding 5
+  let hj := eulerLineEmbedding_injective 5
+  let hc := eulerLineEmbedding_continuous 5
+  let := Fact.mk (eulerMiddleImageFrames j hj hc)
+  exact eulerTangentRestrictedChernForEmbedding_eq j hj hc
+
+/-- **The class `enriquesAmbientTangentTotalChernClass` is the total Chern class of the restricted
+tangent bundle.** A complex vector bundle `E'` over the Enriques zero locus with fibre inner
+products, isomorphic to the restriction of the native tangent bundle of `ℙ⁵` by fibrewise
+complex-linear equivalences `Φ` that are continuous on total spaces, has total Chern class
+`enriquesAmbientTangentTotalChernClass`. -/
+public theorem totalChernClass_eq_enriquesAmbientTangentTotalChernClass
+    {F' : Type} [NormedAddCommGroup F'] [NormedSpace ℂ F'] [FiniteDimensional ℂ F']
+    {E' : enriquesZeroSet → Type} [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℂ (E' x)]
+    [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℂ F' E']
+    [ContinuousFiberNorm F' E'] {V' : Type} [NormedAddCommGroup V'] [InnerProductSpace ℂ V']
+    [CompleteSpace V'] [FiniteDimensional ℂ V'] [Fact (finrank ℂ V' = finrank ℂ F')]
+    (Φ : ∀ y : enriquesZeroSet, E' y ≃L[ℂ] TangentSpace 𝓘(ℂ, Fin 5 → ℂ) (y : ℙ ℂ (Fin 6 → ℂ)))
+    (hΦ : Continuous fun p : TotalSpace F' E' ↦
+      TotalSpace.mk' (Fin 5 → ℂ) (E := TangentSpace 𝓘(ℂ, Fin 5 → ℂ)) (p.proj : ℙ ℂ (Fin 6 → ℂ))
+        (Φ p.proj p.snd)) :
+    TauCeti.totalChernClass F' E' V' = enriquesAmbientTangentTotalChernClass := by
+  let j := eulerLineEmbedding 5
+  let hj := eulerLineEmbedding_injective 5
+  let hc := eulerLineEmbedding_continuous 5
+  let := Fact.mk (eulerMiddleImageFrames j hj hc)
+  exact totalChernClass_eq_eulerTangentRestrictedChernForEmbedding j hj hc Φ hΦ
 
 /-- The degree-two and degree-four integral Chern classes of the ambient tangent after
 restriction along the subtype inclusion of the Enriques zero locus. -/

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.EulerSequence.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Algebra.Exact.Basic
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Calculus.ContDiff.FinInsertNth
 
 /-!
 # Hermitian splitting of the Euler sequence
@@ -65,89 +69,58 @@ private theorem euclideanInner_self_ne_zero {m : ℕ} {v : Fin m → ℂ} (hv : 
     ⟪v, v⟫ₑ ≠ 0 := by
   exact inner_self_ne_zero.mpr (fun h ↦ hv (congrArg WithLp.ofLp h))
 
-/-- The component of the vector orthogonal to the given homogeneous representative. -/
+/-- The component of the vector orthogonal to the given homogeneous representative: the
+orthogonal projection of `a` onto the Hermitian orthogonal complement of the line `ℂ ∙ v`. -/
 def orthogonalPart {m : ℕ} (v a : Fin m → ℂ) : Fin m → ℂ :=
-  a - radialScalar v a • v
+  WithLp.ofLp ((ℂ ∙ WithLp.toLp 2 v)ᗮ.starProjection (WithLp.toLp 2 a))
 
-private theorem euclideanInner_orthogonalPart {m : ℕ} {v : Fin m → ℂ} (hv : v ≠ 0)
-    (a : Fin m → ℂ) : ⟪v, orthogonalPart v a⟫ₑ = 0 := by
-  change inner ℂ (WithLp.toLp 2 v) (WithLp.toLp 2 a - radialScalar v a • WithLp.toLp 2 v) = 0
-  rw [inner_sub_right, inner_smul_right, radialScalar,
-    div_mul_cancel₀ _ (euclideanInner_self_ne_zero hv), sub_self]
+/-- The orthogonal component subtracts the radial component. -/
+theorem orthogonalPart_eq_sub {m : ℕ} (v a : Fin m → ℂ) :
+    orthogonalPart v a = a - radialScalar v a • v := by
+  rw [orthogonalPart, Submodule.starProjection_orthogonal_val, Submodule.starProjection_singleton,
+    radialScalar, inner_self_eq_norm_sq_to_K]
+  simp only [RCLike.ofReal_pow]
+  rfl
 
-private theorem orthogonalPart_smul_smul {m : ℕ} {c : ℂ} (hc : c ≠ 0) (v a : Fin m → ℂ) :
-    orthogonalPart (c • v) (c • a) = c • orthogonalPart v a := by
-  unfold orthogonalPart
-  rw [radialScalar, radialScalar_smul_smul hc, ← radialScalar, smul_sub]
-  congr 1
-  rw [smul_smul, smul_smul, mul_comm]
+private def radialScalarLinear {m : ℕ} (v : Fin m → ℂ) : (Fin m → ℂ) →ₗ[ℂ] ℂ :=
+  (⟪v, v⟫ₑ)⁻¹ •
+    (innerₛₗ ℂ (WithLp.toLp 2 v)).comp (WithLp.linearEquiv 2 ℂ (Fin m → ℂ)).symm.toLinearMap
 
-private theorem orthogonalPart_eq_of_eq_add_radial {m : ℕ} {v : Fin m → ℂ} (hv : v ≠ 0)
-    {a b : Fin m → ℂ} {c : ℂ} (h : a - b = c • v)
-    (ha : ⟪v, a⟫ₑ = 0) (hb : ⟪v, b⟫ₑ = 0) : a = b := by
-  have hvanish : c * ⟪v, v⟫ₑ = 0 := by
-    rw [← inner_smul_right]
-    change ⟪v, c • v⟫ₑ = 0
-    rw [← h]
-    change inner ℂ (WithLp.toLp 2 v) (WithLp.toLp 2 a - WithLp.toLp 2 b) = 0
-    rw [inner_sub_right, ha, hb, sub_self]
-  have hc := (mul_eq_zero.mp hvanish).resolve_right (euclideanInner_self_ne_zero hv)
-  exact sub_eq_zero.mp (by simpa [hc] using h)
-
-private def radialScalarLinear {m : ℕ} (v : Fin m → ℂ) : (Fin m → ℂ) →ₗ[ℂ] ℂ where
-  toFun := radialScalar v
-  map_add' a b := by
-    change inner ℂ (WithLp.toLp 2 v) (WithLp.toLp 2 a + WithLp.toLp 2 b) / ⟪v, v⟫ₑ =
-      radialScalar v a + radialScalar v b
-    rw [inner_add_right, add_div, radialScalar, radialScalar]
-  map_smul' c a := by
-    change inner ℂ (WithLp.toLp 2 v) (c • WithLp.toLp 2 a) / ⟪v, v⟫ₑ = c * radialScalar v a
-    rw [inner_smul_right, mul_div_assoc, radialScalar]
+private theorem radialScalarLinear_apply {m : ℕ} (v a : Fin m → ℂ) :
+    radialScalarLinear v a = radialScalar v a :=
+  inv_mul_eq_div _ _
 
 /-- The coefficient of the radial projection, in the trivial summand of the Euler sequence. -/
 def eulerRadialCoefficient (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
     (eulerMiddle n).Fiber x →ₗ[ℂ] ℂ :=
   radialScalarLinear (eulerRepresentative x)
 
+/-- The radial coefficient is the Hermitian coefficient relative to the preferred
+representative. -/
+theorem eulerRadialCoefficient_apply (x : ℙ ℂ (Fin (n + 1) → ℂ)) (a : (eulerMiddle n).Fiber x) :
+    eulerRadialCoefficient x a = radialScalar (eulerRepresentative x) a :=
+  radialScalarLinear_apply _ _
+
 /-- Orthogonal projection onto the original radial injection recovers its scalar. -/
 theorem eulerRadialCoefficient_radial (x : ℙ ℂ (Fin (n + 1) → ℂ)) (c : ℂ) :
     eulerRadialCoefficient x (eulerRadial x c) = c := by
   let v := eulerRepresentative x
+  rw [eulerRadialCoefficient_apply]
   change ⟪v, eulerRadial x c⟫ₑ / ⟪v, v⟫ₑ = c
   rw [eulerRadial_apply]
   change inner ℂ (WithLp.toLp 2 v) (c • WithLp.toLp 2 v) / ⟪v, v⟫ₑ = c
   rw [inner_smul_right, mul_div_cancel_right₀ _ (euclideanInner_self_ne_zero
     (eulerRepresentative_ne_zero x))]
 
-private theorem eulerQuotient_radial (x : ℙ ℂ (Fin (n + 1) → ℂ)) (c : ℂ) :
-    eulerQuotient x (eulerRadial x c) = 0 := by
-  have h : eulerRadial x c ∈ (eulerRadial x).toLinearMap.range := ⟨c, rfl⟩
-  rw [exact_eulerRadial_eulerQuotient] at h
-  exact h
-
 /-- At each projective point the Hermitian projection and the Euler quotient lift the
-middle fibre to the direct sum of the trivial complex line and the native tangent. -/
+middle fibre to the direct sum of the trivial complex line and the native tangent: the splitting
+of the exact Euler sequence determined by the retraction `eulerRadialCoefficient`. -/
 def eulerSplitting (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
-    (eulerMiddle n).Fiber x ≃L[ℂ] ℂ × TangentSpace 𝓘(ℂ, Fin n → ℂ) x := by
-  let f := (eulerRadialCoefficient x).prod (eulerQuotient x).toLinearMap
-  refine (LinearEquiv.ofBijective f ⟨?_, ?_⟩).toContinuousLinearEquiv
-  · refine LinearMap.ker_eq_bot.mp ?_
-    apply le_antisymm ?_ bot_le
-    intro a ha
-    have h : f a = 0 := ha
-    have hq : a ∈ (eulerQuotient x).toLinearMap.ker := congrArg Prod.snd h
-    rw [← exact_eulerRadial_eulerQuotient] at hq
-    rcases hq with ⟨c, rfl⟩
-    have hc : eulerRadialCoefficient x (eulerRadial x c) = 0 := congrArg Prod.fst h
-    rw [eulerRadialCoefficient_radial] at hc
-    simp [hc]
-  · rintro ⟨c, t⟩
-    obtain ⟨a, ha⟩ := surjective_eulerQuotient x t
-    refine ⟨a + eulerRadial x (c - eulerRadialCoefficient x a), Prod.ext ?_ ?_⟩
-    · change eulerRadialCoefficient x (a + eulerRadial x _) = c
-      rw [map_add, eulerRadialCoefficient_radial, add_sub_cancel]
-    · change eulerQuotient x (a + eulerRadial x _) = t
-      rw [map_add, eulerQuotient_radial, add_zero, ha]
+    (eulerMiddle n).Fiber x ≃L[ℂ] ℂ × TangentSpace 𝓘(ℂ, Fin n → ℂ) x :=
+  ((LinearMap.exact_iff.2 (exact_eulerRadial_eulerQuotient x).symm).splitInjectiveEquiv
+    (surjective_eulerQuotient x)
+    ⟨eulerRadialCoefficient x, LinearMap.ext (eulerRadialCoefficient_radial x)⟩).val
+    |>.toContinuousLinearEquiv
 
 /-- The trivial component of the splitting is the Hermitian radial coefficient. -/
 theorem eulerSplitting_fst (x : ℙ ℂ (Fin (n + 1) → ℂ)) (a : (eulerMiddle n).Fiber x) :
@@ -161,10 +134,10 @@ theorem eulerSplitting_snd (x : ℙ ℂ (Fin (n + 1) → ℂ)) (a : (eulerMiddle
 
 /-- The trivial summand embeds via the original Euler radial map. -/
 theorem eulerSplitting_symm_radial (x : ℙ ℂ (Fin (n + 1) → ℂ)) (c : ℂ) :
-    (eulerSplitting x).symm (c, 0) = eulerRadial x c := by
-  apply (eulerSplitting x).injective
-  rw [ContinuousLinearEquiv.apply_symm_apply]
-  exact Prod.ext (eulerRadialCoefficient_radial x c).symm (eulerQuotient_radial x c).symm
+    (eulerSplitting x).symm (c, 0) = eulerRadial x c :=
+  (LinearMap.congr_fun ((LinearMap.exact_iff.2
+    (exact_eulerRadial_eulerQuotient x).symm).splitInjectiveEquiv (surjective_eulerQuotient x)
+    ⟨eulerRadialCoefficient x, LinearMap.ext (eulerRadialCoefficient_radial x)⟩).property.1 c).symm
 
 /-- Homogeneous data `(v, a)` give a vector of the Euler middle bundle at `[v]`.
 The preferred chart divides the vector and its representative by the same coordinate. -/
@@ -190,6 +163,7 @@ theorem eulerSplitting_homogeneousVector {v : Fin (n + 1) → ℂ} (hv : v ≠ 0
     rw [affineChart_mk]
     exact Fin.insertNth_one_div_eq_inv_smul j v hnonzero
   have hr : eulerRadialCoefficient x (eulerHomogeneousVector hv a) = radialScalar v a := by
+    rw [eulerRadialCoefficient_apply]
     change radialScalar (eulerRepresentative x) ((v j)⁻¹ • a) = radialScalar v a
     rw [hnormalized]
     exact radialScalar_smul_smul (inv_ne_zero hnonzero) v a
@@ -216,7 +190,7 @@ theorem eulerRadialCoefficient_localTriv {x : ℙ ℂ (Fin (n + 1) → ℂ)} {j 
   have ha : ((eulerMiddle n).localTriv j ⟨x, a⟩).2 = c • (a : Fin (n + 1) → ℂ) := by
     funext l
     exact twistSumCore_localTriv_apply_snd _ j x a l
-  rw [insertNth_affineChart_eq_twist_smul hj, ha]
+  rw [eulerRadialCoefficient_apply, insertNth_affineChart_eq_twist_smul hj, ha]
   exact (radialScalar_smul_smul hc (eulerRepresentative x) a).symm
 
 /-- The inverse splitting of a pure tangent has vanishing radial coefficient. -/
@@ -263,17 +237,18 @@ theorem eulerOrthogonalLift_localTriv {x : ℙ ℂ (Fin (n + 1) → ℂ)} {j : F
       have hv₁ : v (j.succAbove l) = affineChart j x l := Fin.insertNth_apply_succAbove _ _ _ _
       rw [hz₁, Pi.sub_apply, Pi.smul_apply, hv₁, smul_eq_mul, mul_comm (b j)]
       exact h
-  change b = orthogonalPart v z
-  apply orthogonalPart_eq_of_eq_add_radial hv (c := b j + radialScalar v z)
-  · calc
-      b - orthogonalPart v z = (b - z) + radialScalar v z • v := by
-        unfold orthogonalPart
-        abel
-      _ = (b j + radialScalar v z) • v := by
-        have hd : b - z = b j • v := by rw [hz, sub_sub_cancel]
-        rw [hd, add_smul]
-  · exact (div_eq_zero_iff.mp hb).resolve_right (euclideanInner_self_ne_zero hv)
-  · exact euclideanInner_orthogonalPart hv z
+  -- `b` is orthogonal to `v` and differs from `z` by a multiple of `v`, so it is the
+  -- orthogonal projection of `z` onto `(ℂ ∙ v)ᗮ`.
+  have hbv : WithLp.toLp 2 b ∈ (ℂ ∙ WithLp.toLp 2 v)ᗮ :=
+    Submodule.mem_orthogonal_singleton_iff_inner_right.2
+      ((div_eq_zero_iff.mp hb).resolve_right (euclideanInner_self_ne_zero hv))
+  have hzb : WithLp.toLp 2 z = WithLp.toLp 2 b + (-b j) • WithLp.toLp 2 v := by
+    rw [hz, neg_smul, ← sub_eq_add_neg]
+    rfl
+  change b = WithLp.ofLp ((ℂ ∙ WithLp.toLp 2 v)ᗮ.starProjection (WithLp.toLp 2 z))
+  rw [Submodule.eq_starProjection_of_mem_orthogonal' hbv
+    (Submodule.le_orthogonal_orthogonal _
+      (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))) hzb]
 
 /-- In an affine chart the inverse splitting adds the normalized radial vector and the
 orthogonal lift of the native tangent. -/
@@ -299,51 +274,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : WithTop ℕ
   {m : ℕ} {v a : E → Fin m → ℂ}
 
 private theorem contDiff_euclideanInner (hv : ContDiff ℝ r v) (ha : ContDiff ℝ r a) :
-    ContDiff ℝ r (fun x ↦ ⟪v x, a x⟫ₑ) := by
-  simp only [euclideanInner_eq_sum]
-  exact ContDiff.sum fun k _ ↦
-    (Complex.conjCLE.contDiff.comp ((contDiff_apply ℝ (fun _ ↦ ℂ) k).comp hv)).mul
-      ((contDiff_apply ℝ (fun _ ↦ ℂ) k).comp ha)
+    ContDiff ℝ r (fun x ↦ ⟪v x, a x⟫ₑ) :=
+  (PiLp.contDiff_toLp.comp hv).inner ℂ (PiLp.contDiff_toLp.comp ha)
 
 private theorem contDiff_radialScalar (hv : ContDiff ℝ r v) (ha : ContDiff ℝ r a)
     (hnz : ∀ x, v x ≠ 0) : ContDiff ℝ r (fun x ↦ radialScalar (v x) (a x)) := by
-  have realNorm : ContDiff ℝ r (fun x ↦ (⟪v x, v x⟫ₑ).re) :=
-    Complex.reCLM.contDiff.comp (contDiff_euclideanInner hv hv)
-  have realNorm_ne_zero (x) : (⟪v x, v x⟫ₑ).re ≠ 0 := by
-    have h := euclideanInner_self_ne_zero (hnz x)
-    rw [euclideanInner_self_eq_normSq_sum, Complex.ofReal_re]
-    rwa [euclideanInner_self_eq_normSq_sum, Complex.ofReal_ne_zero] at h
-  have invNorm : ContDiff ℝ r (fun x ↦ ((⟪v x, v x⟫ₑ).re)⁻¹) := by
-    have h := (contDiff_const (c := (1 : ℝ))).div realNorm realNorm_ne_zero
-    change ContDiff ℝ r (fun x ↦ 1 / (⟪v x, v x⟫ₑ).re) at h
-    simpa only [one_div] using h
-  have h := (contDiff_euclideanInner hv ha).mul (Complex.ofRealCLM.contDiff.comp invNorm)
-  convert h using 1
-  funext x
-  change ⟪v x, a x⟫ₑ / ⟪v x, v x⟫ₑ =
-    ⟪v x, a x⟫ₑ * (↑((⟪v x, v x⟫ₑ).re)⁻¹)
-  rw [euclideanInner_self_eq_normSq_sum, Complex.ofReal_re, Complex.ofReal_inv, div_eq_mul_inv]
+  simp only [radialScalar, div_eq_mul_inv]
+  exact (contDiff_euclideanInner hv ha).mul
+    ((contDiff_euclideanInner hv hv).inv fun x ↦ euclideanInner_self_ne_zero (hnz x))
 
 private theorem contDiff_orthogonalPart (hv : ContDiff ℝ r v) (ha : ContDiff ℝ r a)
-    (hnz : ∀ x, v x ≠ 0) : ContDiff ℝ r (fun x ↦ orthogonalPart (v x) (a x)) :=
-  ha.sub ((contDiff_radialScalar hv ha hnz).smul hv)
-
-private theorem contDiff_insertNth_const {n : ℕ} {f : E → Fin n → ℂ} (hf : ContDiff ℝ r f)
-    (i : Fin (n + 1)) (c : ℂ) :
-    ContDiff ℝ r (fun x ↦ i.insertNth (α := fun _ ↦ ℂ) c (f x)) := by
-  apply contDiff_pi.2
-  intro k
-  rcases Fin.eq_self_or_eq_succAbove i k with rfl | ⟨j, rfl⟩
-  · simpa only [Fin.insertNth_apply_same] using (contDiff_const (c := c))
-  · have h : ContDiff ℝ r (fun x ↦ f x j) := (contDiff_apply ℝ (fun _ ↦ ℂ) j).comp hf
-    simpa only [Fin.insertNth_apply_succAbove] using h
+    (hnz : ∀ x, v x ≠ 0) : ContDiff ℝ r (fun x ↦ orthogonalPart (v x) (a x)) := by
+  simp only [orthogonalPart_eq_sub]
+  exact ha.sub ((contDiff_radialScalar hv ha hnz).smul hv)
 
 /-- The orthogonal lift in normalized coordinates is real smooth in the base and tangent. -/
 theorem contDiff_orthogonalLift {n : ℕ} (i : Fin (n + 1)) :
     ContDiff ℝ r (fun z : (Fin n → ℂ) × (Fin n → ℂ) ↦
       orthogonalPart (i.insertNth 1 z.1) (i.insertNth 0 z.2) : _ → Fin (n + 1) → ℂ) := by
-  apply contDiff_orthogonalPart (contDiff_insertNth_const contDiff_fst i 1)
-    (contDiff_insertNth_const contDiff_snd i 0)
+  apply contDiff_orthogonalPart
+    ((contDiff_const (c := (1 : ℂ))).finInsertNth (F := fun _ ↦ ℂ) i contDiff_fst)
+    ((contDiff_const (c := (0 : ℂ))).finInsertNth (F := fun _ ↦ ℂ) i contDiff_snd)
   intro x h
   simpa using congr_fun h i
 
@@ -352,7 +303,8 @@ theorem contDiff_eulerSplittingCoordinates {n : ℕ} (i : Fin (n + 1)) :
     ContDiff ℝ r (fun p : (Fin n → ℂ) × (Fin (n + 1) → ℂ) ↦
       let v := i.insertNth (α := fun _ ↦ ℂ) 1 p.1
       (radialScalar v p.2, fun k ↦ p.2 (i.succAbove k) - p.1 k * p.2 i)) := by
-  refine (contDiff_radialScalar (contDiff_insertNth_const contDiff_fst i 1)
+  refine (contDiff_radialScalar
+    ((contDiff_const (c := (1 : ℂ))).finInsertNth (F := fun _ ↦ ℂ) i contDiff_fst)
     contDiff_snd ?_).prodMk (contDiff_pi.2 fun k ↦ ?_)
   · exact fun p ↦ Fin.insertNth_one_ne_zero i p.1
   · let ev (l : Fin (n + 1)) := (contDiff_apply ℝ (fun _ ↦ ℂ) l).comp
@@ -368,7 +320,8 @@ theorem contDiff_eulerSplittingInverseCoordinates {n : ℕ} (i : Fin (n + 1)) :
       p.2.1 • v + orthogonalPart v (i.insertNth 0 p.2.2)) := by
   have hr : ContDiff ℝ r (fun p : (Fin n → ℂ) × (ℂ × (Fin n → ℂ)) ↦
       p.2.1 • i.insertNth (α := fun _ ↦ ℂ) 1 p.1) :=
-    (contDiff_fst.comp contDiff_snd).smul (contDiff_insertNth_const contDiff_fst i 1)
+    (contDiff_fst.comp contDiff_snd).smul
+      ((contDiff_const (c := (1 : ℂ))).finInsertNth (F := fun _ ↦ ℂ) i contDiff_fst)
   have hb : ContDiff ℝ r (fun p : (Fin n → ℂ) × (ℂ × (Fin n → ℂ)) ↦
       (p.1, p.2.2)) := contDiff_fst.prodMk (contDiff_snd.comp contDiff_snd)
   have hl := (contDiff_orthogonalLift (r := r) i).comp hb

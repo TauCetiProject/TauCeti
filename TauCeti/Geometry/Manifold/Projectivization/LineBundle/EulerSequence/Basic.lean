@@ -77,12 +77,8 @@ theorem eulerQuotient_apply (x : ℙ ℂ (Fin (n + 1) → ℂ)) (a : (eulerMiddl
   rfl
 
 /-- The radial injection into the Euler middle term is injective in each fibre. -/
-theorem injective_eulerRadial (x : ℙ ℂ (Fin (n + 1) → ℂ)) : Injective (eulerRadial x) := by
-  intro a b h
-  have h' := congr_fun h ((eulerMiddle n).indexAt x)
-  change a * eulerRepresentative x ((eulerMiddle n).indexAt x) =
-    b * eulerRepresentative x ((eulerMiddle n).indexAt x) at h'
-  simpa only [eulerRepresentative_apply_index, mul_one] using h'
+theorem injective_eulerRadial (x : ℙ ℂ (Fin (n + 1) → ℂ)) : Injective (eulerRadial x) :=
+  smul_left_injective ℂ (eulerRepresentative_ne_zero x)
 
 /-- The Euler quotient is onto the native tangent at each projective point. -/
 theorem surjective_eulerQuotient (x : ℙ ℂ (Fin (n + 1) → ℂ)) :
