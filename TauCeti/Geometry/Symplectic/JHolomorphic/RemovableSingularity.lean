@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.PointwiseDecay
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Boundary.PointwiseDecay
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Inv
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Puncture
 import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Puncture

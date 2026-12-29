@@ -24,6 +24,11 @@ circle also expresses the Laurent coefficients of `deriv f` in terms of those of
 (`circleLaurentCoeff_deriv_of_differentiableAt`, `circleLaurentCoeff_deriv`).
 Iterating, the coefficient of degree `n - m` of the `m`-th derivative is the falling factorial
 `n (n - 1) ⋯ (n - m + 1)` times the coefficient of degree `n` (`circleLaurentCoeff_iteratedDeriv`).
+When `f` tends to `0` at infinity and is holomorphic outside a closed ball, its nonnegative-degree
+circle Laurent coefficients vanish (`circleLaurentCoeff_eq_zero_of_tendsto_zero`), and the Laurent
+coefficients of constant maps (`circleLaurentCoeff_const`) and of `z ↦ z + b₀`
+(`circleLaurentCoeff_id_add_const`, whose `b₀ = 0` case is the identity) are computed explicitly
+on every circle of positive radius, about any centre.
 
 The construction uses Mathlib's Cauchy-Goursat theorem for annuli,
 `Complex.circleIntegral_eq_of_differentiable_on_annulus_off_countable`.
@@ -204,6 +209,75 @@ theorem circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
   · simpa only [r', R', min_eq_left hle, max_eq_right hle] using heq.symm
   · simpa only [r', R', min_eq_right hle, max_eq_left hle] using heq
 
+/-- **Radius independence outside a closed ball.** If `f` is complex differentiable off the closed
+ball of radius `ρ ≥ 0` about `c`, then its circle Laurent coefficients agree at every two radii
+`r, R > ρ`. -/
+theorem circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall {f : ℂ → E} {c : ℂ}
+    {ρ r R : ℝ} (hρ : 0 ≤ ρ) (hρr : ρ < r) (hρR : ρ < R)
+    (hf : DifferentiableOn ℂ f (closedBall c ρ)ᶜ) (n : ℤ) :
+    circleLaurentCoeff f c r n = circleLaurentCoeff f c R n := by
+  have hcont : ContinuousOn f (Metric.eball c ⊤ \ Metric.closedBall c ρ) := by
+    rw [Metric.eball_top_eq_univ, ← compl_eq_univ_sdiff]
+    exact hf.continuousOn
+  have hdiff : ∀ z ∈ (Metric.eball c ⊤ \ Metric.closedBall c ρ) \ (∅ : Set ℂ),
+      DifferentiableAt ℂ f z := by
+    intro z hz
+    rw [Metric.eball_top_eq_univ, ← compl_eq_univ_sdiff] at hz
+    exact hf.differentiableAt ((isOpen_compl_iff.mpr isClosed_closedBall).mem_nhds hz.1)
+  exact circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
+    (c := c) (f := f) (r := ρ) (ρ₁ := r) (ρ₂ := R) (R := ⊤) (s := ∅)
+    hρ hρr hρR ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top countable_empty hcont hdiff n
+
+/-- **Vanishing of nonnegative coefficients at infinity.** If `f` tends to `0` at infinity and is
+complex differentiable outside the closed ball of radius `ρ ≥ 0` about `c`, then its
+nonnegative-degree circle Laurent coefficients at every radius `r > ρ` vanish. -/
+theorem circleLaurentCoeff_eq_zero_of_tendsto_zero {f : ℂ → E} {c : ℂ} {ρ r : ℝ} (hρ : 0 ≤ ρ)
+    (hρr : ρ < r) (hf : DifferentiableOn ℂ f (closedBall c ρ)ᶜ)
+    (hf_zero : Tendsto f (cocompact ℂ) (𝓝 0)) {k : ℤ} (hk : 0 ≤ k) :
+    circleLaurentCoeff f c r k = 0 := by
+  have hzero : ‖circleLaurentCoeff f c r k‖ ≤ 0 := by
+    refine le_of_forall_pos_le_add fun ε hε => ?_
+    have hev_cocomp : ∀ᶠ z in cocompact ℂ, ‖f z‖ < ε := by
+      have hb := Metric.tendsto_nhds.mp hf_zero ε hε
+      filter_upwards [hb] with z hz
+      simpa [dist_eq_norm] using hz
+    rw [← Metric.cobounded_eq_cocompact] at hev_cocomp
+    obtain ⟨R0, -, hR0⟩ := Filter.hasBasis_cobounded_norm.eventually_iff.mp hev_cocomp
+    obtain ⟨R, hRgt⟩ := exists_gt (max (max (R0 + ‖c‖) ρ) 1)
+    have hR1 : 1 < R := (le_max_right _ _).trans_lt hRgt
+    have hRρ : ρ < R :=
+      ((le_max_right (R0 + ‖c‖) ρ).trans (le_max_left _ _)).trans_lt hRgt
+    have hRpos : 0 < R := by linarith
+    have hR0le : R0 ≤ R - ‖c‖ := by
+      have h := ((le_max_left (R0 + ‖c‖) ρ).trans (le_max_left _ _)).trans hRgt.le
+      linarith
+    have hcoeff : circleLaurentCoeff f c r k = circleLaurentCoeff f c R k :=
+      circleLaurentCoeff_eq_of_differentiableOn_compl_closedBall (c := c) (ρ := ρ)
+        hρ hρr hRρ hf k
+    have hsphere : ∀ z ∈ sphere c R, ‖f z‖ ≤ ε := by
+      intro z hz
+      have hzR : ‖z - c‖ = R := by simpa [mem_sphere] using hz
+      have hzmem : z ∈ {x : ℂ | R0 ≤ ‖x‖} := by
+        rw [Set.mem_ofPred_eq]
+        have htri : ‖z‖ ≥ ‖z - c‖ - ‖c‖ := by
+          have h := norm_sub_le z c
+          linarith
+        linarith
+      exact (hR0 hzmem).le
+    have hle := norm_circleLaurentCoeff_le (f := f) (c := c) (R := R) (M := ε)
+      hRpos.le hsphere k
+    have hpow : R ^ (-k) ≤ 1 := by
+      rw [show -k = -((k.toNat : ℕ) : ℤ) by omega, zpow_neg, zpow_natCast]
+      exact inv_le_one_of_one_le₀ (one_le_pow₀ hR1.le)
+    have hfinal : ‖circleLaurentCoeff f c r k‖ ≤ ε := by
+      calc
+        ‖circleLaurentCoeff f c r k‖ = ‖circleLaurentCoeff f c R k‖ := by rw [hcoeff]
+        _ ≤ ε * R ^ (-k) := hle
+        _ ≤ ε * 1 := mul_le_mul_of_nonneg_left hpow hε.le
+        _ = ε := mul_one ε
+    simpa using hfinal
+  exact norm_eq_zero.mp (le_antisymm hzero (norm_nonneg _))
+
 /-- The negative-degree Laurent coefficients vanish on a circle bounding a closed disc on which the
 function is continuous and complex differentiable away from a countable exceptional set in the open
 disc. This is Mathlib's Cauchy-Goursat theorem for discs,
@@ -241,6 +315,32 @@ variable [CompleteSpace E]
     rw [circleIntegral.integral_sub_center_inv c hR.ne',
       inv_smul_smul₀ (by simp [Real.pi_ne_zero])]
   · rw [circleIntegral.integral_sub_zpow_of_ne (by omega), zero_smul, smul_zero]
+
+/-- A constant function has circle Laurent coefficient `b` in degree `0` and `0` in every other
+degree, on every circle of positive radius about any centre. -/
+@[simp] theorem circleLaurentCoeff_const (b : E) (c : ℂ) {R : ℝ} (hR : 0 < R) (n : ℤ) :
+    circleLaurentCoeff (fun _ : ℂ => b) c R n = if n = 0 then b else 0 := by
+  have h := circleLaurentCoeff_sub_zpow_smul b c hR (0 : ℤ) n
+  simpa using h
+
+/-- The Laurent coefficients of the affine map `z ↦ z + b₀` about an arbitrary centre `c`, on every
+circle of positive radius: `1` in degree `1`, `c + b₀` in degree `0`, and `0` in every other
+degree. -/
+@[simp] theorem circleLaurentCoeff_id_add_const (b₀ c : ℂ) {R : ℝ} (hR : 0 < R) (n : ℤ) :
+    circleLaurentCoeff (fun z : ℂ => z + b₀) c R n =
+      (if n = 1 then (1 : ℂ) else 0) + (if n = 0 then c + b₀ else 0) := by
+  have h1 : CircleIntegrable (fun z : ℂ => (z - c) ^ (1 : ℤ) • (1 : ℂ)) c R :=
+    (((continuousOn_id.sub continuousOn_const).zpow₀ (1 : ℤ)
+      (fun _ _ => Or.inr (by norm_num))).smul continuousOn_const).circleIntegrable hR.le
+  have h2 : CircleIntegrable (fun _ : ℂ => c + b₀) c R :=
+    continuousOn_const.circleIntegrable hR.le
+  have hfun : (fun z : ℂ => z + b₀) =
+      fun z : ℂ => ((z - c) ^ (1 : ℤ) • (1 : ℂ)) + (c + b₀) := by
+    funext z
+    simp only [zpow_one, smul_eq_mul, mul_one]
+    ring
+  rw [hfun, circleLaurentCoeff_add h1 h2 n, circleLaurentCoeff_sub_zpow_smul (1 : ℂ) c hR 1 n,
+    circleLaurentCoeff_const (c + b₀) c hR n]
 
 /-- If `f` is complex-differentiable at every point of `Metric.sphere c R` (`0 < R`) and `deriv f`
 is circle-integrable on `C(c, R)`, then the `n`-th circle Laurent coefficient of `deriv f` equals

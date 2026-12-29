@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 public import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Analysis.Calculus.FDeriv.Basic
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 import Mathlib.Analysis.Normed.Group.Pointwise
