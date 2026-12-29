@@ -75,7 +75,8 @@ section Enlarge
 /-- For each function `h` on `G` there is a finite set `S₀` of places such that, for every `T`
 containing `S₀`, `h` is the image of `1 ⊗ a` for some `a` in the coordinate algebra of the
 enlargement of the model to `T`. -/
-theorem exists_finset_forall_exists_enlarge_eq (M : SIntegerModel R K H S) (h : H) :
+theorem exists_finset_forall_exists_enlarge_genericFiberEquiv_eq (M : SIntegerModel R K H S)
+    (h : H) :
     ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
       ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
         ∃ a, (M.enlarge T).genericFiberEquiv (1 ⊗ₜ a) = h := by
@@ -98,12 +99,13 @@ theorem exists_finset_forall_exists_enlarge_eq (M : SIntegerModel R K H S) (h : 
 /-- For finitely many functions on `G` there is a single finite set `S₀` of places such that, for
 every `T` containing `S₀`, each of these functions is the image of `1 ⊗ a` for some `a` in the
 coordinate algebra of the enlargement of the model to `T`. -/
-theorem exists_finset_forall_mem_exists_enlarge_eq (M : SIntegerModel R K H S) (t : Finset H) :
+theorem exists_finset_forall_mem_exists_enlarge_genericFiberEquiv_eq (M : SIntegerModel R K H S)
+    (t : Finset H) :
     ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
       ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K],
         ∀ h ∈ t, ∃ a, (M.enlarge T).genericFiberEquiv (1 ⊗ₜ a) = h := by
   classical
-  choose S₀ hS₀ using M.exists_finset_forall_exists_enlarge_eq
+  choose S₀ hS₀ using M.exists_finset_forall_exists_enlarge_genericFiberEquiv_eq
   exact ⟨t.biUnion S₀, fun T hT _ _ h hh ↦
     hS₀ h T ((Finset.coe_subset.2 (Finset.subset_biUnion_of_mem S₀ hh)).trans hT)⟩
 
@@ -117,13 +119,15 @@ theorem exists_finset_flat_enlarge (M : SIntegerModel R K H S) :
     (A := S.integer K) (B := M.coord) M.coord
   obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(r : K)⁻¹}
   -- By `enlarge_coord`, the coordinate algebra is the base change `𝒪_{K,T} ⊗ M.coord`.
-  refine ⟨S₀, fun T hT _ _ ↦ .baseChange_of_isUnit_algebraMap r M.coord (T.integer K) ?_⟩
+  refine ⟨S₀, fun T hT _ _ ↦ .baseChange_of_isUnit_algebraMap (.powers r) M.coord (T.integer K) ?_⟩
   -- `r` is a unit in the `T`-integers, as they contain `r⁻¹`.
-  refine .of_mul_eq_one ⟨(r : K)⁻¹, hS₀ T hT (by simp)⟩ <|
-    FaithfulSMul.algebraMap_injective (T.integer K) K ?_
-  rw [map_mul, ← IsScalarTower.algebraMap_apply, map_one, Subalgebra.algebraMap_def,
-    Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]
-  exact mul_inv_cancel₀ (by simpa using hr)
+  have hu : IsUnit (algebraMap (S.integer K) (T.integer K) r) :=
+    .of_mul_eq_one ⟨(r : K)⁻¹, hS₀ T hT (by simp)⟩ <|
+      FaithfulSMul.algebraMap_injective (T.integer K) K <| by
+        rw [map_mul, ← IsScalarTower.algebraMap_apply]
+        simp [hr]
+  rintro ⟨_, n, rfl⟩
+  simpa using hu.pow n
 
 /-- **Homomorphisms spread out.** Let `M` and `N` be integral models of `G` and `G'`. A homomorphism
 `G → G'` with coordinate map `φ` extends uniquely to a homomorphism between the enlargements of `M`
@@ -139,7 +143,7 @@ theorem exists_finset_existsUnique_bialgHom_enlarge (M : SIntegerModel R K H S)
   classical
   obtain ⟨S₁, hS₁⟩ := M.exists_finset_flat_enlarge
   obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S'.integer K) N.coord).FG)
-  obtain ⟨S₂, hS₂⟩ := M.exists_finset_forall_mem_exists_enlarge_eq
+  obtain ⟨S₂, hS₂⟩ := M.exists_finset_forall_mem_exists_enlarge_genericFiberEquiv_eq
     (t.image fun a ↦ φ (N.genericFiberEquiv (1 ⊗ₜ a)))
   refine ⟨S₁ ∪ S₂, fun T hT _ _ _ _ ↦ ?_⟩
   rw [Finset.coe_union, Set.union_subset_iff] at hT
@@ -153,9 +157,10 @@ theorem exists_finset_existsUnique_bialgHom_enlarge (M : SIntegerModel R K H S)
 /-- **Closed immersions spread out.** Let `M` and `N` be integral models of `G` and `G'`, and let
 `G → G'` be a closed immersion, that is, a homomorphism with surjective coordinate map `φ`. For all
 `T` containing a suitable finite set of places, every extension of `G → G'` to the enlargements of
-`M` and `N` to `T` is a closed immersion. -/
+`M` and `N` to `T` is a closed immersion. Only the surjectivity of `φ` is used, so `φ` is an
+arbitrary function here. -/
 theorem exists_finset_forall_surjective_enlarge (M : SIntegerModel R K H S)
-    (N : SIntegerModel R K H' S') {φ : H' →ₐc[K] H} (hφ : Function.Surjective φ) :
+    (N : SIntegerModel R K H' S') {φ : H' → H} (hφ : Function.Surjective φ) :
     ∃ S₀ : Finset (HeightOneSpectrum R), ∀ T : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ T →
       ∀ [Algebra (S.integer K) (T.integer K)] [IsScalarTower (S.integer K) (T.integer K) K]
         [Algebra (S'.integer K) (T.integer K)] [IsScalarTower (S'.integer K) (T.integer K) K]
@@ -166,7 +171,7 @@ theorem exists_finset_forall_surjective_enlarge (M : SIntegerModel R K H S)
   obtain ⟨S₁, hS₁⟩ := M.exists_finset_flat_enlarge
   obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S.integer K) M.coord).FG)
   choose ψ hψ using hφ
-  obtain ⟨S₂, hS₂⟩ := N.exists_finset_forall_mem_exists_enlarge_eq
+  obtain ⟨S₂, hS₂⟩ := N.exists_finset_forall_mem_exists_enlarge_genericFiberEquiv_eq
     (t.image fun a ↦ ψ (M.genericFiberEquiv (1 ⊗ₜ a)))
   refine ⟨S₁ ∪ S₂, fun T hT _ _ _ _ F hF ↦ ?_⟩
   rw [Finset.coe_union, Set.union_subset_iff] at hT
@@ -190,8 +195,7 @@ theorem exists_finset_existsUnique_bialgEquiv_enlarge_of_bialgEquiv (M : SIntege
             φ ((N.enlarge T).genericFiberEquiv (1 ⊗ₜ a)) := by
   classical
   obtain ⟨S₁, h₁⟩ := M.exists_finset_existsUnique_bialgHom_enlarge N φ.toBialgHom
-  obtain ⟨S₂, h₂⟩ := M.exists_finset_forall_surjective_enlarge N
-    (φ := φ.toBialgHom) (EquivLike.surjective φ)
+  obtain ⟨S₂, h₂⟩ := M.exists_finset_forall_surjective_enlarge N (EquivLike.surjective φ)
   obtain ⟨S₃, h₃⟩ := N.exists_finset_flat_enlarge
   obtain ⟨S₄, h₄⟩ := M.exists_finset_flat_enlarge
   refine ⟨S₁ ∪ S₂ ∪ S₃ ∪ S₄, fun T hT _ _ _ _ ↦ ?_⟩
@@ -244,7 +248,7 @@ theorem exists_finset_forall_localPoints_le_comap (M : SIntegerModel R K H S)
     Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hS') K
   obtain ⟨F, hF, -⟩ := h T Set.subset_union_left
   rw [← M.localPoints_enlarge T v hT hv, ← N.localPoints_enlarge T v hT hv']
-  exact localPoints_le_comap (F := F.toAlgHom) _ _ hF v hT
+  exact localPoints_le_comap _ _ hF v hT hT
 
 /-- For two integral models of the same affine group, the integral points of the first are contained
 in those of the second at all places outside `S`, `S'` and a finite set. -/

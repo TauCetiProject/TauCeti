@@ -197,8 +197,8 @@ theorem _root_.BialgHom.existsUnique_one_tmul_eq_of_adjoin_eq_top
     ((F : T ⊗[R] H →ₐ[T] T ⊗[R] G).restrictScalars R).comp Algebra.TensorProduct.includeRight
   obtain ⟨f, hf⟩ : x ∈ Set.range fun f : H →ₐ[R] G ↦ Algebra.TensorProduct.includeRight.comp f := by
     rw [AlgHom.range_comp_left_eq_of_adjoin_eq_top _ hinj (a := ((↑) : s → H)) (by simpa using hs)]
-    exact fun h ↦ (hF h h.property).imp fun g hg ↦ hg.symm
-  have hf' (h : H) : F (1 ⊗ₜ h) = 1 ⊗ₜ f h := (DFunLike.congr_fun hf h).symm
+    exact fun h ↦ (hF h h.property).imp fun g hg ↦ by simpa [x] using hg.symm
+  have hf' (h : H) : F (1 ⊗ₜ h) = 1 ⊗ₜ f h := by simpa [x] using (DFunLike.congr_fun hf h).symm
   exact ⟨.ofBaseChange hT f F hf', fun h ↦ by simpa using hf' h, fun f' hf₁ ↦
     BialgHom.ext fun h ↦ hinj <| by simpa using (hf₁ h).symm.trans (hf' h)⟩
 

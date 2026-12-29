@@ -150,12 +150,14 @@ theorem localPointsMulEquiv_apply_one_tmul (v : HeightOneSpectrum R) (hv : v ∉
 
 /-- Let `φ : H' → H` be the coordinate map of a homomorphism `G → G'`, and `F` a map of coordinate
 algebras of models `N` of `G'` and `M` of `G` inducing `φ` on the generic fibres. Then `G → G'`
-carries the integral points of `M` to integral points of `N`. -/
+carries the integral points of `M` to integral points of `N`, at the places outside the sets `S` and
+`S'` away from which `M` and `N` are defined. -/
 theorem localPoints_le_comap {H' : Type u} [CommRing H'] [HopfAlgebra K H']
-    (N : SIntegerModel R K H' S) {φ : H' →ₐc[K] H} {F : N.coord →ₐ[S.integer K] M.coord}
+    {S' : Set (HeightOneSpectrum R)} (N : SIntegerModel R K H' S') {φ : H' →ₐc[K] H}
+    {F : N.coord → M.coord}
     (hF : ∀ a, M.genericFiberEquiv (1 ⊗ₜ F a) = φ (N.genericFiberEquiv (1 ⊗ₜ a)))
-    (v : HeightOneSpectrum R) (hv : v ∉ S) :
-    M.localPoints v hv ≤ (N.localPoints v hv).comap (BialgHom.mapDomain φ) := fun g hg ↦ by
+    (v : HeightOneSpectrum R) (hv : v ∉ S) (hv' : v ∉ S') :
+    M.localPoints v hv ≤ (N.localPoints v hv').comap (BialgHom.mapDomain φ) := fun g hg ↦ by
   rw [Subgroup.mem_comap, mem_localPoints_iff]
   intro a
   rw [BialgHom.mapDomain_apply_apply, ← hF]
@@ -225,8 +227,7 @@ theorem enlarge_genericFiberEquiv_one_tmul_tmul (c : S'.integer K) (a : M.coord)
   -- motive is not type-correct. State the unfolded goal, which `BialgEquiv.trans_apply` gives.
   change M.genericFiberEquiv (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv (S.integer K)
     (S'.integer K) M.coord K (1 ⊗ₜ (c ⊗ₜ[S.integer K] a))) = _
-  rw [Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_tmul, Algebra.smul_def, mul_one,
-    Subalgebra.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply]
+  simp [Algebra.smul_def]
 
 /-- On the generators `1 ⊗ (1 ⊗ a)`, the identification of the generic fibre of the enlargement
 agrees with that of the original model. -/
