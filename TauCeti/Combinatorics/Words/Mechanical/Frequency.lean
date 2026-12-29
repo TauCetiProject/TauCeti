@@ -39,7 +39,7 @@ or the upper mechanical word of slope `α` and intercept `ρ`.
 * `abs_occurrenceCount_sub_mul_le`: among the first `N + 1` positions, the factor attached
   to a point with gap `g` occurs at `(N + 1) g` of them, up to an error of at most `2 n`.
 * `tendsto_occurrenceCount_div`: the frequency of this factor exists and is `g`.
-* `tendsto_occurrenceCount_div_nhds_frequency`: every finite word has a frequency in `u`.
+* `exists_tendsto_occurrenceCount_div`: every finite word has a frequency in `u`.
 * `map_frequency_orbitFract`: the frequencies, listed over the points, are the multiset
   `gaps (-α) (n + 1)`.
 * `ncard_image_frequency_range_factor_le_three` and
@@ -315,19 +315,18 @@ theorem range_factor_eq_image_orbitFract
 
 /-- Every finite word `w` has a frequency in the lower and the upper mechanical words of slope `α`.
 For the words attached to the points of `orbitFract (-α) (n + 1)`, `tendsto_occurrenceCount_div`
-gives the value; the words of length `n` that are not among them do not occur. -/
-theorem tendsto_occurrenceCount_div_nhds_frequency
+gives the value; the words of length `n` that are not among them do not occur. The limit is
+`frequency u w`, by `Function.tendsto_occurrenceCount_div_nhds_frequency`. -/
+theorem exists_tendsto_occurrenceCount_div
     (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * α + ρ⌋ - ⌊(n : ℝ) * α + ρ⌋) ∨
       ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * α + ρ⌉ - ⌈(n : ℝ) * α + ρ⌉) (w : List ℤ) :
-    Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 (frequency u w)) := by
+    ∃ x, Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 x) := by
   by_cases h : w ∈ Set.range fun i : ℕ ↦ (List.range w.length).map fun k ↦ u (i + k)
   · rw [range_factor_eq_image_orbitFract hu] at h
     obtain ⟨t, ht, hw⟩ := h
     obtain ⟨g, -, hg⟩ := exists_mem_gaps_of_mem_orbitFract (mem_coe.1 ht)
-    exact Function.tendsto_occurrenceCount_div_nhds_frequency
-      ⟨g, hw ▸ tendsto_occurrenceCount_div hu ht hg⟩
-  · exact Function.tendsto_occurrenceCount_div_nhds_frequency
-      ⟨0, by simp [occurrenceCount_eq_zero_of_notMem_range h]⟩
+    exact ⟨g, hw ▸ tendsto_occurrenceCount_div hu ht hg⟩
+  · exact ⟨0, by simp [occurrenceCount_eq_zero_of_notMem_range h]⟩
 
 /-- **The frequencies of the factors are the gaps.** Let `u` be the lower or the upper mechanical
 word of slope `α` and any intercept. The frequencies in `u` of the first `n` letters of the lower
