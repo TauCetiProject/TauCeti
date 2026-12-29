@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Inertia.Leray
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.LinearAlgebra.Span.Singleton
 
 /-!
 # The microstalk shift as a positive index
@@ -77,11 +78,8 @@ theorem microstalkShift_span_singleton (σ : SymplecticForm V) (h : IsCompl F T)
   · rename_i hp
     apply (QuadraticForm.forall_nonpos_iff_sigPos_eq_zero Q).mp
     intro x
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
-    have hxy : c • y = x := by
-      apply Subtype.ext
-      rw [Submodule.coe_smul]
-      exact hc
+    obtain ⟨c, hxy⟩ := (Submodule.span_singleton_eq_top_iff ℝ y).mp
+      (Submodule.span_singleton_mk_eq_top ℝ v) x
     rw [← hxy, QuadraticMap.map_smul, smul_eq_mul, hy]
     exact mul_nonpos_of_nonneg_of_nonpos (mul_self_nonneg c)
       (mul_nonpos_of_nonneg_of_nonpos (by norm_num) (le_of_not_gt hp))
