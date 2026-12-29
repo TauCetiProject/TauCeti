@@ -44,6 +44,8 @@ that is exact on its search space terminates after at most `g` steps.
 * `Matrix.mul_krylovMatrix`: if `P A = B P`, then `P K(A, x) = K(B, P x)`.
 
 * `Matrix.mem_krylov_iff`: `K_k(A, r)` consists of the vectors `p(A) r` with `deg p < k`.
+* `Matrix.exists_sub_mulVec_eq_aeval_mulVec`: the residual `b - A x` of a point `x` of
+  `x₀ + K_k(A, b - A x₀)` is `p(A) (b - A x₀)` with `deg p ≤ k` and `p(0) = 1`.
 * `Matrix.exists_sub_inv_mulVec_eq_aeval_mulVec`: for invertible `A`, the error `x - A⁻¹ b` of a
   point `x` of `x₀ + K_k(A, b - A x₀)` is `p(A) (x₀ - A⁻¹ b)` with `deg p ≤ k` and `p(0) = 1`.
 * `Matrix.map_mulVecLin_krylov`: if `T A = B T`, then `T` maps `K_k(A, r)` onto `K_k(B, T r)`.
@@ -230,6 +232,24 @@ theorem aeval_mulVec_mem_krylov {k : ℕ} {p : R[X]} (hp : p.degree < k) :
     aeval A p *ᵥ r ∈ krylov A r k :=
   mem_krylov_iff.2 ⟨p, hp, rfl⟩
 
+/-- **Polynomial form of the residual of a Krylov method.** The residual `b - A x` of a point `x` of
+the affine Krylov space `x₀ + K_k(A, r₀)`, `r₀ = b - A x₀`, is `p(A) r₀` for a polynomial `p` of
+degree at most `k` with `p(0) = 1`. -/
+theorem exists_sub_mulVec_eq_aeval_mulVec {b x₀ x : ι → R} {k : ℕ}
+    (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
+    ∃ p : R[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
+      b - A *ᵥ x = aeval A p *ᵥ (b - A *ᵥ x₀) := by
+  obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx
+  refine ⟨1 - X * q, ?_, by simp, ?_⟩
+  · refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
+    rcases eq_or_ne q 0 with rfl | hq0
+    · simp
+    · have h := (natDegree_lt_iff_degree_lt hq0).2 hq
+      have hX := natDegree_X_le (R := R)
+      exact natDegree_mul_le.trans (by omega)
+  · rw [map_sub, map_one, map_mul, aeval_X, sub_mulVec, one_mulVec, ← mulVec_mulVec, hqx,
+      mulVec_sub, sub_sub_sub_cancel_right]
+
 /-- **Polynomial form of the error of a Krylov method.** For invertible `A`, the error of a point
 `x` of the affine Krylov space `x₀ + K_k(A, b - A x₀)` is `p(A) e₀`, where `e₀ = x₀ - A⁻¹ b`, for a
 polynomial `p` of degree at most `k` with `p(0) = 1`. -/
@@ -237,17 +257,12 @@ theorem exists_sub_inv_mulVec_eq_aeval_mulVec (hA : IsUnit A) {b x₀ x : ι →
     (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
     ∃ p : R[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
       x - A⁻¹ *ᵥ b = aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b) := by
-  obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx
-  refine ⟨1 - q * X, ?_, by simp, ?_⟩
-  · refine (natDegree_sub_le _ _).trans (max_le (by simp) ?_)
-    rcases eq_or_ne q 0 with rfl | hq0
-    · simp
-    · exact (natDegree_mul_le.trans (Nat.add_le_add_left natDegree_X_le _)).trans
-        ((natDegree_lt_iff_degree_lt hq0).2 hq)
-  · -- `A e₀ = -r₀`, so `(1 - q(A) A) e₀ = e₀ + q(A) r₀ = e₀ + (x - x₀)`.
-    have hqx' : aeval A q *ᵥ (A *ᵥ x₀ - b) = x₀ - x := by
-      rw [← neg_sub, mulVec_neg, hqx, neg_sub]
-    simp [sub_mulVec, ← mulVec_mulVec, mulVec_sub_nonsing_inv_mulVec hA _ b, hqx']
+  obtain ⟨p, hp, hp0, hpx⟩ := exists_sub_mulVec_eq_aeval_mulVec hx
+  refine ⟨p, hp, hp0, mulVec_injective_of_isUnit hA ?_⟩
+  -- `A` maps the errors to the negatives of the residuals and commutes with `p(A)`.
+  have hcomm : Commute A (aeval A p) := by simpa using (commute_X p).map (aeval A)
+  rw [mulVec_mulVec, hcomm.eq, ← mulVec_mulVec, mulVec_sub_nonsing_inv_mulVec hA,
+    mulVec_sub_nonsing_inv_mulVec hA, mulVec_neg, hpx]
 
 /-- Multiplication by `A` maps `K_k(A, r)` into `K_(k+1)(A, r)`. -/
 theorem mulVec_mem_krylov_succ {k : ℕ} {v : ι → R} (hv : v ∈ krylov A r k) :

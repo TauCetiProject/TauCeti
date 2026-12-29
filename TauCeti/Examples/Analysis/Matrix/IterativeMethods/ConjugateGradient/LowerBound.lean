@@ -64,9 +64,8 @@ theorem vectorSpectralMeasure_diagonal_one_three :
       ∑ l, ENNReal.ofReal
         (2 * |Lagrange.nodalWeight Finset.univ ![(1 : ℝ), 3] l| / ![(1 : ℝ), 3] l ^ 2) •
           Measure.dirac (![(1 : ℝ), 3] l) := by
-  rw [inv_diagonal_one_three_mulVec]
-  refine (vectorSpectralMeasure_diagonal (𝕜 := ℝ) ![1, 3] _).trans
-    (Finset.sum_congr rfl fun l _ ↦ ?_)
+  rw [inv_diagonal_one_three_mulVec, vectorSpectralMeasure_diagonal_real]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
   congr 2
   rw [Lagrange.nodalWeight, ← Fin.prod_univ_succAbove_eq_erase, Fin.prod_univ_one]
   fin_cases l <;> norm_num [Fin.succAbove, abs_of_nonpos, abs_of_nonneg]

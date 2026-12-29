@@ -1029,7 +1029,8 @@ theorem sq_sqrt_sub_sqrt {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
   ring
 
 /-- For `1 < x`, the ratio `(√x + 1) / (√x - 1)` is greater than `1`. For the condition number `x`
-of a positive definite matrix, its inverse is the convergence ratio of conjugate gradients. -/
+of a positive definite matrix, the inverse of this ratio is the factor per step in the Chebyshev
+convergence bound for conjugate gradients (`Matrix.IsCGIterate.energyNorm_sub_le`). -/
 theorem one_lt_sqrt_add_one_div_sqrt_sub_one {x : ℝ} (hx : 1 < x) :
     1 < (√x + 1) / (√x - 1) := by
   have h : 1 < √x := lt_sqrt_of_sq_lt (by simpa using hx)

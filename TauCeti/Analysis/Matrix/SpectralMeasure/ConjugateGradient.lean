@@ -33,8 +33,10 @@ therefore `0`.
 
 ## Main results
 
-* `Matrix.IsCGIterate.energyNorm_sub_le_of_abs_eval_le`: a bound on a normalized residual polynomial
-  at the eigenvalues gives the same relative bound on the energy error.
+* `Matrix.IsCGIterate.energyNorm_sub_le_of_forall_mem_support`: a bound on a normalized residual
+  polynomial on the support of the scalar spectral measure of `A` at the initial error gives the
+  same relative bound on the energy error.
+* `Matrix.IsCGIterate.energyNorm_sub_le_of_abs_eval_le`: the same from a bound at all eigenvalues.
 * `Matrix.IsCGIterate.eq_inv_mulVec_iff`: `x_k = A⁻¹ b` if and only if `|supp μ| ≤ k`.
 * `Matrix.IsCGIterate.energyNorm_sub_inv_mulVec_lt_iff`: `‖x_(k+1) − A⁻¹ b‖_A < ‖x_k − A⁻¹ b‖_A`
   if and only if `k < |supp μ|`.
@@ -64,20 +66,31 @@ open scoped ComplexOrder
 
 namespace Matrix
 
+/-- A real polynomial of degree at most `k` with value one at zero bounds the relative energy error
+of conjugate gradients by its largest absolute value on the support of the scalar spectral measure
+of `A` at the initial error, that is, on the eigenvalues of `A` whose eigenspaces are not orthogonal
+to the initial error. -/
+theorem IsCGIterate.energyNorm_sub_le_of_forall_mem_support {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) {b x₀ x : ι → 𝕜}
+    {k : ℕ} (hx : IsCGIterate A b x₀ k x) {p : ℝ[X]} (hp : p.natDegree ≤ k)
+    (hp0 : p.eval 0 = 1) {M : ℝ}
+    (hM : ∀ t ∈ (hA.isHermitian.vectorSpectralMeasure (x₀ - A⁻¹ *ᵥ b)).support, |p.eval t| ≤ M) :
+    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
+  have hp' : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans hp
+  refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hp'
+    (by rw [eval_zero_map, hp0, map_one])).trans ?_
+  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
+  exact hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _ hM
+
 /-- A real polynomial of degree at most `k` with value one at zero bounds the relative
 energy error of conjugate gradients by its largest absolute value on the spectrum. -/
 theorem IsCGIterate.energyNorm_sub_le_of_abs_eval_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     {𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) {b x₀ x : ι → 𝕜} {k : ℕ}
     (hx : IsCGIterate A b x₀ k x) {p : ℝ[X]} (hp : p.natDegree ≤ k)
     (hp0 : p.eval 0 = 1) {M : ℝ} (hM : ∀ i, |p.eval (hA.isHermitian.eigenvalues i)| ≤ M) :
-    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
-  have hp' : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans hp
-  refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hp'
-    (by rw [eval_zero_map, hp0, map_one])).trans ?_
-  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
-  exact hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _
-    fun _ ht ↦ hA.isHermitian.support_vectorSpectralMeasure_subset
-      (s := {t | |p.eval t| ≤ M}) hM _ ht
+    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) :=
+  hx.energyNorm_sub_le_of_forall_mem_support hA hp hp0 fun _ ht ↦
+    hA.isHermitian.support_vectorSpectralMeasure_subset (s := {t | |p.eval t| ≤ M}) hM _ ht
 
 namespace IsCGIterate
 

@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 public import TauCeti.Analysis.Polynomial.LebesgueConstant
 import TauCeti.Analysis.Matrix.SpectralMeasure.EnergyNorm
-import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 import TauCeti.Analysis.Matrix.SpectralMeasure.Vector.Diagonal
 import TauCeti.Analysis.Polynomial.LebesgueConstant.ExtremalNodes
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
@@ -152,12 +151,9 @@ theorem IsCGIterate.energyNorm_sub_eq_inv_lebesgueFunction_mul (hA : A.PosDef)
     (by omega) hμ hx.sub_mem_krylov)
   obtain ⟨p, hp, hp0, hpt⟩ := exists_degree_lt_eval_eq_one_abs_eval_le_inv ht
     (card_pos.1 (by omega)) 0
-  have hdeg : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans <|
+  have hdeg : p.natDegree ≤ k :=
     natDegree_le_iff_degree_le.2 <| Order.le_of_lt_succ <| by rw [hk] at hp; exact_mod_cast hp
-  refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hdeg
-    (by rw [eval_zero_map, hp0, map_one])).trans ?_
-  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
-  refine hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _ fun u hu ↦ ?_
+  refine hx.energyNorm_sub_le_of_forall_mem_support hA hdeg hp0 fun u hu ↦ ?_
   -- the spectral measure is carried by the points `t_l`, where `|p| ≤ V`
   have hclosed : IsClosed {u | |p.eval u| ≤ (lebesgueFunction s t 0)⁻¹} :=
     isClosed_le p.continuous.abs continuous_const
@@ -211,10 +207,9 @@ theorem exists_posDef_forall_isCGIterate_energyNorm_eq {α β : ℝ} (hα : 0 < 
   have hμ : hA.isHermitian.vectorSpectralMeasure (0 - A⁻¹ *ᵥ (-(A *ᵥ e))) =
       ∑ j ∈ range (k + 1), ENNReal.ofReal
         (1 * |Lagrange.nodalWeight (range (k + 1)) t j| / t j ^ 2) • Measure.dirac (t j) := by
-    rw [he₀, sum_range]
-    refine (vectorSpectralMeasure_diagonal (𝕜 := ℝ) (fun i : Fin (k + 1) ↦ t i) e).trans
-      (sum_congr rfl fun i _ ↦ ?_)
-    rw [Real.norm_eq_abs, sq_abs, div_pow, Real.sq_sqrt (abs_nonneg _), one_mul]
+    rw [he₀, sum_range, vectorSpectralMeasure_diagonal_real]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [div_pow, Real.sq_sqrt (abs_nonneg _), one_mul]
   have hL := lebesgueFunction_range_node_Icc_zero hα.le hαβ k
   refine ⟨A, hA, -(A *ᵥ e), fun i ↦ ?_, fun h ↦ ?_, fun y hy ↦ ?_, fun x hx ↦ ?_,
     pow_le_inv_eval_T hα hαβ k⟩

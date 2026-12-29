@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Support
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 import TauCeti.Algebra.Polynomial.Star
+import TauCeti.Analysis.Matrix.SpectralMeasure.EnergyNorm
 
 /-!
 # Polynomial moments of the scalar spectral measure of a Hermitian matrix
@@ -119,15 +120,12 @@ theorem sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le (hA : A.PosSemidef) (b : 
   set μ := hA.isHermitian.vectorSpectralMeasure b
   have hv : RCLike.re (star (aeval A p *ᵥ b) ⬝ᵥ (A *ᵥ (aeval A p *ᵥ b))) =
       ∫ t, t * p.eval t ^ 2 ∂μ := by
-    have hX : A * aeval A p = aeval A (X * p) := by rw [map_mul, aeval_X]
-    rw [mulVec_mulVec, hX, ← hA.isHermitian.pairing_vectorSpectralMeasure, RCLike.ofReal_re,
-      pairing_def]
-    simp only [eval_mul, eval_X]
-    exact integral_congr_ae (.of_forall fun t ↦ by ring)
+    rw [← hA.energyNorm_sq, hA.energyNorm_aeval_mulVec_sq]
+    simp only [← RCLike.algebraMap_eq_ofReal, aeval_algebraMap_apply, coe_aeval_eq_eval,
+      norm_algebraMap', Real.norm_eq_abs, sq_abs, μ]
   have hb : RCLike.re (star b ⬝ᵥ (A *ᵥ b)) = ∫ t, t ∂μ := by
-    have := hA.isHermitian.integral_eval_vectorSpectralMeasure b X
-    simp only [eval_X, aeval_X] at this
-    rw [← this, RCLike.ofReal_re]
+    rw [← hA.energyNorm_sq]
+    simpa using hA.energyNorm_aeval_mulVec_sq b (1 : ℝ[X])
   rw [hv, hb]
   -- The weight `t ↦ t` is nonnegative on the support, which consists of eigenvalues of `A`.
   exact hA.isHermitian.sqrt_integral_mul_sq_le b hM (w := fun t ↦ t) fun _ ht ↦

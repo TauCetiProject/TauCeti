@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.LinearAlgebra.Lagrange
 
 /-!
@@ -275,12 +276,13 @@ theorem abs_eval_basis_range_node {n i : ℕ} (hi : i ≤ n) {x : ℝ} (hx : 1 �
   have hnum : 0 ≤ ∏ j ∈ (Finset.range (n + 1)).erase i, (x - Chebyshev.node n j) :=
     Finset.prod_nonneg fun j _ ↦ sub_nonneg.2 (Chebyshev.node_mem_Icc.2.trans hx)
   have hden := Chebyshev.zero_lt_prod_node_sub_node hi
-  have h : (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x * (-1) ^ i =
+  have h : (-1) ^ i * (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) i).eval x =
       (∏ j ∈ (Finset.range (n + 1)).erase i, (x - Chebyshev.node n j)) /
         ((-1) ^ i *
           ∏ j ∈ (Finset.range (n + 1)).erase i, (Chebyshev.node n i - Chebyshev.node n j)) := by
     rw [Lagrange.eval_basis, Finset.prod_div_distrib]
     rcases neg_one_pow_eq_or ℝ i with h | h <;> rw [h] <;> simp [div_neg]
-  rw [h, ← abs_of_nonneg (div_nonneg hnum hden.le), ← h, abs_mul, abs_neg_one_pow, mul_one]
+  exact (abs_eq_mul_of_abs_eq_one (abs_neg_one_pow i) (h ▸ div_nonneg hnum hden.le)).trans
+    (mul_comm _ _)
 
 end TauCeti
