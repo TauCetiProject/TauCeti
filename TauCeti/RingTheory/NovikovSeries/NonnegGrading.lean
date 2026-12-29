@@ -15,6 +15,7 @@ public import Mathlib.CategoryTheory.GradedObject
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 import TauCeti.LinearAlgebra.Submodule.Independent
+import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
 # The dense graded algebra of nonnegative Novikov series
@@ -85,15 +86,17 @@ theorem isClosed_nonnegGradeBy (f : H → ι) (i : ι) :
   rw [h]
   exact (isClosed_gradeBy f i).preimage continuous_subtypeVal
 
+private theorem nonnegGradeBy_eq_comap (f : H → ι) :
+    nonnegGradeBy R N f = fun i =>
+      (gradeBy R N f i).comap (nonnegSubalgebra R N).toSubmodule.subtype := by
+  ext i a
+  -- Membership in the comap along the subtype is membership of the underlying series.
+  exact mem_nonnegGradeBy_iff
+
 /-- The homogeneous submodules are independent, even for a nonadditive degree function. -/
 theorem iSupIndep_nonnegGradeBy (f : H → ι) : iSupIndep (nonnegGradeBy R N f) := by
-  let T := (nonnegSubalgebra R N).toSubmodule
-  have h : nonnegGradeBy R N f = fun i => (gradeBy R N f i).comap T.subtype := by
-    ext i a
-    -- Membership in the comap along T.subtype is membership of the underlying series.
-    exact mem_nonnegGradeBy_iff
-  rw [h]
-  exact (iSupIndep_gradeBy f).comap_subtype (S := T)
+  rw [nonnegGradeBy_eq_comap]
+  exact (iSupIndep_gradeBy f).comap_subtype
 
 variable (R N) in
 /-- The external graded object of homogeneous nonnegative series. No internal grading of
@@ -198,9 +201,9 @@ theorem mem_iSup_nonnegGradeBy_iff_finite {f : H → ι} {a : Λ₀} :
   constructor
   · intro ha
     apply mem_iSup_gradeBy_iff_finite.mp
-    exact Submodule.iSup_induction (motive := fun b : Λ₀ => (b : Λ) ∈ ⨆ i, gradeBy R N f i) _ ha
-      (fun i _ hb => Submodule.mem_iSup_of_mem i (mem_nonnegGradeBy_iff.mp hb))
-      (by simp) fun _ _ hb hc => add_mem hb hc
+    rw [nonnegGradeBy_eq_comap] at ha
+    let T := (nonnegSubalgebra R N).toSubmodule
+    exact (Submodule.gc_map_comap T.subtype).monotone_u.le_map_iSup (s := gradeBy R N f) ha
   · intro ha
     have heq : ∑ i ∈ ha.toFinset, nonnegGradeProj R N f i a = a := by
       apply Subtype.ext
@@ -246,22 +249,19 @@ theorem isCompleteFiltration_nonnegGradeFiltration (i : ι) :
   exists_limit x hx := by
     let u : ℕ → Λ := fun n => (x n : Λ₀)
     have htail (n m : ℕ) (hm : n ≤ m) : u m - u n ∈ periodFiltration R N n := by
-      induction m, hm using Nat.le_induction with
-      | base => simp
-      | succ m hm ih =>
-        rw [← sub_add_sub_cancel (u (m + 1)) (u m) (u n)]
-        refine add_mem (antitone_periodFiltration (Nat.cast_le.mpr hm) ?_) ih
-        simpa only [mem_nonnegGradeFiltration, mem_periodIdeal, Submodule.coe_sub,
-          AddSubgroupClass.coe_sub, u] using hx m
+      rw [← Finset.sum_Ico_sub u hm]
+      refine AddSubgroup.sum_mem _ fun k hk => ?_
+      apply antitone_periodFiltration (Nat.cast_le.mpr (Finset.mem_Ico.mp hk).1)
+      simpa only [mem_nonnegGradeFiltration, mem_periodIdeal, Submodule.coe_sub,
+        AddSubgroupClass.coe_sub, u] using hx k
     have hu : CauchySeq u := by
       refine hasBasis_uniformity.cauchySeq_iff'.mpr fun C _ => ?_
       obtain ⟨n, hn⟩ := exists_nat_gt C
       exact ⟨n, fun m hm => antitone_periodFiltration hn.le (sub_mem_comm_iff.mp (htail n m hm))⟩
-    obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete hu
     have hclosed := isClosed_nonnegSubring.isClosedEmbedding_subtypeVal.isClosedMap _
       (isClosed_nonnegGradeBy (R := R) (N := N) f i)
-    obtain ⟨a, ha, rfl⟩ := hclosed.mem_of_tendsto hL
-      (Eventually.of_forall fun n => ⟨(x n : Λ₀), (x n).property, rfl⟩)
+    obtain ⟨_, ⟨a, ha, rfl⟩, hL⟩ := cauchySeq_tendsto_of_isComplete hclosed.isComplete
+      (fun n => ⟨(x n : Λ₀), (x n).property, rfl⟩) hu
     refine ⟨⟨a, ha⟩, fun n => ?_⟩
     rw [mem_nonnegGradeFiltration, mem_periodIdeal, Submodule.coe_sub, AddSubgroupClass.coe_sub]
     exact (isClosed_periodFiltration n).mem_of_tendsto (hL.sub_const (u n))
@@ -273,14 +273,12 @@ theorem mem_filteredDirectSum_nonnegGradeFiltration_iff
     {x : ∀ i, nonnegGradeBy R N f i} :
     x ∈ filteredDirectSum (nonnegGradeFiltration R N f) ↔
       Summable (fun i => (x i : Λ₀)) := by
-  rw [mem_filteredDirectSum, Topology.IsInducing.subtypeVal.summable_iff_tsum_comp_mem_range
-    (g := (nonnegSubring R N).subtype)]
-  have hmem : ∑' i, (nonnegSubring R N).subtype (x i) ∈ range (nonnegSubring R N).subtype :=
-    ⟨∑' i, (x i : Λ₀), isClosed_nonnegSubring.isClosedEmbedding_subtypeVal.map_tsum
-      (g := (nonnegSubring R N).subtype) _⟩
-  rw [and_iff_left hmem, NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero,
-    isEnergyFiltration_periodFiltration.tendsto_nhds_zero_iff]
-  simp only [mem_nonnegGradeFiltration, mem_periodIdeal, eventually_cofinite]
+  have : IsUniformAddGroup Λ₀ := IsUniformAddGroup.comap (nonnegSubring R N).subtype
+  have := IsLinearTopology.nonarchimedeanAddGroup Λ₀ (M := Λ₀)
+  rw [mem_filteredDirectSum, NonarchimedeanAddGroup.summable_iff_tendsto_cofinite_zero,
+    hasBasis_nhds_zero_nonnegSubring.tendsto_right_iff]
+  simp only [mem_nonnegGradeFiltration, mem_periodIdeal, eventually_cofinite, mem_ofPred_eq,
+    true_implies]
   constructor
   · intro hx C
     obtain ⟨n, hn⟩ := exists_nat_gt C
