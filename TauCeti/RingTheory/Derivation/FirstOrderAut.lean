@@ -171,11 +171,15 @@ theorem commutatorElement_firstOrderAut :
   have h : a + s * d a + t * d' (a + s * d a) = a + s * d a + t * d' a + s * t * d' (d a) := by
     simp only [map_add, leibniz, smul_eq_mul]
     linear_combination d a * hds'
+  have hc : ⁅d, d'⁆ a = d (d' a) - d' (d a) := commutator_apply a
   simp only [firstOrderAut_apply, AlgEquiv.mul_apply, h]
   simp only [map_add, leibniz, smul_eq_mul]
+  -- `hc` matches the terms in `s * t`. The other coefficients cancel the terms in which a
+  -- derivation is applied to `s` or `t`, by `hdt`, `hs'` and `ht'`, and those with `s * s` or
+  -- `t * t`.
   linear_combination d' a * hdt - (d a + t * d' (d a)) * hs' -
     (d' a + s * d' (d a)) * ht' - (t * ⁅d, d'⁆ (d a) + t * t * ⁅d, d'⁆ (d' (d a))) * hs -
-    s * ⁅d, d'⁆ (d' a) * ht - s * t * commutator_apply (D1 := d) (D2 := d') (a := a)
+    s * ⁅d, d'⁆ (d' a) * ht - s * t * hc
 
 end Commutator
 

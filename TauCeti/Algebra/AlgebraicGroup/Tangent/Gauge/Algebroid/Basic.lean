@@ -181,20 +181,22 @@ noncomputable instance : Module D.kerSubalgebra (isomonodromyAlgebroid D A) :=
     ((SemiDirectSum.toProdl _).injective.comp Subtype.val_injective) fun _ _ ↦ rfl
 
 /-- A pair `(X, ∂)` of the isomonodromy algebroid acts on the constants of `D` by `∂`. -/
-instance : LieRingModule (isomonodromyAlgebroid D A) D.kerSubalgebra where
+instance : Bracket (isomonodromyAlgebroid D A) D.kerSubalgebra where
   bracket z c := ⟨z.val.right c, right_apply_mem_kerSubalgebra z c.prop⟩
-  add_lie _ _ _ := rfl
-  lie_add z c c' := Subtype.ext (map_add z.val.right c.val c'.val)
-  leibniz_lie z w c := Subtype.ext <| by
-    simp [Bracket.bracket]
 
 @[simp]
 theorem coe_lie_kerSubalgebra (z : isomonodromyAlgebroid D A) (c : D.kerSubalgebra) :
     (⁅z, c⁆ : D.kerSubalgebra).val = z.val.right c :=
   (rfl)
 
+/-- The constants of `D` are a module over the isomonodromy algebroid, as a Lie ring. -/
+instance : LieRingModule (isomonodromyAlgebroid D A) D.kerSubalgebra where
+  add_lie z w c := Subtype.ext <| by simp
+  lie_add z c c' := Subtype.ext <| by simp
+  leibniz_lie z w c := Subtype.ext <| by simp [commutator_apply]
+
 instance : LieRinehartRing D.kerSubalgebra (isomonodromyAlgebroid D A) where
-  lie_smul_eq_mul' _ _ _ := rfl
+  lie_smul_eq_mul' c z a := Subtype.ext <| by simp
   leibniz_mul_right' z a b := Subtype.ext <| by
     simp [mul_comm]
   leibniz_smul_right' z w a := by
@@ -209,8 +211,8 @@ instance : LieRinehartRing D.kerSubalgebra (isomonodromyAlgebroid D A) where
 instance : LieRinehartAlgebra R D.kerSubalgebra (isomonodromyAlgebroid D A) where
   smul_assoc r c z := Subtype.ext (SemiDirectSum.ext (smul_assoc r c.val z.val.left)
     (smul_assoc r c.val z.val.right))
-  smul_lie _ _ _ := rfl
-  lie_smul r z c := Subtype.ext (z.val.right.map_smul r c.val)
+  smul_lie r z c := Subtype.ext <| by simp
+  lie_smul r z c := Subtype.ext <| by simp
 
 end LieRinehart
 

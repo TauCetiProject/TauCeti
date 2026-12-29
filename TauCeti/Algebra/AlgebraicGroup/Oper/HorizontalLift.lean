@@ -25,14 +25,16 @@ This file compares the fibre with the isomonodromy algebroid of `D + A`
 (`Derivation.unipotentReduction`). For a derivation `∂` with `∂A ∈ 𝔟 ⊗ B`, for instance if the
 symbol of `A` is constant:
 
-* a class in `(𝔤/𝔫) ⊗ B` is the reduction of an element of the algebroid over `∂` exactly when it
-  lies in the algebroid fibre at `A` and its anchor is the class of `∂A`;
+* a class in `(𝔤/𝔫) ⊗ B` is the reduction of an element of the algebroid over `∂` exactly when `∂`
+  commutes with `D`, the class lies in the algebroid fibre at `A` and its anchor is the class of
+  `∂A`;
 * the element is unique when `∑ᵢ fᵢ` belongs to an `sl₂`-triple whose neutral element is the
   differential of `2ρ^∨`, over a field of characteristic zero.
 
-So the isomonodromy algebroid is the fibre product of the derivations of the base with the algebroid
-fibres over the deformations of the oper, and its bracket, with gauge label `-⁅x, y⁆ + ∂y - ∂'x`, is
-a bracket on sections `x`, `y` modulo `𝔫 ⊗ B` that does not depend on the choice of representatives.
+In the situation of the second point the reduction is injective on the whole algebroid, so the
+bracket of the algebroid, with gauge label `-⁅x, y⁆ + ∂y - ∂'x`, transfers to the image of the
+reduction. Here `x` and `y` are the gauge labels of elements of the algebroid, not arbitrary
+representatives of their classes modulo `𝔫 ⊗ B`.
 
 ## Main definitions
 
@@ -40,7 +42,6 @@ a bracket on sections `x`, `y` modulo `𝔫 ⊗ B` that does not depend on the c
 
 ## Main results
 
-* `Derivation.HasOperSymbol.tangentDeriv`: the symbol of `∂A` is the derivative of that of `A`.
 * `Derivation.unipotentReduction_lie`: the bracket modulo `𝔫 ⊗ B`.
 * `Derivation.HasOperSymbol.mem_range_unipotentReduction_iff`: which classes lift to the algebroid.
 * `IsSl2Triple.unipotentReduction_injective`, `IsSl2Triple.existsUnique_unipotentReduction_eq`:
@@ -89,20 +90,6 @@ local notation "𝔫" => Submodule.restrictScalars R (LieSubalgebra.toSubmodule
   (HopfIdeal.lieSubalgebra (B := B) (BialgHom.unipotentDefiningHopfIdeal
     (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
 
-/-- The derivative of a tangent vector with symbol `ψ` along a derivation `d` of the coefficients
-has the symbol `d ψ`. -/
-theorem HasOperSymbol.tangentDeriv (h : HasOperSymbol e A ψ) (d : Derivation R B B) :
-    HasOperSymbol e (d.tangentDeriv A) (d ∘ ψ) := by
-  have h' := (h.mapValue (inlAlgHom R B B)).mapValue (d.toDualNumberAut : B[ε] →ₐ[R] B[ε])
-  rw [mapValue_toDualNumberAut_mapValue_inlAlgHom, hasOperSymbol_dualNumberTangentEquiv_iff] at h'
-  simpa [Function.comp_def] using h'.2
-
-/-- If a derivation `d` of the coefficients kills the symbol of `A`, for instance if the symbol is
-constant, then `d A` lies in `𝔟 ⊗ B`. -/
-theorem HasOperSymbol.tangentDeriv_mem (h : HasOperSymbol e A ψ) {d : Derivation R B B}
-    (hd : ∀ i, d (ψ i) = 0) : d.tangentDeriv A ∈ 𝔟 :=
-  hasOperSymbol_zero_iff.mp ((funext hd : d ∘ ψ = 0) ▸ h.tangentDeriv d)
-
 variable (π P b A) in
 /-- **The reduction modulo `𝔫 ⊗ B`** of the isomonodromy algebroid of `D + A`: a pair `(X, ∂)` goes
 to the class of its gauge label `-X` in `(𝔤/𝔫) ⊗ B` and to `∂`. -/
@@ -134,8 +121,8 @@ variable (hodd : ∀ χ : Multiplicative M,
   DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
     Derivation.adjointWeightSpace π χ = ⊥)
 
-/-- **The algebroid of an oper as a fibre product.** Let `A` have an oper symbol and let `d` be a
-derivation of `B` with `d A ∈ 𝔟 ⊗ B`. A pair of a class in `(𝔤/𝔫) ⊗ B` and `d` lifts to the
+/-- **Which classes lift to the isomonodromy algebroid.** Let `A` have an oper symbol and let `d` be
+a derivation of `B` with `d A ∈ 𝔟 ⊗ B`. A pair of a class in `(𝔤/𝔫) ⊗ B` and `d` lifts to the
 isomonodromy algebroid exactly when `d` commutes with `D` and the class belongs to the algebroid
 fibre at `A`, with the class of `d A` as its anchor. -/
 theorem HasOperSymbol.mem_range_unipotentReduction_iff (h : HasOperSymbol e A ψ)
@@ -183,11 +170,11 @@ variable {k H : Type u} {ι : Type v} {M : Type w} {N : Type x} [Field k] [CharZ
       e₀ (∑ i, (e i 1 : Module.Dual k (Bialgebra.CotangentSpace k H))))
 include t
 
-/-- **Elements of the isomonodromy algebroid of an oper are determined modulo `𝔫 ⊗ B`**: the gauge
-label of a pair `(X, ∂)` has only one representative modulo `𝔫 ⊗ B` that lies over `∂`, for an
-`sl₂`-triple as in `IsSl2Triple.disjoint_ker_adConnection`. The bracket of the isomonodromy
-algebroid therefore induces a bracket on the reductions, independent of the choice of
-representatives. -/ theorem _root_.IsSl2Triple.unipotentReduction_injective (hA : IsOper e A) :
+/-- **Elements of the isomonodromy algebroid of an oper are determined modulo `𝔫 ⊗ B`**: a pair
+`(X, ∂)` in the algebroid is determined by `∂` and the class of `X`, for an `sl₂`-triple as in
+`IsSl2Triple.disjoint_ker_adConnection`. The bracket of the algebroid therefore transfers to the
+image of the reduction. -/
+theorem _root_.IsSl2Triple.unipotentReduction_injective (hA : IsOper e A) :
     Function.Injective (unipotentReduction π P b D A) := by
   refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
   rw [unipotentReduction_apply, Prod.mk_eq_zero, Submodule.Quotient.mk_eq_zero, neg_mem_iff] at hz

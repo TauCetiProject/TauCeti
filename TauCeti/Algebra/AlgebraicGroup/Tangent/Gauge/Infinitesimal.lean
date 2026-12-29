@@ -183,6 +183,7 @@ theorem zero_tangentDeriv : (0 : Derivation R B B).tangentDeriv (H := H) = 0 := 
   simp only [_root_.zero_apply, LinearMap.zero_apply, map_zero]
 
 /-- The derivative of tangent vectors is additive in the derivation. -/
+@[simp]
 theorem add_tangentDeriv (D' : Derivation R B B) :
     (D + D').tangentDeriv (H := H) = D.tangentDeriv + D'.tangentDeriv := by
   refine LinearMap.ext fun x ↦ Derivation.ext fun a ↦
@@ -226,7 +227,7 @@ theorem mapValue_toDualNumberAut_mapValue_inlAlgHom
       dualNumberTangentEquiv (x, D.tangentDeriv x) := by
   rw [← firstOrderAut_eps_mapCoeffsToDualNumber, mapValue_firstOrderAut,
     dualNumberTangentEquiv_apply, mapValue_tangentDeriv D (inlAlgHom R B B) D.mapCoeffsToDualNumber
-(by simp)]
+      (by simp)]
 
 /-- The derivative of a tangent vector, read in the coefficient algebra, is the composite with
 `D`. -/
@@ -309,7 +310,7 @@ noncomputable def tangentLieHom :
     Derivation R B B →ₗ⁅R⁆ LieDerivation R (Derivation R H (Bialgebra.CounitAlgebra R H B))
       (Derivation R H (Bialgebra.CounitAlgebra R H B)) where
   toFun D := D.tangentLieDerivation
-  map_add' D D' := LieDerivation.ext fun x ↦ by simp [add_tangentDeriv]
+  map_add' D D' := LieDerivation.ext fun x ↦ by simp
   map_smul' r D := LieDerivation.ext fun x ↦ by
     simpa using D.smul_tangentDeriv (algebraMap R B r) x
   map_lie' {D D'} := LieDerivation.ext fun x ↦ by simp [lie_tangentDeriv]

@@ -30,12 +30,18 @@ transported to the target of the preceding one, have the gauge product
 
 `1 + s t (-⁅x, y⁆ + ∂y - ∂'x)`
 
-(`Derivation.commutator_path_firstOrderPoint`). By
-`Derivation.gauge_symmetryHom_commutatorElement` this is the label of a path in the gauge groupoid
-if the pairs belong to the isomonodromy algebroid of a connection. The derivatives of the labels
-come from the transport. Without them, for constant labels, the product is
-`(1 + t y)⁻¹ (1 + s x)⁻¹ (1 + t y) (1 + s x) = 1 - s t ⁅x, y⁆`: gauge transformations compose from
-right to left, so the first step stands on the right and the sign is opposite to that of `Lie(G)`.
+(`Derivation.mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint`). This product is the
+inverse of the component in `G(B)` of the commutator `⁅1 + s z, 1 + t w⁆`. If `z` and `w` belong to
+the isomonodromy algebroid of a connection `D + A` and `D s = D t = 0`, then `1 + s z` and `1 + t w`
+are symmetries of `D + A` (`Derivation.firstOrderPair_mem_isomonodromyGroup`), and
+`Derivation.gauge_symmetryHom_commutatorElement` says that this inverse is the label of the
+commutator path in the gauge groupoid. This reading of the product is not stated as a separate
+theorem.
+
+The derivatives of the labels come from the transport. Without them, for constant labels, the
+product is `(1 + t y)⁻¹ (1 + s x)⁻¹ (1 + t y) (1 + s x) = 1 - s t ⁅x, y⁆`: gauge transformations
+compose from right to left, so the first step stands on the right and the sign is opposite to that
+of `Lie(G)`.
 
 ## Main definitions
 
@@ -45,8 +51,9 @@ right to left, so the first step stands on the right and the sign is opposite to
 ## Main results
 
 * `Derivation.commutatorElement_firstOrderPair`: the commutator of first-order pairs.
-* `Derivation.commutator_path_firstOrderPoint`, `Derivation.inv_mul_inv_mul_firstOrderPoint`: the
-  mixed gauge product, for general and for constant gauge labels.
+* `Derivation.mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint`,
+  `Derivation.inv_mul_inv_mul_firstOrderPoint`: the mixed gauge product, for general and for
+  constant gauge labels.
 * `Derivation.eq_lie_iff_commutatorElement_firstOrderPair`: over `B[ε₁, ε₂]` the commutator
   characterizes the bracket.
 
@@ -108,11 +115,12 @@ theorem commutatorElement_firstOrderPair (hzs : s * z.right s = 0) (hzt : s * z.
   rw [mul_assoc, ← (hcomm _).eq, ← mul_assoc (firstOrderPoint t ht w.left), ← (hcomm _).eq]
   group
 
-/-- **The mixed gauge product of a commutator path.** Let `x` and `y` be gauge labels over the
-derivations `d` and `d'`, so that the first steps are `1 + s x` over `σ = 1 + s d` and `1 + t y`
-over `τ = 1 + t d'`. The product of the labels of the four composable steps `x`, `y`, `-x`, `-y`,
-each transported to the target of the preceding one, is `1 + s t (-⁅x, y⁆ + d y - d' x)`. -/
-theorem commutator_path_firstOrderPoint (x y : Derivation R H (Bialgebra.CounitAlgebra R H B))
+/-- **The mixed gauge product.** Let `x` and `y` be gauge labels over the derivations `d` and `d'`,
+so that the first steps are `1 + s x` over `σ = 1 + s d` and `1 + t y` over `τ = 1 + t d'`. The
+product of the labels of the four composable steps `x`, `y`, `-x`, `-y`, each transported to the
+target of the preceding one, is `1 + s t (-⁅x, y⁆ + d y - d' x)`. -/
+theorem mapValue_commutatorElement_firstOrderAut_mul_firstOrderPoint
+    (x y : Derivation R H (Bialgebra.CounitAlgebra R H B))
     {d d' : Derivation R B B} (hds : s * d s = 0) (hdt : s * d t = 0) (hds' : t * d' s = 0)
     (hdt' : t * d' t = 0) :
     letI σ := firstOrderAut s hs d hds

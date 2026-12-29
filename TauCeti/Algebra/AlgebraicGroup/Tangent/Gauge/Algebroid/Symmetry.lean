@@ -35,7 +35,6 @@ four consecutive steps `u`, `v`, `u⁻¹`, `v⁻¹` compose to the arrow of the 
 
 ## Main definitions
 
-* `AlgEquiv.mapValueMulAut`: the action of `Aut_R(B)` on `G(B)`.
 * `Derivation.isomonodromyGroup D A`: the group of symmetries of `D + A`.
 * `Derivation.symmetryHom`: the arrows of the gauge groupoid given by symmetries.
 * `Derivation.firstOrderPair s hs z hz`: the first-order element `1 + s z`.
@@ -61,25 +60,6 @@ public section
 open CategoryTheory TauCeti LieAlgebra WithConv TrivSqZeroExt DualNumber
 open scoped commutatorElement
 
-/-- The automorphism group of a commutative `R`-algebra `B` acts on the group of `B`-valued points
-by group automorphisms, through the values. -/
-noncomputable def AlgEquiv.mapValueMulAut (R H B : Type*) [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [CommSemiring B] [Algebra R B] :
-    (B ≃ₐ[R] B) →* MulAut (WithConv (H →ₐ[R] B)) where
-  toFun σ := σ.mapValueMulEquiv
-  map_one' := by
-    ext g : 1
-    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
-  map_mul' σ τ := by
-    ext g : 1
-    exact ofConv_injective (AlgHom.ext fun a ↦ by simp)
-
-@[simp]
-theorem AlgEquiv.mapValueMulAut_apply_apply {R H B : Type*} [CommSemiring R] [Semiring H]
-    [Bialgebra R H] [CommSemiring B] [Algebra R B] (σ : B ≃ₐ[R] B) (g : WithConv (H →ₐ[R] B)) :
-    AlgEquiv.mapValueMulAut R H B σ g = AlgHom.mapValue (σ : B →ₐ[R] B) g :=
-  σ.mapValueMulEquiv_apply g
-
 namespace Derivation
 
 variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B]
@@ -98,10 +78,9 @@ theorem pointGauge_left_mul_mapValue_right
     D.pointGauge (u * v).left (mapValue ((u * v).right : B →ₐ[R] B) A) =
       D.pointGauge u.left (mapValue (u.right : B →ₐ[R] B)
         (D.pointGauge v.left (mapValue (v.right : B →ₐ[R] B) A))) := by
-  rw [mapValue_pointGauge D (u.right : B →ₐ[R] B) D hu, ← pointGauge_mul, mapValue_mapValue,
-    SemidirectProduct.mul_left, AlgEquiv.mapValueMulAut_apply_apply]
-  -- The coercion of `σ * τ` to an algebra homomorphism is the composite of the coercions.
-  rfl
+  rw [mapValue_pointGauge D (u.right : B →ₐ[R] B) D hu, ← pointGauge_mul,
+    SemidirectProduct.mul_left, AlgEquiv.mapValueMulAut_apply_apply, SemidirectProduct.mul_right,
+    mapValue_toAlgHom_mul]
 
 /-- **The symmetries of a connection** over automorphisms of the coefficient algebra: the pairs
 `(g, σ)` of a point `g ∈ G(B)` and an automorphism `σ` of `B` that commutes with `D` such that
@@ -110,9 +89,9 @@ def isomonodromyGroup :
     Subgroup (WithConv (H →ₐ[R] B) ⋊[AlgEquiv.mapValueMulAut R H B] (B ≃ₐ[R] B)) where
   carrier := {u | (∀ b, D (u.right b) = u.right (D b)) ∧
     D.pointGauge u.left (mapValue (u.right : B →ₐ[R] B) A) = A}
-  one_mem' := ⟨fun _ ↦ rfl, by
-    rw [SemidirectProduct.one_left, pointGauge_one, SemidirectProduct.one_right]
-    exact DFunLike.congr_fun mapValue_id A⟩
+  one_mem' := ⟨fun b ↦ by simp, by
+    rw [SemidirectProduct.one_left, pointGauge_one, SemidirectProduct.one_right,
+      mapValue_toAlgHom_one]⟩
   mul_mem' {u v} hu hv := ⟨fun b ↦ by simp [hu.1, hv.1], by
     rw [pointGauge_left_mul_mapValue_right D A hu.1, hv.2, hu.2]⟩
   inv_mem' {u} hu := by
@@ -123,8 +102,7 @@ def isomonodromyGroup :
     refine ⟨h, ?_⟩
     nth_rw 1 [← hu.2]
     rw [← pointGauge_left_mul_mapValue_right D A h, inv_mul_cancel, SemidirectProduct.one_left,
-      pointGauge_one, SemidirectProduct.one_right]
-    exact DFunLike.congr_fun mapValue_id A
+      pointGauge_one, SemidirectProduct.one_right, mapValue_toAlgHom_one]
 
 variable {D A}
 
@@ -153,9 +131,8 @@ noncomputable def symmetryHom
       GaugeGroupoid.objEquiv D (mapValue ((u * v).right : B →ₐ[R] B) A) :=
   GaugeGroupoid.homMk (AlgHom.mapValue (u.right : B →ₐ[R] B) v.left⁻¹) <| by
     rw [← mapValue_pointGauge D (u.right : B →ₐ[R] B) D (mem_isomonodromyGroup_iff.mp hu).1,
-      pointGauge_inv_left_of_mem_isomonodromyGroup hv, mapValue_mapValue]
-    -- The coercion of `σ * τ` to an algebra homomorphism is the composite of the coercions.
-    rfl
+      pointGauge_inv_left_of_mem_isomonodromyGroup hv, SemidirectProduct.mul_right,
+      mapValue_toAlgHom_mul]
 
 @[simp]
 theorem gauge_symmetryHom
@@ -229,9 +206,11 @@ theorem firstOrderPair_right (hz : s * z.right s = 0) :
     (firstOrderPair s hs z hz).right = firstOrderAut s hs z.right hz :=
   (rfl)
 
-/-- The first-order pair of `0` is the identity. -/
+/-- The first-order pair of `0` is the identity. The zero pair is written `⟨0, 0⟩`, its `simp`
+normal form (`LieAlgebra.SemiDirectSum.zero_eq_mk`). -/
+@[simp]
 theorem firstOrderPair_zero :
-    firstOrderPair s hs (0 : _ ⋊⁅tangentLieHom R H B⁆ _) (by simp) = 1 :=
+    firstOrderPair s hs (⟨0, 0⟩ : _ ⋊⁅tangentLieHom R H B⁆ _) (by simp) = 1 :=
   SemidirectProduct.ext (firstOrderPoint_zero s hs) (firstOrderAut_zero s hs)
 
 /-- Sums of pairs go to products: `1 + s (z + w) = (1 + s z) (1 + s w)`. -/
@@ -249,7 +228,7 @@ theorem firstOrderPair_add (hz : s * z.right s = 0) (hw : s * w.right s = 0) :
 theorem firstOrderPair_neg (hz : s * z.right s = 0) :
     firstOrderPair s hs (-z) (by simp [hz]) = (firstOrderPair s hs z hz)⁻¹ := by
   rw [eq_inv_iff_mul_eq_one, ← firstOrderPair_add]
-  simp only [neg_add_cancel, firstOrderPair_zero]
+  simp only [neg_add_cancel, SemiDirectSum.zero_eq_mk, firstOrderPair_zero]
 
 /-- **First-order symmetries of a connection.** Let `D s = 0`. The pair `1 + s (X, ∂)` is a symmetry
 of `D + A` exactly when `s` kills the obstructions `⁅∂, D⁆` and `∂A - ∇_ad X` to membership of

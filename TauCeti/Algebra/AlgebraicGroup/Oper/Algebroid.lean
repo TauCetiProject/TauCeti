@@ -64,6 +64,8 @@ The computations rest on the description of opers over the dual numbers `B[ε]`:
 
 * `Derivation.hasOperSymbol_dualNumberTangentEquiv_iff`,
   `Derivation.isOper_dualNumberTangentEquiv_iff`: symbols and opers over the dual numbers.
+* `Derivation.HasOperSymbol.tangentDeriv`: the symbol of the derivative of `A` along a derivation of
+  `B` is the derivative of the symbol of `A`.
 * `Derivation.HasOperSymbol.adConnection_mem_of_mem_unipotent`: `∇_ad` maps `𝔫 ⊗ B` into `𝔟 ⊗ B`.
 * `Derivation.HasOperSymbol.exact_isotropyMap_operAnchor`,
   `Derivation.HasOperSymbol.exact_operAnchor_cokerForget`: exactness on both sides of the anchor.
@@ -175,6 +177,20 @@ local notation "𝔟" => Submodule.restrictScalars R (LieSubalgebra.toSubmodule
 local notation "𝔫" => Submodule.restrictScalars R (LieSubalgebra.toSubmodule
   (HopfIdeal.lieSubalgebra (B := B) (BialgHom.unipotentDefiningHopfIdeal
     (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
+
+/-- The derivative of a tangent vector with symbol `ψ` along a derivation `d` of the coefficients
+has the symbol `d ψ`. -/
+theorem HasOperSymbol.tangentDeriv (h : HasOperSymbol e A ψ) (d : Derivation R B B) :
+    HasOperSymbol e (d.tangentDeriv A) (d ∘ ψ) := by
+  have h' := (h.mapValue (inlAlgHom R B B)).mapValue (d.toDualNumberAut : B[ε] →ₐ[R] B[ε])
+  rw [mapValue_toDualNumberAut_mapValue_inlAlgHom, hasOperSymbol_dualNumberTangentEquiv_iff] at h'
+  simpa [Function.comp_def] using h'.2
+
+/-- If a derivation `d` of the coefficients kills the symbol of `A`, for instance if the symbol is
+constant, then `d A` lies in `𝔟 ⊗ B`. -/
+theorem HasOperSymbol.tangentDeriv_mem (h : HasOperSymbol e A ψ) {d : Derivation R B B}
+    (hd : ∀ i, d (ψ i) = 0) : d.tangentDeriv A ∈ 𝔟 :=
+  hasOperSymbol_zero_iff.mp ((funext hd : d ∘ ψ = 0) ▸ h.tangentDeriv d)
 
 /-- **The infinitesimal gauge action and the symbol.** Let `A` have symbol `ψ`. The point `1 + ε x`
 carries `A + ε C` to a connection over `B[ε]` with the constant symbol `ψ` exactly when
