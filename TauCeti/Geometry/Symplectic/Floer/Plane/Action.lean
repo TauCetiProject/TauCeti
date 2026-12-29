@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Area.PuncturedDisc
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -52,6 +53,8 @@ from, and the one-sided action bound on the orbits that solutions on the planes 
   resulting energy bound, uniform in the radius.
 * `SymplecticForm.neg_le_endSign_mul_hamiltonianAction_pssPlanePerturbation`: the action bound on
   every circle.
+* `SymplecticForm.hamiltonianCurvature_pssPlanePerturbation_nonneg`: the curvature is nonnegative
+  if `ε H` is.
 * `SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`,
   `SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_le`: the energy of a solution
   over the whole plane, and its bound.
@@ -70,7 +73,8 @@ from, and the one-sided action bound on the orbits that solutions on the planes 
 public section
 
 open Set Real Function MeasureTheory Filter
-open scoped Topology
+open TauCeti.Complex (realChart contDiff_realChart)
+open scoped Manifold Topology
 
 namespace TauCeti
 
@@ -103,6 +107,46 @@ private theorem integral_symplecticForm_fderiv_closedBall (ω : SymplecticForm V
   · have h := ω.loopArea_comp_sub_mul hg 0
     simp only [zero_sub] at h
     simp only [endSign_negative, neg_mul, one_mul, h, neg_neg]
+
+/-- **The curvature of a PSS plane has the sign of the Hamiltonian.** Let `K` be the perturbation of
+a PSS plane given by a period-one `C¹` Hamiltonian `H`, and let `ε` be the sign of its end. If
+`0 ≤ ε H(t, x)` for all `t`, then the curvature of `K` at the target point `x` is nonnegative
+everywhere on the plane: in end coordinates it is `ε β'(ε s - 1) H(t, x)`, for the increasing cutoff
+`β`. -/
+theorem hamiltonianCurvature_pssPlanePerturbation_nonneg (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {x : V}
+    (hx : ∀ t, 0 ≤ p.endSign * H t x) (z : ℝ × ℝ) :
+    0 ≤ ω.hamiltonianCurvature (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
+  have hHm := contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff
+  rcases eq_or_ne (Complex.equivRealProdCLM.symm z) 0 with hz | hz
+  · -- Near the pole the perturbation vanishes.
+    have h (v : ℂ) : (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x v)
+        =ᶠ[𝓝 z] 0 := by
+      filter_upwards [(isOpen_lt Complex.equivRealProdCLM.symm.continuous.norm
+        continuous_const).mem_nhds (show ‖Complex.equivRealProdCLM.symm z‖ < Real.exp (2 * π) by
+          rw [hz, norm_zero]; exact Real.exp_pos _)] with w hw
+      funext y
+      rw [perturbation_eq_zero_of_norm_le (le_of_lt hw)]
+      rfl
+    exact (ω.hamiltonianCurvature_eq_zero_of_eventuallyEq_zero (h 1) (h Complex.I) x).ge
+  · -- Elsewhere, multiply by the Jacobian of the end lift.
+    set w := Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm z))
+    have hw : realChart p.cylindricalEndLift w = z := by
+      rw [TauCeti.Complex.realChart_equivRealProdCLM, p.cylindricalEndLift_endCoord hz,
+        ContinuousLinearEquiv.apply_symm_apply]
+    rw [← hw, ← mul_nonneg_iff_of_pos_left (p.det_fderiv_realChart_cylindricalEndLift_pos w),
+      ← ω.hamiltonianCurvature_perturbationPullback
+        (contDiff_realChart (n := 2) p.contDiff_cylindricalEndLift).contDiffAt
+        (differentiableAt_perturbation_domain hH hHm _ _ 1)
+        (differentiableAt_perturbation_domain hH hHm _ _ Complex.I),
+      perturbationPullback_realChart_cylindricalEndLift,
+      perturbationPullback_realChart_cylindricalEndLift, equivRealProdCLM_symm_stdComplexLineReal,
+      equivRealProdCLM_symm_stdComplexLineImag, ← ω.hamiltonianCurvature_constSmooth,
+      ω.constSmooth.hamiltonianCurvature_pssPlaneEndComponent hH w
+        (hHm.contMDiffAt.differentiableAt_slice_fst (t := w.2) (x := x) one_ne_zero),
+      mul_right_comm]
+    exact mul_nonneg (hx _) smoothTransition.monotone.deriv_nonneg
 
 /-- **The energy identity on discs of a PSS plane, in terms of the action.** Let `K` be the
 perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H`, with components
