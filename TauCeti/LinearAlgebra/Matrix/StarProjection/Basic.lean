@@ -57,6 +57,9 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   projection are nonnegative.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
   ring, a matrix `v` with `vᴴ * v` a projection is a partial isometry.
+* `IsStarProjection.mul_mul_eq_smul_iff`: over a commutative star ring, `P * E * P = c • P` if and
+  only if the sesquilinear form of `E` agrees with `c` times the standard dot product on the range
+  of `P`.
 -/
 
 public section
@@ -206,5 +209,37 @@ theorem mul_conjTranspose_mul_self_eq_of_isStarProjection {v : Matrix n m R}
   rwa [Matrix.mul_assoc]
 
 end StarOrderedRing
+
+/-- A matrix star projection `P` compresses `E` to `c • P` if and only if the sesquilinear form of
+`E` agrees with `c` times the standard dot product on the range of `P`. -/
+theorem _root_.IsStarProjection.mul_mul_eq_smul_iff [CommSemiring R] [StarRing R]
+    {P : Matrix m m R} (hP : IsStarProjection P) {E : Matrix m m R} {c : R} :
+    P * E * P = c • P ↔
+      ∀ ψ ∈ LinearMap.range P.mulVecLin, ∀ φ ∈ LinearMap.range P.mulVecLin,
+        star ψ ⬝ᵥ (E *ᵥ φ) = c * (star ψ ⬝ᵥ φ) := by
+  have hPH : Pᴴ = P := by rw [← star_eq_conjTranspose, hP.isSelfAdjoint.star_eq]
+  have hPP : P * P = P := hP.isIdempotentElem.eq
+  have hadj (x y : m → R) : star (P *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (P *ᵥ y) := by
+    rw [star_mulVec, dotProduct_mulVec, hPH]
+  constructor
+  · rintro h _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+    simp only [mulVecLin_apply]
+    calc star (P *ᵥ x) ⬝ᵥ (E *ᵥ (P *ᵥ y))
+        = star x ⬝ᵥ ((P * E * P) *ᵥ y) := by rw [hadj, mulVec_mulVec, mulVec_mulVec]
+      _ = c * (star x ⬝ᵥ (P *ᵥ y)) := by rw [h, smul_mulVec, dotProduct_smul, smul_eq_mul]
+      _ = c * (star (P *ᵥ x) ⬝ᵥ (P *ᵥ y)) := by rw [hadj, mulVec_mulVec, hPP]
+  · intro h
+    classical
+    ext i j
+    have hij := h (P *ᵥ Pi.single i 1) ⟨Pi.single i 1, rfl⟩
+      (P *ᵥ Pi.single j 1) ⟨Pi.single j 1, rfl⟩
+    have hsingle (M : Matrix m m R) :
+        star (Pi.single i (1 : R)) ⬝ᵥ (M *ᵥ Pi.single j 1) = M i j := by
+      have hs : star (Pi.single i (1 : R) : m → R) = Pi.single i 1 := by
+        ext k
+        by_cases hk : k = i <;> simp [hk]
+      rw [mulVec_single_one, hs, single_dotProduct, one_mul, col_apply]
+    rw [hadj, mulVec_mulVec, mulVec_mulVec, hsingle, hadj, mulVec_mulVec, hPP, hsingle] at hij
+    simpa only [Matrix.smul_apply, smul_eq_mul] using hij
 
 end Matrix

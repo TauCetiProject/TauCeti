@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 
 /-!
 # Detectable errors, correctable error families and the Knill–Laflamme theorem
@@ -58,6 +61,8 @@ which undo `F i` and annihilate the other `F j Q`, together with `1 - Π`, where
 * `Submodule.isCorrectable_span_iff`: a family is correctable exactly when its span is.
 * `Submodule.isDetectable_of_finrank_le_one`, `Submodule.isCorrectable_of_finrank_le_one`: a code
   of dimension at most one detects every error and corrects every family.
+* `IsStarProjection.isDetectable_range_mulVecLin_iff`: the range of an orthogonal projection `P`
+  detects `E` if and only if `P * E * P = c • P` for some scalar `c`.
 
 ## References
 
@@ -162,6 +167,13 @@ theorem isDetectable_of_finrank_le_one (hQ : finrank ℂ Q ≤ 1) (E : Matrix ι
   · simp [dotProduct_star_self_eq_zero.mp hv0]
   · simp only [star_smul, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
     field_simp
+
+/-- A code given as the range of an orthogonal projection `P` detects an error `E` if and only if
+`P * E * P = c • P` for some scalar `c`. -/
+theorem _root_.IsStarProjection.isDetectable_range_mulVecLin_iff {P : Matrix ι ι ℂ}
+    (hP : IsStarProjection P) {E : Matrix ι ι ℂ} :
+    (LinearMap.range P.mulVecLin).IsDetectable E ↔ ∃ c : ℂ, P * E * P = c • P := by
+  simp only [Submodule.isDetectable_iff, hP.mul_mul_eq_smul_iff]
 
 /-! ### Auxiliary constructions for the Knill–Laflamme theorem -/
 
