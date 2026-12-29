@@ -12,9 +12,10 @@ import TauCeti.Probability.BrownianMotion.Level.Window
 # Examples for the zeros of Brownian motion in a time window
 
 The probability `(2 / π) arctan √(ε / a)` of a zero in `[a, a + ε]` depends only on the ratio
-`ε / a`. It is `1 / 2` on `[a, 2a]`, `2 / 3` on `[a, 4a]` and `1 / 3` on `[a, 4a / 3]`. The formula
-needs `a ≠ 0`: a window starting at time `0` contains a zero almost surely, while the right-hand
-side is `0` there, by the convention `ε / 0 = 0`.
+`ε / a`. It is `1 / 2` on `[a, 2a]`, `2 / 3` on `[a, 4a]` and `1 / 3` on `[a, 4a / 3]`. It is also
+`(2 / π) arccos √(a / (a + ε))`, the form in which the arcsine law of the last zero gives it. The
+formulas with `ε / a` need `a ≠ 0`: a window starting at time `0` contains a zero almost surely,
+while the right-hand side is `0` there, by the convention `ε / 0 = 0`.
 -/
 
 public section
@@ -51,6 +52,14 @@ example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) :
   congr 1
   field_simp
   norm_num
+
+/-- The probability of a zero in `[a, a + ε]`, written with the arccosine. -/
+example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) (ε : ℝ≥0) :
+    P {ω | ∃ t ∈ Icc a (a + ε), B t ω = 0} =
+      ENNReal.ofReal (2 / π * arccos √(a / (a + ε))) := by
+  have h : 1 + (ε : ℝ) / a = ((a : ℝ) / (a + ε))⁻¹ := by field_simp
+  rw [hB.measure_exists_mem_Icc_eq_zero_eq ha, arctan_eq_arccos (sqrt_nonneg _),
+    sq_sqrt (by positivity), h, sqrt_inv, inv_inv]
 
 /-- A window starting at time `0` contains a zero almost surely, so the hypothesis `a ≠ 0` cannot be
 dropped. -/
