@@ -6,25 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
-public import TauCeti.RingTheory.Perfectoid.Chart.Cyclotomic.Invariance
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 
 /-!
 # Endomorphisms fixing a chart move `S_B` by multiples of `z φ⁻¹(μ)`
 
-Let `C` be a complete perfectoid field, `c` a chart over `𝒪[C]` with ring `S_B ⊆ B⁺_max`
-(`c.SB`), and `ε ∈ 𝒪[C]♭` with `(ε ^ (1 / p))♯` a primitive `p`-th root of unity, `μ = [ε] - 1`.
-Let `τ` be a ring endomorphism of `𝒪[C]` that fixes the constants of the chart and `θ(z)` (for
-instance a Galois element fixing the chart), and `σ` a ring endomorphism of `B⁺_max` that commutes
-with the Frobenius and extends the map of `A_inf` induced by `τ`. Then `σ` moves `S_B` by multiples
-of `z φ⁻¹(μ)`. This is `z_mul_dvd_map_sub` for `ν = φ⁻¹(μ)`, whose hypotheses on `ν` and on the map
-of `A_inf` come from the cyclotomic results of `Chart/Cyclotomic/Invariance.lean` and
-`Cyclotomic/Specialization/Kernel.lean`.
+Let `V` be a `p`-adically complete valuation ring in which every nonzero element divides some power
+of every nonunit, for instance the valuation ring of a complete nonarchimedean field or `𝓞_ℂ_[p]`.
+Let `c` be a chart over `V` with ring `S_B ⊆ B⁺_max` (`c.SB`), and `ε ∈ V♭` with `(ε ^ (1 / p))♯` a
+primitive `p`-th root of unity, `μ = [ε] - 1`. Let `τ` be a ring endomorphism of `V` that fixes the
+constants of the chart and `θ(z)` (for instance a Galois element fixing the chart), and `σ` a ring
+endomorphism of `B⁺_max` that commutes with the Frobenius and extends the map of `A_inf` induced by
+`τ`. Then `σ` moves `S_B` by multiples of `z φ⁻¹(μ)`. This is `z_mul_dvd_map_sub` for
+`ν = φ⁻¹(μ)`, whose hypothesis on `ν` comes from
+`Cyclotomic/Specialization/Kernel.lean`. The map of `A_inf` moves `z` by a multiple of `E` because
+`θ(z)` is fixed, and sends it to a multiple of `z` because divisibility in the tilt is detected by
+the untilt.
 
 ## Main results
 
-* `z_mul_frobeniusEquiv_symm_mu_dvd_map_sub`: over `𝒪[C]`, `z φ⁻¹(μ) ∣ σ y - y` for `y ∈ S_B`.
+* `z_mul_frobeniusEquiv_symm_mu_dvd_map_sub`: `z φ⁻¹(μ) ∣ σ y - y` for `y ∈ S_B`.
 
 ## Provenance
 
@@ -36,44 +39,48 @@ Galois action.
 
 public section
 
-open scoped _root_.NormedField Valued
 open _root_.WittVector
 
 namespace TauCeti.Perfectoid.Chart
 
-section PerfectoidField
+section ValuationRing
 
-variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
-  [CompleteSpace C] [IsPerfectoidTateRing p C]
-  [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) (𝒪[C])]
-  {f : ℕ} (c : Chart p 𝒪[C] f) {ε : PreTilt (𝒪[C]) p}
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [CommRing V] [IsDomain V] [ValuationRing V]
+  [Fact ¬IsUnit (p : V)] [IsAdicComplete (Ideal.span {(p : V)}) V]
+  {f : ℕ} (c : Chart p V f) {ε : PreTilt V p}
 
-/-- Let `(ε ^ (1 / p))♯` be a primitive `p`-th root of unity, let `τ : 𝒪[C] →+* 𝒪[C]` fix the
+/-- Let `(ε ^ (1 / p))♯` be a primitive `p`-th root of unity, let `τ : V →+* V` fix the
 constants of the chart and `θ(z)`, and let `σ` commute with the Frobenius of `B⁺_max` and extend
 the map of `A_inf` induced by `τ`. Then `z φ⁻¹(μ) ∣ σ y - y` for every `y ∈ S_B`. -/
 theorem z_mul_frobeniusEquiv_symm_mu_dvd_map_sub
+    (hV : ∀ ⦃x d : V⦄, ¬IsUnit x → d ≠ 0 → ∃ n, d ∣ x ^ n)
     (hε : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p)
-    (τ : 𝒪[C] →+* 𝒪[C])
-    (hconst : ∀ x : frobeniusFixedSubring (PreTilt (𝒪[C]) p) p f, PreTilt.map p τ x = x)
-    (hz : τ (fontaineTheta (𝒪[C]) p c.z) = fontaineTheta (𝒪[C]) p c.z)
-    {σ : BMaxPlus p 𝒪[C] →+* BMaxPlus p 𝒪[C]}
-    (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p 𝒪[C]) a) =
-      algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p 𝒪[C])
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt V p) p).symm ε)) p)
+    (τ : V →+* V)
+    (hconst : ∀ x : frobeniusFixedSubring (PreTilt V p) p f, PreTilt.map p τ x = x)
+    (hz : τ (fontaineTheta V p c.z) = fontaineTheta V p c.z)
+    {σ : BMaxPlus p V →+* BMaxPlus p V}
+    (hσ : ∀ a, σ (algebraMap (WittVector p (PreTilt V p)) (BMaxPlus p V) a) =
+      algebraMap (WittVector p (PreTilt V p)) (BMaxPlus p V)
         (WittVector.map (PreTilt.map p τ) a))
-    (hφ : Function.Commute (BMaxPlus.frobenius p 𝒪[C]) σ) {y : BMaxPlus p 𝒪[C]} (hy : y ∈ c.SB) :
-    algebraMap (WittVector p (PreTilt (𝒪[C]) p)) (BMaxPlus p 𝒪[C])
-      (c.z * (frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm (mu p ε)) ∣ σ y - y := by
+    (hφ : Function.Commute (BMaxPlus.frobenius p V) σ) {y : BMaxPlus p V} (hy : y ∈ c.SB) :
+    algebraMap (WittVector p (PreTilt V p)) (BMaxPlus p V)
+      (c.z * (frobeniusEquiv p (PreTilt V p)).symm (mu p ε)) ∣ σ y - y := by
+  have hker := c.ker_fontaineTheta_eq_span_xi (PreTilt.fontaineTheta_xi_eq_zero ε hε)
+  -- `z` and its image are Teichmüller lifts of elements with the same untilt
   have hzz : c.z ∣ WittVector.map (PreTilt.map p τ) c.z := by
-    obtain ⟨d, hd⟩ := c.z_mul_mu_dvd_map_sub ε hε τ hconst hz c.z_mem_S
-    exact ⟨1 + mu p ε * d, by rw [eq_add_of_sub_eq hd]; ring⟩
-  exact c.z_mul_dvd_map_sub (c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε) hσ
-    (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)
-    (fun _ ha ↦ PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero
-      ε hε ha) (WittVector.map_map_subtype_eq _ _ hconst)
-    ((dvd_mul_left c.E _).trans
-      (c.z_mul_frobeniusEquiv_symm_mu_mul_E_dvd_map_sub ε hε τ hconst hz c.z_mem_S)) hzz hφ hy
+    rw [c.z_def, map_teichmuller]
+    refine map_dvd _ (PreTilt.untilt_dvd_untilt_iff.mp (dvd_of_eq ?_))
+    rw [PreTilt.untilt_natural]
+    simpa [c.fontaineTheta_z] using hz.symm
+  have hEz : c.E ∣ WittVector.map (PreTilt.map p τ) c.z - c.z := by
+    rw [← Ideal.mem_span_singleton, ← c.ker_fontaineTheta_eq_span_E, RingHom.mem_ker, map_sub,
+      WittVector.theta_natural, hz, sub_self]
+  exact c.z_mul_dvd_map_sub (c.isWeaklyRegular_natCast_E_of_isPrimitiveRoot hε) hσ hker
+    (fun _ ha ↦ Ideal.mem_span_singleton.mp
+      ((PreTilt.mem_span_frobeniusEquiv_symm_mu_iff_of_forall_exists_dvd_pow hV ε hker hε).mpr ha))
+    (WittVector.map_map_subtype_eq _ _ hconst) hEz hzz hφ hy
 
-end PerfectoidField
+end ValuationRing
 
 end TauCeti.Perfectoid.Chart

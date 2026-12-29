@@ -259,8 +259,8 @@ theorem bDeRhamLogarithm_ne_zero : t ≠ 0 := by
   exact (hε.isRegular_bDeRhamLogarithm h).ne_zero
 
 include hε h in
-/-- Let `O` be a domain such that the kernel of `θ` is principal. If `O` has a primitive root system,
-then the de Rham period line has dimension one. -/
+/-- Let `O` be a domain such that the kernel of `θ` is principal. If `O` has a primitive root
+system, then the de Rham period line has dimension one. -/
 theorem finrank_bDeRhamPeriodLine : Module.finrank ℚ_[p] (bDeRhamPeriodLine O p) = 1 := by
   rw [hε.bDeRhamPeriodLine_eq_span h]
   exact finrank_span_singleton (hε.bDeRhamLogarithm_ne_zero h)

@@ -252,8 +252,8 @@ theorem norm_prod_factorial_eq_rpow (p : ℕ) [Fact p.Prime] {K : Type*} [Semino
     Padic.norm_natCast_eq_rpow (Finset.prod_ne_zero_iff.2 fun _ _ ↦ Nat.factorial_ne_zero _),
     Nat.padicValNat_def, Finsupp.prod]
 
-/-- The recursion for `n - v_p(n!)`, in truncated subtraction: `v_p((n + 1)!) = v_p(n + 1) + v_p(n!)`,
-and `v_p(m!) ≤ m`. -/
+/-- The recursion for `n - v_p(n!)`, in truncated subtraction. It holds because
+`v_p((n + 1)!) = v_p(n + 1) + v_p(n!)` and `v_p(m!) ≤ m`. -/
 theorem sub_padicValNat_factorial_add_two (p : ℕ) [Fact p.Prime] (n : ℕ) :
     n - padicValNat p n.factorial + 2 =
       (n + 1 - padicValNat p (n + 1).factorial) + padicValNat p (n + 1) + 1 := by

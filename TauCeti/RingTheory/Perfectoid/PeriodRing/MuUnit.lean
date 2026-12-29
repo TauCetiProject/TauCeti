@@ -63,7 +63,8 @@ theorem algebraMap_mu_dvd_logTeichmuller {x : Additive (tateSubgroup R p)}
     frobeniusEquiv_mu_eq_xiTilde_mul, map_mul] at h
   -- `μ` divides `φ(μ)`, and `p` is a unit of `B⁺_cris`
   have h' := map_dvd (algebraMap (ACris p R) (BCrisPlus p R)) ((dvd_mul_left _ _).trans h)
-  rwa [map_mul, map_natCast, (isUnit_natCast p R).dvd_mul_left, ← IsScalarTower.algebraMap_apply] at h'
+  rwa [map_mul, map_natCast, (isUnit_natCast p R).dvd_mul_left,
+    ← IsScalarTower.algebraMap_apply] at h'
 
 /-- For a primitive root system `ε`, the element `μ = [ε] - 1` divides the period `t = log [ε]` in
 `B⁺_cris`. -/

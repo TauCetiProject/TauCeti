@@ -98,8 +98,8 @@ theorem eq_frobeniusToBCris {g : BMax p R →+* BCris p R}
     g = frobeniusToBCris p R :=
   AlgHom.eq_nonzeroClosureMap _ mapsTo_frobeniusToBCrisPlus_periodLine hg
 
-/-- `frobeniusToBCris` is natural in the ring, for a ring homomorphism which sends nonzero periods of
-`B⁺_cris` to nonzero periods. -/
+/-- `frobeniusToBCris` is natural in the ring, for a ring homomorphism which sends nonzero periods
+of `B⁺_cris` to nonzero periods. -/
 theorem frobeniusToBCris_map (f : R →+* S)
     (hc : Set.MapsTo (BCrisPlus.map p f)
       {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0})

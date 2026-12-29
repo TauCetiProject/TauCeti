@@ -242,8 +242,8 @@ section Nontrivial
 
 /-- The ring `A_cris(R)` is not zero. No hypothesis on `p`-torsion in `R` is needed. -/
 instance instNontrivial : Nontrivial (ACris p R) := by
-  -- With `P` the perfect closure of `R / p`, the map `R♭ → R / p → P` induces a map from `A_cris(R)`
-  -- to the completed envelope of the zero ideal of `W(P)`, which maps to `W(P)`.
+  -- With `P` the perfect closure of `R / p`, the map `R♭ → R / p → P` induces a map from
+  -- `A_cris(R)` to the completed envelope of the zero ideal of `W(P)`, which maps to `W(P)`.
   let P := PerfectClosure (ModP R p) p
   have : Nontrivial P := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one (R := P)
   let : Algebra ℤ_[p] (WittVector p P) := (TauCeti.WittVector.padicIntHom p P).toAlgebra

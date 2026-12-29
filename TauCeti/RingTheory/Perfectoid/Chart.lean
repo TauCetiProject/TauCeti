@@ -13,10 +13,10 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.Perfectoid.FontaineTheta.RegularPair
+import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Primitive.Torsion
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
-
 
 /-!
 # Charts in `A_inf`
@@ -58,8 +58,12 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.associated_E_xi_of_fontaineTheta_xi_eq_zero`: if `θ(ξ) = 0`, then `E` is
   a unit multiple of `ξ`; `TauCeti.Perfectoid.Chart.associated_E_xi` is the case of a primitive
   `p`-th root of unity in a domain `A`, such as `O_C`.
-* `TauCeti.Perfectoid.Chart.associated_E_mul_frobeniusEquiv_symm_mu`: then `E φ⁻¹(μ)` is a unit
-  multiple of `μ`.
+* `TauCeti.Perfectoid.Chart.ker_fontaineTheta_eq_span_xi`,
+  `TauCeti.Perfectoid.Chart.ker_fontaineTheta_sup_span_natCast`: if `θ(ξ) = 0`, then `ξ` generates
+  `ker θ`, and `ker θ + (p) = (p, ξ)`. If moreover `p, E` is weakly regular, then `ξ` is regular
+  modulo `p` (`TauCeti.Perfectoid.Chart.isSMulRegular_xi`).
+* `TauCeti.Perfectoid.Chart.associated_E_mul_frobeniusEquiv_symm_mu`: if `E` is a unit multiple of
+  `ξ`, then `E φ⁻¹(μ)` is a unit multiple of `μ`.
 * `TauCeti.Perfectoid.Chart.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E`,
   `TauCeti.Perfectoid.Chart.frobeniusEquiv_pow_E_dvd_iff`: `φⁿ(E)` generates `ker θ_n`, so
   `φⁿ(E) ∣ a ↔ θ_n(a) = 0`.
@@ -354,14 +358,8 @@ theorem uniformizer_ne_zero_of_isWeaklyRegular
     rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add]
   have h := (RingTheory.Sequence.isWeaklyRegular_singleton_iff _ _).mp
     ((RingTheory.Sequence.isWeaklyRegular_cons_iff _ _ _).mp hpE).2
-  have h1 : (Submodule.Quotient.mk (1 : WittVector p (PreTilt A p)) :
-      QuotSMulTop (p : WittVector p (PreTilt A p)) (WittVector p (PreTilt A p))) = 0 := by
-    refine h ?_
-    dsimp only
-    rw [smul_zero, hE, ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ Submodule.mem_top
-  obtain ⟨y, -, hy⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
-    ((Submodule.Quotient.mk_eq_zero _).mp h1)
+  -- `E · 1 = p · 1`, so regularity of `E` modulo `p` gives `1 ∈ p A_inf`
+  obtain ⟨y, -, hy⟩ := isSMulRegular_quotSMulTop_iff.mp h 1 1 (by rw [hE])
   exact (Fact.out : ¬IsUnit (p : A)) (by
     simpa using (IsUnit.of_mul_eq_one y hy).map (fontaineTheta A p))
 
@@ -475,6 +473,36 @@ theorem associated_E_xi [IsDomain A] (ε : PreTilt A p)
     (hε : IsPrimitiveRoot (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
     Associated c.E (xi p ε) :=
   c.associated_E_xi_of_fontaineTheta_xi_eq_zero (PreTilt.fontaineTheta_xi_eq_zero ε hε)
+
+section Kernel
+
+variable {ε : PreTilt A p} (hξ : fontaineTheta A p (xi p ε) = 0)
+
+include c hξ
+
+/-- If `θ` kills `ξ`, then `ξ` generates the kernel of `θ`. -/
+theorem ker_fontaineTheta_eq_span_xi :
+    RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε} := by
+  obtain ⟨u, hu⟩ := c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ
+  rw [c.ker_fontaineTheta_eq_span_E, ← hu, Ideal.span_singleton_mul_right_unit u.isUnit]
+
+/-- If `θ` kills `ξ`, then `ker θ + (p) = (p, ξ)`. -/
+theorem ker_fontaineTheta_sup_span_natCast :
+    RingHom.ker (fontaineTheta A p) ⊔ Ideal.span {(p : WittVector p (PreTilt A p))} =
+      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
+  rw [c.ker_fontaineTheta_eq_span_xi hξ, sup_comm, ← Ideal.span_insert]
+
+/-- If `p, E` is weakly regular and `θ` kills `ξ`, then `ξ` is regular modulo `p`. -/
+theorem isSMulRegular_xi
+    (hpE : RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E]) :
+    IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε) := by
+  have hdvd := (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ).symm.dvd
+  have h := (hpE.of_dvd_right hdvd).isSMulRegular_quotient_pow_smul_top_left 1
+  rwa [pow_one, smul_eq_mul, Ideal.mul_top] at h
+
+end Kernel
 
 /-- If `E` is a unit multiple of `ξ`, then `E φ⁻¹(μ)` is a unit multiple of `μ = ξ φ⁻¹(μ)`. -/
 theorem associated_E_mul_frobeniusEquiv_symm_mu {ε : PreTilt A p}

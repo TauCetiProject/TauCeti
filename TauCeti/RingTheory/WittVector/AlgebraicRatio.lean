@@ -44,12 +44,12 @@ variable {p : ℕ} [Fact p.Prime] {f : ℕ}
 
 /-- **Descent of algebraic ratios to the Witt vectors of a finite field.** Let `P` be a domain of
 characteristic `p` and `Λ = W(k)`, for `k` the field of elements of `P` fixed by the `p ^ f`-power
-Frobenius. Let `M` be a `W(P)`-algebra which embeds in a domain `L`, and let `B` be a localization of
-`M` with a compatible map to `L`. Suppose that `M` is `z`-adically separated and has separating
-coordinates `coord l` with values in a `z`-saturated subset `S`, whose elements are congruent
-modulo `z` to elements of `Λ` after multiplication by powers of `p`. If the coordinates preserve
-ratios by an algebraic number `β`, and `a = β b` in `L` for `a, b ∈ B`, then `p ^ r a = w b` in `B`
-for some `r` and some `w ∈ Λ`.
+Frobenius. Let `M` be a `W(P)`-algebra which embeds in a domain `L`, and let `B` be a localization
+of `M` with a compatible map to `L`. Suppose that `M` is `z`-adically separated and has separating
+coordinates `coord l` with values in a `z`-saturated subset `S`, whose elements are congruent modulo
+`z` to elements of `Λ` after multiplication by powers of `p`. If the coordinates preserve ratios by
+an algebraic number `β`, and `a = β b` in `L` for `a, b ∈ B`, then `p ^ r a = w b` in `B` for some
+`r` and some `w ∈ Λ`.
 
 For `P = 𝓞_ℂ_p♭` this is applied to `M = B⁺_max`, `B = B_max` and `L = B_dR`. -/
 theorem exists_natCast_pow_mul_eq_mul_of_coordinates {P M B L ι : Type*}

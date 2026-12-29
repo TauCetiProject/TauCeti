@@ -11,10 +11,10 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 /-!
 # The divided powers of `μ` in the completed envelope of an ideal
 
-Let `S` be a perfect ring of characteristic `p`, let `ε : S`, and put `μ = [ε] - 1` and
-`ξ = xi p ε` in `W(S)`, so that `μ = ξ φ⁻¹(μ)`. If an ideal `I` of `W(S)` contains `ξ`, then `μ` lies
-in the divided-power ideal of the completed envelope of `I`, and its divided powers are
-`φ⁻¹(μ) ^ n` times those of `ξ`.
+Let `S` be a perfect ring of characteristic `p`, let `ε : S`, and put `μ = [ε] - 1` and `ξ = xi p ε`
+in `W(S)`, so that `μ = ξ φ⁻¹(μ)`. If an ideal `I` of `W(S)` contains `ξ`, then `μ` lies in the
+divided-power ideal of the completed envelope of `I`, and its divided powers are `φ⁻¹(μ) ^ n` times
+those of `ξ`.
 
 ## Main results
 

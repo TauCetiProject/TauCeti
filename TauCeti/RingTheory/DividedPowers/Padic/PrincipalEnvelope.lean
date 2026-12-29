@@ -430,8 +430,8 @@ theorem dp_eq_zero_of_pow_eq_zero {m n : ℕ} (hξ : ξ ^ m = 0) (hmn : m ≤ n)
   rw [coe_dp, ← map_pow, ← Nat.add_sub_cancel' hmn, pow_add, hξ, zero_mul, map_zero, mul_zero,
     ZeroMemClass.coe_zero]
 
-/-- Every element of the envelope is a finite sum `∑ aᵢ ξ ^ i / i!`. The coefficients are extended by
-zero, so that the sum can be taken over any sufficiently long range. -/
+/-- Every element of the envelope is a finite sum `∑ aᵢ ξ ^ i / i!`. The coefficients are extended
+by zero, so that the sum can be taken over any sufficiently long range. -/
 theorem exists_eq_sum_range (d : periodPDEnvelope p A ξ) :
     ∃ (a : ℕ → A) (N : ℕ), (∀ i, N ≤ i → a i = 0) ∧ ∀ n, N ≤ n →
       d = ∑ i ∈ Finset.range n, algebraMap A _ (a i) * dp p A ξ i := by

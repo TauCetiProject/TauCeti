@@ -108,37 +108,6 @@ local notation "ι" => algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p A)
 /-- The element `τ = φ⁻¹(μ)` of `A_inf`. -/
 local notation "τ" => RingEquiv.symm (frobeniusEquiv p (PreTilt A p)) (mu p ε)
 
-section Kernel
-
-variable
-  (hpE : IsWeaklyRegular (WittVector p (PreTilt A p)) [(p : WittVector p (PreTilt A p)), c.E])
-  (hξ : fontaineTheta A p (xi p ε) = 0)
-
-include c hξ
-
-/-- If `θ` kills `ξ`, then `ξ` generates the kernel of `θ`. -/
-private theorem ker_fontaineTheta_eq_span_xi :
-    RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε} := by
-  obtain ⟨u, hu⟩ := c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ
-  rw [c.ker_fontaineTheta_eq_span_E, ← hu, Ideal.span_singleton_mul_right_unit u.isUnit]
-
-/-- If `θ` kills `ξ`, then `ker θ + (p) = (p, ξ)`. -/
-private theorem ker_sup_span_natCast :
-    RingHom.ker (fontaineTheta A p) ⊔ Ideal.span {(p : WittVector p (PreTilt A p))} =
-      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
-  rw [c.ker_fontaineTheta_eq_span_xi hξ, sup_comm, ← Ideal.span_insert]
-
-include hpE
-
-/-- If `p, E` is weakly regular and `θ` kills `ξ`, then `ξ` is regular modulo `p`. -/
-private theorem isSMulRegular_xi : IsSMulRegular (WittVector p (PreTilt A p) ⧸
-    Ideal.span {(p : WittVector p (PreTilt A p))}) (xi p ε) := by
-  have hdvd := (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ).symm.dvd
-  have h := (hpE.of_dvd_right hdvd).isSMulRegular_quotient_pow_smul_top_left 1
-  rwa [pow_one, smul_eq_mul, Ideal.mul_top] at h
-
-end Kernel
-
 section Defs
 
 variable [DecidableEq d]
@@ -234,7 +203,7 @@ theorem mulVec_injective : Function.Injective U.mulVec := by
   rw [map_mul]
   exact (c.isRegular_algebraMap_E hpE).mul (isRegular_iff_mem_nonZeroDivisors.mpr
     (Completion.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors
-      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hpE hξ)))
+      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hξ hpE)))
 
 /-- One power `p ^ m` puts into the image of `A_max` all `w` with `U ĝ(y) = E ^ h w`, where `y`
 solves `U y = E ^ h x` with `x` over `A_inf` and `ĝ` is the extension of an `S`-linear endomorphism
@@ -249,9 +218,9 @@ private theorem exists_natCast_pow_mul_mem_range :
     (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ)).dvd
   obtain ⟨n, hn⟩ :=
     Completion.exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq
-      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hpE hξ) W hμ h
+      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hξ hpE) W hμ h
   obtain ⟨k, hk⟩ := Completion.exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq
-      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hpE hξ) U
+      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hξ hpE) U
     (dvd_of_mul_right_dvd hμ) h
   refine ⟨k + n, fun {x y w g} hy hw i ↦ ?_⟩
   -- `W` inverts `U` up to `(E τ) ^ h`, so `p ^ n y` is integral, and so is its image under `ĝ`
@@ -312,7 +281,7 @@ private theorem exists_frobenius_preimage [IsDomain (PreTilt A p)]
   obtain ⟨y', hy'⟩ := exists_mulVec_eq_smul_of_map_mulVec hWx hF'
     (fun b hb ↦ hτ b (by rwa [← map_pow]))
     (pow_mem (Completion.algebraMap_frobeniusEquiv_symm_mu_mem_nonZeroDivisors
-      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hpE hξ)) h)
+      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hξ hpE)) h)
     (hU.mulVec_frobenius_eq_smul hpE hξ hUF hx' hy hWx)
   obtain ⟨g', -, hg'⟩ := c.exists_frobenius_extendToBMaxPlus_eq hpE g
   choose w' hw' using hU.dvd_mulVec_extendToBMaxPlus_comp hpE g' (y := y')
@@ -337,9 +306,10 @@ private theorem exists_frobenius_preimage [IsDomain (PreTilt A p)]
   have hcomm : BMaxPlus.frobenius p A ∘ c.extendToBMaxPlus hpE g' ∘ y' =
       c.extendToBMaxPlus hpE g ∘ BMaxPlus.frobenius p A ∘ y' := funext fun j ↦ hg' (y' j)
   have h2 := congrArg (BMaxPlus.frobenius p A) (hw' i)
-  rw [← RingHom.coe_coe (BMaxPlus.frobenius p A), RingHom.map_mulVec, RingHom.coe_coe, hcomm, hUF,
-    smul_mulVec, ← mulVec_mulVec, hgF, mulVec_smul, hw,
-    map_mul] at h2
+  have hmap (y : d → BMaxPlus p A) : BMaxPlus.frobenius p A ((U *ᵥ y) i) =
+      (U.map (BMaxPlus.frobenius p A) *ᵥ (BMaxPlus.frobenius p A ∘ y)) i := by
+    simp only [mulVec, dotProduct, map_sum, map_mul, map_apply, Function.comp_apply]
+  rw [hmap, hcomm, hUF, smul_mulVec, ← mulVec_mulVec, hgF, mulVec_smul, hw, map_mul] at h2
   refine hunit.isRegular.left ?_
   simp only [Pi.smul_apply, smul_eq_mul] at h2 ⊢
   rw [← h2]
@@ -376,7 +346,7 @@ private theorem exists_algebraMap_eq_natCast_pow_mul [IsDomain (PreTilt A p)]
     linear_combination (-(ι η ^ h * (p : BMaxPlus p A) ^ m * ι c.E ^ h * w i)) * hv
   refine ⟨h + 1 + m, fun {x y w g} hy hw i ↦ ?_⟩
   obtain ⟨a, ha⟩ := BMaxPlus.exists_algebraMap_eq_natCast_pow_mul_of_frobenius p
-    (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hpE hξ) hV hVφ
+    (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hξ hpE) hV hVφ
     ⟨x, y, w, g, i, hy, hw, rfl⟩
   exact ⟨a, by rw [ha, pow_add _ _ m, mul_assoc]⟩
 
@@ -417,12 +387,11 @@ include hinj in
 coordinates of the chart extend to `B⁺_max` and `x` and `y` satisfy the same relations. -/
 private theorem rank_solutions_le :
     Module.rank c.S (c.solutions U h) ≤ Fintype.card d := by
-  have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
   choose y hy using fun x : c.solutions U h ↦ x.property
-  refine rank_le_card_of_extended_coordinates (c.adicBasis hϖ).coord (c.extendedCoord hpE hϖ)
-    (fun _ ↦ (c.adicBasis hϖ).eq_zero_of_forall_coord_eq_zero)
+  refine rank_le_card_of_extended_coordinates (c.adicBasis _).coord (c.extendedCoord hpE)
+    (fun _ ↦ (c.adicBasis _).eq_zero_of_forall_coord_eq_zero)
     (fun i a ↦ by rw [c.extendedCoord_algebraMap, algebraMap_S_eq])
-    (fun i _ hb ↦ c.extendedCoord_mul_of_mem_SB hpE hϖ i hb) y fun {b a} ↦ ?_
+    (fun i _ hb ↦ c.extendedCoord_mul_of_mem_SB hpE i hb) y fun {b a} ↦ ?_
   have hsum : U *ᵥ (∑ j : b, a j • fun k ↦ (y j k : BMaxPlus p A)) =
       ι c.E ^ h • (ι ∘ ∑ j : b, a j • (j.val : d → WittVector p (PreTilt A p))) := by
     ext i
@@ -506,7 +475,7 @@ private theorem mem_span_pow_of_mulVec_eq
     (w := u ^ (m + k) • (ι ∘ t)) (by
       rw [smul_comm, ← ht, ← mulVec_smul, smul_smul, pow_add _ N, mul_left_comm, hu, mul_one])
     (fun j ↦ ⟨(p : AMax p A) ^ N * r j, by simp⟩) i
-  rw [← c.ker_sup_span_natCast hξ]
+  rw [← c.ker_fontaineTheta_sup_span_natCast hξ]
   refine (Completion.natCast_pow_dvd_algebraMap_iff (ξ := ⟨c.E, c.fontaineTheta_E⟩)
     c.ker_fontaineTheta_eq_span_E hpE).mp ⟨a, BMaxPlus.algebraMap_injective p A ?_⟩
   rw [← IsScalarTower.algebraMap_apply, map_mul, map_pow, map_natCast, ha]
@@ -529,28 +498,29 @@ omit hξ in
 /-- Let `Q` span the solutions over `S_B`, let `U y = E ^ h x` with `x` over `A_inf`, and let
 `p ^ N` clear the denominators of the solutions obtained from extended endomorphisms. Then `p ^ N`
 times the `i`-th extended coordinate of `y` solves `U y' = E ^ h (Q s)` for some vector `s`. -/
-private theorem exists_extendedCoord_span (hϖ : c.uniformizer ≠ 0)
+private theorem exists_extendedCoord_span
     {x : d → WittVector p (PreTilt A p)}
     {y : d → BMaxPlus p A} (hy : U *ᵥ y = ι c.E ^ h • (ι ∘ x)) {N : ℕ}
     (hN : ∀ {x : d → WittVector p (PreTilt A p)} {y w : d → BMaxPlus p A}
       {g : Module.End c.S (WittVector p (PreTilt A p))}, U *ᵥ y = ι c.E ^ h • (ι ∘ x) →
       U *ᵥ (c.extendToBMaxPlus hpE g ∘ y) = ι c.E ^ h • w →
-      ∀ i, ∃ a, ι a = (p : BMaxPlus p A) ^ N * w i) (i : c.adicBasisIndex hϖ) :
+      ∀ i, ∃ a, ι a = (p : BMaxPlus p A) ^ N * w i)
+    (i : c.adicBasisIndex (c.uniformizer_ne_zero_of_isWeaklyRegular hpE)) :
     ∃ s : d → WittVector p (PreTilt A p), (p : BMaxPlus p A) ^ N •
-      (U *ᵥ (c.extendedCoord hpE hϖ i ∘ y)) = ι c.E ^ h • (ι ∘ (Q *ᵥ s)) := by
+      (U *ᵥ (c.extendedCoord hpE i ∘ y)) = ι c.E ^ h • (ι ∘ (Q *ᵥ s)) := by
   rw [extendedCoord_def]
   choose w hw using hU.dvd_mulVec_extendToBMaxPlus_comp hpE
-    (Algebra.linearMap c.S (WittVector p (PreTilt A p)) ∘ₗ (c.adicBasis hϖ).coord i) (y := y)
+    (Algebra.linearMap c.S (WittVector p (PreTilt A p)) ∘ₗ (c.adicBasis _).coord i) (y := y)
     fun j ↦ ⟨ι (x j), by simp [hy]⟩
   choose x' hx' using hN hy (funext hw)
-  have hUx' : U *ᵥ ((p : BMaxPlus p A) ^ N • (c.extendedCoord hpE hϖ i ∘ y)) =
+  have hUx' : U *ᵥ ((p : BMaxPlus p A) ^ N • (c.extendedCoord hpE i ∘ y)) =
       ι c.E ^ h • (ι ∘ x') := by
     rw [mulVec_smul, extendedCoord_def, funext hw]
     ext j
     simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply, hx']
     ring
   obtain ⟨s, hs⟩ := hQ x' _ (fun j ↦ mul_mem (pow_mem (natCast_mem _ p) N)
-    (c.extendedCoord_mem_SB hpE hϖ i (y j))) hUx'
+    (c.extendedCoord_mem_SB hpE i (y j))) hUx'
   exact ⟨_, by rw [hs, ← hUx', mulVec_smul, extendedCoord_def]⟩
 
 /-- **Approximation.** Let `Q` span the solutions over `S_B`, let `U y = E ^ h x` with `x` over
@@ -564,27 +534,26 @@ private theorem exists_natCast_pow_mul_dotProduct_sub_mem
     {l g : d → WittVector p (PreTilt A p)} (hl : l ᵥ* Q = δ • g) :
     ∃ N : ℕ, ∀ m : ℕ, ∃ a, (p : WittVector p (PreTilt A p)) ^ N * (l ⬝ᵥ x) - δ * a ∈
       Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} ^ m := by
-  have hϖ := c.uniformizer_ne_zero_of_isWeaklyRegular hpE
   obtain ⟨N, hN⟩ := hU.exists_algebraMap_eq_natCast_pow_mul hpE hξ hτ
   obtain ⟨k, hk⟩ := Completion.exists_forall_natCast_pow_mul_mem_range_of_mulVec_eq
-      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hpE hξ) U
+      (c.ker_fontaineTheta_eq_span_xi hξ) (c.isSMulRegular_xi hξ hpE) U
     (dvd_of_mul_right_dvd (c.associated_E_mul_frobeniusEquiv_symm_mu
     (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ)).dvd) h
-  choose s hs using hU.exists_extendedCoord_span hpE hQ hϖ hy hN
+  choose s hs using hU.exists_extendedCoord_span hpE hQ hy hN
   refine ⟨N, fun m ↦ ?_⟩
   -- expand `y` in the extended coordinates up to `p ^ (m + k)`
   obtain ⟨J, hJ⟩ := (Filter.eventually_all.mpr fun j ↦
-    c.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul hpE hϖ (y j) (m + k)).exists
+    c.eventually_exists_sub_sum_extendedCoord_eq_natCast_pow_mul hpE (y j) (m + k)).exists
   choose r hr using hJ
   -- the error vector `t` satisfies `U (p ^ N p ^ (m + k) r) = E ^ h t`
-  let t := (p : WittVector p (PreTilt A p)) ^ N • x - Q *ᵥ ∑ j ∈ J, (c.adicBasis hϖ).b j • s j
+  let t := (p : WittVector p (PreTilt A p)) ^ N • x - Q *ᵥ ∑ j ∈ J, (c.adicBasis _).b j • s j
   have hUt : U *ᵥ ((p : BMaxPlus p A) ^ (N + (m + k)) •
       (algebraMap (AMax p A) (BMaxPlus p A) ∘ r)) = ι c.E ^ h • (ι ∘ t) := by
     have hr' : (p : BMaxPlus p A) ^ (m + k) • (algebraMap (AMax p A) (BMaxPlus p A) ∘ r) =
-        y - ∑ j ∈ J, ι ((c.adicBasis hϖ).b j) • (c.extendedCoord hpE hϖ j ∘ y) :=
+        y - ∑ j ∈ J, ι ((c.adicBasis _).b j) • (c.extendedCoord hpE j ∘ y) :=
       funext fun i ↦ by simpa [Algebra.smul_def] using (hr i).symm
     have ht : ι ∘ t = (p : BMaxPlus p A) ^ N • (ι ∘ x) -
-        ∑ j ∈ J, ι ((c.adicBasis hϖ).b j) • (ι ∘ (Q *ᵥ s j)) := by
+        ∑ j ∈ J, ι ((c.adicBasis _).b j) • (ι ∘ (Q *ᵥ s j)) := by
       ext i
       simp only [t, mulVec_sum, mulVec_smul, Function.comp_apply, Pi.sub_apply, Pi.smul_apply,
         Finset.sum_apply, smul_eq_mul, map_sub, map_mul, map_sum, map_pow, map_natCast]
@@ -592,9 +561,9 @@ private theorem exists_natCast_pow_mul_dotProduct_sub_mem
       Finset.smul_sum, Finset.smul_sum, smul_comm]
     exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by
       rw [mulVec_smul, smul_comm, hs, smul_comm])
-  refine ⟨g ⬝ᵥ ∑ j ∈ J, (c.adicBasis hϖ).b j • s j, ?_⟩
+  refine ⟨g ⬝ᵥ ∑ j ∈ J, (c.adicBasis _).b j • s j, ?_⟩
   have hlt : (p : WittVector p (PreTilt A p)) ^ N * (l ⬝ᵥ x) -
-      δ * (g ⬝ᵥ ∑ j ∈ J, (c.adicBasis hϖ).b j • s j) = l ⬝ᵥ t := by
+      δ * (g ⬝ᵥ ∑ j ∈ J, (c.adicBasis _).b j • s j) = l ⬝ᵥ t := by
     rw [dotProduct_sub, dotProduct_mulVec, hl, smul_dotProduct, dotProduct_smul, smul_eq_mul,
       smul_eq_mul]
   rw [hlt]

@@ -21,8 +21,8 @@ of the line. So Frobenius and the action are defined for every `R`. The map indu
 homomorphism `R → S` needs the hypothesis that nonzero periods go to nonzero periods.
 
 If `R` is a domain, then `B_cris` is `B⁺_cris[1/t]` for every nonzero element `t` of the period
-line. If moreover `ker θ` is principal, then `B⁺_cris` embeds in `B_cris`. If in addition `R` contains
-a primitive compatible system `ε` of `p`-power roots of unity, one can take `t = log [ε]`.
+line. If moreover `ker θ` is principal, then `B⁺_cris` embeds in `B_cris`. If in addition `R`
+contains a primitive compatible system `ε` of `p`-power roots of unity, one can take `t = log [ε]`.
 
 ## Main definitions
 
@@ -296,8 +296,8 @@ theorem isUnit_algebraMap_smul (g : G) {x : BCrisPlus p R} (hx : x ∈ BCrisPlus
   isUnit_algebraMap h.1 h.2
 
 /-- A ring homomorphism which intertwines actions on `R` and `S` induces a map which intertwines the
-actions on `B_cris(R)` and `B_cris(S)`, if it sends nonzero periods of `B⁺_cris(R)` to nonzero periods
-of `B⁺_cris(S)`. -/
+actions on `B_cris(R)` and `B_cris(S)`, if it sends nonzero periods of `B⁺_cris(R)` to nonzero
+periods of `B⁺_cris(S)`. -/
 theorem map_smul_of_map_smul {f : R →+* S} (hf : Set.MapsTo (BCrisPlus.map p f)
     {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0})
     {g : G} {h : H} (hgh : ∀ r, f (g • r) = h • f r) (x : BCris p R) :

@@ -76,8 +76,8 @@ variable {p}
 
 /-- For the integers of `ℂ_p`, the Galois group acts on the period line of `B⁺_cris` by the
 cyclotomic character of the algebraic closure of `ℚ_p`. -/
-theorem smul_eq_of_mem_bCrisPlusPeriodLine (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) {x : BCrisPlus p 𝓞_ℂ_[p]}
-    (hx : x ∈ BCrisPlus.periodLine p 𝓞_ℂ_[p]) :
+theorem smul_eq_of_mem_bCrisPlusPeriodLine (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    {x : BCrisPlus p 𝓞_ℂ_[p]} (hx : x ∈ BCrisPlus.periodLine p 𝓞_ℂ_[p]) :
     σ • x = (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val • x := by
   rw [BCrisPlus.smul_eq_of_mem_periodLine σ hx, PadicComplex.cyclotomicCharacter_integer]
 

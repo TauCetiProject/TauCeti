@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 
@@ -49,6 +50,8 @@ primitive `p`-th root of unity
 * `TauCeti.PreTilt.padicIntEquivTateModule`: the Tate module is free of rank one on a primitive
   root system `ε`; it sends `c` to `c • ε` (`TauCeti.PreTilt.padicIntEquivTateModule_apply`),
   with levels `TauCeti.PreTilt.coe_tateModuleProj_padicIntEquivTateModule`.
+* `PreTilt.IsPrimitiveRootSystem.span_tateModuleEquiv_eq_top`: over a domain, the element given by
+  a primitive root system generates the Tate module.
 * `PreTilt.IsPrimitiveRootSystem.exists_eq_tmul`: the elements of `M ⊗ ℤ_p(1)` are pure tensors with
   `ε`.
 * `PreTilt.IsPrimitiveRootSystem.exists_units_smul_eq`: two primitive root systems differ by a unit
@@ -262,6 +265,12 @@ theorem padicIntEquivTateModule_one [IsDomain A] :
     padicIntEquivTateModule hε 1 = tateModuleEquiv A p hε.toTateSubgroup := by
   rw [padicIntEquivTateModule_apply, one_smul]
 
+/-- The element given by a primitive root system `ε` generates the Tate module of a domain. -/
+theorem _root_.PreTilt.IsPrimitiveRootSystem.span_tateModuleEquiv_eq_top [IsDomain A] :
+    Submodule.span ℤ_[p] {tateModuleEquiv A p hε.toTateSubgroup} = ⊤ := by
+  rw [← padicIntEquivTateModule_one hε, LinearEquiv.span_singleton_apply_eq_top_iff]
+  exact Ideal.span_singleton_one
+
 /-- The rank-one basis of the Tate module given by the primitive root system `ε`. -/
 def _root_.PreTilt.IsPrimitiveRootSystem.tateBasis [IsDomain A] :
     Module.Basis Unit ℤ_[p] (TateModule p (Additive Aˣ)) :=
@@ -279,11 +288,7 @@ root system. -/
 theorem _root_.PreTilt.IsPrimitiveRootSystem.exists_eq_tmul [IsDomain A] {M : Type*}
     [AddCommMonoid M] [Module ℤ_[p] M] (x : M ⊗[ℤ_[p]] TateModule p (Additive Aˣ)) :
     ∃ m : M, x = m ⊗ₜ tateModuleEquiv A p hε.toTateSubgroup :=
-  TensorProduct.exists_eq_tmul_of_span_singleton_eq_top
-    (Submodule.eq_top_iff'.mpr fun y ↦ by
-      obtain ⟨c, rfl⟩ := (padicIntEquivTateModule hε).surjective y
-      rw [padicIntEquivTateModule_apply]
-      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)) x
+  TensorProduct.exists_eq_tmul_of_span_singleton_eq_top hε.span_tateModuleEquiv_eq_top x
 
 /-- The `n`-th level of the image of `c` under `padicIntEquivTateModule` is the `n`-th level of
 `ε` raised to the residue of `c` modulo `p ^ n`. -/
@@ -299,13 +304,9 @@ the Tate module are unit multiples of each other. -/
 theorem _root_.PreTilt.IsPrimitiveRootSystem.exists_units_smul_eq [IsDomain A] {η : PreTilt A p}
     (hη : IsPrimitiveRootSystem η) :
     ∃ u : ℤ_[p]ˣ, (u : ℤ_[p]) • tateModuleEquiv A p hε.toTateSubgroup =
-      tateModuleEquiv A p hη.toTateSubgroup := by
-  let e := (padicIntEquivTateModule hη).trans (padicIntEquivTateModule hε).symm
-  have he : e 1 * e.symm 1 = 1 := by
-    rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
-  refine ⟨.mkOfMulEqOne _ _ he, ?_⟩
-  rw [Units.val_mkOfMulEqOne, ← padicIntEquivTateModule_apply, ← padicIntEquivTateModule_one hη]
-  exact (padicIntEquivTateModule hε).apply_symm_apply _
+      tateModuleEquiv A p hη.toTateSubgroup :=
+  (padicIntEquivTateModule hε).symm.exists_units_smul_eq_of_span_singleton_eq_top
+    hε.span_tateModuleEquiv_eq_top hη.span_tateModuleEquiv_eq_top
 
 end PrimitiveRootSystem
 

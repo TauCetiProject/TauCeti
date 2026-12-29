@@ -69,8 +69,8 @@ variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
 
 section ToMax
 
-/-- On the divided-power envelope of `ker θ`, the comparison map `A_cris → A_max` is the inclusion in
-the maximal period envelope. -/
+/-- On the divided-power envelope of `ker θ`, the comparison map `A_cris → A_max` is the inclusion
+in the maximal period envelope. -/
 @[simp]
 theorem toAMax_algebraMap_periodPDEnvelopeOfIdeal
     (d : periodPDEnvelopeOfIdeal p (RingHom.ker (fontaineTheta R p))) :

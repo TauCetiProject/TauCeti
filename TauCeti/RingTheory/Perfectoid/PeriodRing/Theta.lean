@@ -41,9 +41,6 @@ shows that the extensions of `θ` to `A_max` and `B⁺_max` are surjective when 
   every `y` with `θ (φ ^ s j y) = 0` for all `j`.
   `TauCeti.Perfectoid.BMaxPlus.dvd_of_forall_map_iterate_frobenius_eq_zero` is the same statement
   for any ring homomorphism from `B⁺_max` whose restriction to `W(R♭)` has the kernel of `θ`.
-* `TauCeti.Perfectoid.BMaxPlus.exists_ringHom_algebraMap_eq_fontaineTheta`: if `ξ` generates the
-  kernel of Fontaine's map and `p, ξ` is weakly regular, Fontaine's map extends to
-  `B⁺_max → R[1/p]`, even if `R` has `p`-torsion.
 
 ## Provenance
 
@@ -100,10 +97,15 @@ theorem ker_theta {ξ : WittVector p (PreTilt R p)}
     RingHom.ker (theta p hp) =
       Ideal.span {algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p R) ξ} := by
   let ξ' : RingHom.ker (fontaineTheta R p) := ⟨ξ, hξ ▸ Ideal.mem_span_singleton_self ξ⟩
-  rw [theta_def, Localization.ker_awayNatCastMap, AMax.ker_theta p hp (ξ := ξ') hξ, Ideal.map_span,
-    Set.image_singleton, IsScalarTower.algebraMap_apply _ (AMax p R) (BMaxPlus p R) ξ,
-    ← Completion.natCast_mul_divP p _ ξ', map_mul, map_natCast,
-    Ideal.span_singleton_mul_left_unit (isUnit_natCast p R)]
+  -- `ξ = p (ξ / p)`, and `p` is a unit of `B⁺_max`
+  have hξp : algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p R) ξ =
+      p * algebraMap (AMax p R) (BMaxPlus p R)
+        (Completion.divP p (RingHom.ker (fontaineTheta R p)) ξ') := by
+    rw [IsScalarTower.algebraMap_apply _ (AMax p R) (BMaxPlus p R) ξ,
+      ← Completion.natCast_mul_divP p _ ξ', map_mul, map_natCast]
+  rw [hξp, Ideal.span_singleton_mul_left_unit (isUnit_natCast p R), theta_def,
+    Localization.ker_awayNatCastMap, AMax.ker_theta p hp (ξ := ξ') hξ, Ideal.map_span,
+    Set.image_singleton]
 
 /-- Let `ξ` generate the kernel of Fontaine's map on `W(R♭)`, with `p, ξ` weakly regular. An element
 of `B⁺_max` whose image under `θ` is a nonzerodivisor of `R[1/p]` is a nonzerodivisor of `B⁺_max`.
@@ -130,24 +132,6 @@ theorem mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors {ξ : WittVector p (Pre
     rw [pow_succ']
     exact mul_dvd_mul_left _ (ih y₁ (mem_nonZeroDivisors_iff_left.mp hreg₀ _
       (by rw [← mul_assoc]; exact hy)))
-
-omit hp in
-/-- Let `ξ` generate the kernel of Fontaine's map on `W(R♭)`, with `p, ξ` weakly regular. Then
-Fontaine's map extends to a ring homomorphism `B⁺_max → R[1/p]`. If `p` is a nonzerodivisor of `R`,
-the map `θ` on `B⁺_max` is such an extension. -/
-theorem exists_ringHom_algebraMap_eq_fontaineTheta {ξ : WittVector p (PreTilt R p)}
-    (hξ : RingHom.ker (fontaineTheta R p) = Ideal.span {ξ})
-    (hreg : RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt R p))
-      [(p : WittVector p (PreTilt R p)), ξ]) :
-    ∃ g : BMaxPlus p R →+* Localization.Away (p : R),
-      ∀ w, g (algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p R) w) =
-        algebraMap R (Localization.Away (p : R)) (fontaineTheta R p w) := by
-  have hξ0 : fontaineTheta R p ξ = 0 := RingHom.mem_ker.mp (hξ ▸ Ideal.mem_span_singleton_self ξ)
-  refine ⟨Localization.awayNatCastMap p (Completion.liftOfSpanSingleton
-    (ξ := ⟨ξ, hξ ▸ Ideal.mem_span_singleton_self ξ⟩) hξ hreg (fontaineTheta R p) 0
-      (by simp [hξ0])), fun w ↦ ?_⟩
-  rw [IsScalarTower.algebraMap_apply _ (AMax p R) (BMaxPlus p R),
-    Localization.awayNatCastMap_algebraMap, Completion.liftOfSpanSingleton_algebraMap]
 
 omit hp in
 /-- Let `ε : R♭` be such that `ξ = xi p ε` generates the kernel of Fontaine's map on `W(R♭)`, and

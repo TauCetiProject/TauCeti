@@ -102,10 +102,12 @@ theorem smul_rationalTateLogarithm_eq_cyclotomicCharacter_smul [IsDomain R] {G :
     g • rationalTateLogarithm p R x =
       (cyclotomicCharacter R p (MulSemiringAction.toRingEquiv G R g)).val •
         rationalTateLogarithm p R x := by
+  -- `g` acts on the Tate module by the cyclotomic character
+  have hg := RingEquiv.tateModuleMapLinearMap_eq_smul (p := p) (MulSemiringAction.toRingEquiv G R g)
   rw [smul_rationalTateLogarithm, MulSemiringAction.toRingHom_eq_toRingEquiv,
-    RingHom.toMonoidHom_eq_coe, RingEquiv.tateModuleMapLinearMap_eq_smul,
-    LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply, LinearMap.id_apply,
-    LinearMap.map_smul_of_tower]
+    RingHom.toMonoidHom_eq_coe, hg]
+  simp only [LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply,
+    LinearMap.id_apply, LinearMap.map_smul_of_tower]
 
 /-- The logarithm of an element of the Tate module belongs to the period line. -/
 @[simp]

@@ -53,8 +53,8 @@ theorem algebraMap_mem_span_pow_iff {r : R} :
   exact Ideal.Quotient.eq_zero_iff_mem.mpr hk
 
 /-- Let `(a, b)` be a weakly regular pair on an `a`-adically complete ring `R`. An element `u` of
-`R[1/a] ⧸ (b ^ n)` is zero if some multiple `a ^ m u` is divisible by every power of `a` in the image
-of `R`. -/
+`R[1/a] ⧸ (b ^ n)` is zero if some multiple `a ^ m u` is divisible by every power of `a` in the
+image of `R`. -/
 theorem eq_zero_of_forall_exists_pow_mul_eq [IsAdicComplete (span {a}) R] {K : Ideal L}
     (hK : K = span {algebraMap R L b ^ n}) {m : ℕ} {u : L ⧸ K}
     (hu : ∀ k : ℕ, ∃ r : R, Ideal.Quotient.mk K (algebraMap R L a) ^ m * u =

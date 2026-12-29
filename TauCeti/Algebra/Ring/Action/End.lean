@@ -34,7 +34,8 @@ like the elements.
   on ring endomorphisms; `TauCeti.MulSemiringAction.map_transport_of_map_smul` is the naturality.
 * `RingHom.powProdHom`: a ring endomorphism commuting with the action of `M` gives
   an action of `ℕ × M`, in which `(n, g)` acts by `f ^ n ∘ g`.
-* `TauCeti.MulSemiringAction.mapAlgEnd`: the same with values in algebra endomorphisms, when the transported action fixes the target scalars.
+* `TauCeti.MulSemiringAction.mapAlgEnd`: the same with values in algebra endomorphisms, when the
+  transported action fixes the target scalars.
 * `TauCeti.MulSemiringAction.mem_ker_toRingAut_iff`: membership in the kernel is acting trivially
   on every element.
 * `TauCeti.MulSemiringAction.ker_toRingAut_eq_bot`: a faithful action is a faithful
