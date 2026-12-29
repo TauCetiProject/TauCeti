@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
-
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
-
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -110,11 +108,13 @@ noncomputable def constantModuleCorepresentableBy (hT : IsTerminal T) :
       forget (ModuleCat.{w} R)).CorepresentableBy
         ((constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R)) where
   homEquiv := ((constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _).trans
-    (ModuleCat.homEquiv.trans (LinearMap.ringLmapEquivSelf R ℕ _).toEquiv)
+    (ModuleCat.homSelfLinearEquiv ℕ _).toEquiv
   homEquiv_comp g h := by
-    rw [Equiv.trans_apply, Adjunction.homEquiv_naturality_right]
-    -- Both sides evaluate the same composite of linear maps at one.
-    rfl
+    rw [Equiv.trans_apply, Adjunction.homEquiv_naturality_right, Equiv.trans_apply]
+    let q := (constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ h
+    let k := ((sheafSections J (ModuleCat.{w} R)).obj (Opposite.op T)).map g
+    exact (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) (q ≫ k)).trans
+      (congrArg k.hom (ModuleCat.homSelfLinearEquiv_apply (S := ℕ) q)).symm
 
 /-- A morphism from the constant regular module gives the image of one under its adjoint. -/
 -- No simp attribute: the simplifier normalizes the codomain of the equivalence first.
@@ -122,7 +122,7 @@ lemma constantModuleCorepresentableBy_homEquiv (hT : IsTerminal T) {F : Sheaf J 
     (f : (constantSheaf J (ModuleCat.{w} R)).obj (ModuleCat.of R R) ⟶ F) :
     (hT.constantModuleCorepresentableBy J R).homEquiv f =
       ((constantSheafAdj J (ModuleCat.{w} R) hT).homEquiv _ _ f).hom (1 : R) :=
-  (rfl)
+  ModuleCat.homSelfLinearEquiv_apply (S := ℕ) _
 
 end
 
