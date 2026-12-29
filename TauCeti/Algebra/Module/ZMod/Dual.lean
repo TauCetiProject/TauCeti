@@ -14,6 +14,7 @@ import TauCeti.Algebra.Group.Torsion
 import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Algebra.Module.ZMod.Extend
 import TauCeti.Algebra.Module.ZMod.Injective
+import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
@@ -86,8 +87,7 @@ theorem exists_addMonoidHom_apply_eq_of_nsmul_eq_zero {p : ℕ} [Fact p.Prime] {
   obtain ⟨f, hf⟩ := by
     have : Module.Projective (ZMod p) V := Module.Projective.of_free
     exact Module.Projective.exists_dual_eq_one (ZMod p) hv
-  exact ⟨(ZMod.lift p ⟨zmultiplesHom W w, by simpa using hw⟩).comp f.toAddMonoidHom, by
-    simpa [hf] using ZMod.lift_coe p ⟨zmultiplesHom W w, by simpa using hw⟩ 1⟩
+  exact ⟨(ZMod.liftOfNsmulEqZero w hw).comp f.toAddMonoidHom, by simp [hf]⟩
 
 /-- An additive commutative group killed by `n ≠ 0` has as many additive homomorphisms to
 `ZMod n` as elements. For infinite `M` both counts are `0`. -/

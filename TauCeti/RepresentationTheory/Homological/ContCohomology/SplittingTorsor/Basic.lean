@@ -34,8 +34,9 @@ for the discrete topology on `Hom(C, A)`, although it always is for the pointwis
 `g ↦ γ(g)(c)` is continuous. For finitely generated `C` the two topologies agree
 (`TauCeti.PointwiseHom.internalHomHomeomorph`).
 
-The connecting map `δ⁰ : H⁰(G, C) → H¹(G, A)` of the sequence is the `(1,0)` cup product with
-the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A`.
+The connecting maps `δ⁰ : H⁰(G, C) → H¹(G, A)` and `δ¹ : H¹(G, C) → H²(G, A)` of the sequence
+are the `(1, 0)` and `(1, 1)` cup products with the splitting class, formed with the evaluation
+pairing `Hom_pt(C, A) × C → A`.
 
 ## Main definitions
 
@@ -63,6 +64,8 @@ the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A
   exactly when there is an equivariant additive section.
 * `δ⁰ c = [γ] ⌣ c`:
   `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta0_eq_explicitCup10_explicitSplittingClass`
+* `δ¹ x = [γ] ⌣ x`:
+  `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitCup11_explicitSplittingClass`
 
 ## References
 
@@ -390,6 +393,42 @@ theorem explicitDiscreteSplittingClass_eq_zero_iff [AddMonoid.FG C] [Nonempty S.
     S.explicitSplittingClass_eq_zero_iff]
 
 end Topology
+
+/-- **The connecting map `δ¹` at the cochain level** for an additive section `s` and a continuous
+`1`-cocycle `f`: on inhomogeneous representatives, `S.incl (evalPairing (γ(g)) (g • f(h)))` equals
+`g • s(f(h)) - s(f(gh)) + s(f(g))`. -/
+theorem incl_evalPairing_splittingCocycle_apply [TopologicalSpace G]
+    (s : S.AddSection) (f : Z1 G C) (g h : G) :
+    S.incl (PointwiseHom.evalPairing (S.splittingCocycle s g) (g • (f : G → C) h)) =
+      g • s ((f : G → C) h) - s ((f : G → C) (g * h)) + s ((f : G → C) g) := by
+  rw [PointwiseHom.evalPairing_apply, S.incl_splittingCocycle_apply, inv_smul_smul,
+    (mem_Z1_iff.1 f.property).2 g h, map_add]
+  abel
+
+/-- **The explicit connecting map `δ¹` is the cup product with the splitting class**: for a short
+exact sequence `0 → A → B → C → 0` of discrete `G`-modules that splits additively,
+`δ¹ x = [γ] ⌣ x`, the `(1, 1)` cup product formed with the evaluation pairing
+`Hom_pt(C, A) × C → A`. On representatives, `δ¹ [f]` is the class of `(g, h) ↦ γ(g)(g • f(h))`. -/
+theorem explicitDelta1_eq_explicitCup11_explicitSplittingClass
+    [TopologicalSpace G] [IsTopologicalGroup G]
+    [ContinuousSMul G A] [ContinuousSMul G B] [ContinuousSMul G C]
+    [Nonempty S.AddSection] (x : H1 G C) :
+    S.explicitDelta1 x =
+      explicitCup11 G (PointwiseHom G C A) C A PointwiseHom.evalPairing
+        PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
+        S.explicitSplittingClass x := by
+  obtain ⟨s⟩ := ‹Nonempty S.AddSection›
+  induction x using QuotientAddGroup.induction_on with
+  | _ f =>
+    rw [S.explicitSplittingClass_eq s]
+    have hcont : Continuous (fun g : G ↦ s ((f : G → C) g)) :=
+      (continuous_of_discreteTopology (f := s)).comp (mem_Z1_iff.1 f.property).1
+    have hlift : ∀ g : G, S.proj (s ((f : G → C) g)) = (f : G → C) g := fun g ↦ s.proj_apply _
+    exact (S.explicitDelta1_apply f hcont hlift
+        (S.incl_evalPairing_splittingCocycle_apply s f)).trans
+      (explicitCup11_mk G (PointwiseHom G C A) C A PointwiseHom.evalPairing
+        PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
+        ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ f).symm
 
 end Conjugation
 

@@ -32,8 +32,6 @@ be surjective
 
 ## Main statements
 
-* `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitCup11_explicitSplittingClass`:
-  `δ¹ x = [γ] ⌣ x` on inhomogeneous cochains.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_eq_explicitDualityPairing11_explicitDiscreteSplittingClass`:
   the same formula through `explicitDualityPairing11` when `C` is finite.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_surjective_of_surjective_dualityMap1`:
@@ -63,41 +61,6 @@ variable {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   {C : Type uC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
   [ContinuousSMul G C]
   (S : DiscreteShortExact G A B C)
-
-omit [IsTopologicalGroup G] [ContinuousSMul G A] [ContinuousSMul G B] [ContinuousSMul G C] in
-/-- **The connecting map `δ¹` at the cochain level** for an additive section `s` and a continuous
-`1`-cocycle `f`: on inhomogeneous representatives, `S.incl (evalPairing (γ(g)) (g • f(h)))` equals
-`g • s(f(h)) - s(f(gh)) + s(f(g))`. -/
-theorem incl_evalPairing_splittingCocycle_apply
-    (s : S.AddSection) (f : Z1 G C) (g h : G) :
-    S.incl (PointwiseHom.evalPairing (S.splittingCocycle s g) (g • (f : G → C) h)) =
-      g • s ((f : G → C) h) - s ((f : G → C) (g * h)) + s ((f : G → C) g) := by
-  rw [PointwiseHom.evalPairing_apply, S.incl_splittingCocycle_apply, inv_smul_smul,
-    (mem_Z1_iff.1 f.property).2 g h, map_add]
-  abel
-
-/-- **The explicit connecting map `δ¹` is the cup product with the splitting class**: for a short
-exact sequence `0 → A → B → C → 0` of discrete `G`-modules that splits additively,
-`δ¹ x = [γ] ⌣ x`, the `(1, 1)` cup product formed with the evaluation pairing
-`Hom_pt(C, A) × C → A`. On representatives, `δ¹ [f]` is the class of `(g, h) ↦ γ(g)(g • f(h))`. -/
-theorem explicitDelta1_eq_explicitCup11_explicitSplittingClass [Nonempty S.AddSection]
-    (x : H1 G C) :
-    S.explicitDelta1 x =
-      explicitCup11 G (PointwiseHom G C A) C A PointwiseHom.evalPairing
-        PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
-        S.explicitSplittingClass x := by
-  obtain ⟨s⟩ := ‹Nonempty S.AddSection›
-  induction x using QuotientAddGroup.induction_on with
-  | _ f =>
-    rw [S.explicitSplittingClass_eq s]
-    have hcont : Continuous (fun g : G ↦ s ((f : G → C) g)) :=
-      (continuous_of_discreteTopology (f := s)).comp (mem_Z1_iff.1 f.property).1
-    have hlift : ∀ g : G, S.proj (s ((f : G → C) g)) = (f : G → C) g := fun g ↦ s.proj_apply _
-    exact (S.explicitDelta1_apply f hcont hlift
-        (S.incl_evalPairing_splittingCocycle_apply s f)).trans
-      (explicitCup11_mk G (PointwiseHom G C A) C A PointwiseHom.evalPairing
-        PointwiseHom.continuous_evalPairing PointwiseHom.evalPairing_equivariant
-        ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ f).symm
 
 /-- **The explicit connecting map `δ¹` through `explicitDualityPairing11`**, for finite `C`:
 `δ¹ x = ⟨[γ], x⟩`. -/

@@ -68,7 +68,7 @@ open UpperUnitriangularGroup ClassFieldTheory
 attribute [local instance] trivialZModAction
 
 private theorem exists_twoBoundary_lift_of_kummer_duality {K : Type} [Field K] {p n r s : ℕ}
-    [Fact p.Prime] (hrs : r + s + 1 = n) (hpU : IsUnit (p : K))
+    [Fact p.Prime] (hrs : r + s + 1 = n)
     {ζ : K} (hζ : IsPrimitiveRoot ζ p)
     (ρ : AbsoluteGaloisGroup K →* upperUnitriangularGroup (Fin (n + 1)) (ZMod p) ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p)))
@@ -88,14 +88,11 @@ private theorem exists_twoBoundary_lift_of_kummer_duality {K : Type} [Field K] {
               Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))) = ρ g := by
   let _ : ContinuousSMul (AbsoluteGaloisGroup K) (ZMod p) := ⟨continuous_snd⟩
   let _ := continuousSMul_twoBoundaryQuotientModule (by omega : r + s < n) ρ hρ
-  let e : ZMod p ≃+ KummerCoeff K p := (kummerCoeffAddEquivZMod hpU).symm
-  let f : ZMod p →+[AbsoluteGaloisGroup K] KummerCoeff K p :=
-    { toFun := e
-      map_zero' := e.map_zero
-      map_add' := e.map_add
-      map_smul' := fun g t ↦ (smul_kummerCoeff_eq_self hζ g (e t)).symm }
+  obtain ⟨u, rfl⟩ := hζ.isUnit (NeZero.ne p)
+  have hζu : IsPrimitiveRoot u p := IsPrimitiveRoot.coe_units_iff.1 hζ
   exact exists_twoBoundary_lift_of_surjective_dualityMap1 hrs (fun _ _ ↦ rfl) ρ hρ
-    ((dualityMap1_surjective_iff_of_bijective (f := f) e.bijective).2 hdual)
+    ((dualityMap1_surjective_iff_of_bijective (f := hζu.zmodToKummerCoeff (fun _ _ ↦ rfl))
+      (hζu.zmodToKummerCoeff_bijective (fun _ _ ↦ rfl))).2 hdual)
 
 /-- **Direct local lifting in characteristic `p` or without primitive `p`th roots of unity.**
 For a nonarchimedean local field `K`, if `p = 0` in `K` or `K` contains no primitive `p`th root of
@@ -148,7 +145,7 @@ theorem refinedLocalLifting_nonarchimedean (K : Type) [Field K] [ValuativeRel K]
       have hpU : IsUnit (p : K) := isUnit_iff_ne_zero.2 hp0
       have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
       have : NeZero (p : K) := ⟨hp0⟩
-      exact exists_twoBoundary_lift_of_kummer_duality hrs hpU hζ ρ hρ <| by
+      exact exists_twoBoundary_lift_of_kummer_duality hrs hζ ρ hρ <| by
         let _ : ContinuousSMul (AbsoluteGaloisGroup K) (ZMod p) := ⟨continuous_snd⟩
         let hrs' : r + s < n := by omega
         let _ := continuousSMul_twoBoundaryQuotientModule hrs' ρ hρ
@@ -175,9 +172,8 @@ theorem refinedLocalLifting_real (p : ℕ) [Fact p.Prime] {n r s : ℕ} (hrs : r
   have hρ : IsOpen (ρ.ker : Set (AbsoluteGaloisGroup ℝ)) := isOpen_discrete _
   by_cases hp2 : p = 2
   · subst hp2
-    have hpU : IsUnit ((2 : ℕ) : ℝ) := by norm_num
     have hζ : IsPrimitiveRoot (-1 : ℝ) 2 := IsPrimitiveRoot.neg_one (p := 0) (by norm_num)
-    exact exists_twoBoundary_lift_of_kummer_duality hrs hpU hζ ρ hρ <| by
+    exact exists_twoBoundary_lift_of_kummer_duality hrs hζ ρ hρ <| by
       let _ : ContinuousSMul (AbsoluteGaloisGroup ℝ) (ZMod 2) := ⟨continuous_snd⟩
       let hrs' : r + s < n := by omega
       let _ := continuousSMul_twoBoundaryQuotientModule hrs' ρ hρ

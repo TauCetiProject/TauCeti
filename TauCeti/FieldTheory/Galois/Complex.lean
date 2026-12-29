@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import TauCeti.FieldTheory.Galois.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Congr
 
 import Mathlib.Analysis.Complex.Polynomial.Basic

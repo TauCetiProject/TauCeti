@@ -212,7 +212,7 @@ theorem TwoBoundaryQuotientModule.ofQuotient_inv
 
 /-- Additive equivalence from the additive view of the two-boundary subgroup `P_(r,s)` to
 `TwoBoundaryModule hrs β`. -/
-@[expose] noncomputable def twoBoundaryModuleAddEquiv :
+noncomputable def twoBoundaryModuleAddEquiv :
     Additive (twoBoundarySubgroup (R := R) n r s) ≃+ TwoBoundaryModule hrs β where
   toFun x := TwoBoundaryModule.ofSubgroup (Additive.toMul x)
   invFun x := Additive.ofMul x.toSubgroup
@@ -220,9 +220,17 @@ theorem TwoBoundaryQuotientModule.ofQuotient_inv
   right_inv _ := rfl
   map_add' _ _ := rfl
 
+@[simp]
+theorem twoBoundaryModuleAddEquiv_apply (x : Additive (twoBoundarySubgroup (R := R) n r s)) :
+    twoBoundaryModuleAddEquiv hrs β x = TwoBoundaryModule.ofSubgroup (Additive.toMul x) := (rfl)
+
+@[simp]
+theorem twoBoundaryModuleAddEquiv_symm_apply (x : TwoBoundaryModule hrs β) :
+    (twoBoundaryModuleAddEquiv hrs β).symm x = Additive.ofMul x.toSubgroup := (rfl)
+
 /-- Additive equivalence from `TwoBoundaryQuotientModule hrs β` to the additive view of the
 quotient `P_(r,s)/Z`. -/
-@[expose] noncomputable def twoBoundaryQuotientModuleAddEquiv :
+noncomputable def twoBoundaryQuotientModuleAddEquiv :
     TwoBoundaryQuotientModule hrs β ≃+
       Additive (twoBoundarySubgroup (R := R) n r s ⧸
         (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) where
@@ -231,6 +239,17 @@ quotient `P_(r,s)/Z`. -/
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' _ _ := rfl
+
+@[simp]
+theorem twoBoundaryQuotientModuleAddEquiv_apply (x : TwoBoundaryQuotientModule hrs β) :
+    twoBoundaryQuotientModuleAddEquiv hrs β x = Additive.ofMul x.toQuotient := (rfl)
+
+@[simp]
+theorem twoBoundaryQuotientModuleAddEquiv_symm_apply
+    (x : Additive (twoBoundarySubgroup (R := R) n r s ⧸
+      (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s))) :
+    (twoBoundaryQuotientModuleAddEquiv hrs β).symm x =
+      TwoBoundaryQuotientModule.ofQuotient (Additive.toMul x) := (rfl)
 
 instance [Finite R] : Finite (TwoBoundaryModule hrs β) :=
   Finite.of_equiv _ ((twoBoundaryEquiv (R := R) hrs).symm.toEquiv.trans
@@ -242,7 +261,7 @@ instance [Finite R] : Finite (TwoBoundaryQuotientModule hrs β) :=
       (Multiplicative.toAdd.trans (twoBoundaryQuotientModuleAddEquiv hrs β).symm.toEquiv))
 
 /-- `Γ` acts on `TwoBoundaryModule` by conjugation through `β`. -/
-noncomputable instance : DistribMulAction Γ (TwoBoundaryModule hrs β) :=
+@[no_expose] noncomputable instance : DistribMulAction Γ (TwoBoundaryModule hrs β) :=
   letI : MulDistribMulAction Γ (twoBoundarySubgroup (R := R) n r s) :=
     MulDistribMulAction.compHom _
       ((twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s)).comp β)
@@ -253,7 +272,7 @@ noncomputable instance : DistribMulAction Γ (TwoBoundaryModule hrs β) :=
 theorem TwoBoundaryModule.toSubgroup_smul (g : Γ) (x : TwoBoundaryModule hrs β) :
     (g • x).toSubgroup =
       twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s) (β g) x.toSubgroup :=
-  rfl
+  (rfl)
 
 /-- Conjugation by any lift `u` of `β g` computes the `Γ`-action on `TwoBoundaryModule`. -/
 theorem coe_smul_twoBoundaryModule_of_mk (g : Γ) (x : TwoBoundaryModule hrs β)
@@ -265,7 +284,7 @@ theorem coe_smul_twoBoundaryModule_of_mk (g : Γ) (x : TwoBoundaryModule hrs β)
   rw [TwoBoundaryModule.toSubgroup_smul, ← hu, twoBoundaryConjHom_mk, MulAut.conjNormal_apply]
 
 /-- `Γ` acts on `TwoBoundaryQuotientModule` by the induced conjugation action through `β`. -/
-noncomputable instance : DistribMulAction Γ (TwoBoundaryQuotientModule hrs β) :=
+@[no_expose] noncomputable instance : DistribMulAction Γ (TwoBoundaryQuotientModule hrs β) :=
   letI : MulDistribMulAction Γ (twoBoundarySubgroup (R := R) n r s ⧸
       (superdiagonalSubgroup (n := n + 1) n).subgroupOf (twoBoundarySubgroup n r s)) :=
     MulDistribMulAction.compHom _
@@ -277,7 +296,7 @@ noncomputable instance : DistribMulAction Γ (TwoBoundaryQuotientModule hrs β) 
 theorem TwoBoundaryQuotientModule.toQuotient_smul (g : Γ) (x : TwoBoundaryQuotientModule hrs β) :
     (g • x).toQuotient =
       twoBoundaryQuotientConjHom (R := R) (n := n) (r := r) (s := s) (β g) x.toQuotient :=
-  rfl
+  (rfl)
 
 /-- The action on `TwoBoundaryQuotientModule` is computed on representatives in
 `TwoBoundaryModule`. -/
@@ -353,21 +372,21 @@ private noncomputable def twoBoundaryProjHom :
       (twoBoundarySubgroup (R := R) n r s))).toAdditive).comp
     (twoBoundaryModuleAddEquiv hrs β).symm.toAddMonoidHom
 
--- Unfolds the additive-wrapper and `toAdditive` compositions defining `twoBoundaryInclHom`.
 omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 private theorem twoBoundaryInclHom_apply_val (t : R) :
     (twoBoundaryInclHom hrs β t).toSubgroup.val =
       have : NeZero n := ⟨by omega⟩
       cornerHom (Multiplicative.ofAdd t) := by
-  unfold twoBoundaryInclHom twoBoundaryModuleAddEquiv
-  rfl
+  simp only [twoBoundaryInclHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    twoBoundaryModuleAddEquiv_apply, MonoidHom.coe_toAdditiveRight, Function.comp_apply,
+    toMul_ofMul, MonoidHom.codRestrict_apply]
 
--- Unfolds the additive-wrapper and `toAdditive` compositions defining `twoBoundaryProjHom`.
 omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 private theorem twoBoundaryProjHom_apply_toQuotient (x : TwoBoundaryModule hrs β) :
     (twoBoundaryProjHom hrs β x).toQuotient = QuotientGroup.mk x.toSubgroup := by
-  unfold twoBoundaryProjHom twoBoundaryModuleAddEquiv twoBoundaryQuotientModuleAddEquiv
-  rfl
+  simp only [twoBoundaryProjHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    twoBoundaryModuleAddEquiv_symm_apply, twoBoundaryQuotientModuleAddEquiv_symm_apply,
+    MonoidHom.coe_toAdditive, Function.comp_apply, toMul_ofMul, QuotientGroup.mk'_apply]
 
 omit [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R] in
 private theorem twoBoundaryShortExact_exact (x : TwoBoundaryModule hrs β) :
@@ -455,9 +474,9 @@ private theorem twoBoundaryAddSectionHom_toSubgroup (q : TwoBoundaryQuotientModu
       (twoBoundaryEquiv hrs).symm (Multiplicative.ofAdd (0,
         (twoBoundaryQuotientEquiv (R := R) (n := n) (r := r) (s := s)
           (by omega) (by omega) q.toQuotient).toAdd)) := by
-  -- `twoBoundaryModuleAddEquiv` and `twoBoundaryQuotientModuleAddEquiv` are definitional
-  -- additive wrappers around `ofSubgroup`/`toSubgroup` and `ofQuotient`/`toQuotient`.
-  unfold twoBoundaryAddSectionHom twoBoundaryModuleAddEquiv twoBoundaryQuotientModuleAddEquiv
+  simp only [twoBoundaryAddSectionHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    twoBoundaryModuleAddEquiv_apply, twoBoundaryQuotientModuleAddEquiv_apply,
+    AddMonoidHom.inr_apply]
   rfl
 
 /-- The canonical additive section of `twoBoundaryShortExact`, given by setting the corner entry
@@ -765,7 +784,7 @@ private theorem exists_retraction_of_equivariantSection {Γ : Type*} [Monoid Γ]
         exact ht.symm))
     have ht_ret : ret (S.incl t.toAdd) = t.toAdd :=
       S.incl_injective (by rw [hincl, S.proj_incl, map_zero, sub_zero])
-    calc (f Q).toAdd = t.toAdd := by rw [← ht_ret]; simp [f, hQeq, twoBoundaryModuleAddEquiv]
+    calc (f Q).toAdd = t.toAdd := by rw [← ht_ret]; simp [f, hQeq]
       _ = _ := by rw [← ht, cornerHom_apply, coe_transvection_apply_same]
   · refine Multiplicative.toAdd.injective <| S.incl_injective ?_
     let b := TwoBoundaryModule.ofSubgroup (hrs := hrs') (β := β) ⟨Q, hQ⟩

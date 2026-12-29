@@ -16,7 +16,7 @@ compatible topology making it a nonarchimedean local field (a complete discretel
 finite residue field), or if it is isomorphic to `ℝ` or to `ℂ`.
 
 Every finite extension of a local field is again a local field
-(`TauCeti.IsLocalField.finiteExtension`): in the nonarchimedean case by
+(`TauCeti.finiteExtension_isLocalField`): in the nonarchimedean case by
 `TauCeti.finiteExtension_isNonarchimedeanLocalField`, over `ℝ` because every finite extension is
 isomorphic to `ℝ` or `ℂ`, and over `ℂ` because `ℂ` is algebraically closed. For the archimedean
 cases, the absolute Galois group has order two (`K ≃+* ℝ`) or is trivial (`K ≃+* ℂ`).
@@ -32,7 +32,7 @@ cases, the absolute Galois group has order two (`K ≃+* ℝ`) or is trivial (`K
 * `TauCeti.IsLocalField.of_isNonarchimedeanLocalField`, `TauCeti.IsLocalField.real`,
   `TauCeti.IsLocalField.complex`, `RingEquiv.isLocalField_of_real`,
   `RingEquiv.isLocalField_of_complex`: constructors for local fields.
-* `TauCeti.IsLocalField.finiteExtension`: a finite extension of a local field is a local field.
+* `TauCeti.finiteExtension_isLocalField`: a finite extension of a local field is a local field.
 
 ## References
 
@@ -91,12 +91,14 @@ theorem real : IsLocalField ℝ :=
 theorem complex : IsLocalField ℂ :=
   (RingEquiv.refl ℂ).isLocalField_of_complex
 
+end IsLocalField
+
 /-- **A finite extension of a local field is a local field.** In the nonarchimedean case this is
 `TauCeti.finiteExtension_isNonarchimedeanLocalField`; a finite extension of a field isomorphic to
 `ℝ` is isomorphic to `ℝ` or `ℂ`, and a finite extension of a field isomorphic to `ℂ` is
 isomorphic to `ℂ`. -/
-theorem finiteExtension {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
-    (hK : IsLocalField K) : IsLocalField L := by
+theorem finiteExtension_isLocalField {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [FiniteDimensional K L] (hK : IsLocalField K) : IsLocalField L := by
   rw [isLocalField_iff]
   rcases (isLocalField_iff K).1 hK with ⟨hval, htop, hloc⟩ | ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩
   · let := hval
@@ -116,7 +118,5 @@ theorem finiteExtension {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteD
         (by ext; simp [RingHom.algebraMap_toAlgebra])
     exact Or.inr (Or.inr ⟨(RingEquiv.ofBijective (algebraMap ℂ L)
       (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := ℂ) (K := L))).symm⟩)
-
-end IsLocalField
 
 end TauCeti

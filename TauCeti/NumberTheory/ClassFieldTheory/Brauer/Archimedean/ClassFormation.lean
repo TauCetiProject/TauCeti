@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Formation
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.InfinitePlace
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.TrivialLayer
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Congr
 
 import TauCeti.FieldTheory.RealClosure.ArtinSchreier
 

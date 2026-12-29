@@ -758,14 +758,9 @@ theorem map_twoBoundarySubgroup_le_ker_twoBoundaryConjHom (hrs : r + s < n) :
     (twoBoundarySubgroup (R := R) n r s).map
         (QuotientGroup.mk' (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))) ≤
       (twoBoundaryConjHom (R := R) (n := n) (r := r) (s := s)).ker := by
-  have hcomm := isMulCommutative_twoBoundarySubgroup (R := R) hrs
-  rintro _ ⟨u, hu, rfl⟩
-  rw [MonoidHom.mem_ker, QuotientGroup.mk'_apply, twoBoundaryConjHom_mk]
-  refine MulEquiv.ext fun ⟨v, hv⟩ ↦ Subtype.ext ?_
-  have hmul : (u : upperUnitriangularGroup (Fin (n + 1)) R) * v = v * u :=
-    congrArg Subtype.val
-      (hcomm.is_comm.comm (⟨u, hu⟩ : twoBoundarySubgroup (R := R) n r s) ⟨v, hv⟩)
-  exact mul_inv_eq_iff_eq_mul.2 hmul
+  rw [twoBoundaryConjHom, QuotientGroup.ker_lift, MulAut.ker_conjNormal]
+  exact Subgroup.map_mono
+    (Subgroup.le_centralizer_iff_isMulCommutative.2 (isMulCommutative_twoBoundarySubgroup hrs))
 
 /-- Conjugation by any element of `Uₙ₊₁(R)/Z` preserves the corner subgroup inside `P_(r,s)`. -/
 theorem twoBoundaryConjHom_map_corner
