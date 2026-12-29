@@ -74,12 +74,9 @@ disjoint from `e`. -/
 private theorem eventually_injective_sumElim_vadd {ι κ : Type*} [Finite ι] [Finite κ]
     {e : ι → TriEdge} {f : κ → TriEdge} (he : Function.Injective e) (hf : Function.Injective f) :
     ∀ᶠ d : ℤ × ℤ in cofinite, Function.Injective (Sum.elim e fun j => d +ᵥ f j) := by
-  have h : ∀ p : ι × κ, ∀ᶠ d : ℤ × ℤ in cofinite, e p.1 ≠ d +ᵥ f p.2 := fun p => by
-    refine eventually_cofinite.2
-      ((finite_singleton ((e p.1).v - (f p.2).v)).subset fun d hd => ?_)
-    have hd' : e p.1 = d +ᵥ f p.2 := by
-      simpa only [mem_ofPred_eq, ne_eq, not_not] using hd
-    rw [mem_singleton_iff, hd', TriEdge.vadd_v, add_sub_cancel_right]
+  have h : ∀ p : ι × κ, ∀ᶠ d : ℤ × ℤ in cofinite, e p.1 ≠ d +ᵥ f p.2 := fun p =>
+    (eventually_cofinite_ne ((e p.1).v - (f p.2).v)).mono fun d hd h =>
+      hd (by rw [h, TriEdge.vadd_v, add_sub_cancel_right])
   filter_upwards [eventually_all.2 h] with d hd
   exact he.sumElim ((AddAction.injective d).comp hf) fun i j => hd (i, j)
 

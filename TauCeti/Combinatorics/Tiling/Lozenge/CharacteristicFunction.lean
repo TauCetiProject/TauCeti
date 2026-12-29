@@ -339,9 +339,10 @@ theorem swap (h : IsLiquidWeights w₁ w₂ w₃) : IsLiquidWeights w₂ w₁ w�
 /-- Positive multiples of liquid weights are liquid. -/
 theorem const_mul (h : IsLiquidWeights w₁ w₂ w₃) {c : ℝ} (hc : 0 < c) :
     IsLiquidWeights (c * w₁) (c * w₂) (c * w₃) := by
+  obtain ⟨h₁, h₂, h₃⟩ := isLiquidWeights_iff.1 h
   simp only [isLiquidWeights_iff, ← mul_add]
-  exact ⟨mul_lt_mul_of_pos_left h.1 hc, mul_lt_mul_of_pos_left h.2.1 hc,
-    mul_lt_mul_of_pos_left h.2.2 hc⟩
+  exact ⟨mul_lt_mul_of_pos_left h₁ hc, mul_lt_mul_of_pos_left h₂ hc,
+    mul_lt_mul_of_pos_left h₃ hc⟩
 
 /-- For liquid weights the quotient `(w₁² − w₂² − w₃²) / (2 w₂ w₃)` lies in `(−1, 1)`, so it is
 the cosine of the zero angle `θ₀` (`cos_lozengeZeroAngleFst`). -/
