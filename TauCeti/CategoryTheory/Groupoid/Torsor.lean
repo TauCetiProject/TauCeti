@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Torsor.Defs
-public import Mathlib.CategoryTheory.Endomorphism
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.CategoryTheory.Endomorphism.Precomp
 
 /-!
 # Morphisms in a groupoid form a torsor under the vertex group
@@ -26,8 +26,8 @@ under the second homotopy group.
 ## Main results
 
 * `CategoryTheory.End.torsorRight` gives the torsor on a nonempty hom type in a groupoid.
-* `CategoryTheory.End.precompMulActionHom` bundles precomposition in any category.
-* `CategoryTheory.End.precompSubgroupMulActionHom_orbitRelQuotientMap_bijective`
+* `Subgroup.precompMulActionHom` restricts equivariant precomposition to a subgroup.
+* `Subgroup.precompMulActionHom_orbitRelQuotientMap_bijective`
   identifies the orbits of morphisms into `Y` under a subgroup of `End Y` when the
   source changes along an arrow of a groupoid.
 
@@ -40,37 +40,6 @@ Proposition 23.3.3, for the motivating example of trivializations modulo a subgr
 public section
 
 namespace CategoryTheory.End
-
-section Category
-
-variable {C : Type*} [Category C] {W X Y Z : C}
-
-/-- Precomposition by `a : Z ⟶ X` as an `End Y`-equivariant map `f ↦ a ≫ f`
-from `X ⟶ Y` to `Z ⟶ Y`. -/
-def precompMulActionHom (Y : C) (a : Z ⟶ X) : (X ⟶ Y) →[End Y] (Z ⟶ Y) where
-  toFun f := a ≫ f
-  map_smul' r f := by simp only [id_eq, End.smul_right, Category.assoc]
-
-@[simp]
-theorem precompMulActionHom_apply (a : Z ⟶ X) (f : X ⟶ Y) :
-    precompMulActionHom Y a f = a ≫ f := (rfl)
-
-/-- Precomposition by the identity is the identity equivariant map. -/
-@[simp]
-theorem precompMulActionHom_id (Y : C) :
-    precompMulActionHom Y (𝟙 X) = MulActionHom.id (End Y) := by
-  ext f
-  simp only [precompMulActionHom_apply, MulActionHom.id_apply, Category.id_comp]
-
-/-- Precomposition reverses the order of composition. -/
-@[simp]
-theorem precompMulActionHom_comp (Y : C) (b : W ⟶ Z) (a : Z ⟶ X) :
-    precompMulActionHom Y (b ≫ a) =
-      (precompMulActionHom Y b).comp (precompMulActionHom Y a) := by
-  ext f
-  simp only [precompMulActionHom_apply, MulActionHom.comp_apply, Category.assoc]
-
-end Category
 
 variable {C : Type*} [Groupoid C] {X Y : C}
 
@@ -89,36 +58,56 @@ instance torsorRight [Nonempty (X ⟶ Y)] : Torsor (End Y) (X ⟶ Y) where
   sdiv_smul' f g := by simp [End.smul_right]
   smul_sdiv' r f := by ext; simp [End.smul_right]
 
-variable {Z : C}
+end CategoryTheory.End
+
+open CategoryTheory
+
+namespace Subgroup
+
+variable {C : Type*} [Groupoid C] {W X Y Z : C}
 
 /-- Precomposition `f ↦ a ≫ f` from `X ⟶ Y` to `Z ⟶ Y`, with the action restricted
 to a subgroup `K` of the vertex group at `Y`. -/
-def precompSubgroupMulActionHom (K : Subgroup (End Y)) (a : Z ⟶ X) :
+def precompMulActionHom (K : Subgroup (End Y)) (a : Z ⟶ X) :
     (X ⟶ Y) →[K] (Z ⟶ Y) where
-  toFun := precompMulActionHom Y a
-  map_smul' k f := (precompMulActionHom Y a).map_smul (k : End Y) f
+  toFun := End.precompMulActionHom Y a
+  map_smul' k f := (End.precompMulActionHom Y a).map_smul (k : End Y) f
 
+/-- The equivariant map sends a morphism to its composite with `a`. -/
 @[simp]
-theorem precompSubgroupMulActionHom_apply (K : Subgroup (End Y)) (a : Z ⟶ X) (f : X ⟶ Y) :
-    precompSubgroupMulActionHom K a f = a ≫ f := (rfl)
+theorem precompMulActionHom_apply (K : Subgroup (End Y)) (a : Z ⟶ X) (f : X ⟶ Y) :
+    precompMulActionHom K a f = a ≫ f :=
+  End.precompMulActionHom_apply a f
+
+/-- Precomposition by the identity is the identity equivariant map. -/
+@[simp]
+theorem precompMulActionHom_id (K : Subgroup (End Y)) :
+    precompMulActionHom K (𝟙 X) = MulActionHom.id K := by
+  ext f
+  simp only [precompMulActionHom_apply, MulActionHom.id_apply, Category.id_comp]
+
+/-- Precomposition reverses the order of composition. -/
+@[simp]
+theorem precompMulActionHom_comp (K : Subgroup (End Y)) (b : W ⟶ Z) (a : Z ⟶ X) :
+    precompMulActionHom K (b ≫ a) =
+      (precompMulActionHom K b).comp (precompMulActionHom K a) := by
+  ext f
+  simp only [precompMulActionHom_apply, MulActionHom.comp_apply, Category.assoc]
 
 /-- Precomposition by the inverse arrow inverts the map on morphisms. -/
-theorem precompSubgroupMulActionHom_bijective (K : Subgroup (End Y)) (a : Z ⟶ X) :
-    Function.Bijective (precompSubgroupMulActionHom K a) := by
-  refine Function.bijective_iff_has_inverse.mpr
-    ⟨precompSubgroupMulActionHom K (inv a), ?_, ?_⟩
-  · intro f
-    simp
-  · intro f
-    simp
+theorem precompMulActionHom_bijective (K : Subgroup (End Y)) (a : Z ⟶ X) :
+    Function.Bijective (precompMulActionHom K a) := by
+  rw [show ⇑(precompMulActionHom K a) = fun f ↦ a ≫ f from
+    funext (precompMulActionHom_apply K a)]
+  exact ((asIso a).symm.homFromEquiv (Z := Y)).bijective
 
 /-- An arrow `a : Z ⟶ X` in a groupoid identifies the `K`-orbits of morphisms
 `X ⟶ Y` with those of morphisms `Z ⟶ Y`, even when both hom types are empty. -/
-theorem precompSubgroupMulActionHom_orbitRelQuotientMap_bijective
+theorem precompMulActionHom_orbitRelQuotientMap_bijective
     (K : Subgroup (End Y)) (a : Z ⟶ X) :
-    Function.Bijective (precompSubgroupMulActionHom K a).orbitRelQuotientMap := by
-  have h := precompSubgroupMulActionHom_bijective K a
+    Function.Bijective (precompMulActionHom K a).orbitRelQuotientMap := by
+  have h := precompMulActionHom_bijective K a
   exact ⟨MulActionHom.orbitRelQuotientMap_injective _ h.1 (fun k ↦ ⟨k, rfl⟩),
     MulActionHom.orbitRelQuotientMap_surjective _ h.2⟩
 
-end CategoryTheory.End
+end Subgroup

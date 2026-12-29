@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.HilbertSchmidt
 public import TauCeti.Analysis.OperatorIdeal.Family.TraceClass.Trace
 import TauCeti.Analysis.Normed.Operator.Completion
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # Products of Hilbert–Schmidt operators
@@ -34,6 +35,9 @@ Hilbert–Schmidt pairing, and `Tr (T† T) = ‖T‖_HS²`.
   coefficients are absolutely summable.
 * `ContinuousLinearMap.nuclearENorm_comp_le`: `ν(S T) ≤ E_c(S)^(1/2) E_b(T)^(1/2)`, with no
   hypothesis on `S` or `T`.
+* `ContinuousLinearMap.kyFanGauge_comp_le_mul` and
+  `ContinuousLinearMap.kyFanGauge_comp_le_mul_of_forall_sum_le`: `a₀(S T) + ⋯ + aₖ₋₁(S T) ≤ s t`
+  when the Hilbert–Schmidt energies of `S` and `T` are at most `s²` and `t²`.
 * `TauCeti.OperatorIdealFamily.gauge_traceClass_comp_le`: the same bound for the trace-class and
   Hilbert–Schmidt gauges.
 * `TauCeti.OperatorIdealFamily.comp_mem_traceClass`: the composite of two Hilbert–Schmidt
@@ -127,6 +131,36 @@ theorem nuclearENorm_comp_le (S : F →L[𝕜] G) (T : E →L[𝕜] F) (b : Hilb
         nuclearENorm_le_tsum_of_hasSum (hasSum_rankOne_comp S T c h)
     _ = ∑' i, ‖adjoint T (c i)‖ₑ * ‖S (c i)‖ₑ := by simp [nuclearENorm_rankOne, mul_comm]
     _ ≤ _ := hbound
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- **Ky Fan gauges of a composite.** If `S : F → G` and `T : E → F` have Hilbert–Schmidt energies
+at most `s²` and `t²`, then `a₀(S T) + ⋯ + aₖ₋₁(S T) ≤ s t` for every `k`. -/
+theorem kyFanGauge_comp_le_mul (S : F →L[𝕜] G) (T : E →L[𝕜] F) (b : HilbertBasis ι 𝕜 E)
+    (c : HilbertBasis κ 𝕜 F) {s t : ℝ≥0} (hS : S.hilbertSchmidtEnergy c ≤ (s : ℝ≥0∞) ^ 2)
+    (hT : T.hilbertSchmidtEnergy b ≤ (t : ℝ≥0∞) ^ 2) (k : ℕ) :
+    (S ∘L T).kyFanGauge k ≤ s * t := by
+  refine ENNReal.coe_le_coe.mp ?_
+  calc ((S ∘L T).kyFanGauge k : ℝ≥0∞) ≤ (S ∘L T).nuclearENorm := kyFanGauge_le_nuclearENorm _ k
+    _ ≤ S.hilbertSchmidtEnergy c ^ (1 / 2 : ℝ) * T.hilbertSchmidtEnergy b ^ (1 / 2 : ℝ) :=
+        S.nuclearENorm_comp_le T b c
+    _ ≤ ((s : ℝ≥0∞) ^ 2) ^ (1 / 2 : ℝ) * ((t : ℝ≥0∞) ^ 2) ^ (1 / 2 : ℝ) := by gcongr
+    _ = ((s * t : ℝ≥0) : ℝ≥0∞) := by
+        rw [ENNReal.sq_rpow_one_half, ENNReal.sq_rpow_one_half, ENNReal.coe_mul]
+
+omit [CompleteSpace E] in
+/-- **Ky Fan gauges of a composite, from partial sums.** Let `u` and `v` be Hilbert bases of the
+source of `T` and of the target of `S`. If `∑ ‖T uᵢ‖² ≤ t²` and `∑ ‖S† vⱼ‖² ≤ s²` over all finite
+sets of indices, then `a₀(S T) + ⋯ + aₖ₋₁(S T) ≤ s t` for every `k`. No compactness is assumed: the
+two bounds force it. -/
+theorem kyFanGauge_comp_le_mul_of_forall_sum_le [CompleteSpace G] (S : F →L[𝕜] G) (T : E →L[𝕜] F)
+    (u : HilbertBasis ι 𝕜 E) (v : HilbertBasis κ 𝕜 G) {s t : ℝ≥0}
+    (hS : ∀ J : Finset κ, ∑ j ∈ J, ‖adjoint S (v j)‖ ^ 2 ≤ s ^ 2)
+    (hT : ∀ J : Finset ι, ∑ i ∈ J, ‖T (u i)‖ ^ 2 ≤ t ^ 2) (k : ℕ) :
+    (S ∘L T).kyFanGauge k ≤ s * t := by
+  obtain ⟨_, c, -⟩ := exists_hilbertBasis 𝕜 F
+  refine S.kyFanGauge_comp_le_mul T u c ?_ (hilbertSchmidtEnergy_le_sq_iff.mpr hT) k
+  rw [← S.hilbertSchmidtEnergy_adjoint c v]
+  exact hilbertSchmidtEnergy_le_sq_iff.mpr hS
 
 end ContinuousLinearMap
 

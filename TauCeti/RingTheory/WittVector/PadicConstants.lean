@@ -149,12 +149,6 @@ instance isHausdorff_span_p : IsHausdorff (Ideal.span {(p : 𝕎 k)}) (𝕎 k) w
     rw [mul_comm, zero_coeff]
     exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
 
-variable (p k) in
-/-- In characteristic `p`, the `0`-th coordinate of `p : 𝕎 k` vanishes. -/
-theorem natCast_mem_ker_constantCoeff :
-    (p : 𝕎 k) ∈ RingHom.ker (constantCoeff : 𝕎 k →+* k) := by
-  rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]
-
 /-- In characteristic `p`, `𝕎 k` is separated for the ideal of Witt vectors with vanishing `0`-th
 coordinate. For `k` perfect this ideal is `(p)`. -/
 instance isHausdorff_ker_constantCoeff :

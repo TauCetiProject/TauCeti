@@ -30,6 +30,8 @@ relation `{x, 1 - x} = 0` kills the two-torsion symbol `{g, g}`.
 
 * `TauCeti.FiniteField.isSquare_mul_of_not_isSquare`: in a finite field, the product of two
   nonsquares is a square.
+* `TauCeti.FiniteField.isSquare_or_isSquare_neg`: in a finite field in which `-1` is not a square,
+  every element is a square up to sign.
 * `TauCeti.FiniteField.exists_not_isSquare_and_not_isSquare_one_sub`: in a finite field of
   characteristic other than `2`, some `x` has `x` and `1 - x` both nonsquares.
 * `TauCeti.FiniteField.exists_odd_zpow_add_eq_one`: in a finite field of characteristic other than
@@ -58,6 +60,10 @@ theorem isSquare_mul_of_not_isSquare {a b : F} (ha : ¬IsSquare a) (hb : ¬IsSqu
   rw [← quadraticChar_one_iff_isSquare (mul_ne_zero ha0 hb0), map_mul,
     quadraticChar_neg_one_iff_not_isSquare.mpr ha, quadraticChar_neg_one_iff_not_isSquare.mpr hb,
     neg_one_mul, neg_neg]
+
+/-- If `-1` is not a square in a finite field, then every element is a square up to sign. -/
+theorem isSquare_or_isSquare_neg (h : ¬IsSquare (-1 : F)) (a : F) : IsSquare a ∨ IsSquare (-a) :=
+  or_iff_not_imp_left.2 fun ha ↦ by simpa using isSquare_mul_of_not_isSquare h ha
 
 /-- **Complementary nonsquares.** In a finite field of characteristic other than `2` there is an
 `x` such that neither `x` nor `1 - x` is a square. -/

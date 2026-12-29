@@ -38,6 +38,9 @@ the cover glue the local constants; boundary points far apart are handled by `�
   a `C²` domain with bounded boundary, `E` finite-dimensional.
 * `Set.IsC2Domain.exists_abs_inner_outerUnitNormal_sub_le`: for a compact boundary, the bound
   `|⟪ν(y), z - y⟫| ≤ dist(z, ∂Ω) + L ‖z - y‖²` for a boundary point `y` and any point `z`.
+* `Set.IsC2Domain.exists_norm_sub_le_two_mul_norm_add_smul_sub`: for a compact boundary, the
+  points `x + t ν(x)` on the normal line through a boundary point `x` with `|t|` small satisfy
+  `‖x - y‖ ≤ 2 ‖x + t ν(x) - y‖` for every boundary point `y`.
 
 ## References
 
@@ -206,5 +209,40 @@ theorem exists_abs_inner_outerUnitNormal_sub_le {Ω : Set (WithLp 2 (ℝ × E))}
         h2.trans (by gcongr; exact Real.le_coe_toNNReal L)
     _ ≤ ‖z - x‖ + L.toNNReal * (2 * ‖z - y‖) ^ 2 := by gcongr
     _ = _ := by push_cast; ring
+
+/-- **Distances to the boundary along a short normal segment.** On a `C²` domain with compact
+frontier there is `t₀ > 0` such that `‖x - y‖ ≤ 2 ‖x + t ν(x) - y‖` for all boundary points `x`,
+`y` and all `|t| ≤ t₀`, where `ν` is the outer unit normal: moving from `x` along the normal by at
+most `t₀` brings no boundary point closer than half its distance to `x`. -/
+theorem exists_norm_sub_le_two_mul_norm_add_smul_sub {Ω : Set (WithLp 2 (ℝ × E))}
+    (hΩ : Ω.IsC2Domain) (hc : IsCompact (frontier Ω)) :
+    ∃ t₀ > 0, ∀ x ∈ frontier Ω, ∀ y ∈ frontier Ω, ∀ t : ℝ, |t| ≤ t₀ →
+      ‖x - y‖ ≤ 2 * ‖x + t • Ω.outerUnitNormal x - y‖ := by
+  obtain ⟨L, hL⟩ := hΩ.exists_abs_inner_outerUnitNormal_le_of_isCompact_frontier hc
+  refine ⟨1 / (4 * (|L| + 1)), by positivity, fun x hx y hy t ht ↦ ?_⟩
+  -- A compact nonempty boundary forces the dimension to be finite.
+  have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
+    |>.finiteDimensional_of_isCompact_frontier hc ⟨x, hx⟩
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  set a := ‖x - y‖
+  set p := ⟪x - y, Ω.outerUnitNormal x⟫
+  have hp : |p| ≤ |L| * a ^ 2 := by
+    have h1 := (hL x hx y hy).1
+    rw [real_inner_comm] at h1
+    exact h1.trans (by gcongr; exact le_abs_self L)
+  -- `|x + t ν x - y|² = a² + 2 t p + t² ≥ a² / 4`, since `|2 t p| ≤ a² / 2`.
+  have hsq : ‖x + t • Ω.outerUnitNormal x - y‖ ^ 2 = a ^ 2 + 2 * (t * p) + t ^ 2 := by
+    rw [show x + t • Ω.outerUnitNormal x - y = (x - y) + t • Ω.outerUnitNormal x by abel,
+      norm_add_sq_real, real_inner_smul_right, norm_smul, hΩ.norm_outerUnitNormal hx, mul_one,
+      Real.norm_eq_abs, sq_abs]
+  have htp : |t * p| ≤ a ^ 2 / 4 := by
+    rw [abs_mul]
+    calc |t| * |p| ≤ 1 / (4 * (|L| + 1)) * (|L| * a ^ 2) :=
+          mul_le_mul ht hp (abs_nonneg _) (by positivity)
+      _ ≤ a ^ 2 / 4 := by
+          rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by norm_num)]
+          nlinarith [sq_nonneg a, abs_nonneg L]
+  have hw := norm_nonneg (x + t • Ω.outerUnitNormal x - y)
+  nlinarith [abs_le.1 htp, sq_nonneg t, norm_nonneg (x - y)]
 
 end Set.IsC2Domain

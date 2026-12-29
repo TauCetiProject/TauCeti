@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.AffineSpace.NewtonPoint
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Hom
 public import TauCeti.LinearAlgebra.RootSystem.HodgeInvariants
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.FiniteWeyl
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
@@ -60,6 +61,10 @@ fixed by that element.
   the finite part of `w`, if `σ` is conjugation by `δ`.
 * `RootPairing.root'_newtonPoint_nonneg_iff`: the sign of a root on the Newton point can be read off
   from a twisted norm which is a translation.
+* `MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq`: let `σ` be conjugation by an
+  automorphism `δ` of `P` which preserves the base. If the twisted norm of `w` for an admissible
+  exponent is the translation by a dominant `y`, then `y` is fixed by `δ` and by the linear part
+  of `w`.
 * `RootPairing.Base.dominantNewtonPoint_eq_tmul`: the dominant Newton point is `x⁺ / n`.
 * `RootPairing.Base.dominantNewtonPoint_mul_mul_inv`: invariance under `σ`-conjugation by periodic
   elements.
@@ -121,6 +126,37 @@ theorem twistedNorm_eq_cocharacterTranslation
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
     σ.twistedNorm n w = P.cocharacterTranslation (.ofAdd x) :=
   Subtype.ext (by simpa using h.map_twistedNorm_eq)
+
+/-- **The linear part of an element with dominant norm.** Let `σ` be conjugation by the based
+automorphism `δ`. Let `n` be an admissible exponent for `w`, that is, `n ≠ 0` and `σⁿ w = w`, and
+the `n`-th twisted norm of `w` is a translation. If this translation is by a dominant cocharacter
+`y`, then `δ` fixes `y`, and so does the linear part of `w`. -/
+theorem _root_.MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq [Finite ι]
+    {b : P.Base} {δ : P.Aut} {y : N}
+    (hδ : δ ∈ b.basedAut) (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f)
+    (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n y)
+    (hy : y ∈ dominantChamber P.flip b.flip) :
+    δ.coweightEquiv.symm y = y ∧ w.val.linear y = y := by
+  -- The norm of `σ w` is the translation by `δ y`, and `w` carries it to the norm of `w`.
+  have hσw : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (σ w) n
+      (δ.coweightEquiv.symm y) := by
+    refine (MonoidHom.isNormTranslation_map_iff ?_ (fun _ ↦ rfl) fun g z ↦ ?_).mpr h
+    · rw [funext hσ]
+      exact MulEquiv.injective _
+    · rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
+        conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
+  have hlin : w.val.linear (δ.coweightEquiv.symm y) = y := by
+    have hw := (MonoidHom.isNormTranslation_apply_iff h.isPeriodicPt).mp hσw
+    simpa using congr($(hw.map_twistedNorm_eq.symm.trans h.map_twistedNorm_eq) 0)
+  have hδy : δ.coweightEquiv.symm y ∈ dominantChamber P.flip b.flip := by
+    rwa [← Base.coweightEquiv_apply_mem_dominantChamber_flip_iff hδ, LinearEquiv.apply_symm_apply]
+  obtain ⟨v, hv⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection
+    (P.mem_extendedAffineWeylGroup_iff.mp w.property).1
+  have := b.isReduced
+  have := b.flip.isReduced
+  have heq : y = δ.coweightEquiv.symm y :=
+    TauCeti.eq_of_mem_orbit_of_mem_dominantChamber P.flip b.flip ⟨v, (hv _).trans hlin⟩ hδy hy
+  exact ⟨heq.symm, by rw [← heq] at hlin; exact hlin⟩
 
 variable (w) in
 /-- If `σ` is conjugation by the automorphism `δ`, the Newton point of `σ w` is the image under `δ`
@@ -218,6 +254,22 @@ theorem dominantNewtonPoint_eq_tmul {n : ℕ} {x : N}
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n x) :
     b.dominantNewtonPoint σ w = (n : ℚ)⁻¹ ⊗ₜ P.flip.dominantRepresentative b.flip x :=
   b.dominantNewtonPoint_eq_tmul_of_newtonPoint_eq (by simp) h.newtonPoint_eq
+
+/-- Let `n` be an admissible exponent for both `v` and `w`: `n ≠ 0`, `σⁿ` fixes `v` and `w`, and
+their `n`-th twisted norms are the translations by some `x` and `y`. The dominant Newton points of
+`v` and `w` agree exactly when the Weyl orbits of `x` and `y` have the same dominant element. -/
+theorem dominantNewtonPoint_eq_dominantNewtonPoint_iff {v : P.extendedAffineWeylGroup} {n : ℕ}
+    {x y : N} (hv : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ v n x)
+    (hw : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n y) :
+    b.dominantNewtonPoint σ v = b.dominantNewtonPoint σ w ↔
+      P.flip.dominantRepresentative b.flip x = P.flip.dominantRepresentative b.flip y := by
+  rw [b.dominantNewtonPoint_eq_tmul hv, b.dominantNewtonPoint_eq_tmul hw]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
+  have hn : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hv.ne_zero
+  have h1 (z : N) : (1 : ℚ) ⊗ₜ[ℤ] z = (n : ℚ) • (n : ℚ)⁻¹ ⊗ₜ z := by
+    rw [smul_tmul', smul_eq_mul, mul_inv_cancel₀ hn]
+  refine P.flip.tensorProduct_mk_injective ℚ ?_
+  rw [TensorProduct.mk_apply, TensorProduct.mk_apply, h1, h, ← h1]
 
 /-- An element without admissible exponent has dominant Newton point `0`. -/
 theorem dominantNewtonPoint_of_not_exists

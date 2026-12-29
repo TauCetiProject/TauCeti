@@ -208,11 +208,8 @@ theorem apply_pow_eq_sum_prod_coeff_freeCumulantSeries (hφ : φ 1 = 1) {α : Ty
     [LinearOrder α] (s : Finset α) :
     φ (a ^ #s) =
       ∑ π : NoncrossingPartition s, ∏ B ∈ π.val.parts, coeff #B (freeCumulantSeries φ a) := by
-  obtain rfl | hs := s.eq_empty_or_nonempty
-  · rw [card_empty, pow_zero, hφ, Fintype.sum_unique,
-      Finpartition.parts_eq_empty_iff.2 rfl, prod_empty]
   simp_rw [← freeCumulant_const_eq_coeff_freeCumulantSeries]
-  rw [← apply_prod_eq_sum_prod_freeCumulant φ (fun _ => a) hs]
+  rw [← apply_prod_eq_sum_prod_freeCumulant_of_apply_one φ (fun _ => a) hφ]
   simp
 
 /-- *The moment–cumulant functional equation*: for a normalised `φ`, the moment series and the

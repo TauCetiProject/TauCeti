@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Logic.Function.Extend
 
@@ -146,6 +147,14 @@ theorem extendByZero_refl :
   simpa only [Function.Embedding.refl_apply] using
     M.extendByZero_apply (Function.Embedding.refl m) (Function.Embedding.refl n) i j
 
+/-- Extension by zero along bijections reindexes the rows and columns by their inverses. -/
+@[simp]
+theorem extendByZero_toEmbedding (er : m ≃ m') (ec : n ≃ n') :
+    M.extendByZero er.toEmbedding ec.toEmbedding = M.submatrix er.symm ec.symm := by
+  ext i j
+  simpa only [Equiv.coe_toEmbedding, Equiv.apply_symm_apply, submatrix_apply] using
+    M.extendByZero_apply er.toEmbedding ec.toEmbedding (er.symm i) (ec.symm j)
+
 /-- Successive zero extensions combine into extension along the composite embeddings. -/
 @[simp]
 theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n' ↪ n'') :
@@ -177,6 +186,56 @@ theorem extendByZero_sum {A S : Type*} [AddCommMonoid S] (s : Finset A)
   induction s using Finset.induction_on with
   | empty => simp only [Finset.sum_empty, extendByZero_zero]
   | @insert a s ha ih => simp only [Finset.sum_insert ha, extendByZero_add, ih]
+
+/-- Extension by zero commutes with scalar multiplication. -/
+@[simp]
+theorem extendByZero_smul {α : Type*} [SMulZeroClass α R] (c : α) :
+    (c • M).extendByZero er ec = c • M.extendByZero er ec := by
+  -- Scalar multiplication is the entrywise map `x ↦ c • x`, which preserves zero.
+  have h : c • M = M.map fun x ↦ c • x := ext fun i j ↦ by rw [Matrix.smul_apply, map_apply]
+  rw [h, ← extendByZero_map _ _ _ (smul_zero c)]
+  ext i j
+  rw [map_apply, Matrix.smul_apply]
+
+/-- Extension by zero is multiplicative: extending the factors along embeddings that agree on the
+inner index extends the product. -/
+theorem extendByZero_mul {l o l' o' S : Type*} [Fintype n] [Fintype n']
+    [NonUnitalNonAssocSemiring S] (M : Matrix l n S) (N : Matrix n o S) (el : l ↪ l')
+    (en : n ↪ n') (eo : o ↪ o') :
+    (M * N).extendByZero el eo = M.extendByZero el en * N.extendByZero en eo := by
+  ext i j
+  by_cases hi : i ∈ Set.range el
+  swap
+  · simp [Matrix.mul_apply, extendByZero_apply_of_notMem_range_left _ _ _ hi]
+  by_cases hj : j ∈ Set.range eo
+  swap
+  · simp [Matrix.mul_apply, extendByZero_apply_of_notMem_range_right _ _ _ _ hj]
+  obtain ⟨a, rfl⟩ := hi
+  obtain ⟨b, rfl⟩ := hj
+  have h := submatrix_mul_of_injective (M.extendByZero el en) (N.extendByZero en eo) el en eo
+    en.injective fun _ k hk ↦ by_contra fun hk' ↦
+      hk (extendByZero_apply_of_notMem_range_right _ _ _ _ hk')
+  rw [submatrix_extendByZero, submatrix_extendByZero] at h
+  rw [extendByZero_apply, ← h, submatrix_apply]
+
+/-- Multiplying a zero extension on both sides only sees the rows and columns of the outer factors
+along the embeddings: `L * N.extendByZero er ec * K = L.submatrix id er * N * K.submatrix ec id`. -/
+theorem mul_extendByZero_mul {l p S : Type*} [Fintype m] [Fintype n] [Fintype m'] [Fintype n']
+    [NonUnitalNonAssocSemiring S] (L : Matrix l m' S) (N : Matrix m n S) (K : Matrix n' p S) :
+    L * N.extendByZero er ec * K = L.submatrix id er * N * K.submatrix ec id := by
+  have hr := submatrix_mul_of_injective_right L (N.extendByZero er ec) id er ec er.injective
+    fun _ _ h ↦ by_contra fun h' ↦ h (extendByZero_apply_of_notMem_range_left _ _ _ h' _)
+  have hc := submatrix_mul_of_injective (L * N.extendByZero er ec) K id ec id ec.injective
+    fun _ k h ↦ by_contra fun h' ↦ h <| by
+      simp [Matrix.mul_apply, extendByZero_apply_of_notMem_range_right _ _ _ _ h']
+  rwa [hr, submatrix_extendByZero, submatrix_id_id] at hc
+
+/-- The conjugate transpose of a zero extension extends the conjugate transpose along the swapped
+embeddings. -/
+@[simp]
+theorem conjTranspose_extendByZero {S : Type*} [AddMonoid S] [StarAddMonoid S]
+    (M : Matrix m n S) : (M.extendByZero er ec)ᴴ = Mᴴ.extendByZero ec er := by
+  rw [conjTranspose, transpose_extendByZero, extendByZero_map _ _ _ (star_zero _), conjTranspose]
 
 /-- If a square matrix `M` has no entries in the rows outside `p` and the columns in `p`, then
 it acts on the extension by zero of a vector `v` on the coordinates in `p` through its block on
