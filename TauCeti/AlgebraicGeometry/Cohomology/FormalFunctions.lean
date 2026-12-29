@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CompletedModuleSect
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
-import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 
@@ -80,11 +79,13 @@ private theorem pullbackSections_completedSection_eq_of_eval_eq
     Hom.pullbackSectionsLE_top] at h
   exact h
 
-private theorem exists_completedSectionsBaseChangeLinearEquiv
+/-- For a coherent module on a proper scheme over a Noetherian affine base, the completion of
+global sections is canonically linearly equivalent to global sections after base change to the
+completed ring. -/
+noncomputable def completedSectionsBaseChangeLinearEquiv
     [IsProper pX] [M.IsFinitePresentation] :
     letI : (Yhat).Over (Spec (.of Rhat)) := ⟨pY⟩
-    ∃ e : AdicCompletion J Γ(M, ⊤) ≃ₗ[Rhat] Γ((pullback g).obj M, ⊤),
-      ∀ s : Γ(M, ⊤), e (AdicCompletion.of J Γ(M, ⊤) s) = (g).pullbackSections M ⊤ s := by
+    AdicCompletion J Γ(M, ⊤) ≃ₗ[Rhat] Γ((pullback g).obj M, ⊤) := by
   let : (Yhat).Over (Spec (.of Rhat)) := ⟨pY⟩
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace pX
   have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated pX
@@ -94,11 +95,17 @@ private theorem exists_completedSectionsBaseChangeLinearEquiv
   have H : IsPullback g (Yhat ↘ Spec (.of Rhat)) pX fhat :=
     IsPullback.of_hasPullback _ _
   have h := bijective_cohomologyBaseChange_zero H M
-  let e : AdicCompletion J Γ(M, ⊤) ≃ₗ[Rhat] Γ((pullback g).obj M, ⊤) :=
+  exact
     (AdicCompletion.ofTensorProductEquivOfFiniteNoetherian J Γ(M, ⊤)).symm.trans
       (globalSectionsBaseChangeLinearEquiv H.toCommSq M h)
-  refine ⟨e, fun s ↦ ?_⟩
-  dsimp only [e, LinearEquiv.trans_apply]
+
+/-- Under the completed-base equivalence, an ambient section maps to its pullback. -/
+@[simp]
+theorem completedSectionsBaseChangeLinearEquiv_of
+    [IsProper pX] [M.IsFinitePresentation] (s : Γ(M, ⊤)) :
+    (M.completedSectionsBaseChangeLinearEquiv J) (AdicCompletion.of J Γ(M, ⊤) s) =
+      (g).pullbackSections M ⊤ s := by
+  dsimp only [completedSectionsBaseChangeLinearEquiv, LinearEquiv.trans_apply]
   rw [AdicCompletion.ofTensorProductEquivOfFiniteNoetherian_symm_of,
     globalSectionsBaseChangeLinearEquiv_one_tmul]
 
@@ -111,7 +118,7 @@ theorem completedSectionsToFormalSections_injective
   let : (Yhat).Over (Spec (.of Rhat)) := ⟨pY⟩
   let N := (pullback g).obj M
   have : N.IsFinitePresentation := isFinitePresentation_pullback g M
-  obtain ⟨e, he⟩ := exists_completedSectionsBaseChangeLinearEquiv M J
+  let e := M.completedSectionsBaseChangeLinearEquiv J
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ e.injective ?_
   rw [map_zero]
   have : IsAdicComplete Jhat Rhat := AdicCompletion.isAdicComplete_self J J.fg_of_isNoetherianRing
@@ -134,6 +141,7 @@ theorem completedSectionsToFormalSections_injective
   have hc : iY.pullbackSections N ⊤ ((g).pullbackSections M ⊤ s) = 0 :=
     pullbackSections_toScheme_pullbackSections_eq_zero M g _ _ hL n s hz.symm
   exact (pullbackSections_completedSection_eq_of_eval_eq M J N e n x s hs).trans
-    ((congrArg (iY.pullbackSections N ⊤) (he s)).trans hc)
+    ((congrArg (iY.pullbackSections N ⊤)
+      (M.completedSectionsBaseChangeLinearEquiv_of J s)).trans hc)
 
 end AlgebraicGeometry.Scheme.Modules

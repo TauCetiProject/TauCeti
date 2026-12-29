@@ -113,6 +113,7 @@ noncomputable def completedSectionsToFormalSections :
 
 /-- At level `n`, the completed comparison reduces a section modulo `J ^ (n + 1)`
 and applies the quotient-to-fibre map. -/
+@[simp]
 theorem completedSectionsToFormalSections_apply (x : AdicCompletion J Γ(M, ⊤)) (n : ℕ) :
     (M.completedSectionsToFormalSections J x).val n =
       M.infinitesimalFiberSectionsQuotientMap J n (AdicCompletion.eval J Γ(M, ⊤) (n + 1) x) := by
