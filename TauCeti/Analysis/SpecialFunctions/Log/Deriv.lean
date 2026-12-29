@@ -256,6 +256,11 @@ end TauCeti.Real
 
 namespace Real
 
+/-- The derivative of the real logarithm translated by `a`, on either side of `a`. -/
+theorem hasDerivAt_log_shift {r a : ℝ} (h : r ≠ a) :
+    HasDerivAt (fun x => log (x - a)) (1 / (r - a)) r :=
+  ((hasDerivAt_id' r).sub_const a).log (sub_ne_zero.mpr h)
+
 /-- The derivative of `r ↦ log (c / r)` is `-r⁻¹`, for `c ≠ 0` and `r ≠ 0`. -/
 theorem hasDerivAt_log_const_div {c r : ℝ} (hc : c ≠ 0) (hr : r ≠ 0) :
     HasDerivAt (fun s : ℝ => log (c / s)) (-r⁻¹) r := by

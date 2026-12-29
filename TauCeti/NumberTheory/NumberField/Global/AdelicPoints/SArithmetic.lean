@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Level
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex

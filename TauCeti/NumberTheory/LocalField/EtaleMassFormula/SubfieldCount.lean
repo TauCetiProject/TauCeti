@@ -55,6 +55,8 @@ degree `f` are as many as the members of `σ_F(e)` for any unramified extension 
   `q ^ (-f(e - 1))`.
 * `TauCeti.tsum_inertiaDegree_eq`: the subextensions of degree `f * e` and residue degree `f`
   satisfy `∑_L q ^ (-d(L)) = e · q ^ (-f(e - 1))`.
+  `TauCeti.inv_mul_tsum_inertiaDegree_eq` is the same sum normalized by the degree,
+  `(1 / (f e)) ∑_L q ^ (-d(L)) = (1 / f) q ^ (-f(e - 1))`.
 * `TauCeti.finite_setOf_finrank_eq_and_inertiaDegree_eq`: if `e` is nonzero in `K`, there are
   finitely many such subextensions, by Serre's finiteness of `σ_{K_f}(e)`.
 * `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq`: for `F / K` unramified of degree
@@ -62,6 +64,8 @@ degree `f` are as many as the members of `σ_F(e)` for any unramified extension 
   `σ_F(e)`.
   `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension` is the case
   `F = K_f`, with its canonical local-field structure.
+* `TauCeti.tsum_finrank_eq_sum_divisors`: for `n ≥ 1`, a sum over the subextensions of degree `n`
+  splits by residue degree.
 * `TauCeti.encard_setOf_finrank_eq_sum_divisors` and
   `TauCeti.encard_setOf_finrank_eq_sum_encard_totallyRamifiedOfDegree`: for `n ≥ 1`, the
   subextensions of degree `n` are counted by residue degree, `∑_{f e = n} #σ_{K_f}(e)`.
@@ -390,6 +394,23 @@ theorem tsum_inertiaDegree_eq {f : ℕ} (hf : f ≠ 0) (e : ℕ) :
   exact (subtypeEquivSubtypeUnramifiedExtension hf e).tsum_eq
     (fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent)
 
+/-- **The subfield count by residue degree, normalized by the degree.** For `f, e ≥ 1`, the
+subextensions `L` of `SeparableClosure K` of degree `f * e` and residue degree `f` satisfy
+`(1 / (f e)) ∑_L q ^ (-d(L)) = 1 / (f · q ^ (f(e - 1)))`, where `q` is the residue cardinality of
+`K` and `d(L)` the discriminant exponent of `L / K`. This is their contribution to the mass of the
+transitive Galois sets of size `f * e`. -/
+theorem inv_mul_tsum_inertiaDegree_eq {f e : ℕ} (hf : f ≠ 0) (he : e ≠ 0) :
+    ((f * e : ℕ) : ℝ≥0∞)⁻¹ *
+        ∑' L : {L : IntermediateField K (SeparableClosure K) //
+          Module.finrank K L = f * e ∧ L.inertiaDegree = f},
+          1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent =
+      1 / ((f : ℝ≥0∞) * (Nat.card 𝓀[K] : ℝ≥0∞) ^ (f * (e - 1))) := by
+  have hf0 : (f : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hf
+  have he0 : (e : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 he
+  rw [tsum_inertiaDegree_eq hf, Nat.cast_mul, ENNReal.mul_inv (.inl hf0) (.inr he0),
+    div_eq_mul_inv, ← mul_assoc, ENNReal.inv_mul_cancel_right he0 (by finiteness), one_div,
+    ENNReal.mul_inv (.inl hf0) (.inl (by finiteness))]
+
 /-! ### Counting subextensions by their unramified part -/
 
 /-- **Subextensions of given degree and residue degree, counted over the unramified part.** For an
@@ -468,6 +489,18 @@ theorem finite_setOf_finrank_eq_and_inertiaDegree_eq {f e : ℕ} (hf : f ≠ 0) 
     encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension (K := K) hf e ▸
       hfin.encard_lt_top.ne
 
+/-- For `n ≥ 1`, the subextensions of `SeparableClosure K` of degree `n` are the union, over the
+divisors `f` of `n`, of those of residue degree `f`. -/
+private theorem setOf_finrank_eq_biUnion_divisors {n : ℕ} (hn : n ≠ 0) :
+    {L : IntermediateField K (SeparableClosure K) | Module.finrank K L = n} =
+      ⋃ f ∈ n.divisors, {L : IntermediateField K (SeparableClosure K) |
+        Module.finrank K L = n ∧ L.inertiaDegree = f} := by
+  ext L
+  simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Nat.mem_divisors, exists_prop]
+  refine ⟨fun hL ↦ ⟨L.inertiaDegree, ⟨hL ▸ L.inertiaDegree_dvd_finrank, hn⟩, hL, rfl⟩, ?_⟩
+  rintro ⟨_, _, hL, _⟩
+  exact hL
+
 /-- **Subextensions of given degree, sorted by residue degree.** For `n ≥ 1`, the number of
 subextensions of `SeparableClosure K` of degree `n` is the sum, over the divisors `f` of `n`, of the
 number of those of residue degree `f`. The count is in `ℕ∞`, so it also covers the infinite case. -/
@@ -475,18 +508,22 @@ theorem encard_setOf_finrank_eq_sum_divisors {n : ℕ} (hn : n ≠ 0) :
     {L : IntermediateField K (SeparableClosure K) | Module.finrank K L = n}.encard =
       ∑ f ∈ n.divisors, {L : IntermediateField K (SeparableClosure K) |
         Module.finrank K L = n ∧ L.inertiaDegree = f}.encard := by
-  have hunion : {L : IntermediateField K (SeparableClosure K) | Module.finrank K L = n} =
-      ⋃ f ∈ (n.divisors : Set ℕ), {L : IntermediateField K (SeparableClosure K) |
-        Module.finrank K L = n ∧ L.inertiaDegree = f} := by
-    ext L
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Finset.mem_coe, Nat.mem_divisors, exists_prop]
-    refine ⟨fun hL ↦ ⟨L.inertiaDegree, ⟨hL ▸ L.inertiaDegree_dvd_finrank, hn⟩, hL, rfl⟩, ?_⟩
-    rintro ⟨_, _, hL, _⟩
-    exact hL
-  rw [hunion, Set.Finite.encard_biUnion (Set.toFinite _) ?_, finsum_mem_coe_finset]
-  -- Subextensions of different residue degrees are distinct.
-  exact fun f _ g _ hfg ↦ Set.disjoint_left.2 fun L (hf : _ ∧ _) (hg : _ ∧ _) ↦
-    hfg (hf.2.symm.trans hg.2)
+  rw [setOf_finrank_eq_biUnion_divisors hn, ← finsum_mem_coe_finset]
+  exact n.divisors.finite_toSet.encard_biUnion <|
+    (Set.pairwiseDisjoint_fiber IntermediateField.inertiaDegree _).mono fun _ _ h ↦ h.2
+
+/-- **Sums over subextensions of given degree, by residue degree.** For `n ≥ 1`, the sum of any
+weight `g` over the subextensions of `SeparableClosure K` of degree `n` is the sum, over the
+divisors `f` of `n`, of its sums over those of residue degree `f`. -/
+theorem tsum_finrank_eq_sum_divisors {n : ℕ} (hn : n ≠ 0)
+    (g : IntermediateField K (SeparableClosure K) → ℝ≥0∞) :
+    ∑' L : {L : IntermediateField K (SeparableClosure K) // Module.finrank K L = n}, g L.val =
+      ∑ f ∈ n.divisors, ∑' L : {L : IntermediateField K (SeparableClosure K) //
+        Module.finrank K L = n ∧ L.inertiaDegree = f}, g L.val :=
+  (tsum_congr_set_coe g (setOf_finrank_eq_biUnion_divisors hn)).trans <|
+    Summable.tsum_finset_bUnion_disjoint
+      ((Set.pairwiseDisjoint_fiber IntermediateField.inertiaDegree _).mono fun _ _ h ↦ h.2)
+      fun _ _ ↦ CompleteLattice.summable
 
 /-- **Krasner's total count of extensions of degree `n`.** For `n ≥ 1`, the number of
 subextensions of `SeparableClosure K` of degree `n` over `K` is `∑_{f e = n} #σ_{K_f}(e)`, where
