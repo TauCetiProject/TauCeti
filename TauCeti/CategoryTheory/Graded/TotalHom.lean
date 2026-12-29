@@ -9,7 +9,7 @@ public import TauCeti.CategoryTheory.Graded.Basic
 public import TauCeti.Algebra.Module.GradedModule.DirectSum
 public import TauCeti.Algebra.Module.GradedModule.Multilinear.Basic
 public import Mathlib.LinearAlgebra.Multilinear.DirectSum
-import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.Tuple.Chain
 
 /-!
 # The total module of morphisms of a graded linear quiver
@@ -351,16 +351,6 @@ theorem IsPathCompatible.homInclusion_restrictToPath {C' : Type u'}
   rw [MultilinearMap.restrictToPath_apply]
   exact homInclusion_homProjection_of_mem_range (hf.mem_range_homInclusion X x)
 
-/-- A string of morphisms in which the target of each morphism is the source of the one before it
-comes from a string of objects. -/
-private theorem exists_eq_of_chain {n : ℕ} (s t : Fin (n + 1) → C)
-    (hst : ∀ j : Fin n, t j.succ = s j.castSucc) :
-    ∃ X : Fin (n + 2) → C, s = (fun i ↦ X i.rev.castSucc) ∧ t = fun i ↦ X i.rev.succ := by
-  obtain ⟨X, rfl, rfl⟩ :=
-    Fin.exists_eq_tail_eq_init_of_tail_eq_init (s := s) (t := t) (funext hst)
-  exact ⟨X ∘ Fin.rev, funext fun i ↦ by simp [Fin.rev_castSucc, Fin.tail_def],
-    funext fun i ↦ by simp [Fin.rev_succ, Fin.init_def]⟩
-
 /-- **Multilinear maps on the total module are controlled by strings of morphisms.** A
 multilinear map of positive arity out of the total module of morphisms takes values in a
 submodule `S` as soon as it sends every composable string into `S` and every string which is not
@@ -384,7 +374,7 @@ theorem multilinearMap_apply_mem {M : Type*} [AddCommGroup M] [Module R M] {n : 
     simpa using MultilinearMap.congr_fun hq y
   intro s t x
   by_cases hst : ∀ j : Fin n, t j.succ = s j.castSucc
-  · obtain ⟨X, rfl, rfl⟩ := exists_eq_of_chain s t hst
+  · obtain ⟨X, rfl, rfl⟩ := Fin.exists_eq_rev_castSucc_eq_rev_succ_of_chain s t hst
     exact h X x
   · obtain ⟨j, hj⟩ := not_forall.1 hst
     rw [h₀ s t x j.castSucc j.succ (by simp) hj]
@@ -419,7 +409,7 @@ theorem IsPathCompatible.mem_range_homInclusion_of_chain {C' : Type u'}
     f (fun i ↦ homInclusion (s i) (t i) (x i)) ∈
       LinearMap.range (homInclusion (R := R) (φ a) (φ b)) := by
   subst ha hb
-  obtain ⟨X, rfl, rfl⟩ := exists_eq_of_chain s t hst
+  obtain ⟨X, rfl, rfl⟩ := Fin.exists_eq_rev_castSucc_eq_rev_succ_of_chain s t hst
   beta_reduce
   rw [Fin.rev_last, Fin.castSucc_zero, Fin.rev_zero, Fin.succ_last]
   exact hf.mem_range_homInclusion X x

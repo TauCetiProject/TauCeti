@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Graded.MultiplicityFiltration
 import TauCeti.Algebra.DirectSum.End.Basic
 import TauCeti.Algebra.Homology.AInfinity.Algebra.Map
 import TauCeti.Algebra.Homology.AInfinity.Algebra.TensorProduct
-import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fin.Tuple.Chain
 import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
