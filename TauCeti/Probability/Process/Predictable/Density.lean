@@ -16,7 +16,7 @@ import TauCeti.MeasureTheory.Measure.Stieltjes.Density
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Reflexive
 import TauCeti.Probability.Process.Predictable.Variation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
-import TauCeti.Topology.Order.LeftStep
+import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
 # Predictable densities of processes of finite variation
