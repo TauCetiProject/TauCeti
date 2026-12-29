@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.CanonicalSubmonoid.PowerSeries
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Quotient.Weierstrass
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
@@ -291,8 +292,8 @@ theorem mk_surjective : Function.Surjective (mk f) :=
 variable {f} in
 /-- Two series have the same class exactly when `f` divides their difference. -/
 theorem mk_eq_mk {g h : R⟦X⟧} : mk f g = mk f h ↔ f.toPowerSeries ∣ g - h := by
-  rw [← (equivQuotient f).injective.eq_iff, equivQuotient_mk, equivQuotient_mk, Ideal.Quotient.eq,
-    Ideal.mem_span_singleton]
+  rw [← (equivQuotient f).injective.eq_iff, equivQuotient_mk, equivQuotient_mk,
+    Ideal.Quotient.mk_span_singleton_eq_iff_dvd]
 
 variable {f} in
 /-- The class of a series is zero exactly when `f` divides the series. -/

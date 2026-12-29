@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Module.Torsion.Basic
 import TauCeti.Algebra.Bialgebra.Hom.Convolution
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # The Hopf algebras of torsion of a formal module
@@ -144,8 +145,8 @@ theorem torsionBialgHom_actHom_eq_of_dvd_sub {b c : O} (h : a ∣ b - c) :
 endomorphisms of Hopf algebras: the class of `b` acts by `X ↦ [b](X)`. -/
 def torsionAction : O ⧸ Ideal.span {a} →* (ρ.TorsionAlgebra a →ₐc[R] ρ.TorsionAlgebra a) where
   toFun := Quotient.lift (fun b ↦ (ρ.actHom b).torsionBialgHom a) fun b c h ↦
-    ρ.torsionBialgHom_actHom_eq_of_dvd_sub a <| Ideal.mem_span_singleton.mp <|
-      (Submodule.quotientRel_def _).mp h
+    ρ.torsionBialgHom_actHom_eq_of_dvd_sub a <|
+      Ideal.Quotient.mk_span_singleton_eq_iff_dvd.mp (Quotient.sound h)
   -- The quotient lift takes the class of `b` to the map of `b` by definition.
   map_one' := by
     change (ρ.actHom 1).torsionBialgHom a = 1
