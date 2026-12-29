@@ -141,6 +141,8 @@ nonzero terms.
 * `TauCeti.norm_pow_sub_one_le_norm_sub_one`: a power of an element `x` of norm at most one is
   no farther from `1` than `x`.
 * `TauCeti.norm_pow_sub_one_lt_one`: powers of principal units are principal units.
+* `TauCeti.norm_pow_sub_one_eq_norm_sub_one`: for a multiplicative norm, `‖x - 1‖ < 1` and
+  `‖n‖ = 1` give `‖x ^ n - 1‖ = ‖x - 1‖`.
 * `TauCeti.norm_pow_sub_pow_sub_mul_le_sq`: on the closed unit ball the first-order Taylor expansion
   of a power at a commuting point has a quadratic error bound independent of the exponent;
   `TauCeti.norm_mul_pow_sub_pow_sub_mul_le_sq` is the form multiplied by the base point.

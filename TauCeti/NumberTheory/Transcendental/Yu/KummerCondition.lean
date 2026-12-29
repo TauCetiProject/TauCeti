@@ -37,10 +37,13 @@ embedding of the larger number field `F ⊇ E`, and Yu's generators `α_j` are t
   exponential disc under `σ` as soon as `σ(γ_j)` lies in the residue class of `1`: for `q` prime
   to `p` the `q`-th power map preserves the distance from `1` of a principal unit
   (`TauCeti.norm_pow_sub_one_eq_norm_sub_one`). This is how Yu fixes the roots in (2.25).
-* **The Kummer separation.** Yu's Kummer condition (2.15) reads
+* **The Kummer separation.** Yu's Kummer condition (2.15) is
   `[E(x₀, x_1, …, x_n) : E] = q ^ (n + 1)` for the field generated inside `K`, where the `x_j ∈ K`
-  are `q`-th roots of the `n` elements `β_j`, and `x₀ ^ q = ζ_q ^ k d ^ q` with `d ∈ E` and `ζ_q` a
-  primitive root of unity of `q`-power order. Through
+  are `q`-th roots of the `n` elements `β_j`, and Yu takes `x₀ = α₀ ^ (1 / q)` for his root of
+  unity `α₀ ∈ E` (not one of the `β j`) of order `p ^ v q ^ u`. Then `ζ_q = α₀ ^ (p ^ v)` is a
+  primitive `q ^ u`-th root of unity, and `α₀ = ζ_q ^ k d ^ q` for suitable `k` and `d ∈ E`
+  (see `TauCeti.FieldTheory.Kummer.RootOfUnity`). The hypothesis used here is this more general
+  shape `x₀ ^ q = ζ_q ^ k d ^ q`, which covers (2.15). Through
   `TauCeti.linearIndependent_prod_pow_pow_of_pow_eq_primitiveRoot` (Yu's (2.97) and (2.110)) it
   gives the independence of the reduced monomials in the `(x_j ^ (p ^ κ)) ^ s` over
   `F₀ = E(σ(ε) ^ G₁)`, for every `s` prime to `q`; here `σ(ε) ^ G₁` is Yu's root of unity
@@ -50,8 +53,11 @@ embedding of the larger number field `F ⊇ E`, and Yu's generators `α_j` are t
 
 * `TauCeti.Yu.not_forall_auxiliary_comparison_lt_of_finrank_adjoin`: the auxiliary-system
   contradiction under Yu's hypotheses (2.15) and (2.23)–(2.25), with radius `p ^ θ` and
-  `N = p ^ κ`. Only the numerical comparisons of the stages, the counting inequality and the
-  equation deficit remain explicit hypotheses or conclusions.
+  `N = p ^ κ`. Besides these, it keeps the bound `p ^ (-θ) ≤ Ξ ‖b_n‖` and otherwise the
+  hypotheses of `TauCeti.Yu.not_forall_auxiliary_comparison_lt`: among them the monomial
+  `ℚ`-basis of `E`, the place comparison `hσ`, the condition `‖b_j‖ ≤ ‖b_n‖`, `L_n < q ^ J₀`,
+  the counting inequality and the equation deficit. The conclusion, the failure of the numerical
+  comparisons of the stages, is also that of `TauCeti.Yu.not_forall_auxiliary_comparison_lt`.
 
 ## References
 
@@ -150,7 +156,10 @@ Kummer data derived from the hypotheses of Yu 1990, §2:
   the `β_j` in `K`;
 * (2.15): `q` is a prime (different from `p`), `ζ_q ∈ E` is a primitive `q ^ u`-th root of unity
   with `u ≠ 1` if `q = 2`, `x₀ ^ q = ζ_q ^ k d ^ q` with `d ∈ E`, and
-  `[E(x₀, x_1, …, x_n) : E] = q ^ (n + 1)`, the field generated inside `K`;
+  `[E(x₀, x_1, …, x_n) : E] = q ^ (n + 1)`, the field generated inside `K`. Yu takes
+  `x₀ = α₀ ^ (1 / q)` for a root of unity `α₀` of order `p ^ v q ^ u`; with `ζ_q = α₀ ^ (p ^ v)`
+  one has `α₀ = ζ_q ^ k d ^ q` for suitable `k` and `d`, so this shape covers (2.15)
+  (see `TauCeti.FieldTheory.Kummer.RootOfUnity`);
 * `(σ(ε) ^ G₁) ^ (q ^ m) = ζ_q`, so that `σ(ε) ^ G₁` is Yu's root of unity `ξ ^ G₁`.
 
 The algebra structure of `K` over `E` is the one through `F` (`hσE`), and the bound `Ξ` of the
