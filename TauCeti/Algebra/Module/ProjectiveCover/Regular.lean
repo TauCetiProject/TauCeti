@@ -14,7 +14,7 @@ import TauCeti.Algebra.Module.ProjectiveCover.Decomposition
 /-!
 # Testing a property on the left regular module
 
-A projective cover of a simple module is a summand of the regular module. Given
+A projective cover of a cyclic module is a summand of the regular module. Given
 a complete family of labelled covers, every finitely generated projective is a
 finite biproduct of the cover sources. For properties closed under
 retracts and finite coproducts, testing the regular module therefore amounts to testing
@@ -32,15 +32,15 @@ universe u v w
 
 variable {R : Type u} [Ring R]
 
-/-- A projective cover of a simple module is a summand of the left regular module. -/
-theorem IsProjectiveCover.nonempty_retract_regular {P L : ModuleCat.{u} R} [Simple L]
+/-- A projective cover of a cyclic module is a summand of the left regular module. -/
+theorem IsProjectiveCover.nonempty_retract_regular {P L : ModuleCat.{u} R}
+    [Module.IsPrincipal R L]
     {π : P ⟶ L} (h : IsProjectiveCover π.hom) : Nonempty (Retract P (ModuleCat.of R R)) := by
   have := h.projective_obj
-  have := IsSimpleModule.nontrivial R L
-  obtain ⟨x, hx⟩ := exists_ne (0 : L)
+  obtain ⟨x, hx⟩ := Submodule.IsPrincipal.principal (⊤ : Submodule R L)
   let f : ModuleCat.of R R ⟶ L := ModuleCat.ofHom (LinearMap.toSpanSingleton R _ x)
   have hf : Epi f := (ModuleCat.epi_iff_surjective f).mpr
-    (IsSimpleModule.toSpanSingleton_surjective R hx)
+    (LinearMap.range_eq_top.mp ((LinearMap.range_toSpanSingleton x).trans hx.symm))
   obtain ⟨p, -, hp⟩ := h.isEssentialEpi.exists_comp_eq_and_isSplitEpi hf
   exact ⟨⟨section_ p, p, IsSplitEpi.id p⟩⟩
 

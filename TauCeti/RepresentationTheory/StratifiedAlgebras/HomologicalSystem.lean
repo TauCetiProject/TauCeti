@@ -11,9 +11,9 @@ public import TauCeti.CategoryTheory.Abelian.Fitting
 /-!
 # Homological systems and their filtered objects
 
-A homological system has indecomposable, pairwise nonisomorphic terms. Nonzero maps
-respect its preorder and first extensions can only go strictly upwards. These
-conditions make sense for infinite preorders as well.
+In a preadditive category with binary biproducts, a homological system consists of
+indecomposable, pairwise nonisomorphic terms. Nonzero maps respect the preorder, and
+nonsplit short exact sequences can only go strictly upwards. The preorder may be infinite.
 
 For finite-length objects in an abelian category, Fitting's lemma gives the local
 endomorphism rings needed by the ordered flag theorem. This proves summand closure
@@ -37,7 +37,11 @@ open CategoryTheory CategoryTheory.Abelian
 
 universe u v w t
 
-variable {I : Type w} [Preorder I] {C : Type u} [Category.{v} C] [Abelian C]
+variable {I : Type w} [Preorder I] {C : Type u} [Category.{v} C]
+
+section
+
+variable [Preadditive C] [Limits.HasBinaryBiproducts C]
 
 /-- A homological system indexed by a preorder. Distinct labels in the same stratum
 still index distinct isomorphism classes. -/
@@ -64,9 +68,11 @@ theorem IsHomologicalSystem.comp {Θ : I → C} (h : IsHomologicalSystem Θ)
     intro M a b w hS
     exact h.nonempty_splitting (e i) (e j) (by simpa using hij) hS
 
+end
+
 namespace IsHomologicalSystem
 
-variable {Θ : I → C}
+variable [Abelian C] {Θ : I → C}
 
 /-- First-extension vanishing supplies the splitting axiom of a homological system. -/
 theorem of_ext_eq_zero [HasExt.{t} C] (hind : ∀ i, Indecomposable (Θ i))
