@@ -27,9 +27,9 @@ symmetrized bound for `WF(T)`, but not conversely.
 
 The proof is that `Re T_ℂ = T`, that `Im T_ℂ` is the multiple `s ↦ T (-i s)` of `T`, that nonzero
 multiples have the same wave front set since `v ↦ c v` is a bundle isomorphism
-(`TauCeti.BundleTest.waveFrontSet_precompSMulCLM`), and that the wave front sets of the real and
-imaginary parts of a functional together form its symmetrized wave front set
-(`TauCeti.BundleTest.waveFrontSet_re_union_waveFrontSet_im`).
+(`TauCeti.BundleTest.waveFrontSet_precompSMulCLM`), and that a functional whose real and imaginary
+parts have the same wave front set has the symmetrization of its own as that set
+(`TauCeti.BundleTest.waveFrontSet_re_postcomp_of_waveFrontSet_im_postcomp_eq`).
 
 For distributional sections of `V`, which are functionals on the tests of the bundle of maps from
 `V` to densities, the corresponding statements are in
@@ -69,11 +69,10 @@ wave front set of its complex-linear extension**: `WF(T) = WF(T_ℂ) ∪ -WF(T_�
 theorem waveFrontSet_eq_waveFrontSet_extendComplexCLM_union (T : BundleTest I F V →L_c[ℝ] ℝ) :
     waveFrontSet I T = waveFrontSet I (extendComplexCLM T) ∪
       {p | TotalSpace.mk p.proj (-p.snd) ∈ waveFrontSet I (extendComplexCLM T)} := by
-  have h := waveFrontSet_re_union_waveFrontSet_im (extendComplexCLM T)
-  rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
-    waveFrontSet_precompSMulCLM (neg_ne_zero.2 Complex.I_ne_zero), union_self] at h
-  rw [h]
-  exact congrArg _ (Set.ext fun p ↦ mem_waveFrontSet_conj_postcomp_iff)
+  have h := waveFrontSet_re_postcomp_of_waveFrontSet_im_postcomp_eq (T := extendComplexCLM T)
+    (by rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
+      waveFrontSet_precompSMulCLM (neg_ne_zero.2 Complex.I_ne_zero)])
+  rwa [re_postcomp_extendComplexCLM] at h
 
 /-- The wave front set of the complex-linear extension `T_ℂ` lies in that of `T`. -/
 theorem waveFrontSet_extendComplexCLM_subset (T : BundleTest I F V →L_c[ℝ] ℝ) :
@@ -91,20 +90,20 @@ theorem sobolevWaveFrontSet_eq_sobolevWaveFrontSet_extendComplexCLM_union (r : �
     (T : BundleTest I F V →L_c[ℝ] ℝ) :
     sobolevWaveFrontSet I r T = sobolevWaveFrontSet I r (extendComplexCLM T) ∪
       {p | TotalSpace.mk p.proj (-p.snd) ∈ sobolevWaveFrontSet I r (extendComplexCLM T)} := by
-  have h := sobolevWaveFrontSet_re_union_sobolevWaveFrontSet_im r (extendComplexCLM T)
-  rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
-    sobolevWaveFrontSet_precompSMulCLM r (neg_ne_zero.2 Complex.I_ne_zero), union_self] at h
-  rw [h]
-  exact congrArg _ (Set.ext fun p ↦ mem_sobolevWaveFrontSet_conj_postcomp_iff)
+  have h := sobolevWaveFrontSet_re_postcomp_of_sobolevWaveFrontSet_im_postcomp_eq r
+    (T := extendComplexCLM T) (by rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
+      sobolevWaveFrontSet_precompSMulCLM r (neg_ne_zero.2 Complex.I_ne_zero)])
+  rwa [re_postcomp_extendComplexCLM] at h
 
 /-- A real functional on the tests of a complex bundle and its complex-linear extension have the
 same singular support. -/
 @[simp]
 theorem singularSupport_extendComplexCLM (T : BundleTest I F V →L_c[ℝ] ℝ) :
     singularSupport I (extendComplexCLM T) = singularSupport I T := by
-  rw [← singularSupport_re_union_singularSupport_im, re_postcomp_extendComplexCLM,
-    im_postcomp_extendComplexCLM, singularSupport_precompSMulCLM (neg_ne_zero.2 Complex.I_ne_zero),
-    union_self]
+  have h := singularSupport_re_postcomp_of_singularSupport_im_postcomp_eq (T := extendComplexCLM T)
+    (by rw [re_postcomp_extendComplexCLM, im_postcomp_extendComplexCLM,
+      singularSupport_precompSMulCLM (neg_ne_zero.2 Complex.I_ne_zero)])
+  rw [← h, re_postcomp_extendComplexCLM]
 
 end
 

@@ -43,8 +43,9 @@ regularity (`TauCeti.BundleTest.isMicrolocallyAt_localOperatorDualCLM_mapLinearM
 `TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap`,
 `TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap`). For a bundle which is
 also a vector bundle over a normed field extension `𝕂` of `ℝ`, multiplication by a nonzero
-constant `c : 𝕂` is such an isomorphism, so the multiple `s ↦ T (c s)` of `T` has the wave front
-set, `H^s` wave front set and singular support of `T`
+constant `c : 𝕂` is such an isomorphism, so the multiple `s ↦ T (c s)` of `T` has the microlocal
+regularity (`TauCeti.BundleTest.isMicrolocallyAt_precompSMulCLM_iff`), wave front set, `H^s` wave
+front set and singular support of `T`
 (`TauCeti.BundleTest.waveFrontSet_precompSMulCLM`,
 `TauCeti.BundleTest.sobolevWaveFrontSet_precompSMulCLM`,
 `TauCeti.BundleTest.singularSupport_precompSMulCLM`).
@@ -276,6 +277,17 @@ private theorem precompSMulCLM_eq_localOperatorDualCLM (c : 𝕂) (T : BundleTes
   ext s
   rw [CompactConvergenceCLM.precompSMulCLM_apply, localOperatorDualCLM_apply,
     ← mapCLM_eq_localOperatorCLM, mapCLM_distribSMul_toLinearMap]
+
+/-- For an invariant notion of microlocal regularity `P`, a nonzero multiple `s ↦ T (c s)` of a
+functional `T` satisfies `P` at a covector exactly when `T` does. -/
+theorem isMicrolocallyAt_precompSMulCLM_iff (hP : IsInvariantMicrolocalRegularity P) {c : 𝕂}
+    (hc : c ≠ 0) {T : BundleTest I F V →L_c[ℝ] 𝕜} :
+    IsMicrolocallyAt P (CompactConvergenceCLM.precompSMulCLM (RingHom.id ℝ) 𝕜 c T) x ξ ↔
+      IsMicrolocallyAt P T x ξ := by
+  rw [precompSMulCLM_eq_localOperatorDualCLM]
+  exact isMicrolocallyAt_localOperatorDualCLM_mapLinearMap_iff _
+    (ψ := fun x ↦ DistribSMul.toLinearMap ℝ (V x) c⁻¹)
+    (contMDiff_distribSMul_toLinearMap I F V c⁻¹) (fun _ v ↦ smul_inv_smul₀ hc v) hP
 
 /-- A nonzero multiple `s ↦ T (c s)` of a functional `T` has the wave front set of `T`. -/
 @[simp]

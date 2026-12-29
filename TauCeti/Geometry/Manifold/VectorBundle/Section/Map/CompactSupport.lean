@@ -383,12 +383,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, IsScalarTower ℝ 𝕜 (V x)] [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle 𝕜 F V]
 
-omit [∀ x, IsScalarTower ℝ 𝕜 (V x)] in
-/-- The closed support of the multiple `c s` of a bundle test lies in that of `s`. -/
-theorem tsupport_smul_subset_of_normedAlgebra (c : 𝕜) (s : BundleTest I F V) :
-    closure {x | (c • s) x ≠ 0} ⊆ closure {x | s x ≠ 0} :=
-  closure_mono fun x hx h ↦ hx (by rw [smul_apply_of_normedAlgebra, h, smul_zero])
-
 variable [LocallyCompactSpace E] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
 
 /-- Multiplication of tests by a constant `c` is the action of the smooth bundle map `v ↦ c v`. -/
