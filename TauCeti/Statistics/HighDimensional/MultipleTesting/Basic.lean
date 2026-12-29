@@ -25,8 +25,9 @@ We test `m` hypotheses with p-values `x : Fin m → ℝ`; the true null hypothes
 * The false discovery proportion of a rejection set `R` is `|R ∩ I₀| / max (|R|, 1)`
   (`TauCeti.falseDiscoveryProportion`). It lies in `[0, 1]` and vanishes for `R = ∅`.
 * A p-value `q` is valid (super-uniform) under `μ` if `μ {q ≤ t} ≤ t` for `t ∈ [0, 1]`
-  (`TauCeti.IsValidPValue`); under a probability measure this extends to all `t ≥ 0`. For a set of
-  null laws, this is the notion of p-variable `TauCeti.IsPVar` (`TauCeti.isPVar_ofReal_iff`).
+  (`TauCeti.IsValidPValue`); under a probability measure this extends to all `t ≥ 0`. For
+  measurable `q`, validity under every law of a set of null laws is the notion of p-variable
+  `TauCeti.IsPVar` (`TauCeti.isPVar_ofReal_iff`).
 * For random p-values `p : Ω → Fin m → ℝ`, positive regression dependence on the subset `I₀`
   (`TauCeti.IsPRDS`, Dickhaus, Def 5.1) asks for every `i ∈ I₀` a version of the conditional law
   of `p` given `p i` that is nondecreasing in the conditioning value on every measurable upper set.

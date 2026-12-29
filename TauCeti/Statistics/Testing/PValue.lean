@@ -16,11 +16,12 @@ A *p-variable* for a set `S` of measures, the null hypothesis, is a measurable f
 values in `[0, ∞]` such that `μ {p ≤ u} ≤ u` for every `u` and every `μ ∈ S`. Its value on the
 observed data is a *p-value*: rejecting the null when `p ≤ α` is a test of level `α`.
 
-A *calibrator* is a function `f` such that, for every null and every p-variable `p` for this null,
-`f ∘ p` has integral at most `1` for every measure of the null. The values of `f ∘ p` are then
-e-values, a form of evidence against the null that can be averaged. Among the nonincreasing
-functions `f` which vanish on `(1, ∞]`, the calibrators are those with `∫⁻ u in [0, 1], f u ≤ 1`:
-this bound is already necessary for the null whose only measure is the uniform law on `[0, 1]`.
+A *calibrator* is a measurable function `f` such that, for every null and every p-variable `p` for
+this null, `f ∘ p` has integral at most `1` for every measure of the null. The values of `f ∘ p` are
+then e-values, a form of evidence against the null that can be averaged. Nonincreasing functions are
+measurable, and among those which vanish on `(1, ∞]`, the calibrators are the functions `f` with
+`∫⁻ u in [0, 1], f u ≤ 1`: this bound is already necessary for the null whose only measure is the
+uniform law on `[0, 1]`.
 In the other direction, Markov's inequality states that the inverse of a measurable function with
 values in `[0, ∞]`, whose integral is at most `1` for every measure of the null, is a p-variable.
 
