@@ -30,7 +30,7 @@ with `(W⁄L)⁄Ω`.
   `WeierstrassCurve.Affine.Point.mapAlong` along `f`, read on `W⁄L`.
 * `WeierstrassCurve.pointBaseChange_injective`, `WeierstrassCurve.pointBaseChange_surjective`: it
   is injective, and surjective if `f` is.
-* `WeierstrassCurve.pointBaseChange_map`: it is Galois-equivariant.
+* `WeierstrassCurve.pointBaseChange_map`: it is equivariant, in particular for Galois actions.
 -/
 
 public section
@@ -94,12 +94,13 @@ theorem pointBaseChange_surjective (hf : Function.Surjective f) :
     (Affine.Point.mapAlong_surjective (f : K →+* Ω) f.injective hf)
 
 variable {f} in
-/-- `pointBaseChange` is Galois-equivariant: it intertwines `g ∈ Gal(K/F)` with `σ ∈ Gal(Ω/L)`
-whenever `f` does. -/
-theorem pointBaseChange_map {g : K ≃ₐ[F] K} {σ : Ω ≃ₐ[L] Ω} (h : ∀ x, f (g x) = σ (f x))
+/-- `pointBaseChange` is equivariant: it intertwines the maps on points of an `F`-algebra
+endomorphism `g` of `K` and an `L`-algebra endomorphism `σ` of `Ω` whenever `f` intertwines `g`
+with `σ`. For instance `g ∈ Gal(K/F)` and `σ ∈ Gal(Ω/L)`. -/
+theorem pointBaseChange_map {g : K →ₐ[F] K} {σ : Ω →ₐ[L] Ω} (h : ∀ x, f (g x) = σ (f x))
     (P : (W⁄K).toAffine.Point) :
-    W.pointBaseChange L f (Affine.Point.map g.toAlgHom P) =
-      Affine.Point.map σ.toAlgHom (W.pointBaseChange L f P) := by
+    W.pointBaseChange L f (Affine.Point.map g P) =
+      Affine.Point.map σ (W.pointBaseChange L f P) := by
   rcases P with _ | ⟨x, y, hP⟩
   · simp only [← Affine.Point.zero_def, map_zero]
   · simp [Affine.Point.map_some, h]

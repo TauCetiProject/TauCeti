@@ -142,8 +142,8 @@ variable [CommRing O] [Module O T]
 over a commutative local ring with maximal ideal `𝔪`. If an element `σ` of a subgroup `H` acts on
 `T` with `(σ - 1) ^ 2 = 0`, and acts nontrivially on `T / 𝔪 T`, then the image condition holds on
 `H`. This applies to a suitable `σ` in the inertia group at a prime `q ≠ p` at which the
-representation is of Steinberg type and residually ramified, and to `H` the absolute Galois group of
-`ℚ(μ_{p^∞})`, an extension unramified at `q`. -/
+representation is an unramified twist of Steinberg and residually ramified, and to `H` the absolute
+Galois group of `ℚ(μ_{p^∞})`, an extension unramified at `q`. -/
 theorem hasRankOneImage_of_unipotent [IsLocalRing O] [Free O T] {ρ : Representation O G T}
     {H : Subgroup G} {σ : G} (hσ : σ ∈ H) (hrank : finrank O T = 2) (hsq : (ρ σ - 1) ^ 2 = 0)
     (hres : ¬ LinearMap.range (ρ σ - 1) ≤ IsLocalRing.maximalIdeal O • ⊤) :

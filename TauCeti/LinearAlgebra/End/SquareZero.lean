@@ -32,7 +32,7 @@ On a two-dimensional space, a square-zero endomorphism `f` has a basis `v, u` wi
 `f v` a multiple of `u` (`Module.End.exists_linearIndependent_of_mul_self_eq_zero`).
 
 Square-zero displacement is invariant under an intertwining semilinear equivalence
-(`Module.End.sub_one_sq_eq_zero_congr_iff`).
+(`LinearEquiv.sub_one_sq_eq_zero_congr_iff`).
 -/
 
 public section
@@ -59,7 +59,9 @@ theorem idAddEquiv_symm_apply (x : M) : (ψ.idAddEquiv hψ).symm x = x - ψ x :=
 
 end LinearMap
 
-namespace Module.End
+namespace LinearEquiv
+
+open Module
 
 -- Not a simp lemma: the target endomorphism is not determined by the left-hand side.
 /-- Intertwining semilinear equivalences preserve square-zero displacement: if `e` intertwines `u`
@@ -68,10 +70,14 @@ theorem sub_one_sq_eq_zero_congr_iff {R S M N : Type*} [Semiring R] [Semiring S]
     [Module R M] [AddCommGroup N] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
     [RingHomInvPair σ' σ] {u : End R M} {v : End S N} (e : M ≃ₛₗ[σ] N)
     (h : e.toLinearMap ∘ₛₗ u = v ∘ₛₗ e.toLinearMap) : (u - 1) ^ 2 = 0 ↔ (v - 1) ^ 2 = 0 := by
-  simp only [pow_two, mul_eq_comp]
+  simp only [pow_two, End.mul_eq_comp]
   refine (e.comp_self_eq_zero_iff_of_comp_eq ?_).symm
-  rw [LinearMap.comp_sub, LinearMap.sub_comp, h, one_eq_id, one_eq_id, LinearMap.comp_id,
-    LinearMap.id_comp]
+  simpa only [LinearMap.comp_sub, LinearMap.sub_comp, End.one_eq_id, LinearMap.comp_id,
+    LinearMap.id_comp] using congrArg (fun f ↦ f - e.toLinearMap) h
+
+end LinearEquiv
+
+namespace Module.End
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 

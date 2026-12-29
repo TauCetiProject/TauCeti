@@ -38,11 +38,11 @@ so it is stated basis-free, on `T_ℓ E` itself.
 
 * `WeierstrassCurve.coe_proj_tateModuleGaloisRepresentation`: on the level `E[ℓ ^ n]` the
   representation is the coordinatewise action on points.
-* `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_iff`: over a separably closed field in
-  which `ℓ` is invertible, an automorphism acts trivially on `T_ℓ E` exactly when it fixes every
-  point of every level `E[ℓ ^ k]`.
-* `WeierstrassCurve.range_tateModuleGaloisRepresentation_sub_one_le_iff`: it acts trivially modulo
-  `ℓ ^ n` exactly when it fixes every point of `E[ℓ ^ n]`.
+* `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_iff`: for an elliptic curve over a
+  separably closed field in which `ℓ` is invertible, an automorphism acts trivially on `T_ℓ E`
+  exactly when it fixes every point of every level `E[ℓ ^ k]`.
+* `WeierstrassCurve.range_tateModuleGaloisRepresentation_sub_one_le_iff`: under the same hypotheses,
+  it acts trivially on `T_ℓ E` modulo `ℓ ^ n` exactly when it fixes every point of `E[ℓ ^ n]`.
 * `WeierstrassCurve.tateModuleGaloisRepresentation_eq_one_of_isOfFinOrder`: an automorphism
   fixing `E[ℓ ^ k]` pointwise, with `ℓ ^ k ≥ 3`, and acting on `T_ℓ E` with finite order acts
   trivially on `T_ℓ E` (Serre's lemma).

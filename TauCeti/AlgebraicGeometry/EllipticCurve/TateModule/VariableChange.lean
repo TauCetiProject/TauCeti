@@ -19,6 +19,10 @@ be a change of variables over `F`. The isomorphism `(C • W)(K) ≃ W(K)` induc
 commutes with `Gal(K/F)`. So the `ℓ`-adic Galois representation depends only on the isomorphism
 class of the curve over `F`, and in particular may be computed on a minimal equation.
 
+The formal model for this file is
+`TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.TateModule`, which gives the same
+construction for the isomorphism of points of a quadratic twist.
+
 ## Main definitions
 
 * `WeierstrassCurve.tateModuleVariableChangeEquiv`: the isomorphism `T_ℓ (C • W) ≃ T_ℓ W`.

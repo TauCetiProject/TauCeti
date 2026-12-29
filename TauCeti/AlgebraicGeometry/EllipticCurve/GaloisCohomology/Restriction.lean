@@ -142,7 +142,8 @@ theorem pointCoeffBaseChange_smul (g : AbsoluteGaloisGroup L) (P : W.PointCoeff)
   obtain ⟨P, rfl⟩ := W.pointCoeffEquiv.surjective P
   rw [smul_pointCoeffEquiv, pointCoeffBaseChange_pointCoeffEquiv,
     pointCoeffBaseChange_pointCoeffEquiv, smul_pointCoeffEquiv,
-    W.pointBaseChange_map L (absoluteGaloisGroupMap_commutes τ g)]
+    W.pointBaseChange_map L (σ := g.toAlgHom) fun x ↦ by
+      simpa only [AlgEquiv.coe_toAlgHom] using absoluteGaloisGroupMap_commutes τ g x]
 
 open scoped Classical in
 /-- Precomposing an embedding by a Galois automorphism composes the coordinate map with

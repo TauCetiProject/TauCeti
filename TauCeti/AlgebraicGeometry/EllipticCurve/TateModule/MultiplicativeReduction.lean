@@ -102,7 +102,7 @@ private theorem sub_one_sq_eq_zero_of_minimal [IsDiscreteValuationRing 𝒪[K]]
   obtain ⟨C, hC⟩ := E.exists_smul_eq_minimal 𝒪[K]
   rw [← hC] at h
   let e := E.tateModuleVariableChangeRepresentationEquiv (AlgebraicClosure K) C ℓ
-  exact (End.sub_one_sq_eq_zero_congr_iff e.toLinearEquiv (e.isIntertwining' σ)).mp h
+  exact (e.toLinearEquiv.sub_one_sq_eq_zero_congr_iff (e.isIntertwining' σ)).mp h
 
 /-- Inertia acts unipotently on `T_ℓ E` at split multiplicative reduction, because it does so on
 every level `E[ℓ ^ n]`. -/
@@ -116,6 +116,8 @@ private theorem sub_one_sq_eq_zero_of_split [E.IsElliptic]
       LinearMap.ext fun P ↦ Subtype.ext ?_
   have h := hE.torsionGaloisRepresentation_sub_one_sq_eq_zero_of_mem_inertiaSubgroup
     (hℓ.pow_left n) hσ
+  -- `h` is about endomorphisms of an `AddSubgroup.torsionBy`, and `P` lies in the
+  -- `Submodule.torsionBy` over `ℤ`; these agree by definition.
   -- `simp` would otherwise rewrite the cast of `ℓ ^ n` in the type of `P`.
   generalize ℓ ^ n = m at h P ⊢
   simpa [pow_two] using congrArg Subtype.val (LinearMap.congr_fun h P)
@@ -148,7 +150,7 @@ theorem tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeRe
         ((E.minimal 𝒪[K]).quadraticTwist L).tateModuleGaloisRepresentation ℓ σ =
       (E.minimal 𝒪[K]).tateModuleGaloisRepresentation ℓ σ ∘ₗ e.toLinearEquiv.toLinearMap :=
     e.isIntertwining' ⟨σ, hσ⟩
-  refine sub_one_sq_eq_zero_of_minimal <| (End.sub_one_sq_eq_zero_congr_iff _ he).mp ?_
+  refine sub_one_sq_eq_zero_of_minimal <| (e.toLinearEquiv.sub_one_sq_eq_zero_congr_iff he).mp ?_
   exact sub_one_sq_eq_zero_of_split
     (hasSplitMultiplicativeReduction_minimal_quadraticTwist_of_isUnramified hs L) hℓ hσ
 
@@ -178,7 +180,7 @@ theorem tateModuleGaloisRepresentation_mapOfProlongation_sub_one_sq_eq_zero
     (natCast_ne_zero_of_algebra_of_coprime_ringChar F hℓ).isUnit.natCast_ne_zero_of_algebra
   let e' := E.tateModuleBaseChangeEquiv K e hℓF
   have he' (x) : e' x = E.tateModuleBaseChange K e ℓ x := tateModuleBaseChangeEquiv_apply ..
-  refine (End.sub_one_sq_eq_zero_congr_iff e' (LinearMap.ext fun x ↦ ?_)).mpr
+  refine (e'.sub_one_sq_eq_zero_congr_iff (LinearMap.ext fun x ↦ ?_)).mpr
     (tateModuleGaloisRepresentation_sub_one_sq_eq_zero_of_hasMultiplicativeReduction hE hℓ hσ)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he', he']
   exact E.tateModuleBaseChange_tateModuleGaloisRepresentation K ℓ (mapOfProlongation_commutes e σ) x

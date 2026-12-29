@@ -27,16 +27,19 @@ number field `F`, `L` is the completion of `F` at a place and `f` is an embeddin
 closures, then the restriction of the `ℓ`-adic representation of `W` to the corresponding
 decomposition group is the `ℓ`-adic representation of `W⁄L`.
 
+The formal model for this file is `TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.BaseChange`,
+which gives the same construction for abelian varieties and embeddings of separable closures.
+
 ## Main definitions
 
 * `WeierstrassCurve.tateModuleBaseChange`: the map `T_ℓ W → T_ℓ (W⁄L)` given by `f`.
-* `WeierstrassCurve.tateModuleBaseChangeEquiv`: this map as an isomorphism, for an elliptic curve
-  over a separably closed field `K` with `ℓ` invertible.
+* `WeierstrassCurve.tateModuleBaseChangeEquiv`: this map as an isomorphism, for `K` separably
+  closed, `ℓ` invertible in `K` and `W⁄K` an elliptic curve.
 
 ## Main results
 
-* `WeierstrassCurve.tateModuleBaseChange_bijective`: the Tate module does not change under
-  extension of a separably closed field.
+* `WeierstrassCurve.tateModuleBaseChange_bijective`: for `W⁄K` an elliptic curve and `ℓ` invertible
+  in `K`, the Tate module does not change under extension of the separably closed field `K`.
 * `WeierstrassCurve.tateModuleBaseChange_tateModuleGaloisRepresentation`: the base-change map is
   Galois-equivariant.
 
@@ -111,8 +114,8 @@ theorem tateModuleBaseChange_bijective (hℓ : (ℓ : K) ≠ 0) :
     (W.levelMap_pointBaseChange_bijective L f hℓ)
 
 /-- An `F`-algebra homomorphism `f : K → Ω` from a separably closed field `K` in which `ℓ` is
-invertible identifies the Tate module of an elliptic curve `W` over `K` with that of `W⁄L` over
-`Ω`. -/
+invertible identifies `T_ℓ W`, formed over `K`, with `T_ℓ (W⁄L)`, formed over `Ω`, when `W⁄K` is an
+elliptic curve. -/
 def tateModuleBaseChangeEquiv (hℓ : (ℓ : K) ≠ 0) :
     TateModule ℓ (W⁄K).toAffine.Point ≃ₗ[ℤ_[ℓ]] TateModule ℓ ((W⁄L)⁄Ω).toAffine.Point :=
   .ofBijective (W.tateModuleBaseChange L f ℓ) (W.tateModuleBaseChange_bijective L f hℓ)
@@ -142,7 +145,8 @@ theorem tateModuleBaseChange_tateModuleGaloisRepresentation {g : K ≃ₐ[F] K} 
   TateModule.ext fun n ↦ Subtype.ext <| by
     rw [coe_proj_tateModuleBaseChange, coe_proj_tateModuleGaloisRepresentation,
       coe_proj_tateModuleGaloisRepresentation, coe_proj_tateModuleBaseChange,
-      W.pointBaseChange_map L h]
+      W.pointBaseChange_map L (σ := σ.toAlgHom) fun x ↦ by
+        simpa only [AlgEquiv.coe_toAlgHom] using h x]
 
 end Representation
 

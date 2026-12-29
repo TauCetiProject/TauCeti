@@ -129,13 +129,13 @@ theorem hasMultiplicativeReduction_minimal_congr [Algebra R' K] [IsFractionRing 
     (he : ∀ r, algebraMap R' K (e r) = algebraMap R K r) (W : WeierstrassCurve K) [W.IsElliptic] :
     (W.minimal R).HasMultiplicativeReduction R ↔ (W.minimal R').HasMultiplicativeReduction R' := by
   have hσ (r : R) : RingEquiv.refl K (algebraMap R K r) = algebraMap R' K (e r) := (he r).symm
-  have hmap : (W.minimal R).map (RingEquiv.refl K : K →+* K) = W.minimal R := map_id _
-  obtain ⟨C, hC⟩ := W.exists_smul_eq_minimal R
-  obtain ⟨C', hC'⟩ := W.exists_smul_eq_minimal R'
+  have hmap : (W.minimal R).map (RingEquiv.refl K : K →+* K) = W.minimal R := by
+    rw [RingEquiv.toRingHom_refl, map_id]
+  obtain ⟨C, hC⟩ := W.exists_smul_eq_minimal R'
+  obtain ⟨D, hD⟩ := exists_smul_minimal_eq_of_smul_eq R C hC
   have : IsMinimal R' (W.minimal R) := hmap ▸ IsMinimal.map_ringEquiv e hσ (W.minimal R)
   rw [← hasMultiplicativeReduction_map_ringEquiv_iff e hσ, hmap]
-  exact (hasMultiplicativeReduction_iff_of_isMinimal_smul R' (C' * C⁻¹)
-    (by rw [mul_smul, ← hC, inv_smul_smul, hC'])).symm
+  exact (hasMultiplicativeReduction_iff_of_isMinimal_smul R' D hD).symm
 
 end WeierstrassCurve
 
