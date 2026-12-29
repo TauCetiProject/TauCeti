@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Combinatorics.SimpleGraph.Hasse
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph.AdjSpectrum
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Threshold
 import TauCeti.NumberTheory.Real.GoldenRatio
@@ -69,9 +70,7 @@ example {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRe
 -- The path `0 - 1 - 2`, the star centred at `1`, has eigenvalues `3, 1, 0`, so `a = 1`.
 example : List.ofFn (pathGraph 3).lapEigenvalues = [3, 1, 0] ∧
     (pathGraph 3).algebraicConnectivity = 1 := by
-  have ht : (pathGraph 3).IsThreshold := by
-    rw [show pathGraph 3 = starGraph 1 by ext a b; revert a b; decide]
-    exact isThreshold_starGraph 1
+  have ht : (pathGraph 3).IsThreshold := isThreshold_pathGraph le_rfl
   constructor
   · rw [funext ht.lapEigenvalues_eq, List.ofFn_congr (Fintype.card_fin 3)]
     simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, and_true, conjDegree_def]
@@ -122,8 +121,8 @@ example : List.ofFn (cycleGraph 5).lapEigenvalues =
       Real.goldenConj]
     ring
   have hspec : (cycleGraph 5).lapSpectrum = (Multiset.range (Fintype.card (Fin 5))).map f := by
-    have hreg : (cycleGraph 5).IsRegularOfDegree 2 := fun _ ↦ cycleGraph_degree_three_le
-    rw [hreg.lapSpectrum_eq_map_adjSpectrum, adjSpectrum_cycleGraph (by norm_num)]
+    rw [(isRegularOfDegree_cycleGraph (by norm_num)).lapSpectrum_eq_map_adjSpectrum,
+      adjSpectrum_cycleGraph (by norm_num)]
     simp only [Fintype.card_fin, Multiset.range_succ, Multiset.range_zero, Multiset.map_cons,
       Multiset.map_zero, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero, e0, e1, e2, e3, e4, hf_def,
       Nat.reduceLT, ↓reduceIte]

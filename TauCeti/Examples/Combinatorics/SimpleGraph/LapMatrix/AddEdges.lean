@@ -35,9 +35,7 @@ open Finset SimpleGraph
 example : pathGraph 3 ≤ ⊤ ∧ #((⊤ : SimpleGraph (Fin 3)).edgeFinset \ (pathGraph 3).edgeFinset) = 1 ∧
     List.ofFn (pathGraph 3).lapEigenvalues = [3, 1, 0] ∧
     List.ofFn (⊤ : SimpleGraph (Fin 3)).lapEigenvalues = [3, 3, 0] := by
-  have ht : (pathGraph 3).IsThreshold := by
-    rw [show pathGraph 3 = starGraph 1 by ext a b; revert a b; decide]
-    exact isThreshold_starGraph 1
+  have ht : (pathGraph 3).IsThreshold := isThreshold_pathGraph le_rfl
   refine ⟨le_top, by decide, ?_, ?_⟩
   · rw [funext ht.lapEigenvalues_eq, List.ofFn_congr (Fintype.card_fin 3)]
     simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, and_true, conjDegree_def]

@@ -35,9 +35,7 @@ open Finset SimpleGraph
 -- The eigenvalues `2, 0, 0` of the complement of the path `0 - 1 - 2` are `3 - 1`, `3 - 3`, and
 -- the final `0`, from the eigenvalues `3, 1, 0` of the path.
 example : List.ofFn (pathGraph 3)ᶜ.lapEigenvalues = [2, 0, 0] := by
-  have ht : (pathGraph 3).IsThreshold := by
-    rw [show pathGraph 3 = starGraph 1 by ext a b; revert a b; decide]
-    exact isThreshold_starGraph 1
+  have ht : (pathGraph 3).IsThreshold := isThreshold_pathGraph le_rfl
   have h : ∀ j, (pathGraph 3).lapEigenvalues j = #{x | j.val + 1 ≤ (pathGraph 3).degree x} :=
     fun j ↦ by rw [ht.lapEigenvalues_eq, conjDegree_def]
   rw [List.ofFn_congr (Fintype.card_fin 3)]
