@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Analysis.ODE.InitialCondition
 import Mathlib.Analysis.ODE.ExistUnique
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
@@ -26,6 +27,7 @@ the initial condition, and the joint continuity required by `Flow` is
 ## Main declarations
 
 * `TauCeti.flowOfLipschitz`: the flow of a globally Lipschitz vector field on a Banach space.
+* `ODE.measurableEmbedding_globalSolution`: its time-`t` maps are measurable embeddings.
 * `TauCeti.contDiff_flowOfLipschitz` and `TauCeti.contDiff_flowOfLipschitz_apply`: a globally
   `C^n` field has a `C^n` flow, jointly and at each fixed time, for every `n : ℕ∞`.
 * `TauCeti.hasDerivAt_flowOfLipschitz` and `TauCeti.isIntegralCurve_flowOfLipschitz`: its
@@ -87,6 +89,15 @@ noncomputable def flowOfLipschitz (v : E → E) {K : ℝ≥0} (hv : LipschitzWit
 @[simp]
 theorem flowOfLipschitz_apply (hv : LipschitzWith K v) (t : ℝ) (x : E) :
     flowOfLipschitz v hv t x = ODE.globalSolution v hv x t := (rfl)
+
+/-- The time-`t` map of a globally Lipschitz vector field on a Banach space is a measurable
+embedding, since it is a homeomorphism: the time-`(-t)` map inverts it. -/
+theorem _root_.ODE.measurableEmbedding_globalSolution [MeasurableSpace E] [BorelSpace E]
+    (hv : LipschitzWith K v) (t : ℝ) : MeasurableEmbedding fun x ↦ ODE.globalSolution v hv x t := by
+  have h : (fun x ↦ ODE.globalSolution v hv x t) = (flowOfLipschitz v hv).toHomeomorph t :=
+    funext fun x ↦ by rw [Flow.toHomeomorph_apply, flowOfLipschitz_apply]
+  rw [h]
+  exact ((flowOfLipschitz v hv).toHomeomorph t).measurableEmbedding
 
 /-- **Independence of the Lipschitz bound.** Two Lipschitz witnesses for the same vector field,
 with possibly different constants, produce the same flow. -/
