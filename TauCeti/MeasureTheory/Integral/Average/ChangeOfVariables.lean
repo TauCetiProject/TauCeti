@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
-public import Mathlib.Probability.IdentDistrib
 
 /-!
 # Averages under changes of variables and scalar multiples of measures
@@ -30,8 +29,6 @@ is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`.
   and mean oscillations (of order `p` and of order one) under a measurable equivalence that
   rescales the measure by a constant.
 * `TauCeti.setAverage_map`: averages with respect to a push-forward measure.
-* `ProbabilityTheory.IdentDistrib.average_eq`: identically distributed functions have the same
-  average.
 * `TauCeti.laverage_smul_measure`, `TauCeti.average_smul_measure`,
   `TauCeti.setLAverage_smul_measure`, `TauCeti.setAverage_smul_measure`: averages are unchanged
   when the measure is multiplied by a positive finite scalar.
@@ -158,14 +155,6 @@ theorem setAverage_map {f : X → Y} (hf : AEMeasurable f μ) {g : Y → F}
     ⨍ y in s, g y ∂(μ.map f) = ⨍ x in f ⁻¹' s, g (f x) ∂μ := by
   rw [setAverage_eq, setAverage_eq, setIntegral_map hs hg hf, measureReal_def, measureReal_def,
     Measure.map_apply_of_aemeasurable hf hs]
-
-/-- Identically distributed functions have the same average, for measures of any total mass. -/
-theorem _root_.ProbabilityTheory.IdentDistrib.average_eq {ν : Measure Y} [MeasurableSpace F]
-    [BorelSpace F] {f : X → F} {g : Y → F} (h : ProbabilityTheory.IdentDistrib f g μ ν) :
-    ⨍ x, f x ∂μ = ⨍ y, g y ∂ν := by
-  have huniv : μ Set.univ = ν Set.univ := by simpa using h.measure_mem_eq MeasurableSet.univ
-  rw [MeasureTheory.average_eq, MeasureTheory.average_eq, h.integral_eq, measureReal_def,
-    measureReal_def, huniv]
 
 end Map
 

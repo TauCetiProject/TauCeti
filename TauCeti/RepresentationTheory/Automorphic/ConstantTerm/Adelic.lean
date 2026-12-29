@@ -90,14 +90,15 @@ theorem constantTerm_diagonal_mul (P : HopfIdeal K G)
   simpa only [HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup P hp] using
     constantTerm_conjugate P hf hinv p g
 
-/-- The constant term along `P` is left invariant under the adelic points of the unipotent
-radical. -/
+/-- The constant term along `P` is left invariant under the adelic points `N(𝔸_K)` of the unipotent
+radical of `P`. This only uses that `f` is left invariant under `N(K)`. -/
 theorem constantTerm_mul_left_of_mem_unipotentRadicalPoints (P : HopfIdeal K G)
     (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
-    (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) {n : AdelicPoints (𝓞 K) K G}
-    (hn : n ∈ unipotentRadicalPoints P) (g : AdelicPoints (𝓞 K) K G) :
+    (hinv : ∀ γ, diagonal (𝓞 K) K G γ ∈ unipotentRadicalPoints P →
+      ∀ x, f (diagonal (𝓞 K) K G γ * x) = f x)
+    {n : AdelicPoints (𝓞 K) K G} (hn : n ∈ unipotentRadicalPoints P) (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (n * g) = constantTerm P f g :=
-  Subgroup.constantTerm_mul_left _ _ hn hf (by rintro _ ⟨γ, rfl⟩ x; exact hinv γ x) g
+  Subgroup.constantTerm_mul_left _ _ hn hf (by rintro _ ⟨⟨γ, rfl⟩, hγ⟩ x; exact hinv γ hγ x) g
 
 end AdelicPoints
 

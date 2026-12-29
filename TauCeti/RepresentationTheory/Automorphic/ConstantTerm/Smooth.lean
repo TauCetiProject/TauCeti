@@ -123,7 +123,8 @@ theorem constantTerm_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D
   obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
   refine mem_level_iff.mpr ⟨fun t ↦ ?_, fun x u hu ↦ mem_rightTranslationStabilizer.mpr fun t ↦ ?_⟩
   · exact (contMDiff_integral_mul_left hC hρC f t).congr fun x ↦
-      hρ (adelicSmoothFunctions.continuous f).borel_measurable (mem_leftInvariant_iff.mp hf) (x, t)
+      hρ (adelicSmoothFunctions.continuous f).borel_measurable
+        (fun γ hγ ↦ mem_leftInvariant_iff.mp hf γ hγ.1) (x, t)
   · -- right translation by `(1, u)` fixes `f`, hence its constant term
     have h : (fun p : G × D ↦ f.val (p * (1, u))) = f.val := funext fun p ↦ by
       simpa [Prod.mul_def] using
@@ -139,8 +140,9 @@ def constantTerm : leftInvariant I Γ →ₗ[ℂ] adelicSmoothFunctions I G D wh
     exact level_le J (constantTerm_mem_level f.property hJ)⟩
   map_add' f f' := Subtype.ext <|
     Γ.constantTerm_add N (adelicSmoothFunctions.continuous f.val)
-      (mem_leftInvariant_iff.mp f.property) (adelicSmoothFunctions.continuous f'.val)
-      (mem_leftInvariant_iff.mp f'.property)
+      (fun γ hγ ↦ mem_leftInvariant_iff.mp f.property γ hγ.1)
+      (adelicSmoothFunctions.continuous f'.val)
+      fun γ hγ ↦ mem_leftInvariant_iff.mp f'.property γ hγ.1
   map_smul' c f := Subtype.ext <| Γ.constantTerm_smul N c f.val.val
 
 @[simp]
@@ -254,10 +256,10 @@ private theorem constantTerm_derivedAction_one_tmul (X : GroupLieAlgebra I G)
     · exact .of_forall fun n s _ ↦ hasDerivAt_apply_mul_mulInvariantExp_smul X f.val _ _ s
   have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X (constantTerm I Γ N f) x t
   have hCT (p : G × D) : Γ.constantTerm N f.val.val p = ∫ n, f.val.val (n * p) ∂ρ :=
-    hρ hcf.borel_measurable hinv p
+    hρ hcf.borel_measurable (fun γ hγ ↦ hinv γ hγ.1) p
   simp only [coe_constantTerm, hCT, hc] at h
   rw [h.unique hint, coe_constantTerm]
-  refine Eq.trans ?_ (hρ hcf'.borel_measurable hinv' (x, t)).symm
+  refine Eq.trans ?_ (hρ hcf'.borel_measurable (fun γ hγ ↦ hinv' γ hγ.1) (x, t)).symm
   simp [c, Prod.mul_def]
 
 /-- The constant term commutes with the differentiated right action of the complexified Lie

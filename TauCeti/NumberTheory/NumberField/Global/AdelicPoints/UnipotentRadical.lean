@@ -43,13 +43,20 @@ namespace AdelicPoints
 variable {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
 
 /-- The adelic points `N(𝔸_K)` of the unipotent radical `N` of a closed subgroup `P` of `G`. -/
-abbrev unipotentRadicalPoints (P : HopfIdeal K G) : Subgroup (AdelicPoints (𝓞 K) K G) :=
+def unipotentRadicalPoints (P : HopfIdeal K G) : Subgroup (AdelicPoints (𝓞 K) K G) :=
   quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K (AdeleRing (𝓞 K) K))
+
+/-- The adelic points of the unipotent radical as the points cut out by its Hopf ideal. -/
+theorem unipotentRadicalPoints_def (P : HopfIdeal K G) :
+    unipotentRadicalPoints P =
+      quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K (AdeleRing (𝓞 K) K)) :=
+  (rfl)
 
 /-- The adelic points of the unipotent radical are closed in `G(𝔸_K)`. -/
 theorem isClosed_unipotentRadicalPoints (P : HopfIdeal K G) :
-    IsClosed (unipotentRadicalPoints P : Set (AdelicPoints (𝓞 K) K G)) :=
-  PointTopology.isClosed_quotientPointsSubgroup _ G.obj P.unipotentRadical
+    IsClosed (unipotentRadicalPoints P : Set (AdelicPoints (𝓞 K) K G)) := by
+  rw [unipotentRadicalPoints_def]
+  exact PointTopology.isClosed_quotientPointsSubgroup _ G.obj P.unipotentRadical
 
 instance (P : HopfIdeal K G) : LocallyCompactSpace (unipotentRadicalPoints P) :=
   (isClosed_unipotentRadicalPoints P).isClosedEmbedding_subtypeVal.locallyCompactSpace
@@ -62,7 +69,7 @@ conjugate by `γ` of those of the unipotent radical of `P`. -/
 theorem map_conj_unipotentRadicalPoints (P : HopfIdeal K G) (γ : WithConv (G →ₐ[K] K)) :
     (unipotentRadicalPoints P).map (MulAut.conj (diagonal (𝓞 K) K G γ)) =
       unipotentRadicalPoints (P.conjugate γ) := by
-  rw [unipotentRadicalPoints, unipotentRadicalPoints, HopfIdeal.unipotentRadical_conjugate,
+  rw [unipotentRadicalPoints_def, unipotentRadicalPoints_def, HopfIdeal.unipotentRadical_conjugate,
     quotientPointsSubgroup_conjugate, diagonal_eq_mapValue]
   exact map_conj_eq_conj_smul _ _
 
