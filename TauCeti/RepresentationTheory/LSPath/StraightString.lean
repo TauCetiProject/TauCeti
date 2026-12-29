@@ -23,6 +23,9 @@ of `v`: there are `n + 1` of them, with a break at `j / n`.
 ## Main results
 
 * `TauCeti.PLPath.lowerIter_straight`: the lowering string of a straight path.
+* `TauCeti.PLPath.lowerIter_straight_of_eq_natCast`,
+  `TauCeti.PLPath.raiseIter_straight_of_eq_neg_natCast`: the ends of the strings through a straight
+  path of integral height are straight.
 * `TauCeti.PLPath.ncard_setOf_lowerIter_straight`: if `f v = n`, it has `n + 1` elements.
 
 ## References
@@ -57,6 +60,26 @@ theorem lowerIter_straight (hx : f x = 2) {n : ℕ} (hn : (n : 𝕜) ≤ f v) :
     rw [straight_def, cappedReflection_ofSegments,
       reflectRecords_cons_of_pos (by rw [hmin]; exact_mod_cast h0), hmin, reflectRecords_nil,
       ofSegments_cons, map_smul, straight_def, straight_def]
+
+/-- **The end of the lowering string of a straight path.** If `f x = 2` and `f v = n`, then
+lowering the straight path along `v` exactly `n` times gives the straight path along the reflection
+`v - n x` of `v`. -/
+theorem lowerIter_straight_of_eq_natCast (hx : f x = 2) {n : ℕ} (hv : f v = n) :
+    lowerIter f x n (straight 𝕜 v) = some (straight 𝕜 (v - (n : 𝕜) • x)) := by
+  rcases eq_or_ne (n : 𝕜) 0 with h0 | h0
+  · obtain rfl : n = 0 := Nat.cast_eq_zero.1 h0
+    simp
+  · rw [lowerIter_straight hx hv.ge, hv, div_self h0, one_smul, sub_self, zero_smul, straight_zero,
+      mul_one, preReflection_apply, hv]
+
+/-- **The end of the raising string of a straight path.** If `f x = 2` and `f v = -n`, then raising
+the straight path along `v` exactly `n` times gives the straight path along the reflection `v + n x`
+of `v`. -/
+theorem raiseIter_straight_of_eq_neg_natCast (hx : f x = 2) {n : ℕ} (hv : f v = -(n : 𝕜)) :
+    raiseIter f x n (straight 𝕜 v) = some (straight 𝕜 (v + (n : 𝕜) • x)) := by
+  rw [raiseIter_eq_map_lowerIter_reverse, reverse_straight,
+    lowerIter_straight_of_eq_natCast hx (by rw [map_neg, hv, neg_neg]), Option.map_some,
+    reverse_straight, neg_sub, sub_neg_eq_add, add_comm]
 
 /-- Lowering the straight path along `v` with `f v = 1` gives the straight path along `v - x`. -/
 theorem lower_straight_of_eq_one (hv : f v = 1) :
