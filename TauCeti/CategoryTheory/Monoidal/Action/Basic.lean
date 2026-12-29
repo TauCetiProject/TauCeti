@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Monoidal.Discrete
-import TauCeti.CategoryTheory.Monoidal.Action.Coherence
+import TauCeti.CategoryTheory.Monoidal.Action.Pairing
 
 /-!
 # Action functors of a monoidal left action
@@ -145,6 +145,15 @@ section Group
 
 variable {G : Type*} [Group G] [MonoidalLeftAction (Discrete G) D]
 
+/-- The counit at `d` of the action of `g`. -/
+@[simp]
+lemma actionLeftEquivalence_counitIso_hom_app (g : G) (d : D) :
+    (actionLeftEquivalence D g).counitIso.hom.app d =
+      (αₗ (Discrete.mk g) (Discrete.mk g⁻¹) d).inv ≫
+        (Discrete.eqToIso (mul_inv_cancel g)).hom ⊵ₗ d ≫ (λₗ d).hom :=
+  actionLeftEquivOfIso_counitIso_hom_app D (Discrete.eqToIso (inv_mul_cancel g))
+    (Discrete.eqToIso (mul_inv_cancel g)) d
+
 /-- The unit at `d` of the action of `g`. -/
 @[simp]
 lemma actionLeftEquivalence_unitIso_hom_app (g : G) (d : D) :
@@ -162,16 +171,12 @@ lemma actionLeftEquivalence_unitIso_hom_app (g : G) (d : D) :
     evaluation' := (Discrete.eqToIso (mul_inv_cancel g)).hom
     coevaluation_evaluation' := Subsingleton.elim _ _
     evaluation_coevaluation' := Subsingleton.elim _ _ }
-  -- Expand the action functor and counit, using the local pairing for the two cancellation maps.
-  change 𝟙 _ = Discrete.mk g ⊴ₗ ((λₗ d).inv ≫
-    η_ (Discrete.mk g⁻¹) (Discrete.mk g) ⊵ₗ d ≫
-    (αₗ (Discrete.mk g⁻¹) (Discrete.mk g) d).hom) ≫
-    (αₗ (Discrete.mk g) (Discrete.mk g⁻¹) (Discrete.mk g ⊙ₗ d)).inv ≫
-    ε_ (Discrete.mk g⁻¹) (Discrete.mk g) ⊵ₗ (Discrete.mk g ⊙ₗ d) ≫
-    (λₗ (Discrete.mk g ⊙ₗ d)).hom
-  simp only [actionHomRight_comp, Category.assoc]
-  rw [coevaluation_evaluation_actionHom_assoc (Discrete.mk g⁻¹) (Discrete.mk g) d]
-  simp only [Iso.inv_hom_id, Category.comp_id, ← actionHomRight_comp, actionHomRight_id]
+  -- The pairing unit and counit use exactly the two group cancellation maps.
+  have triangle := actionPairing_left_triangle (Discrete.mk g⁻¹) (Discrete.mk g) d
+  rw [actionPairingUnit_def, actionPairingCounit_def] at triangle
+  dsimp only [E]
+  rw [actionLeftEquivalence_counitIso_hom_app]
+  exact triangle.symm
 
 /-- The inverse unit at `d` of the action of `g`. -/
 @[simp]
@@ -189,15 +194,6 @@ lemma actionLeftEquivalence_unitIso_inv_app (g : G) (d : D) :
   apply (cancel_epi ((actionLeftEquivalence D g).unitIso.hom.app d)).mp
   exact (Iso.hom_inv_id_app _ _).trans
     ((congrArg (fun u => u ≫ f) (actionLeftEquivalence_unitIso_hom_app D g d)).trans h).symm
-
-/-- The counit at `d` of the action of `g`. -/
-@[simp]
-lemma actionLeftEquivalence_counitIso_hom_app (g : G) (d : D) :
-    (actionLeftEquivalence D g).counitIso.hom.app d =
-      (αₗ (Discrete.mk g) (Discrete.mk g⁻¹) d).inv ≫
-        (Discrete.eqToIso (mul_inv_cancel g)).hom ⊵ₗ d ≫ (λₗ d).hom :=
-  actionLeftEquivOfIso_counitIso_hom_app D (Discrete.eqToIso (inv_mul_cancel g))
-    (Discrete.eqToIso (mul_inv_cancel g)) d
 
 /-- The inverse counit at `d` of the action of `g`. -/
 @[simp]

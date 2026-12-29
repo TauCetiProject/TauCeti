@@ -26,12 +26,11 @@ The cellular chain group with local coefficients `Hₘ₊₁(Xᵐ⁺¹, Xᵐ; L)
 fibres of `L` over the centres `Φⱼ(0)` of the cells, where `Φⱼ` is the characteristic map of `j`
 on the disk (`TauCeti.twistedCellularChainGroupIso`). Read
 in relative singular homology with local coefficients, the class of `χⱼ` with coefficient `a` is
-`(-1) ^ ((m + 2) choose 2)` times `a`, transported to the centre of the cell along the image of a
+`a`, transported to the centre of the cell along the image of a
 path of the cube (`TauCeti.characteristicCubeCenterPath`), in the summand of `j`
 (`TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube`).
 This is the local-coefficient form of
-`TauCeti.singularCubicalHomologyIso_inv_eq_neg_one_pow_smul_cellularChainBasis`, with the same
-sign.
+`TauCeti.singularCubicalHomologyIso_inv_eq_cellularChainBasis`.
 
 The proof pushes forward the computation on the cube pair
 (`TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_upCube`) along
@@ -53,7 +52,7 @@ coefficients summand by summand.
 ## Main results
 
 * `TauCeti.twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube`:
-  the characteristic cube with a coefficient is a signed cellular chain with local coefficients.
+  the characteristic cube with a coefficient is a cellular chain with local coefficients.
 * `TauCeti.twistedHomologyCoefficientMap_twistedHomologyπ_zero_eq_sum_twistedZeroCellChain`:
   in degree `0`, a combination of the characteristic cubes of the `0`-cells with coefficients has,
   in `H₀(X⁰, X⁻¹; L)`, the sum of the classes `TauCeti.twistedZeroCellChain` of its coefficients.
@@ -102,16 +101,15 @@ private theorem twistedCubicalSingularHomologyIso_hom_characteristicCube_eq
       (m + 1)).hom (((skeletonPair C (m + 1)).twistedCubicalChainComplex _).homologyπ (m + 1)
         (twistedCubicalCycleOfCube (characteristicCube C (m + 1) j)
           (mapsTo_characteristicCube_boundary (m + 1) j) a)) =
-      (-1 : R) ^ (m + 2).choose 2 •
-        twistedHomologyMap (cubeBoundaryPairHom (characteristicCube C (m + 1) j)
-            (mapsTo_characteristicCube_boundary (m + 1) j)) (skeletonSystem C L (m + 1 + 1)) (m + 1)
-          (twistedHomologyMap (diskBoundaryPairToCube.{u} (m + 1)) _ (m + 1)
-            ((twistedHomologyDiskBoundaryPairIso (m + 1) _).inv
-              (((LocalCoefficientSystem.pullback (Hom.fst (cubeBoundaryPairHom
-                (characteristicCube C (m + 1) j)
-                (mapsTo_characteristicCube_boundary (m + 1) j))).hom).obj
-                  (skeletonSystem C L (m + 1 + 1))).map q
-                    (eqToHom (skeletonSystem_obj_characteristicCube_eq L j) a)))) := by
+      twistedHomologyMap (cubeBoundaryPairHom (characteristicCube C (m + 1) j)
+          (mapsTo_characteristicCube_boundary (m + 1) j)) (skeletonSystem C L (m + 1 + 1)) (m + 1)
+        (twistedHomologyMap (diskBoundaryPairToCube.{u} (m + 1)) _ (m + 1)
+          ((twistedHomologyDiskBoundaryPairIso (m + 1) _).inv
+            (((LocalCoefficientSystem.pullback (Hom.fst (cubeBoundaryPairHom
+              (characteristicCube C (m + 1) j)
+              (mapsTo_characteristicCube_boundary (m + 1) j))).hom).obj
+                (skeletonSystem C L (m + 1 + 1))).map q
+                  (eqToHom (skeletonSystem_obj_characteristicCube_eq L j) a)))) := by
   -- The characteristic cube is the image of the identity cube under the map of pairs it defines.
   have hcid := cubeBoundaryPairHom_fst_comp_upCube (characteristicCube C (m + 1) j)
     (mapsTo_characteristicCube_boundary (m + 1) j)
@@ -139,13 +137,13 @@ private theorem twistedCubicalSingularHomologyIso_hom_characteristicCube_eq
   rw [ConcreteCategory.comp_apply]
   -- The cube is a cube of the model only up to unfolding the cube pair, so the computation on the
   -- cube pair is applied as a term.
-  exact (congrArg (TopPair.twistedHomologyMap (cubeBoundaryPairHom
+  exact congrArg (TopPair.twistedHomologyMap (cubeBoundaryPairHom
       (characteristicCube C (m + 1) j) (mapsTo_characteristicCube_boundary (m + 1) j))
       (skeletonSystem C L (m + 1 + 1)) (m + 1))
     (twistedCubicalSingularHomologyIso_hom_homologyπ_upCube
       ((LocalCoefficientSystem.pullback (Hom.fst (cubeBoundaryPairHom
       (characteristicCube C (m + 1) j) (mapsTo_characteristicCube_boundary (m + 1) j))).hom).obj
-        (skeletonSystem C L (m + 1 + 1))) _ q)).trans (map_smul _ _ _)
+        (skeletonSystem C L (m + 1 + 1))) _ q)
 
 /-- The image along the characteristic cube, read as a map of pairs, of the path class of the cube
 from its origin to the point over the centre of the disk is the path class inside the
@@ -248,14 +246,13 @@ theorem characteristicCubeCenterPath_def (n : ℕ) (j : cell C n) :
           ⟨map n j 0, openCell_subset_complex n j (map_zero_mem_openCell n j)⟩) :=
   (rfl)
 
-/-- **The characteristic cube with a coefficient is a signed cellular chain.** Let `L` be a local
+/-- **The characteristic cube with a coefficient is a cellular chain.** Let `L` be a local
 coefficient system on a relative CW complex `C` and `a` a coefficient at the image of the origin
 of the characteristic cube of an `(m + 1)`-cell `j`. Read in relative singular homology with local
 coefficients, the class of the characteristic cube with coefficient `a` in
 `Hₘ₊₁(Xᵐ⁺¹, Xᵐ; L)` is, under the decomposition `TauCeti.twistedCellularChainGroupIso` of the
-cellular chain group into one fibre per cell, `(-1) ^ ((m + 2) choose 2)` times the coefficient
-`a` transported to the centre of `j` (`TauCeti.characteristicCubeCenterPath`) in the summand of
-`j`. -/
+cellular chain group into one fibre per cell, the coefficient `a` transported to the centre of `j`
+(`TauCeti.characteristicCubeCenterPath`) in the summand of `j`. -/
 theorem twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube
     (L : LocalCoefficientSystem.{u, u, u} R (TopCat.of C)) (j : cell C (m + 1))
     (a : (skeletonSystem C L (m + 1 + 1)).obj
@@ -264,12 +261,11 @@ theorem twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube
       (m + 1)).hom (((skeletonPair C (m + 1)).twistedCubicalChainComplex _).homologyπ (m + 1)
         (twistedCubicalCycleOfCube (characteristicCube C (m + 1) j)
           (mapsTo_characteristicCube_boundary (m + 1) j) a)) =
-      (-1 : R) ^ (m + 2).choose 2 • (twistedCellularChainGroupIso C L (m + 1)).inv
+      (twistedCellularChainGroupIso C L (m + 1)).inv
         (Sigma.ι (fun j : cell C (m + 1) ↦ L.obj (FundamentalGroupoid.mk
           ⟨map (m + 1) j 0, openCell_subset_complex (m + 1) j (map_zero_mem_openCell (m + 1) j)⟩))
           j (L.map (characteristicCubeCenterPath C (m + 1) j) a)) := by
   rw [twistedCubicalSingularHomologyIso_hom_characteristicCube_eq L j a default]
-  refine congrArg ((-1 : R) ^ (m + 2).choose 2 • ·) ?_
   -- Compose the maps of pairs on both sides into the characteristic map of the cell.
   have hL := ConcreteCategory.congr_hom (TopPair.twistedHomologyMap_comp_of_comp_eq
     (diskBoundaryPairToCube.{u} (m + 1)) (cubeBoundaryPairHom (characteristicCube C (m + 1) j)

@@ -23,6 +23,12 @@ are equivalences if `S` is the discrete monoidal category of a group.
 * `TauCeti.actionModUnitNatIso`: transport by the unit of `S` is restriction of scalars along the
   unitor of the action.
 * `TauCeti.actionModEquivalence`: for a group `G`, the equivalence `Mod C A ≌ Mod C (g ⊙ₗ A)`.
+
+## References
+
+The comparisons use `Functor.mapModCompIso` and `Functor.mapModIsoComap` from
+`Mod.Map.Functoriality`. The group case applies `Equivalence.mapMod` to
+`MonoidalLeftAction.actionLeftEquivalence` from `Action.Basic`.
 -/
 
 public section

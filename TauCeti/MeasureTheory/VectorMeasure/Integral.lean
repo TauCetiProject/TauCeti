@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.SetToL1.ChangeMeasure
 public import Mathlib.MeasureTheory.VectorMeasure.SetIntegral
 public import TauCeti.MeasureTheory.VectorMeasure.Variation.Basic
 import Mathlib.Topology.EMetricSpace.Basic
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Naturality, homogeneity and uniform approximation of vector-measure integrals
@@ -24,6 +25,9 @@ over all sets (`tendstoUniformly_setIntegral_of_L1`). In particular this control
 indefinite integral, including all its observation times, with one error estimate.
 Likewise, the integral of a family of functions is Lipschitz in the parameter when the family is
 Lipschitz in L¹ of the variation measure (`lipschitzWith_integral_of_lintegral_edist_le`).
+The integral of a bounded function is also continuous in the measure, for the convergence in
+variation, as long as the function is integrable against the limit measure and eventually against
+the measures of the family (`tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub`).
 
 ## Main declarations
 
@@ -40,6 +44,12 @@ Lipschitz in L¹ of the variation measure (`lipschitzWith_integral_of_lintegral_
   simple function as a finite sum.
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
+* `MeasureTheory.VectorMeasure.norm_setIntegral_sub_setIntegral_le` and
+  `MeasureTheory.VectorMeasure.tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub`: comparison
+  of the integrals of a bounded function against two vector measures for which it is integrable and
+  whose difference has finite variation, and uniform convergence of set integrals under convergence
+  in variation of the measures, for a bounded function integrable against the limit and eventually
+  against the measures.
 * `MeasureTheory.VectorMeasure.lipschitzWith_integral_of_lintegral_edist_le`: Lipschitz dependence
   of the integral on a parameter, from a Lipschitz bound in L¹ for the variation measure.
 -/
@@ -200,5 +210,53 @@ theorem tendstoUniformly_setIntegral_of_L1
   simp_rw [eDist_eq_eNorm_sub]
   gcongr
   exact variation_restrict_le.trans Measure.restrict_le_self
+
+/-- Let `f` be bounded on `s` and integrable there against two vector measures whose difference has
+finite variation on `s`. The integrals of `f` over `s` against the two measures differ by at most
+the bound of `f`, times the norm of the pairing and the variation on `s` of the difference of the
+measures. -/
+theorem norm_setIntegral_sub_setIntegral_le
+    {X E F G : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {μ ν : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G} {f : X → E} {s : Set X} {C : ℝ}
+    (hμ : μ.IntegrableOn f s) (hν : ν.IntegrableOn f s) (hμν : (μ - ν).variation s ≠ ∞)
+    (hC : ∀ x ∈ s, ‖f x‖ ≤ C) :
+    ‖∫ᵛ x in s, f x ∂[B; μ] - ∫ᵛ x in s, f x ∂[B; ν]‖ ≤
+      C * ‖B‖ * (μ - ν).variation.real s := by
+  have : IsFiniteMeasure ((μ - ν).variation.restrict s) := isFiniteMeasure_restrict.2 hμν
+  rw [← integral_sub_vectorMeasure hμ hν, ← restrict_sub]
+  exact norm_setIntegral_le_of_norm_le_const hC
+
+/-- **Continuity of the integral in the vector measure.** Let `f` be bounded on the measurable set
+`s`, and integrable there against `ν` and, eventually, against `μ i`. If the variation of `μ i - ν`
+on `s` tends to `0`, then the integrals of `f` against `μ i` converge to its integral against `ν`,
+uniformly over the subsets of `s`. -/
+theorem tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub
+    {X E F G ι : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {μ : ι → VectorMeasure X F} {ν : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G}
+    {f : X → E} {s : Set X} {l : Filter ι} (hs : MeasurableSet s)
+    (hμ : ∀ᶠ i in l, (μ i).IntegrableOn f s) (hν : ν.IntegrableOn f s)
+    (hf : Bornology.IsBounded (f '' s))
+    (hlim : Tendsto (fun i ↦ (μ i - ν).variation s) l (𝓝 0)) :
+    TendstoUniformlyOn (fun i t ↦ ∫ᵛ x in t, f x ∂[B; μ i])
+      (fun t ↦ ∫ᵛ x in t, f x ∂[B; ν]) l (𝒫 s) := by
+  obtain ⟨C, hC0, hC⟩ := hf.exists_pos_norm_le
+  have hbound : Tendsto (fun i ↦ C * ‖B‖ * (μ i - ν).variation.real s) l (𝓝 0) := by
+    simpa [Measure.real] using
+      ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).const_mul (C * ‖B‖)
+  refine TauCeti.tendstoUniformlyOn_of_dist_le hbound ?_
+  filter_upwards [hμ, hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hfin t hts
+  rw [dist_eq_norm]
+  have hCt (x : X) (hx : x ∈ t) : ‖f x‖ ≤ C := hC _ (Set.mem_image_of_mem f (hts hx))
+  calc
+    _ ≤ C * ‖B‖ * (μ i - ν).variation.real t := norm_setIntegral_sub_setIntegral_le
+      (hi.mono hs hts) (hν.mono hs hts) (measure_ne_top_of_subset hts hfin.ne) hCt
+    _ ≤ C * ‖B‖ * (μ i - ν).variation.real s :=
+      mul_le_mul_of_nonneg_left (measureReal_mono hts hfin.ne) (by positivity)
 
 end MeasureTheory.VectorMeasure

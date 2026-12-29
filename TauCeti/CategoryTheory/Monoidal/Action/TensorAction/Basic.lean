@@ -113,7 +113,7 @@ instance instMonoidalActionLeftEquivalenceInverse (g : G) :
 
 /-- The action equivalence of a group element is monoidal for the tensor action structures
 on the functors of `g` and `g⁻¹`. -/
-instance actionLeftEquivalence_isMonoidal (g : G) : (actionLeftEquivalence C g).IsMonoidal := by
+instance isMonoidal_actionLeftEquivalence (g : G) : (actionLeftEquivalence C g).IsMonoidal := by
   let u := (actionUnitNatIso (Discrete G) C).inv ≫
     (curriedAction (Discrete G) C).map (Discrete.eqToIso (inv_mul_cancel g)).inv ≫
     (actionLeftTensorIso C (Discrete.mk g⁻¹) (Discrete.mk g)).hom

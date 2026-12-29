@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Mod.Map.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.Comap
+import TauCeti.CategoryTheory.Monoidal.Mod.OfMap
 
 /-!
 # Functoriality of the functor on module objects induced by a lax monoidal functor
@@ -116,24 +117,21 @@ private theorem mkIso_naturality {A : C} [MonObj A] {M M' N N' : Mod C A} {f : M
   ext
   simpa [Mod.mkIso_hom_hom] using w
 
-/-- A monoidal transformation `e : F ⟶ G` is linear for the actions on the image of a module `M`,
-along its component at the monoid object. -/
-private theorem smul_comp_app {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ⟶ G)
-    [NatTrans.IsMonoidal e] (A X : C) (a : A ⊗ X ⟶ X) :
-    (LaxMonoidal.μ F A X ≫ F.map a) ≫ e.app X =
-      F.obj A ◁ e.app X ≫ e.app A ▷ G.obj X ≫ LaxMonoidal.μ G A X ≫ G.map a := by
-  rw [Category.assoc, e.naturality, NatTrans.IsMonoidal.tensor_assoc, tensorHom_def',
-    Category.assoc]
-
 /-- A monoidal isomorphism `e : F ≅ G` of lax monoidal functors identifies `F.mapMod A` with
 `G.mapMod A` followed by restriction of scalars along `e.hom.app A`. -/
 def mapModNatIso {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal] (e : F ≅ G)
     [NatTrans.IsMonoidal e.hom] (A : C) [MonObj A] :
     F.mapMod A ≅ G.mapMod A ⋙ Mod.comap (e.hom.app A) :=
   NatIso.ofComponents (fun M ↦ Mod.mkIso (e.app M.X) (by
-      simp only [selfLeftAction_actionObj, comp_obj, mapMod_obj_smul, Iso.app_hom,
+      simp only [selfLeftAction_actionObj, comp_obj, Iso.app_hom,
         Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
-      exact smul_comp_app e.hom A M.X γ[A, M.X]))
+      have linear := e.hom.tensorHom_app_comp_smul
+        (M := A) (X := M.X) (smul := γ[A, M.X])
+        (hFM := F.monObjObj A) (hFX := ((F.mapMod A).obj M).mod)
+        (hGM := G.monObjObj A) (hGX := ((G.mapMod A).obj M).mod)
+        (F.mapMod_obj_smul A M) (G.mapMod_obj_smul A M)
+      rw [tensorHom_def', Category.assoc] at linear
+      exact linear.symm))
     (fun f ↦ mkIso_naturality _ _ (e.hom.naturality f.hom))
 
 /-- The underlying morphism of a component of `mapModNatIso`. -/
@@ -158,12 +156,17 @@ def mapModIsoComap {H : C ⥤ C} [H.LaxMonoidal] (e : H ≅ 𝟭 C) [NatTrans.Is
     H.mapMod A ≅ Mod.comap (D := C) (e.hom.app A : H.obj A ⟶ A) :=
   haveI := e.hom.isMonHom_app_id A
   NatIso.ofComponents (fun M ↦ Mod.mkIso (e.app M.X) (by
-      simp only [selfLeftAction_actionObj, mapMod_obj_smul, Iso.app_hom, Mod.comap_obj_smul,
+      simp only [selfLeftAction_actionObj, Iso.app_hom, Mod.comap_obj_smul,
         selfLeftAction_actionHomLeft]
       have h : LaxMonoidal.μ (𝟭 C) A M.X ≫ (𝟭 C).map γ[A, M.X] = γ[A, M.X] := by
         rw [id_μ, Functor.id_map, Category.id_comp]
-      exact (smul_comp_app e.hom A M.X γ[A, M.X]).trans
-        (congrArg (fun a ↦ _ ◁ _ ≫ _ ▷ _ ≫ a) h)))
+      have linear := e.hom.tensorHom_app_comp_smul
+        (M := A) (X := M.X) (smul := γ[A, M.X])
+        (hFM := H.monObjObj A) (hFX := ((H.mapMod A).obj M).mod)
+        (hGM := inferInstanceAs (MonObj A)) (hGX := M.mod)
+        (H.mapMod_obj_smul A M) (h.symm)
+      rw [tensorHom_def', Category.assoc] at linear
+      exact linear.symm))
     (fun f ↦ mkIso_naturality _ _ (e.hom.naturality f.hom))
 
 /-- The underlying morphism of a component of `mapModIsoComap`. -/
@@ -189,14 +192,23 @@ def mapModCompIso {F : C ⥤ D} [F.LaxMonoidal] {G : D ⥤ E} [G.LaxMonoidal] {H
       Mod.comap (D := E) (e.hom.app A : H.obj A ⟶ G.obj (F.obj A)) :=
   haveI := e.hom.isMonHom_app_comp A
   NatIso.ofComponents (fun M ↦ Mod.mkIso (e.app M.X) (by
-      simp only [selfLeftAction_actionObj, comp_obj, mapMod_obj_smul, Iso.app_hom,
+      simp only [selfLeftAction_actionObj, comp_obj, Iso.app_hom,
         Mod.comap_obj_smul, selfLeftAction_actionHomLeft]
       have h : LaxMonoidal.μ (F ⋙ G) A M.X ≫ (F ⋙ G).map γ[A, M.X] =
           LaxMonoidal.μ G (F.obj A) (F.obj M.X) ≫
             G.map (LaxMonoidal.μ F A M.X ≫ F.map γ[A, M.X]) := by
         rw [comp_μ, Functor.comp_map, Functor.map_comp, Category.assoc]
-      exact (smul_comp_app e.hom A M.X γ[A, M.X]).trans
-        (congrArg (fun a ↦ _ ◁ _ ≫ _ ▷ _ ≫ a) h)))
+      have hG := (G.mapMod_obj_smul (F.obj A) ((F.mapMod A).obj M)).trans
+        (congrArg (fun t ↦ LaxMonoidal.μ G (F.obj A) (F.obj M.X) ≫ G.map t)
+          (F.mapMod_obj_smul A M))
+      have linear := e.hom.tensorHom_app_comp_smul
+        (M := A) (X := M.X) (smul := γ[A, M.X])
+        (hFM := H.monObjObj A) (hFX := ((H.mapMod A).obj M).mod)
+        (hGM := G.monObjObj (F.obj A)) (hGX := ((G.mapMod (F.obj A)).obj ((F.mapMod A).obj M)).mod)
+        (H.mapMod_obj_smul A M)
+        (hG.trans h.symm)
+      rw [tensorHom_def', Category.assoc] at linear
+      exact linear.symm))
     (fun f ↦ mkIso_naturality _ _ (e.hom.naturality f.hom))
 
 /-- The underlying morphism of a component of `mapModCompIso`. -/
@@ -216,33 +228,51 @@ theorem mapModCompIso_inv_app_hom {F : C ⥤ D} [F.LaxMonoidal] {G : D ⥤ E}
 /-- The functor induced by a lax monoidal functor commutes with restriction of scalars. -/
 def comapMapModIso (F : C ⥤ D) [F.LaxMonoidal] {A B : C} [MonObj A] [MonObj B] (f : A ⟶ B)
     [IsMonHom f] :
-    Mod.comap f ⋙ F.mapMod A ≅ F.mapMod B ⋙ Mod.comap (F.map f) :=
-  NatIso.ofComponents (fun M ↦ Mod.mkIso (Iso.refl (F.obj M.X)) (by
-      simp only [selfLeftAction_actionObj, mapMod_obj_smul, Iso.refl_hom, Mod.comap_obj_smul,
-        selfLeftAction_actionHomLeft]
-      -- State the two actions on the underlying objects before applying naturality.
-      have h : (LaxMonoidal.μ F A M.X ≫ F.map (f ▷ M.X ≫ γ[B, M.X])) ≫ 𝟙 (F.obj M.X) =
-          F.obj A ◁ 𝟙 (F.obj M.X) ≫ F.map f ▷ F.obj M.X ≫
-            LaxMonoidal.μ F B M.X ≫ F.map γ[B, M.X] := by
-        rw [Category.comp_id, MonoidalCategory.whiskerLeft_id, Category.id_comp, Functor.map_comp,
-          LaxMonoidal.μ_natural_left_assoc]
-      exact h))
-    (fun f ↦ mkIso_naturality _ _
-      ((Category.comp_id _).trans (Category.id_comp _).symm))
+    Mod.comap f ⋙ F.mapMod A ≅ F.mapMod B ⋙ Mod.comap (F.map f) := by
+  have action (M : Mod C B) :
+      (F.modObjObj A ((Mod.comap f).obj M).X).smul =
+        (Mod.scalarRestriction (F.map f) ((F.mapMod B).obj M).X).smul := by
+    -- Both functors retain the indicated underlying object by definition. Use the
+    -- bundled actions first since rewriting scalarRestriction_smul misses their indices.
+    have left : (F.modObjObj A ((Mod.comap f).obj M).X).smul =
+        LaxMonoidal.μ F A M.X ≫ F.map (f ▷ M.X ≫ γ[B, M.X]) :=
+      (F.mapMod_obj_smul A ((Mod.comap f).obj M)).trans
+        (congrArg (LaxMonoidal.μ F A M.X ≫ F.map ·) (Mod.comap_obj_smul f M))
+    have right : (Mod.scalarRestriction (F.map f) ((F.mapMod B).obj M).X).smul =
+        F.map f ▷ F.obj M.X ≫ LaxMonoidal.μ F B M.X ≫ F.map γ[B, M.X] := by
+      have h := Mod.comap_obj_smul (F.map f) ((F.mapMod B).obj M)
+      rw [selfLeftAction_actionHomLeft, Functor.mapMod_obj_smul] at h
+      exact h
+    have naturality : LaxMonoidal.μ F A M.X ≫ F.map (f ▷ M.X ≫ γ[B, M.X]) =
+        F.map f ▷ F.obj M.X ≫ LaxMonoidal.μ F B M.X ≫ F.map γ[B, M.X] := by
+      rw [Functor.map_comp, LaxMonoidal.μ_natural_left_assoc]
+    exact left.trans (naturality.trans right.symm)
+  exact NatIso.ofComponents (fun M ↦ Mod.isoOfSmulEq
+      (F.modObjObj A ((Mod.comap f).obj M).X)
+      (Mod.scalarRestriction (F.map f) ((F.mapMod B).obj M).X) (action M))
+    (fun {X Y} g ↦ by
+      apply Mod.hom_ext
+      simp only [Mod.comp_hom', comp_map, mapMod_map_hom, Mod.comap_map_hom]
+      let h (M : Mod C B) := Mod.isoOfSmulEq_hom_hom (X := F.obj M.X)
+        (F.modObjObj A ((Mod.comap f).obj M).X)
+        (Mod.scalarRestriction (F.map f) ((F.mapMod B).obj M).X) (action M)
+      exact (congrArg (F.map g.hom ≫ ·) (h Y)).trans
+        ((Category.comp_id _).trans ((Category.id_comp _).symm.trans
+          (congrArg (· ≫ F.map g.hom) (h X).symm))))
 
 /-- The underlying morphism of a component of `comapMapModIso`. -/
 @[simp]
 theorem comapMapModIso_hom_app_hom (F : C ⥤ D) [F.LaxMonoidal] {A B : C} [MonObj A]
     [MonObj B] (f : A ⟶ B) [IsMonHom f] (M : Mod C B) :
     ((comapMapModIso F f).hom.app M).hom = 𝟙 (F.obj M.X) :=
-  Mod.mkIso_hom_hom _ _
+  Mod.isoOfSmulEq_hom_hom _ _ _
 
 /-- The underlying inverse morphism of a component of `comapMapModIso`. -/
 @[simp]
 theorem comapMapModIso_inv_app_hom (F : C ⥤ D) [F.LaxMonoidal] {A B : C} [MonObj A]
     [MonObj B] (f : A ⟶ B) [IsMonHom f] (M : Mod C B) :
     ((comapMapModIso F f).inv.app M).hom = 𝟙 (F.obj M.X) :=
-  Mod.mkIso_inv_hom _ _
+  Mod.isoOfSmulEq_inv_hom _ _ _
 
 /-- A monoidal equivalence of categories induces an equivalence on module objects. -/
 instance isEquivalence_mapMod (F : C ⥤ D) [F.Monoidal] [F.IsEquivalence] (A : C) [MonObj A] :
