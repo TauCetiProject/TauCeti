@@ -92,6 +92,7 @@ theorem map_id (ρ : AdmissibleParameter σ I) : ρ.map (φ := 𝟙 H) (fun _ �
   ext fun x ↦ by simp
 
 /-- The map induced by a composite is the composite of the induced maps. -/
+@[simp]
 theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Finite σ''.range]
     [NeZero (Nat.card σ''.range : k)] {φ' : H'' ⟶ H'}
     (h' : ∀ w, (σ'' w).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom) (ρ : AdmissibleParameter σ I) :
@@ -190,12 +191,13 @@ theorem map_id (c : AdmissibleParameterClass σ I) : c.map (φ := 𝟙 H) (fun _
   | h ρ => simp
 
 /-- The map on conjugacy classes induced by a composite is the composite of the induced maps. -/
+@[simp]
 theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Finite σ''.range]
     [NeZero (Nat.card σ''.range : k)] [SeparatelyContinuousMul (LGroup σ'' k)] {φ' : H'' ⟶ H'}
     (h' : ∀ w, (σ'' w).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom) (c : AdmissibleParameterClass σ I) :
     (c.map h).map h' = c.map (φ := φ' ≫ φ) (fun w ↦ by simp [reassoc_of% (h' w), h w]) := by
   induction c using Quotient.inductionOn with
-  | h ρ => simp [AdmissibleParameter.map_map]
+  | h ρ => simp
 
 /-- Functoriality preserves tempered conjugacy classes. -/
 theorem IsTempered.map [T2Space k] {c : AdmissibleParameterClass σ I} (hc : c.IsTempered) :

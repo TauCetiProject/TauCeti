@@ -112,6 +112,7 @@ theorem map_id (ψ : ArthurParameter σ I) : ψ.map (φ := 𝟙 H) (fun _ ↦ by
   ext fun x ↦ by simp
 
 /-- The map induced by a composite is the composite of the induced maps. -/
+@[simp]
 theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Finite σ''.range]
     [NeZero (Nat.card σ''.range : k)] {φ' : H'' ⟶ H'}
     (h' : ∀ w, (σ'' w).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom) (ψ : ArthurParameter σ I) :
@@ -212,12 +213,13 @@ theorem map_id (c : ArthurParameterClass σ I) : c.map (φ := 𝟙 H) (fun _ ↦
   | h ψ => simp
 
 /-- The map on conjugacy classes induced by a composite is the composite of the induced maps. -/
+@[simp]
 theorem map_map {H'' : _root_.CommHopfAlgCat.{u} k} {σ'' : W →* Aut H''} [Finite σ''.range]
     [NeZero (Nat.card σ''.range : k)] [SeparatelyContinuousMul (LGroup σ'' k)] {φ' : H'' ⟶ H'}
     (h' : ∀ w, (σ'' w).asIso.hom ≫ φ' = φ' ≫ (σ' w).asIso.hom) (c : ArthurParameterClass σ I) :
     (c.map h).map h' = c.map (φ := φ' ≫ φ) (fun w ↦ by simp [reassoc_of% (h' w), h w]) := by
   induction c using Quotient.inductionOn with
-  | h ψ => simp [ArthurParameter.map_map]
+  | h ψ => simp
 
 /-- The class of the associated Langlands parameter is functorial. -/
 @[simp]

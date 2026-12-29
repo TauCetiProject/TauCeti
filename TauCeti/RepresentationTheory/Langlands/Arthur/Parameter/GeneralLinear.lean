@@ -218,8 +218,7 @@ theorem dual_mk (ψ : ArthurParameter τ I) : dual hτ (Quotient.mk _ ψ) =
 /-- The dual of the dual of a class is the class itself. -/
 @[simp]
 theorem dual_dual (c : ArthurParameterClass τ I) : dual hτ (dual hτ c) = c := by
-  rw [dual_def, dual_def, map_map]
-  simp
+  simp [dual_def]
 
 /-- The dual of a class is bounded exactly when the class is. -/
 @[simp]

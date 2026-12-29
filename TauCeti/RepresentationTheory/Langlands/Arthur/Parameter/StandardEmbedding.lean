@@ -33,12 +33,13 @@ The field `k` is algebraically closed of characteristic different from two in th
 injectivity. Self-duality holds over every perfect field. The image is described over every infinite
 perfect field for the symplectic group, and over every perfect field of characteristic different
 from two in which every element is a square for the special orthogonal groups. The group `W` is any
-topological group. In the main example `k = ℂ` and `W` is the Weil group of a local field `F`. If `F` is nonarchimedean, then the classes are those of
-the set usually called `Ψ⁺`. Every quasi-split odd special orthogonal or symplectic group over `F`
-is split, so this covers all of them. For a quasi-split even special orthogonal group that is not
-split, `W` acts on the dual group through the orthogonal group, and the standard embedding is not
-induced by an equivariant homomorphism from the dual group. This case is not treated here. The
-group-theoretic statement for it is `MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff`.
+topological group. In the main example `k = ℂ` and `W` is the Weil group of a local field `F`. If
+`F` is nonarchimedean, then the classes are those of the set usually called `Ψ⁺`. Every quasi-split
+odd special orthogonal or symplectic group over `F` is split, so this covers all of them. For a
+quasi-split even special orthogonal group that is not split, `W` acts on the dual group through the
+orthogonal group, and the standard embedding is not induced by an equivariant homomorphism from the
+dual group. This case is not treated here. The group-theoretic statement for it is
+`MonoidHom.conjugacyClass_standardEmbedding_comp_eq_iff`.
 
 The hypothesis `τ = 1` says that `W` acts trivially on `GL_N`. Then the compatibility `h` of the
 standard embedding with the actions says that `W` acts trivially on the classical group.

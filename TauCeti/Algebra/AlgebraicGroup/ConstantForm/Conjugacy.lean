@@ -43,8 +43,8 @@ groups, in matrix form.
 * `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff` and
   `TauCeti.ConstantForm.mem_range_postcomp_subtype_pointsSubgroup_iff_of_isAlt`: the image of this
   map.
-* `TauCeti.ConstantForm.mem_range_postcomp_subtype_GLSpecialOrthogonal_iff`: the same for the special
-  orthogonal group.
+* `TauCeti.ConstantForm.mem_range_postcomp_subtype_GLSpecialOrthogonal_iff`: the same for the
+  special orthogonal group.
 -/
 
 public section
