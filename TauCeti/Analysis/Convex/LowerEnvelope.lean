@@ -14,8 +14,9 @@ import Mathlib.Tactic.Linarith
 
 For a convex set `C ⊆ ℝ × E`, the lower ends `v ↦ sInf {t | (t, v) ∈ C}` of its vertical fibres
 form a convex function on every convex set of base points over which these fibres are nonempty
-and bounded below (`Convex.convexOn_sInf_fiber`). This is the convexity of the function whose
-strict epigraph is `C`, as used for the boundary charts of convex domains.
+and bounded below (`Convex.convexOn_sInf_fiber`). When `C` is the strict epigraph over `s` of a
+real-valued function, the lower envelope is that function. In general it describes only the lower
+boundary of `C`, which is how it is used for the boundary charts of convex domains.
 -/
 
 public section
