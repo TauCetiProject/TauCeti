@@ -195,6 +195,7 @@ instance pi {ι : Type*} [Finite ι] {F : ι → Type*} [∀ i, Group (F i)]
     intro F _ _
     have := ih (F := fun i ↦ F (e i))
     refine of_injective (f := MonoidHom.mk' (fun x i ↦ x (e i)) fun _ _ ↦ rfl) fun x y h ↦ ?_
+    simp only [MonoidHom.mk'_apply] at h
     exact funext (e.surjective.forall.mpr (congrFun h))
   | h_empty => intros; infer_instance
   | h_option ih =>
@@ -202,7 +203,8 @@ instance pi {ι : Type*} [Finite ι] {F : ι → Type*} [∀ i, Group (F i)]
     have := ih (F := fun i ↦ F (some i))
     refine of_injective
       (f := MonoidHom.mk' (fun x ↦ (x none, fun i ↦ x (some i))) fun _ _ ↦ rfl) fun x y h ↦ ?_
-    exact funext (Option.forall.mpr ⟨congr(($h).1), congrFun congr(($h).2)⟩)
+    simp only [MonoidHom.mk'_apply, Prod.mk.injEq] at h
+    exact funext (Option.forall.mpr ⟨h.1, congrFun h.2⟩)
 
 /-! ### Relation to solvable and nilpotent groups -/
 
@@ -264,7 +266,9 @@ theorem exists_isCyclic_normal_le [IsSupersolvable G] {N : Subgroup G} [hN : N.N
   have := isCyclic_map_mk'_of_eq_sup_zpowers hc
   refine isCyclic_of_injective (((QuotientGroup.mk' A).subgroupMap B).comp
     (inclusion inf_le_right)) ((injective_iff_map_eq_one _).mpr fun x hx ↦ ?_)
-  have hx' : (x : G) ∈ A := (QuotientGroup.eq_one_iff _).mp congr(($hx : G ⧸ A))
+  have hx' : (x : G) ∈ A := by
+    rw [← QuotientGroup.eq_one_iff, ← QuotientGroup.mk'_apply, ← coe_inclusion inf_le_right x,
+      ← MonoidHom.subgroupMap_apply_coe, ← MonoidHom.comp_apply, hx, coe_one]
   exact Subtype.ext (mem_bot.mp (hNA ▸ mem_inf.mpr ⟨(mem_inf.mp x.property).1, hx'⟩))
 
 /-- A minimal normal subgroup of a supersolvable group has prime order. -/
@@ -305,11 +309,10 @@ theorem isNilpotent_commutator [IsSupersolvable G] : Group.IsNilpotent (commutat
     have hg : π g ∈ centralizer ((N (i + 1)).map π : Set (G ⧸ N i)) := by
       refine commutator_le_centralizer_of_isCyclic _ ?_
       exact map_commutator_of_surjective hπ ▸ mem_map_of_mem π g.property
-    have hcomm := mem_centralizer_iff.mp hg (π x) (mem_map_of_mem π hx)
-    have h1 : π ⁅(x : G), (g : G)⁆ = 1 := by
-      rw [map_commutatorElement]
-      exact commutatorElement_eq_one_iff_mul_comm.mpr hcomm
-    exact mem_subgroupOf.mpr ((QuotientGroup.eq_one_iff ⁅(x : G), (g : G)⁆).mp h1)
+    have hcomm := mem_centralizer_iff.mp hg (π x) (mem_map_of_mem π (mem_subgroupOf.mp hx))
+    rw [← commutatorElement_eq_one_iff_mul_comm, ← map_commutatorElement, ← MonoidHom.mem_ker,
+      QuotientGroup.ker_mk'] at hcomm
+    simpa only [mem_subgroupOf, commutatorElement_def, coe_mul, coe_inv] using hcomm
   · simp only [hn, top_subgroupOf]
 
 end IsSupersolvable

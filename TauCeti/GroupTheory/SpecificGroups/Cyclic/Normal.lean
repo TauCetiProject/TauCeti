@@ -59,7 +59,7 @@ theorem index_prime_of_isCoatom_of_not_le_of_isCyclic {M C : Subgroup G} (hM : I
     have hmC : m ∈ C := by
       rw [eq_mul_inv_of_mul_eq hml]
       exact mul_mem x.property (inv_mem l'.property)
-    have hx : x = ⟨m, hmC⟩ * l' := Subtype.ext hml.symm
+    have hx : x = ⟨m, hmC⟩ * l' := Subtype.ext (by rw [← hml, coe_mul, coe_subtype])
     rw [hx]
     exact mul_mem (hL.le (mem_subgroupOf.mpr hm)) hl'
   have : IsCyclic (C ⧸ M.subgroupOf C) :=
@@ -74,8 +74,9 @@ theorem commutator_le_centralizer_of_isCyclic (C : Subgroup G) [C.Normal] [IsCyc
   let f : G →* (ZMod (Nat.card C))ˣ :=
     (IsCyclic.mulAutMulEquiv C).toMonoidHom.comp MulAut.conjNormal
   intro g hg
-  have hf : MulAut.conjNormal (H := C) g = 1 :=
-    (IsCyclic.mulAutMulEquiv C).map_eq_one_iff.mp (Group.Abelianization.commutator_le_ker f hg)
+  have hf : MulAut.conjNormal (H := C) g = 1 := by
+    have hfg := MonoidHom.mem_ker.mp (Group.Abelianization.commutator_le_ker f hg)
+    rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.map_eq_one_iff] at hfg
   refine mem_centralizer_iff.mpr fun c hc ↦ ?_
   have h := congr(((($hf) ⟨c, hc⟩ : C) : G))
   rw [MulAut.conjNormal_apply, MulAut.one_apply] at h

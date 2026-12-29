@@ -161,8 +161,8 @@ private theorem commute_of_coprime_orderOf {p : ℕ} (hp : p.Prime) {H : Type*} 
     exact hk'.imp (fun h ↦ map_commutator_of_surjective hπ ▸ mem_map_of_mem π h)
       fun ⟨a, ha⟩ ↦ ⟨π a, by rw [ha, map_pow]⟩
   have hmem : ⁅k, x⁆ ∈ L := by
-    rw [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement] at hcomm
-    exact (QuotientGroup.eq_one_iff _).mp hcomm
+    rwa [← commutatorElement_eq_one_iff_commute, ← map_commutatorElement, ← MonoidHom.mem_ker,
+      QuotientGroup.ker_mk'] at hcomm
   refine .of_commute_commutatorElement_of_coprime (mem_centralizer_iff.mp hkL _ hmem).symm
     (hk.coprime_dvd_right (hLcard ▸ ?_))
   exact orderOf_dvd_natCard L hmem
@@ -238,7 +238,8 @@ private theorem natCard_eq_of_sup_eq_top {p : ℕ} [Fact p.Prime] {P K N : Subgr
   have := hN.normal
   -- Modulo the centralizer of `N`, every element of `G` is represented by one of `K`.
   let q := QuotientGroup.mk' (centralizer (N : Set G))
-  have hq {x : G} : q x = 1 ↔ x ∈ centralizer (N : Set G) := QuotientGroup.eq_one_iff x
+  have hq {x : G} : q x = 1 ↔ x ∈ centralizer (N : Set G) := by
+    rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']
   have hrep (g : G) : ∃ k ∈ K, q g = q k := by
     obtain ⟨x, hx, k, hk, rfl⟩ := mem_sup_of_normal_left.mp (hPK ▸ mem_top g)
     exact ⟨k, hk, by rw [map_mul, hq.mpr (hPN hx), one_mul]⟩
@@ -279,7 +280,7 @@ private theorem natCard_eq_of_forall_isCoatom_le [Finite G] {p : ℕ} [hp : Fact
         (inferInstance : (comap π (centralizer _)).Normal).conj_mem x (mem_inf.mp hx).2 k⟩
     · have h := mem_centralizer_iff.mp (mem_comap.mp (mem_inf.mp hk).2) (π x)
         (mem_map_of_mem π hx)
-      refine (QuotientGroup.eq_one_iff _).mp ((map_commutatorElement π k x).trans ?_)
+      rw [← QuotientGroup.ker_mk' N, MonoidHom.mem_ker, map_commutatorElement]
       exact commutatorElement_eq_one_iff_mul_comm.mpr h.symm
   have hmem {k : G} (hk : k ∈ K) (hk' : π k ∈ commutator (G ⧸ N) ∨ ∃ a, π k = a ^ (p - 1)) :
       k ∈ centralizer (N : Set G) := by
