@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.SemidirectProduct
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Fiber
-import TauCeti.GroupTheory.SemidirectProduct
-
 import TauCeti.FieldTheory.GaloisCohomology.AdditiveHilbert90
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.LinearTwist
 

@@ -22,6 +22,8 @@ multiplicative norm) preserves the norm (`AlgEquiv.abs_apply_of_real`,
 `AlgEquiv.norm_apply_of_complex`), and hence is an isometry (`AlgEquiv.isometry`,
 `AlgEquiv.isometry_of_complex`).
 
+In particular every such `F` is complete (`NormedAlgebra.Real.completeSpace`).
+
 Consequently a normed field `E` equipped with a norm-preserving ring homomorphism `ℝ →+* E` is
 isometrically isomorphic to `ℝ` or to `ℂ` (`RingHom.exists_ringEquiv_real_or_complex`).
 
@@ -75,6 +77,13 @@ theorem isometry_of_complex {F : Type*} [NormedRing F] [NormMulClass F] [NormedA
 end AlgEquiv
 
 namespace NormedAlgebra.Real
+
+/-- Every normed field which is a normed `ℝ`-algebra is complete. -/
+theorem completeSpace (F : Type*) [NormedField F] [NormedAlgebra ℝ F] : CompleteSpace F := by
+  have : FiniteDimensional ℝ F := by
+    obtain ⟨⟨e⟩⟩ | ⟨⟨e⟩⟩ := nonempty_algEquiv_or F
+    exacts [e.symm.toLinearEquiv.finiteDimensional, e.symm.toLinearEquiv.finiteDimensional]
+  exact FiniteDimensional.completeSpace ℝ F
 
 /-- Every normed field `ℝ`-algebra admits a norm-preserving `ℝ`-algebra homomorphism into `ℂ`. -/
 theorem exists_algHom_complex_norm_eq (F : Type*) [NormedField F] [NormedAlgebra ℝ F] :

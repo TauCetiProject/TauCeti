@@ -11,7 +11,7 @@ public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Hausdorff.Capacity
-import TauCeti.MeasureTheory.Measure.Hausdorff.Energy
+import TauCeti.MeasureTheory.Measure.Hausdorff.RandomImage
 import TauCeti.Probability.BrownianMotion.Vector.Regularity
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Process.Version
@@ -42,10 +42,10 @@ path of a jointly measurable version of `W` has expected `2α`-energy equal to t
 (`TauCeti.Probability.IsPreBrownian.lintegral_energy_map`). That moment is finite for `2α < d`
 (`TauCeti.Probability.lintegral_enorm_rpow_stdGaussian_lt_top_iff`), so almost surely `ν_ω` has
 finite `2α`-energy, and the energy criterion bounds the dimension of `W(A)` below by `2α` whenever
-`A` has nonzero `α`-capacity. A σ-compact (for instance closed) set of times has nonzero
-`α`-capacity for every `α < dimH A` (`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`, transported
-from `ℝ` by `Isometry.capacity_image`), and letting `α` increase to `min (dimH A) (d / 2)` gives the
-bound.
+`A` has nonzero `α`-capacity (`TauCeti.ae_le_dimH_image_of_capacity_ne_zero`). A σ-compact (for
+instance closed) set of times has nonzero `α`-capacity for every `α < dimH A`
+(`IsSigmaCompact.capacity_ne_zero_of_lt_dimH`, transported from `ℝ` by `Isometry.capacity_image`),
+and letting `α` increase to `min (dimH A) (d / 2)` gives the bound.
 
 The null set of the lower bound depends on `A`: in dimension `d = 1` the zero set of the path is
 mapped to a point.
@@ -107,14 +107,6 @@ section Lower
 
 variable [BorelSpace E]
 
-/-- Measurability of the inner integral in the energy of the image of a measure under a jointly
-measurable process. -/
-private lemma measurable_lintegral_edist_rpow (hWm : Measurable (Function.uncurry W))
-    (μ : Measure ℝ≥0) [SFinite μ] (q : ℝ) :
-    Measurable fun p : Ω × ℝ≥0 ↦ ∫⁻ s, edist (W p.2 p.1) (W s p.1) ^ q ∂μ :=
-  Measurable.lintegral_prod_right' (((hWm.comp (measurable_fst.snd.prodMk measurable_fst.fst)).edist
-    (hWm.comp (measurable_snd.prodMk measurable_fst.fst))).pow_const _)
-
 /-- **Expected energy of a Brownian image measure.** For a pre-Brownian motion `W` in `E` that is
 jointly measurable in time and chance, the image `μ.map (W · ω)` of an s-finite measure `μ` on the
 times has expected `2α`-energy equal to `energy α μ` times the moment `∫⁻ x, ‖x‖ₑ ^ (-2α)` of a
@@ -124,15 +116,10 @@ theorem IsPreBrownian.lintegral_energy_map (hW : IsPreBrownian W P)
     ∫⁻ ω, energy (2 * α) (μ.map (W · ω)) ∂P =
       energy α μ * ∫⁻ x, ‖x‖ₑ ^ (-(2 * α)) ∂stdGaussian E := by
   have := hW.isProbabilityMeasure
-  have hpath (ω : Ω) : Measurable (W · ω) := hWm.comp (measurable_id.prodMk measurable_const)
-  simp_rw [energy_map (hpath _) μ]
-  rw [lintegral_lintegral_swap (measurable_lintegral_edist_rpow hWm μ _).aemeasurable]
   have hq : -(2 * α) / 2 = -α := by ring
-  calc ∫⁻ t, ∫⁻ ω, ∫⁻ s, edist (W t ω) (W s ω) ^ (-(2 * α)) ∂μ ∂P ∂μ
+  calc ∫⁻ ω, energy (2 * α) (μ.map (W · ω)) ∂P
       = ∫⁻ t, ∫⁻ s, ∫⁻ ω, edist (W t ω) (W s ω) ^ (-(2 * α)) ∂P ∂μ ∂μ :=
-        lintegral_congr fun t ↦ lintegral_lintegral_swap
-          (((hWm.comp (measurable_const.prodMk measurable_fst)).edist
-            (hWm.comp (measurable_snd.prodMk measurable_fst))).pow_const _).aemeasurable
+        TauCeti.lintegral_energy_map hWm μ _
     _ = ∫⁻ t, ∫⁻ s, edist t s ^ (-α) * ∫⁻ x, ‖x‖ₑ ^ (-(2 * α)) ∂stdGaussian E ∂μ ∂μ := by
         simp_rw [hW.lintegral_edist_rpow, hq]
     _ = _ := by
@@ -154,32 +141,22 @@ theorem IsBrownian.ae_le_dimH_image_of_capacity_ne_zero (hW : IsBrownian W P) {A
   · exact Filter.Eventually.of_forall fun _ ↦ by
       simp [ENNReal.ofReal_of_nonpos (by linarith : 2 * α ≤ 0)]
   have := hW.isProbabilityMeasure
-  obtain ⟨μ, hμ, hμA, hμE⟩ := capacity_ne_zero_iff.1 hA
   -- a version `Y` of `W` with continuous paths, jointly measurable in time and chance
   obtain ⟨Y, hYm, hYc, hYW⟩ := exists_stronglyMeasurable_continuous_indist
     (fun t ↦ (hW.aemeasurable t).aestronglyMeasurable) hW.ae_continuous
   have hY : IsPreBrownian Y P := hW.toIsPreBrownian.congr_indist hYW.symm
   have hYj : Measurable (Function.uncurry Y) :=
     measurable_uncurry_of_continuous_of_measurable hYc fun t ↦ (hYm t).measurable
-  have hpath (ω : Ω) : Measurable (Y · ω) := hYj.comp (measurable_id.prodMk measurable_const)
-  -- the image of `μ` under the path has finite expected `2α`-energy
   have hE : 0 < Module.finrank ℝ E := by
     exact_mod_cast (by linarith : (0 : ℝ) < Module.finrank ℝ E)
   have hm : ∫⁻ x, ‖x‖ₑ ^ (-(2 * α)) ∂stdGaussian E < ∞ :=
     (lintegral_enorm_rpow_stdGaussian_lt_top_iff E hE _).2 (by linarith)
-  have hen : Measurable fun ω ↦ energy (2 * α) (μ.map (Y · ω)) := by
-    simp_rw [energy_map (hpath _)]
-    exact (measurable_lintegral_edist_rpow hYj μ _).lintegral_prod_right'
-  have hfin : ∀ᵐ ω ∂P, energy (2 * α) (μ.map (Y · ω)) < ∞ := ae_lt_top hen (by
-    rw [hY.lintegral_energy_map hYj]
-    exact ENNReal.mul_ne_top hμE.ne hm.ne)
-  filter_upwards [hfin, hYW] with ω hω hYWω
-  rw [← Set.image_congr fun t _ ↦ hYWω t]
-  have hA0 : μ A ≠ 0 := fun h ↦ by simpa [h, hμA] using measure_univ_le_add_compl (μ := μ) A
-  refine le_dimH_of_energy_ne_top (μ := μ.map (Y · ω)) (fun h ↦ hA0 ?_) (by linarith)
-    (energy_def (2 * α) (μ.map (Y · ω)) ▸ hω.ne)
-  exact measure_mono_null (Set.subset_preimage_image _ _)
-    (nonpos_iff_eq_zero.1 (h ▸ Measure.le_map_apply (hpath ω).aemeasurable _))
+  have hkernel (t s : ℝ≥0) : ∫⁻ ω, edist (Y t ω) (Y s ω) ^ (-(2 * α)) ∂P ≤
+      (∫⁻ x, ‖x‖ₑ ^ (-(2 * α)) ∂stdGaussian E) * edist t s ^ (-α) := by
+    rw [hY.lintegral_edist_rpow, mul_comm, show -(2 * α) / 2 = -α by ring]
+  filter_upwards [TauCeti.ae_le_dimH_image_of_capacity_ne_zero hYj hm.ne hkernel hA, hYW]
+    with ω hω hYWω
+  rwa [← Set.image_congr fun t _ ↦ hYWω t]
 
 /-- **Dimension of Brownian images.** If `A ⊆ ℝ≥0` is σ-compact (for instance closed), then almost
 surely the image of `A` under the path of a Brownian motion in `E` has Hausdorff dimension
