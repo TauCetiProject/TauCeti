@@ -75,13 +75,15 @@ theorem exists_algEquiv_adicCompletion_forall_mem_adicCompletionIntegers_iff
   -- Both algebras are split over the local integers, so they are isomorphic there.
   obtain ⟨f⟩ := nonempty_algEquiv_matrix_iff_of_henselianLocalRing.2 ⟨ht, ha', hb'⟩
   obtain ⟨g⟩ := nonempty_algEquiv_matrix_iff_of_henselianLocalRing.2 ⟨ht, hc', hd'⟩
-  rw [← haa, ← hbb, ← hcc, ← hdd]
-  refine ⟨baseChangeTwoParamsCongr (v.adicCompletion K) (f.trans g.symm), fun x ↦ ?_⟩
-  have h := baseChangeTwoParamsCongr_mem_range_map_iff (S := v.adicCompletion K)
-    (f.trans g.symm) (x := x)
-  rw [mem_range_map, mem_range_map] at h
-  simp only [equivTuple_apply]
-  simpa [Fin.forall_fin_succ] using h
+  refine ⟨baseChangeCongr (algebraMap _ _) haa (map_zero _) hbb hcc (map_zero _) hdd
+    (f.trans g.symm), fun x ↦ ?_⟩
+  have hrange (z : v.adicCompletion K) :
+      z ∈ (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)).range ↔
+        z ∈ v.adicCompletionIntegers K := by simp
+  have h := baseChangeCongr_mem_range_map_iff (algebraMap _ _) haa (map_zero _) hbb hcc
+    (map_zero _) hdd (f.trans g.symm) (x := x)
+  simpa only [mem_range_map, hrange, equivTuple_apply, Fin.forall_fin_succ, Fin.forall_fin_zero_pi,
+    Matrix.cons_val_zero, Matrix.cons_val_succ, IsEmpty.forall_iff, and_true] using h
 
 variable {F : Type*} [Field F] [NumberField F] {a b c d : Fˣ}
 
@@ -102,7 +104,7 @@ theorem nonempty_algEquiv_finiteAdeleRingAway_iff (S : Set (HeightOneSpectrum (�
     exact nonempty_algEquiv_adicCompletion_iff.1 <| nonempty_algEquiv_map
       (RestrictedProduct.evalRingHom
         (fun w : {w : HeightOneSpectrum (𝓞 F) // w ∉ S} ↦ w.val.adicCompletion F) ⟨v, hv⟩)
-      (hv' a) (hv' b) (hv' c) (hv' d) h
+      (hv' a) (map_zero _) (hv' b) (hv' c) (map_zero _) (hv' d) h
   · -- Choose the local isomorphisms so that they preserve integrality at the good places.
     have hloc (v : {v : HeightOneSpectrum (𝓞 F) // v ∉ S}) :
         ∃ e : ℍ[v.val.adicCompletion F,algebraMap F (FiniteAdeleRing.Away (𝓞 F) F S) a v,

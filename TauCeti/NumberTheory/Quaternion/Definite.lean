@@ -199,6 +199,29 @@ theorem not_isTotallyDefinite_iff_even_card_primeFactors_discNat :
     ¬IsTotallyDefinite (a : ℚ) 0 (b : ℚ) ↔ Even (discNat a b).primeFactors.card := by
   rw [isTotallyDefinite_iff_odd_card_primeFactors_discNat, Nat.not_odd_iff_even]
 
+/-! #### Worked examples -/
+
+/-- Over `ℚ` there is no definite quaternion algebra that is unramified at every prime. -/
+example : ¬∃ a b : ℚˣ, IsTotallyDefinite (a : ℚ) 0 (b : ℚ) ∧ ramifiedFinitePlaces a b = ∅ := by
+  rw [exists_isTotallyDefinite_ramifiedFinitePlaces_eq_iff]
+  simp
+
+/-- For every prime `q` there is a definite quaternion algebra over `ℚ` whose only ramified prime
+is `q`. -/
+example (q : HeightOneSpectrum (𝓞 ℚ)) :
+    ∃ a b : ℚˣ, IsTotallyDefinite (a : ℚ) 0 (b : ℚ) ∧ ramifiedFinitePlaces a b = {q} :=
+  (exists_isTotallyDefinite_ramifiedFinitePlaces_eq_iff {q}).2 ⟨inferInstance, by simp⟩
+
+/-- For distinct primes `q` and `q'` there is an indefinite quaternion algebra over `ℚ` ramified
+exactly at `q` and `q'`. -/
+example {q q' : HeightOneSpectrum (𝓞 ℚ)} (h : q ≠ q') : ∃ a b : ℚˣ,
+    ¬IsTotallyDefinite (a : ℚ) 0 (b : ℚ) ∧ (ramifiedFinitePlaces a b : Set _) = {q, q'} := by
+  classical
+  obtain ⟨a, b, hS, -⟩ := (exists_ramifiedPlaces_eq_iff {q, q'} ∅).2 (by simp [h])
+  refine ⟨a, b, ?_, by simp [hS]⟩
+  rw [isTotallyDefinite_rat_iff_odd_card_ramifiedFinitePlaces, hS, Finset.card_pair h]
+  decide
+
 end Rat
 
 end TauCeti.QuaternionAlgebra

@@ -173,8 +173,8 @@ theorem isRamifiedAtReal_iff_of_nonempty_algEquiv {c d : Fˣ}
     (w : {w : InfinitePlace F // w.IsReal}) :
     IsRamifiedAtReal a b w ↔ IsRamifiedAtReal c d w := by
   have h' := nonempty_algEquiv_map (embedding_of_isReal w.property)
-    (unitAtRealPlace_apply w a).symm (unitAtRealPlace_apply w b).symm
-    (unitAtRealPlace_apply w c).symm (unitAtRealPlace_apply w d).symm h
+    (unitAtRealPlace_apply w a).symm (map_zero _) (unitAtRealPlace_apply w b).symm
+    (unitAtRealPlace_apply w c).symm (map_zero _) (unitAtRealPlace_apply w d).symm h
   rw [isRamifiedAtReal_def, isRamifiedAtReal_def, hilbertSymbol_eq_of_nonempty_algEquiv h']
 
 /-- Exchanging the two parameters does not change the real ramification. -/
@@ -250,8 +250,8 @@ theorem isRamifiedAt_iff_of_nonempty_algEquiv {c d : Fˣ}
     (v : HeightOneSpectrum (𝓞 F)) :
     IsRamifiedAt a b v ↔ IsRamifiedAt c d v := by
   have h' := nonempty_algEquiv_map (algebraMap F (v.adicCompletion F))
-    (v.unitAtFinitePlace_apply a).symm (v.unitAtFinitePlace_apply b).symm
-    (v.unitAtFinitePlace_apply c).symm (v.unitAtFinitePlace_apply d).symm h
+    (v.unitAtFinitePlace_apply a).symm (map_zero _) (v.unitAtFinitePlace_apply b).symm
+    (v.unitAtFinitePlace_apply c).symm (map_zero _) (v.unitAtFinitePlace_apply d).symm h
   rw [isRamifiedAt_def, isRamifiedAt_def, hilbertSymbol_eq_of_nonempty_algEquiv h']
 
 /-- Exchanging the two parameters does not change the ramification at a finite place. -/

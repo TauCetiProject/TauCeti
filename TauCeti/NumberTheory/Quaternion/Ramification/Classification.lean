@@ -102,8 +102,8 @@ theorem nonempty_algEquiv_completion_iff {w : InfinitePlace F} :
   · by_cases hw : w.IsReal
     · -- The completion at a real place is `ℝ`, so the statement over `ℝ` can be extended to it.
       have hcoe := Completion.ofReal_embedding_of_isReal hw
-      exact nonempty_algEquiv_map (Completion.ofReal w) (hcoe _) (hcoe _) (hcoe _) (hcoe _)
-        (nonempty_algEquiv_realPlace_iff (w := ⟨w, hw⟩).2 (h hw))
+      exact nonempty_algEquiv_map (Completion.ofReal w) (hcoe _) (map_zero _) (hcoe _) (hcoe _)
+        (map_zero _) (hcoe _) (nonempty_algEquiv_realPlace_iff (w := ⟨w, hw⟩).2 (h hw))
     · obtain ⟨f⟩ := nonempty_algEquiv_matrix_completion_iff (a := a) (b := b) (w := w).2
         fun h' ↦ absurd h' hw
       obtain ⟨g⟩ := nonempty_algEquiv_matrix_completion_iff (a := c) (b := d) (w := w).2
