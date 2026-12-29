@@ -82,7 +82,8 @@ with a closed orbit that satisfies this condition.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.of_forall_smul_eq`: the criterion with the
   stabilizer.
 * `TauCeti.crossedCocycleFunctor.exists_hasClosedGaugeOrbit_and_determinesStabilizer`: the
-  existence of a tuple with a closed orbit that determines the stabilizer of the crossed cocycle.
+  existence of a tuple with a closed orbit that determines the stabilizer of the crossed cocycle, if
+  `H` is Noetherian and each tuple is a part of a tuple with a closed orbit.
 * `TauCeti.crossedCocycleFunctor.HasClosedGaugeOrbit.comapOfEq_lift`: the extensions of such a tuple
   have closed orbits.
 

@@ -208,14 +208,14 @@ variable {k : Type u} {H : Type v} {A M : Type*} [Field k] [CommRing H] [HopfAlg
   [ComoduleAlgebra k H M]
 
 attribute [local instance] Comodule.tensor in
-/-- **Functions on the fiber over a point with a faithfully flat orbit map are invariants.** Let `G
-= Spec H` be linearly reductive, and let `r` be an equivariant map `Y → X` from `Y = Spec M` to `X =
-Spec A`. Let `q` be a rational point of `X` such that `H` is faithfully flat over the image of the
-orbit map `A → H` of `q`. This is the case if the orbit is closed, `X` is of finite type, and `H` is
-geometrically reduced and of finite type. Then for each function `m` on `Y` there is an invariant
-function `t` on `Y` that agrees with `m` at each rational point `p` over `q` that is fixed by the
-stabilizer of `q`. The stabilizers are group schemes, so the last condition is about the points of
-`G` with values in all `k`-algebras `T`. -/
+/-- **Agreement with invariants at the points that the stabilizer fixes.** Let `G = Spec H` be
+linearly reductive, and let `r` be an equivariant map `Y → X` from `Y = Spec M` to `X = Spec A`. Let
+`q` be a rational point of `X` such that `H` is faithfully flat over the image of the orbit map `A →
+H` of `q`. This is the case if the orbit is closed, `X` is of finite type, and `H` is geometrically
+reduced and of finite type. Then for each function `m` on `Y` there is an invariant function `t` on
+`Y` that agrees with `m` at each rational point `p` over `q` that is fixed by the stabilizer of `q`.
+The stabilizers are group schemes, so the last condition is about the points of `G` with values in
+all `k`-algebras `T`. -/
 theorem exists_mem_coinvariants_forall_apply_eq
     (hH : Coalgebra.IsLinearlyReductive.{u, v, u} k H) (r : A →ₐ[k] M)
     (hr : ∀ a, Comodule.coact (R := k) (C := H) (r a) =

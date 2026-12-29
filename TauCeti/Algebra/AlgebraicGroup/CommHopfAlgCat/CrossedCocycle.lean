@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
-public import TauCeti.GroupTheory.CrossedCocycle.Functor
+public import TauCeti.GroupTheory.CrossedCocycle.CoefficientExtension
 public import TauCeti.GroupTheory.CrossedCocycle.Twist
 import Mathlib.CategoryTheory.Limits.EssentiallySmall
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
@@ -36,6 +36,8 @@ the scheme of crossed cocycles. The file defines it on coordinate rings.
 * `mapCocycle` extends the values of the cocycle from `R` to an `R`-algebra.
 * `pointsAction_cocycleTwist` computes the twisted action on points.
 * `map_mapCocycle` states that this extension is natural in the `R`-algebra.
+* `TauCeti.crossedCocycleFunctor.mapCocycle_pointsFunctor` states that it is the extension of the
+  coefficients for the functor of points.
 * `cocycleTwist_smul` identifies gauge transformations with conjugation of the twist.
 * `cocycleFunctor` is the functor of crossed cocycles with values in the points of `G`. It is
   corepresentable (`isCorepresentable_cocycleFunctor`).
@@ -149,6 +151,20 @@ theorem map_mapCocycle {ρ : Θ →* Aut H} (c : CrossedCocycle (pointsAction ρ
     (mapCocycle c A).map (AlgHom.mapValue f) (mapValue_pointsAction ρ f) = mapCocycle c B := by
   ext1 θ
   simp only [CrossedCocycle.map_apply, mapCocycle_apply, AlgHom.mapValue_mapValue_ofId]
+
+/-- For the functor of points of an affine group with an action `ρ` on its coordinate ring, the
+extension of the coefficients `TauCeti.crossedCocycleFunctor.mapCocycle` is
+`TauCeti.CommHopfAlgCat.mapCocycle`. -/
+@[simp]
+theorem _root_.TauCeti.crossedCocycleFunctor.mapCocycle_pointsFunctor (ρ : Θ →* Aut H)
+    (c : CrossedCocycle (pointsAction ρ R)) (T : CommAlgCat.{u} R) :
+    crossedCocycleFunctor.mapCocycle (HopfAlgebra.pointsFunctor (R := R) (H := H))
+        (fun S ↦ pointsAction ρ S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ f.hom θ x) c T =
+      mapCocycle c T :=
+  CrossedCocycle.ext fun θ ↦
+    (crossedCocycleFunctor.mapCocycle_apply (HopfAlgebra.pointsFunctor (R := R) (H := H))
+      (fun S ↦ pointsAction ρ S) _ c T θ).trans <|
+      (HopfAlgebra.pointsFunctor_map_eq_mapValue _ _).trans (mapCocycle_apply c T θ).symm
 
 end MapCocycle
 

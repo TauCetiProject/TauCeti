@@ -79,11 +79,11 @@ variable {k H : Type u} [Field k] [CommRing H] [_root_.HopfAlgebra k H] {Q : Typ
     N.map f (φ R q n) = φ T q (N.map f n))
   (ν : HopfAlgebra.pointsFunctor (R := k) (H := H) ⟶ N)
 
-/-- **Functions on crossed cocycles over a faithfully flat orbit map are invariants.** Let `Spec H`
-be linearly reductive, and let `ν` be a homomorphism from its points to `N` that is surjective on
-the points in each `k`-algebra. Let `f : Δ →* Δ'` be a homomorphism over `Q`, and let `Spec A` and
-`Spec A'` represent the crossed cocycles of `Δ` and `Δ'` with values in `N`. Let `c` be a crossed
-cocycle of `Δ` such that `H` is faithfully flat over the image of the orbit map `A → H` of `c`. By
+/-- **Agreement with invariants at the crossed cocycles that the stabilizer fixes.** Let `Spec H` be
+linearly reductive, and let `ν` be a homomorphism from its points to `N` that is surjective on the
+points in each `k`-algebra. Let `f : Δ →* Δ'` be a homomorphism over `Q`, and let `Spec A` and `Spec
+A'` represent the crossed cocycles of `Δ` and `Δ'` with values in `N`. Let `c` be a crossed cocycle
+of `Δ` such that `H` is faithfully flat over the image of the orbit map `A → H` of `c`. By
 `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`, this is the case if the orbit of `c` is
 closed, `A` is of finite type, and `H` is geometrically reduced and of finite type. Then for each
 function `a` on `Spec A'` there is a gauge invariant function `F` that agrees with `a` at each
@@ -168,8 +168,7 @@ private theorem exists_cocycleInvariants_lift_forall_val_eq (h : H) (r : Fin (n 
   let f : FreeGroup (Fin n) →* FreeGroup (Fin (n + 1)) := FreeGroup.map Fin.castSucc
   have hf (σ : Γ) :
       (FreeGroup.lift (Fin.snoc δ σ : Fin (n + 1) → Γ)).comp f = FreeGroup.lift δ := by
-    ext i
-    simp [f]
+    simp only [f, FreeGroup.lift_comp_map, Fin.snoc_comp_castSucc]
   have hfr : (FreeGroup.lift r).comp f = q.comp (FreeGroup.lift δ) := by
     obtain ⟨σ₀, h₀⟩ := hr
     rw [← h₀, MonoidHom.comp_assoc, hf]
@@ -185,10 +184,8 @@ private theorem exists_cocycleInvariants_lift_forall_val_eq (h : H) (r : Fin (n 
   have ht (R : CommAlgCat.{u} k) :
       ((φ R).comp q).comp (FreeGroup.lift (Fin.snoc δ σ)) = (φ R).comp (FreeGroup.lift r) := by
     rw [MonoidHom.comp_assoc, hσ]
-  refine (hF _ (CrossedCocycle.ext fun w ↦ ?_) (hstab.comapOfEq _ ht ?_)).trans ?_
-  · refine (CrossedCocycle.comapOfEq_apply _ f _ w).trans
-      ((CrossedCocycle.comapOfEq_apply _ _ _ _).trans (.trans ?_ (c.comap_apply _ w).symm))
-    exact congrArg c (DFunLike.congr_fun (hf σ) w)
+  refine (hF _ ?_ (hstab.comapOfEq _ ht ?_)).trans ?_
+  · simp only [CrossedCocycle.comapOfEq_comapOfEq, hf σ, CrossedCocycle.comapOfEq_rfl]
   · rintro _ ⟨i, rfl⟩
     exact ⟨f (.of i), ⟨_, rfl⟩, by simp [f]⟩
   · refine (e'.homEquiv_symm_hom_homEquiv_id_apply _ _ h).trans ?_

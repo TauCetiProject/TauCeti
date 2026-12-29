@@ -14,6 +14,7 @@ import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
+import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Proper
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
@@ -33,7 +34,8 @@ an algebra map `q : A → R`. This file describes the orbit of `x` by the orbit 
 * `TauCeti.ComoduleAlgebra.orbitClosure_eq_zeroLocus_ker_orbitAlgHom`: the orbit closure of a
   section is the zero locus of the kernel of its orbit map.
 * `TauCeti.ComoduleAlgebra.faithfullyFlat_range_orbitAlgHom`: over a field, if the orbit is closed,
-  then `H` is faithfully flat over the image of the orbit map.
+  `H` and `A` are of finite type, and `H` is geometrically reduced, then `H` is faithfully flat over
+  the image of the orbit map.
 
 ## References
 
@@ -116,8 +118,7 @@ theorem faithfullyFlat_range_orbitAlgHom {k H A : Type u} [Field k] [CommRing H]
       (inferInstanceAs (GeometricallyReduced (Spec.algebraMap k H)))
   -- The schemes of `G` and `X` are `Spec H` and `Spec A` by definition.
   let i : SchemeAction.orbitScheme 𝐆[k, H] x ⟶ Spec (.of A) := SchemeAction.orbitι 𝐆[k, H] x
-  have : IsClosedImmersion i :=
-    .of_isPreimmersion (SchemeAction.orbitι 𝐆[k, H] x) (by rwa [SchemeAction.range_orbitι])
+  have : IsClosedImmersion i := (SchemeAction.isClosedImmersion_orbitι_iff 𝐆[k, H] x).mpr hx
   let t : Spec (.of H) ⟶ SchemeAction.orbitScheme 𝐆[k, H] x := SchemeAction.toOrbit 𝐆[k, H] x
   have : Flat t := SchemeAction.flat_toOrbit 𝐆[k, H] x
   have : Surjective t := inferInstanceAs (Surjective (SchemeAction.toOrbit 𝐆[k, H] x))
