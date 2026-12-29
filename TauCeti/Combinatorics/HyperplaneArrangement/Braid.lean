@@ -198,6 +198,7 @@ end Ring
 
 /-- **The characteristic polynomial of the braid arrangement** in `Kⁿ` is the falling factorial
 `q (q - 1) ⋯ (q - n + 1)`, over every field `K`. -/
+@[simp]
 theorem charPoly_braidArrangement (K : Type*) [Field K] (n : ℕ) :
     (braidArrangement K n).charPoly = descPochhammer ℤ n := by
   classical
@@ -273,6 +274,7 @@ theorem regions_braidArrangement :
 
 variable (n) in
 /-- **The real braid arrangement has `n!` regions**, one for each ordering of the coordinates. -/
+@[simp]
 theorem ncard_regions_braidArrangement : (braidArrangement ℝ n).regions.ncard = n.factorial := by
   rw [regions_braidArrangement, Set.ncard_range_of_injective, Nat.card_perm, Nat.card_fin]
   intro σ τ h
@@ -298,11 +300,11 @@ example (K : Type*) [Field K] :
 
 /-- The braid arrangement of a line is empty, with `χ = q`. -/
 example (K : Type*) [Field K] : (braidArrangement K 1).charPoly = X := by
-  simp [charPoly_braidArrangement]
+  simp
 
 /-- The braid arrangement of a point is empty, with `χ = 1`. -/
 example (K : Type*) [Field K] : (braidArrangement K 0).charPoly = 1 := by
-  simp [charPoly_braidArrangement]
+  simp
 
 /-- Three real coordinates can be ordered in six ways, so there are six regions. -/
 example : (braidArrangement ℝ 3).regions.ncard = 6 :=

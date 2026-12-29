@@ -179,6 +179,11 @@ variable {A} in
 theorem mem_complement {x : d → K} : x ∈ A.complement ↔ ∀ i, A.normal i ⬝ᵥ x ≠ A.offset i :=
   Iff.rfl
 
+/-- The complement of the arrangement is the complement of the union of its hyperplanes. -/
+theorem complement_eq_compl_iUnion : A.complement = (⋃ i, A.hyperplane i)ᶜ := by
+  ext x
+  simp
+
 /-- The complement of `A` consists of the points of the complement of the deletion `A ∖ i₀` that do
 not lie on the hyperplane indexed by `i₀`. -/
 theorem complement_eq_complement_delete_inter (i₀ : ι) :
