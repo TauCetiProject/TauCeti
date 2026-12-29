@@ -167,11 +167,11 @@ theorem abs_empiricalMean_sub_integral_le_of_le_of_le {P : Measure Z} {lo up g :
       max |empiricalMean up z - ∫ w, up w ∂P| |empiricalMean lo z - ∫ w, lo w ∂P| +
         (∫ w, up w ∂P - ∫ w, lo w ∂P) := by
   have hmean_lo : empiricalMean lo z ≤ empiricalMean g z := by
-    simp only [empiricalMean_def]
-    exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ ↦ hlg (z i)) (Nat.cast_nonneg n)
+    rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean]
+    exact finiteMean_mono fun i ↦ hlg (z i)
   have hmean_up : empiricalMean g z ≤ empiricalMean up z := by
-    simp only [empiricalMean_def]
-    exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ ↦ hgu (z i)) (Nat.cast_nonneg n)
+    rw [empiricalMean_eq_finiteMean, empiricalMean_eq_finiteMean]
+    exact finiteMean_mono fun i ↦ hgu (z i)
   have hint_lo : ∫ w, lo w ∂P ≤ ∫ w, g w ∂P := integral_mono hlo hg hlg
   have hint_up : ∫ w, g w ∂P ≤ ∫ w, up w ∂P := integral_mono hg hup hgu
   refine abs_le.2 ⟨?_, ?_⟩

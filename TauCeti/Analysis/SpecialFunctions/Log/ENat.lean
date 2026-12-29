@@ -25,11 +25,11 @@ monotonicity lemmas.
 
 ## Main results
 
-* `ENat.sqrtLog_def`, `ENat.sqrtLog_top`, `ENat.sqrtLog_natCast`, `ENat.sqrtLog_zero`,
-  `ENat.sqrtLog_one`: evaluation rules.
+* `ENat.sqrtLog_def`, `ENat.sqrtLog_top`, `ENat.sqrtLog_natCast`, `ENat.sqrtLog_of_ne_top`,
+  `ENat.sqrtLog_zero`, `ENat.sqrtLog_one`: evaluation rules.
 * `ENat.sqrtLog_eq_top_iff`, `ENat.sqrtLog_lt_top_iff`, `ENat.sqrtLog_eq_zero_iff`:
   characterizations of `∞`, finiteness and vanishing.
-* `ENat.sqrtLog_mono`: monotonicity of `ENat.sqrtLog`.
+* `ENat.sqrtLog_monotone`: monotonicity of `ENat.sqrtLog`.
 -/
 
 public section
@@ -60,6 +60,12 @@ theorem sqrtLog_top : (⊤ : ℕ∞).sqrtLog = ⊤ := by
 theorem sqrtLog_natCast {n : ℕ} :
     (n : ℕ∞).sqrtLog = ENNReal.ofReal (Real.sqrt (Real.log n)) := by
   simp [sqrtLog_def]
+
+/-- The entropy integrand at a finite `n : ℕ∞` is
+`ENNReal.ofReal (Real.sqrt (Real.log n.toNat))`. -/
+theorem sqrtLog_of_ne_top {n : ℕ∞} (h : n ≠ ⊤) :
+    n.sqrtLog = ENNReal.ofReal (Real.sqrt (Real.log n.toNat)) := by
+  simp [sqrtLog_def, h]
 
 /-- The entropy integrand at `0` is `0`. -/
 @[simp]
@@ -94,7 +100,7 @@ theorem sqrtLog_eq_zero_iff {n : ℕ∞} : n.sqrtLog = 0 ↔ n ≤ 1 := by
       simp [hk.not_ge, (Real.sqrt_pos.2 (Real.log_pos h1)).not_ge]
 
 /-- The entropy integrand `n ↦ √(log n)` is monotone on `ℕ∞`. -/
-theorem sqrtLog_mono : Monotone ENat.sqrtLog := by
+theorem sqrtLog_monotone : Monotone ENat.sqrtLog := by
   intro a b hab
   induction b using ENat.recTopCoe with
   | top => simp

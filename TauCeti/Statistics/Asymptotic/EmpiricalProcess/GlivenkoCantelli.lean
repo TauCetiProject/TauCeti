@@ -9,6 +9,7 @@ public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Statistics.Asymptotic.EmpiricalProcess.Bracketing
 public import TauCeti.Statistics.Samples.KolmogorovSmirnov
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.StrongLaw
 import TauCeti.Statistics.Samples.EmpiricalMean
@@ -127,17 +128,6 @@ theorem isGlivenkoCantelli_of_finite (P : Measure X) [IsProbabilityMeasure P] [F
   simpa only [Finset.sup_univ_eq_iSup, ENNReal.iSup_zero] using
     Filter.Tendsto.finset_sup_nhds_apply (s := Finset.univ) fun t _ ↦ h0 t
 
-/-- If `lo ≤ g ≤ up` with `lo` measurable, `g` integrable and
-`eLpNorm (up - lo) 1 P ≤ ENNReal.ofReal δ`, then both bracket endpoints are integrable. -/
-private theorem integrable_and_integrable_of_bracket {P : Measure X} {lo up g : X → ℝ} {δ : ℝ}
-    (hlo : Measurable lo) (hwidth : eLpNorm (up - lo) 1 P ≤ ENNReal.ofReal δ)
-    (hlg : lo ≤ g) (hgu : g ≤ up) (hg : Integrable g P) :
-    Integrable lo P ∧ Integrable up P :=
-  integrable_and_integrable_of_le_of_le_of_integrable_sub hlo.aestronglyMeasurable
-    (.of_forall hlg) (.of_forall hgu) hg <|
-    memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_pos one_pos).2
-      (hwidth.trans_lt ENNReal.ofReal_lt_top))
-
 /-- If a finite family of `δ`-brackets covers `f` and the empirical averages of every used bracket
 converge along `ω`, then the uniform deviation over `f` is eventually at most `2 * δ`. -/
 private theorem eventually_iSup_le_two_mul_of_brackets {P : Measure X} {f : T → X → ℝ}
@@ -172,15 +162,13 @@ private theorem eventually_iSup_le_two_mul_of_brackets {P : Measure X} {f : T �
   refine iSup_le fun t ↦ ?_
   obtain ⟨j, hlt, htu⟩ := hcov t
   obtain ⟨hlo_int, hup_int⟩ :=
-    integrable_and_integrable_of_bracket (hvalid j).1 (hvalid j).2.2 hlt htu (hf t)
-  have hdiff_int : Integrable (up j - lo j) P := hup_int.sub hlo_int
+    integrable_and_integrable_of_le_of_le_of_eLpNorm_one_sub_lt_top
+      (hvalid j).1.aestronglyMeasurable (.of_forall hlt) (.of_forall htu) (hf t)
+      ((hvalid j).2.2.trans_lt ENNReal.ofReal_lt_top)
   have hgap : ∫ y, up j y ∂P - ∫ y, lo j y ∂P ≤ δ := by
     rw [← integral_sub hup_int hlo_int]
-    refine (integral_mono hdiff_int hdiff_int.norm fun x ↦ le_abs_self _).trans ?_
-    rw [← ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _),
-      ← hdiff_int.eLpNorm_one_eq_ofReal_integral_norm]
-    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top (hvalid j).2.2).trans_eq
-      (ENNReal.toReal_ofReal hδ.le)
+    exact (Real.le_norm_self _).trans
+      (TauCeti.MeasureTheory.norm_integral_le_of_eLpNorm_one_le hδ.le (hvalid j).2.2)
   have hmean (g : X → ℝ) :
       (n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, g (ω i) =
         TauCeti.empiricalMean g (fun i : Fin n ↦ ω i) := by
@@ -219,18 +207,21 @@ theorem isGlivenkoCantelli_of_bracketingNumber_lt_top (P : Measure X) [IsProbabi
     by_cases hused : ∃ t, lo m j ≤ f t ∧ f t ≤ up m j
     · obtain ⟨t₀, hlt, htu⟩ := hused
       obtain ⟨hlo_int, hup_int⟩ :=
-        integrable_and_integrable_of_bracket (hvalid m j).1 (hvalid m j).2.2 hlt htu (hf t₀)
+        integrable_and_integrable_of_le_of_le_of_eLpNorm_one_sub_lt_top
+          (hvalid m j).1.aestronglyMeasurable (.of_forall hlt) (.of_forall htu) (hf t₀)
+          ((hvalid m j).2.2.trans_lt ENNReal.ofReal_lt_top)
       filter_upwards [TauCeti.Probability.strong_law_ae_infinitePi P hlo_int,
         TauCeti.Probability.strong_law_ae_infinitePi P hup_int] with ω h1 h2 _
       exact ⟨by simpa only [smul_eq_mul] using h1, by simpa only [smul_eq_mul] using h2⟩
     · exact .of_forall fun _ h ↦ (hused h).elim
   filter_upwards [ae_all_iff.2 hae] with ω hω
   refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδpos, hδle⟩ : ∃ δ : ℝ, 0 < δ ∧ ENNReal.ofReal (2 * δ) ≤ ε := by
-    rcases eq_or_ne ε ⊤ with rfl | hεtop
-    · exact ⟨1, zero_lt_one, le_top⟩
-    · refine ⟨ε.toReal / 2, half_pos (ENNReal.toReal_pos hε.ne' hεtop), ?_⟩
-      rw [mul_div_cancel₀ _ two_ne_zero, ENNReal.ofReal_toReal hεtop]
+  obtain ⟨r, -, hr0, hrε⟩ := ENNReal.lt_iff_exists_real_btwn.mp hε
+  set δ : ℝ := r / 2
+  have hδpos : 0 < δ := half_pos (ENNReal.ofReal_pos.mp hr0)
+  have hδle : ENNReal.ofReal (2 * δ) ≤ ε := by
+    rw [mul_div_cancel₀ r two_ne_zero]
+    exact hrε.le
   obtain ⟨m, hm⟩ := exists_nat_one_div_lt hδpos
   have hvalid' (j : Fin (N m)) : Measurable (lo m j) ∧ Measurable (up m j) ∧
       eLpNorm (up m j - lo m j) 1 P ≤ ENNReal.ofReal δ :=

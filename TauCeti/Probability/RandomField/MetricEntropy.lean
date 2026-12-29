@@ -249,9 +249,8 @@ theorem sqrtEntropy_eq_top_iff {ε : ℝ} :
   ENat.sqrtLog_eq_top_iff
 
 theorem sqrtEntropy_of_ne_top {ε : ℝ} (h : canonicalCoveringNumber f P ε ≠ ⊤) :
-    sqrtEntropy f P ε = ENNReal.ofReal √(Real.log (canonicalCoveringNumber f P ε).toNat) := by
-  simpa only [sqrtEntropy_def, ENat.sqrtLog_natCast] using
-    congrArg ENat.sqrtLog (ENat.natCast_toNat h).symm
+    sqrtEntropy f P ε = ENNReal.ofReal √(Real.log (canonicalCoveringNumber f P ε).toNat) :=
+  ENat.sqrtLog_of_ne_top h
 
 /-- A lower bound `n ≤ N(ε)` on the covering number gives the lower bound `(log n)^{1/2}` on
 `H(ε)^{1/2}`. -/
@@ -259,11 +258,11 @@ theorem ofReal_sqrt_log_le_sqrtEntropy {ε : ℝ} {n : ℕ}
     (h : (n : ℕ∞) ≤ canonicalCoveringNumber f P ε) :
     ENNReal.ofReal √(Real.log n) ≤ sqrtEntropy f P ε := by
   rw [sqrtEntropy_def, ← ENat.sqrtLog_natCast]
-  exact ENat.sqrtLog_mono h
+  exact ENat.sqrtLog_monotone h
 
 /-- `H^{1/2}` is antitone in the radius. -/
 theorem sqrtEntropy_antitone : Antitone (sqrtEntropy f P) :=
-  ENat.sqrtLog_mono.comp_antitone canonicalCoveringNumber_antitone
+  ENat.sqrtLog_monotone.comp_antitone canonicalCoveringNumber_antitone
 
 /-- `H(ε)^{1/2} = 0` once `ε ≥ diam T`. -/
 theorem sqrtEntropy_eq_zero_of_canonicalDiam_le {ε : ℝ} (hε : 0 ≤ ε)

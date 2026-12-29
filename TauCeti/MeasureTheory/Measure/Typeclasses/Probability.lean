@@ -39,6 +39,9 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 * `MeasureTheory.Measure.measure_mem_eq_of_forall_eq_some`: two partially defined random variables
   with countably many values have the same law as soon as they take each value with the same
   probability.
+* `MeasureTheory.Measure.measure_univ_smul_inv_measure_univ_smul`: every finite measure equals
+  its total mass times its normalized measure `(μ Set.univ)⁻¹ • μ` (which is a probability
+  measure when `μ ≠ 0`).
 * `Finset.norm_prod_measureReal_le_one`: a finite product of real masses of a zero-or-probability
   measure has norm at most one.
 
@@ -163,6 +166,15 @@ theorem measure_mem_eq_of_forall_eq_some {Ω Ω' β : Type*} [MeasurableSpace Ω
   have hS : MeasurableSet S := .of_discrete
   have := congrArg (· S) hmap
   rwa [map_apply hf hS, map_apply hg hS] at this
+
+/-- Every finite measure equals its total mass times its normalized measure `(μ Set.univ)⁻¹ • μ`,
+complementing `MeasureTheory.isProbabilityMeasureSMul`. -/
+theorem measure_univ_smul_inv_measure_univ_smul {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    [IsFiniteMeasure μ] : μ Set.univ • ((μ Set.univ)⁻¹ • μ) = μ := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simp
+  · rw [smul_smul, ENNReal.mul_inv_cancel (mt Measure.measure_univ_eq_zero.1 hμ)
+      (measure_ne_top μ _), one_smul]
 
 end MeasureTheory.Measure
 
