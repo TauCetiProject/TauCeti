@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
 public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Combinatorics.ElectricalNetwork.EquilibriumHittingTime
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 
@@ -124,14 +125,6 @@ private theorem cond_castSucc_succ_pos (hN : N.graph = pathGraph (n + 1)) (k : F
 
 /-! ### The equilibrium potential and the capacity between two states -/
 
-/-- There are no edges between `a` and `b` when `b ≤ a`. -/
-private theorem sum_filter_le_castSucc_succ_le_eq_zero {M : Type*} [AddCommMonoid M]
-    {a b : Fin (n + 1)} (hba : b ≤ a) (g : Fin n → M) :
-    ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, g k = 0 := by
-  refine sum_eq_zero fun k hk => ?_
-  simp only [mem_filter, Fin.le_def, Fin.val_castSucc, Fin.val_succ] at hk hba
-  omega
-
 /-- The series resistance of the edges between `a` and `b` is positive when `a < b`. -/
 private theorem sum_inv_cond_pos (hN : N.graph = pathGraph (n + 1)) {a b : Fin (n + 1)}
     (hab : a < b) :
@@ -146,14 +139,15 @@ private theorem sum_inv_cond_pos (hN : N.graph = pathGraph (n + 1)) {a b : Fin (
 /-- The potential of the statement of `hitBefore_eq_sum_div_of_graph_eq_pathGraph`, which is `0`
 up to `a` and `1` from `b` on, receives the current `1 / R` at `a`, sends the current `1 / R` out
 of `b`, and is harmonic at every other state, where `R` is the series resistance between `a` and
-`b`. -/
-private theorem sum_cond_mul_sub_sum_div (hN : N.graph = pathGraph (n + 1)) {a b : Fin (n + 1)}
-    (hab : a < b) (x : Fin (n + 1)) :
+`b`. For `b ≤ a` both sides are `0`, since then `R = 0`. -/
+private theorem sum_cond_mul_sub_sum_div (hN : N.graph = pathGraph (n + 1)) (a b x : Fin (n + 1)) :
     let R := ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹
     let f : Fin (n + 1) → ℝ := fun x =>
       (∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ min x b, (N.cond k.castSucc k.succ)⁻¹) / R
     ∑ y, N.cond x y * (f y - f x) = ((if x = a then 1 else 0) - if x = b then 1 else 0) / R := by
   intro R f
+  rcases le_or_gt b a with hba | hab
+  · simp [R, f, Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le hba]
   -- Across the edge from `k` to `k + 1`, the current is `1 / R` between `a` and `b`, else `0`.
   have hg (k : Fin n) : N.cond k.castSucc k.succ * (f k.succ - f k.castSucc) =
       if a ≤ k.castSucc ∧ k.succ ≤ b then R⁻¹ else 0 := by
@@ -183,9 +177,9 @@ theorem hitBefore_eq_sum_div_of_graph_eq_pathGraph (hN : N.graph = pathGraph (n 
         ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹ := by
   rcases hab.eq_or_lt with rfl | hab
   · rw [hitBefore_self, Pi.zero_apply, eq_comm, div_eq_zero_iff]
-    exact Or.inl (sum_filter_le_castSucc_succ_le_eq_zero (min_le_right _ _) _)
+    exact Or.inl (Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le (min_le_right _ _) _)
   have hR := sum_inv_cond_pos hN hab
-  have hf := sum_cond_mul_sub_sum_div hN hab
+  have hf := sum_cond_mul_sub_sum_div hN a b
   set R := ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹
   set f : Fin (n + 1) → ℝ := fun x =>
     (∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ min x b, (N.cond k.castSucc k.succ)⁻¹) / R
@@ -196,7 +190,7 @@ theorem hitBefore_eq_sum_div_of_graph_eq_pathGraph (hN : N.graph = pathGraph (n 
   · rintro v (rfl | rfl)
     · rw [hitBefore_eq_zero_of_mem rfl]
       exact (div_eq_zero_iff.2
-        (Or.inl (sum_filter_le_castSucc_succ_le_eq_zero (min_le_left _ _) _))).symm
+        (Or.inl (Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le (min_le_left _ _) _))).symm
     · rw [hitBefore_eq_one_of_mem_of_notMem rfl hab.ne']
       simp only [f, min_self]
       exact (div_self hR.ne').symm
@@ -215,7 +209,7 @@ theorem capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph (hN : N.graph = path
   -- The flux out of `b` of the potential `P_·(τ_b < τ_a)` is `cap({b}, {a})`.
   have hd : Disjoint ({b} : Set (Fin (n + 1))) {a} := Set.disjoint_singleton.2 hab.ne'
   have hflux := sum_cond_mul_sub_hitBefore (N := N) hd rfl
-  have hf := sum_cond_mul_sub_sum_div hN hab b
+  have hf := sum_cond_mul_sub_sum_div hN a b b
   simp only [← hitBefore_eq_sum_div_of_graph_eq_pathGraph hN hab.le, hab.ne', ite_false, ite_true,
     zero_sub] at hf
   rw [capacity_comm (disjoint_singleton.2 hab.ne), capacity_singleton_left, coe_singleton,
@@ -235,7 +229,8 @@ theorem effResistance_eq_sum_of_graph_eq_pathGraph (hN : N.graph = pathGraph (n 
     N.effResistance a b =
       ∑ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, (N.cond k.castSucc k.succ)⁻¹ := by
   rcases hab.eq_or_lt with rfl | hab
-  · exact (effResistance_self _ _).trans (sum_filter_le_castSucc_succ_le_eq_zero le_rfl _).symm
+  · exact (effResistance_self _ _).trans
+      (Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le le_rfl _).symm
   rw [← inv_inj, ← capacity_singleton_eq_inv_sum_of_graph_eq_pathGraph hN hab,
     capacity_singleton (hN ▸ preconnected_pathGraph (n + 1)) hab.ne]
 
@@ -321,13 +316,13 @@ theorem toReal_meanHittingTime_walk_eq_sum_of_graph_eq_pathGraph
           (N.cond k.castSucc k.succ)⁻¹ * ∑ j with k.succ ≤ j, N.weight j := by
   rcases lt_trichotomy x b with hxb | rfl | hbx
   · rw [toReal_meanHittingTime_walk_eq_sum_of_lt hN hxb,
-      sum_filter_le_castSucc_succ_le_eq_zero hxb.le, add_zero]
+      Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le hxb.le, add_zero]
   · -- At `b` both sides vanish.
     rw [Kernel.meanHittingTime_dirac_of_mem (measurableSet_singleton x) rfl, ENNReal.toReal_zero,
-      sum_filter_le_castSucc_succ_le_eq_zero le_rfl, sum_filter_le_castSucc_succ_le_eq_zero le_rfl,
-      add_zero]
+      Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le le_rfl,
+      Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le le_rfl, add_zero]
   · rw [toReal_meanHittingTime_walk_eq_sum_of_gt hN hbx,
-      sum_filter_le_castSucc_succ_le_eq_zero hbx.le, zero_add]
+      Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le hbx.le, zero_add]
 
 /-- **The mean hitting time of a state of a path.** On a network whose graph is the path
 `0 — 1 — ⋯ — n`, the mean time for the walk from `x` to hit `b` is the double sum
