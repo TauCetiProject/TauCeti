@@ -32,6 +32,11 @@ element `b`, the element `f₂ f₂ f₁ b` is at an end of each of its strings,
   crystal are stable under the Weyl group.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.ε_eq_zero_or_φ_eq_zero`: elements of weight in the Weyl
   orbit of the highest weight are at an end of each of their strings.
+* `TauCeti.KashiwaraCrystal.wt_eq_reflection_of_iterate_f_eq_some`: the ends of an `i`-string have
+  weights exchanged by `sᵢ`.
+* `TauCeti.KashiwaraCrystal.IsSeminormal.exists_wt_eq_weightAction_of_iterate_f_eq_some`: the lower
+  end of a string through an element of weight in the Weyl orbit of the highest weight has weight in
+  this orbit.
 
 ## References
 
@@ -47,6 +52,28 @@ namespace KashiwaraCrystal
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y} {B : Type*}
   {c : KashiwaraCrystal D B}
+
+/-- If `εᵢ x = 0` and `φᵢ x = p`, and `fᵢᵖ x = y` is defined, then `wt y = sᵢ (wt x)`. -/
+theorem wt_eq_reflection_of_iterate_f_eq_some {i : ι} {x y : B} {p : ℕ} (hε : c.ε i x = 0)
+    (hφ : c.φ i x = p) (h : Option.iterate (c.f i) p x = some y) :
+    c.wt y = D.reflection i (c.wt x) := by
+  have hp : D.pairing (c.wt x) (D.coroot i) = p := by
+    have := c.φ_eq_ε_add i x
+    rw [hε, hφ, zero_add] at this
+    exact_mod_cast this.symm
+  rw [CartanDatum.reflection_apply, hp, natCast_zsmul, c.wt_of_iterate_f_eq_some h]
+
+/-- If `φᵢ x = 0` and `εᵢ x = p`, and `eᵢᵖ x = y` is defined, then `wt y = sᵢ (wt x)`. -/
+theorem wt_eq_reflection_of_iterate_e_eq_some {i : ι} {x y : B} {p : ℕ} (hφ : c.φ i x = 0)
+    (hε : c.ε i x = p) (h : Option.iterate (c.e i) p x = some y) :
+    c.wt y = D.reflection i (c.wt x) := by
+  have hp : D.pairing (c.wt x) (D.coroot i) = -(p : ℤ) := by
+    have := c.φ_eq_ε_add i x
+    rw [hφ, hε] at this
+    have : (0 : ℤ) = p + D.pairing (c.wt x) (D.coroot i) := by exact_mod_cast this
+    omega
+  rw [CartanDatum.reflection_apply, hp, neg_smul, natCast_zsmul, sub_neg_eq_add,
+    c.wt_of_iterate_e_eq_some h]
 
 namespace IsSeminormal
 
@@ -111,6 +138,44 @@ theorem ε_eq_zero_or_φ_eq_zero {lam : X}
     simpa [hz'] using hle z'
   exact D.linearIndependent_root.ne_zero i
     ((LinearEquiv.map_eq_zero_iff _).1 (D.eq_zero_of_mem_closure_of_neg_mem hpos hneg))
+
+/-- In a seminormal crystal all of whose weights lie in `λ - Q₊`, let the weight of `x` be in the
+Weyl orbit of `λ`. If `φᵢ x = p` and `fᵢᵖ x = y`, then the weight of `y` is in the Weyl orbit of
+`λ`. -/
+theorem exists_wt_eq_weightAction_of_iterate_f_eq_some {lam : X}
+    (hle : ∀ y, lam - c.wt y ∈ AddSubmonoid.closure (Set.range D.root)) {i : ι} {x y : B}
+    (hx : ∃ w : D.weylGroup, c.wt x = D.weightAction w lam) {p : ℕ} (hφ : c.φ i x = p)
+    (h : Option.iterate (c.f i) p x = some y) :
+    ∃ w : D.weylGroup, c.wt y = D.weightAction w lam := by
+  obtain ⟨w, hw⟩ := hx
+  rcases hc.ε_eq_zero_or_φ_eq_zero hle hw i with h0 | h0
+  · refine ⟨D.weylCoxeterSystem.simple i * w, ?_⟩
+    rw [wt_eq_reflection_of_iterate_f_eq_some h0 hφ h, hw, map_mul, mul_apply_eq_comp,
+      D.weightAction_weylCoxeterSystem_simple]
+  · obtain rfl : p = 0 := by
+      rw [hφ] at h0
+      exact_mod_cast h0
+    obtain rfl : x = y := by simpa using h
+    exact ⟨w, hw⟩
+
+/-- In a seminormal crystal all of whose weights lie in `λ - Q₊`, let the weight of `x` be in the
+Weyl orbit of `λ`. If `εᵢ x = p` and `eᵢᵖ x = y`, then the weight of `y` is in the Weyl orbit of
+`λ`. -/
+theorem exists_wt_eq_weightAction_of_iterate_e_eq_some {lam : X}
+    (hle : ∀ y, lam - c.wt y ∈ AddSubmonoid.closure (Set.range D.root)) {i : ι} {x y : B}
+    (hx : ∃ w : D.weylGroup, c.wt x = D.weightAction w lam) {p : ℕ} (hε : c.ε i x = p)
+    (h : Option.iterate (c.e i) p x = some y) :
+    ∃ w : D.weylGroup, c.wt y = D.weightAction w lam := by
+  obtain ⟨w, hw⟩ := hx
+  rcases hc.ε_eq_zero_or_φ_eq_zero hle hw i with h0 | h0
+  · obtain rfl : p = 0 := by
+      rw [hε] at h0
+      exact_mod_cast h0
+    obtain rfl : x = y := by simpa using h
+    exact ⟨w, hw⟩
+  · refine ⟨D.weylCoxeterSystem.simple i * w, ?_⟩
+    rw [wt_eq_reflection_of_iterate_e_eq_some h0 hε h, hw, map_mul, mul_apply_eq_comp,
+      D.weightAction_weylCoxeterSystem_simple]
 
 end IsSeminormal
 
