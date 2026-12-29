@@ -17,8 +17,10 @@ the image of the source plus ring.
 * `TauCeti.Huber.Pair.Hom.mem_plusClosure_image_iff_of_isAbsolutelyIntegrallyClosed`:
   if the source ring is absolutely integrally closed and the target canonical reduction
   is a domain, this closure is the sum of the image and the topologically nilpotent elements.
-* `TauCeti.Huber.Pair.Hom.mem_plusClosure_image_iff_of_isAlgClosed` gives this formula for
-  ultrametric normed fields with algebraically closed source.
+
+For a morphism `f` of ultrametric normed field pairs with algebraically closed source,
+use `attribute [local instance] IsHuberRing.of_normedField` for the Huber structures.
+Then `exact f.mem_plusClosure_image_iff_of_isAbsolutelyIntegrallyClosed` gives the field formula.
 
 ## References
 
@@ -54,8 +56,9 @@ theorem mem_plusClosure_image_iff_of_isAbsolutelyIntegrallyClosed
       (Ideal.Quotient.mk (topologicallyNilpotentIdeal B)).comp g
     have : IsAbsolutelyIntegrallyClosed r.range :=
       IsAbsolutelyIntegrallyClosed.of_surjective r.rangeRestrict r.rangeRestrict_surjective
+    -- Direct instance search on the range times out, so use its underlying subsemiring.
     have : FaithfulSMul r.range (CanonicalReduction B) :=
-      (faithfulSMul_iff_algebraMap_injective _ _).mpr r.range.subtype_injective
+      Subsemiring.faithfulSMul r.range.toSubsemiring
     let R := (ringOfIntegralElementsOrderIso B).symm
       ⟨r.range, IsAbsolutelyIntegrallyClosed.isIntegrallyClosedIn⟩
     have := R.property.isIntegrallyClosedIn
@@ -74,20 +77,5 @@ theorem mem_plusClosure_image_iff_of_isAbsolutelyIntegrallyClosed
   · rintro ⟨a, ha, h⟩
     simpa only [sub_add_cancel] using (plusClosure (f.toRingHom '' (S.plus : Set A))).add_mem
       (mem_plusClosure_of_isTopologicallyNilpotent _ h) (subset_plusClosure _ ⟨a, ha, rfl⟩)
-
-attribute [local instance] IsHuberRing.of_normedField in
-/-- For a morphism of ultrametric normed field pairs with algebraically closed source,
-the relative plus ring is the sum of the image of the source plus ring and the
-topologically nilpotent elements of the target. -/
--- This expands membership to an existential statement, so it is not a simp lemma.
-theorem mem_plusClosure_image_iff_of_isAlgClosed
-    {K : Type*} [NormedField K] [IsUltrametricDist K] [IsAlgClosed K]
-    {L : Type*} [NormedField L] [IsUltrametricDist L]
-    {S : Pair K} {T : Pair L} (f : Hom S T) {x : L} :
-    x ∈ plusClosure (f.toRingHom '' (S.plus : Set K)) ↔
-      ∃ a ∈ S.plus, IsTopologicallyNilpotent (x - f.toRingHom a) := by
-  have : IsDomain (CanonicalReduction L) :=
-    MulEquiv.isDomain _ canonicalReductionRingEquivResidueField.toMulEquiv
-  exact f.mem_plusClosure_image_iff_of_isAbsolutelyIntegrallyClosed
 
 end TauCeti.Huber.Pair.Hom
