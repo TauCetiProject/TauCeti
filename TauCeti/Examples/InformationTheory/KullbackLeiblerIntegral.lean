@@ -49,7 +49,7 @@ theorem iSup_erealIntegral_log_bernoulliMeasure_eq_zero :
       erealIntegral Ber(true, false, half) (fun b ↦ ENNReal.log (Y b)) = 0 := by
   have h := (isGreatest_erealIntegral_log (P := Ber(true, false, half)) (X := 1)
     (𝓔 := {Y : Bool → ℝ≥0∞ | ∫⁻ b, Y b ∂Ber(true, false, quarter) ≤ 1 ∧
-      ∫⁻ b, Y b ∂Ber(true, false, σ quarter) ≤ 1}) (fun Y _ ↦ measurable_of_finite Y)
+      ∫⁻ b, Y b ∂Ber(true, false, σ quarter) ≤ 1}) (fun Y _ ↦ (measurable_of_finite Y).aemeasurable)
     (by simp) (by simp)
     fun Y hY ↦ by simpa using lintegral_bernoulliMeasure_half_le_one hY.1 hY.2).isLUB.sSup_eq
   rw [sSup_image] at h
