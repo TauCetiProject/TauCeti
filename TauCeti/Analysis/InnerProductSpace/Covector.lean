@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Comass
-import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Algebra.Module.TransferInstance
 
 /-!

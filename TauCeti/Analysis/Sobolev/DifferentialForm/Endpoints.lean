@@ -9,23 +9,15 @@ public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
-import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
-import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
-# Sobolev forms in degree zero and top degree
+# Sobolev forms in degree zero
 
 At the start of the de Rham complex, `W1p.equivWpForm` identifies a scalar Sobolev function
 with a Sobolev zero-form. Its exterior derivative is the metric dual of its weak gradient.
 The identification is isometric for the full graph norm, since the fibre isometry on the
 value-gradient pair acts inside the `Lᵖ` norm. It carries test functions onto test zero-forms,
 so it also identifies the two spaces defined by closure (`W1p0.equivWpForm0`).
-
-At the other end, every locally integrable top form is weakly closed. In particular
-`WpForm.valueEquivOfFinrankLE` identifies the graph space with all of `Lᵖ`, even at infinity,
-where density of test forms in `Lᵖ` is unavailable. This complements
-`WpForm0.valueEquivOfFinrankLE` for the zero-boundary space at finite exponents.
 
 The degree-zero construction uses `hasWeakExtDerivOn_zero_iff` on representatives and
 `LinearIsometryEquiv.compLpₗᵢ` on the ambient jets.
@@ -35,71 +27,14 @@ public section
 
 noncomputable section
 
-open LineDeriv MeasureTheory TopologicalSpace TestFunction
+open MeasureTheory TopologicalSpace TestFunction
 open scoped Distributions
 
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MeasurableSpace V] {μ : Measure V} {Ω : Opens V} {p : ENNReal} [Fact (1 ≤ p)] {k : ℕ}
-
-/-! ### Top degree -/
-
-/-- Every locally integrable form in or above top degree has weak exterior derivative zero. -/
-theorem _root_.MeasureTheory.LocallyIntegrableOn.hasWeakExtDerivOn_zero_of_finrank_le
-    [OpensMeasurableSpace V] {u : V → Covector V k} (hu : LocallyIntegrableOn u Ω μ)
-    (hk : Module.finrank ℝ V ≤ k) : HasWeakExtDerivOn μ Ω u 0 := by
-  refine hasWeakExtDerivOn_iff_testFunction.mpr ⟨hu, locallyIntegrableOn_zero, ?_⟩
-  intro φ v
-  -- The signed integrand is the evaluation of an alternating (k + 1)-form.
-  have hzero (x : V) : ∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
-      (lineDeriv ℝ (φ : V → ℝ) x (v i) • (u x).ofCovector (i.removeNth v)) = 0 := by
-    have h := ContinuousAlternatingMap.eq_zero_of_finrank_lt
-      (ContinuousAlternatingMap.alternatizeUncurryFin
-        ((fderiv ℝ (φ : V → ℝ) x).smulRight (u x).ofCovector))
-      (by simpa using Nat.lt_succ_of_le hk)
-    simpa [ContinuousAlternatingMap.alternatizeUncurryFin_apply, ← Int.cast_smul_eq_zsmul ℝ,
-      (φ.contDiff.differentiable (by simp) _).lineDeriv_eq_fderiv] using DFunLike.congr_fun h v
-  have hI (i : Fin (k + 1)) : Integrable (fun x ↦ (-1 : ℝ) ^ (i : ℕ) •
-      (lineDeriv ℝ (φ : V → ℝ) x (v i) • (u x).ofCovector (i.removeNth v))) μ :=
-    (integrable_lineDeriv_smul_of_locallyIntegrableOn
-      (hu.covector_coefficient (i.removeNth v)) φ (v i)).smul ((-1 : ℝ) ^ (i : ℕ))
-  have h := integral_finsetSum Finset.univ fun i _ ↦ hI i
-  simp only [hzero, integral_zero, integral_smul] at h
-  rw [← h]
-  simp
-
-variable [BorelSpace V]
-
-namespace WpForm
-
-variable [IsFiniteMeasureOnCompacts μ]
-
-/-- The graph space in top degree and above is isometric to the full space of `Lᵖ` forms. -/
-def valueEquivOfFinrankLE (hk : Module.finrank ℝ V ≤ k) :
-    WpForm μ Ω p k ≃ₗᵢ[ℝ] Lp (Covector V k) p (μ.restrict Ω) :=
-  LinearIsometryEquiv.ofSurjective
-    (⟨value.toLinearMap, norm_value_of_finrank_le hk⟩ :
-      WpForm μ Ω p k →ₗᵢ[ℝ] Lp (Covector V k) p (μ.restrict Ω)) fun u ↦ by
-    apply (exists_value_eq_iff u).mpr
-    exact ⟨0, ((Lp.locallyIntegrableOn u (Fact.out : 1 ≤ p)).hasWeakExtDerivOn_zero_of_finrank_le
-      hk).congr_ae_deriv (Lp.coeFn_zero _ _ _).symm⟩
-
-@[simp]
-theorem valueEquivOfFinrankLE_apply (hk : Module.finrank ℝ V ≤ k) (u : WpForm μ Ω p k) :
-    valueEquivOfFinrankLE hk u = value u := (rfl)
-
-@[simp]
-theorem value_symm_valueEquivOfFinrankLE (hk : Module.finrank ℝ V ≤ k)
-    (u : Lp (Covector V k) p (μ.restrict Ω)) :
-    value ((valueEquivOfFinrankLE hk).symm u) = u := by
-  rw [← valueEquivOfFinrankLE_apply hk, LinearIsometryEquiv.apply_symm_apply]
-
-end WpForm
-
-/-! ### Degree zero -/
-
-variable [μ.IsAddHaarMeasure]
+  [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure] {Ω : Opens V}
+  {p : ENNReal} [Fact (1 ≤ p)]
 
 namespace W1p
 
@@ -216,9 +151,11 @@ theorem equivWpForm_mem_wpForm0Submodule_iff (u : W1p μ Ω p) :
   have hr : e '' Set.range (ofTestFunctionₗ μ Ω p) = Set.range WpForm.ofTestFunctionL := by
     rw [← Set.range_comp, ← t.surjective.range_comp WpForm.ofTestFunctionL]
     exact congrArg Set.range (funext fun φ ↦ equivWpForm_ofTestFunctionₗ φ)
-  rw [mem_wpForm0Submodule_iff, ← hr, ← LinearIsometryEquiv.coe_toHomeomorph,
-    ← Homeomorph.image_closure, e.toHomeomorph.injective.mem_set_image,
-    ← coe_w1p0Submodule, SetLike.mem_coe]
+  have hc := e.isometry.isEmbedding.closure_eq_preimage_closure_image
+    (Set.range (ofTestFunctionₗ μ Ω p))
+  rw [hr, ← coe_w1p0Submodule] at hc
+  rw [mem_wpForm0Submodule_iff]
+  simpa only [Set.mem_preimage, SetLike.mem_coe] using (Set.ext_iff.mp hc u).symm
 
 @[simp]
 theorem equivWpForm_symm_mem_w1p0Submodule_iff (u : WpForm μ Ω p 0) :
