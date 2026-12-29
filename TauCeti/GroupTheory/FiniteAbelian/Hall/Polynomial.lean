@@ -72,11 +72,6 @@ private theorem mem_primeValues {a : Nat.Primes → ℤ} :
     a ∈ primeValues ↔ ∃ g : ℤ[X], ∀ p : Nat.Primes, g.eval ((p : ℕ) : ℤ) = a p := by
   simp [primeValues, funext_iff]
 
-/-- Gaussian binomial coefficients at a natural number commute with the cast to the integers. -/
-private theorem natCast_gaussianBinomial (q n k : ℕ) :
-    ((gaussianBinomial q n k : ℕ) : ℤ) = gaussianBinomial (q : ℤ) n k := by
-  simpa only [eq_natCast] using map_gaussianBinomial (Nat.castRingHom ℤ) q n k
-
 /-- The Hall coefficient `G^λ_{μ(1^n)}(p)` is an integer polynomial in the prime `p`. -/
 private theorem hallCoeff_columnClass_mem_primeValues (L mu : FinAbPGroupClass) (n : ℕ) :
     (fun p : Nat.Primes ↦ (hallCoeff p L mu (columnClass n) : ℤ)) ∈ primeValues := by
@@ -87,7 +82,7 @@ private theorem hallCoeff_columnClass_mem_primeValues (L mu : FinAbPGroupClass) 
     simp only [h0, Nat.cast_zero]
     exact zero_mem _
   simp only [fun p : Nat.Primes ↦ hallCoeff_columnClass_eq_prod p.property h.1 h.2 le_rfl,
-    Nat.cast_prod, Nat.cast_mul, Nat.cast_pow, natCast_gaussianBinomial]
+    ← Nat.coe_castRingHom, map_prod, map_mul, map_pow, map_gaussianBinomial]
   refine mem_primeValues.2 ⟨∏ j ∈ Finset.range ((ofPartition L.2).rowLen 0),
     X ^ (((ofPartition L.2).colLen (j + 1) - ∑ i ∈ Finset.Ico (j + 1) ((ofPartition L.2).rowLen 0),
         ((ofPartition L.2).colLen i - (ofPartition mu.2).colLen i)) *
@@ -95,7 +90,7 @@ private theorem hallCoeff_columnClass_mem_primeValues (L mu : FinAbPGroupClass) 
     gaussianBinomial X ((ofPartition L.2).colLen j - (ofPartition L.2).colLen (j + 1))
       ((ofPartition L.2).colLen j - (ofPartition mu.2).colLen j), fun p ↦ ?_⟩
   simp only [← coe_evalRingHom, map_prod, map_mul, map_pow, map_gaussianBinomial]
-  simp only [coe_evalRingHom, eval_X]
+  simp only [coe_evalRingHom, eval_X, Nat.coe_castRingHom]
 
 /-! ### Multiplication by a family of elements of the Hall algebras -/
 
@@ -169,12 +164,6 @@ private theorem sub (hy : IsPolynomialFamily y) (hz : IsPolynomialFamily z) :
   intro mu L
   simpa only [map_sub, sub_apply, Pi.sub_def] using sub_mem (hy mu L) (hz mu L)
 
-/-- The unit `u_∅` is a polynomial family. -/
-private theorem unit : IsPolynomialFamily fun _ ↦ single 0 1 := by
-  intro mu L
-  simp only [fun p : Nat.Primes ↦ hallMul_single_zero_right p.property.one_lt, one_smul]
-  exact mem_primeValues.2 ⟨C (single mu 1 L), by simp⟩
-
 end IsPolynomialFamily
 
 /-! ### Elementary classes, column products and all classes -/
@@ -191,7 +180,7 @@ private theorem isPolynomialFamily_elementaryProduct (A : FinAbPGroupClass) :
     IsPolynomialFamily fun p ↦ elementaryProduct p A := by
   simp only [elementaryProduct_eq_columnProduct]
   induction A.2.conjugate.parts.sort (· ≥ ·) with
-  | nil => simpa using IsPolynomialFamily.unit
+  | nil => simpa using isPolynomialFamily_columnClass 0
   | cons c l ih =>
     simpa only [fun p : Nat.Primes ↦ columnProduct_cons p.property c l] using
       ih.mul (isPolynomialFamily_columnClass c)
@@ -258,9 +247,7 @@ theorem eval_hallPolynomial {p : ℕ} (hp : p.Prime) (lam mu nu : FinAbPGroupCla
 theorem hallPolynomial_eq_iff {lam mu nu : FinAbPGroupClass} {g : ℤ[X]} :
     hallPolynomial lam mu nu = g ↔
       ∀ p : ℕ, p.Prime → (hallCoeff p lam mu nu : ℤ) = g.eval (p : ℤ) :=
-  ⟨fun h _ hp ↦ h ▸ (eval_hallPolynomial hp lam mu nu).symm, fun h ↦
-    eq_of_forall_prime_eval_eq fun p hp ↦
-      (eval_hallPolynomial hp lam mu nu).trans (h p hp)⟩
+  (existsUnique_hallPolynomial lam mu nu).choose_eq_iff
 
 /-- **Symmetry of Hall polynomials.** `g^λ_{μν} = g^λ_{νμ}`. -/
 theorem hallPolynomial_comm (lam mu nu : FinAbPGroupClass) :

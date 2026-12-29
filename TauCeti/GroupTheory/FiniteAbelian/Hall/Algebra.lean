@@ -99,7 +99,8 @@ theorem hallMul_single_single (p : ℕ) (mu nu : FinAbPGroupClass) (a b : ℤ) :
 
 /-- The coefficient of `u_λ` in a sum of multiples of the basis vectors of the classes of size
 `n`. -/
-theorem sum_single_partition_apply (n : ℕ) (F : FinAbPGroupClass → ℤ) (L : FinAbPGroupClass) :
+theorem sum_single_partition_apply {M : Type*} [AddCommMonoid M] (n : ℕ)
+    (F : FinAbPGroupClass → M) (L : FinAbPGroupClass) :
     (∑ β : Nat.Partition n, single (⟨n, β⟩ : FinAbPGroupClass) (F ⟨n, β⟩)) L =
       if L.1 = n then F L else 0 := by
   obtain ⟨m, L⟩ := L
