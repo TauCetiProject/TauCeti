@@ -27,6 +27,14 @@ representation attached to a realization, the dual realization and the base chan
 realization. No finiteness or freeness of `X` is assumed; the literature asks `X` to be free of
 finite rank.
 
+Apart from that, a realization here is given by the conditions (1)–(2) of Definition 3.1 of Elias
+and Williamson, or (i)–(ii) of Definition 5.1 of Hazi. The module `X` is the `𝔥*` of Elias and
+Williamson, who put the coroots in `𝔥` and the roots in `𝔥*`; for `X` free of finite rank this is
+equivalent, with `𝔥 = X*`. Two further conditions, on the two-colored quantum numbers and binomials
+of the Cartan matrix, are not part of the structure and are separate hypotheses where they are
+needed: the technical condition (3.3) of Elias and Williamson, which is their Definition 3.1 (3),
+and the condition of Abe, which is Hazi's Definition 5.1 (iii).
+
 ## Main definitions
 
 * `CoxeterMatrix.Realization M k X`: realizations of `M` over `k` on `X`.
@@ -70,7 +78,9 @@ variable {B : Type*} (M : CoxeterMatrix B) (k : Type*) [CommRing k] (X : Type*) 
 
 /-- A **realization** of the Coxeter matrix `M` over `k` on the module `X`: roots `α_s ∈ X` and
 coroots `α_s^∨ ∈ X*` with `α_s^∨(α_s) = 2`, such that the reflections `x ↦ x - α_s^∨(x) α_s` satisfy
-the relations of `M`. -/
+the relations of `M`. This is Elias–Williamson, Definition 3.1 (1)–(2), with `X` in the role of
+their `𝔥*` and not assumed free of finite rank. Their technical condition (3.3) and the Abe
+condition are not included, and are separate hypotheses where they are needed. -/
 @[ext]
 structure Realization where
   /-- The root `α_s`. -/
