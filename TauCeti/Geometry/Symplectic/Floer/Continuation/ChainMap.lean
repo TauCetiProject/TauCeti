@@ -167,7 +167,11 @@ private theorem finite_and_floerMatrix_mul_continuationMatrix
       have h₁ := floerDegree_add_one_le (hH₂ := hHm) hω hHmper hJmper hB hJmc hLm hndm hregm
         (hHm'.of_le (by simp)) (hJm.of_le (by simp)) hxy.symm
       have h₂ := floerDegree_le_of_nonempty_connectingCylinderSet (hHm := hHm) (hHp := hHp) hω hcyl
-        hH hJ hHper hB hJc hLm hLp hndm hndp hreg ⟨p.2.val, p.2.property⟩
+        contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJc hLm hLp hreg
+        (hndm _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
+          (periodicOrbitsIn.apply_mem y))
+        (hndp _ (periodicOrbitsIn.periodic z) (periodicOrbitsIn.hasDerivAt z)
+          (periodicOrbitsIn.apply_mem z)) ⟨p.2.val, p.2.property⟩
       omega
     exact ⟨inferInstance, by
       rw [floerMatrix_apply_of_floerDegree_ne hy, zero_mul, Nat.card_of_isEmpty, Nat.cast_zero]⟩
@@ -207,18 +211,20 @@ private theorem finite_and_continuationMatrix_mul_floerMatrix
       have h₁ := floerDegree_add_one_le (hH₂ := hHp) hω hHpper hJpper hB hJpc hLp hndp hregp
         (hHp'.of_le (by simp)) (hJp.of_le (by simp)) hyz
       have h₂ := floerDegree_le_of_nonempty_connectingCylinderSet (hHm := hHm) (hHp := hHp) hω hcyl
-        hH hJ hHper hB hJc hLm hLp hndm hndp hreg ⟨p.1.val, p.1.property⟩
+        contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJc hLm hLp hreg
+        (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
+          (periodicOrbitsIn.apply_mem x))
+        (hndp _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
+          (periodicOrbitsIn.apply_mem y)) ⟨p.1.val, p.1.property⟩
       omega
     have hz : floerDegree hHp z ≠ floerDegree hHp y + 1 := by omega
     exact ⟨inferInstance, by
       rw [floerMatrix_apply_of_floerDegree_ne hz, mul_zero, Nat.card_of_isEmpty, Nat.cast_zero]⟩
 
 /-- **Finiteness of the once-broken cylinders of index one.** Under the hypotheses of
-`TauCeti.SymplecticForm.floerDegree_le_of_nonempty_connectingCylinderSet`, let `J` also be of period
-one in `t`, and suppose that the linearized operators of the nonstationary connecting trajectories
-in `B` for `(H₋, J₋)` and for `(H₊, J₊)` are surjective. If the degree of the orbit `z` of `H₊` is
-that of the orbit `x` of `H₋` plus one, then there are only finitely many once-broken continuation
-cylinders in `B` from `x` to `z`. -/
+`TauCeti.SymplecticForm.finite_connectingCylinderSet_of_orbitConleyZehnderIndex_eq` on the data and
+on `B`, if the degree of the orbit `z` of `H₊` is that of the orbit `x` of `H₋` plus one, then there
+are only finitely many once-broken continuation cylinders in `B` from `x` to `z`. -/
 theorem finite_brokenCylinderSpace {x : ω.periodicOrbitsIn Hm B} {z : ω.periodicOrbitsIn Hp B}
     (h : floerDegree hHp z = floerDegree hHm x + 1) :
     Finite (ω.BrokenCylinderSpace J (fun _ _ ↦ 0) H Jm Jp x z) := by
