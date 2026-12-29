@@ -454,10 +454,10 @@ theorem abs_truncatedDysonDrift_le {ε : ℝ} {n : ℕ} {x : Fin n → ℝ} (hx 
       · exact hinv (sub_pos.2 (hx (Finset.mem_Ioi.1 hj)))
       · rw [← neg_sub (x j) (x i), inv_neg, abs_neg]
         exact hinv (sub_pos.2 (hx (Finset.mem_Iio.1 hj)))
-    _ = ∑ j ∈ (Finset.Ioi i).disjUnion (Finset.Iio i) (Finset.disjoint_Ioi_Iio i),
-          |(x i - x j)⁻¹| := (Finset.sum_disjUnion _).symm
+    _ = ∑ j ∈ Finset.univ.erase i, |(x i - x j)⁻¹| :=
+      (Finset.sum_erase_univ_eq_sum_Ioi_add_sum_Iio i _).symm
     _ ≤ ∑ j, |(x i - x j)⁻¹| :=
-      Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦ abs_nonneg _
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _) fun _ _ _ ↦ abs_nonneg _
 
 /-- Antisymmetric pairing formula for `truncatedDysonDrift`. -/
 theorem sum_mul_truncatedDysonDrift_eq_sum_Ioi (ε : ℝ) (n : ℕ) (w x : Fin n → ℝ) :
