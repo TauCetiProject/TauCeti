@@ -10,10 +10,11 @@ public import Mathlib.Algebra.Order.Monoid.Unbundled.ExistsOfLE
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 
 /-!
-# Offsets in finite partial sums
+# Offsets in descending partial sums
 
-A nonnegative level below the total sum can be written as a partial sum in descending index order
-plus an offset smaller than the next summand.
+`TauCeti.exists_eq_sum_Ioi_add` is the descending-order counterpart of
+`TauCeti.exists_sum_Iio_le_and_lt_sum_Iic`. It writes a nonnegative level below the total sum as a
+descending partial sum plus an offset smaller than the next summand.
 -/
 
 public section

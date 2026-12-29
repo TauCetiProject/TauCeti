@@ -11,8 +11,8 @@ public import TauCeti.Combinatorics.Tree.Plane.Labelling.AncestralWalk
 public import TauCeti.Combinatorics.Tree.Plane.Labelling.Positive
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fintype.BigOperators
-import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Algebra.BigOperators.Finset.PartialSum.Block
+import TauCeti.Algebra.BigOperators.Fin.SplitAt
+import TauCeti.Algebra.BigOperators.Finset.DescendingSumOffset
 import TauCeti.Order.Interval.Finset.Fin
 
 /-!

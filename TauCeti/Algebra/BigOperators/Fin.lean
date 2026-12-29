@@ -56,9 +56,7 @@ A product over `Fin (n + 2)` splits off its first two, its last two, or its firs
 The equivalence omitting the last index also reindexes sums by the preceding indices, and a
 filtered product over `Fin (n + 1)` splits off its first index; when two such products agree and
 so do their first factors, the products over the remaining indices agree. In particular a
-product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`), and a
-product over the indices above `j.castSucc` splits off its last index (`Fin.prod_Ioi_castSucc`,
-additively `Fin.sum_Ioi_castSucc`).
+product over the indices below `k.succ` splits off its first index (`Fin.prod_Iio_succ`).
 A product over the indices `l` with `p l` and `l < j + 1` splits off its factor at `j` when `p j`
 holds (`Fin.prod_filter_and_val_lt_add_one`, additively `Fin.sum_filter_and_val_lt_add_one`).
 A partial product `∏_{l < j} f l` over `Fin n` gains the factor `f j` at the next step
@@ -452,13 +450,6 @@ index. -/]
 theorem prod_Iio_succ {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (k : Fin n) :
     ∏ i ∈ Finset.Iio k.succ, f i = f 0 * ∏ i ∈ Finset.Iio k, f i.succ := by
   simp [← Finset.filter_gt_eq_Iio, prod_filter_univ_succ]
-
-/-- A product over the indices of `Fin (n + 1)` above `j.castSucc` splits off its last index. -/
-@[to_additive /-- A sum over the indices of `Fin (n + 1)` above `j.castSucc` splits off the last
-index. -/]
-theorem prod_Ioi_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin (n + 1) → M) (j : Fin n) :
-    ∏ l ∈ Finset.Ioi j.castSucc, f l = f (last n) * ∏ l ∈ Finset.Ioi j, f l.castSucc := by
-  simp [← Finset.filter_lt_eq_Ioi, Finset.prod_filter, prod_univ_castSucc, mul_comm]
 
 /-- A product over the indices `l : Fin n` with `p l` and `l < j + 1` splits off the factor at `j`
 when `p j` holds. -/
