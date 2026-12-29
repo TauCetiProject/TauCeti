@@ -7,14 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.Determinant
-import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
-import Mathlib.LinearAlgebra.QuadraticForm.Basis
+import TauCeti.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
-import TauCeti.LinearAlgebra.CliffordAlgebra.Filtration
-import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
-import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
-import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.CliffordAlgebra.TopCoefficient
 
 /-!
 # Conjugation by an even Clifford unit has determinant one on vectors
@@ -29,9 +24,9 @@ one by convention.
 
 Fix a basis `b` of `M` (finite free), with `l` elements. Reading off the top exterior degree gives a
 linear form `τ : C(Q) → R` such that `τ(ι(v₁) ⋯ ι(v_l)) = det_b(v₁, …, v_l)` and `τ` vanishes on
-every contraction `d ⌋ x`. Since `ι(v) x - α(x) ι(v)` is a contraction
-(`CliffordAlgebra.contractLeft_polarBilin`), `τ(ι(v) x) = τ(α(x) ι(v))`, and hence `τ(a x) = τ(x a)`
-for every even `a`
+every contraction `d ⌋ x` (`CliffordAlgebra.exists_topCoefficient`). Since `ι(v) x - α(x) ι(v)` is a
+contraction (`CliffordAlgebra.contractLeft_polarBilin`), `τ(ι(v) x) = τ(α(x) ι(v))`, and hence
+`τ(a x) = τ(x a)` for every even `a`
 (`CliffordAlgebra.map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even`). So
 `τ(g x g⁻¹) = τ(x)`, and for `x = ι(b₁) ⋯ ι(b_l)` the two sides are
 `det_b(f(b₁), …, f(b_l)) = det f` and `1`.
@@ -48,43 +43,6 @@ namespace CliffordAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- The top-degree coefficient with respect to a basis: a linear form which is the determinant on
-products of `l = rank M` vectors and vanishes on contractions. -/
-private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
-    (Q : QuadraticForm R M) :
-    ∃ τ : CliffordAlgebra Q →ₗ[R] R,
-      (∀ v : Fin l → M, τ ((List.ofFn v).map (ι Q)).prod = b.det v) ∧
-        ∀ (d : Module.Dual R M) (x : CliffordAlgebra Q), τ (contractLeft d x) = 0 := by
-  have := Module.Free.of_basis b
-  obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (-Q)
-  have hB : B.toQuadraticMap = 0 - Q := hB.trans (zero_sub Q).symm
-  let τ₀ : ExteriorAlgebra R M →ₗ[R] R := b.ExteriorAlgebra.coord Finset.univ
-  -- `τ₀` kills products of fewer than `l` vectors
-  have hlow {k : ℕ} (hk : k < l) {x : ExteriorAlgebra R M}
-      (hx : x ∈ filtration (0 : QuadraticForm R M) k) : τ₀ x = 0 := by
-    have h : filtration (0 : QuadraticForm R M) k ≤ LinearMap.ker τ₀ :=
-      (filtration_le_iff _).mpr fun L hL ↦ by
-        rw [LinearMap.mem_ker, ← List.ofFn_get L, ← ExteriorAlgebra.ιMulti_eq_prod_map_ι,
-          ← exteriorPower.ιMulti_apply_coe]
-        exact b.exteriorAlgebra_repr_coe_of_card_ne _ (by simpa using (hL.trans_lt hk).ne')
-    exact LinearMap.mem_ker.mp (h hx)
-  refine ⟨τ₀ ∘ₗ changeForm hB, fun v ↦ ?_, fun d x ↦ ?_⟩
-  · have hb : ExteriorAlgebra.ιMulti R l b = b.ExteriorAlgebra Finset.univ := by
-      rw [b.exteriorAlgebra_eq_prod_map_sort, Fin.sort_univ, ← List.ofFn_eq_map,
-        ExteriorAlgebra.ιMulti_eq_prod_map_ι]
-    have hv : τ₀ ((List.ofFn v).map (ι (0 : QuadraticForm R M))).prod = b.det v := by
-      rw [← ExteriorAlgebra.ιMulti_eq_prod_map_ι, ← exteriorPower.ιMulti_apply_coe,
-        b.exteriorPower_ιMulti_eq_det_smul, Submodule.coe_smul, exteriorPower.ιMulti_apply_coe, hb]
-      simp [τ₀]
-    rw [LinearMap.comp_apply, ← hv, ← sub_eq_zero, ← map_sub]
-    cases l with
-    | zero => simp
-    | succ l =>
-      exact hlow (Nat.lt_succ_self l)
-        (changeForm_prod_map_ι_sub_prod_map_ι_mem_filtration Q hB _ (by simp))
-  · rw [LinearMap.comp_apply, changeForm_contractLeft]
-    exact b.exteriorAlgebra_coord_univ_contractLeft d _
-
 /-- **Conjugation by an even Clifford unit has determinant one on vectors**, for every quadratic
 form on a module over a commutative ring. If the module has no finite basis, the determinant is
 one by convention. -/
@@ -95,16 +53,12 @@ theorem det_eq_one_of_mem_even_of_forall_ι_eq_conj
   · exact Subsingleton.elim _ _
   by_contra hf1
   have := Module.Free.of_det_ne_one hf1
-  have : Module.Finite R M :=
-    not_not.mp fun h ↦ hf1 (LinearMap.det_eq_one_of_not_module_finite h f)
+  have := LinearMap.finite_of_det_ne_one hf1
   let b := Module.finBasis R M
   obtain ⟨τ, hdet, hτ⟩ := exists_topCoefficient b Q
   have hconj (L : List M) : ((L.map f).map (ι Q)).prod = g * (L.map (ι Q)).prod * ↑g⁻¹ := by
-    induction L with
-    | nil => simp
-    | cons m L h =>
-      rw [List.map_cons, List.map_cons, List.prod_cons, h, hf, List.map_cons, List.prod_cons]
-      simp only [mul_assoc, Units.inv_mul_cancel_left]
+    rw [← Units.conjRingEquiv_apply, map_list_prod]
+    simp only [List.map_map, Function.comp_def, Units.conjRingEquiv_apply, hf]
   have h := hdet (f ∘ b)
   rw [← List.map_ofFn, hconj, mul_assoc,
     map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even (fun _ ↦ hτ _) hg, mul_assoc,

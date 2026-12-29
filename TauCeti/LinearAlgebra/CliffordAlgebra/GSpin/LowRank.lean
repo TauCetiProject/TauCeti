@@ -28,8 +28,9 @@ This file computes the points of the general spin group `GSpin(Q)`
   rank;
 * in rank `1`, over a field `K`, `GSpin(Q)` is again the group of central scalars `Kˣ` and
   `Spin(Q)` is `μ₂(K)`;
-* more generally, for a cyclic projective module over a commutative ring, `GSpin(Q)` is the group of
-  central scalars and `Spin(Q)` is the group of scalars whose square is `1`;
+* more generally, for a cyclic module over a commutative ring `R` such that the scalars `R → C(Q)`
+  are injective, for example a projective one, `GSpin(Q)` is the group of central scalars and
+  `Spin(Q)` is the group of scalars whose square is `1`;
 * in rank `2`, over a field `K`, for a hyperbolic pair `(e, f)` spanning the space, the torus
   `(c, t) ↦ c u(t)`, `u(t) = t e f + f e`, is an isomorphism `Kˣ × Kˣ ≃* GSpin(Q)`: the even
   Clifford algebra is spanned by `e f` and `f e`.
@@ -44,7 +45,7 @@ This file computes the points of the general spin group `GSpin(Q)`
   in rank `1`.
 * `CliffordAlgebra.scalarSpecialCliffordGroup_bijective_of_isPrincipal`,
   `CliffordAlgebra.normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal`: the case of a cyclic
-  projective module over a commutative ring.
+  module over a commutative ring whose scalars embed in the Clifford algebra.
 * `CliffordAlgebra.hyperbolicPlaneTorus`, `CliffordAlgebra.hyperbolicPlaneTorus_bijective`,
   `CliffordAlgebra.hyperbolicPlaneSpecialCliffordGroupEquiv`: `Kˣ × Kˣ ≃* GSpin(Q)` for a
   hyperbolic plane.
@@ -123,15 +124,16 @@ section One
 
 section Principal
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Projective R M]
-  [Module.IsPrincipal R M] (Q : QuadraticForm R M)
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [Module.IsPrincipal R M] {Q : QuadraticForm R M}
 
-/-- **For a cyclic projective module the central scalars map bijectively onto the general spin
-group**, over any commutative ring and for every quadratic form. This covers the free modules of
-rank zero and one. -/
-theorem scalarSpecialCliffordGroup_bijective_of_isPrincipal :
+/-- **For a cyclic module whose scalars embed in the Clifford algebra, the central scalars map
+bijectively onto the general spin group**, over any commutative ring. By
+`CliffordAlgebra.algebraMap_injective_of_projective` this covers the cyclic projective modules, in
+particular the free modules of rank zero and one, with every quadratic form. -/
+theorem scalarSpecialCliffordGroup_bijective_of_isPrincipal
+    (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :
     Function.Bijective (scalarSpecialCliffordGroup Q) := by
-  have hinj := algebraMap_injective_of_projective Q
   refine ⟨scalarSpecialCliffordGroup_injective hinj, fun x ↦ ?_⟩
   obtain ⟨r, hr⟩ := exists_eq_algebraMap_of_mem_even_of_isPrincipal Q _
     (mem_specialCliffordGroup_iff.mp x.property).2
@@ -141,13 +143,14 @@ theorem scalarSpecialCliffordGroup_bijective_of_isPrincipal :
   refine ⟨c, Subtype.ext (Units.ext ?_)⟩
   rw [coe_scalarSpecialCliffordGroup, ← hc, Units.coe_map, MonoidHom.coe_ofClass]
 
-/-- **`Spin(Q) = μ₂` for a cyclic projective module**, over any commutative ring: `Spin(Q)` consists
-of the scalars whose square is `1`. -/
-theorem normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal :
+/-- **`Spin(Q) = μ₂` for a cyclic module whose scalars embed in the Clifford algebra**, over any
+commutative ring: `Spin(Q)` consists of the scalars whose square is `1`. -/
+theorem normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal
+    (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :
     normOneSpinGroup Q =
       (rootsOfUnity 2 R).map (Units.map (algebraMap R (CliffordAlgebra Q) : R →* _)) :=
-  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_projective Q)
-    (scalarSpecialCliffordGroup_bijective_of_isPrincipal Q).2
+  normOneSpinGroup_eq_map_rootsOfUnity hinj
+    (scalarSpecialCliffordGroup_bijective_of_isPrincipal hinj).2
 
 end Principal
 
@@ -158,7 +161,7 @@ theorem scalarSpecialCliffordGroup_bijective_of_finrank_eq_one (hV : Module.finr
     Function.Bijective (scalarSpecialCliffordGroup Q) := by
   have := Module.finite_of_finrank_eq_succ hV
   have := Module.finrank_le_one_iff_top_isPrincipal.mp hV.le
-  exact scalarSpecialCliffordGroup_bijective_of_isPrincipal Q
+  exact scalarSpecialCliffordGroup_bijective_of_isPrincipal (algebraMap_injective_of_projective Q)
 
 /-- **`GSpin₁ = 𝔾_m`**: in rank `1`, over a field, the general spin group is the group of central
 scalars. -/

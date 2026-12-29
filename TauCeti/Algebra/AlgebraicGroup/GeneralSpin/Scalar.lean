@@ -74,10 +74,10 @@ private theorem scalarSpecialCliffordGroup_mapValue_eq {A : Type w} [CommRing A]
         (MultiplicativeGroup.pointsMulEquiv (AlgHom.mapValue (H := R[T;T⁻¹]) φ c)) =
       pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) := by
   refine Subtype.ext (Units.ext ?_)
-  rw [coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap, ← h, Units.coe_map,
-    coe_scalarSpecialCliffordGroup, coe_scalarSpecialCliffordGroup,
-    MultiplicativeGroup.pointsMulEquiv_mapValue, Units.coe_map]
-  exact (baseChangeFormMap_algebraMap φ _).symm
+  rw [coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap, ← h,
+    MultiplicativeGroup.pointsMulEquiv_mapValue]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass, coe_scalarSpecialCliffordGroup,
+    baseChangeFormMap_algebraMap]
 
 /-- **The coordinate morphism `O(GSpin(q)) ⟶ O(𝔾_m)`** of the scalars. -/
 noncomputable def scalarMap : coordinateHopfAlgebra b ⟶ _root_.CommHopfAlgCat.of R R[T;T⁻¹] :=
@@ -268,7 +268,8 @@ theorem exists_toConv_comp_scalarMap_eq_of_le_one (hn : n ≤ 1)
         (CommAlgCat.of R A),
       toConv (c.ofConv.comp ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹])) = p := by
   have := Fin.subsingleton_iff_le_one.mpr hn
-  obtain ⟨c, hc⟩ := (scalarSpecialCliffordGroup_bijective_of_isPrincipal (baseChangeForm q A)).2
+  obtain ⟨c, hc⟩ := (scalarSpecialCliffordGroup_bijective_of_isPrincipal
+    (algebraMap_injective_of_projective (baseChangeForm q A))).2
     (pointsMulEquiv b A p)
   refine ⟨MultiplicativeGroup.pointsMulEquiv.symm c, (pointsMulEquiv b A).injective ?_⟩
   rw [pointsMulEquiv_toConv_comp_scalarMap, MulEquiv.apply_symm_apply, hc]

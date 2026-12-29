@@ -53,7 +53,8 @@ example {q : QuadraticForm R (Fin 1 → R)} (hq : IsDiscrNondegenerate q)
         {c | c ^ 2 = 1} := by
   rw [← Function.comp_def Subtype.val, Set.range_comp,
     (spinPointsMulEquiv hq b A).surjective.range_eq,
-    Set.image_univ, Subtype.range_coe, normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal]
+    Set.image_univ, Subtype.range_coe, normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal
+      (algebraMap_injective_of_projective _)]
   ext x
   simp [mem_rootsOfUnity]
 

@@ -421,8 +421,12 @@ theorem pointsMulEquivOrthogonalGroup_mapValue_apply {B : Type*} [CommRing B] [A
       φ ∘ (pointsMulEquivOrthogonalGroup R n q A p : (Fin n → A) ≃ₗ[A] (Fin n → A)) x := by
   rw [pointsMulEquivOrthogonalGroup_apply, pointsMulEquivOrthogonalGroup_apply,
     coe_pointsMulEquiv_mapValue]
+  have h (g : GL (Fin n) A) : (GeneralLinearGroup.map (φ : A →+* B) g : Matrix (Fin n) (Fin n) B) =
+      (g : Matrix (Fin n) (Fin n) A).map (φ : A →+* B) :=
+    Matrix.ext fun i j ↦ by rw [GeneralLinearGroup.map_apply, Matrix.map_apply]
   ext i
-  exact (RingHom.map_mulVec (φ : A →+* B) _ x i).symm
+  simpa only [h, RingHom.coe_coe, Function.comp_apply] using
+    (RingHom.map_mulVec (φ : A →+* B) _ x i).symm
 
 /-- Points of `O(q)` with values in `B` agree when they agree on the vectors with coordinates in the
 image of an algebra mapping to `B`. -/

@@ -132,8 +132,9 @@ theorem det_toConv_comp_vectorActionMap_eq_one :
     (mem_specialCliffordGroup_iff.mp (pointsMulEquiv b A p).property).2
   rw [← pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap] at h
   rw [← Matrix.det_mulVecLin, ← h]
-  exact congrArg LinearMap.det <| LinearMap.ext fun v ↦
-    (QuadraticOrthogonal.pointsMulEquivOrthogonalGroup_apply _ v).symm
+  refine congrArg LinearMap.det <| LinearMap.ext fun v ↦ ?_
+  rw [Matrix.mulVecLin_apply, LinearEquiv.coe_toLinearMap,
+    QuadraticOrthogonal.pointsMulEquivOrthogonalGroup_apply]
 
 end Points
 
@@ -158,13 +159,11 @@ private theorem detKernelHopfIdeal_toIdeal_le_ker :
     rw [QuadraticOrthogonal.hopfIdealPointsSubgroup_detKernelHopfIdeal,
       QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff, QuadraticOrthogonal.pointsMulEquiv_coe]
     exact ⟨Subtype.property _, det_toConv_comp_vectorActionMap_eq_one b g⟩
-  rw [GeneralLinear.mem_hopfIdealPointsSubgroup_iff, MulEquiv.symm_apply_apply] at h
-  intro x hx
-  have h' := h x (HopfIdeal.mem_toIdeal.mp hx)
-  rw [CommHopfAlgCat.quotientPointsHom_apply] at h'
-  simpa only [p, g, AlgHom.id_comp, AlgHom.comp_apply, BialgHom.coe_toAlgHom, RingHom.mem_ker,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.comp_apply] using h'
+  rw [GeneralLinear.pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    CommHopfAlgCat.quotientPointsHom_apply] at h
+  simpa only [p, g, ofConv_toConv, AlgHom.id_comp, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_toAlgHom] using h
 
 /-- The coordinate morphism of the vector action of `GSpin(q)` as a morphism to `ker(det)`. -/
 noncomputable def detKernelVectorActionMap :

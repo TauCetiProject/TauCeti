@@ -25,7 +25,7 @@ of `C(Q)`. When `Q` is nondegenerate (`QuadraticForm.IsDiscrNondegenerate`), an 
 take values in `Rˣ`, in every rank and with no assumption on `2`. For the same reason the elements
 of `GSpin(Q)` acting trivially on the vectors are the scalars `Rˣ`.
 
-On `GPin(Q)` the last statement needs the rank to be even or `2` to be invertible: for `Q = z²` over
+On `GPin(Q)` the last statement needs the rank to be even or `2` to be regular: for `Q = z²` over
 `𝔽₂`, the odd element `ι(1)` lies in `GPin(Q)`, acts trivially on the vectors and is not a scalar.
 
 ## Main declarations
@@ -170,9 +170,10 @@ theorem cliffordGroupNorm_eq_map_of_eq_map {n : Type*} [Fintype n] [LinearOrder 
         CliffordAlgebra (QuadraticForm.baseChangeForm q B)) x) :
     hB.cliffordGroupNorm y = Units.map (φ : A →* B) (hA.cliffordGroupNorm x) := by
   refine Units.ext (hB.algebraMap_cliffordAlgebra_injective ?_)
-  rw [hB.algebraMap_cliffordGroupNorm, h, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass,
-    MonoidHom.coe_ofClass, ← baseChangeFormMap_star, ← map_mul,
-    ← hA.algebraMap_cliffordGroupNorm, baseChangeFormMap_algebraMap]
+  rw [hB.algebraMap_cliffordGroupNorm, h]
+  simp only [Units.coe_map, MonoidHom.coe_ofClass]
+  rw [← baseChangeFormMap_star, ← map_mul, ← hA.algebraMap_cliffordGroupNorm,
+    baseChangeFormMap_algebraMap]
 
 /-! ### The kernel of the vector action -/
 
@@ -190,12 +191,13 @@ theorem cliffordGroupToOrthogonal_eq_one_iff_of_mem_even (hQ : IsDiscrNondegener
     rwa [involute_eq_of_mem_even hx] at this
   · rintro ⟨c, hc⟩ v
     rw [involute_eq_of_mem_even hx, ← hc]
+    simp only [Units.coe_map, MonoidHom.coe_ofClass]
     exact Algebra.commutes _ _
 
 /-- **An element of `GPin(Q)` acts trivially on the vectors exactly when it is a scalar**, for a
-nondegenerate form, when the rank is even or `2` is invertible. -/
+nondegenerate form, when the rank is even or `2` is regular. -/
 theorem cliffordGroupToOrthogonal_eq_one_iff (hQ : IsDiscrNondegenerate Q)
-    (h2 : Even (Module.finrank R M) ∨ IsUnit (2 : R))
+    (h2 : Even (Module.finrank R M) ∨ IsRegular (2 : R))
     (hι : Function.Injective (ι Q)) (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q)))
     {x : CliffordAlgebra.cliffordGroup Q} :
     cliffordGroupToOrthogonal Q hι hinj x = 1 ↔

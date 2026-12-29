@@ -12,9 +12,14 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Descent
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
+import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
+import TauCeti.Data.Fin.Rev
+import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
+import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Clifford elements commuting with every vector, over a commutative ring
@@ -31,7 +36,7 @@ on `2` in the first:
 
 * `x` is even, in which case the hypothesis is that `x` commutes with every vector
   (`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_mem_even_of_commute`);
-* the rank is even or `2` is invertible
+* the rank is even or `2` is regular, that is, not a zero divisor
   (`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul`).
 
 Neither condition can be dropped: for `Q = z²` over `𝔽₂`, the odd element `ι(1)` of the commutative
@@ -48,7 +53,7 @@ coordinate form except the middle one in odd rank. If `x` is annihilated by the 
 the other coordinate forms, its contraction `y` with the middle one is annihilated by
 the contractions with all of them, so `y` is a scalar
 (`CliffordAlgebra.exists_eq_algebraMap_of_contractLeft_coord_eq_zero`).
-When `x` is even, `y` is odd, hence zero. Being a scalar descends along faithfully flat algebras
+When `x` is even, `y` is odd, hence zero. Being a scalar descends along injective algebra maps
 (`CliffordAlgebra.exists_eq_algebraMap_of_baseChangeHom_eq_algebraMap`).
 
 ## References
@@ -89,7 +94,7 @@ private theorem two_smul_contractLeft_coord_eq_zero {x : CliffordAlgebra (splitF
   · rw [contractLeft_coord_eq_zero hx hi, smul_zero]
 
 private theorem exists_eq_algebraMap_of_splitForm {x : CliffordAlgebra (splitForm R l)}
-    (h : x ∈ evenOdd (splitForm R l) 0 ∨ Even l ∨ IsUnit (2 : R))
+    (h : x ∈ evenOdd (splitForm R l) 0 ∨ Even l ∨ IsRegular (2 : R))
     (hx : ∀ v : Fin l → R, involute x * ι (splitForm R l) v = ι (splitForm R l) v * x) :
     ∃ r, x = algebraMap R _ r := by
   refine exists_eq_algebraMap_of_contractLeft_coord_eq_zero (Pi.basisFun R (Fin l)) fun i ↦ ?_
@@ -101,20 +106,15 @@ private theorem exists_eq_algebraMap_of_splitForm {x : CliffordAlgebra (splitFor
         refine exists_eq_algebraMap_of_contractLeft_coord_eq_zero (Pi.basisFun R (Fin l)) fun j ↦ ?_
         by_cases hj : j = i
         · rw [hj, contractLeft_contractLeft]
-        · have hj' : j ≠ j.rev := fun h' ↦ hj (Fin.ext (by
-            have h1 := congrArg Fin.val h'
-            have h2 := congrArg Fin.val hi
-            rw [Fin.val_rev] at h1 h2
-            omega))
+        · have hj' : j ≠ j.rev := fun h' ↦ hj (Fin.eq_of_eq_rev_of_eq_rev h' hi)
           rw [contractLeft_comm, contractLeft_coord_eq_zero hx hj', map_zero, neg_zero]
       have hodd := contractLeft_mem_evenOdd ((Pi.basisFun R (Fin l)).coord i) h
       rw [hr] at hodd ⊢
       exact algebraMap_eq_zero_of_mem_evenOdd_one hodd
-    · have h2 := congrArg Fin.val hi
-      rw [Fin.val_rev] at h2
-      obtain ⟨k, hk⟩ := h
-      omega
-    · exact h.smul_eq_zero.mp (two_smul_contractLeft_coord_eq_zero hx i)
+    · exact (Fin.ne_rev_of_even i h hi).elim
+    · exact IsSMulRegular.right_eq_zero_of_smul
+        (Module.Flat.isSMulRegular_of_nonZeroDivisors h.mem_nonZeroDivisors)
+        (two_smul_contractLeft_coord_eq_zero hx i)
   · exact contractLeft_coord_eq_zero hx hi
 
 end Split
@@ -128,7 +128,7 @@ open CliffordAlgebra
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
 
 private theorem exists_eq_algebraMap (hQ : IsDiscrNondegenerate Q) {x : CliffordAlgebra Q}
-    (h : x ∈ evenOdd Q 0 ∨ Even (Module.finrank R M) ∨ IsUnit (2 : R))
+    (h : x ∈ evenOdd Q 0 ∨ Even (Module.finrank R M) ∨ IsRegular (2 : R))
     (hx : ∀ v, involute x * ι Q v = ι Q v * x) : ∃ r, x = algebraMap R _ r := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · have := Module.subsingleton R (CliffordAlgebra Q)
@@ -140,11 +140,13 @@ private theorem exists_eq_algebraMap (hQ : IsDiscrNondegenerate Q) {x : Clifford
   obtain ⟨S, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp (hQ.of_equivalent ⟨e⟩).isFlatLocallySplit
   have hS : ∃ s, baseChangeHom _ S (equivOfIsometry e x) = algebraMap S _ s := by
     have h' : equivOfIsometry hP.isometryEquiv (baseChangeHom _ S (equivOfIsometry e x)) ∈
-        evenOdd _ 0 ∨ Even (Module.finrank R M) ∨ IsUnit (2 : S) := by
+        evenOdd _ 0 ∨ Even (Module.finrank R M) ∨ IsRegular (2 : S) := by
       refine h.imp (fun h ↦ ?_) (Or.imp id fun h ↦ ?_)
       · rw [equivOfIsometry_apply, equivOfIsometry_apply]
         exact map_mem_evenOdd _ (baseChangeHom_mem_evenOdd (map_mem_evenOdd _ h))
-      · simpa only [map_ofNat] using h.map (algebraMap R S)
+      · have h' := IsSMulRegular.of_flat (S := S) h.left
+        rw [map_ofNat] at h'
+        exact isLeftRegular_iff_isRegular.mp h'
     obtain ⟨s, hs⟩ := exists_eq_algebraMap_of_splitForm h'
       fun _ ↦ (involute_equivOfIsometry_mul_ι_eq_ι_mul_iff _).mpr
         (involute_baseChangeHom_mul_ι_eq_ι_mul
@@ -163,9 +165,9 @@ theorem exists_eq_algebraMap_of_mem_even_of_commute (hQ : IsDiscrNondegenerate Q
   · rw [involute_eq_of_mem_even h, (hx v).eq]
 
 /-- **A Clifford element with `α(x) ι(v) = ι(v) x` for every vector `v` is a scalar**, for a
-nondegenerate form, when the rank is even or `2` is invertible. -/
+nondegenerate form, when the rank is even or `2` is regular. -/
 theorem exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul (hQ : IsDiscrNondegenerate Q)
-    (h2 : Even (Module.finrank R M) ∨ IsUnit (2 : R)) {x : CliffordAlgebra Q}
+    (h2 : Even (Module.finrank R M) ∨ IsRegular (2 : R)) {x : CliffordAlgebra Q}
     (hx : ∀ v, involute x * ι Q v = ι Q v * x) : ∃ r, x = algebraMap R _ r :=
   hQ.exists_eq_algebraMap (.inr h2) hx
 

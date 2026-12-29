@@ -101,8 +101,8 @@ theorem unitsEquiv_map_unitsEquiv_symm {B : Type w'} [CommRing B] [Algebra R B]
       Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
         CliffordAlgebra (baseChangeForm q B)) x := by
   ext
-  rw [coe_unitsEquiv, Units.coe_map, Units.coe_map, coe_unitsEquiv_symm]
-  exact (baseChangeFormMap_apply φ _).symm
+  simp only [coe_unitsEquiv, Units.coe_map, MonoidHom.coe_ofClass, coe_unitsEquiv_symm,
+    baseChangeFormMap_apply]
 
 /-- The Clifford group `GPin(q_A)`, as a group of units of `A ⊗[R] C(q)`. -/
 noncomputable def unitsSubgroup : Subgroup (A ⊗[R] CliffordAlgebra q)ˣ :=

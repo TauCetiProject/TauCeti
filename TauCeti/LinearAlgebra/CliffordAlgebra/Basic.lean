@@ -168,73 +168,6 @@ theorem prod_map_ι_smul (Q : QuadraticForm R M) (c : M → R) (l : List M) :
   | cons a l ih =>
     simp only [List.map_cons, List.prod_cons, map_smul, ih, smul_mul_smul_comm]
 
-section Exterior
-
-variable {I : Type*} [LinearOrder I]
-
-private noncomputable def exteriorCoordProj
-    (b : Module.Basis I R M) (i : I) :
-    ExteriorAlgebra R M →ₗ[R] ExteriorAlgebra R M :=
-  (LinearMap.mulLeft R (ExteriorAlgebra.ι R (b i))).comp
-    (contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i))
-
-private theorem exteriorCoordProj_basis_of_not_mem
-    (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∉ s) :
-    exteriorCoordProj b i (b.ExteriorAlgebra s) = 0 := by
-  rw [exteriorCoordProj, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-    TauCeti.ExteriorAlgebra.ι_mul_contractLeft_coord_basis]
-  simp only [hi, ↓reduceIte]
-
-private theorem exteriorCoordProj_basis_of_mem
-    (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∈ s) :
-    exteriorCoordProj b i (b.ExteriorAlgebra s) = b.ExteriorAlgebra s := by
-  rw [exteriorCoordProj, LinearMap.comp_apply, LinearMap.mulLeft_apply,
-    TauCeti.ExteriorAlgebra.ι_mul_contractLeft_coord_basis]
-  simp only [hi, ↓reduceIte]
-
-private theorem exteriorCoordProj_repr_of_mem
-    (b : Module.Basis I R M) (i : I) (s : Finset I) (hi : i ∈ s)
-    (x : ExteriorAlgebra R M) :
-    b.ExteriorAlgebra.repr (exteriorCoordProj b i x) s =
-      b.ExteriorAlgebra.repr x s := by
-  have hmap : (b.ExteriorAlgebra.coord s).comp (exteriorCoordProj b i) =
-      b.ExteriorAlgebra.coord s := by
-    apply b.ExteriorAlgebra.ext
-    intro t
-    by_cases hit : i ∈ t
-    · rw [LinearMap.comp_apply, exteriorCoordProj_basis_of_mem b i t hit]
-    · rw [LinearMap.comp_apply, exteriorCoordProj_basis_of_not_mem b i t hit, map_zero]
-      simp only [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
-      split_ifs with hts
-      · subst t
-        exact (hit hi).elim
-      · rfl
-  exact LinearMap.congr_fun hmap x
-
-private theorem eq_algebraMap_of_contractLeft_coord_eq_zero
-    (b : Module.Basis I R M) (x : ExteriorAlgebra R M)
-    (hx : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) :
-    x = algebraMap R (ExteriorAlgebra R M) (b.ExteriorAlgebra.repr x ∅) := by
-  have hbempty : b.ExteriorAlgebra (∅ : Finset I) = 1 := by
-    rw [ExteriorAlgebra.basis_apply]
-    simp
-  apply b.ExteriorAlgebra.repr.injective
-  ext s
-  rw [Algebra.algebraMap_eq_smul_one, ← hbempty, map_smul,
-    Module.Basis.repr_self, Finsupp.smul_single, Finsupp.single_apply]
-  by_cases hs : s = ∅
-  · subst s
-    simp
-  · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.1 hs
-    have hproject : exteriorCoordProj b i x = 0 := by
-      rw [exteriorCoordProj, LinearMap.comp_apply, hx, LinearMap.mulLeft_apply, mul_zero]
-    have hcoord := exteriorCoordProj_repr_of_mem b i s hi x
-    rw [hproject, map_zero, zero_apply] at hcoord
-    rw [← hcoord]
-    simp [hs]
-
-end Exterior
-
 /-- **Twisted conjugation preserves the square of a vector.** If the twisted conjugate
 `involute x * ι m * x⁻¹` of `ι m` by a unit `x` is the vector `ι w`, then `Q w` and `Q m` agree as
 scalars of the Clifford algebra, so `Q w = Q m` whenever the scalars embed. -/
@@ -355,7 +288,7 @@ theorem exists_eq_algebraMap_of_contractLeft_coord_eq_zero {I : Type*} (b : Modu
   obtain ⟨B, h⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
   refine ⟨b.ExteriorAlgebra.repr (changeForm h x) ∅, (changeFormEquiv h).injective ?_⟩
   simpa only [changeFormEquiv_apply, changeForm_algebraMap] using
-    eq_algebraMap_of_contractLeft_coord_eq_zero b (changeForm h x) fun i ↦ by
+    b.eq_algebraMap_of_contractLeft_coord_eq_zero (changeForm h x) fun i ↦ by
       rw [← changeForm_contractLeft h, hx, map_zero]
 
 /-- A Clifford element annihilated by every left contraction is a scalar. -/

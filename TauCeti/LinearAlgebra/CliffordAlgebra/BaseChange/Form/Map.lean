@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
+import TauCeti.RingTheory.GradedAlgebra.Basic
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The functor `A ↦ C(q_A)` on commutative algebras
@@ -105,23 +107,12 @@ theorem baseChangeForm_induction {motive : CliffordAlgebra (baseChangeForm q A) 
 theorem baseChangeFormMap_mem_evenOdd {i : ZMod 2} {x : CliffordAlgebra (baseChangeForm q A)}
     (hx : x ∈ evenOdd (baseChangeForm q A) i) :
     baseChangeFormMap q φ x ∈ evenOdd (baseChangeForm q B) i := by
-  induction x, hx using evenOdd_induction with
-  | range_ι_pow v hv =>
-    obtain rfl | rfl := (by decide : ∀ k : ZMod 2, k = 0 ∨ k = 1) i
-    · rw [ZMod.val_zero, pow_zero, Submodule.mem_one] at hv
-      obtain ⟨a, rfl⟩ := hv
-      rw [baseChangeFormMap_algebraMap]
-      exact SetLike.algebraMap_mem_graded _ _
-    · rw [ZMod.val_one, pow_one] at hv
-      obtain ⟨m, rfl⟩ := hv
-      rw [baseChangeFormMap_ι]
-      exact ι_mem_evenOdd_one _ _
-  | add x y _ _ hx hy =>
-    rw [map_add]
-    exact add_mem hx hy
-  | ι_mul_ι_mul m₁ m₂ x _ hx =>
-    rw [map_mul, map_mul, baseChangeFormMap_ι, baseChangeFormMap_ι]
-    simpa only [zero_add] using SetLike.mul_mem_graded (ι_mul_ι_mem_evenOdd_zero _ _ _) hx
+  -- `x` is its own parity-`i` projection, and the projections commute with scalar extension
+  rw [← TauCeti.GradedAlgebra.proj_of_mem_same hx]
+  obtain ⟨y, rfl⟩ := (baseChangeFormEquiv q A).surjective x
+  rw [proj_evenOdd_baseChangeFormEquiv, baseChangeFormMap_apply, AlgEquiv.symm_apply_apply,
+    Algebra.TensorProduct.map_baseChange_apply, ← proj_evenOdd_baseChangeFormEquiv]
+  exact TauCeti.GradedAlgebra.proj_mem _ _ _
 
 /-- `baseChangeFormMap` preserves the even part. -/
 theorem baseChangeFormMap_mem_even {x : CliffordAlgebra (baseChangeForm q A)}
@@ -134,21 +125,19 @@ theorem baseChangeFormMap_mem_even {x : CliffordAlgebra (baseChangeForm q A)}
 @[simp]
 theorem baseChangeFormMap_involute (x : CliffordAlgebra (baseChangeForm q A)) :
     baseChangeFormMap q φ (involute x) = involute (baseChangeFormMap q φ x) := by
-  induction x using baseChangeForm_induction with
-  | smul a x =>
-    rw [map_smul involute, ← baseChangeHom_involute, baseChangeFormMap_smul_baseChangeHom,
-      baseChangeFormMap_smul_baseChangeHom, map_smul involute, baseChangeHom_involute]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  obtain ⟨y, rfl⟩ := (baseChangeFormEquiv q A).surjective x
+  rw [← baseChangeFormEquiv_baseChange_involute, baseChangeFormMap_apply, baseChangeFormMap_apply,
+    AlgEquiv.symm_apply_apply, AlgEquiv.symm_apply_apply,
+    Algebra.TensorProduct.map_baseChange_apply, baseChangeFormEquiv_baseChange_involute]
 
 /-- `baseChangeFormMap` commutes with reversion. -/
 @[simp]
 theorem baseChangeFormMap_reverse (x : CliffordAlgebra (baseChangeForm q A)) :
     baseChangeFormMap q φ (reverse x) = reverse (baseChangeFormMap q φ x) := by
-  induction x using baseChangeForm_induction with
-  | smul a x =>
-    rw [map_smul reverse, ← baseChangeHom_reverse, baseChangeFormMap_smul_baseChangeHom,
-      baseChangeFormMap_smul_baseChangeHom, map_smul reverse, baseChangeHom_reverse]
-  | add x y hx hy => simp only [map_add, hx, hy]
+  obtain ⟨y, rfl⟩ := (baseChangeFormEquiv q A).surjective x
+  rw [← baseChangeFormEquiv_baseChange_reverse, baseChangeFormMap_apply, baseChangeFormMap_apply,
+    AlgEquiv.symm_apply_apply, AlgEquiv.symm_apply_apply,
+    Algebra.TensorProduct.map_baseChange_apply, baseChangeFormEquiv_baseChange_reverse]
 
 /-- `baseChangeFormMap` commutes with Clifford conjugation. -/
 @[simp]
