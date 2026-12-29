@@ -95,97 +95,6 @@ private theorem sqrt_two_mul_mul_phaseIntegral (c : ℝ) {a : ℝ} (ha : 0 < a) 
   simp only [Real.sqrt_mul_eq_mul_sqrt_div 2 ha.le, h1]
   ring_nf
 
-/-- The two-term approximation of `phaseIntegral`, in closed form. -/
-private theorem integral_exp_mul_sq_mul_one_sub {c : ℝ} (hc : c ≠ 0) (a y : ℝ) :
-    ∫ s in (0 : ℝ)..y, Real.exp (c * s ^ 2) * (1 - c * (2 * √2 / 3) * s ^ 3 / √a) =
-      (∫ s in (0 : ℝ)..y, Real.exp (c * s ^ 2)) -
-        √2 / (3 * c * √a) * ((c * y ^ 2 - 1) * Real.exp (c * y ^ 2) + 1) := by
-  have hint : ∫ s in (0 : ℝ)..y, Real.exp (c * s ^ 2) * (c * (2 * √2 / 3) * s ^ 3 / √a) =
-      √2 / (3 * c * √a) * ((c * y ^ 2 - 1) * Real.exp (c * y ^ 2) + 1) := by
-    have h (s : ℝ) : Real.exp (c * s ^ 2) * (c * (2 * √2 / 3) * s ^ 3 / √a) =
-        c * (2 * √2 / 3) / √a * (s ^ 3 * Real.exp (c * s ^ 2)) := by ring
-    simp_rw [h]
-    rw [intervalIntegral.integral_const_mul, integral_pow_three_mul_exp_mul_sq hc]
-    simp
-    field_simp
-  simp_rw [mul_sub, mul_one]
-  rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (Continuous.intervalIntegrable (by fun_prop) _ _), hint]
-
-/-- `phaseIntegral c a y` is its two-term approximation up to `O(a⁻¹)`, uniformly for bounded
-`y`. -/
-private theorem isBigO_phaseIntegral_sub {c : ℝ} (hc : c ≠ 0) (Y : ℝ) :
-    (fun q : ℝ × ℝ => phaseIntegral c q.1 q.2 -
-        ((∫ s in (0 : ℝ)..q.2, Real.exp (c * s ^ 2)) -
-          √2 / (3 * c * √q.1) * ((c * q.2 ^ 2 - 1) * Real.exp (c * q.2 ^ 2) + 1)))
-      =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun q => q.1⁻¹ := by
-  refine IsBigO.of_bound
-    (8 * (|c| + c ^ 2) * (Y ^ 4 + Y ^ 6) * Real.exp (|c| * Y ^ 2 + |c| * Y ^ 2 / 2) * Y) ?_
-  rw [eventually_prod_principal_iff]
-  filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop (32 * Y ^ 2)] with a ha haY y hy
-  have hs {s : ℝ} (hs : s ∈ uIcc 0 y) : |s| ≤ Y := by
-    have h := abs_sub_left_of_mem_uIcc hs
-    rw [sub_zero, sub_zero] at h
-    exact h.trans (abs_le.2 hy)
-  have hsq {s : ℝ} (h : |s| ≤ Y) : s ^ 2 ≤ Y ^ 2 := by
-    rw [← sq_abs]
-    gcongr
-  have hcont : ContinuousOn
-      (fun s : ℝ => Real.exp (c * a * (√(2 / a) * s - Real.log (1 + √(2 / a) * s))))
-      (uIcc 0 y) := by
-    refine ContinuousOn.rexp (continuousOn_const.mul ((by fun_prop : Continuous fun s : ℝ =>
-      √(2 / a) * s).continuousOn.sub (ContinuousOn.log (by fun_prop) fun s hs' => ?_)))
-    have h : (√(2 / a) * s) ^ 2 ≤ (1 / 2) ^ 2 := by
-      rw [mul_pow, Real.sq_sqrt (by positivity), div_mul_eq_mul_div, div_le_iff₀ ha]
-      linarith [hsq (hs hs')]
-    linarith [(abs_le.1 (abs_le_of_sq_le_sq h (by norm_num))).1]
-  rw [← integral_exp_mul_sq_mul_one_sub hc, phaseIntegral, ← intervalIntegral.integral_sub
-    hcont.intervalIntegrable (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 8 * (|c| + c ^ 2) *
-    (Y ^ 4 + Y ^ 6) * a⁻¹ * Real.exp (|c| * Y ^ 2 + |c| * Y ^ 2 / 2)) fun s hs' => ?_).trans ?_
-  · have hsY := hs (uIoc_subset_uIcc hs')
-    have h2 := hsq hsY
-    refine (Real.abs_exp_mul_sub_log_one_add_sub_le c (by linarith)).trans ?_
-    have h4 : s ^ 4 ≤ Y ^ 4 := by
-      rw [← (show Even 4 by decide).pow_abs]
-      gcongr
-    have h6 : s ^ 6 ≤ Y ^ 6 := by
-      rw [← (show Even 6 by decide).pow_abs]
-      gcongr
-    have hcs : c * s ^ 2 ≤ |c| * Y ^ 2 :=
-      mul_le_mul (le_abs_self c) h2 (sq_nonneg s) (abs_nonneg c)
-    gcongr
-  · rw [sub_zero, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ a⁻¹)]
-    calc _ ≤ 8 * (|c| + c ^ 2) * (Y ^ 4 + Y ^ 6) * a⁻¹ *
-          Real.exp (|c| * Y ^ 2 + |c| * Y ^ 2 / 2) * Y := by
-          gcongr
-          exact abs_le.2 hy
-      _ = _ := by ring
-
-/-- A continuous function of `y` alone is bounded for `y` in a bounded interval. -/
-private theorem isBigO_one_comp_snd {g : ℝ → ℝ} (hg : Continuous g) (Y : ℝ) :
-    (fun q : ℝ × ℝ => g q.2) =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun _ => (1 : ℝ) :=
-  (hg.continuousOn.isBigO_principal isCompact_Icc (c := (1 : ℝ)) (by norm_num)).comp_snd atTop
-
-private theorem isBigO_phaseIntegral_one {c : ℝ} (hc : c ≠ 0) (Y : ℝ) :
-    (fun q : ℝ × ℝ => phaseIntegral c q.1 q.2) =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun _ => (1 : ℝ) := by
-  have hinv : (fun q : ℝ × ℝ => q.1⁻¹) =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun _ => (1 : ℝ) :=
-    (tendsto_inv_atTop_zero.isBigO_one ℝ).comp_tendsto tendsto_fst
-  have hsqrt : (fun q : ℝ × ℝ => √2 / (3 * c * √q.1)) =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)]
-      fun _ => (1 : ℝ) := by
-    have h : Tendsto (fun a : ℝ => √2 / (3 * c) * (√a)⁻¹) atTop (𝓝 (√2 / (3 * c) * 0)) :=
-      Real.tendsto_sqrt_atTop.inv_tendsto_atTop.const_mul _
-    refine ((h.isBigO_one ℝ).comp_tendsto tendsto_fst).congr_left fun q => ?_
-    simp only [Function.comp_apply]
-    rw [← div_eq_mul_inv, div_div]
-  have h1 := isBigO_one_comp_snd (g := fun y => ∫ s in (0 : ℝ)..y, Real.exp (c * s ^ 2))
-    (intervalIntegral.continuous_primitive
-      (fun _ _ => Continuous.intervalIntegrable (by fun_prop) _ _) 0) Y
-  have h2 := isBigO_one_comp_snd (g := fun y => (c * y ^ 2 - 1) * Real.exp (c * y ^ 2) + 1)
-    (by fun_prop) Y
-  exact (((isBigO_phaseIntegral_sub hc Y).trans hinv).add
-    (h1.sub ((hsqrt.mul h2).congr_right fun _ => mul_one _))).congr_left fun q => by ring
-
 /-! ### The transition of `P(a + 1, x)` -/
 
 /-- The increment of `P(a + 1, ·)` from the transition point. -/
@@ -244,8 +153,8 @@ theorem _root_.Real.isBigO_regularizedGamma_transition_sub (Y : ℝ) :
     (tendsto_fst (f := atTop) (g := 𝓟 (Icc (-Y) Y)))
   have h2 := ((isBigO_inv_mul_Gamma_sub_inv_sqrt_two_pi.comp_tendsto
     (tendsto_fst (f := atTop) (g := 𝓟 (Icc (-Y) Y)))).mul
-    (isBigO_phaseIntegral_one (neg_ne_zero.2 one_ne_zero) Y)).const_mul_left √2
-  have h3 := (isBigO_phaseIntegral_sub (neg_ne_zero.2 one_ne_zero) Y).const_mul_left
+    (Real.isBigO_integral_exp_mul_sub_log_one_add_one (-1) Y)).const_mul_left √2
+  have h3 := (Real.isBigO_integral_exp_mul_sub_log_one_add_sub (-1) Y).const_mul_left
     (√2 * (√(2 * π))⁻¹)
   refine ((h1.add (h2.congr_right fun _ => mul_one _)).add h3).congr' ?_ .rfl
   filter_upwards [eventually_transition_pos Y] with q ⟨ha, hx⟩
@@ -254,7 +163,10 @@ theorem _root_.Real.isBigO_regularizedGamma_transition_sub (Y : ℝ) :
     simp only [neg_one_mul]
     ring
   simp only [Function.comp_apply]
-  rw [regularizedGamma_add_one_eq_add_phaseIntegral ha hx, herf, Real.sqrt_div zero_le_two,
+  rw [regularizedGamma_add_one_eq_add_phaseIntegral ha hx, phaseIntegral]
+  generalize (∫ s in (0 : ℝ)..q.2,
+    Real.exp (-1 * q.1 * (√(2 / q.1) * s - Real.log (1 + √(2 / q.1) * s)))) = P
+  rw [herf, Real.sqrt_div zero_le_two,
     Real.sqrt_mul Real.pi_pos.le, Real.sqrt_mul (by positivity : 0 ≤ 2 * π),
     Real.sqrt_mul zero_le_two]
   generalize (∫ s in (0 : ℝ)..q.2, Real.exp (-1 * s ^ 2)) = E
@@ -689,12 +601,13 @@ theorem _root_.Real.tricomiIncompleteGamma_transition_isBigO (Y : ℝ) :
           (Real.exp (q.2 ^ 2) : ℂ))
       =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun q => q.1⁻¹ := by
   have hfst := tendsto_fst (f := atTop (α := ℝ)) (g := 𝓟 (Icc (-Y) Y))
-  have hI := (isBigO_phaseIntegral_one one_ne_zero Y).const_mul_left √2
+  have hI := (Real.isBigO_integral_exp_mul_sub_log_one_add_one 1 Y).const_mul_left √2
   have hR0 := isBigO_rayIntegral_one.comp_tendsto hfst
   have h1 := (Complex.isBigO_ofReal_left.2
     (isBigO_mul_Gamma_sub_sqrt_two_pi.comp_tendsto hfst)).mul
     ((Complex.isBigO_ofReal_left.2 hI).sub hR0)
-  have h2 := (Complex.isBigO_ofReal_left.2 (isBigO_phaseIntegral_sub one_ne_zero Y)).const_mul_left
+  have h2 := (Complex.isBigO_ofReal_left.2
+    (Real.isBigO_integral_exp_mul_sub_log_one_add_sub 1 Y)).const_mul_left
     ((√(2 * π) * √2 : ℝ) : ℂ)
   have h3 := (isBigO_rayIntegral_sub.comp_tendsto hfst).const_mul_left ((√(2 * π) : ℝ) : ℂ)
   have hsin : (fun q : ℝ × ℝ => ((Real.sin (π * q.1) / π : ℝ) : ℂ))
@@ -717,12 +630,14 @@ theorem _root_.Real.tricomiIncompleteGamma_transition_isBigO (Y : ℝ) :
     exact exp_neg_mul_exp _
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   simp only [Function.comp_apply]
-  rw [cpow_mul_tricomiIncompleteGamma_transition_eq ha hx, hexp, dawson_ofReal,
+  rw [cpow_mul_tricomiIncompleteGamma_transition_eq ha hx, phaseIntegral]
+  generalize (∫ s in (0 : ℝ)..q.2,
+    Real.exp (1 * q.1 * (√(2 / q.1) * s - Real.log (1 + √(2 / q.1) * s)))) = P
+  rw [hexp, dawson_ofReal,
     Real.sqrt_mul zero_le_two π, Real.sqrt_div Real.pi_pos.le, Real.sqrt_div (by positivity),
     Real.sqrt_mul zero_le_two π]
   simp only [one_mul, mul_one]
   generalize (∫ s in (0 : ℝ)..q.2, Real.exp (s ^ 2)) = D
-  generalize phaseIntegral 1 q.1 q.2 = P
   generalize rayIntegral q.1 = R
   push_cast at hee ⊢
   rw [← hsπ] at hπ ⊢

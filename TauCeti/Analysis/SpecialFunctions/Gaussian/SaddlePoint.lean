@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
@@ -18,7 +20,8 @@ of `t^{−a} e^t` after rescaling the variable about the saddle point `t = a`. T
 `e^{α (t − log (1 + t))}` with the Gaussian `e^{α t²/2}` times its first correction `1 − α t³/3`,
 for a complex parameter `α` and complex `t` in a fixed neighbourhood of `0`. In the scaled real
 variable `s`, with `t = s √(2/a)` and `α = −a`, the estimate extends to every `s > −√(a/2)`
-bounded above, with an error `O(a⁻¹)` relative to a Gaussian weight.
+bounded above, with an error `O(a⁻¹)` relative to a Gaussian weight. Integrated over `[0, y]`, it
+gives the expansion of the integral with remainder `O(a⁻¹)`, uniformly for bounded `y`.
 
 ## Main results
 
@@ -30,7 +33,12 @@ bounded above, with an error `O(a⁻¹)` relative to a Gaussian weight.
   `t = s √(2/a)`, `α = c a` and `32 s² ≤ a`;
 * `Real.exists_abs_exp_mul_log_sub_gaussian_le`: with `h_a(s) = a log(1 + s √(2/a)) − s √(2a)`,
   `|e^{h_a(s)} − e^{−s²} (1 + (2√2/3) s³/√a)| ≤ C a⁻¹ (1 + s⁶) e^{−s²/2}` for
-  `−√(a/2) < s ≤ Y` and `a ≥ a₀(Y)`, where `C` does not depend on `Y`.
+  `−√(a/2) < s ≤ Y` and `a ≥ a₀(Y)`, where `C` does not depend on `Y`;
+* `Real.isBigO_integral_exp_mul_sub_log_one_add_sub`: with `t = s √(2/a)`, the integral
+  `∫₀^y e^{c a (t − log(1 + t))} ds` is
+  `∫₀^y e^{c s²} ds − √2/(3c√a) ((c y² − 1) e^{c y²} + 1) + O(a⁻¹)`, uniformly for `y ∈ [−Y, Y]`;
+* `Real.isBigO_integral_exp_mul_sub_log_one_add_one`: the same integral is bounded, uniformly for
+  `y ∈ [−Y, Y]`.
 -/
 
 public section
@@ -258,5 +266,110 @@ theorem exists_abs_exp_mul_log_sub_gaussian_le :
   · refine abs_exp_mul_log_sub_gaussian_le_of_lt ha hs.1 ?_ hlarge
     by_contra! h0
     nlinarith [hs.2]
+
+/-! ### Integrated estimates -/
+
+open Asymptotics Filter Topology
+
+/-- The integral of the two-term Gaussian approximation, in closed form. -/
+private theorem integral_exp_mul_sq_mul_one_sub (c a y : ℝ) :
+    ∫ s in (0 : ℝ)..y, exp (c * s ^ 2) * (1 - c * (2 * √2 / 3) * s ^ 3 / √a) =
+      (∫ s in (0 : ℝ)..y, exp (c * s ^ 2)) -
+        √2 / (3 * c * √a) * ((c * y ^ 2 - 1) * exp (c * y ^ 2) + 1) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  have hint : ∫ s in (0 : ℝ)..y, exp (c * s ^ 2) * (c * (2 * √2 / 3) * s ^ 3 / √a) =
+      √2 / (3 * c * √a) * ((c * y ^ 2 - 1) * exp (c * y ^ 2) + 1) := by
+    have h (s : ℝ) : exp (c * s ^ 2) * (c * (2 * √2 / 3) * s ^ 3 / √a) =
+        c * (2 * √2 / 3) / √a * (s ^ 3 * exp (c * s ^ 2)) := by ring
+    simp_rw [h]
+    rw [intervalIntegral.integral_const_mul, TauCeti.integral_pow_three_mul_exp_mul_sq hc]
+    simp
+    field_simp
+  simp_rw [mul_sub, mul_one]
+  rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), hint]
+
+/-- **The integrated Gaussian approximation at the saddle point of `t − log (1 + t)`.** With
+`t = s √(2/a)`, for every real `c`, the integral `∫₀^y e^{c a (t − log(1 + t))} ds` is
+`∫₀^y e^{c s²} ds − √2/(3c√a) ((c y² − 1) e^{c y²} + 1) + O(a⁻¹)` as `a → +∞`, uniformly for
+`y ∈ [−Y, Y]`. For `c = 0` the term with `√a` is `0`, by the convention for division by zero, and
+both integrals are `y`. -/
+theorem isBigO_integral_exp_mul_sub_log_one_add_sub (c Y : ℝ) :
+    (fun q : ℝ × ℝ =>
+        (∫ s in (0 : ℝ)..q.2, exp (c * q.1 * (√(2 / q.1) * s - log (1 + √(2 / q.1) * s)))) -
+          ((∫ s in (0 : ℝ)..q.2, exp (c * s ^ 2)) -
+            √2 / (3 * c * √q.1) * ((c * q.2 ^ 2 - 1) * exp (c * q.2 ^ 2) + 1)))
+      =O[atTop ×ˢ 𝓟 (Set.Icc (-Y) Y)] fun q => q.1⁻¹ := by
+  refine IsBigO.of_bound
+    (8 * (|c| + c ^ 2) * (Y ^ 4 + Y ^ 6) * exp (|c| * Y ^ 2 + |c| * Y ^ 2 / 2) * Y) ?_
+  rw [eventually_prod_principal_iff]
+  filter_upwards [eventually_gt_atTop 0, eventually_ge_atTop (32 * Y ^ 2)] with a ha haY y hy
+  have hs {s : ℝ} (hs : s ∈ Set.uIcc 0 y) : |s| ≤ Y := by
+    have h := Set.abs_sub_left_of_mem_uIcc hs
+    rw [sub_zero, sub_zero] at h
+    exact h.trans (abs_le.2 hy)
+  have hsq {s : ℝ} (h : |s| ≤ Y) : s ^ 2 ≤ Y ^ 2 := by
+    rw [← sq_abs]
+    gcongr
+  have hcont : ContinuousOn
+      (fun s : ℝ => exp (c * a * (√(2 / a) * s - log (1 + √(2 / a) * s))))
+      (Set.uIcc 0 y) := by
+    refine ContinuousOn.rexp (continuousOn_const.mul ((by fun_prop : Continuous fun s : ℝ =>
+      √(2 / a) * s).continuousOn.sub (ContinuousOn.log (by fun_prop) fun s hs' => ?_)))
+    have h : (√(2 / a) * s) ^ 2 ≤ (1 / 2) ^ 2 := by
+      rw [mul_pow, sq_sqrt (by positivity), div_mul_eq_mul_div, div_le_iff₀ ha]
+      linarith [hsq (hs hs')]
+    linarith [(abs_le.1 (abs_le_of_sq_le_sq h (by norm_num))).1]
+  rw [← integral_exp_mul_sq_mul_one_sub, ← intervalIntegral.integral_sub
+    hcont.intervalIntegrable (Continuous.intervalIntegrable (by fun_prop) _ _)]
+  refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := 8 * (|c| + c ^ 2) *
+    (Y ^ 4 + Y ^ 6) * a⁻¹ * exp (|c| * Y ^ 2 + |c| * Y ^ 2 / 2)) fun s hs' => ?_).trans ?_
+  · have hsY := hs (Set.uIoc_subset_uIcc hs')
+    have h2 := hsq hsY
+    refine (abs_exp_mul_sub_log_one_add_sub_le c (by linarith)).trans ?_
+    have h4 : s ^ 4 ≤ Y ^ 4 := by
+      rw [← (show Even 4 by decide).pow_abs]
+      gcongr
+    have h6 : s ^ 6 ≤ Y ^ 6 := by
+      rw [← (show Even 6 by decide).pow_abs]
+      gcongr
+    have hcs : c * s ^ 2 ≤ |c| * Y ^ 2 :=
+      mul_le_mul (le_abs_self c) h2 (sq_nonneg s) (abs_nonneg c)
+    gcongr
+  · rw [sub_zero, norm_of_nonneg (by positivity : (0 : ℝ) ≤ a⁻¹)]
+    calc _ ≤ 8 * (|c| + c ^ 2) * (Y ^ 4 + Y ^ 6) * a⁻¹ *
+          exp (|c| * Y ^ 2 + |c| * Y ^ 2 / 2) * Y := by
+          gcongr
+          exact abs_le.2 hy
+      _ = _ := by ring
+
+/-- A continuous function of `y` alone is bounded for `y` in a bounded interval. -/
+private theorem isBigO_one_comp_snd {g : ℝ → ℝ} (hg : Continuous g) (Y : ℝ) :
+    (fun q : ℝ × ℝ => g q.2) =O[atTop ×ˢ 𝓟 (Set.Icc (-Y) Y)] fun _ => (1 : ℝ) :=
+  (hg.continuousOn.isBigO_principal isCompact_Icc (c := (1 : ℝ)) (by norm_num)).comp_snd atTop
+
+/-- The integral `∫₀^y e^{c a (t − log(1 + t))} ds`, with `t = s √(2/a)`, is bounded as `a → +∞`,
+uniformly for `y ∈ [−Y, Y]`. -/
+theorem isBigO_integral_exp_mul_sub_log_one_add_one (c Y : ℝ) :
+    (fun q : ℝ × ℝ =>
+        ∫ s in (0 : ℝ)..q.2, exp (c * q.1 * (√(2 / q.1) * s - log (1 + √(2 / q.1) * s))))
+      =O[atTop ×ˢ 𝓟 (Set.Icc (-Y) Y)] fun _ => (1 : ℝ) := by
+  have hinv : (fun q : ℝ × ℝ => q.1⁻¹) =O[atTop ×ˢ 𝓟 (Set.Icc (-Y) Y)] fun _ => (1 : ℝ) :=
+    (tendsto_inv_atTop_zero.isBigO_one ℝ).comp_tendsto tendsto_fst
+  have hsqrt : (fun q : ℝ × ℝ => √2 / (3 * c * √q.1)) =O[atTop ×ˢ 𝓟 (Set.Icc (-Y) Y)]
+      fun _ => (1 : ℝ) := by
+    have h : Tendsto (fun a : ℝ => √2 / (3 * c) * (√a)⁻¹) atTop (𝓝 (√2 / (3 * c) * 0)) :=
+      tendsto_sqrt_atTop.inv_tendsto_atTop.const_mul _
+    refine ((h.isBigO_one ℝ).comp_tendsto tendsto_fst).congr_left fun q => ?_
+    simp only [Function.comp_apply]
+    rw [← div_eq_mul_inv, div_div]
+  have h1 := isBigO_one_comp_snd (g := fun y => ∫ s in (0 : ℝ)..y, exp (c * s ^ 2))
+    (intervalIntegral.continuous_primitive
+      (fun _ _ => Continuous.intervalIntegrable (by fun_prop) _ _) 0) Y
+  have h2 := isBigO_one_comp_snd (g := fun y => (c * y ^ 2 - 1) * exp (c * y ^ 2) + 1)
+    (by fun_prop) Y
+  exact (((isBigO_integral_exp_mul_sub_log_one_add_sub c Y).trans hinv).add
+    (h1.sub ((hsqrt.mul h2).congr_right fun _ => mul_one _))).congr_left fun q => by ring
 
 end Real
