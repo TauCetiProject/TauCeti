@@ -56,6 +56,8 @@ before they are specialized.
   `Eᵢ^(a) Eᵢ^(b) = [a + b choose a]ᵢ Eᵢ^(a+b)` in `U_R`, and the same for `Fᵢ`, where the
   coefficient is the image in `R` of `laurentQuantumBinomialAt D i (a + b) a`.
 * `specializedToralBinomial_add_one`: the Pascal recurrence for the toral binomials in `U_R`.
+* `laurentQuantumInteger_smul_specializedToralBinomial_succ`: the recursion in the lower index,
+  `[m+1] [K_y; c choose m+1] = [K_y; c-1 choose m] [K_y; c choose 1]` in `U_R`, for every `R`.
 * `adjoin_one_tmul_image_integralFormGenerators`: the images `1 ⊗ x` of the generators `x` of `U_A`
   generate `U_R` over `R`.
 * `flat_integralFormBaseChange_of_field`: over a field `k`, `U_k` is flat.
@@ -361,6 +363,28 @@ theorem toSpecialized_pow {d : ℕ} (hd : 0 < d)
   rw [algebraMap_laurentEval_laurentQuantumFactorial hvn, Subalgebra.coe_pow]
   dsimp only
   rw [quantumDividedPower_one hv.sub_inv_ne_zero, quantumFactorial_smul_quantumDividedPower hvn]
+
+/-- `[m+1] [K_y; c choose m+1] = [K_y; c-1 choose m] [K_y; c choose 1]` in `U_R`, for every
+commutative `A`-algebra `R`. The quantum integer `[m+1]` is an element of `A`. -/
+theorem laurentQuantumInteger_smul_specializedToralBinomial_succ (y : Y) (c : ℤ) (m : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentQuantumInteger (m + 1)) •
+        specializedToralBinomial D R y c (m + 1) =
+      specializedToralBinomial D R y (c - 1) m * specializedToralBinomial D R y c 1 := by
+  have hv := isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])
+  have h := quantumInteger_smul_toralBinomial_succ (D := D) (q := laurentParameter _)
+    (zpow_sub_zpow_neg_ne_zero hv m) y m c
+  rw [sub_self, quantumInteger_zero, zero_smul, zero_add, add_sub_cancel_right] at h
+  have hq : algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) (laurentQuantumInteger (m + 1)) =
+      quantumInteger (laurentParameter (FractionRing ℤ[T;T⁻¹])) (m + 1) := by
+    rw [quantumInteger_def, eq_div_iff hv.sub_inv_ne_zero, mul_comm]
+    simpa only [map_mul, map_sub, algebraMap_T_eq_laurentParameter_zpow, zpow_one, zpow_neg_one]
+      using congrArg (algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]))
+        (T_sub_T_neg_mul_laurentQuantumInteger (m + 1))
+  have h' := algebraMap_smul_toSpecialized D R
+    (x := ⟨_, toralBinomial_mem_integralForm y c (m + 1)⟩)
+    (y := ⟨_, toralBinomial_mem_integralForm y (c - 1) m⟩ *
+      ⟨_, toralBinomial_mem_integralForm y c 1⟩) (by rw [hq]; exact h)
+  rwa [map_mul] at h'
 
 /-- `(1 ⊗ Eᵢ)ⁿ = [n]ᵢ! (1 ⊗ Eᵢ^(n))` in `U_R`, for every commutative `A`-algebra `R`. If `[n]ᵢ!`
 is zero in `R`, for instance at a root of unity, this says that `(1 ⊗ Eᵢ)ⁿ = 0`. -/

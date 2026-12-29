@@ -45,6 +45,8 @@ relations of the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
 * `IntegralFormAtOne.mk_specializedToralBinomial_add`: the Vandermonde identity for the
   `[K_y; c choose m]`, for any `R`. Additivity of `H_y` is the case `m = 1` with shifts `0`.
 * `IntegralFormAtOne.mk_specializedToralBinomial_one`: `[K_y; c choose 1] = H_y + c`.
+* `IntegralFormAtOne.factorial_smul_mk_specializedToralBinomial`:
+  `m! [K_y; c choose m] = x (x - 1) ⋯ (x - m + 1)` for `x = H_y + c`.
 * `IntegralFormAtOne.mk_specializedToralBinomialPow`: `[K_(d y); c choose m]` in `v^d`, for `d > 0`,
   and `[K_y; c choose m]` in `v` agree.
 * `IntegralFormAtOne.mk_specializedSimpleToralBinomial`: `[Kᵢ; 0 choose m]` in `vᵢ` and
@@ -249,6 +251,22 @@ theorem mk_specializedToralBinomial_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) =
       simpa [algebraMap_T_eq_one hR] using
         congrArg (mk D R) (specializedToralBinomial_add_one D R y c 0)⟩
   simpa [f, toralH_def] using AddConstMapClass.map_add_int f 0 c
+
+/-- `m! [K_y; c choose m] = x (x - 1) ⋯ (x - m + 1)` for `x = H_y + c`, when `v = 1` in `R`. -/
+theorem factorial_smul_mk_specializedToralBinomial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y)
+    (c : ℤ) (m : ℕ) : m.factorial • mk D R (specializedToralBinomial D R y c m) =
+      Polynomial.aeval (toralH D R y + c) (descPochhammer ℤ m) := by
+  induction m generalizing c with
+  | zero => simp
+  | succ m ih =>
+    have h := congrArg (mk D R) (laurentQuantumInteger_smul_specializedToralBinomial_succ D R y c m)
+    have hq : algebraMap ℤ[T;T⁻¹] R (laurentQuantumInteger (m + 1)) = ((m + 1 : ℕ) : R) := by
+      rw [algebraMap_eq_laurentEval 1 (by simpa using hR), laurentEval_one_laurentQuantumInteger]
+      simp
+    rw [hq, map_smul, Nat.cast_smul_eq_nsmul, map_mul, mk_specializedToralBinomial_one hR] at h
+    rw [Nat.factorial_succ, mul_comm, mul_smul, h, ← smul_mul_assoc, ih, descPochhammer_succ_left,
+      mul_comm, map_mul, Polynomial.aeval_X, Polynomial.aeval_comp]
+    simp [← add_sub_assoc]
 
 /-- `[H_y, Eⱼ^(n)] = n ⟨αⱼ, y⟩ Eⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) (n : ℕ) :
