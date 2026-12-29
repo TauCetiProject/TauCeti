@@ -101,7 +101,12 @@ theorem isFlatToFirstOrder_map_iff [F.PreservesHomology] [CategoryWithHomology C
 /-- A module is flat to first order along `e` if every element killed by `e` is a multiple of
 `e`. -/
 theorem isFlatToFirstOrder_moduleCat_iff {B : Type*} [Ring B] [Algebra R B] (Y : ModuleCat B) :
-    IsFlatToFirstOrder he Y ↔ ∀ y : Y, e • y = 0 → ∃ x : Y, e • x = y :=
-  ShortComplex.moduleCat_exact_iff _
+    IsFlatToFirstOrder he Y ↔ ∀ y : Y, e • y = 0 → ∃ x : Y, e • x = y := by
+  have h (y : Y) : (e • 𝟙 Y).hom y = e • y := by simp
+  rw [isFlatToFirstOrder_iff, ShortComplex.moduleCat_exact_iff]
+  -- Both maps of the complex are `e • 𝟙 Y`, by `scalarSquareZeroComplex_f` and
+  -- `scalarSquareZeroComplex_g`.
+  exact forall_congr' fun y ↦ imp_congr (Eq.congr_left (h y))
+    (exists_congr fun x ↦ Eq.congr_left (h x))
 
 end TauCeti

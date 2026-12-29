@@ -48,32 +48,6 @@ namespace IsFirstOrderThickening
 variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] {R S : CommAlgCat.{u} k}
   {f : R ⟶ S} {e : R} (h : IsFirstOrderThickening f e) {s : S ⟶ R} (hs : s ≫ f = 𝟙 S)
 
-include h hs in
-/-- In `R = S ⊕ e S`, the coefficient of `e` is an `S`-linear map with value `1` at `e`. -/
-private theorem exists_linearMap_apply_eq_one (he : ∀ r : R, e * r = 0 → e ∣ r) :
-    letI := s.hom.toRingHom.toAlgebra
-    ∃ c : R →ₗ[S] S, c e = 1 := by
-  let := s.hom.toRingHom.toAlgebra
-  have hfs (a : S) : f.hom (s.hom a) = a := congrArg (fun g : S ⟶ S ↦ g.hom a) hs
-  have hdiv (r : R) : ∃ r' : R, r - s.hom (f.hom r) = e * r' :=
-    (h.map_eq_zero_iff _).1 (by rw [map_sub, hfs, sub_self])
-  choose q hq using hdiv
-  -- The coefficient `f (q r)` is determined by `r - s (f r) = e * q r`.
-  have huniq {r r' : R} (hr : r - s.hom (f.hom r) = e * r') : f.hom (q r) = f.hom r' := by
-    rw [← sub_eq_zero, ← map_sub, h.map_eq_zero_iff]
-    exact he _ (by rw [mul_sub, ← hq, ← hr, sub_self])
-  refine ⟨{ toFun := fun r ↦ f.hom (q r)
-            map_add' := fun x y ↦ ?_
-            map_smul' := fun a x ↦ ?_ }, ?_⟩
-  · rw [← map_add]
-    exact huniq (by rw [mul_add, ← hq, ← hq, map_add, map_add]; ring)
-  · refine (huniq (r' := s.hom a * q x) ?_).trans ?_
-    · rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        map_mul, map_mul, hfs, mul_left_comm, ← hq]
-      ring
-    · rw [map_mul, hfs, RingHom.id_apply, smul_eq_mul]
-  · exact (huniq (r' := 1) (by rw [h.map_eq_zero, map_zero, sub_zero, mul_one])).trans (map_one _)
-
 include hs in
 /-- If every element killed by `e` is a multiple of `e`, constant families are flat to first order.
 The hypothesis fails for `e = 0`, where only the zero module is flat to first order. -/
@@ -86,9 +60,10 @@ theorem isFlatToFirstOrder_moduleCatBaseChange (he : ∀ r : R, e * r = 0 → e 
   have hn : moduleCatBaseChangeTmul Λ f 1 (x - moduleCatBaseChangeTmul Λ s 1 n) = 0 := by
     have hn' : moduleCatBaseChangeTmul Λ f 1 (moduleCatBaseChangeTmul Λ s 1 n) =
         moduleCatBaseChangeTmul Λ f 1 x :=
+      -- The components of the isomorphism at `N` are the maps of its value at `N`, by `Iso.app_hom`
+      -- and `Iso.app_inv`.
       (constantReductionIso_inv_app_hom_apply Λ hs N n).symm.trans
-        (congrArg (fun g ↦ g.hom (moduleCatBaseChangeTmul Λ f 1 x))
-          ((constantReductionIso Λ hs).hom_inv_id_app N))
+        (((constantReductionIso Λ hs).app N).hom_inv_id_apply (moduleCatBaseChangeTmul Λ f 1 x))
     have hadd := moduleCatBaseChangeTmul_add_right Λ f 1
       (x - moduleCatBaseChangeTmul Λ s 1 n) (moduleCatBaseChangeTmul Λ s 1 n)
     rwa [sub_add_cancel, hn', right_eq_add] at hadd
@@ -102,7 +77,7 @@ theorem isFlatToFirstOrder_moduleCatBaseChange (he : ∀ r : R, e * r = 0 → e 
       h.mul_self, zero_smul, sub_zero]
   have hn₀ : n = 0 := by
     let := s.hom.toRingHom.toAlgebra
-    obtain ⟨c, hc⟩ := h.exists_linearMap_apply_eq_one hs he
+    obtain ⟨c, hc⟩ := exists_linearMap_apply_eq_one_of_section hs h.map_eq_zero_iff he
     rw [moduleCatBaseChangeTmul_def] at hen
     -- The base change is `R ⊗[S] N`, by `moduleCatBaseChange_obj`, so `hen` is an equation there.
     have h₀ : TensorProduct.lid S N (c.rTensor N (e ⊗ₜ[S] n)) = 0 :=

@@ -82,7 +82,7 @@ private theorem mulLift_reductionRestrictionIso_apply (n : (moduleCatBaseChange 
       toFirstOrderRestriction h.mul_self D (h.mulLiftHom Y n) := by
   obtain ⟨y, rfl⟩ := moduleCatBaseChangeTmul_one_surjective Λ h.surjective Y n
   refine (congrArg ((h.mulLift Λ).app _).hom
-    (reductionRestrictionIso_hom_app_hom_tmul h.mul_self h.map_eq_zero D Y y)).trans
+    (reductionRestrictionIso_hom_app_hom_tmul h.mul_self h.map_eq_zero D Y 1 y)).trans
       ((h.mulLift_app_hom_tmul _ _).trans ?_)
   exact (smul_toFirstOrderRestriction e y).trans
     (congrArg (toFirstOrderRestriction h.mul_self D) (h.mulLiftHom_tmul y).symm)
@@ -123,7 +123,7 @@ private theorem moduleCatBaseChangeUnit_toFirstOrderRestriction_add_mulLiftHom (
   refine (congrArg (moduleCatBaseChangeTmul Λ f 1)
     (map_add (toFirstOrderRestriction h.mul_self D) y (e • z))).trans ?_
   rw [moduleCatBaseChangeTmul_add_right, hz, add_zero]
-  exact (reductionRestrictionIso_hom_app_hom_tmul h.mul_self h.map_eq_zero D Y y).symm
+  exact (reductionRestrictionIso_hom_app_hom_tmul h.mul_self h.map_eq_zero D Y 1 y).symm
 
 end Middle
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Basic
-public import TauCeti.Algebra.Category.ModuleCat.FirstOrderFamily.Basic
+public import TauCeti.CategoryTheory.Linear.FlatToFirstOrder
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.BaseChange
 
 /-!
@@ -21,12 +21,13 @@ restricted family has the same elements and the same action of `R`, but `l` in `
 Restriction preserves and reflects flatness to first order. If `f : R ⟶ S` is a morphism with
 `f e = 0`, for example a first-order thickening with parameter `e`, then `1 + e D` becomes the
 identity over `S`, so the restricted family has the same reduction `S ⊗[R] Y` as `Y`, by
-`1 ⊗ y ↦ 1 ⊗ y`. This is the compatibility of restriction with base change along `f`, where the
+`s ⊗ y ↦ s ⊗ y`. This is the compatibility of restriction with base change along `f`, where the
 parameter `e` becomes zero. For a topological algebra `Λ` and a continuous derivation `D`,
 restriction preserves the families which are discrete over `Λ`.
 
 On the families with a prescribed central character, restriction is the equivalence
-`TauCeti.derivationLieAlgebra.firstOrderTransport`, which moves the character.
+`TauCeti.derivationLieAlgebra.firstOrderTransport`, which moves the character
+(`CommAlgCat.firstOrderTransport_functor_obj_obj_eq_firstOrderRestriction`).
 
 For the constant family over the dual numbers of `k`, the underlying `Λ`-module of the restriction
 is described in `TauCeti.Algebra.Category.ModuleCat.DerivationExtension.FirstOrder`.
@@ -44,6 +45,12 @@ is described in `TauCeti.Algebra.Category.ModuleCat.DerivationExtension.FirstOrd
 
 * `CommAlgCat.isFlatToFirstOrder_firstOrderRestriction_iff`: flatness to first order of the
   restriction.
+* `CommAlgCat.reductionRestrictionIso_hom_app_hom_tmul` and
+  `CommAlgCat.reductionRestrictionIso_inv_app_hom_tmul`: the isomorphism of the reductions is the
+  identity on tensors.
+* `CommAlgCat.firstOrderTransport_functor_obj_obj_eq_firstOrderRestriction` and
+  `CommAlgCat.firstOrderTransport_functor_map_hom_eq_firstOrderRestriction`: transport of strict
+  character fibers is this restriction.
 
 ## References
 
@@ -67,10 +74,20 @@ variable {k : Type w} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] {R : C
 
 /-- Restriction of modules over `R ⊗[k] Λ` along the automorphism `1 + e D`, for a derivation `D` of
 `Λ` and an element `e` of `R` with `e * e = 0`. -/
+-- The body is exposed because `toFirstOrderRestriction` and the comparison of maps with those of
+-- `derivationLieAlgebra.firstOrderTransport` are only type-correct once the functor unfolds.
 @[expose] noncomputable def firstOrderRestriction :
     ModuleCat.{u} (R ⊗[k] Λ) ⥤ ModuleCat.{u} (R ⊗[k] Λ) :=
   ModuleCat.restrictScalars (derivationLieAlgebra.firstOrderAlgEquiv e he
     (derivationLieAlgebra.baseChange R D)).toRingHom
+
+/-- Restriction along `1 + e D` is restriction of scalars along
+`TauCeti.derivationLieAlgebra.firstOrderAlgEquiv`. -/
+theorem firstOrderRestriction_def :
+    firstOrderRestriction (R := R) he D =
+      ModuleCat.restrictScalars (derivationLieAlgebra.firstOrderAlgEquiv e he
+        (derivationLieAlgebra.baseChange R D)).toRingHom :=
+  rfl
 
 /-- The identity map from `Y` to its restriction along `1 + e D`, as an additive equivalence. -/
 @[expose] def toFirstOrderRestriction {Y : ModuleCat.{u} (R ⊗[k] Λ)} :
@@ -129,7 +146,7 @@ private noncomputable def forgetFirstOrderRestrictionIso (h₀ : (0 : S) * 0 = 0
   ModuleCat.restrictScalarsComp' _ _ _ (RingHom.ext fun l ↦ by simp)
 
 /-- If `f e = 0`, a family and its restriction along `1 + e D` have the same base change along `f`
-as `Λ`-modules, by `1 ⊗ y ↦ 1 ⊗ y`, naturally in the family. -/
+as `Λ`-modules, by `s ⊗ y ↦ s ⊗ y`, naturally in the family. -/
 noncomputable def reductionRestrictionIso :
     moduleCatBaseChange Λ f ⋙ forgetCoefficients Λ S ≅
       firstOrderRestriction he D ⋙ moduleCatBaseChange Λ f ⋙ forgetCoefficients Λ S :=
@@ -138,27 +155,27 @@ noncomputable def reductionRestrictionIso :
     Functor.isoWhiskerRight (moduleCatBaseChangeCompFirstOrder f he hfe
       (derivationLieAlgebra.map_baseChange_apply f.hom D)) (forgetCoefficients Λ S)
 
-/-- The inverse of the isomorphism of the reductions sends `1 ⊗ y` to `1 ⊗ y`.
+/-- The inverse of the isomorphism of the reductions sends `s ⊗ y` to `s ⊗ y`.
 
 Not a simp lemma: `simp` first rewrites the objects `(F ⋙ G).obj Y` in the types of the linear maps
 to `G.obj (F.obj Y)`, after which the left-hand side no longer matches. -/
-theorem reductionRestrictionIso_inv_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
+theorem reductionRestrictionIso_inv_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (s : S) (y : Y) :
     ((reductionRestrictionIso he hfe D).inv.app Y).hom
-        (moduleCatBaseChangeTmul Λ f 1 (toFirstOrderRestriction he D y)) =
-      moduleCatBaseChangeTmul Λ f 1 y :=
+        (moduleCatBaseChangeTmul Λ f s (toFirstOrderRestriction he D y)) =
+      moduleCatBaseChangeTmul Λ f s y :=
   -- The comparison `forgetFirstOrderRestrictionIso` is the identity on elements.
   moduleCatBaseChangeCompFirstOrder_inv_app_hom_tmul f he hfe
-    (derivationLieAlgebra.map_baseChange_apply f.hom D) Y 1 y
+    (derivationLieAlgebra.map_baseChange_apply f.hom D) Y s y
 
-/-- The isomorphism of the reductions sends `1 ⊗ y` to `1 ⊗ y`.
+/-- The isomorphism of the reductions sends `s ⊗ y` to `s ⊗ y`.
 
 Not a simp lemma, for the same reason as `reductionRestrictionIso_inv_app_hom_tmul`. -/
-theorem reductionRestrictionIso_hom_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (y : Y) :
-    ((reductionRestrictionIso he hfe D).hom.app Y).hom (moduleCatBaseChangeTmul Λ f 1 y) =
-      moduleCatBaseChangeTmul Λ f 1 (toFirstOrderRestriction he D y) :=
+theorem reductionRestrictionIso_hom_app_hom_tmul (Y : ModuleCat.{u} (R ⊗[k] Λ)) (s : S) (y : Y) :
+    ((reductionRestrictionIso he hfe D).hom.app Y).hom (moduleCatBaseChangeTmul Λ f s y) =
+      moduleCatBaseChangeTmul Λ f s (toFirstOrderRestriction he D y) :=
   -- As above.
   moduleCatBaseChangeCompFirstOrder_hom_app_hom_tmul f he hfe
-    (derivationLieAlgebra.map_baseChange_apply f.hom D) Y 1 y
+    (derivationLieAlgebra.map_baseChange_apply f.hom D) Y s y
 
 end Reduction
 
@@ -193,6 +210,31 @@ theorem discreteFirstOrderRestriction_map_hom {R : CommAlgCat.{u} k} {e : R} (he
     {Y Z : (relativeDiscreteModules.{u} k Λ R).FullSubcategory} (φ : Y ⟶ Z) :
     ((discreteFirstOrderRestriction he hD).map φ).hom = (firstOrderRestriction he D).map φ.hom :=
   rfl
+
+section Transport
+
+variable {R : CommAlgCat.{u} k} {e : R} (he : e * e = 0) (hD : Continuous (D : Module.End k Λ))
+  {χ χ' : Subalgebra.center k Λ →ₐ[k] R}
+  (h : (derivationLieAlgebra.restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
+
+-- Not simp lemmas: `simp` rewrites the transport to a restriction of scalars.
+/-- The module underlying the transport of `M` between strict character fibers is the restriction of
+`M` along `1 + e D`. -/
+theorem firstOrderTransport_functor_obj_obj_eq_firstOrderRestriction
+    (M : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory) :
+    ((derivationLieAlgebra.firstOrderTransport e he hD h).functor.obj M).obj =
+      (firstOrderRestriction he D).obj M.obj := by
+  rw [derivationLieAlgebra.firstOrderTransport_functor_obj_obj, firstOrderRestriction_def]
+
+/-- The map underlying the transport of `φ` between strict character fibers is the restriction of
+`φ` along `1 + e D`. -/
+theorem firstOrderTransport_functor_map_hom_eq_firstOrderRestriction
+    {M N : (relativeDiscreteCentralCharacterModules.{u} χ).FullSubcategory} (φ : M ⟶ N) :
+    ((derivationLieAlgebra.firstOrderTransport e he hD h).functor.map φ).hom =
+      (firstOrderRestriction he D).map φ.hom :=
+  derivationLieAlgebra.firstOrderTransport_functor_map_hom e he hD h φ
+
+end Transport
 
 variable {R S : CommAlgCat.{u} k} {f : R ⟶ S} {e : R} (he : e * e = 0) (hfe : f.hom e = 0)
 

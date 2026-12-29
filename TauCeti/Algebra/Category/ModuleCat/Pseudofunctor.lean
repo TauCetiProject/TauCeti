@@ -513,8 +513,10 @@ variable (N : ModuleCat.{u} (S ⊗[k] Λ))
 Not a simp lemma, for the same reason as `moduleCatBaseChangeComp_inv_app_hom_tmul`. -/
 lemma constantReductionIso_hom_app_hom_tmul (t : S) (r : R) (n : N) :
     ((constantReductionIso Λ hs).hom.app N).hom
-        (moduleCatBaseChangeTmul Λ f t (moduleCatBaseChangeTmul Λ s r n)) = (f.hom r * t) • n :=
-  (congrArg ((moduleCatBaseChangeId Λ S).hom.app N).hom
+        (moduleCatBaseChangeTmul Λ f t (moduleCatBaseChangeTmul Λ s r n)) = (f.hom r * t) • n := by
+  rw [constantReductionIso, Iso.trans_hom, NatTrans.comp_app, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  exact (congrArg ((moduleCatBaseChangeId Λ S).hom.app N).hom
     (moduleCatBaseChangeComp_inv_app_hom_tmul Λ s f (𝟙 S) hs N t r n)).trans
       (moduleCatBaseChangeId_hom_app_hom_tmul Λ S N _ n)
 
@@ -523,8 +525,10 @@ lemma constantReductionIso_hom_app_hom_tmul (t : S) (r : R) (n : N) :
 Not a simp lemma, for the same reason as `moduleCatBaseChangeId_inv_app_hom_apply`. -/
 lemma constantReductionIso_inv_app_hom_apply (n : N) :
     ((constantReductionIso Λ hs).inv.app N).hom n =
-      moduleCatBaseChangeTmul Λ f 1 (moduleCatBaseChangeTmul Λ s 1 n) :=
-  (congrArg ((moduleCatBaseChangeComp Λ s f (𝟙 S) hs).hom.app N).hom
+      moduleCatBaseChangeTmul Λ f 1 (moduleCatBaseChangeTmul Λ s 1 n) := by
+  rw [constantReductionIso, Iso.trans_inv, NatTrans.comp_app, ModuleCat.hom_comp,
+    LinearMap.comp_apply]
+  exact (congrArg ((moduleCatBaseChangeComp Λ s f (𝟙 S) hs).hom.app N).hom
     (moduleCatBaseChangeId_inv_app_hom_apply Λ S N n)).trans
       (moduleCatBaseChangeComp_hom_app_hom_tmul Λ s f (𝟙 S) hs N 1 n)
 
@@ -534,7 +538,10 @@ lemma moduleCatBaseChangeUnit_app_comp_moduleCatBaseChangeUnit_app_of_section :
     (moduleCatBaseChangeUnit Λ s).app N ≫
       (moduleCatBaseChangeUnit Λ f).app ((moduleCatBaseChange Λ s).obj N) =
         (forgetCoefficients Λ S).map ((constantReductionIso Λ hs).inv.app N) := by
-  refine ModuleCat.hom_ext (LinearMap.ext fun (n : N) ↦ ?_)
+  refine ModuleCat.hom_ext (LinearMap.ext fun n ↦ ?_)
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- `(forgetCoefficients Λ S).map` does not change the underlying map, by
+  -- `ModuleCat.restrictScalars.map_apply`.
   exact ((congrArg ((moduleCatBaseChangeUnit Λ f).app _).hom
     (moduleCatBaseChangeUnit_app_hom_apply Λ s N n)).trans
       (moduleCatBaseChangeUnit_app_hom_apply Λ f _ _)).trans
