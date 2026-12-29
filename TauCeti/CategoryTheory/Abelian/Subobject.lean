@@ -31,6 +31,8 @@ of a subquotient back to the ambient object.
   subobject of `X` along `p` is that subobject.
 * `CategoryTheory.Subobject.pullback_exists_eq_self_of_kernelSubobject_le`: the preimage of the
   image of a subobject of `Y` containing the kernel of `p` is that subobject.
+* `CategoryTheory.Subobject.mk_eq_pullback_of_kernelSubobject_le`: a subobject of `Y` which contains
+  the kernel of `p`, and which `p` maps onto `K`, is the preimage of `K`.
 * `CategoryTheory.Subobject.pullback_exists_eq_kernelSubobject_sup`: for an arbitrary subobject,
   taking its image and then its preimage joins it with the kernel.
 * `CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top` says that for an
@@ -87,6 +89,17 @@ lemma pullback_exists_eq_self_of_kernelSubobject_le (p : Y ⟶ X) {S : Subobject
   calc T = imageSubobject (π ≫ T.arrow) := by
         rw [imageSubobject_comp_eq_of_epi, imageSubobject_mono, mk_arrow]
     _ ≤ S := imageSubobject_le _ (S.factorThru _ hS') (factorThru_arrow _ _ _)
+
+/-- Let `p : M ⟶ K` be an epimorphism onto a subobject `K` of `X`, and `i : M ⟶ Y` a monomorphism,
+such that `p` is the restriction of `f : Y ⟶ X` along `i`. If the subobject `i` contains the kernel
+of `f`, then it is the preimage of `K`. -/
+lemma mk_eq_pullback_of_kernelSubobject_le {M : C} {f : Y ⟶ X} {K : Subobject X} {p : M ⟶ K}
+    [Epi p] {i : M ⟶ Y} [Mono i] (w : p ≫ K.arrow = i ≫ f) (hi : kernelSubobject f ≤ mk i) :
+    mk i = (pullback f).obj K := by
+  have hK : («exists» f).obj (mk i) = K := by
+    rw [exists_mk_eq_imageSubobject, ← w, imageSubobject_comp_eq_of_epi, imageSubobject_mono,
+      mk_arrow]
+  rw [← hK, pullback_exists_eq_self_of_kernelSubobject_le _ hi]
 
 /-- The preimage of the image of a subobject is its join with the kernel. -/
 lemma pullback_exists_eq_kernelSubobject_sup (p : Y ⟶ X) (S : Subobject Y) :
