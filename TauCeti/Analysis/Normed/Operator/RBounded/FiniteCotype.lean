@@ -142,9 +142,7 @@ theorem sqrt_log_card_le_of_forall_familyBound_le (hu : IsUnitLaw u)
           (ENNReal.ofReal (√(Real.log (Fintype.card ι)) / 2) * familyBound g 2 2 Φ) := by ring
       _ ≤ _ := by gcongr; exact ofReal_sqrt_log_mul_familyBound_range_proj_le hg
   have hreal : √(Real.log (Fintype.card ι)) / 2 ≤ ‖T‖ * (C * K) := by
-    rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_mul C.coe_nonneg, ← ENNReal.ofReal_mul (norm_nonneg T)] at hlog
-    exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hlog
+    simpa [ENNReal.toReal_mul] using (ENNReal.ofReal_le_iff_le_toReal (by finiteness)).1 hlog
   linarith
 
 /-- If the Gaussian bound dominates the R-bound of all families of functionals on `X` up to one
@@ -158,23 +156,22 @@ private theorem exists_cot_lt_top_of_forall_familyBound_le (hu : IsUnitLaw u)
   -- Embed `ℓ∞ⁿ` into `X` with distortion three.
   obtain ⟨T, hT⟩ := (TypeCotype.finitelyRepresentable_of_not_exists_cot_lt_top
     (F := Fin n → 𝕜) hu hcot).exists_continuousLinearMap ⊤ one_half_pos
-  let e : (Fin n → 𝕜) →L[𝕜] (⊤ : Submodule 𝕜 (Fin n → 𝕜)) :=
-    ContinuousLinearMap.id 𝕜 _ |>.codRestrict ⊤ fun _ ↦ Submodule.mem_top
-  have hbelow : AntilipschitzWith 2 (T ∘L e) :=
+  let e := (LinearIsometryEquiv.ofTop (R := 𝕜) (Fin n → 𝕜) ⊤ rfl).symm.toLinearIsometry
+  let T' : (Fin n → 𝕜) →L[𝕜] X := T ∘L e.toContinuousLinearMap
+  have hT' (x : Fin n → 𝕜) : (1 - 1 / 2) * ‖x‖ ≤ ‖T' x‖ ∧ ‖T' x‖ ≤ (1 + 1 / 2) * ‖x‖ := by
+    simpa only [T', ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+      e.norm_map] using hT (e x)
+  have hbelow : AntilipschitzWith 2 T' :=
     AddMonoidHomClass.antilipschitz_of_bound _ fun x ↦ by
-      have h := (hT (e x)).1
-      have he : ‖e x‖ = ‖x‖ := rfl
-      rw [he] at h
-      simp only [ContinuousLinearMap.comp_apply, NNReal.coe_ofNat]
-      linarith
-  have habove : ‖T ∘L e‖ ≤ 3 / 2 :=
-    ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun x ↦
-      (hT (e x)).2.trans_eq (by norm_num [show ‖e x‖ = ‖x‖ from rfl])
+      rw [NNReal.coe_ofNat]
+      linarith [(hT' x).1]
+  have habove : ‖T'‖ ≤ 3 / 2 :=
+    ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun x ↦ by linarith [(hT' x).2]
   have h := sqrt_log_card_le_of_forall_familyBound_le hu hg hC hbelow
   rw [Fintype.card_fin, NNReal.coe_ofNat] at h
   have hlt : 6 * (C : ℝ) < √(Real.log n) :=
     Real.lt_sqrt_of_sq_lt ((Real.lt_log_iff_exp_lt ((Real.exp_pos _).trans hn)).2 hn)
-  have hle : 2 * (C : ℝ) * 2 * ‖T ∘L e‖ ≤ 2 * C * 2 * (3 / 2) := by gcongr
+  have hle : 2 * (C : ℝ) * 2 * ‖T'‖ ≤ 2 * C * 2 * (3 / 2) := by gcongr
   linarith
 
 /-- If `X` has finite cotype, a family of operators from `X` to `Y` with finite Gaussian bound has

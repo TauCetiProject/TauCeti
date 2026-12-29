@@ -17,8 +17,8 @@ unit laws to unit laws (`MeasureTheory.Measure.IsUnitLaw.map_ringEquiv`). By uni
 unit probability law the image is the Rademacher law or the uniform phase law. Hence each
 seminormed space over the field is a real or a complex space with the same norm, in which the
 random norms for a unit probability law are those for signs or for phases
-(`MeasureTheory.Measure.IsUnitLaw.exists_normedSpace_forall_lawNorm_eq`). This transfers estimates
-known for both of these laws to unit probability laws over every `RCLike` field.
+(`MeasureTheory.Measure.IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw`). This transfers
+estimates known for both of these laws to unit probability laws over every `RCLike` field.
 -/
 
 public section
@@ -34,7 +34,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {
 seminormed space over the field carries a real normed space structure in which the `ν`-random
 norms of finite tuples are those for the Rademacher law, or a complex one in which they are those
 for the uniform phase law. The norm of the space and the moment exponents are unchanged. -/
-theorem IsUnitLaw.exists_normedSpace_forall_lawNorm_eq [IsProbabilityMeasure ν]
+theorem IsUnitLaw.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw [IsProbabilityMeasure ν]
     (hν : IsUnitLaw ν) (E : Type*) [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] :
     (∃ _ : NormedSpace ℝ E, ∀ (n : ℕ) (s : ℝ≥0∞) (x : Fin n → E),
       lawNorm ν s x = lawNorm rademacherMeasure s x) ∨

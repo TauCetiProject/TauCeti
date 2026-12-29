@@ -81,8 +81,7 @@ theorem exists_strongDual_apply_eq (hT : AntilipschitzWith K T) (f : StrongDual 
     _ = K * ‖f‖ * ‖T x‖ := by ring
   -- The functional vanishes on the kernel, so it descends to the range of `T`.
   have hker : T.ker ≤ f.toLinearMap.ker := fun x hx ↦ by
-    have hx0 : T x = 0 := hx
-    simpa [hx0] using hf x
+    simpa [LinearMap.mem_ker.1 hx] using hf x
   let φ : T.range →ₗ[𝕜] 𝕜 := T.ker.liftQ f.toLinearMap hker ∘ₗ T.quotKerEquivRange.symm
   have hφ (x : E) : φ ⟨T x, x, rfl⟩ = f x :=
     (congrArg (T.ker.liftQ f.toLinearMap hker)
@@ -100,10 +99,7 @@ theorem exists_continuousLinearMap_pi_apply_eq {ι : Type*} [Fintype ι]
   choose g hg hnorm using fun i ↦
     hT.exists_strongDual_apply_eq (ContinuousLinearMap.proj (R := 𝕜) (φ := fun _ : ι ↦ 𝕜) i ∘L f)
   refine ⟨ContinuousLinearMap.pi g, fun x ↦ funext fun i ↦ hg i x,
-    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun y ↦
-      (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ((g i).le_opNorm y).trans ?_⟩
-  gcongr
-  refine (hnorm i).trans ?_
+    ContinuousLinearMap.norm_pi_le_of_le (fun i ↦ (hnorm i).trans ?_) (by positivity)⟩
   gcongr
   exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg f) fun x ↦
     (norm_le_pi_norm (f x) i).trans (f.le_opNorm x)

@@ -111,7 +111,7 @@ theorem exists_cot_lt_top_of_cotypeAt_lt_sqrt {𝕜 : Type*} [RCLike 𝕜] [Meas
     [BorelSpace 𝕜] [NormedSpace 𝕜 E] {u : Measure 𝕜} [IsProbabilityMeasure u]
     (hu : IsUnitLaw u) {n : ℕ} (h : cotypeAt E u 2 2 n < ENNReal.ofReal √n) :
     ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E u q q < ∞ := by
-  rcases hu.exists_normedSpace_forall_lawNorm_eq E with ⟨_, hE⟩ | ⟨_, hE⟩
+  rcases hu.exists_lawNorm_eq_rademacherMeasure_or_phaseLaw E with ⟨_, hE⟩ | ⟨_, hE⟩
   · have hat (q : ℝ≥0∞) (m : ℕ) : cotypeAt E u q q m = cotypeAt E rademacherMeasure q q m := by
       simp only [cotypeAt_def, hE]
     simpa only [cot_def, hat] using
