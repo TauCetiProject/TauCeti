@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.Sum
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
-import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Disjoint sums of forests and trees
@@ -35,12 +34,9 @@ theorem isAcyclic_sum_iff : (G ⊕g H).IsAcyclic ↔ G.IsAcyclic ∧ H.IsAcyclic
   -- No edge leaves the left summand, and each side induces a copy of its summand.
   refine (isAcyclic_iff_induce_and_induce_compl (s := Set.range Sum.inl) ?_).2 ⟨?_, ?_⟩
   · rintro _ ⟨v, rfl⟩ (w | w) hw <;> simp_all
-  · rw [← Set.image_univ]
-    exact ((Embedding.isoInduceImage (Embedding.sumInl (G := G) (H := H)) _).isAcyclic_iff).1
-      (hG.induce _)
-  · rw [Set.compl_range_inl, ← Set.image_univ]
-    exact ((Embedding.isoInduceImage (Embedding.sumInr (G := G) (H := H)) _).isAcyclic_iff).1
-      (hH.induce _)
+  · exact (Embedding.sumInl (G := G) (H := H)).isoInduceRange.isAcyclic_iff.1 hG
+  · rw [Set.compl_range_inl]
+    exact (Embedding.sumInr (G := G) (H := H)).isoInduceRange.isAcyclic_iff.1 hH
 
 /-- **Joining two trees by an edge gives a tree.** -/
 theorem IsTree.sum_sup_edge {v : V} {w : W} (hG : G.IsTree) (hH : H.IsTree) :

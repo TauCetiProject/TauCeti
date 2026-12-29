@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ENat.Lattice
+public import TauCeti.Combinatorics.SimpleGraph.Chordal.Simplicial
 public import TauCeti.Combinatorics.SimpleGraph.TreeDecomposition.Basic
+import Mathlib.Data.Set.Subset
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Treewidth
@@ -33,6 +36,7 @@ finite and so is the tree, so an infinite graph has no such decomposition and it
 * `SimpleGraph.HasTreewidthLE.glue`: gluing two graphs along a clique preserves the bound.
 * `SimpleGraph.HasTreewidthLE.of_induce_compl_singleton`: so does adding a vertex adjacent to a
   clique of at most `k` vertices.
+* `SimpleGraph.treewidth_eq_top_iff`: the treewidth is `⊤` exactly for infinite graphs.
 * `SimpleGraph.treewidth_top`: the treewidth of a complete graph.
 * `SimpleGraph.treewidth_eq_zero_iff`: the finite graphs of treewidth `0` are the edgeless ones.
 * `SimpleGraph.IsAcyclic.treewidth_le_one`: finite forests have treewidth at most `1`.
@@ -132,7 +136,7 @@ theorem hasTreewidthLE_of_card_le [Finite V] (G : SimpleGraph V) (h : Nat.card V
 /-- **Adding a vertex adjacent to a clique of at most `k` vertices preserves treewidth at most
 `k`.** -/
 theorem HasTreewidthLE.of_induce_compl_singleton {v : V} (h : (G.induce {v}ᶜ).HasTreewidthLE k)
-    (hclique : G.IsClique (G.neighborSet v)) (hcard : (G.neighborSet v).encard ≤ k) :
+    (hv : G.IsSimplicial v) (hcard : (G.neighborSet v).encard ≤ k) :
     G.HasTreewidthLE k := by
   have hfin : (insert v (G.neighborSet v)).Finite :=
     (Set.finite_of_encard_le_coe hcard).insert v
@@ -152,14 +156,14 @@ theorem HasTreewidthLE.of_induce_compl_singleton {v : V} (h : (G.induce {v}ᶜ).
     · subst ha; simp_all
     · subst hb; simp_all [hab.symm]
     · simp [ha, hb]
-  · exact hclique.subset fun w hw ↦ hw.2.resolve_left hw.1
+  · exact (isSimplicial_def.1 hv).subset fun w hw ↦ hw.2.resolve_left hw.1
 
 /-- If every nonempty set `s` of vertices of a finite graph contains a vertex whose neighbours in
 `s` form a clique of at most `k` vertices, the graph has treewidth at most `k`: remove such
 vertices one at a time. -/
-theorem hasTreewidthLE_of_forall_exists_isClique [Finite V]
-    (h : ∀ s : Set V, s.Nonempty → ∃ v ∈ s, G.IsClique (G.neighborSet v ∩ s) ∧
-      (G.neighborSet v ∩ s).encard ≤ k) : G.HasTreewidthLE k := by
+theorem hasTreewidthLE_of_forall_exists_isSimplicial [Finite V]
+    (h : ∀ s : Set V, s.Nonempty → ∃ v : s, (G.induce s).IsSimplicial v ∧
+      ((G.induce s).neighborSet v).encard ≤ k) : G.HasTreewidthLE k := by
   suffices key : ∀ s : Set V, (G.induce s).HasTreewidthLE k from
     (key Set.univ).of_isContained ⟨(induceUnivIso G).symm.toCopy⟩
   intro s
@@ -167,27 +171,25 @@ theorem hasTreewidthLE_of_forall_exists_isClique [Finite V]
   | ind s ih =>
   obtain rfl | hs := s.eq_empty_or_nonempty
   · exact hasTreewidthLE_of_card_le _ (by simp)
-  obtain ⟨v, hv, hclique, hcard⟩ := h s hs
-  refine HasTreewidthLE.of_induce_compl_singleton (v := ⟨v, hv⟩) ?_ ?_ ?_
-  · refine (ih (s \ {v}) (Set.sdiff_singleton_ssubset.2 hv)).of_isContained ⟨⟨⟨fun w ↦
-      ⟨w, w.val.property, fun hw ↦ w.property (Subtype.ext hw)⟩, id⟩, fun a b hab ↦ ?_⟩⟩
-    exact Subtype.ext (Subtype.ext (congrArg (fun w : ↥(s \ {v}) ↦ (w : V)) hab))
-  · rwa [isClique_induce_iff, neighborSet_induce, Subtype.image_preimage_coe, Set.inter_comm]
-  · rwa [← Subtype.val_injective.encard_image, neighborSet_induce, Subtype.image_preimage_coe,
-      Set.inter_comm]
+  obtain ⟨v, hv, hcard⟩ := h s hs
+  refine HasTreewidthLE.of_induce_compl_singleton (v := v) ?_ hv hcard
+  -- Inducing on `s` and then on the complement of `v` is inducing on `s \ {v}`.
+  refine (ih (Subtype.val '' ({v}ᶜ : Set s)) ?_).of_isContained
+    ⟨((Embedding.induce s).isoInduceImage _).toCopy⟩
+  rw [Set.image_val_compl, Set.image_singleton]
+  exact Set.sdiff_singleton_ssubset.2 v.property
 
 /-- **Finite forests have treewidth at most `1`.** -/
 theorem IsAcyclic.hasTreewidthLE_one [Finite V] (hG : G.IsAcyclic) : G.HasTreewidthLE 1 := by
   classical
   have := Fintype.ofFinite V
-  refine hasTreewidthLE_of_forall_exists_isClique fun s hs ↦ ?_
+  refine hasTreewidthLE_of_forall_exists_isSimplicial fun s hs ↦ ?_
   have := hs.to_subtype
   obtain ⟨v, hv⟩ := (hG.induce s).exists_degree_le_one
-  have hcard : (G.neighborSet v ∩ s).encard ≤ 1 := by
-    rw [Set.inter_comm, ← Subtype.image_preimage_coe, ← neighborSet_induce,
-      Subtype.val_injective.encard_image, ← coe_neighborFinset, Set.encard_coe_eq_coe_finsetCard]
+  have hcard : ((G.induce s).neighborSet v).encard ≤ 1 := by
+    rw [← coe_neighborFinset, Set.encard_coe_eq_coe_finsetCard]
     exact_mod_cast hv
-  exact ⟨v, v.property, .of_subsingleton (Set.encard_le_one_iff_subsingleton.1 hcard),
+  exact ⟨v, .of_subsingleton (Set.encard_le_one_iff_subsingleton.1 hcard),
     mod_cast hcard⟩
 
 /-! ### The treewidth as a number -/
@@ -216,6 +218,11 @@ theorem treewidth_ne_top_iff : G.treewidth ≠ ⊤ ↔ Finite V := by
     exact (treewidth_le_iff.1 hk.ge).finite
   · exact ne_top_of_le_ne_top (ENat.natCast_ne_top _)
       (treewidth_le_iff.2 (hasTreewidthLE_of_card_le G (Nat.le_succ _)))
+
+/-- The treewidth is `⊤` exactly for infinite graphs. -/
+@[simp]
+theorem treewidth_eq_top_iff : G.treewidth = ⊤ ↔ Infinite V := by
+  rw [← not_finite_iff_infinite, ← treewidth_ne_top_iff (G := G), not_ne_iff]
 
 /-- Treewidth does not increase in subgraphs. -/
 theorem IsContained.treewidth_le (h : H ⊑ G) : H.treewidth ≤ G.treewidth :=
@@ -261,11 +268,10 @@ theorem treewidth_top : (⊤ : SimpleGraph V).treewidth = ENat.card V - 1 := by
   cases finite_or_infinite V
   · have := Fintype.ofFinite V
     have h := IsClique.card_le_treewidth_add_one (G := (⊤ : SimpleGraph V)) (s := .univ) (.top _)
+    rw [Finset.card_univ] at h
     rw [ENat.card_eq_coe_fintype_card]
     exact tsub_le_iff_right.2 h
-  · have h : (⊤ : SimpleGraph V).treewidth = ⊤ :=
-      not_not.1 (treewidth_ne_top_iff.not.2 (not_finite_iff_infinite.2 ‹_›))
-    simp [h]
+  · simp [treewidth_eq_top_iff.2 ‹_›]
 
 /-- A finite graph has treewidth `0` exactly when it has no edges. -/
 @[simp]
@@ -275,8 +281,8 @@ theorem treewidth_eq_zero_iff [Finite V] : G.treewidth = 0 ↔ G = ⊥ := by
   · rintro rfl
     refine nonpos_iff_eq_zero.1 ?_
     rw [← Nat.cast_zero, treewidth_le_iff]
-    refine hasTreewidthLE_of_forall_exists_isClique fun s ⟨v, hv⟩ ↦ ⟨v, hv, ?_⟩
-    simp [neighborSet]
+    refine hasTreewidthLE_of_forall_exists_isSimplicial fun s ⟨v, hv⟩ ↦ ⟨⟨v, hv⟩, ?_⟩
+    simp [isSimplicial_def, neighborSet]
 
 /-- **Finite forests have treewidth at most `1`.** -/
 theorem IsAcyclic.treewidth_le_one [Finite V] (hG : G.IsAcyclic) : G.treewidth ≤ 1 := by
