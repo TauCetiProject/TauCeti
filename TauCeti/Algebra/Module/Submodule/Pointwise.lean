@@ -94,6 +94,8 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
   translates submodules as `c` does.
 * `Submodule.zpow_smul_le_zpow_smul`: translates of a submodule by powers of such a unit shrink
   as the exponent grows.
+* `Submodule.zpow_smul_mem_of_le`: if `a ^ m • x ∈ N` for such a unit `a`, then `a ^ n • x ∈ N` for
+  `m ≤ n`.
 * `Submodule.mem_zpow_smul_of_zpow_smul_mem`: if such a unit `a` comes from `c : R` and
   `c ^ m • x ∈ N`, then `x ∈ aⁿ N` for `n ≤ -m`.
 * `Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff`: translates `s C` and `t C` by ambient
@@ -307,6 +309,16 @@ theorem zpow_smul_le_zpow_smul {R A M : Type*} [CommSemiring R] [Semiring A] [Al
   refine pointwise_smul_le_pointwise_smul_iff.2 ?_
   rw [units_smul_eq_smul_of_val_eq (c := c ^ k) (by rw [Units.val_pow_eq_pow_val, h, map_pow])]
   exact N.smul_le_self_of_tower _
+
+/-- If `a` is the image in `Aˣ` of `c : R` and `a ^ m • x` lies in a submodule `N`, then so does
+`a ^ n • x` for every `n ≥ m`. -/
+theorem zpow_smul_mem_of_le {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] {a : Aˣ} {c : R}
+    (h : (a : A) = algebraMap R A c) {m n : ℤ} (hmn : m ≤ n) {N : Submodule R M} {x : M}
+    (hx : a ^ m • x ∈ N) : a ^ n • x ∈ N := by
+  have hx' : x ∈ a ^ (-m) • N := mem_pointwise_smul_iff_inv_smul_mem.2 (by rwa [zpow_neg, inv_inv])
+  rw [← inv_inv (a ^ n), ← zpow_neg]
+  exact mem_pointwise_smul_iff_inv_smul_mem.1 (zpow_smul_le_zpow_smul h (Int.neg_le_neg hmn) N hx')
 
 /-- If `a` is the image in `Aˣ` of `c : R` and `c ^ m • x` lies in a submodule `N`, then `x` lies in
 the translate `aⁿ N` for every `n ≤ -m`. -/

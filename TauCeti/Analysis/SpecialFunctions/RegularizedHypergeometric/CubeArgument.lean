@@ -69,7 +69,7 @@ theorem regularizedHGFunCoeff_zero_singleton_mul_cube_div_nine {b c C : ℂ} {k 
   simp only [ne_eq, mul_eq_zero, not_or] at h0
   obtain ⟨⟨⟨⟨hC, -⟩, hk⟩, hb⟩, hc⟩ := h0
   rw [regularizedHGFunCoeff_zero_singleton,
-    inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast b k, hn, mul_inv]
+    inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add b k, hn, mul_inv]
   generalize (Gamma (b + k))⁻¹ = g
   -- The factorization carries `27 ^ k` and the series `9 ^ k`; split `27 = 3 * 9` so that
   -- `field_simp` can match the powers.

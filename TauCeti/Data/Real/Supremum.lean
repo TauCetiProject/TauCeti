@@ -21,6 +21,8 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
   `Real.abs_iSup_sub_iSup_le_of_abs_le` is the same bound for indexed suprema, and
   `Real.abs_iSup_le_of_abs_le` bounds an indexed supremum of a uniformly bounded family.
 * `Real.abs_sInf_image_sub_sInf_image_le_of_abs_le`: the same bound for infima.
+* `Real.iSup_comp_eq_iSup_of_support_subset`: the supremum of a nonnegative family is unchanged by
+  leaving out indices at which the family is `0`.
 * `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
   some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
@@ -82,6 +84,21 @@ theorem abs_iSup_sub_iSup_le_of_abs_le {ι : Sort*} {u v : ι → ℝ} {c : ℝ}
 theorem abs_iSup_le_of_abs_le {ι : Sort*} {u : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ i, |u i| ≤ c) : |⨆ i, u i| ≤ c := by
   simpa using abs_iSup_sub_iSup_le_of_abs_le (v := fun _ ↦ (0 : ℝ)) hc (by simpa using h)
+
+/-- Let `f` be a nonnegative real family that vanishes outside the range of `e`. Then `f ∘ e` and
+`f` have the same supremum. If they are unbounded above, both suprema are `0`. -/
+theorem iSup_comp_eq_iSup_of_support_subset {ι : Type*} {κ : Sort*} {f : ι → ℝ}
+    (hf : ∀ i, 0 ≤ f i) {e : κ → ι} (he : Function.support f ⊆ range e) :
+    ⨆ k, f (e k) = ⨆ i, f i := by
+  have he' {i : ι} (hi : i ∉ range e) : f i = 0 := Function.notMem_support.1 fun h ↦ hi (he h)
+  rcases isEmpty_or_nonempty κ with hκ | ⟨⟨k₀⟩⟩
+  · simp [he']
+  · refine csSup_eq_csSup_of_forall_exists_le
+      (forall_mem_range.2 fun k ↦ ⟨_, mem_range_self (e k), le_rfl⟩) (forall_mem_range.2 fun i ↦ ?_)
+    by_cases hi : i ∈ range e
+    · obtain ⟨k, rfl⟩ := hi
+      exact ⟨_, mem_range_self k, le_rfl⟩
+    · exact ⟨_, mem_range_self k₀, (he' hi).trans_le (hf _)⟩
 
 /-- If `0 ≤ c` and `|F - G| ≤ c` on `U`, the infima of `F` and `G` over `U` differ by at most
 `c`. -/

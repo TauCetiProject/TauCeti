@@ -232,6 +232,14 @@ theorem integral_comp_snd (hπ : IsCoupling π μ ν) {f : Y → E}
   rw [← hπ.measurePreserving_snd.map_eq] at hf ⊢
   exact (integral_map measurable_snd.aemeasurable hf).symm
 
+/-- The difference of two marginal integrals equals the integral of the difference
+of the pulled-back functions against any coupling. -/
+theorem integral_sub_integral_eq (hπ : IsCoupling π μ ν) {f : X → E} {g : Y → E}
+    (hf : Integrable f μ) (hg : Integrable g ν) :
+    ∫ x, f x ∂μ - ∫ y, g y ∂ν = ∫ z, (f z.1 - g z.2) ∂π := by
+  rw [integral_sub (hπ.integrable_comp_fst hf) (hπ.integrable_comp_snd hg),
+    hπ.integral_comp_fst hf.aestronglyMeasurable, hπ.integral_comp_snd hg.aestronglyMeasurable]
+
 /-- A nonnegative a.e.-measurable function of the first coordinate has the same lower integral
 against a coupling as against its first marginal. -/
 theorem lintegral_comp_fst (hπ : IsCoupling π μ ν) {f : X → ℝ≥0∞}
@@ -246,8 +254,9 @@ theorem lintegral_comp_snd (hπ : IsCoupling π μ ν) {f : Y → ℝ≥0∞}
   rw [← hπ.measurePreserving_snd.map_eq] at hf ⊢
   exact (lintegral_map' hf measurable_snd.aemeasurable).symm
 
-/-- **Integrability from upper bounds and a nonnegative split sum.** Let `f` and `g` be bounded
-above almost everywhere by integrable functions of the two marginals. If `f x + g y ≥ 0` for
+/-- **Integrability from upper bounds and a nonnegative split sum.** Let `f` and `g` be almost
+everywhere strongly measurable and bounded above almost everywhere by integrable functions of the
+two marginals. If `f x + g y ≥ 0` for
 `π`-almost every `(x, y)`, then `f` and `g` are both integrable. -/
 theorem integrable_and_integrable_of_ae_add_nonneg (hπ : IsCoupling π μ ν) {f : X → ℝ}
     {g : Y → ℝ} (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g ν) {U : X → ℝ}

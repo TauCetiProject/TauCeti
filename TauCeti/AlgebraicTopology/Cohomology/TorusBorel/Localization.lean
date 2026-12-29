@@ -40,10 +40,10 @@ The map `β` factors through the Borel construction of `V`. The restriction from
 kernel and cokernel killed by such a product of weights
 (`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_mul`), and the Borel map
 of the retraction `(CPⁿ)^ι × A → ETₙ ×_T V` induces isomorphisms in every degree
-(`isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm`), both in the
-namespace `TauCeti.ComplexProjectiveSpace`, hence a bijection of cohomology rings
-(`TopCat.bijective_singularCohomologyAlgHom`) under which the projection of `ETₙ ×_T V` to
-`(CPⁿ)^ι` becomes the first projection of the product.
+(`isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm`), in the
+namespaces `TauCeti.ComplexProjectiveSpace` and `TauCeti.AssociatedBundle` respectively, hence a
+bijection of cohomology rings (`TopCat.bijective_singularCohomologyAlgHom`) under which the
+projection of `ETₙ ×_T V` to `(CPⁿ)^ι` becomes the first projection of the product.
 
 ## References
 
@@ -122,8 +122,8 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq
   -- is formed with the `ℤ`-linear structure `ModuleCat.instLinear` of the category of `ℤ`-modules.
   let : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
   have hbij := TopCat.bijective_singularCohomologyAlgHom (k := ℤ) _
-    (isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm (n := n) ℤ ℤ
-      (𝟙_ (ModuleCat.{0} ℤ)) hA i r hi hr hri H hH)
+    (isIso_singularCohomologyMap_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm
+      (MapFiber (torusModelProj ι n)) ℤ ℤ (𝟙_ (ModuleCat.{0} ℤ)) hA i r hi hr hri H hH)
   -- Under it, the projection of `ETₙ ×_T V` becomes the first projection of the product.
   have hproj : TopCat.ofHom ⟨totalSpaceMap i ∘
         (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hA).symm,
@@ -132,9 +132,8 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq
       TopCat.ofHom (ContinuousMap.fst : C((ι → ComplexProjectiveSpace n) × A, _)) := by
     refine TopCat.ext fun x ↦ ?_
     simp only [CategoryTheory.comp_apply, TopCat.hom_ofHom, ContinuousMap.coe_mk,
-      Function.comp_apply, totalSpaceMap_proj, ContinuousMap.fst_apply]
-    exact (fst_prodHomeomorphOfTrivial hA _).symm.trans
-      (congrArg Prod.fst ((prodHomeomorphOfTrivial _ hA).apply_symm_apply x))
+      Function.comp_apply, totalSpaceMap_proj, proj_prodHomeomorphOfTrivial_symm,
+      ContinuousMap.fst_apply]
   refine ⟨fun y hy ↦ hker y (hbij.1 ?_), fun z ↦ ?_⟩
   · rwa [map_zero, ← AlgHom.comp_apply, ← TopCat.singularCohomologyAlgHom_comp]
   · obtain ⟨w, rfl⟩ := hbij.2 z

@@ -90,6 +90,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row, with
   `Matrix.norm_toLp_row_le_l2_opNorm` its Euclidean-norm form; conversely
   `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
+* `Matrix.norm_apply_mul_apply_le_of_le`: the product of an entry of `A` and an entry of `B` is at
+  most the product of bounds of the operator norms of `A` and `B`.
 * `Matrix.frobenius_norm_mul_le_opNorm_mul` and `Matrix.frobenius_norm_mul_le_mul_opNorm`:
   left and right multiplication scale the Frobenius norm by at most the operator norm
   of the multiplier.
@@ -105,7 +107,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   exactly when `∑ᵢ |(A a)ᵢ|² ≤ C ∑ⱼ |aⱼ|²` for every `a`. So `‖A‖` is the least nonnegative
   constant `c` with `∑ᵢ |(A a)ᵢ|² ≤ c² ∑ⱼ |aⱼ|²` for all `a`.
   `Matrix.mulVec_dotProduct_mulVec_self_le` is the dot-product form of the first for real
-  matrices.
+  matrices, and `Matrix.sum_sum_norm_sq_mul_le` is its form for a matrix product:
+  `‖A X‖_F² ≤ ‖A‖² ‖X‖_F²`, with the Frobenius norms written as square sums.
 * `Matrix.l2_opNorm_blockDiagonal`: a block-diagonal matrix with rectangular blocks has operator
   norm the largest operator norm of its blocks.
 * `Matrix.IsHermitian.l2_opNorm_le_of_forall_abs_re_inner_le`: a uniform absolute bound on the
@@ -552,6 +555,14 @@ theorem sum_norm_sq_le_card_mul_l2_opNorm_sq {m : Type*} [Fintype m]
     _ = ∑ i, ∑ j, ‖A i j‖ ^ 2 := Finset.sum_product _ _ _
     _ ≤ _ := A.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq
 
+/-- The product of an entry of `A` and an entry of `B`, for rectangular matrices of any sizes, is at
+most the product of bounds of their Euclidean operator norms. -/
+theorem norm_apply_mul_apply_le_of_le {m p q : Type*} [Fintype m] [Fintype p] [Fintype q]
+    [DecidableEq q] {A : Matrix m n 𝕜} {B : Matrix p q 𝕜} {a b : ℝ} (hA : ‖A‖ ≤ a) (hB : ‖B‖ ≤ b)
+    (i : m) (j : n) (k : p) (l : q) : ‖A i j * B k l‖ ≤ a * b :=
+  norm_mul_le_of_le ((norm_apply_le_l2_opNorm A i j).trans hA)
+    ((norm_apply_le_l2_opNorm B k l).trans hB)
+
 /-- The squared norm of a row is at most the squared Euclidean operator norm. -/
 theorem sum_norm_sq_le_l2_opNorm_sq {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (i : m) :
     ∑ j, ‖A i j‖ ^ 2 ≤ ‖A‖ ^ 2 := by
@@ -621,6 +632,15 @@ theorem sum_norm_sq_mulVec_le {m : Type*} [Fintype m] (A : Matrix m n 𝕜) (a :
   have h := pow_le_pow_left₀ (norm_nonneg _) (A.l2_opNorm_mulVec (WithLp.toLp 2 a)) 2
   rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h
   simpa using h
+
+/-- Multiplication by `A` on the left increases the sum of the squared entries of a matrix by at
+most the factor `‖A‖²`. -/
+theorem sum_sum_norm_sq_mul_le {m l : Type*} [Fintype m] [Fintype l] (A : Matrix m n 𝕜)
+    (X : Matrix n l 𝕜) :
+    ∑ i, ∑ j, ‖(A * X) i j‖ ^ 2 ≤ ‖A‖ ^ 2 * ∑ i, ∑ j, ‖X i j‖ ^ 2 := by
+  rw [Finset.sum_comm, Finset.sum_comm (f := fun i j ↦ ‖X i j‖ ^ 2), Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ ↦ ?_
+  simpa only [← col_mul_eq_mulVec_col, col_apply] using sum_norm_sq_mulVec_le A (X.col j)
 
 /-- The dot-product form of `Matrix.sum_norm_sq_mulVec_le` for real matrices:
 `(A *ᵥ x) ⬝ᵥ (A *ᵥ x) ≤ ‖A‖² (x ⬝ᵥ x)`. -/
@@ -1001,9 +1021,8 @@ theorem frobenius_norm_mul_le_opNorm_mul (Y : Matrix m n 𝕜) (X : Matrix n p �
     ‖Y * X‖ ≤ ‖(toEuclideanLin Y).toContinuousLinearMap‖ * ‖X‖ := by
   rw [← sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _)),
     mul_pow, norm_toContinuousLinearMap_toEuclideanLin,
-    frobenius_norm_sq_eq_sum_norm_sq X, Finset.sum_comm, Finset.mul_sum,
-    frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]
-  exact Finset.sum_le_sum fun j _ ↦ Y.sum_norm_sq_mulVec_le (fun i ↦ X i j)
+    frobenius_norm_sq_eq_sum_norm_sq, frobenius_norm_sq_eq_sum_norm_sq]
+  exact Y.sum_sum_norm_sq_mul_le X
 
 /-- Right multiplication scales the Frobenius norm by at most the operator norm
 of the right factor. -/

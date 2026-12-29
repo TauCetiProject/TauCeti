@@ -167,6 +167,16 @@ end IsDedekindDomain.HeightOneSpectrum
 
 namespace NumberField.FinitePlace
 
+/-- The norm of a nonzero element of the `v`-adic completion is the norm of `v` raised to the
+logarithm of its valuation. In particular a uniformizer, of valuation `exp (-1)`, has norm
+`N(v)⁻¹`. -/
+theorem norm_adicCompletion_eq_absNorm_zpow {R K : Type*} [CommRing R] [IsDedekindDomain R]
+    [Ring.HasFiniteQuotients R] [Field K] [Algebra R K] [IsFractionRing R K]
+    (v : HeightOneSpectrum R) {x : v.adicCompletion K} (hx : x ≠ 0) :
+    ‖x‖ = (v.asIdeal.absNorm : ℝ) ^ WithZero.log (Valued.v x) := by
+  rw [norm_def, WithZeroMulInt.toNNReal_neg_apply _ ((Valued.v).ne_zero_iff.mpr hx),
+    NNReal.coe_zpow, NNReal.coe_natCast]
+
 variable {K : Type*} [Field K] [NumberField K]
 
 /-- The product of powers of the prime norms over a finite set of finite places is positive. -/
@@ -181,15 +191,6 @@ theorem apply_eq_absNorm_zpow (v : FinitePlace K) {x : K} (hx : x ≠ 0) :
       WithZero.log (v.maximalIdeal.valuation K x) := by
   rw [← norm_embedding_eq, norm_embedding, HeightOneSpectrum.adicAbv_def,
     WithZeroMulInt.toNNReal_neg_apply _ ((v.maximalIdeal.valuation K).ne_zero_iff.mpr hx),
-    NNReal.coe_zpow, NNReal.coe_natCast]
-
-/-- The norm of a nonzero element of the `v`-adic completion is the norm of `v` raised to the
-logarithm of its valuation. In particular a uniformizer, of valuation `exp (-1)`, has norm
-`N(v)⁻¹`. -/
-theorem norm_adicCompletion_eq_absNorm_zpow (v : HeightOneSpectrum (𝓞 K))
-    {x : v.adicCompletion K} (hx : x ≠ 0) :
-    ‖x‖ = (v.asIdeal.absNorm : ℝ) ^ WithZero.log (Valued.v x) := by
-  rw [norm_def, WithZeroMulInt.toNNReal_neg_apply _ ((Valued.v).ne_zero_iff.mpr hx),
     NNReal.coe_zpow, NNReal.coe_natCast]
 
 /-- An element of the `v`-adic completion of norm greater than `1` has norm at least the norm of

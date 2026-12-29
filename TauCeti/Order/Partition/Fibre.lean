@@ -181,6 +181,16 @@ theorem count_fibreSizes (f : α → ι) {j : ℕ} (hj : j ≠ 0) :
   rw [fibreSizes_def, Multiset.count_filter_of_pos (p := (· ≠ 0)) hj, Multiset.count_map]
   simp only [eq_comm, card_def, filter_val]
 
+/-- A multiset of positive integers is the multiset of fibre sizes of `f` exactly when the
+multiplicity in it of each `j ≠ 0` is the number of elements of the target with exactly `j`
+preimages. -/
+theorem fibreSizes_eq_iff {f : α → ι} {μ : Multiset ℕ} (hμ : 0 ∉ μ) :
+    fibreSizes f = μ ↔ ∀ j ≠ 0, #{i | #{a | f a = i} = j} = μ.count j := by
+  refine Multiset.ext.trans (forall_congr' fun j => ?_)
+  obtain rfl | hj := eq_or_ne j 0
+  · simp [Multiset.count_eq_zero_of_notMem, hμ]
+  · simp [count_fibreSizes f hj, hj]
+
 /-- The fibre sizes of a map add up to the size of its source. -/
 @[simp]
 theorem sum_fibreSizes (f : α → ι) : (fibreSizes f).sum = Fintype.card α := by

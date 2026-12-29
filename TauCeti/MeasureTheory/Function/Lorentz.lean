@@ -11,8 +11,10 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.AntitoneWeight
 import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Lorentz gauges and Lorentz function classes
@@ -66,6 +68,8 @@ and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x` of a normed 
   the ratio of its values on each set.
 * `TauCeti.eLorentzNorm_le_of_exponent_le`, `TauCeti.MemLorentz.mono_exponent`: secondary-exponent
   embeddings `L^{p, q₀} ⊆ L^{p, q₁}`.
+* `TauCeti.MemLorentz.aefinStronglyMeasurable`: for `0 < p < ∞` and `q ≠ 0`, a function in
+  `L^{p, q}` is a.e. finitely strongly measurable, on an arbitrary measure space.
 * `MeasureTheory.MemLp.memLorentz_top`, `TauCeti.eLorentzNorm_top_le_eLpNorm`: the embedding
   `Lᵖ ⊆ L^{p, ∞}`, with norm at most `1` (the norm bound at every exponent `p`).
 * `TauCeti.rpow_mul_decreasingRearrangement_le_eLpNorm`,
@@ -198,6 +202,18 @@ theorem eLorentzNorm_measure_zero : eLorentzNorm f p q (0 : Measure α) = 0 := b
 theorem memLorentz_measure_zero : MemLorentz f p q (0 : Measure α) := by simp [MemLorentz]
 
 /-! ### Congruence, monotonicity, and rearrangement invariance -/
+
+/-- The Lorentz gauge of an a.e. strongly measurable function is unchanged by pullback
+along a measure-preserving map, for all primary and secondary exponents. -/
+theorem _root_.MeasureTheory.MeasurePreserving.eLorentzNorm_comp {β F : Type*} [MeasurableSpace β]
+    [TopologicalSpace F] [ContinuousENorm F] {ν : Measure β} {T : α → β} {u : β → F}
+    (hT : MeasurePreserving T μ ν) (hu : AEStronglyMeasurable u ν) :
+    eLorentzNorm (u ∘ T) p q μ = eLorentzNorm u p q ν := by
+  have he : μ.decreasingRearrangement (fun x ↦ ‖u (T x)‖ₑ) =
+      ν.decreasingRearrangement (fun y ↦ ‖u y‖ₑ) :=
+    μ.decreasingRearrangement_comp_measurePreserving hT hu.eNorm
+  simp only [eLorentzNorm_def, hu.comp_quasiMeasurePreserving hT.quasiMeasurePreserving,
+    hu, ↓reduceIte, Function.comp_apply, he]
 
 theorem eLorentzNorm_congr_eNorm_ae {ε' : Type*} [TopologicalSpace ε'] [ENorm ε'] {g : α → ε'}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ)
@@ -622,6 +638,32 @@ theorem MemLorentz.mono_exponent (hp0 : p ≠ 0) (hptop : p ≠ ∞) {q₀ q₁ 
     MemLorentz f p q₁ μ :=
   (eLorentzNorm_le_of_exponent_le hp0 hptop hq₀ hq).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf)
+
+/-- For `0 < p < ∞` and `q ≠ 0`, a function in `L^{p, q}(μ)` is a.e. finitely strongly measurable:
+it is a.e. strongly measurable and lives, up to its values of norm zero, on a σ-finite set. No
+assumption on the measure is needed. The conclusion can fail at `p = 0` and at `q = 0`, where the
+gauge of every a.e. strongly measurable function is zero, and at `p = q = ∞`, where the constants
+have finite gauge. -/
+theorem MemLorentz.aefinStronglyMeasurable {F : Type*} [SeminormedAddCommGroup F] {f : α → F}
+    (hf : MemLorentz f p q μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) (hq : q ≠ 0) :
+    AEFinStronglyMeasurable f μ := by
+  obtain ⟨g, hg, hfg⟩ := hf.aestronglyMeasurable
+  have hweak : MemLorentz g p ∞ μ :=
+    (memLorentz_congr_ae hfg).1 (hf.mono_exponent hp0 hptop hq le_top)
+  have hs : MeasurableSet {x | 0 < ‖g x‖ₑ} := measurableSet_lt measurable_const hg.eNorm
+  have hσ : SigmaFinite (μ.restrict {x | 0 < ‖g x‖ₑ}) :=
+    sigmaFinite_restrict_pos_of_measure_lt_ne_top fun n =>
+      ((measure_gt_le_eLorentzNorm_top_div_rpow hp0 hptop (by simp) (by simp)).trans_lt
+        (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+          (ENNReal.div_ne_top hweak.eLorentzNorm_ne_top (by simp)))).ne
+  -- The norm of `g` is finitely strongly measurable, and `0` tends to `g x` where the norm is zero.
+  have hfin : FinStronglyMeasurable (fun x => ‖g x‖ₑ) μ :=
+    hg.eNorm.stronglyMeasurable.finStronglyMeasurable_of_set_sigmaFinite hs
+      (fun x hx => nonpos_iff_eq_zero.1 (not_lt.1 hx)) hσ
+  refine ⟨g, hfin.of_tendsto_const_zero hg fun x hx => ?_, hfg⟩
+  have h0 : ‖g x‖ₑ = 0 := (tendsto_const_nhds_iff.1 hx).symm
+  rw [tendsto_iff_eNorm_sub_tendsto_zero]
+  simp [h0]
 
 /-- **`Lᵖ` embeds into weak `Lᵖ`.** For `0 < p < ∞` (`p ≠ 0`, `p ≠ ∞`), a function in `Lᵖ(μ)`
 lies in `L^{p, ∞}(μ)`. -/

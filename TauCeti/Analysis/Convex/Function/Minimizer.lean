@@ -34,7 +34,7 @@ Wright's Theorem 6.5 for BFGS.
 The Cauchy and attainment arguments also apply to bounded-below uniformly convex
 functions whose modulus is positive at every positive radius.
 They use the same midpoint estimate as the resolvent proof
-`TauCeti.moreauYosidaResolvent_nonempty_of_convexAlong`. See Ambrosio, Gigli and
+`TauCeti.PenalizedConvexAt.moreauYosidaResolvent_nonempty`. See Ambrosio, Gigli and
 Savaré, *Gradient Flows in Metric Spaces and in the Space of Probability Measures*,
 2nd ed., Section 2.4, Lemma 4.1.1 and Theorem 4.1.2, and J. Nocedal and S. J. Wright,
 *Numerical Optimization*, 2nd ed., Springer, 2006, proof of Theorem 6.5.

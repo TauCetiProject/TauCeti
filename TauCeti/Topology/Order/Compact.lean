@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
@@ -26,6 +27,14 @@ a subset of a compact set that hold for all large indices extend to all indices
 functions continuous on a compact set has a common upper bound
 (`IsCompact.exists_forall_le_of_finite_continuousOn`).
 
+A function continuous on a compact set `K` attains on `K` its maximum over the whole space if every
+point is moved into `K` by a period of the function
+(`IsCompact.exists_forall_ge_of_forall_exists_add_mem_periodic`). This applies to a continuous
+function on `ℂ` periodic under a lattice, with `K` a closed fundamental parallelogram.
+
+A function continuous on a compact set and less than `c` on it is less than some `b < c` there,
+which may be chosen above any given `a < c` (`IsCompact.exists_mem_Ioo_forall_lt`).
+
 A function continuous on an open set containing the product `K × S` of two compact sets and
 strictly above `a` on it stays strictly above some `b > a` on a whole tube `U × S` around it
 (`IsCompact.exists_isOpen_forall_lt_of_forall_lt`): a minimum over the compact product separates
@@ -34,9 +43,18 @@ it from `a`, and the tube lemma `generalized_tube_lemma` widens `K` to an open s
 A compactly supported function on a linear order without maximum vanishes eventually along
 `atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
 
+In a linear order whose closed intervals are compact, such as `ℝ` or `ℤ`, a family tends to
+`atBot`, to a point or to `atTop` along every ultrafilter
+(`Ultrafilter.tendsto_atBot_or_nhds_or_atTop`): if it does not tend to `atBot` or `atTop`, the
+ultrafilter eventually lies in a closed interval, where it converges by compactness.
+
 In a nonempty compact linear order whose closed rays are closed, every set, including the empty
 set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least element of its
 closed set of upper bounds.
+
+A curve on a closed ray `(-∞, T]` or `[T, ∞)` with a limit at the open end traces, together with
+that limit, a compact set (`ContinuousOn.isCompact_insert_image_Iic`,
+`ContinuousOn.isCompact_insert_image_Ici`).
 -/
 
 public section
@@ -137,6 +155,20 @@ theorem IsCompact.exists_forall_le_of_finite_continuousOn {X ι α : Type*} [Top
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun i ↦ hK.image_of_continuousOn (hf i)).bddAbove
   exact ⟨M, fun x hx i ↦ hM (mem_iUnion.2 ⟨i, mem_image_of_mem (f i) hx⟩)⟩
 
+/-- A function continuous on a compact set `K` and less than `c` on it is less than some `b < c`
+there, and `b` may be chosen above any `a < c`. -/
+theorem IsCompact.exists_mem_Ioo_forall_lt {X α : Type*} [TopologicalSpace X] [LinearOrder α]
+    [TopologicalSpace α] [ClosedIciTopology α] [DenselyOrdered α] {K : Set X} (hK : IsCompact K)
+    {f : X → α} (hf : ContinuousOn f K) {a c : α} (hac : a < c) (hlt : ∀ x ∈ K, f x < c) :
+    ∃ b ∈ Ioo a c, ∀ x ∈ K, f x < b := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · obtain ⟨b, hb⟩ := exists_between hac
+    exact ⟨b, hb, by simp⟩
+  obtain ⟨x, hx, hmax⟩ := hK.exists_isMaxOn hne hf
+  obtain ⟨b, hb, hbc⟩ := exists_between (max_lt hac (hlt x hx))
+  exact ⟨b, ⟨(le_max_left _ _).trans_lt hb, hbc⟩, fun y hy ↦
+    (isMaxOn_iff.1 hmax y hy).trans_lt ((le_max_right _ _).trans_lt hb)⟩
+
 /-- **The tube lemma for a strict lower bound.** If `f` is continuous on an open set `D` and
 `a < f` on `K × S ⊆ D`, for compact `K` and `S`, there are an open set `U ⊇ K` and `b > a` such
 that `b < f (x, s)` for every `x ∈ U` and `s ∈ S`. -/
@@ -154,6 +186,19 @@ theorem IsCompact.exists_isOpen_forall_lt_of_forall_lt {Y Z α : Type*} [Topolog
       fun p hp ↦ ⟨hKS hp, hbc.trans_le (hc p hp)⟩
   exact ⟨U, hU, hKU, b, hab, fun x hx s hs ↦ (hUS' (mk_mem_prod hx (hSS' hs))).2⟩
 
+/-- A function continuous on a compact set `K` attains on `K` its maximum over the whole space when
+every point `x` is moved into `K` by a period `c` of the function, `x + c ∈ K`. -/
+theorem IsCompact.exists_forall_ge_of_forall_exists_add_mem_periodic {X β : Type*}
+    [TopologicalSpace X] [Add X] [Nonempty X] [TopologicalSpace β] [LinearOrder β]
+    [ClosedIciTopology β] {K : Set X} (hK : IsCompact K) {f : X → β} (hf : ContinuousOn f K)
+    (hper : ∀ x, ∃ c, x + c ∈ K ∧ Function.Periodic f c) :
+    ∃ y ∈ K, ∀ x, f x ≤ f y := by
+  obtain ⟨c, hc, -⟩ := hper (Classical.arbitrary X)
+  obtain ⟨y, hyK, hy⟩ := hK.exists_isMaxOn ⟨_, hc⟩ hf
+  refine ⟨y, hyK, fun x ↦ ?_⟩
+  obtain ⟨c, hc, hfc⟩ := hper x
+  exact hfc x ▸ hy hc
+
 /-- A compactly supported function on a linear order with no maximum vanishes eventually along
 `atTop`. -/
 theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpace α]
@@ -161,6 +206,58 @@ theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpa
     (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
   (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
     (atTop_le_cocompact.trans cocompact_le_coclosedCompact)
+
+/-- In a linear order whose closed intervals are compact, a family has a limit along every
+ultrafilter in the two-point compactification: it tends to `atBot`, to a point, or to `atTop`. -/
+theorem Ultrafilter.tendsto_atBot_or_nhds_or_atTop {ι α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] (l : Ultrafilter ι) (a : ι → α) :
+    Tendsto a l atBot ∨ (∃ c, Tendsto a l (𝓝 c)) ∨ Tendsto a l atTop := by
+  by_cases ht : Tendsto a l atTop
+  · exact .inr (.inr ht)
+  by_cases hb : Tendsto a l atBot
+  · exact .inl hb
+  -- Otherwise `a` eventually lies in a closed interval, which is compact.
+  obtain ⟨c, hc⟩ := not_forall.1 (mt tendsto_atTop.2 ht)
+  obtain ⟨b, hb⟩ := not_forall.1 (mt tendsto_atBot.2 hb)
+  have hab : Icc b c ∈ l.map a :=
+    ((l.eventually_not.2 hb).and (l.eventually_not.2 hc)).mono fun _ h ↦
+      ⟨(not_le.1 h.1).le, (not_le.1 h.2).le⟩
+  obtain ⟨e, -, he⟩ := isCompact_Icc.ultrafilter_le_nhds' (l.map a) hab
+  exact .inr (.inl ⟨e, by rwa [Ultrafilter.coe_map] at he⟩)
+
+/-- A curve defined on a closed ray `(-∞, T]` of a linear order whose closed intervals are compact,
+and converging as `t → -∞`, traces, together with its limit, a compact set. -/
+theorem ContinuousOn.isCompact_insert_image_Iic {α Y : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+    (hγ : ContinuousOn γ (Iic T)) (hγp : Tendsto γ atBot (𝓝 p)) :
+    IsCompact (insert p (γ '' Iic T)) := by
+  classical
+  have : Nonempty α := ⟨T⟩
+  refine isCompact_of_finite_subcover fun U hUo hsU ↦ ?_
+  -- A member `U i` of the cover contains `p`, hence the points `γ t` for `t ≤ a`.
+  obtain ⟨i, hi⟩ := mem_iUnion.1 (hsU (mem_insert p _))
+  obtain ⟨a, ha⟩ := eventually_atBot.1 (hγp.eventually ((hUo i).mem_nhds hi))
+  -- Finitely many members cover the rest, the image of the compact interval `[a, T]`.
+  have hc : IsCompact (γ '' Icc a T) :=
+    isCompact_Icc.image_of_continuousOn (hγ.mono Icc_subset_Iic_self)
+  obtain ⟨s, hs⟩ := hc.elim_finite_subcover U hUo
+    ((image_mono Icc_subset_Iic_self).trans ((subset_insert _ _).trans hsU))
+  refine ⟨insert i s, ?_⟩
+  rintro _ (rfl | ⟨x, hx, rfl⟩)
+  · exact mem_iUnion₂.2 ⟨i, Finset.mem_insert_self i s, hi⟩
+  rcases le_total x a with hxa | hax
+  · exact mem_iUnion₂.2 ⟨i, Finset.mem_insert_self i s, ha x hxa⟩
+  · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.1 (hs ⟨x, ⟨hax, hx⟩, rfl⟩)
+    exact mem_iUnion₂.2 ⟨j, Finset.mem_insert_of_mem hj, hxj⟩
+
+/-- A curve defined on a closed ray `[T, ∞)` of a linear order whose closed intervals are compact,
+and converging as `t → ∞`, traces, together with its limit, a compact set. -/
+theorem ContinuousOn.isCompact_insert_image_Ici {α Y : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] [TopologicalSpace Y] {γ : α → Y} {T : α} {p : Y}
+    (hγ : ContinuousOn γ (Ici T)) (hγp : Tendsto γ atTop (𝓝 p)) :
+    IsCompact (insert p (γ '' Ici T)) :=
+  -- The ray `Ici T` of `α` is the ray `Iic T` of the order dual `αᵒᵈ`, where `atTop` is `atBot`.
+  hγ.isCompact_insert_image_Iic (α := αᵒᵈ) (T := OrderDual.toDual T) hγp
 
 namespace TauCeti
 

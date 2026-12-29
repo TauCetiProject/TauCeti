@@ -25,6 +25,7 @@ frames adapted to a unit vector field on an oriented three-dimensional bundle.
 
 ## Main results
 
+* `TauCeti.continuous_axisSpinCircle`: the circle of `Spin(3)` over these rotations is continuous.
 * `TauCeti.continuous_axisSpinCLift`: the `Spinᶜ` lift of the rotations about the first axis is
   continuous.
 -/
@@ -36,6 +37,12 @@ noncomputable section
 open CliffordAlgebra
 
 namespace TauCeti
+
+/-- The circle `TauCeti.axisSpinCircle : U(1) → Spin(3)` is continuous. -/
+@[fun_prop]
+theorem continuous_axisSpinCircle : Continuous axisSpinCircle := by
+  rw [axisSpinCircle_eq_spinCircle]
+  exact continuous_spinCircle _ _ _
 
 /-- **The `Spinᶜ` lift of the rotations about the first axis is continuous.** -/
 @[fun_prop]

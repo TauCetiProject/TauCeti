@@ -6,14 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.DyadicPartition
 public import TauCeti.Analysis.Normed.Interpolation.WeightedSequence
-import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
-import TauCeti.Analysis.Normed.Lp.Basic
-import TauCeti.Analysis.Normed.Lp.Reindex
-import TauCeti.Analysis.Normed.Operator.OfTendsto
-import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -44,7 +40,8 @@ The proof follows Bergh–Löfström, Theorems 6.4.3 and 6.4.5(1), by exhibiting
   (`TemperedDistribution.enlargedLittlewoodPaleyBlock`) satisfy `Δ'ⱼ Δⱼ = Δⱼ` and `Δₖ Δ'ⱼ = 0` for
   `|k - j| ≥ 2 L`. For `b ∈ ℓ^q(ℕ, Lᵖ)`, the series `∑ⱼ Δ'ⱼ (2^{-js} bⱼ)` converges in `𝓢'(E, F)`
   because `J^{s-1} Δ'ⱼ (2^{-js} bⱼ)` has `Lᵖ` norm `O(2^{-j} ‖b‖)`, and bounded overlap controls
-  its Besov norm by a constant multiple of `‖b‖` independent of `p` and `q`. On a distribution
+  its Besov norm by a constant multiple of `‖b‖` independent of `p` and `q`. This is the synthesis
+  map `TauCeti.BesovSpace.ofWeightedDyadicBlocks` of the enlarged cutoffs. On a distribution
   `u ∈ B^s_{p,q}` the terms become `Δ'ⱼ Δⱼ u = Δⱼ u`, which sum back to `u`.
 * **Interpolation** (`TauCeti.CompatibleCouple.besovKMethodEquiv`): transferring
   `TauCeti.CompatibleCouple.weightedLpKMethodEquiv` across this couple retraction identifies both
@@ -58,7 +55,7 @@ The proof follows Bergh–Löfström, Theorems 6.4.3 and 6.4.5(1), by exhibiting
   `TauCeti.BesovSpace.hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM`, left inverse to
   `TauCeti.BesovSpace.weightedBlocksₗᵢ` (`TauCeti.BesovSpace.ofWeightedBlocksCLM_weightedBlocks`),
   with operator norm bounded uniformly in `p` and `q`
-  (`TauCeti.BesovSpace.exists_norm_ofWeightedBlocksCLM_le`).
+  (`TauCeti.BesovSpace.exists_norm_ofWeightedDyadicBlocks_le`).
 * `TauCeti.CompatibleCouple.besov`: the compatible couple `(B^{s₀}_{p,q₀}, B^{s₁}_{p,q₁})` inside
   `𝓢'(E, F)`.
 * `TauCeti.CompatibleCouple.besovToWeightedLpSum` and
@@ -104,93 +101,6 @@ private theorem inv_weight_smul_weightedBlocks_apply (u : BesovSpace F φ s p q)
     (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • u.weightedBlocks j = u.block j := by
   rw [u.weightedBlocks_apply, inv_smul_smul₀ (Complex.ofReal_ne_zero.2 (by positivity))]
 
-/-- **Convergence of the Littlewood–Paley synthesis series in `𝓢'(E, F)`.** For every `b` in
-`ℓ^q(ℕ, Lᵖ)`, the terms `J^{s-1} Δ'ⱼ (2^{-js} bⱼ)` decay geometrically as `O(2^{-j} ‖b‖)` in `Lᵖ`,
-so `∑ⱼ Δ'ⱼ (2^{-js} bⱼ)` converges in `𝓢'(E, F)`. -/
-private theorem exists_hasSum_enlargedLittlewoodPaleyBlock (φ : ContDiffBump (0 : E)) (L : ℕ)
-    (s : ℝ) (b : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q) :
-    ∃ U : 𝓢'(E, F), HasSum (fun j ↦ enlargedLittlewoodPaleyBlock F φ L j
-      (((((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j : Lp F p (volume : Measure E)) : 𝓢'(E, F))) U := by
-  obtain ⟨C₂, hC₂0, hJ⟩ :=
-    exists_besselPotential_enlargedLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ L (s - 1)
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  set a : ℕ → Lp F p (volume : Measure E) := fun j ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j
-  choose z hz hzn using fun j ↦ hJ (p := p) j (a j)
-  have ha_norm (j : ℕ) : (2 : ℝ) ^ (s * j) * ‖a j‖ = ‖b j‖ := by
-    rw [norm_smul, norm_inv, Complex.norm_of_nonneg (by positivity),
-      mul_inv_cancel_left₀ (by positivity)]
-  obtain ⟨Z, hZ, -⟩ := exists_hasSum_and_norm_le_of_two_rpow_mul_le (t := fun j ↦ (j : ℝ)) hC₂0
-    (fun _ ↦ le_rfl) (fun j ↦ (ha_norm j).le.trans (lp.norm_apply_le_norm hq0 b j)) hzn
-  set T := besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p
-  refine ⟨T Z, (hZ.map T T.continuous).congr_fun fun j ↦ ?_⟩
-  simp only [T, a, Function.comp_apply, ContinuousLinearMap.comp_apply,
-    Lp.toTemperedDistributionCLM_apply, ← hz j, besselPotential_besselPotential_apply,
-    show s - 1 + (1 - s) = 0 by ring, besselPotential_zero, ContinuousLinearMap.id_apply]
-
-omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-/-- **Convergence and Besov bound for the Littlewood–Paley synthesis series.** For every `b` in
-`ℓ^q(ℕ, Lᵖ)`, the series `∑ⱼ Δ'ⱼ (2^{-js} bⱼ)` with width `φ.littlewoodPaleyOverlap φ` converges in
-`𝓢'(E, F)` to an element of `B^s_{p,q}` whose norm is bounded by `C ‖b‖`, with `C ≥ 0` depending
-only on `φ` and `s` (not on `p` or `q`). -/
-private theorem exists_hasSum_enlargedLittlewoodPaleyBlock_and_norm_le
-    (φ : ContDiffBump (0 : E)) (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-      (b : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q),
-      ∃ v : BesovSpace F φ s p q,
-        HasSum (fun j ↦ enlargedLittlewoodPaleyBlock F φ (φ.littlewoodPaleyOverlap φ) j
-          (((((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j : Lp F p (volume : Measure E)) : 𝓢'(E, F)))
-          v.toDistr ∧
-        ‖v‖ ≤ C * ‖b‖ := by
-  set L := φ.littlewoodPaleyOverlap φ
-  obtain ⟨C₀, hC₀⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
-  obtain ⟨C₁, hC₁0, hC₁⟩ := exists_enlargedLittlewoodPaleyBlock_eq_and_norm_le (F := F) φ L
-  set K : ℝ := max C₀ 0 * C₁
-  set M : ℝ := K * 2 ^ (|s| * (L + L : ℕ))
-  refine ⟨M * (2 * (L + L : ℕ)), by positivity, fun {p q} _ _ b ↦ ?_⟩
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-  set a : ℕ → Lp F p (volume : Measure E) := fun j ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j
-  have ha_norm (j : ℕ) : (2 : ℝ) ^ (s * j) * ‖a j‖ = ‖b j‖ := by
-    rw [norm_smul, norm_inv, Complex.norm_of_nonneg (by positivity),
-      mul_inv_cancel_left₀ (by positivity)]
-  obtain ⟨U, hHasSum⟩ := exists_hasSum_enlargedLittlewoodPaleyBlock φ L s b
-  -- Each block `Δₖ U` is a finite window sum of `Lᵖ` pieces `Δₖ Δ'ⱼ (a j)` over `[k - 2L, k + 2L)`.
-  choose h hh hhn using fun j ↦ hC₁ (p := p) j (a j)
-  choose w hw hwn using fun k j ↦ hC₀ (p := p) k (h j)
-  have hwkj (k j : ℕ) : ‖w k j‖ ≤ K * ‖a j‖ := by
-    calc ‖w k j‖ ≤ max C₀ 0 * ‖h j‖ :=
-          (hwn k j).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
-      _ ≤ max C₀ 0 * (C₁ * ‖a j‖) := by gcongr; exact hhn j
-      _ = K * ‖a j‖ := by ring
-  set g : ℕ → Lp F p (volume : Measure E) :=
-    fun k ↦ ∑ j ∈ Finset.Ico (k - (L + L)) (k + (L + L)), w k j
-  have hgU (k : ℕ) : littlewoodPaleyBlock F φ k U = g k := by
-    rw [littlewoodPaleyBlock_eq_sum_Ico_of_hasSum φ hHasSum (L := L + L)
-      (fun j k' hjk ↦ littlewoodPaleyBlock_enlargedLittlewoodPaleyBlock_eq_zero (F := F) φ
-        (fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ) hjk (a j)) k,
-      Lp.toTemperedDistribution_sum]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [hh j, hw k j]
-  have hg_bound (k : ℕ) :
-      (2 : ℝ) ^ (s * k) * ‖g k‖ ≤ M * ∑ j ∈ Finset.Ico (k - (L + L)) (k + (L + L)), ‖b j‖ := by
-    have hwin := TauCeti.two_rpow_mul_norm_sum_Ico_le s (hwkj k) k (L + L)
-    rw [max_eq_left (by positivity : 0 ≤ K)] at hwin
-    exact hwin.trans_eq (by simp_rw [ha_norm]; rfl)
-  -- Bound the `ℓ^q` norm of the window majorant by `M * 4 L * ‖b‖`.
-  set bnorm : lp (fun _ : ℕ ↦ ℝ) q := ⟨fun j ↦ ‖b j‖, (lp.memℓp b).norm⟩
-  set wsum : lp (fun _ : ℕ ↦ ℝ) q :=
-    ⟨fun k ↦ ∑ j ∈ Finset.Ico (k - (L + L)) (k + (L + L)), bnorm j,
-      (lp.memℓp bnorm).sum_Ico_sub_add (L + L)⟩
-  obtain ⟨v, hvU, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq g (M • wsum)
-    hgU fun k ↦ hg_bound k
-  refine ⟨v, hvU ▸ hHasSum, hvn.trans ?_⟩
-  have hM0 : 0 ≤ M := by positivity
-  have hbnorm : ‖bnorm‖ ≤ ‖b‖ := lp.norm_mono hq0 fun j ↦
-    (Real.norm_of_nonneg (norm_nonneg (b j))).le
-  have hwsum : ‖wsum‖ ≤ 2 * (L + L : ℕ) * ‖bnorm‖ :=
-    lp.norm_le_of_forall_eq_sum_Ico_sub_add (L + L) fun _ ↦ rfl
-  calc ‖M • wsum‖ = M * ‖wsum‖ := by rw [norm_smul, Real.norm_of_nonneg hM0]
-    _ ≤ M * (2 * (L + L : ℕ) * ‖b‖) := by gcongr; exact hwsum.trans (by gcongr)
-    _ = M * (2 * (L + L : ℕ)) * ‖b‖ := by ring
-
 variable (F φ s p q) in
 /-- **The Littlewood–Paley synthesis retraction** (Bergh–Löfström, Theorem 6.4.3). Sends a sequence
 `b ∈ ℓ^q(ℕ, Lᵖ)` to the sum `∑ⱼ Δ'ⱼ (2^{-js} bⱼ)` in `B^s_{p,q}`, where
@@ -198,22 +108,20 @@ variable (F φ s p q) in
 enlarged Littlewood–Paley multiplier of width `φ.littlewoodPaleyOverlap φ`
 (`hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM`). It is a continuous left inverse to
 `weightedBlocksₗᵢ` (`ofWeightedBlocksCLM_weightedBlocks`), with operator norm bounded uniformly in
-`p` and `q` (`exists_norm_ofWeightedBlocksCLM_le`). -/
+`p` and `q` (`TauCeti.BesovSpace.exists_norm_ofWeightedDyadicBlocks_le`). -/
 def ofWeightedBlocksCLM :
     lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →L[ℂ] BesovSpace F φ s p q :=
-  .ofTendstoOfInjective (toDistrCLM F φ s p q) toDistrCLM_injective (l := atTop)
-    (fun t ↦ ∑ j ∈ t, (enlargedLittlewoodPaleyBlock F φ (φ.littlewoodPaleyOverlap φ) j ∘L
-      Lp.toTemperedDistributionCLM F volume p ∘L
-      ((((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ •
-        lp.evalCLM ℂ (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q j) :
-        lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →ₗ[ℂ] 𝓢'(E, F)))
-    fun b ↦ ((exists_hasSum_enlargedLittlewoodPaleyBlock_and_norm_le (F := F) φ s).choose_spec.2
-      b).imp fun _ hv ↦ ⟨by
-        -- An unconditional sum is the `atTop` limit of the partial sums over finsets.
-        have h := hv.1
-        rw [HasSum, SummationFilter.unconditional_filter] at h
-        rw [toDistrCLM_apply]
-        exact h.congr fun t ↦ by simp, hv.2⟩
+  ofWeightedDyadicBlocks F φ s p q
+    (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ))
+
+/-- The Littlewood–Paley synthesis retraction is the synthesis map `ofWeightedDyadicBlocks` of the
+dyadic family of enlarged Littlewood–Paley cutoffs of width `φ.littlewoodPaleyOverlap φ`. -/
+@[simp]
+theorem ofWeightedDyadicBlocks_enlargedLittlewoodPaley :
+    ofWeightedDyadicBlocks F φ s p q
+        (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ)) =
+      ofWeightedBlocksCLM F φ s p q :=
+  (rfl)
 
 /-- **Series characterization of `ofWeightedBlocksCLM`.** For every `b ∈ ℓ^q(ℕ, Lᵖ)`, the tempered
 distribution of `ofWeightedBlocksCLM F φ s p q b` is the sum in `𝓢'(E, F)` of the enlarged
@@ -225,65 +133,23 @@ theorem hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM
     HasSum (fun j ↦ enlargedLittlewoodPaleyBlock F φ (φ.littlewoodPaleyOverlap φ) j
       (((((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j : Lp F p (volume : Measure E)) : 𝓢'(E, F)))
       (ofWeightedBlocksCLM F φ s p q b).toDistr := by
-  -- An unconditional sum is the `atTop` limit of the partial sums over finsets.
-  rw [← toDistrCLM_apply, HasSum, SummationFilter.unconditional_filter]
-  exact (ContinuousLinearMap.tendsto_ofTendstoOfInjective _ _ _ _ b).congr fun t ↦ by simp
-
-/-- The Littlewood–Paley blocks of `u` sum to the synthesis of its weighted blocks. -/
-private theorem hasSum_littlewoodPaleyBlock_ofWeightedBlocksCLM_weightedBlocks
-    (u : BesovSpace F φ s p q) :
-    HasSum (fun j ↦ littlewoodPaleyBlock F φ j u.toDistr)
-      (ofWeightedBlocksCLM F φ s p q u.weightedBlocks).toDistr := by
-  refine (hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM u.weightedBlocks).congr_fun
-    fun j ↦ ?_
-  rw [inv_weight_smul_weightedBlocks_apply, u.coe_block,
-    enlargedLittlewoodPaleyBlock_littlewoodPaleyBlock (F := F) φ
-      (fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ)]
+  simpa only [ofWeightedBlocksCLM, enlargedLittlewoodPaleyBlock_apply] using
+    hasSum_ofWeightedDyadicBlocks _ b
 
 /-- `ofWeightedBlocksCLM` reconstructs every element of `B^s_{p,q}` from its weighted blocks. -/
 @[simp]
 theorem ofWeightedBlocksCLM_weightedBlocks (u : BesovSpace F φ s p q) :
-    ofWeightedBlocksCLM F φ s p q u.weightedBlocks = u :=
-  ext <| tendsto_nhds_unique
-    (hasSum_littlewoodPaleyBlock_ofWeightedBlocksCLM_weightedBlocks u).tendsto_sum_nat
-    (tendsto_sum_littlewoodPaleyBlock φ u.toDistr)
-
-/-- **Unconditional reconstruction.** The tempered distribution of an element of `B^s_{p,q}` is the
-unconditional sum in `𝓢'(E, F)` of its Littlewood–Paley blocks. -/
-theorem hasSum_littlewoodPaleyBlock_toDistr (u : BesovSpace F φ s p q) :
-    HasSum (fun j ↦ littlewoodPaleyBlock F φ j u.toDistr) u.toDistr := by
-  simpa only [ofWeightedBlocksCLM_weightedBlocks] using
-    hasSum_littlewoodPaleyBlock_ofWeightedBlocksCLM_weightedBlocks u
+    ofWeightedBlocksCLM F φ s p q u.weightedBlocks = u := by
+  rw [← ofWeightedDyadicBlocks_enlargedLittlewoodPaley,
+    ← weightedDyadicBlocks_inhomogeneousLittlewoodPaley]
+  exact ofWeightedDyadicBlocks_weightedDyadicBlocks _
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+    (φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley
+      fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ) u
 
 theorem leftInverse_ofWeightedBlocksCLM :
     Function.LeftInverse (ofWeightedBlocksCLM F φ s p q) (weightedBlocksₗᵢ F φ s p q) :=
   fun u ↦ by rw [weightedBlocksₗᵢ_apply, ofWeightedBlocksCLM_weightedBlocks]
-
-omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-/-- **Uniformity of the synthesis bound.** The operator norm of `ofWeightedBlocksCLM` is bounded by
-a constant depending only on `φ` and `s`, independent of the exponents `p` and `q`. -/
-theorem exists_norm_ofWeightedBlocksCLM_le (φ : ContDiffBump (0 : E)) (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-      (b : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q),
-      ‖ofWeightedBlocksCLM F φ s p q b‖ ≤ C * ‖b‖ :=
-  ⟨(exists_hasSum_enlargedLittlewoodPaleyBlock_and_norm_le (F := F) φ s).choose,
-    (exists_hasSum_enlargedLittlewoodPaleyBlock_and_norm_le (F := F) φ s).choose_spec.1,
-    fun _ ↦ ContinuousLinearMap.norm_ofTendstoOfInjective_apply_le _ _ _ _ _⟩
-
-omit [Fact (1 ≤ q)] in
-/-- Two sequences with the same unweighted `Lᵖ` coordinates `(2^{-jsᵢ} bⱼ)ⱼ` synthesize to the
-same tempered distribution, regardless of the smoothness orders `s₀, s₁` and fine indices `q₀, q₁`.
-This is the compatibility by which `ofWeightedBlocksCLM` glues across a couple. -/
-theorem toDistr_ofWeightedBlocksCLM_eq_of_forall {s₀ s₁ : ℝ} {q₀ q₁ : ℝ≥0∞}
-    [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
-    {b₀ : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q₀}
-    {b₁ : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q₁}
-    (h : ∀ j : ℕ, (((2 : ℝ) ^ (s₀ * j) : ℝ) : ℂ)⁻¹ • b₀ j =
-      (((2 : ℝ) ^ (s₁ * j) : ℝ) : ℂ)⁻¹ • b₁ j) :
-    (ofWeightedBlocksCLM F φ s₀ p q₀ b₀).toDistr =
-      (ofWeightedBlocksCLM F φ s₁ p q₁ b₁).toDistr :=
-  (hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM b₀).unique <|
-    (hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM b₁).congr_fun fun j ↦ by rw [← h j]
 
 end Retraction
 
@@ -365,7 +231,7 @@ private theorem weightedLpToBesovSum_compat (φ : ContDiffBump (0 : E))
   refine (besov F φ s₀ s₁ p q₀ q₁).sumSpace_ext ?_
   simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, besov_embed₀, besov_embed₁,
     BesovSpace.toDistrCLM_apply]
-  exact BesovSpace.toDistr_ofWeightedBlocksCLM_eq_of_forall fun j ↦ by
+  exact BesovSpace.toDistr_ofWeightedDyadicBlocks_eq_of_forall _ fun j ↦ by
     have hj := congr_fun hy j
     rw [weightedLp_embed₀_apply, weightedLp_embed₁_apply] at hj
     exact hj

@@ -47,6 +47,8 @@ from a function `q` that continues along a ray (the level-one Laplace transform 
 * `TauCeti.rayLaplace_zero`, `TauCeti.rayLaplace_const_smul`, `TauCeti.rayLaplace_neg`,
   `TauCeti.rayLaplace_add`, `TauCeti.rayLaplace_sub`: `rayLaplace` is linear in `q` (additivity
   where the integrals along the ray converge).
+* `TauCeti.rayLaplace_neg_im`: along the ray on which `z t` is positive, `rayLaplace` is
+  `z⁻¹ ∫₀^∞ e^{-t} q (t / z) dt`.
 * `TauCeti.differentiableOn_rayLaplace`: `rayLaplace q θ` is holomorphic on
   `rayLaplaceDomain σ θ` as soon as the integrals along the ray converge absolutely on the
   half-plane `σ < Re z`.
@@ -116,6 +118,35 @@ theorem rayLaplace_def (q : ℂ → E) (θ : ℝ) (ζ : ℂ) :
 theorem rayLaplace_zero_angle (q : ℂ → E) (ζ : ℂ) :
     rayLaplace q 0 ζ = ∫ t in Ioi (0 : ℝ), cexp (-(cexp ζ * t)) • q t := by
   simp [rayLaplace_def]
+
+/-- **The Laplace integral along the ray on which the exponent is real.** For `z = exp ζ` and the
+direction `-Im ζ`, along which `z t` is positive, the substitution `t ↦ t / z` gives
+`∫₀^{∞ e^{-i Im ζ}} e^{-z t} q (t) dt = z⁻¹ ∫₀^∞ e^{-t} q (t / z) dt`. -/
+theorem rayLaplace_neg_im (q : ℂ → E) (ζ : ℂ) :
+    rayLaplace q (-ζ.im) ζ =
+      cexp (-ζ) • ∫ t in Ioi (0 : ℝ), (Real.exp (-t) : ℂ) • q (cexp (-ζ) * t) := by
+  have hre : ζ + (-ζ.im : ℝ) * I = ζ.re := by
+    apply Complex.ext <;> simp
+  have hR : 0 < Real.exp ζ.re := Real.exp_pos _
+  have hexp : cexp (-ζ) = ((Real.exp ζ.re : ℝ) : ℂ)⁻¹ * cexp ((-ζ.im : ℝ) * I) := by
+    rw [ofReal_exp, ← Complex.exp_neg, ← Complex.exp_add, ← hre]
+    congr 1
+    ring
+  have hsub := integral_comp_mul_left_Ioi
+    (fun t : ℝ => (Real.exp (-t) : ℂ) • q (cexp (-ζ) * t)) 0 hR
+  rw [mul_zero] at hsub
+  have hint : (∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + (-ζ.im : ℝ) * I) * r)) •
+      q (r * cexp ((-ζ.im : ℝ) * I))) =
+      ∫ r in Ioi (0 : ℝ), (Real.exp (-(Real.exp ζ.re * r)) : ℂ) •
+        q (cexp (-ζ) * ((Real.exp ζ.re * r : ℝ) : ℂ)) := by
+    refine integral_congr_ae (Eventually.of_forall fun r => ?_)
+    have harg : cexp (-ζ) * ((Real.exp ζ.re * r : ℝ) : ℂ) = r * cexp ((-ζ.im : ℝ) * I) := by
+      rw [hexp, ofReal_mul]
+      field_simp [ofReal_ne_zero.2 hR.ne']
+    simp only [harg, hre]
+    push_cast
+    rfl
+  rw [rayLaplace_def, hint, hsub, ← Complex.coe_smul, smul_smul, ofReal_inv, mul_comm, ← hexp]
 
 /-- The Laplace integral of the zero function along any ray is `0`. -/
 @[simp]
@@ -627,9 +658,7 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
     (hζ : |ζ.im + θ| < π / 2) :
     rayLaplace (fun t => t ^ (α - 1)) θ ζ = Gamma α * cexp (-(α * ζ)) := by
   have him := abs_lt.1 hζ
-  have hre : 0 < (cexp (ζ + θ * I)).re := by
-    rw [exp_re]
-    refine mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo ⟨?_, ?_⟩) <;> simp <;> linarith
+  have hre := re_exp_pos_of_abs_im_lt (x := ζ + θ * I) (by simpa using hζ)
   have hint :
       ∫ r in Ioi (0 : ℝ), cexp (-(cexp (ζ + θ * I) * r)) • ((r : ℂ) * cexp (θ * I)) ^ (α - 1) =
         cexp (θ * I * (α - 1)) * (Gamma α * cexp (ζ + θ * I) ^ (-α)) := by

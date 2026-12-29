@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.AlgebraicComposition
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.GroupValued
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Pure
+public import TauCeti.RepresentationTheory.WeilDeligne.Subquotient
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.LinearlyReductive
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
@@ -53,11 +54,16 @@ the character `diag(t, t⁻¹) ↦ t` of `B` has weight `-1`.
 
 ## Main results
 
+* `TauCeti.GroupWeilDeligneParameter.IsPure.one_lt`: a pure parameter with a geometric Frobenius
+  lift has `q > 1`.
 * `TauCeti.GroupWeilDeligneParameter.isPure_algebraicComp_conj_iff`,
   `TauCeti.GroupWeilDeligneParameter.isPure_conj_iff`: invariance under conjugation.
 * `TauCeti.GroupWeilDeligneParameter.IsPure.map`: morphisms of affine groups preserve purity.
 * `TauCeti.GroupWeilDeligneParameter.isPure_iff_of_isFaithful`: for a linearly reductive group
   and `q ≥ 2`, purity is tested on one faithful representation.
+* `TauCeti.GroupWeilDeligneParameter.isPure_of_isPure_gradedPiece`: purity from a stable filtration
+  of a faithful representation with pure graded pieces, on which a point of the group that is itself
+  pure of weight `0` has the same weights.
 * `TauCeti.GroupWeilDeligneParameter.isPure_map_iff_of_surjective`: a closed immersion of a
   linearly reductive group into an affine group reflects purity.
 * `TauCeti.GroupWeilDeligneParameter.isPure_ofLinear_iff`: for `q ≥ 2`, purity of a parameter with
@@ -67,8 +73,8 @@ the character `diag(t, t⁻¹) ↦ t` of `B` has weight `-1`.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.6.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.6.
 * W. T. Gan, M. Harris, W. Sawin, *Local parameters of supercuspidal representations*, §3.1.
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.6.
 -/
@@ -122,6 +128,13 @@ theorem IsPure.isPure_algebraicComp (h : D.IsPure) (M : Type*) [AddCommGroup M] 
   let _ : Comodule E H (Fin (Module.finrank E M) → E) := Transport e
   exact (isPure_algebraicComp_iff_of_bijective (transportToHom e)
     (by simpa only [funext (transportToHom_apply e)] using e.bijective)).2 (h _)
+
+/-- A pure parameter with values in an affine group and with a geometric Frobenius lift can only
+exist for `q > 1`. -/
+theorem IsPure.one_lt (h : D.IsPure) {Φ : W} (hΦ : deg Φ = Multiplicative.ofAdd (-1)) : 1 < q :=
+  -- The trivial representation is nonzero, so `WeilDeligneParameter.IsPure.one_lt` applies to it.
+  let _ : Comodule E H E := Comodule.trivial (R := E) (C := H) (M := E)
+  (h E).one_lt hΦ
 
 /-- The composites of a parameter and of its conjugate with an algebraic representation are pure of
 the same weights. -/
@@ -302,6 +315,29 @@ theorem isPure_iff_of_isFaithful (hH : Coalgebra.IsLinearlyReductive.{u, u, u} E
   exact (isPure_algebraicComp_iff_of_bijective g hg).1
     (isPure_algebraicComp_of_matrixCoefficientSubalgebra_eq_top hH hq (hfX.trans htop)
       ((isPure_algebraicComp_iff_of_bijective f hf).2 hprod) Y)
+
+/-- **Purity from pure graded pieces.** Let `q ≥ 2`, let `G` be linearly reductive, let `V` be a
+faithful finite-dimensional representation of `G`, and let `F` be a finite increasing filtration of
+`V` by subspaces stable under the parameter `D`, whose graded pieces of degree `a` are pure of
+weight `w + a`. If some point `γ` of `G` is pure of weight `w + a` on `F a ⧸ F (a - 1)` for all `a`,
+for example a Frobenius element at another place, and is also pure of weight `0` on `V`, then `D` is
+pure. -/
+theorem isPure_of_isPure_gradedPiece {V : Type u} [AddCommGroup V] [Module E V] [Comodule E H V]
+    [FiniteDimensional E V] {q' : ℝ} {w a₀ b₀ : ℤ} {F : ℤ → Submodule E V}
+    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} E H) (hq : 1 < q)
+    (hV : Comodule.IsFaithful (k := E) (H := H) (V := V)) (hF : Monotone F) (ha₀ : F a₀ = ⊥)
+    (hb₀ : F b₀ = ⊤) {γ : WithConv (H →ₐ[E] E)}
+    (hγ : IsGradedPure q' w F (Comodule.basePointsRepresentation (R := E) (H := H) V γ))
+    (hγ₀ : TauCeti.IsPure q' 0 (Comodule.basePointsRepresentation (R := E) (H := H) V γ))
+    (hr : ∀ g a, F a ≤ (F a).comap ((D.algebraicComp V).r g))
+    (hN : ∀ a, F a ≤ (F a).comap (D.algebraicComp V).N)
+    (hD : ∀ a, ((D.algebraicComp V).gradedPiece F hr hN a).IsPure (w + a)) : D.IsPure := by
+  -- The filtration jumps from `0` to `V` at the step `-w`.
+  obtain ⟨hbot, htop⟩ :=
+    hγ.eq_bot_and_eq_top_of_isPure hF ha₀ hb₀ (c := -w) (by rwa [add_neg_cancel])
+  rw [isPure_iff_of_isFaithful hH hq hV, ← add_neg_cancel w]
+  exact ((D.algebraicComp V).gradedPieceIsoOfEqBotOfEqTop hr hN (hbot _ (by omega))
+    (htop _ le_rfl)).isPure_iff.mpr (hD (-w))
 
 /-- **For `GLₙ` purity is purity of weight `0`** of the linear parameter, for `q ≥ 2`. -/
 theorem isPure_ofLinear_iff (hq : 1 < q) {V : Type*} [AddCommGroup V] [Module E V]
