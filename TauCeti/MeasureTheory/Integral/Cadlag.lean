@@ -26,11 +26,14 @@ is the increment of the measure of the window
 makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
 
 Integrals over the windows `(s, s + t] × B` are integrals over `(0, t] × B` against the measure
-moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`).
+moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`), and similarly for the
+masses of these windows (`MeasureTheory.Measure.map_prodMap_sub_Ioc_prod`).
 
 If `μ` has no mass at time `0`, the windows `[0, t] × B` and `(0, t] × B` have the same measure,
 also after removing a null set of marks from `B`
-(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`).
+(`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`). If `μ` is finite on the windows
+`[0, t] × B` with `ν B < ∞`, for a σ-finite measure `ν` on `E`, then `μ` is σ-finite
+(`MeasureTheory.sigmaFinite_of_measure_Iic_prod_lt_top`).
 -/
 
 public section
@@ -123,6 +126,30 @@ theorem setIntegral_Ioc_prod_map_sub (hB : MeasurableSet B) (s t : ℝ≥0)
   rw [setIntegral_map (measurableSet_Ioc.prod hB) hg hσ.aemeasurable, hpre]
   simp only [Prod.map_apply', id_eq]
 
+/-- The measure `μ` moved to the left by `s` in time gives the window `(0, t] × B` the mass which
+`μ` gives to `(s, s + t] × B`, also if `B` is not measurable. -/
+theorem Measure.map_prodMap_sub_Ioc_prod (μ : Measure (ℝ≥0 × E)) (s t : ℝ≥0) (B : Set E) :
+    μ.map (Prod.map (· - s) id) (Ioc 0 t ×ˢ B) = μ (Ioc s (s + t) ×ˢ B) := by
+  have hσ : Measurable (Prod.map (· - s) id : ℝ≥0 × E → ℝ≥0 × E) :=
+    (by fun_prop : Measurable fun u : ℝ≥0 ↦ u - s).prodMap measurable_id
+  refine le_antisymm ?_ ((measure_mono ?_).trans (Measure.le_map_apply hσ.aemeasurable _))
+  · -- Move a measurable hull `W` of `(s, s + t] × B` to the left, after removing the times `≤ s`.
+    let W := toMeasurable μ (Ioc s (s + t) ×ˢ B)
+    have hM : MeasurableSet (Prod.map (s + ·) id ⁻¹' W ∩ Ioi 0 ×ˢ univ) :=
+      (((measurable_const_add s).prodMap measurable_id)
+        (measurableSet_toMeasurable _ _)).inter (measurableSet_Ioi.prod .univ)
+    calc μ.map (Prod.map (· - s) id) (Ioc 0 t ×ˢ B)
+        ≤ μ.map (Prod.map (· - s) id) (Prod.map (s + ·) id ⁻¹' W ∩ Ioi 0 ×ˢ univ) :=
+          measure_mono fun p ⟨hp, hpB⟩ ↦ ⟨subset_toMeasurable _ _
+            ⟨⟨lt_add_of_pos_right s hp.1, add_le_add_right hp.2 s⟩, hpB⟩, hp.1, mem_univ _⟩
+      _ ≤ μ W := by
+          rw [Measure.map_apply hσ hM]
+          refine measure_mono fun p ⟨hpW, hp, _⟩ ↦ ?_
+          have hs : s + (p.1 - s) = p.1 := add_tsub_cancel_of_le (tsub_pos_iff_lt.1 hp).le
+          simpa only [mem_preimage, Prod.map_apply', id_eq, hs] using hpW
+      _ = μ (Ioc s (s + t) ×ˢ B) := measure_toMeasurable _
+  · exact fun p ⟨hp, hpB⟩ ↦ ⟨⟨tsub_pos_of_lt hp.1, tsub_le_iff_left.2 hp.2⟩, hpB⟩
+
 /-- When `(0, t] × B` has finite measure, the increment of `u ↦ μ ((0, u] × B)` over `(s, t]` is the
 measure of `(s, t] × B`. -/
 theorem measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB : MeasurableSet B) {s t : ℝ≥0}
@@ -141,5 +168,17 @@ theorem measure_Iic_prod_eq_measure_Ioc_prod_sdiff {N : Set E} (h0 : μ ({0} ×�
     with p hp hp'
   simp only [mem_prod, mem_singleton_iff, mem_univ, and_true, true_and] at hp hp'
   simp [hp, hp', pos_iff_ne_zero]
+
+/-- A measure on `ℝ≥0 × E` which is finite on the windows `[0, t] × B` with `B` measurable and
+`ν B < ∞`, for a σ-finite measure `ν`, is σ-finite. It may charge time `0`. -/
+theorem sigmaFinite_of_measure_Iic_prod_lt_top {ν : Measure E} [SigmaFinite ν]
+    (h : ∀ (t : ℝ≥0) (B : Set E), MeasurableSet B → ν B < ∞ → μ (Iic t ×ˢ B) < ∞) :
+    SigmaFinite μ := by
+  refine ⟨⟨⟨fun n : ℕ ↦ Iic (n : ℝ≥0) ×ˢ spanningSets ν n, fun _ ↦ mem_univ _, fun n ↦ ?_, ?_⟩⟩⟩
+  · exact h n _ (measurableSet_spanningSets ν n) (measure_spanningSets_lt_top ν n)
+  · rw [iUnion_prod_of_monotone (fun _ _ h ↦ Iic_subset_Iic.2 (Nat.cast_le.2 h))
+        (monotone_spanningSets ν),
+      iUnion_Iic_of_not_bddAbove_range (not_bddAbove_of_tendsto_atTop tendsto_natCast_atTop_atTop),
+      iUnion_spanningSets, univ_prod_univ]
 
 end MeasureTheory
