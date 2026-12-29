@@ -28,7 +28,7 @@ with `I = (t²)` and `J = I.map f`, the element `t⁵ ∈ I \ I²` maps into `J�
 ## Main definitions
 
 * `reesAlgebra.map f h`: the ring homomorphism `R[It] →+* S[Jt]` applying `f` to coefficients.
-* `reesAlgebra.mapEquiv e h`: the Rees algebra isomorphism induced by a ring isomorphism.
+* `RingEquiv.reesAlgebraMapEquiv e h`: the Rees algebra isomorphism induced by a ring isomorphism.
 * `Ideal.ReesQuotient.map f h`: the induced ring homomorphism of Rees quotients.
 * `Ideal.ReesQuotient.mapEquiv e h`: for a ring isomorphism `e` with `I.map e = J`, the induced
   ring isomorphism of Rees quotients.
@@ -75,31 +75,48 @@ theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (g : reesAlgebra I) :
     (map f h g : S[X]) = (g : R[X]).map f :=
   (rfl)
 
+/-- The Rees algebra map carries constants by the coefficient ring homomorphism. -/
+@[simp]
+theorem map_algebraMap (f : R →+* S) (h : I ≤ J.comap f) (r : R) :
+    map f h (algebraMap R (reesAlgebra I) r) = algebraMap S (reesAlgebra J) (f r) := by
+  apply Subtype.ext
+  simp only [coe_map, Subalgebra.coe_algebraMap, algebraMap_eq, map_C]
+
+end reesAlgebra
+
+namespace RingEquiv
+
 /-- A coefficient ring isomorphism carrying `I` to `J` induces an isomorphism of
 the Rees algebras by applying it to polynomial coefficients. -/
-noncomputable def mapEquiv (e : R ≃+* S) (hIJ : I.map e = J) :
+noncomputable def reesAlgebraMapEquiv (e : R ≃+* S) (hIJ : I.map e = J) :
     reesAlgebra I ≃+* reesAlgebra J :=
-  RingEquiv.ofRingHom (map (e : R →+* S) (hIJ ▸ Ideal.le_comap_map))
-    (map (e.symm : S →+* R) (by rw [← hIJ, Ideal.comap_symm]))
+  RingEquiv.ofRingHom (reesAlgebra.map (e : R →+* S) (hIJ ▸ Ideal.le_comap_map))
+    (reesAlgebra.map (e.symm : S →+* R) (by rw [← hIJ, Ideal.comap_symm]))
     (by ext x n; simp)
     (by ext x n; simp)
 
 /-- The Rees algebra isomorphism induced by a ring isomorphism maps coefficients. -/
 @[simp]
-theorem coe_mapEquiv (e : R ≃+* S) (hIJ : I.map e = J) (g : reesAlgebra I) :
-    (mapEquiv e hIJ g : S[X]) = (g : R[X]).map e :=
+theorem coe_reesAlgebraMapEquiv (e : R ≃+* S) (hIJ : I.map e = J) (g : reesAlgebra I) :
+    (e.reesAlgebraMapEquiv hIJ g : S[X]) = (g : R[X]).map e :=
   (rfl)
 
-/-- The isomorphism of Rees algebras carries constant polynomials by the coefficient
-ring isomorphism. -/
+/-- The inverse Rees algebra isomorphism transports coefficients along the inverse ring
+isomorphism. -/
 @[simp]
-theorem mapEquiv_algebraMap (e : R ≃+* S) (hIJ : I.map e = J) (r : R) :
-    mapEquiv e hIJ (algebraMap R (reesAlgebra I) r) = algebraMap S (reesAlgebra J) (e r) := by
-  apply Subtype.ext
-  simp only [coe_mapEquiv, Subalgebra.coe_algebraMap, algebraMap_eq, map_C]
-  rfl
+theorem reesAlgebraMapEquiv_symm (e : R ≃+* S) (hIJ : I.map e = J) :
+    (e.reesAlgebraMapEquiv hIJ).symm =
+      e.symm.reesAlgebraMapEquiv (hIJ ▸ Ideal.map_of_equiv e) :=
+  (rfl)
 
-end reesAlgebra
+/-- The isomorphism of Rees algebras carries constants by the coefficient ring isomorphism. -/
+@[simp]
+theorem reesAlgebraMapEquiv_algebraMap (e : R ≃+* S) (hIJ : I.map e = J) (r : R) :
+    e.reesAlgebraMapEquiv hIJ (algebraMap R (reesAlgebra I) r) =
+      algebraMap S (reesAlgebra J) (e r) :=
+  reesAlgebra.map_algebraMap (e : R →+* S) (hIJ ▸ Ideal.le_comap_map) r
+
+end RingEquiv
 
 namespace Ideal.ReesQuotient
 
