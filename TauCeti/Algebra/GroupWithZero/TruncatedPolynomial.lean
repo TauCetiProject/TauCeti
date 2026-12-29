@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.GroupWithZero.Hom
 public import Mathlib.Data.Fintype.Card
 public import TauCeti.Algebra.GroupWithZero.Weight
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
 # The pointed monoid of a truncated polynomial algebra
@@ -212,26 +213,20 @@ theorem hom_ext {f g : TruncatedPolynomialMonoid e →*₀ M₀} (h : f X = g X)
   ext a
   rw [← X_pow_exponent a, map_pow, map_pow, h]
 
-/-- If `m ^ e = 0`, truncating an exponent at `e` does not change the power of `m`. -/
-private theorem pow_min_eq_pow {m : M₀} (hm : m ^ e = 0) (n : ℕ) : m ^ min n e = m ^ n := by
-  rcases le_total n e with h | h
-  · rw [min_eq_left h]
-  · rw [min_eq_right h, hm, pow_eq_zero_of_le h hm]
-
 /-- The homomorphism of monoids with zero `Π_e → M₀` sending `x` to an element `m` with
 `m ^ e = 0`. -/
 private def liftHom (m : {m : M₀ // m ^ e = 0}) : TruncatedPolynomialMonoid e →*₀ M₀ where
   toFun a := (m : M₀) ^ a.exponent
   map_zero' := m.property
   map_one' := pow_zero _
-  map_mul' a b := by rw [exponent_mul, pow_min_eq_pow m.property, pow_add]
+  map_mul' a b := by rw [exponent_mul, pow_min_eq_pow_of_pow_eq_zero m.property, pow_add]
 
 private theorem liftHom_apply (m : {m : M₀ // m ^ e = 0}) (a : TruncatedPolynomialMonoid e) :
     liftHom m a = (m : M₀) ^ a.exponent := (rfl)
 
 private theorem liftHom_X_pow (m : {m : M₀ // m ^ e = 0}) (n : ℕ) :
     liftHom m (X ^ n) = (m : M₀) ^ n := by
-  rw [liftHom_apply, exponent_X_pow, pow_min_eq_pow m.property]
+  rw [liftHom_apply, exponent_X_pow, pow_min_eq_pow_of_pow_eq_zero m.property]
 
 /-- **The universal property of `Π_e`.** The homomorphisms of monoids with zero `Π_e → M₀`
 correspond to the elements `m` of `M₀` with `m ^ e = 0`, through their values at the generator. -/
