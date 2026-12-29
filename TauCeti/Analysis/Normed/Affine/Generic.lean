@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsorBases
-public import Mathlib.Analysis.Normed.Module.Connected
 public import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
 public import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 public import TauCeti.LinearAlgebra.AffineSpace.Generic
@@ -14,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.GroupTheory.CosetCover
 public import Mathlib.Topology.Baire.CompleteMetrizable
 public import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # Generic points for affine arrangements
@@ -21,9 +21,6 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 Adapted from `Mei/Geometry/Affine/Generic.lean` at commit `7f1e4c7`. The non-openness example is
 adapted from `Mei/Geometry/Affine/Generic/Examples.lean` at commit
 `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca`; original copyright and author credit are retained.
-
-In a real topological affine space, a proper affine subspace has dense complement, and a nonempty
-affine subspace of codimension at least two has path-connected complement.
 
 The common complement of countably many proper affine subspaces of a
 real normed affine space with finite-dimensional direction is dense and is a Gδ set. For a finite
@@ -51,53 +48,6 @@ public section
 open Set
 
 namespace AffineSubspace
-
-section TopologicalAffineSpace
-
-variable {V P : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
-  [ContinuousSMul ℝ V] [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P]
-
-omit [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] in
-/-- The complement of an affine subspace through `p` is the image under `v ↦ v +ᵥ p` of the
-complement of its direction. -/
-private theorem image_vaddConst_compl_direction {S : AffineSubspace ℝ P} {p : P} (hp : p ∈ S) :
-    Homeomorph.vaddConst p '' (S.direction : Set V)ᶜ = (S : Set P)ᶜ := by
-  ext x
-  rw [Homeomorph.image_eq_preimage_symm, mem_preimage, Homeomorph.vaddConst_symm_apply,
-    mem_compl_iff, mem_compl_iff, SetLike.mem_coe, SetLike.mem_coe,
-    ← S.vadd_mem_iff_mem_direction _ hp, vsub_vadd]
-
-/-- The complement of a proper affine subspace of a real topological affine space is dense. The
-subspace need not be closed. -/
-theorem dense_compl_of_ne_top (S : AffineSubspace ℝ P) (hS : S ≠ ⊤) :
-    Dense (S : Set P)ᶜ := by
-  obtain rfl | ⟨p, hp⟩ := S.eq_bot_or_nonempty
-  · simp
-  have hd : Dense (S.direction : Set V)ᶜ := by
-    rw [← interior_eq_empty_iff_dense_compl, ← not_nonempty_iff_eq_empty]
-    exact fun h ↦ hS <| (direction_eq_top_iff_of_nonempty ⟨p, hp⟩).1 <|
-      S.direction.eq_top_of_nonempty_interior' h
-  rw [← image_vaddConst_compl_direction hp]
-  exact (Homeomorph.vaddConst p).surjective.denseRange.dense_image
-    (Homeomorph.vaddConst p).continuous hd
-
-/-- A proper affine subspace of a real topological affine space has empty interior, even without a
-finite-dimensionality assumption. -/
-theorem interior_eq_empty_of_ne_top (S : AffineSubspace ℝ P) (hS : S ≠ ⊤) :
-    interior (S : Set P) = ∅ :=
-  interior_eq_empty_iff_dense_compl.mpr (S.dense_compl_of_ne_top hS)
-
-/-- The complement of a nonempty affine subspace of codimension at least two of a real topological
-affine space is path-connected. The subspace need not be closed. -/
-theorem isPathConnected_compl_of_one_lt_codim (S : AffineSubspace ℝ P)
-    (hS : (S : Set P).Nonempty) (hcodim : 1 < Module.rank ℝ (V ⧸ S.direction)) :
-    IsPathConnected (S : Set P)ᶜ := by
-  obtain ⟨p, hp⟩ := hS
-  rw [← image_vaddConst_compl_direction hp]
-  exact (_root_.isPathConnected_compl_of_one_lt_codim hcodim).image
-    (Homeomorph.vaddConst p).continuous
-
-end TopologicalAffineSpace
 
 section Topology
 

@@ -200,7 +200,7 @@ theorem nonempty_reducibleModuli_iff :
     Nonempty (ReducibleModuli o hQ b ρ hρ hs hcov η) ↔ η ∈ s.reducibleWall om := by
   rw [← exists_isSolution_and_spinor_eq_zero_iff (o := o) (hQ := hQ) (ρ := ρ) (hρ := hρ) (hs := hs)
     (hcov := hcov) hom, nonempty_quotient_iff, nonempty_subtype]
-  rfl
+  exact exists_congr fun _ ↦ mem_reducibleSolutions
 
 include hom in
 /-- **Two reducible solutions differ by a closed one-form**: for solutions `(A, 0)` and `(A', 0)`
@@ -254,7 +254,8 @@ private theorem differenceClass_eq {c c' : reducibleSolutions o hQ b ρ hρ hs h
   congrArg _ ((existsUnique_closedForm_connection_eq_add hom c c').unique
     (existsUnique_closedForm_connection_eq_add hom c c').choose_spec.1 h)
 
-private theorem differenceClass_add (c c' c'' : reducibleSolutions o hQ b ρ hρ hs hcov η) :
+private theorem differenceClass_add_differenceClass_cancel
+    (c c' c'' : reducibleSolutions o hQ b ρ hρ hs hcov η) :
     differenceClass hom c c' + differenceClass hom c' c'' = differenceClass hom c c'' := by
   obtain ⟨θ, hθ, -⟩ := existsUnique_closedForm_connection_eq_add hom c c'
   obtain ⟨θ', hθ', -⟩ := existsUnique_closedForm_connection_eq_add hom c' c''
@@ -278,8 +279,8 @@ def reducibleModuliDifference (x y : ReducibleModuli o hQ b ρ hρ hs hcov η) :
     obtain ⟨v, hv⟩ := MulAction.orbitRel_apply.1 h₂
     have hu' := (exists_smul_eq_iff hom d₁ c₁).1 ⟨u, hu⟩
     have hv' := (exists_smul_eq_iff hom d₂ c₂).1 ⟨v, hv⟩
-    rw [QuotientAddGroup.eq_iff_sub_mem, ← differenceClass_add hom c₁ d₁ c₂,
-      ← differenceClass_add hom d₁ c₂ d₂]
+    rw [QuotientAddGroup.eq_iff_sub_mem, ← differenceClass_add_differenceClass_cancel hom c₁ d₁ c₂,
+      ← differenceClass_add_differenceClass_cancel hom d₁ c₂ d₂]
     convert sub_mem hu' hv' using 1
     abel
 
@@ -291,13 +292,15 @@ theorem reducibleModuliDifference_mk {c c' : reducibleSolutions o hQ b ρ hρ hs
       (deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) 1 θ : H¹ ⧸ Λ) :=
   congrArg _ (differenceClass_eq hom h)
 
-/-- Differences of classes of reducible solutions add up: `(x - y) + (y - z) = x - z`. -/
-theorem reducibleModuliDifference_add (x y z : ReducibleModuli o hQ b ρ hρ hs hcov η) :
+/-- Consecutive differences of classes of reducible solutions cancel:
+`(x - y) + (y - z) = x - z`. -/
+theorem reducibleModuliDifference_add_reducibleModuliDifference_cancel
+    (x y z : ReducibleModuli o hQ b ρ hρ hs hcov η) :
     reducibleModuliDifference hom x y + reducibleModuliDifference hom y z =
       reducibleModuliDifference hom x z := by
   induction x, y using Quotient.inductionOn₂ with | h c d =>
   induction z using Quotient.inductionOn with | h e =>
-  exact congrArg _ (differenceClass_add hom c d e)
+  exact congrArg _ (differenceClass_add_differenceClass_cancel hom c d e)
 
 /-- For a fixed class `y` of reducible solutions, `x ↦ x - y` is a bijection from the reducible
 solutions modulo gauge onto `H¹(B; ℝ) / 4π H¹(B; ℤ)`. -/
@@ -306,7 +309,7 @@ theorem bijective_reducibleModuliDifference (y : ReducibleModuli o hQ b ρ hρ h
   constructor
   · intro x z h
     have h₀ : reducibleModuliDifference hom z x = 0 := by
-      have h₁ := reducibleModuliDifference_add hom z x y
+      have h₁ := reducibleModuliDifference_add_reducibleModuliDifference_cancel hom z x y
       beta_reduce at h
       rwa [h, add_eq_right] at h₁
     induction x, z using Quotient.inductionOn₂ with | h c d =>
@@ -328,9 +331,10 @@ abbrev reducibleModuliAddTorsor (hη : η ∈ s.reducibleWall om) :
   vsub := reducibleModuliDifference hom
   vadd g y := (Equiv.ofBijective _ (bijective_reducibleModuliDifference hom y)).symm g
   zero_vadd y := (Equiv.symm_apply_eq _).2 <| Eq.symm <| by
-    simpa using reducibleModuliDifference_add hom y y y
+    simpa using reducibleModuliDifference_add_reducibleModuliDifference_cancel hom y y y
   add_vadd g h y := (Equiv.symm_apply_eq _).2 <| Eq.symm <|
-    (reducibleModuliDifference_add hom _ _ y).symm.trans <| congrArg₂ (· + ·)
+    (reducibleModuliDifference_add_reducibleModuliDifference_cancel hom _ _ y).symm.trans <|
+      congrArg₂ (· + ·)
       ((Equiv.ofBijective _ (bijective_reducibleModuliDifference hom _)).apply_symm_apply g)
       ((Equiv.ofBijective _ (bijective_reducibleModuliDifference hom y)).apply_symm_apply h)
   vsub_vadd' x y :=

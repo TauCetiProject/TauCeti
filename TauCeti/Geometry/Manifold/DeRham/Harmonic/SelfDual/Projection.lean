@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Projection
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Signature
-import TauCeti.Analysis.Normed.Affine.Generic
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.PrescribedSelfDualPart
-import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual
+import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Basic
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
+import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
 # The self-dual harmonic projection and the wall of a class
@@ -86,17 +86,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceSelfDualProjection :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
     (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-
-/-- The harmonic projection of a self-dual form is self-dual. -/
-private theorem harmonicProjection_mem_selfDualForms
-    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} (hφ : φ ∈ SmoothForm.selfDualForms o) :
-    (harmonicProjection o (show k + 1 + 1 + k = (k + 1) + (k + 1) by omega) rfl φ :
-      SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) ∈ SmoothForm.selfDualForms o := by
-  obtain ⟨β, hβ, h⟩ := exists_mem_selfDualForms_sub_hodgeLaplacian_mem_harmonicForms o hφ
-  have := coe_harmonicProjection_of_mem o (show k + 1 + 1 + k = (k + 1) + (k + 1) by omega) rfl h
-  rw [map_sub, harmonicProjection_hodgeLaplacian, sub_zero] at this
-  rw [this]
-  exact sub_mem hφ (SmoothForm.hodgeLaplacian_mem_selfDualForms o hβ)
 
 /-- The **self-dual harmonic projection** `H⁺ φ = H (φ⁺)` of a middle-degree form in even degree:
 the harmonic projection of the self-dual part, which is again self-dual. -/
@@ -327,8 +316,7 @@ topology on the smooth forms. -/
 theorem isPathConnected_compl_selfDualWall (hb : 1 < finrank ℝ (selfDualClasses o)) :
     IsPathConnected
       (selfDualWall o c : Set (SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)))ᶜ := by
-  refine AffineSubspace.isPathConnected_compl_of_one_lt_codim _
-    (selfDualWall_nonempty o c) ?_
+  refine AffineSubspace.isPathConnected_compl_of_one_lt_codim _ ?_
   rw [← finrank_quotient_direction_selfDualWall o hk c] at hb
   exact_mod_cast lt_rank_of_lt_finrank hb
 

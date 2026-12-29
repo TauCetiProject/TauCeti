@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDualProjection
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.SelfDual.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.DifferentialOperator
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 
@@ -14,20 +14,16 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 # Reducible Seiberg–Witten configurations and the wall
 
 A configuration `(A, ψ)` of a `Spinᶜ` structure `s` of rank four is *reducible* if `ψ = 0`. This
-file computes the stabilizers of configurations in the gauge group, and determines the perturbations
-`η` for which the Seiberg–Witten equations have a reducible solution.
+file determines the perturbations `η` for which the Seiberg–Witten equations have a reducible
+solution.
 
-* **Stabilizers.** A gauge transformation `u` sends `(A, ψ)` to `(A - 2 u⁻¹ du, u ψ)`. Over a
-  connected base it fixes `A` exactly when it is constant. So the stabilizer of a reducible
-  configuration is the group `U(1)` of constant maps, and the stabilizer of an irreducible one is
-  trivial.
-* **The wall.** Over a closed oriented Riemannian four-manifold `B` the equations with perturbation
-  `η` say for `(A, 0)` that `F_A⁺ = η⁺`. As `A` runs over the connections on the determinant line,
-  the curvature `F_A` runs over all closed forms in one class. So the set of `η` with a reducible
-  solution, the *wall* of `s`, is an affine subspace of the two-forms
-  (`TauCeti.SpinCStructure.reducibleWall`). For every connection `A₀` it is the set where
-  `H⁺ (F_{A₀} - η) = 0`, for the self-dual harmonic projection `H⁺`. Its codimension is `b₂⁺`. No
-  assumption is made on the determinant line, which may have torsion Chern class.
+Over a closed oriented Riemannian four-manifold `B` the equations with perturbation `η` say for
+`(A, 0)` that `F_A⁺ = η⁺`. As `A` runs over the connections on the determinant line, the curvature
+`F_A` runs over all closed forms in one class. So the set of `η` with a reducible solution, the
+*wall* of `s`, is an affine subspace of the two-forms (`TauCeti.SpinCStructure.reducibleWall`). For
+every connection `A₀` it is the set where `H⁺ (F_{A₀} - η) = 0`, for the self-dual harmonic
+projection `H⁺`. Its codimension is `b₂⁺`. No assumption is made on the determinant line, which may
+have torsion Chern class.
 
 As elsewhere in this directory, imaginary forms are indexed by real ones, so `F_A` and `η` are real
 two-forms. The connection on the tangent bundle, which only enters the Dirac equation, is any metric
@@ -35,14 +31,10 @@ connection.
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.MonopoleConfiguration.stabilizerEquivCircle`: the stabilizer of a
-  reducible configuration is `U(1)`.
 * `TauCeti.SpinCStructure.reducibleWall`: the wall of `s`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.MonopoleConfiguration.stabilizer_eq_bot_of_spinor_ne_zero`: the gauge
-  group acts freely on the irreducible configurations.
 * `TauCeti.SpinCStructure.exists_isSolution_and_spinor_eq_zero_iff`: there is a reducible solution
   exactly when `η` lies on the wall.
 * `TauCeti.SpinCStructure.mem_reducibleWall_iff`: `η` lies on the wall exactly when
@@ -86,78 +78,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
   {hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)}
-
-/-! ### Stabilizers -/
-
-namespace MonopoleConfiguration
-
-section Stabilizer
-
-variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
-  {F : Type*} {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
-  {s : SpinCStructure F E 4} [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
-  {c : s.MonopoleConfiguration o hQ b ρ hρ IB}
-
-/-- A gauge transformation `u` fixes the connection of a configuration exactly when `u⁻¹ du = 0`. -/
-theorem connection_smul_eq_iff {u : C^∞⟮IB, B; 𝓡 1, Circle⟯} :
-    (u • c).connection = c.connection ↔ u.circleLogDeriv = 0 := by
-  rw [← Subtype.val_inj, coe_connection_smul,
-    c.connection.isConnectionForm.add_mpullback_proj_mapCoeff_eq_self_iff,
-    smul_eq_zero_iff_right (by norm_num : (-2 : ℝ) ≠ 0)]
-
-/-- **The stabilizer of a reducible configuration** over a connected base consists of the constant
-gauge transformations. -/
-theorem mem_stabilizer_iff_of_spinor_eq_zero [PreconnectedSpace B] (hc : c.spinor = 0)
-    {u : C^∞⟮IB, B; 𝓡 1, Circle⟯} :
-    u ∈ MulAction.stabilizer C^∞⟮IB, B; 𝓡 1, Circle⟯ c ↔ ∃ z, u = ContMDiffMap.const z := by
-  rw [MulAction.mem_stabilizer_iff]
-  have : u • c = c ↔ (u • c).connection = c.connection :=
-    ⟨congrArg _, fun h ↦ MonopoleConfiguration.ext h
-      (((spinor_smul_eq_zero_iff u c).2 hc).trans hc.symm)⟩
-  rw [this, connection_smul_eq_iff, ContMDiffMap.circleLogDeriv_eq_zero_iff]
-  exact exists_congr fun z ↦ ⟨fun h ↦ ContMDiffMap.ext h, fun h x ↦ by rw [h]; rfl⟩
-
-/-- **The gauge group acts freely on the irreducible configurations** over a connected base. -/
-theorem stabilizer_eq_bot_of_spinor_ne_zero [PreconnectedSpace B] (hc : c.spinor ≠ 0) :
-    MulAction.stabilizer C^∞⟮IB, B; 𝓡 1, Circle⟯ c = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).2 fun u hu ↦ ?_
-  rw [MulAction.mem_stabilizer_iff] at hu
-  obtain ⟨z, hz⟩ := ContMDiffMap.circleLogDeriv_eq_zero_iff.1
-    (connection_smul_eq_iff.1 (congrArg connection hu))
-  obtain ⟨x, hx⟩ : ∃ x, c.spinor x ≠ 0 := by
-    by_contra! h
-    exact hc (ContMDiffSection.ext h)
-  have h := spinor_smul_apply u c x
-  rw [hu, hz] at h
-  exact ContMDiffMap.ext fun y ↦ (hz y).trans <| Circle.ext <|
-    smul_left_injective ℂ hx (h.symm.trans (one_smul ℂ _).symm)
-
-/-- **The stabilizer of a reducible configuration over a connected base is `U(1)`**, acting by
-constant gauge transformations. -/
-def stabilizerEquivCircle [ConnectedSpace B] (hc : c.spinor = 0) :
-    MulAction.stabilizer C^∞⟮IB, B; 𝓡 1, Circle⟯ c ≃* Circle :=
-  let f : Circle →* MulAction.stabilizer C^∞⟮IB, B; 𝓡 1, Circle⟯ c :=
-    { toFun z := ⟨ContMDiffMap.const z, (mem_stabilizer_iff_of_spinor_eq_zero hc).2 ⟨z, rfl⟩⟩
-      map_one' := rfl
-      map_mul' _ _ := rfl }
-  (MulEquiv.ofBijective f <| by
-    refine ⟨fun z w h ↦ ?_, fun ⟨u, hu⟩ ↦ ?_⟩
-    · exact DFunLike.congr_fun (congrArg Subtype.val h) (Classical.arbitrary B)
-    · obtain ⟨z, rfl⟩ := (mem_stabilizer_iff_of_spinor_eq_zero hc).1 hu
-      exact ⟨z, rfl⟩).symm
-
-/-- The inverse sends a point of the circle to the constant gauge transformation. -/
-@[simp]
-theorem coe_stabilizerEquivCircle_symm_apply [ConnectedSpace B] (hc : c.spinor = 0) (z : Circle) :
-    ((stabilizerEquivCircle hc).symm z : C^∞⟮IB, B; 𝓡 1, Circle⟯) = ContMDiffMap.const z :=
-  (rfl)
-
-end Stabilizer
-
-end MonopoleConfiguration
 
 /-! ### The wall -/
 
@@ -287,12 +207,11 @@ theorem MonopoleConfiguration.isSolution_iff_of_spinor_eq_zero
         SmoothForm.selfDualPart om η := by
   have hq (x : B) : s.quadraticTwoFormSelfDual o hQ b ρ hρ (c.spinor x) = 0 := by
     apply s.selfDualTwoFormBundleInclusion_injective
-    rw [selfDualTwoFormBundleInclusion_quadraticTwoFormSelfDual, hc, map_zero,
-      ContMDiffSection.coe_zero, Pi.zero_apply, quadraticTwoForm_zero, map_zero]
+    simp [hc]
   have hD (x : B) : s.halfSpinorDiracOperator o hQ b ρ hρ hs c.connection.val cov
       (rfl : (-1 : ℂ) = -1) hcov c.spinor x = 0 := by
-    rw [← halfSpinorDiracSection_apply s hs cov rfl hcov c.connection.isConnectionForm, hc,
-      map_zero, ContMDiffSection.coe_zero, Pi.zero_apply]
+    rw [← halfSpinorDiracSection_apply s hs cov rfl hcov c.connection.isConnectionForm]
+    simp [hc]
   rw [MonopoleConfiguration.isSolution_iff, and_iff_left hD, ← sub_eq_zero, ← map_sub]
   simp only [hq]
   rw [Subtype.ext_iff, funext_iff]

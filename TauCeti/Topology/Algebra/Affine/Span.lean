@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.AffineSubspace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+import Mathlib.Analysis.Convex.PathConnected
+import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
 # Closure, interior and affine span
@@ -25,6 +27,10 @@ finite dimension. It extends Mathlib's `IsOpen.affineSpan_eq_top`, which is stat
 real normed spaces. In a real normed space, Mathlib's `affineSpan_eq_top_of_nonempty_interior` needs
 only that the convex hull of the set has nonempty interior.
 
+Hence a proper affine subspace has empty interior and dense complement. Over the real numbers, an
+affine subspace of codimension at least two has path-connected complement. The subspace need not be
+closed.
+
 ## Main results
 
 * `TauCeti.closure_subset_affineSpan`: `closure s ⊆ affineSpan 𝕜 s` when `vectorSpan 𝕜 s` is
@@ -35,6 +41,10 @@ only that the convex hull of the set has nonempty interior.
   interior.
 * `TauCeti.finrank_vectorSpan_of_interior_nonempty`: a set with nonempty interior has the dimension
   of the whole space.
+* `AffineSubspace.interior_eq_empty_of_ne_top`, `AffineSubspace.dense_compl_of_ne_top`: a proper
+  affine subspace has empty interior and dense complement.
+* `AffineSubspace.isPathConnected_compl_of_one_lt_codim`: the complement of a real affine subspace
+  of codimension at least two is path-connected.
 -/
 
 public section
@@ -94,3 +104,57 @@ theorem finrank_vectorSpan_of_interior_nonempty (hs : (interior s).Nonempty) :
 end Interior
 
 end TauCeti
+
+namespace AffineSubspace
+
+section Interior
+
+variable {𝕜 V P : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup V] [TopologicalSpace V]
+  [Module 𝕜 V] [ContinuousSMul 𝕜 V] [TopologicalSpace P] [AddTorsor V P]
+  [IsTopologicalAddTorsor P]
+
+/-- A proper affine subspace of a topological affine space has empty interior, even without a
+finite-dimensionality assumption. -/
+theorem interior_eq_empty_of_ne_top (S : AffineSubspace 𝕜 P) (hS : S ≠ ⊤) :
+    interior (S : Set P) = ∅ := by
+  by_contra! h
+  exact hS (S.affineSpan_coe.symm.trans (TauCeti.affineSpan_eq_top_of_interior_nonempty 𝕜 h))
+
+/-- The complement of a proper affine subspace of a topological affine space is dense. The subspace
+need not be closed. -/
+theorem dense_compl_of_ne_top (S : AffineSubspace 𝕜 P) (hS : S ≠ ⊤) : Dense (S : Set P)ᶜ :=
+  interior_eq_empty_iff_dense_compl.1 (S.interior_eq_empty_of_ne_top hS)
+
+end Interior
+
+section Complement
+
+/-- The complement of an affine subspace through `p` is the image under `v ↦ v +ᵥ p` of the
+complement of its direction. -/
+theorem image_vaddConst_compl_direction {k V P : Type*} [Ring k] [AddCommGroup V] [Module k V]
+    [TopologicalSpace V] [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P]
+    {S : AffineSubspace k P} {p : P} (hp : p ∈ S) :
+    Homeomorph.vaddConst p '' (S.direction : Set V)ᶜ = (S : Set P)ᶜ := by
+  ext x
+  rw [Homeomorph.image_eq_preimage_symm, Set.mem_preimage, Homeomorph.vaddConst_symm_apply,
+    Set.mem_compl_iff, Set.mem_compl_iff, SetLike.mem_coe, SetLike.mem_coe,
+    ← S.vadd_mem_iff_mem_direction _ hp, vsub_vadd]
+
+/-- The complement of an affine subspace of codimension at least two of a real topological affine
+space is path-connected. The subspace need not be closed. -/
+theorem isPathConnected_compl_of_one_lt_codim {V P : Type*} [AddCommGroup V] [Module ℝ V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [TopologicalSpace P]
+    [AddTorsor V P] [IsTopologicalAddTorsor P] (S : AffineSubspace ℝ P)
+    (hcodim : 1 < Module.rank ℝ (V ⧸ S.direction)) : IsPathConnected (S : Set P)ᶜ := by
+  obtain rfl | ⟨p, hp⟩ := S.eq_bot_or_nonempty
+  · have : PathConnectedSpace V := IsTopologicalAddGroup.pathConnectedSpace
+    let e := Homeomorph.vaddConst (Classical.arbitrary P)
+    have : PathConnectedSpace P := e.surjective.pathConnectedSpace e.continuous
+    simpa using isPathConnected_univ
+  · rw [← image_vaddConst_compl_direction hp]
+    exact (_root_.isPathConnected_compl_of_one_lt_codim hcodim).image
+      (Homeomorph.vaddConst p).continuous
+
+end Complement
+
+end AffineSubspace
