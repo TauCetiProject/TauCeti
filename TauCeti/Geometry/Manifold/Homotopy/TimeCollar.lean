@@ -37,10 +37,11 @@ variable {E F H G M N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ F G}
   [TopologicalSpace N] [ChartedSpace H N] [TopologicalSpace M] [ChartedSpace G M]
 
-/-- Reparametrizing the time of a homotopy `H` between `C^n` maps by a continuous function `c` with
-`c 0 = 0` and `c 1 = 1` gives a map `N × ℝ → M`, `(x, t) ↦ H (c t, x)`, which is `C^n` on a
-neighbourhood of `N × {0, 1}`. Smoothing it relative to `N × {0, 1}` gives a `C^n` homotopy from
-`f₀` to `f₁`. -/
+/-- The time of a homotopy `H` between `C^n` maps can be reparametrized by a continuous function
+`c : ℝ → [0, 1]` with `c 0 = 0` and `c 1 = 1` so that the map `N × ℝ → M`, `(x, t) ↦ H (c t, x)`,
+is `C^n` on a neighbourhood of `N × {0, 1}`. Not every such `c` works: the clamp of the identity
+gives back `H`, which need not be `C^n`. Smoothing the reparametrized map relative to `N × {0, 1}`
+gives a `C^n` homotopy from `f₀` to `f₁`. -/
 theorem exists_timeCollar {f₀ f₁ : C(N, M)} (H : f₀.Homotopy f₁) (n : ℕ∞)
     (hf₀ : ContMDiff I J n f₀) (hf₁ : ContMDiff I J n f₁) :
     ∃ c : C(ℝ, unitInterval), c 0 = 0 ∧ c 1 = 1 ∧

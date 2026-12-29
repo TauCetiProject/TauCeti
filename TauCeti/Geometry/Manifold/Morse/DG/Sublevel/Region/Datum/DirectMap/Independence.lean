@@ -14,16 +14,18 @@ import TauCeti.Topology.Homotopy.Trans
 /-!
 # Independence of the direct maps between DG Morse data
 
-Let `D₀` and `D₁` be DG Morse data of regions `W₀` of `M` and `W₁` of `M'`, let `g : M → M'` send
-`W₀` into `W₁`, and let `Hj` be a homotopy between the maps of the two regions to `(Y, y₀)`. The
-direct map from the DG Morse complex of `D₀` to that of `D₁` is built from a direct map datum
-(`TauCeti.DGMorseRegionDatum.DirectMapDatum`): a Morse–Smale map, a homotopy from `g` to it, and a
-continuation chain system. This file proves that two direct map data `T` and `T'` with the same `g`
-and `Hj` have chain homotopic direct maps
+Let `D₀` and `D₁` be DG Morse data of regions `W₀` of `M` and `W₁` of `M'`, with maps `φ₀` and `φ₁`
+to `(Y, y₀)` and coefficients in a ring whose only unit is `1`, such as `ZMod 2`. Let the continuous
+map `g : M → M'` send `W₀` into `W₁`, and let `Hj` be a homotopy from `φ₀` to `φ₁` composed with the
+restriction of `g` to `W₀`. The direct map from the DG Morse complex of `D₀` to that of `D₁` is
+built from a direct map datum (`TauCeti.DGMorseRegionDatum.DirectMapDatum`): a Morse–Smale map, a
+homotopy from `g` to it, and a continuation chain system. This file proves that two direct map data
+`T` and `T'` with the same `g` and `Hj` have chain homotopic direct maps
 (`TauCeti.DGMorseRegionDatum.DirectMapDatum.nonempty_homotopy_hom_app`), and so the same map in
 homology (`TauCeti.DGMorseRegionDatum.DirectMapDatum.homologyMap_hom_app_eq`), when `W₁` is open
-with no critical point of the Morse function of `D₁` on its frontier. This is the assumption under
-which direct map data are known to exist (`TauCeti.DGMorseRegionDatum.nonempty_directMapDatum`).
+with no critical point of the Morse function of `D₁` on its frontier. Under this assumption, and if
+`g` is moreover smooth, direct map data exist
+(`TauCeti.DGMorseRegionDatum.nonempty_directMapDatum`).
 
 Let `h` and `h'` be the homotopies from `g` to the Morse–Smale maps `ψ` and `ψ'` of `T` and `T'`.
 The homotopy `h⁻¹ · h'` from `ψ` to `ψ'` can be perturbed, relative to its ends, to a smooth

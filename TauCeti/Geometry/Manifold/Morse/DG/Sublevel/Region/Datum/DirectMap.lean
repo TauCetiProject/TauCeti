@@ -66,8 +66,9 @@ A second construction, along a map `j : W₀ → W₁` and a homotopy from `φ�
 evaluation map on `W₀`, and has coefficients in any commutative ring. A **direct datum**
 (`TauCeti.DGMorseRegionDatum.DirectDatum`) consists of a Morse–Smale map `ψ` of class `C¹` sending
 `W₀` into `W₁`, for which the evaluation map of `D₁` sends the images of the critical points of `D₀`
-in `W₀` to `y₀`, a homotopy from `j` to the restriction of `ψ`, and a continuation chain system
-along `ψ` representing the fundamental classes of the continuation spaces. Its direct map
+in `W₀` to `y₀`, a homotopy from `j` to the restriction of `ψ`, a marked homotopy of the chain
+system of `D₀`, which makes the change of evaluation map act on chains, and a continuation chain
+system along `ψ` representing the fundamental classes of the continuation spaces. Its direct map
 (`TauCeti.DGMorseRegionDatum.DirectDatum.hom`) is the change of evaluation map along the composite
 
 `θ₀ ∼ φ₀ ∼ φ₁ ∘ j ∼ φ₁ ∘ ψ ∼ θ₁ ∘ ψ`
@@ -357,9 +358,10 @@ end Sequence
 
 /-- **A direct datum** along a map `j : W₀ → W₁` of regions with DG Morse data `D₀` and `D₁`: a
 Morse–Smale map of class `C¹` between the manifolds which sends `W₀` into `W₁`, a homotopy from `j`
-to its restriction, and a continuation chain system along it representing the fundamental classes
-of the continuation spaces. The evaluation map of `D₁` is required to send the images of the
-critical points in `W₀` to the base point.
+to its restriction, a marked homotopy of the chain system of `D₀`, through which the change of
+evaluation map acts on chains, and a continuation chain system along the Morse–Smale map
+representing the fundamental classes of the continuation spaces. The evaluation map of `D₁` is
+required to send the images of the critical points in `W₀` to the base point.
 
 In contrast to `TauCeti.DGMorseRegionDatum.DirectMapDatum`, which has no such requirement, `k` may
 be any commutative ring. -/
