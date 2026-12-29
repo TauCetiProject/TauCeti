@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.ConjAct
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Lie.RepresentationSpace.GoodLocus.Basic
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Effective
@@ -38,7 +39,7 @@ The action of `G` is not free, since `Z(G)` acts trivially. All stabilizers are 
 the charts are given by the quotient manifold theorem for actions with a single stabilizer
 (`ProperSMul.orbitRelQuotientChartedSpaceOfStabilizerEq`). For the tangent spaces, the derivative at
 `1` in the direction `X` of `k ↦ k ρ k⁻¹` corresponds to the cocycle `γ ↦ X - Ad(ρ γ) X`
-(`TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj`), so the tangent space of the
+(`TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conjAct`), so the tangent space of the
 orbit of `ρ` corresponds to the space of coboundaries.
 
 The quotient is an open subset of the space `Hom(Γ, G) / G` of all conjugacy classes
@@ -255,15 +256,15 @@ local notation "𝓚" => 𝓘(ℝ, Fin (homRegularLocusDim I G g) → ℝ)
 
 /-- **The cocycle of an infinitesimal conjugation**: the fundamental vector field at `ρ` of a vector
 `X` of the Lie algebra, which is the derivative of `k ↦ k ρ k⁻¹`, corresponds to the cocycle
-`γ ↦ X - Ad(ρ γ) X`. -/
+`γ ↦ X - Ad(ρ γ) X`. Here `X` is read in the Lie algebra of `G` by
+`TauCeti.Lie.conjActLieAlgebraEquiv`. -/
 theorem homGoodLocusTangentEquiv_fundamentalVectorField_apply
     (X : GroupLieAlgebra I (ConjAct G)) (γ : Γ) :
     letI := homGoodLocusChartedSpace hB hB' e
-    -- The Lie algebra of `ConjAct G` is by definition that of `G`.
-    letI Y : GroupLieAlgebra I G := X
     homGoodLocusTangentEquiv hB hB' e ρ
       (fundamentalVectorField (I := I) (G := ConjAct G) (M := homGoodLocus G Γ) 𝓚 X ρ) γ =
-        Y - adjointContinuousLinearMap (I := I) (ρ.val γ) Y := by
+        conjActLieAlgebraEquiv I G X -
+          adjointContinuousLinearMap (I := I) (ρ.val γ) (conjActLieAlgebraEquiv I G X) := by
   let := homGoodLocusChartedSpace hB hB' e
   have := contMDiffSMul_conjAct_homGoodLocus hB hB' e
   have hc := mfderiv_comp_apply (1 : ConjAct G) (g := fun σ : homGoodLocus G Γ ↦ σ.val γ)
@@ -283,10 +284,7 @@ theorem homGoodLocusTangentEquiv_fundamentalVectorField_apply
     funext fun k ↦ MonoidHom.conjAct_smul_apply k ρ.val γ
   have hone : ((1 : ConjAct G) • ρ).val γ = ρ.val γ := by rw [one_smul]
   rw [horbit, hone]
-  -- `ConjAct G` has the charts and the Lie algebra of `G`, and `ConjAct.ofConjAct` is the
-  -- identity, so the derivative of conjugation in `G`, at `X` read in `G`, is the goal.
-  let Y : GroupLieAlgebra I G := X
-  exact mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj (ρ.val γ) Y
+  exact mulRightInvariantVectorFieldEquiv_symm_mfderiv_conjAct (ρ.val γ) X
 
 /-- **Tangent vectors to the orbits correspond to coboundaries**: the cocycle of a tangent vector
 `v` of the good locus at `ρ` is a coboundary exactly when `v` is tangent to the orbit of `ρ`. -/
@@ -307,25 +305,22 @@ theorem coe_homGoodLocusTangentEquiv_mem_coboundaries₁_iff :
         Y - adjointContinuousLinearMap (I := I) (ρ.val γ) Y := by
     rw [groupCohomology.d₀₁_hom_apply, Rep.of_ρ, map_neg, sub_neg_eq_add, neg_add_eq_sub,
       MonoidHom.comp_apply, adjointRepresentation_apply]
-  -- The Lie algebra of `ConjAct G` is by definition that of `G`, so a vector `X` of the former is
-  -- also a cochain of degree `0`.
   have key (X : GroupLieAlgebra I (ConjAct G)) :
-      (groupCohomology.d₀₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val))).hom (-X) =
+      (groupCohomology.d₀₁ (Rep.of ((adjointRepresentation ℝ I G).comp ρ.val))).hom
+        (-conjActLieAlgebraEquiv I G X) =
         ⇑(homGoodLocusTangentEquiv hB hB' e ρ
           (InfinitesimalAction.fundamental I (ConjAct G) 𝓚 (homGoodLocus G Γ) X ρ)) := by
     funext γ
     rw [InfinitesimalAction.fundamental_apply]
-    exact (hd X γ).trans
+    exact (hd _ γ).trans
       (homGoodLocusTangentEquiv_fundamentalVectorField_apply hB hB' e ρ X γ).symm
   rw [groupCohomology.coboundaries₁, LinearMap.mem_range, InfinitesimalAction.mem_orbitTangent_iff]
   constructor
   · rintro ⟨X, hX⟩
-    -- The cochain `X` of degree `0` is a vector of the Lie algebra of `G`, which is by definition
-    -- that of `ConjAct G`.
-    refine ⟨-(show GroupLieAlgebra I (ConjAct G) from X),
+    refine ⟨(conjActLieAlgebraEquiv I G).symm (-X),
       (homGoodLocusTangentEquiv hB hB' e ρ).injective
         (DFunLike.coe_injective ((key _).symm.trans ?_))⟩
-    rw [neg_neg]
+    rw [ContinuousLinearEquiv.apply_symm_apply, neg_neg]
     exact hX
   · rintro ⟨X, rfl⟩
     exact ⟨_, key X⟩

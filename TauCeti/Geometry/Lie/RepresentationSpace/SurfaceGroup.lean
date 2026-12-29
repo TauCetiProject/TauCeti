@@ -65,7 +65,7 @@ form. The smooth structure does not depend on them: a map into the regular locus
 when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocus_iff`). The action of
 `G` by conjugation is smooth (`TauCeti.Lie.contMDiff_conjAct_smul_homRegularLocus`,
 `TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`), and proper when `G` is compact
-(`TauCeti.PointwiseTopology.instProperSMulConjActSubMulAction`).
+(`TauCeti.PointwiseTopology.instProperSMulConjAct`, `SubMulAction.properSMul`).
 
 ## Main definitions
 

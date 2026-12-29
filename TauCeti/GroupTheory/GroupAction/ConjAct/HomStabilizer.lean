@@ -30,6 +30,7 @@ open MulAction
 variable {Γ G : Type*} [Group G]
 
 /-- An element of the conjugation copy of `G` is central exactly when the element of `G` is. -/
+@[simp]
 theorem ConjAct.mem_center_iff {k : ConjAct G} :
     k ∈ Subgroup.center (ConjAct G) ↔ ConjAct.ofConjAct k ∈ Subgroup.center G := by
   simp only [Subgroup.mem_center_iff, ConjAct.forall, ← ConjAct.ofConjAct.injective.eq_iff,
@@ -40,6 +41,7 @@ variable [Monoid Γ]
 namespace MonoidHom
 
 /-- Conjugating a homomorphism conjugates each of its values. -/
+@[simp]
 theorem conjAct_smul_apply (k : ConjAct G) (ρ : Γ →* G) (γ : Γ) :
     (k • ρ) γ = ConjAct.ofConjAct k * ρ γ * (ConjAct.ofConjAct k)⁻¹ := by
   rw [conjAct_smul_def, comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Adjoint.ConjAct
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.Algebra.Pi
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
@@ -47,7 +48,9 @@ coboundaries of `Γ` with values in `𝔤_Ad ρ`.
 * `TauCeti.Lie.mfderiv_freeGroupLift_apply_eq_zero_iff`: the kernel of the derivative of a word map.
 * `TauCeti.Lie.mfderivRank_freeGroupLift_apply`: the rank of a word map.
 * `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj`: the derivative of the
-  conjugation orbit map `k ↦ k a k⁻¹` at `1`.
+  conjugation orbit map `k ↦ k a k⁻¹` at `1`, and
+  `TauCeti.Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_conjAct`: the same on `ConjAct G`,
+  through the equivalence `TauCeti.Lie.conjActLieAlgebraEquiv` of its Lie algebra with that of `G`.
 
 ## References
 
@@ -186,6 +189,23 @@ theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj (a : G) (X : GroupLi
     ← sub_eq_add_neg]
   -- The remaining `.refl` is the identity of the Lie algebra by definition.
   rfl
+
+/-- **The derivative of the orbit map of `ConjAct G`**: translated back to the Lie algebra from the
+right, the derivative at `1` of `k ↦ k a k⁻¹` on `ConjAct G` is `X ↦ X - Ad(a) X`, with `X` read in
+the Lie algebra of `G`. -/
+theorem mulRightInvariantVectorFieldEquiv_symm_mfderiv_conjAct (a : G)
+    (X : GroupLieAlgebra I (ConjAct G)) :
+    (mulRightInvariantVectorFieldEquiv I a).symm (mfderiv I I
+        (fun k : ConjAct G ↦ ConjAct.ofConjAct k * a * (ConjAct.ofConjAct k)⁻¹) 1 X) =
+      conjActLieAlgebraEquiv I G X -
+        adjointContinuousLinearMap (I := I) a (conjActLieAlgebraEquiv I G X) := by
+  have hconj : MDifferentiableAt I I (fun k : G ↦ k * a * k⁻¹) 1 :=
+    ((contMDiff_id.mul contMDiff_const).mul (contMDiff_inv I 1)).mdifferentiableAt one_ne_zero
+  have hof : MDifferentiableAt I I (ConjAct.ofConjAct : ConjAct G → G) 1 := by
+    simpa only [coe_ofConjActDiffeomorph] using
+      (ofConjActDiffeomorph I G 1).contMDiff.mdifferentiableAt one_ne_zero (x := 1)
+  rw [← mulRightInvariantVectorFieldEquiv_symm_mfderiv_conj, conjActLieAlgebraEquiv_apply]
+  exact congrArg _ (mfderiv_comp_apply_of_eq 1 hconj hof ConjAct.ofConjAct_one X)
 
 end Conjugation
 

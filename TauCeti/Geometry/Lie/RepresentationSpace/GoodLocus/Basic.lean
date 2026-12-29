@@ -31,7 +31,7 @@ theorem the stabilizers near `ρ` which contain the stabilizer of `ρ` are equal
 open submanifold of the regular locus, of dimension `(2g - 1) dim 𝔤 + dim 𝔷`
 (`TauCeti.Lie.homGoodLocusChartedSpace`), on which `G` acts smoothly by conjugation
 (`TauCeti.Lie.contMDiffSMul_conjAct_homGoodLocus`). The action is also proper
-(`TauCeti.PointwiseTopology.instProperSMulConjActSubMulAction`).
+(`TauCeti.PointwiseTopology.instProperSMulConjAct`, `SubMulAction.properSMul`).
 As for the regular locus, a map into it is smooth exactly when its evaluations at all elements of
 `Γ` are (`TauCeti.Lie.contMDiff_homGoodLocus_iff`).
 
