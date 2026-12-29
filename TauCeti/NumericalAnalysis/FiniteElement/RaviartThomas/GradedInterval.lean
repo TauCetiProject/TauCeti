@@ -15,6 +15,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.NumericalAnalysis.FiniteElement.Cell.Interval
 import TauCeti.NumericalAnalysis.FiniteElement.HDivConformity
 import TauCeti.NumericalAnalysis.FiniteElement.InverseEstimate
@@ -248,20 +249,15 @@ private theorem abs_integral_div_le {k : ℕ} {v : Fin 3 → Fin 1 → P}
 private theorem abs_integral_middle_le (g : W(D)) :
     |∫ x in (intervalCell 0 h hh.1).closedInterior, g x| ≤ √h * ‖g‖ := by
   let K := intervalCell 0 h hh.1
-  let ν := volume.restrict K.closedInterior
-  have : IsFiniteMeasure ν :=
-    isFiniteMeasure_restrict.2 K.isCompact_closedInterior.measure_lt_top.ne
-  have hle : ν ≤ μ(D) := (M).restrict_closedInterior_le 1
-  have hg := (Lp.memLp g).mono_measure hle
-  have hb := MemLp.integral_norm_le_mul_eLpNorm one_le_two hg
-  have hv : (ν univ).toReal = h := by
-    rw [← measureReal_def]
-    simp [ν, K]
-  rw [ENNReal.toReal_ofNat, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num,
-    ← ENNReal.toReal_rpow, hv, ← Real.sqrt_eq_rpow, toReal_eLpNorm] at hb
+  have hg : IntegrableOn (fun x ↦ ‖g x‖ ^ 2) (M).domain volume := by
+    rw [IntegrableOn, ← (M).restrict_domainOpens]
+    exact (Lp.memLp g).integrable_norm_pow two_ne_zero
+  have hb := setIntegral_norm_le_sqrt_mul_sqrt (F := g)
+    K.isCompact_closedInterior.measure_lt_top.ne ((M).closedInterior_subset_domain 1) hg
   rw [← Real.norm_eq_abs]
-  exact (norm_integral_le_integral_norm _).trans (hb.trans (mul_le_mul_of_nonneg_left
-    (lpNorm_le_norm_of_ae_eq_of_le hle (g := g) .rfl) (Real.sqrt_nonneg _)))
+  refine (norm_integral_le_integral_norm _).trans ?_
+  simpa only [K, volume_real_closedInterior_intervalCell, sub_zero, ← (M).restrict_domainOpens,
+    Lp.integral_norm_sq_eq_norm_sq, Real.sqrt_sq (norm_nonneg _)] using hb
 
 private theorem integral_div_ramp :
     (∫ x in (intervalCell 0 h hh.1).closedInterior, ev (polyDivergence (rampField h 1)) x) = 1 := by
