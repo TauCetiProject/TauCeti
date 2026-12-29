@@ -1,0 +1,298 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.LieAlgebra
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Hamiltonian
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Isomonodromy
+
+/-!
+# Infinitesimal arrows between `PGL₂`-opers
+
+The isomonodromy groupoid of `PGL₂`-opers over the dual numbers `R[ε]` has as objects the Laurent
+series `p ∈ R[ε]⸨X⸩`, the coordinates of the connections `d + [[0, p], [1, 0]] dX`, and as arrows
+all gauge transformations between these connections
+(`TauCeti.ProjectiveGeneralLinear.OperTangentIsomonodromyGroupoid`). This file determines the arrows
+which are the identity modulo `ε`, if `2` is invertible.
+
+Let `q` be the reduction of `p` modulo `ε`. For a Laurent series `v` over `R` let `x_v` be the
+traceless matrix with lower left entry `v` whose infinitesimal gauge transformation preserves the
+canonical form (`TauCeti.ProjectiveGeneralLinear.operGaugeGenerator`). Then the arrows out of `p`
+which are the identity modulo `ε` are the loops `1 - ε x_v`, for a unique `v`, and
+
+`1 - ε x_v : p ⟶ p + ε P_q(v)`, `P_q(v) = v q' + 2 v' q - (1/2) v'''`.
+
+So their targets are the opers obtained from `p` by the infinitesimal coordinate changes `v ∂_X`
+(`TauCeti.ProjectiveGeneralLinear.operLieDeriv`), and composition of arrows is addition of the
+labels `v`. The case of a constant `p` is that of the arrows out of the constant deformation of an
+oper over `R`.
+
+The label `v` is a cotangent vector of the space of opers, a gradient for the residue pairing. The
+tangent vector of the gauge transformation is `-x_v`, with a sign, because the gauge action
+`g · (d + A) = d + g A g⁻¹ - g' g⁻¹` differentiates to minus the adjoint connection.
+
+## Main definitions
+
+* `TauCeti.ProjectiveGeneralLinear.infinitesimalOperLoop k q v`: the loop `1 - ε x_v`.
+* `TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrow k p v`: the arrow `p ⟶ p + ε P_q(v)`.
+* `TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrowEquiv k p`: the arrows out of `p` which are
+  the identity modulo `ε` are the Laurent series `v` over `R`.
+
+## Main results
+
+* `TauCeti.ProjectiveGeneralLinear.pointGauge_dualNumberPoint_operTangent_eq_iff`: the
+  classification over the dual numbers `B[ε]` of an arbitrary differential ring `B`.
+* `TauCeti.ProjectiveGeneralLinear.exists_gauge_eq_infinitesimalOperLoop`: an arrow which is the
+  identity modulo `ε` is given by a loop `1 - ε x_v`.
+* `TauCeti.ProjectiveGeneralLinear.gauge_infinitesimalOperArrow_comp`: composition adds the labels.
+
+## References
+
+* E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
+  algebras*, [arXiv:math/0508382](https://arxiv.org/abs/math/0508382), §4.2, for the Lie algebroid
+  of the isomonodromy groupoid of opers.
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Stud. Adv. Math. 103 (2007),
+  §4.2, for the action of vector fields on projective connections.
+-/
+
+public section
+
+open CategoryTheory Derivation Matrix TrivSqZeroExt WithConv
+open TauCeti.HopfAlgebra
+open scoped DualNumber LaurentSeries
+
+namespace TauCeti.ProjectiveGeneralLinear
+
+universe u v
+
+/-! ### Opers over the dual numbers of a differential ring -/
+
+section DualNumber
+
+variable {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B] (D : Derivation R B B)
+
+/-- The oper over `B[ε]` with coordinate `p = q + ε r` is the first-order deformation
+`[[0, q], [1, 0]] + ε [[0, r], [0, 0]]` of the oper with coordinate `q`. -/
+theorem operTangent_eq_dualNumberTangentEquiv (p : B[ε]) :
+    operTangent R p =
+      dualNumberTangentEquiv (operTangent R p.fst, tangentOfMatrix 2 !![0, p.snd; 0, 0]) := by
+  rw [dualNumberTangentEquiv_apply, operTangent_def, operTangent_def, mapValue_tangentOfMatrix,
+    mapValue_tangentOfMatrix, ← _root_.map_smul, ← map_add]
+  congr 1
+  refine Matrix.ext fun i j ↦ ?_
+  fin_cases i <;> fin_cases j <;> ext <;> simp
+
+variable [Invertible (2 : B)]
+
+/-- **Infinitesimal gauge transformations between opers.** Over the dual numbers `B[ε]`, the point
+`1 + ε x` of `PGL₂` carries the oper with coordinate `p` to the oper with coordinate `p'` exactly
+when `x = -x_v` and `p' = p + ε P_q(v)` for some `v`, where `q` is the classical part of `p` and
+`P_q(v) = v q' + 2 v' q - (1/2) v'''`. -/
+theorem pointGauge_dualNumberPoint_operTangent_eq_iff
+    {x : Derivation R (coordinateHopfAlgebra 2 R)
+      (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra 2 R) B)} {p p' : B[ε]} :
+    D.mapCoeffsToDualNumber.pointGauge x.dualNumberPoint (operTangent R p) = operTangent R p' ↔
+      ∃ v : B, x = tangentOfMatrix 2 (-operGaugeGenerator D p.fst v) ∧
+        p' = p + inr (v * D p.fst + 2 * (D v * p.fst) - ⅟(2 : B) * D (D (D v))) := by
+  rw [operTangent_eq_dualNumberTangentEquiv p, operTangent_eq_dualNumberTangentEquiv p',
+    pointGauge_dualNumberPoint_dualNumberTangentEquiv, dualNumberTangentEquiv.injective.eq_iff,
+    Prod.mk.injEq, operTangent_inj]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have h2' : IsUnit ((2 : ℕ) : B) := by simpa using isUnit_of_invertible (2 : B)
+    -- `x` is given by a traceless matrix `-A`, and `∇A` has only an upper right entry
+    obtain ⟨A, hA, hx⟩ := exists_trace_eq_zero_tangentOfMatrix_eq 2 h2' (-x)
+    obtain rfl : tangentOfMatrix 2 (-A) = x := by rw [map_neg, hx, neg_neg]
+    rw [operTangent_def, adConnection_tangentOfMatrix, map_neg, map_neg, sub_neg_eq_add,
+      ← map_add, tangentOfMatrix_eq_iff_of_trace_eq 2 h2'.isRegular.left
+        (by simp [trace_add, hA, trace_fin_two])] at h2
+    have hA' : D.matrixAdConnection (operMatrix p.fst) A = !![0, p'.snd - p.snd; 0, 0] := by
+      rw [← sub_eq_iff_eq_add'.2 h2.symm]
+      ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    have hAv := (eq_operGaugeGenerator_iff D hA).2 ⟨_, hA'⟩
+    refine ⟨A 1 0, by rw [← hAv], TrivSqZeroExt.ext (by simp [h1]) ?_⟩
+    rw [hAv, matrixAdConnection_operMatrix_operGaugeGenerator] at hA'
+    have h01 := congr($hA' 0 1)
+    simp only [of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one] at h01
+    simp [h01]
+  · rintro ⟨v, rfl, rfl⟩
+    refine ⟨by simp, ?_⟩
+    rw [operTangent_def, adConnection_tangentOfMatrix, map_neg,
+      matrixAdConnection_operMatrix_operGaugeGenerator, ← map_sub]
+    congr 1
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [sub_eq_add_neg, add_comm]
+
+end DualNumber
+
+/-! ### Opers on the punctured formal disc over the dual numbers -/
+
+section Laurent
+
+-- The coefficientwise algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable (k : Type u) [CommRing k] {R : Type v} [CommRing R] [Algebra k R] [Invertible (2 : R)]
+
+/-- **The loop `1 - ε x_v`** in `PGL₂` over the dual numbers `R[ε]`, for the traceless matrix `x_v`
+with lower left entry `v` whose infinitesimal gauge transformation preserves the canonical form of
+the oper with coordinate `q`. -/
+noncomputable def infinitesimalOperLoop (q v : R⸨X⸩) :
+    loopTangentKer k (coordinateHopfAlgebra 2 k) R :=
+  derivationMulEquivLoopTangentKer k _ R <| .ofAdd <|
+    tangentOfMatrix 2 (-operGaugeGenerator (relativeLaurentSeriesDerivation k R) q v)
+
+theorem infinitesimalOperLoop_def (q v : R⸨X⸩) :
+    infinitesimalOperLoop k q v = derivationMulEquivLoopTangentKer k _ R (.ofAdd
+      (tangentOfMatrix 2 (-operGaugeGenerator (relativeLaurentSeriesDerivation k R) q v))) :=
+  (rfl)
+
+@[simp]
+theorem infinitesimalOperLoop_zero (q : R⸨X⸩) : infinitesimalOperLoop k q 0 = 1 := by
+  simp [infinitesimalOperLoop_def]
+
+/-- Sums of labels correspond to products of loops. -/
+theorem infinitesimalOperLoop_add (q v w : R⸨X⸩) :
+    infinitesimalOperLoop k q (v + w) =
+      infinitesimalOperLoop k q v * infinitesimalOperLoop k q w := by
+  simp only [infinitesimalOperLoop_def, operGaugeGenerator_add, neg_add, map_add, ofAdd_add,
+    map_mul]
+
+/-- The loop `1 - ε x_v` determines its label `v`. -/
+theorem infinitesimalOperLoop_injective (q : R⸨X⸩) :
+    Function.Injective (infinitesimalOperLoop k q) := fun v w h ↦ by
+  rw [infinitesimalOperLoop_def, infinitesimalOperLoop_def, EmbeddingLike.apply_eq_iff_eq,
+    EmbeddingLike.apply_eq_iff_eq, tangentOfMatrix_eq_iff_of_trace_eq 2
+      (by simpa using (isUnit_of_invertible (2 : R⸨X⸩)).isRegular.left) (by simp)] at h
+  simpa using congr($h 1 0)
+
+variable {k}
+
+/-- **Loops which are the identity modulo `ε`, between opers.** Such a loop carries the oper over
+`R[ε]` with coordinate `p` to the oper with coordinate `p'` exactly when it is `1 - ε x_v` and
+`p' = p + ε P_q(v)` for some Laurent series `v` over `R`, where `q` is the reduction of `p`. -/
+theorem pointGauge_loopTangentKer_operTangent_eq_iff
+    {g : loopTangentKer k (coordinateHopfAlgebra 2 k) R} {p p' : R[ε]⸨X⸩} :
+    (relativeLaurentSeriesDerivation k R[ε]).pointGauge g (operTangent k p) = operTangent k p' ↔
+      ∃ v : R⸨X⸩, g = infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v ∧
+        p' = p + (HahnSeries.dualNumberEquiv k).symm
+          (inr (operLieDeriv v (HahnSeries.mapAlgHom (fstHom k R R) p))) := by
+  obtain ⟨x, rfl⟩ := (derivationMulEquivLoopTangentKer k _ R).surjective g
+  -- read everything in `R⸨X⸩[ε]`, by the isomorphism `e`
+  let e := HahnSeries.dualNumberEquiv (Γ := ℤ) (A := R) k
+  let ψ : R⸨X⸩[ε] →ₐ[k] R[ε]⸨X⸩ := e.symm.toAlgHom
+  have hop (p : R[ε]⸨X⸩) : operTangent k p = Derivation.mapValue ψ (operTangent k (e p)) := by
+    rw [mapValue_operTangent (R := k) (B := R⸨X⸩[ε]) (C := R[ε]⸨X⸩) ψ]
+    exact congrArg _ (e.symm_apply_apply p).symm
+  have hD (b : R⸨X⸩[ε]) : relativeLaurentSeriesDerivation k R[ε] (ψ b) =
+      ψ ((relativeLaurentSeriesDerivation k R).mapCoeffsToDualNumber b) := by
+    obtain ⟨f, rfl⟩ := e.surjective b
+    rw [HahnSeries.mapCoeffsToDualNumber_dualNumberEquiv]
+    exact (congrArg _ (e.symm_apply_apply f)).trans (e.symm_apply_apply _).symm
+  have hψ : Function.Injective (Derivation.mapValue (A := coordinateHopfAlgebra 2 k) ψ) :=
+    fun _ _ h ↦ eq_of_forall_mapValue_eq (fun _ : Unit ↦ ψ)
+      (fun _ _ h ↦ e.symm.injective (h ())) fun _ ↦ h
+  rw [coe_derivationMulEquivLoopTangentKer_apply, hop p, hop p',
+    ← mapValue_pointGauge (relativeLaurentSeriesDerivation k R).mapCoeffsToDualNumber ψ
+      (relativeLaurentSeriesDerivation k R[ε]) hD, hψ.eq_iff,
+    pointGauge_dualNumberPoint_operTangent_eq_iff]
+  refine exists_congr fun v ↦ and_congr ?_ ?_
+  · rw [HahnSeries.fst_dualNumberEquiv, infinitesimalOperLoop_def, EmbeddingLike.apply_eq_iff_eq]
+    exact Multiplicative.ofAdd.symm_apply_eq
+  · rw [← e.injective.eq_iff, map_add e, AlgEquiv.apply_symm_apply, HahnSeries.fst_dualNumberEquiv,
+      operLieDeriv_eq]
+    simp only [relativeLaurentSeriesDerivation_apply, laurentSeriesAlgebraDerivation_apply]
+
+variable (k) in
+/-- **The infinitesimal arrow** `1 - ε x_v : p ⟶ p + ε P_q(v)` of the isomonodromy groupoid of
+`PGL₂`-opers over the dual numbers `R[ε]`, for a Laurent series `v` over `R` and the reduction `q`
+of `p` modulo `ε`. -/
+noncomputable def infinitesimalOperArrow (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
+    IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p ⟶
+      IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k)
+        (p + (HahnSeries.dualNumberEquiv k).symm
+          (inr (operLieDeriv v (HahnSeries.mapAlgHom (fstHom k R R) p)))) :=
+  IsomonodromyGroupoid.homMk (infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v)
+    (pointGauge_loopTangentKer_operTangent_eq_iff.2 ⟨v, rfl, rfl⟩)
+
+/-- The gauge transformation of the infinitesimal arrow with label `v` is the loop `1 - ε x_v`. -/
+theorem gauge_infinitesimalOperArrow (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
+    IsomonodromyGroupoid.gauge (infinitesimalOperArrow k p v) =
+      infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v :=
+  IsomonodromyGroupoid.gauge_homMk _ _
+
+/-- An infinitesimal arrow is the identity modulo `ε`. -/
+theorem gauge_infinitesimalOperArrow_mem (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
+    IsomonodromyGroupoid.gauge (infinitesimalOperArrow k p v) ∈
+      loopTangentKer k (coordinateHopfAlgebra 2 k) R := by
+  rw [gauge_infinitesimalOperArrow]
+  exact SetLike.coe_mem _
+
+/-- **Composition of infinitesimal arrows adds the labels.** -/
+theorem gauge_infinitesimalOperArrow_comp (p : R[ε]⸨X⸩) (v w : R⸨X⸩) :
+    IsomonodromyGroupoid.gauge (infinitesimalOperArrow k p v ≫ infinitesimalOperArrow k _ w) =
+      infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) (v + w) := by
+  rw [IsomonodromyGroupoid.gauge_comp, gauge_infinitesimalOperArrow, gauge_infinitesimalOperArrow,
+    add_comm v w, infinitesimalOperLoop_add, Subgroup.coe_mul]
+  simp
+
+/-- **Every arrow which is the identity modulo `ε` is infinitesimal**: its gauge transformation is
+a loop `1 - ε x_v`, and its target is `p + ε P_q(v)`. The label `v` is unique, by
+`TauCeti.ProjectiveGeneralLinear.infinitesimalOperLoop_injective`. -/
+theorem exists_gauge_eq_infinitesimalOperLoop {p p' : R[ε]⸨X⸩}
+    {f : IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p ⟶
+      IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p'}
+    (hf : IsomonodromyGroupoid.gauge f ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R) :
+    ∃ v : R⸨X⸩, IsomonodromyGroupoid.gauge f =
+        infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v ∧
+      p' = p + (HahnSeries.dualNumberEquiv k).symm
+        (inr (operLieDeriv v (HahnSeries.mapAlgHom (fstHom k R R) p))) := by
+  have h := IsomonodromyGroupoid.pointGauge_gauge f
+  rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply] at h
+  obtain ⟨v, hv, hp⟩ := (pointGauge_loopTangentKer_operTangent_eq_iff (g := ⟨_, hf⟩)).1 h
+  exact ⟨v, congrArg Subtype.val hv, hp⟩
+
+/-- The target of an arrow with gauge transformation `1 - ε x_v` is `p + ε P_q(v)`. -/
+theorem eq_add_of_gauge_eq_infinitesimalOperLoop {p p' : R[ε]⸨X⸩} {v : R⸨X⸩}
+    {f : IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p ⟶
+      IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p'}
+    (hf : IsomonodromyGroupoid.gauge f =
+      infinitesimalOperLoop k (HahnSeries.mapAlgHom (fstHom k R R) p) v) :
+    p' = p + (HahnSeries.dualNumberEquiv k).symm
+      (inr (operLieDeriv v (HahnSeries.mapAlgHom (fstHom k R R) p))) := by
+  obtain ⟨w, hw, rfl⟩ := exists_gauge_eq_infinitesimalOperLoop (hf ▸ SetLike.coe_mem _)
+  rw [infinitesimalOperLoop_injective k _ (Subtype.ext (hf.symm.trans hw))]
+
+variable (k) in
+/-- **The classification of infinitesimal arrows**: the arrows of the isomonodromy groupoid of
+`PGL₂`-opers over `R[ε]` which start at `p` and are the identity modulo `ε`, with varying target,
+are the Laurent series `v` over `R`. -/
+noncomputable def infinitesimalOperArrowEquiv (p : R[ε]⸨X⸩) :
+    R⸨X⸩ ≃ Σ p' : R[ε]⸨X⸩,
+      {f : IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε])
+          (operTangent k) p ⟶
+        IsomonodromyGroupoid.objEquiv (relativeLaurentSeriesDerivation k R[ε]) (operTangent k) p' //
+          IsomonodromyGroupoid.gauge f ∈ loopTangentKer k (coordinateHopfAlgebra 2 k) R} :=
+  .ofBijective (fun v ↦ ⟨_, infinitesimalOperArrow k p v, gauge_infinitesimalOperArrow_mem p v⟩) <|
+    by
+    refine ⟨fun v w h ↦ ?_, fun ⟨p', f, hf⟩ ↦ ?_⟩
+    · have hg := congrArg (fun x ↦ IsomonodromyGroupoid.gauge x.2.val) h
+      rw [gauge_infinitesimalOperArrow, gauge_infinitesimalOperArrow] at hg
+      exact infinitesimalOperLoop_injective k _ (Subtype.ext hg)
+    · obtain ⟨v, hv, rfl⟩ := exists_gauge_eq_infinitesimalOperLoop hf
+      refine ⟨v, Sigma.ext rfl (heq_of_eq (Subtype.ext (IsomonodromyGroupoid.hom_ext ?_)))⟩
+      rw [gauge_infinitesimalOperArrow, hv]
+
+/-- The arrow with label `v` is `TauCeti.ProjectiveGeneralLinear.infinitesimalOperArrow`. -/
+theorem infinitesimalOperArrowEquiv_apply (p : R[ε]⸨X⸩) (v : R⸨X⸩) :
+    infinitesimalOperArrowEquiv k p v =
+      ⟨_, infinitesimalOperArrow k p v, gauge_infinitesimalOperArrow_mem p v⟩ :=
+  (rfl)
+
+end Laurent
+
+end TauCeti.ProjectiveGeneralLinear

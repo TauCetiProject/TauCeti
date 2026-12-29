@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.LieRinehart
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.CompletedDifferential
-public import TauCeti.Algebra.Lie.Current.Sugawara.Poisson
+public import TauCeti.Algebra.Lie.Current.Sugawara.CompletedDifferential
 import TauCeti.Algebra.Module.Basic
 
 /-!
@@ -39,6 +39,8 @@ oper. If the derivation `D` represents `θ ξ`, then the first-order motion of `
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_ofCompletedDifferential`: a derivation which
+  represents `θ ξ`.
 * `TauCeti.CurrentAlgebra.sugawaraOuterDerivationHom_completedD_coord`: the value at `dq_j`.
 * `TauCeti.CurrentAlgebra.characterDeformation_comp_sugawaraOperHom_of_mkQ_eq`: the first-order
   motion of a central character along `θ ξ`.
@@ -110,6 +112,16 @@ theorem sugawaraOuterDerivationHom_completedD (f : LaurentCoordinateAlgebra Unit
       centerCotangentToOuterDerivation Φ hΦ hΦs a
         ((completedCenterPoissonBracket Φ hΦ hΦs a).d (sugawaraOperHom hΦ hΦs h f)) :=
   completedCotangentToOuterDerivation_completedD ..
+
+/-- **A representative of `θ ξ`** for a continuous differential `ξ` on the space of opers: the
+derivation attached to `ξ` by the lifts of the normalized Sugawara modes to the level
+deformation. -/
+theorem sugawaraOuterDerivationHom_ofCompletedDifferential (ξ : CompletedDifferential Unit K) :
+    sugawaraOuterDerivationHom hΦ hΦs h (PoissonBracket.ofCompletedDifferential ρ hρ ξ) =
+      LieIdeal.mkQ _ (completedLevelDividedDerivation (continuous_sugawaraOperHom hΦ hΦs h)
+        (tendsto_sugawaraOperLift hΦ hΦs h) ξ) := by
+  rw [sugawaraOuterDerivationHom, completedCotangentToOuterDerivation_eq_mkQ _ _ _ _
+    (levelSpecialization_sugawaraOperLift hΦ hΦs h), ContinuousLinearEquiv.symm_apply_apply]
 
 /-- **The value of `θ` at `dq_j`** is the class of the completed Witt vector field
 `t^{-j-1} d/dt`, up to the scalar `(6 / dim L) a⁻¹`. -/

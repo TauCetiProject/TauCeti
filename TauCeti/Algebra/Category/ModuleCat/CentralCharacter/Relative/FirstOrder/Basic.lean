@@ -39,6 +39,8 @@ to `b` changes it, and the identity and composition laws hold for the elements `
 * `TauCeti.derivationLieAlgebra.firstOrderTransport`: the equivalence `T(D)`.
 * `TauCeti.derivationLieAlgebra.firstOrderTransportZero` and
   `TauCeti.derivationLieAlgebra.firstOrderTransportAdd`: the comparisons for `0` and `D + E`.
+* `TauCeti.derivationLieAlgebra.firstOrderTransportIsoOfSMulEq`: the isomorphism `T(D) ≅ T(E)` if
+  `e ⊗ D l` and `e ⊗ E l` act in the same way on the modules in `C(χ)`.
 * `TauCeti.derivationLieAlgebra.firstOrderTransportInnerIso`: the isomorphism `T(D) ≅ T(D + ad b)`.
 
 ## Main results
@@ -340,6 +342,71 @@ theorem firstOrderTransportAdd_inv_app_hom_hom_apply :
   (rfl)
 
 end Add
+
+omit [TopologicalSpace Λ] in
+/-- If `e ⊗ D l` and `e ⊗ E l` act in the same way on a module for all `l`, so do the automorphisms
+`1 + e D` and `1 + e E`. -/
+private theorem firstOrderAlgEquiv_baseChange_smul_congr {M : ModuleCat.{w} (S ⊗[k] Λ)}
+    (hDE : ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m)
+    (x : S ⊗[k] Λ) (m : M) :
+    firstOrderAlgEquiv e he (baseChange S D) x • m =
+      firstOrderAlgEquiv e he (baseChange S E) x • m := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s l =>
+    have h (F : derivationLieAlgebra k Λ) :
+        firstOrderAlgEquiv e he (baseChange S F) (s ⊗ₜ[k] l) • m =
+          s • (((1 : S) ⊗ₜ[k] l) • m + (e ⊗ₜ[k] (F : Module.End k Λ) l) • m) := by
+      rw [← add_smul, ← firstOrderAlgEquiv_baseChange_one_tmul F e he, ← smul_assoc, ← map_smul,
+        TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [h, h, hDE]
+  | add x y hx hy => rw [map_add, map_add, add_smul, add_smul, hx, hy]
+
+/-- **Transport depends on `D` only through the operators `e ⊗ D l` on the modules in `C(χ)`.** If
+`D` and `E` give the same operators, the transports along `D` and `E` are isomorphic, by the
+identity of the underlying modules. -/
+noncomputable def firstOrderTransportIsoOfSMulEq (hD : Continuous (D : Module.End k Λ))
+    (hE : Continuous (E : Module.End k Λ))
+    (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
+    (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ')
+    (hDE : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+      ∀ (l : Λ) (m : M),
+        (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m) :
+    (firstOrderTransport.{w} e he hD h).functor ≅ (firstOrderTransport e he hE h').functor :=
+  NatIso.ofComponents (fun M => (relativeDiscreteCentralCharacterModules χ').isoMk <|
+    LinearEquiv.toModuleIso
+      (X₁ := (ModuleCat.restrictScalars
+        (firstOrderAlgEquiv e he (baseChange S D)).toRingHom).obj M.obj)
+      (X₂ := (ModuleCat.restrictScalars
+        (firstOrderAlgEquiv e he (baseChange S E)).toRingHom).obj M.obj)
+      (g₁ := inferInstance) (g₂ := inferInstance) (m₁ := inferInstance) (m₂ := inferInstance)
+      { AddEquiv.refl M.obj with
+        -- `x` acts on the two restrictions as its images act on `M`, by definition.
+        map_smul' := firstOrderAlgEquiv_baseChange_smul_congr e he (hDE M.obj M.property) })
+    -- Both composites are the map underlying the morphism.
+    fun _ => rfl
+
+section SMulEq
+
+variable (hD : Continuous (D : Module.End k Λ)) (hE : Continuous (E : Module.End k Λ))
+  (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
+  (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ = χ')
+  (hDE : ∀ M : ModuleCat.{w} (S ⊗[k] Λ), relativeDiscreteCentralCharacterModules χ M →
+    ∀ (l : Λ) (m : M),
+      (e ⊗ₜ[k] (D : Module.End k Λ) l) • m = (e ⊗ₜ[k] (E : Module.End k Λ) l) • m)
+  (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj)
+
+/-- The comparison for derivations with the same operators is the identity on elements. -/
+theorem firstOrderTransportIsoOfSMulEq_hom_app_hom_hom_apply :
+    ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE).hom.app M).hom.hom m = m :=
+  (rfl)
+
+/-- The inverse comparison for derivations with the same operators is the identity on elements. -/
+theorem firstOrderTransportIsoOfSMulEq_inv_app_hom_hom_apply :
+    ((firstOrderTransportIsoOfSMulEq e he hD hE h h' hDE).inv.app M).hom.hom m = m :=
+  (rfl)
+
+end SMulEq
 
 /-- **Transport depends on the derivation only up to inner derivations.** If `E = D + ad b`, the
 transports along `D` and `E` have the same target, and multiplication by `1 + e ⊗ b` is an
