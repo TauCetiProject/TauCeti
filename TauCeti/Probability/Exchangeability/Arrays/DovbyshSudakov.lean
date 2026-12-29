@@ -23,6 +23,7 @@ import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Exchangeability.Arrays.AldousHoover.RowLaw
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 import TauCeti.Probability.Process.Array.Gram
+import TauCeti.Probability.Process.PathLaw.Marginals
 import TauCeti.Probability.RandomField.GaussianField.Measurability
 
 /-!
@@ -112,33 +113,25 @@ private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [
   have hlaw {r : ℕ × ℕ → ℝ} (hr : (Matrix.of fun i j ↦ r (i, j)).PosSemidef) :
       IsGaussianFieldLaw 0 (fun i j ↦ r (i, j)) (γ r : Measure (ℕ → ℝ)) :=
     isGaussianFieldLaw_gaussianFieldLaw 0 hr
-  obtain ⟨F, hF, hFγ⟩ := AldousHoover.exists_map_separateRowLaw_eq (ρ.map γ) fun τ ↦ by
-    have hτ : (fun r ↦ (γ r).map (permReindex τ)) =ᵐ[ρ] fun r ↦ γ (pairReindex τ τ r) := by
+  have hinv (τ : Equiv.Perm ℕ) :
+      ρ.map (fun r ↦ (γ r).map fun (x : ℕ → ℝ) k ↦ x (τ k)) = ρ.map γ := by
+    have hτ : (fun r ↦ (γ r).map fun (x : ℕ → ℝ) k ↦ x (τ k)) =ᵐ[ρ] γ ∘ pairReindex τ τ := by
       filter_upwards [hpsd] with r hr
       refine ProbabilityMeasure.toMeasure_injective ?_
-      have hτ' : (permReindex τ : (ℕ → ℝ) → ℕ → ℝ) = fun x t ↦ x (τ t) := by
-        funext x t
-        rw [permReindex_apply]
-      have h : (γ (pairReindex τ τ r) : Measure (ℕ → ℝ)) =
-          (γ r : Measure (ℕ → ℝ)).map fun x t ↦ x (τ t) := by
-        -- By definition of `γ`, the left side is the Gaussian law of the reindexed covariance.
-        change gaussianFieldLaw 0 (fun i j ↦ pairReindex τ τ r (i, j)) = _
-        simpa only [pairReindex_apply, Pi.zero_apply, ← Pi.zero_def] using
-          ((hlaw hr).map_comp τ).eq_gaussianFieldLaw.symm
-      rw [ProbabilityMeasure.toMeasure_map, hτ', h]
-    have hmap : Measurable fun P : ProbabilityMeasure (ℕ → ℝ) ↦ P.map (permReindex τ) :=
-      TauCeti.MeasureTheory.measurable_probabilityMeasure_map (measurable_reindex τ)
-    calc (ρ.map γ).map (fun P ↦ P.map (permReindex τ))
-      _ = ρ.map fun r ↦ (γ r).map (permReindex τ) := Measure.map_map hmap hγ
-      _ = ρ.map fun r ↦ γ (pairReindex τ τ r) := Measure.map_congr hτ
-      _ = (ρ.map (pairReindex τ τ)).map γ := (Measure.map_map hγ (by fun_prop)).symm
-      _ = ρ.map γ := by rw [hexch.map_pairReindex]
+      rw [ProbabilityMeasure.toMeasure_map]
+      -- By definition of `γ`, the right side is the Gaussian law of the reindexed covariance.
+      change _ = gaussianFieldLaw 0 (fun i j ↦ pairReindex τ τ r (i, j))
+      simpa only [pairReindex_apply, Pi.zero_apply, ← Pi.zero_def] using
+        ((hlaw hr).map_comp τ).eq_gaussianFieldLaw
+    rw [Measure.map_congr hτ, ← Measure.map_map hγ (by fun_prop), hexch.map_pairReindex]
+  obtain ⟨F, hF, hFγ⟩ := AldousHoover.exists_map_separateRowLaw_eq (ρ.map γ)
+    (map_map_permReindex_eq_of_map_eq hγ.aemeasurable hinv)
+  have hid : IdentDistrib (AldousHoover.separateRowLaw F) γ
+      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ ↦ (volume : Measure I))) ρ :=
+    ⟨(AldousHoover.measurable_separateRowLaw hF).aemeasurable, hγ.aemeasurable, hFγ⟩
   refine ⟨F, hF, ?_, ?_⟩
   · have hM := TauCeti.MeasureTheory.measurable_integral_mul_eval (ι := ℕ) (𝕜 := ℝ)
-    refine (Measure.map_map hM
-      (AldousHoover.measurable_separateRowLaw hF)).symm.trans ?_
-    rw [hFγ, Measure.map_map hM hγ]
-    refine (Measure.map_congr ?_).trans Measure.map_id
+    refine (hid.comp hM).map_eq.trans ((Measure.map_congr ?_).trans Measure.map_id)
     filter_upwards [hpsd] with r hr
     funext p
     simpa using (hlaw hr).integral_eval_mul_eval p.1 p.2
@@ -147,12 +140,8 @@ private theorem exists_map_secondMoment_eq {ρ : Measure (ℕ × ℕ → ℝ)} [
       simpa only [samplingKernel_apply] using measurableSet_setOf_forall_memLp_kernel
         (samplingKernel (ℕ → ℝ)) (p := fun _ ↦ 2) fun l : ℕ ↦
           (measurable_pi_apply l).stronglyMeasurable
-    have h : ∀ᵐ P : ProbabilityMeasure (ℕ → ℝ) ∂ρ.map γ,
-        ∀ l, MemLp (fun x : ℕ → ℝ ↦ x l) 2 (P : Measure (ℕ → ℝ)) := by
-      rw [ae_map_iff hγ.aemeasurable hmeas]
-      exact hpsd.mono fun r hr l ↦ (hlaw hr).memLp_eval l ENNReal.ofNat_ne_top
-    rwa [← hFγ, ae_map_iff (AldousHoover.measurable_separateRowLaw hF).aemeasurable
-      hmeas] at h
+    exact hid.symm.ae_snd hmeas
+      (hpsd.mono fun r hr l ↦ (hlaw hr).memLp_eval l ENNReal.ofNat_ne_top)
 
 /-! ### The representation -/
 
