@@ -32,7 +32,7 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [TauCeti.WeakBialgebra R 
 local notation "μ" => LinearMap.mul' R A
 
 /-- Precomposition with multiplication in a weak bialgebra preserves convolution. -/
-theorem toConv_comp_mul'_convMul (f g : WithConv (A →ₗ[R] B)) :
+theorem convMul_comp_mul'_distrib (f g : WithConv (A →ₗ[R] B)) :
     toConv ((f * g).ofConv ∘ₗ μ) =
       toConv (f.ofConv ∘ₗ μ) * toConv (g.ofConv ∘ₗ μ) := by
   refine ofConv_injective (TensorProduct.ext' fun a b => ?_)
@@ -52,14 +52,10 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
 
 /-- The source counital map on the first tensor factor and the target counital map on the
 second tensor factor commute under convolution. -/
-theorem commute_left_sourceCounit_right_targetCounit :
+theorem commute_mulTensor_sourceCounit_one_one_mulTensor_targetCounit :
     Commute (mulTensor (toConv (sourceCounit R)) (1 : WithConv (A →ₗ[R] A)))
-      (mulTensor (1 : WithConv (A →ₗ[R] A)) (toConv (targetCounit R))) := by
-  unfold Commute SemiconjBy
-  rw [mulTensor_convMul_of_commute, mulTensor_convMul_of_commute]
-  · simp
-  · exact fun a b => (commute_sourceCounit_targetCounit (R := R) a b).symm
-  · intro x y
-    simp [LinearMap.convOne_apply, Algebra.commute_algebraMap_left]
+      (mulTensor (1 : WithConv (A →ₗ[R] A)) (toConv (targetCounit R))) :=
+  (commute_mulTensor_one_mulTensor_one_of_commute _ _
+    (commute_sourceCounit_targetCounit (R := R))).symm
 
 end TauCeti.WeakBialgebra

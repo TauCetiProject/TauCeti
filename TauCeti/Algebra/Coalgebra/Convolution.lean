@@ -718,6 +718,16 @@ theorem mulTensor_one_mul_one_mulTensor [Coalgebra R C] [Coalgebra R D]
   rw [LinearMap.convOne_apply, LinearMap.convOne_apply]
   exact Algebra.commute_algebraMap_left _ _
 
+/-- The exterior products of two linear maps with the convolution unit, on opposite sides,
+commute when the maps have commuting values. -/
+theorem commute_mulTensor_one_mulTensor_one_of_commute [Coalgebra R C] [Coalgebra R D]
+    (f : WithConv (D →ₗ[R] S)) (g : WithConv (C →ₗ[R] S))
+    (h : ∀ x y, Commute (g.ofConv x) (f.ofConv y)) :
+    Commute (mulTensor 1 f) (mulTensor g 1) := by
+  unfold Commute SemiconjBy
+  rw [mulTensor_one_mul_one_mulTensor,
+    mulTensor_convMul_of_commute _ _ _ _ (fun x y => (h x y).symm), one_mul, mul_one]
+
 end WithConv
 
 end ExteriorConvolutionOne
@@ -744,8 +754,8 @@ theorem mulTensor_one_one :
 /-- The exterior products of two linear maps with the convolution unit, on opposite sides,
 commute. -/
 theorem commute_mulTensor_one_mulTensor_one (f : WithConv (N →ₗ[R] C))
-    (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) := by
-  simp only [Commute, SemiconjBy, mulTensor_convMul, one_mul, mul_one]
+    (g : WithConv (M →ₗ[R] C)) : Commute (mulTensor 1 f) (mulTensor g 1) :=
+  commute_mulTensor_one_mulTensor_one_of_commute f g fun _ _ => Commute.all _ _
 
 /-- The exterior product as an algebra map from the tensor product of convolution algebras
 to the convolution algebra of the tensor product. -/

@@ -82,7 +82,7 @@ variable [Coalgebra R A] [Coalgebra R B] {C : Type*} [Semiring C] [Algebra R C]
 /-- Pulling back two maps along the opposite tensor factors and multiplying by convolution
 evaluates on a pure tensor as their values in reverse order. -/
 @[simp↓] -- Evaluate before expanding the convolution or simplifying the product of the pullbacks.
-theorem mulTensor_one_left_mul_one_right_apply_tmul
+theorem one_mulTensor_mul_mulTensor_one_apply_tmul
     (f : WithConv (A →ₗ[R] C)) (g : WithConv (B →ₗ[R] C)) (a : A) (b : B) :
     (mulTensor 1 g * mulTensor f 1).ofConv (a ⊗ₜ[R] b) = g.ofConv b * f.ofConv a := by
   let ra := ℛ R a
