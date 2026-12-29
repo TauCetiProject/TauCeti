@@ -17,12 +17,12 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 /-!
 # Continuous dependence of the right evolution on its coefficient
 
-Let `G` be a real `C²` Lie group modeled on a complete normed space. For a `C¹` curve `a` in its
-Lie algebra, `TauCeti.rightEvolution I G a s t` is the value at time `t` of the solution of the
-group equation `g' = dR_g (a t)` with `g s = 1`. It depends continuously on `a` for uniform
-convergence on the interval between `s` and `t` (`TauCeti.tendsto_rightEvolution`). Unlike the
-smooth dependence on parameters (`TauCeti.contMDiff_rightEvolution_param`), this needs no
-convergence of derivatives of `a`. For a family of `C¹` curves indexed by a topological space,
+Let `G` be a group modeled on a complete real normed space, with `C²` multiplication and `C¹`
+inversion. For a `C¹` curve `a` in its Lie algebra, `TauCeti.rightEvolution I G a s t` is the
+value at time `t` of the solution of the group equation `g' = dR_g (a t)` with `g s = 1`.
+It depends continuously on `a` for uniform convergence on the interval between `s` and `t`
+(`TauCeti.tendsto_rightEvolution`). This requires no convergence of derivatives of `a`.
+For a family of `C¹` curves indexed by a topological space,
 joint continuity in the parameter and time on the segment suffices
 (`TauCeti.continuous_rightEvolution_param`). The filter formulation is used for the holonomy of
 a family of connections. Each coefficient need only be `C¹` at every point of the chosen
@@ -58,10 +58,11 @@ global existence. Outside the domain the flow fixes its starting point.
 * `TauCeti.exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField`: solutions with a
   small coefficient stay near their starting point.
 * `TauCeti.hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField`: the group equation of
-  the quotient of two solutions.
-* `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: on a real
-  `C²` Lie group with complete model space, the right evolution is continuous in its coefficient
-  and thus in a parameter if the coefficient is jointly continuous with time on the segment.
+  the quotient of two solutions over any nontrivially normed field.
+* `TauCeti.tendsto_rightEvolution` and `TauCeti.continuous_rightEvolution_param`: for `C²`
+  multiplication and `C¹` inversion on a complete real model, the right evolution is continuous
+  in its coefficient and thus in a parameter if the coefficient is jointly continuous with time
+  on the segment.
 
 ## References
 
@@ -75,7 +76,7 @@ public section
 
 noncomputable section
 
-open Set Filter Bundle Manifold
+open Set Filter Manifold
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -240,39 +241,42 @@ end Small
 
 section Continuity
 
-variable [LieGroup I 1 G] in
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G] in
 /-- **The velocity of a quotient of two solutions.** If at time `t` the curves `γ₁` and `γ₂` have
 velocities `dR_(γ₁ t) a₁` and `dR_(γ₂ t) a₂`, then `γ₁⁻¹ γ₂` has velocity `dR_g b` at its value `g`,
 with `b = Ad_(γ₁ t)⁻¹ (a₂ - a₁)`. -/
-theorem hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField {γ₁ γ₂ : ℝ → G} {t : ℝ}
+theorem hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField {γ₁ γ₂ : 𝕜 → G} {t : 𝕜}
     {a₁ a₂ : GroupLieAlgebra I G}
-    (h₁ : HasMFDerivAt 𝓘(ℝ, ℝ) I γ₁ t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField a₁ (γ₁ t))))
-    (h₂ : HasMFDerivAt 𝓘(ℝ, ℝ) I γ₂ t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField a₂ (γ₂ t)))) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField
+    (h₁ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ₁ t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a₁ (γ₁ t))))
+    (h₂ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ₂ t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a₂ (γ₂ t)))) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField
         (Lie.adjointContinuousLinearMap (I := I) (γ₁ t)⁻¹ (a₂ - a₁)) ((γ₁ t)⁻¹ * γ₂ t))) := by
-  have hi : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun u ↦ (γ₁ u)⁻¹) t :=
+  have hi : MDifferentiableAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹) t :=
     ((contMDiff_inv I 1).mdifferentiableAt one_ne_zero).comp t h₁.mdifferentiableAt
-  have hq : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t :=
+  have hq : MDifferentiableAt 𝓘(𝕜, 𝕜) I (fun u ↦ (γ₁ u)⁻¹ * γ₂ u) t :=
     ((contMDiff_mul I 1).mdifferentiableAt one_ne_zero).comp t (hi.prodMk h₂.mdifferentiableAt)
   refine hq.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
   -- Compute both velocities in the Lie algebra by right translation.
-  have hv {γ : ℝ → G} {a : GroupLieAlgebra I G}
-      (h : HasMFDerivAt 𝓘(ℝ, ℝ) I γ t
-        ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField a (γ t)))) :
-      (mulRightInvariantVectorFieldEquiv I (γ t)).symm (mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ)) = a := by
+  have hv {γ : 𝕜 → G} {a : GroupLieAlgebra I G}
+      (h : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t
+        ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mulRightInvariantVectorField a (γ t)))) :
+      (mulRightInvariantVectorFieldEquiv I (γ t)).symm (mfderiv 𝓘(𝕜, 𝕜) I γ t (1 : 𝕜)) = a := by
     rw [ContinuousLinearEquiv.symm_apply_eq, mulRightInvariantVectorFieldEquiv_apply, h.mfderiv]
-    exact one_smul ℝ _
-  refine Eq.trans ?_ (one_smul ℝ _).symm
+    exact one_smul 𝕜 _
+  refine Eq.trans ?_ (one_smul 𝕜 _).symm
   rw [← mulRightInvariantVectorFieldEquiv_apply, ← ContinuousLinearEquiv.symm_apply_eq]
-  -- Match the tangent space at t with the real model in the two derivative rules.
-  erw [Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hi h₂.mdifferentiableAt (1 : ℝ),
-    Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv h₁.mdifferentiableAt (1 : ℝ)]
+  -- Match the tangent space at t with the scalar field in the two derivative rules.
+  erw [Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_mul hi h₂.mdifferentiableAt (1 : 𝕜),
+    Lie.mulRightInvariantVectorFieldEquiv_symm_mfderiv_inv h₁.mdifferentiableAt (1 : 𝕜)]
   rw [hv h₁, hv h₂, map_sub, sub_eq_neg_add]
 
-variable [LieGroup I 2 G] [CompleteSpace E]
+variable [ContMDiffMul I 2 G] [LieGroup I 1 G] [CompleteSpace E]
 
 /-- **The right evolution depends continuously on its coefficient.** If `C¹` curves `a i` in the
 Lie algebra converge to a `C¹` curve `a₀` uniformly on the interval between `s` and `t`, then their
@@ -283,7 +287,7 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (ha₀ : ∀ u ∈ uIcc s t, ContDiffAt ℝ 1 a₀ u)
     (h : TendstoUniformlyOn a a₀ l (uIcc s t)) :
     Tendsto (fun i ↦ rightEvolution I G (a i) s t) l (𝓝 (rightEvolution I G a₀ s t)) := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I 2
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I 1
   wlog hst : s ≤ t generalizing s t
   · -- Evolving backwards is inverting.
     have rev := this (s := t) (t := s) (uIcc_comm s t ▸ ha) (uIcc_comm s t ▸ ha₀)
