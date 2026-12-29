@@ -19,11 +19,13 @@ and the smoothness proof `ContMDiff IG IH n ρ` cannot be recovered by typeclass
 `ContMDiffFiberBundle` or `IsManifold` on `ManifoldTotalSpace H (Extend P ρ hρ)` should install it
 locally (e.g. `haveI := Extend.contMDiffFiberBundle IG hρ'`).
 
-We prove `C^n` smoothness of `(p, h) ↦ [p, h]` and `p ↦ [p, 1]` in fibre charts, smooth universal
-comparison (`diffeomorphOfEquivariant`), congruence (`congrDiffeomorph`), functoriality under
-identity and composition (`idDiffeomorph`, `compDiffeomorph`), pullback (`pullbackDiffeomorph`),
-associated-bundle identification (`associatedDiffeomorph`), and compatibility with pushforward on
-nonabelian Čech `H¹` (`TauCeti.NonabelianCechH1.mk_coordChange_extend`).
+We prove `C^n` smoothness of `(p, h) ↦ [p, h]` and `p ↦ [p, 1]` in fibre charts, `C^n` smoothness of
+maps `[p, h] ↦ φ p · σ h` out of an extension (`contMDiff_fiberwiseMap_of_apply_mk`), smooth
+universal comparison (`diffeomorphOfEquivariant`), congruence (`congrDiffeomorph`), functoriality
+under identity and composition (`idDiffeomorph`, `compDiffeomorph`), pullback
+(`pullbackDiffeomorph`), associated-bundle identification (`associatedDiffeomorph`), and
+compatibility with pushforward on nonabelian Čech `H¹`
+(`TauCeti.NonabelianCechH1.mk_coordChange_extend`).
 
 ## References
 
@@ -139,6 +141,47 @@ theorem contMDiff_inl {ρ : G →* H} (hρ : Continuous ρ) (hρ' : ContMDiff IG
     (contMDiff_id.congr fun x : ManifoldTotalSpace G P ↦ by
       simp only [TotalSpace.eta, Homeomorph.apply_symm_apply, id_eq]).totalSpaceMk_extendMk
       hρ contMDiff_const hρ'
+
+section EquivariantMap
+variable {K EK HK : Type*} [NormedAddCommGroup EK] [NormedSpace 𝕜 EK] [TopologicalSpace HK]
+  {IK : ModelWithCorners 𝕜 EK HK} [Group K] [TopologicalSpace K] [ChartedSpace HK K]
+  [ContMDiffMul IK n K]
+  {R : B → Type*} [TopologicalSpace (TotalSpace K R)] [∀ b, TopologicalSpace (R b)]
+  [FiberBundle K R] [∀ b, MulAction Kᵐᵒᵖ (R b)] [PrincipalBundle K R]
+
+omit [ContMDiffMul IH n H] in
+/-- **Smoothness of maps out of an extension.** A family of fibrewise maps `Ψ` from the extension
+`Extend P ρ hρ` to a principal `K`-bundle `R`, given by `Ψ [p, h] = φ p · σ h` for a `C^n` map of
+fibres `φ : P → R` and a `C^n` map `σ : H → K`, is `C^n` on total spaces. The map `σ` need not be
+the identity, so `Ψ` may be equivariant along a nontrivial homomorphism of structure groups. -/
+theorem contMDiff_fiberwiseMap_of_apply_mk {ρ : G →* H} {hρ : Continuous ρ} {σ : H → K}
+    (hσ : ContMDiff IH IK n σ) {φ : ∀ b, P b → R b}
+    (hφ : ContMDiff (IB.prod IG) (IB.prod IK) n (fiberwiseMap (F := G) (F' := K) φ))
+    {Ψ : ∀ b, Extend P ρ hρ b → R b}
+    (hΨ : ∀ b (p : P b) (h : H), Ψ b (mk ρ hρ p h) = op (σ h) • φ b p) :
+    ContMDiff (IB.prod IH) (IB.prod IK) n (fiberwiseMap (F := H) (F' := K) Ψ) := by
+  have := nonempty_fiber_of_nonempty G P
+  intro x₀
+  let b₀ := ((homeomorph H (Extend P ρ hρ)).symm x₀).proj
+  let eP := trivializationAt G P b₀
+  have hπ := contMDiff_proj n H (Extend P ρ hρ) IB IH x₀
+  -- Near `x₀`, `[p, h]` is `[s, k]` for a smooth section `s` of `P` and the coordinate `k`.
+  have hs := contMDiffAt_section_comp (1 : G)
+    ((hφ.congr fun x ↦ (congrFun (fiberwiseMap_eq φ) x).symm).contMDiffAt) hπ
+  refine (hs.totalSpaceMk_smul ((hσ _).comp x₀
+    (contMDiffAt_trivializationAt_snd n IB IH x₀))).congr_of_eventuallyEq ?_
+  filter_upwards [hπ.continuousAt.preimage_mem_nhds
+    (eP.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))] with y hy
+  obtain ⟨⟨b, z⟩, rfl⟩ := (homeomorph H (Extend P ρ hρ)).surjective y
+  have hbP : b ∈ eP.baseSet := by simpa using hy
+  obtain ⟨h, rfl⟩ := (mk_bijective ρ hρ (eP.symm b 1)).surjective z
+  rw [fiberwiseMap_homeomorph]
+  dsimp only [Function.comp_def]
+  rw [Homeomorph.symm_apply_apply]
+  exact congrArg (fun w ↦ homeomorph K R ⟨b, w⟩) <| by
+    rw [hΨ, trivializationAt_mk_snd ρ hρ hbP, congrArg Prod.snd (eP.apply_mk_symm hbP 1), map_one,
+      one_mul]
+end EquivariantMap
 end TauCeti.PrincipalBundle.Extend
 end SmoothExtend
 
@@ -162,24 +205,9 @@ variable {H EG HG EH HH : Type*}
 def diffeomorphOfEquivariant :
     ManifoldTotalSpace H (Extend P ρ hρ) ≃ₘ^n⟮IB.prod IH, IB.prod IH⟯ ManifoldTotalSpace H Q :=
   PrincipalBundle.diffeomorphOfEquivariant H (fun b ↦ equivOfEquivariant ρ hρ φ hφ b)
-    (equivOfEquivariant_smul ρ hρ φ hφ) <| by
-    have := nonempty_fiber_of_nonempty G P
-    intro x₀
-    let b₀ := ((homeomorph H (Extend P ρ hρ)).symm x₀).proj
-    let eP := trivializationAt G P b₀
-    have hπ := contMDiff_proj n H (Extend P ρ hρ) IB IH x₀
-    refine ((contMDiffAt_section_comp 1 hφc.contMDiffAt hπ).totalSpaceMk_smul
-      (contMDiffAt_trivializationAt_snd n IB IH x₀)).congr_of_eventuallyEq ?_
-    filter_upwards [hπ.continuousAt.preimage_mem_nhds
-      (eP.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))] with y hy
-    obtain ⟨⟨b, z⟩, rfl⟩ := (homeomorph H (Extend P ρ hρ)).surjective y
-    have hbP : b ∈ eP.baseSet := by simpa using hy
-    obtain ⟨h, rfl⟩ := (mk_bijective ρ hρ (eP.symm b 1)).surjective z
-    rw [fiberwiseMap_homeomorph]
-    dsimp only [Function.comp_def]; rw [Homeomorph.symm_apply_apply]
-    exact congrArg (fun w ↦ homeomorph H Q ⟨b, w⟩) <| by
-      rw [equivOfEquivariant_mk, trivializationAt_mk_snd ρ hρ hbP,
-        congrArg Prod.snd (eP.apply_mk_symm hbP 1), map_one, one_mul]
+    (equivOfEquivariant_smul ρ hρ φ hφ) <|
+    contMDiff_fiberwiseMap_of_apply_mk contMDiff_id (hφc.congr (congrFun (fiberwiseMap_eq φ)))
+      fun _ p h ↦ equivOfEquivariant_mk ρ hρ φ hφ p h
 
 @[simp] theorem diffeomorphOfEquivariant_apply (z : TotalSpace H (Extend P ρ hρ)) :
     diffeomorphOfEquivariant ρ hρ φ hφ hφc (homeomorph H _ z) =

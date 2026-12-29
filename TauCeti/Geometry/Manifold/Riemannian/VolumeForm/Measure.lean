@@ -56,6 +56,9 @@ dimension, including dimension `0`.
 * `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm`: the energy
   `∫_M |φ|² dV` of a compactly supported smooth form is its energy against the Riemannian
   measure.
+* `TauCeti.SmoothForm.integral_alternatingFormInner_interior_eq_integralTopForm`: the energy
+  `∫ |ι_T F|² dV` of the interior product of a compactly supported form with a smooth vector field
+  is the integral of the top form `|ι_T F|² vol`.
 
 ## References
 
@@ -70,7 +73,7 @@ public section
 noncomputable section
 
 open Bundle MeasureTheory Module Set
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -188,6 +191,22 @@ theorem SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm
     (by
       simpa only [formMetric_inner] using (formMetric I M k).hasCompactSupport_inner
         (η := φ.val) (.inl ((mem_compactlySupportedForms I).mp hφ)))
+
+/-- **The energy of `ι_T F` against the Riemannian measure.** On an oriented Riemannian manifold,
+let `T` be a smooth vector field and `F` a compactly supported `(k + 1)`-form. Then the energy
+`∫ |ι_T F|² dV` for the Riemannian volume is the integral `∫_M |ι_T F|² vol` of a top form. -/
+theorem SmoothForm.integral_alternatingFormInner_interior_eq_integralTopForm
+    (o : Manifold.Orientation I M (Fin m)) {k : ℕ} {T : (x : M) → TangentSpace I x}
+    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
+    {F : SmoothForm I M ℝ (k + 1)} (hF : F ∈ compactlySupportedForms I M (k + 1)) :
+    ∫ x, alternatingFormInner (TangentSpace I x) k (RoughForm.interior T F.val x)
+        (RoughForm.interior T F.val x) ∂riemannianVolume I M =
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) •
+          riemannianVolumeForm o x) := by
+  obtain ⟨ιF, hιc, hιF⟩ := exists_mem_compactlySupportedForms_coe_eq_interior hTs hF
+  rw [← hιF]
+  exact (integralTopForm_inner_self_smul_riemannianVolumeForm o hιc).symm
 
 end Integral
 

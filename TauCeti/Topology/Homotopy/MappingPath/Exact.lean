@@ -249,17 +249,18 @@ theorem homotopyFiberBoundary_mk (γ : Ω^ (Option N) B b) :
     simpa using hγ (Cube.mk_zero_mem_prodBoundary y.2)
   -- The boundary lift at time `s` is `e` with the initial part of the path `γ(·, t)`, up to `s`.
   let G : C(I × I^N, MappingPathSpace p.hom) :=
-    ⟨fun y ↦ ⟨(e.val, ⟨fun u ↦ γ (ψ (y.1 * u, y.2)), by fun_prop⟩), hγ₀ y⟩,
-      (continuous_const.prodMk (ContinuousMap.continuous_of_continuous_uncurry _
-        (by dsimp [Function.uncurry_def]; fun_prop))).subtype_mk hγ₀⟩
+    MappingPathSpace.lift (.const _ e.val) ⟨fun q ↦ γ (ψ (q.1.1 * q.2, q.1.2)), by fun_prop⟩ hγ₀
+  have hGp (y : I × I^N) (u : I) : (G y).val.2 u = γ (ψ (y.1 * u, y.2)) :=
+    MappingPathSpace.lift_path ..
   have hG₀ {y : I × I^N} (hy : ∀ u, (y.1 * u, y.2) ∈ Cube.prodBoundary N) :
       G y = (replacementBasepoint p e).val := by
     refine Subtype.ext ?_
     rw [replacementBasepoint_val, MappingPathSpace.incl_val]
-    exact Prod.ext rfl (ContinuousMap.ext fun u ↦ hγ (hy u))
+    exact Prod.ext (MappingPathSpace.lift_point ..)
+      (ContinuousMap.ext fun u ↦ (hGp y u).trans (hγ (hy u)))
   have hG : IsBoundaryLift (replacement p) (replacementBasepoint p e) γ G :=
     { proj_apply y := (MappingPathSpace.endpoint_apply p.hom (G y)).trans <|
-        congrArg (fun s ↦ γ (ψ (s, y.2))) (mul_one y.1)
+        (hGp y 1).trans <| congrArg (fun s ↦ γ (ψ (s, y.2))) (mul_one y.1)
       apply_zero t := hG₀ fun u ↦ by simp
       apply_of_mem_boundary s t ht := hG₀ fun u ↦ Cube.mk_mem_prodBoundary (.inr ht) }
   refine (fibrationBoundaryOfHomeomorph_apply _ _ _ _).trans <| (congrArg _
@@ -271,7 +272,9 @@ theorem homotopyFiberBoundary_mk (γ : Ω^ (Option N) B b) :
   refine (congrArg Subtype.val ((endpointHomeomorph_replacementFiberHomeomorph_val p _).trans
     (hG.endLoop_apply_coe t))).trans <|
       Eq.trans ?_ (MappingPathFiber.endpointHomeomorph_val p.hom b _).symm
-  exact Prod.ext rfl <| ContinuousMap.ext fun u ↦ congrArg (fun s ↦ γ (ψ (s, t))) (one_mul u)
+  exact Prod.ext (MappingPathSpace.lift_point ..) <| ContinuousMap.ext fun u ↦
+    (hGp (1, t) u).trans <| (congrArg (fun s ↦ γ (ψ (s, t))) (one_mul u)).trans
+      (homotopyFiberLoop_apply_val_snd p e N γ t u).symm
 
 theorem homotopyFiberBoundary_const :
     homotopyFiberBoundary p e N ⟦GenLoop.const⟧ = ⟦GenLoop.const⟧ :=

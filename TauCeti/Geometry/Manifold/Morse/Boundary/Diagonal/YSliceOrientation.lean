@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.CupProduct
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.Orientation
 import TauCeti.Analysis.Normed.Module.Orientation
+import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 
 /-!
 # Orientations of the Y-slices of a Morse–Smale triple
@@ -269,7 +270,7 @@ theorem tendsto_morseYComparison_of_tendsto_pairComparison {ι : Type*} {l : Fil
   -- The comparison map of the triple is the pair of those of the pairs, and pairing continuous
   -- linear maps is continuous.
   simp_rw [morseYComparison_eq_prod]
-  exact ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp (h₁.prodMk_nhds h₂)
+  exact h₁.clm_prod h₂
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **The dimension of the kernel of a surjection onto the leaf directions.** A surjective linear

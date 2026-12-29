@@ -17,6 +17,10 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 /-!
 # Additive characters
 
+## Main definitions
+
+* `AddChar.flip`: exchange the arguments of a bicharacter.
+
 ## Main results
 
 * `AddChar.map_sum_eq_prod`: an additive character turns finite sums into products.
@@ -51,6 +55,26 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 -/
 
 public section
+
+namespace AddChar
+
+variable {A B M : Type*} [AddMonoid A] [AddMonoid B] [CommMonoid M]
+
+/-- The bicharacter `(b, a) ↦ β(a, b)`, with the arguments of `β` exchanged. -/
+def flip (β : AddChar A (AddChar B M)) : AddChar B (AddChar A M) :=
+  toMonoidHomEquiv.symm
+    (toMonoidHomMulEquiv.symm.toMonoidHom.comp
+      (toMonoidHomMulEquiv.toMonoidHom.comp β.toMonoidHom).flip)
+
+@[simp]
+theorem flip_apply (β : AddChar A (AddChar B M)) (a : A) (b : B) : β.flip b a = β a b := by rfl
+
+@[simp]
+theorem flip_flip (β : AddChar A (AddChar B M)) : β.flip.flip = β := by
+  ext a b
+  rfl
+
+end AddChar
 
 /-- An additive character on a ring of characteristic `p` takes values in the `p`-th roots of
 unity; for instance every additive character on `ZMod p` does. -/

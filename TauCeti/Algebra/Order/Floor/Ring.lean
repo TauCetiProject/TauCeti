@@ -33,7 +33,8 @@ with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only
 `q` of a closed interval have `N q` an integer.
 
 Strict cuts of the fractional part are differences of floors: for `t ∈ [0, 1]`,
-`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise.
+`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise. Likewise, for `t ∈ [0, 1)`,
+`⌊x + t⌋` is `⌈x⌉` when `Int.fract (-x) ≤ t` and `⌈x⌉ - 1` otherwise.
 
 For a step `δ > 0` in a linearly ordered field with an integer floor, the multiples of `δ` cut
 the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every point `x` lies in the
@@ -51,6 +52,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 * `Int.floor_sub_floor_sub_eq_ite`: for `t ∈ [0, 1]`, `⌊x⌋ - ⌊x - t⌋` is `1` if
   `Int.fract x < t` and `0` otherwise.
+* `Int.floor_add_eq_ceil_sub_ite`: for `t ∈ [0, 1)`, `⌊x + t⌋` is `⌈x⌉` if
+  `Int.fract (-x) ≤ t` and `⌈x⌉ - 1` otherwise.
 * `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
@@ -129,6 +132,21 @@ theorem floor_sub_floor_sub_eq_ite {R : Type*} [Ring R] [LinearOrder R]
       · exact (le_sub_iff_add_le).mpr ((le_sub_iff_add_le').mp (le_of_not_gt h))
       · exact (sub_le_self x ht.1).trans_lt (lt_floor_add_one x)
     omega
+
+/-- For `t ∈ [0, 1)`, the integer part of `x + t` is `⌈x⌉` or `⌈x⌉ - 1`, according to whether `t`
+has reached the point `{-x}` or not. -/
+theorem floor_add_eq_ceil_sub_ite {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (x : R) {t : R} (ht : t ∈ Set.Ico 0 1) :
+    ⌊x + t⌋ = ⌈x⌉ - if fract (-x) ≤ t then 0 else 1 := by
+  have h : fract (-x) = ⌈x⌉ - x := by rw [fract, floor_neg]; push_cast; abel
+  rw [h, floor_eq_iff]
+  split_ifs with hc
+  · rw [sub_zero]
+    exact ⟨sub_le_iff_le_add'.mp hc, add_lt_add_of_le_of_lt (le_ceil x) ht.2⟩
+  · push_cast
+    rw [sub_add_cancel]
+    exact ⟨(sub_le_iff_le_add.mpr (ceil_lt_add_one x).le).trans (le_add_of_nonneg_right ht.1),
+      lt_sub_iff_add_lt'.mp (lt_of_not_ge hc)⟩
 
 end Int
 

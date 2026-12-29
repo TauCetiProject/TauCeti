@@ -31,6 +31,7 @@ under the null hypothesis; it has null mean `0`.
 
 ## Main results
 
+* `TauCeti.signedRankStatistic_eq_card`: `W⁺ = #{(i, j) | 0 < x j, |x i| ≤ x j}`.
 * `TauCeti.signedRankStatistic_eq_sum_perm_symm`: on a sample with signs `b` and absolute ranks
   `σ + 1`, `W⁺ = ∑ j, (j + 1) 1_{b (σ⁻¹ j)}`.
 * `MeasureTheory.Measure.map_signedRankStatistic_pi`: the null law of `W⁺`.
@@ -60,6 +61,16 @@ noncomputable def signedRankStatistic (x : Fin n → ℝ) : ℝ :=
 theorem signedRankStatistic_def (x : Fin n → ℝ) :
     signedRankStatistic x = ∑ i, if 0 < x i then (absRank x i : ℝ) else 0 :=
   (rfl)
+
+/-- The Wilcoxon signed-rank statistic is the number of ordered pairs `(i, j)` with `0 < x j` and
+`|x i| ≤ x j`. -/
+theorem signedRankStatistic_eq_card (x : Fin n → ℝ) :
+    signedRankStatistic x = #{p : Fin n × Fin n | 0 < x p.2 ∧ |x p.1| ≤ x p.2} := by
+  rw [signedRankStatistic_def, card_filter, Fintype.sum_prod_type_right, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  split_ifs with h
+  · simp [absRank_def, h, abs_of_pos h]
+  · simp [h]
 
 /-- The Wilcoxon signed-rank statistic is measurable. -/
 @[fun_prop]

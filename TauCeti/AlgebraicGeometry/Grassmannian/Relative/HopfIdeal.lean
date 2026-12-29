@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.HopfIdeal
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.IdealLocus
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.IdealLocus.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Properties
@@ -59,7 +60,14 @@ with `IsBaseChange.hopfIdealLocus_grassmannianCongr_grassmannianEquiv` for `ψ h
 example is the base change `G ×_X Y` of an affine group scheme `π : G ⟶ X`, whose function algebra
 is `f^* π_* 𝒪_G` because direct image along an affine morphism commutes with base change
 (`CategoryTheory.IsPullback.pullbackPushforwardUnitIso`); the isomorphisms `ψ h` for that example
-are not constructed in this file.
+are constructed in `TauCeti.AlgebraicGeometry.Grassmannian.Relative.GroupScheme.BaseChange`.
+
+The Hopf-ideal locus is also compatible with isomorphisms of modules: for `p : E' ≅ E`, the closed
+immersion `G(k, E) ⟶ G(k, E')` induced by `p`, an isomorphism, carries the Hopf-ideal locus of
+`G(k, E)` to that of `G(k, E')` for the Hopf algebra structures transported along `p`
+(`AlgebraicGeometry.Scheme.Modules.comap_grassmannianComap_grassmannianHopfIdealLocus`). On the
+part over an affine open `U`, the morphism induced by `p` is the isomorphism of Grassmannians
+induced by the inverse of the sections of `p`.
 
 ## Main definitions
 
@@ -83,6 +91,8 @@ are not constructed in this file.
   `AlgebraicGeometry.Scheme.Hom.isPullback_pullbackGrassmannianHom_grassmannianHopfIdealLocus`:
   **base change of the Hopf-ideal locus** along `f : Y ⟶ X`, for compatible Hopf algebra
   structures on the sections of `E` and of `f^* E`.
+* `AlgebraicGeometry.Scheme.Modules.comap_grassmannianComap_grassmannianHopfIdealLocus`: the
+  Hopf-ideal locus along an isomorphism of modules.
 * `AlgebraicGeometry.Scheme.Hom.baseChangeTowerBialgEquiv_one_tmul_pullbackTildeSectionsEquiv_symm`:
   the sections `Γ(X, U) ⊗[R] H` of `f^* H~` are compatible with restriction;
   `AlgebraicGeometry.Scheme.Hom.pullbackTildeGrassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff`
@@ -241,6 +251,47 @@ instance locallyOfFinitePresentation_subschemeι_grassmannianHopfIdealLocus_toBa
   have := E.finitePresentation_sections_of_isAffineOpen U.val U.property
   have : Module.Finite Γ(X, U.val) (H U) := Module.Finite.equiv (e U)
   exact hopfIdealLocus_fg (((e U).baseChange Γ(X, U.val) A _ _).grassmannianCongr N)
+
+/-! ### Transport along an isomorphism of modules -/
+
+section Transport
+
+variable {E} {E' : X.Modules} (p : E' ≅ E)
+
+include hφ in
+/-- Hopf algebra structures on the sections of `E` transport along an isomorphism `p : E' ≅ E`:
+the identifications `e U` composed with the sections of `p` are again compatible with
+restriction. -/
+theorem bialgEquiv_one_tmul_sectionsLinearEquiv_trans {U V : X.affineOpens} (h : V.val ≤ U.val)
+    (s : Γ(E', U.val)) :
+    letI := restrictionAlgebra h
+    φ h (1 ⊗ₜ ((sectionsLinearEquiv p U.val).trans (e U)) s) =
+      (sectionsLinearEquiv p V.val).trans (e V) (E'.presheaf.map (homOfLE h).op s) := by
+  simp only [LinearEquiv.trans_apply, sectionsLinearEquiv_apply, hφ]
+  exact congrArg (e V) (PresheafOfModules.naturality_apply p.hom.val (homOfLE h).op s).symm
+
+variable [E.IsQuasicoherent] [E'.IsQuasicoherent]
+
+/-- **The Hopf-ideal locus along an isomorphism of modules.** For an isomorphism `p : E' ≅ E` of
+quasi-coherent modules, the closed immersion `G(k, E) ⟶ G(k, E')` induced by `p` (an isomorphism)
+carries the closed subscheme of Hopf ideals of `G(k, E)` to that of `G(k, E')`, for the Hopf
+algebra structures on the sections of `E'` transported along `p`. -/
+theorem comap_grassmannianComap_grassmannianHopfIdealLocus :
+    (grassmannianHopfIdealLocus E' k H (fun U ↦ (sectionsLinearEquiv p U.val).trans (e U)) φ
+        (bialgEquiv_one_tmul_sectionsLinearEquiv_trans H e φ hφ p)).comap
+        (p.hom.grassmannianComap k) =
+      grassmannianHopfIdealLocus E k H e φ hφ := by
+  refine grassmannian_idealSheafData_ext (iSup_affineOpens_eq_top X) fun U ↦ ?_
+  -- on the part over `U`, the morphism induced by `p` is the isomorphism induced by `p⁻¹`
+  rw [← comap_comp, Hom.grassmannianι_grassmannianComap, comap_comp,
+    comap_grassmannianι_grassmannianHopfIdealLocus, comap_grassmannianι_grassmannianHopfIdealLocus,
+    ← comap_comp, grassmannianComap_appₗ_hom_eq_schemeIsoOfLinearEquiv_hom p U.property k,
+    ← Iso.trans_hom, ← schemeIsoOfLinearEquiv_trans]
+  congr 3
+  ext s
+  simp
+
+end Transport
 
 end AlgebraicGeometry.Scheme.Modules
 

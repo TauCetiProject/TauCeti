@@ -27,7 +27,10 @@ As a consequence, the comparison `smallEtalePullbackSquareIso` of the identity s
   factorization `fg = f ≫ g`, the sheaf pullback comparison of `smallEtaleBaseChangeComp` is
   `smallEtalePullbackComp` followed by `smallEtalePullbackCongr`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackComp_id_left`,
-  `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackComp_id_right`: the unit laws.
+  `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackComp_id_right`: the unit laws, with
+  `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackComp_id_left_inv_app` and
+  `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackComp_id_right_inv_app` their components at a
+  sheaf.
 * `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackSquareIso_id`: the square comparison of the
   identity square.
 -/
@@ -83,6 +86,32 @@ theorem smallEtalePullbackComp_id_right (p : Y ⟶ X) [(p.smallEtalePushforward 
   rw [sheafPullbackComp'_eq_isoWhiskerRight_sheafPullbackId' _ (smallEtaleBaseChangeId X) A _ _
     (fun V ↦ smallEtaleBaseChangeComp_comp_id p (Category.comp_id p).symm V)] at h
   rw [← Iso.trans_assoc, h, Iso.trans_assoc, smallEtalePullbackCongr_trans]
+  simp
+
+/-- The left unit law at a sheaf `F` on `X`: along `𝟙 Y ≫ p = p`, the inverse of the composition
+comparison, followed by `smallEtalePullbackCongr`, is `smallEtalePullbackId Y` at `p^* F`. -/
+@[reassoc]
+theorem smallEtalePullbackComp_id_left_inv_app (p : Y ⟶ X)
+    [(p.smallEtalePushforward A).IsRightAdjoint]
+    [((𝟙 Y ≫ p).smallEtalePushforward A).IsRightAdjoint] (F : Sheaf (smallEtaleTopology X) A) :
+    (smallEtalePullbackComp (𝟙 Y) p A).inv.app F ≫
+        (smallEtalePullbackCongr (Category.id_comp p) A).hom.app F =
+      (smallEtalePullbackId Y A).hom.app ((p.smallEtalePullback A).obj F) := by
+  rw [← Iso.symm_hom, smallEtalePullbackComp_id_left]
+  simp only [Iso.trans_hom, Category.assoc, ← NatTrans.comp_app]
+  simp
+
+/-- The right unit law at a sheaf `F` on `X`: along `p ≫ 𝟙 X = p`, the inverse of the composition
+comparison, followed by `smallEtalePullbackCongr`, is `p^*` of `smallEtalePullbackId X` at `F`. -/
+@[reassoc]
+theorem smallEtalePullbackComp_id_right_inv_app (p : Y ⟶ X)
+    [(p.smallEtalePushforward A).IsRightAdjoint]
+    [((p ≫ 𝟙 X).smallEtalePushforward A).IsRightAdjoint] (F : Sheaf (smallEtaleTopology X) A) :
+    (p.smallEtalePullbackComp (𝟙 X) A).inv.app F ≫
+        (smallEtalePullbackCongr (Category.comp_id p) A).hom.app F =
+      (p.smallEtalePullback A).map ((smallEtalePullbackId X A).hom.app F) := by
+  rw [← Iso.symm_hom, smallEtalePullbackComp_id_right]
+  simp only [Iso.trans_hom, Category.assoc, ← NatTrans.comp_app]
   simp
 
 /-- **The identity square.** For the square `𝟙 Y ≫ p = p ≫ 𝟙 X`, the comparison

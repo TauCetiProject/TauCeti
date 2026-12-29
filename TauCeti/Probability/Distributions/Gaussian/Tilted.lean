@@ -10,9 +10,11 @@ public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
+import Mathlib.Probability.IdentDistrib
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Distributions.NoncentralChiSquared.Gaussian
 import TauCeti.Probability.Moments.Covariance.Sum
 import TauCeti.Probability.Moments.Determinacy
@@ -25,12 +27,35 @@ shifts the mean of `X` by the covariance of `X` and `Y` and leaves its variance 
 (`ProbabilityTheory.HasGaussianLaw.hasLaw_tilted`). No nondegeneracy is assumed. This is the
 one-dimensional case of the Cameron–Martin formula.
 
+More generally, if `(X, ψ)` is jointly Gaussian with `X` in a normed space, then `X` is Gaussian
+under the tilt by `ψ`. For real `X` and `Y` jointly Gaussian with `ψ`, the tilt shifts the mean of
+`X` by `cov(X, ψ)` and leaves the variances and the covariance unchanged.
+
 For a centred pair, weighting by `exp (-X² / (2v))` instead leaves `Y` centred Gaussian and lowers
 its variance to `Var Y - cov(X, Y)² / (v + Var X)`
 (`ProbabilityTheory.HasGaussianLaw.hasLaw_tilted_neg_sq`). This gives a closed form for the mean of
 `|Y|` weighted by a Gaussian density of `X`
 (`ProbabilityTheory.HasGaussianLaw.lintegral_abs_mul_gaussianPDF`), the integrand of the Kac–Rice
 formula for the zeros of a Gaussian function on the line.
+
+## Main results
+
+* `ProbabilityTheory.HasGaussianLaw.integral_exp`: `E[exp X] = exp (E X + Var X / 2)`.
+* `ProbabilityTheory.HasGaussianLaw.hasLaw_tilted`: the law of `X` under the tilt by `Y`.
+* `ProbabilityTheory.HasGaussianLaw.hasLaw_tilted_neg_sq`: the law of `Y` under the tilt by
+  `-X² / (2v)`.
+* `ProbabilityTheory.HasGaussianLaw.lintegral_abs_mul_gaussianPDF`: the mean of `|Y|` weighted by a
+  Gaussian density of `X`.
+* `ProbabilityTheory.HasGaussianLaw.lintegral_ofReal_mul_gaussianPDF`: the same for the positive
+  part of `Y`.
+* `ProbabilityTheory.HasGaussianLaw.tilted`: a Gaussian vector remains Gaussian under the tilt by
+  a jointly Gaussian real variable.
+* `ProbabilityTheory.HasGaussianLaw.integral_tilted`,
+  `ProbabilityTheory.HasGaussianLaw.variance_tilted`,
+  `ProbabilityTheory.HasGaussianLaw.covariance_tilted`: the mean, the variance and the covariance of
+  real Gaussian variables under such a tilt.
+* `ProbabilityTheory.HasGaussianLaw.tilted_eq_withDensity`: the density of the tilt by a real
+  Gaussian variable.
 
 ## References
 
@@ -185,5 +210,99 @@ theorem lintegral_abs_mul_gaussianPDF (h : HasGaussianLaw (fun ω ↦ (X ω, Y �
         ← sqrt_mul (by positivity)]
       congr 1
       field_simp
+
+/-- **The mean of the positive part of `Y` weighted by a Gaussian density of `X`.** If `(X, Y)` is
+a centred jointly Gaussian pair, `v ≠ 0` and `p` is the density of `N(0, v)`, then `E[Y⁺ p(X)]` is
+half of `E[|Y| p(X)]`, that is,
+`E[Y⁺ p(X)] = ((v + Var X) Var Y - cov(X, Y)²)^(1/2) / (2 π (v + Var X))`. -/
+theorem lintegral_ofReal_mul_gaussianPDF (h : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P)
+    (hX : P[X] = 0) (hY : P[Y] = 0) {v : ℝ≥0} (hv : v ≠ 0) :
+    ∫⁻ ω, ENNReal.ofReal (Y ω) * gaussianPDF 0 v (X ω) ∂P =
+      ENNReal.ofReal (√((v + Var[X; P]) * Var[Y; P] - cov[X, Y; P] ^ 2) /
+        (2 * π * (v + Var[X; P]))) := by
+  have := h.isGaussian_map
+  have hmean : ∫ z, z ∂P.map (fun ω ↦ (X ω, Y ω)) = 0 := by
+    rw [integral_map h.aemeasurable (by fun_prop), integral_pair h.fst.integrable h.snd.integrable,
+      hX, hY, Prod.mk_zero_zero]
+  have hW : Measurable fun z : ℝ × ℝ ↦ ENNReal.ofReal z.2 * gaussianPDF 0 v z.1 := by fun_prop
+  -- `(X, Y)` and `(-X, -Y)` have the same law, and `p` is even.
+  have hd : IdentDistrib (fun ω ↦ -(X ω, Y ω)) (fun ω ↦ (X ω, Y ω)) P P := by
+    refine ⟨h.fun_neg.aemeasurable, h.aemeasurable, ?_⟩
+    rw [← IsGaussian.map_neg_eq_self _ hmean,
+      AEMeasurable.map_map_of_aemeasurable (by fun_prop) h.aemeasurable, Function.comp_def]
+  have hsymm : ∫⁻ ω, ENNReal.ofReal (-Y ω) * gaussianPDF 0 v (X ω) ∂P =
+      ∫⁻ ω, ENNReal.ofReal (Y ω) * gaussianPDF 0 v (X ω) ∂P := by
+    simpa [Function.comp_def, gaussianPDF, TauCeti.Probability.gaussianPDFReal_zero_neg] using
+      (hd.comp hW).lintegral_eq
+  have habs (y : ℝ) : ENNReal.ofReal |y| = ENNReal.ofReal y + ENNReal.ofReal (-y) := by
+    rcases le_total 0 y with hy | hy
+    · simp [abs_of_nonneg hy, ENNReal.ofReal_of_nonpos (neg_nonpos.2 hy)]
+    · simp [abs_of_nonpos hy, ENNReal.ofReal_of_nonpos hy]
+  have hm : AEMeasurable (fun ω ↦ ENNReal.ofReal (Y ω) * gaussianPDF 0 v (X ω)) P :=
+    hW.comp_aemeasurable h.aemeasurable
+  have htwo := h.lintegral_abs_mul_gaussianPDF hX hY hv
+  simp only [habs, add_mul (ENNReal.ofReal _)] at htwo
+  rw [lintegral_add_left' hm, hsymm, ← mul_two] at htwo
+  rw [mul_assoc 2 π, div_mul_eq_div_div_swap, ENNReal.ofReal_div_of_pos two_pos,
+    ENNReal.ofReal_ofNat]
+  exact (ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top).2 ((mul_comm _ _).trans htwo)
+
+end ProbabilityTheory.HasGaussianLaw
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+
+/-- **Exponential tilting preserves Gaussian vectors.** If `(X, ψ)` is jointly Gaussian under `P`,
+then `X` is Gaussian under the probability measure with density `exp ψ / E[exp ψ]`. -/
+theorem tilted {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {X : Ω → E} {ψ : Ω → ℝ} (h : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P) :
+    HasGaussianLaw X (P.tilted ψ) := by
+  have hX : AEMeasurable X (P.tilted ψ) :=
+    h.fst.aemeasurable.mono_ac (tilted_absolutelyContinuous P ψ)
+  refine ⟨hX, isGaussian_of_isGaussian_map fun L ↦ ?_⟩
+  -- Every continuous linear form of `X` is jointly Gaussian with `ψ`.
+  have hL : HasGaussianLaw (L ∘ X) (P.tilted ψ) :=
+    (h.map_fun (L.prodMap (ContinuousLinearMap.id ℝ ℝ))).hasLaw_tilted.hasGaussianLaw
+  rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
+  exact hL.isGaussian_map
+
+variable {X Y ψ : Ω → ℝ}
+
+/-- If `(X, ψ)` is jointly Gaussian under `P`, then `X` has mean `E X + cov(X, ψ)` under the
+probability measure with density `exp ψ / E[exp ψ]`. -/
+theorem integral_tilted (h : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P) :
+    (P.tilted ψ)[X] = P[X] + cov[X, ψ; P] :=
+  h.hasLaw_tilted.integral_gaussianReal
+
+/-- If `(X, ψ)` is jointly Gaussian under `P`, then `X` has the same variance under `P` and under
+the probability measure with density `exp ψ / E[exp ψ]`. -/
+theorem variance_tilted (h : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P) :
+    Var[X; P.tilted ψ] = Var[X; P] := by
+  rw [h.hasLaw_tilted.variance_gaussianReal, coe_toNNReal _ (variance_nonneg X P)]
+
+/-- If `((X, Y), ψ)` is jointly Gaussian under `P`, then `X` and `Y` have the same covariance under
+`P` and under the probability measure with density `exp ψ / E[exp ψ]`. -/
+theorem covariance_tilted (h : HasGaussianLaw (fun ω ↦ ((X ω, Y ω), ψ ω)) P) :
+    cov[X, Y; P.tilted ψ] = cov[X, Y; P] := by
+  have := h.isProbabilityMeasure
+  have := h.tilted.isProbabilityMeasure
+  have hL (L : ℝ × ℝ →L[ℝ] ℝ) : HasGaussianLaw (fun ω ↦ (L (X ω, Y ω), ψ ω)) P :=
+    h.map_fun (L.prodMap (ContinuousLinearMap.id ℝ ℝ))
+  have hX : HasGaussianLaw (fun ω ↦ (X ω, ψ ω)) P := hL (.fst ℝ ℝ ℝ)
+  have hY : HasGaussianLaw (fun ω ↦ (Y ω, ψ ω)) P := hL (.snd ℝ ℝ ℝ)
+  have hXY : HasGaussianLaw (fun ω ↦ ((X + Y) ω, ψ ω)) P := hL (.fst ℝ ℝ ℝ + .snd ℝ ℝ ℝ)
+  -- The covariance is a combination of the variances of `X`, `Y` and `X + Y`.
+  have h₁ := variance_add hX.tilted.memLp_two hY.tilted.memLp_two
+  have h₂ := variance_add hX.fst.memLp_two hY.fst.memLp_two
+  rw [hXY.variance_tilted, hX.variance_tilted, hY.variance_tilted] at h₁
+  linarith
+
+/-- For a real Gaussian variable `ψ`, the tilt of `P` by `ψ` has density
+`exp ψ / exp (E ψ + Var ψ / 2)` with respect to `P`. -/
+theorem tilted_eq_withDensity (h : HasGaussianLaw ψ P) :
+    P.tilted ψ = P.withDensity fun ω ↦
+      ENNReal.ofReal (exp (ψ ω) / exp (P[ψ] + Var[ψ; P] / 2)) := by
+  rw [Measure.tilted, h.integral_exp]
 
 end ProbabilityTheory.HasGaussianLaw

@@ -32,6 +32,8 @@ renaming (`FreeGroup.map_prodMap_invRev`), and factorisations splitting no occur
 either join, and of words `u⁻¹ v` for reduced `u` and `v` with different first letters
 (`FreeGroup.isReduced_invRev_append`). The reduced word of a
 product `of a * of b` of two generators is `[(a, true), (b, true)]` (`FreeGroup.toWord_of_mul_of`).
+Multiplication by a letter on the right appends the letter to the reduced word or removes its
+inverse from the end (`FreeGroup.toWord_mul_mk_eq_append_or_eq_append`).
 A word without repeated generators is reduced, a reduced word representing the identity is
 empty, a word is not reduced exactly when it contains a letter immediately followed by its inverse
 (`TauCeti.FreeGroup.not_isReduced_iff_exists_eq_append_cons_cons`), and inserting a letter followed
@@ -508,6 +510,16 @@ theorem mk_append_cons_cons_of_ne {X Y : List (α × Bool)} {x : α} {b c : Bool
     mk (X ++ (x, b) :: (x, c) :: Y) = mk (X ++ Y) := by
   obtain rfl := Bool.eq_not_of_ne hbc.symm
   exact Red.Step.not.mk_eq
+
+/-- Multiplying an element by a letter on the right appends that letter to the reduced word or
+removes the inverse letter from its end. -/
+theorem toWord_mul_mk_eq_append_or_eq_append [DecidableEq α] (a : α) (b : Bool) (x : FreeGroup α) :
+    (x * mk [(a, b)]).toWord = x.toWord ++ [(a, b)] ∨
+      x.toWord = (x * mk [(a, b)]).toWord ++ [(a, !b)] := by
+  rw [toWord_mul_mk_eq]
+  split_ifs with h
+  · exact .inr (List.dropLast_append_getLast? _ h).symm
+  · exact .inl List.concat_eq_append
 
 /-- Two letters are not inverse to each other exactly when they satisfy the condition on consecutive
 letters in Mathlib's `FreeGroup.IsReduced`. -/

@@ -54,18 +54,11 @@ variable {k : Type u} [CommRing k] (H : _root_.CommHopfAlgCat.{v} k) [Module.Pro
 
 /-- The inclusion `Z(L) → G(L)` of the points of the scheme-theoretic center, with the commutative
 group `Z(L)` written additively, as required for coefficients of abelian cohomology. -/
-noncomputable def centerHom :
+noncomputable abbrev centerHom :
     Multiplicative (Additive (GaloisPoints k
       (CommHopfAlgCat.quotient H (CommHopfAlgCat.centerDefiningIdeal H)) L)) →ₜ*
       GaloisPoints k H L :=
   quotientHom H (CommHopfAlgCat.centerDefiningIdeal H) L
-
-/-- The center inclusion acts by precomposition with the quotient map. -/
-@[simp]
-theorem centerHom_apply (z) :
-    centerHom H L z = map L (CommHopfAlgCat.mkQuotient H
-      (CommHopfAlgCat.centerDefiningIdeal H)).hom z.toAdd.toMul :=
-  quotientHom_apply H (CommHopfAlgCat.centerDefiningIdeal H) L z
 
 /-- The points of `G(L)` coming from `Z(L)` are the universally central points. -/
 theorem mem_range_centerHom_iff (g : GaloisPoints k H L) :
@@ -73,15 +66,6 @@ theorem mem_range_centerHom_iff (g : GaloisPoints k H L) :
       HopfAlgebra.IsCentralPoint ((equiv k H L).symm g) := by
   rw [← CommHopfAlgCat.mem_centerPointsSubgroup_iff H (CommAlgCat.of k L)]
   exact mem_range_quotientHom_iff H (CommHopfAlgCat.centerDefiningIdeal H) L g
-
-/-- The inclusion of the points of the scheme-theoretic center is injective. -/
-theorem centerHom_injective : Function.Injective (centerHom H L) :=
-  quotientHom_injective H (CommHopfAlgCat.centerDefiningIdeal H) L
-
-/-- The points of the scheme-theoretic center are central in `G(L)`. -/
-theorem range_centerHom_le_center :
-    (centerHom H L).toMonoidHom.range ≤ Subgroup.center (GaloisPoints k H L) :=
-  range_quotientHom_le_center H _ L (CommHopfAlgCat.isCentral_centerDefiningIdeal H)
 
 end Center
 
@@ -126,7 +110,8 @@ theorem map_centerQuotientι_eq_map_iff
         NonabelianH1.map (ContinuousMonoidHom.id _) (map L H.centerQuotientι.hom)
           (isGroupExtension_centerHom H L).compatible_right y ↔
       ∃ z, NonabelianH1.centralVAdd (isGroupExtension_centerHom H L).map_smul_left
-        (range_centerHom_le_center H.obj L) z x = y :=
+        (range_quotientHom_le_center H.obj _ L
+          (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj)) z x = y :=
   (isGroupExtension_centerHom H L).map_eq_map_iff_exists_centralVAdd _
 
 end TauCeti.GaloisPoints
