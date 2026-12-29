@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.CharacterModule.Trace.Dual
 public import TauCeti.LinearAlgebra.Dual.Transfer
-import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 
 /-!
@@ -37,23 +36,6 @@ namespace CharacterModule.IsMatlisGenerator
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
   {χ : CharacterModule R} (hχ : χ.IsMatlisGenerator) (t : A →ₗ[R] R)
-
-private theorem smul_dual (x : A) :
-    x • dual t χ = dual ((mul R A).compr₂ t x) χ := by
-  ext a
-  simp only [CharacterModule.smul_apply, smul_eq_mul, coe_dual_eq_opDual, opDual_apply,
-    compr₂_apply, mul_apply_apply]
-
-include hχ in
-private theorem injective_dual_apply {M : Type*} [AddCommGroup M] [Module R M] :
-    Function.Injective (fun f : Module.Dual R M ↦ dual f χ) := by
-  intro f g h
-  apply sub_eq_zero.mp
-  have hz : ∀ m ∈ (⊤ : Submodule R M), χ ((f - g) m) = 0 := by
-    intro m _
-    rw [LinearMap.sub_apply, map_sub, sub_eq_zero]
-    simpa only [coe_dual_eq_opDual, opDual_apply] using DFunLike.congr_fun h m
-  exact LinearMap.ext fun m ↦ (hχ.forall_apply_eq_zero_iff ⊤ _).mp hz m Submodule.mem_top
 
 include hχ in
 /-- Composing a Matlis generator with a trace detects all nonzero ideals exactly when

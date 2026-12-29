@@ -142,6 +142,15 @@ theorem coe_dual_eq_opDual (f : M →ₗ[R] N) :
   rw [opDual_apply]
   exact DFunLike.congr_fun (dual_apply f χ) x
 
+/-- Scaling the character induced by a linear form `t` by `x` amounts to precomposing
+`t` with multiplication by `x`. -/
+theorem smul_dual {B : Type*} [CommRing B] [Algebra R B] (χ : CharacterModule R)
+    (t : B →ₗ[R] R) (x : B) :
+    x • dual t χ = dual ((LinearMap.mul R B).compr₂ t x) χ := by
+  ext a
+  simp only [CharacterModule.smul_apply, smul_eq_mul, coe_dual_eq_opDual, opDual_apply,
+    LinearMap.compr₂_apply, LinearMap.mul_apply_apply]
+
 /-- Over a commutative ring, taking character duals reverses exact sequences. -/
 theorem exact_dual {K : Type*} [AddCommGroup K] [Module R K] {i : K →ₗ[R] M} {f : M →ₗ[R] N}
     (h : Function.Exact i f) : Function.Exact (dual f) (dual i) := by
