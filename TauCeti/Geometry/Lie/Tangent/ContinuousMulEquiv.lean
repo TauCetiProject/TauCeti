@@ -82,23 +82,36 @@ theorem groupLieAlgebraLieEquiv_apply (e : G ≃ₜ* G') (ξ : GroupLieAlgebra I
 @[simp]
 theorem groupLieAlgebraLieEquiv_refl :
     (ContinuousMulEquiv.refl G).groupLieAlgebraLieEquiv I I = LieEquiv.refl := by
+  have h : ((ContinuousMulEquiv.refl G : G ≃* G) : G →* G) = MonoidHom.id G :=
+    MonoidHom.ext fun g ↦ by
+      rw [MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, coe_refl, id_eq, MonoidHom.id_apply]
   ext ξ
-  rw [groupLieAlgebraLieEquiv_apply, LieEquiv.refl_apply]
-  exact DFunLike.congr_fun MonoidHom.groupLieAlgebraMap_id ξ
+  rw [groupLieAlgebraLieEquiv_apply, LieEquiv.refl_apply, h, MonoidHom.groupLieAlgebraMap_id,
+    ContinuousLinearMap.id_apply]
+
+/-- The homomorphism underlying an isomorphism of topological groups is differentiable at the
+identity, by automatic smoothness. -/
+private theorem mdifferentiableAt_toMonoidHom (e : G ≃ₜ* G') :
+    MDifferentiableAt I I' ((e : G ≃* G') : G →* G') 1 := by
+  rw [MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv]
+  exact (TauCeti.Lie.contMDiff_of_continuous_monoidHom e e.continuous 1).mdifferentiableAt
+    (by simp)
 
 /-- The isomorphism of Lie algebras induced by a composition is the composition of the induced
 isomorphisms. -/
 theorem groupLieAlgebraLieEquiv_trans (e : G ≃ₜ* G') (e' : G' ≃ₜ* G'') :
     (e.trans e').groupLieAlgebraLieEquiv I I'' =
       (e.groupLieAlgebraLieEquiv I I').trans (e'.groupLieAlgebraLieEquiv I' I'') := by
+  have h : ((e.trans e' : G ≃* G'') : G →* G'') =
+      ((e' : G' ≃* G'') : G' →* G'').comp ((e : G ≃* G') : G →* G') :=
+    MonoidHom.ext fun g ↦ by
+      simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, coe_trans,
+        Function.comp_apply]
   ext ξ
   rw [LieEquiv.trans_apply, groupLieAlgebraLieEquiv_apply, groupLieAlgebraLieEquiv_apply,
-    groupLieAlgebraLieEquiv_apply]
-  exact DFunLike.congr_fun (MonoidHom.groupLieAlgebraMap_comp ((e' : G' ≃* G'') : G' →* G'')
-    ((e : G ≃* G') : G →* G')
-    ((TauCeti.Lie.contMDiff_of_continuous_monoidHom e' e'.continuous 1).mdifferentiableAt (by simp))
-    ((TauCeti.Lie.contMDiff_of_continuous_monoidHom e e.continuous 1).mdifferentiableAt
-      (by simp))) ξ
+    groupLieAlgebraLieEquiv_apply, h, MonoidHom.groupLieAlgebraMap_comp (J := I') _ _
+      e'.mdifferentiableAt_toMonoidHom e.mdifferentiableAt_toMonoidHom,
+    ContinuousLinearMap.comp_apply]
 
 /-- The inverse of the isomorphism of Lie algebras induced by `e` is induced by `e⁻¹`. -/
 @[simp]

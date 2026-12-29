@@ -176,11 +176,17 @@ theorem centerProjection_unitaryGroup_eq_zero_iff_groupLieAlgebraMap
   have he : (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
       (Unitary.model (Matrix n n ℂ)) (𝓡 1) (e ξ) =
         (detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap IU (𝓡 1) ξ := by
-    rw [ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply]
-    exact DFunLike.congr_fun (MonoidHom.groupLieAlgebraMap_comp _ _
-      ((Matrix.UnitaryGroup.contMDiff_detCircle 1).mdifferentiableAt (by simp))
-      ((Lie.contMDiff_of_continuous_monoidHom (MonoidHom.id _) continuous_id 1).mdifferentiableAt
-        (by simp))).symm ξ
+    have hid : ((ContinuousMulEquiv.refl (unitaryGroup n ℂ) :
+        unitaryGroup n ℂ ≃* unitaryGroup n ℂ) : unitaryGroup n ℂ →* unitaryGroup n ℂ) =
+          MonoidHom.id _ :=
+      MonoidHom.ext fun g ↦ by
+        rw [MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv, ContinuousMulEquiv.coe_refl, id_eq,
+          MonoidHom.id_apply]
+    rw [ContinuousMulEquiv.groupLieAlgebraLieEquiv_apply, hid, ← ContinuousLinearMap.comp_apply,
+      ← MonoidHom.groupLieAlgebraMap_comp _ _
+        ((Matrix.UnitaryGroup.contMDiff_detCircle 1).mdifferentiableAt (by simp))
+        ((Lie.contMDiff_of_continuous_monoidHom (MonoidHom.id _) continuous_id 1).mdifferentiableAt
+          (by simp)), MonoidHom.comp_id]
   rw [← he, ← centerProjection_model_eq_zero_iff_groupLieAlgebraMap,
     Lie.centerProjection_apply_eq_zero_iff, Lie.centerProjection_apply_eq_zero_iff,
     e.apply_mem_derivedSeries_iff]
