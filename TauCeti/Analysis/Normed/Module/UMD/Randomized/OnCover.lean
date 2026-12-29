@@ -21,9 +21,9 @@ also applies directly to finite Lᵖ difference sequences defined by local cente
 The upper and lower bounds transfer separately. No identification of either one-sided
 weighted bound with a dyadic bound is used. Finite-range paths factor through finite
 probability laws; simple approximation then controls the randomized error by the sum of
-the errors of the increments. The shared pointwise-moment transfer is in
-`TauCeti.Probability.Martingale.Randomized.Moment`; the localization and finite-law
-argument originally follows `TauCeti.Probability.Martingale.TypeCotype.OnCover`.
+the errors of the increments. This file specializes the pointwise-moment transfer in
+`TauCeti.Probability.Martingale.Randomized.Moment` to real signs. The localization and
+finite-law argument parallels `TauCeti.Probability.Martingale.TypeCotype.OnCover`.
 
 ## References
 
@@ -57,19 +57,18 @@ theorem RandomBound.le_of_martingaleOnCover [SigmaFinite (μ.trim (F.le 0))]
   have hpr : 1 ≤ p.toReal := by
     simpa only [ENNReal.toReal_one] using (ENNReal.toReal_le_toReal (by finiteness) hp_top).2 hp
   have htest (N : ℕ) (ν : Measure (Fin N)) [IsProbabilityMeasure ν]
-      (G : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (k : ℕ)
-      (d : Fin k → Fin N → E) (hd : LpDifferences ν G p d) :
+      (G : Filtration ℕ (inferInstance : MeasurableSpace (Fin N)))
+      (d : Fin n → Fin N → E) (hd : LpDifferences ν G p d) :
       let R := eLpNorm (fun ω ↦ rademacherMoment p.toReal (fun i ↦ d i ω)) p ν
       let D := eLpNorm (fun ω ↦ ∑ i, d i ω) p ν
       (if upper then R else D) ≤ C * (if upper then D else R) := by
-    have ht := (randomBound_iff upper p C).mp h N ν G k d hd
+    have ht := (randomBound_iff upper p C).mp h N ν G n d hd
     rw [rademacherELpNorm_eq_eLpNorm_rademacherMoment d hp0 hp_top
       (fun _ ↦ .of_discrete)] at ht
     cases upper <;> simpa only [Bool.false_eq_true, ↓reduceIte] using ht
-  have ht := hf.le_of_moment_finite_tests (fun _ ↦ rademacherMoment p.toReal)
-    (fun _ _ ↦ rademacherMoment_nonneg _ _) (fun _ ↦ rademacherMoment_zero
-      (zero_lt_one.trans_le hpr).ne')
-    (fun _ x y ↦ (abs_rademacherMoment_sub_le hpr x y).trans
+  have ht := hf.le_of_moment_finite_tests (rademacherMoment p.toReal)
+    (rademacherMoment_zero (zero_lt_one.trans_le hpr).ne')
+    (fun x y ↦ (abs_rademacherMoment_sub_le hpr x y).trans
       (rademacherMoment_le_sum_norm (zero_lt_one.trans_le hpr) _)) htest hp hp_top hfn
   have hr := rademacherELpNorm_eq_eLpNorm_rademacherMoment (μ := μ)
     (fun i : Fin n ↦ f (i + 1) - f i) hp0 hp_top
