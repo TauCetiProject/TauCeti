@@ -66,23 +66,23 @@ variable {R : Type u} {L' : Type v} [CommRing R] [LieRing L'] [LieAlgebra R L']
 
 /-- The **`U(L')`-module `R` of a character `χ'`** of a Lie algebra `L'`: an element `r` of `U(L')`
 acts on `R` by multiplication by the value at `r` of the algebra map `U(L') → R` extending `χ'`.
-This is `TauCeti.moduleOfCharacter` for that algebra map. -/
+This is `AlgHom.moduleOfCharacter` for that algebra map. -/
 @[instance_reducible]
 noncomputable def envelopingModule : Module (UniversalEnvelopingAlgebra R L') R :=
-  TauCeti.moduleOfCharacter (UniversalEnvelopingAlgebra.lift R χ')
+  (UniversalEnvelopingAlgebra.lift R χ').moduleOfCharacter
 
 /-- The action of `U(L')` on `R` through `χ'` is multiplication by the value of the character. -/
 @[simp]
 theorem smul_eq_lift_mul (r : UniversalEnvelopingAlgebra R L') (a : R) :
     letI := χ'.envelopingModule
     r • a = UniversalEnvelopingAlgebra.lift R χ' r * a :=
-  TauCeti.moduleOfCharacter_smul _ r a
+  AlgHom.moduleOfCharacter_smul _ r a
 
 /-- The action of `U(L')` on `R` through `χ'` is compatible with the ground ring. -/
 theorem isScalarTower_envelopingModule :
     letI := χ'.envelopingModule
     IsScalarTower R (UniversalEnvelopingAlgebra R L') R :=
-  TauCeti.isScalarTower_moduleOfCharacter _
+  AlgHom.isScalarTower_moduleOfCharacter _
 
 section ToSpanSingleton
 

@@ -26,7 +26,7 @@ induced module over `R`: this is the basis theorem for balanced tensor products,
 
 ## Main definitions
 
-* `TauCeti.moduleOfCharacter χ`: the one-dimensional module `R_χ`.
+* `AlgHom.moduleOfCharacter χ`: the one-dimensional module `R_χ`.
 * `TauCeti.InducedCharacterModule φ χ`: the induced module `B ⊗_L R_χ`.
 * `TauCeti.InducedCharacterModule.gen φ χ`: its generator.
 * `TauCeti.InducedCharacterModule.lift`: the universal property for `B`-linear maps out of it.
@@ -46,9 +46,9 @@ induced module over `R`: this is the basis theorem for balanced tensor products,
 
 public section
 
-namespace TauCeti
-
 variable {R L B : Type*} [CommRing R] [Ring L] [Algebra R L] [Ring B] [Algebra R B]
+
+namespace AlgHom
 
 /-- The one-dimensional module of a character `χ`: an element `p` acts on `R` by multiplication by
 `χ p`. This is a definition and not an instance, since it depends on `χ`. -/
@@ -59,21 +59,25 @@ def moduleOfCharacter (χ : L →ₐ[R] R) : Module L R :=
 /-- In the one-dimensional module of a character `χ`, an element `p` acts by multiplication by
 `χ p`. -/
 theorem moduleOfCharacter_smul (χ : L →ₐ[R] R) (p : L) (r : R) :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     p • r = χ p * r :=
   (rfl)
 
 /-- The action of `L` on the one-dimensional module of a character is compatible with the ground
 ring. -/
 theorem isScalarTower_moduleOfCharacter (χ : L →ₐ[R] R) :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     IsScalarTower R L R :=
   χ.isScalarTower_compHom
+
+end AlgHom
+
+namespace TauCeti
 
 /-- The extension of scalars `B ⊗_L R_χ` along `φ : L →ₐ[R] B` of the one-dimensional module of a
 character `χ` of `L`. -/
 def InducedCharacterModule (φ : L →ₐ[R] B) (χ : L →ₐ[R] R) : Type _ :=
-  @BalancedExtension L B _ _ (φ : L →+* B) R _ (moduleOfCharacter χ)
+  @BalancedExtension L B _ _ (φ : L →+* B) R _ χ.moduleOfCharacter
 
 namespace InducedCharacterModule
 
@@ -81,10 +85,10 @@ variable (φ : L →ₐ[R] B) (χ : L →ₐ[R] R)
 
 instance instAddCommGroup : AddCommGroup (InducedCharacterModule φ χ) :=
   inferInstanceAs (AddCommGroup
-    (@BalancedExtension L B _ _ (φ : L →+* B) R _ (moduleOfCharacter χ)))
+    (@BalancedExtension L B _ _ (φ : L →+* B) R _ χ.moduleOfCharacter))
 
 instance instModule : Module B (InducedCharacterModule φ χ) :=
-  inferInstanceAs (Module B (@BalancedExtension L B _ _ (φ : L →+* B) R _ (moduleOfCharacter χ)))
+  inferInstanceAs (Module B (@BalancedExtension L B _ _ (φ : L →+* B) R _ χ.moduleOfCharacter))
 
 instance instModuleBase : Module R (InducedCharacterModule φ χ) :=
   Module.restrictScalars R B _
@@ -94,38 +98,38 @@ instance instIsScalarTower : IsScalarTower R B (InducedCharacterModule φ χ) :=
 
 /-- The generator `1 ⊗ 1` of the module induced from a character. -/
 def gen : InducedCharacterModule φ χ :=
-  letI := moduleOfCharacter χ
+  letI := χ.moduleOfCharacter
   BalancedExtension.tmul (φ : L →+* B) 1 (1 : R)
 
 /-- The induced module is by definition an extension of scalars. -/
 def balancedExtensionEquiv :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     BalancedExtension (φ : L →+* B) R ≃ₗ[B] InducedCharacterModule φ χ :=
-  letI := moduleOfCharacter χ
+  letI := χ.moduleOfCharacter
   .refl _ _
 
 private theorem balancedExtensionEquiv_one_tmul_one :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) 1 1) = gen φ χ :=
   (rfl)
 
 @[simp]
 theorem balancedExtensionEquiv_symm_gen :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     (balancedExtensionEquiv φ χ).symm (gen φ χ) = BalancedExtension.tmul (φ : L →+* B) 1 1 :=
   (rfl)
 
 private theorem map_smul_gen_eq_tmul (p : L) :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     φ p • gen φ χ =
       balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) 1 (χ p)) := by
-  let _ := moduleOfCharacter χ
+  let _ := χ.moduleOfCharacter
   have h := BalancedExtension.one_tmul_smul (f := (φ : L →+* B)) p (1 : R)
-  rw [moduleOfCharacter_smul, mul_one] at h
+  rw [AlgHom.moduleOfCharacter_smul, mul_one] at h
   rw [h, map_smul, balancedExtensionEquiv_one_tmul_one, AlgHom.coe_toRingHom]
 
 private theorem smul_gen_eq_tmul (r : R) :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     r • gen φ χ = balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) 1 r) := by
   have h := map_smul_gen_eq_tmul φ χ (algebraMap R L r)
   rwa [φ.commutes, χ.commutes, algebraMap_smul, Algebra.algebraMap_self, RingHom.id_apply] at h
@@ -133,10 +137,10 @@ private theorem smul_gen_eq_tmul (r : R) :
 /-- The tensor `b ⊗ r` is `(r • b) · v`, for `v` the generator. -/
 @[simp]
 theorem balancedExtensionEquiv_tmul (b : B) (r : R) :
-    letI := moduleOfCharacter χ
+    letI := χ.moduleOfCharacter
     balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) b r) =
       (r • b) • gen φ χ := by
-  let _ := moduleOfCharacter χ
+  let _ := χ.moduleOfCharacter
   rw [BalancedExtension.tmul_eq_smul_one_tmul, map_smul, ← smul_gen_eq_tmul, smul_assoc,
     smul_algebra_smul_comm]
 
@@ -147,7 +151,7 @@ theorem map_smul_gen (p : L) : φ p • gen φ χ = χ p • gen φ χ := by
 
 /-- The generator generates the induced module. -/
 theorem exists_smul_gen_eq (x : InducedCharacterModule φ χ) : ∃ b : B, b • gen φ χ = x := by
-  let _ := moduleOfCharacter χ
+  let _ := χ.moduleOfCharacter
   obtain ⟨x, rfl⟩ := (balancedExtensionEquiv φ χ).surjective x
   induction x using BalancedExtension.induction_on with
   | tmul b r => exact ⟨r • b, (balancedExtensionEquiv_tmul φ χ b r).symm⟩
@@ -177,17 +181,17 @@ variable [Module R M] [IsScalarTower R B M]
 /-- **The universal property of the module induced from a character.** A vector `v` on which every
 `φ p` acts by `χ p` is the image of the generator under a `B`-linear map. -/
 def lift (v : M) (hv : ∀ p, φ p • v = χ p • v) : InducedCharacterModule φ χ →ₗ[B] M :=
-  letI := moduleOfCharacter χ
+  letI := χ.moduleOfCharacter
   (BalancedExtension.lift (f := (φ : L →+* B)) (P := R)
     { toFun := fun r ↦ r • v
       map_add' := fun r s ↦ add_smul r s v
       map_smul' := fun p r ↦ by
-        rw [moduleOfCharacter_smul, mul_smul, smul_comm, ← hv, ← smul_algebra_smul_comm,
+        rw [AlgHom.moduleOfCharacter_smul, mul_smul, smul_comm, ← hv, ← smul_algebra_smul_comm,
           AlgHom.coe_toRingHom] }).comp (balancedExtensionEquiv φ χ).symm.toLinearMap
 
 @[simp]
 theorem lift_gen (v : M) (hv : ∀ p, φ p • v = χ p • v) : lift v hv (gen φ χ) = v := by
-  let _ := moduleOfCharacter χ
+  let _ := χ.moduleOfCharacter
   rw [lift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, balancedExtensionEquiv_symm_gen,
     BalancedExtension.lift_tmul, one_smul]
   exact one_smul R v
@@ -204,28 +208,28 @@ variable {κ : Type*} (χ) (b : Module.Basis κ Lᵐᵒᵖ (BalancedExtension.Sc
 
 /-- The coordinates on the induced module, as an additive map. -/
 private noncomputable def coordEquiv : InducedCharacterModule φ χ ≃+ (κ →₀ R) :=
-  letI := moduleOfCharacter χ
+  letI := χ.moduleOfCharacter
   (balancedExtensionEquiv φ χ).symm.toAddEquiv.trans
     (b.balancedTensorProductEquiv (k := ℤ) (N := R)).toAddEquiv
 
 private theorem coordEquiv_balancedExtensionEquiv
-    (x : letI := moduleOfCharacter χ; BalancedExtension (φ : L →+* B) R) :
-    letI := moduleOfCharacter χ
+    (x : letI := χ.moduleOfCharacter; BalancedExtension (φ : L →+* B) R) :
+    letI := χ.moduleOfCharacter
     coordEquiv χ b (balancedExtensionEquiv φ χ x) =
       b.balancedTensorProductEquiv (k := ℤ) (N := R) x :=
-  letI := moduleOfCharacter χ
+  letI := χ.moduleOfCharacter
   congrArg (b.balancedTensorProductEquiv (k := ℤ) (N := R))
     ((balancedExtensionEquiv φ χ).symm_apply_apply x)
 
 private theorem coordEquiv_smul_gen (a : B) (k : κ) :
     coordEquiv χ b (a • gen φ χ) k =
       χ (unop (b.repr (BalancedExtension.Scalars.of (φ : L →+* B) a) k)) := by
-  let _ := moduleOfCharacter χ
+  let _ := χ.moduleOfCharacter
   have h : a • gen φ χ =
       balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) a 1) := by
     rw [balancedExtensionEquiv_tmul, one_smul]
   rw [h, coordEquiv_balancedExtensionEquiv, BalancedExtension.tmul_def,
-    Module.Basis.balancedTensorProductEquiv_tmul_apply, moduleOfCharacter_smul, mul_one]
+    Module.Basis.balancedTensorProductEquiv_tmul_apply, AlgHom.moduleOfCharacter_smul, mul_one]
 
 private theorem coordEquiv_smul (r : R) (x : InducedCharacterModule φ χ) :
     coordEquiv χ b (r • x) = r • coordEquiv χ b x := by

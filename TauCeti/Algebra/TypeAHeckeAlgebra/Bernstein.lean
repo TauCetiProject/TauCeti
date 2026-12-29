@@ -224,7 +224,7 @@ private theorem lengthSpan_le_range_sumTwMul (k : ℕ) :
 
 /-- The combinations of the `T_w p` are stable under right multiplication by Laurent
 polynomials. -/
-private theorem mul_toDemazureLusztigSubalgebra_mem_range_sumTwMul
+private theorem mul_laurentRing_toDemazureLusztigSubalgebra_mem_range_sumTwMul
     {x : demazureLusztigSubalgebra ((q : R) ^ 2) n} (hx : x ∈ LinearMap.range (sumTwMul q n))
     (p : LaurentRing R (Fin n)) :
     x * LaurentRing.toDemazureLusztigSubalgebra _ n p ∈ LinearMap.range (sumTwMul q n) := by
@@ -250,7 +250,7 @@ private theorem sumTwMul_surjective : Function.Surjective (sumTwMul (R := R) q n
       rcases ha with ⟨h, rfl⟩ | ⟨p, rfl⟩
       · exact map_mul (toDemazureLusztigSubalgebra q n) h _ ▸
           mul_mem_range_sumTwMul (h * Tw q (permCoxeterSystem n) w) (c w)
-      · refine mul_toDemazureLusztigSubalgebra_mem_range_sumTwMul ?_ _
+      · refine mul_laurentRing_toDemazureLusztigSubalgebra_mem_range_sumTwMul ?_ _
         have h := add_mem (lengthSpan_le_range_sumTwMul _
             (laurentRing_toDemazureLusztigSubalgebra_mul_Tw_sub_mem_lengthSpan w p))
           (mul_mem_range_sumTwMul (Tw q (permCoxeterSystem n) w) (rename ⇑w⁻¹ p))
