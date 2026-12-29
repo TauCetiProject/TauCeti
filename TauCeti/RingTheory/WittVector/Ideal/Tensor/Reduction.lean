@@ -96,7 +96,7 @@ theorem isSMulReductionMod_idealTensorConstantCoeff [CharP B p] [CharP A p]
     -- underlying maps.
     rfl
   rw [hf]
-  simpa only [isSMulReductionMod_iff, Nat.cast_smul_eq_nsmul] using h
+  exact isSMulReductionMod_natCast_iff.2 (isSMulReductionMod_natCast_iff.1 h)
 
 section AlmostReduction
 

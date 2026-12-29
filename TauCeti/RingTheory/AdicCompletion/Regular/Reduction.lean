@@ -90,24 +90,31 @@ open Function Submodule Pointwise
 variable {R : Type*} [CommRing R]
 variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
+/-- Every element of the `(r)`-adic completion of `M` is the sum of the image of an element of `M`
+and a multiple of `r`. -/
+private theorem exists_eq_adicCompletionOf_add_smul {r : R}
+    (x : AdicCompletion (Ideal.span {r}) M) :
+    ∃ m w, x = AdicCompletion.of (Ideal.span {r}) M m + r • w := by
+  obtain ⟨_, ⟨m, rfl⟩, _, hw, rfl⟩ := mem_sup.1
+    ((AdicCompletion.range_of_sup_smul_top_eq_top (fg_span_singleton r) M).ge (mem_top (x := x)))
+  rw [ideal_span_singleton_smul] at hw
+  obtain ⟨w, -, rfl⟩ := hw
+  exact ⟨m, w, rfl⟩
+
 /-- Modulo `r`, a module and its `(r)`-adic completion agree: a reduction modulo `r` of the
 completion of `M` restricts to a reduction modulo `r` of `M`. -/
 theorem TauCeti.IsSMulReductionMod.comp_adicCompletionOf {r : R} {Y : Type*} [AddZeroClass Y]
     {f : AdicCompletion (Ideal.span {r}) M →+ Y} (hf : IsSMulReductionMod r f) :
     IsSMulReductionMod r (f ∘ AdicCompletion.of (Ideal.span {r}) M) := by
   obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff r f).1 hf
-  have hfg : (Ideal.span {r}).FG := fg_span_singleton r
   refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun m ↦ (hexact _).trans ⟨?_, ?_⟩⟩
   · obtain ⟨z, rfl⟩ := hsurj y
-    obtain ⟨_, ⟨m, rfl⟩, _, hw, rfl⟩ := mem_sup.1
-      ((AdicCompletion.range_of_sup_smul_top_eq_top hfg M).ge (mem_top (x := z)))
-    rw [ideal_span_singleton_smul] at hw
-    obtain ⟨w, -, rfl⟩ := hw
+    obtain ⟨m, w, rfl⟩ := exists_eq_adicCompletionOf_add_smul z
     have h0 : f (r • w) = 0 := (hexact _).2 ⟨w, rfl⟩
     exact ⟨m, by simp [h0]⟩
   · rintro ⟨z, hz⟩
     have hm : m ∈ Ideal.span {r} • (⊤ : Submodule R M) :=
-      AdicCompletion.comap_of_smul_top_le hfg M <| by
+      AdicCompletion.comap_of_smul_top_le (fg_span_singleton r) M <| by
         rw [mem_comap, ideal_span_singleton_smul, ← hz]
         exact smul_mem_pointwise_smul z r ⊤ mem_top
     rw [ideal_span_singleton_smul] at hm
@@ -161,10 +168,7 @@ theorem AddMonoidHom.eq_liftAdicCompletion (f : M →+ G) (hf : ∀ x, f (r • 
     {g : AdicCompletion (Ideal.span {r}) M →+ G} (hg : ∀ x, g (r • x) = 0)
     (h : ∀ m, g (AdicCompletion.of (Ideal.span {r}) M m) = f m) : g = f.liftAdicCompletion hf := by
   ext x
-  obtain ⟨_, ⟨m, rfl⟩, _, hw, rfl⟩ := mem_sup.1
-    ((AdicCompletion.range_of_sup_smul_top_eq_top (fg_span_singleton r) M).ge (mem_top (x := x)))
-  rw [ideal_span_singleton_smul] at hw
-  obtain ⟨w, -, rfl⟩ := hw
+  obtain ⟨m, w, rfl⟩ := exists_eq_adicCompletionOf_add_smul x
   simp [h, hg]
 
 /-- The extension to the completion is natural: a commutative square of additive maps extends to the
@@ -183,20 +187,14 @@ modulo `r`. -/
 theorem TauCeti.IsSMulReductionMod.liftAdicCompletion {f : M →+ G} (h : IsSMulReductionMod r f)
     (hf : ∀ x, f (r • x) = 0) : IsSMulReductionMod r (f.liftAdicCompletion hf) := by
   obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff _ _).1 h
-  refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun x ↦ ?_⟩
+  refine (isSMulReductionMod_iff _ _).2 ⟨fun y ↦ ?_, fun x ↦ ⟨fun hx ↦ ?_, ?_⟩⟩
   · obtain ⟨m, hm⟩ := hsurj y
     exact ⟨AdicCompletion.of _ _ m, (f.liftAdicCompletion_of hf m).trans hm⟩
-  · obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _
-      (AdicCompletion.eval (Ideal.span {r}) M 1 x)
-    -- `x` is a multiple of `r` exactly when its representative `m` is.
-    have hx := Submodule.ext_iff.1 (AdicCompletion.pow_smul_top_eq_ker_eval (n := 1) (M := M)
-      (fg_span_singleton r)) x
-    rw [LinearMap.mem_ker, ← hm, Submodule.Quotient.mk_eq_zero, pow_one,
-      ideal_span_singleton_smul, ideal_span_singleton_smul,
-      mem_smul_pointwise_iff_exists, mem_smul_pointwise_iff_exists] at hx
-    simp only [mem_top, true_and] at hx
-    rw [f.liftAdicCompletion_apply hf hm.symm]
-    exact (hexact m).trans hx.symm
+  · obtain ⟨m, w, rfl⟩ := exists_eq_adicCompletionOf_add_smul x
+    obtain ⟨n, rfl⟩ := (hexact m).1 (by simpa using hx)
+    exact ⟨AdicCompletion.of _ _ n + w, by simp⟩
+  · rintro ⟨z, rfl⟩
+    exact f.liftAdicCompletion_smul hf z
 
 end Lift
 

@@ -144,20 +144,13 @@ theorem frobeniusEquiv_symm_mu_eq (ε : S) :
 `ε - 1 ∈ I`. -/
 theorem frobeniusEquiv_symm_mu_mem_ideal_iff {I : Ideal S} (hI : I.IsRadical) {ε : S} :
     (frobeniusEquiv p S).symm (mu p ε) ∈ ideal p I ↔ ε - 1 ∈ I := by
-  let δ := (_root_.frobeniusEquiv S p).symm ε
-  have hδ : (δ - 1) ^ p = ε - 1 := by
-    rw [sub_pow_char, one_pow, ← frobenius_def, frobenius_apply_frobeniusEquiv_symm]
-  rw [frobeniusEquiv_symm_mu_eq, ← map_one (teichmuller p), sub_mem_ideal_iff]
-  refine ⟨fun h ↦ ?_, fun h n ↦ ?_⟩
-  · rw [← hδ]
-    have h0 := h 0
-    rw [teichmuller_coeff_zero, teichmuller_coeff_zero] at h0
-    exact I.pow_mem_of_mem h0 p (Fact.out : p.Prime).pos
-  · rcases n.eq_zero_or_pos with rfl | hn
-    · rw [teichmuller_coeff_zero, teichmuller_coeff_zero]
-      exact hI ⟨p, hδ ▸ h⟩
-    · rw [teichmuller_coeff_pos p _ n hn, teichmuller_coeff_pos p _ n hn, sub_self]
-      exact I.zero_mem
+  rw [← frobenius_mem_ideal_iff_of_isRadical hI, ← WittVector.frobeniusEquiv_apply,
+    RingEquiv.apply_symm_apply, mu_eq, ← map_one (teichmuller p), sub_mem_ideal_iff]
+  refine ⟨fun h ↦ by simpa using h 0, fun h n ↦ ?_⟩
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simpa using h
+  · rw [teichmuller_coeff_pos p _ n hn, teichmuller_coeff_pos p _ n hn, sub_self]
+    exact I.zero_mem
 
 /-- In `W(S)` for a perfect `𝔽_p`-algebra `S`, `φ⁻¹(μ) = [ε^(1/p)] - 1` divides `ξ - p`. -/
 theorem frobeniusEquiv_symm_mu_dvd_xi_sub_natCast (ε : S) :

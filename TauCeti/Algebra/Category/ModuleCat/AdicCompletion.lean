@@ -81,6 +81,8 @@ theorem adicCompletionOf_app_hom (M : ModuleCat.{v} R) :
 /-- The completion functors along equal ideals are isomorphic. -/
 noncomputable def adicCompletionCongr {I J : Ideal R} (h : I = J) :
     adicCompletion.{u, v} I ≅ adicCompletion.{u, v} J :=
+  -- A definition of its own because its body is hidden from other modules: with `eqToIso` written
+  -- out in `CommAlgCat.periodAlgModuleIso`, the kernel times out on the values of that isomorphism.
   eqToIso (congrArg adicCompletion h)
 
 /-- The comparison of completions along equal ideals sends the class of `x` to the class of `x`. -/
@@ -89,28 +91,7 @@ theorem adicCompletionCongr_hom_app_of {I J : Ideal R} (h : I = J) (M : ModuleCa
     ((adicCompletionCongr h).hom.app M).hom (AdicCompletion.of I M x) =
       AdicCompletion.of J M x := by
   subst h
-  rfl
-
-/-- The inverse comparison of completions along equal ideals sends the class of `x` to the class
-of `x`. -/
-@[simp]
-theorem adicCompletionCongr_inv_app_of {I J : Ideal R} (h : I = J) (M : ModuleCat.{v} R) (x : M) :
-    ((adicCompletionCongr h).inv.app M).hom (AdicCompletion.of J M x) =
-      AdicCompletion.of I M x := by
-  subst h
-  rfl
-
-/-- The comparison of completions along the equality `I = I` is the identity. -/
-@[simp]
-theorem adicCompletionCongr_refl :
-    adicCompletionCongr.{u, v} (rfl : I = I) = Iso.refl (adicCompletion.{u, v} I) :=
-  (rfl)
-
-/-- The inverse of the comparison along `I = J` is the comparison along `J = I`. -/
-theorem adicCompletionCongr_symm {I J : Ideal R} (h : I = J) :
-    (adicCompletionCongr.{u, v} h).symm = adicCompletionCongr.{u, v} h.symm := by
-  subst h
-  rfl
+  simp [adicCompletionCongr]
 
 /-- The completion functor is additive. -/
 instance adicCompletion_additive : (adicCompletion.{u, v} I).Additive where
