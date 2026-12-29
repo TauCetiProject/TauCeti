@@ -494,7 +494,7 @@ the symmetric form `b + bᵗ`. -/
 theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.FormDual P) :
     (homologyMap (J.symmetrization ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)) 0).hom
         (J.singleQuadraticFormClass b) =
-      singleFormClass (b + J.formTranspose b) (J.formTranspose_add_formTranspose b) := by
+      singleFormClass (b + J.formTranspose b) (J.formTranspose_add_formTranspose_self b) := by
   have hd (f : (J.pairingComplex (singleComplex P) (singleComplex P)).X 0) :
       ((J.pairingComplex (singleComplex P) (singleComplex P)).d 0 (0 - 1)).hom f = 0 := by
     rw [pairingComplex_single_d_eq_zero, AddCommGrpCat.zero_apply]
@@ -509,7 +509,7 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
     apply addCommGrpCat_iCycles_injective
     rw [iCycles_addCommGrpCatCyclesMk, iCycles_addCommGrpCatCyclesMk,
       ChainComplex.homotopyOrbitsι_f]
-  have hs := J.formTranspose_add_formTranspose b
+  have hs := J.formTranspose_add_formTranspose_self b
   have ht : ((J.pairingTranspose (singleComplex P) (singleComplex P)).f 0).hom
       (J.singlePairingEquiv P P (b + J.formTranspose b)) =
         J.singlePairingEquiv P P (b + J.formTranspose b) := by

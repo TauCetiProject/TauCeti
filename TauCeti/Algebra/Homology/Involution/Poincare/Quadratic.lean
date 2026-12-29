@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Involution.Poincare.DimensionZero
 public import TauCeti.Algebra.Homology.Involution.QuadraticStructure
+import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Homology.Single.Basic
 
 /-!
@@ -63,6 +64,8 @@ rank one, is Poincaré exactly when `2` is a unit: over `ℤ` its symmetrization
 * `TauCeti.ModuleWithInvolution.QuadraticPoincareComplex.symmetrize_ofForm`: the symmetrization of
   the complex of a quadratic form `b` is the complex of the symmetric form `b + bᵗ`.
 * `TauCeti.ModuleWithInvolution.QuadraticPoincareComplex.ofForm_neg`: negatives.
+* `TauCeti.ModuleWithInvolution.QuadraticPoincareComplex.exists_iso_orthogonalSum_ofForm`: the
+  orthogonal sum of the complexes of two forms is isomorphic to the complex of their orthogonal sum.
 * `TauCeti.ModuleWithInvolution.QuadraticPoincareComplex.exists_iso_ofForm_iff` and
   `TauCeti.ModuleWithInvolution.QuadraticPoincareComplex.exists_iso_ofForm`: the zero-dimensional
   quadratic Poincaré complexes which come from forms, and the case where all of them do.
@@ -331,7 +334,7 @@ quadratic structure given by the pullback of `b` along the inverse of `b + bᵗ`
 -- quadratic structure could not be stated otherwise. It is implicitly reducible so that lemmas
 -- about quadratic classes on the complex with `P` in degree `0` apply to `form`.
 @[expose, implicit_reducible] def ofForm : J.QuadraticPoincareComplex 0 where
-  __ := SymmetricPoincareComplex.ofForm P _ (formTranspose_ofBijective_add_formTranspose hb)
+  __ := SymmetricPoincareComplex.ofForm P _ (formTranspose_ofBijective_add_formTranspose_self hb)
   form := (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexSingleIso P).hom) 0).hom
     (J.singleQuadraticFormClass (P := .of R (J.FormDual P))
       (J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap ∘ₗ b ∘ₗ
@@ -339,7 +342,7 @@ quadratic structure given by the pullback of `b` along the inverse of `b + bᵗ`
   isPoincare := by
     refine (isQuadraticPoincare_homologyMap_iff (.ofIso (J.formDualComplexSingleIso P)) _).2
       ((isQuadraticPoincare_singleQuadraticFormClass_iff _).2 ?_)
-    rw [formDualMap_comp_comp_add_formTranspose hb]
+    rw [formDualMap_comp_comp_add_formTranspose_self hb]
     exact J.formDualMap_bijective_of_bijective (LinearEquiv.ofBijective _ hb).symm.bijective
 
 /-- The underlying complex of `ofForm P b` is `P` in degree `0`. -/
@@ -362,14 +365,15 @@ theorem ofForm_form :
 of the nonsingular symmetric form `b + bᵗ`. -/
 theorem symmetrize_ofForm :
     (ofForm P b hb).symmetrize =
-      SymmetricPoincareComplex.ofForm P _ (formTranspose_ofBijective_add_formTranspose hb) := by
+      SymmetricPoincareComplex.ofForm P _
+        (formTranspose_ofBijective_add_formTranspose_self hb) := by
   refine SymmetricPoincareComplex.ext rfl (heq_of_eq ?_)
   rw [symmetrize_form, ofForm_form, SymmetricPoincareComplex.ofForm_form]
   refine (J.homologyMap_symmetrization_homologyMap_quadraticPairingComplexMap _ _).trans
     (congrArg _ ((J.homologyMap_symmetrization_singleQuadraticFormClass _).trans ?_))
   congr 1
-  rw [formDualMap_comp_comp_add_formTranspose hb,
-    formDualMap_symm_eq_inverseForm (formTranspose_ofBijective_add_formTranspose hb)]
+  rw [formDualMap_comp_comp_add_formTranspose_self hb,
+    formDualMap_symm_eq_inverseForm (formTranspose_ofBijective_add_formTranspose_self hb)]
 
 /-- The complex of the negative of a quadratic form is the negative of its complex. -/
 theorem ofForm_neg (h : Function.Bijective (-b + J.formTranspose (-b))) :
@@ -386,6 +390,79 @@ theorem ofForm_neg (h : Function.Bijective (-b + J.formTranspose (-b))) :
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, formDualMap_apply, hs]
   simp
 
+variable {P' : ModuleCat.{v} R} [Module.Finite R P'] [Module.Projective R P']
+  {b' : P' →ₗ[R] J.FormDual P'} (hb' : Function.Bijective (b' + J.formTranspose b'))
+
+omit [Module.Finite R P'] [Module.Projective R P'] in
+/-- The image of the quadratic structure of `ofForm P b` under a linear map `g : P ⟶ P'` is the
+class of the pullback, along the dual `DP' ⟶ DP` of `g`, of the form on `DP` defining it. -/
+theorem homologyMap_ofForm_form (g : P ⟶ P') :
+    (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap
+        ((single (ModuleCat.{v} R) (down ℤ) 0).map g))) 0).hom (ofForm P b hb).form =
+      (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexSingleIso P').hom) 0).hom
+        (J.singleQuadraticFormClass (P := .of R (J.FormDual P'))
+          (J.formDualMap (J.formDualMap g.hom) ∘ₗ
+            (J.formDualMap (LinearEquiv.ofBijective _ hb).symm.toLinearMap ∘ₗ b ∘ₗ
+              (LinearEquiv.ofBijective _ hb).symm.toLinearMap) ∘ₗ J.formDualMap g.hom)) := by
+  rw [ofForm_form, homologyMap_quadraticPairingComplexMap_comp_apply,
+    formDualComplexMap_single_map_comp_formDualComplexSingleIso_hom,
+    ← homologyMap_quadraticPairingComplexMap_comp_apply,
+    homologyMap_quadraticPairingComplexMap_singleQuadraticFormClass]
+  simp only [ModuleCat.hom_ofHom]
+
+/-- **Orthogonal sums.** The orthogonal sum of the quadratic Poincaré complexes of two forms `b` and
+`b'` is isomorphic to the quadratic Poincaré complex of their orthogonal sum
+`(x, y) ↦ b x.1 y.1 + b' x.2 y.2`. -/
+theorem exists_iso_orthogonalSum_ofForm :
+    ∃ e : ((ofForm P b hb).orthogonalSum (ofForm P' b' hb')).complex ≅
+        (ofForm (.of R (P × P')) ((J.formDualProdEquiv P P').toLinearMap ∘ₗ b.prodMap b')
+          (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).complex,
+      (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap e.hom)) 0).hom
+          ((ofForm P b hb).orthogonalSum (ofForm P' b' hb')).form =
+        (ofForm (.of R (P × P')) ((J.formDualProdEquiv P P').toLinearMap ∘ₗ b.prodMap b')
+          (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).form := by
+  let S := single (ModuleCat.{v} R) (down ℤ) 0
+  have := preservesBinaryBiproducts_of_preservesBiproducts S
+  let e : (S.obj P ⊞ S.obj P') ≅ S.obj (.of R (P × P')) :=
+    (S.mapBiprod P P').symm ≪≫ S.mapIso (ModuleCat.biprodIsoProd P P')
+  have hl : biprod.inl ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inl R P P')) := by
+    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inl_desc_assoc,
+      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inl_comp_biprodIsoProd_hom]
+  have hr : biprod.inr ≫ e.hom = S.map (ModuleCat.ofHom (LinearMap.inr R P P')) := by
+    rw [Iso.trans_hom, Iso.symm_hom, Functor.mapBiprod_inv, biprod.inr_desc_assoc,
+      Functor.mapIso_hom, ← S.map_comp, ModuleCat.inr_comp_biprodIsoProd_hom]
+  -- The inverse of the symmetrization of the orthogonal sum is the product of the inverses.
+  have hs (f : J.FormDual (P × P')) :
+      (LinearEquiv.ofBijective _
+          (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).symm f =
+        ((LinearEquiv.ofBijective _ hb).symm (J.formDualMap (LinearMap.inl R P P') f),
+          (LinearEquiv.ofBijective _ hb').symm (J.formDualMap (LinearMap.inr R P P') f)) := by
+    have h₁ := (LinearEquiv.ofBijective _ hb).apply_symm_apply
+      (J.formDualMap (LinearMap.inl R P P') f)
+    have h₂ := (LinearEquiv.ofBijective _ hb').apply_symm_apply
+      (J.formDualMap (LinearMap.inr R P P') f)
+    rw [LinearEquiv.ofBijective_apply] at h₁ h₂
+    rw [LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply,
+      formTranspose_formDualProdEquiv_comp_prodMap, ← LinearMap.comp_add, ← LinearMap.prodMap_add,
+      LinearMap.comp_apply, LinearMap.prodMap_apply, h₁, h₂]
+    rw [LinearEquiv.coe_toLinearMap, ← formDualProdEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+  have key : (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap e.hom)) 0).hom
+      ((homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap
+          (biprod.inl : S.obj P ⟶ S.obj P ⊞ S.obj P'))) 0).hom (ofForm P b hb).form +
+        (homologyMap (J.quadraticPairingComplexMap (J.formDualComplexMap
+          (biprod.inr : S.obj P' ⟶ S.obj P ⊞ S.obj P'))) 0).hom (ofForm P' b' hb').form) =
+      (ofForm (.of R (P × P')) ((J.formDualProdEquiv P P').toLinearMap ∘ₗ b.prodMap b')
+        (bijective_formDualProdEquiv_comp_prodMap_add_formTranspose_self hb hb')).form := by
+    rw [map_add, homologyMap_quadraticPairingComplexMap_comp_apply,
+      homologyMap_quadraticPairingComplexMap_comp_apply, ← formDualComplexMap_comp,
+      ← formDualComplexMap_comp, hl, hr, homologyMap_ofForm_form hb, homologyMap_ofForm_form hb',
+      ← map_add, ← map_add, ofForm_form]
+    congr 2
+    refine LinearMap.ext fun f ↦ FormDual.ext fun f' ↦ ?_
+    simp [hs]
+  -- The complex and the structure of an orthogonal sum are the biproduct and the sum by definition.
+  exact ⟨e, key⟩
+
 end OfForm
 
 /-! ### The zero-dimensional quadratic Poincaré complexes which come from forms -/
@@ -401,7 +478,7 @@ theorem exists_iso_ofForm_iff (X : J.QuadraticPoincareComplex 0) :
         (ofForm (X.complex.X 0) b hb).form) ↔
       Function.Bijective (J.formDualEval (X.complex.X 0)) := by
   refine ⟨fun ⟨b, hb, _⟩ ↦ J.formDualEval_bijective_of_formTranspose_eq
-    (J.formTranspose_add_formTranspose b) hb, fun h ↦ ?_⟩
+    (J.formTranspose_add_formTranspose_self b) hb, fun h ↦ ?_⟩
   let P := X.complex.X 0
   let e : X.complex ≅ (single (ModuleCat.{v} R) (down ℤ) 0).obj P :=
     X.complex.isoSingle 0 (fun i hi ↦ X.isZero_X i (by omega)) (X.complex.shape _ _ (by simp))
@@ -417,7 +494,8 @@ theorem exists_iso_ofForm_iff (X : J.QuadraticPoincareComplex 0) :
   let β : P ≃ₗ[R] J.FormDual P := (LinearEquiv.ofBijective _ h).trans L.symm
   have hL (f : J.FormDual P) (x : P) : L f (β x) = f x :=
     calc L f (β x) = J (L (β x) f) :=
-          (apply_eq_apply_swap_of_formTranspose_eq (J.formTranspose_add_formTranspose c) _ _).symm
+          (apply_eq_apply_swap_of_formTranspose_eq
+            (J.formTranspose_add_formTranspose_self c) _ _).symm
       _ = f x := by
           rw [show L (β x) = J.formDualEval P x from L.apply_symm_apply _, formDualEval_apply,
             J.apply_apply]
