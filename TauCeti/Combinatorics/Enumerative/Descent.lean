@@ -71,6 +71,8 @@ word backwards, with the order of the letters reversed, exchanges the two
 * `TauCeti.maj_add_maj_sdiff`, `Finset.comaj_add_comaj_sdiff`: the major indices, and the comajor
   indices, of complementary subsets of `{0, …, n - 2}` add up to `n (n - 1) / 2`. The statement for
   the comajor indices allows further positions, since they contribute `0`.
+* `TauCeti.comaj_image_sub`: the mirror image `{n - 2 - i : i ∈ D}` of `D ⊆ {0, …, n - 2}` has the
+  comajor index `maj(D)`.
 * `TauCeti.mem_descentSet_toDual_comp_rev`, `TauCeti.descentSet_toDual_comp_rev`: reading a word
   backwards, with the order of the letters reversed, sends the descent `j` to the descent
   `n - 2 - j`.
@@ -449,18 +451,25 @@ theorem descentSubset_toDual_comp_rev {n : ℕ} (u : Fin n → L) :
   simp only [Function.comp_apply]
   omega
 
+/-- **Mirroring a set of positions exchanges its major and comajor indices**: for a set `D` of
+positions in `{0, …, n - 2}`, the comajor index of `{n - 2 - i : i ∈ D}` in a word of length `n` is
+the major index of `D`. -/
+theorem comaj_image_sub {D : Finset ℕ} {n : ℕ} (hD : D ⊆ Finset.range (n - 1)) :
+    comaj (D.image (n - 2 - ·)) n = maj D := by
+  rw [comaj_def, maj_def, Finset.sum_image fun i hi j hj hij => ?_]
+  · refine Finset.sum_congr rfl fun j hj => ?_
+    have := Finset.mem_range.mp (hD hj)
+    omega
+  · have := Finset.mem_range.mp (hD hi)
+    have := Finset.mem_range.mp (hD hj)
+    omega
+
 /-- **Reading a word backwards exchanges the major and comajor indices**: the comajor index of the
 word `u (n - 1), …, u 0`, compared in the reversed order of the letters, is the major index of
 `u`. -/
 theorem comaj_descentSet_toDual_comp_rev {n : ℕ} (u : Fin n → L) :
     comaj (descentSet (OrderDual.toDual ∘ u ∘ Fin.rev)) n = maj (descentSet u) := by
-  rw [comaj_def, maj_def, descentSet_toDual_comp_rev, Finset.sum_image fun i hi j hj hij => ?_]
-  · refine Finset.sum_congr rfl fun j hj => ?_
-    have := lt_of_mem_descentSet hj
-    omega
-  · have := lt_of_mem_descentSet hi
-    have := lt_of_mem_descentSet hj
-    omega
+  rw [descentSet_toDual_comp_rev, comaj_image_sub (descentSet_subset_range u)]
 
 /-- **Reversing the order of the letters of an injective word exchanges its descents and its
 ascents**: the descent set of `u`, compared in the reversed order of the letters, is the
