@@ -28,6 +28,8 @@ from some `X_F`.
 
 * `TauCeti.AlgebraicGeometry.exists_pullback_fiberTowerMap_eq`: for an algebraic extension `K / k`,
   every line-bundle class on `X_K` is pulled back from a finite subextension.
+* `TauCeti.AlgebraicGeometry.exists_finiteSubextension_pullback_eq_pullback`: two classes on
+  `X` agreeing on `X_K` already agree on some `X_F`.
 
 ## References
 
@@ -52,6 +54,31 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of 
 section Limit
 
 variable {K : Type u} [Field K] [Algebra k K]
+
+/-- Two line-bundle classes on `X` whose pullbacks agree over an algebraic extension of a
+field-valued point already agree over a finite subextension, provided the fibre over the point
+is quasi-compact and quasi-separated. -/
+theorem exists_finiteSubextension_pullback_eq_pullback [Algebra.IsAlgebraic k K]
+    [QuasiCompact (pullback.fst g f)] [QuasiSeparated (pullback.fst g f)]
+    {a b : LineBundleClass X}
+    (hab : LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ g) f) a =
+      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ g) f) b) :
+    ∃ (F : IntermediateField k K) (_ : FiniteDimensional k F),
+      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k F ≫ g) f) a =
+        LineBundleClass.pullback (pullback.snd (Spec.algebraMap k F ≫ g) f) b := by
+  let i := op (⟨⊥, inferInstance⟩ : FiniteSubextension k K)
+  let π := ((Over.pullback f).obj ((finiteSubextensionSpecOverDiagram k K g).obj i)).hom
+  -- Descend the equality to a stage and transport it to the fibre `X_F` over `F`.
+  obtain ⟨⟨F⟩, _, ht⟩ := (isLimitFiberCone f g K).exists_lineBundleClass_pullback_eq_pullback
+    (i := i) (a := LineBundleClass.pullback π a) (b := LineBundleClass.pullback π b)
+    (by
+      -- The cone point is definitionally the base change to `K`.
+      simpa only [π, Functor.mapCone_π_app, Functor.comp_map, Over.forget_map,
+        LineBundleClass.pullback_comp, Over.w] using! hab)
+  refine ⟨F.val, F.property, ?_⟩
+  have h := congrArg (LineBundleClass.pullback (fiberDiagramObjIso f g K F).inv) ht
+  simp only [π, Functor.comp_map, Over.forget_map, LineBundleClass.pullback_comp, Over.w] at h
+  simpa only [Over.pullback_obj_hom, fiberDiagramObjIso_inv_snd] using h
 
 /-- **Line-bundle classes on `X_K` descend to a finite subextension.** Let `f : X ⟶ S` have
 quasi-compact and quasi-separated fibre over `g : Spec k ⟶ S`, and let `K / k` be algebraic. Then

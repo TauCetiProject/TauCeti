@@ -71,6 +71,9 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   are determined by their effect on global sections, and for `f : V ⟶ U` affine with `U`
   quasi-affine, morphisms `S ⟶ V` over `U` are the ring maps `Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with
   the maps from `Γ(U, ⊤)`.
+* `AlgebraicGeometry.Scheme.Hom.eq_of_section_comp_eq`: if `s : P ⟶ T` induces an isomorphism on
+  global sections, morphisms from `P` to an affine scheme are determined by their values at a
+  section of `s`.
 * `AlgebraicGeometry.Scheme.stalkFromSpecTopAlgEquiv`: on an affine scheme `Z`, the canonical
   `Γ(Z, ⊤)`-algebra isomorphism between `Localization.AtPrime M` and the stalk at a prime `M` of
   `Γ(Z, ⊤)`.
@@ -272,6 +275,17 @@ theorem Scheme.Hom.eq_of_comp_eq_of_mono_appTop {P Q Z : Scheme.{u}} [IsAffine Z
     [Mono j.appTop] {a b : Q ⟶ Z} (h : j ≫ a = j ≫ b) : a = b :=
   ext_of_isAffine ((cancel_mono j.appTop).mp (by
     rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h]))
+
+/-- Let `s : P ⟶ T` be a morphism of schemes which induces an isomorphism on global sections, for
+instance the projection of the base change to `T` of a scheme with only constant functions. Two
+morphisms from `P` to an affine scheme are equal if they agree at a section `x` of `s`. -/
+theorem Scheme.Hom.eq_of_section_comp_eq {P T Z : Scheme.{u}} [IsAffine Z] (s : P ⟶ T)
+    [IsIso s.appTop] {x : T ⟶ P} (hx : x ≫ s = 𝟙 T) {a b : P ⟶ Z} (h : x ≫ a = x ≫ b) : a = b := by
+  have : IsIso (s.appTop ≫ x.appTop) := by
+    rw [← Scheme.Hom.comp_appTop, hx, Scheme.Hom.id_appTop]
+    infer_instance
+  have : IsIso x.appTop := .of_isIso_comp_left s.appTop _
+  exact x.eq_of_comp_eq_of_mono_appTop h
 
 /-- If `j : P ⟶ Q` induces an isomorphism on global sections, precomposition with `j` is a
 bijection from morphisms `Q ⟶ Z` to morphisms `P ⟶ Z`, for every affine scheme `Z`: every

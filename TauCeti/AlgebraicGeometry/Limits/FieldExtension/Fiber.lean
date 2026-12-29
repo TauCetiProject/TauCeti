@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # The fibre over an algebraic extension as a limit of fibres over finite extensions
@@ -62,22 +61,6 @@ instance {i j : (FiniteSubextension k K)ᵒᵖ} (t : i ⟶ j) :
     (Over.isPullback_pullback_map_left f ((finiteSubextensionSpecOverDiagram k K g).map t)).flip
     (isAffineHom_of_isAffine ((finiteSubextensionSpecOverDiagram k K g).map t).left)
 
-instance [QuasiCompact (pullback.fst g f)] (i : (FiniteSubextension k K)ᵒᵖ) :
-    CompactSpace ((fiberDiagram f g K).obj i) :=
-  have : QuasiCompact (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
-  QuasiCompact.compactSpace_of_compactSpace
-    (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f)
-
-instance [QuasiSeparated (pullback.fst g f)] (i : (FiniteSubextension k K)ᵒᵖ) :
-    QuasiSeparatedSpace ((fiberDiagram f g K).obj i) :=
-  have : QuasiSeparated (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
-  quasiSeparatedSpace_of_quasiSeparated
-    (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f)
-
 /-- The identification of the fibre `X_F` with the stage of `fiberDiagram` at `F`. -/
 def fiberDiagramObjIso (F : FiniteSubextension k K) :
     (fiberDiagram f g K).obj (op F) ≅ pullback (Spec.algebraMap k F.val ≫ g) f :=
@@ -96,13 +79,13 @@ theorem fiberDiagramObjIso_inv (F : FiniteSubextension k K) :
       ((Over.pullback f).map (finiteSubextensionSpecOverDiagramObjIso k K g F).inv).left := (rfl)
 
 /-- The identification of the stage at `F` with `X_F` lies over `X`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem fiberDiagramObjIso_hom_snd (F : FiniteSubextension k K) :
     (fiberDiagramObjIso f g K F).hom ≫ pullback.snd _ f = pullback.snd _ f := by
   simp [fiberDiagramObjIso_hom]
 
 /-- The identification of `X_F` with the stage at `F` lies over `X`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem fiberDiagramObjIso_inv_snd (F : FiniteSubextension k K) :
     (fiberDiagramObjIso f g K F).inv ≫ pullback.snd _ f = pullback.snd _ f := by
   simp [fiberDiagramObjIso_inv]
@@ -126,9 +109,9 @@ theorem fiberDiagram_map_comp_fiberDiagramObjIso_hom {E F : FiniteSubextension k
         Subtype.ext (IsScalarTower.algebraMap_apply F.val E.val K x))
     ext1
     simpa [← h] using finiteSubextensionDiagram_op_comp_Spec_map k K t
-  rw [← pullback_map_specTowerOverHom_left, fiberDiagramObjIso_hom, fiberDiagramObjIso_hom,
-    ← Over.comp_left, ← Functor.map_comp, ← key, Functor.map_comp, Over.comp_left,
-    Functor.comp_map, Functor.comp_map, Over.forget_map]
+  simpa only [Functor.map_comp, Functor.comp_map, Over.forget_map, Over.comp_left,
+    fiberDiagramObjIso_hom, pullback_map_specTowerOverHom_left] using
+    (Over.pullback f ⋙ Over.forget X).congr_map key
 
 /-- Up to `fiberDiagramObjIso`, the projections of `fiberCone` are the morphisms `X_K ⟶ X_F`. -/
 theorem fiberTowerMap_comp_fiberDiagramObjIso_inv (F : FiniteSubextension k K) :
@@ -138,10 +121,10 @@ theorem fiberTowerMap_comp_fiberDiagramObjIso_inv (F : FiniteSubextension k K) :
       (finiteSubextensionSpecOverCone k K g).π.app (op F) := by
     ext
     simp
-  rw [← pullback_map_specTowerOverHom_left, fiberDiagramObjIso_inv, ← Over.comp_left,
-    ← Functor.map_comp, key]
   -- `fiberCone` is the image of `finiteSubextensionSpecOverCone`, by definition.
-  rfl
+  refine Eq.trans ?_ ((Over.pullback f ⋙ Over.forget X).congr_map key)
+  simp only [Functor.map_comp, Functor.comp_map, Over.forget_map, Over.comp_left,
+    fiberDiagramObjIso_inv, pullback_map_specTowerOverHom_left]
 
 variable {K}
 

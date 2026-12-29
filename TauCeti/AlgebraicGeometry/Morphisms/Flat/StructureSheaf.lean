@@ -56,9 +56,6 @@ point is needed in this version.
   any pullback square.
 * `AlgebraicGeometry.Scheme.Hom.isIso_app_of_isIso_appTop_of_isAffine`: over an affine target,
   `f_* 𝒪_X = 𝒪_Y` for quasi-compact quasi-separated `X` as soon as `Γ(Y, 𝒪) ≅ Γ(X, 𝒪)`.
-* `AlgebraicGeometry.Scheme.Hom.eq_of_section_comp_eq`: if `s : P ⟶ T` induces an isomorphism on
-  global sections, for instance the projection of a base change as above, morphisms from `P` to an
-  affine scheme are determined by their values at a section of `s`.
 * `TauCeti.AlgebraicGeometry.isIso_appTop_of_isPullback_of_flat`: over an affine base, an
   isomorphism `Γ(Y, 𝒪) ≅ Γ(X, 𝒪)` for quasi-compact quasi-separated `X` survives flat base change.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop`: over a field, a
@@ -147,17 +144,6 @@ theorem Scheme.Hom.isIso_app_of_isIso_appTop_of_isAffine {X Y : Scheme.{u}} [IsA
     infer_instance
   rw [Scheme.Hom.appLE] at happLE
   exact IsIso.of_isIso_comp_right _ (X.presheaf.map (homOfLE e.ge).op)
-
-/-- Let `s : P ⟶ T` be a morphism of schemes which induces an isomorphism on global sections, for
-instance the projection of the base change to `T` of a scheme with only constant functions. Two
-morphisms from `P` to an affine scheme are equal if they agree at a section `x` of `s`. -/
-theorem Scheme.Hom.eq_of_section_comp_eq {P T Z : Scheme.{u}} [IsAffine Z] (s : P ⟶ T)
-    [IsIso s.appTop] {x : T ⟶ P} (hx : x ≫ s = 𝟙 T) {a b : P ⟶ Z} (h : x ≫ a = x ≫ b) : a = b := by
-  have : IsIso (s.appTop ≫ x.appTop) := by
-    rw [← Scheme.Hom.comp_appTop, hx, Scheme.Hom.id_appTop]
-    infer_instance
-  have : IsIso x.appTop := .of_isIso_comp_left s.appTop _
-  exact x.eq_of_comp_eq_of_mono_appTop h
 
 end AlgebraicGeometry
 

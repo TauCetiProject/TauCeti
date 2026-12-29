@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.FieldTheory.IntermediateField.TensorSquare
 import TauCeti.AlgebraicGeometry.Limits.FieldExtension.DirectedUnion
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Finite stages of algebraic field extensions
@@ -221,11 +222,33 @@ theorem finiteSubextensionSpecOverDiagram_obj_hom (E : (FiniteSubextension K L)�
     ((finiteSubextensionSpecOverDiagram K L g).obj E).hom =
       (finiteSubextensionSpecToBase K L).app E ≫ g := (rfl)
 
--- The diagram is built with `Over.lift`, so the scheme underlying each stage is a spectrum by
--- definition.
-instance (E : (FiniteSubextension K L)ᵒᵖ) :
-    IsAffine ((finiteSubextensionSpecOverDiagram K L g).obj E).left :=
+/-- Each finite stage over `S` has affine underlying scheme. -/
+instance (i : (FiniteSubextension K L)ᵒᵖ) :
+    IsAffine ((finiteSubextensionSpecOverDiagram K L g).obj i).left :=
+  -- `Over.lift` leaves the underlying object of the diagram of spectra unchanged by definition.
   inferInstanceAs (IsAffine (Spec _))
+
+variable {X : Scheme.{u}} (f : X ⟶ S)
+
+/-- If the fibre over `g` is quasi-compact, its base change to each finite stage is compact. -/
+instance [QuasiCompact (pullback.fst g f)] (i : (FiniteSubextension K L)ᵒᵖ) :
+    CompactSpace (((finiteSubextensionSpecOverDiagram K L g) ⋙ Over.pullback f ⋙
+      Over.forget X).obj i) := by
+  have : QuasiCompact (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f) := by
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
+  exact QuasiCompact.compactSpace_of_compactSpace
+    (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f)
+
+/-- If the fibre over `g` is quasi-separated, so is its base change to each finite stage. -/
+instance [QuasiSeparated (pullback.fst g f)] (i : (FiniteSubextension K L)ᵒᵖ) :
+    QuasiSeparatedSpace (((finiteSubextensionSpecOverDiagram K L g) ⋙ Over.pullback f ⋙
+      Over.forget X).obj i) := by
+  have : QuasiSeparated (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f) := by
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
+  exact quasiSeparatedSpace_of_quasiSeparated
+    (pullback.fst ((finiteSubextensionSpecOverDiagram K L g).obj i).hom f)
 
 /-- The stage of `finiteSubextensionSpecOverDiagram` at `E` is `Spec E` over `S`. -/
 noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextension K L) :
