@@ -388,28 +388,12 @@ end Coordinates
 
 /-! ### Smoothness and the pullback of the symplectic form -/
 
-omit [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless] in
-include h in
-/-- Every covector `ξ` is `∑ j, c_j dκ_j` at its base point, for smooth coordinates
-`κ : B → ℝⁿ`, `n = dim B`, with bijective differential at the base point of `ξ`. -/
-private theorem exists_coordinateCover_eq_self [FiniteDimensional ℝ F] [T2Space B]
-    (ξ : CotangentBundle J B) :
-    ∃ (κ : B → Fin (finrank ℝ F) → ℝ) (c : Fin (finrank ℝ F) → ℝ),
-      ContMDiff J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) ∞ κ ∧
-        Bijective (mfderiv J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) κ ξ.proj) ∧
-        CotangentBundle.coordinateCover J κ (c, ξ.proj) = ξ := by
-  obtain ⟨κ, e, hκ, hdκ, -, -⟩ := h.exists_coordinates ξ.proj
-  have hb : Bijective (mfderiv J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) κ ξ.proj) := hdκ ▸ e.bijective
-  obtain ⟨c, hc⟩ := CotangentBundle.exists_coordinateCover_eq
-    ((hκ ξ.proj).mdifferentiableAt (by simp)) hb ξ.snd
-  exact ⟨κ, c, hκ, hb, hc.trans (TotalSpace.eta ξ)⟩
-
 /-- **The section map of a smooth section is a local diffeomorphism** `T*B → M`. -/
 theorem isLocalDiffeomorph_sectionMap (hsm : ContMDiff J I ∞ s) :
     IsLocalDiffeomorph (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) I ∞ (h.sectionMap hσc hs) := fun ξ ↦ by
   have := h.t2Space_base
   have := h.finiteDimensional_base ξ.proj
-  obtain ⟨κ, c, hκ, hb, hξ⟩ := h.exists_coordinateCover_eq_self ξ
+  obtain ⟨κ, c, hκ, hb, hξ⟩ := CotangentBundle.exists_coordinateCover_eq_self ξ
   rw [← hξ]
   exact h.isLocalDiffeomorphAt_sectionMap_coordinateCover hσc hs hκ hsm hb (Fintype.card_fin _)
 
@@ -436,7 +420,7 @@ theorem eval₂_mfderiv_sectionMap (hsm : ContMDiff J I ∞ s) (ξ : CotangentBu
           (mfderiv J I s ξ.proj (mfderiv (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) J TotalSpace.proj ξ W)) := by
   have := h.t2Space_base
   have := h.finiteDimensional_base ξ.proj
-  obtain ⟨κ, c, hκ, hb, hξ⟩ := h.exists_coordinateCover_eq_self ξ
+  obtain ⟨κ, c, hκ, hb, hξ⟩ := CotangentBundle.exists_coordinateCover_eq_self ξ
   revert V W
   rw [← hξ]
   exact h.eval₂_mfderiv_sectionMap_coordinateCover hσc hs hκ hsm hb (Fintype.card_fin _)

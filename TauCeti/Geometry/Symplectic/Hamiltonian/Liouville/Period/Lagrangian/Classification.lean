@@ -123,14 +123,12 @@ theorem exists_torusBundle_iff_eq_periodLatticeFamily_and_lagrangianClass_eq_zer
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
             TorusBundle.symplecticForm hc.isSmoothLatticeFamily hc) ↔
       (∀ b, Λ b = h.periodLatticeFamily hσc b) ∧ h.lagrangianClass hσc = 0 := by
-  rw [← h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc]
-  refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ ?_, fun ⟨hΛπ, s, hsm, hs, hL⟩ ↦ ?_⟩
+  rw [← h.exists_lagrangian_section_iff_lagrangianClass_eq_zero hσc]
+  refine ⟨fun ⟨Ψ, hΨπ, hΨσ⟩ ↦ ?_, fun ⟨hΛπ, hs⟩ ↦ ?_⟩
   · have hΛπ (b : B) : Λ b = h.periodLatticeFamily hσc b :=
       h.eq_periodLatticeFamily_of_torusBundle hc hΨπ hΨσ b
-    obtain ⟨s, hsm, hs, hsσ⟩ :=
-      (h.exists_lagrangian_section_iff_torusBundle hσc hc.isSmoothLatticeFamily hΛπ).2 ⟨Ψ, hΨπ, hΨσ⟩
-    exact ⟨hΛπ, s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hsσ⟩
-  · exact (h.exists_lagrangian_section_iff_torusBundle hσc hc.isSmoothLatticeFamily hΛπ).1
-      ⟨s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩
+    exact ⟨hΛπ, (h.exists_lagrangian_section_iff_torusBundle hσc hc.isSmoothLatticeFamily
+      hΛπ).2 ⟨Ψ, hΨπ, hΨσ⟩⟩
+  · exact (h.exists_lagrangian_section_iff_torusBundle hσc hc.isSmoothLatticeFamily hΛπ).1 hs
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

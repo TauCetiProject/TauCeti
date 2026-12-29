@@ -142,7 +142,7 @@ theorem ContinuousMap.contMDiff_restrictSection (p : C(M, M')) {V : Opens M'} {s
     ContMDiff (M := V) (M' := V.comap p) I' I n (Set.restrictSection p hs) :=
   (TauCeti.ContMDiff.subtypeVal_comp_iff (V.comap p) _).1
     ((hsm.comp_contMDiff contMDiff_subtypeVal fun b ↦ b.property).congr
-      (Set.coe_restrictSection p hs))
+      (Set.val_restrictSection_apply p hs))
 
 /-- A map `g : U → V` of open subsets that restricts a `C^n` map `f : M → M'` (that is,
 `(g x : M') = f x`) is `C^n`, at every regularity. -/

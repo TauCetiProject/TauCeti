@@ -11,7 +11,9 @@ public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Topology.VectorBundle.Section.Basic
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
+import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.Module.ZLattice.Rank
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Topology.Homotopy.Monodromy.Basic
 
 /-!
@@ -59,16 +61,16 @@ global continuous sections has trivial monodromy (`TauCeti.latticeMonodromyHom_e
 Two continuous sections with values in `L` which agree at one point agree on every preconnected
 set on which they are continuous (`TauCeti.eqOn_of_continuousOn_of_mem_lattice`). Continuity
 at the given point suffices for agreement nearby
-(`TauCeti.eventually_eq_of_continuousAt_of_mem_lattice`). For a lattice covering, the real
-dimension of the span of each fibre is its integer rank (`TauCeti.finrank_span_lattice`).
+(`IsLocallyInjective.eventually_eq_of_continuousAt_of_mem_lattice`). For lattice coverings, the
+real span of each fibre has dimension its integer rank (`DiscreteTopology.finrank_span_lattice`).
 
 Conversely, over a path-connected, locally path-connected base, trivial monodromy gives a
 continuous section through every vector of `L x`
 (`TauCeti.exists_continuous_section_of_latticeMonodromyHom_eq_one`). The sections through any
 generating family of `L x` generate every `L b`, since transport along a path from `x` to `b` is
 a group isomorphism carrying the values of the sections at `x` to their values at `b`
-(`TauCeti.latticeMonodromyHom_eq_one_iff_exists_generators`). If the family is finite and has at
-most as many vectors as the dimension of the real span of `L x`, these sections are also
+(`IsCoveringMap.latticeMonodromyHom_eq_one_iff_exists_generators`). If the family is finite with
+size at most the dimension of the real span of `L x`, these sections are also
 linearly independent at every point (`TauCeti.exists_frame_of_latticeMonodromyHom_eq_one`).
 
 The motivating example is the period lattice `Λ ⊆ T*B` of a regular Lagrangian torus fibration,
@@ -497,16 +499,14 @@ theorem latticeMonodromy_mk_eq_self_of_continuousOn {ι : Type*} {s : ι → ∀
     (hLs : L x = AddSubgroup.closure (range fun i ↦ s i x)) (γ : Path x x)
     (hγ : ∀ t, γ t ∈ U) (a : L x) :
     latticeMonodromy hL (.mk γ) a = a := by
-  refine AddSubgroup.closure_induction (p := fun v hv ↦
-    latticeMonodromy hL (.mk γ) ⟨v, hLs.ge hv⟩ = ⟨v, hLs.ge hv⟩)
-    ?_ ?_ ?_ ?_ (hLs.le a.property)
-  · rintro _ ⟨i, rfl⟩
-    exact latticeMonodromy_mk_of_continuousOn hL (hs i) (hsL i) γ hγ
-  · exact map_zero (latticeMonodromy hL (.mk γ))
-  · intro _ _ _ _ hu hv
-    exact (map_add _ _ _).trans (congrArg₂ (· + ·) hu hv)
-  · intro _ _ hv
-    exact (map_neg _ _).trans (congrArg Neg.neg hv)
+  have hgen : AddSubgroup.closure ((L x).subtype ⁻¹' range fun i ↦ s i x) = ⊤ := by
+    rw [hLs]
+    exact AddSubgroup.closure_preimage_eq_top _
+  suffices (latticeMonodromy hL (.mk γ)).toAddMonoidHom = AddMonoidHom.id (L x) from
+    DFunLike.congr_fun this a
+  refine AddMonoidHom.eq_of_eqOn_dense hgen ?_
+  rintro ⟨_, hv⟩ ⟨i, rfl⟩
+  exact latticeMonodromy_mk_of_continuousOn hL (hs i) (hsL i) γ hγ
 
 /-- **Continuous generators on a set give trivial linear monodromy around loops in that set.**
 This is `TauCeti.latticeMonodromy_mk_eq_self_of_continuousOn` for the monodromy representation. -/
@@ -525,19 +525,17 @@ theorem latticeMonodromyHom_eq_one {ι : Type*} {s : ι → ∀ b, E b}
     (hsL : ∀ i b, s i b ∈ L b) {x : B}
     (hLs : L x = AddSubgroup.closure (range fun i ↦ s i x)) :
     latticeMonodromyHom hL x = 1 := by
-  refine MonoidHom.ext fun γ ↦ Units.ext (LinearMap.ext fun a ↦ ?_)
-  rw [latticeMonodromyHom_apply, one_apply, Units.val_one, Module.End.one_eq_id,
-    LinearMap.id_apply]
-  generalize γ.asHom = q
-  obtain ⟨q⟩ := q
-  exact latticeMonodromy_mk_eq_self_of_continuousOn hL (fun i ↦ (hs i).continuousOn)
-    (fun i b _ ↦ hsL i b) hLs q (fun _ ↦ mem_univ _) a
+  refine MonoidHom.ext fun γ ↦ ?_
+  rw [← FundamentalGroup.fromPath_mk_out γ, one_apply]
+  exact latticeMonodromyHom_fromPath_eq_one_of_continuousOn hL (fun i ↦ (hs i).continuousOn)
+    (fun i b _ ↦ hsL i b) hLs _ (fun _ ↦ mem_univ _)
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
   [FiberBundle F E] [VectorBundle ℝ F E] in
 /-- If the lattice projection is locally injective, two sections taking values in the lattice
 near a point, continuous there and agreeing there, agree throughout a neighbourhood. -/
-theorem eventually_eq_of_continuousAt_of_mem_lattice (hinj : IsLocallyInjective (latticeProj F L))
+theorem _root_.IsLocallyInjective.eventually_eq_of_continuousAt_of_mem_lattice
+    (hinj : IsLocallyInjective (latticeProj F L))
     {s t : ∀ b, E b} {b₀ : B} (hs : ContinuousAt (fun b ↦ TotalSpace.mk' F b (s b)) b₀)
     (ht : ContinuousAt (fun b ↦ TotalSpace.mk' F b (t b)) b₀)
     (hsL : ∀ᶠ b in 𝓝 b₀, s b ∈ L b) (htL : ∀ᶠ b in 𝓝 b₀, t b ∈ L b)
@@ -548,7 +546,7 @@ theorem eventually_eq_of_continuousAt_of_mem_lattice (hinj : IsLocallyInjective 
   have htW : W ∈ 𝓝 (TotalSpace.mk' F b₀ (t b₀)) := hst ▸ hW
   filter_upwards [hs hW, ht htW, hsL, htL] with b hbs hbt hsb htb
   have he : (⟨⟨b, s b⟩, hsb⟩ : {v : TotalSpace F E // v.snd ∈ L v.proj}) = ⟨⟨b, t b⟩, htb⟩ :=
-    hUinj (hWU hbs) (hWU hbt) rfl
+    hUinj (hWU hbs) (hWU hbt) (by rw [latticeProj_apply, latticeProj_apply])
   exact TotalSpace.mk_inj.1 (congrArg Subtype.val he)
 
 omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
@@ -597,7 +595,7 @@ theorem exists_continuous_section_of_latticeMonodromyHom_eq_one [PathConnectedSp
 path-connected, locally path-connected base, suppose `L x` is generated by a family indexed by
 `ι`. Trivial monodromy at `x` is equivalent to the existence of a continuous family of sections
 indexed by `ι` generating each `L b`. The generators need not be independent or finite. -/
-theorem latticeMonodromyHom_eq_one_iff_exists_generators [PathConnectedSpace B]
+theorem _root_.IsCoveringMap.latticeMonodromyHom_eq_one_iff_exists_generators [PathConnectedSpace B]
     [LocallyPathConnectedSpace B] {ι : Type*} {x : B}
     (hgen : ∃ t : ι → E x, L x = AddSubgroup.closure (range t)) :
     latticeMonodromyHom hL x = 1 ↔ ∃ s : ι → ∀ b, E b,
@@ -623,34 +621,31 @@ theorem latticeMonodromyHom_eq_one_iff_exists_generators [PathConnectedSpace B]
       simpa only [hsx] using latticeMonodromy_mk_of_continuousOn hL (hs i).continuousOn
         (fun b _ ↦ hsL i b) γ (fun _ ↦ mem_univ _)
     exact congrArg Subtype.val hi
-  have hgen : AddSubgroup.closure (range (m.toAddMonoidHom ∘ g)) = ⊤ := by
-    rw [range_comp, ← AddMonoidHom.map_closure, hg]
-    exact AddSubgroup.map_top_of_surjective _ m.surjective
+  have hgen : AddSubgroup.closure (range (m.toAddMonoidHom ∘ g)) = ⊤ :=
+    (m.closure_range_comp_eq_top_iff g).2 hg
   rw [← hm, range_comp, ← AddMonoidHom.map_closure, hgen]
   exact ((AddSubgroup.map_top _).trans (AddSubgroup.range_subtype _)).symm
 
 /-- If the fibre of the lattice projection over `b` is discrete, its rank over `ℤ` is the
 dimension of its real span. In particular this applies to every fibre of a lattice covering. -/
-theorem finrank_span_lattice {b : B} (hb : DiscreteTopology (latticeProj F L ⁻¹' {b})) :
+theorem _root_.DiscreteTopology.finrank_span_lattice {b : B}
+    (hb : DiscreteTopology (latticeProj F L ⁻¹' {b})) :
     finrank ℝ (Submodule.span ℝ (L b : Set (E b))) = finrank ℤ (L b) := by
   have hd : DiscreteTopology (L b) := by
     refine DiscreteTopology.of_continuous_injective (f := (latticeProjFiberEquiv F L b).symm)
       ?_ (latticeProjFiberEquiv F L b).symm.injective
-    exact continuous_induced_rng.mpr <| continuous_induced_rng.mpr <|
-      (FiberBundle.continuous_totalSpaceMk F E b).comp continuous_subtypeVal
+    refine continuous_induced_rng.mpr <| continuous_induced_rng.mpr <|
+      ((FiberBundle.continuous_totalSpaceMk F E b).comp continuous_subtypeVal).congr fun w ↦ ?_
+    exact congrArg Subtype.val (latticeProjFiberEquiv_symm_apply (F := F) L b w).symm
   let e := VectorBundle.continuousLinearEquivAt ℝ F E b
   let eℤ := e.toLinearEquiv.restrictScalars ℤ
   let A := (L b).toIntSubmodule.map eℤ.toLinearMap
-  have : DiscreteTopology A := by
-    refine DiscreteTopology.of_continuous_injective (f := (eℤ.submoduleMap
-      (L b).toIntSubmodule).symm) ?_ (LinearEquiv.injective _)
-    refine continuous_induced_rng.mpr ((e.symm.continuous.comp continuous_subtypeVal).congr ?_)
-    intro x
-    -- Restriction to `ℤ` preserves the functions underlying both `e` and its inverse.
-    exact (LinearEquiv.submoduleMap_symm_apply eℤ (L b).toIntSubmodule x).symm
   have hA : (A : Set F) = e.toLinearEquiv.toLinearMap '' (L b : Set (E b)) := by
     rw [Submodule.map_coe, AddSubgroup.coe_toIntSubmodule]
     exact congrArg (· '' (L b : Set (E b))) (LinearMap.coe_restrictScalars ℤ _)
+  have : DiscreteTopology A := by
+    rw [← SetLike.isDiscrete_iff_discreteTopology, hA]
+    exact (SetLike.isDiscrete_iff_discreteTopology.mpr hd).image e.toHomeomorph.isInducing
   rw [← e.toLinearEquiv.finrank_map_eq, Submodule.map_span, ← hA]
   exact (setFinrank_real_eq_finrank_int A).trans (eℤ.finrank_map_eq (L b).toIntSubmodule)
 
@@ -667,7 +662,7 @@ theorem exists_frame_of_latticeMonodromyHom_eq_one [PathConnectedSpace B]
     ∃ s : ι → ∀ b, E b, (∀ i, Continuous fun b ↦ TotalSpace.mk' F b (s i b)) ∧
       ∀ b, LinearIndependent ℝ (fun i ↦ s i b) ∧
         L b = AddSubgroup.closure (range fun i ↦ s i b) := by
-  obtain ⟨s, hs, hsL⟩ := (latticeMonodromyHom_eq_one_iff_exists_generators hL hgen).1 hx
+  obtain ⟨s, hs, hsL⟩ := (hL.latticeMonodromyHom_eq_one_iff_exists_generators hgen).1 hx
   refine ⟨s, hs, fun b ↦ ⟨?_, hsL b⟩⟩
   have := Fintype.ofFinite ι
   have hspan : Submodule.span ℝ (range fun i ↦ s i b) =
@@ -677,7 +672,7 @@ theorem exists_frame_of_latticeMonodromyHom_eq_one [PathConnectedSpace B]
   rw [linearIndependent_iff_card_le_finrank_span, Set.finrank, hspan, ← Nat.card_eq_fintype_card]
   -- Transport is an additive equivalence, so it preserves the integer rank.
   let m := latticeMonodromy hL (.mk (PathConnectedSpace.somePath x b))
-  have hrank (y : B) := finrank_span_lattice (hL y).discreteTopology_fiber
+  have hrank (y : B) := (hL y).discreteTopology_fiber.finrank_span_lattice
   rw [hrank, ← m.toIntLinearEquiv.finrank_eq, ← hrank]
   exact hcard
 

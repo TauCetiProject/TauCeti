@@ -258,6 +258,7 @@ theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
     (h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc)
 
 /-- Over an empty base the Lagrangian class vanishes: the empty section is Lagrangian. -/
+@[simp]
 theorem lagrangianClass_eq_zero_of_isEmpty [IsEmpty B] : h.lagrangianClass hσc = 0 :=
   (h.exists_lagrangian_section_iff_lagrangianClass_eq_zero hσc).1
     ⟨isEmptyElim, isEmptyElim, isEmptyElim, SmoothBundleForm.ext isEmptyElim⟩

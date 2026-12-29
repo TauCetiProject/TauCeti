@@ -49,8 +49,6 @@ differential of no function on the circle.
 
 ## Main results
 
-* `IsLagrangianTorusFibration.linearIndependent_of_periodLattice_le_closure`: at most `dim B`
-  covectors whose integer span contains `Λ_b` are linearly independent.
 * `IsLagrangianTorusFibration.not_isLocalExtr_of_periodLattice_le_closure`: action coordinates have
   no local extrema.
 * `IsLagrangianTorusFibration.not_forall_periodLattice_le_closure_of_compactSpace`: there are no
@@ -83,32 +81,7 @@ variable {E H M F H' B : Type*}
 
 include h
 
-/-- **Covectors spanning the period lattice are independent.** If the period lattice `Λ_b` lies in
-the integer span of at most `dim B` covectors `v i`, these covectors are linearly independent: they
-span `T*_b B` over `ℝ`, because the full lattice `Λ_b` does, and there are at most as many of them
-as its dimension. -/
-theorem linearIndependent_of_periodLattice_le_closure {b : B} {v : ι → F →L[ℝ] ℝ}
-    (hcard : Fintype.card ι ≤ finrank ℝ F)
-    (hv : h.periodLattice hσc b ≤ AddSubgroup.closure (range v)) :
-    LinearIndependent ℝ v :=
-  have := h.finiteDimensional_base b
-  IsZLattice.linearIndependent_of_le_span (L := (h.periodLattice hσc b).toIntSubmodule)
-    (by rwa [ContinuousLinearMap.dual_finrank_eq])
-    fun _ hα ↦ by
-      rw [← Submodule.mem_toAddSubgroup, Submodule.span_int_eq_addSubgroupClosure]
-      exact hv hα
-
 variable {a : B → ι → ℝ}
-
-/-- **Action coordinates have no critical points.** If the period lattice `Λ_b` lies in the integer
-span of the differentials at `b` of at most `dim B` functions `a i`, none of these differentials
-vanishes at `b`. -/
-theorem mvfderiv_ne_zero_of_periodLattice_le_closure {b : B}
-    (hcard : Fintype.card ι ≤ finrank ℝ F)
-    (ha : h.periodLattice hσc b ≤
-      AddSubgroup.closure (range fun i ↦ mvfderiv J (fun y ↦ a y i) b)) (i : ι) :
-    mvfderiv J (fun y ↦ a y i) b ≠ 0 :=
-  (h.linearIndependent_of_periodLattice_le_closure hσc hcard ha).ne_zero i
 
 /-- **Action coordinates have no local extrema.** If the period lattice
 `Λ_b` lies in the integer span of the differentials at `b` of at most `dim B` functions `a i`, then

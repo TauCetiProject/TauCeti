@@ -145,8 +145,10 @@ theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
         (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ)) := by
     have hab := ha.mdifferentiableAt (x := b) one_ne_zero
     rw [mvfderiv_const_smul (mdifferentiableAt_pi_space.1 hab j), mvfderiv_apply hab]
-    -- The tangent spaces are definitionally their model spaces.
-    rfl
+    refine congrArg (fun f : F →L[ℝ] (ι → ℝ) ↦ p • (ContinuousLinearMap.proj j).comp f) ?_
+    exact ContinuousLinearMap.ext fun v ↦
+      (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (I := J) a b v).trans
+        (NormedSpace.fromTangentSpace_apply (a b) _)
   exact h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc
     (g := fun j b ↦ p • a b j) (fun j ↦ (contMDiff_pi_module_iff.1 ha j).const_smul p)
     (fun j b ↦ (hd j b).symm ▸ haΛ j b) (hΛ.trans (congrArg (AddSubgroup.closure ∘ range)
@@ -205,8 +207,8 @@ theorem exists_contMDiffOn_eq_mvfderiv_of_continuousAt
   have hcont := ((ℓ.contMDiff.contMDiffAt.comp b₀ (ha b₀ hb₀)).of_le (by simp) :
     ContMDiffAt J 𝓘(ℝ) (0 + 1) (ℓ ∘ a) b₀).contMDiffAt_totalSpaceMk_mvfderiv.continuousAt
   have hV₀ := hV.mem_nhds hb₀
-  have heq := eventually_eq_of_continuousAt_of_mem_lattice
-    (h.isCoveringMap_latticeProj_periodLattice hσc).isLocalHomeomorph.isLocallyInjective
+  have hinj := (h.isCoveringMap_latticeProj_periodLattice hσc).isLocalHomeomorph.isLocallyInjective
+  have heq := hinj.eventually_eq_of_continuousAt_of_mem_lattice
     hs hcont (Filter.eventually_of_mem hU hsΛ) (Filter.eventually_of_mem hV₀ hdgΛ)
     (hk.trans (hdg b₀ hb₀).symm)
   obtain ⟨W, hW, hWo, hbW⟩ :=

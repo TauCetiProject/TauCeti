@@ -23,9 +23,11 @@ Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianT
 Over an open subset `V` of the base, the restriction `π⁻¹(V) → V` of `π`, with the restriction of
 `σ` to the open set `π⁻¹(V)`, is again a regular Lagrangian torus fibration
 (`IsLagrangianTorusFibration.restrictPreimage`): it is a proper submersion, with the same
-Lagrangian fibres. This works also for manifolds with boundary. For finite-dimensional
-boundaryless source model and Hausdorff total space, the fibrewise action of the restriction is
-the restriction of that of `π`
+Lagrangian fibres. This works also for manifolds with boundary.
+
+For the results on fibre actions, periods and local Lagrangian sections, assume in addition
+that `σ` is closed, the source model is finite-dimensional and boundaryless, and the total
+space is Hausdorff. The fibrewise action of the restriction is the restriction of that of `π`
 (`IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`), since the inclusion of `π⁻¹(V)` is
 a symplectic map over the inclusion of `V`, whose differential is the identity; so the two
 fibrations have the same period lattices

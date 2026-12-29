@@ -79,7 +79,10 @@ constant on the fibres factors through a unique `C^m` map
   `Manifold.IsSubmersion.exists_contMDiffOn_section`, and
   `Manifold.IsSubmersion.exists_contMDiffOn_section_of_surjective`: local sections of a submersion.
 * `Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section`: an open cover of the target of a
-  surjective submersion with a local section on each member.
+  surjective submersion with boundaryless source model, with a local section on each member.
+  For positive order it suffices to have an interior point in each fibre
+  (`Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_ne_zero` in
+  `TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph`).
 * `Manifold.IsSubmersionAtOfComplement.exists_contMDiffOn_uncurry_section`,
   `Manifold.IsSubmersionAt.exists_contMDiffOn_uncurry_section`: local sections through every
   nearby point of the source, depending smoothly on that point.

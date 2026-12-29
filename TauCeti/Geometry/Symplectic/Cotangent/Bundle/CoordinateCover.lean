@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Basic
 
+import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
@@ -23,6 +24,8 @@ the functions `κ_j`.
 * The covector `Ψ(c, x)` evaluates a tangent vector `u` at `x` as `c ⬝ᵥ dκ u`
   (`TauCeti.CotangentBundle.coordinateCover_snd_apply`), and where `dκ_x` is bijective every
   covector at `x` is `Ψ(c, x)` for some `c` (`TauCeti.CotangentBundle.exists_coordinateCover_eq`).
+* On a finite-dimensional Hausdorff smooth manifold we can choose such a `κ` at the base
+  point of any covector (`TauCeti.CotangentBundle.exists_coordinateCover_eq_self`).
 * `Ψ` is smooth, and it pulls the canonical symplectic form `ω = -dλ` back to `∑ j, dκ_j ∧ dc_j`
   (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_coordinateCover`).
 * Where `dκ_x` is bijective, `Ψ` is a local diffeomorphism at `(c, x)`
@@ -115,6 +118,26 @@ theorem exists_coordinateCover_eq {x : B} (hκ : MDifferentiableAt J 𝓘(ℝ, �
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
 variable [IsManifold J ∞ B]
+
+/-- Every covector `ξ` is `∑ j, c_j dκ_j` at its base point, for smooth coordinates
+`κ : B → ℝⁿ`, `n = dim B`, with bijective differential at the base point of `ξ`. -/
+theorem exists_coordinateCover_eq_self [FiniteDimensional ℝ F] [T2Space B]
+    (ξ : CotangentBundle J B) :
+    ∃ (κ : B → Fin (finrank ℝ F) → ℝ) (c : Fin (finrank ℝ F) → ℝ),
+      ContMDiff J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) ∞ κ ∧
+        Bijective (mfderiv J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) κ ξ.proj) ∧
+        coordinateCover J κ (c, ξ.proj) = ξ := by
+  let e : F ≃L[ℝ] (Fin (finrank ℝ F) → ℝ) := ContinuousLinearEquiv.ofFinrankEq (by simp)
+  obtain ⟨κ, -, hdκ⟩ := exists_contMDiffMap_mvfderiv_eq (I := J) ξ.proj 0 e.toContinuousLinearMap
+  have hb : Bijective (mfderiv J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) κ ξ.proj) := by
+    rw [show ⇑(mfderiv J 𝓘(ℝ, Fin (finrank ℝ F) → ℝ) κ ξ.proj) = ⇑e from by
+      funext v
+      rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, hdκ,
+        NormedSpace.fromTangentSpace_symm_apply]
+      exact congrFun e.coe_coe v]
+    exact e.bijective
+  obtain ⟨c, hc⟩ := exists_coordinateCover_eq (κ.contMDiff.mdifferentiableAt (by simp)) hb ξ.snd
+  exact ⟨κ, c, κ.contMDiff, hb, hc.trans (TotalSpace.eta ξ)⟩
 
 /-- The cover `(c, x) ↦ ∑ j, c_j dκ_j` is smooth. -/
 theorem contMDiff_coordinateCover (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ κ) :

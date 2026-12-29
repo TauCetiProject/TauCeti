@@ -306,16 +306,16 @@ private theorem exists_eventually_mextDerivₗ_eq_and_fiberVSub_eq_mk {s' : B �
       ((SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
         (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val).symm.trans
         (SmoothForm.degreeOneEquiv_apply_inj.2 hyγ')
-    -- Over `V`, `s' y` is `(-a_y) • s y`; `coe_restrictSection` reads the restricted sections
+    -- Over `V`, `s' y` is `(-a_y) • s y`. The lemma `val_restrictSection_apply` reads both sections
     -- as `s` and `s'`.
     have hy1 : (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ :
         M) = s' y :=
       (congrArg (fun x ↦ (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) x : M))
-        (Subtype.ext (Set.coe_restrictSection p hs y))).symm.trans <|
+        (Subtype.ext (Set.val_restrictSection_apply p hs y))).symm.trans <|
       (h.coe_fiberAction_restrictPreimage hσc V y _ _).symm.trans <|
         (congrArg Subtype.val ((h'.sectionMap_mk hσc' hsV y _).symm.trans
           ((h'.sectionMapGraph_apply hσc' hsV a y).symm.trans
-            hy.1))).trans (Set.coe_restrictSection p hs' y)
+            hy.1))).trans (Set.val_restrictSection_apply p hs' y)
     refine (h.fiberVSub_eq_mk_iff hσc).2 (Subtype.ext ?_)
     rw [hγa]
     exact hy1
@@ -355,8 +355,8 @@ private theorem exists_eventually_fiberVSub_eq_mk {s' : B → M} (hsm : ContMDif
   filter_upwards [hev, V.isOpen.mem_nhds hb] with y hy hyV
   -- `dγ = s^* σ - s'^* σ = 0` at `y`, both sections being Lagrangian.
   rw [← SmoothForm.coe_mpullback_subtype_val_apply (x := ⟨y, hyV⟩), (hy ⟨y, hyV⟩ rfl).1,
-    SmoothTwoForm.mpullback_restrictSection_apply_eq_zero p hsm hs hyV (hL y hyV),
-    SmoothTwoForm.mpullback_restrictSection_apply_eq_zero p hs'm hs' hyV (hL' y hyV), sub_zero]
+    p.mpullback_restrictSection_apply_eq_zero hsm hs hyV (hL y hyV),
+    p.mpullback_restrictSection_apply_eq_zero hs'm hs' hyV (hL' y hyV), sub_zero]
   exact val_zero_opens (k := 1 + 1) ⟨y, hyV⟩
 
 /-- Over `V`, moving the restricted section by the restriction of a one-form `γ` on `B` is moving
@@ -383,7 +383,7 @@ private theorem comp_sectionMapGraph_restrictPreimage_eq (hs : ∀ b ∈ V, π (
   refine (congrArg Subtype.val ((h'.sectionMapGraph_apply hσc' _ γV y).trans
     (h'.sectionMap_mk hσc' (Set.restrictPreimage_restrictSection p hs) y _))).trans ?_
   rw [h.coe_fiberAction_restrictPreimage hσc, hγV]
-  simp only [Set.coe_restrictSection]
+  simp only [Set.val_restrictSection_apply]
   -- The covector `-γ_y` is negated in `F →L[ℝ] ℝ` on the left, as stated in
   -- `coe_fiberAction_restrictPreimage`, and in `T*_y B` on the right; `T_y B` is `F` by
   -- definition.
@@ -482,7 +482,7 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg (hsm : ContMDiffOn J I �
     (Manifold.mfderiv_apply_of_subtype_val_comp_eq (x := ⟨b, hb⟩) hm u).symm
   have hgb : g b = (m ⟨b, hb⟩ : M) := (congrFun hm ⟨b, hb⟩).symm
   rw [key, key, hgb, ← SmoothTwoForm.eval₂_mpullback_subtype_val]
-  exact e1.trans (SmoothTwoForm.eval₂_mpullback_restrictSection_sub_mextDerivₗ p hsm hs hb
+  exact e1.trans (p.eval₂_mpullback_restrictSection_sub_mextDerivₗ hsm hs hb
     (hL b hb) γ v w)
 
 end Local

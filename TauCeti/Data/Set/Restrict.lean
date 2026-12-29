@@ -44,7 +44,7 @@ abbrev restrictSection (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = 
   MapsTo.restrict s S (p ⁻¹' S) fun b hb ↦ by rw [mem_preimage, hs b hb]; exact hb
 
 @[simp]
-theorem coe_restrictSection (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
+theorem val_restrictSection_apply (p : E → B) {s : B → E} (hs : ∀ b ∈ S, p (s b) = b) (b : S) :
     (restrictSection p hs b : E) = s b :=
   MapsTo.val_restrict_apply _ b
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 import Mathlib.Algebra.Group.Subgroup.Finsupp
+import TauCeti.Geometry.Manifold.FiberBundle.Basic
 
 /-!
 # The torus bundle of a lattice family in the cotangent bundle
@@ -24,42 +25,25 @@ their domains. No global frame is assumed, so `Λ` may have nontrivial monodromy
 of a regular Lagrangian torus fibration, spanned near every point by the differentials of action
 coordinates, is the motivating example.
 
-This file constructs the **torus bundle** `T*B/Λ` (`TauCeti.CotangentBundle.TorusBundle Λ hΛ`), the
-quotient of `T*B` identifying two covectors over the same point that differ by an element of `Λ`.
-When `Λ` has a global frame of one-forms, this situation is also modelled by
-`TauCeti.CotangentBundle.LatticeQuotient`, an orbit space of a translation action of `ℤⁿ`, and the
-two models are identified by a diffeomorphism
-(`TauCeti.CotangentBundle.LatticeQuotient.diffeomorphTorusBundle`) respecting the symplectic forms.
-In general there is no such group action, and the quotient is built here from local data.
+The **torus bundle** `T*B/Λ` identifies covectors over the same point differing by an element
+of `Λ`. Local lattice frames give the following construction.
 
-* **Topology.** Near a point of the domain of a lattice frame `α`, two covectors have the same class
-  exactly when they are related by the fibre translation by an integer combination of the `α i`.
-  These translations are homeomorphisms of `T*B`, so the quotient map `T*B → T*B/Λ` is open
-  (`TauCeti.CotangentBundle.TorusBundle.isOpenMap_mk`). Reading covectors in the coordinates of a
-  frame, two covectors whose coordinates differ by less than `1 / 2` have distinct classes, so the
-  quotient map is a local homeomorphism
-  (`TauCeti.CotangentBundle.TorusBundle.isLocalHomeomorph_mk`). The integer vectors form a closed
-  subset of `ℝⁿ`, which makes `T*B/Λ` Hausdorff when `B` is, and it is second countable when `B`
-  is.
-* **Smooth structure.** The charts of `T*B/Λ` are local inverses of the quotient map followed by
-  charts of `T*B` (`IsLocalHomeomorph.chartedSpaceOfRightInverse`). The local translations by
-  lattice vectors are smooth local deck transformations of the quotient map, so these charts form
-  a smooth manifold and the quotient map is a local diffeomorphism
-  (`TauCeti.CotangentBundle.TorusBundle.isLocalDiffeomorph_mk`). The bundle projection descends to
-  a submersion `TauCeti.CotangentBundle.TorusBundle.proj : T*B/Λ → B`.
-* **Symplectic structure.** Translating the fibres of `T*B` by a one-form `β` pulls the canonical
-  symplectic form `ω = -dλ` back to `ω - π^* dβ`. So for a closed lattice family the local
-  translations by lattice vectors preserve `ω`, which is therefore basic for the quotient map and
-  descends to a symplectic form `TauCeti.CotangentBundle.TorusBundle.symplecticForm` on `T*B/Λ`,
-  the unique two-form pulling back to `ω`.
-* **The torus fibration.** Over the domain of a lattice frame, every class has a representative
-  whose coordinates lie in the unit cube. So the fibres of `T*B/Λ → B` are images of cubes, hence
-  connected, and the preimage of a compact set is covered by finitely many images of compact sets,
-  so the projection is proper. Its fibres are Lagrangian because the quotient map is a symplectic
-  local diffeomorphism and the fibres of `T*B → B` are Lagrangian. Hence `T*B/Λ → B` is a regular
-  Lagrangian torus fibration
-  (`TauCeti.CotangentBundle.TorusBundle.isLagrangianTorusFibration_proj`): the model torus bundle
-  of the lattice family `Λ`.
+* **Topology.** Lattice translations are homeomorphisms, so the quotient map is open. It is
+  injective on neighbourhoods where frame coordinates differ by less than `1 / 2`. Closedness
+  of the integer vectors in `ℝⁿ` gives Hausdorffness when `B` is Hausdorff.
+* **Smooth structure.** Compose local inverses of the quotient map with charts of `T*B`.
+  Lattice translations are smooth local deck transformations, so these charts are compatible
+  and the quotient map is a local diffeomorphism.
+* **Symplectic structure.** Translation by a one-form `β` pulls the canonical form `ω = -dλ`
+  back to `ω - π^* dβ`. For closed lattice frames the translations preserve `ω`, which therefore
+  descends to the quotient.
+* **Fibration.** Each fibre is the image of a unit cube in local frame coordinates. This gives
+  compact connected fibres and covers the preimage of a compact set by finitely many compact
+  sets. The projection is a proper submersion. Its fibres are Lagrangian for the descended form
+  since the fibres of `T*B → B` are Lagrangian.
+
+For a global frame, the quotient is also the orbit space of the translation action of `ℤⁿ`.
+The identification with `TauCeti.CotangentBundle.LatticeQuotient` preserves the symplectic forms.
 
 ## Main definitions
 
@@ -582,6 +566,23 @@ theorem contMDiff_mk :
 theorem contMDiff_proj : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I ∞ (proj hΛ) :=
   ((isLocalDiffeomorph_mk hΛ).contMDiff_comp_iff (mk_surjective hΛ) le_rfl).mp
     (Bundle.contMDiff_proj (IB := I) (F := E →L[ℝ] ℝ) (fun x : B ↦ TangentSpace I x →L[ℝ] ℝ))
+
+omit [Finite ι] in
+/-- A function on the base that is not differentiable at `b` remains nondifferentiable after
+pullback by the torus bundle projection at every point over `b`. Differentiability would pull
+back to `T*B` and descend through the bundle projection. -/
+theorem not_mdifferentiableAt_comp_proj {g : B → ℝ} {b : B}
+    (hg : ¬ MDifferentiableAt I 𝓘(ℝ) g b) {y : TorusBundle Λ hΛ}
+    (hy : proj hΛ y = b) :
+    letI := hΛ.finite b
+    ¬ MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (g ∘ proj hΛ) y := by
+  have := hΛ.finite b
+  obtain ⟨z, rfl⟩ := mk_surjective _ y
+  rw [proj_mk] at hy
+  intro hd
+  have hp := hd.comp z ((contMDiff_mk hΛ).mdifferentiableAt (by simp))
+  rw [Function.comp_assoc, proj_comp_mk, mdifferentiableAt_comp_proj_iff, hy] at hp
+  exact hg hp
 
 /-- A map descended to `T*B/Λ` is `C^n` exactly when the map on `T*B` is, since the quotient map is
 a surjective local diffeomorphism. -/

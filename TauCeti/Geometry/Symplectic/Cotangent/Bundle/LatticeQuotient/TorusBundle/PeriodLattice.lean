@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
-import TauCeti.Geometry.Manifold.FiberBundle.Basic
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
@@ -61,6 +60,10 @@ For a boundaryless base model, a covector `β` at `b` acts on the fibre by `[b, 
 
 ## Main results
 
+* `TauCeti.CotangentBundle.TorusBundle.isMIntegralCurve_hamiltonianVectorField_comp_proj_mk`:
+  the projected vertical line solves the Hamiltonian equation even without a Hausdorff base.
+  For Hausdorff bases, `TauCeti.CotangentBundle.TorusBundle.eq_mk_of_isMIntegralCurveOn_comp_proj`
+  identifies every solution on a preconnected time domain containing zero.
 * `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_mk`: the
   Hamiltonian flow of `g ∘ proj` on `T*B/Λ` exists for all time from `[x, p]` and sends it to
   `[x, p - t dg_x]` for any `g`, with `dg_x = 0` at points of nondifferentiability.
@@ -103,22 +106,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
   (hc : IsClosedLatticeFamily ι Λ)
 
--- Differentiability on the quotient would pull back to the cotangent bundle, where it
--- descends through the bundle projection even over a boundary point.
-private theorem not_mdifferentiableAt_comp_proj {g : B → ℝ} {b : B}
-    (hg : ¬ MDifferentiableAt I 𝓘(ℝ) g b) {y : TorusBundle Λ hc.isSmoothLatticeFamily}
-    (hy : proj hc.isSmoothLatticeFamily y = b) :
-    letI := hc.isSmoothLatticeFamily.finite b
-    ¬ MDifferentiableAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (g ∘ proj hc.isSmoothLatticeFamily) y := by
-  have := hc.isSmoothLatticeFamily.finite b
-  obtain ⟨z, rfl⟩ := mk_surjective _ y
-  rw [proj_mk] at hy
-  intro hd
-  have hp := hd.comp z ((contMDiff_mk hc.isSmoothLatticeFamily).mdifferentiableAt (by simp))
-  rw [Function.comp_assoc, proj_comp_mk, mdifferentiableAt_comp_proj_iff, hy] at hp
-  exact hg hp
-
-private theorem isMIntegralCurve_hamiltonianVectorField_comp_proj_mk (g : B → ℝ)
+/-- The projection of the vertical line `t ↦ (x, p - t dg_x)` is an integral curve of the
+Hamiltonian field of `g ∘ proj` for any `g`, even without a Hausdorff base. At points of
+nondifferentiability `dg_x = 0` and the curve is constant. -/
+theorem isMIntegralCurve_hamiltonianVectorField_comp_proj_mk (g : B → ℝ)
     (z : CotangentBundle I B) :
     let hΛ := hc.isSmoothLatticeFamily
     letI := hΛ.finite z.proj
@@ -131,7 +122,7 @@ private theorem isMIntegralCurve_hamiltonianVectorField_comp_proj_mk (g : B → 
     simp only [mvfderiv_zero_of_not_mdifferentiableAt hg, smul_zero, sub_zero]
     apply isMIntegralCurve_const
     exact (symplecticForm hΛ hc).hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt
-      (not_mdifferentiableAt_comp_proj hc hg (proj_mk hΛ _))
+      (not_mdifferentiableAt_comp_proj hΛ hg (proj_mk hΛ _))
   have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z
   rw [← congrArg (g ∘ ·) (proj_comp_mk hΛ)] at hγ
   refine (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := B)).isNondegenerate
@@ -147,9 +138,10 @@ section Projection
 
 variable [T2Space B]
 
--- An arbitrary solution stays in one fibre. Compare it there with the explicit solution for a
--- smooth representative of the differential, which is zero where the function has no derivative.
-private theorem eq_mk_of_isMIntegralCurveOn_comp_proj [Finite ι] {g : B → ℝ}
+/-- Every integral curve of the Hamiltonian field of `g ∘ proj` starting at `[x, p]` equals
+`t ↦ [x, p - t dg_x]` on any preconnected time domain containing zero. The solution stays in
+one fibre, where a smooth representative of `dg_x` gives the same field. -/
+theorem eq_mk_of_isMIntegralCurveOn_comp_proj [Finite ι] {g : B → ℝ}
     {γ : ℝ → TorusBundle Λ hc.isSmoothLatticeFamily} {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ ((symplecticForm hc.isSmoothLatticeFamily hc).hamiltonianVectorField
       (g ∘ proj hc.isSmoothLatticeFamily)) s) (hs : IsPreconnected s) (h0 : (0 : ℝ) ∈ s)
@@ -172,7 +164,7 @@ private theorem eq_mk_of_isMIntegralCurveOn_comp_proj [Finite ι] {g : B → ℝ
       rw [mvfderiv_comp _ (f.contMDiff.mdifferentiableAt (by simp)) hp, hfg]
       by_cases hg : MDifferentiableAt I 𝓘(ℝ) g (proj hΛ (γ u))
       · exact mvfderiv_comp _ hg hp
-      rw [mvfderiv_zero_of_not_mdifferentiableAt (not_mdifferentiableAt_comp_proj hc hg rfl),
+      rw [mvfderiv_zero_of_not_mdifferentiableAt (not_mdifferentiableAt_comp_proj hΛ hg rfl),
         mvfderiv_zero_of_not_mdifferentiableAt hg, ContinuousLinearMap.zero_comp]
     rw [← he]
     exact hγ u hu
