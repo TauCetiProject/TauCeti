@@ -42,6 +42,7 @@ The main examples are the adic Fargues–Fontaine curves `𝒴 / φ^ℤ`
   `φ`-invariant morphism out of `X`.
 * `TauCeti.PreAdicSpace.isColimitCyclicQuotientCofork`: the quotient is the coequalizer of the
   identity and `φ` in `𝒱^pre`.
+* `TauCeti.PreAdicSpace.ringSheafedSpaceIso`: `φ` as an automorphism of ringed spaces.
 * `TauCeti.PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom` and
   `TauCeti.PreAdicSpace.isColimitToCyclicQuotientRingSheafedSpaceHomCofork`: the projection as a
   morphism of ringed spaces, which is again a coequalizer of the identity and `φ`.
@@ -81,6 +82,29 @@ definition, so `rfl` proves the hypothesis `he` of the results on presheafed spa
 and on topological spaces. -/
 private abbrev homeo (φ : X ⟶ X) [IsIso φ] : X ≃ₜ X :=
   TopCat.homeoOfIso (asIso φ.toHom.base)
+
+/-! ### Automorphisms as automorphisms of ringed spaces -/
+
+/-- An automorphism `φ` of a sheafy pre-adic space as an automorphism of the underlying ringed space:
+the topology on sections is forgotten. -/
+abbrev ringSheafedSpaceIso (φ : X ⟶ X) [IsIso φ] (hX : isSheafy X) :
+    SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨X, hX⟩ ≅
+      SheafyPreAdicSpace.forgetToRingSheafedSpace.obj ⟨X, hX⟩ :=
+  SheafyPreAdicSpace.forgetToRingSheafedSpace.mapIso (ObjectProperty.isoMk _ (asIso φ))
+
+/-- The morphism of presheafed spaces of rings underlying `ringSheafedSpaceIso φ` is `φ`, with the
+topology on sections forgotten. -/
+theorem ringSheafedSpaceIso_hom_hom (hX : isSheafy X) :
+    (ringSheafedSpaceIso φ hX).hom.hom = toRingPresheafedSpaceHom φ.toHom :=
+  -- `forgetToRingSheafedSpace` is `toRingPresheafedSpaceHom` on morphisms, by definition
+  (rfl)
+
+/-- On points, `ringSheafedSpaceIso φ` is `φ`. -/
+theorem ringSheafedSpaceIso_hom_hom_base (hX : isSheafy X) :
+    (ringSheafedSpaceIso φ hX).hom.hom.base = φ.base := by
+  rw [ringSheafedSpaceIso_hom_hom, Functor.mapPresheaf_map_f]
+
+/-! ### Charts and stalks of the presheafed quotient -/
 
 include hq
 
@@ -245,10 +269,12 @@ theorem toCyclicQuotientRingSheafedSpaceHom_hom_base :
     (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom.base = q.base := by
   rw [toCyclicQuotientRingSheafedSpaceHom_hom, Functor.mapPresheaf_map_f]
 
-/-- The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant. -/
+/-- **The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant**, in
+the form in which `SheafedSpace.pushforwardSheafEnd` and coforks take it. -/
 theorem toCyclicQuotientRingSheafedSpaceHom_condition :
     𝟙 _ ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom =
-      toRingPresheafedSpaceHom φ.toHom ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom := by
+      (ringSheafedSpaceIso φ hX).hom.hom ≫ (toCyclicQuotientRingSheafedSpaceHom hq hX hφ).hom := by
+  rw [ringSheafedSpaceIso_hom_hom]
   -- on underlying presheafed spaces of rings, `forgetToRingSheafedSpace` is by definition the
   -- functor `mapPresheaf` that forgets the topology on sections
   exact (Category.id_comp _).trans <|
@@ -257,14 +283,22 @@ theorem toCyclicQuotientRingSheafedSpaceHom_condition :
       Functor.map_comp (TopCommRingCat.isCompleteSeparated.ι ⋙
         forget₂ TopCommRingCat CommRingCat).mapPresheaf φ.toHom (toCyclicQuotient hq hX hφ).toHom
 
+/-- The projection onto the quotient by `φ`, as a morphism of ringed spaces, is `φ`-invariant. -/
+@[reassoc]
+theorem ringSheafedSpaceIso_hom_comp_toCyclicQuotientRingSheafedSpaceHom :
+    (ringSheafedSpaceIso φ hX).hom ≫ toCyclicQuotientRingSheafedSpaceHom hq hX hφ =
+      toCyclicQuotientRingSheafedSpaceHom hq hX hφ :=
+  InducedCategory.hom_ext <|
+    (toCyclicQuotientRingSheafedSpaceHom_condition hq hX hφ).symm.trans (Category.id_comp _)
+
 /-- **The quotient of a pre-adic space by an automorphism is a quotient of ringed spaces**: after
 forgetting the topology on sections it is still the coequalizer of the identity and the
 automorphism in presheafed spaces of rings. -/
 def isColimitToCyclicQuotientRingSheafedSpaceHomCofork :
     IsColimit (Cofork.ofπ _ (toCyclicQuotientRingSheafedSpaceHom_condition hq hX hφ)) :=
   -- on morphisms `forgetToRingSheafedSpace` is by definition the functor `mapPresheaf` that forgets
-  -- the topology on sections, and this functor sends `𝟙 X` to `𝟙 _` by definition, as the forgetful
-  -- functor on rings does
+  -- the topology on sections (`ringSheafedSpaceIso_hom_hom`), and this functor sends `𝟙 X` to `𝟙 _`
+  -- by definition, as the forgetful functor on rings does
   (PresheafedSpace.isColimitCoforkMapPresheaf hq (TopCommRingCat.isCompleteSeparated.ι ⋙
     forget₂ TopCommRingCat CommRingCat)).ofIsoColimit (Cofork.ext (Iso.refl _)
       ((Category.comp_id _).trans (toCyclicQuotientRingSheafedSpaceHom_hom hq hX hφ).symm))

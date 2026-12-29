@@ -103,7 +103,8 @@ local notation "W" => RamifiedWittVector π
 abbrev ramifiedPushforwardFrobenius :
     pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) ⟶
       pushforwardSheaf (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h) :=
-  pushforwardSheafEnd (ramifiedQuotientRingSheafedSpaceHom_condition P hI hπ hR h)
+  pushforwardSheafEnd (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_condition
+    (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h _)
 
 /-- **The functions on `X` are the Frobenius-invariant functions on `𝒴`**: `𝒪_X` is the fixed
 subsheaf of Frobenius on `q_* 𝒪_𝒴`. -/
@@ -147,8 +148,9 @@ theorem ramifiedPushforwardFrobenius_hom_app_ramifiedPushforwardStructureHom
         (ramifiedPushforwardStructureHom P hI hπ hR h U x) =
       ramifiedPushforwardStructureHom P hI hπ hR h U (frobenius x) := by
   refine (congr($(pushforwardSheafEnd_hom_app
-    (ramifiedQuotientRingSheafedSpaceHom_condition P hI hπ hR h) U) _)).trans ?_
-  -- `ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom` holds by definition, so the left-hand side
+    (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_condition
+      (isColimitRamifiedQuotientPresheafedCofork P hI hπ hR) h _) U) _)).trans ?_
+  -- `PreAdicSpace.ringSheafedSpaceIso_hom_hom` holds by definition, so the left-hand side
   -- is the map on sections of `ramifiedSpaYFrobeniusIso`
   exact ramifiedSpaYFrobeniusIso_hom_appLE_ramifiedSpaYStructureHom P hI hπ hR _ _
 
@@ -239,7 +241,9 @@ theorem hasLocalEigenunits_ramifiedPushforwardFrobenius
     (φ := (ramifiedSpaYFrobeniusRingSheafedSpaceIso P hI hπ hR h).hom)
     (isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) _
       (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h))
-    (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h)
+    (by
+      rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
+      exact nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR)
     (c.isUnit.map
       ((sheafMap (ramifiedQuotientRingSheafedSpaceHom P hI hπ hR h)).hom.app _).hom)
 

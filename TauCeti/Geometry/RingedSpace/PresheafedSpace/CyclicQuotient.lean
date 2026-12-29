@@ -377,7 +377,8 @@ private theorem map_translate_appLE_congr (he : ⇑φ.base = e)
 space `X` that is a homeomorphism `e` on points, for instance an automorphism. Let `V` be a
 wandering open and `W` the union of its translates by the integer powers of `φ`, and let `a` be a
 unit of `𝒪_X(W)` with `φ a = a`. Then there is a unit `u` of `𝒪_X(W)` with `φ u = a * u` that
-restricts to `1` on `V`: on the translate `φ⁻ᵏ V` it is `a⁻ᵏ`.
+restricts to `1` on `V`. If `φ` is an automorphism, these properties force `u` to be `a⁻ᵏ` on the
+translate `φ⁻ᵏ V`.
 
 If `q : X ⟶ Z` is a quotient by `φ`, then `W` is the preimage of the image `U` of `V`, by
 `Homeomorph.preimage_eq_iUnion_preimage_zpow`, and `a` can be the pullback of a function on `U`. -/
