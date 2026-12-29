@@ -56,7 +56,7 @@ base change of section algebras along the quotient map, followed by the identifi
 the square formed by the quotient map `X ⟶ Y`, the two morphisms to relative `Proj` and `π` is
 cartesian (`TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`). So the
 image of `X` in `Proj_{S'}(A)` is the preimage under `π` of the image of `Y`
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.preimage_range_toRelativeProjSectionAlgebra`), and,
+(`AlgebraicGeometry.Scheme.Pullback.range_snd_of_isPullback` applied to that square), and,
 `p` being surjective, the image of `Y` in `Proj_S(A')` is the image under `π` of the image of `X`
 (`TauCeti.DescentDatum.ModuleDatum.range_toRelativeProjSectionAlgebra`). When `L'` is moreover
 relatively ample, `Y ⟶ Proj_S(A')` is an open immersion

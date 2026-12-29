@@ -30,7 +30,7 @@ this base change
 (`InvertibleSheaf.toRelativeProjSectionAlgebra_comp_relativeProjSectionAlgebraPullbackHom`). The
 resulting square is cartesian (`InvertibleSheaf.isPullback_toRelativeProjSectionAlgebra`): `X'` is
 the fibre product `X ×_{Proj_S(A)} Proj_{S'}(⨁ₙ f'_* Symⁿ M)`. So the image of `X'` is the
-preimage of the image of `X` (`InvertibleSheaf.preimage_range_toRelativeProjSectionAlgebra`), and
+preimage of the image of `X` (`Scheme.Pullback.range_snd_of_isPullback` applied to this square), and
 when `g'` is surjective the image of `X` is the image of the image of `X'`
 (`InvertibleSheaf.range_toRelativeProjSectionAlgebra`). This is the base-change coherence of the
 recovery of a polarised scheme from its section algebra (SGA 1, Exposé VIII, §7).
@@ -58,9 +58,8 @@ and the base change square of relative `Proj`s is that of
   morphism to the relative `Proj` of the section algebra commutes with flat base change.
 * `InvertibleSheaf.isPullback_toRelativeProjSectionAlgebra`: the square it forms with `g'` is
   cartesian.
-* `InvertibleSheaf.preimage_range_toRelativeProjSectionAlgebra` and
-  `InvertibleSheaf.range_toRelativeProjSectionAlgebra`: the images of `X'` and `X` in the relative
-  `Proj`s determine each other, the second when `g'` is surjective.
+* `InvertibleSheaf.range_toRelativeProjSectionAlgebra`: when `g'` is surjective, the image of `X`
+  in `Proj_S(⨁ₙ f_* Symⁿ L)` is the image of the image of `X'`.
 
 ## References
 
@@ -277,15 +276,6 @@ theorem isPullback_toRelativeProjSectionAlgebra :
   rw [toRelativeProjSectionAlgebra_relativeProjToBase,
     toRelativeProjSectionAlgebra_relativeProjToBase]
   exact H
-
-/-- The image of `X'` in `Proj_{S'}(⨁ₙ f'_* Symⁿ M)` is the preimage under the base change
-morphism `relativeProjSectionAlgebraPullbackHom` of the image of `X` in `Proj_S(⨁ₙ f_* Symⁿ L)`. -/
-theorem preimage_range_toRelativeProjSectionAlgebra :
-    relativeProjSectionAlgebraPullbackHom H L e ⁻¹'
-        Set.range (toRelativeProjSectionAlgebra L f hL) =
-      Set.range (toRelativeProjSectionAlgebra M f' hM) :=
-  (Scheme.Pullback.range_snd_of_isPullback
-    (isPullback_toRelativeProjSectionAlgebra H L hL e hM)).symm
 
 /-- **The image of `X` in the relative `Proj` of its section algebra.** If `g'` is surjective, the
 image of `X` in `Proj_S(⨁ₙ f_* Symⁿ L)` is the image under the base change morphism
