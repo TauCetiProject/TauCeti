@@ -101,20 +101,8 @@ private theorem exists_dotAction_sub_sum_root_add_weylVector
     refine ⟨RootPairing.weylGroup.ofIdx P i * w, B, hB, ?_⟩
     rw [mul_smul, ← hAB, dotAction_add_weylVector, RootPairing.weylGroup.ofIdx_smul,
       RootPairing.Equiv.reflection_smul]
-  -- Reflecting `y` in a simple root changes the height of `lam + ρ - y` by the value of the coroot.
-  have hint : ∀ y ∈ T, ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i y = (z : K) := fun y hy i hi ↦ by
-    obtain ⟨m, hm⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone P b (hcone y hy)
-    obtain ⟨n, hn⟩ :=
-      exists_natCast_eq_heightLinearMap_of_mem_posRootCone P b (hcone _ (hrefl y hy i hi))
-    have h : lam + weylVector P b - P.reflection i y - (lam + weylVector P b - y) =
-        P.coroot' i y • P.root i := by
-      rw [P.reflection_apply]
-      abel
-    have hnm := congrArg (heightLinearMap P b) h
-    rw [map_sub, hn, hm] at hnm
-    exact ⟨n - m, by simpa [heightLinearMap_simpleRoot P b ⟨i, hi⟩] using hnm.symm⟩
   obtain ⟨w, hwT, hw⟩ :=
-    exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone b hcone hint
+    exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone b hcone
       hrefl (mu := chi - ∑ i ∈ S, P.root i + weylVector P b) ⟨1, S, hS, by rw [one_smul]⟩
   have hle := hcone _ hwT
   rw [← dotAction_add_weylVector] at hw hle

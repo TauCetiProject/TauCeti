@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Alternating
+import TauCeti.LinearAlgebra.RootSystem.DominantCone
 
 /-!
 # An alternating element below a weight is determined by its dominant integral coefficients
@@ -19,14 +20,14 @@ needs a `[LinearOrder R]` on the coefficient ring compatible with its ring struc
 (`[IsStrictOrderedRing R]`), because a chamber is cut out by inequalities.
 
 This file proves the same determination without any order on `R`, for an alternating element whose
-support is **integral** — every simple coroot takes an integer value on it — and lies **below** a
-fixed weight `lam`, in the sense that `lam - x` is a nonnegative integer combination of the simple
-roots. The fundamental domain is then described arithmetically rather than by inequalities: a
-weight `x` is taken to be *dominant integral* when every simple coroot takes a **natural** value
-on it. Since `⟨ρ, αᵢ^∨⟩ = 1`, that is exactly the condition `⟨x + ρ, αᵢ^∨⟩ > 0` cutting out the
-open dominant chamber of the dot action, read off arithmetically.
+support lies **below** a fixed weight `lam`, in the sense that `lam - x` is a nonnegative integer
+combination of the simple roots. The fundamental domain is then described arithmetically rather
+than by inequalities: a weight `x` is taken to be *dominant integral* when every simple coroot takes
+a **natural** value on it. Since `⟨ρ, αᵢ^∨⟩ = 1`, that is exactly the condition
+`⟨x + ρ, αᵢ^∨⟩ > 0` cutting out the open dominant chamber of the dot action, read off
+arithmetically.
 
-Both hypotheses are met by the object the Weyl character formula is about: for a finite-dimensional
+The hypotheses are met by the object the Weyl character formula is about: for a finite-dimensional
 highest weight module of weight `lam`, the product of the formal character with the Weyl
 denominator is alternating and supported in `lam - Q⁺`, while the coefficient ring there is an
 algebraically closed field, which carries no linear order making it a strictly ordered ring, so
@@ -41,8 +42,11 @@ that the chamber statement does not apply to it.
 
 ## The argument
 
-Suppose `f.coeff x ≠ 0` and `x` is not dominant integral, so that some simple coroot takes a
-negative integer value `z` on `x`.
+Suppose `f.coeff x ≠ 0`. The coefficient of the dot reflection `sᵢ ⬝ x = x - (⟨x, αᵢ^∨⟩ + 1) αᵢ` is
+`-f.coeff x`, so `x` and `sᵢ ⬝ x` both lie below `lam`, and `⟨x, αᵢ^∨⟩` is an integer because the
+simple roots are linearly independent
+(`TauCeti.exists_intCast_eq_of_sub_eq_smul_root_of_mem_posRootCone`). If `x` is not dominant
+integral, some simple coroot therefore takes a negative integer value `z` on `x`.
 
 * If `z = -1` then `x` lies on the wall of the simple reflection `sᵢ` for the dot action, and an
   alternating element vanishes there
@@ -88,7 +92,6 @@ namespace IsDotAlternating
 reflection in that root to a weight of strictly smaller height and opposite coefficient. -/
 private theorem coeff_eq_zero_of_heightLinearMap_eq (hf : IsDotAlternating P b f)
     (hcone : ∀ x : M, f.coeff x ≠ 0 → lam - x ∈ posRootCone P b)
-    (hint : ∀ x : M, f.coeff x ≠ 0 → ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i x = (z : R))
     (hdom : ∀ x : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = (n : R)) → f.coeff x = 0) :
     ∀ n : ℕ, ∀ x : M, heightLinearMap P b (lam - x) = (n : R) → f.coeff x = 0 := by
   intro n
@@ -100,7 +103,17 @@ private theorem coeff_eq_zero_of_heightLinearMap_eq (hf : IsDotAlternating P b f
     · exact hne (hdom x hd)
     push Not at hd
     obtain ⟨i, hi, hnotnat⟩ := hd
-    obtain ⟨z, hz⟩ := hint x hne i hi
+    -- The dot reflection of `x` in `αᵢ` lies below `lam` too, so `αᵢ^∨` is integral on `x`.
+    set y := dotAction P b (_root_.RootPairing.weylGroup.ofIdx P i) x with hy
+    have hyc : f.coeff y ≠ 0 := by
+      rw [hy, hf.coeff_dotAction, weylSign_ofIdx]
+      simpa using hne
+    obtain ⟨z, hz⟩ : ∃ z : ℤ, P.coroot' i x = (z : R) := by
+      obtain ⟨z, hz⟩ := exists_intCast_eq_of_sub_eq_smul_root_of_mem_posRootCone b hi
+        (c := P.coroot' i x + 1) (hcone y hyc) (hcone x hne) (by
+          rw [hy, dotAction_ofIdx P b hi]
+          abel)
+      exact ⟨z - 1, by rw [Int.cast_sub, Int.cast_one, ← hz, add_sub_cancel_right]⟩
     have hzneg : z < 0 := by
       by_contra hc
       push Not at hc
@@ -111,12 +124,8 @@ private theorem coeff_eq_zero_of_heightLinearMap_eq (hf : IsDotAlternating P b f
       rw [hz, hwall]
       norm_num
     -- Below the wall the dot reflection raises `x` strictly.
-    set y := dotAction P b (_root_.RootPairing.weylGroup.ofIdx P i) x with hy
     have hyx : y = x - ((z : R) + 1) • P.root i := by
       rw [hy, dotAction_ofIdx P b hi, hz]
-    have hyc : f.coeff y ≠ 0 := by
-      rw [hy, hf.coeff_dotAction, weylSign_ofIdx]
-      simpa using hne
     obtain ⟨m, hm⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone P b (hcone y hyc)
     -- The height drops by `-(z+1) ≥ 1`.
     have hheight : (m : R) = (n : R) + ((z : R) + 1) := by
@@ -132,13 +141,12 @@ private theorem coeff_eq_zero_of_heightLinearMap_eq (hf : IsDotAlternating P b f
 
 /-- **An alternating element below `lam` whose dominant integral coefficients all vanish is zero.**
 
-The support is assumed to lie in `lam - Q⁺` and to be integral on the simple coroots; the
+The support is assumed to lie in `lam - Q⁺`, which makes it integral on the simple coroots; the
 conclusion is that a coefficient at a weight with a negative simple coroot value is forced to
 vanish as well, either because the weight lies on a wall of the dot action or because the dot
 reflection carries it to a weight strictly closer to `lam`. -/
 theorem eq_zero_of_forall_coeff_dominantIntegral_eq_zero (hf : IsDotAlternating P b f)
     (hcone : ∀ x : M, f.coeff x ≠ 0 → lam - x ∈ posRootCone P b)
-    (hint : ∀ x : M, f.coeff x ≠ 0 → ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i x = (z : R))
     (hdom : ∀ x : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = (n : R)) → f.coeff x = 0) :
     f = 0 := by
   rw [← AddMonoidAlgebra.coeff_eq_zero]
@@ -146,7 +154,7 @@ theorem eq_zero_of_forall_coeff_dominantIntegral_eq_zero (hf : IsDotAlternating 
   by_cases hne : f.coeff x = 0
   · simpa using hne
   obtain ⟨n, hn⟩ := exists_natCast_eq_heightLinearMap_of_mem_posRootCone P b (hcone x hne)
-  exact absurd (hf.coeff_eq_zero_of_heightLinearMap_eq hcone hint hdom n x hn) hne
+  exact absurd (hf.coeff_eq_zero_of_heightLinearMap_eq hcone hdom n x hn) hne
 
 /-- **Two alternating elements below `lam` agreeing at every dominant integral weight are equal.**
 
@@ -158,8 +166,6 @@ theorem eq_of_forall_coeff_dominantIntegral_eq (hf : IsDotAlternating P b f)
     (hg : IsDotAlternating P b g)
     (hconef : ∀ x : M, f.coeff x ≠ 0 → lam - x ∈ posRootCone P b)
     (hconeg : ∀ x : M, g.coeff x ≠ 0 → lam - x ∈ posRootCone P b)
-    (hintf : ∀ x : M, f.coeff x ≠ 0 → ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i x = (z : R))
-    (hintg : ∀ x : M, g.coeff x ≠ 0 → ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i x = (z : R))
     (hagree : ∀ x : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = (n : R)) →
       f.coeff x = g.coeff x) :
     f = g := by
@@ -170,8 +176,7 @@ theorem eq_of_forall_coeff_dominantIntegral_eq (hf : IsDotAlternating P b f)
     exact hxne (by simp [AddMonoidAlgebra.coeff_sub, hc.1, hc.2])
   rw [← sub_eq_zero]
   refine eq_zero_of_forall_coeff_dominantIntegral_eq_zero (sub_mem hf hg) (lam := lam)
-    (fun x hx ↦ (hsplit x hx).elim (hconef x) (hconeg x))
-    (fun x hx ↦ (hsplit x hx).elim (hintf x) (hintg x)) fun x hx ↦ ?_
+    (fun x hx ↦ (hsplit x hx).elim (hconef x) (hconeg x)) fun x hx ↦ ?_
   simp [AddMonoidAlgebra.coeff_sub, hagree x hx]
 
 end IsDotAlternating

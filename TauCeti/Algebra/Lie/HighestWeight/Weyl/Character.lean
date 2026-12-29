@@ -138,23 +138,19 @@ theorem casimirScalar_eq_zero_of_coeff_weylDenominator_ne_zero {x : Dual K H}
       rw [zero_sub]
       exact neg_mem_posRootCone_of_coeff_weylDenominator_ne_zero _ b (hsupp y hy).1
   have hf : f = 0 := by
-    refine halt.eq_zero_of_forall_coeff_dominantIntegral_eq_zero hcone (fun y hy i _ ↦ ?_)
-      fun y hdom ↦ ?_
-    · obtain ⟨z, hz⟩ := exists_intCast_eq_coroot'_of_mem_posRootCone (IsKilling.rootSystem H) b
-        (neg_mem_posRootCone_of_coeff_weylDenominator_ne_zero _ b (hsupp y hy).1) i
-      exact ⟨-z, by rw [map_neg] at hz; push_cast; rw [← hz, neg_neg]⟩
-    · by_contra hy
-      have hy' : IsDominantIntegral b y := isDominantIntegral_iff_forall_coroot'.mpr hdom
-      -- a dominant integral weight in the negative root cone is zero
-      have hy0 : y = 0 := by
-        by_contra hy0
-        obtain ⟨q, hq0, hq⟩ := hy'.exists_nonneg_rat_invForm_of_mem_posRootCone
-          (by simpa using hcone y hy)
-        obtain ⟨p, hp0, hp⟩ := hy'.isIntegralWeight.exists_pos_rat_invForm_self hy0
-        rw [map_neg, hp] at hq
-        have : -p = q := by exact_mod_cast hq
-        linarith
-      exact (hsupp y hy).2 (by rw [hy0, casimirScalar_zero])
+    refine halt.eq_zero_of_forall_coeff_dominantIntegral_eq_zero hcone fun y hdom ↦ ?_
+    by_contra hy
+    have hy' : IsDominantIntegral b y := isDominantIntegral_iff_forall_coroot'.mpr hdom
+    -- a dominant integral weight in the negative root cone is zero
+    have hy0 : y = 0 := by
+      by_contra hy0
+      obtain ⟨q, hq0, hq⟩ := hy'.exists_nonneg_rat_invForm_of_mem_posRootCone
+        (by simpa using hcone y hy)
+      obtain ⟨p, hp0, hp⟩ := hy'.isIntegralWeight.exists_pos_rat_invForm_self hy0
+      rw [map_neg, hp] at hq
+      have : -p = q := by exact_mod_cast hq
+      linarith
+    exact (hsupp y hy).2 (by rw [hy0, casimirScalar_zero])
   by_contra hc
   have h := hcoeff x
   rw [hf] at h

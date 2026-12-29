@@ -344,13 +344,9 @@ theorem weightPowerSum_sum_single_smul_mem_span [Fintype (IsKilling.rootSystem H
     exact one_ne_zero
   -- an invariant element supported on weights of `L(lam)` is a combination of lower orbit sums
   have hexp := (isWeylInvariant_sum_single_smul lam).eq_sum_coeff_smul_weightOrbitSum (b := b)
-    (fun y hy ↦ sub_mem_posRootCone_of_formalCharacter_coeff_ne_zero
+    fun y hy ↦ sub_mem_posRootCone_of_formalCharacter_coeff_ne_zero
       (isHighestWeightVector_irreducibleQuotientGenerator b lam)
-      (lieSpan_irreducibleQuotientGenerator_eq_top b lam) (hch y hy))
-    (fun y hy i _ ↦ by
-      obtain ⟨z, hz⟩ := (isIntegralWeight_of_formalCharacter_coeff_ne_zero
-        (hch y hy)).exists_int_apply_coroot (i : Weight K H L)
-      exact ⟨z, by rw [rootSystem_coroot'_apply, IsKilling.rootSystem_coroot_apply, hz]⟩)
+      (lieSpan_irreducibleQuotientGenerator_eq_top b lam) (hch y hy)
   rw [hexp, map_sum]
   refine Submodule.sum_mem _ fun mu hmu ↦ ?_
   rw [map_zsmul]

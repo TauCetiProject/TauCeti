@@ -16,8 +16,7 @@ Let `P` be a root pairing with weight space `M` and a finite Weyl group. The **o
 weight `x` is the element `m_x = ∑_{y ∈ W x} e^y` of the integral group algebra `ℤ[M]`, each
 *distinct* weight of the Weyl orbit of `x` occurring once, with no stabilizer multiplicity. Orbit
 sums are the simplest Weyl-invariant elements, and this file shows that they are enough: a
-Weyl-invariant element of `ℤ[M]` whose support lies below a weight `lam` and is integral on the
-simple coroots is the combination
+Weyl-invariant element of `ℤ[M]` whose support lies below a weight `lam` is the combination
 
 `f = ∑_{mu} f(mu) · m_mu`,
 
@@ -36,8 +35,8 @@ field of a Lie algebra, which carries no ordering.
 
 The expansion compares coefficients at a weight `y`. Every term `f(mu) · m_mu` with `y` in the
 orbit of `mu` contributes `f(mu) = f(y)`, by invariance. If `f(y) ≠ 0`, the support of `f` is a set
-of weights below `lam`, integral on the simple coroots and stable under the simple reflections, so
-`y` has a dominant Weyl translate inside it
+of weights below `lam` stable under the simple reflections, so `y` has a dominant Weyl translate
+inside it
 (`TauCeti.exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone`); and a
 Weyl orbit contains at most one dominant integral weight
 (`TauCeti.weylGroup_smul_eq_self_of_dominantIntegral`). So exactly one term contributes, and it
@@ -59,8 +58,8 @@ The finite set of the dominant integral weights below `lam` over which the expan
 * `RootPairing.isWeylInvariant_sum_single_smul`: the sum `∑_w e^{w x}` of all Weyl translates of
   `x`, counted with repetition, is Weyl-invariant.
 * `TauCeti.IsWeylInvariant.eq_sum_coeff_smul_weightOrbitSum`: **a Weyl-invariant element supported
-  below `lam` on integral weights is the combination of the orbit sums of the dominant integral
-  weights below `lam`, with its own coefficients.**
+  below `lam` is the combination of the orbit sums of the dominant integral weights below `lam`,
+  with its own coefficients.**
 
 ## References
 
@@ -217,17 +216,16 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 attribute [local instance] RootPairing.finite_weylGroup_of_isCrystallographic
 
 /-- **The orbit-sum expansion of a Weyl-invariant element.** Let `f ∈ ℤ[M]` be Weyl-invariant,
-with every weight in its support lying below `lam` and integral on the simple coroots. Then `f`
-is the combination of the orbit sums of the dominant integral weights below `lam`, each weighted
-by its own coefficient in `f`:
+with every weight in its support lying below `lam`. Then `f` is the combination of
+the orbit sums of the dominant integral weights below `lam`, each weighted by its own coefficient
+in `f`:
 
 `f = ∑_{mu ∈ dominantWeightsBelow lam} f(mu) · m_mu`.
 
 Each Weyl orbit in the support of `f` contains exactly one dominant integral weight, which lies
 below `lam`, so the orbit sums of these weights account for every coefficient of `f` once. -/
 theorem IsWeylInvariant.eq_sum_coeff_smul_weightOrbitSum (hf : IsWeylInvariant P f)
-    (hcone : ∀ y, f.coeff y ≠ 0 → lam - y ∈ posRootCone P b)
-    (hint : ∀ y, f.coeff y ≠ 0 → ∀ i ∈ b.support, ∃ z : ℤ, P.coroot' i y = (z : R)) :
+    (hcone : ∀ y, f.coeff y ≠ 0 → lam - y ∈ posRootCone P b) :
     f = ∑ mu ∈ P.dominantWeightsBelow b lam, f.coeff mu • P.weightOrbitSum mu := by
   classical
   refine AddMonoidAlgebra.ext (Finsupp.ext fun y ↦ ?_)
@@ -250,8 +248,8 @@ theorem IsWeylInvariant.eq_sum_coeff_smul_weightOrbitSum (hf : IsWeylInvariant P
       rw [RootPairing.weylGroup.ofIdx_smul, RootPairing.Equiv.reflection_smul]
     simpa only [Set.mem_ofPred_eq, hsmul, hf.coeff_smul] using hx
   obtain ⟨w, hwS, hwdom⟩ :=
-    exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone b hcone hint
-      hrefl (mu := y) hy
+    exists_weylGroup_smul_dominant_of_forall_reflection_mem_of_sub_mem_posRootCone b hcone hrefl
+      (mu := y) hy
   have hmem : w • y ∈ P.dominantWeightsBelow b lam :=
     mem_dominantWeightsBelow.mpr ⟨hcone _ hwS, hwdom⟩
   rw [sum_eq_single_of_mem (w • y) hmem fun mu hmu hne ↦ ?_]
