@@ -44,7 +44,9 @@ two and three marked points: `ℂ ⋊ ℂˣ`, `ℂˣ` and the trivial group.
 ## Main declarations
 
 * `OnePoint.pglStabilizerInftyEquiv`, `OnePoint.pslStabilizerInftyEquiv`: the stabilizer of `∞`
-  is the affine group of the line.
+  is the affine group of the line. `OnePoint.pglStabilizerInftyEquiv_apply_of_mk_eq` and
+  `OnePoint.linear_pglStabilizerInftyEquiv_of_mk_eq` give the affine map, and its linear part, in
+  terms of the entries of a matrix.
 * `OnePoint.pglFixingZeroInftyEquiv`, `OnePoint.pslFixingZeroInftyEquiv`: the subgroup fixing `0`
   and `∞` is the multiplicative group of dilations.
 * `OnePoint.fixingSubgroup_pgl_eq_bot`, `OnePoint.fixingSubgroup_psl_eq_bot`: the subgroup fixing
@@ -149,6 +151,29 @@ theorem coe_pglStabilizerInftyEquiv_apply (g : stabilizer PGL(2, K) (∞ : OnePo
     (pglStabilizerInftyEquiv g z : OnePoint K) = (g : PGL(2, K)) • (z : OnePoint K) := by
   conv_rhs => rw [← pglStabilizerInftyEquiv.symm_apply_apply g]
   rw [pglStabilizerInftyEquiv_symm_smul_coe]
+
+/-- The affine map attached to the class of an upper triangular matrix `!![a, b; 0, d]` is
+`z ↦ a / d * z + b / d`. -/
+theorem pglStabilizerInftyEquiv_apply_of_mk_eq {g : stabilizer PGL(2, K) (∞ : OnePoint K)}
+    {A : GL (Fin 2) K} (hA : ProjGenLinGroup.mk A = g) (z : K) :
+    pglStabilizerInftyEquiv g z = A 0 0 / A 1 1 * z + A 0 1 / A 1 1 := by
+  have h10 : A 1 0 = 0 := by
+    rw [← smul_infty_eq_self_iff, ← pglMk_smul, hA]
+    exact g.property
+  have h11 : A 1 1 ≠ 0 := fun h ↦ A.det_ne_zero (by simp [det_fin_two, h10, h])
+  refine coe_injective ?_
+  rw [coe_pglStabilizerInftyEquiv_apply, ← hA, pglMk_smul]
+  simp [smul_some_eq_ite, h10, h11]
+  field_simp
+
+/-- The affine map attached to the class of an upper triangular matrix `!![a, b; 0, d]` has linear
+part `a / d`. -/
+theorem linear_pglStabilizerInftyEquiv_of_mk_eq {g : stabilizer PGL(2, K) (∞ : OnePoint K)}
+    {A : GL (Fin 2) K} (hA : ProjGenLinGroup.mk A = g) :
+    (pglStabilizerInftyEquiv g).linear 1 = A 0 0 / A 1 1 := by
+  have h := AffineEquiv.apply_eq_linear_one_mul_add (pglStabilizerInftyEquiv g) 1
+  rw [pglStabilizerInftyEquiv_apply_of_mk_eq hA, pglStabilizerInftyEquiv_apply_of_mk_eq hA] at h
+  linear_combination -h
 
 /-! ### The subgroup of `PGL(2, K)` fixing `0` and `∞` -/
 
