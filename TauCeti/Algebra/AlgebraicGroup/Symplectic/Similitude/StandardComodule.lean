@@ -120,11 +120,10 @@ theorem standardComodule_coact_apply (v : Fin (m + m) → R) :
     Comodule.coact (R := R) (C := coordinateHopfAlgebra R m) v =
       ∑ i, (Pi.single i (1 : R) : Fin (m + m) → R) ⊗ₜ[R]
         ∑ j, v j • (coordinateMap R (m + m) (JFin m R)).hom (matrixCoord R (m + m) i j) := by
-  conv_lhs => rw [pi_eq_sum_univ' v]
-  simp only [map_sum, map_smul]
-  refine (Finset.sum_congr rfl fun j _ ↦ by rw [standardComodule_coact_single]).trans ?_
-  simp only [Finset.smul_sum, TensorProduct.tmul_sum, TensorProduct.tmul_smul]
-  exact Finset.sum_comm
+  rw [standardComodule_eq_corestrictStandardComodule,
+    GeneralLinear.corestrictStandardComodule_coact_apply]
+  simp only [ConstantFormSimilitude.matrixCoord_def, Matrix.map_apply, CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply]
 
 section PointAction
 
@@ -191,19 +190,11 @@ theorem corestrict_standardComodule_diagonalTorusCoordinateMap_eq_ofWeights :
     Comodule.Corestrict (diagonalTorusCoordinateMap R m).hom.toCoalgHom =
       Comodule.ofWeights (Pi.basisFun R (Fin (m + m)))
         (fun k ↦ Multiplicative.ofAdd (letterWeight (finSumFinEquiv.symm k))) := by
-  refine Comodule.ext ((Pi.basisFun R (Fin (m + m))).ext fun j ↦ ?_)
-  rw [Comodule.ofWeights_coact_basis, Comodule.corestrict_coact_apply, Pi.basisFun_apply,
-    standardComodule_coact_single, map_sum, Finset.sum_eq_single j]
-  · rw [TensorProduct.map_tmul, LinearMap.id_apply]
-    have h := congrFun (congrFun (diagonalTorusCoordinateMap_matrixCoord (R := R) (g := m)) j) j
-    rw [Matrix.map_apply, Matrix.diagonal_apply_eq] at h
-    exact congrArg _ h
-  · intro i _ hij
-    rw [TensorProduct.map_tmul]
-    have h := diagonalTorusCoordinateMap_matrixCoord_of_ne (R := R) hij
-    exact (congrArg _ h).trans (TensorProduct.tmul_zero _ _)
-  · intro hj
-    exact absurd (Finset.mem_univ j) hj
+  refine GeneralLinear.corestrict_corestrictStandardComodule_eq_ofWeights R (m + m) _ _ _ ?_
+  rw [← diagonalTorusCoordinateMap_matrixCoord, ConstantFormSimilitude.matrixCoord_def,
+    Matrix.map_map]
+  simp only [Function.comp_def, CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    BialgHom.coe_toCoalgHom]
 
 /-- **Restricted to `Sp₂ₘ ⊆ GSp₂ₘ`, the standard comodule of `GSp₂ₘ` is that of `Sp₂ₘ`.** -/
 theorem corestrict_standardComodule_kernelInclusionCoordinateMap :
