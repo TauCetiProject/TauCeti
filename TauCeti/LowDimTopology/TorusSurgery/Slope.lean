@@ -89,8 +89,9 @@ theorem mulVec_meridianVec_apply (A : Matrix (Fin 3) (Fin 3) ℤ) (i : Fin 3) :
   simp [meridianVec_def]
 
 /-- The meridian class is primitive. -/
+@[simp]
 theorem isPrimitive_meridianVec : IsPrimitive meridianVec :=
-  isPrimitive_def.mpr ⟨LinearMap.proj 0, meridianVec_zero⟩
+  isPrimitive_def.mpr ⟨LinearMap.proj 0, by simp⟩
 
 /-! ### The meridian stabilizer -/
 
@@ -145,6 +146,7 @@ theorem coe_meridianBlock (ε : ℤˣ) (c : Fin 2 → ℤ) (D : GL (Fin 2) ℤ) 
 
 /-- The sign, the row and the block of an element of the meridian stabilizer are determined by the
 matrix. -/
+@[simp]
 theorem meridianBlock_inj {ε ε' : ℤˣ} {c c' : Fin 2 → ℤ} {D D' : GL (Fin 2) ℤ} :
     meridianBlock ε c D = meridianBlock ε' c' D' ↔ ε = ε' ∧ c = c' ∧ D = D' := by
   refine ⟨fun h ↦ ?_, by rintro ⟨rfl, rfl, rfl⟩; rfl⟩
@@ -160,13 +162,16 @@ private theorem rightCornerGL_mul_diagonal (ε : ℤˣ) (p : Fin 2 → ℤ) (D :
   have hu : ![ε, 1, 1] ∘ Fin.succ = 1 := by
     ext i
     fin_cases i <;> simp
-  rw [eq_comm, ← mul_inv_eq_iff_eq_mul, diagGL_mul_rightCornerGL_mul_inv, hu, map_one, one_mul,
-    inv_one, mul_one, rightCornerGL_inj]
-  refine ⟨rfl, funext fun j ↦ ?_⟩
+  -- Equivalently, conjugation by `diag(ε, 1, 1)` carries the row `ε p` to `p`.
+  symm
+  rw [← mul_inv_eq_iff_eq_mul, diagGL_mul_rightCornerGL_mul_inv, hu]
+  simp only [map_one, one_mul, inv_one, mul_one, rightCornerGL_inj, true_and]
+  ext j
   fin_cases j <;> simp [← mul_assoc]
 
 /-- The product of two elements of the meridian stabilizer, in terms of their signs, rows and
 blocks. -/
+@[simp]
 theorem meridianBlock_mul (ε ε' : ℤˣ) (c c' : Fin 2 → ℤ) (D D' : GL (Fin 2) ℤ) :
     meridianBlock ε c D * meridianBlock ε' c' D' =
       meridianBlock (ε * ε') ((ε : ℤ) • c' + c ᵥ* (D' : Matrix (Fin 2) (Fin 2) ℤ)) (D * D') := by
@@ -178,11 +183,18 @@ theorem meridianBlock_mul (ε ε' : ℤˣ) (c c' : Fin 2 → ℤ) (D D' : GL (Fi
     ext i
     simp only [smul_vecMul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Units.val_mul]
     linear_combination (-(ε' : ℤ) * c' i) * Int.units_coe_mul_self ε
-  rw [meridianBlock_def, meridianBlock_def, meridianBlock_def, mul_assoc,
-    ← mul_assoc (rightCornerGL _ _), rightCornerGL_mul_diagonal, mul_assoc,
-    rightCornerGL_mul_rightCornerGL, hrow, hε, map_mul, mul_assoc]
+  simp only [meridianBlock_def]
+  calc
+    _ = GeneralLinearGroup.diagonal ![ε, 1, 1] *
+          (rightCornerGL D ((ε : ℤ) • c) * GeneralLinearGroup.diagonal ![ε', 1, 1]) *
+            rightCornerGL D' ((ε' : ℤ) • c') := by simp only [mul_assoc]
+    _ = GeneralLinearGroup.diagonal ![ε, 1, 1] * GeneralLinearGroup.diagonal ![ε', 1, 1] *
+          (rightCornerGL D ((ε' : ℤ) • (ε : ℤ) • c) * rightCornerGL D' ((ε' : ℤ) • c')) := by
+      simp only [rightCornerGL_mul_diagonal, mul_assoc]
+    _ = _ := by rw [rightCornerGL_mul_rightCornerGL, hrow, hε, map_mul]
 
 /-- The matrix `meridianBlock ε c D` belongs to the meridian stabilizer. -/
+@[simp]
 theorem meridianBlock_mem_meridianStabilizer (ε : ℤˣ) (c : Fin 2 → ℤ) (D : GL (Fin 2) ℤ) :
     meridianBlock ε c D ∈ meridianStabilizer := by
   rw [mem_meridianStabilizer_iff]
@@ -228,7 +240,7 @@ theorem mem_meridianStabilizer_iff_exists_meridianBlock {B : GL (Fin 3) ℤ} :
     obtain ⟨⟨D, p⟩, h⟩ := inv_mul_mem_range_uncurry_rightCornerGL_iff.mpr hε
     refine ⟨ε, (ε : ℤ) • p, D, ?_⟩
     rw [meridianBlock_def, smul_smul, Int.units_coe_mul_self, one_smul]
-    exact mul_eq_of_eq_inv_mul h
+    exact mul_eq_of_eq_inv_mul (by simpa only [Function.uncurry_apply_pair] using h)
   · rintro ⟨ε, c, D, rfl⟩
     exact meridianBlock_mem_meridianStabilizer ε c D
 
@@ -272,16 +284,15 @@ theorem closure_eq_meridianStabilizer :
       meridianStabilizer := by
   refine le_antisymm ((Subgroup.closure_le _).mpr ?_) fun B hB ↦ ?_
   · rintro _ ((rfl | ⟨D, rfl⟩) | ⟨j, a, rfl⟩)
-    · exact diagonal_eq_meridianBlock (-1) ▸ meridianBlock_mem_meridianStabilizer _ _ _
-    · exact extendGL_succEmb_eq_meridianBlock D ▸ meridianBlock_mem_meridianStabilizer _ _ _
-    · rw [transvectionUnit_zero_succ_eq_rightCornerGL, ← meridianBlock_one]
-      exact meridianBlock_mem_meridianStabilizer _ _ _
+    · simp [diagonal_eq_meridianBlock]
+    · simp [extendGL_succEmb_eq_meridianBlock]
+    · simp [transvectionUnit_zero_succ_eq_rightCornerGL, ← meridianBlock_one]
   · obtain ⟨ε, c, D, rfl⟩ := mem_meridianStabilizer_iff_exists_meridianBlock.mp hB
     rw [meridianBlock_eq_mul]
     refine mul_mem (mul_mem ?_ (Subgroup.subset_closure (.inl (.inr ⟨D, rfl⟩))))
       (rightCornerGL_one_mem fun j ↦ Subgroup.subset_closure (.inr ⟨j, _, rfl⟩))
     rcases Int.units_eq_one_or ε with rfl | rfl
-    · rw [show ![(1 : ℤˣ), 1, 1] = 1 by ext i; fin_cases i <;> rfl, map_one]
+    · rw [diagonal_eq_meridianBlock 1, meridianBlock_one, rightCornerGL_one_zero]
       exact one_mem _
     · exact Subgroup.subset_closure (.inl (.inl rfl))
 
@@ -323,10 +334,9 @@ private theorem inv_mul_mulVec_meridianVec_eq_iff {A A' : GL (Fin 3) ℤ} :
     ((A⁻¹ * A' : GL (Fin 3) ℤ) : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec = meridianVec ↔
       (A : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec =
         (A' : Matrix (Fin 3) (Fin 3) ℤ) *ᵥ meridianVec := by
-  have h := inv_mul_mem_range_uncurry_rightCornerGL_iff (M := 1) (g := A⁻¹ * A')
-  rw [inv_one, one_mul, inv_mul_mem_range_uncurry_rightCornerGL_iff] at h
-  simp_rw [← mulVec_meridianVec_apply, ← funext_iff] at h
-  rw [h, Units.val_one, one_mulVec, eq_comm]
+  -- Apply the injective map `A *ᵥ ·` to both sides of the left equation.
+  rw [← (mulVec_injective_of_isUnit A.isUnit).eq_iff, mulVec_mulVec, ← Units.val_mul,
+    mul_inv_cancel_left, eq_comm]
 
 /-- **Regluings of equal slope.** Two matrices have the same slope exactly when they differ by right
 multiplication by an element of the meridian stabilizer. -/
@@ -336,10 +346,10 @@ theorem surgerySlope_eq_iff {A A' : GL (Fin 3) ℤ} :
   refine or_congr inv_mul_mulVec_meridianVec_eq_iff.symm ?_
   -- The sign case is the first one for `A` and `-A'`.
   have h := inv_mul_mulVec_meridianVec_eq_iff (A := A) (A' := -A')
-  rw [mul_neg, Units.val_neg, Units.val_neg, neg_mulVec, neg_mulVec, neg_eq_iff_eq_neg] at h
-  exact h.symm
+  simpa only [mul_neg, Units.val_neg, neg_mulVec, neg_eq_iff_eq_neg] using h.symm
 
 /-- Right multiplication by an element of the meridian stabilizer does not change the slope. -/
+@[simp]
 theorem surgerySlope_mul_of_mem (A : GL (Fin 3) ℤ) {B : GL (Fin 3) ℤ}
     (hB : B ∈ meridianStabilizer) : surgerySlope (A * B) = surgerySlope A :=
   (surgerySlope_eq_iff.mpr (by simpa using hB)).symm
@@ -357,8 +367,9 @@ theorem exists_surgerySlope_eq (s : Slope (Fin 3 → ℤ)) :
   induction s using Slope.induction_on with
   | h v hv =>
     obtain ⟨A, hA⟩ := hv.exists_specialLinearGroup_mulVec_single_eq 0
-    refine ⟨A, A.det_coe, Slope.mk_eq_mk _ _ (.inl ?_)⟩
-    rwa [SpecialLinearGroup.coe_GL_coe_matrix, meridianVec_def]
+    refine ⟨A, ?_, Slope.mk_eq_mk _ _ (.inl ?_)⟩
+    · rw [SpecialLinearGroup.coe_GL_coe_matrix, A.det_coe]
+    · rwa [SpecialLinearGroup.coe_GL_coe_matrix, meridianVec_def]
 
 /-! ### The multiplicity of a slope -/
 

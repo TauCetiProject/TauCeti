@@ -140,9 +140,8 @@ private theorem exists_mem_elementarySubgroup_mul_col_eq_single [Nontrivial n] (
   obtain ⟨e, he, h⟩ := exists_mem_elementarySubgroup_mulVec_single_eq
     ((GeneralLinearGroup.isUnimodular_mulVec_iff g).mpr hp) p
   refine ⟨e⁻¹, inv_mem he, ?_⟩
-  have hcol : (g : Matrix n n R).col p = (e : Matrix n n R).col p := by simpa using h.symm
-  rw [Units.val_mul, col_mul_eq_mulVec_col, hcol, ← col_mul_eq_mulVec_col, Units.inv_mul,
-    ← mulVec_single_one, one_mulVec]
+  rw [← mulVec_single_one, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, Units.inv_mul,
+    one_mulVec]
 
 end Column
 
@@ -156,7 +155,7 @@ private theorem mem_elementarySubgroup_sum_of_det_eq_one {m : Type*} [DecidableE
     g ∈ elementarySubgroup (m ⊕ Fin 1) R := by
   rcases isEmpty_or_nonempty m with hempty | hne
   · have : Subsingleton (m ⊕ Fin 1) := (Equiv.emptySum m (Fin 1)).injective.subsingleton
-    have hmem : g ∈ GeneralLinearGroup.det.ker := hg
+    have hmem : g ∈ GeneralLinearGroup.det.ker := MonoidHom.mem_ker.mpr hg
     rw [GeneralLinearGroup.ker_det_eq_bot_of_subsingleton] at hmem
     exact bot_le (a := elementarySubgroup _ _) hmem
   have : Nontrivial (m ⊕ Fin 1) := ⟨⟨.inl (Classical.arbitrary m), .inr 0, Sum.inl_ne_inr⟩⟩

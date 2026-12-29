@@ -68,6 +68,6 @@ theorem IsPrimitive.exists_specialLinearGroup_mulVec_single_eq [Nontrivial n] {v
   have hdet : (e : Matrix n n ℤ).det = 1 := by
     rw [← GeneralLinearGroup.val_det_apply, MonoidHom.mem_ker.mp (elementarySubgroup_le_ker_det he),
       Units.val_one]
-  exact ⟨⟨e, hdet⟩, h⟩
+  exact ⟨.mk e hdet, by rwa [SpecialLinearGroup.coe_mk]⟩
 
 end TauCeti
