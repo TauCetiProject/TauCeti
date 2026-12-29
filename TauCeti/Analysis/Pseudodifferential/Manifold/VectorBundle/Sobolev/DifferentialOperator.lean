@@ -89,7 +89,7 @@ the extension `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of the operator `u ↦ D
 continuously, in the operator norm, on the section `σ` of `F` in the `C^∞` topology. This follows
 from the closed graph theorem, since the class of `D(u) σ` in `H^q(M; F)` depends continuously on
 `σ` for every smooth section `u`. -/
-private theorem continuous_sectionChartSobolevExtension_toSpanSingleton_comp {m : ℕ}
+private theorem continuous_sectionChartSobolevExtension_smulRight {m : ℕ}
     {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hD : D ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ m)
@@ -100,8 +100,7 @@ private theorem continuous_sectionChartSobolevExtension_toSpanSingleton_comp {m 
     letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
     Continuous fun σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ ↦
       sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b'
-        ((LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
-          σ).restrictScalars ℂ ∘ₗ D) s q := by
+        (sectionClassicalPseudodifferentialOperators.smulRight hD σ).val s q := by
   have := compactSpace_of_forall_sum_cutoffPullback_eq_one he ψ hψ
   let := frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
   have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
@@ -109,24 +108,15 @@ private theorem continuous_sectionChartSobolevExtension_toSpanSingleton_comp {m 
   have := metrizableSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU hcover
   have := continuousSMul_frameTopology_ofNormedAlgebra (𝕜' := ℂ) (I := 𝓘(ℝ, CoordinateSpace n))
     (n := ∞) f U hU
-  have hmem (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
-        σ).restrictScalars ℂ ∘ₗ D ∈ sectionClassicalPseudodifferentialOperators (m : ℝ) :=
-    mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-      (LinearMap.restrictScalars_comp_mem_differentialOperators _ hD)
-  let L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
-      sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        (m : ℝ) :=
-    { toFun := fun σ ↦ ⟨_, hmem σ⟩
-      map_add' := fun σ τ ↦ Subtype.ext <| LinearMap.ext fun u ↦ smul_add (D u) σ τ
-      map_smul' := fun c σ ↦ Subtype.ext <| LinearMap.ext fun u ↦ smul_comm (D u) c σ }
   refine ((sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s hq ∘ₗ
-    L).continuous_clm_of_denseRange (denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s)
-      fun u ↦ ?_).congr fun σ ↦ sectionChartSobolevExtensionLinearMap_apply ..
+    sectionClassicalPseudodifferentialOperators.smulRight hD).continuous_clm_of_denseRange
+      (denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s) fun u ↦ ?_).congr
+        fun σ ↦ sectionChartSobolevExtensionLinearMap_apply ..
   refine ((continuous_toSectionChartSobolevSpace he' φ t' χ hχ b' f U hU hcover q).comp
     (continuous_smul_function_frameTopology_ofNormedAlgebra f U hU (D u))).congr fun σ ↦ ?_
-  rw [LinearMap.comp_apply, sectionChartSobolevExtensionLinearMap_apply]
-  exact (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (hmem σ) hψ hρψ hq u).symm
+  rw [LinearMap.comp_apply, sectionChartSobolevExtensionLinearMap_apply,
+    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem (Subtype.property _) hψ hρψ hq u,
+    sectionClassicalPseudodifferentialOperators.coe_smulRight_apply, Function.comp_apply]
 
 /-- **Continuous families of differential operators are continuous on the Sobolev scale.** Let
 `A y : Γ(E) → Γ(F)` be differential operators of order at most `m` between the smooth sections of
@@ -154,17 +144,15 @@ theorem continuous_sectionChartSobolevExtension_of_forall_continuous_apply {Y : 
   let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
   obtain ⟨k, D, w, hD⟩ := exists_forall_mem_differentialOperators_section_apply_eq_sum
     (I := 𝓘(ℝ, CoordinateSpace n)) (V := V) (E := E) (W := W) (F := F) m
-  have hsum (y : Y) : A y = ∑ j, (LinearMap.toSpanSingleton
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _ (A y (w j))).restrictScalars ℂ ∘ₗ
-        (D j).val := by
+  have hsum (y : Y) : A y = ∑ j,
+      (sectionClassicalPseudodifferentialOperators.smulRight (D j).property (A y (w j))).val := by
     ext1 u
     rw [hD (A y) (hA y) u, LinearMap.sum_apply]
-    rfl
+    simp only [sectionClassicalPseudodifferentialOperators.coe_smulRight_apply]
   exact (sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun j _ ↦
-    ⟨fun y ↦ mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-      (LinearMap.restrictScalars_comp_mem_differentialOperators _ (D j).property),
-    (continuous_sectionChartSobolevExtension_toSpanSingleton_comp (D j).property f U hU hcover hψ
-      hρψ hq).comp (hAc (w j))⟩).2.congr fun y ↦ congrArg (fun B ↦
+    ⟨fun y ↦ Subtype.property _,
+    (continuous_sectionChartSobolevExtension_smulRight (D j).property f U hU hcover hψ hρψ
+      hq).comp (hAc (w j))⟩).2.congr fun y ↦ congrArg (fun B ↦
         sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' B s q) (hsum y).symm
 
 /-- **Smooth families of differential operators are continuous on the Sobolev scale.** Let

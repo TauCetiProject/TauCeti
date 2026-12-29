@@ -36,7 +36,7 @@ inverses of invertible elliptic operators, then apply to it.
 
 All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
 
-* `continuous_apply_apply`: joint continuity of `(P, u) ↦ P u`.
+* `continuous_eval`: joint continuity of `(P, u) ↦ P u`.
 * `continuous_iff_forall_continuous_apply`: for families of differential operators, continuity in
   the topology of the local symbols is continuity of `y ↦ P y u` for every smooth section `u`.
 
@@ -47,7 +47,9 @@ The first statement holds because the class of `P u` in one Sobolev space depend
 continuous. For the second, `P y u = ∑ⱼ Dⱼ(u) P y wⱼ` for differential operators `Dⱼ` and sections
 `wⱼ` that do not depend on `y`
 (`TauCeti.exists_forall_mem_differentialOperators_section_apply_eq_sum`), and the linear map
-sending a section `σ` to the operator `u ↦ Dⱼ(u) σ` is continuous by the closed graph theorem.
+sending a section `σ` to the operator `u ↦ Dⱼ(u) σ`
+(`TauCeti.sectionClassicalPseudodifferentialOperators.smulRight`) is continuous by the closed graph
+theorem.
 
 ## References
 
@@ -84,7 +86,7 @@ include hcover in
 `P : Γ(E) → Γ(F)` of order `m`, in the topology of the local symbols, and on the smooth section `u`,
 in the `C^∞` topology. The topologies on sections are the `ContMDiffSection.frameTopology` of any
 covering families of smooth frames. -/
-theorem continuous_apply_apply {m : ℝ} {ι : Type*} (e : ι → Trivialization V (π V E))
+theorem continuous_eval {m : ℝ} {ι : Type*} (e : ι → Trivialization V (π V E))
     [∀ i, MemTrivializationAtlas (e i)] (O : ι → Opens M)
     (hO : ∀ i, (O i : Set M) ⊆ (e i).baseSet) (hcoverO : ∀ x, ∃ i, x ∈ O i) :
     letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e O hO
@@ -122,31 +124,24 @@ include hcover in
 /-- For a fixed scalar-valued differential operator `D` of order at most `m` on the sections of `E`,
 the operator `u ↦ D(u) σ` depends continuously, in the topology of the local symbols, on the section
 `σ` of `F` in the `C^∞` topology. -/
-private theorem continuous_mk_toSpanSingleton_comp {m : ℕ}
+private theorem continuous_smulRight {m : ℕ}
     {D : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hD : ∀ σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
-      (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
-        σ).restrictScalars ℂ ∘ₗ D ∈ sectionClassicalPseudodifferentialOperators (m : ℝ)) :
+    (hD : D ∈ differentialOperators ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ m) :
     letI := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
-    Continuous fun σ ↦ (⟨_, hD σ⟩ : sectionClassicalPseudodifferentialOperators (n := n) (V := V)
-      (E := E) (W := W) (F := F) (m : ℝ)) := by
+    Continuous (smulRight (W := W) (F := F) hD) := by
   let := frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
   have := isUniformAddGroup_frameUniformSpace (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU
   have := completeSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU hcover
   have := metrizableSpace_frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) f U hU hcover
   have := continuousSMul_frameTopology_ofNormedAlgebra (𝕜' := ℂ) (I := 𝓘(ℝ, CoordinateSpace n))
     (n := ∞) f U hU
-  let L : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
-      sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-        (m : ℝ) :=
-    { toFun := fun σ ↦ ⟨_, hD σ⟩
-      map_add' := fun σ τ ↦ Subtype.ext <| LinearMap.ext fun u ↦ smul_add (D u) σ τ
-      map_smul' := fun c σ ↦ Subtype.ext <| LinearMap.ext fun u ↦ smul_comm (D u) c σ }
   obtain ⟨_, _, φ, χ, hφ, hχ, hχφ⟩ :=
     exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  exact continuous_of_forall_continuous_toSectionChartSobolevSpace L hφ hχφ fun u ↦
-    (continuous_toSectionChartSobolevSpace _ φ _ χ hχ (finBasis ℂ W) f U hU hcover 0).comp
-      (continuous_smul_function_frameTopology_ofNormedAlgebra f U hU (D u))
+  refine continuous_of_forall_continuous_toSectionChartSobolevSpace (smulRight hD) hφ hχφ fun u ↦
+    ((continuous_toSectionChartSobolevSpace _ φ _ χ hχ (finBasis ℂ W) f U hU hcover 0).comp
+      (continuous_smul_function_frameTopology_ofNormedAlgebra f U hU (D u))).congr fun σ ↦ ?_
+  rw [Function.comp_apply, coe_smulRight_apply]
 
 include hcover in
 /-- **Continuous families of differential operators.** Over a compact manifold modelled on `ℝⁿ`,
@@ -167,21 +162,15 @@ theorem continuous_iff_forall_continuous_apply {Y : Type*} [TopologicalSpace Y] 
   · let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
       (fun x ↦ trivializationAt V E x) (fun x ↦ ⟨_, (trivializationAt V E x).open_baseSet⟩)
       fun _ ↦ subset_rfl
-    exact (continuous_apply_apply f U hU hcover (fun x ↦ trivializationAt V E x)
+    exact (continuous_eval f U hU hcover (fun x ↦ trivializationAt V E x)
       (fun x ↦ ⟨_, (trivializationAt V E x).open_baseSet⟩) (fun _ ↦ subset_rfl)
       fun x ↦ ⟨x, FiberBundle.mem_baseSet_trivializationAt' x⟩).comp (h.prodMk continuous_const)
   obtain ⟨k, D, w, hD⟩ := exists_forall_mem_differentialOperators_section_apply_eq_sum
     (I := 𝓘(ℝ, CoordinateSpace n)) (V := V) (E := E) (W := W) (F := F) m
-  have hmem (j : Fin k) (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
-      (LinearMap.toSpanSingleton C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ _
-        σ).restrictScalars ℂ ∘ₗ (D j).val ∈
-          sectionClassicalPseudodifferentialOperators (m : ℝ) :=
-    mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-      (LinearMap.restrictScalars_comp_mem_differentialOperators _ (D j).property)
   refine (continuous_finsetSum Finset.univ fun j _ ↦
-    (continuous_mk_toSpanSingleton_comp f U hU hcover (hmem j)).comp (h (w j))).congr fun y ↦
+    (continuous_smulRight f U hU hcover (D j).property).comp (h (w j))).congr fun y ↦
       Subtype.ext <| LinearMap.ext fun u ↦ ?_
   rw [hD _ (hP y) u, AddSubmonoidClass.coe_finsetSum, LinearMap.sum_apply]
-  rfl
+  simp only [Function.comp_apply, coe_smulRight_apply]
 
 end TauCeti.sectionClassicalPseudodifferentialOperators

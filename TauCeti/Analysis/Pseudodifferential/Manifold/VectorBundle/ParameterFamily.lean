@@ -113,10 +113,11 @@ Families that are continuous for the coefficient and remainder seminorms of thei
 satisfy the continuity assumption at every order
 (`TauCeti.sectionClassicalPseudodifferentialOperators.continuous_sectionChartSobolevExtension`), and
 the result for their powers is in
-`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Classical`. So do smooth
-families of differential operators
-(`TauCeti.continuous_sectionChartSobolevExtension_of_mem_differentialOperators`), and the combined
-result for their powers is in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Classical`. So do
+families of differential operators `A_y` such that `A_y u` depends continuously on `y` in the `C^∞`
+topology for every smooth section `u`
+(`TauCeti.continuous_sectionChartSobolevExtension_of_forall_continuous_apply`), smooth families
+among them, and the combined result for their powers is in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.DifferentialOperator`.
 Families in which the density varies with `y` reduce to this case by a change of density
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ParameterFamily.Density`). Families

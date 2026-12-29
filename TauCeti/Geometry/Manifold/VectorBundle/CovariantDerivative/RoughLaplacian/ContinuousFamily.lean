@@ -29,7 +29,7 @@ For finitely many smooth vector fields `Gₐ` with `v = ∑ₐ ⟪Gₐ, v⟫ G�
 
 `∇*∇ σ = -∑ₐ (∇_{Gₐ} ∇_{Gₐ} σ - ∇_{∇ᵀ_{Gₐ} Gₐ} σ)`
 
-(`CovariantDerivative.complexSmoothRoughLaplacian_eq_sum`). The second term is continuous in `y` by
+(`CovariantDerivative.smoothRoughLaplacian_eq_sum`). The second term is continuous in `y` by
 hypothesis. The first is a composite of two first-order differential operators that both depend on
 `y`, and continuous families of differential operators can be composed
 (`TauCeti.continuous_apply_apply_of_mem_differentialOperators_section`).
@@ -61,28 +61,6 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
   (covT : _root_.CovariantDerivative I EM (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative covT ∞]
 
-/-- **The rough Laplacian in a Parseval frame of vector fields.** If `Gₐ` are smooth vector fields
-with `v = ∑ₐ ⟪Gₐ, v⟫ Gₐ` for every tangent vector `v`, then
-`∇*∇ σ = -∑ₐ (∇_{Gₐ} ∇_{Gₐ} σ - ∇_{∇ᵀ_{Gₐ} Gₐ} σ)`. -/
-theorem complexSmoothRoughLaplacian_eq_sum (cov : _root_.CovariantDerivative I V E)
-    [ContMDiffCovariantDerivative cov ∞]
-    (hJ : ∀ (σ : Cₛ^∞⟮I; V, E⟯) (x : M) (v : TangentSpace I x),
-      cov (Complex.I • ⇑σ) x v = Complex.I • cov σ x v) {α : Type*} [Fintype α]
-    {G : α → Cₛ^∞⟮I; EM, (TangentSpace I : M → Type _)⟯}
-    (hG : ∀ x (v : TangentSpace I x), ∑ a, ⟪G a x, v⟫ • G a x = v) (σ : Cₛ^∞⟮I; V, E⟯) :
-    cov.complexSmoothRoughLaplacian covT hJ σ =
-      -∑ a, (cov.alongVectorField (G a) (cov.alongVectorField (G a) σ) -
-        cov.alongVectorField (covT.alongVectorField (G a) (G a)) σ) := by
-  ext x
-  rw [complexSmoothRoughLaplacian_apply, roughLaplacian_def,
-    LinearMap.BilinMap.metricTrace_eq_sum_of_forall_sum_inner_smul_eq _ (hG x)]
-  simp only [ContMDiffSection.coe_neg, Pi.neg_apply, ContMDiffSection.coe_sum, Finset.sum_apply,
-    ContMDiffSection.coe_sub, Pi.sub_apply, alongVectorField_apply]
-  refine congrArg _ (Finset.sum_congr rfl fun a _ ↦ ?_)
-  rw [cov.secondCovariantDerivative_apply covT σ.contMDiff x (G a).contMDiff]
-  exact congrArg (fun τ : Π y : M, E y ↦ cov τ x (G a x) - cov σ x (covT (G a) x (G a x)))
-    (funext fun y ↦ (cov.alongVectorField_apply (G a) σ y).symm)
-
 variable [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℂ V]
   {Y : Type*} [TopologicalSpace Y] {cov : Y → _root_.CovariantDerivative I V E}
   [∀ y, ContMDiffCovariantDerivative (cov y) ∞]
@@ -105,18 +83,14 @@ private theorem continuous_alongVectorField_apply_apply
   intro hc hu
   -- `∇^y_X` as a complex-linear operator.
   let A (y : Y) : Cₛ^∞⟮I; V, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; V, E⟯ :=
-    { toFun := (cov y).alongVectorField X
-      map_add' := map_add _
-      map_smul' := fun c σ ↦ by
-        have hc : c • σ = c.re • σ + c.im • (Complex.I • σ) := by
-          ext x
-          simp
-        rw [hc, map_add, map_smul, map_smul]
-        ext x
-        simp [hJ] }
+    ((cov y).alongVectorField X).complexOfMapISmul fun σ ↦ ContMDiffSection.ext fun x ↦ by
+      simp [hJ]
+  have hA (y : Y) : ⇑(A y) = (cov y).alongVectorField X := LinearMap.coe_complexOfMapISmul _ _
+  simp only [← hA] at hc ⊢
   exact continuous_apply_apply_of_mem_differentialOperators_section (m := 1) e U hU hcover e U hU
-    hcover (A := A) (fun y ↦ restrictScalars_mem_differentialOperators_iff.1
-      ((cov y).alongVectorField_mem_differentialOperators_one X)) hc hu
+    hcover (A := A) (fun y ↦ restrictScalars_mem_differentialOperators_iff.1 <| by
+      rw [LinearMap.restrictScalars_complexOfMapISmul]
+      exact (cov y).alongVectorField_mem_differentialOperators_one X) hc hu
 
 include hcover in
 /-- **The rough Laplacian depends continuously on the connection.** Let `∇^y` be complex-linear
@@ -139,9 +113,11 @@ theorem continuous_complexSmoothRoughLaplacian_apply
     TangentBundle.contMDiffVectorBundle
   obtain ⟨N, G, -, hG⟩ := isCompact_univ.exists_sum_inner_smul_apply_eq (I := I) (n := ∞)
     (F := EM) (V := (TangentSpace I : M → Type _))
-  exact (continuous_finsetSum _ fun a _ ↦ (continuous_alongVectorField_apply_apply hJ e U hU hcover
-    (G a) (hc (G a)) (hc (G a) σ)).sub (hc _ σ)).neg.congr fun y ↦
-      (complexSmoothRoughLaplacian_eq_sum covT (cov y) (hJ y)
-        (fun x v ↦ hG x (Set.mem_univ x) v) σ).symm
+  refine (continuous_finsetSum Finset.univ fun a _ ↦ (continuous_alongVectorField_apply_apply hJ e
+    U hU hcover (G a) (hc (G a)) (hc (G a) σ)).sub
+      (hc (covT.alongVectorField (G a) (G a)) σ)).neg.congr fun y ↦ ?_
+  rw [← LinearMap.coe_restrictScalars ℝ, restrictScalars_complexSmoothRoughLaplacian,
+    smoothRoughLaplacian_eq_sum _ covT fun x v ↦ hG x (Set.mem_univ x) v]
+  simp only [Pi.neg_apply, Pi.sub_apply]
 
 end CovariantDerivative
