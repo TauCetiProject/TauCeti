@@ -187,11 +187,11 @@ private theorem exists_sum_residualIndicatorSq_zero_le (hd : 2 ≤ d) (k : ℕ) 
 `h_K ≤ σ ρ_K`, for cellwise constant coefficients `D_i` with `‖D_i‖ ≤ Λ`, for all families `q`, `q'`
 of polynomials on the cells with `q'_i - q_i` of degree at most `k`, for every `f` that is almost
 everywhere strongly measurable on each cell, and for every `δ > 0`,
-`∑_i η_i(q')² ≤ (1 + δ) ∑_i η_i(q)² + (1 + δ⁻¹) C ∑_i ‖∇(q'_i - q_i)‖²_{L²(K_i)}`, where `η_i(q)²` is
-the squared residual indicator `TauCeti.SimplicialMesh.residualIndicatorSq`. The function `f` need
-not be square integrable: `‖f + div(D_i ∇q_i)‖²_{L²(K_i)}` stands for the Bochner integral of the
-square, which is `0` if the residual is not square integrable on `K_i`. That happens for `q` and
-`q'` on the same cells. -/
+`∑_i η_i(q')² ≤ (1 + δ) ∑_i η_i(q)² + (1 + δ⁻¹) C ∑_i ‖∇(q'_i - q_i)‖²_{L²(K_i)}`, where
+`η_i(q)²` is the squared residual indicator `TauCeti.SimplicialMesh.residualIndicatorSq`. The
+function `f` need not be square integrable: `‖f + div(D_i ∇q_i)‖²_{L²(K_i)}` stands for the Bochner
+integral of the square, which is `0` if the residual is not square integrable on `K_i`. That happens
+for `q` and `q'` on the same cells. -/
 theorem exists_sum_residualIndicatorSq_le_add (hd : 2 ≤ d) (k : ℕ) (σ Lam : ℝ) :
     ∃ A : ℝ, 0 ≤ A ∧ ∀ M : SimplicialMesh d,
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
