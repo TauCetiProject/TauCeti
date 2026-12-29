@@ -58,7 +58,8 @@ private theorem comp_coefficientTranslationHom {S : Type*} [CommRing S] [Algebra
     φ.comp (coefficientTranslationHom R N a) =
       coefficientSpecialization R N (Polynomial.taylor (algebraMap R S a)
         ((singleLabelPolynomial R N).map φ.toRingHom)) := by
-  rw [coefficientTranslationHom, ← coefficientSpecialization_map, Polynomial.map_taylor]
+  rw [coefficientTranslationHom, AlgHom.toRingHom_eq_coe, ← coefficientSpecialization_map,
+    Polynomial.map_taylor]
   simp [← algebraMap_eq]
 
 /-- Translations of the equivariant coefficients form an additive family. -/
@@ -157,11 +158,12 @@ theorem coefficientTranslation_X (a : R) (i : Fin N) :
   have heval (μ : Fin N → MvPolynomial (Fin N) R) (j : ℕ) :
       eval μ (esymm (Fin N) (MvPolynomial (Fin N) R) j) = aeval μ (esymm (Fin N) R j) := by
     rw [← aeval_eq_eval, aeval_esymm_eq_multiset_esymm, aeval_esymm_eq_multiset_esymm]
+  have hmap : (singleLabelPolynomial R N).map e.toRingHom =
+      ∏ j : Fin N, (Polynomial.X - Polynomial.C (X j)) := by
+    simpa only [e, AlgHom.toRingHom_eq_coe] using map_singleLabelPolynomial_aeval_esymm R N
   apply he
   rw [← AlgEquiv.toAlgHom_apply, coefficientTranslation_toAlgHom, ← AlgHom.comp_apply,
-    comp_coefficientTranslationHom, MvPolynomial.algebraMap_eq,
-    show (singleLabelPolynomial R N).map e.toRingHom = _ from
-      map_singleLabelPolynomial_aeval_esymm R N, hsplit,
+    comp_coefficientTranslationHom, MvPolynomial.algebraMap_eq, hmap, hsplit,
     coefficientSpecialization_prod_X_sub_C, aeval_X, ← heval]
   rw [show (fun j : Fin N ↦ X j - C a) = X + (-C a : MvPolynomial (Fin N) R) • 1 by
     ext j

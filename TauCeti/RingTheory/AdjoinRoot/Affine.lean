@@ -51,26 +51,24 @@ def adjoinRootAffineChangeEquiv (p : R[X]) (u : Rˣ) (b : R) :
 @[simp] theorem adjoinRootAffineChangeEquiv_root (p : R[X]) (u : Rˣ) (b : R) :
     adjoinRootAffineChangeEquiv p u b (root p) =
       (u : R) • root (p.affineChange u b) + algebraMap R _ b := by
-  rw [← mk_X, adjoinRootAffineChangeEquiv_mk, X_comp, map_add, ← smul_eq_C_mul, ← smul_mk, mk_X]
-  rw [mk_C, AdjoinRoot.algebraMap_eq]
+  rw [← mk_X, adjoinRootAffineChangeEquiv_mk]
+  simp [Algebra.smul_def]
 
 /-- The inverse equivalence substitutes `u⁻¹ (X - b)` in a polynomial representative. -/
 @[simp] theorem adjoinRootAffineChangeEquiv_symm_mk (p : R[X]) (u : Rˣ) (b : R) (q : R[X]) :
     (p.adjoinRootAffineChangeEquiv u b).symm (mk (p.affineChange u b) q) =
       mk p (q.comp (C (↑u⁻¹ : R) * (X - C b))) := by
-  unfold adjoinRootAffineChangeEquiv mk
-  dsimp only
-  erw [Ideal.quotientEquivAlg_symm, Ideal.quotientEquivAlg_mk,
-    algEquivCMulXAddC_symm_apply, ← comp_eq_aeval, invOf_units]
-  rfl
+  have hinv : (C (↑u⁻¹ : R) * (X - C b)).comp (C (u : R) * X + C b) = X := by
+    simp [mul_comp, sub_comp, ← mul_assoc, ← C_mul]
+  rw [AlgEquiv.symm_apply_eq, adjoinRootAffineChangeEquiv_mk, comp_assoc, hinv, comp_X]
 
 /-- The inverse equivalence subtracts the translation from the old coordinate and
 then scales by the inverse slope. -/
 @[simp] theorem adjoinRootAffineChangeEquiv_symm_root (p : R[X]) (u : Rˣ) (b : R) :
     (p.adjoinRootAffineChangeEquiv u b).symm (root (p.affineChange u b)) =
       (↑u⁻¹ : R) • (root p - algebraMap R _ b) := by
-  rw [← mk_X, adjoinRootAffineChangeEquiv_symm_mk, X_comp, ← smul_eq_C_mul, ← smul_mk,
-    map_sub, mk_X, mk_C, AdjoinRoot.algebraMap_eq]
+  rw [← mk_X, adjoinRootAffineChangeEquiv_symm_mk]
+  simp [Algebra.smul_def]
 
 /-- Successive quotient substitutions agree with the composed affine change after
 identifying the two resulting defining equations. -/
