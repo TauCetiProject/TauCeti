@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.HomotopyInvariance
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Tensor
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Elementary
 
 /-!
 # Matrices of functions and trivial bundles
@@ -187,24 +188,10 @@ invertible matrices are homotopic through isomorphisms. -/
 theorem finiteRankAtlasHomotopic_trivialGLIso [LocallyCompactSpace X] {u v : GL (Fin n) C(X, 𝕜)}
     (h : Joined u v) : (trivialGLIso u).FiniteRankAtlasHomotopic (trivialGLIso v) := by
   obtain ⟨γ⟩ := h
-  -- The entries of `γ` and of its inverse are continuous functions on `X × [0, 1]`.
-  let F (w : C(unitInterval, Matrix (Fin n) (Fin n) C(X, 𝕜))) :
-      Matrix (Fin n) (Fin n) C(X × unitInterval, 𝕜) := .of fun i j ↦
-    ⟨fun p ↦ w p.2 i j p.1, by fun_prop⟩
-  have hF (w w' : C(unitInterval, Matrix (Fin n) (Fin n) C(X, 𝕜))) (h : ∀ t, w t * w' t = 1) :
-      F w * F w' = 1 := by
-    ext i j p
-    have := congr($(h p.2) i j p.1)
-    simp only [Matrix.mul_apply, Matrix.one_apply, FunLike.coe_sum, Finset.sum_apply] at this
-    simp only [F, Matrix.mul_apply, Matrix.one_apply, FunLike.coe_sum, Finset.sum_apply]
-    split_ifs at this ⊢ <;> exact this
-  let W : GL (Fin n) C(X × unitInterval, 𝕜) :=
-    ⟨F ⟨fun t ↦ γ t, Units.continuous_val.comp γ.continuous⟩,
-      F ⟨fun t ↦ ↑(γ t)⁻¹, Units.continuous_coe_inv.comp γ.continuous⟩,
-      hF _ _ fun t ↦ (γ t).mul_inv, hF _ _ fun t ↦ (γ t).inv_mul⟩
-  -- By the definition of `F`, the value of `W` at `(x, t)` is the value of `γ t` at `x`.
-  have hW (x : X) (t : unitInterval) :
-      W.val.map (· (x, t)) = (γ t).val.map (· x) := rfl
+  obtain ⟨W, hW⟩ := ContinuousMap.exists_evalGL_prodMk_eq ⟨γ, γ.continuous⟩
+  have hW (x : X) (t : unitInterval) : W.val.map (· (x, t)) = (γ t).val.map (· x) := by
+    ext i j
+    simpa using congr(($(hW x t)).val i j)
   refine ⟨trivialGLIso W, fun x ↦ ⟨?_, ?_⟩⟩
   · exact congrArg Matrix.mulVecLin ((hW x 0).trans (by rw [γ.source]))
   · exact congrArg Matrix.mulVecLin ((hW x 1).trans (by rw [γ.target]))

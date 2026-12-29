@@ -14,6 +14,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Existence
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Trivial.Matrix
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
+import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.Topology.TietzeExtension
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Homotopy
 
@@ -74,10 +75,20 @@ variable {𝕜 : Type v} [RCLike 𝕜] {S A B X : TopCat.{u}} {m : S ⟶ A} {g :
 variable (m g) in
 /-- The clutching datum of an invertible matrix `u` of functions on `S`: the trivial bundles of rank
 `n` over the two sides, glued by `u`. -/
+-- Exposed because the type of the gluing isomorphism depends on the two bundles: the statement of
+-- `matrixClutchingData_iso_hom` is type-correct only after unfolding them to trivial bundles.
 @[expose] def matrixClutchingData (u : GL (Fin n) C(S, 𝕜)) :
     (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
   -- The pullbacks of trivial bundles are literally trivial bundles (`pullback_trivial`).
   ⟨trivial 𝕜 A (.const A n), trivial 𝕜 B (.const B n), trivialGLIso u⟩
+
+/-- The bundle over `A` in the clutching datum of an invertible matrix is trivial. -/
+@[simp] theorem matrixClutchingData_fst (u : GL (Fin n) C(S, 𝕜)) :
+    (matrixClutchingData m g u).fst = trivial 𝕜 A (.const A n) := (rfl)
+
+/-- The bundle over `B` in the clutching datum of an invertible matrix is trivial. -/
+@[simp] theorem matrixClutchingData_snd (u : GL (Fin n) C(S, 𝕜)) :
+    (matrixClutchingData m g u).snd = trivial 𝕜 B (.const B n) := (rfl)
 
 /-- The gluing isomorphism of the clutching datum of `u` is the bundle map of the matrix `u`. -/
 theorem matrixClutchingData_iso_hom (u : GL (Fin n) C(S, 𝕜)) :
