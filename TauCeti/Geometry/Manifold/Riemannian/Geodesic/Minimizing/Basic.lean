@@ -269,7 +269,7 @@ theorem exists_contMDiff_norm_curveVelocity_eq_edist_toReal_div
     ∃ α : ℝ → N, α a = x ∧ α b = y ∧ ContMDiff 𝓘(ℝ) I 2 α ∧
       ∀ s : ℝ, ‖curveVelocity I α s‖ = (edist x y).toReal / (b - a) := by
   let U := TauCeti.eballTopOpens x
-  let p' : U := ⟨x, Metric.mem_eball_self ENNReal.zero_lt_top⟩
+  let p' : U := TauCeti.eballTopOpens.self x
   let q' : U := ⟨y, Metric.mem_eball'.2 hpq⟩
   obtain ⟨β, -, hβ, hβa, hβb, hn⟩ :=
     exists_isGeodesicCurve_norm_curveVelocity_eq_dist_div (I := I) (M := U) hab p' q'
