@@ -366,7 +366,8 @@ theorem hellingerIntegral_compProd_eq_lintegral
     _ = ∫⁻ x, P.rnDeriv Q x ^ α * hellingerIntegral α (κ x) (η x) ∂Q := by
         rw [Measure.lintegral_compProd (by fun_prop)]
         refine lintegral_congr fun x ↦ ?_
-        rw [Kernel.hellingerIntegral_eq_lintegral_rnDeriv_add, ← lintegral_const_mul _ (by fun_prop)]
+        rw [Kernel.hellingerIntegral_eq_lintegral_rnDeriv_add,
+          ← lintegral_const_mul _ (by fun_prop)]
 
 end ChangeOfMarginals
 
