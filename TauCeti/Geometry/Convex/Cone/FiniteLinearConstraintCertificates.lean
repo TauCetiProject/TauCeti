@@ -387,6 +387,16 @@ theorem sum_neg_mul_le_of_re_nonneg_of_norm_sub_le {X : Type*} (Adm : X → Prop
   rw [hsplit]
   exact hsumQ
 
+/-- An upper witness for coordinate `t` forces every recession direction to be nonpositive
+at `t`, even when the system has no feasible point. -/
+theorem UpperWitness.recession_nonpos [DecidableEq ι]
+    {A : Matrix ρ ι ℚ} {b : ρ → ℚ} {E : Matrix σ ι ℚ} {f : σ → ℚ}
+    {t : ι} {u : ℚ} {lam : ρ → ℚ} {mu : σ → ℚ}
+    (h : UpperWitness A b E f (Pi.single t 1) u lam mu) {dir : ι → ℚ}
+    (hA : A *ᵥ dir ≤ 0) (hE : E *ᵥ dir = 0) : dir t ≤ 0 := by
+  simpa only [h.2.1, single_one_dotProduct, dotProduct_zero, add_zero] using
+    Matrix.vecMul_add_vecMul_dotProduct_le mu h.1 hA hE
+
 omit [Fintype ρ] [Fintype σ] in
 /-- A positive coordinate of a feasible recession ray is unbounded from a feasible base point. -/
 theorem recession_ray_unbounded (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
