@@ -46,8 +46,8 @@ namespace AddSubmonoid
 
 /-- A spanning cone is detected by a homomorphism nonnegative on it whose kernel is
 contained in the cone. -/
-theorem mem_iff_nonneg_of_ker_le {R K : Type*} [AddCommGroup R]
-    [AddCommGroup K] [PartialOrder K] [IsOrderedAddMonoid K] (P : AddSubmonoid R)
+theorem mem_iff_nonneg_of_ker_le {R K : Type*} [AddGroup R]
+    [AddGroup K] [PartialOrder K] [AddLeftMono K] (P : AddSubmonoid R)
     (hP : P.IsSpanning) (π : R →+ K)
     (hnn : ∀ a ∈ P, 0 ≤ π a) (hπ : ∀ a, π a = 0 → a ∈ P) (a : R) :
     a ∈ P ↔ 0 ≤ π a := by
