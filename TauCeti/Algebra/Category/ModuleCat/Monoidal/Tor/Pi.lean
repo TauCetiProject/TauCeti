@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
+import Mathlib.Algebra.Category.ModuleCat.Biproducts
+import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 import TauCeti.CategoryTheory.Monoidal.Tor.Basic
 
 /-!
 # `Tor` of a finite product of modules
 
 For a finite family of modules `M i` over a commutative ring `A`, the module `Torₙ(∏ M i, N)`
-vanishes exactly when every `Torₙ(M i, N)` does (`ModuleCat.isZero_Tor_pi_iff`). The proof is by
-induction on the family, using that `Torₙ(X × Y, N)` vanishes if `Torₙ(X, N)` and `Torₙ(Y, N)` do
-(`ModuleCat.isZero_Tor_prod`).
+vanishes exactly when every `Torₙ(M i, N)` does (`ModuleCat.isZero_Tor_pi_iff`): the product is a
+finite coproduct, and `Torₙ(-, N)` preserves coproducts.
 -/
 
 public section
@@ -39,17 +40,8 @@ theorem isZero_Tor_pi_iff {ι : Type} [Finite ι] {M : ι → ModuleCat.{u} A} {
     let r : Retract (M i) (of A (∀ i, M i)) :=
       ⟨ofHom (LinearMap.single A (fun i ↦ M i) i), ofHom (LinearMap.proj i), by ext x; simp⟩
     exact IsZero.of_epi (r.map F).r h
-  · induction ι using Finite.induction_empty_option with
-    | @of_equiv α β e ih =>
-      exact (ih fun i ↦ h (e i)).of_iso
-        (((Tor (ModuleCat.{u} A) n).mapIso
-          (LinearEquiv.piCongrLeft A (fun i ↦ M i) e).toModuleIso).app N).symm
-    | h_empty =>
-      have : Subsingleton (ModuleCat.of A (∀ i, M i)) := inferInstanceAs (Subsingleton (∀ i, M i))
-      exact isZero_Tor_of_isZero_left (isZero_of_subsingleton _) N n
-    | @h_option α _ ih =>
-      exact (isZero_Tor_prod N (h none) (ih fun i ↦ h (some i))).of_iso
-        (((Tor (ModuleCat.{u} A) n).mapIso
-          (LinearEquiv.piOptionEquivProd A (M := fun i ↦ M i)).toModuleIso).app N)
+  · -- The product is also the coproduct of the `M i`, which `Torₙ(-, N)` preserves.
+    exact (isZero_Tor_of_isColimit (biproduct.isColimit M) N fun i ↦ h i.as).of_iso
+      (((Tor (ModuleCat.{u} A) n).mapIso (biproductIsoPi M)).app N).symm
 
 end ModuleCat
