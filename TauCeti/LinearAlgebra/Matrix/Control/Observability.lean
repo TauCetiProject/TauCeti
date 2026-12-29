@@ -41,8 +41,10 @@ is controllable.
   submodule lying in `ker C`.
 * `Matrix.unobservableSubspace_eq_iInf_fin_card`: the powers `A ^ k` with `k < Fintype.card n`
   already determine the unobservable subspace.
-* `Matrix.mul_pow_mul_eq_of_forall_lt_add`: compare two realizations over a commutative ring
-  one input column at a time, with no finiteness assumption on the input or output type.
+* `Matrix.mul_pow_mul_eq_of_forall_lt_add`: over a commutative ring, two realizations have
+  the same Markov parameters `C * A ^ k * B` for every `k` if they agree for
+  `k < Fintype.card σ₁ + Fintype.card σ₂`, where `σ₁` and `σ₂` index the states.
+  The input and output types may be infinite.
 * `Matrix.ker_vecMulLinear_transpose_ctrbMatrix`: the kernel of
   `(ctrbMatrix Aᵀ Cᵀ).vecMulLinear` is the unobservable subspace of `(A, C)`.
 * `Matrix.isObservable_iff_free_outputs_eq_zero`: observability is equivalent to the only state

@@ -18,11 +18,12 @@ Then `TauCeti.exists_mul_pow_mul_eq_of_rank_blockHankelMatrix` constructs a real
 the prefix on any number `r` of states with `H.rank ≤ r`. If `2 * r ≤ s + t`, all such
 realizations on `r` states give the same infinite sequence.
 
-Write an inner inverse as `S * L` through the `r` states and compress the shifted
-Hankel matrix `H'` to `A = L * H' * S`. Rank stability ensures the same inner inverse works
-across the two extended rectangles. Thus multiplying by `A` advances the compressed block
-rows on the right and the compressed block columns on the left. Their products recover the
-whole prefix, without using the unknown block at position `(s, t)`.
+We use a finite-prefix form of Ho and Kalman's Hankel realization under the two rank
+stability assumptions. Write an inner inverse as `S * L` through the `r` states and compress
+the shifted Hankel matrix `H'` to `A = L * H' * S`. The same inner inverse works across
+the two extended rectangles. Thus multiplying by `A` advances the compressed block rows
+on the right and the compressed block columns on the left. Their products recover the
+whole prefix without using the unknown block at position `(s, t)`.
 
 ## Main results
 
@@ -32,8 +33,12 @@ whole prefix, without using the unknown block at position `(s, t)`.
 
 ## References
 
+* B. L. Ho and R. E. Kalman, *Effective construction of linear state-variable models
+  from input/output functions*, Regelungstechnik 14 (1966), 545–548 (Hankel construction).
+* B. De Schutter, *Minimal state-space realization in linear system theory: an overview*,
+  Journal of Computational and Applied Mathematics 121 (2000), 331–354.
 * Eduardo D. Sontag, *Mathematical Control Theory: Deterministic Finite Dimensional Systems*,
-  second edition, Springer, 1998, Lemma 6.6.9.
+  second edition, Springer, 1998, Lemma 6.6.9 (partial realization statement).
 -/
 
 public section
