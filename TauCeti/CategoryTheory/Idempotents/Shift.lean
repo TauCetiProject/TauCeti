@@ -54,7 +54,8 @@ compatibilities behind the extension of triangulated functors to idempotent comp
   shift of `C`.
 * `CategoryTheory.Idempotents.Karoubi.shiftFunctorZero_hom_app_f` and
   `shiftFunctorAdd_hom_app_f` (with their `inv` versions): the structure isomorphisms of the shift
-  are cut down from those of `C` by the idempotents.
+  are cut down from those of `C` by the idempotents. So are the isomorphisms
+  `X⟦a⟧⟦b⟧ ≅ X⟦b⟧⟦a⟧` (`shiftFunctorComm_hom_app_f` and `shiftFunctorComm_inv_app_f`).
 * Additivity of the shift functors of `Karoubi C`, from the additivity of
   `(functorExtension₂ C C).obj F` for an additive functor `F`.
 * `CategoryTheory.Idempotents.functorExtension₂_commShiftIso_hom_app_f` and its `inv` version:
@@ -200,6 +201,47 @@ theorem shiftFunctorAdd_inv_app_f (P : Karoubi C) (a b : A) :
   simp only [comp_obj, Functor.comp_map, shiftFunctor_map_f, decompId_i_f, decompId_p_f]
   rw [← (shiftFunctorAdd C a b).inv.naturality]
   simp only [Functor.comp_map, ← Functor.map_comp_assoc, ← Functor.map_comp, P.idem]
+
+@[simp]
+theorem shiftFunctorAdd'_hom_app_f (P : Karoubi C) (a b c : A) (h : a + b = c) :
+    ((shiftFunctorAdd' (Karoubi C) a b c h).hom.app P).f =
+      (shiftFunctor C c).map P.p ≫ (shiftFunctorAdd' C a b c h).hom.app P.X := by
+  subst h
+  simp [shiftFunctorAdd'_eq_shiftFunctorAdd]
+
+@[simp]
+theorem shiftFunctorAdd'_inv_app_f (P : Karoubi C) (a b c : A) (h : a + b = c) :
+    ((shiftFunctorAdd' (Karoubi C) a b c h).inv.app P).f =
+      (shiftFunctor C b).map ((shiftFunctor C a).map P.p) ≫
+        (shiftFunctorAdd' C a b c h).inv.app P.X := by
+  subst h
+  simp [shiftFunctorAdd'_eq_shiftFunctorAdd]
+
+section Comm
+
+variable {A : Type w} [AddCommMonoid A] [HasShift C A]
+
+@[simp]
+theorem shiftFunctorComm_hom_app_f (P : Karoubi C) (a b : A) :
+    ((shiftFunctorComm (Karoubi C) a b).hom.app P).f =
+      (shiftFunctor C b).map ((shiftFunctor C a).map P.p) ≫
+        (shiftFunctorComm C a b).hom.app P.X := by
+  have h := (shiftFunctorAdd' C a b (a + b) rfl).inv.naturality P.p
+  dsimp at h
+  rw [shiftFunctorComm_eq _ a b _ rfl, shiftFunctorComm_eq _ a b _ rfl]
+  simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, comp_f, shiftFunctorAdd'_inv_app_f,
+    shiftFunctorAdd'_hom_app_f, assoc]
+  rw [reassoc_of% h, map_p_comp_map_p_assoc, reassoc_of% h]
+
+@[simp]
+theorem shiftFunctorComm_inv_app_f (P : Karoubi C) (a b : A) :
+    ((shiftFunctorComm (Karoubi C) a b).inv.app P).f =
+      (shiftFunctor C a).map ((shiftFunctor C b).map P.p) ≫
+        (shiftFunctorComm C a b).inv.app P.X := by
+  rw [← shiftFunctorComm_symm _ b a, ← shiftFunctorComm_symm _ b a]
+  exact shiftFunctorComm_hom_app_f P b a
+
+end Comm
 
 end Karoubi
 
