@@ -36,6 +36,8 @@ posets.
 * `TauCeti.IsDifferential.finite_rankLevel`,
   `TauCeti.IsDifferential.existsUnique_mem_rankLevel`: in a differential poset the rank levels are
   finite, and every element lies in exactly one of them.
+* `TauCeti.finite_setOf_isBotChain`, `TauCeti.IsDifferential.finite_setOf_isBotChain`: the set of
+  chains counted by `botChainCount n t` is finite.
 * `TauCeti.IsDifferential.mem_rankLevel_succ_iff_of_covBy`: a cover raises the rank level by one.
 * `TauCeti.botChainCount_succ`: `botChainCount (n + 1) = upOp (botChainCount n)`.
 
@@ -131,15 +133,19 @@ theorem botChainCount_eq_zero (ht : t ∉ rankLevel P n) : botChainCount n t = 0
     eq_empty_of_forall_notMem fun c hc ↦ ht (mem_rankLevel.2 ⟨c, hc⟩)
   rw [botChainCount_def, hempty, ncard_empty]
 
+/-- If every element has finitely many lower covers, then there are finitely many saturated chains
+of length `n` from `⊥` to `t`. This is the set whose cardinality is `botChainCount n t`. -/
+theorem finite_setOf_isBotChain (h : ∀ t : P, {s | s ⋖ t}.Finite) (n : ℕ) (t : P) :
+    {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.Finite :=
+  (finite_setOf_forall_rel h n t).subset fun _ ⟨hc, hct⟩ ↦ ⟨hct, (isBotChain_iff.1 hc).2⟩
+
 /-- If every element has finitely many lower covers, then `t` lies in the rank level `n` exactly
 when there is a positive number of saturated chains of length `n` from `⊥` to `t`. -/
 theorem botChainCount_pos_iff (h : ∀ t : P, {s | s ⋖ t}.Finite) :
     0 < botChainCount n t ↔ t ∈ rankLevel P n := by
   refine ⟨fun hpos ↦ by_contra fun ht ↦ hpos.ne' (botChainCount_eq_zero ht), fun ht ↦ ?_⟩
-  have hfin : {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.Finite :=
-    (finite_setOf_forall_rel h n t).subset fun _ ⟨hc, hct⟩ ↦ ⟨hct, (isBotChain_iff.1 hc).2⟩
   obtain ⟨c, hc⟩ := mem_rankLevel.1 ht
-  exact (ncard_pos hfin).2 ⟨c, hc⟩
+  exact (ncard_pos (finite_setOf_isBotChain h n t)).2 ⟨c, hc⟩
 
 /-- The chain counts of length `0` form the basis vector at the least element. -/
 theorem botChainCount_zero [DecidableEq P] : botChainCount 0 = (Pi.single ⊥ 1 : P → ℕ) := by
@@ -194,6 +200,12 @@ namespace IsDifferential
 /-- The rank levels of a differential poset are finite. -/
 theorem finite_rankLevel (hP : IsDifferential P r) (n : ℕ) : (rankLevel P n).Finite :=
   TauCeti.finite_rankLevel hP.finite_upperCovers n
+
+/-- In a differential poset there are finitely many saturated chains of length `n` from `⊥` to
+`t`. -/
+theorem finite_setOf_isBotChain (hP : IsDifferential P r) (n : ℕ) (t : P) :
+    {c : Fin (n + 1) → P | IsBotChain c ∧ c (Fin.last n) = t}.Finite :=
+  TauCeti.finite_setOf_isBotChain hP.finite_lowerCovers n t
 
 /-- Every element of a differential poset lies in exactly one rank level. -/
 theorem existsUnique_mem_rankLevel (hP : IsDifferential P r) (t : P) :

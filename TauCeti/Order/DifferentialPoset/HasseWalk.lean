@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.EndpointWalk
 public import TauCeti.Order.DifferentialPoset.RankLevel
 
 import TauCeti.Algebra.BigOperators.HermiteRecurrence
+import TauCeti.Combinatorics.SimpleGraph.Hasse
 
 /-!
 # Hasse walks in a differential poset
@@ -34,6 +35,8 @@ r (ℓ + 1) w ℓ`, whose solution is that of the Hermite polynomials.
 ## Main results
 
 * `TauCeti.hasseWalkCount_eq_ncard`: `hasseWalkCount` in terms of the covering relation.
+* `TauCeti.finite_endpointWalk_hasse`, `TauCeti.IsDifferential.finite_endpointWalk_hasse`: the
+  Hasse walks counted by `hasseWalkCount ℓ s t` are finitely many.
 * `TauCeti.hasseWalkCount_succ`: the walks of length `ℓ + 1` in terms of the operators `U` and `D`.
 * `TauCeti.IsDifferential.downOp_hasseWalkCount_bot_succ`: `D (w (ℓ + 1)) = r (ℓ + 1) w ℓ`.
 * `TauCeti.IsDifferential.hasseWalkCount_bot_eq_sum`: the number of Hasse walks of any length from
@@ -97,23 +100,29 @@ theorem hasseWalkCount_zero [DecidableEq P] (s : P) :
   · have := SimpleGraph.EndpointWalk.isEmpty_zero_of_ne (G := SimpleGraph.hasse P) ht.symm
     rw [Pi.single_eq_of_ne ht, Nat.card_of_isEmpty]
 
+/-- If every element has finitely many lower covers and finitely many upper covers, then there are
+finitely many Hasse walks of length `ℓ` from `s` to `t`. Their number is `hasseWalkCount ℓ s t`. -/
+theorem finite_endpointWalk_hasse (h₁ : ∀ t : P, {s | s ⋖ t}.Finite)
+    (h₂ : ∀ t : P, {u | t ⋖ u}.Finite) (ℓ : ℕ) (s t : P) :
+    Finite ((SimpleGraph.hasse P).EndpointWalk s ℓ t) := by
+  classical
+  let _ : (SimpleGraph.hasse P).LocallyFinite := fun t ↦
+    (SimpleGraph.finite_neighborSet_hasse (h₁ t) (h₂ t)).fintype
+  infer_instance
+
 /-- The last step of a Hasse walk goes up or down: the Hasse walks of length `ℓ + 1` from `s` are
 obtained from those of length `ℓ` by the sum of the up operator and the down operator. -/
 theorem hasseWalkCount_succ (h₁ : ∀ t : P, {s | s ⋖ t}.Finite) (h₂ : ∀ t : P, {u | t ⋖ u}.Finite)
     (ℓ : ℕ) (s : P) :
     hasseWalkCount (ℓ + 1) s = upOp (hasseWalkCount ℓ s) + downOp (hasseWalkCount ℓ s) := by
   classical
-  have hnbr (t : P) : (SimpleGraph.hasse P).neighborSet t = {s | s ⋖ t} ∪ {u | t ⋖ u} := by
-    ext u
-    rw [SimpleGraph.mem_neighborSet, SimpleGraph.hasse_adj, or_comm, Set.mem_union,
-      Set.mem_ofPred_eq, Set.mem_ofPred_eq]
   let _ : (SimpleGraph.hasse P).LocallyFinite := fun t ↦
-    (hnbr t ▸ (h₁ t).union (h₂ t) : ((SimpleGraph.hasse P).neighborSet t).Finite).fintype
+    (SimpleGraph.finite_neighborSet_hasse (h₁ t) (h₂ t)).fintype
   funext t
   have hdisj : Disjoint {s | s ⋖ t} {u | t ⋖ u} :=
     Set.disjoint_left.2 fun _ hs hu ↦ hs.lt.not_gt hu.lt
-  rw [Pi.add_apply, upOp_apply, downOp_apply, ← finsum_mem_union hdisj (h₁ t) (h₂ t), ← hnbr,
-    ← SimpleGraph.coe_neighborFinset, finsum_mem_coe_finset]
+  rw [Pi.add_apply, upOp_apply, downOp_apply, ← finsum_mem_union hdisj (h₁ t) (h₂ t),
+    ← SimpleGraph.neighborSet_hasse, ← SimpleGraph.coe_neighborFinset, finsum_mem_coe_finset]
   simp only [hasseWalkCount_def, Nat.card_eq_fintype_card]
   exact SimpleGraph.card_endpointWalk_succ _ s ℓ t
 
@@ -122,6 +131,11 @@ end Preorder
 namespace IsDifferential
 
 variable [PartialOrder P] [OrderBot P] {n r : ℕ} {t : P}
+
+/-- In a differential poset there are finitely many Hasse walks of length `ℓ` from `s` to `t`. -/
+theorem finite_endpointWalk_hasse (hP : IsDifferential P r) (ℓ : ℕ) (s t : P) :
+    Finite ((SimpleGraph.hasse P).EndpointWalk s ℓ t) :=
+  TauCeti.finite_endpointWalk_hasse hP.finite_lowerCovers hP.finite_upperCovers ℓ s t
 
 /-- The down operator lowers the length of the Hasse walks from `⊥`: in an `r`-differential poset,
 the sum over the upper covers `u` of `t` of the numbers of Hasse walks of length `ℓ + 1` from `⊥`
