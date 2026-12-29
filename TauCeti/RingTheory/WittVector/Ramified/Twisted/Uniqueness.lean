@@ -16,7 +16,7 @@ Over an algebra with uniformizer torsion, equality of ghosts need not imply equa
 vectors. Naturality allows one to compare proposed constructions over a polynomial algebra
 first, where the uniformizer is regular.
 
-* `TwistedRamifiedWittVector.algEquivOfGhostMap` shows that the coordinate identification
+* `Equiv.algEquivOfGhostMap` shows that the coordinate identification
   is an algebra equivalence if `π` is regular on the source coefficient algebra `P`,
   the source ghosts form an algebra map, and specialization is a surjective algebra map
   acting coordinatewise.
@@ -66,7 +66,7 @@ operations, even when `π` is a zero divisor in `A`.
 For a natural structure on sequences take `P = MvPolynomial A O` and evaluate each
 variable at its index. The resulting map on sequences is surjective by lifting each
 coordinate to the corresponding variable. No ghost condition on `B` is necessary. -/
-noncomputable def algEquivOfGhostMap : B ≃ₐ[O] TW A where
+noncomputable def _root_.Equiv.algEquivOfGhostMap : B ≃ₐ[O] TW A where
   toEquiv := e
   map_add' a b := by
     obtain ⟨x, rfl⟩ := hp a
@@ -96,13 +96,13 @@ noncomputable def algEquivOfGhostMap : B ≃ₐ[O] TW A where
     exact map_smul _ _ _
 
 @[simp]
-theorem algEquivOfGhostMap_apply (x : B) :
-    algEquivOfGhostMap e u g f p hπ hg hp hnat x = e x :=
+theorem _root_.Equiv.algEquivOfGhostMap_apply (x : B) :
+    e.algEquivOfGhostMap u g f p hπ hg hp hnat x = e x :=
   (rfl)
 
 @[simp]
-theorem algEquivOfGhostMap_symm_apply (x : TW A) :
-    (algEquivOfGhostMap e u g f p hπ hg hp hnat).symm x = e.symm x :=
+theorem _root_.Equiv.algEquivOfGhostMap_symm_apply (x : TW A) :
+    (e.algEquivOfGhostMap u g f p hπ hg hp hnat).symm x = e.symm x :=
   (rfl)
 
 end Algebra
@@ -132,7 +132,6 @@ end TwistedRamifiedWittVector
 
 namespace RamifiedWittVector
 
-variable (Q) in
 /-- A natural lift whose ghosts on the universal input are the iterates of `Q`
 is the twisted Teichmüller lift on every coefficient algebra, including torsion inputs. -/
 theorem eq_twistedTeichmuller_of_naturality (t : A → W A) (v : W (MvPolynomial Unit O))
