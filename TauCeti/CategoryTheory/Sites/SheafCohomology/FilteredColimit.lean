@@ -8,6 +8,11 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.FilteredColimit
 import TauCeti.Algebra.Homology.Ext.Biproduct
 import TauCeti.CategoryTheory.Sites.FilteredColimit
+import TauCeti.CategoryTheory.Sites.Limits
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module
+public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
+import Mathlib.CategoryTheory.Limits.Preserves.Ulift
+public import Mathlib.CategoryTheory.Presentable.Finite
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.FreeResolution
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalVanishing
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
@@ -338,6 +343,60 @@ theorem preservesColimitsOfShape_functorH (h : IsFiniteCechBasis J B Cov) {T : C
   preservesColimitsOfShape_of_natIso (Sheaf.cohomologyPresheafEvaluationIsoFunctorH J n hT)
 
 end Cohomology
+
+variable [HasSheafify J AddCommGrpCat.{v}] [HasExt.{v} (Sheaf J AddCommGrpCat.{v})]
+  [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
+
+/-- On a finite Čech basis, sections of abelian sheaves preserve filtered colimits. -/
+theorem preservesColimitsOfShape_sheafSections (h : IsFiniteCechBasis J B Cov) {U : C}
+    (hU : B U) (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
+    PreservesColimitsOfShape I ((sheafSections J AddCommGrpCat.{v}).obj (op U)) := by
+  have := h.preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation hU 0 I
+  refine preservesColimitsOfShape_of_natIso (F := Sheaf.cohomologyPresheafFunctor.{v}
+    J 0 ⋙ (evaluation _ _).obj (op U)) (NatIso.ofComponents
+    (fun F ↦ (TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv F U).toAddCommGrpIso)
+    fun {F G} f ↦ ?_)
+  ext x
+  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_right f U x
+
+variable (Λ : Type v) [Ring Λ] [HasWeakSheafify J (ModuleCat.{v} Λ)]
+  [J.HasSheafCompose (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})]
+  [J.PreservesSheafification (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})]
+
+/-- On a finite Čech basis, sections of sheaves of modules preserve filtered colimits. -/
+theorem preservesColimitsOfShape_sheafSections_moduleCat (h : IsFiniteCechBasis J B Cov)
+    {U : C} (hU : B U) (I : Type w) [Category.{w'} I] [EssentiallySmall.{v} I] [IsFiltered I] :
+    PreservesColimitsOfShape I ((sheafSections J (ModuleCat.{v} Λ)).obj (op U)) := by
+  let K := SmallModel.{v} I
+  have : IsFiltered K := .of_equivalence (equivSmallModel I)
+  have := h.preservesColimitsOfShape_sheafSections hU K
+  have := Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
+    (J := J) (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v}) K
+  -- the abelian group of sections of the underlying abelian sheaf is that of the module of sections
+  have : PreservesColimitsOfShape K
+      ((sheafSections J (ModuleCat.{v} Λ)).obj (op U) ⋙
+        forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v}) :=
+    inferInstanceAs (PreservesColimitsOfShape K
+      (sheafCompose J (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v}) ⋙
+        (sheafSections J AddCommGrpCat.{v}).obj (op U)))
+  have : PreservesColimitsOfShape K
+      ((sheafSections J (ModuleCat.{v} Λ)).obj (op U)) :=
+    preservesColimitsOfShape_of_reflects_of_preserves _
+      (forget₂ (ModuleCat.{v} Λ) AddCommGrpCat.{v})
+  exact preservesColimitsOfShape_of_equiv (equivSmallModel I).symm _
+
+/-- The free module sheaf on an object of a finite Čech basis is finitely presentable. -/
+theorem isFinitelyPresentable_freeModuleYonedaSheafFunctor_obj (h : IsFiniteCechBasis J B Cov)
+    {U : C} (hU : B U) :
+    IsFinitelyPresentable.{v} ((freeModuleYonedaSheafFunctor J Λ).obj U) := by
+  rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
+  refine ⟨fun I _ _ ↦ ?_⟩
+  have := h.preservesColimitsOfShape_sheafSections_moduleCat Λ hU I
+  -- Morphisms of sheaves live in the maximum of the object and morphism universes.
+  let e : (((sheafSections J (ModuleCat.{v} Λ)).obj (op U) ⋙ forget (ModuleCat.{v} Λ)) ⋙
+      uliftFunctor.{u}).CorepresentableBy ((freeModuleYonedaSheafFunctor J Λ).obj U) :=
+    Functor.corepresentableByUliftFunctorEquiv.symm (freeModuleYonedaSheafCorepresentableBy J Λ U)
+  exact preservesColimitsOfShape_of_natIso e.toIso.symm
 
 end IsFiniteCechBasis
 

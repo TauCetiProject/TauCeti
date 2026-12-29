@@ -234,9 +234,7 @@ theorem isConstructible_of_finite {F : X.Sheaf (ModuleCat.{u} Λ)} {ι : Type*} 
     {Z : ι → Set X} (hZ : ∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i))
     (hd : Pairwise (Disjoint on Z)) (hU : ⋃ i, Z i = Set.univ)
     (hF : ∀ i, F.IsFiniteConstantOn (Z i)) : F.IsConstructible :=
-  let ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
-  isConstructible_iff.2 ⟨n, Z ∘ e.symm, fun _ ↦ hZ _, hd.comp_of_injective e.symm.injective,
-    (e.symm.surjective.iUnion_comp Z).trans hU, fun _ ↦ hF _⟩
+  TauCeti.HasConstructibleStratification.of_finite hZ hd hU hF
 
 /-- Constructibility is invariant under isomorphism of sheaves. -/
 theorem IsConstructible.of_iso {F G : X.Sheaf (ModuleCat.{u} Λ)} (e : F ≅ G)

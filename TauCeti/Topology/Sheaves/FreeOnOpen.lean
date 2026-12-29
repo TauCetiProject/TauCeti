@@ -94,13 +94,9 @@ lemma freeModuleYonedaSheafSectionsEquivOfRing_homEquiv_pullbackFreeOnOpenIso_ho
 
 variable (X) in
 /-- The free sheaf on the empty set is zero. -/
-lemma isZero_freeOnOpen_bot : IsZero (freeOnOpen Λ (⊥ : Opens X)) := by
-  rw [IsZero.iff_id_eq_zero]
-  let P : X.Sheaf (ModuleCat.{u} Λ) := freeOnOpen Λ (⊥ : Opens X)
-  have hP : Subsingleton (P.obj.obj (op ⊥)) :=
-    ModuleCat.subsingleton_of_isZero (TopCat.Sheaf.isTerminalOfEmpty P).isZero
-  exact (freeModuleYonedaSheafSectionsEquivOfRing (Opens.grothendieckTopology X) Λ ⊥ P).injective
-    (hP.elim _ _)
+lemma isZero_freeOnOpen_bot : IsZero (freeOnOpen Λ (⊥ : Opens X)) :=
+  TauCeti.CategoryTheory.isZero_freeModuleYonedaSheafFunctor_obj_of_bot_mem
+    (Opens.grothendieckTopology X) Λ (U := ⊥) (fun _ hx ↦ False.elim hx)
 
 /-- The free sheaves on the members of a basis of open sets form a strong generator of the category
 of sheaves of modules. -/
@@ -132,12 +128,10 @@ quasi-separated open set is finitely presentable. -/
 theorem isFinitelyPresentable_freeOnOpen {U : Opens X} (hU : IsCompact (U : Set X))
     (hU' : IsQuasiSeparated (U : Set X)) :
     IsFinitelyPresentable.{u} (freeOnOpen Λ U) := by
-  rw [isFinitelyPresentable_iff_preservesFilteredColimitsOfSize]
-  refine ⟨fun I _ _ ↦ ?_⟩
-  have := TauCeti.Topology.preservesColimitsOfShape_sheafSections_moduleCat Λ hU hU' I
-  exact preservesColimitsOfShape_of_natIso
-    (TauCeti.CategoryTheory.freeModuleYonedaSheafCorepresentableBy
-      (Opens.grothendieckTopology X) Λ U).toIso.symm
+  have := GrothendieckTopology.instPreservesSheafification (Opens.grothendieckTopology X)
+    (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
+  have h := TauCeti.Topology.isFiniteCechBasis_finiteCompactCoverings (X := X)
+  exact h.isFinitelyPresentable_freeModuleYonedaSheafFunctor_obj Λ ⟨hU, hU'⟩
 
 /-- On a space with a basis of quasi-compact open sets, the free sheaves on the quasi-compact open
 sets form a strong generator of the category of sheaves of modules. -/

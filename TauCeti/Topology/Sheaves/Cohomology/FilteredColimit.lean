@@ -122,14 +122,9 @@ theorem preservesColimitsOfShape_sheafSections [PrespectralSpace X] {U : Opens X
     (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X)) (I : Type w)
     [Category.{w'} I] [EssentiallySmall.{u} I] [IsFiltered I] :
     PreservesColimitsOfShape I
-      ((sheafSections (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj (op U)) := by
-  have := preservesColimitsOfShape_cohomologyPresheafFunctor_comp_evaluation hU hU' 0 I
-  refine preservesColimitsOfShape_of_natIso (F := Sheaf.cohomologyPresheafFunctor.{u}
-    (Opens.grothendieckTopology X) 0 ⋙ (evaluation _ _).obj (op U)) (NatIso.ofComponents
-    (fun F ↦ (TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv F U).toAddCommGrpIso)
-    fun {F G} f ↦ ?_)
-  ext x
-  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_right f U x
+      ((sheafSections (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj (op U)) :=
+  (isFiniteCechBasis_finiteCompactCoverings (X := X)).preservesColimitsOfShape_sheafSections
+    ⟨hU, hU'⟩ I
 
 /-- On a space with a basis of quasi-compact open sets, the sections of sheaves of modules over a
 quasi-compact and quasi-separated open set commute with filtered colimits. -/
@@ -138,25 +133,10 @@ theorem preservesColimitsOfShape_sheafSections_moduleCat (Λ : Type u) [Ring Λ]
     [Category.{w'} I] [EssentiallySmall.{u} I] [IsFiltered I] :
     PreservesColimitsOfShape I
       ((sheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj (op U)) := by
-  let K := SmallModel.{u} I
-  have : IsFiltered K := .of_equivalence (equivSmallModel I)
-  have := preservesColimitsOfShape_sheafSections hU hU' K
   have := GrothendieckTopology.instPreservesSheafification (Opens.grothendieckTopology X)
     (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
-  have := Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
-    (J := Opens.grothendieckTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) K
-  -- the abelian group of sections of the underlying abelian sheaf is that of the module of sections
-  have : PreservesColimitsOfShape K
-      ((sheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj (op U) ⋙
-        forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) :=
-    inferInstanceAs (PreservesColimitsOfShape K
-      (sheafCompose (Opens.grothendieckTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) ⋙
-        (sheafSections (Opens.grothendieckTopology X) AddCommGrpCat.{u}).obj (op U)))
-  have : PreservesColimitsOfShape K
-      ((sheafSections (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj (op U)) :=
-    preservesColimitsOfShape_of_reflects_of_preserves _
-      (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
-  exact preservesColimitsOfShape_of_equiv (equivSmallModel I).symm _
+  have h := isFiniteCechBasis_finiteCompactCoverings (X := X)
+  exact h.preservesColimitsOfShape_sheafSections_moduleCat Λ ⟨hU, hU'⟩ I
 
 /-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, sheaf
 cohomology commutes with filtered colimits of abelian sheaves. -/

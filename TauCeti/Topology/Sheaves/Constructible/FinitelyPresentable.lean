@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.Ind
 public import TauCeti.Topology.Sheaves.Constructible.Colimits
 public import TauCeti.Topology.Sheaves.FreeOnOpen
+import TauCeti.Data.Set.Lattice
 
 /-!
 # Every sheaf of modules is a filtered colimit of constructible sheaves
@@ -69,8 +70,7 @@ theorem isConstructible_freeOnOpen {U : Opens X} (hU : Topology.IsConstructible 
     Fin.forall_fin_two.2 ⟨h₁, h₂⟩⟩
   · simp [_root_.Pairwise, Fin.forall_fin_two, Function.onFun, disjoint_compl_left,
       disjoint_compl_right]
-  · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 <| (em (x ∈ U)).elim
-      (fun h ↦ ⟨0, h⟩) fun h ↦ ⟨1, h⟩
+  · rw [Set.iUnion_vecCons_pair, Set.union_compl_self]
 
 variable [QuasiSeparatedSpace X] [PrespectralSpace X] [CompactSpace X]
 

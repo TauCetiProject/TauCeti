@@ -127,6 +127,14 @@ private noncomputable def pullbackConstantArrowIso (ι : Y ⟶ T) {M N : ModuleC
   Arrow.isoOfNatIso ((Opens.map ι).constantSheafCompSheafPullbackIso (ModuleCat.{u} Λ)
     (Opens.grothendieckTopology T) (Opens.grothendieckTopology Y)) (Arrow.mk φ)
 
+/-- A constant morphism between finite modules is finite constant on every subset. -/
+@[simp]
+lemma isFiniteConstantMapOn_constantSheaf_map {M N : ModuleCat.{u} Λ}
+    [Module.Finite Λ M] [Module.Finite Λ N] (φ : M ⟶ N) (A : Set X) :
+    IsFiniteConstantMapOn
+      ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).map φ) A :=
+  ⟨M, N, φ, inferInstance, inferInstance, ⟨pullbackConstantArrowIso (subsetInclusion A) φ⟩⟩
+
 /-- A morphism finite constant on `A` is finite constant on every subset of `A`. -/
 theorem IsFiniteConstantMapOn.mono {F G : X.Sheaf (ModuleCat.{u} Λ)} {f : F ⟶ G} {A A' : Set X}
     (h : IsFiniteConstantMapOn f A) (hA : A' ⊆ A) : IsFiniteConstantMapOn f A' := by
@@ -195,7 +203,7 @@ theorem IsConstructible.biprod {F G : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsCons
 
 /-- A morphism of sheaves which are finite constant on `Z` is finite constant near each point of
 `Z`. -/
-private lemma exists_isFiniteConstantMapOn {F G : X.Sheaf (ModuleCat.{u} Λ)} (f : F ⟶ G)
+lemma exists_isFiniteConstantMapOn {F G : X.Sheaf (ModuleCat.{u} Λ)} (f : F ⟶ G)
     {Z : Set X} (hF : F.IsFiniteConstantOn Z) (hG : G.IsFiniteConstantOn Z) {z : X} (hz : z ∈ Z) :
     ∃ V : Set X, IsOpen V ∧ z ∈ V ∧ ∀ A ⊆ Z, A ⊆ V → IsFiniteConstantMapOn f A := by
   obtain ⟨M, hM, ⟨eM⟩⟩ := isFiniteConstantOn_iff.1 hF

@@ -231,21 +231,16 @@ theorem exists_constantSheaf_map_app_eq {Λ : Type u} [Ring Λ] {X : TopCat.{u}}
       (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).obj N) (x : X) :
     ∃ (φ : M ⟶ N) (W : Opens X), x ∈ W ∧ ∀ V ≤ W, f.hom.app (op V) =
       ((constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).map φ).hom.app (op V) := by
-  let J := Opens.grothendieckTopology X
-  -- the values of a constant sheaf are by definition those of the sheafified constant presheaf
-  let p (K : ModuleCat.{u} Λ) : (Functor.const (Opens X)ᵒᵖ).obj K ⟶
-      ((constantSheaf J (ModuleCat.{u} Λ)).obj K).obj :=
-    CategoryTheory.toSheafify J ((Functor.const (Opens X)ᵒᵖ).obj K)
-  have (K : ModuleCat.{u} Λ) : CategoryTheory.Presheaf.IsLocallySurjective J (p K) :=
-    inferInstanceAs (CategoryTheory.Presheaf.IsLocallySurjective J (CategoryTheory.toSheafify J _))
-  have (K : ModuleCat.{u} Λ) : CategoryTheory.Presheaf.IsLocallyInjective J (p K) :=
-    inferInstanceAs (CategoryTheory.Presheaf.IsLocallyInjective J (CategoryTheory.toSheafify J _))
-  obtain ⟨R, hR, h⟩ := CategoryTheory.Presheaf.exists_mem_comp_app_eq (J := J) (p M) (p N) f.hom ⊤
+  obtain ⟨R, hR, h⟩ := CategoryTheory.Sheaf.exists_mem_overPullback_map_eq_of_iso
+    f (Y := ⊤) (M := M) (N := N) (Iso.refl _) (Iso.refl _)
   obtain ⟨W, i, hi, hxW⟩ := hR x (Opens.mem_top x)
   obtain ⟨φ, hφ⟩ := h i hi
-  refine ⟨φ, W, hxW, fun V hV ↦ CategoryTheory.Sheaf.hom_app_eq_of_comp_app_eq (p M)
-    (hφ.trans ?_) (homOfLE hV)⟩
-  exact NatTrans.congr_app
-    (CategoryTheory.toSheafify_naturality J ((Functor.const (Opens X)ᵒᵖ).map φ)) (op W)
+  refine ⟨φ, W, hxW, fun V hV ↦ ?_⟩
+  have he := NatTrans.congr_app (congrArg InducedCategory.Hom.hom hφ)
+    (op (Over.mk (homOfLE hV)))
+  simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    CategoryTheory.Sheaf.overIsoRestrict_hom_hom_app, Iso.refl_hom,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app] at he
+  exact he
 
 end TopCat.Sheaf

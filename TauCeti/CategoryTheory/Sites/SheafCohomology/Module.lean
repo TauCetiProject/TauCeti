@@ -160,6 +160,15 @@ def freeModuleYonedaSheafCorepresentableBy (U : C) :
   homEquiv := freeModuleYonedaSheafSectionsEquivOfRing J R U _
   homEquiv_comp g f := freeModuleYonedaSheafSectionsEquivOfRing_naturality_right J R f g
 
+/-- The free module sheaf on an object covered by the empty sieve is zero. -/
+lemma isZero_freeModuleYonedaSheafFunctor_obj_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
+    IsZero ((freeModuleYonedaSheafFunctor J R).obj U) := by
+  rw [IsZero.iff_id_eq_zero]
+  let P := (freeModuleYonedaSheafFunctor J R).obj U
+  have hP : Subsingleton (P.obj.obj (op U)) :=
+    ModuleCat.subsingleton_of_isZero (P.isTerminalOfBotCover U hU).isZero
+  exact (freeModuleYonedaSheafSectionsEquivOfRing J R U P).injective (hP.elim _ _)
+
 /-- The corepresentation uses the section equivalence of the free module sheaf. -/
 -- No simp attribute: the simplifier normalizes the type of sections first.
 lemma freeModuleYonedaSheafCorepresentableBy_homEquiv {U : C} {F : Sheaf J (ModuleCat.{v} R)}
