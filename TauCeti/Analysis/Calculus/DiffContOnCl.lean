@@ -16,7 +16,9 @@ Let `F` be a normed space over a nontrivially normed field `𝕜`. If `f : F →
 `ball 0 S` and continuous on its closure, then `z ↦ f (a • z)` is differentiable on `ball 0 R` and
 continuous on its closure when `0 < S` and `‖a‖ * R ≤ S` (`DiffContOnCl.comp_smul_ball`). For
 `‖a‖ ≤ 1` the same ball can be used on both sides (`DiffContOnCl.comp_const_smul`). For `F = 𝕜`
-the action is multiplication, `a • z = a * z`.
+the action is multiplication, `a • z = a * z`. Precomposing a map `f : 𝕜 → E` with the affine map
+`z ↦ c + a * z` carries this property from `ball c (‖a‖ * R)` to `ball 0 R`
+(`DiffContOnCl.comp_const_add_mul`).
 
 A map `Φ : E → Π i, F' i` is differentiable on `s` and continuous on `closure s` exactly when each
 coordinate is (`TauCeti.diffContOnCl_pi`). The assembly lemma
@@ -84,3 +86,17 @@ theorem DiffContOnCl.comp_const_smul {𝕜 E F : Type*} [NontriviallyNormedField
   · exact hf.comp_smul_ball hR (mul_le_of_le_one_left hR.le ha)
   · rw [Metric.ball_eq_empty.mpr (le_of_not_gt hR)]
     exact ⟨differentiableOn_empty, by simp⟩
+
+/-- If `f` is differentiable on the ball `ball c (‖a‖ * R)` and continuous on its closure, then
+`z ↦ f (c + a * z)` is differentiable on `ball 0 R` and continuous on its closure. For `a = 0` this
+is a constant function. -/
+theorem DiffContOnCl.comp_const_add_mul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} {c a : 𝕜} {R : ℝ}
+    (hf : DiffContOnCl 𝕜 f (Metric.ball c (‖a‖ * R))) :
+    DiffContOnCl 𝕜 (fun z ↦ f (c + a * z)) (Metric.ball 0 R) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simpa using diffContOnCl_const
+  refine hf.comp (g := fun z ↦ c + a * z) (by fun_prop : Differentiable 𝕜 _).diffContOnCl
+    fun z hz ↦ ?_
+  rw [mem_ball_iff_norm, add_sub_cancel_left, norm_mul]
+  exact mul_lt_mul_of_pos_left (mem_ball_zero_iff.1 hz) (norm_pos_iff.2 ha)
