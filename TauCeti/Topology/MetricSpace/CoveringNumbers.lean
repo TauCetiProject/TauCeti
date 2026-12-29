@@ -476,22 +476,23 @@ theorem coveringNumber_le_gridCubeCount [Fintype ι] {ε : ℝ≥0} (hε : 0 < �
     coveringNumber ε A ≤ gridCubeCount ε A :=
   (coveringNumber_le_diamCoverNumber ε A).trans (diamCoverNumber_le_gridCubeCount hε A)
 
-/-- A closed sup-norm ball of radius `ε > 0` in `ι → ℝ` meets at most `3 ^ card ι` grid cubes of
-side length `ε`. -/
-private theorem encard_gridIndex_image_closedBall_le [Fintype ι] {ε : ℝ≥0} (hε : 0 < ε)
-    (c : ι → ℝ) :
+/-- A closed sup-norm ball of radius `ε` in `ι → ℝ` meets at most `3 ^ card ι` grid cubes of
+side length `ε` (at `ε = 0`, every point maps to `0`). -/
+private theorem encard_gridIndex_image_closedBall_le [Fintype ι] (ε : ℝ≥0) (c : ι → ℝ) :
     ((fun x : ι → ℝ ↦ fun i ↦ ⌊x i / (ε : ℝ)⌋) '' closedBall c ε).encard ≤
       3 ^ Fintype.card ι := by
-  have hε' : (0 : ℝ) < ε := NNReal.coe_pos.2 hε
   let I : ι → Set ℤ := fun i ↦ Set.Icc (⌊c i / (ε : ℝ)⌋ - 1) (⌊c i / (ε : ℝ)⌋ + 1)
   have hsub : (fun x : ι → ℝ ↦ fun i ↦ ⌊x i / (ε : ℝ)⌋) '' closedBall c ε ⊆ Set.univ.pi I := by
     rintro _ ⟨x, hx, rfl⟩ i _
-    have hi : |x i - c i| ≤ ε := by
-      simpa [Real.dist_eq] using (dist_le_pi_dist x c i).trans (mem_closedBall.1 hx)
-    have h := abs_le.1 (Int.abs_floor_sub_floor_le_one (a := c i / (ε : ℝ)) (b := x i / (ε : ℝ))
-      (by rw [← sub_div, abs_div, abs_of_pos hε']; exact (div_le_one hε').2 hi))
-    dsimp only
-    exact ⟨by omega, by omega⟩
+    rcases eq_zero_or_pos ε with rfl | hε
+    · simp [I]
+    · have hε' : (0 : ℝ) < ε := NNReal.coe_pos.2 hε
+      have hi : |x i - c i| ≤ ε := by
+        simpa [Real.dist_eq] using (dist_le_pi_dist x c i).trans (mem_closedBall.1 hx)
+      have h := abs_le.1 (Int.abs_floor_sub_floor_le_one (a := c i / (ε : ℝ)) (b := x i / (ε : ℝ))
+        (by rw [← sub_div, abs_div, abs_of_pos hε']; exact (div_le_one hε').2 hi))
+      dsimp only
+      exact ⟨by omega, by omega⟩
   refine (encard_le_encard hsub).trans_eq ?_
   rw [Set.encard_pi_eq_prod_encard]
   have hcard (i : ι) : (I i).encard = 3 := by
@@ -529,7 +530,7 @@ theorem gridCubeCount_le_three_pow_mul_externalCoveringNumber [Fintype ι] (ε :
     calc gridCubeCount ε A ≤ (⋃ c ∈ N, g '' closedBall c ε).encard := encard_le_encard hsub
       _ ≤ (k * 3 ^ Fintype.card ι : ℕ) :=
           Finset.set_encard_biUnion_le_mul hNcard fun c _ ↦ by
-            simpa using encard_gridIndex_image_closedBall_le hε c
+            simpa using encard_gridIndex_image_closedBall_le ε c
       _ = 3 ^ Fintype.card ι * externalCoveringNumber ε A := by
           rw [← hk, Nat.cast_mul, mul_comm]
           norm_cast
