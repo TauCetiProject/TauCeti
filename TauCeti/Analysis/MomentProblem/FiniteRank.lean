@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.HankelRank
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.MvPolynomial.Lift
 import TauCeti.Analysis.MomentProblem.SupportFromMoments
-import TauCeti.RingTheory.Artinian.FormallyReal
+import TauCeti.RingTheory.TraceFunctional.FiniteRank
 import TauCeti.RingTheory.TraceFunctional.SquareNonneg
 
 /-!
@@ -32,8 +32,13 @@ polynomials `p` with `L (p ^ 2) = 0`.
 
 ## References
 
+The statement follows Schmüdgen. The proof, through the real ideal of the polynomials `p` with
+`L (p ^ 2) = 0`, follows Laurent.
+
 * K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, 2017,
   Theorem 17.29 (p. 433).
+* M. Laurent, *Revisiting two theorems of Curto and Fialkow on moment matrices*, Proc. Amer. Math.
+  Soc. 133 (2005), 2965–2976, Theorem 1.2, Section 2.2 and Note added in proof (p. 2974).
 -/
 
 public section

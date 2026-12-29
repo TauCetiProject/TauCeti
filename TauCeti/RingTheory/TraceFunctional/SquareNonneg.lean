@@ -29,6 +29,10 @@ The analogue for positive functionals on complex star algebras is in
 
 ## References
 
+* M. Laurent, *Revisiting two theorems of Curto and Fialkow on moment matrices*, Proc. Amer. Math.
+  Soc. 133 (2005), 2965–2976, Corollary 2.2 and Note added in proof (p. 2974), where the trace
+  radical of a functional on polynomials is the kernel of its moment matrix. That it is real is
+  credited there to C. Scheiderer.
 * K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, 2017,
   Theorem 17.29 (p. 433), where the trace radical is written `N_L`.
 -/
