@@ -10,37 +10,41 @@ public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
-import Mathlib.Tactic.NthRewrite
+import TauCeti.Algebra.Group.Subgroup.EqOn
+import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
 /-!
 # A subgroup of index two inverted by one outside element
 
 Let `N` be a subgroup of index two in a group `G`, and suppose a single element `s` outside `N`
 conjugates `N` by inversion, `s * x * s⁻¹ = x⁻¹`. Conjugation by `s` then reverses products while
-being an automorphism, so `N` is abelian, and every other element outside `N` is `s * n` with
-`n ∈ N`, whose conjugation action is the same as that of `s`: the inversion hypothesis on one
-outside element is already the inversion hypothesis on all of them.
+being an automorphism, so `N` is abelian (`Subgroup.isMulCommutative_of_conj_eq_inv`, for a subgroup
+of any index), and every other element outside `N` is `s * n` with `n ∈ N`, whose conjugation action
+is the same as that of `s`: the inversion hypothesis on one outside element is already the inversion
+hypothesis on all of them.
 
 This is the shape of a dihedral group over its rotations and of a dicyclic group over its cyclic
-subgroup, and three further elementary consequences of it are recorded here: all the elements
-outside `N` have one and the same square, that common square squares to one, and -- for a finite
-`G` -- the elements outside `N` are exactly as many as those inside.
+subgroup, and two further elementary consequences of it are recorded here: all the elements
+outside `N` have one and the same square, and -- for a finite `G` -- the elements outside `N` are
+exactly as many as those inside. That the common square squares to one is
+`Subgroup.sq_sq_eq_one_of_conj_eq_inv`, in `TauCeti/GroupTheory/Subgroup/InvertingInvolution.lean`
+with the other consequences of the inversion that need no condition on the index.
 
 The file also records the coset structure of an arbitrary subgroup of index two, which needs no
 inverting element: `G ⧸ N` consists of the trivial coset and the coset of any `s ∉ N`, so a finite
 sum over `G ⧸ N` has exactly those two terms. Conversely, a subgroup `H` such that the product of
 any two elements outside `H` lies in `H` has index dividing two.
 
+Finally, a group `S` with no subgroup of index two cannot detect a subgroup of index at most two:
+if the image of `g : S →* H` lies in the image of `f : G →* H`, it already lies in the image of
+any subgroup `N ≤ G` of index `1` or `2`, as the preimage of `f(N)` in `S` has index at most two.
+
 ## Main statements
 
-* `TauCeti.isMulCommutative_of_conj_eq_inv`: **a subgroup inverted by conjugation is abelian.**
-* `TauCeti.sq_eq_one_of_mem_of_conj_eq_inv`: if the inverting element lies in the subgroup, the
-  subgroup has exponent two, and `TauCeti.monoidHom_sq_eq_one_of_mem_of_conj_eq_inv`: every
-  homomorphism from it to a commutative monoid squares to one.
 * `TauCeti.conj_eq_inv_of_notMem_of_index_two`: **one inverting element outside a subgroup of index
   two makes every element outside it invert.**
 * `TauCeti.sq_eq_sq_of_notMem_of_index_two`: the elements outside such a subgroup all have the same
-  square, and `TauCeti.sq_sq_eq_one_of_conj_eq_inv`: that square squares to one.
+  square.
 * `TauCeti.card_filter_notMem_eq_card_of_index_two`: the complement of a subgroup of index two in a
   finite group has as many elements as the subgroup.
 * `TauCeti.eq_mk_one_or_eq_mk_of_index_two`: **a subgroup of index two has exactly two cosets**,
@@ -57,6 +61,12 @@ any two elements outside `H` lies in `H` has index dividing two.
   two elements of `K` lies in the subgroup exactly when both factors do or neither does.
 * `Subgroup.indexTwoCharacter`: the character `G →* Multiplicative (ZMod 2)` with kernel a given
   subgroup of index two (`Subgroup.ker_indexTwoCharacter`).
+* `TauCeti.range_le_map_of_index_dvd_two`: if `S` has no subgroup of index two and the image of
+  `g : S →* H` lies in the image of `f : G →* H`, then it lies in the image of every subgroup of
+  index `1` or `2`; consequently (`TauCeti.range_le_range_iff_of_eqOn_of_index_dvd_two`) changing
+  `f` off such a subgroup does not change whether its image contains that of `g`. This is why
+  twisting a representation by a quadratic character does not change whether its image contains
+  the special linear group.
 -/
 
 public section
@@ -64,44 +74,6 @@ public section
 namespace TauCeti
 
 variable {G : Type*} [Group G] {N : Subgroup G}
-
-/-- **A subgroup conjugated by inversion is abelian.**  If `s * x * s⁻¹ = x⁻¹` for every `x ∈ N`,
-then `N` is commutative.  Neither `s ∉ N` nor any hypothesis on the index of `N` is needed. -/
-theorem isMulCommutative_of_conj_eq_inv {s : G} (hinv : ∀ x ∈ N, s * x * s⁻¹ = x⁻¹) :
-    IsMulCommutative N :=
-  IsMulCommutative.of_comm fun y z => Subtype.ext <| by
-    have h : (z : G)⁻¹ * (y : G)⁻¹ = (y : G)⁻¹ * (z : G)⁻¹ :=
-      calc (z : G)⁻¹ * (y : G)⁻¹ = ((y : G) * z)⁻¹ := (mul_inv_rev _ _).symm
-        _ = s * ((y : G) * z) * s⁻¹ := (hinv _ (N.mul_mem y.property z.property)).symm
-        _ = s * y * s⁻¹ * (s * z * s⁻¹) := by group
-        _ = (y : G)⁻¹ * (z : G)⁻¹ := by rw [hinv y y.property, hinv z z.property]
-    simpa using congrArg Inv.inv h
-
-/-- **A subgroup inverted by conjugation by one of its own elements has exponent two.**  If an
-element `s ∈ N` satisfies `s * x * s⁻¹ = x⁻¹` for every `x ∈ N`, then `x ^ 2 = 1` for every
-`x ∈ N`. -/
-theorem sq_eq_one_of_mem_of_conj_eq_inv {s : G} (hs : s ∈ N)
-    (hinv : ∀ x ∈ N, s * x * s⁻¹ = x⁻¹) {x : G} (hx : x ∈ N) : x ^ 2 = 1 := by
-  -- `N` is abelian, so conjugation by `s ∈ N` fixes `x`, which is therefore its own inverse.
-  have hcomm : s * x = x * s := by
-    simpa using congrArg Subtype.val
-      (isMulCommutative_iff.mp (isMulCommutative_of_conj_eq_inv hinv) ⟨s, hs⟩ ⟨x, hx⟩)
-  have h := hinv x hx
-  rw [hcomm, mul_inv_cancel_right] at h
-  rw [pow_two]
-  nth_rewrite 2 [h]
-  exact mul_inv_cancel x
-
-/-- **A homomorphism to a commutative monoid squares to one on a subgroup inverted by one of its
-own elements**, that subgroup having exponent two (`TauCeti.sq_eq_one_of_mem_of_conj_eq_inv`).
-Read contrapositively, a single `ψ` with `ψ ^ 2 ≠ 1` places every element inverting `N` outside
-`N`. -/
-theorem monoidHom_sq_eq_one_of_mem_of_conj_eq_inv {M : Type*} [CommMonoid M] {s : G}
-    (hs : s ∈ N) (hinv : ∀ x ∈ N, s * x * s⁻¹ = x⁻¹) (ψ : N →* M) : ψ ^ 2 = 1 := by
-  ext x
-  have hx : x ^ 2 = 1 := Subtype.ext
-      (by simpa using sq_eq_one_of_mem_of_conj_eq_inv hs hinv x.property)
-  rw [pow_apply, ← map_pow, hx, map_one, one_apply]
 
 /-- **One inverting element outside a subgroup of index two makes every element outside it
 invert.**  If some `s ∉ N` satisfies `s * x * s⁻¹ = x⁻¹` for every `x ∈ N`, then so does every
@@ -111,7 +83,7 @@ theorem conj_eq_inv_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : 
     t * x * t⁻¹ = x⁻¹ := by
   have hcomm : ∀ y ∈ N, ∀ z ∈ N, y * z = z * y := fun y hy z hz => by
     simpa using congrArg Subtype.val
-      (isMulCommutative_iff.mp (isMulCommutative_of_conj_eq_inv hinv) ⟨y, hy⟩ ⟨z, hz⟩)
+      (isMulCommutative_iff.mp (Subgroup.isMulCommutative_of_conj_eq_inv hinv) ⟨y, hy⟩ ⟨z, hz⟩)
   have hsinv : s⁻¹ ∉ N := fun h => hs (by simpa using N.inv_mem h)
   obtain ⟨n, hn, rfl⟩ : ∃ n, n ∈ N ∧ t = s * n :=
     ⟨s⁻¹ * t, by rw [Subgroup.mul_mem_iff_of_index_two hindex]; exact iff_of_false hsinv ht,
@@ -129,25 +101,7 @@ theorem sq_eq_sq_of_notMem_of_index_two (hindex : N.index = 2) {s : G} (hs : s �
   obtain ⟨n, hn, rfl⟩ : ∃ n, n ∈ N ∧ g = s * n :=
     ⟨s⁻¹ * g, by rw [Subgroup.mul_mem_iff_of_index_two hindex]; exact iff_of_false hsinv hg,
       by group⟩
-  have hconj : s⁻¹ * n * s = n⁻¹ := by
-    simpa using conj_eq_inv_of_notMem_of_index_two hindex hs hinv hsinv hn
-  have hns : n * s = s * n⁻¹ := by rw [← hconj]; group
-  rw [pow_two, pow_two]
-  calc s * n * (s * n) = s * (n * s) * n := by group
-    _ = s * (s * n⁻¹) * n := by rw [hns]
-    _ = s * s := by group
-
-/-- **The common square of the elements outside an inverted subgroup squares to one:**
-`(s ^ 2) ^ 2 = 1`. Only membership of `s ^ 2` in `N` is needed, which
-`Subgroup.sq_mem_of_index_two` supplies when `N` has index two. -/
-theorem sq_sq_eq_one_of_conj_eq_inv {s : G} (hsq : s ^ 2 ∈ N)
-    (hinv : ∀ x ∈ N, s * x * s⁻¹ = x⁻¹) : (s ^ 2) ^ 2 = 1 := by
-  have hfix : s ^ 2 = (s ^ 2)⁻¹ := by
-    rw [← hinv (s ^ 2) hsq]
-    group
-  rw [pow_two]
-  nth_rewrite 2 [hfix]
-  exact mul_inv_cancel _
+  exact mul_sq_eq_sq_of_conj_eq_inv (hinv n hn)
 
 /-- **The complement of a subgroup of index two has as many elements as the subgroup:** in a
 finite group, both halves of `G` have `Nat.card N` elements. -/
@@ -293,3 +247,47 @@ theorem conj_mem_of_relIndex_eq_two {H K : Subgroup G} (hHK : H ≤ K)
   (Subgroup.normal_of_index_eq_two hidx).conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 
 end Subgroup
+
+namespace TauCeti
+
+/-! ### Images of groups without subgroups of index two -/
+
+variable {G H S : Type*} [Group G] [Group H] [Group S]
+
+/-- **A group without subgroups of index two maps into the image of a subgroup of index at most
+two.** Let `N` be a subgroup of `G` of index `1` or `2`, and `f : G →* H`. If the image of
+`g : S →* H` lies in the image of `f` and `S` has no subgroup of index two, then the image of `g`
+lies in `f(N)`. Indeed the preimage of `f(N)` under `g` has index at most `[f(G) : f(N)]`, which
+divides `[G : N]`. -/
+theorem range_le_map_of_index_dvd_two {f : G →* H} {g : S →* H} {N : Subgroup G}
+    (hS : ∀ T : Subgroup S, T.index ≠ 2) (hN : N.index ∣ 2) (hgf : g.range ≤ f.range) :
+    g.range ≤ N.map f := by
+  -- `f(N)` has index dividing `2` in `f(G)`
+  have hf : (N.map f).relIndex f.range ∣ 2 := by
+    rw [f.range_eq_map, Subgroup.relIndex_map_map, top_sup_eq, Subgroup.relIndex_top_right]
+    exact (Subgroup.index_dvd_of_le le_sup_left).trans hN
+  have hf0 : (N.map f).relIndex f.range ≠ 0 := fun h ↦ by simp [h] at hf
+  -- so the preimage `T` of `f(N)` under `g` has index `1` or `2` in `S`, hence index `1`
+  have hT := Subgroup.index_comap (N.map f) g
+  have hT0 : ((N.map f).comap g).index ≠ 0 :=
+    hT ▸ fun h ↦ hf0 (Subgroup.relIndex_eq_zero_of_le_right hgf h)
+  have hT2 : ((N.map f).comap g).index ≤ 2 :=
+    hT ▸ (Subgroup.relIndex_le_of_le_right hgf hf0).trans (Nat.le_of_dvd two_pos hf)
+  have htop : (N.map f).comap g = ⊤ :=
+    Subgroup.index_eq_one.mp (by have := hS ((N.map f).comap g); omega)
+  rintro _ ⟨x, rfl⟩
+  exact Subgroup.mem_comap.mp (htop ▸ Subgroup.mem_top x)
+
+/-- **Images of a group without subgroups of index two do not see a change off a subgroup of index
+at most two.** If `f, f' : G →* H` agree on a subgroup `N` of index `1` or `2`, and `S` has no
+subgroup of index two, then the image of `g : S →* H` lies in that of `f` exactly when it lies in
+that of `f'`. -/
+theorem range_le_range_iff_of_eqOn_of_index_dvd_two {f f' : G →* H} {g : S →* H}
+    {N : Subgroup G} (hS : ∀ T : Subgroup S, T.index ≠ 2) (hN : N.index ∣ 2)
+    (hff' : Set.EqOn f f' N) : g.range ≤ f.range ↔ g.range ≤ f'.range := by
+  have hmap : N.map f = N.map f' := hff'.subgroup_map_eq
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f' N)
+  · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f N)
+
+end TauCeti

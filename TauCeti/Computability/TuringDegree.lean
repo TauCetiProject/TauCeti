@@ -69,6 +69,9 @@ the degrees of sets faithfully.
   for Turing reducibility.
 * `TuringDegree.toAntisymmetrization_oracle_turingJoin`: the degree of the parity join of two sets
   is the supremum of their degrees.
+* `Set.turingReducible_iff_computableIn_indicator`,
+  `Set.turingReducible_iff_computableIn_decide_mem`: a set reduces to an oracle exactly when the
+  oracle computes its characteristic function, or equivalently its `Bool`-valued membership test.
 * `Set.partrec_oracle_iff`: partial computability of a set oracle is equivalent to computability
   of membership.
 * `Set.turingReducible_empty_iff`: reducibility to the empty oracle characterizes computable sets.
@@ -172,6 +175,15 @@ theorem computableIn_indicator (A : Set ℕ) : ComputableIn {A.oracle} (A.indica
 theorem turingReducible_iff_computableIn_indicator (A : Set ℕ) (O : ℕ →. ℕ) :
     TuringReducible A.oracle O ↔ ComputableIn {O} (A.indicator 1 : ℕ → ℕ) := by
   rw [TuringReducible, funext A.oracle_apply, ComputableIn]
+
+/-- A set oracle is Turing reducible to an oracle exactly when that oracle computes the
+`Bool`-valued membership test of the set. -/
+theorem turingReducible_iff_computableIn_decide_mem (A : Set ℕ) [DecidablePred (· ∈ A)]
+    (O : ℕ →. ℕ) : TuringReducible A.oracle O ↔ ComputableIn {O} fun n => decide (n ∈ A) := by
+  rw [turingReducible_iff_computableIn_indicator]
+  refine ⟨fun h => ((Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp h).of_eq
+    fun n => ?_, fun h => ((Primrec.dom_bool Bool.toNat).computableIn.comp h).of_eq fun n => ?_⟩ <;>
+  by_cases hn : n ∈ A <;> simp [hn]
 
 /-- The empty set answers zero on every input. -/
 @[simp]

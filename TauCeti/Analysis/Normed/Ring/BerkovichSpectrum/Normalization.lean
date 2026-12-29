@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import Mathlib.Analysis.Normed.Field.Ultra
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
 
@@ -19,6 +20,10 @@ normed field. Conversely, a continuous multiplicative seminorm need only agree w
 norm on *one* scalar of norm strictly between zero and one to define a point. In particular,
 over the p-adics one can normalize at p. The completed residue field contains the base
 field isometrically and inherits ultrametricity from it.
+
+A bounded ring homomorphism from a nontrivially normed field gives a unit with the same value
+`c < 1` at every point
+(`TauCeti.Spectrum.exists_isUnit_forall_apply_eq`).
 
 ## References
 
@@ -44,6 +49,15 @@ variable {k : Type*} [NormedField k] [Algebra k A] [IsBoundedSMul k A]
 theorem apply_algebraMap (x : Spectrum A) (c : k) : x (algebraMap k A c) = ‖c‖ := by
   simpa using DFunLike.congr_fun (comap (algebraMap k A) isBounded_algebraMap x).eq_normPoint c
 
+variable (A) in
+/-- A bounded ring homomorphism from a nontrivially normed field gives a unit with the same value
+`c < 1` at every point. -/
+theorem exists_isUnit_forall_apply_eq {K : Type*} [NontriviallyNormedField K] (f : K →+* A)
+    (hf : f.IsBounded) : ∃ u : A, IsUnit u ∧ ∃ c < (1 : ℝ), ∀ x : Spectrum A, x u = c := by
+  obtain ⟨c, hc₀, hc⟩ := NormedField.exists_norm_lt_one K
+  exact ⟨f c, (isUnit_iff_ne_zero.mpr (norm_pos_iff.mp hc₀)).map _, ‖c‖, hc,
+    fun x ↦ by simpa using DFunLike.congr_fun (comap f hf x).eq_normPoint c⟩
+
 /-- Continuity and normalization at a single topologically nilpotent nonzero scalar
 characterize the multiplicative seminorms in the Berkovich spectrum. -/
 theorem mem_range_toMulRingSeminorm_iff {c : k} (hc₀ : 0 < ‖c‖) (hc₁ : ‖c‖ < 1)
@@ -57,13 +71,7 @@ theorem mem_range_toMulRingSeminorm_iff {c : k} (hc₀ : 0 < ‖c‖) (hc₁ : �
   refine ⟨⟨v, fun a ↦ ?_⟩, rfl⟩
   by_contra! ha
   -- Separate powers of the two values by the norm of an integral power of c.
-  have ha₀ := (norm_nonneg a).trans_lt ha
-  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hc₀ ((div_lt_one ha₀).mpr ha)
-  rw [div_pow, div_lt_iff₀' (pow_pos ha₀ _)] at hn
-  obtain ⟨m, hl, hr⟩ := exists_zpow_btwn_of_lt_mul hn (pow_pos ha₀ _) hc₀ hc₁
-  have hn₀ : 0 < n := Nat.pos_of_ne_zero (by
-    rintro rfl
-    exact (hl.trans hr).ne (by simp))
+  obtain ⟨n, m, hn₀, hl, hr⟩ := exists_pow_lt_zpow_lt_pow (norm_nonneg a) ha hc₀ hc₁
   -- The rescaled element is topologically nilpotent, but its value would exceed one.
   have hsmall : ‖c ^ (-m) • a ^ n‖ < 1 := by
     refine (norm_smul_le _ _).trans_lt ?_
@@ -96,10 +104,9 @@ include k in
 /-- Over an ultrametric field every completed residue field is ultrametric. -/
 theorem isUltrametricDist_residueField (x : Spectrum A) :
     IsUltrametricDist x.toMulRingSeminorm.ResidueField := by
-  apply IsUltrametricDist.isUltrametricDist_of_forall_norm_natCast_le_one
-  intro n
-  have h := (AddMonoidHomClass.isometry_iff_norm _).mp (x.isometry_residueMap_comp_algebraMap k)
-  simpa using (h (n : k)).trans_le (IsUltrametricDist.norm_natCast_le_one k n)
+  refine MulRingSeminorm.isUltrametricDist_residueField_of_forall_natCast_le_one _ fun n ↦ ?_
+  rw [coe_toMulRingSeminorm, ← map_natCast (algebraMap k A), apply_algebraMap]
+  exact IsUltrametricDist.norm_natCast_le_one k n
 
 include k in
 /-- All points over an ultrametric field satisfy the strong triangle inequality. -/

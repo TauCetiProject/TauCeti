@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Character
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central
@@ -14,6 +15,7 @@ import TauCeti.Geometry.Lie.Tangent.Bracket
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Naturality
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.FirstChernClass
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Hopf.Classifying
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Generator
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
@@ -34,13 +36,12 @@ line `P ×_χ ℂ`: for every class `z ∈ H₂(M; ℤ)`,
 (`TauCeti.PrincipalBundle.IsConnectionForm.areaHom_curvaturePairing_groupLieAlgebraWeight`). The
 integral `∫_z` is `TauCeti.areaHom`. A closed two-form is determined up to exact forms by these
 integrals (`TauCeti.mem_exactForms_iff_areaHom_eq_zero`), so this determines the de Rham class of
-`c_χ(A)`: the periods of `c_χ(A) / 2π` are those of `c₁(P ×_χ ℂ)`.
+`c_χ(A)`: the periods of `-c_χ(A) / 2π` are those of `c₁(P ×_χ ℂ)`.
 
 **Signs.** The group acts on the fibres of `P` on the right, and `P ×_χ ℂ` is the quotient of
 `P × ℂ` by `(p · g, w) ∼ (p, χ(g) w)`. On it `A` induces the covariant derivative with curvature
-`i c_χ(A)`, whose first Chern form is `(i / 2π) (i c_χ(A)) = -c_χ(A) / 2π`. The period
-`TauCeti.closedFormHomologyPeriod` is minus the integral, so in terms of periods the class of
-`c_χ(A) / 2π` is `c₁(P ×_χ ℂ)`.
+`i c_χ(A)`, whose first Chern form is `(i / 2π) (i c_χ(A)) = -c_χ(A) / 2π`. It represents
+`c₁(P ×_χ ℂ)`.
 
 **The proof.** On a class carried by a closed oriented surface the formula is
 `TauCeti.AssociatedBundle.`
@@ -48,10 +49,10 @@ integrals (`TauCeti.mem_exactForms_iff_areaHom_eq_zero`), so this determines the
 case without representing arbitrary homology classes by surfaces. Both sides are unchanged when the
 structure group is extended to the circle along `χ`. A circle bundle is the pullback of a Hopf
 bundle along a smooth map `f : M → CPⁿ⁺¹`
-(`TauCeti.ComplexProjectiveSpace.exists_contMDiff_equivariant_hopf`), both sides are natural, and
-the integrals of the curvature do not depend on the connection. On `CPⁿ⁺¹` every class is a multiple
-of the class of a line (`TauCeti.ComplexProjectiveSpace.exists_eq_zsmul_lineHomologyClass`), a
-smooth sphere.
+(`TauCeti.ComplexProjectiveSpace.eventually_exists_contMDiff_equivariant_hopf`), both sides are
+natural, and the integrals of the curvature do not depend on the connection. On `CPⁿ⁺¹` every class
+is a multiple of the class of a line
+(`TauCeti.ComplexProjectiveSpace.exists_eq_zsmul_lineHomologyClass`), a smooth sphere.
 
 **Consequences.** Suppose that some `ξ ∈ 𝔤` fixed by the adjoint action has `L_χ ξ = 1`. Then a
 closed two-form `σ` is the curvature form `c_χ(A)` of some connection on the given bundle `P`
@@ -67,6 +68,10 @@ All in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
 * `areaHom_curvaturePairing_eq`: the integrals of the central curvature form do not depend on the
   connection.
 * `areaHom_curvaturePairing_groupLieAlgebraWeight`: rank-one Chern–Weil.
+* `closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight`: rank-one Chern–Weil for the
+  periods, with the first Chern class read in unit coefficients.
+* `closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight`: the form
+  `-c_χ(A) / 2π` represents the first Chern class.
 * `singularKronecker_characterFirstChernClass_eq_zero_of_gaugeCurvature_eq_zero`: on a flat bundle
   the first Chern classes of the lines of characters vanish on `H₂(M; ℤ)`.
 * `exists_curvaturePairing_eq_iff_areaHom_eq`: the closed two-forms that are curvature forms of
@@ -155,9 +160,9 @@ theorem areaHom_curvaturePairing_eq [SigmaCompactSpace M]
       areaHom ⟨hA'.curvaturePairing hβ hL, hA'.isClosed_curvaturePairing.mem_closedForms⟩ := by
   rw [← sub_eq_zero, ← areaHom_sub]
   ext z
-  rw [areaHom_apply, closedFormHomologyPeriod_eq_zero_of_mem_exactForms _
-    (curvaturePairing_sub_mem_exactForms hA hA')]
-  exact neg_zero
+  exact (areaHom_apply _ z).trans (DFunLike.congr_fun
+    (closedFormHomologyPeriod_eq_zero_of_mem_exactForms _
+      (curvaturePairing_sub_mem_exactForms hA hA')) _)
 
 variable [CompactSpace M]
 
@@ -177,7 +182,7 @@ private theorem areaHom_curvaturePairing_circle
       -(2 * π * (((TopCat.of M).singularKronecker ℤ 2
         (characterFirstChernClass P χ)).hom z).down) := by
   -- Classify `P` by an equivariant map `Φ` to a Hopf bundle, over a smooth map `f`.
-  obtain ⟨n, f, Φ, hΦ, hΦG, hΦf⟩ := exists_contMDiff_equivariant_hopf I P
+  obtain ⟨n, f, Φ, hΦ, hΦG, hΦf⟩ := (eventually_exists_contMDiff_equivariant_hopf I P).exists
   obtain ⟨A', hA'⟩ := exists_isConnectionForm (IB := 𝓘(ℝ, Fin (n + 1) → ℂ)) (IG := 𝓡 1)
     (G := Circle) (P := MapFiber (ComplexProjectiveSpace.mk (n + 1)))
   -- The area does not depend on the connection, so take the pullback `Φ^* A'`.
@@ -192,15 +197,9 @@ private theorem areaHom_curvaturePairing_circle
     rw [closedForms.coe_mpullback]
     exact (mpullback_curvaturePairing hA' hΦ f.contMDiff hΦf _).symm
   have hc : characterFirstChernClass P χ = _ :=
-    characterFirstChernClass_eq_singularCohomologyMap_of_equivariant P
+    ManifoldTotalSpace.characterFirstChernClass_eq_singularCohomologyMap_of_equivariant P
       (MapFiber (ComplexProjectiveSpace.mk (n + 1))) χ ⟨f, f.contMDiff.continuous⟩
-      (Φ := (ManifoldTotalSpace.homeomorph _ _).symm ∘ Φ ∘ ManifoldTotalSpace.homeomorph _ _)
-      ((Homeomorph.continuous _).comp (hΦ.continuous.comp (Homeomorph.continuous _)))
-      (fun u x ↦ by
-        simp only [Function.comp_apply]
-        rw [← ManifoldTotalSpace.smul_homeomorph_eq, hΦG,
-          ManifoldTotalSpace.homeomorph_symm_smul_eq])
-      (fun x ↦ (hΦf _).trans (congrArg f (ManifoldTotalSpace.proj_homeomorph _ x.proj x.snd)))
+      hΦ.continuous hΦG hΦf
   rw [hσ, areaHom_mpullback, areaHom_curvaturePairing_complexProjectiveSpace, hc,
     TopCat.singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
 
@@ -262,6 +261,55 @@ theorem areaHom_curvaturePairing_groupLieAlgebraWeight
       (Extend.continuous_inl P _ (map_continuous χ))
   simp only [hσ, hc]
   exact areaHom_curvaturePairing_circle hβ' hA' _ z
+
+section UnitCoefficients
+
+-- The first Chern class is read in unit coefficients, whose cohomology has the `ℤ`-linear structure
+-- `ModuleCat.instLinear`; instance search would find `Linear.preadditiveIntLinear`.
+attribute [local instance 1100] ModuleCat.instLinear
+
+/-- **Rank-one Chern–Weil, for periods.** For a connection form `A` on `P` and a continuous
+character `χ : G → U(1)`, the period of the central curvature form `c_χ(A)` on `z ∈ H₂(M; ℤ)` is
+`-2π ⟨c₁(P ×_χ ℂ), z⟩`. -/
+theorem closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight
+    {P : M → Type} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+    [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+    [ContMDiffFiberBundle ∞ G P I IG]
+    {A : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (χ : G →ₜ* Circle) (z : ((singularChains ℤ).obj (TopCat.of M)).homology 2) :
+    closedFormHomologyPeriod ⟨hA.curvaturePairing hβ
+        (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
+        hA.isClosed_curvaturePairing.mem_closedForms⟩ z =
+      -(2 * π * (((TopCat.of M).singularKronecker ℤ 2 ((TopCat.of M).uliftIntegralCohomologyEquiv 2
+        (characterFirstChernClass P χ))).hom z : ℤ)) := by
+  obtain ⟨z, rfl⟩ := (uliftIntHomologyIso (TopCat.of M) 2).toLinearEquiv.surjective z
+  have h := areaHom_curvaturePairing_groupLieAlgebraWeight hβ hA χ z
+  refine ((areaHom_apply _ _).symm.trans h).trans ?_
+  exact congrArg (fun k : ℤ ↦ -(2 * π * (k : ℝ)))
+    (TopCat.singularKronecker_uliftIntegralCohomologyEquiv (TopCat.of M) 2
+      (characterFirstChernClass P χ) z).symm
+
+/-- **The form `-c_χ(A) / 2π` represents the first Chern class.** For a connection form `A` on `P`
+and a continuous character `χ : G → U(1)`, the period of the closed form `-(2π)⁻¹ c_χ(A)` on
+`z ∈ H₂(M; ℤ)` is the integer `⟨c₁(P ×_χ ℂ), z⟩`. -/
+theorem closedFormHomologyPeriod_neg_inv_two_pi_smul_curvaturePairing_groupLieAlgebraWeight
+    {P : M → Type} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+    [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+    [ContMDiffFiberBundle ∞ G P I IG]
+    {A : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (χ : G →ₜ* Circle) (z : ((singularChains ℤ).obj (TopCat.of M)).homology 2) :
+    closedFormHomologyPeriod (-(2 * π)⁻¹ • (⟨hA.curvaturePairing hβ
+        (χ.groupLieAlgebraWeight_adjointContinuousLinearMap (IG := IG)),
+        hA.isClosed_curvaturePairing.mem_closedForms⟩ : closedForms I M 2)) z =
+      (((TopCat.of M).singularKronecker ℤ 2 ((TopCat.of M).uliftIntegralCohomologyEquiv 2
+        (characterFirstChernClass P χ))).hom z : ℤ) := by
+  rw [closedFormHomologyPeriod_smul, AddMonoidHom.smul_apply, smul_eq_mul,
+    closedFormHomologyPeriod_curvaturePairing_groupLieAlgebraWeight hβ hA χ z, neg_mul_neg,
+    inv_mul_cancel_left₀ (by positivity)]
+
+end UnitCoefficients
 
 section General
 

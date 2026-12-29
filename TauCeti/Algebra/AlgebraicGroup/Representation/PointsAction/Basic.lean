@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.Weight.Space
@@ -18,14 +19,17 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.LinearAlgebra.Unimodular
+public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.Algebra.Coalgebra.Comodule.Eigenvalue
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RepresentationTheory.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # The points action of a comodule, by automorphisms
@@ -43,6 +47,9 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 
 * `TauCeti.Comodule.pointsAction`: the action of the group of points by linear
   automorphisms of `A ⊗[R] V`.
+* `TauCeti.Comodule.endOfPoint_mul_mul_inv` and
+  `TauCeti.Comodule.hasEigenvalue_endOfPoint_mul_mul_inv_iff`: conjugate points act by conjugate
+  endomorphisms, with the same eigenvalues.
 * `TauCeti.Comodule.pointsAction_corestrict`: compatibility of point actions with
   corestriction and precomposition, also provided for bundled finite comodules by
   `TauCeti.Comodule.pointsAction_corestrict_obj`.
@@ -50,9 +57,12 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   `TauCeti.Comodule.basePointsRepresentation_apply_eq_tensorComponent`: the action of base-valued
   points on the original comodule, computed by contracting the coefficient leg of the coaction.
 * `TauCeti.Comodule.lid_endOfPoint`: the equivalence `R ⊗[R] M ≃ₗ[R] M` intertwines the two actions
-  of a base-valued point.
+  of a base-valued point; `TauCeti.Comodule.basePointsRepresentation_eq_conj_endOfPoint` states this
+  as a conjugation of endomorphisms.
 * `TauCeti.Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation`: a base-valued point
   preserves a submodule exactly when it preserves its scalar extension along the identity.
+* `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_iff`: a base-valued point acts unipotently on
+  `R ⊗[R] M` exactly when it acts unipotently on `M`.
 * `TauCeti.Comodule.basePointsRepresentation_eq_convolutionAction`: the same action, read in the
   convolution algebra of linear functionals on `H`.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
@@ -69,6 +79,9 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   detect fixed vectors over an algebraically closed base field.
 * `TauCeti.Subcomodule.ofBasePointsStable`: over an algebraically closed field, a subspace stable
   under every base-valued point, as a subcomodule.
+* `TauCeti.Comodule.IsCompletelyReducible.isSemisimpleRepresentation_basePointsRepresentation`: over
+  an algebraically closed field, the base-valued points of a reduced group of finite type act
+  semisimply on a completely reducible comodule.
 * `Submodule.exists_mem_groupLikeWeightSpace_of_basePointsRepresentation_stable` and
   `TauCeti.Comodule.hasNonzeroWeightVector_of_basePointsRepresentation_stable`: a nonzero vector
   spanning a point-stable line is a weight vector.
@@ -113,6 +126,27 @@ lemma pointsAction_toLinearMap (g : WithConv (H →ₐ[R] A)) :
   rw [LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap,
     Representation.asGroupHom_apply, pointsRepresentation_apply]
 
+variable (V) in
+/-- **Conjugate points act by conjugate endomorphisms.** The action of `g x g⁻¹` on the scalar
+extension of a comodule is the conjugate of the action of `x` by the automorphism given by `g`. -/
+theorem endOfPoint_mul_mul_inv (g x : WithConv (H →ₐ[R] A)) :
+    endOfPoint V (g * x * g⁻¹).ofConv = (pointsAction V g).conj (endOfPoint V x.ofConv) := by
+  rw [LinearEquiv.conj_apply, endOfPoint_convMul, endOfPoint_convMul, pointsAction_toLinearMap,
+    ← pointsAction_toLinearMap V g⁻¹, map_inv]
+  -- The inverse in the automorphism group `(A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)` is `symm` by
+  -- definition; Mathlib states this only for the underlying function (`LinearEquiv.coe_inv`).
+  rfl
+
+/-- Conjugate points have the same eigenvalues on the scalar extension of a comodule. -/
+theorem hasEigenvalue_endOfPoint_mul_mul_inv_iff {R H V A : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] [AddCommMonoid V] [Module R V] [Comodule R H V] [CommRing A] [Algebra R A]
+    (g x : WithConv (H →ₐ[R] A)) (μ : A) :
+    Module.End.HasEigenvalue (endOfPoint V (g * x * g⁻¹).ofConv) μ ↔
+      Module.End.HasEigenvalue (endOfPoint V x.ofConv) μ := by
+  rw [endOfPoint_mul_mul_inv]
+  exact (hasEigenvalue_iff_of_intertwine (e := pointsAction V g)
+    (fun z ↦ by rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]) μ).symm
+
 section BasePointsRepresentation
 
 variable {R : Type u} {H : Type v}
@@ -144,6 +178,13 @@ theorem lid_endOfPoint (g : WithConv (H →ₐ[R] R)) (x : R ⊗[R] M) :
     TensorProduct.lid R M (endOfPoint M g.ofConv x) =
       basePointsRepresentation (H := H) M g (TensorProduct.lid R M x) := by
   rw [basePointsRepresentation_apply, ← TensorProduct.lid_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- The action of a base-valued point on a comodule `M` is conjugate, under the canonical
+equivalence `R ⊗[R] M ≃ₗ[R] M`, to its action on the scalar extension of `M` along the identity. -/
+theorem basePointsRepresentation_eq_conj_endOfPoint (g : WithConv (H →ₐ[R] R)) :
+    basePointsRepresentation (H := H) M g = (TensorProduct.lid R M).conj (endOfPoint M g.ofConv) :=
+  LinearMap.ext fun m ↦ by
+    rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
 
 /-- A base-valued point preserves the scalar extension of a submodule along the identity exactly
 when it preserves the submodule. -/
@@ -274,6 +315,23 @@ end Corestrict
 
 end BasePointsRepresentation
 
+section BasePointsUnipotent
+
+variable {R : Type u} {H : Type v} {M : Type w}
+variable [CommRing R] [Semiring H] [HopfAlgebra R H]
+variable [AddCommGroup M] [Module R M] [Comodule R H M]
+
+/-- A base-valued point acts unipotently on the scalar extension `R ⊗ M` exactly when it acts
+unipotently on `M`. -/
+theorem isNilpotent_endOfPoint_sub_one_iff (g : WithConv (H →ₐ[R] R)) :
+    IsNilpotent (endOfPoint M g.ofConv - 1) ↔
+      IsNilpotent (basePointsRepresentation (H := H) M g - 1) := by
+  let e := (TensorProduct.lid R M).conjRingEquiv
+  rw [basePointsRepresentation_eq_conj_endOfPoint, ← LinearEquiv.conjRingEquiv_apply_eq_conj,
+    ← map_one e, ← map_sub e, IsNilpotent.map_iff e.injective]
+
+end BasePointsUnipotent
+
 section BasePointsFixed
 
 variable {R : Type u} {H : Type v} {M : Type w}
@@ -401,6 +459,25 @@ end Subcomodule
 namespace Comodule
 
 open _root_.Coalgebra WithConv _root_.TensorProduct
+
+section CompletelyReducible
+
+variable {k H M : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+  [AddCommGroup M] [Module k M] [Comodule k H M]
+
+/-- The base-valued points of a reduced affine group of finite type over an algebraically closed
+field act semisimply on a completely reducible comodule. -/
+theorem IsCompletelyReducible.isSemisimpleRepresentation_basePointsRepresentation [IsAlgClosed k]
+    [Algebra.FiniteType k H] [IsReduced H] (h : IsCompletelyReducible k H M) :
+    Representation.IsSemisimpleRepresentation (basePointsRepresentation (R := k) (H := H) M) where
+  exists_isCompl W := by
+    obtain ⟨Q, hQ⟩ := h.exists_isCompl
+      (Subcomodule.ofBasePointsStable W.toSubmodule fun g _ hm ↦ W.apply_mem_toSubmodule g hm)
+    rw [Subcomodule.ofBasePointsStable_toSubmodule] at hQ
+    exact ⟨⟨Q.toSubmodule, fun g _ hm ↦ basePointsRepresentation_mem Q g hm⟩,
+      Subrepresentation.isCompl_toSubmodule.1 hQ⟩
+
+end CompletelyReducible
 
 section StableLineDetection
 

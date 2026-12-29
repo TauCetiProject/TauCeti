@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 
 /-!
@@ -21,6 +22,9 @@ right adjoint mate of `g` and the double left adjoint mate of `f` for the tensor
 So on morphisms `X ⊗ Y ⟶ Z` the double right adjoint mate is the inverse of three rotations.
 No pivotal structure is assumed, so a full turn need not be the identity.
 
+In a monoidal preadditive category the rotations are additive, and in a monoidal `R`-linear category
+they are `R`-linear.
+
 ## Main definitions
 
 * `CategoryTheory.ExactPairing.rotate`: the rotation of `f : X ⊗ Y ⟶ Z`.
@@ -36,6 +40,9 @@ No pivotal structure is assumed, so a full turn need not be the identity.
 * `CategoryTheory.ExactPairing.rightMate_rightMate_rotate_rotate_rotate` and
   `CategoryTheory.ExactPairing.rotate_rotate_rotate_rightMate_rightMate`: on `X ⊗ Y ⟶ Z`, the double
   right adjoint mate and three rotations are inverse to each other.
+
+* `CategoryTheory.ExactPairing.rotate_add`, `CategoryTheory.ExactPairing.rotate_sum`,
+  `CategoryTheory.ExactPairing.rotate_smul`, and the same for `corotate`: linearity.
 
 ## References
 
@@ -263,5 +270,51 @@ theorem rotate_rotate_rotate_rightMate_rightMate (pX : ExactPairing X X') (pY : 
       (rightMate pZ' (tensor : ExactPairing (Y' ⊗ X') (X'' ⊗ Y''))
         (rightMate (tensor : ExactPairing (X ⊗ Y) (Y' ⊗ X')) pZ f)))) = f := by
   rw [rotate_rotate_rotate_eq_leftMate_leftMate, leftMate_rightMate, leftMate_rightMate]
+
+section Linear
+
+variable [Preadditive C] [MonoidalPreadditive C]
+
+/-- The rotation of morphisms `X ⊗ Y ⟶ Z` is additive. -/
+@[simp]
+theorem rotate_add (pX : ExactPairing X' X) (pZ : ExactPairing Z' Z) (f g : X ⊗ Y ⟶ Z) :
+    rotate pX pZ (f + g) = rotate pX pZ f + rotate pX pZ g := by
+  simp [rotate_eq]
+
+/-- The rotation of morphisms `X ⊗ Y ⟶ Z` commutes with finite sums. -/
+@[simp]
+theorem rotate_sum (pX : ExactPairing X' X) (pZ : ExactPairing Z' Z)
+    {ι : Type*} (s : Finset ι) (f : ι → (X ⊗ Y ⟶ Z)) :
+    rotate pX pZ (∑ i ∈ s, f i) = ∑ i ∈ s, rotate pX pZ (f i) := by
+  simp [rotate_eq, sum_whiskerRight, whiskerLeft_sum, Preadditive.comp_sum, Preadditive.sum_comp]
+
+/-- The rotation of morphisms `X ⊗ Y ⟶ Z` is `R`-linear in a monoidal `R`-linear category. -/
+@[simp]
+theorem rotate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
+    (pX : ExactPairing X' X) (pZ : ExactPairing Z' Z) (r : R) (f : X ⊗ Y ⟶ Z) :
+    rotate pX pZ (r • f) = r • rotate pX pZ f := by
+  simp [rotate_eq]
+
+/-- The rotation of morphisms `Z ⟶ X ⊗ Y` is additive. -/
+@[simp]
+theorem corotate_add (pX : ExactPairing X X') (pZ : ExactPairing Z Z') (f g : Z ⟶ X ⊗ Y) :
+    corotate pX pZ (f + g) = corotate pX pZ f + corotate pX pZ g := by
+  simp [corotate_eq]
+
+/-- The rotation of morphisms `Z ⟶ X ⊗ Y` commutes with finite sums. -/
+@[simp]
+theorem corotate_sum (pX : ExactPairing X X') (pZ : ExactPairing Z Z')
+    {ι : Type*} (s : Finset ι) (f : ι → (Z ⟶ X ⊗ Y)) :
+    corotate pX pZ (∑ i ∈ s, f i) = ∑ i ∈ s, corotate pX pZ (f i) := by
+  simp [corotate_eq, sum_whiskerRight, whiskerLeft_sum, Preadditive.comp_sum, Preadditive.sum_comp]
+
+/-- The rotation of morphisms `Z ⟶ X ⊗ Y` is `R`-linear in a monoidal `R`-linear category. -/
+@[simp]
+theorem corotate_smul {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C]
+    (pX : ExactPairing X X') (pZ : ExactPairing Z Z') (r : R) (f : Z ⟶ X ⊗ Y) :
+    corotate pX pZ (r • f) = r • corotate pX pZ f := by
+  simp [corotate_eq]
+
+end Linear
 
 end CategoryTheory.ExactPairing

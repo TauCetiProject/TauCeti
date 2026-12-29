@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 public import TauCeti.Geometry.Manifold.Morse.DG.BarraudCornea
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Opposite
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Representing
 
 /-!
 # The Barraud–Cornea cocycle of `-f`
@@ -95,6 +96,9 @@ of `-f`. That complex is the twisted complex of the cocycle of `negTwistingChain
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negMorseTwistingChainSystem`: the
   Barraud–Cornea cocycle of `negMorseTwistingChainSystem` is the regraded cocycle of
   `negTwistingChainSystem`.
+* `TauCeti.IsAdaptedPseudoGradient.zeroEquiv_negMorseTwistingChainSystem_chain`: in index
+  difference one, its `0`-chains count the trajectories of `X`, run backwards, with the opposite
+  coefficients.
 * `TauCeti.IsAdaptedPseudoGradient.twistedCochainComplexXEquiv_dgMorseComplexNegIso_hom_f_apply`:
   in degree `k`, `dgMorseComplexNegIso` is the identity of the coefficients times `(-1)^(n k)`.
 * `TauCeti.IsAdaptedPseudoGradient.isRepresentingChain_negTwistingChainSystem_chain`: its chains
@@ -104,6 +108,8 @@ of `-f`. That complex is the twisted complex of the cocycle of `negTwistingChain
   `TauCeti.IsAdaptedPseudoGradient` (the full name exceeds the line length): if `S` represents
   fundamental classes relative to the boundaries, so does `negTwistingChainSystem` of `S`, on the
   trajectory spaces of `-X`.
+* `TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses.negMorseTwistingChainSystem`: the
+  same for `negMorseTwistingChainSystem`, from which the DG Morse complex of `-f` is built.
 
 ## References
 
@@ -280,6 +286,29 @@ noncomputable abbrev negBarraudCorneaCocycle
       Ioo ((-f) y) ((-f) x) ⊆ closure (range (-c))))
     (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
     (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)
+
+/-- **The `0`-chains of the backward chain system**: in index difference one, the coefficient of a
+trajectory of `X`, run backwards, is minus its coefficient in `S`. -/
+theorem zeroEquiv_negMorseTwistingChainSystem_chain
+    (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R)
+    {q p : criticalPoints 𝓘(ℝ, E) (-f)}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) =
+      manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1)
+    (w : hX.morseBrokenTrajectorySpace c (Set.equivOfEq criticalPoints_neg p)
+      (Set.equivOfEq criticalPoints_neg q)) :
+    NormalizedCubicalChain.zeroEquiv _ R ((hX.negMorseTwistingChainSystem hf hc S).chain q p 0)
+        (hX.morseBrokenTrajectorySpaceNegHomeomorph hf c (Set.equivOfEq criticalPoints_neg p)
+          (Set.equivOfEq criticalPoints_neg q) w) =
+      -NormalizedCubicalChain.zeroEquiv _ R (S.chain (Set.equivOfEq criticalPoints_neg p)
+        (Set.equivOfEq criticalPoints_neg q) 0) w := by
+  have hind : (manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg p) : ℤ) =
+      manifoldMorseIndex 𝓘(ℝ, E) f (Set.equivOfEq criticalPoints_neg q) + 1 := by
+    rw [hpq, Nat.cast_add_one]
+  rw [negMorseTwistingChainSystem_chain, negTwistingChainSystem_chain]
+  -- The trajectory spaces of `-X` at the points of `f` and of `-f` agree.
+  refine (zeroEquiv_cubicalChainSumMap_apply_of_injective (Homeomorph.injective _) _ w).trans ?_
+  rw [S.reverse_chain_zero hind, map_neg, neg_apply]
 
 /-- **The Barraud–Cornea cocycle of `negMorseTwistingChainSystem`** is the Barraud–Cornea cocycle of
 `negTwistingChainSystem`, regraded by the dimension of `M`: the two chain systems have the same
@@ -523,6 +552,49 @@ theorem exists_isFundamentalClassRel_and_isRepresenting_negTwistingChainSystem
     fun x y hyx ↦ (hν x y hyx).2⟩
 
 end IsAdaptedPseudoGradient
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M]
+  [T2Space M]
+
+/-- **The chain system of `-X` graded by the Morse index of `-f` represents the fundamental
+classes** when the chain system `S` of `X` does: the form of
+`exists_isFundamentalClassRel_and_isRepresenting_negTwistingChainSystem` for the system
+`negMorseTwistingChainSystem`, from which the DG Morse complex of `-f` is built. -/
+theorem IsAdaptedPseudoGradient.RepresentsFundamentalClasses.negMorseTwistingChainSystem
+    {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type}
+    {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+    {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+    [Fintype (criticalPoints 𝓘(ℝ, E) (-f))]
+    {hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x}
+    {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+    (hS : hX.RepresentsFundamentalClasses hc S) :
+    (hX.neg hf).RepresentsFundamentalClasses (neg_apply_ne_of_forall_criticalPoints_ne hc)
+      (hX.negMorseTwistingChainSystem hf hc S) := by
+  obtain ⟨μ, hμ, hSμ⟩ := (hX.representsFundamentalClasses_iff hc).1 hS
+  obtain ⟨ν, hν, hSν⟩ :=
+    hX.exists_isFundamentalClassRel_and_isRepresenting_negTwistingChainSystem hf hc
+      (fun x y hyx ↦ hμ x y (Nat.cast_lt.1 hyx)) hSμ
+  have hind := hf.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank
+  -- The two gradings differ by the dimension of `M`, so the degrees of the classes agree, but only
+  -- propositionally.
+  have key (x y : criticalPoints 𝓘(ℝ, E) (-f)) :
+      ∃ ν' : ((TopPair.ofSubset (X := TopCat.of ((hX.neg hf).morseBrokenTrajectorySpace (-c) x y))
+          ((hX.neg hf).morseBrokenTrajectorySpaceBoundary (-c) x y)).cubicalChainComplex
+            R).homology
+          ((manifoldMorseIndex 𝓘(ℝ, E) (-f) x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) (-f) y - 1).toNat,
+        manifoldMorseIndex 𝓘(ℝ, E) (-f) y < manifoldMorseIndex 𝓘(ℝ, E) (-f) x →
+          IsFundamentalClassRel ν' ∧
+            IsRepresentingChain ((hX.negMorseTwistingChainSystem hf hc S).chain x y) ν' := by
+    rw [← Nat.cast_lt (α := ℤ), hind x, hind y, add_sub_add_right_eq_sub, add_lt_add_iff_right,
+      IsAdaptedPseudoGradient.negMorseTwistingChainSystem_chain]
+    exact ⟨ν x y, fun hyx ↦
+      ⟨hν x y hyx, (TwistingChainSystem.isRepresenting_iff _ _).1 hSν x y hyx⟩⟩
+  choose ν' hν' using key
+  exact ((hX.neg hf).representsFundamentalClasses_iff _).2 ⟨ν', fun x y hyx ↦ (hν' x y hyx).1,
+    (TwistingChainSystem.isRepresenting_iff _ _).2 fun x y hyx ↦
+      (hν' x y (Nat.cast_lt.1 hyx)).2⟩
 
 end Representing
 

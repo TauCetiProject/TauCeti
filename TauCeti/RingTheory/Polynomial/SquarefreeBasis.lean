@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Content
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 
 import TauCeti.Algebra.Squarefree
+import TauCeti.RingTheory.Polynomial.Primitive
 import TauCeti.RingTheory.Polynomial.Localization
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
@@ -155,9 +156,7 @@ theorem isPrimitive_prod [IsGCDMonoid D] (hB : F.IsSquarefreeBasis B) (e : D[X] 
   let := Classical.arbitrary (NormalizedGCDMonoid D)
   refine Finset.prod_induction _ IsPrimitive (fun _ _ ↦ IsPrimitive.mul) isPrimitive_one
     fun b hb ↦ ?_
-  induction e b with
-  | zero => simp
-  | succ n ih => simpa [pow_succ] using ih.mul (hB.isPrimitive b hb)
+  exact (hB.isPrimitive b hb).pow (e b)
 
 /-- Every member of the family is its content, times a unit, times a product of powers of the
 members of a squarefree basis. -/

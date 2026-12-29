@@ -24,6 +24,9 @@ preserves it, and packages the resulting equivariant self-duality. It also shows
 symplectic group acts transitively on the isotropic subspaces of each dimension, and that over a
 field the standard form spans its invariant bilinear forms.
 
+Over a commutative ring, the standard character is the trace of the matrix indexed by
+`Fin n ⊕ Fin n`, and the dual character is the trace of its inverse.
+
 ## Main definitions
 
 * `TauCeti.symplecticGroupToGL` is the canonical inclusion into the general linear group.
@@ -309,19 +312,26 @@ noncomputable abbrev stdSymplecticDualFDRep :
     FDRep k (Matrix.symplecticGroup (Fin n) k) :=
   FDRep.of (stdSymplecticDualRep k n)
 
-end CommRing
-
-section Field
-
-variable [Field k]
-
 /-- The character of the standard symplectic representation is the matrix trace. -/
 @[simp]
 theorem char_stdSymplecticRep (g : Matrix.symplecticGroup (Fin n) k) :
     (stdSymplecticRep k n).character g =
       Matrix.trace (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
-  rw [Representation.character, stdSymplecticRep_apply, ← Matrix.toLin'_apply']
-  exact Matrix.trace_mulVecLin_eq (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k)
+  rw [Representation.character, stdSymplecticRep_apply, Matrix.trace_mulVecLin_eq]
+
+/-- The dual standard symplectic character is the trace of the inverse matrix. -/
+@[simp]
+theorem char_stdSymplecticDualRep (g : Matrix.symplecticGroup (Fin n) k) :
+    (stdSymplecticDualRep k n).character g =
+      Matrix.trace ((g⁻¹ : Matrix.symplecticGroup (Fin n) k) :
+        Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
+  rw [stdSymplecticDualRep, Representation.char_dual, char_stdSymplecticRep]
+
+end CommRing
+
+section Field
+
+variable [Field k]
 
 /-- The bundled standard symplectic character is the matrix trace. -/
 @[simp]
@@ -330,14 +340,6 @@ theorem char_stdSymplecticFDRep (g : Matrix.symplecticGroup (Fin n) k) :
       Matrix.trace (g : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
   simpa only [FDRep.character, FDRep.of_ρ', Representation.character] using
     char_stdSymplecticRep k n g
-
-/-- The dual standard symplectic character is the inverse matrix trace. -/
-@[simp]
-theorem char_stdSymplecticDualRep (g : Matrix.symplecticGroup (Fin n) k) :
-    (stdSymplecticDualRep k n).character g =
-      Matrix.trace ((g⁻¹ : Matrix.symplecticGroup (Fin n) k) :
-        Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) k) := by
-  rw [stdSymplecticDualRep, Representation.char_dual, char_stdSymplecticRep]
 
 /-- The bundled dual standard symplectic character is the inverse matrix trace. -/
 @[simp]

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Algebra.Ring.Units
+import TauCeti.RingTheory.Valuation.FractionalIdeal
 
 /-!
 # Additive orders of discrete valuations
@@ -40,7 +41,9 @@ extension of `v` in the sense of `Valuation.HasExtension`
 (`Valuation.HasExtension.of_ord_algebraMap_eq_mul`).
 The file also defines the valuation-power character `Valuation.powChar v u : Fˣ →* A`,
 `x ↦ u ^ WithZero.log (v x) = u ^ (-ord_v x)` (with simp lemma `Valuation.powChar_apply`),
-used to build modulus characters of the diagonal torus.
+used to build modulus characters of the diagonal torus. A homomorphism `Fˣ →* Multiplicative ℤ`
+given by the order of a valuation is invariant under the maps that preserve the valuation
+(`Valuation.comp_unitsMap_eq_self`).
 -/
 
 public section
@@ -183,6 +186,14 @@ def powChar {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) : F
 theorem powChar_apply {A : Type*} [Group A] (v : _root_.Valuation F ℤᵐ⁰) (u : A) (x : Fˣ) :
     v.powChar u x = u ^ WithZero.log (v (x : F)) := by
   rfl
+
+/-- Let the homomorphism `o` on the units be the order of a `ℤᵐ⁰`-valued valuation `v`. If `σ`
+preserves `v`, then it preserves `o`. -/
+theorem comp_unitsMap_eq_self {v : _root_.Valuation F ℤᵐ⁰} {o : Fˣ →* Multiplicative ℤ}
+    (ho : ∀ u : Fˣ, (o u).toAdd = ord v u) {σ : F →* F} (hσ : ∀ x, v (σ x) = v x) :
+    o.comp (Units.map σ) = o :=
+  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
+    rw [MonoidHom.comp_apply, ho, ho, Units.coe_map, ord_def, ord_def, hσ]
 
 /-- The ultrametric inequality in additive form. The sum must lie outside the valuation
 support, where the order has its junk value. -/
@@ -498,6 +509,21 @@ theorem exists_eq_neg_mul_of_add_eq_one (v : _root_.Valuation F ℤᵐ⁰) {r s 
   have h' := Units.val_inv_add_val_neg_mul_inv_eq_one h
   exact ⟨_, v.mem_principalUnitGroup_of_add_eq_one h'
     (by rw [Units.val_inv_eq_inv_val, ord_inv]; omega), h', by ext; simp⟩
+
+/-- A nonzero scalar belongs to a principal lattice exactly when its order is at
+least that of the generator. -/
+theorem mem_span_singleton_iff_ord_le (v : _root_.Valuation F ℤᵐ⁰) (a b : Fˣ) :
+    (a : F) ∈ Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v b ≤ ord v a := by
+  rw [v.mem_span_singleton_iff_valuation_le, ← not_lt, ← not_lt,
+    ord_lt_ord_iff_valuation_gt v (v.ne_zero_iff.mpr a.ne_zero) (v.ne_zero_iff.mpr b.ne_zero)]
+
+/-- Two nonzero generators give the same lattice precisely when their orders agree. -/
+theorem span_singleton_eq_iff_ord_eq (v : _root_.Valuation F ℤᵐ⁰) (a b : Fˣ) :
+    Submodule.span v.valuationSubring.toSubring {(a : F)} =
+      Submodule.span v.valuationSubring.toSubring {(b : F)} ↔ ord v a = ord v b := by
+  rw [v.span_singleton_eq_iff_valuation_eq,
+    ord_eq_iff_valuation_eq_exp_neg v (v.ne_zero_iff.mpr a.ne_zero),
+    ← valuation_eq_exp_neg_ord v (v.ne_zero_iff.mpr b.ne_zero)]
 
 end Field
 

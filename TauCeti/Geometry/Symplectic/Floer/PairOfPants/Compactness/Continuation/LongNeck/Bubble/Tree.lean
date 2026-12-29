@@ -153,8 +153,9 @@ private theorem exists_strictMono_forall_isBubbleTree_continuationAlmostComplex
     (fun D _ hDU ↦ ⟨L', fun z hz x ↦ ⟨hLs z (hDU hz) x, hLt z (hDU hz) x⟩⟩) hw
     (fun n y hy ↦ by rw [hJf y (hUS hy)]; exact hfl n y _ hy) hint hZ
     (fun z _ ↦ ⟨Jf z, (Jf z).almostComplexStructureAt_apply⟩) hf hm hm₀
+    (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
   refine ⟨χ, hχ, fun z hz hzZ ↦ ?_⟩
-  obtain ⟨J', hJ', η, hη, hT⟩ := htree z hzZ
+  obtain ⟨J', hJ', η, hη, -, hT⟩ := htree z hzZ
   -- The frozen structure of the tree is the structure of the family at `z`.
   have hJ'z : J' = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
       ⟨equivRealProdCLM.symm z, hz⟩ :=

@@ -26,6 +26,8 @@ composes `totalExtComparison φ β α (DirectSum.of _ q x)` with `(DirectSum.of 
   `weightedExtComparison_scale_whiskerRight`, `weightedExtComparison_comp_mk₀`: general weight-`h`
   scaling law (allowing `sF' ≫ π = π ≫ tS`) and its coefficient, site-endomorphism, and
   commuting-endomorphism specializations.
+* `weightedExtComparison_mapExactFunctor_whiskeringRight`: compatibility with pushing the
+  coefficients along an exact functor `L`.
 * `existsUnique_weightedExtComparison_eq_totalExtComparison_of_bijective`: unique
   degree-`(q + h • d)` lifting along a bijective comparison into `S`.
 
@@ -41,9 +43,9 @@ Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at 
 
 public section
 
-open CategoryTheory Abelian
+open CategoryTheory Abelian Limits
 
-universe t t' t'' w v u v' u' v'' u''
+universe t t' t'' t''' w w' v u v' u' v'' u''
 
 namespace CategoryTheory.Functor
 
@@ -166,6 +168,40 @@ theorem weightedExtComparison_scale_whiskerRight (α : N' ⟶ φ ⋙ N) (τ : �
           (TotalExt.mk₀ sF') :=
         totalExtComparison_comp_whiskerRight (φ.whiskerLeft τ) β β sF'
           (NatTrans.ext (funext fun c ↦ congrArg (fun f ↦ f.app c) hβ)) α _
+
+/-- **Pushing coefficients along an exact functor commutes with weighted comparison maps.** For
+`L : AddCommGrpCat.{w} ⥤ AddCommGrpCat.{w'}` whose whiskerings are exact, the weighted comparison
+map of the data pushed along `L` sends the image of `x` to the image of the weighted comparison
+of `x`. -/
+theorem weightedExtComparison_mapExactFunctor_whiskeringRight
+    (L : AddCommGrpCat.{w} ⥤ AddCommGrpCat.{w'}) [L.Additive]
+    [HasExt.{t''} (C ⥤ AddCommGrpCat.{w'})] [HasExt.{t'''} (C' ⥤ AddCommGrpCat.{w'})]
+    [PreservesFiniteLimits ((whiskeringRight C _ _).obj L)]
+    [PreservesFiniteColimits ((whiskeringRight C _ _).obj L)]
+    [PreservesFiniteLimits ((whiskeringRight C' _ _).obj L)]
+    [PreservesFiniteColimits ((whiskeringRight C' _ _).obj L)]
+    (α : N' ⟶ φ ⋙ N) (h q : ℕ) (x : Ext.{t} N F q) :
+    weightedExtComparison.{t'', t'''} (F := F ⋙ L) (N := N ⋙ L) φ
+        (((whiskeringRight C' _ _).obj L).map β)
+        (κ.mapExactFunctor ((whiskeringRight C' _ _).obj L))
+        (((whiskeringRight C' _ _).obj L).map π) (((whiskeringRight C' _ _).obj L).map α) h q
+        (x.mapExactFunctor ((whiskeringRight C _ _).obj L)) =
+      TotalExt.map ((whiskeringRight C' _ _).obj L) (weightedExtComparison φ β κ π α h q x) := by
+  have key : TotalExt.map.{t', t'''} ((whiskeringRight C' _ _).obj L)
+      (TotalExt.map.{t, t'} ((whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)
+        (DirectSum.of _ q x)) =
+      TotalExt.map.{t'', t'''} ((whiskeringLeft C' C AddCommGrpCat.{w'}).obj φ)
+        (DirectSum.of _ q (x.mapExactFunctor ((whiskeringRight C _ _).obj L))) := by
+    rw [TotalExt.map_map, ← TotalExt.map_of, TotalExt.map_map]
+    -- both composites send `F` to `φ ⋙ F ⋙ L`
+    rfl
+  rw [weightedExtComparison_apply, weightedExtComparison_apply, totalExtComparison_apply,
+    totalExtComparison_apply, TotalExt.map_comp, TotalExt.map_comp, TotalExt.map_comp,
+    TotalExt.map_comp, TotalExt.map_mk₀, TotalExt.map_mk₀, TotalExt.map_mk₀, TotalExt.map_pow,
+    key]
+  simp only [TotalExt.map_of]
+  -- `(φ ⋙ F) ⋙ L` and `φ ⋙ F ⋙ L` agree by definition
+  rfl
 
 /-- **Unique lifting along a bijective comparison.** If a comparison `(ψ, γ, δ)` into `S` induces a
 bijection `extComparison ψ γ δ (q + h • d)`, then every `weightedExtComparison φ β κ π α h q x`

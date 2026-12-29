@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.RingTheory.AdicCompletion.Topology
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Evaluation of power series and division by `X - C c`
@@ -66,6 +67,8 @@ topology; `PowerSeries.continuous_eval₂_of_continuous` specializes the multiva
 * `PowerSeries.aeval_X`, `PowerSeries.aeval_C`: the values of evaluation on the generators.
 * `PowerSeries.hasSum_smul_pow_aeval`: the series expansion of the evaluation of a power series
   whose coefficients come from a scalar ring.
+* `PowerSeries.exists_aeval_eq_aeval_trunc_add_pow_mul`: a series evaluates at `a` to the value of
+  its truncation below `n`, up to a multiple of `a ^ n`.
 * `PowerSeries.exists_aeval_eq_mul_of_constantCoeff_eq_zero`,
   `PowerSeries.isTopologicallyNilpotent_aeval_of_constantCoeff_eq_zero`: a series without
   constant term evaluates at `a` to a multiple of `a`, hence to a topologically nilpotent element.
@@ -231,11 +234,18 @@ theorem hasSum_smul_pow_aeval {A : Type*} [CommSemiring A] [Algebra A R] [Module
   convert hasSum_aeval ha f using 2 with n
   rw [hc, algebraMap_smul]
 
+/-- A power series evaluates at `a` to the value of its truncation below `n`, up to a multiple of
+`a ^ n`. -/
+theorem exists_aeval_eq_aeval_trunc_add_pow_mul (ha : HasEval a) (f : R⟦X⟧) (n : ℕ) :
+    ∃ c : S, aeval ha f = Polynomial.aeval a (trunc n f) + a ^ n * c := by
+  refine ⟨aeval ha (mk fun i ↦ coeff (i + n) f), ?_⟩
+  conv_lhs => rw [f.eq_X_pow_mul_shift_add_trunc n]
+  rw [map_add, map_mul, map_pow, aeval_X, aeval_coe, add_comm]
+
 /-- A power series without constant term evaluates at `a` to a multiple of `a`. -/
 theorem exists_aeval_eq_mul_of_constantCoeff_eq_zero (ha : HasEval a) {f : R⟦X⟧}
     (hf : constantCoeff f = 0) : ∃ c : S, aeval ha f = a * c := by
-  obtain ⟨g, rfl⟩ := X_dvd_iff.2 hf
-  exact ⟨_, by rw [map_mul, aeval_X]⟩
+  simpa [aeval_trunc, hf] using exists_aeval_eq_aeval_trunc_add_pow_mul ha f 1
 
 /-- A power series without constant term evaluates at a point `a` of an ideal `I` to an element
 of `I`. -/

@@ -22,6 +22,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
 
 ## Main declarations
 
+* `TauCeti.ofReal_one_sub_mul_add_ofReal_mul`: `(1 - θ) x + θ x = x`, so a constant exponent is
+  its own interpolated exponent.
 * `TauCeti.inv_eq_ofReal_of_inv_eq`: `1 / s` is the real convex combination of `1 / s₀` and
   `1 / s₁`.
 * `TauCeti.inv_toReal_eq_of_inv_eq`: the same relation between the real exponents, and
@@ -33,8 +35,10 @@ Marcinkiewicz). This file records its elementary arithmetic.
   interpolated with the explicit parameter `θ = (1 / s₀ - 1 / s) / (1 / s₀ - 1 / s₁) ∈ [0, 1]`,
   and `TauCeti.exists_inv_eq_of_mem_Ioo` gives `0 < θ < 1` for `s` strictly between `s₀` and
   `s₁`.
-* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`; so `s` is
-  finite when `s₀` is (`TauCeti.ne_top_of_inv_eq`), and then, for nonzero endpoints, has positive
+* `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`; the
+  forward implication is given as the disjunction `s ≠ ∞ ∨ s₀ = ∞ ∧ s₁ = ∞` in
+  `TauCeti.ne_top_or_eq_top_of_inv_eq`. So `s` is finite when
+  `s₀` is (`TauCeti.ne_top_of_inv_eq`), and then, for nonzero endpoints, has positive
   real part (`TauCeti.toReal_pos_of_inv_eq`).
 * `TauCeti.one_sub_mul_toReal_div_add_mul_toReal_div_eq_one`: for finite `s`, the ratios
   `s / s₀` and `s / s₁` average to one, `(1 - θ) (s / s₀) + θ (s / s₁) = 1`;
@@ -64,6 +68,12 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {s₀ s₁ s : ℝ≥0∞} {θ : ℝ}
+
+/-- For `0 ≤ θ ≤ 1`, the convex combination `(1 - θ) x + θ x` of `x ∈ ℝ≥0∞` with itself is `x`.
+At `x = p⁻¹` this says that a constant exponent `p` is its own interpolated exponent. -/
+theorem ofReal_one_sub_mul_add_ofReal_mul (hθ : θ ∈ Set.Icc (0 : ℝ) 1) (x : ℝ≥0∞) :
+    ENNReal.ofReal (1 - θ) * x + ENNReal.ofReal θ * x = x := by
+  rw [← add_mul, ofReal_sub_add_ofReal hθ.1 hθ.2, ENNReal.ofReal_one, one_mul]
 
 /-- An interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁` is the reciprocal of a real number in
 the closed interval between the reciprocals of the endpoints. -/
@@ -143,8 +153,7 @@ theorem exists_inv_eq_ofReal_mul_inv_of_inv_eq (hs₀ : s₀ ≠ 0) (hs₁ : s�
 theorem mem_uIcc_of_inv_eq (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
     (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) :
     s ∈ Set.uIcc s₀ s₁ := by
-  have h1 (x : ℝ≥0∞) : x = ENNReal.ofReal (1 - θ) * x + ENNReal.ofReal θ * x := by
-    rw [← add_mul, ofReal_sub_add_ofReal hθ.1 hθ.2, ENNReal.ofReal_one, one_mul]
+  have h1 (x : ℝ≥0∞) := (ofReal_one_sub_mul_add_ofReal_mul hθ x).symm
   have hs' : s⁻¹ ∈ Set.uIcc s₀⁻¹ s₁⁻¹ := by
     rw [hs]
     refine ⟨(h1 _).trans_le ?_, le_trans ?_ (h1 _).ge⟩ <;> gcongr <;> simp
@@ -202,6 +211,13 @@ theorem eq_top_iff_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
     s = ∞ ↔ s₀ = ∞ ∧ s₁ = ∞ := by
   rw [← ENNReal.inv_eq_zero, hs]
   simp [hθ.1.not_ge, hθ.2.not_ge]
+
+/-- For `0 < θ < 1`, an interpolated exponent is finite unless both endpoint exponents are
+infinite. -/
+theorem ne_top_or_eq_top_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) :
+    s ≠ ∞ ∨ s₀ = ∞ ∧ s₁ = ∞ :=
+  or_iff_not_imp_left.2 fun h ↦ (eq_top_iff_of_inv_eq hθ hs).1 (not_not.1 h)
 
 /-- For `0 < θ < 1`, an interpolated exponent is finite when the endpoint exponent `s₀` is. -/
 theorem ne_top_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1) (hs₀ : s₀ ≠ ∞)

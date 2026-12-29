@@ -246,21 +246,29 @@ theorem IsDelta.of_empty (h : IsDelta ∅ n p) : IsDelta Z n p :=
 to `Z`. -/
 theorem isSigma_zero_mem_iff_turingReducible {C : Set ℕ} :
     IsSigma Z 0 (· ∈ C) ↔ TuringReducible C.oracle Z.oracle := by
-  rw [C.turingReducible_iff_computableIn_indicator, isSigma_zero_iff]
+  classical
+  rw [C.turingReducible_iff_computableIn_decide_mem, isSigma_zero_iff]
+  exact ⟨fun ⟨_, hb, h⟩ => hb.of_eq fun x => by simp [← h x], fun h => ⟨_, h, by simp⟩⟩
+
+/-- Membership in a subset `S` of a primitive-codable type is `Σ⁰₀(Z)` exactly when its encoded
+image `Encodable.encode '' S` is Turing reducible to `Z`. -/
+theorem isSigma_zero_mem_iff_turingReducible_image_encode {S : Set α} :
+    IsSigma Z 0 (· ∈ S) ↔ TuringReducible (Encodable.encode '' S).oracle Z.oracle := by
   constructor
-  · rintro ⟨b, hb, heq⟩
-    have h01 : Primrec fun g : Bool => cond g (1 : ℕ) 0 :=
-      Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)
-    refine RecursiveIn.of_eq (h01.computableIn.comp hb) fun x => congrArg Part.some ?_
-    by_cases hx : x ∈ C
-    · simp [hx, (heq x).2 hx]
-    · cases hb_val : b x
-      · simp [hx, hb_val]
-      · exact False.elim (hx ((heq x).1 hb_val))
-  · intro hχ
-    refine ⟨fun x => C.indicator 1 x == 1,
-      (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ, fun x => ?_⟩
-    by_cases hx : x ∈ C <;> simp [hx]
+  · intro hS
+    obtain ⟨b, hb, hbeq⟩ := isSigma_zero_iff.1 hS
+    have hmap : ComputableIn {Z.oracle} fun n : ℕ => (Encodable.decode₂ α n).map b :=
+      Primrec.decode₂.computableIn.option_map (hb.comp ComputableIn.snd)
+    refine isSigma_zero_mem_iff_turingReducible.1 (isSigma_zero_iff.2
+      ⟨fun n => ((Encodable.decode₂ α n).map b).getD false,
+        (Primrec.option_getD.comp Primrec.id (Primrec.const false)).computableIn.comp hmap,
+        fun n => ?_⟩)
+    simp only [Option.getD_eq_iff, Option.map_eq_some_iff, Encodable.decode₂_eq_some, hbeq,
+      Set.mem_image, Option.map_eq_none_iff, Bool.false_eq_true, and_false, or_false]
+    exact exists_congr fun _ => and_comm
+  · intro hSc
+    exact ((isSigma_zero_mem_iff_turingReducible.2 hSc).preimage
+      Primrec.encode.computableIn).of_eq fun _ => Encodable.encode_injective.mem_set_image
 
 /-- At the empty oracle, `Σ⁰₀` agrees with Mathlib's `ComputablePred`. -/
 theorem isSigma_zero_empty_iff_computablePred : IsSigma ∅ 0 p ↔ ComputablePred p := by

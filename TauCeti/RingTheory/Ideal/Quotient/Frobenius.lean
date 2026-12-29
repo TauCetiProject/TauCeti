@@ -12,6 +12,8 @@ public import TauCeti.RingTheory.Ideal.Quotient.PowLift
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.IntegralClosure.PRootClosure
+import TauCeti.Algebra.Algebra.IsUnit
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Frobenius between quotient rings
@@ -48,6 +50,7 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
 * `Ideal.bijective_factor_comp_monoidHom`, `Ideal.bijective_factor_comp_ringHom`: for `J ≤ I`,
   composition with the reduction `A ⧸ J → A ⧸ I` is a bijection on monoid maps out of a perfect
   monoid, and on ring maps out of a perfect ring of characteristic `p`.
+* `Ideal.bijective_mk_comp_ringHom`: the same for ring maps and `A → A ⧸ I`, when `p = 0` in `A`.
 * `TauCeti.frobeniusModPow_surjective_iff`, `TauCeti.frobeniusModPow_injective_iff`: the same for
   `frobeniusModPow`, as divisibility conditions.
 * `TauCeti.frobeniusModPow_comp_quotientMap`: `frobeniusModPow` is natural in ring homomorphisms
@@ -56,6 +59,10 @@ to `A ⧸ J`. This is how maps from perfect rings into `A ⧸ 𝔡`, for an idea
   in an algebra in which `ϖ` is a unit.
 * `TauCeti.frobeniusModPow_injective_iff_isPRootClosed`: for a nonzerodivisor `ϖ`,
   `frobeniusModPow` is injective exactly when `A` is `p`-root closed in `A[1/ϖ]`.
+* `TauCeti.bijective_frobeniusModPow_rootSaturation_bot`: if Frobenius `R ⧸ (t 1) → R ⧸ (t 0)` is
+  almost bijective with respect to compatible `p`-power roots `t n`, then `frobeniusModPow` is
+  bijective for the root saturation of `R` in an extension in which `t 1` is a unit, for instance
+  in `R[1/t 0]` when `t 0` is a nonzerodivisor.
 * `TauCeti.frobeniusModPow_surjective_of_isLocalization_atPrime`: surjectivity of
   `frobeniusModPow` passes to the localization at a prime containing `ϖ`.
 * `Ideal.forall_mk_pow_eq_iff_of_adjoin_eq_top`, `Ideal.forall_pow_sub_mem_iff_of_adjoin_eq_top`:
@@ -185,6 +192,25 @@ theorem bijective_factor_comp_ringHom (hJI : J ≤ I) {k : Type*} [CommSemiring 
   rw [← map_pow]
   simp
 
+/-- **Ring maps out of a perfect ring do not see an ideal killed by Frobenius**, for the quotient
+map `A → A ⧸ I`. Let `p = 0` in `A` and `x ^ p = 0` for every `x ∈ I`. For a perfect ring `k` of
+characteristic `p`, composition with `A → A ⧸ I` is a bijection from ring maps `k →+* A` to ring
+maps `k →+* A ⧸ I`. -/
+theorem bijective_mk_comp_ringHom (hp : (p : A) = 0) (hI : ∀ x ∈ I, x ^ p = 0) {k : Type*}
+    [CommSemiring k] [ExpChar k p] [PerfectRing k p] :
+    Function.Bijective fun φ : k →+* A ↦ (Quotient.mk I).comp φ := by
+  -- This is the case `J = ⊥` of `bijective_factor_comp_ringHom`, for `A ≃ A ⧸ ⊥`.
+  have h := bijective_factor_comp_ringHom (I := I) (J := ⊥) (p := p) (k := k)
+    (by simp [hp]) (by simpa using hI) bot_le
+  have hbot : Function.Bijective fun φ : k →+* A ↦ (Quotient.mk ⊥).comp φ := by
+    refine ⟨fun φ ψ hφ ↦ RingHom.ext fun x ↦ ?_, fun ψ ↦
+      ⟨(RingEquiv.quotientBot A).toRingHom.comp ψ, RingHom.ext fun x ↦ ?_⟩⟩
+    · simpa using congrArg (RingEquiv.quotientBot A) (DFunLike.congr_fun hφ x)
+    · exact (RingEquiv.quotientBot A).injective (by simp)
+  convert h.comp hbot using 1
+  ext φ x
+  simp
+
 end Ideal
 
 namespace TauCeti
@@ -307,6 +333,140 @@ power modulo `p`. -/
 theorem surjective_frobenius_modP_iff [ExpChar (ModP A p) p] :
     Function.Surjective (frobenius (ModP A p) p) ↔ ∀ x : A, ∃ y, (p : A) ∣ x - y ^ p := by
   simpa only [← frobenius_def] using surjective_pow_modP_iff (A := A) (p := p)
+
+section RootSaturation
+
+open scoped nonZeroDivisors
+
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {p : ℕ} [hp : Fact p.Prime]
+  {t : ℕ → R}
+
+/-- The case `S = R[1/t 0]` of `exists_sub_pow_eq_of_mem_rootSaturation`. -/
+private theorem exists_sub_pow_eq_of_mem_rootSaturation_away [IsLocalization.Away (t 0) S]
+    (ht : ∀ n, t (n + 1) ^ p = t n) (h0 : t 0 ∈ R⁰)
+    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) (hsurj : ∀ y, ∃ a, t 0 ∣ t 2 * y - a ^ p)
+    (x : (⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht) :
+    ∃ y : (⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht, ∃ e : R,
+      (x : S) - (y : S) ^ p = algebraMap R S (t 2 ^ (p ^ 2 - 2) * e) := by
+  obtain ⟨c, hc⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp x.property 2)
+  obtain ⟨a, e, hae⟩ := hsurj c
+  have h4 : 2 ≤ p ^ 2 := by nlinarith [hp.out.two_le]
+  have h20 : t 0 = t 2 ^ (p ^ 2 - 2) * t 2 ^ 2 := by
+    rw [pow_sub_mul_pow _ h4, ← pow_pow_of_succ_pow_eq ht 0 2]
+  have hu : IsUnit (algebraMap R S (t 3) ^ 2) := (IsLocalization.Away.isUnit_of_dvd (t 0)
+    (dvd_of_compatible_roots ht (Nat.zero_le 3))).pow 2
+  obtain ⟨y, hy⟩ := hu.dvd (a := algebraMap R S a)
+  have h32 : (algebraMap R S (t 3) ^ 2) ^ p = algebraMap R S (t 2) ^ 2 := by
+    rw [pow_right_comm, map_pow_of_succ_pow_eq (algebraMap R S) ht 2]
+  have hxy : (x : S) - y ^ p = algebraMap R S (t 2 ^ (p ^ 2 - 2) * e) := by
+    refine (h32 ▸ hu.pow p).mul_left_cancel ?_
+    have h1 : algebraMap R S (t 2) ^ 2 * y ^ p = algebraMap R S a ^ p := by
+      rw [hy, mul_pow, h32]
+    have h2 := congrArg (algebraMap R S) hae
+    rw [h20] at h2
+    simp only [map_sub, map_mul, map_pow, hc] at h2 ⊢
+    linear_combination h2 - h1
+  refine ⟨⟨y, (Subalgebra.isPRootClosed_rootSaturation_bot hp.out.one_lt ht h0
+    hker).mem_of_pow_mem ?_⟩, e, hxy⟩
+  rw [show y ^ p = x - algebraMap R S (t 2 ^ (p ^ 2 - 2) * e) by rw [← hxy, sub_sub_cancel]]
+  exact sub_mem x.property (Subalgebra.algebraMap_mem _ _)
+
+/-- Every element of the root saturation is a `p`-th power up to an element of
+`t 2 ^ (p ^ 2 - 2) * R`. -/
+private theorem exists_sub_pow_eq_of_mem_rootSaturation
+    (ht : ∀ n, t (n + 1) ^ p = t n) (hinj : Function.Injective (algebraMap R S))
+    (hu : IsUnit (algebraMap R S (t 1)))
+    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) (hsurj : ∀ y, ∃ a, t 0 ∣ t 2 * y - a ^ p)
+    (x : (⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht) :
+    ∃ y : (⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht, ∃ e : R,
+      (x : S) - (y : S) ^ p = algebraMap R S (t 2 ^ (p ^ 2 - 2) * e) := by
+  have hu0 : IsUnit (algebraMap R S (t 0)) := by
+    rw [← ht 0, map_pow]
+    exact hu.pow p
+  have h0 : t 0 ∈ R⁰ := mem_nonZeroDivisors_of_injective hinj hu0.mem_nonZeroDivisors
+  -- The root saturation of `R` in `S` is the image of the one in `R[1/t 0]`.
+  let ψ : Localization.Away (t 0) →ₐ[R] S :=
+    IsLocalization.Away.liftAlgHom (t 0) (f := Algebra.ofId R S) hu0
+  have hψ : Function.Injective ψ := by
+    simp only [ψ]
+    exact IsLocalization.lift_injective_of_injective hu0.algebraMap_powers hinj
+  obtain ⟨r, hr⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp x.property 0)
+  have hx : (x : S) ∈ Set.range ψ := by
+    simp only [ψ]
+    exact (IsLocalization.mem_range_lift_iff hu0.algebraMap_powers).2
+      ⟨⟨t 0, Submonoid.mem_powers _⟩, r, hr⟩
+  obtain ⟨x', hx'⟩ := hx
+  have hx'mem : x' ∈ (⊥ : Subalgebra R (Localization.Away (t 0))).rootSaturation
+      hp.out.one_lt ht := Subalgebra.mem_rootSaturation.mpr fun k ↦ by
+    obtain ⟨c, hc⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp x.property k)
+    refine Algebra.mem_bot.mpr ⟨c, hψ ?_⟩
+    rw [ψ.commutes, hc, map_mul, ψ.commutes, hx']
+  obtain ⟨y, e, hxy⟩ :=
+    exists_sub_pow_eq_of_mem_rootSaturation_away ht h0 hker hsurj ⟨x', hx'mem⟩
+  have hy : ψ y ∈ (⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht :=
+    Subalgebra.mem_rootSaturation.mpr fun k ↦ by
+      obtain ⟨c, hc⟩ := Algebra.mem_bot.mp (Subalgebra.mem_rootSaturation.mp y.property k)
+      refine Algebra.mem_bot.mpr ⟨c, ?_⟩
+      rw [← ψ.commutes c, hc, map_mul, ψ.commutes]
+  refine ⟨⟨ψ y, hy⟩, e, ?_⟩
+  simpa only [map_sub, map_pow, hx', ψ.commutes] using congrArg ψ hxy
+
+/-- **Frobenius on the root saturation is bijective.** Let `t` be a compatible system of `p`-power
+roots in `R`, let `S` be an `R`-algebra with `R → S` injective and `t 1` a unit in `S` (for
+`t 0` a nonzerodivisor, `S = R[1/t 0]`), and let `B` be the root saturation of `R` in `S`,
+with `t 1 ^ p ∣ p` in `B`. Suppose that `t 0 ∣ z ^ p` forces `t 1 ∣ t n * z` for every `n`, and that
+`t 2 * y` is a `p`-th power modulo `t 0` for every `y`. Then Frobenius
+`B ⧸ (t 1) → B ⧸ (t 1 ^ p)` is bijective. When `t 0 ∣ p` in `R`, the two conditions hold as soon as
+every `t n` annihilates the kernel and the cokernel of Frobenius `R ⧸ (t 1) → R ⧸ (t 0)`. -/
+theorem bijective_frobeniusModPow_rootSaturation_bot
+    (ht : ∀ n, t (n + 1) ^ p = t n) (hinj : Function.Injective (algebraMap R S))
+    (hu : IsUnit (algebraMap R S (t 1)))
+    (hker : ∀ z, t 0 ∣ z ^ p → ∀ n, t 1 ∣ t n * z) (hsurj : ∀ y, ∃ a, t 0 ∣ t 2 * y - a ^ p)
+    (h : algebraMap R ((⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht) (t 1) ^ p ∣
+      (p : (⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht)) :
+    Function.Bijective (frobeniusModPow p h) := by
+  refine ⟨(frobeniusModPow_injective_iff h).mpr fun _ ↦
+    Subalgebra.dvd_of_pow_dvd_pow_rootSaturation_bot
+      hinj hu
+      hp.out.one_lt ht hker, (frobeniusModPow_surjective_iff h).mpr ?_⟩
+  set B := (⊥ : Subalgebra R S).rootSaturation hp.out.one_lt ht
+  intro x
+  /- Two approximations give `x = y ^ p + t 2 ^ (p ^ 2 - 2) * e` and
+  `e = y₁ ^ p + t 2 ^ (p ^ 2 - 2) * e₁`. For `C = t 3 ^ (p ^ 2 - 2)` we have
+  `C ^ p = t 2 ^ (p ^ 2 - 2)`, so `x = y ^ p + (C * y₁) ^ p + t 2 ^ (2 * (p ^ 2 - 2)) * e₁`.
+  The last term is divisible by `t 0 = t 2 ^ (p ^ 2)`, and `y ^ p + (C * y₁) ^ p` is
+  `(y + C * y₁) ^ p` up to a multiple of `p`, which is divisible by `t 1 ^ p = t 0` too. -/
+  obtain ⟨y, e, hxy⟩ := exists_sub_pow_eq_of_mem_rootSaturation ht hinj hu hker hsurj x
+  obtain ⟨y₁, e₁, hey⟩ :=
+    exists_sub_pow_eq_of_mem_rootSaturation (S := S) ht hinj hu hker hsurj (algebraMap R _ e)
+  obtain ⟨v, hv⟩ := h
+  let C : B := algebraMap R B (t 3 ^ (p ^ 2 - 2))
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out y (C * y₁)
+  have hC : (C : S) ^ p = algebraMap R S (t 2 ^ (p ^ 2 - 2)) := by
+    unfold C
+    rw [Subalgebra.coe_algebraMap, map_pow, pow_right_comm,
+      map_pow_of_succ_pow_eq (algebraMap R S) ht 2, ← map_pow]
+  have h4 : 4 ≤ p ^ 2 := by nlinarith [hp.out.two_le]
+  have hsq : t 2 ^ (p ^ 2 - 2) * t 2 ^ (p ^ 2 - 2) = t 0 * t 2 ^ (p ^ 2 - 4) := by
+    rw [← pow_pow_of_succ_pow_eq ht 0 2, ← pow_add, ← pow_add]
+    congr 1
+    omega
+  have hπp : algebraMap R S (t 1) ^ p = algebraMap R S (t 0) :=
+    map_pow_of_succ_pow_eq (algebraMap R S) ht 0
+  have hpS : (p : S) = algebraMap R S (t 0) * v := by
+    simpa [hπp] using congrArg Subtype.val hv
+  let w : B := algebraMap R B (t 2 ^ (p ^ 2 - 4) * e₁)
+  refine ⟨y + C * y₁, w - v * y * (C * y₁) * r, Subtype.ext ?_⟩
+  have hr' := congrArg Subtype.val hr
+  push_cast at hr' ⊢
+  have hsq' := congrArg (algebraMap R S) hsq
+  simp only [w, Subalgebra.coe_algebraMap] at hey ⊢
+  rw [hr', hπp, mul_pow, hC, hpS]
+  simp only [map_mul] at hxy hey hsq' ⊢
+  -- `hxy` and `hey` insert the approximations; `hsq'` makes the last term a multiple of `t 0`
+  linear_combination hxy + algebraMap R S (t 2 ^ (p ^ 2 - 2)) * hey + algebraMap R S e₁ * hsq'
+
+end RootSaturation
 
 end TauCeti
 

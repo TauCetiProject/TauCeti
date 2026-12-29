@@ -474,14 +474,11 @@ theorem IsRelativelyAmple.of_isPullback {X' S' : Scheme.{u}} {f : X ⟶ S} {g : 
     exact Opens.mem_iSup.mpr ⟨⟨⟨V, hV⟩, ⟨W, hW⟩, hWV⟩, hsW⟩
   -- The preimage of `W` in `X'` maps to the preimage of `V` in `X` by the base change of the
   -- morphism `W ⟶ V` of affine schemes, an affine morphism, along which ampleness pulls back.
-  have hle : f' ⁻¹ᵁ (W : S'.Opens) ≤ g' ⁻¹ᵁ f ⁻¹ᵁ (V : S.Opens) := fun x hx ↦ by
-    simpa only [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, H.w] using hWV hx
-  let φ := g'.resLE (f ⁻¹ᵁ (V : S.Opens)) (f' ⁻¹ᵁ (W : S'.Opens)) hle
+  let φ := g'.resLE (f ⁻¹ᵁ (V : S.Opens)) (f' ⁻¹ᵁ (W : S'.Opens))
+    (H.toCommSq.preimage_le_preimage_of_le hWV)
   let gW := g.resLE (V : S.Opens) (W : S'.Opens) hWV
   -- Restrict the given pullback square to the chosen opens.
-  have hsq : IsPullback φ (f' ∣_ (W : S'.Opens)) (f ∣_ (V : S.Opens)) gW := by
-    simpa only [Scheme.Hom.resLE_eq_morphismRestrict] using
-      Scheme.Hom.isPullback_resLE H hWV le_rfl (inf_eq_right.mpr hle).symm
+  have hsq : IsPullback φ (f' ∣_ (W : S'.Opens)) (f ∣_ (V : S.Opens)) gW := H.restrictTarget hWV
   have : IsAffine (V : S.Opens) := V.property
   have : IsAffine (W : S'.Opens) := W.property
   have : IsAffineHom φ := MorphismProperty.of_isPullback hsq.flip inferInstance
@@ -534,16 +531,9 @@ theorem IsRelativelyAmple.of_comp {T : Scheme.{u}} {f : X ⟶ S} {g : S ⟶ T}
     fun W ↦ ?_
   · rw [← Scheme.Hom.preimage_iSup, iSup_affineOpens_eq_top, Scheme.Hom.preimage_top]
   have : IsAffine W := W.property
-  -- The diagonal of `g⁻¹ W ⟶ ⊤_` is the composite of the diagonals of `g ∣_ W`, a base change of
-  -- the diagonal of `g`, and of the affine scheme `W`.
-  let P : MorphismProperty Scheme.{u} := @IsAffineHom
-  have hW : P.diagonal (g ∣_ W ≫ Limits.terminal.from _) :=
-    P.diagonal.comp_mem _ _
-      (IsAffineHom.diagonal_of_isPullback (isPullback_morphismRestrict g W).flip)
-      (inferInstanceAs
-        (IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from (W : T.Opens).toScheme))))
-  have : IsAffineHom (Limits.pullback.diagonal (Limits.terminal.from (g ⁻¹ᵁ W).toScheme)) :=
-    Limits.terminal.comp_from (g ∣_ W) ▸ hW
+  -- The restriction `g ∣_ W` is a base change of `g`, so it has affine diagonal, and `W` is affine.
+  have := IsAffineHom.diagonal_of_isPullback (isPullback_morphismRestrict g W).flip
+  have := (g ∣_ W).isAffineHom_diagonal_terminal_from
   -- `(f ≫ g) ⁻¹ᵁ W` is `f ⁻¹ᵁ g ⁻¹ᵁ W` by definition (`Scheme.Hom.comp_preimage`).
   exact IsAmple.isRelativelyAmple (h.isAmple_pullback W W.property) (f ∣_ g ⁻¹ᵁ W)
 

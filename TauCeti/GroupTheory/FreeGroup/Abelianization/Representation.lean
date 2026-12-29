@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 public import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
@@ -24,6 +23,11 @@ gives the **abelianization representation** `B : Aut(F_ι) →* GL_ι(ℤ)`, whi
 kernel `IA_ι` contains the inner automorphisms, so `B` descends to a surjection
 `Out(F_ι) →* GL_ι(ℤ)` whose kernel is the image of `IA_ι`.
 
+For the matrix identity in the standard basis, import
+`TauCeti.GroupTheory.FreeGroup.Abelianization.Basis`, specialize
+`FreeGroupBasis.toMatrix_abelianizationCongr` to `FreeGroupBasis.ofFreeGroup ι` and rewrite
+with `FreeGroupBasis.autToGL_ofFreeGroup`.
+
 ## Main definitions
 
 * `FreeGroup.expSum` (in `TauCeti.GroupTheory.FreeGroup.Abelianization.Basic`): the
@@ -37,8 +41,6 @@ kernel `IA_ι` contains the inner automorphisms, so `B` descends to a surjection
 ## Main results
 
 * `FreeGroup.expSum_autMatrix`: `expSum (γ w) = autMatrix γ *ᵥ expSum w`.
-* `TauCeti.FreeGroup.toMatrix_abelianizationMap`: `autToGL γ` is the matrix of the map that `γ`
-  induces on the abelianization, in the basis of the classes of the generators.
 * `TauCeti.FreeGroup.lift_comp_mulAut`: automorphisms act on homomorphisms from `F_ι` to a ring
   through row vectors on the right, `ψ_v ∘ γ = ψ_{v ᵥ* B(γ)}`.
 * `TauCeti.FreeGroup.autMatrix_permAut`: `B` sends a permutation of the generators to its
@@ -142,19 +144,6 @@ def autToGL : MulAut (_root_.FreeGroup ι) →* GL ι ℤ :=
 theorem coe_autToGL (γ : MulAut (_root_.FreeGroup ι)) :
     (autToGL γ : Matrix ι ι ℤ) = autMatrix γ :=
   (rfl)
-
-/-- `autToGL γ` is the matrix, in the basis of the classes of the generators, of the
-automorphism that `γ` induces on the abelianization. -/
-theorem toMatrix_abelianizationMap (γ : MulAut (_root_.FreeGroup ι)) :
-    LinearMap.toMatrix (FreeGroupBasis.ofFreeGroup ι).abelianizationBasis
-        (FreeGroupBasis.ofFreeGroup ι).abelianizationBasis
-        (Group.Abelianization.map
-          (γ : _root_.FreeGroup ι →* _root_.FreeGroup ι)).toAdditive.toIntLinearMap =
-      autToGL γ := by
-  ext i j
-  rw [LinearMap.toMatrix_apply, coe_autToGL, autMatrix_apply, expSum_eq_repr,
-    FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply]
-  simp [Group.Abelianization.map_of]
 
 /-- **Automorphisms act on homomorphisms to a ring through row vectors on the right.** For
 `v : ι → R`, let `ψ_v : F_ι →* Multiplicative R` send `g_i` to `v i`. Then
@@ -315,6 +304,11 @@ variable {ι G : Type*} [DecidableEq ι] [Fintype ι] [Group G]
 /-- The abelianization representation `Aut(G) →* GL_ι(ℤ)` of a group with a free basis `b`. -/
 def autToGL (b : FreeGroupBasis ι G) : MulAut G →* GL ι ℤ :=
   TauCeti.FreeGroup.autToGL.comp (MulAut.congr b.repr).toMonoidHom
+
+/-- Transport from the standard free group along the coordinate isomorphism of `b`. -/
+theorem autToGL_def (b : FreeGroupBasis ι G) :
+    b.autToGL = TauCeti.FreeGroup.autToGL.comp (MulAut.congr b.repr).toMonoidHom :=
+  (rfl)
 
 /-- The `(i, j)` entry of `b.autToGL γ` is the exponent sum of `g_i` in `b.repr (γ (b j))`. -/
 @[simp]

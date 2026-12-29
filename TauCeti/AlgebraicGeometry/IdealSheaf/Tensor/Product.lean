@@ -325,6 +325,21 @@ lemma eqToHom_sheafιUnit {J K : X.IdealSheafData} (h : J = K) :
   subst h
   exact Category.id_comp _
 
+/-- The inclusion of a smaller ideal into the monoidal unit factors through the larger ideal. -/
+@[reassoc (attr := simp)]
+lemma sheafHomOfLE_sheafιUnit (I : X.IdealSheafData) {J : X.IdealSheafData} (h : I ≤ J) :
+    I.sheafHomOfLE h ≫ J.sheafιUnit = I.sheafιUnit := by
+  rw [sheafιUnit_def, sheafιUnit_def, sheafHomOfLE_sheafι]
+
+/-- Multiplication of ideals followed by inclusion into the monoidal unit is multiplication
+of the two inclusions. -/
+@[reassoc]
+lemma sheafMul_sheafιUnit (I J : X.IdealSheafData) :
+    sheafMul I J ≫ (I * J).sheafιUnit =
+      (I.sheafιUnit ⊗ₘ J.sheafιUnit) ≫ (λ_ (𝟙_ X.Modules)).hom := by
+  rw [sheafιUnit_def, sheafιUnit_def, sheafιUnit_def]
+  exact sheafMul_sheafι I J
+
 /-- The inclusion `E ⊗ I ⟶ E ⊗ 𝒪_X ≅ E` of the tensor product of a sheaf of modules `E` with the
 ideal sheaf `I`. -/
 def tensorSheafι (I : X.IdealSheafData) (E : X.Modules) : E ⊗ I.sheaf ⟶ E :=
@@ -334,6 +349,42 @@ def tensorSheafι (I : X.IdealSheafData) (E : X.Modules) : E ⊗ I.sheaf ⟶ E :
 theorem tensorSheafι_def (I : X.IdealSheafData) (E : X.Modules) :
     I.tensorSheafι E = E ◁ I.sheafι ≫ (ρ_ E).hom :=
   (rfl)
+
+/-- The inclusion `E ⊗ I ⟶ E` in terms of `sheafιUnit`. The composite is formed in `X.Modules`, so
+the lemmas on monoidal categories apply to it. -/
+theorem tensorSheafι_eq_whiskerLeft_sheafιUnit (I : X.IdealSheafData) (E : X.Modules) :
+    I.tensorSheafι E = E ◁ I.sheafιUnit ≫ (ρ_ E).hom :=
+  (rfl)
+
+/-- The inclusion `E ⊗ I ⟶ E` is natural in the sheaf of modules `E`. -/
+@[reassoc (attr := simp)]
+theorem tensorSheafι_naturality (I : X.IdealSheafData) {E F : X.Modules} (f : E ⟶ F) :
+    f ▷ I.sheaf ≫ I.tensorSheafι F = I.tensorSheafι E ≫ f := by
+  rw [tensorSheafι_eq_whiskerLeft_sheafιUnit, tensorSheafι_eq_whiskerLeft_sheafιUnit,
+    Category.assoc, ← rightUnitor_naturality, whisker_exchange_assoc]
+
+/-- Tensoring the inclusion of an ideal with the monoidal unit gives the inclusion
+after the left unitor. -/
+lemma tensorSheafι_tensorUnit (I : X.IdealSheafData) :
+    I.tensorSheafι (𝟙_ X.Modules) = (λ_ I.sheaf).hom ≫ I.sheafιUnit := by
+  rw [tensorSheafι_eq_whiskerLeft_sheafιUnit, ← unitors_equal, leftUnitor_naturality]
+
+/-- The inclusion `(L ⊗ E) ⊗ I ⟶ L ⊗ E` is obtained from `E ⊗ I ⟶ E` by tensoring with `L`. -/
+theorem tensorSheafι_tensor (I : X.IdealSheafData) (L E : X.Modules) :
+    I.tensorSheafι (L ⊗ E) = (α_ L E I.sheaf).hom ≫ L ◁ I.tensorSheafι E := by
+  simp [tensorSheafι_eq_whiskerLeft_sheafιUnit]
+
+/-- If the multiplication `N ⊗ I ⟶ N` is zero, so is `(M ⊗ N) ⊗ I ⟶ M ⊗ N`. -/
+theorem tensorSheafι_tensor_eq_zero_right (I : X.IdealSheafData) (M : X.Modules) {N : X.Modules}
+    (h : I.tensorSheafι N = 0) : I.tensorSheafι (M ⊗ N) = 0 := by
+  rw [tensorSheafι_tensor, h, MonoidalPreadditive.whiskerLeft_zero, Limits.comp_zero]
+
+/-- If the multiplication `M ⊗ I ⟶ M` is zero, so is `(M ⊗ N) ⊗ I ⟶ M ⊗ N`. -/
+theorem tensorSheafι_tensor_eq_zero_left (I : X.IdealSheafData) {M : X.Modules}
+    (h : I.tensorSheafι M = 0)
+    (N : X.Modules) : I.tensorSheafι (M ⊗ N) = 0 := by
+  rw [← cancel_mono (β_ M N).hom, ← tensorSheafι_naturality,
+    tensorSheafι_tensor_eq_zero_right I N h, Limits.comp_zero, Limits.zero_comp]
 
 end SheafιUnit
 

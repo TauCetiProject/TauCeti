@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import TauCeti.NumberTheory.LocalField.Haar.Basic
 public import TauCeti.NumberTheory.LocalField.Lattice
 public import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.MeasureTheory.Group.BoundedLineSections
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -83,6 +85,9 @@ change of basis in `GL_n(𝒪[E])`, and likewise for any `T ∈ GL(L)`).
   and `|det P|_E⁻¹` times that in the coordinates of `b` for `P = b.toMatrix c`.
 * `MeasureTheory.distribHaarChar_eq_normalizedAbsoluteValue_det_of_isModuleTopology`:
   `distribHaarChar V g = |det (g • ·)|_E`.
+* `MeasureTheory.addEquivAddHaarChar_eq_normalizedAbsoluteValue_det`: the Haar scaling factor of a
+  continuous linear automorphism `T` of `V`, as an automorphism of the additive group, is
+  `|det T|_E`.
 * `Submodule.IsFullLattice.map_localAddHaar`, `Submodule.IsFullLattice.localAddHaar_congr`,
   `Submodule.IsFullLattice.map_linearEquiv_addHaar_of_mem_stabilizer`,
   `Module.Basis.map_localAddHaar`, `Module.Basis.localAddHaar_eq_smul`,
@@ -599,6 +604,29 @@ theorem distribHaarChar_eq_normalizedAbsoluteValue_det_of_isModuleTopology (g : 
     (DistribSMul.toLinearMap E V g) _
 
 end DistribHaarCharModule
+
+section AddEquivAddHaarCharModule
+
+open TauCeti
+
+variable {E V : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [AddCommGroup V] [Module E V] [Module.Finite E V]
+  [TopologicalSpace V] [IsTopologicalAddGroup V] [LocallyCompactSpace V] [IsModuleTopology E V]
+  [MeasurableSpace V] [BorelSpace V]
+
+/-- A continuous linear automorphism of a finite-dimensional vector space over a local field scales
+additive Haar measures by the normalized absolute value of its determinant. -/
+theorem addEquivAddHaarChar_eq_normalizedAbsoluteValue_det (T : V ≃L[E] V) :
+    addEquivAddHaarChar T.toContinuousAddEquiv =
+      (normalizedAbsoluteValue E (LinearMap.det (T : V →ₗ[E] V)) : ℝ≥0) := by
+  obtain ⟨X, hXc, hX⟩ := exists_compact_mem_nhds (0 : V)
+  have h := (measure_image_eq_addEquivAddHaarChar_mul (addHaar : Measure V)
+    T.toContinuousAddEquiv X).symm.trans
+      (addHaar_image_continuousLinearEquiv_of_isNonarchimedeanLocalField addHaar T X)
+  exact_mod_cast (ENNReal.mul_left_inj (measure_pos_of_mem_nhds _ hX).ne'
+    hXc.measure_lt_top.ne).1 h
+
+end AddEquivAddHaarCharModule
 
 end MeasureTheory
 

@@ -12,15 +12,18 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
-# Analytic continuation of the complex logarithm around circles
+# Analytic continuation of the complex logarithm
 
 Continuing the principal complex logarithm `Complex.log` counterclockwise once around the circle
 `t ↦ circleMap 0 r (2 * π * t)` of positive radius `r > 0` yields an analytic continuation
 whose terminal germ at `r` is shifted by `2 * π * I`.
 
+* `TauCeti.IsAnalyticContinuationAlong.ne_zero_of_log`: a path carrying a continuation
+  of the logarithm avoids zero.
 * `TauCeti.exists_isAnalyticContinuationAlong_log_circleMap`: existence of an analytic continuation
   of `Complex.log` along one positive turn of `circleMap 0 r`, starting at `Complex.log`
-  and ending at `fun z => Complex.log z + 2 * π * I`.
+  and ending at `fun z => Complex.log z + 2 * π * I`, with the local identity
+  `exp ∘ f t = id` along the circle.
 
 ## References
 
@@ -33,6 +36,24 @@ public section
 namespace TauCeti
 
 open Filter Metric Set Topology unitInterval
+
+/-- A path carrying an analytic continuation of the principal logarithm avoids zero
+throughout the connected set of parameters. -/
+theorem IsAnalyticContinuationAlong.ne_zero_of_log {X : Type*} [TopologicalSpace X]
+    {s : Set X} {c : X → ℂ} {f : X → ℂ → ℂ} {a b : X}
+    (hf : IsAnalyticContinuationAlong f c s) (hs : IsPreconnected s) (ha : a ∈ s) (hb : b ∈ s)
+    (h : f a =ᶠ[𝓝 (c a)] Complex.log) : c b ≠ 0 := by
+  have he : IsAnalyticContinuationAlong (fun t z ↦ Complex.exp (f t z)) c s :=
+    hf.analyticAt_comp fun _ _ ↦ analyticAt_id.cexp
+  have hi : IsAnalyticContinuationAlong (fun _ ↦ id) c s :=
+    .const hf.continuousOn fun _ _ ↦ analyticAt_id
+  have h₀ : (fun z ↦ Complex.exp (f a z)) =ᶠ[𝓝 (c a)] id := by
+    apply ((he.analyticAt a ha).continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE
+      continuousAt_id).mp
+    have hn := (eventually_cofinite_ne (0 : ℂ)).filter_mono (nhdsNE_le_cofinite (c a))
+    filter_upwards [h.filter_mono nhdsWithin_le_nhds, hn] with z hz hnz
+    rw [hz, Complex.exp_log hnz, id_eq]
+  exact (he.eq_of_eventuallyEq hi hs ha hb h₀).symm.trans_ne (Complex.exp_ne_zero _)
 
 private noncomputable def logCircleCont (t : I) (z : ℂ) : ℂ :=
   Complex.log (z * Complex.exp (-(2 * Real.pi * Complex.I * (t : ℂ)))) +
@@ -59,7 +80,8 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     ∃ f : I → ℂ → ℂ,
       IsAnalyticContinuationAlong f (fun t => circleMap 0 r (2 * Real.pi * t)) univ ∧
       f 0 = Complex.log ∧
-      ∀ z, f 1 z = Complex.log z + 2 * Real.pi * Complex.I := by
+      (∀ z, f 1 z = Complex.log z + 2 * Real.pi * Complex.I) ∧
+      ∀ t, (Complex.exp ∘ f t) =ᶠ[𝓝 (circleMap 0 r (2 * Real.pi * t))] id := by
   have hrot : ∀ t : I, circleMap 0 r (2 * Real.pi * t) *
       Complex.exp (-(2 * Real.pi * Complex.I * (t : ℂ))) = (r : ℂ) := fun t => by
     rw [circleMap_zero]
@@ -71,7 +93,9 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     Complex.mem_slitPlane_iff.mpr (Or.inl (by simpa using hr))
   refine ⟨logCircleCont, ⟨(by fun_prop : Continuous fun t : I =>
       circleMap 0 r (2 * Real.pi * t)).continuousOn, fun t _ => ?_, fun t _ => ?_⟩,
-    logCircleCont_zero, logCircleCont_one⟩
+    logCircleCont_zero, logCircleCont_one,
+    fun t => (eventually_ne_nhds (circleMap_ne_center hr.ne')).mono fun z hz =>
+      exp_logCircleCont t hz⟩
   · have hval : circleMap 0 r (2 * Real.pi * t) *
         Complex.exp (-(2 * Real.pi * Complex.I * (t : ℂ))) ∈ Complex.slitPlane :=
       (hrot t).symm ▸ hr_slit

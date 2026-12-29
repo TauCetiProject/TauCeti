@@ -121,12 +121,26 @@ def pullbackComplexStructure (J : SmoothAlmostComplexStructure I N) (f : K) :
     Bundle.ContinuousComplexStructure E ((f : X → N) *ᵖ (TangentSpace I)) :=
   (J.toContMDiff ⊤).toContinuousComplexStructure.pullback f
 
+/-- The pulled-back structure is the pullback of the continuous complex structure underlying `J`. -/
+theorem pullbackComplexStructure_def (J : SmoothAlmostComplexStructure I N) (f : K) :
+    J.pullbackComplexStructure f = (J.toContMDiff ⊤).toContinuousComplexStructure.pullback f :=
+  (rfl)
+
 /-- The pulled-back structure at `x` is the structure `J` at `f x`. -/
 @[simp]
 theorem pullbackComplexStructure_apply (J : SmoothAlmostComplexStructure I N) (f : K) (x : X) :
     J.pullbackComplexStructure f x = J.toEndomorphism (f x) := by
   rw [pullbackComplexStructure, Bundle.ContinuousComplexStructure.pullback_apply,
     toContMDiff_toContinuousComplexStructure_apply]
+
+/-- The pulled-back structure at `x` acts on a tangent vector `v ∈ T_(f x) N` by `v ↦ J v`. The
+fibre at `x` of the pullback bundle is `TangentSpace I (f x)` by definition; this lemma records the
+identification. -/
+theorem pullbackComplexStructure_apply_apply (J : SmoothAlmostComplexStructure I N) (f : K) (x : X)
+    (v : ((f : X → N) *ᵖ (TangentSpace I)) x) :
+    J.pullbackComplexStructure f x v = J.toEndomorphism (f x) v :=
+  congrArg (fun L : TangentSpace I (f x) →L[ℝ] TangentSpace I (f x) ↦ L v)
+    (pullbackComplexStructure_apply J f x)
 
 variable {EX HX : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
   {IX : ModelWithCorners ℝ EX HX} [ChartedSpace HX X] [FiniteDimensional ℝ E]
@@ -337,6 +351,19 @@ theorem linearizedCauchyRiemannSmoothL_def :
 theorem linearizedCauchyRiemannSmoothL_apply (ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯) (x : S) :
     (linearizedCauchyRiemannSmoothL G hf ξ).val x = linearizedCauchyRiemannOperator f J ξ x := by
   rw [linearizedCauchyRiemannSmoothL_def, IsRealCauchyRiemannOperator.smoothL_apply]
+
+/-- A smooth section `ξ` lies in the kernel of `D_f` exactly when `D_f ξ` vanishes on every tangent
+vector. -/
+theorem mem_ker_linearizedCauchyRiemannSmoothL_iff {ξ : Cₛ^∞⟮𝓘(ℝ, ℂ); G, (Jf).Fiber⟯} :
+    ξ ∈ LinearMap.ker (linearizedCauchyRiemannSmoothL G hf) ↔
+      ∀ x v, linearizedCauchyRiemannOperator f J ξ x v = 0 := by
+  rw [LinearMap.mem_ker, Subtype.ext_iff]
+  refine ⟨fun h x v ↦ ?_, fun h ↦ ?_⟩
+  · rw [← linearizedCauchyRiemannSmoothL_apply hf, h]
+    simp
+  · ext x v
+    rw [linearizedCauchyRiemannSmoothL_apply, h x v]
+    simp
 
 end SmoothL
 

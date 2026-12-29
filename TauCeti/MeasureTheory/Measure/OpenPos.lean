@@ -46,10 +46,14 @@ set whose closure contains the point, for any measure positive on nonempty open 
   point is positive on nonempty open sets.
 * `IsOpen.subset_closure_of_ae_le`: an open set lies in the closure of any set containing it a.e.
 * `IsOpen.closure_eq_of_ae_eq`: a.e. equal open sets have equal closures.
+* `IsOpen.inter_nonempty_of_measure_sdiff_eq_zero`: a nonempty open set meets every set containing
+  almost all of its points.
 * `TauCeti.Icc_subset_closure_of_ae_restrict_Ioo`: a set containing almost every point of `(a, b)`
   is dense in `[a, b]`.
 * `IsOpen.neBot_nhdsWithin_inf_ae`: the essential limit filter `𝓝[s] x ⊓ ae μ` at a point of the
   closure of an open set `s` is nontrivial.
+* `IsOpen.frequently_ae_restrict_of_eventually_nhdsWithin`: a property of the points of an open set
+  `s` near a point of its closure holds on a non-null part of `s`.
 * `IsOpen.ext_closure_of_ae_eq`: a continuous function on the closure of an open set is determined
   by its values at almost every point of the set.
 * `IsOpen.eqOn_closure_inter_of_ae_eq`: two functions continuous on `closure U ∩ V` that agree
@@ -113,6 +117,15 @@ theorem subset_closure_of_ae_le (hs : IsOpen s) (hst : s ≤ᵐ[μ] t) : s ⊆ c
   ((Measure.dense_of_ae hst).open_subset_closure_inter hs).trans <|
     closure_mono fun _ hx => hx.2 hx.1
 
+/-- **A nonempty open set meets every set containing almost all of its points**, for a measure
+positive on nonempty open sets: if `O \ Ω` is null, then `O ∩ Ω` is nonempty. For instance, a
+nonempty open subset of `U` meets every subset of `U` of full measure in `U`, such as the
+complement of finitely many points in the plane. -/
+theorem inter_nonempty_of_measure_sdiff_eq_zero {O Ω : Set X} (hO : IsOpen O) (hOne : O.Nonempty)
+    (hOΩ : μ (O \ Ω) = 0) : (O ∩ Ω).Nonempty := by
+  rw [← not_disjoint_iff_nonempty_inter]
+  exact fun hd ↦ hOne.ne_empty (hO.eq_empty_of_measure_zero (by rwa [hd.sdiff_eq_left] at hOΩ))
+
 /-- **Essential limits within an open set are nontrivial.** If `x` lies in the closure of an open
 set `s` and `μ` is positive on nonempty open sets, then the filter `𝓝[s] x ⊓ ae μ` of points of `s`
 near `x` outside a null set is nontrivial. For `s = Ioi a` on `ℝ` this is the filter of essential
@@ -126,6 +139,16 @@ theorem neBot_nhdsWithin_inf_ae (hs : IsOpen s) {x : X} (hx : x ∈ closure s) :
   -- Every neighbourhood of `x` meets `s` in a nonempty open set, which is not null.
   exact ((hv.inter hs).measure_pos μ (mem_closure_iff.1 hx v hv hxv)).ne'
     (measure_mono_null hsub (mem_ae_iff.1 ho'))
+
+/-- If `x` lies in the closure of an open set `s`, a property of the points of `s` near `x` holds
+on a non-null part of `s`, for a measure positive on nonempty open sets. -/
+theorem frequently_ae_restrict_of_eventually_nhdsWithin (hs : IsOpen s) {x : X}
+    (hx : x ∈ closure s) {p : X → Prop} (h : ∀ᶠ y in 𝓝[s] x, p y) :
+    ∃ᵐ y ∂μ.restrict s, p y := by
+  have := hs.neBot_nhdsWithin_inf_ae (μ := μ) hx
+  have h' : ∀ᶠ y in 𝓝[s] x ⊓ ae μ, p y := h.filter_mono inf_le_left
+  refine h'.frequently.filter_mono ((le_inf inf_le_right ?_).trans le_ae_restrict)
+  exact inf_le_left.trans (le_principal_iff.2 self_mem_nhdsWithin)
 
 /-- Almost-everywhere equal open sets have the same closure for a measure positive on nonempty
 open sets. The open sets themselves need not be equal. -/

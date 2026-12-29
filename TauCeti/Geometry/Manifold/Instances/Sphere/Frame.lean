@@ -122,7 +122,7 @@ theorem sphereFrame_unitSphereEquiv_comp
       e.toContinuousLinearEquiv ∘ fun x ↦ (f x : EuclideanSpace ℝ (Fin (n + 1))) :=
     funext fun x ↦ LinearIsometryEquiv.coe_unitSphereEquiv_apply e (f x)
   refine funext fun j ↦ Fin.cases ?_ (fun k ↦ ?_) j
-  · simp [LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+  · simp
   · rw [sphereFrame_succ, h, Function.comp_apply, sphereFrame_succ]
     exact ContinuousLinearEquiv.mvfderiv_comp_apply e.toContinuousLinearEquiv _ p _
 

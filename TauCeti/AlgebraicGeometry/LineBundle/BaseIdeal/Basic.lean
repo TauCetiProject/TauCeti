@@ -30,7 +30,8 @@ A section of a line bundle has a zero scheme whose ideal sheaf is the image of e
 the section on the dual bundle (`InvertibleSheaf.evaluationEquiv`). The zero scheme is unchanged
 by transport along a line-bundle isomorphism (`InvertibleSheaf.zeroIdealSheaf_hom_app`) and by
 multiplication by a global unit
-(`InvertibleSheaf.zeroIdealSheaf_units_smul`). On an integral scheme, two sections have the
+(`InvertibleSheaf.zeroIdealSheaf_units_smul`). This also holds for a unit of the base ring
+(`InvertibleSheaf.zeroIdealSheaf_base_smul`). On an integral scheme, two sections have the
 same zero scheme exactly when they differ by a global unit
 (`InvertibleSheaf.zeroIdealSheaf_eq_zeroIdealSheaf_iff`). The base ideal of a family of sections
 is the sum of their zero ideals. It defines the scheme-theoretic base locus used as the centre
@@ -42,10 +43,13 @@ factors through `J ⊗ L`, where `J` is the image ideal of this functional, by a
 (`InvertibleSheaf.toImageIdealSheafTensor`). For the evaluation of a family of sections on the
 free module, `J` is the base ideal of the family.
 For a map of line bundles, `InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit` computes this
-image ideal after pullback.
+image ideal after pullback. The ideal vanishes precisely when the map pulls back to zero
+(`InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit_eq_bot_iff`).
 
 ## References
 
+* The pullback vanishing criterion for a map of line bundles is adapted from Richard Eager's
+  unpublished Lean formalization of Grassmannians.
 * The zero ideal and its comparison up to global units follow the construction and
   `zeroDivisor_eq_iff_exists_smul` in
   `QPainleve/AlgebraicGeometry/CartierDivisor/ZeroDivisor.lean`.
@@ -129,6 +133,14 @@ theorem zeroIdealSheaf_units_smul (u : Γ(X, ⊤)ˣ) (s : Γ(L.obj, ⊤)) :
   simpa only [unitsGlobalSectionsMulEquivAut_apply_hom, globalSectionsSmul_app_top_apply] using
     L.zeroIdealSheaf_hom_app (unitsGlobalSectionsMulEquivAut L.obj u).asIso s
 
+/-- Multiplying a section by a unit of the base ring does not change its zero scheme. -/
+theorem zeroIdealSheaf_base_smul {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
+    {a : R} (ha : IsUnit a) (s : Γ(L.obj, ⊤)) :
+    L.zeroIdealSheaf (a • s) = L.zeroIdealSheaf s := by
+  rw [base_smul_globalSections]
+  simpa only [Units.coe_map, RingHom.coe_toMonoidHom, IsUnit.unit_spec] using
+    L.zeroIdealSheaf_units_smul (Units.map (baseRingToGlobalSections R X).toMonoidHom ha.unit) s
+
 /-- The base ideal of a family of sections is the sum of their zero ideal sheaves. -/
 def baseIdeal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) : X.IdealSheafData :=
   ⨆ i, L.zeroIdealSheaf (s i)
@@ -185,6 +197,16 @@ theorem comap_imageIdealSheaf_twistedToUnit (A : InvertibleSheaf Y)
         (((pullback j).map (ObjectProperty.homMk a : A ⟶ B)).hom)).imageIdealSheaf := by
   rw [← Scheme.Modules.Hom.imageIdealSheaf_pullback, ← pullback_map_twistedToUnit_eq]
   exact Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ (pullbackTwistedToUnitSourceIso A j B)
+
+/-- The inverse image of the twisted image ideal of a map of line bundles is zero precisely
+when the map pulls back to zero. -/
+theorem comap_imageIdealSheaf_twistedToUnit_eq_bot_iff (A : InvertibleSheaf Y)
+    (j : X ⟶ Y) (B : InvertibleSheaf Y) (a : A.obj ⟶ B.obj) :
+    (twistedToUnit A B a).imageIdealSheaf.comap j = ⊥ ↔ (Scheme.Modules.pullback j).map a = 0 := by
+  rw [comap_imageIdealSheaf_twistedToUnit, Scheme.Modules.Hom.imageIdealSheaf_eq_bot_iff,
+    twistedToUnit_eq_zero_iff]
+  rw [InvertibleSheaf.pullback_map, ObjectProperty.homMk_hom,
+    Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero]
 
 /-- The base scheme of a pulled-back family is the inverse image of the original base
 scheme. The family on the source consists of the specified sections pulled back along the map. -/

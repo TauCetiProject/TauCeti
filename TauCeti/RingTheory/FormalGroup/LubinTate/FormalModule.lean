@@ -53,6 +53,12 @@ interpolate the sum of the three variables.
 * `TauCeti.exists_formalModule_of_isLubinTateSeries`: the Lubin–Tate theorem.
 * `TauCeti.IsLubinTateSeries.formalModule_height_eq_one`: the `FormalModule.height` of
   the Lubin–Tate module, computed on its special fibre, is one.
+* `TauCeti.IsLubinTateSeries.map_formalModule_act_uniformizer` and
+  `TauCeti.IsLubinTateSeries.map_formalModule_act_uniformizer_pow`: over every ring in which `π`
+  becomes zero, multiplication by `π` is `X ↦ X ^ q` and multiplication by `π ^ m` is
+  `X ↦ X ^ (q ^ m)`.
+* `TauCeti.IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one`: on the formal
+  module of `(X + 1) ^ k - 1`, multiplication by `n` is `(X + 1) ^ n - 1`.
 * `TauCeti.IsLubinTateSeries.eq_formalModuleHom`: every homomorphism of formal modules
   `F_g → F_f` is `[a]_(f, g)` for its linear coefficient `a`.
 * `TauCeti.IsLubinTateSeries.formalModuleHom_comp_formalModuleHom` and
@@ -280,30 +286,45 @@ theorem eq_formalModule_iff (ρ : FormalModule O (hf.formalGroup hπ)) :
   simpa only [FormalGroupHom.comp_toPowerSeries, h] using
     congrArg FormalGroupHom.toPowerSeries (ρ.act_comp_act_comm π a)
 
-/-- On the special fibre multiplication by `π ^ m` is the power map `X ↦ X ^ (q ^ m)`,
-where `q` is the residue cardinality. -/
-@[simp]
-theorem map_residue_formalModule_act_uniformizer_pow (m : ℕ) :
-    ((hf.formalModule hπ).act (π ^ m)).toPowerSeries.map (residue O) =
+/-- Over a ring in which the uniformizer `π` becomes zero, multiplication by `π` on the Lubin–Tate
+formal module is the power map `X ↦ X ^ q`, where `q` is the residue cardinality. -/
+theorem map_formalModule_act_uniformizer {S : Type*} [CommRing S] {φ : O →+* S} (hφ : φ π = 0) :
+    ((hf.formalModule hπ).act π).toPowerSeries.map φ =
+      PowerSeries.X ^ Nat.card (ResidueField O) := by
+  rw [formalModule_act_uniformizer, hf.map_eq_X_pow]
+  rwa [hπ.maximalIdeal_eq, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+
+/-- Over a ring in which the uniformizer `π` becomes zero, multiplication by `π ^ m` on the
+Lubin–Tate formal module is the power map `X ↦ X ^ (q ^ m)`, where `q` is the residue
+cardinality. -/
+theorem map_formalModule_act_uniformizer_pow {S : Type*} [CommRing S] {φ : O →+* S} (hφ : φ π = 0)
+    (m : ℕ) : ((hf.formalModule hπ).act (π ^ m)).toPowerSeries.map φ =
       PowerSeries.X ^ (Nat.card (ResidueField O) ^ m) := by
   induction m with
   | zero => simp
   | succ m ih =>
     rw [pow_succ, FormalModule.act_mul, ← FormalGroupHom.map_toPowerSeries,
       FormalGroupHom.map_comp, FormalGroupHom.comp_toPowerSeries]
-    simp only [FormalGroupHom.map_toPowerSeries, hf.formalModule_act_uniformizer,
-      hf.map_residue, ih]
-    have hs : PowerSeries.HasSubst ((PowerSeries.X : PowerSeries (ResidueField O)) ^
+    simp only [FormalGroupHom.map_toPowerSeries, hf.map_formalModule_act_uniformizer hπ hφ, ih]
+    have hs : PowerSeries.HasSubst ((PowerSeries.X : PowerSeries S) ^
         Nat.card (ResidueField O)) := .X_pow hf.exponent_ne_zero
     rw [PowerSeries.subst_pow hs, PowerSeries.subst_X hs, ← pow_mul, pow_succ']
+
+/-- On the special fibre multiplication by `π ^ m` is the power map `X ↦ X ^ (q ^ m)`,
+where `q` is the residue cardinality. -/
+@[simp]
+theorem map_residue_formalModule_act_uniformizer_pow (m : ℕ) :
+    ((hf.formalModule hπ).act (π ^ m)).toPowerSeries.map (residue O) =
+      PowerSeries.X ^ (Nat.card (ResidueField O) ^ m) :=
+  hf.map_formalModule_act_uniformizer_pow hπ ((residue_eq_zero_iff π).2 hπ.not_isUnit) m
 
 /-- The formal module of a Lubin–Tate series `f` for a uniformizer `π` has `O`-height one:
 on the special fibre its `π`-action is `X ^ q`, where `q` is the residue cardinality. -/
 theorem formalModule_height_eq_one : (hf.formalModule hπ).height = 1 := by
   have hreduce : ((hf.formalModule hπ).specialFiber.act π).toPowerSeries =
       PowerSeries.X ^ Nat.card (ResidueField O) := by
-    simpa only [FormalModule.specialFiber_act, FormalGroupHom.map_toPowerSeries,
-      pow_one] using hf.map_residue_formalModule_act_uniformizer_pow hπ 1
+    simpa only [FormalModule.specialFiber_act, FormalGroupHom.map_toPowerSeries] using
+      hf.map_formalModule_act_uniformizer hπ ((residue_eq_zero_iff π).2 hπ.not_isUnit)
   have horder : ((hf.formalModule hπ).specialFiber.act π).toPowerSeries.order =
       (Nat.card (ResidueField O) ^ 1 : ℕ) := by
     rw [hreduce, PowerSeries.order_X_pow, pow_one]
@@ -491,6 +512,25 @@ theorem exists_formalModule_of_isLubinTateSeries {O : Type*} [CommRing O] [IsDom
       ∀ (G : FormalGroup O) (φ : FormalGroupHom G G), φ.toPowerSeries = f → G = F :=
   ⟨hf.formalGroup hπ, hf.formalModule hπ, hf.formalModule_act_uniformizer hπ,
     fun G φ h ↦ (hf.eq_formalGroup_iff hπ G).2 ⟨φ, h⟩⟩
+
+open Polynomial in
+/-- Multiplication by a natural number `n` on the Lubin–Tate module of `(X + 1) ^ k - 1` is
+`(X + 1) ^ n - 1`, for every `k` for which `(X + 1) ^ k - 1` is a Lubin–Tate series. -/
+theorem IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one {O : Type*} [CommRing O]
+    [IsDomain O] [IsDiscreteValuationRing O] {π : O} {k : ℕ} (hπ : Irreducible π)
+    (hf : IsLubinTateSeries π (Nat.card (ResidueField O))
+      (((X + 1) ^ k - 1 : O[X]) : PowerSeries O)) (n : ℕ) :
+    ((hf.formalModule hπ).act (n : O)).toPowerSeries =
+      (((X + 1) ^ n - 1 : O[X]) : PowerSeries O) := by
+  have h₀ (j : ℕ) : (((X + 1) ^ j - 1 : O[X]) : PowerSeries O).constantCoeff = 0 := by
+    simp
+  refine (hf.formalModule_act_eq_iff hπ _ _).mpr ⟨h₀ n, ?_, ?_⟩
+  · rw [coeff_coe, coeff_sub, coeff_X_add_one_pow]
+    simp [Polynomial.coeff_one]
+  · -- Both composites are `(X + 1) ^ (k * n) - 1`.
+    rw [PowerSeries.subst_coe (.of_constantCoeff_zero' (h₀ n)),
+      PowerSeries.subst_coe (.of_constantCoeff_zero' (h₀ k))]
+    simp [← pow_mul, mul_comm]
 
 open Polynomial in
 /-- For a Lubin–Tate polynomial `f` for a uniformizer `π`, multiplication by `π ^ k` on the

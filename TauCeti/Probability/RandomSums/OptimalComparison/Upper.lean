@@ -8,8 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.Norm.SupremumComparison
 public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.Analysis.Normed.Module.RademacherSum.ComplexSignHull
-import TauCeti.MeasureTheory.Function.EssSup.Basic
-import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.Probability.RandomSums.Norm.EssentialSupremum
 
 /-!
 # Necessary upper multipliers for circular coefficients versus signs
@@ -32,20 +31,9 @@ public noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter
 open TauCeti.Probability (rademacherMeasure)
-open scoped ENNReal NNReal Topology Real ComplexConjugate
+open scoped ENNReal NNReal Topology Real
 
 namespace MeasureTheory.Measure
-
-/-- Rotating a support point of a circular scalar law by a unit complex number stays in the
-support. -/
-private theorem mul_mem_support_of_symmetricLaw {ν : Measure ℂ}
-    (hν : TauCeti.SymmetricLaw ℂ id ν) {a : ℂ} (ha : a ∈ ν.support) {u : ℂ} (hu : ‖u‖ = 1) :
-    u * a ∈ ν.support := by
-  have hmap : ν.map (fun z ↦ u * z) = ν := by
-    simpa only [smul_eq_mul, id_eq, Measure.map_id] using
-      ((TauCeti.symmetricLaw_iff.mp hν) u hu).map_eq
-  simpa only [hmap] using mem_support_map_of_continuousAt
-    (measurable_const_mul u).aemeasurable (continuous_const.mul continuous_id).continuousAt ha
 
 /-- If `n t ≤ K (2n / π + 2π)` for every positive integer `n`, then `(π / 2) t ≤ K`. Divide by
 `n` and let `n` tend to infinity. -/
@@ -72,40 +60,26 @@ theorem pi_div_two_mul_eLpNorm_top_le_of_forall_lawNorm_le_mul_rademacherMeasure
     (h : ∀ (m n : ℕ) (x : Fin n → Fin m → ℂ),
       ν.lawNorm p x ≤ K * rademacherMeasure.lawNorm p x) :
     ENNReal.ofReal (π / 2) * eLpNorm id ∞ ν ≤ K := by
-  -- test the comparison on `n`-th roots of unity, rotated to a support point `a`
-  have hbound (a : ℂ) (ha : a ∈ ν.support) (n : ℕ) :
-      (n : ℝ) * ‖a‖ ≤ K * (2 * n / π + 2 * π) := by
+  -- test the comparison on the `n`-th roots of unity, whose moduli add up to `n`
+  have hbound (n : ℕ) : eLpNorm id ∞ ν * n ≤
+      (K * NNReal.mk (2 * n / π + 2 * π) (by positivity) : ℝ≥0) := by
     let c : Fin n → ℂ := fun j ↦ Complex.exp ((2 * π * j / n : ℝ) * Complex.I)
-    let B := NNReal.mk (2 * n / π + 2 * π) (by positivity)
-    have hb := ν.lawNorm_top_le_mul_of_forall_lawNorm_le_mul_rademacherMeasure hp h c (B := B)
-      TauCeti.norm_sum_units_smul_exp_le
-    have hz : (fun j ↦ conj (c j) * a) ∈ (Measure.pi fun _ : Fin n ↦ ν).support := by
-      rw [support_pi]
-      exact fun j _ ↦ mul_mem_support_of_symmetricLaw hν ha (by
-        rw [Complex.norm_conj]
-        exact Complex.norm_exp_ofReal_mul_I _)
-    have hv : (∑ j, (conj (c j) * a) • c j) = (n : ℂ) * a := by
-      simp only [smul_eq_mul, mul_right_comm (conj _) a, Complex.conj_mul', c,
-        Complex.norm_exp_ofReal_mul_I, one_pow, Complex.ofReal_one, one_mul,
-        Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have hlow : ENNReal.ofReal ((n : ℝ) * ‖a‖) ≤ ν.lawNorm ∞ c := by
-      rw [lawNorm_def, eLpNorm_exponent_top
-        (by fun_prop : Continuous (fun z : Fin n → ℂ ↦ ∑ j, z j • c j)).aestronglyMeasurable,
-        eLpNormEssSup_eq_essSup_eNorm]
-      have hf : Continuous (fun z : Fin n → ℂ ↦ ‖∑ j, z j • c j‖ₑ) := by fun_prop
-      have ht := TauCeti.le_essSup_of_lowerSemicontinuousAt (hf.lowerSemicontinuous _) hz
-      simpa only [hv, ← ofReal_norm, norm_mul, Complex.norm_natCast] using ht
-    have hb' : ENNReal.ofReal ((n : ℝ) * ‖a‖) ≤ (K * B : ℝ≥0) := by
-      simpa only [ENNReal.coe_mul] using hlow.trans hb
-    have hre := ENNReal.ofReal_le_coe.mp hb'
-    simpa only [NNReal.coe_mul, B, NNReal.coe_mk] using hre
-  -- the essential supremum of `‖Z‖` is its supremum over the support
-  simp only [eLpNorm_exponent_top aestronglyMeasurable_id, eLpNormEssSup_eq_essSup_eNorm, id_eq]
-  rw [TauCeti.essSup_eq_iSup_support _ continuous_eNorm.lowerSemicontinuous support_mem_ae]
-  simp only [ENNReal.mul_iSup]
-  refine iSup₂_le fun a ha ↦ ?_
-  rw [← ofReal_norm, ← ENNReal.ofReal_mul (by positivity)]
+    have hc (j : Fin n) : ‖c j‖ₑ = 1 := by
+      rw [← ofReal_norm, Complex.norm_exp_ofReal_mul_I, ENNReal.ofReal_one]
+    have hb := ν.lawNorm_top_le_mul_of_forall_lawNorm_le_mul_rademacherMeasure hp h c
+      (B := NNReal.mk (2 * n / π + 2 * π) (by positivity)) TauCeti.norm_sum_units_smul_exp_le
+    rw [lawNorm_top_eq_mul_sum_eNorm_of_symmetricLaw hν] at hb
+    simpa [hc] using hb
+  have htop : eLpNorm id ∞ ν ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.coe_ne_top (by simpa only [Nat.cast_one, mul_one] using hbound 1)
+  lift eLpNorm id ∞ ν to ℝ≥0 using htop with M
   -- let the number of roots of unity tend to infinity
-  exact ENNReal.ofReal_le_coe.mpr (pi_div_two_mul_le_of_forall_nat fun n _ ↦ hbound a ha n)
+  have hM := pi_div_two_mul_le_of_forall_nat (t := M) (K := K) fun n _ ↦ by
+    have hn : M * (n : ℝ≥0) ≤ K * NNReal.mk (2 * n / π + 2 * π) (by positivity) := by
+      exact_mod_cast hbound n
+    simpa only [mul_comm (n : ℝ), NNReal.coe_mul, NNReal.coe_natCast, NNReal.coe_mk] using
+      NNReal.coe_le_coe.2 hn
+  rw [← ENNReal.ofReal_coe_nnreal (p := M), ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.ofReal_le_coe.2 hM
 
 end MeasureTheory.Measure

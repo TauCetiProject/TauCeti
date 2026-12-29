@@ -21,22 +21,22 @@ For a local coefficient system `L` on the wedge, write `Tₛ = L(gₛ)` for its 
 `s`-th circle. This file computes the cellular differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)` of the
 cellular chain complex with coefficients in `L` (`TauCeti.twistedCellularChainComplex`). A
 coefficient `a` over `b`, read as a cellular `1`-chain on the `s`-th circle
-(`TauCeti.WedgeSum.circleOneChain`), has boundary the class over `b` of `a - Tₛ a`
+(`TauCeti.WedgeSum.circleOneChain`), has boundary the class over `b` of `Tₛ a - a`
 (`TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero`). Reading the
-coefficient at the other end of the cell instead, through `T⁻¹`, the boundary is `T⁻¹ a - a`
+coefficient at the other end of the cell instead, through `T⁻¹`, the boundary is `a - T⁻¹ a`
 (`TauCeti.WedgeSum.map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero`).
 When `T = T⁻¹`, as for monodromy `±1`, reversing the end at which the coefficients of the edge are
 read changes the sign of the boundary.
 
 For a single circle the chain groups in degrees `1` and `0` are both the fibre `L(b)`, through
 isomorphisms (`TauCeti.WedgeSum.isIso_circleOneChain`,
-`TauCeti.WedgeSum.isIso_circleZeroChain`), so the cellular complex is `L(b) --(𝟙 - T)--> L(b)`,
+`TauCeti.WedgeSum.isIso_circleZeroChain`), so the cellular complex is `L(b) --(T - 𝟙)--> L(b)`,
 the classical cellular complex of the circle with local coefficients. In particular its homology
-in degree zero is the cokernel of `𝟙 - T` (`TauCeti.WedgeSum.circleCellularHomologyZeroIso`).
+in degree zero is the cokernel of `T - 𝟙` (`TauCeti.WedgeSum.circleCellularHomologyZeroIso`).
 For a local system of monodromy `-1` around the `s`-th circle, such as the orientation local
-system of the Möbius line, the differential on that circle is multiplication by `2` read at the
+system of the Möbius line, the differential on that circle is multiplication by `-2` read at the
 tail of the edge
-(`TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero_of_map_eq_neg`) and by `-2`
+(`TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero_of_map_eq_neg`) and by `2`
 read at its head (in the namespace `TauCeti.WedgeSum`,
 `map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero_of_map_eq_neg`).
 For the rank-one integral system on a single circle, the known values `H₀ = ℤ / 2` and `H₁ = 0`
@@ -47,21 +47,21 @@ follow from this differential `±2` on `ℤ`; they are not computed in this file
 * `TauCeti.WedgeSum.circleOneChain L s`, `TauCeti.WedgeSum.circleZeroChain L`: coefficients over
   the wedge point, read as cellular `1`-chains on the `s`-th circle and as cellular `0`-chains.
 * `TauCeti.WedgeSum.circleCellularHomologyZeroIso`: for a single circle, the cellular homology in
-  degree zero is the cokernel of `𝟙 - T`.
+  degree zero is the cokernel of `T - 𝟙`.
 
 ## Main results
 
 * `TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero`: the cellular
-  differential on the `s`-th circle is `𝟙 - Tₛ`.
+  differential on the `s`-th circle is `Tₛ - 𝟙`.
 * `TauCeti.WedgeSum.circleOneChain_comp_twistedCellularDifferential_zero_of_map_eq_neg` and
   `map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero_of_map_eq_neg`:
-  for monodromy `-1` the differential is `2` at the tail of the edge and `-2` at its head.
+  for monodromy `-1` the differential is `-2` at the tail of the edge and `2` at its head.
 * `TauCeti.WedgeSum.isIso_circleOneChain`, `TauCeti.WedgeSum.isIso_circleZeroChain`: for a single
   circle both chain groups are the fibre over the wedge point.
 * `TauCeti.WedgeSum.circle_twistedCellularDifferential_zero_eq`: for a single circle the cellular
-  differential is `𝟙 - T` through these identifications.
+  differential is `T - 𝟙` through these identifications.
 * `TauCeti.WedgeSum.homologyπ_comp_circleCellularHomologyZeroIso_hom`: the identification of the
-  cellular homology in degree zero with the cokernel of `𝟙 - T` on cycles.
+  cellular homology in degree zero with the cokernel of `T - 𝟙` on cycles.
 
 ## References
 
@@ -116,10 +116,11 @@ lemma circleOneChain_def (s : S) :
 
 /-- **The cellular differential of a wedge of circles with local coefficients.** A coefficient `a`
 over the wedge point, read as a cellular `1`-chain on the `s`-th circle, has boundary the class of
-`a - Tₛ a`, where `Tₛ` is the monodromy of `L` around the `s`-th circle. -/
+`Tₛ a - a`, where `Tₛ` is the monodromy of `L` around the `s`-th circle. -/
+@[reassoc]
 theorem circleOneChain_comp_twistedCellularDifferential_zero (s : S) :
     circleOneChain L s ≫ twistedCellularDifferential _ L 0 =
-      (𝟙 _ - L.map (circleLoop s)) ≫ circleZeroChain L := by
+      (L.map (circleLoop s) - 𝟙 _) ≫ circleZeroChain L := by
   rw [circleOneChain_def, Category.assoc, circleLoop_def, circleZeroChain_def]
   exact eqToHom_comp_twistedOneCellChain_comp_twistedCellularDifferential_zero _ L _
     ⟨_, circleBase_mem_skeletonLT⟩
@@ -128,11 +129,10 @@ theorem circleOneChain_comp_twistedCellularDifferential_zero (s : S) :
 
 /-- **Reading the edge at its head.** A coefficient `a` over the wedge point, read as a cellular
 `1`-chain on the `s`-th circle through the head `χₛ(1)` of its `1`-cell, that is, after transport
-backwards around the loop, has boundary the class of `T⁻¹ a - a`. -/
-@[reassoc]
+backwards around the loop, has boundary the class of `a - T⁻¹ a`. -/
 theorem map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero (s : S) :
     L.map (inv (circleLoop s)) ≫ circleOneChain L s ≫ twistedCellularDifferential _ L 0 =
-      (L.map (inv (circleLoop s)) - 𝟙 _) ≫ circleZeroChain L := by
+      (𝟙 _ - L.map (inv (circleLoop s))) ≫ circleZeroChain L := by
   rw [circleOneChain_comp_twistedCellularDifferential_zero, ← Category.assoc,
     Preadditive.comp_sub, Category.comp_id, ← Functor.map_comp, IsIso.inv_hom_id,
     CategoryTheory.Functor.map_id]
@@ -145,23 +145,23 @@ private lemma map_inv_circleLoop_of_map_eq_neg (s : S) (h : L.map (circleLoop s)
 
 /-- **Monodromy `-1`, read at the tail.** If `L` has monodromy `-1` around the `s`-th circle, as
 the orientation local system of the Möbius line does, the boundary of a cellular `1`-chain on that
-circle is twice its coefficient read at the tail of the edge. -/
+circle is `-2` times its coefficient read at the tail of the edge. -/
 theorem circleOneChain_comp_twistedCellularDifferential_zero_of_map_eq_neg (s : S)
     (h : L.map (circleLoop s) = -𝟙 _) :
-    circleOneChain L s ≫ twistedCellularDifferential _ L 0 = (2 : ℤ) • circleZeroChain L := by
-  rw [circleOneChain_comp_twistedCellularDifferential_zero, h, sub_neg_eq_add,
-    Preadditive.add_comp, Category.id_comp, ← two_smul ℤ]
+    circleOneChain L s ≫ twistedCellularDifferential _ L 0 = (-2 : ℤ) • circleZeroChain L := by
+  rw [circleOneChain_comp_twistedCellularDifferential_zero, h, Preadditive.sub_comp,
+    Preadditive.neg_comp, Category.id_comp, ← neg_add', ← two_smul ℤ, ← neg_smul]
 
 /-- **Monodromy `-1`, read at the head.** If `L` has monodromy `-1` around the `s`-th circle, the
-boundary of a cellular `1`-chain on that circle is `-2` times its coefficient read at the head of
-the edge. -/
+boundary of a cellular `1`-chain on that circle is twice its coefficient read at the head of the
+edge. -/
 theorem map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero_of_map_eq_neg
     (s : S) (h : L.map (circleLoop s) = -𝟙 _) :
     L.map (inv (circleLoop s)) ≫ circleOneChain L s ≫ twistedCellularDifferential _ L 0 =
-      (-2 : ℤ) • circleZeroChain L := by
+      (2 : ℤ) • circleZeroChain L := by
   rw [map_inv_circleLoop_comp_circleOneChain_comp_twistedCellularDifferential_zero,
-    map_inv_circleLoop_of_map_eq_neg L s h, Preadditive.sub_comp, Preadditive.neg_comp,
-    Category.id_comp, ← neg_add', ← two_smul ℤ, ← neg_smul]
+    map_inv_circleLoop_of_map_eq_neg L s h, sub_neg_eq_add, Preadditive.add_comp,
+    Category.id_comp, ← two_smul ℤ]
 
 /-- The wedge point is the centre of the `0`-cell. -/
 private lemma circleBase_eq_zeroCellCenter :
@@ -190,31 +190,31 @@ instance isIso_circleZeroChain : IsIso (circleZeroChain L) := by
   rw [circleZeroChain_def, ← eqToHom_comp_twistedZeroCellChain _ L circleBase_eq_zeroCellCenter]
   infer_instance
 
-/-- For a single circle, the cellular differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)` is `𝟙 - T`
+/-- For a single circle, the cellular differential `H₁(X¹, X⁰; L) ⟶ H₀(X⁰, X⁻¹; L)` is `T - 𝟙`
 through the identifications of both chain groups with the fibre over the wedge point. -/
 theorem circle_twistedCellularDifferential_zero_eq (s : S) :
     twistedCellularDifferential _ L 0 =
-      inv (circleOneChain L s) ≫ (𝟙 _ - L.map (circleLoop s)) ≫ circleZeroChain L := by
+      inv (circleOneChain L s) ≫ (L.map (circleLoop s) - 𝟙 _) ≫ circleZeroChain L := by
   rw [← circleOneChain_comp_twistedCellularDifferential_zero, IsIso.inv_hom_id_assoc]
 
-/-- **The cellular homology of the circle in degree zero is the cokernel of `𝟙 - T`**, for the
+/-- **The cellular homology of the circle in degree zero is the cokernel of `T - 𝟙`**, for the
 monodromy `T` of `L` around the circle. -/
 def circleCellularHomologyZeroIso (s : S) :
-    (twistedCellularChainComplex _ L).homology 0 ≅ cokernel (𝟙 _ - L.map (circleLoop s)) :=
+    (twistedCellularChainComplex _ L).homology 0 ≅ cokernel (L.map (circleLoop s) - 𝟙 _) :=
   twistedCellularChainComplexHomologyZeroIso _ L ≪≫
     cokernelIsoOfEq (circle_twistedCellularDifferential_zero_eq L s) ≪≫ cokernelEpiComp _ _ ≪≫
       cokernelCompIsIso _ _
 
 /-- Under `TauCeti.WedgeSum.circleCellularHomologyZeroIso`, the projection of the cycles onto the
 cellular homology in degree zero is the projection of the fibre over the wedge point onto the
-cokernel of `𝟙 - T`, read through the identification `TauCeti.WedgeSum.circleZeroChain` of the
+cokernel of `T - 𝟙`, read through the identification `TauCeti.WedgeSum.circleZeroChain` of the
 cellular `0`-chains with that fibre. -/
 @[reassoc (attr := simp)]
 lemma homologyπ_comp_circleCellularHomologyZeroIso_hom (s : S) :
     (twistedCellularChainComplex _ L).homologyπ 0 ≫ (circleCellularHomologyZeroIso L s).hom =
       (twistedCellularChainComplex _ L).iCycles 0 ≫
         eqToHom (twistedCellularChainComplex_X _ L 0) ≫ inv (circleZeroChain L) ≫
-          cokernel.π (𝟙 _ - L.map (circleLoop s)) := by
+          cokernel.π (L.map (circleLoop s) - 𝟙 _) := by
   simp [circleCellularHomologyZeroIso]
 
 end Unique

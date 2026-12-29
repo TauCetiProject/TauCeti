@@ -20,7 +20,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.PointHom.Kernel
 
 Let `W` be an elliptic curve over a separably closed field `F`, and let `N = m k` be a positive
 integer invertible in `F`. The Weil pairings at the levels `N` and `m` are compatible
-(Silverman III.8.1(g)):
+(Silverman III.8.1(e)):
 
     e_N(S, T) = e_m(k S, T)    for `S ∈ E[N]` and `T ∈ E[m]`,
 
@@ -38,7 +38,7 @@ which is what assembling them into the `ℓ`-adic Weil pairing on the Tate modul
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.8.1(g).
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.8.1(e).
 -/
 
 public section
@@ -80,7 +80,7 @@ to `[k]^* (τ_{k S}^* g)`, as `[k]` is a separable isogeny sending `S` to `k S`,
 
     e_N(S, T) = τ_S ([k]^* g) / [k]^* g = [k]^* (τ_{k S}^* g / g) = e_m(k S, T). -/
 
-/-- **The Weil pairings are compatible across levels** (Silverman III.8.1(g)): for `N = m k`
+/-- **The Weil pairings are compatible across levels** (Silverman III.8.1(e)): for `N = m k`
 invertible in `F`, `e_N(S, T) = e_m(k S, T)` for `S ∈ E[N]` and `T ∈ E[m]`, as roots of unity in
 `F`. The `m`-torsion point `k S` and the `N`-torsion point `T` are given as `S'` and `T'`. -/
 theorem coe_weilPairing_eq_coe_weilPairing_nsmul {k : ℕ} (hk : m * k = N)

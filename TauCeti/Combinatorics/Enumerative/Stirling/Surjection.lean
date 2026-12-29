@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Group.BackwardDiff
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.SetPartitions
 import TauCeti.Order.Partition.Fibre
 

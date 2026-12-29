@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Sobolev.Strip.MovingBoundary
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -49,7 +50,9 @@ of a space `S` of sections, a `C²` frame `Φ`, bounded together with its deriva
 the sections in `S` to sections in a space `T` acts as a bounded operator
 `jetClosure p S → jetClosure p T` for every exponent `p ≥ 1` (`TauCeti.StripSobolev.frameL`).
 Composing a first-order operator with it composes the coefficient fields
-(`TauCeti.StripSobolev.jetOperator_comp_subtypeL_comp_frameL`). If the pointwise inverse `Ψ` of
+(`TauCeti.StripSobolev.jetOperator_comp_subtypeL_comp_frameL`). A constant frame acts on each
+component of the jet (`TauCeti.StripSobolev.constFrameL`,
+`TauCeti.StripSobolev.coeFn_constFrameL`). If the pointwise inverse `Ψ` of
 `Φ` is `C²`, bounded together with its derivative, and carries `T` back to `S`, the two changes of
 frame are mutually inverse isomorphisms (`TauCeti.StripSobolev.frameEquiv`). On the strip with
 boundary conditions, a frame which carries `F₀` into `G₀` along the line `t = 0` and `F₁` into
@@ -226,14 +229,14 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {S : Submodule ℝ (ℝ × ℝ → V)
 
 /-- Reading a test section with boundary values in `F₀` and `F₁` in a `C²` frame `Φ` which carries
 `F₀` into `G₀` along the line `t = 0` and `F₁` into `G₁` along the line `t = 1` gives a test
-section with boundary values in `G₀` and `G₁`. -/
+section with boundary values in `G₀` and `G₁`. This is the case of constant boundary conditions of
+`TauCeti.StripSobolev.clm_apply_mem_movingTestSection`. -/
 theorem frame_mem_testSection_of_mapsTo {F₀ F₁ : Submodule ℝ V} {G₀ G₁ : Submodule ℝ W}
     (hΦ : ContDiff ℝ 2 Φ) (hΦ₀ : ∀ s, Set.MapsTo (Φ (s, 0)) F₀ G₀)
     (hΦ₁ : ∀ s, Set.MapsTo (Φ (s, 1)) F₁ G₁) {ξ : ℝ × ℝ → V} (hξ : ξ ∈ testSection F₀ F₁) :
     (fun w ↦ Φ w (ξ w)) ∈ testSection G₀ G₁ := by
-  obtain ⟨hξ2, hξ₀, hξ₁, R, hR⟩ := mem_testSection_iff.1 hξ
-  exact mem_testSection_iff.2 ⟨hΦ.clm_apply hξ2, fun s ↦ hΦ₀ s (hξ₀ s), fun s ↦ hΦ₁ s (hξ₁ s),
-    R, fun s t hs ↦ by simp only [hR s t hs, map_zero]⟩
+  simpa using clm_apply_mem_movingTestSection (ℓ₀ := fun _ ↦ F₀) (ℓ₁ := fun _ ↦ F₁)
+    (m₀ := fun _ ↦ G₀) (m₁ := fun _ ↦ G₁) hΦ hΦ₀ hΦ₁ (by simpa using hξ)
 
 variable {B B' : ℝ} (hΦ : ContDiff ℝ 2 Φ) (hST : ∀ ξ ∈ S, (fun w ↦ Φ w (ξ w)) ∈ T)
   (hΦB : ∀ z, ‖Φ z‖ ≤ B) (hΦ'B : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B')
@@ -297,6 +300,41 @@ theorem jetOperator_comp_subtypeL_comp_frameL {M : ℝ × ℝ → W × W × W �
   ext1 x
   simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, coe_frameL,
     ← jetOperator_comp_jetOperator hM (memLp_frameJetCoeff (hΦ.of_le one_le_two) hΦB hΦ'B)]
+
+private theorem norm_fderiv_const_le {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (A : G)
+    (z : ℝ × ℝ) : ‖fderiv ℝ (fun _ : ℝ × ℝ ↦ A) z‖ ≤ 0 := by
+  simp
+
+/-- **Constant changes of frame.** A linear map `A` which carries the sections in `S` to sections in
+`T` acts on their Sobolev spaces: `frameL` for the constant frame `A`. -/
+def constFrameL (A : V →L[ℝ] W) (hA : ∀ ξ ∈ S, (fun w ↦ A (ξ w)) ∈ T) :
+    jetClosure p S →L[ℝ] jetClosure p T :=
+  frameL (Φ := fun _ ↦ A) contDiff_const hA (fun _ ↦ le_rfl) (B' := 0) fun _ ↦
+    norm_fderiv_const_le A _
+
+/-- As an `Lᵖ` jet, `constFrameL A` is the operator which applies `A` to each component. -/
+@[simp]
+theorem coe_constFrameL (A : V →L[ℝ] W) (hA : ∀ ξ ∈ S, (fun w ↦ A (ξ w)) ∈ T)
+    (x : jetClosure p S) :
+    (constFrameL A hA x : Lp (W × W × W) p stripMeasure) =
+      jetOperator p stripMeasure (fun _ ↦ A.prodMap (A.prodMap A))
+        (x : Lp (V × V × V) p stripMeasure) := by
+  rw [constFrameL, coe_frameL]
+  exact congrArg (fun M ↦ jetOperator p stripMeasure M (x : Lp (V × V × V) p stripMeasure))
+    (funext (frameJetCoeff_const A))
+
+/-- A constant frame `A` acts on each component of a jet by `A`, almost everywhere. -/
+theorem coeFn_constFrameL (A : V →L[ℝ] W) (hA : ∀ ξ ∈ S, (fun w ↦ A (ξ w)) ∈ T)
+    (x : jetClosure p S) :
+    (constFrameL A hA x : Lp (W × W × W) p stripMeasure) =ᵐ[stripMeasure]
+      fun z ↦ (A ((x : Lp (V × V × V) p stripMeasure) z).1,
+        A ((x : Lp (V × V × V) p stripMeasure) z).2.1,
+        A ((x : Lp (V × V × V) p stripMeasure) z).2.2) := by
+  rw [coe_constFrameL]
+  filter_upwards [coeFn_jetOperator (memLp_top_const (A.prodMap (A.prodMap A)))
+    (x : Lp (V × V × V) p stripMeasure)] with z h
+  rw [h, ContinuousLinearMap.coe_prodMap', Prod.map_apply, ContinuousLinearMap.coe_prodMap',
+    Prod.map_apply]
 
 end Sobolev
 

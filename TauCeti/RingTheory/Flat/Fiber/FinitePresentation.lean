@@ -16,6 +16,8 @@ import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.BaseChange
 import TauCeti.RingTheory.Flat.CoefficientDescent
+import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
+import TauCeti.RingTheory.Localization.Ideal
 /-!
 # Fibrewise regular equations in flat finitely presented algebras
 
@@ -25,6 +27,24 @@ when it is a nonzerodivisor on every residue-field fibre. Neither ring is assume
 These results supply the fibre criterion for relative effective Cartier divisors over an arbitrary
 base, which uses both regularity of a local equation and flatness of its quotient.
 
+The pointwise form is the slicing lemma (Stacks, Lemma 37.23.1 (056Y)). Let `q` be a prime of a
+flat finitely presented `A`-algebra `B`, lying over the prime `p` of `A`, and let `b ∈ B` be a
+nonzerodivisor on the local ring `B_q ⧸ p B_q` of the fibre at `q`. Then `b` is a nonzerodivisor
+on `B_g`, with `B_g ⧸ (b)` flat over `A`, for some `g ∉ q`. Geometrically: the zero locus of `b`
+is an effective Cartier divisor near `q` which is flat over `Spec A`. Stacks applies it repeatedly
+at a Cohen–Macaulay point that is closed in its fibre, cutting a flat family down to one that is
+quasi-finite there (Lemma 37.23.5 (0570)). This gives, over every point `s` of the base in the
+image of a flat, locally finitely presented `X → S`, a flat, locally finitely presented, locally
+quasi-finite `S' → S` with `s` in its image and an `S`-morphism `S' → X` (Lemma 37.23.7 (0572)),
+which is how Stacks, Lemma 37.48.1 (0DET), refines an arbitrary fppf covering by one with locally
+quasi-finite members.
+
+The fibre ring `κ(p) ⊗[A] B` is noetherian, so the kernel of multiplication by `b` on it is
+finitely generated; it vanishes at `q`, so a single element outside `q` annihilates it
+(`Ideal.exists_notMem_forall_smul_eq_zero_of_isSMulRegular`). This is the input of
+`Ideal.exists_notMem_forall_pow_mul_mem_map`, which spreads regularity of `b` modulo every ideal
+extended from `A` over a principal neighbourhood of `q`.
+
 ## Main results
 
 * `Module.Flat.isSMulRegular_of_forall_isSMulRegular_fiber`: regularity of the equation.
@@ -32,10 +52,19 @@ base, which uses both regularity of a local equation and flatness of its quotien
 * `Ideal.exists_notMem_forall_pow_mul_mem_map`: for a flat finitely presented algebra,
   a fibre-kernel condition gives regularity modulo every extended ideal on one principal
   open neighbourhood of the given prime.
+* `Module.Flat.isSMulRegular_and_flat_quotient_of_forall_pow_mul_mem_map`: regularity modulo
+  every extended ideal, up to powers of `g`, makes `b` a nonzerodivisor on `B_g` with flat
+  quotient.
+* `Ideal.exists_notMem_forall_smul_eq_zero_of_isSMulRegular`: a nonzerodivisor on the local ring
+  of the fibre at `q` acts injectively on the fibre ring up to one element outside `q`.
+* `Ideal.exists_notMem_isSMulRegular_and_flat_quotient`: the slicing lemma, Stacks 056Y.
+* `Ideal.exists_mem_exists_notMem_isSMulRegular_and_flat_quotient`: if the maximal ideal of the
+  local ring of the fibre at `q` contains a nonzerodivisor, then some `b ∈ q` slices, Stacks 056Z.
 
 ## References
 
 * The Stacks Project, Tags 00MD and 00ME.
+* The Stacks Project, Lemmas 37.23.1 (056Y) and 37.23.4 (056Z).
 -/
 
 public section
@@ -43,9 +72,9 @@ public section
 open TensorProduct LinearMap
 open scoped Pointwise
 
-namespace Algebra
-
 universe u
+
+namespace Algebra
 
 /-- Let `B` be a flat finitely presented `A`-algebra. Suppose the base map to `K` has kernel
 equal to the contraction of `prime` and `t ∉ prime` annihilates the multiplication kernel of
@@ -149,4 +178,100 @@ theorem quotient_span_singleton_of_forall_isSMulRegular_fiber {R B : Type*}
   exact (Algebra.TensorProduct.isSMulRegular_one_tmul_iff_lTensor_mulLeft_injective
     (R ⧸ I) b).mp hregular
 
+/-- Let `B` be an `A`-algebra and `B'` its localization away from `g`, flat over `A`. If, for every
+finitely generated ideal `I` of `A`, every `x ∈ B` with `b x ∈ I B` has `gⁿ x ∈ I B` for some `n`,
+then `b` is a nonzerodivisor on `B'` and `B' ⧸ (b)` is flat over `A`. -/
+theorem isSMulRegular_and_flat_quotient_of_forall_pow_mul_mem_map {A B B' : Type*} [CommRing A]
+    [CommRing B] [CommRing B'] [Algebra A B] [Algebra B B'] [Algebra A B']
+    [IsScalarTower A B B'] [Flat A B'] (g b : B) [IsLocalization.Away g B']
+    (h : ∀ I : Ideal A, I.FG → ∀ x : B, b * x ∈ I.map (algebraMap A B) →
+      ∃ n : ℕ, g ^ n * x ∈ I.map (algebraMap A B)) :
+    IsSMulRegular B' (algebraMap B B' b) ∧ Flat A (B' ⧸ Ideal.span {algebraMap B B' b}) := by
+  -- The image of `b` is a nonzerodivisor modulo every finitely generated ideal extended from `A`.
+  have hI (I : Ideal A) (hI : I.FG) (x : B')
+      (hx : algebraMap B B' b * x ∈ I.map (algebraMap A B')) : x ∈ I.map (algebraMap A B') := by
+    rw [IsScalarTower.algebraMap_eq A B B', ← Ideal.map_map] at hx ⊢
+    exact Ideal.mem_map_of_algebraMap_mul_mem (Submonoid.powers g)
+      (fun a ha ↦ (h I hI a ha).elim fun n hn ↦ ⟨g ^ n, ⟨n, rfl⟩, hn⟩) hx
+  refine ⟨.of_right_eq_zero_of_smul fun x hx ↦ ?_,
+    quotient_span_singleton_of_forall_mul_mem_map _ fun I hI' ↦ hI I hI'⟩
+  simpa using hI ⊥ Submodule.fg_bot x (by simpa using hx)
+
 end Module.Flat
+
+namespace Ideal
+
+open Algebra.TensorProduct
+
+/-- Let `B` be a finite type `A`-algebra and `q` a prime of `B` over the prime `p` of `A`. If `b`
+is a nonzerodivisor on the local ring `B_q ⧸ p B_q` of the fibre at `q`, then some `t ∉ q`
+annihilates every element of `B ⊗[A] κ(p)` killed by `b`. -/
+theorem exists_notMem_forall_smul_eq_zero_of_isSMulRegular {A B : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] [Algebra.FiniteType A B] (p : Ideal A) [p.IsPrime]
+    (q : Ideal B) [q.IsPrime] [q.LiesOver p] (b : B)
+    (h : IsSMulRegular (Localization.AtPrime q ⧸ p.map (algebraMap A (Localization.AtPrime q)))
+      (algebraMap B (Localization.AtPrime q) b)) :
+    ∃ t ∉ q, ∀ y : B ⊗[A] p.ResidueField, b • y = 0 → t • y = 0 := by
+  -- The prime `Q` of the fibre ring `κ(p) ⊗[A] B` over `q`.
+  obtain ⟨Q, _, rfl⟩ := p.exists_isPrime_comap_includeRight_eq q
+  -- `1 ⊗ b` is a nonzerodivisor on `(κ(p) ⊗[A] B)_Q ≃ B_q ⧸ p B_q`.
+  have hloc := (Fiber.isSMulRegular_algebraMap_one_tmul_iff p Q b).mpr h
+  -- The fibre ring is noetherian, so a single `s ∉ Q` kills everything `1 ⊗ b` kills.
+  have : IsNoetherianRing (p.Fiber B) := Algebra.FiniteType.isNoetherianRing p.ResidueField _
+  obtain ⟨s, hsQ, -, hs⟩ := exists_notMem_smul_le_span_singleton_of_map_eq (P := Q)
+    (Localization.AtPrime Q) (by rw [Ideal.map_span, Set.image_singleton]) hloc
+  -- Clear the denominator of `s`: `s * u = 1 ⊗ t` for a unit `u` of the fibre ring.
+  obtain ⟨t, u, hst⟩ := Fiber.exists_associated_one_tmul p s
+  refine ⟨t, fun ht ↦ hsQ ?_, fun y hy ↦ ?_⟩
+  · rw [← Q.unit_mul_mem_iff_mem u.isUnit, mul_comm, hst]
+    exact ht
+  -- Transport along `B ⊗[A] κ(p) ≃ κ(p) ⊗[A] B`, which turns `u • ·` into `(1 ⊗ u) * ·`.
+  let c := Algebra.TensorProduct.comm A B p.ResidueField
+  have hc (u : B) (z : B ⊗[A] p.ResidueField) : c (u • z) = (1 ⊗ₜ u) * c z := by
+    rw [← Algebra.TensorProduct.tmul_one_mul_eq_smul, map_mul, Algebra.TensorProduct.comm_tmul]
+  apply c.injective
+  rw [hc, ← hst, map_zero, mul_comm s, mul_assoc, hs _ (by rw [← hc, hy, map_zero]), mul_zero]
+
+/-- **Slicing by one equation.** Let `B` be a flat finitely presented `A`-algebra, `q` a prime of
+`B` over the prime `p` of `A`, and `b ∈ B` a nonzerodivisor on the local ring `B_q ⧸ p B_q` of the
+fibre at `q`. Then for some `g ∉ q`, `b` is a nonzerodivisor on `B_g` and `B_g ⧸ (b)` is flat over
+`A`. Neither ring is assumed noetherian. Stacks, Lemma 37.23.1 (056Y). -/
+@[stacks 056Y]
+theorem exists_notMem_isSMulRegular_and_flat_quotient {A : Type u} {B : Type*} [CommRing A]
+    [CommRing B] [Algebra A B] [Module.Flat A B] [Algebra.FinitePresentation A B]
+    (q : Ideal B) [q.IsPrime] (b : B)
+    (h : IsSMulRegular (Localization.AtPrime q ⧸
+      (q.comap (algebraMap A B)).map (algebraMap A (Localization.AtPrime q)))
+      (algebraMap B (Localization.AtPrime q) b)) :
+    ∃ g ∉ q, IsSMulRegular (Localization.Away g) (algebraMap B (Localization.Away g) b) ∧
+      Module.Flat A (Localization.Away g ⧸ Ideal.span {algebraMap B (Localization.Away g) b}) := by
+  have : q.LiesOver (q.comap (algebraMap A B)) := ⟨rfl⟩
+  obtain ⟨t, ht, hfib⟩ := exists_notMem_forall_smul_eq_zero_of_isSMulRegular _ q b h
+  obtain ⟨g, hg, hP⟩ := q.exists_notMem_forall_pow_mul_mem_map b t ht
+    (ker_algebraMap_residueField _) hfib
+  exact ⟨g, hg, Module.Flat.isSMulRegular_and_flat_quotient_of_forall_pow_mul_mem_map g b
+    fun I _ ↦ hP I⟩
+
+/-- **Slicing once.** Let `B` be a flat finitely presented `A`-algebra and `q` a prime of `B`
+over the prime `p` of `A`, such that the maximal ideal of the local ring `B_q ⧸ p B_q` of the
+fibre at `q` contains a nonzerodivisor, that is, this noetherian local ring has positive depth.
+Then some `b ∈ q` is a nonzerodivisor on `B_g`, with `B_g ⧸ (b)` flat over `A`, for some `g ∉ q`.
+Stacks, Lemma 37.23.4 (056Z). -/
+@[stacks 056Z]
+theorem exists_mem_exists_notMem_isSMulRegular_and_flat_quotient {A : Type u} {B : Type*}
+    [CommRing A] [CommRing B] [Algebra A B] [Module.Flat A B] [Algebra.FinitePresentation A B]
+    (q : Ideal B) [q.IsPrime]
+    (h : ∃ x ∈ IsLocalRing.maximalIdeal (Localization.AtPrime q), IsSMulRegular
+      (Localization.AtPrime q ⧸
+        (q.comap (algebraMap A B)).map (algebraMap A (Localization.AtPrime q))) x) :
+    ∃ b ∈ q, ∃ g ∉ q, IsSMulRegular (Localization.Away g) (algebraMap B (Localization.Away g) b) ∧
+      Module.Flat A (Localization.Away g ⧸ Ideal.span {algebraMap B (Localization.Away g) b}) := by
+  obtain ⟨x, hx, hreg⟩ := h
+  -- Write `x = b / s` with `s ∉ q`; then `b ∈ q`, and `b` is regular as `x` is.
+  obtain ⟨b, s, rfl⟩ := IsLocalization.exists_mk'_eq q.primeCompl x
+  refine ⟨b, (IsLocalization.AtPrime.mk'_mem_maximal_iff _ q b s).mp hx,
+    q.exists_notMem_isSMulRegular_and_flat_quotient b ?_⟩
+  rw [IsLocalization.mk'_eq_mul_mk'_one, mul_comm] at hreg
+  exact hreg.of_mul
+
+end Ideal
