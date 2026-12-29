@@ -8,9 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CrossedCocycle.Discretization
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.ExcursionFamily.Basic
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Localization
+import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
-import TauCeti.Algebra.Category.CommAlgCat.HasColimits
+import TauCeti.Algebra.AlgebraicGroup.InvariantWord.GenericTuple
 import TauCeti.GroupTheory.Finiteness
+import TauCeti.RingTheory.PiTensorProduct.FiniteType
 
 /-!
 # Condensed excursion families
@@ -195,37 +197,41 @@ theorem InvariantWordAlgebra.ExcursionFamily.isCondensed_ofCocycle [IsTopologica
     (hc : IsCondensedFamily (R := k) (H := H) (A := S) c) :
     (ofCocycle (hφ := hφ) c).IsCondensed := fun n f ↦ by
   have : Small.{a} k := small_of_injective (Bialgebra.algebraMap_injective (R := k) H)
-  -- The coproduct `T` of `n` copies of `H` has a universal tuple `u` of points.
-  let T := ∐ fun _ : Fin n ↦ CommAlgCat.of k H
-  let u (i : Fin n) : 𝐏[k, H].obj T := toConv (Limits.Sigma.ι (fun _ ↦ CommAlgCat.of k H) i).hom
-  let p (γ : Fin n → Γ) : T ⟶ S := Limits.Sigma.desc fun i ↦ CommAlgCat.ofHom (c (γ i)).ofConv
-  have hι (γ : Fin n → Γ) (i : Fin n) : (p γ).hom.comp (u i).ofConv = (c (γ i)).ofConv :=
-    (CommAlgCat.hom_comp (Limits.Sigma.ι (fun _ ↦ CommAlgCat.of k H) i) (p γ)).symm.trans
-      ((congrArg CommAlgCat.Hom.hom (Limits.Sigma.ι_comp_desc _ i)).trans (CommAlgCat.hom_ofHom _))
-  have hp (h : T) : FGContinuousOnCompacts k fun γ ↦ (p γ).hom h := by
-    refine isCondensedFamily_iff.1 ((isCondensedFamily_iff_of_adjoin_eq_top
-      (x := fun γ ↦ toConv (p γ).hom) (CommAlgCat.adjoin_range_ι_eq_top_of_isColimit
-        (Limits.coproductIsCoproduct fun _ : Fin n ↦ CommAlgCat.of k H))).2 ?_) h
-    rintro _ ⟨⟨⟨i⟩, x⟩, rfl⟩
-    convert (isCondensedFamily_iff.1 hc x).comp (continuous_apply (A := fun _ ↦ Γ) i) using 2 with γ
-    exact AlgHom.congr_fun (hι γ i) x
+  have : Small.{a} (⨂[k] _ : Fin n, H) := by
+    rw [← small_univ_iff, ← Submodule.top_coe (R := k), ← PiTensorProduct.span_tprod_eq_top]
+    exact Submodule.small_span _
+  -- The values of `c` at `γ` are the image of the generic tuple under a morphism `p γ`.
+  choose p hp using fun γ : Fin n → Γ ↦ exists_map_genericTuple_eq (φ := φ) (hφ := hφ)
+    (x := c.toSemidirectHom ∘ γ) (s := q ∘ γ) fun i ↦ c.right_toSemidirectHom (γ i)
+  let e := Shrink.algEquiv.{a} k (⨂[k] _ : Fin n, H)
+  let y (γ : Fin n → Γ) := (p γ).hom.comp e.symm.toAlgHom
+  have hy (γ : Fin n → Γ) (i : Fin n) (h : H) :
+      y γ (PiTensorProduct.singleAlgHom (A := fun _ ↦ H) i h) = (c (γ i)).ofConv h := by
+    have h' := (HopfAlgebra.pointsFunctor_map_eq_mapValue (p γ) _).symm.trans <|
+      (points_map_left _ φ hφ (p γ) _).symm.trans <|
+        (congrArg SemidirectProduct.left (congrFun (hp γ) i)).trans (c.left_toSemidirectHom (γ i))
+    rw [genericTuple_left] at h'
+    simpa [y, e, HopfAlgebra.univTuple_ofConv] using congr(($h').ofConv h)
+  have hyc : IsCondensedFamily (R := k) fun γ ↦ toConv (y γ) := by
+    refine (isCondensedFamily_iff_of_adjoin_eq_top
+      (s := ⋃ i, Set.range (PiTensorProduct.singleAlgHom (R := k) (A := fun _ : Fin n ↦ H) i))
+      (PiTensorProduct.eq_top_of_forall_range_singleAlgHom_le fun i ↦ ?_)).2 fun t ht ↦ ?_
+    · rintro _ ⟨h, rfl⟩
+      exact Algebra.subset_adjoin (Set.mem_iUnion_of_mem i ⟨h, rfl⟩)
+    · obtain ⟨i, h, rfl⟩ := Set.mem_iUnion.1 ht
+      simpa only [ofConv_toConv, hy] using
+        (isCondensedFamily_iff.1 hc h).comp (continuous_apply (A := fun _ ↦ Γ) i)
   have hf (γ : Fin n → Γ) : (ofCocycle (hφ := hφ) c).toAlgHom n f γ =
-      (p γ).hom (f.val T fun i ↦ SemidirectProduct.mk (u i) ((q ∘ γ) i)) := by
-    refine (ofCocycle_apply c f γ).trans (Eq.trans (congrArg (f.val S) (funext fun i ↦ ?_))
-      ((mem_invariants.1 f.property).1 (p γ) _).symm)
-    let y : (points 𝐏[k, H] φ hφ).obj T := SemidirectProduct.mk (u i) (q (γ i))
-    have hy : 𝐏[k, H].map (p γ) y.left = c (γ i) :=
-      (HopfAlgebra.pointsFunctor_map_eq_mapValue (p γ) (u i)).trans <|
-        (AlgHom.mapValue_apply _ _).trans (WithConv.ofConv_injective (hι γ i))
-    exact SemidirectProduct.ext
-      ((c.left_toSemidirectHom (γ i)).trans ((points_map_left _ φ hφ (p γ) y).trans hy).symm)
-      ((c.right_toSemidirectHom (γ i)).trans (points_map_right _ φ hφ (p γ) y).symm)
+      y γ (e (f.val _ (genericTuple φ hφ (q ∘ γ)))) := by
+    rw [ofCocycle_apply, ← hp γ, ← (mem_invariants.1 f.property).1]
+    simp [y]
   have hqn : IsLocallyConstant fun γ : Fin n → Γ ↦ q ∘ γ :=
     -- By definition, the value of this `unflip` at `γ` is `q ∘ γ`.
     (LocallyConstant.unflip fun i ↦
       ⟨fun γ : Fin n → Γ ↦ q (γ i), hq.comp_continuous (continuous_apply i)⟩).isLocallyConstant
   simpa only [hf] using hqn.fgContinuousOnCompacts_apply
-    (F := fun s γ ↦ (p γ).hom (f.val T fun i ↦ SemidirectProduct.mk (u i) (s i))) fun s ↦ hp _
+    (F := fun s γ ↦ y γ (e (f.val _ (genericTuple φ hφ s)))) fun s ↦
+      isCondensedFamily_iff.1 hyc _
 
 namespace CrossedCocycle.IsDiscretization
 
@@ -247,6 +253,7 @@ theorem exists_comap_eq_cocycleComparison [Small.{a} D] (h : IsDiscretization φ
   have := CommHopfAlgCat.isCorepresentable_crossedCocycleFunctor_pointsFunctor (H := H)
     (fun R ↦ (φ R).comp (q.comp i)) fun _ _ b d g ↦ hφ b (q (i d)) g
   obtain ⟨B, ⟨e⟩⟩ := this
+  -- By definition, the value of the functor at `B` is this type of crossed cocycles.
   let c : CrossedCocycle ((φ B).comp (q.comp i)) := e.homEquiv (𝟙 B)
   obtain ⟨c', hc', hcc'⟩ := h.exists_isCondensedFamily B c
   let j : cocycleInvariants 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] B :=

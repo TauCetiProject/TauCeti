@@ -119,9 +119,7 @@ instance isTorsionFree_quotient_scalarTorsionIdeal :
     (Submodule.quotEquivOfEq _ _ (restrictScalars_scalarTorsionIdeal R A))
   -- Mathlib's instance for the quotient by the torsion submodule assumes that `R` is a domain.
   have : Module.IsTorsionFree R (A ⧸ Submodule.torsion R A) :=
-    ⟨fun r hr ↦ isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦
-      (Submodule.mem_bot R).1 <| Submodule.QuotientTorsion.torsion_eq_bot.le <|
-        (Submodule.mem_torsion_iff x).2 ⟨⟨r, hr.mem_nonZeroDivisors⟩, hx⟩⟩
+    Submodule.torsion_eq_bot_iff_isTorsionFree.1 Submodule.QuotientTorsion.torsion_eq_bot
   exact e.injective.moduleIsTorsionFree e e.map_smul
 
 section Int

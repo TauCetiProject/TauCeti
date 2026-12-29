@@ -120,6 +120,8 @@ submodule.
   torsion.
 * `IsSMulRegular.torsion'_powers_eq_bot`: a module on which `a` acts injectively has no `a`-power
   torsion.
+* `Submodule.torsion_eq_bot_iff_isTorsionFree`: over each commutative ring, the torsion submodule is
+  trivial exactly when the module is torsion-free.
 * `Submodule.torsionBy_eq_ker_lsmul`: the `a`-torsion submodule is the kernel of
   `LinearMap.lsmul R M a`.
 * `Submodule.mem_torsionBy_self_iff`: in a commutative semiring `R`, `x ∈ R[a]` if and only if
@@ -723,6 +725,16 @@ namespace Submodule
 section
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- The torsion submodule is trivial exactly when the module is torsion-free. This holds over each
+commutative ring, because the non-zero-divisors are the regular elements. Mathlib's
+`Submodule.isTorsionFree_iff_torsion_eq_bot` is for domains. -/
+theorem torsion_eq_bot_iff_isTorsionFree : torsion R M = ⊥ ↔ Module.IsTorsionFree R M := by
+  refine ⟨fun h ↦ ⟨fun r hr ↦ isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦ ?_⟩,
+    fun _ ↦ (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_⟩
+  · exact (Submodule.eq_bot_iff _).1 h x ((mem_torsion_iff x).2 ⟨⟨r, hr.mem_nonZeroDivisors⟩, hx⟩)
+  · obtain ⟨a, ha⟩ := (mem_torsion_iff x).1 hx
+    exact (isRegular_iff_mem_nonZeroDivisors.2 a.property).smul_eq_zero_iff_right.1 ha
 
 /-- If `M ⧸ P` is torsion-free and `N ≤ P`, the inclusion of `P` induces an equivalence
 between the torsion of `M ⧸ N` and the torsion of `P ⧸ N.submoduleOf P`. -/

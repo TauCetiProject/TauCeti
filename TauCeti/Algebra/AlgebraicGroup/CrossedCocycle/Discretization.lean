@@ -65,6 +65,8 @@ structure IsDiscretization {D : Type x} [Monoid D] (i : D →* Γ) : Prop where
 protected theorem IsDiscretization.id [DiscreteTopology Γ] :
     IsDiscretization (k := k) (H := H) φ q (MonoidHom.id Γ) where
   denseRange := Function.surjective_id.denseRange
-  exists_isCondensedFamily _ c := ⟨c, .of_isLocallyConstant (.of_discrete _), fun _ ↦ rfl⟩
+  exists_isCondensedFamily _ c :=
+    ⟨c.comapOfEq (MonoidHom.id Γ) (by simp only [MonoidHom.comp_id]),
+      .of_isLocallyConstant (.of_discrete _), fun _ ↦ by simp⟩
 
 end TauCeti.CrossedCocycle
