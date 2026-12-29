@@ -97,7 +97,10 @@ variable (ω K J B) in
 Floer planes in `B` with output `x`: the solutions of the Floer equation whose loops along the end
 of the negative PSS plane converge to `x` as `s → -∞`
 (`TauCeti.SymplecticForm.mem_floerPlaneSpace_comp_neg`). At the orbits of other degrees it is zero.
-Under the condition on the degree the solutions have index zero.
+If `V` is a complex inner product space with `ω = Im ⟪·, ·⟫`, the solutions counted have index zero
+under the assumptions of `TauCeti.SymplecticForm.isFredholm_and_index_eq_of_isFloerPlane_comp_neg`,
+among them that `J` is compatible with `ω`, that `B` is compact and that the orbits in `B` are
+nondegenerate.
 
 Solutions which leave `B` are not counted. For regular data, the chain is meant as a cycle of the
 Floer complex when `B` satisfies an a priori bound: every finite-energy solution, and every

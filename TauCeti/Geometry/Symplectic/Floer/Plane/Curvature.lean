@@ -85,10 +85,13 @@ space target the area term is expressed through the action of the boundary loop 
 action of the boundary loop, capped by the plane, in
 `TauCeti.Geometry.Symplectic.Floer.Plane.CappedAction`.
 
-Both files then exhaust the plane by the discs `{‖w‖ ≤ r}`: a nonnegative function whose
-integrals over these discs converge as `r → ∞` has the limit as its integral over the plane
-(`TauCeti.lintegral_ofReal_eq_of_tendsto_setIntegral_closedBall`). This turns the identity on
-discs into the energy of a whole PSS plane.
+Both files then exhaust the plane by the discs `{‖w‖ ≤ r}` (`TauCeti.aecover_preimage_closedBall`):
+a nonnegative function whose integrals over these discs converge as `r → ∞` is integrable, and has
+the limit as its integral over the plane. This turns the identity on discs into the energy of a
+whole plane. In `Plane.Action` it gives the integrability and the integral of the energy density
+(`TauCeti.SymplecticForm.integrable_and_integral_floerEnergyDensity_eq_endSign_mul_sub`), and
+`Plane.CappedAction` uses it for integrals with values in `[0, ∞]`
+(`TauCeti.lintegral_ofReal_eq_of_tendsto_setIntegral_closedBall`).
 
 ## Main results
 

@@ -40,12 +40,15 @@ The space `TauCeti.SymplecticForm.floerPlaneSpace` reads the end through the lif
   be degenerate. As the energy is nonnegative, a lower bound `-C` on the integrated curvature gives
   `A_H(x) ≤ C` (`TauCeti.SymplecticForm.hamiltonianAction_le_of_isFloerPlane_comp_neg`).
 * **Index.** Let `V` be a complex inner product space of dimension `n` with `ω = Im ⟪·, ·⟫`, let the
-  orbits of `H` in `B` be nondegenerate, and let `K` be `C⁴` and `J` be `C³` and compatible with
-  `ω`. Then the linearized operator of a plane with output `x` is Fredholm of index `n - deg x`, for
-  the degree `TauCeti.SymplecticForm.floerDegree`
+  orbits of `H` in `B` be nondegenerate, let the suspended Hamiltonian vector field
+  `(t, x) ↦ (1, X_{H(t)}(x))` be globally Lipschitz, and let `K` be `C⁴` and `J` be `C³` and
+  compatible with `ω`. Then the linearized operator of a plane with output `x` is Fredholm of index
+  `n - deg x`, for the degree `TauCeti.SymplecticForm.floerDegree`
   (`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_isFloerPlane_comp_neg`). So `deg x ≤ n` if it
   is surjective (`TauCeti.SymplecticForm.floerDegree_le_finrank_of_isFloerPlane_comp_neg`).
-* **Finiteness.** For smooth regular data there are finitely many planes with output `x` if
+* **Finiteness.** Suppose moreover that `K` and `J` are smooth and that the data are regular: the
+  linearized operators of all Floer planes in `B`, and of all nonstationary connecting trajectories
+  in `B` of `(H, J_e)`, are surjective. Then there are finitely many planes with output `x` if
   `deg x = n` (`TauCeti.SymplecticForm.finite_floerPlaneSpace_of_floerDegree_eq`). No bound on the
   energy is needed, since solutions in `B` have bounded energy.
 
