@@ -36,11 +36,11 @@ component and its values at the signs, and a continuous character `T(ℝ) → �
 differential and its values at the signs. If `T` is anisotropic, `T(ℝ)` is connected.
 
 The proof takes logarithms. A real point `g` is a homomorphism `g : X → ℂˣ` with
-`g (σ χ) = conj (g χ)`, where `σ` is the complex conjugation. As `X` is free, `g χ = exp (2πi z(χ))`
-for a homomorphism `z : X → ℂ`. The reality of `g` says that `w(χ) = z(σ χ) + conj (z χ)` is an
-integer. Then `w` is invariant under `σ`, so it is a real cocharacter, and
-`y = 2πi z - πi w` satisfies `y(σ χ) = conj (y χ)`, so `t ↦ exp (t y)` is a one-parameter subgroup
-of `T(ℝ)`. Finally `g = exp y · w(-1)`.
+`g (σ χ) = conj (g χ)`, where `σ` is the complex conjugation. As `X` is free, `g χ = exp (πi v(χ))`
+for a homomorphism `v : X → ℂ`. The reality of `g` says that `v(σ χ) + conj (v χ) = 2 w(χ)` for an
+integer `w(χ)`. Then `w` is invariant under `σ`, so it is a real cocharacter, and `y = πi (v - w)`
+satisfies `y(σ χ) = conj (y χ)`, so `t ↦ exp (t y)` is a one-parameter subgroup of `T(ℝ)`. Finally
+`g = exp y · w(-1)`.
 
 The hypotheses on `H` are that `T` splits over `ℂ` and that `X` is a free abelian group. Every torus
 over `ℝ` satisfies them, by `TauCeti.multiplicativeTypeCommHopfAlgProperty.splitsOver` and
@@ -135,45 +135,40 @@ private theorem exists_eq_cexp_mul_neg_one_zpow (f : CharacterGroup ℝ ℂ H �
     ∃ (y : Additive (CharacterGroup ℝ ℂ H) →+ ℂ) (w : CocharacterGroup ℝ ℂ H),
       (∀ χ, y (.ofMul (conjAe • χ)) = conj (y (.ofMul χ))) ∧ cocharacterAut H conjAe w = w ∧
       ∀ χ, (f χ : ℂ) = cexp (y (.ofMul χ)) * (-1) ^ w (.ofMul χ) := by
-  -- Take logarithms: `f χ = exp (2 π i (z χ))`, since the group of characters is free.
-  obtain ⟨z, hz⟩ := Module.projective_lifting_property expTwoPiIMulHom.toIntLinearMap
-    (MonoidHom.toAdditive f).toIntLinearMap surjective_expTwoPiIMulHom
-  have hz' (χ : CharacterGroup ℝ ℂ H) : (f χ : ℂ) = cexp (2 * π * I * z (.ofMul χ)) := by
-    simpa using (congrArg (fun u ↦ (u.toMul : ℂ)) (LinearMap.congr_fun hz (.ofMul χ))).symm
+  -- Take logarithms: `f χ = exp (π i (v χ))`, since the group of characters is free.
+  obtain ⟨v, hv⟩ := exists_expPiIMulHom_eq (MonoidHom.toAdditive f)
+  have hv' (χ : CharacterGroup ℝ ℂ H) : expPiIMulHom (v (.ofMul χ)) = .ofMul (f χ) := hv _
   have hσ (χ : CharacterGroup ℝ ℂ H) : conjAe • conjAe • χ = χ := by
     rw [smul_smul, Algebra.IsQuadraticExtension.algEquiv_mul_self, one_smul]
-  -- By the reality of `f`, the sum of `z (σ χ)` and the conjugate of `z χ` is an integer `w χ`.
-  have hw (x : Additive (CharacterGroup ℝ ℂ H)) :
-      ∃ m : ℤ, z (.ofMul (conjAe • x.toMul)) + conj (z x) = m := by
-    have h := congrArg Units.val (hf x.toMul)
-    rw [Units.coe_map, MonoidHom.coe_ofClass, conjAe_coe, hz', hz', ← exp_conj,
-      ofMul_toMul] at h
-    refine exp_two_pi_mul_I_mul_eq_one_iff.1 ?_
-    rw [mul_add, Complex.exp_add, h, ← Complex.exp_add]
-    simp [map_ofNat]
-  choose w hw using hw
-  let W : CocharacterGroup ℝ ℂ H := AddMonoidHom.toIntLinearMap
-    { toFun := w
-      map_zero' := by simpa using (hw 0).symm
-      map_add' x x' := Int.cast_injective (α := ℂ) (by
-        rw [Int.cast_add, ← hw, ← hw, ← hw]
-        simp only [toMul_add, smul_mul', ofMul_mul, map_add]
-        ring) }
-  have hW (χ : CharacterGroup ℝ ℂ H) :
-      z (.ofMul (conjAe • χ)) + conj (z (.ofMul χ)) = W (.ofMul χ) := hw (.ofMul χ)
-  have hWσ (χ : CharacterGroup ℝ ℂ H) : W (.ofMul (conjAe • χ)) = W (.ofMul χ) := by
+  -- By the reality of `f`, the sum of `v (σ χ)` and the conjugate of `v χ` is an even integer.
+  obtain ⟨w, hw⟩ := exists_eq_two_mul_dual
+    (v := v.comp (MulDistribMulAction.toMonoidHom _ conjAe).toAdditive +
+      (starRingEnd ℂ).toAddMonoidHom.comp v) fun x ↦ by
+    obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
+    have h := map_conj_expPiIMulHom (v (.ofMul χ))
+    rw [hv', toMul_ofMul, ← hf] at h
+    change expPiIMulHom (v (.ofMul (conjAe • χ)) + conj (v (.ofMul χ))) = 0
+    rw [map_add, hv', h, ofMul_toMul, ← map_add, neg_add_cancel, map_zero]
+  have hw' (χ : CharacterGroup ℝ ℂ H) :
+      v (.ofMul (conjAe • χ)) + conj (v (.ofMul χ)) = 2 * w (.ofMul χ) := hw (.ofMul χ)
+  have hwσ (χ : CharacterGroup ℝ ℂ H) : w (.ofMul (conjAe • χ)) = w (.ofMul χ) := by
+    have h := congrArg conj (hw' χ)
+    have h' := hw' (conjAe • χ)
+    rw [hσ] at h'
+    simp only [map_add, map_mul, conj_conj, Complex.conj_ofNat, map_intCast] at h
     refine Int.cast_injective (α := ℂ) ?_
-    rw [← hW, hσ, ← map_intCast (starRingEnd ℂ) (W (.ofMul χ)), ← hW, map_add, conj_conj, add_comm]
+    linear_combination (1 / 2 : ℂ) * h - (1 / 2 : ℂ) * h'
   -- Subtracting `π i w` from the logarithm makes it real.
-  refine ⟨(AddMonoidHom.mulLeft (2 * π * I)).comp (z.toAddMonoidHom -
-    (AddMonoidHom.mulLeft (1 / 2)).comp ((Int.castAddHom ℂ).comp W.toAddMonoidHom)), W,
+  refine ⟨(AddMonoidHom.mulLeft (π * I)).comp (v - (Int.castAddHom ℂ).comp w.toAddMonoidHom), w,
     fun χ ↦ ?_, LinearMap.ext fun x ↦ ?_, fun χ ↦ ?_⟩
-  · have h := hW χ
-    simp [hWσ, map_ofNat]
-    linear_combination (2 * π * I) * h
+  · have h := hw' χ
+    simp [hwσ]
+    linear_combination (π * I) * h
   · obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
-    rw [cocharacterAut_apply_ofMul, ← hWσ, smul_inv_smul]
-  · rw [hz', neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, ← Complex.exp_add]
+    rw [cocharacterAut_apply_ofMul, ← hwσ, smul_inv_smul]
+  · have h : (f χ : ℂ) = cexp (π * I * v (.ofMul χ)) := by
+      simpa using (congrArg (fun u ↦ (u.toMul : ℂ)) (hv' χ)).symm
+    rw [h, neg_one_zpow_eq_exp_intCast_mul_pi_mul_I, ← Complex.exp_add]
     congr 1
     simp
     ring
