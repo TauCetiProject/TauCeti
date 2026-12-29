@@ -128,8 +128,8 @@ theorem iUnion_schubertCell : ⋃ w : Equiv.Perm (Fin n), schubertCell K w = Set
 cell. -/
 theorem _root_.Flag.existsUnique_mem_schubertCell (Φ : Flag (Submodule K (Fin n → K))) :
     ∃! w : Equiv.Perm (Fin n), Φ ∈ schubertCell K w := by
-  obtain ⟨w, hw⟩ := Set.mem_iUnion.mp (iUnion_schubertCell.ge (Set.mem_univ Φ))
-  exact ⟨w, hw, fun _ hv ↦ eq_of_mem_schubertCell hv hw⟩
+  obtain ⟨x, rfl⟩ := (flagQuotientEquiv K n).surjective Φ
+  simpa only [flagQuotientEquiv_mem_schubertCell_iff] using existsUnique_mem_bruhatCell x
 
 /-- **The normal form of a complete flag**: every complete flag of `Kⁿ` is `j P_w E` for exactly one
 pair of a permutation `w` and an element `j ∈ U_w`. The columns of `j P_w` form the canonical basis

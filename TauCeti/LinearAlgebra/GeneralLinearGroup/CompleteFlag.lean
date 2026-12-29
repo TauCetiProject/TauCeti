@@ -89,7 +89,7 @@ instance LinearMap.GeneralLinearGroup.instIsPretransitiveFlag {K V : Type*} [Div
     obtain ⟨b, rfl⟩ := Φ.exists_basis_toFlag_eq rfl
     obtain ⟨e, rfl⟩ := Ψ.exists_basis_toFlag_eq rfl
     let f := b.equiv e (Equiv.refl _)
-    have hf : toLinearEquiv (ofLinearEquiv f) = f := by ext; simp
+    have hf : toLinearEquiv (ofLinearEquiv f) = f := (generalLinearEquiv K V).apply_symm_apply f
     refine ⟨ofLinearEquiv f, ?_⟩
     rw [b.units_smul_toFlag, hf, Module.Basis.map_equiv, Equiv.refl_symm,
       Module.Basis.reindex_refl]

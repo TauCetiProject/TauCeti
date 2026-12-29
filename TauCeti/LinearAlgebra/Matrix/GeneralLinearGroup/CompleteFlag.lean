@@ -34,9 +34,9 @@ exactly when `g⁻¹ g' ∈ B`, and that every complete flag of `Kⁿ` is of the
 * `Matrix.GeneralLinearGroup.mem_flagOf_iff_span_col`: the members of `g E` are the spans of the
   initial segments of the columns of `g`.
 * `Matrix.GeneralLinearGroup.flagOf_eq_flagOf_iff`: `g E = g' E` exactly when `g⁻¹ g' ∈ B`.
+* `Matrix.GeneralLinearGroup.instIsPretransitiveFlag`: for a finite type `ι`, the invertible
+  matrices indexed by `ι` act transitively on the complete flags of `K^ι`.
 * `Matrix.GeneralLinearGroup.flagOf_surjective`: every complete flag of `Kⁿ` is `g E` for some `g`.
-* `Matrix.GeneralLinearGroup.instIsPretransitiveFlag`: `GLₙ(K)` acts transitively on the complete
-  flags of `Kⁿ`.
 
 ## References
 
@@ -87,8 +87,8 @@ theorem flag_eq_map_of_flagOf_eq_toFlag {g : GL (Fin n) K} {b : Basis (Fin n) K 
     (h : flagOf g = b.toFlag) (i : Fin (n + 1)) :
     b.flag i = ((Pi.basisFun K (Fin n)).flag i).map (g : Matrix (Fin n) (Fin n) K).mulVecLin := by
   have hg : (LinearMap.GeneralLinearGroup.toLinearEquiv (toLin g) : (Fin n → K) →ₗ[K] Fin n → K) =
-      (g : Matrix (Fin n) (Fin n) K).mulVecLin := by
-    ext; simp
+      (g : Matrix (Fin n) (Fin n) K).mulVecLin :=
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv_to_linearMap (toLin g)).trans (coe_toLin g)
   rw [← Basis.toFlag_eq_toFlag_iff.mp ((flagOf_def g).symm.trans h), Basis.flag_map, hg]
 
 /-- The members of the flag `g E` are the images under `g` of the members of the standard complete
@@ -141,18 +141,17 @@ theorem flagOf_eq_flagOf_iff {g g' : GL (Fin n) K} :
   rw [flagOf_eq_smul, flagOf_eq_smul, TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer,
     TauCeti.stabilizer_toFlag_basisFun]
 
+/-- For a finite type `ι`, the group of invertible matrices indexed by `ι` acts transitively on the
+complete flags of `K^ι`. -/
+instance instIsPretransitiveFlag {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    IsPretransitive (GL ι K) (Flag (Submodule K (ι → K))) :=
+  .of_smul_eq toLin.symm fun {h Φ} ↦ by rw [← toLin_smul_flag, MulEquiv.apply_symm_apply]
+
 /-- **Every complete flag of `Kⁿ` is the flag `g E` of an invertible matrix** `g`. -/
 theorem flagOf_surjective :
-    Function.Surjective (flagOf : GL (Fin n) K → Flag (Submodule K (Fin n → K))) := by
-  intro Φ
-  obtain ⟨h, rfl⟩ := exists_smul_eq (Module.End K (Fin n → K))ˣ (Pi.basisFun K (Fin n)).toFlag Φ
-  obtain ⟨g, rfl⟩ := toLin.surjective h
-  exact ⟨g, by rw [flagOf_eq_smul, toLin_smul_flag]⟩
-
-/-- `GLₙ(K)` acts transitively on the complete flags of `Kⁿ`. -/
-instance instIsPretransitiveFlag :
-    IsPretransitive (GL (Fin n) K) (Flag (Submodule K (Fin n → K))) :=
-  .of_orbit fun Φ ↦ (flagOf_surjective Φ).imp fun g hg ↦ (flagOf_eq_smul g).symm.trans hg
+    Function.Surjective (flagOf : GL (Fin n) K → Flag (Submodule K (Fin n → K))) :=
+  fun Φ ↦ (surjective_smul (GL (Fin n) K) (Pi.basisFun K (Fin n)).toFlag Φ).imp
+    fun g hg ↦ (flagOf_eq_smul g).trans hg
 
 end Matrix.GeneralLinearGroup
 
