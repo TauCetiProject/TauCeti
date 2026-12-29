@@ -7,17 +7,17 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
-public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
+public import TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
-public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 
 /-!
 # Flat quotients by Euclidean lattices
 
-Translation by a lattice vector preserves the Euclidean metric. The induced flat metric on
-the quotient makes the natural projection a local Riemannian isometry. For a full lattice the
-Riemannian volume of the quotient is its covolume.
+The translations of a Euclidean space `E` by the vectors of a discrete subgroup `L` form a free,
+properly discontinuous action by isometries, so the Euclidean metric descends to the quotient
+(`TauCeti.EuclideanAddOrbitSpace.metric`), and the projection is a local Riemannian isometry. For a
+full lattice the Riemannian volume of the quotient is its covolume.
 -/
 
 public section
@@ -36,21 +36,15 @@ local notation "𝓘E" => 𝓘(ℝ, E)
 local notation "Q" => AddAction.orbitRel.Quotient L E
 local notation "q" => _root_.Quotient.mk (AddAction.orbitRel L E)
 
-private theorem compatible_inner (x x' : E) (v w : TangentSpace 𝓘E x) (v' w' : TangentSpace 𝓘E x')
-    (_h : q x = q x') (hv : mfderiv 𝓘E 𝓘E q x v = mfderiv 𝓘E 𝓘E q x' v')
-    (hw : mfderiv 𝓘E 𝓘E q x w = mfderiv 𝓘E 𝓘E q x' w') :
-    ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).inner x v w =
-      ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).inner x' v' w' := by
-  simp only [L.mfderiv_orbitRelQuotient_mk] at hv hw
-  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
-    riemannianMetricVectorSpace_inner]
-  exact congrArg₂ (fun a b : E ↦ ⟪a, b⟫_ℝ) hv hw
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [DiscreteTopology L] in
+/-- The vectors of a subgroup act by isometries. -/
+instance instIsIsometricVAdd : IsIsometricVAdd L E :=
+  ⟨fun l ↦ isometry_vadd E (l : E)⟩
 
 /-- The Euclidean metric descended to the quotient by translations in a discrete subgroup. -/
-def orbitRelQuotientMetric : ContMDiffRiemannianMetric 𝓘E ∞ E (fun x : Q ↦ TangentSpace 𝓘E x) :=
-  ((riemannianMetricVectorSpace E).ofLE le_top).descend (f := q)
-    TauCeti.isLocalDiffeomorph_addQuotientMk
-    _root_.Quotient.mk_surjective (compatible_inner L)
+abbrev orbitRelQuotientMetric :
+    ContMDiffRiemannianMetric 𝓘E ∞ E (fun x : Q ↦ TangentSpace 𝓘E x) :=
+  EuclideanAddOrbitSpace.metric L E
 
 /-- The tangent bundle of the orbit space equipped with the descended Euclidean metric. -/
 abbrev orbitRelQuotientRiemannianBundle : RiemannianBundle (fun x : Q ↦ TangentSpace 𝓘E x) :=
@@ -59,57 +53,44 @@ abbrev orbitRelQuotientRiemannianBundle : RiemannianBundle (fun x : Q ↦ Tangen
 /-- In the quotient charts the descended metric is the Euclidean inner product. -/
 @[simp]
 theorem orbitRelQuotientMetric_inner_mk (x v w : E) :
-    (orbitRelQuotientMetric L).inner (q x) v w = ⟪v, w⟫_ℝ := by
-  have h := ((riemannianMetricVectorSpace E).ofLE le_top).descend_inner_mfderiv (f := q)
-    TauCeti.isLocalDiffeomorph_addQuotientMk _root_.Quotient.mk_surjective (compatible_inner L)
-    x v w
-  rw [L.mfderiv_orbitRelQuotient_mk, ContMDiffRiemannianMetric.ofLE_inner] at h
-  exact h.trans (riemannianMetricVectorSpace_inner x v w)
+    (orbitRelQuotientMetric L).inner (q x) v w = ⟪v, w⟫_ℝ :=
+  EuclideanAddOrbitSpace.metric_inner_mk L x v w
 
 /-- The quotient by a discrete subgroup equipped with its descended Euclidean metric. -/
 abbrev FlatQuotient := WithMetric (orbitRelQuotientMetric L)
 
 /-- The projection from the Euclidean space to its flat quotient. -/
-def flatQuotientMk (x : E) : FlatQuotient L := WithMetric.toWithMetric _ (q x)
+def flatQuotientMk : E → FlatQuotient L := EuclideanAddOrbitSpace.mk L E
 
 /-- The flat projection is the orbit projection followed by the metric-copy inclusion. -/
 theorem flatQuotientMk_eq_comp :
     flatQuotientMk L = WithMetric.toWithMetric (orbitRelQuotientMetric L) ∘ q :=
-  (rfl)
+  EuclideanAddOrbitSpace.mk_eq_comp L
 
 /-- Forgetting the chosen metric recovers the native orbit projection. -/
 @[simp]
 theorem ofWithMetric_flatQuotientMk (x : E) :
     WithMetric.ofWithMetric (flatQuotientMk L x) = q x :=
-  (rfl)
+  EuclideanAddOrbitSpace.ofWithMetric_mk L x
 
 /-- The native orbit projection is a local Riemannian isometry for the descended metric. -/
 theorem isLocalRiemannianIsometry_orbitRelQuotient_mk :
     letI := orbitRelQuotientRiemannianBundle L
-    IsLocalRiemannianIsometry 𝓘E 𝓘E q := by
-  let := orbitRelQuotientRiemannianBundle L
-  have hd : IsLocalDiffeomorph 𝓘E 𝓘E ∞ q := TauCeti.isLocalDiffeomorph_addQuotientMk
-  refine ⟨hd.contMDiff, hd.isInvertible_mfderiv (by simp), fun x v w ↦ ?_⟩
-  rw [L.mfderiv_orbitRelQuotient_mk]
-  exact orbitRelQuotientMetric_inner_mk L x v w
+    IsLocalRiemannianIsometry 𝓘E 𝓘E q :=
+  EuclideanAddOrbitSpace.isLocalRiemannianIsometry_quotientMk L
 
 /-- The projection to a flat quotient preserves the metric locally. -/
 theorem isLocalRiemannianIsometry_flatQuotientMk :
-    IsLocalRiemannianIsometry 𝓘E 𝓘E (flatQuotientMk L) := by
-  let := orbitRelQuotientRiemannianBundle L
-  rw [flatQuotientMk_eq_comp]
-  simpa only [WithMetric.coe_riemannianIsometry_symm] using
-    (WithMetric.riemannianIsometry (orbitRelQuotientMetric L)).symm.isLocalRiemannianIsometry.comp
-      (isLocalRiemannianIsometry_orbitRelQuotient_mk L)
+    IsLocalRiemannianIsometry 𝓘E 𝓘E (flatQuotientMk L) :=
+  EuclideanAddOrbitSpace.isLocalRiemannianIsometry_mk L
 
 /-- The flat quotient projection is smooth of every order. -/
-theorem contMDiff_flatQuotientMk {k : ℕ∞ω} : ContMDiff 𝓘E 𝓘E k (flatQuotientMk L) := by
-  rw [flatQuotientMk_eq_comp]
-  exact WithMetric.contMDiff_toWithMetric.comp TauCeti.isLocalDiffeomorph_addQuotientMk.contMDiff
+theorem contMDiff_flatQuotientMk {k : ℕ∞ω} : ContMDiff 𝓘E 𝓘E k (flatQuotientMk L) :=
+  EuclideanAddOrbitSpace.contMDiff_mk L
 
 /-- The flat quotient projection is continuous. -/
 theorem continuous_flatQuotientMk : Continuous (flatQuotientMk L) :=
-  (contMDiff_flatQuotientMk L (k := 0)).continuous
+  EuclideanAddOrbitSpace.continuous_mk L
 
 /-- The differential of the flat quotient projection is the identity in quotient charts. -/
 theorem hasMFDerivAt_flatQuotientMk (x : E) :
@@ -128,23 +109,18 @@ theorem mfderiv_flatQuotientMk (x : E) :
 
 /-- The flat quotient projection is a local diffeomorphism of every order. -/
 theorem isLocalDiffeomorph_flatQuotientMk {k : ℕ∞ω} :
-    IsLocalDiffeomorph 𝓘E 𝓘E k (flatQuotientMk L) := by
-  rw [flatQuotientMk_eq_comp, ← WithMetric.coe_diffeomorph_symm (g := orbitRelQuotientMetric L) k]
-  intro x
-  exact (TauCeti.isLocalDiffeomorph_addQuotientMk x).comp 𝓘E (FlatQuotient L)
-    ((WithMetric.diffeomorph (orbitRelQuotientMetric L) k).symm.isLocalDiffeomorph _)
+    IsLocalDiffeomorph 𝓘E 𝓘E k (flatQuotientMk L) :=
+  EuclideanAddOrbitSpace.isLocalDiffeomorph_mk L
 
 /-- Every point of the flat quotient has a Euclidean representative. -/
-theorem flatQuotientMk_surjective : Surjective (flatQuotientMk L) := by
-  rintro ⟨x⟩
-  obtain ⟨y, rfl⟩ := _root_.Quotient.mk_surjective x
-  exact ⟨y, rfl⟩
+theorem flatQuotientMk_surjective : Surjective (flatQuotientMk L) :=
+  EuclideanAddOrbitSpace.mk_surjective L
 
 /-- Two points have the same image exactly when their difference belongs to the lattice. -/
 @[simp]
 theorem flatQuotientMk_eq_flatQuotientMk_iff {x y : E} :
     flatQuotientMk L x = flatQuotientMk L y ↔ x - y ∈ L := by
-  rw [flatQuotientMk, flatQuotientMk, WithMetric.toWithMetric_inj]
+  rw [flatQuotientMk_eq_comp, comp_apply, comp_apply, WithMetric.toWithMetric_inj]
   exact Submodule.orbitRelQuotient_mk_eq_mk_iff L
 
 /-- Translation by a lattice vector leaves the flat quotient projection unchanged. -/

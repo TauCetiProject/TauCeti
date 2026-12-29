@@ -128,7 +128,7 @@ theorem exists_ne [Nonempty M] [Nontrivial E] (hf : IsLocalRiemannianIsometry I 
   obtain ⟨v, hv⟩ := _root_.exists_ne (0 : TangentSpace I x)
   refine hv (hf.mfderiv_injective x ?_)
   rw [show f = fun _ ↦ f x from funext fun y ↦ h y x, mfderiv_const]
-  rfl
+  simp
 
 /-- The differential of a local Riemannian isometry at a point is surjective onto the tangent
 space at the image point. -/

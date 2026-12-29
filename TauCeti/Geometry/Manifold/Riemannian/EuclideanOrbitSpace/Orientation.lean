@@ -16,7 +16,8 @@ Let a group `Γ` act freely, properly discontinuously and by isometries on a fin
 inner product space `E` with an orientation `o`, for instance `ℝⁿ` with its standard orientation. If
 every element of `Γ` preserves `o`, then `o` descends to the orbit space `E ⧸ Γ` with its Euclidean
 metric. Since `E` is connected, this is the only case in which `E ⧸ Γ` carries an orientation, and
-the descended orientation and its negative are then the only ones.
+the descended orientation and its negative are then the only ones
+(`TauCeti.Manifold.Orientation.eq_or_eq_neg`).
 
 ## Main results
 
@@ -24,8 +25,6 @@ the descended orientation and its negative are then the only ones.
   orientations into the descended orientation.
 * `TauCeti.EuclideanOrbitSpace.nonempty_orientation_iff`: `E ⧸ Γ` carries an orientation exactly
   when every element of `Γ` preserves `o`.
-* `TauCeti.EuclideanOrbitSpace.eq_withMetric_quotient_or_eq_neg`: the only orientations of `E ⧸ Γ`
-  are the descended one and its negative.
 -/
 
 public section
@@ -41,7 +40,9 @@ variable {Γ E ι : Type*} [Group Γ] [NormedAddCommGroup E] [InnerProductSpace 
 
 /-- If every element of `Γ` preserves the orientation `o` of `E`, the orbit projection preserves
 orientations from `o` to the descended orientation of `E ⧸ Γ`. -/
-@[simp]
+@[to_additive (attr := simp) EuclideanAddOrbitSpace.isOrientationPreservingAt_mk /-- If every
+element of the additive group `Γ` preserves the orientation `o` of `E`, the orbit projection
+preserves orientations from `o` to the descended orientation of the orbit space. -/]
 theorem isOrientationPreservingAt_mk
     (h : ∀ (γ : Γ) x, IsOrientationPreservingAt o o (γ • ·) x) (x : E) :
     IsOrientationPreservingAt o ((o.quotient h).withMetric (metric Γ E)) (mk Γ E) x := by
@@ -51,17 +52,12 @@ theorem isOrientationPreservingAt_mk
 
 /-- The orbit space `E ⧸ Γ` of a free, properly discontinuous action by isometries carries an
 orientation exactly when every element of `Γ` preserves the orientation `o` of `E`. -/
+@[to_additive EuclideanAddOrbitSpace.nonempty_orientation_iff /-- The orbit space of a free,
+properly discontinuous additive action by isometries carries an orientation exactly when every
+element of the group preserves the orientation `o` of `E`. -/]
 theorem nonempty_orientation_iff :
     Nonempty (Manifold.Orientation 𝓘(ℝ, E) (WithMetric (metric Γ E)) ι) ↔
       ∀ (γ : Γ) x, IsOrientationPreservingAt o o (γ • ·) x := by
   rw [nonempty_orientation_withMetric_iff, nonempty_orientation_quotient_iff o]
-
-/-- If every element of `Γ` preserves the orientation `o` of `E`, the only orientations of `E ⧸ Γ`
-are the one descended from `o` and its negative. -/
-theorem eq_withMetric_quotient_or_eq_neg
-    (h : ∀ (γ : Γ) x, IsOrientationPreservingAt o o (γ • ·) x)
-    (o' : Manifold.Orientation 𝓘(ℝ, E) (WithMetric (metric Γ E)) ι) :
-    o' = (o.quotient h).withMetric _ ∨ o' = -(o.quotient h).withMetric _ :=
-  o'.eq_or_eq_neg _
 
 end TauCeti.EuclideanOrbitSpace

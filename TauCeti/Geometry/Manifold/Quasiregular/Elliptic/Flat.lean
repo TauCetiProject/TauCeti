@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Elliptic.Orientation
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
+import TauCeti.Geometry.Manifold.Riemannian.InnerProductSpace
 
 /-!
 # Conformal maps and flat manifolds as quasiregularly elliptic manifolds
@@ -25,10 +25,10 @@ isometry is `1`-quasiregular, so it makes `N` a `1`-quasiregularly elliptic mani
 (`ContMDiff.isKQuasiregularlyElliptic_one`).
 
 A local Riemannian isometry `π : ℝⁿ → N` has isometric differentials, but it need not preserve
-orientations. The pullback of the orientation of `N` along `π` is the standard orientation of `ℝⁿ`
-or its opposite, since `ℝⁿ` is connected, so `π` preserves orientations into `N` with one of its two
-orientations. Quasiregular ellipticity does not depend on the orientation, so `N` is
-`K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its orientations
+orientations. Since `ℝⁿ` is connected, `π` preserves orientations everywhere or reverses them
+everywhere, so it preserves orientations into `N` with one of its two orientations.
+Quasiregular ellipticity does not depend on the orientation, so `N` is `K`-quasiregularly elliptic
+exactly when `1 ≤ K`, for each of its orientations
 (`TauCeti.IsLocalRiemannianIsometry.isKQuasiregularlyElliptic_iff`).
 
 This applies to the following flat manifolds.
@@ -37,8 +37,8 @@ This applies to the following flat manifolds.
   (`TauCeti.EuclideanOrbitSpace.isKQuasiregularlyElliptic_iff`). The file
   `TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Orientation` describes its orientations;
   it has one exactly when every element of `Γ` preserves the orientation of `ℝⁿ`.
-* The quotient of `ℝⁿ` by the translations in a discrete subgroup
-  (`Submodule.isKQuasiregularlyElliptic_flatQuotient_iff`).
+* The quotient of `ℝⁿ` by the translations in a discrete subgroup, which is the orbit space of an
+  additive action (`TauCeti.EuclideanAddOrbitSpace.isKQuasiregularlyElliptic_iff`).
 * The flat torus `ℝⁿ / ℤⁿ` (`TauCeti.FlatTorus.isKQuasiregularlyElliptic_iff`), whose projection
   from `ℝⁿ` has outer distortion one (`TauCeti.FlatTorus.outerDistortion_mk`).
 
@@ -91,12 +91,10 @@ theorem IsLocalRiemannianIsometry.isKQuasiregularlyElliptic_iff [J.Boundaryless]
       IsKQuasiregularlyElliptic o 1 :=
     TauCeti.isKQuasiregularlyElliptic_iff.2 ⟨f, hf.isKQuasiregularMap_one h, hf.exists_ne⟩
   have hf₁ : ContMDiff 𝓘(ℝ, ℝ^n) J 1 f := hf.contMDiff.of_le (by simp)
-  have hpull := oN.isOrientationPreservingAt_pullback hf₁ hf.isInvertible_mfderiv (by simp)
-  obtain h | h := (oN.pullback hf₁ hf.isInvertible_mfderiv (by simp)).eq_or_eq_neg
-    (euclideanSpace n)
-  · exact key oN (h ▸ hpull)
-  · rw [h] at hpull
-    exact isKQuasiregularlyElliptic_neg_iff.1 (key (-oN) fun x ↦ by simpa using hpull x)
+  obtain h | h := forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt hf₁
+    hf.isInvertible_mfderiv (euclideanSpace n) oN
+  · exact key oN h
+  · exact isKQuasiregularlyElliptic_neg_iff.1 (key (-oN) (by simpa using h))
 
 /-- A manifold that admits a local Riemannian isometry from `ℝⁿ` is quasiregularly elliptic, for
 each of its orientations. -/
@@ -110,6 +108,10 @@ theorem IsLocalRiemannianIsometry.isQuasiregularlyElliptic [J.Boundaryless] {f :
 /-- The orbit space `ℝⁿ ⧸ Γ` of a free, properly discontinuous action by isometries, with the
 descended Euclidean metric, is `K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its
 orientations. -/
+@[to_additive EuclideanAddOrbitSpace.isKQuasiregularlyElliptic_iff /-- The orbit space `ℝⁿ ⧸ Γ` of a
+free, properly discontinuous additive action by isometries, with the descended Euclidean metric, is
+`K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its orientations. This applies to the
+quotient `Submodule.FlatQuotient` of `ℝⁿ` by the translations in a discrete subgroup. -/]
 theorem EuclideanOrbitSpace.isKQuasiregularlyElliptic_iff {Γ : Type*} [Group Γ]
     [MulAction Γ (ℝ^n)] [IsIsometricSMul Γ (ℝ^n)] [ProperlyDiscontinuousSMul Γ (ℝ^n)]
     [IsCancelSMul Γ (ℝ^n)]
@@ -118,13 +120,6 @@ theorem EuclideanOrbitSpace.isKQuasiregularlyElliptic_iff {Γ : Type*} [Group Γ
   (isLocalRiemannianIsometry_mk Γ).isKQuasiregularlyElliptic_iff o
 
 /-! ### Flat tori -/
-
-/-- The quotient of `ℝⁿ` by the translations in a discrete subgroup, with the descended Euclidean
-metric, is `K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its orientations. -/
-theorem _root_.Submodule.isKQuasiregularlyElliptic_flatQuotient_iff (L : Submodule ℤ (ℝ^n))
-    [DiscreteTopology L] (o : Manifold.Orientation 𝓘(ℝ, ℝ^n) L.FlatQuotient (Fin n)) :
-    IsKQuasiregularlyElliptic o K ↔ 1 ≤ K :=
-  L.isLocalRiemannianIsometry_flatQuotientMk.isKQuasiregularlyElliptic_iff o
 
 namespace FlatTorus
 

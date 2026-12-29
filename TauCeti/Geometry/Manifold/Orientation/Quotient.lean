@@ -46,8 +46,9 @@ lattice, which orient the flat torus.
 * `TauCeti.Manifold.Orientation.nonempty_orientation_quotient_iff`,
   `TauCeti.Manifold.Orientation.orientable_quotient_iff_forall_isOrientationPreservingAt`: for
   connected `M`, the orbit space is orientable exactly when every element of `G` preserves `o`.
-* `TauCeti.Manifold.Orientation.eq_quotient_or_eq_neg_quotient`: for connected `M`, the only
-  orientations of the orbit space are then the descended one and its negative.
+
+Over a connected orbit space the only orientations are then the descended one and its negative,
+by `TauCeti.Manifold.Orientation.eq_or_eq_neg`.
 
 ## References
 
@@ -249,25 +250,10 @@ theorem nonempty_orientation_quotient_iff [PreconnectedSpace M] (o : Orientation
       ∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x := by
   refine ⟨fun ⟨o'⟩ ↦ ?_, fun h ↦ ⟨o.quotient h⟩⟩
   have hπ : IsLocalDiffeomorph I I 1 π := isLocalDiffeomorph_quotientMk
-  have h := isOrientationPreservingAt_smul_of_quotientMk (G := G) _
-    (o'.isOrientationPreservingAt_pullback hπ.contMDiff (hπ.isInvertible_mfderiv one_ne_zero)
-      o'.card_eq)
-  obtain ho' | ho' := (o'.pullback hπ.contMDiff (hπ.isInvertible_mfderiv one_ne_zero)
-    o'.card_eq).eq_or_eq_neg o
-  · rwa [ho'] at h
-  · simpa [ho'] using h
-
-/-- For a preconnected manifold `M`, the only orientations of the orbit space are the descended
-orientation and its negative. -/
-@[to_additive eq_addQuotient_or_eq_neg_addQuotient /-- For a preconnected manifold `M`, the only
-orientations of the additive orbit space are the descended orientation and its negative. -/]
-theorem eq_quotient_or_eq_neg_quotient [PreconnectedSpace M]
-    (o' : Orientation I (MulAction.orbitRel.Quotient G M) ι) :
-    o' = o.quotient ho ∨ o' = -o.quotient ho :=
-  have : PreconnectedSpace (MulAction.orbitRel.Quotient G M) :=
-    (Quotient.mk_surjective (s := MulAction.orbitRel G M)).denseRange.preconnectedSpace
-      continuous_quotient_mk'
-  o'.eq_or_eq_neg _
+  obtain h | h := forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
+    hπ.contMDiff (hπ.isInvertible_mfderiv one_ne_zero) o o'
+  · exact isOrientationPreservingAt_smul_of_quotientMk o h
+  · simpa using isOrientationPreservingAt_smul_of_quotientMk (-o) (o' := o') (by simpa using h)
 
 omit ho in
 /-- For a preconnected manifold `M` with an orientation `o`, the orbit space of a free, properly
