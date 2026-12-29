@@ -477,11 +477,13 @@ noncomputable abbrev leftCStarModule : letI := X.leftSMul; CStarModule A E :=
 
 omit [PartialOrder A] [StarOrderedRing A] in
 /-- The scalar action of `X.leftSMul` is the left action of `X`. -/
+@[simp]
 theorem leftSMul_smul (a : A) (x : E) : letI := X.leftSMul; a • x = X.action a x :=
   (rfl)
 
 /-- The inner product of `X.leftCStarModule` is the left inner product of `X`, with the arguments
 exchanged. -/
+@[simp]
 theorem inner_leftCStarModule (x y : E) :
     letI := X.leftSMul; letI := X.leftCStarModule; inner A y x = X.leftInner x y :=
   (rfl)
@@ -567,6 +569,7 @@ end OfCStarModule
 /-- The two definitions agree: an imprimitivity bimodule is recovered from its two Hilbert module
 structures. In the other direction see `action_ofCStarModule_apply` and
 `leftInner_ofCStarModule`. -/
+@[simp]
 theorem ofCStarModule_leftCStarModule [PartialOrder A] [StarOrderedRing A]
     (X : ImprimitivityBimodule A B E) :
     letI := X.leftSMul

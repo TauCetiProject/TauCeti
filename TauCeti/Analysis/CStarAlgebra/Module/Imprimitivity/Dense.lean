@@ -41,6 +41,10 @@ faithful.
 * `TauCeti.PreImprimitivityBimodule.Completion`: the separated completion for the `B`-valued inner
   product, a right Hilbert `B`-module, with the dense map
   `TauCeti.PreImprimitivityBimodule.toCompletion`.
+* `TauCeti.PreImprimitivityBimodule.lift` and `TauCeti.PreImprimitivityBimodule.liftOfInner`: the
+  universal property of the completion, for bounded maps and for maps preserving the `B`-valued
+  inner product, with `map_smul_iff` for the action of `B` and
+  `map_action_imprimitivityBimodule_iff` for the action of `A`.
 * `TauCeti.PreImprimitivityBimodule.imprimitivityBimodule`: the completion as an `A`–`B`
   imprimitivity bimodule, with `action_imprimitivityBimodule_toCompletion` and
   `leftInner_imprimitivityBimodule_toCompletion`.
@@ -316,6 +320,118 @@ theorem isFull_completion : CStarModule.IsFull Bᵐᵒᵖ P.Completion := by
   rintro _ ⟨⟨x, y⟩, rfl⟩
   exact ⟨(P.toCompletion x, P.toCompletion y), by simp⟩
 
+/-! ### The universal property of the completion -/
+
+section Lift
+
+/-- Continuous linear maps out of the completion are determined by their values on `E₀`. -/
+@[ext]
+theorem continuousLinearMap_ext {F : Type*} [AddCommMonoid F] [Module ℂ F] [TopologicalSpace F]
+    [T2Space F] {g g' : P.Completion →L[ℂ] F}
+    (h : ∀ x, g (P.toCompletion x) = g' (P.toCompletion x)) : g = g' :=
+  DFunLike.coe_injective <|
+    P.denseRange_toCompletion.equalizer g.continuous g'.continuous (funext h)
+
+/-- A continuous linear map out of the completion is `B`-linear if and only if its restriction to
+`E₀` is `B₀`-linear along `β`. -/
+theorem map_smul_iff {F : Type*} [AddCommMonoid F] [Module ℂ F] [TopologicalSpace F] [T2Space F]
+    [SMul Bᵐᵒᵖ F] [ContinuousSMul Bᵐᵒᵖ F] (g : P.Completion →L[ℂ] F) :
+    (∀ (b : Bᵐᵒᵖ) (u : P.Completion), g (b • u) = b • g u) ↔
+      ∀ (b : B₀) (x : E₀), g (P.toCompletion (P.rightAction (op b) x)) =
+        op (β b) • g (P.toCompletion x) := by
+  refine ⟨fun h b x ↦ by rw [toCompletion_rightAction, h], fun h b u ↦ ?_⟩
+  refine P.denseRange_op.induction_on b (isClosed_eq (by fun_prop) (by fun_prop)) fun b ↦ ?_
+  refine P.denseRange_toCompletion.induction_on u
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun x ↦ ?_
+  obtain ⟨b, rfl⟩ := op_surjective b
+  rw [NonUnitalStarAlgHom.op_apply_apply, unop_op, ← toCompletion_rightAction, h]
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
+/-- **The universal property of the completion for bounded maps**: the extension to the completion
+of a linear map on `E₀` that is bounded for the seminorm of the `B`-valued inner product. -/
+noncomputable def lift (f : E₀ →ₗ[ℂ] F) (_hf : ∃ C, ∀ x, ‖f x‖ ≤ C * ‖P.toCompletion x‖) :
+    P.Completion →L[ℂ] F :=
+  f.extendOfNorm P.toCompletion
+
+section Bounded
+
+variable (f : E₀ →ₗ[ℂ] F) (hf : ∃ C, ∀ x, ‖f x‖ ≤ C * ‖P.toCompletion x‖)
+
+@[simp]
+theorem lift_toCompletion (x : E₀) : P.lift f hf (P.toCompletion x) = f x :=
+  LinearMap.extendOfNorm_eq P.denseRange_toCompletion hf x
+
+/-- `P.lift f hf` is the only continuous linear extension of `f`. -/
+theorem eq_lift_iff {g : P.Completion →L[ℂ] F} :
+    g = P.lift f hf ↔ ∀ x, g (P.toCompletion x) = f x :=
+  ⟨fun h x ↦ by rw [h, lift_toCompletion],
+    fun h ↦ P.continuousLinearMap_ext fun x ↦ by rw [h, lift_toCompletion]⟩
+
+theorem norm_lift_le {C : ℝ} (hC : 0 ≤ C) (h : ∀ x, ‖f x‖ ≤ C * ‖P.toCompletion x‖) :
+    ‖P.lift f ⟨C, h⟩‖ ≤ C :=
+  LinearMap.opNorm_extendOfNorm_le P.denseRange_toCompletion hC h
+
+/-- The extension of a bounded `B₀`-linear map is `B`-linear. -/
+theorem lift_smul [SMul Bᵐᵒᵖ F] [ContinuousSMul Bᵐᵒᵖ F]
+    (hfb : ∀ (b : B₀) (x : E₀), f (P.rightAction (op b) x) = op (β b) • f x)
+    (b : Bᵐᵒᵖ) (u : P.Completion) : P.lift f hf (b • u) = b • P.lift f hf u :=
+  (P.map_smul_iff _).2 (fun b x ↦ by rw [lift_toCompletion, lift_toCompletion, hfb]) b u
+
+end Bounded
+
+section Inner
+
+variable [SMul Bᵐᵒᵖ F] [CStarModule Bᵐᵒᵖ F] (f : E₀ →ₗ[ℂ] F)
+  (hf : ∀ x y, inner Bᵐᵒᵖ (f x) (f y) = op (β (P.rightInner x y)))
+
+/-- **The universal property of the completion for maps preserving the inner product**: a linear map
+from `E₀` into a right Hilbert `B`-module that preserves the `B`-valued inner products extends to a
+linear isometry of the completion. -/
+noncomputable def liftOfInner : P.Completion →ₗᵢ[ℂ] F :=
+  letI := P.rightSMul
+  letI := P.seminormed
+  letI := P.normedSpace
+  letI := P.rightCore.toInner
+  haveI := P.isPosSemidef
+  IsPosSemidefCStarModuleAlong.liftOfInner β.op f hf
+
+@[simp]
+theorem liftOfInner_toCompletion (x : E₀) : P.liftOfInner f hf (P.toCompletion x) = f x :=
+  letI := P.rightSMul
+  letI := P.seminormed
+  letI := P.normedSpace
+  letI := P.rightCore.toInner
+  haveI := P.isPosSemidef
+  IsPosSemidefCStarModuleAlong.liftOfInner_coe β.op f hf x
+
+/-- `P.liftOfInner f hf` is the only isometric linear extension of `f`. -/
+theorem eq_liftOfInner_iff {g : P.Completion →ₗᵢ[ℂ] F} :
+    g = P.liftOfInner f hf ↔ ∀ x, g (P.toCompletion x) = f x :=
+  ⟨fun h x ↦ by rw [h, liftOfInner_toCompletion],
+    fun h ↦ LinearIsometry.toContinuousLinearMap_injective <|
+      P.continuousLinearMap_ext fun x ↦ (h x).trans (P.liftOfInner_toCompletion f hf x).symm⟩
+
+@[simp]
+theorem inner_liftOfInner (u v : P.Completion) :
+    inner Bᵐᵒᵖ (P.liftOfInner f hf u) (P.liftOfInner f hf v) = inner Bᵐᵒᵖ u v :=
+  letI := P.rightSMul
+  letI := P.seminormed
+  letI := P.normedSpace
+  letI := P.rightCore.toInner
+  haveI := P.isPosSemidef
+  IsPosSemidefCStarModuleAlong.inner_liftOfInner P.denseRange_op f hf u v
+
+/-- The extension of a map preserving the inner products is `B`-linear. -/
+@[simp]
+theorem liftOfInner_smul (b : Bᵐᵒᵖ) (u : P.Completion) :
+    P.liftOfInner f hf (b • u) = b • P.liftOfInner f hf u :=
+  PosSemidefCStarModule.map_smul_of_inner_eq (P.inner_liftOfInner f hf) b u
+
+end Inner
+
+end Lift
+
 /-! ### The left action on the completion -/
 
 section LeftAction
@@ -561,6 +677,24 @@ theorem leftInner_imprimitivityBimodule_toCompletion (x y : E₀) :
   (P.imprimitivityBimodule hA hB).action_injective <| by
     rw [ImprimitivityBimodule.action_leftInner, imprimitivityBimodule,
       ImprimitivityBimodule.action_ofAction, extAction_leftInner]
+
+/-- A continuous linear map out of the completion intertwines the left actions of `A` if and only if
+its restriction to `E₀` intertwines the left actions of `A₀` along `α`. -/
+theorem map_action_imprimitivityBimodule_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [SMul Bᵐᵒᵖ F] [CStarModule Bᵐᵒᵖ F] [CompleteSpace F]
+    (φ : A →⋆ₙₐ[ℂ] AdjointableMap Bᵐᵒᵖ F F) (g : P.Completion →L[ℂ] F) :
+    (∀ (a : A) (u : P.Completion),
+        g ((P.imprimitivityBimodule hA hB).action a u) = φ a (g u)) ↔
+      ∀ (a : A₀) (x : E₀), g (P.toCompletion (P.leftAction a x)) =
+        φ (α a) (g (P.toCompletion x)) := by
+  refine ⟨fun h a x ↦ by rw [← h, action_imprimitivityBimodule_toCompletion], fun h a u ↦ ?_⟩
+  have h₁ := (P.imprimitivityBimodule hA hB).isometry_action.continuous
+  have h₂ : Continuous φ :=
+    NonUnitalStarAlgHom.instContinuousLinearMapClassComplex.map_continuous φ
+  refine P.denseRange_left.induction_on a (isClosed_eq (by fun_prop) (by fun_prop)) fun a ↦ ?_
+  refine P.denseRange_toCompletion.induction_on u
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun x ↦ ?_
+  rw [action_imprimitivityBimodule_toCompletion, h]
 
 end LeftInner
 
