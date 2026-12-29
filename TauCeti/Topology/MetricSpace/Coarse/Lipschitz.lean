@@ -55,6 +55,13 @@ theorem CoarseLipschitzWith.weaken (hf : CoarseLipschitzWith L C f) (hLM : L ≤
   ⟨hf.one_le.trans hLM, hf.nonneg.trans hCD, fun x y => (hf.dist_le x y).trans
     (add_le_add (mul_le_mul_of_nonneg_right hLM dist_nonneg) hCD)⟩
 
+/-- Moving each image point by at most `D ≥ 0` adds at most `2 * D` to the additive error. -/
+theorem CoarseLipschitzWith.of_closeWith {f' : X → Y} (hf : CoarseLipschitzWith L C f)
+    (hff' : CloseWith D f f') (hD : 0 ≤ D) : CoarseLipschitzWith L (C + 2 * D) f' := by
+  refine ⟨hf.one_le, by linarith [hf.nonneg], fun x y ↦ ?_⟩
+  linarith [hf.dist_le x y, dist_triangle4 (f' x) (f x) (f y) (f' y),
+    closeWith_iff.mp hff'.symm x, closeWith_iff.mp hff' y]
+
 /-- Composition of coarse Lipschitz maps composes their affine bounds. -/
 theorem CoarseLipschitzWith.comp (hg : CoarseLipschitzWith M D g)
     (hf : CoarseLipschitzWith L C f) : CoarseLipschitzWith (M * L) (M * C + D) (g ∘ f) := by

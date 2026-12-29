@@ -31,7 +31,7 @@ the curve is nonempty.
 ## References
 
 * The Stacks Project, Tag 0B9I.
-* The Stacks Project, Tag 0B9J, for the addition map.
+* The Stacks Project, Tag 0B9G, for the addition map.
 -/
 
 public section

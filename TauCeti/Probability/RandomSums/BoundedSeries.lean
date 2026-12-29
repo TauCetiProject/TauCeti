@@ -14,6 +14,7 @@ import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.ProductMeasure
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.BoundedInProbability
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Sign
 import TauCeti.Probability.IndependentSeries.LevyEquivalence
@@ -257,9 +258,7 @@ theorem exists_ae_tendsto_partialSum_of_ae_bounded (hi : iIndepFun Z μ)
   have hiV : iIndepFun Z' μ :=
     (iIndepFun.congr (fun i ↦ (hZ i).ae_eq_mk) hi).comp (fun _ ↦ r) fun _ ↦ hr
   have hsV (i : ℕ) : IdentDistrib (fun ω ↦ -Z' i ω) (Z' i) μ μ :=
-    (IdentDistrib.of_ae_eq (hr.comp_aemeasurable (hZ i).aemeasurable.neg) (hretneg i)).symm.trans
-      (((hs i).comp hr).trans
-        (IdentDistrib.of_ae_eq (hr.comp_aemeasurable (hZ i).aemeasurable) (hret i)))
+    ((hs i).comp hr).congr (hretneg i) (hret i)
   have hbV : ∀ᵐ ω ∂μ, ∃ M : ℝ, ∀ n, ‖partialSum Z' n ω‖ ≤ M := by
     filter_upwards [hb, hsum] with ω ⟨M, hM⟩ hω
     exact ⟨M, fun n ↦ by rw [← Submodule.norm_coe, hω n]; exact hM n⟩

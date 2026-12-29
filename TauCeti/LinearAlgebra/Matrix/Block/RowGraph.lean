@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.Matrix.Block.FractionalLinear
 import TauCeti.Data.Matrix.Block
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 
 /-!
 # Row-graph charts and the right fractional action of block matrices
@@ -242,8 +243,11 @@ theorem rowGraph_mul (Z : Matrix n n R) (γ : Matrix (n ⊕ n) (n ⊕ n) R) :
 and `W` through the numerator: it holds exactly when `F = J_γ(Z)` and `F W = B + Z D`. -/
 theorem rowGraph_mul_eq_mul_rowGraph_iff {Z W F : Matrix n n R} {γ : Matrix (n ⊕ n) (n ⊕ n) R} :
     rowGraph Z * γ = F * rowGraph W ↔ F = rowGraphFactor γ Z ∧ F * W = rowGraphNum γ Z := by
-  rw [rowGraph_mul, rowGraph_def W, mul_fromCols, Matrix.mul_one, fromCols_ext_iff, eq_comm,
-    eq_comm (a := rowGraphNum γ Z)]
+  rw [eq_comm]
+  simpa only [rowGraph_def, fromBlocks_toBlocks,
+    rowGraphFactor_def, rowGraphNum_def] using
+    mul_fromCols_one_eq_fromCols_one_mul_fromBlocks_iff W Z F γ.toBlocks₁₁ γ.toBlocks₁₂
+      γ.toBlocks₂₁ γ.toBlocks₂₂
 
 @[simp]
 theorem rowGraph_mulVec_sumElim (Z : Matrix n n R) (u w : n → R) :

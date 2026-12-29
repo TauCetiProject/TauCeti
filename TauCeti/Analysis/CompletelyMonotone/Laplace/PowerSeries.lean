@@ -21,12 +21,12 @@ regularly varying functions. If `G` is measurable on a tail and regularly varyin
 `∑ a n x ^ n / G (1 / (1 - x)) → c` as `x ↑ 1` iff
 `(a 0 + ⋯ + a n) / G n → c / Γ(1 + ρ)` as `n → ∞`.
 
-We use the two directions of `TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div_iff`,
-namely `TauCeti.IsRegularlyVarying.tendsto_massFunction_div` and
-`TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div`, for the measure
+We apply `TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div_iff` to the measure
 `∑ a n δ_n` on `ℝ≥0`, whose Laplace transform at `t > 0` is the power series at `e^{-t}`
-and whose mass function at `y ≥ 0` is the partial sum up to `⌊y⌋₊`. Measurability of `G` enters
-through the uniform convergence theorem,
+and whose mass function at `y ≥ 0` is the partial sum up to `⌊y⌋₊`. For the Abelian theorem
+`TauCeti.IsRegularlyVarying.tendsto_tsum_mul_pow_div` we use only
+`TauCeti.IsRegularlyVarying.tendsto_laplaceTransform_inv_div`.
+Measurability of `G` enters through the uniform convergence theorem,
 which lets `G` be compared at `1 / (1 - e^{-1/y})` and at `y`, and at `⌊y⌋₊` and at `y`.
 
 ## Main results
@@ -101,16 +101,12 @@ theorem IsRegularlyVarying.tendsto_tsum_mul_pow_div_iff
     (hsum : ∀ x ∈ Ioo (0 : ℝ) 1, Summable fun n ↦ a n * x ^ n) (c : ℝ) :
     Tendsto (fun x ↦ (∑' n, a n * x ^ n) / G (1 - x)⁻¹) (𝓝[<] 1) (𝓝 c) ↔
       Tendsto (fun n : ℕ ↦ (∑ k ∈ Finset.range (n + 1), a k) / G n) atTop
-        (𝓝 (c / Gamma (1 + ρ))) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · apply (hG.tendsto_massFunction_powerSeriesMeasure_div_iff hGm ha).1
-    refine hG.tendsto_massFunction_div ?_
-      ((hG.tendsto_tsum_mul_pow_div_iff_laplaceTransform hGm ha).1 h)
-    intro t ht
-    exact (integrable_exp_neg_mul_powerSeriesMeasure_iff ha t).2
-      (hsum _ ⟨exp_pos _, Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht)⟩)
-  · simpa only [div_mul_cancel₀ c (Gamma_pos_of_pos (by linarith : 0 < 1 + ρ)).ne'] using
-      hG.tendsto_tsum_mul_pow_div hGm ha h
+        (𝓝 (c / Gamma (1 + ρ))) :=
+  (hG.tendsto_tsum_mul_pow_div_iff_laplaceTransform hGm ha).trans <|
+    (hG.tendsto_laplaceTransform_inv_div_iff hρ fun t ht ↦
+      (integrable_exp_neg_mul_powerSeriesMeasure_iff ha t).2
+        (hsum _ ⟨exp_pos _, Real.exp_lt_one_iff.2 (neg_lt_zero.2 ht)⟩)).trans
+      (hG.tendsto_massFunction_powerSeriesMeasure_div_iff hGm ha)
 
 /-- **The Hardy–Littlewood–Karamata theorem for power series.** Let `a n ≥ 0` with `∑ a n x ^ n`
 convergent for `0 < x < 1`, let `ρ > -1`, and let `L` be measurable on a tail and slowly varying.

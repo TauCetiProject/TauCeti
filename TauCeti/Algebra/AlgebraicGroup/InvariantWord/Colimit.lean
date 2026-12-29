@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
+public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.FreeGroup.MarkedTuple
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # The invariant word algebra as a colimit of invariant functions on crossed cocycles
@@ -51,7 +57,16 @@ components in `Q`.
 
 ## Main results
 
+* `TauCeti.InvariantWordAlgebra.val_homEquiv`: an invariant function is determined by its value at
+  the universal crossed cocycle, if the crossed cocycles are corepresentable.
+* `TauCeti.InvariantWordAlgebra.isTorsionFree_cocycleInvariants`: the invariant functions are
+  torsion-free if a torsion-free algebra corepresents the crossed cocycles.
+* `CategoryTheory.Functor.CorepresentableBy.exists_finset_forall_val_eq`: if an algebra of finite
+  type over a Noetherian ring corepresents the crossed cocycles, then finitely many invariant
+  functions decide the values of all.
 * `TauCeti.InvariantWordAlgebra.toCocycleInvariants_surjective`: extension by zero.
+* `TauCeti.InvariantWordAlgebra.ιCocycle_surjective`: the structure map at a surjection from a free
+  group is surjective.
 * `TauCeti.InvariantWordAlgebra.descCocycle_comp_ιCocycle` and
   `TauCeti.InvariantWordAlgebra.algHom_ext_ιCocycle`: the universal property, for algebras in every
   universe.
@@ -102,46 +117,78 @@ theorem mem_cocycleInvariants {η : Δ →* Q}
       ∀ R (g : N.obj R) (c : CrossedCocycle ((φ R).comp η)), f R (g • c) = f R c :=
   mem_naturalInvariants
 
+/-- If `A` corepresents the crossed cocycles, then an invariant function at the crossed cocycle
+classified by `p : A ⟶ S` is the image under `p` of its value at the universal crossed cocycle. -/
+theorem val_homEquiv (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
+    (F : cocycleInvariants N φ hφ η) {S : CommAlgCat.{a} k} (p : A ⟶ S) :
+    F.val S (e.homEquiv p) = p.hom (F.val A (e.homEquiv (𝟙 A))) :=
+  (congrArg (F.val S) ((e.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _))).trans
+    ((mem_cocycleInvariants.1 F.property).1 p _).symm
+
+/-- If `A` corepresents the crossed cocycles, then the evaluation of invariant functions at the
+universal crossed cocycle is injective. -/
+theorem val_homEquiv_id_injective (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) :
+    Function.Injective fun F : cocycleInvariants N φ hφ η ↦ F.val A (e.homEquiv (𝟙 A)) :=
+  fun F G h ↦ Subtype.ext <| funext fun R ↦ funext fun c ↦ by
+    obtain ⟨p, rfl⟩ := e.homEquiv.surjective c
+    exact (val_homEquiv N φ hφ η e F p).trans
+      ((congrArg p.hom h).trans (val_homEquiv N φ hφ η e G p).symm)
+
+/-- If a torsion-free algebra corepresents the crossed cocycles, then the algebra of the invariant
+functions on crossed cocycles is torsion-free. -/
+theorem isTorsionFree_cocycleInvariants (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) [Module.IsTorsionFree k A] :
+    Module.IsTorsionFree k (cocycleInvariants N φ hφ η) :=
+  -- The scalar multiplication of functions is pointwise by definition.
+  (val_homEquiv_id_injective N φ hφ η e).moduleIsTorsionFree _ fun _ _ ↦ rfl
+
+variable {N φ hφ} in
+/-- **Finitely many gauge invariant functions decide the values of all.** Let `k` be Noetherian and
+let an algebra `A` of finite type represent the crossed cocycles. The algebra of the gauge invariant
+functions need not be finitely generated, but it has a finite subset `s` such that two crossed
+cocycles with the same values on `s` have the same values on each gauge invariant function. -/
+theorem _root_.CategoryTheory.Functor.CorepresentableBy.exists_finset_forall_val_eq
+    [IsNoetherianRing k] {η : Δ →* Q} {A : CommAlgCat.{a} k} [Algebra.FiniteType k A]
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) :
+    ∃ s : Finset (cocycleInvariants N φ hφ η), ∀ (S : CommAlgCat.{a} k)
+      (c c' : CrossedCocycle ((φ S).comp η)), (∀ F ∈ s, F.val S c = F.val S c') →
+        ∀ F : cocycleInvariants N φ hφ η, F.val S c = F.val S c' := by
+  classical
+  let E (F : cocycleInvariants N φ hφ η) : A := F.val A (e.homEquiv (𝟙 A))
+  obtain ⟨t, ht, h⟩ := Set.exists_finset_subset_forall_eqOn (R := k) (Set.range E)
+  obtain ⟨s, rfl⟩ := Finset.subset_range_iff.1 ht
+  refine ⟨s, fun S c c' hs F ↦ ?_⟩
+  have key (c : CrossedCocycle ((φ S).comp η)) (F : cocycleInvariants N φ hφ η) :
+      F.val S c = ((e.homEquiv (Y := S)).symm c).hom (E F) :=
+    (congrArg (F.val S) ((e.homEquiv (Y := S)).apply_symm_apply c).symm).trans
+      (val_homEquiv N φ hφ η e F _)
+  rw [key, key]
+  refine h _ _ (fun x hx ↦ ?_) ⟨F, rfl⟩
+  obtain ⟨F, hF, rfl⟩ := Finset.mem_image.1 (Finset.mem_coe.1 hx)
+  rw [← key, ← key]
+  exact hs F hF
+
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 
-/-- The restriction of a crossed cocycle along a homomorphism `f` over `Q`. The actions of `Δ` for
-`η` and for `η'.comp f` are equal only by `h`, so this is `CrossedCocycle.comap` with the change of
-coefficients along the identity. -/
-private def restrict {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (c : CrossedCocycle ((φ R).comp η')) : CrossedCocycle ((φ R).comp η) :=
-  (c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]
-
-private theorem restrict_apply {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (c : CrossedCocycle ((φ R).comp η')) (δ : Δ) : restrict N φ f h c δ = c (f δ) := by
-  simp [restrict]
-
-private theorem restrict_rfl {R : CommAlgCat.{a} k} (f : Δ →* Δ')
-    (c : CrossedCocycle ((φ R).comp η')) : restrict N φ f rfl c = c.comap f :=
-  CrossedCocycle.map_id _
-
-private theorem restrict_map {R S : CommAlgCat.{a} k} (a : R ⟶ S) (f : Δ →* Δ')
-    (h : η'.comp f = η) (c : CrossedCocycle ((φ R).comp η')) :
-    restrict N φ f h (c.map (N.map a).hom fun δ n ↦ hφ a (η' δ) n) =
-      (restrict N φ f h c).map (N.map a).hom fun δ n ↦ hφ a (η δ) n := by
-  subst h
-  rw [restrict_rfl, restrict_rfl]
-  exact c.comap_map f _ _
-
-private theorem restrict_smul {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (g : N.obj R) (c : CrossedCocycle ((φ R).comp η')) :
-    restrict N φ f h (g • c) = g • restrict N φ f h c := by
-  subst h
-  rw [restrict_rfl, restrict_rfl]
-  exact c.comap_smul f g
+/-- For a homomorphism `f` over `Q`, the actions of `Δ` for `η` and for `η'.comp f` agree. -/
+private theorem comp_action {R : CommAlgCat.{a} k} {f : Δ →* Δ'} (h : η'.comp f = η) :
+    ((φ R).comp η').comp f = (φ R).comp η := by
+  rw [MonoidHom.comp_assoc, h]
 
 /-- The pullback of invariant functions along the restriction of crossed cocycles to a homomorphism
 `f : Δ →* Δ'` over `Q`. -/
 def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
     cocycleInvariants N φ hφ η →ₐ[k] cocycleInvariants N φ hφ η' where
-  toFun F := ⟨fun R c ↦ F.val R (restrict N φ f h c), mem_cocycleInvariants.mpr ⟨
+  toFun F := ⟨fun R c ↦ F.val R (c.comapOfEq f (comp_action N φ h)), mem_cocycleInvariants.mpr ⟨
     fun a c ↦ ((mem_cocycleInvariants.mp F.property).1 a _).trans <|
-      congrArg (F.val _) (restrict_map N φ hφ a f h c).symm,
-    fun R g c ↦ (congrArg (F.val R) (restrict_smul N φ f h g c)).trans <|
+      congrArg (F.val _) (c.comapOfEq_map f _ _ (N.map a).hom _).symm,
+    fun R g c ↦ (congrArg (F.val R) (c.comapOfEq_smul f _ g)).trans <|
       (mem_cocycleInvariants.mp F.property).2 R g _⟩⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -150,14 +197,13 @@ def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
   commutes' _ := rfl
 
 /-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at the restriction of `c`
-along `f`. The change of coefficients along the identity only replaces the action through
-`η'.comp f` by the equal action through `η`. -/
+along `f`, as a crossed cocycle for the action through `η`. -/
 @[simp]
 theorem cocycleInvariantsMap_apply (f : Δ →* Δ') (h : η'.comp f = η)
     (F : cocycleInvariants N φ hφ η) (R : CommAlgCat.{a} k)
     (c : CrossedCocycle ((φ R).comp η')) :
     (cocycleInvariantsMap N φ hφ f h F).val R c =
-      F.val R ((c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]) :=
+      F.val R (c.comapOfEq f (by rw [MonoidHom.comp_assoc, h])) :=
   (rfl)
 
 /-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at each crossed cocycle
@@ -166,14 +212,14 @@ theorem cocycleInvariantsMap_apply_eq (f : Δ →* Δ') (h : η'.comp f = η)
     (F : cocycleInvariants N φ hφ η) {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η'))
     (c' : CrossedCocycle ((φ R).comp η)) (hc : ∀ δ, c' δ = c (f δ)) :
     (cocycleInvariantsMap N φ hφ f h F).val R c = F.val R c' :=
-  congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [restrict_apply, hc])
+  congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [CrossedCocycle.comapOfEq_apply, hc])
 
 /-- The pullback along the identity is the identity. -/
 @[simp]
 theorem cocycleInvariantsMap_id :
     cocycleInvariantsMap N φ hφ (MonoidHom.id Δ) (MonoidHom.comp_id η) = AlgHom.id k _ :=
   AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
-    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c c fun _ ↦ rfl
+    congrArg (F.val _) (c.comapOfEq_id _)
 
 /-- The pullback along a composite is the composite of the pullbacks. -/
 theorem cocycleInvariantsMap_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : Δ' →* Δ'')
@@ -181,7 +227,7 @@ theorem cocycleInvariantsMap_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : �
     cocycleInvariantsMap N φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
       (cocycleInvariantsMap N φ hφ g h').comp (cocycleInvariantsMap N φ hφ f h) :=
   AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
-    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c _ fun δ ↦ by simp [restrict_apply]
+    congrArg (F.val _) (c.comapOfEq_comapOfEq g _ f _).symm
 
 /-- The pullback along `g` of the pullback along `f` is the pullback along `g.comp f`. -/
 @[simp]
@@ -429,6 +475,17 @@ theorem ιCocycle_cocycleInvariantsMap {μ : FreeGroup (Fin m) →* Γ} {ν : Fr
   have e : FreeGroup.lift (ν ∘ FreeGroup.of) = ν :=
     FreeGroup.lift_hom_comp_of _
   simp [e, ← h]
+
+/-- The structure map at a surjection from a free group is surjective: each element of the invariant
+word algebra comes from an invariant function on the crossed cocycles of this free group. -/
+theorem ιCocycle_surjective {μ : FreeGroup (Fin n) →* Γ} (hμ : Function.Surjective μ) :
+    Function.Surjective (ιCocycle N φ hφ q μ) := fun x ↦ by
+  obtain ⟨m, γ, f, rfl⟩ := exists_ι_eq x
+  obtain ⟨w, hν⟩ :=
+    (FreeGroupBasis.ofFreeGroup (Fin m)).exists_comp_eq_of_surjective hμ (FreeGroup.lift γ)
+  refine ⟨_, (ιCocycle_cocycleInvariantsMap N φ hφ q _ hν
+    (toCocycleInvariants N φ hφ _ f)).trans ?_⟩
+  rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
 
 /-- The algebra homomorphism that `g : Γ →* Γ'` over `Q` induces sends the structure map at `μ` to
 the structure map at `g ∘ μ`. The two homomorphisms `q ∘ μ` and `q' ∘ g ∘ μ` to `Q` are equal by

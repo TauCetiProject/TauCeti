@@ -115,7 +115,8 @@ theorem liftToSemifield_mk' (f : R →+* S) (hf : ∀ a, f a = 0 → a = 0) (a :
   exact (isUnit_apply_of_reflectsZero f hf s).ne_zero
 
 /-- The total quotient of a semiring domain satisfies `IsField`: every nonzero element has a
-multiplicative inverse, so it carries a semifield structure (a field only when `R` is a ring). -/
+multiplicative inverse, so it carries a semifield structure. It is a field when some nonzero element
+of `R` has an additive inverse, in particular when `R` is a ring. -/
 theorem isField [IsDomain R] : IsField (TotalQuotient R) where
   exists_pair_ne := ⟨0, 1, fun h ↦ zero_ne_one <|
     FaithfulSMul.algebraMap_injective R (TotalQuotient R) (by simpa using h)⟩

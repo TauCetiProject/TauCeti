@@ -16,14 +16,14 @@ Let `C` be a cartesian monoidal category with a Grothendieck topology `J`, and l
 be group objects of `C`. For group schemes over a base `S`, `C` is `Over S`, `J` is a topology
 such as the fpqc or fppf topology, and `M` is the multiplicative group `𝔾_m`.
 
-A central extension of sheaves of groups `1 → M → E → A → 1` determines a pairing on `A`: for
-two local sections `x`, `y` of `A`, choose lifts `u`, `v` to `E`; the commutator
-`u * v * u⁻¹ * v⁻¹` lies in `M` and does not depend on the lifts. A morphism `e : A ⊗ A ⟶ M` is
-*strongly alternating* (`TauCeti.CategoryTheory.IsStronglyAlternating`) if, locally on the
-base, it is the commutator pairing of such an extension. This is the property enjoyed by the
-commutator pairing of a theta group. When `J` is subcanonical, it implies the identity
-`e(x, x) = 1` on all points (`TauCeti.CategoryTheory.IsAlternating`), which in turn implies skew
-symmetry for bilinear `e` (`TauCeti.CategoryTheory.IsAlternating.isSkewSymmetric`).
+Let `A` be commutative. A central extension of sheaves of groups `1 → M → E → A → 1` then determines
+a pairing on `A`: for two local sections `x`, `y` of `A`, choose lifts `u`, `v` to `E`; since `x`
+and `y` commute, the commutator `u * v * u⁻¹ * v⁻¹` lies in `M` and does not depend on the lifts. A
+morphism `e : A ⊗ A ⟶ M` is *strongly alternating* (`TauCeti.CategoryTheory.IsStronglyAlternating`)
+if, locally on the base, it is the commutator pairing of such an extension. This is the property
+enjoyed by the commutator pairing of a theta group. When `J` is subcanonical, it implies the
+identity `e(x, x) = 1` on all points (`TauCeti.CategoryTheory.IsAlternating`), which in turn implies
+skew symmetry for bilinear `e` (`TauCeti.CategoryTheory.IsAlternating.isSkewSymmetric`).
 
 Over an object `U` of `C`, the base change of `A` to `C/U` has the same points as `A`: a point of
 it over `V → U` is a morphism `V ⟶ A`. So an extension over `U`

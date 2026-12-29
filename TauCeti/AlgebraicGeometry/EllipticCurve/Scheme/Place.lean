@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Category
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TautologicalPoint
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
@@ -395,23 +395,15 @@ theorem coe_projModelCodimensionOnePointEquivPlace_symm_ofPrime
       v.integers fun r ↦ by
         rw [Place.mem_integers_iff, hv, Place.valuation_equivOfRingEquiv_symm]
         simpa using Place.algebraMap_mem_integers_ofPrime K W.toAffine.FunctionField 𝔭 r
-  have hφ : (algebraMap v.integers W.projModel.functionField).comp φ =
-      (W.projModelFunctionFieldEquiv.symm : W.toAffine.FunctionField →+*
-        W.projModel.functionField).comp
-          (algebraMap W.toAffine.CoordinateRing W.toAffine.FunctionField) :=
-    RingHom.ext fun _ ↦ rfl
-  have hEE : (W.projModelFunctionFieldEquiv.symm : W.toAffine.FunctionField →+*
-      W.projModel.functionField).comp (W.projModelFunctionFieldEquiv :
-        W.projModel.functionField →+* W.toAffine.FunctionField) = RingHom.id _ :=
-    RingHom.ext W.projModelFunctionFieldEquiv.symm_apply_apply
   -- so `Spec 𝒪_v ⟶ Spec K[W] ⟶ E` lifts the generic point, and its closed point is that of `v`
   have hlK : Spec.map (CommRingCat.ofHom (algebraMap v.integers W.projModel.functionField)) ≫
       Spec.map (CommRingCat.ofHom φ) ≫ W.tautologicalPoint =
         W.projModel.fromSpecStalk (genericPoint W.projModel) := by
-    rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, hφ, CommRingCat.ofHom_comp,
-      Spec.map_comp, Category.assoc, SpecMap_algebraMap_tautologicalPoint,
-      ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, hEE, CommRingCat.ofHom_id, Spec.map_id,
-      Category.id_comp]
+    rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
+      ← (W.SpecMap_fromSpecStalk_eq_SpecMap_tautologicalPoint_iff (.id _) _).mpr fun r ↦ ?_,
+      CommRingCat.ofHom_id, Spec.map_id, Category.id_comp]
+    -- `φ` is by definition the inclusion of `K[W]` in the function field, with values in `𝒪_v`
+    rfl
   obtain ⟨y, hy, hyv⟩ := CodimensionOnePoint.exists_toPlace_eq_of_lift Fact.out v _
     (hlK.trans (_root_.AlgebraicGeometry.Scheme.fromSpecFunctionField_def _).symm)
   have hy' : W.projModelCodimensionOnePointEquivPlace.symm

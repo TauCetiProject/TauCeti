@@ -34,6 +34,8 @@ rooted forests on `n` vertices: there are `(n + 1) ^ (n - 1)`.
 * `TauCeti.sum_prod_pow_numChildren_of_card_rootSet_eq`: the forest polynomial for `k` roots.
 * `TauCeti.sum_pow_card_rootSet_mul_prod_pow_numChildren`: all rooted forests, by number of roots
   and numbers of children.
+* `TauCeti.card_isRootedForest_card_rootSet_eq`: the number of rooted forests on `n` vertices with
+  `k` roots.
 * `TauCeti.card_isRootedForest`: the number of rooted forests on `n` vertices.
 
 ## Implementation notes
@@ -58,7 +60,8 @@ the given semiring, without subtraction.
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, files
   `EnumerativeCombinatorics/Tree/PlantedForestDegree.lean`,
   `EnumerativeCombinatorics/Tree/DegreeSequence.lean` and
-  `EnumerativeCombinatorics/Tree/PlantedForestCount.lean`. The statements and the proof by deleting
+  `EnumerativeCombinatorics/Tree/PlantedForestCount.lean` (there `numPlantedForests_eq_choose_pred`
+  is the number of forests with `k` roots). The statements and the proof by deleting
   the roots are adapted from there, from polynomials over `ℤ` to weights in a commutative semiring.
 -/
 
@@ -315,14 +318,21 @@ theorem sum_prod_pow_numChildren_of_rootSet_eq (x : V → S) {R : Finset V} (hR 
         sum_isRootedForest_of_forall _ (fun u : {v // v ∉ R} ↦ x u)
           fun R' hR' ↦ ih _ hlt _ hR' rfl, hsum, hcard]
 
-/-- **The forest polynomial for `k` roots.** For `1 ≤ k ≤ n`, the rooted forests on `n` vertices
-with `k` roots, weighted by `x v` for each child of `v`, have total weight
-`(n - 1).choose (k - 1) * (∑ v, x v) ^ (n - k)`. -/
-theorem sum_prod_pow_numChildren_of_card_rootSet_eq (x : V → S) {k : ℕ} (hk : 1 ≤ k)
-    (hkn : k ≤ Fintype.card V) :
+/-- **The forest polynomial for `k` roots.** For `n ≥ 1` and `k ≥ 1`, the rooted forests on `n`
+vertices with `k` roots, weighted by `x v` for each child of `v`, have total weight
+`(n - 1).choose (k - 1) * (∑ v, x v) ^ (n - k)`. For `k > n` there are none, and the binomial
+coefficient is `0`. -/
+theorem sum_prod_pow_numChildren_of_card_rootSet_eq [Nonempty V] (x : V → S) {k : ℕ}
+    (hk : k ≠ 0) :
     ∑ p : V → Option V with IsRootedForest p ∧ #(rootSet p) = k, ∏ v, x v ^ numChildren p v =
-      ((Fintype.card V - 1).choose (k - 1) : S) * (∑ v, x v) ^ (Fintype.card V - k) :=
-  sum_card_rootSet_eq_of_forall x (fun _ ↦ sum_prod_pow_numChildren_of_rootSet_eq x) hk hkn
+      ((Fintype.card V - 1).choose (k - 1) : S) * (∑ v, x v) ^ (Fintype.card V - k) := by
+  obtain hkn | hkn := le_or_gt k (Fintype.card V)
+  · exact sum_card_rootSet_eq_of_forall x (fun _ ↦ sum_prod_pow_numChildren_of_rootSet_eq x)
+      (Nat.one_le_iff_ne_zero.2 hk) hkn
+  · have := Fintype.card_pos (α := V)
+    rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, zero_mul, filter_eq_empty_iff.2,
+      sum_empty]
+    exact fun p _ hp ↦ (hp.2 ▸ card_le_univ (rootSet p)).not_gt hkn
 
 /-- **The polynomial of all rooted forests.** On `n ≥ 1` vertices, the rooted forests weighted by
 `u` for each root and `x v` for each child of `v` have total weight
@@ -331,6 +341,14 @@ theorem sum_pow_card_rootSet_mul_prod_pow_numChildren [Nonempty V] (u : S) (x : 
     ∑ p : V → Option V with IsRootedForest p, u ^ #(rootSet p) * ∏ v, x v ^ numChildren p v =
       u * (u + ∑ v, x v) ^ (Fintype.card V - 1) :=
   sum_isRootedForest_of_forall u x fun _ ↦ sum_prod_pow_numChildren_of_rootSet_eq x
+
+variable (V) in
+/-- **The number of rooted forests with `k` roots.** On `n ≥ 1` vertices and for `k ≥ 1` there are
+`(n - 1).choose (k - 1) * n ^ (n - k)` of them. -/
+theorem card_isRootedForest_card_rootSet_eq [Nonempty V] {k : ℕ} (hk : k ≠ 0) :
+    #{p : V → Option V | IsRootedForest p ∧ #(rootSet p) = k} =
+      (Fintype.card V - 1).choose (k - 1) * Fintype.card V ^ (Fintype.card V - k) := by
+  simpa using sum_prod_pow_numChildren_of_card_rootSet_eq (1 : V → ℕ) hk
 
 variable (V) in
 /-- **The number of rooted forests.** There are `(n + 1) ^ (n - 1)` rooted forests on `n` vertices.

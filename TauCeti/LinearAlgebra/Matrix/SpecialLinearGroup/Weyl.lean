@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Weyl.Basic
 The three-transvection Weyl word exchanges two coordinate root subgroups. Its two
 off-diagonal entries are a unit and the negative inverse unit. The word lies in the elementary
 subgroup, and conjugation by it exchanges opposite transvections with the corresponding square
-scale factors.
+scale factors and inverts the two-coordinate unit diagonal matrix
+(`Matrix.SpecialLinearGroup.transvectionWeylUnit_mul_diag2nUnit_mul_inv`).
 -/
 
 public section
@@ -117,5 +118,18 @@ theorem transvectionWeylUnit_mul_transvection_symm_mul_inv (hij : i ≠ j) (t : 
     _ = _ := by
       congr 1
       simp [v, hij, hij.symm, pow_two, mul_comm, mul_left_comm]
+
+/-- Conjugation by the unit-parameter Weyl word inverts the unit diagonal matrix at its two
+distinguished coordinates. -/
+@[simp]
+theorem transvectionWeylUnit_mul_diag2nUnit_mul_inv (hij : i ≠ j) (t u : Rˣ) :
+    transvectionWeylUnit hij t * diag2nUnit hij u * (transvectionWeylUnit hij t)⁻¹ =
+      diag2nUnit hij u⁻¹ := by
+  rw [mul_inv_eq_iff_eq_mul]
+  ext a b
+  simp only [coe_mul, diag2nUnit_coe, coe_transvectionWeylUnit, Matrix.mul_diagonal,
+    Matrix.diagonal_mul, Matrix.sub_apply, Matrix.add_apply, Matrix.one_apply, Matrix.single_apply]
+  by_cases hai : a = i <;> by_cases haj : a = j <;> by_cases hbi : b = i <;>
+    by_cases hbj : b = j <;> simp_all [eq_comm, mul_comm]
 
 end Matrix.SpecialLinearGroup

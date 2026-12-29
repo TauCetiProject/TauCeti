@@ -95,8 +95,9 @@ spectral measures of a sample covariance matrix `X * Xᴴ / n` and of its compan
   integrals and its resolvent transform when `A.charpoly = X ^ k * B.charpoly`;
 * `Matrix.spectralMeasure_conjTranspose_mul_self`, `Matrix.spectralMeasure_mul_conjTranspose_self`
   — the zero-mass correction between the spectral measures of `Aᴴ * A` and `A * Aᴴ`;
-* `Matrix.IsHermitian.spectralMeasure_real_Iic` — the distribution function of the spectral measure
-  is the proportion of eigenvalues at most `t`.
+* `Matrix.IsHermitian.spectralMeasure_real_Iic`, `Matrix.IsHermitian.spectralMeasure_real_Ioi` —
+  the distribution function of the spectral measure is the proportion of eigenvalues at most `t`,
+  and its right tail is the proportion of eigenvalues above `t`.
 
 ## References
 
@@ -226,6 +227,18 @@ theorem IsHermitian.spectralMeasure_real_Iic {A : Matrix n n 𝕜} (hA : A.IsHer
     empiricalFiniteMeasure_apply_eq_card_filter measurableSet_Iic, Fintype.card_fin]
   simp [div_eq_inv_mul]
 
+open Finset in
+/-- The mass of the spectral measure above `t` is the proportion of eigenvalues above `t`, counted
+with multiplicity. -/
+theorem IsHermitian.spectralMeasure_real_Ioi {A : Matrix n n 𝕜} (hA : A.IsHermitian) (t : ℝ) :
+    (A.spectralMeasure hA : Measure ℝ).real (Set.Ioi t) =
+      (#{i | t < hA.eigenvalues₀ i} : ℝ) / Fintype.card n := by
+  classical
+  rw [Measure.real, spectralMeasure_eq_empiricalMeasureOfFintype_eigenvalues₀,
+    empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure,
+    empiricalFiniteMeasure_apply_eq_card_filter measurableSet_Ioi, Fintype.card_fin]
+  simp [div_eq_inv_mul]
+
 /-- The spectral measure's atom at zero is the proportion of zero eigenvalues, expressed in terms
 of the matrix rank. -/
 theorem spectralMeasure_apply_singleton_zero (A : Matrix n n 𝕜) (hA : A.IsHermitian) :
@@ -319,6 +332,19 @@ theorem spectralMeasure_diagonal (d : n → ℝ) :
   rw [charpoly_diagonal, Polynomial.roots_prod]
   · simp
   · simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero]
+
+/-- The spectral measure of the identity matrix is the Dirac mass at one. -/
+@[simp]
+theorem spectralMeasure_one :
+    (1 : Matrix n n 𝕜).spectralMeasure isHermitian_one =
+      (Measure.dirac (1 : ℝ)).toProbabilityMeasure := by
+  have h := spectralMeasure_diagonal (𝕜 := 𝕜) (n := n) fun _ ↦ 1
+  simp only [RCLike.ofReal_one, diagonal_one] at h
+  rw [h]
+  refine ProbabilityMeasure.toMeasure_injective ?_
+  rw [empiricalMeasureOfFintype_toMeasure, Measure.coe_toProbabilityMeasure, Finset.sum_const,
+    Finset.card_univ, ← Nat.cast_smul_eq_nsmul ENNReal, smul_smul,
+    ENNReal.mul_inv_cancel (by simp) (by simp), one_smul]
 
 /-- Conjugating a Hermitian matrix by an invertible matrix does not change its spectral measure,
 provided the conjugate is again Hermitian. -/

@@ -33,10 +33,8 @@ to a root congruent to it modulo `I ^ n`, and not merely modulo `I`.
   `x ^ k ∈ I`.
 * `IsHausdorff.pow`, `IsAdicComplete.pow`: adic Hausdorffness and completeness for `I` imply the
   same for `I ^ n` when `n ≠ 0`.
-* `IsAdicComplete.of_pow`: conversely, adic completeness for `I ^ n` with `n ≠ 0` implies adic
+* `IsAdicComplete.of_pow`: conversely, adic completeness for some `I ^ n` implies adic
   completeness for `I`.
-* `IsAdicComplete.of_span_singleton_pow_eq`: adic completeness along `(a)` implies adic
-  completeness along `(π)` whenever `(π ^ k) = (a)` with `k ≠ 0`.
 * `IsPrecomplete.pow`: adic precompleteness for `I` implies precompleteness for every `I ^ n`.
 -/
 
@@ -111,20 +109,13 @@ theorem IsAdicComplete.pow [IsAdicComplete I M] {n : ℕ} (hn : n ≠ 0) :
   toIsHausdorff := .pow hn
   toIsPrecomplete := .pow n
 
-/-- An `I ^ n`-adically complete module is `I`-adically complete for `n ≠ 0`, the converse of
+/-- An `I ^ n`-adically complete module is `I`-adically complete, the converse of
 `IsAdicComplete.pow`. For instance, a ring complete along `(p)` is complete along `(π)` whenever
-`(π ^ n) = (p)`. -/
-theorem IsAdicComplete.of_pow {n : ℕ} [IsAdicComplete (I ^ n) M] (hn : n ≠ 0) :
-    IsAdicComplete I M :=
-  .of_pow_le_of_pow_le (I := I ^ n) (k := n) (l := 1) le_rfl
+`(π ^ n) = (p)`. For `n = 0` the module is `⊤`-adically complete, hence zero. -/
+theorem IsAdicComplete.of_pow (n : ℕ) [IsAdicComplete (I ^ n) M] : IsAdicComplete I M := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · have : IsAdicComplete (⊤ : Ideal R) M := by rwa [← Ideal.one_eq_top, ← pow_zero I]
+    have := IsAdicComplete.subsingleton M this
+    exact .of_subsingleton I M
+  exact .of_pow_le_of_pow_le (I := I ^ n) (k := n) (l := 1) le_rfl
     ((pow_one _).trans_le (Ideal.pow_le_self hn))
-
-/-- A module complete along `(a)` is complete along `(π)` whenever `(π ^ k) = (a)` for some
-`k ≠ 0`. For instance, a ring complete along `(p)` is complete along `(π)` for every `π` with
-`(π ^ p) = (p)`. -/
-theorem IsAdicComplete.of_span_singleton_pow_eq {a π : R} {k : ℕ}
-    [IsAdicComplete (Ideal.span {a}) M] (hk : k ≠ 0)
-    (h : Ideal.span {π ^ k} = Ideal.span {a}) : IsAdicComplete (Ideal.span {π}) M :=
-  have : IsAdicComplete (Ideal.span {π} ^ k) M := by
-    rw [Ideal.span_singleton_pow, h]; infer_instance
-  .of_pow hk

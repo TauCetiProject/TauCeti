@@ -9,6 +9,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import Mathlib.Probability.Moments.Variance
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.PointProcess.Poisson.Dichotomy
 import TauCeti.Probability.PointProcess.Poisson.Intensity
@@ -35,6 +36,11 @@ so in particular `Var (∫ f dN) = ∫ f² dΛ`. No σ-finiteness of `Λ` is nee
   moment `𝔼[∫ f dN · ∫ g dN] = ∫ f g dΛ + ∫ f dΛ · ∫ g dΛ`, for integrable `f`, `g` and `f g`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.covariance_integral`: the covariance formula.
 * `TauCeti.Probability.IsPoissonRandomMeasure.variance_integral`: the variance formula.
+* `TauCeti.Probability.IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral`: the compensated
+  integral `∫ f dN - ∫ f dΛ` has the same `L²` seminorm as `f`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral_sub`: the `L²(P)`
+  distance between the compensated integrals of `f` and `g` is the `L²(Λ)` distance between `f` and
+  `g`.
 
 ## Implementation notes
 
@@ -367,6 +373,35 @@ theorem IsPoissonRandomMeasure.variance_integral (h : IsPoissonRandomMeasure P N
   rw [← covariance_self (h.memLp_two_integral hf₁ hf₂).aestronglyMeasurable.aemeasurable,
     h.covariance_integral hf₁ hf₂ hf₁ hf₂]
   simp only [sq]
+
+/-- **The compensated Poisson integral is an `L²` isometry**: for `f` integrable and square
+integrable against the intensity `Λ` of a Poisson random measure `N`, the `L²(P)` seminorm of
+`∫ f dN - ∫ f dΛ` is the `L²(Λ)` seminorm of `f`. No σ-finiteness of `Λ` is needed. -/
+theorem IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral (h : IsPoissonRandomMeasure P N Λ)
+    (hf₁ : Integrable f Λ) (hf₂ : MemLp f 2 Λ) :
+    eLpNorm (fun ω ↦ ∫ x, f x ∂N ω - ∫ x, f x ∂Λ) 2 P = eLpNorm f 2 Λ := by
+  have := h.isProbabilityMeasure
+  have hN := h.memLp_two_integral hf₁ hf₂
+  have hsub : MemLp (fun ω ↦ ∫ x, f x ∂N ω - ∫ x, f x ∂Λ) 2 P := hN.sub (memLp_const _)
+  rw [hsub.eLpNorm_two_eq_ofReal_sqrt_integral, hf₂.eLpNorm_two_eq_ofReal_sqrt_integral]
+  simp only [Real.norm_eq_abs, sq_abs]
+  rw [← h.variance_integral hf₁ hf₂, variance_eq_integral hN.aestronglyMeasurable.aemeasurable,
+    h.integral_integral hf₁]
+
+/-- **The `L²` distance between compensated Poisson integrals.** For `f` and `g` integrable against
+the intensity `Λ` of a Poisson random measure `N`, with `f - g` square integrable, the `L²(P)`
+distance between `∫ f dN - ∫ f dΛ` and `∫ g dN - ∫ g dΛ` is the `L²(Λ)` distance between `f` and
+`g`. Neither `f` nor `g` needs to be square integrable. -/
+theorem IsPoissonRandomMeasure.eLpNorm_two_integral_sub_integral_sub
+    (h : IsPoissonRandomMeasure P N Λ) (hf : Integrable f Λ) (hg : Integrable g Λ)
+    (hfg : MemLp (f - g) 2 Λ) :
+    eLpNorm ((fun ω ↦ ∫ x, f x ∂N ω - ∫ x, f x ∂Λ) - fun ω ↦ ∫ x, g x ∂N ω - ∫ x, g x ∂Λ) 2 P =
+      eLpNorm (f - g) 2 Λ := by
+  rw [← h.eLpNorm_two_integral_sub_integral (hf.sub hg) hfg]
+  refine eLpNorm_congr_ae ?_
+  filter_upwards [h.ae_integrable hf, h.ae_integrable hg] with ω hfω hgω
+  rw [integral_sub' hfω hgω, integral_sub' hf hg, Pi.sub_apply]
+  ring
 
 end Real
 

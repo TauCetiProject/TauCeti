@@ -60,6 +60,15 @@ def tensorator (X Y : Model P) :
     (proj P S X a x ⊗ₘ proj P S Y b y) ≫ φ.basis a b c i ≫
       incl P S (Model.tensorObj X Y) c ⟨a, b, x, y, i⟩
 
+/-- The defining formula of the tensorator, which does not need the tensor product to be additive.
+-/
+theorem tensorator_eq_sum (X Y : Model P) :
+    tensorator P S φ X Y =
+      ∑ a, ∑ x : X.basis a, ∑ b, ∑ y : Y.basis b, ∑ c, ∑ i : Fin (N.N a b c),
+        (proj P S X a x ⊗ₘ proj P S Y b y) ≫ φ.basis a b c i ≫
+          incl P S (Model.tensorObj X Y) c ⟨a, b, x, y, i⟩ :=
+  (rfl)
+
 variable [MonoidalPreadditive C]
 
 /-- Each native pair of realized summands is sent through the chosen fusion channels. -/
@@ -137,12 +146,9 @@ theorem tensorator_comp_simpleTensorBasis (a b c : ι) (i : Fin (N.N a b c)) :
           (functor P S).map (Model.simpleTensorBasis a b c i) ≫
             proj P S (Model.simple P c) c default =
       (if j = i then 1 else 0 : R) • 𝟙 (S c) := by
-    rw [functor_map_entry]
-    have h := congrFun (Model.homSimpleEquiv_simpleTensorBasis (P := P) a b c i)
-      (Model.simpleTensorIndexEquiv a b c j)
-    rw [Model.homSimpleEquiv_apply] at h
-    rw [h]
-    simp only [Pi.single_apply, Equiv.apply_eq_iff_eq, eq_comm]
+    rw [functor_map_entry, Model.simpleTensorBasis_apply_default,
+      ← Model.simpleTensorIndexEquiv_apply]
+    simp only [Equiv.apply_eq_iff_eq]
   have hoff (d : ι) (hd : d ≠ c) (j : Fin (N.N a b d)) :
       incl P S (Model.tensorObj (Model.simple P a) (Model.simple P b)) d
         (Model.simpleTensorIndexEquiv a b d j) ≫

@@ -125,10 +125,9 @@ theorem piScalarRight_comp_endOfPoint
     rw [← GeneralLinear.pointsMulEquiv_apply, pointsMulEquiv_coe]
   apply LinearMap.ext
   intro x
-  have hx := DFunLike.congr_fun (GeneralLinear.piScalarRight_comp_endOfPoint R n q) x
+  have hx := GeneralLinear.piScalarRight_endOfPoint R n q x
   rw [Comodule.endOfPoint_corestrict, hpoint]
-  simpa only [LinearMap.comp_apply, Matrix.GeneralLinearGroup.toLin_apply,
-    Matrix.mulVecLin_apply, hmatrix] using hx
+  rwa [hmatrix] at hx
 
 end PointAction
 

@@ -17,7 +17,8 @@ import Mathlib.Data.Fintype.Order
 group for each generating family `P`. Thus two word metrics can be used simultaneously.
 The group equivalence `P.toWithWordMetric` identifies elements of the original group with
 points of this space. For arbitrary points, `norm_eq_wordLength` and `dist_eq_wordLength`
-compute norms and distances via the inverse equivalence.
+compute norms and distances via the inverse equivalence. Any two points are joined by a chain of
+steps of length at most `1` (`reflTransGen_dist_le_one`).
 Mathlib's `isometry_mul_left` gives left invariance, and
 `dist_self_mul_right` with `norm_toWithWordMetric` computes the displacement of right
 multiplication.
@@ -69,6 +70,25 @@ theorem dist_eq_wordLength (x y : P.WithWordMetric) :
     dist x y = (P.wordLength ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y) : ℝ) := by
   simpa only [MulEquiv.apply_symm_apply] using
     P.dist_toWithWordMetric (P.toWithWordMetric.symm x) (P.toWithWordMetric.symm y)
+
+/-- Any two points of a word metric are joined by a finite sequence of points with consecutive
+distances at most `1`. -/
+@[to_additive /-- Any two points of an additive word metric are joined by a finite sequence of
+points with consecutive distances at most `1`. -/]
+theorem reflTransGen_dist_le_one (x y : P.WithWordMetric) :
+    Relation.ReflTransGen (fun a b ↦ dist a b ≤ 1) x y := by
+  obtain ⟨l, hl⟩ :=
+    P.wordProd_surjective ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
+  -- Multiply `x` by the successive prefixes of a word for `x⁻¹ * y`.
+  have hchain (k : ℕ) : Relation.ReflTransGen (fun a b ↦ dist a b ≤ 1) x
+      (x * P.toWithWordMetric (P.wordProd (l.take k))) := by
+    induction k with
+    | zero => simp [Relation.ReflTransGen.refl]
+    | succ k ih =>
+      refine ih.tail ?_
+      rw [dist_mul_left, P.dist_toWithWordMetric]
+      exact_mod_cast P.wordLength_inv_wordProd_take_mul_wordProd_take_succ l k
+  simpa [hl] using hchain l.length
 
 /-- Every closed ball for a finite generating family is finite, at any real radius. -/
 @[to_additive /-- Every closed ball for a finite additive generating family is finite. -/]

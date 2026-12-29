@@ -76,6 +76,8 @@ compact set.
   points at which the flow is defined form an open set, and
   `TauCeti.isOpen_setOf_mem_flowDomain_and_flowOf_mem` the times and points whose trajectory is
   defined and in a given open set.
+* `ContMDiff.eventually_mem_nhds_flowOf`: a neighbourhood of a point is a neighbourhood of its
+  images under the flow for all small times.
 * `TauCeti.exists_nullhomotopic_flowOf_comp`: flowing a nullhomotopic map, for times at which the
   flow stays in a set `W`, gives a map nullhomotopic in `W`.
 * `TauCeti.mfderiv_flowOf_zero_apply`: the derivative of the flow at time zero.
@@ -85,8 +87,8 @@ compact set.
   vanishes at the base point.
 * `TauCeti.mfderiv_flowOf_comp_apply`: the differential of `(t, s) ↦ φₜ(f s)`.
 * `TauCeti.mfderiv_flowOf_comp_prodMk_apply`: the differential of `y ↦ φ_{τ y}(f y)`.
-* `TauCeti.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq`: a function that the flow rescales by
-  `e^s` is differentiated to itself by the field, and
+* `IsMIntegralCurveAt.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq`: scaling by
+  `e^(a s)` along a local integral curve of the flow gives derivative `a F`, and
   `TauCeti.mvfderiv_apply_eq_one_of_eventually_apply_flowOf_eq_add`: a function that the flow
   translates at unit speed has derivative `1` along the field, so
   (`TauCeti.isRegularValue_of_apply_flowOf_eq_add`) the values it is translated through are
@@ -260,6 +262,18 @@ theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} 
   · obtain ⟨t, ht₁, ht₂⟩ := exists_between (max_lt hb₀ hlt)
     exact (hc (hIoo t ⟨(le_max_left 0 c).trans_lt ht₁, ht₂⟩)).not_gt
       ((le_max_right 0 c).trans_lt ht₁)
+
+/-- If the trajectory through `x` is an integral curve near zero and a differentiable
+function satisfies `F(φ_s x) = e^(a s) F(x)` there, then `dF(v) = a F` at `x`. -/
+theorem _root_.IsMIntegralCurveAt.mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
+    {v : (y : M) → TangentSpace I y} {F : M → ℝ} {x : M} {a : ℝ}
+    (hγ : IsMIntegralCurveAt (fun s ↦ flowOf v s x) v 0)
+    (hF : MDifferentiableAt I 𝓘(ℝ) F x)
+    (heq : (F ∘ fun s ↦ flowOf v s x) =ᶠ[𝓝 0] fun s ↦ Real.exp (a * s) * F x) :
+    mvfderiv I F x (v x) = a * F x := by
+  have h := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := a)
+  simp only [flowOf_zero, sub_zero, smul_eq_mul] at h
+  exact (congrArg (fun y ↦ mvfderiv I F y (v y)) (flowOf_zero v x)).symm.trans (h hF heq)
 
 /-! ### Trajectories, group law, and periodicity without completeness -/
 
@@ -648,6 +662,15 @@ theorem isOpen_setOf_mem_flowDomain_and_flowOf_mem
     IsOpen {q : ℝ × M | q ∈ flowDomain v ∧ flowOf v q.1 q.2 ∈ U} :=
   (contMDiffOn_flowOf le_rfl hv).continuousOn.isOpen_inter_preimage (isOpen_flowDomain hv) hU
 
+/-- A neighbourhood of `p` is a neighbourhood of the points `Φ_t(p)` for all small times `t`. -/
+theorem _root_.ContMDiff.eventually_mem_nhds_flowOf
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {p : M} {N : Set M} (hN : N ∈ 𝓝 p) :
+    ∀ᶠ t in 𝓝 0, N ∈ 𝓝 (flowOf v t p) := by
+  have h : ContinuousAt (fun t ↦ flowOf v t p) 0 :=
+    (contMDiffAt_flowOf_comp (n := 1) le_rfl hv contMDiffAt_id contMDiffAt_const
+      (mem_flowDomain_zero (hv p))).continuousAt
+  exact h.eventually (eventually_mem_nhds_iff.2 (by simpa only [flowOf_zero] using hN))
+
 /-- **Flowing a nullhomotopic map.** On a complete normed model space, let `g : X → W` be
 nullhomotopic in `W`, and let the maximal flow of a `C¹` field `v` be defined at time `t` and stay
 in `W` at the times `u t`, `u ∈ [0, 1]`, from every point of `g`. Then `x ↦ φₜ(g x)` is
@@ -784,18 +807,6 @@ theorem mfderiv_flowOf_comp_prodMk_apply
     ((mfderiv J 𝓘(ℝ) τ z).prod (mfderiv J I f z) w)
   rw [mfderiv_id, ContinuousLinearMap.id_apply] at h
   exact h
-
-/-- **A function rescaled by a flow is differentiated to itself by the field.** If `F` is
-differentiable at `x` and `F(φ_s x) = e^s F(x)` for `s` near `0`, then `dF(v) = F` at `x`. -/
-theorem mvfderiv_apply_eq_of_comp_flowOf_eventuallyEq
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {F : M → ℝ} {x : M} (hF : MDifferentiableAt I 𝓘(ℝ) F x)
-    (heq : (F ∘ fun s ↦ flowOf v s x) =ᶠ[𝓝 0] fun s ↦ Real.exp s * F x) :
-    mvfderiv I F x (v x) = F x := by
-  have hγ := isMIntegralCurveAt_flowOf hv (mem_flowDomain_zero (hv x))
-  have h := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := 1)
-  simp only [flowOf_zero, sub_zero, one_mul, smul_eq_mul] at h
-  exact (congrArg (fun y ↦ mvfderiv I F y (v y)) (flowOf_zero v x)).symm.trans (h hF heq)
 
 /-- **A function translated by a flow has unit derivative along the field.** If `F` is
 differentiable at `x` and `F(φ_s x) = F(x) + s` for `s` near `0`, then `dF(v) = 1` at `x`. -/

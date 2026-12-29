@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.CoverGeneration
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
 public import Mathlib.Geometry.Manifold.HasGroupoid
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
 
 /-!
 # Local homology along local homeomorphisms
@@ -49,6 +49,8 @@ along a path, so the transport along a long path is not computed in a single cha
   isomorphism of `π` restricted along an open embedding.
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_symm_trans`: the isomorphism of `π` read on an
   open set on which `π` is an open embedding.
+* `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIso`: it is the isomorphism of any
+  open partial homeomorphism which agrees with `π` near `x`.
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding`: for an open
   embedding it is the excision isomorphism.
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap`: continuous maps
@@ -147,6 +149,18 @@ theorem localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding
     localHomologyIsoOfIsLocalHomeomorph R hπ x k = localHomologyIsoOfIsOpenEmbedding R hπ' x k := by
   simpa using localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph R hπ
     IsOpenEmbedding.id hπ' x k
+
+/-- **The local homology isomorphism of a local homeomorphism, in a chart.** It is the isomorphism
+of every open partial homeomorphism `Φ` which agrees with `π` near `x`. -/
+theorem localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIso (hπ : IsLocalHomeomorph π)
+    (Φ : OpenPartialHomeomorph M N) {x : M} (hx : x ∈ Φ.source) (hΦ : ∀ᶠ y in 𝓝 x, Φ y = π y)
+    (k : ℕ) :
+    localHomologyIsoOfIsLocalHomeomorph R hπ x k =
+      Φ.localHomologyIso R hx hΦ.self_of_nhds k := by
+  have he := Classical.choose_spec (hπ x)
+  rw [localHomologyIsoOfIsLocalHomeomorph]
+  exact OpenPartialHomeomorph.localHomologyIso_congr R
+    (hΦ.mono fun y hy ↦ (congrFun he.2.symm y).trans hy.symm) he.1 hx _ k
 
 /-- **Naturality of the local homology isomorphisms of local homeomorphisms.** Let
 `π : M → N` and `π' : M' → N'` be local homeomorphisms, and let continuous maps `a : M → M'` and
