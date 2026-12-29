@@ -16,11 +16,11 @@ import Mathlib.Tactic.DSimpPercent
 /-!
 # The canonical marking of the fibres of a family of tori
 
-Let `P : Y → (Λ →ₗ[ℤ] E)` be a period family: each `P y` is injective with discrete range, and
-each period `y ↦ P y l` is continuous. The fibre over `y` of the standard orbit quotient
-`(Y × E)/Λ → Y` is the quotient `T_y = E / LinearMap.range (P y)`
-(`TauCeti.torusFamilyFiberHomeomorph`), a torus when the lattice has full rank; the names and
-descriptions below say torus, but full rank is not assumed. This file constructs the canonical **marking**
+Let `P : Y → (Λ →ₗ[ℤ] E)` be a period family: each `P y` is injective with discrete range, and each
+period `y ↦ P y l` is continuous. The fibre over `y` of the standard orbit quotient `(Y × E)/Λ → Y`
+is the quotient `T_y = E / LinearMap.range (P y)` (`TauCeti.torusFamilyFiberHomeomorph`), a torus
+when the lattice has full rank; the names and descriptions below say torus, but full rank is not
+assumed. This file constructs the canonical **marking**
 
 `H₁(T_y; ℤ) ≃ₗ[ℤ] Λ`
 

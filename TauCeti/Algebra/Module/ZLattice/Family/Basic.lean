@@ -24,16 +24,16 @@ topological space. A *period family* is a map `P : Y → (Λ →ₗ[ℤ] E)` suc
 `LinearMap.range (P y)` is a full lattice of `E` in the sense of `IsZLattice ℝ`. A
 holomorphic family of complex tori `E ⧸ LinearMap.range (P y)` is described by such data.
 
-Pointwise discreteness says that each lattice `LinearMap.range (P y)` has nonzero vectors of
-norm bounded below. This file proves the bound is locally uniform in `y`: on every compact
-`K ⊆ Y` there is one `c > 0` with `c ≤ ‖P y l‖` for all `y ∈ K` and all `l ≠ 0`
-(`TauCeti.exists_pos_le_norm_period_of_isCompact`). This, and the same bound on a neighbourhood
-of each parameter (`TauCeti.exists_pos_eventually_le_norm_period`), do not need the lattices to
-have full rank. For full lattices, after choosing a `ℤ`-basis `b` of `Λ` there is a uniform bound for the inverses of the real linear isomorphisms
-`x ↦ ∑ i, x i • P y (b i)` (`TauCeti.exists_pos_mul_norm_le_norm_sum_smul_period_of_isCompact`).
-The proof is compactness of `K` times the unit sphere of `ι → ℝ`, on which the norm of this
-combination is continuous and positive, a `ℤ`-basis of a full lattice being an `ℝ`-basis of `E`
-(`Module.Basis.ofZLatticeBasis`).
+Pointwise discreteness says that each lattice `LinearMap.range (P y)` has nonzero vectors of norm
+bounded below. This file proves the bound is locally uniform in `y`: on every compact `K ⊆ Y` there
+is one `c > 0` with `c ≤ ‖P y l‖` for all `y ∈ K` and all `l ≠ 0`
+(`TauCeti.exists_pos_le_norm_period_of_isCompact`). This, and the same bound on a neighbourhood of
+each parameter (`TauCeti.exists_pos_eventually_le_norm_period`), do not need the lattices to have
+full rank. For full lattices, after choosing a `ℤ`-basis `b` of `Λ` there is a uniform bound for the
+inverses of the real linear isomorphisms `x ↦ ∑ i, x i • P y (b i)`
+(`TauCeti.exists_pos_mul_norm_le_norm_sum_smul_period_of_isCompact`). The proof is compactness of
+`K` times the unit sphere of `ι → ℝ`, on which the norm of this combination is continuous and
+positive, a `ℤ`-basis of a full lattice being an `ℝ`-basis of `E` (`Module.Basis.ofZLatticeBasis`).
 
 Consequently only finitely many `l` have `‖P y l‖ ≤ R` for some `y ∈ K`
 (`TauCeti.finite_setOf_exists_norm_period_le`). This is exactly what makes the period

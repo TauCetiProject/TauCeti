@@ -33,15 +33,15 @@ of `c` as regular as `s'`: there is a `Cⁿ` map `h` with
 preconnected `U` two continuous such maps differ by a single lattice vector,
 `h' c = h c + P c l` (`exists_eq_add_of_hamiltonianFlowAction_section_eq`, in the same namespace).
 
-The sweep `[c, v] ↦ v • s c` is a homeomorphism from the family of tori `(U × ℝ^ι)/Λ` onto an open
+The sweep `[c, v] ↦ v • s c` is a homeomorphism from the period quotient `(U × ℝ^ι)/Λ` onto an open
 subset of `M` (`TauCeti.SmoothTwoForm.IsSymplectic.isOpenEmbedding_torusFamilyMap`), so `s'` is a
-continuous map into this quotient, whose fibres are tori when the lattices have full rank. Its orbit projection `U × ℝ^ι → (U × ℝ^ι)/Λ` is a covering
-map, so `s'` lifts continuously over the simply connected `U`
-(`TauCeti.exists_continuous_lift_torusFamily`), and the lift is `Cⁿ` because the sweep
+continuous map into this quotient, whose fibres are tori when the lattices have full rank. Its orbit
+projection `U × ℝ^ι → (U × ℝ^ι)/Λ` is a covering map, so `s'` lifts continuously over the simply
+connected `U` (`TauCeti.exists_continuous_lift_torusFamily`), and the lift is `Cⁿ` because the sweep
 `(v, c) ↦ v • s c` is a local diffeomorphism
-(`TauCeti.SmoothTwoForm.IsSymplectic.isLocalDiffeomorphOn_hamiltonianFlowAction_section`).
-Simple connectivity cannot be dropped: over an annulus of values, a section winding once around
-the orbits relative to `s` has no continuous lift.
+(`TauCeti.SmoothTwoForm.IsSymplectic.isLocalDiffeomorphOn_hamiltonianFlowAction_section`). Simple
+connectivity cannot be dropped: over an annulus of values, a section winding once around the orbits
+relative to `s` has no continuous lift.
 
 This supplies the move `h` taken as given in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Gauge`, so the uniqueness there extends

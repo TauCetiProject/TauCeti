@@ -16,9 +16,9 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 Let `P : Y → (Λ →ₗ[ℤ] E)` be a continuous family of discrete lattices, with total space the orbit
 space `X = (Y × E)/Λ` of the period translation action; it is a family of tori when the lattices
 have full rank. The continuous lifting results need only discreteness; the regularity results
-assume full lattices. The orbit map `Y × E → X` is a covering
-map (`TauCeti.isAddQuotientCoveringMap_torusFamily_mk`), and this file applies the lifting
-theory of covering maps to it.
+assume full lattices. The orbit map `Y × E → X` is a covering map
+(`TauCeti.isAddQuotientCoveringMap_torusFamily_mk`), and this file applies the lifting theory of
+covering maps to it.
 
 A continuous map `σ : Z → X` from a simply connected, locally path-connected space has a
 continuous vector lift `β : Z → E`, with `σ z = [p (σ z), β z]` for the projection `p : X → Y`
@@ -92,8 +92,8 @@ theorem exists_continuous_lift_torusFamily [SimplyConnectedSpace Z] [LocallyPath
   rw [← hz, torusFamilyProjection_mk]
 
 /-- **Uniqueness of lifts up to a period.** Over a preconnected space `Z`, two continuous vector
-lifts `β`, `β'` of the same map into the orbit space `(Y × E)/Λ`, lying over `f`, differ by a single
-period: `β' z = β z + P (f z) l` for one `l : Λ`. -/
+lifts `β`, `β'` of the same map into the orbit space `(Y × E)/Λ`, lying over `f`, differ by a
+single period: `β' z = β z + P (f z) l` for one `l : Λ`. -/
 theorem exists_eq_add_period_of_mk_eq_mk [PreconnectedSpace Z] {f : Z → Y} (hf : Continuous f)
     {β β' : Z → E} (hβ : Continuous β) (hβ' : Continuous β')
     (h : ∀ z, letI := periodAddAction P
