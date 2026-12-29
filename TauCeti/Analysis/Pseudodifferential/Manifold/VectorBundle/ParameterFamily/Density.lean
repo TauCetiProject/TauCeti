@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.De
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Composition
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.Multiplication
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 
 /-!
 # Powers of continuous families of elliptic operators for varying densities
@@ -299,10 +300,8 @@ theorem exists_continuous_negPow_posPow_of_eq_withDensity {w : X → M → ℝ}
         sectionChartSobolevSpace he ψ t ρ hρ b r) := by
   -- The units `√(w y)` and their inverses are jointly smooth, since `w` is positive.
   have hsqrt : ContMDiff (𝓘(ℝ, X).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
-      fun q : X × M ↦ ((√(w q.1 q.2) : ℝ) : ℂ) := fun q ↦
-    (Complex.ofRealCLM.contDiff.contDiffAt.comp _
-      (Real.contDiffAt_sqrt (hw₀ q.1 q.2).ne')).comp_contMDiffAt
-        (f := fun q : X × M ↦ w q.1 q.2) (hw q)
+      fun q : X × M ↦ ((√(w q.1 q.2) : ℝ) : ℂ) :=
+    Complex.ofRealCLM.contDiff.contMDiff.comp (hw.sqrt fun q ↦ (hw₀ q.1 q.2).ne')
   have hsqrt₀ (y : X) (x : M) : ((√(w y x) : ℝ) : ℂ) ≠ 0 :=
     Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (hw₀ y x)).ne'
   have hslice (y : X) : ContMDiff 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞
