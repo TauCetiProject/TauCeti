@@ -26,8 +26,8 @@ with `(W⁄L)⁄Ω`.
 
 ## Main results
 
-* `WeierstrassCurve.pointBaseChange_eq_cast_mapAlong`: it is `WeierstrassCurve.Affine.Point.mapAlong`
-  along `f`, read on `W⁄L`.
+* `WeierstrassCurve.pointBaseChange_eq_cast_mapAlong`: it is
+  `WeierstrassCurve.Affine.Point.mapAlong` along `f`, read on `W⁄L`.
 * `WeierstrassCurve.pointBaseChange_injective`, `WeierstrassCurve.pointBaseChange_surjective`: it
   is injective, and surjective if `f` is.
 * `WeierstrassCurve.pointBaseChange_map`: it is Galois-equivariant.
