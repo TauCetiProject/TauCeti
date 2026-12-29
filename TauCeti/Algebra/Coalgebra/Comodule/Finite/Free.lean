@@ -84,6 +84,7 @@ abbrev freeOne : FGComoduleCat.{u, v, max u v} R C :=
 
 /-- The free comodule on a finite projective module is projective over `R`. -/
 theorem isProjective_free [Module.Projective R K] : isProjective R C (free R C K) :=
+  -- By `free_def`, the module `free R C K` is `WithConv (Module.Dual R C) ⊗[R] K` by definition.
   (isProjective_iff _).mpr <|
     inferInstanceAs (Module.Projective R (WithConv (Module.Dual R C) ⊗[R] K))
 
@@ -92,12 +93,14 @@ theorem isProjective_free [Module.Projective R K] : isProjective R C (free R C K
 instance moduleFree_free [Module.Free R C] [Module.Free R K] : Module.Free R (free R C K) :=
   have : Module.Free R (WithConv (Module.Dual R C)) :=
     .of_equiv (WithConv.linearEquiv R (Module.Dual R C)).symm
+  -- By `free_def`, the module `free R C K` is `WithConv (Module.Dual R C) ⊗[R] K` by definition.
   inferInstanceAs (Module.Free R (WithConv (Module.Dual R C) ⊗[R] K))
 
 variable {K} in
 /-- Linearly equivalent modules have isomorphic free comodules. -/
 def freeIsoOfLinearEquiv {K' : Type w} [AddCommMonoid K'] [Module R K'] [Module.Finite R K']
     (e : K ≃ₗ[R] K') : free R C K ≅ free R C K' :=
+  -- By definition, the underlying comodule of `free R C K` is the free comodule of `ComoduleCat`.
   (ComoduleCat.isFG (R := R) (C := C)).isoMk (ComoduleCat.freeIsoOfLinearEquiv R C e)
 
 variable {K} in
