@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.PolygonalTable.SingularSet
 public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
+import TauCeti.Analysis.Complex.Circle.Line
 import TauCeti.Dynamics.Billiard.PolygonalTable.Measurable
 
 /-!
@@ -39,9 +40,11 @@ inverse is the time reversal of the forward motion of the time-reversed state.
 * `TauCeti.PolygonalTable.vadd_mem_singularSet_iff`: the singular set and its complement, the
   regular states, are invariant.
 * `TauCeti.PolygonalTable.PhaseSpace.inwardRep_vadd`: regular states move along their trajectories.
-* `TauCeti.PolygonalTable.PhaseSpace.vadd_mk_of_forall_mem_interior`: a state moves in a straight
-  line at unit speed as long as the line runs through the interior of the table.
-* `TauCeti.PolygonalTable.PhaseSpace.flip_vadd`: the flow is reversible.
+* `TauCeti.PolygonalTable.PhaseSpace.vadd_mk_of_forall_mem_interior`: a regular state moves in a
+  straight line at unit speed as long as the line runs through the interior of the table.
+* `TauCeti.PolygonalTable.PhaseSpace.flip_vadd`: the flow is reversible, so motion backward in time
+  is the reversal of motion forward in time
+  (`TauCeti.PolygonalTable.PhaseSpace.vadd_mk_eq_flip_neg_vadd`).
 * `TauCeti.PolygonalTable.lipschitzWith_position_vadd`: the position of a moving state is
   `1`-Lipschitz in time.
 * `TauCeti.PolygonalTable.instMeasurableVAdd₂RealPhaseSpace`: the flow is jointly measurable in
@@ -270,11 +273,11 @@ theorem PhaseSpace.flip_vadd (t : ℝ) (z : T.PhaseSpace) :
   · rw [flow_of_nonneg ht.le, flow_of_neg (neg_neg_of_pos ht), neg_neg, backward,
       PhaseSpace.flip_flip]
 
-/-- The position of a regular state is not a vertex. -/
-theorem PhaseSpace.position_notMem_vertexSet {z : T.PhaseSpace} (hz : z ∉ T.singularSet) :
-    (z.position : ℂ) ∉ T.vertexSet := by
-  rw [← PhaseSpace.inwardRep_fst]
-  exact (notMem_singularSet_iff.1 hz).1.notMem_vertexSet
+/-- The motion of `(x, v)` for the time `t` is the reversal of the motion of `(x, -v)` for the time
+`-t`. This reduces motion backward in time to motion forward in time. -/
+theorem PhaseSpace.vadd_mk_eq_flip_neg_vadd (x : T.carrier) (v : Circle) (t : ℝ) :
+    t +ᵥ PhaseSpace.mk (x, v) = PhaseSpace.flip (-t +ᵥ PhaseSpace.mk (x, -v)) := by
+  rw [PhaseSpace.flip_vadd, neg_neg, PhaseSpace.flip_mk, neg_neg]
 
 /-- Straight motion, forward in time. -/
 private theorem vadd_mk_of_forall_mem_Ioo {x : T.carrier} {v : Circle} {t : ℝ}
@@ -326,25 +329,19 @@ theorem PhaseSpace.vadd_mk_of_forall_mem_interior {x : T.carrier} {v : Circle} {
   rcases le_total 0 t with ht | ht
   · exact vadd_mk_of_forall_mem_Ioo hz ht (by rwa [uIoo_of_le ht] at h) hmem
   -- Backward in time, the time-reversed state moves forward.
-  have hneg (u : ℝ) : (x : ℂ) + ((-u : ℝ) : ℂ) * ((-v : Circle) : ℂ) = x + u * (v : ℂ) := by
-    rw [Circle.coe_neg]
-    push_cast
-    ring
-  have hflip : PhaseSpace.mk (x, -v) = PhaseSpace.flip (PhaseSpace.mk (x, v)) :=
-    (PhaseSpace.flip_mk (x, v)).symm
   have hz' : PhaseSpace.mk (x, -v) ∉ T.singularSet := by
-    rwa [hflip, flip_mem_singularSet_iff]
+    rwa [← PhaseSpace.flip_mk (x, v), flip_mem_singularSet_iff]
   have h' : ∀ u ∈ Ioo 0 (-t), (x : ℂ) + u * ((-v : Circle) : ℂ) ∈ interior T.carrier := by
     intro u hu
-    rw [← neg_neg u, hneg]
+    rw [← neg_neg u, Circle.ofReal_neg_mul_coe_neg]
     refine h _ ?_
     rw [uIoo_of_ge ht]
     exact ⟨by linarith [hu.2], by linarith [hu.1]⟩
-  have hmem' : (x : ℂ) + ((-t : ℝ) : ℂ) * ((-v : Circle) : ℂ) ∈ T.carrier := by rwa [hneg]
-  have key := congrArg PhaseSpace.flip
-    (vadd_mk_of_forall_mem_Ioo hz' (neg_nonneg.2 ht) h' hmem')
-  rw [PhaseSpace.flip_vadd, neg_neg, hflip, PhaseSpace.flip_flip, PhaseSpace.flip_mk] at key
-  exact key.trans (congrArg PhaseSpace.mk (Prod.ext (Subtype.ext (hneg t)) (neg_neg v)))
+  have hmem' : (x : ℂ) + ((-t : ℝ) : ℂ) * ((-v : Circle) : ℂ) ∈ T.carrier := by
+    rwa [Circle.ofReal_neg_mul_coe_neg]
+  rw [PhaseSpace.vadd_mk_eq_flip_neg_vadd,
+    vadd_mk_of_forall_mem_Ioo hz' (neg_nonneg.2 ht) h' hmem', PhaseSpace.flip_mk]
+  simp only [Circle.ofReal_neg_mul_coe_neg, neg_neg]
 
 /-- Forward in time, a state moves at most at unit speed. -/
 private theorem dist_position_vadd_le_of_nonneg {t : ℝ} (ht : 0 ≤ t) (z : T.PhaseSpace) :

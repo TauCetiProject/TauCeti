@@ -8,9 +8,8 @@ module
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Flow
 public import Mathlib.MeasureTheory.Group.Defs
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import TauCeti.Dynamics.Billiard.PolygonalTable.Frontier
 import TauCeti.Dynamics.Billiard.PolygonalTable.Measurable
-import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Group.Circle.LinearIsometry
 import TauCeti.MeasureTheory.Measure.PiecewiseImage
 
 /-!
@@ -24,7 +23,7 @@ state `(g (x + t v), g₀ v)`, for an element `g` of the unfolding group with li
 (`TauCeti.PolygonalTable.IsForwardRegular.exists_mem_unfoldingGroup_trajectory`). For a fixed `g`
 this map is a motion along straight lines followed by an affine isometry in the position and an
 isometry in the direction, so it preserves `Leb ⊗ dθ`
-(`TauCeti.Billiard.measurePreserving_add_mul`). The unfolding group is countable, so the
+(`TauCeti.measurePreserving_add_mul`). The unfolding group is countable, so the
 forward regular states split into countably many measurable pieces on which the time-`t` map is one
 of these maps. Hence the time-`t` map does not increase the measure of a set
 (`TauCeti.PolygonalTable.volume_prod_image_trajectory_le`). Since `μ_P` is a probability measure and
@@ -47,29 +46,6 @@ open MeasureTheory Set
 
 namespace TauCeti
 
-namespace Billiard
-
-/-- **Unfolded motion preserves `Leb ⊗ dθ`.** Moving `(x, v)` for the time `t` along the straight
-line in its direction, and then applying an affine isometry `g` to the position and a map `ψ`
-preserving arclength to the direction, preserves the product of the area and arclength measures. For
-`g = 1` and `ψ = id` this is the free motion `(x, v) ↦ (x + t v, v)`. -/
-theorem measurePreserving_add_mul (t : ℝ) (g : ℂ ≃ᵃⁱ[ℝ] ℂ) {ψ : Circle → Circle}
-    (hψ : MeasurePreserving ψ circleArcLength circleArcLength) :
-    MeasurePreserving (fun q : ℂ × Circle => (g (q.1 + t * (q.2 : ℂ)), ψ q.2))
-      (volume.prod circleArcLength) (volume.prod circleArcLength) := by
-  have h : MeasurePreserving (fun p : Circle × ℂ => (ψ p.1, g (p.2 + t * (p.1 : ℂ))))
-      (circleArcLength.prod volume) (circleArcLength.prod volume) := by
-    refine hψ.skew_product (g := fun v x => g (x + t * (v : ℂ))) ?_
-      (Filter.Eventually.of_forall fun v => ?_)
-    · have hc : Continuous fun p : Circle × ℂ => g (p.2 + t * (p.1 : ℂ)) :=
-        g.continuous.comp (by fun_prop)
-      exact hc.measurable
-    · exact (g.measurePreserving.comp
-        (measurePreserving_add_right volume ((t : ℂ) * (v : ℂ)))).map_eq
-  exact (Measure.measurePreserving_swap.comp h).comp Measure.measurePreserving_swap
-
-end Billiard
-
 namespace PolygonalTable
 
 variable {T : PolygonalTable}
@@ -79,16 +55,14 @@ private theorem volume_prod_image_trajectory_le_of_measurableSet {S : Set (ℂ �
     (hS : MeasurableSet S) (hreg : ∀ q ∈ S, T.IsForwardRegular q) (t : ℝ) :
     (volume.prod circleArcLength) ((fun q => T.trajectory q t) '' S) ≤
       (volume.prod circleArcLength) S := by
-  choose ψ hψ hψm using fun g : T.unfoldingGroup =>
-    Billiard.exists_measurePreserving_circle (g : ℂ ≃ᵃⁱ[ℝ] ℂ).linearIsometryEquiv
-  have hΦ (g : T.unfoldingGroup) := Billiard.measurePreserving_add_mul t (g : ℂ ≃ᵃⁱ[ℝ] ℂ) (hψm g)
+  let ψ (g : T.unfoldingGroup) : Circle ≃ₜ Circle :=
+    (g : ℂ ≃ᵃⁱ[ℝ] ℂ).linearIsometryEquiv.circleHomeomorph
+  have hΦ (g : T.unfoldingGroup) := measurePreserving_add_mul t (g : ℂ ≃ᵃⁱ[ℝ] ℂ)
+    (g : ℂ ≃ᵃⁱ[ℝ] ℂ).linearIsometryEquiv.measurePreserving_circleHomeomorph
   have hinj (g : T.unfoldingGroup) : Function.Injective fun q : ℂ × Circle =>
       ((g : ℂ ≃ᵃⁱ[ℝ] ℂ) (q.1 + t * (q.2 : ℂ)), ψ g q.2) := by
     intro p q h
-    have h₂ : p.2 = q.2 := by
-      have h' : (ψ g p.2 : ℂ) = ψ g q.2 := congrArg (fun z : ℂ × Circle => (z.2 : ℂ)) h
-      rw [hψ, hψ] at h'
-      exact Circle.ext ((g : ℂ ≃ᵃⁱ[ℝ] ℂ).linearIsometryEquiv.injective h')
+    have h₂ : p.2 = q.2 := (ψ g).injective (congrArg Prod.snd h)
     have h₁ : p.1 + t * (p.2 : ℂ) = q.1 + t * (q.2 : ℂ) :=
       (g : ℂ ≃ᵃⁱ[ℝ] ℂ).injective (congrArg Prod.fst h)
     rw [h₂] at h₁
@@ -106,7 +80,8 @@ private theorem volume_prod_image_trajectory_le_of_measurableSet {S : Set (ℂ �
       · exact (hreg q hq).exists_mem_unfoldingGroup_trajectory ht
       · rw [trajectory_of_neg q ht]
         exact ⟨1, one_mem _, rfl, rfl⟩
-    exact ⟨⟨g, hg⟩, Prod.ext h₁ (Circle.ext (h₂.trans (hψ ⟨g, hg⟩ q.2).symm))⟩
+    exact ⟨⟨g, hg⟩, Prod.ext h₁ (Circle.ext
+      (h₂.trans (LinearIsometryEquiv.coe_circleHomeomorph_apply _ _).symm))⟩
   · have h := (hΦ g).measure_preimage_emb
       ((hΦ g).measurable.measurableEmbedding (hinj g))
       ((fun q : ℂ × Circle => ((g : ℂ ≃ᵃⁱ[ℝ] ℂ) (q.1 + t * (q.2 : ℂ)), ψ g q.2)) '' s)
@@ -172,8 +147,8 @@ private theorem mem_image_trajectory_of_neg_vadd_mem {t : ℝ} (ht : 0 ≤ t) {A
   · exact Prod.ext (PhaseSpace.inwardRep_fst z).symm rfl
   · change T.trajectory z.inwardRep t = _
     rw [← PhaseSpace.inwardRep_vadd hzS ht, hzp,
-      PhaseSpace.inwardRep_mk_of_pointsInward (p := p) (pointsInward_of_mem_interior hpi p.2)]
-    rfl
+      PhaseSpace.inwardRep_mk_of_pointsInward (p := p) (pointsInward_of_mem_interior hpi p.2),
+      Prod.map_apply', id_eq]
 
 /-- Moving a measurable set of states forward for the time `t ≥ 0` does not increase its Liouville
 measure. -/

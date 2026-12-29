@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Flow.Liouville
 import TauCeti.Dynamics.Billiard.PolygonalTable.Flow.Continuity
+import TauCeti.MeasureTheory.Group.Circle.LinearIsometry
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-!
@@ -34,7 +35,7 @@ open PolygonalTable
 /-- Free motion in the plane preserves `Leb ⊗ dθ`. -/
 example (t : ℝ) : MeasurePreserving (fun q : ℂ × Circle => (q.1 + t * (q.2 : ℂ), q.2))
     (volume.prod circleArcLength) (volume.prod circleArcLength) :=
-  Billiard.measurePreserving_add_mul t (AffineIsometryEquiv.refl ℝ ℂ) (MeasurePreserving.id _)
+  measurePreserving_add_mul t (AffineIsometryEquiv.refl ℝ ℂ) (MeasurePreserving.id _)
 
 /-- A regular state with interior position and direction `v₀` is at some time in the interior with a
 direction other than `v₀`. -/
@@ -111,7 +112,7 @@ theorem not_vaddInvariantMeasure_prod_dirac (T : PolygonalTable) (v₀ : Circle)
     PhaseSpace.measurable_mk.comp (measurable_id.prodMk measurable_const)
   rw [map_mk_prod_dirac] at hinv
   have hsing : κ {x | PhaseSpace.mk (x, v₀) ∈ T.singularSet} = 0 :=
-    T.volume_setOf_mk_mem_singularSet v₀
+    T.volume_setOf_mk_mem_singularSet_eq_zero v₀
   obtain ⟨x₀, hx₀, hreg⟩ : ∃ x : T.carrier, (x : ℂ) ∈ interior T.carrier ∧
       PhaseSpace.mk (x, v₀) ∉ T.singularSet := by
     obtain ⟨x, hx⟩ := T.nonempty_interior
@@ -140,11 +141,9 @@ theorem not_vaddInvariantMeasure_prod_dirac (T : PolygonalTable) (v₀ : Circle)
   obtain ⟨W, hW, hWU⟩ := isOpen_induced_iff.1 (hU.preimage
     (PhaseSpace.continuous_mk.comp (continuous_id.prodMk continuous_const) :
       Continuous fun x : T.carrier => PhaseSpace.mk (x, v₀)))
-  have hx₀W : (x₀ : ℂ) ∈ W := by
-    have h : x₀ ∈ ((↑) : T.carrier → ℂ) ⁻¹' W := hWU ▸ hzU
-    exact h
-  refine (T.comap_volume_preimage_pos hW hx₀W x₀.property).ne' (measure_mono_null (fun x hx => ?_)
-    (measure_union_null hN0 hsing))
+  have hx₀W : x₀ ∈ ((↑) : T.carrier → ℂ) ⁻¹' W := hWU ▸ hzU
+  refine ((hW.preimage continuous_subtypeVal).measure_pos κ ⟨x₀, hx₀W⟩).ne'
+    (measure_mono_null (fun x hx => ?_) (measure_union_null hN0 hsing))
   have hxU : PhaseSpace.mk (x, v₀) ∈ U := by
     rw [hWU] at hx
     exact hx

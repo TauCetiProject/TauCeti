@@ -40,9 +40,9 @@ of its trajectory is a vertex.
   representative of a state of the phase space, this is
   `TauCeti.PolygonalTable.notMem_singularSet_iff`.
 * `TauCeti.PolygonalTable.measurableSet_singularSet`: the singular set is Borel.
-* `TauCeti.PolygonalTable.volume_setOf_mk_mem_singularSet`: for every direction `v`, the positions
-  `x` such that `(x, v)` is singular are Lebesgue-null. A state with interior position whose
-  trajectory reaches a vertex lies on the line in its own direction through `g⁻¹ c`, for some
+* `TauCeti.PolygonalTable.volume_setOf_mk_mem_singularSet_eq_zero`: for every direction `v`, the
+  positions `x` such that `(x, v)` is singular are Lebesgue-null. A state with interior position
+  whose trajectory reaches a vertex lies on the line in its own direction through `g⁻¹ c`, for some
   vertex `c` and one of the countably many elements `g` of the unfolding group
   (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed direction these are countably many lines.
   So regular states exist near every position, in every direction
@@ -182,6 +182,12 @@ theorem notMem_singularSet_iff {z : T.PhaseSpace} :
   rw [mk_notMem_singularSet_iff', ← PhaseSpace.inwardRep_flip, PhaseSpace.flip_mk,
     PhaseSpace.inwardRep_mk, PhaseSpace.inwardRep_mk]
 
+/-- The position of a regular state is not a vertex. -/
+theorem PhaseSpace.position_notMem_vertexSet {z : T.PhaseSpace} (hz : z ∉ T.singularSet) :
+    (z.position : ℂ) ∉ T.vertexSet := by
+  rw [← PhaseSpace.inwardRep_fst]
+  exact (notMem_singularSet_iff.1 hz).1.notMem_vertexSet
+
 /-- **The complement of the singular set is invariant under trajectories.** If an inward state
 represents a state outside the singular set, then so do all states of its trajectory at times
 `t ≥ 0`. The backward trajectory is covered by `TauCeti.PolygonalTable.flip_mem_singularSet_iff`.
@@ -244,7 +250,7 @@ private theorem volume_setOf_im_conj_mul_sub_eq_zero (v : Circle) (a : ℂ) :
 
 variable (T) in
 /-- **For every direction `v`, almost every position `x` gives a regular state `(x, v)`.** -/
-theorem volume_setOf_mk_mem_singularSet (v : Circle) :
+theorem volume_setOf_mk_mem_singularSet_eq_zero (v : Circle) :
     volume.comap ((↑) : T.carrier → ℂ) {x | PhaseSpace.mk (x, v) ∈ T.singularSet} = 0 := by
   have : Countable T.vertexSet := T.finite_vertexSet.countable.to_subtype
   set A : Set ℂ := ⋃ (g : T.unfoldingGroup) (c : T.vertexSet),
@@ -289,8 +295,9 @@ theorem exists_mk_notMem_singularSet (v : Circle) {U : Set ℂ} (hU : IsOpen U) 
   by_contra! hall
   rw [← T.closure_interior] at hx
   obtain ⟨y, hy⟩ := mem_closure_iff.1 hx U hU hxU
-  exact (T.comap_volume_preimage_pos (hU.inter isOpen_interior) hy (interior_subset hy.2)).ne'
-    (measure_mono_null (fun y hy => hall y hy.1 hy.2) (T.volume_setOf_mk_mem_singularSet v))
+  exact (((hU.inter isOpen_interior).preimage continuous_subtypeVal).measure_pos _
+    ⟨⟨y, interior_subset hy.2⟩, hy⟩).ne'
+    (measure_mono_null (fun y hy => hall y hy.1 hy.2) (T.volume_setOf_mk_mem_singularSet_eq_zero v))
 
 variable (T) in
 /-- **The singular set is `μ_P`-null.** -/
@@ -298,7 +305,7 @@ theorem liouville_singularSet_eq_zero : T.liouville T.singularSet = 0 := by
   rw [liouville_apply T T.measurableSet_singularSet,
     Measure.prod_apply_symm (PhaseSpace.measurable_mk T.measurableSet_singularSet)]
   refine mul_eq_zero_of_right _ ((lintegral_congr fun v => ?_).trans lintegral_zero)
-  exact T.volume_setOf_mk_mem_singularSet v
+  exact T.volume_setOf_mk_mem_singularSet_eq_zero v
 
 end PolygonalTable
 
