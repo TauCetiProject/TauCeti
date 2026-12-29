@@ -47,12 +47,12 @@ theorem abs_im_sqrt_lt_re_iff : |(sqrt w).im| < (sqrt w).re ↔ 0 < w.re := by
 
 /-- The principal square root splits across a product of two numbers in the open right
 half-plane. -/
-theorem sqrt_mul_of_re_pos (hz : 0 < z.re) (hw : 0 < w.re) : sqrt (z * w) = sqrt z * sqrt w :=
-  TauCeti.mul_cpow_of_re_pos hz hw 2⁻¹
+theorem sqrt_mul_of_re_pos (hz : 0 < z.re) (hw : 0 < w.re) : sqrt (z * w) = sqrt z * sqrt w := by
+  simpa only [Complex.sqrt] using TauCeti.mul_cpow_of_re_pos hz hw 2⁻¹
 
 /-- The principal square root splits across a quotient `z / w` with `Re z ≥ 0` and `Re w > 0`. -/
 theorem sqrt_div_of_re_nonneg_of_re_pos (hz : 0 ≤ z.re) (hw : 0 < w.re) :
-    sqrt (z / w) = sqrt z / sqrt w :=
-  TauCeti.div_cpow_of_re_nonneg_of_re_pos hz hw 2⁻¹
+    sqrt (z / w) = sqrt z / sqrt w := by
+  simpa only [Complex.sqrt] using TauCeti.div_cpow_of_re_nonneg_of_re_pos hz hw 2⁻¹
 
 end Complex

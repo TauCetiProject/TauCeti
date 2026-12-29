@@ -8,10 +8,13 @@ module
 public import Mathlib.Analysis.RCLike.Sqrt
 public import TauCeti.Analysis.LaplaceTransform.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
+import Mathlib.Analysis.Complex.SqrtDeriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Complex.Sqrt.Sector
 import TauCeti.Analysis.LaplaceTransform.Elementary
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.Analysis.SpecialFunctions.Erf.NormBounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
@@ -135,16 +138,12 @@ private def erfcMulPrimitive (b s : ℂ) (t : ℝ) : ℂ :=
   (cexp (s ^ 2 / (4 * b ^ 2)) * Complex.erfc (b * t + s / (2 * b)) -
     cexp (-s * t) * Complex.erfc (b * t)) / s
 
-private theorem hasDerivAt_cexp_neg_mul (s : ℂ) (t : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ cexp (-s * t)) (cexp (-s * t) * -s) t := by
-  simpa using ((hasDerivAt_id (t : ℂ)).const_mul (-s)).cexp.comp_ofReal
-
 private theorem hasDerivAt_erfcMulPrimitive (hb0 : b ≠ 0) (hs : s ≠ 0) (t : ℝ) :
     HasDerivAt (erfcMulPrimitive b s) (cexp (-s * t) * Complex.erfc (b * t)) t := by
   have h0 := hasDerivAt_erfc_mul_add b 0 t
   simp only [add_zero] at h0
   refine ((((hasDerivAt_erfc_mul_add b (s / (2 * b)) t).const_mul _).sub
-    ((hasDerivAt_cexp_neg_mul s t).mul h0)).div_const s).congr_deriv ?_
+    ((Complex.hasDerivAt_exp_mul_ofReal (-s) t).mul h0)).div_const s).congr_deriv ?_
   rw [div_eq_iff hs]
   linear_combination (-(2 / (√π : ℂ)) * b) * cexp_mul_cexp_neg_add_sq hb0 s t
 
@@ -302,10 +301,7 @@ private theorem hasDerivAt_erfc_add_div_sqrt (γ κ : ℂ) {t : ℝ} (ht : 0 < t
 /-- `erfc (γ √t + κ / √t) → 0` as `t → 0+`, if `κ ≠ 0` and `|ph κ| ≤ π/4`. -/
 private theorem tendsto_erfc_add_div_sqrt_nhdsGT (γ : ℂ) (hκ : |κ.im| ≤ κ.re) (hκ0 : κ ≠ 0) :
     Tendsto (fun t : ℝ ↦ Complex.erfc (γ * √t + κ / √t)) (𝓝[>] 0) (𝓝 0) := by
-  have hr : Tendsto (fun t : ℝ ↦ √t) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · simpa using (Real.continuous_sqrt.tendsto 0).mono_left nhdsWithin_le_nhds
-    · exact eventually_mem_nhdsWithin.mono fun t ht ↦ Real.sqrt_pos.2 ht
+  have hr := Real.tendsto_sqrt_nhdsGT_zero
   refine Complex.tendsto_erfc_nhds_zero_of_tendsto_re_atTop
     (C := -|(γ ^ 2).re| + 2 * (γ * κ).re) ?_ ?_
   · simp only [add_re, re_mul_ofReal, div_ofReal_re]
@@ -387,7 +383,7 @@ private theorem hasDerivAt_erfcSqrtPrimitive (hβ0 : β ≠ 0) (hβs : β ^ 2 = 
       (cexp (-s * t) * Complex.erfc (α * √t + κ / √t)) t := by
   refine (((((hasDerivAt_erfc_add_div_sqrt β κ ht).const_mul _).add
     ((hasDerivAt_erfc_add_div_sqrt β (-κ) ht).const_mul _)).const_mul _).sub
-      ((hasDerivAt_cexp_neg_mul s t).mul (hasDerivAt_erfc_add_div_sqrt α κ ht))
+      ((Complex.hasDerivAt_exp_mul_ofReal (-s) t).mul (hasDerivAt_erfc_add_div_sqrt α κ ht))
         |>.div_const s).congr_deriv ?_
   have hBB : cexp (2 * (β * κ)) * cexp (-(2 * (β * κ))) = 1 := by
     rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
@@ -491,9 +487,8 @@ theorem hasLaplace_erfc_mul_sqrt_add_div_sqrt (hκ : |κ.im| ≤ κ.re) (hs : 0 
       exact hasLaplace_erfc_add_div_sqrt_of_ne_zero hκ (abs_im_sqrt_lt_re_iff.2 hz) (sq_sqrt _) hz0
         (Or.inl hα')
     · have hsqrt : ContinuousAt (fun z : ℂ ↦ sqrt (α ^ 2 + z)) 0 := by
-        have h : ContinuousAt sqrt (α ^ 2 + 0) := by
-          rw [add_zero]
-          exact continuousAt_id.cpow continuousAt_const (Or.inl hs)
+        have h : ContinuousAt sqrt (α ^ 2 + 0) :=
+          continuousAt_sqrt (Or.inl (by rw [add_zero]; exact hs.le))
         exact ContinuousAt.comp (f := fun z : ℂ ↦ α ^ 2 + z) h (by fun_prop)
       have h : ContinuousAt (fun z : ℂ ↦ cexp (-(2 * κ * (α + sqrt (α ^ 2 + z)))) /
           (sqrt (α ^ 2 + z) * (α + sqrt (α ^ 2 + z)))) 0 :=
