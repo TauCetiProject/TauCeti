@@ -8,9 +8,13 @@ module
 public import TauCeti.Analysis.Polynomial.SymmetricPower.Torus
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Bigon
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Cons
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.IndexOne
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Rectangle
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Polynomial.RootLocation
+import TauCeti.Analysis.SpecialFunctions.Complex.LineRotation
+import TauCeti.Data.Sym.Pair
 
 /-!
 # Holomorphic bigons and rectangles with constant coordinates are regular
@@ -19,15 +23,17 @@ In a Heegaard diagram of genus `g`, a Whitney disc whose domain is an empty embe
 rectangle moves one or two points of the generator, and keeps the others at intersection points
 `q₁, …, qₙ` of the remaining `α`- and `β`-curves. Its holomorphic representative in the symmetric
 power is the strip `z ↦ {q₁, …, qₙ} ∪ w z`, where `w` is the strip of the moving points in `Sym¹ ℂ`
-or `Sym² ℂ` (Sarkar–Wang, §3). This file shows that such a strip is regular when `w` is, so that the
+or `Sym² ℂ` (Sarkar–Wang, §3). This file shows that such a strip has an index-one frame
+(`TauCeti.StripSobolev.HasIndexOneFrame`) when `w` has one and the `qᵢ` are distinct transverse
+intersection points outside the closure of the region swept by `w`. It is then regular: the
 linearization of the Cauchy–Riemann equation is onto, with the derivative of the strip spanning its
 kernel. This is the regularity which makes the disc count once in the Heegaard Floer differential.
 
-The linearization at `w` is `∂s + i ∂t` on sections of `0 ≤ Im z ≤ 1` in elementary symmetric
-coordinates, with boundary values tangent to the products of the curves. It splits along a
-holomorphic corner frame, one member of which is the derivative of `w`, with a rate in `(-π, 0)` at
-`∞`, while all its other rates are in `(0, π)`. We say that `w` has an *index-one frame*
-(`TauCeti.StripSobolev.HasIndexOneFrame`).
+For bigons and rectangles in `ℂ` the index-one frame of `w` comes from assumptions on `w`: a
+holomorphic extension past the two boundary lines, and the asymptotics at the corners. These are the
+bounds on `|u'|` for a bigon `u`, and `TauCeti.StripSobolev.IsHolomorphicRectangle` for a rectangle.
+They hold for the lens `tanh (θ z / 2)`, but are not derived here for the disc of an arbitrary
+embedded bigon or rectangle in a Heegaard diagram.
 
 A constant coordinate `q`, at which an `α`-curve with tangent line `ℝ p₀` meets a `β`-curve with
 tangent line `ℝ p₁ ≠ ℝ p₀`, adds one member to the frame. Let `κ ∈ (0, π)` be the angle from the
@@ -39,19 +45,12 @@ which `w z` moves are multiplied by `X - q`. These are transverse as `P_z(q) ≠
 because `q` is outside the closure of the set of the points of `w z`; this is the emptiness of the
 bigon or rectangle.
 
-## Main definitions
-
-* `TauCeti.StripSobolev.HasIndexOneFrame`: strips in `Sym ℂ m` with an index-one frame.
-
 ## Main results
 
 In the namespace `TauCeti.StripSobolev`:
 
-* `HasIndexOneFrame.surjective_movingCauchyRiemann`,
-  `HasIndexOneFrame.exists_ker_movingCauchyRiemann_eq_span`,
-  `HasIndexOneFrame.finrank_ker_movingCauchyRiemann`: the linearization at a strip with an index-one
-  frame is onto, and its kernel is the line spanned by the derivative of the strip.
-* `HasIndexOneFrame.append`: constant coordinates preserve index-one frames.
+* `HasIndexOneFrame.cons`, `HasIndexOneFrame.append`: constant coordinates preserve index-one
+  frames, and hence regularity.
 * `hasIndexOneFrame_cons_ofFn`: holomorphic bigons with constant coordinates in `Sym ℂ (n + 1)`.
 * `hasIndexOneFrame_tanh_cons_ofFn`: the example of a lens.
 * `IsHolomorphicRectangle.hasIndexOneFrame_append`: holomorphic rectangles with constant coordinates
@@ -74,127 +73,9 @@ open scoped ENNReal Topology
 
 namespace TauCeti.StripSobolev
 
-/-- A map `w` from a neighbourhood of the strip `0 ≤ Im z ≤ 1` to `Sym ℂ m`, holomorphic in the
-elementary symmetric coordinates, **has an index-one frame** for the boundary conditions `T₀` and
-`T₁`, when there is a holomorphic corner frame which spans `T₀ s` at `s` and `T₁ s` at `s + i`, one
-member of which is the derivative of `w`, with rates in `(0, π)` at `-∞` and in `(-π, 0)` at `∞`,
-while the other members have rates in `(0, π)` at both ends. -/
-structure HasIndexOneFrame {m : ℕ} (w : ℂ → Sym ℂ m) (T₀ T₁ : ℝ → Submodule ℝ (Fin m → ℂ)) :
-    Prop where
-  /-- The frame. -/
-  exists_frame : ∃ (ε : ℝ) (a : Fin m → ℂ → Fin m → ℂ) (α β : Fin m → ℝ) (j : Fin m),
-    IsHolomorphicCornerFrame a α β ε ∧
-    DifferentiableOn ℂ (fun z ↦ Sym.coeffEquiv ℂ m (w z)) (Complex.im ⁻¹' Ioo (-ε) (1 + ε)) ∧
-    EqOn (a j) (deriv fun z ↦ Sym.coeffEquiv ℂ m (w z)) (Complex.im ⁻¹' Ioo (-ε) (1 + ε)) ∧
-    (∀ i, α i ∈ Ioo 0 π) ∧ β j ∈ Ioo (-π) 0 ∧ (∀ i ≠ j, β i ∈ Ioo 0 π) ∧
-    (∀ s : ℝ, Submodule.span ℝ (range fun i ↦ a i s) = T₀ s) ∧
-    ∀ s : ℝ, Submodule.span ℝ (range fun i ↦ a i (s + Complex.I)) = T₁ s
-
 namespace HasIndexOneFrame
 
-section Regularity
-
-variable {m : ℕ} {w : ℂ → Sym ℂ m} {T₀ T₁ : ℝ → Submodule ℝ (Fin m → ℂ)}
-  (h : HasIndexOneFrame w T₀ T₁)
-include h
-
-/-- **Regularity.** The linearization `∂s + i ∂t` at a strip with an index-one frame is onto. -/
-theorem surjective_movingCauchyRiemann :
-    Surjective (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin m → ℂ))
-      T₀ T₁) := by
-  obtain ⟨ε, a, α, β, j, ha, -, -, hα, hβj, hβ, h₀, h₁⟩ := h.exists_frame
-  have key := ha.surjective_movingCauchyRiemann hα fun i ↦ by
-    rcases eq_or_ne i j with rfl | hi
-    exacts [.inl hβj, .inr (hβ i hi)]
-  rwa [funext h₀, funext h₁] at key
-
-/-- The kernel of the linearization at a strip with an index-one frame is the line spanned by the
-derivative of the strip, the tangent of its translations. -/
-theorem exists_ker_movingCauchyRiemann_eq_span :
-    ∃ x : jetClosure 2 (movingTestSection T₀ T₁),
-      (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin m → ℂ)) T₀ T₁).ker =
-        ℝ ∙ x ∧
-      (fun z ↦ ((x : Lp ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) 2 stripMeasure) z).1)
-        =ᵐ[stripMeasure] fun z ↦
-          deriv (fun t ↦ Sym.coeffEquiv ℂ m (w t)) (z.1 + z.2 * Complex.I) := by
-  obtain ⟨ε, a, α, β, j, ha, -, haj, hα, hβj, hβ, h₀, h₁⟩ := h.exists_frame
-  have key := ha.exists_ker_movingCauchyRiemann_eq_span hα hβj hβ
-  rw [funext h₀, funext h₁] at key
-  obtain ⟨x, hx, hxa⟩ := key
-  refine ⟨x, hx, hxa.trans ?_⟩
-  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
-  exact haj (by constructor <;> simp <;> linarith [hz.2.1, hz.2.2, ha.pos])
-
-/-- The kernel of the linearization at a strip with an index-one frame is one-dimensional. Since the
-operator is onto, its index is `1`. -/
-theorem finrank_ker_movingCauchyRiemann :
-    finrank ℝ (movingCauchyRiemann (AlmostComplexStructure.ofComplexModule (Fin m → ℂ))
-      T₀ T₁).ker = 1 := by
-  obtain ⟨ε, a, α, β, j, ha, -, -, hα, hβj, hβ, h₀, h₁⟩ := h.exists_frame
-  have key := ha.finrank_ker_movingCauchyRiemann hα fun i ↦ by
-    rcases eq_or_ne i j with rfl | hi
-    exacts [.inl hβj, .inr (hβ i hi)]
-  rw [funext h₀, funext h₁] at key
-  refine key.trans (Finset.card_eq_one.2 ⟨j, ?_⟩)
-  ext i
-  rw [Finset.mem_filter_univ, Finset.mem_singleton]
-  refine ⟨fun hi ↦ by_contra fun hij ↦ ?_, fun hi ↦ hi ▸ hβj.2⟩
-  exact absurd hi (hβ i hij).1.not_gt
-
-end Regularity
-
 /-! ### Adjoining one constant coordinate -/
-
-/-- Two real lines in `ℂ` differ by a rotation by an angle in `(0, π)`. -/
-private theorem exists_angle {p₀ p₁ : ℂ} (hp : LinearIndependent ℝ ![p₀, p₁]) :
-    ∃ κ ∈ Ioo 0 π, ∃ r : ℝ, r ≠ 0 ∧ Complex.exp (κ * Complex.I) * p₀ = r • p₁ := by
-  have h₀ : p₀ ≠ 0 := by simpa using hp.ne_zero 0
-  have him : (p₁ / p₀).im ≠ 0 := fun h ↦ by
-    have h₁ : p₁ = ((p₁ / p₀).re : ℂ) * p₀ := by
-      rw [← Complex.ext (z := (p₁ / p₀)) (w := ((p₁ / p₀).re : ℂ)) (by simp) (by simpa using h),
-        div_mul_cancel₀ _ h₀]
-    have h₂ := LinearIndependent.pair_iff.1 hp (p₁ / p₀).re (-1) (by
-      rw [Complex.real_smul, ← h₁]; simp)
-    simpa using h₂.2
-  -- the sign makes the argument positive
-  obtain ⟨σ, hσ, hσi⟩ : ∃ σ : ℝ, σ ≠ 0 ∧ 0 < ((σ : ℂ) * (p₁ / p₀)).im := by
-    rcases him.lt_or_gt with h | h
-    · exact ⟨-1, by simp, by simpa using h⟩
-    · exact ⟨1, by simp, by simpa using h⟩
-  set ζ : ℂ := σ * (p₁ / p₀)
-  have hζ : ζ ≠ 0 := fun h ↦ by simp [h] at hσi
-  refine ⟨ζ.arg, ⟨(Complex.arg_nonneg_iff.2 hσi.le).lt_of_ne' fun h ↦ ?_,
-    (Complex.arg_le_pi ζ).lt_of_ne fun h ↦ ?_⟩, ‖ζ‖⁻¹ * σ, by positivity, ?_⟩
-  · exact hσi.ne' (Complex.arg_eq_zero_iff.1 h).2
-  · exact hσi.ne' (Complex.arg_eq_pi_iff.1 h).2
-  · have hn : (‖ζ‖ : ℂ) ≠ 0 := by simpa using hζ
-    have h := Complex.norm_mul_exp_arg_mul_I ζ
-    rw [Complex.real_smul]
-    push_cast
-    rw [← mul_right_inj' hn, ← mul_assoc, h, ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ hn, one_mul]
-    simp only [ζ]
-    field_simp
-
-/-- The value at `q` of the monic polynomial of a tuple with points at distance at least `c`
-from `q`. -/
-private theorem pow_le_norm_eval_toMonic {m : ℕ} {s : Sym ℂ m} {q : ℂ} {c : ℝ} (hc : 0 ≤ c)
-    (h : ∀ x ∈ s, c ≤ ‖q - x‖) : c ^ m ≤ ‖(Sym.toMonic s : Polynomial ℂ).eval q‖ := by
-  obtain ⟨x, rfl⟩ := Sym.ofFn_surjective s
-  rw [Sym.toMonic_ofFn, Polynomial.eval_prod, norm_prod]
-  simpa using Finset.prod_le_prod₀ (s := Finset.univ) (fun _ _ ↦ hc)
-    fun i _ ↦ h (x i) (Sym.mem_ofFn.2 ⟨i, rfl⟩)
-
-/-- `Sym.consDeriv` is Lipschitz in the elementary symmetric coordinates. -/
-private theorem norm_consDeriv_sub_le {m : ℕ} (s t : Sym ℂ m) :
-    ‖Sym.consDeriv s - Sym.consDeriv t‖ ≤ ‖Sym.coeffEquiv ℂ m s - Sym.coeffEquiv ℂ m t‖ := by
-  refine (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun k ↦ ?_
-  rw [Sym.consDeriv_def, Sym.consDeriv_def]
-  cases k using Fin.lastCases with
-  | last => simp
-  | cast i =>
-    have h := norm_le_pi_norm (Sym.coeffEquiv ℂ m s - Sym.coeffEquiv ℂ m t) i
-    rw [Pi.sub_apply, norm_sub_rev] at h
-    simpa [-Sym.coeffEquiv_apply, neg_add_eq_sub] using h
 
 /-- If the points of the unordered tuples `w z` stay away from `q` for `0 ≤ Im z ≤ 1`, and `w` is
 Lipschitz in elementary symmetric coordinates, the value at `q` of the monic polynomial of `w z` is
@@ -219,7 +100,8 @@ private theorem exists_strip_le_norm_eval {m : ℕ} {w : ℂ → Sym ℂ m} {q :
     refine norm_sum_le_of_le _ fun k _ ↦ ?_
     rw [← sub_mul, norm_mul, norm_pow]
     gcongr
-    exact (norm_le_pi_norm (Sym.consDeriv s - Sym.consDeriv t) k).trans (norm_consDeriv_sub_le s t)
+    exact (norm_le_pi_norm (Sym.consDeriv s - Sym.consDeriv t) k).trans
+      (Sym.norm_consDeriv_sub_le s t)
   have hd : 0 < c ^ m / 2 := by positivity
   refine ⟨min ε (c ^ m / 2 / (C * A + 1)), lt_min hε (by positivity), min_le_left _ _,
     c ^ m / 2, hd, fun z hz ↦ ?_⟩
@@ -244,36 +126,32 @@ private theorem exists_strip_le_norm_eval {m : ℕ} {w : ℂ → Sym ℂ m} {q :
     calc _ ≤ C * ‖z - z'‖ * A := by gcongr
       _ ≤ ‖z - z'‖ * (C * A + 1) := by linarith [norm_nonneg (z - z')]
       _ ≤ _ := h₂
-  have h₁ := pow_le_norm_eval_toMonic hc.le (hq z' hz')
+  have h₁ : c ^ m ≤ ‖(Sym.toMonic (w z') : Polynomial ℂ).eval q‖ := by
+    have h := (IsAlgClosed.splits (Sym.toMonic (w z') : Polynomial ℂ)
+      ).norm_leadingCoeff_mul_pow_le_norm_eval (u := q) hc.le fun x hx ↦
+        hq z' hz' x (by rwa [Sym.roots_toMonic, Sym.mem_coe] at hx)
+    rwa [(Sym.monic_toMonic _).leadingCoeff, norm_one, one_mul, Sym.natDegree_toMonic] at h
   have h₂ := (hev (w z) (w z')).trans hle
   have h₃ := norm_sub_norm_le ((Sym.toMonic (w z') : Polynomial ℂ).eval q)
     ((Sym.toMonic (w z) : Polynomial ℂ).eval q)
   rw [norm_sub_rev] at h₃
   linarith
 
-/-- A map to `Sym ℂ m` whose derivative in elementary symmetric coordinates decays at both ends of
-the strip is bounded and Lipschitz in these coordinates. -/
-private theorem exists_bound_and_lipschitz {m : ℕ} {w : ℂ → Sym ℂ m} {ε α β C : ℝ} (hε : 0 < ε)
+/-- For a map `w` to `Sym ℂ m` whose derivative in elementary symmetric coordinates decays at both
+ends of the strip, the vectors `Sym.consDeriv (w z)` are bounded. -/
+private theorem exists_norm_consDeriv_le {m : ℕ} {w : ℂ → Sym ℂ m} {ε α β C : ℝ} (hε : 0 < ε)
     (hα : 0 < α) (hβ : β < 0)
     (hw : DifferentiableOn ℂ (fun z ↦ Sym.coeffEquiv ℂ m (w z)) (Complex.im ⁻¹' Ioo (-ε) (1 + ε)))
     (hC : ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε),
       ‖deriv (fun z ↦ Sym.coeffEquiv ℂ m (w z)) z‖ ≤ C * rexp (cornerExponent α β z.re)) :
-    (∃ B, ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε), ‖Sym.consDeriv (w z)‖ ≤ B) ∧
-    ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε), ∀ z' ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε),
-      ‖Sym.coeffEquiv ℂ m (w z) - Sym.coeffEquiv ℂ m (w z')‖ ≤ C * ‖z - z'‖ := by
+    ∃ B, ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε), ‖Sym.consDeriv (w z)‖ ≤ B := by
   have h0 : (0 : ℂ) ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε) := by constructor <;> simp <;> linarith
-  have hC₀ : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC 0 h0)) (exp_pos _)
   obtain ⟨B, hB⟩ := exists_norm_le_of_norm_deriv_le_mul_exp_cornerExponent hα hβ hw hC
-  refine ⟨⟨‖Sym.consDeriv (w 0)‖ + (B + B), fun z hz ↦ ?_⟩, fun z hz z' hz' ↦ ?_⟩
-  · refine (norm_le_norm_add_norm_sub' _ (Sym.consDeriv (w 0))).trans ?_
-    gcongr
-    exact (norm_consDeriv_sub_le _ _).trans ((norm_sub_le _ _).trans
-      (add_le_add (hB z hz) (hB 0 h0)))
-  · refine ((convex_Ioo _ _).is_linear_preimage
-      Complex.imCLM.toLinearMap.isLinear).norm_image_sub_le_of_norm_deriv_le
-      (fun z hz ↦ hw.differentiableAt ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz))
-      (fun z hz ↦ (hC z hz).trans (mul_le_of_le_one_right hC₀ (exp_le_one_iff.2
-        (cornerExponent_nonpos hα.le hβ.le _)))) hz' hz
+  refine ⟨‖Sym.consDeriv (w 0)‖ + (B + B), fun z hz ↦ ?_⟩
+  refine (norm_le_norm_add_norm_sub' _ (Sym.consDeriv (w 0))).trans ?_
+  gcongr
+  exact (Sym.norm_consDeriv_sub_le _ _).trans ((norm_sub_le _ _).trans
+    (add_le_add (hB z hz) (hB 0 h0)))
 
 /-- Evaluation at `q`, on polynomials of degree at most `m` in coefficients. -/
 private def evalCoeff (m : ℕ) (q : ℂ) : (Fin (m + 1) → ℂ) →ₗ[ℂ] ℂ :=
@@ -290,9 +168,12 @@ private theorem span_range_cons {m : ℕ} {E F : Type*} [AddCommGroup E] [Module
       (Fin.cons f fun i z ↦ L (a i z) : Fin (m + 1) → ℂ → F) i z) =
       Submodule.span ℝ {f z} ⊔
         (Submodule.span ℝ (range fun i ↦ a i z)).map (L.restrictScalars ℝ) := by
-  rw [Submodule.map_span, ← Submodule.span_union, Fin.range_fin_succ, ← range_comp,
-    singleton_union]
-  rfl
+  have htail : (Fin.tail fun i ↦ (Fin.cons f fun i z ↦ L (a i z) : Fin (m + 1) → ℂ → F) i z) =
+      L.restrictScalars ℝ ∘ fun i ↦ a i z := by
+    funext i
+    simp [Fin.tail]
+  rw [Submodule.map_span, ← Submodule.span_union, Fin.range_fin_succ, Fin.cons_zero, htail,
+    range_comp, singleton_union]
 
 /-- **Adjoining a constant coordinate.** Let `w` have an index-one frame, and let `q` be outside the
 closure of the set of the points of the `w z` for `0 ≤ Im z ≤ 1`. The strip `z ↦ q ::ₛ w z`, whose
@@ -304,11 +185,11 @@ theorem cons {m : ℕ} {w : ℂ → Sym ℂ m} {T₀ T₁ : ℝ → Submodule �
     (hp : LinearIndependent ℝ ![p₀, p₁]) :
     HasIndexOneFrame (fun z ↦ q ::ₛ w z)
       (fun s ↦ Submodule.span ℝ {p₀ • Sym.consDeriv (w s)} ⊔
-        (T₀ s).map ((Sym.consLinear q).restrictScalars ℝ))
+        (T₀ s).map ((consLinear q).restrictScalars ℝ))
       fun s ↦ Submodule.span ℝ {p₁ • Sym.consDeriv (w (s + Complex.I))} ⊔
-        (T₁ s).map ((Sym.consLinear q).restrictScalars ℝ) := by
+        (T₁ s).map ((consLinear q).restrictScalars ℝ) := by
   obtain ⟨ε, a, α, β, j, ha, hw, haj, hα, hβj, hβ, h₀, h₁⟩ := h.exists_frame
-  obtain ⟨κ, hκ, r, hr, hκr⟩ := exists_angle hp
+  obtain ⟨κ, hκ, r, hr, hκr⟩ := Complex.exists_exp_mul_I_mul_eq_smul_of_linearIndependent hp
   obtain ⟨c, hc, hcq⟩ : ∃ c > 0, ∀ z : ℂ, z.im ∈ Icc 0 1 → ∀ x ∈ w z, c ≤ ‖q - x‖ := by
     simp only [Metric.mem_closure_iff, not_forall, not_exists, not_and, not_lt] at hq
     obtain ⟨c, hc, hq⟩ := hq
@@ -318,14 +199,17 @@ theorem cons {m : ℕ} {w : ℂ → Sym ℂ m} {T₀ T₁ : ℝ → Submodule �
     haj hz ▸ (hw.differentiableAt
       ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz)).hasDerivAt
   obtain ⟨_, _, C, hC⟩ := ha.exists_bounds
-  obtain ⟨⟨B, hB⟩, hlip⟩ := exists_bound_and_lipschitz ha.pos (hα j).1 hβj.2 hw
+  have hC' : ∀ z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε),
+      ‖deriv (fun z ↦ Sym.coeffEquiv ℂ m (w z)) z‖ ≤ C * rexp (cornerExponent (α j) (β j) z.re) :=
     fun z hz ↦ haj hz ▸ (hC z hz).2 j
-  obtain ⟨ε', hε', hle, d, hd₀, hdq⟩ := exists_strip_le_norm_eval ha.pos hc hcq hlip
+  obtain ⟨B, hB⟩ := exists_norm_consDeriv_le ha.pos (hα j).1 hβj.2 hw hC'
+  obtain ⟨ε', hε', hle, d, hd₀, hdq⟩ := exists_strip_le_norm_eval ha.pos hc hcq fun z hz z' hz' ↦
+    norm_sub_le_of_norm_deriv_le_mul_exp_cornerExponent (hα j).1.le hβj.2.le hw hC' hz hz'
   have hsub : Complex.im ⁻¹' Ioo (-ε') (1 + ε') ⊆ Complex.im ⁻¹' Ioo (-ε) (1 + ε) :=
     preimage_mono (Ioo_subset_Ioo (by linarith) (by linarith))
   have hp₀ : p₀ ≠ 0 := by simpa using hp.ne_zero 0
-  have key := (ha.mono hε' hle).cons (by simp) (Sym.consLinear_injective q)
-    (ℓ := evalCoeff m q) (fun v ↦ (evalCoeff_apply q _).trans (Sym.sum_consLinear_mul_pow q v))
+  have key := (ha.mono hε' hle).cons (by simp) (consLinear_injective q)
+    (ℓ := evalCoeff m q) (fun v ↦ (evalCoeff_apply q _).trans (sum_consLinear_mul_pow q v))
     (n := fun z ↦ p₀ • Sym.consDeriv (w z)) ?_ ?_ ?_ κ
   · refine ⟨ε', _, _, _, j.succ, key, fun z hz ↦ ?_, fun z hz ↦ ?_, Fin.cases hκ hα, hβj,
       Fin.cases (fun _ ↦ hκ) fun i hi ↦ hβ i (by simpa using hi), fun s ↦ ?_, fun s ↦ ?_⟩
@@ -358,10 +242,10 @@ theorem cons {m : ℕ} {w : ℂ → Sym ℂ m} {T₀ T₁ : ℝ → Submodule �
 /-- The number of points may be rewritten. -/
 private theorem comp_cast {m m' : ℕ} (hm : m' = m) {w : ℂ → Sym ℂ m} {w' : ℂ → Sym ℂ m'}
     (hw : ∀ z, (w' z : Multiset ℂ) = w z) {x₀ v₀ x₁ v₁ : ℝ → Fin m → ℂ}
-    (h : HasIndexOneFrame w (fun s ↦ Sym.torusTangentSpace (x₀ s) (v₀ s))
-      fun s ↦ Sym.torusTangentSpace (x₁ s) (v₁ s)) :
-    HasIndexOneFrame w' (fun s ↦ Sym.torusTangentSpace (x₀ s ∘ Fin.cast hm) (v₀ s ∘ Fin.cast hm))
-      fun s ↦ Sym.torusTangentSpace (x₁ s ∘ Fin.cast hm) (v₁ s ∘ Fin.cast hm) := by
+    (h : HasIndexOneFrame w (fun s ↦ torusTangentSpace (x₀ s) (v₀ s))
+      fun s ↦ torusTangentSpace (x₁ s) (v₁ s)) :
+    HasIndexOneFrame w' (fun s ↦ torusTangentSpace (x₀ s ∘ Fin.cast hm) (v₀ s ∘ Fin.cast hm))
+      fun s ↦ torusTangentSpace (x₁ s ∘ Fin.cast hm) (v₁ s ∘ Fin.cast hm) := by
   subst hm
   obtain rfl : w' = w := funext fun z ↦ Sym.coe_injective (hw z)
   exact h
@@ -372,15 +256,15 @@ points of the `w z` for `0 ≤ Im z ≤ 1`. If two curves with independent real 
 `p₁ i` pass through each `q i`, the strip `z ↦ {q₁, …, qₙ} ∪ w z` has an index-one frame for the
 tangent spaces of the products of all the curves. -/
 theorem append {n k : ℕ} {w : ℂ → Sym ℂ k} {x₀ v₀ x₁ v₁ : ℝ → Fin k → ℂ}
-    (h : HasIndexOneFrame w (fun s ↦ Sym.torusTangentSpace (x₀ s) (v₀ s))
-      fun s ↦ Sym.torusTangentSpace (x₁ s) (v₁ s))
+    (h : HasIndexOneFrame w (fun s ↦ torusTangentSpace (x₀ s) (v₀ s))
+      fun s ↦ torusTangentSpace (x₁ s) (v₁ s))
     (hx₀ : ∀ s : ℝ, w s = Sym.ofFn (x₀ s)) (hx₁ : ∀ s : ℝ, w (s + Complex.I) = Sym.ofFn (x₁ s))
     {q p₀ p₁ : Fin n → ℂ} (hq : Injective q)
     (hqw : ∀ i, q i ∉ closure {x | ∃ z : ℂ, z.im ∈ Icc 0 1 ∧ x ∈ w z})
     (hp : ∀ i, LinearIndependent ℝ ![p₀ i, p₁ i]) :
     HasIndexOneFrame (fun z ↦ (Sym.ofFn q).append (w z))
-      (fun s ↦ Sym.torusTangentSpace (Fin.append q (x₀ s)) (Fin.append p₀ (v₀ s)))
-      fun s ↦ Sym.torusTangentSpace (Fin.append q (x₁ s)) (Fin.append p₁ (v₁ s)) := by
+      (fun s ↦ torusTangentSpace (Fin.append q (x₀ s)) (Fin.append p₀ (v₀ s)))
+      fun s ↦ torusTangentSpace (Fin.append q (x₁ s)) (Fin.append p₁ (v₁ s)) := by
   induction n with
   | zero =>
     simp only [Subsingleton.elim q Fin.elim0, Subsingleton.elim p₀ Fin.elim0,
@@ -392,7 +276,7 @@ theorem append {n k : ℕ} {w : ℂ → Sym ℂ k} {x₀ v₀ x₁ v₁ : ℝ �
     cases p₁ using Fin.consCases with | cons a₁ p₁ =>
     obtain ⟨hq₀, hq⟩ := Fin.cons_injective_iff.1 hq
     have h' := (ih hq (fun i ↦ hqw i.succ) fun i ↦ hp i.succ).cons (q := q₀) ?_ (hp 0)
-    · simp only [hx₀, hx₁, ← Sym.ofFn_fin_append, Fin.cons_zero, ← Sym.torusTangentSpace_cons]
+    · simp only [hx₀, hx₁, ← Sym.ofFn_fin_append, Fin.cons_zero, ← torusTangentSpace_cons]
         at h'
       simp only [Fin.append_cons]
       exact h'.comp_cast (Nat.add_right_comm n 1 k) fun z ↦ by
@@ -416,12 +300,6 @@ section Bigon
 
 variable {u : ℂ → ℂ} {ε θ₁ θ₂ c C : ℝ} {n : ℕ} {q p₀ p₁ : Fin n → ℂ}
 
-/-- The velocities of a single curve in elementary symmetric coordinates. -/
-private theorem rootDeriv_fin_one (x : Fin 1 → ℂ) (i : Fin 1) : Sym.rootDeriv x i = fun _ ↦ -1 := by
-  funext k
-  rw [Sym.rootDeriv_apply, Subsingleton.elim i 0, Subsingleton.elim k 0]
-  simp
-
 /-- **Holomorphic bigons with constant coordinates.** Let `u` be holomorphic on the strip
 `-ε < Im z < 1 + ε`, with `|u'|` comparable there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, where
 `θ₁, θ₂ ∈ (0, π)`, as for a bigon with corners of these angles. Let `q₁, …, qₙ` be distinct points
@@ -437,8 +315,8 @@ theorem hasIndexOneFrame_cons_ofFn (hε : 0 < ε) (hθ₁ : θ₁ ∈ Ioo 0 π) 
     (hq : Injective q) (hqu : ∀ i, q i ∉ closure (u '' {z | z.im ∈ Icc 0 1}))
     (hp : ∀ i, LinearIndependent ℝ ![p₀ i, p₁ i]) :
     HasIndexOneFrame (fun z ↦ u z ::ₛ Sym.ofFn q)
-      (fun s ↦ Sym.torusTangentSpace (Fin.cons (u s) q) (Fin.cons (deriv u s) p₀))
-      fun s ↦ Sym.torusTangentSpace (Fin.cons (u (s + Complex.I)) q)
+      (fun s ↦ torusTangentSpace (Fin.cons (u s) q) (Fin.cons (deriv u s) p₀))
+      fun s ↦ torusTangentSpace (Fin.cons (u (s + Complex.I)) q)
         (Fin.cons (deriv u (s + Complex.I)) p₁) := by
   have hcoe (z : ℂ) : Sym.coeffEquiv ℂ 1 (Sym.ofFn fun _ ↦ u z) = fun _ ↦ -u z := by
     funext k
@@ -450,8 +328,8 @@ theorem hasIndexOneFrame_cons_ofFn (hε : 0 < ε) (hθ₁ : θ₁ ∈ Ioo 0 π) 
     exact hasDerivAt_pi.2 fun _ ↦ (hu.differentiableAt
       ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz)).hasDerivAt.neg
   have hspan (x v : ℂ) : Submodule.span ℝ (range fun _ : Fin 1 ↦ (fun _ ↦ -v : Fin 1 → ℂ)) =
-      Sym.torusTangentSpace (fun _ ↦ x) fun _ ↦ v := by
-    rw [Sym.torusTangentSpace_def]
+      torusTangentSpace (fun _ ↦ x) fun _ ↦ v := by
+    rw [torusTangentSpace_def]
     congr 2
     funext i k
     simp [rootDeriv_fin_one]
@@ -459,8 +337,8 @@ theorem hasIndexOneFrame_cons_ofFn (hε : 0 < ε) (hθ₁ : θ₁ ∈ Ioo 0 π) 
   obtain ⟨c', hc', C', hb⟩ :=
     (isHolomorphicCornerFrame_deriv hε hu hc hlow hup (by linarith [hθ₁.1, hθ₂.1])).exists_bounds
   have h₁ : HasIndexOneFrame (fun z ↦ Sym.ofFn fun _ : Fin 1 ↦ u z)
-      (fun s ↦ Sym.torusTangentSpace (fun _ ↦ u s) fun _ ↦ deriv u s)
-      fun s ↦ Sym.torusTangentSpace (fun _ ↦ u (s + Complex.I))
+      (fun s ↦ torusTangentSpace (fun _ ↦ u s) fun _ ↦ deriv u s)
+      fun s ↦ torusTangentSpace (fun _ ↦ u (s + Complex.I))
         fun _ ↦ deriv u (s + Complex.I) := by
     refine ⟨ε, fun _ z _ ↦ -deriv u z, fun _ ↦ θ₁, fun _ ↦ -θ₂, 0, ⟨hε, fun _ ↦ ?_, by simp, c',
       hc', C', fun z hz ↦ ⟨fun x i ↦ ?_, fun _ ↦ ?_⟩⟩, fun z hz ↦ ?_, fun z hz ↦ ?_, fun _ ↦ hθ₁,
@@ -481,9 +359,9 @@ theorem hasIndexOneFrame_cons_ofFn (hε : 0 < ε) (hθ₁ : θ₁ ∈ Ioo 0 π) 
     · funext z
       rw [Sym.cons_eq_append_oneEquiv, Sym.ofFn_eq_oneEquiv]
     · funext s
-      exact (Sym.torusTangentSpace_comp_perm _ _ (finRotate (n + 1))).symm
+      exact (torusTangentSpace_comp_perm _ _ (finRotate (n + 1))).symm
     · funext s
-      exact (Sym.torusTangentSpace_comp_perm _ _ (finRotate (n + 1))).symm
+      exact (torusTangentSpace_comp_perm _ _ (finRotate (n + 1))).symm
   · refine closure_mono ?_ hi
     rintro x ⟨z, hz, hx⟩
     obtain ⟨-, rfl⟩ := Sym.mem_ofFn.1 hx
@@ -497,9 +375,9 @@ theorem hasIndexOneFrame_tanh_cons_ofFn {θ : ℝ} (hθ : θ ∈ Ioo 0 π) (hq :
     (hqu : ∀ i, q i ∉ closure ((fun z ↦ Complex.tanh (θ / 2 * z)) '' {z | z.im ∈ Icc 0 1}))
     (hp : ∀ i, LinearIndependent ℝ ![p₀ i, p₁ i]) :
     HasIndexOneFrame (fun z ↦ Complex.tanh (θ / 2 * z) ::ₛ Sym.ofFn q)
-      (fun s ↦ Sym.torusTangentSpace (Fin.cons (Complex.tanh (θ / 2 * s)) q)
+      (fun s ↦ torusTangentSpace (Fin.cons (Complex.tanh (θ / 2 * s)) q)
         (Fin.cons (deriv (fun z ↦ Complex.tanh (θ / 2 * z)) s) p₀))
-      fun s ↦ Sym.torusTangentSpace (Fin.cons (Complex.tanh (θ / 2 * (s + Complex.I))) q)
+      fun s ↦ torusTangentSpace (Fin.cons (Complex.tanh (θ / 2 * (s + Complex.I))) q)
         (Fin.cons (deriv (fun z ↦ Complex.tanh (θ / 2 * z)) (s + Complex.I)) p₁) := by
   obtain ⟨ε, hε, c, hc, C, hu, hb⟩ := exists_bounds_deriv_tanh hθ
   exact hasIndexOneFrame_cons_ofFn hε hθ hθ hu hc (fun z hz ↦ (hb z hz).1)
@@ -524,27 +402,12 @@ theorem IsHolomorphicRectangle.hasIndexOneFrame_append {v : ℂ → Sym ℂ 2} {
     (hq : Injective q) (hqv : ∀ i, q i ∉ closure {x | ∃ z : ℂ, z.im ∈ Icc 0 1 ∧ x ∈ v z})
     (hp : ∀ i, LinearIndependent ℝ ![p₀ i, p₁ i]) :
     HasIndexOneFrame (fun z ↦ (Sym.ofFn q).append (v z))
-      (fun s ↦ Sym.torusTangentSpace (Fin.append q ![a₀ s, b₀ s])
+      (fun s ↦ torusTangentSpace (Fin.append q ![a₀ s, b₀ s])
         (Fin.append p₀ ![deriv a₀ s, deriv b₀ s]))
-      fun s ↦ Sym.torusTangentSpace (Fin.append q ![a₁ s, b₁ s])
+      fun s ↦ torusTangentSpace (Fin.append q ![a₁ s, b₁ s])
         (Fin.append p₁ ![deriv a₁ s, deriv b₁ s]) := by
-  obtain ⟨ε₁, a, α, β, ha, ha0, hα, hβ₀, hβ₁, h₀, h₁⟩ :=
-    h.exists_isHolomorphicCornerFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁
-  have hofFn (x y : ℂ) : Sym.ofFn ![x, y] = x ::ₛ y ::ₛ .nil :=
-    (Sym.ofFn_cons x ![y]).trans (congrArg _ ((Sym.ofFn_cons y ![]).trans
-      (congrArg _ (Subsingleton.elim _ _))))
-  have key : HasIndexOneFrame v
-      (fun s ↦ Sym.torusTangentSpace ![a₀ s, b₀ s] ![deriv a₀ s, deriv b₀ s])
-      fun s ↦ Sym.torusTangentSpace ![a₁ s, b₁ s] ![deriv a₁ s, deriv b₁ s] := by
-    refine ⟨min ε₁ ε, a, α, β, 0, ha.mono (lt_min ha.pos h.pos) (min_le_left _ _),
-      h.differentiableOn.mono (preimage_mono (Ioo_subset_Ioo ?_ ?_)), fun z _ ↦ ha0 z, hα, hβ₀,
-      fun i hi ↦ ?_, fun s ↦ ?_, fun s ↦ ?_⟩
-    · linarith [min_le_right ε₁ ε]
-    · linarith [min_le_right ε₁ ε]
-    · rwa [Fin.eq_one_of_ne_zero i hi]
-    · exact (congrFun h₀ s).trans (Sym.pairTangentSpace_eq_torusTangentSpace (ha₀ s) (hb₀ s))
-    · exact (congrFun h₁ s).trans (Sym.pairTangentSpace_eq_torusTangentSpace (ha₁ s) (hb₁ s))
-  exact key.append (fun s ↦ (hv₀ s).trans (hofFn _ _).symm)
-    (fun s ↦ (hv₁ s).trans (hofFn _ _).symm) hq hqv hp
+  exact (h.hasIndexOneFrame ha₀ hb₀ ha₁ hb₁ hv₀ hv₁).append
+    (fun s ↦ (hv₀ s).trans (Sym.ofFn_pair _ _).symm)
+    (fun s ↦ (hv₁ s).trans (Sym.ofFn_pair _ _).symm) hq hqv hp
 
 end TauCeti.StripSobolev

@@ -44,6 +44,8 @@ from `α` to `β`.
   strip which is bounded by multiples of `exp (cornerExponent α β (Re z))` near the ends is bounded
   by such a multiple.
 * `TauCeti.StripSobolev.norm_deriv_le_mul_exp_cornerExponent`: Cauchy's estimate for these bounds.
+* `TauCeti.StripSobolev.norm_sub_le_of_norm_deriv_le_mul_exp_cornerExponent`: a holomorphic function
+  on a strip whose derivative satisfies such a bound with `α ≥ 0 ≥ β` is Lipschitz.
 * `TauCeti.StripSobolev.exists_norm_le_of_norm_deriv_le_mul_exp_cornerExponent`: a holomorphic
   function on a strip whose derivative decays exponentially at both ends is bounded.
 -/
@@ -246,20 +248,20 @@ theorem norm_deriv_le_mul_exp_cornerExponent [NormedSpace ℂ E] {f : ℂ → E}
   have h₃ : (|α| + |β|) * |ζ.re - z.re| ≤ (|α| + |β|) * r := by gcongr
   linarith
 
-/-- A curve on a half-line with exponentially decaying velocity stays at bounded distance from its
-starting point. -/
-private theorem norm_sub_le_of_norm_deriv_le_exp {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {g g' : ℝ → F} {C γ : ℝ} (hγ : 0 < γ)
-    (hg : ∀ s, 0 ≤ s → HasDerivAt g (g' s) s) (hb : ∀ s, 0 ≤ s → ‖g' s‖ ≤ C * rexp (-(γ * s)))
-    {s : ℝ} (hs : 0 ≤ s) : ‖g s - g 0‖ ≤ C / γ := by
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hb 0 le_rfl)
-  refine (norm_sub_le_gronwallBound_of_norm_deriv_right_le (α := -γ)
-    (fun x hx ↦ (hg x hx.1).continuousAt.continuousWithinAt)
-    (fun x hx ↦ (hg x hx.1).hasDerivWithinAt) (fun x hx ↦ by simpa using hb x hx.1) s
-    (right_mem_Icc.2 hs)).trans ?_
-  simp only [gronwallBound_of_K_ne_0 (neg_ne_zero.2 hγ.ne'), zero_mul, zero_add, div_neg]
-  rw [neg_mul, ← mul_neg]
-  exact mul_le_of_le_one_right (div_nonneg hC hγ.le) (by linarith [exp_pos (-γ * (s - 0))])
+/-- A holomorphic function on a horizontal strip whose derivative is at most `C` times
+`exp (cornerExponent α β (Re z))`, with `α ≥ 0 ≥ β`, is Lipschitz with constant `C`. -/
+theorem norm_sub_le_of_norm_deriv_le_mul_exp_cornerExponent [NormedSpace ℂ E]
+    {f : ℂ → E} {a b C : ℝ} (hα : 0 ≤ α) (hβ : β ≤ 0)
+    (hf : DifferentiableOn ℂ f (Complex.im ⁻¹' Ioo a b))
+    (hC : ∀ z ∈ Complex.im ⁻¹' Ioo a b, ‖deriv f z‖ ≤ C * rexp (cornerExponent α β z.re))
+    {z z' : ℂ} (hz : z ∈ Complex.im ⁻¹' Ioo a b) (hz' : z' ∈ Complex.im ⁻¹' Ioo a b) :
+    ‖f z - f z'‖ ≤ C * ‖z - z'‖ := by
+  have hC₀ : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC z hz)) (exp_pos _)
+  exact ((convex_Ioo a b).is_linear_preimage
+    Complex.imCLM.toLinearMap.isLinear).norm_image_sub_le_of_norm_deriv_le
+    (fun z hz ↦ hf.differentiableAt ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz))
+    (fun z hz ↦ (hC z hz).trans (mul_le_of_le_one_right hC₀ (exp_le_one_iff.2
+      (cornerExponent_nonpos hα hβ _)))) hz' hz
 
 /-- A holomorphic function on a horizontal strip is bounded when its derivative is at most a
 multiple of `exp (cornerExponent α β (Re z))` with `α > 0 > β`, so that it decays exponentially at
@@ -279,11 +281,8 @@ theorem exists_norm_le_of_norm_deriv_le_mul_exp_cornerExponent [NormedSpace ℂ 
   -- the vertical segment `Re z = 0`
   have hvert (y : ℝ) (hy : y ∈ Ioo a b) :
       ‖f (y * Complex.I) - f (y₀ * Complex.I)‖ ≤ C * (b - a) := by
-    refine ((convex_Ioo a b).is_linear_preimage Complex.imCLM.toLinearMap.isLinear
-      |>.norm_image_sub_le_of_norm_deriv_le (𝕜 := ℂ) (fun z hz ↦ (hd z hz).differentiableAt)
-      (fun z hz ↦ (hC z hz).trans (mul_le_of_le_one_right hC₀
-        (exp_le_one_iff.2 (cornerExponent_nonpos hα.le hβ.le _)))) (by simpa using hy₀)
-      (by simpa using hy)).trans ?_
+    refine (norm_sub_le_of_norm_deriv_le_mul_exp_cornerExponent hα.le hβ.le hf hC
+      (by simpa using hy) (by simpa using hy₀)).trans ?_
     rw [← sub_mul, norm_mul, Complex.norm_I, mul_one, ← Complex.ofReal_sub, Complex.norm_real]
     gcongr
     exact abs_le.2 ⟨by linarith [hy.1, hy₀.2], by linarith [hy.2, hy₀.1]⟩
@@ -293,13 +292,15 @@ theorem exists_norm_le_of_norm_deriv_le_mul_exp_cornerExponent [NormedSpace ℂ 
       (s : ℝ) (hs : 0 ≤ s) : ‖f ((σ * s : ℝ) + y * Complex.I) - f (y * Complex.I)‖ ≤ C / γ := by
     have hmem (s : ℝ) : ((σ * s : ℝ) + y * Complex.I : ℂ) ∈ Complex.im ⁻¹' Ioo a b := by
       simpa using hy
-    have h := norm_sub_le_of_norm_deriv_le_exp (g := fun s : ℝ ↦ f ((σ * s : ℝ) + y * Complex.I))
-      (g' := fun s ↦ (σ : ℂ) • deriv f ((σ * s : ℝ) + y * Complex.I)) (C := C) hγ (fun s _ ↦ ?_)
+    have hder (s : ℝ) : HasDerivAt (fun s : ℝ ↦ f ((σ * s : ℝ) + y * Complex.I))
+        ((σ : ℂ) • deriv f ((σ * s : ℝ) + y * Complex.I)) s := by
+      refine (hd _ (hmem s)).scomp s (HasDerivAt.add_const _ ?_)
+      simpa using ((hasDerivAt_id s).const_mul σ).ofReal_comp
+    have h := norm_sub_le_div_of_norm_deriv_right_le_exp_neg (C := C) hγ
+      (fun s _ ↦ (hder s).continuousAt.continuousWithinAt) (fun s _ ↦ (hder s).hasDerivWithinAt)
       (fun s hs ↦ ?_) hs
     · simpa using h
-    · refine (hd _ (hmem s)).scomp s (HasDerivAt.add_const _ ?_)
-      simpa using ((hasDerivAt_id s).const_mul σ).ofReal_comp
-    · rw [norm_smul, Complex.norm_real, norm_eq_abs, hσ, one_mul]
+    · rw [norm_smul, Complex.norm_real, norm_eq_abs, hσ, one_mul, sub_zero]
       refine (hC _ (hmem s)).trans_eq ?_
       rw [← he s hs]
       simp

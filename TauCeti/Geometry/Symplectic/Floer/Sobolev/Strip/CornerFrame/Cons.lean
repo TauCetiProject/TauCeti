@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Holomorphic
-import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.FiniteDimension.RangeAddSpan
 
 /-!
 # Adjoining a member to a holomorphic corner frame
@@ -44,35 +44,6 @@ namespace IsHolomorphicCornerFrame
 
 variable {m : ℕ} {a : Fin m → ℂ → E} {α β : Fin m → ℝ} {ε : ℝ}
 
-/-- If the functional `ℓ` vanishes on the range of the injective map `L`, both terms of a sum
-`y • n + L v` are controlled by the sum, uniformly for bounded `n` with `|ℓ n|` bounded away from
-zero. -/
-private theorem exists_norm_le_of_add_apply [FiniteDimensional ℂ E] [FiniteDimensional ℂ F]
-    {L : E →ₗ[ℂ] F} (hL : Injective L) {ℓ : F →ₗ[ℂ] ℂ} (hℓ : ∀ v, ℓ (L v) = 0) (B : ℝ) {d : ℝ}
-    (hd : 0 < d) : ∃ D > 0, ∀ n, ‖n‖ ≤ B → d ≤ ‖ℓ n‖ → ∀ (y : ℂ) (v : E),
-      ‖y‖ ≤ D * ‖y • n + L v‖ ∧ ‖v‖ ≤ D * ‖y • n + L v‖ := by
-  obtain ⟨K, -, hK⟩ := L.exists_antilipschitzWith (LinearMap.ker_eq_bot.2 hL)
-  set M := ‖LinearMap.toContinuousLinearMap ℓ‖ / d
-  have hM : 0 ≤ M := by positivity
-  have hN : 0 ≤ K * (1 + M * |B|) := by positivity
-  refine ⟨M + K * (1 + M * |B|) + 1, by positivity, fun n hn hdn y v ↦ ?_⟩
-  set S := y • n + L v
-  have h₁ : ‖y‖ ≤ M * ‖S‖ := by
-    have h := (LinearMap.toContinuousLinearMap ℓ).le_opNorm S
-    rw [LinearMap.coe_toContinuousLinearMap', map_add, map_smul, hℓ, add_zero, norm_smul] at h
-    rw [div_mul_eq_mul_div, le_div_iff₀ hd]
-    exact (mul_le_mul_of_nonneg_left hdn (norm_nonneg _)).trans h
-  have h₂ : ‖v‖ ≤ K * ‖L v‖ := by simpa [dist_zero_right] using hK.le_mul_dist v 0
-  have h₃ : ‖L v‖ ≤ ‖S‖ + M * ‖S‖ * |B| := by
-    rw [eq_sub_of_add_eq' (rfl : y • n + L v = S)]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_smul]
-    gcongr
-    exact hn.trans (le_abs_self B)
-  have h₄ : ‖v‖ ≤ K * (1 + M * |B|) * ‖S‖ :=
-    (h₂.trans (mul_le_mul_of_nonneg_left h₃ K.coe_nonneg)).trans_eq (by ring)
-  exact ⟨h₁.trans (by gcongr; linarith), h₄.trans (by gcongr; linarith)⟩
-
 /-- **Adjoining a member to a holomorphic corner frame.** Let `L : E → F` be linear and injective,
 with values in the kernel of the linear functional `ℓ`, where `dim F = dim E + 1`. If `n` is
 holomorphic and bounded on the strip, with `|ℓ (n z)|` bounded away from zero, the function
@@ -91,7 +62,10 @@ theorem cons (h : IsHolomorphicCornerFrame a α β ε) (hF : Module.rank ℂ F =
   obtain ⟨c, hc₀, C, hb⟩ := h.exists_bounds
   obtain ⟨B, hB⟩ := hB
   obtain ⟨d, hd, hdn⟩ := hc
-  obtain ⟨D, hD, hDn⟩ := exists_norm_le_of_add_apply hL hℓ B hd
+  obtain ⟨D, hD, hDn⟩ := LinearMap.exists_norm_le_mul_norm_smul_add_apply hL
+    (ℓ := LinearMap.toContinuousLinearMap ℓ)
+    (by simpa only [LinearMap.coe_toContinuousLinearMap'] using hℓ) B hd
+  simp only [LinearMap.coe_toContinuousLinearMap'] at hDn
   set L' : E →L[ℂ] F := LinearMap.toContinuousLinearMap L
   have hexp (z : ℂ) : ‖Complex.exp (κ * z)‖ = rexp (cornerExponent κ κ z.re) := by
     rw [Complex.norm_exp, cornerExponent_def, ← mul_add, min_add_max, add_zero]
