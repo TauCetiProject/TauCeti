@@ -211,6 +211,8 @@ original map at `f x`. -/
 @[simp] theorem pullbackMap_add (g h : A ⟶ D) :
     pullbackMap f (g + h) = pullbackMap f g + pullbackMap f h := (rfl)
 
+@[simp] theorem pullbackMap_neg (g : A ⟶ D) : pullbackMap f (-g) = -pullbackMap f g := (rfl)
+
 @[simp] theorem pullbackMap_sub (g h : A ⟶ D) :
     pullbackMap f (g - h) = pullbackMap f g - pullbackMap f h := (rfl)
 

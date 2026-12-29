@@ -353,12 +353,13 @@ theorem nonempty_prodClutchingFunctor_obj_iso_of_finiteRankAtlasHomotopic
     (h : φ₀.FiniteRankAtlasHomotopic φ₁) :
     Nonempty ((prodClutchingFunctor 𝕜 sq hm).obj ⟨E, F, φ₀⟩ ≅
       (prodClutchingFunctor 𝕜 sq hm).obj ⟨E, F, φ₁⟩) := by
-  -- `prodTransform` sends `(E, F, φ)` to a datum over `X × S` with the same isomorphism.
+  -- By definition, the bundle clutched from `P` is the image under the inverse of
+  -- `clutchingEquivalence` of a datum over `X × A` and `X × B` with the same isomorphism as `P`.
   have e (φ : E.pullback (ContinuousMap.fst : C(X × S, X)) ≅ F.pullback ContinuousMap.fst) :
       ((CategoricalPullback.map (prodTransform 𝕜 X m g)).obj ⟨E, F, φ⟩).iso = φ :=
     Iso.ext (map_prodTransform_obj_iso_hom m g ⟨E, F, φ⟩)
   exact nonempty_clutchingEquivalence_inverse_obj_iso_of_finiteRankAtlasHomotopic sq
-    (.prodMap .id hm) (((e φ₀).symm ▸ (e φ₁).symm ▸ h :))
+    (.prodMap .id hm) ((congrArg₂ Iso.FiniteRankAtlasHomotopic (e φ₀) (e φ₁)).mpr h)
 
 /-- **The homotopy class of the clutching isomorphism.** If the gluing maps `m` and `g` are
 nullhomotopic, for instance if `A` and `B` are contractible, and two data give isomorphic bundles

@@ -103,6 +103,8 @@ private theorem map_comp_eq_of_comp_π {y : F ⊡ G} (hb₁ : b₁.IsBilimit) (f
     (f₂ : y.snd ⟶ b₂.pt) (h : ∀ k, F.map (f₁ ≫ b₁.π k) ≫ (x k).iso.hom =
       y.iso.hom ≫ G.map (f₂ ≫ b₂.π k)) :
     F.map f₁ ≫ w.hom = y.iso.hom ≫ G.map f₂ := by
+  -- The summands of `F.mapBicone b₁` are the objects `F.obj (x k).fst` only by unfolding a composite
+  -- of functions, so the type of the goal is given.
   refine (Iso.eq_comp_inv w).1 <| (isBilimitOfPreserves F hb₁).isLimit.hom_ext fun ⟨k⟩ ↦
     (?_ : F.map f₁ ≫ F.map (b₁.π k) = _ ≫ F.map (b₁.π k))
   rw [← cancel_mono (x k).iso.hom, ← F.map_comp, h, Category.assoc, hπ, Category.assoc,
@@ -116,10 +118,12 @@ private theorem map_comp_eq_of_ι_comp {y : F ⊡ G} (hb₁ : b₁.IsBilimit) (f
     (f₂ : b₂.pt ⟶ y.snd) (h : ∀ k, F.map (b₁.ι k ≫ f₁) ≫ y.iso.hom =
       (x k).iso.hom ≫ G.map (b₂.ι k ≫ f₂)) :
     F.map f₁ ≫ y.iso.hom = w.hom ≫ G.map f₂ := by
+  -- As above, the type of the goal is given because of the summands of `F.mapBicone b₁`.
   refine (isBilimitOfPreserves F hb₁).isColimit.hom_ext fun ⟨k⟩ ↦
     (?_ : F.map (b₁.ι k) ≫ _ = F.map (b₁.ι k) ≫ _)
   rw [← F.map_comp_assoc, h, reassoc_of% hι k, G.map_comp]
 
+omit [G.PreservesZeroMorphisms] in
 include hπ in
 /-- For biproducts, the first of them preserved by `F`, compatibility of the isomorphism `w` with
 the projections implies its compatibility with the inclusions, the last hypothesis of
@@ -129,7 +133,18 @@ theorem map_ι_comp_eq_of_map_π_comp_eq (hb₁ : b₁.IsBilimit) (j : J) :
   refine map_comp_eq_of_comp_π w hπ hb₁ _ _ fun k ↦ ?_
   obtain rfl | h := eq_or_ne j k
   · simp
-  · simp [bicone_ι_π_ne _ h]
+  -- `G` sends the zero morphism between the summands `j` and `k` to zero, since the zero morphism
+  -- from `b₂.pt` to the summand `k` factors through both of their projections.
+  have h₀ : (x j).iso.hom ≫ G.map (0 : (x j).snd ⟶ (x k).snd) = 0 := by
+    have hG : G.map (b₂.π j) ≫ G.map (0 : (x j).snd ⟶ (x k).snd) =
+        G.map (b₂.π k) ≫ G.map (0 : (x k).snd ⟶ (x k).snd) := by
+      rw [← G.map_comp, ← G.map_comp, comp_zero, comp_zero]
+    have hF (i : J) : F.map (b₁.ι j) ≫ w.hom ≫ G.map (b₂.π i) =
+        F.map (b₁.ι j ≫ b₁.π i) ≫ (x i).iso.hom := by
+      rw [← hπ, F.map_comp_assoc]
+    have := congrArg (F.map (b₁.ι j) ≫ w.hom ≫ ·) hG
+    simpa [reassoc_of% hF, bicone_ι_π_ne b₁ h] using this
+  rw [bicone_ι_π_ne b₁ h, bicone_ι_π_ne b₂ h, h₀, F.map_zero, zero_comp]
 
 private noncomputable def biconeMkIsLimit (hb₁ : b₁.IsBilimit) (hb₂ : b₂.IsBilimit) :
     IsLimit (biconeMk b₁ b₂ w hπ hι).toCone :=
