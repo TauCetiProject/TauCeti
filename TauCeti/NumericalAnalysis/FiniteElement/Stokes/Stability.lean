@@ -21,8 +21,9 @@ L² norm against velocities measured by the L² norm of the full gradient matrix
 * `TauCeti.exists_stokes_test_of_fortin` gives the discrete test with all its pressure
   moments prescribed. A continuous divergence lifting with constant `α` and a Fortin
   bound `C` give the discrete constant `α / C`.
-* `TauCeti.IsUniformStokesStable.of_fortin` transfers this bound to a family of spaces.
-* `TauCeti.IsUniformStokesStable.finrank_pressure_le` gives a necessary dimension bound
+* `TopologicalSpace.Opens.IsUniformStokesStable.of_fortin` establishes uniform stability
+  for a family of spaces with a common Fortin bound.
+* `TopologicalSpace.Opens.IsUniformStokesStable.finrank_pressure_le` gives a dimension bound
   that detects pairs with too few velocity degrees of freedom.
 
 ## References
@@ -33,10 +34,8 @@ L² norm against velocities measured by the L² norm of the full gradient matrix
 
 public section
 
-open MeasureTheory TopologicalSpace Module
+open MeasureTheory TopologicalSpace Module TauCeti
 open scoped RealInnerProductSpace
-
-namespace TauCeti
 
 variable {ι I : Type*} [Fintype ι] {Ω : Opens (EuclideanSpace ℝ ι)}
 
@@ -51,6 +50,8 @@ local notation "pair(" v ", " q ")" =>
   (∫ x in (Ω : Set E), (∑ i : ι, W1p.gradient ((v) i : H) x i) * W1p.value (q) x)
 
 variable [IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ ι)))]
+
+namespace TopologicalSpace.Opens
 
 variable (Ω) in
 /-- A family of Stokes pairs is uniformly stable if one positive inf-sup constant works
@@ -69,12 +70,14 @@ theorem isUniformStokesStable_iff {S : I → Submodule ℝ V} {Q : I → Submodu
           β * ‖W1p.value q‖ ^ 2 ≤ pair(v, q) := by
   simp only [IsUniformStokesStable, Measure.mem_meanZeroL2_iff]
 
+end TopologicalSpace.Opens
+
 /-- **Fortin's criterion for the Stokes divergence.** If a continuous velocity can be
 replaced by a discrete one preserving the divergence moments with gradient bound `C`,
 each mean-zero L² datum `f` has a discrete test whose divergence agrees with `(α / C) f`
 against the entire pressure space. Here `α` is the continuous lifting constant.
 The replacements need not depend linearly on the velocity. -/
-theorem exists_stokes_test_of_fortin {S : Submodule ℝ V} {Q : Submodule ℝ H}
+theorem TauCeti.exists_stokes_test_of_fortin {S : Submodule ℝ V} {Q : Submodule ℝ H}
     {α C : ℝ} (hα : 0 < α) (hC : 0 < C)
     (hlift : ∀ f : Y, (∫ x in (Ω : Set E), f x) = 0 →
       ∃ u : ι → V, (fun x ↦ ∑ i, W1p.gradient (u i : H) x i) =ᵐ[μ] f ∧ α * gradNorm(u) ≤ ‖f‖)
@@ -94,10 +97,11 @@ theorem exists_stokes_test_of_fortin {S : Submodule ℝ V} {Q : Submodule ℝ H}
       L2.inner_eq_integral_mul hu.symm]
     exact integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)
 
-namespace IsUniformStokesStable
+namespace TopologicalSpace.Opens.IsUniformStokesStable
 
 /-- A common Fortin bound transfers a continuous right inverse of the divergence to
-uniform discrete Stokes stability with inf-sup constant `α / C`. -/
+uniform discrete Stokes stability. For the explicit bound `α / C`, see
+`TauCeti.exists_stokes_test_of_fortin`. -/
 theorem of_fortin {S : I → Submodule ℝ V} {Q : I → Submodule ℝ H}
     {α C : ℝ} (hα : 0 < α) (hC : 0 < C)
     (hlift : ∀ f : Y, (∫ x in (Ω : Set E), f x) = 0 →
@@ -170,6 +174,4 @@ theorem finrank_pressure_le {S : I → Submodule ℝ V} {Q : I → Submodule ℝ
     simpa using hc
   exact count (S n) A hinj
 
-end IsUniformStokesStable
-
-end TauCeti
+end TopologicalSpace.Opens.IsUniformStokesStable

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
-import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.ScottZhang.Basic
 
 /-!
@@ -31,8 +30,8 @@ frontier is empty.
 * `TauCeti.SimplicialMesh.mem_lagrangeSubmoduleW1p_and_mem_w1p0Submodule_iff`: the zero-boundary
   Lagrange finite element functions in `W^{1,p}` are those whose value is almost everywhere a
   Lagrange function vanishing on the frontier.
-* `TauCeti.SimplicialMesh.finrank_lagrangeSubmoduleW1p0`: the dimension of the zero-boundary
-  space is the number of nodes off the frontier.
+* `TauCeti.SimplicialMesh.finrank_lagrangeSubmoduleW1p0`: at positive degree and finite exponent,
+  the dimension of the zero-boundary space is the number of nodes off the frontier.
 
 ## References
 
@@ -102,71 +101,30 @@ space is the number of global nodes off the frontier of the mesh region. -/
 theorem finrank_lagrangeSubmoduleW1p0 (hk : 0 < k) (hp : p ≠ ∞) :
     Module.finrank ℝ (M.lagrangeSubmoduleW1p0 k M.domainOpens p) =
       Nat.card ↥(M.globalNodes k \ frontier M.domain) := by
-  classical
-  let N := M.globalNodes k \ frontier M.domain
-  let e := M.lagrangeEquivW1p k p
-  let j := (W1p0 volume M.domainOpens p).subtype.restrict
-    (fun u (hu : u ∈ M.lagrangeSubmoduleW1p0 k M.domainOpens p) ↦
-      M.mem_lagrangeSubmoduleW1p0_iff.mp hu)
-  let F := e.symm.toLinearMap.comp j
-  let r : N → M.globalNodes k := fun a ↦ ⟨a.val, a.property.1⟩
-  let T := (LinearMap.funLeft ℝ ℝ r).comp ((M.lagrangeNodesEquiv k hk).toLinearMap.comp F)
-  have heval (u) (a : N) : T u a = (F u).val a.val := by simp [T, r]
-  have hinj : Function.Injective T := by
-    rw [injective_iff_map_eq_zero]
-    intro u hu
-    have hzero : EqOn (F u).val 0 (frontier M.domain) := by
-      apply M.eqOn_zero_frontier_of_mem_w1p0Submodule (p := p)
-      have he : e (F u) = j u := e.apply_symm_apply _
-      rw [he]
-      exact u.val.property
-    have hf : F u = 0 := by
-      apply (M.lagrangeNodesEquiv k hk).map_eq_zero_iff.mp
-      ext a
-      rw [lagrangeNodesEquiv_apply]
-      by_cases ha : a.val ∈ frontier M.domain
-      · exact hzero ha
-      · rw [← heval u ⟨a.val, a.property, ha⟩, hu]
-        rfl
-    have hj : j u = 0 := e.symm.map_eq_zero_iff.mp hf
-    exact Subtype.ext (Subtype.ext (Subtype.ext_iff.mp hj :))
-  have hsurj : Function.Surjective T := by
-    intro g
-    let c : M.globalNodes k → ℝ := fun a ↦
-      if h : a.val ∈ frontier M.domain then 0 else g ⟨a.val, a.property, h⟩
-    let v := (M.lagrangeNodesEquiv k hk).symm c
-    have hv : EqOn v.val 0 (frontier M.domain) := by
-      refine (M.eqOn_frontier_iff_eqOn_globalNodes hk v.property (zero_mem _)).mpr ?_
-      intro x hx
+  let L := M.lagrangeSubmoduleW1p k M.domainOpens p
+  let Z := W1p0 volume M.domainOpens p
+  let e := (M.lagrangeEquivW1p k p).symm.trans (M.lagrangeNodesEquiv k hk)
+  let N := {a : M.globalNodes k | a.val ∈ (frontier M.domain)ᶜ}
+  have hmap : (Z.submoduleOf L).map e.toLinearMap = Pi.spanSubset ℝ N := by
+    ext c
+    rw [Submodule.mem_map_equiv, Submodule.mem_submoduleOf, ClosedSubmodule.mem_toSubmodule_iff,
+      LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+      M.coe_lagrangeEquivW1p_mem_w1p0Submodule_iff hp,
+      M.eqOn_frontier_iff_eqOn_globalNodes hk (Submodule.coe_mem _) (zero_mem _),
+      Pi.mem_spanSubset_iff]
+    simp only [N, mem_ofPred_eq, mem_compl_iff, not_not]
+    constructor
+    · intro h a ha
+      rw [← M.lagrangeNodesEquiv_symm_apply k hk c a]
+      exact h ⟨a.property, ha⟩
+    · intro h x hx
       rw [M.lagrangeNodesEquiv_symm_apply k hk c ⟨x, hx.1⟩]
-      simp [c, hx.2]
-    let u : M.lagrangeSubmoduleW1p0 k M.domainOpens p :=
-      ⟨⟨(e v).val, M.coe_lagrangeEquivW1p_mem_w1p0Submodule hp v hv⟩,
-        M.mem_lagrangeSubmoduleW1p0_iff.mpr (e v).property⟩
-    have hju : j u = e v := Subtype.ext rfl
-    refine ⟨u, funext fun a ↦ ?_⟩
-    simp [T, F, hju, v, c, r, a.property.2]
-  let : Fintype N := ((M.finite_globalNodes k).sdiff : N.Finite).fintype
-  exact (LinearEquiv.ofBijective T ⟨hinj, hsurj⟩).finrank_eq.trans
-    ((Module.finrank_pi ℝ).trans Nat.card_eq_fintype_card.symm)
-
-/-- On a mesh with at most one cell, all nodes of degrees one through the dimension
-lie on the boundary. An interior node needs a positive weight at every vertex. -/
-theorem globalNodes_subset_frontier_of_subsingleton [Subsingleton (Fin M.numCells)]
-    (hk : 0 < k) (hkd : k ≤ d) : M.globalNodes k ⊆ frontier M.domain := by
-  have : NeZero d := ⟨by omega⟩
-  intro x hx
-  obtain ⟨i, α, rfl⟩ := (M.mem_globalNodes k).mp hx
-  have hz : ∃ j, α.val j = 0 := by
-    by_contra! h
-    have hle := Finset.sum_le_sum (s := Finset.univ) fun j _ ↦ Nat.one_le_iff_ne_zero.mpr (h j)
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one,
-      LatticeIndex.sum_eq] at hle
-    omega
-  obtain ⟨j, hj⟩ := hz
-  have hb : M.IsBoundaryFacet i j :=
-    M.isBoundaryFacet_iff.mpr fun i' hne ↦ (hne (Subsingleton.elim i' i)).elim
-  exact hb.closedInterior_subset_frontier
-    (((M.cell i).node_mem_closedInterior_faceOpposite_iff hk α j).mpr hj)
+      exact h ⟨x, hx.1⟩ hx.2
+  have hZ : M.lagrangeSubmoduleW1p0 k M.domainOpens p = L.submoduleOf Z := by
+    ext u
+    rw [M.mem_lagrangeSubmoduleW1p0_iff, Submodule.mem_submoduleOf]
+  rw [hZ, (L.submoduleOfEquivInf Z).finrank_eq, inf_comm, ← (Z.submoduleOfEquivInf L).finrank_eq,
+    ← e.finrank_map_eq, hmap, Pi.dim_spanSubset, Set.ncard_subtype, inter_comm,
+    ofPred_mem_eq, Nat.card_coe_set_eq, sdiff_eq]
 
 end TauCeti.SimplicialMesh

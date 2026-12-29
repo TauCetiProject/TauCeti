@@ -11,7 +11,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Stokes.Stability
 /-!
 # A nodal obstruction to Stokes stability
 
-An unenriched Lagrange velocity has one free coefficient per interior node per component.
+At positive degree, an unenriched Lagrange velocity has one free coefficient per component
+at each interior node.
 For a stable pair, these coefficients must test all independent mean-zero pressure modes.
 On one triangle both linear and quadratic velocities have no free coefficients, whereas
 continuous affine pressures have two independent mean-zero modes. This explains the role of
@@ -36,7 +37,7 @@ variable {d k m : ℕ} {I : Type*} {T : I → SimplicialMesh d}
 /-- In a stable Lagrange pair of positive degrees the number of pressure nodes cannot
 exceed one plus the number of interior velocity nodes times the dimension. -/
 theorem card_globalNodes_le_of_isUniformStokesStable (hk : 0 < k) (hm : 0 < m)
-    (h : IsUniformStokesStable Ω (fun j ↦ (T j).lagrangeSubmoduleW1p0 k Ω 2)
+    (h : Ω.IsUniformStokesStable (fun j ↦ (T j).lagrangeSubmoduleW1p0 k Ω 2)
       (fun j ↦ (T j).lagrangeSubmoduleW1p m Ω 2))
     (n : I) (hn : (T n).domainOpens = Ω) :
     Nat.card ((T n).globalNodes m) ≤
@@ -48,17 +49,19 @@ theorem card_globalNodes_le_of_isUniformStokesStable (hk : 0 < k) (hm : 0 < m)
     Fintype.card_fin] at hc
 
 /-- A family containing a single-simplex mesh fails the Stokes inf-sup condition for
-continuous affine pressures and unenriched velocities of degrees one through `d`.
+continuous pressures of any positive degree and unenriched velocities of degrees one through `d`.
 In dimension two this rules out both the equal-order linear and Taylor–Hood pairs. -/
 theorem not_isUniformStokesStable_of_numCells_eq_one (hk : 0 < k) (hkd : k ≤ d)
-    (n : I) (hn : (T n).domainOpens = Ω) (hc : (T n).numCells = 1) :
-    ¬ IsUniformStokesStable Ω (fun j ↦ (T j).lagrangeSubmoduleW1p0 k Ω 2)
-      (fun j ↦ (T j).lagrangeSubmoduleW1p 1 Ω 2) := by
+    (hm : 0 < m) (n : I) (hn : (T n).domainOpens = Ω) (hc : (T n).numCells = 1) :
+    ¬ Ω.IsUniformStokesStable (fun j ↦ (T j).lagrangeSubmoduleW1p0 k Ω 2)
+      (fun j ↦ (T j).lagrangeSubmoduleW1p m Ω 2) := by
   intro h
   have : Subsingleton (Fin (T n).numCells) := by rw [hc]; infer_instance
-  have hle := card_globalNodes_le_of_isUniformStokesStable hk one_pos h n hn
+  have hle := card_globalNodes_le_of_isUniformStokesStable hk hm h n hn
   have hb := (T n).globalNodes_subset_frontier_of_subsingleton hk hkd
   simp only [sdiff_eq_empty.mpr hb, Nat.card_of_isEmpty, mul_zero, add_zero] at hle
+  have hdim := Submodule.finrank_mono ((T n).lagrangeSpace_mono (show 1 ≤ m from hm))
+  rw [(T n).finrank_lagrangeSpace 1 one_pos, (T n).finrank_lagrangeSpace m hm] at hdim
   let i : Fin (T n).numCells := ⟨0, by omega⟩
   have hs := (T n).range_node_subset_globalNodes 1 i
   rw [Affine.Simplex.range_node_one] at hs
