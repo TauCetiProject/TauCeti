@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.Weight.Basic
 public import TauCeti.Data.Finsupp.Weight
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import Mathlib.Algebra.Exact.Basic
+import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
 # Integral weights and reduction modulo integers
@@ -70,10 +71,8 @@ noncomputable def weightResidue : globalWeight K →+ (Place K →₀ AddCircle 
 /-- Inclusion of the integral families loses no information. -/
 theorem integralWeight_injective : Function.Injective (integralWeight K) := by
   intro x y h
-  apply Subtype.ext
-  ext v
-  apply Int.cast_injective (α := ℚ)
-  rw [← integralWeight_apply K x v, ← integralWeight_apply K y v, h]
+  exact Subtype.ext (mapRange_injective (Int.castAddHom ℚ) (map_zero _)
+    Int.cast_injective (congrArg Subtype.val h))
 
 /-- The weights with zero residues are exactly the integral families of degree zero. -/
 theorem exact_integralWeight_weightResidue :
@@ -81,12 +80,10 @@ theorem exact_integralWeight_weightResidue :
   intro x
   have hx : weightResidue K x = 0 ↔
       x.val ∈ Set.range (mapRange (Int.castAddHom ℚ) (map_zero _)) := by
-    rw [range_mapRange, Finsupp.ext_iff]
-    simp only [Set.mem_ofPred_eq, Set.mem_range, zero_apply]
-    apply forall_congr'
-    intro v
-    rw [weightResidue_apply, AddCircle.coe_eq_zero_iff]
-    simp only [zsmul_eq_mul, mul_one, Int.coe_castAddHom]
+    have h : Function.Exact (Int.castAddHom ℚ)
+        (QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℚ))) := by
+      rw [AddMonoidHom.exact_iff, QuotientAddGroup.ker_mk', Int.range_castAddHom]
+    exact Finsupp.exact_mapRange (map_zero _) (map_zero _) h x.val
   rw [hx]
   constructor
   · rintro ⟨y, hy⟩

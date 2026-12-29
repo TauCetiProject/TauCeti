@@ -917,10 +917,9 @@ theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S)
 /-- Applying an additive map to each coefficient commutes with total degree. -/
 @[simp] theorem degree_mapRange {ι A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
     (f : A →+ B) (x : ι →₀ A) : (mapRange f f.map_zero x).degree = f x.degree := by
-  induction x using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [mapRange_add f.map_add, map_add, hx, hy, map_add, map_add]
-  | single i v => rw [mapRange_single, degree_single, degree_single]
+  -- Unfold degree to the sum of coefficients to use the mapRange summation formula.
+  change (mapRange f f.map_zero x).sum (fun _ b ↦ b) = f (x.sum fun _ a ↦ a)
+  rw [Finsupp.sum_mapRange_index (fun _ ↦ rfl), map_finsuppSum]
 
 /-- A positive finitely supported function has positive degree. -/
 theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
