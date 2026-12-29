@@ -22,7 +22,6 @@ and the lengths of the two parts add up to its length.
 
 * `Equiv.Perm.IsCycleOn.apply_eq_of_pair`: a permutation which is a single cycle on `{a, b}`, with
   `a ≠ b`, sends `a` to `b`.
-* `Equiv.Perm.sameCycle_iff_mem_pair_of_exchange`: two exchanged points form a whole cycle.
 * `Equiv.Perm.exists_mem_compl_pair_sameCycle`: if a permutation does not exchange `a` and `b`, then
   each of its cycles has another point, except the fixed points among `a` and `b`.
 * `Equiv.Perm.minimalPeriod_swap_mul_add_minimalPeriod_swap_mul`: if `a ≠ b` lie in one finite cycle
@@ -56,19 +55,6 @@ end Equiv.Perm.IsCycleOn
 namespace Equiv.Perm
 
 variable {α : Type*} {σ : Perm α} {a b x : α}
-
-/-- Two points exchanged by a permutation form a whole cycle. -/
-theorem sameCycle_iff_mem_pair_of_exchange (ha : σ a = b) (hb : σ b = a) :
-    σ.SameCycle x a ↔ x ∈ ({a, b} : Set α) := by
-  constructor
-  · intro h
-    obtain ⟨i, rfl⟩ := h.symm
-    simpa only [Set.mem_insert_iff, Set.mem_singleton_iff, ha] using
-      zpow_apply_eq_of_apply_apply_eq_self (f := σ) (x := a) (by rw [ha, hb]) i
-  · rintro (rfl | rfl)
-    · exact SameCycle.refl _ _
-    · rw [← ha]
-      exact (SameCycle.refl _ _).apply_left
 
 /-- If `σ` does not exchange `a` and `b`, then the cycle of a point `x` has a point other than `a`
 and `b`, unless `x` is one of these two points and is fixed by `σ`. -/
