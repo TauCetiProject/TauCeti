@@ -316,11 +316,8 @@ theorem coneDivisorSectionsCartierEquiv_symm_single
     (hm : ∀ rho : Phi.Ray, rho.toCone ≤ sigma → m rho.primitiveGenerator = -a rho)
     (hu : u ∈ Phi.coneDivisorWeights sigma a) (c : R) :
     (coneDivisorSectionsCartierEquiv hm).symm ⟨single u c, single_mem_supported (R := R) c hu⟩ =
-      single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1 hu⟩ c := by
-  rw [LinearEquiv.symm_apply_eq]
-  ext1
-  rw [coe_coneDivisorSectionsCartierEquiv, mapDomainRingHom_apply, mapDomain_single,
-    single_mul_single, mul_one, AddSubmonoid.coe_subtype, sub_add_cancel]
+      single ⟨u - m, (mem_coneDivisorWeights_iff_sub_mem_dualSemigroup hm).1 hu⟩ c :=
+  AddSubmonoid.supportedAddSingletonEquiv_symm_single _ _ hu c
 
 /-! ### Clearing denominators on a face -/
 

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.GlobalSections
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Divisor.LineBundle
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # Nonvanishing loci of sections of toric line bundles
@@ -22,14 +23,14 @@ Laurent polynomial `g ∈ S_R(D)` (`TauCeti.Toric.Fan.divisorSheafGlobalSections
 `χ^{-m} g ∈ R[P_σ]`. This file shows that the nonvanishing locus of `g` meets `U_σ` in the basic
 open set of that function.
 
-For the section `χ^u` of a character `u ∈ W_Φ(D)` the chart function is the monomial `χ^{u - m}`.
+For the section `χ^u` of a character `u ∈ W_Φ(D)`
+(`TauCeti.Toric.Fan.divisorSheafCharacterSection`) the chart function is the monomial `χ^{u - m}`.
 In particular `χ^m` generates `O(D)` on all of `U_σ` when `m ∈ W_Φ(D)`, so the character sections
 generate `O(D)` as soon as every cone has a local Cartier character in `W_Φ(D)`, as the vertices
 of a lattice polytope are for the divisor of the polytope on its normal fan.
 
 ## Main declarations
 
-* `TauCeti.Toric.Fan.divisorSheafCharacterSection`: the global section `χ^u` of `O(D)`.
 * `TauCeti.Toric.Fan.preimage_affineChartι_nonvanishingLocus`: on the chart of `σ`, the
   nonvanishing locus of the section `g` is the basic open set of `χ^{-m} g`.
 * `TauCeti.Toric.Fan.preimage_affineChartι_nonvanishingLocus_divisorSheafCharacterSection`: on the
@@ -58,25 +59,6 @@ universe u
 variable (R : Type u) [CommRing R] {N V : Type u} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} (Φ : Fan i) [Nonempty Φ.cones]
 
-/-- Restricting a global section of `O(D)` to the chart of `σ` and reading it through the chart
-isomorphism of `O(D)` gives the section of its Laurent polynomial, regarded in `S_σ(D)`. -/
-private theorem restrictDivisorSheafIso_hom_app_top_restrict (σ : Φ.cones) (a : Φ.Ray → ℤ)
-    (g : Φ.divisorSections R a) :
-    (Φ.restrictDivisorSheafIso R a σ).hom.app ⊤
-        (((Φ.divisorSheaf R a).restrictAppIso (Φ.affineChartι R σ) ⊤).inv
-          ((Φ.divisorSheaf R a).presheaf.map (homOfLE le_top).op
-            ((Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm g))) =
-      tilde.toOpen (Φ.coneDivisorSectionsModuleCat R σ a) ⊤ (divisorSectionsRestrict σ a g) := by
-  rw [restrictDivisorSheafIso_hom_app_apply]
-  have hnat := ((Φ.divisorSheafGlueData R a).π σ).naturality_apply
-    (homOfLE (le_top : Φ.affineChartι R σ ''ᵁ ⊤ ≤ ⊤))
-    ((Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm g)
-  have hπ := Φ.π_app_divisorSheafGlobalSectionsLinearEquiv_symm R a g σ
-  -- Both restrictions of the section of a Laurent polynomial are sections of the same polynomial.
-  refine (congrArg _ (hnat.trans (congrArg _ hπ))).trans ?_
-  exact (congrArg _ (ConcreteCategory.congr_hom (tilde.toOpen_res _ _ _ (homOfLE ?_)) _)).trans
-    (ConcreteCategory.congr_hom (tilde.toOpen_res _ _ _ _) _)
-
 /-- **The nonvanishing locus of a section of `O(D)` on a chart.** Let `m` be a local Cartier
 character on `σ`, so `m v_ρ = -a ρ` for the rays `ρ` of `σ`. On the affine chart `Spec R[P_σ]`
 of `σ`, the global section of `O(D)` given by `g ∈ S_R(D)` generates `O(D)` exactly on the basic
@@ -96,7 +78,9 @@ theorem preimage_affineChartι_nonvanishingLocus {a : Φ.Ray → ℤ}
   set φ := Φ.divisorSheafChartTrivialization R hm
   set A := CommRingCat.of (affineChartRing R Φ.lattice σ.val)
   set r := (coneDivisorSectionsCartierEquiv hm).symm (divisorSectionsRestrict σ a g)
-  -- On the chart, `s` is the frame `χ^m` multiplied by the chart function `r`.
+  -- On the chart, `s` is the frame `χ^m` multiplied by the chart function `r`. The source of `φ`
+  -- is `𝟙_ (Spec A).Modules`, which unfolds to the structure sheaf `SheafOfModules.unit _`, whose
+  -- sections are the regular functions; so `φ.hom.app ⊤` applies to a function on `Spec A`.
   have ht : (F.restrictAppIso ι ⊤).inv (F.presheaf.map (homOfLE le_top).op s) =
       φ.hom.app ⊤ ((Scheme.ΓSpecIso A).inv r) := by
     have : IsIso ((Φ.restrictDivisorSheafIso R a σ).hom.app ⊤) :=
@@ -110,13 +94,7 @@ theorem preimage_affineChartι_nonvanishingLocus {a : Φ.Ray → ℤ}
       (Eq.trans ?_ hc.symm)
     have h1 := TauCeti.AlgebraicGeometry.tilde_map_val_app_toOpen (M := ModuleCat.of A A)
       (coneDivisorSectionsCartierEquiv (R := R) hm).toModuleIso.hom ⊤ r
-    -- The global section of `A~` given by `r` is the global function `r` on `Spec A`: `A` acts
-    -- on the sections of `A~` through `Scheme.ΓSpecIso` (`Scheme.Modules.smul_Spec_def`).
-    have h2 : tilde.toOpen (ModuleCat.of A A) ⊤ r = (Scheme.ΓSpecIso A).inv r := by
-      have h := (tilde.toOpen (ModuleCat.of A A) ⊤).hom.map_smul r 1
-      rw [smul_eq_mul, mul_one, TauCeti.AlgebraicGeometry.tilde_toOpen_one] at h
-      exact h.trans (mul_one ((Scheme.ΓSpecIso A).inv r))
-    rw [h2] at h1
+    rw [TauCeti.AlgebraicGeometry.tilde_toOpen_self, Functor.map_apply_eq_self] at h1
     simp only [r, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply] at h1
     -- `tildeSelf` is the identity of the structure sheaf of `Spec A`.
@@ -128,22 +106,10 @@ theorem preimage_affineChartι_nonvanishingLocus {a : Φ.Ray → ℤ}
         rw [Scheme.Hom.nonvanishingLocus_restrictAppIso_inv, Scheme.Modules.nonvanishingLocus_map]
     _ = _ := by
         rw [ht]
+        -- `nonvanishingLocus_unit` is stated for `SheafOfModules.unit _`, to which the source
+        -- `𝟙_ (Spec A).Modules` of `φ` unfolds, so the two lemmas are chained as terms.
         exact (Scheme.Modules.nonvanishingLocus_hom_app φ _).trans
           ((Scheme.Modules.nonvanishingLocus_unit _).trans (basicOpen_eq_of_affine (R := A) r))
-
-/-- The global section `χ^u` of `O(D)` given by a character `u ∈ W_Φ(D)`. -/
-def divisorSheafCharacterSection {a : Φ.Ray → ℤ} {u : N →+ ℤ} (hu : u ∈ Φ.divisorWeights a) :
-    Γ(Φ.divisorSheaf R a, ⊤) :=
-  (Φ.divisorSheafGlobalSectionsLinearEquiv R a).symm
-    ⟨single u 1, single_mem_supported (R := R) 1 hu⟩
-
-/-- The Laurent polynomial of the character section `χ^u` is the monomial `χ^u`. -/
-@[simp]
-theorem divisorSheafGlobalSectionsLinearEquiv_divisorSheafCharacterSection {a : Φ.Ray → ℤ}
-    {u : N →+ ℤ} (hu : u ∈ Φ.divisorWeights a) :
-    Φ.divisorSheafGlobalSectionsLinearEquiv R a (Φ.divisorSheafCharacterSection R hu) =
-      ⟨single u 1, single_mem_supported (R := R) 1 hu⟩ :=
-  LinearEquiv.apply_symm_apply _ _
 
 variable {Φ}
 variable {a : Φ.Ray → ℤ}
@@ -165,7 +131,9 @@ theorem preimage_affineChartι_nonvanishingLocus_divisorSheafCharacterSection {u
   have hres : divisorSectionsRestrict σ a ⟨single u (1 : R), single_mem_supported (R := R) 1 hu⟩ =
       ⟨single u 1, single_mem_supported (R := R) 1 hu'⟩ :=
     Subtype.ext (coe_divisorSectionsRestrict σ _)
-  rw [divisorSheafCharacterSection, preimage_affineChartι_nonvanishingLocus R Φ _ hm, hres,
+  rw [(LinearEquiv.eq_symm_apply _).2
+      (Φ.divisorSheafGlobalSectionsLinearEquiv_divisorSheafCharacterSection R hu),
+    preimage_affineChartι_nonvanishingLocus R Φ _ hm, hres,
     coneDivisorSectionsCartierEquiv_symm_single hm hu' 1]
 
 /-- **A local Cartier character in `W_Φ(D)` generates `O(D)` on its chart.** If `m ∈ W_Φ(D)`
