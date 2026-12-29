@@ -67,7 +67,9 @@ Conversely, suppose that all one-periodic orbits of `H` in the compact set `K` a
 that the suspended Hamiltonian vector field is globally Lipschitz, so that its evolution is defined.
 Then every smooth finite-energy solution of period one in `t` with values in `K` is a connecting
 trajectory between two one-periodic orbits
-(`TauCeti.SymplecticForm.exists_isConnectingTrajectory_of_lintegral_ne_top`).
+(`TauCeti.SymplecticForm.exists_isConnectingTrajectory_of_lintegral_ne_top`). In particular the ends
+of every connecting trajectory in `K` are orbits
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.hasDerivAt_ends`).
 
 ## References
 
@@ -471,5 +473,27 @@ theorem exists_isConnectingTrajectory_of_lintegral_ne_top {V : Type*} [NormedAdd
     (ne_top_of_le_ne_top hgE (lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)))
     (fun z _ ↦ hC z) hL hnd
   exact ⟨y₀, y₁, hy₀, hy₁, hg, hgper, hgK, hgfl, hgE, hlim₀, hlim₁⟩
+
+/-- **The ends of a connecting trajectory are orbits.** Under the hypotheses of
+`TauCeti.SymplecticForm.exists_isConnectingTrajectory_of_lintegral_ne_top`, the ends of a connecting
+trajectory in `K` are one-periodic orbits of `H`. -/
+theorem IsConnectingTrajectory.hasDerivAt_ends {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V} {H : ℝ → V → ℝ}
+    {J : ℝ → V → AlmostComplexStructure V} {K : Set V} {L : ℝ≥0} {x₀ x₁ : ℝ → V} {u : ℝ × ℝ → V}
+    (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0)) :
+    (∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t) ∧
+      ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t := by
+  obtain ⟨y₀, y₁, hy₀, hy₁, hy⟩ := exists_isConnectingTrajectory_of_lintegral_ne_top hH hHper hJ
+    hJper hK hJt hL hnd h.contDiff h.periodic h.mem h.isComplexLinearMap
+    h.lintegral_floerEnergyDensity_ne_top
+  obtain ⟨rfl, rfl⟩ := h.ends_unique hy
+  exact ⟨hy₀, hy₁⟩
 
 end TauCeti.SymplecticForm

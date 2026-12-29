@@ -29,6 +29,10 @@ by a cutoff function of `y`.
   with the given ones for `y` near `B` and satisfy the uniform bounds. Over a disc in the domain the
   bounds hold by compactness. On the end, the form `dt` has components bounded by `1` in the
   orthonormal frame, so the data there run through a compact family as well.
+* `TauCeti.SymplecticForm.exists_almostComplexStructure_eventually_nhdsSet_eq_and_bounds` does the
+  same for almost complex structures `J(z, y)`, which a cutoff function `χ` would not keep almost
+  complex. They are composed with `y ↦ χ(y) y` instead, and only the Hamiltonian is multiplied by
+  `χ`.
 * By `TauCeti.SymplecticForm.floerConformalW1pOperator_congr_data_of_eventuallyEq`, data which
   agree near the values of a map have the same linearized operator along it, so the linearized
   operator of the truncated data is the original one.
@@ -240,5 +244,135 @@ theorem exists_planeData_eventually_nhdsSet_eq_and_bounds (ω : SymplecticForm V
     (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy z ↦ by simp [J', Kv, hy],
     (C₁ ⊔ C₂) ⊔ (C₃ ⊔ C₄), fun z ↦ (hall z).1.1, fun z ↦ (hall z).1.2.1, fun z ↦ (hall z).1.2.2,
     fun z ↦ (hall z).2.2.1, fun z ↦ (hall z).2.2.2⟩
+
+/-! ### Truncations through almost complex structures -/
+
+omit [FiniteDimensional ℝ V] in
+/-- The bounds of the derivative of a map `g` and of the Lipschitz constant of that derivative
+pass to a `C²` map `f` that agrees with `g` near a closed set `D` and is constant off `D`. -/
+private theorem norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f g : V → F} (hf : ContDiff ℝ 2 f) {D : Set V}
+    (hD : IsClosed D) (hfg : f =ᶠ[𝓝ˢ D] g) {c : F} (hc : ∀ y ∉ D, f y = c) {C : ℝ≥0}
+    (hg : ∀ y, ‖fderiv ℝ g y‖ ≤ C) (hgL : LipschitzWith C (fderiv ℝ g)) :
+    (∀ y, ‖fderiv ℝ f y‖ ≤ C) ∧ LipschitzWith C (fderiv ℝ f) := by
+  have hin {y : V} (hy : y ∈ D) : fderiv ℝ f =ᶠ[𝓝 y] fderiv ℝ g :=
+    EventuallyEq.fderiv (eventually_nhdsSet_iff_forall.1 hfg y hy)
+  have hout {y : V} (hy : y ∉ D) : fderiv ℝ f =ᶠ[𝓝 y] fun _ ↦ 0 := by
+    simpa using EventuallyEq.fderiv (𝕜 := ℝ) (f₁ := f) (f := fun _ ↦ c)
+      (eventually_of_mem (hD.isOpen_compl.mem_nhds hy) hc)
+  refine ⟨fun y ↦ ?_, lipschitzWith_of_nnNorm_fderiv_le
+    ((hf.fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) fun y ↦ ?_⟩
+  · by_cases hy : y ∈ D
+    · exact (hin hy).self_of_nhds ▸ hg y
+    · simp [(hout hy).self_of_nhds]
+  · by_cases hy : y ∈ D
+    · rw [(hin hy).fderiv_eq]
+      exact norm_fderiv_le_of_lipschitz ℝ hgL
+    · simp [(hout hy).fderiv_eq]
+
+/-- The zeroth-order term of the Floer operator on the plane, for the perturbation given by the
+product of a Hamiltonian with a function `χ` of the target point, vanishes off the support of
+`χ`. -/
+private theorem floerConformalZerothOrder_perturbation_mul_eq_zero (ω : SymplecticForm V)
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (z : ℝ × ℝ) {χ : V → ℝ} {y : V} (hy : y ∉ tsupport χ) :
+    ω.floerConformalZerothOrder cylindricalWeight J
+      (fun z y ↦ positive.perturbation (fun t y ↦ χ y * H t y)
+        (Complex.equivRealProdCLM.symm z) y 1)
+      (fun z y ↦ positive.perturbation (fun t y ↦ χ y * H t y)
+        (Complex.equivRealProdCLM.symm z) y Complex.I) z y = 0 := by
+  have hX (v : ℂ) : ω.hamiltonianVectorField (fun y ↦ positive.perturbation
+      (fun t y ↦ χ y * H t y) (Complex.equivRealProdCLM.symm z) y v) y = 0 := by
+    have h : (fun y ↦ positive.perturbation (fun t y ↦ χ y * H t y)
+        (Complex.equivRealProdCLM.symm z) y v) = fun y ↦
+          χ y * positive.perturbation H (Complex.equivRealProdCLM.symm z) y v := funext fun y ↦ by
+      simp only [perturbation_def, _root_.smul_apply, smul_eq_mul]
+      ring
+    exact h ▸ ω.hamiltonianVectorField_eq_zero_of_notMem_tsupport fun h ↦
+      hy (tsupport_mul_subset_left h)
+  simp only [floerConformalZerothOrder_def, floerZerothOrder_def, hX, map_zero, neg_zero, sub_zero,
+    smul_zero]
+
+/-- **Truncated Floer data that remain almost complex.** Let `H` be a one-periodic Hamiltonian of
+class `C³` and `J(z, y)` a `C²` family of almost complex structures on the positive PSS plane which
+beyond the height `T₀` of the end, read in the end lift, is `J_e(t, y)`. For a compact set `B` there
+are families `J'`, `J_e'` of almost complex structures and a one-periodic Hamiltonian `H'`, of the
+same regularity and in the same relation beyond `T₀`, that agree with `J`, `J_e` and `H` for `y`
+near `B`, and for which `J'`, its derivative in `y`, and the derivative in `y` of the zeroth-order
+term of the Floer operator with the perturbation of the plane given by `H'`, in the orthonormal
+frame of the cylindrical weight, are bounded, with derivatives Lipschitz in `y`, uniformly in `z`.
+
+Unlike in `TauCeti.SymplecticForm.exists_planeData_eventually_nhdsSet_eq_and_bounds`, the structures
+are not multiplied by a cutoff function `χ` but composed with the map `y ↦ χ(y) y`, so that they
+remain almost complex. -/
+theorem exists_almostComplexStructure_eventually_nhdsSet_eq_and_bounds (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 3 (uncurry H))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hJ : ContDiff ℝ 2 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
+    (hB : IsCompact B) :
+    ∃ (J' : ℝ × ℝ → V → AlmostComplexStructure V) (Je' : ℝ → V → AlmostComplexStructure V)
+      (H' : ℝ → V → ℝ),
+      ContDiff ℝ 2 (uncurry fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) ∧
+      ContDiff ℝ 3 (uncurry H') ∧ Periodic H' 1 ∧
+      (∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J' (realChart positive.cylindricalEndLift ζ) = Je' ζ.2) ∧
+      (∀ᶠ y in 𝓝ˢ B, (∀ z, J' z y = J z y) ∧ ∀ t, Je' t y = Je t y ∧ H' t y = H t y) ∧
+      ∃ C : ℝ≥0,
+        letI Jc : ℝ × ℝ → V → V →L[ℝ] V := fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap
+        letI G := ω.floerConformalZerothOrder cylindricalWeight Jc
+          (fun z y ↦ positive.perturbation H' (Complex.equivRealProdCLM.symm z) y 1)
+          (fun z y ↦ positive.perturbation H' (Complex.equivRealProdCLM.symm z) y Complex.I)
+        (∀ z y, ‖Jc z y‖ ≤ C) ∧ (∀ z y, ‖fderiv ℝ (Jc z) y‖ ≤ C) ∧
+          (∀ z, LipschitzWith C (fderiv ℝ (Jc z))) ∧ (∀ z y, ‖fderiv ℝ (G z) y‖ ≤ C) ∧
+          ∀ z, LipschitzWith C (fderiv ℝ (G z)) := by
+  obtain ⟨χ, hχs, -, hχ1, hχc, -⟩ := hB.exists_contDiff_cutoff_eventuallyEq_one isOpen_univ
+    (subset_univ B)
+  have hχ (m : ℕ∞) : ContDiff ℝ m χ := hχs.of_le (mod_cast le_top)
+  set Jc : ℝ × ℝ → V → V →L[ℝ] V :=
+    fun z y ↦ (J z (χ y • y)).toLinearMap.toContinuousLinearMap
+  set H' : ℝ → V → ℝ := fun t y ↦ χ y * H t y
+  have hJc : ContDiff ℝ 2 (uncurry Jc) :=
+    hJ.comp (contDiff_fst.prodMk (((hχ 2).comp contDiff_snd).smul contDiff_snd))
+  have hH's : ContDiff ℝ 3 (uncurry H') := ((hχ 3).comp contDiff_snd).mul hHs
+  have hH' : Periodic H' 1 := fun t ↦ by simp only [H', hH t]
+  set Kv : ℂ → ℝ × ℝ → V → ℝ :=
+    fun v z y ↦ positive.perturbation H' (Complex.equivRealProdCLM.symm z) y v
+  have hK (v : ℂ) : ContDiff ℝ 3 (uncurry (Kv v)) := contDiff_uncurry_perturbation hH' hH's v
+  have hG := ω.contDiff_uncurry_floerConformalZerothOrder contDiff_cylindricalWeight
+    (fun z ↦ isWeight_cylindricalWeight.pos z (mem_univ z)) hJc (hK 1) (hK Complex.I)
+  -- Truncate once more, outside a neighbourhood of the compact set `D` off which `χ` vanishes.
+  set D : Set V := insert 0 (tsupport χ)
+  have hD : IsCompact D := hχc.isCompact.insert 0
+  have hoff {y : V} (hy : y ∉ D) : y ∉ tsupport χ := fun h ↦ hy (mem_insert_of_mem _ h)
+  obtain ⟨J₂, Ks₂, Kt₂, -, -, -, hD₂, C, hC, hC₁, hC₂, hC₃, hC₄⟩ :=
+    ω.exists_planeData_eventually_nhdsSet_eq_and_bounds (T₀ := max T₀ 2)
+      (K := positive.perturbation H') (J := Jc)
+      (Je := fun t y ↦ (Je t (χ y • y)).toLinearMap.toContinuousLinearMap)
+      (fun w y _ hw ↦ perturbation_eq_smul_endAngularForm
+        (by simpa using (le_max_right _ _).trans hw) y) hH'
+      (fun ζ hζ ↦ by simp only [Jc, hJeq ζ ((le_max_left _ _).trans hζ)]) (hK 1) (hK Complex.I) hJc
+      hD
+  have hJ0 (z : ℝ × ℝ) (y : V) (hy : y ∉ D) : Jc z y = Jc z 0 := by
+    simp only [Jc, image_eq_zero_of_notMem_tsupport (hoff hy), zero_smul, smul_zero]
+  have hJb (z : ℝ × ℝ) := norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet
+    (f := Jc z) (hJc.comp (contDiff_const.prodMk contDiff_id)) hD.isClosed
+    (hD₂.mono fun y hy ↦ (hy z).1.symm) (hJ0 z) (hC₁ z) (hC₂ z)
+  have hGb (z : ℝ × ℝ) := norm_fderiv_le_and_lipschitzWith_of_eventuallyEq_nhdsSet
+    (f := ω.floerConformalZerothOrder cylindricalWeight Jc (Kv 1) (Kv Complex.I) z)
+    (g := ω.floerConformalZerothOrder cylindricalWeight J₂ Ks₂ Kt₂ z)
+    (hG.comp (contDiff_const.prodMk contDiff_id)) hD.isClosed
+    (hD₂.eventually_nhdsSet.mono fun y hy ↦ by
+      simp only [floerConformalZerothOrder_def, floerZerothOrder_def, (hy.self_of_nhds z).1,
+        ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ h ↦ (h z).2.1),
+        ω.hamiltonianVectorField_congr_of_eventuallyEq (hy.mono fun _ h ↦ (h z).2.2), Kv]) (c := 0)
+    (fun y hy ↦ ω.floerConformalZerothOrder_perturbation_mul_eq_zero Jc z (hoff hy)) (hC₃ z)
+    (hC₄ z)
+  refine ⟨fun z y ↦ J z (χ y • y), fun t y ↦ Je t (χ y • y), H', hJc, hH's, hH',
+    fun ζ hζ ↦ by simp only [hJeq ζ hζ], (eventually_nhdsSet_iff_forall.2 hχ1).mono fun y hy ↦ ?_,
+    C, fun z y ↦ ?_, fun z ↦ (hJb z).1, fun z ↦ (hJb z).2, fun z ↦ (hGb z).1, fun z ↦ (hGb z).2⟩
+  · simp [H', hy]
+  · have h (y : V) (hy : y ∈ D) : ‖Jc z y‖ ≤ C := (hD₂.self_of_nhdsSet y hy z).1 ▸ hC z y
+    by_cases hy : y ∈ D
+    · exact h y hy
+    · exact (congrArg norm (hJ0 z y hy)).trans_le (h 0 (mem_insert _ _))
 
 end TauCeti.SymplecticForm

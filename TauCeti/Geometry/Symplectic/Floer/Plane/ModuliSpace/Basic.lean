@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.PrescribedActi
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling
+import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Chain
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.EnergyBound
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
@@ -40,7 +42,9 @@ planes the conditions at the end are stable.
   prescribed instead of the orbit, apply to them.
 * **Convergence.** Pointwise convergence of Floer planes to a `C¹` map gives locally uniform
   convergence of their derivatives
-  (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv`).
+  (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv`). The same holds for
+  planes with a common asymptotic loop, read in the end lift at heights tending to infinity
+  (`TauCeti.SymplecticForm.IsFloerPlane.tendstoLocallyUniformly_fderiv_comp_realChart_add`).
 
 ## References
 
@@ -335,6 +339,39 @@ theorem tendstoLocallyUniformly_fderiv
     (fun z _ ↦ (hw (k n)).isComplexLinearMap z)
     ((setLIntegral_univ _).trans_le (hE _ (hw (k n)).contDiff (hw (k n)).mem
       (hw (k n)).isComplexLinearMap)) z hz⟩
+
+/-- **Convergence of the derivatives far out on the end.** Let `w_k` be, for large `k` along a
+countably generated filter, Floer planes in the compact set `B` with the same asymptotic loop `x`,
+for data as in `TauCeti.SymplecticForm.exists_isFloerPlane_and_tendsto_hamiltonianAction`, and let
+`σ_k → ∞`. If the `w_k`, read in the end lift `φ` and translated by `σ_k`, converge pointwise to a
+map `v` of the cylinder, then their derivatives converge to that of `v`, locally uniformly. -/
+theorem tendstoLocallyUniformly_fderiv_comp_realChart_add
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ (positive.endCoord w).re →
+      K w x = H (positive.endCoord w).im x • positive.endAngularForm w)
+    (hH : Periodic H 1) (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {w : ι → ℝ × ℝ → V}
+    (hw : ∀ᶠ k in l, ω.IsFloerPlane K J B x (w k)) {σ : ι → ℝ} (hσ : Tendsto σ l atTop)
+    {v : ℝ × ℝ → V} (hlim : ∀ z, Tendsto
+      (fun k ↦ (w k ∘ realChart positive.cylindricalEndLift) (z + (σ k, 0))) l (𝓝 (v z))) :
+    TendstoLocallyUniformly
+      (fun k z ↦ fderiv ℝ (w k ∘ realChart positive.cylindricalEndLift) (z + (σ k, 0)))
+      (fderiv ℝ v) l := by
+  obtain ⟨hHs, hJe, -⟩ := contDiff_and_periodic_endData hKH hH hJeq hKs hKt hJ
+  obtain ⟨E, hE⟩ := exists_forall_mem_floerPlanes hKH hH hB hJt hJeq hL hnd hKs hKt hJ
+  exact IsFloerHalfCylinder.tendstoLocallyUniformly_fderiv_comp_add hHs hH hJe hB
+    (fun t y hy ↦ ω.tames_endStructure_of_eq (fun z ↦ hJt z y hy) hJeq t)
+    (hw.mono fun k hk ↦ isFloerHalfCylinder_comp_realChart_of_mem_floerPlanes hKH hH hJeq hKs hKt
+      hJ (hE x _ hk) hk.tendstoUniformly) hσ hlim
 
 end IsFloerPlane
 
