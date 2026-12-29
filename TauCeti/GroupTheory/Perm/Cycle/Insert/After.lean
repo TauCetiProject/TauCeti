@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import Mathlib.GroupTheory.Perm.Option
 public import Mathlib.Logic.Equiv.Fin.Basic
-import TauCeti.GroupTheory.Perm.Splice
+import TauCeti.GroupTheory.Perm.Cycle.Insert.Last
 
 /-!
 # Inserting the largest label into a cycle of a permutation
@@ -26,8 +26,11 @@ the construction of a uniform permutation cycle by cycle, known as the Chinese r
 
 Mathlib's `Equiv.Perm.decomposeOption` multiplies by the transposition on the other side, and so
 inserts the new point immediately *before* the chosen one; the two constructions are exchanged by
-inversion. The insertion `Equiv.Perm.insertLastEquiv` is a different one: it inserts a new value
-into the word of a permutation and does not respect cycles.
+inversion. The module `TauCeti.GroupTheory.Perm.Cycle.Insert.Last` studies a permutation `τ` that
+arises from `σ` by inserting `Fin.last n` just before a label `k`, or as a fixed point; insertion
+after `i` is the case `k = σ i`, and its cycles are obtained from there. The insertion
+`Equiv.Perm.insertLastEquiv` is a different one: it inserts a new value into the word of a
+permutation and does not respect cycles.
 
 ## Main definitions
 
@@ -45,7 +48,8 @@ into the word of a permutation and does not respect cycles.
 * `Equiv.Perm.insertAfterEquiv_symm_apply_fst`, `Equiv.Perm.insertAfterEquiv_symm_apply_snd`: how
   the choice and the old permutation are read off the new one.
 * `Equiv.Perm.insertAfter_inj`: the choice and the old permutation are determined by the new one.
-* `Equiv.Perm.sameCycle_insertAfter_castSucc_iff`, `Equiv.Perm.sameCycle_insertAfter_last_iff`,
+* `Equiv.Perm.sameCycle_insertAfter_castSucc_iff`,
+  `Equiv.Perm.sameCycle_insertAfter_last_castSucc_iff`,
   `Equiv.Perm.sameCycle_insertAfter_castSucc_last_iff`: the cycles of the new permutation.
 
 ## References
@@ -154,31 +158,32 @@ theorem exists_insertAfter_eq (ρ : Perm (Fin (n + 1))) : ∃ σ p, insertAfter 
 @[simp]
 theorem sameCycle_insertAfter_castSucc_iff :
     (σ.insertAfter p).SameCycle i.castSucc j.castSucc ↔ σ.SameCycle i j := by
-  have hs : Function.Semiconj Fin.castSucc σ (finSuccEquivLast.symm.permCongr (optionCongr σ)) :=
-    fun k ↦ by simp
-  exact sameCycle_mul_swap_map_iff (Fin.castSucc_injective n) hs (by simp)
-    (Fin.castSucc_ne_last i) (Fin.castSucc_ne_last j)
+  cases p with
+  | none =>
+    exact sameCycle_castSucc_castSucc_iff_of_forall
+      (apply_castSucc_pow_apply_of_fix (insertAfter_none_castSucc σ) i) j
+  | some k =>
+    exact sameCycle_castSucc_castSucc_iff_of_insert (k := σ k) (by simp)
+      (insertAfter_some_last σ k) i j
 
 /-- **The new label joins the cycle of the label after which it was inserted**, and lies in the
 cycle of no old label if it was inserted as a fixed point. -/
 @[simp]
-theorem sameCycle_insertAfter_last_iff :
+theorem sameCycle_insertAfter_last_castSucc_iff :
     (σ.insertAfter p).SameCycle (Fin.last n) j.castSucc ↔ ∃ i ∈ p, σ.SameCycle i j := by
   cases p with
   | none =>
     simpa using fun h : (σ.insertAfter none).SameCycle _ _ ↦
       Fin.castSucc_ne_last j (h.eq_of_left (insertAfter_none_last σ)).symm
   | some i =>
-    have h : (σ.insertAfter (some i)).SameCycle i.castSucc (Fin.last n) := ⟨1, by simp⟩
-    simp only [Option.mem_some_iff, exists_eq_left']
-    rw [← sameCycle_insertAfter_castSucc_iff (p := some i)]
-    exact ⟨h.trans, h.symm.trans⟩
+    simpa using sameCycle_last_castSucc_iff_of_insert (σ := σ) (k := σ i) (by simp)
+      (insertAfter_some_last σ i) j
 
 /-- An old label lies in the cycle of the new label exactly when it lies in the cycle of the label
 after which the new one was inserted. -/
 @[simp]
 theorem sameCycle_insertAfter_castSucc_last_iff :
     (σ.insertAfter p).SameCycle j.castSucc (Fin.last n) ↔ ∃ i ∈ p, σ.SameCycle i j := by
-  rw [sameCycle_comm, sameCycle_insertAfter_last_iff]
+  rw [sameCycle_comm, sameCycle_insertAfter_last_castSucc_iff]
 
 end Equiv.Perm

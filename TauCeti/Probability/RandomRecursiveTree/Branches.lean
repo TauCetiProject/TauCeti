@@ -74,7 +74,7 @@ theorem branchRoot_succ (h : History) (i : ℕ) :
   rw [branchRoot]
 
 /-- The root and its children are their own branch roots. -/
-theorem branchRoot_of_parent_eq_zero (hi : h.parent i = 0) : h.branchRoot i = i := by
+theorem branchRoot_eq_self_of_parent_eq_zero (hi : h.parent i = 0) : h.branchRoot i = i := by
   cases i with
   | zero => simp
   | succ i => simp_all [branchRoot_succ]
@@ -120,13 +120,13 @@ theorem branchRoot_eq_zero_iff : h.branchRoot i = 0 ↔ i = 0 := by
 
 /-- The labels that are their own branch roots are the root and its children. -/
 theorem branchRoot_eq_self_iff : h.branchRoot i = i ↔ h.parent i = 0 :=
-  ⟨fun hi ↦ hi ▸ h.parent_branchRoot i, branchRoot_of_parent_eq_zero⟩
+  ⟨fun hi ↦ hi ▸ h.parent_branchRoot i, branchRoot_eq_self_of_parent_eq_zero⟩
 
 /-- A branch root is its own branch root. -/
 @[simp]
 theorem branchRoot_branchRoot (h : History) (i : ℕ) :
     h.branchRoot (h.branchRoot i) = h.branchRoot i :=
-  branchRoot_of_parent_eq_zero (h.parent_branchRoot i)
+  branchRoot_eq_self_of_parent_eq_zero (h.parent_branchRoot i)
 
 /-- The branch root of `i` depends only on the entries of the history before `i`. -/
 theorem dependsOn_branchRoot (i : ℕ) :

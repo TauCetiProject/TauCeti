@@ -39,9 +39,9 @@ Under uniform attachment all recursive trees on `n + 1` vertices have the same p
   branches**.
 * `TauCeti.RandomRecursiveTree.History.sameCycle_cycleProcess_iff_reachable`: the cycles are
   the connected components of the tree without its root.
-* `RandomRecursiveTree.History.FollowsGrowth.measureReal_setOf_cycleProcess_eq_inv_factorial`,
-  `RandomRecursiveTree.History.FollowsGrowth.hasLaw_cycleProcess`: **under uniform
-  attachment the permutation is uniform**.
+* `TauCeti.RandomRecursiveTree.History.FollowsGrowth.hasLaw_cycleProcess` and
+`TauCeti.RandomRecursiveTree.History.FollowsGrowth.measureReal_setOf_cycleProcess_eq_inv_factorial`:
+  **under uniform attachment the permutation is uniform**.
 
 ## References
 
