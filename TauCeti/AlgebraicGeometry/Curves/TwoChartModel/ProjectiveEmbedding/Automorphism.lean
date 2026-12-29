@@ -49,6 +49,9 @@ models by projective transformations.
   the pole divisor.
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp_toProjSymmetricAlgebra`: the
   embedding by the sections of the pole divisor intertwines `σ` with a projective transformation.
+* `TauCeti.AlgebraicGeometry.twoChartModel.comp_toProjSymmetricAlgebra_eq_iff`: the morphism of
+  the model induced by `σ` is the only endomorphism of the model that the embedding intertwines
+  with this projective transformation.
 
 ## References
 
@@ -141,6 +144,22 @@ theorem homOfAlgHom_comp_toProjSymmetricAlgebra
   rw [← Proj.map_comp, ← Proj.map_comp]
   exact congrArg ((sectionRingProjIso hF z).inv ≫ ·)
     (Proj.map_congr (sectionRingTwistGraded_comp_gradedLift hF σ u hD) _ _)
+
+/-- **A morphism of the model compatible with a twist is the morphism of its automorphism.**
+Suppose the section ring of the pole divisor `D = (z)_∞` is generated in degree one, so that the
+two-chart model embeds into `Proj (Sym_k L(D))`, and let `σ • D - D = div u`. An endomorphism `τ`
+of the model satisfies `ι ∘ τ = P ∘ ι` for the embedding `ι` and the projective transformation `P`
+induced by the twist `f ↦ u σ(f)` of `L(D)` exactly when `τ` is the morphism of the model induced
+by `σ`. So when a group acts on the model compatibly with its projective action by twists, the
+twist of a point determines the automorphism of the model by which the point acts. -/
+theorem comp_toProjSymmetricAlgebra_eq_iff
+    (hgen : ∀ n ≠ 0, riemannRochSpace (n • poles hF z) ≤ riemannRochSpace (poles hF z) ^ n)
+    (τ : twoChartModel hF z.ne_zero ⟶ twoChartModel hF z.ne_zero) :
+    τ ≫ toProjSymmetricAlgebra hF z hgen = toProjSymmetricAlgebra hF z hgen ≫
+        (Proj.symmetricAlgebraMapIso k (riemannRochSpaceTwistEquiv σ hF u hD)).hom ↔
+      τ = homOfAlgHom hF hF z.ne_zero z.ne_zero hzt hzt σ.toAlgHom := by
+  rw [← homOfAlgHom_comp_toProjSymmetricAlgebra hF hzt σ u hD hgen]
+  exact cancel_mono _
 
 end twoChartModel
 
