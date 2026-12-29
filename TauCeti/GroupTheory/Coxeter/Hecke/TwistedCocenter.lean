@@ -41,6 +41,9 @@ and the parameter `c` are arbitrary, and so is the Coxeter group.
   `CoxeterMatrix.HeckeAlgebra.Tw_sModEq_of_length_add_two`: the two congruences above.
 * `CoxeterSystem.HasReductionPolynomials.Tw_sModEq`: the expansion of the class of `T_w` in terms
   of reduction polynomials.
+* `CoxeterMatrix.HeckeAlgebra.exists_Tw_sModEq_of_hasReductionPath`: a reduction path from `w` to
+  `x` with `n` steps `w ↦ s w` gives `T_w ≡ cⁿ T_x` up to a combination of the `T_v` whose
+  coefficients are polynomials in `c` with coefficients in `ℕ`.
 * `CoxeterMatrix.HeckeAlgebra.span_image_Tw_isTwistedTerminal_sup`: the elements `T_x` with `x`
   terminal span `H` modulo `[H, H]_σ`.
 
@@ -125,6 +128,22 @@ theorem _root_.CoxeterSystem.HasReductionPolynomials.Tw_sModEq {w : W} {f : W �
       Finsupp.sum_smul_index' (by simp)]
     refine .add ?_ ihg
     simpa [Finsupp.smul_sum, smul_smul] using ihf.smul c
+
+/-- **A reduction path bounds the class of `T_w` from below.** If there is a reduction path from
+`w` to `x` with `n` steps `w ↦ s w`, then modulo twisted commutators `T_w` is the sum of `cⁿ T_x`
+and of a combination of the `T_v` whose coefficients are polynomials in `c` with coefficients in
+`ℕ`. -/
+theorem exists_Tw_sModEq_of_hasReductionPath {n : ℕ} {w x : W}
+    (h : (σ : W →* W).HasReductionPath cs.length cs.simple n w x) :
+    ∃ p : W →₀ ℕ[X],
+      Tw c cs w ≡ c ^ n • Tw c cs x + p.sum fun v q ↦ aeval c q • Tw c cs v [SMOD 𝒞] := by
+  have hσ i : ∃ j, (σ : W →* W) (cs.simple i) = cs.simple j := ⟨e i, by simp⟩
+  obtain ⟨g, hg⟩ := cs.exists_hasReductionPolynomials (σ : W →* W) hσ x
+  obtain ⟨p, hp⟩ := exists_hasReductionPolynomials_add hσ h hg
+  refine ⟨p, (hp.Tw_sModEq c cs e he).trans ?_⟩
+  rw [Finsupp.sum_add_index' (by simp) (by simp [add_smul]), Finsupp.sum_smul_index' (by simp)]
+  refine .add ?_ .rfl
+  simpa [Finsupp.smul_sum, smul_smul] using ((hg.Tw_sModEq c cs e he).smul (c ^ n)).symm
 
 /-- **The elements `T_x` with `x` terminal span the Hecke algebra modulo twisted commutators.** -/
 theorem span_image_Tw_isTwistedTerminal_sup :

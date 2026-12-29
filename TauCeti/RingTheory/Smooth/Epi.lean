@@ -8,13 +8,18 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Algebra.Epi
+import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.LocalProperties.Submodule
+import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.Injective.PrincipalIdealRing
+import TauCeti.RingTheory.Flat.Epi
+import TauCeti.RingTheory.Unramified.Epi
 
 /-!
-# Formally smooth epi algebras over a Dedekind domain are torsion-free
+# Formally smooth epi algebras over a Dedekind domain
 
 Let `A` be a Dedekind domain and `R` a commutative `A`-algebra which is epi
 (`Algebra.IsEpi A R`) and formally smooth. Then `R` is torsion-free over `A`
@@ -36,15 +41,21 @@ Second, a divisible module over `A` is injective, so there is an `A`-linear retr
 As `R` is epi over `A`, it is `R`-linear, and therefore `t = t ρ(1)` for `t ∈ T`. Some `b ≠ 0` in
 `A` kills `ρ(1)`, and `t = b s`, so `t = s (b ρ(1)) = 0`.
 
+If `A` is a principal ideal domain, then `R` is zero or again a principal ideal domain. Therefore a
+finite `R`-algebra which is formally smooth over `A` is a free `R`-module
+(`Algebra.IsEpi.free_of_finite_of_formallySmooth`).
+
 ## Main results
 
 * `Algebra.IsEpi.isTorsionFree_of_formallySmooth`: a formally smooth epi algebra over a Dedekind
   domain is torsion-free.
+* `Algebra.IsEpi.free_of_finite_of_formallySmooth`: a finite algebra over a formally smooth epi
+  algebra `A` over a principal ideal domain `D` is free over `A` if it is formally smooth over `D`.
 -/
 
 public section
 
-open Ideal
+open Ideal TensorProduct
 
 namespace Algebra.IsEpi
 
@@ -165,5 +176,24 @@ theorem isTorsionFree_of_formallySmooth [IsDedekindDomain A] : Module.IsTorsionF
       a.property
   refine (smul_eq_zero_iff_right ha').mp ?_
   rw [algebraMap_smul, ← map_smul, ← Submonoid.smul_def, ha, map_zero]
+
+/-- Let `A` be a formally smooth epi algebra over a principal ideal domain `D`, for instance a
+localization of `D`. An `A`-algebra that is formally smooth over `D` and finite over `A` is a free
+`A`-module. -/
+theorem free_of_finite_of_formallySmooth (D A S : Type*) [CommRing D] [IsDomain D]
+    [IsPrincipalIdealRing D] [CommRing A] [Algebra D A] [Algebra.IsEpi D A]
+    [Algebra.FormallySmooth D A] [CommRing S] [Algebra D S] [Algebra A S] [IsScalarTower D A S]
+    [Algebra.FormallySmooth D S] [Module.Finite A S] : Module.Free A S := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · have := Module.subsingleton A S
+    infer_instance
+  -- `A` is a principal ideal domain, and `S` is smooth over `A`, hence flat.
+  have := isTorsionFree_of_formallySmooth D A
+  have := isDomain_of_flat D (S := A)
+  have := isPrincipalIdealRing_of_flat D (S := A)
+  have : Algebra.FormallySmooth A S := .of_restrictScalars D A S
+  have : Algebra.FinitePresentation A S := Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  have : Algebra.Smooth A S := {}
+  exact Module.free_of_finite_type_torsion_free'
 
 end Algebra.IsEpi

@@ -19,7 +19,7 @@ height of a pair is at most the sum of the heights of its components, so the Kru
 product is at most the sum of the Krull dimensions of the factors. In the other direction, for
 `a ≤ b ≤ c` a strict chain in `[a, b]` and one in `[b, c]` concatenate to a strict chain in
 `[a, c]`, so the Krull dimension of `[a, c]` is at least the sum of those of `[a, b]` and `[b, c]`.
-In a modular lattice the two combine into additivity of Krull dimension on intervals
+In an upper modular lattice this is an equality
 (`Order.krullDim_Icc_eq_krullDim_Icc_add_krullDim_Icc`).
 
 Similarly, a strict chain ending at the first element of a strict chain `p` followed by `p` is a
@@ -40,7 +40,8 @@ A monotone map `f : α → β` controls the Krull dimension of `α` by that of `
 which `f` stalls: along a strict chain of `α`, each step either raises the height of the image in
 `β` or is a step at which `f` does not increase strictly. So if every strict chain of `α` has at
 most `n` such steps, then `krullDim α ≤ krullDim β + n`. This bounds the height of a valuation
-subring by the height of its restriction to a subfield and the transcendence degree.
+subring by the height of its restriction to a subfield and the transcendence degree. In an upper
+modular lattice it gives the upper bound in the additivity of Krull dimension on intervals.
 
 Next, a linear order has Krull dimension `n` exactly when it has `n + 1` elements: an infinite
 linear order contains strict chains of every length, and a finite one is a single strict chain.

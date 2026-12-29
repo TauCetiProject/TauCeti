@@ -43,6 +43,8 @@ quotients of `(B' ⊗ Λ) ⧸ n`, naturally in `B'`
 
 * `TauCeti.ProjectiveLattice.DemazureSublattice.eq_of_truncate_eq`: a chain of `m + 1` steps is
   determined by its truncation and the lattice `L (m + 1)`.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.existsUnique_truncate_eq_and_mem_step_iff`: the
+  chain can be extended along a semilinear surjection from its lattice.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.truncate_awayNatCastBaseChange`: truncation commutes
   with base change.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.coe_truncateFiberAwayNatCastEquiv_of_comapMkQ_eq`:
@@ -328,6 +330,29 @@ theorem coe_truncateFiberEquiv_symm_apply
       Ideal.span {ϖ} • (⊤ : Submodule B y.lattice.toSubmodule); B ⧸ Ideal.span {ϖ})) :
     ((truncateFiberEquiv hϖ hK hμ y).symm x).val = snoc hϖ hK hμ y x :=
   (rfl)
+
+include hK hμ in
+variable {y} in
+/-- **Extending a chain along a semilinear surjection.** Let all parts of `μ` be at most `m + 1`,
+let `y` have lattice `Λ`, and let `ψ : Λ → M` be a surjection onto an `S`-module, semilinear over a
+surjection `σ : B → S` with kernel `(ϖ)`. A point `N` of the Grassmannian of `M` over `S` comes from
+exactly one point of type `μ` with truncation `y`: its chain continues with the preimage of `N`. -/
+theorem existsUnique_truncate_eq_and_mem_step_iff {S M : Type*} [CommRing S] [AddCommGroup M]
+    [Module S M] {σ : B →+* S} (hσ : Function.Surjective σ)
+    (hI : RingHom.ker σ = Ideal.span {ϖ}) {ψ : y.lattice.toSubmodule →ₛₗ[σ] M}
+    (hψ : Function.Surjective ψ) (N : G(#{j | m < μ j}, M; S)) :
+    ∃! x : DemazureSublattice (Ideal.span {ϖ}) μ Λ₀, x.truncate m hϖ = y ∧
+      ∀ v : y.lattice.toSubmodule, (v : V) ∈ x.step (m + 1) ↔ ψ v ∈ N.toSubmodule := by
+  obtain ⟨g, hg⟩ := Grassmannian.exists_mem_comapMkQ_iff_apply_mem hσ hI hψ N
+  refine ⟨snoc hϖ hK hμ y g, ⟨truncate_snoc .., fun v ↦ ?_⟩, fun x ⟨hx, hx'⟩ ↦ ?_⟩
+  · rw [step_snoc_of_lt hϖ hK hμ y g m.lt_succ_self, ← hg]
+    simp
+  · refine congrArg Subtype.val ((truncateFiberEquiv hϖ hK hμ y).injective
+      (a₁ := ⟨x, hx⟩) (a₂ := ⟨_, truncate_snoc hϖ hK hμ y g⟩)
+        (Grassmannian.comapMkQ_injective (Submodule.ext fun v ↦ ?_)))
+    rw [truncateFiberEquiv_apply, truncateFiberEquiv_apply, comapMkQ_lastStep, comapMkQ_lastStep,
+      Submodule.mem_comap, Submodule.mem_comap, step_snoc_of_lt hϖ hK hμ y g m.lt_succ_self]
+    simp [hx', hg]
 
 end Snoc
 

@@ -63,8 +63,8 @@ their cell values (Bergh–Löfström, proof of Theorem 5.1.2; Lions–Peetre, C
 * `TauCeti.norm_cellAverageLp_le`, `TauCeti.eNorm_cellAverageLp_le`,
   `TauCeti.opNorm_cellAverageLp_le`: the contraction bounds.
 * `TauCeti.cellAverageLp_indicatorConstLp`, `TauCeti.cellAverageLp_cellAverageLp`,
-  `TauCeti.isIdempotentElem_cellAverageLp`: `P` is a projection onto the classes constant on each
-  cell and zero off the cells.
+  `TauCeti.isIdempotentElem_cellAverageLp`, `TauCeti.mem_range_cellAverageLp_iff`: `P` is a
+  projection onto the classes constant on each cell and zero off the cells.
 * `TauCeti.setIntegral_cellAverageLp`: `P` keeps the integral on each cell.
 * `TauCeti.eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le`: the contraction in mixed
   norms.
@@ -228,6 +228,18 @@ theorem cellAverageLp_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s)) 
 theorem isIdempotentElem_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s)) :
     IsIdempotentElem (cellAverageLp 𝕜 p μ hs hμs : Lp E p μ →L[𝕜] Lp E p μ) :=
   ContinuousLinearMap.ext fun f ↦ cellAverageLp_cellAverageLp hd f
+
+/-- **The range of the cell averaging operator.** For pairwise disjoint cells it consists of the
+classes that are constant on each cell and zero off the cells. -/
+theorem mem_range_cellAverageLp_iff (hd : Pairwise (Function.onFun Disjoint s)) (f : Lp E p μ) :
+    f ∈ (cellAverageLp 𝕜 p μ hs hμs : Lp E p μ →L[𝕜] Lp E p μ).range ↔
+      ∃ c : ι → E, f = ∑ i, indicatorConstLp p (hs i) (hμs i) (c i) := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨_, cellAverageLp_apply hs hμs g⟩
+  · rintro ⟨c, rfl⟩
+    refine ⟨∑ i, indicatorConstLp p (hs i) (hμs i) (c i), ?_⟩
+    simp [map_sum, cellAverageLp_indicatorConstLp hd]
 
 /-- **The cell averaging operator keeps the integral on each cell** of a pairwise disjoint
 family. -/

@@ -172,6 +172,12 @@ theorem quotientStabilizerEquiv_mk (b : X) (g : G) :
     quotientStabilizerEquiv G b (QuotientGroup.mk g) = g • b :=
   ofQuotientStabilizer_mk G b g
 
+/-- The chosen representative of a coset moves the base point to the point that belongs to the
+coset. -/
+theorem quotient_out_smul_eq_quotientStabilizerEquiv (b : X) (q : G ⧸ stabilizer G b) :
+    q.out • b = quotientStabilizerEquiv G b q := by
+  rw [← quotientStabilizerEquiv_mk, QuotientGroup.out_eq']
+
 /-- The identification of the coset space with the set acted on is equivariant. -/
 @[simp]
 theorem quotientStabilizerEquiv_smul (b : X) (g : G) (q : G ⧸ stabilizer G b) :

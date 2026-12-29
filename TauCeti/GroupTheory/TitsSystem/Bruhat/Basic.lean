@@ -44,14 +44,12 @@ simple cells are developed in `TauCeti.GroupTheory.TitsSystem.Bruhat.Subword`.
 * `TauCeti.TitsSystem.bruhatCells_eq_univ`: the Bruhat cells cover the ambient group.
 * `TauCeti.TitsSystem.bruhatCell_mul_eq_or_eq_union_of_mem_simple`: multiplication on the left by
   a simple Bruhat cell gives either the adjacent cell or its union with the original cell.
-* `TauCeti.TitsSystem.subset_bruhatCell_mul_of_mem_simple` and
-  `TauCeti.TitsSystem.bruhatCell_mul_subset_union_of_mem_simple`: the adjacent cell always occurs
-  in the product with a simple cell on the left, and nothing beyond the adjacent and the original
-  cell does.
+* `TauCeti.TitsSystem.bruhatCell_mul_subset_union_of_mem_simple`: nothing beyond the adjacent and
+  the original cell occurs in the product with a simple cell on the left.
 * `TauCeti.TitsSystem.bruhatCell_mul_self_eq_union_of_mem_simple`: the square of a simple cell is
   its union with the identity cell.
-* `TauCeti.TitsSystem.subset_bruhatCell_mul_right`: the adjacent cell always occurs in the product
-  of cells on the right.
+* `TauCeti.TitsSystem.subset_bruhatCell_mul`: the cell of a product of two Weyl-group elements
+  always occurs in the product of their cells.
 * `TauCeti.TitsSystem.exists_mem_doubleCoset`: every group element lies in a cell represented
   by `N`.
 * `TauCeti.TitsSystem.doubleCosetMk_surjective`: the induced map `N → B \ G / B` is
@@ -200,11 +198,11 @@ private theorem doubleCoset_subset_mul_doubleCoset_of_mem (B C D : Subgroup G) {
     exact DoubleCoset.mem_doubleCoset.mpr
       ⟨c₁, hc₁, c₂ * b₂, D.mul_mem hc₂ hb₂, by simp [mul_assoc]⟩
 
-/-- The adjacent cell always occurs in the product of cells on the right. -/
-theorem subset_bruhatCell_mul_right (w s : T.WeylGroup) :
-    T.bruhatCell (w * s) ⊆ T.bruhatCell w * T.bruhatCell s := by
-  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective w
-  obtain ⟨m, rfl⟩ := QuotientGroup.mk_surjective s
+/-- The cell of a product of two Weyl-group elements always occurs in the product of their cells. -/
+theorem subset_bruhatCell_mul (v w : T.WeylGroup) :
+    T.bruhatCell (v * w) ⊆ T.bruhatCell v * T.bruhatCell w := by
+  obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective v
+  obtain ⟨m, rfl⟩ := QuotientGroup.mk_surjective w
   rw [← QuotientGroup.mk_mul, T.bruhatCell_mk, T.bruhatCell_mk, T.bruhatCell_mk]
   exact DoubleCoset.doubleCoset_mul_subset_mul_doubleCoset (M := G) T.subgroupB T.subgroupB
     T.subgroupB T.subgroupB.one_mem _ _
@@ -276,14 +274,6 @@ theorem bruhatCell_mul_eq_or_eq_union_of_mem_simple {s : T.WeylGroup} (hs : s �
   simpa only [QuotientGroup.mk'_apply, ← QuotientGroup.mk_mul, Subgroup.comap_subtype,
     bruhatCell_mk] using
     T.mul_doubleCoset_eq_or_eq_union_of_mem_simple hs r rfl n
-
-/-- The adjacent cell always occurs in the product with a simple cell on the left. -/
-theorem subset_bruhatCell_mul_of_mem_simple {s : T.WeylGroup} (hs : s ∈ T.simple)
-    (w : T.WeylGroup) : T.bruhatCell (s * w) ⊆ T.bruhatCell s * T.bruhatCell w := by
-  rcases T.bruhatCell_mul_eq_or_eq_union_of_mem_simple hs w with h | h
-  · rw [h]
-  · rw [h]
-    exact Set.subset_union_left
 
 /-- The product with a simple cell on the left lies in the union of the adjacent and the original
 cell. -/

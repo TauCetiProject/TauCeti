@@ -75,6 +75,12 @@ theorem wordMap_corner_mem_vertices (w : List (Fin 3)) (i : Fin 3) :
     sierpinskiIFS.wordMap w (corner i) ∈ vertices w.length :=
   mem_vertices.2 ⟨w.get, i, by rw [List.ofFn_get]⟩
 
+/-- The map of the word `w` sends the vertices of level `m` to vertices of level `|w| + m`. -/
+theorem wordMap_mem_vertices_add (w : List (Fin 3)) {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
+    sierpinskiIFS.wordMap w x ∈ vertices (w.length + m) := by
+  obtain ⟨u, i, rfl⟩ := mem_vertices.1 hx
+  simpa [IFS.wordMap_append] using wordMap_corner_mem_vertices (w ++ List.ofFn u) i
+
 @[simp]
 theorem mem_vertices_zero {x : Plane} : x ∈ vertices 0 ↔ ∃ i, corner i = x := by
   simp [mem_vertices]

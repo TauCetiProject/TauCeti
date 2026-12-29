@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeltaRing.Polynomial
-public import TauCeti.RingTheory.Etale.FrobeniusLift
+public import TauCeti.RingTheory.Etale.FrobeniusLift.Linearization
 
 import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.NumberTheory.Zsqrtd.GaussianInt
@@ -31,6 +31,10 @@ show that neither étaleness nor the completion can be dropped.
 * The Frobenius lift `t ↦ t ^ p` of `ℤ[t]` does not extend to the étale `ℤ[t]`-algebra
   `ℤ[t, 1 / (1 - t)]`. It extends to its completion, where `1 / (1 - t)` goes to
   `1 / (1 - t ^ p)`.
+* The linearization of the completed étale Frobenius of `ℤ[t]` over itself is an isomorphism which
+  sends `1 ⊗ t` to `t ^ p`. The Frobenius lift `t ↦ t ^ p` itself is not surjective on the
+  completion of `ℤ[t]`, so it does not linearize to an isomorphism over `ℤ`, over which `ℤ[t]` is
+  not étale.
 * The map `ℤ[t] → ℤ` with `t ↦ 0` is not flat, and it intertwines `t ↦ t ^ p` with the identity. At
   `p = 2` both paths around the naturality square send `t + 2` to `2`. This is not the square of the
   image of `t + 2`, which is `4`.
@@ -107,6 +111,11 @@ example (φ : AdicCompletion (span {((2 : ℕ) : GaussianInt)}) GaussianInt →+
 
 end Int
 
+/-- For `R = ℤ` the twist is trivial and the linearization is the identity. -/
+example (x : AdicCompletion (span {(p : ℤ)}) ℤ) :
+    isFrobeniusLift_id_int.completedEtaleFrobeniusLinearization ℤ 1 (pow_one _).symm
+      (AlgebraTwist.completionMk _ (RingHom.id ℤ) p x) = x := by simp
+
 section Polynomial
 
 /-- The map `t ↦ t ^ p` is a Frobenius lift of `ℤ[t]`. -/
@@ -140,6 +149,38 @@ example : ((isFrobeniusLift_expand p).completedEtaleFrobenius ℤ[X])^[2]
     (algebraMap ℤ[X] _ (X + 2)) = algebraMap ℤ[X] _ (X ^ p ^ 2 + 2) := by
   rw [IsFrobeniusLift.completedEtaleFrobenius_iterate_algebraMap]
   simp [pow_two, pow_mul, map_ofNat]
+
+/-- The linearization of the completed étale Frobenius of `ℤ[t]` over itself is an isomorphism, by
+the general theorem. It sends the scalar `t` to `t` and `1 ⊗ t` to `t ^ p`. -/
+example : ∃ L : AlgebraTwist.Completion (AdicCompletion (span {(p : ℤ[X])}) ℤ[X])
+      (expand ℤ p : ℤ[X] →+* ℤ[X]) p ≃ₐ[ℤ[X]] AdicCompletion (span {(p : ℤ[X])}) ℤ[X],
+    L (algebraMap ℤ[X] _ X) = algebraMap ℤ[X] _ X ∧
+      L (AlgebraTwist.completionMk _ _ p (algebraMap ℤ[X] _ X)) = algebraMap ℤ[X] _ (X ^ p) :=
+  ⟨(isFrobeniusLift_expand p).completedEtaleFrobeniusLinearization ℤ[X] 1 (pow_one _).symm,
+    AlgEquiv.commutes _ _, by simp⟩
+
+/-- The linearization fails to be an isomorphism for smooth algebras. Over `ℤ`, whose Frobenius lift
+is the identity, linearizing does not change the Frobenius lift of the completion of `ℤ[t]`, and
+`t` is not in its image. -/
+example : ¬ Surjective ((isFrobeniusLift_expand p).completedEtaleFrobenius ℤ[X]) := by
+  intro h
+  obtain ⟨y, hy⟩ := h (algebraMap ℤ[X] _ X)
+  -- Modulo `p`, `y` is a polynomial `f`, so `p` divides `t - f(t ^ p)`.
+  obtain ⟨f, hf⟩ :=
+    AdicCompletion.exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton (p : ℤ[X])) 1 y
+  rw [pow_one, map_span_natCast, mem_span_singleton] at hf
+  have h₁ := map_dvd ((isFrobeniusLift_expand p).completedEtaleFrobenius ℤ[X]) hf
+  rw [map_natCast, map_sub, hy, IsFrobeniusLift.completedEtaleFrobenius_algebraMap, ← map_sub] at h₁
+  replace h₁ : (p : ℤ[X]) ^ 1 ∣ X - (expand ℤ p : ℤ[X] →+* ℤ[X]) f :=
+    AdicCompletion.natCast_pow_dvd_algebraMap_iff.mp (by rwa [pow_one])
+  rw [pow_one, RingHom.coe_coe] at h₁
+  -- The coefficient of `t` in `t - f(t ^ p)` is `1`.
+  have h₂ : (p : ℤ) ∣ (X - expand ℤ p f : ℤ[X]).coeff 1 := by
+    obtain ⟨g, hg⟩ := h₁
+    exact ⟨g.coeff 1, by simpa using congr(($hg).coeff 1)⟩
+  rw [coeff_sub, coeff_X_one, coeff_expand hp.out.pos,
+    ite_eq_right (fun h ↦ hp.out.one_lt.ne' (Nat.dvd_one.mp h)), sub_zero] at h₂
+  exact hp.out.one_lt.ne' (by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h₂)
 
 section Away
 
@@ -214,6 +255,27 @@ example :
     (completedEvalZero_algebraMap 2 _).trans (by simp)
   rw [semiconj_completedEvalZero 2, hX, map_ofNat]
   norm_num
+
+/-- At `p = 2`, both paths around the naturality square of the linearizations send
+`(t + 3) ⊗ (t + 2)`, with the scalar `t + 3` on the left, to `3 * 2 = 6`. -/
+example :
+    let L := (isFrobeniusLift_expand 2).completedEtaleFrobeniusLinearization ℤ[X] 1 (pow_one _).symm
+    let L' := isFrobeniusLift_id_int.completedEtaleFrobeniusLinearization (p := 2) ℤ 1
+      (pow_one _).symm
+    let x := algebraMap ℤ[X] _ (X + 3) *
+      AlgebraTwist.completionMk _ (expand ℤ 2 : ℤ[X] →+* ℤ[X]) 2 (algebraMap ℤ[X] _ (X + 2))
+    completedEvalZero 2 (L x) = 6 ∧
+      L' (AlgebraTwist.completionMapRingHom 2 (evalRingHom 0) (fun f ↦ by simp [expand_eval])
+        (completedEvalZero 2) (completedEvalZero_algebraMap 2) x) = 6 := by
+  intro L L' x
+  have h : completedEvalZero 2 (L x) = 6 := by
+    have hx : L x = algebraMap ℤ[X] _ ((X + 3) * expand ℤ 2 (X + 2)) := by
+      rw [map_mul, L.commutes, IsFrobeniusLift.completedEtaleFrobeniusLinearization_completionMk,
+        iterate_one, IsFrobeniusLift.completedEtaleFrobenius_algebraMap, ← map_mul, RingHom.coe_coe]
+    rw [hx, completedEvalZero_algebraMap, eval_mul, expand_eval]
+    norm_num
+  exact ⟨h, (IsFrobeniusLift.map_completedEtaleFrobeniusLinearization _ _
+    (fun f ↦ by simp [expand_eval]) (completedEvalZero_algebraMap 2) 1 _ _ x).symm.trans h⟩
 
 end Naturality
 

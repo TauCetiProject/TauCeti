@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Real and complex powers of hyperbolic functions
@@ -24,6 +25,9 @@ of `w` at `cosh⁻² s`. These formulas support changes of variable in hypergeom
 For real powers, it bounds the change of `cosh (dist x z) ^ σ` when the point `x` of a pseudometric
 space moves.
 
+For `0 ≤ x`, the principal power `((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is the principal
+power `tanh (x / 2) ^ s`, the prefactor of an associated Legendre function of `cosh x`.
+
 ## Main results
 
 * `Complex.one_add_ofReal_tanh_cpow`:
@@ -36,6 +40,8 @@ space moves.
   `(2 cosh s)^σ K w(cosh⁻² s)` under pointwise regularity assumptions on `w`.
 * `Real.cosh_dist_rpow_le_exp_mul_cosh_dist_rpow`:
   `cosh (dist x z) ^ σ ≤ exp (|σ| * dist x y) * cosh (dist y z) ^ σ` for every real `σ`.
+* `Real.cosh_add_one_div_cosh_sub_one_cpow`: for `0 ≤ x`,
+  `((cosh x + 1) / (cosh x - 1)) ^ (-s / 2) = (sinh (x / 2) / cosh (x / 2)) ^ s`.
 -/
 
 public section
@@ -58,6 +64,27 @@ theorem cosh_dist_rpow_le_exp_mul_cosh_dist_rpow {X : Type*} [PseudoMetricSpace 
         (div_pos (exp_pos _) (rpow_pos_of_pos (cosh_pos _) _)), inv_div,
       div_le_iff₀' (exp_pos _)] at h
     rwa [abs_of_nonpos hσ]
+
+/-- For `0 ≤ x` and a complex exponent `s`, the principal power
+`((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is `(sinh (x / 2) / cosh (x / 2)) ^ s`, the
+principal power of `tanh (x / 2) ≥ 0`. This is the prefactor of an associated Legendre function
+of `cosh x`. -/
+theorem cosh_add_one_div_cosh_sub_one_cpow {x : ℝ} (hx : 0 ≤ x) (s : ℂ) :
+    ((((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1)) ^ (-s / 2) =
+      (((sinh (x / 2) : ℝ) : ℂ) / ((cosh (x / 2) : ℝ) : ℂ)) ^ s := by
+  have hy : 0 ≤ sinh (x / 2) / cosh (x / 2) :=
+    div_nonneg (sinh_nonneg_iff.2 (by linarith)) (cosh_pos _).le
+  -- the base is the nonnegative real `(tanh² (x / 2))⁻¹`
+  have hbase : (((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1) =
+      ((((sinh (x / 2) / cosh (x / 2)) ^ 2 : ℝ) : ℂ))⁻¹ := by
+    exact_mod_cast congrArg ((↑) : ℝ → ℂ) (cosh_add_one_div_cosh_sub_one x)
+  -- `tanh (x / 2) ≥ 0` has argument `0`, so `(tanh² (x / 2)) ^ (s / 2) = tanh (x / 2) ^ s`
+  -- does not cross the principal branch cut
+  have hpow : (((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ 2) ^ (s / 2) =
+      ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ s := by
+    rw [TauCeti.ofReal_pow_cpow hy, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero]
+  rw [hbase, Complex.inv_cpow_ofReal_nonneg (sq_nonneg _), ← Complex.cpow_neg, neg_div, neg_neg,
+    Complex.ofReal_pow, hpow, Complex.ofReal_div]
 
 end Real
 

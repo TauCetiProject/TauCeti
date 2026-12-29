@@ -17,36 +17,41 @@ for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, `g ∈ H¹(Ω)` and `�
 
 `u - g ∈ H¹₀(Ω)` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`,
 
-and it has exactly one solution when the energy form is coercive on `H¹₀(Ω)`
-(`TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq`). The boundary condition
-is membership of `u - g` in the closure of the test functions, which needs no regularity of `∂Ω`.
+and it has exactly one solution when the energy density is essentially bounded and the energy form
+is coercive on `H¹₀(Ω)` (`TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq`).
+The boundary condition is membership of `u - g` in the closure of the test functions, which needs no
+regularity of `∂Ω`.
 
 On a bounded Lipschitz domain it is the boundary condition in its classical sense. The trace
 `W^{1,2}(Ω) → L²(∂Ω)` for surface measure on the frontier has kernel exactly `H¹₀(Ω)`
 (`TauCeti.W1p.ker_frontierTraceOfIsLipschitzDomain`), so `u - g ∈ H¹₀(Ω)` says that `u` and `g`
 have the same boundary trace. This file states the Dirichlet problem with this trace condition in
-two forms. For a bounded open `Ω ⊆ EuclideanSpace ℝ ι` satisfying the intrinsic Lipschitz-domain
-condition `Set.IsLipschitzDomain`, the boundary values of `u ∈ H¹(Ω)` are its trace
-`TauCeti.W1p.frontierTraceOfIsLipschitzDomain` on `frontier Ω`, for any additive Haar measure.
-Lipschitz domains of the model space `ℝ × E` of boundary charts (`Set.IsLipschitzDomainWith`) are
-matched with `Ω` by an affine isometry `e` carrying `Ω` onto the Lipschitz domain `V`, and there
-the boundary values of `u` are the model-space trace of `u ∘ e⁻¹` on `frontier V`.
+two forms. For a bounded open `Ω ⊆ EuclideanSpace ℝ ι`, `ι` nonempty, satisfying the intrinsic
+Lipschitz-domain condition `Set.IsLipschitzDomain`, the boundary values of `u ∈ H¹(Ω)` are its trace
+`TauCeti.W1p.frontierTraceOfIsLipschitzDomain` on `frontier Ω`. Lipschitz domains of the model
+space `ℝ × E` of boundary charts (`Set.IsLipschitzDomainWith`) are matched with `Ω` by an affine
+isometry `e` carrying `Ω` onto the Lipschitz domain `V`, and there the boundary values of `u` are
+the model-space trace of `u ∘ e⁻¹` on `frontier V`. The intrinsic form for a coercive energy form
+holds for any additive Haar measure; the intrinsic form for uniformly elliptic coefficients and
+both model-space forms are for Lebesgue measure.
 
 ## Main declarations
 
-* `TauCeti.PDE.existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq`: for a
-  coercive energy form on a bounded Lipschitz domain, there is exactly one `u ∈ H¹(Ω)` with the
-  same trace as `g` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
+* `TauCeti.PDE.existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq`: for an
+  essentially bounded energy density with coercive energy form on a bounded Lipschitz domain, there
+  is exactly one `u ∈ H¹(Ω)` with the same trace as `g` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
 * `UniformlyEllipticOn.existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq`:
   the same for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` with uniformly elliptic measurable `a`, a small
-  bounded measurable drift `b` and bounded measurable `c ≥ 0` on a ball-contained domain.
-* `TauCeti.PDE.existsUnique_frontierTrace_eq_forall_energyFormH1_eq`: for a coercive energy form
-  on a bounded Lipschitz domain, there is exactly one `u ∈ H¹(Ω)` with the same trace as `g` and
-  `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
+  bounded measurable drift `b` and bounded measurable `c ≥ 0` on a ball-contained domain of
+  `ℝ^{n+1}` with Lebesgue measure.
+* `TauCeti.PDE.existsUnique_frontierTrace_eq_forall_energyFormH1_eq`: for an essentially bounded
+  energy density with coercive energy form on a bounded Lipschitz domain with Lebesgue measure,
+  there is exactly one `u ∈ H¹(Ω)` with the same trace as `g` and `a(u, v) = ℓ v` for every
+  `v ∈ H¹₀(Ω)`.
 * `TauCeti.PDE.UniformlyEllipticOn.existsUnique_frontierTrace_eq_forall_energyFormH1_eq`: the
   same for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` with uniformly elliptic measurable `a`, a small bounded
-  measurable drift `b` and bounded measurable `c ≥ 0` on a ball-contained domain, where
-  coercivity follows from the Poincaré inequality of the ball.
+  measurable drift `b` and bounded measurable `c ≥ 0` on a ball-contained domain of `ℝ^{n+1}` with
+  Lebesgue measure, where coercivity follows from the Poincaré inequality of the ball.
 
 The last two are stated in the coordinates of a model-space Lipschitz domain `V`.
 
@@ -82,9 +87,9 @@ variable {ι : Type*} [Fintype ι] [Nonempty ι] {mu : Measure (EuclideanSpace �
 
 /-- **The Dirichlet problem with trace boundary values on a Lipschitz domain.** Let `Ω` be a
 bounded Lipschitz domain of `EuclideanSpace ℝ ι` with `ι` nonempty, let `μ` be an additive Haar
-measure, and let the energy form be bounded and coercive on `H¹₀(Ω)`. For every `g ∈ H¹(Ω)` and
-every `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with the same trace on `frontier Ω` as `g`
-and
+measure, and let the energy density be essentially bounded and the energy form coercive on
+`H¹₀(Ω)`. For every `g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with the
+same trace on `frontier Ω` as `g` and
 
 `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
 
@@ -113,9 +118,10 @@ variable {ι : Type*} [Fintype ι] {Omega : Opens (EuclideanSpace ℝ ι)}
   {c : EuclideanSpace ℝ ι → ℝ}
 
 /-- **The Dirichlet problem with trace boundary values.** Let an affine isometry `e` carry
-`Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and let the energy form be bounded
-and coercive on `H¹₀(Ω)`. For every `g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω)` there is exactly one
-`u ∈ H¹(Ω)` such that `u ∘ e⁻¹` and `g ∘ e⁻¹` have the same trace on `frontier V` and
+`Ω ⊆ EuclideanSpace ℝ ι`, with Lebesgue measure, onto a bounded Lipschitz domain `V`, and let the
+energy density be essentially bounded and the energy form coercive on `H¹₀(Ω)`. For every
+`g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` such that `u ∘ e⁻¹` and
+`g ∘ e⁻¹` have the same trace on `frontier V` and
 
 `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
 
@@ -150,14 +156,14 @@ variable {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 namespace UniformlyEllipticOn
 
 /-- **The Dirichlet problem on a bounded Lipschitz domain, with trace boundary values.** Let `Ω`
-be a Lipschitz domain of `ℝ^{n+1}` inside a ball `B(z, R)`. Let `a` be measurable and uniformly
-elliptic on `Ω`, let the drift `b` be measurable with `‖b‖ ≤ β` on `Ω` and `2βR < λ`, and let `c`
-be measurable with `0 ≤ c ≤ γ` on `Ω`. For every `g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω)` there is
-exactly one `u ∈ H¹(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ℓ` weakly in `Ω` with `u = g` on
-`∂Ω` in the sense of traces (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`). The principal
-coefficient need not be symmetric. Coercivity of the energy form comes from the Poincaré
-inequality on the ball; with no drift (`b = 0`, `β = 0`) the smallness condition holds for every
-ball containing the bounded set `Ω`. -/
+be a Lipschitz domain of `ℝ^{n+1}`, with Lebesgue measure, inside a ball `B(z, R)`. Let `a` be
+measurable and uniformly elliptic on `Ω`, let the drift `b` be measurable with `‖b‖ ≤ β` on `Ω` and
+`2βR < λ`, and let `c` be measurable with `0 ≤ c ≤ γ` on `Ω`. For every `g ∈ H¹(Ω)` and every
+`ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ℓ` weakly in
+`Ω` with `u = g` on `∂Ω` in the sense of traces
+(`TauCeti.W1p.frontierTraceOfIsLipschitzDomain`). The principal coefficient need not be symmetric.
+Coercivity of the energy form comes from the Poincaré inequality on the ball; with no drift
+(`b = 0`, `β = 0`) the smallness condition holds for every ball containing the bounded set `Ω`. -/
 theorem existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq
     {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
@@ -184,14 +190,15 @@ theorem existsUnique_frontierTraceOfIsLipschitzDomain_eq_forall_energyFormH1_eq
       hc_bound hc_nonneg hball hsmall ℓ g
 
 /-- **The Dirichlet problem on a bounded Lipschitz domain.** Let an affine isometry `e` carry
-`Ω ⊆ ℝ^{n+1}` onto a bounded Lipschitz domain `V`, and let `Ω ⊆ B(z, R)`. Let `a` be measurable
-and uniformly elliptic on `Ω`, let the drift `b` be measurable with `‖b‖ ≤ β` on `Ω` and
-`2βR < λ`, and let `c` be measurable with `0 ≤ c ≤ γ` on `Ω`. For every `g ∈ H¹(Ω)` and every
-`ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` solving `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ℓ` weakly
-in `Ω` with `u = g` on `∂Ω` in the sense of traces: `u ∘ e⁻¹` and `g ∘ e⁻¹` have the same trace
-on `frontier V`. The principal coefficient need not be symmetric. Coercivity of the energy form
-comes from the Poincaré inequality on the ball; with no drift (`b = 0`, `β = 0`) the smallness
-condition holds for every ball containing the bounded set `Ω`. -/
+`Ω ⊆ ℝ^{n+1}`, with Lebesgue measure, onto a bounded Lipschitz domain `V`, and let `Ω ⊆ B(z, R)`.
+Let `a` be measurable and uniformly elliptic on `Ω`, let the drift `b` be measurable with
+`‖b‖ ≤ β` on `Ω` and `2βR < λ`, and let `c` be measurable with `0 ≤ c ≤ γ` on `Ω`. For every
+`g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` solving
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = ℓ` weakly in `Ω` with `u = g` on `∂Ω` in the sense of traces:
+`u ∘ e⁻¹` and `g ∘ e⁻¹` have the same trace on `frontier V`. The principal coefficient need not be
+symmetric. Coercivity of the energy form comes from the Poincaré inequality on the ball; with no
+drift (`b = 0`, `β = 0`) the smallness condition holds for every ball containing the bounded set
+`Ω`. -/
 theorem existsUnique_frontierTrace_eq_forall_energyFormH1_eq
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
     (ha : AEStronglyMeasurable a (volume.restrict Omega))

@@ -39,6 +39,11 @@ whose first factor is the kernel `K₀(A)` itself rather than `K₀ᵖ(A)`.
   `TauCeti.UnitizationKZero.ofProjectionKZero_unitalEquiv`,
   `TauCeti.UnitizationKZero.ofProjectionKZero_bijective`).
 
+## Main statements
+
+* `TauCeti.UnitizationKZero.map_inr`: the homomorphism `K₀(A) → K₀(A⁺)` induced by the inclusion is
+  the inclusion of `K₀(A)` in `K₀ᵖ(A⁺)`, up to the identification `K₀ᵖ(A⁺) ≃ K₀(A⁺)`.
+
 ## References
 
 * B. Blackadar, *K-Theory for Operator Algebras*, 2nd ed., Cambridge University Press (1998),
@@ -197,6 +202,22 @@ theorem ofProjectionKZero_unitalEquiv {A : Type*} [Ring A] [StarRing A] [Algebra
     [StarModule R A] (y : UnitizationKZero R A) :
     ofProjectionKZero R A (unitalEquiv R A y) = y :=
   (unitalEquiv R A).injective (unitalEquiv_ofProjectionKZero _)
+
+/-- The inclusion `A → A⁺` induces on `K₀` the inclusion of `K₀(A)` in the group `K₀ᵖ(A⁺)` of matrix
+projections over `A⁺`, followed by the identification of `K₀ᵖ(A⁺)` with `K₀(A⁺)`. -/
+@[simp]
+theorem map_inr (x : UnitizationKZero R A) :
+    map (Unitization.inrNonUnitalStarAlgHom R A) x =
+      ofProjectionKZero R (Unitization R A) (x : ProjectionKZero (Unitization R A)) := by
+  have h : (NonUnitalStarRingHom.ofClass
+      (Unitization.starLift (NonUnitalStarAlgHom.id R (Unitization R A)))).comp
+        (NonUnitalStarRingHom.ofClass
+          (Unitization.starMap (Unitization.inrNonUnitalStarAlgHom R A))) =
+      NonUnitalStarRingHom.id (Unitization R A) := by
+    ext a <;> simp
+  refine (unitalEquiv R _).injective ?_
+  rw [unitalEquiv_ofProjectionKZero, unitalEquiv_apply_eq_map, coe_map, ProjectionKZero.map_map, h,
+    ProjectionKZero.map_id, AddMonoidHom.id_apply]
 
 /-- For unital `A`, the `K₀`-group is the Grothendieck group of matrix projections over `A`. -/
 theorem ofProjectionKZero_bijective {A : Type*} [Ring A] [StarRing A] [Algebra R A]
