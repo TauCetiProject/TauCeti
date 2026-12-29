@@ -47,6 +47,9 @@ criterion supplies injectivity of finite local maps before applying going down o
   at most that of its contraction.
 * `Ideal.height_eq_height_under_of_isIntegral_of_forall_isPrime`: along an integral extension,
   heights of all ideals are the heights of their contractions as soon as that holds for primes.
+* `Ideal.height_eq_height_under_of_isIntegral_of_local_dim_le_two`: a faithful integral
+  extension of local domains of dimension at most two preserves heights, including for
+  nonnormal bases.
 * `Ideal.height_eq_height_under_of_isIntegral_of_hasGoingDown`: an integral extension with
   going down preserves the heights of ideals.
 * `Ideal.exists_isMaximal_height_add_one_le_of_ringEquiv_quotient`: a maximal ideal containing a
@@ -190,6 +193,32 @@ theorem ringKrullDim_eq_of_isIntegral_of_faithfulSMul [Algebra.IsIntegral R S] [
     ringKrullDim S = ringKrullDim R :=
   ringKrullDim_le_of_isIntegral.antisymm <|
     ringKrullDim_le_of_hasGoingUp_of_surjective (Algebra.IsIntegral.comap_surjective R S)
+
+/-- In a faithful integral extension of local domains of dimension at most two, heights
+agree under contraction. In particular, a height-one prime of a finite local birational
+algebra over a surface contracts to a height-one prime, and conversely.
+
+Generalizes the height comparisons of the GromovWitten contributors in
+[GromovWitten/Algebra/TameGluing.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/Algebra/TameGluing.lean#L772-L1006)
+(Apache 2.0). -/
+theorem _root_.Ideal.height_eq_height_under_of_isIntegral_of_local_dim_le_two
+    [IsLocalRing S] [IsDomain S] [Algebra.IsIntegral R S] [FaithfulSMul R S]
+    (hdim : ringKrullDim R ≤ 2) (I : Ideal S) : I.height = (I.under R).height := by
+  have : IsDomain R := (FaithfulSMul.algebraMap_injective R S).isDomain (algebraMap R S)
+  refine Ideal.height_eq_height_under_of_isIntegral_of_forall_isPrime (fun Q _ ↦ ?_) I
+  by_cases hQ : Q = ⊥
+  · rw [hQ, Ideal.under_bot, Ideal.height_bot, Ideal.height_bot]
+  by_cases hmax : Q.IsMaximal
+  · refine (Q.height_le_height_under_of_isIntegral (R := R)).antisymm ?_
+    have h := (Q.under R).height_le_ringKrullDim_of_isPrime
+    rw [← ringKrullDim_eq_of_isIntegral_of_faithfulSMul (S := S),
+      ← IsLocalRing.maximalIdeal_height_eq_ringKrullDim, ← IsLocalRing.eq_maximalIdeal hmax] at h
+    exact_mod_cast h
+  have hR : ¬ (Q.under R).IsMaximal := fun h ↦
+    hmax (Ideal.IsIntegral.isMaximal_of_isMaximal_under Q h)
+  rw [Q.height_eq_one_of_ne_bot_of_not_isMaximal (ringKrullDim_le_of_isIntegral.trans hdim) hQ hmax,
+    (Q.under R).height_eq_one_of_ne_bot_of_not_isMaximal hdim
+      (Ideal.IsIntegral.under_ne_bot R hQ) hR]
 
 end TauCeti
 
