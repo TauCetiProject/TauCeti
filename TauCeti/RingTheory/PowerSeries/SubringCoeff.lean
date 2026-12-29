@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.RingTheory.PowerSeries.Expand
 import TauCeti.Algebra.Ring.TruncatedBinomial
+import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -76,10 +77,9 @@ variable. -/
 theorem coeff_map_mul_mem {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (g : R⟦X⟧)
     {f : A⟦X⟧} {S : Submodule R A} (hf : ∀ n, coeff n f ∈ S) (n : ℕ) :
     coeff n (map (algebraMap R A) g * f) ∈ S := by
-  rw [coeff_mul]
-  refine S.sum_mem fun x _ ↦ ?_
-  rw [coeff_map, ← Algebra.smul_def]
-  exact S.smul_mem _ (hf x.2)
+  rw [coeff_def (Finsupp.single_eq_same (a := ()))]
+  -- `PowerSeries.map` is `MvPowerSeries.map` for the index type `Unit` by definition
+  exact MvPowerSeries.coeff_map_mul_mem g (fun α ↦ coeff_def (R := A) rfl ▸ hf (α ())) _
 
 section Ring
 

@@ -33,20 +33,20 @@ for them.
   `TauCeti.arithmeticCuspFormsOneEquiv`): the arithmetic cusp forms of level one and weight `k` are
   `Δ` times the arithmetic modular forms of weight `k - 12`. This holds over every field.
 
-The results on weak forms hold over commutative rings `K` in which `6` is invertible.
+The results on weak forms hold over commutative rings `K`, with a condition on `6`.
 
 * **Weak forms** (`TauCeti.isWeakArithmeticForm_one_iff_exists_Δ_pow_mul_eq`): they are the weighted
   homogeneous polynomials in `c₄` and `c₆` divided by powers of `Δ`.
 * **The `q`-expansion principle**
   (`TauCeti.MuMarkedWeierstrassCurve.eval_ofCurve_tateCurveLaurent_injective`,
-  `TauCeti.weakArithmeticForms.mem_range_extendScalars_iff_coeff_tateCurveLaurent`): a weak form
-  over `K` is determined by its value at the Tate curve over `K⸨q⸩`, and a weak form over any
-  `K`-algebra `K'` comes from `K` if and only if the coefficients of its value at the Tate curve
-  over `K'⸨q⸩` do. For this it is enough that `6` has an inverse in `K'` coming from
-  `K`, and `K → K'` is not assumed to be flat or injective, so reduction `ℤ → 𝔽_p` for a prime
-  `p ≥ 5` is allowed. Over a field this value is the canonical Tate
-  expansion (`TauCeti.canonicalTateExpansion_one_apply`), which is therefore injective
-  (`TauCeti.canonicalTateExpansion_one_injective`).
+  `TauCeti.weakArithmeticForms.mem_range_extendScalars_iff_coeff_tateCurveLaurent`): if `6`
+  is not a zero divisor in `K`, for example if `K = ℤ`, a weak form over `K` is determined by its
+  value at the Tate curve over `K⸨q⸩`. A weak form over a `K`-algebra `K'` comes from `K` if and
+  only if the coefficients of its value at the Tate curve over `K'⸨q⸩` do. For this `6` needs an
+  inverse in `K'` coming from `K`, and `K → K'` is not assumed to be flat or injective, so reduction
+  `ℤ → 𝔽_p` for a prime `p ≥ 5` is allowed. Over a field, the value at the Tate curve is the
+  canonical Tate expansion (`TauCeti.canonicalTateExpansion_one_apply`), which is therefore
+  injective if `6` is invertible (`TauCeti.canonicalTateExpansion_one_injective`).
 
 ## Proof
 
@@ -54,8 +54,11 @@ If `6` is invertible, the change of variables `(6, 3b₂, 3a₁, 108a₃)` carri
 `Y² = X³ - 27c₄X - 54c₆` to the given one. So a weak form is determined by its value at this curve
 over `K[c₄, c₆][1 / (c₄³ - c₆²)]`, and is a polynomial in `c₄` and `c₆` divided by a power of `Δ`.
 Scaling by the variable of a Laurent polynomial ring shows that the polynomial can be taken to be
-homogeneous. If the expansion of the form at the Tate curve has no pole, that of the polynomial is
-divisible by `Δ(q)`, and then the polynomial is divisible by `c₄³ - c₆² = 1728Δ`
+homogeneous, and then it is determined by its expansion. If `6` is only not a zero divisor, a weak
+form is determined by its extension of scalars to `K[1/6]`.
+
+If the expansion of the form at the Tate curve has no pole, that of the polynomial is divisible by
+`Δ(q)`, and then the polynomial is divisible by `c₄³ - c₆² = 1728Δ`
 (`TauCeti.constantCoeff_cInvariantExpansion_eq_zero_iff`).
 
 ## References
@@ -188,18 +191,40 @@ private theorem coe_map_Δ_pow_mul_eq {f : ∀ A : CommAlgCat.{u} K, MuMarkedWei
   rw [← h1, Pi.mul_apply, Pi.mul_apply, Pi.pow_apply, Pi.pow_apply, ofCurve_curve,
     tateCurveLaurent_Δ, map_pow, map_pow]
 
-/-- **The `q`-expansion principle in level one.** If `6` is invertible in `K`, a weak arithmetic
-modular form over `K` of level one is determined by its value at the Tate curve over `K⸨q⸩`. -/
-theorem MuMarkedWeierstrassCurve.eval_ofCurve_tateCurveLaurent_injective (h6 : IsUnit (6 : K)) :
+/-- The value at the Tate curve of the extension of scalars of a weak form of level one is obtained
+by mapping the coefficients of the value of the form. -/
+theorem weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent (K' : Type u) [CommRing K']
+    [Algebra K K'] (f : weakArithmeticForms K 1 k) :
+    (ofCurve (tateCurveLaurent K')).eval K' k (weakArithmeticForms.extendScalars K' k f) =
+      HahnSeries.mapRingHom (algebraMap K K') ((ofCurve (tateCurveLaurent K)).eval K k f) := by
+  have h : ofCurve (tateCurveLaurent K') =
+      (ofCurve (tateCurveLaurent K)).map (HahnSeries.mapRingHom (algebraMap K K')) :=
+    eq_of_curve_eq (by simp)
+  rw [weakArithmeticForms.eval_extendScalars, h, eval_apply, eval_apply]
+  simpa only [Algebra.toRingHom_ofId] using
+    (mem_weakArithmeticForms.mp f.property).apply_map_mapRingHom (Algebra.ofId K K') _
+
+/-- **The `q`-expansion principle in level one.** If `6` is not a zero divisor in `K`, for example
+if `K = ℤ`, a weak arithmetic modular form over `K` of level one is determined by its value at the
+Tate curve over `K⸨q⸩`. -/
+theorem MuMarkedWeierstrassCurve.eval_ofCurve_tateCurveLaurent_injective (h6 : IsRegular (6 : K)) :
     Function.Injective ((ofCurve (tateCurveLaurent K)).eval K k) := by
   rw [injective_iff_map_eq_zero]
   intro f hf
-  obtain ⟨n, p, hp, h⟩ := (mem_weakArithmeticForms.mp f.property).exists_Δ_pow_mul_eq h6
+  -- extend scalars to `K[1/6]`, where the form is a polynomial divided by a power of `Δ`
+  let K' := Localization.Away (6 : K)
+  have h6' : IsUnit (6 : K') :=
+    map_ofNat (algebraMap K K') 6 ▸ IsLocalization.Away.algebraMap_isUnit (6 : K)
+  have : FaithfulSMul K K' := (faithfulSMul_iff_algebraMap_injective K K').mpr <|
+    IsLocalization.injective K' (Submonoid.powers_le.mpr h6.mem_nonZeroDivisors)
+  refine (map_eq_zero_iff _ (weakArithmeticForms.extendScalars_injective K' (by simp))).mp ?_
+  obtain ⟨n, p, hp, h⟩ := (mem_weakArithmeticForms.mp
+    (weakArithmeticForms.extendScalars K' k f).property).exists_Δ_pow_mul_eq h6'
   have h1 := coe_map_Δ_pow_mul_eq h
-  rw [eval_apply] at hf
-  rw [hf, mul_zero, eq_comm, map_eq_zero_iff _ HahnSeries.ofPowerSeries_injective] at h1
-  rw [eq_zero_of_cInvariantExpansion_eq_zero h6.isRegular hp h1, map_zero] at h
-  exact Subtype.ext (((isUnit_fun_Δ K 1).pow n).mul_right_eq_zero.mp h)
+  rw [← eval_apply, weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent, hf, map_zero,
+    mul_zero, eq_comm, map_eq_zero_iff _ HahnSeries.ofPowerSeries_injective] at h1
+  rw [eq_zero_of_cInvariantExpansion_eq_zero h6'.isRegular hp h1, map_zero] at h
+  exact Subtype.ext (((isUnit_fun_Δ K' 1).pow n).mul_right_eq_zero.mp h)
 
 /-- A polynomial in `c₄` and `c₆` is determined by its values at all elliptic curves, over a ring in
 which `6` is not a zero divisor. -/
@@ -221,19 +246,6 @@ theorem cInvariantForm_one_injective (h6 : IsRegular (6 : K)) :
 section Descent
 
 variable (K' : Type u) [CommRing K'] [Algebra K K']
-
-/-- The value at the Tate curve of the extension of scalars of a weak form of level one is obtained
-by mapping the coefficients of the value of the form. -/
-theorem weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent
-    (f : weakArithmeticForms K 1 k) :
-    (ofCurve (tateCurveLaurent K')).eval K' k (weakArithmeticForms.extendScalars K' k f) =
-      HahnSeries.mapRingHom (algebraMap K K') ((ofCurve (tateCurveLaurent K)).eval K k f) := by
-  have h : ofCurve (tateCurveLaurent K') =
-      (ofCurve (tateCurveLaurent K)).map (HahnSeries.mapRingHom (algebraMap K K')) :=
-    eq_of_curve_eq (by simp)
-  rw [weakArithmeticForms.eval_extendScalars, h, eval_apply, eval_apply]
-  simpa only [Algebra.toRingHom_ofId] using
-    (mem_weakArithmeticForms.mp f.property).apply_map_mapRingHom (Algebra.ofId K K') _
 
 /-- For `a` in a `K`-algebra `K'`, the weak form `a • Δ` of level one over `K'` comes from `K` if
 and only if `a` does. -/
@@ -293,7 +305,7 @@ theorem weakArithmeticForms.mem_range_extendScalars_iff_coeff_tateCurveLaurent
     obtain ⟨f, hf⟩ := ((isUnit_fun_Δ K 1).pow n).dvd (a := cInvariantForm K 1 q)
     refine ⟨⟨f, mem_weakArithmeticForms.mpr (isWeakArithmeticForm_Δ_pow_mul_iff.mp
       (hf ▸ isWeakArithmeticForm_cInvariantForm hq))⟩,
-      eval_ofCurve_tateCurveLaurent_injective h6' ?_⟩
+      eval_ofCurve_tateCurveLaurent_injective h6'.isRegular ?_⟩
     rw [weakArithmeticForms.eval_extendScalars_ofCurve_tateCurveLaurent, eval_apply, eval_apply]
     have hu : IsUnit ((PowerSeries.map (Int.castRingHom K') (tateCurve.Δ ^ n) : K'⟦X⟧) :
         K'⸨X⸩) := by
@@ -553,7 +565,7 @@ theorem canonicalTateExpansion_one_injective (h6 : (6 : K) ≠ 0) :
     Function.Injective (canonicalTateExpansion K 1 k) := by
   intro f g h
   rw [canonicalTateExpansion_one_apply, canonicalTateExpansion_one_apply] at h
-  exact eval_ofCurve_tateCurveLaurent_injective (isUnit_iff_ne_zero.mpr h6) h
+  exact eval_ofCurve_tateCurveLaurent_injective (isUnit_iff_ne_zero.mpr h6).isRegular h
 
 end Field
 
