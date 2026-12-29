@@ -26,7 +26,7 @@ basis of the stalk of `M` at every point of `U`
 `V ⊆ U`, its coordinates in the stalks come from sections of `R` on a neighbourhood of each point of
 `V`. They are unique, so they glue.
 
-Hence the stalks of a finite locally free sheaf are finite free modules
+Hence the stalks of a finite locally free sheaf are free modules
 (`SheafOfModules.free_stalk_of_isFiniteLocallyFree`), and to exhibit a local basis it is
 enough to exhibit it on stalks. The rings of germs need not be local.
 
@@ -391,12 +391,6 @@ theorem IsLocalBasis.of_basis_stalk
 /-- The stalks of a finite locally free sheaf of modules are free. -/
 theorem free_stalk_of_isFiniteLocallyFree (hM : isFiniteLocallyFree (ringCatSheaf R) M) (x : X) :
     Module.Free ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x) :=
-  let ⟨_, hx, _, _, _, hs⟩ := (isFiniteLocallyFree_iff_forall_exists_isLocalBasis M).mp hM x
-  .of_basis (IsLocalBasis.stalkBasis hs x hx)
-
-/-- The stalks of a finite locally free sheaf of modules are finitely generated. -/
-theorem finite_stalk_of_isFiniteLocallyFree (hM : isFiniteLocallyFree (ringCatSheaf R) M) (x : X) :
-    Module.Finite ↑(stalk (C := CommRingCat.{u}) R.obj x) ↑(stalk M.val.presheaf x) :=
   let ⟨_, hx, _, _, _, hs⟩ := (isFiniteLocallyFree_iff_forall_exists_isLocalBasis M).mp hM x
   .of_basis (IsLocalBasis.stalkBasis hs x hx)
 

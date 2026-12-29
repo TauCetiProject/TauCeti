@@ -6,19 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import Mathlib.Probability.Distributions.Geometric
-public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Analysis.SierpinskiGasket.Neighbors
+public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Law
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
-public import TauCeti.Probability.Process.Markov.Chain
-public import TauCeti.Topology.UnitInterval.Quarter
-import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Basic
+import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Time
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
-import TauCeti.Data.Set.Image
 import TauCeti.MeasureTheory.MeasurableSpace.Eval
 import TauCeti.MeasureTheory.Measure.Domination
-import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.MarkovChain.HitBefore
 
@@ -30,9 +26,10 @@ graph, because all edges have the same conductance. Started at the corner `p₀`
 when it first hits `{p₁, p₂}`. This file finds the joint law of the time and of the end point of
 the crossing (`map_hittingAfter_prodMk_exit_levelNetwork_one_walk`):
 
-* the crossing time is finite almost surely and has the law of `2 + G`, for `G` geometric on
-  `{0, 1, 2, …}` with success probability `1/4` (`map_hittingAfter_levelNetwork_one_walk`), so its
-  mean is `5` and its variance is `12`;
+* the crossing time has the law `crossingLaw` of `2 + G`, for `G` geometric on `{0, 1, 2, …}` with
+  success probability `1/4`. This is the case `n = 1` of the law of the crossing time of the
+  level-`n` graph (`map_crossingTime_one`), so its mean is `5` and its variance is `12`
+  (`integral_crossingTime`, `variance_crossingTime`);
 * the crossing ends at `p₁` and at `p₂` with probability `1/2` each
   (`map_exit_levelNetwork_one_walk`), independently of the crossing time
   (`indepFun_hittingAfter_exit_levelNetwork_one_walk`).
@@ -208,15 +205,6 @@ private theorem exitProb_add_exitProb {z : ↥(vertices 1)}
 
 /-! ### The joint law of the crossing time and the exit point -/
 
-private theorem map_geometricMeasure_singleton (k : ℕ) :
-    ((geometricMeasure unitInterval.quarter).map fun j ↦ ((j + 2 : ℕ) : WithTop ℕ))
-      {((k + 2 : ℕ) : WithTop ℕ)} = ENNReal.ofReal (1 / 4 * (3 / 4) ^ k) := by
-  have hk : (fun j : ℕ ↦ ((j + 2 : ℕ) : WithTop ℕ)) ⁻¹' {((k + 2 : ℕ) : WithTop ℕ)} = {k} :=
-    ((Nat.cast_injective (R := WithTop ℕ)).comp (add_left_injective 2)).preimage_singleton k
-  rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton _), hk]
-  refine (geometricMeasure_singleton unitInterval.quarter_ne_zero k).trans ?_
-  norm_num [mul_comm]
-
 private theorem measurable_crossing :
     Measurable fun ω : ℕ → ↥(vertices 1) ↦
       Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 :=
@@ -265,14 +253,13 @@ private theorem crossing_preimage (d : ℕ) (z : ↥(vertices 1)) :
 
 /-- **The level-one crossing.** For the walk on the level-`1` graph started at `p₀`, the time of the
 first hit of `{p₁, p₂}` and the point `p₁` or `p₂` that is hit have as joint law the product of the
-law of `2 + G`, with `G` geometric of success probability `1/4`, and the uniform law on
-`{p₁, p₂}`. -/
+law `crossingLaw` of `2 + G`, with `G` geometric of success probability `1/4`, and the uniform law
+on `{p₁, p₂}`. -/
 theorem map_hittingAfter_prodMk_exit_levelNetwork_one_walk :
     (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).map
         (fun ω ↦ (Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0,
           ω ((Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0).untopD 0))) =
-      ((geometricMeasure unitInterval.quarter).map
-        fun k ↦ ((k + 2 : ℕ) : WithTop ℕ)).prod
+      (crossingLaw.map (Nat.cast : ℕ → WithTop ℕ)).prod
         (uniformOn {cornerVertex 1 1, cornerVertex 1 2}) := by
   have hU := isProbabilityMeasure_uniformOn_exit
   have hm := measurable_crossing.prodMk measurable_exit
@@ -285,29 +272,20 @@ theorem map_hittingAfter_prodMk_exit_levelNetwork_one_walk :
   by_cases hz : z = cornerVertex 1 1 ∨ z = cornerVertex 1 2
   · by_cases ht : ∃ k : ℕ, ((k + 2 : ℕ) : WithTop ℕ) = t
     · obtain ⟨k, rfl⟩ := ht
-      rw [map_geometricMeasure_singleton, uniformOn_exit_singleton hz,
-        Measure.map_apply hm .of_discrete, crossing_preimage, ← ofReal_measureReal,
+      rw [Measure.map_natCast_singleton, crossingLaw_singleton_add_two, mul_comm ((3 / 4 : ℝ) ^ k),
+        uniformOn_exit_singleton hz, Measure.map_apply hm .of_discrete, crossing_preimage,
+        ← ofReal_measureReal,
         markovChainLaw_levelNetwork_one_real_hittingAfter_eq_and_eq hz k,
         ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_ofNat, ← div_eq_mul_inv]
-    · have h0 : (fun k : ℕ ↦ ((k + 2 : ℕ) : WithTop ℕ)) ⁻¹' {t} = ∅ :=
-        Set.preimage_singleton_eq_empty.2 ht
-      rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton t), h0,
-        measure_empty, zero_mul]
+    · have h0 : crossingLaw.map (Nat.cast : ℕ → WithTop ℕ) {t} = 0 := by
+        rw [Measure.map_apply (measurable_of_countable _) (measurableSet_singleton t)]
+        refine measure_mono_null (fun k hk ↦ ?_) (ae_iff.1 ae_two_le_crossingLaw)
+        rw [Set.mem_ofPred_eq]
+        exact fun h2 ↦ ht ⟨k - 2, by rwa [Nat.sub_add_cancel h2]⟩
+      rw [h0, zero_mul]
       exact zero_le
   · rw [(uniformOn_eq_zero_iff (Set.toFinite _)).2 (by simpa using hz), mul_zero]
     exact zero_le
-
-/-- **The law of the level-one crossing time.** For the walk on the level-`1` graph started at
-`p₀`, the time of the first hit of `{p₁, p₂}` has the law of `2 + G`, with `G` geometric of success
-probability `1/4`; in particular it is finite almost surely. -/
-theorem map_hittingAfter_levelNetwork_one_walk :
-    (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).map
-        (fun ω ↦ Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0) =
-      (geometricMeasure unitInterval.quarter).map
-        fun k ↦ ((k + 2 : ℕ) : WithTop ℕ) := by
-  have hU := isProbabilityMeasure_uniformOn_exit
-  have h := congrArg Measure.fst map_hittingAfter_prodMk_exit_levelNetwork_one_walk
-  rwa [Measure.fst_map_prodMk measurable_crossing measurable_exit, Measure.fst_prod] at h
 
 /-- For the walk on the level-`1` graph started at `p₀`, the probability that the first hit of
 `{p₁, p₂}` is at time `k + 2` is `(1/4) (3/4)^k`. -/
@@ -315,10 +293,9 @@ theorem markovChainLaw_levelNetwork_one_real_hittingAfter_eq_add_two (k : ℕ) :
     (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).real
       {ω | Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 = (k + 2 : ℕ)} =
         1 / 4 * (3 / 4) ^ k := by
-  have h := map_geometricMeasure_singleton k
-  rw [← map_hittingAfter_levelNetwork_one_walk,
-    Measure.map_apply measurable_crossing .of_discrete] at h
-  exact (congrArg ENNReal.toReal h).trans (ENNReal.toReal_ofReal (by positivity))
+  have h := walkLaw_real_crossingTime_eq 1 (k + 2)
+  rw [pow_one, Measure.gwKernel_one, crossingLaw_real_singleton_add_two, mul_comm] at h
+  simpa only [walkLaw_def, crossingTime_def] using h
 
 /-- The walk on the level-`1` graph started at `p₀` first hits `{p₁, p₂}` at `p₁` and at `p₂` with
 probability `1/2` each. -/
@@ -336,44 +313,10 @@ theorem indepFun_hittingAfter_exit_levelNetwork_one_walk :
     IndepFun (fun ω ↦ Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0)
       (fun ω ↦ ω ((Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0).untopD 0))
       (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk) := by
+  have htime := map_crossingTime_one
+  rw [walkLaw_def, funext (crossingTime_def 1)] at htime
   rw [indepFun_iff_map_prod_eq_prod_map_map measurable_crossing.aemeasurable
-    measurable_exit.aemeasurable, map_hittingAfter_levelNetwork_one_walk,
-    map_exit_levelNetwork_one_walk, map_hittingAfter_prodMk_exit_levelNetwork_one_walk]
-
-/-! ### Mean and variance of the crossing time -/
-
-private theorem cast_untopD_add_two :
-    (fun k : ℕ ↦ ((((k + 2 : ℕ) : WithTop ℕ).untopD 0 : ℕ) : ℝ)) = fun k : ℕ ↦ (k : ℝ) + 2 :=
-  funext fun k ↦ by rw [Nat.cast_withTop, WithTop.untopD_coe, Nat.cast_add, Nat.cast_ofNat]
-
-/-- The mean of the time in which the walk on the level-`1` graph started at `p₀` first hits
-`{p₁, p₂}` is `5`. -/
-theorem integral_hittingAfter_levelNetwork_one_walk :
-    ∫ ω, (((Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0).untopD 0 : ℕ) : ℝ)
-      ∂markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk = 5 := by
-  have hf : Measurable fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ) := measurable_of_countable _
-  rw [← integral_map (f := fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ))
-    measurable_crossing.aemeasurable hf.aestronglyMeasurable,
-    map_hittingAfter_levelNetwork_one_walk,
-    integral_map (measurable_of_countable _).aemeasurable hf.aestronglyMeasurable,
-    cast_untopD_add_two, integral_add integrable_cast_geometricMeasure (integrable_const _),
-    integral_natCast_geometricMeasure]
-  norm_num
-
-/-- The variance of the time in which the walk on the level-`1` graph started at `p₀` first hits
-`{p₁, p₂}` is `12`. -/
-theorem variance_hittingAfter_levelNetwork_one_walk :
-    Var[fun ω ↦
-        (((Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0).untopD 0 : ℕ) : ℝ);
-      markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk] = 12 := by
-  have hf : Measurable fun t : WithTop ℕ ↦ ((t.untopD 0 : ℕ) : ℝ) := measurable_of_countable _
-  have h := variance_map (μ := markovChainLaw (Measure.dirac (cornerVertex 1 0))
-    (levelNetwork 1).walk) hf.aemeasurable measurable_crossing.aemeasurable
-  rw [Function.comp_def] at h
-  rw [← h, map_hittingAfter_levelNetwork_one_walk,
-    variance_map hf.aemeasurable (measurable_of_countable _).aemeasurable, Function.comp_def,
-    cast_untopD_add_two, variance_add_const (measurable_of_countable _).aestronglyMeasurable,
-    variance_natCast_geometricMeasure]
-  norm_num
+    measurable_exit.aemeasurable, map_exit_levelNetwork_one_walk, htime,
+    map_hittingAfter_prodMk_exit_levelNetwork_one_walk]
 
 end TauCeti.SierpinskiGasket

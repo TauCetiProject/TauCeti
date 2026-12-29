@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Process.NthDebut
 public import TauCeti.Probability.Process.SingleJump.Sum
 import TauCeti.Order.WellFounded.Set
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Summing a process over a thin set

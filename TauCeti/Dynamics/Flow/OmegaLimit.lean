@@ -78,6 +78,7 @@ which the flow acts by surjections.
 * `Flow.omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit`: if the time group has a
   left-translation-invariant preorder, the α-limit set of any point in the ω-limit set of `x`
   lies in the ω-limit set of `x`.
+* `Flow.mem_omegaLimit_self_of_apply_eq_self`: a periodic point lies in its own ω-limit set.
 * `Flow.isCompact_orbit_of_apply_eq_self`: the forward orbit of a point of a semiflow, a flow by
   the nonnegative reals, that returns to itself at a positive time is compact.
 * `Flow.omegaLimit_subset_orbit_of_apply_eq`: if the forward orbit of `x` under a semiflow on a
@@ -220,6 +221,14 @@ theorem omegaLimit_atBot_subset_omegaLimit_atTop_of_mem_omegaLimit {T : Type*}
   exact omegaLimit_subset_of_subset_omegaLimit
     (fun t ↦ (OrderIso.addLeft t).tendsto_atTop) hA
 
+/-- A point `x` of a flow with `ϕ P x = x` for a positive time `P` lies in its own ω-limit set. -/
+theorem mem_omegaLimit_self_of_apply_eq_self {T : Type*} [TopologicalSpace T] [AddCommMonoid T]
+    [PartialOrder T] [IsDirectedOrder T] [Archimedean T] {ϕ : Flow T α} {x : α} {P : T}
+    (hP : 0 < P) (hx : ϕ P x = x) : x ∈ ω atTop ϕ {x} :=
+  (mem_omegaLimit_singleton_iff_mapClusterPt _ _ _ _).2 <| mapClusterPt_iff_frequently.2 fun _ hs ↦
+    (frequently_apply_eq_self_of_apply_eq_self hP hx).mono fun _ h ↦
+      mem_of_eq_of_mem h (mem_of_mem_nhds hs)
+
 /-! ### Semiflows
 
 A semiflow is a flow by the nonnegative reals `AddSubmonoid.nonneg ℝ`; for it, `orbit ϕ x` is the
@@ -230,16 +239,13 @@ compact. -/
 theorem isCompact_orbit_of_apply_eq_self {ϕ : Flow (AddSubmonoid.nonneg ℝ) α} {y : α}
     {L : AddSubmonoid.nonneg ℝ} (hL : 0 < L) (hy : ϕ L y = y) : IsCompact (orbit ϕ y) := by
   -- The forward orbit is the image of the compact interval `[0, L]` of times.
-  have hcpt : IsCompact (Icc 0 L) := by
-    rw [← preimage_subtypeVal_Icc]
-    exact (AddSubmonoid.isClosedEmbedding_coe_nonneg ℝ).isCompact_preimage isCompact_Icc
   have horbit : orbit ϕ y = (fun t ↦ ϕ t y) '' Icc 0 L := by
     refine Subset.antisymm (fun z hz ↦ ?_) (image_subset_iff.2 fun r _ ↦ mem_orbit ϕ y r)
     obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
     obtain ⟨r, hr, h⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self hL hy t
     exact ⟨r, Ico_subset_Icc_self hr, h.symm⟩
   rw [horbit]
-  exact hcpt.image (ϕ.continuous_eval_const y)
+  exact isCompact_Icc.image (ϕ.continuous_eval_const y)
 
 /-- If the forward orbit of `x` under a semiflow on a Hausdorff space passes through the same point
 at two different times `a ≠ b`, then the ω-limit set of `x` lies in the forward orbit of `x`. -/
