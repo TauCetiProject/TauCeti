@@ -249,7 +249,7 @@ include hN
 
 /-- The number of `[Γ₀(N)]`-structures on an elliptic curve over an algebraically closed field over
 `B` is `ψ(N)`. -/
-private theorem natCard_gammaZero_obj {K : Type u} [Field K] [IsAlgClosed K]
+private theorem natCard_gammaZero_obj_of_isAlgClosed {K : Type u} [Field K] [IsAlgClosed K]
     (b : Spec (.of K) ⟶ B) (E : EllipticCurveGeom (Spec (.of K))) :
     (Nat.card ((gammaZero B N).obj (op ⟨_, b, E⟩)) : ℤ) = ArithmeticFunction.dedekindPsi N := by
   obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
@@ -265,7 +265,7 @@ theorem finrank_gammaZero_rep_hom (D : (gammaZero B N).RelRepData) (X : EllObj B
   D.finrank_rep_hom_eq
     ((D.hasProperty_congr _ _).mpr (hasProperty_isFinite_gammaZeroRelRepData B N hN))
     ((D.hasProperty_congr _ _).mpr (hasProperty_etale_gammaZeroRelRepData B N hN))
-    (natCard_gammaZero_obj hN) X s
+    (natCard_gammaZero_obj_of_isAlgClosed hN) X s
 
 /-- **The moduli problem `[Γ₀(N)]` is surjective over `Ell/B` where `N` is invertible**: every
 elliptic curve has a cyclic subgroup of order `N` over some covering of its base. -/
@@ -317,5 +317,15 @@ theorem EllipticCurveGeom.natCard_isCyclicSubgroup {K : Type u} [Field K] [IsSep
   rw [← ModuliProblem.finrank_gammaZero_rep_hom hN' D X ((𝟙 X : X ⟶ X).base p),
     D.finrank_rep_hom_apply X (𝟙 X : X ⟶ X).base p]
   exact_mod_cast Nat.card_congr ((ModuliProblem.gammaZeroEquiv X).symm.trans e.symm)
+
+/-- Over a separably closed field in which `N` is nonzero, the number of `[Γ₀(N)]`-structures
+on a given elliptic curve is `ψ(N)`, regardless of invertibility elsewhere on `B`. -/
+theorem ModuliProblem.natCard_gammaZero_obj {B : Scheme.{u}} {N : ℕ} {K : Type u} [Field K]
+    [IsSepClosed K] (hN : (N : K) ≠ 0) (b : Spec (.of K) ⟶ B)
+    (E : EllipticCurveGeom (Spec (.of K))) :
+    (Nat.card ((ModuliProblem.gammaZero B N).obj (op ⟨_, b, E⟩)) : ℤ) =
+      ArithmeticFunction.dedekindPsi N := by
+  rw [Nat.card_congr (ModuliProblem.gammaZeroEquiv _)]
+  exact E.natCard_isCyclicSubgroup hN
 
 end TauCeti.AlgebraicGeometry
