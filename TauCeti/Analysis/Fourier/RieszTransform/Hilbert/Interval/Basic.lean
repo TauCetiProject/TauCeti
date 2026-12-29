@@ -8,22 +8,37 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.Multiplier.LowerSemicontinuity
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
+import TauCeti.Topology.Order.Interval.Exhaustion
 
 /-!
 # Interval projections and the Hilbert transform
 
-The Fourier projections onto nonempty bounded intervals have a common multiplier norm.
+The Fourier projections onto nondegenerate bounded intervals have a common multiplier norm.
 For `1 ≤ p ≤ ∞`, this norm lies between half the Hilbert multiplier norm and that norm,
 for arbitrary complex Banach fibres. Norms take values in the extended nonnegative reals,
 so the comparisons also apply when no bounded extension exists.
 
 These estimates relate sharp frequency localization to the Hilbert transform and allow a
-bound for even one interval projection to control the Hilbert transform.
+bound for even one nondegenerate bounded interval projection to control the Hilbert transform.
+The projections onto a single point and onto all of `ℝ` are zero and the identity, so they give no
+such control.
+
+The projection symbols of all intervals, described as order-connected subsets of `ℝ`, are almost
+everywhere limits of symbols of bounded open intervals
+(`Set.OrdConnected.exists_tendsto_intervalProjectionSymbol`). This extends the upper estimate from
+bounded open intervals to all intervals: if the Hilbert transform is bounded by `C` on `Lᵖ(ℝ; X)`,
+then so is the projection onto every order-connected set
+(`TauCeti.FourierMultiplierBound.indicator_ordConnected_id`). If it is bounded by `C` on `Lᵖ(ℝ; X)`
+or on `Lᵖ(ℝ; Y)`, then the symbol equal to an operator `A : X → Y` on such a set and to zero
+elsewhere has Fourier multiplier bound `‖A‖ C`
+(`TauCeti.FourierMultiplierBound.indicator_ordConnected_const`).
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
   Springer, 2016, Sections 5.2–5.3.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, §8.3.a, 8.3.1, pp. 192–193.
 -/
 
 public noncomputable section
@@ -40,6 +55,19 @@ Changing endpoint values does not change the associated multiplier. -/
 def intervalProjectionSymbol (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X]
     (a b : ℝ) : ℝ → X →L[ℂ] X :=
   (Ioo a b).indicator (fun _ ↦ ContinuousLinearMap.id ℂ X)
+
+/-- The interval symbol is the indicator of the open interval with values in the operators. -/
+theorem intervalProjectionSymbol_def (a b : ℝ) :
+    intervalProjectionSymbol X a b =
+      (Ioo a b).indicator fun _ ↦ ContinuousLinearMap.id ℂ X := (rfl)
+
+/-- The interval projection symbol agrees almost everywhere with the indicator of the compact
+interval with the same endpoints. -/
+theorem intervalProjectionSymbol_ae_eq_indicator_Icc (a b : ℝ) :
+    intervalProjectionSymbol X a b =ᵐ[volume]
+      (Icc a b).indicator fun _ ↦ ContinuousLinearMap.id ℂ X := by
+  rw [intervalProjectionSymbol_def]
+  exact indicator_ae_eq_of_ae_eq_set Ioo_ae_eq_Icc
 
 /-- The interval symbol is the identity on the interval and zero elsewhere. -/
 @[simp]
@@ -175,6 +203,22 @@ theorem tendsto_smul_sub_intervalProjectionSymbol (ξ : ℝ) :
       hright, hξ, hξ.not_gt, rieszSymbol_real, Real.sign_of_pos hξ]
     simp
 
+variable (X) in
+/-- For every order-connected subset `I` of `ℝ` there are bounded open intervals whose projection
+symbols converge almost everywhere in operator norm to the symbol equal to the identity on `I` and
+to zero elsewhere. -/
+theorem _root_.Set.OrdConnected.exists_tendsto_intervalProjectionSymbol {I : Set ℝ}
+    (hI : I.OrdConnected) :
+    ∃ a b : ℕ → ℝ, ∀ᵐ ξ ∂volume,
+      Tendsto (fun n ↦ intervalProjectionSymbol X (a n) (b n) ξ) atTop
+        (𝓝 (I.indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ)) := by
+  obtain ⟨a, b, hmono, rfl⟩ := hI.exists_monotone_iUnion_Icc_eq
+  refine ⟨a, b, ?_⟩
+  filter_upwards [ae_all_iff.2 fun n ↦
+    intervalProjectionSymbol_ae_eq_indicator_Icc (X := X) (a n) (b n)] with ξ hξ
+  simp only [hξ]
+  exact tendsto_const_nhds.congr' (hmono.indicator_eventuallyEq_iUnion _ _ ξ).symm
+
 /-- On integrable frequency data, an interval projection is half the difference of the
 two translated Hilbert multipliers, multiplied by `i`. The identity is pointwise in space,
 since the endpoint discrepancies in frequency have measure zero. -/
@@ -242,20 +286,16 @@ restricted to the same open interval. -/
 theorem FourierMultiplierBound.indicator_Ioo_const
     (hI : FourierMultiplierBound p (intervalProjectionSymbol X a b) C) (A : X →L[ℂ] Y) :
     FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
-  convert (A.fourierMultiplierBound_const (V := ℝ)).comp hI using 1
-  ext ξ
-  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+  rw [intervalProjectionSymbol_def] at hI
+  exact hI.indicator_const A
 
 /-- An interval-projection bound on the output space controls a constant operator symbol
 restricted to the same open interval. -/
 theorem FourierMultiplierBound.indicator_Ioo_const_of_codomain
     (hI : FourierMultiplierBound p (intervalProjectionSymbol Y a b) C) (A : X →L[ℂ] Y) :
     FourierMultiplierBound p ((Ioo a b).indicator (fun _ ↦ A)) (‖A‖₊ * C) := by
-  have h := hI.comp (A.fourierMultiplierBound_const (V := ℝ))
-  rw [mul_comm] at h
-  convert h using 1
-  ext ξ
-  by_cases hξ : a < ξ ∧ ξ < b <;> simp [intervalProjectionSymbol_apply, hξ]
+  rw [intervalProjectionSymbol_def] at hI
+  exact hI.indicator_const_of_codomain A
 
 end
 
@@ -302,6 +342,34 @@ theorem FourierMultiplierBound.intervalProjection_of_hilbert
   have hbound := (((ht a).sub (ht b) hp).smul (Complex.I / 2)).congr
     (intervalProjectionSymbol_ae_eq_smul_sub_rieszSymbol hab.le).symm
   simpa [nnNorm_div, ← two_mul, ← mul_assoc] using hbound
+
+/-- A Hilbert multiplier bound controls the projection onto every order-connected subset of `ℝ`
+with the same constant. -/
+theorem FourierMultiplierBound.indicator_ordConnected_id
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) {I : Set ℝ} (hI : I.OrdConnected) :
+    FourierMultiplierBound p (I.indicator fun _ ↦ ContinuousLinearMap.id ℂ X) C := by
+  obtain ⟨a, b, hlim⟩ := hI.exists_tendsto_intervalProjectionSymbol X
+  exact .of_ae_tendsto (zero_lt_one.trans_le hp).ne'
+    (fun n ↦ (stronglyMeasurable_intervalProjectionSymbol (a n) (b n)).aestronglyMeasurable)
+    (fun n ↦ h.intervalProjection_of_hilbert hp (a n) (b n))
+    (hlim.mono fun _ hξ x ↦ hξ.eval_const x)
+
+/-- If the Hilbert transform is bounded by `C` on the input or on the output space, then the symbol
+equal to a fixed operator `A` on an order-connected subset of `ℝ` and to zero elsewhere has Fourier
+multiplier bound `‖A‖ C`. -/
+theorem FourierMultiplierBound.indicator_ordConnected_const
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    (hH : FourierMultiplierBound p
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C ∨
+      FourierMultiplierBound p
+        (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ Y) C)
+    (hp : 1 ≤ p) {I : Set ℝ} (hI : I.OrdConnected) (A : X →L[ℂ] Y) :
+    FourierMultiplierBound p (I.indicator fun _ ↦ A) (‖A‖₊ * C) := by
+  rcases hH with hX | hY
+  · exact (hX.indicator_ordConnected_id hp hI).indicator_const A
+  · exact (hY.indicator_ordConnected_id hp hI).indicator_const_of_codomain A
 
 /-- A bound for one nondegenerate interval projection controls the Hilbert transform with
 twice that constant. Expanding positive and negative intervals recover the Hilbert symbol. -/

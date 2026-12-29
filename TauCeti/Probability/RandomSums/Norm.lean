@@ -159,20 +159,21 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι
   congr 1
   exact eLpNorm_comp_measurePreserving hν (measurePreserving_eval (fun _ : ι ↦ ν) i)
 
-variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
 /-- At every moment at least one, including infinity, the random norm of a tuple is at most the
-scalar moment of the coefficient law times the sum of the norms of the vectors. Neither
-symmetry nor finiteness of the scalar moment is assumed. -/
-theorem lawNorm_le_eLpNorm_mul_sum_eNorm [IsProbabilityMeasure ν] (hs : 1 ≤ s)
-    (x : ι → E) :
+scalar moment of the coefficient law times the sum of the norms of the vectors. The law is an
+a.e. strongly measurable probability law; neither symmetry nor finiteness of the scalar moment is
+assumed. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_le_eLpNorm_mul_sum_eNorm
+    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (hs : 1 ≤ s) (x : ι → E) :
     lawNorm ν s x ≤ eLpNorm id s ν * ∑ i, ‖x i‖ₑ := by
   classical
   calc
     lawNorm ν s x = lawNorm ν s (∑ i, Pi.single i (x i)) := by rw [Finset.univ_sum_single]
     _ ≤ ∑ i, lawNorm ν s (Pi.single i (x i)) :=
       Finset.le_sum_of_subadditive _ lawNorm_zero.le (lawNorm_add_le hs) _ _
-    _ = _ := by simp_rw [measurable_id.aestronglyMeasurable.lawNorm_single, Finset.mul_sum]
+    _ = _ := by simp_rw [hν.lawNorm_single, Finset.mul_sum]
+
+variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
 times the norm of the vector at any coordinate, for every coefficient law. -/

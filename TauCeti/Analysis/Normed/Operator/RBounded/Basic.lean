@@ -42,6 +42,9 @@ The main statements are:
 * `TauCeti.RBounded.eNorm_le_familyBound` and `TauCeti.RBounded.familyBound_singleton`: testing
   one coefficient gives `‖T‖ₑ ≤ familyBound ν p p S` for `T ∈ S` whenever the scalar `p`-moment of
   `ν` is finite and nonzero, and a single operator has equal-moment bound exactly `‖T‖ₑ`.
+* `TauCeti.RBounded.isBounded_of_familyBound_ne_top`: at different moments, a family with finite
+  `familyBound` is still bounded in operator norm, provided the scalar `p`-moment is nonzero and
+  the scalar `q`-moment is finite.
 * `TauCeti.RBounded.familyBound_le_of_forall_injective`: for a field-symmetric law `g` (such as
   a standard Gaussian law) and an almost surely unimodular law `u` (such as signs or phases), a
   constant passing the equal-moment `u`-tests with pairwise distinct operators bounds the
@@ -227,18 +230,48 @@ theorem div_le_familyBound_of_fintype {ι : Type*} [Fintype ι] {T : ι → X �
   rw [← lawNorm_comp_equiv e (fun i ↦ T i (x i)), ← lawNorm_comp_equiv e x]
   exact div_le_familyBound (fun k ↦ hT (e k)) (x ∘ e)
 
+/-- If the scalar output moment of the law vanishes, as it always does at `p = 0`, then every
+family has `familyBound` zero. -/
+theorem familyBound_eq_zero_of_eLpNorm_eq_zero (h : eLpNorm id p ν = 0) :
+    familyBound ν p q S = 0 := by
+  refine le_antisymm (familyBound_le_of_forall fun k T _ x ↦ ?_) bot_le
+  rw [zero_mul, nonpos_iff_eq_zero]
+  rcases eq_or_ne p 0 with rfl | hp
+  · have hc : Continuous fun z : Fin k → 𝕜 ↦ ∑ i, z i • T i (x i) := by fun_prop
+    rw [lawNorm_def, eLpNorm_exponent_zero hc.aestronglyMeasurable]
+  · exact lawNorm_eq_zero_of_eLpNorm_eq_zero hp h _
+
+/-- Testing a single coefficient bounds the operator norm of each member of a family with finite
+`familyBound` by that bound times the ratio of the scalar moments, when the output moment is
+nonzero and the input moment is finite. The output moment may be infinite. -/
+theorem eNorm_le_familyBound_mul_div (hp : eLpNorm id p ν ≠ 0) (hq : eLpNorm id q ν ≠ ∞)
+    (hS : familyBound ν p q S ≠ ∞) {T : X →L[𝕜] Y} (hT : T ∈ S) :
+    ‖T‖ₑ ≤ familyBound ν p q S * eLpNorm id q ν / eLpNorm id p ν := by
+  refine T.opENorm_le_bound fun x ↦ ?_
+  have h := lawNorm_le_familyBound_mul hS (T := fun _ : Fin 1 ↦ T) (fun _ ↦ hT) (x := fun _ ↦ x)
+    (by rw [lawNorm_of_subsingleton 0]; exact ENNReal.mul_ne_top hq eNorm_ne_top)
+  rw [lawNorm_of_subsingleton 0, lawNorm_of_subsingleton 0, ← mul_assoc, mul_comm] at h
+  rw [← ENNReal.mul_div_right_comm]
+  exact (ENNReal.le_div_iff_mul_le (.inl hp)
+    (.inr (ENNReal.mul_ne_top (ENNReal.mul_ne_top hS hq) eNorm_ne_top))).2 h
+
+/-- A family with finite `familyBound` is bounded in operator norm, when the scalar output moment
+is nonzero and the scalar input moment is finite. -/
+theorem isBounded_of_familyBound_ne_top (hp : eLpNorm id p ν ≠ 0) (hq : eLpNorm id q ν ≠ ∞)
+    (hS : familyBound ν p q S ≠ ∞) : Bornology.IsBounded S :=
+  isBounded_iff_forall_norm_le.2 ⟨_, fun T hT ↦ by
+    simpa only [toReal_eNorm] using
+      ENNReal.toReal_mono (ENNReal.div_ne_top (ENNReal.mul_ne_top hS hq) hp)
+        (eNorm_le_familyBound_mul_div hp hq hS hT)⟩
+
 /-- Testing a single coefficient bounds the operator norm of each member by the
 equal-moment `familyBound`, whenever the scalar moment of the law is finite and nonzero. -/
 theorem eNorm_le_familyBound (h0 : eLpNorm id p ν ≠ 0) (htop : eLpNorm id p ν ≠ ∞)
     {T : X →L[𝕜] Y} (hT : T ∈ S) : ‖T‖ₑ ≤ familyBound ν p p S := by
-  refine T.opENorm_le_bound fun x ↦ ?_
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  have h := div_le_familyBound (ν := ν) (p := p) (q := p) (T := fun _ : Fin 1 ↦ T)
-    (fun _ ↦ hT) fun _ ↦ x
-  rw [lawNorm_of_subsingleton 0, lawNorm_of_subsingleton 0,
-    ENNReal.mul_div_mul_left _ _ h0 htop] at h
-  exact (ENNReal.div_le_iff_le_mul (.inl (eNorm_ne_zero.2 hx)) (.inl eNorm_ne_top)).1 h
+  rcases eq_or_ne (familyBound ν p p S) ∞ with hS | hS
+  · exact hS ▸ le_top
+  simpa only [ENNReal.mul_div_cancel_right h0 htop] using
+    eNorm_le_familyBound_mul_div h0 htop hS hT
 
 /-- The uniform bound of a family is at most its equal-moment `familyBound`, whenever the scalar
 moment of the law is finite and nonzero. -/

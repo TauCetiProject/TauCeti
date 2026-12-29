@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomSums.Norm.Double
 public import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Moment comparison for random sums in Bochner spaces
@@ -43,6 +44,10 @@ On a probability space, for all `p` and `1 ≤ s < ∞`, the `p`-moment of a fin
 `Lˢ(μ; E)` lies between the `Lˢ(μ)` norms of the pointwise moments at the exponents `min p s` and
 `max p s` (`TauCeti.eLpNorm_finsetSum_smul_Lp_mem_Icc`), with no comparison of moments assumed.
 
+Moments of random sums in `Lˢ(μ; E)` are lower semicontinuous for almost everywhere convergence in
+the spatial variable, for every `1 ≤ s ≤ ∞` and every moment, by Fatou's lemma in the spatial and
+then in the coefficient variable (`TauCeti.eLpNorm_sum_smul_Lp_le_liminf_of_ae_tendsto`).
+
 The coefficients may have any joint law. The spatial measure is arbitrary, and the fibre
 need not be complete. Localizing the finitely many Bochner functions to their common
 σ-finite support permits both applications of mixed-norm Minkowski.
@@ -55,7 +60,7 @@ need not be complete. Localizing the finitely many Bochner functions to their co
 
 public section
 
-open MeasureTheory
+open Filter MeasureTheory Topology
 open scoped ENNReal
 
 namespace TauCeti
@@ -98,6 +103,29 @@ theorem eLpNorm_sum_smul_Lp_le_of_forall (ha : ∀ i, AEStronglyMeasurable (a i)
         (.of_forall fun t ↦ by simpa only [eNorm_eq_self] using h (fun i ↦ f i t))
     _ ≤ _ := mul_le_mul_right (eLpNorm_eLpNorm_finsetSum_smul_le_eLpNorm_Lp
       Finset.univ (fun i _ ↦ ha i) hps hs f) C
+
+omit [SFinite P] in
+/-- **Fatou's lemma for random sums in a Bochner space.** If finitely many sequences in
+`Lˢ(μ; E)`, `1 ≤ s ≤ ∞`, converge almost everywhere on the spatial space, then every moment `p` of
+the coefficient sum of the limits is at most the lower limit of the moments along the sequence. The
+exponents `p` and `s` are unrelated, the coefficients need not be independent, and no convergence in
+norm is assumed. -/
+theorem eLpNorm_sum_smul_Lp_le_liminf_of_ae_tendsto (ha : ∀ i, AEStronglyMeasurable (a i) P)
+    {f : ℕ → ι → Lp E s μ} {g : ι → Lp E s μ}
+    (h : ∀ i, ∀ᵐ t ∂μ, Tendsto (fun n ↦ f n i t) atTop (𝓝 (g i t))) :
+    eLpNorm (fun ω ↦ ∑ i, a i ω • g i) p P ≤
+      liminf (fun n ↦ eLpNorm (fun ω ↦ ∑ i, a i ω • f n i) p P) atTop := by
+  have hm (F : ι → Lp E s μ) : AEStronglyMeasurable (fun ω ↦ ∑ i, a i ω • F i) P := by fun_prop
+  -- Fatou's lemma in the spatial variable, for fixed coefficients.
+  have hle (ω : Ω) : ‖∑ i, a i ω • g i‖ₑ ≤ liminf (fun n ↦ ‖∑ i, a i ω • f n i‖ₑ) atTop := by
+    have hs (F : ι → Lp E s μ) : AEStronglyMeasurable (fun t ↦ ∑ i, a i ω • F i t) μ := by fun_prop
+    simp only [Lp.eNorm_sum_smul_eq_eLpNorm]
+    refine Lp.eLpNorm_lim_le_liminf_eLpNorm (fun n ↦ hs (f n)) _ (hs g) ?_
+    filter_upwards [ae_all_iff.2 h] with t ht
+    exact tendsto_finsetSum _ fun i _ ↦ (ht i).const_smul (a i ω)
+  -- Fatou's lemma in the coefficient variable.
+  simp_rw [← eLpNorm_eNorm _ (hm _)]
+  exact eLpNorm_le_liminf_of_ae_le_liminf (fun n ↦ (hm (f n)).eNorm) (hm g).eNorm (.of_forall hle)
 
 end NormedRing
 
