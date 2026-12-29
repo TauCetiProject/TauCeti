@@ -107,7 +107,7 @@ whose support has at least `k + 1` points, carried by a point `lam` and an inter
 `c ≤ lam`, and let `μ{lam} > 0`. With `T_k` the Chebyshev polynomial, the largest zero of
 `monic μ (k + 1)` is at least
 `lam - (lam - a) (μ(ℝ ∖ {lam}) / μ{lam}) / T_k(1 + 2 (lam - c) / (c - a))²`. It is at most `lam`,
-by `TauCeti.OrthogonalPolynomials.zeros_mem_Icc_of_le_encard`. -/
+by `TauCeti.OrthogonalPolynomials.zeros_mem_of_le_encard`. -/
 theorem sub_mul_le_zeros_last {k : ℕ} (hk : ((k + 1 : ℕ) : ℕ∞) ≤ μ.support.encard) {lam a c : ℝ}
     (hc : c ≤ lam) (hμ : ∀ᵐ t ∂μ, t = lam ∨ t ∈ Set.Icc a c) (hlam : 0 < μ.real {lam}) :
     lam - (lam - a) * (μ.real {lam}ᶜ / μ.real {lam}) /

@@ -52,8 +52,8 @@ more than `n` points. Hence `q` cannot have degree less than `n`, and `monic μ 
 * `exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard`, `zeros_mem_Ioo_of_lt_encard`: if
   the support has more than `n` points, the zeros are separated by the support, and lie inside
   every interval carrying `μ`.
-* `zeros_mem_Icc_of_le_encard`: if the support has at least `n` points, the zeros lie in every
-  closed interval carrying `μ`.
+* `zeros_mem_of_le_encard`: if the support has at least `n` points, the zeros lie in every
+  order-connected set carrying `μ`, such as an interval or a half-line.
 * `mem_roots_monic_iff_mem_support`: if the support has exactly `n` points, the roots of
   `monic μ n` are the points of the support.
 * `IsOrthogonalityMeasure.card_roots_monic`, `IsOrthogonalityMeasure.nodup_roots_monic`:
@@ -344,14 +344,21 @@ theorem zeros_mem_Ioo_of_lt_encard {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
 
 /-- **The zeros lie in every interval carrying the measure.** If `μ` has finite moments, is
-concentrated on `[a, b]`, and its support has at least `n` points, every zero of `monic μ n` lies
-in `[a, b]`. If the support has exactly `n` points, the zeros can be the endpoints. -/
-theorem zeros_mem_Icc_of_le_encard {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) {n : ℕ}
-    (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) : zeros μ n i ∈ Set.Icc a b := by
+concentrated on an order-connected set `S`, such as `[a, b]` or `(-∞, b]`, and its support has at
+least `n` points, every zero of `monic μ n` lies in `S`. If the support has exactly `n` points, the
+zeros can be endpoints of `S`. -/
+theorem zeros_mem_of_le_encard {S : Set ℝ} (hSo : S.OrdConnected) (hS : ∀ᵐ x ∂μ, x ∈ S) {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) (i : Fin n) : zeros μ n i ∈ S := by
+  have hroot := zeros_mem_roots_of_le_encard hint hn i
   rcases hn.lt_or_eq with hlt | heq
-  · exact Set.Ioo_subset_Icc_self (zeros_mem_Ioo_of_lt_encard hint hab hlt i)
-  · exact Measure.support_subset_of_isClosed isClosed_Icc hab
-      ((mem_roots_monic_iff_mem_support hint heq.symm).1 (zeros_mem_roots_of_le_encard hint hn i))
+  · obtain ⟨⟨t, ht, htx⟩, t', ht', hxt'⟩ :=
+      exists_lt_and_exists_gt_of_mem_roots_monic_of_lt_encard hint hS hlt hroot
+    exact hSo.out ht ht' ⟨htx.le, hxt'.le⟩
+  · -- the points of `S` in the finite support form a closed set carrying `μ`
+    have hfin := (Set.finite_of_encard_eq_coe heq.symm).subset (Set.inter_subset_right (s := S))
+    exact (Measure.support_subset_of_isClosed hfin.isClosed
+      (Filter.inter_mem hS Measure.support_mem_ae)
+      ((mem_roots_monic_iff_mem_support hint heq.symm).1 hroot)).1
 
 end FiniteMoments
 

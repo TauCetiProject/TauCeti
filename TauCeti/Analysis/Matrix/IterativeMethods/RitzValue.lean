@@ -197,11 +197,8 @@ theorem zeros_last_vectorSpectralMeasure_mem_Icc (hA : A.IsHermitian) (b : ι �
     exact_mod_cast hk
   have hmem : ∀ᵐ t ∂hA.vectorSpectralMeasure b, t = lam ∨ t ∈ Set.Icc a c :=
     Filter.mem_of_superset Measure.support_mem_ae (hA.support_vectorSpectralMeasure_subset hspec b)
-  refine ⟨sub_mul_le_zeros_last hint hk' hc hmem hlam, ?_⟩
-  refine (zeros_mem_Icc_of_le_encard hint (a := min a lam) (b := lam) ?_ hk' _).2
-  filter_upwards [hmem] with t ht
-  rcases ht with rfl | ht
-  · exact ⟨min_le_right _ _, le_rfl⟩
-  · exact ⟨(min_le_left _ _).trans ht.1, ht.2.trans hc⟩
+  exact ⟨sub_mul_le_zeros_last hint hk' hc hmem hlam,
+    zeros_mem_of_le_encard hint Set.ordConnected_Iic
+      (hmem.mono fun _ ht ↦ ht.elim Eq.le fun h ↦ h.2.trans hc) hk' _⟩
 
 end Matrix.IsHermitian
