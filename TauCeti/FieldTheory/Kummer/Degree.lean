@@ -70,6 +70,8 @@ base field here need not be, so the pairing below is built from the character
 * `TauCeti.algebraMap_kummerPairing_mk`, `TauCeti.apply_eq_algebraMap_kummerPairing_mul`: the
   value `⟨τ, a⟩` is `τ β / β` for every `n`-th root `β` of `a`, so `τ β = ⟨τ, a⟩ β`.
 * `TauCeti.kummerPairing_injective`: an automorphism is determined by its Kummer character.
+* `TauCeti.kummerPairing_flip_injective`: an element of `Δ` is determined modulo `n`-th powers by
+  its pairing with the Galois group.
 * `TauCeti.finiteDimensional_kummerField`: it is finite when `Δ ∩ (Kˣ)ⁿ` has finite index in `Δ`.
 * `TauCeti.finrank_kummerField`: `[K(Δ^{1/n}) : K] = [Δ : Δ ∩ (Kˣ)ⁿ]`, when every element of `Δ`
   has an `n`-th root in `E`.
@@ -549,6 +551,30 @@ theorem kummerPairing_injective (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algeb
   rw [← algebraMap_kummerPairing_mk hroots σ a (kummerRoot_pow hroots a),
     ← algebraMap_kummerPairing_mk hroots τ a (kummerRoot_pow hroots a), h]
 
+/-- **An element of `Δ` is determined modulo `n`-th powers by its pairing with the Galois group
+of `K(Δ^{1/n})/K`**: if `a ∈ Δ` pairs trivially with every automorphism, its `n`-th roots are fixed
+by the Galois group, hence lie in `K`, and `a` is an `n`-th power in `K`. No finiteness is needed.
+-/
+theorem kummerPairing_flip_injective (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
+    Function.Injective (kummerPairing hroots).flip := by
+  set r := kummerRoot hroots
+  have hr0 (a : Δ) : r a ≠ 0 := ne_zero_of_pow_eq_algebraMap (kummerRoot_pow hroots a)
+  intro d₁ d₂ h
+  induction d₁ using QuotientGroup.induction_on with | H a => ?_
+  induction d₂ using QuotientGroup.induction_on with | H b => ?_
+  refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ?_)
+  have hfix (σ : kummerField E n Δ ≃ₐ[K] _) : σ (r (a⁻¹ * b)) = r (a⁻¹ * b) := by
+    have h' : kummerPairing hroots σ (QuotientGroup.mk a) =
+        kummerPairing hroots σ (QuotientGroup.mk b) := DFunLike.congr_fun h σ
+    rw [← div_eq_one_iff_eq (hr0 _),
+      ← algebraMap_kummerPairing_mk hroots σ _ (kummerRoot_pow hroots _), QuotientGroup.mk_mul,
+      QuotientGroup.mk_inv, map_mul, map_inv, h', inv_mul_cancel]
+    simp
+  obtain ⟨c, hc⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 hfix
+  have hc0 : c ≠ 0 := by rintro rfl; exact hr0 _ (by rw [← hc, map_zero])
+  refine ⟨Units.mk0 c hc0, Units.ext ((algebraMap K (kummerField E n Δ)).injective ?_)⟩
+  rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, hc, kummerRoot_pow]
+
 /-- **The Galois group of `K(Δ^{1/n})/K` embeds in the characters of `Δ` modulo `n`-th powers**,
 by the Kummer pairing; so its order is at most `[Δ : Δ ∩ (Kˣ)ⁿ]`. -/
 private theorem natCard_algEquiv_kummerField_le
@@ -572,30 +598,11 @@ private theorem relIndex_le_natCard_algEquiv_kummerField
     (hroots : ∀ a ∈ Δ, ∃ x : E, x ^ n = algebraMap K E a) :
     (powMonoidHom n : Kˣ →* Kˣ).range.relIndex Δ ≤
       Nat.card (kummerField E n Δ ≃ₐ[K] kummerField E n Δ) := by
-  set r := kummerRoot hroots
-  have hr0 (a : Δ) : r a ≠ 0 := ne_zero_of_pow_eq_algebraMap (kummerRoot_pow hroots a)
-  -- If `a ∈ Δ` pairs trivially with every automorphism, its root `r a` is fixed by the Galois
-  -- group, hence lies in `K`, and `a` is an `n`-th power.
-  have hψ : Function.Injective (kummerPairing hroots).flip := by
-    intro d₁ d₂ h
-    induction d₁ using QuotientGroup.induction_on with | H a => ?_
-    induction d₂ using QuotientGroup.induction_on with | H b => ?_
-    refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ?_)
-    have hfix (σ : kummerField E n Δ ≃ₐ[K] _) : σ (r (a⁻¹ * b)) = r (a⁻¹ * b) := by
-      have h' : kummerPairing hroots σ (QuotientGroup.mk a) =
-          kummerPairing hroots σ (QuotientGroup.mk b) := DFunLike.congr_fun h σ
-      rw [← div_eq_one_iff_eq (hr0 _),
-        ← algebraMap_kummerPairing_mk hroots σ _ (kummerRoot_pow hroots _), QuotientGroup.mk_mul,
-        QuotientGroup.mk_inv, map_mul, map_inv, h', inv_mul_cancel]
-      simp
-    obtain ⟨c, hc⟩ := (IsGalois.mem_range_algebraMap_iff_fixed _).2 hfix
-    have hc0 : c ≠ 0 := by rintro rfl; exact hr0 _ (by rw [← hc, map_zero])
-    refine ⟨Units.mk0 c hc0, Units.ext ((algebraMap K (kummerField E n Δ)).injective ?_)⟩
-    rw [powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0, map_pow, hc, kummerRoot_pow]
   have hι : Function.Injective ((Units.coeHom K).comp (rootsOfUnity n K).subtype) :=
     Units.val_injective.comp Subtype.val_injective
   have := finite_monoidHom_of_injective (G := kummerField E n Δ ≃ₐ[K] kummerField E n Δ) hι
-  exact (Nat.card_le_card_of_injective _ hψ).trans (natCard_monoidHom_le_of_injective hι)
+  exact (Nat.card_le_card_of_injective _ (kummerPairing_flip_injective hroots)).trans
+    (natCard_monoidHom_le_of_injective hι)
 
 /-- **The degree of a Kummer extension.** If `K` contains the `n`-th roots of unity and every
 element of `Δ` has an `n`-th root in `E`, then `[K(Δ^{1/n}) : K] = [Δ : Δ ∩ (Kˣ)ⁿ]`, the order of
