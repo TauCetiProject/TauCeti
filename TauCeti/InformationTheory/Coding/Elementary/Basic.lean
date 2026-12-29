@@ -80,20 +80,24 @@ theorem exists_smul_eq_sum_smul_singleParityCheckCode [CommRing R] [Fintype ι] 
     simp [Pi.single_apply, mul_sub, sum_sub_distrib, ← sum_mul, hu, mul_comm d]
 
 /-- With at least three coordinates, the pointwise product of three parity-check words
-can be a coordinate vector. -/
+can be any prescribed coordinate vector. -/
 theorem exists_mem_singleParityCheckCode_mul_mul_eq_single [Ring R] [Fintype ι] [DecidableEq ι]
-    (h : 2 < Fintype.card ι) :
+    (h : 2 < Fintype.card ι) (a : ι) :
     ∃ u ∈ singleParityCheckCode R ι, ∃ v ∈ singleParityCheckCode R ι,
-      ∃ w ∈ singleParityCheckCode R ι, ∃ a : ι,
+      ∃ w ∈ singleParityCheckCode R ι,
         ∀ i, u i * v i * w i = (Pi.single a 1 : ι → R) i := by
-  obtain ⟨a, b, c, hab, hac, hbc⟩ := Fintype.two_lt_card_iff.mp h
+  have hcard : 1 < #(univ.erase a) := by
+    rw [card_erase_of_mem (mem_univ a), card_univ]
+    omega
+  obtain ⟨b, hb, c, hc, hbc⟩ := one_lt_card.mp hcard
+  simp only [mem_erase, mem_univ, and_true] at hb hc
   refine ⟨_, single_sub_single_mem_singleParityCheckCode a b, _,
     single_sub_single_mem_singleParityCheckCode a b, _,
-    single_sub_single_mem_singleParityCheckCode a c, a, fun i ↦ ?_⟩
+    single_sub_single_mem_singleParityCheckCode a c, fun i ↦ ?_⟩
   by_cases hi : i = a
-  · simp [hi, hab.symm, hac.symm]
+  · simp [hi, hb, hc]
   · by_cases hib : i = b
-    · simp [hib, hab.symm, hbc]
+    · simp [hib, hb, hbc]
     · simp [hi, hib]
 
 /-- With at most one coordinate, the single-parity-check code is zero. Lower priority lets

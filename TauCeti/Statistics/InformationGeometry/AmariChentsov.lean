@@ -20,7 +20,7 @@ the open simplex `S_m`, and invariant under congruent embeddings:
 with `h m p u v w = c * amariChentsov p u v w` for every `m`, every `p` in `S_m` and all tangent
 `u`, `v`, `w`. No symmetry of the forms is assumed. For `m ≤ 1` there are no nonzero tangent
 vectors. For `m = 2` the Amari–Chentsov tensor vanishes on the tangent vectors at the centre of
-`S_2`, so the constant is determined at the centres of the simplices `S_n` with `n ≥ 3`.
+`S_2`, so we determine the constant at the centre of `S_3`.
 
 The proof follows that of Čencov's theorem for bilinear forms
 (`TauCeti.exists_eq_smul_fisherRao_of_invariant`).
@@ -29,12 +29,11 @@ The proof follows that of Čencov's theorem for bilinear forms
   is a multiple of `∑ uᵢ vᵢ wᵢ` on the vectors of coordinate sum `0`
   (`LinearMap.exists_eq_mul_sum_mul_mul_of_forall_comp_perm`), hence `a n` times the
   Amari–Chentsov tensor.
-* The splitting embedding `TauCeti.CongruentEmbedding.split` maps the point
-  `(k₁ / N, …, k_m / N)` of `S_m` to the centre of `S_N`, so the form at this point is `a N`
-  times the Amari–Chentsov tensor. For `n ≥ 3` the Amari–Chentsov tensor does not vanish on the
-  tangent space at the centre of `S_n`, and splitting every block into equal parts shows that
-  the constants `a n`, `n ≥ 3`, agree. Every point `(k₁ / N, …, k_m / N)` can be written with
-  `N ≥ 3`, by tripling all the `kᵢ`.
+* The Amari–Chentsov tensor is nonzero on the tangent space at the centre of `S_3`.
+  Splitting each of its three coordinates into `N` equal parts therefore gives
+  `a (3 * N) = a 3` for every positive `N`. For positive integers `kᵢ` with sum `N`,
+  splitting coordinate `i` into `3 * kᵢ` equal parts sends `(k₁ / N, …, k_m / N)` to the
+  centre of `S_{3N}`, so the form there pulls back to `a 3` times the Amari–Chentsov tensor.
 * These points are dense in `S_m`, and both sides are continuous in the base point.
 
 ## Main results
@@ -109,7 +108,8 @@ theorem exists_eq_smul_amariChentsov_of_invariant
           h m p u v w = c * amariChentsov p u v w := by
   choose! a ha using exists_eq_mul_amariChentsov_const h hinv
   obtain ⟨x, hx, y, hy, z, hz, hne⟩ :=
-    exists_amariChentsov_ne_zero (p := fun _ : Fin 3 ↦ (3 : ℝ)⁻¹) (by norm_num) (by simp)
+    exists_amariChentsov_ne_zero (p := fun _ : Fin 3 ↦ (3 : ℝ)⁻¹)
+      (Function.ne_iff.mpr ⟨0, by norm_num⟩) (by simp)
   refine ⟨a 3, fun m p hp u hu v hv w hw ↦ ?_⟩
   exact eq_mul_of_invariant_of_eq_mul_const (κ := Fin 3)
     (fun n q t ↦ h n q (t 0) (t 1) (t 2)) (fun _ q t ↦ amariChentsov q (t 0) (t 1) (t 2))

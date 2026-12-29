@@ -37,12 +37,13 @@ The proof follows Chentsov.
   (`LinearMap.BilinForm.exists_eq_mul_sum_mul_of_forall_comp_perm`): its matrix in the projected
   coordinate vectors `eᵢ - (1 / n, …, 1 / n)` has one value on the diagonal and one off it. So the
   form at the centre of `S_n` is `a n` times the Fisher–Rao form.
-* For positive integers `k₁, …, k_m` with sum `N`, the congruent embedding
-  `TauCeti.CongruentEmbedding.split` that splits block `i` into `kᵢ` equal parts maps the point
-  `(k₁ / N, …, k_m / N)` of `S_m` to the centre of `S_N`
-  (`TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`). By invariance of both forms, the form
-  at this point is `a N` times the Fisher–Rao form. Equal parts `kᵢ = m'` give `a (m * m') = a m`
-  for `m ≥ 2`, so all the constants `a n`, `n ≥ 2`, agree.
+* The Fisher–Rao form is nonzero on the tangent space at the centre of `S_2`. Splitting
+  each of its two coordinates into `N` equal parts therefore gives `a (2 * N) = a 2` for
+  every positive `N`. For positive integers `kᵢ` with sum `N`, use
+  `TauCeti.CongruentEmbedding.split` to split coordinate `i` into `2 * kᵢ` equal parts.
+  This sends `(k₁ / N, …, k_m / N)` to the centre of `S_{2N}`
+  (`TauCeti.CongruentEmbedding.toLinearMap_split_div_sum`). By invariance, the form at
+  the original point is `a 2` times the Fisher–Rao form.
 * The points `(k₁ / N, …, k_m / N)` lie in `S_m`
   (`TauCeti.natCast_div_sum_mem_openStdSimplex`) and are dense in it
   (`TauCeti.openStdSimplex_subset_closure_natCast_div_sum`), and both sides are continuous in the
@@ -50,6 +51,9 @@ The proof follows Chentsov.
 
 ## Main results
 
+* `TauCeti.eq_mul_of_invariant_of_eq_mul_const` proves the splitting, comparison and density
+  steps for invariant scalar families on tuples of tangent vectors. Both the Fisher–Rao and
+  Amari–Chentsov uniqueness theorems use this result.
 * `TauCeti.exists_eq_smul_fisherRao_of_invariant`: Čencov's theorem for bilinear forms.
 * `TauCeti.exists_pos_eq_smul_fisherRao_of_invariant_metric`: the constant is positive for forms
   that are positive definite on the tangent spaces.
