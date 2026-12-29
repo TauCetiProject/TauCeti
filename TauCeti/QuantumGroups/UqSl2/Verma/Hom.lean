@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.UqSl2.Verma.Submodule
 import Mathlib.Tactic
 import TauCeti.Algebra.Module.LinearMap.UnitSMul
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Homomorphisms between generic Verma modules of `U_q(sl₂)`
@@ -52,12 +53,6 @@ private theorem target_weight_ne_zero_of_hom_ne_zero
   intro h
   subst μ
   exact φ.verma_vec_zero_ne_zero hφ (zero_weight_eq_zero _)
-
-private theorem existsUnique_eq_smul_symm_one {V : Type*} [AddCommGroup V] [Module ℂ V]
-    (g : V ≃ₗ[ℂ] ℂ) (x : V) : ∃! c : ℂ, x = c • g.symm 1 := by
-  have normalize (c : ℂ) : c • g.symm 1 = g.symm c := by
-    rw [← g.symm.map_smul, smul_eq_mul, mul_one]
-  simpa only [normalize, eq_comm] using g.symm.bijective.existsUnique x
 
 /-- At a generic parameter, every nonzero highest-vector image lies on a single basis line. -/
 theorem exists_hom_vec_zero_eq_smul (hq : IsGenericQuantumParameter q)
@@ -111,17 +106,22 @@ theorem hom_eq_coordinate_smul_singularMap (hq : IsGenericQuantumParameter q) (h
 /-- Canonical scalar coordinates for homomorphisms at a singular source weight. -/
 def homCoordinateEquiv (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0)
     {n : ℕ} (he : e q • vec q μ n = 0) :
-    (VermaModule q ((q⁻¹ ^ 2) ^ n * μ) →ₗ[UqSl2 q] VermaModule q μ) ≃ₗ[ℂ] ℂ where
-  toFun φ := (basis hq.ne_zero hμ).repr (φ (vec q _ 0)) n
-  invFun c := c • singularMap he
-  left_inv φ := (hom_eq_coordinate_smul_singularMap hq hμ he φ).symm
-  right_inv c := by
-    simp only [LinearMap.smul_apply, singularMap_vec, zero_add]
-    rw [← coe_basis hq.ne_zero hμ, map_smul, smul_apply, Module.Basis.repr_self]
-    simp
-  map_add' φ ψ := by simp
-  map_smul' c φ := by
-    simp only [LinearMap.smul_apply, map_smul, smul_apply, smul_eq_mul, RingHom.id_apply]
+    (VermaModule q ((q⁻¹ ^ 2) ^ n * μ) →ₗ[UqSl2 q] VermaModule q μ) ≃ₗ[ℂ] ℂ :=
+  LinearEquiv.ofLinearMap
+    ((basis hq.ne_zero hμ).coord n ∘ₗ LinearMap.applyₗ' ℂ (vec q _ 0))
+    (LinearMap.toSpanSingleton ℂ _ (singularMap he))
+    (by
+      apply LinearMap.ext
+      intro c
+      simp only [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply]
+      change (basis hq.ne_zero hμ).repr ((c • singularMap he) (vec q _ 0)) n = c
+      simp only [LinearMap.smul_apply, singularMap_vec, zero_add]
+      rw [← coe_basis hq.ne_zero hμ, map_smul, smul_apply, Module.Basis.repr_self]
+      simp)
+    (by
+      apply LinearMap.ext
+      intro φ
+      exact (hom_eq_coordinate_smul_singularMap hq hμ he φ).symm)
 
 /-- The coordinate is the singular-vector coefficient in the image of the highest vector. -/
 @[simp]
@@ -142,7 +142,7 @@ theorem existsUnique_hom_eq_smul_singularMap (hq : IsGenericQuantumParameter q) 
     (φ : VermaModule q ((q⁻¹ ^ 2) ^ n * μ) →ₗ[UqSl2 q] VermaModule q μ) :
     ∃! c : ℂ, φ = c • singularMap he := by
   simpa only [homCoordinateEquiv_symm_apply, one_smul] using
-    existsUnique_eq_smul_symm_one (homCoordinateEquiv hq hμ he) φ
+    (homCoordinateEquiv hq hμ he).existsUnique_eq_smul_symm_one φ
 
 /-- Every nonzero homomorphism is injective with a singular-vector submodule as its exact image. -/
 theorem hom_injective_and_exists_range (hq : IsGenericQuantumParameter q)
@@ -158,45 +158,6 @@ theorem hom_injective_and_exists_range (hq : IsGenericQuantumParameter q)
     exact (smul_right_injective (VermaModule q μ) hc).comp
       (singularMap_injective he hq.ne_zero hμ)
   · rw [h, LinearMap.range_smul_of_isUnit _ hc.isUnit, range_singularMap]
-
-/-- **The Verma Hom classification**: the equal and negative linked cases are disjoint. -/
-theorem exists_nonzero_hom_iff_and_disjoint (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0) :
-    ((∃ φ : VermaModule q ν →ₗ[UqSl2 q] VermaModule q μ, φ ≠ 0) ↔
-      ν = μ ∨ ∃ ε : ℤˣ, ∃ n : ℕ, μ = ε * q ^ n ∧ ν = ε * (q⁻¹) ^ (n + 2)) ∧
-      (∀ ε : ℤˣ, ∀ n : ℕ, μ = ε * q ^ n → ν = ε * (q⁻¹) ^ (n + 2) → ν ≠ μ) := by
-  constructor
-  · constructor
-    · rintro ⟨φ, hφ⟩
-      obtain ⟨n, _, _, hn, _, he⟩ := exists_hom_vec_zero_eq_smul hq hφ
-      subst ν
-      rcases n with _ | n
-      · exact .inl (by simp)
-      · have hs := (e_smul_vec_succ_eq_zero_iff hq.ne_zero hμ n
-          (hq.pow_ne_one (by omega))).mp he
-        rw [Nat.mul_comm 2 n, pow_mul] at hs
-        rcases sq_eq_sq_iff_eq_or_eq_neg.mp hs with h | h
-        · refine .inr ⟨1, n, ?_, ?_⟩
-          · simpa using h
-          · simpa [h] using Complex.inv_sq_pow_succ_mul_signed_pow q 1 n
-        · refine .inr ⟨-1, n, ?_, ?_⟩
-          · simpa using h
-          · simpa [h] using Complex.inv_sq_pow_succ_mul_signed_pow q (-1) n
-    · rintro (rfl | ⟨ε, n, rfl, rfl⟩)
-      · refine ⟨LinearMap.id, ?_⟩
-        intro h
-        exact vec_ne_zero hq.ne_zero hμ 0
-          (by simpa using congrArg (fun f => f (vec q ν 0)) h)
-      · have hν := Complex.inv_sq_pow_succ_mul_signed_pow q ε n
-        generalize hv : (ε * (q⁻¹) ^ (n + 2) : ℂ) = ν
-        have hw : ν = (q⁻¹ ^ 2) ^ (n + 1) * (ε * q ^ n) := hv.symm.trans hν.symm
-        clear hv
-        subst ν
-        refine ⟨singularMap e_smul_vec_succ_eq_zero, ?_⟩
-        intro h
-        exact vec_ne_zero hq.ne_zero hμ (n + 1)
-          (by simpa using congrArg (fun f => f (vec q _ 0)) h)
-  · rintro ε n rfl rfl
-    exact signed_linked_weights_ne hq ε n
 
 /-- A singular-weight Hom space has complex dimension one. -/
 theorem finrank_hom_singular_weight (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0)
@@ -256,7 +217,7 @@ theorem signedHomCoordinateEquiv_symm_vec_zero (hq : IsGenericQuantumParameter q
 theorem existsUnique_signed_hom_eq_smul (hq : IsGenericQuantumParameter q) (ε : ℤˣ) (n : ℕ)
     (φ : VermaModule q (ε * (q⁻¹) ^ (n + 2)) →ₗ[UqSl2 q] VermaModule q (ε * q ^ n)) :
     ∃! c : ℂ, φ = c • (signedHomCoordinateEquiv hq ε n).symm 1 := by
-  exact existsUnique_eq_smul_symm_one (signedHomCoordinateEquiv hq ε n) φ
+  exact (signedHomCoordinateEquiv hq ε n).existsUnique_eq_smul_symm_one φ
 
 /-- A nonzero map at a specified singular source weight has precisely the singular-map image. -/
 theorem range_hom_of_source_eq (hq : IsGenericQuantumParameter q) {n : ℕ}
@@ -297,6 +258,36 @@ theorem endomorphismCoordinateEquiv_symm_apply (hq : IsGenericQuantumParameter q
   apply hom_ext
   simp [endomorphismCoordinateEquiv]
 
+/-- **The Verma Hom classification**: the equal and negative linked cases are disjoint. -/
+theorem exists_nonzero_hom_iff_and_disjoint (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0) :
+    ((∃ φ : VermaModule q ν →ₗ[UqSl2 q] VermaModule q μ, φ ≠ 0) ↔
+      ν = μ ∨ ∃ ε : ℤˣ, ∃ n : ℕ, μ = ε * q ^ n ∧ ν = ε * (q⁻¹) ^ (n + 2)) ∧
+      (∀ ε : ℤˣ, ∀ n : ℕ, μ = ε * q ^ n → ν = ε * (q⁻¹) ^ (n + 2) → ν ≠ μ) := by
+  constructor
+  · constructor
+    · rintro ⟨φ, hφ⟩
+      obtain ⟨n, _, _, hn, _, he⟩ := exists_hom_vec_zero_eq_smul hq hφ
+      subst ν
+      rcases n with _ | n
+      · exact .inl (by simp)
+      · have hs := (e_smul_vec_succ_eq_zero_iff hq.ne_zero hμ n
+          (hq.pow_ne_one (by omega))).mp he
+        rw [Nat.mul_comm 2 n, pow_mul] at hs
+        rcases sq_eq_sq_iff_eq_or_eq_neg.mp hs with h | h
+        · refine .inr ⟨1, n, ?_, ?_⟩
+          · simpa using h
+          · simpa [h] using Complex.inv_sq_pow_succ_mul_signed_pow q 1 n
+        · refine .inr ⟨-1, n, ?_, ?_⟩
+          · simpa using h
+          · simpa [h] using Complex.inv_sq_pow_succ_mul_signed_pow q (-1) n
+    · rintro (rfl | ⟨ε, n, rfl, rfl⟩)
+      · let g := endomorphismCoordinateEquiv hq hμ
+        exact ⟨g.symm 1, g.symm.map_ne_zero_iff.mpr one_ne_zero⟩
+      · let g := signedHomCoordinateEquiv hq ε n
+        exact ⟨g.symm 1, g.symm.map_ne_zero_iff.mpr one_ne_zero⟩
+  · rintro ε n rfl rfl
+    exact signed_linked_weights_ne hq ε n
+
 /-- Every Verma endomorphism is its highest-vector coordinate times the identity. -/
 theorem endomorphism_eq_coordinate_smul_id (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0)
     (φ : VermaModule q μ →ₗ[UqSl2 q] VermaModule q μ) :
@@ -308,7 +299,7 @@ theorem endomorphism_eq_coordinate_smul_id (hq : IsGenericQuantumParameter q) (h
 theorem existsUnique_endomorphism_eq_smul_id (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0)
     (φ : VermaModule q μ →ₗ[UqSl2 q] VermaModule q μ) : ∃! c : ℂ, φ = c • LinearMap.id := by
   simpa only [endomorphismCoordinateEquiv_symm_apply, one_smul] using
-    existsUnique_eq_smul_symm_one (endomorphismCoordinateEquiv hq hμ) φ
+    (endomorphismCoordinateEquiv hq hμ).existsUnique_eq_smul_symm_one φ
 
 /-- The Hom space has dimension one in either of the two linked cases. -/
 theorem finrank_hom_eq_one (hq : IsGenericQuantumParameter q) (hμ : μ ≠ 0)
@@ -331,13 +322,10 @@ theorem isomorphism_iff_and_finrank_hom (hq : IsGenericQuantumParameter q) (hμ 
   constructor
   · constructor
     · rintro ⟨φ⟩
-      have hφ : φ.toLinearMap ≠ 0 := by
-        intro h
-        obtain ⟨x, hx⟩ := φ.surjective (vec q μ 0)
-        have hz := congrArg (fun f : VermaModule q ν →ₗ[UqSl2 q] VermaModule q μ => f x) h
-        exact vec_ne_zero hq.ne_zero hμ 0 (hx.symm.trans (by simpa using hz))
+      have := nontrivial_of_ne _ _ (vec_ne_zero hq.ne_zero hμ 0)
+      have hφ : φ.toLinearMap ≠ 0 := LinearMap.ne_zero_of_surjective φ.surjective
       obtain ⟨n, hn, he, hr⟩ := (hom_injective_and_exists_range hq hφ).2
-      have ht : LinearMap.range φ.toLinearMap = ⊤ := LinearMap.range_eq_top.mpr φ.surjective
+      have ht : LinearMap.range φ.toLinearMap = ⊤ := φ.range
       have hv : vec q μ 0 ∈ span (UqSl2 q) {vec q μ n} := by rw [← hr, ht]; trivial
       have hn0 := (vec_mem_span_singleton_vec_iff he hq.ne_zero hμ).mp hv
       have : n = 0 := by omega

@@ -285,6 +285,7 @@ theorem _root_.LinearMap.verma_vec_zero_mem_weightSpace
 
 omit [Module ℂ V] [IsScalarTower ℂ (UqSl2 q) V] in
 /-- The image of a Verma highest vector under a module map is killed by `E`. -/
+@[simp]
 theorem _root_.LinearMap.e_smul_verma_vec_zero
     (φ : VermaModule q μ →ₗ[UqSl2 q] V) :
     e q • φ (vec q μ 0) = 0 := by

@@ -210,15 +210,9 @@ section Signed
 signed inverse power `n + 2`. -/
 theorem _root_.Complex.inv_sq_pow_succ_mul_signed_pow (q : ℂ) (ε : ℤˣ) (n : ℕ) :
     (q⁻¹ ^ 2) ^ (n + 1) * (ε * q ^ n) = ε * (q⁻¹) ^ (n + 2) := by
-  by_cases hq : q = 0
-  · subst q
-    simp
-  · have hn : 2 * (n + 1) = (n + 2) + n := by omega
-    calc
-      (q⁻¹ ^ 2) ^ (n + 1) * (ε * q ^ n) =
-          ε * ((q⁻¹) ^ (2 * (n + 1)) * q ^ n) := by rw [pow_mul]; ring
-      _ = ε * ((q⁻¹) ^ (n + 2) * ((q⁻¹) ^ n * q ^ n)) := by rw [hn, pow_add]; ring
-      _ = ε * (q⁻¹) ^ (n + 2) := by rw [← mul_pow, inv_mul_cancel₀ hq, one_pow, mul_one]
+  rw [mul_left_comm, ← pow_mul, inv_pow,
+    ← inv_pow_sub_of_lt q (show n < 2 * (n + 1) by omega),
+    show 2 * (n + 1) - n = n + 2 by omega]
 
 /-- The equal-weight and negative linked-weight cases are disjoint at a generic parameter. -/
 theorem signed_linked_weights_ne (hq : IsGenericQuantumParameter q) (ε : ℤˣ) (n : ℕ) :
