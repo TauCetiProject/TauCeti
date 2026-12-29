@@ -50,6 +50,7 @@ def regularize (B g : LinearMap.BilinForm K V) (z : ι → V) : LinearMap.BilinF
 
 variable {B g : LinearMap.BilinForm K V} {z : ι → V}
 
+@[simp]
 theorem regularize_apply (B g : LinearMap.BilinForm K V) (z : ι → V) (v w : V) :
     B.regularize g z v w = B v w + ∑ i, g (z i) v * g (z i) w := by
   simp [regularize]
@@ -103,7 +104,7 @@ theorem ker_le_span_of_injective_regularize (hg : ∀ v ≠ 0, 0 < g v v) (hz : 
     have h := congrArg (fun u : D ↦ g (u : V) (z j)) hw
     simpa [hT, map_sum] using h
   have hker {w : V} (hw : B w = 0) (hTw : T w = 0) : w = 0 :=
-    hinj (LinearMap.ext fun u ↦ by simp [regularize_apply, hw, hTg hTw])
+    hinj (LinearMap.ext fun u ↦ by simp [hw, hTg hTw])
   have hBD (d : D) : B d = 0 :=
     (Submodule.span_le.2 (Set.range_subset_iff.2 hz) : D ≤ LinearMap.ker B) d.property
   have hinjD : Function.Injective (T ∘ₗ D.subtype) := (injective_iff_map_eq_zero _).2 fun d hd ↦
@@ -131,6 +132,6 @@ theorem apply_eq_of_regularize_apply_eq (hB : B.IsRefl) (hg : ∀ v ≠ 0, 0 < g
     have hj : B v (z j) = 0 := hB _ _ (by simp [hz])
     have h := regularize_apply B g z v (z j)
     rwa [hv, hα, hj, zero_add, eq_comm] at h
-  exact ⟨by rw [← hv]; ext w; simp [regularize_apply, h0], h0⟩
+  exact ⟨by rw [← hv]; ext w; simp [h0], h0⟩
 
 end LinearMap.BilinForm

@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
-import TauCeti.LinearAlgebra.BilinearForm.Regularize
+import TauCeti.Topology.Algebra.Module.BilinearForm.Regularize
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -72,32 +72,6 @@ namespace TauCeti.SmoothTwoForm
 
 /-! ### The regularized flat maps -/
 
-section Regularize
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] {ι : Type*} [Fintype ι]
-
-/-- `LinearMap.BilinForm.regularize` for continuous bilinear forms: the form
-`B + ∑ i, ⟨z i, ·⟩ ⊗ ⟨z i, ·⟩`, where `g = ⟨·, ·⟩`. -/
-private def regularizeL (B g : V →L[ℝ] V →L[ℝ] ℝ) (z : ι → V) : V →L[ℝ] V →L[ℝ] ℝ :=
-  B + ∑ i, (g (z i)).smulRight (g (z i))
-
-variable {B g : V →L[ℝ] V →L[ℝ] ℝ} {z : ι → V}
-
-private theorem regularizeL_apply (v w : V) :
-    regularizeL B g z v w = B v w + ∑ i, g (z i) v * g (z i) w := by
-  simp [regularizeL]
-
-private theorem coe_regularizeL_apply (v : V) :
-    (regularizeL B g z v : V →ₗ[ℝ] ℝ) = B.toBilinForm.regularize g.toBilinForm z v := by
-  ext w
-  simp [regularizeL_apply, LinearMap.BilinForm.regularize_apply]
-
-private theorem injective_regularizeL_iff : Function.Injective (regularizeL B g z) ↔
-    Function.Injective (B.toBilinForm.regularize g.toBilinForm z) := by
-  simp only [Function.Injective, ← coe_regularizeL_apply, ContinuousLinearMap.coe_inj]
-
-end Regularize
-
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
 
@@ -115,7 +89,7 @@ private theorem contMDiffAt_regularize_flat [Fintype ι] (σ₀ σ₁ : SmoothTw
     ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.2
-        (regularizeL ((σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2) (g p.2)
+        (((σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2).regularize (g p.2)
           fun i ↦ Z i p.2)) p := by
   have hθ (i : ι) : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (fun x : M ↦
       TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x
@@ -127,6 +101,7 @@ private theorem contMDiffAt_regularize_flat [Fintype ι] (σ₀ σ₁ : SmoothTw
     ContMDiffAt.sum_section
       (V := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) fun i _ ↦
         (hθ i).clm_bundle_smulRight (hθ i)
+  simp only [ContinuousLinearMap.regularize_eq_add_sum]
   exact (contMDiff_flat_add_smoothTransition_smul_sub σ₀ σ₁ p).add_sectionAlong
     (hS.comp p contMDiffAt_snd)
 
@@ -137,10 +112,10 @@ invertible, for a positive definite form `g`. -/
 private theorem isInvertible_regularize_flat [Fintype ι] {σ : SmoothTwoForm I M} {x : M}
     {g : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ} (hg : ∀ v ≠ 0, 0 < g v v)
     (hker : LinearMap.ker (σ.bilinFormAt x) ≤ Submodule.span ℝ (range fun i ↦ Z i x)) :
-    (regularizeL (σ.flat x) g fun i ↦ Z i x).IsInvertible :=
+    ((σ.flat x).regularize g fun i ↦ Z i x).IsInvertible :=
   (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
     ContinuousLinearMap.dual_finrank_eq.symm).2
-    (injective_regularizeL_iff.2 <| by
+    (ContinuousLinearMap.injective_regularize_iff.2 <| by
       rw [toBilinForm_flat]
       exact LinearMap.BilinForm.injective_regularize (σ.isAlt_bilinFormAt x) hg hker)
 
@@ -171,7 +146,7 @@ theorem exists_isOpen_forall_ker_bilinFormAt_le_span [Finite ι]
       Filter.mem_of_superset hx₀ fun y hy ↦ (hgpos y hy).2.1
     -- The regularized flat maps are invertible over `x`, so they are near `x`, uniformly in time.
     have hinv : ∀ᶠ y in 𝓝 x, ∀ t ∈ Icc (0 : ℝ) 1,
-        (regularizeL ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat y) (g y)
+        (((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat y).regularize (g y)
           fun i ↦ Z i y).IsInvertible := by
       refine isCompact_Icc.eventually_forall_of_forall_eventually fun t _ ↦ ?_
       -- The bundles and the base map are given explicitly: unification would otherwise read the
@@ -179,7 +154,7 @@ theorem exists_isOpen_forall_ker_bilinFormAt_le_span [Finite ι]
       have h := ContinuousAt.eventually_clm_bundle_isInvertible (𝕜 := ℝ) (F₁ := E)
         (F₂ := E →L[ℝ] ℝ) (E₁ := TangentSpace I) (E₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
         (b := Prod.snd) (x := (t, x))
-        (ϕ := fun p : ℝ × M ↦ regularizeL ((σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2)
+        (ϕ := fun p : ℝ × M ↦ ((σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2).regularize
           (g p.2) fun i ↦ Z i p.2)
         (contMDiffAt_regularize_flat (p := (t, x)) σ₀ σ₁ (hg.contMDiffAt hx₀) hZ).continuousAt
         (isInvertible_regularize_flat hpos.self_of_nhds
@@ -187,7 +162,7 @@ theorem exists_isOpen_forall_ker_bilinFormAt_le_span [Finite ι]
       exact (continuous_swap.tendsto' (x, t) (t, x) rfl).eventually h
     filter_upwards [hinv, hpos] with y hy hgy s hs
     obtain ⟨t, ht, rfl⟩ := Real.smoothTransition.surjOn_Icc hs
-    have hinj := injective_regularizeL_iff.1 (hy t ht).injective
+    have hinj := ContinuousLinearMap.injective_regularize_iff.1 (hy t ht).injective
     rw [toBilinForm_flat] at hinj
     exact LinearMap.BilinForm.ker_le_span_of_injective_regularize hgy
       (fun i ↦ by simp [LinearMap.mem_ker.1 (hZ₀ i y), LinearMap.mem_ker.1 (hZ₁ i y)]) hinj
@@ -203,7 +178,7 @@ regularized flat maps `B_t`. -/
 private def nullMoserField [Fintype ι] (σ₀ σ₁ : SmoothTwoForm I M) (β : SmoothForm I M ℝ 1)
     (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
     (Z : ι → (x : M) → TangentSpace I x) (t : ℝ) (x : M) : TangentSpace I x :=
-  (regularizeL ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x) (g.inner x)
+  (((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).regularize (g.inner x)
     fun i ↦ Z i x).inverse (-deriv Real.smoothTransition t • SmoothForm.degreeOneEquiv β x)
 
 variable {β : SmoothForm I M ℝ 1}
@@ -215,21 +190,24 @@ omit [FiniteDimensional ℝ E] in
 private theorem flat_nullMoserField [Fintype ι] {t : ℝ} {x : M}
     (hZ₀ : ∀ i, Z i x ∈ LinearMap.ker (σ₀.bilinFormAt x))
     (hZ₁ : ∀ i, Z i x ∈ LinearMap.ker (σ₁.bilinFormAt x)) (hβZ : ∀ i, β.val x ![Z i x] = 0)
-    (hinv : (regularizeL ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x) (g.inner x)
+    (hinv : (((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).regularize (g.inner x)
       fun i ↦ Z i x).IsInvertible) :
     (σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x (nullMoserField σ₀ σ₁ β g Z t x) =
         -deriv Real.smoothTransition t • SmoothForm.degreeOneEquiv β x ∧
       ∀ i, g.inner x (Z i x) (nullMoserField σ₀ σ₁ β g Z t x) = 0 := by
-  have h := congrArg ContinuousLinearMap.toLinearMap (hinv.self_apply_inverse
-    (-deriv Real.smoothTransition t • SmoothForm.degreeOneEquiv β x))
-  rw [coe_regularizeL_apply, toBilinForm_flat] at h
+  -- `ContinuousLinearMap.toBilinForm` only forgets continuity.
+  have h : (((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).regularize
+      (g.inner x) fun i ↦ Z i x).toBilinForm (nullMoserField σ₀ σ₁ β g Z t x) =
+        (-deriv Real.smoothTransition t • SmoothForm.degreeOneEquiv β x).toLinearMap :=
+    congrArg ContinuousLinearMap.toLinearMap (hinv.self_apply_inverse _)
+  rw [ContinuousLinearMap.toBilinForm_regularize, toBilinForm_flat] at h
   obtain ⟨h₁, h₂⟩ := LinearMap.BilinForm.apply_eq_of_regularize_apply_eq
     (SmoothForm.isAlt_bilinFormAt _ x).isRefl (g.pos x)
     (fun i ↦ by simp [LinearMap.mem_ker.1 (hZ₀ i), LinearMap.mem_ker.1 (hZ₁ i)])
     (fun i ↦ by simp [hβZ]) h
   refine ⟨ContinuousLinearMap.coe_injective ?_, h₂⟩
   rw [← h₁, ← toBilinForm_flat]
-  -- `ContinuousLinearMap.toBilinForm` only forgets continuity.
+  -- As above, `ContinuousLinearMap.toBilinForm` only forgets continuity.
   rfl
 
 /-- **The Moser field is natural.** A diffeomorphism `h` preserving `σ₀`, `σ₁`, `β` and the metric
@@ -272,19 +250,20 @@ private theorem mfderiv_nullMoserField [Fintype ι]
   refine (((hinv (h x)).inverse_apply_self _).symm.trans
     (congrArg _ (ContinuousLinearMap.ext fun w' ↦ ?_)))
   obtain ⟨w, rfl⟩ := hL.surjective w'
-  rw [regularizeL_apply, Finset.sum_eq_zero fun i _ ↦ by rw [hZX, zero_mul], add_zero, key, hflat]
+  rw [ContinuousLinearMap.regularize_apply,
+    Finset.sum_eq_zero fun i _ ↦ by rw [hZX, zero_mul], add_zero, key, hflat]
   simp only [smul_apply, SmoothForm.degreeOneEquiv_apply_apply_vec, ← mpullback_apply_one, hβ]
 
 /-- The Moser field of a path whose null directions are spanned by the fields `Z i` is smooth. -/
 private theorem contMDiff_nullMoserField [Fintype ι]
     (hZ : ∀ i, ContMDiff I I.tangent ∞ fun x ↦ (⟨x, Z i x⟩ : TangentBundle I M))
-    (hinv : ∀ t x, (regularizeL ((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x) (g.inner x)
+    (hinv : ∀ t x, (((σ₀ + Real.smoothTransition t • (σ₁ - σ₀)).flat x).regularize (g.inner x)
       fun i ↦ Z i x).IsInvertible) :
     ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent ∞
       (fun p : ℝ × M ↦ (⟨p.2, nullMoserField σ₀ σ₁ β g Z p.1 p.2⟩ : TangentBundle I M)) := by
   intro p
   exact (ContMDiffAt.clm_bundle_inverse (x := p) (b := Prod.snd)
-    (ϕ := fun p : ℝ × M ↦ regularizeL ((σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2)
+    (ϕ := fun p : ℝ × M ↦ ((σ₀ + Real.smoothTransition p.1 • (σ₁ - σ₀)).flat p.2).regularize
       (g.inner p.2) fun i ↦ Z i p.2)
     (contMDiffAt_regularize_flat σ₀ σ₁ (g.contMDiff p.2) hZ) (hinv p.1 p.2)).clm_bundle_apply
       (contMDiff_neg_deriv_smoothTransition_smul_degreeOneEquiv β p)

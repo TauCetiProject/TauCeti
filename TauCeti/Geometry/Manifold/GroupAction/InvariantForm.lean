@@ -532,26 +532,26 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace
   {X : Type*} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold JX ∞ X]
   [MulAction G X] [ContMDiffSMul I JX ∞ G X] {f : X → Y}
 
-/-- **Null orbit directions pull back.** Along an equivariant smooth map `f`, a fundamental vector
-field in the null space of `η` at `f x` is in the null space of `f^* η` at `x`. -/
+/-- **Null orbit directions pull back.** Let `f` be a smooth map, equivariant at `x`. A fundamental
+vector field in the null space of `η` at `f x` is in the null space of `f^* η` at `x`. -/
 theorem fundamental_mem_ker_bilinFormAt_mpullback
-    (hf : ContMDiff JX J ∞ f) (hfG : ∀ (g : G) (x : X), f (g • x) = g • f x)
-    {η : SmoothTwoForm J Y} {ξ : GroupLieAlgebra I G} {x : X}
+    (hf : ContMDiff JX J ∞ f) {x : X} (hfG : ∀ g : G, f (g • x) = g • f x)
+    {η : SmoothTwoForm J Y} {ξ : GroupLieAlgebra I G}
     (h : InfinitesimalAction.fundamental I G J Y ξ (f x) ∈ LinearMap.ker (η.bilinFormAt (f x))) :
     InfinitesimalAction.fundamental I G JX X ξ x ∈
       LinearMap.ker ((SmoothForm.mpullback f hf η).bilinFormAt x) := by
   rw [LinearMap.mem_ker] at h ⊢
   ext w
   rw [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback,
-    InfinitesimalAction.mfderiv_fundamental_of_map_smul (hf.mdifferentiableAt (by simp)) (hfG · x),
+    InfinitesimalAction.mfderiv_fundamental_of_map_smul (hf.mdifferentiableAt (by simp)) hfG,
     ← SmoothForm.bilinFormAt_apply, h, LinearMap.zero_apply, LinearMap.zero_apply]
 
-/-- **Null directions along the orbit pull back.** Let `f` be an equivariant smooth map with
+/-- **Null directions along the orbit pull back.** Let `f` be a smooth map, equivariant at `x`, with
 bijective differential at `x`. If every null direction of `η` at `f x` is of the form `ξ_Y(f x)`
 with `ξ ∈ 𝔨`, then every null direction of `f^* η` at `x` is of the form `ξ_X(x)` with `ξ ∈ 𝔨`. -/
 theorem ker_bilinFormAt_mpullback_le_map_eval
-    (hf : ContMDiff JX J ∞ f) (hfG : ∀ (g : G) (x : X), f (g • x) = g • f x)
-    {η : SmoothTwoForm J Y} {𝔨 : Submodule ℝ (GroupLieAlgebra I G)} {x : X}
+    (hf : ContMDiff JX J ∞ f) {x : X} (hfG : ∀ g : G, f (g • x) = g • f x)
+    {η : SmoothTwoForm J Y} {𝔨 : Submodule ℝ (GroupLieAlgebra I G)}
     (hdf : Function.Bijective (mfderiv JX J f x))
     (hker : LinearMap.ker (η.bilinFormAt (f x)) ≤
       𝔨.map ((InfinitesimalAction.fundamental I G J Y).eval (f x))) :
@@ -563,7 +563,7 @@ theorem ker_bilinFormAt_mpullback_le_map_eval
   refine ⟨ξ, hξ, hdf.1 (Eq.trans ?_ hξv)⟩
   rw [InfinitesimalAction.eval_apply, InfinitesimalAction.eval_apply]
   exact InfinitesimalAction.mfderiv_fundamental_of_map_smul (hf.mdifferentiableAt (by simp))
-    (hfG · x) ξ
+    hfG ξ
 
 -- The adjoint maps only need a `C¹` Lie group.
 attribute [local instance] lieGroupOne

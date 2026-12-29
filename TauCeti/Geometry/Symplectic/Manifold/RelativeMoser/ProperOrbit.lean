@@ -17,7 +17,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.GroupAction.Saturation
+import TauCeti.Topology.Algebra.ConstMulAction.Invariant
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 
 /-!

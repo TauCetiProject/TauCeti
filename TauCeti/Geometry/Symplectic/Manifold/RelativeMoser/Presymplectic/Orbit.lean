@@ -22,7 +22,7 @@ import TauCeti.Geometry.Manifold.TwoForm.Pullback
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
-import TauCeti.Topology.Algebra.GroupAction.Saturation
+import TauCeti.Topology.Algebra.ConstMulAction.Invariant
 
 /-!
 # Orbit neighbourhoods for two-forms with null directions along the orbits
@@ -239,11 +239,11 @@ private theorem exists_equivariant_partialDiffeomorph_of_invariantCore [CompactS
     (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hι (hιG g) (hG₀ g))
     (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hι (hιG g) (hG₁ g))
     (by rw [← map_sub, SmoothForm.coe_mpullback, hβ]) hβG 𝔨
-    (fun ξ hξ x ↦ fundamental_mem_ker_bilinFormAt_mpullback hι hιG (h𝔨₀ ξ hξ x))
-    (fun ξ hξ x ↦ fundamental_mem_ker_bilinFormAt_mpullback hι hιG (h𝔨₁ ξ hξ x)) h𝔨β
+    (fun ξ hξ x ↦ fundamental_mem_ker_bilinFormAt_mpullback hι (hιG · x) (h𝔨₀ ξ hξ x))
+    (fun ξ hξ x ↦ fundamental_mem_ker_bilinFormAt_mpullback hι (hιG · x) (h𝔨₁ ξ hξ x)) h𝔨β
     fun x s hs ↦ by
       rw [← map_sub, ← map_smul, ← map_add]
-      exact ker_bilinFormAt_mpullback_le_map_eval hι hιG (hdι x)
+      exact ker_bilinFormAt_mpullback_le_map_eval hι (hιG · x) (hdι x)
         (hker x (Opens.invariantCore_le G W x.property) s hs)
   -- Read `Φ'` as a partial diffeomorphism of `Y`.
   set Φ := Φ'.liftOpens ⟨y₀⟩
@@ -432,9 +432,9 @@ private theorem exists_partialDiffeomorph_of_eval₂_eq_of_ker_le [CompactSpace 
     (hσ₁.mpullback _ _) (hσ₂.mpullback _ _)
     (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hΦ₁ (hΦ₁G g) (hG₁ g))
     (fun g ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul hΦ₂ (hΦ₂G g) (hG₂ g)) h𝔨
-    (fun ξ hξ y ↦ fundamental_mem_ker_bilinFormAt_mpullback hΦ₁ hΦ₁G (h𝔨₁ ξ hξ _))
-    (fun ξ hξ y ↦ fundamental_mem_ker_bilinFormAt_mpullback hΦ₂ hΦ₂G (h𝔨₂ ξ hξ _)) (y₀ := y₀)
-    (ker_bilinFormAt_mpullback_le_map_eval hΦ₁ hΦ₁G ⟨hinv.injective, hinv.surjective⟩ hker)
+    (fun ξ hξ y ↦ fundamental_mem_ker_bilinFormAt_mpullback hΦ₁ (hΦ₁G · y) (h𝔨₁ ξ hξ _))
+    (fun ξ hξ y ↦ fundamental_mem_ker_bilinFormAt_mpullback hΦ₂ (hΦ₂G · y) (h𝔨₂ ξ hξ _)) (y₀ := y₀)
+    (ker_bilinFormAt_mpullback_le_map_eval hΦ₁ (hΦ₁G · y₀) ⟨hinv.injective, hinv.surjective⟩ hker)
     (SmoothBundleForm.apply_eq_of_eval₂_eq fun a b ↦ by
       rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback, heq])
     S hS hS1 hS0 hSG hSy₀ hSnhds
