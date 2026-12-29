@@ -67,6 +67,8 @@ without any condition on the limit.
 * `TauCeti.Cadlag.le_firstPassage_iff`, `TauCeti.Cadlag.firstPassage_lt_iff`,
   `TauCeti.Cadlag.firstPassage_eq_iInf`, `TauCeti.Cadlag.firstPassage_eq_top_iff`: the
   characterizing order properties.
+* `TauCeti.Cadlag.firstPassage_eq_zero_iff`: the passage time is zero exactly when the path exceeds
+  the level at arbitrarily small positive times.
 * `TauCeti.Cadlag.le_apply_firstPassage`: at a finite passage time the path is at least the level.
 * `TauCeti.Cadlag.apply_firstPassage`: without an upward jump at a finite passage time, a path that
   starts at most at the level is equal to the level there.
@@ -170,6 +172,23 @@ theorem firstPassage_eq_coe_of_forall_lt_apply_iff (h : ∀ s, a < x s ↔ t < s
 /-- A path that starts strictly above the level passes it at time `0`. -/
 theorem firstPassage_eq_zero_of_lt_apply_zero (h : a < x 0) : firstPassage a x = 0 :=
   nonpos_iff_eq_zero.1 (by simpa using firstPassage_le_of_lt_apply h)
+
+/-- **Immediate passage.** The first-passage time above a level is zero exactly when the path
+exceeds the level at arbitrarily small times `t > 0`. The path can start below the level, at it or
+above it; if it starts strictly below, both sides are false. -/
+theorem firstPassage_eq_zero_iff :
+    firstPassage a x = 0 ↔ ∃ᶠ t in 𝓝[>] (0 : ℝ≥0), a < x t := by
+  by_cases h0 : a < x 0
+  · exact iff_of_true (firstPassage_eq_zero_of_lt_apply_zero h0)
+      ((x.isCadlag.isRightContinuous 0).eventually (lt_mem_nhds h0)).frequently
+  rw [(nhdsGT_basis 0).frequently_iff]
+  refine ⟨fun h r hr ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨t, htr, hat⟩ := firstPassage_lt_iff.1 (h.trans_lt (ENNReal.coe_pos.2 hr))
+    exact ⟨t, ⟨pos_iff_ne_zero.2 fun ht ↦ h0 (ht ▸ hat), ENNReal.coe_lt_coe.1 htr⟩, hat⟩
+  · by_contra hne
+    obtain ⟨r, hr, hrτ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hne)
+    obtain ⟨t, ht, hat⟩ := h r (ENNReal.coe_pos.1 hr)
+    exact (firstPassage_le_of_lt_apply hat).not_gt ((ENNReal.coe_lt_coe.2 ht.2).trans hrτ)
 
 /-- A constant path above the level passes it at time `0`. -/
 @[simp] theorem firstPassage_const_of_lt (h : a < b) : firstPassage a (const b) = 0 :=
@@ -359,7 +378,8 @@ theorem continuousAt_firstPassage_iff :
   exact hpass.trans (ENNReal.coe_le_coe.2 hus)
 
 /-- The first-passage time above the starting point `x 0` of a path is J1-continuous at `x` exactly
-when it is zero, that is, when `x` exceeds `x 0` at arbitrarily small times. -/
+when it is zero, that is, when `x` exceeds `x 0` at arbitrarily small times
+(`TauCeti.Cadlag.firstPassage_eq_zero_iff`). -/
 @[simp] theorem continuousAt_firstPassage_apply_zero_iff :
     ContinuousAt (firstPassage (x 0)) x ↔ firstPassage (x 0) x = 0 := by
   rw [continuousAt_firstPassage_iff]

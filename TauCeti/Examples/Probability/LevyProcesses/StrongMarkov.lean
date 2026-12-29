@@ -40,7 +40,10 @@ namespace TauCeti.Examples.LevyStrongMarkov
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
 
--- The Markov property at a fixed time `s` is the case of the constant stopping time `s`.
+-- The Markov property at a fixed time `s` is the case of the constant stopping time `s`. The
+-- hypotheses `hXm` and `hrc` are those of `strongMarkov`. At a fixed time the conclusion holds
+-- without them, by `IsLevyProcessInLaw.shift`, `IsLevyProcessInLaw.hasLaw_shift` and
+-- `Adapted.indep_comap_shift_sub`.
 example {X : ℝ≥0 → Ω → ℝ} (hX : IsLevyProcessInLaw X P) (hXm : Measurable (Function.uncurry X))
     (hrc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (hℱ : StronglyAdapted ℱ X)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)

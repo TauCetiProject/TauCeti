@@ -21,7 +21,9 @@ above the level `a`, that is, `τ a ω = TauCeti.Cadlag.firstPassage a (Y ω)`. 
 converge in law to `Y` for the J1 topology, their first-passage times above `a` converge in law to
 `τ a` as soon as the first-passage time above `a` is almost surely J1-continuous at `Y`. This file
 shows that the almost sure J1-continuity holds for every real level `a` if and only if `Y` almost
-surely passes above its starting point `0` immediately, that is, `τ 0 = 0` almost surely.
+surely passes above its starting point `0` immediately, that is, `τ 0 = 0` almost surely. By
+`TauCeti.Cadlag.firstPassage_eq_zero_iff`, `τ 0 = 0` means that `Y` is positive at arbitrarily small
+times.
 
 If `τ b` is finite, then `Y` is at least `b` at time `τ b`. By the strong Markov property, the time
 that it needs after `τ b` to pass above `b + a` is stochastically at most `τ a`. So the probability
@@ -147,15 +149,12 @@ theorem ae_firstPassage_zero_eq_zero_of_not_tendsto
   refine (mem_ae_iff_prob_eq_one (((Cadlag.measurable_firstPassage 0).comp hYm)
     (measurableSet_singleton 0))).2 <|
       hY.measure_firstPassage_zero_eq_zero_or_one.resolve_left fun hzero ↦ h ?_
-  -- Otherwise almost every path is at most `0` at all times before its passage time, which is
-  -- positive.
+  -- Otherwise almost every path is at most `0` at all small enough positive times.
   simpa only [compl_ofPred, not_le] using tendsto_measure_compl_of_ae_eventually_mem
     (G := fun t ↦ {ω | Y ω t ≤ 0})
     (.of_forall fun t ↦ (measurableSet_le (hY.measurable t) measurable_const).nullMeasurableSet)
-    ((measure_eq_zero_iff_ae_notMem.1 hzero).mono fun ω hω ↦ by
-      obtain ⟨r, hr, hrτ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 hω)
-      filter_upwards [Ioo_mem_nhdsGT (ENNReal.coe_pos.1 hr)] with t ht
-      exact Cadlag.apply_le_of_lt_firstPassage ((ENNReal.coe_lt_coe.2 ht.2).trans hrτ))
+    ((measure_eq_zero_iff_ae_notMem.1 hzero).mono fun _ hω ↦
+      (not_frequently.1 (mt Cadlag.firstPassage_eq_zero_iff.2 hω)).mono fun _ ↦ not_lt.1)
 
 /-! ### Continuity at a Lévy process -/
 
