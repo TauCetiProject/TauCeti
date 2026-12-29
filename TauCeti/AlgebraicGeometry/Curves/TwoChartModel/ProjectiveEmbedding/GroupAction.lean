@@ -60,12 +60,14 @@ variable (hF : IsFunctionField k F) {z : Fˣ}
 variable [IsAlgClosed k] {H : Type u} [CommRing H] [HopfAlgebra k H] [IsReduced H]
   [Algebra.FiniteType k H] [Comodule k H (riemannRochSpace (poles hF z))]
 
-/-- **A group acting by twists acts on the curve.** Over an algebraically closed field, let a
-reduced affine group `Spec H` of finite type act on the sections `L(D)` of the pole divisor
+/-- **A group acting by twists acts on the two-chart model.** Over an algebraically closed field,
+let a reduced affine group `Spec H` of finite type act on the sections `L(D)` of the pole divisor
 `D = (z)_∞`, whose section ring is generated in degree one. If every rational point of `Spec H`
 acts on `L(D)` by a twist `f ↦ u σ(f)` with `σ • D - D = div u`, then the projective translation
 action of `Spec H` on `Proj (Sym_k L(D))` restricts uniquely to an action on the two-chart model
-for which its embedding is equivariant. -/
+for which its embedding is equivariant. When `z` is transcendental over `k`, the two-chart model
+is a regular proper curve with function field `F`, so this is an action on that curve; `z` need
+not be transcendental here. -/
 theorem existsUnique_modObj_of_basePointsRepresentation_eq_twist
     (hρ : ∀ φ : H →ₐ[k] k, ∃ (σ : F ≃ₐ[k] F) (u : Fˣ)
       (hD : poles hF z = σ • poles hF z - principal hF u),
