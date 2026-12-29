@@ -23,9 +23,9 @@ exact sequence
 `0 ⟶ C_*(HU ⧸ U; M') ⟶ C_*(Γ ⧸ U; M') ⟶ C_*(Γ ⧸ U, HU ⧸ U; M') ⟶ 0`.
 
 The **completed bar complexes** of the pair are the inverse limits of these complexes over `U` and
-`n`. This file constructs them and shows that they compute what they should when `Γ` is compact and
-the modules `M ⧸ Iⁿ M` are finite, for example when `Γ` is profinite and `M` is a finitely generated
-module over `ℤ_p` with `I = (p)`. In that case
+`n`. This file constructs them and shows that they compute what they should when `Γ` is compact with
+separately continuous multiplication and the modules `M ⧸ Iⁿ M` are finite, for example when `Γ` is
+profinite and `M` is a finitely generated module over `ℤ_p` with `I = (p)`. In that case
 
 * the limits form a short exact sequence, so the completed relative bar complex is a quotient of
   complexes, and there is a long exact sequence of homology;
@@ -423,27 +423,34 @@ end Functoriality
 section Finite
 
 variable [CompactSpace Γ] [SeparatelyContinuousMul Γ]
-  [∀ n : ℕ, Finite (M.V ⧸ (I ^ n • ⊤ : Submodule R M.V))]
 
-variable (I H M)
+section Level
 
-private lemma finite_X₁_X (U : OpenNormalSubgroup Γ) (n i : ℕ) :
+variable (I H M) (U : OpenNormalSubgroup Γ) (n : ℕ)
+  [Finite (M.V ⧸ (I ^ n • ⊤ : Submodule R M.V))] (i : ℕ)
+
+private lemma finite_X₁_X :
     Finite ((levelBarSequence (I ^ n) U.toSubgroup H M).X₁.X i) :=
   have : Finite (levelCoefficients (I ^ n) U.toSubgroup M).V := inferInstance
   inferInstanceAs (Finite ((leftInhomogeneousChains (Rep.res (H.map _).subtype _)).X i))
 
-private lemma finite_X₂_X (U : OpenNormalSubgroup Γ) (n i : ℕ) :
+private lemma finite_X₂_X :
     Finite ((levelBarSequence (I ^ n) U.toSubgroup H M).X₂.X i) :=
   inferInstanceAs (Finite ((leftInhomogeneousChains (levelCoefficients _ _ _)).X i))
 
-private lemma finite_X₃_X (U : OpenNormalSubgroup Γ) (n i : ℕ) :
+private lemma finite_X₃_X :
     Finite ((levelBarSequence (I ^ n) U.toSubgroup H M).X₃.X i) :=
   inferInstanceAs (Finite ((relativeBarChains _ (levelCoefficients _ _ _)).X i))
 
-/-- **The completed bar complexes of a pair form a short exact sequence**, if `Γ` is compact and
-the modules `M ⧸ Iⁿ M` are finite. So the completed relative bar complex is the quotient of the
-completed bar complex of `Γ` by that of the images of `H`, and there is a long exact homology
-sequence, `CategoryTheory.ShortComplex.ShortExact.homology_exact₁` and its companions. -/
+end Level
+
+variable (I H M) [∀ n : ℕ, Finite (M.V ⧸ (I ^ n • ⊤ : Submodule R M.V))]
+
+/-- **The completed bar complexes of a pair form a short exact sequence**, if `Γ` is compact with
+separately continuous multiplication and the modules `M ⧸ Iⁿ M` are finite. So the completed
+relative bar complex is the quotient of the completed bar complex of `Γ` by that of the images of
+`H`, and there is a long exact homology sequence,
+`CategoryTheory.ShortComplex.ShortExact.homology_exact₁` and its companions. -/
 theorem shortExact : (completedRelativeBarSequence I H M).ShortExact :=
   HomologicalComplex.shortExact_pt_of_isLimit_of_finite (isLimitCone I H M)
     (fun _ ↦ relativeBarSequence.shortExact _ _) fun p ↦ finite_X₁_X I H M p.1 p.2.ofDual
@@ -463,19 +470,19 @@ private def isLimitHomology (P : ShortComplex (ChainComplex (ModuleCat R) ℕ) �
 `Hᵢ(HU ⧸ U; (M ⧸ Iⁿ M)_U)`. -/
 def isLimitHomologyπ₁ (i : ℕ) :
     IsLimit ((ShortComplex.π₁ ⋙ homologyFunctor (ModuleCat R) _ i).mapCone (cone I H M)) :=
-  isLimitHomology I H M ShortComplex.π₁ (finite_X₁_X I H M) i
+  isLimitHomology I H M ShortComplex.π₁ (fun U n ↦ finite_X₁_X I H M U n) i
 
 /-- The homology of the completed bar complex of `Γ` is the limit of the homology groups
 `Hᵢ(Γ ⧸ U; (M ⧸ Iⁿ M)_U)`. -/
 def isLimitHomologyπ₂ (i : ℕ) :
     IsLimit ((ShortComplex.π₂ ⋙ homologyFunctor (ModuleCat R) _ i).mapCone (cone I H M)) :=
-  isLimitHomology I H M ShortComplex.π₂ (finite_X₂_X I H M) i
+  isLimitHomology I H M ShortComplex.π₂ (fun U n ↦ finite_X₂_X I H M U n) i
 
 /-- **The homology of the completed relative bar complex** is the limit of the relative homology
 groups `Hᵢ(Γ ⧸ U, HU ⧸ U; (M ⧸ Iⁿ M)_U)`. -/
 def isLimitHomologyπ₃ (i : ℕ) :
     IsLimit ((ShortComplex.π₃ ⋙ homologyFunctor (ModuleCat R) _ i).mapCone (cone I H M)) :=
-  isLimitHomology I H M ShortComplex.π₃ (finite_X₃_X I H M) i
+  isLimitHomology I H M ShortComplex.π₃ (fun U n ↦ finite_X₃_X I H M U n) i
 
 end Finite
 

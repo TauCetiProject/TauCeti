@@ -30,9 +30,10 @@ quotient maps of pairs and of coefficients. The case of interest is that of a pr
 `Γ`, the ideal `(p)` of `ℤ_p` and a finitely generated `ℤ_p`-module `M`, where every level is
 finite. Relative homology is used through its left-coefficient bar presentation
 `TauCeti.RelativeBarH1`, which is identified with the homology of relative chains in
-`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex`. If `Γ` is compact and
-every `M ⧸ Iⁿ M` is finite, the inverse limit is itself the first homology of a complex, the inverse
-limit of the relative chains of the pairs `(Γ ⧸ U, HU ⧸ U)`
+`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Complex`. If `Γ` is compact
+with separately continuous multiplication, for example profinite, and every `M ⧸ Iⁿ M` is finite,
+the inverse limit is itself the first homology of a complex, the inverse limit of the relative
+chains of the pairs `(Γ ⧸ U, HU ⧸ U)`
 (`TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.Completed.Chains`).
 
 An element of `TauCeti.CompletedRelativeBarH1 I H M` is determined by its projections `proj U n` to
