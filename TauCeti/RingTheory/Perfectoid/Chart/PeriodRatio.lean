@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PadicComplex
-public import TauCeti.RingTheory.Perfectoid.Chart.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Chart.BMaxPlus
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.LocalizedGalois
 
 import TauCeti.RingTheory.DiscreteValuationRing.ResidueRatio
-import TauCeti.RingTheory.Perfectoid.Chart.Divisibility
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Chart.Divisibility
 import TauCeti.RingTheory.WittVector.FiniteField
 
 /-!
@@ -25,22 +25,22 @@ of `ℚ_p` with residue degree `f`, these are the elements of `K`. If `a, b ∈ 
 in `B_max`, as `p` is a unit there.
 
 By the theorem on the invariants of `B_dR`
-(`TauCeti.PadicComplexInt.exists_toBDeRham_eq_mul_of_eventually_mul_mapMonoidHom_eq`), a ratio of
+(`TauCeti.PadicComplexInt.exists_bMax_toBDeRham_eq_mul_of_eventually_mul_smul_eq`), a ratio of
 elements of `B_max` that is fixed by an open subgroup of the Galois group is an algebraic number
 `α`. The result here shows that, for `b ≠ 0`, such an `α` lies in the image of `Λ[1/p]` and hence in
 an unramified extension of `ℚ_p`. Together, for a chart adapted to `α`, they are the analogue for
 `B_max` of Fontaine's identity `Frac(B_cris)^{G_K} = K₀`, the main part of the regularity of the
 period ring.
 
-The hypothesis on `α` says that `α` is congruent modulo `ξ` to an element of `S_B ⊆ B⁺_max`. As `α`
-is separable over `ℚ_p`, Newton approximation gives such an element modulo every power of `ξ`, so
-after clearing a common period denominator from `a, b ∈ B_max` to get a relation `x = α y` in
-`B⁺_max`, the extended coordinates of the chart (which are defined on `B⁺_max` and `S_B`-linear)
+The hypothesis on `α` says that `α` is congruent modulo `E = c.E` to an element of `S_B ⊆ B⁺_max`.
+As `α` is separable over `ℚ_p`, Newton approximation gives such an element modulo every power of
+`E`, so after clearing a common period denominator from `a, b ∈ B_max` to get a relation `x = α y`
+in `B⁺_max`, the extended coordinates of the chart (which are defined on `B⁺_max` and `S_B`-linear)
 preserve it. The coordinates lie in `S_B`, where reduction modulo `z` has values in `Λ[1/p]`.
 
 ## Main result
 
-* `TauCeti.Perfectoid.Chart.exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul`: if `a = α b` in
+* `exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul`: if `a = α b` in
   `B_dR`, then `p ^ r a = w b` for some `r` and some constant `w` of the chart.
 
 ## Provenance
@@ -64,175 +64,155 @@ public section
 
 open _root_.WittVector Ideal
 
-namespace TauCeti.Perfectoid.Chart
+open scoped TauCeti.Perfectoid.ACris
+
+namespace TauCeti.Perfectoid.Canonical.Chart
 
 variable {p : ℕ} [Fact p.Prime] {f : ℕ}
 
-section General
-
-variable {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (Ideal.span {(p : A)}) A] (c : Chart p A f) {ε : PreTilt A p}
-
-/-- Descent of an algebraic ratio `β`, in a domain `L` containing `B⁺_max`, to the constants of the
-chart, when the extended coordinates preserve ratios by `β`. -/
-private theorem exists_natCast_pow_mul_eq_mul_of_extendedCoord [IsDomain (PreTilt A p)]
-    [Algebra ℤ_[p] (WittVector p (PreTilt A p))]
-    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸
-      Ideal.span {(p : WittVector p (PreTilt A p))}) (xi p ε))
-    (hE : Associated c.E (xi p ε)) (hϖ : c.uniformizer ≠ 0)
-    {L : Type*} [CommRing L] [IsDomain L] [Algebra ℚ_[p] L] [Algebra (BMaxPlus p ε) L]
-    [Algebra (BMaxAwayPeriod p ε) L] [IsScalarTower ℚ_[p] (BMaxPlus p ε) L]
-    [IsScalarTower (BMaxPlus p ε) (BMaxAwayPeriod p ε) L] [FaithfulSMul (BMaxPlus p ε) L]
-    {β : L} (hβ : IsIntegral ℚ_[p] β)
-    (hratio : ∀ i {x y : BMaxPlus p ε}, algebraMap _ L x = β * algebraMap _ L y →
-      algebraMap _ L (c.extendedCoord hξ hE hϖ i x) =
-        β * algebraMap _ L (c.extendedCoord hξ hE hϖ i y))
-    {a b : BMaxAwayPeriod p ε} (hab : algebraMap _ L a = β * algebraMap _ L b) :
-    ∃ (r : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt A p) p f)),
-      (p : BMaxAwayPeriod p ε) ^ r * a = algebraMap (WittVector p (PreTilt A p)) _
-        (WittVector.map (frobeniusFixedSubring (PreTilt A p) p f).subtype w) * b := by
-  have := (FaithfulSMul.algebraMap_injective (BMaxPlus p ε) L).isDomain
-  -- the generic descent along separating coordinates, for `Λ → B⁺_max → B_max → L`
-  set k := frobeniusFixedSubring (PreTilt A p) p f
-  let : Field k := (isField_frobeniusFixedSubring (PreTilt A p) p c.f_ne_zero).toField
-  have : Finite k := finite_frobeniusFixedSubring (PreTilt A p) p f c.f_ne_zero
-  let : Algebra (WittVector p k) (BMaxPlus p ε) :=
-    ((algebraMap (WittVector p (PreTilt A p)) _).comp (WittVector.map k.subtype)).toAlgebra
-  let : Algebra (WittVector p k) L :=
-    ((algebraMap (BMaxPlus p ε) L).comp (algebraMap (WittVector p k) _)).toAlgebra
-  have : IsScalarTower (WittVector p k) (BMaxPlus p ε) L := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower (WittVector p k) (BMaxAwayPeriod p ε) L :=
-    IsScalarTower.to₁₃₄ (WittVector p k) (BMaxPlus p ε) (BMaxAwayPeriod p ε) L
-  have hcop : IsCoprime (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) c.z)
-      (algebraMap (WittVector p k) (BMaxPlus p ε) p) := by
+/-- Descent of an algebraic ratio `β`, in a domain `L` containing `M`, to the Witt vectors of the
+finite field fixed by the `p ^ f`-power Frobenius, along coordinates of `M` that preserve ratios by
+`β`. It is applied to `B⁺_max`, its localization `B_max` and the field `B_dR`, but stated for
+arbitrary rings because instance search on the period rings is slow. -/
+private theorem exists_natCast_pow_mul_eq_mul_of_coordinates {P M B L ι : Type*}
+    [CommRing P] [CharP P p] [IsDomain P] [Algebra ℤ_[p] (WittVector p P)] (hf : f ≠ 0)
+    [CommRing M] [Algebra (WittVector p P) M] [Algebra ℤ_[p] M] [Algebra ℚ_[p] M]
+    [IsScalarTower ℤ_[p] (WittVector p P) M] [IsScalarTower ℤ_[p] ℚ_[p] M]
+    (hpM : IsUnit (p : M)) [CommRing B] [Algebra M B] [Algebra (WittVector p P) B]
+    [IsScalarTower (WittVector p P) M B] (T : Submonoid M) [IsLocalization T B]
+    [CommRing L] [IsDomain L] [Algebra ℚ_[p] L] {i : M →ₐ[ℚ_[p]] L} (hi : Function.Injective i)
+    {g : B →+* L} (hg : ∀ x, g (algebraMap M B x) = i x)
+    {z : M} (hz : ∀ x : M, (∀ n : ℕ, z ^ n ∣ x) → x = 0)
+    {S : Set M} (hsat : ∀ n x, IsLeftRegular (z ^ n) → z ^ n * x ∈ S → x ∈ S)
+    (hdec : ∀ x ∈ S, ∀ᶠ m : ℕ in Filter.atTop,
+      ∃ w : WittVector p (frobeniusFixedSubring P p f), ∃ u ∈ S, (p : M) ^ m * x =
+        algebraMap (WittVector p P) M
+          (WittVector.map (frobeniusFixedSubring P p f).subtype w) + z * u)
+    {β : L} (hβ : IsIntegral ℚ_[p] β) (coord : ι → M → M) (hmem : ∀ l x, coord l x ∈ S)
+    (hsep : ∀ x, (∀ l, coord l x = 0) → x = 0)
+    (hratio : ∀ l {x y : M}, i x = β * i y → i (coord l x) = β * i (coord l y))
+    {a b : B} (hab : g a = β * g b) :
+    ∃ (r : ℕ) (w : WittVector p (frobeniusFixedSubring P p f)),
+      (p : B) ^ r * a = algebraMap (WittVector p P) B
+        (WittVector.map (frobeniusFixedSubring P p f).subtype w) * b := by
+  have := hi.isDomain i.toRingHom
+  let : Algebra M L := i.toRingHom.toAlgebra
+  let : Algebra B L := g.toAlgebra
+  have : IsScalarTower ℚ_[p] M L := .of_algebraMap_eq fun x ↦ (i.commutes x).symm
+  have : IsScalarTower M B L := .of_algebraMap_eq fun x ↦ (hg x).symm
+  have : FaithfulSMul M L := (faithfulSMul_iff_algebraMap_injective M L).mpr hi
+  -- the generic descent along separating coordinates, for `Λ → M → B → L`
+  set k := frobeniusFixedSubring P p f
+  let : Field k := (isField_frobeniusFixedSubring P p hf).toField
+  have : Finite k := finite_frobeniusFixedSubring P p f hf
+  let : Algebra (WittVector p k) M :=
+    ((algebraMap (WittVector p P) M).comp (WittVector.map k.subtype)).toAlgebra
+  let : Algebra (WittVector p k) B := ((algebraMap M B).comp (algebraMap _ M)).toAlgebra
+  let : Algebra (WittVector p k) L := ((algebraMap M L).comp (algebraMap _ M)).toAlgebra
+  have : IsScalarTower (WittVector p k) M B := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower (WittVector p k) M L := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower (WittVector p k) B L := IsScalarTower.to₁₃₄ (WittVector p k) M B L
+  have hcop : IsCoprime z (algebraMap (WittVector p k) M p) := by
     rw [map_natCast]
-    obtain ⟨u, hu⟩ := BMaxPlus.isUnit_natCast p ε
+    obtain ⟨u, hu⟩ := hpM
     exact ⟨0, ↑u⁻¹, by rw [← hu, zero_mul, zero_add, u.inv_mul]⟩
   obtain ⟨r, w, h⟩ :=
-    (WittVector.irreducible p (k := k)).exists_pow_smul_eq_smul_of_localization_ratio
-      (M := Submonoid.powers (toBMaxPlus p ε (bCrisPlusPeriod p ε)))
-      (fun w ↦ (((TauCeti.WittVector.isIntegral_map_frobeniusFixedSubring c.f_ne_zero w).algebraMap
-        (B := BMaxPlus p ε)).tower_top (A := ℚ_[p])).algebraMap) hcop
-      (fun y ↦ c.eq_zero_of_forall_z_pow_dvd hξ hE)
-      (fun n _ h0 ↦ c.mem_SB_of_isLeftRegular_mul (pow_mem (c.algebraMap_mem_SB ε c.z_mem_S) n)
-        (IsRegular.of_ne_zero h0).left)
-      (fun y hy ↦ (c.eventually_exists_natCast_pow_mul_eq_add_z_mul hξ hE hy).mono
+    (WittVector.irreducible p (k := k)).exists_pow_smul_eq_smul_of_localization_ratio (M := T)
+      (fun w ↦ (((TauCeti.WittVector.isIntegral_map_frobeniusFixedSubring hf w).algebraMap
+        (B := M)).tower_top (A := ℚ_[p])).algebraMap) hcop hz
+      (fun n x h0 ↦ hsat n x (IsRegular.of_ne_zero h0).left)
+      (fun y hy ↦ (hdec y hy).mono
         fun m ⟨w, u, _, h⟩ ↦ ⟨w, u, by rwa [Algebra.smul_def, map_pow, map_natCast]⟩)
-      hβ (fun i ↦ c.extendedCoord hξ hE hϖ i) (c.extendedCoord_mem_SB hξ hE hϖ)
-      (fun y ↦ c.eq_zero_of_forall_extendedCoord_eq_zero hξ hE hϖ) hratio hab
+      hβ coord hmem hsep hratio hab
   refine ⟨r, w, ?_⟩
-  -- `algebraMap (W k) B⁺_max` is by construction the composite through `A_inf`
   simp only [Algebra.smul_def, map_pow, map_natCast] at h
-  rw [h, IsScalarTower.algebraMap_apply (WittVector p k) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
-    IsScalarTower.algebraMap_apply (WittVector p (PreTilt A p)) (BMaxPlus p ε) (BMaxAwayPeriod p ε)]
+  rw [h, IsScalarTower.algebraMap_apply (WittVector p k) M B,
+    IsScalarTower.algebraMap_apply (WittVector p P) M B]
+  -- `algebraMap (W k) M` is by construction the composite through `W(P)`
   rfl
-
-end General
 
 section PadicComplex
 
 open TauCeti.PadicComplexInt
 
-variable (c : Chart p 𝓞_ℂ_[p] f) {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem)
-
-variable [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
-
-/-- `ξ` is regular modulo `p`. -/
-local notation "hξ[" h "]" =>
-  PreTilt.isSMulRegular_xi_of_ker (NeZero.ne (p : 𝓞_ℂ_[p])) (ker_fontaineTheta_eq_span_xi h)
+variable (c : Chart p 𝓞_ℂ_[p] f)
 
 /-- The map `B⁺_max → B_dR⁺` for `ℂ_p`. -/
-local notation "ι[" h "]" => BMaxPlus.toBDeRhamPlus p hξ[h] (ker_fontaineTheta_eq_span_xi h)
-
-/-- The map `B_max → B_dR` for `ℂ_p`. -/
-local notation "δ[" h "]" => BMaxAwayPeriod.toBDeRham (NeZero.ne (p : 𝓞_ℂ_[p]))
-  (ker_fontaineTheta_eq_span_xi h) (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
+local notation "ι" => BMaxPlus.toBDeRhamPlus p (exists_ker_fontaineTheta_eq_span p)
 
 /-- The extended coordinates preserve ratios by an algebraic number `α` which, up to a power of
 `p`, is a value of `θ` on the ring `S` of the chart. -/
-private theorem extendedCoord_ratio
-    (hE : Associated c.E (xi p ε)) (hϖ : c.uniformizer ≠ 0) (i : c.adicBasisIndex hϖ)
+private theorem extendedCoord_ratio (hp : IsSMulRegular 𝓞_ℂ_[p] (p : 𝓞_ℂ_[p]))
+    (hϖ : c.uniformizer ≠ 0) (i : c.adicBasisIndex hϖ)
     {α : PadicAlgCl p} {n : ℕ} {s : WittVector p (PreTilt 𝓞_ℂ_[p] p)} (hs : s ∈ c.S)
-    (hα : (fontaineTheta 𝓞_ℂ_[p] p s : ℂ_[p]) = p ^ n * α) {x y : BMaxPlus p ε}
-    (h : ι[hε] x = PadicAlgCl.toBDeRhamPlus p α * ι[hε] y) :
-    ι[hε] (c.extendedCoord hξ[hε] hE hϖ i x) =
-      PadicAlgCl.toBDeRhamPlus p α * ι[hε] (c.extendedCoord hξ[hε] hE hϖ i y) := by
-  have hmax := maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p]
-  have hker := ker_fontaineTheta_eq_span_xi hε
-  have hkerB := ker_fontaineThetaBDeRhamPlus_eq_span 𝓞_ℂ_[p] p hker
-  have hirr : Irreducible (toBDeRhamPlus 𝓞_ℂ_[p] p (xi p ε)) := by
-    rw [IsDiscreteValuationRing.irreducible_iff_uniformizer, hmax, hkerB]
-  let T : Subalgebra ℚ_[p] (BMaxPlus p ε) :=
-    { (c.SB ε).toSubsemiring with algebraMap_mem' := c.algebraMap_padic_mem_SB ε }
-  let i₀ : BMaxPlus p ε →ₐ[ℚ_[p]] BDeRhamPlus 𝓞_ℂ_[p] p :=
-    { __ := ι[hε], commutes' := BMaxPlus.toBDeRhamPlus_algebraMap_padic p _ _ }
-  have hi₀ (y : BMaxPlus p ε) : i₀ y = ι[hε] y := rfl
-  refine AlgHom.map_eq_mul_of_residue_mem_subalgebra i₀ hirr T
-    (c.extendedCoord hξ[hε] hE hϖ i).toAddMonoidHom
-    (fun t ht x ↦ c.extendedCoord_mul_of_mem_SB hξ[hε] hE hϖ i ht x) (fun m x hx ↦ ?_)
+    (hα : (fontaineTheta 𝓞_ℂ_[p] p s : ℂ_[p]) = p ^ n * α) {x y : BMaxPlus p 𝓞_ℂ_[p]}
+    (h : ι x = PadicAlgCl.toBDeRhamPlus p α * ι y) :
+    ι (extendedCoord c hp hϖ i x) =
+      PadicAlgCl.toBDeRhamPlus p α * ι (extendedCoord c hp hϖ i y) := by
+  have hkerB := ker_fontaineThetaBDeRhamPlus_eq_span 𝓞_ℂ_[p] p c.ker_fontaineTheta_eq_span_E
+  have hirr : Irreducible (toBDeRhamPlus 𝓞_ℂ_[p] p c.E) := by
+    rw [IsDiscreteValuationRing.irreducible_iff_uniformizer,
+      maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p], hkerB]
+  let T : Subalgebra ℚ_[p] (BMaxPlus p 𝓞_ℂ_[p]) :=
+    { (SB c).toSubsemiring with algebraMap_mem' := algebraMap_padic_mem_SB c }
+  refine AlgHom.map_eq_mul_of_residue_mem_subalgebra ι hirr T
+    (extendedCoord c hp hϖ i).toAddMonoidHom
+    (fun t ht x ↦ extendedCoord_mul_of_mem_SB c hp hϖ i ht x) (fun m x hx ↦ ?_)
     (α := PadicAlgCl.toBDeRhamPlus p α) ?_
     ⟨algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s,
-      mul_mem (c.algebraMap_padic_mem_SB ε _) (c.algebraMap_mem_SB ε hs), ?_⟩ h
-  · -- `ξ ^ m ∣ x` in `B_dR⁺` means `E ^ m ∣ x` in `B⁺_max`, and `E ∈ S_B`
-    rw [hi₀, BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff] at hx ⊢
-    rw [← ((hE.map (algebraMap _ (BMaxPlus p ε))).pow_pow).dvd_iff_dvd_left] at hx ⊢
+      mul_mem (algebraMap_padic_mem_SB c _) (algebraMap_mem_SB c hs), ?_⟩ h
+  · -- `E ^ m ∣ x` in `B_dR⁺` means `E ^ m ∣ x` in `B⁺_max`, and `E ∈ S_B`
+    rw [BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff p _ c.ker_fontaineTheta_eq_span_E] at hx ⊢
     obtain ⟨z, rfl⟩ := hx
-    exact ⟨_, c.extendedCoord_mul_of_mem_SB hξ[hε] hE hϖ i
-      (pow_mem (c.algebraMap_E_mem_SB ε) m) z⟩
+    exact ⟨_, extendedCoord_mul_of_mem_SB c hp hϖ i (pow_mem (algebraMap_E_mem_SB c) m) z⟩
   · exact (minpoly.irreducible (PadicAlgCl.isIntegral_toBDeRhamPlus α)).separable
   · rw [← Ideal.mem_span_singleton, ← hkerB, ← ker_bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p],
       RingHom.mem_ker, map_sub, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus, sub_eq_zero]
-    have hp : (p : ℂ_[p]) ^ n ≠ 0 := pow_ne_zero _ (NeZero.ne _)
+    have hpn : (p : ℂ_[p]) ^ n ≠ 0 := pow_ne_zero _ (NeZero.ne _)
     have hc := RingHom.congr_fun (bDeRhamPlusResidue_comp_algebraMap_padic 𝓞_ℂ_[p] p
       (c := algebraMap ℚ_[p] ℂ_[p]) (c₀ := PadicComplex.integralCoefficientMap p)
       (RingHom.ext (PadicComplex.integralCoefficientMap_coe p))) ((p : ℚ_[p]) ^ n)⁻¹
     rw [RingHom.comp_apply] at hc
-    have hi₀_mul : i₀ (algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s) =
+    have hι_mul : ι (algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s) =
         algebraMap ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p) ((p : ℚ_[p]) ^ n)⁻¹ *
           toBDeRhamPlus 𝓞_ℂ_[p] p s := by
-      simp [hi₀]
-    simp only [hi₀_mul, map_mul, bDeRhamPlusResidue_toBDeRhamPlus, hc, map_inv₀, map_pow,
+      rw [map_mul, AlgHom.commutes, BMaxPlus.toBDeRhamPlus_algebraMap_wittVector]
+    simp only [hι_mul, map_mul, bDeRhamPlusResidue_toBDeRhamPlus, hc, map_inv₀, map_pow,
       map_natCast]
-    exact (congrArg _ hα).trans (inv_mul_cancel_left₀ hp _)
+    exact (congrArg _ hα).trans (inv_mul_cancel_left₀ hpn _)
 
 /-- **Algebraic ratios of elements of `B_max`.** Let `α` be algebraic over `ℚ_p` and suppose that
 `p ^ n α = θ s` for some `s` in the ring `S` of a chart with constants `Λ = W(𝔽_{p^f})`. If
 `a, b ∈ B_max` satisfy `a = α b` in `B_dR`, then `p ^ r a = w b` for some `r` and some `w ∈ Λ`. -/
 theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n : ℕ}
     {s : WittVector p (PreTilt 𝓞_ℂ_[p] p)} (hs : s ∈ c.S)
-    (hα : (fontaineTheta 𝓞_ℂ_[p] p s : ℂ_[p]) = p ^ n * α)
-    {a b : BMaxAwayPeriod p ε} (hab : δ[hε] a =
+    (hα : (fontaineTheta 𝓞_ℂ_[p] p s : ℂ_[p]) = p ^ n * α) {a b : BMax p 𝓞_ℂ_[p]}
+    (hab : BMax.toBDeRham p (exists_ker_fontaineTheta_eq_span p) a =
       algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) (PadicAlgCl.toBDeRhamPlus p α) *
-        δ[hε] b) :
+        BMax.toBDeRham p (exists_ker_fontaineTheta_eq_span p) b) :
     ∃ (r : ℕ) (w : WittVector p (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f)),
-      (p : BMaxAwayPeriod p ε) ^ r * a = algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) _
+      (p : BMax p 𝓞_ℂ_[p]) ^ r * a = algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) _
         (WittVector.map (frobeniusFixedSubring (PreTilt 𝓞_ℂ_[p] p) p f).subtype w) * b := by
-  have hE : Associated c.E (xi p ε) := by
-    rw [← Ideal.span_singleton_eq_span_singleton, ← c.ker_fontaineTheta_eq_span_E,
-      ker_fontaineTheta_eq_span_xi hε]
-  have hϖ := c.uniformizer_ne_zero_of_associated hξ[hε] hE
-  have hker := ker_fontaineTheta_eq_span_xi hε
+  have hp : IsSMulRegular 𝓞_ℂ_[p] (p : 𝓞_ℂ_[p]) := (IsRegular.of_ne_zero (NeZero.ne _)).left
+  have hϖ := c.uniformizer_ne_zero_of_isSMulRegular hp
   have : IsDomain (BDeRham 𝓞_ℂ_[p] p) := (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p]).isDomain
-  have hinj := algebraMap_bDeRhamPlus_injective 𝓞_ℂ_[p] p hker
+  have hinj := algebraMap_bDeRhamPlus_injective 𝓞_ℂ_[p] p c.ker_fontaineTheta_eq_span_E
     (maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p])
-  let : Algebra (BMaxAwayPeriod p ε) (BDeRham 𝓞_ℂ_[p] p) := δ[hε].toAlgebra
-  let : Algebra (BMaxPlus p ε) (BDeRham 𝓞_ℂ_[p] p) :=
-    ((algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) _).comp ι[hε]).toAlgebra
-  have : IsScalarTower ℚ_[p] (BMaxPlus p ε) (BDeRham 𝓞_ℂ_[p] p) := .of_algebraMap_eq fun x ↦
-    (IsScalarTower.algebraMap_apply ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p) _ x).trans
-      (congrArg _ (BMaxPlus.toBDeRhamPlus_algebraMap_padic p _ _ x).symm)
-  have : IsScalarTower (BMaxPlus p ε) (BMaxAwayPeriod p ε) (BDeRham 𝓞_ℂ_[p] p) :=
-    .of_algebraMap_eq (R := BMaxPlus p ε) (S := BMaxAwayPeriod p ε) fun y ↦
-      (BMaxAwayPeriod.toBDeRham_algebraMap _ _ _ y).symm
-  have : FaithfulSMul (BMaxPlus p ε) (BDeRham 𝓞_ℂ_[p] p) :=
-    (faithfulSMul_iff_algebraMap_injective _ _).mpr
-      (hinj.comp (BMaxPlus.toBDeRhamPlus_injective p hξ[hε] hker))
-  exact c.exists_natCast_pow_mul_eq_mul_of_extendedCoord hξ[hε] hE hϖ
+  exact exists_natCast_pow_mul_eq_mul_of_coordinates c.f_ne_zero (BMaxPlus.isUnit_natCast p _)
+    (BMaxPlus.periodLine p 𝓞_ℂ_[p]).nonzeroClosure
+    (i := (IsScalarTower.toAlgHom ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p)).comp ι)
+    (hinj.comp (BMaxPlus.toBDeRhamPlus_injective p _))
+    (g := (BMax.toBDeRham p (exists_ker_fontaineTheta_eq_span p)).toRingHom)
+    (BMax.toBDeRham_algebraMap p _) (fun _ ↦ eq_zero_of_forall_z_pow_dvd c hp) (S := SB c)
+    (fun n _ ↦ mem_SB_of_isLeftRegular_mul c (pow_mem (algebraMap_mem_SB c c.z_mem_S) n))
+    (fun _ ↦ eventually_exists_natCast_pow_mul_eq_add_z_mul c hp)
     (PadicAlgCl.isIntegral_toBDeRhamPlus α).algebraMap
-    (fun i x y h ↦ (congrArg (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) _)
-      (c.extendedCoord_ratio hε hE hϖ i hs hα
+    (fun l ↦ extendedCoord c hp hϖ l) (extendedCoord_mem_SB c hp hϖ)
+    (fun _ ↦ eq_zero_of_forall_extendedCoord_eq_zero c hp hϖ)
+    (fun l x y h ↦ (congrArg (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p))
+      (extendedCoord_ratio c hp hϖ l hs hα
         (hinj (h.trans (map_mul _ _ _).symm)))).trans (map_mul _ _ _)) hab
 
 end PadicComplex
 
-end TauCeti.Perfectoid.Chart
+end TauCeti.Perfectoid.Canonical.Chart
