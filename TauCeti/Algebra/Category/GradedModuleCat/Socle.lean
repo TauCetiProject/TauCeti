@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.FiniteLength
+public import TauCeti.Algebra.Category.GradedModuleCat.Submodule
 
 /-!
 # Socles of graded modules
@@ -97,22 +98,17 @@ theorem socleSubmodule_eq_top (M : GradedModuleCat.{v} 𝒜) [Simple M] :
   simpa using range_le_socleSubmodule (𝟙 M)
 
 /-- The graded socle, equipped with the grading induced from its ambient module. -/
-abbrev socle (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} 𝒜 where
-  carrier := socleSubmodule M
-  grading := M.grading.submodule _ (isHomogeneous_socleSubmodule M)
-  gradedSMul := ⟨fun {_ _} _ _ ha hx ↦ by
-    rw [InternalGrading.mem_submodule_piece] at hx ⊢
-    exact SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hx⟩
+abbrev socle (M : GradedModuleCat.{v} 𝒜) : GradedModuleCat.{v} 𝒜 :=
+  M.submoduleObj (socleSubmodule M) (isHomogeneous_socleSubmodule M)
 
 /-- The inclusion of the graded socle in the original module. -/
 def socleι (M : GradedModuleCat.{v} 𝒜) : socle M ⟶ M :=
-  ofHom (socleSubmodule M).subtype
-    (M.grading.isHomogeneous_subtype _ (isHomogeneous_socleSubmodule M))
+  M.submoduleι (socleSubmodule M) (isHomogeneous_socleSubmodule M)
 
 @[simp]
 theorem hom_socleι (M : GradedModuleCat.{v} 𝒜) :
     (socleι M).hom = (socleSubmodule M).subtype :=
-  (rfl)
+  M.hom_submoduleι _ _
 
 instance (M : GradedModuleCat.{v} 𝒜) : Mono (socleι M) :=
   (mono_iff_injective _).2 Subtype.val_injective

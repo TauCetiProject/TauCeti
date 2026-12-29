@@ -1,0 +1,159 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Limits.IsLimit
+public import TauCeti.Algebra.Category.GradedModuleCat.Basic
+public import TauCeti.Algebra.Module.GradedModule.Quotient
+import TauCeti.LinearAlgebra.Submodule.DirectedUnion
+
+/-!
+# Homogeneous submodules of graded modules, and their directed unions
+
+A homogeneous submodule `U` of a graded module `M` is a graded module, whose elements of degree `p`
+are those of `M` which lie in `U`. This file defines this graded module and its inclusion into `M`.
+
+An increasing family of homogeneous submodules is a diagram of graded modules. If the index set is
+directed and the submodules exhaust `M`, then `M` is the colimit of this diagram. This is the graded
+version of `TauCeti.ModuleCat.submoduleCoconeIsColimit`.
+
+## Main definitions
+
+* `TauCeti.GradedModuleCat.submoduleObj`, `TauCeti.GradedModuleCat.submoduleι`: a homogeneous
+  submodule as a graded module, with its inclusion.
+* `TauCeti.GradedModuleCat.submoduleFunctor`, `TauCeti.GradedModuleCat.submoduleCocone`: the diagram
+  given by an increasing family of homogeneous submodules, and the cocone of inclusions.
+
+## Main results
+
+* `TauCeti.GradedModuleCat.submoduleCoconeIsColimit`: a graded module is the colimit of a directed
+  family of homogeneous submodules which exhausts it.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.GradedModuleCat
+
+open CategoryTheory Limits _root_.DirectSum
+
+universe v
+
+variable {k A : Type*} [CommRing k] [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+  (M : GradedModuleCat.{v} 𝒜)
+
+section Object
+
+variable (U : Submodule A M) (hU : SetLike.IsHomogeneous M.grading.piece U)
+
+/-- A homogeneous submodule of a graded module, as a graded module. -/
+abbrev submoduleObj : GradedModuleCat.{v} 𝒜 where
+  carrier := U
+  grading := M.grading.submodule U hU
+  gradedSMul := inferInstance
+
+/-- The inclusion of a homogeneous submodule. -/
+@[expose]
+def submoduleι : M.submoduleObj U hU ⟶ M :=
+  ofHom U.subtype (M.grading.isHomogeneous_subtype _ _)
+
+/-- The linear map underlying `submoduleι` is the inclusion of the submodule. -/
+@[simp]
+theorem hom_submoduleι : (M.submoduleι U hU).hom = U.subtype :=
+  rfl
+
+end Object
+
+section Diagram
+
+variable {ι : Type*} [Preorder ι] {U : ι → Submodule A M} (hU : Monotone U)
+  (hU' : ∀ i, SetLike.IsHomogeneous M.grading.piece (U i))
+
+/-- The diagram of graded modules given by an increasing family of homogeneous submodules, with the
+inclusions as transition maps. -/
+@[expose]
+def submoduleFunctor : ι ⥤ GradedModuleCat.{v} 𝒜 where
+  obj i := M.submoduleObj (U i) (hU' i)
+  map {i j} f := ofHom (M := M.submoduleObj (U i) (hU' i)) (N := M.submoduleObj (U j) (hU' j))
+    (Submodule.inclusion (hU f.le)) (LinearMap.isHomogeneous_def.2 fun _ _ hx ↦ by simpa using hx)
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
+@[simp]
+theorem submoduleFunctor_obj (i : ι) :
+    (M.submoduleFunctor hU hU').obj i = M.submoduleObj (U i) (hU' i) :=
+  rfl
+
+/-- The transition maps of `submoduleFunctor` are the inclusions. -/
+@[simp]
+theorem hom_submoduleFunctor_map {i j : ι} (f : i ⟶ j) :
+    ((M.submoduleFunctor hU hU').map f).hom = Submodule.inclusion (hU f.le) :=
+  rfl
+
+/-- The inclusions of an increasing family of homogeneous submodules of `M`, as a cocone with
+point `M`. -/
+@[expose, simps]
+def submoduleCocone : Cocone (M.submoduleFunctor hU hU') where
+  pt := M
+  ι := { app i := M.submoduleι (U i) (hU' i) }
+
+/-- The leg at `i` of a cocone over `submoduleFunctor`, as a linear map on `U i`. -/
+private def leg (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) : U i →ₗ[A] s.pt :=
+  (s.ι.app i).hom
+
+private theorem leg_inclusion_of_le (s : Cocone (M.submoduleFunctor hU hU')) {i j : ι}
+    (hij : i ≤ j) (x : U i) : M.leg hU hU' s j (Submodule.inclusion (hU hij) x) =
+      M.leg hU hU' s i x :=
+  LinearMap.congr_fun (congrArg Hom.hom (s.w (homOfLE hij))) x
+
+private theorem leg_eq_comp_inclusion [IsDirectedOrder ι] (s : Cocone (M.submoduleFunctor hU hU'))
+    (i j : ι) (hij : U i ≤ U j) :
+    M.leg hU hU' s i = M.leg hU hU' s j ∘ₗ Submodule.inclusion hij := by
+  ext x
+  obtain ⟨l, hil, hjl⟩ := exists_ge_ge i j
+  rw [← leg_inclusion_of_le M hU hU' s hil, LinearMap.comp_apply,
+    ← leg_inclusion_of_le M hU hU' s hjl, Submodule.inclusion_apply, Submodule.inclusion_apply,
+    Submodule.inclusion_apply]
+
+/-- The linear map on `M` glued from the legs of a cocone over `submoduleFunctor`. -/
+private def glue [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤) (s : Cocone (M.submoduleFunctor hU hU')) :
+    M →ₗ[A] s.pt :=
+  Submodule.iSupLift U hU.directed_le (M.leg hU hU' s) (M.leg_eq_comp_inclusion hU hU' s) ⊤ h.ge ∘ₗ
+    (Submodule.topEquiv (R := A) (M := M)).symm.toLinearMap
+
+private theorem glue_apply [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
+    (s : Cocone (M.submoduleFunctor hU hU')) (i : ι) (x : U i) :
+    M.glue hU hU' h s x = M.leg hU hU' s i x :=
+  Submodule.iSupLift_mk x _
+
+private theorem isHomogeneous_glue [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤)
+    (s : Cocone (M.submoduleFunctor hU hU')) :
+    LinearMap.IsHomogeneous (M.glue hU hU' h s) M.grading.piece s.pt.grading.piece 0 :=
+  LinearMap.isHomogeneous_def.2 fun d x hx ↦ by
+    have hx' : x ∈ ⨆ i, U i := h ▸ Submodule.mem_top
+    obtain _ | _ := isEmpty_or_nonempty ι
+    · obtain rfl : x = 0 := by simpa using hx'
+      simp
+    obtain ⟨i, hi⟩ := (Submodule.mem_iSup_of_directed U hU.directed_le).1 hx'
+    rw [M.glue_apply hU hU' h s i ⟨x, hi⟩, add_zero]
+    exact map_mem (s.ι.app i) ((M.grading.mem_submodule_piece (U i) (hU' i)).2 hx)
+
+/-- A graded module is the colimit of a directed family of homogeneous submodules which exhausts
+it. -/
+def submoduleCoconeIsColimit [IsDirectedOrder ι] (h : ⨆ i, U i = ⊤) :
+    IsColimit (M.submoduleCocone hU hU') where
+  desc s := ofHom (M.glue hU hU' h s) (M.isHomogeneous_glue hU hU' h s)
+  fac s i := hom_ext (LinearMap.ext (M.glue_apply hU hU' h s i))
+  uniq s m hm := by
+    refine hom_ext <| (LinearMap.eqLocus_eq_top (f := m.hom)).1 <| top_unique <|
+      h.ge.trans <| iSup_le fun i x hx ↦ ?_
+    exact (LinearMap.congr_fun (congrArg Hom.hom (hm i)) ⟨x, hx⟩).trans
+      (M.glue_apply hU hU' h s i ⟨x, hx⟩).symm
+
+end Diagram
+
+end TauCeti.GradedModuleCat
