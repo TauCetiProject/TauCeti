@@ -199,8 +199,8 @@ private theorem exists_act_app_eq_of_isAlgClosed [IsAlgClosed k]
   obtain ⟨h, hh⟩ := InvariantQuotient.exists_comp_eq_of_comp_projection_eq hσ
     (x₁ := (K.relRep.classify g α).base) (x₂ := (K.relRep.classify g β).base) <| by
       rw [e.eq_comp_inv.mpr hπ]
-      -- the base of `U.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`, so
-      -- the associativity law is applied up to that definition
+      -- the base of `U.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`,
+      -- so the associativity law is applied up to that definition
       exact (Category.assoc _ _ _).symm.trans (congr($hq ≫ e.inv).trans (Category.assoc _ _ _))
   refine ⟨h, ?_⟩
   have : K.relRep.classify g ((K.act h).asIso.hom.app _ α) = K.relRep.classify g β := by
