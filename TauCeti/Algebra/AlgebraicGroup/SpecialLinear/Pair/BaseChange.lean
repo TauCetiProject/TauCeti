@@ -26,6 +26,8 @@ no flatness hypothesis on `R → K`.
 
 ## Main results
 
+* `TauCeti.SL2PairCoord.map_baseChangeEquiv_fst`, `TauCeti.SL2PairCoord.map_baseChangeEquiv_snd`:
+  base change carries the universal pair over `R` to the universal pair over `K`.
 * `TauCeti.evalSL2Pair_baseChangeEquiv_tmul`: base change does not affect values at pairs.
 * `TauCeti.SL2PairCoord.baseChangeEquiv_tmul_integralTraceMap`: base change is compatible
   with substitution of the trace coordinates.
@@ -81,8 +83,7 @@ private theorem evalSL2Pair_ofBaseChange_tmul {S : Type w} [CommRing S] [Algebra
   have h₂ : SpecialLinearGroup.map (φ : SL2PairCoord K →+* S) (snd K) = B :=
     map_evalSL2Pair_snd K A B
   rw [h₁, h₂] at h
-  rw [ofBaseChange, AlgHom.liftEquiv_tmul, map_smul, h]
-  rfl
+  rw [ofBaseChange, AlgHom.liftEquiv_tmul, map_smul, h, AlgHom.restrictScalars_apply]
 
 section ToAlgebra
 
@@ -101,9 +102,10 @@ private theorem extend_comp_ofBaseChange [IsScalarTower R K T]
     (extend R K ((χ.restrictScalars R).comp Algebra.TensorProduct.includeRight)).comp
       (ofBaseChange R K) = χ := by
   refine Algebra.TensorProduct.ext_ring (AlgHom.ext fun f ↦ ?_)
-  change extend R K _ (ofBaseChange R K (1 ⊗ₜ f)) = χ (1 ⊗ₜ f)
-  rw [extend, evalSL2Pair_ofBaseChange_tmul, one_smul, evalSL2Pair_map_fst_map_snd]
-  rfl
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply]
+  rw [extend, evalSL2Pair_ofBaseChange_tmul, one_smul, evalSL2Pair_map_fst_map_snd,
+    AlgHom.comp_apply, AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply]
 
 private theorem comp_extend (φ : T →ₐ[K] SL2PairCoord K)
     (h : ∀ f, φ (ι f) = ofBaseChange R K (1 ⊗ₜ f)) : φ.comp (extend R K ι) = AlgHom.id K _ := by
@@ -123,6 +125,33 @@ noncomputable def baseChangeEquiv : K ⊗[R] SL2PairCoord R ≃ₐ[K] SL2PairCoo
   AlgEquiv.ofAlgHom (ofBaseChange R K) (extend R K (T := K ⊗[R] SL2PairCoord R) _)
     (comp_extend R K (T := K ⊗[R] SL2PairCoord R) _ _ fun _ ↦ rfl)
     (extend_comp_ofBaseChange R K (T := K ⊗[R] SL2PairCoord R) (AlgHom.id K _))
+
+private theorem baseChangeEquiv_comp_includeRight :
+    letI : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
+    (baseChangeEquiv R K : K ⊗[R] SL2PairCoord R →+* SL2PairCoord K).comp
+        Algebra.TensorProduct.includeRightRingHom =
+      evalSL2Pair R (fst K) (snd K) :=
+  RingHom.ext (ofBaseChange_one_tmul R K)
+
+/-- The base-change isomorphism carries the first matrix of the universal pair over `R` to the
+first matrix of the universal pair over `K`. -/
+@[simp]
+theorem map_baseChangeEquiv_fst :
+    SpecialLinearGroup.map ((baseChangeEquiv R K : K ⊗[R] SL2PairCoord R →+* SL2PairCoord K).comp
+      Algebra.TensorProduct.includeRightRingHom) (fst R) =
+        fst K := by
+  let : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
+  rw [baseChangeEquiv_comp_includeRight, map_evalSL2Pair_fst]
+
+/-- The base-change isomorphism carries the second matrix of the universal pair over `R` to the
+second matrix of the universal pair over `K`. -/
+@[simp]
+theorem map_baseChangeEquiv_snd :
+    SpecialLinearGroup.map ((baseChangeEquiv R K : K ⊗[R] SL2PairCoord R →+* SL2PairCoord K).comp
+      Algebra.TensorProduct.includeRightRingHom) (snd R) =
+        snd K := by
+  let : Algebra R (SL2PairCoord K) := Algebra.compHom _ (algebraMap R K)
+  rw [baseChangeEquiv_comp_includeRight, map_evalSL2Pair_snd]
 
 end SL2PairCoord
 

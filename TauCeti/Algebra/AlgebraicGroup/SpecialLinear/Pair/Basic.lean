@@ -17,10 +17,10 @@ also the scheme of homomorphisms from the free group of rank two to `SL₂`, has
 are pairs `(A, B)` in `SL(2, S)`, naturally in `S`.
 
 The group `GL₂` acts on pairs by simultaneous conjugation. A function `f` is invariant if, for every
-`R`-algebra `S`, its value at a pair over `S` is unchanged by conjugation by a matrix in `GL(2, S)`.
-Three invariant functions are the traces of `A`, of `B` and of `A B`. They are the *trace
-coordinates*, and they define a homomorphism from the polynomial ring in three variables to the ring
-of invariants.
+`R`-algebra `S` in the universe of `R`, its value at a pair over `S` is unchanged by conjugation by
+a matrix in `GL(2, S)`. Three invariant functions are the traces of `A`, of `B` and of `A B`. They
+are the *trace coordinates*, and they define a homomorphism from the polynomial ring in three
+variables to the ring of invariants.
 
 ## Main definitions
 
@@ -72,6 +72,13 @@ noncomputable def evalSL2Pair (A B : SL(2, S)) : SL2PairCoord R →ₐ[R] S :=
   Algebra.TensorProduct.productMap
     ((SpecialLinear.pointsMulEquiv (R := R) (A := S) 2).symm A).ofConv
     ((SpecialLinear.pointsMulEquiv (R := R) (A := S) 2).symm B).ofConv
+
+/-- The value of `f ⊗ g` at `(A, B)` is the value of `f` at `A` times the value of `g` at `B`. -/
+theorem evalSL2Pair_tmul (A B : SL(2, S)) (f g : SpecialLinear.coordinateHopfAlgebra R 2) :
+    evalSL2Pair R A B (f ⊗ₜ g) =
+      ((SpecialLinear.pointsMulEquiv (R := R) (A := S) 2).symm A).ofConv f *
+        ((SpecialLinear.pointsMulEquiv (R := R) (A := S) 2).symm B).ofConv g := by
+  rw [evalSL2Pair, Algebra.TensorProduct.productMap_apply_tmul]
 
 namespace SL2PairCoord
 
@@ -199,11 +206,12 @@ variable {S : Type v} [CommRing S] [Algebra R S]
 theorem evalSL2Pair_comp_traceCoordinates (A B : SL(2, S)) :
     evalSL2Pair R A B ∘ traceCoordinates R = ![(A : Matrix (Fin 2) (Fin 2) S).trace,
       (B : Matrix (Fin 2) (Fin 2) S).trace,
-      ((A * B : SL(2, S)) : Matrix (Fin 2) (Fin 2) S).trace] := by
+      ((A : Matrix (Fin 2) (Fin 2) S) * (B : Matrix (Fin 2) (Fin 2) S)).trace] := by
   have key (X : SL(2, SL2PairCoord R)) :
       evalSL2Pair R A B (X : Matrix (Fin 2) (Fin 2) _).trace = (SpecialLinearGroup.map
         (evalSL2Pair R A B : SL2PairCoord R →+* S) X : Matrix (Fin 2) (Fin 2) S).trace :=
     AddMonoidHom.map_trace (evalSL2Pair R A B) _
+  rw [← SpecialLinearGroup.coe_mul]
   funext i
   fin_cases i <;> simp [traceCoordinates, key, -SpecialLinearGroup.coe_mul]
 
@@ -220,28 +228,28 @@ theorem evalSL2Pair_traceCoordinates_one (A B : SL(2, S)) :
 @[simp]
 theorem evalSL2Pair_traceCoordinates_two (A B : SL(2, S)) :
     evalSL2Pair R A B (traceCoordinates R 2) =
-      ((A : Matrix (Fin 2) (Fin 2) S) * (B : Matrix (Fin 2) (Fin 2) S)).trace := by
-  rw [← SpecialLinearGroup.coe_mul]
-  exact congrFun (evalSL2Pair_comp_traceCoordinates A B) 2
+      ((A : Matrix (Fin 2) (Fin 2) S) * (B : Matrix (Fin 2) (Fin 2) S)).trace :=
+  congrFun (evalSL2Pair_comp_traceCoordinates A B) 2
 
 /-- The value at a pair `(A, B)` of a polynomial in the trace coordinates is the value of the
 polynomial at `(tr A, tr B, tr (A B))`. -/
+@[simp]
 theorem evalSL2Pair_integralTraceMap (A B : SL(2, S)) (p : MvPolynomial (Fin 3) R) :
     evalSL2Pair R A B (integralTraceMap R p) =
       MvPolynomial.aeval ![(A : Matrix (Fin 2) (Fin 2) S).trace,
         (B : Matrix (Fin 2) (Fin 2) S).trace,
-        ((A * B : SL(2, S)) : Matrix (Fin 2) (Fin 2) S).trace] p := by
+        ((A : Matrix (Fin 2) (Fin 2) S) * (B : Matrix (Fin 2) (Fin 2) S)).trace] p := by
   rw [integralTraceMap, ← evalSL2Pair_comp_traceCoordinates (R := R),
-    MvPolynomial.comp_aeval_apply]
-  rfl
+    MvPolynomial.comp_aeval_apply, Function.comp_def]
 
 end
 
 /-! ### Invariant functions -/
 
 /-- A function on `SL₂ × SL₂` is invariant under simultaneous conjugation by `GL₂` if, over every
-`R`-algebra `S`, its values at `(A, B)` and at `(P A P⁻¹, P B P⁻¹)` agree for all `P` in
-`GL(2, S)`. -/
+`R`-algebra `S` in the universe of `R`, its values at `(A, B)` and at `(P A P⁻¹, P B P⁻¹)` agree for
+all `P` in `GL(2, S)`. The theorem `IsGL2ConjugationInvariant.evalSL2Pair_conjAct` extends this to
+`R`-algebras in every universe. -/
 def IsGL2ConjugationInvariant (f : SL2PairCoord R) : Prop :=
   ∀ (S : Type u) [CommRing S] [Algebra R S] (P : GL (Fin 2) S) (A B : SL(2, S)),
     evalSL2Pair R ((toGLExtension (Fin 2) S).conjAct P A)
@@ -275,7 +283,8 @@ theorem evalSL2Pair_conjAct_integralTraceMap {S : Type v} [CommRing S] [Algebra 
     evalSL2Pair R ((toGLExtension (Fin 2) S).conjAct P A)
       ((toGLExtension (Fin 2) S).conjAct P B) (integralTraceMap R p) =
       evalSL2Pair R A B (integralTraceMap R p) := by
-  rw [evalSL2Pair_integralTraceMap, evalSL2Pair_integralTraceMap, ← map_mul,
+  rw [evalSL2Pair_integralTraceMap, evalSL2Pair_integralTraceMap,
+    ← SpecialLinearGroup.coe_mul, ← SpecialLinearGroup.coe_mul, ← map_mul,
     SpecialLinearGroup.trace_toGLExtension_conjAct, SpecialLinearGroup.trace_toGLExtension_conjAct,
     SpecialLinearGroup.trace_toGLExtension_conjAct]
 

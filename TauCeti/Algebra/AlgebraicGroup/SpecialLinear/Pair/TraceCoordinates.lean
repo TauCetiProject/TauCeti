@@ -210,17 +210,13 @@ private theorem evalSL2Pair_universal_integralTraceMap (p : MvPolynomial (Fin 3)
   have h : (evalSL2Pair R (universalFst R) (universalSnd R)).comp (integralTraceMap R) = ψ := by
     refine MvPolynomial.algHom_ext fun i ↦ ?_
     have h₀ := MvPolynomial.finSuccEquiv_X_zero (R := R) (n := 2)
-    have hs (j : Fin 2) := MvPolynomial.finSuccEquiv_X_succ (R := R) (j := j)
+    have hs (j : Fin 2) : ψ (.X j.succ) = C (.X j) := by
+      rw [AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply,
+        MvPolynomial.finSuccEquiv_X_succ, Polynomial.aeval_C, C_eq_algebraMap]
     fin_cases i
     · simp [ψ, h₀, universalFst, trace_normalFst]
-    · have h₁ : ψ (.X 1) = C (.X 0) := by
-        change Polynomial.aeval _ (MvPolynomial.finSuccEquiv R 2 (.X (Fin.succ 0))) = _
-        rw [hs, Polynomial.aeval_C, C_eq_algebraMap]
-      simp [h₁, universalSnd, trace_normalSnd]
-    · have h₂ : ψ (.X 2) = C (.X 1) := by
-        change Polynomial.aeval _ (MvPolynomial.finSuccEquiv R 2 (.X (Fin.succ 1))) = _
-        rw [hs, Polynomial.aeval_C, C_eq_algebraMap]
-      simp [h₂, universalFst, universalSnd, trace_normalFst_mul_normalSnd]
+    · simpa [universalSnd, trace_normalSnd] using (hs 0).symm
+    · simpa [universalFst, universalSnd, trace_normalFst_mul_normalSnd] using (hs 1).symm
   exact DFunLike.congr_fun h p
 
 /-- The trace coordinates are algebraically independent over every commutative ring. -/
@@ -238,9 +234,8 @@ private theorem evalSL2Pair_normal_eq_zero {g : SL2PairCoord R}
   let φ : (MvPolynomial (Fin 2) R)[T;T⁻¹] →ₐ[R] S :=
     { eval₂ (MvPolynomial.aeval ![y, z] : MvPolynomial (Fin 2) R →ₐ[R] S).toRingHom ζ with
       commutes' := fun r ↦ by
-        change eval₂ _ ζ (C (MvPolynomial.C r)) = _
-        rw [eval₂_C]
-        exact (MvPolynomial.aeval ![y, z]).commutes r }
+        rw [LaurentPolynomial.algebraMap_apply]
+        simp }
   have hC (p : MvPolynomial (Fin 2) R) : φ (C p) = MvPolynomial.aeval ![y, z] p := eval₂_C _ _ p
   have hT (n : ℤ) : φ (T n) = (ζ ^ n : Sˣ) := eval₂_T _ _ n
   have h := evalSL2Pair_map φ (universalFst R) (universalSnd R) g
@@ -280,7 +275,8 @@ private theorem IsGL2ConjugationInvariant.invert_evalSL2Pair_universal {f : SL2P
       evalSL2Pair R (universalFst R) (universalSnd R) f := by
   let ι : (MvPolynomial (Fin 2) R)[T;T⁻¹] →ₐ[R] (MvPolynomial (Fin 2) R)[T;T⁻¹] :=
     (invert (R := MvPolynomial (Fin 2) R)).toAlgHom.restrictScalars R
-  have hι (p) : ι p = invert p := rfl
+  have hι (p) : ι p = invert p := by
+    rw [AlgHom.restrictScalars_apply, AlgEquiv.toAlgHom_apply]
   have hζ : ι (genericUnit (MvPolynomial (Fin 2) R)) =
       ((genericUnit (MvPolynomial (Fin 2) R))⁻¹ : (MvPolynomial (Fin 2) R)[T;T⁻¹]ˣ) := by
     rw [hι, genericUnit_val, invert_T, genericUnit_inv]
@@ -306,7 +302,8 @@ private theorem evalSL2Pair_eq_zero_of_polynomial {S : Type v} [CommRing S] [Alg
     (hB : (B' : Matrix (Fin 2) (Fin 2) (Polynomial S)).map (Polynomial.eval 0) = B)
     (h : evalSL2Pair R A' B' g = 0) : evalSL2Pair R A B g = 0 := by
   let φ : Polynomial S →ₐ[R] S := (Polynomial.aeval (0 : S)).restrictScalars R
-  have hφ (p : Polynomial S) : φ p = p.eval 0 := Polynomial.coe_aeval_eq_eval (0 : S) ▸ rfl
+  have hφ (p : Polynomial S) : φ p = p.eval 0 := by
+    rw [AlgHom.restrictScalars_apply, Polynomial.coe_aeval_eq_eval]
   have h' := evalSL2Pair_map φ A' B' g
   have hA' : SpecialLinearGroup.map (φ : Polynomial S →+* S) A' = A :=
     Subtype.ext ((Matrix.ext fun i j ↦ hφ _).trans hA)
@@ -386,8 +383,10 @@ private theorem evalSL2Pair_eq_zero_of_mem_nonZeroDivisors {g : SL2PairCoord R}
   refine evalSL2Pair_eq_zero_of_eigenvalue hg hg₀
     (Module.Flat.algebraMap_mem_nonZeroDivisors hA) (Module.Flat.algebraMap_mem_nonZeroDivisors hB)
     ζ ?_
-  change AdjoinRoot.root p + (φ t - AdjoinRoot.root p) = _
-  rw [add_sub_cancel]
+  have hval : (ζ : AdjoinRoot p) = AdjoinRoot.root p := Units.val_mkOfMulEqOne hroot
+  have hinv : ((ζ⁻¹ : (AdjoinRoot p)ˣ) : AdjoinRoot p) = φ t - AdjoinRoot.root p :=
+    Units.inv_eq_of_mul_eq_one_right (by rw [hval, hroot])
+  rw [hval, hinv, add_sub_cancel]
   exact AddMonoidHom.map_trace φ _
 
 /-- An invariant function that vanishes in normal form vanishes at every pair. -/
