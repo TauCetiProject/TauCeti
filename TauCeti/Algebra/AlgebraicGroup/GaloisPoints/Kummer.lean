@@ -75,9 +75,8 @@ local instance [Algebra.IsIntegral k L] : ContinuousSMul (L ≃ₐ[k] L) Lˣ :=
 private theorem ratio_mem_range {α : Lˣ} {a : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a) (σ : L ≃ₐ[k] L) :
     α⁻¹ * σ • α ∈ Set.range (toUnitsContinuous (k := k) (n := n)) := by
-  rw [mul_comm]
-  exact ⟨(rootsOfUnityEquiv k L n).symm ⟨_, smul_mul_inv_mem_rootsOfUnity hα σ⟩,
-    by rw [toUnitsContinuous_apply, toUnits_apply, MulEquiv.apply_symm_apply]⟩
+  rw [range_toUnitsContinuous, mul_comm]
+  exact smul_mul_inv_mem_rootsOfUnity hα σ
 
 /-- The **Kummer cocycle** `σ ↦ σ(α)/α` for `αⁿ = a ∈ kˣ` in a field extension `L/k`.
 For `n = 0` assume that `α` is integral. Positive powers already imply integrality. -/
@@ -92,7 +91,7 @@ noncomputable def kummerCocycle {α : Lˣ} {a : kˣ}
       rw [← Units.val_pow_eq_pow_val, hα, Units.coe_map]
       exact isIntegral_algebraMap
   -- The connecting construction only needs the orbit of this root to be continuous.
-  refine Cocycle.liftOfMemRange toUnitsContinuous toUnitsEmbedding
+  refine Cocycle.liftOfMemRange toUnitsContinuous isEmbedding_toUnitsContinuous
     (fun σ x ↦ by
       rw [ContinuousMonoidHom.coe_id, id_eq, toUnitsContinuous_apply, toUnitsContinuous_apply,
         σ.toUnits_smul x])
@@ -131,10 +130,11 @@ private theorem kummerCocycle_eq_connecting {α : Lˣ} {a : kˣ}
     (hα : α ^ n = Units.map (algebraMap k L).toMonoidHom a)
     (h₀ : n = 0 → IsIntegral k (α : L)) :
     kummerCocycle hα h₀ =
-      Cocycle.connecting (i := toUnitsContinuous) AlgEquiv.toUnitsContinuous_smul toUnitsEmbedding α
+      Cocycle.connecting (i := toUnitsContinuous) AlgEquiv.toUnitsContinuous_smul
+        isEmbedding_toUnitsContinuous α
         (ratio_mem_range hα) := by
   apply (Cocycle.eq_connecting_iff (i := toUnitsContinuous) AlgEquiv.toUnitsContinuous_smul
-    toUnitsEmbedding (ratio_mem_range hα)).mpr
+    isEmbedding_toUnitsContinuous (ratio_mem_range hα)).mpr
   intro σ
   rw [toUnitsContinuous_apply, toUnits_apply, rootsOfUnityEquiv_kummerCocycle,
     div_eq_mul_inv, mul_comm]
@@ -150,14 +150,14 @@ theorem mk_kummerCocycle_eq_mk_kummerCocycle_iff {α β : Lˣ} {a b : kˣ}
   rw [kummerCocycle_eq_connecting hα (fun _ ↦ Algebra.IsIntegral.isIntegral _),
     kummerCocycle_eq_connecting hβ (fun _ ↦ Algebra.IsIntegral.isIntegral _),
     mk_connecting_eq_mk_connecting_iff (i := toUnitsContinuous) AlgEquiv.toUnitsContinuous_smul
-      toUnitsEmbedding
+      isEmbedding_toUnitsContinuous
       (ratio_mem_range hα) (ratio_mem_range hβ)]
   simp only [powerClassHom_apply]
   rw [QuotientGroup.eq, mem_powerSubgroup_iff]
   constructor
   · rintro ⟨u, hu, ζ, hζ⟩
     obtain ⟨t, ht⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := k) (G := L ≃ₐ[k] L)
-      (u := u) fun σ ↦ (σ.smul_units_eq_iff u).1 (hu σ)
+      (u := u) fun σ ↦ (σ.smul_units_eq_self_iff u).1 (hu σ)
     refine ⟨t, Units.map_injective (f := (algebraMap k L).toMonoidHom)
       (algebraMap k L).injective ?_⟩
     have hz : toUnitsContinuous ζ ^ n = 1 := by
@@ -197,7 +197,7 @@ theorem exists_kummerCocycle_eq
   simp only [d, Cocycle.map_apply, ContinuousMonoidHom.coe_id, id_eq, toUnitsContinuous_apply] at hα
   -- Take values only after proving the equality of units needed for descent.
   obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := k) (G := L ≃ₐ[k] L)
-    (u := α ^ n) fun σ ↦ (σ.smul_units_eq_iff (α ^ n)).1 (by
+    (u := α ^ n) fun σ ↦ (σ.smul_units_eq_self_iff (α ^ n)).1 (by
       rw [smul_pow', ← div_eq_one, ← div_pow, hα, toUnits_pow_eq_one])
   refine ⟨a, α, ha.symm, Cocycle.ext fun σ ↦ toUnits_injective ?_⟩
   rw [toUnits_apply, rootsOfUnityEquiv_kummerCocycle, hα]

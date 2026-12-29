@@ -26,7 +26,10 @@ These maps are defined for a commutative semiring `k` and a commutative `k`-alge
 
 ## Main results
 
-* `TauCeti.GaloisPoints.toUnitsEmbedding`: the inclusion is an embedding for discrete `Lˣ`.
+* `TauCeti.GaloisPoints.range_toUnits` and `range_toUnitsContinuous`: both images are
+  the units whose `n`th power is one.
+* `TauCeti.GaloisPoints.isEmbedding_toUnitsContinuous`: the inclusion is an embedding for
+  discrete `Lˣ`.
 
 * `AlgEquiv.toUnitsContinuous_smul`: the continuous inclusion commutes with the Galois action.
 * `AlgEquiv.rootsOfUnityEquiv_smul`: this isomorphism is Galois equivariant.
@@ -90,6 +93,18 @@ theorem toUnits_apply (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod
     toUnits x = (rootsOfUnityEquiv k L n x : Lˣ) :=
   (rfl)
 
+/-- The image of the inclusion is the subgroup of `n`th roots of unity. -/
+theorem range_toUnits :
+    (toUnits (k := k) (L := L) (n := n)).range = rootsOfUnity n L := by
+  ext u
+  constructor
+  · rintro ⟨x, rfl⟩
+    rw [toUnits_apply]
+    exact (rootsOfUnityEquiv k L n x).property
+  · intro hu
+    exact ⟨(rootsOfUnityEquiv k L n).symm ⟨u, hu⟩,
+      by rw [toUnits_apply, MulEquiv.apply_symm_apply]⟩
+
 /-- The underlying unit determines the point. -/
 theorem toUnits_injective :
     Function.Injective
@@ -102,13 +117,26 @@ noncomputable def toUnitsContinuous [TopologicalSpace Lˣ] :
   ⟨toUnits, continuous_of_discreteTopology⟩
 
 /-- The continuous inclusion has the same values as the algebraic one. -/
+@[simp]
 theorem toUnitsContinuous_apply [TopologicalSpace Lˣ]
     (x : GaloisPoints k (MonoidAlgebra k (Multiplicative (ZMod n))) L) :
     toUnitsContinuous x = toUnits x := by
   simp only [toUnitsContinuous, ContinuousMonoidHom.coe_mk]
 
+/-- The continuous inclusion has the same image as the algebraic one. -/
+theorem range_toUnitsContinuous [TopologicalSpace Lˣ] :
+    Set.range (toUnitsContinuous (k := k) (L := L) (n := n)) =
+      (rootsOfUnity n L : Set Lˣ) := by
+  rw [← range_toUnits (k := k)]
+  ext u
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, (toUnitsContinuous_apply x).symm⟩
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, toUnitsContinuous_apply x⟩
+
 /-- The inclusion into the discrete group of units is a topological embedding. -/
-theorem toUnitsEmbedding [TopologicalSpace Lˣ] [DiscreteTopology Lˣ] :
+theorem isEmbedding_toUnitsContinuous [TopologicalSpace Lˣ] [DiscreteTopology Lˣ] :
     IsEmbedding (toUnitsContinuous (k := k) (L := L) (n := n)) :=
   (IsClosedEmbedding.of_continuous_injective_isClosedMap
     (f := toUnitsContinuous (k := k) (L := L) (n := n))
