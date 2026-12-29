@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 public import TauCeti.CategoryTheory.Abelian.SerreClass.MorphismProperty
 public import TauCeti.CategoryTheory.Exact.QConstruction.SpanOver.Kernel
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.TheoremA
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.ImageSubobject
 import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.FiberedCategory.Fibered.CostructuredArrow
@@ -76,6 +75,8 @@ morphism `h : X ⟶ N` in `W` and a Q-morphism `kernel h ⟶ T` has a contractib
 public section
 
 open CategoryTheory Limits TauCeti.CategoryTheory
+open ObjectProperty (kernelMap kernelMap_hom_ι hom_kernel_ext epi_kernelMap
+  isIso_kernelMap_pullback)
 
 universe v u
 
@@ -105,9 +106,7 @@ theorem isStronglyCocartesian_homOfInflation {X X' : SpanOver (abelian A) W N}
   have hl : P (kernel l) := P.prop_X₂_of_exact ((kernelCokernelCompSequence_exact b l).exact 1)
     (hbl ▸ hZ) (P.prop_of_isZero (isZero_cokernel_of_epi b))
   have hfk := kernelHom_ofInflation_comp_ofDeflation hX hZ ha hb hl hal hbl
-  have hιk : (kernelFunctor P hW).map (homOfInflation ι hι w) = _ :=
-    kernelHom_ofInflation hX hX' hι w
-  rw [hιk] at hf
+  rw [kernelFunctor_map_homOfInflation] at hf
   obtain ⟨c, hc, hκc, hg⟩ := ofInflation_comp_eq_iff.1 (hf.symm.trans hfk)
   have := (abelian_isInflation_iff c).1 hc
   have hκ : κ = (kernelMap hX hX' ι (by simp [w])).hom :=
@@ -128,12 +127,15 @@ theorem isStronglyCocartesian_homOfInflation {X X' : SpanOver (abelian A) W N}
   have hd' := (abelian_isInflation_iff d).2 hd
   have hdc : kernelMap hX' hl d (by simp [hdl]) = c := hom_kernel_ext (by simp [hkd])
   refine ⟨⟨ofInflation d hd' ≫ ofDeflation b hb,
-      isOver_ofInflation_comp_ofDeflation_iff.2 ⟨l, hdl, hbl⟩⟩,
-    ⟨?_, hom_ext (ofInflation_comp_eq_iff.2 ⟨d, hd', hιd, rfl⟩)⟩, fun χ ⟨hχ, hχ'⟩ ↦ ?_⟩
+    isOver_ofInflation_comp_ofDeflation_iff.2 ⟨l, hdl, hbl⟩⟩,
+    ⟨?_, hom_ext ?_⟩, fun ⟨χ, hχN⟩ ⟨hχ, hχ'⟩ ↦ ?_⟩
   · refine (kernelHom_ofInflation_comp_ofDeflation hX' hZ hd' hb hl hdl hbl).trans ?_
     simpa only [hdc] using hg
-  · obtain ⟨χ, hχN⟩ := χ
-    obtain ⟨d', hd'', hιd', rfl⟩ := ofInflation_comp_eq_iff.1 (congrArg Hom.hom hχ')
+  · rw [comp_hom, homOfInflation_hom]
+    exact ofInflation_comp_eq_iff.2 ⟨d, hd', hιd, rfl⟩
+  · replace hχ' := congrArg Hom.hom hχ'
+    rw [comp_hom, homOfInflation_hom] at hχ'
+    obtain ⟨d', hd'', hιd', rfl⟩ := ofInflation_comp_eq_iff.1 hχ'
     obtain ⟨l', hdl', hbl'⟩ := isOver_ofInflation_comp_ofDeflation_iff.1 hχN
     obtain rfl : l' = l := (cancel_epi b).1 (hbl'.trans hbl.symm)
     have H := ofInflation_comp_ofDeflation_left_inj.1 <|
@@ -142,33 +144,6 @@ theorem isStronglyCocartesian_homOfInflation {X X' : SpanOver (abelian A) W N}
     have hkd' : kernel.ι X'.hom ≫ d' = c.hom ≫ kernel.ι l' := by simp [← H]
     obtain rfl : d' = d := sq.hom_ext (hιd'.trans hιd.symm) (hkd'.trans hkd.symm)
     rfl
-
-/-- Let `h : X ⟶ N` be a morphism with a monomorphism `i : kernel h ⟶ S`. Pushing out `X` along `i`
-gives a morphism with kernel `S` and the same image. -/
-private theorem exists_isPushout_kernel {X S : A} (h : X ⟶ N) (i : kernel h ⟶ S) [Mono i] :
-    ∃ (M : A) (h' : M ⟶ N) (ι : X ⟶ M) (_ : Mono ι) (e : S ≅ kernel h'), ι ≫ h' = h ∧
-      imageSubobject h' = imageSubobject h ∧
-        IsPushout (kernel.ι h) (i ≫ e.hom) ι (kernel.ι h') := by
-  let E : ShortComplex A := .mk (kernel.ι h) (factorThruImage h)
-    (comp_factorThruImage_eq_zero (kernel.condition h))
-  have hE : E.ShortExact := (ShortComplex.exact_kernel h).shortExact_factorThruImage
-  have sq : IsPushout E.f i _ _ := IsPushout.of_hasPushout (kernel.ι h) i
-  have hS' := shortExact_cobaseChange hE sq
-  obtain ⟨π, hπ, hπ₁, hπ₂, hk⟩ : ∃ (π : pushout (kernel.ι h) i ⟶ image h) (_ : Epi π),
-      pushout.inl _ _ ≫ π = factorThruImage h ∧ ∃ w : pushout.inr (kernel.ι h) i ≫ π = 0,
-        Nonempty (IsLimit (KernelFork.ofι _ w)) :=
-    ⟨_, hS'.epi_g, inl_cobaseChangeπ E sq, inr_cobaseChangeπ E sq, ⟨hS'.fIsKernel⟩⟩
-  obtain ⟨hk⟩ := hk
-  let e := (isKernelCompMono hk (image.ι h) rfl).conePointUniqueUpToIso
-    (kernelIsKernel (π ≫ image.ι h))
-  have he : e.hom ≫ kernel.ι (π ≫ image.ι h) = pushout.inr _ _ :=
-    IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
-  refine ⟨_, π ≫ image.ι h, pushout.inl _ _, inferInstance, e, ?_, ?_, ?_⟩
-  · rw [reassoc_of% hπ₁, image.fac]
-  · rw [imageSubobject_comp_eq_of_epi, ← imageSubobject_comp_eq_of_epi (factorThruImage h)]
-    simp only [image.fac]
-  · exact sq.of_iso (Iso.refl _) (Iso.refl _) e (Iso.refl _) (by simp [E]) (by simp) (by simp)
-      (by simp [he])
 
 /-- Suppose that whether a morphism to `N` with kernel in `P` belongs to `W` depends only on its
 image. Then every Q-morphism `f` from the kernel of `X ⟶ N` to `T` factors as the image of a
@@ -190,12 +165,12 @@ theorem exists_isStronglyCocartesian_comp_eq
   have := (abelian_isInflation_iff i).1 hi
   have := (abelian_isDeflation_iff j).1 hj
   have : Mono i.hom := inferInstanceAs (Mono (P.ι.map i))
-  obtain ⟨M, h, ι, _, e, hιh, him, sq⟩ := exists_isPushout_kernel X.hom i.hom
+  obtain ⟨M, h, ι, _, e, hιh, him, sq⟩ := exists_isPushout_kernel_ι_of_mono X.hom i.hom
   have hM : P (kernel h) := P.prop_of_iso e S.property
   let X' : SpanOver (abelian A) W N := ⟨M, h, hW' X.hom h him.symm hM X.prop⟩
   let e' : S ≅ (⟨kernel h, hM⟩ : P.FullSubcategory) := P.isoMk e
   have hι := (abelian_isInflation_iff ι).2 ‹_›
-  have hφ := kernelHom_ofInflation hX hM hι hιh
+  have hφ := kernelFunctor_map_homOfInflation P hW (Y := X') hι hιh
   have hie : kernelMap hX hM ι (by simp [hιh]) = i ≫ e'.hom :=
     hom_kernel_ext (by rw [kernelMap_hom_ι, ← sq.w.symm]; simp [e'])
   have hj' : Epi (j ≫ e'.hom) := epi_comp _ _
@@ -219,30 +194,6 @@ theorem imageSubobject_le_of_hom {X Y : SpanOver (abelian A) W N} (f : X ⟶ Y) 
   rw [← imageSubobject_comp_eq_of_epi p, isOver_homMk_iff.1 hf]
   exact imageSubobject_comp_le _ _
 
-omit [P.IsSerreClass] in
-/-- Let `L` be the preimage in `Y` of a subobject `J` of `N`. The kernel of `L ⟶ N` is that of
-`Y ⟶ N`. -/
-private theorem isIso_kernelMap_pullback {Y : A} {h : Y ⟶ N} (hY : P (kernel h)) (J : Subobject N)
-    (hL : P (kernel (((Subobject.pullback h).obj J).arrow ≫ h))) :
-    IsIso (kernelMap hL hY ((Subobject.pullback h).obj J).arrow (kernel.condition _)) := by
-  have w : (0 : kernel h ⟶ J) ≫ J.arrow = kernel.ι h ≫ h := by simp
-  let s : (⟨kernel h, hY⟩ : P.FullSubcategory) ⟶ ⟨_, hL⟩ :=
-    P.homMk (kernel.lift _ ((Subobject.isPullback h J).lift 0 (kernel.ι h) w) (by simp))
-  have : IsSplitEpi (kernelMap hL hY ((Subobject.pullback h).obj J).arrow (kernel.condition _)) :=
-    ⟨⟨s, hom_kernel_ext (by simp [s])⟩⟩
-  exact isIso_of_mono_of_isSplitEpi _
-
-/-- A subobject `i : M ⟶ Y` which contains the kernel of `h : Y ⟶ N`, and which `h` maps onto the
-subobject `J` of `N`, is the preimage of `J`. -/
-private theorem mk_eq_pullback {M Y : A} {h : Y ⟶ N} {J : Subobject N} {p : M ⟶ J} [Epi p]
-    {i : M ⟶ Y} [Mono i] (w : p ≫ J.arrow = i ≫ h) {r : kernel h ⟶ M} (hr : r ≫ i = kernel.ι h) :
-    Subobject.mk i = (Subobject.pullback h).obj J := by
-  have hJ : (Subobject.exists h).obj (Subobject.mk i) = J := by
-    rw [Subobject.exists_mk_eq_imageSubobject, ← w, imageSubobject_comp_eq_of_epi,
-      imageSubobject_mono, Subobject.mk_arrow]
-  rw [← hJ, Subobject.pullback_exists_eq_self_of_kernelSubobject_le _
-    (Subobject.mk_le_mk_of_comm r hr)]
-
 /-- Let `J` be a subobject of `N` contained in the image of `Y ⟶ N`, and let `q` be a deflation from
 `T` to the kernel of `Y ⟶ N`. There is a unique Q-morphism `J ⟶ Y` over `N` whose Q-morphism of
 kernels composes with the reversed Q-morphism of `q` to that of the deflation `q₀` from `T` to the
@@ -263,7 +214,7 @@ theorem existsUnique_kernelFunctor_map_comp_eq {J : Subobject N} (hJ : W J.arrow
   have hp : (abelian A).IsDeflation p := (abelian_isDeflation_iff p).2 inferInstance
   have hi : (abelian A).IsInflation i := (abelian_isInflation_iff i).2 inferInstance
   have hL : P (kernel (i ≫ Y.hom)) :=
-    P.prop_of_mono (kernel.map _ Y.hom i (𝟙 N) (by simp)) hY
+    P.prop_kernel_of_mono_comp hY i rfl
   have hiso := isIso_kernelMap_pullback hY J hL
   have key := kernelHom_homMk (prop_kernel P hW ⟨_, _, hJ⟩) hY hp hi hL sq.w rfl
   refine ⟨⟨homMk p hp i hi, isOver_homMk_iff.2 sq.w⟩, ?_, fun f hf ↦ hom_ext ?_⟩
@@ -284,11 +235,11 @@ theorem existsUnique_kernelFunctor_map_comp_eq {J : Subobject N} (hJ : W J.arrow
     have := (abelian_isDeflation_iff p').1 hp'
     have := (abelian_isInflation_iff i').1 hi'
     have hM : P (kernel (i' ≫ Y.hom)) :=
-      P.prop_of_mono (kernel.map _ Y.hom i' (𝟙 N) (by simp)) hY
+      P.prop_kernel_of_mono_comp hY i' rfl
     have := isIso_right_of_homMk_comp_ofDeflation_eq hq ((congrArg (· ≫ _)
       (kernelHom_homMk (prop_kernel P hW ⟨_, _, hJ⟩) hY hp' hi' hM w rfl)).symm.trans hf)
-    have hL' := mk_eq_pullback w
-      (r := (inv (kernelMap hM hY i' (kernel.condition _))).hom ≫ kernel.ι _) (by
+    have hL' := Subobject.mk_eq_pullback_of_kernelSubobject_le w <| Subobject.mk_le_mk_of_comm
+      ((inv (kernelMap hM hY i' (kernel.condition _))).hom ≫ kernel.ι _) (by
         rw [Category.assoc, ← kernelMap_hom_ι hM hY i' (kernel.condition _)]
         simp)
     exact homMk_eq_homMk_iff.2 ⟨Subobject.isoOfMkEq i' _ hL',

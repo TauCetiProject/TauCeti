@@ -168,19 +168,28 @@ theorem hom_ext {X Y : SpanOver E W N} {f g : X ⟶ Y} (h : f.hom = g.hom) : f =
   Hom.ext h
 
 /-- The morphism given by an inflation over `N`. -/
-@[expose, simps]
 noncomputable def homOfInflation {X Y : SpanOver E W N} (i : X.left ⟶ Y.left)
     (hi : E.IsInflation i) (w : i ≫ Y.hom = X.hom) : X ⟶ Y :=
   ⟨ofInflation i hi, isOver_ofInflation_iff.2 w⟩
 
+/-- The Q-morphism of `homOfInflation` is that of the inflation. -/
+@[simp]
+theorem homOfInflation_hom {X Y : SpanOver E W N} (i : X.left ⟶ Y.left) (hi : E.IsInflation i)
+    (w : i ≫ Y.hom = X.hom) : (homOfInflation i hi w).hom = ofInflation i hi :=
+  (rfl)
+
 /-- The reversed morphism given by a deflation over `N`. -/
-@[expose, simps]
 noncomputable def homOfDeflation {X Y : SpanOver E W N} (p : Y.left ⟶ X.left)
     (hp : E.IsDeflation p) (w : p ≫ X.hom = Y.hom) : X ⟶ Y :=
   ⟨ofDeflation p hp, isOver_ofDeflation_iff.2 w⟩
 
+/-- The Q-morphism of `homOfDeflation` is the reversed one of the deflation. -/
+@[simp]
+theorem homOfDeflation_hom {X Y : SpanOver E W N} (p : Y.left ⟶ X.left) (hp : E.IsDeflation p)
+    (w : p ≫ X.hom = Y.hom) : (homOfDeflation p hp w).hom = ofDeflation p hp :=
+  (rfl)
+
 /-- An isomorphism of the exact category over `N` gives an isomorphism of `SpanOver E W N`. -/
-@[expose, simps]
 noncomputable def isoMk {X Y : SpanOver E W N} (e : X.left ≅ Y.left)
     (w : e.hom ≫ Y.hom = X.hom) : X ≅ Y where
   hom := homOfInflation e.hom (E.isInflation_of_isIso _) w
@@ -188,8 +197,22 @@ noncomputable def isoMk {X Y : SpanOver E W N} (e : X.left ≅ Y.left)
   hom_inv_id := by ext; simp [← ofInflation_comp]
   inv_hom_id := by ext; simp [← ofInflation_comp]
 
+/-- The morphism of `isoMk` is given by the isomorphism, as an inflation. -/
+@[simp]
+theorem isoMk_hom {X Y : SpanOver E W N} (e : X.left ≅ Y.left) (w : e.hom ≫ Y.hom = X.hom) :
+    (isoMk e w).hom = homOfInflation e.hom (E.isInflation_of_isIso _) w :=
+  (rfl)
+
+/-- The inverse of `isoMk` is given by the inverse isomorphism, as an inflation. -/
+@[simp]
+theorem isoMk_inv {X Y : SpanOver E W N} (e : X.left ≅ Y.left) (w : e.hom ≫ Y.hom = X.hom) :
+    (isoMk e w).inv = homOfInflation e.inv (E.isInflation_of_isIso _)
+      (by rw [← w, e.inv_hom_id_assoc]) :=
+  (rfl)
+
 variable (E W N) in
-/-- The functor to `Q(E)` which forgets the morphisms to `N`. -/
+/-- The functor to `Q(E)` which forgets the morphisms to `N`. Its body is exposed because the
+statement of `forget_map` typechecks only by the values of the functor on objects. -/
 @[expose, simps]
 noncomputable def forget : SpanOver E W N ⥤ E.QConstruction where
   obj X := QConstruction.mk E X.left

@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.SerreClass.MorphismProperty
 public import Mathlib.CategoryTheory.Abelian.Subcategory
 public import TauCeti.CategoryTheory.Exact.QConstruction.SpanOver.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
-import TauCeti.CategoryTheory.Limits.Shapes.Kernels
+public import TauCeti.CategoryTheory.ObjectProperty.KernelMap
 
 /-!
 # The kernel functor on morphisms to a fixed object
@@ -27,8 +27,6 @@ This is the functor `k_N` of Quillen's proof of the localization theorem.
 
 ## Main definitions
 
-* `TauCeti.ExactStructure.QConstruction.kernelMap`: the morphism of kernels, in the full subcategory
-  on `P`.
 * `TauCeti.ExactStructure.QConstruction.kernelHom`: the Q-morphism of kernels of a Q-morphism
   over `N`.
 * `TauCeti.ExactStructure.QConstruction.SpanOver.kernelFunctor`: the kernel functor.
@@ -46,91 +44,14 @@ This is the functor `k_N` of Quillen's proof of the localization theorem.
 public section
 
 open CategoryTheory Limits
+open ObjectProperty (kernelMap kernelMap_id kernelMap_comp mono_kernelMap epi_kernelMap
+  isPullback_kernelMap)
 
 universe v u
 
 namespace TauCeti.ExactStructure.QConstruction
 
 variable {A : Type u} [Category.{v} A] [Abelian A] {P : ObjectProperty A} {N N' : A}
-
-/-! ### Morphisms of kernels -/
-
-section KernelMap
-
-variable {X Y Z N₁ N₂ N₃ : A} {h : X ⟶ N₁} {k : Y ⟶ N₂} {l : Z ⟶ N₃}
-
-/-- Let `h : X ⟶ N₁` and `k : Y ⟶ N₂` have kernels in `P`. A morphism `f : X ⟶ Y` which carries the
-kernel of `h` into that of `k` induces a morphism of the full subcategory on `P`. -/
-noncomputable def kernelMap (hh : P (kernel h)) (hk : P (kernel k)) (f : X ⟶ Y)
-    (w : kernel.ι h ≫ f ≫ k = 0) :
-    (⟨kernel h, hh⟩ : P.FullSubcategory) ⟶ ⟨kernel k, hk⟩ :=
-  P.homMk (kernel.lift k (kernel.ι h ≫ f) (by rw [Category.assoc, w]))
-
-/-- The morphism of kernels is the restriction of the given morphism. -/
-@[reassoc (attr := simp)]
-theorem kernelMap_hom_ι (hh : P (kernel h)) (hk : P (kernel k)) (f : X ⟶ Y)
-    (w : kernel.ι h ≫ f ≫ k = 0) :
-    (kernelMap hh hk f w).hom ≫ kernel.ι k = kernel.ι h ≫ f :=
-  kernel.lift_ι _ _ _
-
-/-- Morphisms to a kernel, in the full subcategory on `P`, agree when they do so after the inclusion
-of the kernel. -/
-theorem hom_kernel_ext {K : P.FullSubcategory} {hk : P (kernel k)}
-    {a b : K ⟶ ⟨kernel k, hk⟩} (h : a.hom ≫ kernel.ι k = b.hom ≫ kernel.ι k) : a = b :=
-  ObjectProperty.hom_ext _ ((cancel_mono (kernel.ι k)).1 h)
-
-/-- The identity induces the identity of the kernel. -/
-@[simp]
-theorem kernelMap_id (hh : P (kernel h)) :
-    kernelMap hh hh (𝟙 X) (by simp) = 𝟙 _ :=
-  hom_kernel_ext (by simp)
-
-/-- Morphisms of kernels compose. -/
-@[reassoc (attr := simp)]
-theorem kernelMap_comp (hh : P (kernel h)) (hk : P (kernel k)) (hl : P (kernel l)) (f : X ⟶ Y)
-    (w : kernel.ι h ≫ f ≫ k = 0) (g : Y ⟶ Z) (w' : kernel.ι k ≫ g ≫ l = 0) :
-    kernelMap hh hk f w ≫ kernelMap hk hl g w' = kernelMap hh hl (f ≫ g)
-      (by rw [Category.assoc, ← kernelMap_hom_ι_assoc hh hk f w, w', comp_zero]) :=
-  hom_kernel_ext (by simp)
-
-/-- A monomorphism induces a monomorphism of kernels. -/
-instance mono_kernelMap (hh : P (kernel h)) (hk : P (kernel k)) (f : X ⟶ Y)
-    (w : kernel.ι h ≫ f ≫ k = 0) [Mono f] : Mono (kernelMap hh hk f w) where
-  right_cancellation a b hab := hom_kernel_ext <| (cancel_mono f).1 <| by
-    simpa using congr($(hab).hom ≫ kernel.ι k)
-
-/-- The kernel of `f ≫ k` is the preimage of the kernel of `k`, so an epimorphism `f` induces an
-epimorphism from the first kernel to the second. -/
-theorem epi_kernelMap {h : X ⟶ N} {k : Y ⟶ N} (hh : P (kernel h)) (hk : P (kernel k)) (f : X ⟶ Y)
-    [Epi f] (w : f ≫ k = h) : Epi (kernelMap hh hk f (by rw [w, kernel.condition])) := by
-  subst w
-  have sq := IsPullback.of_isLimit_kernelFork_comp (hig := kernel.condition k)
-    (hk := kernel.condition (f ≫ k)) (kernelIsKernel k) (kernelIsKernel (f ≫ k))
-    (kernelMap_hom_ι hh hk f (kernel.condition _))
-  exact P.ι.epi_of_epi_map (Abelian.epi_fst_of_isLimit _ _ sq.isLimit)
-
-/-- The kernels of the morphisms out of the corners of a pullback square form a pullback square, if
-the kernel at the upper left corner consists of what the two projections carry to the other
-kernels. -/
-theorem isPullback_kernelMap {Q N₄ : A} {q : Q ⟶ N₄} {a : Q ⟶ X} {b : Q ⟶ Y} {i : X ⟶ Z}
-    {p : Y ⟶ Z} (sq : IsPullback a b i p) (hq : P (kernel q)) (hh : P (kernel h))
-    (hk : P (kernel k)) (hl : P (kernel l)) (wa : kernel.ι q ≫ a ≫ h = 0)
-    (wb : kernel.ι q ≫ b ≫ k = 0) (wi : kernel.ι h ≫ i ≫ l = 0) (wp : kernel.ι k ≫ p ≫ l = 0)
-    (H : ∀ ⦃T : A⦄ (t : T ⟶ Q), t ≫ a ≫ h = 0 → t ≫ b ≫ k = 0 → t ≫ q = 0) :
-    IsPullback (kernelMap hq hh a wa) (kernelMap hq hk b wb) (kernelMap hh hl i wi)
-      (kernelMap hk hl p wp) := by
-  have w {T : P.FullSubcategory} {s : T ⟶ ⟨kernel h, hh⟩} {t : T ⟶ ⟨kernel k, hk⟩}
-      (hst : s ≫ kernelMap hh hl i wi = t ≫ kernelMap hk hl p wp) :
-      (s.hom ≫ kernel.ι h) ≫ i = (t.hom ≫ kernel.ι k) ≫ p := by
-    simpa using congr($(hst).hom ≫ kernel.ι l)
-  refine ⟨⟨by simp [sq.w]⟩, ⟨PullbackCone.IsLimit.mk _
-    (fun s ↦ P.homMk (kernel.lift q (sq.lift _ _ (w s.condition)) (H _ (by simp) (by simp))))
-    (fun s ↦ hom_kernel_ext (by simp)) (fun s ↦ hom_kernel_ext (by simp))
-    fun s m h₁ h₂ ↦ hom_kernel_ext (sq.hom_ext ?_ ?_)⟩⟩
-  · simpa using congr($(h₁).hom ≫ kernel.ι h)
-  · simpa using congr($(h₂).hom ≫ kernel.ι k)
-
-end KernelMap
 
 /-! ### Q-morphisms of kernels -/
 
@@ -158,12 +79,6 @@ private theorem homMk_kernelMap_congr {M' : A} {p : M ⟶ X} [Epi p] {i : M ⟶ 
   exact homMk_eq_homMk_iff.2 ⟨⟨kernelMap hz hz' e.hom (by simp [w]),
     kernelMap hz' hz e.inv (by simp [w']), by simp, by simp⟩, by simp [h₁], by simp [h₂]⟩
 
-/-- The kernel of a morphism `z` lies in `P` if `z` is the restriction to a subobject of a morphism
-with kernel in `P`. -/
-private theorem prop_kernel_of_mono (hk : P (kernel k)) (i : M ⟶ Y) [Mono i] {z : M ⟶ N}
-    (w : i ≫ k = z) : P (kernel z) :=
-  P.prop_of_mono (kernel.map z k i (𝟙 N) (by simp [w])) hk
-
 /-- The Q-morphism of kernels exists: see `kernelHom`. -/
 private theorem exists_kernelHom (hh : P (kernel h)) (hk : P (kernel k))
     {f : mk (abelian A) X ⟶ mk (abelian A) Y} (hf : IsOver f h k) :
@@ -179,7 +94,7 @@ private theorem exists_kernelHom (hh : P (kernel h)) (hk : P (kernel k))
   have := (abelian_isInflation_iff i).1 hi
   have w := isOver_homMk_iff.1 hf
   exact ⟨_, fun M' p' _ i' _ z' hz' wp' wi' H ↦ homMk_kernelMap_congr H.symm hh hk
-    (prop_kernel_of_mono hk i w.symm) hz' rfl w.symm wp' wi'⟩
+    (P.prop_kernel_of_mono_comp hk i w.symm) hz' rfl w.symm wp' wi'⟩
 
 /-- Let `h : X ⟶ N` and `k : Y ⟶ N` have kernels in the Serre class `P`. A Q-morphism `X ⟶ Y` over
 `N`, given by a span `X ↞ M ↣ Y`, induces a Q-morphism of kernels in the full subcategory on `P`,
@@ -247,13 +162,13 @@ theorem kernelHom_comp {f : mk (abelian A) X ⟶ mk _ Y} (hf : IsOver f h k)
   have := (abelian_isInflation_iff i).1 hi
   have := (abelian_isInflation_iff j).1 hj
   have sq := IsPullback.of_hasPullback i q
-  have hz := prop_kernel_of_mono hk i hf'.symm
-  have hz' := prop_kernel_of_mono hl j hg'.symm
+  have hz := P.prop_kernel_of_mono_comp hk i hf'.symm
+  have hz' := P.prop_kernel_of_mono_comp hl j hg'.symm
   have w : pullback.fst i q ≫ p ≫ h = pullback.snd i q ≫ q ≫ k := by
     rw [hf', pullback.condition_assoc]
   have hy : P (kernel (pullback.fst i q ≫ p ≫ h)) :=
     have : Mono (pullback.snd i q) := inferInstance
-    prop_kernel_of_mono hz' (pullback.snd i q) w.symm
+    P.prop_kernel_of_mono_comp hz' (pullback.snd i q) w.symm
   rw [kernelHom_homMk hh hk hp hi hz rfl hf'.symm, kernelHom_homMk hk hl hq hj hz' rfl hg'.symm,
     homMk_comp_homMk _ _ _ _ (isPullback_kernelMap sq hy hz hz' hk (kernel.condition _)
       (by rw [← w, kernel.condition]) _ _ fun T t ht _ ↦ ht)]
@@ -289,9 +204,9 @@ theorem kernelHom_comp_ofInflation {f : mk (abelian A) X ⟶ mk _ Y} (hf : IsOve
   obtain ⟨M, p, hp, i, hi, rfl⟩ := homMk_surjective f
   have w := isOver_homMk_iff.1 hf
   have := (abelian_isInflation_iff i).1 hi
-  have hz := prop_kernel_of_mono hk i w.symm
+  have hz := P.prop_kernel_of_mono_comp hk i w.symm
   have w' : i ≫ k ≫ g = (p ≫ h) ≫ g := by rw [w, Category.assoc]
-  have hz' := prop_kernel_of_mono hk' i w'
+  have hz' := P.prop_kernel_of_mono_comp hk' i w'
   have sq : IsPullback p (𝟙 M) (𝟙 X) p := IsPullback.of_vert_isIso ⟨by simp⟩
   rw [kernelHom_homMk hh hk hp hi hz rfl w.symm, homMk_comp_ofInflation,
     kernelHom_homMk hh' hk' hp hi hz' (Category.assoc _ _ _).symm w',
@@ -314,13 +229,43 @@ theorem prop_kernel (hW : W ≤ P.monoModSerre) (X : SpanOver (abelian A) W N) :
 /-- **The kernel functor.** For a class `W` of morphisms with kernels in the Serre class `P`, it
 sends a morphism `X ⟶ N` in `W` to its kernel, and a Q-morphism over `N` to the Q-morphism of
 kernels. -/
-@[expose, simps]
+@[expose, simps obj]
 noncomputable def kernelFunctor (hW : W ≤ P.monoModSerre) :
     SpanOver (abelian A) W N ⥤ (abelian P.FullSubcategory).QConstruction where
   obj X := QConstruction.mk _ ⟨kernel X.hom, prop_kernel P hW X⟩
   map {X Y} f := kernelHom (prop_kernel P hW X) (prop_kernel P hW Y) f.hom f.isOver
   map_id _ := kernelHom_id _
   map_comp f g := kernelHom_comp _ _ _ f.isOver g.isOver
+
+/-- The kernel functor sends a Q-morphism over `N` to the Q-morphism of kernels. -/
+theorem kernelFunctor_map (hW : W ≤ P.monoModSerre) {X Y : SpanOver (abelian A) W N} (f : X ⟶ Y) :
+    (kernelFunctor P hW).map f =
+      kernelHom (prop_kernel P hW X) (prop_kernel P hW Y) f.hom f.isOver :=
+  rfl
+
+/-- The kernel functor sends the morphism of an inflation over `N` to that of the inflation of
+kernels. -/
+@[simp]
+theorem kernelFunctor_map_homOfInflation (hW : W ≤ P.monoModSerre) {X Y : SpanOver (abelian A) W N}
+    {i : X.left ⟶ Y.left} (hi : (abelian A).IsInflation i) (w : i ≫ Y.hom = X.hom) :
+    (kernelFunctor P hW).map (homOfInflation i hi w) =
+      ofInflation (kernelMap (prop_kernel P hW X) (prop_kernel P hW Y) i (by simp [w]))
+        ((abelian_isInflation_iff _).2
+          (have := (abelian_isInflation_iff i).1 hi; inferInstance)) := by
+  simp only [kernelFunctor_map, homOfInflation_hom]
+  exact kernelHom_ofInflation _ _ hi w
+
+/-- The kernel functor sends the reversed morphism of a deflation over `N` to that of the deflation
+of kernels. -/
+@[simp]
+theorem kernelFunctor_map_homOfDeflation (hW : W ≤ P.monoModSerre) {X Y : SpanOver (abelian A) W N}
+    {p : Y.left ⟶ X.left} (hp : (abelian A).IsDeflation p) (w : p ≫ X.hom = Y.hom) :
+    (kernelFunctor P hW).map (homOfDeflation p hp w) =
+      ofDeflation (kernelMap (prop_kernel P hW Y) (prop_kernel P hW X) p (by simp [w]))
+        ((abelian_isDeflation_iff _).2
+          (have := (abelian_isDeflation_iff p).1 hp; epi_kernelMap _ _ p w)) := by
+  simp only [kernelFunctor_map, homOfDeflation_hom]
+  exact kernelHom_ofDeflation _ _ hp w
 
 /-- The kernel functor is compatible with the inclusions between classes of morphisms. -/
 theorem mapOfLE_comp_kernelFunctor (h : W ≤ W') (hW : W' ≤ P.monoModSerre) :
