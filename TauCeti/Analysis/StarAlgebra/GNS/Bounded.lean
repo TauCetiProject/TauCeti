@@ -387,6 +387,25 @@ theorem continuous_leftMul_of_cstar_source {C : Type*} [CStarAlgebra C]
   (φ.continuous_leftMul_iff _).mpr
     ⟨‖a‖, norm_nonneg _, φ.apply_star_mul_self_le_of_cstar_source f a⟩
 
+/-- A star projection acts continuously on the algebraic GNS space. -/
+theorem continuous_leftMul_of_isStarProjection {p : A} (hp : IsStarProjection p) :
+    Continuous (φ.leftMul p) := by
+  refine (φ.continuous_leftMul_iff p).mpr ⟨1, zero_le_one, fun b => ?_⟩
+  have h := φ.square_nonneg ((1 - p) * b)
+  rw [star_mul, ← mul_assoc, mul_assoc (star b) (star (1 - p)),
+    hp.one_sub.isSelfAdjoint.star_eq, hp.one_sub.isIdempotentElem.eq, mul_sub, mul_one,
+    sub_mul, map_sub, sub_nonneg] at h
+  rw [mul_assoc (star b), hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq,
+    Complex.ofReal_one, one_pow, one_mul]
+  exact h
+
+/-- A unitary element acts continuously on the algebraic GNS space. -/
+theorem continuous_leftMul_of_mem_unitary {u : A} (hu : u ∈ unitary A) :
+    Continuous (φ.leftMul u) := by
+  refine (φ.continuous_leftMul_iff u).mpr ⟨1, zero_le_one, fun b => ?_⟩
+  rw [mul_assoc (star b), Unitary.star_mul_self_of_mem hu, mul_one,
+    Complex.ofReal_one, one_pow, one_mul]
+
 theorem continuous_leftMul_one : Continuous (φ.leftMul (1 : A)) := by
   have h : φ.leftMul (1 : A) = LinearMap.id := by
     rw [← φ.representation_apply, map_one]
