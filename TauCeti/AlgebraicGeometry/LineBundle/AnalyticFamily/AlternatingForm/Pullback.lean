@@ -21,8 +21,8 @@ Let `g : A ⟶ B` be a homomorphism of group schemes with uniformisations `e : V
 `e' : V' → B(ℂ)`, with kernels `L` and `L'`. It lifts to a linear map `F : V → V'`
 (`TauCeti.SchemePointTopology.IsUniformization.linearLift`), which restricts to a map `f : L → L'`.
 For a line bundle `N` on `B` with form `E` on `L'`, the form of `g^* N` on `L` is
-`(l, m) ↦ E (f l) (f m)`. In particular the inversion of a commutative `A`, which lifts to `-1`,
-does not change the form of a line bundle: the form is quadratic in the lattice.
+`(l, m) ↦ E (f l) (f m)`. In particular the pull-back along the inversion of a commutative `A`,
+which lifts to `-1`, has the same form as the line bundle, because `E (-l) (-m) = E l m`.
 
 ## Main results
 

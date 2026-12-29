@@ -95,24 +95,37 @@ theorem exists_value_tmulRight_eq_mul (T : AnalyticTrivialization (M ⊗ N) φ)
   have hτ₀ : T₂.value τ z ≠ 0 := T₂.value_ne_zero_of_mem_nonvanishingLocus τ hτ
   refine ⟨T.value (Scheme.Modules.tmulRight M τ σ) z / (T₁.value σ z * T₂.value τ z),
     fun {U} s t hU ↦ ?_⟩
-  let W : X.Opens := U ⊓ (M.nonvanishingLocus σ ⊓ N.nonvanishingLocus τ)
-  let i : W ⟶ U := homOfLE inf_le_left
-  let j : W ⟶ O := homOfLE
-    (inf_le_right.trans (inf_le_left.trans (Scheme.Modules.nonvanishingLocus_le σ)))
-  have hW : (φ z).val (closedPoint ℂ) ∈ W := ⟨hU, hσ, hτ⟩
-  -- Near `φ z`, the sections `s` and `t` are multiples of `σ` and `τ`.
-  obtain ⟨r, hr⟩ := Scheme.Modules.exists_smul_map_eq_of_le_nonvanishingLocus
-    (s := σ) (inf_le_right.trans inf_le_left) j (M.presheaf.map i.op s)
-  obtain ⟨r', hr'⟩ := Scheme.Modules.exists_smul_map_eq_of_le_nonvanishingLocus
-    (s := τ) (inf_le_right.trans inf_le_right) j (N.presheaf.map i.op t)
-  have hrr' : (r' * r) • (M ⊗ N).presheaf.map j.op (Scheme.Modules.tmulRight M τ σ) =
-      (M ⊗ N).presheaf.map i.op (Scheme.Modules.tmulRight M t s) := by
-    rw [Scheme.Modules.map_tmulRight, Scheme.Modules.map_tmulRight, ← hr, ← hr',
-      Scheme.Modules.tmulRight_smul, LinearMap.map_smul, mul_smul]
-  rw [T₁.value_eq_sectionValue_mul i j hr hW, T₂.value_eq_sectionValue_mul i j hr' hW,
-    T.value_eq_sectionValue_mul i j hrr' hW, Scheme.Hom.sectionValue_mul, div_mul_eq_mul_div,
-    eq_div_iff (mul_ne_zero hσ₀ hτ₀)]
-  ring
+  -- Restrict all sections to one open `W`, and there compare first in `s` and then in `t`.
+  let W : X.Opens := U ⊓ O
+  let a : W ⟶ U := homOfLE inf_le_left
+  let b : W ⟶ O := homOfLE inf_le_right
+  have hO : (φ z).val (closedPoint ℂ) ∈ O := Scheme.Modules.nonvanishingLocus_le σ hσ
+  have hW : (φ z).val (closedPoint ℂ) ∈ W := ⟨hU, hO⟩
+  have h₁ := Scheme.Modules.eq_div_mul_of_forall_smul_map_eq (x := (φ z).val)
+    (fun s' : Γ(M, W) ↦ s') (j := M.presheaf.map b.op σ)
+    (P := fun s' ↦ T.value (Scheme.Modules.tmulRight M (N.presheaf.map a.op t) s') z)
+    (Q := fun s' ↦ T₁.value s' z)
+    (by rw [Scheme.Modules.nonvanishingLocus_map]; exact ⟨hW, hσ⟩)
+    (fun i j _ hr ↦ T.value_eq_sectionValue_mul i j (by
+      rw [Subsingleton.elim i j] at hr ⊢
+      rw [Scheme.Modules.map_tmulRight, Scheme.Modules.map_tmulRight, ← hr, LinearMap.map_smul]))
+    (fun i j _ hr ↦ T₁.value_eq_sectionValue_mul i j hr)
+    (by rwa [T₁.value_res b σ hW]) (i := M.presheaf.map a.op s) hW
+  have h₂ := Scheme.Modules.eq_div_mul_of_forall_smul_map_eq (x := (φ z).val)
+    (fun t' : Γ(N, W) ↦ t') (j := N.presheaf.map b.op τ)
+    (P := fun t' ↦ T.value (Scheme.Modules.tmulRight M t' (M.presheaf.map b.op σ)) z)
+    (Q := fun t' ↦ T₂.value t' z)
+    (by rw [Scheme.Modules.nonvanishingLocus_map]; exact ⟨hW, hτ⟩)
+    (fun i j _ hr ↦ T.value_eq_sectionValue_mul i j (by
+      rw [Subsingleton.elim i j] at hr ⊢
+      rw [Scheme.Modules.map_tmulRight, Scheme.Modules.map_tmulRight, ← hr,
+        Scheme.Modules.tmulRight_smul]))
+    (fun i j _ hr ↦ T₂.value_eq_sectionValue_mul i j hr)
+    (by rwa [T₂.value_res b τ hW]) (i := N.presheaf.map a.op t) hW
+  simp only [h₂, ← Scheme.Modules.map_tmulRight, T.value_res _ _ hW, T₁.value_res _ _ hW,
+    T₂.value_res _ _ hW] at h₁
+  rw [h₁]
+  field_simp
 
 end Tensor
 
@@ -137,21 +150,17 @@ theorem exists_value_pullbackSections_eq_mul {g : X ⟶ Y}
     Scheme.Modules.exists_mem_nonvanishingLocus N ((ψ w).val (closedPoint ℂ))
   have hσ₀ : T'.value σ w ≠ 0 := T'.value_ne_zero_of_mem_nonvanishingLocus σ hσ
   refine ⟨T.value (g.pullbackSections N O σ) z / T'.value σ w, fun {U} s hU ↦ ?_⟩
-  let W : Y.Opens := U ⊓ N.nonvanishingLocus σ
-  let i : W ⟶ U := homOfLE inf_le_left
-  let j : W ⟶ O := homOfLE (inf_le_right.trans (Scheme.Modules.nonvanishingLocus_le σ))
-  have hW : (ψ w).val (closedPoint ℂ) ∈ W := ⟨hU, hσ⟩
+  refine Scheme.Modules.eq_div_mul_of_forall_smul_map_eq (x := (ψ w).val)
+    (fun p : Σ U : Y.Opens, Γ(N, U) ↦ p.2) (j := ⟨O, σ⟩) (i := ⟨U, s⟩)
+    (P := fun p ↦ T.value (g.pullbackSections N p.1 p.2) z) (Q := fun p ↦ T'.value p.2 w)
+    hσ (fun {p W} i j r hr hW ↦ ?_) (fun i j _ hr ↦ T'.value_eq_sectionValue_mul i j hr) hσ₀ hU
+  -- If a section is a multiple of `σ` near `ψ w`, then so are their pull-backs near `φ z`.
   have hW' : (φ z).val (closedPoint ℂ) ∈ g ⁻¹ᵁ W := by
     rw [h] at hW
     exact (g.mem_preimage).2 (Scheme.Hom.comp_apply (φ z).val g _ ▸ hW)
-  -- Near `ψ w`, the section `s` is a multiple of `σ`, and so are their pull-backs.
-  obtain ⟨r, hr⟩ := Scheme.Modules.exists_smul_map_eq_of_le_nonvanishingLocus
-    (s := σ) inf_le_right j (N.presheaf.map i.op s)
-  have hgr := g.pullbackSections_smul_eq_map N U i hr
+  have hgr := g.pullbackSections_smul_eq_map N p.1 i hr
   rw [← g.pullbackSections_restrict N O j σ] at hgr
-  rw [T'.value_eq_sectionValue_mul i j hr hW, T.value_eq_sectionValue_mul _ _ hgr hW',
-    ← Scheme.Hom.sectionValue_comp, h, div_mul_eq_mul_div, eq_div_iff hσ₀]
-  ring
+  rw [T.value_eq_sectionValue_mul _ _ hgr hW', ← Scheme.Hom.sectionValue_comp, h]
 
 end Pullback
 

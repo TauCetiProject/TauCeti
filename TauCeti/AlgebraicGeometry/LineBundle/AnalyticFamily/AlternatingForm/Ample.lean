@@ -94,22 +94,18 @@ theorem lineBundleForm_eq_alternatingForm_of_hasThetaCoordinates {M : A.left.Mod
       Filter.univ_mem)
     hex (fun z ↦ ?_) D.differentiable_automorphyFactor fun l i z _ ↦ ?_
   · obtain ⟨j, hj⟩ := hex z
-    have hW := Scheme.preimage_eq_top_of_closedPoint_mem _ hj
-    have hθj : θ z j ≠ 0 := (hθ.preimage_nonvanishingLocus_eq_top_iff z j).1 hW
-    refine ⟨T.value (s j) z / θ z j, fun i _ ↦ ?_⟩
-    -- Over the nonvanishing locus of `s j`, the section `s i` is a multiple of `s j`.
-    let a : M.nonvanishingLocus (s j) ⟶ ⊤ := homOfLE le_top
-    obtain ⟨r, hr⟩ := Scheme.Modules.exists_smul_map_eq_of_le_nonvanishingLocus
-      (s := s j) le_rfl a (M.presheaf.map a.op (s i))
-    have e₁ : T.value (s i) z = (e z).toMul.val.sectionValue r * T.value (s j) z :=
-      T.value_eq_sectionValue_mul a a hr hj
-    have e₂ : θ z i = (e z).toMul.val.sectionValue r * θ z j := by
-      have := congrArg (Scheme.ΓSpecIso (.of ℂ)).hom
-        ((hθ.isHomogeneousCoordinates z).apply_eq_appLE_mul hW.ge hr.symm)
-      rw [Scheme.Hom.sectionValue_of_preimage_eq_top _ hW]
-      simpa using this
-    rw [e₁, e₂, div_mul_eq_mul_div, eq_div_iff hθj]
-    ring
+    have hθj : θ z j ≠ 0 := (hθ.preimage_nonvanishingLocus_eq_top_iff z j).1
+      (Scheme.preimage_eq_top_of_closedPoint_mem _ hj)
+    refine ⟨T.value (s j) z / θ z j, fun i hi ↦ ?_⟩
+    refine Scheme.Modules.eq_div_mul_of_forall_smul_map_eq (x := (e z).toMul.val) s hj
+      (P := fun i ↦ T.value (s i) z) (Q := θ z)
+      (fun a b _ hr ↦ T.value_eq_sectionValue_mul a b hr) (fun {i W} a b r hr hW ↦ ?_) hθj hi
+    have hW' := Scheme.preimage_eq_top_of_closedPoint_mem _ hW
+    have := congrArg (Scheme.ΓSpecIso (.of ℂ)).hom
+      ((hθ.isHomogeneousCoordinates z).apply_eq_appLE_mul hW'.ge hr.symm)
+    rw [Scheme.Hom.sectionValue_of_preimage_eq_top _ hW']
+    simpa only [CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply, Iso.inv_hom_id_apply,
+      map_mul] using this
   · rw [AppellHumbertData.coe_automorphyFactor_apply, toAdd_ofAdd]
     exact hθ.apply_add l z i
 
