@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
+import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
@@ -54,20 +56,20 @@ theorem mem_piece_iff_forall_inl_smul (x : X) (v : M) :
     v ∈ G.piece x ↔ ∀ d, S.inl d • v = (d (.ofAdd x) : K) • v := by
   let _ := MulSemiringAction.compHom K S.rightHom
   let f : (Multiplicative X →* Kˣ) → Module.End K M := fun d ↦
-    { toFun := fun w ↦ S.inl d • w
-      map_add' := smul_add (S.inl d)
-      map_smul' := fun a w ↦ by
-        rw [smul_distrib_smul]
-        change S.rightHom (S.inl d) a • (S.inl d • w) = a • (S.inl d • w)
-        rw [S.rightHom_inl]
-        rfl }
+    (TauCeti.DistribMulAction.toSemilinearMap K M (S.inl d)).toLinearMapOfCompHom fun a w ↦ by
+      change a • w = S.rightHom (S.inl d) a • w
+      rw [S.rightHom_inl]
+      rfl
+  have hf (d : Multiplicative X →* Kˣ) (w : M) : f d w = S.inl d • w := by
+    simp only [f, LinearMap.coe_toLinearMapOfCompHom,
+      TauCeti.DistribMulAction.toSemilinearMap_apply]
   have he := iInf_eigenspace_eq_of_iSup_eq_top f (W := G.piece)
     (g := fun y d ↦ (d (.ofAdd y) : K))
     (fun y w hw ↦ (Submodule.mem_iInf _).mpr fun d ↦
-      Module.End.mem_eigenspace_iff.mpr (hG y d w hw))
+      Module.End.mem_eigenspace_iff.mpr ((hf d w).trans (hG y d w hw)))
     G.isInternal.submodule_iSup_eq_top hsep x
   rw [← he, Submodule.mem_iInf]
-  exact forall_congr' fun d ↦ Module.End.mem_eigenspace_iff
+  simp only [Module.End.mem_eigenspace_iff, hf]
 
 include hsep in
 /-- A band-equivariant map between graded modules preserves each weight. -/
