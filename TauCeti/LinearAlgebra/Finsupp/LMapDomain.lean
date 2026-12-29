@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Data.Finsupp.NeLocus
 import Mathlib.Order.Preorder.Finite
+import TauCeti.LinearAlgebra.Pi.Swap
 
 /-!
 # Linear maps induced by index maps on finitely supported functions
@@ -154,16 +155,9 @@ theorem smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective
 `(m i - m j) • (e_i - e_j)` of the corresponding basis difference. -/
 theorem sub_lmapDomain_swap {R σ : Type*} [Ring R] [DecidableEq σ] (m : σ →₀ R) (i j : σ) :
     m - lmapDomain R R (Equiv.swap i j) m = (m i - m j) • (single i 1 - single j 1) := by
-  by_cases h : i = j
-  · subst j
-    simp
   ext l
-  rcases eq_or_ne l i with rfl | hi
-  · simp [lmapDomain_apply, mapDomain_equiv_apply, h]
-  rcases eq_or_ne l j with rfl | hj
-  · simp [lmapDomain_apply, mapDomain_equiv_apply, Ne.symm h]
-  · simp [lmapDomain_apply, mapDomain_equiv_apply, hi, hj,
-      Equiv.swap_apply_of_ne_of_ne]
+  simpa [mapDomain_equiv_apply, coe_single] using
+    congrFun (TauCeti.sub_comp_swap m i j) l
 
 /-- Subtracting the transposition of two coordinates gives a multiple of the corresponding
 basis difference. -/
