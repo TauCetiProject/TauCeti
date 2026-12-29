@@ -91,7 +91,7 @@ theorem cycleProcess_eq_cycleProcess_iff :
       Nat.forall_lt_succ_right]
 
 /-- The histories with a given permutation of `Fin n` form a stem of length `n`. -/
-theorem setOf_cycleProcess_eq_cycleProcess (n : ℕ) (h : History) :
+theorem setOf_cycleProcess_eq_cycleProcess_eq_stem (n : ℕ) (h : History) :
     {g : History | g.cycleProcess n = h.cycleProcess n} = stem n h := by
   ext g
   simp [cycleProcess_eq_cycleProcess_iff]
@@ -168,7 +168,7 @@ theorem FollowsGrowth.measureReal_setOf_cycleProcess_eq_inv_factorial (hμ : Fol
     (σ : Perm (Fin n)) :
     μ.real {h | h.cycleProcess n = σ} = ((n.factorial : ℕ) : ℝ)⁻¹ := by
   obtain ⟨h, rfl⟩ := cycleProcess_surjective n σ
-  rw [setOf_cycleProcess_eq_cycleProcess, hμ.measureReal_stem_eq_inv_factorial]
+  rw [setOf_cycleProcess_eq_cycleProcess_eq_stem, hμ.measureReal_stem_eq_inv_factorial]
 
 /-- **Under uniform attachment the permutation is uniformly distributed**, for every σ-algebra on
 the permutations. -/
@@ -179,7 +179,7 @@ theorem FollowsGrowth.hasLaw_cycleProcess [MeasurableSpace (Perm (Fin n))]
   have hfiber (σ : Perm (Fin n)) :
       MeasurableSet ((fun h : History ↦ h.cycleProcess n) ⁻¹' {σ}) := by
     obtain ⟨h, rfl⟩ := cycleProcess_surjective n σ
-    simpa [Set.preimage, setOf_cycleProcess_eq_cycleProcess] using measurableSet_stem n h
+    simpa [Set.preimage, setOf_cycleProcess_eq_cycleProcess_eq_stem] using measurableSet_stem n h
   have hmass (σ : Perm (Fin n)) :
       μ ((fun h : History ↦ h.cycleProcess n) ⁻¹' {σ}) = (n.factorial : ENNReal)⁻¹ := by
     rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by simp [n.factorial_ne_zero])]

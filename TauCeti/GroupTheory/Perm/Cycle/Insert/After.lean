@@ -48,7 +48,7 @@ permutation and does not respect cycles.
 * `Equiv.Perm.insertAfterEquiv_symm_apply_fst`, `Equiv.Perm.insertAfterEquiv_symm_apply_snd`: how
   the choice and the old permutation are read off the new one.
 * `Equiv.Perm.insertAfter_inj`: the choice and the old permutation are determined by the new one.
-* `Equiv.Perm.sameCycle_insertAfter_castSucc_iff`,
+* `Equiv.Perm.sameCycle_insertAfter_castSucc_castSucc_iff`,
   `Equiv.Perm.sameCycle_insertAfter_last_castSucc_iff`,
   `Equiv.Perm.sameCycle_insertAfter_castSucc_last_iff`: the cycles of the new permutation.
 
@@ -156,7 +156,7 @@ theorem exists_insertAfter_eq (ρ : Perm (Fin (n + 1))) : ∃ σ p, insertAfter 
 
 /-- **Insertion does not change the cycles of the old labels.** -/
 @[simp]
-theorem sameCycle_insertAfter_castSucc_iff :
+theorem sameCycle_insertAfter_castSucc_castSucc_iff :
     (σ.insertAfter p).SameCycle i.castSucc j.castSucc ↔ σ.SameCycle i j := by
   cases p with
   | none =>
