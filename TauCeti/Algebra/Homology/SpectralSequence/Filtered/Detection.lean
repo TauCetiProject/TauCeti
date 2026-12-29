@@ -62,6 +62,13 @@ def IsDetectedBy (r s : ℤ) (n : ℕ) (c : K.homology n) (e : 𝓕.page r s n) 
 
 variable {𝓕}
 
+/-- A class `c` is detected by `e` exactly when some cocycle of filtration `s` represents both. -/
+theorem isDetectedBy_iff {c : K.homology n} {e : 𝓕.page r s n} :
+    𝓕.IsDetectedBy r s n c e ↔ ∃ x : 𝓕.filtrationCycles s n, 𝓕.toHomology s n x = c ∧
+      Submodule.Quotient.mk (Submodule.inclusion (𝓕.filtrationCycles_le_almostCycles r s n) x) =
+        e :=
+  Iff.rfl
+
 /-- The class of a cocycle of filtration `s` is detected by its class on every page. -/
 theorem isDetectedBy_toHomology (r : ℤ) (x : 𝓕.filtrationCycles s n) :
     𝓕.IsDetectedBy r s n (𝓕.toHomology s n x) (Submodule.Quotient.mk
@@ -82,6 +89,7 @@ theorem exists_isDetectedBy_iff {c : K.homology n} :
   exact ⟨_, isDetectedBy_toHomology r x⟩
 
 /-- **The classes detected by zero** are those of filtration `s + 1`. -/
+@[simp]
 theorem isDetectedBy_zero_iff {c : K.homology n} :
     𝓕.IsDetectedBy r s n c 0 ↔ c ∈ 𝓕.homologyFiltration (s + 1) n := by
   constructor
@@ -96,10 +104,8 @@ theorem isDetectedBy_zero_iff {c : K.homology n} :
       rw [← add_sub_cancel_right a b, hab, map_sub, (𝓕.mem_filtrationCycles_iff.1 x.property).2,
         (𝓕.mem_filtrationCycles_iff.1 (𝓕.filtrationBoundaries_le_filtrationCycles s n hb')).2,
         sub_zero]
-    obtain ⟨-, z, hz⟩ := 𝓕.mem_filtrationBoundaries_iff.1 hb'
-    rw [(𝓕.toHomology_eq_toHomology_iff x ⟨a, ha'⟩).2
-      ⟨z, by rw [hz, ← hab, add_sub_cancel_left]⟩]
-    exact 𝓕.toHomology_mem_homologyFiltration _ _ _
+    have h := (𝓕.toHomologyGr_eq_zero_iff x).2 (Submodule.mem_sup.2 ⟨a, ha', b, hb', hab⟩)
+    rwa [toHomologyGr_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap] at h
   · intro h
     obtain ⟨x, rfl⟩ := (𝓕.range_toHomology (s + 1) n).ge h
     refine ⟨Submodule.inclusion (𝓕.filtrationCycles_le_filtrationCycles (by omega) n) x,
