@@ -122,13 +122,10 @@ lemma quasiIsoAt₀_of_map {D : Type*} [Category* D] [Abelian D]
     [PreservesColimit (parallelPair (K.d 1 0) 0) F]
     (ρ : (F.mapHomologicalComplex (ComplexShape.down ℕ)).obj K ⟶ (single₀ D).obj (F.obj M))
     (hρ : ρ.f 0 = F.map (π.f 0)) : QuasiIsoAt ρ 0 := by
-  rw [quasiIsoAt₀_iff, ShortComplex.quasiIso_iff_of_zeros' _
-    (((F.mapHomologicalComplex (ComplexShape.down ℕ)).obj K).shape 0 0 (by simp))
-    (single_obj_d (ComplexShape.down ℕ) ..) (single_obj_d (ComplexShape.down ℕ) ..)]
+  rw [quasiIsoAt_zero_iff_exact_and_epi_f_zero]
   have hcolim := CokernelCofork.mapIsColimit _ (K.isColimitCokernelCoforkOfQuasiIsoAt π) F
-  -- Expose the short-complex constructor and mapped differential explicitly, so the
-  -- cokernel presentation matches without unfolding the mapped complex implicitly.
-  dsimp only [shortComplexFunctor', sc']
+  -- Expose the mapped differential explicitly, so the cokernel presentation matches without
+  -- unfolding the mapped complex implicitly.
   simp only [Functor.mapHomologicalComplex_obj_d, hρ]
   exact (ShortComplex.exact_and_epi_g_iff_g_is_cokernel _).mpr ⟨hcolim⟩
 

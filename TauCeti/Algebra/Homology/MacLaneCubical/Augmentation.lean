@@ -54,8 +54,10 @@ the two projections of `A^(2¹)`. -/
 theorem macLaneFace_zero_comp_map_π (A : C) :
     F.macLaneFace A (0 : Fin 1) ≫ F.map (Pi.π _ default) =
       F.deviation (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ false) (Pi.π _ fun _ ↦ true) := by
-  rw [macLaneFace_def, deviation_comp_map, cubePowerFace_π, cubePowerFace_π]
-  congr! 3 with i i <;> exact Subsingleton.elim (0 : Fin 1) i ▸ rfl
+  have h (ε : Bool) : (0 : Fin 1).insertNth (α := fun _ ↦ Bool) ε default = fun _ ↦ ε := by
+    ext i
+    rw [Fin.fin_one_eq_zero i, Fin.insertNth_apply_same]
+  simp only [macLaneFace_def, deviation_comp_map, cubePowerFace_π, h]
 
 private theorem d_one_zero_comp (A : C) :
     F.macLaneFace A (0 : Fin 1) ≫ F.map (Pi.π _ default) ≫ α.app A = 0 := by
@@ -68,7 +70,7 @@ variable [HasZeroObject D]
 additive functor `L`. -/
 noncomputable def macLaneAugmentation : F.macLaneComplex ⟶ L ⋙ ChainComplex.single₀ D where
   app A := (ChainComplex.toSingle₀Equiv _ _).symm ⟨F.map (Pi.π _ default) ≫ α.app A, by
-    rw [macLaneComplex_obj_d, Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul]
+    rw [macLaneComplex_obj_d_one_zero]
     exact d_one_zero_comp α A⟩
   naturality A B f := by
     refine (ChainComplex.toSingle₀Equiv _ _).injective (Subtype.ext ?_)
@@ -80,6 +82,16 @@ noncomputable def macLaneAugmentation : F.macLaneComplex ⟶ L ⋙ ChainComplex.
 theorem macLaneAugmentation_app_f_zero (A : C) :
     ((macLaneAugmentation α).app A).f 0 = F.map (Pi.π _ default) ≫ α.app A :=
   ChainComplex.toSingle₀Equiv_symm_apply_f_zero _ _
+
+/-- The augmentation is natural in the functor `F`. -/
+@[reassoc (attr := simp)]
+theorem macLaneComplexMapNatTrans_comp_macLaneAugmentation {F' : C ⥤ D} (β : F' ⟶ F) :
+    macLaneComplexMapNatTrans β ≫ macLaneAugmentation α = macLaneAugmentation (β ≫ α) := by
+  ext A : 2
+  refine (ChainComplex.toSingle₀Equiv _ _).injective (Subtype.ext ?_)
+  simp only [ChainComplex.toSingle₀Equiv_apply_coe, NatTrans.comp_app, HomologicalComplex.comp_f,
+    macLaneAugmentation_app_f_zero, macLaneComplexMapNatTrans_app_f]
+  exact (β.naturality_assoc _ _).symm
 
 /-- The sequence `F(A²) ⟶ F(A) ⟶ L(A)` whose first map is the deviation of `F` at the two
 projections and whose second map is `α`. -/
@@ -99,8 +111,6 @@ theorem quasiIsoAt_macLaneAugmentation_app_iff {C D : Type*} [Category* C] [Cate
   have he : e.hom = Pi.π _ default :=
     (productUniqueIso_hom _).trans
       (congrArg (Pi.π fun _ : Fin 0 → Bool ↦ A) (Subsingleton.elim _ _))
-  have hd : (F.macLaneComplex.obj A).d 1 0 = F.macLaneFace A (0 : Fin 1) := by
-    rw [macLaneComplex_obj_d, Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul]
   have h₁₂ : (additivityShortComplex α A).f = F.macLaneFace A (0 : Fin 1) ≫ F.map e.hom := by
     rw [he, macLaneFace_zero_comp_map_π]
   have h₂₃ : F.map e.hom ≫ α.app A = ((macLaneAugmentation α).app A).f 0 := by
@@ -108,7 +118,8 @@ theorem quasiIsoAt_macLaneAugmentation_app_iff {C D : Type*} [Category* C] [Cate
   rw [ChainComplex.quasiIsoAt_zero_iff_exact_and_epi_f_zero]
   exact ShortComplex.exact_and_epi_g_iff_of_iso
     (ShortComplex.isoMk (Iso.refl (F.obj (cubePower A 1))) (F.mapIso e) (Iso.refl (L.obj A))
-      ((Category.id_comp _).trans (h₁₂.trans (congrArg (· ≫ F.map e.hom) hd.symm)))
+      ((Category.id_comp _).trans (h₁₂.trans
+        (congrArg (· ≫ F.map e.hom) (F.macLaneComplex_obj_d_one_zero A).symm)))
       (h₂₃.trans (Category.comp_id _).symm))
 
 end CategoryTheory.Functor

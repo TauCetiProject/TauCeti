@@ -76,7 +76,7 @@ theorem map_deviation (G : D ⥤ E) [G.Additive] {A B : C} (f g : A ⟶ B) :
 
 /-- Precomposing `F` with an additive functor `H` evaluates the deviation at the images under
 `H`. -/
-theorem deviation_comp (H : E ⥤ C) [H.Additive] {A B : E} (f g : A ⟶ B) :
+theorem comp_deviation (H : E ⥤ C) [H.Additive] {A B : E} (f g : A ⟶ B) :
     (H ⋙ F).deviation f g = F.deviation (H.map f) (H.map g) := by
   simp only [deviation_def, H.map_add, comp_map, comp_obj]
 

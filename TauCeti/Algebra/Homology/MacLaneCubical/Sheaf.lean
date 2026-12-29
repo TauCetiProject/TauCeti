@@ -22,8 +22,8 @@ the sheafification of the complex of presheaves `S ↦ Q(Φ)(A(S))`. This is the
 isomorphisms
 
 * `CategoryTheory.Sheaf.composeAndSheafifyMacLaneComplexIso`, which takes the sheafification out,
-* `CategoryTheory.Sheaf.whiskeringRightMacLaneComplexEvaluationIso`, which computes sections of the
-  complex of presheaves.
+* `CategoryTheory.Functor.whiskeringRightMacLaneComplexEvaluationIso`, which computes sections of
+  the complex of presheaves.
 
 So universal constructions on `Q(Φ)` transfer to sheaves on any site. As a first instance, let
 `G ⊣ U` be an adjunction with `U : D ⥤ T`, such as the free-forgetful adjunction of modules.
@@ -41,21 +41,45 @@ public section
 
 open CategoryTheory Limits TauCeti Functor
 
+namespace CategoryTheory.Functor
+
+variable {K V D : Type*} [Category* K] [Category* V] [Category* D] [Preadditive V]
+  [HasFiniteProducts V] [Preadditive D] (Φ : V ⥤ D) (S : K)
+
+/-- The value at `S` of the cubical construction of the functor `P ↦ P ⋙ Φ` on functor categories is
+the cubical construction of `Φ` at `P(S)`. -/
+noncomputable def whiskeringRightMacLaneComplexEvaluationIso :
+    ((whiskeringRight K V D).obj Φ).macLaneComplex ⋙
+        ((evaluation K D).obj S).mapHomologicalComplex _ ≅
+      (evaluation K V).obj S ⋙ Φ.macLaneComplex :=
+  macLaneComplexCompIso _ _ ≪≫ Φ.compMacLaneComplexIso ((evaluation K V).obj S)
+
+@[simp]
+theorem whiskeringRightMacLaneComplexEvaluationIso_hom_app_f (P : K ⥤ V) (n : ℕ) :
+    ((Φ.whiskeringRightMacLaneComplexEvaluationIso S).hom.app P).f n =
+      Φ.map (((evaluation K V).obj S).mapCubePowerIso P n).hom := by
+  simp only [whiskeringRightMacLaneComplexEvaluationIso, Iso.trans_hom, NatTrans.comp_app,
+    HomologicalComplex.comp_f, macLaneComplexCompIso_hom_app_f, compMacLaneComplexIso_hom_app_f]
+  -- `rw` cannot remove the identity: it is on a term of a complex, which
+  -- `macLaneComplex_obj_X` unfolds.
+  exact Category.id_comp _
+
+@[simp]
+theorem whiskeringRightMacLaneComplexEvaluationIso_inv_app_f (P : K ⥤ V) (n : ℕ) :
+    ((Φ.whiskeringRightMacLaneComplexEvaluationIso S).inv.app P).f n =
+      Φ.map (((evaluation K V).obj S).mapCubePowerIso P n).inv := by
+  simp only [whiskeringRightMacLaneComplexEvaluationIso, Iso.trans_inv, NatTrans.comp_app,
+    HomologicalComplex.comp_f, macLaneComplexCompIso_inv_app_f, compMacLaneComplexIso_inv_app_f]
+  -- `rw` cannot remove the identity: it is on a term of a complex, which
+  -- `macLaneComplex_obj_X` unfolds.
+  exact Category.comp_id _
+
+end CategoryTheory.Functor
+
 namespace CategoryTheory.Sheaf
 
 variable {K : Type*} [Category* K] (J : GrothendieckTopology K) {V D T : Type*} [Category* V]
-  [Category* D] [Category* T]
-
-/-- The sections over `S` of the cubical construction of the functor `P ↦ P ⋙ Φ` on presheaves are
-the cubical construction of `Φ` at `P(S)`. -/
-noncomputable def whiskeringRightMacLaneComplexEvaluationIso [Preadditive V] [HasFiniteProducts V]
-    [Preadditive D] (Φ : V ⥤ D) (S : Kᵒᵖ) :
-    ((whiskeringRight Kᵒᵖ V D).obj Φ).macLaneComplex ⋙
-        ((evaluation Kᵒᵖ D).obj S).mapHomologicalComplex _ ≅
-      (evaluation Kᵒᵖ V).obj S ⋙ Φ.macLaneComplex :=
-  Functor.macLaneComplexCompIso _ _ ≪≫ Φ.compMacLaneComplexIso ((evaluation Kᵒᵖ V).obj S)
-
-variable [Abelian D] [HasSheafify J D]
+  [Category* D] [Category* T] [Abelian D] [HasSheafify J D]
 
 /-- The cubical construction of `composeAndSheafify J Φ` at a sheaf `A` is the sheafification of the
 cubical construction of the functor `P ↦ P ⋙ Φ` at the underlying presheaf of `A`. -/
@@ -68,6 +92,32 @@ noncomputable def composeAndSheafifyMacLaneComplexIso [Preadditive V] [HasFinite
     (presheafToSheaf J D)).symm ≪≫
     isoWhiskerRight (Functor.compMacLaneComplexIso _ (sheafToPresheaf J V)) _
 
+@[simp]
+theorem composeAndSheafifyMacLaneComplexIso_hom_app_f [Preadditive V] [HasFiniteProducts V]
+    (Φ : V ⥤ D) (A : Sheaf J V) (n : ℕ) :
+    ((composeAndSheafifyMacLaneComplexIso J Φ).hom.app A).f n =
+      (presheafToSheaf J D).map (((whiskeringRight Kᵒᵖ V D).obj Φ).map
+        ((sheafToPresheaf J V).mapCubePowerIso A n).hom) := by
+  simp only [composeAndSheafifyMacLaneComplexIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+    HomologicalComplex.comp_f, macLaneComplexCompIso_inv_app_f, isoWhiskerRight_hom,
+    whiskerRight_app, mapHomologicalComplex_map_f, compMacLaneComplexIso_hom_app_f]
+  -- `rw` cannot remove the identity: it is on a term of a complex, which
+  -- `macLaneComplex_obj_X` unfolds.
+  exact Category.id_comp _
+
+@[simp]
+theorem composeAndSheafifyMacLaneComplexIso_inv_app_f [Preadditive V] [HasFiniteProducts V]
+    (Φ : V ⥤ D) (A : Sheaf J V) (n : ℕ) :
+    ((composeAndSheafifyMacLaneComplexIso J Φ).inv.app A).f n =
+      (presheafToSheaf J D).map (((whiskeringRight Kᵒᵖ V D).obj Φ).map
+        ((sheafToPresheaf J V).mapCubePowerIso A n).inv) := by
+  simp only [composeAndSheafifyMacLaneComplexIso, Iso.trans_inv, Iso.symm_inv, NatTrans.comp_app,
+    HomologicalComplex.comp_f, macLaneComplexCompIso_hom_app_f, isoWhiskerRight_inv,
+    whiskerRight_app, mapHomologicalComplex_map_f, compMacLaneComplexIso_inv_app_f]
+  -- `rw` cannot remove the identity: it is on a term of a complex, which
+  -- `macLaneComplex_obj_X` unfolds.
+  exact Category.comp_id _
+
 variable {U : D ⥤ T} {G : T ⥤ D} (adj : G ⊣ U)
 
 /-- The deviation of `composeAndSheafify J Φ` is the sheafification of the deviation of `Φ` on
@@ -76,7 +126,9 @@ theorem composeAndSheafify_deviation [Preadditive V] (Φ : V ⥤ D) {A B : Sheaf
     (composeAndSheafify J Φ).deviation f g =
       (presheafToSheaf J D).map (((whiskeringRight Kᵒᵖ V D).obj Φ).deviation f.hom g.hom) := by
   rw [Functor.map_deviation]
-  exact Functor.deviation_comp _ (sheafToPresheaf J V) f g
+  -- `composeAndSheafify J Φ` is by definition the composite of `sheafToPresheaf J V`, whiskering
+  -- by `Φ` and `presheafToSheaf J D`.
+  exact Functor.comp_deviation _ (sheafToPresheaf J V) f g
 
 /-- Exactness of `G(U(M × M)) ⟶ G(U(M)) ⟶ M` for all `M : D` gives exactness of the corresponding
 sequence of presheaves with values in `D`. -/
@@ -84,19 +136,23 @@ private theorem exact_additivityShortComplex_whiskerRight
     (h : ∀ M : D, (additivityShortComplex adj.counit M).Exact) (P : Kᵒᵖ ⥤ D) :
     (additivityShortComplex (adj.whiskerRight Kᵒᵖ).counit P).Exact := by
   refine (ShortComplex.exact_iff_evaluation _).2 fun S ↦ ?_
-  let e := mapCubePowerIso ((evaluation Kᵒᵖ D).obj S) P 1
-  have h₁₂ : (U ⋙ G).map e.inv ≫ (U ⋙ G).deviation
-      (((evaluation Kᵒᵖ D).obj S).map (Pi.π (fun _ : Fin 1 → Bool ↦ P) fun _ ↦ false))
-      (((evaluation Kᵒᵖ D).obj S).map (Pi.π (fun _ : Fin 1 → Bool ↦ P) fun _ ↦ true)) =
-      (additivityShortComplex adj.counit (P.obj S)).f := by
-    rw [map_comp_deviation, mapCubePowerIso_inv_map_π, mapCubePowerIso_inv_map_π]
-    rfl
+  let e := ((evaluation Kᵒᵖ D).obj S).mapCubePowerIso P 1
+  have hf : ((additivityShortComplex (adj.whiskerRight Kᵒᵖ).counit P).map
+      ((evaluation Kᵒᵖ D).obj S)).f = (U ⋙ G).deviation
+        (((evaluation Kᵒᵖ D).obj S).map (Pi.π (fun _ : Fin 1 → Bool ↦ P) fun _ ↦ false))
+        (((evaluation Kᵒᵖ D).obj S).map (Pi.π (fun _ : Fin 1 → Bool ↦ P) fun _ ↦ true)) :=
+    (U ⋙ G).whiskeringRight_obj_deviation_app _ _ S
+  have hg : ((additivityShortComplex (adj.whiskerRight Kᵒᵖ).counit P).map
+      ((evaluation Kᵒᵖ D).obj S)).g = adj.counit.app (P.obj S) := by
+    simp [additivityShortComplex]
+  -- Below, the terms of the evaluated complex are `(U ⋙ G).obj (Q.obj S)` by definition, for `Q`
+  -- the power `cubePower P 1` or `P`; `exact` is used where `rw` would need this syntactically.
   refine (ShortComplex.exact_iff_of_iso ?_).1 (h (P.obj S))
   refine ShortComplex.isoMk ((U ⋙ G).mapIso e.symm) (Iso.refl _) (Iso.refl _) ?_ ?_
-  · refine Eq.trans ?_ (h₁₂.trans (Category.comp_id _).symm)
-    exact congrArg ((U ⋙ G).map e.inv ≫ ·) ((U ⋙ G).whiskeringRight_obj_deviation_app _ _ S)
-  · refine (Category.id_comp _).trans (Eq.trans ?_ (Category.comp_id _).symm)
-    simp [additivityShortComplex]
+  · rw [hf, Iso.refl_hom, Category.comp_id]
+    exact (U ⋙ G).map_mapCubePowerIso_inv_comp_deviation ((evaluation Kᵒᵖ D).obj S) P 1 _ _
+  · rw [hg, Iso.refl_hom, Iso.refl_hom, Category.comp_id]
+    exact Category.id_comp _
 
 /-- Let `G ⊣ U` be an adjunction. If the cubical construction of `U ⋙ G` computes
 `M` in degree `0` for every object `M`, then the cubical construction of the induced functor on
@@ -112,26 +168,26 @@ theorem quasiIsoAt_macLaneAugmentation_adjunction_counit_app [J.HasSheafCompose 
   rw [quasiIsoAt_macLaneAugmentation_app_iff]
   refine ⟨(ShortComplex.exact_iff_of_iso ?_).1 (hP.map (presheafToSheaf J D)), inferInstance⟩
   let W := (whiskeringRight Kᵒᵖ D D).obj (U ⋙ G)
-  let e := mapCubePowerIso (sheafToPresheaf J D) A 1
-  have h₁₂ : W.map e.inv ≫ W.deviation
-      ((sheafToPresheaf J D).map (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ false))
-      ((sheafToPresheaf J D).map (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ true)) =
-      W.deviation (Pi.π (fun _ : Fin 1 → Bool ↦ A.obj) fun _ ↦ false) (Pi.π _ fun _ ↦ true) := by
-    rw [map_comp_deviation, mapCubePowerIso_inv_map_π, mapCubePowerIso_inv_map_π]
-    rfl
+  let e := (sheafToPresheaf J D).mapCubePowerIso A 1
+  have hf : (additivityShortComplex (Sheaf.adjunction J adj).counit A).f =
+      (presheafToSheaf J D).map (W.deviation
+        ((sheafToPresheaf J D).map (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ false))
+        ((sheafToPresheaf J D).map (Pi.π (fun _ : Fin 1 → Bool ↦ A) fun _ ↦ true))) :=
+    composeAndSheafify_deviation J (U ⋙ G) _ _
+  have hg : (additivityShortComplex (Sheaf.adjunction J adj).counit A).g =
+      (presheafToSheaf J D).map ((adj.whiskerRight Kᵒᵖ).counit.app A.obj) ≫
+        (sheafificationAdjunction J D).counit.app A := by
+    refine Sheaf.hom_ext ?_
+    simp
+  -- Below, the terms of the sheafified complex are `(presheafToSheaf J D).obj (W.obj Q)` by
+  -- definition, for `Q` the presheaf underlying `cubePower A 1` or `A`; `exact` is used where `rw`
+  -- would need this syntactically.
   refine ShortComplex.isoMk ((presheafToSheaf J D).mapIso (W.mapIso e.symm)) (Iso.refl _)
     (asIso ((sheafificationAdjunction J D).counit.app A)) ?_ ?_
-  · refine Eq.trans ?_ (((Functor.map_comp _ _ _).symm.trans
-      (congrArg (presheafToSheaf J D).map h₁₂)).trans (Category.comp_id _).symm)
-    exact congrArg ((presheafToSheaf J D).map (W.map e.inv) ≫ ·)
-      (composeAndSheafify_deviation J (U ⋙ G) _ _)
-  · refine (Category.id_comp _).trans (Sheaf.hom_ext ?_)
-    have h₂₃ : ((Sheaf.adjunction J adj).counit.app A).hom =
-        sheafifyMap J ((adj.whiskerRight Kᵒᵖ).counit.app A.obj) ≫
-          ((sheafificationAdjunction J D).counit.app A).hom := by
-      rw [Sheaf.adjunction_counit_app_hom, sheafificationAdjunction_counit_app_val,
-        sheafifyMap_sheafifyLift]
-      exact congrArg (sheafifyLift J · A.property) (Category.comp_id _).symm
-    exact h₂₃
+  · rw [hf, Iso.refl_hom, Category.comp_id, mapIso_hom, mapIso_hom, ← Functor.map_comp]
+    exact congrArg (presheafToSheaf J D).map
+      (W.map_mapCubePowerIso_inv_comp_deviation (sheafToPresheaf J D) A 1 _ _)
+  · rw [hg, Iso.refl_hom]
+    exact Category.id_comp _
 
 end CategoryTheory.Sheaf

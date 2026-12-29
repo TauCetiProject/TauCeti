@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.Pi
 public import TauCeti.CategoryTheory.Preadditive.Deviation
 
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Data.Fin.SuccAbove
 
 /-!
@@ -88,7 +89,7 @@ theorem cubePowerFace_π (A : C) {n : ℕ} (i : Fin (n + 1)) (ε : Bool) (x : Fi
 
 /-- The restriction to a face is natural in the object. -/
 @[reassoc]
-theorem cubePowerMap_comp_face {A B : C} (f : A ⟶ B) {n : ℕ} (i : Fin (n + 1)) (ε : Bool) :
+theorem cubePowerMap_comp_cubePowerFace {A B : C} (f : A ⟶ B) {n : ℕ} (i : Fin (n + 1)) (ε : Bool) :
     cubePowerMap f (n + 1) ≫ cubePowerFace B i ε = cubePowerFace A i ε ≫ cubePowerMap f n := by
   ext x
   simp
@@ -96,7 +97,8 @@ theorem cubePowerMap_comp_face {A B : C} (f : A ⟶ B) {n : ℕ} (i : Fin (n + 1
 /-- Restricting to the faces `i` and then `j` is restricting to the faces `i.succAbove j` and
 then `j.predAbove i`. -/
 @[reassoc]
-theorem cubePowerFace_comp_face (A : C) {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1)) (ε η : Bool) :
+theorem cubePowerFace_comp_cubePowerFace (A : C) {n : ℕ} (i : Fin (n + 2)) (j : Fin (n + 1))
+    (ε η : Bool) :
     cubePowerFace A i ε ≫ cubePowerFace A j η =
       cubePowerFace A (i.succAbove j) η ≫ cubePowerFace A (j.predAbove i) ε := by
   ext x
@@ -117,14 +119,15 @@ theorem cubePowerPair_π {A B : C} (f g : A ⟶ B) (n : ℕ) (x : Fin (n + 1) �
 /-- On the faces with coordinate `0` equal to `false` and `true`, the pair of `f` and `g` is `f` and
 `g`. -/
 @[reassoc (attr := simp)]
-theorem cubePowerPair_comp_face_zero {A B : C} (f g : A ⟶ B) (n : ℕ) (ε : Bool) :
+theorem cubePowerPair_comp_cubePowerFace_zero {A B : C} (f g : A ⟶ B) (n : ℕ) (ε : Bool) :
     cubePowerPair f g n ≫ cubePowerFace B 0 ε = cubePowerMap (bif ε then g else f) n := by
   ext x
   simp
 
 /-- In the coordinates other than `0`, restricting to a face commutes with forming the pair. -/
 @[reassoc]
-theorem cubePowerPair_comp_face_succ {A B : C} (f g : A ⟶ B) {n : ℕ} (i : Fin (n + 1)) (ε : Bool) :
+theorem cubePowerPair_comp_cubePowerFace_succ {A B : C} (f g : A ⟶ B) {n : ℕ} (i : Fin (n + 1))
+    (ε : Bool) :
     cubePowerPair f g (n + 1) ≫ cubePowerFace B i.succ ε =
       cubePowerFace A i ε ≫ cubePowerPair f g n := by
   ext x
@@ -133,9 +136,16 @@ theorem cubePowerPair_comp_face_succ {A B : C} (f g : A ⟶ B) {n : ℕ} (i : Fi
     rw [← Fin.insertNth_succ_cons, Fin.cons_self_tail]
   simp [h]
 
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
 section Map
 
-variable {E : Type*} [Category* E] [HasFiniteProducts E] (H : C ⥤ E) [PreservesFiniteProducts H]
+variable {C E : Type*} [Category* C] [HasFiniteProducts C] [Category* E] [HasFiniteProducts E]
+  (H : C ⥤ E) [PreservesFiniteProducts H]
 
 /-- The comparison `H(A^(2ⁿ)) ≅ H(A)^(2ⁿ)` for a functor `H` preserving finite products. -/
 noncomputable def mapCubePowerIso (A : C) (n : ℕ) :
@@ -144,38 +154,32 @@ noncomputable def mapCubePowerIso (A : C) (n : ℕ) :
 
 @[reassoc (attr := simp)]
 theorem mapCubePowerIso_hom_π (A : C) (n : ℕ) (x : Fin n → Bool) :
-    (mapCubePowerIso H A n).hom ≫ Pi.π _ x = H.map (Pi.π _ x) := by
+    (H.mapCubePowerIso A n).hom ≫ Pi.π _ x = H.map (Pi.π _ x) := by
   simp [mapCubePowerIso]
 
 @[reassoc (attr := simp)]
 theorem mapCubePowerIso_inv_map_π (A : C) (n : ℕ) (x : Fin n → Bool) :
-    (mapCubePowerIso H A n).inv ≫ H.map (Pi.π _ x) = Pi.π _ x := by
+    (H.mapCubePowerIso A n).inv ≫ H.map (Pi.π _ x) = Pi.π _ x := by
   rw [Iso.inv_comp_eq, mapCubePowerIso_hom_π]
 
 /-- The comparison of powers is compatible with the restrictions to the faces of the cube. -/
 @[reassoc]
-theorem mapCubePowerIso_hom_comp_face (A : C) {n : ℕ} (i : Fin (n + 1)) (ε : Bool) :
-    (mapCubePowerIso H A (n + 1)).hom ≫ cubePowerFace (H.obj A) i ε =
-      H.map (cubePowerFace A i ε) ≫ (mapCubePowerIso H A n).hom := by
+theorem mapCubePowerIso_hom_comp_cubePowerFace (A : C) {n : ℕ} (i : Fin (n + 1)) (ε : Bool) :
+    (H.mapCubePowerIso A (n + 1)).hom ≫ cubePowerFace (H.obj A) i ε =
+      H.map (cubePowerFace A i ε) ≫ (H.mapCubePowerIso A n).hom := by
   ext x
   simp [← H.map_comp]
 
 /-- The comparison of powers is natural in the object. -/
 @[reassoc]
 theorem mapCubePowerIso_hom_naturality {A B : C} (f : A ⟶ B) (n : ℕ) :
-    H.map (cubePowerMap f n) ≫ (mapCubePowerIso H B n).hom =
-      (mapCubePowerIso H A n).hom ≫ cubePowerMap (H.map f) n := by
+    H.map (cubePowerMap f n) ≫ (H.mapCubePowerIso B n).hom =
+      (H.mapCubePowerIso A n).hom ≫ cubePowerMap (H.map f) n := by
   ext x
   rw [Category.assoc, mapCubePowerIso_hom_π, ← H.map_comp, Limits.Pi.map_π, H.map_comp,
     Category.assoc, Limits.Pi.map_π, mapCubePowerIso_hom_π_assoc]
 
 end Map
-
-end TauCeti
-
-namespace CategoryTheory.Functor
-
-open TauCeti
 
 variable {C D E : Type*} [Category* C] [Category* D] [Category* E] [Preadditive C]
   [HasFiniteProducts C] [Preadditive D] [Preadditive E] (F : C ⥤ D)
@@ -198,7 +202,7 @@ theorem macLaneFace_comp_macLaneFace (A : C) {n : ℕ} (i : Fin (n + 2)) (j : Fi
       F.macLaneFace A (i.succAbove j) ≫ F.macLaneFace A (j.predAbove i) := by
   simp only [macLaneFace_def]
   simp only [deviation_def, Preadditive.sub_comp, Preadditive.comp_sub, ← F.map_comp,
-    Preadditive.add_comp, Preadditive.comp_add, cubePowerFace_comp_face A i j]
+    Preadditive.add_comp, Preadditive.comp_add, cubePowerFace_comp_cubePowerFace A i j]
   rw [add_add_add_comm]
   abel
 
@@ -207,7 +211,8 @@ theorem macLaneFace_comp_macLaneFace (A : C) {n : ℕ} (i : Fin (n + 2)) (j : Fi
 theorem map_comp_macLaneFace {A B : C} (f : A ⟶ B) {n : ℕ} (i : Fin (n + 1)) :
     F.map (cubePowerMap f (n + 1)) ≫ F.macLaneFace B i =
       F.macLaneFace A i ≫ F.map (cubePowerMap f n) := by
-  simp only [macLaneFace_def, map_comp_deviation, deviation_comp_map, cubePowerMap_comp_face]
+  simp only [macLaneFace_def, map_comp_deviation, deviation_comp_map,
+    cubePowerMap_comp_cubePowerFace]
 
 private theorem macLane_d_comp_d (A : C) (n : ℕ) :
     (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • F.macLaneFace A i) ≫
@@ -245,6 +250,11 @@ theorem macLaneComplex_obj_d (A : C) (n : ℕ) :
       ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • F.macLaneFace A i := by
   simp [macLaneComplex]
 
+/-- The differential from degree `1` to degree `0` is the only map `macLaneFace` there. -/
+theorem macLaneComplex_obj_d_one_zero (A : C) :
+    (F.macLaneComplex.obj A).d 1 0 = F.macLaneFace A (0 : Fin 1) := by
+  rw [macLaneComplex_obj_d, Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul]
+
 @[simp]
 theorem macLaneComplex_map_f {A B : C} (f : A ⟶ B) (n : ℕ) :
     (F.macLaneComplex.map f).f n = F.map (cubePowerMap f n) :=
@@ -263,13 +273,8 @@ theorem map_cubePowerPair_comp_macLaneFace_succ {A B : C} (f g : A ⟶ B) {n : �
     (i : Fin (n + 1)) :
     F.map (cubePowerPair f g (n + 1)) ≫ F.macLaneFace B i.succ =
       F.macLaneFace A i ≫ F.map (cubePowerPair f g n) := by
-  simp only [macLaneFace_def, map_comp_deviation, deviation_comp_map, cubePowerPair_comp_face_succ]
-
-/-- The homotopy identity for `macLaneComplexMapAdd` in degree `0`. -/
-private theorem map_cubePowerPair_comp_d_zero {A B : C} (f g : A ⟶ B) :
-    F.map (cubePowerPair f g 0) ≫ ∑ i : Fin 1, (-1 : ℤ) ^ (i : ℕ) • F.macLaneFace B i =
-      F.deviation (cubePowerMap f 0) (cubePowerMap g 0) := by
-  rw [Fin.sum_univ_one, Fin.val_zero, pow_zero, one_smul, map_cubePowerPair_comp_macLaneFace_zero]
+  simp only [macLaneFace_def, map_comp_deviation, deviation_comp_map,
+    cubePowerPair_comp_cubePowerFace_succ]
 
 /-- The homotopy identity for `macLaneComplexMapAdd` in positive degrees. -/
 private theorem d_comp_map_cubePowerPair_add {A B : C} (f g : A ⟶ B) (n : ℕ) :
@@ -285,48 +290,35 @@ private theorem d_comp_map_cubePowerPair_add {A B : C} (f g : A ⟶ B) (n : ℕ)
     Finset.sum_neg_distrib]
   abel
 
-private theorem map_cubePowerMap_add {A B : C} (f g : A ⟶ B) (n : ℕ) :
-    F.map (cubePowerMap (f + g) n) = F.deviation (cubePowerMap f n) (cubePowerMap g n) +
-      (F.map (cubePowerMap f n) + F.map (cubePowerMap g n)) := by
+/-- In each degree, the failure of `Q(F)` to be additive on maps is a deviation of `F`. -/
+private theorem map_sub_f_eq_deviation {A B : C} (f g : A ⟶ B) (n : ℕ) :
+    (F.macLaneComplex.map (f + g) - (F.macLaneComplex.map f + F.macLaneComplex.map g)).f n =
+      F.deviation (cubePowerMap f n) (cubePowerMap g n) := by
   have h : cubePowerMap (f + g) n = cubePowerMap f n + cubePowerMap g n := by
     ext x
     simp
-  rw [deviation_def, h]
-  abel
-
-/-- The components of the homotopy `macLaneComplexMapAdd`. -/
-private noncomputable def macLanePrism {A B : C} (f g : A ⟶ B) (i j : ℕ) :
-    (F.macLaneComplex.obj A).X i ⟶ (F.macLaneComplex.obj B).X j :=
-  if h : i + 1 = j then
-    F.map (cubePowerPair f g i ≫ eqToHom (congrArg (cubePower B) h)) else 0
-
-private theorem macLanePrism_succ {A B : C} (f g : A ⟶ B) (i : ℕ) :
-    macLanePrism F f g i (i + 1) = F.map (cubePowerPair f g i) :=
-  (dite_eq_left rfl).trans (congrArg F.map (Category.comp_id _))
+  rw [HomologicalComplex.sub_f_apply, HomologicalComplex.add_f_apply, macLaneComplex_map_f,
+    macLaneComplex_map_f, macLaneComplex_map_f, h, deviation_def]
+  -- The terms of the complexes are the objects `F.obj (cubePower _ n)` by `macLaneComplex_obj_X`.
+  exact (sub_sub _ _ _).symm
 
 /-- **The cubical construction is additive up to homotopy**: `Q(F)(f + g)` is homotopic to
 `Q(F)(f) + Q(F)(g)`. In degree `n` the homotopy is `F` applied to the map `A^(2ⁿ) ⟶ B^(2ⁿ⁺¹)`
 which is `f` and `g` on two opposite faces of the `(n + 1)`-cube. -/
 noncomputable def macLaneComplexMapAdd {A B : C} (f g : A ⟶ B) :
-    Homotopy (F.macLaneComplex.map (f + g)) (F.macLaneComplex.map f + F.macLaneComplex.map g) where
-  hom := macLanePrism F f g
-  zero i j h := dite_eq_right h
-  comm n := by
-    refine (map_cubePowerMap_add F f g n).trans (congrArg (· + _) ?_)
-    cases n with
-    | zero =>
-      rw [Homotopy.dNext_zero_chainComplex, Homotopy.prevD_chainComplex, macLaneComplex_obj_d,
-        macLanePrism_succ, zero_add]
-      exact (map_cubePowerPair_comp_d_zero F f g).symm
-    | succ n =>
-      rw [Homotopy.dNext_succ_chainComplex, Homotopy.prevD_chainComplex, macLaneComplex_obj_d,
-        macLaneComplex_obj_d, macLanePrism_succ, macLanePrism_succ]
-      exact (d_comp_map_cubePowerPair_add F f g n).symm
+    Homotopy (F.macLaneComplex.map (f + g)) (F.macLaneComplex.map f + F.macLaneComplex.map g) :=
+  Homotopy.equivSubZero.symm <| Homotopy.mkChainComplex _ (fun n ↦ F.map (cubePowerPair f g n))
+    (by
+      rw [map_sub_f_eq_deviation, macLaneComplex_obj_d_one_zero]
+      exact (F.map_cubePowerPair_comp_macLaneFace_zero f g 0).symm)
+    fun n ↦ by
+      rw [map_sub_f_eq_deviation, macLaneComplex_obj_d, macLaneComplex_obj_d]
+      exact (F.d_comp_map_cubePowerPair_add f g n).symm
 
 @[simp]
 theorem macLaneComplexMapAdd_hom {A B : C} (f g : A ⟶ B) (n : ℕ) :
     (F.macLaneComplexMapAdd f g).hom n (n + 1) = F.map (cubePowerPair f g n) :=
-  macLanePrism_succ F f g n
+  Homotopy.mkChainComplex_hom_succ ..
 
 /-- The cubical construction is an additive functor to the homotopy category. -/
 instance additive_macLaneComplex_comp_quotient :
@@ -420,13 +412,16 @@ noncomputable def macLaneComplexCompIso (G : D ⥤ E) [G.Additive] :
   NatIso.ofComponents
     (fun A ↦ HomologicalComplex.Hom.isoOfComponents (fun n ↦ Iso.refl (G.obj (F.obj _))) <| by
       rintro _ n rfl
-      refine (Category.id_comp _).trans (Eq.trans ?_ (Category.comp_id _).symm)
-      rw [macLaneComplex_obj_d]
-      refine Eq.trans ?_ (congrArg G.map (F.macLaneComplex_obj_d A n)).symm
-      exact (F.map_d G A n).symm)
-    fun f ↦ by
+      simp only [Iso.refl_hom, comp_obj, mapHomologicalComplex_obj_d, macLaneComplex_obj_d]
+      -- `rw` cannot remove the identities: their source and target are terms of complexes, which
+      -- agree with `G.obj (F.obj (cubePower A _))` only by unfolding `macLaneComplex`.
+      exact (Category.id_comp _).trans ((F.map_d G A n).symm.trans (Category.comp_id _).symm))
+    fun {A B} f ↦ by
       ext n
-      exact (Category.comp_id _).trans (Category.id_comp _).symm
+      -- The components of the isomorphism are identities by definition of `isoOfComponents`.
+      change G.map (F.map (cubePowerMap f n)) ≫ 𝟙 (G.obj (F.obj (cubePower B n))) =
+        𝟙 (G.obj (F.obj (cubePower A n))) ≫ G.map (F.map (cubePowerMap f n))
+      rw [Category.comp_id, Category.id_comp]
 
 @[simp]
 theorem macLaneComplexCompIso_hom_app_f (G : D ⥤ E) [G.Additive] (A : C) (n : ℕ) :
@@ -443,19 +438,28 @@ variable [HasFiniteProducts E] (H : E ⥤ C) [PreservesFiniteProducts H]
 /-- The comparison of powers is compatible with the maps `macLaneFace`. -/
 @[reassoc]
 theorem map_mapCubePowerIso_hom_comp_macLaneFace (A : E) {n : ℕ} (i : Fin (n + 1)) :
-    F.map (mapCubePowerIso H A (n + 1)).hom ≫ F.macLaneFace (H.obj A) i =
-      (H ⋙ F).macLaneFace A i ≫ F.map (mapCubePowerIso H A n).hom := by
+    F.map (H.mapCubePowerIso A (n + 1)).hom ≫ F.macLaneFace (H.obj A) i =
+      (H ⋙ F).macLaneFace A i ≫ F.map (H.mapCubePowerIso A n).hom := by
   have := HasFiniteBiproducts.of_hasFiniteProducts (C := C)
   have := HasFiniteBiproducts.of_hasFiniteProducts (C := E)
   have := H.additive_of_preserves_binary_products
-  simp only [macLaneFace_def, F.deviation_comp, map_comp_deviation, deviation_comp_map,
-    mapCubePowerIso_hom_comp_face]
+  simp only [macLaneFace_def, F.comp_deviation, map_comp_deviation, deviation_comp_map,
+    mapCubePowerIso_hom_comp_cubePowerFace]
+
+omit [Preadditive E] in
+/-- The comparison of powers carries the deviation of `F` at the images under `H` of two projections
+of `A^(2ⁿ)` to its deviation at the corresponding projections of `H(A)^(2ⁿ)`. -/
+@[reassoc (attr := simp)]
+theorem map_mapCubePowerIso_inv_comp_deviation (A : E) (n : ℕ) (x y : Fin n → Bool) :
+    F.map (H.mapCubePowerIso A n).inv ≫ F.deviation (H.map (Pi.π _ x)) (H.map (Pi.π _ y)) =
+      F.deviation (Pi.π _ x) (Pi.π _ y) := by
+  rw [map_comp_deviation, mapCubePowerIso_inv_map_π, mapCubePowerIso_inv_map_π]
 
 private theorem map_mapCubePowerIso_hom_comp_d (A : E) (n : ℕ) :
-    F.map (mapCubePowerIso H A (n + 1)).hom ≫
+    F.map (H.mapCubePowerIso A (n + 1)).hom ≫
         ∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • F.macLaneFace (H.obj A) i =
       (∑ i : Fin (n + 1), (-1 : ℤ) ^ (i : ℕ) • (H ⋙ F).macLaneFace A i) ≫
-        F.map (mapCubePowerIso H A n).hom := by
+        F.map (H.mapCubePowerIso A n).hom := by
   simp only [Preadditive.comp_sum, Preadditive.sum_comp, Preadditive.comp_zsmul,
     Preadditive.zsmul_comp, map_mapCubePowerIso_hom_comp_macLaneFace]
 
@@ -465,24 +469,26 @@ noncomputable def compMacLaneComplexIso :
     (H ⋙ F).macLaneComplex ≅ H ⋙ F.macLaneComplex :=
   NatIso.ofComponents
     (fun A ↦ HomologicalComplex.Hom.isoOfComponents
-      (fun n ↦ F.mapIso (mapCubePowerIso H A n)) <| by
+      (fun n ↦ F.mapIso (H.mapCubePowerIso A n)) <| by
         rintro _ n rfl
-        rw [macLaneComplex_obj_d]
-        refine Eq.trans ?_ (F.map_mapCubePowerIso_hom_comp_d H A n)
-        exact congrArg (_ ≫ ·) (F.macLaneComplex_obj_d (H.obj A) n))
-    fun f ↦ by
+        simp only [mapIso_hom, comp_obj, macLaneComplex_obj_d]
+        exact F.map_mapCubePowerIso_hom_comp_d H A n)
+    fun {A B} f ↦ by
       ext n
-      refine (F.map_comp _ _).symm.trans ((congrArg F.map
-        (mapCubePowerIso_hom_naturality H f n)).trans (F.map_comp _ _))
+      -- The components of the isomorphism are `F.map (H.mapCubePowerIso _ n).hom` by definition of
+      -- `isoOfComponents`.
+      change F.map (H.map (cubePowerMap f n)) ≫ F.map (H.mapCubePowerIso B n).hom =
+        F.map (H.mapCubePowerIso A n).hom ≫ F.map (cubePowerMap (H.map f) n)
+      rw [← F.map_comp, ← F.map_comp, mapCubePowerIso_hom_naturality]
 
 @[simp]
 theorem compMacLaneComplexIso_hom_app_f (A : E) (n : ℕ) :
-    ((F.compMacLaneComplexIso H).hom.app A).f n = F.map (mapCubePowerIso H A n).hom :=
+    ((F.compMacLaneComplexIso H).hom.app A).f n = F.map (H.mapCubePowerIso A n).hom :=
   (rfl)
 
 @[simp]
 theorem compMacLaneComplexIso_inv_app_f (A : E) (n : ℕ) :
-    ((F.compMacLaneComplexIso H).inv.app A).f n = F.map (mapCubePowerIso H A n).inv :=
+    ((F.compMacLaneComplexIso H).inv.app A).f n = F.map (H.mapCubePowerIso A n).inv :=
   (rfl)
 
 end Composition
