@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Minpoly.Basic
 public import TauCeti.Algebra.Quaternion.Map
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 import Mathlib.FieldTheory.Minpoly.Field
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Algebra.Quaternion.CentralSimple
 
 /-!
@@ -69,7 +70,7 @@ theorem reducedCharpoly_def (x : ℍ[R,c₁,c₂,c₃]) :
 
 theorem monic_reducedCharpoly (x : ℍ[R,c₁,c₂,c₃]) : (reducedCharpoly c₁ c₂ c₃ x).Monic := by
   rw [reducedCharpoly_def]
-  monicity!
+  exact monic_X_sq_sub_C_mul_X_add_C _ _
 
 @[simp]
 theorem natDegree_reducedCharpoly [Nontrivial R] (x : ℍ[R,c₁,c₂,c₃]) :

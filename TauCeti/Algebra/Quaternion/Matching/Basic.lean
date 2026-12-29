@@ -23,6 +23,7 @@ import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
 import TauCeti.GroupTheory.Subgroup.Center
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
 
 /-!
 # Matching the conjugacy classes of a quaternion algebra and of `GL₂`
@@ -97,16 +98,19 @@ variable {x : ℍ[R,c₁,c₂,c₃]} {M : Matrix (Fin 2) (Fin 2) R}
 theorem isMatching_iff_charpoly_eq :
     IsMatching x M ↔ M.charpoly = reducedCharpoly c₁ c₂ c₃ x := .rfl
 
+/-- A quaternion matches the companion matrix of its reduced characteristic polynomial. -/
+theorem isMatching_companionFinTwo (x : ℍ[R,c₁,c₂,c₃]) :
+    IsMatching x (companionFinTwo (reducedTrace c₁ c₂ c₃ x) (normForm c₁ c₂ c₃ x)) := by
+  rw [isMatching_iff_charpoly_eq]
+  nontriviality R
+  rw [charpoly_fin_two, reducedCharpoly_def, trace_companionFinTwo, det_companionFinTwo]
+
 /-- A quaternion and a matrix match exactly when the reduced trace and the reduced norm of the one
 are the trace and the determinant of the other. -/
 theorem isMatching_iff :
     IsMatching x M ↔ M.trace = reducedTrace c₁ c₂ c₃ x ∧ M.det = normForm c₁ c₂ c₃ x := by
-  rw [isMatching_iff_charpoly_eq]
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact iff_of_true (Subsingleton.elim _ _) ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨ht, hd⟩ ↦ by rw [charpoly_fin_two, reducedCharpoly_def, ht, hd]⟩
-  · simpa [charpoly_fin_two, coeff_X, coeff_C] using congrArg (fun p : R[X] ↦ p.coeff 1) h
-  · simpa [charpoly_fin_two] using congrArg (fun p : R[X] ↦ p.coeff 0) h
+  rw [isMatching_iff_charpoly_eq, ← isMatching_iff_charpoly_eq.1 (isMatching_companionFinTwo x),
+    charpoly_eq_charpoly_iff_fin_two, trace_companionFinTwo, det_companionFinTwo]
 
 /-- A scalar quaternion matches the scalar matrix with the same entry. -/
 theorem isMatching_coe_scalar (r : R) :
@@ -115,7 +119,7 @@ theorem isMatching_coe_scalar (r : R) :
 
 /-- Every quaternion matches some matrix, for instance a companion matrix. -/
 theorem exists_matrix_isMatching (x : ℍ[R,c₁,c₂,c₃]) : ∃ M, IsMatching x M :=
-  ⟨companionFinTwo (reducedTrace c₁ c₂ c₃ x) (normForm c₁ c₂ c₃ x), isMatching_iff.2 (by simp)⟩
+  ⟨_, isMatching_companionFinTwo x⟩
 
 /-- When the quaternion algebra is split, a quaternion matches its image under any splitting. -/
 theorem isMatching_algEquiv_matrix (e : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] Matrix (Fin 2) (Fin 2) R)
@@ -374,6 +378,13 @@ end Centralizer
 
 section Class
 
+/-- An invertible quaternion matches the companion element of `GL₂(F)` which has its reduced trace
+as trace and its reduced norm as determinant. -/
+theorem isMatching_companionGL (u : ℍ[F,c₁,c₂,c₃]ˣ) :
+    IsMatching (u : ℍ[F,c₁,c₂,c₃]) (companionGL (reducedTrace c₁ c₂ c₃ u)
+      (Units.map (normFormMonoidHom c₁ c₂ c₃) u) : Matrix (Fin 2) (Fin 2) F) := by
+  simpa using isMatching_companionFinTwo (u : ℍ[F,c₁,c₂,c₃])
+
 /-- The map from the conjugacy classes of `Dˣ` to those of `GL₂(F)` which takes the class of `x` to
 the class of the **non-scalar** elements of `GL₂(F)` matching `x`, such as the companion matrix of
 the reduced characteristic polynomial. For `x` a scalar `r`, which also matches the scalar matrix
@@ -440,8 +451,8 @@ theorem IsMatching.irreducible_charpoly_iff {x : ℍ[F,c₁,c₂,c₃]} {M : Mat
 theorem matchingClass_injective : Function.Injective (matchingClass c₁ c₂ c₃) := by
   refine ConjClasses.forall_isConj.2 fun u ↦ ConjClasses.forall_isConj.2 fun v h ↦ ?_
   rw [matchingClass_mk v, matchingClass_mk_eq_mk_iff (companionGL_notMem_range_scalar _ _)] at h
-  refine ConjClasses.mk_eq_mk_iff_isConj.2 (IsConj.units_val_iff.1 (h.isConj ?_))
-  exact isMatching_iff.2 (by simp)
+  exact ConjClasses.mk_eq_mk_iff_isConj.2
+    (IsConj.units_val_iff.1 (h.isConj (isMatching_companionGL v)))
 
 variable [Algebra.IsCentral F ℍ[F,c₁,c₂,c₃]]
 
@@ -451,11 +462,8 @@ theorem matchingClass_mem_ellipticConjClasses_iff {c : ConjClasses ℍ[F,c₁,c�
     matchingClass c₁ c₂ c₃ c ∈ ellipticConjClasses F ↔
       c ∈ ConjClasses.noncenter ℍ[F,c₁,c₂,c₃]ˣ := by
   obtain ⟨u, rfl⟩ := ConjClasses.mk_surjective c
-  have hu : IsMatching (u : ℍ[F,c₁,c₂,c₃]) (companionGL (reducedTrace c₁ c₂ c₃ u)
-      (Units.map (normFormMonoidHom c₁ c₂ c₃) u) : Matrix (Fin 2) (Fin 2) F) :=
-    isMatching_iff.2 (by simp)
-  rw [matchingClass_mk, mk_mem_ellipticConjClasses_iff, hu.irreducible_charpoly_iff,
-    ConjClasses.mk_mem_noncenter_iff, not_iff_not]
+  rw [matchingClass_mk, mk_mem_ellipticConjClasses_iff,
+    (isMatching_companionGL u).irreducible_charpoly_iff, ConjClasses.mk_mem_noncenter_iff, not_iff_not]
   let := divisionRingOfFiniteDimensional F ℍ[F,c₁,c₂,c₃]
   exact (Units.mem_center_iff_mem_range_algebraMap F).symm
 
