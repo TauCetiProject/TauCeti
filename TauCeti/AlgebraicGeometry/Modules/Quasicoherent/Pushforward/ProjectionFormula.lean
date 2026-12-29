@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
@@ -15,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.AffineSections
 import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The projection formula for an affine morphism
@@ -31,7 +30,7 @@ morphism sends `m ⊗ n` to `f^* m ⊗ n`
 (`AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`).
 As `Γ(f^* M, f⁻¹ V)` is the base change `B ⊗[A] Γ(M, V)`
 (`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE`), this map is bijective
-(`IsBaseChange.tensorEquiv`). The affine opens of `Y` form a basis, so the projection morphism is an
+(`IsBaseChange.cancelBaseChange`). The affine opens of `Y` form a basis, so the projection morphism is an
 isomorphism.
 
 For a finite locally free `M` and an arbitrary morphism `f` this is
@@ -40,15 +39,14 @@ For a finite locally free `M` and an arbitrary morphism `f` this is
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_app_tmulRight`: on sections, the projection
-  morphism sends `m ⊗ n` to `f^* m ⊗ n`, for an arbitrary morphism `f`.
 * `AlgebraicGeometry.Scheme.Hom.isIso_tensorPushforwardHom_of_isAffineHom`: the projection formula
   for an affine morphism and quasi-coherent modules.
 
 ## References
 
-* R. Hartshorne, *Algebraic Geometry*, Exercise II.5.1(d), the projection formula for a locally
-  free `M`; the argument here is the same computation on affine opens.
+* R. Hartshorne, *Algebraic Geometry*, Exercise II.5.1(d), the projection formula for an arbitrary
+  morphism of ringed spaces and a locally free `M` of finite rank; here `M` is only
+  quasi-coherent, and `f` is affine.
 -/
 
 public section
@@ -64,31 +62,7 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open Scheme.Modules
 
-variable {X Y : Scheme.{u}} (f : X ⟶ Y)
-
-/-- The tensor map of the direct image sends the product `a ⊗ b` of sections of `f_* A` and
-`f_* B` over `V` to the product of the same sections of `A` and `B` over `f⁻¹ V`. -/
-theorem pushforward_μ_app_tmulRight (A B : X.Modules) {V : Y.Opens}
-    (b : Γ((pushforward f).obj B, V)) (a : Γ((pushforward f).obj A, V)) :
-    (Functor.LaxMonoidal.μ (pushforward f) A B).app V
-        (tmulRight ((pushforward f).obj A) b a) =
-      tmulRight A (L := B) (U := f ⁻¹ᵁ V) b a := by
-  rw [tmulRight_apply]
-  exact (SheafOfModules.pushforward_μ_app_tmul f.toRingCatSheafHom A B (op V) a b).trans
-    (tmulRight_apply A (L := B) (U := f ⁻¹ᵁ V) b a).symm
-
-/-- On sections over `V`, the projection morphism `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)` sends `m ⊗ n` to
-`f^* m ⊗ n`. -/
-theorem tensorPushforwardHom_app_tmulRight (M : Y.Modules) (N : X.Modules) {V : Y.Opens}
-    (n : Γ((pushforward f).obj N, V)) (m : Γ(M, V)) :
-    (f.tensorPushforwardHom M N).app V (tmulRight M n m) =
-      tmulRight ((pullback f).obj M) (L := N) (U := f ⁻¹ᵁ V) n (f.pullbackSections M V m) := by
-  rw [tensorPushforwardHom_def, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-    pullbackSections_apply]
-  exact (congrArg _ (whiskerRight_app_tmulRight _ _ _ _)).trans
-    (f.pushforward_μ_app_tmulRight ((pullback f).obj M) N n _)
-
-variable [IsAffineHom f]
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffineHom f]
 
 /-- Over an affine open `V` of `Y`, the map `m ⊗ n ↦ f^* m ⊗ n` from
 `Γ(M, V) ⊗[Γ(Y, V)] Γ(f_* N, V)` to `Γ(f^* M, f⁻¹ V) ⊗[Γ(X, f⁻¹ V)] Γ(N, f⁻¹ V)` is an additive
@@ -112,19 +86,16 @@ private theorem exists_addEquiv_tensor_pullbackSections (M : Y.Modules) [M.IsQua
   let := Module.compHom Γ(N, f ⁻¹ᵁ V) (f.app V).hom
   have : IsScalarTower Γ(Y, V) Γ(X, f ⁻¹ᵁ V) Γ(N, f ⁻¹ᵁ V) :=
     IsScalarTower.of_compHom Γ(Y, V) Γ(X, f ⁻¹ᵁ V) Γ(N, f ⁻¹ᵁ V)
-  let e := hbc.tensorEquiv Γ(N, f ⁻¹ᵁ V)
+  let e := hbc.cancelBaseChange Γ(X, f ⁻¹ᵁ V) Γ(N, f ⁻¹ᵁ V)
   -- The sections of `f_* N` over `V` are those of `N` over `f⁻¹ V`.
   let ι : Γ((pushforward f).obj N, V) ≃ₗ[Γ(Y, V)] Γ(N, f ⁻¹ᵁ V) :=
     { AddEquiv.refl _ with map_smul' := fun _ _ ↦ rfl }
-  have he (m : Γ(M, V)) (n : Γ(N, f ⁻¹ᵁ V)) : e (n ⊗ₜ f.pullbackSections M V m) = n ⊗ₜ m := by
-    have h := hbc.equiv_symm_apply m
-    rw [LinearMap.coe_toLinearMapOfCompHom] at h
-    simp [e, IsBaseChange.tensorEquiv, h]
   refine ⟨((LinearEquiv.lTensor Γ(M, V) ι ≪≫ₗ TensorProduct.comm _ _ _).toAddEquiv.trans
     e.symm.toAddEquiv).trans (TensorProduct.comm _ _ _).toAddEquiv, fun m n ↦ ?_⟩
   -- The equivalence unfolds to this composite; `lTensor ι` is the identity on `m ⊗ n` as `ι` is.
   change (TensorProduct.comm _ _ _) (e.symm ((TensorProduct.comm _ _ _) (m ⊗ₜ ι n))) = _
-  rw [TensorProduct.comm_tmul, ← he, LinearEquiv.symm_apply_apply, TensorProduct.comm_tmul]
+  rw [TensorProduct.comm_tmul, IsBaseChange.cancelBaseChange_symm_tmul,
+    LinearMap.coe_toLinearMapOfCompHom, TensorProduct.comm_tmul]
   rfl
 
 /-- Over an affine open `V` of `Y`, the projection morphism is bijective on sections. -/

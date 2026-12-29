@@ -161,6 +161,7 @@ theorem pushforwardPullbackTrace_app_smul_pullbackSections (M : Y.Modules) [M.Is
       (π.tensorPushforwardHom M (𝟙_ X.Modules)).app V
         (tmulRight M (L := (Scheme.Modules.pushforward π).obj (𝟙_ X.Modules)) b m) := by
     refine Eq.trans ?_ (π.tensorPushforwardHom_app_tmulRight M (𝟙_ X.Modules) b m).symm
+    rw [Scheme.Modules.pushforward_map_app]
     exact (congrArg ((ρ_ ((Scheme.Modules.pullback π).obj M)).inv.app (π ⁻¹ᵁ V))
       (rightUnitor_hom_app_tmulRight _ b (π.pullbackSections M V m)).symm).trans
       ((ρ_ _).modules_hom_inv_id_app_apply _ _)
