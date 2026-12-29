@@ -171,8 +171,8 @@ theorem artinMap_apply_lubinTate_root (r : ℤ) (u : 𝒪[K]ˣ) {φ : PowerSerie
     DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ t = aeval t P := by
   have : FaithfulSMul 𝒪[K] (AlgebraicClosure K) := .trans 𝒪[K] K _
   have hc : lubinTateCharacter hπ (σ : Field.absoluteGaloisGroupAbelianization K) = u⁻¹ := by
-    rw [hσ, map_mul, map_mul, map_zpow, map_zpow, lubinTateCharacter_artinMap_uniformizer hπ hx,
-      one_zpow, one_mul, lubinTateCharacter_artinMap_unitsMap]
+    obtain rfl : x = Units.mk0 (π : K) fun h ↦ hπ.ne_zero (Subtype.ext h) := Units.ext hx
+    simpa [hσ] using lubinTateCharacter_artinMap_unitsProdHom hπ (.ofAdd r, u)
   rw [lubinTateCharacter_mk hπ hf] at hc
   have H := hf.isDistinguishedAt_iterate m
   refine (hf.apply_eq_aevalRoot_character hπ

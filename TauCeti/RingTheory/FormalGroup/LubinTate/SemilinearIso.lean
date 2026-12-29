@@ -130,9 +130,9 @@ private theorem map_eq_subst_act_of_map_coeff_one_eq
       algebraMap O A c * PowerSeries.coeff 1 θ.toPowerSeries) :
     θ.toPowerSeries.map (ψ : A →+* A) = θ.toPowerSeries.subst
       (((hf.formalModule hπ).act c).toPowerSeries.map (algebraMap O A)) := by
-  -- both sides solve the linear interpolation problem `g(H) = H([ϖ]_f)`
-  have hsol {H : PowerSeries A} (h₀ : PowerSeries.constantCoeff H = 0)
-      (h₁ : PowerSeries.coeff 1 H = algebraMap O A c * PowerSeries.coeff 1 θ.toPowerSeries)
+  -- `θ` solves the linear interpolation problem `g(H) = H([ϖ]_f)`, and hence so do both sides
+  have hsol {H : PowerSeries A} {b : A} (h₀ : PowerSeries.constantCoeff H = 0)
+      (h₁ : PowerSeries.coeff 1 H = b)
       (h : H.subst (((hf.formalModule hπ).act ϖ).toPowerSeries.map (algebraMap O A)) =
         (g.map (algebraMap O A)).subst H) :=
     isSemilinearLubinTateInterpolant_id_iff.mp <|
@@ -148,13 +148,9 @@ private theorem map_eq_subst_act_of_map_coeff_one_eq
   have hP₀ := (((hf.formalModule hπ).map (Algebra.ofId O A)).act ϖ).zero_constantCoeff
   simp only [FormalModule.map_act, FormalGroupHom.map_toPowerSeries, Algebra.toRingHom_ofId,
     formalModule_act_uniformizer] at hϖθ hϖθc hP₀
-  have h₁ := hsol (H := θ.toPowerSeries.map (ψ : A →+* A))
-    (by rw [PowerSeries.constantCoeff_map, θ.zero_constantCoeff, map_zero])
-    (by rw [PowerSeries.coeff_map, AlgHom.coe_toRingHom, hc]) <| by
-      have h := congrArg (PowerSeries.map (ψ : A →+* A)) hϖθ
-      rw [PowerSeries.map_subst' _ (.of_constantCoeff_zero' hP₀),
-        PowerSeries.map_subst' _ θ.hasSubst] at h
-      simpa only [PowerSeries.map_map_algebraMap] using h
+  have h₁ := (hsol θ.zero_constantCoeff rfl hϖθ).map (ψ : A →+* A) hP₀
+  simp only [PowerSeries.map_map_algebraMap, AlgHom.coe_toRingHom, hc,
+    ← PowerSeries.map_eq_mvPowerSeries_map] at h₁
   have h₂ := hsol θc.zero_constantCoeff
     (by rw [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.coeff_one_comp,
       FormalModule.actHom_toFormalGroupHom, FormalModule.coeff_one_act, mul_comm]) hϖθc
