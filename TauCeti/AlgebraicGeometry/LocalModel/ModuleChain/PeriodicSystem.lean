@@ -576,6 +576,12 @@ theorem baseChange_action_tmul (Λ : D.Lattice) (a : D.order) (s : S) (m : P.obj
   -- The module `(P.baseChange S).obj Λ` is `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`).
   (LinearMap.congr_fun (P.baseChange_action S Λ a) (s ⊗ₜ[R] m)).trans (LinearMap.baseChange_tmul ..)
 
+@[simp]
+theorem baseChange_map_tmul (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') (s : S)
+    (m : P.obj Λ) : (P.baseChange S).map b h (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.map b h m :=
+  -- The structure map is `(P.map b h).baseChange S` by definition (`baseChange_map`).
+  LinearMap.baseChange_tmul ..
+
 variable {P S} in
 /-- A linear map out of a module of the extension of scalars of a periodic system is determined by
 its values on the tensors `1 ⊗ m`. -/
@@ -604,9 +610,9 @@ theorem baseChange_transition_tmul {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (s : S)
 @[simp]
 theorem baseChange_periodicity_tmul (b : D.normalizer) (Λ : D.Lattice) (s : S) (m : P.obj Λ) :
     (P.baseChange S).periodicity b Λ (s ⊗ₜ[R] m) = s ⊗ₜ[R] P.periodicity b Λ m :=
-  -- The structure map is `(P.map b _).baseChange S` by `baseChange_map`, and its source is
-  -- `S ⊗[R] P.obj Λ` by `baseChange_obj`.
-  (periodicity_apply ..).trans <| (LinearMap.baseChange_tmul ..).trans <|
+  -- The tensor lies in `(P.baseChange S).obj Λ` by definition (`baseChange_obj`), so the equations
+  -- are composed, not rewritten.
+  (periodicity_apply ..).trans <| (P.baseChange_map_tmul S b _ s m).trans <|
     congrArg (s ⊗ₜ[R] ·) (P.periodicity_apply b Λ m).symm
 
 variable {P} in
@@ -648,9 +654,7 @@ theorem toBaseChange_action (Λ : D.Lattice) (a : D.order) (m : P.obj Λ) :
 @[simp]
 theorem toBaseChange_map (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') (m : P.obj Λ) :
     P.toBaseChange S Λ' (P.map b h m) = (P.baseChange S).map b h (P.toBaseChange S Λ m) := by
-  rw [toBaseChange_apply, toBaseChange_apply]
-  -- the structure map is `(P.map b h).baseChange S` by definition (`baseChange_map`)
-  exact (LinearMap.baseChange_tmul ..).symm
+  rw [toBaseChange_apply, toBaseChange_apply, baseChange_map_tmul]
 
 @[simp]
 theorem toBaseChange_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ) :
@@ -786,6 +790,22 @@ noncomputable def baseChangeTowerIso (T : Type*) [CommRing T] [Algebra O T] [Alg
         (Representation.baseChangeTowerEquiv (P.rep Λ)).toLinearMap) <| by
     ext m
     simp
+
+/-- The isomorphism `T ⊗ (S ⊗ M_Λ) ≃ T ⊗ M_Λ` is `t ⊗ (s ⊗ m) ↦ s t ⊗ m`. -/
+@[simp]
+theorem baseChangeTowerIso_equiv_tmul (T : Type*) [CommRing T] [Algebra O T] [Algebra R T]
+    [Algebra S T] [IsScalarTower O R T] [IsScalarTower O S T] [IsScalarTower R S T]
+    (Λ : D.Lattice) (t : T) (s : S) (m : P.obj Λ) :
+    (P.baseChangeTowerIso S T).equiv Λ (t ⊗ₜ[S] (s ⊗ₜ[R] m)) = (s • t) ⊗ₜ[R] m :=
+  -- The component is `Representation.baseChangeTowerEquiv` by definition, here and below.
+  Representation.baseChangeTowerEquiv_tmul ..
+
+@[simp]
+theorem baseChangeTowerIso_equiv_symm_tmul (T : Type*) [CommRing T] [Algebra O T] [Algebra R T]
+    [Algebra S T] [IsScalarTower O R T] [IsScalarTower O S T] [IsScalarTower R S T]
+    (Λ : D.Lattice) (t : T) (m : P.obj Λ) :
+    ((P.baseChangeTowerIso S T).equiv Λ).symm (t ⊗ₜ[R] m) = t ⊗ₜ[S] (1 ⊗ₜ[R] m) :=
+  Representation.baseChangeTowerEquiv_symm_tmul ..
 
 -- By `baseChange_rep` the identity is an equivalence from `(P.baseChange S).rep Λ` to
 -- `(P.rep Λ).baseChange S`. The two vectors in the square below therefore live in modules which

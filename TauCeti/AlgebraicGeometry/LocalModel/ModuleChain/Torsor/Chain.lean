@@ -105,11 +105,20 @@ variable (D) [IsFractionRing O K] [IsPrincipalIdealRing O] {R : Type u} [CommRin
 
 /-- The sheaf of groups on the affine site of `R` given by the automorphism group scheme of the
 standard chain, for a topology `J` coarser than the fpqc topology. -/
-@[expose, simps]
+@[expose, simps -isSimp]
 def autPointsSheaf (hJ : J ≤ CommAlgCat.fpqcTopology R) : Sheaf J GrpCat.{u} :=
   ⟨(CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
       HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra,
     HopfAlgebra.isSheaf_restrictScalars_pointsFunctor (algebraMap O R) D.autHopfAlgebra hJ⟩
+
+/-- The restriction maps of the sheaf of points are the composition with maps of algebras. -/
+@[simp]
+theorem autPointsSheaf_obj_map_apply (hJ : J ≤ CommAlgCat.fpqcTopology R)
+    {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y)
+    (x : WithConv (D.autHopfAlgebra →ₐ[O] X.unop.unop)) :
+    (autPointsSheaf D hJ).obj.map f x = AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x :=
+  HopfAlgebra.pointsPresheaf_map_apply D.autHopfAlgebra
+    ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op.map f) x
 
 end PointsSheaf
 
@@ -133,8 +142,7 @@ def autPointsPresheafIso :
       have hx : ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op ⋙
           HopfAlgebra.pointsGroupPresheaf D.autHopfAlgebra).map f x =
             AlgHom.mapValue (f.unop.unop.hom.restrictScalars O) x :=
-        HopfAlgebra.pointsPresheaf_map_apply D.autHopfAlgebra
-          ((CommAlgCat.restrictScalars.{u} (algebraMap O R)).op.op.map f) x
+        autPointsSheaf_obj_map_apply D (J := CommAlgCat.fpqcTopology R) le_rfl f x
       -- the components of the isomorphism are the given equivalences, by definition of `toGrpIso`
       exact (congrArg (fun y ↦ e (autPointsEquiv hϖ Y.unop.unop y)) hx).trans <|
         (congrArg e (mapAlgHom_autPointsEquiv hϖ _ x).symm).trans
@@ -218,6 +226,7 @@ theorem torsor_sheaf_obj_map_apply (M : ModuleChain.{u, u} D R) {X Y : (CommAlgC
 
 /-- A point `g` of the group scheme acts on an isomorphism `e` from the standard chain to `M` by
 `g • e = e ∘ g⁻¹`. -/
+@[simp]
 theorem torsor_smul (M : ModuleChain.{u, u} D R) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (g : (autPointsSheaf D hJ).obj.obj X) (e : (M.torsor hϖ hJ hZ).sheaf.obj.obj X) :
     g • e = Iso.trans (Iso.symm ((autPointsPresheafIso hϖ R).hom.app X g)) e :=

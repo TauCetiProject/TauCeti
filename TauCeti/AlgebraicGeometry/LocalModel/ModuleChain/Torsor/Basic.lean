@@ -125,6 +125,7 @@ instance (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
   smul g e := Iso.trans (Iso.symm g) e
 
 /-- The action of automorphisms of `A ⊗ P` on isomorphisms `A ⊗ P ≃ A ⊗ Q`. -/
+@[simp]
 theorem isoSheaf_smul_def (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) (g : (autSheaf P hJ).obj.obj X)
     (e : (isoSheaf P Q hJ).obj.obj X) : g • e = Iso.trans (Iso.symm g) e :=
   (rfl)
@@ -143,17 +144,11 @@ definition, `isoSheaf P Q hJ`. -/
 @[expose, implicit_reducible]
 def isoTorsor (h : IsLocallyIso J P Q) : Sheaf.Torsor (autSheaf P hJ) where
   sheaf := isoSheaf P Q hJ
-  map_smul _ _ f g e := by
-    -- evaluate the action first: `simp` rewrites the sheaves in its type
-    rw [isoSheaf_smul_def, isoSheaf_smul_def]
-    simp
+  map_smul _ _ f g e := by simp
   coversTop := (isLocallyIso_iff J).mp h
   bijective X := Function.bijective_iff_has_inverse.2
     ⟨fun x ↦ (Iso.trans x.2 (Iso.symm x.1), x.2),
-      fun x ↦ by simp only [isoSheaf_smul_def, Iso.symm_trans, Iso.symm_symm,
-        Iso.self_trans_symm_assoc],
-      fun x ↦ by simp only [isoSheaf_smul_def, Iso.symm_trans, Iso.symm_symm, Iso.trans_assoc,
-        Iso.symm_trans_self, Iso.trans_refl]⟩
+      fun x ↦ by simp, fun x ↦ by simp⟩
 
 @[simp]
 theorem isoTorsor_sheaf (h : IsLocallyIso J P Q) : (isoTorsor hJ h).sheaf = isoSheaf P Q hJ :=
@@ -168,6 +163,7 @@ theorem isoTorsor_sheaf_obj_map_apply (h : IsLocallyIso J P Q) {X Y : (CommAlgCa
 
 /-- An automorphism `g` of `A ⊗ P` acts on a section `e : A ⊗ P ≃ A ⊗ Q` of the torsor of
 isomorphisms by `g • e = e ∘ g⁻¹`. -/
+@[simp]
 theorem isoTorsor_smul (h : IsLocallyIso J P Q) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ)
     (g : (autSheaf P hJ).obj.obj X) (e : (isoTorsor hJ h).sheaf.obj.obj X) :
     g • e = Iso.trans (Iso.symm g) e :=
@@ -182,8 +178,7 @@ def isoTorsorMap (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q') (e : Q.Iso 
     naturality X _ f := ConcreteCategory.hom_ext _ _ fun φ ↦ by
       simp only [types_comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
         isoTorsor_sheaf_obj_map_apply, Iso.mapAlgHom_trans, Iso.mapAlgHom_baseChange] }⟩
-  map_smul X g φ := by
-    simp only [isoTorsor_smul, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, Iso.trans_assoc]
+  map_smul X g φ := by simp
 
 @[simp]
 theorem isoTorsorMap_hom_hom_app (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q')
@@ -207,14 +202,13 @@ theorem isoTorsorMap_bijective (h : IsLocallyIso J P Q) (h' : IsLocallyIso J P Q
         have hf := ConcreteCategory.congr_hom (f.hom.hom.naturality a) φ
         simp only [types_comp_apply, isoTorsor_sheaf_obj_map_apply] at hf
         simp only [types_comp_apply, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-          isoTorsor_sheaf_obj_map_apply, isoSheaf_obj, isoPresheaf_map_apply, Iso.mapAlgHom_trans,
+          isoTorsor_sheaf_obj_map_apply, isoSheaf_obj_map_apply, Iso.mapAlgHom_trans,
           Iso.mapAlgHom_symm, hf] }⟩
     obtain ⟨s, hs⟩ := (isoTorsor hJ h).exists_sections_eq_of_smul_invariant k
       fun X g φ ↦ by
         have hf := f.map_smul X g φ
         simp only [isoTorsor_smul] at hf
-        simp only [k, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, isoTorsor_smul, hf, Iso.symm_trans,
-          Iso.symm_symm, Iso.trans_assoc, Iso.self_trans_symm_assoc]
+        simp [k, hf]
     refine ⟨(isoPresheafSectionsEquiv Q Q').symm s, ?_⟩
     ext X φ
     simp [← hs X φ, k]

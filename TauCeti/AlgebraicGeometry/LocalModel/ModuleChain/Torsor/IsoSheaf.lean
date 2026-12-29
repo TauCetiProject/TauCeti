@@ -195,12 +195,23 @@ theorem isSheaf_isoPresheaf (P Q : PeriodicSystem.{u, u} D R)
     exact ⟨c, fun _ f hf ↦ (isoPresheaf_map_apply P Q f.op c).trans (hc f hf),
       fun d hd ↦ hu d fun _ f hf ↦ (isoPresheaf_map_apply P Q f.op d).symm.trans (hd f hf)⟩
 
+-- The equations for the underlying presheaves are not simp lemmas, here and for `autSheaf`: `simp`
+-- would apply them inside the types of sections, and then the lemmas on the action of the
+-- automorphisms do not apply.
 /-- The sheaf `A ↦ Isom(A ⊗ P, A ⊗ Q)` of isomorphisms between two periodic systems over `R`, for a
 topology `J` coarser than the fpqc topology. -/
-@[expose, implicit_reducible, simps]
+@[expose, implicit_reducible, simps -isSimp]
 def isoSheaf (P Q : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopology R) :
     Sheaf J (Type u) :=
   ⟨isoPresheaf P Q, (isSheaf_iff_isSheaf_of_type _ _).mpr (isSheaf_isoPresheaf P Q hJ)⟩
+
+/-- The restriction maps of `isoSheaf P Q hJ` are the extensions of scalars of isomorphisms. -/
+@[simp]
+theorem isoSheaf_obj_map_apply (P Q : PeriodicSystem.{u, u} D R)
+    (hJ : J ≤ CommAlgCat.fpqcTopology R) {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y)
+    (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.unop.unop)) :
+    (isoSheaf P Q hJ).obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  isoPresheaf_map_apply P Q f e
 
 /-- The presheaf of groups `A ↦ Aut(A ⊗ P)` of automorphisms of a periodic system over `R`. -/
 @[expose, implicit_reducible]
@@ -276,10 +287,18 @@ theorem baseChange_isoPresheafSectionsEquiv_symm (P Q : PeriodicSystem.{u, u} D 
 
 /-- The sheaf of groups `A ↦ Aut(A ⊗ P)` of automorphisms of a periodic system over `R`, for a
 topology `J` coarser than the fpqc topology. -/
-@[expose, implicit_reducible, simps]
+@[expose, implicit_reducible, simps -isSimp]
 def autSheaf (P : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopology R) :
     Sheaf J GrpCat.{u} :=
   ⟨autPresheaf P, isSheaf_autPresheaf P hJ⟩
+
+/-- The restriction maps of `autSheaf P hJ` are the extensions of scalars of automorphisms. -/
+@[simp]
+theorem autSheaf_obj_map_apply (P : PeriodicSystem.{u, u} D R) (hJ : J ≤ CommAlgCat.fpqcTopology R)
+    {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y)
+    (e : (P.baseChange X.unop.unop).Iso (P.baseChange X.unop.unop)) :
+    (autSheaf P hJ).obj.map f e = e.mapAlgHom f.unop.unop.hom :=
+  autPresheaf_map_apply P f e
 
 end Sheaf
 
