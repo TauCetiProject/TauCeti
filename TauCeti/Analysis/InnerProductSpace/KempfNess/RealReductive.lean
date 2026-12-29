@@ -333,9 +333,9 @@ theorem isMaximalAbelianSymmetric_map_toMatrixOrthonormal_iff {ι : Type*} [Fint
       exact hmem.2 (h.mem_of_forall_commute (hp.2 ⟨hZs, hZ⟩) fun B hB ↦
         hcomm.1 (hc _ (hmem.2 hB)))
 
-/-- **`𝔭` is the union of the conjugates of `𝔱` under `K`**: for a closed subgroup `G` of `GL(V)` on
-a finite-dimensional space and a maximal abelian subspace `𝔱` of its symmetric part `𝔭`, every
-element of `𝔭` is carried into `𝔱` by conjugation with an isometry in `G`. -/
+/-- **Every element of `𝔭` is conjugate under `K` to an element of `𝔱`**: for a closed subgroup `G`
+of `GL(V)` on a finite-dimensional space and a maximal abelian subspace `𝔱` of its symmetric part
+`𝔭`, every element of `𝔭` is carried into `𝔱` by conjugation with an isometry in `G`. -/
 theorem IsMaximalAbelianInSymmetricPart.exists_conj_mem (h𝔱 : G.IsMaximalAbelianInSymmetricPart 𝔱)
     (hG : IsClosed (G : Set (V →L[ℝ] V)ˣ)) (hA : A ∈ G.symmetricPart) :
     ∃ k ∈ G ⊓ unitarySubgroup (V →L[ℝ] V)ˣ,
