@@ -40,6 +40,8 @@ the geometric transcendence dimension of compositions and base changes of maps o
 * `TauCeti.dense_setOf_isAlgebraic_adjoin_iff`: the elements of `L` algebraic over `K(s)` are
   dense if and only if every complete algebraically closed intermediate field containing `s` is
   all of `L`.
+* `TauCeti.exists_isClosed_isAlgClosed_topologicalTrdeg_le_encard`: every set `s ⊆ L` lies in a
+  closed algebraically closed intermediate field of topological transcendence degree at most `#s`.
 * `TauCeti.topologicalTrdeg_le_iff_exists_encard_le_forall_eq_top`: `topologicalTrdeg K L ≤ m`
   if and only if some set of at most `m` elements lies in no proper complete algebraically closed
   intermediate field.
@@ -92,6 +94,30 @@ theorem dense_setOf_isAlgebraic_adjoin_iff {s : Set L} :
       Set.ext fun _ ↦ mem_algebraicClosure_iff
     rw [dense_iff_closure_eq, ← hA]
     simpa using congrArg (fun F : IntermediateField K L ↦ (F : Set L)) hC
+
+/-- In a complete algebraically closed nonarchimedean field `L`, every set `s` lies in a closed
+algebraically closed intermediate field whose topological transcendence degree over `K` is at most
+the cardinality of `s`: the closure of the elements of `L` algebraic over `K(s)`. -/
+theorem exists_isClosed_isAlgClosed_topologicalTrdeg_le_encard (s : Set L) :
+    ∃ F : IntermediateField K L, s ⊆ F ∧ IsClosed (F : Set L) ∧ IsAlgClosed F ∧
+      topologicalTrdeg K F ≤ s.encard := by
+  set B := adjoin K s
+  set A := algebraicClosure B L
+  have : IsAlgClosed A := IsAlgClosure.isAlgClosed B
+  -- `A` and its underlying subfield have the same carrier and field structure.
+  have : IsAlgClosed A.toSubfield := this
+  have hAC : (A : Set L) ⊆ A.toSubfield.topologicalClosure := A.toSubfield.le_topologicalClosure
+  set F := A.toSubfield.topologicalClosure.toIntermediateField
+    fun x ↦ hAC ((A.restrictScalars K).algebraMap_mem x)
+  refine ⟨F, fun x hx ↦ hAC (mem_algebraicClosure_iff.mpr
+    (isAlgebraic_algebraMap (⟨x, subset_adjoin K s hx⟩ : B))),
+    A.toSubfield.isClosed_topologicalClosure, Subfield.isAlgClosed_topologicalClosure _, ?_⟩
+  -- `A` is dense in its closure `F` and algebraic over `K(s)`.
+  let ι : A →ₐ[K] F := (A.val.restrictScalars K).codRestrict F.toSubalgebra fun x ↦ hAC x.property
+  have hι : DenseRange ι := (denseRange_inclusion_iff hAC).2 subset_rfl
+  refine (topologicalTrdeg_le_of_denseRange ι hι).trans ?_
+  rw [← trdeg_add_eq K B, trdeg_eq_zero (R := B), add_zero]
+  exact Cardinal.toENat.monotone' (trdeg_adjoin_le s)
 
 /-- **Finite topological generators.** In a complete algebraically closed nonarchimedean field `L`,
 the topological transcendence degree over `K` is at most `m` if and only if some set `s` of at
