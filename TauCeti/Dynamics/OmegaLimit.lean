@@ -13,9 +13,11 @@ import TauCeti.Topology.MapClusterPt
 
 Let `ϕ : τ → α → β` be a family of maps indexed by times and `f` a filter on the times. Mathlib's
 `omegaLimit f ϕ s`, written `ω f ϕ s`, is the set of points approached by `ϕ t x`, `x ∈ s`, along
-`f`. This file adds the basic facts about these limit sets that need no structure on the times: a
-limit set lies in every closed set into which `s` is eventually carried, and so is compact when
-that set is compact; and the limit set of a convergent trajectory is the singleton of its limit.
+`f`. This file adds the basic facts about these limit sets that need at most a preorder on the
+times: a limit set lies in every closed set into which `s` is eventually carried, and so is compact
+when that set is compact; the limit set of a convergent trajectory is the singleton of its limit;
+and, for preordered times, a trajectory enters every neighbourhood of a point of its limit set along
+`atTop` at arbitrarily large times.
 The limit sets of a point of a flow over a general monoid of times are in
 `TauCeti/Dynamics/Flow/OmegaLimit.lean`.
 
@@ -31,7 +33,7 @@ The limit sets of a point of a flow over a general monoid of times are in
   eventually in a compact subset `K` of a Hausdorff space is a compact subset of `K`, nonempty for a
   nontrivial filter, and the trajectory is eventually in each of its open neighbourhoods.
 * `TauCeti.exists_ge_mem_of_mem_omegaLimit`: a trajectory enters every neighbourhood of a point of
-  its limit set at arbitrarily large times.
+  its limit set along `atTop` at arbitrarily large times.
 
 ## References
 

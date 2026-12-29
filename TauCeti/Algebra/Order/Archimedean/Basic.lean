@@ -47,7 +47,9 @@ Beyond ordered semifields, in an Archimedean linearly ordered additive group the
 multiples `k • ℓ` of a nonzero element `ℓ` are unbounded above, whatever the sign of `ℓ`. For maps
 of the strip `ℝ × Y` commuting with the translation by a period `ℓ`, it gives a multiple of the
 period exceeding any prescribed distance. This shows that such maps are onto along horizontal
-lines, and that the inverse of a positive twist lift twists negatively.
+lines, and that the inverse of a positive twist lift twists negatively. In an Archimedean linearly
+ordered additive monoid, every element lies below a nonnegative one whose natural multiples are
+cofinal; for a monoid of times this gives arbitrarily long steps whose repetitions exceed any time.
 
 ## Main results
 
@@ -82,6 +84,8 @@ lines, and that the inverse of a positive twist lift twists negatively.
   integers `p` and `q`, then `c * b = d * a`.
 * `TauCeti.exists_lt_zsmul`: in an Archimedean linearly ordered additive group, the integer
   multiples of a nonzero element are unbounded above.
+* `TauCeti.exists_ge_forall_exists_le_nsmul`: in an Archimedean linearly ordered additive monoid,
+  every element lies below a nonnegative one whose natural multiples are cofinal.
 * `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
   supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 * `TauCeti.exists_nnrat_btwn`: in an Archimedean ordered field, between an element and a larger
@@ -371,6 +375,17 @@ theorem exists_lt_zsmul {M : Type*} [AddCommGroup M] [LinearOrder M] [IsOrderedA
     exact ⟨-n, by rwa [neg_zsmul, natCast_zsmul, ← neg_nsmul]⟩
   · obtain ⟨n, hn⟩ := exists_lt_nsmul h r
     exact ⟨n, by rwa [natCast_zsmul]⟩
+
+/-- In an Archimedean linearly ordered additive monoid, every element `T` lies below a nonnegative
+element `S` whose natural multiples are cofinal. -/
+theorem exists_ge_forall_exists_le_nsmul {M : Type*} [AddCommMonoid M] [LinearOrder M]
+    [Archimedean M] (T : M) : ∃ S, T ≤ S ∧ 0 ≤ S ∧ ∀ d : M, ∃ n : ℕ, d ≤ n • S := by
+  by_cases h : ∃ P : M, 0 < P
+  · obtain ⟨P, hP⟩ := h
+    exact ⟨T ⊔ P, le_sup_left, hP.le.trans le_sup_right,
+      fun d ↦ Archimedean.arch d (hP.trans_le le_sup_right)⟩
+  · push Not at h
+    exact ⟨0, h T, le_rfl, fun d ↦ ⟨0, by simpa using h d⟩⟩
 
 /-- For an antitone family on an Archimedean field, the supremum over the positive parameters
 `ε > 0` is the supremum over the parameters `1 / (m + 1)`. -/

@@ -9,8 +9,11 @@ public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Logic.Relation
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+import Mathlib.Order.SuccPred.Nat
+import Mathlib.Order.SuccPred.Relation
 import Mathlib.Topology.UniformSpace.Compact
 import TauCeti.Dynamics.OmegaLimit
+import TauCeti.Logic.Relation
 
 /-!
 # Internally chain transitive sets
@@ -94,15 +97,32 @@ theorem TimedChain.mem_right (h : TimedChain φ A V T a b) : b ∈ A := by
   obtain ⟨c, -, hc⟩ := TransGen.tail'_iff.1 h
   exact hc.2.1
 
-/-- Induction along a chain: a property of the starting point that passes along each step holds at
-the end of the chain. -/
-theorem TimedChain.induction_on {motive : X → Prop} (h : TimedChain φ A V T a b) (ha : motive a)
-    (step : ∀ c ∈ A, ∀ d ∈ A, ∀ t, T ≤ t → (φ t c, d) ∈ V → motive c → motive d) : motive b := by
-  have key {c d : X} : (c ∈ A ∧ d ∈ A ∧ ∃ t, T ≤ t ∧ (φ t c, d) ∈ V) → motive c → motive d :=
-    fun ⟨hc, hd, t, ht, h⟩ ↦ step c hc d hd t ht h
+/-- Induction on a chain with a fixed starting point `a`: a property of chains from `a` holds if it
+holds for the chains with a single step and passes from a chain to the chain with one more step at
+its end. -/
+@[elab_as_elim]
+theorem TimedChain.induction_on {motive : ∀ b, TimedChain φ A V T a b → Prop}
+    (h : TimedChain φ A V T a b)
+    (single : ∀ (b : X) (t : τ) (ha : a ∈ A) (hb : b ∈ A) (ht : T ≤ t) (h : (φ t a, b) ∈ V),
+      motive b (.single ha hb ht h))
+    (tail : ∀ (c d : X) (t : τ) (hac : TimedChain φ A V T a c) (hc : c ∈ A) (hd : d ∈ A)
+      (ht : T ≤ t) (h : (φ t c, d) ∈ V), motive c hac → motive d (hac.trans (.single hc hd ht h))) :
+    motive b h := by
   induction h with
-  | single h => exact key h ha
-  | tail _ h ih => exact key h ih
+  | single h =>
+    obtain ⟨ha, hb, t, ht, h⟩ := h
+    exact single _ t ha hb ht h
+  | tail hac h ih =>
+    obtain ⟨hc, hd, t, ht, h⟩ := h
+    exact tail _ _ t hac hc hd ht h ih
+
+/-- A property of the starting point of a chain that passes along each step holds at the end of the
+chain. -/
+theorem TimedChain.of_forall_step {p : X → Prop} (h : TimedChain φ A V T a b) (ha : p a)
+    (step : ∀ c ∈ A, ∀ d ∈ A, ∀ t, T ≤ t → (φ t c, d) ∈ V → p c → p d) : p b := by
+  induction h using TimedChain.induction_on with
+  | single b t ha' hb ht h => exact step a ha' b hb t ht h ha
+  | tail c d t _ hc hd ht h ih => exact step c hc d hd t ht h ih
 
 /-- A map that carries each step of the chains of `φ` in `A` to a chain of `ψ` in `B` carries chains
 to chains. -/
@@ -117,33 +137,24 @@ times `t₀, …, tₙ ≥ T` such that `φ tᵢ yᵢ` is `V`-close to `yᵢ₊�
 theorem timedChain_iff_exists_seq :
     TimedChain φ A V T a b ↔ ∃ (n : ℕ) (y : ℕ → X) (t : ℕ → τ), y 0 = a ∧ y (n + 1) = b ∧
       (∀ i ≤ n + 1, y i ∈ A) ∧ ∀ i ≤ n, T ≤ t i ∧ (φ (t i) (y i), y (i + 1)) ∈ V := by
-  refine ⟨fun h ↦ ?_, fun ⟨n, y, t, h0, hn, hA, h⟩ ↦ ?_⟩
-  · induction h with
-    | @single c h =>
-      obtain ⟨ha, hc, t, ht, h⟩ := h
-      refine ⟨0, fun i ↦ if i = 0 then a else c, fun _ ↦ t, by simp, by simp, fun i _ ↦ ?_, ?_⟩
-      · dsimp only
-        split_ifs <;> assumption
-      · simpa using ⟨ht, h⟩
-    | @tail c d _ h ih =>
-      obtain ⟨n, y, t, h0, hn, hA, hy⟩ := ih
-      obtain ⟨-, hd, s, hs, h⟩ := h
-      refine ⟨n + 1, fun i ↦ if i ≤ n + 1 then y i else d, fun i ↦ if i ≤ n then t i else s,
-        by simpa using h0, by simp, fun i _ ↦ ?_, fun i hi ↦ ?_⟩
-      · dsimp only
-        split_ifs with hi
-        exacts [hA i hi, hd]
-      · rcases hi.lt_or_eq with hi | rfl
-        · simpa [Nat.lt_succ_iff.1 hi, hi.le] using hy i (Nat.lt_succ_iff.1 hi)
-        · simpa [hn] using ⟨hs, h⟩
-  · have key (k : ℕ) (hk : k ≤ n) : TimedChain φ A V T a (y (k + 1)) := by
-      induction k with
-      | zero =>
-        exact h0 ▸ .single (hA 0 (by omega)) (hA 1 (by omega)) (h 0 hk).1 (h 0 hk).2
-      | succ k ih =>
-        exact (ih (by omega)).trans
-          (.single (hA _ (by omega)) (hA _ (by omega)) (h _ hk).1 (h _ hk).2)
-    exact hn ▸ key n le_rfl
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨c, hac, hcb⟩ := TransGen.head'_iff.1 h
+    obtain ⟨n, x, hx0, hxn, hx⟩ := hcb.exists_seq
+    -- Put `a` in front of the sequence of points from `c` to `b`.
+    have hstep : ∀ i ≤ n, Nat.casesOn i a x ∈ A ∧ x i ∈ A ∧
+        ∃ t, T ≤ t ∧ (φ t (Nat.casesOn i a x), x i) ∈ V
+      | 0, _ => hx0 ▸ hac
+      | i + 1, hi => hx i hi
+    have : Nonempty τ := ⟨T⟩
+    choose! t ht using fun i hi ↦ (hstep i hi).2.2
+    refine ⟨n, fun i ↦ Nat.casesOn i a x, t, rfl, hxn, ?_, ht⟩
+    rintro (_ | i) hi
+    exacts [hac.1, (hstep i (Nat.le_of_succ_le_succ hi)).2.1]
+  · rintro ⟨n, y, t, rfl, rfl, hA, h⟩
+    refine TransGen.lift (r := fun i j ↦ y i ∈ A ∧ y j ∈ A ∧ ∃ t, T ≤ t ∧ (φ t (y i), y j) ∈ V) y
+      (fun _ _ ↦ id) _ _ (transGen_of_succ_of_lt _ (fun i hi ↦ ?_) n.succ_pos)
+    have hi : i ≤ n := Nat.lt_succ_iff.1 hi.2
+    exact ⟨hA i (by omega), hA (i + 1) (by omega), t i, h i hi⟩
 
 end LE
 
@@ -208,16 +219,16 @@ theorem isInternallyChainTransitive_iff_restrict [UniformSpace X]
     obtain ⟨W, hW, hWV⟩ := hV
     have key (c : X) (hc : TimedChain φ A W T a c) :
         TimedChain (fun t ↦ (h t).restrict) univ V T a ⟨c, hc.mem_right⟩ := by
-      induction hc with
-      | single h =>
-        obtain ⟨-, -, t, ht, h⟩ := h
-        exact .single trivial trivial ht (hWV h)
-      | tail _ h ih =>
-        obtain ⟨-, -, t, ht, h⟩ := h
-        exact ih.trans (.single trivial trivial ht (hWV h))
+      induction hc using TimedChain.induction_on with
+      | single c t _ _ ht h =>
+        exact .single trivial trivial ht (hWV (by rwa [mem_preimage, MapsTo.val_restrict_apply]))
+      | tail c d t _ _ _ ht h ih =>
+        exact ih.trans (.single trivial trivial ht
+          (hWV (by rwa [mem_preimage, MapsTo.val_restrict_apply])))
     exact key b (H a a.property b b.property W hW T)
   · exact (H ⟨a, ha⟩ trivial ⟨b, hb⟩ trivial _ (uniformContinuous_subtypeVal hV) T).map
-      (f := Subtype.val) fun c _ d _ t ht h ↦ .single c.property d.property ht h
+      (f := Subtype.val) fun c _ d _ t ht h ↦ .single c.property d.property ht
+        (by rwa [mem_preimage, MapsTo.val_restrict_apply] at h)
 
 /-- **Internal chain transitivity of a compact set is a topological property.** Let `u₁` and `u₂` be
 uniform structures on `X` that induce the same topology on `A`, for which `A` is compact, and

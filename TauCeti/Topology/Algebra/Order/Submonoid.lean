@@ -7,15 +7,16 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.Topology.Order.Compact
+import TauCeti.Topology.Order.Compact
 
 /-!
 # The nonnegative cone of an ordered topological monoid
 
 In an ordered monoid `M` with a topology in which the intervals `[a, ∞)` are closed, the submonoid
 `Submonoid.oneLE M` of the elements `≥ 1` (resp. `AddSubmonoid.nonneg M` of the nonnegative
-elements) is closed, so its inclusion into `M` is a closed embedding. If moreover the intervals
-`[a, b]` of `M` are compact, then so are those of the submonoid. For `M = ℝ` this carries
-closed and compact sets between the times of a semiflow and the real line.
+elements) is closed, so its inclusion into `M` is a closed embedding. For `M = ℝ` this carries
+closed and compact sets between the times of a semiflow and the real line. If the intervals `[a, b]`
+of `M` are compact, then so are those of the submonoid, whether or not it is closed.
 
 ## Main results
 
@@ -33,7 +34,10 @@ open Set Topology
 namespace Submonoid
 
 variable (M : Type*) [Monoid M] [Preorder M] [MulLeftMono M] [TopologicalSpace M]
-  [ClosedIciTopology M]
+
+section ClosedIciTopology
+
+variable [ClosedIciTopology M]
 
 /-- The submonoid of the elements `≥ 1` is closed. -/
 @[to_additive /-- The additive submonoid of the nonnegative elements is closed. -/]
@@ -47,13 +51,13 @@ embedding. -/]
 theorem isClosedEmbedding_coe_oneLE : IsClosedEmbedding ((↑) : oneLE M → M) :=
   (isClosed_oneLE M).isClosedEmbedding_subtypeVal
 
+end ClosedIciTopology
+
 /-- If the closed intervals of `M` are compact, so are those of the submonoid of the elements
 `≥ 1`. -/
 @[to_additive /-- If the closed intervals of `M` are compact, so are those of the additive submonoid
 of the nonnegative elements. -/]
-instance compactIccSpace_oneLE [CompactIccSpace M] : CompactIccSpace (oneLE M) where
-  isCompact_Icc {a b} := by
-    rw [← preimage_subtypeVal_Icc]
-    exact (isClosedEmbedding_coe_oneLE M).isCompact_preimage isCompact_Icc
+instance compactIccSpace_oneLE [CompactIccSpace M] : CompactIccSpace (oneLE M) :=
+  inferInstanceAs (CompactIccSpace (Ici (1 : M)))
 
 end Submonoid

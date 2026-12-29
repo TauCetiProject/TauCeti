@@ -48,11 +48,23 @@ ultrafilter eventually lies in a closed interval, where it converges by compactn
 In a nonempty compact linear order whose closed rays are closed, every set, including the empty
 set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least element of its
 closed set of upper bounds.
+
+An order-connected subset of a preorder whose closed intervals are compact also has compact closed
+intervals (`Set.OrdConnected.compactIccSpace`), since its closed intervals are those of the ambient
+order between its points.
 -/
 
 public section
 
 open Filter Set Topology
+
+/-- If the closed intervals of a preorder `X` are compact, so are those of an order-connected subset
+of `X`. -/
+instance Set.OrdConnected.compactIccSpace {X : Type*} [TopologicalSpace X] [Preorder X]
+    [CompactIccSpace X] {s : Set X} [s.OrdConnected] : CompactIccSpace s where
+  isCompact_Icc {a b} := by
+    rw [Subtype.isCompact_iff, image_subtypeVal_Icc]
+    exact isCompact_Icc
 
 /-- If every interior point of a compact set is forbidden from being a local maximum, then a
 continuous function on the compact set has a maximum point on the frontier. -/

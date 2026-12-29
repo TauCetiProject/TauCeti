@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Dynamics.ChainTransitive
 public import TauCeti.Dynamics.Flow.Basic
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Dynamics.OmegaLimit
-import Mathlib.Topology.UniformSpace.Compact
 
 /-!
 # Internally chain transitive sets of flows
@@ -23,7 +23,8 @@ the line and all of whose other points move the same way: no chain leads back al
 
 The times are the elements of a linearly ordered Archimedean additive monoid in which a larger time
 is a smaller one plus a further time, such as `ℝ`, the times `AddSubmonoid.nonneg ℝ` of a semiflow,
-or `ℕ` for the iterates of a continuous map. No separation axiom is needed.
+or `ℕ` for the iterates of a continuous map. For the main theorem the closed intervals of times must
+also be compact, as they are in these examples but not in `ℚ`. No separation axiom is needed.
 
 ## Main results
 
@@ -63,20 +64,10 @@ theorem isInternallyChainTransitive_restrictNonneg_iff [AddMonoid τ] [Preorder 
   refine ⟨fun H a ha b hb V hV T ↦ ?_, fun H a ha b hb V hV T ↦ ?_⟩
   · obtain ⟨S, hTS, hS⟩ := exists_ge_ge T 0
     exact (H a ha b hb V hV ⟨S, hS⟩).map (f := id) fun _ hc _ hd t ht h ↦
-      .single hc hd (hTS.trans ht) h
+      .single hc hd (hTS.trans ht) (by rwa [restrictNonneg, restrictAddSubmonoid_apply] at h)
   · exact (H a ha b hb V hV T).map (f := id) fun _ hc _ hd t ht h ↦
-      .single hc hd (t := ⟨t, T.property.trans ht⟩) ht h
-
-/-- Every time `T` has a nonnegative time `S ≥ T` whose multiples are cofinal. -/
-private theorem exists_ge_forall_exists_le_nsmul {M : Type*} [AddCommMonoid M]
-    [LinearOrder M] [Archimedean M] (T : M) :
-    ∃ S, T ≤ S ∧ 0 ≤ S ∧ ∀ d : M, ∃ n : ℕ, d ≤ n • S := by
-  by_cases h : ∃ P : M, 0 < P
-  · obtain ⟨P, hP⟩ := h
-    exact ⟨T ⊔ P, le_sup_left, hP.le.trans le_sup_right,
-      fun d ↦ Archimedean.arch d (hP.trans_le le_sup_right)⟩
-  · push Not at h
-    exact ⟨0, h T, le_rfl, fun d ↦ ⟨0, by simpa using h d⟩⟩
+      .single hc hd (t := ⟨t, T.property.trans ht⟩) ht
+        (by rwa [restrictNonneg, restrictAddSubmonoid_apply])
 
 section Archimedean
 
@@ -104,7 +95,8 @@ theorem isInternallyChainTransitive_orbit_of_apply_eq_self (φ : Flow τ X) {x :
 compact set, then any two points of its ω-limit set are joined, for every entourage `V` and every
 time `T`, by a finite sequence of points of the ω-limit set in which `φ t` carries each point
 `V`-close to the next one for some `t ≥ T`. The space need not be Hausdorff, and the times may be
-those of a flow, a semiflow or the iterates of a map. -/
+those of a flow, a semiflow or the iterates of a map, as long as closed intervals of times are
+compact. -/
 theorem isInternallyChainTransitive_omegaLimit [CompactIccSpace τ] (φ : Flow τ X) {x : X}
     {K : Set X} (hK : IsCompact K) (hx : ∀ᶠ t in atTop, φ t x ∈ K) :
     IsInternallyChainTransitive φ (ω atTop φ {x}) := by
@@ -167,5 +159,8 @@ internally chain transitive for the iterates of `g`. -/
 theorem Continuous.isInternallyChainTransitive_omegaLimit_iterate {X : Type*} [UniformSpace X]
     {g : X → X} (hg : Continuous g) {x : X} {K : Set X} (hK : IsCompact K)
     (hx : ∀ᶠ n in atTop, g^[n] x ∈ K) :
-    IsInternallyChainTransitive (fun n ↦ g^[n]) (ω atTop (fun n ↦ g^[n]) {x}) :=
-  (Flow.fromIter hg).isInternallyChainTransitive_omegaLimit hK hx
+    IsInternallyChainTransitive (fun n ↦ g^[n]) (ω atTop (fun n ↦ g^[n]) {x}) := by
+  have h : ⇑(Flow.fromIter hg) = fun n ↦ g^[n] := funext₂ (Flow.fromIter_apply hg)
+  rw [← h]
+  exact (Flow.fromIter hg).isInternallyChainTransitive_omegaLimit hK
+    (by simpa only [Flow.fromIter_apply] using hx)

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Dynamics.Flow.ChainTransitive
 public import TauCeti.Dynamics.Flow.ConstantVelocity
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Normed.Module.Connected
 import TauCeti.Dynamics.Flow.OmegaLimit
 
 /-!
@@ -52,17 +54,10 @@ def annulus : Set ℂ :=
 theorem mem_annulus {z : ℂ} : z ∈ annulus ↔ 1 ≤ ‖z‖ ∧ ‖z‖ ≤ 2 :=
   Iff.rfl
 
-/-- The closed annulus is preconnected, as the image of `[1, 2] × ℝ` under polar coordinates. -/
+/-- The closed annulus is preconnected. -/
 theorem isPreconnected_annulus : IsPreconnected annulus := by
-  have h : annulus = (fun p : ℝ × ℝ ↦ (p.1 : ℂ) * Circle.exp p.2) '' Icc 1 2 ×ˢ univ := by
-    ext z
-    constructor
-    · intro hz
-      exact ⟨(‖z‖, z.arg), ⟨hz, trivial⟩, by simp [Circle.coe_exp]⟩
-    · rintro ⟨p, ⟨hp, -⟩, rfl⟩
-      simpa [abs_of_nonneg (zero_le_one.trans hp.1)] using hp
-  rw [h]
-  exact (isPreconnected_Icc.prod isPreconnected_univ).image _ (by fun_prop)
+  simpa only [sub_zero, annulus, mem_Icc] using isPreconnected_setOf_le_norm_sub_le
+    (Complex.rank_real_complex ▸ Nat.one_lt_ofNat) (0 : ℂ) 1 2
 
 /-- The closed annulus is internally chain transitive for the rotation flow. -/
 theorem isInternallyChainTransitive_annulus : IsInternallyChainTransitive rotation annulus :=
@@ -89,8 +84,8 @@ theorem not_isInternallyChainTransitive_translation :
   -- A chain from `0` with errors less than `1` and times at least `1` stays in `[0, ∞)`, so it does
   -- not reach `-1`.
   have key : (0 : ℝ) ≤ -1 := by
-    refine (H 0 trivial (-1) trivial _ (Metric.dist_mem_uniformity one_pos) 1).induction_on
-      (motive := (0 ≤ ·)) le_rfl fun c _ d _ t ht h hc ↦ ?_
+    refine (H 0 trivial (-1) trivial _ (Metric.dist_mem_uniformity one_pos) 1).of_forall_step
+      (p := (0 ≤ ·)) le_rfl fun c _ d _ t ht h hc ↦ ?_
     rw [constantVelocityFlow_apply, smul_eq_mul, mul_one, mem_ofPred_eq, Real.dist_eq, abs_lt] at h
     linarith
   norm_num at key
