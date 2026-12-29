@@ -7,7 +7,12 @@ module
 
 public import TauCeti.Analysis.Fourier.AddCircle
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.NumericalAnalysis.ConservationLaws.LinearScheme
 public import TauCeti.NumericalAnalysis.FiniteDifference.Stencil
+import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import Mathlib.Analysis.CStarAlgebra.ContinuousMap
+import Mathlib.Analysis.CStarAlgebra.Spectrum
+import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Normed.Lp.Basic
 
@@ -15,7 +20,7 @@ import TauCeti.Analysis.Normed.Lp.Basic
 # Von Neumann's criterion on `ℓ²(ℤ)`
 
 A two-level finite difference scheme `b uᵏ⁺¹ = a uᵏ` on the line, with stencils
-`a b : ℤ →₀ ℂ` acting by `TauCeti.stencilApply a u = j ↦ ∑ₘ aₘ u (j + m)`, is analysed on
+`a b : ℤ →₀ ℂ` acting by `TauCeti.linearScheme a u = j ↦ ∑ₘ aₘ u (j + m)`, is analysed on
 square-summable grid functions through the Fourier series isometry `ℓ²(ℤ) ≃ L²(ℝ / 2πℤ)`
 (Mathlib's `AddCircle.fourierBasis`). Under it the stencil `a` becomes multiplication by the
 continuous function `TauCeti.stencilSymbolCircle a`, the trigonometric polynomial
@@ -25,15 +30,14 @@ grow geometrically on the indicator of an arc where `|ρ_a / ρ_b| > 1` otherwis
 
 ## Main definitions
 
-* `TauCeti.stencilApply a u`: the stencil `a` acting on a grid function `u : ℤ → ℂ`.
 * `TauCeti.stencilSymbolCircle a`: the symbol of `a` as a continuous function on `ℝ / Tℤ`.
 
 ## Main results
 
 * `TauCeti.fourierBasis_repr_continuousMapMultiplication_stencilSymbolCircle` and
-  `TauCeti.stencilApply_eq_fourierBasis_repr`: in the Fourier basis, multiplication by the circle
+  `TauCeti.linearScheme_eq_fourierBasis_repr`: in the Fourier basis, multiplication by the circle
   symbol of `a` is the stencil `a`.
-* `TauCeti.existsUnique_memℓp_stencilApply_eq`: if `ρ_b` has no zero, then `b w = a v` has exactly
+* `TauCeti.existsUnique_memℓp_linearScheme_eq`: if `ρ_b` has no zero, then `b w = a v` has exactly
   one square-summable solution `w` for each square-summable `v`.
 * `TauCeti.tsum_norm_sq_le_of_forall_norm_le`: if moreover `|ρ_a| ≤ |ρ_b|` everywhere, the
   square-summable solutions of the scheme do not increase in `ℓ²` norm.
@@ -54,39 +58,9 @@ The periodic form of the criterion, on the grid `ZMod N`, is
 public section
 
 open MeasureTheory Real
+open scoped ENNReal
 
 namespace TauCeti
-
-/-! ### Stencils acting on grid functions on `ℤ` -/
-
-/-- The stencil `a` acting on a grid function `u` on `ℤ`: `j ↦ ∑ₘ aₘ u (j + m)`. -/
-def stencilApply (a : ℤ →₀ ℂ) (u : ℤ → ℂ) : ℤ → ℂ :=
-  fun j => a.sum fun m c => c * u (j + m)
-
-/-- The value of `stencilApply a u` at `j` is `∑ₘ aₘ u (j + m)`. -/
-theorem stencilApply_apply (a : ℤ →₀ ℂ) (u : ℤ → ℂ) (j : ℤ) :
-    stencilApply a u j = a.sum fun m c => c * u (j + m) := by
-  rw [stencilApply]
-
-/-- The zero stencil sends every grid function to zero. -/
-@[simp]
-theorem stencilApply_zero_left (u : ℤ → ℂ) : stencilApply 0 u = 0 := by
-  ext j
-  rw [stencilApply_apply, Finsupp.sum_zero_index, Pi.zero_apply]
-
-/-- The one-point stencil `c δₘ` sends `u` to `j ↦ c u (j + m)`. -/
-@[simp]
-theorem stencilApply_single (m : ℤ) (c : ℂ) (u : ℤ → ℂ) (j : ℤ) :
-    stencilApply (Finsupp.single m c) u j = c * u (j + m) := by
-  rw [stencilApply_apply, Finsupp.sum_single_index (zero_mul _)]
-
-/-- `stencilApply` is additive in the stencil. -/
-@[simp]
-theorem stencilApply_add_left (a b : ℤ →₀ ℂ) (u : ℤ → ℂ) :
-    stencilApply (a + b) u = stencilApply a u + stencilApply b u := by
-  ext j
-  simp only [stencilApply_apply, Pi.add_apply]
-  exact Finsupp.sum_add_index' (fun _ => zero_mul _) fun _ _ _ => add_mul _ _ _
 
 /-! ### The symbol on the circle -/
 
@@ -96,12 +70,12 @@ variable {T : ℝ}
 trigonometric polynomial `x ↦ ∑ₘ aₘ e^(-2πimx/T)`, whose value at `x` is `ρ_a(-2πx/T)`
 (`TauCeti.stencilSymbolCircle_coe`). -/
 noncomputable def stencilSymbolCircle (a : ℤ →₀ ℂ) : C(AddCircle T, ℂ) :=
-  a.sum fun m c => c • AddCircle.fourier (-m)
+  Finsupp.linearCombination ℂ (fun m : ℤ => AddCircle.fourier (T := T) (-m)) a
 
 /-- The value of the circle symbol of `a` at `x` is `∑ₘ aₘ e_(-m)(x)`. -/
 theorem stencilSymbolCircle_apply (a : ℤ →₀ ℂ) (x : AddCircle T) :
     stencilSymbolCircle a x = a.sum fun m c => c * AddCircle.fourier (-m) x := by
-  simp [stencilSymbolCircle, Finsupp.sum]
+  simp [stencilSymbolCircle, Finsupp.linearCombination_apply, Finsupp.sum]
 
 /-- The circle symbol of `a` at the class of `x : ℝ` is the symbol of `a` at `-2πx/T`. -/
 @[simp]
@@ -119,21 +93,19 @@ theorem stencilSymbolCircle_coe (a : ℤ →₀ ℂ) (x : ℝ) :
 /-- The circle symbol of the zero stencil is zero. -/
 @[simp]
 theorem stencilSymbolCircle_zero : stencilSymbolCircle (T := T) 0 = 0 := by
-  rw [stencilSymbolCircle, Finsupp.sum_zero_index]
+  rw [stencilSymbolCircle, map_zero]
 
 /-- The circle symbol of the one-point stencil `c δₘ` is the Fourier monomial `c e_(-m)`. -/
 @[simp]
 theorem stencilSymbolCircle_single (m : ℤ) (c : ℂ) :
     stencilSymbolCircle (T := T) (Finsupp.single m c) = c • AddCircle.fourier (-m) := by
-  rw [stencilSymbolCircle, Finsupp.sum_single_index (by ext; simp)]
+  rw [stencilSymbolCircle, Finsupp.linearCombination_single]
 
 /-- The circle symbol is additive in the stencil. -/
 @[simp]
 theorem stencilSymbolCircle_add (a b : ℤ →₀ ℂ) :
     stencilSymbolCircle (T := T) (a + b) = stencilSymbolCircle a + stencilSymbolCircle b := by
-  ext x
-  simp only [FunLike.coe_add, Pi.add_apply, stencilSymbolCircle_apply]
-  exact Finsupp.sum_add_index' (fun _ => zero_mul _) fun _ _ _ => add_mul _ _ _
+  simp only [stencilSymbolCircle, map_add]
 
 variable [Fact (0 < T)]
 
@@ -143,22 +115,22 @@ theorem fourierBasis_repr_continuousMapMultiplication_stencilSymbolCircle (a : �
     (f : Lp ℂ 2 (AddCircle.haarAddCircle (T := T))) :
     ⇑(AddCircle.fourierBasis.repr
         (continuousMapMultiplication AddCircle.haarAddCircle (stencilSymbolCircle a) f)) =
-      stencilApply a ⇑(AddCircle.fourierBasis.repr f) := by
+      linearScheme a ⇑(AddCircle.fourierBasis.repr f) := by
   induction a using Finsupp.induction_linear with
   | zero => simp
-  | add a b ha hb => simp [ha, hb, stencilApply_add_left]
+  | add a b ha hb => simp [ha, hb, linearScheme_add_left]
   | single m c =>
     ext j
     -- Multiplying by `e_(-m)` shifts the Fourier coefficients by `m`.
-    rw [stencilApply_single, stencilSymbolCircle_single, map_smul, smul_apply, map_smul,
+    rw [linearScheme_single, stencilSymbolCircle_single, map_smul, smul_apply, map_smul,
       smul_apply, AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr,
       continuousMapMultiplication_apply, Lp.multiplicationOperator_apply,
       fourierCoeff_fourierLp_smul, sub_neg_eq_add, smul_eq_mul]
 
 /-- Under the Fourier series isometry `L²(ℝ / Tℤ) ≃ ℓ²(ℤ)`, the stencil `a` acting on a
 square-summable grid function is multiplication by the circle symbol of `a`. -/
-theorem stencilApply_eq_fourierBasis_repr (a : ℤ →₀ ℂ) (u : lp (fun _ : ℤ => ℂ) 2) :
-    stencilApply a ⇑u = ⇑(AddCircle.fourierBasis.repr
+theorem linearScheme_eq_fourierBasis_repr (a : ℤ →₀ ℂ) (u : lp (fun _ : ℤ => ℂ) 2) :
+    linearScheme a ⇑u = ⇑(AddCircle.fourierBasis.repr
       (continuousMapMultiplication AddCircle.haarAddCircle (stencilSymbolCircle (T := T) a)
         (AddCircle.fourierBasis.repr.symm u))) := by
   rw [fourierBasis_repr_continuousMapMultiplication_stencilSymbolCircle,
@@ -166,13 +138,13 @@ theorem stencilApply_eq_fourierBasis_repr (a : ℤ →₀ ℂ) (u : lp (fun _ : 
 
 /-- Two stencil equations `b w = a v` between square-summable grid functions are the same
 equation between the corresponding multiplication operators on `L²(ℝ / Tℤ)`. -/
-private theorem continuousMapMultiplication_eq_of_stencilApply_eq {a b : ℤ →₀ ℂ}
-    {v w : lp (fun _ : ℤ => ℂ) 2} (h : stencilApply b ⇑w = stencilApply a ⇑v) :
+private theorem continuousMapMultiplication_eq_of_linearScheme_eq {a b : ℤ →₀ ℂ}
+    {v w : lp (fun _ : ℤ => ℂ) 2} (h : linearScheme b ⇑w = linearScheme a ⇑v) :
     continuousMapMultiplication AddCircle.haarAddCircle (stencilSymbolCircle (T := T) b)
         (AddCircle.fourierBasis.repr.symm w) =
       continuousMapMultiplication AddCircle.haarAddCircle (stencilSymbolCircle (T := T) a)
         (AddCircle.fourierBasis.repr.symm v) := by
-  rw [stencilApply_eq_fourierBasis_repr (T := T), stencilApply_eq_fourierBasis_repr (T := T)] at h
+  rw [linearScheme_eq_fourierBasis_repr (T := T), linearScheme_eq_fourierBasis_repr (T := T)] at h
   exact AddCircle.fourierBasis.repr.injective (lp.ext h)
 
 /-! ### Von Neumann's criterion -/
@@ -199,30 +171,28 @@ private theorem exists_stepSymbol (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, ste
     | H θ => simpa only [stencilSymbolCircle_coe_two_pi] using hb (-θ)
   let r : C(AddCircle (2 * π), ℂ) :=
     ⟨fun x => stencilSymbolCircle a x / stencilSymbolCircle b x, by fun_prop (disch := exact hb')⟩
-  obtain ⟨β, hβ⟩ := (ContinuousMap.isUnit_iff_forall_ne_zero _).2 hb'
-  refine ⟨r, ?_, fun x => ?_, fun f g hfg => ?_⟩
+  refine ⟨r, ?_, fun x => ?_, ?_⟩
   · ext x
     simp [r, mul_div_cancel₀ _ (hb' x)]
   · simp only [r, ContinuousMap.coe_mk, norm_div, stencilSymbolCircle_coe_two_pi]
-  · have h := congrArg (continuousMapMultiplication (E := ℂ)
-      (AddCircle.haarAddCircle (T := 2 * π)) (↑β⁻¹ : C(AddCircle (2 * π), ℂ))) hfg
-    rwa [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← hβ, Units.inv_mul, map_one,
-      one_apply_eq_self, one_apply_eq_self] at h
+  · exact (ContinuousLinearMap.isUnit_iff_bijective.mp
+      (((ContinuousMap.isUnit_iff_forall_ne_zero _).2 hb').map
+        (continuousMapMultiplication AddCircle.haarAddCircle))).injective
 
 /-- **The implicit step on `ℓ²(ℤ)`.** If the symbol of `b` has no zero on the circle, then for
 every square-summable `v` there is exactly one square-summable `w` with `b w = a v`. -/
-theorem existsUnique_memℓp_stencilApply_eq (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
+theorem existsUnique_memℓp_linearScheme_eq (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
     (v : ℤ → ℂ) (hv : Memℓp v 2) :
-    ∃! w : ℤ → ℂ, Memℓp w 2 ∧ stencilApply b w = stencilApply a v := by
+    ∃! w : ℤ → ℂ, Memℓp w 2 ∧ linearScheme b w = linearScheme a v := by
   obtain ⟨r, hr, -, hinj⟩ := exists_stepSymbol a b hb
   let U := (AddCircle.fourierBasis (T := 2 * π)).repr
   let u : lp (fun _ : ℤ => ℂ) 2 := ⟨v, hv⟩
   -- The coercion of the subtype element `u` is `v` by definition.
   have hu : ⇑u = v := rfl
   let w := U (continuousMapMultiplication AddCircle.haarAddCircle r (U.symm u))
-  have hw : stencilApply b ⇑w = stencilApply a v := by
-    rw [← hu, stencilApply_eq_fourierBasis_repr (T := 2 * π),
-      stencilApply_eq_fourierBasis_repr (T := 2 * π), LinearIsometryEquiv.symm_apply_apply,
+  have hw : linearScheme b ⇑w = linearScheme a v := by
+    rw [← hu, linearScheme_eq_fourierBasis_repr (T := 2 * π),
+      linearScheme_eq_fourierBasis_repr (T := 2 * π), LinearIsometryEquiv.symm_apply_apply,
       ← mul_apply_eq_comp, ← map_mul, hr]
   refine ⟨⇑w, ⟨lp.memℓp w, hw⟩, fun w' ⟨hw', h⟩ => ?_⟩
   let u' : lp (fun _ : ℤ => ℂ) 2 := ⟨w', hw'⟩
@@ -230,14 +200,14 @@ theorem existsUnique_memℓp_stencilApply_eq (a b : ℤ →₀ ℂ) (hb : ∀ θ
   have hu' : ⇑u' = w' := rfl
   rw [← hu', ← hw] at h
   rw [← hu',
-    U.symm.injective (hinj (continuousMapMultiplication_eq_of_stencilApply_eq (T := 2 * π) h))]
+    U.symm.injective (hinj (continuousMapMultiplication_eq_of_linearScheme_eq (T := 2 * π) h))]
 
 /-- **Stability on `ℓ²(ℤ)` under von Neumann's condition.** If the symbol of `b` has no zero and
 `|ρ_a| ≤ |ρ_b|` everywhere, then every square-summable solution of `b uᵏ⁺¹ = a uᵏ` has
 `‖uᵏ‖₂ ≤ ‖u⁰‖₂` for all `k`. -/
 theorem tsum_norm_sq_le_of_forall_norm_le (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
     (hab : ∀ θ : ℝ, ‖stencilSymbol a θ‖ ≤ ‖stencilSymbol b θ‖) {u : ℕ → ℤ → ℂ}
-    (hu : ∀ k, Memℓp (u k) 2) (hrec : ∀ k, stencilApply b (u (k + 1)) = stencilApply a (u k))
+    (hu : ∀ k, Memℓp (u k) 2) (hrec : ∀ k, linearScheme b (u (k + 1)) = linearScheme a (u k))
     (k : ℕ) : ∑' j, ‖u k j‖ ^ 2 ≤ ∑' j, ‖u 0 j‖ ^ 2 := by
   obtain ⟨r, hr, hnorm, hinj⟩ := exists_stepSymbol a b hb
   let U := (AddCircle.fourierBasis (T := 2 * π)).repr
@@ -251,13 +221,14 @@ theorem tsum_norm_sq_le_of_forall_norm_le (a b : ℤ →₀ ℂ) (hb : ∀ θ : 
       continuousMapMultiplication AddCircle.haarAddCircle r (U.symm (v k)) := by
     refine hinj ?_
     rw [← mul_apply_eq_comp, ← map_mul, hr]
-    exact continuousMapMultiplication_eq_of_stencilApply_eq (by rw [hv, hv, hrec])
+    exact continuousMapMultiplication_eq_of_linearScheme_eq (by rw [hv, hv, hrec])
   have hle (k : ℕ) : ‖v (k + 1)‖ ≤ ‖v k‖ := by
     rw [← U.symm.norm_map, ← U.symm.norm_map (v k), hstep]
-    refine Lp.norm_le_norm_of_ae_le ?_
-    filter_upwards [coeFn_continuousMapMultiplication _ r (U.symm (v k))] with x hx
-    rw [hx, norm_smul]
-    exact mul_le_of_le_one_left (norm_nonneg _) (hr1 x)
+    have hop : ‖continuousMapMultiplication (E := ℂ) AddCircle.haarAddCircle r‖ ≤ 1 :=
+      (NonUnitalStarAlgHom.norm_apply_le
+        (continuousMapMultiplication (E := ℂ) AddCircle.haarAddCircle) r).trans
+        ((ContinuousMap.norm_le _ zero_le_one).2 hr1)
+    simpa only [one_mul] using ContinuousLinearMap.le_of_opNorm_le _ hop (U.symm (v k))
   have htsum (k : ℕ) : ∑' j, ‖u k j‖ ^ 2 = ‖v k‖ ^ 2 := (lp.hasSum_norm_sq (v k)).tsum_eq
   rw [htsum, htsum]
   exact pow_le_pow_left₀ (norm_nonneg _)
@@ -269,7 +240,7 @@ square-summable solution with `‖uᵏ‖₂² > K ‖u⁰‖₂²` for some `k`
 theorem exists_lt_tsum_norm_sq_of_norm_lt (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0)
     {θ : ℝ} (hθ : ‖stencilSymbol b θ‖ < ‖stencilSymbol a θ‖) (K : ℝ) :
     ∃ u : ℕ → ℤ → ℂ, (∀ k, Memℓp (u k) 2) ∧
-      (∀ k, stencilApply b (u (k + 1)) = stencilApply a (u k)) ∧
+      (∀ k, linearScheme b (u (k + 1)) = linearScheme a (u k)) ∧
       ∃ k, K * ∑' j, ‖u 0 j‖ ^ 2 < ∑' j, ‖u k j‖ ^ 2 := by
   obtain ⟨r, hr, hnorm, -⟩ := exists_stepSymbol a b hb
   let U := (AddCircle.fourierBasis (T := 2 * π)).repr
@@ -284,24 +255,23 @@ theorem exists_lt_tsum_norm_sq_of_norm_lt (a b : ℤ →₀ ℂ) (hb : ∀ θ : 
   let F₀ := indicatorConstLp 2 hSo.measurableSet (measure_ne_top AddCircle.haarAddCircle S) (1 : ℂ)
   let F (k : ℕ) := continuousMapMultiplication AddCircle.haarAddCircle (r ^ k) F₀
   refine ⟨fun k => ⇑(U (F k)), fun k => lp.memℓp (U (F k)), fun k => ?_, ?_⟩
-  · rw [stencilApply_eq_fourierBasis_repr (T := 2 * π),
-      stencilApply_eq_fourierBasis_repr (T := 2 * π), LinearIsometryEquiv.symm_apply_apply,
+  · rw [linearScheme_eq_fourierBasis_repr (T := 2 * π),
+      linearScheme_eq_fourierBasis_repr (T := 2 * π), LinearIsometryEquiv.symm_apply_apply,
       LinearIsometryEquiv.symm_apply_apply]
     simp only [F, ← mul_apply_eq_comp, ← map_mul, pow_succ', ← mul_assoc, hr]
   have hF₀ : 0 < ‖F₀‖ := by
     rw [norm_indicatorConstLp two_ne_zero ENNReal.ofNat_ne_top, norm_one, one_mul]
     exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hS (measure_ne_top AddCircle.haarAddCircle S)) _
   have hlow (k : ℕ) : q ^ k * ‖F₀‖ ≤ ‖F k‖ := by
-    rw [← abs_of_nonneg (pow_nonneg (one_pos.trans hq1).le k), ← Real.norm_eq_abs, ← norm_smul]
-    refine Lp.norm_le_norm_of_ae_le ?_
-    filter_upwards [Lp.coeFn_smul (q ^ k) F₀, coeFn_continuousMapMultiplication _ (r ^ k) F₀,
-      indicatorConstLp_coeFn (p := 2) (hs := hSo.measurableSet) (c := (1 : ℂ))] with x h₁ h₂ h₃
-    rw [h₁, h₂, Pi.smul_apply, h₃, norm_smul, norm_smul]
-    by_cases hx : x ∈ S
-    · simp only [Set.indicator_of_mem hx, norm_one, mul_one, Real.norm_eq_abs,
-        pow_apply, norm_pow]
-      exact pow_le_pow_left₀ (abs_nonneg q) ((abs_of_pos (one_pos.trans hq1)).trans_le hx.le) k
-    · simp [Set.indicator_of_notMem hx]
+    unfold F
+    rw [continuousMapMultiplication_apply]
+    refine Lp.mul_norm_indicatorConstLp_le (pow_pos (one_pos.trans hq1) k)
+      hSo.measurableSet (measure_ne_top _ S) ?_ (1 : ℂ)
+    filter_upwards [ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) AddCircle.haarAddCircle
+      (r ^ k)] with x hx
+    intro h
+    rw [hx, pow_apply, norm_pow]
+    exact pow_le_pow_left₀ (one_pos.trans hq1).le h.le k
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt K (one_lt_pow₀ hq1 two_ne_zero)
   refine ⟨k, ?_⟩
   have hF_zero : F 0 = F₀ := by simp [F]
@@ -315,12 +285,12 @@ two-level scheme `b uᵏ⁺¹ = a uᵏ` has exactly one square-summable next lev
 square-summable old level, and its square-summable solutions satisfy `‖uᵏ‖₂² ≤ K ‖u⁰‖₂²` for one
 `K` and all `k` if and only if `|ρ_a| ≤ |ρ_b|` everywhere; then `K = 1` works. -/
 theorem exists_forall_tsum_le_iff (a b : ℤ →₀ ℂ) (hb : ∀ θ : ℝ, stencilSymbol b θ ≠ 0) :
-    (∀ v : ℤ → ℂ, Memℓp v 2 → ∃! w : ℤ → ℂ, Memℓp w 2 ∧ stencilApply b w = stencilApply a v) ∧
+    (∀ v : ℤ → ℂ, Memℓp v 2 → ∃! w : ℤ → ℂ, Memℓp w 2 ∧ linearScheme b w = linearScheme a v) ∧
     ((∃ K : ℝ, ∀ u : ℕ → ℤ → ℂ, (∀ k, Memℓp (u k) 2) →
-        (∀ k, stencilApply b (u (k + 1)) = stencilApply a (u k)) →
+        (∀ k, linearScheme b (u (k + 1)) = linearScheme a (u k)) →
         ∀ k, ∑' j, ‖u k j‖ ^ 2 ≤ K * ∑' j, ‖u 0 j‖ ^ 2) ↔
       ∀ θ : ℝ, ‖stencilSymbol a θ‖ ≤ ‖stencilSymbol b θ‖) := by
-  refine ⟨existsUnique_memℓp_stencilApply_eq a b hb, ⟨fun ⟨K, hK⟩ θ => ?_, fun hab => ?_⟩⟩
+  refine ⟨existsUnique_memℓp_linearScheme_eq a b hb, ⟨fun ⟨K, hK⟩ θ => ?_, fun hab => ?_⟩⟩
   · by_contra! hθ
     obtain ⟨u, hu, hrec, k, hk⟩ := exists_lt_tsum_norm_sq_of_norm_lt a b hb hθ K
     exact (hK u hu hrec k).not_gt hk

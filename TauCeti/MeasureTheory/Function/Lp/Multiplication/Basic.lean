@@ -460,7 +460,7 @@ theorem norm_multiplicationOperator_le (a : Lp 𝕜 ∞ μ) :
 
 /-- If `0 < c` and `c ≤ ‖a‖` almost everywhere on `s`, then multiplication by `a` scales the `Lᵖ`
 norm of a constant indicator of `s` by at least `c`. -/
-private theorem mul_norm_indicatorConstLp_le {a : Lp 𝕜 ∞ μ} {c : ℝ} (hc_pos : 0 < c)
+theorem mul_norm_indicatorConstLp_le {a : Lp 𝕜 ∞ μ} {c : ℝ} (hc_pos : 0 < c)
     {s : Set α} (hs : MeasurableSet s) (hs_top : μ s ≠ ∞) (ha : ∀ᵐ x ∂μ, x ∈ s → c ≤ ‖a x‖)
     (v : E) :
     c * ‖indicatorConstLp p hs hs_top v‖ ≤
