@@ -272,9 +272,7 @@ theorem HasMeromorphicSolutionBasisAt.meromorphicAt_of_ofPolynomial [FaithfulSMu
 /-- **Formal solutions converge.** Suppose that a linear differential equation of order `n` with
 polynomial coefficients, not all zero, has a full meromorphic solution basis at `0`, and that the
 scalars embed in `ℂ`. Then every formal power series solution is the Taylor series at `0` of an
-analytic solution.
-
-Indeed the Laurent expansions of the `n` basis germs already span the solutions in `ℂ⸨X⸩`. -/
+analytic solution. -/
 theorem HasMeromorphicSolutionBasisAt.exists_taylorSeries_eq [FaithfulSMul k ℂ]
     (h : HasMeromorphicSolutionBasisAt fun i ↦ ofPolynomial k (0 : ℂ) (p i)) (hp : p ≠ 0)
     {f : ℂ⟦X⟧} (hf : ∑ i, p i • (d⁄dX)^[i] f = 0) :
@@ -290,13 +288,14 @@ theorem HasMeromorphicSolutionBasisAt.exists_taylorSeries_eq [FaithfulSMul k ℂ
     rw [laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]
   have hf' : ∑ i, laurentSeries (0 : ℂ) (ofPolynomial k (0 : ℂ) (p i)) *
       (laurentSeriesAlgebraDerivation ℂ)^[i] (f : ℂ⸨X⸩) = 0 := by
-    simp only [laurentSeries_ofPolynomial, ← PowerSeries.algebraMap_apply', ← hDf,
+    simp only [laurentSeries_ofPolynomial_zero, ← PowerSeries.algebraMap_apply', ← hDf,
       ← PowerSeries.coe_mul, ← Algebra.smul_def, ← map_sum, hf, map_zero]
   have hconst (x : ℂ⸨X⸩) (hx : laurentSeriesAlgebraDerivation ℂ x = 0) :
       ∃ c : ℂ, algebraMap ℂ ℂ⸨X⸩ c = x := by
     rw [laurentSeriesAlgebraDerivation_apply,
       _root_.LaurentSeries.derivative_eq_zero_iff_exists_C] at hx
     simpa [HahnSeries.algebraMap_apply'] using hx
+  -- The Laurent expansions of the `n` basis germs already span the solutions in `ℂ⸨X⸩`.
   obtain ⟨φ, hφ : laurentSeries (0 : ℂ) φ = f⟩ :=
     (laurentSeriesAlgebraDerivation ℂ).mem_range_of_sum_mul_iterate_eq_zero derivation
       (laurentSeries (0 : ℂ)) hD hconst (Function.ne_iff.2 <| (Function.ne_iff.1 hp).imp fun i ↦

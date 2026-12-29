@@ -204,13 +204,14 @@ theorem coeff_zero_denom_ne_zero_of_coe_eq {f : PowerSeries K} {p : RatFunc K}
 
 /-- Multiplying a family of power series by `q(p)`, where `p` is a nonconstant rational function
 whose expansion is a power series and `q` is a nonzero polynomial, does not affect its linear
-independence over `K(p)`: the factor `q(p)` is a nonzero element of this field. -/
+independence over `K(p)`. -/
 theorem linearIndependent_aeval_mul_iff {R ι : Type*} [CommRing R] [Algebra R K]
     [FaithfulSMul R K] {p : RatFunc K} (hp : ¬∃ c, p = C c) {pSeries : PowerSeries K}
     (hreg : (pSeries : K⸨X⸩) = p) {q : R[X]} (hq : q ≠ 0) {f : ι → PowerSeries K} :
     LinearIndependent (IntermediateField.adjoin K {(p : K⸨X⸩)})
         (fun i ↦ ((Polynomial.aeval pSeries q * f i : PowerSeries K) : K⸨X⸩)) ↔
       LinearIndependent (IntermediateField.adjoin K {(p : K⸨X⸩)}) fun i ↦ (f i : K⸨X⸩) := by
+  -- The factor `q(p)` is a nonzero element `c` of `K(p)`.
   let c : IntermediateField.adjoin K {(p : K⸨X⸩)} :=
     Polynomial.aeval (IntermediateField.AdjoinSimple.gen K (p : K⸨X⸩)) (q.map (algebraMap R K))
   have hcp : (c : K⸨X⸩) = Polynomial.aeval (p : K⸨X⸩) (q.map (algebraMap R K)) := by

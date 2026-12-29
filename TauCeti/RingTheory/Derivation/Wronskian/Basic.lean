@@ -25,15 +25,15 @@ commutative rings. A Wronskian that is a non-zero-divisor implies linear indepen
 faithfully acting scalar semiring. In an integral domain, nonvanishing suffices; the converse
 requires an ambient differential field.
 
-In a differential field, `n` linearly independent solutions of a linear differential equation of
-order at most `n`, not identically zero, therefore span all its solutions
-(`Derivation.mem_span_range_of_sum_mul_iterate_eq_zero`). If the solutions already lie in a
-differential subfield, then so does every solution in the larger field
-(`Derivation.mem_range_of_sum_mul_iterate_eq_zero`).
-
 This criterion supplies the nonvanishing required to define ramification divisors of linear
 series by Wronskians. The differential-field argument follows the Wronskian method in
 D. M. Goldschmidt, *Algebraic Functions and Projective Curves*, GTM 215, Springer, 2003.
+
+The criterion also shows that, in a differential field, `n` linearly independent solutions of a
+linear differential equation of order at most `n`, not identically zero, span all its solutions
+(`Derivation.mem_span_range_of_sum_mul_iterate_eq_zero`). If the solutions already lie in a
+differential subfield, then so does every solution in the larger field
+(`Derivation.mem_range_of_sum_mul_iterate_eq_zero`).
 -/
 
 public section

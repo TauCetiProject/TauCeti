@@ -53,7 +53,7 @@ nonnegative coefficients are the Taylor coefficients of the regular part.
   Laurent expansion.
 * `TauCeti.meromorphicGerms.laurentSeries_not_surjective`: not every formal Laurent series is the
   expansion of a meromorphic germ.
-* `TauCeti.meromorphicGerms.laurentSeries_ofPolynomial`: the expansion at `0` of a polynomial.
+* `TauCeti.meromorphicGerms.laurentSeries_ofPolynomial_zero`: the expansion at `0` of a polynomial.
 * `TauCeti.meromorphicGerms.laurentSeries_evalInvSub`: the expansion of a polynomial in
   `(z - a)⁻¹`.
 * `TauCeti.meromorphicGerms.coeff_laurentSeries_neg`: the negative coefficients are those of the
@@ -219,7 +219,7 @@ theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜
 /-- The Laurent expansion at `0` of the germ of a polynomial is the polynomial itself, with its
 coefficients mapped to `𝕜`. -/
 @[simp]
-theorem laurentSeries_ofPolynomial {k : Type*} [CommSemiring k] [Algebra k 𝕜] (P : k[X]) :
+theorem laurentSeries_ofPolynomial_zero {k : Type*} [CommSemiring k] [Algebra k 𝕜] (P : k[X]) :
     laurentSeries (0 : 𝕜) (ofPolynomial k 0 P) =
       ofPowerSeries ℤ 𝕜 ((P : PowerSeries k).map (algebraMap k 𝕜)) := by
   rw [ofPolynomial_eq_mk, laurentSeries_mk_of_analyticAt (analyticAt_id.aeval_polynomial P)]
