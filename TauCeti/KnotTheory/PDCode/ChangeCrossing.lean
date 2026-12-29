@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.RotateCrossing
+public import TauCeti.KnotTheory.PDCode.Oriented.Linking
 public import TauCeti.Logic.Equiv.BitFlip
 
 /-!
@@ -271,6 +272,8 @@ namespace OrientedPDCode
 
 variable {n : ℕ}
 
+noncomputable section
+
 /-- Switch the over- and under-strands at crossing `i` of an oriented PD-code, keeping the
 orientation of every half-edge and crossing-free circle. -/
 def changeCrossing (D : OrientedPDCode n) (i : Fin n) : OrientedPDCode n where
@@ -354,6 +357,108 @@ theorem changeCrossing_comm (j : Fin n) :
     (D.changeCrossing i).crossingSign j = D.crossingSign j := by
   simp [crossingSign_def, hj]
 
+/-! ### Component transport and ordered linking -/
+
+/-- The identity on half-edge labels identifies outgoing half-edges before and after a crossing
+change. -/
+def changeCrossingOutgoingEquiv :
+    {h : Fin (4 * n) // D.orientation h = true} ≃
+      {h : Fin (4 * n) // (D.changeCrossing i).orientation h = true} :=
+  (Equiv.refl _).subtypeEquiv fun _ ↦ by simp
+
+/-- The outgoing half-edge equivalence for a crossing change fixes every half-edge label. -/
+@[simp] theorem changeCrossingOutgoingEquiv_apply
+    (h : {h : Fin (4 * n) // D.orientation h = true}) :
+    (D.changeCrossingOutgoingEquiv i h).val = h := by
+  simp [changeCrossingOutgoingEquiv, Equiv.subtypeEquiv]
+
+/-- A crossing change preserves the outgoing component traversal. -/
+@[simp] theorem componentPermOutgoing_changeCrossing :
+    (D.changeCrossing i).componentPermOutgoing =
+      (D.changeCrossingOutgoingEquiv i).permCongr D.componentPermOutgoing := by
+  apply Equiv.ext
+  intro h
+  obtain ⟨h, rfl⟩ := (D.changeCrossingOutgoingEquiv i).surjective h
+  apply Subtype.ext
+  simp only [componentPermOutgoing_apply, Equiv.permCongr_apply, Equiv.symm_apply_apply,
+    changeCrossingOutgoingEquiv_apply, toPDCode_changeCrossing,
+    PDCode.componentPerm_changeCrossing]
+
+/-- **The labelled-component equivalence across a crossing change.** It is induced by the
+unchanged component traversal on half-edges and fixes every crossing-free circle label. -/
+def changeCrossingComponentEquiv : D.Component ≃ (D.changeCrossing i).Component :=
+  D.componentEquiv (D.changeCrossing i) (D.changeCrossingOutgoingEquiv i)
+    (D.componentPermOutgoing_changeCrossing i) (finCongr (by simp))
+
+/-- Component transport across a crossing change fixes the component represented by every
+half-edge, whether incoming or outgoing. -/
+@[simp] theorem changeCrossingComponentEquiv_inl_crossingComponentOfHalfEdge
+    (x : Fin (4 * n)) :
+    D.changeCrossingComponentEquiv i (.inl (D.crossingComponentOfHalfEdge x)) =
+      .inl ((D.changeCrossing i).crossingComponentOfHalfEdge x) := by
+  exact D.componentEquiv_inl_crossingComponentOfHalfEdge _
+    (D.changeCrossingOutgoingEquiv i) (D.componentPermOutgoing_changeCrossing i)
+    (finCongr (by simp)) id (fun _ ↦ by simp) (fun _ ↦ by simp) x
+
+/-- Component transport across a crossing change fixes every crossing-free component label. -/
+@[simp] theorem changeCrossingComponentEquiv_inr
+    (j : Fin D.crossinglessComponentCount) :
+    D.changeCrossingComponentEquiv i (.inr j) = .inr (Fin.cast (by simp) j) := by
+  simp [changeCrossingComponentEquiv]
+
+/-- At the changed crossing, the new over-strand is the transported old under-strand. -/
+@[simp] theorem overComponent_changeCrossing_self :
+    (D.changeCrossing i).overComponent i =
+      D.changeCrossingComponentEquiv i (D.underComponent i) := by
+  cases h : D.overPair i <;> simp [overComponent_def, underComponent_def, h]
+
+/-- At the changed crossing, the new under-strand is the transported old over-strand. -/
+@[simp] theorem underComponent_changeCrossing_self :
+    (D.changeCrossing i).underComponent i =
+      D.changeCrossingComponentEquiv i (D.overComponent i) := by
+  cases h : D.overPair i <;> simp [overComponent_def, underComponent_def, h]
+
+/-- Away from the changed crossing, over-strand components are transported unchanged. -/
+@[simp] theorem overComponent_changeCrossing_of_ne {j : Fin n} (hj : j ≠ i) :
+    (D.changeCrossing i).overComponent j =
+      D.changeCrossingComponentEquiv i (D.overComponent j) := by
+  simp [overComponent_def, hj]
+
+/-- Away from the changed crossing, under-strand components are transported unchanged. -/
+@[simp] theorem underComponent_changeCrossing_of_ne {j : Fin n} (hj : j ≠ i) :
+    (D.changeCrossing i).underComponent j =
+      D.changeCrossingComponentEquiv i (D.underComponent j) := by
+  simp [underComponent_def, hj]
+
+open Classical in
+/-- **Complete ordered over-linking update under a crossing change.** The old contribution at
+`i` is removed, and the switched contribution has the opposite sign and the two strand components
+exchanged. This formula includes self-crossings, unrelated component pairs, and both signs. -/
+theorem overLinkingNumber_changeCrossing (a b : D.Component) :
+    (D.changeCrossing i).overLinkingNumber (D.changeCrossingComponentEquiv i a)
+        (D.changeCrossingComponentEquiv i b) =
+      D.overLinkingNumber a b -
+        (if D.overComponent i = a ∧ D.underComponent i = b then D.crossingSign i else 0) +
+        (if D.underComponent i = a ∧ D.overComponent i = b then -D.crossingSign i else 0) := by
+  rw [overLinkingNumber_def, overLinkingNumber_def, Finset.sum_filter, Finset.sum_filter]
+  let newTerm := fun j ↦
+    if (D.changeCrossing i).overComponent j = D.changeCrossingComponentEquiv i a ∧
+        (D.changeCrossing i).underComponent j = D.changeCrossingComponentEquiv i b then
+      (D.changeCrossing i).crossingSign j else 0
+  let oldTerm := fun j ↦
+    if D.overComponent j = a ∧ D.underComponent j = b then D.crossingSign j else 0
+  have hnew := Finset.add_sum_erase Finset.univ newTerm (Finset.mem_univ i)
+  have hold := Finset.add_sum_erase Finset.univ oldTerm (Finset.mem_univ i)
+  have herase : ∑ j ∈ Finset.univ.erase i, newTerm j =
+      ∑ j ∈ Finset.univ.erase i, oldTerm j := by
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hji : j ≠ i := Finset.ne_of_mem_erase hj
+    simp [newTerm, oldTerm, hji]
+  change (∑ j, newTerm j) = (∑ j, oldTerm j) - _ + _
+  rw [← hnew, herase, ← hold]
+  simp [newTerm, oldTerm]
+  ring
+
 /-- Switching crossing `i` shifts the writhe by `-2 * D.crossingSign i`. -/
 theorem writhe_changeCrossing :
     (D.changeCrossing i).writhe = D.writhe - 2 * D.crossingSign i := by
@@ -426,6 +531,8 @@ theorem card_false_bitFlip_add_negativeCrossingCount_changeCrossing_mod_two
       omega
 
 end ChangeCrossing
+
+end
 
 end OrientedPDCode
 
