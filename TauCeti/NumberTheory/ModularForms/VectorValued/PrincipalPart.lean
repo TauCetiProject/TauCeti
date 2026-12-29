@@ -311,6 +311,7 @@ def polynomialFundamentalBasis : Module.Basis (ι) (Polynomial ℂ) (vectorWeakF
   Module.Basis.mk (linearIndependent_principalPartBasis_zero hη hbij)
     fun F _ ↦ mem_span_range_principalPartBasis_zero hη hbij F
 
+/-- A polynomial basis element is the corresponding degree-zero principal-part preimage. -/
 @[simp]
 theorem polynomialFundamentalBasis_apply (j : ι) :
     polynomialFundamentalBasis hη hbij j = principalPartBasis hη hbij ⟨j, 0⟩ :=
@@ -337,8 +338,9 @@ theorem fundamentalMatrix_col (τ : ℍ) (j : ι) :
   rw [fundamentalMatrix_def, frameMatrix_apply]
 
 /-- A polynomial expansion in the fundamental matrix characterizes the basis coordinates. -/
-theorem coe_eq_fundamentalMatrix_mulVec_iff (F : vectorWeakForms w ρ)
-    (p : ι → Polynomial ℂ) :
+theorem coe_eq_fundamentalMatrix_mulVec_iff {hη : IsExponent ρ η}
+    {hbij : Bijective (gaugePrincipalMap w ρ η hη)} {F : vectorWeakForms w ρ}
+    {p : ι → Polynomial ℂ} :
     (∀ τ, F.val τ = fundamentalMatrix hη hbij τ *ᵥ fun j ↦
       Polynomial.aeval (ModularForm.j τ) (p j)) ↔
       ⇑((polynomialFundamentalBasis hη hbij).repr F) = p := by
@@ -368,8 +370,8 @@ including the elliptic points. -/
 theorem coe_eq_fundamentalMatrix_mulVec (F : vectorWeakForms w ρ) (τ : ℍ) :
     F.val τ = fundamentalMatrix hη hbij τ *ᵥ fun j ↦
       Polynomial.aeval (ModularForm.j τ) ((polynomialFundamentalBasis hη hbij).repr F j) :=
-  (coe_eq_fundamentalMatrix_mulVec_iff hη hbij F
-    (fun j ↦ (polynomialFundamentalBasis hη hbij).repr F j)).mpr rfl τ
+  (coe_eq_fundamentalMatrix_mulVec_iff (hη := hη) (hbij := hbij)
+    (F := F) (p := fun j ↦ (polynomialFundamentalBasis hη hbij).repr F j)).mpr rfl τ
 
 end Generation
 

@@ -64,6 +64,7 @@ instance : SMul ℂ[X] (vectorWeakForms k ρ) where
         IsVectorWeakForm.smul_of_isWeakForm (r := 0) (mem_vectorWeakForms_iff.mp F.property)
           (by simpa only [Polynomial.aeval_pi_apply] using isWeakForm_j.aeval P)⟩
 
+/-- The polynomial action on weak forms evaluates the polynomial at `j`. -/
 @[simp]
 theorem coe_smul_polynomial (P : ℂ[X]) (F : vectorWeakForms k ρ) :
     (↑(P • F) : ℍ → ι → ℂ) = fun τ ↦ aeval (ModularForm.j τ) P • F.val τ := rfl
@@ -82,6 +83,7 @@ instance : Module ℂ[X] (vectorWeakForms k ρ) where
 theorem C_smul (c : ℂ) (F : vectorWeakForms k ρ) : Polynomial.C c • F = c • F :=
   Subtype.ext <| by funext τ i; simp
 
+/-- The complex and polynomial actions on weak forms form a scalar tower. -/
 instance : IsScalarTower ℂ ℂ[X] (vectorWeakForms k ρ) where
   smul_assoc c P F := by
     rw [Polynomial.smul_eq_C_mul, mul_smul, C_smul]
