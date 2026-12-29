@@ -37,8 +37,12 @@ This is the descending counterpart, for the adjoint module, of the increasing we
   it contains the eigenspaces of `ad h` at the integers `j ≥ i`.
 * `TauCeti.LieFiltration.ofEigenspaceAd_layer_inf_layer_neg`: the layer `i` of `h` and the layer
   `-i` of `-h` meet in the eigenspace of `ad h` at `i`.
+* `TauCeti.LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg`: the layer `i + 1` of `h` and the
+  layer `-i` of `-h` are complementary if some layer of `h` is everything.
 * `IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot`: the filtration of the neutral element
   of an `sl₂` triple is exhaustive and separated.
+* `IsSl2Triple.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero`: the decomposition `𝔤 = 𝔫 ⊕ 𝔟₋` for
+  a principal triple.
 -/
 
 public section
@@ -93,6 +97,21 @@ theorem ofEigenspaceAd_layer_eq_weightFiltration (h : L) (i : ℤ) :
     Module.End.eigenspace_neg, ← Int.cast_neg]
   exact (Equiv.neg ℤ).iSup_congr fun j ↦ by simp
 
+/-- Layer `i` is spanned by the eigenspace of `ad h` at `i` and layer `i + 1`. -/
+theorem ofEigenspaceAd_layer_eq_eigenspace_sup (h : L) (i : ℤ) :
+    (ofEigenspaceAd R h).layer i =
+      (ad R L h).eigenspace (i : R) ⊔ (ofEigenspaceAd R h).layer (i + 1) := by
+  simp only [ofEigenspaceAd_layer, Int.add_one_le_iff, le_iff_eq_or_lt (a := i), iSup_or,
+    iSup_sup_eq, iSup_iSup_eq_right]
+
+/-- Layer `-i` of the filtration of `-h` is the sum of the eigenspaces of `ad h` at the integers
+`j ≤ i`. -/
+theorem ofEigenspaceAd_neg_layer_neg (h : L) (i : ℤ) :
+    (ofEigenspaceAd R (-h)).layer (-i) =
+      ⨆ (j : ℤ) (_ : j ≤ i), (ad R L h).eigenspace (j : R) := by
+  rw [ofEigenspaceAd_layer]
+  exact (Equiv.neg ℤ).iSup_congr fun j ↦ by simp [Module.End.eigenspace_neg, neg_le]
+
 /-- **Opposite filtrations meet in the eigenspaces.** Layer `i` of the filtration of `h` is the sum
 of the eigenspaces of `ad h` at the integers `j ≥ i`, and layer `-i` of the filtration of `-h` is
 the sum of those at the integers `j ≤ i`. Their intersection is the eigenspace at `i`. For `i = 0`
@@ -102,17 +121,31 @@ theorem ofEigenspaceAd_layer_inf_layer_neg [IsDomain R] [CharZero R] [Module.IsT
     (h : L) (i : ℤ) :
     (ofEigenspaceAd R h).layer i ⊓ (ofEigenspaceAd R (-h)).layer (-i) =
       (ad R L h).eigenspace (i : R) := by
-  have hneg : (ofEigenspaceAd R (-h)).layer (-i) =
-      ⨆ j ∈ {j : ℤ | j ≤ i}, (ad R L h).eigenspace (j : R) := by
-    rw [ofEigenspaceAd_layer]
-    exact (Equiv.neg ℤ).iSup_congr fun j ↦ by simp [Module.End.eigenspace_neg, neg_le]
   have hind := (ad R L h).eigenspaces_iSupIndep.comp (f := fun j : ℤ ↦ (j : R)) Int.cast_injective
-  rw [hneg, ofEigenspaceAd_layer]
+  rw [ofEigenspaceAd_neg_layer_neg, ofEigenspaceAd_layer]
   refine (hind.biSup_inf_biSup {j | i ≤ j} {j | j ≤ i}).trans ?_
   have hI : {j : ℤ | i ≤ j} ∩ {j | j ≤ i} = {i} := by
     ext j
     simp [le_antisymm_iff, and_comm]
   rw [hI, iSup_singleton, Function.comp_apply]
+
+/-- **Opposite filtrations are transverse.** If some layer of the filtration of `h` is everything,
+then the sum of the eigenspaces of `ad h` at the integers `j ≥ i + 1` is a complement of the sum of
+those at the integers `j ≤ i`. -/
+theorem isCompl_ofEigenspaceAd_layer_layer_neg [IsDomain R] [CharZero R] [Module.IsTorsionFree R L]
+    {h : L} {M : ℤ} (hM : (ofEigenspaceAd R h).layer M = ⊤) (i : ℤ) :
+    IsCompl ((ofEigenspaceAd R h).layer (i + 1)) ((ofEigenspaceAd R (-h)).layer (-i)) := by
+  have hind := (ad R L h).eigenspaces_iSupIndep.comp (f := fun j : ℤ ↦ (j : R)) Int.cast_injective
+  rw [ofEigenspaceAd_neg_layer_neg, ofEigenspaceAd_layer]
+  refine ⟨hind.disjoint_biSup_biSup (s := {j | i + 1 ≤ j}) (t := {j | j ≤ i})
+    (Set.disjoint_left.2 fun j hj hj' ↦ ?_), codisjoint_iff_le_sup.2 ?_⟩
+  · simp only [Set.mem_ofPred_eq] at hj hj'
+    omega
+  · rw [← hM, ofEigenspaceAd_layer_le_iff]
+    intro j _
+    obtain hj | hj := le_or_gt j i
+    · exact le_sup_of_le_right (le_iSup₂_of_le j hj le_rfl)
+    · exact le_sup_of_le_left (le_iSup₂_of_le j (Int.add_one_le_iff.2 hj) le_rfl)
 
 end LieFiltration
 
@@ -132,3 +165,17 @@ theorem IsSl2Triple.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot {K L : Type*} 
   refine ⟨-n, n + 1, ?_, ?_⟩
   · rw [LieFiltration.ofEigenspaceAd_layer_eq_weightFiltration, (hn _).2 (by simp)]
   · rw [LieFiltration.ofEigenspaceAd_layer_eq_weightFiltration, (hn _).1 (by omega)]
+
+open TauCeti LieAlgebra in
+/-- For an `sl₂` triple `(h, e, f)` such that `1` is not an eigenvalue of `ad h`, for example a
+principal triple, the elements of weight at least `2` are a complement of those of nonpositive
+weight. For a principal triple this is the decomposition `𝔤 = 𝔫 ⊕ 𝔟₋`. -/
+theorem IsSl2Triple.isCompl_ofEigenspaceAd_layer_two_layer_neg_zero {K L : Type*} [Field K]
+    [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L] {h e f : L}
+    (t : IsSl2Triple h e f) (h1 : (ad K L h).eigenspace 1 = ⊥) :
+    IsCompl ((LieFiltration.ofEigenspaceAd K h).layer 2)
+      ((LieFiltration.ofEigenspaceAd K (-h)).layer 0) := by
+  obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  have h := LieFiltration.isCompl_ofEigenspaceAd_layer_layer_neg hM 0
+  rwa [LieFiltration.ofEigenspaceAd_layer_eq_eigenspace_sup, zero_add, Int.cast_one, h1,
+    bot_sup_eq, neg_zero] at h

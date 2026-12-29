@@ -228,6 +228,13 @@ theorem eigenspace_ad_twoWeylVector_flip_eq_bot {μ : K} (hμ : ∀ n : ℤ, μ 
   rw [← genWeightSpaceOf_eq_eigenspace_ad, genWeightSpaceOf_eq_iSup_genWeightSpace, hbot] at hy
   simpa using hy
 
+/-- The number `1` is not an eigenvalue of `ad (2ρ^∨)`, because the eigenvalues are even. -/
+theorem eigenspace_ad_twoWeylVector_flip_one_eq_bot :
+    (ad K L ((twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace 1 = ⊥ := by
+  refine eigenspace_ad_twoWeylVector_flip_eq_bot b fun n hn ↦ ?_
+  have : (1 : ℤ) = 2 * n := by exact_mod_cast hn
+  omega
+
 /-- **The nonzero principal degrees are spanned by root spaces.** For `k ≠ 0`, the eigenspace of
 `ad (2ρ^∨)` at `2k` is the span of the root spaces of the roots of height `k`. -/
 theorem _root_.RootPairing.Base.eigenspace_ad_twoWeylVector_flip_two_mul_eq_rootSpaceSpan {k : ℤ}

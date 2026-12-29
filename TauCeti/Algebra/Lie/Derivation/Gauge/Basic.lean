@@ -363,7 +363,7 @@ theorem map_expGauge_of_isNilpotent {δ : Derivation K B B} {δ' : Derivation K 
     ExtendScalars.map g LieHom.id ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x A) =
       (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (ExtendScalars.map g LieHom.id x)
         (ExtendScalars.map g LieHom.id A) :=
-  LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg x) hx
+  LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg _ x) hx
     (by simpa using ExtendScalars.isNilpotent_ad_smul_map g hx 1) A
 
 /-- **First-order gauge transformations.** For a horizontal element `c` of the differential algebra
