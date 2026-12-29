@@ -68,10 +68,8 @@ private theorem comparison_dual :
   refine (homologyMap_comp_assoc _ _ n _).trans (congrArg (_ ≫ ·) ?_)
   refine (homologyMap_comp_assoc _ _ n _).trans (congrArg (_ ≫ ·) ?_)
   refine (TauCeti.Rep.groupCohomologyIso_inv_naturality_assoc u.hom P n _).trans ?_
-  have hu := groupCohomology.map_id_comp u.hom u.inv n
-  -- Restriction along the identity acts definitionally as the identity on representations.
-  erw [Iso.hom_inv_id, groupCohomology.map_id] at hu
-  exact (congrArg (_ ≫ ·) hu.symm).trans (Category.comp_id _)
+  have hu := ((groupCohomology.functor k G n).mapIso u).hom_inv_id
+  exact (congrArg (_ ≫ ·) hu).trans (Category.comp_id _)
 
 /-- For a quotient covering with contractible total space, the comparisons with group
 (co)homology identify evaluation of group cohomology with the singular Kronecker pairing. -/

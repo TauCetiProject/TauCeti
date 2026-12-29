@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.Cohomology
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Aspherical.FirstHomology
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker.QuotientCovering
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Pairing
 
 /-!
 # Evaluating cohomology classes of a CW `K(G, 1)`
@@ -74,6 +73,7 @@ theorem cohomologyEvaluation_singularCohomologyIsoGroupCohomology (n : ℕ)
 
 /-- **The sign in first cohomology.** The character of the comparison class, evaluated
 at the label of a based loop, is the negative of the evaluation on the loop. -/
+@[simp↓]
 theorem H1IsoOfIsTrivial_singularCohomologyIsoGroupCohomology_hom
     (α : (TopCat.of X).singularCohomology (ModuleCat.of k k) k (ModuleCat.of k N) 1)
     (γ : Path x x) :
