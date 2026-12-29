@@ -13,7 +13,6 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
-import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Data.Fin.VecNotation
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
