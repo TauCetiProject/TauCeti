@@ -60,6 +60,10 @@ adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMFMathlib/Analysis/Complex/Sector.lean`, where
 the sectors may have any bisector.
 
+For `b ≠ 0` the closed sector `{z ≠ 0 | |arg z| ≤ b}` without its vertex consists of limit points of
+the open sector `{z ≠ 0 | |arg z| < b}` (`TauCeti.setOf_abs_arg_le_subset_closure`), so a function
+continuous on it is determined there by its values on the open sector.
+
 `Complex.tendsto_add_const_cobounded_sector` transports a fixed complex translation to any
 wider sector at infinity. In particular, such translations eventually lie in the slit plane
 (`Complex.eventually_add_mem_slitPlane_cobounded_sector`). The sector is empty exactly when
@@ -492,6 +496,27 @@ theorem closedBall_subset_setOf_lt_norm_and_abs_arg_lt {θ A c : ℝ} {z : ℂ} 
   have h := norm_sub_norm_le z w
   have hcz := mul_le_mul_of_nonneg_right hc (norm_nonneg z)
   linarith
+
+/-- For `b ≠ 0`, every point of the closed sector `{z ≠ 0 | |arg z| ≤ b}` without the vertex is a
+limit of points of the open sector `{z ≠ 0 | |arg z| < b}`. For `b = 0` the first set is the
+positive real ray and the second is empty. -/
+theorem setOf_abs_arg_le_subset_closure {b : ℝ} (hb : b ≠ 0) :
+    {z : ℂ | z ≠ 0 ∧ |arg z| ≤ b} ⊆ closure {z : ℂ | z ≠ 0 ∧ |arg z| < b} := by
+  rintro z ⟨hz₀, hz⟩
+  have hb₀ : 0 < b := ((abs_nonneg _).trans hz).lt_of_ne' hb
+  -- Shrink the argument of `z` by a factor `s < 1` and let `s` tend to one.
+  have hcont : Continuous fun s : ℝ ↦ (‖z‖ : ℂ) * exp ((s * arg z : ℝ) * I) := by fun_prop
+  have hone : (1 : ℝ) ∈ closure (Ico (0 : ℝ) 1) := by
+    rw [closure_Ico zero_ne_one]
+    exact right_mem_Icc.2 zero_le_one
+  have h := map_mem_closure hcont hone (t := {z : ℂ | z ≠ 0 ∧ |arg z| < b}) fun s hs ↦ ?_
+  · simpa only [one_mul, norm_mul_exp_arg_mul_I] using h
+  have hs' : |s * arg z| = s * |arg z| := by rw [abs_mul, abs_of_nonneg hs.1]
+  have hpi : |s * arg z| ≤ π :=
+    hs'.trans_le ((mul_le_of_le_one_left (abs_nonneg _) hs.2.le).trans (abs_arg_le_pi z))
+  refine ⟨by simp [hz₀], ?_⟩
+  rw [abs_arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 hz₀) hpi, hs']
+  nlinarith [hs.1, hs.2, abs_nonneg (arg z)]
 
 end TauCeti
 
