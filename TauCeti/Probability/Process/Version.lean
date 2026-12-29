@@ -7,16 +7,13 @@ module
 
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Measure.Prod
-public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.Metrizable.Basic
-public import Mathlib.Topology.Order.Cadlag
 public import Mathlib.Topology.Sequences
 import TauCeti.Probability.Process.Indistinguishable
-import TauCeti.Topology.Order.Cadlag
 
 /-!
-# Measurable versions of stochastic processes with continuous or càdlàg paths
+# Everywhere-continuous measurable versions of stochastic processes
 
 Raw filtrations (`MeasureTheory.Filtration.natural`) and pathwise hitting-time arguments on
 incomplete measurable spaces need fixed-time evaluations that are strongly measurable everywhere
@@ -29,12 +26,8 @@ almost everywhere strongly measurable fixed-time evaluations and almost surely c
 jointly almost everywhere strongly measurable in time and outcome, and its random path is almost
 everywhere measurable for the product σ-algebra
 (`TauCeti.Probability.aemeasurable_pi_of_ae_continuous`).
-
-On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
-indistinguishable from a strongly adapted process all of whose paths are càdlàg
-(`MeasureTheory.StronglyAdapted.exists_isCadlag_indist`). It is obtained by setting the original
-process to a constant outside an event that is measurable at every time
-(`TauCeti.Probability.exists_measurableSet_isCadlag_indicator`).
+`TauCeti.Probability.exists_stronglyMeasurable_eqOn_of_ae_continuousOn` treats a process whose
+paths are regular only on a subset of the index space, such as an open set.
 -/
 
 public section
@@ -108,6 +101,45 @@ theorem exists_stronglyMeasurable_continuous_eval_eq_indist {X : ι → Ω → E
   obtain ⟨Y, hYm, hYc, hYq, hYX⟩ := exists_stronglyMeasurable_continuous_indist_aux hX hc e₀ h0
   exact ⟨Y, hYm, hYc, fun ω ↦ (hYq ω).elim (fun h ↦ (h.2 t₀).trans h.1) (· t₀), hYX⟩
 
+/-- **Measurable versions of processes with regular paths on a set.** Let `X` have almost everywhere
+strongly measurable evaluations and paths almost surely continuous on a set `U` that is a separable
+Fréchet–Urysohn space, and let `q` hold almost surely. There is a version `Y` of `X` with strongly
+measurable evaluations whose paths almost surely agree with those of `X` on all of `U`. On every
+outcome, either `q` holds and the paths of `Y` and `X` agree on `U`, or the path of `Y` is
+constantly `e₀` on `U`. So if `q` says that the path of `X` has a property that depends only on its
+values on `U` and that the constant path `e₀` also has, such as `ContDiffOn` on `U`, then every path
+of `Y` has this property. -/
+theorem exists_stronglyMeasurable_eqOn_of_ae_continuousOn {ι : Type*} [TopologicalSpace ι]
+    {U : Set ι} [SeparableSpace U] [FrechetUrysohnSpace U] {X : ι → Ω → E}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hc : ∀ᵐ ω ∂P, ContinuousOn (X · ω) U) (e₀ : E)
+    {q : Ω → Prop} (hq : ∀ᵐ ω ∂P, q ω) :
+    ∃ Y : ι → Ω → E, (∀ t, StronglyMeasurable (Y t)) ∧ (∀ t, Y t =ᵐ[P] X t) ∧
+      (∀ᵐ ω ∂P, EqOn (Y · ω) (X · ω) U) ∧
+      ∀ ω, (q ω ∧ EqOn (Y · ω) (X · ω) U) ∨ ∀ t ∈ U, Y t ω = e₀ := by
+  classical
+  rcases U.eq_empty_or_nonempty with rfl | hU
+  · exact ⟨fun t ↦ (hX t).mk, fun t ↦ (hX t).stronglyMeasurable_mk, fun t ↦ (hX t).ae_eq_mk.symm,
+      .of_forall fun ω ↦ eqOn_empty _ _, fun ω ↦ .inr fun t ht ↦ ht.elim⟩
+  have := hU.to_subtype
+  obtain ⟨Z, hZm, -, hZ, hZX⟩ := exists_stronglyMeasurable_continuous_indist_aux
+    (X := fun t : U ↦ X t) (fun t ↦ hX t)
+    (hc.mono fun ω hω ↦ continuousOn_iff_continuous_domRestrict.1 hω) e₀ hq
+  let Y (t : ι) : Ω → E := if ht : t ∈ U then Z ⟨t, ht⟩ else (hX t).mk
+  have hYU {t : ι} (ht : t ∈ U) : Y t = Z ⟨t, ht⟩ := dite_eq_left ht
+  have hYU' {t : ι} (ht : t ∉ U) : Y t = (hX t).mk := dite_eq_right ht
+  have hYX : ∀ᵐ ω ∂P, EqOn (Y · ω) (X · ω) U := hZX.mono fun ω hω t ht ↦ by
+    simpa only [hYU ht] using hω ⟨t, ht⟩
+  refine ⟨Y, fun t ↦ ?_, fun t ↦ ?_, hYX, fun ω ↦ (hZ ω).imp (fun h ↦ ⟨h.1, fun t ht ↦ ?_⟩)
+    fun h t ht ↦ ?_⟩
+  · by_cases ht : t ∈ U
+    · exact hYU ht ▸ hZm ⟨t, ht⟩
+    · exact hYU' ht ▸ (hX t).stronglyMeasurable_mk
+  · by_cases ht : t ∈ U
+    · exact hYX.mono fun ω hω ↦ hω ht
+    · exact hYU' ht ▸ (hX t).ae_eq_mk.symm
+  · simpa only [hYU ht] using h.2 ⟨t, ht⟩
+  · simpa only [hYU ht] using h ⟨t, ht⟩
+
 /-- An almost surely continuous process with almost everywhere strongly measurable fixed-time
 evaluations is jointly almost everywhere strongly measurable in time and outcome, for every measure
 on time. -/
@@ -128,34 +160,3 @@ theorem aemeasurable_pi_of_ae_continuous [MeasurableSpace E] [BorelSpace E] {X :
   exact ⟨fun ω t ↦ Y t ω, measurable_pi_iff.2 fun t ↦ (hYm t).measurable, hYX.symm.ae_eq⟩
 
 end TauCeti.Probability
-
-section Cadlag
-
-variable {ι Ω E : Type*} {m : MeasurableSpace Ω} [Preorder ι] [TopologicalSpace ι]
-  [TopologicalSpace E] {P : Measure Ω} {ℱ : Filtration ι m} {X : ι → Ω → E}
-
-/-- On a complete filtration, if the paths of `X` are almost surely càdlàg, there is an event `G`,
-measurable at every time, such that the process equal to `X` on `G` and to `0` outside `G` has only
-càdlàg paths and is indistinguishable from `X`. -/
-theorem TauCeti.Probability.exists_measurableSet_isCadlag_indicator [ℱ.IsComplete P]
-    [Zero E] (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
-    ∃ G : Set Ω, (∀ t, MeasurableSet[ℱ t] G) ∧ (∀ ω, IsCadlag fun t ↦ G.indicator (X t) ω) ∧
-      (fun t ↦ G.indicator (X t)) ≡ᵐ[P] X := by
-  exact ⟨{ω | IsCadlag (X · ω)},
-    fun t ↦ .of_compl (Filtration.IsComplete.measurableSet_of_null hc t),
-    fun ω ↦ TauCeti.isCadlag_indicator fun hω ↦ hω,
-    hc.mono fun ω hω t ↦ indicator_of_mem hω _⟩
-
-/-- On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
-indistinguishable from a strongly adapted process all of whose paths are càdlàg. -/
-theorem MeasureTheory.StronglyAdapted.exists_isCadlag_indist [ℱ.IsComplete P]
-    (hX : StronglyAdapted ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
-    ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ Y ≡ᵐ[P] X := by
-  rcases isEmpty_or_nonempty E with hE | ⟨⟨e⟩⟩
-  · exact ⟨X, hX, fun ω ↦ (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _).isCadlag, .rfl⟩
-  let : Zero E := ⟨e⟩
-  obtain ⟨G, hG, hGc, hGX⟩ :=
-    TauCeti.Probability.exists_measurableSet_isCadlag_indicator (ℱ := ℱ) hc
-  exact ⟨_, fun t ↦ (hX t).indicator (hG t), hGc, hGX⟩
-
-end Cadlag

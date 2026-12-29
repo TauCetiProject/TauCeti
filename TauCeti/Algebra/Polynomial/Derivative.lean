@@ -31,7 +31,9 @@ If `p.derivative ≠ 0` (always the case for nonconstant `p` in characteristic z
 root of `p` of multiplicity `m` the root multiplicity of `p.derivative` is at least `m - 1`, so a
 simple root of `p` need not be a root of `p.derivative`; together with the roots of
 `p.derivative` that are not roots of `p`, this bounds `p.roots` as a multiset in terms of
-`p.derivative.roots` and the distinct roots of `p`.
+`p.derivative.roots` and the distinct roots of `p`. If `p ∤ j h p'`, then
+`pʲ ∤ (pʲ h)'`: differentiation lowers the multiplicity of `p`
+by exactly one (`Polynomial.not_pow_dvd_derivative_pow_mul`).
 
 The derivation `Polynomial.derivative'` has `Polynomial.derivative` as its underlying function,
 and every scalar multiple of it is locally nilpotent.
@@ -172,6 +174,20 @@ theorem roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toF
     simp
   · exact
       roots_add_roots_derivative_sdiff_roots_le_roots_derivative_add_roots_toFinset_of_ne_zero hp
+
+/-- If `p ∤ j h p'`, differentiation lowers the multiplicity of `p` in `pʲ h` by exactly one.
+For prime `p` it suffices that none of `j`, `h`, `p'` is divisible by `p`. -/
+theorem not_pow_dvd_derivative_pow_mul {p h : R[X]} {j : ℕ}
+    (hd : ¬p ∣ C (j : R) * h * derivative p) : ¬p ^ j ∣ derivative (p ^ j * h) := by
+  have hp : p ≠ 0 := by rintro rfl; simp at hd
+  obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 :=
+    ⟨j - 1, by rcases j with _ | j <;> simp_all⟩
+  intro hdvd
+  rw [derivative_mul, derivative_pow_succ] at hdvd
+  apply hd
+  rw [Nat.cast_add_one, ← mul_dvd_mul_iff_left (pow_ne_zero k hp), ← pow_succ]
+  convert (dvd_add_left (dvd_mul_right _ _)).mp hdvd using 1
+  ring
 
 end Polynomial
 

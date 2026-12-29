@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.NthDebut
 public import TauCeti.Probability.Process.Predictable.Time
 public import TauCeti.Probability.Process.SingleJump.Basic
 public import TauCeti.Topology.Order.Cadlag.LargeJumps
+import TauCeti.Probability.Process.AEStronglyAdapted
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.Version
 
 /-!
 # Exhausting the jumps of a càdlàg process
@@ -42,6 +43,8 @@ surely no jump at every predictable time.
 ## Main statements
 
 * `TauCeti.jumpSet_singleJump`: the jump set of a process with a single jump is part of a graph.
+* `TauCeti.eJumpSize_eq_edist_leftLimProcess`: the jump size is the distance from the left-limit
+  process to the process.
 * `MeasureTheory.IsStronglyProgressive.measurable_progressive_eJumpSize`,
   `MeasureTheory.StronglyAdapted.measurable_progressive_eJumpSize`,
   `MeasureTheory.IsStronglyPredictable.measurable_predictable_eJumpSize`: measurability of the jump
@@ -70,9 +73,7 @@ surely no jump at every predictable time.
 Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/GeneralTheory/JumpTimes.lean` by Rémy Degenne, declarations
-`exists_isStoppingTime_jumpSet_eq` and `exists_isPredictableTime_jumpSet_eq`, and file
-`BrownianMotion/StochasticIntegral/LeftLimitProcess.lean` by Rémy Degenne, for the approximation by
-left steps in the measurability of the jump size.
+`exists_isStoppingTime_jumpSet_eq` and `exists_isPredictableTime_jumpSet_eq`.
 -/
 
 public section
@@ -141,6 +142,16 @@ theorem jumpSet_singleJump {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [EMe
     · simp [h0, hSt, ht.bot_lt, eq_comm]
     · simp [h0, singleJump_of_lt hSt, hSt.ne]
 
+/-- At a time where the path has a left limit, the jump size is the distance from the value of the
+left-limit process to the value of the process. -/
+theorem eJumpSize_eq_edist_leftLimProcess {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [PseudoEMetricSpace E] {X : ι → Ω → E} {t : ι} {ω : Ω}
+    (h : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
+    eJumpSize (X · ω) t = edist (leftLimProcess X t ω) (X t ω) := by
+  by_cases ht : IsMin t
+  · rw [eJumpSize_of_isMin ht, leftLimProcess_of_isMin ht, edist_self]
+  · exact eJumpSize_eq_edist_of_tendsto ht (tendsto_coe_Iio_leftLimProcess h)
+
 end JumpSet
 
 end TauCeti
@@ -157,27 +168,16 @@ section LinearOrder
 
 variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [PseudoEMetricSpace E] {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
-
-/-- If `X` is a strongly adapted process with left limits, and its distance to every strongly
-predictable process is measurable for a σ-algebra, then so is its jump size. -/
-private theorem StronglyAdapted.measurable_eJumpSize_of_forall_edist (hX : StronglyAdapted ℱ X)
-    (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) {m : MeasurableSpace (ι × Ω)}
-    (hm : ∀ Y : ι → Ω → E, IsStronglyPredictable ℱ Y →
-      Measurable fun p : ι × Ω ↦ edist (Y p.1 p.2) (X p.1 p.2)) :
-    Measurable fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 := by
-  obtain ⟨s, hs⟩ := exists_seq_finset_tendsto_edist_leftStep ι E
-  exact measurable_of_tendsto_metrizable
-    (fun n ↦ hm _ (hX.isStronglyPredictable_comp_leftStep (s n)))
-    (tendsto_pi_nhds.2 fun p ↦ hs _ _ (hlim p.2 p.1))
-
-variable [MeasurableSpace ι] [OpensMeasurableSpace ι]
+  [MeasurableSpace ι] [OpensMeasurableSpace ι]
 
 /-- The jump size of a strongly progressive process with left limits is progressive. -/
 theorem IsStronglyProgressive.measurable_progressive_eJumpSize (hX : IsStronglyProgressive ℱ X)
     (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
-    Measurable[ℱ.progressive] fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 :=
-  hX.stronglyAdapted.measurable_eJumpSize_of_forall_edist hlim fun _ hY ↦
-    ℱ.measurable_progressive_iff.2 fun t ↦ ((hY.isStronglyProgressive t).edist (hX t)).measurable
+    Measurable[ℱ.progressive] fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 := by
+  simp_rw [fun p : ι × Ω ↦ eJumpSize_eq_edist_leftLimProcess (hlim p.2 p.1)]
+  have hY := hX.stronglyAdapted.isStronglyPredictable_leftLimProcess hlim
+  exact ℱ.measurable_progressive_iff.2 fun t ↦
+    ((hY.isStronglyProgressive t).edist (hX t)).measurable
 
 /-- The jump size of a strongly adapted càdlàg process is progressive. -/
 theorem StronglyAdapted.measurable_progressive_eJumpSize (hX : StronglyAdapted ℱ X)
@@ -189,9 +189,10 @@ theorem StronglyAdapted.measurable_progressive_eJumpSize (hX : StronglyAdapted �
 /-- The jump size of a strongly predictable process with left limits is predictable. -/
 theorem IsStronglyPredictable.measurable_predictable_eJumpSize (hX : IsStronglyPredictable ℱ X)
     (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
-    Measurable[ℱ.predictable] fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 :=
-  hX.stronglyAdapted.measurable_eJumpSize_of_forall_edist hlim fun _ hY ↦
-    (StronglyMeasurable.edist hY hX).measurable
+    Measurable[ℱ.predictable] fun p : ι × Ω ↦ eJumpSize (X · p.2) p.1 := by
+  simp_rw [fun p : ι × Ω ↦ eJumpSize_eq_edist_leftLimProcess (hlim p.2 p.1)]
+  exact (StronglyMeasurable.edist (hX.stronglyAdapted.isStronglyPredictable_leftLimProcess hlim)
+    hX).measurable
 
 end LinearOrder
 
@@ -245,9 +246,12 @@ theorem StronglyAdapted.exists_isStoppingTime_ae_eJumpSize_ne_zero_iff [SFinite 
     ∃ T : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime ℱ (T n)) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧
       ∀ᵐ ω ∂P, ∀ t, eJumpSize (X · ω) t ≠ 0 ↔ ∃ n, T n ω = t := by
-  obtain ⟨Y, hY, hYc, hYX⟩ := hX.exists_isCadlag_indist hc
+  obtain ⟨Y, hY, hYc, hXY⟩ : ∃ Y, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ X ≡ᵐ[P] Y := by
+    rcases isEmpty_or_nonempty Ω with _ | ⟨⟨ω₀⟩⟩
+    · exact ⟨X, hX, isEmptyElim, .rfl⟩
+    · exact hX.exists_indist_forall_of_ae ⟨_, .const (c := X ⊥ ω₀)⟩ hc
   obtain ⟨T, hT, hdisj, hunion⟩ := hY.exists_isStoppingTime_iUnion_stochGraph_eq_jumpSet hYc P
-  refine ⟨T, hT, hdisj, hYX.mono fun ω hω t ↦ ?_⟩
+  refine ⟨T, hT, hdisj, hXY.mono fun ω hω t ↦ ?_⟩
   simpa [hω, eq_comm] using (Set.ext_iff.1 hunion (t, ω)).symm
 
 /-- The jumps of a strongly predictable process with almost surely càdlàg paths are, almost surely,
@@ -259,9 +263,13 @@ theorem IsStronglyPredictable.exists_isPredictableTime_ae_eJumpSize_ne_zero_iff 
     ∃ T : ℕ → Ω → WithTop ι, (∀ n, IsPredictableTime ℱ (T n)) ∧
       Pairwise (Disjoint on fun n ↦ stochGraph (T n)) ∧
       ∀ᵐ ω ∂P, ∀ t, eJumpSize (X · ω) t ≠ 0 ↔ ∃ n, T n ω = t := by
-  obtain ⟨Y, hY, hYc, hYX⟩ := hX.exists_isCadlag_indist hc
+  obtain ⟨Y, hY, hYc, hXY⟩ : ∃ Y,
+      IsStronglyPredictable ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧ X ≡ᵐ[P] Y := by
+    rcases isEmpty_or_nonempty Ω with _ | ⟨⟨ω₀⟩⟩
+    · exact ⟨X, hX, isEmptyElim, .rfl⟩
+    · exact hX.exists_indist_forall_of_ae ⟨_, isStronglyPredictable_const ℱ (X ⊥ ω₀), .const⟩ hc
   obtain ⟨T, hT, hdisj, hunion⟩ := hY.exists_isPredictableTime_iUnion_stochGraph_eq_jumpSet hYc P
-  refine ⟨T, hT, hdisj, hYX.mono fun ω hω t ↦ ?_⟩
+  refine ⟨T, hT, hdisj, hXY.mono fun ω hω t ↦ ?_⟩
   simpa [hω, eq_comm] using (Set.ext_iff.1 hunion (t, ω)).symm
 
 /-! ### Processes without jumps -/

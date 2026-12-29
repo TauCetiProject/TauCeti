@@ -49,6 +49,8 @@ It is the same construction as for the distributional sections of `V`
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.continuous_iff`,
   `TauCeti.BundleTest.BundleDensityWaveFrontSpace.tendsto_nhds_iff`: continuity and convergence
   are those of the contractions.
+* `TauCeti.BundleTest.BundleDensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub`:
+  continuity into `𝓓'_Γ` is local on `M`.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.supportedIn`: the members of `𝓓'_Γ` supported
   in a set.
 
@@ -204,6 +206,21 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X]
     {f : X → BundleDensityWaveFrontSpace F V 𝕜 Γ} :
     Continuous f ↔ ∀ s : Cₛ^∞⟮I; F, V⟯, Continuous fun a ↦ contractCLM s (f a) := by
   simp only [continuous_iInf_rng, continuous_induced_rng, coe_contractCLM, Function.comp_def]
+
+/-- **Continuity into `𝓓'_Γ` is local on `M`.** A map `f` into the space `𝓓'_Γ` of functionals on
+the tests of `V` is continuous when, near every point of `M`, it differs from a continuous map `g`
+by functionals which vanish on a fixed neighbourhood of that point. -/
+theorem continuous_of_forall_exists_isVanishingOn_sub {X : Type*} [TopologicalSpace X]
+    {f : X → BundleDensityWaveFrontSpace F V 𝕜 Γ}
+    (h : ∀ x : M, ∃ O ∈ 𝓝 x, ∃ g : X → BundleDensityWaveFrontSpace F V 𝕜 Γ, Continuous g ∧
+      ∀ a, IsVanishingOn ⇑((f a).toFunctional - (g a).toFunctional) O) : Continuous f :=
+  continuous_iff.2 fun s ↦ DensityWaveFrontSpace.continuous_of_forall_exists_isVanishingOn_sub
+    fun x ↦ by
+      obtain ⟨O, hO, g, hg, hfg⟩ := h x
+      refine ⟨O, hO, fun a ↦ contractCLM s (g a), (contractCLM s).continuous.comp hg,
+        fun a ↦ isVanishingOn_iff.2 fun φ hφ ↦ ?_⟩
+      rw [toFunctional_contractCLM, toFunctional_contractCLM, ← map_sub, smulSectionDualCLM_apply]
+      exact isVanishingOn_iff.1 (hfg a) _ ((closure_smulSectionCLM_ne_zero_subset s φ).trans hφ)
 
 /-- **Convergence in `𝓓'_Γ`** is convergence of all the contractions with smooth sections of `V`,
 in the normal topology of `𝓓'_Γ(M)`. -/
