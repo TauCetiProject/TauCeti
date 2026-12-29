@@ -18,24 +18,20 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 Let `∇ᵖ` be a smooth family of connections on a vector bundle `V → M`
 (`TauCeti.Manifold.IsSmoothConnectionFamily`) and `∇ᵀᵖ` a smooth family of connections on the
-tangent bundle, both indexed by the points `p` of a manifold `P`. This file shows that the second
-covariant derivative
-
-`∇²σ(X, Y) = ∇ᵖ_X (∇ᵖ_Y σ) - ∇ᵖ_{∇ᵀᵖ_X Y} σ`
-
-of jointly smooth families `σ_p`, `X_p`, `Y_p` is jointly smooth in the parameter and the point of
-`M`, and so is the rough Laplacian `∇ᵖ*∇ᵖ σ_p = -tr_g ∇²σ_p` for a fixed smooth Riemannian metric
-`g`. So the operators `∇ᵖ*∇ᵖ` form a smooth family of differential operators: applied to a fixed
-smooth section, they give sections that are jointly smooth in `p` and the point. The same holds for
-the positive connection Laplacians `1 + ∇ᵖ*∇ᵖ` of complex-linear connections on a complex bundle.
+tangent bundle, both indexed by the points `p` of a manifold `P`. This file shows that for a jointly
+smooth family `σ_p` of sections and a fixed smooth Riemannian metric `g`, the rough Laplacian
+`∇ᵖ*∇ᵖ σ_p = -tr_g ∇²σ_p` is jointly smooth in the parameter and the point of `M`. So the operators
+`∇ᵖ*∇ᵖ` form a smooth family of differential operators: applied to a fixed smooth section, they give
+sections that are jointly smooth in `p` and the point. The same holds for the positive connection
+Laplacians `1 + ∇ᵖ*∇ᵖ` of complex-linear connections on a complex bundle.
 
 Near a point of `M`, `∇ᵖ*∇ᵖ σ = -∑ᵢⱼ gⁱʲ ∇²σ(Fᵢ, Fⱼ)` for the chart frame `Fᵢ` and the inverse
-`gⁱʲ` of its Gram matrix, neither of which depends on the parameter.
+`gⁱʲ` of its Gram matrix, neither of which depends on the parameter. The terms `∇²σ(Fᵢ, Fⱼ)`
+are jointly smooth by
+`TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative`.
 
 ## Main results
 
-* `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative`: joint smoothness
-  of the second covariant derivative.
 * `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_roughLaplacian`: joint smoothness of the
   rough Laplacian.
 * `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_id_add_complexSmoothRoughLaplacian`: joint
@@ -71,32 +67,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
   {cov : P → CovariantDerivative I F V} [∀ p, ContMDiffCovariantDerivative (cov p) ∞]
   {covT : P → CovariantDerivative I E (TangentSpace I : M → Type _)}
-
-/-- **Joint smoothness of the second covariant derivative.** For smooth families `∇ᵖ` of connections
-on `V` and `∇ᵀᵖ` of connections on the tangent bundle, and jointly smooth families `σ_p` of sections
-and `X_p`, `Y_p` of vector fields, the sections `∇²σ_p(X_p, Y_p)` are jointly smooth in the
-parameter and the point of `M`. -/
-theorem IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative
-    (hcov : IsSmoothConnectionFamily J cov) (hcovT : IsSmoothConnectionFamily J covT)
-    {σ : P → Π x : M, V x}
-    (hσ : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞
-      fun q : P × M ↦ TotalSpace.mk' F q.2 (σ q.1 q.2))
-    {X Y : P → Π x : M, TangentSpace I x}
-    (hX : ContMDiff (J.prod I) I.tangent ∞ fun q : P × M ↦ TotalSpace.mk' E q.2 (X q.1 q.2))
-    (hY : ContMDiff (J.prod I) I.tangent ∞ fun q : P × M ↦ TotalSpace.mk' E q.2 (Y q.1 q.2)) :
-    ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞ fun q : P × M ↦ TotalSpace.mk' F q.2
-      ((cov q.1).secondCovariantDerivative (covT q.1) (σ q.1) q.2 (X q.1 q.2) (Y q.1 q.2)) := by
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have : ContMDiffVectorBundle ∞ E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  have hslice (p : P) : ContMDiff I (J.prod I) ∞ fun x : M ↦ (p, x) :=
-    contMDiff_const.prodMk contMDiff_id
-  refine ((hcov.contMDiff_apply_family hX (σ := fun p x ↦ cov p (σ p) x (Y p x))
-    (hcov.contMDiff_apply_family hY hσ)).sub_sectionAlong
-    (hcov.contMDiff_apply_family (X := fun p x ↦ covT p (Y p) x (X p x))
-      (hcovT.contMDiff_apply_family hX hY) hσ)).congr fun q ↦ ?_
-  rw [(cov q.1).secondCovariantDerivative_apply (covT q.1) (hσ.comp (hslice q.1)) q.2
-    (hY.comp (hslice q.1))]
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothFamily
@@ -24,8 +25,13 @@ parameter.
 The main result is that the definition implies the same for test objects that do depend on it: if
 `X_p` and `σ_p` are jointly smooth families of vector fields and of sections, then `∇ᵖ_{X_p} σ_p` is
 jointly smooth (`TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_apply_family`). So covariant
-derivatives of a smooth family can be iterated, as in the second covariant derivative
-`∇ᵖ_X (∇ᵖ_Y σ)`, where the inner section depends on `p` through the connection.
+derivatives of a smooth family can be iterated: in `∇ᵖ_X (∇ᵖ_Y σ)` the inner section depends on `p`
+through the connection. In particular the second covariant derivative
+
+`∇²σ(X, Y) = ∇ᵖ_X (∇ᵖ_Y σ) - ∇ᵖ_{∇ᵀᵖ_X Y} σ`
+
+is jointly smooth when the connections `∇ᵀᵖ` on the tangent bundle also form a smooth family
+(`TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative`).
 
 Near a point `x₀` one writes `σ_p = ∑ⱼ gⱼ(p, ·) Fⱼ` for a local frame `Fⱼ` of `V` that does not
 depend on `p`, with jointly smooth coefficients `gⱼ`
@@ -47,6 +53,8 @@ definition.
   family is a smooth connection.
 * `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_apply_family`: `∇ᵖ_{X_p} σ_p` is jointly
   smooth.
+* `TauCeti.Manifold.IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative`: joint smoothness
+  of the second covariant derivative.
 
 ## References
 
@@ -192,6 +200,34 @@ theorem IsSmoothConnectionFamily.contMDiff_apply_family (hcov : IsSmoothConnecti
     (cov q.1).isCovariantDerivativeOnUniv.sum fun j _ ↦ hterm j, sum_apply]
   exact congrArg _ (Finset.sum_congr rfl fun j _ ↦
     (cov q.1).isCovariantDerivativeOnUniv.leibniz_apply (hsd j) (hgd j) _)
+
+/-- **Joint smoothness of the second covariant derivative.** For smooth families `∇ᵖ` of connections
+on `V` and `∇ᵀᵖ` of connections on the tangent bundle, and jointly smooth families `σ_p` of sections
+and `X_p`, `Y_p` of vector fields, the sections `∇²σ_p(X_p, Y_p)` are jointly smooth in the
+parameter and the point of `M`. -/
+theorem IsSmoothConnectionFamily.contMDiff_secondCovariantDerivative
+    [∀ p, ContMDiffCovariantDerivative (cov p) ∞]
+    {covT : P → CovariantDerivative I E (TangentSpace I : M → Type _)}
+    (hcov : IsSmoothConnectionFamily J cov) (hcovT : IsSmoothConnectionFamily J covT)
+    {σ : P → Π x : M, V x}
+    (hσ : ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞
+      fun q : P × M ↦ TotalSpace.mk' F q.2 (σ q.1 q.2))
+    {X Y : P → Π x : M, TangentSpace I x}
+    (hX : ContMDiff (J.prod I) I.tangent ∞ fun q : P × M ↦ TotalSpace.mk' E q.2 (X q.1 q.2))
+    (hY : ContMDiff (J.prod I) I.tangent ∞ fun q : P × M ↦ TotalSpace.mk' E q.2 (Y q.1 q.2)) :
+    ContMDiff (J.prod I) (I.prod 𝓘(ℝ, F)) ∞ fun q : P × M ↦ TotalSpace.mk' F q.2
+      ((cov q.1).secondCovariantDerivative (covT q.1) (σ q.1) q.2 (X q.1 q.2) (Y q.1 q.2)) := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : ContMDiffVectorBundle ∞ E (TangentSpace I : M → Type _) I :=
+    TangentBundle.contMDiffVectorBundle
+  have hslice (p : P) : ContMDiff I (J.prod I) ∞ fun x : M ↦ (p, x) :=
+    contMDiff_const.prodMk contMDiff_id
+  refine ((hcov.contMDiff_apply_family hX (σ := fun p x ↦ cov p (σ p) x (Y p x))
+    (hcov.contMDiff_apply_family hY hσ)).sub_sectionAlong
+    (hcov.contMDiff_apply_family (X := fun p x ↦ covT p (Y p) x (X p x))
+      (hcovT.contMDiff_apply_family hX hY) hσ)).congr fun q ↦ ?_
+  rw [(cov q.1).secondCovariantDerivative_apply (covT q.1) (hσ.comp (hslice q.1)) q.2
+    (hY.comp (hslice q.1))]
 
 end Family
 
