@@ -64,7 +64,7 @@ section Coefficients
 variable {ι : Type*} [Fintype ι]
 
 /-- The constant `(n - 1) A` of Yu's coefficient bound is nonnegative. -/
-private theorem card_mul_nonneg {b : Option ι → ℤ} {L : Option ι → ℕ} {A : ℝ}
+theorem card_mul_nonneg {b : Option ι → ℤ} {L : Option ι → ℕ} {A : ℝ}
     (hA : ∀ j : ι, |(b none : ℝ)| * L (some j) + |(b (some j) : ℝ)| * L none ≤ A) :
     0 ≤ (Fintype.card ι : ℝ) * A := by
   rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
@@ -73,31 +73,40 @@ private theorem card_mul_nonneg {b : Option ι → ℤ} {L : Option ι → ℕ} 
       ((add_nonneg (by positivity) (by positivity)).trans (hA j))
 
 /-- The factor `e (2 + S / (L₋₁ + 1))` of Yu's coefficient bound is at least `1`. -/
-private theorem one_le_exp_one_mul_two_add_div (S L₁ : ℕ) :
+private theorem one_le_exp_one_mul_two_add_div {S : ℝ} (hS : 0 ≤ S) (L₁ : ℕ) :
     1 ≤ Real.exp 1 * (2 + S / (L₁ + 1)) :=
   one_le_mul_of_one_le_of_one_le (Real.one_le_exp zero_le_one)
-    (by have : (0 : ℝ) ≤ S / (L₁ + 1) := by positivity
+    (by have : 0 ≤ S / (L₁ + 1) := by positivity
         linarith)
 
-/-- Yu's bound for the first factor `Δ(s + λ₋₁; L₋₁ + 1, λ₀ + 1, τ₀)` of `Λ₀(s, τ)`. -/
-private theorem abs_eval_hasseDeriv_le {L₁ L₀ l₁ l₀ s S : ℕ} (hl₁ : l₁ ≤ L₁) (hl₀ : l₀ ≤ L₀)
-    (hs : s ≤ S) (m : ℕ) :
-    |(((hasseDeriv m (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ (l₀ + 1))).eval
-      ((s + l₁ : ℕ) : ℚ) : ℚ) : ℝ)| ≤
-        (Real.exp 1 * (2 + S / (L₁ + 1))) ^ ((L₁ + 1) * (L₀ + 1)) := by
-  rw [← aeval_ratCast_eq_ratCast_eval, Rat.cast_natCast, ← Real.norm_eq_abs]
+/-- Yu's bound for the first factor `Δ(x; L₋₁ + 1, λ₀ + 1, τ₀)` of `Λ₀`, at a rational point
+`x` with `|x| ≤ S + L₋₁`. -/
+theorem abs_eval_hasseDeriv_multichoose_X_add_one_pow_le {L₁ L₀ l₀ : ℕ} (hl₀ : l₀ ≤ L₀)
+    {S : ℝ} (hS : 0 ≤ S) {x : ℚ} (hx : |(x : ℝ)| ≤ S + L₁) (τ₀ : ℕ) :
+    |(((hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ (l₀ + 1))).eval x : ℚ) : ℝ)| ≤
+      (Real.exp 1 * (2 + S / (L₁ + 1))) ^ ((L₁ + 1) * (L₀ + 1)) := by
+  rw [← aeval_ratCast_eq_ratCast_eval, ← Real.norm_eq_abs]
   refine (norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le _ _ _ _).trans
     ((pow_le_pow_left₀ (by positivity) ?_ _).trans
-      (pow_le_pow_right₀ (one_le_exp_one_mul_two_add_div S L₁)
+      (pow_le_pow_right₀ (one_le_exp_one_mul_two_add_div hS L₁)
         (Nat.mul_le_mul_left _ (by omega))))
-  rw [mul_div_assoc, Real.norm_of_nonneg (Nat.cast_nonneg _)]
+  rw [mul_div_assoc, Real.norm_eq_abs]
   gcongr
-  have hsl : (s : ℝ) + l₁ ≤ S + L₁ := by exact_mod_cast Nat.add_le_add hs hl₁
-  have hL : (0 : ℝ) < L₁ + 1 := by positivity
-  rw [div_le_iff₀ (by positivity)]
   push_cast
-  rw [add_mul, div_mul_cancel₀ _ hL.ne']
+  field_simp
   linarith
+
+omit [Fintype ι] in
+/-- The cross terms `b_n λ_j - b_j λ_n` of exponents `λ` in the box `L` are bounded by Yu's
+constant `A`. -/
+theorem abs_mul_natCast_sub_mul_natCast_le (b : Option ι → ℤ) {L l : Option ι → ℕ}
+    (hl : ∀ j, l j ≤ L j) {A : ℝ}
+    (hA : ∀ j : ι, |(b none : ℝ)| * L (some j) + |(b (some j) : ℝ)| * L none ≤ A) (j : ι) :
+    |((b none * l (some j) - b (some j) * l none : ℤ) : ℝ)| ≤ A := by
+  refine le_trans ?_ (hA j)
+  push_cast
+  refine (abs_sub _ _).trans (add_le_add ?_ ?_) <;>
+    rw [abs_mul, Nat.abs_cast] <;> gcongr <;> exact_mod_cast hl _
 
 /-- Yu's bound for the product `∏ j, Δ(b_n λ j - b j λ_n; τ j)` in `Λ₀(s, τ)`, at total order
 `∑ j, τ j ≤ T - τ₀`, combined with the factor `Θ ^ τ₀` of the denominators. -/
@@ -111,11 +120,8 @@ private theorem mul_prod_abs_le (b : Option ι → ℤ) {L l : Option ι → ℕ
     have := Fintype.sum_option τ
     omega
   have hz (j : ι) : ‖(((b none * l (some j) - b (some j) * l none : ℤ) : ℚ) : ℝ)‖ ≤ A := by
-    refine le_trans ?_ (hA j)
-    rw [Real.norm_eq_abs]
-    push_cast
-    refine (abs_sub _ _).trans (add_le_add ?_ ?_) <;>
-      rw [abs_mul, Nat.abs_cast] <;> gcongr <;> exact_mod_cast hl _
+    rw [Rat.cast_intCast, Real.norm_eq_abs]
+    exact abs_mul_natCast_sub_mul_natCast_le b hl hA j
   have hprod := prod_norm_aeval_multichoose_X_add_one_le _ (fun j ↦ τ (some j)) hz hT
   simp only [aeval_ratCast_eq_ratCast_eval, Real.norm_eq_abs] at hprod
   have hΘ : Real.exp (T - τ none : ℕ) ≤ Θ ^ (T - τ none) := by
@@ -171,7 +177,9 @@ private theorem exists_intCast_eq_lcmUpto_pow_mul_and_abs_le (b : Option ι → 
     simp only [Rat.cast_mul, Rat.cast_pow, Int.cast_natCast, Rat.cast_natCast, abs_mul, abs_pow,
       Nat.abs_cast]
     exact mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) hΘ _)
-      (abs_eval_hasseDeriv_le hl₁ hl₀ hs _) (abs_nonneg _)
+      (abs_eval_hasseDeriv_multichoose_X_add_one_pow_le hl₀ (Nat.cast_nonneg S)
+        (by rw [Rat.cast_natCast, Nat.abs_cast]; exact_mod_cast Nat.add_le_add hs hl₁) _)
+      (abs_nonneg _)
       (pow_nonneg ((Nat.cast_nonneg _).trans hΘ) _)
   have hrest := mul_prod_abs_le b hl hA hΘe hτ
   simp only [← hcj, Rat.cast_intCast] at hrest
@@ -195,7 +203,7 @@ private theorem one_le_coefficientBound {b : Option ι → ℤ} {L : Option ι �
       (1 + Fintype.card ι * A / T) ^ T :=
   one_le_mul_of_one_le_of_one_le
     (one_le_mul_of_one_le_of_one_le (one_le_pow₀ ((Real.one_le_exp zero_le_one).trans hΘe))
-      (one_le_pow₀ (one_le_exp_one_mul_two_add_div S L₁)))
+      (one_le_pow₀ (one_le_exp_one_mul_two_add_div (Nat.cast_nonneg S) L₁)))
     (one_le_pow₀ (le_add_of_nonneg_right (div_nonneg (card_mul_nonneg hA) (Nat.cast_nonneg _))))
 
 /-- Yu's row bound `X₀ = n C exp (∑ j, w j V j)` is at least `1`. -/

@@ -7,12 +7,11 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Yu.KummerCondition
 
-import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 
 /-!
-# Yu's lower bound for `Θ` from uniform stage comparisons
+# Yu's lower bound from uniform stage comparisons
 
 `TauCeti.Yu.not_forall_auxiliary_comparison_lt_of_finrank_adjoin` says that, under Yu's
 hypotheses (2.15) and (2.23)–(2.25), the analytic upper bounds of the auxiliary functions cannot
@@ -34,19 +33,22 @@ of Yu's Proposition 2.1, where the bounds (2.83)–(2.87) are uniform in `s` and
   arithmetic exponent `Z_J` that depends on the stage only.
 * **The analytic side.** The radius `c = p ^ θ` is at least `1` and `p`-adic factorials have norm
   at most `1`. So the first analytic term is largest at the order `|τ| = T_{J + 1}`, and the two
-  terms with the factor `‖Θ‖` are at most the second one at the order `τ = 0`.
+  terms with the factor `‖Ψ‖`, where `Ψ = ∏ j, σ(β_j) ^ b_j - 1`, are at most the second one at
+  the order `τ = 0`.
 
 The result, `TauCeti.Yu.exists_exp_neg_le_mul_norm_prod_zpow_sub_one_of_finrank_adjoin`, is the
-conditional lower bound for `Θ = ∏ j, α_j ^ b_j - 1` on which Yu's Proposition 2.1 rests: if the
-Θ-free comparison holds at every stage `J < J₀`, then at some stage `‖Θ‖` is at least
-`e ^ (-ρ Z_J) ‖b_n‖` divided by the explicit factor of the second analytic term. What remains for
-Proposition 2.1 itself, `ord_p Θ < U`, is to check these inequalities for Yu's parameters
-(2.27)–(2.31).
+conditional lower bound for `‖Ψ‖` on which Yu's Proposition 2.1 rests: if the comparison without
+the factor `‖Ψ‖` holds at every stage `J < J₀`, then at some stage `‖Ψ‖` is at least
+`e ^ (-ρ Z_J) ‖b_n‖` divided by the explicit factor of the second analytic term. Yu writes `Θ` for
+`Ψ`; here, as in the earlier files, `Θ` is a real bound for `lcm(1, …, L₋₁ + 1)`. Proposition 2.1,
+`ord_p Ψ < U`, follows from this lower bound once the stage inequalities hold for Yu's choice of
+parameters.
 
 ## Main results
 
 * `TauCeti.Yu.exists_exp_neg_le_mul_norm_prod_zpow_sub_one_of_finrank_adjoin`: Yu's lower bound for
-  `‖Θ‖` under the stage comparisons, uniform in the grid points and the derivative orders.
+  `‖∏ j, σ(β_j) ^ b_j - 1‖` under the stage comparisons, uniform in the grid points and the
+  derivative orders.
 
 ## References
 
@@ -82,35 +84,18 @@ private theorem abs_auxiliary_factor_le (b : Option ι → ℤ) {L : Option ι �
   rw [Rat.cast_mul, Rat.cast_prod, abs_mul, abs_prod]
   refine mul_le_mul ?_ ?_ (prod_nonneg fun _ _ ↦ abs_nonneg _) (by positivity)
   · -- Baker's bound for the divided derivative at the point `s / q ^ (J + 1) + m`.
-    rw [← aeval_ratCast_eq_ratCast_eval, ← Real.norm_eq_abs]
-    refine (norm_aeval_hasseDeriv_multichoose_X_add_one_pow_le _ _ _ _).trans ?_
-    have hk : (0 : ℝ) < L₁ + 1 := by positivity
-    have hS : 0 ≤ (S : ℝ) / q ^ (J + 1) / (L₁ + 1) := by positivity
-    have h1 : 1 ≤ Real.exp 1 * (2 + (S : ℝ) / q ^ (J + 1) / (L₁ + 1)) :=
-      one_le_mul_of_one_le_of_one_le (Real.one_le_exp zero_le_one) (by linarith)
-    refine (pow_le_pow_left₀ (by positivity) ?_ _).trans
-      (pow_le_pow_right₀ h1 (Nat.mul_le_mul_left _ (by omega)))
-    rw [mul_div_assoc]
+    refine abs_eval_hasseDeriv_multichoose_X_add_one_pow_le he (by positivity) ?_ τ₀
+    push_cast
+    rw [abs_of_nonneg (by positivity)]
     gcongr
-    have hz : ‖((((s : ℚ) / q ^ (J + 1) + m : ℚ)) : ℝ)‖ ≤ (S : ℝ) / q ^ (J + 1) + L₁ := by
-      push_cast
-      rw [Real.norm_of_nonneg (by positivity)]
-      gcongr
-    push_cast at hz ⊢
-    rw [div_le_iff₀ (by positivity), add_mul, div_div, div_mul_eq_mul_div,
-      mul_div_mul_right _ _ hk.ne']
-    linarith
   · -- Baker's product bound for the factors `Δ(b_n λ_j - b_j λ_n; τ_j)`.
     simp only [← aeval_ratCast_eq_ratCast_eval, ← Real.norm_eq_abs]
     refine prod_norm_aeval_multichoose_X_add_one_le _ τ (fun j ↦ ?_) (by omega)
     have hdiv (x : ℕ) : ((x : ℤ) / (q : ℤ) ^ J) = ((x / q ^ J : ℕ) : ℤ) := by
       rw [← Nat.cast_pow, Int.natCast_div]
-    refine le_trans ?_ (hA j)
-    rw [Rat.cast_intCast, Real.norm_eq_abs]
-    push_cast
-    rw [hdiv, hdiv, Int.cast_natCast, Int.cast_natCast]
-    refine (abs_sub _ _).trans (add_le_add ?_ ?_) <;>
-      rw [abs_mul, Nat.abs_cast] <;> gcongr <;> exact hl _
+    rw [hdiv, hdiv, Rat.cast_intCast, Real.norm_eq_abs]
+    exact abs_mul_natCast_sub_mul_natCast_le b (L := fun o ↦ L o / q ^ J)
+      (l := fun o ↦ l o / q ^ J) (fun o ↦ Nat.div_le_div_right (hl o)) hA j
 
 /-- **The arithmetic length at stage `J`.** For at most `n` indices `i` in the box `L` and a
 coefficient bound `P ≥ 0`, the length term of Yu's arithmetic lower bound at a point `s ≤ S` and
@@ -174,7 +159,7 @@ private theorem max_max_lt_of_lt_of_lt {c A₁ A₂ x₁ x₂ ξ R : ℝ} {T T' 
 
 variable [Fintype D] {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K]
 
-/-- **Yu's lower bound for `Θ` from uniform stage comparisons.** This is
+/-- **Yu's lower bound from uniform stage comparisons.** This is
 `TauCeti.Yu.not_forall_auxiliary_comparison_lt_of_finrank_adjoin` with the comparisons at the
 grid points `s` and the derivative orders `(τ₀, τ)` replaced by one comparison for each stage.
 The hypotheses are those of that theorem, together with bounds
@@ -192,10 +177,11 @@ of the polynomial factors (with `T' = T_{J + 1}`), plus the height terms at the 
 with `c = p ^ θ` and `g_J` the number of integers `0 ≤ s < N'_J` prime to `q`, is smaller than
 `e ^ (-ρ Z_J)`, then at some stage `J < J₀`
 
-`e ^ (-ρ Z_J) ≤ C (L₋₁ + 1) ^ T_J ‖Θ‖ / ‖b_n‖ (c ^ (g_J - 1) / ‖(N'_J - 1)!‖) ^ (T_J + 1)`
+`e ^ (-ρ Z_J) ≤ C (L₋₁ + 1) ^ T_J ‖Ψ‖ / ‖b_n‖ (c ^ (g_J - 1) / ‖(N'_J - 1)!‖) ^ (T_J + 1)`
 `  (Ξ c max N'_J 1) ^ T_J`,
 
-where `Θ = ∏ j, σ(β_j) ^ b_j - 1`. This is the lower bound for `‖Θ‖` in the proof of Yu 1990,
+where `Ψ = ∏ j, σ(β_j) ^ b_j - 1` (Yu's `Θ`; the `Θ` of the statement is the bound
+`lcm(1, …, L₋₁ + 1) ≤ Θ`). This is the lower bound for `‖Ψ‖` in the proof of Yu 1990,
 Proposition 2.1, with the parameter inequalities left explicit. -/
 theorem exists_exp_neg_le_mul_norm_prod_zpow_sub_one_of_finrank_adjoin
     [CompleteSpace K]
@@ -274,11 +260,7 @@ theorem exists_exp_neg_le_mul_norm_prod_zpow_sub_one_of_finrank_adjoin
   have hfac (n : ℕ) : 0 < ‖((n ! : ℕ) : ℤ_[p])‖ :=
     norm_pos_iff.2 (Nat.cast_ne_zero.2 n.factorial_ne_zero)
   have hP : 0 ≤ P := by
-    have hnA : 0 ≤ (Fintype.card ι : ℝ) * A := by
-      rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
-      · simp
-      · exact mul_nonneg (Nat.cast_nonneg _)
-          ((add_nonneg (by positivity) (by positivity)).trans (hA j))
+    have hnA := card_mul_nonneg hA
     have := (Real.exp_pos 1).le.trans hΘe
     positivity
   refine not_forall_auxiliary_comparison_lt_of_finrank_adjoin σ hσE w hσ hδ β hV e₀ k hk hD hξ
