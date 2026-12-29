@@ -860,6 +860,7 @@ lemma cocycleClass_apply (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x
 
 /-- **Coboundaries have zero class.** The cocycle `coker(∂_{n+1}) ⟶ F` induced by `∂_n ≫ c`, for a
 cochain `c : ℤ[functor R n] ⟶ F`, has cocycle class `0`. -/
+@[simp high]
 lemma cocycleClass_boundaryFromCoker_comp
     (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
     {F : C ⥤ AddCommGrpCat.{w}} {n : ℕ} (c : functor R n ⋙ AddCommGrpCat.free ⟶ F) :

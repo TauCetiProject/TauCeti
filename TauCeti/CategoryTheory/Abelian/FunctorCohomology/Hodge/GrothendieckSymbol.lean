@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.Algebra.Category.Grp.Adjunctions
+import TauCeti.Algebra.Ring.NegOnePow
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 import TauCeti.LinearAlgebra.Alternating.IdealCongruence
 import TauCeti.LinearAlgebra.Matrix.Determinant.DotProductMinor
@@ -423,8 +424,7 @@ private lemma zsmul_colCochain_app_face {n : ℕ}
   have hs (D : X.baseAlg) (y : ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) :
       (-1 : ℤ) ^ (j : ℕ) • (-1 : ℤ) ^ (i : ℕ) • D • y =
         ((-1 : X.baseAlg) ^ ((j : ℕ) + (i : ℕ)) * D) • y := by
-    rw [smul_smul, ← pow_add, ← smul_assoc, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
-      Int.cast_one]
+    rw [smul_smul, ← pow_add, ← smul_assoc, TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul ℤ]
   refine Eq.trans (congrArg ((-1 : ℤ) ^ (j : ℕ) • ·) ?_) (hs _ _)
   rw [NatTrans.app_zsmul]
   exact congrArg ((-1 : ℤ) ^ (i : ℕ) • ·) hm
