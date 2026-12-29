@@ -9,7 +9,8 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.Matrix.Block.StrictlyTriangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.ModulusChar
-import TauCeti.RepresentationTheory.Charpoly
+public import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.RepresentationTheory.OfGL
 
 /-!
@@ -35,6 +36,8 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 * `TauCeti.blockRadicalAd R b`: the representation `Ad(p) X = p X p⁻¹` of the block triangular group
   on `𝔫`.
 * `TauCeti.blockRadicalAdDet R b`: its determinant, with values in `Rˣ`.
+* `TauCeti.blockTriangularAd R b`: the representation `Ad(p) X = p X p⁻¹` of the block triangular
+  group on its own Lie algebra, the block triangular matrices.
 
 ## Main results
 
@@ -42,6 +45,8 @@ value of this determinant is the modulus character of `P`. The module `𝔫` is
 * `TauCeti.blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup`: the determinant is trivial on
   `N`.
 * `TauCeti.blockRadicalAdDet_id`: the case of the upper triangular subgroup.
+* `TauCeti.detChar_blockTriangularAd_id`: for the upper triangular subgroup, the determinant of the
+  adjoint action on the whole Lie algebra is the same character.
 -/
 
 public section
@@ -116,6 +121,30 @@ theorem blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup (p : blockTriangul
 
 end Radical
 
+section Parabolic
+
+variable {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (R : Type*) [CommRing R]
+  (b : m → α)
+
+/-- **The adjoint action of a parabolic subgroup of `GL_n` on its Lie algebra**: a block upper
+triangular `p` sends a block upper triangular `X` to `p X p⁻¹`. -/
+noncomputable def blockTriangularAd :
+    Representation R (blockTriangularGroup R b) (blockTriangularSubalgebra R R b).toSubmodule :=
+  (adRepresentation (blockTriangularGroup R b).subtype).subrepresentation _ fun p X hX ↦ by
+    simpa using ((mem_blockTriangularGroup_iff.1 p.property).mul hX).mul
+      (mem_blockTriangularGroup_iff.1 (inv_mem p.property))
+
+variable {R b}
+
+/-- `blockTriangularAd R b p` sends `X` to `p X p⁻¹`. -/
+@[simp]
+theorem coe_blockTriangularAd_apply (p : blockTriangularGroup R b)
+    (X : (blockTriangularSubalgebra R R b).toSubmodule) :
+    (blockTriangularAd R b p X : Matrix m m R) = (p : GL m R).val * X * (p : GL m R)⁻¹.val := by
+  simp [blockTriangularAd]
+
+end Parabolic
+
 section Borel
 
 variable {m R : Type*} [Fintype m] [LinearOrder m] [CommRing R]
@@ -127,6 +156,64 @@ theorem blockRadicalAdDet_id (p : upperTriangularGroup m R) :
         (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) =
       borelModulusChar (MonoidHom.id Rˣ) (UpperTriangularGroup.diag p) := by
   simp [blockRadicalAdDet_eq_prod, borelModulusChar_apply]
+
+variable (m R) in
+/-- An upper triangular matrix is given by its diagonal and its strictly upper triangular part. -/
+private def upperTriangularEquivProd :
+    (blockTriangularSubalgebra R R (id : m → m)).toSubmodule ≃ₗ[R]
+      (m → R) × strictBlockTriangularSubmodule R (id : m → m) where
+  toFun X := (diag X.val, ⟨X.val - diagonal (diag X.val),
+    mem_strictBlockTriangularSubmodule.2 fun i j hij ↦ by
+      rcases hij.eq_or_lt with h | h
+      · obtain rfl : j = i := h
+        simp
+      · simp [X.property h, (show j ≠ i from h.ne).symm]⟩)
+  map_add' X Y := Prod.ext rfl <| Subtype.ext <| Matrix.ext fun i j ↦ by
+    rcases eq_or_ne i j with rfl | h <;> simp [*]
+  map_smul' c X := Prod.ext rfl <| Subtype.ext <| Matrix.ext fun i j ↦ by
+    rcases eq_or_ne i j with rfl | h <;> simp [*]
+  invFun Y := ⟨diagonal Y.1 + Y.2.val,
+    (blockTriangular_diagonal _).add
+      (mem_strictBlockTriangularSubmodule.1 Y.2.property).blockTriangular⟩
+  left_inv X := by ext; simp
+  right_inv Y := by
+    have h (i) : Y.2.val i i = 0 := mem_strictBlockTriangularSubmodule.1 Y.2.property le_rfl
+    ext i j <;> simp [h, diagonal_apply]
+
+/-- **The determinant of the adjoint action of the upper triangular subgroup on its Lie algebra**
+is that of its action on the strictly upper triangular matrices, `∏_{i < j} p_i / p_j` in terms of
+the diagonal entries `p_i`: conjugation does not change the diagonal of an upper triangular
+matrix. -/
+theorem detChar_blockTriangularAd_id (p : upperTriangularGroup m R) :
+    (blockTriangularAd R (id : m → m)).detChar
+        (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) =
+      borelModulusChar (MonoidHom.id Rˣ) (UpperTriangularGroup.diag p) := by
+  rw [← blockRadicalAdDet_id]
+  set q := Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p
+  have hq : IsUpperTriangular (q : GL m R).val := mem_blockTriangularGroup_iff.1 q.property
+  have hq' : IsUpperTriangular (q : GL m R)⁻¹.val :=
+    mem_blockTriangularGroup_iff.1 (inv_mem q.property)
+  -- Conjugation by `q` does not change the diagonal of an upper triangular matrix.
+  have hdiag {X : Matrix m m R} (hX : X.IsUpperTriangular) :
+      diag ((q : GL m R).val * X * (q : GL m R)⁻¹.val) = diag X := by
+    rw [IsUpperTriangular.diag_mul (hq.mul hX) hq', IsUpperTriangular.diag_mul hq hX,
+      mul_right_comm, ← IsUpperTriangular.diag_mul hq hq', Units.mul_inv, diag_one, one_mul]
+  let e := upperTriangularEquivProd m R
+  refine Units.ext ?_
+  rw [Representation.coe_detChar_apply, val_blockRadicalAdDet_apply,
+    ← LinearMap.det_conj (blockTriangularAd R id q) e, LinearMap.det_eq_det_snd_comp_comp_inr]
+  · congr 1
+    ext1 X
+    have hX' := mem_strictBlockTriangularSubmodule.1 X.property
+    have hX : diag X.val = 0 := funext fun i ↦ hX' le_rfl
+    have h := (hdiag hX'.blockTriangular).trans hX
+    rw [coe_units_inv] at h
+    exact Subtype.ext <| by simp [e, upperTriangularEquivProd, h]
+  · intro z
+    obtain ⟨X, rfl⟩ := e.surjective z
+    have h := hdiag X.property
+    rw [coe_units_inv] at h
+    simp [e, upperTriangularEquivProd, h]
 
 end Borel
 
