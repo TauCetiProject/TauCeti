@@ -121,7 +121,7 @@ private theorem map_div_eq_of_map_lt_one (hu : u = 1 ∨ u = e) (he : v e < 1) :
 /-- If `e` is close to `1`, then `e / (1 + e * (e - 1) * u)` is at least as close to `1`. -/
 private theorem map_div_sub_one_le (hu : u = 1 ∨ u = e) (he : v (e - 1) < 1) :
     v (e / (1 + e * (e - 1) * u) - 1) ≤ v (e - 1) := by
-  have he1 : v e = 1 := by simpa using v.map_one_add_of_lt he
+  have he1 : v e = 1 := v.map_eq_one_of_sub_one_lt_one he
   have hu1 : v u ≤ 1 := by rcases hu with rfl | rfl <;> simp [he1]
   have hD : v (1 + e * (e - 1) * u) = 1 := by
     refine v.map_one_add_of_lt ?_
@@ -156,7 +156,7 @@ private theorem exists_sub_one_lt_and_forall_lt (v : ∀ i, Valuation K (Γ₀ i
     -- `f` treats the pair `v i`, `v k`; `e` treats `s`, with a precision depending on `f`.
     obtain ⟨f, hfi, hfk⟩ := exists_sub_one_lt_and_lt (hv i) (hv k)
       (hind k (Finset.mem_insert_self k s)) ha'0 (hb k)
-    have hf1 : v i f = 1 := by simpa using (v i).map_one_add_of_lt (hfi.trans ha'1)
+    have hf1 : v i f = 1 := (v i).map_eq_one_of_sub_one_lt_one (hfi.trans ha'1)
     have hf0 : f ≠ 0 := fun h0 ↦ by simp [h0] at hf1
     choose c hc0 hcb hc1 using fun j ↦
       (hv j).exists_ne_zero_map_lt (div_ne_zero (hb j) hf0)
@@ -166,7 +166,7 @@ private theorem exists_sub_one_lt_and_forall_lt (v : ∀ i, Valuation K (Γ₀ i
     set e' := e / (1 + e * (e - 1) * u) with he'
     have he'i : v i (e' - 1) < v i a' :=
       (map_div_sub_one_le hu (hei.trans ha'1)).trans_lt hei
-    have he'1 : v i e' = 1 := by simpa using (v i).map_one_add_of_lt (he'i.trans ha'1)
+    have he'1 : v i e' = 1 := (v i).map_eq_one_of_sub_one_lt_one (he'i.trans ha'1)
     refine ⟨e' * f, ?_, fun j hj ↦ ?_⟩
     · have hid : e' * f - 1 = e' * (f - 1) + (e' - 1) := by ring
       rw [hid]
