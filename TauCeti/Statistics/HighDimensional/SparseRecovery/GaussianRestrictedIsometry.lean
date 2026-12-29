@@ -59,8 +59,30 @@ open scoped Matrix.Norms.L2Operator
 
 namespace TauCeti
 
+/-- The entries of `A` in the columns of `S`, for `A` with independent standard Gaussian entries,
+form a standard Gaussian vector in `EuclideanSpace ℝ (m × S)`. -/
+private lemma hasLaw_toLp_submatrix {Ω m ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [Fintype m] {A : Ω → Matrix m ι ℝ}
+    (hind : iIndepFun (fun (p : m × ι) ω ↦ A ω p.1 p.2) μ)
+    (hlaw : ∀ p : m × ι, HasLaw (fun ω ↦ A ω p.1 p.2) (gaussianReal 0 1) μ) (S : Finset ι) :
+    HasLaw (fun ω ↦ WithLp.toLp 2 fun q : m × S ↦ A ω q.1 q.2)
+      (stdGaussian (EuclideanSpace ℝ (m × S))) μ := by
+  have hinj : Function.Injective fun q : m × S ↦ (q.1, (q.2 : ι)) := fun q q' h ↦ by
+    simp only [Prod.mk.injEq] at h
+    exact Prod.ext h.1 (Subtype.ext h.2)
+  exact HasLaw.toLp_stdGaussian ((hind.precomp hinj).hasLaw_pi fun q ↦ hlaw (q.1, (q.2 : ι)))
+
 variable {Ω m ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [Fintype m] [Fintype ι]
   [DecidableEq ι]
+
+/-- If `0 ≤ a < 1 + u` and `1 - u < b`, then `max (a² - 1) (1 - b²) ≤ 2 u + u²`. -/
+private lemma max_sq_sub_one_le {a b u : ℝ} (ha : 0 ≤ a) (hau : a < 1 + u) (hbu : 1 - u < b) :
+    max (a ^ 2 - 1) (1 - b ^ 2) ≤ 2 * u + u ^ 2 := by
+  refine max_le ?_ ?_
+  · nlinarith [mul_lt_mul'' hau hau ha ha]
+  · rcases le_or_gt u 1 with h | h
+    · nlinarith [mul_lt_mul'' hbu hbu (by linarith) (by linarith)]
+    · nlinarith [sq_nonneg b]
 
 omit [Fintype ι] in
 /-- **The Gram deviation of one set of columns of a Gaussian matrix.** Let `A` be an `m × N` matrix
@@ -79,27 +101,16 @@ theorem measureReal_lt_restrictedGramDeviation_le_of_gaussian {A : Ω → Matrix
   set r := √((#S : ℝ) / M)
   have hr : 0 ≤ r := sqrt_nonneg _
   rcases S.eq_empty_or_nonempty with rfl | hS
-  · -- On the empty set of columns the Gram deviation is `0`.
-    have h0 (ω : Ω) : (((√M)⁻¹ • A ω).restrictedGramDeviation ∅ : ℝ) ≤ 0 := by
-      have hz (B : Matrix (∅ : Finset ι) (∅ : Finset ι) ℝ) : B = 0 := Subsingleton.elim B 0
-      rw [coe_restrictedGramDeviation, hz (_ - 1), norm_zero]
-    have hempty : {ω | 2 * (r + t) + (r + t) ^ 2 <
-        (((√M)⁻¹ • A ω).restrictedGramDeviation ∅ : ℝ)} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun ω hω ↦ by
-        have := h0 ω
-        simp only [Set.mem_ofPred_eq] at hω
-        nlinarith
-    rw [hempty, measureReal_empty]
+  · -- On the empty set of columns the Gram deviation is `0`, and the event is empty.
+    have hpos : ¬ (2 * (r + t) + (r + t) ^ 2 < 0) := not_lt.2 (by positivity)
+    simp only [restrictedGramDeviation_empty, NNReal.coe_zero, hpos, Set.ofPred_false,
+      measureReal_empty]
     positivity
   have : Nonempty S := hS.coe_sort
   -- The columns in `S` form an `m × #S` matrix of independent standard Gaussians.
   set X : Ω → EuclideanSpace ℝ (m × S) := fun ω ↦ WithLp.toLp 2 fun q ↦ A ω q.1 q.2
-  have hX : HasLaw X (stdGaussian (EuclideanSpace ℝ (m × S))) μ := by
-    have hinj : Function.Injective fun q : m × S ↦ (q.1, (q.2 : ι)) := fun q q' h ↦ by
-      simp only [Prod.mk.injEq] at h
-      exact Prod.ext h.1 (Subtype.ext h.2)
-    exact HasLaw.toLp_stdGaussian
-      ((hind.precomp hinj).hasLaw_pi fun q ↦ hlaw (q.1, (q.2 : ι)))
+  have hX : HasLaw X (stdGaussian (EuclideanSpace ℝ (m × S))) μ :=
+    hasLaw_toLp_submatrix hind hlaw S
   have hsub (ω : Ω) : ((√M)⁻¹ • A ω).submatrix id (Subtype.val : S → ι) =
       (√(Fintype.card m : ℝ))⁻¹ • toMatrix (X ω) := by
     ext i j
@@ -120,12 +131,8 @@ theorem measureReal_lt_restrictedGramDeviation_le_of_gaussian {A : Ω → Matrix
     have hdev := ((√M)⁻¹ • A ω).restrictedGramDeviation_le_max S
     rw [hsub, LinearMap.minimalStretch_def, finrank_euclideanSpace] at hdev
     generalize toEuclideanLin ((√(Fintype.card m : ℝ))⁻¹ • toMatrix (X ω)) = T at hup hlo hdev
-    have hσ0 := T.singularValues_nonneg 0
-    refine hω.not_ge (hdev.trans (max_le ?_ ?_))
-    · nlinarith [mul_lt_mul'' hup hup hσ0 hσ0]
-    · rcases le_or_gt (r + t) 1 with h | h
-      · nlinarith [mul_lt_mul'' hlo hlo (by linarith) (by linarith)]
-      · nlinarith [sq_nonneg (T.singularValues (Fintype.card S - 1))]
+    exact hω.not_ge (hdev.trans (max_sq_sub_one_le (T.singularValues_nonneg 0)
+      (by linarith) (by linarith)))
   -- Each of the two events has probability at most `exp (-m t² / 2)`.
   have hpre (T : Set (EuclideanSpace ℝ (m × S))) :
       μ.real (X ⁻¹' T) ≤ (stdGaussian (EuclideanSpace ℝ (m × S))).real T := by
