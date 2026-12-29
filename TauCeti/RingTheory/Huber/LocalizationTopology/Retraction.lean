@@ -23,7 +23,7 @@ uniformity descends along these.
 ## Main results
 
 * `TauCeti.Huber.exists_retraction_completionLocMap`: a continuous linear splitting induces a
-  continuous additive splitting on completed rational localizations.
+  continuous `A⟨T/s⟩`-linear splitting on completed rational localizations.
 * `TauCeti.Huber.IsStablyUniform.of_retraction`: stable uniformity descends along a continuous
   homomorphism of Tate rings with a continuous linear retraction.
 
@@ -101,8 +101,8 @@ private theorem continuous_localized_retraction [SeparatelyContinuousMul A]
   exact locIdealImage_mul_locSubring_subset P T s S n
     (Set.mul_mem_mul (algebraMap_mem_locIdealImage P T s S hj) ha)
 
-/-- A continuous linear retraction `σ : B → A` induces a continuous additive retraction of
-the completed rational localization map. On coefficients from `B` it agrees with `σ`. -/
+/-- A continuous linear retraction `σ : B → A` induces a continuous `A⟨T/s⟩`-linear retraction
+of the completed rational localization map. On coefficients from `B` it agrees with `σ`. -/
 theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     (P' : PairOfDefinition B) (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
     [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) (S' : Type*) [CommRing S']
@@ -118,11 +118,12 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
       S' hden'
     letI := isTopologicalRing_locUniformSpace P' (T.image (algebraMap A B)) (algebraMap A B s)
       S' hden'
+    let G := completionLocMap P T s S hden P' (algebraMap A B) hφ
+      (T.image (algebraMap A B)) (algebraMap A B s) S' hden' rfl
+      (fun _ ht ↦ Finset.mem_image_of_mem _ ht)
     ∃ R : Completion S' →+ Completion S, Continuous R ∧
       (∀ b : B, R (toCompletionLoc P' _ _ S' hden' b) = toCompletionLoc P T s S hden (σ b)) ∧
-      Function.LeftInverse R (completionLocMap P T s S hden P' (algebraMap A B) hφ
-        (T.image (algebraMap A B)) (algebraMap A B s) S' hden' rfl
-        (fun _ ht ↦ Finset.mem_image_of_mem _ ht)) := by
+      (∀ x y, R (G x * y) = x * R y) ∧ Function.LeftInverse R G := by
   let _ := locUniformSpace P T s S hden
   have _ := isUniformAddGroup_locUniformSpace P T s S hden
   have _ := isTopologicalRing_locUniformSpace P T s S hden
@@ -158,15 +159,24 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
       r.toAddMonoidHom hrB hrF
     rw [← locUniformSpace_toTopologicalSpace, ← locUniformSpace_toTopologicalSpace] at hc
     exact hc
-  refine ⟨r.toAddMonoidHom.completion hrc, AddMonoidHom.continuous_completion _ _, ?_, ?_⟩
-  · intro b
-    rw [toCompletionLoc_apply, toCompletionLoc_apply, AddMonoidHom.completion_coe]
-    exact congrArg (fun z : S ↦ (z : Completion S)) (hrB b)
-  intro x
   have hG := continuous_completionLocMap P T s S hden P' (algebraMap A B) hφ
     (T.image (algebraMap A B)) (algebraMap A B s) S' hden' rfl
     (fun _ ht ↦ Finset.mem_image_of_mem _ ht)
-  refine Completion.ext' ((AddMonoidHom.continuous_completion _ hrc).comp hG) continuous_id ?_ x
+  have hR := AddMonoidHom.continuous_completion _ hrc
+  refine ⟨r.toAddMonoidHom.completion hrc, hR, ?_, ?_, ?_⟩
+  · intro b
+    rw [toCompletionLoc_apply, toCompletionLoc_apply, AddMonoidHom.completion_coe]
+    exact congrArg (fun z : S ↦ (z : Completion S)) (hrB b)
+  · intro x y
+    refine Completion.induction_on₂ x y ?_ ?_
+    · exact isClosed_eq (hR.comp ((hG.comp continuous_fst).mul continuous_snd))
+        (continuous_fst.mul (hR.comp continuous_snd))
+    intro z w
+    rw [completionLocMap_coe, ← Completion.coe_mul, AddMonoidHom.completion_coe,
+      AddMonoidHom.completion_coe, ← Completion.coe_mul]
+    exact congrArg (fun t : S ↦ (t : Completion S)) (hrF z w)
+  intro x
+  refine Completion.ext' (hR.comp hG) continuous_id ?_ x
   intro z
   rw [Function.comp_apply, id_eq, completionLocMap_coe, AddMonoidHom.completion_coe]
   have hr₁ : r 1 = 1 := by simpa [hσ₁] using hrB 1
@@ -201,7 +211,7 @@ theorem IsStablyUniform.of_retraction [IsTateRing A] [IsTateRing B] [IsStablyUni
   have _ := isTateRing_completion_locTopology_of_isTateRing P' _ _ _ hden'
   have _ := IsStablyUniform.isUniform_rationalLocalization (A := B) P'
     (T.image (algebraMap A B)) (algebraMap A B s) hT'
-  obtain ⟨R, hR, -, hinv⟩ := exists_retraction_completionLocMap P P' T s _ hden _ hden'
+  obtain ⟨R, hR, -, -, hinv⟩ := exists_retraction_completionLocMap P P' T s _ hden _ hden'
     hφ.continuousAt σ hσ.continuousAt hσ₁
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := Completion (Localization.Away s))
   exact IsUniform.of_isInducing hϖ

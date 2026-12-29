@@ -76,7 +76,7 @@ namespace PairOfDefinition
 
 /-- Along `algebraMap`, some power of the ideal of definition multiplies the image of `A₀` into
 any prescribed open subgroup of `B`. This is the `A₀`-level base case of
-`exists_pow_mul_locSubring_mem`. -/
+`exists_pow_mul_locSubring_mem_of_isBounded`. -/
 private theorem exists_pow_mul_algebraMap_mem {B : Type*} [Ring B] [TopologicalSpace B]
     (P : PairOfDefinition A)
     (S : Type*) [Ring S] [Algebra A S] (f : S →+* B)
@@ -199,15 +199,12 @@ theorem continuous_of_continuousAt_algebraMap_of_isPowerBounded {B : Type*}
     (hpow : ∀ t ∈ T, IsPowerBounded (f (divBy t s))) :
     @Continuous _ _ (locTopology P T s S hden) _ f := by
   refine continuous_of_continuousAt_algebraMap_of_isBounded_submonoidClosure P T s S hden f hf ?_
-  let C := (fun t ↦ (divBy t s : S)) '' (T : Set A)
-  have hC : ∀ x ∈ C, IsPowerBounded (f x) := by
+  have hC : ∀ x ∈ (fun t ↦ (divBy t s : S)) '' (T : Set A), IsPowerBounded (f x) := by
     rintro _ ⟨t, ht, rfl⟩
     exact hpow t ht
   have hb := f.toMonoidHom.isBounded_image_submonoidClosure (T.finite_toSet.image _) hC
-  change IsBounded (((Submonoid.closure C).map f.toMonoidHom) : Set B) at hb
-  rw [MonoidHom.map_mclosure] at hb
-  unfold C at hb
-  rw [Set.image_image] at hb
+  rw [← Submonoid.coe_map f.toMonoidHom, MonoidHom.map_mclosure, Set.image_image,
+    RingHom.coe_toMonoidHom] at hb
   exact hb
 
 /-- **The localisation topology does not depend on the pair of definition.** Two pairs of
