@@ -130,9 +130,9 @@ theorem hochschildChainDegeneracy_tmul_tprod {n : ℕ} (j : Fin (n + 1)) (m : M)
       m ⊗ₜ tprod k (j.insertNth (α := fun _ ↦ A) 1 a) := by
   simp [hochschildChainDegeneracy]
 
-/-- Two linear maps out of the Hochschild chains agree once they agree on pure tensors. -/
-theorem hochschildChains_hom_ext {N : Type*} [AddCommGroup N] [Module k N] {n : ℕ}
-    {f g : hochschildChains k A M n →ₗ[k] N}
+/-- Two semilinear maps out of the Hochschild chains agree once they agree on pure tensors. -/
+theorem hochschildChains_hom_ext {k' N : Type*} [CommRing k'] {σ : k →+* k'} [AddCommGroup N]
+    [Module k' N] {n : ℕ} {f g : hochschildChains k A M n →ₛₗ[σ] N}
     (h : ∀ (m : M) (a : Fin n → A), f (m ⊗ₜ tprod k a) = g (m ⊗ₜ tprod k a)) : f = g :=
   TensorProduct.ext <| LinearMap.ext fun m ↦ PiTensorProduct.ext <| MultilinearMap.ext (h m)
 
