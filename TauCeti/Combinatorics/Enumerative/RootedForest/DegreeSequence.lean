@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import TauCeti.Combinatorics.Enumerative.RootedForest.Polynomial
 import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -73,15 +74,15 @@ theorem card_rootSet_numChildren_eq_mul {R : Finset V} (hR : R ≠ univ) (δ : V
   simp only [Finsupp.coe_equivFunOnFinite_symm, and_assoc, Nat.cast_id] at h
   rw [h, sum_mul, sum_mul]
   refine sum_congr rfl fun v _ ↦ ?_
-  -- The variable `X v` is the monomial with exponent `Finsupp.single v 1`.
-  have hX : (X v : MvPolynomial V ℕ) = ∏ i, X i ^ Finsupp.single v 1 i := by
-    simp [Finsupp.single_apply, pow_ite]
   have key := coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial (R := ℕ)
     (Finsupp.equivFunOnFinite.symm δ) (Finsupp.single v 1)
     (m := Fintype.card V - #R - 1)
     (by simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.single_apply, Fintype.sum_ite_eq']
         omega)
-  rw [mul_comm (X v : MvPolynomial V ℕ), hX, mul_comm (δ v)]
+  -- The single-coordinate monomial is X v.
+  rw [prod_univ_X_pow_eq_monomial, Finsupp.equivFunOnFinite_symm_coe,
+    ← X_pow_eq_monomial, pow_one] at key
+  rw [mul_comm (X v : MvPolynomial V ℕ), mul_comm (δ v)]
   simpa only [Nat.cast_id, Finsupp.coe_equivFunOnFinite_symm, Finsupp.single_apply, apply_ite,
     Nat.descFactorial_one, Nat.descFactorial_zero, Fintype.prod_ite_eq'] using key
 
