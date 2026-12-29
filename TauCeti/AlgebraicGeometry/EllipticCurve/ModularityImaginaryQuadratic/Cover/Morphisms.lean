@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Curve
-import TauCeti.Algebra.Algebra.Hom.CodRestrictOfInjective
 import TauCeti.AlgebraicGeometry.Curves.Restrict
+-- Unfold the twisted origin in the proof of compatibility with the quotient.
+import all TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Curve
 
 /-!
 # Quotient morphisms in the tower of elliptic cyclic covers
@@ -61,9 +62,9 @@ variable {F : Type u} [Field F] {W : Affine F} [W.IsElliptic] [DecidableEq F]
 /-- The quotient `C_m ⟶ C_d` sending `(P, Y)` to `(P, Y ^ (m / d))`. -/
 noncomputable def coverCurveQuotient :
     coverCurve hgen hy hS hR hnegR ⟶ coverCurve hgen' hz hS hR hnegR :=
-  homOfAlgHom <| (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).symm.toAlgHom.comp <|
-    ((coverQuotient hgen' hz hy hS hR hnegR hdm).restrictScalars F).comp
-      (coverCurveFunctionFieldEquiv hgen' hz hS hR hnegR).toAlgHom
+  homOfAlgHom <| (AlgEquiv.arrowCongr (coverCurveFunctionFieldEquiv hgen' hz hS hR hnegR)
+    (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)).symm
+      ((coverQuotient hgen' hz hy hS hR hnegR hdm).restrictScalars F)
 
 /-- Pullback along the quotient of curves is the Kummer field embedding. -/
 @[simp]
@@ -216,13 +217,9 @@ theorem coverReflectionTwistCurveOrigin_coverReflectionTwistCurveQuotient :
     coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace ≫
         (coverReflectionTwistCurveQuotient hgen hy hS hR hnegR hgen' hz hdm hξ hN htrace).hom =
       coverReflectionTwistCurveOrigin hgen' hz hS hR hnegR hξ hN htrace := by
-  refine quadraticTwist_point_ext (hx := by simp)
-    (hy := coverReflectionTwistCurveOrigin_over ..) ?_
-  rw [← baseChangePoint_baseChangeMap _ (coverReflectionTwistCurveOrigin_over ..),
-    Category.assoc, ← comp_hom, baseChangeMap_coverReflectionTwistCurveQuotient, comp_hom,
-    baseChangePoint_coverReflectionTwistCurveOrigin_assoc,
-    baseChangePoint_coverReflectionTwistCurveOrigin, baseChangePoint_baseChangeMap]
-  simp only [coverCurveOrigin_coverCurveQuotient]
+  simp only [coverReflectionTwistCurveOrigin, coverReflectionTwistCurveQuotient,
+    quadraticTwistPoint_quadraticTwistMap, baseChangePoint_baseChangeMap,
+    coverCurveOrigin_coverCurveQuotient]
 
 /-- Pullback along the descended morphism is the quotient embedding of twisted function fields. -/
 @[simp]
@@ -266,8 +263,8 @@ noncomputable def coverReflectionTwistCurveRotation (ζ : rootsOfUnity m M) :
       coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace :=
   haveI : NeZero m := .of_neZero_natCast F
   let i := coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace
-  homOfAlgHom <| i.symm.toAlgHom.comp <|
-    (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ).toAlgHom.comp i.toAlgHom
+  homOfAlgHom <| (i.symm.autCongr
+    (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ)).toAlgHom
 
 /-- The rotation pulls rational functions back by the descended Kummer rotation. -/
 @[simp]
@@ -369,7 +366,7 @@ theorem functionFieldMap_baseChangeMap_coverReflectionTwistCurveRotation
     exact congrArg (· * (1 ⊗ₜ[F] c)) (coe_kummerTwistRotation_apply hy hgen _ _ _ _ _ _ ζ _)
 
 /-- The reflection conjugates each rotation to the inverse rotation. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem coverReflectionTwistCurveReflection_comp_rotation_comp_reflection (ζ : rootsOfUnity m M) :
     coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace ≫
         coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ ≫
@@ -442,31 +439,9 @@ theorem existsUnique_coverReflectionTwistCurveQuotient_comp_eq_iff
     (f : coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace ⟶ X) :
     (∃! g : coverReflectionTwistCurve hgen' hz hS hR hnegR hξ hN htrace ⟶ X,
       coverReflectionTwistCurveQuotient hgen hy hS hR hnegR hgen' hz hdm hξ hN htrace ≫ g = f) ↔
-      coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ ≫ f = f := by
-  let q := coverReflectionTwistCurveQuotient hgen hy hS hR hnegR hgen' hz hdm hξ hN htrace
-  let i := q.hom.functionFieldAlgHom F
-  have hr := mem_range_coverReflectionTwistCurveQuotient_iff hgen hy hS hR hnegR
-    hgen' hz hdm hξ hN htrace hmN hζ
-  constructor
-  · rintro ⟨g, rfl, _⟩
-    apply functionFieldAlgHom_injective
-    refine AlgHom.ext fun a ↦ ?_
-    simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, AlgHom.comp_apply]
-    rw [Scheme.Hom.functionFieldAlgHom_apply, ← hr]
-    exact ⟨_, rfl⟩
-  · intro hf
-    have h (a) : f.hom.functionFieldAlgHom F a ∈ i.range := by
-      rw [hr]
-      simpa using DFunLike.congr_fun
-        (congrArg (fun g ↦ (Hom.hom g).functionFieldAlgHom F) hf) a
-    refine ⟨homOfAlgHom ((f.hom.functionFieldAlgHom F).codRestrictOfInjective i i.injective h),
-      functionFieldAlgHom_injective ?_, fun g hg ↦ functionFieldAlgHom_injective ?_⟩
-    · simp only [comp_hom, Scheme.Hom.functionFieldAlgHom_comp, functionFieldAlgHom_homOfAlgHom]
-      exact AlgHom.codRestrictOfInjective_comp _ i i.injective h
-    · dsimp only
-      rw [functionFieldAlgHom_homOfAlgHom]
-      apply AlgHom.eq_codRestrictOfInjective
-      simp only [← hg, comp_hom, Scheme.Hom.functionFieldAlgHom_comp]
-      rfl
+      coverReflectionTwistCurveRotation hgen hy hS hR hnegR hξ hN htrace hmN ζ ≫ f = f :=
+  existsUnique_comp_eq_iff_comp_eq_of_mem_range_iff _ _
+    (mem_range_coverReflectionTwistCurveQuotient_iff hgen hy hS hR hnegR
+      hgen' hz hdm hξ hN htrace hmN hζ) f
 
 end WeierstrassCurve.Affine
