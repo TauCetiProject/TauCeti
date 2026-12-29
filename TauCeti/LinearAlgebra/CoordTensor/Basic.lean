@@ -58,6 +58,8 @@ parties, even with no party, where a tensor is a scalar.
 
 * `TauCeti.CoordTensor`: coordinate tensors with parties `ι`.
 * `TauCeti.CoordTensor.restrictLE`: restriction of tensors.
+* `TauCeti.CoordTensor.map`: a map applied to every coordinate, which carries a tensor along a
+  ring homomorphism.
 * `TauCeti.CoordTensor.HasDecomposition`: decompositions into sums of products of vectors.
 * `TauCeti.CoordTensor.tensorRank`: the tensor rank.
 
@@ -321,6 +323,49 @@ theorem coeff_npowRec_mem [Monoid F] {S : Type*} [SetLike S F] [SubmonoidClass S
   induction n with
   | zero => exact one_mem A
   | succ n ih => exact mul_mem (ih _) (ht _)
+
+/-- The tensor `t.map f` in the format of `t`, with `f` applied to every coordinate. For a ring
+homomorphism `f : F →+* G` this carries a tensor over `F` to one over `G`. The body is exposed:
+an index tuple of `t.map f` is one of `t`, which statements about the coordinates use. -/
+@[expose]
+def map {G : Type*} (t : CoordTensor F ι) (f : F → G) : CoordTensor G ι where
+  dim := t.dim
+  coeff x := f (t.coeff x)
+
+@[simp]
+theorem dim_map {G : Type*} (t : CoordTensor F ι) (f : F → G) : (t.map f).dim = t.dim :=
+  rfl
+
+@[simp]
+theorem coeff_map {G : Type*} (t : CoordTensor F ι) (f : F → G)
+    (x : ∀ p, Fin ((t.map f).dim p)) :
+    (t.map f).coeff x = f (t.coeff x) :=
+  rfl
+
+@[simp]
+protected theorem map_zero {G : Type*} [Zero F] [Zero G] {f : F → G} (hf : f 0 = 0) :
+    (0 : CoordTensor F ι).map f = 0 :=
+  ext rfl fun _ => hf
+
+@[simp]
+protected theorem map_one {G : Type*} [One F] [One G] {f : F → G} (hf : f 1 = 1) :
+    (1 : CoordTensor F ι).map f = 1 :=
+  ext rfl fun _ => hf
+
+/-- Applying a multiplicative map to the coordinates commutes with the Kronecker product. -/
+protected theorem map_mul {G Φ : Type*} [Mul F] [Mul G] [FunLike Φ F G] [MulHomClass Φ F G]
+    (f : Φ) (s t : CoordTensor F ι) : (s * t).map f = s.map f * t.map f :=
+  ext rfl fun _ => map_mul f _ _
+
+/-- Applying an additive map that fixes `0` to the coordinates commutes with the direct sum. -/
+protected theorem map_add {G Φ : Type*} [AddZeroClass F] [AddZeroClass G] [Fintype ι]
+    [FunLike Φ F G] [AddMonoidHomClass Φ F G] (f : Φ) (s t : CoordTensor F ι) :
+    (s + t).map f = s.map f + t.map f :=
+  ext rfl fun x => by
+    -- the coordinates of both sides are the same case split, with the cases of `s` and `t`
+    -- read in `s.map f` and `t.map f`, whose formats are those of `s` and `t` by definition
+    rw [coeff_add, coeff_map]
+    exact (map_add f _ _).trans (by rw [apply_dite f, apply_dite f, map_zero]; rfl)
 
 end Operations
 
