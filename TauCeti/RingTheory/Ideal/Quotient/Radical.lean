@@ -51,6 +51,12 @@ theorem Quotient.bijective_comp_factor_radical (I : Ideal A) (T : Type*) [Semiri
   · refine Quotient.ringHom_ext (RingHom.ext fun a ↦ ?_)
     simp
 
+/-- Maps to a reduced semiring factor uniquely through the reduction. -/
+theorem Quotient.comp_left_bijective_mk_nilradical {T : Type*} [Semiring T] [IsReduced T] :
+    Function.Bijective (fun l : A ⧸ nilradical A →+* T ↦ l.comp (Quotient.mk (nilradical A))) :=
+  ⟨fun _ _ h ↦ Quotient.ringHom_ext h, fun g ↦
+    ⟨Quotient.lift _ g (fun _ ha ↦ ((mem_nilradical.mp ha).map g).eq_zero), rfl⟩⟩
+
 /-- Finiteness of the quotient by the radical descends to the original quotient when the
 nilradical of the original quotient is finitely generated. That hypothesis holds in particular
 when `I.radical` is finitely generated, since its image in `A ⧸ I` is the nilradical, and when
