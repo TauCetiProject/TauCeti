@@ -225,6 +225,9 @@ theorem disjoint_K_A_sup_N : Disjoint D.K (D.A ⊔ D.N) := by
     (a₂ := (1, ⟨X, hX⟩, ⟨Y, hY⟩)) (by simp)
   exact congrArg (fun p ↦ (p.1 : G)) this
 
+/-- **`K ∩ A = 1`.** -/
+theorem disjoint_K_A : Disjoint D.K D.A := D.disjoint_K_A_sup_N.mono_right le_sup_left
+
 /-! ### Existence -/
 
 /-- `𝔤 = 𝔨 ⊕ (𝔞 + 𝔫)`. -/

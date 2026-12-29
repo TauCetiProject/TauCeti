@@ -10,7 +10,6 @@ public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Analysis.Calculus.ContDiff.Star
 import TauCeti.Analysis.Matrix.Exponential.Log
-import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!

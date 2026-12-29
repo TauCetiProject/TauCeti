@@ -103,6 +103,14 @@ theorem coe_langlandsHomeomorph_apply (p : D.M × D.A × D.Nplus) :
     (D.langlandsHomeomorph p : G) = p.1 * p.2.1 * p.2.2 :=
   D.coe_langlandsEquiv_apply p
 
+/-- The inverse of the Langlands decomposition sends `m * a * n` to its factors. -/
+@[simp]
+theorem langlandsHomeomorph_symm_mul_mul (m : D.M) (a : D.A) (n : D.Nplus)
+    (h : (m * a * n : G) ∈ D.minimalParabolic) :
+    D.langlandsHomeomorph.symm ⟨m * a * n, h⟩ = (m, a, n) :=
+  D.langlandsHomeomorph.symm_apply_eq.2 <|
+    Subtype.ext (D.coe_langlandsHomeomorph_apply (m, a, n)).symm
+
 section Smooth
 
 variable {EM EA EN EP : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [NormedAddCommGroup EA]
@@ -147,6 +155,15 @@ theorem coe_langlandsDiffeomorph_symm (hM : IsSmoothEmbedding IM I ∞ (Subtype.
     ⇑(D.langlandsDiffeomorph hM hA hN hP).symm = D.langlandsHomeomorph.symm :=
   (rfl)
 
+/-- The inverse of the smooth Langlands decomposition sends `m * a * n` to its factors. -/
+theorem langlandsDiffeomorph_symm_mul_mul (hM : IsSmoothEmbedding IM I ∞ (Subtype.val : D.M → G))
+    (hA : IsSmoothEmbedding IA I ∞ (Subtype.val : D.A → G))
+    (hN : IsSmoothEmbedding IN I ∞ (Subtype.val : D.Nplus → G))
+    (hP : IsSmoothEmbedding IP I ∞ (Subtype.val : D.minimalParabolic → G))
+    (m : D.M) (a : D.A) (n : D.Nplus) (h : (m * a * n : G) ∈ D.minimalParabolic) :
+    (D.langlandsDiffeomorph hM hA hN hP).symm ⟨m * a * n, h⟩ = (m, a, n) := by
+  rw [coe_langlandsDiffeomorph_symm, langlandsHomeomorph_symm_mul_mul]
+
 end Smooth
 
 /-! ### `G = K P` and the quotient `G ⧸ P` -/
@@ -180,9 +197,13 @@ theorem quotientMHomeomorph_mk (k : D.K) :
 /-- The homeomorphism `K ⧸ M ≃ₜ G ⧸ P` commutes with the actions of `K`. -/
 theorem quotientMHomeomorph_smul (k : D.K) (q : D.K ⧸ D.M.subgroupOf D.K) :
     D.quotientMHomeomorph (k • q) = (k : G) • D.quotientMHomeomorph q := by
+  have := topologicalGroup_of_lieGroup (G := G) I ∞
+  rw [quotientMHomeomorph, Homeomorph.trans_apply, Homeomorph.trans_apply,
+    Subgroup.coe_quotientSubgroupOfHomeomorph, ← Subgroup.quotientSubgroupOfToQuotient_smul]
+  congr 1
   induction q using QuotientGroup.induction_on with | _ l
-  rw [MulAction.Quotient.smul_coe, quotientMHomeomorph_mk, quotientMHomeomorph_mk,
-    MulAction.Quotient.smul_coe, smul_eq_mul, smul_eq_mul, Subgroup.coe_mul]
+  rw [MulAction.Quotient.smul_coe, Subgroup.quotientHomeomorphOfEq_mk,
+    Subgroup.quotientHomeomorphOfEq_mk, MulAction.Quotient.smul_coe]
 
 /-- **`G ⧸ P` is compact.** -/
 instance compactSpace_quotient_minimalParabolic : CompactSpace (G ⧸ D.minimalParabolic) :=

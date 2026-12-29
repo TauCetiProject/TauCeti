@@ -9,15 +9,13 @@ public import TauCeti.Geometry.Lie.Adjoint.Derivation
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Positive
 public import TauCeti.Geometry.Lie.RealReductive.RestrictedWeylGroup
 import Mathlib.Algebra.Group.Subgroup.Pointwise
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
 import TauCeti.Geometry.Lie.Adjoint.CartanInvolution
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
+import TauCeti.Geometry.Lie.Adjoint.Exponential.Orbit
 import TauCeti.Geometry.Lie.Adjoint.LieMap
 import TauCeti.Geometry.Lie.Adjoint.Normalizer
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
-import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Decomposition
 import TauCeti.Geometry.Lie.RealReductive.Polar
 import TauCeti.Geometry.Lie.RealReductive.Quotient
@@ -48,11 +46,11 @@ The main tool is a description of `P` by its action on `𝔞`
 
 `g ∈ P ↔ Ad g H - H ∈ 𝔫₊ for every H ∈ 𝔞`.
 
-It rests on the fact that `n ↦ Ad n H₀` maps `N₊` onto `H₀ + 𝔫₊` for a regular element `H₀` of `𝔞`
-(`TauCeti.Lie.IwasawaData.exists_mem_Nplus_Ad_eq_add`). Near `H₀` this holds since the differential
-`Y ↦ ⁅Y, H₀⁆` of the map is an automorphism of `𝔫₊`; and conjugation by `exp (-t H₁)`, for
-`H₁ ∈ 𝔞` positive on the positive restricted roots, contracts `𝔫₊` to `0` as `t → ∞`, which
-reduces the general case to elements near `H₀`. In particular `P` is closed.
+It rests on the fact that, for a regular element `H₀` of `𝔞`, every point of `H₀ + 𝔫₊` is `Ad n H₀`
+for some `n ∈ N₊` (`TauCeti.Lie.IwasawaData.exists_mem_Nplus_Ad_eq_add`). Near `H₀` this holds since
+the differential `Y ↦ ⁅Y, H₀⁆` of `Y ↦ Ad (exp Y) H₀` is an automorphism of `𝔫₊`; and conjugation by
+`exp (-t H₁)`, for `H₁ ∈ 𝔞` positive on the positive restricted roots, contracts `𝔫₊` to `0` as
+`t → ∞`, which reduces the general case to elements near `H₀`. In particular `P` is closed.
 
 ## Main definitions
 
@@ -89,7 +87,7 @@ public section
 
 noncomputable section
 
-open Filter Module Topology
+open Filter Topology
 open scoped ContDiff Manifold
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -105,78 +103,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local instance instFiniteDimensionalLeftInvariantDerivationMinimalParabolic :
     FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
   finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-
-/-! ### The local inverse of an orbit map -/
-
-/-- A smooth map `F` of a Banach space into itself with `F 0 = 0`, whose derivatives at `0` along
-lines form a surjective map, is onto a neighbourhood of `0`. -/
-private theorem eventually_exists_eq_of_hasDerivAt {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [CompleteSpace V] {F F' : V → V} (hF : ContDiff ℝ ∞ F) (h0 : F 0 = 0)
-    (hder : ∀ Y, HasDerivAt (fun s : ℝ ↦ F (s • Y)) (F' Y) 0) (hsurj : Function.Surjective F') :
-    ∀ᶠ Z in 𝓝 (0 : V), ∃ Y, F Y = Z := by
-  have hstrict := (hF.contDiffAt (x := 0)).hasStrictFDerivAt_fderiv (by simp)
-  have hF' (Y : V) : fderiv ℝ F 0 Y = F' Y := by
-    have hd : HasFDerivAt F (fderiv ℝ F 0) ((0 : ℝ) • Y) := by
-      rw [zero_smul]
-      exact hstrict.hasFDerivAt
-    have hl : HasDerivAt (fun s : ℝ ↦ s • Y) Y 0 := by
-      simpa only [one_smul, id_eq] using (hasDerivAt_id (0 : ℝ)).smul_const Y
-    exact (hd.comp_hasDerivAt (0 : ℝ) hl).unique (hder Y)
-  have hmap := hstrict.map_nhds_eq_of_surj
-    (LinearMap.range_eq_top.2 fun Z ↦ (hsurj Z).imp fun Y hY ↦ (hF' Y).trans hY)
-  rw [h0] at hmap
-  exact hmap ▸ range_mem_map
-
-/-- For a linear map `p` from the Lie algebra to a subspace `S`, if `Y ↦ p ⁅Y, X⁆` maps `S` onto
-`S`, then `Y ↦ p (Ad (exp Y) X - X)` maps `S` onto a neighbourhood of `0` in `S`. -/
-private theorem eventually_exists_apply_Ad_lieExp_sub_eq
-    {S : Submodule ℝ (LeftInvariantDerivation I G)} (X : LeftInvariantDerivation I G)
-    (p : LeftInvariantDerivation I G →L[ℝ] S)
-    (hp : ∀ Z : S, ∃ Y : S, p ⁅(Y : LeftInvariantDerivation I G), X⁆ = Z) :
-    ∀ᶠ Z in 𝓝 (0 : S), ∃ Y : S,
-      p (Ad (I := I) (lieExp (Y : LeftInvariantDerivation I G)) X - X) = Z := by
-  have : CompleteSpace S := FiniteDimensional.completeSpace ℝ S
-  refine eventually_exists_eq_of_hasDerivAt
-    (F := fun Y : S ↦ p (Ad (I := I) (lieExp (Y : LeftInvariantDerivation I G)) X - X))
-    (F' := fun Y : S ↦ p ⁅(Y : LeftInvariantDerivation I G), X⁆) ?_ ?_ (fun Y ↦ ?_) hp
-  · have hexp : ContMDiff 𝓘(ℝ, S) I ∞ fun Y : S ↦ lieExp (Y : LeftInvariantDerivation I G) :=
-      contMDiff_lieExp.comp S.subtypeL.contDiff.contMDiff
-    have hAd : ContMDiff 𝓘(ℝ, S) 𝓘(ℝ, LeftInvariantDerivation I G) ∞ fun Y : S ↦
-        Ad (I := I) (lieExp (Y : LeftInvariantDerivation I G)) X :=
-      contMDiff_Ad_apply.comp (hexp.prodMk contMDiff_const)
-    exact p.contDiff.comp (hAd.contDiff.sub contDiff_const)
-  · rw [Submodule.coe_zero, lieExp_zero, map_one, one_apply_eq_self, sub_self, map_zero]
-  · have h := (hasDerivAt_Ad_lieExp_smul_apply_zero (I := I)
-      (Y : LeftInvariantDerivation I G) X).sub_const X
-    exact p.hasFDerivAt.comp_hasDerivAt (0 : ℝ) h
-
-/-! ### The centralizer of a subspace and its restricted root spaces -/
-
-omit [T2Space G] in
-/-- **The centralizer of a subspace `𝔞` preserves each restricted root space of `𝔞`** under `Ad`. -/
-theorem Ad_mem_restrictedRootSpace {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)} {g : G}
-    (hg : g ∈ adjointCentralizer (𝔞 : Set (LeftInvariantDerivation I G))) {μ : Dual ℝ 𝔞}
-    {x : LeftInvariantDerivation I G} (hx : x ∈ 𝔞.restrictedRootSpace μ) :
-    Ad (I := I) g x ∈ 𝔞.restrictedRootSpace μ := by
-  refine Submodule.mem_restrictedRootSpace.2 fun Y ↦ ?_
-  have h := LieEquiv.map_lie (Ad (I := I) g) (Y : LeftInvariantDerivation I G) x
-  rw [mem_adjointCentralizer.1 hg Y Y.property, Submodule.mem_restrictedRootSpace.1 hx Y,
-    map_smul] at h
-  exact h.symm
-
-/-- The Lie algebra of the centralizer of a subspace `𝔞` in `G` is the centralizer `𝔤₀` of `𝔞` in
-`𝔤`, the restricted root space of `0`. -/
-theorem toSubmodule_lieSubalgebraOfSubgroup_adjointCentralizer
-    (𝔞 : Submodule ℝ (LeftInvariantDerivation I G)) :
-    (lieSubalgebraOfSubgroup (I := I)
-      (adjointCentralizer (𝔞 : Set (LeftInvariantDerivation I G)))).toSubmodule =
-        𝔞.restrictedRootSpace 0 := by
-  ext X
-  rw [LieSubalgebra.mem_toSubmodule, mem_lieSubalgebraOfSubgroup_adjointCentralizer,
-    Submodule.mem_restrictedRootSpace_zero]
-  refine ⟨fun h Y ↦ ?_, fun h Y hY ↦ ?_⟩
-  · rw [← lie_skew, h Y Y.property, neg_zero]
-  · rw [← lie_skew, h ⟨Y, hY⟩, neg_zero]
 
 namespace IwasawaData
 
@@ -227,9 +153,6 @@ theorem M_eq_K_inf_centralizer_A : D.M = D.K ⊓ Subgroup.centralizer (D.A : Set
 
 /-- `M` is closed. It is compact by `TauCeti.Lie.CartanInvolution.isCompact_centralizerK`. -/
 theorem isClosed_M : IsClosed (D.M : Set G) := (D.cartan.isCompact_centralizerK D.𝔞).isClosed
-
-/-- **`K ∩ A = 1`.** -/
-theorem disjoint_K_A : Disjoint D.K D.A := D.disjoint_K_A_sup_N.mono_right le_sup_left
 
 /-- **`M ∩ A = 1`.** -/
 theorem disjoint_M_A : Disjoint D.M D.A := D.disjoint_K_A.mono_left D.M_le_K
@@ -496,20 +419,18 @@ private theorem eventually_exists_Ad_lieExp_eq_add {H₀ : D.𝔞}
   obtain ⟨p, hp⟩ := S.subtype.exists_leftInverse_of_injective S.ker_subtype
   have hpS (Z : LeftInvariantDerivation I G) (hZ : Z ∈ S) : p Z = ⟨Z, hZ⟩ :=
     LinearMap.congr_fun hp ⟨Z, hZ⟩
-  have hsurj (Z : S) : ∃ Y : S, p ⁅(Y : LeftInvariantDerivation I G),
-      (H₀ : LeftInvariantDerivation I G)⁆ = Z := by
+  have hsurj (Z : S) : ∃ Y ∈ S, p ⁅Y, (H₀ : LeftInvariantDerivation I G)⁆ = Z := by
     obtain ⟨Y, hY, hYZ⟩ := D.exists_lie_eq hH₀ (neg_mem Z.property)
     have hYZ' : ⁅Y, (H₀ : LeftInvariantDerivation I G)⁆ = Z := by
       rw [← lie_skew, hYZ, neg_neg]
-    exact ⟨⟨Y, hY⟩, by rw [hYZ', hpS _ Z.property]⟩
+    exact ⟨Y, hY, by rw [hYZ', hpS _ Z.property]⟩
   filter_upwards [eventually_exists_apply_Ad_lieExp_sub_eq
     (H₀ : LeftInvariantDerivation I G) p.toContinuousLinearMap hsurj]
-  rintro Z ⟨Y, hYZ⟩
-  refine ⟨Y, Y.property, ?_⟩
+  rintro Z ⟨Y, hY, hYZ⟩
+  refine ⟨Y, hY, ?_⟩
   have hmem := D.Ad_sub_self_mem_of_mem_Nplus
-    (lieExp_mem_of_mem_lieSubalgebraOfSubgroup D.isClosed_Nplus Y.property) H₀.property
-  have hZ : Ad (I := I) (lieExp (Y : LeftInvariantDerivation I G))
-      (H₀ : LeftInvariantDerivation I G) - H₀ = Z :=
+    (lieExp_mem_of_mem_lieSubalgebraOfSubgroup D.isClosed_Nplus hY) H₀.property
+  have hZ : Ad (I := I) (lieExp Y) (H₀ : LeftInvariantDerivation I G) - H₀ = Z :=
     congrArg Subtype.val ((hpS _ hmem).symm.trans hYZ)
   rw [← hZ, add_sub_cancel]
 
@@ -541,8 +462,9 @@ private theorem tendsto_Ad_lieExp_neg_smul (H₀ : D.𝔞) {Z : LeftInvariantDer
   rw [Ad_lieExp_apply_of_lie_eq_smul (Submodule.mem_restrictedRootSpace.1 hz _), map_smul, map_neg,
     smul_eq_mul]
 
-/-- **`Ad N₊ H₀ = H₀ + 𝔫₊`** for a regular element `H₀` of `𝔞`: for every `Z ∈ 𝔫₊`
-some `n ∈ N₊` satisfies `Ad n H₀ = H₀ + Z`. -/
+/-- **`H₀ + 𝔫₊ ⊆ Ad N₊ H₀`** for a regular element `H₀` of `𝔞`: for every `Z ∈ 𝔫₊` some `n ∈ N₊`
+satisfies `Ad n H₀ = H₀ + Z`. The reverse inclusion is a case of
+`TauCeti.Lie.IwasawaData.Ad_sub_self_mem_of_mem_minimalParabolic`. -/
 theorem exists_mem_Nplus_Ad_eq_add {H₀ : D.𝔞} (hH₀ : ∀ μ ∈ D.𝔞.restrictedRoots, μ H₀ ≠ 0)
     {Z : LeftInvariantDerivation I G} (hZ : Z ∈ lieSubalgebraOfSubgroup (I := I) D.Nplus) :
     ∃ n ∈ D.Nplus, Ad (I := I) n (H₀ : LeftInvariantDerivation I G) = H₀ + Z := by
@@ -710,11 +632,11 @@ theorem minimalParabolic_inf_map_θ :
   rw [← L_eq_sup]
   refine le_antisymm (fun g hg ↦ ?_) (fun g hg ↦ Subgroup.mem_inf.2
     ⟨D.L_le_minimalParabolic hg, Subgroup.mem_map.2 ⟨D.cartan.θ g,
-      D.L_le_minimalParabolic (D.θ_mem_L hg), D.cartan.θ_θ g⟩⟩)
+      D.L_le_minimalParabolic (D.θ_mem_L hg), by rw [MonoidHom.coe_ofClass, D.cartan.θ_θ]⟩⟩)
   obtain ⟨hgP, hgθ⟩ := Subgroup.mem_inf.1 hg
   obtain ⟨x, hx, hxg⟩ := Subgroup.mem_map.1 hgθ
-  have hxg' : D.cartan.θ x = g := hxg
-  exact D.mem_L_of_θ_mem hgP (by rwa [← hxg', D.cartan.θ_θ])
+  rw [MonoidHom.coe_ofClass] at hxg
+  exact D.mem_L_of_θ_mem hgP (by rwa [← hxg, D.cartan.θ_θ])
 
 /-! ### The compact case -/
 

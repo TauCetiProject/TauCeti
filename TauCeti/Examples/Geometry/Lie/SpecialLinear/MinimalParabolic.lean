@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Examples.Geometry.Lie.SpecialLinear.Iwasawa
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.MinimalParabolic
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -97,29 +96,26 @@ theorem mem_upperIwasawaData_minimalParabolic_iff {g : SL₂} :
     have hdet := g.det_coe
     rw [det_fin_two, h10, mul_zero, sub_zero] at hdet
     have h00 : g 0 0 ≠ 0 := left_ne_zero_of_mul_eq_one hdet
-    -- `a = diag(|g₀₀|, |g₀₀|⁻¹)`, `n = [[1, g₀₁ / g₀₀], [0, 1]]`, and `m` is the sign of `g₀₀`.
-    let a : SL₂ := ⟨!![|g 0 0|, 0; 0, |g 0 0|⁻¹], by simp [det_fin_two, h00]⟩
-    let n : SL₂ := ⟨!![1, g 0 1 / g 0 0; 0, 1], by simp [det_fin_two]⟩
-    have ha : a ∈ (upperIwasawaData I).A := (mem_A_iff I).2 ⟨Real.log |g 0 0|, by
-      rw [Real.exp_neg, Real.exp_log (abs_pos.2 h00)]⟩
-    have hn : n ∈ (upperIwasawaData I).Nplus := (mem_upperIwasawaData_Nplus_iff I).2 ⟨_, rfl⟩
-    have h11 : g 1 1 = (g 0 0)⁻¹ := eq_inv_of_mul_eq_one_right hdet
     have hg : (g : Matrix (Fin 2) (Fin 2) ℝ) = !![g 0 0, g 0 1; 0, (g 0 0)⁻¹] := by
-      rw [← h11, ← h10]
+      rw [← eq_inv_of_mul_eq_one_right hdet, ← h10]
       exact eta_fin_two _
-    rcases lt_or_gt_of_ne h00 with hneg | hpos
-    · refine ⟨-1, (mem_upperIwasawaData_M_iff I).2 (.inr rfl), a, ha, n, hn, Subtype.ext ?_⟩
-      have h : -1 * !![|g 0 0|, 0; 0, |g 0 0|⁻¹] * !![1, g 0 1 / g 0 0; 0, 1] =
-          (g : Matrix (Fin 2) (Fin 2) ℝ) := by
-        rw [hg]
-        simp [abs_of_neg hneg, mul_div_cancel₀, h00]
-      exact h
-    · refine ⟨1, one_mem _, a, ha, n, hn, Subtype.ext ?_⟩
-      have h : 1 * !![|g 0 0|, 0; 0, |g 0 0|⁻¹] * !![1, g 0 1 / g 0 0; 0, 1] =
-          (g : Matrix (Fin 2) (Fin 2) ℝ) := by
-        rw [hg]
-        simp [abs_of_pos hpos, mul_div_cancel₀, h00]
-      exact h
+    -- `a = diag(|g₀₀|, |g₀₀|⁻¹)`, `n = [[1, g₀₁ / g₀₀], [0, 1]]`, and `m` is the sign of `g₀₀`.
+    obtain ⟨a, ha⟩ : ∃ a : SL₂, (a : Matrix (Fin 2) (Fin 2) ℝ) = !![|g 0 0|, 0; 0, |g 0 0|⁻¹] :=
+      ⟨.mk _ (by simp [det_fin_two, h00]), Matrix.SpecialLinearGroup.coe_mk _⟩
+    obtain ⟨n, hn⟩ : ∃ n : SL₂, (n : Matrix (Fin 2) (Fin 2) ℝ) = !![1, g 0 1 / g 0 0; 0, 1] :=
+      ⟨.mk _ (by simp [det_fin_two]), Matrix.SpecialLinearGroup.coe_mk _⟩
+    obtain ⟨m, hm, hma⟩ : ∃ m ∈ (upperIwasawaData I).M,
+        (m * a : Matrix (Fin 2) (Fin 2) ℝ) = !![g 0 0, 0; 0, (g 0 0)⁻¹] := by
+      rcases abs_choice (g 0 0) with h | h
+      · exact ⟨1, one_mem _, by simp [ha, h]⟩
+      · exact ⟨-1, (mem_upperIwasawaData_M_iff I).2 (.inr rfl), by simp [ha, h]⟩
+    have hman : ((m * a * n : SL₂) : Matrix (Fin 2) (Fin 2) ℝ) = g := by
+      rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, hma, hn, hg]
+      simp [mul_div_cancel₀, h00]
+    refine ⟨m, hm, a, (mem_A_iff I).2 ⟨Real.log |g 0 0|, ?_⟩, n,
+      (mem_upperIwasawaData_Nplus_iff I).2 ⟨_, hn⟩,
+      Matrix.SpecialLinearGroup.ext _ _ (congrFun₂ hman)⟩
+    rw [ha, Real.exp_neg, Real.exp_log (abs_pos.2 h00)]
 
 /-- The element `-1` of `P` is not in `A N`: the factor `M` is needed. -/
 theorem neg_one_notMem_A_sup_N : (-1 : SL₂) ∉ (upperIwasawaData I).A ⊔ (upperIwasawaData I).N := by

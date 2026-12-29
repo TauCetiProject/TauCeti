@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Adjoint.Normalizer
-public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.MinimalParabolic
 public import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Conj
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Equiv
+import TauCeti.Geometry.Lie.Adjoint.Normalizer
+import TauCeti.Geometry.Lie.RealReductive.Iwasawa.RestrictedWeylGroup
 import TauCeti.Geometry.Lie.RealReductive.MaximalAbelian
-import TauCeti.Geometry.Lie.RealReductive.RestrictedReflection
 import TauCeti.Geometry.Lie.RealReductive.TraceForm
-import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
 /-!
 # Conjugacy of the minimal parabolic subgroups for a fixed Cartan involution
@@ -28,14 +27,11 @@ identity component `K⁰` of `K`. The group `G` need not be connected.
 
 The maximal abelian subspaces of `𝔭` are conjugate under `K⁰`
 (`TauCeti.Lie.CartanInvolution.exists_map_Ad_eq`), so it remains to move one positive system of `𝔞`
-to another by an element of `N_{K⁰}(𝔞)`. The image of `N_{K⁰}(𝔞)` in the restricted Weyl group is a
-finite group which contains the reflections of all restricted roots, so each of its orbits in `𝔞`
-meets each closed chamber (`Representation.exists_apply_mem_closedChamber`).
+to another by an element of `N_{K⁰}(𝔞)`
+(`TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_pos`).
 
 ## Main results
 
-* `TauCeti.Lie.ReductiveCartanDatum.exists_forall_restrictedRoots_pos`: `N_{K⁰}(𝔞)` moves every
-  regular element of `𝔞` into the open chamber of any other.
 * `TauCeti.Lie.IwasawaData.exists_conj_minimalParabolic_eq`: for two Iwasawa data with the same
   Cartan involution, some `k ∈ K⁰` carries `𝔞`, `N₊` and `P` of the first to those of the second.
 * `TauCeti.Lie.IwasawaData.exists_minimalParabolic_eq_iff`: the minimal parabolic subgroups for a
@@ -51,9 +47,6 @@ The corresponding results for groups of real matrices closed under transposition
 
 public section
 
-noncomputable section
-
-open Module
 open scoped ContDiff Manifold
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
@@ -64,72 +57,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
   [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
 
--- A subspace of the Lie algebra is finite-dimensional, as the coroots of forms on it need.
-local instance instFiniteDimensionalLeftInvariantDerivationParabolicConjugacy :
-    FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
-  finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-
-/-! ### Moving a regular element into a chamber -/
-
-namespace ReductiveCartanDatum
-
-variable (D : ReductiveCartanDatum I G) {𝔞 : Submodule ℝ (LeftInvariantDerivation I G)}
-
-/-- **Regular elements can be moved into any chamber by `N_{K⁰}(𝔞)`.** Let `X` be a regular element
-of a maximal abelian subspace `𝔞` of `𝔭`, and `H₀` an element of `𝔞`. Some `w` in the identity
-component of the fixed subgroup of the Cartan involution normalizes `𝔞` and has `μ (Ad w X) > 0` for
-every restricted root `μ` with `μ H₀ > 0`. -/
-theorem exists_forall_restrictedRoots_pos [IsTopologicalGroup G]
-    (h𝔞 : D.differential.IsMaximalAbelianInP 𝔞) {X : 𝔞} (hX : ∀ μ ∈ 𝔞.restrictedRoots, μ X ≠ 0)
-    (H₀ : 𝔞) :
-    ∃ w ∈ D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞,
-      ∃ X' : 𝔞, Ad (I := I) w X = X' ∧ ∀ μ ∈ 𝔞.restrictedRoots, 0 < μ H₀ → 0 < μ X' := by
-  let θ := D.toCartanInvolution
-  let C := D.fixedSubgroup.ambientConnectedComponentOfOne ⊓ adjointNormalizer 𝔞
-  have hC : C ≤ θ.normalizerK 𝔞 := fun _ hx ↦ CartanInvolution.mem_normalizerK.2
-    ⟨Subgroup.ambientConnectedComponentOfOne_le _ hx.1,
-      mem_adjointNormalizer_iff_forall_mem.1 hx.2⟩
-  have : Finite (θ.restrictedWeylGroup 𝔞) :=
-    θ.finite_restrictedWeylGroup h𝔞.le_cartanP fun _ hX _ hY ↦ h𝔞.lie_eq_zero hX hY
-  -- The image of `N_{K⁰}(𝔞)` in the restricted Weyl group contains the reflections.
-  let W : Subgroup (θ.restrictedWeylGroup 𝔞) :=
-    (C.subgroupOf (θ.normalizerK 𝔞)).map (QuotientGroup.mk' _)
-  let ρ : Representation ℝ W 𝔞 :=
-    (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
-      (θ.restrictedWeylGroupAction 𝔞)).comp W.subtype
-  have hρ (n : θ.normalizerK 𝔞) (hn : QuotientGroup.mk' _ n ∈ W) :
-      ρ ⟨QuotientGroup.mk' _ n, hn⟩ = (θ.normalizerKAction 𝔞 n).toLinearMap :=
-    congrArg LinearEquiv.toLinearMap (θ.restrictedWeylGroupAction_mk 𝔞 n)
-  obtain ⟨⟨_, n, hn, rfl⟩, hw⟩ := ρ.exists_apply_mem_closedChamber (B := D.form.restrict 𝔞)
-    (α := fun μ : 𝔞.restrictedRoots ↦ (μ : Dual ℝ 𝔞))
-    (fun Y hY ↦ D.posDef_form_restrict h𝔞.le_cartanP Y hY)
-    (fun μ ↦ by
-      obtain ⟨k, hk, hact⟩ := D.exists_Ad_eq_reflection h𝔞 μ.property
-      exact ⟨_, _, fun Y hY ↦
-        LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero D.isSymm_form hY,
-        ⟨QuotientGroup.mk' _ ⟨k, hC hk⟩, ⟨k, hC hk⟩, hk, rfl⟩,
-        (hρ _ _).trans <| LinearMap.ext fun Y ↦ Subtype.ext <|
-          (θ.coe_normalizerKAction_apply 𝔞 _ Y).trans (hact Y)⟩) H₀ X
-  refine ⟨n, hn, θ.normalizerKAction 𝔞 n X, (θ.coe_normalizerKAction_apply 𝔞 n X).symm,
-    fun μ hμ hμH ↦ ?_⟩
-  have h : 0 ≤ μ (θ.normalizerKAction 𝔞 n X) * μ H₀ :=
-    (TauCeti.mem_closedChamber.1 hw ⟨μ, hμ⟩).trans_eq
-      (congrArg (fun T : 𝔞 →ₗ[ℝ] 𝔞 ↦ μ (T X) * μ H₀) (hρ n ⟨n, hn, rfl⟩))
-  have hne := hX _ ((θ.comp_restrictedWeylGroupAction_mem_restrictedRoots_iff 𝔞
-    (QuotientGroup.mk n)).2 hμ)
-  rw [θ.restrictedWeylGroupAction_mk] at hne
-  exact (nonneg_of_mul_nonneg_left h hμH).lt_of_ne' hne
-
-end ReductiveCartanDatum
-
 /-! ### Conjugacy of minimal parabolic subgroups -/
-
-/-- If conjugation by `k` carries exactly the elements of `P` into `Q`, then `k P k⁻¹ = Q`. -/
-private theorem map_conj_eq {G : Type*} [Group G] {P Q : Subgroup G} {k : G}
-    (h : ∀ g, k * g * k⁻¹ ∈ Q ↔ g ∈ P) : P.map (MulAut.conj k).toMonoidHom = Q := by
-  ext x
-  rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← h]
-  simp [mul_assoc]
 
 namespace IwasawaData
 
@@ -232,8 +160,8 @@ theorem exists_conj_minimalParabolic_eq [IsTopologicalGroup G] (h : D.cartan = D
   obtain ⟨H₀', hne', hpos'⟩ := D'.exists_regular
   obtain ⟨k, hk, hmap, X', hX', hchamber⟩ := exists_map_Ad_eq_and_forall_pos h hne H₀'
   have hS := Ad_mem_Nplus_iff hmap hpos hne' hpos' hX' hchamber
-  exact ⟨k, hk, hmap, map_conj_eq (conj_mem_Nplus_iff hS),
-    map_conj_eq (conj_mem_minimalParabolic_iff hmap hS)⟩
+  exact ⟨k, hk, hmap, Subgroup.map_conj_eq_iff.2 (conj_mem_Nplus_iff hS),
+    Subgroup.map_conj_eq_iff.2 (conj_mem_minimalParabolic_iff hmap hS)⟩
 
 variable (D) in
 /-- **Transport by `K`**: for `k ∈ K` there are Iwasawa data with the same Cartan involution, with
@@ -262,8 +190,8 @@ theorem exists_minimalParabolic_eq_map_conj {k : G} (hk : k ∈ D.K) :
       Submodule.mem_positiveRestrictedRootSubalgebra,
       Submodule.apply_mem_positiveRestrictedRootSpace_iff he]
   exact ⟨D', D.cartan.positiveIwasawaData_cartan _ _, h𝔞,
-    (map_conj_eq (conj_mem_Nplus_iff hS)).symm,
-    (map_conj_eq (conj_mem_minimalParabolic_iff h𝔞.symm hS)).symm⟩
+    (Subgroup.map_conj_eq_iff.2 (conj_mem_Nplus_iff hS)).symm,
+    (Subgroup.map_conj_eq_iff.2 (conj_mem_minimalParabolic_iff h𝔞.symm hS)).symm⟩
 
 variable (D) in
 /-- **The minimal parabolic subgroups for a fixed Cartan involution form one conjugacy class under
