@@ -133,6 +133,17 @@ theorem type_eq_orthogonal_iff : D.type = .orthogonal ↔ Even D.weight := by
 theorem type_eq_symplectic_iff : D.type = .symplectic ↔ Odd D.weight := by
   simp [type]
 
+/-- A cyclotomic datum is symplectic exactly when its weight is odd and its degree is even: by the
+second parity law, odd weight forces even degree. -/
+theorem type_eq_symplectic_iff_odd_weight_and_even_degree :
+    D.type = .symplectic ↔ Odd D.weight ∧ Even D.degree := by
+  rw [type_eq_symplectic_iff]
+  exact ⟨fun hw ↦ ⟨hw, D.even_degree_of_odd_weight hw⟩, And.left⟩
+
+/-- A symplectic cyclotomic datum has even degree. -/
+theorem even_degree_of_type_eq_symplectic (h : D.type = .symplectic) : Even D.degree :=
+  (D.type_eq_symplectic_iff_odd_weight_and_even_degree.1 h).2
+
 /-- The empty datum has orthogonal type. -/
 theorem type_of_degree_eq_zero (hd : D.degree = 0) : D.type = .orthogonal := by
   simp [D.weight_of_degree_eq_zero hd]

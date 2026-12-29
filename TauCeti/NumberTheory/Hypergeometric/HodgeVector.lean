@@ -196,6 +196,15 @@ theorem mem_recordedHeights_iff_exists_height_succ : h ∈ P.recordedHeights ↔
   · rintro ⟨i, hi, rfl, hup⟩
     exact ⟨i, ⟨hi, hup⟩, rfl⟩
 
+/-- The multiplicity of a recorded height `g` is the number of up-steps of the walk from `g`. -/
+theorem count_recordedHeights (g : ℤ) : P.recordedHeights.count g =
+    ((Finset.range (2 * P.degree)).filter
+      fun i ↦ P.height i = g ∧ P.height (i + 1) = g + 1).card := by
+  rw [recordedHeights_eq_map_height, Multiset.count_map, Multiset.filter_filter,
+    ← Finset.range_val, ← Finset.filter_val, Finset.card_val]
+  congr 1
+  exact Finset.filter_congr fun i _ ↦ by grind
+
 /-- The recorded heights in walk form: they are the heights of the walk at the entries of the
 sorted list that come from `α`, the positions of its up-steps. -/
 theorem mem_recordedHeights_iff_exists_height : h ∈ P.recordedHeights ↔
@@ -751,12 +760,10 @@ theorem recordedHeights_swap :
     P.swap.recordedHeights = P.recordedHeights.map fun h : ℤ ↦ -1 - h := by
   ext h
   obtain ⟨g, rfl⟩ : ∃ g : ℤ, h = -1 - g := ⟨-1 - h, by ring⟩
-  rw [Multiset.count_map_eq_count' _ _ sub_right_injective, recordedHeights_eq_map_height,
-    recordedHeights_eq_map_height, Multiset.count_map, Multiset.count_map, Multiset.filter_filter,
-    Multiset.filter_filter, ← Finset.range_val, ← Finset.range_val, ← Finset.filter_val,
-    ← Finset.filter_val, Finset.card_val, Finset.card_val, degree_swap]
-  simp only [height_swap]
-  convert (P.card_filter_up_eq_card_filter_down g).symm using 3 <;> grind
+  rw [Multiset.count_map_eq_count' _ _ sub_right_injective, count_recordedHeights,
+    count_recordedHeights, degree_swap, P.card_filter_up_eq_card_filter_down g]
+  congr 1
+  exact Finset.filter_congr fun i _ ↦ by grind [height_swap]
 
 /-- The swap sends the least recorded height to `-1` minus the greatest one. The hypothesis is
 needed: for the pair of degree `0` both extremes are `0`. -/
