@@ -36,23 +36,27 @@ characteristic divides `|ι|`, and that hypothesis cannot be dropped: over an al
 field of characteristic `2`, the determinant of `GL₂` followed by the inverse of the Frobenius is a
 character that is trivial on `SL₂` but on which the scalar `z` acts by `z ^ 1`.
 
-Conversely, a representation `ρ` of `SL` extends to `GL` as soon as the determinant-one scalar
-matrices act on it by a power character `z ↦ z ^ a`: the operator `z ^ a • ρ s` on
-`toGL s * scalar z` does not depend on the factorization, because two factorizations differ by a
-determinant-one scalar matrix (`Representation.extendToGL`). The extension has the same invariant
-subspaces as `ρ`, so one is irreducible, or completely reducible, exactly when the other is.
+Conversely, over an algebraically closed field, a representation `ρ` of `SL` extends to `GL` as
+soon as the determinant-one scalar matrices act on it by a power character `z ↦ z ^ a`. Every
+invertible matrix is then a product `toGL s * scalar z`, and the operator `z ^ a • ρ s` does not
+depend on the factorization, because two factorizations differ by a determinant-one scalar matrix
+(`Representation.extendToGL`). The extension has the same invariant subspaces as `ρ`, so one is
+irreducible, or completely reducible, exactly when the other is.
 
-An arbitrary representation of `SL` over a field is a sum of subrepresentations that extend. The
-determinant-one scalar matrices are the powers of a single one, whose order is invertible in the
-field and whose eigenvalues are roots of unity in the field, so it is diagonalizable. On its
-eigenspaces, the parts of central weight `a` (`Representation.centralWeightSubrepresentation`), the
-determinant-one scalar matrices act by `z ↦ z ^ a`. An irreducible `ρ` equals one of these parts
-(`Representation.IsIrreducible.exists_forall_apply_eq_zpow_smul`).
+Over any field, algebraically closed or not, an arbitrary representation of `SL` is the sum of its
+parts of central weight `a` (`Representation.centralWeightSubrepresentation`), the
+subrepresentations on which the determinant-one scalar matrices act by `z ↦ z ^ a`. Indeed these
+matrices are the powers of a single one, whose order is invertible in the field and whose
+eigenvalues are roots of unity in the field, so it is diagonalizable, and its eigenspaces are these
+parts. An irreducible `ρ` equals one of them
+(`Representation.IsIrreducible.exists_forall_apply_eq_zpow_smul`). Over an algebraically closed
+field, each part extends to `GL` by the previous paragraph.
 
 ## Main definitions
 
-* `Representation.extendToGL`: the extension to `GL` of a representation of `SL` on which the
-  determinant-one scalar matrices act by `z ↦ z ^ a`, with every scalar matrix acting by `z ^ a`.
+* `Representation.extendToGL`: over an algebraically closed field, the extension to `GL` of a
+  representation of `SL` on which the determinant-one scalar matrices act by `z ↦ z ^ a`, with
+  every scalar matrix acting by `z ^ a`.
 * `Representation.centralWeightSubrepresentation`: the subrepresentation of a representation of
   `SL` on which the determinant-one scalar matrices act by `z ↦ z ^ a`.
 
@@ -386,7 +390,7 @@ theorem isIrreducible_extendToGL_iff (ρ : Representation K (SpecialLinearGroup 
   (subrepresentationExtendToGLOrderIso ρ a ha).isSimpleOrder_iff
 
 /-- **The extension is completely reducible exactly when the original representation of `SL ι K`
-is**: both have the same invariant subspaces. -/
+is**, over an algebraically closed field: both have the same invariant subspaces. -/
 @[simp]
 theorem isSemisimpleRepresentation_extendToGL_iff
     (ρ : Representation K (SpecialLinearGroup ι K) V) (a : ℤ)
@@ -490,7 +494,7 @@ theorem iSup_toSubmodule_centralWeightSubrepresentation
 /-- **The determinant-one scalar matrices act on an irreducible representation of `SL` by a power
 character.** Let `ρ` be an irreducible representation of `SL ι K` over a field. The scalar matrices
 of determinant one are the `|ι|`-th roots of unity `z`, and they act by `z ↦ z ^ a` for some `a`.
-This is the hypothesis of `Representation.extendToGL`. -/
+When `K` is algebraically closed, `Representation.extendToGL` therefore extends `ρ` to `GL ι K`. -/
 theorem IsIrreducible.exists_forall_apply_eq_zpow_smul
     (ρ : Representation K (SpecialLinearGroup ι K) V) [hρ : ρ.IsIrreducible] :
     ∃ a : ℤ, ∀ (s : SpecialLinearGroup ι K) (z : Kˣ),

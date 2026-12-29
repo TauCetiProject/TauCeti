@@ -16,7 +16,8 @@ The **homogeneous component** of degree `d` of a representation `ρ` of `GL n k`
 weight spaces of weights `l` with `l₁ + ⋯ + lₙ = d` (`Representation.homogeneousComponent`). The
 scalar matrix `z` acts on it by `z ^ d`.
 
-If the weight spaces span the representation, and `k` is a domain with infinitely many units, then
+Now let `k` be a domain with infinitely many units, and let the representation be torsion-free as a
+`k`-module; both hold over an infinite field. If the weight spaces span the representation, then
 conversely every vector on which each scalar matrix `z` acts by `z ^ d` is homogeneous of degree `d`
 (`Representation.mem_homogeneousComponent_iff`). Scalar matrices are central, so the homogeneous
 components are then subrepresentations (`Representation.homogeneousSubrepresentation`), and the
@@ -32,7 +33,8 @@ summands are stable under the whole group.
 
 * `Representation.homogeneousComponent`: the sum of the weight spaces of coordinate sum `d`.
 * `Representation.homogeneousSubrepresentation`: the homogeneous component as a subrepresentation,
-  when the weight spaces span.
+  for a torsion-free representation spanned by its weight spaces, over a domain with infinitely many
+  units.
 
 ## Main results
 
@@ -40,9 +42,11 @@ summands are stable under the whole group.
   component of degree `d` by `z ^ d`.
 * `Representation.homogeneousComponent_tensorPowerRep`: the `d`-fold tensor power of the standard
   representation is homogeneous of degree `d`.
-* `Representation.mem_homogeneousComponent_iff`: when the weight spaces span, this characterizes
-  the component of degree `d`.
-* `Representation.iSupIndep_homogeneousComponent`: the homogeneous components are independent.
+* `Representation.mem_homogeneousComponent_iff`: for a torsion-free representation spanned by its
+  weight spaces, over a domain with infinitely many units, this characterizes the component of
+  degree `d`.
+* `Representation.iSupIndep_homogeneousComponent`: the homogeneous components of a torsion-free
+  representation over a domain with infinitely many units are independent.
 * `TauCeti.IsRationalRep.isInternal_homogeneousComponent`: **a rational representation of `GL n ℂ`
   is the internal direct sum of its homogeneous components.**
 * `TauCeti.IsRationalRep.existsUnique_homogeneousComponent_eq_top`: an irreducible rational
@@ -133,23 +137,23 @@ section IsDomain
 variable {k W : Type*} [CommRing k] [IsDomain k] [Infinite kˣ] [AddCommGroup W] [Module k W]
   [Module.IsTorsionFree k W] {n : ℕ} {ρ : Representation k (GL (Fin n) k) W}
 
-/-- **The homogeneous components of a representation are independent**, over a domain with
-infinitely many units: the scalar matrices act on them by distinct characters. -/
+/-- **The homogeneous components of a torsion-free representation are independent**, over a domain
+with infinitely many units: the scalar matrices act on them by distinct characters. -/
 theorem iSupIndep_homogeneousComponent (ρ : Representation k (GL (Fin n) k) W) :
     iSupIndep ρ.homogeneousComponent :=
   ((iSupIndep_iInf_eigenspace fun z : kˣ => ρ (GeneralLinearGroup.scalar (Fin n) z)).comp
     (Units.val_zpow_injective_of_infinite k)).mono ρ.homogeneousComponent_le_iInf_eigenspace
 
-/-- **A representation spanned by its weight spaces is the internal direct sum of its homogeneous
-components**, over a domain with infinitely many units. -/
+/-- **A torsion-free representation spanned by its weight spaces is the internal direct sum of its
+homogeneous components**, over a domain with infinitely many units. -/
 theorem isInternal_homogeneousComponent_of_iSup_eq_top (h : ⨆ l, weightSpace ρ l = ⊤) :
     DirectSum.IsInternal ρ.homogeneousComponent :=
   (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top _).mpr
     ⟨ρ.iSupIndep_homogeneousComponent, ρ.iSup_homogeneousComponent.trans h⟩
 
 /-- **The homogeneous component of degree `d` consists of the vectors on which every scalar matrix
-`z` acts by `z ^ d`**, for a representation spanned by its weight spaces over a domain with
-infinitely many units. -/
+`z` acts by `z ^ d`**, for a torsion-free representation spanned by its weight spaces over a domain
+with infinitely many units. -/
 theorem mem_homogeneousComponent_iff (h : ⨆ l, weightSpace ρ l = ⊤) {d : ℤ} {w : W} :
     w ∈ ρ.homogeneousComponent d ↔
       ∀ z : kˣ, ρ (GeneralLinearGroup.scalar (Fin n) z) w = ((z ^ d : kˣ) : k) • w := by
@@ -158,9 +162,9 @@ theorem mem_homogeneousComponent_iff (h : ⨆ l, weightSpace ρ l = ⊤) {d : �
     (Units.val_zpow_injective_of_infinite k) d]
   simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
 
-/-- **The homogeneous component of degree `d` as a subrepresentation**, for a representation spanned
-by its weight spaces over a domain with infinitely many units. It is stable under the group because
-scalar matrices are central. -/
+/-- **The homogeneous component of degree `d` as a subrepresentation**, for a torsion-free
+representation spanned by its weight spaces over a domain with infinitely many units. It is stable
+under the group because scalar matrices are central. -/
 def homogeneousSubrepresentation (ρ : Representation k (GL (Fin n) k) W)
     (h : ⨆ l, weightSpace ρ l = ⊤) (d : ℤ) : Subrepresentation ρ where
   toSubmodule := ρ.homogeneousComponent d
