@@ -12,11 +12,12 @@ public import TauCeti.LinearAlgebra.Matrix.TwoStateGenerator
 public import TauCeti.Probability.Process.MartingaleApproximation
 public import TauCeti.Probability.Process.Poisson.Filtered
 import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Matrix.Exponential.TwoStateGenerator
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Ergodic.Bernoulli.TwoSided
+import TauCeti.Probability.Independence.Integration
 import TauCeti.Probability.Martingale.TimeIntegral
 import TauCeti.Probability.Process.Poisson.Existence
 import TauCeti.Probability.Process.Progressive
@@ -162,8 +163,9 @@ private theorem measurable_chain_aux :
 /-- The chain is measurable at every time if the clock is. The statement is for every
 σ-algebra on the space of the clock. -/
 theorem measurable_chain {N : ℝ≥0 → Ω → ℕ} {t : ℝ≥0} (hN : Measurable (N t)) :
-    Measurable (chain N t) :=
-  measurable_chain_aux.comp ((hN.comp measurable_fst).prodMk measurable_snd)
+    Measurable (chain N t) := by
+  rw [funext (chain_def N t)]
+  exact measurable_chain_aux.comp ((hN.comp measurable_fst).prodMk measurable_snd)
 
 /-- The chain is integrable for every finite measure, as a bounded measurable function. -/
 theorem integrable_chain {N : ℝ≥0 → Ω → ℕ} {t : ℝ≥0} (hN : Measurable (N t))
@@ -227,32 +229,23 @@ private theorem setIntegral_mark (a b : ℝ≥0) {i j : ℕ} (hij : i < j) {S : 
     (hS : MeasurableSet[.comap (fun β (k : Finset.Iic i) ↦ β k) inferInstance] S) :
     ∫ β in S, (if β j = true then (1 : ℝ) else 0) ∂markLaw a b =
       a / (a + b) * (markLaw a b).real S := by
-  obtain ⟨C, hC, rfl⟩ := hS
   have hind : IndepFun (fun β (k : Finset.Iic i) ↦ β k) (fun β : ℕ → Bool ↦ β j) (markLaw a b) :=
     ((iIndepFun_infinitePi (X := fun _ ↦ id) fun _ ↦ measurable_id).indepFun_finset
       (Finset.Iic i) {j} (by simpa using hij.not_ge) fun _ ↦ measurable_pi_apply _).comp
         measurable_id (measurable_pi_apply ⟨j, Finset.mem_singleton_self j⟩)
+  rw [IndepFun_iff_Indep] at hind
   have hj : (markLaw a b).real ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) = a / (a + b) := by
     rw [markLaw_def, ← coe_markProb]
     exact Measure.infinitePi_bernoulli_real_apply_eq_true (markProb a b) j
-  have hind' : (markLaw a b).real ((fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C ∩
-      (fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) =
-      (markLaw a b).real ((fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C) *
-        (markLaw a b).real ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) := by
-    simp only [measureReal_def, ENNReal.toReal_mul,
-      hind.measure_inter_preimage_eq_mul _ _ hC (measurableSet_singleton _)]
-  calc ∫ β in (fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C, (if β j = true then (1 : ℝ) else 0)
-        ∂markLaw a b
-      = ∫ β in (fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C,
-          ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}).indicator 1 β ∂markLaw a b := by
-        congr with β
-        by_cases h : β j = true <;> simp [h]
-    _ = (markLaw a b).real ((fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C ∩
-          (fun β : ℕ → Bool ↦ β j) ⁻¹' {true}) := by
-        rw [setIntegral_indicator ((measurable_pi_apply j) (measurableSet_singleton _))]
-        simp [inter_comm]
-    _ = a / (a + b) * (markLaw a b).real ((fun β (k : Finset.Iic i) ↦ β k) ⁻¹' C) := by
-        rw [hind', hj, mul_comm]
+  have hf : (fun β : ℕ → Bool ↦ if β j = true then (1 : ℝ) else 0) =
+      ((fun β : ℕ → Bool ↦ β j) ⁻¹' {true}).indicator 1 := by
+    ext β
+    by_cases h : β j = true <;> simp [h]
+  rw [hind.setIntegral_eq_mul (f := fun c : Bool ↦ if c = true then (1 : ℝ) else 0)
+    (measurable_pi_iff.2 fun k : Finset.Iic i ↦ measurable_pi_apply (k : ℕ) :
+      Measurable fun (β : ℕ → Bool) (k : Finset.Iic i) ↦ β k).comap_le
+    (measurable_pi_apply j).aemeasurable hS (measurable_of_countable _).aestronglyMeasurable, hf,
+    integral_indicator_one ((measurable_pi_apply j) (measurableSet_singleton _)), hj, mul_comm]
 
 variable {P : Measure Ω} {𝒢 : Filtration ℝ≥0 mΩ} {a b : ℝ≥0} {N : ℝ≥0 → Ω → ℕ}
 
@@ -281,6 +274,7 @@ private theorem measurableSet_preimage_prodMk (hNm : ∀ t, Measurable (N t))
   have hΦ : Measurable[m] fun β (r : Iic s) ↦ chain N r (ω, β) := by
     refine @measurable_pi_iff _ _ _ m _ _ |>.2 fun r ↦ ?_
     have hr : N r ω ∈ Finset.Iic (N s ω) := Finset.mem_Iic.2 (hmono ω r.property)
+    simp only [chain_def]
     exact (measurable_of_countable fun c : Bool ↦ if N r ω ≠ 0 ∧ c = true then (1 : ℝ) else 0).comp
       ((measurable_pi_apply (⟨N r ω, hr⟩ : Finset.Iic (N s ω))).comp hR)
   exact hΦ hC
@@ -298,14 +292,9 @@ private theorem integral_indicator_chain_prodMk (hNm : ∀ t, Measurable (N t))
   split_ifs with h
   · simp only [indicator, chain_eq_of_eq (ω := (ω, _)) h]
   · have hlt : N s ω < N t ω := (hmono ω hst).lt_of_ne' h
-    have hind (β : ℕ → Bool) : A.indicator (chain N t) (ω, β) =
-        (Prod.mk ω ⁻¹' A).indicator (fun β ↦ if β (N t ω) = true then (1 : ℝ) else 0) β := by
-      simp only [indicator, mem_preimage, chain_of_ne_zero (ω := (ω, β)) (by omega : N t ω ≠ 0)]
-      rfl
-    simp_rw [hind]
-    rw [integral_indicator (MeasurableSpace.comap_le_iff_le_map.2
-      (measurable_pi_iff.2 fun _ ↦ measurable_pi_apply _).le_map _ hS),
-      setIntegral_mark a b hlt hS]
+    have ht : N t ω ≠ 0 := by omega
+    rw [integral_indicator_prodMk (Filtration.le _ s A hA), ← setIntegral_mark a b hlt hS]
+    exact integral_congr_ae (ae_of_all _ fun β ↦ chain_of_ne_zero (ω := (ω, β)) ht)
 
 /-- Whether the clock rings in `(s, t]` is independent of its past up to time `s`: for integrable
 functions `G` and `H` of that past, the mean of `G` where the clock does not ring in `(s, t]` and of
@@ -323,27 +312,17 @@ private theorem integral_ite_eq {α : ℝ≥0}
     ⟨{0}, measurableSet_singleton 0, rfl⟩
   have hEm : MeasurableSet E :=
     ((hN.measurable t).sub (hN.measurable s)) (measurableSet_singleton 0)
-  have hindep : IndepFun (E.indicator (1 : Ω → ℝ)) (fun ω ↦ G ω - ρ * H ω) P := by
-    rw [IndepFun_iff_Indep]
-    refine indep_of_indep_of_le_right (indep_of_indep_of_le_left (hN.indep_sub hst) ?_) ?_
-    · let m : MeasurableSpace Ω := .comap (fun ω ↦ (N t ω : ℝ) - N s ω) inferInstance
-      have hm : Measurable[m] (E.indicator (1 : Ω → ℝ)) := measurable_const.indicator hE
-      exact hm.comap_le
-    · exact (hG.measurable.sub (hH.measurable.const_mul _)).comap_le
-  have hPE : ∫ ω, E.indicator (1 : Ω → ℝ) ω ∂P = exp (-(α * (t - s) : ℝ)) := by
-    rw [integral_indicator_one hEm]
-    exact hN.measureReal_sub_eq_zero hst
   have hsplit (ω : Ω) : (if N t ω = N s ω then G ω else ρ * H ω) =
-      ρ * H ω + E.indicator 1 ω * (G ω - ρ * H ω) := by
-    by_cases h : N t ω = N s ω <;> simp [E, h, indicator, sub_eq_zero, Nat.cast_inj]
-  have hEi : Integrable (fun ω ↦ E.indicator (1 : Ω → ℝ) ω * (G ω - ρ * H ω)) P := by
-    refine (hGi.sub (hHi.const_mul _)).bdd_mul (c := 1) ?_ (ae_of_all _ fun ω ↦ ?_)
-    · exact (measurable_const.indicator hEm).aestronglyMeasurable
-    · by_cases hω : ω ∈ E <;> simp [hω]
+      ρ * H ω + E.indicator (fun ω ↦ G ω - ρ * H ω) ω := by
+    by_cases h : N t ω = N s ω <;> simp [E, h, sub_eq_zero, Nat.cast_inj]
   simp_rw [hsplit]
-  rw [integral_add (hHi.const_mul _) hEi, hindep.integral_fun_mul_eq_mul_integral
-    (measurable_const.indicator hEm).aestronglyMeasurable
-    (hGi.sub (hHi.const_mul _)).aestronglyMeasurable, hPE, integral_sub hGi (hHi.const_mul _),
+  rw [integral_add (g := E.indicator fun ω ↦ G ω - ρ * H ω) (hHi.const_mul _)
+      ((hGi.sub (hHi.const_mul _)).indicator hEm),
+    integral_indicator hEm, (hN.indep_sub hst).setIntegral_eq_smul_of_aestronglyMeasurable
+      (f := fun ω ↦ G ω - ρ * H ω)
+      ((hN.measurable t).sub (hN.measurable s)).comap_le (𝒢.le s) hE
+      (hG.sub (hH.const_mul _)).aestronglyMeasurable,
+    hN.measureReal_sub_eq_zero hst, smul_eq_mul, integral_sub hGi (hHi.const_mul _),
     integral_const_mul]
   ring
 
@@ -368,11 +347,6 @@ theorem setIntegral_chain
   have hfub (r : ℝ≥0) : ∫ ω in A, chain N r ω ∂P.prod (markLaw a b) =
       ∫ ω, ∫ β, A.indicator (chain N r) (ω, β) ∂markLaw a b ∂P := by
     rw [← integral_indicator hAm, integral_prod _ ((integrable_chain (hNm r) _).indicator hAm)]
-  have hμA : (P.prod (markLaw a b)).real A =
-      ∫ ω, (markLaw a b).real (Prod.mk ω ⁻¹' A) ∂P := by
-    simp_rw [measureReal_def]
-    rw [Measure.prod_apply hAm, integral_toReal
-      (measurable_measure_prodMk_left hAm).aemeasurable (ae_of_all _ fun _ ↦ measure_lt_top _ _)]
   -- The integrals over the marks are bounded functions of the past of the clock.
   have hG : StronglyMeasurable[𝒢 s] fun ω ↦ ∫ β, A.indicator (chain N s) (ω, β) ∂markLaw a b := by
     let : MeasurableSpace Ω := 𝒢 s
@@ -381,19 +355,12 @@ theorem setIntegral_chain
   have hH : StronglyMeasurable[𝒢 s] fun ω ↦ (markLaw a b).real (Prod.mk ω ⁻¹' A) := by
     let : MeasurableSpace Ω := 𝒢 s
     exact (measurable_measure_prodMk_left hA𝒢).ennreal_toReal.stronglyMeasurable
-  have hGi : Integrable (fun ω ↦ ∫ β, A.indicator (chain N s) (ω, β) ∂markLaw a b) P :=
-    .of_bound (hG.mono (𝒢.le s)).aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ by
-      refine (norm_integral_le_integral_norm _).trans ((integral_mono_of_nonneg
-        (ae_of_all _ fun _ ↦ norm_nonneg _) (integrable_const 1) (ae_of_all _ fun β ↦ ?_)).trans
-        (by simp))
-      rcases chain_eq_zero_or_eq_one N s (ω, β) with h | h <;> by_cases hω : (ω, β) ∈ A <;>
-        simp [hω, h])
-  have hHi : Integrable (fun ω ↦ (markLaw a b).real (Prod.mk ω ⁻¹' A)) P :=
-    .of_bound (hH.mono (𝒢.le s)).aestronglyMeasurable 1 (ae_of_all _ fun ω ↦ by
-      rw [Real.norm_of_nonneg measureReal_nonneg]
-      exact measureReal_le_one)
+  have hGi := ((integrable_chain (hNm s) (P.prod (markLaw a b))).indicator hAm).integral_prod_left
+  have hHi :=
+    Measure.integrable_measure_prodMk_left (μ := P) (ν := markLaw a b) hAm (measure_ne_top _ _)
   rw [hfub t, funext (integral_indicator_chain_prodMk hNm hmono hst hA),
-    integral_ite_eq hN hst hG hH hGi hHi, hfub s, hμA, NNReal.coe_add]
+    integral_ite_eq hN hst hG hH hGi hHi, hfub s,
+    integral_measureReal_prodMk_left hAm (measure_ne_top _ _), NNReal.coe_add]
 
 /-- The chain starts at `0`. -/
 private theorem integral_chain_zero
