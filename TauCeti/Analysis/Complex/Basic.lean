@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Algebra.Ring.Units
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -578,6 +579,14 @@ theorem eq_one_of_re_sum_eq_card_of_norm_le_one (s : Multiset ℂ)
 end Multiset
 
 namespace Complex
+
+open scoped ComplexOrder in
+/-- A self-adjoint complex unit and its inverse have nonzero sum. -/
+theorem add_inv_ne_zero_of_isSelfAdjoint {q : ℂˣ} (hq : IsSelfAdjoint (q : ℂ)) :
+    (q : ℂ) + ↑q⁻¹ ≠ 0 := by
+  apply right_ne_zero_of_mul (a := (q : ℂ))
+  rw [q.val_mul_val_add_val_inv]
+  exact (add_pos_of_pos_of_nonneg zero_lt_one hq.sq_nonneg).ne'
 
 /-- Real arguments approaching `a` from above approach its complex image through a punctured
 neighborhood. -/

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.UnitaryStar
 public import TauCeti.Analysis.StarAlgebra.GNS.Bounded
 import TauCeti.Algebra.TypeAHeckeAlgebra.BalancedProjection.Basic
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # Bounded GNS representations of the infinite Hecke algebra
@@ -44,23 +45,12 @@ section RealParameter
 variable [hq : Fact (IsSelfAdjoint (q : ℂ))]
   (φ : StarPositiveFunctional (InfiniteTypeAHeckeAlgebra ℂ q))
 
-private theorem add_inv_ne_zero : (q : ℂ) + ↑q⁻¹ ≠ 0 := by
-  intro h
-  obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.mp hq.out.star_eq
-  have hsq : (q : ℂ) ^ 2 + 1 = 0 := by
-    simpa only [add_mul, ← pow_two, Units.inv_mul, zero_mul] using
-      congrArg (fun x : ℂ => x * q) h
-  have hre := congrArg Complex.re hsq
-  rw [hr, ← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_add,
-    Complex.ofReal_re, Complex.zero_re] at hre
-  nlinarith [sq_nonneg r]
-
 /-- Every element acts boundedly in the GNS representation for the real-parameter involution. -/
 theorem continuous_leftMul_realParameter (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     Continuous (φ.leftMul x) := by
   apply continuous_leftMul_of_continuous_leftMul_T φ _ x
   intro i
-  let s : ℂˣ := Units.mk0 _ (add_inv_ne_zero (q := q))
+  let s : ℂˣ := Units.mk0 _ (Complex.add_inv_ne_zero_of_isSelfAdjoint hq.out)
   have hs : (s : ℂ) = (q : ℂ) + ↑q⁻¹ := rfl
   have hqi : IsSelfAdjoint (↑q⁻¹ : ℂ) := by
     simpa only [Ring.inverse_unit] using hq.out.ringInverse
@@ -69,8 +59,8 @@ theorem continuous_leftMul_realParameter (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     simpa only [Ring.inverse_unit] using h.ringInverse
   let p := (↑s⁻¹ : ℂ) • (T q i + algebraMap ℂ _ (↑q⁻¹ : ℂ))
   have hp : IsStarProjection p :=
-    ⟨isIdempotentElem_eigenprojection s hs i, by
-      exact hsi.smul ((show IsSelfAdjoint (T q i) from star_T i).add (hqi.algebraMap _))⟩
+    ⟨isIdempotentElem_eigenprojection s hs i,
+      hsi.smul ((isSelfAdjoint_iff.mpr (star_T (q := q) i)).add (hqi.algebraMap _))⟩
   have h₁ := φ.continuous_leftMul_of_isStarProjection hp
   have h₂ := φ.continuous_leftMul_of_isStarProjection hp.one_sub
   rw [T_eq_smul_eigenprojection_sub_smul s hs]
