@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import TauCeti.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.Entropy.Duality
 import TauCeti.MeasureTheory.Integral.Entropy.Exponential
@@ -114,10 +115,8 @@ theorem integrable_of_resampling (hf : AEMeasurable f (Measure.pi P))
       ((Measure.pi P).prod (P i)) :=
     hf.comp_quasiMeasurePreserving (measurePreserving_update_prod_pi P i).quasiMeasurePreserving
   have hd := (hf.comp_fst.sub hu).sup (aemeasurable_const (b := (0 : ℝ)))
-  refine MemLp.integrable one_le_two ((memLp_two_iff_integrable_sq hd.aestronglyMeasurable).2 ?_)
+  refine MemLp.integrable one_le_two (hd.memLp_two_iff_lintegral_ofReal_sq_ne_top.2 ?_)
   have hs := hd.pow_const 2
-  refine (lintegral_ofReal_ne_top_iff_integrable hs.aestronglyMeasurable
-    (.of_forall fun _ ↦ sq_nonneg _)).mp ?_
   rw [lintegral_prod _ hs.ennreal_ofReal]
   refine ne_top_of_le_ne_top ((lintegral_ofReal_ne_top_iff_integrable
     hi.aestronglyMeasurable hV).mpr hi) (lintegral_mono_ae ?_)

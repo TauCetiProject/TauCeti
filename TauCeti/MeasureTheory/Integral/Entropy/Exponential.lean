@@ -373,8 +373,9 @@ theorem ofReal_entropy_exp_le_lintegral_lintegral [IsProbabilityMeasure μ]
     hm.ennreal_ofReal]
   by_cases h : Integrable (fun p : Ω × Ω ↦ dropLoss (f p.1) (f p.2)) (μ.prod μ)
   swap
-  · refine le_top.trans_eq (Eq.symm (not_lt_top_iff.1 fun hfin ↦ h ⟨hm.aestronglyMeasurable, ?_⟩))
-    exact (hasFiniteIntegral_iff_ofReal hn).2 hfin
+  · rw [not_ne_iff.1 fun hfin ↦ h
+      ((lintegral_ofReal_ne_top_iff_integrable hm.aestronglyMeasurable hn).1 hfin)]
+    exact le_top
   obtain ⟨-, hexp, -⟩ := integrable_of_integrable_dropLoss hf h
   rw [← ofReal_integral_eq_lintegral_ofReal h hn]
   refine ENNReal.ofReal_le_ofReal ?_
