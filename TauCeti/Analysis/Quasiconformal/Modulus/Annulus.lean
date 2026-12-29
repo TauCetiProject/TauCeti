@@ -73,17 +73,12 @@ private lemma ofReal_log_div_ne_zero (hr : 0 < r) (hrR : r < R) :
     ENNReal.ofReal (Real.log (R / r)) ≠ 0 :=
   (ENNReal.ofReal_pos.2 (Real.log_div_pos hr hrR)).ne'
 
-/-- The integral of `dt / t` over `[r, R]` is `log (R / r)`. -/
-private lemma setLIntegral_Icc_ofReal_inv_eq_log_div (hr : 0 < r) (hrR : r < R) :
-    ∫⁻ t in Icc r R, ENNReal.ofReal t⁻¹ = ENNReal.ofReal (Real.log (R / r)) := by
-  rw [setLIntegral_Icc_ofReal_inv hr hrR.le, Real.log_div (hr.trans hrR).ne' hr.ne']
-
 /-- The profile of the extremal density has integral `1` over `[r, R]`. -/
 private lemma setLIntegral_annulusProfile (hr : 0 < r) (hrR : r < R) :
     ∫⁻ t in Icc r R, annulusProfile r R t = 1 := by
   rw [annulusProfile, setLIntegral_indicator measurableSet_Icc, inter_self,
     lintegral_mul_const _ measurable_inv.ennreal_ofReal,
-    setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR,
+    setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR.le,
     ENNReal.mul_inv_cancel (ofReal_log_div_ne_zero hr hrR) ENNReal.ofReal_ne_top]
 
 /-- The extremal density of the annulus has energy `2π / log (R / r)`. -/
@@ -111,7 +106,7 @@ private lemma lintegral_annulusProfile_norm_sub_sq (c : ℂ) (hr : 0 < r) (hrR :
             setLIntegral_indicator measurableSet_Icc, inter_eq_left.2 hsub]
       _ = L * L⁻¹ ^ 2 := by
           rw [lintegral_mul_const _ measurable_inv.ennreal_ofReal,
-            setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR]
+            setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR.le]
   have hconst : (Module.finrank ℝ ℂ : ℝ≥0∞) * volume (ball (0 : ℂ) 1) = ENNReal.ofReal (2 * π) := by
     simp [ENNReal.ofReal_mul, ← ENNReal.ofReal_coe_nnreal]
   calc ∫⁻ z : ℂ, annulusProfile r R ‖z - c‖ ^ 2
@@ -203,7 +198,7 @@ private lemma inv_log_le_lintegral_circleMap (c : ℂ) (hr : 0 < r) (hrR : r < R
         rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 ht0.le), inv_mul_cancel₀ ht0.ne',
           ENNReal.ofReal_one, one_mul]
     _ ≤ _ := by
-        rw [setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR]
+        rw [setLIntegral_Icc_ofReal_inv_eq_log_div hr hrR.le]
         gcongr
         exact fun t ht => hr.trans_le ht.1
 

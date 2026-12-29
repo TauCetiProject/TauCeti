@@ -62,8 +62,9 @@ radial coordinate is split off a multiplicative Haar measure, as in the decompos
 Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 (`TauCeti.lintegral_multHaar_eq_setLIntegral`, `TauCeti.setLIntegral_multHaar_eq_setLIntegral`,
 `TauCeti.setLIntegral_eq_setLIntegral_multHaar`, `TauCeti.integral_multHaar_eq_setIntegral`,
-`TauCeti.integrable_multHaar_iff`); in particular `∫_a^b dt / t = log b - log a`
-(`TauCeti.setLIntegral_Icc_ofReal_inv`). `dt / t` and Lebesgue measure on `(0, ∞)` are mutually
+`TauCeti.integrable_multHaar_iff`); in particular `∫_a^b dt / t = log b - log a = log (b / a)`
+(`TauCeti.setLIntegral_Icc_ofReal_inv`, `TauCeti.setLIntegral_Icc_ofReal_inv_eq_log_div`).
+`dt / t` and Lebesgue measure on `(0, ∞)` are mutually
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
@@ -893,6 +894,11 @@ theorem setLIntegral_Icc_ofReal_inv {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     setLIntegral_multHaar_eq_setLIntegral measurableSet_Icc,
     inter_eq_self_of_subset_left fun _ (ht : _ ∈ Icc a b) ↦ ha.trans_le ht.1]
   simp only [mul_one]
+
+/-- `∫_a^b dt / t = log (b / a)` for `0 < a ≤ b`, as a Lebesgue lower integral. -/
+theorem setLIntegral_Icc_ofReal_inv_eq_log_div {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∫⁻ t in Icc a b, ENNReal.ofReal t⁻¹ = ENNReal.ofReal (Real.log (b / a)) := by
+  rw [setLIntegral_Icc_ofReal_inv ha hab, Real.log_div (ha.trans_le hab).ne' ha.ne']
 
 /-- A function with values in `ℝ≥0∞` that is right continuous on `(0, ∞)` has essential supremum
 with respect to `dt / t` equal to its pointwise supremum on `(0, ∞)`. -/

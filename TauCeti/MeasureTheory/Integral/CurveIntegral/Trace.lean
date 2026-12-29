@@ -27,8 +27,6 @@ a path family.
 
 ## Main statements
 
-* `TauCeti.eVariationOn_le_arcLengthMeasure`: the variation of a path on an interval is at most the
-  arc-length measure of the interval.
 * `TauCeti.hausdorffMeasure_image_le_arcLengthMeasure`: `μH[1] (γ '' S) ≤ ds(S)`.
 * `TauCeti.setLIntegral_hausdorffMeasure_image_le_lineIntegral`: the integral of a density over the
   trace of a path against `μH[1]` is at most its line integral.
@@ -47,22 +45,6 @@ open scoped ENNReal
 public section
 
 namespace TauCeti
-
-/-- The variation of a continuous path of finite length on an interval contained in `[0, 1]`, open
-or closed at either end, is at most the arc-length measure of that interval. -/
-theorem eVariationOn_le_arcLengthMeasure {E : Type*} [PseudoEMetricSpace E] {γ : ℝ → E} {I : Set ℝ}
-    (h : arcLength γ 0 1 ≠ ∞) (hγ : ContinuousOn γ (Icc 0 1)) (hI : I.OrdConnected)
-    (hI01 : I ⊆ Icc 0 1) : eVariationOn γ I ≤ arcLengthMeasure γ I := by
-  refine iSup_le fun p => ?_
-  obtain ⟨n, u, hu, huI⟩ := p
-  calc ∑ i ∈ Finset.range n, edist (γ (u (i + 1))) (γ (u i))
-      ≤ eVariationOn γ (Icc (u 0) (u n)) :=
-        eVariationOn.sum_le_of_monotoneOn_Iic (hu.monotoneOn _) fun i hi =>
-          ⟨hu (Nat.zero_le i), hu hi⟩
-    _ = arcLengthMeasure γ (Ioc (u 0) (u n)) :=
-        (arcLengthMeasure_Ioc h hγ (hI01 (huI 0)).1 (hI01 (huI n)).2).symm
-    _ ≤ arcLengthMeasure γ I :=
-        measure_mono (Ioc_subset_Icc_self.trans (hI.out (huI 0) (huI n)))
 
 section Hausdorff
 
