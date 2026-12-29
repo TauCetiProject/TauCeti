@@ -52,6 +52,8 @@ on `K` is needed.
   extension `E` has topological transcendence degree at most `n`.
 * `TauCeti.modifiedTopologicalTrdeg_le`: every nonarchimedean extension `E`, in any universe,
   bounds it.
+* `TauCeti.modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom`: every topological embedding
+  `L → E` into a nonarchimedean field bounds it by the topological transcendence degree of `E`.
 * `TauCeti.modifiedTopologicalTrdeg_le_of_isInducing`: monotonicity along topological embeddings.
 * `AlgHom.modifiedTopologicalTrdeg_le_encard_of_isInducing`: a set in a complete algebraically
   closed nonarchimedean extension that topologically generates a field containing the image of
@@ -252,6 +254,16 @@ theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing [Algebra L E]
       IsScalarTower.algebraMap_apply K L E]
   exact (modifiedTopologicalTrdeg_le (WithAbs v)).trans_eq e.topologicalTrdeg_eq.symm
 
+variable {E} in
+/-- Every nonarchimedean normed field `E` with a topological embedding `f : L →ₐ[K] E` bounds the
+modified topological transcendence degree. This is
+`TauCeti.modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing` for a bundled embedding. -/
+theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom (f : L →ₐ[K] E)
+    (hf : IsInducing f) : modifiedTopologicalTrdeg K L ≤ topologicalTrdeg K E := by
+  let : Algebra L E := f.toRingHom.toAlgebra
+  have : IsScalarTower K L E := .of_algHom f
+  exact modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing E hf
+
 end UpperBound
 
 /-- For a nonarchimedean field `L` the modified degree is at most the topological transcendence
@@ -270,14 +282,9 @@ theorem modifiedTopologicalTrdeg_le_of_isInducing [Algebra K L'] (f : L →ₐ[K
     (hf : IsInducing f) : modifiedTopologicalTrdeg K L ≤ modifiedTopologicalTrdeg K L' :=
   le_modifiedTopologicalTrdeg fun E ↦ by
     intros
-    let : Algebra L E := Algebra.compHom E (f : L →+* L')
-    -- The structure map of `Algebra.compHom` is the composite by definition.
-    have hmap : ⇑(algebraMap L E) = algebraMap L' E ∘ f := rfl
-    have : IsScalarTower K L E := .of_algebraMap_eq fun x ↦ by
-      rw [hmap, Function.comp_apply, f.commutes, ← IsScalarTower.algebraMap_apply]
-    refine modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing E ?_
-    rw [hmap]
-    exact (algebraMap_isometry L' E).isUniformInducing.isInducing.comp hf
+    exact modifiedTopologicalTrdeg_le_topologicalTrdeg_of_algHom
+      ((IsScalarTower.toAlgHom K L' E).comp f)
+      ((algebraMap_isometry L' E).isUniformInducing.isInducing.comp hf)
 
 open IntermediateField in
 /-- Let `f : L → E` be a topological embedding over `K` into a complete algebraically closed
