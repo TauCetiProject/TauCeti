@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.Forest
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.Analysis.PSeries.Tail
 import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -506,14 +507,12 @@ private theorem div_one_add_le_bgwForestLaw_real (r n : ℕ) {x : ℝ} (hx0 : 0 
   refine le_trans ?_ (one_sub_pow_le_bgwForestLaw_real r n)
   set p := (bgwLaw ν).real {T | (n : ℕ∞) ≤ T.vertexCount}
   have hp1 : p ≤ 1 := measureReal_le_one
-  have _hp0 : 0 ≤ p := measureReal_nonneg
   have hbern : (1 + r * x) * (1 - p) ^ r ≤ 1 := by
     calc (1 + r * x) * (1 - p) ^ r ≤ (1 + r * p) * (1 - p) ^ r := by gcongr
-      _ ≤ (1 + p) ^ r * (1 - p) ^ r := by
-          gcongr
-          exact one_add_mul_le_pow (by linarith) r
-      _ = (1 - p ^ 2) ^ r := by rw [← mul_pow]; ring
-      _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
+      _ ≤ 1 := by
+          rw [mul_comm (1 + (r : ℝ) * p)]
+          simpa only [sub_sub_cancel] using
+            TauCeti.pow_mul_one_add_mul_one_sub_le_one (sub_nonneg.2 hp1) r
   rw [div_le_iff₀ (by positivity)]
   linarith
 

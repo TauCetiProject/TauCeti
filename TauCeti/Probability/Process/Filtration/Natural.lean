@@ -101,8 +101,9 @@ theorem iIndepFun.condExp_comp_natural_ae_eq_of_lt {Ω ι E : Type*} [Preorder �
       fun _ ↦ ∫ ω, φ (X j ω) ∂μ :=
   (indep_of_indep_of_le_left
     (TauCeti.indep_iSup_comap_of_iIndepFun (F := Filtration.natural X hX)
-      (fun k ↦ (hX k).measurable) hind (fun _ ↦ le_rfl) {j} i)
-    (le_iSup₂_of_le j rfl (le_iSup_of_le hij le_rfl))).condExp_ae_eq_integral
+      (fun k ↦ (hX k).measurable) hind (fun k ↦ by
+        rw [Filtration.natural_eq_naturalOfMeasurable, Filtration.naturalOfMeasurable_apply]) {j} i)
+    (le_iSup₂_of_le j (Set.mem_singleton j) (le_iSup_of_le hij le_rfl))).condExp_ae_eq_integral
       (Filtration.le _ i)
       (hφ.comp_measurable (comap_measurable (X j))).aestronglyMeasurable
 

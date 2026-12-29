@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.CentralLimitTheorem.ConditionalVariance
 import Mathlib.Probability.HasLawExists
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Approximation.Poisson.LeCam
@@ -41,10 +42,10 @@ time `j`. The variable `U 0` only enters the filtration at time `0`. Then
   Poisson variable `N` of mean `1`, the law of rare events, so they converge in law to no centred
   Gaussian law: the limit charges the point `-1`, which no centred Gaussian law does.
 
-Realizing `U` as the coordinates of the infinite product of the uniform law on the unit interval
-gives a martingale difference array of square-integrable entries whose conditional variances tend
-to `1`, whose conditional Lindeberg condition fails, and whose row sums are not asymptotically
-Gaussian.
+Taking for `U` an independent sequence of uniform variables on `[0, 1]`, which exists by Mathlib's
+`ProbabilityTheory.exists_iid`, gives a martingale difference array of square-integrable entries
+whose row sums of conditional variances tend to `1`, whose conditional Lindeberg condition fails,
+and whose row sums converge in law to no centred Gaussian law.
 
 ## Main results
 
@@ -155,8 +156,8 @@ theorem aemeasurable_bernoulliArray {n j : ℕ} (hU : AEMeasurable (U (j + 1)) �
   rw [bernoulliArray_eq_comp]
   exact (measurable_bern _).comp_aemeasurable hU
 
-/-- The entries of the Bernoulli array are square integrable, indeed in every `Lᵖ`, on a finite
-measure space. -/
+/-- On a finite measure space, entry `j` of every row of the Bernoulli array is square integrable,
+indeed in every `Lᵖ`, if `U (j + 1)` is almost everywhere measurable. -/
 theorem memLp_bernoulliArray [IsFiniteMeasure μ] {n j : ℕ} (hU : AEMeasurable (U (j + 1)) μ)
     (p : ℝ≥0∞) : MemLp (bernoulliArray U n j) p μ := by
   refine MemLp.of_bound (aemeasurable_bernoulliArray hU).aestronglyMeasurable 1
@@ -424,7 +425,6 @@ theorem exists_isMartingaleDiffArray_not_tendstoInDistribution :
       ∀ (v : ℝ≥0) {Ω' : Type} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
         {Z : Ω' → ℝ}, HasLaw Z (gaussianReal 0 v) μ' →
         ¬ TendstoInDistribution (fun n ω ↦ ∑ j ∈ range n, X n j ω) atTop Z (fun _ ↦ μ) μ' := by
-  have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
   obtain ⟨Ω, _, μ, U, hU, hUlaw, hind, _⟩ := exists_iid ℕ (volume.restrict (Set.Icc (0 : ℝ) 1))
   have hUm (j : ℕ) : StronglyMeasurable (U j) := (hU j).stronglyMeasurable
   have hlaw (j : ℕ) := hUlaw (j + 1)

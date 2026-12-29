@@ -9,7 +9,10 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.CentralLimitTheorem.McLeish
 import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.HasLawExists
+import TauCeti.Algebra.Order.Field.Power
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
 import TauCeti.Probability.Independence.Basic
 
@@ -29,14 +32,14 @@ centred spikes `n (1{A} - 1/n²)` for events `A` of probability `1/n²`: such an
 `n - 1/n` with probability `1/n²` and `-1/n` otherwise. To put all rows on one probability space,
 they are driven by one independent sequence `U 0, U 1, …` of real variables, with `U 1, U 2, …`
 uniform on `[0, 1]`, entry `j` being a function of `U (j + 1)`, and every row carries the natural
-filtration of `U`. Outside an event of probability at most `1/n` no spike of row `n` occurs. There
+filtration of `U`. For `n ≥ 1`, outside an event of probability at most `1/n` no spike occurs. There
 the row maximum is `1/√n`, the sum of squares is `1 + 1/n`, and the last `n` entries sum to `-1`.
 Hence
 
 * the row maxima tend to `0` in probability and the row sums of squares tend to `1`;
 * the row sums converge in law to `N(-1, 1)`, so to no centred Gaussian law;
-* the second moments of the row maxima tend to infinity, since a spike occurs in row `n` with
-  probability at least `1/(n + 1)`.
+* the second moments of the row maxima tend to infinity, since a spike occurs in row `n ≥ 1`
+  with probability at least `1/(n + 1)`.
 
 ## Main results
 
@@ -129,7 +132,8 @@ private lemma measurable_entry (n j : ℕ) : Measurable (entry n j) := by
 private lemma inv_sq_mem (n : ℕ) : ((n : ℝ) ^ 2)⁻¹ ∈ I :=
   ⟨by positivity, mod_cast Nat.cast_inv_le_one (n ^ 2)⟩
 
-/-- For `j < n`, entry `j` of row `n` takes the values `±1/√n` with probability `1/2` each. -/
+/-- If `U (j + 1)` is uniform on `[0, 1]` and `j < n`, then entry `j` of row `n` takes the values
+`±1/√n` with probability `1/2` each. -/
 theorem hasLaw_spikeArray_of_lt {n j : ℕ} (hj : j < n)
     (hlaw : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) :
     HasLaw (spikeArray U n j)
@@ -141,8 +145,8 @@ theorem hasLaw_spikeArray_of_lt {n j : ℕ} (hj : j < n)
     exact map_volume_restrict_Icc_ite_lt_eq_bernoulliMeasure _ _ ⟨1 / 2, by norm_num, by norm_num⟩
   exact (h.comp hlaw).congr (.of_forall fun ω ↦ spikeArray_eq_entry n j ω)
 
-/-- For `j ≥ n`, entry `j` of row `n` takes the value `n - 1/n` with probability `1/n²` and `-1/n`
-otherwise. -/
+/-- If `U (j + 1)` is uniform on `[0, 1]` and `j ≥ n ≥ 1`, then entry `j` of row `n` takes the value
+`n - 1/n` with probability `1/n²` and `-1/n` otherwise. For `n = 0` the entry is `0`. -/
 theorem hasLaw_spikeArray_of_le {n j : ℕ} (hj : n ≤ j)
     (hlaw : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) :
     HasLaw (spikeArray U n j) Ber(n - (n : ℝ)⁻¹, -(n : ℝ)⁻¹, ⟨((n : ℝ) ^ (2 : ℕ))⁻¹,
@@ -162,8 +166,8 @@ theorem iIndepFun_spikeArray (hind : iIndepFun U μ) (n : ℕ) : iIndepFun (spik
   rw [h]
   exact (hind.precomp Nat.succ_injective).comp (entry n) (measurable_entry n)
 
-/-- The entries of the spike array are square integrable, indeed in every `Lᵖ`, on a finite
-measure space. -/
+/-- On a finite measure space, entry `j` of every row of the spike array is square integrable,
+indeed in every `Lᵖ`, if `U (j + 1)` is almost everywhere measurable. -/
 theorem memLp_spikeArray [IsFiniteMeasure μ] {n j : ℕ} (hU : AEMeasurable (U (j + 1)) μ)
     (p : ℝ≥0∞) : MemLp (spikeArray U n j) p μ := by
   have hm : AEMeasurable (spikeArray U n j) μ :=
@@ -209,55 +213,59 @@ theorem isMartingaleDiffArray_spikeArray (hUm : ∀ j, StronglyMeasurable (U j))
 private def spikeSet (U : ℕ → Ω → ℝ) (n : ℕ) : Set Ω :=
   ⋃ j ∈ range n, U (n + j + 1) ⁻¹' Set.Iio ((n : ℝ) ^ 2)⁻¹
 
+private lemma mem_spikeSet {n : ℕ} {ω : Ω} :
+    ω ∈ spikeSet U n ↔ ∃ j < n, U (n + j + 1) ω < ((n : ℝ) ^ 2)⁻¹ := by
+  simp [spikeSet]
+
 /-- Off the event that a spike occurs, every entry of the second half of row `n` is `-1/n`. -/
 private lemma spikeArray_add_of_notMem {n j : ℕ} (hj : j < n) {ω : Ω} (hω : ω ∉ spikeSet U n) :
     spikeArray U n (n + j) ω = -(n : ℝ)⁻¹ := by
   have h : ¬ U (n + j + 1) ω < ((n : ℝ) ^ 2)⁻¹ := fun h ↦
-    hω (Set.mem_biUnion (mem_coe.2 (mem_range.2 hj)) h)
+    hω (mem_spikeSet.2 ⟨j, hj, h⟩)
   rw [spikeArray_eq_entry, entry_of_le (n.le_add_right j)]
   exact ite_eq_right h
 
 private lemma measure_preimage_Iio {j : ℕ}
     (hlaw : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (n : ℕ) :
     μ (U (j + 1) ⁻¹' Set.Iio ((n : ℝ) ^ 2)⁻¹) = ENNReal.ofReal ((n : ℝ) ^ 2)⁻¹ := by
+  have h : (Subtype.val ⁻¹' Set.Iio ((n : ℝ) ^ 2)⁻¹ : Set I) = Set.Iio ⟨_, inv_sq_mem n⟩ :=
+    Set.preimage_subtypeVal_Iio ⟨_, inv_sq_mem n⟩
   rw [← Measure.map_apply_of_aemeasurable hlaw.aemeasurable measurableSet_Iio, hlaw.map_eq,
     ← unitInterval.measurePreserving_subtypeVal.map_eq,
-    Measure.map_apply measurable_subtypeVal measurableSet_Iio]
-  exact unitInterval.volume_Iio ⟨_, inv_sq_mem n⟩
+    Measure.map_apply measurable_subtypeVal measurableSet_Iio, h, unitInterval.volume_Iio]
 
-/-- A spike occurs in row `n` with probability at most `1/n`. -/
+/-- When `U 1, U 2, …` are uniform on `[0, 1]`, a spike occurs in row `n` with probability at most
+`1/n`. -/
 private lemma measure_spikeSet_le
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (n : ℕ) :
     μ (spikeSet U n) ≤ ENNReal.ofReal (n : ℝ)⁻¹ := by
+  rw [spikeSet]
   refine (measure_biUnion_finset_le _ _).trans_eq ?_
   simp only [measure_preimage_Iio (hlaw _), sum_const, card_range, nsmul_eq_mul]
   rw [← mul_inv_sq, ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast]
 
 private lemma nullMeasurableSet_spikeSet
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (n : ℕ) :
-    NullMeasurableSet (spikeSet U n) μ :=
-  .biUnion (range n).countable_toSet fun j _ ↦
+    NullMeasurableSet (spikeSet U n) μ := by
+  rw [spikeSet]
+  exact Finset.nullMeasurableSet_biUnion (range n) fun j _ ↦
     (hlaw (n + j)).aemeasurable.nullMeasurableSet_preimage measurableSet_Iio
 
-/-- By Bernoulli's inequality, `(1 - 1/n²) ^ n (1 + 1/n) ≤ (1 - 1/n⁴) ^ n ≤ 1`. -/
+/-- For `n ≥ 1`, `(1 - 1/n²) ^ n ≤ n / (n + 1)`, by Bernoulli's inequality. -/
 private lemma one_sub_inv_sq_pow_le {n : ℕ} (hn : n ≠ 0) :
     (1 - ((n : ℝ) ^ 2)⁻¹) ^ n ≤ n / (n + 1) := by
   have hp := inv_sq_mem n
   have hmul := mul_inv_sq n
   set p : ℝ := ((n : ℝ) ^ 2)⁻¹
-  have hle : (1 - p) ^ n * (1 + n * p) ≤ 1 := by
-    calc (1 - p) ^ n * (1 + n * p) ≤ (1 - p) ^ n * (1 + p) ^ n :=
-          mul_le_mul_of_nonneg_left (one_add_mul_le_pow (by linarith [hp.1]) n)
-            (pow_nonneg (by linarith [hp.2]) n)
-      _ = (1 - p ^ 2) ^ n := by rw [← mul_pow]; ring
-      _ ≤ 1 := pow_le_one₀ (by nlinarith [hp.1, hp.2]) (by nlinarith [hp.1])
-  rw [hmul] at hle
+  have hle := pow_mul_one_add_mul_one_sub_le_one (sub_nonneg.2 hp.2) n
+  rw [sub_sub_cancel, hmul] at hle
   rw [le_div_iff₀ (by positivity)]
   calc (1 - p) ^ n * (n + 1) = (1 - p) ^ n * (1 + (n : ℝ)⁻¹) * n := by field_simp
     _ ≤ 1 * n := mul_le_mul_of_nonneg_right hle n.cast_nonneg
     _ = n := one_mul _
 
-/-- For independent `U`, a spike occurs in row `n ≥ 1` with probability at least `1/(n + 1)`. -/
+/-- When `U` is independent and `U 1, U 2, …` are uniform on `[0, 1]`, a spike occurs in row `n ≥ 1`
+with probability at least `1/(n + 1)`. -/
 private lemma le_measure_spikeSet (hind : iIndepFun U μ)
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) {n : ℕ} (hn : n ≠ 0) :
     ENNReal.ofReal ((n : ℝ) + 1)⁻¹ ≤ μ (spikeSet U n) := by
@@ -275,7 +283,7 @@ private lemma le_measure_spikeSet (hind : iIndepFun U μ)
       ).measureReal_iInter_compl_eq_prod fun j ↦ hnull (n + j)
     have hset : (spikeSet U n)ᶜ = ⋂ j : Fin n, (U (n + j + 1) ⁻¹' Set.Iio p)ᶜ := by
       ext ω
-      simp [spikeSet, p, Fin.forall_iff]
+      simp [mem_spikeSet, p, Fin.forall_iff]
     rw [hset]
     exact h.trans (by simp [hreal])
   refine ENNReal.ofReal_le_of_le_toReal ?_
@@ -287,8 +295,8 @@ private lemma le_measure_spikeSet (hind : iIndepFun U μ)
   have h3 : ((n : ℝ) + 1)⁻¹ = 1 - n / (n + 1) := by field_simp; ring
   linarith
 
-/-- A sequence of functions which off the rare event of a spike are constants `c n → a` tends to
-`a` in probability. -/
+/-- When `U 1, U 2, …` are uniform on `[0, 1]`, a sequence of functions which off the rare event of
+a spike are constants `c n → a` tends to `a` in probability. -/
 private lemma tendstoInMeasure_of_eq_of_notMem
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) {f : ℕ → Ω → ℝ}
     {c : ℕ → ℝ} {a : ℝ} (hc : Tendsto c atTop (𝓝 a))
@@ -311,8 +319,9 @@ private lemma abs_spikeArray_of_lt {n j : ℕ} (hj : j < n) (ω : Ω) :
   rw [spikeArray_of_lt U hj]
   split_ifs <;> simp [abs_of_nonneg]
 
-/-- **The row maxima of the spike array tend to `0` in probability.** Off an event of probability
-at most `1/n`, the maximum of row `n` is `1/√n`. -/
+/-- **The row maxima of the spike array tend to `0` in probability** when `U 1, U 2, …` are
+uniform on `[0, 1]`. For `n ≥ 1`, off an event of probability at most `1/n`, the maximum of row `n`
+is `1/√n`. -/
 theorem tendstoInMeasure_sup_nnNorm_spikeArray
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) :
     TendstoInMeasure μ
@@ -334,8 +343,9 @@ theorem tendstoInMeasure_sup_nnNorm_spikeArray
       ← coe_nnNorm, NNReal.coe_le_coe]
     exact Finset.le_sup (f := fun j ↦ ‖spikeArray U n j ω‖₊) (mem_range.2 (by lia))
 
-/-- **The row sums of squares of the spike array tend to `1` in probability.** Off an event of
-probability at most `1/n`, the sum of squares of row `n` is `1 + 1/n`. -/
+/-- **The row sums of squares of the spike array tend to `1` in probability** when
+`U 1, U 2, …` are uniform on `[0, 1]`. For `n ≥ 1`, off an event of probability at most `1/n`, the
+sum of squares of row `n` is `1 + 1/n`. -/
 theorem tendstoInMeasure_sum_sq_spikeArray
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) :
     TendstoInMeasure μ (fun n ω ↦ ∑ j ∈ range (2 * n), spikeArray U n j ω ^ 2) atTop
@@ -352,18 +362,17 @@ theorem tendstoInMeasure_sum_sq_spikeArray
     simp [mul_inv_sq]
   rw [two_mul, sum_range_add, h1, h2]
 
-/-- **The second moments of the row maxima of the spike array tend to infinity**, so the row maxima
-are not bounded in `L²`: with probability at least `1/(n + 1)`, the maximum of row `n` is at least
-`n - 1/n`. -/
+/-- **The second moments of the row maxima of the spike array tend to infinity** when `U` is
+independent and `U 1, U 2, …` are uniform on `[0, 1]`, so the row maxima are not bounded in `L²`:
+for `n ≥ 1`, with probability at least `1/(n + 1)`, the maximum of row `n` is at least `n - 1/n`. -/
 theorem tendsto_lintegral_sup_nnNorm_sq_spikeArray (hind : iIndepFun U μ)
     (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) :
     Tendsto (fun n ↦ ∫⁻ ω,
       (((range (2 * n)).sup fun j ↦ ‖spikeArray U n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ) atTop (𝓝 ∞) := by
-  have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((n : ℝ) - 3)) atTop (𝓝 ∞) :=
-    ENNReal.tendsto_ofReal_atTop.comp
+  have hlim : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((n : ℝ) - 3)) atTop (𝓝 ∞) := by
+    simpa only [sub_eq_add_neg, Function.comp_def] using ENNReal.tendsto_ofReal_atTop.comp
       (tendsto_atTop_add_const_right _ (-3) tendsto_natCast_atTop_atTop)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlim tendsto_const_nhds ?_
-    (.of_forall fun _ ↦ le_top)
+  refine tendsto_nhds_top_mono hlim ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
   have h1 : (1 : ℝ) ≤ n := mod_cast Nat.one_le_iff_ne_zero.2 hn
   have hinv : (n : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ h1
@@ -376,19 +385,18 @@ theorem tendsto_lintegral_sup_nnNorm_sq_spikeArray (hind : iIndepFun U μ)
         rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by linarith)]
         gcongr
         exact le_measure_spikeSet hind hlaw hn
-    _ = ∫⁻ ω, (spikeSet U n).indicator (fun _ ↦ ENNReal.ofReal (n - (n : ℝ)⁻¹) ^ 2) ω ∂μ :=
-        (lintegral_indicator_const₀ (nullMeasurableSet_spikeSet hlaw n) _).symm
-    _ ≤ _ := lintegral_mono fun ω ↦ ?_
-  refine Set.indicator_apply_le' (fun hω ↦ ?_) fun _ ↦ zero_le
-  obtain ⟨j, hj, hω⟩ := Set.mem_iUnion₂.1 hω
+    _ ≤ _ := (mul_measure_le_setLIntegral₀ (nullMeasurableSet_spikeSet hlaw n) fun ω hω ↦ ?_).trans
+        (setLIntegral_le_lintegral _ _)
+  obtain ⟨j, hj, hω⟩ := mem_spikeSet.1 hω
   have hX : spikeArray U n (n + j) ω = n - (n : ℝ)⁻¹ := by
     rw [spikeArray_eq_entry, entry_of_le (n.le_add_right j)]
     exact ite_eq_left hω
   gcongr
   rw [← hX]
-  refine (Real.ofReal_le_eNorm _).trans (ENNReal.coe_le_coe.2 ?_)
+  refine (Real.ofReal_le_eNorm _).trans ?_
+  rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe]
   exact Finset.le_sup (f := fun j ↦ ‖spikeArray U n j ω‖₊)
-    (mem_range.2 (by rw [mem_range] at hj; lia))
+    (mem_range.2 (by lia))
 
 /-! ### Row sums -/
 
@@ -426,9 +434,9 @@ private lemma tendstoInDistribution_sum_first {Ω' : Type*} [MeasurableSpace Ω'
   simp only [Function.comp_apply, mul_sum]
   exact sum_congr rfl fun j hj ↦ (spikeArray_of_lt U (mem_range.1 hj) ω).symm
 
-/-- **The row sums of the spike array converge in law to `N(-1, 1)`.** The first half of row `n`
-is asymptotically standard normal, and off an event of probability at most `1/n` the second half
-sums to `-1`. -/
+/-- **The row sums of the spike array converge in law to `N(-1, 1)`** when `U` is independent
+and `U 1, U 2, …` are uniform on `[0, 1]`. The first half of row `n` is asymptotically standard
+normal, and for `n ≥ 1`, off an event of probability at most `1/n`, the second half sums to `-1`. -/
 theorem tendstoInDistribution_sum_spikeArray [IsProbabilityMeasure μ] {Ω' : Type*}
     [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Z : Ω' → ℝ}
     (hZ : HasLaw Z (gaussianReal (-1) 1) μ') :
@@ -448,7 +456,8 @@ theorem tendstoInDistribution_sum_spikeArray [IsProbabilityMeasure μ] {Ω' : Ty
   simp only [Pi.add_apply, two_mul, sum_range_add]
 
 /-- **The row sums of the spike array converge in law to no centred Gaussian law** `N(0, v)`,
-degenerate or not: their limit law `N(-1, 1)` has mean `-1`. -/
+degenerate or not, when `U` is independent and `U 1, U 2, …` are uniform on `[0, 1]`: their limit
+law `N(-1, 1)` has mean `-1`. -/
 theorem not_tendstoInDistribution_sum_spikeArray [IsProbabilityMeasure μ] (v : ℝ≥0)
     {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {Z : Ω' → ℝ}
     (hZ : HasLaw Z (gaussianReal 0 v) μ') :
@@ -482,7 +491,6 @@ theorem exists_isMartingaleDiffArray_not_tendstoInDistribution :
         {Z : Ω' → ℝ}, HasLaw Z (gaussianReal 0 v) μ' →
         ¬ TendstoInDistribution (fun n ω ↦ ∑ j ∈ range (2 * n), X n j ω) atTop Z
           (fun _ ↦ μ) μ' := by
-  have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
   obtain ⟨Ω, _, μ, U, hU, hUlaw, hind, _⟩ := exists_iid ℕ (volume.restrict (Set.Icc (0 : ℝ) 1))
   have hUm (j : ℕ) : StronglyMeasurable (U j) := (hU j).stronglyMeasurable
   have hlaw (j : ℕ) := hUlaw (j + 1)
