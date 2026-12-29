@@ -15,8 +15,12 @@ import TauCeti.Algebra.Module.ZLattice.Basic
 Mathlib has two notions of a full `ℤ`-lattice `L` in a vector space over a normed field `K`.
 `IsZLattice K L`, for a discrete `L`, says that `L` spans the space. `Submodule.IsFullLattice K L`
 replaces discreteness by an algebraic condition: `L` is finitely generated, and its `ℤ`-linearly
-independent subsets are `K`-linearly independent. In a finite-dimensional space the first implies
-the second, so results about either notion apply to a discrete full lattice.
+independent subsets are `K`-linearly independent.
+
+If `K` is a linearly ordered field with a floor function, such as `ℝ`, and the space is
+finite-dimensional and proper, then the first notion implies the second, so results about either
+notion apply to a discrete full lattice. This fails for `K = ℂ`: the Gaussian integers are discrete
+and span `ℂ`, but `1` and `i` are `ℤ`-linearly independent and not `ℂ`-linearly independent.
 
 ## Main statement
 
