@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 
 The telescope criterion is stable under limits of modules over a commutative ring.
 
-## Main result
+## Main results
+
+* `CategoryTheory.Limits.IsLimit.bijective_seqTelescope` treats arbitrary scalar sequences.
 
 * `CategoryTheory.Limits.IsLimit.isDerivedComplete` proves that a limiting cone of derived complete
   modules for an arbitrary ideal has a derived complete vertex.
@@ -23,8 +25,8 @@ The telescope criterion is stable under limits of modules over a commutative rin
   paragraph after Definition 3.4.1.
 * The Stacks Project Authors, *The Stacks Project*, More on Algebra, Lemma 15.94.1
   ([Tag 091P](https://stacks.math.columbia.edu/tag/091P)), for the telescope criterion.
-* `TauCeti.telescope_apply_compLeft` and `TauCeti.telescope_symm_compLeft` in
-  `DerivedComplete.Module` for the commutation with linear maps.
+* `TauCeti.compLeft_comp_seqTelescope` in `LinearAlgebra.Pi.Telescope` for the
+  commutation with linear maps.
 -/
 
 public section
@@ -39,9 +41,9 @@ variable {R : Type u} [CommRing R] {J : Type v} [Category.{w} J]
   {F : J ⥤ ModuleCat.{t} R}
 
 /-- The nth coordinate of the inverse telescope gives a cone on the sequence module. -/
-private noncomputable def inverseTelescopeCone {c : Cone F} {f : R}
-    (b : ∀ j, Function.Bijective (telescope (F.obj j) f)) (n : ℕ) : Cone F := by
-  let inv (j : J) := (LinearEquiv.ofBijective (telescope (F.obj j) f) (b j)).symm
+private noncomputable def inverseTelescopeCone {c : Cone F} {a : ℕ → R}
+    (b : ∀ j, Function.Bijective (seqTelescope (F.obj j) a)) (n : ℕ) : Cone F := by
+  let inv (j : J) := (LinearEquiv.ofBijective (seqTelescope (F.obj j) a) (b j)).symm
   let p (j : J) : (ℕ → c.pt) →ₗ[R] (ℕ → F.obj j) := (c.π.app j).hom.compLeft ℕ
   exact
     { pt := ModuleCat.of R (ℕ → c.pt)
@@ -56,12 +58,23 @@ private noncomputable def inverseTelescopeCone {c : Cone F} {f : R}
             have hn : p j x = fun k ↦ (F.map g).hom (p i x k) :=
               funext fun k ↦ by simpa [p] using c.π.naturality_apply g (x k)
             rw [hn]
-            exact (congrFun (telescope_symm_compLeft (b i)
-              (b j) (F.map g).hom (p i x)) n) } }
+            have h := LinearMap.congr_fun (compLeft_comp_seqTelescope a (F.map g).hom)
+              (inv i (p i x))
+            have he : seqTelescope (F.obj j) a ((F.map g).hom.compLeft ℕ (inv i (p i x))) =
+                (F.map g).hom.compLeft ℕ (p i x) := by
+              simpa only [LinearMap.comp_apply, inv,
+                LinearEquiv.apply_ofBijective_symm_apply] using h.symm
+            have hinv : inv j ((F.map g).hom.compLeft ℕ (p i x)) =
+                (F.map g).hom.compLeft ℕ (inv i (p i x)) := by
+              apply (b j).1
+              dsimp only [inv]
+              rw [LinearEquiv.apply_ofBijective_symm_apply]
+              exact he.symm
+            exact congrFun hinv n } }
 
 /-- The projection of the coordinate cone evaluates the inverse telescope at `n`. -/
-private lemma inverseTelescopeCone_π_app_apply {c : Cone F} {f : R}
-    (b : ∀ j, Function.Bijective (telescope (F.obj j) f)) (n : ℕ) (j : J) (x : ℕ → c.pt) :
+private lemma inverseTelescopeCone_π_app_apply {c : Cone F} {a : ℕ → R}
+    (b : ∀ j, Function.Bijective (seqTelescope (F.obj j) a)) (n : ℕ) (j : J) (x : ℕ → c.pt) :
     ((inverseTelescopeCone (c := c) b n).π.app j).hom x =
       (LinearEquiv.ofBijective _ (b j)).symm ((c.π.app j).hom.compLeft ℕ x) n :=
   -- The cone leg is the composite of the pointwise projection, inverse and evaluation.
@@ -77,19 +90,14 @@ private lemma eq_coord {c : Cone F} (hc : IsLimit c)
     exact ModuleCat.hom_ext (LinearMap.ext fun z ↦ hg z j)
   exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom eq) x
 
-/-- If every module in `F` is derived `I`-complete, then so is the vertex of any limiting cone. -/
-theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {R : Type u} [CommRing R] {I : Ideal R}
-    {J : Type v} [Category.{w} J]
-    {F : J ⥤ ModuleCat.{t} R}
-    {c : Cone F}
-    (hc : IsLimit c) (h : ∀ j, IsDerivedComplete I (F.obj j)) :
-    IsDerivedComplete I c.pt := by
-  rw [isDerivedComplete_iff]
-  intro f hf
+/-- The sequence telescope is bijective on a limit if it is bijective on each diagram object. -/
+theorem CategoryTheory.Limits.IsLimit.bijective_seqTelescope {c : Cone F} (hc : IsLimit c)
+    {a : ℕ → R} (b : ∀ j, Function.Bijective (seqTelescope (F.obj j) a)) :
+    Function.Bijective (seqTelescope c.pt a) := by
   -- Both inverse identities use the same coordinate lifts and their projection formulas.
-  let inv (j : J) := (LinearEquiv.ofBijective (telescope (F.obj j) f)
-    ((h j).bijective hf)).symm
-  let d (n : ℕ) := inverseTelescopeCone (c := c) (fun j ↦ (h j).bijective hf) n
+  let inv (j : J) := (LinearEquiv.ofBijective (seqTelescope (F.obj j) a)
+    (b j)).symm
+  let d (n : ℕ) := inverseTelescopeCone (c := c) b n
   let lift (n : ℕ) : (ℕ → c.pt) →ₗ[R] c.pt := (hc.lift (d n)).hom
   let y (x : ℕ → c.pt) (n : ℕ) := lift n x
   have hp (j : J) (x : ℕ → c.pt) (n : ℕ) :
@@ -98,27 +106,38 @@ theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {R : Type u} [CommRing R
     rw [ModuleCat.hom_comp] at fac
     refine (LinearMap.comp_apply (f := (c.π.app j).hom) (g := lift n) x).symm.trans ?_
     exact (DFunLike.congr_fun fac x).trans (inverseTelescopeCone_π_app_apply (c := c)
-      (fun i ↦ (h i).bijective hf) n j x)
+      b n j x)
   have ht (j : J) (x : ℕ → c.pt) :
-      (c.π.app j).hom.compLeft ℕ (telescope c.pt f x) =
-        telescope (F.obj j) f ((c.π.app j).hom.compLeft ℕ x) :=
-    funext fun n ↦ (telescope_apply_compLeft f (c.π.app j).hom x n).symm
-  have left : Function.LeftInverse y (telescope c.pt f) := by
+      (c.π.app j).hom.compLeft ℕ (seqTelescope c.pt a x) =
+        seqTelescope (F.obj j) a ((c.π.app j).hom.compLeft ℕ x) :=
+    LinearMap.congr_fun (compLeft_comp_seqTelescope a (c.π.app j).hom) x
+  have left : Function.LeftInverse y (seqTelescope c.pt a) := by
     intro x
     funext n
-    refine eq_coord hc n ((lift n).comp (telescope c.pt f)) (fun z j ↦ ?_) x
+    refine eq_coord hc n ((lift n).comp (seqTelescope c.pt a)) (fun z j ↦ ?_) x
     refine (congrArg (c.π.app j).hom
-      (LinearMap.comp_apply (f := lift n) (g := telescope c.pt f) z)).trans ?_
-    refine (hp j (telescope c.pt f z) n).trans ?_
+      (LinearMap.comp_apply (f := lift n) (g := seqTelescope c.pt a) z)).trans ?_
+    refine (hp j (seqTelescope c.pt a z) n).trans ?_
     refine (congrArg (fun w ↦ inv j w n) (ht j z)).trans ?_
     exact congrFun (LinearEquiv.ofBijective_symm_apply_apply
-      (telescope (F.obj j) f) (h := (h j).bijective hf) ((c.π.app j).hom.compLeft ℕ z)) n
+      (seqTelescope (F.obj j) a) (h := b j) ((c.π.app j).hom.compLeft ℕ z)) n
   refine ⟨left.injective, fun x ↦ ⟨y x, funext fun n ↦ ?_⟩⟩
-  rw [telescope_apply f (y x) n]
-  refine eq_coord hc n (lift n - f • lift (n + 1)) (fun z j ↦ ?_) x
+  rw [seqTelescope_apply a (y x) n]
+  refine eq_coord hc n (lift n - a n • lift (n + 1)) (fun z j ↦ ?_) x
   simp only [LinearMap.sub_apply, LinearMap.smul_apply]
-  rw [← telescope_apply f (y z) n]
-  refine (telescope_apply_compLeft f (c.π.app j).hom (y z) n).symm.trans ?_
-  refine (congrArg (fun w ↦ telescope (F.obj j) f w n) (funext (hp j z))).trans ?_
+  rw [← seqTelescope_apply a (y z) n]
+  refine (congrFun (ht j (y z)) n).trans ?_
+  refine (congrArg (fun w ↦ seqTelescope (F.obj j) a w n) (funext (hp j z))).trans ?_
   exact congrFun (LinearEquiv.apply_ofBijective_symm_apply
-    (telescope (F.obj j) f) (h := (h j).bijective hf) ((c.π.app j).hom.compLeft ℕ z)) n
+    (seqTelescope (F.obj j) a) (h := b j) ((c.π.app j).hom.compLeft ℕ z)) n
+
+/-- If every module in `F` is derived `I`-complete, then so is the vertex of any limiting cone. -/
+theorem CategoryTheory.Limits.IsLimit.isDerivedComplete {I : Ideal R} {c : Cone F}
+    (hc : IsLimit c) (h : ∀ j, IsDerivedComplete I (F.obj j)) :
+    IsDerivedComplete I c.pt := by
+  rw [isDerivedComplete_iff]
+  intro f hf
+  rw [← seqTelescope_const]
+  exact hc.bijective_seqTelescope fun j ↦ by
+    rw [seqTelescope_const]
+    exact (h j).bijective hf

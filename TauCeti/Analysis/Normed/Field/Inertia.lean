@@ -15,7 +15,7 @@ import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.AbsoluteValue.Frobenius
 import TauCeti.Analysis.AbsoluteValue.Inertia.SimpleRoot
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
-import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
+import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Inertia.Subgroup
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
