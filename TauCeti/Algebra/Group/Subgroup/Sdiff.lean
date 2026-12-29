@@ -19,8 +19,9 @@ other than `1`.
 ## Main results
 
 * `Subgroup.ncard_coe_sdiff_coe`, `AddSubgroup.ncard_coe_sdiff_coe`: the count of `K \ H`.
-* `Subgroup.isEmpty_ne_one_of_mem_bot`, `AddSubgroup.isEmpty_ne_zero_of_mem_bot`: the trivial
-  subgroup has no nontrivial elements.
+* `Subgroup.isEmpty_subtype_mem_bot_and_ne_one`,
+  `AddSubgroup.isEmpty_subtype_mem_bot_and_ne_zero`: the trivial subgroup has no nontrivial
+  elements.
 -/
 
 public section
@@ -49,7 +50,8 @@ theorem ncard_coe_sdiff_coe {H K : Subgroup G} (h : H ≤ K) :
 
 /-- The trivial subgroup has no nontrivial elements. -/
 @[to_additive /-- The trivial additive subgroup has no nonzero elements. -/]
-instance isEmpty_ne_one_of_mem_bot : IsEmpty {g : G // g ∈ (⊥ : Subgroup G) ∧ g ≠ 1} :=
+instance isEmpty_subtype_mem_bot_and_ne_one :
+    IsEmpty {g : G // g ∈ (⊥ : Subgroup G) ∧ g ≠ 1} :=
   ⟨fun g ↦ g.property.2 (mem_bot.1 g.property.1)⟩
 
 end Subgroup

@@ -31,7 +31,8 @@ class of the `i`-th 2-cell. Hence the connecting morphism is an isomorphism, `H_
 and the long exact sequence of the pair gives the result.
 
 These are constant coefficients. The acyclicity of `X → X⁺` is the stronger statement with
-coefficients in local systems on `X⁺`, which is not proved here.
+coefficients in local systems on `X⁺`. It is part of the predicate
+`ContinuousMap.IsPlusConstruction`, and is not proved here.
 
 ## Main results
 

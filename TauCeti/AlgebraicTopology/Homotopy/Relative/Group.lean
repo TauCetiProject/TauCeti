@@ -11,6 +11,7 @@ public import TauCeti.Topology.Homotopy.Cube.Concatenation
 public import TauCeti.Topology.Homotopy.Homotopic.With
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.GroupTheory.IsPerfect
 import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 
 /-!
@@ -498,10 +499,7 @@ theorem exists_ofHomotopyGroup_mul_eq {H : Subgroup (FundamentalGroup X.pair.snd
     {a : RelHomotopyGroup (Fin 1) X} (ha : boundaryFundamentalGroupHom a ∈ H) :
     ∃ b, ∃ c ∈ commutator (RelHomotopyGroup (Fin 1) X), ofHomotopyGroup b * c = a := by
   -- As `H` is perfect, the boundary of `a` is the boundary of a product `c` of commutators.
-  have hcomm : H ≤ (commutator (RelHomotopyGroup (Fin 1) X)).map boundaryFundamentalGroupHom := by
-    rw [map_commutator_eq, ← Subgroup.commutator_eq_self (H := H)]
-    exact Subgroup.commutator_mono hH hH
-  obtain ⟨c, hc, hca⟩ := hcomm ha
+  obtain ⟨c, hc, hca⟩ := Group.IsPerfect.le_map_commutator hH ha
   -- So `a * c⁻¹` has trivial boundary, and comes from `π_2(X, a₀)`.
   have hb : boundary (a * c⁻¹) = 1 := by
     rw [← boundaryHom_apply,
