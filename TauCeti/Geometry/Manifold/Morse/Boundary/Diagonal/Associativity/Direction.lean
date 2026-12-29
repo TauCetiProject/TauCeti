@@ -78,6 +78,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `exists_eventually_morseTreeComparison_eq_prod`: near a tree of nonzero length the comparison map
   consists of the comparison maps of three parametrized pairs.
+* `mdifferentiableAt_morseTreeFirstLeafStart`, `mdifferentiableAt_morseTreeSecondLeafStart`,
+  `mdifferentiableAt_morseTreeThirdLeafStart`: at a tree of nonzero length the starting vertices of
+  the leaves are differentiable functions of the tree.
 * `tendsto_morseTreeComparison_of_rootBroken`, `tendsto_morseTreeComparison_of_firstLeafBroken`,
   `tendsto_morseTreeComparison_of_secondLeafBroken`,
   `tendsto_morseTreeComparison_of_thirdLeafBroken`: the limits of the comparison maps near broken
@@ -163,6 +166,30 @@ theorem exists_eventually_morseTreeComparison_eq_prod {x₀ : ℝ × M} (ht : x�
         morseTreeThirdLeafStart_of_nonneg hY' hx.le]
       exact ⟨rfl, rfl, rfl⟩
     · rw [morseTreeComparison_eq_prod_of_nonneg hx.le, pairComparison_comp_snd_eq]
+
+/-- At a tree of nonzero length, the vertex at which the first leaf starts is a differentiable
+function of the tree. -/
+theorem mdifferentiableAt_morseTreeFirstLeafStart {x : ℝ × M} (ht : x.1 ≠ 0) :
+    MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (morseTreeFirstLeafStart hY) x := by
+  obtain ⟨Φ, Φ₂, Φ₃, hΦ, -, -, hx, -⟩ :=
+    exists_eventually_morseTreeComparison_eq_prod hY hY hY hY hY hY ht
+  exact (hΦ.mdifferentiable one_ne_zero x).congr_of_eventuallyEq (hx.mono fun y hy ↦ hy.1.symm)
+
+/-- At a tree of nonzero length, the vertex at which the second leaf starts is a differentiable
+function of the tree. -/
+theorem mdifferentiableAt_morseTreeSecondLeafStart {x : ℝ × M} (ht : x.1 ≠ 0) :
+    MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (morseTreeSecondLeafStart hY hY') x := by
+  obtain ⟨Φ₁, Φ, Φ₃, -, hΦ, -, hx, -⟩ :=
+    exists_eventually_morseTreeComparison_eq_prod hY hY hY hY hY hY' ht
+  exact (hΦ.mdifferentiable one_ne_zero x).congr_of_eventuallyEq (hx.mono fun y hy ↦ hy.2.1.symm)
+
+/-- At a tree of nonzero length, the vertex at which the third leaf starts is a differentiable
+function of the tree. -/
+theorem mdifferentiableAt_morseTreeThirdLeafStart {x : ℝ × M} (ht : x.1 ≠ 0) :
+    MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (morseTreeThirdLeafStart hY') x := by
+  obtain ⟨Φ₁, Φ₂, Φ, -, -, hΦ, hx, -⟩ :=
+    exists_eventually_morseTreeComparison_eq_prod hY' hY' hY' hY' hY' hY' ht
+  exact (hΦ.mdifferentiable one_ne_zero x).congr_of_eventuallyEq (hx.mono fun y hy ↦ hy.2.2.symm)
 
 end Families
 

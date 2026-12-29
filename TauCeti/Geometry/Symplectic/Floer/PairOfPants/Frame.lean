@@ -141,6 +141,18 @@ theorem continuousOn_map (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) :
     (hF.continuousOn.comp (Continuous.prodMk_left (0 : W)).continuousOn
       fun _ hz ↦ mk_mem_prod hz (mem_univ _))
 
+/-- A map into the space of symplectic frames which on the pair of pants has the values of a frame
+with asymptotic frames is continuous there. -/
+theorem continuousOn_symplecticFrameSpace_lift (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ)
+    {g : ℝ × ℝ → SymplecticFrameSpace σ ω₀} (hg : ∀ z ∈ thricePuncturedSphereReal, ∀ v,
+      (⟨u z, F z v⟩ : TangentBundle I M) = ⟨(g z).point, (g z).frame v⟩) :
+    ContinuousOn g thricePuncturedSphereReal := fun z hz ↦
+  SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ by
+    rw [← hg z hz v]
+    exact (((hF.continuousOn.comp (Continuous.prodMk_left v).continuousOn
+      fun z hz ↦ mk_mem_prod hz (mem_univ v)) z hz).tendsto).congr'
+        (eventually_nhdsWithin_of_forall fun z hz ↦ hg z hz v)
+
 /-- Along an input end, a map with a frame with asymptotic frames converges to the asymptotic
 loop. -/
 theorem tendsto_map_input (hF : IsPairOfPantsFrame σ ω₀ u γ F ρ) {q : Puncture} (hq : q ≠ .inf)
@@ -313,17 +325,13 @@ theorem IsPairOfPantsFrame.exists_symplecticFrameSpace_lift (hσ : σ.IsNondegen
       source' := rfl
       target' := SymplecticFrameSpace.ext fun v ↦
         (hF.totalSpaceMk_apply_zero_eq_apply_one q v).symm }
-  refine ⟨u', _, R, fun z ↦ ?_, fun z hz ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_,
+  refine ⟨u', _, R, fun z ↦ ?_, hF.continuousOn_symplecticFrameSpace_lift fun _ hz ↦ hu' hz,
     fun _ _ ↦ rfl, fun q hq t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_,
     fun t ↦ SymplecticFrameSpace.tendsto_nhds_iff.2 fun v ↦ ?_⟩
   · by_cases h : z ∈ thricePuncturedSphereReal
     · rw [hu'S h]
     · have hu'N : u' z = p (u z) := dite_eq_right h
       rw [hu'N, ← hp]
-  · rw [← hu' hz v]
-    exact (((hF.continuousOn.comp (Continuous.prodMk_left v).continuousOn
-      fun z hz ↦ mk_mem_prod hz (mem_univ v)) z hz).tendsto).congr'
-        (eventually_nhdsWithin_of_forall fun z hz ↦ hu' hz v)
   · refine (hF.tendsto_input q hq t v).congr' ?_
     filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
     exact hu' (endChart_mem_thricePuncturedSphereReal_of_nonneg hq hz z.2) v

@@ -29,7 +29,8 @@ adjunction is a quasi-isomorphism, natural in `K` up to homotopy
 adjoint of the triangulated functor `DerivedCategory.Qh`, it commutes with shifts and is
 triangulated. Thus morphisms into an object of the derived category are computed as homotopy classes
 of chain maps into its replacement, which is how unbounded right derived functors and derived `Hom`
-are constructed.
+are constructed. The isomorphism `DerivedCategory.QObjKInjectiveReplacementIso` identifies
+the localization of the chosen replacement with the original object.
 
 Since K-injective replacement is faithful, local smallness of `C` implies local smallness of
 any choice of its derived category (`DerivedCategory.locallySmall_of_hasKInjectiveResolutions`).
@@ -309,5 +310,35 @@ instance locallySmall_of_hasKInjectiveResolutions [LocallySmall.{w} C]
     [TauCeti.HasKInjectiveResolutions C] [HasDerivedCategory.{w'} C] :
     LocallySmall.{w} (DerivedCategory C) :=
   locallySmall_of_faithful (TauCeti.kInjectiveReplacement C)
+
+open TauCeti
+
+variable [HasKInjectiveResolutions C] [HasDerivedCategory.{w} C]
+
+/-- The localization of the chosen K-injective replacement represents the original object. -/
+def QObjKInjectiveReplacementIso (X : DerivedCategory C) :
+    Q.obj ((kInjectiveReplacement C).obj X).as ≅ X :=
+  ((quotientCompQhIso C).app ((kInjectiveReplacement C).obj X).as).symm ≪≫
+    (asIso (kInjectiveReplacementAdjunction C).counit).app X
+
+/-- The comparison to the original object is induced by the counit of the adjunction. -/
+@[simp, reassoc]
+lemma QObjKInjectiveReplacementIso_hom (X : DerivedCategory C) :
+    (QObjKInjectiveReplacementIso X).hom =
+      (quotientCompQhIso C).inv.app ((kInjectiveReplacement C).obj X).as ≫
+        (kInjectiveReplacementAdjunction C).counit.app X := by
+  simp [QObjKInjectiveReplacementIso]
+
+/-- The inverse comparison first applies the inverse of the counit. -/
+@[simp, reassoc]
+lemma QObjKInjectiveReplacementIso_inv (X : DerivedCategory C) :
+    (QObjKInjectiveReplacementIso X).inv =
+      inv ((kInjectiveReplacementAdjunction C).counit.app X) ≫
+        (quotientCompQhIso C).hom.app ((kInjectiveReplacement C).obj X).as := by
+  simp only [QObjKInjectiveReplacementIso, Iso.trans_inv, Iso.symm_inv, Iso.app_hom,
+    Iso.app_inv, asIso_inv]
+  -- The quotient object uses the underlying complex `.as` of the chosen replacement.
+  exact congrArg (fun f ↦ f ≫ (quotientCompQhIso C).hom.app ((kInjectiveReplacement C).obj X).as)
+    (NatIso.isIso_inv_app (kInjectiveReplacementAdjunction C).counit X)
 
 end DerivedCategory

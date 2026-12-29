@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.Basic
 public import TauCeti.Algebra.Lie.Reductive.Decomposition
+import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.CenterProjection
 import TauCeti.Algebra.Lie.Killing.Perfect
 import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Logic.Equiv.Basic
@@ -44,6 +46,8 @@ extend uniquely via `LieEquiv.ofIsCompl` to a reductive Cartan involution of `L`
 * `LieEquiv.IsReductiveCartanInvolution.hasCentralRadical` and
   `LieEquiv.IsReductiveCartanInvolution.isCompl_center_derivedSeries`: a reductive Cartan
   involution over an ordered field forces `L` to be reductive and split as `Z(L) ⊕ [L, L]`.
+* `LieEquiv.IsReductiveCartanInvolution.twistedKillingForm_apply_self_pos`: if `L` is
+  finite-dimensional, the twisted Killing form is positive off the centre.
 * `LieEquiv.IsCartanInvolution.isReductiveCartanInvolution` and
   `LieEquiv.IsReductiveCartanInvolution.isCartanInvolution_iff_center_eq_bot`: comparison with
   semisimple Cartan involutions.
@@ -175,6 +179,32 @@ theorem isCompl_center_derivedSeries (hθ : θ.IsReductiveCartanInvolution) :
     IsCompl (center K L) (derivedSeries K L 1) :=
   have := hθ.isKilling_derivedSeries
   TauCeti.isCompl_center_derivedSeries_of_isKilling_derivedSeries K L
+
+/-- **The twisted Killing form of a reductive Cartan involution is positive off the centre.** -/
+theorem twistedKillingForm_apply_self_pos [IsStrictOrderedRing K] [FiniteDimensional K L]
+    (hθ : θ.IsReductiveCartanInvolution) {x : L} (hx : x ∉ center K L) :
+    0 < θ.twistedKillingForm x x := by
+  have hc := hθ.isCompl_center_derivedSeries
+  -- only the component `x - z` of `x` in `[L, L]` contributes to the Killing form
+  set z := centerProjection hc x
+  have hz : z ∈ center K L := centerProjection_apply_mem_center hc x
+  let d : derivedSeries K L 1 := ⟨x - z, (centerProjection_apply_eq_zero_iff hc).1 (by simp [z])⟩
+  have hd : d ≠ 0 := fun h ↦ hx (sub_eq_zero.1 (congrArg Subtype.val h) ▸ hz)
+  have hzy (y : L) : killingForm K L z y = 0 := by
+    rw [killingForm_apply_apply, TauCeti.LieAlgebra.ad_eq_zero_iff.2 hz, LinearMap.zero_comp,
+      map_zero]
+  have hκ : killingForm K L x (θ x) =
+      killingForm K (derivedSeries K L 1) d (θ.derivedSeriesCongr 1 d) := by
+    have h1 : killingForm K L x (θ z) = 0 := by
+      rw [LieModule.traceForm_comm, ← killingForm_of_equiv_apply θ, hθ.involutive, hzy]
+    -- a restricted bilinear form is evaluated in `L`, by definition
+    have h2 (y : derivedSeries K L 1) : killingForm K (derivedSeries K L 1) d y =
+        killingForm K L (x - z) y := by
+      rw [LieIdeal.killingForm_eq]
+      rfl
+    simp only [h2, coe_derivedSeriesCongr, d, map_sub, LinearMap.sub_apply, h1, hzy, sub_zero]
+  rw [twistedKillingForm_apply, hκ]
+  exact neg_pos.2 (hθ.isCartanInvolution_derivedSeries.killingForm_apply_apply_neg hd)
 
 end IsReductiveCartanInvolution
 

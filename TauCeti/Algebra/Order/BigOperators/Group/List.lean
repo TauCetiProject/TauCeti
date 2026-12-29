@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.List
 public import Mathlib.Algebra.Order.Group.Nat
+public import Mathlib.Data.List.Sort
 
 /-!
 # Gaps between prefix products
@@ -17,6 +19,11 @@ exceeds an earlier one by a factor of at least `c`, as long as the earlier prefi
 the end of the list: `List.prod_take_mul_le_prod_take`, and additively
 `List.sum_take_add_le_sum_take`. For natural numbers the same gap holds between prefix sums
 shifted by integer multiples of the total sum, both within and across periods.
+
+## Prefix sums of a decreasing list
+
+The first `k` entries of a weakly decreasing list have the largest sum among all choices of `k`
+of its entries (`List.SortedGE.sum_le_sum_take`).
 -/
 
 public section
@@ -58,5 +65,36 @@ theorem sum_take_add_mul_sum_add_le_of_index_lt (h : ∀ a ∈ L, c ≤ a)
     ((L.take j).sum : ℤ) + u * L.sum + c ≤ (L.take k).sum + u * L.sum := by
   have hgap := sum_take_add_le_sum_take h hjk hj
   omega
+
+section Sum
+
+variable {α : Type*} [AddCommMonoid α] [Preorder α] [AddLeftMono α]
+
+/-- Along a weakly decreasing list `l`, the sum of a submultiset `t` of the entries is at most the
+sum of the first `card t` entries. -/
+theorem SortedGE.sum_le_sum_take {l : List α} (hl : l.SortedGE) {t : Multiset α} (ht : t ≤ l) :
+    t.sum ≤ (l.take (Multiset.card t)).sum := by
+  classical
+  induction l generalizing t with
+  | nil => simp [Multiset.le_zero.1 ht]
+  | cons a l ih =>
+    rw [sortedGE_iff_pairwise, pairwise_cons, ← sortedGE_iff_pairwise] at hl
+    rw [← Multiset.cons_coe] at ht
+    by_cases ha : a ∈ t
+    · -- The largest entry `a` is used: remove it from both sides.
+      have ht' : t.erase a ≤ l := by simpa using Multiset.erase_le_erase a ht
+      rw [← Multiset.cons_erase ha, Multiset.sum_cons, Multiset.card_cons, take_succ_cons,
+        sum_cons]
+      exact add_le_add le_rfl (ih hl.2 ht')
+    · -- Otherwise any entry `b` of `t` is at most `a`, which takes its place.
+      rw [Multiset.le_cons_of_notMem ha] at ht
+      rcases Multiset.empty_or_exists_mem t with rfl | ⟨b, hb⟩
+      · simp
+      have ht' : t.erase b ≤ l := (Multiset.erase_le b t).trans ht
+      rw [← Multiset.cons_erase hb, Multiset.sum_cons, Multiset.card_cons, take_succ_cons,
+        sum_cons]
+      exact add_le_add (hl.1 b (Multiset.mem_coe.1 (Multiset.mem_of_le ht hb))) (ih hl.2 ht')
+
+end Sum
 
 end List

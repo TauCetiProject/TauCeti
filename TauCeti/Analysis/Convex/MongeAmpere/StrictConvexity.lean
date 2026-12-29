@@ -68,7 +68,9 @@ limit of exposed points of `Γ ∩ closedBall ξ r` by Straszewicz's theorem
 * `TauCeti.eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure` — **strict convexity of
   global solutions**: if `MA_u ≤ Λ μ` on `E` and `λ μ ≤ MA_u` on an open set `X`, a plane
   supporting `u` at a point of `X` touches it only there; `u` is convex on `E`
-  (`MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero`).
+  (`MeasureTheory.Measure.convexOn_of_mongeAmpereMeasure_ne_zero`);
+* `MeasureTheory.Measure.exists_mem_nhds_strictConvexOn_of_smul_restrict_le_mongeAmpereMeasure` —
+  so such a global solution is strictly convex near every point of `X`.
 
 ## Affine boundary values
 
@@ -692,3 +694,34 @@ theorem eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure {X : Set E} (h
       (fun w _ hwc hwξ => hlt w ⟨mem_univ w, hwc⟩ hwξ) hsph ha hη
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti Set Metric
+open scoped ENNReal NNReal Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+
+/-- **Global solutions are strictly convex near every point where the equation is nondegenerate.**
+Let `u : E → ℝ` satisfy `λ μ ≤ MA_u` on an open set `X` and `MA_u ≤ Λ μ` on `E`, with `0 < λ`. Then
+every point of `X` has a neighbourhood on which `u` is strictly convex. -/
+theorem exists_mem_nhds_strictConvexOn_of_smul_restrict_le_mongeAmpereMeasure (μ : Measure E)
+    [μ.IsAddHaarMeasure] {X : Set E} {u : E → ℝ} {lam Lam : ℝ≥0} (hlam : 0 < lam) (hX : IsOpen X)
+    (hlo : (lam : ℝ≥0∞) • μ.restrict X ≤ mongeAmpereMeasure μ (fun y ↦ (u y : EReal)))
+    (hhi : mongeAmpereMeasure μ (fun y ↦ (u y : EReal)) ≤ (Lam : ℝ≥0∞) • μ) {x₀ : E}
+    (hx₀ : x₀ ∈ X) : ∃ U ∈ 𝓝 x₀, StrictConvexOn ℝ U u := by
+  classical
+  have hfu : (fun y => if y ∈ (univ : Set E) then (u y : EReal) else ⊤) =
+      fun y => (u y : EReal) := funext fun y => ite_eq_left (mem_univ y)
+  have hu : ConvexOn ℝ univ u := μ.convexOn_of_mongeAmpereMeasure_ne_zero
+    (μ.mongeAmpereMeasure_ne_zero_of_smul_restrict_le (ENNReal.coe_pos.2 hlam)
+      (hX.measure_pos μ ⟨x₀, hx₀⟩) (hfu ▸ hlo))
+  -- Planes supporting `u` at a point of `X` touch it only there.
+  obtain ⟨δ, hδ, hδX⟩ := Metric.isOpen_iff.1 hX x₀ hx₀
+  exact ⟨ball x₀ δ, ball_mem_nhds x₀ hδ, hu.strictConvexOn_of_forall_add_inner_le_eq isOpen_univ
+    (convex_ball x₀ δ) (subset_univ _) fun x hx p hp y _ h =>
+      eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure μ hX hlam hlo hhi (hδX hx)
+        (fun z => hp z (mem_univ z)) h⟩
+
+end MeasureTheory.Measure

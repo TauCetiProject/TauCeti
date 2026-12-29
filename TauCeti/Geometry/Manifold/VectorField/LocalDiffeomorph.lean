@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Vector fields related by a local diffeomorphism
@@ -24,20 +25,26 @@ which descends along a covering map, is seen to be smooth from a smooth field up
 
 Conversely, the pullback `mpullback J I p V'` of a vector field `V'` on `M` is `p`-related to `V'`
 where `p` is a local diffeomorphism (`IsLocalDiffeomorphAt.mfderiv_mpullback_apply`), so it has the
-same zeros (`IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`), and it is continuous
-when `V'` is continuous and `p` is a `C¹` local diffeomorphism
-(`IsLocalDiffeomorph.continuous_mpullback`).
+same zeros (`IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`), and for
+`n + 1 ≤ m` it is `C^n` when `V'` is (`IsLocalDiffeomorph.contMDiff_mpullback_vectorField`). More
+generally, for `n + 1 ≤ m`, of two fields which are `p`-related near `z`, one is `C^n` at `z`
+exactly when the other is `C^n` at `p z` (`IsLocalDiffeomorphAt.contMDiffAt_iff_of_related`).
+No model space needs to be complete.
 
 ## Main results
 
 * `IsLocalDiffeomorphAt.contMDiffAt_of_related`: a vector field `p`-related to a field which is
   `C^n` at `z` is `C^n` at `p z`.
+* `IsLocalDiffeomorphAt.contMDiffAt_iff_of_related`: for `n + 1 ≤ m`, of two `p`-related
+  fields, one is `C^n` at `z` exactly when the other is `C^n` at `p z`.
 * `IsLocalDiffeomorph.contMDiff_of_related`: a vector field `p`-related to a `C^n` field along a
   surjective local diffeomorphism is `C^n`.
 * `IsLocalDiffeomorphAt.mfderiv_mpullback_apply`: the pullback of a vector field along a local
   diffeomorphism is related to it.
 * `IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff`: the pullback vanishes exactly
   where the field vanishes.
+* `IsLocalDiffeomorph.contMDiff_mpullback_vectorField`: the pullback of a `C^n` vector field along a
+  `C^m` local diffeomorphism is `C^n` for `n + 1 ≤ m`.
 * `IsLocalDiffeomorph.continuous_mpullback`: the pullback of a continuous vector field along a `C¹`
   local diffeomorphism is continuous.
 -/
@@ -84,6 +91,30 @@ theorem IsLocalDiffeomorphAt.contMDiffAt_of_related {z : N} (hp : IsLocalDiffeom
   rw [hσz]
   exact hV
 
+/-- **Regularity of related vector fields.** Let `p` be a `C^m` local diffeomorphism at `z` and let
+the vector fields `V` and `V'` be `p`-related near `z`, `dp_w (V w) = V' (p w)`. For `n + 1 ≤ m`,
+`V'` is `C^n` at `p z` exactly when `V` is `C^n` at `z`. -/
+theorem IsLocalDiffeomorphAt.contMDiffAt_iff_of_related {z : N}
+    (hp : IsLocalDiffeomorphAt J I m p z) (hmn : n + 1 ≤ m)
+    (hVV' : ∀ᶠ w in 𝓝 z, mfderiv J I p w (V w) = V' (p w)) :
+    ContMDiffAt I I.tangent n (fun y ↦ (⟨y, V' y⟩ : TangentBundle I M)) (p z) ↔
+      ContMDiffAt J J.tangent n (fun z ↦ (⟨z, V z⟩ : TangentBundle J N)) z := by
+  refine ⟨fun hV' ↦ ?_, fun hV ↦ hp.contMDiffAt_of_related hmn hV hVV'⟩
+  have hm : m ≠ 0 := by
+    rintro rfl
+    simp at hmn
+  set σ := hp.localInverse
+  have hσz : σ (p z) = z := hp.localInverse_left_inv hp.localInverse_mem_target
+  have hσ : Tendsto σ (𝓝 (p z)) (𝓝 z) := by
+    simpa [σ, hσz] using hp.continuousAt_localInverse.tendsto
+  -- The local inverse `σ` relates `V'` to `V` near `p z`, since `dσ ∘ dp = id` near `z`.
+  have h := hp.localInverse_isLocalDiffeomorphAt.contMDiffAt_of_related (V' := V) hmn hV' <| by
+    filter_upwards [σ.open_source.mem_nhds hp.localInverse_mem_source, hσ.eventually hVV']
+      with y hy hVy
+    have hd := hp.mfderiv_localInverse_apply_mfderiv_apply hm (σ.map_source hy) (V (σ y))
+    rwa [hVy, hp.localInverse_right_inv hy] at hd
+  rwa [hσz] at h
+
 /-- **Related vector fields along a surjective local diffeomorphism are smooth.** If `p` is a
 surjective `C^m` local diffeomorphism and `V'` is `p`-related to a `C^n` vector field `V`, with
 `n + 1 ≤ m`, then `V'` is `C^n`. -/
@@ -114,12 +145,21 @@ theorem IsLocalDiffeomorphAt.mpullback_vectorField_apply_eq_zero_iff {z : N}
   · rw [← hp.mfderiv_mpullback_apply hm V', h, map_zero]
   · rw [mpullback_apply, h, map_zero]
 
+/-- **The pullback of a `C^n` vector field is `C^n`.** The pullback of a `C^n` vector field along a
+`C^m` local diffeomorphism is `C^n` for `n + 1 ≤ m`. The model spaces need not be complete. -/
+theorem IsLocalDiffeomorph.contMDiff_mpullback_vectorField (hp : IsLocalDiffeomorph J I m p)
+    (hmn : n + 1 ≤ m) (hV' : ContMDiff I I.tangent n fun y ↦ (⟨y, V' y⟩ : TangentBundle I M)) :
+    ContMDiff J J.tangent n fun z ↦ (⟨z, mpullback J I p V' z⟩ : TangentBundle J N) := fun z ↦
+  have hm : m ≠ 0 := by
+    rintro rfl
+    simp at hmn
+  ((hp z).contMDiffAt_iff_of_related hmn
+    (.of_forall fun w ↦ (hp w).mfderiv_mpullback_apply hm V')).1 (hV' (p z))
+
 /-- **The pullback of a continuous vector field is continuous.** The pullback of a continuous
-vector field along a `C^m` local diffeomorphism, `1 ≤ m`, from a manifold modelled on a complete
-space is continuous. -/
-theorem IsLocalDiffeomorph.continuous_mpullback [CompleteSpace E']
-    (hp : IsLocalDiffeomorph J I m p) (hm : 1 ≤ m)
+vector field along a `C^m` local diffeomorphism, `1 ≤ m`, is continuous. -/
+theorem IsLocalDiffeomorph.continuous_mpullback (hp : IsLocalDiffeomorph J I m p) (hm : 1 ≤ m)
     (hV' : Continuous fun y ↦ (⟨y, V' y⟩ : TangentBundle I M)) :
     Continuous fun z ↦ (⟨z, mpullback J I p V' z⟩ : TangentBundle J N) :=
-  (ContMDiff.mpullback_vectorField (m := 0) (contMDiff_zero_iff.2 hV') hp.contMDiff
-    (hp.isInvertible_mfderiv (zero_lt_one.trans_le hm).ne') (by simpa using hm)).continuous
+  (hp.contMDiff_mpullback_vectorField (n := 0) (by simpa using hm)
+    (contMDiff_zero_iff.2 hV')).continuous

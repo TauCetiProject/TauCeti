@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Invariant
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Torsion
 
@@ -179,8 +180,8 @@ theorem explicitH2MuEquivZMod_kummerCoeffPow {m : ℕ} (hm : IsUnit (m : F)) (hn
     explicitH2MuEquivZMod F hm (ContCohomology.explicitCoeff2 _ _ (kummerCoeffPow F h)
       continuous_of_discreteTopology x) =
         ZMod.castHom h (ZMod m) (explicitH2MuEquivZMod F hn x) := by
-  have hm0 : NeZero m := ⟨fun h0 ↦ hm.ne_zero (by rw [h0, Nat.cast_zero])⟩
-  have hn0 : NeZero n := ⟨fun h0 ↦ hn.ne_zero (by rw [h0, Nat.cast_zero])⟩
+  have hm0 : NeZero m := hm.neZero_natCast
+  have hn0 : NeZero n := hn.neZero_natCast
   refine ZMod.toRatAddCircle_injective m ?_
   rw [toRatAddCircle_explicitH2MuEquivZMod, h2MuToBr_galRepOfModuleH2Equiv_eq_explicitCoeff2,
     explicitCoeff2_kummerCoeffInclHom_kummerCoeffPow, map_nsmul, map_nsmul,
