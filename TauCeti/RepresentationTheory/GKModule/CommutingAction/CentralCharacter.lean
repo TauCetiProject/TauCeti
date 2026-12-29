@@ -195,6 +195,8 @@ theorem IsSubquotientOf.centralCharacter_eq {C : CommutingAction M Z} {D : Commu
     (hadm : B.IsAdmissible) (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G))
     (hD : ∀ z g, Commute (D.ρ z) (B.ρ g)) {χ : Z →* kˣ} (hχ : ∀ z v, C.ρ z v = χ z • v) :
     B.centralCharacter hB hadm hG D hD = χ :=
-  ((eq_centralCharacter_iff hB hadm hG hD).2 fun z ↦ h.apply_eq_smul (hχ z)).symm
+  ((eq_centralCharacter_iff hB hadm hG hD).2 fun z w ↦ by
+    simpa only [Units.smul_def] using h.apply_eq_smul (c := (χ z : k))
+      (fun v ↦ by rw [hχ, Units.smul_def]) w).symm
 
 end TauCeti.GKModule.CommutingAction

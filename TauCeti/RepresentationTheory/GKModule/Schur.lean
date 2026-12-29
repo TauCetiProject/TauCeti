@@ -142,8 +142,10 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter [IsAlgClosed k] (hM : M.I
     (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
       M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v)) :
     ∃ χ : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₐ[k] k,
-      HasInfinitesimalCharacter k 𝔤 V χ :=
-  exists_hasInfinitesimalCharacter_iff.2 fun z ↦ hM.exists_forall_apply_eq_smul hadm
-    ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun g v ↦ (hZ g z v).symm⟩
+      HasInfinitesimalCharacter k 𝔤 V χ := by
+  refine exists_hasInfinitesimalCharacter_iff.2 fun z ↦ ?_
+  simpa only [Hom.coe_mk, LieModuleHom.coe_mk] using hM.exists_forall_apply_eq_smul hadm
+    ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun g v ↦ by
+      simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
 
 end TauCeti.GKModule

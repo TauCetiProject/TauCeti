@@ -99,12 +99,15 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter (hA : A.IsIrreducible)
     (hZ : ∀ (a : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
       M.ρ a (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ a v)) :
     ∃ χ : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₐ[k] k,
-      HasInfinitesimalCharacter k 𝔤 V χ :=
-  exists_hasInfinitesimalCharacter_iff.2 fun z ↦ hA.exists_forall_apply_eq_smul hadm hG
-    ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun a v ↦ (hZ a z v).symm⟩
+      HasInfinitesimalCharacter k 𝔤 V χ := by
+  refine exists_hasInfinitesimalCharacter_iff.2 fun z ↦ ?_
+  simpa only [Hom.coe_mk, LieModuleHom.coe_mk] using hA.exists_forall_apply_eq_smul hadm hG
+    ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun a v ↦ by
+      simpa only [LieModuleHom.coe_mk] using (hZ a z v).symm⟩
     -- `G` commutes with `𝔤`, hence with the centre of `U(𝔤)`.
-    ⟨fun g v ↦ by simpa only [Hom.coe_toLieModuleHom, toHom_apply] using
-      (map_centralAction (A.toHom g).toLieModuleHom z v).symm⟩
+    ⟨fun g v ↦ by
+      simpa only [LieModuleHom.coe_toLinearMap, LieModuleHom.coe_mk, Hom.coe_toLieModuleHom,
+        toHom_apply] using (map_centralAction (A.toHom g).toLieModuleHom z v).symm⟩
 
 /-- **An irreducible admissible module for commutative `𝔤`, `K` and `G` is a line**, if `K` acts
 trivially on `𝔤`. This is the case of a torus, where such a module is a character. -/

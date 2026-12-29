@@ -53,9 +53,9 @@ theorem Representation.isOpen_ker_ofLinearCharacter {A G : Type*} [CommSemiring 
 
 /-- If a topological group acts smoothly on a nonzero torsion-free module through a character, then
 the character is smooth. -/
-theorem Representation.isSmoothCharacter_of_forall_apply_eq_smul {k G V : Type*} [CommRing k] [IsCancelMulZero k]
-    [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V] [Module.IsTorsionFree k V]
-    [Nontrivial V] {ρ : Representation k G V} [ρ.IsSmooth] {ω : G →* kˣ}
+theorem Representation.isSmoothCharacter_of_forall_apply_eq_smul {k G V : Type*} [CommRing k]
+    [IsCancelMulZero k] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module k V]
+    [Module.IsTorsionFree k V] [Nontrivial V] {ρ : Representation k G V} [ρ.IsSmooth] {ω : G →* kˣ}
     (hω : ∀ g v, ρ g v = ω g • v) : TauCeti.IsSmoothCharacter ω := by
   obtain ⟨v, hv⟩ := exists_ne (0 : V)
   rw [TauCeti.isSmoothCharacter_iff, ker_eq_stabilizer_of_forall_apply_eq_smul hω hv]
