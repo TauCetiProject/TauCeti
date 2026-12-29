@@ -61,9 +61,12 @@ controls a stochastic integral.
 * `MeasureTheory.Martingale.condExp_sq`, `MeasureTheory.Martingale.setIntegral_sub_sq`: the real
   forms, with squares in place of squared norms.
 
-The time index is any preorder and the measure is arbitrary. If the measure is not σ-finite on
-`ℱ i`, then `X i = 0` almost everywhere and the conditional expectations given `ℱ i` are `0` by
-convention, so that the identities still hold.
+The time index is any preorder and the measure is arbitrary, except in
+`MeasureTheory.Martingale.bilin_sub_of_condExp_bilin_sub_sub`, which needs the measure to be
+σ-finite on the filtration since otherwise the compensator need not vanish where the conditional
+expectations do. If the measure is not σ-finite on `ℱ i`, then `X i = 0` almost everywhere and the
+conditional expectations given `ℱ i` are `0` by convention, so that the other identities still
+hold.
 
 ## References
 
@@ -156,8 +159,9 @@ theorem integral_smul_bilin_sub_sub (hX : Martingale X ℱ μ) (hY : Martingale 
 
 /-- **Compensating the product of two martingales.** Let `X` and `Y` be martingales in `L^p` and
 `L^q` for Hölder conjugate exponents `p` and `q`, `B` a continuous bilinear map, and `A` an adapted
-integrable process. If `E[B (X j - X i) (Y j - Y i) | ℱ i] = E[A j - A i | ℱ i]` for all `i ≤ j`,
-then `B (X i) (Y i) - A i` is a martingale. -/
+integrable process, and let the measure be σ-finite on the filtration. If
+`E[B (X j - X i) (Y j - Y i) | ℱ i] = E[A j - A i | ℱ i]` for all `i ≤ j`, then
+`B (X i) (Y i) - A i` is a martingale. -/
 theorem bilin_sub_of_condExp_bilin_sub_sub [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
     (hY : Martingale Y ℱ μ) (B : E →L[ℝ] F →L[ℝ] G) (hXp : ∀ i, MemLp (X i) p μ)
     (hYq : ∀ i, MemLp (Y i) q μ) {A : ι → Ω → G} (hA : StronglyAdapted ℱ A)

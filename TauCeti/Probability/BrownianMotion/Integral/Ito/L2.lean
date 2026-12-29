@@ -265,13 +265,6 @@ theorem IsItoIntegral.martingale_sq_sub (hI : IsItoIntegral ℱ P W H I)
       (hH.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure t))
     fun t ↦ (hZI t).mono fun ω hω ↦ by dsimp only; rw [hω]
 
-/-- The time integral over `(0, t]` of the product of two Brownian-integrable integrands is
-integrable. -/
-private theorem integrable_integral_mul_timeMeasure [SFinite P] (hH : BrownianIntegrable ℱ P H)
-    (hK : BrownianIntegrable ℱ P K) (t : ℝ≥0) :
-    Integrable (fun ω ↦ ∫ r, H r ω * K r ω ∂timeMeasure t) P :=
-  ((hH.memLp_timeMeasure t).integrable_mul (hK.memLp_timeMeasure t)).integral_prod_right
-
 /-- **Set-integral square increment on predictable rectangles.** For any Itô integral `I` of a
 Brownian-integrable integrand `H`, the second moment of `I t - I s` over an `ℱ s`-measurable
 event `A` equals the integral of the elapsed square energy `∫_(s, t] H_r² dr` over `A`. Neither
@@ -289,10 +282,10 @@ theorem IsItoIntegral.setIntegral_sub_sq (hI : IsItoIntegral ℱ P W H I)
   have hMeq := hMZ.setIntegral_eq hst hA
   have hZt2 : IntegrableOn (fun ω ↦ Z t ω ^ 2) A P := (hZmem t).integrable_sq.integrableOn
   have hZs2 : IntegrableOn (fun ω ↦ Z s ω ^ 2) A P := (hZmem s).integrable_sq.integrableOn
-  have hAt : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure t) A P :=
-    ((hH.memLp_timeMeasure t).integrable_sq).integral_prod_right.integrableOn
-  have hAs : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure s) A P :=
-    ((hH.memLp_timeMeasure s).integrable_sq).integral_prod_right.integrableOn
+  have hAt : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure t) A P := by
+    simpa only [sq] using (hH.integrable_integral_mul_timeMeasure hH t).integrableOn
+  have hAs : IntegrableOn (fun ω ↦ ∫ r, H r ω ^ 2 ∂timeMeasure s) A P := by
+    simpa only [sq] using (hH.integrable_integral_mul_timeMeasure hH s).integrableOn
   rw [hI_Z, hZ.setIntegral_sub_sq hst (hZmem t) hA, integral_sub hZt2 hZs2, integral_sub hAt hAs]
   rw [integral_sub hZt2 hAt, integral_sub hZs2 hAs] at hMeq
   linarith
@@ -328,8 +321,8 @@ theorem IsItoIntegral.setIntegral_sub_mul_sub (hI : IsItoIntegral ℱ P W H I)
   have hint {F G : ℝ≥0 → Ω → ℝ} (hF : BrownianIntegrable ℱ P F) (hG : BrownianIntegrable ℱ P G) :
       IntegrableOn (fun ω ↦ (∫ r, F r ω * G r ω ∂timeMeasure t) -
         ∫ r, F r ω * G r ω ∂timeMeasure s) A P :=
-    ((integrable_integral_mul_timeMeasure hF hG t).sub
-      (integrable_integral_mul_timeMeasure hF hG s)).integrableOn
+    ((hF.integrable_integral_mul_timeMeasure hG t).sub
+      (hF.integrable_integral_mul_timeMeasure hG s)).integrableOn
   have hHH := hint hH hH
   have hKK := hint hK hK
   simp only [← pow_two] at hHH hKK
@@ -351,7 +344,7 @@ theorem IsItoIntegral.condExp_sub_mul_sub (hI : IsItoIntegral ℱ P W H I)
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   have hint : Integrable (fun ω ↦ (∫ r, H r ω * K r ω ∂timeMeasure t) -
       ∫ r, H r ω * K r ω ∂timeMeasure s) P :=
-    (integrable_integral_mul_timeMeasure hH hK t).sub (integrable_integral_mul_timeMeasure hH hK s)
+    (hH.integrable_integral_mul_timeMeasure hK t).sub (hH.integrable_integral_mul_timeMeasure hK s)
   refine (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s)
     (((hI.memLp hW hH t).sub (hI.memLp hW hH s)).integrable_mul
       ((hJ.memLp hW hK t).sub (hJ.memLp hW hK s)))
@@ -385,7 +378,7 @@ theorem IsItoIntegral.martingale_mul_sub (hI : IsItoIntegral ℱ P W H I)
       ((hH.isStronglyPredictable.mul hK.isStronglyPredictable).isStronglyProgressive.integral_Ioc
         nnvolume 0).stronglyAdapted
   exact (hI.martingale hW hH hIa).bilin_sub_of_condExp_bilin_sub_sub (hJ.martingale hW hK hJa)
-    (.mul ℝ ℝ) (hI.memLp hW hH) (hJ.memLp hW hK) hA (integrable_integral_mul_timeMeasure hH hK)
+    (.mul ℝ ℝ) (hI.memLp hW hH) (hJ.memLp hW hK) hA (hH.integrable_integral_mul_timeMeasure hK)
     fun _ _ hst ↦ hI.condExp_sub_mul_sub hJ hW hH hK hst
 
 /-- **Finite-horizon predictable measure on predictable rectangles.** For any Itô integral `I`
