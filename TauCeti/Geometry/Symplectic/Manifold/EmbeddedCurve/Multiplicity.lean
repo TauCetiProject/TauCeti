@@ -138,8 +138,7 @@ theorem mem_tangencySet_of_mfderiv_eq_zero (hE : 2 < finrank ℝ E)
   -- The range of `dC` would be everything, but it has dimension at most two.
   let T : ℂ →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, ℂ) I C.toFun a).toLinearMap
   have h0 : ((mfderiv 𝓘(ℝ, ℂ) I g z).range : Submodule ℝ E) = ⊥ := by
-    rw [hd]
-    exact LinearMap.range_zero
+    rw [hd, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
   rw [h0] at h
   have h2 : finrank ℝ (LinearMap.range T) ≤ 2 :=
     (LinearMap.finrank_range_le T).trans_eq Complex.finrank_real_complex
