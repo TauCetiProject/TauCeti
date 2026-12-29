@@ -64,7 +64,7 @@ theorem ker_map_incl : (FundamentalGroup.map (incl γ) x).ker = loopNormalClosur
     rw [hfN, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, map_eq_one_iff _ e.symm.injective,
       QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
   -- It kills the attached loops, so it extends to a map `g` over the cells.
-  obtain ⟨g, hg, hgf⟩ := exists_mapOfEq_comp_map_incl f hf fun i ↦
+  obtain ⟨g, hg, -, hgf⟩ := exists_mapOfEq_comp_map_incl f hf fun i ↦
     (key _).2 (fromPath_mem_loopNormalClosure i)
   rw [← key, ← hgf, MonoidHom.comp_apply, MonoidHom.mem_ker.1 ha, map_one]
 

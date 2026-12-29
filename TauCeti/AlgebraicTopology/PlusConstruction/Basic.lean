@@ -358,9 +358,8 @@ theorem fromPath_subgroupLoops (g : {g : FundamentalGroup X x // g ∈ P ∧ g �
 @[simp]
 theorem loopNormalClosure_subgroupLoops [P.Normal] :
     TwoCellAttachment.loopNormalClosure (subgroupLoops P) = P := by
-  refine le_antisymm (Subgroup.normalClosure_le_normal ?_) fun g hg ↦ ?_
-  · rintro _ ⟨g, rfl⟩
-    simpa using g.property.1
+  refine le_antisymm (TwoCellAttachment.loopNormalClosure_le_iff.2 fun g ↦ ?_) fun g hg ↦ ?_
+  · simpa using g.property.1
   · by_cases h : g = 1
     · subst h
       exact one_mem _

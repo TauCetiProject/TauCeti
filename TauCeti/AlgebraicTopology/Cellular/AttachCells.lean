@@ -150,6 +150,8 @@ theorem isIso_sigmaDesc_singularHomologyMap {ι : Type w} (e : ι ≃ c.ι)
     refine TopPair.hom_ext_of_fst _ ?_
     ext z
     rw [hχ, TopPair.Hom.fst_comp]
+    -- The ambient spaces of the disk pair and of the skeletal pair are `TopCat.disk n` and the
+    -- skeleton only up to unfolding, so the equations are composed as terms.
     refine (c.skeletonPairHom_fst_apply hf _).trans ?_
     refine (coe_characteristicCellPairMap_fst_apply_eq_map_diskHomeomorphClosedBall
       (univ : Set Y) (e' i) z).trans ?_

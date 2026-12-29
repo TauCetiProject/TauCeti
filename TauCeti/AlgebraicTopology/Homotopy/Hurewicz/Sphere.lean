@@ -368,11 +368,12 @@ lemma singularHomologyDiskBoundaryPairHurewiczIso_hom_comp_hurewicz :
     (singularHomologyDiskBoundaryPairHurewiczIso.{w} n R).hom ≫
         GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1)) =
       (diskBoundaryPair.{w} (n + 2)).singularHomologyδ R (n + 2) (n + 1) rfl := by
-  rw [singularHomologyDiskBoundaryPairHurewiczIso]
-  -- The homology of the sphere is the target of `δ` and of the Hurewicz class only up to unfolding,
-  -- so the composite is simplified by `erw`.
-  erw [Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv, Category.assoc, IsIso.inv_hom_id,
-    Category.comp_id]
+  let h := GenLoop.hurewicz R (diskBoundaryGenLoop.{w} (n + 1))
+  -- By definition, the isomorphism is `δ` followed by the inverse of the Hurewicz class. The
+  -- homology of the sphere is the target of both only up to unfolding, so the composite is
+  -- simplified by a term.
+  exact (Category.assoc _ _ _).trans <|
+    (congrArg (_ ≫ ·) (IsIso.inv_hom_id h)).trans (Category.comp_id _)
 
 /-- The connecting morphism of the disk pair sends the generator given by
 `TauCeti.singularHomologyDiskBoundaryPairHurewiczIso` to the Hurewicz class of the tautological

@@ -11,6 +11,7 @@ public import TauCeti.Topology.Homotopy.Cube.Concatenation
 public import TauCeti.Topology.Homotopy.Homotopic.With
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
+import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 
 /-!
 # The group structure on relative homotopy groups
@@ -450,11 +451,21 @@ def boundaryFundamentalGroupHom :
 
 /-- The homomorphism `boundaryFundamentalGroupHom` is the boundary homomorphism of relative homotopy
 groups, read in Mathlib's fundamental group. This is not a `simp` lemma, so that `simp` can use
-formulas for the values of `boundaryFundamentalGroupHom`. -/
+`boundaryFundamentalGroupHom_mk`. -/
 theorem boundaryFundamentalGroupHom_apply (a : RelHomotopyGroup (Fin 1) X) :
     boundaryFundamentalGroupHom a =
       HomotopyGroup.pi1MulEquivFundamentalGroup (boundaryHom a) :=
   (rfl)
+
+/-- The boundary of the class of a relative cube `p` is the class of the loop given by the boundary
+of `p`. -/
+@[simp]
+theorem boundaryFundamentalGroupHom_mk (p : RelGenLoop (Fin 1) X) :
+    boundaryFundamentalGroupHom (mk p) =
+      FundamentalGroup.fromPath
+        (Path.Homotopic.Quotient.mk (genLoopEquivOfUnique (Fin 1) (RelGenLoop.boundary p))) := by
+  rw [boundaryFundamentalGroupHom_apply, boundaryHom_apply, boundary_mk]
+  exact HomotopyGroup.pi1MulEquivFundamentalGroup_mk _
 
 /-- **Exactness at `π₁(A, a₀)`**: the loops of `A` that bound in `(X, A)` are those that die in
 `X`. -/

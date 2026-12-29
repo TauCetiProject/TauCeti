@@ -120,6 +120,7 @@ theorem singularHomologyMap_threeCellPairMap_comp_singularHomologyδ (i : ι) :
 triple is an isomorphism, as it matches the bases given by the 3-cells and the 2-cells. -/
 theorem isIso_singularHomologyδ_triple [T2Space X] [HasExactColimitsOfShape (Discrete ι) A] :
     IsIso ((triple γ).singularHomologyδ R 3 2 rfl) := by
+  -- The outer pair of `triple γ` is that of the attachment of the 3-cells (`outerPair_obj_triple`).
   have h₃ : IsIso (Sigma.desc fun i ↦ TopPair.singularHomologyMap (threeCellPairMap γ i) R 3) :=
     (attachCells γ).isIso_sigmaDesc_singularHomologyMap
       (isClosedEmbedding_twoCellIncl γ).isEmbedding R (attachCellsEquiv γ).symm (threeCellPairMap γ)
@@ -177,8 +178,9 @@ theorem isZero_singularHomology [T2Space X] [HasExactColimitsOfShape (Discrete �
 `R` of an abelian category in which coproducts indexed by the attached loops are exact. -/
 theorem isIso_singularHomologyMap_incl [T2Space X] [HasExactColimitsOfShape (Discrete ι) A]
     (n : ℕ) :
-    IsIso (((singularHomologyFunctor A n).obj R).map (TopCat.ofHom (incl γ))) :=
-  (TopPair.of (TopCat.ofHom (incl γ))
+    IsIso (((singularHomologyFunctor A n).obj R).map (TopCat.ofHom (incl γ))) := by
+  rw [singularHomologyFunctor_obj_map]
+  exact (TopPair.of (TopCat.ofHom (incl γ))
     (isClosedEmbedding_incl γ).isEmbedding).isIso_homologyMap_map_of_isZero R
       (isZero_singularHomology R γ (n + 1)) (isZero_singularHomology R γ n)
 
