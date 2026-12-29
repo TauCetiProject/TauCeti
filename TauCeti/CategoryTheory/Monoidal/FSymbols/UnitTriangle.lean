@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Pre
+import TauCeti.Algebra.Group.RegularIdempotent
 
 /-!
 # The unit triangles of F-symbols
@@ -44,20 +45,15 @@ universe u v
 variable {ι : Type u} [Fintype ι] [DecidableEq ι] {R : Type v} [CommSemiring R]
   {N : FusionRules ι} (P : PreFSymbols R N)
 
-/-- An idempotent matrix with a left inverse is the identity, and so is the left inverse. -/
-private theorem eq_one_and_eq_one {n : Type*} [Fintype n] [DecidableEq n] {M L : Matrix n n R}
-    (hM : M * M = M) (hL : L * M = 1) : M = 1 ∧ L = 1 := by
-  have h : M = 1 := by rw [← hL, ← hM, ← Matrix.mul_assoc, hL, Matrix.one_mul, hM]
-  exact ⟨h, by rwa [h, Matrix.mul_one] at hL⟩
-
 /-- Both unit triangles in the third slot, as equations between square matrices. -/
 private theorem unit_third {a b d : ι} (h : P.PentagonAt a b N.unit N.unit d) :
     (Matrix.of fun i l ↦ P.F a b N.unit d ⟨d, i, N.unitRight d⟩ ⟨b, N.unitRight b, l⟩) = 1 ∧
       (Matrix.of fun l i ↦
         P.Finv a b N.unit d ⟨b, N.unitRight b, l⟩ ⟨d, i, N.unitRight d⟩) = 1 := by
   have hd (a : ι) : (default : Fin (N.N a N.unit a)) = N.unitRight a := Subsingleton.elim _ _
-  apply eq_one_and_eq_one
-  · ext i n
+  apply IsIdempotentElem.eq_one_and_eq_one_of_left_inverse
+  · rw [isIdempotentElem_iff]
+    ext i n
     have hp := P.pentagonAt_iff .. |>.mp h d d N.unit b i (N.unitRight d) (N.unitRight d)
       (N.unitLeft N.unit) (N.unitRight b) n
     rw [Fintype.sum_eq_single b fun t ht ↦ Fintype.sum_eq_zero _ fun x ↦
@@ -87,8 +83,9 @@ private theorem unit_first {b c d : ι} (h : P.PentagonAt N.unit N.unit b c d) :
       (Matrix.of fun k j ↦
         P.Finv N.unit b c d ⟨d, k, N.unitLeft d⟩ ⟨b, N.unitLeft b, j⟩) = 1 := by
   have hd (a : ι) : (default : Fin (N.N N.unit a a)) = N.unitLeft a := Subsingleton.elim _ _
-  apply eq_one_and_eq_one
-  · ext j k
+  apply IsIdempotentElem.eq_one_and_eq_one_of_left_inverse
+  · rw [isIdempotentElem_iff]
+    ext j k
     have hp := P.pentagonAt_iff .. |>.mp h N.unit b d d (N.unitRight N.unit) (N.unitLeft b) j k
       (N.unitLeft d) (N.unitLeft d)
     rw [Fintype.sum_eq_single b fun t ht ↦ Fintype.sum_eq_zero _ fun x ↦
