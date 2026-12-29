@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu (jcguu95@gmail.com)
 -/
 module
 /- AI assistance: aided by Muse Spark, Codex, and Claude -/
-public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.UnitCoherence
+public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Unit.Coherence
 
 /-!
 # Native generator transports for the actual outer units
