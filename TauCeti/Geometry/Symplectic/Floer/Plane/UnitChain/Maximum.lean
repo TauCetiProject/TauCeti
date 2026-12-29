@@ -174,9 +174,9 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 attribute [local instance] InnerProductSpace.complexToReal
 
 /-- **The unit chain of a quadratic maximum.** For the Hamiltonian `a ‖y‖²` with `-π < a < 0`, on a
-complex inner product space with the symplectic form `Im ⟪·, ·⟫`, and any set `B` containing the
-origin, the unit chain is `1` at the origin, the only one-periodic orbit. -/
-theorem pssUnitChain_mul_norm_sq_eq_one (ha : a ∈ Ioo (-Real.pi) 0) (hB : 0 ∈ B)
+complex inner product space with the symplectic form `Im ⟪·, ·⟫`, and any set `B`, the unit chain is
+`1` at every one-periodic orbit in `B`. The only such orbit is the origin, if it lies in `B`. -/
+theorem pssUnitChain_mul_norm_sq_eq_one (ha : a ∈ Ioo (-Real.pi) 0)
     (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJt : ∀ z, ∀ y ∈ B, (imInnerSymplecticForm F).Tames (J z y))
     (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2)) :
@@ -188,7 +188,7 @@ theorem pssUnitChain_mul_norm_sq_eq_one (ha : a ∈ Ioo (-Real.pi) 0) (hB : 0 �
     omega
   funext x
   have hx : (x : ℝ → F) = fun _ ↦ 0 :=
-    mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_eq_singleton hk hB ▸ x.property)
+    mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_subset_singleton hk x.property)
   refine pssUnitChain_eq_one_of_forall_le (fun _ ↦ rfl)
     (contDiff_const.mul (contDiff_snd.norm_sq ℝ)) hJ hJt hx
     (fun _ _ y _ ↦ by simpa using mul_nonpos_of_nonpos_of_nonneg ha.2.le (sq_nonneg ‖y‖)) ?_
@@ -198,17 +198,17 @@ theorem pssUnitChain_mul_norm_sq_eq_one (ha : a ∈ Ioo (-Real.pi) 0) (hB : 0 �
   simp only [hx, hindex, finrank_real_of_complex, Nat.mul_div_cancel_left _ two_pos]
   norm_num
 
-/-- If `a` is not a multiple of `π` and `0 ∈ B`, the Floer differential of the Hamiltonian
-`a ‖y‖²` vanishes, as there is only one orbit. In particular for `-π < a < 0` its unit chain is a
+/-- If `a` is not a multiple of `π`, the Floer differential of the Hamiltonian `a ‖y‖²` vanishes, as
+there is at most one orbit in `B`. In particular for `-π < a < 0` and `0 ∈ B` its unit chain is a
 cycle, and a generator. -/
 theorem floerMatrix_mul_norm_sq_eq_zero {Je : ℝ → F → AlmostComplexStructure F}
-    (ha : ∀ k : ℤ, a ≠ k * Real.pi) (hB : 0 ∈ B)
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi)
     (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2)) :
     (imInnerSymplecticForm F).floerMatrix Je B hH = 0 := by
   ext x y
   have h (w : (imInnerSymplecticForm F).periodicOrbitsIn (fun _ y ↦ a * ‖y‖ ^ 2) B) :
       (w : ℝ → F) = 0 :=
-    mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_eq_singleton ha hB ▸ w.property)
+    mem_singleton_iff.1 (periodicOrbitsIn_mul_norm_sq_subset_singleton ha w.property)
   rw [Subtype.ext ((h x).trans (h y).symm), floerMatrix_apply_self, Matrix.zero_apply]
 
 end Quadratic
