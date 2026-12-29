@@ -23,10 +23,12 @@ is the condition `t ^ N Λ ⊆ Λ' ⊆ t ^ (-N) Λ` on two lattices `Λ` and `Λ
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.restrict`,
   `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.pullback`: restriction to smaller opens
   and pullback along a morphism of schemes;
-* `TauCeti.AlgebraicGeometry.FramedModificationChain.isPoleBounded_top_iff_nonempty_iso_trivial`: a
-  framed chain has no poles if and only if it is trivial;
-* `TauCeti.AlgebraicGeometry.ModificationChain.eventually_isPoleBounded_pow`: on a quasi-compact
-  scheme the poles of every chain are bounded by powers of ideals of the complements of the `U_j`.
+* `TauCeti.AlgebraicGeometry.FramedModificationChain.isPoleBounded_top_iff_nonempty_iso_trivial`: if
+  restriction to the `U_j` is faithful, a framed chain has no poles if and only if it is trivial;
+* `TauCeti.AlgebraicGeometry.ModificationChain.eventually_isPoleBounded_pow`: if `X` is
+  quasi-compact, the `I_j` are locally finitely generated and the `U_j` are quasi-compactly
+  embedded, scheme-theoretically dense opens containing the complements of `V(I_j)`, then the poles
+  of every chain are bounded by powers of the `I_j`.
 
 ## References
 
@@ -41,7 +43,7 @@ open CategoryTheory
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
-open FiniteLocallyFreeSheaf Scheme.Modules
+open FiniteLocallyFreeSheaf Scheme.Modules Scheme.Modules.Hom
 open Scheme.Opens (ι)
 
 universe u
@@ -56,30 +58,28 @@ variable {I J I' J' : Fin k → X.IdealSheafData}
 `E_j ⤳ E_{j + 1}` are bounded by the ideal sheaf `I j` and those of its inverse `E_{j + 1} ⤳ E_j` by
 the ideal sheaf `J j`. -/
 def isPoleBounded (I J : Fin k → X.IdealSheafData) : ObjectProperty (ModificationChain n U) :=
-  fun C ↦ ∀ j, HasPolesBoundedBy (I j) (toModuleHom (C.modification j).hom) ∧
-    HasPolesBoundedBy (J j) (toModuleHom (C.modification j).inv)
+  fun C ↦ ∀ j, (toModuleHom (C.modification j).hom).HasPolesBoundedBy (I j) ∧
+    (toModuleHom (C.modification j).inv).HasPolesBoundedBy (J j)
 
 /-- The defining property of `isPoleBounded`. -/
 theorem isPoleBounded_iff {C : ModificationChain n U} : isPoleBounded I J C ↔
-    ∀ j, HasPolesBoundedBy (I j) (toModuleHom (C.modification j).hom) ∧
-      HasPolesBoundedBy (J j) (toModuleHom (C.modification j).inv) := Iff.rfl
+    ∀ j, (toModuleHom (C.modification j).hom).HasPolesBoundedBy (I j) ∧
+      (toModuleHom (C.modification j).inv).HasPolesBoundedBy (J j) := Iff.rfl
 
 /-- Bounds on the poles of a chain only depend on its isomorphism class. -/
 instance : (isPoleBounded (n := n) (U := U) I J).IsClosedUnderIsomorphisms where
   of_iso {C D} e hC j := by
+    -- The components of `modificationIso` are the modifications, by definition.
     have h₁ : (D.modification j).hom =
         (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.inv.app j.castSucc) ≫
           (C.modification j).hom ≫
-            (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.hom.app j.succ) := by
-      rw [e.hom.comm, ← Functor.map_comp_assoc, ← comp_app, e.inv_hom_id]
-      simp
+            (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.hom.app j.succ) :=
+      (NatTrans.naturality_1 (modificationIso n U j).hom e).symm
     have h₂ : (D.modification j).inv =
         (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.inv.app j.succ) ≫
           (C.modification j).inv ≫
-            (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.hom.app j.castSucc) := by
-      rw [← cancel_mono (D.modification j).hom, Category.assoc, Category.assoc, ← e.hom.comm,
-        Iso.inv_hom_id_assoc, Iso.inv_hom_id, ← Functor.map_comp, ← comp_app, e.inv_hom_id]
-      simp
+            (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e.hom.app j.castSucc) :=
+      (NatTrans.naturality_1 (modificationIso n U j).inv e).symm
     rw [h₁, h₂]
     simp only [toModuleHom_comp, toModuleHom_map]
     exact ⟨((hC j).1.comp_map _).map_comp _, ((hC j).2.comp_map _).map_comp _⟩
@@ -100,12 +100,14 @@ theorem isPoleBounded_of_modification_eq_mapIso (I J : Fin k → X.IdealSheafDat
     exact ⟨hasPolesBoundedBy_toModuleHom_map _ _, hasPolesBoundedBy_toModuleHom_map _ _⟩
 
 /-- The constant chain satisfies all bounds on the poles. -/
+@[simp]
 theorem isPoleBounded_const (I J : Fin k → X.IdealSheafData) (E : FixedRank X n) :
     isPoleBounded I J ((const n U).obj E) :=
   isPoleBounded_of_modification_eq_mapIso I J (fun _ ↦ Iso.refl E.obj) fun _ ↦
     (Functor.mapIso_refl _ _).symm
 
 /-- The trivial chain satisfies all bounds on the poles. -/
+@[simp]
 theorem isPoleBounded_trivial (I J : Fin k → X.IdealSheafData) :
     isPoleBounded I J (trivial n U) :=
   -- The trivial chain is the constant chain of `𝒪_X^n`, by definition.
@@ -128,7 +130,7 @@ theorem isPoleBounded.restrict {C : ModificationChain n U} (hC : isPoleBounded I
   exact ⟨(hC j).1.restrictOpenHom (h j), (hC j).2.restrictOpenHom (h j)⟩
 
 /-- Replacing the opens `U_j` by equal ones does not change the bounds on the poles. -/
-theorem isPoleBounded_restrict_iff {C : ModificationChain n U} (h : ∀ j, V j = U j) :
+theorem isPoleBounded_restrict_iff_of_eq {C : ModificationChain n U} (h : ∀ j, V j = U j) :
     isPoleBounded I J ((restrict fun j ↦ (h j).le).obj C) ↔ isPoleBounded I J C := by
   obtain rfl : V = U := funext h
   exact (isPoleBounded I J).prop_iff_of_iso (restrictRefl.app C)

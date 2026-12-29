@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.HasZeroIdeal.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Vanishing
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # Morphisms with bounded poles
@@ -20,20 +21,27 @@ bounded by the ideal sheaf `I`: the product of `φ` with functions in `I` extend
 `M ⊗ I ⟶ N` on `X`. If `I` is the ideal sheaf of `n` times an effective Cartier divisor `D₀` and `N`
 is locally free, this says that `φ` comes from a morphism `M ⟶ N(n D₀)`.
 
-Bounds add under composition, are preserved by base change, and are weaker for smaller ideals. If
-`X` is quasi-compact, then under mild finiteness conditions every morphism has poles bounded by a
-power of `I`.
+Bounds are weaker for smaller ideals. The bounds `I` and `J` of two morphisms give the bound `I * J`
+of their composite if `I ⊗ J ≅ I * J`, for instance if `J` is the ideal sheaf of an effective
+Cartier divisor. Bounds by `I` are preserved by base change if the pullback of `I` is the inverse
+image ideal, for instance if `I` and its inverse image are ideal sheaves of effective Cartier
+divisors.
+
+Let `X` be quasi-compact, `I` locally finitely generated and `U` a quasi-compactly embedded open
+containing the complement of `V(I)`. If `M` is of finite type and `N` is quasi-coherent with
+sections determined by their restrictions to `U`, then every morphism has poles bounded by a power
+of `I`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.HasPolesBoundedBy`: the poles of a morphism `j^* M ⟶ j^* N` are
-  bounded by an ideal sheaf;
-* `AlgebraicGeometry.Scheme.Modules.hasPolesBoundedBy_top_iff`: a morphism has poles bounded by the
-  unit ideal if and only if it extends to `X`;
-* `AlgebraicGeometry.Scheme.Modules.HasPolesBoundedBy.comp`: bounds multiply under composition;
-* `AlgebraicGeometry.Scheme.Modules.HasPolesBoundedBy.pullback`: base change of bounds;
-* `AlgebraicGeometry.Scheme.Modules.eventually_hasPolesBoundedBy_pow`: a morphism on an open
-  containing the complement of `V(I)` has poles bounded by `I ^ n` for large `n`.
+* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy`: the poles of a morphism
+  `j^* M ⟶ j^* N` are bounded by an ideal sheaf;
+* `AlgebraicGeometry.Scheme.Modules.Hom.hasPolesBoundedBy_top_iff`: a morphism has poles bounded by
+  the unit ideal if and only if it extends to `X`;
+* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.comp`: bounds multiply under composition;
+* `AlgebraicGeometry.Scheme.Modules.Hom.HasPolesBoundedBy.pullback`: base change of bounds;
+* `AlgebraicGeometry.Scheme.Modules.Hom.eventually_hasPolesBoundedBy_pow`: under the conditions
+  above, the poles are bounded by `I ^ n` for all large `n`.
 
 ## References
 
@@ -45,7 +53,7 @@ public section
 
 open CategoryTheory Limits MonoidalCategory
 
-namespace AlgebraicGeometry.Scheme.Modules
+namespace AlgebraicGeometry.Scheme.Modules.Hom
 
 universe u
 
@@ -55,21 +63,21 @@ variable {X U : Scheme.{u}} {j : U ⟶ X} {I J : X.IdealSheafData} {M N P : X.Mo
 /-- For `j : U ⟶ X`, the morphism `φ : j^* M ⟶ j^* N` **has poles bounded by the ideal sheaf `I`**
 if its product with functions in `I` extends to `X`: there is a morphism `M ⊗ I ⟶ N` whose pullback
 to `U` is the multiplication `M ⊗ I ⟶ M` followed by `φ`. -/
-def HasPolesBoundedBy (I : X.IdealSheafData) (φ : (pullback j).obj M ⟶ (pullback j).obj N) :
+def HasPolesBoundedBy (φ : (pullback j).obj M ⟶ (pullback j).obj N) (I : X.IdealSheafData) :
     Prop :=
   ∃ g : M ⊗ I.sheaf ⟶ N, (pullback j).map g = (pullback j).map (I.tensorSheafι M) ≫ φ
 
 /-- The defining property of `HasPolesBoundedBy`. -/
-theorem hasPolesBoundedBy_iff : HasPolesBoundedBy I φ ↔
+theorem hasPolesBoundedBy_iff : φ.HasPolesBoundedBy I ↔
     ∃ g : M ⊗ I.sheaf ⟶ N, (pullback j).map g = (pullback j).map (I.tensorSheafι M) ≫ φ := Iff.rfl
 
 /-- A morphism `j^* M ⟶ j^* N` has poles bounded by the unit ideal, that is, no poles, if and only
 if it is the pullback of a morphism `M ⟶ N`. -/
 @[simp]
 theorem hasPolesBoundedBy_top_iff :
-    HasPolesBoundedBy ⊤ φ ↔ ∃ g : M ⟶ N, (pullback j).map g = φ := by
+    φ.HasPolesBoundedBy ⊤ ↔ ∃ g : M ⟶ N, (pullback j).map g = φ := by
   have : IsIso ((⊤ : X.IdealSheafData).tensorSheafι M) :=
-    (Hom.hasZeroIdeal_top_iff _).mp (IdealSheafData.hasZeroIdeal_tensorSheafι _ _)
+    (hasZeroIdeal_top_iff _).mp (IdealSheafData.hasZeroIdeal_tensorSheafι _ _)
   refine ⟨fun ⟨g, hg⟩ ↦ ⟨inv ((⊤ : X.IdealSheafData).tensorSheafι M) ≫ g, by simp [hg]⟩, ?_⟩
   rintro ⟨g, rfl⟩
   exact ⟨(⊤ : X.IdealSheafData).tensorSheafι M ≫ g, by simp⟩
@@ -77,26 +85,22 @@ theorem hasPolesBoundedBy_top_iff :
 namespace HasPolesBoundedBy
 
 /-- A bound on the poles is weaker for a smaller ideal. -/
-theorem mono (h : HasPolesBoundedBy I φ) (hJ : J ≤ I) : HasPolesBoundedBy J φ := by
+theorem mono (h : φ.HasPolesBoundedBy I) (hJ : J ≤ I) : φ.HasPolesBoundedBy J := by
   obtain ⟨g, hg⟩ := h
   refine ⟨M ◁ J.sheafHomOfLE hJ ≫ g, ?_⟩
   rw [Functor.map_comp, hg, ← Functor.map_comp_assoc]
   congr 2
   simp [IdealSheafData.tensorSheafι_eq_whiskerLeft_sheafιUnit, ← whiskerLeft_comp_assoc]
 
-/-- The pullback of a morphism on `X` has poles bounded by every ideal. -/
-theorem map (I : X.IdealSheafData) (g : M ⟶ N) : HasPolesBoundedBy I ((pullback j).map g) :=
-  (hasPolesBoundedBy_top_iff.mpr ⟨g, rfl⟩).mono le_top
-
 /-- Bounds on poles multiply under composition, if the ideals `I` and `J` satisfy
 `I ⊗ J ≅ I * J`. This holds when `J` is the ideal of an effective Cartier divisor. -/
-theorem comp {ψ : (pullback j).obj N ⟶ (pullback j).obj P} (hφ : HasPolesBoundedBy I φ)
-    (hψ : HasPolesBoundedBy J ψ) [IsIso (IdealSheafData.sheafMul I J)] :
-    HasPolesBoundedBy (I * J) (φ ≫ ψ) := by
+theorem comp {ψ : (pullback j).obj N ⟶ (pullback j).obj P} (hφ : φ.HasPolesBoundedBy I)
+    (hψ : ψ.HasPolesBoundedBy J) [IsIso (IdealSheafData.sheafMul I J)] :
+    (φ ≫ ψ).HasPolesBoundedBy (I * J) := by
   obtain ⟨g, hg⟩ := hφ
   obtain ⟨g', hg'⟩ := hψ
   -- Identify `(M ⊗ I) ⊗ J` with `M ⊗ (I * J)` over `M`.
-  obtain ⟨e, he⟩ := Hom.hasZeroIdeal_iff.mp
+  obtain ⟨e, he⟩ := hasZeroIdeal_iff.mp
     ((J.hasZeroIdeal_tensorSheafι (M ⊗ I.sheaf)).comp_of_isIso_sheafMul
       (I.hasZeroIdeal_tensorSheafι M))
   refine ⟨e.inv ≫ g ▷ J.sheaf ≫ g', ?_⟩
@@ -106,16 +110,16 @@ theorem comp {ψ : (pullback j).obj N ⟶ (pullback j).obj P} (hφ : HasPolesBou
   simp [hg]
 
 /-- Composition with the pullback of a morphism `M' ⟶ M` on `X` keeps a bound on the poles. -/
-theorem map_comp {M' : X.Modules} (h : HasPolesBoundedBy I φ) (a : M' ⟶ M) :
-    HasPolesBoundedBy I ((pullback j).map a ≫ φ) := by
+theorem map_comp {M' : X.Modules} (h : φ.HasPolesBoundedBy I) (a : M' ⟶ M) :
+    ((pullback j).map a ≫ φ).HasPolesBoundedBy I := by
   obtain ⟨g, hg⟩ := h
   refine ⟨a ▷ I.sheaf ≫ g, ?_⟩
   rw [Functor.map_comp, hg, ← Functor.map_comp_assoc, IdealSheafData.tensorSheafι_naturality,
     Functor.map_comp_assoc]
 
 /-- Composition with the pullback of a morphism `N ⟶ N'` on `X` keeps a bound on the poles. -/
-theorem comp_map {N' : X.Modules} (h : HasPolesBoundedBy I φ) (b : N ⟶ N') :
-    HasPolesBoundedBy I (φ ≫ (pullback j).map b) := by
+theorem comp_map {N' : X.Modules} (h : φ.HasPolesBoundedBy I) (b : N ⟶ N') :
+    (φ ≫ (pullback j).map b).HasPolesBoundedBy I := by
   obtain ⟨g, hg⟩ := h
   exact ⟨g ≫ b, by rw [Functor.map_comp, hg, Category.assoc]⟩
 
@@ -124,13 +128,14 @@ theorem comp_map {N' : X.Modules} (h : HasPolesBoundedBy I φ) (b : N ⟶ N') :
 `j'^* g^* M ⟶ j'^* g^* N`, has poles bounded by the inverse image ideal of `I`. This requires
 `g^* I` to be the inverse image ideal, which holds when `I` and the inverse image are ideals of
 effective Cartier divisors. -/
-protected theorem pullback (h : HasPolesBoundedBy I φ) {X' U' : Scheme.{u}} {j' : U' ⟶ X'}
+protected theorem pullback (h : φ.HasPolesBoundedBy I) {X' U' : Scheme.{u}} {j' : U' ⟶ X'}
     {g : X' ⟶ X} {g' : U' ⟶ U} (sq : CommSq g' j' j g) [IsIso (I.pullbackSheafHom g)] :
-    HasPolesBoundedBy (I.comap g) ((pullbackCompIsoOfCommSq sq).inv.app M ≫
-      (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N) := by
+    ((pullbackCompIsoOfCommSq sq).inv.app M ≫
+      (pullback g').map φ ≫ (pullbackCompIsoOfCommSq sq).hom.app N).HasPolesBoundedBy
+        (I.comap g) := by
   obtain ⟨a, ha⟩ := h
   -- Identify `g^* (M ⊗ I)` with `g^* M ⊗ I.comap g` over `g^* M`.
-  obtain ⟨e, he⟩ := Hom.hasZeroIdeal_iff.mp ((I.hasZeroIdeal_tensorSheafι M).pullback_map g)
+  obtain ⟨e, he⟩ := hasZeroIdeal_iff.mp ((I.hasZeroIdeal_tensorSheafι M).pullback_map g)
   refine ⟨e.inv ≫ (pullback g).map a, ?_⟩
   have h₁ := (pullbackCompIsoOfCommSq sq).inv.naturality a
   have h₂ := (pullbackCompIsoOfCommSq sq).inv.naturality (I.tensorSheafι M)
@@ -141,11 +146,11 @@ protected theorem pullback (h : HasPolesBoundedBy I φ) {X' U' : Scheme.{u}} {j'
   simp
 
 /-- Restriction along `k : V ⟶ U` keeps a bound on the poles. -/
-theorem restrict (h : HasPolesBoundedBy I φ) {V : Scheme.{u}} {k : V ⟶ U} {j' : V ⟶ X}
+theorem restrict (h : φ.HasPolesBoundedBy I) {V : Scheme.{u}} {k : V ⟶ U} {j' : V ⟶ X}
     (hk : k ≫ j = j') :
-    HasPolesBoundedBy I (eqToHom (congrArg (fun i ↦ (pullback i).obj M) hk.symm) ≫
+    (eqToHom (congrArg (fun i ↦ (pullback i).obj M) hk.symm) ≫
       (pullbackComp k j).inv.app M ≫ (pullback k).map φ ≫ (pullbackComp k j).hom.app N ≫
-        eqToHom (congrArg (fun i ↦ (pullback i).obj N) hk)) := by
+        eqToHom (congrArg (fun i ↦ (pullback i).obj N) hk)).HasPolesBoundedBy I := by
   subst hk
   refine h.imp fun g hg ↦ ?_
   have h₁ := (pullbackComp k j).inv.naturality g
@@ -157,6 +162,12 @@ theorem restrict (h : HasPolesBoundedBy I φ) {V : Scheme.{u}} {k : V ⟶ U} {j'
 
 end HasPolesBoundedBy
 
+/-- The pullback of a morphism on `X` has poles bounded by every ideal. -/
+@[simp]
+theorem hasPolesBoundedBy_map (I : X.IdealSheafData) (g : M ⟶ N) :
+    ((pullback j).map g).HasPolesBoundedBy I :=
+  (hasPolesBoundedBy_top_iff.mpr ⟨g, rfl⟩).mono le_top
+
 /-- **Poles are bounded by powers.** Let `X` be quasi-compact, `I` a locally finitely generated
 ideal sheaf, `U` an open containing the complement of `V(I)` with quasi-compact inclusion, `M` a
 module of finite type, and `N` a quasi-coherent module whose sections are determined by their
@@ -167,14 +178,13 @@ theorem eventually_hasPolesBoundedBy_pow {U : X.Opens} [CompactSpace X] [QuasiCo
     [M.IsFiniteType] [N.IsQuasicoherent]
     [Mono ((pullbackPushforwardAdjunction U.ι).unit.app N)]
     (φ : (pullback U.ι).obj M ⟶ (pullback U.ι).obj N) :
-    ∀ᶠ n : ℕ in Filter.atTop, HasPolesBoundedBy (I ^ n) φ := by
+    ∀ᶠ n : ℕ in Filter.atTop, φ.HasPolesBoundedBy (I ^ n) := by
   let adj := pullbackPushforwardAdjunction U.ι
   let u : N ⟶ (pushforward U.ι).obj ((pullback U.ι).obj N) := adj.unit.app N
   -- The cokernel of `N ⟶ j_* j^* N` vanishes on `U`, so a power of `I` annihilates the composite of
   -- the transpose `M ⟶ j_* j^* N` of `φ` with the projection to this cokernel.
-  have hQ : IsZero ((cokernel u).restrict U.ι) := by
-    have : IsZero (cokernel ((pullback U.ι).map u)) := isZero_cokernel_of_epi _
-    exact (this.of_iso (PreservesCokernel.iso (pullback U.ι) u)).of_iso
+  have hQ : IsZero ((cokernel u).restrict U.ι) :=
+    ((pullback U.ι).isZero_obj_cokernel_of_epi_map u).of_iso
       ((restrictFunctorIsoPullback U.ι).app _)
   have := isQuasicoherent_pushforward ((pullback U.ι).obj N) U.ι
   obtain ⟨n, hn⟩ := IdealSheafData.exists_tensorSheafι_pow_comp_eq_zero hI hU hQ
@@ -187,4 +197,4 @@ theorem eventually_hasPolesBoundedBy_pow {U : X.Opens} [CompactSpace X] [QuasiCo
     Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_id]
   exact Abelian.monoLift_comp u _ hn
 
-end AlgebraicGeometry.Scheme.Modules
+end AlgebraicGeometry.Scheme.Modules.Hom

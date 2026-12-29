@@ -18,8 +18,8 @@ import TauCeti.AlgebraicGeometry.Modules.Tensor.HomExt
 Let `I` be an ideal sheaf on a scheme `X` and `M` an `𝒪_X`-module. The multiplication
 `M ⊗ I ⟶ M` sends a pure tensor `m ⊗ r` to `r m`, so it vanishes exactly when `I` annihilates the
 sections of `M` over the affine opens. If `X` is quasi-compact and `I` is locally finitely
-generated, it follows that a morphism from a module of finite type to a quasi-coherent module which
-vanishes away from `V(I)` is annihilated by a power of `I`.
+generated, it follows that a morphism from a module of finite type to a quasi-coherent module is
+annihilated by a power of `I` if its target vanishes on an open containing the complement of `V(I)`.
 
 ## Main results
 
@@ -79,7 +79,6 @@ theorem exists_tensorSheafι_pow_comp_eq_zero [CompactSpace X]
     {M N : X.Modules} [M.IsFiniteType] [N.IsQuasicoherent]
     (hN : IsZero (N.restrict U.ι)) (f : M ⟶ N) :
     ∃ n : ℕ, (I ^ n).tensorSheafι M ≫ f = 0 := by
-  have := isQuasicoherent_image_of_isFiniteType f
   have hfin (W : X.affineOpens) : Module.Finite Γ(X, W) Γ(image f, W) :=
     (image f).finite_sections_of_isAffineOpen W W.property
   have := (Scheme.Modules.restrictFunctor U.ι).map_mono (image.ι f)

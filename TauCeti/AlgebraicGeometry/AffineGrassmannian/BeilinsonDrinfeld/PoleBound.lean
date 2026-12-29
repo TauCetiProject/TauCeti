@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.PoleBound
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 
 /-!
 # Beilinson–Drinfeld Grassmannians with bounded poles
@@ -36,8 +35,8 @@ common block collide, their multiplicities add up.
 * `TauCeti.AlgebraicGeometry.bdGrassmannianBounded_zero`: the points without poles are the unit
   points;
 * `TauCeti.AlgebraicGeometry.eventually_mem_bdGrassmannianBounded`,
-  `TauCeti.AlgebraicGeometry.iSup_bdGrassmannianBounded_obj`: the bounded subfunctors exhaust the
-  Grassmannian;
+  `TauCeti.AlgebraicGeometry.iSup_bdGrassmannianBounded_obj_eq_univ`: the bounded subfunctors
+  exhaust the Grassmannian;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianBounded_preimage_bdGrassmannianReindex`: multiplicities
   add up along diagonals.
 
@@ -101,7 +100,7 @@ lemma legsIdeal_nsmul (p : I → Fin k) (x : I → (T ⟶ Over.mk f)) (m : ℕ) 
   simp [legsIdeal_def, mul_comm m, pow_mul, Finset.prod_pow]
 
 /-- The ideals of the legs decrease in the multiplicities. -/
-lemma legsIdeal_anti (p : I → Fin k) (x : I → (T ⟶ Over.mk f)) : Antitone (legsIdeal p x) := by
+lemma legsIdeal_antitone (p : I → Fin k) (x : I → (T ⟶ Over.mk f)) : Antitone (legsIdeal p x) := by
   intro a b h j
   obtain ⟨c, rfl⟩ := exists_add_of_le h
   rw [legsIdeal_add]
@@ -143,24 +142,6 @@ lemma isRelativeEffectiveCartier_legsIdeal [IsSeparated f] [SmoothOfRelativeDime
     (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
       (graphSection_fst (x i))) _
 
-/-- If `f` is separated and smooth of relative dimension one, `legsCompl p x j` is quasi-compactly
-embedded. -/
-instance quasiCompact_legsCompl_ι [IsSeparated f] [SmoothOfRelativeDimension 1 f] (p : I → Fin k)
-    (x : I → (T ⟶ Over.mk f)) (j : Fin k) : QuasiCompact (legsCompl p x j).ι := by
-  rw [← compl_support_legsIdeal_one]
-  have := (legsIdeal p x 1 j).isAffineHom_support_compl_ι_of_locallyPrincipal
-    (isRelativeEffectiveCartier_legsIdeal p x 1 j).isEffectiveCartier.locallyPrincipal
-  infer_instance
-
-/-- If `f` is separated and smooth of relative dimension one, `legsCompl p x j` is
-scheme-theoretically dense. -/
-instance isSchemeTheoreticallyDominant_legsCompl_ι [IsSeparated f] [SmoothOfRelativeDimension 1 f]
-    (p : I → Fin k) (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
-    IsSchemeTheoreticallyDominant (legsCompl p x j).ι := by
-  rw [← compl_support_legsIdeal_one]
-  exact (isRelativeEffectiveCartier_legsIdeal p x 1
-    j).isEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι
-
 end LegsIdeal
 
 namespace BDGrassmannian
@@ -189,8 +170,8 @@ lemma Point.isPoleBounded_mk {x : I → (T ⟶ Over.mk f)}
 theorem Point.IsPoleBounded.mono {c : Point f p n T} (hc : c.IsPoleBounded a b) (ha : a ≤ a')
     (hb : b ≤ b') : c.IsPoleBounded a' b' := by
   obtain ⟨x, C, rfl⟩ := c.exists_mk_eq
-  exact isPoleBounded_mk.mpr <| ModificationChain.isPoleBounded_anti (legsIdeal_anti p x ha)
-    (legsIdeal_anti p x hb) _ (isPoleBounded_mk.mp hc)
+  exact isPoleBounded_mk.mpr <| ModificationChain.isPoleBounded_anti (legsIdeal_antitone p x ha)
+    (legsIdeal_antitone p x hb) _ (isPoleBounded_mk.mp hc)
 
 /-- The unit points satisfy all bounds on the poles. -/
 @[simp]
@@ -202,13 +183,14 @@ theorem Point.isPoleBounded_unit (a b : I → ℕ) (x : I → (T ⟶ Over.mk f))
 /-- **Bounds on poles along diagonals.** The point obtained by repeating legs along `ζ : I → J` has
 poles bounded by multiplicities `a` and `b` if and only if the original point has poles bounded by
 the sums of `a` and `b` over the fibres of `ζ`. -/
+@[simp]
 theorem Point.isPoleBounded_reindex_iff [DecidableEq J] {ζ : I → J} (hζ : ζ.Surjective)
     {q : J → Fin k} (c : Point f q n T) : (c.reindex hζ).IsPoleBounded a b ↔
       c.IsPoleBounded (fun l ↦ ∑ i with ζ i = l, a i) (fun l ↦ ∑ i with ζ i = l, b i) := by
   obtain ⟨y, C, rfl⟩ := c.exists_mk_eq
   rw [reindex_mk, isPoleBounded_mk, isPoleBounded_mk, funext (legsIdeal_comp_index ζ q y a),
     funext (legsIdeal_comp_index ζ q y b)]
-  exact ModificationChain.isPoleBounded_restrict_iff (legsCompl_comp_of_surjective hζ q y)
+  exact ModificationChain.isPoleBounded_restrict_iff_of_eq (legsCompl_comp_of_surjective hζ q y)
 
 variable [IsSeparated f] [SmoothOfRelativeDimension 1 f]
 
@@ -235,24 +217,28 @@ open BDGrassmannian
 
 variable (f) [IsSeparated f] [SmoothOfRelativeDimension 1 f] (p : I → Fin k) (n : ℕ)
 
--- The body is exposed, as for the subfunctors in `BeilinsonDrinfeld/Factorization.lean`, so that
--- membership in the subfunctor unfolds to the bound on the poles.
 /-- The **Beilinson–Drinfeld Grassmannian with bounded poles**: the subfunctor of the
 Beilinson–Drinfeld Grassmannian of `GL_n` of points with legs `(x_i)` at which the poles of the
 modifications are bounded by `∑ a_i Γ_{x_i}` and those of their inverses by `∑ b_i Γ_{x_i}`, the
 sums being over the legs in the block of the modification. -/
-@[expose, simps]
 def bdGrassmannianBounded (a b : I → ℕ) : Subfunctor (bdGrassmannian f p n) where
   obj _ := {c | c.IsPoleBounded a b}
   map φ _ hc := Point.IsPoleBounded.map hc φ.unop
 
 variable {a a' b b' : I → ℕ}
 
+variable {f p n} in
+/-- A point lies in the subfunctor with bounded poles if and only if it has bounded poles. -/
+@[simp]
+lemma mem_bdGrassmannianBounded_obj_iff {T : (Over B)ᵒᵖ} {c : (bdGrassmannian f p n).obj T} :
+    c ∈ (bdGrassmannianBounded f p n a b).obj T ↔ Point.IsPoleBounded a b c := (Iff.rfl)
+
 /-- The subfunctors with bounded poles grow with the multiplicities. -/
 @[gcongr]
 theorem bdGrassmannianBounded_mono (ha : a ≤ a') (hb : b ≤ b') :
     bdGrassmannianBounded f p n a b ≤ bdGrassmannianBounded f p n a' b' :=
-  fun _ _ hc ↦ Point.IsPoleBounded.mono hc ha hb
+  fun _ _ hc ↦ mem_bdGrassmannianBounded_obj_iff.mpr <|
+    (mem_bdGrassmannianBounded_obj_iff.mp hc).mono ha hb
 
 /-- **Points without poles are unit points**: the subfunctor with all multiplicities zero is the
 unit section. -/
@@ -260,8 +246,7 @@ theorem bdGrassmannianBounded_zero :
     bdGrassmannianBounded f p n 0 0 = Subfunctor.range (bdGrassmannianUnit f p n) := by
   ext T c
   obtain ⟨x, C, rfl⟩ := Point.exists_mk_eq c
-  -- Membership in the subfunctor is the bound on the poles, by definition.
-  refine Point.isPoleBounded_mk.trans ?_
+  refine (mem_bdGrassmannianBounded_obj_iff.trans Point.isPoleBounded_mk).trans ?_
   rw [legsIdeal_zero,
     FramedModificationChain.isPoleBounded_top_iff_nonempty_iso_trivial fun _ ↦ inferInstance]
   constructor
@@ -290,14 +275,14 @@ theorem eventually_mem_bdGrassmannianBounded {T : (Over B)ᵒᵖ}
   have h := C.toModificationChain.eventually_isPoleBounded_pow (I := legsIdeal p x 1)
     (fun j ↦ (isRelativeEffectiveCartier_legsIdeal p x 1 j).isEffectiveCartier.fg_ideal)
     fun j ↦ (compl_support_legsIdeal_one p x j).le
-  -- Membership in the subfunctor is the bound on the poles, by definition.
-  refine h.mono fun m hm ↦ Point.isPoleBounded_mk.mpr ?_
+  refine h.mono fun m hm ↦ mem_bdGrassmannianBounded_obj_iff.mpr (Point.isPoleBounded_mk.mpr ?_)
   have hm' : (fun _ ↦ m) = m • (1 : I → ℕ) := by ext; simp
   rwa [hm', funext (legsIdeal_nsmul p x m 1)]
 
 /-- **The subfunctors with bounded poles exhaust the Beilinson–Drinfeld Grassmannian** on test
 schemes `T` for which `T ×_B X` is quasi-compact. -/
-theorem iSup_bdGrassmannianBounded_obj (T : (Over B)ᵒᵖ) [CompactSpace ↥(pullback T.unop.hom f)] :
+theorem iSup_bdGrassmannianBounded_obj_eq_univ (T : (Over B)ᵒᵖ)
+    [CompactSpace ↥(pullback T.unop.hom f)] :
     (⨆ m : ℕ, bdGrassmannianBounded f p n (fun _ ↦ m) fun _ ↦ m).obj T = Set.univ := by
   rw [Subfunctor.iSup_obj, Set.eq_univ_iff_forall]
   exact fun c ↦ Set.mem_iUnion.mpr (eventually_mem_bdGrassmannianBounded c).exists
@@ -318,6 +303,9 @@ theorem bdGrassmannianBounded_preimage_bdGrassmannianReindex (hζ : ζ.Surjectiv
       bdGrassmannianBounded f q n (fun l ↦ ∑ i with ζ i = l, a i)
         fun l ↦ ∑ i with ζ i = l, b i := by
   ext T c
+  rw [Subfunctor.preimage_obj, Set.mem_preimage, mem_bdGrassmannianBounded_obj_iff,
+    mem_bdGrassmannianBounded_obj_iff]
+  -- The morphism sends `c` to `c.reindex hζ`, by definition.
   exact BDGrassmannian.Point.isPoleBounded_reindex_iff hζ c
 
 end Reindex

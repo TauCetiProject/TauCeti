@@ -43,7 +43,7 @@ instance isQuasicoherent_image {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
 
 /-- A sheaf of modules which is both a quotient of a quasicoherent sheaf and a subsheaf of a
 quasicoherent sheaf is quasicoherent. -/
-theorem isQuasicoherent_of_mono_of_epi {X : Scheme.{u}} {M N P : X.Modules} (p : M ⟶ P)
+theorem isQuasicoherent_of_epi_of_mono {X : Scheme.{u}} {M N P : X.Modules} (p : M ⟶ P)
     (i : P ⟶ N) [Epi p] [Mono i] [M.IsQuasicoherent] [N.IsQuasicoherent] : P.IsQuasicoherent :=
   have := strongEpi_of_epi p
   (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
@@ -51,7 +51,7 @@ theorem isQuasicoherent_of_mono_of_epi {X : Scheme.{u}} {M N P : X.Modules} (p :
 
 /-- The ambient image of a morphism from a sheaf of finite type to a quasicoherent sheaf is
 quasicoherent. The source need not be quasicoherent. -/
-theorem isQuasicoherent_image_of_isFiniteType {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
+instance isQuasicoherent_image_of_isFiniteType {X : Scheme.{u}} {M N : X.Modules} (f : M ⟶ N)
     [M.IsFiniteType] [N.IsQuasicoherent] : (image f).IsQuasicoherent := by
   choose U hU I _ π hπ using M.exists_epi_free_restrict
   refine (isQuasicoherent_iff_of_iSup_eq_top _ U
@@ -66,6 +66,6 @@ theorem isQuasicoherent_image_of_isFiniteType {X : Scheme.{u}} {M N : X.Modules}
   have : Epi q := hπ x
   have := F.map_mono (image.ι f)
   have := F.map_epi (factorThruImage f)
-  exact isQuasicoherent_of_mono_of_epi (q ≫ F.map (factorThruImage f)) (F.map (image.ι f))
+  exact isQuasicoherent_of_epi_of_mono (q ≫ F.map (factorThruImage f)) (F.map (image.ι f))
 
 end AlgebraicGeometry.Scheme.Modules
