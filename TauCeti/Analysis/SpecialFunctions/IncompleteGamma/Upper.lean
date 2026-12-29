@@ -147,6 +147,26 @@ theorem upperIncompleteGamma_eq_integral (a z : ℂ) :
   rw [neg_add, _root_.Complex.exp_add]
   ring
 
+/-- For `Re a ≤ 1` and nonreal `z`, the distance `|Im z|` of the horizontal ray from
+the real axis gives `‖Γ(a,z)‖ ≤ exp(-Re z) |Im z|^(Re a - 1) exp(π |Im a|)`. -/
+theorem norm_upperIncompleteGamma_le_of_im_ne_zero {a z : ℂ} (ha : a.re ≤ 1) (hz : z.im ≠ 0) :
+    ‖upperIncompleteGamma a z‖ ≤
+      Real.exp (-z.re) * (|z.im| ^ (a.re - 1) * Real.exp (Real.pi * |a.im|)) := by
+  rw [upperIncompleteGamma_def, norm_mul, norm_exp, neg_re]
+  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
+  let C := |z.im| ^ (a.re - 1) * Real.exp (Real.pi * |a.im|)
+  calc
+    _ ≤ ∫ t in Ioi (0 : ℝ), C * Real.exp (-t) := by
+      refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).const_mul C) ?_
+      filter_upwards with t
+      rw [norm_mul, norm_exp, neg_re, ofReal_re]
+      refine mul_le_mul_of_nonneg_right ((norm_cpow_le_mul_exp _ _).trans ?_) (Real.exp_pos _).le
+      simp only [sub_re, one_re, sub_im, one_im, sub_zero, C]
+      refine mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos (abs_pos.mpr hz) ?_
+        (sub_nonpos.mpr ha)) (Real.exp_pos _).le
+      simpa using abs_im_le_norm (z + t)
+    _ = C := by rw [integral_const_mul, integral_exp_neg_Ioi, neg_zero, Real.exp_zero, mul_one]
+
 /-- On a real ray, the upper incomplete Gamma function is the usual tail integral.
 The identity also holds at the definition's junk values; convergence is guaranteed for `x > 0`. -/
 theorem upperIncompleteGamma_ofReal (a : ℂ) (x : ℝ) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LegendreFraction
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
@@ -120,6 +121,20 @@ theorem expIntegralE_eq_cpow_mul_integral (p z : ℂ) :
     expIntegralE p z =
       z ^ (p - 1) * ∫ t in Ioi (0 : ℝ), (z + t) ^ (-p) * cexp (-(z + t)) := by
   rw [expIntegralE_def, upperIncompleteGamma_eq_integral, sub_sub_cancel_left]
+
+/-- On the slit plane, conjugating the order and argument conjugates the generalized
+exponential integral. -/
+theorem expIntegralE_conj (p : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    expIntegralE (conj p) (conj z) = conj (expIntegralE p z) := by
+  rw [expIntegralE_eq_cpow_mul_integral, expIntegralE_eq_cpow_mul_integral, map_mul,
+    conj_cpow _ _ (mem_slitPlane_iff_arg.mp hz).1, map_sub, conj_conj, map_one, ← integral_conj]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+  have h : z + t ∈ slitPlane := by
+    rw [add_comm]
+    exact ofReal_add_mem_slitPlane hz (le_of_lt ht)
+  rw [show conj z + t = conj (z + t) by simp, conj_cpow _ _ (mem_slitPlane_iff_arg.mp h).1,
+    map_neg, conj_conj, map_mul, ← exp_conj, map_neg]
 
 /-- **DLMF 8.19.2** on the real axis: `E_p(x) = x^{p−1} ∫ₓ^∞ t^{−p} e^{−t} dt`. -/
 theorem expIntegralE_ofReal (p : ℂ) (x : ℝ) :
