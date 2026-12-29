@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
 public import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity
 
@@ -22,6 +23,9 @@ into the first-vanishing-index hypotheses used for Jones–Wenzl projections.
 
 These comparisons hold in positive characteristic too, provided `u ≠ ±1`. At the excluded
 units, the evaluations at `±2` are instead governed by the characteristic of the ring.
+
+At every unit `u`, including `±1`, the quantum factorial `[n]!` vanishes exactly when `n` is at
+least the quantum order (`quantumOrder_add_inv_le_iff`).
 
 ## References
 
@@ -90,6 +94,18 @@ theorem quantumOrder_add_inv_of_odd_orderOf (hu₁ : u ≠ 1)
     exact hu₁ (h.trans hp)
   have hfin : IsOfFinOrder u := orderOf_pos_iff.mp hu.pos
   rw [quantumOrder_add_inv_eq_orderOf_sq hu₁ hu₂ hfin, hu.coprime_two_right.orderOf_pow]
+
+/-- The quantum factorial `[n]!` vanishes at a unit `u` exactly when `n` is at least the quantum
+order of `u + u⁻¹`. The units `±1` are allowed. -/
+theorem quantumOrder_add_inv_le_iff [Nontrivial R] (u : Rˣ) (n : ℕ) :
+    quantumOrder ((u : R) + ↑u⁻¹) ≤ n ↔
+      laurentEval (R := ℤ) u (laurentQuantumFactorial n) = 0 := by
+  rw [← not_iff_not, not_le, lt_quantumOrder_iff, laurentQuantumFactorial_def, map_prod, ← ne_eq,
+    Finset.prod_ne_zero_iff]
+  simp only [qInt_add_inv_eq_laurentEval, Finset.mem_range]
+  refine ⟨fun h j hj => by simpa using h (j + 1) j.succ_pos hj, fun h j hj hjn => ?_⟩
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_one.mpr hj
+  simpa using h j hjn
 
 /-- A primitive sixth root and a primitive third root in `𝔽₇` have the same quantum order,
 although their multiplicative orders differ by a factor of two. -/
