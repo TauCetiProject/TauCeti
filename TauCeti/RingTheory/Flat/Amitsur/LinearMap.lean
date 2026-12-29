@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 
 /-!
@@ -54,10 +55,6 @@ theorem LinearMap.exists_baseChange_eq_iff {g : S ⊗[R] M →ₗ[S] S ⊗[R] N}
       simp only [LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
         TensorProduct.mk_apply, TauCeti.Amitsur.d₀_def, LinearMap.sub_apply, LinearMap.zero_apply,
         h m, sub_self])
-    refine ⟨f, ?_⟩
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro s m
-    rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul]
-    congr 1
+    refine ⟨f, LinearMap.ext_one_tmul fun m ↦ ?_⟩
     simpa only [LinearMap.compRight_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
       TensorProduct.mk_apply, LinearMap.baseChange_tmul] using LinearMap.congr_fun hf m
