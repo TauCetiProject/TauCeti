@@ -44,8 +44,10 @@ the frontier; they span the space as soon as the cell has a vertex off the front
 dimension the closed cells overlap only on null sets, so the cell decomposition gives an additive
 formula for integrals over the domain; this fails in dimension zero, where repeated cells would be
 counted more than once. In every dimension, `Lᵖ` bounds on the open cells with one constant give the
-bound on the open mesh domain (`TauCeti.SimplicialMesh.norm_le_mul_norm_of_forall_cellOpen`). A
-point of an open simplex lies in no other closed cell
+bound on the open mesh domain (`TauCeti.SimplicialMesh.norm_le_mul_norm_of_forall_cellOpen`), and a
+function that is constant on each open cell is almost everywhere strongly measurable there
+(`TauCeti.SimplicialMesh.aestronglyMeasurable_of_forall_mem_cellOpen_eq`). A point of an open
+simplex lies in no other closed cell
 (`TauCeti.SimplicialMesh.eq_of_mem_interior_of_mem_closedInterior`).
 
 ## References
@@ -567,6 +569,29 @@ theorem ae_restrict_domainOpens_iff {s : EuclideanSpace ℝ (Fin d) → Prop} :
       ∀ i, ∀ᵐ x ∂volume.restrict (M.cell i).closedInterior, s x := by
   rw [M.restrict_domainOpens, M.domain_eq_iUnion]
   exact ae_restrict_iUnion_iff _ _
+
+omit [NeZero d] in
+/-- A function that is constant on every open cell of a mesh is almost everywhere strongly
+measurable on the open mesh domain. -/
+theorem aestronglyMeasurable_of_forall_mem_cellOpen_eq {β : Type*} [TopologicalSpace β]
+    {g : EuclideanSpace ℝ (Fin d) → β} {c : Fin M.numCells → β}
+    (hg : ∀ i, ∀ x ∈ (M.cell i).cellOpen, g x = c i) :
+    AEStronglyMeasurable g
+      (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d)))) := by
+  classical
+  -- Almost everywhere `g x` is a function of the set of open cells containing `x`.
+  let idx (x : EuclideanSpace ℝ (Fin d)) : Set (Fin M.numCells) := {i | x ∈ (M.cell i).cellOpen}
+  have hidx : Measurable idx :=
+    measurable_set_iff.2 fun i ↦ (M.cell i).cellOpen.isOpen.measurableSet.mem
+  let φ (s : Set (Fin M.numCells)) : β := if h : s.Nonempty then c h.some else g 0
+  refine ⟨φ ∘ idx, StronglyMeasurable.of_discrete.comp_measurable hidx,
+    M.ae_restrict_domainOpens_iff.2 fun i ↦ ?_⟩
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen]
+  filter_upwards [ae_restrict_mem (M.cell i).cellOpen.isOpen.measurableSet] with x hx
+  have h : (idx x).Nonempty := ⟨i, hx⟩
+  simp only [Function.comp_apply, φ, dite_eq_left h]
+  exact hg _ x h.some_mem
 
 /-- In positive dimension, the integral of an integrable function over the mesh region is the sum
 of its integrals over the closed cells. -/

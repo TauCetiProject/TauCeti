@@ -23,7 +23,9 @@ this for a family of local representatives (`TauCeti.SimplicialMesh.norm_sq_eq_s
 for the value and the weak gradient of a function in `W^{1,2}`
 (`TauCeti.SimplicialMesh.norm_value_sq_eq_sum`, `TauCeti.SimplicialMesh.norm_gradient_sq_eq_sum`).
 In dimension zero a mesh may repeat a cell, and the first two identities fail. The identity for the
-gradient holds in every dimension, because in dimension zero all gradients are zero.
+gradient holds in every dimension, because in dimension zero all gradients are zero. On one cell,
+the squared `L²` norm of the value is the integral of its square over the closed cell
+(`TauCeti.SimplicialMesh.setIntegral_value_sq_eq_norm_sq`).
 
 As a consequence, the energy of a sum of functions `u_j`, of which at most `N` have a nonzero
 gradient on each cell, satisfies `‖∇ ∑_j u_j‖² ≤ N ∑_j ‖∇u_j‖²`
@@ -62,6 +64,17 @@ theorem norm_sq_eq_sum_of_ae_eq [NeZero d] {F : Type*} [NormedAddCommGroup F]
     (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f) :
     ‖f‖ ^ 2 = ∑ i, ‖g i‖ ^ 2 := by
   simpa using M.norm_rpow_eq_sum_of_ae_eq two_ne_zero ENNReal.ofNat_ne_top f g hg
+
+/-- The integral of the squared value of a function in `W^{1,2}` of the open mesh domain over a
+closed cell is the squared `L²` norm of the value of its restriction to the open cell. -/
+theorem setIntegral_value_sq_eq_norm_sq (u : W1p volume M.domainOpens 2) (i : Fin M.numCells) :
+    ∫ x in (M.cell i).closedInterior, W1p.value u x ^ 2 =
+      ‖W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ ^ 2 := by
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
+    ← Affine.Simplex.coe_cellOpen]
+  simpa only [ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs, sq_abs] using
+    W1p.setIntegral_norm_value_rpow_eq_norm_value_restrictL_rpow (M.cellOpen_le_domainOpens i)
+      ENNReal.ofNat_ne_top u
 
 /-- On a mesh of positive dimension, the squared `L²` norm of the value of a function in
 `W^{1,2}` of the open mesh domain is the sum of those of its restrictions to the open cells. -/

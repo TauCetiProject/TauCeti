@@ -24,8 +24,10 @@ for real integrals with real exponents and roots
 (`MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg`); this is the squared form for `p = q = 2`,
 without roots or sign conditions, as it is used in energy estimates. Applied to `u²` and `v²`,
 the Cauchy–Schwarz inequality gives the fourth-moment form `∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`
-(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`). If `fᵢ` and `gᵢ` are square-integrable,
-`∫ fᵢ² → 0` and the integrals `∫ gᵢ²` are bounded, then `∫ fᵢ gᵢ → 0`
+(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`). For finitely many pairs `fᵢ`, `gᵢ`, on possibly
+different measure spaces, with `∫ gᵢ² ≤ wᵢ bᵢ`, it gives the weighted form
+`(∑ᵢ ∫ fᵢ gᵢ)² ≤ (∑ᵢ wᵢ ∫ fᵢ²) (∑ᵢ bᵢ)` (`TauCeti.sq_sum_integral_mul_le_sum_mul_sum`). If `fᵢ` and
+`gᵢ` are square-integrable, `∫ fᵢ² → 0` and the integrals `∫ gᵢ²` are bounded, then `∫ fᵢ gᵢ → 0`
 (`TauCeti.tendsto_integral_mul_of_integral_sq_le`).
 
 Against the constant function `1` it gives the set-integral form
@@ -75,6 +77,21 @@ theorem sq_integral_mul_le_integral_sq_mul_integral_sq {α : Type*} [MeasurableS
         pow_le_pow_left₀ (integral_nonneg fun x ↦ by positivity) h 2
     _ = (∫ x, f x ^ 2 ∂μ) * ∫ x, g x ^ 2 ∂μ := by
         rw [mul_pow, Real.sq_sqrt hF, Real.sq_sqrt hG]
+
+/-- **A weighted Cauchy–Schwarz inequality for a finite sum of integrals** over possibly different
+measure spaces: if `∫ gᵢ² ≤ wᵢ bᵢ` with weights `wᵢ ≥ 0` and `bᵢ ≥ 0`, then
+`(∑ᵢ ∫ fᵢ gᵢ)² ≤ (∑ᵢ wᵢ ∫ fᵢ²) (∑ᵢ bᵢ)`. -/
+theorem sq_sum_integral_mul_le_sum_mul_sum {ι : Type*} (S : Finset ι) {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} {f g : ∀ i, X i → ℝ} {w b : ι → ℝ}
+    (hf : ∀ i ∈ S, MemLp (f i) 2 (μ i)) (hg : ∀ i ∈ S, MemLp (g i) 2 (μ i))
+    (hw : ∀ i ∈ S, 0 ≤ w i) (hb : ∀ i ∈ S, 0 ≤ b i)
+    (hgb : ∀ i ∈ S, ∫ x, g i x ^ 2 ∂μ i ≤ w i * b i) :
+    (∑ i ∈ S, ∫ x, f i x * g i x ∂μ i) ^ 2 ≤
+      (∑ i ∈ S, w i * ∫ x, f i x ^ 2 ∂μ i) * ∑ i ∈ S, b i := by
+  have hF (i : ι) : 0 ≤ ∫ x, f i x ^ 2 ∂μ i := integral_nonneg fun _ ↦ sq_nonneg _
+  refine Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul S (fun i hi ↦ mul_nonneg (hw i hi) (hF i)) hb
+    fun i hi ↦ (sq_integral_mul_le_integral_sq_mul_integral_sq (hf i hi) (hg i hi)).trans ?_
+  exact (mul_le_mul_of_nonneg_left (hgb i hi) (hF i)).trans_eq (by ring)
 
 /-- For square-integrable real functions `f i` and `g i`: if the integrals of `(f i)²` tend to zero
 and the integrals of `(g i)²` are bounded, then the integrals of `f i * g i` tend to zero. -/
