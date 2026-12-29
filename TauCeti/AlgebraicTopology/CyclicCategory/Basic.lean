@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.AddConstMap.Basic
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Quotient
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
@@ -594,6 +595,13 @@ variable (C : Type*) [Category C]
 @[expose]
 def toSimplicial : ConnesCyclicObject C ⥤ SimplicialObject C :=
   (Functor.whiskeringLeft _ _ C).obj CyclicCategory.fromSimplex.op
+
+/-- Colimits of cyclic objects are computed on the underlying simplicial objects. -/
+instance {J : Type*} [Category* J] [Limits.HasColimitsOfShape J C] :
+    Limits.PreservesColimitsOfShape J (toSimplicial C) :=
+  -- `toSimplicial` is precomposition with `Δᵒᵖ ⥤ Λᵒᵖ` by definition.
+  inferInstanceAs (Limits.PreservesColimitsOfShape _
+    ((Functor.whiskeringLeft _ _ C).obj CyclicCategory.fromSimplex.op))
 
 variable {C}
 

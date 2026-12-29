@@ -27,7 +27,7 @@ Kottwitz's set `B(G)` is the class of a decent point, that is, of a `b ∈ G(Bre
 so `B(G)` is the union of the images of the sets `G(E_r)`.
 
 Decent representatives are the input for the construction of the algebraic `σ`-centralizer in
-`TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer`.
+`TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer.Basic`.
 
 ## Main results
 
