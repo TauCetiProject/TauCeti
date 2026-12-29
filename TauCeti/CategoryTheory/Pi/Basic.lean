@@ -9,13 +9,16 @@ public import Mathlib.CategoryTheory.Pi.Basic
 public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Functor.FullyFaithful
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 
 /-!
 # Products of functors
 
 For families of functors `G i : A i ⥤ B i`, the product functor `Functor.pi G` is fully faithful
 when every `G i` is (`CategoryTheory.Functor.FullyFaithful.pi`), and essentially surjective when
-every `G i` is (`CategoryTheory.Functor.essSurj_pi`). The automorphism group of an object of a
+every `G i` is (`CategoryTheory.Functor.essSurj_pi`). A functor to a product category given by
+its components is faithful if and only if the components are jointly faithful
+(`CategoryTheory.Functor.faithful_pi'_iff`). The automorphism group of an object of a
 product category is the product of the automorphism groups of its components
 (`CategoryTheory.Pi.autMulEquiv`). Any functor out of a product category sends a tuple of
 identities to the identity (`CategoryTheory.Functor.map_pi_id`) and a tuple of composites to the
@@ -40,6 +43,13 @@ instance Functor.essSurj_pi (G : ∀ i, A i ⥤ B i) [∀ i, (G i).EssSurj] :
     (Functor.pi G).EssSurj where
   mem_essImage Y :=
     ⟨fun i ↦ (G i).objPreimage (Y i), ⟨Pi.isoMk fun i ↦ (G i).objObjPreimageIso (Y i)⟩⟩
+
+/-- A functor to an indexed product of categories, given by its components, is faithful if and only
+if the components are jointly faithful. -/
+theorem Functor.faithful_pi'_iff {C : Type*} [Category* C] (F : ∀ i, C ⥤ A i) :
+    (Functor.pi' F).Faithful ↔ JointlyFaithful F where
+  mp _ := ⟨fun h ↦ (Functor.pi' F).map_injective (by ext i; simpa using h i)⟩
+  mpr hF := ⟨fun h ↦ hF.map_injective fun i ↦ by simpa using congrFun h i⟩
 
 variable {D : Type*} [Category* D] (Φ : (∀ i, A i) ⥤ D)
 
