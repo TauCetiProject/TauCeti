@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Artinian.Ring
+import Mathlib.RingTheory.Localization.Ideal
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
 # Finite quotients pass to quotient rings and localizations
@@ -31,6 +34,10 @@ ideal `J` of `R`, and the localization map `R ⧸ J → S ⧸ I` is surjective s
 * `Ring.HasFiniteQuotients.isDomain_of_infinite`: an infinite commutative ring with finite quotients
   is a domain.
 * `Ring.HasFiniteQuotients.of_isLocalization`: finite quotients pass to localizations.
+* `Ring.HasFiniteQuotients.of_isLocalization_of_isAddFG`: a domain that is a localization of a ring
+  finitely generated as an additive group has finite quotients.
+* `Ring.HasFiniteQuotients.exists_dvd_pow_sub_one`: in a ring with finite quotients, an element
+  coprime to `x ≠ 0` has a positive power congruent to `1` modulo `x`.
 -/
 
 public section
@@ -96,5 +103,34 @@ theorem of_isLocalization : Ring.HasFiniteQuotients S where
     exact Ideal.Quotient.eq_zero_iff_mem.2 hx
 
 end Localization
+
+/-- If `R` is finitely generated as an additive group, then every localization of `R` that is a
+domain has finite quotients. The ring `R` itself need not be a domain. -/
+theorem of_isLocalization_of_isAddFG {R : Type*} (S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] [IsDomain S] [IsAddFG R] (M : Submonoid R) [IsLocalization M S] :
+    Ring.HasFiniteQuotients S := by
+  -- `S` is also a localization of the image of `R`, a domain that is finite over `ℤ`
+  let f := (algebraMap R S).rangeRestrict
+  have hf : Function.Surjective f := (algebraMap R S).rangeRestrict_surjective
+  have : IsAddFG (algebraMap R S).range := .of_surjective f hf
+  have : Ring.HasFiniteQuotients (algebraMap R S).range := .of_module_finite ℤ _
+  have hcomp : (RingHom.id S).comp (algebraMap R S) =
+      (algebraMap (algebraMap R S).range S).comp f := by
+    ext r
+    rw [RingHom.id_comp, RingHom.comp_apply, Algebra.algebraMap_ofSubring, Subring.subtype_apply,
+      RingHom.coe_rangeRestrict]
+  have : IsLocalization (M.map f) S :=
+    .of_surjective M S f hf (RingHom.id S) Function.surjective_id hcomp
+      (((RingHom.ker_eq_bot_iff_eq_zero _).2 fun _ h ↦ h).trans_le bot_le)
+  exact .of_isLocalization S (M.map f)
+
+/-- In a ring with finite quotients, an element `y` coprime to `x ≠ 0` has a power, with positive
+exponent, congruent to `1` modulo `x`. -/
+theorem exists_dvd_pow_sub_one {R : Type*} [CommRing R] [Ring.HasFiniteQuotients R] {x y : R}
+    (hx : x ≠ 0) (h : IsCoprime y x) : ∃ m : ℕ, 0 < m ∧ x ∣ y ^ m - 1 := by
+  have : Finite (R ⧸ Ideal.span {x}) := finiteQuotient (by simpa using hx)
+  simpa only [Ideal.mem_span_singleton] using
+    (Ideal.exists_pow_sub_one_mem_iff_sup_eq_top isMulTorsion_of_finite).2
+      (Ideal.isCoprime_iff_sup_eq.1 ((Ideal.isCoprime_span_singleton_iff y x).2 h))
 
 end Ring.HasFiniteQuotients

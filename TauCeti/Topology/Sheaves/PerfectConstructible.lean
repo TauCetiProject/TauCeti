@@ -100,10 +100,11 @@ instance : ObjectProperty.IsStableUnderShift (IsPerfectConstant (Λ := Λ) (X :=
   inferInstanceAs (ObjectProperty.IsStableUnderShift (ObjectProperty.map (IsPerfect Λ)
     (constantSheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)).mapDerivedCategory) ℤ)
 
-/-- Every integral shift of a perfect-constant complex is perfect-constant. -/
-theorem IsPerfectConstant.shift {K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ))}
-    (hK : IsPerfectConstant K) (n : ℤ) : IsPerfectConstant (K⟦n⟧) :=
-  ObjectProperty.le_shift (IsPerfectConstant (Λ := Λ) (X := X)) n K hK
+/-- An integral shift preserves and reflects perfect-constancy. -/
+@[simp]
+theorem isPerfectConstant_shift_iff (K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ)))
+    (n : ℤ) : IsPerfectConstant (K⟦n⟧) ↔ IsPerfectConstant K :=
+  ObjectProperty.prop_shift_iff_of_isStableUnderShift IsPerfectConstant K n
 
 instance : ObjectProperty.ContainsZero (IsPerfectConstant (Λ := Λ) (X := X)) := by
   -- With distinct ring and module universes, countable limits use small diagram shapes.
@@ -200,13 +201,19 @@ theorem isPerfectConstantOn_iff :
         (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X)).obj K) :=
   Iff.rfl
 
+/-- An integral shift preserves and reflects perfect-constancy on a fixed subset. -/
+@[simp]
+theorem isPerfectConstantOn_shift_iff (n : ℤ) :
+    IsPerfectConstantOn (K⟦n⟧) Z ↔ IsPerfectConstantOn K Z :=
+  let F := derivedPullback (ModuleCat.{u} Λ)
+    (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X)
+  (isPerfectConstant_iff_of_iso ((F.commShiftIso n).app K)).trans
+    (isPerfectConstant_shift_iff (F.obj K) n)
+
 /-- A shift preserves perfect-constancy on the same subset. -/
 theorem IsPerfectConstantOn.shift (hK : IsPerfectConstantOn K Z) (n : ℤ) :
     IsPerfectConstantOn (K⟦n⟧) Z :=
-  let F := derivedPullback (ModuleCat.{u} Λ)
-    (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X)
-  IsPerfectConstant.of_iso ((F.commShiftIso n).symm.app K)
-    (IsPerfectConstant.shift hK n)
+  (isPerfectConstantOn_shift_iff n).mpr hK
 
 /-- Perfect-constancy on a subset is invariant under isomorphism in the derived category. -/
 theorem IsPerfectConstantOn.of_iso (e : K ≅ L) (hK : IsPerfectConstantOn K Z) :
@@ -331,7 +338,7 @@ instance : ObjectProperty.IsClosedUnderIsomorphisms
     (IsPerfectConstructible (Λ := Λ) (X := X)) where
   of_iso e hK := hK.of_iso e
 
-/-- The same constructible stratification witnesses perfect-constructibility after a shift. -/
+/-- Every integral shift of a perfect-constructible complex is perfect-constructible. -/
 theorem IsPerfectConstructible.shift (hK : IsPerfectConstructible K) (n : ℤ) :
     IsPerfectConstructible (K⟦n⟧) :=
   TauCeti.HasConstructibleStratification.mono hK fun _ h ↦ h.shift n
