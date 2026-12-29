@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Posterior
 public import TauCeti.MeasureTheory.Measure.Mixture.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Probability.Kernel.Composition.WithDensity
 import TauCeti.Probability.Kernel.Disintegration.WithDensity
 
 /-!
@@ -150,14 +151,9 @@ theorem posterior_ae_eq_smul_withDensity (hℓ : AEMeasurable (Function.uncurry 
     rw [withDensity_apply _ .univ, Measure.restrict_univ]
   -- The joint law has density `ℓ` with respect to `μ.prod ν`, so the reversed joint law has the
   -- swapped density, and its disintegration normalizes the sections `ℓ · x` by the evidence.
-  have hjoint : μ ⊗ₘ κ = (μ.prod ν).withDensity (Function.uncurry ℓ) := by
-    ext s hs
-    rw [Measure.compProd_apply hs, Measure.withDensity_prod_apply hℓ hs]
-    refine lintegral_congr_ae (hκ.mono fun z hz ↦ ?_)
-    simp only [hz, withDensity_apply _ (measurable_prodMk_left hs), Function.uncurry_apply_pair]
   have hℓs : AEMeasurable (fun p : X × Ω ↦ ℓ p.2 p.1) (ν.prod μ) := hℓ.prod_swap
   have hswap : (μ ⊗ₘ κ).map Prod.swap = (ν.prod μ).withDensity fun p ↦ ℓ p.2 p.1 := by
-    rw [hjoint]
+    rw [Measure.compProd_eq_withDensity_prod hℓ hκ]
     exact (Measure.measurePreserving_swap.withDensity_comp hℓs).map_eq
   have hpost := Measure.condKernel_ae_eq_withDensity_of_eq_withDensity_prod hswap hℓs
   rw [Measure.fst_map_swap, Measure.snd_compProd] at hpost

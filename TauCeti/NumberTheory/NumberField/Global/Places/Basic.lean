@@ -349,6 +349,14 @@ theorem normAbs_pow_finrank (v : Place K) (x : K) :
   rw [normAbs_apply, one_div,
     Real.rpow_inv_natCast_pow (normalizedAbsValue_nonneg v x) Module.finrank_pos.ne']
 
+/-- At a finite place `v`, a bound `|x|_v ≤ t` on the degree-normalized absolute value is the bound
+`t ^ [K : ℚ]` on the `v`-adic absolute value. -/
+theorem normAbs_inl_le_iff (v : HeightOneSpectrum (𝓞 K)) {x : K} {t : ℝ} (ht : 0 ≤ t) :
+    normAbs (.inl v) x ≤ t ↔
+      NumberField.HeightOneSpectrum.adicAbv K v x ≤ t ^ Module.finrank ℚ K := by
+  rw [← normalizedAbsValue_inl, ← normAbs_pow_finrank,
+    pow_le_pow_iff_left₀ (normAbs_nonneg _ _) ht Module.finrank_pos.ne']
+
 /-- The `[K : ℚ]`-th power of the largest degree-normalized absolute value of a tuple is
 its largest normalized absolute value. -/
 theorem iSup_normAbs_pow_finrank {ι : Type*} (v : Place K) (y : ι → K) :

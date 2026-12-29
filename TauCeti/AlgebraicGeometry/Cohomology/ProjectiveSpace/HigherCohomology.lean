@@ -49,6 +49,8 @@ charts is affine. The comparison respects scalar multiplication on chart section
 
 * `Module.Basis.subsingleton_cohomology_twistingSheaf_of_lt_card`:
   `Hᵠ(ℙⁿ_R, 𝒪(m)) = 0` for `0 < q < n` and every `m : ℤ`.
+* `Module.Basis.subsingleton_cohomology_twistingSheaf_of_card_ne`:
+  `Hᵠ(ℙⁿ_R, 𝒪(m)) = 0` for `q > 0` with `q ≠ n` and every `m : ℤ`.
 * `Module.Basis.subsingleton_cohomology_twistingSheaf_of_neg_card_lt`:
   `Hᵠ(ℙⁿ_R, 𝒪(m)) = 0` for every `q > 0` when `m > -n - 1`.
 * `Module.Basis.cohomologyTopBasis`: for `n ≥ 1` and an ordering of the coordinates, the basis
@@ -745,6 +747,16 @@ theorem subsingleton_cohomology_twistingSheaf_of_lt_card {κ : Type*} [Fintype �
     Subsingleton (Cohomology (Proj.twistingSheaf 𝒜 m) q) :=
   subsingleton_cohomology_twistingSheaf_of_or b m hq (.inl hqκ)
 
+/-- If `M` has a finite basis indexed by `κ` over a commutative ring `R`, then for any integer
+`m` the cohomology of `𝒪(m)` on `Proj (Sym M)` vanishes in positive degree `q` unless the basis
+has `q + 1` elements. -/
+theorem subsingleton_cohomology_twistingSheaf_of_card_ne {κ : Type*} [Fintype κ]
+    (b : Module.Basis κ R M) (m : ℤ) {q : ℕ} (hq : 0 < q) (h : Fintype.card κ ≠ q + 1) :
+    Subsingleton (Cohomology (Proj.twistingSheaf 𝒜 m) q) := by
+  rcases Nat.lt_or_gt_of_ne h with h | h
+  · exact b.subsingleton_cohomology_proj_of_card_le _ q (Nat.le_of_lt_succ h)
+  · exact b.subsingleton_cohomology_twistingSheaf_of_lt_card m hq h
+
 /-- **The twisting sheaves `𝒪(m)` with `m ≥ -n` on projective space have no higher cohomology.**
 Let `M` be a free `R`-module with a finite basis indexed by `κ`, so that `Proj (Sym M)` is
 projective space of dimension `n = card κ - 1` over `R`. If `m > -n - 1`, then
@@ -827,12 +839,10 @@ theorem free_cohomology_twistingSheaf {κ : Type*} [Finite κ]
   have := Fintype.ofFinite κ
   rcases q with _ | q
   · exact TauCeti.SymmetricAlgebra.free_cohomology_zero_twistingSheaf m b
-  rcases lt_trichotomy (q + 2) (Fintype.card κ) with h | h | h
-  · have := b.subsingleton_cohomology_twistingSheaf_of_lt_card m q.succ_pos h
-    exact Module.Free.of_subsingleton _ _
-  · exact b.free_cohomology_top_twistingSheaf m h.symm
-  · have := b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) (q + 1) (by omega)
-    exact Module.Free.of_subsingleton _ _
+  by_cases h : Fintype.card κ = q + 2
+  · exact b.free_cohomology_top_twistingSheaf m h
+  have := b.subsingleton_cohomology_twistingSheaf_of_card_ne m q.succ_pos h
+  exact Module.Free.of_subsingleton _ _
 
 /-- **The cohomology of the twisting sheaves on projective space is finitely generated.** Let `M`
 be a free `R`-module with a finite basis. Then `Hᵠ(Proj (Sym M), 𝒪(m))` is a finitely generated
@@ -843,11 +853,9 @@ theorem finite_cohomology_twistingSheaf {κ : Type*} [Finite κ]
   have := Fintype.ofFinite κ
   rcases q with _ | q
   · exact TauCeti.SymmetricAlgebra.finite_cohomology_zero_twistingSheaf m b
-  rcases lt_trichotomy (q + 2) (Fintype.card κ) with h | h | h
-  · have := b.subsingleton_cohomology_twistingSheaf_of_lt_card m q.succ_pos h
-    infer_instance
-  · exact b.finite_cohomology_top_twistingSheaf m h.symm
-  · have := b.subsingleton_cohomology_proj_of_card_le (Proj.twistingSheaf 𝒜 m) (q + 1) (by omega)
-    infer_instance
+  by_cases h : Fintype.card κ = q + 2
+  · exact b.finite_cohomology_top_twistingSheaf m h
+  have := b.subsingleton_cohomology_twistingSheaf_of_card_ne m q.succ_pos h
+  infer_instance
 
 end Module.Basis

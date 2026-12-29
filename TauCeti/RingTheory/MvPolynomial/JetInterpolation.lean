@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.JetEvaluation
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -14,7 +15,9 @@ import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Data.Finsupp.Weight
 import TauCeti.LinearAlgebra.HermiteInterpolation
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.RingTheory.Ideal.Quotient.Finrank
 import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.RingTheory.MvPolynomial.FirstJet
 
 /-!
 # Interpolation of values and first derivatives by bounded-degree polynomials
@@ -67,6 +70,9 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
   multiplication by its matrix is onto.
 * `TauCeti.rank_firstJetMatrix_eq_finrank_range`, `TauCeti.rank_firstJetMatrix_le`: matrix rank
   equals the rank of the range of `firstJetMap P d` and is bounded by the row and column counts.
+* `TauCeti.rank_firstJetMatrix_eq_finrank_map_mk`: over a commutative ring, the rank is the number
+  of conditions that the intersection `⋂ᵢ 𝔪_{Pᵢ}²` of the squared ideals of the points imposes on
+  the polynomials of bounded degree.
 * `TauCeti.wellPoised_iff`: the points are well poised iff the first-jet map is surjective.
 * `TauCeti.WellPoised.rank_firstJetMatrix`, `TauCeti.WellPoised.card_mul_le_choose`,
   `TauCeti.wellPoised_iff_rank`: well-poisedness forces full row rank and the dimension bound, and
@@ -455,6 +461,17 @@ end CommSemiring
 section CommRing
 
 variable [CommRing R] {P : ι → σ → R} {d : ℕ}
+
+variable (P d) in
+/-- The rank of the first-jet matrix is the number of conditions that the intersection of the
+squared ideals of the points imposes on the polynomials of total degree at most `d`. -/
+theorem rank_firstJetMatrix_eq_finrank_map_mk [Finite ι] [Finite σ] :
+    (firstJetMatrix P d).rank = Module.finrank R ((restrictTotalDegree σ R d).map
+      (Ideal.Quotient.mkₐ R (⨅ i, RingHom.ker (eval (P i)) ^ 2)).toLinearMap) := by
+  rw [rank_firstJetMatrix_eq_finrank_range]
+  refine Ideal.finrank_range_eq_finrank_map_mk _ _ fun p ↦ ?_
+  rw [← LinearMap.mem_ker, mem_ker_firstJetMap_iff]
+  simp [mem_ker_eval_sq_iff]
 
 /-- The first-jet map is onto iff the values can be prescribed and the derivatives of the
 polynomials vanishing at the points can be prescribed. -/

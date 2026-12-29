@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.Coalgebra.Comodule.Character
 public import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The determinant of the representation on points
@@ -57,7 +58,7 @@ theorem detChar_basePointsRepresentation :
   ext g
   rw [Representation.coe_detChar_apply, Representation.coe_detChar_apply,
     basePointsRepresentation_eq_conj_endOfPoint, pointsRepresentation_apply,
-    LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj]
+    LinearMap.det_conj']
 
 end Hopf
 
