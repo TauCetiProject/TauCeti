@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.DirectedMetric.Geodesic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Fin.Tuple
+import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # Concatenating directed geodesics
@@ -57,8 +58,7 @@ private theorem le_partition_of_cut
       refine ih (fun r v hr ↦ h r v (hl.le.trans hr)) hu ?_ σ hσ rfl hσt
       intro m ρ hρ h₁ h₂
       have hc : StrictMono (Fin.cons s ρ : Fin (m + 3) → ℝ) :=
-        Fin.strictMono_cons.mpr
-          ⟨fun i ↦ hl.trans_le (h₁.ge.trans (hρ.monotone (Fin.zero_le i))), hρ⟩
+        hρ.vecCons (hl.trans_eq h₁.symm)
       have H := hb (m + 1) _ hc (by simp) (by simpa using h₂)
       rw [Fin.sum_univ_succ, ← add_assoc] at H
       simpa [← Fin.succ_castSucc, h₁, σ] using H
@@ -67,7 +67,7 @@ private theorem le_partition_of_cut
       rw [← hu] at direct
       exact direct
     · have hc : StrictMono (Fin.cons u σ : Fin (n + 3) → ℝ) :=
-        Fin.strictMono_cons.mpr ⟨fun i ↦ hu.trans_le (hσ.monotone (Fin.zero_le i)), hσ⟩
+        hσ.vecCons hu
       have H := directedPathLength_le_sum (e := e) (γ := γ) hc
         (s := u) (t := t) (by simp) (by simpa using hσt)
       rw [Fin.sum_univ_succ] at H
@@ -119,13 +119,10 @@ theorem IsDirectedGeodesic.piecewise {δ : ℝ → X} (hl : IsDirectedGeodesic e
     IsDirectedGeodesic e (fun r ↦ if r ≤ u then γ r else δ r) s t := by
   let η := fun r ↦ if r ≤ u then γ r else δ r
   have left : Set.EqOn η γ (Set.Icc s u) := fun _ hr ↦ ite_eq_left hr.2
-  have right : Set.EqOn η δ (Set.Icc u t) := by
-    intro r hr
-    obtain hru | rfl := hr.1.lt_or_eq
-    · exact ite_eq_right hru.not_ge
-    · exact (ite_eq_left le_rfl).trans hu
-  refine ((isDirectedGeodesic_congr hs left).mpr hl).concat
-    ((isDirectedGeodesic_congr ht right).mpr hr) ?_ hs ht ?_
+  have right : Set.EqOn η δ (Set.Icc u t) :=
+    (Set.eqOn_ite_le_Ici hu).mono Set.Icc_subset_Ici_self
+  refine ((left.isDirectedGeodesic_iff hs).mpr hl).concat
+    ((right.isDirectedGeodesic_iff ht).mpr hr) ?_ hs ht ?_
   · intro r v hsr hru huv hvt
     rw [left ⟨hsr, hru.le⟩, left ⟨hs, le_rfl⟩, right ⟨huv.le, hvt⟩]
     exact h r v hsr hru huv hvt
