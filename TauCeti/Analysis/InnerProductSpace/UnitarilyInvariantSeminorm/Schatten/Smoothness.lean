@@ -12,7 +12,6 @@ import TauCeti.Analysis.InnerProductSpace.SingularValues.Clarkson
 import TauCeti.Analysis.InnerProductSpace.SingularValues.SchurHorn
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Schatten.Eigenvalues
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.Analysis.SpecialFunctions.Pow.Real.SubTwo
 import TauCeti.Basic.Real.ConjExponents
 
 /-!
@@ -84,7 +83,7 @@ private theorem dualityMap_self (hT : T.IsSymmetric) (hn : finrank 𝕜 E = n) (
   rw [dualityMap_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [hT.re_inner_apply_eigenvectorBasis hn i, mul_assoc, ← sq, ← sq_abs,
-    Real.rpow_sub_two_mul_sq (by linarith)]
+    mul_left_cancel₀ (by linarith) (Real.mul_rpow_sub_two_mul_sq p _)]
 
 /-- The functional of `T` at a difference `T - S`, as a double sum over the two spectra. -/
 private theorem dualityMap_sub (hT : T.IsSymmetric) (hS : S.IsSymmetric) (hn : finrank 𝕜 E = n) :
@@ -245,7 +244,7 @@ theorem exists_schatten_directional_estimate (hp : 2 ≤ p) (hp' : p ≠ ∞) :
   have hscale (A B : E →ₗ[𝕜] F) : N A ^ (r - 2) * N B ^ 2 =
       2 * (schatten 𝕜 E F p A ^ (r - 2) * schatten 𝕜 E F p B ^ 2) := by
     rw [hN, hN, Real.mul_rpow (by positivity) (apply_nonneg _ _), mul_pow, mul_mul_mul_comm,
-      Real.rpow_sub_two_mul_sq (by linarith), hc]
+      mul_left_cancel₀ (by linarith) (Real.mul_rpow_sub_two_mul_sq r _), hc]
   let Λ (A : E →ₗ[𝕜] F) : (E →ₗ[𝕜] F) →+ ℝ :=
     (AddMonoidHom.mulLeft (1 / 2 : ℝ)).comp (((hs A).dualityMap rfl r).comp J)
   have hΛ (A D : E →ₗ[𝕜] F) : Λ A D = 1 / 2 * (hs A).dualityMap rfl r D.hermitianDilation := by
