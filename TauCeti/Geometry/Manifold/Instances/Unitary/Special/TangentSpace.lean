@@ -220,12 +220,19 @@ private def tangentSpaceToMatrix (A : specialUnitaryGroup n ℂ) :
   LinearMap.mulLeft ℝ (star (A : Matrix n n ℂ)) ∘ₗ
     (mvfderiv (model n ℂ) (Subtype.val : specialUnitaryGroup n ℂ → Matrix n n ℂ) A).toLinearMap
 
+private theorem tangentSpaceToMatrix_apply (A : specialUnitaryGroup n ℂ)
+    (v : TangentSpace (model n ℂ) A) :
+    tangentSpaceToMatrix A v =
+      star (A : Matrix n n ℂ) *
+        mvfderiv (model n ℂ) (Subtype.val : specialUnitaryGroup n ℂ → Matrix n n ℂ) A v := by
+  rw [tangentSpaceToMatrix, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    ContinuousLinearMap.coe_coe]
+
 private theorem mul_tangentSpaceToMatrix (A : specialUnitaryGroup n ℂ)
     (v : TangentSpace (model n ℂ) A) :
     (A : Matrix n n ℂ) * tangentSpaceToMatrix A v =
       mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val A v := by
-  rw [tangentSpaceToMatrix, LinearMap.comp_apply, LinearMap.mulLeft_apply, ← Matrix.mul_assoc,
-    mul_star_self, Matrix.one_mul, ContinuousLinearMap.coe_coe,
+  rw [tangentSpaceToMatrix_apply, ← Matrix.mul_assoc, mul_star_self, Matrix.one_mul,
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 /-- **Left trivialization of the tangent spaces of `SU(n)`.** Left translation by `A⁻¹ = Aᴴ`
@@ -237,7 +244,9 @@ def tangentSpaceEquiv (A : specialUnitaryGroup n ℂ) :
   LinearEquiv.ofBijective
     ((tangentSpaceToMatrix A).codRestrict (TauCeti.specialUnitaryLieAlgebra n).toSubmodule
       fun v ↦ by
-        rw [LieSubalgebra.mem_toSubmodule, TauCeti.mem_specialUnitaryLieAlgebra_iff]
+        rw [LieSubalgebra.mem_toSubmodule, TauCeti.mem_specialUnitaryLieAlgebra_iff,
+          tangentSpaceToMatrix_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          NormedSpace.fromTangentSpace_apply]
         exact mem_range_mfderiv_val_iff.1 ⟨v, rfl⟩)
     ⟨fun v w h ↦ by
       -- Left multiplication by `Aᴴ` is invertible, and the inclusion of `SU(n)` is an immersion.
