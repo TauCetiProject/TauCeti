@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.YangMills.InvariantForm
 public import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SelfDuality
+import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 
 /-!
 # The characteristic number of the inner product in dimension four
@@ -69,6 +70,18 @@ theorem HasCurvatureOn.characteristicNumber_negInner_eq (h : S.HasCurvatureOn Ω
   rw [h.characteristicNumber_eq, ← integral_neg]
   exact integral_congr_ae (h.ae_apply_swap.mono fun x hx =>
     S.bilinearWedgePow_negInner_apply hx e)
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- **The curvature as a linear map on bivectors.** -/
+theorem HasCurvatureOn.exists_ae_apply_ιMulti (h : S.HasCurvatureOn Ω A F μ) :
+    ∃ F' : E → ⋀[ℝ]^2 E →ₗ[ℝ] S.NormedLieAlgebra,
+      ∀ᵐ x ∂μ.restrict Ω, ∀ v w, F' x (ιMulti ℝ 2 ![v, w]) = F x v w := by
+  refine ⟨fun x => alternatingMapLinearEquiv ((2⁻¹ : ℝ) •
+    ContinuousAlternatingMap.alternatizeBilinCLM ℝ E S.NormedLieAlgebra (F x)).toAlternatingMap,
+    h.ae_apply_swap.mono fun x hx v w => ?_⟩
+  rw [alternatingMapLinearEquiv_apply_ιMulti, ContinuousAlternatingMap.coe_toAlternatingMap,
+    ContinuousAlternatingMap.inv_two_smul_alternatizeBilinCLM_apply_of_skew hx]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
 
 omit [FiniteDimensional ℝ E] in
 /-- **The characteristic number in dimension four through the wedge density**: if `F'` is the

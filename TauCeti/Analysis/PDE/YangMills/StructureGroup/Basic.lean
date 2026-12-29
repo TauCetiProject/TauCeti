@@ -336,6 +336,11 @@ theorem inner_ad_left (X Y Z : S.NormedLieAlgebra) :
       -⟪Y, LieAlgebra.ad ℝ S.NormedLieAlgebra X Z⟫ :=
   S.innerForm_lie_left X.toMatrixLieAlgebra Y.toMatrixLieAlgebra Z.toMatrixLieAlgebra
 
+/-- The inner product moves a bracket from one side to the other: `⟪⁅X, Y⁆, Z⟫ = ⟪X, ⁅Y, Z⁆⟫`. -/
+theorem inner_lie_left (X Y Z : S.NormedLieAlgebra) : ⟪⁅X, Y⁆, Z⟫ = ⟪X, ⁅Y, Z⁆⟫ := by
+  rw [← lie_skew X Y, inner_neg_left, ← LieAlgebra.ad_apply ℝ, S.inner_ad_left, neg_neg,
+    LieAlgebra.ad_apply]
+
 /-- Every adjoint action operator `ad X` on `S.NormedLieAlgebra` is skew-adjoint:
 `LinearMap.adjoint (LieAlgebra.ad ℝ S.NormedLieAlgebra X) =`
 `-LieAlgebra.ad ℝ S.NormedLieAlgebra X`. -/
