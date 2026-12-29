@@ -47,13 +47,10 @@ theorem TauCeti.det_eval_eq_zero_iff_not_linearIndependent {k n : Type*} [CommRi
     [IsDomain k] [Fintype n] [DecidableEq n] {X : Type*} {v : n → X → k} :
     (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v := by
   refine ⟨fun h_det h_indep ↦ ?_, fun h_dep x ↦ ?_⟩
-  · -- If `v` is independent, the matrix with rows `v j` has a nonzero maximal minor, and the
-    -- transpose of this minor is an evaluation matrix.
-    obtain ⟨e, he⟩ := h_indep.exists_det_submatrix_ne_zero (A := of v)
-    have h_eval : ((of v).submatrix id e)ᵀ = of (flip v ∘ e) := by
-      ext
-      simp [flip]
-    exact he (by rw [← det_transpose, h_eval, h_det])
+  · -- If `v` is independent, the matrix with columns `v j` has a nonzero maximal minor, and this
+    -- minor is the determinant of an evaluation matrix.
+    obtain ⟨e, he⟩ := h_indep.exists_det_submatrix_ne_zero_of_col (A := of (flip v))
+    exact he (h_det e)
   · -- A relation among the `v i` is a relation among the columns.
     exact det_eq_zero_of_not_linearIndependent_cols fun h_cols ↦
       h_dep (.of_comp (LinearMap.funLeft k k x) h_cols)

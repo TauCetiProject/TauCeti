@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
+import TauCeti.Logic.Function.Extend
 
 /-!
 # The rigidity matrix of a framework
@@ -96,8 +98,12 @@ theorem rigidityMatrix_mulVec_apply_mk [Fintype V] (h : s(u, v) ∈ G.edgeSet)
   simp only [mulVec, dotProduct, rigidityMatrix_apply_mk, Fintype.sum_prod_type_right,
     PiLp.inner_apply, PiLp.sub_apply, RCLike.inner_apply, conj_trivial]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [Pi.sub_apply, Pi.single_apply, sub_mul, ite_mul, one_mul, zero_mul,
-    Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  -- The sum over the vertices is the dot product with `e_u - e_v`.
+  have hsum : (Pi.single u 1 - Pi.single v 1) ⬝ᵥ (fun w ↦ (p u k - p v k) * q w k) =
+      (p u k - p v k) * q u k - (p u k - p v k) * q v k := by
+    rw [sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
+  simp only [dotProduct, ← mul_assoc] at hsum
+  rw [hsum]
   ring
 
 /-- The kernel of the rigidity matrix is the space of infinitesimal motions of the framework, the
@@ -129,19 +135,20 @@ theorem Hom.linearIndepOn_rigidityMatrix_image_iff (f : G →g H) (hf : Function
   have hinj : Function.Injective f.mapEdgeSet := Hom.mapEdgeSet.injective f hf
   have hg : Function.Injective (Prod.map f id : V × Fin d → W × Fin d) :=
     hf.prodMap Function.injective_id
-  -- The row of `f e` is the extension by zero of the row of `e` to the columns of `H`.
+  -- The row of `f e` vanishes off the columns of the image of `f`, and there it is the row of `e`.
   have hext : Function.ExtendByZero.linearMap ℝ ℝ (Prod.map f id) ∘ (G.rigidityMatrix (q ∘ f)).row =
       (H.rigidityMatrix q).row ∘ f.mapEdgeSet := by
-    ext e ⟨w, k⟩
-    rw [Function.comp_apply, Function.ExtendByZero.linearMap_apply]
-    by_cases hw : ∃ a, f a = w
-    · obtain ⟨a, rfl⟩ := hw
-      exact (hg.extend_apply _ _ (a, k)).trans (f.rigidityMatrix_mapEdgeSet_apply hf q e a k).symm
-    · rw [Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ hw ⟨a.1, congrArg Prod.fst ha⟩]
-      have hmem : w ∉ (f.mapEdgeSet e : Sym2 W) := fun hmem ↦
-        hw ((Sym2.mem_map.1 hmem).imp fun _ ↦ And.right)
-      exact (rigidityMatrix_apply_of_notMem hmem k).symm
+    ext e wk
+    have hrow : (G.rigidityMatrix (q ∘ f)).row e =
+        (H.rigidityMatrix q).row (f.mapEdgeSet e) ∘ Prod.map f id :=
+      funext fun ⟨w, k⟩ ↦ (f.rigidityMatrix_mapEdgeSet_apply hf q e w k).symm
+    rw [Function.comp_apply, Function.ExtendByZero.linearMap_apply, hrow]
+    refine congrFun (Function.extend_comp_eq_of_forall_notMem_range fun ⟨w, k⟩ hw ↦
+      rigidityMatrix_apply_of_notMem (fun hmem ↦ hw ?_) k) wk
+    obtain ⟨a, _, rfl⟩ := Sym2.mem_map.1 hmem
+    exact ⟨(a, k), rfl⟩
   rw [linearIndepOn_image_iff _ hinj.injOn, ← hext]
-  exact LinearMap.linearIndepOn_iff_of_injOn _ (Function.extend_injective hg _).injOn
+  exact LinearMap.linearIndepOn_iff_of_injOn _
+    (Function.ExtendByZero.linearMap_injective ℝ hg).injOn
 
 end SimpleGraph
