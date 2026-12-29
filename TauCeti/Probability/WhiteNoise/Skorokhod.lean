@@ -42,9 +42,10 @@ field, integrated over time when the noise is only in space.
 * `TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul_sub_inner`: `W(k) h` has integral
   `W(k) W(h) - ⟪k, h⟫`. For `k = h` this is the Wick square `W(h)² - ‖h‖²`
   (`TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul_self_sub_norm_sq`).
-* `TauCeti.IsIsonormal.isSkorokhodIntegralFun_iff_isDivergence`: for a random function with a class
-  in `L²(P; L²(μ))` and a square-integrable `S`, this Skorokhod integral is the divergence of
-  Malliavin calculus.
+* `TauCeti.IsIsonormal.isSkorokhodIntegralFun_iff_isDivergence`: for a random function that is
+  jointly measurable for `W`, almost surely integrable over `R` and has a class in `L²(P; L²(μ))`,
+  a square-integrable functional `S` of `W` is its Skorokhod integral if and only if `S` is a
+  divergence of that class.
 
 ## References
 

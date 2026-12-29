@@ -43,9 +43,10 @@ conditional expectations given `σ(W)`. When `σ(W)` carries all of `L²(P)`, wh
 * `TauCeti.IsIsonormal.isSkorokhodIntegral_iff_isDivergence`: for `σ(W)`-measurable versions, the
   two notions coincide.
 * `TauCeti.IsIsonormal.isSkorokhodIntegral_iff_condExp_divergence_ae_eq` and
-  `TauCeti.IsIsonormal.isSkorokhodIntegral_iff_divergence_ae_eq`: a square-integrable `S` is the
-  Skorokhod integral of the coordinates of `u` exactly when `u` is in the domain of `δ` and
-  `S = E[δ(u) | σ(W)]`, respectively `S = δ(u)` when `gaussianL2 W P = ⊤`.
+  `TauCeti.IsIsonormal.isSkorokhodIntegral_iff_divergence_ae_eq`: when the coordinates of `u` have
+  `σ(W)`-measurable versions, a square-integrable functional `S` of `W` is the Skorokhod integral of
+  these versions exactly when `u` is in the domain of `δ` and `S = E[δ(u) | σ(W)]`, respectively
+  `S = δ(u)` when `gaussianL2 W P = ⊤`.
 * `TauCeti.IsIsonormal.exists_isSkorokhodIntegral_divergence`: when `gaussianL2 W P = ⊤`, the
   coordinates of `u` in the domain of `δ` and `δ(u)` have `σ(W)`-measurable versions, and `δ(u)` is
   their Skorokhod integral.
@@ -218,10 +219,12 @@ theorem IsIsonormal.isSkorokhodIntegral_iff_isDivergence (hW : IsIsonormal W P)
     IsSkorokhodIntegral P W e g S ↔ IsDivergence W P u G :=
   ⟨fun h ↦ h.isDivergence hW hg hS, fun h ↦ h.isSkorokhodIntegral hW hg hgm hS hSm⟩
 
-/-- **The Skorokhod integral in terms of the divergence operator.** A square-integrable functional
-`S` of `W` is the Skorokhod integral in `L¹` form of the coordinates of `u ∈ L²(P; H)` if and only
-if `u` is in the domain of the divergence `δ` and `S = E[δ(u) | σ(W)]`. The conditional expectation
-removes the dependence on the choice of the divergence `δ(u)`, which is not unique in general. -/
+/-- **The Skorokhod integral in terms of the divergence operator.** Let `u ∈ L²(P; H)`, and let `g`
+be a sequence of versions of the coordinates `⟪eₙ, u⟫` that are measurable for `W`. A
+square-integrable functional `S` of `W` is the Skorokhod integral of `g` in `L¹` form if and only if
+`u` is in the domain of the divergence `δ` and `S = E[δ(u) | σ(W)]` almost surely. The conditional
+expectation removes the dependence on the choice of the divergence `δ(u)`, which is not unique in
+general. -/
 theorem IsIsonormal.isSkorokhodIntegral_iff_condExp_divergence_ae_eq (hW : IsIsonormal W P)
     (hg : ∀ n, g n =ᵐ[P] fun ω ↦ ⟪e n, u ω⟫) (hgm : ∀ n, Measurable[isonormalSigma W] (g n))
     (hS : MemLp S 2 P) (hSm : Measurable[isonormalSigma W] S) :
@@ -245,9 +248,10 @@ private theorem IsIsonormal.condExp_ae_eq_self (hW : IsIsonormal W P) (hgen : ga
     ((mem_gaussianL2_iff.1 (hgen ▸ Submodule.mem_top : hX.toLp ∈ gaussianL2 W P)).congr
       hX.coeFn_toLp) (hX.integrable one_le_two)
 
-/-- If every element of `L²(P)` is a functional of `W`, a square-integrable functional `S` of `W` is
-the Skorokhod integral in `L¹` form of the coordinates of `u ∈ L²(P; H)` if and only if `u` is in
-the domain of the divergence `δ` and `S = δ(u)`. -/
+/-- Suppose that every element of `L²(P)` is a functional of `W`. Let `u ∈ L²(P; H)`, and let `g` be
+a sequence of versions of the coordinates `⟪eₙ, u⟫` that are measurable for `W`. A square-integrable
+functional `S` of `W` is the Skorokhod integral of `g` in `L¹` form if and only if `u` is in the
+domain of the divergence `δ` and `S = δ(u)` almost surely. -/
 theorem IsIsonormal.isSkorokhodIntegral_iff_divergence_ae_eq (hW : IsIsonormal W P)
     (hgen : gaussianL2 W P = ⊤) (hg : ∀ n, g n =ᵐ[P] fun ω ↦ ⟪e n, u ω⟫)
     (hgm : ∀ n, Measurable[isonormalSigma W] (g n)) (hS : MemLp S 2 P)

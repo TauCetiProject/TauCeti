@@ -55,8 +55,9 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 * `ContinuousLinearMap.tendsto_eLpNorm_apply_sub_apply_of_ae_tendsto`: on a finite measure, if
   bounded multipliers `Mₙ` converge almost everywhere to `M₀` and the `vₙ` are bounded in `Lᵖ`, then
   `B (Mₙ - M₀) vₙ → 0` in `L^r` for `1 / r = 1 / q + 1 / p`, `q < ∞`.
-* `TauCeti.tendsto_Lp_of_ae_tendsto_of_norm_le`: elements of `Lp` converge when their
-  representatives converge almost everywhere and are dominated by a fixed function in `Lᵖ`.
+* `TauCeti.tendsto_Lp_of_ae_tendsto_of_norm_le`: for a finite exponent `p ≥ 1`, elements of
+  `Lp` converge when their representatives converge almost everywhere and are dominated by a fixed
+  function in `Lᵖ`.
 * `TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le`: if `uₙ → u` almost everywhere with
   `‖uₙ‖ ≤ ‖u‖`, then the `Lp` classes of `uₙ` converge to any representative of `u`.
 * `TauCeti.tendsto_eLpNorm_restrict_of_ae_eventually_notMem`: for a finite exponent, the `Lᵖ`
