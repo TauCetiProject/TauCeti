@@ -358,7 +358,8 @@ theorem pathWeight_le_length_mul {x : ι → ℤ} {p : List (ι × Bool)} {t : �
   obtain ⟨e, he, rfl⟩ := List.mem_map.1 ha
   exact h e he
 
-/-- A nonempty path from `x` crosses one of the edges at `x` first. -/
+/-- The travel time of a nonempty path from `x` is at least the smallest weight of the edges at `x`,
+since the first edge it crosses is one of them. -/
 theorem iInf_stepEdge_le_pathWeight {x : ι → ℤ} {p : List (ι × Bool)} (hp : p ≠ []) :
     ⨅ s, τ (stepEdge x s) ≤ pathWeight τ x p := by
   obtain ⟨s, p, rfl⟩ := List.exists_cons_of_ne_nil hp

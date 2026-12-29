@@ -25,13 +25,13 @@ edge is comparable with `E Y`:
 where the upper bound needs a second axis, that is `|ι| ≥ 2`. The lower bound holds because every
 path from `0` to a site `x ≠ 0` reaches `x` along one of the `2 |ι|` edges at `x`, and the upper
 bound because there are `2 |ι|` edge-disjoint paths of at most nine steps from `0` to `eᵢ`. So for
-`|ι| ≥ 2` the hypothesis `E T(0, eᵢ) < ∞` of the time constant
-(`TauCeti.FirstPassage.tendsto_passageTime_div`) holds exactly when `E Y < ∞`.
+`|ι| ≥ 2` and every `x ≠ 0` the hypothesis `E T(0, x) < ∞` of the time constant along `x`
+(`TauCeti.FirstPassage.tendsto_passageTime_nsmul_div`) holds exactly when `E Y < ∞`.
 
-Conversely, in every dimension, if `E Y = ∞` then almost surely `limsup T(0, n eᵢ) / n = ∞`. The
-edges at the sites `2 (n + 1) eᵢ` are distinct, so the minima of their weights are i.i.d. copies
-of `Y`, and they bound the passage times `T(0, 2 (n + 1) eᵢ)` from below. An i.i.d. sequence of
-infinite mean exceeds every multiple of `n` infinitely often
+Conversely, in every dimension, if `E Y = ∞` then almost surely `limsup T(0, n z) / n = ∞` for every
+site `z ≠ 0`. The edges at the sites `2 (n + 1) z` are distinct, so the minima of their weights are
+i.i.d. copies of `Y`, and they bound the passage times `T(0, 2 (n + 1) z)` from below. An i.i.d.
+sequence of infinite mean exceeds every multiple of `n` infinitely often
 (`ProbabilityTheory.iIndepFun.ae_frequently_lt_div_of_lintegral_ofReal_eq_top`).
 
 On the line (`ι` with one element) the upper bound fails: there `T(0, e₀)` is the weight of the
@@ -42,10 +42,10 @@ edge from `0` to `e₀`, which may have infinite mean while the minimum of two c
 * `TauCeti.FirstPassage.lintegral_iInf_le_meanPassageTime`: `E Y ≤ E T(0, x)` for every `x ≠ 0`.
 * `TauCeti.FirstPassage.meanPassageTime_single_le_mul_lintegral_iInf`: if `|ι| ≥ 2`, then
   `E T(0, eᵢ) ≤ 9 ^ (2 |ι| + 1) E Y`.
-* `TauCeti.FirstPassage.meanPassageTime_single_lt_top_iff`: if `|ι| ≥ 2`, then `E T(0, eᵢ) < ∞`
-  if and only if `E Y < ∞`.
-* `TauCeti.FirstPassage.ae_limsup_passageTime_nsmul_div_eq_top`: if `E Y = ∞`, then almost surely
-  `limsup T(0, n eᵢ) / n = ∞`.
+* `TauCeti.FirstPassage.meanPassageTime_lt_top_iff`: if `|ι| ≥ 2` and `x ≠ 0`, then
+  `E T(0, x) < ∞` if and only if `E Y < ∞`.
+* `TauCeti.FirstPassage.ae_limsup_passageTime_nsmul_div_eq_top`: if `E Y = ∞` and `z ≠ 0`, then
+  almost surely `limsup T(0, n z) / n = ∞`.
 
 ## Implementation notes
 
@@ -287,33 +287,35 @@ theorem meanPassageTime_single_le_mul_lintegral_iInf [Fintype ι] [Nontrivial ι
   simpa [meanPassageTime_def, div_eq_mul_inv, lintegral_mul_const' _ _ ENNReal.ofNat_ne_top,
     pow_succ, mul_assoc, mul_comm (9 : ℝ≥0∞)] using h
 
-/-- **The moment condition.** On a lattice with at least two axes, the mean passage time across an
-edge is finite if and only if the minimum of `2 |ι|` independent copies of a weight has finite
+/-- **The moment condition.** On a lattice with at least two axes, the mean passage time to a site
+`x ≠ 0` is finite if and only if the minimum of `2 |ι|` independent copies of a weight has finite
 mean. -/
-theorem meanPassageTime_single_lt_top_iff [Fintype ι] [Nontrivial ι] [IsProbabilityMeasure ν]
-    (i : ι) :
-    meanPassageTime ν (Pi.single i 1) < ∞ ↔
+theorem meanPassageTime_lt_top_iff [Fintype ι] [Nontrivial ι] [IsProbabilityMeasure ν]
+    {x : ι → ℤ} (hx : x ≠ 0) :
+    meanPassageTime ν x < ∞ ↔
       ∫⁻ ω, ⨅ s, (ω s : ℝ≥0∞) ∂(Measure.pi fun _ : ι × Bool ↦ ν) < ∞ := by
-  refine ⟨fun h ↦ (lintegral_iInf_le_meanPassageTime ν ?_).trans_lt h, fun h ↦
-    (meanPassageTime_single_le_mul_lintegral_iInf ν i).trans_lt
-      (ENNReal.mul_lt_top (by simp) h)⟩
-  simp
+  refine ⟨(lintegral_iInf_le_meanPassageTime ν hx).trans_lt, fun h ↦ ?_⟩
+  obtain ⟨i⟩ : Nonempty ι := inferInstance
+  exact meanPassageTime_lt_top ν ((meanPassageTime_single_le_mul_lintegral_iInf ν i).trans_lt
+    (ENNReal.mul_lt_top (by simp) h)) x
 
 /-! ### Infinite mean -/
 
-/-- The edges at the sites `2 (n + 1) eᵢ` are pairwise distinct. -/
-private theorem injective_stepEdge_nsmul (i : ι) :
-    Function.Injective fun q : ℕ × (ι × Bool) ↦
-      stepEdge ((2 * q.1 + 2) • Pi.single i (1 : ℤ)) q.2 := by
+/-- The edges at the sites `2 (n + 1) z` are pairwise distinct, for `z ≠ 0`. -/
+private theorem injective_stepEdge_nsmul {z : ι → ℤ} (hz : z ≠ 0) :
+    Function.Injective fun q : ℕ × (ι × Bool) ↦ stepEdge ((2 * q.1 + 2) • z) q.2 := by
   rintro ⟨n, k, b⟩ ⟨m, k', b'⟩ h
   simp only [stepEdge_def, Prod.mk.injEq] at h
   obtain ⟨rfl, h⟩ := h
-  have hi := congrFun h i
-  have hk := congrFun h k
-  by_cases hki : k = i
-  · subst hki
-    cases b <;> cases b' <;> simp at hi <;> simp <;> omega
-  · cases b <;> cases b' <;> simp [hki, Ne.symm hki] at hi hk ⊢ <;> omega
+  -- The `k`-th coordinates of the sites `2 (n + 1) z` are even, so their parity determines `b`.
+  obtain rfl : b = b' := by
+    have hk := congrFun h k
+    cases b <;> cases b' <;> simp [add_mul, mul_assoc] at hk ⊢ <;> omega
+  have h' : (2 * n + 2) • z = (2 * m + 2) • z := by
+    cases b <;> simpa using h
+  have := IsAddTorsionFree.nsmul_left_injective hz h'
+  simp only [Prod.mk.injEq, and_true]
+  omega
 
 /-- The minima of independent blocks of weights form an i.i.d. sequence; if their mean is infinite,
 then almost surely the `n`-th minimum exceeds `C n` infinitely often, for every `C`. -/
@@ -337,47 +339,45 @@ private theorem ae_frequently_lt_iInf_div {κ : Type*} [Fintype κ] [Nonempty κ
     rw [ENNReal.ofReal_coe_nnreal, ENNReal.coe_iInf]
   exact hind.ae_frequently_lt_div_of_lintegral_ofReal_eq_top hid htop
 
-/-- The weights of the edges at the sites `2 (n + 1) eᵢ`, grouped by site, are independent blocks
-of `2 |ι|` independent copies of a weight. -/
-private theorem map_stepEdge_nsmul [IsProbabilityMeasure ν] (i : ι) :
+/-- The weights of the edges at the sites `2 (n + 1) z`, for `z ≠ 0`, grouped by site, are
+independent blocks of `2 |ι|` independent copies of a weight. -/
+private theorem map_stepEdge_nsmul [IsProbabilityMeasure ν] {z : ι → ℤ} (hz : z ≠ 0) :
     (Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν).map
-        (fun τ n s ↦ τ (stepEdge ((2 * n + 2) • Pi.single i (1 : ℤ)) s)) =
+        (fun τ n s ↦ τ (stepEdge ((2 * n + 2) • z) s)) =
       Measure.infinitePi fun _ : ℕ ↦ Measure.infinitePi fun _ : ι × Bool ↦ ν := by
   have : (fun (τ : ι × (ι → ℤ) → ℝ≥0) (n : ℕ) (s : ι × Bool) ↦
-      τ (stepEdge ((2 * n + 2) • Pi.single i (1 : ℤ)) s)) =
+      τ (stepEdge ((2 * n + 2) • z) s)) =
       (MeasurableEquiv.curry ℕ (ι × Bool) ℝ≥0) ∘
-        fun τ q ↦ τ (stepEdge ((2 * q.1 + 2) • Pi.single i (1 : ℤ)) q.2) := by
+        fun τ q ↦ τ (stepEdge ((2 * q.1 + 2) • z) q.2) := by
     funext τ n s
     simp only [MeasurableEquiv.coe_curry, Function.comp_apply, Function.curry_apply]
   rw [this, ← Measure.map_map (by fun_prop) (by fun_prop),
-    Measure.map_infinitePi_infinitePi_of_inj (injective_stepEdge_nsmul i),
+    Measure.map_infinitePi_infinitePi_of_inj (injective_stepEdge_nsmul hz),
     Measure.infinitePi_map_curry (fun _ _ ↦ ν)]
 
 /-- **Infinite mean of the minimum.** If the minimum of `2 |ι|` independent copies of a weight
-has infinite mean, then almost surely `limsup T(0, n eᵢ) / n = ∞`. -/
-theorem ae_limsup_passageTime_nsmul_div_eq_top [Fintype ι] [IsProbabilityMeasure ν] (i : ι)
+has infinite mean, then almost surely `limsup T(0, n z) / n = ∞`, for every site `z ≠ 0`. -/
+theorem ae_limsup_passageTime_nsmul_div_eq_top [Fintype ι] [IsProbabilityMeasure ν]
+    {z : ι → ℤ} (hz : z ≠ 0)
     (hν : ∫⁻ ω, ⨅ s, (ω s : ℝ≥0∞) ∂(Measure.pi fun _ : ι × Bool ↦ ν) = ∞) :
     ∀ᵐ τ ∂(Measure.infinitePi fun _ : ι × (ι → ℤ) ↦ ν),
-      limsup (fun n : ℕ ↦ (passageTime τ 0 (n • Pi.single i 1) : ℝ≥0∞) / n) atTop = ∞ := by
+      limsup (fun n : ℕ ↦ (passageTime τ 0 (n • z) : ℝ≥0∞) / n) atTop = ∞ := by
+  obtain ⟨i, -⟩ := Function.ne_iff.1 hz
   have : Nonempty (ι × Bool) := ⟨(i, true)⟩
   have hΦm : Measurable fun (τ : ι × (ι → ℤ) → ℝ≥0) (n : ℕ) (s : ι × Bool) ↦
-      τ (stepEdge ((2 * n + 2) • Pi.single i (1 : ℤ)) s) := by fun_prop
+      τ (stepEdge ((2 * n + 2) • z) s) := by fun_prop
   filter_upwards [ae_of_ae_map hΦm.aemeasurable
-    ((map_stepEdge_nsmul ν i).symm ▸ ae_frequently_lt_iInf_div ν hν)] with τ hτ
+    ((map_stepEdge_nsmul ν hz).symm ▸ ae_frequently_lt_iInf_div ν hν)] with τ hτ
   refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ le_limsup_of_frequently_le ?_
-  -- The minimum `Y n` of the weights at `2 (n + 1) eᵢ` exceeds `4 r n` infinitely often, and
-  -- bounds `T(0, 2 (n + 1) eᵢ)` from below.
+  -- The minimum `Y n` of the weights at `2 (n + 1) z` exceeds `4 r n` infinitely often, and
+  -- bounds `T(0, 2 (n + 1) z)` from below.
   have h4 := (hτ (4 * (r : ℝ))).and_eventually (eventually_gt_atTop 0)
   refine (tendsto_atTop_atTop.2 fun m ↦ ⟨m, fun n hn ↦ by omega⟩ :
     Tendsto (fun n : ℕ ↦ 2 * n + 2) atTop atTop).frequently (h4.mono fun n ⟨hn, hn0⟩ ↦ ?_)
-  have hY : ⨅ s, τ (stepEdge ((2 * n + 2) • Pi.single i (1 : ℤ)) s) ≤
-      passageTime τ 0 ((2 * n + 2) • Pi.single i 1) :=
-    iInf_stepEdge_le_passageTime τ (exists_pathEnd_eq 0 _) fun h ↦ by
-      have := congrFun h i
-      simp at this
-      omega
+  have hY : ⨅ s, τ (stepEdge ((2 * n + 2) • z) s) ≤ passageTime τ 0 ((2 * n + 2) • z) :=
+    iInf_stepEdge_le_passageTime τ (exists_pathEnd_eq 0 _) (smul_ne_zero (by omega) hz).symm
   rw [lt_div_iff₀ (Nat.cast_pos.2 hn0)] at hn
-  have hle : r * (2 * n + 2 : ℕ) ≤ passageTime τ 0 ((2 * n + 2) • Pi.single i 1) := by
+  have hle : r * (2 * n + 2 : ℕ) ≤ passageTime τ 0 ((2 * n + 2) • z) := by
     rw [← NNReal.coe_le_coe]
     refine le_trans ?_ (hn.le.trans (NNReal.coe_le_coe.2 hY))
     push_cast
