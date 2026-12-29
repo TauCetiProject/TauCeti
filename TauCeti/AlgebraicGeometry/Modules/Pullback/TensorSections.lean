@@ -35,6 +35,9 @@ of sections to an open contained in the inverse image of `U`
   the product of their pull-backs.
 * `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection`: the
   same for the powers `eⁿ` of one section.
+* `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_inv_app_tensorPowProdSection` and
+  `AlgebraicGeometry.Scheme.Hom.mapTensorPowIso_inv_app_tensorPowSection`: the inverse comparison
+  sends these products and powers of pull-backs back.
 
 ## References
 
@@ -118,5 +121,29 @@ theorem mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection (V : Y.Opens
       tensorPowSection (g.pullbackSectionsLE L U V hV e) n := by
   simpa only [tensorPowProdSection_const] using
     mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection g L V hV fun _ : Fin n ↦ e
+
+/-- The inverse of the comparison `g^* (L^{⊗m}) ≅ (g^* L)^{⊗m}` sends the product of the pull-backs
+of `m` sections of `L` over `U`, restricted to an open `V ≤ g ⁻¹ᵁ U`, to the pull-back of the
+product of the sections, restricted to `V`. -/
+@[simp↓]
+theorem mapTensorPowIso_inv_app_tensorPowProdSection (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) {m : ℕ}
+    (e : Fin m → Γ(L, U)) :
+    ((pullback g).mapTensorPowIso L m).inv.app V
+        (tensorPowProdSection fun a ↦ g.pullbackSectionsLE L U V hV (e a)) =
+      g.pullbackSectionsLE (TauCeti.tensorPow L m) U V hV (tensorPowProdSection e) := by
+  rw [← mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection,
+    Iso.modules_hom_inv_id_app_apply]
+
+/-- The inverse of the comparison `g^* (Lⁿ) ≅ (g^* L)ⁿ` sends the `n`-th power of the pull-back of a
+section `e` of `L` over `U`, restricted to an open `V ≤ g ⁻¹ᵁ U`, to the pull-back of `eⁿ`
+restricted to `V`. -/
+@[simp↓]
+theorem mapTensorPowIso_inv_app_tensorPowSection (V : Y.Opens) (hV : V ≤ g ⁻¹ᵁ U) (e : Γ(L, U))
+    (n : ℕ) :
+    ((pullback g).mapTensorPowIso L n).inv.app V
+        (tensorPowSection (g.pullbackSectionsLE L U V hV e) n) =
+      g.pullbackSectionsLE (TauCeti.tensorPow L n) U V hV (tensorPowSection e n) := by
+  simpa only [tensorPowProdSection_const] using
+    mapTensorPowIso_inv_app_tensorPowProdSection g L V hV fun _ : Fin n ↦ e
 
 end AlgebraicGeometry.Scheme.Hom

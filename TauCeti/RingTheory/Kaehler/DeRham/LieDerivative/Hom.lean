@@ -94,6 +94,7 @@ theorem gradedCochainComplexXEquiv_deRhamLieDerivHomotopy_hom_apply
 gives the homotopy for `ε + η`. On triple overlaps this expresses the cocycle identity for
 the differences of lifts in Katz, *Nilpotent connections and the monodromy theorem* (1970),
 §3.4, pp. 185–186, (3.4.5)–(3.4.12). -/
+@[simp]
 theorem deRhamLieDerivHomotopy_trans (P : Derivation k S S) {Q T : Derivation k S S}
     {ε η : Derivation R S S}
     (hP : ∀ r : R, KaehlerDifferential.D R S (P (algebraMap R S r)) = 0)

@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.RingTheory.Ideal.Colon
 import Mathlib.Algebra.Module.LocalizedModule.Basic
+import Mathlib.RingTheory.Ideal.AssociatedPrime.Localization
 import Mathlib.GroupTheory.CosetCover
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
@@ -149,6 +150,13 @@ theorem exists_le_isAssociatedPrime_quotSMulTop [IsNoetherianRing R] [Module.Fin
   exact Submodule.zero_mem _
 
 end IsAssociatedPrime
+
+/-- For a reduced Noetherian ring, the associated primes of the ring are its minimal primes. -/
+theorem TauCeti.associatedPrimes_eq_minimalPrimes_of_isReduced (R : Type*) [CommRing R]
+    [IsNoetherianRing R] [IsReduced R] : associatedPrimes R R = minimalPrimes R := by
+  have hle := Module.associatedPrimes.minimalPrimes_annihilator_subset_associatedPrimes R R
+  rw [Module.annihilator_eq_bot.2 inferInstance] at hle
+  exact Set.Subset.antisymm (fun _ hp ↦ IsAssociatedPrime.mem_minimalPrimes_of_isReduced hp) hle
 
 section RegularElements
 

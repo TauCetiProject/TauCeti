@@ -41,6 +41,8 @@ These identities do not use `∂ ∘ ∂ = 0`, which needs the gluing of index-t
   point of index `1` are the crossings of two orbits, and dually
   `exists_morseTrajectorySlice_eq_image_of_add_one_eq_finrank` for the trajectories reaching a
   critical point of index `n - 1`.
+* `TauCeti.IsAdaptedPseudoGradient.finsum_finsum_mem_morseTrajectorySlice`: a sum over the
+  trajectories leaving a critical point of index `1` has two terms.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseAugmentation_comp_morseBoundary`:
   `ε ∘ ∂ = 0`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundary_morseFundamentalChain`:
@@ -152,6 +154,28 @@ theorem morseFundamentalChain_eq_zero_of_natCast_ne (hf : IsMorse 𝓘(ℝ, E) f
 variable [FiniteDimensional ℝ E] [T2Space M] {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
+
+/-- **Sums over the two trajectories leaving a critical point of index `1`.** If the trajectories
+from `p` cross the middle levels at the two points `w i`, ending at `b i`, as in
+`IsMorseSmale.exists_morseTrajectorySlice_eq_image_of_morseIndex_eq_one`, then a sum over the
+critical points `q` of index `0` and the trajectories from `p` to `q` has these two terms. -/
+theorem finsum_finsum_mem_morseTrajectorySlice {hX : IsAdaptedPseudoGradient f X}
+    (hf : IsMorse 𝓘(ℝ, E) f) {R : Type*} [AddCommMonoid R] {p : M}
+    {w : Fin 2 → M}
+    {b : Fin 2 → {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}}
+    (hw : Injective w)
+    (hslice : ∀ q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0},
+      hX.morseTrajectorySlice p q.val.val = w '' {i | b i = q})
+    (F : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0} → M → R) :
+    ∑ᶠ q, ∑ᶠ y ∈ hX.morseTrajectorySlice p q.val.val, F q y = ∑ i, F (b i) (w i) := by
+  classical
+  have := hf.finite_criticalPoints.to_subtype
+  have := Fintype.ofFinite {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}
+  rw [finsum_eq_sum_of_fintype, ← Finset.sum_fiberwise Finset.univ b]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [hslice, finsum_mem_image hw.injOn, finsum_mem_eq_finite_toFinset_sum _ (toFinite _)]
+  refine Finset.sum_congr (by ext; simp) fun i hi ↦ ?_
+  rw [(Finset.mem_filter.1 hi).2]
 
 namespace IsMorseSmale
 
