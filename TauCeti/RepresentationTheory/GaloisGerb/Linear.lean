@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.TransferInstance
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Finite
+public import TauCeti.LinearAlgebra.Graded.LinearMap
 public import TauCeti.RepresentationTheory.GaloisGerb.Category
 
 /-!
@@ -41,30 +42,45 @@ def homSubmodule :
     Submodule F (V.toEquivariant ⟶ W.toEquivariant) := by
   letI := MulSemiringAction.compHom K S.rightHom
   letI : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
-  exact
-    { carrier := {g | ∀ i, Set.MapsTo g.hom (V.grading.piece i) (W.grading.piece i)}
-      zero_mem' := fun i _ _ ↦ by simp
-      add_mem' := fun hg hh i _ hv ↦ by
-        rw [EquivariantModuleCat.add_hom, LinearMap.add_apply]
-        exact (W.grading.piece i).add_mem (hg i hv) (hh i hv)
-      smul_mem' := fun c _ hg i _ hv ↦ by
-        rw [EquivariantModuleCat.smul_hom_apply]
-        exact (W.grading.piece i).smul_mem _ (hg i hv) }
+  let p : (V.toEquivariant ⟶ W.toEquivariant) →ₛₗ[algebraMap F K]
+      (V.toEquivariant →ₗ[K] W.toEquivariant) :=
+    { toFun := fun g ↦ g.hom
+      map_add' := EquivariantModuleCat.add_hom
+      map_smul' := fun c g ↦ LinearMap.ext fun t ↦ by
+        rw [EquivariantModuleCat.smul_hom_apply, LinearMap.smul_apply] }
+  exact (LinearMap.homogeneousSubmodule (R := K) (S := K)
+    V.grading.piece W.grading.piece 0).comap p
 
 /-- Membership means that the underlying linear map preserves every weight space. -/
 @[simp] theorem mem_homSubmodule (g : V.toEquivariant ⟶ W.toEquivariant) :
     letI := MulSemiringAction.compHom K S.rightHom
-    g ∈ homSubmodule V W ↔ ∀ i, Set.MapsTo g.hom (V.grading.piece i) (W.grading.piece i) :=
-  Iff.rfl
+    g ∈ homSubmodule V W ↔ ∀ i, Set.MapsTo g.hom (V.grading.piece i) (W.grading.piece i) := by
+  let := MulSemiringAction.compHom K S.rightHom
+  let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
+  rw [homSubmodule, Submodule.mem_comap, LinearMap.mem_homogeneousSubmodule,
+    LinearMap.isHomogeneous_def]
+  constructor
+  · intro h i t ht
+    have hi := h i t ht
+    rw [add_zero] at hi
+    exact hi
+  · intro h i t ht
+    rw [add_zero]
+    exact h i ht
+
+-- Keep the transport local. Only the linear identification belongs to the public API.
+local notation "homSubmoduleEquiv" V:max W:max =>
+  (@_root_.Equiv.mk (V ⟶ W) (homSubmodule V W)
+    (fun g ↦ Subtype.mk (Hom.hom g)
+      (Iff.mpr (mem_homSubmodule V W (Hom.hom g)) (Hom.mapsTo g)))
+    (fun g ↦ Hom.mk (Subtype.val g)
+      (Iff.mp (mem_homSubmodule V W (Subtype.val g)) (Subtype.property g)))
+    (fun _ ↦ Eq.refl _) (fun _ ↦ Eq.refl _))
 
 /-- Addition of weight-preserving morphisms is inherited from equivariant maps. -/
 instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
   homGroup V W :=
-    let e : (V ⟶ W) ≃ homSubmodule V W :=
-      ⟨fun g ↦ ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩,
-        fun g ↦ ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩,
-        fun _ ↦ rfl, fun _ ↦ rfl⟩
-    e.addCommGroup
+    (homSubmoduleEquiv V W).addCommGroup
   add_comp _ _ _ g h j := by
     exact hom_ext (Preadditive.add_comp _ _ _ g.hom h.hom j.hom)
   comp_add _ _ _ g h j := by
@@ -73,11 +89,7 @@ instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
 /-- Scalar multiplication on gerb morphisms is linear in both composition slots. -/
 instance : Linear F (GerbRep.{f, k, x, e, v} S rho) where
   homModule V W :=
-    let e : (V ⟶ W) ≃ homSubmodule V W :=
-      ⟨fun g ↦ ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩,
-        fun g ↦ ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩,
-        fun _ ↦ rfl, fun _ ↦ rfl⟩
-    e.addEquiv.module F
+    (homSubmoduleEquiv V W).addEquiv.module F
   smul_comp _ _ _ c g h := by
     let := MulSemiringAction.compHom K S.rightHom
     let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
@@ -89,11 +101,7 @@ instance : Linear F (GerbRep.{f, k, x, e, v} S rho) where
 
 /-- The identification with the subspace of weight-preserving maps is linear. -/
 def homLinearEquiv : (V ⟶ W) ≃ₗ[F] homSubmodule V W :=
-  let e : (V ⟶ W) ≃ homSubmodule V W :=
-    ⟨fun g ↦ ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩,
-      fun g ↦ ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩,
-      fun _ ↦ rfl, fun _ ↦ rfl⟩
-  e.addEquiv.linearEquiv F
+  (homSubmoduleEquiv V W).addEquiv.linearEquiv F
 
 /-- The linear equivalence has the same underlying map as the original morphism. -/
 @[simp] theorem homLinearEquiv_apply (g : V ⟶ W) :
