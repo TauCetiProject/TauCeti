@@ -42,6 +42,8 @@ cosets `Γ_{V,f} \ G_f / K₀`:
 * `TauCeti.FramedHermitianSpace.normOneVectorsEquiv`,
   `TauCeti.FramedHermitianSpace.ncard_normOneVectors_mul_of_mem_finiteRationalPoints`: transport
   by the finite rational points on the left.
+* `TauCeti.FramedHermitianSpace.finite_setOf_star_dotProduct_gram_mulVec_eq_of_isCompact` gives
+  finiteness for any fixed norm in a definite space under a compact condition at finite places.
 * `TauCeti.FramedHermitianSpace.finite_normOneVectors`: finiteness for spaces of signs
   `(1, …, 1)`.
 
@@ -219,54 +221,86 @@ theorem ncard_normOneVectors_mul_of_mem_finiteRationalPoints {h : finiteAdelicUn
 
 /-! ### Finiteness for definite spaces -/
 
-/-- **Vectors of norm one in a definite space are bounded at the infinite places.** If all signs
-of `V` are `+1`, there is `B` such that every `y ∈ E^n` with `h_J(y, y) = 1` has entries of norm
-at most `B` at every infinite place: the archimedean frame `x_∞` carries `x_∞⁻¹ y` to `y`, and
-`x_∞⁻¹ y` is a unit vector, as `x_∞* J x_∞ = 1`. -/
+/-- The entries of vectors of fixed Hermitian norm in a definite space are uniformly bounded at
+all infinite places. The frame reduces the bound to one for the standard form. -/
+theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq
+    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (α : E) :
+    ∃ B : ℝ, ∀ y : ι → E, star y ⬝ᵥ V.gram *ᵥ y = α → ∀ i (w : InfinitePlace E),
+      ‖algebraMap E (InfiniteAdeleRing E) (y i) w‖ ≤ B := by
+  let x : Matrix ι ι (InfiniteAdeleRing E) := V.frame.1
+  let a := algebraMap E (InfiniteAdeleRing E) α
+  let R := Real.sqrt (∑ w : InfinitePlace E, ‖TauCeti.infiniteAdeleToComplex E w a‖)
+  refine ⟨(∑ i, ∑ j, ∑ w, ‖x i j w‖) * R, fun y hy i w ↦ ?_⟩
+  let y' : ι → InfiniteAdeleRing E := algebraMap E (InfiniteAdeleRing E) ∘ y
+  let u : ι → InfiniteAdeleRing E := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ y'
+  have hyu : y' = x *ᵥ u := (GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 y').symm
+  have hu : star u ⬝ᵥ u = a := by
+    have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
+    rw [V.algebraMap_star_dotProduct_gram_mulVec] at h
+    simpa [u, y', a, Matrix.diagonal_one] using h
+  let φ := TauCeti.infiniteAdeleToComplex E w
+  have hsum : ∑ j, ‖φ (u j)‖ ^ 2 = (φ a).re := by
+    have h := congrArg φ hu
+    simp only [dotProduct, Pi.star_apply, map_sum, map_mul, φ,
+      TauCeti.infiniteAdeleToComplex_star, RCLike.star_def, Complex.conj_mul'] at h
+    simpa only [φ, ← Complex.ofReal_pow, ← Complex.ofReal_sum, Complex.ofReal_re] using
+      congrArg Complex.re h
+  have huR (j : ι) : ‖u j w‖ ≤ R := by
+    rw [← (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
+      (map_zero _) (u j w), ← TauCeti.infiniteAdeleToComplex_apply]
+    apply Real.le_sqrt_of_sq_le
+    calc
+      ‖φ (u j)‖ ^ 2 ≤ ∑ l, ‖φ (u l)‖ ^ 2 :=
+        Finset.single_le_sum (fun l _ ↦ sq_nonneg ‖φ (u l)‖) (Finset.mem_univ j)
+      _ = (φ a).re := hsum
+      _ ≤ ‖φ a‖ := Complex.re_le_norm _
+      _ ≤ ∑ v : InfinitePlace E, ‖TauCeti.infiniteAdeleToComplex E v a‖ :=
+        Finset.single_le_sum (fun v _ ↦ norm_nonneg (TauCeti.infiniteAdeleToComplex E v a))
+          (Finset.mem_univ w)
+  let ev : InfiniteAdeleRing E →+* w.Completion := Pi.evalRingHom _ w
+  have hev (b : InfiniteAdeleRing E) : ev b = b w := Pi.evalRingHom_apply _ _ _
+  calc ‖y' i w‖ = ‖ev ((x *ᵥ u) i)‖ := by rw [hev, ← hyu]
+    _ = ‖∑ j, ev (x i j) * ev (u j)‖ := by
+      rw [mulVec_apply_eq_sum, map_sum]
+      simp only [map_mul]
+    _ ≤ (∑ j, ‖x i j w‖) * R := by
+      rw [Finset.sum_mul]
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+      rw [hev, hev]
+      exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left (huR j) (norm_nonneg _))
+    _ ≤ (∑ i, ∑ j, ∑ w, ‖x i j w‖) * R := by
+      refine mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _)
+      exact (Finset.sum_le_sum fun j _ ↦ Finset.single_le_sum
+        (fun v _ ↦ norm_nonneg (x i j v)) (Finset.mem_univ w)).trans
+        (Finset.single_le_sum (fun i _ ↦ Finset.sum_nonneg fun j _ ↦
+          Finset.sum_nonneg fun v _ ↦ norm_nonneg (x i j v)) (Finset.mem_univ i))
+
+/-- The entries of norm-one vectors in a definite space are uniformly bounded at the infinite
+places. -/
 theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
     (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
     ∃ B : ℝ, ∀ y : ι → E, star y ⬝ᵥ V.gram *ᵥ y = 1 → ∀ i (w : InfinitePlace E),
-      ‖algebraMap E (InfiniteAdeleRing E) (y i) w‖ ≤ B := by
-  let x : Matrix ι ι (InfiniteAdeleRing E) := V.frame.1
-  refine ⟨∑ i, ∑ j, ∑ w, ‖x i j w‖, fun y hy i w ↦ ?_⟩
-  let y' : ι → InfiniteAdeleRing E := algebraMap E (InfiniteAdeleRing E) ∘ y
-  -- The coordinates `u = x_∞⁻¹ y` of `y` in the archimedean frame.
-  let u : ι → InfiniteAdeleRing E := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ y'
-  have hyu : y' = x *ᵥ u := (GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 y').symm
-  have hu : star u ⬝ᵥ u = 1 := by
-    have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
-    rw [V.algebraMap_star_dotProduct_gram_mulVec, map_one] at h
-    simpa [u, y', Matrix.diagonal_one] using h
-  have hu1 (j : ι) : ‖u j w‖ ≤ 1 :=
-    InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one hu j w
-  -- Evaluation at `w`, a ring homomorphism on `E_∞ = ∏_v E_v`.
-  let ev : InfiniteAdeleRing E →+* w.Completion := Pi.evalRingHom _ w
-  have hev (a : InfiniteAdeleRing E) : ev a = a w := Pi.evalRingHom_apply _ _ _
-  calc ‖y' i w‖ = ‖ev ((x *ᵥ u) i)‖ := by rw [hev, ← hyu]
-    _ = ‖∑ j, ev (x i j) * ev (u j)‖ := by
-        rw [mulVec_apply_eq_sum, map_sum]
-        simp only [map_mul]
-    _ ≤ ∑ j, ‖x i j w‖ := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-        rw [hev, hev]
-        exact (norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (hu1 j))
-    _ ≤ ∑ j, ∑ w, ‖x i j w‖ := Finset.sum_le_sum fun j _ ↦
-        Finset.single_le_sum (fun w _ ↦ norm_nonneg (x i j w)) (Finset.mem_univ w)
-    _ ≤ ∑ i, ∑ j, ∑ w, ‖x i j w‖ :=
-        Finset.single_le_sum (fun i _ ↦ Finset.sum_nonneg fun j _ ↦
-          Finset.sum_nonneg fun w _ ↦ norm_nonneg (x i j w)) (Finset.mem_univ i)
+      ‖algebraMap E (InfiniteAdeleRing E) (y i) w‖ ≤ B :=
+  V.exists_norm_le_of_star_dotProduct_gram_mulVec_eq 1
 
-/-- **A definite space has finitely many norm-one vectors in each point lattice.** If all signs of
-`V` are `+1`, the norm-one vectors of the lattice of every `g ∈ G_f` form a finite set: they are
-bounded at the infinite places, and their finite parts lie in the compact lattice of `g`. -/
-theorem finite_normOneVectors (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-    (g : finiteAdelicUnitaryGroup E ι) : (V.normOneVectors g).Finite := by
-  obtain ⟨B, hB⟩ := V.exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
+/-- A fixed norm shell of a definite space has finitely many vectors satisfying a compact
+condition at the finite places. -/
+theorem finite_setOf_star_dotProduct_gram_mulVec_eq_of_isCompact
+    (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (α : E) {C : Set (ι → 𝔸ᶠ[E])}
+    (hC : IsCompact C) :
+    {y : ι → E | star y ⬝ᵥ V.gram *ᵥ y = α ∧ algebraMap E 𝔸ᶠ[E] ∘ y ∈ C}.Finite := by
+  obtain ⟨B, hB⟩ := V.exists_norm_le_of_star_dotProduct_gram_mulVec_eq α
   refine (TauCeti.GlobalNumberFields.finite_setOf_comp_mem_of_isCompact_prod
     (isCompact_univ_pi fun _ : ι ↦ isCompact_univ_pi_closedBall E B)
-    (V.isCompact_finiteLattice g)).subset fun y hy ↦ ⟨fun i _ w _ ↦ ?_, hy.2⟩
+    hC).subset fun y hy ↦ ⟨fun i _ w _ ↦ ?_, hy.2⟩
   rw [Metric.mem_closedBall, dist_zero_right]
   exact hB y hy.1 i w
+
+/-- A definite space has finitely many norm-one vectors in each point lattice. -/
+theorem finite_normOneVectors (V : FramedHermitianSpace E (1 : ι → ℤˣ))
+    (g : finiteAdelicUnitaryGroup E ι) : (V.normOneVectors g).Finite :=
+  (V.finite_setOf_star_dotProduct_gram_mulVec_eq_of_isCompact 1
+    (V.isCompact_finiteLattice g)).subset fun _ hy ↦ (V.mem_normOneVectors_iff).mp hy
 
 instance (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (g : finiteAdelicUnitaryGroup E ι) :
     Finite (V.normOneVectors g) :=

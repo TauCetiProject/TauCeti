@@ -8,8 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.RowCol
-import TauCeti.NumberTheory.NumberField.Global.Adeles.BoundedVectors
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.NormOneVectors
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+import TauCeti.Topology.Algebra.Support.LeftInverse
 
 /-!
 # Sums over the rational vectors of one norm
@@ -20,7 +21,7 @@ norm `α`** is the function `σ(g) = ∑_{x ∈ E^{n′}, x* x = α} Φ₀(g⁻�
 whose class sum Siegel's formula computes. This file defines it, with its analogue for `n′ × p`
 matrices with `ξ* ξ = B`, for a `p × p` matrix `B`, and shows that both are left invariant under the
 rational points and right invariant under the elements fixing `Φ₀`. For compactly supported
-`Φ₀`, the vector sum at each unitary point has only finitely many nonzero terms.
+`Φ₀`, both sums at each unitary point have only finitely many nonzero terms.
 
 ## Main definitions
 
@@ -38,6 +39,10 @@ rational points and right invariant under the elements fixing `Φ₀`. For compa
 * `TauCeti.hasFiniteSupport_normVectorSum_term`: the summands of the norm-shell sum are finitely
   supported after any invertible finite adelic change of coordinates.
 * `TauCeti.hasSum_normVectorSum`: the vector sum of a compactly supported function converges.
+* `TauCeti.finite_setOf_conjTranspose_mul_eq_of_isCompact` gives finiteness of a fixed Gram shell
+  under a compact condition at finite places.
+* `TauCeti.hasFiniteSupport_gramMatrixSum_term` and `TauCeti.hasSum_gramMatrixSum` give finite
+  support and convergence for the Gram-matrix sum.
 
 ## Attribution
 
@@ -53,7 +58,6 @@ noncomputable section
 
 open Matrix NumberField
 open scoped NumberField.AdeleRing
-open TauCeti.GlobalNumberFields
 
 namespace TauCeti
 
@@ -202,25 +206,74 @@ theorem finite_setOf_star_dotProduct_eq_of_isCompact (α : E) {C : Set (n' → �
     (hC : IsCompact C) :
     {x : n' → E | star x ⬝ᵥ x = α ∧ algebraMap E 𝔸ᶠ[E] ∘ x ∈ C}.Finite := by
   classical
-  let R := Real.sqrt (∑ w : InfinitePlace E, ‖w.embedding α‖)
-  let B : Set (n' → InfiniteAdeleRing E) :=
-    Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦ Metric.closedBall 0 R
-  have hB : IsCompact B := isCompact_univ_pi fun _ ↦ isCompact_univ_pi_closedBall E R
-  refine (finite_setOf_comp_mem_of_isCompact_prod hB hC).subset fun x hx ↦
-    ⟨fun i _ w _ ↦ ?_, hx.2⟩
-  rw [Metric.mem_closedBall, dist_zero_right, Function.comp_apply,
-    InfiniteAdeleRing.norm_algebraMap_apply, ← w.norm_embedding_eq]
-  have hsum : ∑ j, ‖w.embedding (x j)‖ ^ 2 = (w.embedding α).re := by
-    have h := (w.embedding.map_star_dotProduct_self x).symm.trans (congrArg w.embedding hx.1)
-    simpa only [Complex.ofReal_re] using congrArg Complex.re h
-  apply Real.le_sqrt_of_sq_le
-  calc
-    ‖w.embedding (x i)‖ ^ 2 ≤ ∑ j, ‖w.embedding (x j)‖ ^ 2 :=
-      Finset.single_le_sum (fun j _ ↦ sq_nonneg ‖w.embedding (x j)‖) (Finset.mem_univ i)
-    _ = (w.embedding α).re := hsum
-    _ ≤ ‖w.embedding α‖ := Complex.re_le_norm _
-    _ ≤ ∑ v : InfinitePlace E, ‖v.embedding α‖ :=
-      Finset.single_le_sum (fun v _ ↦ norm_nonneg (v.embedding α)) (Finset.mem_univ w)
+  simpa only [gram_standard, one_mulVec] using
+    (standard E n').finite_setOf_star_dotProduct_gram_mulVec_eq_of_isCompact α hC
+
+section GramConvergence
+
+variable {p : Type*} [Finite p]
+
+omit [DecidableEq n'] in
+/-- A fixed Gram shell has only finitely many rational matrices satisfying a compact condition at
+finite places. Each diagonal entry of the Gram matrix fixes the norm of the corresponding column.
+-/
+theorem finite_setOf_conjTranspose_mul_eq_of_isCompact (B : Matrix p p E)
+    {C : Set (n' × p → 𝔸ᶠ[E])} (hC : IsCompact C) :
+    {ξ : Matrix n' p E | ξᴴ * ξ = B ∧ (fun ij ↦ algebraMap E 𝔸ᶠ[E] (ξ ij.1 ij.2)) ∈ C}.Finite := by
+  let column (j : p) (x : n' × p → 𝔸ᶠ[E]) (i : n') := x (i, j)
+  let S (j : p) := {y : n' → E | star y ⬝ᵥ y = B j j ∧
+    algebraMap E 𝔸ᶠ[E] ∘ y ∈ column j '' C}
+  have hS (j : p) : (S j).Finite :=
+    finite_setOf_star_dotProduct_eq_of_isCompact (B j j)
+      (hC.image (continuous_pi fun i ↦ continuous_apply (i, j)))
+  refine ((Set.Finite.pi' hS).preimage (colEquiv n' p E).injective.injOn).subset ?_
+  intro ξ hξ j
+  refine ⟨?_, ⟨_, hξ.2, ?_⟩⟩
+  · simpa only [coe_colEquiv, col_apply, Matrix.mul_apply, Matrix.conjTranspose_apply, dotProduct,
+      Pi.star_apply] using congrArg (fun U : Matrix p p E ↦ U j j) hξ.1
+  · funext i
+    simp only [column, coe_colEquiv, Function.comp_apply, col_apply]
+
+open Classical in
+/-- A compactly supported function yields finitely many nonzero summands on a fixed Gram shell
+under an invertible finite-adelic change of coordinates. -/
+theorem hasFiniteSupport_gramMatrixSum_term {A : Type*} [Zero A] {Φ₀ : (n' × p → 𝔸ᶠ[E]) → A}
+    (hΦ₀ : HasCompactSupport Φ₀) (B : Matrix p p E) (g : GL n' 𝔸ᶠ[E]) :
+    Function.HasFiniteSupport (fun ξ : Matrix n' p E ↦ if ξᴴ * ξ = B then
+      Φ₀ (fun ij ↦ ((↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E])) ij.1 ij.2)
+      else 0) := by
+  let act (x : n' × p → 𝔸ᶠ[E]) (ij : n' × p) :=
+    ((↑g : Matrix n' n' 𝔸ᶠ[E]) * Matrix.of (Function.curry x)) ij.1 ij.2
+  have hmat : Continuous (fun x : n' × p → 𝔸ᶠ[E] ↦ Matrix.of (Function.curry x)) :=
+    continuous_matrix fun i j ↦ continuous_apply (i, j)
+  have hact : Continuous act := continuous_pi fun ij ↦
+    (continuous_const.matrix_mul hmat).matrix_elem ij.1 ij.2
+  refine (finite_setOf_conjTranspose_mul_eq_of_isCompact B (hΦ₀.image hact)).subset fun ξ hξ ↦ ?_
+  rw [Function.mem_support] at hξ
+  split at hξ
+  next hB =>
+    refine ⟨hB, _, subset_tsupport Φ₀ hξ, ?_⟩
+    let X := (↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]) * ξ.map (algebraMap E 𝔸ᶠ[E])
+    have heq : Matrix.of (Function.curry fun ij : n' × p ↦ X ij.1 ij.2) = X :=
+      Matrix.ext fun i j ↦ by simp only [Matrix.of_apply, Function.curry_apply]
+    funext ij
+    simp only [act, heq, X, ← Matrix.mul_assoc, ← Units.val_mul, Units.mul_inv, Units.val_one,
+      Matrix.one_mul, Matrix.map_apply]
+  next => exact (hξ rfl).elim
+
+open Classical in
+/-- The Gram-matrix sum against a compactly supported function converges at every finite unitary
+point. -/
+theorem hasSum_gramMatrixSum {Φ₀ : (n' × p → 𝔸ᶠ[E]) → ℂ} (hΦ₀ : HasCompactSupport Φ₀)
+    (B : Matrix p p E) (g : finiteAdelicUnitaryGroup E n') :
+    HasSum (fun ξ : Matrix n' p E ↦ if ξᴴ * ξ = B then
+      Φ₀ (fun ij ↦ ((↑(g : GL n' 𝔸ᶠ[E])⁻¹ : Matrix n' n' 𝔸ᶠ[E]) *
+        ξ.map (algebraMap E 𝔸ᶠ[E])) ij.1 ij.2) else 0) (gramMatrixSum n' p Φ₀ B g) := by
+  rw [gramMatrixSum_def]
+  exact (summable_of_hasFiniteSupport
+    (hasFiniteSupport_gramMatrixSum_term hΦ₀ B (g : GL n' 𝔸ᶠ[E]))).hasSum
+
+end GramConvergence
 
 open Classical in
 /-- For an invertible finite adelic matrix and a compactly supported function, only finitely many
@@ -229,15 +282,22 @@ theorem hasFiniteSupport_normVectorSum_term {A : Type*} [Zero A] {Φ₀ : (n' �
     (hΦ₀ : HasCompactSupport Φ₀) (α : E) (g : GL n' 𝔸ᶠ[E]) :
     Function.HasFiniteSupport (fun x : n' → E ↦ if star x ⬝ᵥ x = α then
       Φ₀ ((↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]) *ᵥ fun i ↦ algebraMap E 𝔸ᶠ[E] (x i)) else 0) := by
-  have hC : IsCompact ((fun y ↦ (↑g : Matrix n' n' 𝔸ᶠ[E]) *ᵥ y) '' tsupport Φ₀) :=
-    IsCompact.image hΦ₀ (continuous_const.matrix_mulVec continuous_id)
-  refine (finite_setOf_star_dotProduct_eq_of_isCompact α hC).subset fun x hx ↦ ?_
-  rw [Function.mem_support] at hx
-  split at hx
-  next hn =>
-    refine ⟨hn, _, subset_tsupport Φ₀ hx, ?_⟩
-    exact GeneralLinearGroup.mulVec_inv_mulVec g (algebraMap E 𝔸ᶠ[E] ∘ x)
-  next => exact (hx rfl).elim
+  have hΦ : HasCompactSupport (fun y : n' × Unit → 𝔸ᶠ[E] ↦ Φ₀ (fun i ↦ y (i, ()))) :=
+    hΦ₀.comp_of_leftInverse (f' := fun x ij ↦ x ij.1)
+      (continuous_pi fun i ↦ continuous_apply (i, ()))
+      (continuous_pi fun ij ↦ continuous_apply ij.1)
+      (fun y ↦ funext fun ij ↦ congrArg y (Prod.ext rfl (Subsingleton.elim _ _)))
+  have hfin := (hasFiniteSupport_gramMatrixSum_term hΦ (α • 1) g).fun_comp_of_injective
+    (Matrix.replicateCol_injective (ι := Unit))
+  convert hfin using 1
+  funext x
+  simp only [conjTranspose_replicateCol_mul_replicateCol, smul_left_inj one_ne_zero]
+  split_ifs
+  · refine congrArg Φ₀ (funext fun i ↦ ?_)
+    have h := congrFun (col_mul_eq_mulVec_col (M := (↑g⁻¹ : Matrix n' n' 𝔸ᶠ[E]))
+      (N := (replicateCol Unit x).map (algebraMap E 𝔸ᶠ[E])) (i := ())) i
+    simpa only [col_apply, col_map, col_replicateCol, Function.comp_def] using h.symm
+  · rfl
 
 open Classical in
 /-- The sum over rational vectors of fixed Hermitian norm against a compactly supported function

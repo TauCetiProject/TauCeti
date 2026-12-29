@@ -35,14 +35,9 @@ theorem finite_setOf_comp_mem_of_isCompact_prod {K : Type*} [Field K] [NumberFie
     (hB : IsCompact B) (hC : IsCompact C) :
     {x : ι → K | algebraMap K (InfiniteAdeleRing K) ∘ x ∈ B ∧
       algebraMap K 𝔸ᶠ[K] ∘ x ∈ C}.Finite := by
-  let combine : ((ι → InfiniteAdeleRing K) × (ι → 𝔸ᶠ[K])) ≃ₜ (ι → 𝔸[K]) :=
-    (Homeomorph.arrowProdHomeomorphProdArrow (fun _ : ι ↦ InfiniteAdeleRing K)
-      (fun _ ↦ 𝔸ᶠ[K])).symm
-  refine (finite_setOf_comp_mem_of_isCompact ((hB.prod hC).image combine.continuous)).subset
-    fun x hx ↦ ⟨(algebraMap K (InfiniteAdeleRing K) ∘ x, algebraMap K 𝔸ᶠ[K] ∘ x),
-      ⟨hx.1, hx.2⟩, ?_⟩
-  ext i : 1
-  simp only [combine, Homeomorph.arrowProdHomeomorphProdArrow_symm_apply, Function.comp_apply]
+  refine (finite_setOf_comp_mem_of_isCompact
+    ((hB.prod hC).image (adelicVectorEquiv (𝓞 K) K ι).continuous)).subset fun x hx ↦
+      ⟨(_, _), hx, funext fun i ↦ (adelicVectorEquiv_apply _ i).trans ?_⟩
   exact Prod.ext (AdeleRing.algebraMap_fst_def (𝓞 K) K _).symm
     (AdeleRing.algebraMap_snd_def (𝓞 K) K _).symm
 
