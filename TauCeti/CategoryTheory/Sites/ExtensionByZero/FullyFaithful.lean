@@ -34,9 +34,9 @@ interval of a preorder, see `TauCeti.CategoryTheory.SheafExtensionByZero`.
 * `CategoryTheory.Functor.preservesLimitsOfShape_lan_op_of_fullyFaithful` and
   `CategoryTheory.Functor.preservesFiniteLimits_sheafPullback_of_fullyFaithful` give preservation
   of limits for presheaves and sheaves respectively.
-* `CategoryTheory.Functor.mono_lanAdjunction_op_counit_app_of_fullyFaithful` and
-  `CategoryTheory.Functor.mono_sheafAdjunctionContinuous_counit_app_of_fullyFaithful` show that the
-  counit of extension by zero is a monomorphism, for presheaves and sheaves respectively.
+* `CategoryTheory.Functor.mono_sheafAdjunctionContinuous_counit_app_of_fullyFaithful` shows
+  that the counit of extension by zero is a monomorphism for sheaves. It uses
+  `CategoryTheory.Functor.mono_lanAdjunction_op_counit_app_of_fullyFaithful` for presheaves.
 
 ## References
 
@@ -94,26 +94,6 @@ lemma preservesFiniteLimits_sheafPullback_of_fullyFaithful [HasFiniteLimits A]
 end
 
 variable [HasInitial A] [InitialMonoClass A]
-
-/-- For a fully faithful functor `G` with downward closed essential image, the counit of extension
-by zero of presheaves is a monomorphism: it is an isomorphism on the essential image of `G`, and its
-source is initial elsewhere. -/
-lemma mono_lanAdjunction_op_counit_app_of_fullyFaithful (F : Dᵒᵖ ⥤ A) :
-    let := hasPointwiseLeftKanExtension_op_of_fullyFaithful hG hclosed (A := A)
-    Mono ((G.op.lanAdjunction A).counit.app F) := by
-  intro hLan
-  have := hG.full
-  have := hG.faithful
-  have (d : Dᵒᵖ) : Mono (((G.op.lanAdjunction A).counit.app F).app d) := by
-    by_cases hd : G.essImage d.unop
-    · obtain ⟨c, ⟨e⟩⟩ := hd
-      have : IsIso (((G.op.lanAdjunction A).counit.app F).app (G.op.obj (op c))) :=
-        IsIso.of_isIso_fac_left (G.op.lanUnit_app_app_lanAdjunction_counit_app_app F (op c))
-      have := (NatTrans.isIso_app_iff_of_iso ((G.op.lanAdjunction A).counit.app F) e.op).2 this
-      exact inferInstance
-    · have h := G.op.isPointwiseLeftKanExtensionLeftKanExtensionUnit (G.op ⋙ F) d
-      exact (h.isInitialOfNotEssImage hclosed hd).mono_from _
-  exact NatTrans.mono_of_mono_app _
 
 /-- For a continuous fully faithful functor `G` with downward closed essential image and left exact
 sheafification on the target site, the counit of extension by zero of sheaves is a monomorphism. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Evaluation
+import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 
 /-!
 # The left adjoint of evaluation through its summands
@@ -122,5 +123,29 @@ lemma ιEvaluationLeftAdjoint_homEquiv_symm_app {a t : J} {X : C} {F : J ⥤ C} 
   obtain ⟨φ, rfl⟩ := ((evaluationAdjunctionRight C a).homEquiv X F).surjective f
   rw [Equiv.symm_apply_apply, evaluationAdjunctionRight_homEquiv_apply, Category.assoc,
     ← φ.naturality, ιEvaluationLeftAdjoint_map_assoc, Category.id_comp]
+
+end CategoryTheory
+
+namespace CategoryTheory
+
+variable {C : Type*} [Category* C] {A : Type*} [Category* A]
+  [∀ a b : C, HasCoproductsOfShape (a ⟶ b) A]
+
+/-- The left adjoint of evaluation at `X` preserves monomorphisms, if the coproducts indexed by the
+morphisms out of `X` do. -/
+instance preservesMonomorphisms_evaluationLeftAdjoint (X : C)
+    [∀ Y : C, (colim (J := Discrete (X ⟶ Y)) (C := A)).PreservesMonomorphisms] :
+    (evaluationLeftAdjoint A X).PreservesMonomorphisms where
+  preserves {U V} f _ :=
+    have (Y : C) : Mono (((evaluationLeftAdjoint A X).map f).app Y) := by
+      have h : ((evaluationLeftAdjoint A X).map f).app Y =
+          Limits.Sigma.map (fun _ : X ⟶ Y ↦ f) := by
+        refine evaluationLeftAdjoint_hom_ext (X := U) (a := X) (t := Y) ?_
+        intro g
+        rw [ιEvaluationLeftAdjoint_map_app, ιEvaluationLeftAdjoint_eq, ιEvaluationLeftAdjoint_eq]
+        exact (Limits.Sigma.ι_map (fun _ : X ⟶ Y ↦ f) g).symm
+      rw [h]
+      exact inferInstanceAs (Mono (Limits.Sigma.map (fun _ : X ⟶ Y ↦ f)))
+    NatTrans.mono_of_mono_app _
 
 end CategoryTheory

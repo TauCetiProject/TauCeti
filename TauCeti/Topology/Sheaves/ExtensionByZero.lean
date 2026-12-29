@@ -14,7 +14,6 @@ public import TauCeti.CategoryTheory.Sites.CoverLifting
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
 public import TauCeti.Topology.Sheaves.Over
 public import TauCeti.Topology.Sheaves.Skyscraper
-public import TauCeti.Topology.Sheaves.Stalks
 import TauCeti.CategoryTheory.Adjunction.EpiMono
 
 /-!
@@ -247,15 +246,7 @@ lemma isIso_extendByZeroAdjunction_counit_app_iff (F : X.Sheaf A) :
       (asIso ((stalkFunctor _ x).map ((U.extendByZeroAdjunction _).counit.app F).hom)).symm
   · intro h x
     by_cases hx : x ∈ U
-    · -- The counit becomes invertible on restriction, hence on stalks in the open.
-      let adj := U.extendByZeroAdjunction A
-      have := adj.fullyFaithfulLOfIsIsoUnit.full
-      have := adj.fullyFaithfulLOfIsIsoUnit.faithful
-      let y : U := ⟨x, hx⟩
-      exact (NatIso.isIso_map_iff (U.sheafRestrictCompStalkFunctorIso y)
-        (adj.counit.app F)).mp
-          (Functor.map_isIso (TopCat.Sheaf.forget A (TopCat.of U) ⋙
-            stalkFunctor (X := TopCat.of U) A y) (U.sheafRestrict.map (adj.counit.app F)))
+    · exact U.isIso_stalkFunctor_map_extendByZeroAdjunction_counit_app F hx
     · exact (U.isZero_stalk_extendByZero_obj (U.sheafRestrict.obj F) hx).isIso (h x hx) _
 
 end Stalks
