@@ -13,7 +13,8 @@ public import TauCeti.Algebra.HopfAlgebra.Antipode
 
 For a Hopf algebra with explicitly supplied bijective antipode, `inverseAntipode`
 is its inverse linear map. It reverses multiplication and comultiplication
-(`comul_inverseAntipode`), and its two inverse laws
+(`comul_inverseAntipode`), so its square is a morphism of coalgebras (`inverseAntipodeSq`).
+Its two inverse laws
 allow the contragredient actions through `S` and `S⁻¹` to cancel on mixed double
 duals. No commutativity or star structure is assumed. In a finite representation
 `∑ a₁ ⊗ a₂` of the coproduct, its cancellation identities read `∑ S⁻¹(a₂) a₁ = ε(a)` and
@@ -206,6 +207,38 @@ theorem comul_inverseAntipode (hS : Function.Bijective (antipode R : H →ₗ[R]
   induction Coalgebra.comul (R := R) b using TensorProduct.inductionOn with
   | tmul x y => simp
   | add s t hs ht => rw [map_add, map_add, map_add, map_add, ← hs, ← ht]
+
+/-- The inverse antipode preserves the counit. -/
+@[simp]
+theorem counit_inverseAntipode (hS : Function.Bijective (antipode R : H →ₗ[R] H)) (a : H) :
+    Coalgebra.counit (R := R) (inverseAntipode hS a) = Coalgebra.counit (R := R) a := by
+  rw [← counit_antipode (R := R) (inverseAntipode hS a), antipode_inverseAntipode]
+
+/-- The square `S⁻²` of the inverse antipode, as a morphism of coalgebras. -/
+def inverseAntipodeSq (hS : Function.Bijective (antipode R : H →ₗ[R] H)) : H →ₗc[R] H where
+  toLinearMap := inverseAntipode hS ∘ₗ inverseAntipode hS
+  counit_comp := by
+    ext a
+    simp
+  map_comp_comul := by
+    ext a
+    simp only [LinearMap.comp_apply, comul_inverseAntipode, TensorProduct.map_comm,
+      TensorProduct.comm_comm, TensorProduct.map_map]
+
+/-- `inverseAntipodeSq` applies the inverse antipode twice. -/
+@[simp]
+theorem inverseAntipodeSq_apply (hS : Function.Bijective (antipode R : H →ₗ[R] H)) (a : H) :
+    inverseAntipodeSq hS a = inverseAntipode hS (inverseAntipode hS a) :=
+  (rfl)
+
+/-- When the antipode is involutive, the square of its inverse is the identity. -/
+theorem inverseAntipodeSq_eq_id_of_involutive
+    (h : Function.Involutive (antipode R : H →ₗ[R] H))
+    (hS : Function.Bijective (antipode R : H →ₗ[R] H)) :
+    inverseAntipodeSq hS = CoalgHom.id R H :=
+  CoalgHom.ext fun a ↦ by
+    rw [inverseAntipodeSq_apply, inverseAntipode_eq_antipode_of_involutive h hS]
+    exact h a
 
 end TauCeti.HopfAlgebra
 
