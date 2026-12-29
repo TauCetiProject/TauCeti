@@ -7,12 +7,16 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.FieldPoints
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 
 /-!
-# Frobenius on the fibres of the Lang map
+# Frobenius on points over finite extensions and on the fibres of the Lang map
 
-Let `G` be a commutative group scheme over a finite field `k` with `q` elements.
+Let `G` be a commutative group scheme over a finite field `k` with `q` elements, and `F` its
+`q`-power Frobenius. For an extension `E/k` of degree `n` embedded in a field `Ω`, the group `G(E)`
+is the kernel of `F ^ n − id` on `G(Ω)` (`extensionPointsMulEquiv`).
+
 For a finite extension `E/k` of degree `n`, the product of the Frobenius conjugates of
 `x ∈ G(E)` descends to a point `N(x) ∈ G(k)`. This is the homomorphism `rationalPointsNorm`.
 
@@ -56,6 +60,62 @@ theorem qPowerFrobeniusOver_pow_comp_of_comp_langMap_eq
       simp
 
 variable (E : Type u) [Field E] [Algebra k E] [Module.Finite k E]
+
+section ExtensionPoints
+
+variable (G) {Ω : Type u} [Field Ω] [Algebra k Ω] (e : E →ₐ[k] Ω)
+
+/-- **Points over a finite extension are killed by `F ^ n − id`.** Let `E` be an extension of `k` of
+degree `n` and `e : E → Ω` an embedding over `k` into a field `Ω`. An `Ω`-point `x` of a commutative
+group scheme `G` over `k` comes from an `E`-point through `e` exactly when `F ^ n − id` kills
+it. -/
+theorem exists_SpecMap_comp_eq_iff_comp_pow_sub_id_eq_one
+    (x : Over.mk (Spec.algebraMap k Ω) ⟶ G.X) :
+    (∃ y : Over.mk (Spec.algebraMap k E) ⟶ G.X,
+        Spec.map (CommRingCat.ofHom (e : E →+* Ω)) ≫ y.left = x.left) ↔
+      x ≫ ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ Module.finrank k E).asHom -
+        𝟙 G).hom.hom.hom = 1 := by
+  rw [exists_SpecMap_comp_eq_iff_qPowerFrobeniusOver_pow_comp_eq k a ha E Ω e x, ← div_eq_one]
+  simp [GrpObj.comp_div, comp_qPowerFrobeniusOver_pow]
+
+/-- **The points over a finite extension are the kernel of `F ^ n − id`.** For an extension `E` of
+`k` of degree `n` and an embedding `e : E → Ω` over `k` into a field `Ω`, extension of scalars along
+`e` identifies the group `G(E)` with the kernel of `F ^ n − id` on `G(Ω)`. -/
+noncomputable def extensionPointsMulEquiv :
+    (Over.mk (Spec.algebraMap k E) ⟶ G.X) ≃*
+      (IsMonHom.monoidHom ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^
+        Module.finrank k E).asHom - 𝟙 G).hom.hom.hom (Over.mk (Spec.algebraMap k Ω))).ker :=
+  let φ : (Over.mk (Spec.algebraMap k E) ⟶ G.X) →* (Over.mk (Spec.algebraMap k Ω) ⟶ G.X) :=
+    .mk' (AlgebraicGeometry.specOverMap e ≫ ·) fun _ _ ↦ comp_mul _ _ _
+  have hφ : Function.Injective φ :=
+    have : Epi (AlgebraicGeometry.specOverMap e).left := by
+      rw [AlgebraicGeometry.specOverMap_left]
+      infer_instance
+    have := Over.epi_of_epi_left (AlgebraicGeometry.specOverMap e)
+    (epi_iff_forall_injective _).1 this _
+  (MonoidHom.ofInjective hφ).trans <| MulEquiv.subgroupCongr <| Subgroup.ext fun x ↦
+    Iff.trans (exists_congr fun y ↦ by
+      rw [Over.OverMorphism.ext_iff]
+      simp [φ]) (exists_SpecMap_comp_eq_iff_comp_pow_sub_id_eq_one k a ha G E e x)
+
+/-- The identification of `G(E)` with the kernel of `F ^ n − id` on `G(Ω)` is extension of
+scalars. -/
+@[simp]
+theorem coe_extensionPointsMulEquiv_apply (y : Over.mk (Spec.algebraMap k E) ⟶ G.X) :
+    (extensionPointsMulEquiv k a ha G E e y : Over.mk (Spec.algebraMap k Ω) ⟶ G.X) =
+      AlgebraicGeometry.specOverMap e ≫ y :=
+  (rfl)
+
+/-- Extending scalars from `E` to `Ω` recovers a point of `G(Ω)` killed by `F ^ n − id` from the
+corresponding point of `G(E)`. -/
+@[simp]
+theorem specOverMap_comp_extensionPointsMulEquiv_symm_apply
+    (x : (IsMonHom.monoidHom ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^
+      Module.finrank k E).asHom - 𝟙 G).hom.hom.hom (Over.mk (Spec.algebraMap k Ω))).ker) :
+    AlgebraicGeometry.specOverMap e ≫ (extensionPointsMulEquiv k a ha G E e).symm x = x := by
+  rw [← coe_extensionPointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+end ExtensionPoints
 
 private theorem exists_toUnit_comp_eq_comp_frobeniusNorm
     (x : Over.mk (Spec.algebraMap k E) ⟶ G.X) :

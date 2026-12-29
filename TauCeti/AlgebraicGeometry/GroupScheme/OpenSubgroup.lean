@@ -13,6 +13,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
+import TauCeti.AlgebraicGeometry.Pullback.Over
 
 /-!
 # Open subgroup schemes
@@ -239,28 +240,6 @@ section Image
 
 variable {G} {H : Grp (Over S)}
 
-/-- A morphism whose image lies in that of `f` lifts to `f` after a surjective base change. -/
-private theorem exists_surjective_comp_eq_comp (f : H ⟶ G) {T : Over S} (a : T ⟶ G.X)
-    (ha : Set.range a.left ⊆ Set.range f.hom.hom.left) :
-    ∃ (T' : Over S) (p : T' ⟶ T) (a' : T' ⟶ H.X), Function.Surjective p.left ∧
-      p ≫ a = a' ≫ f.hom.hom := by
-  refine ⟨Over.mk (pullback.fst a.left f.hom.hom.left ≫ T.hom), Over.homMk (pullback.fst _ _),
-    Over.homMk (pullback.snd _ _) ?_, fun t ↦ ?_, Over.OverMorphism.ext pullback.condition⟩
-  · rw [← Over.w f.hom.hom, ← pullback.condition_assoc, Over.w a]
-    rfl
-  · obtain ⟨h, hh⟩ := ha ⟨t, rfl⟩
-    obtain ⟨z, hz, -⟩ := Scheme.Pullback.exists_preimage_pullback t h hh.symm
-    exact ⟨z, hz⟩
-
-/-- A morphism whose image lies, after a surjective base change, in that of `f` has image in that
-of `f`. -/
-private theorem range_subset_of_surjective_comp (f : H ⟶ G) {T T' : Over S} {p : T' ⟶ T}
-    (hp : Function.Surjective p.left) {c : T ⟶ G.X} {c' : T' ⟶ H.X}
-    (h : p ≫ c = c' ≫ f.hom.hom) : Set.range c.left ⊆ Set.range f.hom.hom.left := by
-  rintro - ⟨t, rfl⟩
-  obtain ⟨t', rfl⟩ := hp t
-  exact ⟨c'.left t', by simp only [← Scheme.Hom.comp_apply, ← Over.comp_left, h]⟩
-
 /-- **An open image is an open subgroup scheme.** If the image of a homomorphism of group schemes is
 open, it is an open subgroup scheme. This applies to homomorphisms that are flat and locally of
 finite presentation, for instance étale ones. -/
@@ -272,15 +251,16 @@ theorem isOpenSubgroup_range (f : H ⟶ G) (hf : IsOpen (Set.range f.hom.hom.lef
     rw [← IsMonHom.one_hom f.hom.hom, Over.comp_left]
     exact Scheme.Hom.range_comp_subset_range _ _
   range_mul_subset {T a b} ha hb := by
-    obtain ⟨T₁, p, a', hp, h₁⟩ := exists_surjective_comp_eq_comp f a ha
-    obtain ⟨T₂, q, b', hq, h₂⟩ := exists_surjective_comp_eq_comp f (p ≫ b)
+    -- After a surjective base change, both points lift to `H`.
+    obtain ⟨T₁, p, a', _, h₁⟩ := (Over.range_left_subset_range_left_iff a f.hom.hom).1 ha
+    obtain ⟨T₂, q, b', _, h₂⟩ := (Over.range_left_subset_range_left_iff (p ≫ b) f.hom.hom).1
       ((Scheme.Hom.range_comp_subset_range _ _).trans hb)
-    refine range_subset_of_surjective_comp f (p := q ≫ p) (c' := (q ≫ a') * b')
-      (by simpa using hp.comp hq) ?_
+    refine (Over.range_left_subset_range_left_iff _ f.hom.hom).2
+      ⟨T₂, q ≫ p, (q ≫ a') * b', by rw [Over.comp_left]; infer_instance, ?_⟩
     rw [MonObj.comp_mul, MonObj.mul_comp, Category.assoc, Category.assoc, Category.assoc, h₁, h₂]
   range_inv_subset {T a} ha := by
-    obtain ⟨T₁, p, a', hp, h₁⟩ := exists_surjective_comp_eq_comp f a ha
-    refine range_subset_of_surjective_comp f hp (c' := a'⁻¹) ?_
+    obtain ⟨T₁, p, a', hp, h₁⟩ := (Over.range_left_subset_range_left_iff a f.hom.hom).1 ha
+    refine (Over.range_left_subset_range_left_iff _ f.hom.hom).2 ⟨T₁, p, a'⁻¹, hp, ?_⟩
     rw [GrpObj.comp_inv, GrpObj.inv_comp, h₁]
 
 end Image

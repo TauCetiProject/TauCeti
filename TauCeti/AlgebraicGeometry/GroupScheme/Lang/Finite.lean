@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Surjective
 import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent.Irreducible
 import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.GeometricPoints
-import TauCeti.AlgebraicGeometry.Morphisms.Epi
+import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Fiber
 
 /-!
 # Finiteness and degree of the Lang map, and points over finite extensions
@@ -19,7 +19,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Epi
 Let `G` be a commutative group scheme of finite type over a finite field `k` with `q` elements,
 and `F` its `q`-power Frobenius. For an extension `E` of `k` of degree `n`, embedded in a field `Ω`,
 the points of `G` over `E` are the points over `Ω` killed by the endomorphism `F ^ n − id`
-(`TauCeti.GroupScheme.exists_SpecMap_comp_eq_iff_comp_pow_sub_id_eq_one`). The kernel of
+(`TauCeti.GroupScheme.extensionPointsMulEquiv`). The kernel of
 `F ^ n − id` is finite étale over `k`, so its rank is the number of its points over an algebraically
 closed field, that is `|G(E)|`.
 
@@ -47,7 +47,8 @@ covering from which the character sheaves of `G` are built.
 * `TauCeti.GroupScheme.degree_langMap`: the degree of the Lang map is `|G(k)|`.
 * `TauCeti.GroupScheme.isFinite_langMap`: the Lang map of a commutative group scheme of finite
   type over a finite field is finite.
-* `TauCeti.GroupScheme.isogenyOfDegree_langMap`: the Lang map is an isogeny of degree `|G(k)|`.
+* `TauCeti.GroupScheme.isogenyOfDegree_langMap`: if `G` is geometrically connected, the Lang map is
+  an isogeny of degree `|G(k)|`.
 
 ## References
 
@@ -72,20 +73,6 @@ variable (k : Type u) [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] (a : ℕ)
 
 /-! ### The endomorphisms `F ≫ ψ − id` -/
 
-omit [Fact p.Prime] [CharP k p] in
-/-- A geometrically connected commutative group scheme locally of finite presentation over a field
-is quasi-compact. -/
-private theorem quasiCompact_of_geometricallyConnected [LocallyOfFinitePresentation G.X.hom]
-    [GeometricallyConnected G.X.hom] : QuasiCompact G.X.hom := by
-  have : ConnectedSpace G.X.left := GeometricallyConnected.connectedSpace_of_subsingleton G.X.hom
-  -- The underlying object of `(CommGrp.forget₂Grp _).obj G` is `G.X` by definition.
-  have : LocallyOfFiniteType ((CommGrp.forget₂Grp _).obj G).X.hom :=
-    inferInstanceAs (LocallyOfFiniteType G.X.hom)
-  have : ConnectedSpace ((CommGrp.forget₂Grp _).obj G).X.left :=
-    inferInstanceAs (ConnectedSpace G.X.left)
-  have := ((CommGrp.forget₂Grp _).obj G).geometricallyIrreducible_of_connectedSpace
-  exact ((CommGrp.forget₂Grp _).obj G).quasiCompact_of_geometricallyIrreducible
-
 /-- **`F ≫ ψ − id` is finite**, for every endomorphism `ψ` of a commutative group scheme `G` of
 finite type over the finite field `k`. -/
 theorem isFinite_qPowerFrobeniusCommGrpHom_comp_sub_id [QuasiCompact G.X.hom]
@@ -100,7 +87,8 @@ commutative group scheme `G` locally of finite presentation over the finite fiel
 theorem isIsogeny_qPowerFrobeniusCommGrpHom_comp_sub_id [LocallyOfFinitePresentation G.X.hom]
     [GeometricallyConnected G.X.hom] (ψ : G ⟶ G) :
     IsIsogeny ((CommGrp.forget₂Grp _).map (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G)) :=
-  have := quasiCompact_of_geometricallyConnected k G
+  have : ConnectedSpace G.X.left := GeometricallyConnected.connectedSpace_of_subsingleton G.X.hom
+  have : QuasiCompact G.X.hom := G.toGrp.quasiCompact_of_connectedSpace
   have := etale_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G ψ
   (isIsogeny_iff _).2 ⟨isFinite_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G ψ,
     inferInstanceAs (Flat (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G).hom.hom.hom.left),
@@ -125,19 +113,6 @@ private theorem qPowerFrobeniusCommGrpHom_pow_eq_comp {n : ℕ} (hn : n ≠ 0) :
         (End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ (n - 1)).asHom := by
   conv_lhs => rw [← Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn), pow_succ, End.mul_asHom]
 
-/-- **Points over a finite extension are killed by `F ^ n − id`.** Let `E` be an extension of `k` of
-degree `n` and `e : E → Ω` an embedding over `k` into a field `Ω`. An `Ω`-point `x` of a commutative
-group scheme `G` over `k` comes from an `E`-point through `e` exactly when `F ^ n − id` kills
-it. -/
-theorem exists_SpecMap_comp_eq_iff_comp_pow_sub_id_eq_one {Ω : Type u} [Field Ω] [Algebra k Ω]
-    (e : E →ₐ[k] Ω) (x : Over.mk (Spec.algebraMap k Ω) ⟶ G.X) :
-    (∃ y : Over.mk (Spec.algebraMap k E) ⟶ G.X,
-        Spec.map (CommRingCat.ofHom (e : E →+* Ω)) ≫ y.left = x.left) ↔
-      x ≫ ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ Module.finrank k E).asHom -
-        𝟙 G).hom.hom.hom = 1 := by
-  rw [exists_SpecMap_comp_eq_iff_qPowerFrobeniusOver_pow_comp_eq k a ha E Ω e x, ← div_eq_one]
-  simp [GrpObj.comp_div, comp_qPowerFrobeniusOver_pow]
-
 /-- **The points over a finite extension are counted by the degree of `F ^ n − id`.** For a
 commutative group scheme `G` of finite type over the finite field `k` and an extension `E` of `k`
 of degree `n`, the degree of `F ^ n − id`, the rank of its kernel, is `|G(E)|`. -/
@@ -148,21 +123,20 @@ theorem degree_qPowerFrobeniusCommGrpHom_pow_sub_id [QuasiCompact G.X.hom]
       Nat.card (Over.mk (Spec.algebraMap k E) ⟶ G.X) := by
   let e : E →ₐ[k] AlgebraicClosure E := IsScalarTower.toAlgHom k E (AlgebraicClosure E)
   let x := Spec.algebraMap k (AlgebraicClosure E)
-  have hmem := exists_SpecMap_comp_eq_iff_comp_pow_sub_id_eq_one k a ha G E e
-  rw [qPowerFrobeniusCommGrpHom_pow_eq_comp k a ha G Module.finrank_pos.ne'] at hmem ⊢
-  rw [degree_apply, Subsingleton.elim s (x default), ← natCard_ker_eq_finrank_kernel]
+  let f := (CommGrp.forget₂Grp _).map
+    ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ Module.finrank k E).asHom - 𝟙 G)
+  have hf : f = (CommGrp.forget₂Grp _).map (qPowerFrobeniusCommGrpHom k a ha G ≫
+      (End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ (Module.finrank k E - 1)).asHom - 𝟙 G) := by
+    rw [← qPowerFrobeniusCommGrpHom_pow_eq_comp k a ha G Module.finrank_pos.ne']
+  have : Etale (kernel f).X.hom := by
+    rw [hf]
+    infer_instance
+  have : IsFinite (kernel f).X.hom := by
+    rw [hf]
+    infer_instance
+  rw [degree_apply, Subsingleton.elim s (x default), ← natCard_ker_eq_finrank_kernel f x]
   -- The points over `E` are the points over the algebraic closure killed by `F ^ n - id`.
-  have hl (y : Over.mk (Spec.algebraMap k E) ⟶ G.X) : (AlgebraicGeometry.specOverMap e ≫ y).left =
-      Spec.map (CommRingCat.ofHom (e : E →+* AlgebraicClosure E)) ≫ y.left := by
-    rw [Over.comp_left, AlgebraicGeometry.specOverMap_left, AlgHom.toRingHom_eq_coe]
-  refine (Nat.card_congr (Equiv.ofBijective (fun y ↦
-    ⟨AlgebraicGeometry.specOverMap e ≫ y, (hmem _).1 ⟨y, (hl y).symm⟩⟩)
-    ⟨fun y y' h ↦ Over.OverMorphism.ext ?_, ?_⟩)).symm
-  · rw [← cancel_epi (Spec.map (CommRingCat.ofHom (e : E →+* AlgebraicClosure E))), ← hl, ← hl]
-    exact congrArg (fun z ↦ z.val.left) h
-  · rintro ⟨z, hz⟩
-    obtain ⟨y, hy⟩ := (hmem z).2 hz
-    exact ⟨y, Subtype.ext (Over.OverMorphism.ext ((hl y).trans hy))⟩
+  exact (Nat.card_congr (extensionPointsMulEquiv k a ha G E e).toEquiv).symm
 
 variable [LocallyOfFinitePresentation G.X.hom] [GeometricallyConnected G.X.hom]
 
@@ -177,7 +151,8 @@ theorem isogenyOfDegree_qPowerFrobeniusCommGrpHom_pow_sub_id :
     rw [qPowerFrobeniusCommGrpHom_pow_eq_comp k a ha G Module.finrank_pos.ne']
     exact isIsogeny_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G _
   degree_eq :=
-    have := quasiCompact_of_geometricallyConnected k G
+    have : ConnectedSpace G.X.left := GeometricallyConnected.connectedSpace_of_subsingleton G.X.hom
+    have : QuasiCompact G.X.hom := G.toGrp.quasiCompact_of_connectedSpace
     degree_qPowerFrobeniusCommGrpHom_pow_sub_id k a ha G E
 
 /-- **`F ^ n − id` has rank `|G(E)|` everywhere**, for a geometrically connected commutative group
@@ -225,7 +200,8 @@ theorem isogenyOfDegree_langMap :
   isIsogeny := by
     simpa [langMap_def] using isIsogeny_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G (𝟙 G)
   degree_eq :=
-    have := quasiCompact_of_geometricallyConnected k G
+    have : ConnectedSpace G.X.left := GeometricallyConnected.connectedSpace_of_subsingleton G.X.hom
+    have : QuasiCompact G.X.hom := G.toGrp.quasiCompact_of_connectedSpace
     degree_langMap k a ha G
 
 /-- **The Lang map has rank `|G(k)|` everywhere.** For a geometrically connected commutative group

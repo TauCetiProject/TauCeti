@@ -10,7 +10,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Grp
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import TauCeti.AlgebraicGeometry.Frobenius.FixedPoints
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
-import TauCeti.AlgebraicGeometry.GroupScheme.Separated
+import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Section
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
@@ -99,14 +99,8 @@ instance isFinite_kernel_qPowerFrobeniusCommGrpHom_comp_sub_id [QuasiCompact G.X
     [LocallyOfFinitePresentation G.X.hom] (ψ : G ⟶ G) :
     IsFinite (kernel ((CommGrp.forget₂Grp _).map
       (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G))).X.hom := by
-  -- The kernel is étale and closed in `G`, so it is quasi-compact and quasi-finite over a field.
-  let f := (CommGrp.forget₂Grp _).map (qPowerFrobeniusCommGrpHom k a ha G ≫ ψ - 𝟙 G)
-  have := isClosedImmersion_kernel_ι_hom_hom_left f
   have : QuasiCompact ((CommGrp.forget₂Grp _).obj G).X.hom := inferInstanceAs (QuasiCompact G.X.hom)
-  have : QuasiCompact (kernel f).X.hom := by
-    rw [← Over.w (kernel.ι f).hom.hom]
-    infer_instance
-  exact .of_locallyQuasiFinite _
+  exact Grp.isFinite_kernel_of_locallyQuasiFinite _
 
 /-- The scheme-theoretic kernel of the Lang map is étale over the finite field. -/
 instance etale_langKernel [LocallyOfFinitePresentation G.X.hom] :

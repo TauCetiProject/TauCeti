@@ -60,6 +60,8 @@ relative smooth dimension, and geometric connectedness from `f`.
   so instance search finds them for iterated tensor powers of an fppf cover.
 * `CategoryTheory.Over.exists_preimage_leftPullback`: a pair of points of `V` and `Z` with the
   same image in `Y` comes from a point of the fibre product `Over.leftPullback v g`.
+* `CategoryTheory.Over.range_left_subset_range_left_iff`: the image of `v` lies in that of `g`
+  exactly when `v` lifts through `g` after a surjective base change.
 -/
 
 public section
@@ -194,6 +196,20 @@ theorem CategoryTheory.Over.exists_preimage_leftPullback {S : Scheme.{u}} {V Y Z
     ∃ w : (Over.leftPullback v g).left,
       (Over.leftPullbackFst v g).left w = p ∧ (Over.leftPullbackSnd v g).left w = z :=
   Scheme.Pullback.exists_preimage_pullback p z h
+
+/-- The image of a morphism `v : V ⟶ Y` of `S`-schemes lies in that of `g : Z ⟶ Y` if and only if
+`v` lifts through `g` after a surjective base change `p : T ⟶ V`. -/
+theorem CategoryTheory.Over.range_left_subset_range_left_iff {S : Scheme.{u}} {V Y Z : Over S}
+    (v : V ⟶ Y) (g : Z ⟶ Y) :
+    Set.range v.left ⊆ Set.range g.left ↔
+      ∃ (T : Over S) (p : T ⟶ V) (l : T ⟶ Z), Surjective p.left ∧ p ≫ v = l ≫ g := by
+  refine ⟨fun h ↦ ⟨Over.leftPullback v g, Over.leftPullbackFst v g, Over.leftPullbackSnd v g, ?_,
+    Over.leftPullback_condition v g⟩, fun ⟨T, p, l, _, h⟩ ↦ ?_⟩
+  · exact ⟨Set.range_eq_univ.1 <|
+      (Scheme.Pullback.range_fst _ _).trans (Set.preimage_eq_univ_iff.2 h)⟩
+  · rw [← range_eq_range_of_surjective (p ≫ v).left v.left p.left (Over.comp_left p v).symm, h,
+      Over.comp_left]
+    exact Scheme.Hom.range_comp_subset_range _ _
 
 namespace TauCeti
 

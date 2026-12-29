@@ -18,7 +18,8 @@ import TauCeti.CategoryTheory.Monoidal.Mod.Algebra
 For a group-scheme homomorphism `f : G ⟶ H` over `S`, its kernel after base change to `H`
 acts on `G` over `H` by left multiplication. The action is simply transitive on each fibre
 on all test schemes. If `f` is flat, surjective and locally of finite presentation, then
-`G ⟶ H` is an fppf torsor under this action. The kernel retains its scheme structure,
+`G ⟶ H` is an fppf torsor under this action, and if `f` is an fpqc cover, it is an fpqc torsor.
+The kernel retains its scheme structure,
 including when it is nonreduced.
 
 ## References
@@ -37,7 +38,7 @@ universe u
 
 namespace CategoryTheory.Grp
 
-open TauCeti.GroupScheme
+open TauCeti.GroupScheme TauCeti.AlgebraicGeometry
 
 noncomputable section
 
@@ -107,6 +108,16 @@ theorem isTorsor_kernel [Flat f.hom.hom.left] [Surjective f.hom.hom.left]
   have : LocallyOfFinitePresentation (Over.mk f.hom.hom.left).hom :=
     inferInstanceAs (LocallyOfFinitePresentation f.hom.hom.left)
   exact isTorsor_of_isIso_leftSMul (isIso_leftSMul_kernelAction f)
+
+/-- A homomorphism which is an fpqc cover is an fpqc torsor over its target under its base-changed
+scheme-theoretic kernel. -/
+theorem isTorsor_fpqcTopology_kernel [IsFpqcCover f.hom.hom.left] :
+    let := kernelAction f
+    (Scheme.fpqcTopology.over H.X.left).IsTorsor
+      ((Over.pullback H.X.hom).mapGrp.obj (kernel f)) (Over.mk f.hom.hom.left) := by
+  let := kernelAction f
+  have : IsFpqcCover (Over.mk f.hom.hom.left).hom := inferInstanceAs (IsFpqcCover f.hom.hom.left)
+  exact isTorsor_fpqcTopology_of_isIso_leftSMul (isIso_leftSMul_kernelAction f)
 
 end
 

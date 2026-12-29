@@ -46,6 +46,8 @@ components of `G` coincide (SGA 3, Exp. VI_A, 2.4; Milne, Proposition 1.34 and C
 * `CategoryTheory.Grp.quasiCompact_of_geometricallyIrreducible`: a geometrically irreducible group
   scheme over a field is quasi-compact; in particular, so is the identity component
   (`CategoryTheory.Grp.quasiCompact_identityComponent`).
+* `CategoryTheory.Grp.quasiCompact_of_connectedSpace`: a connected group scheme locally of finite
+  type over a field is quasi-compact.
 * `CategoryTheory.Grp.isIrreducible_connectedComponent` and
   `CategoryTheory.Grp.isCompact_connectedComponent`: every connected component is irreducible
   and quasi-compact.
@@ -200,6 +202,13 @@ quasi-compact, hence of finite type over the field (SGA 3, Exp. VI_A, 2.4). -/
 instance quasiCompact_identityComponent (G : Grp (Over (Spec (.of k))))
     [LocallyOfFiniteType G.X.hom] : QuasiCompact G.identityComponent.X.hom :=
   quasiCompact_of_geometricallyIrreducible _
+
+/-- A connected group scheme locally of finite type over a field is quasi-compact, hence of finite
+type over the field (SGA 3, Exp. VI_A, 2.4). -/
+theorem quasiCompact_of_connectedSpace (G : Grp (Over (Spec (.of k))))
+    [LocallyOfFiniteType G.X.hom] [ConnectedSpace G.X.left] : QuasiCompact G.X.hom :=
+  have := G.geometricallyIrreducible_of_connectedSpace
+  G.quasiCompact_of_geometricallyIrreducible
 
 section ConnectedComponent
 
