@@ -10,6 +10,7 @@ public import TauCeti.Topology.ContinuousMap.MvPolynomial
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Analysis.MomentProblem.SupportFromMoments
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Haviland's theorem
@@ -27,6 +28,9 @@ polynomial `p` that is nonnegative on `K`.
 ## Main statements
 
 * `TauCeti.haviland`: **Haviland's theorem**.
+* `TauCeti.exists_measure_of_isAdapted` gives a measure carried by `K` that represents `L` on
+  a polynomial subspace `P` whose restrictions to `K` are adapted. It suffices to test `L` on
+  polynomials in `P` that are nonnegative on `K`.
 * `IsClosed.stochel`: a functional has a representing measure on a closed set if and only if
   each even-degree truncation has one.
 * `TauCeti.isAdapted_range_toContinuousMapOnAlgHom`: the restrictions of polynomials to a closed
@@ -142,6 +146,48 @@ theorem isAdapted_range_toContinuousMapOnAlgHom [Finite ι] (hK : IsClosed K) :
   rw [Function.comp_apply, toContinuousMapOnAlgHom_apply]
   simp
 
+/-- Let `ι` be countable and `K ⊆ ℝ^ι` locally compact. Suppose the restrictions
+of a polynomial subspace `P` to `K` form an adapted subspace of `C(K, ℝ)`. If a linear functional
+`L` is nonnegative on every `p ∈ P` that is nonnegative on `K`, then there is a measure `μ`
+carried by `K` such that every `p ∈ P` is integrable with `∫ p dμ = L p`. -/
+theorem exists_measure_of_isAdapted [Countable ι]
+    [LocallyCompactSpace K] (P : Submodule ℝ (MvPolynomial ι ℝ))
+    (hE : IsAdapted (P.map (toContinuousMapOnAlgHom K).toLinearMap))
+    (L : MvPolynomial ι ℝ →ₗ[ℝ] ℝ)
+    (hL : ∀ p ∈ P, (∀ x ∈ K, 0 ≤ eval x p) → 0 ≤ L p) :
+    ∃ μ : Measure (ι → ℝ), μ Kᶜ = 0 ∧ ∀ p ∈ P,
+      Integrable (fun x ↦ eval x p) μ ∧ ∫ x, eval x p ∂μ = L p := by
+  set res : P →ₗ[ℝ] C(K, ℝ) := (toContinuousMapOnAlgHom K).toLinearMap.domRestrict P
+  have hres (p : P) : ⇑(res p) = fun x : K ↦ eval (x : ι → ℝ) p :=
+    funext (toContinuousMapOnAlgHom_apply K p)
+  -- `L` vanishes on the polynomials in `P` that vanish on `K`.
+  have hker : LinearMap.ker res ≤ LinearMap.ker (L.domRestrict P) := by
+    intro p hp
+    have h0 (x : ι → ℝ) (hx : x ∈ K) : eval x (p : MvPolynomial ι ℝ) = 0 := by
+      simpa [hres] using congrArg (· ⟨x, hx⟩) (LinearMap.mem_ker.1 hp)
+    refine LinearMap.mem_ker.2 (le_antisymm ?_ (hL _ p.property fun x hx ↦ (h0 x hx).ge))
+    simpa using hL (-p) (P.neg_mem p.property) fun x hx ↦ by simp [h0 x hx]
+  -- The functional induced by `L` on the restrictions.
+  set L' : LinearMap.range res →ₗ[ℝ] ℝ :=
+    res.rangeRestrict.liftOfSurjective res.surjective_rangeRestrict
+      ⟨L.domRestrict P, by rwa [LinearMap.ker_rangeRestrict]⟩
+  have hL' (p : P) : L' (res.rangeRestrict p) = L p :=
+    LinearMap.equivOfSurjective_apply _ _
+  rw [← LinearMap.range_domRestrict] at hE
+  -- A representing measure on `K`, pushed forward to `ℝ^ι`.
+  obtain ⟨μ, -, hμ⟩ := (nonneg_iff_exists_measure_of_isAdapted hE L').1 fun f hf ↦ by
+    obtain ⟨p, rfl⟩ := res.surjective_rangeRestrict f
+    rw [hL']
+    exact hL _ p.property fun x hx ↦ by simpa [hres] using hf ⟨x, hx⟩
+  have hK : MeasurableSet K :=
+    (isSigmaCompact_iff_sigmaCompactSpace.mpr inferInstance).measurableSet
+  have he := MeasurableEmbedding.subtypeVal hK
+  refine ⟨μ.map (↑), by simp [he.map_apply], fun p hp ↦ ?_⟩
+  obtain ⟨hi, hint⟩ := hμ (res.rangeRestrict ⟨p, hp⟩)
+  rw [hL'] at hint
+  simp only [LinearMap.rangeRestrict, LinearMap.codRestrict_apply, hres] at hi hint
+  exact ⟨he.integrable_map_iff.2 hi, (he.integral_map _).trans hint⟩
+
 /-- **Haviland's theorem** (Schmüdgen, Theorem 1.12). For finite `ι` and a closed set `K ⊆ ℝ^ι`, a
 linear functional on the real polynomials in the variables `ι` is nonnegative on every polynomial
 nonnegative on `K` exactly when it is integration against a measure carried by `K`. -/
@@ -149,30 +195,10 @@ theorem haviland [Finite ι] (hK : IsClosed K) (L : MvPolynomial ι ℝ →ₗ[�
     (∀ p : MvPolynomial ι ℝ, (∀ x ∈ K, 0 ≤ eval x p) → 0 ≤ L p) ↔ IsMomentFunctional K L := by
   refine ⟨fun hL ↦ ?_, fun h p hp ↦ h.nonneg hp⟩
   have : LocallyCompactSpace K := hK.isClosedEmbedding_subtypeVal.locallyCompactSpace
-  let R := (toContinuousMapOnAlgHom K).toLinearMap.rangeRestrict
-  have hRs : Function.Surjective R := LinearMap.surjective_rangeRestrict _
-  have hR (p : MvPolynomial ι ℝ) (x : K) : (R p : C(K, ℝ)) x = eval x.val p := by simp [R]
-  -- a polynomial vanishing on `K` is in the kernel of `L`, so `L` descends to restrictions to `K`
-  have hker : LinearMap.ker R ≤ LinearMap.ker L := fun p hp ↦ by
-    have hp0 (x) (hx : x ∈ K) : eval x p = 0 := by
-      rw [← hR p ⟨x, hx⟩, LinearMap.mem_ker.1 hp]
-      simp
-    refine LinearMap.mem_ker.2 (le_antisymm ?_ (hL p fun x hx ↦ (hp0 x hx).ge))
-    simpa using hL (-p) fun x hx ↦ by simp [hp0 x hx]
-  let L' := LinearMap.liftOfSurjective hRs ⟨L, hker⟩
-  have hL' (p : MvPolynomial ι ℝ) : L' (R p) = L p := LinearMap.equivOfSurjective_apply hRs hker
-  obtain ⟨μ, -, hμ⟩ := (nonneg_iff_exists_measure_of_isAdapted
-      (isAdapted_range_toContinuousMapOnAlgHom hK) L').1 fun f hf ↦ by
-    obtain ⟨p, rfl⟩ := hRs f
-    rw [hL']
-    exact hL p fun x hx ↦ by simpa [hR] using ContinuousMap.le_def.1 hf ⟨x, hx⟩
-  have hemb : MeasurableEmbedding (Subtype.val : K → ι → ℝ) := .subtypeVal hK.measurableSet
-  refine ⟨μ.map Subtype.val, ?_, fun p ↦ ?_⟩
-  · rw [hemb.map_apply]
-    simp
-  · have hRp : ⇑(R p : C(K, ℝ)) = fun x : K ↦ eval x.val p := funext (hR p)
-    rw [hemb.integrable_map_iff, hemb.integral_map, Function.comp_def, ← hL']
-    simpa only [hRp] using hμ (R p)
+  obtain ⟨μ, hμK, hμ⟩ := exists_measure_of_isAdapted (K := K) ⊤
+    (by rw [Submodule.map_top]; exact isAdapted_range_toContinuousMapOnAlgHom hK)
+    L (fun p _ ↦ hL p)
+  exact ⟨μ, hμK, fun p ↦ hμ p trivial⟩
 
 /-- **Stochel's theorem.** A functional on polynomials has a representing measure on a
 closed set if and only if each even-degree truncation does. The measures need not be
