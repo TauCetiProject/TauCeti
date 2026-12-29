@@ -184,12 +184,9 @@ theorem IsBasePointFree.exists_eq_riemannRochSpaceTwistEquiv (hF : IsFunctionFie
       g = (Divisor.riemannRochSpaceTwistEquiv σ hF u hu).toLinearMap := by
   have hc : c ≠ 0 := by
     rintro rfl
-    obtain ⟨f, hf, hf0⟩ := (Submodule.ne_bot_iff _).mp
-      ((Divisor.one_le_dim_iff_riemannRochSpace_ne_bot hF D).mp (hD.dim_pos hF))
-    obtain ⟨f', hf'⟩ := hg ⟨f, hf⟩
-    have h0 := h f'
-    rw [hf', zero_mul] at h0
-    exact hf0 h0
+    have : Nontrivial (riemannRochSpace D) :=
+      Module.nontrivial_of_finrank_pos (R := k) ((Divisor.dim_def D).symm ▸ hD.dim_pos hF)
+    exact LinearMap.ne_zero_of_surjective hg (LinearMap.ext fun f ↦ Subtype.ext (by simp [h]))
   have hu : D = σ • D - Divisor.principal hF (Units.mk0 c hc) := by
     refine Divisor.eq_of_le_of_degree_eq hF (hD.le_of_riemannRochSpace_le fun f hf ↦ ?_) ?_
     · obtain ⟨f', hf'⟩ := hg ⟨f, hf⟩
