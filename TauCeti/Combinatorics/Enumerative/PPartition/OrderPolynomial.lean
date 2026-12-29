@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
 public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition
+public import TauCeti.Combinatorics.Enumerative.PPartition.ComplLabel
+import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Combinatorics.Enumerative.PPartition.Chain
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 import TauCeti.RingTheory.PowerSeries.InvOneSubPow
@@ -78,6 +80,10 @@ counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the stri
 * `TauCeti.pPartitionEulerianPolynomial_eq_of_orderPolynomial_eq`,
   `Monotone.pPartitionEulerianPolynomial_eq`: the `(P, γ)`-Eulerian polynomial depends only on the
   order polynomial, and so is the same for all natural labellings.
+* `TauCeti.pPartitionEulerianPolynomial_toDual_comp`,
+  `TauCeti.pPartitionEulerianPolynomial_complLabel_eq_reflect`: reversing the order of the labels,
+  or passing to the complementary labelling `TauCeti.complLabel γ`, reflects the
+  `(P, γ)`-Eulerian polynomial of a nonempty poset.
 * `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity
   for an injective labelling.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
@@ -405,6 +411,43 @@ theorem mk_natCard_isPPartition_succ_mul_one_sub_X_pow (R : Type*) [CommRing R]
   ext m
   simp only [PowerSeries.coeff_mk, map_sum, natCard_isPPartition_eq_sum_choose hγ, Fintype.card_fin,
     Nat.cast_sum, Nat.add_right_comm m 1, Nat.add_sub_cancel]
+
+/-- **Reversing the order of the labels reflects the `(P, γ)`-Eulerian polynomial** (Stanley): for
+an injective labelling of a nonempty poset with `p` elements, the exponents `d` become `p + 1 - d`.
+For the empty poset both Eulerian polynomials are `x`, and the reflection of `x` in degree `1`
+is `1`. -/
+theorem pPartitionEulerianPolynomial_toDual_comp [Nonempty P] (hγ : Injective γ) :
+    pPartitionEulerianPolynomial (OrderDual.toDual ∘ γ) =
+      (pPartitionEulerianPolynomial γ).reflect (Fintype.card P + 1) := by
+  classical
+  rw [pPartitionEulerianPolynomial_def, pPartitionEulerianPolynomial_def, reflect_sum]
+  refine sum_congr rfl fun w _ => ?_
+  have hle := card_descentSet_le (γ ∘ w.val)
+  have hpos := Fintype.card_pos (α := P)
+  have hcard : #(descentSet (OrderDual.toDual ∘ γ ∘ w.val)) =
+      Fintype.card P - 1 - #(descentSet (γ ∘ w.val)) := by
+    simp [descentSet_toDual_comp (hγ.comp w.val.injective),
+      card_sdiff_of_subset (descentSet_subset_range _)]
+  rw [Function.comp_assoc, hcard, reflect_monomial, revAt_le (by omega)]
+  congr 1
+  omega
+
+/-- The complementary labelling and the labelling with the order of the labels reversed have the
+same Eulerian polynomial. -/
+@[simp]
+theorem pPartitionEulerianPolynomial_complLabel :
+    pPartitionEulerianPolynomial (complLabel γ) =
+      pPartitionEulerianPolynomial (OrderDual.toDual ∘ γ) := by
+  simp only [pPartitionEulerianPolynomial_def, descentSet_complLabel_comp_eq_toDual_comp,
+    Function.comp_assoc]
+
+/-- **The complementary labelling reflects the `(P, γ)`-Eulerian polynomial** (Stanley): for an
+injective labelling `γ` of a nonempty poset with `p` elements, the Eulerian polynomial of
+`complLabel γ` is the reflection of that of `γ` in degree `p + 1`. -/
+theorem pPartitionEulerianPolynomial_complLabel_eq_reflect [Nonempty P] (hγ : Injective γ) :
+    pPartitionEulerianPolynomial (complLabel γ) =
+      (pPartitionEulerianPolynomial γ).reflect (Fintype.card P + 1) := by
+  rw [pPartitionEulerianPolynomial_complLabel, pPartitionEulerianPolynomial_toDual_comp hγ]
 
 /-- **The generating function of the order polynomial** (Stanley): for an injective labelling of a
 nonempty poset with `p` elements,
