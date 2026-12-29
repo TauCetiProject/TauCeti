@@ -80,7 +80,10 @@ theorem hasVacuumSymbol_sugawaraVacuum :
   have h := ((HasVacuumSymbol.vacuum Φ hΦ hΦs a).envelopingι_smul
     (killingDualBasis (Module.finBasis K L) i) neg_one_lt_zero).envelopingι_smul
       (Module.finBasis K L i) neg_one_lt_zero
-  simpa [mul_smul, jetCoord_mul] using h
+  have hdeg : 1 + (1 + 0) = 2 := by norm_num
+  rw [hdeg, sub_self, Int.toNat_zero, mul_one] at h
+  rwa [mul_smul, universalDerivation_apply, jetCoord_mul le_top, Finset.Nat.antidiagonal_zero,
+    Finset.sum_singleton]
 
 variable [CharZero K] (h : (2 * a) • Φ = killingForm K L)
 

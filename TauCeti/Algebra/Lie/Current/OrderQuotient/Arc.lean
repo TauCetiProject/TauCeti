@@ -162,7 +162,8 @@ theorem orderQuotientArcEquiv_map_derivationOfEnd {N : ℤ}
   let g := (orderSubmodule R L N).mapQ _ f hf
   rw [SymmetricAlgebra.map_apply_derivationOfEnd R _ (g := g) (Submodule.mapQ_mkQ _ _ f).symm]
   generalize SymmetricAlgebra.map R (orderSubmodule R L N).mkQ s = s
-  -- both sides satisfy the Leibniz rule, so generators suffice, and there modes
+  -- Both sides satisfy the Leibniz rule, so it suffices to compare them on the generators `ι u`.
+  -- There both sides are linear in the class `u`, so it suffices to take the modes `x tᵐ`, `m < N`.
   have key : (orderQuotientArcEquiv R L N).toLinearMap ∘ₗ
       (SymmetricAlgebra.derivationOfEnd R _ g).toLinearMap =
         D.toLinearMap ∘ₗ (orderQuotientArcEquiv R L N).toLinearMap := by
@@ -189,8 +190,9 @@ theorem orderQuotientArcEquiv_lieModuleDerivation (N : ℤ) (x : L) (n : ℕ)
       ArcAlgebra.derivation (X ^ n) (SymmetricAlgebra.lieModuleDerivation R L L x)
         (orderQuotientArcEquiv R L N (SymmetricAlgebra.map R (orderSubmodule R L N).mkQ s)) := by
   rw [SymmetricAlgebra.lieModuleDerivation_apply]
-  refine orderQuotientArcEquiv_map_derivationOfEnd (fun u hu ↦
-    orderSubmodule_antitone R L (by omega) (lie_mem_orderSubmodule R L (single_tmul_mem_orderSubmodule R L le_rfl 1 x) hu))
+  refine orderQuotientArcEquiv_map_derivationOfEnd
+    (fun u hu ↦ orderSubmodule_antitone R L (by omega)
+      (lie_mem_orderSubmodule R L (single_tmul_mem_orderSubmodule R L le_rfl 1 x) hu))
     (fun m hm y ↦ ?_) s
   rw [LieModule.toEnd_apply_apply, LieAlgebra.ExtendScalars.bracket_tmul,
     HahnSeries.single_mul_single, one_mul, ArcAlgebra.derivation_X_pow_jetCoord]

@@ -213,19 +213,27 @@ private theorem aeval_monomial (hγ : ∀ u c, Commute (ρ u) (γ c))
       rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
     rw [hc, map_smul, map_smul, map_smul]
     exact h.smul c
+  -- symbols multiply along products in `C`
+  have hmul {k l : ℕ} {a b : C} {t t' : SymmetricAlgebra R (L ⧸ B.toSubmodule)}
+      (ha : B.HasSymbol ρ m k (γ a m) t) (hb : B.HasSymbol ρ m l (γ b m) t') :
+      B.HasSymbol ρ m (k + l) (γ (a * b) m) (t * t') := by
+    rw [mul_comm a, map_mul, mul_apply_eq_comp]
+    exact ha.apply (fun u ↦ hγ u b) hb
+  have hmon (α β : σ →₀ ℕ) : MvPolynomial.monomial (α + β) (1 : R) =
+      MvPolynomial.monomial α 1 * MvPolynomial.monomial β 1 := by
+    rw [MvPolynomial.monomial_mul_monomial, mul_one]
   induction α using Finsupp.induction_linear with
   | zero => simpa using one B ρ m
   | add α β hα hβ =>
-    rw [← mul_one (1 : R), ← MvPolynomial.monomial_mul_monomial, map_mul,
-      mul_comm (MvPolynomial.aeval z _), map_mul, mul_apply_eq_comp, map_mul, map_add]
-    exact hα.apply (fun u ↦ hγ u _) hβ
+    rw [hmon, map_mul (MvPolynomial.aeval z), map_mul (MvPolynomial.aeval s), map_add]
+    exact hmul hα hβ
   | single i n =>
     induction n with
     | zero => simpa using one B ρ m
     | succ n ih =>
-      rw [Finsupp.single_add, ← mul_one (1 : R), ← MvPolynomial.monomial_mul_monomial, map_mul,
-        mul_comm (MvPolynomial.aeval z _), map_mul, mul_apply_eq_comp, map_mul, map_add]
-      refine ih.apply (fun u ↦ hγ u _) ?_
+      rw [Finsupp.single_add, hmon, map_mul (MvPolynomial.aeval z),
+        map_mul (MvPolynomial.aeval s), map_add]
+      refine hmul ih ?_
       simpa [Finsupp.weight_single, MvPolynomial.aeval_monomial] using hz i
 
 /-- **Symbols of polynomials.** Let a commutative algebra `C` act on `M` by endomorphisms commuting

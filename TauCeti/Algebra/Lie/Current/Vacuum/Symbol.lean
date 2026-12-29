@@ -231,8 +231,8 @@ theorem envelopingι_smul (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (x : L) {m :
     ← vacuumAction_apply]
   exact h.ι_apply _
 
-/-- **Symbols of invariant states are invariant.** If the modes `x tᵏ` with `k ≥ 0` kill a state, then
-its symbols are functions on the arcs of `L*` invariant under the formal currents `L⟦u⟧`. -/
+/-- **Symbols of invariant states are invariant.** If the modes `x tᵏ` with `k ≥ 0` kill a state,
+then its symbols are functions on the arcs of `L*` invariant under the formal currents `L⟦u⟧`. -/
 theorem mem_currentInvariants_of_forall_envelopingι_smul_eq_zero
     (h : HasVacuumSymbol Φ hΦ hΦs a n v G)
     (hv : ∀ (k : ℕ) (x : L),
