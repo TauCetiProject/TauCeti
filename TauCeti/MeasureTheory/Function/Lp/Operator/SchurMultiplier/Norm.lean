@@ -27,7 +27,9 @@ unchanged when `M` is changed on a null set.
   `TauCeti.schurMultiplierNorm_smul`, `TauCeti.schurMultiplierNorm_add_le`,
   `TauCeti.schurMultiplierNorm_eq_zero_iff`), and
   `‖S_{MN}‖_p ≤ ‖S_M‖_p ‖S_N‖_p` in `[0, ∞]` with no exception
-  (`TauCeti.schurMultiplierNorm_mul_le`), because `S_M` is bounded on `S₂`.
+  (`TauCeti.schurMultiplierNorm_mul_le`), because `S_M` is bounded on `S₂`. A nonzero idempotent
+  symbol therefore has `‖S_M‖_p ≥ 1`
+  (`TauCeti.one_le_schurMultiplierNorm_of_isIdempotentElem`).
 * At `p = 2` the norm is the essential supremum of the symbol: `‖S_M‖₂ = ‖M‖_∞`
   (`TauCeti.schurMultiplierNorm_two`).
 * The norm is also the supremum of `‖S_M(A)‖_p` over finite-rank `A` with `‖A‖_p ≤ 1`
@@ -142,6 +144,18 @@ theorem schurMultiplierNorm_mul_ne_top {M N : Lp 𝕜 ∞ (μ.prod ν)}
     (hM : schurMultiplierNorm p M ≠ ∞) (hN : schurMultiplierNorm p N ≠ ∞) :
     schurMultiplierNorm p (M * N) ≠ ∞ :=
   ne_top_of_le_ne_top (ENNReal.mul_ne_top hM hN) (schurMultiplierNorm_mul_le M N)
+
+/-- **Idempotent symbols.** The Schur multiplier of a nonzero idempotent symbol, such as an
+indicator function, has `‖S_M‖_p ≥ 1`: `‖S_M‖_p = ‖S_{M M}‖_p ≤ ‖S_M‖_p²`. -/
+theorem one_le_schurMultiplierNorm_of_isIdempotentElem {M : Lp 𝕜 ∞ (μ.prod ν)}
+    (h : IsIdempotentElem M) (hM : M ≠ 0) : 1 ≤ schurMultiplierNorm p M := by
+  by_cases htop : schurMultiplierNorm p M = ∞
+  · simp [htop]
+  have hle := schurMultiplierNorm_mul_le (p := p) M M
+  rw [h.eq] at hle
+  by_contra! hlt
+  exact hle.not_gt <| (ENNReal.mul_lt_mul_iff_left (by simpa using hM) htop).2 hlt |>.trans_eq
+    (one_mul _)
 
 /-- The constant symbol `1` has finite `S_p` norm. -/
 theorem schurMultiplierNorm_one_ne_top : schurMultiplierNorm p (1 : Lp 𝕜 ∞ (μ.prod ν)) ≠ ∞ := by
