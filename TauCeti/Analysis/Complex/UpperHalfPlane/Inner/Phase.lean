@@ -71,8 +71,10 @@ theorem exists_eqOn_conj_div_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct
   have hd' : Differentiable ℂ fun z ↦ conj (E (conj z)) := fun z ↦
     differentiableAt_conj_conj_iff.2 (hd (conj z))
   have h := hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha
-    (hθ.isUpperHalfPlaneInner.summable_im_div ha fun z hz ↦ (hord' z hz).ge) hα hc hrep
-    (hθ.ofReal_notMem_closure_range_conj ha (fun z hz ↦ (hord' z hz).ge) x)
+    (hθ.isUpperHalfPlaneInner.summable_im_div_of_encard_le_analyticOrderAt ha
+      fun z hz ↦ (hord' z hz).ge) hα hc hrep
+    (hθ.ofReal_notMem_closure_range_conj_of_encard_le_analyticOrderAt ha
+      (fun z hz ↦ (hord' z hz).ge) x)
     ((hd' x).fun_div (hd x) hx)
   have hK := hE.re_deBrangesKernel_self_pos hx
   rwa [norm_deriv_conj_comp_conj_div_ofReal hd, abs_of_nonneg (by positivity)] at h

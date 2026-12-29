@@ -21,8 +21,9 @@ Let `θ` be a meromorphic inner function of the upper half-plane `ℂ₊`, and l
 family exists by `TauCeti.exists_analyticOrderAt_eq_encard`, for the set
 `UpperHalfPlane.upperHalfPlaneSet`. Then
 
-* `∑ Im aᵢ / (1 + |aᵢ|²) < ∞` (`TauCeti.IsUpperHalfPlaneInner.summable_im_div`, for every inner
-  function), and `|aᵢ| → ∞` (`TauCeti.IsMeromorphicInner.tendsto_cofinite_cocompact`);
+* `∑ Im aᵢ / (1 + |aᵢ|²) < ∞`, for every inner function
+  (`TauCeti.IsUpperHalfPlaneInner.summable_im_div_of_encard_le_analyticOrderAt`), and `|aᵢ| → ∞`
+  (`TauCeti.IsMeromorphicInner.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt`);
 * `θ(z) = α e^{icz} B(z)` with `|α| = 1`, `c ≥ 0` and `B` the Blaschke product of the `aᵢ`
   (`TauCeti.IsMeromorphicInner.exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct`);
 * `|θ'(x)| = c + ∑ 2 Im aᵢ / |x - aᵢ|²` at every real `x` at which `θ` is differentiable
@@ -61,7 +62,8 @@ namespace IsUpperHalfPlaneInner
 
 /-- **The Blaschke condition for the zeros of an inner function**: if the `aᵢ` are zeros of `θ` in
 `ℂ₊`, repeated at most according to multiplicity, then `∑ Im aᵢ / (1 + |aᵢ|²) < ∞`. -/
-theorem summable_im_div (hθ : IsUpperHalfPlaneInner θ) (ha : ∀ i, 0 < (a i).im)
+theorem summable_im_div_of_encard_le_analyticOrderAt (hθ : IsUpperHalfPlaneInner θ)
+    (ha : ∀ i, 0 < (a i).im)
     (hord : ∀ z : ℂ, 0 < z.im → {i | a i = z}.encard ≤ analyticOrderAt θ z) :
     Summable fun i ↦ (a i).im / (1 + ‖a i‖ ^ 2) :=
   hθ.differentiableOn.summable_im_div_of_encard_le_analyticOrderAt (fun _ ↦ hθ.norm_le_one)
@@ -82,7 +84,7 @@ theorem exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct (hθ : IsMe
         upperHalfPlaneSet := by
   have hin := hθ.isUpperHalfPlaneInner
   have hord' (z : ℂ) (hz : 0 < z.im) := (hord z hz).ge
-  have hs := hin.summable_im_div ha hord'
+  have hs := hin.summable_im_div_of_encard_le_analyticOrderAt ha hord'
   obtain ⟨φ, hφd, hφ1, hφ, hφ0⟩ :=
     hin.differentiableOn.exists_eqOn_upperHalfPlaneBlaschkeProduct_smul (fun _ ↦ hin.norm_le_one)
       hin.exists_ne_zero ha hord'
@@ -93,7 +95,8 @@ theorem exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct (hθ : IsMe
       have hB : ContinuousAt (upperHalfPlaneBlaschkeProduct a) x :=
         ((differentiableOn_upperHalfPlaneBlaschkeProduct ha hs).differentiableAt
           (isClosed_closure.isOpen_compl.mem_nhds
-            (hθ.ofReal_notMem_closure_range_conj ha hord' x))).continuousAt
+            (hθ.ofReal_notMem_closure_range_conj_of_encard_le_analyticOrderAt ha hord'
+              x))).continuousAt
       have hB1 : ‖upperHalfPlaneBlaschkeProduct a x‖ = 1 :=
         norm_upperHalfPlaneBlaschkeProduct_ofReal ha x
       have hB0 : upperHalfPlaneBlaschkeProduct a x ≠ 0 := norm_ne_zero_iff.1 (by simp [hB1])
@@ -130,18 +133,19 @@ theorem exists_eq_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct_of_meromorphi
       ∀ x : ℝ, HasSum (fun i ↦ 2 * (a i).im / ‖(x : ℂ) - a i‖ ^ 2) (‖deriv θ x‖ - c) := by
   have hθ' := hθ.isMeromorphicInner (meromorphicOn_univ.1 hm.meromorphicOn)
   have hord' (z : ℂ) (hz : 0 < z.im) := (hord z hz).ge
-  have hs := hθ.summable_im_div ha hord'
-  have hcl := hθ'.isClosed_range_conj ha hord'
+  have hs := hθ.summable_im_div_of_encard_le_analyticOrderAt ha hord'
+  have hcl := hθ'.isClosed_range_conj_of_encard_le_analyticOrderAt ha hord'
   obtain ⟨α, c, hα, hc, hrep⟩ :=
     hθ'.exists_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha hord
   refine ⟨α, c, hα, hc, fun z hz ↦ ?_, fun x ↦
     hasSum_norm_deriv_sub_of_eqOn_const_mul_cexp_mul_upperHalfPlaneBlaschkeProduct ha hs hα hc hrep
-    (hθ'.ofReal_notMem_closure_range_conj ha hord' x)
+    (hθ'.ofReal_notMem_closure_range_conj_of_encard_le_analyticOrderAt ha hord' x)
     (hθ.analyticAt_of_meromorphicNFOn hm (by simp)).differentiableAt⟩
   -- both sides are meromorphic on `ℂ`, and the right side is analytic at `z`
   have hR : Meromorphic fun z ↦ α * cexp (I * c * z) * upperHalfPlaneBlaschkeProduct a z :=
     Meromorphic.fun_mul (fun z ↦ AnalyticAt.meromorphicAt (by fun_prop))
-      (meromorphic_upperHalfPlaneBlaschkeProduct ha hs (hθ'.tendsto_cofinite_cocompact ha hord'))
+      (meromorphic_upperHalfPlaneBlaschkeProduct ha hs
+        (hθ'.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt ha hord'))
   have hz' : z ∉ closure (range fun i ↦ conj (a i)) := by
     rw [hcl.closure_eq]
     exact fun ⟨i, hi⟩ ↦ hz i hi.symm

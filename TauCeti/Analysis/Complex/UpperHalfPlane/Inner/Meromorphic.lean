@@ -36,7 +36,7 @@ statement about orders only needs `θ` to be meromorphic on `ℂ`):
 The zeros of a meromorphic inner function in `ℂ₊` do not accumulate in `ℂ`: each compact set
 contains finitely many (`TauCeti.IsMeromorphicInner.finite_zeros_inter`), and a family of zeros,
 repeated at most according to multiplicity, tends to infinity
-(`TauCeti.IsMeromorphicInner.tendsto_cofinite_cocompact`).
+(`TauCeti.IsMeromorphicInner.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt`).
 
 ## References
 
@@ -262,7 +262,8 @@ include hθ ha hord
 
 /-- **The zeros of a meromorphic inner function tend to infinity**: a family of zeros in the upper
 half-plane, repeated at most according to multiplicity, tends to infinity. -/
-theorem tendsto_cofinite_cocompact : Tendsto a cofinite (cocompact ℂ) := by
+theorem tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt :
+    Tendsto a cofinite (cocompact ℂ) := by
   refine tendsto_cofinite_cocompact_iff.2 fun K hK ↦ ?_
   refine ((hθ.finite_zeros_inter hK).biUnion (t := fun z ↦ {i | a i = z}) fun z hz ↦ ?_).subset
     fun i hi ↦ ?_
@@ -276,15 +277,16 @@ theorem tendsto_cofinite_cocompact : Tendsto a cofinite (cocompact ℂ) := by
 
 /-- The conjugates `conj aᵢ` of zeros `aᵢ` of a meromorphic inner function, repeated at most
 according to multiplicity, form a closed set. -/
-theorem isClosed_range_conj : IsClosed (range fun i ↦ conj (a i)) :=
-  (hθ.tendsto_cofinite_cocompact ha hord).isClosed_range_conj_of_cofinite_cocompact
+theorem isClosed_range_conj_of_encard_le_analyticOrderAt : IsClosed (range fun i ↦ conj (a i)) :=
+  (hθ.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt ha hord)
+    |>.isClosed_range_conj_of_cofinite_cocompact
 
 /-- Real points are off the closure of the conjugates of zeros `aᵢ` of a meromorphic inner function,
 repeated at most according to multiplicity. -/
-theorem ofReal_notMem_closure_range_conj (x : ℝ) :
+theorem ofReal_notMem_closure_range_conj_of_encard_le_analyticOrderAt (x : ℝ) :
     (x : ℂ) ∉ closure (range fun i ↦ conj (a i)) :=
   ofReal_notMem_closure_range_conj_of_tendsto_cofinite_cocompact (fun i ↦ (ha i).ne')
-    (hθ.tendsto_cofinite_cocompact ha hord) x
+    (hθ.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt ha hord) x
 
 end Zeros
 
