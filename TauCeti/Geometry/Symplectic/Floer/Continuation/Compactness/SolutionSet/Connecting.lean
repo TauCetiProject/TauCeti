@@ -46,6 +46,10 @@ The energy identity of continuation cylinders gives two estimates.
 
 The action `A` (`TauCeti.SymplecticForm.hamiltonianAction`) increases along Floer trajectories.
 
+The actions of the loops of a translate of such a cylinder, for the Hamiltonians `H₋` and `H₊` of
+the ends, tend to `A(x₋)` and `A(x₊)`
+(`TauCeti.SymplecticForm.tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet`).
+
 ## References
 
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
@@ -297,6 +301,24 @@ theorem exists_connectingCylinderSet_subset_floerCylinderSet :
     · rw [indicator_of_notMem h, fderiv_apply_stdComplexLineReal_eq_zero_of_notMem_Icc
         (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le_neg (s, t) hs)
         (fun s hs t ↦ hcyl.hamiltonianT_eq_of_le (s, t) hs) x fun h' ↦ h ⟨h', hz.2⟩, neg_zero]
+
+/-- **The actions at the ends of a translated continuation cylinder.** The actions of the loops of
+the translate by `a` of a continuation cylinder from `x₋` to `x₊`, for the Hamiltonians `H₋` and
+`H₊` of the ends, tend to those of `x₋` and `x₊`. -/
+theorem tendsto_hamiltonianAction_comp_sub_of_mem_connectingCylinderSet
+    (hu : u ∈ ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp) (a : ℝ) :
+    Tendsto (fun s ↦ ω.hamiltonianAction Hm fun t ↦ u ((s, t) - (a, 0))) atBot
+        (𝓝 (ω.hamiltonianAction Hm xm)) ∧
+      Tendsto (fun s ↦ ω.hamiltonianAction Hp fun t ↦ u ((s, t) - (a, 0))) atTop
+        (𝓝 (ω.hamiltonianAction Hp xp)) := by
+  obtain ⟨⟨E, hu⟩, hm, hp⟩ := mem_connectingCylinderSet.1 hu
+  constructor
+  · simpa [comp_def, sub_eq_add_neg] using (tendsto_hamiltonianAction_of_mem_floerCylinderSet
+      hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt (hcyl.contDiff_endData_neg hJ hH).2 hu
+      hxm hm).comp (tendsto_atBot_add_const_right atBot (-a) tendsto_id)
+  · simpa [comp_def, sub_eq_add_neg] using (tendsto_hamiltonianAction_of_mem_floerCylinderSet
+      hcyl contDiff_const hH hJ (fun _ _ ↦ rfl) hHper hB hJt (hcyl.contDiff_endData_pos hJ hH).2 hu
+      hxp hp).comp (tendsto_atTop_add_const_right atTop (-a) tendsto_id)
 
 end Homotopy
 
