@@ -97,6 +97,24 @@ open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 
 universe u v
 
+private noncomputable def openCoverLift {X T : LocallyRingedSpace.{u}} {ι : Type v}
+    (U : ι → Opens X) {D : ι → LocallyRingedSpace.{u}} (j : ∀ i, D i ⟶ X)
+    [∀ i, LocallyRingedSpace.IsOpenImmersion (j i)]
+    (hj : ∀ i, Set.range (j i).base = (U i : Set X)) (m : T ⟶ X) (i : ι) :
+    T.restrict ((Opens.map m.base).obj (U i)).isOpenEmbedding ⟶ D i :=
+  LocallyRingedSpace.IsOpenImmersion.lift (j i) (T.ofRestrict _ ≫ m) (by
+    rintro _ ⟨x, rfl⟩
+    rw [hj i]
+    exact x.property)
+
+private theorem openCoverLift_fac {X T : LocallyRingedSpace.{u}} {ι : Type v}
+    (U : ι → Opens X) {D : ι → LocallyRingedSpace.{u}} (j : ∀ i, D i ⟶ X)
+    [∀ i, LocallyRingedSpace.IsOpenImmersion (j i)]
+    (hj : ∀ i, Set.range (j i).base = (U i : Set X)) (m : T ⟶ X) (i : ι) :
+    openCoverLift U j hj m i ≫ j i = T.ofRestrict _ ≫ m := by
+  unfold openCoverLift
+  exact LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ _
+
 section PullbackDescent
 variable {W X Y Z : LocallyRingedSpace.{u}} {ι : Type v}
   (U : ι → Opens X) (hU : ⨆ i, U i = ⊤)
@@ -120,14 +138,8 @@ private theorem pullback_hom_ext_of_openCover {T : LocallyRingedSpace.{u}} (m n 
   apply LocallyRingedSpace.hom_ext_of_ofRestrict V hV
   intro i
   let t := T.ofRestrict (V i).isOpenEmbedding
-  have hr : Set.range ((t ≫ m ≫ a).base) ⊆
-      Set.range (j i).base := by
-    rintro _ ⟨x, rfl⟩
-    rw [hj i]
-    exact x.property
-  let l := LocallyRingedSpace.IsOpenImmersion.lift _ _ hr
-  have hl : l ≫ j i = t ≫ m ≫ a :=
-    LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ _
+  let l := openCoverLift U j hj (m ≫ a) i
+  have hl : l ≫ j i = t ≫ m ≫ a := openCoverLift_fac U j hj (m ≫ a) i
   have hm : (t ≫ m) ≫ a = l ≫ j i := by
     rw [hl, Category.assoc]
   have hn : (t ≫ n) ≫ a = l ≫ j i := by
@@ -152,14 +164,8 @@ private theorem exists_lift_of_openCover (s : PullbackCone f g) :
   have hV : ⨆ i, V i = ⊤ := by
     exact (Opens.map_iSup s.fst.base U).symm.trans (by rw [hU, Opens.map_top])
   let t (i : ι) := s.pt.ofRestrict (V i).isOpenEmbedding
-  have hr (i : ι) : Set.range (t i ≫ s.fst).base ⊆
-      Set.range (j i).base := by
-    rintro _ ⟨x, rfl⟩
-    rw [hj i]
-    exact x.property
-  let l (i : ι) := LocallyRingedSpace.IsOpenImmersion.lift _ _ (hr i)
-  have hl (i : ι) : l i ≫ j i = t i ≫ s.fst :=
-    LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ _
+  let l (i : ι) := openCoverLift U j hj s.fst i
+  have hl (i : ι) : l i ≫ j i = t i ≫ s.fst := openCoverLift_fac U j hj s.fst i
   have hs (i : ι) : l i ≫ (j i ≫ f) =
       (t i ≫ s.snd) ≫ g := by
     rw [← Category.assoc, hl, Category.assoc, s.condition, ← Category.assoc]
