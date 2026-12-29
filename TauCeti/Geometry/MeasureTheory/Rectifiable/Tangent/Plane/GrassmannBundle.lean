@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Manifold
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.GrassmannBundle.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Manifold
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.MeasureTheory.Covering.DisjointCover
 import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
