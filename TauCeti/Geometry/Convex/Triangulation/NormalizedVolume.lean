@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Geometry.Convex.LatticeIndex
 public import TauCeti.Geometry.Convex.Triangulation.Lattice
-import TauCeti.Algebra.Module.Lattice
+import TauCeti.Algebra.Module.ZLattice.FullLattice
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Measure
 import TauCeti.Geometry.Convex.NormalizedVolume
@@ -73,9 +73,7 @@ omit [MeasurableSpace E] [BorelSpace E] in
 /-- A simplex of a lattice triangulation has nonzero index. -/
 private theorem one_le_latticeIndex (hK : L.IsLatticeTriangulation K P) {s : Finset E}
     (hs : s ∈ K.faces) : 1 ≤ L.latticeIndex s := by
-  have : L.IsLattice ℝ := by
-    rw [← (Free.chooseBasis ℤ L).ofZLatticeBasis_span ℝ]
-    infer_instance
+  have := IsZLattice.isFullLattice ℝ L
   exact Nat.one_le_iff_ne_zero.2 <| L.latticeIndex_ne_zero s fun _ hx ↦
     hK.vertices_subset (SimplicialComplex.mem_vertices_of_mem_faces hs hx)
 
