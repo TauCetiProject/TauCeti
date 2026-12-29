@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Diffeomorphism.Topology
 public import TauCeti.Geometry.Sphere.LinearIsometry
 public import TauCeti.Analysis.Matrix.EuclideanLin
 import Mathlib.Analysis.Normed.Affine.MazurUlam
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Topology.Algebra.UnitaryGroup
 
 /-!
@@ -51,8 +51,6 @@ continuity proved here.
   `C^m` maps (a `ContMDiffConstSMul` instance). So does the group of linear isometries over any
   scalar ring, such as the unitary group of a complex inner product space, since by the
   Mazur–Ulam theorem they are real linear.
-* `LinearIsometry.mvfderiv_coe_comp_unitSphereMap`: the differential of the map of unit spheres
-  induced by a linear isometry, read in the ambient spaces, is the linear isometry itself.
 * `LinearIsometryEquiv.mvfderiv_coe_sphere_unitSphereEquiv`: the differential of the restriction,
   read in the ambient spaces through the sphere inclusions, is the linear isometry itself.
 * `LinearIsometryEquiv.isometry_unitSphereEquiv`: it is an isometry for the distance the
@@ -84,28 +82,6 @@ public section
 
 open Metric Module
 open scoped Manifold ContDiff
-
-namespace LinearIsometry
-
-/-- The differential of the map of unit spheres induced by a linear isometry `L`, read in the
-ambient spaces through the sphere inclusions, is `L`. -/
-theorem mvfderiv_coe_comp_unitSphereMap {E F : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n : ℕ}
-    [Fact (finrank ℝ E = n + 1)] (L : E →ₗᵢ[ℝ] F) (x : sphere (0 : E) 1)
-    (v : TangentSpace (𝓡 n) x) :
-    mvfderiv (𝓡 n) (((↑) : sphere (0 : F) 1 → F) ∘ L.unitSphereMap) x v =
-      L (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x v) := by
-  have h : ((↑) : sphere (0 : F) 1 → F) ∘ L.unitSphereMap =
-      L.toContinuousLinearMap ∘ ((↑) : sphere (0 : E) 1 → E) :=
-    funext fun y ↦ by simp
-  rw [h, mvfderiv_comp x
-    ((L.toContinuousLinearMap.contMDiff (n := 1)).mdifferentiable one_ne_zero _)
-    ((contMDiff_coe_sphere (m := 1)).mdifferentiable one_ne_zero x),
-    ContinuousLinearMap.comp_apply, TauCeti.mvfderiv_eq_fderiv_apply, ContinuousLinearMap.fderiv,
-    LinearIsometry.coe_toContinuousLinearMap, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-    NormedSpace.fromTangentSpace_apply]
-
-end LinearIsometry
 
 namespace LinearIsometryEquiv
 

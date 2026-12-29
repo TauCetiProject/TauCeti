@@ -162,6 +162,7 @@ theorem firstVariation_immersionMeasure_eq_integral_inner_meanCurvature
     have := isLocallyFiniteMeasure_riemannianVolume (I := I) (M := M)
     refine ((continuous_inner_immersionMeanCurvatureVector hf hg
       hX).integrable_of_hasCompactSupport (hXc.mono fun x hx h0 ↦ hx ?_)).const_mul _
+    -- `h0` is an equation in the model space `F`, which is `TangentSpace J (f x)` by definition.
     simp only at h0 ⊢
     rw [show X (f x) = 0 from h0, inner_zero_right]
   rw [firstVariation_immersionMeasure I J hi _ m X
@@ -218,9 +219,9 @@ private theorem eNorm_firstVariation_immersionMeasure_le
 
 variable [IsManifold J ∞ N] [T2Space N]
 
-/-- The total first variation of `m` sheets of a proper `C²` isometric immersion satisfies
-`‖δ[Σ]‖(U) ≤ m k ∫_{f⁻¹ U} |H| dvol_M` for every Borel set `U`, where `H` is the averaged mean
-curvature vector and `k = dim M`. -/
+/-- The total first variation of `m` sheets of a proper `C²` isometric immersion of a manifold
+without boundary into a smooth manifold satisfies `‖δ[Σ]‖(U) ≤ m k ∫_{f⁻¹ U} |H| dvol_M` for every
+Borel set `U`, where `H` is the averaged mean curvature vector and `k = dim M`. -/
 theorem firstVariationMass_immersionMeasure_le
     (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 2 f)
     (hg : ∀ x (v w : TangentSpace I x), ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)
@@ -235,8 +236,8 @@ theorem firstVariationMass_immersionMeasure_le
   rw [Measure.map_apply hf.continuous.measurable hU,
     withDensity_apply _ (hf.continuous.measurable hU), lintegral_const_mul _ hH]
 
-/-- The varifold of `m` sheets of a proper `C²` isometric immersion has locally bounded first
-variation. -/
+/-- The varifold of `m` sheets of a proper `C²` isometric immersion of a manifold without boundary
+into a smooth manifold has locally bounded first variation. -/
 theorem hasLocallyBoundedFirstVariation_immersionMeasure
     (hi : ∀ x, Injective (mfderiv I J f x)) (hf : ContMDiff I J 2 f)
     (hg : ∀ x (v w : TangentSpace I x), ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ)

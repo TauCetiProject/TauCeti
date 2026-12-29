@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
-import TauCeti.Geometry.Diffeomorphism.Sphere
 import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten.Sphere
 
@@ -56,6 +55,7 @@ variable [FiniteDimensional ℝ E]
 
 /-- **Great spheres are totally geodesic**: their second fundamental form in the unit sphere is
 zero. -/
+@[simp]
 theorem immersionSecondFundamentalFormAt_unitSphereMap (L : E →ₗᵢ[ℝ] F) (x : sphere (0 : E) 1) :
     immersionSecondFundamentalFormAt (I := 𝓡 n) (leviCivitaConnection (𝓡 N) (sphere (0 : F) 1))
       L.unitSphereMap x = 0 := by

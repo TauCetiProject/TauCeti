@@ -133,15 +133,19 @@ variable {p q : ℕ} [Fact (finrank ℝ E = p + 1)] [Fact (finrank ℝ F = q + 1
   [Fact (finrank ℝ (WithLp 2 (E × F)) = n + 1)] [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F] {a b : ℝ}
 
+/-- The product of the round metrics of radii `|a|` and `|b|` on `S^p × S^q`. -/
+abbrev sphereProdRiemannianBundle (ha : a ≠ 0) (hb : b ≠ 0) :
+    RiemannianBundle (fun z : sphere (0 : E) 1 × sphere (0 : F) 1 ↦
+      TangentSpace ((𝓡 p).prod (𝓡 q)) z) :=
+  ⟨(ContMDiffRiemannianMetric.prodTangentSpace (sphereRoundMetricOfRadius |a| (abs_pos.2 ha))
+    (sphereRoundMetricOfRadius |b| (abs_pos.2 hb))).toRiemannianMetric⟩
+
 /-- **The product of spheres `S^p(|a|) × S^q(|b|)` is stationary in the unit sphere exactly when
 `p b² = q a²`.** The source `S^p × S^q` carries the product of the round metrics of radii `|a|` and
 `|b|`, which is the induced metric. -/
 theorem isStationary_sphereProdMap_iff (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) {m : ℕ}
     (hm : m ≠ 0) :
-    letI : RiemannianBundle (fun z : sphere (0 : E) 1 × sphere (0 : F) 1 ↦
-        TangentSpace ((𝓡 p).prod (𝓡 q)) z) :=
-      ⟨(ContMDiffRiemannianMetric.prodTangentSpace (sphereRoundMetricOfRadius |a| (abs_pos.2 ha))
-        (sphereRoundMetricOfRadius |b| (abs_pos.2 hb))).toRiemannianMetric⟩
+    letI := sphereProdRiemannianBundle (E := E) (F := F) (p := p) (q := q) ha hb
     letI : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q))
         (fun z : sphere (0 : E) 1 × sphere (0 : F) 1 ↦ TangentSpace ((𝓡 p).prod (𝓡 q)) z) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := (𝓡 p).prod (𝓡 q)) (n := ∞)
@@ -149,17 +153,13 @@ theorem isStationary_sphereProdMap_iff (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) 
       (mfderiv_sphereProdMap_injective (n := n) hab ha hb)
       (riemannianVolume ((𝓡 p).prod (𝓡 q)) (sphere (0 : E) 1 × sphere (0 : F) 1)) m) ↔
       p * b ^ 2 = q * a ^ 2 := by
-  let g := ContMDiffRiemannianMetric.prodTangentSpace
-    (sphereRoundMetricOfRadius (E := E) (n := p) |a| (abs_pos.2 ha))
-    (sphereRoundMetricOfRadius (E := F) (n := q) |b| (abs_pos.2 hb))
-  let : RiemannianBundle (fun z : sphere (0 : E) 1 × sphere (0 : F) 1 ↦
-      TangentSpace ((𝓡 p).prod (𝓡 q)) z) := ⟨g.toRiemannianMetric⟩
+  let := sphereProdRiemannianBundle (E := E) (F := F) (p := p) (q := q) ha hb
   let : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q))
         (fun z : sphere (0 : E) 1 × sphere (0 : F) 1 ↦ TangentSpace ((𝓡 p).prod (𝓡 q)) z) :=
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := (𝓡 p).prod (𝓡 q)) (n := ∞)
   rw [isStationary_immersionMeasure_iff_isMinimalImmersion _ (contMDiff_sphereProdMap hab)
     (fun z v w ↦ (inner_mfderiv_sphereProdMap hab ha hb z v w).trans
-      (g.inner_riemannianBundle z v w).symm)
+      (ContMDiffRiemannianMetric.inner_riemannianBundle _ z v w).symm)
     ((contMDiff_sphereProdMap (E := E) (F := F) (p := p) (q := q) (n := n) (k := 1)
       hab).continuous.isClosedEmbedding
       (sphereProdMap_injective hab ha hb)) hm]
