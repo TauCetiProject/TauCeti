@@ -94,8 +94,8 @@ theorem ofRepresentableBy_toJLine {V : EllObj (Spec (.of R))} (r : P.Representab
 /-- **The `j`-map commutes with change of the base ring.** Let `φ : R →+* R'` be a ring homomorphism
 and let `C'` be a coarse moduli scheme for a problem `P'` over `Ell/R'` with a morphism `ψ` to the
 restriction of `P`. Suppose that `C'` is the base change of `C`, compatibly with the classifying
-morphisms. Then the `j`-map of `C'` is the base change of the `j`-map of `C` along `Spec R'[X] ⟶
-Spec R[X]`. -/
+morphisms. Then the `j`-map of `C'` is the base change of the `j`-map of `C` along
+`Spec R'[X] ⟶ Spec R[X]`. -/
 theorem isPullback_toJLine {R' : Type u} [CommRing R'] (φ : R →+* R')
     {P' : ModuliProblem (Spec (.of R'))} (C' : CoarseModuliData P')
     (ψ : P' ⟶ P.restrict (Spec.map (CommRingCat.ofHom φ))) {ι : C'.M ⟶ C.M}

@@ -19,11 +19,12 @@ Let `A` be a commutative group. The automorphisms of `A` act on the moduli probl
 `A`-structures over `Ell/B` (`TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelAction`), and hence
 on its coarse moduli scheme `M`. The automorphism `a ↦ a⁻¹` of `A` acts trivially on `M`, because
 negation is an automorphism of every elliptic curve. This file proves that, away from the curves
-with `j = 0` or `j = 1728`, there is no other inertia: if an automorphism `σ` of `A` fixes a
-geometric point of `M` given by an elliptic curve `E` with `j ≠ 0, 1728`, then `σ` acts trivially on
+with `j = 0` or `j = 1728`, there is no other inertia: if an automorphism `σ` of `A` fixes a point
+of `M` given by an elliptic curve `E` with `j ≠ 0, 1728` over a field, then `σ` acts trivially on
 all of `M`.
 
-Indeed `σ` then changes the level structure `φ : A →* E` by an automorphism of `E`. The only
+Indeed, over an algebraically closed field, `σ` then changes the level structure `φ : A →* E` by an
+automorphism of `E`. The only
 automorphisms of `E` are the identity and the negation
 (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.hom_eq_id_or_eq_neg`), so `φ ∘ σ = φ` or
 `φ ∘ σ = φ⁻¹`. As `φ` is injective, `σ` is the identity or `a ↦ a⁻¹`.
@@ -31,7 +32,7 @@ automorphisms of `E` are the identity and the negation
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.map_naiveLevelAction_eq_id_of_classify_eq`: the
-  statement for a point with values in an algebraically closed field.
+  statement for a point with values in a field.
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.mapAut_naiveLevelAction_eq_one_of_mem_inertia`: the
   statement for the inertia groups of the points of a fine moduli scheme.
 
@@ -98,10 +99,8 @@ private theorem forall_eq_or_forall_eq_inv {σ : (MulAut A)ᵐᵒᵖ}
     rw [show e.hom = 𝟙 _ from EllObj.hom_ext h, op_id, Functor.map_id_apply]
   · exact .inr fun a ↦ hinj ((hσ a).symm.trans (naiveLevelEquiv_map_of_total_eq_neg α he h a))
 
-/-- **Inertia away from `j = 0` and `j = 1728`.** Let `C` be a coarse moduli scheme of the naive
-`A`-structures. If an automorphism `σ` of `A` fixes the point of `C` given by an elliptic curve with
-`j ≠ 0, 1728` over an algebraically closed field, then `σ` acts trivially on `C`. -/
-theorem map_naiveLevelAction_eq_id_of_classify_eq (C : CoarseModuliData (naiveLevel B A))
+/-- The case of `map_naiveLevelAction_eq_id_of_classify_eq` for an algebraically closed field. -/
+private theorem map_naiveLevelAction_eq_id_of_isAlgClosed (C : CoarseModuliData (naiveLevel B A))
     [IsAlgClosed K] (σ : (MulAut A)ᵐᵒᵖ) {E : EllipticCurveGeom (Spec (.of K))}
     {s : Spec (.of K) ⟶ B} (h0 : E.j ≠ 0) (h1 : E.j ≠ 1728)
     {α : (naiveLevel B A).obj (op ⟨_, s, E⟩)}
@@ -122,6 +121,31 @@ theorem map_naiveLevelAction_eq_id_of_classify_eq (C : CoarseModuliData (naiveLe
     rw [hβ, C.classify_natural]
     exact Category.id_comp _
 
+/-- **Inertia away from `j = 0` and `j = 1728`.** Let `C` be a coarse moduli scheme of the naive
+`A`-structures. If an automorphism `σ` of `A` fixes the point of `C` given by an elliptic curve with
+`j ≠ 0, 1728` over a field, then `σ` acts trivially on `C`. -/
+theorem map_naiveLevelAction_eq_id_of_classify_eq (C : CoarseModuliData (naiveLevel B A))
+    (σ : (MulAut A)ᵐᵒᵖ) {E : EllipticCurveGeom (Spec (.of K))} {s : Spec (.of K) ⟶ B}
+    (h0 : E.j ≠ 0) (h1 : E.j ≠ 1728) {α : (naiveLevel B A).obj (op ⟨_, s, E⟩)}
+    (h : C.classify _ ((naiveLevelAction B A σ).asIso.hom.app _ α) = C.classify _ α) :
+    C.map C (naiveLevelAction B A σ).asIso.hom = 𝟙 _ := by
+  -- base change to an algebraic closure of `K`
+  let y : Spec (.of (AlgebraicClosure K)) ⟶ Spec (.of K) :=
+    Spec.map (CommRingCat.ofHom (algebraMap K _))
+  let k := (⟨_, s, E⟩ : EllObj B).baseChangeFunctorHom (Over.mk y)
+  let := ((Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.toMulEquiv.isField
+    (Field.toIsField K)).toField
+  have hy : Function.Injective y.appTop := y.appTop.hom.injective
+  refine C.map_naiveLevelAction_eq_id_of_isAlgClosed σ (E := E.baseChange y) (s := y ≫ s)
+    (α := (naiveLevel B A).map k.op α) ?_ ?_ ?_
+  · rw [EllipticCurveGeom.j_baseChange]
+    exact (map_ne_zero_iff _ hy).mpr h0
+  · rw [EllipticCurveGeom.j_baseChange, ← map_ofNat y.appTop.hom 1728]
+    exact hy.ne h1
+  · refine (congrArg (C.classify _)
+      (NatTrans.naturality_apply (naiveLevelAction B A σ).asIso.hom k.op α)).trans ?_
+    exact (C.classify_natural k _).trans (congr(_ ≫ $h).trans (C.classify_natural k α).symm)
+
 /-- **Inertia groups away from `j = 0` and `j = 1728`.** Let the problem of naive `A`-structures be
 represented by an elliptic curve `V`. If an automorphism of `A` is in the inertia group of a point
 of the base of `V` at which neither `j` nor `j - 1728` vanishes, then it acts trivially on the base
@@ -132,19 +156,15 @@ theorem mapAut_naiveLevelAction_eq_one_of_mem_inertia {V : EllObj B}
     (h : σ ∈ inertia ((ofRepresentableBy r).mapAut.comp (naiveLevelAction B A)) x) :
     (ofRepresentableBy r).mapAut (naiveLevelAction B A σ) = 1 := by
   let C := ofRepresentableBy r
-  -- a geometric point `y` of the base of `V` over `x`
-  let K := AlgebraicClosure (V.base.residueField x)
-  let y : Spec (.of K) ⟶ V.base := Spec.map (CommRingCat.ofHom
-    (algebraMap (V.base.residueField x) K)) ≫ V.base.fromSpecResidueField x
+  let y := V.base.fromSpecResidueField x
   let k := V.baseChangeFunctorHom (Over.mk y)
   have hy : y ≫ C.map C (naiveLevelAction B A σ).asIso.hom = y := by
     have h' := (mem_inertia _).mp h
     rw [MonoidHom.comp_apply, mapAut_apply_asIso, mapIso_hom] at h'
-    exact (Category.assoc _ _ _).trans congr(_ ≫ $h')
+    exact h'
   have hj : IsUnit (y.appTop (V.curve.j * (V.curve.j - 1728))) := by
-    have hy' : y ⁻¹ᵁ V.base.basicOpen (V.curve.j * (V.curve.j - 1728)) = ⊤ := by
-      rw [Scheme.Hom.comp_preimage, Scheme.fromSpecResidueField_preimage_eq_top _ hx,
-        Scheme.Hom.preimage_top]
+    have hy' : y ⁻¹ᵁ V.base.basicOpen (V.curve.j * (V.curve.j - 1728)) = ⊤ :=
+      Scheme.fromSpecResidueField_preimage_eq_top _ hx
     have := y.isUnit_appLE_of_le_preimage_basicOpen (V.curve.j * (V.curve.j - 1728))
       (W := y ⁻¹ᵁ ⊤) le_rfl hy'.ge
     rwa [Scheme.Hom.appLE_eq_app] at this
