@@ -212,8 +212,8 @@ private theorem exists_eq_derivationComp_of_mem_adjointWeightSpace_one
 
 omit [IsAlgClosed k] in
 /-- In a reductive group over a field of characteristic zero, a vector `h` of weight zero for a
-split maximal torus acts on the weight space of each character `χ` by a scalar `c χ`, and `c` is
-additive: it is the differential of the characters in the direction `h`. -/
+split maximal torus acts on the weight space of each character `χ` by a scalar `c χ` which is
+additive in `χ`. -/
 theorem exists_forall_lie_eq_smul
     (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     (T : SplitMaximalTorus k H r)
