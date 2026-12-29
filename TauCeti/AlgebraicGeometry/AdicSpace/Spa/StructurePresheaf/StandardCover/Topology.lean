@@ -231,7 +231,7 @@ theorem isInducing_presentationLimitPresheafMap_standardSieve
     ((isInducing_restrictionMap_iff_isInducing_presentationLimitMap P (fun t : T ↦ inf_le_left)).mpr
       (isInducing_presentationLimitMap_pieces_of_completion P U s _ hden hAplus hU
         (fun t : T ↦
-          inf_spaBasicOpen_mem_spaRationalOpens_of_isOpen_span_image P U s _ hden hP hU t hTB)
+          inf_spaBasicOpen_mem_spaRationalOpens_of_isOpen_span_image P U s _ hden hP t hTB)
         ((TopCommRingCat.isInducing_restrictionMap_ofArrows_iff
           (presentationLimitPresheaf (completionLocalization P U s _ hden)
             (completedPlusSubring P Aplus U s _ hden) ⋙ TopCommRingCat.isCompleteSeparated.ι)
