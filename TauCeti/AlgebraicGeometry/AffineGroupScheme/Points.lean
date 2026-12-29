@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
-public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.RelativeHom
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
@@ -73,8 +72,14 @@ noncomputable def toGroupSection (g : WithConv (H →ₐ[R] R)) :
       Grp.X ((hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))) :=
   groupSectionMulEquiv g
 
+/-- Evaluation of the multiplicative equivalence gives the group section of the point. -/
+@[simp↓]
+theorem groupSectionMulEquiv_apply (g : WithConv (H →ₐ[R] R)) :
+    groupSectionMulEquiv g = g.toGroupSection :=
+  (rfl)
+
 /-- The group section is the section of the underlying algebra homomorphism. -/
-theorem toGroupSection_def (g : WithConv (H →ₐ[R] R)) :
+theorem toGroupSection_eq_ofConv_toSection (g : WithConv (H →ₐ[R] R)) :
     g.toGroupSection = g.ofConv.toSection := by
   -- The target of Spec.mapMulEquiv is definitionally the underlying scheme of hopfSpec.
   -- Apply the inverse to the equality of self-algebra points before reducing the composite.

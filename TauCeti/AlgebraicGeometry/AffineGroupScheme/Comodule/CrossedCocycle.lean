@@ -146,7 +146,7 @@ theorem toUnit_comp_smul {c : CrossedCocycle ((φ (.of k k)).comp θ)}
   have hx' : x = p.toSection :=
     (cancel_epi (toUnit 𝐗[k, k])).1 (hx.trans p.toUnit_comp_toSection.symm)
   have hg' : g = (toConv u).toGroupSection := by
-    rw [WithConv.toGroupSection_def]
+    rw [WithConv.toGroupSection_eq_ofConv_toSection]
     exact (cancel_epi (toUnit 𝐗[k, k])).1 (hg.trans u.toUnit_comp_toSection.symm)
   have hν : ((ν.app (.of k k)).hom (toConv u)⁻¹)⁻¹ = (ν.app (.of k k)).hom (toConv u) :=
     inv_eq_iff_eq_inv.2 (map_inv (ν.app (.of k k)).hom (toConv u))
@@ -409,7 +409,7 @@ theorem hasClosedGaugeOrbit_smul_iff (u : WithConv (H →ₐ[k] k))
       HasClosedGaugeOrbit N φ hφ ν ((ν.app (.of k k)).hom u • c) := by
     have hg : toUnit 𝐗[k, k] ≫ u.toGroupSection =
         (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom u.ofConv).op := by
-      rw [WithConv.toGroupSection_def]
+      rw [WithConv.toGroupSection_eq_ofConv_toSection]
       exact u.ofConv.toUnit_comp_toSection
     obtain ⟨A, e, x, hx, h⟩ := h
     let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
@@ -472,8 +472,11 @@ theorem HasClosedGaugeOrbit.of_forall_smul_eq {Δ : Type w} [Monoid Δ] {Δ' : T
   refine SchemeAction.isClosed_orbit_of_forall_smul_eq 𝐆[k, H] m x' ?_ fun g hg ↦ ?_
   · rw [hm]
     exact (hasClosedGaugeOrbit_iff N φ hφ ν e hx).1 h
-  · obtain ⟨u, rfl⟩ := (AlgHom.toSection_bijective (R := k) (A := H)).2 g
-    have hu := u.toUnit_comp_toSection
+  · obtain ⟨u, rfl⟩ := (WithConv.toGroupSection_bijective (R := k) (H := H)).2 g
+    have hu : toUnit 𝐗[k, k] ≫ u.toGroupSection =
+        (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom u.ofConv).op := by
+      rw [WithConv.toGroupSection_eq_ofConv_toSection]
+      exact u.ofConv.toUnit_comp_toSection
     rw [hm, smul_eq_iff_smul_eq N φ hφ ν e hx hx hu] at hg
     exact (smul_eq_iff_smul_eq N φ hφ ν e' hx' hx' hu).2 (hstab _ hg)
 

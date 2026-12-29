@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
+import TauCeti.GroupTheory.CrossedCocycle.Restriction.Coaction
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.Category.CommAlgCat.IndexedTensorProduct
 
@@ -115,6 +116,22 @@ theorem tupleAction_act_tupleEval [Fintype ι] (θ : FreeGroup ι →* Q)
       (cocycleCorepresentableBy_homEquiv_symm_ofFreeGroup φ hφ θ S _))
   exact (congrArg (fun p ↦ (tupleAction φ hφ θ).act p g) e₁).symm.trans (h.trans e₂)
 
+/-- Reindexing tuple coordinates is restriction of free cocycles along the induced map. -/
+theorem fiberwiseMul_eq_comapHom [Finite ι] [Fintype κ] (g : κ → ι) {θ : FreeGroup κ →* Q}
+    {θ' : FreeGroup ι →* Q} (h : θ'.comp (FreeGroup.map g) = θ) :
+    PiTensorProduct.fiberwiseMul (R := k) (A := fun _ : ι ↦ H) g =
+      (crossedCocycleFunctor.comapHom (cocycleCorepresentableBy φ hφ θ)
+        (cocycleCorepresentableBy φ hφ θ') (FreeGroup.map g)
+        fun _ ↦ by rw [MonoidHom.comp_assoc, h]).hom := by
+  refine PiTensorProduct.algHom_ext fun j ↦ AlgHom.ext fun x ↦ ?_
+  have he := crossedCocycleFunctor.comapHom_hom_homEquiv_id_apply
+    (cocycleCorepresentableBy φ hφ θ) (cocycleCorepresentableBy φ hφ θ') (FreeGroup.map g)
+    (fun _ ↦ by rw [MonoidHom.comp_assoc, h]) (FreeGroup.of j) x
+  rw [FreeGroup.map.of, cocycleCorepresentableBy_homEquiv_apply_of,
+    cocycleCorepresentableBy_homEquiv_apply_of] at he
+  exact (PiTensorProduct.fiberwiseMul_singleAlgHom (R := k) (A := fun _ : ι ↦ H) g j x).trans
+    he.symm
+
 /-- The reindexing of the coordinates of tuples commutes with the actions by conjugation. -/
 theorem coact_fiberwiseMul [Finite ι] [Fintype κ] (g : κ → ι) {θ : FreeGroup κ →* Q}
     {θ' : FreeGroup ι →* Q} (h : ∀ i, θ' (.of (g i)) = θ (.of i)) (a : ⨂[k] _ : κ, H) :
@@ -124,44 +141,13 @@ theorem coact_fiberwiseMul [Finite ι] [Fintype κ] (g : κ → ι) {θ : FreeGr
         (PiTensorProduct.fiberwiseMul (R := k) (A := fun _ : ι ↦ H) g a) =
       Algebra.TensorProduct.map (PiTensorProduct.fiberwiseMul (R := k) (A := fun _ : ι ↦ H) g)
         (AlgHom.id k H) (Comodule.coact (R := k) (C := H) a) := by
-  let f : (⨂[k] _ : κ, H) →ₐ[k] ⨂[k] _ : ι, H :=
-    PiTensorProduct.fiberwiseMul (R := k) (A := fun _ : ι ↦ H) g
-  let r := FreeGroup.lift (FreeGroup.of ∘ g)
-  have he : θ'.comp r = θ := by
+  have he : θ'.comp (FreeGroup.map g) = θ := by
     apply FreeGroup.ext_hom
-    intro i
-    simpa [r] using h i
-  let e := cocycleCorepresentableBy φ hφ θ
-  let e' := cocycleCorepresentableBy φ hφ θ'
-  let t := CommAlgCat.ofHom f
-  let S := CommAlgCat.of k (⨂[k] _ : ι, H)
-  have ht (w : FreeGroup κ) :
-      DFunLike.coe (F := CrossedCocycle ((φ S).comp θ)) (e.homEquiv t) w =
-        DFunLike.coe (F := CrossedCocycle ((φ S).comp θ')) (e'.homEquiv (𝟙 _)) (r w) := by
-    have hα : (φ S).comp θ = ((φ S).comp θ').comp r :=
-      (congrArg (fun q ↦ (φ S).comp q) he).symm
-    let c' : CrossedCocycle ((φ S).comp θ') := e'.homEquiv (𝟙 _)
-    refine (CrossedCocycle.apply_eq_apply_of_freeGroup hα
-      (c := e.homEquiv t) (c' := c'.comap r) ?_ w).trans
-        (CrossedCocycle.comap_apply c' r w)
-    intro i
-    rw [CrossedCocycle.comap_apply]
-    dsimp only [c']
-    have hi : r (FreeGroup.of i) = FreeGroup.of (g i) := by simp [r]
-    rw [hi]
-    dsimp only [e, e']
-    rw [cocycleCorepresentableBy_homEquiv_apply_of, cocycleCorepresentableBy_homEquiv_apply_of]
-    let inc := PiTensorProduct.singleAlgHom (R := k) (A := fun _ : κ ↦ H) i
-    have hinc : f.comp inc =
-        PiTensorProduct.singleAlgHom (R := k) (A := fun _ : ι ↦ H) (g i) :=
-      AlgHom.ext fun x ↦ PiTensorProduct.fiberwiseMul_singleAlgHom
-        (R := k) (A := fun _ : ι ↦ H) g i x
-    exact congrArg toConv hinc
-  have hc := crossedCocycleFunctor.gaugeAction_coactAlgHom_comp 𝐏[k, H] φ hφ
-    e e' (f := r) (t := t) ht (𝟙 _) (fun w ↦ DFunLike.congr_fun he w)
-  rw [NaturalAction.coact_toComoduleAlgebra, NaturalAction.coact_toComoduleAlgebra]
-  exact AlgHom.congr_fun hc a
-
+    intro j
+    simpa using h j
+  rw [fiberwiseMul_eq_comapHom φ hφ g he]
+  exact crossedCocycleFunctor.coact_comapHom_apply 𝐏[k, H] φ hφ (𝟙 _)
+    (cocycleCorepresentableBy φ hφ θ) (cocycleCorepresentableBy φ hφ θ') (FreeGroup.map g) he a
 
 variable {Γ : Type w} [Group Γ] {η : Γ →* Q} {φ hφ} {S : CommAlgCat.{u} k}
 

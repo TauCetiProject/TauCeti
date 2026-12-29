@@ -10,7 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Integral
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
-public import TauCeti.AlgebraicGeometry.RationalPoint.Affine
+public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.QuotientMap
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit

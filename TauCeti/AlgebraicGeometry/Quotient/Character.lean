@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
 import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
 # Characters of the algebra of coinvariants and closed orbits

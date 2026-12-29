@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
-public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
-public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Points of an affine scheme over an affine base
@@ -29,9 +26,6 @@ Points over `Spec R` are written as morphisms `𝟙_ (Over (Spec R)) ⟶ Over.mk
 monoidal category `Over (Spec R)`, as for the points of group schemes over `Spec R`; the tensor
 unit is `Spec R` over itself (`AlgebraicGeometry.Scheme.Spec_asOver_self_eq_tensorUnit`).
 
-For the object `Spec A` of `Over (Spec R)` that Mathlib's functor `algSpec` gives, the point of a
-homomorphism `q : A →ₐ[R] R` is `AlgHom.toSection q`.
-
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Hom.specPointsEquivAlgHom`: for affine `X` and an `R`-algebra `C`,
@@ -39,7 +33,6 @@ homomorphism `q : A →ₐ[R] R` is `AlgHom.toSection q`.
   `Γ(X, ⊤) →ₐ[R] C`.
 * `AlgebraicGeometry.Scheme.Hom.pointsEquivAlgHom`: for affine `X`, the points of `X` over
   `Spec R` are the characters of `Γ(X, ⊤)`.
-* `AlgHom.toSection`: the section of `Spec A` over `Spec R` of an algebra homomorphism `A → R`.
 
 ## Main results
 
@@ -51,16 +44,11 @@ homomorphism `q : A →ₐ[R] R` is `AlgHom.toSection q`.
   algebra homomorphism `φ` is `Spec φ`.
 * `AlgebraicGeometry.Scheme.Hom.specPointsEquivAlgHom_symm_comp_left`: naturality in `C`, the
   point attached to `g ∘ φ` is `Spec g` followed by the point attached to `φ`.
-* `AlgHom.toSection_bijective`: each section of `Spec A` over `Spec R` comes from exactly one
-  homomorphism `A → R`.
-* `AlgHom.specMap_apply_eq_kernelPoint`: the image of the point of `Spec k` is the kernel point.
-* `AlgHom.specMap_apply_inj`: a homomorphism from a `k`-algebra to the field `k` is determined by
-  the point of the spectrum under it.
 -/
 
 public section
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite
+open CategoryTheory MonoidalCategory
 
 universe u
 
@@ -169,58 +157,3 @@ theorem Scheme.Hom.pointsEquivAlgHom_symm_apply_left (f : X ⟶ Spec (.of R)) [I
     Over.eqToHom_left, eqToHom_refl, Category.id_comp, specPointsEquivAlgHom_symm_apply_left]
 
 end AlgebraicGeometry
-
-namespace AlgHom
-
-open AlgebraicGeometry TauCeti TauCeti.AlgebraicGeometry
-
-section Section
-
-variable {R A B : Type u} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
-
-/-- The morphism of schemes under the section of `q` is the spectrum of `q`. -/
-@[simp]
-theorem toSection_left (q : A →ₐ[R] R) :
-    q.toSection.left = Spec.map (CommRingCat.ofHom (q : A →+* R)) := by
-  have h := congrArg Over.Hom.left q.toUnit_comp_toSection
-  rw [Over.comp_left, algSpec_map_left_ofAlgHom, Over.toUnit_left] at h
-  -- The structure morphism of `Spec R` over itself is `Spec.map` of `algebraMap R R`, which is the
-  -- identity by definition.
-  have h₁ : ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))).hom = 𝟙 _ :=
-    Spec.map_id (CommRingCat.of R)
-  rw [h₁] at h
-  exact (Category.id_comp _).symm.trans h
-
-/-- The section of a composite `A → B → R` is the image of the section of `B → R`. -/
-theorem toSection_comp (q : B →ₐ[R] R) (f : A →ₐ[R] B) :
-    (q.comp f).toSection =
-      q.toSection ≫ (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom f).op :=
-  (comp_algSpec_map_eq_of_comp_eq R (t := CommAlgCat.ofHom f)
-    (p := CommAlgCat.ofHom (q.comp f)) (p' := CommAlgCat.ofHom q)
-    (CommAlgCat.ofHom_comp f q).symm (q.comp f).toUnit_comp_toSection q.toUnit_comp_toSection).symm
-
-end Section
-
-/-- The image of the unique point of `Spec k` is the kernel point of the augmentation. -/
-theorem specMap_apply_eq_kernelPoint {k B : Type u} [Field k] [CommRing B] [Algebra k B]
-    (f : B →ₐ[k] k) (a : Spec (CommRingCat.of k)) :
-    Spec.map (CommRingCat.ofHom (f : B →+* k)) a = f.kernelPoint := by
-  rw [Spec.map_apply]
-  -- A point of Spec k is definitionally a prime ideal of k.
-  rw [Subsingleton.elim a (⊥ : PrimeSpectrum k)]
-  apply PrimeSpectrum.ext
-  rw [kernelPoint_asIdeal, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.asIdeal_bot,
-    RingHom.ker_eq_comap_bot]
-  -- The underlying ring homomorphism of CommRingCat.ofHom is its argument by definition.
-  rfl
-
-/-- Two homomorphisms from a `k`-algebra `B` to the field `k` are equal exactly when the points of
-`Spec B` under them are equal. -/
-@[simp]
-theorem specMap_apply_inj {k B : Type u} [Field k] [CommRing B] [Algebra k B] {f g : B →ₐ[k] k}
-    (a : Spec (CommRingCat.of k)) :
-    Spec.map (CommRingCat.ofHom (f : B →+* k)) a = Spec.map (CommRingCat.ofHom (g : B →+* k)) a ↔
-      f = g := by
-  rw [specMap_apply_eq_kernelPoint, specMap_apply_eq_kernelPoint, kernelPoint_inj]
-
-end AlgHom

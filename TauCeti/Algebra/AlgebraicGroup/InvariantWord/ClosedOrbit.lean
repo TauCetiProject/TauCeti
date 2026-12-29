@@ -13,7 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Tuple
 public import TauCeti.Algebra.Bialgebra.GeometricallyReductive
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
-import TauCeti.AlgebraicGeometry.Quotient.ClosedOrbit
+import TauCeti.AlgebraicGeometry.Quotient.Character
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 
@@ -23,7 +23,7 @@ import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k`, let a
 group `Q` act on `G`, and let `q : Γ →* Q` be a homomorphism. A crossed cocycle `c` of `Γ` with
 values in `G(k)` is the same as a lift `γ ↦ (c γ, q γ)` of `q` to `G(k) ⋊ Q`. This file shows how
-the values of invariant functions control such a lift, if `G` is linearly reductive.
+the values of invariant functions control such a lift, if `G` is geometrically reductive.
 
 First, two crossed cocycles with closed gauge orbits are gauge equivalent if all invariant
 functions have the same values at both. The reason is that the points of the two crossed cocycles
@@ -96,8 +96,7 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
   {ν : 𝐏[k, H] ⟶ N}
 
 /-- **Invariant functions separate closed gauge orbits.** Let `Spec H` be geometrically reductive
-and of
-finite type, and let each gauge transformation come from a point of `Spec H`. If two crossed
+and of finite type, and let each gauge transformation come from a point of `Spec H`. If two crossed
 cocycles have closed gauge orbits, and if each invariant function has the same value at both, then
 they are gauge equivalent. -/
 theorem exists_smul_eq_of_forall_val_eq (hH : Bialgebra.IsGeometricallyReductive k H)
@@ -106,39 +105,23 @@ theorem exists_smul_eq_of_forall_val_eq (hH : Bialgebra.IsGeometricallyReductive
     (hc' : HasClosedGaugeOrbit N φ hφ ν c')
     (h : ∀ F : cocycleInvariants N φ hφ θ, F.val (.of k k) c = F.val (.of k k) c') :
     ∃ n : N.obj (.of k k), n • c = c' := by
-  obtain ⟨A, e, x, hx, hc⟩ := (hasClosedGaugeOrbit_def N φ hφ ν).1 hc
+  obtain ⟨A, e, _⟩ := (hasClosedGaugeOrbit_def N φ hφ ν).1 hc
   let := (gaugeAction N φ hφ ν θ e).toComoduleAlgebra
   let p (d : CrossedCocycle ((φ (.of k k)).comp θ)) : A →ₐ[k] k :=
     ((e.homEquiv (Y := .of k k)).symm d).hom
-  let x' := (p c').toSection
-  have hx' : toUnit 𝐗[k, k] ≫ x' =
-      (algSpec (CommRingCat.of k)).map ((e.homEquiv (Y := .of k k)).symm c').op :=
-    (p c').toUnit_comp_toSection
-  rw [hasClosedGaugeOrbit_iff N φ hφ ν e hx'] at hc'
+  have closed (d : CrossedCocycle ((φ (.of k k)).comp θ)) (hd : HasClosedGaugeOrbit N φ hφ ν d) :
+      HasClosedOrbit H (p d) :=
+    hasClosedOrbit_iff.2 ((hasClosedGaugeOrbit_iff N φ hφ ν e
+      (x := (p d).toSection) (c := d) (p d).toUnit_comp_toSection).1 hd)
   have hp {a : A} (ha : a ∈ coinvariants k H A) : p c a = p c' a := by
     have := h ((cocycleInvariantsEquiv N φ hφ ν hν θ e).symm ⟨a, ha⟩)
     rwa [cocycleInvariantsEquiv_symm_apply, cocycleInvariantsEquiv_symm_apply] at this
-  -- The two points have the same image in the affine quotient, so their closed orbits are equal.
-  have hl {q : A →ₐ[k] k} {y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
-      (hy : toUnit 𝐗[k, k] ≫ y = (algSpec (CommRingCat.of k)).map (CommAlgCat.ofHom q).op) :
-      (toUnit 𝐗[k, k] ≫ y).left ≫ AffineQuotient.projection k H A = Spec.map
-        (CommRingCat.ofHom ((q : A →+* k).comp (algebraMap (coinvariants k H A) A))) := by
-    rw [hy, algSpec_map_left_ofAlgHom, AffineQuotient.projection_def]
-    exact (Spec.map_comp _ _).symm
-  have hproj : (toUnit 𝐗[k, k] ≫ x).left ≫ AffineQuotient.projection k H A =
-      (toUnit 𝐗[k, k] ≫ x').left ≫ AffineQuotient.projection k H A := by
-    rw [hl hx, hl hx']
-    exact congrArg (fun r ↦ Spec.map (CommRingCat.ofHom r)) (RingHom.ext fun a ↦ hp a.property)
-  -- The value of a composite of morphisms at a point is the composite of the values, by definition.
-  have horbit :=
-    AffineQuotient.orbit_eq_orbit_of_isGeometricallyReductive_of_isClosed_of_projection_eq
-      hH hc hc' ((toUnit 𝐗[k, k]).left (IsLocalRing.closedPoint k))
-      (congrArg (fun f ↦ f (IsLocalRing.closedPoint k)) hproj)
-  obtain ⟨g, hg⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] x x'
-    (IsLocalRing.closedPoint k)).1 (horbit ▸ SchemeAction.left_apply_mem_orbit 𝐆[k, H] x' _)
-  obtain ⟨u, rfl⟩ := (AlgHom.toSection_bijective (R := k) (A := H)).2 g
-  have hu := u.toUnit_comp_toSection
-  exact ⟨_, (smul_eq_iff_smul_eq N φ hφ ν e hx hx' hu).1 hg⟩
+  obtain ⟨g, hg⟩ := HasClosedOrbit.exists_pointAct_eq hH (closed c hc) (closed c' hc')
+    (AlgHom.ext fun a ↦ hp a.property)
+  refine ⟨((ν.app (.of k k)).hom g)⁻¹, (e.homEquiv (Y := .of k k)).symm.injective ?_⟩
+  apply CommAlgCat.hom_ext
+  exact (gaugeAction_act_homEquiv_symm N φ hφ ν θ e c g).symm.trans
+    ((NaturalAction.pointAct_toComoduleAlgebra _ _ g).symm.trans hg)
 
 end Separation
 
@@ -157,7 +140,7 @@ variable {c} in
 /-- The comparison of the tuples `(δ, σ)` and `(δ, 1)`, if both have the same image in `Q`. The
 homomorphism `θ` has the values `q (δ i)` and `1`. -/
 private theorem toSemidirectHom_eq_one_of_forall_val_eq
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) {n : ℕ} {δ : Fin n → Γ}
+    (hH : Bialgebra.IsGeometricallyReductive k H) {n : ℕ} {δ : Fin n → Γ}
     (hδ : HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
       (c.comap (FreeGroup.lift δ)))
     (hstab : ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c)
@@ -170,7 +153,7 @@ private theorem toSemidirectHom_eq_one_of_forall_val_eq
       F.val (.of k k) (c.comapOfEq (FreeGroup.lift (Fin.snoc δ 1 : Fin (n + 1) → Γ))
         (by rw [MonoidHom.comp_assoc, h₁]))) :
     c.toSemidirectHom σ = 1 := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_of_forall_val_eq hH.isGeometricallyReductive
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_forall_val_eq hH
     (fun _ ↦ Function.surjective_id)
     (hδ.comapOfEq_lift hstab Fin.snoc_comp_castSucc hσ)
     (hδ.comapOfEq_lift hstab Fin.snoc_comp_castSucc h₁) h
@@ -187,14 +170,13 @@ private theorem toSemidirectHom_eq_one_of_forall_val_eq
   exact SemidirectProduct.ext (by simpa using hl) (by simpa using hr)
 
 /-- **Finitely many invariants detect the kernel.** Let `Spec H` be geometrically reductive
-and of
-finite type. Let `δ` be a tuple of `n` elements of `Γ` such that `c ∘ δ` has a closed orbit, and
+and of finite type. Let `δ` be a tuple in `Γ` such that `c ∘ δ` has a closed orbit, and
 such that each gauge transformation that fixes the values of `c` at `δ` fixes `c`. There is a finite
 set `s` of invariant functions on `n + 1` elements with this property: if each function of `s` has
 the same value at the tuples `(δ, σ)` and `(δ, 1)`, then `σ` is in the kernel of the lift
 `γ ↦ (c γ, q γ)`. -/
 theorem exists_finset_forall_toSemidirectHom_eq_one
-    (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H) {n : ℕ} {δ : Fin n → Γ}
+    (hH : Bialgebra.IsGeometricallyReductive k H) {n : ℕ} {δ : Fin n → Γ}
     (hδ : HasClosedGaugeOrbit _ φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
       (c.comap (FreeGroup.lift δ)))
     (hstab : ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c) :

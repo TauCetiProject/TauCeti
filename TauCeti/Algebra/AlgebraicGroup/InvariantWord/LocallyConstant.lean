@@ -114,7 +114,8 @@ theorem isOpen_ker_toSemidirectHom [SeparatelyContinuousMul Γ]
     (h : ∀ f : invariants _ φ hφ (n + 1), ∀ᶠ σ in 𝓝 1,
       evalCocycle c (ι _ φ hφ q (Fin.snoc δ σ) f) = evalCocycle c (ι _ φ hφ q (Fin.snoc δ 1) f)) :
     IsOpen (c.toSemidirectHom.ker : Set Γ) := by
-  obtain ⟨s, hs⟩ := exists_finset_forall_toSemidirectHom_eq_one c hH hδ hstab
+  obtain ⟨s, hs⟩ :=
+    exists_finset_forall_toSemidirectHom_eq_one c hH.isGeometricallyReductive hδ hstab
   refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
   filter_upwards [(eventually_all_finset s).2 fun f _ ↦ h f] with σ hσ
   exact MonoidHom.mem_ker.2 (hs σ hσ)
@@ -130,7 +131,8 @@ theorem isLocallyConstant_toSemidirectHom_iff_forall_isLocallyConstant_evalCocyc
     IsLocallyConstant c.toSemidirectHom ↔ ∀ (m : ℕ) (f : invariants _ φ hφ m),
       IsLocallyConstant fun γ : Fin m → Γ ↦ evalCocycle c (ι _ φ hφ q γ f) := by
   refine ⟨fun h _ f ↦ h.evalCocycle_ι f, fun h ↦ ?_⟩
-  obtain ⟨s, hs⟩ := exists_finset_forall_toSemidirectHom_eq_one c hH hδ hstab
+  obtain ⟨s, hs⟩ :=
+    exists_finset_forall_toSemidirectHom_eq_one c hH.isGeometricallyReductive hδ hstab
   -- To compare the lift at `σ` and at `τ`, apply the detection of the kernel to `τ⁻¹ * σ`. The
   -- invariants of `(δ, τ⁻¹ * σ)` are invariants of `(δ, τ, σ)`,
   -- by the words `t`.

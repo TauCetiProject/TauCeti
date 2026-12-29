@@ -158,3 +158,36 @@ lemma exists_toUnit_comp_eq_algSpec_map {A : CommAlgCat.{u} R}
   exact ⟨p, p.toUnit_comp_toSection⟩
 
 end TauCeti
+
+namespace AlgHom
+
+open AlgebraicGeometry TauCeti TauCeti.AlgebraicGeometry
+
+section Section
+
+variable {R A B : Type u} [CommRing R] [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+
+/-- The morphism of schemes under the section of `q` is the spectrum of `q`. -/
+@[simp]
+theorem toSection_left (q : A →ₐ[R] R) :
+    q.toSection.left = Spec.map (CommRingCat.ofHom (q : A →+* R)) := by
+  have h := congrArg Over.Hom.left q.toUnit_comp_toSection
+  rw [Over.comp_left, algSpec_map_left, Over.toUnit_left] at h
+  -- The structure morphism of `Spec R` over itself is `Spec.map` of `algebraMap R R`, which is the
+  -- identity by definition.
+  have h₁ : ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))).hom = 𝟙 _ :=
+    Spec.map_id (CommRingCat.of R)
+  rw [h₁] at h
+  exact (Category.id_comp _).symm.trans h
+
+/-- The section of a composite `A → B → R` is the image of the section of `B → R`. -/
+theorem toSection_comp (q : B →ₐ[R] R) (f : A →ₐ[R] B) :
+    (q.comp f).toSection =
+      q.toSection ≫ (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom f).op :=
+  (comp_algSpec_map_eq_of_comp_eq R (t := CommAlgCat.ofHom f)
+    (p := CommAlgCat.ofHom (q.comp f)) (p' := CommAlgCat.ofHom q)
+    (CommAlgCat.ofHom_comp f q).symm (q.comp f).toUnit_comp_toSection q.toUnit_comp_toSection).symm
+
+end Section
+
+end AlgHom

@@ -114,7 +114,7 @@ theorem _root_.WithConv.toGroupSection_smul_toSection (g : WithConv (H →ₐ[R]
   rw [AlgHom.toUnit_comp_toSection, AlgHom.toUnit_comp_toSection, AlgHom.pointAct_def]
   have hg : toUnit 𝐗[R, R] ≫ g.toGroupSection =
       (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom g.ofConv).op := by
-    rw [WithConv.toGroupSection_def]
+    rw [WithConv.toGroupSection_eq_ofConv_toSection]
     -- The underlying object of hopfSpec is the affine spectrum by definition.
     exact AlgHom.toUnit_comp_toSection g.ofConv
   have hi : (g⁻¹).ofConv = g.ofConv.comp (HopfAlgebra.antipodeAlgHom R H) :=
@@ -145,24 +145,6 @@ theorem _root_.WithConv.hasClosedOrbit_pointAct_iff {q : A →ₐ[R] R} (g : Wit
     HasClosedOrbit H (q.pointAct g) ↔ HasClosedOrbit H q := by
   rw [hasClosedOrbit_iff, hasClosedOrbit_iff, ← g.toGroupSection_inv_smul_toSection,
     SchemeAction.orbit_smul]
-
-/-- Translation preserves the vanishing of a point on a stable ideal. -/
-private theorem le_ker_pointAct {J : Ideal A}
-    (hJ : ∀ b : A, b ∈ J → Comodule.coact (R := R) (C := H) b ∈
-      J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H))
-    {S : Type u} [CommRing S] [Algebra R S] (p : A →ₐ[R] S)
-    (g : WithConv (H →ₐ[R] S)) (hp : J ≤ RingHom.ker (p : A →+* S)) :
-    J ≤ RingHom.ker (p.pointAct g : A →+* S) := by
-  let f := Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ Commute.all _ _
-  have hf : J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H) ≤
-      RingHom.ker (f : TensorProduct R A H →+* S) := by
-    refine Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_
-    exact (AlgHom.congr_fun
-      (Algebra.TensorProduct.lift_comp_includeLeft p g.ofConv (fun _ _ ↦ .all _ _)) b).trans
-        (hp hb)
-  intro b hb
-  exact (AlgHom.pointAct_apply p g b).trans
-    (hf (hJ b hb))
 
 section Field
 
