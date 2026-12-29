@@ -77,12 +77,12 @@ open TauCeti
 
 namespace TauCeti.ClassFunction
 
-/-- The class function of an external tensor product of finite-dimensional representations is the
-external product of the class functions of the factors. -/
+/-- For representations on free modules of any rank, the class function of the external tensor
+product is the external product of the class functions of the factors. -/
 @[simp]
-theorem ofCharacter_externalTensor {k G H V W : Type*} [Field k] [Group G] [Group H]
-    [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W] [FiniteDimensional k V]
-    [FiniteDimensional k W] (ρ : Representation k G V) (σ : Representation k H W) :
+theorem ofCharacter_externalTensor {k G H V W : Type*} [CommRing k] [Group G] [Group H]
+    [AddCommGroup V] [Module k V] [Module.Free k V] [AddCommGroup W] [Module k W] [Module.Free k W]
+    (ρ : Representation k G V) (σ : Representation k H W) :
     ofCharacter (ρ.externalTensor σ) = externalProduct (ofCharacter ρ) (ofCharacter σ) :=
   Subtype.ext (funext fun p => by simp)
 
@@ -95,8 +95,6 @@ section Pairing
 variable {k G H V W V' W' : Type*} [Field k] [Group G] [Group H] [Fintype G] [Fintype H]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   [AddCommGroup V'] [Module k V'] [AddCommGroup W'] [Module k W']
-  [FiniteDimensional k V] [FiniteDimensional k W]
-  [FiniteDimensional k V'] [FiniteDimensional k W']
   (ρ : Representation k G V) (σ : Representation k H W)
   (ρ' : Representation k G V') (σ' : Representation k H W')
 
