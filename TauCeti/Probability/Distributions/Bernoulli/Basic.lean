@@ -593,11 +593,10 @@ theorem variance_comp_bernoulliMeasure (hX : HasLaw X Ber(x, y, p) P) (f : α �
 `q`. -/
 theorem memLp_comp_bernoulliMeasure (hX : HasLaw X Ber(x, y, p) P) (f : α → E) (q : ℝ≥0∞) :
     MemLp (fun ω ↦ f (X ω)) q P := by
-  refine hX.memLp_fun_comp (.of_bound (integrable_bernoulliMeasure x y p f).aestronglyMeasurable
-    (max ‖f x‖ ‖f y‖) ?_)
-  rw [bernoulliMeasure_def, ae_add_measure_iff]
-  exact ⟨Measure.ae_smul_measure (by simp [ae_dirac_eq]) _,
-    Measure.ae_smul_measure (by simp [ae_dirac_eq]) _⟩
+  apply hX.memLp_fun_comp
+  rw [bernoulliMeasure_def]
+  exact (memLp_dirac eNorm_lt_top).smul_measure_nnreal.add_measure
+    (memLp_dirac eNorm_lt_top).smul_measure_nnreal
 
 end Comp
 
