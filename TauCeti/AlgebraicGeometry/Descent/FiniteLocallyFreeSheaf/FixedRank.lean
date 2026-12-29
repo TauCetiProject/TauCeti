@@ -183,10 +183,7 @@ locally free sheaves of rank `n` on `X`. The equivalence is the identity on unde
 noncomputable def vectorBundlePseudofunctorEquiv (X : Scheme.{u}) :
     (vectorBundlePseudofunctor n).obj (.mk (op X)) ≌ FiniteLocallyFreeSheaf.FixedRank X n where
   functor :=
-    { obj M :=
-        have h := Scheme.Modules.isVectorBundleOfRank_iff.1
-          ((isVectorBundleOfRank_prop_iff n _ _).1 M.property)
-        ⟨⟨M.obj.obj, h.1⟩, h.2⟩
+    { obj M := .ofIsVectorBundleOfRank ((isVectorBundleOfRank_prop_iff n _ _).1 M.property)
       map φ := ObjectProperty.homMk (ObjectProperty.homMk φ.hom.hom) }
   inverse :=
     { obj E := ⟨(FiniteLocallyFreeSheaf.toQuasicoherent X).obj E.obj,
