@@ -43,7 +43,7 @@ the norm `-N`. Let `A` be the span of the `e_a`, so that `A^⊥ / A = X₀ ⊥ E
   (`TauCeti.besselLinkIsometry_apply_of_mulVec_eq`).
 * **Congruent links.** The signed pairing on the middle coordinates of two congruent links belongs
   to the congruence ideal if the first matrix preserves the split form modulo that ideal
-  (`TauCeti.splitLink_form_sub_mem_ideal_of_congr`).
+  (`TauCeti.toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_splitLink`).
 * **The link is Lagrangian** for the doubled form `(p, q) ↦ T(p₁, q₁) - T(p₂, q₂)` of the middle
   block: it is isotropic (`TauCeti.toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink`), since on `A^⊥`
   the split form is the form of `T` on the classes, and for invertible `T` it is its own orthogonal
@@ -96,10 +96,10 @@ theorem splitLink_inv_mul_mul_of_mem_besselU {γ u u' : unitaryGroupOf (splitGra
   -- an element of `U` keeps the last two blocks of a vector orthogonal to `A`
   have hfix {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
       {t : BesselIndex ϱ κ → R} (ht : ∀ a, t (.inr (.inr a)) = 0) (i : (κ ⊕ Unit) ⊕ Fin ϱ) :
-      matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) t (.inr i) = t (.inr i) :=
-    (congrFun (matrixGeneralLinearEquiv_apply _ t) _).trans
-      (mulVec_apply_of_mem_unipotentBelow (i := .inr i) ((unipotentBelow_eq_besselU le_rfl).ge hv)
-        (fun c _ ↦ ht c) (fun _ _ ↦ by simp))
+      matrixLinearEquiv (v : GL (BesselIndex ϱ κ) R) t (.inr i) = t (.inr i) := by
+    rw [matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply]
+    exact mulVec_apply_of_mem_unipotentBelow (i := .inr i)
+      ((unipotentBelow_eq_besselU le_rfl).ge hv) (fun c _ ↦ ht c) (fun _ _ ↦ by simp)
   have hperp {v : unitaryGroupOf (splitGram ϱ T)} (hv : v ∈ besselU ϱ T)
       {t : BesselIndex ϱ κ → R} (ht : t ∈ (splitIsotropicFrameSpan R ϱ (κ ⊕ Unit)).orthogonalBilin
         (toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) (splitGram ϱ T))) :
@@ -365,7 +365,7 @@ matrix of the split form.
 This gives the congruence underlying `New.Filling.HasIntegralLifts.isIntMatrix_linkForm` in
 `src/New/Spanning/RemainingTerms/Cut.lean` of the `riemann-hypothesis` formalization
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`). -/
-theorem splitLink_form_sub_mem_ideal_of_congr {g g' : GL ι R} {I : Ideal R}
+theorem toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_splitLink {g g' : GL ι R} {I : Ideal R}
     (hg : ∀ a b : ι → R, star ((g : Mat) *ᵥ a) ⬝ᵥ splitGram ϱ T *ᵥ ((g : Mat) *ᵥ b) -
       star a ⬝ᵥ splitGram ϱ T *ᵥ b ∈ I)
     (hI : ∀ i j, ((g' : Mat) - (g : Mat)) i j ∈ I)
@@ -382,9 +382,8 @@ theorem splitLink_form_sub_mem_ideal_of_congr {g g' : GL ι R} {I : Ideal R}
   simp only [toLinearMapₛₗ₂'_apply', starRingEnd_comp_eq_star]
   have forward (A : GL ι R) {v w : ι → R} (h : matrixLinearEquiv A⁻¹ v = w) :
       (A : Mat) *ᵥ w = v := by
-    have hinv : (↑A⁻¹ : Mat) *ᵥ v = w :=
-      (matrixGeneralLinearEquiv_apply A⁻¹ v).symm.trans h
-    rw [← hinv, GeneralLinearGroup.mulVec_inv_mulVec]
+    simp only [matrixLinearEquiv, MulEquiv.trans_apply, matrixGeneralLinearEquiv_apply] at h
+    rw [← h, GeneralLinearGroup.mulVec_inv_mulVec]
   rw [← forward g hxy, ← forward g' hxy']
   have hchange :
       star ((g : Mat) *ᵥ y) ⬝ᵥ splitGram ϱ T *ᵥ ((g' : Mat) *ᵥ y') -
@@ -396,15 +395,15 @@ theorem splitLink_form_sub_mem_ideal_of_congr {g g' : GL ι R} {I : Ideal R}
         I.sum_mem fun k _ ↦ I.mul_mem_right _ (hI j k)
   simpa only [sub_add_sub_cancel] using I.add_mem hchange (hg y y')
 
-/-- The signed pairing between links of congruent matrices belongs to the congruence ideal when
-one matrix is an isometry of the split form. -/
-theorem splitLink_form_sub_mem_ideal_of_isometry {g g' : GL ι R}
+/-- The signed pairing of `p` in the link of `g` with `q` in the link of a matrix `g'` congruent
+to `g` modulo `I` belongs to `I` when `g` is an isometry of the split form. -/
+theorem toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_unitaryGroupOf {g g' : GL ι R}
     (hg : g ∈ unitaryGroupOf (splitGram ϱ T)) {I : Ideal R}
     (hI : ∀ i j, ((g' : Mat) - (g : Mat)) i j ∈ I)
     {p q : μ ⊕ μ → R} (hp : p ∈ splitLink T g) (hq : q ∈ splitLink T g') :
     toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) -
       toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) ∈ I := by
-  refine splitLink_form_sub_mem_ideal_of_congr (fun a b ↦ ?_) hI hp hq
+  refine toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_splitLink (fun a b ↦ ?_) hI hp hq
   rw [(mem_unitaryGroupOf_iff_forall_dotProduct.1 hg) a b, sub_self]
   exact I.zero_mem
 
@@ -415,7 +414,8 @@ theorem toLinearMapₛₗ₂'_comp_inl_eq_of_mem_splitLink (hγ : γ ∈ unitary
     toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inl) (q ∘ Sum.inl) =
       toLinearMapₛₗ₂' R (starRingEnd R) (RingHom.id R) T (p ∘ Sum.inr) (q ∘ Sum.inr) := by
   exact sub_eq_zero.1 (Ideal.mem_bot.1 <|
-    splitLink_form_sub_mem_ideal_of_isometry (I := ⊥) hγ (fun i j ↦ by simp) hp hq)
+    toLinearMapₛₗ₂'_comp_inl_sub_mem_of_mem_unitaryGroupOf (I := ⊥) hγ
+      (fun i j ↦ by simp) hp hq)
 
 end Split
 
