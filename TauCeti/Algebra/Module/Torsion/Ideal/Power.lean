@@ -23,6 +23,7 @@ killed by a power of `I`. We also record which powers of `(r, I)`, for `r ∈ R`
 * `Module.IsTorsionBySet.induction_pow`: induction for modules killed by a power of `I`.
 * `Module.IsTorsionBySet.torsionBy_pow`: if `I` kills `N`, then `(r, I) ^ (k + 1)` kills the
   `r ^ k`-torsion of `N`.
+* `Module.IsTorsionBySet.torsionBy`: if `I` kills `N`, then `(r, I)` kills the `r`-torsion of `N`.
 * `Module.IsTorsionBySet.quotSMulTop`: if `I` kills `N`, then `(r, I)` kills `N ⧸ r N`.
 -/
 
@@ -61,6 +62,14 @@ theorem torsionBy_pow (hN : IsTorsionBySet R N I) (r : R) (k : ℕ) :
     exact Submodule.smul_torsionBy _
   · rw [pow_one]
     exact hN.trans (LinearMap.annihilator_le_of_injective _ (Submodule.injective_subtype _))
+
+/-- If `N` is killed by `I`, then the `r`-torsion of `N` is killed by `(r, I)`. -/
+theorem torsionBy (hN : IsTorsionBySet R N I) (r : R) :
+    IsTorsionBySet R (Submodule.torsionBy R N r) (Ideal.span {r} ⊔ I : Ideal R) := by
+  rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at hN ⊢
+  exact sup_le
+    ((Ideal.span_singleton_le_iff_mem _).2 (mem_annihilator.2 (Submodule.smul_torsionBy r)))
+    (hN.trans (LinearMap.annihilator_le_of_injective _ (Submodule.injective_subtype _)))
 
 /-- If `N` is killed by `I`, then `N ⧸ r N` is killed by `(r, I)`. -/
 theorem quotSMulTop (hN : IsTorsionBySet R N I) (r : R) :
