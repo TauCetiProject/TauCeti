@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.GroupTheory.GroupAction.ConjAct.HomStabilizer
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -74,8 +75,7 @@ def homRegularLocus : SubMulAction (ConjAct G) (Γ →* G) where
         center ℝ (GroupLieAlgebra I G) := by
       refine hρ fun γ ↦ ?_
       have h := hX γ
-      rw [MonoidHom.comp_apply, adjointRepresentation_apply, MonoidHom.conjAct_smul_def,
-        MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
+      rw [MonoidHom.comp_apply, adjointRepresentation_apply, MonoidHom.conjAct_smul_apply,
         adjointContinuousLinearMap_mul, adjointContinuousLinearMap_mul] at h
       rw [MonoidHom.comp_apply, adjointRepresentation_apply]
       simpa only [ContinuousLinearMap.comp_apply,

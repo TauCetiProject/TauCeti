@@ -47,7 +47,9 @@ homomorphisms to monoid homomorphisms.
 
 The conjugation action of `H` on `M →* H` is jointly continuous
 (`TauCeti.PointwiseTopology.continuous_conjAct_smul`), and proper when `H` is compact and Hausdorff
-(`TauCeti.PointwiseTopology.instProperSMulConjAct`). Automorphisms of `M` act by homeomorphisms.
+(`TauCeti.PointwiseTopology.instProperSMulConjAct`), also on every invariant subset
+(`TauCeti.PointwiseTopology.instProperSMulConjActSubMulAction`). Automorphisms of `M` act by
+homeomorphisms.
 
 ## Main definitions
 
@@ -70,7 +72,8 @@ The conjugation action of `H` on `M →* H` is jointly continuous
   `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family.
 * `TauCeti.PointwiseTopology.continuous_conjAct_smul`: continuity of conjugation.
 * `TauCeti.PointwiseTopology.instProperSMulConjAct`: conjugation by a compact Hausdorff group is a
-  proper action.
+  proper action, and `TauCeti.PointwiseTopology.instProperSMulConjActSubMulAction`: the same on
+  every conjugation-invariant subset.
 * `TauCeti.PointwiseTopology.instT2SpaceConjugacyClass`: for a compact Hausdorff group `H`, the
   space `(M →* H) / H` of conjugacy classes of homomorphisms is Hausdorff.
 
@@ -347,6 +350,12 @@ instance instContinuousSMulConjAct [IsTopologicalGroup H] :
 instance instProperSMulConjAct [IsTopologicalGroup H] [CompactSpace H] [T2Space H] :
     ProperSMul (ConjAct H) (M →* H) :=
   properSMul_of_compactSpace _ _
+
+/-- **Conjugation by a compact Hausdorff group is a proper action** on every conjugation-invariant
+subset of `M →* H`. -/
+instance instProperSMulConjActSubMulAction [IsTopologicalGroup H] [CompactSpace H] [T2Space H]
+    (S : SubMulAction (ConjAct H) (M →* H)) : ProperSMul (ConjAct H) S :=
+  IsEmbedding.subtypeVal.properSMul SubMulAction.val_smul
 
 /-- Conjugation by a fixed element of `H` is continuous on `M →* H`. -/
 instance instContinuousConstSMulConjAct [ContinuousMul H] :

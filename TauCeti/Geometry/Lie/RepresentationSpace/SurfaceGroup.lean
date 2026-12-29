@@ -20,11 +20,11 @@ import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.MFDeriv.Pi
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+import TauCeti.GroupTheory.GroupAction.ConjAct.HomStabilizer
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.SurfaceGroup
 import TauCeti.RepresentationTheory.InvariantForm.Invariants
 import TauCeti.RepresentationTheory.Invariants
-import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The regular locus of the representations of a surface group is a manifold
@@ -65,7 +65,7 @@ form. The smooth structure does not depend on them: a map into the regular locus
 when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocus_iff`). The action of
 `G` by conjugation is smooth (`TauCeti.Lie.contMDiff_conjAct_smul_homRegularLocus`,
 `TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`), and proper when `G` is compact
-(`TauCeti.Lie.properSMul_conjAct_homRegularLocus`).
+(`TauCeti.PointwiseTopology.instProperSMulConjActSubMulAction`).
 
 ## Main definitions
 
@@ -80,8 +80,6 @@ when its evaluations at all `γ : Γ` are (`TauCeti.Lie.contMDiff_homRegularLocu
 * `TauCeti.Lie.isManifold_homRegularLocus`: the regular locus is a smooth manifold.
 * `TauCeti.Lie.isSmoothEmbedding_eval_homRegularLocus`: it is embedded in `G^{2g}`.
 * `TauCeti.Lie.contMDiff_homRegularLocus_iff`: smooth maps into the regular locus.
-* `TauCeti.Lie.properSMul_conjAct_homRegularLocus`: conjugation by a compact group is a proper
-  action on the regular locus.
 * `TauCeti.Lie.contMDiffSMul_conjAct_homRegularLocus`: conjugation is a smooth action on the
   regular locus.
 
@@ -252,22 +250,6 @@ private def fibreHomeomorph : homRegularLocus I G Γ ≃ₜ
 
 end Fibre
 
-/-! ### Proper actions of a compact group -/
-
-section Proper
-
-variable [CompactSpace G]
-
-variable (I G Γ) in
-/-- For a compact Lie group `G`, conjugation is a proper action on the regular locus. -/
-theorem properSMul_conjAct_homRegularLocus :
-    ProperSMul (ConjAct G) (homRegularLocus I G Γ) :=
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  IsEmbedding.subtypeVal.properSMul SubMulAction.val_smul
-
-end Proper
-
 /-! ### The smooth structure -/
 
 section Manifold
@@ -410,8 +392,7 @@ theorem contMDiff_conjAct_smul_homRegularLocus :
     (contMDiff_fst.mul ((contMDiff_eval_homRegularLocus hB hB' e γ).comp contMDiff_snd)).mul
       contMDiff_fst.inv
   refine h.congr fun p ↦ ?_
-  rw [SubMulAction.val_smul, MonoidHom.conjAct_smul_def, MonoidHom.comp_apply,
-    MulEquiv.coe_toMonoidHom, MulAut.conj_apply, ConjAct.ofConjAct_toConjAct]
+  rw [SubMulAction.val_smul, MonoidHom.conjAct_smul_apply, ConjAct.ofConjAct_toConjAct]
 
 /-- **Conjugation is a smooth action on the regular locus** of the representations of a closed
 surface group. -/

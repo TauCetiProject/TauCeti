@@ -8,12 +8,10 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Conjugation
 public import TauCeti.Geometry.Lie.RepresentationSpace.SurfaceGroup
 public import TauCeti.GroupTheory.GroupAction.ConjAct.GoodHom
-public import Mathlib.Topology.Algebra.ProperAction.Basic
 import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
-import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The good locus of the representations of a surface group is a manifold
@@ -31,7 +29,9 @@ be strict, since the stabilizer of a regular `ρ` can be a nontrivial finite ext
 The good locus is open in `Hom(Γ, G)` (`TauCeti.Lie.isOpen_homGoodLocus`), because by the slice
 theorem the stabilizers near `ρ` which contain the stabilizer of `ρ` are equal to it. So it is an
 open submanifold of the regular locus, of dimension `(2g - 1) dim 𝔤 + dim 𝔷`
-(`TauCeti.Lie.homGoodLocusChartedSpace`), on which `G` acts smoothly and properly by conjugation.
+(`TauCeti.Lie.homGoodLocusChartedSpace`), on which `G` acts smoothly by conjugation
+(`TauCeti.Lie.contMDiffSMul_conjAct_homGoodLocus`). The action is also proper
+(`TauCeti.PointwiseTopology.instProperSMulConjActSubMulAction`).
 As for the regular locus, a map into it is smooth exactly when its evaluations at all elements of
 `Γ` are (`TauCeti.Lie.contMDiff_homGoodLocus_iff`).
 
@@ -46,9 +46,8 @@ As for the regular locus, a map into it is smooth exactly when its evaluations a
 * `TauCeti.Lie.homGoodLocus_subset_homRegularLocus`: the good locus is contained in the regular
   locus.
 * `TauCeti.Lie.isOpen_homGoodLocus`: the good locus is open.
-* `TauCeti.Lie.properSMul_conjAct_homGoodLocus`,
-  `TauCeti.Lie.contMDiffSMul_conjAct_homGoodLocus`: conjugation is a proper and smooth action on the
-  good locus.
+* `TauCeti.Lie.contMDiffSMul_conjAct_homGoodLocus`: conjugation is a smooth action on the good
+  locus.
 
 ## References
 
@@ -73,17 +72,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {Γ : Type*} [Group Γ]
-
-/-! ### Proper actions of a compact group -/
-
-variable (I G Γ) in
-include I in
-/-- For a compact Lie group `G`, conjugation is a proper action on the good locus. -/
-theorem properSMul_conjAct_homGoodLocus [CompactSpace G] :
-    ProperSMul (ConjAct G) (homGoodLocus G Γ) :=
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  IsEmbedding.subtypeVal.properSMul SubMulAction.val_smul
 
 /-! ### The good locus is contained in the regular locus -/
 
@@ -143,7 +131,9 @@ theorem isOpen_homGoodLocus : IsOpen (homGoodLocus G Γ : Set (Γ →* G)) := by
   let := homRegularLocusChartedSpace hB hB' e
   have := isManifold_homRegularLocus hB hB' e
   have := contMDiffSMul_conjAct_homRegularLocus hB hB' e
-  have := properSMul_conjAct_homRegularLocus I G Γ
+  -- With these instances, conjugation by the compact group `G` is a proper action.
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   rw [isOpen_iff_mem_nhds]
   intro ρ hρ
   have hρ' := homGoodLocus_subset_homRegularLocus I G Γ hρ

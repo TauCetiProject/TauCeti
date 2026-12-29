@@ -163,7 +163,8 @@ def homGoodModuliChartedSpace :
   letI := homGoodLocusChartedSpace hB hB' e
   haveI := isManifold_homGoodLocus hB hB' e
   haveI := contMDiffSMul_conjAct_homGoodLocus hB hB' e
-  haveI := properSMul_conjAct_homGoodLocus I G Γ
+  haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  haveI : T2Space G := I.t2Space_of_lieGroup ∞
   ProperSMul.orbitRelQuotientChartedSpaceOfStabilizerEq I 𝓚 (homGoodLocus G Γ)
     stabilizer_conjAct_homGoodLocus_eq_ker
 
@@ -174,7 +175,8 @@ theorem isManifold_homGoodModuli :
   letI := homGoodLocusChartedSpace hB hB' e
   haveI := isManifold_homGoodLocus hB hB' e
   haveI := contMDiffSMul_conjAct_homGoodLocus hB hB' e
-  haveI := properSMul_conjAct_homGoodLocus I G Γ
+  haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  haveI : T2Space G := I.t2Space_of_lieGroup ∞
   ProperSMul.isManifold_orbitRelQuotientOfStabilizerEq stabilizer_conjAct_homGoodLocus_eq_ker
 
 /-- **The projection from the good locus to the moduli space is a submersion.** -/
@@ -186,7 +188,8 @@ theorem isSubmersion_homGoodModuli_mk :
   letI := homGoodLocusChartedSpace hB hB' e
   haveI := isManifold_homGoodLocus hB hB' e
   haveI := contMDiffSMul_conjAct_homGoodLocus hB hB' e
-  haveI := properSMul_conjAct_homGoodLocus I G Γ
+  haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  haveI : T2Space G := I.t2Space_of_lieGroup ∞
   ProperSMul.isSubmersion_orbitRelQuotientMkOfStabilizerEq stabilizer_conjAct_homGoodLocus_eq_ker
 
 /-- The kernel of the derivative at `ρ` of the projection to the moduli space is the tangent space
@@ -202,7 +205,8 @@ theorem ker_mfderiv_homGoodModuli_mk (ρ : homGoodLocus G Γ) :
   letI := homGoodLocusChartedSpace hB hB' e
   haveI := isManifold_homGoodLocus hB hB' e
   haveI := contMDiffSMul_conjAct_homGoodLocus hB hB' e
-  haveI := properSMul_conjAct_homGoodLocus I G Γ
+  haveI : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  haveI : T2Space G := I.t2Space_of_lieGroup ∞
   ProperSMul.ker_mfderiv_orbitRelQuotientMkOfStabilizerEq
     stabilizer_conjAct_homGoodLocus_eq_ker ρ
 
@@ -216,7 +220,8 @@ theorem finrank_homGoodModuliModelSpace [Nonempty (homGoodLocus G Γ)] (hg : g �
   let := homGoodLocusChartedSpace hB hB' e
   have := isManifold_homGoodLocus hB hB' e
   have := contMDiffSMul_conjAct_homGoodLocus hB hB' e
-  have := properSMul_conjAct_homGoodLocus I G Γ
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space (ConjAct G) := I.t2Space_of_lieGroup ∞
   have hK : finrank ℝ (lieSubalgebraOfSubgroup (I := I)
       (toPermHom (ConjAct G) (homGoodLocus G Γ)).ker).toSubmodule =
