@@ -54,8 +54,8 @@ inequality `TauCeti.BoundedFn.eLpNorm_iSupAbs_Iic_le` assumes a totally bounded 
 hypothesis because `T` may be uncountable; for countable `T` it follows from that of the coordinates
 (`MeasureTheory.aestronglyMeasurable_lp_iff`).
 
-Since `q` is finite, the countably many levels of `f` almost everywhere vanish outside a common
-countable set of coordinates (`MeasureTheory.exists_countable_ae_forall_lp_support`), and the
+Since `q` is finite, the countably many levels `f j` with `j ≤ n` almost everywhere vanish outside a
+common countable set of coordinates (`MeasureTheory.exists_countable_ae_forall_lp_support`), and the
 bound follows from Doob's inequality in mixed norms for countable families,
 `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le_max`.
 

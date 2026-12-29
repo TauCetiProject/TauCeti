@@ -48,12 +48,10 @@ namespace TauCeti
 coordinate. -/
 private theorem bddAbove_range_norm_of_tsum_ne_top (hp : 0 < p.toReal)
     (hx : ∑' i, (⨆ k, ‖x k i‖ₑ) ^ p.toReal ≠ ∞) (i : ι) : BddAbove (range fun k ↦ ‖x k i‖) := by
-  have hfin : ⨆ k, ‖x k i‖ₑ ≠ ∞ :=
-    ((ENNReal.rpow_lt_top_iff_of_pos hp).1 (ENNReal.lt_top_of_tsum_ne_top hx i)).ne
-  refine ⟨(⨆ k, ‖x k i‖ₑ).toReal, ?_⟩
-  rintro _ ⟨k, rfl⟩
-  simpa only [toReal_eNorm] using
-    ENNReal.toReal_mono hfin (le_iSup (fun k ↦ ‖x k i‖ₑ) k)
+  have hfin : ⨆ k, ‖x k i‖ₑ < ∞ :=
+    (ENNReal.rpow_lt_top_iff_of_pos hp).1 (ENNReal.lt_top_of_tsum_ne_top hx i)
+  simpa only [eNorm_eq_nnNorm, ENNReal.iSup_coe_lt_top, ← NNReal.bddAbove_coe, ← range_comp',
+    coe_nnNorm] using hfin
 
 /-- For `0 < p < ∞`, the coordinatewise supremum of the norms of a family belongs to `ℓᵖ` if the
 sum of the `p`-th powers of the suprema, taken in `[0, ∞]`, is finite. -/
@@ -88,9 +86,10 @@ theorem eNorm_ofCoeffs_iSup_norm (hp : 0 < p.toReal)
   rw [eNorm_ofCoeffs hp (memℓp_iSup_norm hp hx)]
   simp only [eNorm_iSup_norm (bddAbove_range_norm_of_tsum_ne_top hp hx _)]
 
-/-- For `1 ≤ p < ∞`, the extended norm of the coordinatewise supremum of the norms of any family is
-at most the `p`-th root of `∑ᵢ (⨆ k, ‖x k i‖ₑ) ^ p`. By `lp.eNorm_ofCoeffs_iSup_norm` they are
-equal when the sum is finite. -/
+/-- For `1 ≤ p < ∞` and any family, the extended norm of `lp.ofCoeffs p fun i ↦ ⨆ k, ‖x k i‖` is at
+most the `p`-th root of `∑ᵢ (⨆ k, ‖x k i‖ₑ) ^ p`. By `lp.eNorm_ofCoeffs_iSup_norm` they are equal
+when the sum is finite. If it is infinite, then `lp.ofCoeffs` may take its default value, the zero
+vector. -/
 theorem eNorm_ofCoeffs_iSup_norm_le (hp : 0 < p.toReal) (x : κ → ∀ i, E i) :
     ‖ofCoeffs (E := fun _ ↦ ℝ) p fun i ↦ ⨆ k, ‖x k i‖‖ₑ ≤
       (∑' i, (⨆ k, ‖x k i‖ₑ) ^ p.toReal) ^ p.toReal⁻¹ := by
