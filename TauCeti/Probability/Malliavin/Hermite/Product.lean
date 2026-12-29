@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
+public import TauCeti.MeasureTheory.Function.L2Space.ToL2
 public import TauCeti.Probability.Distributions.Gaussian.Hermite.Pi.Pullback
 public import TauCeti.Probability.Malliavin.Isonormal
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -26,8 +27,8 @@ Hermite products are the pullback of the multi-index Gaussian Hermite basis
 `L²(P)` and, for every finite set `s` of indices, that every square-integrable functional of the
 coordinates `W (e i)`, `i ∈ s`, lies in the closed span of the Hermite products.
 Along a Hilbert basis `e` the Hermite products form an orthonormal basis of the square-integrable
-functionals of `W` (Nualart, Proposition 1.1.1); that completeness statement additionally needs
-the density of the functionals of finitely many coordinates, which is not proved here.
+functionals of `W`, and those of degree `n` one of the Wiener chaos of order `n` (Nualart,
+Proposition 1.1.1); this is proved in `TauCeti.Probability.Malliavin.Hermite.Basis`.
 
 ## Main definitions
 
@@ -41,11 +42,13 @@ the density of the functionals of finitely many coordinates, which is not proved
 * `TauCeti.IsIsonormal.memLp_hermiteProduct`: `Φₐ` has finite moments of every order.
 * `TauCeti.IsIsonormal.integral_hermiteProduct_mul`: for orthonormal `e`,
   `E[Φₐ Φ_b] = 1` if `a = b` and `0` otherwise.
+* `TauCeti.IsIsonormal.toL2_hermiteProduct_eq_gaussianVectorHermite`: for orthonormal `e`,
+  the class `toL2 P (hermiteProduct W e a)` is a pulled-back Gaussian Hermite basis vector.
 * `TauCeti.IsIsonormal.orthonormal_hermiteProduct`: for orthonormal `e`, the `L²` classes of the
   Hermite products are orthonormal.
 * `TauCeti.IsIsonormal.mem_topologicalClosure_span_hermiteProduct`: for orthonormal
   `e` and a finite set `s` of indices, every square-integrable functional of the coordinates
-  `W (e i)`, `i ∈ s`, lies in the closed span of the Hermite products.
+  `W (e i)`, `i ∈ s`, lies in the closed span of the classes `toL2 P (hermiteProduct W e a)`.
 
 ## References
 
@@ -137,23 +140,22 @@ theorem memLp_hermiteProduct (hW : IsIsonormal W P) (e : ι → H) (a : ι →�
 
 /-- The `L²` class of a Hermite product of an isonormal process is a square-integrable functional
 of `W`. -/
-theorem toLp_hermiteProduct_mem_gaussianL2 (hW : IsIsonormal W P) (e : ι → H) (a : ι →₀ ℕ) :
-    (hW.memLp_hermiteProduct e a (p := 2) ENNReal.ofNat_ne_top).toLp (hermiteProduct W e a) ∈
-      gaussianL2 W P :=
+theorem toL2_hermiteProduct_mem_gaussianL2 (hW : IsIsonormal W P) (e : ι → H) (a : ι →₀ ℕ) :
+    toL2 P (hermiteProduct W e a) ∈ gaussianL2 W P :=
   mem_gaussianL2_iff.2 <| (measurable_hermiteProduct W e a).stronglyMeasurable.aestronglyMeasurable
-    |>.congr (MemLp.coeFn_toLp _).symm
+    |>.congr (hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top).coeFn_toL2.symm
 
 /-- **Hermite products as a Gaussian Hermite basis pulled back.** For an orthonormal family `e`
 and a finite set `s` of indices containing the support of `a`, the `L²` class of `Φₐ` is the
 pullback of the multi-index Gaussian Hermite basis vector `(a i)_{i ∈ s}` along the standard
 Gaussian vector `(W (e i))_{i ∈ s}` (`ProbabilityTheory.HasLaw.gaussianVectorHermite`). -/
-theorem toLp_hermiteProduct_eq_gaussianVectorHermite (hW : IsIsonormal W P) {e : ι → H}
+theorem toL2_hermiteProduct_eq_gaussianVectorHermite (hW : IsIsonormal W P) {e : ι → H}
     (he : Orthonormal ℝ e) {s : Finset ι} {a : ι →₀ ℕ} (hs : a.support ⊆ s) :
-    (hW.memLp_hermiteProduct e a (p := 2) ENNReal.ofNat_ne_top).toLp (hermiteProduct W e a) =
+    toL2 P (hermiteProduct W e a) =
       (hW.hasLaw_pi (he.comp ((↑) : s → ι) Subtype.val_injective)).gaussianVectorHermite
         (measurable_pi_iff.2 fun i : s ↦ hW.measurable (e i)) fun i : s ↦ a i := by
-  refine Lp.ext_iff.2 <| (MemLp.coeFn_toLp _).trans <| .trans ?_
-    (HasLaw.coeFn_gaussianVectorHermite _ _ _).symm
+  refine Lp.ext_iff.2 <| (hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top).coeFn_toL2.trans <|
+    .trans ?_ (HasLaw.coeFn_gaussianVectorHermite _ _ _).symm
   refine .of_forall fun ω ↦ ?_
   rw [hermiteProduct_eq_prod_of_support_subset W e hs, ← Finset.prod_coe_sort s]
   rfl
@@ -161,14 +163,13 @@ theorem toLp_hermiteProduct_eq_gaussianVectorHermite (hW : IsIsonormal W P) {e :
 /-- **Orthonormality of Hermite products.** For an isonormal `W` and an orthonormal family `e`,
 the `L²` classes of the Hermite products `Φₐ` are orthonormal. -/
 theorem orthonormal_hermiteProduct (hW : IsIsonormal W P) {e : ι → H} (he : Orthonormal ℝ e) :
-    Orthonormal ℝ fun a ↦
-      (hW.memLp_hermiteProduct e a (p := 2) ENNReal.ofNat_ne_top).toLp (hermiteProduct W e a) := by
+    Orthonormal ℝ fun a ↦ toL2 P (hermiteProduct W e a) := by
   classical
   rw [orthonormal_iff_ite]
   intro a b
   -- Compare both products on the finitely many coordinates of `a.support ∪ b.support`.
-  rw [hW.toLp_hermiteProduct_eq_gaussianVectorHermite he Finset.subset_union_left,
-    hW.toLp_hermiteProduct_eq_gaussianVectorHermite he Finset.subset_union_right,
+  rw [hW.toL2_hermiteProduct_eq_gaussianVectorHermite he Finset.subset_union_left,
+    hW.toL2_hermiteProduct_eq_gaussianVectorHermite he Finset.subset_union_right,
     orthonormal_iff_ite.1 (HasLaw.orthonormal_gaussianVectorHermite _ _)]
   refine if_congr ⟨fun hab ↦ Finsupp.ext fun i ↦ ?_, fun hab ↦ hab ▸ rfl⟩ rfl rfl
   by_cases hi : i ∈ a.support ∪ b.support
@@ -181,11 +182,10 @@ orthonormal family `e`, `E[Φₐ Φ_b]` is `1` when `a = b` and `0` otherwise. -
 theorem integral_hermiteProduct_mul [DecidableEq ι] (hW : IsIsonormal W P) {e : ι → H}
     (he : Orthonormal ℝ e) (a b : ι →₀ ℕ) :
     ∫ ω, hermiteProduct W e a ω * hermiteProduct W e b ω ∂P = if a = b then 1 else 0 := by
-  rw [← orthonormal_iff_ite.1 (hW.orthonormal_hermiteProduct he) a b, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [(hW.memLp_hermiteProduct e a (p := 2) ENNReal.ofNat_ne_top).coeFn_toLp,
-    (hW.memLp_hermiteProduct e b (p := 2) ENNReal.ofNat_ne_top).coeFn_toLp] with ω ha hb
-  rw [ha, hb, Real.inner_apply, mul_comm]
+  rw [← orthonormal_iff_ite.1 (hW.orthonormal_hermiteProduct he) a b,
+    (hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top).inner_toL2
+      (hW.memLp_hermiteProduct e b ENNReal.ofNat_ne_top)]
+  simp only [Real.inner_apply]
 
 /-- **Expansion of functionals of finitely many coordinates.** For an isonormal `W`, an
 orthonormal family `e` and a finite set `s` of indices, every square-integrable functional of the
@@ -194,9 +194,8 @@ theorem mem_topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
     {e : ι → H} (he : Orthonormal ℝ e) (s : Finset ι) {u : Lp ℝ 2 P}
     (hu : AEStronglyMeasurable[MeasurableSpace.comap (fun ω (i : s) ↦ W (e i) ω) inferInstance]
       u P) :
-    u ∈ (Submodule.span ℝ (Set.range fun a ↦
-      (hW.memLp_hermiteProduct e a (p := 2) ENNReal.ofNat_ne_top).toLp
-        (hermiteProduct W e a))).topologicalClosure := by
+    u ∈ (Submodule.span ℝ
+      (Set.range fun a ↦ toL2 P (hermiteProduct W e a))).topologicalClosure := by
   classical
   have hX := hW.hasLaw_pi (he.comp ((↑) : s → ι) Subtype.val_injective)
   have hXm : Measurable fun ω (i : s) ↦ W (e i) ω :=
@@ -207,7 +206,7 @@ theorem mem_topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
   -- The pulled-back basis vector of `b : s → ℕ` is the Hermite product of its extension by zero.
   refine ⟨(Finsupp.equivFunOnFinite.symm b).extendDomain, ?_⟩
   dsimp only
-  rw [hW.toLp_hermiteProduct_eq_gaussianVectorHermite he (s := s) fun i hi ↦ ?_]
+  rw [hW.toL2_hermiteProduct_eq_gaussianVectorHermite he (s := s) fun i hi ↦ ?_]
   · congr 1
     ext i
     simp
