@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.LaplaceTransform.Improper.Abscissa
-import Mathlib.Topology.Algebra.Polynomial
+import Mathlib.Analysis.SpecificLimits.RCLike
+import TauCeti.Analysis.Asymptotics.VectorPolynomial
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.LaplaceTransform.Decay
@@ -139,7 +140,7 @@ theorem ImproperLaplaceConvergent.tendsto_improperLaplace_ofReal_atTop
     (hf : ImproperLaplaceConvergent f s₀) :
     Tendsto (fun x : ℝ ↦ improperLaplace f x) atTop (𝓝 0) := by
   refine (hf.tendsto_improperLaplace_sector 0 one_pos).comp (tendsto_inf.mpr
-    ⟨isUniformEmbedding_ofReal.isClosedEmbedding.tendsto_cocompact.mono_left atTop_le_cocompact,
+    ⟨Metric.cobounded_eq_cocompact (α := ℂ) ▸ RCLike.tendsto_ofReal_atTop_cobounded ℂ,
       tendsto_principal.mpr ?_⟩)
   filter_upwards [eventually_ge_atTop 0] with x hx
   simp [abs_of_nonneg hx]
@@ -160,13 +161,10 @@ theorem ImproperLaplaceConvergent.eq_zero_of_eventually_improperLaplace_eq_eval 
     (hp : ∀ᶠ x : ℝ in atTop, improperLaplace f x = p.eval (x : ℂ)) : p = 0 := by
   have hlim : Tendsto (fun x : ℝ ↦ p.eval (x : ℂ)) atTop (𝓝 0) :=
     hf.tendsto_improperLaplace_ofReal_atTop.congr' hp
-  rcases lt_or_ge 0 p.degree with hdeg | hdeg
-  · have hnorm : Tendsto (fun x : ℝ ↦ ‖(x : ℂ)‖) atTop atTop := by
-      simpa using tendsto_abs_atTop_atTop
-    exact absurd hlim.norm (not_tendsto_nhds_of_tendsto_atTop (p.tendsto_norm_atTop hdeg hnorm) _)
-  · rw [Polynomial.eq_C_of_degree_le_zero hdeg] at hlim ⊢
-    simp only [Polynomial.eval_C] at hlim
-    rw [tendsto_nhds_unique tendsto_const_nhds hlim, Polynomial.C_0]
+  refine Polynomial.leadingCoeff_eq_zero.mp (eq_zero_of_tendsto_sum_pow_smul
+    (RCLike.tendsto_ofReal_atTop_cobounded ℂ) (a := p.coeff)
+    (tendsto_map'_iff.mpr (hlim.congr fun x ↦ ?_)) _ p.natDegree.lt_succ_self)
+  simp [Polynomial.eval_eq_sum_range, mul_comm]
 
 /-! ### Growth on vertical lines -/
 
@@ -206,9 +204,9 @@ theorem ImproperLaplaceConvergent.exists_forall_norm_improperLaplace_le_mul_abs_
     (tendsto_intervalIntegral_smul_cexp_neg_mul_cocompact hT
       (h.locallyIntegrableOn.integrableOn_Ioc_of_Ici T) s₀.re)).eventually
         (gt_mem_nhds (half_pos hη))
-  rw [eventually_inf_principal, ← Metric.cobounded_eq_cocompact, ← comap_norm_atTop,
-    eventually_comap] at htrunc
-  obtain ⟨r, hr⟩ := eventually_atTop.mp htrunc
+  rw [eventually_inf_principal, ← Metric.cobounded_eq_cocompact,
+    hasBasis_cobounded_norm.eventually_iff] at htrunc
+  obtain ⟨r, -, hr⟩ := htrunc
   refine ⟨max (max r 1) (max ε |s₀.im|), fun s hs hY ↦ ?_⟩
   simp only [max_le_iff] at hY
   obtain ⟨⟨hYr, hY1⟩, hYε, hYs₀⟩ := hY
@@ -216,7 +214,7 @@ theorem ImproperLaplaceConvergent.exists_forall_norm_improperLaplace_le_mul_abs_
   have hd0 : 0 < (s - s₀).re := hε.trans_le hd
   have herr := h.norm_improperLaplace_sub_intervalIntegral_le (s := s) hC hd0 (by simp) le_rfl hT
   have hquot := one_add_norm_sub_div_re_sub_le hε hd hYε hYs₀
-  have hmain := hr ‖s‖ (hYr.trans (abs_im_le_norm s)) s rfl (by linarith : s₀.re ≤ s.re)
+  have hmain := hr (hYr.trans (abs_im_le_norm s)) (by linarith : s₀.re ≤ s.re)
   calc ‖improperLaplace f s‖
       ≤ ‖improperLaplace f s - ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t‖ +
           ‖∫ t in (0 : ℝ)..T, cexp (-s * t) • f t‖ := norm_le_norm_sub_add _ _
