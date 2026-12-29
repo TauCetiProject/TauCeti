@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct.Grading
+public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
@@ -30,10 +31,12 @@ general.
   `R`-linear maps.
 * `TauCeti.BialgebraModule.contractFst_assoc_rTensor`: for a linear map `φ : B → M ⊗ V`, the
   contraction of `(φ ⊗ id)(x) ∈ M ⊗ (V ⊗ N)` is the image of `x` under `(contraction ∘ φ) ⊗ id`.
-* `TauCeti.BialgebraModule.contractFst_mem_piece`: if `ξ` vanishes outside degree `p`, the
-  contraction maps `(M ⊗ N)_(p + q)` to `N_q`.
+* `TauCeti.BialgebraModule.contractFst_mem_piece`: if addition of degrees is left-cancellative and
+  `ξ` vanishes outside degree `p`, the contraction maps `(M ⊗ N)_(p + q)` to `N_q`.
 * `TauCeti.BialgebraModule.eq_of_forall_contractSnd_eq`: if `N` is projective over `R`, the
   contractions of the second factor separate the points of `M ⊗ N`.
+* `TauCeti.BialgebraModule.finite_setOf_exists_homogeneousComponent_contractSnd_ne_zero`: if `M` is
+  graded, only finitely many degrees occur in the contractions of the second factor of a tensor.
 * `TauCeti.BialgebraModule.apply_contractSnd`: contracting one factor and then the other gives the
   same scalar in both orders.
 -/
@@ -143,6 +146,33 @@ theorem apply_contractSnd (ξ : Module.Dual R M) (η : Module.Dual R N) (x : Ten
 
 end Basic
 
+section Support
+
+variable {R : Type*} (A : Type*) {M N ι : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
+  [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+  [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+  [DecidableEq ι] {G : InternalGrading R M ι}
+
+/-- Let `M` be graded, by any index type. For a tensor `x ∈ M ⊗ N`, only finitely many degrees occur
+in the contractions of the second factor of `x`, for all functionals on `N` together. -/
+theorem finite_setOf_exists_homogeneousComponent_contractSnd_ne_zero (x : Tensor R A M N) :
+    {i | ∃ η : Module.Dual R N,
+      homogeneousComponent G.piece i (contractSnd A η x) ≠ 0}.Finite := by
+  classical
+  induction x using Tensor.inductionOn with
+  | htmul m n =>
+    refine (DirectSum.decompose G.piece m).support.finite_toSet.subset fun i ⟨η, hη⟩ => ?_
+    rw [contractSnd_tmul, map_smul, homogeneousComponent_apply] at hη
+    refine Finset.mem_coe.2 (DFinsupp.mem_support_iff.2 fun h0 => hη ?_)
+    rw [h0, Submodule.coe_zero, smul_zero]
+  | hadd x y hx hy =>
+    refine (hx.union hy).subset fun i ⟨η, hη⟩ => ?_
+    by_contra h
+    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_exists, not_not] at h
+    exact hη (by rw [map_add, map_add, h.1, h.2, add_zero])
+
+end Support
+
 section Grading
 
 variable {R : Type*} (A : Type*) {M N ι : Type*} [CommSemiring R] [Semiring A] [Bialgebra R A]
@@ -151,8 +181,8 @@ variable {R : Type*} (A : Type*) {M N ι : Type*} [CommSemiring R] [Semiring A] 
   [DecidableEq ι] [Add ι] [IsLeftCancelAdd ι]
   {G : InternalGrading R M ι} {H : InternalGrading R N ι}
 
-/-- If `ξ` vanishes on the pieces of degree different from `p`, the contraction maps
-`(M ⊗ N)_(p + q)` to `N_q`. -/
+/-- Let addition of degrees be left-cancellative. If `ξ` vanishes on the pieces of degree different
+from `p`, the contraction maps `(M ⊗ N)_(p + q)` to `N_q`. -/
 theorem contractFst_mem_piece {ξ : Module.Dual R M} {p q : ι}
     (hξ : ∀ i, i ≠ p → ∀ m ∈ G.piece i, ξ m = 0) {x : Tensor R A M N}
     (hx : x ∈ ((G.tensorProduct H).map (tensorEquiv R A M N).symm).piece (p + q)) :

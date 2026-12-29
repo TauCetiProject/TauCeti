@@ -237,19 +237,6 @@ theorem IsHighestWeightVector.existsUnique_linearEquiv_simpleModule {M : Type*} 
   hm.existsUnique_linearEquiv (isHighestWeightVector_simpleModuleHighestVector k hlam) h
     satisfiesWeightLaws_simpleModule
 
-/-- If a highest-weight vector `a` of weight `λ` generates the type-1 module `M`, the primitive
-vectors of weight `λ` are the multiples of `a`. -/
-theorem IsHighestWeightVector.primitiveVectors_eq_span {M : Type*} [AddCommGroup M] [Module k M]
-    [Module (IntegralFormBaseChange D k) M] [IsScalarTower k (IntegralFormBaseChange D k) M]
-    {G : InternalGrading k M X} {a : M} (ha : IsHighestWeightVector D G.piece lam a)
-    (h : SatisfiesWeightLaws D M G.piece)
-    (hgen : Submodule.span (IntegralFormBaseChange D k) {a} = ⊤) :
-    primitiveVectors D G lam = Submodule.span k {a} := by
-  refine le_antisymm (fun m hm => ?_) ((Submodule.span_singleton_le_iff_mem _ _).2
-    (mem_primitiveVectors.2 ⟨ha.mem, ha.dividedE_succ_smul⟩))
-  rw [← ha.piece_eq_span h hgen]
-  exact (mem_primitiveVectors.1 hm).1
-
 /-- **Every primitive vector of a simple type-1 module** with a highest-weight vector `a` is a
 multiple of `a`. -/
 theorem IsHighestWeightVector.primitiveVectors_le_span {M : Type*} [AddCommGroup M] [Module k M]

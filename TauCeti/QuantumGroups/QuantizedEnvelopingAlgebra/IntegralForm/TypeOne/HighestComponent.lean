@@ -174,22 +174,6 @@ private theorem contractSnd_specializedDividedE_smul (η : Module.Dual R N) (i :
 
 variable [DecidableEq X] {G : InternalGrading R M X}
 
-/-- Only finitely many weights occur in the contractions of the second factor of a tensor. -/
-private theorem finite_contractSnd_ne_zero (x : Tensor R 𝒰 M N) :
-    {μ | ∃ η : Module.Dual R N, homogeneousComponent G.piece μ (contractSnd 𝒰 η x) ≠ 0}.Finite := by
-  classical
-  induction x using Tensor.inductionOn with
-  | htmul m n =>
-    refine (DirectSum.decompose G.piece m).support.finite_toSet.subset fun μ ⟨η, hη⟩ => ?_
-    rw [contractSnd_tmul, map_smul, homogeneousComponent_apply] at hη
-    refine Finset.mem_coe.2 (DFinsupp.mem_support_iff.2 fun h0 => hη ?_)
-    rw [h0, Submodule.coe_zero, smul_zero]
-  | hadd x y hx hy =>
-    refine (hx.union hy).subset fun μ ⟨η, hη⟩ => ?_
-    by_contra h
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_exists, not_not] at h
-    exact hη (by rw [map_add, map_add, h.1, h.2, add_zero])
-
 /-- The leading term of `Eᵢ^(r) x`: if no weight `μ + tαᵢ` with `t > 0` occurs in `x`, then the
 component of weight `μ + rαᵢ` of `Eᵢ^(r) x` is `Eᵢ^(r)` of the component of weight `μ` of `x`. -/
 private theorem homogeneousComponent_contractSnd_specializedDividedE_smul
@@ -242,7 +226,8 @@ theorem eq_zero_of_contractFst_eq_zero [Module.Projective R N] {J : Set (ι × �
     rw [map_zero, map_zero]
     exact by_contra fun h => hS ⟨μ, η, h⟩
   obtain ⟨μ, ⟨η, hη⟩, hμ⟩ :=
-    D.exists_mem_forall_add_succ_nsmul_root_notMem (finite_contractSnd_ne_zero x) hS
+    D.exists_mem_forall_add_succ_nsmul_root_notMem
+      (finite_setOf_exists_homogeneousComponent_contractSnd_ne_zero 𝒰 x) hS
   -- No weight of `x` in the first factor is higher than `μ`.
   have hmax (i : ι) (t : ℕ) (η : Module.Dual R N) :
       homogeneousComponent G.piece (μ + (t + 1) • D.root i) (contractSnd 𝒰 η x) = 0 :=
