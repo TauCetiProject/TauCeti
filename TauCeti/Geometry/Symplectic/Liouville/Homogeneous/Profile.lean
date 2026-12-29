@@ -126,6 +126,19 @@ theorem homogeneousExtension_const_smul (c : ℝ) (f : S → ℝ) :
   by_cases hx : x ∈ liouvilleSkeleton Z <;>
     simp [hx, homogeneousExtension_of_notMem, mul_left_comm]
 
+/-- The homogeneous extension does not depend on the parametrization of the section. -/
+@[simp]
+theorem homogeneousExtension_comp_diffeomorph {H₁ S₁ : Type*} [TopologicalSpace H₁]
+    {J₁ : ModelWithCorners ℝ E' H₁} [TopologicalSpace S₁] [ChartedSpace H₁ S₁]
+    (e : S₁ ≃ₘ^(⊤ : ℕ∞)⟮J₁, J⟯ S) :
+    (hσ.comp_diffeomorph e).homogeneousExtension d (f ∘ e) = hσ.homogeneousExtension d f := by
+  funext x
+  by_cases hx : x ∈ liouvilleSkeleton Z
+  · rw [homogeneousExtension_of_mem _ hx, homogeneousExtension_of_mem _ hx]
+  · rw [homogeneousExtension_of_notMem _ hx, homogeneousExtension_of_notMem _ hx,
+      crossingTime_comp_diffeomorph, projection_comp_diffeomorph, comp_apply,
+      Diffeomorph.apply_symm_apply]
+
 section Flow
 
 variable [IsManifold I 1 M] [T2Space M] (hZ : ContMDiff I I.tangent 1 (T% Z))
@@ -156,18 +169,6 @@ theorem homogeneousExtension_flowOf_eq_exp_mul (t : ℝ) (x : M) :
     dsimp only
     rw [flowOf_flowOf hZ hc, hσ.homogeneousExtension_flowOf hZ hc,
       hσ.homogeneousExtension_flowOf hZ hc, mul_add, Real.exp_add, mul_assoc]
-
-/-- The homogeneous extension does not depend on the parametrization of the section. -/
-theorem homogeneousExtension_comp_diffeomorph {H₁ S₁ : Type*} [TopologicalSpace H₁]
-    {J₁ : ModelWithCorners ℝ E' H₁} [TopologicalSpace S₁] [ChartedSpace H₁ S₁]
-    (e : S₁ ≃ₘ^(⊤ : ℕ∞)⟮J₁, J⟯ S) :
-    (hσ.comp_diffeomorph e).homogeneousExtension d (f ∘ e) = hσ.homogeneousExtension d f := by
-  funext x
-  by_cases hx : x ∈ liouvilleSkeleton Z
-  · rw [homogeneousExtension_of_mem _ hx, homogeneousExtension_of_mem _ hx]
-  · rw [homogeneousExtension_of_notMem _ hx, homogeneousExtension_of_notMem _ hx,
-      hσ.crossingTime_comp_diffeomorph e hZ hc, projection_comp_diffeomorph, comp_apply,
-      Diffeomorph.apply_symm_apply]
 
 end Flow
 

@@ -664,13 +664,18 @@ theorem openProjection_comp_diffeomorph (x : liouvilleSkeletonCompl Z) :
     (hσ.comp_diffeomorph e).openProjection x = e.symm (hσ.openProjection x) := by
   rw [openProjection_apply, openProjection_apply, projection_comp_diffeomorph]
 
-/-- For a complete `C¹` field, reparametrizing a section does not change the crossing time. -/
-theorem crossingTime_comp_diffeomorph [IsManifold I 1 M] [T2Space M]
-    (hZ : ContMDiff I I.tangent 1 (T% Z)) (hc : IsCompleteVectorField Z)
-    (x : ↥(liouvilleSkeleton Z)ᶜ) :
-    (hσ.comp_diffeomorph e).crossingTime x = hσ.crossingTime x :=
-  ((hσ.flowOf_eq_iff hZ hc (s := e ((hσ.comp_diffeomorph e).projection x))).1
-    ((hσ.comp_diffeomorph e).flowOf_crossingTime_projection x)).1.symm
+/-- Reparametrizing a section does not change the crossing time. -/
+@[simp]
+theorem crossingTime_comp_diffeomorph (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    (hσ.comp_diffeomorph e).crossingTime x = hσ.crossingTime x := by
+  -- The chosen time depends only on the point at which the trajectory of `x` meets the section.
+  have key (a b : M) (hab : a = b) (ha : ∃ t, flowOf Z t a = x) (hb : ∃ t, flowOf Z t b = x) :
+      ha.choose = hb.choose := by
+    subst hab
+    rfl
+  rw [crossingTime, crossingTime]
+  exact key ((ι ∘ e) ((hσ.comp_diffeomorph e).projection x)) (ι (hσ.projection x))
+    (by rw [comp_apply, projection_comp_diffeomorph, Diffeomorph.apply_symm_apply]) _ _
 
 end Reparametrization
 
