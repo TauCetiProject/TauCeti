@@ -16,10 +16,11 @@ import TauCeti.RepresentationTheory.SignDet
 
 Let `𝒜` be an implicit atlas of virtual dimension `d`, let `I ⊆ J` be finite sets of indices, and
 let `x` be a point of the zero set `Z_IJ = s_(J ∖ I)⁻¹(0) ⊆ X_J` whose footprint `ψ_IJ x` lies in
-the regular locus of `X_I`. The virtual orientation sheaf `o_X` has at the image of `x` in `X` the
-line `o_x(X_J) ⊗ o(E_J)^∨`, read in the chart `J`, and the line `o_(ψ_IJ x)(X_I) ⊗ o(E_I)^∨`, read
-in the chart `I` (Pardon, Definition 4.1.3). Since `E_J = E_(J ∖ I) × E_I`, to identify them is to
-identify `o_x(X_J)` with `o(E_(J ∖ I)) ⊗ o_(ψ_IJ x)(X_I)`. This file constructs that
+the regular locus of `X_I`. If `𝒜` is locally orientable, the virtual orientation sheaf `o_X` has at
+the image of `x` in `X` the line `o_x(X_J) ⊗ o(E_J)^∨`, read in the chart `J`, and the line
+`o_(ψ_IJ x)(X_I) ⊗ o(E_I)^∨`, read in the chart `I` (Pardon, Definition 4.1.3). Since
+`E_J = E_(J ∖ I) × E_I`, to identify them is to identify `o_x(X_J)` with
+`o(E_(J ∖ I)) ⊗ o_(ψ_IJ x)(X_I)`. This file constructs that
 identification: the **coordinate change** of a class `o` of `H_r(E_(J ∖ I), E_(J ∖ I) ∖ 0; ℤ)` is
 the map
 

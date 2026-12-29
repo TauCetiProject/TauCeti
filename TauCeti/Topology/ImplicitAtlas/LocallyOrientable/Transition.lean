@@ -12,9 +12,10 @@ public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.LocallyConstant
 # Transitions between the orientation lines of an implicit atlas
 
 Let `𝒜` be an implicit atlas of virtual dimension `d`, and let `x` be a zero of `s_I` in the regular
-locus of the thickening `X_I`. At the image of `x` in `X`, the virtual orientation sheaf `o_X` has
-the line `o_x(X_I) ⊗ o(E_I)^∨`, where `o_x(X_I) = Hₙ(X_I, X_I ∖ {x}; ℤ)` for `n = d + dim E_I` and
-`o(E_I) = H_m(E_I, E_I ∖ 0; ℤ)` for `m = dim E_I` (Pardon, Definition 4.1.3). That line is
+locus of the thickening `X_I`. The orientation line at `x` is `o_x(X_I) ⊗ o(E_I)^∨`, where
+`o_x(X_I) = Hₙ(X_I, X_I ∖ {x}; ℤ)` for `n = d + dim E_I` and `o(E_I) = H_m(E_I, E_I ∖ 0; ℤ)` for
+`m = dim E_I`. If `𝒜` is locally orientable, it is the stalk of the virtual orientation sheaf `o_X`
+at the image of `x` in `X` (Pardon, Definition 4.1.3). The line is defined for every atlas, as
 the group of homomorphisms `o(E_I) → o_x(X_I)` (`TauCeti.ImplicitAtlas.OrientationLine`), which
 evaluation at an orientation of `E_I` identifies with `o_x(X_I)`
 (`TauCeti.ImplicitAtlas.OrientationLine.evalEquiv`). This file assembles the coordinate changes and
