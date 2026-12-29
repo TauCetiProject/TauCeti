@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
 public import TauCeti.NumericalAnalysis.FloatingPoint.Format
 
 /-!
@@ -31,6 +32,9 @@ number above `x` is an integral multiple of `quantum x`.
 
 * `TauCeti.FloatingPointFormat.exists_int_mul_quantum`: a number whose exponent is at
   least that of `x` is an integral multiple of `quantum x`.
+* `TauCeti.FloatingPointFormat.mem_numbers_of_mem_zmultiples_value_one`: a multiple of the unit in
+  the last place `β ^ (e - p + 1)` at an exponent `e` of the format is a number when its magnitude
+  is below `β ^ (e + 1)`.
 * `TauCeti.FloatingPointFormat.succ_eq_add_quantum`: the successor of a positive number below
   `Ω` is `x + quantum x`; `TauCeti.FloatingPointFormat.eq_add_quantum_of_adjacent`: a positive
   number and the next number above it differ by its quantum.
@@ -80,6 +84,70 @@ theorem exists_int_mul_quantum {x y : ℝ} (hy : y ∈ F.numbers)
     ⟨(F.exponent y - F.exponent x).toNat, by omega⟩
   refine ⟨F.integralSignificand y * (F.radix : ℤ) ^ d, ?_⟩
   rw [← value_exponent, value_mul_radix_pow, ← hd, F.value_integralSignificand hy]
+
+/-! ### Multiples of the unit in the last place
+
+`AddSubgroup.zmultiples (F.value 1 e)` is the group of integer multiples of the unit in the last
+place `β ^ (e - p + 1)` at the exponent `e`. -/
+
+/-- The integer multiples of the unit in the last place at `e` are the values at `e`. -/
+theorem mem_zmultiples_value_one_iff {e : ℤ} {x : ℝ} :
+    x ∈ AddSubgroup.zmultiples (F.value 1 e) ↔ ∃ M : ℤ, F.value M e = x := by
+  simp [AddSubgroup.mem_zmultiples_iff, value_def]
+
+/-- The multiples of the unit in the last place at `e` are among those at a smaller exponent. -/
+theorem zmultiples_value_one_anti {d e : ℤ} (hde : d ≤ e) :
+    AddSubgroup.zmultiples (F.value 1 e) ≤ AddSubgroup.zmultiples (F.value 1 d) := by
+  refine AddSubgroup.zmultiples_le_of_mem (mem_zmultiples_value_one_iff.2
+    ⟨1 * (F.radix : ℤ) ^ (e - d).toNat, ?_⟩)
+  rw [value_mul_radix_pow, Int.toNat_of_nonneg (by omega), add_sub_cancel]
+
+/-- A number is a multiple of the unit in the last place at every exponent that is at most its
+own. The condition is void for the number `0`. -/
+theorem mem_zmultiples_value_one_of_le_exponent {e : ℤ} {x : ℝ} (hx : x ∈ F.numbers)
+    (he : x ≠ 0 → e ≤ F.exponent x) : x ∈ AddSubgroup.zmultiples (F.value 1 e) := by
+  rcases eq_or_ne x 0 with rfl | h0
+  · exact zero_mem _
+  · exact zmultiples_value_one_anti (he h0)
+      (mem_zmultiples_value_one_iff.2 ⟨_, F.value_integralSignificand hx⟩)
+
+/-- A multiple of the unit in the last place at an exponent `e` of the format is a number when its
+magnitude is below `β ^ (e + 1)`. -/
+theorem mem_numbers_of_mem_zmultiples_value_one {e : ℤ} (hlo : F.emin ≤ e) (hhi : e ≤ F.emax)
+    {x : ℝ} (hx : x ∈ AddSubgroup.zmultiples (F.value 1 e)) (hlt : |x| < (F.radix : ℝ) ^ (e + 1)) :
+    x ∈ F.numbers := by
+  obtain ⟨M, rfl⟩ := mem_zmultiples_value_one_iff.1 hx
+  rw [abs_value, ← value_radix_pow_precision, value_lt_value] at hlt
+  exact F.value_mem_numbers (F.valid_iff.2 ⟨hlt, hlo, hhi⟩)
+
+/-- A multiple of the unit in the last place at `e ≥ emin` is an integral multiple of the quantum
+of every nonzero real of magnitude below `β ^ (e + 1)`. -/
+theorem exists_int_mul_quantum_of_mem_zmultiples_value_one {e : ℤ} (hlo : F.emin ≤ e) {x y : ℝ}
+    (hy : y ∈ AddSubgroup.zmultiples (F.value 1 e)) (h0 : x ≠ 0)
+    (hx : |x| < (F.radix : ℝ) ^ (e + 1)) : ∃ N : ℤ, y = N * F.quantum x := by
+  obtain ⟨m, hm⟩ := mem_zmultiples_value_one_iff.1
+    (zmultiples_value_one_anti (exponent_le_of_abs_lt_radix_zpow hlo h0 hx) hy)
+  exact ⟨m, by rw [← hm, value_exponent]⟩
+
+/-- A nonzero multiple of the unit in the last place at `e` is at least that unit in magnitude. -/
+theorem value_one_le_abs_of_mem_zmultiples {e : ℤ} {x : ℝ}
+    (hx : x ∈ AddSubgroup.zmultiples (F.value 1 e)) (h0 : x ≠ 0) : F.value 1 e ≤ |x| := by
+  obtain ⟨M, rfl⟩ := mem_zmultiples_value_one_iff.1 hx
+  rw [abs_value, value_le_value]
+  exact Int.one_le_abs fun hM ↦ h0 (by simp [hM])
+
+/-- A multiple of the unit in the last place at `e` of magnitude below `β ^ (e + 1)` is below it
+by at least that unit. -/
+theorem abs_add_value_one_le_of_mem_zmultiples {e : ℤ} {x : ℝ}
+    (hx : x ∈ AddSubgroup.zmultiples (F.value 1 e)) (hlt : |x| < (F.radix : ℝ) ^ (e + 1)) :
+    |x| + F.value 1 e ≤ (F.radix : ℝ) ^ (e + 1) := by
+  obtain ⟨M, rfl⟩ := mem_zmultiples_value_one_iff.1 hx
+  have hadd : F.value |M| e + F.value 1 e = F.value (|M| + 1) e := by
+    simp only [value_def, Int.cast_add, add_mul]
+  rw [abs_value, ← value_radix_pow_precision, value_lt_value] at hlt
+  rwa [abs_value, hadd, ← value_radix_pow_precision, value_le_value, Int.add_one_le_iff]
+
+/-! ### Adjacent numbers and the spacing in a binade -/
 
 /-- The quantum of a number of normal magnitude is at most `β ^ (1 - p) |x|`. -/
 theorem quantum_le_mul_abs {x : ℝ} (hx : F.minNormal ≤ |x|) :

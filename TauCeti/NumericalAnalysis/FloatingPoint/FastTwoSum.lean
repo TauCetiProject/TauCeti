@@ -11,14 +11,16 @@ public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.SumError
 # Fast2Sum in binary and ternary arithmetic
 
 Fast2Sum recovers the rounding error of an addition in two further operations when
-the first summand has the larger exponent (or the exponents agree). This allows
+the first summand has the larger exponent (or the exponents agree), and more generally when the
+first summand is an integer multiple of the quantum of the second. This allows
 compensated summation to retain the low part of a sum.
 
 The only possible obstruction is an inexact subtraction of the first summand from
-the rounded sum. The exponent constraints on the sum reduce this to equal input
-exponents with room for a carry. In radix two or three, every integer lies
+the rounded sum. The exponent constraints on the sum reduce this to a first summand whose exponent
+is at most that of the second, with room for a carry. In radix two or three, every integer lies
 within one unit of a multiple of the radix. Thus rounding changes the sum by at most
-one common quantum, and the reconstructed summand still fits, possibly as a radix power.
+one quantum of the second summand, and the reconstructed summand still fits, possibly as a radix
+power.
 
 ## References
 
@@ -63,47 +65,40 @@ private theorem exists_near_sum (hβ : F.radix ≤ 3) {m n : ℤ}
     simp only [h, Nat.cast_ofNat] at * <;> omega
 
 private theorem abs_round_add_sub_le_quantum (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
-    (ha : (F.integralSignificand a : ℝ) * F.quantum a = a)
-    (hb : (F.integralSignificand b : ℝ) * F.quantum a = b)
-    (hma : |F.integralSignificand a| < (F.radix : ℤ) ^ F.precision)
-    (hmb : |F.integralSignificand b| < (F.radix : ℤ) ^ F.precision)
-    (hemax : F.exponent a < F.emax) :
-    |rnd (a + b) - (a + b)| ≤ F.quantum a := by
-  obtain ⟨k, hk, hdiff⟩ := exists_near_sum hβ hma hmb
-  have hv : F.Valid k (F.exponent a + 1) :=
-    F.valid_iff.mpr ⟨hk, by have := F.emin_le_exponent a; omega, by omega⟩
+    {m n : ℤ} (hm : a = m * F.quantum b) (hn : b = n * F.quantum b)
+    (hmb : |m| < (F.radix : ℤ) ^ F.precision) (hnb : |n| < (F.radix : ℤ) ^ F.precision)
+    (hemax : F.exponent b < F.emax) :
+    |rnd (a + b) - (a + b)| ≤ F.quantum b := by
+  obtain ⟨k, hk, hdiff⟩ := exists_near_sum hβ hmb hnb
+  have hv : F.Valid k (F.exponent b + 1) :=
+    F.valid_iff.mpr ⟨hk, by have := F.emin_le_exponent b; omega, by omega⟩
   refine (h.abs_sub_le _ (F.value_mem_numbers hv)).trans ?_
-  have hval := F.value_mul_radix_pow k (F.exponent a) 1
+  have hval := F.value_mul_radix_pow k (F.exponent b) 1
   rw [pow_one, Nat.cast_one] at hval
-  have hid : F.value k (F.exponent a + 1) - (a + b) =
-      ((k * F.radix - (F.integralSignificand a + F.integralSignificand b) : ℤ) : ℝ) *
-        F.quantum a := by
-    rw [← hval, value_exponent, Int.cast_sub, Int.cast_add, sub_mul, add_mul,
-      ha, hb]
-  rw [hid, abs_mul, abs_of_pos (F.quantum_pos a)]
-  exact mul_le_of_le_one_left (F.quantum_pos a).le (by exact_mod_cast hdiff)
+  have hid : F.value k (F.exponent b + 1) - (a + b) =
+      ((k * F.radix - (m + n) : ℤ) : ℝ) * F.quantum b := by
+    rw [← hval, value_exponent, Int.cast_sub, Int.cast_add, sub_mul, add_mul, ← hm, ← hn]
+  rw [hid, abs_mul, abs_of_pos (F.quantum_pos b)]
+  exact mul_le_of_le_one_left (F.quantum_pos b).le (by exact_mod_cast hdiff)
 
 -- At the limiting significand the difference carries into the next binade.
-private theorem sub_mem_of_abs_sub_le_quantum {s : ℝ} (ha : a ∈ F.numbers)
-    (hb : (F.integralSignificand b : ℝ) * F.quantum a = b) (hs : s ∈ F.numbers)
-    (hmb : |F.integralSignificand b| < (F.radix : ℤ) ^ F.precision)
-    (hes : F.exponent a ≤ F.exponent s)
-    (hemax : F.exponent a < F.emax) (herr : |s - (a + b)| ≤ F.quantum a) :
-    s - a ∈ F.numbers := by
-  obtain ⟨k, hk⟩ := exists_int_mul_quantum hs hes
-  let d := k - F.integralSignificand a
-  have hd : (d : ℝ) * F.quantum a = s - a := by
+private theorem sub_mem_of_abs_sub_le_quantum {s : ℝ} {m n k : ℤ} (hm : a = m * F.quantum b)
+    (hn : b = n * F.quantum b) (hk : s = k * F.quantum b)
+    (hnb : |n| < (F.radix : ℤ) ^ F.precision) (hemax : F.exponent b < F.emax)
+    (herr : |s - (a + b)| ≤ F.quantum b) : s - a ∈ F.numbers := by
+  let d := k - m
+  have hd : (d : ℝ) * F.quantum b = s - a := by
     dsimp only [d]
-    rw [Int.cast_sub, sub_mul, ← hk, F.integralSignificand_mul_quantum ha]
-  have hdiff : |d - F.integralSignificand b| ≤ 1 := by
-    have hmul : |((d - F.integralSignificand b : ℤ) : ℝ) * F.quantum a| ≤ F.quantum a := by
-      rw [Int.cast_sub, sub_mul, hd, hb, sub_sub]
+    rw [Int.cast_sub, sub_mul, ← hk, ← hm]
+  have hdiff : |d - n| ≤ 1 := by
+    have hmul : |((d - n : ℤ) : ℝ) * F.quantum b| ≤ F.quantum b := by
+      rw [Int.cast_sub, sub_mul, hd, ← hn, sub_sub]
       exact herr
-    rw [abs_mul, abs_of_pos (F.quantum_pos a)] at hmul
-    exact_mod_cast (mul_le_mul_iff_left₀ (F.quantum_pos a)).mp
+    rw [abs_mul, abs_of_pos (F.quantum_pos b)] at hmul
+    exact_mod_cast (mul_le_mul_iff_left₀ (F.quantum_pos b)).mp
       (hmul.trans_eq (one_mul _).symm)
   have hdle : |d| ≤ (F.radix : ℤ) ^ F.precision := by
-    rw [abs_lt] at hmb
+    rw [abs_lt] at hnb
     rw [abs_le] at hdiff ⊢
     omega
   rw [← hd]
@@ -113,53 +108,101 @@ private theorem sub_mem_of_abs_sub_le_quantum {s : ℝ} (ha : a ∈ F.numbers)
   refine le_trans ?_ ((le_abs_self _).trans
     (F.abs_value_le_maxFinite (F.valid_iff.mp F.valid_maxFinite).1
       (Int.add_one_le_iff.mpr hemax)))
-  have hval := F.value_mul_radix_pow ((F.radix : ℤ) ^ F.precision - 1) (F.exponent a) 1
+  have hval := F.value_mul_radix_pow ((F.radix : ℤ) ^ F.precision - 1) (F.exponent b) 1
   rw [pow_one, Nat.cast_one] at hval
   rw [← hval, value_le_value]
   have := F.one_lt_significand_bound
   nlinarith [show (2 : ℤ) ≤ F.radix by exact_mod_cast F.two_le_radix]
 
 /-- In radix two or three, the first subtraction in Fast2Sum is exact for representable
+inputs `a` and `b` when `b = 0` or `a` is an integer multiple of the quantum of `b`, however small
+`|a|` is compared with `|b|`. This holds even when the rounded sum saturates at a finite
+endpoint. -/
+theorem round_add_sub_mem_numbers_of_eq_mul_quantum (h : F.IsRoundToNearest rnd)
+    (hβ : F.radix ≤ 3) (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
+    (hab : b ≠ 0 → ∃ m : ℤ, a = m * F.quantum b) : rnd (a + b) - a ∈ F.numbers := by
+  obtain rfl | hb0 := eq_or_ne b 0
+  · simp [h.eq_of_mem ha]
+  obtain ⟨m, hm⟩ := hab hb0
+  have hn := (F.integralSignificand_mul_quantum hb).symm
+  obtain ⟨hnb, hlo, hhi⟩ := F.valid_iff.mp (F.valid_integralSignificand hb hb0)
+  set n := F.integralSignificand b
+  have hsum : a + b = F.value (m + n) (F.exponent b) := by
+    rw [value_exponent, Int.cast_add, add_mul, ← hm, ← hn]
+  obtain ⟨k, hk⟩ := mem_zmultiples_value_one_iff.1
+    (h.round_mem_zmultiples_value_one hhi (mem_zmultiples_value_one_iff.2 ⟨m + n, hsum.symm⟩))
+  rw [value_exponent, eq_comm] at hk
+  rcases le_total F.maxFinite |a + b| with hΩ | hΩ
+  · have hle : |rnd (a + b) - a| ≤ |F.value n (F.exponent b)| := by
+      rw [F.value_integralSignificand hb, add_comm a b]
+      exact h.abs_round_add_sub_le_of_maxFinite_le ha (by rwa [add_comm b a])
+    have hd : rnd (a + b) - a = F.value (k - m) (F.exponent b) := by
+      rw [value_exponent, Int.cast_sub, sub_mul, ← hk, ← hm]
+    rw [hd, abs_value, abs_value, value_le_value] at hle
+    exact hd ▸ F.value_mem_numbers (F.valid_iff.mpr ⟨hle.trans_lt hnb, hlo, hhi⟩)
+  by_contra hne
+  have hle := (h.exponents_of_round_add_sub_not_mem_numbers hb ha (by rwa [add_comm b a])).1
+  have hsum_mem : a + b ∉ F.numbers := fun hs ↦
+    hne (by rwa [h.eq_of_mem hs, add_sub_cancel_left])
+  have hmax : F.exponent b < F.emax := by
+    refine hhi.lt_of_ne fun he ↦ hsum_mem ?_
+    rw [hsum, he, maxFinite_def, abs_value, value_le_value] at hΩ
+    exact hsum ▸ F.value_mem_numbers (F.valid_iff.mpr ⟨by omega, hlo, hhi⟩)
+  have hmb : |m| < (F.radix : ℤ) ^ F.precision := by
+    have hq : F.quantum a ≤ F.quantum b := by
+      rw [quantum_def, quantum_def]
+      exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
+    have hlt := (F.abs_lt_radix_pow_mul_quantum a).trans_le
+      (mul_le_mul_of_nonneg_left hq (pow_pos F.radix_pos _).le)
+    rw [hm, abs_mul, abs_of_pos (F.quantum_pos b)] at hlt
+    exact_mod_cast lt_of_mul_lt_mul_right hlt (F.quantum_pos b).le
+  exact hne (sub_mem_of_abs_sub_le_quantum hm hn hk hnb hmax
+    (h.abs_round_add_sub_le_quantum hβ hm hn hmb hnb hmax))
+
+-- The exponent condition makes the first summand a multiple of the quantum of the second.
+private theorem exists_eq_mul_quantum (ha : a ∈ F.numbers)
+    (he : a = 0 ∨ b = 0 ∨ F.exponent b ≤ F.exponent a) (hb0 : b ≠ 0) :
+    ∃ m : ℤ, a = m * F.quantum b := by
+  rcases he with rfl | he | he
+  · exact ⟨0, by simp⟩
+  · exact absurd he hb0
+  · exact exists_int_mul_quantum ha he
+
+/-- In radix two or three, the first subtraction in Fast2Sum is exact for representable
 inputs `a` and `b` when `a = 0`, `b = 0` or `F.exponent b ≤ F.exponent a`. This holds even
 when the rounded sum saturates at a finite endpoint. -/
 theorem round_add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
-    (he : a = 0 ∨ b = 0 ∨ F.exponent b ≤ F.exponent a) : rnd (a + b) - a ∈ F.numbers := by
-  obtain rfl | ha0 := eq_or_ne a 0
-  · simpa using h.mem_numbers b
-  obtain rfl | hb0 := eq_or_ne b 0
-  · simp [h.eq_of_mem ha]
-  by_contra hn
-  have hs := h.mem_numbers (a + b)
-  have hs0 : rnd (a + b) ≠ 0 := by
-    intro hz
-    exact hn (by simpa [hz] using ha)
-  have hn' := hn
-  rw [add_comm] at hn'
-  obtain ⟨hab, has, -, -⟩ := h.exponents_of_round_add_sub_not_mem_numbers hb ha hn'
-  rw [add_comm] at has
-  have heq := le_antisymm ((he.resolve_left ha0).resolve_left hb0) hab
-  have hmax := has.trans_le (exponent_le_emax_of_abs_le_maxFinite hs0 (F.abs_le_maxFinite hs))
-  have hma := (F.valid_iff.mp (F.valid_integralSignificand ha ha0)).1
-  have hmb := (F.valid_iff.mp (F.valid_integralSignificand hb hb0)).1
-  have hb' := F.value_integralSignificand hb
-  rw [heq, value_exponent] at hb'
-  have herr := h.abs_round_add_sub_le_quantum hβ (F.integralSignificand_mul_quantum ha)
-    hb' hma hmb hmax
-  exact hn (sub_mem_of_abs_sub_le_quantum ha hb' hs hmb has.le hmax herr)
+    (he : a = 0 ∨ b = 0 ∨ F.exponent b ≤ F.exponent a) : rnd (a + b) - a ∈ F.numbers :=
+  h.round_add_sub_mem_numbers_of_eq_mul_quantum hβ ha hb (exists_eq_mul_quantum ha he)
 
 end IsRoundToNearest
 
+/-- Under rounding to nearest, in every radix, the correction term of Fast2Sum is the rounding
+error of the sum of representable inputs `a` and `b` as soon as its first subtraction
+`rnd (a + b) - a` is exact: the second subtraction then computes that error, which is a number. -/
+theorem fastTwoSum_snd_of_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
+    (hb : b ∈ F.numbers) (hsub : rnd (a + b) - a ∈ F.numbers) :
+    (fastTwoSum rnd a b).2 = a + b - rnd (a + b) := by
+  have hres : b - (rnd (a + b) - a) = a + b - rnd (a + b) := by abel
+  rw [fastTwoSum_snd, h.eq_of_mem hsub, hres, h.eq_of_mem (h.add_sub_mem_numbers ha hb)]
+
 /-- Under rounding to nearest, in every radix, **Fast2Sum** recovers the exact sum of
-representable inputs `a` and `b` as soon as its first subtraction `rnd (a + b) - a` is exact:
-the second subtraction then computes the rounding error of the sum, which is a number. -/
+representable inputs `a` and `b` as soon as its first subtraction `rnd (a + b) - a` is exact. -/
 theorem fastTwoSum_add_of_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
     (hb : b ∈ F.numbers) (hsub : rnd (a + b) - a ∈ F.numbers) :
     (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b := by
-  have hres : b - (rnd (a + b) - a) = a + b - rnd (a + b) := by abel
-  rw [fastTwoSum_fst, fastTwoSum_snd, h.eq_of_mem hsub, hres,
-    h.eq_of_mem (h.add_sub_mem_numbers ha hb)]
+  rw [fastTwoSum_fst, fastTwoSum_snd_of_sub_mem_numbers h ha hb hsub]
   abel
+
+/-- In radix two or three, **Fast2Sum** recovers the exact sum of representable inputs `a` and `b`
+when `b = 0` or `a` is an integer multiple of the quantum of `b`, however small `|a|` is compared
+with `|b|`. -/
+theorem fastTwoSum_add_of_eq_mul_quantum (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
+    (ha : a ∈ F.numbers) (hb : b ∈ F.numbers) (hab : b ≠ 0 → ∃ m : ℤ, a = m * F.quantum b) :
+    (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b :=
+  fastTwoSum_add_of_sub_mem_numbers h ha hb
+    (h.round_add_sub_mem_numbers_of_eq_mul_quantum hβ ha hb hab)
 
 /-- In radix two or three, **Fast2Sum** recovers the exact sum of representable inputs
 `a` and `b` when `a = 0`, `b = 0` or `F.exponent b ≤ F.exponent a`. Rounding to nearest may
@@ -168,7 +211,7 @@ theorem fastTwoSum_add (h : F.IsRoundToNearest rnd) (hβ : F.radix ≤ 3)
     (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)
     (he : a = 0 ∨ b = 0 ∨ F.exponent b ≤ F.exponent a) :
     (fastTwoSum rnd a b).1 + (fastTwoSum rnd a b).2 = a + b :=
-  fastTwoSum_add_of_sub_mem_numbers h ha hb (h.round_add_sub_mem_numbers hβ ha hb he)
+  fastTwoSum_add_of_eq_mul_quantum h hβ ha hb (IsRoundToNearest.exists_eq_mul_quantum ha he)
 
 end FloatingPointFormat
 

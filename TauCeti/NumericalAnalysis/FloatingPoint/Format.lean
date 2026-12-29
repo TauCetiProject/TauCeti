@@ -413,13 +413,20 @@ theorem exponent_def (x : ℝ) :
     F.exponent x = max F.emin (Int.log F.radix |x|) := (rfl)
 
 variable {F} in
+/-- A nonzero real number of magnitude below `β ^ (e + 1)`, where `emin ≤ e`, has exponent at
+most `e`. -/
+theorem exponent_le_of_abs_lt_radix_zpow {e : ℤ} (he : F.emin ≤ e) {x : ℝ} (hx0 : x ≠ 0)
+    (hx : |x| < (F.radix : ℝ) ^ (e + 1)) : F.exponent x ≤ e := by
+  have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx0)).1 hx
+  rw [exponent_def]
+  exact max_le he (by omega)
+
+variable {F} in
 /-- A nonzero real number that does not overflow has exponent at most `emax`. -/
 theorem exponent_le_emax_of_abs_le_maxFinite {x : ℝ} (hx0 : x ≠ 0) (hx : |x| ≤ F.maxFinite) :
-    F.exponent x ≤ F.emax := by
-  have := (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat (abs_pos.2 hx0)).1
+    F.exponent x ≤ F.emax :=
+  exponent_le_of_abs_lt_radix_zpow F.emin_lt_emax.le hx0
     (hx.trans_lt maxFinite_lt_radix_zpow_emax_add_one)
-  rw [exponent_def]
-  exact max_le F.emin_lt_emax.le (by omega)
 
 /-- The canonical exponent is at least the least format exponent. -/
 theorem emin_le_exponent (x : ℝ) : F.emin ≤ F.exponent x := by
@@ -430,6 +437,12 @@ theorem emin_le_exponent (x : ℝ) : F.emin ≤ F.exponent x := by
 theorem log_le_exponent (x : ℝ) : Int.log F.radix |x| ≤ F.exponent x := by
   rw [F.exponent_def]
   exact le_max_right _ _
+
+/-- Every real `x` has magnitude below `β ^ (exponent x + 1)`. -/
+theorem abs_lt_radix_zpow_exponent_add_one (x : ℝ) :
+    |x| < (F.radix : ℝ) ^ (F.exponent x + 1) :=
+  (Int.lt_zpow_succ_log_self F.one_lt_radix_nat _).trans_le
+    (zpow_le_zpow_right₀ F.one_le_radix (by have := F.log_le_exponent x; omega))
 
 /-- The quantum as a radix power. -/
 theorem quantum_def (x : ℝ) :
@@ -505,14 +518,10 @@ theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x 
 /-- Every real `x` has magnitude below `β ^ p · quantum x`. -/
 theorem abs_lt_radix_pow_mul_quantum (x : ℝ) :
     |x| < (F.radix : ℝ) ^ F.precision * F.quantum x := by
-  have hlog := F.log_le_exponent x
-  calc |x| < (F.radix : ℝ) ^ (Int.log F.radix |x| + 1) :=
-        Int.lt_zpow_succ_log_self F.one_lt_radix_nat _
-    _ ≤ (F.radix : ℝ) ^ (F.exponent x + 1) := zpow_le_zpow_right₀ F.one_le_radix (by omega)
-    _ = (F.radix : ℝ) ^ F.precision * F.quantum x := by
-        rw [F.quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
-        congr 1
-        ring
+  refine (F.abs_lt_radix_zpow_exponent_add_one x).trans_eq ?_
+  rw [F.quantum_def, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne']
+  congr 1
+  ring
 
 /-- The integral significand of every real `x` is less than `β ^ p`. -/
 theorem integralSignificand_add_one_le (x : ℝ) :
@@ -558,15 +567,10 @@ radix-power bound on `|M|`. Use `simp↓` so this fires before `abs_value`. -/
 has exponent at least its canonical exponent. -/
 theorem exponent_value_le {M e : ℤ} (hM : |M| < (F.radix : ℤ) ^ F.precision)
     (he : F.emin ≤ e) (h0 : F.value M e ≠ 0) : F.exponent (F.value M e) ≤ e := by
-  have hv : 0 < |F.value M e| := abs_pos.mpr h0
-  have hlt : |F.value M e| < (F.radix : ℝ) ^ (e + 1) := by
-    have h := (F.abs_value_lt_radix_zpow_iff M e F.precision).2 hM
-    have hadd : e - (F.precision : ℤ) + 1 + (F.precision : ℤ) = e + 1 := by omega
-    rwa [hadd] at h
-  have hlog : Int.log F.radix |F.value M e| < e + 1 :=
-    (Int.lt_zpow_iff_log_lt F.one_lt_radix_nat hv).1 hlt
-  rw [F.exponent_def]
-  exact max_le he (by omega)
+  refine exponent_le_of_abs_lt_radix_zpow he h0 ?_
+  have h := (F.abs_value_lt_radix_zpow_iff M e F.precision).2 hM
+  have hadd : e - (F.precision : ℤ) + 1 + (F.precision : ℤ) = e + 1 := by omega
+  rwa [hadd] at h
 
 /-- Multiplying an integral significand by `F.radix ^ n` has the same effect on `F.value`
 as increasing the exponent by `n`. -/
@@ -582,6 +586,14 @@ section
 
 variable {F}
 
+/-- The significand `β ^ p` at the exponent `e` gives the radix power `β ^ (e + 1)`. -/
+theorem value_radix_pow_precision (e : ℤ) :
+    F.value ((F.radix : ℤ) ^ F.precision) e = (F.radix : ℝ) ^ (e + 1) := by
+  simp only [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast,
+    ← zpow_add₀ F.radix_pos.ne']
+  congr 1
+  ring
+
 /-- An integral multiple `m * quantum x` with `|m| ≤ β ^ p` of the quantum of a real `x` with
 exponent at most `emax` is a number of the format, unless it overflows. -/
 theorem intCast_mul_quantum_mem_numbers_or_maxFinite_lt {x : ℝ} (hx : F.exponent x ≤ F.emax)
@@ -592,12 +604,7 @@ theorem intCast_mul_quantum_mem_numbers_or_maxFinite_lt {x : ℝ} (hx : F.expone
   · exact .inl (F.value_mem_numbers (F.valid_iff.2 ⟨hm, F.emin_le_exponent x, hx⟩))
   -- At the boundary the magnitude is the first power of the next binade.
   rw [← F.abs_mem_numbers_iff, abs_value, hm]
-  have hpow : F.value ((F.radix : ℤ) ^ F.precision) (F.exponent x) =
-      (F.radix : ℝ) ^ (F.exponent x + 1) := by
-    simp only [value_def, Int.cast_pow, Int.cast_natCast, ← zpow_natCast,
-      ← zpow_add₀ F.radix_pos.ne']
-    congr 1
-    ring
+  have hpow := F.value_radix_pow_precision (F.exponent x)
   rw [hpow]
   rcases hx.lt_or_eq with he | he
   · have := F.emin_le_exponent x
@@ -649,10 +656,7 @@ theorem value_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) :
 /-- For nonzero `x ∈ F.numbers`, the canonical significand and exponent satisfy `F.Valid`. -/
 theorem valid_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
     F.Valid (F.integralSignificand x) (F.exponent x) := by
-  have hlog := F.log_le_exponent x
-  have hlt : |x| < (F.radix : ℝ) ^ (F.exponent x + 1) :=
-    (Int.lt_zpow_succ_log_self F.one_lt_radix_nat |x|).trans_le
-      ((zpow_le_zpow_iff_right₀ F.one_lt_radix).2 (add_le_add_left hlog 1))
+  have hlt := F.abs_lt_radix_zpow_exponent_add_one x
   have hM : |F.integralSignificand x| < (F.radix : ℤ) ^ F.precision := by
     refine (F.abs_value_lt_radix_zpow_iff (F.integralSignificand x) (F.exponent x)
       F.precision).1 ?_
