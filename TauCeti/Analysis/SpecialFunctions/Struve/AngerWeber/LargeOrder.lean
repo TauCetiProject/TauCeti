@@ -357,7 +357,7 @@ theorem isBigO_weberE_large_order (z : ℂ) :
     (hd.diffContOnCl_ball subset_rfl) (fun ν' hν' => hfar ν' (fun m => ?_) ?_)
     (subset_closure (Metric.mem_ball.2 (by rwa [dist_eq_norm])))
   all_goals rw [frontier_ball _ (by norm_num), mem_sphere_iff_norm] at hν'
-  · exact TauCeti.forall_le_norm_sub_intCast_of_norm_sub_eq hν' m
+  · exact hν'.ge.trans (TauCeti.norm_sub_intCast_le_of_norm_sub_le_half hν'.le m)
   · have := norm_sub_le_norm_sub_add_norm_sub ν' (n : ℂ) ν
     rw [norm_sub_rev (n : ℂ) ν, hν'] at this
     linarith

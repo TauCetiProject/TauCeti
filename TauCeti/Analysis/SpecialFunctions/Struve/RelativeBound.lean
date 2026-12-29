@@ -103,14 +103,6 @@ private theorem norm_struve_term_two_lt {ν x : ℂ} (hx : x ≠ 0) {d : ℝ} (h
       field_simp
       norm_num [Nat.factorial]
 
-/-- A positive uniform lower bound on the factors excludes the nonpositive integer poles. -/
-private theorem ne_neg_natCast_of_le_norm {ν : ℂ} {d : ℝ} (hd : 0 < d)
-    (hdν : ∀ n : ℕ, d ≤ ‖ν + 3 / 2 + n‖) : ∀ m : ℕ, ν + 3 / 2 ≠ -m := by
-  intro m h
-  have h' := hdν m
-  rw [h, neg_add_cancel, norm_zero] at h'
-  linarith
-
 /-- **The relative bound for the Struve series.** If `d > 0` and `d ≤ |ν + 3/2 + n|` for every
 `n ∈ ℕ`, then for `x ≠ 0` the normalized entire factor of the Struve functions satisfies
 `|Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x) − 1| < (2/3)(exp(|x|/d) − 1)`. -/

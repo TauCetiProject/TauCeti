@@ -60,7 +60,7 @@ polynomial at a real point gives the cast of the real one. For paired complex ar
   `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
 
 * `Complex.mul_pow_mul_factorial_le_norm_ascPochhammer_pair`: a factorial lower bound for
-  `‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖` when `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for every `j ∈ ℕ`.
+  `‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖` when `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for `1 ≤ j ≤ k`.
 
 `TauCeti.pow_le_norm_ascPochhammer_eval`, `TauCeti.mul_factorial_le_ascPochhammer_eval` and
 `TauCeti.mul_factorial_le_norm_ascPochhammer_eval` are adapted from B. Braams, lean-DLMF
@@ -305,18 +305,19 @@ theorem ascPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
     (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) :=
   ((ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)).symm
 
-/-- If `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for every `j ∈ ℕ`, then
+/-- If `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for `1 ≤ j ≤ k`, then
 `‖(a + μ)(a - μ)‖ (δ/2)^k k! ≤ ‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖`. -/
 theorem mul_pow_mul_factorial_le_norm_ascPochhammer_pair {a μ : ℂ} {δ : ℝ} (hδ : 0 ≤ δ)
-    (ha : ‖a‖ ≤ ‖μ‖)
-    (hμ : ∀ j : ℕ, δ ≤ ‖(a + j : ℂ) + μ‖ ∧ δ ≤ ‖(a + j : ℂ) - μ‖) (k : ℕ) :
+    (ha : ‖a‖ ≤ ‖μ‖) (k : ℕ)
+    (hμ : ∀ j : ℕ, 1 ≤ j → j ≤ k → δ ≤ ‖(a + j : ℂ) + μ‖ ∧ δ ≤ ‖(a + j : ℂ) - μ‖) :
     ‖(a + μ : ℂ) * (a - μ)‖ * ((δ / 2) ^ k * k !) ≤
       ‖(ascPochhammer ℂ (k + 1)).eval (a + μ : ℂ) *
         (ascPochhammer ℂ (k + 1)).eval (a - μ : ℂ)‖ := by
   induction k with
   | zero => simp
   | succ k ih =>
-    obtain ⟨h₁, h₂⟩ := hμ (k + 1)
+    obtain ⟨h₁, h₂⟩ := hμ (k + 1) (Nat.succ_pos _) le_rfl
+    specialize ih fun j hj hjk => hμ j hj (Nat.le_succ_of_le hjk)
     set m : ℂ := a + ((k + 1 : ℕ) : ℂ) with hm_def
     have hm : (k + 1 : ℝ) ≤ ‖m‖ + ‖μ‖ := by
       have h := norm_sub_le m a

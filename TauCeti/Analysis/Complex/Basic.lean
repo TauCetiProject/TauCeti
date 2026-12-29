@@ -96,8 +96,8 @@ by itself; at `z = r`, Lean's totalized inverse gives value one.
 
 Two integers whose images in `ℂ` are at distance less than `1` are equal
 (`TauCeti.eq_of_dist_intCast_lt_one`), so the unit ball around an integer `n` contains no other
-integer (`TauCeti.ne_intCast_of_mem_ball`). Every point on the circle of radius `1/2` about `n`
-is at least `1/2` from every integer (`TauCeti.forall_le_norm_sub_intCast_of_norm_sub_eq`).
+integer (`TauCeti.ne_intCast_of_mem_ball`). If `‖z - n‖ ≤ 1/2`, then `n` is a nearest integer
+to `z` (`TauCeti.norm_sub_intCast_le_of_norm_sub_le_half`).
 On any compact subset of `ℂ` avoiding the nonpositive
 integers `-ℕ`, the shifted norms `‖(n : ℂ) + c‖` have a positive uniform lower bound
 (`IsCompact.exists_pos_le_norm_natCast_add`). Moreover, the natural
@@ -503,16 +503,15 @@ theorem ne_intCast_of_mem_ball {z : ℂ} {n : ℤ} (hz : z ∈ Metric.ball (n : 
   rintro rfl
   exact hne (congrArg _ (eq_of_dist_intCast_lt_one hz))
 
-/-- A point on the circle `|ν' - n| = 1/2` around an integer `n` has distance at least `1/2` from
-every integer. -/
-theorem forall_le_norm_sub_intCast_of_norm_sub_eq {ν' : ℂ} {n : ℤ}
-    (h : ‖ν' - n‖ = 1 / 2) (m : ℤ) : 1 / 2 ≤ ‖ν' - m‖ := by
+/-- An integer within distance `1/2` of `z` is a nearest integer to `z`. -/
+theorem norm_sub_intCast_le_of_norm_sub_le_half {z : ℂ} {n : ℤ}
+    (h : ‖z - n‖ ≤ 1 / 2) (m : ℤ) : ‖z - n‖ ≤ ‖z - m‖ := by
   rcases eq_or_ne m n with rfl | hm
-  · exact h.ge
+  · exact le_rfl
   have h₁ : 1 ≤ dist (n : ℂ) (m : ℂ) :=
     le_of_not_gt fun hlt => hm (eq_of_dist_intCast_lt_one hlt).symm
-  have ht := dist_triangle (n : ℂ) ν' (m : ℂ)
-  rw [dist_comm (n : ℂ) ν', dist_eq_norm ν', dist_eq_norm ν' (m : ℂ)] at ht
+  have ht := dist_triangle (n : ℂ) z (m : ℂ)
+  rw [dist_comm (n : ℂ) z, dist_eq_norm z, dist_eq_norm z (m : ℂ)] at ht
   linarith
 
 open Complex in
