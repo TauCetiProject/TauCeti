@@ -127,7 +127,8 @@ variable (f : R →+* S) (hf : Set.MapsTo (BCrisPlus.map p f)
 /-- The map induced by `f` on `B_cris` is the localization of the map induced on `B⁺_cris`. -/
 theorem map_def : map p f hf = Localization.nonzeroClosureMap (BCrisPlus.map p f) hf := (rfl)
 
-@[simp]
+/-- The induced map extends the map of the plus rings. This is not a simp lemma, because `simp`
+times out on its left-hand side while searching for unrelated instances. -/
 theorem map_algebraMap (x : BCrisPlus p R) :
     map p f hf (algebraMap (BCrisPlus p R) (BCris p R) x) =
       algebraMap (BCrisPlus p S) (BCris p S) (BCrisPlus.map p f x) :=

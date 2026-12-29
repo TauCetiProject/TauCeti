@@ -139,7 +139,8 @@ variable (f : R →+* S) (hf : Set.MapsTo (BMaxPlus.map p f)
 /-- The map induced by `f` on `B_max` is the localization of the map induced on `B⁺_max`. -/
 theorem map_def : map p f hf = Localization.nonzeroClosureMap (BMaxPlus.map p f) hf := (rfl)
 
-@[simp]
+/-- The induced map extends the map of the plus rings. This is not a simp lemma, because `simp`
+times out on its left-hand side while searching for unrelated instances. -/
 theorem map_algebraMap (x : BMaxPlus p R) :
     map p f hf (algebraMap (BMaxPlus p R) (BMax p R) x) =
       algebraMap (BMaxPlus p S) (BMax p S) (BMaxPlus.map p f x) :=

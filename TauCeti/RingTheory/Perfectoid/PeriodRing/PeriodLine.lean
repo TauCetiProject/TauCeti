@@ -178,7 +178,7 @@ section Dimension
 
 /-- If the period line of `B⁺_cris` is not zero, then `R` has a primitive compatible system of
 `p`-power roots of unity. -/
-theorem BCrisPlus.exists_isPrimitiveRootSystem_of_mem_periodLine [IsDomain R] {x : BCrisPlus p R}
+theorem BCrisPlus.exists_isPrimitiveRootSystem_of_mem_periodLine {x : BCrisPlus p R}
     (hx : x ∈ periodLine p R) (h0 : x ≠ 0) :
     ∃ ε : PreTilt R p, PreTilt.IsPrimitiveRootSystem ε := by
   by_contra he
@@ -189,7 +189,7 @@ theorem BCrisPlus.exists_isPrimitiveRootSystem_of_mem_periodLine [IsDomain R] {x
 
 /-- If the period line of `B⁺_max` is not zero, then `R` has a primitive compatible system of
 `p`-power roots of unity. -/
-theorem BMaxPlus.exists_isPrimitiveRootSystem_of_mem_periodLine [IsDomain R] {y : BMaxPlus p R}
+theorem BMaxPlus.exists_isPrimitiveRootSystem_of_mem_periodLine {y : BMaxPlus p R}
     (hy : y ∈ periodLine p R) (h0 : y ≠ 0) :
     ∃ ε : PreTilt R p, PreTilt.IsPrimitiveRootSystem ε := by
   obtain ⟨x, hx, rfl⟩ := exists_toBMaxPlus_eq_of_mem_periodLine hy

@@ -80,7 +80,8 @@ variable (R) in
 theorem frobeniusToBCris_def : frobeniusToBCris p R = Localization.nonzeroClosureMap
     (frobeniusToBCrisPlus p R) mapsTo_frobeniusToBCrisPlus_periodLine := (rfl)
 
-@[simp]
+/-- `frobeniusToBCris` extends `frobeniusToBCrisPlus`. This is not a simp lemma, because `simp`
+times out on its left-hand side while searching for unrelated instances. -/
 theorem frobeniusToBCris_algebraMap (y : BMaxPlus p R) :
     frobeniusToBCris p R (algebraMap (BMaxPlus p R) (BMax p R) y) =
       algebraMap (BCrisPlus p R) (BCris p R) (frobeniusToBCrisPlus p R y) :=
@@ -139,7 +140,8 @@ def toBMax : BCris p R →ₐ[ℚ_[p]] BMax p R :=
 theorem toBMax_def : toBMax p h = Localization.nonzeroClosureMap (toBMaxPlus p R)
     (mapsTo_toBMaxPlus_periodLine_of_injective (toBMaxPlus_injective p h)) := (rfl)
 
-@[simp]
+/-- `toBMax` extends `toBMaxPlus`. This is not a simp lemma, because `simp` times out on its
+left-hand side while searching for unrelated instances. -/
 theorem toBMax_algebraMap (x : BCrisPlus p R) :
     toBMax p h (algebraMap (BCrisPlus p R) (BCris p R) x) =
       algebraMap (BMaxPlus p R) (BMax p R) (toBMaxPlus p R x) :=
