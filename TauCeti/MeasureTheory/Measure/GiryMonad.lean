@@ -14,7 +14,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 The measurable space on measures is induced by the map of all measurable-set evaluations.
 Consequently, any measure-valued map generates the same σ-algebra as its joint evaluations,
 without a measurability assumption. These identities let laws and independence of random
-measures be checked through their evaluation processes.
+measures be checked through their evaluation processes. In the same way, the restriction of a
+measure-valued map to a set `B` generates the σ-algebra of the masses of the sets `A ∩ B`.
 
 A random measure with sigma-finite average is almost surely sigma-finite. More precisely,
 one fixed measurable exhaustion of the average has finite mass for almost every realization,
@@ -72,6 +73,20 @@ theorem measurableSpace_comap_eq_comap_eval {Ω : Type*} (N : Ω → Measure X) 
         (fun ω (A : {A : Set X // MeasurableSet A}) ↦ N ω A.val)
         MeasurableSpace.pi := by
   rw [measurableSpace_eq_comap_eval, MeasurableSpace.comap_comp, Function.comp_def]
+
+/-- The restriction of a measure-valued map `N` to a set `B` generates the same measurable space as
+the masses under `N` of the sets `A ∩ B` with `A` measurable. No measurability assumption on `N` or
+`B` is needed. -/
+theorem measurableSpace_comap_restrict_eq_iSup {Ω : Type*} (N : Ω → Measure X) (B : Set X) :
+    MeasurableSpace.comap (fun ω ↦ (N ω).restrict B) inferInstance =
+      ⨆ (A : Set X) (_ : MeasurableSet A),
+        MeasurableSpace.comap (fun ω ↦ N ω (A ∩ B)) inferInstance := by
+  refine le_antisymm (Measurable.comap_le (measurable_of_measurable_coe _ fun A hA ↦ ?_))
+    (iSup₂_le fun A hA ↦ Measurable.comap_le ?_)
+  · simp only [restrict_apply hA]
+    exact Measurable.of_comap_le (le_iSup₂_of_le A hA le_rfl)
+  · simpa only [Function.comp_def, restrict_apply hA] using
+      (measurable_coe hA).comp (comap_measurable fun ω ↦ (N ω).restrict B)
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {N : Ω → Measure X}
 
