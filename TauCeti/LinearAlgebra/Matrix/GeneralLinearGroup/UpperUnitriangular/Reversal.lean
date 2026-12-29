@@ -95,10 +95,10 @@ private theorem reindexGL_inverseTranspose_mem {g : GL (Fin m) R}
     (hg : g ∈ upperUnitriangularGroup (Fin m) R) :
     Fin.revPerm.reindexGL R (inverseTranspose g) ∈ upperUnitriangularGroup (Fin m) R := by
   have hinv := mem_iff.1 ((upperUnitriangularGroup (Fin m) R).inv_mem hg)
-  rw [mem_iff, isUpperUnitriangular_def]
-  simp only [Equiv.coe_reindexGL, coe_inverseTranspose, Fin.revPerm_symm, submatrix_apply,
-    transpose_apply, Fin.revPerm_apply]
-  exact ⟨fun i j hji ↦ hinv.isUpperTriangular (Fin.rev_lt_rev.2 hji), fun i ↦ hinv.apply_diag _⟩
+  rw [mem_iff]
+  convert hinv.antitranspose
+  ext i j
+  simp [Fin.revPerm_symm]
 
 /-- The reversed inverse transpose is an involution of `GLₘ(R)`: inverse transpose commutes with
 reindexing, and both are involutions. -/
