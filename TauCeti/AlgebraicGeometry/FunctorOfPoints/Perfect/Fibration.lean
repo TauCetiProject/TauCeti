@@ -29,6 +29,8 @@ chart of `F` corepresented by `E` as an `R`-algebra.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_comp`: a functor isomorphic to a fibre is a fibre.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
   `g` along `θ : S ⟶ A` comes from the fibre over `g`.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_map_eq`: a point of the fibre over `T'` comes from
+  `T ⟶ T'` if its image in `F` does and `G` takes `T ⟶ T'` to an injective map.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.isOpenChart`: open charts of the fibre over an open chart
   are open charts of the total space.
 * `TauCeti.FunctorOfPoints.Perfect.isSheaf_of_isFiber`: a functor over a sheaf whose fibres are
@@ -47,21 +49,27 @@ public section
 
 open CategoryTheory Opposite CommAlgCat TauCeti.CommAlgCat
 
-universe u
+universe v w u
 
 namespace TauCeti.FunctorOfPoints.Perfect
 
-variable {p : ℕ} {R : Type u} [CommRing R] {F G : PerfectFpAlgCat.{u} p R ⥤ Type u}
+variable {p : ℕ} {R : Type u} [CommRing R]
+
+/-! ### Fibres of maps of functors -/
+
+section Fiber
+
+variable {F G : PerfectFpAlgCat.{w} p R ⥤ Type v}
 
 /-- A functor `H` on perfect `S`-algebras, with a natural map `j` from `H` to the restriction of
 `F`, is the *fibre* of `π : F ⟶ G` over a point `g ∈ G(S)` when `j` identifies `H(T)`, for every
 perfect `S`-algebra `T`, with the points of `F(T)` which `π` sends to the extension of `g` along
 `S → T`. -/
-structure IsFiber (π : F ⟶ G) {S : PerfectFpAlgCat.{u} p R} (g : G.obj S)
-    {H : PerfectFpAlgCat.{u} p S.obj ⥤ Type u}
+structure IsFiber (π : F ⟶ G) {S : PerfectFpAlgCat.{w} p R} (g : G.obj S)
+    {H : PerfectFpAlgCat.{w} p S.obj ⥤ Type v}
     (j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F) : Prop where
-  injective (T : PerfectFpAlgCat.{u} p S.obj) : Function.Injective (j.app T)
-  mem_range_iff {T : PerfectFpAlgCat.{u} p S.obj}
+  injective (T : PerfectFpAlgCat.{w} p S.obj) : Function.Injective (j.app T)
+  mem_range_iff {T : PerfectFpAlgCat.{w} p S.obj}
     {y : F.obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T)} :
     y ∈ Set.range (j.app T) ↔ π.app _ y = G.map (perfectStructureMap T) g
 
@@ -69,16 +77,16 @@ variable {π : F ⟶ G}
 
 namespace IsFiber
 
-variable {S : PerfectFpAlgCat.{u} p R} {g : G.obj S} {H : PerfectFpAlgCat.{u} p S.obj ⥤ Type u}
+variable {S : PerfectFpAlgCat.{w} p R} {g : G.obj S} {H : PerfectFpAlgCat.{w} p S.obj ⥤ Type v}
   {j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F}
 
 /-- Points of the fibre over `g` map to the extensions of `g`. -/
-theorem app_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{u} p S.obj} (z : H.obj T) :
+theorem app_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{w} p S.obj} (z : H.obj T) :
     π.app _ (j.app T z) = G.map (perfectStructureMap T) g :=
   hj.mem_range_iff.1 ⟨z, rfl⟩
 
 /-- A functor isomorphic to the fibre over `g` is the fibre over `g`. -/
-theorem iso_comp (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{u} p S.obj ⥤ Type u} (e : H' ≅ H) :
+theorem iso_comp (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{w} p S.obj ⥤ Type v} (e : H' ≅ H) :
     IsFiber π g (e.hom ≫ j) where
   injective T := by
     rw [NatTrans.comp_app, ConcreteCategory.coe_comp]
@@ -90,23 +98,48 @@ theorem iso_comp (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{u} p S.obj ⥤ Typ
 
 /-- For a point `z` of the fibre over `g` and a map `ψ : T ⟶ A` of perfect `R`-algebras, `π` sends
 the image of `z` in `F(A)` to the extension of `g` along `S → T → A`. -/
-theorem app_map_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{u} p S.obj} (z : H.obj T)
-    {A : PerfectFpAlgCat.{u} p R}
+theorem app_map_app (hj : IsFiber π g j) {T : PerfectFpAlgCat.{w} p S.obj} (z : H.obj T)
+    {A : PerfectFpAlgCat.{w} p R}
     (ψ : (perfectRestrictScalars (algebraMap R S.obj)).obj T ⟶ A) :
     π.app A (F.map ψ (j.app T z)) = G.map (perfectStructureMap T ≫ ψ) g := by
   rw [NatTrans.naturality_apply, hj.app_app, ← Functor.map_comp_apply]
 
 /-- A point `y ∈ F(A)` whose image in `G` is the extension of `g` along `θ : S ⟶ A` comes from a
 point of the fibre over `g`, when `A` is read as a perfect `S`-algebra through `θ`. -/
-theorem exists_app_eq (hj : IsFiber π g j) {A : PerfectFpAlgCat.{u} p R} {y : F.obj A}
+theorem exists_app_eq (hj : IsFiber π g j) {A : PerfectFpAlgCat.{w} p R} {y : F.obj A}
     {θ : S ⟶ A} (hy : π.app A y = G.map θ g) :
-    ∃ (T : PerfectFpAlgCat.{u} p S.obj)
+    ∃ (T : PerfectFpAlgCat.{w} p S.obj)
       (e : A ≅ (perfectRestrictScalars (algebraMap R S.obj)).obj T) (z : H.obj T),
       θ ≫ e.hom = perfectStructureMap T ∧ j.app T z = F.map e.hom y := by
   obtain ⟨T, e, he⟩ := exists_iso_perfectRestrictScalars_obj θ
   obtain ⟨z, hz⟩ := (hj.mem_range_iff (y := F.map e.hom y)).2 (by
     rw [NatTrans.naturality_apply, hy, ← Functor.map_comp_apply, he])
   exact ⟨T, e, z, he, hz⟩
+
+/-- Let `ι : T ⟶ T'` be a map of perfect `S`-algebras which `G` takes to an injective map. A point
+of the fibre over `T'` comes from the fibre over `T` if its image in `F(T')` comes from `F(T)`. -/
+theorem exists_map_eq (hj : IsFiber π g j) {T T' : PerfectFpAlgCat.{w} p S.obj} (ι : T ⟶ T')
+    (hι : Function.Injective (G.map ((perfectRestrictScalars (algebraMap R S.obj)).map ι)))
+    {y : F.obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T)} {z : H.obj T'}
+    (h : F.map ((perfectRestrictScalars (algebraMap R S.obj)).map ι) y = j.app T' z) :
+    ∃ z₀ : H.obj T, H.map ι z₀ = z := by
+  obtain ⟨z₀, hz₀⟩ := hj.mem_range_iff.2 <| hι (a₁ := π.app _ y) (by
+    rw [← NatTrans.naturality_apply, h, hj.app_app, ← Functor.map_comp_apply,
+      perfectStructureMap_comp_map])
+  exact ⟨z₀, hj.injective T' (by rw [NatTrans.naturality_apply, hz₀, Functor.comp_map, h])⟩
+
+end IsFiber
+
+end Fiber
+
+/-! ### Charts and sheaves -/
+
+variable {F G : PerfectFpAlgCat.{u} p R ⥤ Type u} {π : F ⟶ G}
+
+namespace IsFiber
+
+variable {S : PerfectFpAlgCat.{u} p R} {g : G.obj S} {H : PerfectFpAlgCat.{u} p S.obj ⥤ Type u}
+  {j : H ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F}
 
 /-- An open chart of `G` and an open chart `v` of the fibre over it determine a map
 `Hom(E, -) → F` which is injective. -/
