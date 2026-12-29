@@ -121,6 +121,11 @@ theorem rayleighQuotients_operator_subset (hd : Dense (q.domain : Set H)) (K : S
     (u := ⟨x, q.domain_operator_le hd x.property⟩) hx h0
   rwa [form_eq_inner_operator] at h
 
+/-- The Rayleigh quotients of the represented operator on every subspace are bounded below. -/
+theorem bddBelow_rayleighQuotients_operator (hd : Dense (q.domain : Set H))
+    (K : Submodule 𝕜 H) : BddBelow ((q.operator hd).rayleighQuotients K) :=
+  (q.bddBelow_rayleighQuotients K).mono (rayleighQuotients_operator_subset hd K)
+
 variable [K.HasOrthogonalProjection]
 
 /-- Let `K` reduce the operator `A` of a closed form `q` with lower bound `γ`, and let
@@ -210,7 +215,7 @@ theorem isGLB_rayleighQuotients_spectralBottom (hq : q.IsClosed) (hd : Dense (q.
       ((q.operator hd).restrict hK.isInvariant.apply_mem).spectralBottom := by
   rw [IsGLB, lowerBounds_rayleighQuotients_eq hq hd hK]
   exact hK.isGLB_rayleighQuotients_spectralBottom (q.isSelfAdjoint_operator hd hq)
-    (bddBelow_realSpectrum_operator hq hd)
+    (bddBelow_rayleighQuotients_operator hd K)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is the least point of the spectrum of the reduced part. -/
@@ -220,7 +225,7 @@ theorem isLeast_realSpectrum_restrict_sInf_rayleighQuotients (hq : q.IsClosed)
       (sInf (q.rayleighQuotients K)) := by
   rw [sInf_rayleighQuotients_eq_rayleighBottom hq hd hK]
   exact hK.isLeast_rayleighBottom (q.isSelfAdjoint_operator hd hq)
-    (bddBelow_realSpectrum_operator hq hd)
+    (bddBelow_rayleighQuotients_operator hd K)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is at least `t` exactly when the spectral measure of the reduced part vanishes on
@@ -233,7 +238,7 @@ theorem le_sInf_rayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero (hq : q.IsClo
           (Set.Iio t) measurableSet_Iio = 0 := by
   rw [sInf_rayleighQuotients_eq_rayleighBottom hq hd hK]
   exact hK.le_rayleighBottom_iff_spectralPVM_proj_Iio_eq_zero
-    (q.isSelfAdjoint_operator hd hq) (bddBelow_realSpectrum_operator hq hd)
+    (q.isSelfAdjoint_operator hd hq) (bddBelow_rayleighQuotients_operator hd K)
 
 end Complex
 

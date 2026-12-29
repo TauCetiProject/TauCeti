@@ -118,6 +118,15 @@ theorem bddBelow_formRayleighQuotients (hj : Function.Injective j)
 
 end Basic
 
+/-- If `p` is coercive along `j` after a shift, the Rayleigh quotients of the operator it represents
+are bounded below on every subspace. -/
+theorem bddBelow_rayleighQuotients_closedFormOperator (j : V →L[𝕜] H) (hj : Function.Injective j)
+    (hdense : DenseRange j) {p : V →L⋆[𝕜] V →L[𝕜] 𝕜} {c ω : ℝ} (hc : 0 ≤ c)
+    (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ re (p u u) + ω * ‖j u‖ ^ 2) (K : Submodule 𝕜 H) :
+    BddBelow ((closedFormOperator j hj hdense p).rayleighQuotients K) :=
+  ⟨-ω, LinearPMap.mem_lowerBounds_rayleighQuotients_iff.2 fun x _ ↦
+    neg_mul_norm_sq_le_re_inner_closedFormOperator j hj hdense p hc hcoercive x⟩
+
 /-- The Rayleigh quotients of `p` along `j` are those of the form transported to the range of
 `j`. -/
 theorem _root_.TauCeti.SemiboundedForm.rayleighQuotients_ofModel (j : V →L[𝕜] H)
@@ -285,7 +294,7 @@ theorem isGLB_formRayleighQuotients_spectralBottom :
   rw [IsGLB, lowerBounds_formRayleighQuotients_eq j hj hdense hp hc hcoercive hK]
   exact hK.isGLB_rayleighQuotients_spectralBottom
     (isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive)
-    (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
+    (bddBelow_rayleighQuotients_closedFormOperator j hj hdense hc.le hcoercive K)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is the least point of the spectrum of the reduced part. -/
@@ -296,7 +305,7 @@ theorem isLeast_realSpectrum_restrict_sInf_formRayleighQuotients :
   rw [sInf_formRayleighQuotients_eq_rayleighBottom j hj hdense hp hc hcoercive hK]
   exact hK.isLeast_rayleighBottom
     (isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive)
-    (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
+    (bddBelow_rayleighQuotients_closedFormOperator j hj hdense hc.le hcoercive K)
 
 /-- The infimum of the Rayleigh quotients of a closed form on a nonzero subspace that reduces its
 operator is at least `t` exactly when the spectral measure of the reduced part vanishes on
@@ -310,7 +319,7 @@ theorem le_sInf_formRayleighQuotients_iff_spectralPVM_proj_Iio_eq_zero {t : ℝ}
   rw [sInf_formRayleighQuotients_eq_rayleighBottom j hj hdense hp hc hcoercive hK]
   exact hK.le_rayleighBottom_iff_spectralPVM_proj_Iio_eq_zero
     (isSelfAdjoint_closedFormOperator_of_coercive j hj p hp hdense hc hcoercive)
-    (bddBelow_realSpectrum_closedFormOperator j hj hdense hp hc hcoercive)
+    (bddBelow_rayleighQuotients_closedFormOperator j hj hdense hc.le hcoercive K)
 
 end Complex
 

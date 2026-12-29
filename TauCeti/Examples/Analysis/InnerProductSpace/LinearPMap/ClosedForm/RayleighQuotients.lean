@@ -327,8 +327,8 @@ theorem sInf_formRayleighQuotients_evenSpan :
     (by rw [closedFormOperator_eq_diagSucc]; exact isReducing_evenSpan),
     closedFormOperator_eq_diagSucc]
   refine (isReducing_evenSpan.isLeast_rayleighBottom isSelfAdjoint_diagSucc
-    (closedFormOperator_eq_diagSucc ▸ bddBelow_realSpectrum_closedFormOperator incl injective_k
-      denseRange_k form_eq_star one_pos form_coercive)).unique ⟨?_, fun t ht ↦ ?_⟩
+    (closedFormOperator_eq_diagSucc ▸ bddBelow_rayleighQuotients_closedFormOperator incl injective_k
+      denseRange_k zero_le_one form_coercive evenSpan)).unique ⟨?_, fun t ht ↦ ?_⟩
   · rw [mem_realSpectrum_iff, spectrum_restrict_evenSpan]
     exact ⟨0, by norm_num⟩
   · rw [mem_realSpectrum_iff, spectrum_restrict_evenSpan] at ht
