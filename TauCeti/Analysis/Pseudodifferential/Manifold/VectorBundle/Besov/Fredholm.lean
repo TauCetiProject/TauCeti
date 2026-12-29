@@ -309,14 +309,6 @@ theorem mem_range_littleBesovSectionPseudodifferentialCLM_iff
     (littleBesovToDistribution_injective B φ p _)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
 
-omit [NeZero n] [CompactSpace M] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] [VectorBundle ℂ W F] in
-/-- The additive group of the little Besov space. This shortcut is needed to form quotients of the
-little Besov space: it is a submodule of a submodule, and instance synthesis for the quotient does
-not find the group structure at the default depth of pending instances. -/
-local instance instAddCommGroupLittleBesovSpace (t : ℝ) : AddCommGroup (B.littleBesovSpace φ t p) :=
-  Submodule.addCommGroup _
-
 /-- **The cokernel of an elliptic operator on the little Besov spaces.** On a compact manifold of
 positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
 order `m`. The cokernel of `P : b^s_{p,∞}(A) → b^{s - m}_{p,∞}(B)` has the real dimension of the
