@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Order
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Smoothed.Basic
 import TauCeti.Algebra.Ring.Int.Parity
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.Normalized.Basic
 import TauCeti.LinearAlgebra.Matrix.RationalVector
 
 /-!
@@ -29,6 +31,7 @@ parameter `q^{1/N}`, is `N` times the smoothed Bernoulli exponent
 
 * `TauCeti.ModularForm.smoothedTheta_smul`: for `c` prime to `6`,
   `c-θ(γ τ, r₁ γ τ + r₂) = c-θ(τ, (r γ)₁ τ + (r γ)₂)`.
+* `TauCeti.ModularForm.smoothedTheta_neg_one_div`: for odd `c`, `c-θ(-1/τ, z/τ) = c-θ(τ, z)`.
 * `TauCeti.ModularForm.tendsto_log_norm_smoothedTheta_smul_div_log_norm_q`: the logarithmic
   `q`-order of `c-g_r` at the cusp `γ ∞` is `c² B₂({(r γ)₁})/2 - B₂({c (r γ)₁})/2`, for every
   real `r` with `c r ∉ ℤ²`.
@@ -84,6 +87,27 @@ theorem smoothedTheta_smul {c : ℕ} (hc : c.Coprime 6) (γ : SL(2, ℤ)) (r : F
       zpow_add₀ hε₀, h24, one_mul, zpow_one]
   rw [smoothedTheta_eq_siegelFunction, smoothedTheta_eq_siegelFunction, htrans, htrans,
     smul_vecMul, mul_pow, hεc, mul_left_comm, mul_div_mul_left _ _ hε₀]
+
+/-- **The smoothed theta function under `τ ↦ -1/τ`.** For odd `c` and `τ` in the upper half-plane,
+`c-θ(-1/τ, z/τ) = c-θ(τ, z)`: `c-θ` is invariant under `(τ, z) ↦ (-1/τ, z/τ)`, that is, under
+scaling the lattice `ℤ τ + ℤ` and `z` by `τ⁻¹`. Through
+`TauCeti.smoothedTheta_eq_normalizedJacobiTheta` this is Jacobi's imaginary transformation of `Θ`,
+whose multiplier `-i` enters as `(-i)^{c² - 1} = 1` because `4 ∣ c² - 1`; for even `c` it is `i`.
+Unlike `TauCeti.ModularForm.smoothedTheta_smul`, this needs only `c` odd, not prime to `6`. -/
+theorem smoothedTheta_neg_one_div {c : ℕ} (hc : Odd c) {τ : ℂ} (hτ : 0 < τ.im) (z : ℂ) :
+    smoothedTheta c (-1 / τ) (z / τ) = smoothedTheta c τ z := by
+  have hI : (-I) ^ (c ^ 2) = -I := by
+    obtain ⟨m, rfl⟩ := hc
+    rw [show (2 * m + 1) ^ 2 = 4 * (m ^ 2 + m) + 1 by ring, pow_succ, pow_mul,
+      show (-I) ^ 4 = 1 by rw [neg_pow, I_pow_four]; norm_num, one_pow, one_mul]
+  have he : cexp (π * I * z ^ 2 / τ) ^ (c ^ 2) = cexp (π * I * (c * z) ^ 2 / τ) := by
+    rw [← exp_natCast_mul]
+    push_cast
+    ring_nf
+  rw [smoothedTheta_eq_normalizedJacobiTheta c (im_neg_one_div_pos hτ), ← mul_div_assoc,
+    normalizedJacobiTheta_neg_one_div, normalizedJacobiTheta_neg_one_div,
+    smoothedTheta_eq_normalizedJacobiTheta c hτ, mul_pow, mul_pow, hI, he, mul_left_comm,
+    mul_div_mul_left _ _ (mul_ne_zero (neg_ne_zero.mpr I_ne_zero) (exp_ne_zero _))]
 
 /-- **The order of a smoothed Siegel unit at the cusp `γ ∞`.** For `c r ∉ ℤ²`, the logarithmic
 `q`-order of `c-g_r(γ τ)` is the smoothed Bernoulli exponent
@@ -226,40 +250,42 @@ theorem smoothedSiegelUnit_ne_zero (hc : c.Coprime 6) (ha : ¬ ∀ j, (N : ℤ) 
     smoothedSiegelUnit N c a ≠ 0 :=
   smoothedSiegelUnit_ne_zero_iff.mpr ⟨ha, twelve_dvd_gcd_mul_sq_sub_one_of_coprime N hc⟩
 
+/-- `c (k a) ∈ M k ℤ²` exactly when `c a ∈ M ℤ²`, for `k ≠ 0`: the nondegeneracy condition of
+`TauCeti.ModularForm.smoothedSiegelUnit_ne_zero_iff` does not change when the level and the
+numerator are both multiplied by `k`. -/
+theorem forall_natCast_mul_dvd_mul_nsmul_iff {M k : ℕ} (hk : k ≠ 0) :
+    (∀ j, ((M * k : ℕ) : ℤ) ∣ c * (k • a) j) ↔ ∀ j, (M : ℤ) ∣ c * a j := by
+  refine forall_congr' fun j ↦ ?_
+  rw [Pi.smul_apply, nsmul_eq_mul, mul_left_comm, Nat.cast_mul, mul_comm (M : ℤ)]
+  exact mul_dvd_mul_iff_left (by exact_mod_cast hk)
+
 /-- **Smoothed Siegel units under the level maps.** For `M ∣ N` with
 `12 ∣ gcd(12, M) (c² - 1)`, the pullback along `X(N) → X(M)` of `c-g_{a/M}` is the unit
-`c-g_{(N / M) a/N}` of level `N`. The hypothesis cannot be dropped: for `c = 3`, `M = 2`, `N = 6`
-and `a = (1, 0)` the unit of level `2` is `0` but that of level `6` is not. -/
+`c-g_{(N / M) a/N}` of level `N`; this is the case of
+`TauCeti.ModularForm.compactifiedQuotientComap_siegelMeromorphicFunction` for the family
+`(a, c a)` with exponents `(c², -1)`. The hypothesis cannot be dropped: for `c = 3`, `M = 2`,
+`N = 6` and `a = (1, 0)` the unit of level `2` is `0` but that of level `6` is not. -/
 theorem compactifiedQuotientComap_smoothedSiegelUnit {M : ℕ} [NeZero M] (hMN : M ∣ N)
     (h12 : (12 : ℤ) ∣ Nat.gcd 12 M * ((c : ℤ) ^ 2 - 1)) :
     Subgroup.compactifiedQuotientComap
         (Subgroup.map_mono (CongruenceSubgroup.Gamma_le_Gamma_of_dvd hMN))
         (smoothedSiegelUnit M c a) =
       smoothedSiegelUnit N c ((N / M : ℕ) • a) := by
-  obtain ⟨k, rfl⟩ := hMN
-  have hk : k ≠ 0 := right_ne_zero_of_mul (NeZero.ne (M * k))
-  rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero (NeZero.ne M))]
-  -- `c a ∈ M ℤ²` exactly when `c (k a) ∈ M k ℤ²`.
-  have hka : (∀ j, ((M * k : ℕ) : ℤ) ∣ c * (k • a) j) ↔ ∀ j, (M : ℤ) ∣ c * a j := by
-    refine forall_congr' fun j ↦ ?_
-    rw [Pi.smul_apply, nsmul_eq_mul, mul_left_comm, Nat.cast_mul, mul_comm (M : ℤ)]
-    exact mul_dvd_mul_iff_left (by exact_mod_cast hk)
   by_cases ha : ∀ j, (M : ℤ) ∣ c * a j
-  · rw [not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 ha), map_zero,
-      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 (hka.mpr ha))]
-  have h12' : (12 : ℤ) ∣ Nat.gcd 12 (M * k) * ((c : ℤ) ^ 2 - 1) :=
-    h12.trans (mul_dvd_mul_right (Int.natCast_dvd_natCast.mpr
-      (Nat.gcd_dvd_gcd_of_dvd_right 12 (dvd_mul_right M k))) _)
-  refine meromorphicFunction_ext fun τ ↦ ?_
-  rw [Subgroup.compactifiedQuotientComap_apply, Subgroup.compactifiedQuotientMap_ofQuotient,
-    TauCeti.Setoid.map_of_le_mk, smoothedSiegelUnit_ofQuotient_mk ha h12,
-    smoothedSiegelUnit_ofQuotient_mk (mt hka.mp ha) h12']
+  · -- Both units are `0`, since `c a ∈ M ℤ²` exactly when `c (k a) ∈ M k ℤ²`.
+    obtain ⟨k, rfl⟩ := hMN
+    have hk : k ≠ 0 := right_ne_zero_of_mul (NeZero.ne (M * k))
+    rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero (NeZero.ne M)),
+      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 ha), map_zero,
+      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦
+        h.1 ((forall_natCast_mul_dvd_mul_nsmul_iff hk).mpr ha))]
+  rw [smoothedSiegelUnit_def, smoothedSiegelUnit_def, map_mul, AlgHom.commutes,
+    compactifiedQuotientComap_siegelMeromorphicFunction hMN
+      (isSiegelUnitData_smoothing_iff.mpr ⟨ha, h12⟩)]
   congr 2
-  simp only [Pi.smul_apply, nsmul_eq_mul]
-  have hk' : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk
-  have hM : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne M)
-  push_cast
-  field_simp
+  ext i : 1
+  fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_fin_one, natCast_zsmul, smul_comm (c : ℤ)]
 
 /-- **`SL(2, ℤ)` permutes the smoothed Siegel units.** For `c` prime to `6`, the action of
 `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends `c-g_{a/N}` to `c-g_{a γ/N}`, with the row
