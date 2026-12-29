@@ -13,7 +13,6 @@ import TauCeti.RepresentationTheory.BaseChange.Descent
 import TauCeti.RepresentationTheory.BaseChange.NoetherDeuring
 import TauCeti.RepresentationTheory.BaseChange.Semisimple
 import TauCeti.RepresentationTheory.Induction.BaseChange
-import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Restriction
 import TauCeti.RepresentationTheory.Semisimple.Induction
@@ -86,14 +85,9 @@ for some commutative `k`-algebra `K`, then `ρ` is weakly primitive. -/
 theorem IsWeaklyPrimitive.of_baseChange (K : Type*) [CommRing K] [Algebra k K]
     (h : (ρ.baseChange K).IsWeaklyPrimitive) : ρ.IsWeaklyPrimitive := by
   rw [isWeaklyPrimitive_iff]
-  intro H hH hne _ W _ _ σ
-  refine ⟨fun e ↦ ?_⟩
-  -- Extending the scalars of `ρ ≅ Ind_H^G σ` gives `K ⊗[k] ρ ≅ Ind_H^G (K ⊗[k] σ)`.
-  -- Move `σ` to a universe containing that of `k`, where `Rep.indBaseChangeEquiv` applies.
-  let σ' := σ.transport (ULift.moduleEquiv.{u, w} (R := k) (M := W)).symm
-  let e' : ρ.Equiv (ind H.subtype σ') := e.trans (Equiv.ind H.subtype (σ.transportEquiv _))
-  exact not_isWeaklyPrimitive_of_equiv_ind hH hne
-    ((e'.baseChange K).trans (Rep.indBaseChangeEquiv (Rep.of σ' : Rep.{max w u} k H))) h
+  intro H hH hne _ _ _ _ σ
+  exact ⟨fun e ↦ not_isWeaklyPrimitive_of_equiv_ind hH hne
+    ((e.baseChange K).trans (Rep.indBaseChangeEquiv (Rep.of σ))) h⟩
 
 end CommRing
 

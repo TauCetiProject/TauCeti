@@ -7,24 +7,26 @@ module
 
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Pi
+import Mathlib.LinearAlgebra.DirectSum.Finsupp
 
 /-!
-# Scalar extension of finite-index induction
+# Scalar extension of induction
 
-Scalar extension commutes with induction from a finite-index subgroup, over commutative rings.
-The comparison matches the two finite coset models coordinatewise. Its evaluation and naturality
-formulas allow it to be used in computations and to descend to Grothendieck groups.
+Scalar extension commutes with induction from any subgroup, over commutative rings.
+The induced carrier is a direct sum over right cosets (`Representation.IndV.ofCosetFinsupp`),
+and tensoring commutes with this direct sum (`TensorProduct.finsuppRight`). The coefficient
+algebra need not be flat and the representation need not be finitely generated.
 
-The construction uses `Representation.indVEquivPi` and Mathlib's `TensorProduct.piRight`.
-No flatness or finite generation of the representation is required.
+The comparison moves scalar extension inside each induced generator and is natural in the
+representation. At finite index, `Rep.indBaseChangeEquiv_tmul` also describes it coordinatewise
+in the product model `Representation.indVEquivPi`.
 
 ## References
 
 * J.-P. Serre, *Linear Representations of Finite Groups*, §7.
 -/
 
-open TensorProduct
+open TensorProduct Representation
 
 public section
 
@@ -33,95 +35,94 @@ namespace Rep
 universe u v w t
 
 variable {R : Type u} {A : Type v} {G : Type w} [CommRing R] [CommRing A] [Algebra R A] [Group G]
-  {S : Subgroup G} [S.FiniteIndex]
+  {S : Subgroup G}
 
-private noncomputable def indBaseChangeLinearEquiv (V : Rep.{max t u} R S) :
-    A ⊗[R] ind S.subtype V ≃ₗ[A]
-      ind S.subtype (of (V.ρ.baseChange A)) := by
+private noncomputable def indBaseChangeLinearEquiv (V : Rep.{t} R S) :
+    A ⊗[R] IndV S.subtype V.ρ ≃ₗ[A] IndV S.subtype (V.ρ.baseChange A) := by
   classical
-  letI : Finite (Quotient (QuotientGroup.rightRel S)) :=
-    .of_equiv _ (QuotientGroup.quotientRightRelEquivQuotientLeftRel S).symm
-  letI : Fintype (Quotient (QuotientGroup.rightRel S)) := Fintype.ofFinite _
-  exact ((Representation.indVEquivPi V.ρ).baseChange R A _ _).trans
-    ((piRight R A A (fun _ : Quotient (QuotientGroup.rightRel S) ↦ V)).trans
-      (Representation.indVEquivPi (V.ρ.baseChange A)).symm)
+  let eR := LinearEquiv.ofBijective (IndV.ofCosetFinsupp S.subtype V.ρ)
+    ⟨IndV.ofCosetFinsupp_injective S.subtype_injective _, IndV.ofCosetFinsupp_surjective _ _⟩
+  let eA := LinearEquiv.ofBijective (IndV.ofCosetFinsupp S.subtype (V.ρ.baseChange A))
+    ⟨IndV.ofCosetFinsupp_injective S.subtype_injective _, IndV.ofCosetFinsupp_surjective _ _⟩
+  exact eR.symm.baseChange R A _ _ ≪≫ₗ finsuppRight R A A V _ ≪≫ₗ eA
 
-private theorem indBaseChangeLinearEquiv_tmul (V : Rep.{max t u} R S) (a : A)
-    (x : ind S.subtype V) (q : Quotient (QuotientGroup.rightRel S)) :
-    Representation.indVEquivPi (V.ρ.baseChange A)
-        (indBaseChangeLinearEquiv V (a ⊗ₜ[R] x)) q =
-      a ⊗ₜ[R] Representation.indVEquivPi V.ρ x q := by
-  classical
-  simp [indBaseChangeLinearEquiv]
+private theorem indBaseChangeLinearEquiv_tmul_mk (V : Rep.{t} R S) (a : A) (g : G) (x : V) :
+    indBaseChangeLinearEquiv V (a ⊗ₜ[R] IndV.mk S.subtype V.ρ g x) =
+      IndV.mk S.subtype (V.ρ.baseChange A) g (a ⊗ₜ[R] x) := by
+  -- Move the same subgroup factor into the coefficient on both sides.
+  let q := Quotient.mk (QuotientGroup.rightRel S.subtype.range) g
+  obtain ⟨s, hs⟩ := QuotientGroup.rightRel_apply.1
+    (Quotient.mk_out (s := QuotientGroup.rightRel S.subtype.range) g)
+  have hg : S.subtype s * q.out = g := by rw [hs, inv_mul_cancel_right]
+  rw [← hg, IndV.mk_map_mul, IndV.mk_map_mul, Representation.baseChange_apply,
+    LinearMap.baseChange_tmul, ← IndV.ofCosetFinsupp_single S.subtype V.ρ q,
+    ← IndV.ofCosetFinsupp_single S.subtype (V.ρ.baseChange A) q]
+  simp only [indBaseChangeLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.baseChange_tmul,
+    LinearEquiv.ofBijective_symm_apply_apply, finsuppRight_tmul_single,
+    LinearEquiv.ofBijective_apply]
 
-/-- Extending scalars commutes with induction from a finite-index subgroup. The comparison
-identifies the scalar extensions of the coordinates in the right-coset model of induction. -/
-noncomputable def indBaseChangeEquiv (V : Rep.{max t u} R S) :
+/-- Extending scalars commutes with induction from any subgroup. The comparison extends scalars
+on each summand in the right-coset model of induction. -/
+noncomputable def indBaseChangeEquiv (V : Rep.{t} R S) :
     ((ind S.subtype V).ρ.baseChange A).Equiv
       (ind S.subtype (of (V.ρ.baseChange A))).ρ :=
   Representation.Equiv.mk (indBaseChangeLinearEquiv V) fun g ↦ by
-    apply LinearMap.ext
-    intro z
+    refine LinearMap.ext fun z ↦ ?_
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     induction z using TensorProduct.inductionOn with
-    | add z w hz hw => simpa only [map_add] using congrArg₂ (· + ·) hz hw
+    | add z w hz hw => simp only [map_add, hz, hw]
     | tmul a x =>
-      apply (Representation.indVEquivPi (V.ρ.baseChange A)).injective
-      funext q
-      simp only [Representation.baseChange_apply, LinearMap.baseChange_tmul,
-        indBaseChangeLinearEquiv_tmul (A := A) V]
-      rw [Representation.indVEquivPi_ind_apply, Representation.indVEquivPi_ind_apply,
-        indBaseChangeLinearEquiv_tmul (A := A) V]
-      simp
-
-/-- In coset coordinates, the induction comparison sends `a ⊗ x` to the function
-whose coordinate at `q` is `a ⊗ x(q)`. -/
-@[simp↓]
-theorem indBaseChangeEquiv_tmul (V : Rep.{max t u} R S) (a : A)
-    (x : ind S.subtype V) (q : Quotient (QuotientGroup.rightRel S)) :
-    Representation.indVEquivPi (V.ρ.baseChange A)
-        (indBaseChangeEquiv V (a ⊗ₜ[R] x)) q =
-      a ⊗ₜ[R] Representation.indVEquivPi V.ρ x q :=
-  indBaseChangeLinearEquiv_tmul V a x q
+      rw [Representation.baseChange_apply, LinearMap.baseChange_tmul]
+      induction x using IndV.induction_on with
+      | add x y hx hy => simp only [map_add, tmul_add, hx, hy]
+      | mk h v =>
+        rw [Representation.ind_mk, indBaseChangeLinearEquiv_tmul_mk,
+          indBaseChangeLinearEquiv_tmul_mk, Representation.ind_mk]
 
 /-- On the generators of induction, the comparison moves scalar extension inside the
 induced generator, retaining its group coordinate. -/
 @[simp↓]
-theorem indBaseChangeEquiv_tmul_mk (V : Rep.{max t u} R S) (a : A) (g : G) (x : V) :
-    indBaseChangeEquiv V (a ⊗ₜ[R] Representation.IndV.mk S.subtype V.ρ g x) =
-      Representation.IndV.mk S.subtype (V.ρ.baseChange A) g (a ⊗ₜ[R] x) := by
-  classical
-  let : DecidableRel (QuotientGroup.rightRel S) := Classical.decRel _
-  apply (Representation.indVEquivPi (V.ρ.baseChange A)).injective
-  funext q
-  rw [indBaseChangeEquiv_tmul, Representation.indVEquivPi_mk, Representation.indVEquivPi_mk]
-  simp [indToCoindAux]
-  split <;> simp
+theorem indBaseChangeEquiv_tmul_mk (V : Rep.{t} R S) (a : A) (g : G) (x : V) :
+    indBaseChangeEquiv V (a ⊗ₜ[R] IndV.mk S.subtype V.ρ g x) =
+      IndV.mk S.subtype (V.ρ.baseChange A) g (a ⊗ₜ[R] x) :=
+  indBaseChangeLinearEquiv_tmul_mk V a g x
 
 /-- The inverse comparison moves a scalar-extended induced generator outside induction. -/
 @[simp↓]
-theorem indBaseChangeEquiv_symm_mk_tmul (V : Rep.{max t u} R S) (a : A) (g : G) (x : V) :
+theorem indBaseChangeEquiv_symm_mk_tmul (V : Rep.{t} R S) (a : A) (g : G) (x : V) :
     (indBaseChangeEquiv (A := A) V).symm
-        (Representation.IndV.mk S.subtype (V.ρ.baseChange A) g (a ⊗ₜ[R] x)) =
-      a ⊗ₜ[R] Representation.IndV.mk S.subtype V.ρ g x := by
-  have h := congrArg (indBaseChangeEquiv (A := A) V).symm
-    (indBaseChangeEquiv_tmul_mk V a g x).symm
-  simpa only [Representation.Equiv.symm_apply_apply] using h
+        (IndV.mk S.subtype (V.ρ.baseChange A) g (a ⊗ₜ[R] x)) =
+      a ⊗ₜ[R] IndV.mk S.subtype V.ρ g x := by
+  rw [← indBaseChangeEquiv_tmul_mk V, Representation.Equiv.symm_apply_apply]
+
+/-- At finite index, the comparison sends `a ⊗ x` to the function whose coordinate at `q`
+is `a ⊗ x(q)`. -/
+@[simp↓]
+theorem indBaseChangeEquiv_tmul [S.FiniteIndex] (V : Rep.{t} R S) (a : A)
+    (x : ind S.subtype V) (q : Quotient (QuotientGroup.rightRel S)) :
+    indVEquivPi (V.ρ.baseChange A) (indBaseChangeEquiv V (a ⊗ₜ[R] x)) q =
+      a ⊗ₜ[R] indVEquivPi V.ρ x q := by
+  classical
+  induction x using IndV.induction_on with
+  | add x y hx hy => simp only [map_add, tmul_add, Pi.add_apply, hx, hy]
+  | mk g v =>
+    rw [indBaseChangeEquiv_tmul_mk, indVEquivPi_mk, indVEquivPi_mk]
+    simp [indToCoindAux]
+    split <;> simp
 
 /-- The comparison commutes with an induced morphism and its scalar extension. -/
-theorem indBaseChangeEquiv_naturality {V W : Rep.{max t u} R S} (f : V ⟶ W)
+theorem indBaseChangeEquiv_naturality {V W : Rep.{t} R S} (f : V ⟶ W)
     (z : A ⊗[R] ind S.subtype V) :
     indBaseChangeEquiv W ((indMap S.subtype f).hom.baseChange A z) =
       (indMap S.subtype (ofHom (f.hom.baseChange A))).hom (indBaseChangeEquiv V z) := by
   induction z using TensorProduct.inductionOn with
-  | add z w hz hw => simpa only [map_add] using congrArg₂ (· + ·) hz hw
+  | add z w hz hw => simp only [map_add, hz, hw]
   | tmul a x =>
-    apply (Representation.indVEquivPi (W.ρ.baseChange A)).injective
-    funext q
-    rw [Representation.IntertwiningMap.baseChange_tmul, indBaseChangeEquiv_tmul,
-      indVEquivPi_indMap,
-      indVEquivPi_indMap (V := of (V.ρ.baseChange A)) (W := of (W.ρ.baseChange A)),
-      indBaseChangeEquiv_tmul]
-    simp
+    rw [IntertwiningMap.baseChange_tmul]
+    induction x using IndV.induction_on with
+    | add x y hx hy => simp only [map_add, tmul_add, hx, hy]
+    | mk g v =>
+      rw [indMap_hom_mk, indBaseChangeEquiv_tmul_mk, indBaseChangeEquiv_tmul_mk, indMap_hom_mk,
+        hom_ofHom, IntertwiningMap.baseChange_tmul]
 
 end Rep
