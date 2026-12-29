@@ -228,9 +228,8 @@ theorem _root_.TauCeti.IsPathTube.toZeroAtInfty_mvfderiv_sobolevChart_apply
     filter_upwards [hnhds] with γ hγ
     rw [Function.comp_apply, hA', h.toZeroAtInfty_sobolevChart_apply hγ, Function.comp_apply]
   have key := DFunLike.congr_fun (heq.mvfderiv_eq (I := 𝓘(ℝ, SobolevPath p E))) v
-  rw [mvfderiv_comp_apply_of_differentiableAt (x := β) A.differentiableAt hchart, A.fderiv,
-    mvfderiv_comp_apply β
-      (h.mdifferentiableAt_symm_mk (h.mem_sobolevChart_source.1 hβ s)) hev] at key
+  rw [A.mvfderiv_comp_apply hchart, mvfderiv_comp_apply β
+    (h.mdifferentiableAt_symm_mk (h.mem_sobolevChart_source.1 hβ s)) hev] at key
   rw [← hA', pathTubeTangentCoord_def]
   exact key
 

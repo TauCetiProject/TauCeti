@@ -8,9 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.ContMDiff.Constructions
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Sobolev.GraphStep.LineSuperposition
-import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothIsotopy.Velocity.Curve
 
@@ -253,9 +253,9 @@ theorem mdifferentiableAt_symm_mk (h : IsPathTube J x y Θ) {s : ℝ} {n : N}
 
 /-- The coordinates of tangent vectors in a tube are an isomorphism. -/
 theorem isInvertible_pathTubeTangentCoord (h : IsPathTube J x y Θ) {s : ℝ} {n : N}
-    (hn : (s, n) ∈ Θ.target) : (pathTubeTangentCoord J Θ s n).IsInvertible :=
-  ContinuousLinearMap.isInvertible_equiv.comp
-    (((h.symmSlice s).isLocalDiffeomorphAt J 𝓘(ℝ, E) ∞ hn).isInvertible_mfderiv (by simp))
+    (hn : (s, n) ∈ Θ.target) : (pathTubeTangentCoord J Θ s n).IsInvertible := by
+  rw [pathTubeTangentCoord_def]
+  exact (h.symmSlice s).isInvertible_mvfderiv (by simp) hn
 
 /-- The derivative in the fibre of the change of coordinates between two tubes changes the
 coordinates of tangent vectors. -/

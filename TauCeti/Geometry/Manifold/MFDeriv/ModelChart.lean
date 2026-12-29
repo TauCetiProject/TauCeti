@@ -513,18 +513,14 @@ theorem isOpen_setOf_mfderiv_ne_zero (hf : ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, F)
 
 /-- The preferred trivialization at `x₀` of the tangent bundle of a manifold modelled on its own
 model space reads a tangent vector at a point `x` of the source of the preferred chart at `x₀`
-through the derivative of that chart. -/
+through the derivative of that chart. This is the case `g = id` of the chain rule through a chart,
+`TauCeti.mvfderiv_comp_chartAt_apply`. -/
 theorem trivializationAt_tangentSpace_apply_eq_mvfderiv_chartAt {x₀ x : M}
     (hx : x ∈ (chartAt E x₀).source) (v : TangentSpace 𝓘(𝕜, E) x) :
     (trivializationAt E (TangentSpace 𝓘(𝕜, E)) x₀ ⟨x, v⟩).2 =
       mvfderiv 𝓘(𝕜, E) (chartAt E x₀) x v := by
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-    ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hx),
-    TangentBundle.continuousLinearMapAt_trivializationAt hx, extChartAt_coe,
-    modelWithCornersSelf_coe, Function.id_comp]
-  -- The two sides now differ only in the points at which the tangent spaces `TangentSpace 𝓘(𝕜, E)`
-  -- typing the derivative are taken, which are all `E`.
-  rfl
+  rw [← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) _ (by simpa using hx)]
+  simpa using (mvfderiv_comp_chartAt_apply (g := id) hx differentiableAt_id v).symm
 
 end Preferred
 
