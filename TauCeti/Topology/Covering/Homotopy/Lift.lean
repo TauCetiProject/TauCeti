@@ -9,6 +9,7 @@ public import Mathlib.Topology.Covering.Basic
 public import Mathlib.Topology.Covering.Deck
 public import Mathlib.Topology.Homotopy.Basic
 import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Topology.Homeomorph.Congr
 import TauCeti.Topology.Homotopy.OfApplyZero
 
 /-!
@@ -108,8 +109,8 @@ theorem homotopic_or_deck_comp_of_homotopic_projection [PreconnectedSpace A]
     hp.exists_deck_comp_homotopic_of_homotopic_projection {1, τ} hpair u v H
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hσ
   rcases hσ with rfl | rfl
-  · change ((Homeomorph.refl E).toContinuousMap.comp u).Homotopic v at Hσ
-    exact .inl (by simpa only [Homeomorph.toContinuousMap_refl, ContinuousMap.id_comp] using Hσ)
+  · exact .inl (by
+      simpa only [Subgroup.coe_one, Homeomorph.ofClass_one, ContinuousMap.id_comp] using Hσ)
   · exact .inr Hσ
 
 end IsCoveringMap
