@@ -255,6 +255,16 @@ theorem exists_liftTransport_eq {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ I}
       𝒜.liftTransport h k = orientationTransport ρ g hg k :=
   ⟨_, _, rfl⟩
 
+/-- The lift transport between two lifts is an isomorphism, in every degree. In a locally orientable
+atlas, from a regular lift and in the degree `n = d + dim E_I`, its inverse is the lift transport
+back (`TauCeti.ImplicitAtlas.IsLocallyOrientable.liftTransportIso`). -/
+instance isIso_liftTransport {x x' : kuranishiZeroSet 𝒜.kuranishi ∅ I}
+    (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset I) x')
+    (k : ℕ) : IsIso (𝒜.liftTransport.{w} h k) := by
+  obtain ⟨g, hg, hgx⟩ := 𝒜.exists_liftTransport_eq h k
+  rw [hgx, ← orientationTransportIso_hom]
+  infer_instance
+
 namespace IsLocallyOrientable
 
 variable {𝒜} {n : ℕ}
