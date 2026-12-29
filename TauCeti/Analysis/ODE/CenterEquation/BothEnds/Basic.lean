@@ -31,6 +31,8 @@ and the fold estimates at each end bound `‖v'‖ / ‖v‖` and `(‖v'‖ / �
 `s⁻² = O(‖v s‖)`, `v' = O(|s|⁻³)` at both ends the derivative of test functions is bounded from
 `W_u` to `L_u`
 (`TauCeti.DegenerateEndWeight.exists_norm_weightedLpEmbedding_lineDerivOp_le_ofVelocityBothEnds`).
+The linearized operator `∂_s + B : W_u → L_u` is studied in
+`TauCeti.Analysis.ODE.CenterEquation.BothEnds.Index`.
 
 ## References
 
@@ -77,6 +79,26 @@ theorem ofVelocityBothEnds_proj (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 
     (ofVelocityBothEnds v hv hne).proj s = (ℝ ∙ v s).starProjection :=
   (rfl)
 
+/-- **The weighted relative velocity along two degenerate ends.** For a `C¹` velocity that never
+vanishes and satisfies the fold estimates at both ends, `(‖v'‖ / ‖v‖) ‖v‖^{-1/2}` is bounded on the
+line. -/
+theorem exists_forall_norm_deriv_mul_inv_norm_mul_sqrt_inv_norm_le (hv : ContDiff ℝ 1 v)
+    (hne : ∀ s, v s ≠ 0)
+    (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖v s‖)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (hfoldBot : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖v s‖)
+    (hfoldBot' : deriv v =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ K, ∀ s, ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ ≤ K := by
+  have hinv : Continuous fun s ↦ ‖v s‖⁻¹ :=
+    hv.continuous.norm.inv₀ fun s ↦ norm_ne_zero_iff.2 (hne s)
+  have hc : Continuous fun s ↦ ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ :=
+    ((hv.continuous_deriv le_rfl).norm.mul hinv).mul hinv.sqrt
+  obtain ⟨K, hK⟩ := isBounded_iff_forall_norm_le.1
+    (hc.isBounded_range_iff_isBigO_atTop_atBot.2
+      ⟨isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one hfold hfold',
+        isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one_atBot hfoldBot hfoldBot'⟩)
+  exact ⟨K, fun s ↦ (Real.le_norm_self _).trans (hK _ (Set.mem_range_self s))⟩
+
 /-- Under the fold estimates at both ends, the weight data of two degenerate ends varies slowly,
 uniformly on the line. -/
 theorem exists_bound_ofVelocityBothEnds (hv : ContDiff ℝ ∞ v) (hne : ∀ s, v s ≠ 0)
@@ -89,30 +111,24 @@ theorem exists_bound_ofVelocityBothEnds (hv : ContDiff ℝ ∞ v) (hne : ∀ s, 
       ∀ s, (ofVelocityBothEnds v hv hne).weight s * ‖deriv (ofVelocityBothEnds v hv hne).proj s‖ ≤
         K * √((ofVelocityBothEnds v hv hne).weight s) := by
   have hd (s : ℝ) : DifferentiableAt ℝ v s := hv.differentiable (by simp) s
-  -- the ratios `‖v'‖ / ‖v‖` and `(‖v'‖ / ‖v‖) ‖v‖^{-1/2}` are continuous and bounded at both ends
-  have hinv : Continuous fun s ↦ ‖v s‖⁻¹ :=
-    hv.continuous.norm.inv₀ fun s ↦ norm_ne_zero_iff.2 (hne s)
   have hc₁ : Continuous fun s ↦ ‖deriv v s‖ * ‖v s‖⁻¹ :=
-    (hv.continuous_deriv (by simp)).norm.mul hinv
-  have hc₂ : Continuous fun s ↦ ‖deriv v s‖ * ‖v s‖⁻¹ * √‖v s‖⁻¹ := hc₁.mul hinv.sqrt
+    (hv.continuous_deriv (by simp)).norm.mul
+      (hv.continuous.norm.inv₀ fun s ↦ norm_ne_zero_iff.2 (hne s))
   obtain ⟨K₁, hK₁⟩ := isBounded_iff_forall_norm_le.1
     (hc₁.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨isBigO_norm_mul_inv_norm_one hfold hfold',
       isBigO_norm_mul_inv_norm_one_atBot hfoldBot hfoldBot'⟩)
-  obtain ⟨K₂, hK₂⟩ := isBounded_iff_forall_norm_le.1
-    (hc₂.isBounded_range_iff_isBigO_atTop_atBot.2
-      ⟨isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one hfold hfold',
-        isBigO_norm_mul_inv_norm_mul_sqrt_inv_norm_one_atBot hfoldBot hfoldBot'⟩)
+  obtain ⟨K₂, hK₂⟩ := exists_forall_norm_deriv_mul_inv_norm_mul_sqrt_inv_norm_le
+    (hv.of_le (by simp)) hne hfold hfold' hfoldBot hfoldBot'
   refine ⟨max K₁ K₂, fun s ↦ ?_, fun s ↦ ?_⟩
   · have h := (Real.le_norm_self _).trans (hK₁ _ (Set.mem_range_self s))
     simp only [ofVelocityBothEnds_weight]
     exact (abs_deriv_sqrt_inv_norm_le (hd s) (hne s)).trans
       (mul_le_mul_of_nonneg_right (h.trans (le_max_left _ _)) (Real.sqrt_nonneg _))
-  · have h := (Real.le_norm_self _).trans (hK₂ _ (Set.mem_range_self s))
-    rw [show (ofVelocityBothEnds v hv hne).proj = fun s ↦ (ℝ ∙ v s).starProjection from
+  · rw [show (ofVelocityBothEnds v hv hne).proj = fun s ↦ (ℝ ∙ v s).starProjection from
       funext (ofVelocityBothEnds_proj hv hne)]
     simp only [ofVelocityBothEnds_weight]
     exact (inv_norm_mul_norm_deriv_starProjection_le (hd s) (hne s)).trans
-      (mul_le_mul_of_nonneg_right (h.trans (le_max_right _ _)) (Real.sqrt_nonneg _))
+      (mul_le_mul_of_nonneg_right ((hK₂ s).trans (le_max_right _ _)) (Real.sqrt_nonneg _))
 
 variable (q : ℝ≥0∞) [Fact (1 ≤ q)]
 

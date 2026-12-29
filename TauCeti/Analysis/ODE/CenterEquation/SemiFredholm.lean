@@ -25,10 +25,12 @@ Let `u` be a trajectory of a gradient flow which converges to a nondegenerate cr
 and to a degenerate one at `+∞`, with nonvanishing velocity `v = u_s`. The linearized operator
 `D = ∂_s + B : W_u → L_u` between the weighted spaces of
 `TauCeti.Analysis.ODE.CenterEquation.WeightedSpace` satisfies a semi-Fredholm estimate near each
-end of the line: `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy` at the
-degenerate end and `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy_atBot` at
-the nondegenerate one. This file combines them, through the splicing of
-`TauCeti.Analysis.ODE.CenterEquation.Localization`, into the estimate
+end of the line. At the degenerate end it is
+`TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_dichotomy`, which reads
+`TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy` in `W_u` and `L_u`; at the
+nondegenerate end it is
+`TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy_atBot`. This file combines
+them, through the splicing of `TauCeti.Analysis.ODE.CenterEquation.Localization`, into the estimate
 
 `‖x‖_{W_u} ≤ M (‖D x‖_{L_u} + ‖σ^{1/2} x‖_{L^q((-T, T))})`
 
@@ -54,6 +56,10 @@ The Fredholm property of `D` and its index are treated in
   element of `W_u` is the weak derivative of its first.
 * `TauCeti.DegenerateEndWeight.isCompactOperator_windowCLM`: the restriction of `W_u` to a bounded
   set is compact.
+* `TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_dichotomy`,
+  `TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_fold`: the semi-Fredholm
+  estimate near a degenerate end at `+∞`, for any weight data that near `+∞` are those of the
+  trajectory.
 * `TauCeti.DegenerateEndWeight.exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity`: the
   semi-Fredholm estimate on the whole line.
 * `TauCeti.DegenerateEndWeight.finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity`:
@@ -226,6 +232,137 @@ end Estimate
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {v : ℝ → E} {B : ℝ → E →L[ℝ] E} {B₀ : E →L[ℝ] E} {e : E} {c a : ℝ} (q : ℝ≥0∞) [Fact (1 ≤ q)]
 
+/-- **The semi-Fredholm estimate near a degenerate end.** Let the velocity `v = u_s` of a
+trajectory in a Hilbert space be `C¹`, with the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)` at
+`+∞` and with directions `v s / ‖v s‖` converging to `e`, and let `w` be weight data that near `+∞`
+has the weight `‖v‖⁻¹` and the longitudinal projections onto the lines `ℝ ∙ v s`. Let `B` be a
+smooth family of operators with limit `B₀` at `+∞` that near `+∞` are symmetric and solved by the
+velocity, `v' + B v = 0`. Suppose that `exp (t A)` has an exponential dichotomy, where `A` is `-B₀`
+read on the orthogonal complement of `e`. Then for `1 < q < ∞` there are `b` and `C` with
+`‖ξ‖_{W_u} ≤ C ‖ξ' + B ξ‖_{L_u}` for every test function `ξ` supported in `(b, ∞)`. -/
+theorem exists_forall_norm_toWeightedSobolev_le_of_dichotomy [CompleteSpace E]
+    {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+    {ι : X ≃ₗᵢ[ℝ] (ℝ ∙ e)ᗮ} {A P : X →L[ℝ] X} {K α : ℝ≥0} (w : DegenerateEndWeight E)
+    (hw : w.weight =ᶠ[atTop] fun s ↦ ‖v s‖⁻¹)
+    (hwP : w.proj =ᶠ[atTop] fun s ↦ (ℝ ∙ v s).starProjection)
+    (hv : ContDiff ℝ 1 v) (hB : ContDiff ℝ ∞ B)
+    (hBsymm : ∀ᶠ s in atTop, (B s : E →ₗ[ℝ] E).IsSymmetric)
+    (hBv : ∀ᶠ s in atTop, B s (v s) = -deriv v s)
+    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e)) (htop : Tendsto B atTop (𝓝 B₀))
+    (hA : ∀ x, (ι (A x) : E) = -B₀ (ι x))
+    (hs : ∀ t : ℝ, 0 ≤ t → ∀ x, ‖exp (t • A) (P x)‖ ≤ K * Real.exp (-α * t) * ‖x‖)
+    (hu : ∀ t : ℝ, t ≤ 0 → ∀ x, ‖exp (t • A) (x - P x)‖ ≤ K * Real.exp (α * t) * ‖x‖)
+    (hα : 0 < α) (hAP : Commute A P) (hq : 1 < q) (hq' : q ≠ ⊤) :
+    ∃ b C : ℝ, ∀ ξ : 𝓓((⊤ : Opens ℝ), E), tsupport ξ ⊆ Ioi b →
+      ‖w.toWeightedSobolev q ξ‖ ≤ C * ‖w.toWeightedLp q
+        (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ)‖ := by
+  -- beyond `a + 1` the weight data are those of the tail weight `tailWeight v 1 a`
+  obtain ⟨a, ha⟩ := eventually_atTop.1
+    ((eventually_ne_zero_of_inv_sq_isBigO hfold.2).and (hw.and hwP))
+  obtain ⟨b, C, hab, h⟩ := exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy
+    (a := a) (c := 1) hv (fun s hs ↦ (ha s hs).1) one_pos hfold hfold' hB.continuous
+    (hBv.mono fun s hs ↦ by rw [hs, neg_neg]) hBsymm htop he hA hs hu hα hAP hq hq'
+  refine ⟨b, max C 0, fun ξ hξ ↦ norm_toWeightedSobolev_le_of_eLpNorm_le _ q ?_⟩
+  have hwt {s : ℝ} (hs : s ∈ Ioi b) : w.weight s = tailWeight v 1 a s := by
+    rw [(ha s (by linarith [hs.out])).2.1, tailWeight_of_add_one_le (hab.trans hs.out.le)]
+  have hoff {s : ℝ} (hs : s ∉ Ioi b) : ξ s = 0 := image_eq_zero_of_notMem_tsupport (hs <| hξ ·)
+  have hoff' {f : ℝ → E} (hf : ∀ s, ξ s = 0 → f s = 0) {s : ℝ} (hs : s ∉ Ioi b) :
+      deriv f s = 0 :=
+    deriv_of_notMem_tsupport fun h ↦ hs (hξ (closure_mono (fun t ht ↦ mt (hf t) ht) h))
+  have h₁ : (fun s ↦ √(w.weight s) • ξ s) = fun s ↦ √(tailWeight v 1 a s) • ξ s :=
+    funext fun s ↦ by
+      by_cases hs : s ∈ Ioi b
+      · rw [hwt hs]
+      · simp [hoff hs]
+  have h₂ : (fun s ↦ w.proj s (ξ s)) = fun s ↦ (ℝ ∙ v s).starProjection (ξ s) :=
+    funext fun s ↦ by
+      by_cases hs : s ∈ Ioi b
+      · rw [(ha s (by linarith [hs.out])).2.2]
+      · simp [hoff hs]
+  have h₃ : (fun s ↦ w.weight s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (ξ s)) s) = fun s ↦
+      tailWeight v 1 a s • deriv (fun s ↦ (ℝ ∙ v s).starProjection (ξ s)) s :=
+    funext fun s ↦ by
+      by_cases hs : s ∈ Ioi b
+      · rw [hwt hs]
+      · rw [hoff' (fun t ht ↦ by rw [ht, map_zero]) hs, smul_zero, smul_zero]
+  have hη {s : ℝ} (hs : s ∉ Ioi b) : deriv ξ s + B s (ξ s) = 0 := by
+    rw [hoff' (fun _ ↦ id) hs, hoff hs, map_zero, add_zero]
+  have h₄ : (fun s ↦ √(w.weight s) • (deriv ξ s + B s (ξ s))) = fun s ↦
+      √(tailWeight v 1 a s) • (deriv ξ s + B s (ξ s)) :=
+    funext fun s ↦ by
+      by_cases hs : s ∈ Ioi b
+      · rw [hwt hs]
+      · simp only [hη hs, smul_zero]
+  have h₅ : (fun s ↦ w.weight s • w.proj s (deriv ξ s + B s (ξ s))) = fun s ↦
+      tailWeight v 1 a s • (ℝ ∙ v s).starProjection (deriv ξ s + B s (ξ s)) :=
+    funext fun s ↦ by
+      by_cases hs : s ∈ Ioi b
+      · rw [hwt hs, (ha s (by linarith [hs.out])).2.2]
+      · simp only [hη hs, map_zero, smul_zero]
+  simp only [add_apply, TestFunction.lineDerivOp_one_apply_eq_deriv,
+    TestFunction.bilinLeftCLM_apply, ContinuousLinearMap.apply_apply]
+  rw [h₁, h₂, h₃, h₄, h₅]
+  exact h ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
+
+/-- **The dichotomy across the kernel of a fold end.** Let `B₀` be a symmetric operator on a
+finite-dimensional space with `B₀ e = 0` and kernel in the line spanned by `e`. Then the restriction
+`A` of `-B₀` to the orthogonal complement of `e` has an exponential dichotomy. The complement is
+presented as a space `X` with an isometry `ι` onto it, as in
+`TauCeti.DegenerateEndWeight.exists_forall_norm_toWeightedSobolev_le_of_dichotomy`. -/
+private theorem exists_dichotomy_orthogonal_of_ker_le.{u} {E : Type u} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {B₀ : E →L[ℝ] E} {e : E}
+    (hB₀ : (B₀ : E →ₗ[ℝ] E).IsSymmetric) (hBe : B₀ e = 0) (hker : B₀.ker ≤ ℝ ∙ e) :
+    ∃ (X : Type u) (_ : NormedAddCommGroup X) (_ : NormedSpace ℝ X) (_ : CompleteSpace X)
+      (ι : X ≃ₗᵢ[ℝ] (ℝ ∙ e)ᗮ) (A P : X →L[ℝ] X) (K α : ℝ≥0),
+      (∀ x, (ι (A x) : E) = -B₀ (ι x)) ∧ 0 < α ∧ Commute A P ∧
+      (∀ t : ℝ, 0 ≤ t → ∀ x, ‖exp (t • A) (P x)‖ ≤ K * Real.exp (-α * t) * ‖x‖) ∧
+      ∀ t : ℝ, t ≤ 0 → ∀ x, ‖exp (t • A) (x - P x)‖ ≤ K * Real.exp (α * t) * ‖x‖ := by
+  have hmem : ∀ x ∈ (ℝ ∙ e)ᗮ, B₀ x ∈ (ℝ ∙ e)ᗮ :=
+    hB₀.orthogonalComplement_mem_invtSubmodule (p := ℝ ∙ e) fun x hx ↦ by
+      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
+      simp [hBe]
+  have hinj' : Function.Injective (B₀.restrict hmem) :=
+    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
+      have h : B₀ (x : E) = 0 := by
+        rw [← ContinuousLinearMap.coe_restrict_apply hmem, hx, ZeroMemClass.coe_zero]
+      exact Subtype.ext ((ℝ ∙ e).inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩)
+  obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
+    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective
+      (hB₀.restrict_invariant hmem) hinj').neg.exists_projection_exponential_bounds
+  exact ⟨(ℝ ∙ e)ᗮ, inferInstance, inferInstance, FiniteDimensional.completeSpace ℝ _,
+    LinearIsometryEquiv.refl ℝ _, -B₀.restrict hmem, P, K, α, fun _ ↦ by simp, hα, hAP, hs, hu⟩
+
+/-- **The semi-Fredholm estimate near a fold end.** Let the velocity `v = u_s` of a trajectory in a
+finite-dimensional space be `C¹`, with the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)` at `+∞`
+and with directions `v s / ‖v s‖` converging to `e`, and let `w` be weight data that near `+∞` has
+the weight `‖v‖⁻¹` and the longitudinal projections onto the lines `ℝ ∙ v s`. Let `B` be a smooth
+family of operators that near `+∞` are symmetric and solved by the velocity, `v' + B v = 0`, and
+whose limit at `+∞` has its kernel in the line spanned by `e`. Then for `1 < q < ∞` there are `b`
+and `C` with `‖ξ‖_{W_u} ≤ C ‖ξ' + B ξ‖_{L_u}` for every test function `ξ` supported in `(b, ∞)`. -/
+theorem exists_forall_norm_toWeightedSobolev_le_of_fold [FiniteDimensional ℝ E]
+    (w : DegenerateEndWeight E) (hw : w.weight =ᶠ[atTop] fun s ↦ ‖v s‖⁻¹)
+    (hwP : w.proj =ᶠ[atTop] fun s ↦ (ℝ ∙ v s).starProjection)
+    (hv : ContDiff ℝ 1 v) (hB : ContDiff ℝ ∞ B)
+    (hBsymm : ∀ᶠ s in atTop, (B s : E →ₗ[ℝ] E).IsSymmetric)
+    (hBv : ∀ᶠ s in atTop, B s (v s) = -deriv v s)
+    (hfold : (fun s ↦ ‖v s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hfold' : deriv v =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹)
+    (he : Tendsto (fun s ↦ ‖v s‖⁻¹ • v s) atTop (𝓝 e)) (htop : Tendsto B atTop (𝓝 B₀))
+    (hker : B₀.ker ≤ ℝ ∙ e) (hq : 1 < q) (hq' : q ≠ ⊤) :
+    ∃ b C : ℝ, ∀ ξ : 𝓓((⊤ : Opens ℝ), E), tsupport ξ ⊆ Ioi b →
+      ‖w.toWeightedSobolev q ξ‖ ≤ C * ‖w.toWeightedLp q
+        (∂_{(1 : ℝ)} ξ + TestFunction.bilinLeftCLM (ContinuousLinearMap.apply ℝ E) hB ξ)‖ := by
+  have := FiniteDimensional.completeSpace ℝ E
+  have hBe : B₀ e = 0 := (norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul
+    (eventually_ne_zero_of_inv_sq_isBigO hfold.2) (hBv.mono fun s hs ↦ by rw [hs, neg_neg])
+    ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he).2
+  obtain ⟨X, _, _, _, ι, A, P, K, α, hA, hα, hAP, hs, hu⟩ := exists_dichotomy_orthogonal_of_ker_le
+    (ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop hBsymm) hBe hker
+  exact exists_forall_norm_toWeightedSobolev_le_of_dichotomy q w hw hwP hv hB hBsymm hBv hfold
+    hfold' he htop hA hs hu hα hAP hq hq'
+
 /-- **The semi-Fredholm estimate on the whole line.** Let the velocity `v = u_s` of a trajectory in
 a Hilbert space be smooth and never vanish, with the fold estimates `‖v s‖ ≍ s⁻²` and `v' = O(s⁻³)`
 at `+∞` and with directions `v s / ‖v s‖` converging to `e`. Let `B` be a smooth family of symmetric
@@ -261,19 +398,18 @@ theorem exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity [CompleteSpa
   obtain ⟨b, C, -, h⟩ := exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy_atBot
     (a := a) (hv.differentiable (by simp)) (.of_forall hne) hv' hc hB.continuous hbot hs' hu' hα'
     hAP' hq.le
-  obtain ⟨b', C', -, h'⟩ := exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy
-    (a := a) (hv.of_le (by simp)) (fun s _ ↦ hne s) hc hfold hfold' hB.continuous
-    (.of_forall fun s ↦ by rw [hBv, neg_neg]) (.of_forall hBsymm) htop he hA hs hu hα hAP hq hq'
+  obtain ⟨b', C', h'⟩ := exists_forall_norm_toWeightedSobolev_le_of_dichotomy q
+    (ofVelocity v c a hv hne hc) (by simpa using tailWeight_eventuallyEq_atTop)
+    (.of_forall fun s ↦ ofVelocity_proj hv hne hc s) (hv.of_le (by simp)) hB (.of_forall hBsymm)
+    (.of_forall hBv) hfold hfold' he htop hA hs hu hα hAP hq hq'
   refine exists_forall_norm_le_mul_norm_add_norm_windowCLM _ q hB
     (linearizedCLM_toWeightedSobolev_ofVelocity q hv hne hc hB hL hBsymm hBv hfold.2 hfold')
-    (b := b) (b' := b') (C := max C 0) (C' := max C' 0) (fun ξ hξ ↦ ?_) fun ξ hξ ↦ ?_
-  all_goals
-    refine norm_toWeightedSobolev_le_of_eLpNorm_le _ q ?_
-    simp only [ofVelocity_weight, ofVelocity_proj, add_apply,
-      TestFunction.lineDerivOp_one_apply_eq_deriv, TestFunction.bilinLeftCLM_apply,
-      ContinuousLinearMap.apply_apply]
-  · exact h ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
-  · exact h' ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
+    (b := b) (b' := b') (C := max C 0) (C' := C') (fun ξ hξ ↦ ?_) h'
+  refine norm_toWeightedSobolev_le_of_eLpNorm_le _ q ?_
+  simp only [ofVelocity_weight, ofVelocity_proj, add_apply,
+    TestFunction.lineDerivOp_one_apply_eq_deriv, TestFunction.bilinLeftCLM_apply,
+    ContinuousLinearMap.apply_apply]
+  exact h ξ (ξ.contDiff.of_le (by simp)) ξ.hasCompactSupport hξ
 
 /-- **The linearized operator at a degenerate end is semi-Fredholm.** Let the velocity `v = u_s` of
 a trajectory in a finite-dimensional space be smooth and never vanish, with the fold estimates
@@ -300,29 +436,18 @@ theorem finiteDimensional_ker_and_isClosed_range_linearizedCLM_ofVelocity [Finit
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto htop (.of_forall hBsymm)
   have hB₁ : (B₁ : E →ₗ[ℝ] E).IsSymmetric :=
     ContinuousLinearMap.isClosed_setOf_isSymmetric.mem_of_tendsto hbot (.of_forall hBsymm)
-  -- `B₀` kills `e`, hence preserves the orthogonal complement of `e`
   have hBe : B₀ e = 0 := (norm_eq_one_and_apply_eq_zero_of_tendsto_inv_norm_smul (.of_forall hne)
     (.of_forall fun s ↦ by rw [hBv, neg_neg])
     ((isBigO_norm_div_norm_inv hfold.2 hfold').trans_tendsto tendsto_inv_atTop_zero) htop he).2
-  have hmem : ∀ x ∈ (ℝ ∙ e)ᗮ, B₀ x ∈ (ℝ ∙ e)ᗮ :=
-    hB₀.orthogonalComplement_mem_invtSubmodule (p := ℝ ∙ e) fun x hx ↦ by
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-      simp [hBe]
-  have hinj' : Function.Injective (B₀.restrict hmem) :=
-    (injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      have h : B₀ (x : E) = 0 := by
-        rw [← ContinuousLinearMap.coe_restrict_apply hmem, hx, ZeroMemClass.coe_zero]
-      exact Subtype.ext ((ℝ ∙ e).inf_orthogonal_eq_bot.le ⟨hker h, x.property⟩)
   -- injective symmetric operators have Lyapunov forms, hence exponential dichotomies
-  obtain ⟨P, -, hAP, K, α, -, hα, hs, hu⟩ :=
-    (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective
-      (hB₀.restrict_invariant hmem) hinj').neg.exists_projection_exponential_bounds
+  obtain ⟨X, _, _, _, ι, A, P, K, α, hA, hα, hAP, hs, hu⟩ :=
+    exists_dichotomy_orthogonal_of_ker_le hB₀ hBe hker
   obtain ⟨P', -, hAP', K', α', -, hα', hs', hu'⟩ :=
     (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective hB₁
       hinj).neg.exists_projection_exponential_bounds
   obtain ⟨M, T, hM⟩ := exists_forall_norm_le_mul_norm_linearizedCLM_add_ofVelocity (a := a) q
-    (ι := LinearIsometryEquiv.refl ℝ _) hv hne hc hB hBsymm hBv hfold hfold' he htop
-    (by rwa [neg_neg]) (fun _ ↦ by simp) hs hu hα hAP hs' hu' hα' hAP' hq hq'
+    hv hne hc hB hBsymm hBv hfold hfold' he htop (by rwa [neg_neg]) hA hs hu hα hAP hs' hu' hα'
+    hAP' hq hq'
   obtain ⟨M', R, hR, hM'⟩ := D.exists_compact_estimate_of_norm_le_mul_add_norm
     (isCompactOperator_windowCLM _ q (Metric.isBounded_Ioo _ _)) hM
   exact ⟨D.finiteDimensional_ker_of_compact_estimate hR hM', D.isClosed_range_of_compact_estimate

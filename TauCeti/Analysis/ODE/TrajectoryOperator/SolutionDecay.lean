@@ -79,6 +79,11 @@ both shifted families, so the two spaces have the same dimension `dim E - n⁻(S
   `TauCeti.isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Ioi_of_isTheta`: at a fold point, a
   solution `v` of order `τ⁻²` is square integrable without decaying exponentially, and every
   square-integrable solution is `O(τ⁻²)` with derivative `O(τ⁻³)`, like `v`.
+* `TauCeti.mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_isTheta`,
+  `TauCeti.finrank_squareIntegrableSolutionsOn_Ioi_of_isTheta`: at a fold point the
+  square-integrable solutions are the bounded ones, and form a space of dimension `n⁺(A⁺) + 1`. At a
+  fold point at `-∞` their space has dimension `n⁻(A⁻) + 1`
+  (`TauCeti.finrank_squareIntegrableSolutionsOn_Iio_of_isTheta`).
 
 ## References
 
@@ -573,6 +578,122 @@ theorem isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Ioi_of_isTheta (hA : Co
   exact (hfold'.const_smul_left r).add (isBigO_deriv_dysonSeriesLeft_neg hA
     (htop.isBigO_one ℝ)
     (hr.trans (isLittleO_exp_neg_mul_inv_pow_atTop hδ 3).isBigO))
+
+/-- **Square-integrable solutions are the bounded ones at a fold point.** Let the symmetric limit of
+`A` at `+∞` have a kernel of dimension at most one, and let `v` be differentiable with
+`v' + A v = 0` and `‖v‖ = Θ(τ⁻²)` at `+∞`, as the velocity of a gradient trajectory at a fold point.
+Then a solution of `v' + A v = 0` is square integrable on `(0, ∞)` exactly when it is bounded at
+`+∞`. -/
+theorem mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_isTheta (hA : Continuous A)
+    (hsym : (Aplus : E →ₗ[ℝ] E).IsSymmetric) {v : ℝ → E}
+    (hv : Differentiable ℝ v) (hAv : ∀ τ, A τ (v τ) = -deriv v τ)
+    (hfold : (fun τ ↦ ‖v τ‖) =Θ[atTop] fun τ : ℝ ↦ (τ ^ 2)⁻¹) (htop : Tendsto A atTop (𝓝 Aplus))
+    (hker : Module.finrank ℝ (LinearMap.ker (Aplus : E →ₗ[ℝ] E)) ≤ 1) :
+    x ∈ squareIntegrableSolutionsOn A (Ioi 0) ↔
+      (fun τ ↦ dysonSeriesLeft (-A) τ x) =O[atTop] fun _ ↦ (1 : ℝ) :=
+  have ⟨_, hv0, hexp⟩ :=
+    mem_squareIntegrableSolutionsOn_Ioi_and_not_isBigO_exp_of_isTheta hA hv hAv hfold
+  mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_not_isBigO_exp hA hsym htop hker hv0 hexp
+
+/-- **The dimension of the square-integrable solutions at a fold point.** Under the hypotheses of
+`TauCeti.mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_isTheta`, the solutions square
+integrable on `(0, ∞)` form a space of dimension one more than the number of positive eigenvalues
+of the limit at `+∞`, counted with multiplicity. -/
+theorem finrank_squareIntegrableSolutionsOn_Ioi_of_isTheta (hA : Continuous A)
+    (hsym : (Aplus : E →ₗ[ℝ] E).IsSymmetric) {v : ℝ → E}
+    (hv : Differentiable ℝ v) (hAv : ∀ τ, A τ (v τ) = -deriv v τ)
+    (hfold : (fun τ ↦ ‖v τ‖) =Θ[atTop] fun τ : ℝ ↦ (τ ^ 2)⁻¹) (htop : Tendsto A atTop (𝓝 Aplus))
+    (hker : Module.finrank ℝ (LinearMap.ker (Aplus : E →ₗ[ℝ] E)) ≤ 1) :
+    Module.finrank ℝ (squareIntegrableSolutionsOn A (Ioi 0)) =
+      Module.finrank ℝ (Module.End.pointSpectralSubspace (Aplus : E →ₗ[ℝ] E) (Ioi 0)) + 1 :=
+  have ⟨_, hv0, hexp⟩ :=
+    mem_squareIntegrableSolutionsOn_Ioi_and_not_isBigO_exp_of_isTheta hA hv hAv hfold
+  finrank_squareIntegrableSolutionsOn_Ioi_of_not_isBigO_exp hA hsym htop hker hv0 hexp
+
+omit [FiniteDimensional ℝ E] in
+/-- A fold point at `-∞` in the reversed coordinate: `τ ↦ v (-τ)` solves the equation of the family
+`τ ↦ -A (-τ)`, whose limit at `+∞` is `-A⁻`. -/
+private theorem reflect_fold (hA : Continuous A) (hsym : (Aminus : E →ₗ[ℝ] E).IsSymmetric)
+    {v : ℝ → E} (hv : Differentiable ℝ v) (hAv : ∀ τ, A τ (v τ) = -deriv v τ)
+    (hfold : (fun τ ↦ ‖v τ‖) =Θ[atBot] fun τ : ℝ ↦ (τ ^ 2)⁻¹) (hbot : Tendsto A atBot (𝓝 Aminus))
+    (hker : Module.finrank ℝ (LinearMap.ker (Aminus : E →ₗ[ℝ] E)) ≤ 1) :
+    Continuous (fun τ ↦ -A (-τ)) ∧ ((-Aminus : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric ∧
+      Differentiable ℝ (fun τ ↦ v (-τ)) ∧
+      (∀ τ, (-A (-τ)) (v (-τ)) = -deriv (fun τ ↦ v (-τ)) τ) ∧
+      ((fun τ ↦ ‖v (-τ)‖) =Θ[atTop] fun τ : ℝ ↦ (τ ^ 2)⁻¹) ∧
+      Tendsto (fun τ ↦ -A (-τ)) atTop (𝓝 (-Aminus)) ∧
+      Module.finrank ℝ (LinearMap.ker ((-Aminus : E →L[ℝ] E) : E →ₗ[ℝ] E)) ≤ 1 :=
+  ⟨(hA.comp continuous_neg).neg, hsym.neg, hv.comp differentiable_neg,
+    fun τ ↦ apply_eq_neg_deriv_comp_neg (hAv (-τ)),
+    by simpa [Function.comp_def] using hfold.comp_tendsto tendsto_neg_atTop_atBot,
+    (hbot.comp tendsto_neg_atTop_atBot).neg, by
+      rwa [ContinuousLinearMap.toLinearMap_neg, LinearMap.ker_neg]⟩
+
+/-- Time-reversed form of `TauCeti.mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_isTheta`:
+at a fold point at `-∞`, a solution of `v' + A v = 0` is square integrable on `(-∞, 0)` exactly when
+it is bounded at `-∞`. -/
+theorem mem_squareIntegrableSolutionsOn_Iio_iff_isBigO_one_of_isTheta (hA : Continuous A)
+    (hsym : (Aminus : E →ₗ[ℝ] E).IsSymmetric) {v : ℝ → E}
+    (hv : Differentiable ℝ v) (hAv : ∀ τ, A τ (v τ) = -deriv v τ)
+    (hfold : (fun τ ↦ ‖v τ‖) =Θ[atBot] fun τ : ℝ ↦ (τ ^ 2)⁻¹) (hbot : Tendsto A atBot (𝓝 Aminus))
+    (hker : Module.finrank ℝ (LinearMap.ker (Aminus : E →ₗ[ℝ] E)) ≤ 1) :
+    x ∈ squareIntegrableSolutionsOn A (Iio 0) ↔
+      (fun τ ↦ dysonSeriesLeft (-A) τ x) =O[atBot] fun _ ↦ (1 : ℝ) := by
+  obtain ⟨hA', hsym', hv', hAv', hfold₁, htop, hker'⟩ := reflect_fold hA hsym hv hAv hfold hbot hker
+  rw [squareIntegrableSolutionsOn_Iio_eq_Ioi,
+    mem_squareIntegrableSolutionsOn_Ioi_iff_isBigO_one_of_isTheta hA' hsym' hv' hAv' hfold₁ htop
+      hker']
+  simp only [dysonSeriesLeft_neg_reflect hA]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_tendsto tendsto_neg_atTop_atBot⟩
+  simpa [Function.comp_def] using h.comp_tendsto tendsto_neg_atBot_atTop
+
+/-- Time-reversed form of `TauCeti.finrank_squareIntegrableSolutionsOn_Ioi_of_isTheta`: at a fold
+point at `-∞`, the solutions of `v' + A v = 0` square integrable on `(-∞, 0)` form a space of
+dimension one more than the number of negative eigenvalues of the limit at `-∞`, counted with
+multiplicity. -/
+theorem finrank_squareIntegrableSolutionsOn_Iio_of_isTheta (hA : Continuous A)
+    (hsym : (Aminus : E →ₗ[ℝ] E).IsSymmetric) {v : ℝ → E}
+    (hv : Differentiable ℝ v) (hAv : ∀ τ, A τ (v τ) = -deriv v τ)
+    (hfold : (fun τ ↦ ‖v τ‖) =Θ[atBot] fun τ : ℝ ↦ (τ ^ 2)⁻¹) (hbot : Tendsto A atBot (𝓝 Aminus))
+    (hker : Module.finrank ℝ (LinearMap.ker (Aminus : E →ₗ[ℝ] E)) ≤ 1) :
+    Module.finrank ℝ (squareIntegrableSolutionsOn A (Iio 0)) =
+      Module.finrank ℝ (Module.End.pointSpectralSubspace (Aminus : E →ₗ[ℝ] E) (Iio 0)) + 1 := by
+  obtain ⟨hA', hsym', hv', hAv', hfold₁, htop, hker'⟩ := reflect_fold hA hsym hv hAv hfold hbot hker
+  rw [squareIntegrableSolutionsOn_Iio_eq_Ioi,
+    finrank_squareIntegrableSolutionsOn_Ioi_of_isTheta hA' hsym' hv' hAv' hfold₁ htop hker',
+    ContinuousLinearMap.toLinearMap_neg, Module.End.pointSpectralSubspace_neg, neg_Ioi, neg_zero]
+
+/-- Time-reversed form of
+`TauCeti.isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Ioi_of_isTheta`: at a fold point at `-∞`,
+where moreover `v' = O(τ⁻³)`, every solution of `v' + A v = 0` that is square integrable on
+`(-∞, 0)` is `O(τ⁻²)` at `-∞`, with derivative `O(τ⁻³)`, like `v`. -/
+theorem isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Iio_of_isTheta (hA : Continuous A)
+    (hsym : (Aminus : E →ₗ[ℝ] E).IsSymmetric) {v : ℝ → E}
+    (hv : Differentiable ℝ v) (hAv : ∀ τ, A τ (v τ) = -deriv v τ)
+    (hfold : (fun τ ↦ ‖v τ‖) =Θ[atBot] fun τ : ℝ ↦ (τ ^ 2)⁻¹)
+    (hfold' : deriv v =O[atBot] fun τ : ℝ ↦ (τ ^ 3)⁻¹) (hbot : Tendsto A atBot (𝓝 Aminus))
+    (hker : Module.finrank ℝ (LinearMap.ker (Aminus : E →ₗ[ℝ] E)) ≤ 1)
+    (hx : x ∈ squareIntegrableSolutionsOn A (Iio 0)) :
+    (fun τ ↦ dysonSeriesLeft (-A) τ x) =O[atBot] (fun τ : ℝ ↦ (τ ^ 2)⁻¹) ∧
+      deriv (fun τ ↦ dysonSeriesLeft (-A) τ x) =O[atBot] fun τ : ℝ ↦ (τ ^ 3)⁻¹ := by
+  obtain ⟨hA', hsym', hv', hAv', hfold₁, htop, hker'⟩ := reflect_fold hA hsym hv hAv hfold hbot hker
+  have hd (f : ℝ → E) : deriv (fun τ ↦ f (-τ)) = fun τ ↦ -deriv f (-τ) :=
+    funext fun τ ↦ deriv_comp_neg (f := f) (x := τ)
+  have hodd : (fun τ : ℝ ↦ ((-τ) ^ 3)⁻¹) = fun τ ↦ -(τ ^ 3)⁻¹ := funext fun τ ↦ by
+    rw [Odd.neg_pow (by decide), inv_neg]
+  have hfold₁' : deriv (fun τ ↦ v (-τ)) =O[atTop] fun τ : ℝ ↦ (τ ^ 3)⁻¹ := by
+    have h := hfold'.comp_tendsto tendsto_neg_atTop_atBot
+    simp only [Function.comp_def, hodd, isBigO_neg_right] at h
+    rw [hd]
+    exact h.neg_left
+  obtain ⟨h₁, h₂⟩ := isBigO_inv_sq_of_mem_squareIntegrableSolutionsOn_Ioi_of_isTheta hA' hsym' hv'
+    hAv' hfold₁ hfold₁' htop hker' (squareIntegrableSolutionsOn_Iio_eq_Ioi A ▸ hx)
+  simp only [dysonSeriesLeft_neg_reflect hA] at h₁ h₂
+  rw [hd fun τ ↦ dysonSeriesLeft (-A) τ x] at h₂
+  refine ⟨by simpa [Function.comp_def] using h₁.comp_tendsto tendsto_neg_atBot_atTop, ?_⟩
+  have h := h₂.comp_tendsto tendsto_neg_atBot_atTop
+  simp only [Function.comp_def, hodd, isBigO_neg_right, neg_neg] at h
+  exact h.neg_left.congr_left fun τ ↦ neg_neg _
 
 end Kernel
 
