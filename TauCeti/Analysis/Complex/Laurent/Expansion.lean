@@ -46,6 +46,8 @@ from `TauCeti.Analysis.Complex.Laurent.Series`, this file proves:
 * `TauCeti.HasLaurentSeriesOnAnnulus.circleLaurentCoeff_eq` and
   `TauCeti.HasLaurentSeriesOnAnnulus.coeff_unique`: circle-integral coefficient formula and
   uniqueness of Laurent expansions.
+* `TauCeti.circleLaurentCoeff_eq_of_hasSum`: the coefficients of a power series on a disc are its
+  Laurent coefficients on every circle inside, those of negative degree being zero.
 * `TauCeti.circleLaurentCoeff_inv_sub_of_lt_norm`: the Laurent coefficients of a simple pole
   `(a - z)⁻¹` on a circle about `c` of radius `ρ` with `0 < ρ < ‖a - c‖`.
 * `TauCeti.hasLaurentSeriesOnAnnulus_of_differentiable_off_countable`,
@@ -249,6 +251,21 @@ theorem coeff_unique {f : ℂ → E} {a b : ℤ → E} {c : ℂ} {r : ℝ} {R : 
   exact (ha.circleLaurentCoeff_eq hrρ hρR n).symm.trans (hb.circleLaurentCoeff_eq hrρ hρR n)
 
 end HasLaurentSeriesOnAnnulus
+
+/-- If the power series `∑_{n ≥ 0} (z - c) ^ n • a n` converges to `f z` on `Metric.eball c R`, its
+coefficients are the Laurent coefficients of `f` on every circle `C(c, ρ)` with `0 < ρ < R`, and the
+Laurent coefficients of negative degree are zero. -/
+theorem circleLaurentCoeff_eq_of_hasSum {f : ℂ → E} {a : ℕ → E} {c : ℂ} {ρ : ℝ} {R : ℝ≥0∞}
+    (ha : ∀ z ∈ eball c R, HasSum (fun n ↦ (z - c) ^ n • a n) (f z)) (hρ : 0 < ρ)
+    (hρR : ENNReal.ofReal ρ < R) (n : ℤ) :
+    circleLaurentCoeff f c ρ n = if 0 ≤ n then a n.toNat else 0 := by
+  have h : HasLaurentSeriesOnAnnulus f (fun n : ℤ ↦ if 0 ≤ n then a n.toNat else 0) c 0 R := by
+    refine hasLaurentSeriesOnAnnulus_iff.2 ⟨le_rfl, by simpa using zero_le.trans_lt hρR,
+      fun w hw ↦ (Nat.cast_injective.hasSum_iff fun k hk ↦ ?_).1
+        (by simpa [Function.comp_def] using ha w hw.1)⟩
+    have hk' : ¬ 0 ≤ k := fun h ↦ hk ⟨k.toNat, Int.toNat_of_nonneg h⟩
+    simp [hk']
+  exact h.circleLaurentCoeff_eq hρ hρR n
 
 /-- The Laurent coefficients of the simple pole `z ↦ (a - z)⁻¹` on a circle about `c` of radius
 `ρ` with `0 < ρ < ‖a - c‖` (so `a` lies outside the disc) are those of its geometric expansion

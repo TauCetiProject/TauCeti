@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
 import TauCeti.Data.Fin.Crossing
 import TauCeti.LinearAlgebra.Pi.Prod
 import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Level
+import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded
 
 /-!
 # The box tensor product of two type `DA` bimodules
@@ -80,12 +81,15 @@ If the operations of `P` and of `Q` vanish from some arity on, so do those of `P
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`), so that it can be paired again. For a
 type `D` structure `N` over `C`, bounded or not, the box tensor differential of `M ⊠ (P ⊠ Q)` with
 `N` is that of `(M ⊠ P) ⊠ Q` with `N`
-(`TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA`). When the operations of `P`
-vanish from some arity on, and `N` is bounded or those of `Q` do too, the type `D` structures
+(`TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA`). The type `D` structures
 `(P ⊠ Q) ⊠ N` and `P ⊠ (Q ⊠ N)` therefore have the same coefficients
 (`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`): both are read off the box tensor differential of `B`
 with them, which is the box tensor differential of `(B ⊠ P) ⊠ Q` with `N` by the associativities
-with type `A` modules.
+with type `A` modules. The hypotheses are one-sided, one for each pair of factors: `Q` is left
+bounded or the operations of `P` vanish from some arity on; `N` is bounded or the operations of `P`
+vanish from some arity on; and `N` is bounded or the operations of `Q` vanish from some arity on.
+They make all four box tensor products defined. In particular no bound on the operations of `P` and
+`Q` is needed when `Q` is left bounded and `N` is bounded.
 
 ## Main definitions
 
@@ -99,14 +103,17 @@ with type `A` modules.
   paths, under either hypothesis and for a bounded `P`.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_stasheff`: the structure relations of `P ⊠ Q`.
 * `TauCeti.TypeDAStructure.toTypeD_boxTypeDA`: the type `D` structure underlying `P ⊠ Q` is
-  `P ⊠ Q.toTypeD`. So `P ⊠ Q` is left bounded when `P` and `Q` are
-  (`TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA`, in
-  `TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded`).
+  `P ⊠ Q.toTypeD`.
+* `TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA` and
+  `TauCeti.TypeDAStructure.isLeftBounded_boxTypeDA_or`: `P ⊠ Q` is left bounded when `P` and `Q`
+  are, and the form for one-sided boundedness conditions.
 * `TauCeti.TypeDAStructure.typeABoxAct_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`: associativity
   `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)` with differential modules.
-* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`: the operations of `P ⊠ Q` vanish
-  from some arity on when those of `P` and `Q` do.
+* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt` and
+  `TauCeti.TypeDAStructure.or_exists_forall_ge_boxTypeDA_coeff_eq_zero`: the operations of `P ⊠ Q`
+  vanish from some arity on when those of `P` and `Q` do, and the form for one-sided boundedness
+  conditions.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt` and
   `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`: `P ⊠ Q` does not lower a
   level that `Q` does not lower, and its coefficients on an interval of levels of `Q`.
@@ -540,14 +547,8 @@ theorem toTypeD_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
       P.boxTypeD Q.toTypeD hdB (hP.imp_left Q.isLeftBounded_iff.mp) := by
   refine TypeDStructure.ext (by ext; simp) (Matrix.ext fun p q => ?_)
   obtain ⟨K, hK⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP 0
-  -- The evaluations of the operations of `P` along the paths of `Q.toTypeD` vanish from some length
-  -- on under either hypothesis.
-  obtain ⟨J, hJ⟩ : ∃ J, ∀ len, J ≤ len → P.pathCoeff Q.toTypeD.coeff len = 0 := by
-    rcases hP with hQ | ⟨J, hJ⟩
-    · obtain ⟨J, hJ⟩ := Q.toTypeD.isBounded_iff.mp (Q.isLeftBounded_iff.mp hQ)
-      exact ⟨J, fun len hlen => Matrix.ext fun x x' => by
-        rw [pathCoeff_coeff_apply, hJ len hlen, map_zero, Matrix.zero_apply]⟩
-    · exact ⟨J, fun len hlen => P.pathCoeff_eq_zero _ (hJ len hlen)⟩
+  obtain ⟨J, hJ⟩ := P.exists_forall_ge_pathCoeff_eq_zero Q.toTypeD.coeff
+    (hP.imp_left fun hQ => Q.toTypeD.isBounded_iff_isNilpotent.mp (Q.isLeftBounded_iff.mp hQ))
   rw [toTypeD_coeff, boxTypeDA_coeff, boxTypeD_coeff, hK (K + J) (Nat.le_add_right _ _),
     P.boxCoeff_eq_sum_pathCoeff Q.toTypeD fun len hlen => hJ len (le_of_add_le_right hlen)]
   refine Finset.sum_congr rfl fun k _ => ?_
@@ -557,6 +558,23 @@ theorem toTypeD_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
   refine Finset.sum_congr rfl fun w _ => if_congr (by simp) ?_ rfl
   exact congrArg (fun F : Fin k → A => P.coeff k F p.1 q.1) (funext fun t =>
     congrFun (congrFun (Q.blockMatrix_self Fin.elim0 0) _) _)
+
+variable {P Q} in
+/-- **`P ⊠ Q` is left bounded** when `P` and `Q` are. -/
+theorem IsLeftBounded.boxTypeDA (hP : P.IsLeftBounded) (hQ : Q.IsLeftBounded)
+    (hdB : IsUngradedDGAlgebra dB) : (P.boxTypeDA Q hdB (.inl hQ)).IsLeftBounded := by
+  rw [isLeftBounded_iff, toTypeD_boxTypeDA]
+  exact hP.isBounded_boxTypeD (Q.isLeftBounded_iff.mp hQ) hdB
+
+variable {P Q} in
+/-- **One-sided boundedness passes to `P ⊠ Q`.** If each of `P` and `Q` is left bounded unless a
+condition `p` holds, then so is `P ⊠ Q`. When `P ⊠ Q` is the second factor of a box tensor product,
+`p` says that the operations of the first factor vanish from some arity on. -/
+theorem isLeftBounded_boxTypeDA_or {p : Prop} (hP : P.IsLeftBounded ∨ p)
+    (hQ : Q.IsLeftBounded ∨ p) (hdB : IsUngradedDGAlgebra dB)
+    (h : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTypeDA Q hdB h).IsLeftBounded ∨ p :=
+  (and_or_right.mpr ⟨hP, hQ⟩).imp_left fun hb => hb.1.boxTypeDA hb.2 hdB
 
 /-- **The operations of `P ⊠ Q` vanish from some arity on when those of `P` and `Q` do.** If the
 operations of `P` vanish from arity `K` on and those of `Q` from arity `L` on, those of `P ⊠ Q`
@@ -581,12 +599,23 @@ theorem boxTypeDACoeff_eq_zero_of_mul_lt (hdB : IsUngradedDGAlgebra dB) {K L : �
 /-- The operations of `P ⊠ Q` vanish from some arity on when those of `P` and `Q` do, so that
 `P ⊠ Q` can be paired again. -/
 theorem exists_forall_ge_boxTypeDA_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB)
+    (h : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
-    ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB (.inr hP)).coeff k = 0 :=
+    ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB h).coeff k = 0 :=
   let ⟨K, hK⟩ := hP
   let ⟨L, hL⟩ := hQ
   ⟨K * L + 1, fun k hk => by
     rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
+
+/-- If the conditions that the operations of `P` and of `Q` vanish from some arity on both have the
+alternative `p`, so does that for `P ⊠ Q`. When `P ⊠ Q` is the first factor of a box tensor product,
+`p` says that the second factor is bounded. -/
+theorem or_exists_forall_ge_boxTypeDA_coeff_eq_zero {p : Prop} (hdB : IsUngradedDGAlgebra dB)
+    (h : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP : p ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : p ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB h).coeff k = 0 :=
+  (or_and_left.mpr ⟨hP, hQ⟩).imp_right fun hb =>
+    P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB h hb.1 hb.2
 
 /-! ### Box tensor products with a bimodule whose operations do not lower a level -/
 
@@ -811,27 +840,30 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
       (by simpa only [UngradedAInfinityRightModule.matrix_act] using hact)
   rw [key, LinearEquiv.arrowCongr_apply, he, he']
 
-/-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C`
-and a type `D` structure `N` over `C`, the operations of `P` vanishing from some arity on, and `N`
-bounded or the operations of `Q` vanishing from some arity on, the coefficient of the type `D`
-structure `(P ⊠ Q) ⊠ N` from `(y ⊗ z) ⊗ x` to `(y' ⊗ z') ⊗ x'` is that of `P ⊠ (Q ⊠ N)` from
-`y ⊗ (z ⊗ x)` to `y' ⊗ (z' ⊗ x')`. Both are read on the unit rows of the box tensor differential
-of `B` with them, which is that of the type `A` module `(B ⊠ P) ⊠ Q` with `N`. -/
+/-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** Let `^B P_A` and `^A Q_C` be type `DA`
+bimodules and `N` a type `D` structure over `C`. Suppose that each pair of factors satisfies a
+one-sided boundedness condition: `Q` is left bounded or the operations of `P` vanish from some arity
+on; `N` is bounded or the operations of `P` vanish from some arity on; and `N` is bounded or the
+operations of `Q` vanish from some arity on. Then the coefficient of the type `D` structure
+`(P ⊠ Q) ⊠ N` from `(y ⊗ z) ⊗ x` to `(y' ⊗ z') ⊗ x'` is that of `P ⊠ (Q ⊠ N)` from `y ⊗ (z ⊗ x)` to
+`y' ⊗ (z' ⊗ x')`. -/
 theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0)
-    (y y' : Y) (z z' : Z) (x x' : X) :
-    (P.boxTypeDA Q hdB (.inr hP)).boxCoeff N ((y, z), x) ((y', z'), x') =
+    (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (y y' : Y) (z z' : Z) (x x' : X) :
+    (P.boxTypeDA Q hdB hPQ).boxCoeff N ((y, z), x) ((y', z'), x') =
       P.boxCoeff (Q.boxTypeD N hdA hQN) (y, (z, x)) (y', (z', x')) := by
   have hB := hdB.isUngradedDGRightModule
   -- Both coefficients are read off the box tensor differential of `B` on the unit rows.
-  have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB (.inr hP)).typeABoxDifferential_boxModule_single
-    N hdB (hQN.imp_right (P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hP)) ((y, z), x)) x')
-    (y', z')
+  have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB hPQ).typeABoxDifferential_boxModule_single
+    N hdB (P.or_exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPQ hPN hQN) ((y, z), x)) x')
+      (y', z')
   have h₂ := congrFun (congrFun (P.typeABoxDifferential_boxModule_single
-    (Q.boxTypeD N hdA hQN) hdB (Or.inr hP) (y, (z, x))) (z', x')) y'
-  have hPM := P.exists_forall_ge_boxModule_act_eq_zero hB hP
-  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB (.inr hP),
-    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA (Or.inr hPM) (Or.inr hPM) hQN]
+    (Q.boxTypeD N hdA hQN) hdB (isBounded_boxTypeD_or hPQ hPN hdA hQN) (y, (z, x))) (z', x')) y'
+  have hPM := P.exists_forall_ge_boxModule_act_eq_zero hB
+  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hPQ,
+    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA (hPQ.imp_right hPM)
+      (hPN.imp_right hPM) hQN]
   -- The two unit rows agree once the generators are regrouped.
   have he : (fun (q : Z × X) (u : Y) =>
       Pi.single (M := fun _ : (Y × Z) × X => B) ((y, z), x) 1 ((u, q.1), q.2)) =

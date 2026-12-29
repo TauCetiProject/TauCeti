@@ -359,16 +359,12 @@ private def markedContinuationEvaluationHomotopy {H₀ H₁ : θ₀.Homotopy θ�
   toFun w := markedContinuationEvaluation hθ₀ (F.homotopyAt w.1) hp₀ hpb hb x y w.2
   continuous_toFun := by
     refine MooreLoopSpace.isEmbedding_toMoorePath.continuous_iff.2 ?_
-    have hF : Continuous fun w : I × B ↦ (F.homotopyAt w.1).mooreTrack w.2 := by
-      refine MoorePath.continuous_iff.2 ⟨by simpa using continuous_const, ?_⟩
-      simp only [ContinuousMap.Homotopy.mooreTrack_apply,
-        ContinuousMap.HomotopyRel.homotopyAt_apply]
-      exact F.continuous.comp (by fun_prop)
     simp only [Function.comp_def, toMoorePath_markedContinuationEvaluation, MoorePath.mapSplit_def]
-    refine Continuous.moorePath_trans (Continuous.moorePath_trans (by fun_prop)
-      (Continuous.moorePath_trans ?_ (by fun_prop) _) _) (by fun_prop) _
-    exact hF.comp (by fun_prop :
-      Continuous fun w : I × markedSpace p x y ↦ (w.1, p x y w.2.val.1 w.2.val.2))
+    refine Continuous.moorePath_trans (Continuous.moorePath_mapTrack (φ := fun _ ↦ .id B)
+      (H := fun t : I ↦ (F.homotopyAt t).cast rfl (ContinuousMap.comp_id θ₁).symm) ?_
+      continuous_fst (by fun_prop) (by fun_prop) _) (by fun_prop) _
+    simp only [ContinuousMap.Homotopy.cast_apply, ContinuousMap.HomotopyRel.homotopyAt_apply]
+    exact F.continuous
   map_zero_left w := by
     congr 2
     exact F.homotopyAt_zero
