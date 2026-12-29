@@ -135,10 +135,10 @@ theorem index_eq_of_forall_bijective_smul_add_smul_sectionClassicalClosurePrinci
   refine ContinuousLinearMap.index_eq_of_segment _ _ fun τ ↦ ?_
   have hτ := isFredholm_of_bijective_sectionClassicalClosurePrincipalSymbol hψ hρψ hφ hχφ hq
     (T := ((1 - τ : ℝ) : ℂ) • T + ((τ : ℝ) : ℂ) • T') fun x ξ hξ ↦ by
-      rw [map_add, map_smul, map_smul]
-      exact h τ τ.property x ξ hξ
-  rw [← Complex.coe_smul, ← Complex.coe_smul]
-  exact hτ
+      simpa only [map_add, map_smul, Submodule.coe_add, Submodule.coe_smul, Pi.add_apply,
+        Pi.smul_apply] using h τ τ.property x ξ hξ
+  rw [Submodule.coe_add, Submodule.coe_smul, Submodule.coe_smul] at hτ
+  rwa [← Complex.coe_smul, ← Complex.coe_smul]
 
 end Segment
 

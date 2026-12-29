@@ -353,24 +353,8 @@ theorem continuousOn_chartFrameReading_sectionClassicalClosurePrincipalSymbol
         hχ b' hψ hρψ m s hq × CoordinateSpace n × CoordinateSpace n ↦
       chartFrameReading t₀ t₀' c
         (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
-          p.1).val p.2) (univ ×ˢ chartFrameDomain t₀ t₀' c) := by
-  rintro ⟨T₀, z₀⟩ ⟨-, hz₀⟩
-  -- Over a compact neighbourhood `Q` of `z₀` the readings are Lipschitz in `T`, uniformly on `Q`.
-  obtain ⟨Q, hQ, hz₀Q, hQt⟩ := exists_compact_subset
-    (Bundle.Trivialization.isOpen_chartFrameDomain t₀ t₀' c) hz₀
-  obtain ⟨C, hC₀, hC⟩ :=
-    exists_forall_norm_chartFrameReading_sectionClassicalClosurePrincipalSymbol_le hψ hρψ hφ hχφ m s
-      hq (t := t) (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hc t₀ t₀' hQ hQt
-  refine ((continuousOn_prod_of_continuousOn_lipschitzOnWith _ ⟨C, hC₀⟩ (fun T _ ↦ ?_)
-    fun z hz ↦ ?_).continuousAt (prod_mem_nhds Filter.univ_mem
-      (mem_interior_iff_mem_nhds.1 hz₀Q))).continuousWithinAt
-  · exact ((mem_continuousSectionHomogeneousCotangentSymbols_iff.1
-      (sectionClassicalClosurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s hq
-        T).property).2.2 c hc t₀ t₀').mono hQt
-  · refine LipschitzOnWith.of_dist_le_mul fun T _ T' _ ↦ ?_
-    have h := hC (T - T') 0 isCompactOperator_zero z hz
-    rw [map_sub, Submodule.coe_sub, Bundle.Trivialization.chartFrameReading_sub, sub_zero] at h
-    rwa [dist_eq_norm, dist_eq_norm]
+          p.1).val p.2) (univ ×ˢ chartFrameDomain t₀ t₀' c) :=
+  continuousOn_chartFrameReading_continuousSymbolExtension _ hc t₀ t₀'
 
 include hφ hχφ in
 /-- **A partition detecting the distance to the compact operators.** There are finitely many

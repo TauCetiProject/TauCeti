@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Homotopy
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Family
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Continuous families of continuous homogeneous symbols
@@ -80,11 +81,12 @@ theorem eventually_forall_bijective_smul_add_smul_of_continuousOn_chartFrameRead
   have hK (i : Fin N) := tsupport_prod_sphere_subset_chartFrameDomain (hθT i)
   have hmem (y : X) := mem_continuousSectionHomogeneousCotangentSymbols_iff.1 (a y).property
   -- The readings of `a y₀` at unit frequencies over the support of `θᵢ` have a margin `δᵢ` of
-  -- invertibility; `a y₀` is regarded as a constant homotopy.
-  choose δ hδ hδinv using fun i ↦ exists_forall_dist_chartFrameReading_lt_isInvertible (hc i)
-    (trivializationAt V E (x i)) (trivializationAt W F (x i)) (hθT i) (H := fun _ ↦ (a y₀).val)
-    ((((hmem y₀).2.2 _ (hc i) _ _).mono (hK i)).comp continuousOn_snd fun _ hq ↦ hq.2)
-    fun _ _ ↦ h₀
+  -- invertibility.
+  choose δ hδ hδinv using fun i ↦ exists_forall_isInvertible_of_dist_chartFrameReading_lt (hc i)
+    (trivializationAt V E (x i)) (trivializationAt W F (x i)) (hθT i)
+    (isCompact_singleton (x := y₀)) (H := fun y ↦ (a y).val)
+    ((ha _ (hc i) _ _).mono (prod_mono (subset_univ _) (hK i)))
+    fun y hy ↦ hy ▸ h₀
   -- By compactness the readings of `a y` there are within `δᵢ` of those of `a y₀` for `y` near
   -- `y₀`.
   have hnear (i : Fin N) : ∀ᶠ y in 𝓝 y₀, ∀ z ∈ tsupport (θ i) ×ˢ sphere (0 : CoordinateSpace n) 1,
@@ -92,19 +94,14 @@ theorem eventually_forall_bijective_smul_add_smul_of_continuousOn_chartFrameRead
           (chartAt (CoordinateSpace n) (x i)) (a y).val z)
         (chartFrameReading (trivializationAt V E (x i)) (trivializationAt W F (x i))
           (chartAt (CoordinateSpace n) (x i)) (a y₀).val z) < δ i := by
-    refine ((θ i).hasCompactSupport.isCompact.prod
-      (isCompact_sphere 0 1)).eventually_forall_of_forall_eventually fun z hz ↦ ?_
-    have hU := (Bundle.Trivialization.isOpen_chartFrameDomain (trivializationAt V E (x i))
-      (trivializationAt W F (x i)) (chartAt (CoordinateSpace n) (x i))).mem_nhds (hK i hz)
-    have h₁ := (ha _ (hc i) (trivializationAt V E (x i))
-      (trivializationAt W F (x i))).continuousAt (prod_mem_nhds (x := y₀) univ_mem hU)
-    have h₂ := (((hmem y₀).2.2 _ (hc i) (trivializationAt V E (x i))
-      (trivializationAt W F (x i))).continuousAt hU).comp
-        (x := (y₀, z)) (f := Prod.snd) continuousAt_snd
-    exact (h₁.dist h₂).eventually_lt continuousAt_const (by simpa using hδ i)
+    simpa only [nhdsWithin_univ] using ((θ i).hasCompactSupport.isCompact.prod
+      (isCompact_sphere 0 1)).eventually_forall_dist_lt_of_continuousOn
+        (f := fun y z ↦ chartFrameReading (trivializationAt V E (x i))
+          (trivializationAt W F (x i)) (chartAt (CoordinateSpace n) (x i)) (a y).val z)
+        ((ha _ (hc i) _ _).mono (prod_mono subset_rfl (hK i))) (mem_univ y₀) (hδ i)
   filter_upwards [eventually_all.2 hnear] with y hy τ hτ x' ξ hξ
   exact bijective_smul_add_smul_of_dist_lt hc _ _ hθ hθT
-    (fun i ↦ hδinv i 0 (left_mem_Icc.2 zero_le_one)) (hmem y₀).2.1 (hmem y).2.1
+    (fun i ↦ hδinv i y₀ rfl) (hmem y₀).2.1 (hmem y).2.1
     (fun i _ _ _ _ ↦ by simpa using hδ i)
     (fun i z hz u hu ↦ hy i (z, u) ⟨hz, by simpa using hu⟩) hτ x' hξ
 
