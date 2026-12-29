@@ -191,9 +191,14 @@ theorem integral_trilin_sub_eq_sub_sub {H : Type*} [NormedAddCommGroup H] [Norme
     by_cases hσi : SigmaFinite (μ.trim (ℱ.le i))
     · let T' : H →L[ℝ] F →L[ℝ] E →L[ℝ] G :=
         (ContinuousLinearMap.flipₗᵢ ℝ E F G).toContinuousLinearEquiv.toContinuousLinearMap ∘L T
-      exact hX.integral_bilin_sub_eq_zero (.id ℝ (E →L[ℝ] G)) hij
+      have hT' (e : H) (x : E) (y : F) : T' e y x = T e x y := by
+        simp only [T', ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+          LinearIsometryEquiv.coe_toContinuousLinearEquiv, ContinuousLinearMap.coe_flipₗᵢ,
+          ContinuousLinearMap.flip_apply]
+      have h := hX.integral_bilin_sub_eq_zero (.id ℝ (E →L[ℝ] G)) hij
         (T'.continuous₂.comp_aestronglyMeasurable
           (hv.prodMk (hY.stronglyMeasurable i).aestronglyMeasurable))
+      simpa only [Function.uncurry_apply_pair, ContinuousLinearMap.id_apply, hT'] using h
     · refine integral_eq_zero_of_ae ?_
       filter_upwards [hY.ae_eq_zero_of_not_sigmaFinite hσi] with ω h
       simp [h]

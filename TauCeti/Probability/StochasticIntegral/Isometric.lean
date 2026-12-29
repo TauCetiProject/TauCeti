@@ -48,7 +48,8 @@ The space `ℳ²(G)` is complete because the filtration is complete and the meas
 
 * `TauCeti.SimpleProcess.eNorm_integralL2ₗ_indicator_IocProd_sq`: the norm in `ℳ²(G)` of the
   elementary integral of the indicator of a predictable rectangle.
-* `TauCeti.SimpleProcess.inner_integralL2ₗ`: the adjoint of the elementary integral in `ℳ²`.
+* `TauCeti.SimpleProcess.inner_integralL2ₗ_left_eq_right`: the adjoint of the elementary integral
+  in `ℳ²`.
 * `TauCeti.stochasticIntegralL2_toL2Predictable`, `TauCeti.stochasticIntegralL2_unique`: the
   stochastic integral is the unique continuous linear map which agrees with the elementary integral
   on simple processes.
@@ -150,7 +151,7 @@ end Banach
 
 /-- **The adjoint of the elementary integral in `ℳ²`.** If `⟪B e x, y⟫ = ⟪x, B' e y⟫` for all `e`,
 `x` and `y`, then `⟪V ●[B] M, N⟫ = ⟪M, V ●[B'] N⟫` for the inner products of `ℳ²(G)` and `ℳ²(F)`. -/
-theorem inner_integralL2ₗ {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+theorem inner_integralL2ₗ_left_eq_right {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     [CompleteSpace F] [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
     [OrderTopology ι] [SecondCountableTopology ι] [SigmaFiniteFiltration P 𝓕]
     {B : E →L[ℝ] F →L[ℝ] G} {B' : E →L[ℝ] G →L[ℝ] F} (h : ∀ e x y, ⟪B e x, y⟫_ℝ = ⟪x, B' e y⟫_ℝ)
