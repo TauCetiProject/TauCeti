@@ -101,8 +101,9 @@ theorem IsComputedTwoSidedReflection.exists_eq (h : IsComputedTwoSidedReflection
     (unitaryGroupOf.val_reflection_one_mem_unitary v) hC hD' hB'
   simpa only [hP] using hstep
 
-/-- **Forward error of a computed two-sided reflection.** For `vᵀ v = 2`, conjugation
-by the reflector preserves the Frobenius norm of the backward error. -/
+/-- **Forward error of a computed two-sided reflection.** For `vᵀ v = 2` and `(n + 2) u < 1`,
+the computed `B'` satisfies `‖B' - P B P‖ ≤ (2 K + K²) ‖B‖` in the Frobenius norm, where
+`P = I - v vᵀ` and `K = 2 η (2 + η) + (1 + 2 (1 + η)²) γ_(n+2)`. -/
 theorem IsComputedTwoSidedReflection.norm_sub_le (h : IsComputedTwoSidedReflection rnd u η v B B')
     (hv : v ⬝ᵥ v = 2) (hn : ((n + 2 : ℕ) : ℝ) * u < 1) :
     let P := ((unitaryGroupOf.reflection isHermitian_one v : GL (Fin n) ℝ) :

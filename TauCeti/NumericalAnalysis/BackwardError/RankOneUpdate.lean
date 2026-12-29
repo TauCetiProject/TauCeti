@@ -168,6 +168,14 @@ theorem norm_sub_le (h : IsComputedRankOneUpdate rnd u a b x y)
 
 end IsComputedRankOneUpdate
 
+private theorem IsComputedRankOneUpdate.eta_and_roundingGamma_nonneg {η : ℝ} {v v' x y : Fin m → ℝ}
+    (h : IsComputedRankOneUpdate rnd u v' v' x y) (hv : v ⬝ᵥ v = 2)
+    (hv' : ∀ i, |v' i - v i| ≤ η * |v i|) (hm : ((m + 2 : ℕ) : ℝ) * u < 1) :
+    0 ≤ η ∧ 0 ≤ roundingGamma u (m + 2) := by
+  obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := Function.ne_iff.1 fun hv0 : v = 0 ↦ by simp [hv0] at hv
+  have hη : 0 ≤ η := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hv' i)) (abs_pos.2 hi)
+  exact ⟨hη, roundingGamma_nonneg (h.nonneg i) hm⟩
+
 /-- **A reflector applied with a computed vector.** Let `P = I - v vᵀ` be the reflector in `v`,
 normalised by `vᵀ v = 2`, and let `v'` satisfy `|v' - v| ≤ η |v|` entrywise. If `y` is a computed
 rank-one update `(I - v' v'ᵀ) x` and `(m + 2) u < 1`, then
@@ -183,15 +191,7 @@ theorem IsComputedRankOneUpdate.norm_sub_reflection_mulVec_le {η : ℝ} {v v' x
       Matrix (Fin m) (Fin m) ℝ) *ᵥ x = x - (v ⬝ᵥ x) • v := by
     rw [unitaryGroupOf.reflection_mulVec]
     simp [hv]
-  have hv0 : v ≠ 0 := by
-    rintro rfl
-    simp at hv
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.1 hv0
-  have hγ : 0 ≤ roundingGamma u (m + 2) := roundingGamma_nonneg (h.nonneg i₀) hm
-  have hη : 0 ≤ η := by
-    by_contra! hη
-    have := (abs_nonneg _).trans (hv' i₀)
-    nlinarith [abs_pos.2 hi₀]
+  obtain ⟨hη, hγ⟩ := h.eta_and_roundingGamma_nonneg hv hv' hm
   have hN : ‖WithLp.toLp 2 v‖ ^ 2 = 2 := by
     rw [← EuclideanSpace.dotProduct_ofLp_self, WithLp.ofLp_toLp, hv]
   have hsq : ‖WithLp.toLp 2 v'‖ * ‖WithLp.toLp 2 v'‖ ≤ 2 * (1 + η) ^ 2 := by
@@ -207,17 +207,14 @@ theorem IsComputedRankOneUpdate.norm_sub_reflection_mulVec_le {η : ℝ} {v v' x
   nlinarith [h.norm_sub_le hm, mul_le_mul_of_nonneg_left hsq hγ,
     norm_nonneg (WithLp.toLp 2 x)]
 
-/-- The constant `2 η (2 + η) + (1 + 2 (1 + η)²) γ_(m+2)` of
-`TauCeti.IsComputedRankOneUpdate.norm_sub_reflection_mulVec_le` is nonnegative: `vᵀ v = 2` makes
-`v` nonzero, so `|v' - v| ≤ η |v|` forces `0 ≤ η`, and a computed rank-one update of positive
-length has `0 ≤ u`. -/
+/-- Suppose `vᵀ v = 2`, `|v' - v| ≤ η |v|` entrywise, and `(m + 2) u < 1`. If `y` is a computed
+rank-one update `(I - v' v'ᵀ) x`, then the constant `2 η (2 + η) + (1 + 2 (1 + η)²) γ_(m+2)`
+in `TauCeti.IsComputedRankOneUpdate.norm_sub_reflection_mulVec_le` is nonnegative. -/
 theorem IsComputedRankOneUpdate.reflectionErrorConstant_nonneg {η : ℝ} {v v' x y : Fin m → ℝ}
     (h : IsComputedRankOneUpdate rnd u v' v' x y) (hv : v ⬝ᵥ v = 2)
     (hv' : ∀ i, |v' i - v i| ≤ η * |v i|) (hm : ((m + 2 : ℕ) : ℝ) * u < 1) :
     0 ≤ 2 * η * (2 + η) + (1 + 2 * (1 + η) ^ 2) * roundingGamma u (m + 2) := by
-  obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := Function.ne_iff.1 fun hv0 : v = 0 ↦ by simp [hv0] at hv
-  have hη : 0 ≤ η := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hv' i)) (abs_pos.2 hi)
-  have hγ := roundingGamma_nonneg (h.nonneg i) hm
+  obtain ⟨hη, hγ⟩ := h.eta_and_roundingGamma_nonneg hv hv' hm
   positivity
 
 end TauCeti
