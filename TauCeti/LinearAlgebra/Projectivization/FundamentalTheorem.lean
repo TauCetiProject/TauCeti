@@ -16,10 +16,12 @@ import TauCeti.LinearAlgebra.Span.Basic
 # The fundamental theorem of projective geometry
 
 Let `K` and `L` be division rings, `V` a `K`-vector space of rank at least three and `W` an
-`L`-vector space. This file proves that every surjective map
+`L`-vector space. This file proves that every map
 `f : Projectivization K V → Projectivization L W` preserving lines
-(`Projectivization.PreservesLines`) is induced by a bijective semilinear map `S : V → W` over a
-ring isomorphism `σ : K ≃+* L` (`Projectivization.PreservesLines.exists_map_eq`).
+(`Projectivization.PreservesLines`) is induced by an injective semilinear map `S : V → W` over a
+ring homomorphism `σ : K →+* L` (`Projectivization.PreservesLines.exists_semilinearMap_map_eq`).
+When `f` is surjective, `σ : K ≃+* L` is a ring isomorphism and `S` is bijective
+(`Projectivization.PreservesLines.exists_map_eq`).
 
 * When `L` is a field, `σ` is determined by `f`
   (`Projectivization.PreservesLines.existsUnique_ringEquiv`), and `S` is determined up to a
@@ -106,6 +108,19 @@ private lemma IsLineMap.smul_mem (hg : IsLineMap K L g) (a : K) (x : V) :
   · simp [hg.map_zero]
   · exact (hg.mem_span_singleton_iff hx _).1 (Submodule.smul_mem _ _ (mem_span_singleton_self _))
 
+/-- An `IsLineMap` maps linearly independent pairs to linearly independent pairs. -/
+private lemma IsLineMap.linearIndependent_pair (hg : IsLineMap K L g) {x y : V}
+    (hx : x ≠ 0) (hy : y ∉ K ∙ x) : LinearIndependent L ![g x, g y] :=
+  (LinearIndependent.pair_iff' (hg.ne_zero hx)).2 fun e he ↦
+    (hg.mem_span_singleton_iff hx y).not.1 hy (mem_span_singleton.2 ⟨e, he⟩)
+
+/-- A nonzero vector in the line spanned by `w` spans the same line as `w`. -/
+private lemma span_singleton_eq_of_mem_of_ne_zero {t w : W} (ht : t ∈ L ∙ w) (h₀ : t ≠ 0) :
+    L ∙ t = L ∙ w :=
+  le_antisymm ((span_singleton_le_iff_mem _ _).2 ht)
+    ((span_singleton_le_iff_mem _ _).2
+      (mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self _) h₀ ht))
+
 variable (L) in
 open scoped Classical in
 /-- For `x` outside `K ∙ v₀`, the representative `t` of the line of `g x` such that `g v₀ + t`
@@ -150,10 +165,7 @@ private lemma base_ne_zero (hg : IsLineMap K L g) (hv₀ : v₀ ≠ 0) {x : V} (
 
 private lemma span_base (hg : IsLineMap K L g) (hv₀ : v₀ ≠ 0) {x : V} (hx : x ∉ K ∙ v₀) :
     L ∙ base L g v₀ x = L ∙ g x :=
-  le_antisymm ((span_singleton_le_iff_mem _ _).2 (base_spec hg hv₀ hx).1)
-    ((span_singleton_le_iff_mem _ _).2
-      (mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self _)
-        (base_ne_zero hg hv₀ hx) (base_spec hg hv₀ hx).1))
+  span_singleton_eq_of_mem_of_ne_zero (base_spec hg hv₀ hx).1 (base_ne_zero hg hv₀ hx)
 
 private lemma notMem_span_singleton_image (hg : IsLineMap K L g) (hv₀ : v₀ ≠ 0) {x : V}
     (hx : x ∉ K ∙ v₀) : g x ∉ L ∙ g v₀ :=
@@ -168,10 +180,7 @@ private lemma span_add_base (hg : IsLineMap K L g) (hv₀ : v₀ ≠ 0) {x : V} 
       exact neg_mem (base_spec hg hv₀ hx).1
     exact mem_of_mem_span_singleton_of_ne_zero (L ∙ g v₀) (mem_span_singleton_self _)
       (hg.ne_zero hv₀) hgx
-  exact le_antisymm ((span_singleton_le_iff_mem _ _).2 (base_spec hg hv₀ hx).2)
-    ((span_singleton_le_iff_mem _ _).2
-      (mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self _) hne
-        (base_spec hg hv₀ hx).2))
+  exact span_singleton_eq_of_mem_of_ne_zero (base_spec hg hv₀ hx).2 hne
 
 /-- The images under `base` of `x` and `y` keep `g v₀`, `base L g v₀ x`, and `base L g v₀ y`
 linearly independent over `L`. -/
@@ -383,9 +392,7 @@ private lemma span_liftMap (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
   · rw [hx₀, liftMap_zero hg hV hv₀, hg.map_zero]
   by_cases hx : x ∈ K ∙ v₀
   · obtain ⟨h₁, h₂⟩ := liftMap_mem_of_mem hg hV hv₀ hx hx₀
-    exact le_antisymm ((span_singleton_le_iff_mem _ _).2 h₁)
-      ((span_singleton_le_iff_mem _ _).2
-        (mem_of_mem_span_singleton_of_ne_zero _ (mem_span_singleton_self _) h₂ h₁))
+    exact span_singleton_eq_of_mem_of_ne_zero h₁ h₂
   · rw [liftMap_eq_base hg hV hv₀ hx, span_base hg hv₀ hx]
 
 private lemma isLineMap_liftMap (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank K V)
@@ -402,8 +409,7 @@ private lemma eq_of_liftMap_smul (hg : IsLineMap K L g) (hV : 3 ≤ Module.rank 
   obtain ⟨e, he⟩ := mem_span_singleton.1 (hl.smul_mem a (x + y))
   rw [liftMap_add hg hV hv₀, smul_add, smul_add, liftMap_add hg hV hv₀, hc, hd] at he
   have hxy : LinearIndependent L ![liftMap K L g v₀ x, liftMap K L g v₀ y] :=
-    (LinearIndependent.pair_iff' (hl.ne_zero hx)).2 fun e' he' ↦
-      (hl.mem_span_singleton_iff hx y).not.1 hy (mem_span_singleton.2 ⟨e', he'⟩)
+    hl.linearIndependent_pair hx hy
   obtain ⟨h₁, h₂⟩ := hxy.eq_of_pair he
   exact h₁.symm.trans h₂
 
@@ -478,9 +484,7 @@ private lemma IsLineMap.ringHom_surjective (hg : IsLineMap K L g)
   obtain ⟨z, hz⟩ := exists_notMem_span_pair_of_three_le_rank hV v v
   rw [Set.pair_eq_singleton] at hz
   have hz₀ : z ≠ 0 := fun h₀ ↦ hz (h₀ ▸ zero_mem _)
-  have hvz : LinearIndependent L ![S v, S z] :=
-    (LinearIndependent.pair_iff' (hSl.ne_zero hv₀)).2 fun e he ↦
-      (hSl.mem_span_singleton_iff hv₀ z).not.1 hz (mem_span_singleton.2 ⟨e, he⟩)
+  have hvz : LinearIndependent L ![S v, S z] := hSl.linearIndependent_pair hv₀ hz
   -- the line of `S v + c • S z` is the line of some `S u`
   have hw₀ : S v + c • S z ≠ 0 := fun h ↦ one_ne_zero
     (hvz.eq_zero_of_pair (s := 1) (t := c) (by rwa [one_smul])).1
@@ -528,6 +532,24 @@ private lemma isLineMap_repMap (hf : PreservesLines f) : IsLineMap K L (repMap f
     rw [← span_singleton_le_iff_mem, ← span_singleton_le_iff_mem, span_insert, span_insert]
     exact h
 
+/-- **The fundamental theorem of projective geometry (injective form).** A line-preserving map
+`f : Projectivization K V → Projectivization L W`, with `V` of rank at least three, is induced by
+an injective semilinear map over a ring homomorphism `σ : K →+* L`. -/
+theorem PreservesLines.exists_semilinearMap_map_eq (hf : PreservesLines f)
+    (hV : 3 ≤ Module.rank K V) :
+    ∃ (σ : K →+* L) (S : V →ₛₗ[σ] W) (hS : Function.Injective S), map S hS = f := by
+  have hg := isLineMap_repMap hf
+  obtain ⟨σ, S, hS⟩ := hg.exists_semilinearMap hV
+  have hSl := hg.of_span_singleton_eq hS
+  have hSi : Function.Injective S :=
+    (injective_iff_map_eq_zero S).2 fun x hx ↦ (hSl.eq_zero_iff x).1 hx
+  refine ⟨σ, S, hSi, funext fun p ↦ ?_⟩
+  induction p using ind with | h v hv =>
+  rw [map_mk]
+  apply submodule_injective
+  rw [submodule_mk, ← span_repMap hv]
+  exact hS v
+
 /-- **The fundamental theorem of projective geometry.** A surjective line-preserving map
 `f : Projectivization K V → Projectivization L W`, with `V` of rank at least three, is induced by a
 bijective semilinear map over a ring isomorphism `σ : K ≃+* L`. -/
@@ -535,32 +557,27 @@ theorem PreservesLines.exists_map_eq (hf : PreservesLines f) (hsurj : Function.S
     (hV : 3 ≤ Module.rank K V) :
     ∃ (σ : K ≃+* L) (S : V →ₛₗ[(σ : K →+* L)] W) (hS : Function.Bijective S),
       map S hS.injective = f := by
+  obtain ⟨σ, S, hSi, hmap⟩ := hf.exists_semilinearMap_map_eq hV
+  have hS : ∀ x, L ∙ S x = L ∙ repMap f x := fun x ↦ by
+    by_cases hx : x = 0
+    · simp [hx, repMap]
+    · have h := congrArg Projectivization.submodule (congrFun hmap (mk K x hx))
+      simpa [map_mk, submodule_mk, span_repMap hx] using h
   have hg := isLineMap_repMap hf
-  obtain ⟨σ, S, hS⟩ := hg.exists_semilinearMap hV
   have hgs : ∀ w : W, w ≠ 0 → ∃ u, L ∙ repMap f u = L ∙ w := fun w hw ↦ by
     obtain ⟨p, hp⟩ := hsurj (mk L w hw)
     refine ⟨p.rep, ?_⟩
     rw [span_repMap p.rep_ne_zero, mk_rep, hp, submodule_mk]
   have hσ := hg.ringHom_surjective hV hS hgs
-  have hSl := hg.of_span_singleton_eq hS
-  have hSi : Function.Injective S :=
-    (injective_iff_map_eq_zero S).2 fun x hx ↦ (hSl.eq_zero_iff x).1 hx
-  have : RingHomSurjective σ := ⟨hσ⟩
-  let σ' : K ≃+* L := RingEquiv.ofBijective σ ⟨σ.injective, hσ⟩
-  let S' : V →ₛₗ[(σ' : K →+* L)] W := S
-  have hmap : map S' hSi = f := funext fun p ↦ by
-    induction p using ind with | h v hv =>
-    rw [map_mk]
-    apply submodule_injective
-    rw [submodule_mk, ← span_repMap hv]
-    exact hS v
-  have hSs : Function.Surjective S' := fun w ↦ by
+  obtain ⟨σ', rfl⟩ : ∃ σ' : K ≃+* L, (σ' : K →+* L) = σ :=
+    ⟨RingEquiv.ofBijective σ ⟨σ.injective, hσ⟩, RingHom.ext fun _ ↦ rfl⟩
+  have hSs : Function.Surjective S := fun w ↦ by
     rcases eq_or_ne w 0 with rfl | hw
-    · exact ⟨0, map_zero S'⟩
-    · refine (submodule_mk_le_iff hw).1 ((mem_range_map_iff (f := S') hSi _).1 ?_)
+    · exact ⟨0, map_zero S⟩
+    · refine (submodule_mk_le_iff hw).1 ((mem_range_map_iff (f := S) hSi _).1 ?_)
       rw [hmap]
       exact hsurj (mk L w hw)
-  exact ⟨σ', S', ⟨hSi, hSs⟩, hmap⟩
+  exact ⟨σ', S, ⟨hSi, hSs⟩, hmap⟩
 
 /-- **The fundamental theorem of projective geometry, with uniqueness of the ring isomorphism.**
 When `L` is a field, the ring isomorphism `σ` of a bijective semilinear map inducing a surjective
@@ -587,7 +604,10 @@ theorem PreservesLines.exists_linearMap_map_eq {K V W : Type*} [DivisionRing K]
     (hsurj : Function.Surjective f) (hV : 3 ≤ Module.rank K V) :
     ∃ (S : V →ₗ[K] W) (hS : Function.Bijective S), map S hS.injective = f := by
   obtain ⟨σ, S, hS, h⟩ := hf.exists_map_eq hsurj hV
-  obtain rfl : σ = RingEquiv.refl K := Subsingleton.elim _ _
+  have hσ : (σ : K →+* K) = RingHom.id K := by
+    rw [Subsingleton.elim σ (RingEquiv.refl K), RingEquiv.toRingHom_refl]
+  generalize (σ : K →+* K) = τ at S hS h hσ
+  subst hσ
   exact ⟨S, hS, h⟩
 
 end Collineation
