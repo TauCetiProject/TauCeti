@@ -5,7 +5,6 @@ Authors: Tau Ceti
 -/
 module
 
-import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric

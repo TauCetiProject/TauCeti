@@ -14,7 +14,6 @@ import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussSummation
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.RingTheory.Binomial
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 /-!
 # The complete elliptic integrals of the first and second kind as power series

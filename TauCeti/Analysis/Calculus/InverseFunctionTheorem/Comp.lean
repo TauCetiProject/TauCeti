@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
-public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 
 /-!
 # Regularity read through a local diffeomorphism

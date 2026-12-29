@@ -7,13 +7,11 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.Theta
 public import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Normalized
-import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.AGM
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Hypergeometric
-import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Derivative
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.RankOne

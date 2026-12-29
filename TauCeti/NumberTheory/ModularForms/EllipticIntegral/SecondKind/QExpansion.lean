@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 public import TauCeti.NumberTheory.ModularForms.EllipticIntegral.SecondKind.Theta
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
-import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 import TauCeti.NumberTheory.ModularForms.ThetaSeries.RankOne
 import TauCeti.RingTheory.PowerSeries.Basic
 
