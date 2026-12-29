@@ -376,14 +376,6 @@ theorem IsPoissonRandomMeasure.variance_integral (h : IsPoissonRandomMeasure P N
     h.covariance_integral hf₁ hf₂ hf₁ hf₂]
   simp only [sq]
 
-/-- The mean count of a Poisson random measure on a measurable set of finite intensity is the
-intensity of the set. -/
-theorem IsPoissonRandomMeasure.integral_measureReal (h : IsPoissonRandomMeasure P N Λ) {A : Set X}
-    (hA : MeasurableSet A) (hΛA : Λ A ≠ ∞) : ∫ ω, (N ω).real A ∂P = Λ.real A := by
-  have hi : Integrable (A.indicator (1 : X → ℝ)) Λ :=
-    (integrable_indicator_iff hA).2 (integrableOn_const hΛA)
-  simpa only [integral_indicator_one hA] using h.integral_integral hi
-
 /-- The count of a Poisson random measure on a measurable set of finite intensity is square
 integrable. -/
 theorem IsPoissonRandomMeasure.memLp_two_measureReal (h : IsPoissonRandomMeasure P N Λ) {A : Set X}

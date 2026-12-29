@@ -25,20 +25,23 @@ elementary fields extends to the predictable fields of finite mean energy.
 
 ## Main definitions
 
-* `TauCeti.elementaryField ℱ ν`: the space of the elementary fields.
+* `MeasureTheory.Filtration.elementaryField ℱ ν`: the space of the elementary fields.
 
 ## Main results
 
-* `TauCeti.elementaryField.induction_on`: induction on elementary fields.
-* `TauCeti.elementaryField.isPredictableField`: elementary fields are predictable.
-* `TauCeti.elementaryField.memLp_two`: elementary fields are square integrable up to each horizon.
-* `TauCeti.elementaryField.integrable_section`: at each sample point, elementary fields are
-  integrable in time and space.
-* `TauCeti.elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the elementary
-  fields among the predictable fields of finite mean energy.
-* `TauCeti.elementaryField.exists_seq_forall_tendsto_lintegral_fieldEnergy_sub`: a predictable field
-  whose mean energy is finite up to every horizon is the limit of one sequence of elementary fields
-  in mean energy up to every horizon.
+* `MeasureTheory.Measure.integral_step_mul_step`: the integral of the product of two of the fields
+  `1_{(r, r']}(s) a(ω) 1_A(y)`.
+* `MeasureTheory.Filtration.elementaryField.induction_on`: induction on elementary fields.
+* `MeasureTheory.Filtration.elementaryField.isPredictableField`: elementary fields are predictable.
+* `MeasureTheory.Filtration.elementaryField.memLp`: elementary fields are in every `Lᵖ` up to each
+  horizon.
+* `MeasureTheory.Filtration.elementaryField.integrable_section`: at each sample point, elementary
+  fields are integrable in time and space.
+* `MeasureTheory.Filtration.elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt`: density of the
+  elementary fields among the predictable fields of finite mean energy.
+* `MeasureTheory.Filtration.elementaryField.exists_seq_forall_tendsto_lintegral_fieldEnergy_sub`: a
+  predictable field whose mean energy is finite up to every horizon is the limit of one sequence of
+  elementary fields in mean energy up to every horizon.
 
 ## References
 
@@ -48,100 +51,15 @@ elementary fields extends to the predictable fields of finite mean energy.
 
 public section
 
-open MeasureTheory Set Filter
+open TauCeti Set Filter
 open scoped ENNReal NNReal Topology
 
-namespace TauCeti
-
-variable {E Ω : Type*} [MeasurableSpace E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  {ν : Measure E} {ℱ : Filtration ℝ≥0 mΩ} {f g : ℝ≥0 → E → Ω → ℝ} {T : ℝ≥0}
-
-/-- The space of the **elementary fields**: the linear span of the fields
-`1_{(r, r']}(s) a(ω) 1_A(y)`, for `r ≤ r'`, a bounded `ℱ r`-measurable `a` and a measurable set `A`
-of finite measure. -/
-def elementaryField (ℱ : Filtration ℝ≥0 mΩ) (ν : Measure E) : Submodule ℝ (ℝ≥0 → E → Ω → ℝ) :=
-  Submodule.span ℝ {f | ∃ r r' : ℝ≥0, r ≤ r' ∧ ∃ a : Ω → ℝ, (∃ C, ∀ ω, |a ω| ≤ C) ∧
-    Measurable[ℱ r] a ∧ ∃ A : Set E, MeasurableSet A ∧ ν A ≠ ∞ ∧
-      f = fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y}
-
-/-- The defining formula of the space of elementary fields. -/
-theorem elementaryField_def (ℱ : Filtration ℝ≥0 mΩ) (ν : Measure E) :
-    elementaryField ℱ ν =
-      Submodule.span ℝ {f | ∃ r r' : ℝ≥0, r ≤ r' ∧ ∃ a : Ω → ℝ, (∃ C, ∀ ω, |a ω| ≤ C) ∧
-        Measurable[ℱ r] a ∧ ∃ A : Set E, MeasurableSet A ∧ ν A ≠ ∞ ∧
-          f = fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y} :=
-  (rfl)
-
-namespace elementaryField
-
-/-- The field `1_{(r, r']}(s) a(ω) 1_A(y)`, for `a` bounded and known at the time `r`, and `A`
-measurable of finite measure, is elementary. -/
-theorem step_mem {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, ∀ ω, |a ω| ≤ C)
-    (ha : Measurable[ℱ r] a) {A : Set E} (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
-    (fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y) ∈ elementaryField ℱ ν :=
-  Submodule.subset_span ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩
-
-/-- **Induction on elementary fields.** A property of the elementary fields holds for all of them if
-it holds for the fields `1_{(r, r']}(s) a(ω) 1_A(y)`, with `a` and `A` as in `step_mem`, and for
-zero, and is preserved by sums and constant multiples. -/
-@[elab_as_elim]
-theorem induction_on {motive : ∀ f, f ∈ elementaryField ℱ ν → Prop} (hf : f ∈ elementaryField ℱ ν)
-    (step : ∀ (r r' : ℝ≥0) (h : r ≤ r') (a : Ω → ℝ) (hC : ∃ C, ∀ ω, |a ω| ≤ C)
-      (ha : Measurable[ℱ r] a) (A : Set E) (hA : MeasurableSet A) (hνA : ν A ≠ ∞),
-      motive _ (step_mem h hC ha hA hνA))
-    (zero : motive 0 (zero_mem _))
-    (add : ∀ f g hf hg, motive f hf → motive g hg → motive (f + g) (add_mem hf hg))
-    (smul : ∀ (c : ℝ) f hf, motive f hf → motive (c • f) (Submodule.smul_mem _ c hf)) :
-    motive f hf := by
-  induction hf using Submodule.span_induction with
-  | mem f hf =>
-    obtain ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩ := hf
-    exact step r r' h a hC ha A hA hνA
-  | zero => exact zero
-  | add f g hf hg h h' => exact add f g hf hg h h'
-  | smul c f hf h => exact smul c f hf h
-
-/-- Elementary fields are predictable. -/
-theorem isPredictableField (hf : f ∈ elementaryField ℱ ν) : IsPredictableField ℱ f := by
-  induction hf using elementaryField.induction_on with
-  | step r r' _ a _ ha A hA _ =>
-    exact (IsPredictableField.of_isStronglyPredictable
-      (isStronglyPredictable_indicator_Ioc_mul ha.stronglyMeasurable r')).mul
-      (.of_measurable ((measurable_one.indicator hA).comp measurable_snd))
-  | zero => exact .zero
-  | add f g _ _ hf hg => exact hf.add hg
-  | smul c f _ hf => exact hf.const_smul c
-
-/-- Elementary fields are square integrable in time, sample point and space. -/
-theorem memLp_two [IsFiniteMeasure P] (hf : f ∈ elementaryField ℱ ν) (T : ℝ≥0) :
-    MemLp (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
-      (((Probability.timeMeasure T).prod P).prod ν) := by
-  induction hf using elementaryField.induction_on with
-  | step r r' _ a haC ha A hA hνA =>
-    obtain ⟨C, hC⟩ := haC
-    exact (((memLp_const (1 : ℝ)).indicator measurableSet_Ioc.nullMeasurableSet).mul_prod
-      (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC))).mul_prod
-      (memLp_indicator_const 2 hA.nullMeasurableSet (1 : ℝ) (.inr hνA))
-  | zero => exact MemLp.zero
-  | add f g _ _ hf hg => exact hf.add hg
-  | smul c f _ hf => exact hf.const_smul c
-
-/-- The sections of an elementary field are integrable in time and space. -/
-theorem integrable_section (hf : f ∈ elementaryField ℱ ν) (ω : Ω) :
-    Integrable (fun z : ℝ≥0 × E ↦ f z.1 z.2 ω) (nnvolume.prod ν) := by
-  induction hf using elementaryField.induction_on with
-  | step r r' _ a _ _ A hA hνA =>
-    exact Integrable.mul_prod (f := fun s ↦ (Ioc r r').indicator 1 s * a ω)
-      (((integrable_indicator_iff measurableSet_Ioc).2
-        (integrableOn_const (by simp))).mul_const _)
-      ((integrable_indicator_iff hA).2 (integrableOn_const hνA))
-  | zero => exact integrable_zero _ _ _
-  | add f g _ _ hf hg => exact hf.add hg
-  | smul c f _ hf => exact hf.const_mul c
+namespace MeasureTheory
 
 /-- The integral of the product of two fields of the form `1_{(r, r']}(s) a(ω) 1_A(y)` over
 `(0, T] × Ω × E`. -/
-theorem integral_step_mul_step (P : Measure Ω) [SFinite P] (ν : Measure E) [SFinite ν]
+theorem Measure.integral_step_mul_step {E Ω : Type*} [MeasurableSpace E]
+    {mΩ : MeasurableSpace Ω} (P : Measure Ω) [SFinite P] (ν : Measure E) [SFinite ν]
     (r r' u u' T : ℝ≥0) (a b : Ω → ℝ) {A B : Set E} (hA : MeasurableSet A) (hB : MeasurableSet B) :
     ∫ z : (ℝ≥0 × Ω) × E, (Ioc r r').indicator 1 z.1.1 * a z.1.2 * A.indicator 1 z.2 *
         ((Ioc u u').indicator 1 z.1.1 * b z.1.2 * B.indicator 1 z.2)
@@ -160,12 +78,100 @@ theorem integral_step_mul_step (P : Measure Ω) [SFinite P] (ν : Measure E) [SF
     integral_indicator_one (measurableSet_Ioc.inter measurableSet_Ioc),
     integral_indicator_one (hA.inter hB)]
 
+namespace Filtration
+
+variable {E Ω : Type*} [MeasurableSpace E] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {ν : Measure E} {ℱ : Filtration ℝ≥0 mΩ} {f g : ℝ≥0 → E → Ω → ℝ} {T : ℝ≥0}
+
+/-- The space of the **elementary fields**: the linear span of the fields
+`1_{(r, r']}(s) a(ω) 1_A(y)`, for `r ≤ r'`, a bounded `ℱ r`-measurable `a` and a measurable set `A`
+of finite measure. -/
+def elementaryField (ℱ : Filtration ℝ≥0 mΩ) (ν : Measure E) : Submodule ℝ (ℝ≥0 → E → Ω → ℝ) :=
+  Submodule.span ℝ {f | ∃ r r' : ℝ≥0, r ≤ r' ∧ ∃ a : Ω → ℝ, (∃ C, ∀ ω, |a ω| ≤ C) ∧
+    Measurable[ℱ r] a ∧ ∃ A : Set E, MeasurableSet A ∧ ν A ≠ ∞ ∧
+      f = fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y}
+
+/-- The defining formula of the space of elementary fields. -/
+theorem elementaryField_def (ℱ : Filtration ℝ≥0 mΩ) (ν : Measure E) :
+    ℱ.elementaryField ν =
+      Submodule.span ℝ {f | ∃ r r' : ℝ≥0, r ≤ r' ∧ ∃ a : Ω → ℝ, (∃ C, ∀ ω, |a ω| ≤ C) ∧
+        Measurable[ℱ r] a ∧ ∃ A : Set E, MeasurableSet A ∧ ν A ≠ ∞ ∧
+          f = fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y} :=
+  (rfl)
+
+namespace elementaryField
+
+/-- The field `1_{(r, r']}(s) a(ω) 1_A(y)`, for `a` bounded and known at the time `r`, and `A`
+measurable of finite measure, is elementary. -/
+theorem step_mem {r r' : ℝ≥0} (h : r ≤ r') {a : Ω → ℝ} (hC : ∃ C, ∀ ω, |a ω| ≤ C)
+    (ha : Measurable[ℱ r] a) {A : Set E} (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
+    (fun s y ω ↦ (Ioc r r').indicator 1 s * a ω * A.indicator 1 y) ∈ ℱ.elementaryField ν :=
+  Submodule.subset_span ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩
+
+/-- **Induction on elementary fields.** A property of the elementary fields holds for all of them if
+it holds for the fields `1_{(r, r']}(s) a(ω) 1_A(y)`, with `a` and `A` as in `step_mem`, and for
+zero, and is preserved by sums and constant multiples. -/
+@[elab_as_elim]
+theorem induction_on {motive : ∀ f, f ∈ ℱ.elementaryField ν → Prop} (hf : f ∈ ℱ.elementaryField ν)
+    (step : ∀ (r r' : ℝ≥0) (h : r ≤ r') (a : Ω → ℝ) (hC : ∃ C, ∀ ω, |a ω| ≤ C)
+      (ha : Measurable[ℱ r] a) (A : Set E) (hA : MeasurableSet A) (hνA : ν A ≠ ∞),
+      motive _ (step_mem h hC ha hA hνA))
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ f g hf hg, motive f hf → motive g hg → motive (f + g) (add_mem hf hg))
+    (smul : ∀ (c : ℝ) f hf, motive f hf → motive (c • f) (Submodule.smul_mem _ c hf)) :
+    motive f hf := by
+  induction hf using Submodule.span_induction with
+  | mem f hf =>
+    obtain ⟨r, r', h, a, hC, ha, A, hA, hνA, rfl⟩ := hf
+    exact step r r' h a hC ha A hA hνA
+  | zero => exact zero
+  | add f g hf hg h h' => exact add f g hf hg h h'
+  | smul c f hf h => exact smul c f hf h
+
+/-- Elementary fields are predictable. -/
+theorem isPredictableField (hf : f ∈ ℱ.elementaryField ν) : IsPredictableField ℱ f := by
+  induction hf using elementaryField.induction_on with
+  | step r r' _ a _ ha A hA _ =>
+    exact (IsPredictableField.of_isStronglyPredictable
+      (isStronglyPredictable_indicator_Ioc_mul ha.stronglyMeasurable r')).mul
+      (.of_measurable ((measurable_one.indicator hA).comp measurable_snd))
+  | zero => exact .zero
+  | add f g _ _ hf hg => exact hf.add hg
+  | smul c f _ hf => exact hf.const_smul c
+
+/-- Elementary fields are in `Lᵖ` in time, sample point and space, for every exponent `p`. -/
+theorem memLp [IsFiniteMeasure P] (hf : f ∈ ℱ.elementaryField ν) (T : ℝ≥0) (p : ℝ≥0∞) :
+    MemLp (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) p
+      (((Probability.timeMeasure T).prod P).prod ν) := by
+  induction hf using elementaryField.induction_on with
+  | step r r' _ a haC ha A hA hνA =>
+    obtain ⟨C, hC⟩ := haC
+    exact (((memLp_const (1 : ℝ)).indicator measurableSet_Ioc.nullMeasurableSet).mul_prod
+      (.of_bound (ha.mono (ℱ.le r) le_rfl).aestronglyMeasurable C (.of_forall hC))).mul_prod
+      (memLp_indicator_const p hA.nullMeasurableSet (1 : ℝ) (.inr hνA))
+  | zero => exact MemLp.zero
+  | add f g _ _ hf hg => exact hf.add hg
+  | smul c f _ hf => exact hf.const_smul c
+
+/-- The sections of an elementary field are integrable in time and space. -/
+theorem integrable_section (hf : f ∈ ℱ.elementaryField ν) (ω : Ω) :
+    Integrable (fun z : ℝ≥0 × E ↦ f z.1 z.2 ω) (nnvolume.prod ν) := by
+  induction hf using elementaryField.induction_on with
+  | step r r' _ a _ _ A hA hνA =>
+    exact Integrable.mul_prod (f := fun s ↦ (Ioc r r').indicator 1 s * a ω)
+      (((integrable_indicator_iff measurableSet_Ioc).2
+        (integrableOn_const (by simp))).mul_const _)
+      ((integrable_indicator_iff hA).2 (integrableOn_const hνA))
+  | zero => exact integrable_zero _ _ _
+  | add f g _ _ hf hg => exact hf.add hg
+  | smul c f _ hf => exact hf.const_mul c
+
 /-- The indicator of `R × A`, for `R` an elementary predictable set and `A` a set of finite measure,
 is an elementary field up to a null set. -/
 private theorem exists_mem_ae_eq_rectangle (P : Measure Ω) (T : ℝ≥0)
     {R : Set (ℝ≥0 × Ω)} (hR : R ∈ ℱ.elementarySets) {A : Set E} (hA : MeasurableSet A)
     (hνA : ν A < ∞) :
-    ∃ f ∈ elementaryField ℱ ν, (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2)
+    ∃ f ∈ ℱ.elementaryField ν, (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2)
       =ᵐ[((Probability.timeMeasure T).prod P).prod ν] (R ×ˢ A).indicator 1 := by
   rcases ℱ.mem_elementarySets_iff.1 hR with ⟨B, -, rfl⟩ | ⟨s, t, B, hB, rfl⟩
   · refine ⟨0, zero_mem _, ?_⟩
@@ -177,8 +183,9 @@ private theorem exists_mem_ae_eq_rectangle (P : Measure Ω) (T : ℝ≥0)
         ⟨1, fun ω ↦ by by_cases h : ω ∈ B <;> simp [h]⟩
         ((measurable_const : Measurable[ℱ s] fun _ ↦ (1 : ℝ)).indicator hB) hA hνA.ne,
         .of_forall fun z ↦ ?_⟩
-      by_cases h₁ : z.1.1 ∈ Ioc s t <;> by_cases h₂ : z.1.2 ∈ B <;> by_cases h₃ : z.2 ∈ A <;>
-        simp [h₁, h₂, h₃, -mem_Ioc]
+      obtain ⟨⟨r, ω⟩, y⟩ := z
+      rw [indicator_prod_one, indicator_prod_one]
+      rfl
     · refine ⟨0, zero_mem _, .of_forall fun z ↦ ?_⟩
       simp [Ioc_eq_empty hts.not_gt]
 
@@ -198,7 +205,7 @@ in mean energy by elementary fields. -/
 theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite ν]
     (hg : IsPredictableField ℱ g) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
-    ∃ f ∈ elementaryField ℱ ν, ∫⁻ ω, ν.fieldEnergy (f - g) T ω ∂P < ε := by
+    ∃ f ∈ ℱ.elementaryField ν, ∫⁻ ω, ν.fieldEnergy (f - g) T ω ∂P < ε := by
   set μ := ((Probability.timeMeasure T).prod P).prod ν
   let m : MeasurableSpace ((ℝ≥0 × Ω) × E) := ℱ.predictable.prod inferInstance
   have hm : m ≤ Prod.instMeasurableSpace :=
@@ -209,7 +216,7 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
   have hS : ∀ s ∈ 𝒞, MeasurableSet[m] s := fun s hs ↦
     hgen ▸ MeasurableSpace.measurableSet_generateFrom hs
   have hV : ∀ s ∈ 𝒞, μ.trim hm s ≠ ∞ → ∀ c ∈ ({1} : Set ℝ),
-      ∃ f ∈ (elementaryField ℱ ν).map uncurryField, f =ᵐ[μ.trim hm] s.indicator fun _ ↦ c := by
+      ∃ f ∈ (ℱ.elementaryField ν).map uncurryField, f =ᵐ[μ.trim hm] s.indicator fun _ ↦ c := by
     rintro s hs - _ rfl
     have hsm := hS s hs
     obtain ⟨R, hR, A, hA, rfl⟩ := hs
@@ -249,7 +256,7 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
 approximants that converges to it in mean energy up to every horizon. -/
 theorem exists_seq_forall_tendsto_lintegral_fieldEnergy_sub [IsFiniteMeasure P] [SigmaFinite ν]
     (hg : IsPredictableField ℱ g) (hfin : ∀ T, ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) :
-    ∃ K : ℕ → ℝ≥0 → E → Ω → ℝ, (∀ n, K n ∈ elementaryField ℱ ν) ∧
+    ∃ K : ℕ → ℝ≥0 → E → Ω → ℝ, (∀ n, K n ∈ ℱ.elementaryField ν) ∧
       ∀ T, Tendsto (fun n ↦ ∫⁻ ω, ν.fieldEnergy (K n - g) T ω ∂P) atTop (𝓝 0) := by
   have hr (n : ℕ) : 0 < ((n : ℝ≥0∞))⁻¹ := by simp
   choose K hK hKg using fun n : ℕ ↦ exists_mem_lintegral_fieldEnergy_sub_lt hg (hfin n) (hr n)
@@ -260,4 +267,6 @@ theorem exists_seq_forall_tendsto_lintegral_fieldEnergy_sub [IsFiniteMeasure P] 
 
 end elementaryField
 
-end TauCeti
+end Filtration
+
+end MeasureTheory

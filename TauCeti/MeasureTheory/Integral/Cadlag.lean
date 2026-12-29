@@ -22,8 +22,13 @@ window `(0, t] × B`, dominated convergence over pointwise converging sets
 (`MeasureTheory.setIntegral_Ioc_prod_sub_leftLim`), and its increment over `(s, t]` is the integral
 over `(s, t] × B` (`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`); for `g = 1` this
 is the increment of the measure of the window
-(`MeasureTheory.measureReal_Ioc_prod_sub_measureReal_Ioc_prod`). Applied to a random measure, this
-makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
+(`MeasureTheory.measureReal_Ioc_prod_sub_measureReal_Ioc_prod`), with a version for the windows
+`(r, r' ∧ t] × B` cut out of a rectangle
+(`MeasureTheory.measureReal_Ioc_min_prod_sub_measureReal_Ioc_min_prod`). The integral over
+`(0, t] × E` of a constant on the rectangle `(r, r'] × B` is that constant times the measure of such
+a window (`MeasureTheory.setIntegral_Ioc_prod_univ_indicator_mul_const_mul_indicator`). Applied to a
+random measure, càdlàg window integrals make the paths of a sum of marks of its points over `(0, t]`
+càdlàg.
 
 Integrals over the windows `(s, s + t] × B` are integrals over `(0, t] × B` against the measure
 moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`), and similarly for the
@@ -157,6 +162,41 @@ theorem measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB : MeasurableSet B) {s 
     μ.real (Ioc 0 t ×ˢ B) - μ.real (Ioc 0 s ×ˢ B) = μ.real (Ioc s t ×ˢ B) := by
   simpa using setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (g := fun _ ↦ (1 : ℝ)) hB hst
     (integrableOn_const hμ.ne)
+
+/-- When `(r, r' ∧ t] × B` has finite measure, the increment of `u ↦ μ ((r, r' ∧ u] × B)` over
+`(s, t]` is the measure of `(r ∨ s, r' ∧ t] × B`, the part of `(r, r'] × B` in the times
+`(s, t]`. -/
+theorem measureReal_Ioc_min_prod_sub_measureReal_Ioc_min_prod (hB : MeasurableSet B)
+    {r r' s t : ℝ≥0} (hst : s ≤ t) (hμ : μ (Ioc r (min r' t) ×ˢ B) ≠ ∞) :
+    μ.real (Ioc r (min r' t) ×ˢ B) - μ.real (Ioc r (min r' s) ×ˢ B) =
+      μ.real (Ioc (max r s) (min r' t) ×ˢ B) := by
+  have hU : Ioc r (min r' t) ×ˢ B = Ioc r (min r' s) ×ˢ B ∪ Ioc (max r s) (min r' t) ×ˢ B := by
+    rw [← union_prod]
+    congr 1
+    ext x
+    simp only [mem_union, mem_Ioc, le_min_iff, max_lt_iff]
+    grind
+  have hd : Disjoint (Ioc r (min r' s) ×ˢ B) (Ioc (max r s) (min r' t) ×ˢ B) :=
+    (Ioc_disjoint_Ioc_of_le ((min_le_right _ _).trans (le_max_right _ _))).set_prod_left _ _
+  rw [hU] at hμ ⊢
+  rw [measureReal_union hd (measurableSet_Ioc.prod hB)
+    (measure_ne_top_of_subset subset_union_left hμ)
+    (measure_ne_top_of_subset subset_union_right hμ), add_sub_cancel_left]
+
+/-- The integral over `(0, t] × E` of the function `1_{(r, r']}(s) c 1_B(y)`, a constant on a
+rectangle, is `c μ((r, r' ∧ t] × B)`. -/
+theorem setIntegral_Ioc_prod_univ_indicator_mul_const_mul_indicator (μ : Measure (ℝ≥0 × E))
+    (r r' t : ℝ≥0) (c : ℝ) (hB : MeasurableSet B) :
+    ∫ z in Ioc 0 t ×ˢ univ, (Ioc r r').indicator 1 z.1 * c * B.indicator 1 z.2 ∂μ =
+      c * μ.real (Ioc r (min r' t) ×ˢ B) := by
+  have hf : (fun z : ℝ≥0 × E ↦ (Ioc r r').indicator 1 z.1 * c * B.indicator 1 z.2) =
+      fun z ↦ c * (Ioc r r' ×ˢ B).indicator 1 z := by
+    ext ⟨s, y⟩
+    rw [indicator_prod_one]
+    ring
+  rw [hf, integral_const_mul, integral_indicator_one (measurableSet_Ioc.prod hB),
+    measureReal_restrict_apply (measurableSet_Ioc.prod hB), prod_inter_prod, Ioc_inter_Ioc,
+    inter_univ, sup_of_le_left zero_le]
 
 /-- For a measure without mass at time `0` or at the marks in `N`, these may be left out of the
 window `[0, t] × A`. -/

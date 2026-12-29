@@ -35,10 +35,10 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace E] {ℱ : Fi
 /-- The indicator of `(0, u] × A`, as a field that does not depend on the sample point, is
 elementary. -/
 theorem indicator_mem_elementaryField (hA : MeasurableSet A) (hνA : ν A ≠ ⊤) (u : ℝ≥0) :
-    (fun s y (_ : Ω) ↦ (Ioc 0 u).indicator 1 s * A.indicator 1 y) ∈ elementaryField ℱ ν := by
+    (fun s y (_ : Ω) ↦ (Ioc 0 u).indicator 1 s * A.indicator 1 y) ∈ ℱ.elementaryField ν := by
   simpa only [mul_one] using
-    elementaryField.step_mem (ℱ := ℱ) (r' := u) zero_le ⟨1, by simp⟩ measurable_const hA hνA
-      (a := fun _ : Ω ↦ (1 : ℝ))
+    Filtration.elementaryField.step_mem (ℱ := ℱ) (r' := u) zero_le ⟨1, by simp⟩ measurable_const
+      hA hνA (a := fun _ : Ω ↦ (1 : ℝ))
 
 /-- The compensated sum of the indicator of `(0, u] × A` is the centred count of the points in
 `(0, u ∧ t] × A`. -/
@@ -66,7 +66,7 @@ example [SFinite ν] (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) (hA : Meas
   have := hN.isProbabilityMeasure
   have hK := indicator_mem_elementaryField (Ω := Ω) (ℱ := ℱ) hA hνA u
   have h := hN.integral_compensatedSum_mul_compensatedSum hK hK t
-  have hstep := elementaryField.integral_step_mul_step P ν 0 u 0 u t (fun _ ↦ 1) (fun _ ↦ 1) hA hA
+  have hstep := P.integral_step_mul_step ν 0 u 0 u t (fun _ ↦ 1) (fun _ ↦ 1) hA hA
   have hT : (timeMeasure t).real (Ioc 0 u) = (min u t : ℝ≥0) := by
     rw [measureReal_def, toReal_timeMeasure_Ioc_of_le t zero_le]
     simp

@@ -40,6 +40,8 @@ the count is almost surely infinite. For `f` integrable against `Λ`, the integr
   integrable for `f` integrable against `Λ`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_integral`: Campbell's formula
   `𝔼 ∫ f dN = ∫ f dΛ` for `f` integrable against `Λ`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.integral_measureReal`: the real-valued mean count of a
+  measurable set of finite intensity is its intensity.
 
 ## References
 
@@ -141,6 +143,14 @@ theorem IsPoissonRandomMeasure.integral_integral (h : IsPoissonRandomMeasure P N
     {f : X → E} (hf : Integrable f Λ) : ∫ ω, ∫ x, f x ∂N ω ∂P = ∫ x, f x ∂Λ := by
   rw [← h.intensity_eq] at hf ⊢
   exact (Measure.integral_intensity h.measurable.aemeasurable hf).symm
+
+/-- The mean count of a Poisson random measure on a measurable set of finite intensity is the
+intensity of the set. -/
+theorem IsPoissonRandomMeasure.integral_measureReal (h : IsPoissonRandomMeasure P N Λ) {A : Set X}
+    (hA : MeasurableSet A) (hΛA : Λ A ≠ ∞) : ∫ ω, (N ω).real A ∂P = Λ.real A := by
+  have hi : Integrable (A.indicator (1 : X → ℝ)) Λ :=
+    (integrable_indicator_iff hA).2 (integrableOn_const hΛA)
+  simpa only [integral_indicator_one hA] using h.integral_integral hi
 
 end Integral
 

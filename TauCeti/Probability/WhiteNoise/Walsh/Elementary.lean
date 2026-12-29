@@ -169,18 +169,18 @@ theorem smul_noise (hp : p ∈ elementaryWalsh ℱ t₀ W) (c : ℝ) :
 
 /-- The integrand of an elementary integral is an elementary field. -/
 theorem fst_mem_elementaryField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
-    p.1 ∈ elementaryField ℱ ν := by
+    p.1 ∈ ℱ.elementaryField ν := by
   induction hp using elementaryWalsh.induction_on with
-  | step r r' h a hC ha A hA hνA => exact elementaryField.step_mem h hC ha hA hνA
+  | step r r' h a hC ha A hA hνA => exact Filtration.elementaryField.step_mem h hC ha hA hνA
   | zero => exact zero_mem _
   | add p q _ _ hp hq => exact add_mem hp hq
   | smul c p _ hp => exact Submodule.smul_mem _ c hp
 
 /-- Every elementary field is the integrand of an elementary integral. -/
 theorem exists_mem_fst_eq (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω → ℝ) (t₀ : ℝ)
-    {f : ℝ≥0 → E → Ω → ℝ} (hf : f ∈ elementaryField ℱ ν) :
+    {f : ℝ≥0 → E → Ω → ℝ} (hf : f ∈ ℱ.elementaryField ν) :
     ∃ p ∈ elementaryWalsh ℱ t₀ W, p.1 = f := by
-  induction hf using elementaryField.induction_on with
+  induction hf using Filtration.elementaryField.induction_on with
   | step r r' h a hC ha A hA hνA => exact ⟨_, step_mem h hC ha hA hνA, rfl⟩
   | zero => exact ⟨0, zero_mem _, rfl⟩
   | add f g _ _ hf hg =>
@@ -194,7 +194,7 @@ theorem exists_mem_fst_eq (W : Lp ℝ 2 ((volume : Measure ℝ).prod ν) → Ω 
 /-- Elementary integrands are predictable. -/
 theorem isPredictableField (hp : p ∈ elementaryWalsh ℱ t₀ W) :
     IsPredictableField ℱ p.1 :=
-  elementaryField.isPredictableField (fst_mem_elementaryField hp)
+  Filtration.elementaryField.isPredictableField (fst_mem_elementaryField hp)
 
 /-- Elementary integrals start at zero. -/
 theorem snd_apply_zero (hp : p ∈ elementaryWalsh ℱ t₀ W) : p.2 0 = 0 := by
@@ -316,7 +316,7 @@ theorem integral_snd_apply_eq_zero (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
 theorem memLp_two_field [IsFiniteMeasure P] (hp : p ∈ elementaryWalsh ℱ t₀ W) (T : ℝ≥0) :
     MemLp (fun z : (ℝ≥0 × Ω) × E ↦ p.1 z.1.1 z.2 z.1.2) 2
       (((Probability.timeMeasure T).prod P).prod ν) :=
-  elementaryField.memLp_two (fst_mem_elementaryField hp) T
+  Filtration.elementaryField.memLp (fst_mem_elementaryField hp) T 2
 
 /-- Products of two elementary integrals are integrable. -/
 private theorem integrable_snd_apply_mul_snd_apply (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P)
@@ -365,7 +365,7 @@ private theorem integral_snd_apply_mul_snd_apply_step [SFinite ν]
     (.of_bound (hb.mono (ℱ.le u) le_rfl).aestronglyMeasurable D (.of_forall hD)), inner_timeTensor,
     L2.real_inner_indicatorConstLp_one_indicatorConstLp_one, NNReal.coe_max, NNReal.coe_max,
     measureReal_Ioc_inter_Ioc_timeMeasure,
-    elementaryField.integral_step_mul_step P ν r r' u u' T a b hA hB]
+    P.integral_step_mul_step ν r r' u u' T a b hA hB]
   ring
 
 /-- **The isometry for elementary integrals**, in polarized form: the covariance of two integrals up

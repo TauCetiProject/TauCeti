@@ -23,8 +23,8 @@ noise. If the mean of this energy is finite, the integral has mean zero and its 
 mean energy, which is the isometry of Walsh.
 
 The elementary integrands are dense among the predictable fields of finite mean energy
-(`TauCeti.elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt`). A field whose energy is only
-almost surely finite is first switched off when its energy exceeds `n`.
+(`MeasureTheory.Filtration.elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt`). A field whose
+energy is only almost surely finite is first switched off when its energy exceeds `n`.
 
 The two steps are those of the Itô integral against Brownian motion, in
 `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for finite mean energy and in
@@ -79,7 +79,8 @@ theorem exists_mem_lintegral_fieldEnergy_sub_lt [IsFiniteMeasure P] [SigmaFinite
     (hg : IsPredictableField ℱ g) (hfin : ∫⁻ ω, ν.fieldEnergy g T ω ∂P ≠ ∞) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
     ∃ p ∈ elementaryWalsh ℱ t₀ W, ∫⁻ ω, ν.fieldEnergy (p.1 - g) T ω ∂P < ε := by
-  obtain ⟨f, hf, hfg⟩ := elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt hg hfin hε
+  obtain ⟨f, hf, hfg⟩ :=
+    Filtration.elementaryField.exists_mem_lintegral_fieldEnergy_sub_lt hg hfin hε
   obtain ⟨p, hp, rfl⟩ := exists_mem_fst_eq W t₀ hf
   exact ⟨p, hp, hfg⟩
 
@@ -209,22 +210,12 @@ theorem eLpNorm_eq [SigmaFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
   have := hW.isProbabilityMeasure
   obtain ⟨p, hp, hpg⟩ :=
     elementaryWalsh.exists_seq_tendsto_lintegral_fieldEnergy_sub W t₀ hI.isPredictableField hfin
-  set N := fun f : ℝ≥0 → E → Ω → ℝ ↦ eLpNorm (fun z : (ℝ≥0 × Ω) × E ↦ f z.1.1 z.2 z.1.2) 2
-    (((Probability.timeMeasure T).prod P).prod ν)
-  have hd := hI.tendsto_eLpNorm_sub_of_mem hW hp hpg
-  have hN := tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (.of_forall fun n ↦
-    ((elementaryWalsh.isPredictableField (hp n)).sub
-      hI.isPredictableField).measurable.aemeasurable) hpg
-  have h₁ : Tendsto (fun n ↦ eLpNorm ((p n).2 T) 2 P) atTop (𝓝 (eLpNorm I 2 P)) := by
-    simpa using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
-      (hd.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
-  have h₂ : Tendsto (fun n ↦ N (p n).1) atTop (𝓝 (N g)) := by
-    simpa [N] using tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := 0)
-      (U := fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2)
-      (X := fun n (z : (ℝ≥0 × Ω) × E) ↦ (p n).1 z.1.1 z.2 z.1.2)
-      (hN.congr fun n ↦ eLpNorm_sub_comm _ _ _ _)
-  exact tendsto_nhds_unique h₁ (h₂.congr fun n ↦
-    (elementaryWalsh.eLpNorm_snd_apply hW (hp n) T).symm)
+  exact eLpNorm_eq_of_tendsto_eLpNorm_sub (hI.tendsto_eLpNorm_sub_of_mem hW hp hpg)
+    (Y := fun n (z : (ℝ≥0 × Ω) × E) ↦ (p n).1 z.1.1 z.2 z.1.2)
+    (tendsto_eLpNorm_sub_of_tendsto_lintegral_fieldEnergy (.of_forall fun n ↦
+      ((elementaryWalsh.isPredictableField (hp n)).sub
+        hI.isPredictableField).measurable.aemeasurable) hpg)
+    fun n ↦ elementaryWalsh.eLpNorm_snd_apply hW (hp n) T
 
 /-- **Continuity in `L²`.** If the integrands of Walsh integrals converge in mean energy to an
 integrand that has a Walsh integral, then the integrals converge to it in `L²(P)`. -/
