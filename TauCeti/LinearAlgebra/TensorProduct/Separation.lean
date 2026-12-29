@@ -18,8 +18,7 @@ import TauCeti.RingTheory.PruferDomain.Projective
 Families of linear maps detecting zero in the left factor also detect zero after tensoring
 with a projective right factor over a commutative semiring. In particular, tensoring evaluation
 at every input of a module map with a projective module detects equality. Products of separating
-families
-of linear functionals likewise detect zero tensors by contraction in both factors.
+families of linear functionals likewise detect zero tensors by contraction in both factors.
 Over a Prüfer domain, for instance a principal ideal domain, tensoring with a torsion-free
 right factor also preserves zero detection when the targets of the detecting maps are flat.
 A family of linear functionals detecting zero in the right factor detects zero tensors by

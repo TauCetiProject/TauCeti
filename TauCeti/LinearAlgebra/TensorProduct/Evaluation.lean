@@ -14,17 +14,22 @@ import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
-# Evaluation on a tensor product and split exact sequences
+# Evaluation on tensor products
 
 For modules `M` and `N` over a commutative semiring `R`, the evaluation `M ⊗ Hom(M, N) → N` is the
 linear map `m ⊗ ℓ ↦ ℓ m`. This file shows that the evaluation is additive in a split exact sequence
-`A → B → C`: the evaluation of `B` is the sum of the evaluations of `A` and `C` at compatible
-elements. For a finitely generated source, equivariant maps into a tensor product with a projective
+`A → B → C`. The evaluation of `B` is the sum of the evaluations of `A` and `C` at compatible
+elements.
+
+Tensors of module maps can also be evaluated on pure tensors by evaluating one factor at a
+time. For a finitely generated source, equivariant maps into a tensor product with a projective
 second factor are obtained by tensoring module maps and evaluating.
 
 ## Main statements
 
 * `TensorProduct.uncurry_flip_add_uncurry_flip`: the additivity of the evaluation.
+* `TensorProduct.homTensorHomMap_map_restrictScalars_tmul`: on a pure input, a tensor of
+  maps over two semirings can be evaluated one factor at a time.
 * `LinearMap.exists_rTensor_apply_of_finite`: evaluation produces every equivariant map into
   a tensor product with a projective second factor.
 -/
@@ -32,6 +37,28 @@ second factor are obtained by tensoring module maps and evaluating.
 public section
 
 namespace TensorProduct
+
+/-- Evaluating a tensor of maps on a pure tensor after restricting both maps to `k` agrees
+with tensoring the two evaluation maps successively. -/
+theorem homTensorHomMap_map_restrictScalars_tmul
+    {k A B M N P Q : Type*} [CommSemiring k] [Semiring A] [Semiring B]
+    [AddCommMonoid M] [Module k M] [Module A M]
+    [AddCommMonoid P] [Module k P] [Module A P] [SMulCommClass A k P]
+    [AddCommMonoid N] [Module k N] [Module B N]
+    [AddCommMonoid Q] [Module k Q] [Module B Q] [SMulCommClass B k Q]
+    [LinearMap.CompatibleSMul M P k A] [LinearMap.CompatibleSMul N Q k B]
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (m : M) (n : N) :
+    homTensorHomMap (.id k) M N P Q
+        (map (LinearMap.restrictScalarsₗ k A M P k) (LinearMap.restrictScalarsₗ k B N Q k) t)
+        (m ⊗ₜ[k] n) =
+      (LinearMap.applyₗ' (R := B) (M₂ := Q) k n).lTensor P
+        ((LinearMap.applyₗ' (R := A) (M₂ := P) k m).rTensor (N →ₗ[B] Q) t) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul f g =>
+    simp only [map_tmul, homTensorHomMap_apply, LinearMap.restrictScalarsₗ_apply,
+      LinearMap.restrictScalars_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
+      LinearMap.applyₗ'_apply_apply]
+  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
 
 variable {R A B C N : Type*} [CommSemiring R] [AddCommMonoid A] [AddCommMonoid B]
   [AddCommMonoid C] [AddCommMonoid N] [Module R A] [Module R B] [Module R C] [Module R N]
