@@ -356,7 +356,8 @@ private theorem coe_tangentSpaceEquiv_mfderiv_fundamental
       (by simp)
   have h := mfderiv_comp_apply_of_eq 1 (specialUnitaryGroup.contMDiff_val.mdifferentiableAt
     (x := F x.val) (by simp)) horbit' (one_smul _ (F x.val)) ξ
-  rw [specialUnitaryGroup.coe_tangentSpaceEquiv_apply, NormedSpace.fromTangentSpace_apply,
+  rw [specialUnitaryGroup.coe_tangentSpaceEquiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     fundamentalVectorField_apply, ← h, Function.comp_def,
     specialUnitaryGroup.mfderiv_val_conjAct_smul, Matrix.mul_sub, ← Matrix.mul_assoc,
     ← Matrix.mul_assoc, specialUnitaryGroup.star_mul_self, Matrix.one_mul]

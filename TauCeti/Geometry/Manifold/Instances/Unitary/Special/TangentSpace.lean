@@ -218,17 +218,15 @@ its values lie in `𝔰𝔲(n)`. -/
 private def tangentSpaceToMatrix (A : specialUnitaryGroup n ℂ) :
     TangentSpace (model n ℂ) A →ₗ[ℝ] Matrix n n ℂ :=
   LinearMap.mulLeft ℝ (star (A : Matrix n n ℂ)) ∘ₗ
-    ((NormedSpace.fromTangentSpace (A : Matrix n n ℂ)).toLinearEquiv.toLinearMap ∘ₗ
-      (mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val A).toLinearMap)
+    (mvfderiv (model n ℂ) (Subtype.val : specialUnitaryGroup n ℂ → Matrix n n ℂ) A).toLinearMap
 
 private theorem mul_tangentSpaceToMatrix (A : specialUnitaryGroup n ℂ)
     (v : TangentSpace (model n ℂ) A) :
     (A : Matrix n n ℂ) * tangentSpaceToMatrix A v =
       mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val A v := by
   rw [tangentSpaceToMatrix, LinearMap.comp_apply, LinearMap.mulLeft_apply, ← Matrix.mul_assoc,
-    mul_star_self, Matrix.one_mul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    ContinuousLinearEquiv.coe_toLinearEquiv, NormedSpace.fromTangentSpace_apply,
-    ContinuousLinearMap.coe_coe]
+    mul_star_self, Matrix.one_mul, ContinuousLinearMap.coe_coe,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 /-- **Left trivialization of the tangent spaces of `SU(n)`.** Left translation by `A⁻¹ = Aᴴ`
 identifies the tangent space of `SU(n)` at `A` with the Lie algebra `𝔰𝔲(n)`: a tangent vector `v`
@@ -272,10 +270,10 @@ image of `v` in the matrices. -/
 theorem coe_tangentSpaceEquiv_apply (A : specialUnitaryGroup n ℂ)
     (v : TangentSpace (model n ℂ) A) :
     (tangentSpaceEquiv A v : Matrix n n ℂ) =
-      star (A : Matrix n n ℂ) * NormedSpace.fromTangentSpace (A : Matrix n n ℂ)
-        (mfderiv (model n ℂ) 𝓘(ℝ, Matrix n n ℂ) Subtype.val A v) := by
-  rw [NormedSpace.fromTangentSpace_apply, ← mul_tangentSpaceEquiv_apply, ← Matrix.mul_assoc,
-    star_mul_self, Matrix.one_mul]
+      star (A : Matrix n n ℂ) *
+        mvfderiv (model n ℂ) (Subtype.val : specialUnitaryGroup n ℂ → Matrix n n ℂ) A v := by
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    ← mul_tangentSpaceEquiv_apply, ← Matrix.mul_assoc, star_mul_self, Matrix.one_mul]
 
 /-- The tangent vector of `SU(n)` at `A` with left trivialization `X ∈ 𝔰𝔲(n)` has image `A X` in
 the matrices. -/
