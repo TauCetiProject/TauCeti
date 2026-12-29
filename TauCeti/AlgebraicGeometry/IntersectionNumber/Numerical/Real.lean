@@ -305,8 +305,7 @@ theorem formalEulerIntersectionForm_mapDomain_pullback_eq_topologicalDegree_mul 
   formalEulerIntersectionForm_mapDomain_pullback_eq_mul k f (fun a ↦ by
     rw [eulerIntersectionNumber_pullback_eq_finrank_mul_of_isDominant k f hX,
       Scheme.Hom.topologicalDegree_toRationalMap]
-    push_cast
-    rfl) ω
+    norm_cast) ω
 
 /-! ### Extension of the ground field -/
 

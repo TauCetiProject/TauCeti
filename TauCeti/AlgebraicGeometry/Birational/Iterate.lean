@@ -118,9 +118,8 @@ are the rational maps of the powers of `φ`. -/
 theorem Hom.iterate_toRationalMap {X : Scheme.{u}} [IrreducibleSpace X] (φ : X ⟶ X) [IsDominant φ]
     (n : ℕ) : φ.toRationalMap.iterate n = Hom.toRationalMap (End.of φ ^ n).asHom := by
   induction n with
-  | zero => rfl -- both sides are by definition the rational map of the identity
+  | zero => rw [RationalMap.iterate_zero, pow_zero, End.one_asHom]
   | succ n ih =>
-    rw [RationalMap.iterate_succ, ih, ← Hom.toRationalMap_comp, pow_succ]
-    rfl -- the product `φ ^ n * φ` in `End X` is by definition the composite `φ ≫ φ ^ n`
+    rw [RationalMap.iterate_succ, ih, ← Hom.toRationalMap_comp, pow_succ, End.mul_asHom]
 
 end AlgebraicGeometry.Scheme
