@@ -8,13 +8,11 @@ module
 public import TauCeti.Combinatorics.Ramsey.MPCSet
 public import TauCeti.Combinatorics.VanDerWaerden
 
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fin.VecNotation
 import Mathlib.Order.ConditionallyCompleteLattice.Basic
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination

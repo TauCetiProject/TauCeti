@@ -224,8 +224,7 @@ theorem mem_mpcRow_zero {x : Fin (m + 1) → ℤ} {z : ℤ} :
       ∃ ν : Fin m → ℤ, (∀ i, |ν i| ≤ p) ∧ z = c * x 0 + ∑ i, ν i * x i.succ := by
   have hrow := mpcRow_cons_zero (p := p) (c := c) (x 0) (Fin.tail x)
   rw [Fin.cons_self_tail] at hrow
-  rw [hrow]
-  rfl
+  simp only [hrow, Set.mem_ofPred_eq, Fin.tail]
 
 /-- If every element of the `(m, p, c)`-set is positive, then every generator `x j` is positive and
 `p * ∑ i ∈ Ioi j, x i < c * x j`. -/
@@ -296,8 +295,8 @@ theorem mem_mpcRow_fin_two_zero {x : Fin 2 → ℤ} {z : ℤ} :
 
 /-- The second row of a `(2, p, c)`-set consists of `c * x 1`. -/
 @[simp high]
-theorem mem_mpcRow_fin_two_one {x : Fin 2 → ℤ} {z : ℤ} : z ∈ mpcRow p c x 1 ↔ z = c * x 1 :=
-  Set.ext_iff.1 (mpcRow_last x) z
+theorem mem_mpcRow_fin_two_one {x : Fin 2 → ℤ} {z : ℤ} : z ∈ mpcRow p c x 1 ↔ z = c * x 1 := by
+  rw [show (1 : Fin 2) = Fin.last 1 from rfl, mpcRow_last, Set.mem_singleton_iff]
 
 /-- A `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with `|l| ≤ p` and of
 `c * x 1`. -/
