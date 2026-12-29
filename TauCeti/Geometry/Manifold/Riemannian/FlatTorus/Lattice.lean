@@ -177,8 +177,6 @@ theorem measurePreserving_flatQuotientMk {ι : Type*} (b : Basis ι ℤ L) :
   have hb := bijOn_flatQuotientMk_fundamentalDomain L b
   have hq := isLocalRiemannianIsometry_flatQuotientMk L
   have hm := hq.contMDiff.continuous.measurable
-  have : IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘E x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘E) (n := ∞)
   refine ⟨hm, Measure.ext fun s hs ↦ ?_⟩
   rw [Measure.map_apply hm hs, Measure.restrict_apply (hm hs)]
   have hi : flatQuotientMk L '' ((flatQuotientMk L ⁻¹' s) ∩ D) = s := by

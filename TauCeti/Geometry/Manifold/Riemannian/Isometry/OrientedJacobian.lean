@@ -50,9 +50,7 @@ theorem orientedJacobian_mfderiv_eq_one (hf : IsLocalRiemannianIsometry I J f)
   obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv x
   have he' : (mfderiv I J f x).toLinearMap = e.toLinearIsometry.toLinearMap :=
     LinearMap.ext fun v ↦ (he v).symm
-  have hpos := Manifold.Orientation.isOrientationPreservingAt_iff_orientedJacobian_pos.1 hx
-  rw [he'] at hpos ⊢
-  exact (abs_of_pos hpos).symm.trans
-    (_root_.Orientation.abs_orientedJacobian_linearIsometry _ _ e.toLinearIsometry)
+  rw [hx.orientedJacobian_eq_normDet, he']
+  exact e.toLinearIsometry.normDet_eq_one
 
 end TauCeti.IsLocalRiemannianIsometry

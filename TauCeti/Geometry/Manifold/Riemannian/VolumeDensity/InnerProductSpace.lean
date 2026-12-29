@@ -25,6 +25,8 @@ Ported from Giada Franz's `ForTauCeti` formalization.
 
 ## Main results
 
+* `TauCeti.instIsContinuousRiemannianBundleInnerProductSpace`: the standard metric of `E` is a
+  continuous Riemannian metric.
 * `TauCeti.riemannianVolume_eq_volume`: the Riemannian volume of `E` is `volume`.
 * `TauCeti.riemannianVolume_riemannianEDist_lt_real`: the volume of a real-line intrinsic ball.
 -/
@@ -39,8 +41,10 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The standard metric of a Euclidean space is a continuous Riemannian bundle. -/
-local instance instIsContinuousRiemannianBundleInnerProductSpace :
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The standard metric of a finite-dimensional real inner product space is a continuous Riemannian
+metric. -/
+instance instIsContinuousRiemannianBundleInnerProductSpace :
     IsContinuousRiemannianBundle E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
 

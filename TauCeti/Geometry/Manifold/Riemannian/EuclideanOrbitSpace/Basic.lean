@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Algebra.SMul.Isometric
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+public import Mathlib.Topology.Covering.Basic
+import Mathlib.Topology.Covering.Quotient
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 
 /-!
@@ -22,17 +24,26 @@ to the orbit space `E ⧸ Γ` (`TauCeti.EuclideanOrbitSpace.metric`), and the or
 local Riemannian isometry (`TauCeti.EuclideanOrbitSpace.isLocalRiemannianIsometry_mk`).
 
 The quotient of `E` by the translations in a discrete subgroup, such as a flat torus, is treated in
-`TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice`.
+`TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice`. Orientations of the orbit space are in
+`TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Orientation`.
 
 ## Main definitions
 
 * `TauCeti.EuclideanOrbitSpace.metric Γ`: the Euclidean metric on the orbit space of a free,
   properly discontinuous action by isometries.
+* `TauCeti.EuclideanOrbitSpace.mk Γ E`: the projection from `E` to the orbit space with this metric.
 
 ## Main results
 
 * `TauCeti.EuclideanOrbitSpace.metric_inner_mfderiv`: the orbit projection carries the inner product
   to this metric.
+* `TauCeti.EuclideanOrbitSpace.metric_inner_mk`: in the charts of the orbit space, this metric is
+  the inner product of `E`.
+* `TauCeti.EuclideanOrbitSpace.mk_eq_mk_iff`, `TauCeti.EuclideanOrbitSpace.mk_smul`: the fibres of
+  the orbit projection are the orbits.
+* `TauCeti.EuclideanOrbitSpace.isCoveringMap_mk`,
+  `TauCeti.EuclideanOrbitSpace.isLocalDiffeomorph_mk`: the orbit projection is a covering map and a
+  local diffeomorphism.
 * `TauCeti.EuclideanOrbitSpace.isLocalRiemannianIsometry_mk`: the orbit projection is a local
   Riemannian isometry.
 
@@ -89,41 +100,74 @@ theorem metric_inner_mfderiv (x : E) (v w : TangentSpace 𝓘(ℝ, E) x) :
   rw [metric, ContMDiffRiemannianMetric.quotient_inner_mfderiv,
     ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner]
 
+/-- Read in the charts of the orbit space, whose tangent spaces are `E`, the metric is the inner
+product of `E`. This is not a `simp` lemma, since it would rewrite the left side of
+`TauCeti.EuclideanOrbitSpace.metric_inner_mfderiv`. -/
+theorem metric_inner_mk (x v w : E) :
+    (metric Γ E).inner (Quotient.mk (MulAction.orbitRel Γ E) x) v w = ⟪v, w⟫_ℝ := by
+  generalize Quotient.mk (MulAction.orbitRel Γ E) x = y
+  have h := metric_inner_mfderiv Γ (chartAt E y y) v w
+  rwa [mfderiv_quotientMk_chartAt_self, quotientMk_chartAt_self] at h
+
 variable (E) in
 /-- The projection from `E` to its orbit space with the Euclidean metric. -/
 def mk (x : E) : WithMetric (metric Γ E) :=
   WithMetric.toWithMetric _ (Quotient.mk (MulAction.orbitRel Γ E) x)
 
+/-- The projection is the orbit projection followed by the inclusion into the copy of the orbit
+space carrying the Euclidean metric. -/
 theorem mk_eq_comp :
     mk Γ E = WithMetric.toWithMetric (metric Γ E) ∘ Quotient.mk (MulAction.orbitRel Γ E) :=
   (rfl)
 
+/-- Forgetting the metric recovers the orbit projection. -/
 @[simp]
 theorem ofWithMetric_mk (x : E) :
     WithMetric.ofWithMetric (mk Γ E x) = Quotient.mk (MulAction.orbitRel Γ E) x :=
   (rfl)
 
+/-- Every point of the orbit space is the image of a point of `E`. -/
 theorem mk_surjective : Function.Surjective (mk Γ E) := by
   rintro ⟨x⟩
   obtain ⟨y, rfl⟩ := Quotient.mk_surjective x
   exact ⟨y, rfl⟩
 
 /-- Two points of `E` have the same image in the orbit space exactly when they lie in one orbit. -/
+@[simp]
 theorem mk_eq_mk_iff {x y : E} : mk Γ E x = mk Γ E y ↔ x ∈ MulAction.orbit Γ y := by
   rw [mk, mk, WithMetric.toWithMetric_inj]
   exact Quotient.eq.trans MulAction.orbitRel_apply
+
+/-- The projection from `E` to its orbit space is invariant under the action. -/
+@[simp]
+theorem mk_smul (γ : Γ) (x : E) : mk Γ E (γ • x) = mk Γ E x :=
+  (mk_eq_mk_iff Γ).2 (MulAction.mem_orbit x γ)
+
+/-- The projection from `E` to its orbit space is a covering map. -/
+theorem isCoveringMap_mk : IsCoveringMap (mk Γ E) := by
+  rw [mk_eq_comp, ← WithMetric.coe_homeomorph_symm]
+  exact (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ)
+    (E := E)).isCoveringMap.homeomorph_comp _
+
+/-- The projection from `E` to its orbit space is a local diffeomorphism of every order. -/
+theorem isLocalDiffeomorph_mk {k : ℕ∞ω} : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) k (mk Γ E) := by
+  rw [mk_eq_comp, ← WithMetric.coe_diffeomorph_symm (g := metric Γ E) k]
+  intro x
+  exact (isLocalDiffeomorph_quotientMk x).comp 𝓘(ℝ, E) (WithMetric (metric Γ E))
+    ((WithMetric.diffeomorph (metric Γ E) k).symm.isLocalDiffeomorph _)
 
 /-- The projection from `E` to its orbit space is a local Riemannian isometry. -/
 theorem isLocalRiemannianIsometry_mk :
     IsLocalRiemannianIsometry 𝓘(ℝ, E) 𝓘(ℝ, E) (mk Γ E) := by
   let : RiemannianBundle (fun x : MulAction.orbitRel.Quotient Γ E ↦ TangentSpace 𝓘(ℝ, E) x) :=
     ⟨(metric Γ E).toRiemannianMetric⟩
-  have hd : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ (Quotient.mk (MulAction.orbitRel Γ E)) :=
-    isLocalDiffeomorph_quotientMk
-  have h : IsLocalRiemannianIsometry (N := MulAction.orbitRel.Quotient Γ E) 𝓘(ℝ, E) 𝓘(ℝ, E)
-      (Quotient.mk (MulAction.orbitRel Γ E)) := by
-    refine ⟨hd.contMDiff, hd.isInvertible_mfderiv (by simp), fun x v w ↦ ?_⟩
-    exact (metric_inner_mfderiv Γ x v w).trans (Manifold.inner_tangentSpace_vectorSpace v w).symm
+  -- `isLocalRiemannianIsometry_quotient` installs the Euclidean metric as the `RiemannianBundle`
+  -- of `E`; Mathlib's standard instance is defined as this metric, which the rewrite records.
+  have h := ContMDiffRiemannianMetric.isLocalRiemannianIsometry_quotient
+    ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top) (inner_mfderiv_smul (Γ := Γ))
+  rw [show @Eq (RiemannianBundle (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x))
+      ⟨((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).toRiemannianMetric⟩ inferInstance from
+    congrArg RiemannianBundle.mk (ContMDiffRiemannianMetric.toRiemannianMetric_ofLE _ _)] at h
   rw [mk_eq_comp]
   simpa only [WithMetric.coe_riemannianIsometry_symm] using
     (WithMetric.riemannianIsometry (metric Γ E)).symm.isLocalRiemannianIsometry.comp h

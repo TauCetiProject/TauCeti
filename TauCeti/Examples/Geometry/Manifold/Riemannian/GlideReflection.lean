@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Quasiregular.Elliptic.Flat
-import TauCeti.Geometry.Manifold.Orientation.Preserving
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Orientation
 
 /-!
 # The flat open Möbius band carries no orientation
@@ -36,46 +36,54 @@ namespace TauCeti.GlideReflection
 /-- The Euclidean plane. -/
 local notation "𝔼²" => EuclideanSpace ℝ (Fin 2)
 
-/-- The sign `(-1)ᵏ` as a real number. -/
-private def sign (k : ℤ) : ℝ := ((k.negOnePow : ℤ) : ℝ)
+/-- The `k`-th power `(x, y) ↦ (x + k, (-1)ᵏ y)` of the glide reflection `(x, y) ↦ (x + 1, -y)`. -/
+def glide (k : ℤ) (p : 𝔼²) : 𝔼² := !₂[p 0 + k, ((k.negOnePow : ℤ) : ℝ) * p 1]
 
-private theorem sign_add (k l : ℤ) : sign (k + l) = sign k * sign l := by
-  simp [sign, Int.negOnePow_add]
+@[simp]
+theorem glide_apply_zero (k : ℤ) (p : 𝔼²) : glide k p 0 = p 0 + k := by
+  simp [glide]
 
-private theorem sign_sq (k : ℤ) : sign k ^ 2 = 1 := by
-  rcases Int.units_eq_one_or k.negOnePow with h | h <;> simp [sign, h]
+@[simp]
+theorem glide_apply_one (k : ℤ) (p : 𝔼²) :
+    glide k p 1 = ((k.negOnePow : ℤ) : ℝ) * p 1 := by
+  simp [glide]
+
+theorem glide_zero (p : 𝔼²) : glide 0 p = p := by
+  ext i
+  fin_cases i <;> simp
+
+theorem glide_add (k l : ℤ) (p : 𝔼²) : glide (k + l) p = glide k (glide l p) := by
+  ext i
+  fin_cases i
+  · simp [add_assoc, add_comm (k : ℝ)]
+  · simp [Int.negOnePow_add, mul_assoc]
 
 /-- The action of `ℤ`, written multiplicatively, on the Euclidean plane by the powers
 `(x, y) ↦ (x + k, (-1)ᵏ y)` of a glide reflection. -/
 @[instance_reducible]
 def action : MulAction (Multiplicative ℤ) 𝔼² where
-  smul k p := !₂[p 0 + k.toAdd, ((k.toAdd.negOnePow : ℤ) : ℝ) * p 1]
-  one_smul p := by
-    ext i
-    fin_cases i
-    · exact (congrArg (p 0 + ·) Int.cast_zero).trans (add_zero _)
-    · change ((Int.negOnePow 0 : ℤ) : ℝ) * p 1 = p 1
-      simp
-  mul_smul k l p := by
-    ext i
-    fin_cases i
-    · change p 0 + ((k.toAdd + l.toAdd : ℤ) : ℝ) = p 0 + l.toAdd + k.toAdd
-      push_cast
-      ring
-    · change sign (k.toAdd + l.toAdd) * p 1 = sign k.toAdd * (sign l.toAdd * p 1)
-      rw [sign_add, mul_assoc]
+  smul k p := glide k.toAdd p
+  -- By the definition of `Multiplicative`, `toAdd` sends `1` to `0` and products to sums.
+  one_smul := glide_zero
+  mul_smul k l := glide_add k.toAdd l.toAdd
 
 attribute [local instance] action
 
-theorem smul_apply_zero (k : Multiplicative ℤ) (p : 𝔼²) : (k • p) 0 = p 0 + k.toAdd := (rfl)
+theorem smul_def (k : Multiplicative ℤ) (p : 𝔼²) : k • p = glide k.toAdd p := (rfl)
+
+theorem smul_apply_zero (k : Multiplicative ℤ) (p : 𝔼²) : (k • p) 0 = p 0 + k.toAdd := by
+  rw [smul_def, glide_apply_zero]
 
 theorem smul_apply_one (k : Multiplicative ℤ) (p : 𝔼²) :
-    (k • p) 1 = ((k.toAdd.negOnePow : ℤ) : ℝ) * p 1 := (rfl)
+    (k • p) 1 = ((k.toAdd.negOnePow : ℤ) : ℝ) * p 1 := by
+  rw [smul_def, glide_apply_one]
 
 /-- The glide reflection acts by isometries. -/
 local instance instIsIsometricSMul : IsIsometricSMul (Multiplicative ℤ) 𝔼² where
   isometry_smul k := Isometry.of_dist_eq fun p q ↦ by
-    have h : ((k.toAdd.negOnePow : ℤ) : ℝ) ^ 2 = 1 := sign_sq _
+    have h : ((k.toAdd.negOnePow : ℤ) : ℝ) ^ 2 = 1 := by
+      rw [sq]
+      exact_mod_cast Int.units_coe_mul_self k.toAdd.negOnePow
     rw [EuclideanSpace.dist_eq, EuclideanSpace.dist_eq]
     simp only [Fin.sum_univ_two, smul_apply_zero, smul_apply_one, Real.dist_eq, sq_abs]
     congr 1
@@ -121,46 +129,30 @@ private theorem det_reflection : LinearMap.det reflection = -1 := by
   rw [reflection, LinearMap.det_toLin, Matrix.det_fin_two_of]
   norm_num
 
-/-- The reflection as a continuous linear equivalence. -/
-private def reflectionEquiv : 𝔼² ≃L[ℝ] 𝔼² :=
-  (LinearEquiv.ofInvolutive reflection fun p ↦ by
-    ext i
-    fin_cases i <;> simp [reflection_apply]).toContinuousLinearEquiv
-
-/-- The generator of the action reverses the standard orientation. -/
+/-- The generator of the action reverses the standard orientation: its differential is the
+reflection, which has determinant `-1`. -/
 private theorem isOrientationReversingAt_smul (x : 𝔼²) :
     IsOrientationReversingAt (euclideanSpace 2) (euclideanSpace 2)
       (Multiplicative.ofAdd (1 : ℤ) • ·) x := by
-  have hrev := isOrientationReversingAt_of_det_neg (euclideanSpace 2) reflectionEquiv
-    (det_reflection.trans_lt (by norm_num)) x
   have hf : (fun p : 𝔼² ↦ Multiplicative.ofAdd (1 : ℤ) • p) =
-      fun p ↦ reflectionEquiv p + !₂[1, 0] := by
+      fun p ↦ reflection.toContinuousLinearMap p + !₂[1, 0] := by
     funext p
-    have hr : reflectionEquiv p = !₂[p 0, -p 1] := reflection_apply p
-    rw [hr]
     ext i
-    fin_cases i
-    · exact (smul_apply_zero _ p).trans (by simp)
-    · exact (smul_apply_one _ p).trans (by simp)
-  have hD : HasFDerivAt (fun p : 𝔼² ↦ Multiplicative.ofAdd (1 : ℤ) • p)
-      (reflectionEquiv : 𝔼² →L[ℝ] 𝔼²) x := by
+    fin_cases i <;> simp [smul_def, reflection_apply]
+  have hD : fderiv ℝ (fun p : 𝔼² ↦ Multiplicative.ofAdd (1 : ℤ) • p) x =
+      reflection.toContinuousLinearMap := by
     rw [hf]
-    exact reflectionEquiv.hasFDerivAt.add_const _
-  -- The glide reflection and the reflection have the same differential.
-  refine (isOrientationReversingAt_iff_of_coe_eq _ _ _ x reflectionEquiv
-    hD.hasMFDerivAt.mfderiv.symm).2 ?_
-  have h := (isOrientationReversingAt_iff_of_coe_eq _ _ _ x reflectionEquiv
-    reflectionEquiv.hasFDerivAt.hasMFDerivAt.mfderiv.symm).1 hrev
-  rw [orientationAt_euclideanSpace] at h ⊢
-  rw [orientationAt_euclideanSpace] at h ⊢
-  exact h
+    exact (reflection.toContinuousLinearMap.hasFDerivAt.add_const !₂[1, 0]).fderiv
+  refine isOrientationReversingAt_of_det_fderiv_neg _ ?_
+  rw [hD, LinearMap.det_toContinuousLinearMap, det_reflection]
+  norm_num
 
 /-- **The flat open Möbius band carries no orientation.** The orbit space of the group generated by
 the glide reflection `(x, y) ↦ (x + 1, -y)` of the plane is not orientable. -/
 theorem isEmpty_orientation :
     IsEmpty (Manifold.Orientation 𝓘(ℝ, 𝔼²)
       (WithMetric (EuclideanOrbitSpace.metric (Multiplicative ℤ) 𝔼²)) (Fin 2)) := by
-  rw [← not_nonempty_iff, EuclideanOrbitSpace.nonempty_orientation_iff]
+  rw [← not_nonempty_iff, EuclideanOrbitSpace.nonempty_orientation_iff (euclideanSpace 2)]
   exact fun h ↦ not_isOrientationPreservingAt_and_isOrientationReversingAt _ _ _ _
     ⟨h (Multiplicative.ofAdd 1) 0, isOrientationReversingAt_smul 0⟩
 

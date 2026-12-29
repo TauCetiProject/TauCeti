@@ -5,18 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Orientation.Quotient
 public import TauCeti.Geometry.Manifold.Quasiregular.Elliptic
 public import TauCeti.Geometry.Manifold.Quasiregular.OuterDistortion
-public import TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace
+public import TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Lattice
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Orientation
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
-public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Orientation
 import TauCeti.Geometry.Manifold.Orientation.Pullback
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
 import TauCeti.Geometry.Manifold.Quasiregular.Elliptic.Orientation
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.OrientedJacobian
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 /-!
 # Conformal maps and flat manifolds as quasiregularly elliptic manifolds
@@ -36,16 +34,13 @@ orientations. Quasiregular ellipticity does not depend on the orientation, so `N
 This applies to the following flat manifolds.
 
 * The orbit space `ℝⁿ ⧸ Γ` of a free, properly discontinuous action by isometries
-  (`TauCeti.EuclideanOrbitSpace.isKQuasiregularlyElliptic_iff`). It carries an orientation exactly
-  when every element of `Γ` preserves the orientation of `ℝⁿ`
-  (`TauCeti.EuclideanOrbitSpace.nonempty_orientation_iff`), and its orientations are then the
-  descended one and its opposite
-  (`TauCeti.EuclideanOrbitSpace.eq_withMetric_quotient_or_eq_neg`).
+  (`TauCeti.EuclideanOrbitSpace.isKQuasiregularlyElliptic_iff`). The file
+  `TauCeti.Geometry.Manifold.Riemannian.EuclideanOrbitSpace.Orientation` describes its orientations;
+  it has one exactly when every element of `Γ` preserves the orientation of `ℝⁿ`.
 * The quotient of `ℝⁿ` by the translations in a discrete subgroup
   (`Submodule.isKQuasiregularlyElliptic_flatQuotient_iff`).
 * The flat torus `ℝⁿ / ℤⁿ` (`TauCeti.FlatTorus.isKQuasiregularlyElliptic_iff`), whose projection
-  from `ℝⁿ` has oriented Jacobian and outer distortion one
-  (`TauCeti.FlatTorus.orientedJacobian_mfderiv_mk`, `TauCeti.FlatTorus.outerDistortion_mk`).
+  from `ℝⁿ` has outer distortion one (`TauCeti.FlatTorus.outerDistortion_mk`).
 
 ## References
 
@@ -67,11 +62,6 @@ variable {F G N : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimen
 
 local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
 
-/-- The Euclidean metric is a continuous Riemannian metric. -/
-private theorem isContinuousRiemannianBundle_euclideanSpace (n : ℕ) :
-    IsContinuousRiemannianBundle (ℝ^n) (fun x : ℝ^n ↦ TangentSpace 𝓘(ℝ, ℝ^n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℝ^n)) (n := 1)
-
 /-- **Orientation-preserving conformal maps.** If `f : ℝⁿ → N` is a non-constant `C¹` map and each
 of its differentials is zero or a positive multiple of a linear isometry of oriented Jacobian one,
 then `N` is `1`-quasiregularly elliptic. -/
@@ -84,24 +74,10 @@ theorem ContMDiff.isKQuasiregularlyElliptic_one {f : (ℝ^n) → N}
         ∃ U : TangentSpace 𝓘(ℝ, ℝ^n) x →ₗᵢ[ℝ] TangentSpace J (f x),
           ((euclideanSpace n).orientationAt x).orientedJacobian (oN.orientationAt (f x))
             U.toLinearMap = 1 ∧ (mfderiv 𝓘(ℝ, ℝ^n) J f x).toLinearMap = c • U.toLinearMap) :
-    IsKQuasiregularlyElliptic oN 1 := by
-  have := isContinuousRiemannianBundle_euclideanSpace n
-  exact isKQuasiregularlyElliptic_iff.2 ⟨f, hf.isKQuasiregularMap_one_iff.2 hconf, hne⟩
+    IsKQuasiregularlyElliptic oN 1 :=
+  isKQuasiregularlyElliptic_iff.2 ⟨f, hf.isKQuasiregularMap_one_iff.2 hconf, hne⟩
 
 namespace TauCeti
-
-omit [FiniteDimensional ℝ F] [IsManifold J 1 N]
-  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)] in
-/-- A local Riemannian isometry from `ℝⁿ`, `n ≥ 1`, is not constant: its differentials preserve
-norms. -/
-private theorem IsLocalRiemannianIsometry.exists_ne {f : (ℝ^n) → N}
-    (hf : IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) J f) : ∃ x y, f x ≠ f y := by
-  by_contra! h
-  obtain ⟨v, hv⟩ := _root_.exists_ne (0 : ℝ^n)
-  have hnorm := hf.norm_mfderiv 0 ((NormedSpace.fromTangentSpace (0 : ℝ^n)).symm v)
-  rw [show f = fun _ ↦ f 0 from funext fun x ↦ h x 0, mfderiv_const, zero_apply, norm_zero,
-    norm_tangentSpace_vectorSpace, ContinuousLinearEquiv.apply_symm_apply] at hnorm
-  exact hv (norm_eq_zero.1 hnorm.symm)
 
 /-- **Manifolds with a local isometry from Euclidean space.** If there is a local Riemannian
 isometry `ℝⁿ → N`, then `N` is `K`-quasiregularly elliptic exactly when `1 ≤ K`, for each of its
@@ -110,7 +86,6 @@ theorem IsLocalRiemannianIsometry.isKQuasiregularlyElliptic_iff [J.Boundaryless]
     (hf : IsLocalRiemannianIsometry 𝓘(ℝ, ℝ^n) J f) (oN : Manifold.Orientation J N (Fin n)) :
     IsKQuasiregularlyElliptic oN K ↔ 1 ≤ K := by
   refine ⟨IsKQuasiregularlyElliptic.one_le, fun hK ↦ IsKQuasiregularlyElliptic.weaken ?_ hK⟩
-  have := isContinuousRiemannianBundle_euclideanSpace n
   have key (o : Manifold.Orientation J N (Fin n))
       (h : ∀ x, IsOrientationPreservingAt (euclideanSpace n) o f x) :
       IsKQuasiregularlyElliptic o 1 :=
@@ -142,34 +117,6 @@ theorem EuclideanOrbitSpace.isKQuasiregularlyElliptic_iff {Γ : Type*} [Group Γ
     IsKQuasiregularlyElliptic o K ↔ 1 ≤ K :=
   (isLocalRiemannianIsometry_mk Γ).isKQuasiregularlyElliptic_iff o
 
-omit [NeZero n] in
-/-- The orbit space `ℝⁿ ⧸ Γ` of a free, properly discontinuous action by isometries carries an
-orientation exactly when every element of `Γ` preserves the standard orientation of `ℝⁿ`. -/
-theorem EuclideanOrbitSpace.nonempty_orientation_iff {Γ : Type*} [Group Γ]
-    [MulAction Γ (ℝ^n)] [IsIsometricSMul Γ (ℝ^n)] [ProperlyDiscontinuousSMul Γ (ℝ^n)]
-    [IsCancelSMul Γ (ℝ^n)] :
-    Nonempty (Manifold.Orientation 𝓘(ℝ, ℝ^n) (WithMetric (metric Γ (ℝ^n))) (Fin n)) ↔
-      ∀ (γ : Γ) x, IsOrientationPreservingAt (euclideanSpace n) (euclideanSpace n) (γ • ·) x := by
-  rw [← nonempty_orientation_quotient_iff (G := Γ)]
-  refine ⟨fun ⟨o⟩ ↦ ?_, fun ⟨o⟩ ↦ ⟨o.withMetric _⟩⟩
-  have hd := (WithMetric.diffeomorph (metric Γ (ℝ^n)) 1).symm.isLocalDiffeomorph
-  exact ⟨o.pullback hd.contMDiff (hd.isInvertible_mfderiv one_ne_zero) o.card_eq⟩
-
-omit [NeZero n] in
-/-- If every element of `Γ` preserves the standard orientation of `ℝⁿ`, the only orientations of
-`ℝⁿ ⧸ Γ` are the one descended from `ℝⁿ` and its negative. -/
-theorem EuclideanOrbitSpace.eq_withMetric_quotient_or_eq_neg {Γ : Type*} [Group Γ]
-    [MulAction Γ (ℝ^n)] [IsIsometricSMul Γ (ℝ^n)] [ProperlyDiscontinuousSMul Γ (ℝ^n)]
-    [IsCancelSMul Γ (ℝ^n)]
-    (h : ∀ (γ : Γ) x, IsOrientationPreservingAt (euclideanSpace n) (euclideanSpace n) (γ • ·) x)
-    (o : Manifold.Orientation 𝓘(ℝ, ℝ^n) (WithMetric (metric Γ (ℝ^n))) (Fin n)) :
-    o = ((euclideanSpace n).quotient h).withMetric _ ∨
-      o = -((euclideanSpace n).quotient h).withMetric _ :=
-  have : PreconnectedSpace (WithMetric (metric Γ (ℝ^n))) :=
-    (mk_surjective Γ).denseRange.preconnectedSpace
-      (isLocalRiemannianIsometry_mk Γ).contMDiff.continuous
-  o.eq_or_eq_neg _
-
 /-! ### Flat tori -/
 
 /-- The quotient of `ℝⁿ` by the translations in a discrete subgroup, with the descended Euclidean
@@ -189,26 +136,14 @@ theorem isKQuasiregularlyElliptic_iff (o : Manifold.Orientation 𝓘(ℝ, ℝ^n)
 
 /-- The projection `ℝⁿ → ℝⁿ / ℤⁿ` is `1`-quasiregular for the standard orientations. -/
 theorem isKQuasiregularMap_mk :
-    IsKQuasiregularMap (euclideanSpace n) (orientation n) 1 (mk : (ℝ^n) → FlatTorus n) := by
-  have := isContinuousRiemannianBundle_euclideanSpace n
-  exact isLocalRiemannianIsometry_mk.isKQuasiregularMap_one isOrientationPreservingAt_mk
+    IsKQuasiregularMap (euclideanSpace n) (orientation n) 1 (mk : (ℝ^n) → FlatTorus n) :=
+  isLocalRiemannianIsometry_mk.isKQuasiregularMap_one isOrientationPreservingAt_mk
 
 /-- The projection `ℝⁿ → ℝⁿ / ℤⁿ` has outer distortion one. -/
 @[simp]
 theorem outerDistortion_mk :
     (euclideanSpace n).outerDistortion (orientation n) (mk : (ℝ^n) → FlatTorus n) = 1 :=
-  le_antisymm (by simpa using
-    isKQuasiregularMap_iff_outerDistortion_le_ofReal.1 (isKQuasiregularMap_mk (n := n)))
-    one_le_outerDistortion
-
-omit [NeZero n] in
-/-- The projection `ℝⁿ → ℝⁿ / ℤⁿ` has oriented Jacobian one at every point. -/
-theorem orientedJacobian_mfderiv_mk (x : ℝ^n) :
-    letI := (euclideanSpace n).fact_finrank_tangentSpace x
-    letI := (orientation n).fact_finrank_tangentSpace (mk x)
-    ((euclideanSpace n).orientationAt x).orientedJacobian ((orientation n).orientationAt (mk x))
-      (mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) mk x).toLinearMap = 1 :=
-  isLocalRiemannianIsometry_mk.orientedJacobian_mfderiv_eq_one (isOrientationPreservingAt_mk x)
+  isLocalRiemannianIsometry_mk.outerDistortion_eq_one isOrientationPreservingAt_mk
 
 end FlatTorus
 
