@@ -31,7 +31,10 @@ radial derivatives there (`TauCeti.fderiv_inv_norm_smul_eq_of_norm_eq`). Moreove
 unit ray a radial function's one-dimensional derivative is bounded in norm by the operator norm of
 its Fréchet derivative (`TauCeti.norm_deriv_comp_smul_le`), and a
 function that is nonincreasing in the norm has derivatives of equal norm at any two points of one
-level where they do not vanish (`TauCeti.norm_fderiv_eq_of_antitone_norm`). Likewise, the
+level where they do not vanish (`TauCeti.norm_fderiv_eq_of_antitone_norm`). In any real normed
+space, the operator norm of the derivative of a function that is monotone in the norm is, up to
+sign, its outward radial derivative (`TauCeti.norm_fderiv_eq_neg_fderiv_of_antitone_norm`,
+`TauCeti.norm_fderiv_eq_fderiv_of_monotone_norm`). Likewise, the
 `0`-homogeneous radial extension `TauCeti.sphereExtend f` has vanishing radial derivative everywhere
 (`TauCeti.fderiv_sphereExtend_self`). The norm itself, being `1`-Lipschitz, has derivative of norm
 at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`), and the squared norm of a map `f` into a
@@ -155,6 +158,56 @@ theorem norm_fderiv_eq_of_antitone_norm {v : F → ℝ} (hv : ∀ x y, ‖x‖ �
     · exact h
     · exact absurd (hmin h hxy.symm) hy
   exact norm_fderiv_eq_of_norm_eq (fun a b h ↦ le_antisymm (hv b a h.ge) (hv a b h.le)) hnorm
+
+/-- A function that is nonincreasing in the norm has its steepest descent along the outward radial
+direction: the operator norm of its derivative is minus its outward radial derivative. At the
+origin and at points of nondifferentiability both sides vanish. -/
+theorem norm_fderiv_eq_neg_fderiv_of_antitone_norm {v : E → ℝ}
+    (hv : ∀ x y, ‖x‖ ≤ ‖y‖ → v y ≤ v x) (x : E) :
+    ‖fderiv ℝ v x‖ = -fderiv ℝ v x (‖x‖⁻¹ • x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · have h0 : IsLocalMax v 0 := .of_forall fun y ↦ hv 0 y (by simp)
+    simp [h0.fderiv_eq_zero]
+  by_cases hd : DifferentiableAt ℝ v x
+  swap
+  · simp [fderiv_zero_of_not_differentiableAt hd]
+  have hx0 : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
+  set ω : E := ‖x‖⁻¹ • x
+  have hω : ‖ω‖ = 1 := by rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hx0]
+  -- Moving outwards along the ray increases the norm at least as fast as any other motion.
+  have key (w : E) : ‖w‖ * fderiv ℝ v x ω ≤ fderiv ℝ v x w := by
+    have hline (z : E) : HasDerivAt (fun t : ℝ ↦ v (x + t • z)) (fderiv ℝ v x z) 0 :=
+      hd.hasFDerivAt.hasLineDerivAt z
+    have hnorm {t : ℝ} (ht : 0 ≤ t) : ‖x + t • w‖ ≤ ‖x + t • (‖w‖ • ω)‖ := by
+      have hray : x + t • (‖w‖ • ω) = (‖x‖ + t * ‖w‖) • ω := by
+        rw [add_smul, mul_smul, smul_inv_smul₀ hx0]
+      rw [hray, norm_smul, hω, mul_one, Real.norm_of_nonneg (by positivity)]
+      simpa [norm_smul, abs_of_nonneg ht] using norm_add_le x (t • w)
+    have hmin : IsMinOn (fun t : ℝ ↦ v (x + t • w) - v (x + t • (‖w‖ • ω))) (Set.Ici 0) 0 :=
+      fun t ht ↦ by simpa using hv _ _ (hnorm ht)
+    have := hmin.isLocalMinOn.hasFDerivWithinAt_nonneg
+      ((hline w).sub (hline (‖w‖ • ω))).hasFDerivAt.hasFDerivWithinAt
+      (y := 1) (mem_posTangentConeAt_of_segment_subset
+        ((convex_Ici (0 : ℝ)).segment_subset (by simp) (by simp)))
+    simpa using this
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ ?_ fun w ↦ ?_) ?_
+  · simpa [hω] using key (-ω)
+  · have h1 := key w
+    have h2 := key (-w)
+    rw [norm_neg, map_neg] at h2
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith
+  · simpa [hω] using (neg_le_abs _).trans ((fderiv ℝ v x).le_opNorm ω)
+
+/-- A function that is nondecreasing in the norm has its steepest ascent along the outward radial
+direction: the operator norm of its derivative is its outward radial derivative. At the
+origin and at points of nondifferentiability both sides vanish. -/
+theorem norm_fderiv_eq_fderiv_of_monotone_norm {v : E → ℝ}
+    (hv : ∀ x y, ‖x‖ ≤ ‖y‖ → v x ≤ v y) (x : E) :
+    ‖fderiv ℝ v x‖ = fderiv ℝ v x (‖x‖⁻¹ • x) := by
+  simpa [fderiv_fun_neg] using
+    norm_fderiv_eq_neg_fderiv_of_antitone_norm (v := fun y ↦ -v y)
+      (fun x y h ↦ neg_le_neg (hv x y h)) x
 
 /-- The derivative of the norm has norm at most `1` at every point, including the points where the
 norm is not differentiable and its derivative is `0` by definition. -/
