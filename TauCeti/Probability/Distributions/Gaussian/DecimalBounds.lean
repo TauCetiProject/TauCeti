@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
-import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 /-!
@@ -27,8 +26,6 @@ distribution function `Φ(r)`; at `1` and `2` they give `Φ` to about seven deci
 
 * `TauCeti.Probability.gaussianPDFReal_zero_one_bounds` — two-sided polynomial bounds on
   `gaussianPDFReal 0 1 x` for `x² ≤ 2`.
-* `TauCeti.Probability.gaussianPDFReal_zero_one_eq_mul_exp_sq` — `φ(x)` in terms of the square of
-  `e^{-x²/4}`, for decimal bounds beyond `x² ≤ 2`.
 * `TauCeti.Probability.gaussianPDFReal_zero_one_zero_mem_Ioo`,
   `TauCeti.Probability.gaussianPDFReal_zero_one_one_mem_Ioo`,
   `TauCeti.Probability.gaussianPDFReal_zero_one_two_mem_Ioo` — `φ(0)`, `φ(1)` and `φ(2)` to eight
@@ -64,16 +61,6 @@ theorem gaussianPDFReal_zero_one_bounds {x : ℝ} (hx : x ^ 2 ≤ 2) :
   have h3 := exp_pos (-(x ^ 2 / 2))
   rw [gaussianPDFReal_zero_one]
   constructor <;> nlinarith
-
-/-- The density `φ(x)` as a multiple of the square of `e^{-x²/4}`. The exponent is half of the one
-in `φ(x)`, so bounds on the exponential function near `0`, such as `Real.exp_bound`, apply for
-`x² ≤ 4`. -/
-theorem gaussianPDFReal_zero_one_eq_mul_exp_sq (x : ℝ) :
-    gaussianPDFReal 0 1 x = (√(2 * π))⁻¹ * exp (-(x ^ 2 / 4)) ^ 2 := by
-  rw [gaussianPDFReal_zero_one, ← exp_natCast_mul]
-  congr 2
-  push_cast
-  ring
 
 /-- `φ(0) = (2π)^{-1/2} ≈ 0.39894228`, from the decimal bounds on `(2π)^{-1/2}`. -/
 theorem gaussianPDFReal_zero_one_zero_mem_Ioo :

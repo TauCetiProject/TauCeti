@@ -31,6 +31,8 @@ needs nothing beyond the definition of `gaussianReal`.
 ## Main statements
 
 * `TauCeti.Probability.gaussianPDFReal_zero_one` — `gaussianPDFReal 0 1 x = (√(2π))⁻¹ · e^{-x²/2}`.
+* `TauCeti.Probability.gaussianPDFReal_zero_one_eq_mul_exp_sq` — the same density as a multiple
+  of the square of `e^{-x²/4}`.
 * `TauCeti.Probability.gaussianPDFReal_toNNReal_inv` — the density in terms of the precision `t`:
   `gaussianPDFReal m (t⁻¹).toNNReal y = (√(2π))⁻¹ · √t · e^{-t (y - m)² / 2}`, for every real `t`.
 * `TauCeti.Probability.exp_neg_sq_div_two_eq_mul_gaussianPDFReal` — the same closed form solved
@@ -103,6 +105,16 @@ open scoped Topology NNReal
 theorem gaussianPDFReal_zero_one (x : ℝ) :
     gaussianPDFReal 0 1 x = (Real.sqrt (2 * π))⁻¹ * Real.exp (-(x ^ 2 / 2)) := by
   simp [gaussianPDFReal, neg_div]
+
+/-- The density `φ(x)` as a multiple of the square of `e^{-x²/4}`. The exponent is half of the one
+in `φ(x)`, so bounds on the exponential function near `0`, such as `Real.exp_bound`, apply for
+`x² ≤ 4`. -/
+theorem gaussianPDFReal_zero_one_eq_mul_exp_sq (x : ℝ) :
+    gaussianPDFReal 0 1 x = (√(2 * π))⁻¹ * exp (-(x ^ 2 / 4)) ^ 2 := by
+  rw [gaussianPDFReal_zero_one, ← exp_natCast_mul]
+  congr 2
+  push_cast
+  ring
 
 /-- The Gaussian density of mean `m` and precision `t`: at the variance parameter `t⁻¹`, truncated
 at `0`, its value at `y` is `(√(2π))⁻¹ · √t · e^{-t (y - m)² / 2}`. For `t ≤ 0` both sides are

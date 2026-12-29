@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.OneDimensional
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.Complement
 import TauCeti.Probability.Distributions.Cauchy.Basic
-import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.DecimalBounds
 import TauCeti.Probability.Distributions.Gaussian.IntegratedCdf
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
