@@ -27,6 +27,9 @@ is the pushout property (`CategoryTheory.CommSq.isColimitEquivIsColimitCokernelC
 (`CategoryTheory.CommSq.isLimitEquivIsLimitKernelFork`). Changing the sign of the summand `D`
 identifies them (`CategoryTheory.CommSq.shortComplexIsoShortComplex'`).
 
+A map of commutative squares induces a map of the first short complexes
+(`CategoryTheory.CommSq.shortComplexMap`).
+
 Mayer–Vietoris sequences have the shape of `CategoryTheory.CommSq.shortComplex`. When this short
 complex is exact, the square is
 * a pushout if the second map is an epimorphism and the category is balanced
@@ -63,6 +66,22 @@ noncomputable def CommSq.shortComplexIsoShortComplex' {P B D Z : C} {a : P ⟶ B
     (Iso.refl _)
     (by dsimp [CommSq.shortComplex, CommSq.shortComplex']; apply biprod.hom_ext <;> simp)
     (by dsimp [CommSq.shortComplex, CommSq.shortComplex']; apply biprod.hom_ext' <;> simp)
+
+/-- The map of short complexes `X₁ ⟶ X₂ ⊞ X₃ ⟶ X₄` induced by a map of commutative squares: it is
+`φ₁`, `biprod.map φ₂ φ₃` and `φ₄` on the three terms. -/
+-- The body is exposed so that `simps` can state its components as definitional simp lemmas.
+@[expose, simps]
+noncomputable def CommSq.shortComplexMap {X₁ X₂ X₃ X₄ Y₁ Y₂ Y₃ Y₄ : C} {t : X₁ ⟶ X₂} {l : X₁ ⟶ X₃}
+    {r : X₂ ⟶ X₄} {b : X₃ ⟶ X₄} {t' : Y₁ ⟶ Y₂} {l' : Y₁ ⟶ Y₃} {r' : Y₂ ⟶ Y₄} {b' : Y₃ ⟶ Y₄}
+    [HasBinaryBiproduct X₂ X₃] [HasBinaryBiproduct Y₂ Y₃] (sq : CommSq t l r b)
+    (sq' : CommSq t' l' r' b') {φ₁ : X₁ ⟶ Y₁} {φ₂ : X₂ ⟶ Y₂} {φ₃ : X₃ ⟶ Y₃} {φ₄ : X₄ ⟶ Y₄}
+    (ht : t ≫ φ₂ = φ₁ ≫ t') (hl : l ≫ φ₃ = φ₁ ≫ l') (hr : r ≫ φ₄ = φ₂ ≫ r')
+    (hb : b ≫ φ₄ = φ₃ ≫ b') : sq.shortComplex ⟶ sq'.shortComplex where
+  τ₁ := φ₁
+  τ₂ := biprod.map φ₂ φ₃
+  τ₃ := φ₄
+  comm₁₂ := by apply biprod.hom_ext <;> simp [ht, hl]
+  comm₂₃ := by apply biprod.hom_ext' <;> simp [hr, hb]
 
 /-- **A pushout square from an exact Mayer–Vietoris sequence.** In a balanced preadditive
 category, a commutative square is a pushout if the sequence `P ⟶ B ⊞ D ⟶ Z` with maps
