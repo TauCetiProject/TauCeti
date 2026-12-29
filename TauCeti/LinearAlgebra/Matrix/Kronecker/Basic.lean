@@ -200,6 +200,17 @@ theorem mulVecLin₂_injective {R l m n : Type*} [CommSemiring R] [Fintype m] [F
   refine fun M N h ↦ Matrix.ext fun k ⟨i, j⟩ ↦ ?_
   rw [← mulVecLin₂_single_one_single_one M, h, mulVecLin₂_single_one_single_one]
 
+/-- The bilinear map with matrix `A * N` is that with matrix `N`, followed by `A`. -/
+theorem mulVecLin₂_mul {R k l m n : Type*} [CommSemiring R] [Fintype l] [Fintype m] [Fintype n]
+    (A : Matrix k l R) (N : Matrix l (m × n) R) (a : m → R) (b : n → R) :
+    (A * N).mulVecLin₂ a b = A *ᵥ N.mulVecLin₂ a b := by
+  simp only [mulVecLin₂_apply, mulVec_mulVec]
+
+/-- The bilinear map with a given matrix is additive in the matrix. -/
+theorem mulVecLin₂_add {R l m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]
+    (M N : Matrix l (m × n) R) : (M + N).mulVecLin₂ = M.mulVecLin₂ + N.mulVecLin₂ :=
+  LinearMap.ext₂ fun a b ↦ by simp only [LinearMap.add_apply, mulVecLin₂_apply, add_mulVec]
+
 /-- The matrix `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` is that of the bilinear map
 `(a, b) ↦ (A₀ a) · b + a · (A₁ b)`, where `a · b` is the bilinear map with matrix `N`. -/
 theorem mulVecLin₂_mul_kronecker_one_add_one_kronecker {R l m n : Type*} [CommSemiring R]
@@ -221,8 +232,7 @@ theorem forall_mulVec_mulVecLin₂_eq_iff_mul_eq_mul_kronecker {R l m n : Type*}
       N.mulVecLin₂ (A₀ *ᵥ a) b + N.mulVecLin₂ a (A₁ *ᵥ b)) ↔
       A * N = N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁) := by
   simp only [← mulVecLin₂_injective.eq_iff, LinearMap.ext_iff₂,
-    mulVecLin₂_mul_kronecker_one_add_one_kronecker, mulVecLin₂_apply (A * N), mulVec_mulVec,
-    mulVecLin₂_apply N]
+    mulVecLin₂_mul_kronecker_one_add_one_kronecker, mulVecLin₂_mul A]
 
 /-- **Homotopies of bilinear products, in terms of their matrices.** The products with matrices `N₀`
 and `N₁` satisfy `N₁(a, b) = N₀(a, b) + A (T(a, b)) + T(A₀ a, b) + T(a, A₁ b)`, for the bilinear map
@@ -233,12 +243,8 @@ theorem forall_mulVecLin₂_eq_add_iff_eq_add_mul_kronecker {R l m n : Type*} [C
     (∀ (a : m → R) (b : n → R), N₁.mulVecLin₂ a b = N₀.mulVecLin₂ a b + (A *ᵥ T.mulVecLin₂ a b +
       (T.mulVecLin₂ (A₀ *ᵥ a) b + T.mulVecLin₂ a (A₁ *ᵥ b)))) ↔
       N₁ = N₀ + (A * T + T * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)) := by
-  have h (a : m → R) (b : n → R) : N₀.mulVecLin₂ a b + (A *ᵥ T.mulVecLin₂ a b +
-      (T.mulVecLin₂ (A₀ *ᵥ a) b + T.mulVecLin₂ a (A₁ *ᵥ b))) =
-        (N₀ + (A * T + T * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁))).mulVecLin₂ a b := by
-    rw [← mulVecLin₂_mul_kronecker_one_add_one_kronecker]
-    simp only [mulVecLin₂_apply, add_mulVec, mulVec_mulVec]
-  simp only [h, ← LinearMap.ext_iff₂, mulVecLin₂_injective.eq_iff]
+  simp only [← mulVecLin₂_injective.eq_iff, LinearMap.ext_iff₂, mulVecLin₂_add,
+    LinearMap.add_apply, mulVecLin₂_mul A, mulVecLin₂_mul_kronecker_one_add_one_kronecker]
 
 /-- The entries of the product `N * (A₀ ⊗ₖ 1 + 1 ⊗ₖ A₁)` with a Kronecker sum. -/
 theorem mul_kronecker_one_add_one_kronecker_apply {R l m n : Type*} [NonAssocSemiring R]

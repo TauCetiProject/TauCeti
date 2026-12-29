@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.ExtendedOperator
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.Fredholm.Parametric
-import TauCeti.Analysis.Fredholm.Stabilization
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.ExtendedOperator
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Family
@@ -24,8 +23,9 @@ compatible almost complex structures `J_p(z, x)` depend on a parameter `p` in a 
 space `P`, with data on the ends which do not depend on `p`, and let `C` be a set of parameters.
 This file counts, modulo two, the pairs `(p, u)` of a parameter `p ∈ C` and a solution `u` in a
 compact set `B` of the Floer equation `(du - X_{K_p})^{0,1} = 0` for `J_p` with given ends, and
-organises the counts into a bilinear map on chains. For `P = ℝ` and `C = [0, 1]` this is the chain
-homotopy between the pair-of-pants products of the data at `0` and at `1`; see
+organises the counts into a bilinear map on chains. For `P = ℝ` and `C = [0, 1]` this is the
+candidate for the chain homotopy between the pair-of-pants products of the data at `0` and at `1`;
+the homotopy equation reduces to a parity of counts, see
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Homotopy`.
 
 The linearization at `(p, u)` is the extended operator `(ξ, μ) ↦ D_{p,u} ξ + S μ` on
@@ -134,25 +134,6 @@ theorem pairOfPantsFamilyCount_empty : ω.pairOfPantsFamilyCount (B := B) (H := 
   rw [pairOfPantsFamilyCount_def, floerPairsOfPantsFamilyWithEnds_empty, image_empty, ncard_empty,
     Pi.zero_apply, Pi.zero_apply, Pi.zero_apply]
 
-variable {Je : Puncture → ℝ → V → AlmostComplexStructure V}
-  [∀ r, Fintype (ω.periodicOrbitsIn (H r) B)] [∀ r, DecidableEq (ω.periodicOrbitsIn (H r) B)]
-
-variable (ω K J C Je) in
-/-- **The number of once-broken pairs of pants in a family of data**, with inputs `x` and `y` and
-output `z`. A once-broken pair consists of a parameter in `C` with a Floer pair of pants for the
-data at this parameter, and of a connecting trajectory modulo translation at one of the three ends,
-between different orbits, as described at `TauCeti.SymplecticForm.brokenProductCount`. The numbers
-are those of `TauCeti.SymplecticForm.pairOfPantsFamilyCount` and `Nat.card`. -/
-def brokenPairOfPantsFamilyCount (x : ω.periodicOrbitsIn (H zero) B)
-    (y : ω.periodicOrbitsIn (H one) B) (z : ω.periodicOrbitsIn (H inf) B) : ℕ :=
-  brokenProductCount (ω.pairOfPantsFamilyCount K J C) Je x y z
-
-/-- The number of once-broken pairs of pants in a family of data, as the number of once-broken
-solutions for the counts of the family. -/
-theorem brokenPairOfPantsFamilyCount_def : ω.brokenPairOfPantsFamilyCount K J C Je x y z =
-    brokenProductCount (ω.pairOfPantsFamilyCount K J C) Je x y z :=
-  (rfl)
-
 end Count
 
 section Matrix
@@ -188,8 +169,9 @@ theorem pairOfPantsFamilyMatrix_apply {z : ω.periodicOrbitsIn (H inf) B}
     ω.pairOfPantsFamilyMatrix K J C hH z p =
       if floerDegree (hH zero) p.1 + floerDegree (hH one) p.2 + Module.finrank ℝ P =
         floerDegree (hH inf) z + (Module.finrank ℝ V / 2 : ℕ) then
-      (ω.pairOfPantsFamilyCount K J C p.1 p.2 z : ZMod 2) else 0 :=
-  productCountMatrix_apply.trans (if_congr (by omega) rfl rfl)
+      (ω.pairOfPantsFamilyCount K J C p.1 p.2 z : ZMod 2) else 0 := by
+  rw [pairOfPantsFamilyMatrix_def, productCountMatrix_apply]
+  exact if_congr (by omega) rfl rfl
 
 variable [Fintype (ω.periodicOrbitsIn (H zero) B)] [Fintype (ω.periodicOrbitsIn (H one) B)]
 
@@ -246,6 +228,7 @@ theorem pairOfPantsFamilyProduct_apply_eq_zero {T₀ : ℝ}
     (hb : ∀ y : ω.periodicOrbitsIn (H one) B, β < ω.hamiltonianAction (H one) y → b y = 0)
     {z : ω.periodicOrbitsIn (H inf) B} (hz : α + β + A < ω.hamiltonianAction (H inf) z) :
     ω.pairOfPantsFamilyProduct K J B C hH a b z = 0 := by
+  rw [pairOfPantsFamilyProduct_def, pairOfPantsFamilyMatrix_def]
   refine mulVecLin₂_productCountMatrix_apply_eq_zero (fun x y z h ↦ ?_) ha hb hz
   obtain ⟨⟨p, u⟩, hp, hu⟩ :=
     nonempty_floerPairsOfPantsFamilyWithEnds_of_pairOfPantsFamilyCount_ne_zero h
@@ -319,14 +302,20 @@ theorem isFredholm_and_index_eq_of_mem_floerPairsOfPantsFamilyWithEnds
   obtain ⟨hp, hu⟩ := mem_floerPairsOfPantsFamilyWithEnds.1 hq
   have hs : MapsTo (Prod.mk _) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
     fun _ ↦ mk_mem_prod (hCO hp)
-  obtain ⟨hfred, hind⟩ := isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds (hHs := hHs) hω
-    (hKH _ (hCO hp)) hH hB (hJeq _ (hCO hp)) hL hnd (hKs.comp_prodMap_prodMk_right hs)
-    (hKt.comp_prodMap_prodMk_right hs) (hJ.comp_prodMap_prodMk_right hs) (hJc _ (hCO hp)) hu
-  have := hfred.finite_ker
-  have := hfred.finite_coker
-  rw [floerPairOfPantsExtendedOperator_def]
-  refine ⟨hfred.coprod_of_finiteDimensional _, ?_⟩
-  rw [ContinuousLinearMap.index_coprod, hind]
+  obtain ⟨⟨E, hE⟩, hux⟩ := mem_floerPairsOfPantsWithEnds.1 hu
+  obtain ⟨hf, hi⟩ := isFredholm_floerPairOfPantsExtendedOperator_and_index_eq hω (hKH _ (hCO hp)) hH
+    hHs hB (Je := fun r t ↦ Je r (r.endSign * t)) (hJeq _ (hCO hp))
+    (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
+    (fun r _ ↦
+      isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem
+        (hHs r) (hH r) (hL r) _ (hnd r))
+    (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
+    (hJ.comp_prodMap_prodMk_right hs) (hJc _ (hCO hp)) hE
+    (fun r ↦ hasDerivAt_comp_endSign_mul_positiveEndHamiltonian
+      (periodicOrbitsIn.hasDerivAt (x r))) hux
+  refine ⟨hf, ?_⟩
+  rw [sum_orbitConleyZehnderIndex_positiveEndHamiltonian_eq hHs hH hL hnd] at hi
+  exact_mod_cast hi
 
 /-- **Families of regular data have no rigid solutions.** Under the assumptions of
 `TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsFamilyWithEnds`, suppose
@@ -466,9 +455,9 @@ theorem floerMatrix_mul_pairOfPantsFamilyMatrix_add_apply
     (ω.floerMatrix (Je inf) B (hHs inf) * ω.pairOfPantsFamilyMatrix K J C hHs +
       ω.pairOfPantsFamilyMatrix K J C hHs * (ω.floerMatrix (Je zero) B (hHs zero) ⊗ₖ 1 +
         1 ⊗ₖ ω.floerMatrix (Je one) B (hHs one)) : Matrix _ _ (ZMod 2)) z (x, y) =
-      (ω.brokenPairOfPantsFamilyCount K J C Je x y z : ZMod 2) := by
+      (brokenProductCount (ω.pairOfPantsFamilyCount K J C) Je x y z : ZMod 2) := by
   obtain rfl | ⟨p, hp⟩ := C.eq_empty_or_nonempty
-  · simp [pairOfPantsFamilyMatrix_def, brokenPairOfPantsFamilyCount_def]
+  · simp [pairOfPantsFamilyMatrix_def]
   have hs : MapsTo (Prod.mk _) thricePuncturedSphereReal (O ×ˢ thricePuncturedSphereReal) :=
     fun _ ↦ mk_mem_prod (hCO hp)
   rw [pairOfPantsFamilyMatrix_eq_productCountMatrix]

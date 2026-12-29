@@ -237,10 +237,10 @@ theorem floerMatrix_mul_productCountMatrix_add_apply_of_ne
 connecting trajectories between different orbits only if the degree increases (`hM`), and that
 `N x y z ≠ 0` only if `deg z + d ≤ deg x + deg y` (`hN`). Let `M_r` be the matrix of the Floer
 differential of `(H_r, J_r)`, and let `A` and `A'` be the matrices of the counts `N` in the degrees
-`deg x + deg y = deg z + d` and of counts `N'` in the degrees `deg x + deg y = deg z + d + 1`. Then
-`M_∞ A + A (M_0 ⊗ 1 + 1 ⊗ M_1) = A'` exactly when `N' x y z` plus the number of once-broken
-solutions is even for all orbits with `deg x + deg y = deg z + d + 1`. -/
-theorem floerMatrix_mul_productCountMatrix_add_eq_iff
+`deg x + deg y = deg z + d` and of counts `N'` in the degrees `deg x + deg y = deg z + d'`, for
+`d' = d + 1`. Then `M_∞ A + A (M_0 ⊗ 1 + 1 ⊗ M_1) = A'` exactly when `N' x y z` plus the number of
+once-broken solutions is even for all orbits with `deg x + deg y = deg z + d'`. -/
+theorem floerMatrix_mul_productCountMatrix_add_eq_iff {d' : ℤ} (hd : d' = d + 1)
     {N' : ω.periodicOrbitsIn (H zero) B → ω.periodicOrbitsIn (H one) B →
       ω.periodicOrbitsIn (H inf) B → ℕ}
     (hM : ∀ r (x y : ω.periodicOrbitsIn (H r) B), x ≠ y →
@@ -250,16 +250,36 @@ theorem floerMatrix_mul_productCountMatrix_add_eq_iff
       floerDegree (hH zero) x + floerDegree (hH one) y) :
     (ω.floerMatrix (Je inf) B (hH inf) * productCountMatrix hH d N +
       productCountMatrix hH d N * (ω.floerMatrix (Je zero) B (hH zero) ⊗ₖ 1 +
-        1 ⊗ₖ ω.floerMatrix (Je one) B (hH one)) = productCountMatrix hH (d + 1) N') ↔
-      ∀ x y z, floerDegree (hH zero) x + floerDegree (hH one) y = floerDegree (hH inf) z + d + 1 →
+        1 ⊗ₖ ω.floerMatrix (Je one) B (hH one)) = productCountMatrix hH d' N') ↔
+      ∀ x y z, floerDegree (hH zero) x + floerDegree (hH one) y = floerDegree (hH inf) z + d' →
         Even (N' x y z + brokenProductCount N Je x y z) := by
+  subst hd
   simp_rw [← ZMod.natCast_eq_zero_iff_even, Nat.cast_add, CharTwo.add_eq_zero]
   refine ⟨fun h0 x y z h ↦ ?_, fun h0 ↦ Matrix.ext fun z ⟨x, y⟩ ↦ ?_⟩
-  · rw [← floerMatrix_mul_productCountMatrix_add_apply hM hN h, h0, productCountMatrix_apply,
-      ite_eq_left (h.trans (add_assoc _ _ _))]
+  · rw [← floerMatrix_mul_productCountMatrix_add_apply hM hN (h.trans (add_assoc _ _ _).symm), h0,
+      productCountMatrix_apply, ite_eq_left h]
   · rw [productCountMatrix_apply, ← add_assoc]
     split_ifs with h
-    · rw [floerMatrix_mul_productCountMatrix_add_apply hM hN h, h0 x y z h]
+    · rw [floerMatrix_mul_productCountMatrix_add_apply hM hN h,
+        h0 x y z (h.trans (add_assoc _ _ _))]
     · exact floerMatrix_mul_productCountMatrix_add_apply_of_ne h
+
+/-- **Operations which commute with the differentials.** Under the assumptions of
+`TauCeti.SymplecticForm.floerMatrix_mul_productCountMatrix_add_eq_iff`, the matrix
+`M_∞ A + A (M_0 ⊗ 1 + 1 ⊗ M_1)` is zero exactly when the number of once-broken solutions is even for
+all orbits with `deg x + deg y = deg z + d + 1`. -/
+theorem floerMatrix_mul_productCountMatrix_add_eq_zero_iff
+    (hM : ∀ r (x y : ω.periodicOrbitsIn (H r) B), x ≠ y →
+      Nat.card (ω.ConnectingModuliSpace (H r) (Je r) B x y) ≠ 0 →
+        floerDegree (hH r) x + 1 ≤ floerDegree (hH r) y)
+    (hN : ∀ x y z, N x y z ≠ 0 → floerDegree (hH inf) z + d ≤
+      floerDegree (hH zero) x + floerDegree (hH one) y) :
+    ω.floerMatrix (Je inf) B (hH inf) * productCountMatrix hH d N +
+      productCountMatrix hH d N * (ω.floerMatrix (Je zero) B (hH zero) ⊗ₖ 1 +
+        1 ⊗ₖ ω.floerMatrix (Je one) B (hH one)) = 0 ↔
+      ∀ x y z, floerDegree (hH zero) x + floerDegree (hH one) y = floerDegree (hH inf) z + d + 1 →
+        Even (brokenProductCount N Je x y z) := by
+  simpa only [productCountMatrix_zero, Pi.zero_apply, zero_add, ← add_assoc] using
+    floerMatrix_mul_productCountMatrix_add_eq_iff (N' := 0) rfl hM hN
 
 end TauCeti.SymplecticForm

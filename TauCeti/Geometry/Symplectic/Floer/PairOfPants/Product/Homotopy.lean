@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
-# The mod-two chain homotopy between pair-of-pants products
+# The homotopy equation for pair-of-pants products, reduced to a parity of counts
 
 Let `F` be a complex inner product space of finite dimension `n`, with the symplectic form
 `ω = Im ⟪·, ·⟫`. Let `(K_s, J_s)` be a path of perturbations and compatible almost complex
@@ -124,40 +124,36 @@ theorem forall_pairOfPantsProduct_eq_add_iff :
         (z : ω.periodicOrbitsIn (H inf) B), floerDegree (hHs zero) x + floerDegree (hHs one) y =
           floerDegree (hHs inf) z + Module.finrank ℂ F →
           Even (ω.pairOfPantsCount (K 0) (J 0) x y z + ω.pairOfPantsCount (K 1) (J 1) x y z +
-            ω.brokenPairOfPantsFamilyCount K J (Icc 0 1) Je x y z) := by
+            brokenProductCount (ω.pairOfPantsFamilyCount K J (Icc 0 1)) Je x y z) := by
   have h0 : (0 : ℝ) ∈ O := hIO (left_mem_Icc.2 zero_le_one)
   have hs : MapsTo (Prod.mk (0 : ℝ)) thricePuncturedSphereReal
       (O ×ˢ thricePuncturedSphereReal) := fun _ ↦ mk_mem_prod h0
-  have hd : (Module.finrank ℂ F : ℤ) = Module.finrank ℂ F - Module.finrank ℝ ℝ + 1 := by simp
   simp only [pairOfPantsProduct_def, pairOfPantsFamilyProduct_def]
   -- The equation says that the matrix of the differentials and `h` is that of the two products.
-  rw [forall_mulVecLin₂_eq_add_iff_eq_add_mul_kronecker, ← sub_eq_iff_eq_add', eq_comm,
-    ZModModule.sub_eq_add, add_comm (ω.pairOfPantsMatrix (K 1) (J 1) hHs),
-    pairOfPantsMatrix_eq_productCountMatrix, pairOfPantsMatrix_eq_productCountMatrix,
-    ← productCountMatrix_add, pairOfPantsFamilyMatrix_eq_productCountMatrix,
-    show productCountMatrix hHs (Module.finrank ℂ F : ℤ) (ω.pairOfPantsCount (K 0) (J 0) +
-      ω.pairOfPantsCount (K 1) (J 1)) = _ from congr_arg (productCountMatrix hHs · _) hd,
-    floerMatrix_mul_productCountMatrix_add_eq_iff (Je := Je)
-      (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH 0 h0) hH hB
-        (hJeq 0 h0) hL hnd (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
-        (hJ.comp_prodMap_prodMk_right hs) (hJc 0 h0) hregC)
-      fun x y z hne ↦ ?_]
-  · simp only [add_assoc, sub_add_cancel, Module.finrank_self, Nat.cast_one, Pi.add_apply,
-      brokenPairOfPantsFamilyCount_def]
-  · have := floerDegree_add_finrank_le_of_pairOfPantsFamilyCount_ne_zero (hHs := hHs) hω hKH hH hB
-      hJeq hL hnd hKs hKt hJ hJc hIO hreg hne
-    omega
+  rw [forall_mulVecLin₂_eq_add_iff_eq_add_mul_kronecker, ← sub_eq_iff_eq_add',
+    ZModModule.sub_eq_add, eq_comm, add_comm (ω.pairOfPantsMatrix (K 1) (J 1) hHs)]
+  simp only [pairOfPantsMatrix_eq_productCountMatrix, pairOfPantsFamilyMatrix_eq_productCountMatrix,
+    ← productCountMatrix_add]
+  refine floerMatrix_mul_productCountMatrix_add_eq_iff (by simp)
+    (fun _ _ _ ↦ floerDegree_add_one_le_of_card_connectingModuliSpace_ne_zero hω (hKH 0 h0) hH hB
+      (hJeq 0 h0) hL hnd (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
+      (hJ.comp_prodMap_prodMk_right hs) (hJc 0 h0) hregC)
+    fun x y z hne ↦ ?_
+  have := floerDegree_add_finrank_le_of_pairOfPantsFamilyCount_ne_zero (hHs := hHs) hω hKH hH hB
+    hJeq hL hnd hKs hKt hJ hJc hIO hreg hne
+  omega
 
 /-- **The products of cycles for the two ends of a path differ by a boundary.** Under the
 assumptions of `TauCeti.SymplecticForm.forall_pairOfPantsProduct_eq_add_iff`, suppose that the
 numbers in that theorem are even (`heven`). If `a` and `b` are cycles, then
-`m_1(a, b) = m_0(a, b) + ∂ h(a, b)`, so the two products agree on homology. -/
+`m_1(a, b) = m_0(a, b) + ∂ h(a, b)`. So if both products also satisfy the Leibniz rule, and hence
+descend to homology, the induced products agree. -/
 theorem pairOfPantsProduct_eq_add_floerMatrix_mulVec
     (heven : ∀ (x : ω.periodicOrbitsIn (H zero) B) (y : ω.periodicOrbitsIn (H one) B)
       (z : ω.periodicOrbitsIn (H inf) B), floerDegree (hHs zero) x + floerDegree (hHs one) y =
         floerDegree (hHs inf) z + Module.finrank ℂ F →
         Even (ω.pairOfPantsCount (K 0) (J 0) x y z + ω.pairOfPantsCount (K 1) (J 1) x y z +
-          ω.brokenPairOfPantsFamilyCount K J (Icc 0 1) Je x y z))
+          brokenProductCount (ω.pairOfPantsFamilyCount K J (Icc 0 1)) Je x y z))
     {a : ω.periodicOrbitsIn (H zero) B → ZMod 2} {b : ω.periodicOrbitsIn (H one) B → ZMod 2}
     (ha : ω.floerMatrix (Je zero) B (hHs zero) *ᵥ a = 0)
     (hb : ω.floerMatrix (Je one) B (hHs one) *ᵥ b = 0) :
