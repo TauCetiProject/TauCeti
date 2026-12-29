@@ -44,7 +44,11 @@ product is definite on polynomials, since a nonzero polynomial has finitely many
   mass of `μ` is `0`.
 * `TauCeti.monicOP_monic_and_orthogonal`: `monicOP μ n` is monic of degree `n` and orthogonal
   to `1, X, ..., Xⁿ⁻¹`.
-* `TauCeti.polyInner_X_pow_monicOP_self`: `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`.
+* `TauCeti.monicOP_eq_of_forall_polyInner_X_pow_eq_zero`: `monicOP μ n` is the only monic
+  polynomial of degree `n` orthogonal to `1, X, ..., Xⁿ⁻¹`.
+* `TauCeti.polyInner_X_pow_monicOP_self`: `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`; more
+  generally `TauCeti.polyInner_monicOP_of_natDegree_le` gives `⟨q, Φₙ⟩ = conj qₙ ⟨Φₙ, Φₙ⟩` for `q`
+  of degree at most `n`.
 * `TauCeti.polyInner_monicOP_le`: the extremal property, `monicOP μ n` has the least norm in
   `L²(μ)` among the monic polynomials of degree `n`.
 
@@ -450,6 +454,35 @@ theorem polyInner_monicOP_eq_zero_of_degree_lt {q : ℂ[X]} {n : ℕ} (hq : q.de
   exact Finset.sum_eq_zero fun k _ ↦ by
     rw [polyInner_C_mul_left, polyInner_monicOP_monicOP_eq_zero (k.isLt.trans hjn), mul_zero]
 
+/-- For a finite measure and a polynomial `q` of degree at most `n`, the inner product `⟨q, Φₙ⟩`
+with `Φₙ = monicOP μ n` only depends on the coefficient of `Xⁿ` in `q`:
+`⟨q, Φₙ⟩ = conj qₙ ‖Φₙ‖²`. -/
+theorem polyInner_monicOP_of_natDegree_le {q : ℂ[X]} {n : ℕ} (hq : q.natDegree ≤ n) :
+    polyInner μ q (monicOP μ n) =
+      conj (q.coeff n) * polyInner μ (monicOP μ n) (monicOP μ n) := by
+  have hlt : (q - C (q.coeff n) * monicOP μ n).degree < n := by
+    refine (degree_lt_iff_coeff_zero _ _).2 fun m hm ↦ ?_
+    rcases hm.eq_or_lt with rfl | hm
+    · simp
+    · rw [coeff_sub, coeff_C_mul, coeff_eq_zero_of_natDegree_lt (hq.trans_lt hm),
+        coeff_eq_zero_of_natDegree_lt ((natDegree_monicOP μ n).trans_lt hm), mul_zero, sub_zero]
+  have h := polyInner_monicOP_eq_zero_of_degree_lt (μ := μ) hlt
+  rwa [polyInner_sub_left, polyInner_C_mul_left, sub_eq_zero] at h
+
+/-- **Uniqueness of the monic orthogonal polynomials.** If no nonzero polynomial of degree less
+than `n` has norm `0` in `L²(μ)`, then `monicOP μ n` is the only monic polynomial of degree `n`
+orthogonal to `1, X, ..., Xⁿ⁻¹`. -/
+theorem monicOP_eq_of_forall_polyInner_X_pow_eq_zero {n : ℕ}
+    (hμ : ∀ p : ℂ[X], p.degree < n → polyInner μ p p = 0 → p = 0) {P : ℂ[X]} (hP : P.Monic)
+    (hn : P.natDegree = n) (h : ∀ k < n, polyInner μ (X ^ k) P = 0) : monicOP μ n = P := by
+  have hlt : (monicOP μ n - P).degree < n := by
+    have hdeg : P.degree = n := by rw [degree_eq_natDegree hP.ne_zero, hn]
+    simpa using degree_sub_lt_left (p := monicOP μ n) (q := P) (by simp [hdeg])
+      (monicOP_monic μ n).ne_zero (by simp [hP.leadingCoeff])
+  refine sub_eq_zero.1 (hμ _ hlt ?_)
+  rw [polyInner_sub_right, polyInner_monicOP_eq_zero_of_degree_lt hlt,
+    polyInner_eq_zero_of_degree_lt h hlt, sub_zero]
+
 end Orthogonality
 
 /-- **Orthogonality.** `monicOP μ n` is monic of degree `n` and orthogonal to the monomials `Xᵏ`
@@ -463,17 +496,11 @@ theorem monicOP_monic_and_orthogonal (μ : Measure Circle) (n : ℕ) :
   · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ,
       polyInner_X_pow_X_pow_eq_zero_of_not_isFiniteMeasure hμ]
 
-/-- `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`, since `Φₙ - Xⁿ` has degree less than `n`. -/
+/-- `⟨Xⁿ, Φₙ⟩ = ⟨Φₙ, Φₙ⟩` for `Φₙ = monicOP μ n`, since `Φₙ` is monic. -/
 theorem polyInner_X_pow_monicOP_self (μ : Measure Circle) (n : ℕ) :
     polyInner μ (X ^ n) (monicOP μ n) = polyInner μ (monicOP μ n) (monicOP μ n) := by
   by_cases hμ : IsFiniteMeasure μ
-  · have hlt : (monicOP μ n - X ^ n).degree < (n : WithBot ℕ) := by
-      have h := degree_sub_lt_left (p := monicOP μ n) (q := X ^ n) (by simp)
-        (monicOP_monic μ n).ne_zero (by simp)
-      rwa [degree_monicOP] at h
-    have h := polyInner_monicOP_eq_zero_of_degree_lt (μ := μ) hlt
-    rw [polyInner_sub_left, sub_eq_zero] at h
-    exact h.symm
+  · simpa using polyInner_monicOP_of_natDegree_le (μ := μ) (natDegree_X_pow_le n)
   · rw [monicOP_eq_X_pow_of_not_isFiniteMeasure hμ]
 
 /-- **The extremal property.** Among the monic polynomials of degree `n`, `monicOP μ n` has the
