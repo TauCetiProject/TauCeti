@@ -124,7 +124,7 @@ theorem PosDef.isCGIterate_inv_mulVec_add_aeval_mulVec_iff {ι 𝕜 : Type*} [Fi
     exact aeval_mulVec_mem_krylov (degree_map_le.trans_lt hq)
   have hx : A⁻¹ *ᵥ b + aeval A p *ᵥ e - x₀ ∈ krylov A (b - A *ᵥ x₀) k := by
     rw [← aeval_map_algebraMap 𝕜]
-    exact inv_mulVec_add_aeval_mulVec_sub_mem_krylov hA.isUnit b x₀ (natDegree_map_le.trans hp)
+    exact A.inv_mulVec_add_aeval_mulVec_sub_mem_krylov hA.isUnit b x₀ (natDegree_map_le.trans hp)
       (by rw [eval_zero_map, hp0, map_one])
   have hres : b - A *ᵥ (A⁻¹ *ᵥ b + aeval A p *ᵥ e) = -(aeval A (X * p) *ᵥ e) := by
     rw [hX, ← mulVec_neg, ← neg_eq_iff_eq_neg.2 (mulVec_sub_nonsing_inv_mulVec hA.isUnit _ b)]

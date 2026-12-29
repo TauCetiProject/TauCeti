@@ -41,7 +41,7 @@ certificate is the characterization of best approximation by extremal points
 * `IsCompact.exists_abs_eval_le_and_sum_mul_eq_zero`: an admissible polynomial with such a
   certificate exists.
 * `Polynomial.le_of_sum_mul_eq_zero_of_forall_abs_eval_le`: a polynomial with such a certificate
-  is optimal.
+  is optimal, over any linearly ordered commutative ring.
 
 ## References
 
@@ -74,7 +74,6 @@ theorem _root_.IsCompact.exists_abs_eval_le_and_sum_mul_eq_zero {K : Set ℝ} (h
     (toContinuousMapOnAlgHom K).toLinearMap ∘ₗ LinearMap.mulLeft ℝ X
   have hφ (q : ℝ[X]) (x : K) : φ q x = x * q.eval (x : ℝ) := by simp [φ]
   let V := (degreeLT ℝ k).map φ
-  have : Module.Finite ℝ (degreeLT ℝ k) := .of_basis (degreeLT.basis ℝ k)
   have hV : Module.finrank ℝ V ≤ k :=
     (Submodule.finrank_map_le _ _).trans_eq (finrank_degreeLT k)
   obtain ⟨_, ⟨q, hq, rfl⟩, hdist⟩ := V.exists_infDist_eq_dist_of_finiteDimensional 1
@@ -100,15 +99,16 @@ theorem _root_.IsCompact.exists_abs_eval_le_and_sum_mul_eq_zero {K : Set ℝ} (h
 a nonempty finite set `s` with positive weights `c` such that
 `∑ x ∈ s, c x * p(x) * (x * q(x)) = 0` for every `q` of degree less than `k`. Then a polynomial
 `r` of degree at most `k` with `r(0) = p(0)` cannot satisfy `|r| ≤ M` on `s` with `M < E`. -/
-theorem le_of_sum_mul_eq_zero_of_forall_abs_eval_le {p r : ℝ[X]} {k : ℕ} {E M : ℝ}
-    {s : Finset ℝ} {c : ℝ → ℝ} (hp : p.natDegree ≤ k) (hs : s.Nonempty)
+theorem le_of_sum_mul_eq_zero_of_forall_abs_eval_le {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {p r : R[X]} {k : ℕ} {E M : R} {s : Finset R} {c : R → R}
+    (hp : p.natDegree ≤ k) (hs : s.Nonempty)
     (hsc : ∀ x ∈ s, |p.eval x| = E ∧ 0 < c x)
-    (hsum : ∀ q : ℝ[X], q.degree < k → ∑ x ∈ s, c x * p.eval x * (x * q.eval x) = 0)
+    (hsum : ∀ q : R[X], q.degree < k → ∑ x ∈ s, c x * p.eval x * (x * q.eval x) = 0)
     (hr : r.natDegree ≤ k) (hr0 : r.eval 0 = p.eval 0) (hM : ∀ x ∈ s, |r.eval x| ≤ M) :
     E ≤ M := by
-  have hrp (x : ℝ) : r.eval x - p.eval x = x * (r - p).divX.eval x := by
+  have hrp (x : R) : r.eval x - p.eval x = x * (r - p).divX.eval x := by
     simpa [eval₂_id, coeff_zero_eq_eval_zero, hr0] using
-      (mul_eval₂_divX (RingHom.id ℝ) (r - p) x).symm
+      (mul_eval₂_divX (RingHom.id R) (r - p) x).symm
   have h0 := hsum (r - p).divX
     (degree_divX_lt_of_natDegree_le ((natDegree_sub_le _ _).trans (max_le hr hp)))
   -- if `M < E`, then `p * (p - r) > 0` on `s`, so the sum for `q = (r - p) / x` is negative

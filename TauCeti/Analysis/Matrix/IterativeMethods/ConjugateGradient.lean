@@ -189,7 +189,7 @@ degree at most `k` with `p(0) = 1`. -/
 theorem IsCGIterate.energyNorm_le_energyNorm_aeval_mulVec (hA : IsUnit A)
     (hx : IsCGIterate A b x₀ k x) {p : 𝕜[X]} (hp : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
     energyNorm A (x - A⁻¹ *ᵥ b) ≤ energyNorm A (aeval A p *ᵥ (x₀ - A⁻¹ *ᵥ b)) := by
-  simpa using hx.energyNorm_le (inv_mulVec_add_aeval_mulVec_sub_mem_krylov hA b x₀ hp hp0)
+  simpa using hx.energyNorm_le (A.inv_mulVec_add_aeval_mulVec_sub_mem_krylov hA b x₀ hp hp0)
 
 /-- **Finite termination.** For positive definite `A`, once `k` reaches the grade of the initial
 residual `r₀ = b − A x₀`, the dimension of `K_n(A, r₀)` for `n` the size of `A`, the `k`-th

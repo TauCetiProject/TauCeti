@@ -231,6 +231,7 @@ theorem aeval_mulVec_mem_krylov {k : ℕ} {p : R[X]} (hp : p.degree < k) :
     aeval A p *ᵥ r ∈ krylov A r k :=
   mem_krylov_iff.2 ⟨p, hp, rfl⟩
 
+variable (A) in
 /-- Let `A` be invertible and let `p` have degree at most `k` and `p(0) = 1`. The approximation to
 the solution `A⁻¹ b` of `A x = b` with error `p(A) (x₀ - A⁻¹ b)` lies in the affine Krylov space
 `x₀ + K_k(A, b - A x₀)`. -/
