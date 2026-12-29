@@ -258,9 +258,9 @@ theorem weakArithmeticForms.smul_Δ_mem_range_extendScalars_one_iff (a : K') :
     rw [weakArithmeticForms.coe_extendScalars, weakArithmeticForms.extendScalarsRule_apply]
 
 /-- **Descent of coefficients in level one.** Let `K'` be a `K`-algebra in which `6` has an inverse
-coming from `K`, for example any `K`-algebra if `6` is invertible in `K`, or a field `𝔽_p` with
-`p ≥ 5` over `ℤ`. A weak arithmetic modular form over `K'` of level one comes from `K` if and only if
-the coefficients of its value at the Tate curve come from `K`. -/
+coming from `K`. For example, `6` is invertible in `K`, or `K = ℤ` and `K' = 𝔽_p` with `p ≥ 5`. A
+weak arithmetic modular form over `K'` of level one comes from `K` if and only if the coefficients
+of its value at the Tate curve come from `K`. -/
 theorem weakArithmeticForms.mem_range_extendScalars_iff_coeff_tateCurveLaurent
     (h6 : ∃ b : K, algebraMap K K' b * 6 = 1) (g : weakArithmeticForms K' 1 k) :
     g ∈ Set.range (weakArithmeticForms.extendScalars (K := K) K' k) ↔
