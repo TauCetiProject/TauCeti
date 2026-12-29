@@ -48,18 +48,27 @@ example (hX : IsLevyProcess X P) (hT : HasLevyTriplet (P.map (X 1)) T) :
     (measure_eq_zero_iff_ae_notMem.1 hν).mono fun x hx ↦ le_min zero_le_one (notMem_Iio.1 hx)
   rw [lt_top_iff_ne_top, lintegral_ofReal_ne_top_iff_integrable (by fun_prop) hnn]
 
-/-- **A Poisson process with negative drift.** A Poisson process with càdlàg paths minus a drift
-`c > 0` is spectrally positive. -/
-example {ℱ : Filtration ℝ≥0 mΩ} (hN : IsFilteredPoissonProcess ℱ r N P)
-    (hcad : ∀ᵐ ω ∂P, IsCadlag (N · ω)) {c : ℝ} (hc : 0 < c) :
-    IsSpectrallyPositive (fun t ω ↦ N t ω - c * t) P := by
+/-- **The triplet of a Poisson process with drift.** Let `N` be a Poisson process of rate `r`. For
+every real `c`, the law of `N 1 - c` has the triplet of the image of a Poisson law of mean `r` under
+`x ↦ x - c`, that is, `(r - c, 0, r δ₁)`. -/
+theorem hasLevyTriplet_map_poisson_sub_mul {ℱ : Filtration ℝ≥0 mΩ}
+    (hN : IsFilteredPoissonProcess ℱ r N P) (c : ℝ) :
+    HasLevyTriplet (P.map fun ω ↦ N 1 ω - c * (1 : ℝ≥0))
+      ((LevyTriplet.poisson r).mapAffine one_ne_zero (-c)) := by
+  have h := (hN.hasLevyTriplet_map_eval 1).map_mul_add one_ne_zero (-c)
+  rw [Measure.map_map (by fun_prop) (hN.measurable 1)] at h
+  simpa [Function.comp_def, ← sub_eq_add_neg] using h
+
+/-- **A Poisson process with negative drift.** A Poisson process with almost surely càdlàg paths
+minus a drift `c > 0` is spectrally positive. -/
+theorem isSpectrallyPositive_poisson_sub_mul {ℱ : Filtration ℝ≥0 mΩ}
+    (hN : IsFilteredPoissonProcess ℱ r N P) (hcad : ∀ᵐ ω ∂P, IsCadlag (N · ω)) {c : ℝ}
+    (hc : 0 < c) : IsSpectrallyPositive (fun t ω ↦ N t ω - c * t) P := by
   have hX : IsLevyProcess (fun t ω ↦ N t ω - c * t) P := by
     simpa [neg_add_eq_sub] using
       (⟨hN.isLevyProcessInLaw, hcad⟩ : IsLevyProcess N P).affine (-c) 1
-  have hT := (hN.hasLevyTriplet_map_eval 1).map_mul_add one_ne_zero (-c)
-  rw [Measure.map_map (by fun_prop) (hN.measurable 1)] at hT
-  refine (isSpectrallyPositive_iff hX
-    (by simpa [Function.comp_def, ← sub_eq_add_neg] using hT)).2 ⟨by simp, fun h ↦ ?_⟩
+  refine (isSpectrallyPositive_iff hX (hasLevyTriplet_map_poisson_sub_mul hN c)).2
+    ⟨by simp, fun h ↦ ?_⟩
   have hdrift : c ≤ 0 := by simpa [setIntegral_dirac, NNReal.smul_def] using h.2.2
   exact hdrift.not_gt hc
 

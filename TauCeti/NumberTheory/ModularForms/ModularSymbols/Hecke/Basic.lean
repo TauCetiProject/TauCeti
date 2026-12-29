@@ -29,14 +29,15 @@ For a double coset `D = Γ₁' δ Γ₂'` of a Hecke triple in `GL(2, ℚ)` whos
 `Γᵢ' = Γᵢ.map (mapGL ℚ)` of subgroups `Γ₁, Γ₂ ≤ SL(2, ℤ)`, with `δ` integral, decomposed into
 finitely many right cosets `Γ₁' δ Γ₂' = ⊔ᵥ Γ₁' aᵥ`, the **Hecke operator** on modular symbols is
 `T_D : 𝕄_w(Γ₂; R) → 𝕄_w(Γ₁; R)`, `{α, β} ⊗ P ↦ ∑ᵥ {aᵥα, aᵥβ} ⊗ (P ∣ adj aᵥ)`
-(`TauCeti.ModularSymbols.heckeSymbol`). It is well defined because right multiplication by
-`Γ₂'` permutes the right cosets (`HeckeCoset.heckeSum_comp_of_mem`), and it is independent of
-the representatives chosen (`heckeSymbol_symbol_eq_sum_of_rightCosets`). Taking `Γ₁ = Γ₂ = Γ₁(N)`
-and the double coset of `diag(1, n)` gives the Hecke operator `T_n` on `𝕄_w(Γ₁(N); R)`
-(`TauCeti.ModularSymbols.heckeTSymbol`), the operator of the same double coset as `T_n` on
-modular forms. Over `R = ℤ` these are endomorphisms of a finitely generated abelian group, which
-is the integrality of the Hecke action that makes the eigenvalues of `T_n` on cusp forms algebraic
-integers, because the period map is Hecke-equivariant
+(`TauCeti.ModularSymbols.heckeSymbol`). It is well defined because right multiplication by `Γ₂'`
+permutes the right cosets (`HeckeCoset.heckeSum_comp_of_mem`), and it is independent of the
+representatives chosen (`heckeSymbol_symbol_eq_sum_of_rightCosets`). Taking `Γ₁ = Γ₂ = Γ₁(N)` and
+the double coset of `diag(1, n)` gives the Hecke operator `T_n` on `𝕄_w(Γ₁(N); R)`
+(`TauCeti.ModularSymbols.heckeTSymbol`), the operator of the same double coset as `T_n` on modular
+forms. This is the classical `T_n` unless `p ^ 2 ∣ n` for some prime `p ∤ N`, as explained in
+`TauCeti.NumberTheory.ModularForms.HeckeSlash.Operators`. Over `R = ℤ` these are endomorphisms of a
+finitely generated abelian group, which is the integrality of the Hecke action that makes the
+eigenvalues of `T_n` on cusp forms algebraic integers, because the period map is Hecke-equivariant
 (`TauCeti.ModularSymbols.periodMap_heckeTCuspNat`) and injective
 (`TauCeti.ModularSymbols.periodMap_injective`).
 
@@ -307,7 +308,13 @@ variable (N : ℕ) [NeZero N]
 variable (R w) in
 /-- **The Hecke operator `T_n` on `𝕄_w(Γ₁(N); R)`**: the operator of the double coset
 `Γ₁(N) · diag(1, n) · Γ₁(N)`, the same double coset that defines `T_n` on modular forms of level
-`Γ₁(N)` (`HeckeRing.GL2.heckeTNat`). The `NeZero n` binder records that Hecke operators are indexed
+`Γ₁(N)` (`HeckeRing.GL2.heckeTNat`).
+
+As for `heckeTNat`, this is the classical `T_n` unless `p ^ 2 ∣ n` for some prime `p ∤ N`. In that
+case the classical `T_n` is a sum over several double cosets: at level one, the classical `T_4` also
+contains the double coset of the scalar matrix `2`.
+
+The `NeZero n` binder records that Hecke operators are indexed
 by positive integers; at `n = 0` the double coset would degenerate to `Γ₁(N)` itself. As for
 `heckeTNat`, the binder is `_`-named because only the *statements* use it: the body is the same
 operator either way, and it is the index that is being constrained. -/
