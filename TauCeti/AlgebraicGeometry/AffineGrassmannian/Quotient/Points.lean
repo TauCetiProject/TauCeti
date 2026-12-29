@@ -150,6 +150,12 @@ theorem loopGrassmannianMapValue_smul (g : WithConv (H →ₐ[k] R⸨X⸩))
   -- unfolding.
   exact loopGrassmannian_map_smul k H (CommAlgCat.ofHom f).op.op g z
 
+/-- The map of `f` preserves the points of a subfunctor `Z` of `Gr_G`. -/
+theorem loopGrassmannianMapValue_mem {Z : Subfunctor (loopGrassmannian k H).obj}
+    {z : LoopGrassmannianPoints k H R} (hz : z ∈ Z.obj (op (op (CommAlgCat.of k R)))) :
+    loopGrassmannianMapValue f z ∈ Z.obj (op (op (CommAlgCat.of k S))) :=
+  loopGrassmannianMapValue_def f z ▸ Z.map _ hz
+
 end MapValue
 
 end

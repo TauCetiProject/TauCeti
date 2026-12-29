@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Congruence
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 
@@ -235,6 +236,22 @@ theorem tangentScalarExtensionEquiv_tmul_mem_tangentTensor {b : B} (hb : b ∈ V
     {ξ : Module.Dual k (CotangentSpace k H)} (hξ : ξ ∈ U) :
     tangentScalarExtensionEquiv (b ⊗ₜ[k] ξ) ∈ tangentTensor V U :=
   tangentTensor_le_iff.1 le_rfl b hb ξ hξ
+
+/-- The submodule `V ⊗ U` increases with `V` and `U`. -/
+theorem tangentTensor_mono {V' : Submodule k B}
+    {U' : Submodule k (Module.Dual k (CotangentSpace k H))} (hV : V ≤ V') (hU : U ≤ U') :
+    tangentTensor V U ≤ tangentTensor V' U' :=
+  Submodule.map₂_le_map₂ hV hU
+
+/-- A `k`-algebra map of coefficients carrying `V` into `W` carries `V ⊗ U` into `W ⊗ U`. -/
+theorem mapValue_mem_tangentTensor {C : Type*} [CommRing C] [Algebra k C] {W : Submodule k C}
+    {φ : B →ₐ[k] C} (hφ : V ≤ W.comap φ.toLinearMap) {d : Derivation k H (CounitAlgebra k H B)}
+    (hd : d ∈ tangentTensor V U) : Derivation.mapValue φ d ∈ tangentTensor W U := by
+  have h : tangentTensor V U ≤ (tangentTensor W U).comap (Derivation.mapValue φ) :=
+    tangentTensor_le_iff.2 fun b hb ξ hξ ↦ by
+      rw [Submodule.mem_comap, mapValue_tangentScalarExtensionEquiv, LinearMap.rTensor_tmul]
+      exact tangentScalarExtensionEquiv_tmul_mem_tangentTensor (Submodule.mem_comap.1 (hφ hb)) hξ
+  exact h hd
 
 /-- The submodule `V ⊗ ⨆ U i` is the supremum of the submodules `V ⊗ U i`. -/
 theorem tangentTensor_iSup {ι : Sort*} (V : Submodule k B)
