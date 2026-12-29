@@ -56,11 +56,11 @@ theorem rankZeroFiberEquiv_preserves_iff_positiveLocus [IsEmpty ι] :
     (∀ b, Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv (o b) = o' b) ↔
       {b | o b = positiveOrientation} = {b | o' b = positiveOrientation} := by
   classical
+  let : Fintype ι := Fintype.ofIsEmpty
   rw [Set.ext_iff]
   refine forall_congr' fun b ↦ ?_
   let := subsingleton_fiber_of_subsingleton F' E' b
   let : AddCommGroup (E' b) := Module.addCommMonoidToAddCommGroup ℝ
-  let : Fintype ι := Fintype.ofIsEmpty ι
   have hp : Orientation.map ι (rankZeroFiberEquiv ℝ F E F' E' b).toLinearEquiv (o b) =
       positiveOrientation ↔ o b = positiveOrientation := by
     rw [← Orientation.map_positiveOrientation_of_isEmpty ι
