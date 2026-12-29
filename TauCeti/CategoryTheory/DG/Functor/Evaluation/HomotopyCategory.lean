@@ -33,6 +33,18 @@ def homotopyEvaluation (X : C) :
   (DGFunctor.evaluation R X).mapDGHomotopyCategory ⋙
     (homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).inv
 
+instance (X : C) : (homotopyEvaluation R X).Additive := by
+  let E := (homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).asEquivalence
+  let : E.functor.Additive :=
+    inferInstanceAs (homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).Additive
+  exact inferInstanceAs ((DGFunctor.evaluation R X).mapDGHomotopyCategory ⋙ E.inverse).Additive
+
+instance (X : C) : (homotopyEvaluation R X).Linear R := by
+  let E := (homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).asEquivalence
+  let : E.functor.Linear R :=
+    inferInstanceAs ((homotopyCategoryToDGHomotopyCategory R (ModuleCat.{v} R)).Linear R)
+  exact inferInstanceAs (((DGFunctor.evaluation R X).mapDGHomotopyCategory ⋙ E.inverse).Linear R)
+
 /-- The cochain map at an object given by a closed degree-zero DG natural transformation. -/
 def evaluationChainMap (X : C)
     {M N : DGFunctor R C (CochainComplex (ModuleCat.{v} R) ℤ)}

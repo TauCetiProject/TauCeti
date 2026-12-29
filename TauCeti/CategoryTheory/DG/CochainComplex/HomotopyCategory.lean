@@ -285,6 +285,16 @@ instance : (homotopyCategoryToDGHomotopyCategory R C).EssSurj where
 
 instance : (homotopyCategoryToDGHomotopyCategory R C).IsEquivalence where
 
+instance : (homotopyCategoryToDGHomotopyCategory R C).Additive where
+  map_add {X Y} f g := by
+    obtain ⟨F, rfl⟩ := HomotopyCategory.quotient_obj_surjective X
+    obtain ⟨G, rfl⟩ := HomotopyCategory.quotient_obj_surjective Y
+    obtain ⟨f, rfl⟩ := (HomotopyCategory.quotient C _).map_surjective f
+    obtain ⟨g, rfl⟩ := (HomotopyCategory.quotient C _).map_surjective g
+    rw [← Functor.map_add]
+    simp only [homotopyCategoryToDGHomotopyCategory_map_quotient_map, map_add, Submodule.coe_add]
+    exact DGHomotopyCategory.homOf_add R _ _ _ _
+
 instance : (homotopyCategoryToDGHomotopyCategory R C).Linear R where
   map_smul {X Y} f r := by
     obtain ⟨F, rfl⟩ := HomotopyCategory.quotient_obj_surjective X

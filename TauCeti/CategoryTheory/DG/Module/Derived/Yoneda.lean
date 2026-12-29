@@ -161,7 +161,6 @@ private def representableHomologyIsoOnQ (X : C) :
     Q R C ⋙ coyoneda.obj (op ((yoneda R).obj (DGHomotopyCategory.of R X))) ≅
       Q R C ⋙ (evaluation R X ⋙ _root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0 ⋙
         forget (ModuleCat.{v} R) ⋙ uliftFunctor.{v + 1, v}) := by
-  let H := _root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0
   refine NatIso.ofComponents (fun ⟨M⟩ ↦
     ((representableHomologyEquivOnModule R X M).trans Equiv.ulift.symm).toIso ≪≫
       (forget (ModuleCat.{v} R) ⋙ uliftFunctor.{v + 1, v}).mapIso
@@ -170,41 +169,44 @@ private def representableHomologyIsoOnQ (X : C) :
   obtain ⟨M, rfl⟩ := DGHomotopyCategory.of_surjective R M
   obtain ⟨N, rfl⟩ := DGHomotopyCategory.of_surjective R N
   obtain ⟨f, hf, rfl⟩ := DGHomotopyCategory.exists_homOf_eq R f
-  let eM := evaluationHomologyObjIso R X 0 M
-  let eN := evaluationHomologyObjIso R X 0 N
   ext g
   apply ULift.ext
-  apply (ModuleCat.mono_iff_injective eN.hom).1 inferInstance
-  -- Remove the Type-valued functor wrappers to use the homology comparison in ModuleCat.
-  change eN.hom.hom (eN.inv.hom (representableHomologyEquivOnModule R X N
-      (g ≫ (Q R C).map (DGHomotopyCategory.homOf R f hf)))) =
-    eN.hom.hom ((H.map ((evaluation R X).map ((Q R C).map
-      (DGHomotopyCategory.homOf R f hf)))).hom
-        (eM.inv.hom (representableHomologyEquivOnModule R X M g)))
-  have h := congrArg (fun k ↦ k.hom
-    (eM.inv.hom (representableHomologyEquivOnModule R X M g)))
-    (evaluationHomologyObjIso_hom_naturality_Q_map_homOf R X 0 f hf)
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply] at h
-  rw [ModuleCat.hom_inv_apply (evaluationHomologyObjIso R X 0 M)] at h
-  rw [ModuleCat.hom_inv_apply, representableHomologyEquivOnModule_comp_Q_map_homOf]
-  exact h.symm
+  have h := (CommSq.vert_inv
+    ⟨evaluationHomologyObjIso_hom_naturality_Q_map_homOf R X 0 f hf⟩).w
+  exact (congrArg (evaluationHomologyObjIso R X 0 N).inv.hom
+    (representableHomologyEquivOnModule_comp_Q_map_homOf R X f hf g)).trans
+    (ConcreteCategory.congr_hom h (representableHomologyEquivOnModule R X M g))
 
 /-- Maps from a derived representable form the functor given by degree-zero cohomology
 of derived evaluation at its representing object. -/
-private def representableHomologyIso (X : C) :
+def representableHomologyIso (X : C) :
     coyoneda.obj (op ((yoneda R).obj (DGHomotopyCategory.of R X))) ≅
       evaluation R X ⋙ _root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0 ⋙
         forget (ModuleCat.{v} R) ⋙ uliftFunctor.{v + 1, v} :=
-  (Functor.FullyFaithful.ofFullyFaithful
-    (Localization.whiskeringLeftFunctor' (Q R C) (quasiIso R C) _)).preimageIso
-      (representableHomologyIsoOnQ R X)
+  Localization.liftNatIso (Q R C) (quasiIso R C) _ _ _ _ (representableHomologyIsoOnQ R X)
+
+/-- The homology of derived evaluation is corepresented by the corresponding derived
+representable. -/
+private def representableHomologyCorepresentableBy (X : C) :
+    (evaluation R X ⋙ _root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0 ⋙
+      forget (ModuleCat.{v} R)).CorepresentableBy ((yoneda R).obj (DGHomotopyCategory.of R X)) :=
+  Functor.corepresentableByUliftFunctorEquiv
+    (Functor.corepresentableByEquiv.symm (representableHomologyIso R X))
 
 /-- Derived maps out of a representable compute degree-zero cohomology of derived evaluation. -/
 def representableHomologyEquiv (X : C) (M : DerivedCategory R C) :
     ((yoneda R).obj (DGHomotopyCategory.of R X) ⟶ M) ≃
       ((_root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0).obj
         ((evaluation R X).obj M) : Type v) :=
-  ((representableHomologyIso R X).app M).toEquiv.trans Equiv.ulift
+  (representableHomologyCorepresentableBy R X).homEquiv
+
+/-- The natural isomorphism applies the cohomology comparison and lifts the result
+to the universe of derived morphisms. -/
+theorem representableHomologyIso_hom_app_apply (X : C) (M : DerivedCategory R C)
+    (g : (yoneda R).obj (DGHomotopyCategory.of R X) ⟶ M) :
+    (representableHomologyIso R X).hom.app M g =
+      ULift.up (representableHomologyEquiv R X M g) :=
+  (rfl)
 
 /-- The cohomology comparison intertwines postcomposition by any derived morphism. -/
 theorem representableHomologyEquiv_comp (X : C) {M N : DerivedCategory R C} (f : M ⟶ N)
@@ -212,7 +214,7 @@ theorem representableHomologyEquiv_comp (X : C) {M N : DerivedCategory R C} (f :
     representableHomologyEquiv R X N (g ≫ f) =
       ((_root_.DerivedCategory.homologyFunctor (ModuleCat.{v} R) 0).map
         ((evaluation R X).map f)).hom (representableHomologyEquiv R X M g) :=
-  congrArg ULift.down (types_congr_hom ((representableHomologyIso R X).hom.naturality f) g)
+  (representableHomologyCorepresentableBy R X).homEquiv_comp f g
 
 /-- On a localized homotopy class, the comparison is induced by the DG Yoneda isomorphism. -/
 theorem representableHomologyEquiv_eqToHom_comp_Q_map (X : C)
@@ -224,13 +226,11 @@ theorem representableHomologyEquiv_eqToHom_comp_Q_map (X : C)
         (representableHomologyEquiv R X _ (eqToHom (yoneda_obj_of R X) ≫ (Q R C).map g)) =
       (HomologicalComplex.homologyMap (dgRepresentableHomIso R X M.toEnrichedFunctor).hom 0).hom
         g := by
-  have h := NatTrans.congr_app (Functor.map_preimage
-    (Localization.whiskeringLeftFunctor' (Q R C) (quasiIso R C) (Type (v + 1)))
-    (representableHomologyIsoOnQ R X).hom) (DGHomotopyCategory.of R M)
-  dsimp only [representableHomologyEquiv, Equiv.trans_apply, Iso.toEquiv_apply, Iso.app_hom,
-    Equiv.ulift_apply]
-  rw [show (representableHomologyIso R X).hom.app ((Q R C).obj (DGHomotopyCategory.of R M)) =
-    (representableHomologyIsoOnQ R X).hom.app (DGHomotopyCategory.of R M) from h]
+  rw [← ULift.down_up (representableHomologyEquiv R X _ _),
+    ← representableHomologyIso_hom_app_apply]
+  simp only [representableHomologyIso, Localization.liftNatIso_hom, Localization.liftNatTrans_app,
+    Localization.Lifting.compLeft_iso, Iso.refl_hom, Iso.refl_inv, NatTrans.id_app,
+    Category.id_comp, Category.comp_id]
   -- The component of the restricted isomorphism is the concrete Yoneda comparison.
   unfold representableHomologyIsoOnQ
   change (evaluationHomologyObjIso R X 0 M).hom.hom
