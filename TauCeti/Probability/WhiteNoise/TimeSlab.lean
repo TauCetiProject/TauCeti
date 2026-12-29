@@ -273,6 +273,25 @@ theorem translateTime_mem_timeSlab (c : ℝ) (hφ : φ ∈ timeSlab ν I) :
   rw [hz]
   exact hzI hzc
 
+/-- Successive translations in time add up. -/
+@[simp]
+theorem translateTime_translateTime (c d : ℝ) (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
+    translateTime ν c (translateTime ν d φ) = translateTime ν (c + d) φ := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_translateTime c (translateTime ν d φ), coeFn_translateTime (c + d) φ,
+    (measurePreserving_translate c).quasiMeasurePreserving.ae (coeFn_translateTime d φ)]
+    with z h₁ h₂ h₃
+  rw [h₁, h₂]
+  simpa [Prod.map, add_assoc] using h₃
+
+/-- Translation in time by zero does nothing. -/
+@[simp]
+theorem translateTime_zero (φ : Lp ℝ 2 ((volume : Measure ℝ).prod ν)) :
+    translateTime ν 0 φ = φ := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_translateTime 0 φ] with z hz
+  simpa using hz
+
 /-- Translation in time moves the interval: `1_{(a + c, b + c]} ⊗ φ` becomes `1_{(a, b]} ⊗ φ`. -/
 @[simp]
 theorem translateTime_timeTensor (a b c : ℝ) (φ : Lp ℝ 2 ν) :
