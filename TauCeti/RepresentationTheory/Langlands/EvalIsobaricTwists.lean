@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.RepresentationTheory.Langlands.IsobaricTwists
 
 /-!
@@ -71,5 +71,22 @@ theorem evalIsobaricTwists_map {β : Type*} (f : α → β) (e : β → ℂ) (r 
     evalIsobaricTwists e r (s.map (Prod.map f id)) = evalIsobaricTwists (e ∘ f) r s := by
   simp only [evalIsobaricTwists_def, isobaricTwists_def, map_bind, bind_map, map_map,
     Function.comp_def, Prod.map_fst, Prod.map_snd, id_eq]
+
+/-- For labels of norm one on the given blocks, selecting a radius and dividing out
+the twist recovers the label values at that doubled exponent, with multiplicity. -/
+theorem map_filter_evalIsobaricTwists {e : α → ℂ} {r : ℂ} (hr : r ≠ 0) (hu : ‖r‖ ≠ 1)
+    {s : Multiset (α × ℕ)} (he : ∀ p ∈ s, ‖e p.1‖ = 1) (k : ℤ) :
+    ((evalIsobaricTwists e r s).filter (fun z => ‖z‖ = ‖r‖ ^ k)).map (· / r ^ k) =
+      ((isobaricTwists s).filter (·.2 = k)).map (fun p => e p.1) := by
+  classical
+  rw [evalIsobaricTwists_def, filter_map, map_map]
+  refine Multiset.map_congr (Multiset.filter_congr ?_) ?_
+  · intro p hp
+    obtain ⟨n, hn, _⟩ := mem_isobaricTwists.mp hp
+    simp only [Function.comp_apply, norm_mul, he (p.1, n) hn, one_mul, norm_zpow,
+      (zpow_right_injective₀ (norm_pos_iff.mpr hr) hu).eq_iff]
+  · intro p hp
+    simp only [Function.comp_apply, (mem_filter.mp hp).2,
+      mul_div_cancel_right₀ _ (zpow_ne_zero k hr)]
 
 end TauCeti.Langlands

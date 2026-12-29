@@ -93,12 +93,9 @@ theorem map_filter_characterSatake (g : G) {r : ℂ} (hr : r ≠ 0) (hu : ‖r�
     (s : Multiset ((G →* Circle) × ℕ)) (k : ℤ) :
     ((characterSatake g r s).filter (fun z => ‖z‖ = ‖r‖ ^ k)).map (· / r ^ k) =
       ((isobaricTwists s).filter (·.2 = k)).map (fun p => (p.1 g : ℂ)) := by
-  classical
-  simp only [characterSatake_def, evalIsobaricTwists_def, filter_map, Function.comp_def, norm_mul, Circle.norm_coe,
-    one_mul, norm_zpow, (zpow_right_injective₀ (norm_pos_iff.mpr hr) hu).eq_iff, map_map]
-  apply Multiset.map_congr rfl
-  intro p hp
-  rw [(mem_filter.mp hp).2, mul_div_cancel_right₀ _ (zpow_ne_zero k hr)]
+  rw [characterSatake_def]
+  refine map_filter_evalIsobaricTwists hr hu ?_ k
+  exact fun _ _ => Circle.norm_coe _
 
 /-- Equality of Satake classes at places covering the character quotient determines all
 blocks. Each element can use a different scale, so it suffices to have one unexceptional
