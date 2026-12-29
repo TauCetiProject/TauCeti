@@ -433,14 +433,16 @@ theorem exists_frequently_signedMorseCohomologyComparison_signedMorseCohomologyC
   obtain ⟨k, V, hV, hc, hfr⟩ :=
     exists_frequently_isMorseSmaleTree_and_isMorseSmaleTree_mpullback_orderedFlowDiffeomorph hX h₂
       hY₀' hY₁ hY₂ hX₂ hX₂ hf₀ hf₁ hf₂ hg₀ hg₁ hg₂ hf₂ hf₂
-  have hlim : Filter.Tendsto (fun (t : Fin 4 → Fin k → ℝ) (i : Fin 2) ↦ t (i.castLE (by simp)))
-      (𝓝 0) (𝓝 0) :=
-    Continuous.tendsto' (by fun_prop) 0 0 rfl
+  -- Keep the times of the two leaves `Y₁` and `Y₂`, which are the first two of the four.
+  have hlim : Filter.Tendsto (fun (t : Fin 4 → Fin k → ℝ) ↦ ![t 0, t 1]) (𝓝 0) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) 0 0 (funext (Fin.forall_fin_two.2 ⟨rfl, rfl⟩))
   have hs {g : M → ℝ} {Y : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hY : IsAdaptedPseudoGradient g Y}
       (h : hY.IsMorseSmale) (σ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M) : (hY.mpullback σ).IsMorseSmale :=
     h.pullback (Diffeomorph.mfderiv_apply_mpullback σ (by simp) Y)
   refine ⟨k, V, hV, hc, hlim.frequently (hfr.mono ?_)⟩
   rintro t ⟨hT, hT', hY, hZ₀, hZ₁, hZ₂, hZ₂'⟩
+  -- Evaluate `![t 0, t 1]` at the two leaves.
+  dsimp only [Matrix.cons_val_zero, Matrix.cons_val_one]
   refine ⟨hY, hZ₁.isMorseSmalePair_left, hZ₂.isMorseSmalePair_left, hs h₁' _, hs h₂' _,
     (isMorse_comp_diffeomorph_iff _).2 hg₁, (isMorse_comp_diffeomorph_iff _).2 hg₂, ?_⟩
   intro 𝔬₀ 𝔬₁ 𝔬₂ 𝔬₀' 𝔬₁' 𝔬₂' R _ i j n hn α β
