@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.Hom.Kernel
 public import TauCeti.RingTheory.FormalGroup.Module.Height.Basic
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The coordinate rings of torsion of a formal module
@@ -30,7 +31,8 @@ maps of the corresponding maps of torsion:
   `F[b] ⊆ F[a b] → F[a]` is zero;
 * a homomorphism `f` of formal modules induces `X ↦ f(X)` on torsion algebras
   (`TauCeti.FormalModule.Hom.torsionAlgebraMap`), functorially and compatibly with the maps
-  above. For `f = [b]` this is the action of `b` on `F[a]`.
+  above. For `f = [b]` this is the action of `b` on `F[a]`, which depends only on `b` modulo `a`
+  (`TauCeti.FormalModule.torsionAlgebraMap_actHom_eq_of_dvd_sub`).
 
 The Hopf algebra structure, with comultiplication `X ↦ F(X ⊗ 1, 1 ⊗ X)`, is constructed in
 `TauCeti.RingTheory.FormalGroup.Hom.Kernel` for the kernel of any isogeny of formal group laws over
@@ -201,6 +203,17 @@ theorem torsionAlgebraMap_comp_actMap (f : ρ.Hom τ) (a b : O) :
       subst_comp_subst_apply f.hasSubst (ρ.act b).hasSubst, f.comp_act_toPowerSeries]
 
 end Hom
+
+/-- Scalars congruent modulo `a` act equally on the `a`-torsion algebra. -/
+theorem torsionAlgebraMap_actHom_eq_of_dvd_sub {a b c : O} (h : a ∣ b - c) :
+    (ρ.actHom b).torsionAlgebraMap a = (ρ.actHom c).torsionAlgebraMap a := by
+  obtain ⟨u, -, hu⟩ := ρ.exists_act_sub_act_eq_mul b c
+  refine Ideal.Quotient.algHom_ext _ <| AlgHom.ext fun g ↦ ?_
+  simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Hom.torsionAlgebraMap_mk,
+    actHom_toFormalGroupHom]
+  rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
+  refine .trans ?_ (sub_dvd_subst_sub_subst (ρ.act b).hasSubst (ρ.act c).hasSubst g)
+  exact hu ▸ (ρ.act_dvd_act_of_dvd h).mul_right u
 
 /-! ### Rank at finite height -/
 

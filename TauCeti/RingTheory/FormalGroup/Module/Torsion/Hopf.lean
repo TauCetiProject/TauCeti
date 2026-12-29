@@ -137,13 +137,8 @@ variable (a : O) [(ρ.act a).IsIsogeny]
 
 /-- Scalars congruent modulo `a` act equally on the `a`-torsion. -/
 theorem torsionBialgHom_actHom_eq_of_dvd_sub {b c : O} (h : a ∣ b - c) :
-    (ρ.actHom b).torsionBialgHom a = (ρ.actHom c).torsionBialgHom a := by
-  refine BialgHom.coe_toAlgHom_injective <| FormalGroupHom.KernelAlgebra.algHom_ext ?_
-  obtain ⟨u, -, hu⟩ := ρ.exists_act_sub_act_eq_mul b c
-  simp only [Hom.coe_torsionBialgHom, Hom.torsionAlgebraMap_mk, actHom_toFormalGroupHom,
-    subst_X (ρ.act _).hasSubst]
-  rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, hu]
-  exact (ρ.act_dvd_act_of_dvd h).mul_right u
+    (ρ.actHom b).torsionBialgHom a = (ρ.actHom c).torsionBialgHom a :=
+  BialgHom.coe_toAlgHom_injective <| by simpa using ρ.torsionAlgebraMap_actHom_eq_of_dvd_sub h
 
 /-- The action of `O ⧸ (a)` on the coordinate ring of the `a`-torsion of a formal module by
 endomorphisms of Hopf algebras: the class of `b` acts by `X ↦ [b](X)`. -/
