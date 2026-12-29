@@ -13,9 +13,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 Let `q : U → S` be a map from an open subset `U` of a manifold `M` to a manifold `S`. A vector field
 `X` on `M` **projects at infinity** to a vector field `V` on `S` along `q`
 (`TauCeti.ProjectsAtInfinity`) when `dq (X x) = V (q x)` for all `x ∈ U` outside a compact subset of
-`M`: near infinity the two fields are `q`-related. An example is a Hamiltonian field on the
-completion of a Liouville domain, with `q` the projection to the ideal contact boundary, which is
-defined only off the skeleton.
+`M`: near infinity the two fields are `q`-related. An example is the Hamiltonian field of a smooth
+function linear at infinity on the completion of a Liouville domain, with `q` the projection to the
+ideal contact boundary, which is defined only off the skeleton.
 
 ## Main definitions
 

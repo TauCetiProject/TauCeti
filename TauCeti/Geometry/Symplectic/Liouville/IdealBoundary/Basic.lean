@@ -278,12 +278,10 @@ theorem coe_frontierHomeomorph_symm_mk (x : ↥(liouvilleSkeleton Z)ᶜ) :
 compact set**, since the trajectories off the skeleton escape to infinity. -/
 theorem frequently_openMk_eq (q : IdealContactBoundary Z) :
     ∃ᶠ x in cocompact M, ∃ hx : x ∈ liouvilleSkeletonCompl Z, openMk ⟨x, hx⟩ = q := by
-  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   obtain ⟨x, rfl⟩ := mk_surjective q
-  refine ((h.notMem_liouvilleSkeleton_iff hZ).1 x.property).frequently (.of_forall fun t ↦ ?_)
-  exact ⟨(mem_liouvilleSkeletonCompl_iff (h.isCompact_liouvilleSkeleton hZ).isClosed).2
-    ((flowOf_mem_liouvilleSkeleton_iff hZ1 t).not.2 x.property),
-    (openMk_apply _).trans (mk_eq_mk_of_flowOf_eq rfl).symm⟩
+  refine (h.frequently_exists_flowOf_eq hZ x.property).mono ?_
+  rintro _ ⟨hy, t, rfl⟩
+  exact ⟨hy, (openMk_apply _).trans (mk_eq_mk_of_flowOf_eq rfl).symm⟩
 
 /-- The ideal contact boundary of a Liouville manifold is compact. -/
 theorem compactSpace_idealContactBoundary : CompactSpace (IdealContactBoundary Z) :=

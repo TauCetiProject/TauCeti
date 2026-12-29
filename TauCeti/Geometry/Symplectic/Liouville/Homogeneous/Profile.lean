@@ -251,7 +251,7 @@ theorem liouvilleBoundaryProfile_eq_of_eventually {a : ℝ} {s : S}
     liouvilleBoundaryProfile Z ι d F s = a :=
   liouvilleBoundaryProfile_eq_of_tendsto <| tendsto_const_nhds.congr' <| h.mono fun t ht ↦ by
     dsimp only
-    rw [ht, ← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+    rw [ht, Real.exp_neg, inv_mul_cancel_left₀ (Real.exp_ne_zero _)]
 
 /-- **The boundary profile of a homogeneous extension is the function.** -/
 @[simp]
@@ -328,8 +328,7 @@ theorem tendsto_liouvilleBoundaryProfile
     have := hT (t - T) (sub_nonneg.2 ht)
     rw [h.flowOf_flowOf hZα, sub_add_cancel] at this
     dsimp only
-    rw [this, ← mul_assoc, ← Real.exp_add]
-    ring_nf
+    rw [this, ← mul_assoc, ← Real.exp_add, mul_sub, neg_add_eq_sub, sub_sub_cancel_left]
   rwa [liouvilleBoundaryProfile_eq_of_tendsto hlim]
 
 /-- **The boundary profile is additive**, on functions homogeneous of degree `d` at infinity and
@@ -377,10 +376,11 @@ theorem eventuallyEq_homogeneousExtension
     conv_lhs => rw [← show flowOf Z c _ = x from hσ.flowOf_crossingTime_projection ⟨x, hxZ⟩]
     rw [h.flowOf_flowOf hZα, sub_add_cancel]
   -- After the crossing time the trajectory of `ι (π x)` is the forward trajectory of `x`.
-  rw [liouvilleBoundaryProfile_eq_of_eventually (a := Real.exp (-(d * c)) * F x)
-    ((eventually_ge_atTop c).mono fun t ht ↦ ?_), ← mul_assoc, ← Real.exp_add, add_neg_cancel,
-    Real.exp_zero, one_mul]
-  rw [← hxe, hx _ (sub_nonneg.2 ht), mul_sub, sub_eq_add_neg, Real.exp_add, mul_assoc]
+  have hprofile : liouvilleBoundaryProfile Z ι d F (hσ.projection ⟨x, hxZ⟩) =
+      Real.exp (-(d * c)) * F x :=
+    liouvilleBoundaryProfile_eq_of_eventually <| (eventually_ge_atTop c).mono fun t ht ↦ by
+      rw [← hxe, hx _ (sub_nonneg.2 ht), mul_sub, sub_eq_add_neg, Real.exp_add, mul_assoc]
+  rw [hprofile, Real.exp_neg, mul_inv_cancel_left₀ (Real.exp_ne_zero _)]
 
 include hσ
 
@@ -431,8 +431,7 @@ private theorem exists_liouvilleBoundaryProfile_eventuallyEq
   filter_upwards [hψ.continuous.continuousAt.preimage_mem_nhds
     (hK.isClosed.isOpen_compl.mem_nhds htK)] with s hs
   rw [hKF hs, hσ.homogeneousExtension_flowOf ((h.contMDiff_of_interior_eq hZα).of_le (by simp))
-    (h.isCompleteVectorField hZα), ← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero,
-    one_mul]
+    (h.isCompleteVectorField hZα), Real.exp_neg, inv_mul_cancel_left₀ (Real.exp_ne_zero _)]
 
 /-- The boundary profile of a function homogeneous at infinity which is differentiable outside a
 compact set is differentiable. -/

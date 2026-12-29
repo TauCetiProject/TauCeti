@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Contact.Contactomorphism
 public import TauCeti.Geometry.Contact.Symplectization.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Flow.BoundaryTime
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Liouville.Symplectization
 
 /-!
@@ -620,11 +619,9 @@ theorem frequently_openProjection_eq [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
     (hZα : RoughForm.interior Z ω.val = α.val) (s : S) :
     ∃ᶠ x in cocompact M, ∃ hx : x ∈ liouvilleSkeletonCompl Z,
       hσ.openProjection ⟨x, hx⟩ = s := by
-  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZα).of_le (by simp)
-  have hs := hσ.notMem_liouvilleSkeleton s
-  refine ((h.notMem_liouvilleSkeleton_iff hZα).1 hs).frequently (.of_forall fun t ↦ ?_)
-  exact ⟨(mem_liouvilleSkeletonCompl_iff (h.isCompact_liouvilleSkeleton hZα).isClosed).2
-    ((flowOf_mem_liouvilleSkeleton_iff hZ1 t).not.2 hs), hσ.openProjection_flowOf _⟩
+  refine (h.frequently_exists_flowOf_eq hZα (hσ.notMem_liouvilleSkeleton s)).mono ?_
+  rintro _ ⟨hx, t, rfl⟩
+  exact ⟨hx, hσ.openProjection_flowOf hx⟩
 
 /-! ### Reparametrization of a section -/
 

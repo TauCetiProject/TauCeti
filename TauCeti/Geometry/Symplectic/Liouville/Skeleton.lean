@@ -83,6 +83,8 @@ the other.
 * `TauCeti.IsLiouvilleCompletion.isCompact_liouvilleSkeleton`,
   `TauCeti.IsLiouvilleCompletion.liouvilleSkeleton_subset_interior`: the skeleton of a completion
   of `W` is compact and lies in the interior of `W`.
+* `TauCeti.IsLiouvilleCompletion.frequently_exists_flowOf_eq`: on a completion, the trajectory of a
+  point off the skeleton has points off the skeleton outside every compact set.
 * `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_notMem_interior`,
   `TauCeti.IsLiouvilleCompletion.notMem_liouvilleSkeleton_of_mem_frontier`: points outside the
   interior of `W`, in particular its boundary points, lie off the skeleton of a completion.
@@ -419,6 +421,16 @@ theorem isCompact_liouvilleSkeleton (h : IsLiouvilleCompletion ω α W)
     exact ψ.continuous_toFun t
   · intro x hx
     simpa only [flowOf_zero] using (h.mem_liouvilleSkeleton_iff hZ).1 hx 0 le_rfl
+
+/-- On a completion, the trajectory of a point off the skeleton has points outside every compact
+set, and these lie in the open submanifold off the skeleton. -/
+theorem frequently_exists_flowOf_eq (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ liouvilleSkeleton Z) :
+    ∃ᶠ y in cocompact M, y ∈ liouvilleSkeletonCompl Z ∧ ∃ t, flowOf Z t x = y :=
+  ((h.notMem_liouvilleSkeleton_iff hZ).1 hx).frequently <| .of_forall fun t ↦
+    ⟨(mem_liouvilleSkeletonCompl_iff (h.isCompact_liouvilleSkeleton hZ).isClosed).2
+      ((flowOf_mem_liouvilleSkeleton_iff
+        ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) t).not.2 hx), t, rfl⟩
 
 /-- **The skeleton of a completion lies in the interior of the Liouville domain.** -/
 theorem liouvilleSkeleton_subset_interior (h : IsLiouvilleCompletion ω α W)
