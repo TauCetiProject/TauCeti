@@ -23,7 +23,7 @@ quasi-isomorphisms is a quasi-isomorphism when limits of that shape are exact.
 ## Main results
 
 * `TauCeti.shortComplexCyclesFunctor_preservesLimitsOfShape`: cycles of short complexes preserve
-  limits of any shape, exact or not.
+  all existing limits, exact or not.
 * `TauCeti.shortComplexHomologyFunctor_preservesLimitsOfShape`: homology of short complexes
   preserves limits of any exact shape.
 * `TauCeti.homologicalComplexShortComplexFunctor_preservesLimitsOfShape`: the short complex
@@ -79,29 +79,36 @@ section HasZeroMorphisms
 
 variable [HasZeroMorphisms C]
 
-/-- Cycles of short complexes preserve all existing limits, being the kernel of `π₂ ⟶ π₃`. No
-exactness of the limits is needed. -/
+omit [HasLimitsOfShape J C] in
+/-- Cycles of short complexes preserve all existing limits: a morphism `T ⟶ S.cycles` is the same as
+a morphism to `S` with zero outer components from the short complex `T ⟶ T ⟶ T` of zero maps.
+Neither exactness of the limits nor the existence of other limits of shape `J` is needed. -/
 instance shortComplexCyclesFunctor_preservesLimitsOfShape [HasKernels C] [HasCokernels C] :
     PreservesLimitsOfShape J (ShortComplex.cyclesFunctor C) where
   preservesLimit {F} := ⟨fun {c} hc ↦
-    have h₂ := isLimitOfPreserves ShortComplex.π₂ hc
-    have h₃ := isLimitOfPreserves ShortComplex.π₃ hc
-    let t (s : Cone (F ⋙ ShortComplex.cyclesFunctor C)) :=
-      (Cone.postcompose (F.whiskerLeft (ShortComplex.iCyclesNatTrans C))).obj s
-    have ht (s : Cone (F ⋙ ShortComplex.cyclesFunctor C)) (j : J) :
-        h₂.lift (t s) ≫ (c.π.app j).τ₂ = s.π.app j ≫ (F.obj j).iCycles := h₂.fac (t s) j
-    ⟨{  lift s := c.pt.liftCycles (h₂.lift (t s)) (h₃.hom_ext fun j ↦ by
-          have h := (c.π.app j).comm₂₃
-          dsimp at h ⊢
-          rw [Category.assoc, ← h, reassoc_of% ht s j, ShortComplex.iCycles_g, comp_zero,
-            zero_comp])
+    let t (s : Cone (F ⋙ ShortComplex.cyclesFunctor C)) : Cone F :=
+      { pt := .mk (0 : s.pt ⟶ s.pt) (0 : s.pt ⟶ s.pt) zero_comp
+        π :=
+          { app j := { τ₁ := 0, τ₂ := s.π.app j ≫ (F.obj j).iCycles, τ₃ := 0 }
+            naturality i j f := by
+              ext
+              · simp
+              · simp [← s.w f]
+              · simp } }
+    ⟨{  lift s := c.pt.liftCycles (hc.lift (t s)).τ₂ (by simp [(hc.lift (t s)).comm₂₃, t])
         fac s j := by
           rw [← cancel_mono (F.obj j).iCycles]
-          simpa using ht s j
+          have h := congrArg ShortComplex.Hom.τ₂ (hc.fac (t s) j)
+          rw [ShortComplex.comp_τ₂] at h
+          simpa using h
         uniq s m hm := by
           rw [← cancel_mono c.pt.iCycles, ShortComplex.liftCycles_i]
-          refine h₂.hom_ext fun j ↦ Eq.trans ?_ (ht s j).symm
-          simp [← hm j] }⟩⟩
+          let φ : (t s).pt ⟶ c.pt := { τ₁ := 0, τ₂ := m ≫ c.pt.iCycles, τ₃ := 0 }
+          refine congrArg ShortComplex.Hom.τ₂ (hc.uniq (t s) φ fun j ↦ ?_)
+          ext
+          · simp [φ, t]
+          · simp [φ, t, ← hm j]
+          · simp [φ, t] }⟩⟩
 
 private theorem lim_π_comp_mapNatTrans_evaluation
     (F : J ⥤ ShortComplex C) {X Y : J} (f : X ⟶ Y) :
