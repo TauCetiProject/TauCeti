@@ -18,6 +18,7 @@ import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex.MulExp
 
 /-!
 # Bounds for the remainder of the large-argument expansion of `Γ(a, z)`
@@ -136,17 +137,6 @@ theorem norm_cpow_mul_exp_mul_upperIncompleteGamma_le_norm_div_abs_im (ha : a �
   gcongr
   simpa using abs_im_le_norm (z + t)
 
-/-- The norm of `u` in terms of the norm of `z^{1−a} e^z u`. -/
-private theorem norm_eq_exp_mul_rpow_mul_norm (a : ℝ) (hz : z ≠ 0) (u : ℂ) :
-    ‖u‖ = Real.exp (-z.re) * ‖z‖ ^ (a - 1) * ‖z ^ (1 - a : ℂ) * cexp z * u‖ := by
-  have hz' : 0 < ‖z‖ := norm_pos_iff.2 hz
-  have h₁ : ‖z‖ ^ (a - 1) * ‖z‖ ^ (1 - a) = 1 := by
-    rw [← Real.rpow_add hz', sub_add_sub_cancel, sub_self, Real.rpow_zero]
-  have h₂ : Real.exp (-z.re) * Real.exp z.re = 1 := by
-    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  rw [norm_mul, norm_mul, norm_exp, ← ofReal_one, ← ofReal_sub, norm_cpow_real]
-  linear_combination (-‖u‖) * h₁ - ‖u‖ * ‖z‖ ^ (a - 1) * ‖z‖ ^ (1 - a) * h₂
-
 /-! The bound up to the cut integrates `t^{c−1} e^{−t}` over the vertical ray `z + i σ t`, `t ≥ 0`,
 where `σ = ±1` is chosen with `σ Im z ≥ 0`, so that the ray leads away from the real axis. -/
 
@@ -166,7 +156,8 @@ private theorem tendsto_upperIncompleteGamma_add_mul_mul_I {c : ℝ} (hc : c < 0
   set ζ : ℂ := z + t * (σ * I)
   have him0 : 0 < |ζ.im| := ht0.trans_le him
   have hζ : 0 < ‖ζ‖ := him0.trans_le (abs_im_le_norm _)
-  rw [norm_eq_exp_mul_rpow_mul_norm c (norm_pos_iff.1 hζ), hre, div_eq_mul_inv, mul_assoc]
+  rw [norm_eq_exp_neg_re_mul_rpow_neg_mul_norm (norm_pos_iff.1 hζ) (1 - c), hre, div_eq_mul_inv,
+    mul_assoc, neg_sub, ofReal_sub, ofReal_one]
   refine mul_le_mul_of_nonneg_left ?_ (Real.exp_nonneg _)
   calc ‖ζ‖ ^ (c - 1) * ‖ζ ^ (1 - c : ℂ) * cexp ζ * upperIncompleteGamma c ζ‖
       ≤ ‖ζ‖ ^ (c - 1) * (‖ζ‖ / |ζ.im|) := by
@@ -261,7 +252,8 @@ private theorem norm_cpow_mul_exp_mul_upperIncompleteGamma_le_one_add (ha : a < 
   rw [norm_one, norm_mul, norm_real, Real.norm_of_nonpos (by linarith), neg_sub]
   refine add_le_add_right (mul_le_mul_of_nonneg_left ?_ (by linarith)) _
   have hle := norm_upperIncompleteGamma_le_beta (sub_neg.2 ha) hz
-  rw [neg_sub, norm_eq_exp_mul_rpow_mul_norm a hz0, ← mul_assoc] at hle
+  rw [neg_sub, norm_eq_exp_neg_re_mul_rpow_neg_mul_norm hz0 (1 - a), neg_sub, ofReal_sub,
+    ofReal_one, ← mul_assoc] at hle
   exact le_of_mul_le_mul_left hle
     (mul_pos (Real.exp_pos _) (Real.rpow_pos_of_pos (norm_pos_iff.2 hz0) _))
 
