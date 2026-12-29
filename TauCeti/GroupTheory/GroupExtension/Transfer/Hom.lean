@@ -244,13 +244,9 @@ private theorem map_cohomologyClass_mapFactorSet
     cohomologyClass_factorSet_groupExtension, FactorSet.cohomologyClass_map,
     FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply, ← groupCohomology.map_comp] at key
   rw [key]
-  refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
-    (LinearMap.ext fun (x : Additive A) ↦ ?_) 2)) _
-  -- Evaluate the composite of the two coefficient maps at `x`.
-  change (Rep.mapOfMulDistribMulAction q i hi).hom x =
-    i'.toRepHom.hom ((Rep.resOfMulDistribMulActionHom q fun _ _ ↦ rfl).hom x)
-  rw [Rep.mapOfMulDistribMulAction_hom_apply, Rep.resOfMulDistribMulActionHom_hom_apply]
-  exact (i'.toRepHom_hom_apply x).symm
+  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr (by simp)
+    (congrArg (·.hom.toLinearMap)
+      (Rep.mapOfMulDistribMulAction_eq_comp q (fun _ _ ↦ rfl) i')) 2)) _
 
 variable {q i}
 

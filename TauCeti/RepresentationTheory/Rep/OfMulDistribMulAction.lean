@@ -42,6 +42,10 @@ cohomology take.
 
 ## Main results
 
+* `TauCeti.Rep.mapOfMulDistribMulAction_id`, `TauCeti.Rep.mapOfMulDistribMulAction_comp`: the
+  morphisms given by the identity and by a composite.
+* `TauCeti.Rep.mapOfMulDistribMulAction_eq_comp`: `mapOfMulDistribMulAction` as the composite of
+  the other two constructions.
 * `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: the construction
   preserves identities and composition.
 * `MulDistribMulActionHom.toRepHom_hom`: the intertwining map underlying `toRepHom f` is
@@ -74,6 +78,28 @@ noncomputable def mapOfMulDistribMulAction :
 theorem mapOfMulDistribMulAction_hom_apply (x : Additive M) :
     (mapOfMulDistribMulAction f φ hφ).hom x = Additive.ofMul (φ x.toMul) :=
   (rfl)
+
+/-- The identity of `M`, equivariant along the identity of `G`, gives the identity morphism. -/
+theorem mapOfMulDistribMulAction_id :
+    mapOfMulDistribMulAction (MonoidHom.id G) (MonoidHom.id M) (fun _ _ ↦ rfl) =
+      𝟙 (Rep.ofMulDistribMulAction G M) :=
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext
+    fun x : Additive M ↦ mapOfMulDistribMulAction_hom_apply (MonoidHom.id G) (MonoidHom.id M) _ x
+
+/-- The morphism given by a composite `ψ ∘ φ`, equivariant along `f ∘ f'`, is the composite of the
+morphism of `φ`, restricted along `f'`, and the morphism of `ψ`. -/
+theorem mapOfMulDistribMulAction_comp {G'' : Type*} {P : Type u} [Monoid G''] [CommGroup P]
+    [MulDistribMulAction G'' P] (f' : G'' →* G') (ψ : N →* P)
+    (hψ : ∀ (g : G'') (n : N), ψ (f' g • n) = g • ψ n) :
+    mapOfMulDistribMulAction (f.comp f') (ψ.comp φ) (fun g m ↦ by simp [hφ, hψ]) =
+      (Rep.resFunctor f').map (mapOfMulDistribMulAction f φ hφ) ≫
+        mapOfMulDistribMulAction f' ψ hψ :=
+  -- A composite of morphisms is evaluated by evaluating one after the other, by definition.
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x : Additive M ↦
+    (mapOfMulDistribMulAction_hom_apply (f.comp f') (ψ.comp φ) _ x).trans
+      ((congrArg (mapOfMulDistribMulAction f' ψ hψ).hom
+        (mapOfMulDistribMulAction_hom_apply f φ hφ x)).trans
+          (mapOfMulDistribMulAction_hom_apply f' ψ hψ _)).symm
 
 end Map
 
@@ -127,3 +153,22 @@ theorem toRepHom_comp {P : Type} [CommGroup P] [MulDistribMulAction G P] (g : N 
     exact f.toIntertwiningMap_comp g
 
 end MulDistribMulActionHom
+
+namespace TauCeti.Rep
+
+/-- If `G'` acts on `M` through `f : G' →* G`, the morphism given by a `G'`-equivariant homomorphism
+`φ : M →*[G'] N` along `f` is the identity of `M`, from the `G`-module to the `G'`-module, followed
+by the morphism of `G'`-representations given by `φ`. -/
+theorem mapOfMulDistribMulAction_eq_comp {G : Type*} {G' M N : Type} [Monoid G]
+    [Group G'] [CommGroup M] [CommGroup N] [MulDistribMulAction G M] [MulDistribMulAction G' M]
+    [MulDistribMulAction G' N] (f : G' →* G) (hf : ∀ (g : G') (m : M), g • m = f g • m)
+    (φ : M →*[G'] N) :
+    mapOfMulDistribMulAction f (φ : M →* N) (fun g m ↦ by simp [← hf]) =
+      resOfMulDistribMulActionHom f hf ≫ φ.toRepHom :=
+  -- A composite of morphisms is evaluated by evaluating one after the other, by definition.
+  Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x : Additive M ↦
+    (mapOfMulDistribMulAction_hom_apply f (φ : M →* N) _ x).trans
+      ((congrArg φ.toRepHom.hom (resOfMulDistribMulActionHom_hom_apply f hf x)).trans
+        (φ.toRepHom_hom_apply x)).symm
+
+end TauCeti.Rep
