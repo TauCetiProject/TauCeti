@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.BundleIso
-public import TauCeti.MeasureTheory.Function.LpSection.BundleIso
+public import TauCeti.MeasureTheory.Function.LpSection.BundleIso.Basic
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 
 /-!
