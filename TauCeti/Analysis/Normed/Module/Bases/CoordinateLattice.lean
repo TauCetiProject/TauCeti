@@ -26,6 +26,8 @@ Over an ultrametric normed field, a subspace endomorphism preserving the existin
   subspace.
 * `RingHom.norm_det_le_one_of_preserves_coordinateIntegralLattice`: determinant bound for a map
   that preserves the lattice on the subspace.
+* `RingHom.norm_det_le_inv_of_norm_det_comp_le_one`: determinant bound from a determinant norm
+  lower bound on `Λ` and `‖place (det (Λ ∘ T))‖ ≤ 1`.
 * `RingHom.norm_det_le_inv_of_comp_preserves_coordinateIntegralLattice`: determinant bound when
   composition with an auxiliary endomorphism preserves the lattice.
 
@@ -96,6 +98,17 @@ theorem norm_det_le_one_of_preserves_coordinateIntegralLattice {ι : Type u} {�
   simpa only [Finset.prod_const_one] using
     Matrix.norm_det_le_prod_of_norm_le (c := fun _ ↦ 1) hM
 
+/-- If `‖place (det (Λ ∘ T))‖ ≤ 1` and `c ≤ ‖place (det Λ)‖` with `0 < c`, then
+`‖place (det T)‖ ≤ c⁻¹`. -/
+theorem norm_det_le_inv_of_norm_det_comp_le_one {𝕜 E K : Type*} [CommRing 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [SeminormedRing K] [NormMulClass K] (place : 𝕜 →+* K) {T Λ : Module.End 𝕜 E}
+    {c : ℝ} (hc : 0 < c) (hdet : c ≤ ‖place (LinearMap.det Λ)‖)
+    (hcomp : ‖place (LinearMap.det (Λ ∘ₗ T))‖ ≤ 1) :
+    ‖place (LinearMap.det T)‖ ≤ c⁻¹ := by
+  rw [LinearMap.det_comp, map_mul, norm_mul] at hcomp
+  have hmul := (mul_le_mul_of_nonneg_right hdet (norm_nonneg _)).trans hcomp
+  rwa [← le_div_iff₀' hc, one_div] at hmul
+
 /-- If an auxiliary operator `Λ` with determinant norm at least `c > 0` clears `T` into the
 local coordinate lattice on `Z`, then `‖place (det T)‖ ≤ c⁻¹`. -/
 theorem norm_det_le_inv_of_comp_preserves_coordinateIntegralLattice {ι : Type u} {𝕜 : Type*}
@@ -106,11 +119,8 @@ theorem norm_det_le_inv_of_comp_preserves_coordinateIntegralLattice {ι : Type u
     (hdet : c ≤ ‖place (LinearMap.det Λ)‖)
     (hcomp : ∀ z : Z, (z : E) ∈ coordinateIntegralLattice place b →
       ((Λ (T z) : Z) : E) ∈ coordinateIntegralLattice place b) :
-    ‖place (LinearMap.det T)‖ ≤ c⁻¹ := by
-  have hle : ‖place (LinearMap.det (Λ ∘ₗ T))‖ ≤ 1 :=
+    ‖place (LinearMap.det T)‖ ≤ c⁻¹ :=
+  place.norm_det_le_inv_of_norm_det_comp_le_one hc hdet <|
     norm_det_le_one_of_preserves_coordinateIntegralLattice place b Z (Λ ∘ₗ T) hcomp
-  rw [LinearMap.det_comp, map_mul, norm_mul] at hle
-  have hmul := (mul_le_mul_of_nonneg_right hdet (norm_nonneg _)).trans hle
-  rwa [← le_div_iff₀' hc, one_div] at hmul
 
 end RingHom

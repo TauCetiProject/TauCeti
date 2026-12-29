@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.Lattice
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
+import TauCeti.Analysis.Normed.Module.Bases.FullLattice
 
 /-!
 # Compression determinants for integral algebraic modular forms
@@ -73,31 +73,17 @@ theorem norm_det_orthogonalCompression_le_of_integralFormsOfLevel
   let := hI.toNormedAddCommGroup
   let := InnerProductSpace.ofCore hI.toCore
   fun U Λ c hdet hΛ ↦ by
-    have hcomp_det : ‖j (LinearMap.det (Λ ∘ₗ Z.orthogonalCompression U))‖ ≤ 1 := by
-      by_cases hfin : Module.Finite ℂ Z
-      · rw [Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _),
-          ← RingHom.mem_integralScalarSubring]
-        refine j.integralScalarSubring.multiset_prod_mem _ fun a ha ↦ ?_
-        rw [RingHom.mem_integralScalarSubring]
-        have heig : Module.End.HasEigenvalue (Λ ∘ₗ Z.orthogonalCompression U) a :=
-          (Module.End.hasEigenvalue_iff_isRoot_charpoly _ _).mpr
-            (Polynomial.isRoot_of_mem_roots ha)
-        obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
+    have hle := j.norm_det_le_inv_of_comp_preserves_of_exists_smul_mem_maximal
+      (E := Z) (L := {z : Z | (z : (X).algebraicModularFormsOfLevel ρ K χ) ∈
+        Φ.integralFormsOfLevel μ e p j K χ})
+      (fun z hz ↦ by
         obtain ⟨s, -, hs_mem, hs_max⟩ :=
           Φ.exists_smul_mem_integralFormsOfLevel_maximal μ e p j χ
-            (ZeroMemClass.coe_eq_zero.not.mpr hv.2)
-        refine hs_max a ?_
-        simpa only [← Submodule.orthogonalCompression_apply, ← LinearMap.comp_apply,
-          map_smul, hv.apply_eq_smul, smul_comm s a, Submodule.coe_smul] using hΛ (s • v) hs_mem
-      · rw [LinearMap.det_eq_one_of_not_module_finite hfin, map_one, norm_one]
-    have hmul : Real.exp (-c) * ‖j (LinearMap.det (Z.orthogonalCompression U))‖ ≤ 1 := by
-      calc Real.exp (-c) * ‖j (LinearMap.det (Z.orthogonalCompression U))‖
-          ≤ ‖j (LinearMap.det Λ)‖ * ‖j (LinearMap.det (Z.orthogonalCompression U))‖ :=
-            mul_le_mul_of_nonneg_right hdet (norm_nonneg _)
-        _ = ‖j (LinearMap.det (Λ ∘ₗ Z.orthogonalCompression U))‖ := by
-            rw [LinearMap.det_comp, map_mul, norm_mul]
-        _ ≤ 1 := hcomp_det
-    rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos c)] at hmul
-    simpa only [mul_one] using hmul
+            (ZeroMemClass.coe_eq_zero.not.mpr hz)
+        exact ⟨s, by simpa only [Set.mem_ofPred_eq, Submodule.coe_smul] using hs_mem,
+          fun α hα ↦ hs_max α (by simpa only [Set.mem_ofPred_eq, Submodule.coe_smul] using hα)⟩)
+      (Z.orthogonalCompression U) Λ (Real.exp_pos (-c)) hdet fun z hz ↦ by
+        simpa only [Set.mem_ofPred_eq, Submodule.orthogonalCompression_apply] using hΛ z hz
+    simpa only [Real.exp_neg, inv_inv] using hle
 
 end TauCeti.CMType
