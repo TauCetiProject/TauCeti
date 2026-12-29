@@ -44,6 +44,8 @@ definite. Matrices with an empty row or column type also give the point mass.
   mean `Mᵀ` and the row and column covariances exchanged.
 * `TauCeti.Probability.map_mul_mul_add_matrixNormalMeasure`: the image under `X ↦ A * X * B + C`
   is matrix normal with parameters `A * M * B + C`, `A * U * Aᵀ` and `Bᵀ * V * B`.
+* `TauCeti.Probability.matrixVecMeasurableEquiv_mul_mul_add`: vectorization turns
+  `X ↦ A * X * B + C` into the affine map with linear part `Bᵀ ⊗ₖ A`.
 * `TauCeti.Probability.map_row_matrixNormalMeasure`, `map_col_matrixNormalMeasure`: rows and
   columns are multivariate Gaussian.
 
@@ -276,7 +278,7 @@ theorem map_col_matrixNormalMeasure (M : Matrix ι κ ℝ) {U : Matrix ι ι ℝ
 
 omit [Fintype ι'] [Fintype κ'] [DecidableEq ι'] [DecidableEq κ'] in
 /-- Vectorization turns `X ↦ A * X * B + C` into the affine map with linear part `Bᵀ ⊗ₖ A`. -/
-private theorem matrixVecMeasurableEquiv_mul_mul_add (A : Matrix ι' ι ℝ) (B : Matrix κ κ' ℝ)
+theorem matrixVecMeasurableEquiv_mul_mul_add (A : Matrix ι' ι ℝ) (B : Matrix κ κ' ℝ)
     (C : Matrix ι' κ' ℝ) (X : Matrix ι κ ℝ) :
     matrixVecMeasurableEquiv 2 (A * X * B + C) =
       (Bᵀ ⊗ₖ A).toEuclideanLin (matrixVecMeasurableEquiv 2 X) + matrixVecMeasurableEquiv 2 C := by

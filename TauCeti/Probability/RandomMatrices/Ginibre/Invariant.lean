@@ -15,6 +15,8 @@ A rectangular standard complex Ginibre matrix is invariant under multiplication 
 unitaries on either side. More generally, rectangular matrices with orthonormal rows on the left
 and orthonormal columns on the right send it to the standard law in the target shape. Its Gram
 matrix therefore has a unitary-conjugation-invariant law and obeys orthonormal compression.
+The real Ginibre law has the same invariance under real matrices with orthonormal rows on the left
+and orthonormal columns on the right.
 Transpose swaps the dimensions of the real and of the complex Ginibre law, and so does conjugate
 transpose in the complex case; the companion Gram matrix
 `Xᴴ * X` has the Gaussian Gram law with dimension and sample size exchanged.
@@ -107,6 +109,15 @@ theorem map_mul_mul_ginibreComplex_of_mul_conjTranspose_eq_one_of_conjTranspose_
     funext (matrixVecMeasurableEquiv_apply 0)
   rw [he]
   exact h'
+
+/-- Multiplication by rectangular matrices with orthonormal rows on the left and
+orthonormal columns on the right sends a real Ginibre law to the smaller shape. -/
+theorem map_mul_mul_ginibreReal_of_mul_transpose_eq_one_of_transpose_mul_eq_one
+    {m n m' n' : ℕ} (U : Matrix (Fin m') (Fin m) ℝ) (V : Matrix (Fin n) (Fin n') ℝ)
+    (hU : U * Uᵀ = 1) (hV : Vᵀ * V = 1) :
+    (ginibreReal m n).map (fun X ↦ U * X * V) = ginibreReal m' n' := by
+  simpa [ginibreReal_def, hU, hV] using map_mul_mul_add_matrixNormalMeasure
+    (0 : Matrix (Fin m) (Fin n) ℝ) Matrix.PosSemidef.one Matrix.PosSemidef.one U V 0
 
 /-- Left and right unitary multiplication preserve the rectangular complex Ginibre law. -/
 theorem map_unitary_mul_mul_ginibreComplex (m n : ℕ)
