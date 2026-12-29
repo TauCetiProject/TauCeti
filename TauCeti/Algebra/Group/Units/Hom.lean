@@ -19,8 +19,8 @@ passing to `Units.map`.
 ## Main results
 
 * `map_units_zpow`: `f ↑(u ^ n) = f u ^ n` for a unit `u` and an integer `n`.
-* `Units.map_val_inv_eq_one_iff`: `f` sends `u⁻¹` to one exactly when it sends `u` to one.
-* `Units.map_val_mul_map_val_inv_mul`: cancellation of `f u` against `f u⁻¹` in a longer product.
+* `map_units_inv_eq_one_iff`: `f` sends `u⁻¹` to one exactly when it sends `u` to one.
+* `map_units_mul_inv_cancel_left`: cancellation of `f u` against `f u⁻¹` in a longer product.
 -/
 
 public section
@@ -32,18 +32,15 @@ theorem map_units_zpow {F M α : Type*} [Monoid M] [DivisionMonoid α] [FunLike 
     [MonoidHomClass F M α] (f : F) (u : Mˣ) (n : ℤ) : f ↑(u ^ n) = f u ^ n :=
   ((f : M →* α).comp (Units.coeHom M)).map_zpow u n
 
-namespace Units
-
 variable {M N F : Type*} [Monoid M] [Monoid N] [FunLike F M N] [MonoidHomClass F M N]
 
 /-- A monoid homomorphism sends the inverse of a unit to one exactly when it sends the unit to
 one. -/
-theorem map_val_inv_eq_one_iff {f : F} {u : Mˣ} : f ↑u⁻¹ = 1 ↔ f ↑u = 1 := by
+@[simp]
+theorem map_units_inv_eq_one_iff {f : F} {u : Mˣ} : f ↑u⁻¹ = 1 ↔ f ↑u = 1 := by
   have h : f ↑u⁻¹ * f ↑u = 1 := by rw [← map_mul, u.inv_mul, map_one]
   exact ⟨fun hu => by rwa [hu, one_mul] at h, fun hu => by rwa [hu, mul_one] at h⟩
 
 /-- The image of a unit cancels against the image of its inverse. -/
-theorem map_val_mul_map_val_inv_mul (f : F) (u : Mˣ) (x : N) : f ↑u * (f ↑u⁻¹ * x) = x := by
+theorem map_units_mul_inv_cancel_left (f : F) (u : Mˣ) (x : N) : f ↑u * (f ↑u⁻¹ * x) = x := by
   rw [← mul_assoc, ← map_mul, u.mul_inv, map_one, one_mul]
-
-end Units

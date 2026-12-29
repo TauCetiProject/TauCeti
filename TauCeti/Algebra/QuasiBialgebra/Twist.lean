@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Ring.Action.ConjAct
 public import TauCeti.Algebra.QuasiBialgebra.Basic
 
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.RingTheory.TensorProduct.Assoc
 import TauCeti.RingTheory.TensorProduct.MapMul
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.TensorProduct.SecondFactor
@@ -78,11 +80,6 @@ structure IsNormalizedTwist (q : QuasiData k H) (J : (H ⊗[k] H)ˣ) : Prop wher
   /-- Applying the counit to the second leg gives one. -/
   counit_right : map (AlgHom.id k H) q.counit ↑J = 1
 
-private theorem one_tmul_mul_one_tmul_inv_mul {A B : Type*} [Semiring A] [Semiring B]
-    [Algebra k A] [Algebra k B] (u : Aˣ) (x : B ⊗[k] A) :
-    ((1 : B) ⊗ₜ[k] (u : A)) * ((1 ⊗ₜ (↑u⁻¹ : A)) * x) = x :=
-  Units.map_val_mul_map_val_inv_mul (includeRight : A →ₐ[k] B ⊗[k] A) u x
-
 namespace IsNormalizedTwist
 
 variable {q : QuasiData k H} {J K : (H ⊗[k] H)ˣ}
@@ -98,8 +95,7 @@ theorem mul (hJ : q.IsNormalizedTwist J) (hK : q.IsNormalizedTwist K) :
 
 /-- The inverse of a normalized twist is normalized. -/
 theorem inv (hJ : q.IsNormalizedTwist J) : q.IsNormalizedTwist J⁻¹ :=
-  ⟨Units.map_val_inv_eq_one_iff.mpr hJ.counit_left,
-    Units.map_val_inv_eq_one_iff.mpr hJ.counit_right⟩
+  ⟨by simp [hJ.counit_left], by simp [hJ.counit_right]⟩
 
 end IsNormalizedTwist
 
@@ -156,7 +152,7 @@ theorem twist_mul : q.twist (J * K) = (q.twist J).twist K := by
   ext
   simp only [twist_Φ, Units.val_mul, Units.coe_map, map_mul, ← map_inv, mul_inv_rev]
   simp [-tmul_mul_tmul, map_twist_comul_left, map_twist_comul_right, mul_assoc,
-    assoc_tmul_one, Units.map_val_mul_map_val_inv_mul, one_tmul_mul_one_tmul_inv_mul]
+    assoc_tmul_one, map_units_mul_inv_cancel_left, one_tmul_mul_inv_cancel_left]
 
 /-- Twisting by the inverse undoes a twist. -/
 @[simp] theorem twist_twist_inv : (q.twist J).twist J⁻¹ = q := by
@@ -263,11 +259,11 @@ theorem IsNormalizedTwist.gaugeTwist (hJ : q.IsNormalizedTwist J) (hq : IsQuasiB
   counit_left := by
     have h := DFunLike.congr_fun hq.counit_left ↑t
     simp only [AlgHom.comp_apply] at h
-    simp [hJ.counit_left, h, Units.map_val_inv_eq_one_iff.mpr ht, ← Algebra.TensorProduct.one_def]
+    simp [hJ.counit_left, h, map_units_inv_eq_one_iff.mpr ht, ← Algebra.TensorProduct.one_def]
   counit_right := by
     have h := DFunLike.congr_fun hq.counit_right ↑t
     simp only [AlgHom.comp_apply] at h
-    simp [hJ.counit_right, h, Units.map_val_inv_eq_one_iff.mpr ht, ← Algebra.TensorProduct.one_def]
+    simp [hJ.counit_right, h, map_units_inv_eq_one_iff.mpr ht, ← Algebra.TensorProduct.one_def]
 
 end Gauge
 
@@ -307,26 +303,6 @@ variable (k H) in
 private abbrev insertFourth : H ⊗[k] (H ⊗[k] H) →ₐ[k] H ⊗[k] (H ⊗[k] (H ⊗[k] H)) :=
   map (AlgHom.id k H) (insertThird k H H)
 
-private theorem unitsMap_unitsMap_eq {f : B →ₐ[k] D} {g : A →ₐ[k] B} {f' : C →ₐ[k] D}
-    {g' : A →ₐ[k] C} (h : f.comp g = f'.comp g') (u : Aˣ) :
-    unitsMap f (unitsMap g u) = unitsMap f' (unitsMap g' u) :=
-  Units.ext (DFunLike.congr_fun h (u : A))
-
-private theorem assoc_tmul_eq_mul (z : H ⊗[k] H) (w : A) :
-    Algebra.TensorProduct.assoc k k k H H A (z ⊗ₜ w) = (1 ⊗ₜ (1 ⊗ₜ w)) * insertThird k H A z := by
-  have h := map_mul (Algebra.TensorProduct.assoc k k k H H A) ((1 ⊗ₜ 1) ⊗ₜ w) (z ⊗ₜ 1)
-  rwa [tmul_mul_tmul, ← Algebra.TensorProduct.one_def, one_mul, mul_one,
-    Algebra.TensorProduct.one_def, assoc_tmul, assoc_tmul_one] at h
-
-private theorem insertFourth_insertThird (v : H ⊗[k] H) :
-    insertFourth k H (insertThird k H H v) = insertThird k H (H ⊗[k] H) v :=
-  DFunLike.congr_fun (f := (insertFourth k H).comp (insertThird k H H))
-    (by ext <;> simp [Algebra.TensorProduct.one_def]) v
-
-private theorem commute_insertThird (v : H ⊗[k] H) (w : A) :
-    Commute (insertThird k H A v) (1 ⊗ₜ (1 ⊗ₜ w)) :=
-  (commute_one_tmul_map (AlgHom.id k H) (fun x => by simp [commute_iff_eq]) v).symm
-
 variable (q : QuasiData k H) (J : (H ⊗[k] H)ˣ)
 
 private theorem unitsMap_twist_last (u : (H ⊗[k] (H ⊗[k] H))ˣ) :
@@ -354,7 +330,7 @@ private theorem unitsMap_twist_first (u : (H ⊗[k] (H ⊗[k] H))ˣ) :
         unitsMap (splitFirst q (H ⊗[k] H)) u *
         unitsMap (insertFourth k H) (unitsMap (insertThird k H H) J) := by
   ext
-  simp [map_twist_comul_left, assoc_tmul_one, insertFourth_insertThird]
+  simp [map_twist_comul_left, assoc_tmul_one, map_map_includeLeft]
 
 private theorem splitLast_comp_insertThird :
     (map (AlgHom.id k H) (map (AlgHom.id k H) q.comul)).comp (insertThird k H H) =
@@ -434,7 +410,7 @@ private theorem coassoc_first (hq : IsQuasiBialgebra q) :
   have h₁ : (splitFirst q (H ⊗[k] H)).comp (splitFirst q H) =
       S.comp (map ((splitFirst q H).comp q.comul) (AlgHom.id k H)) := by
     rw [splitFirst, ← AlgHom.comp_assoc, h, AlgHom.comp_assoc, ← map_comp, AlgHom.id_comp]
-  rw [unitsMap_unitsMap_eq h₂, unitsMap_unitsMap_eq h₁]
+  rw [AlgHom.units_map_units_map_of_comp_eq h₂, AlgHom.units_map_units_map_of_comp_eq h₁]
   ext
   simpa [hS, ← map_inv] using congrArg S (map_apply_of_forall_eq_mul_mul_left
     (f := (splitFirst q H).comp q.comul) (f' := (map (AlgHom.id k H) q.comul).comp q.comul)
@@ -470,27 +446,31 @@ private theorem twist_pentagon (hq : IsQuasiBialgebra q) (J : (H ⊗[k] H)ˣ) :
       unitsMap (insertFourth k H) (q.twist J).Φ := by
   rw [unitsMap_twist_last, unitsMap_twist_middle, unitsMap_twist_first, twist_Φ]
   simp only [map_mul, map_inv]
-  rw [unitsMap_unitsMap_eq (splitLast_comp_insertThird q),
-    unitsMap_unitsMap_eq (splitFirst_comp_includeRight q),
-    unitsMap_unitsMap_eq (splitLast_comp_splitFirst q),
-    unitsMap_unitsMap_eq (splitMiddle_comp_insertThird q),
-    unitsMap_unitsMap_eq (splitFirst_comp_insertThird q),
-    unitsMap_unitsMap_eq (map_comp_includeRight (AlgHom.id k H) (map (AlgHom.id k H) q.comul)),
-    unitsMap_unitsMap_eq (map_comp_includeRight (AlgHom.id k H) (splitFirst q H)),
-    unitsMap_unitsMap_eq (map_comp_includeRight (AlgHom.id k H) (insertThird k H H))]
+  rw [AlgHom.units_map_units_map_of_comp_eq (splitLast_comp_insertThird q),
+    AlgHom.units_map_units_map_of_comp_eq (splitFirst_comp_includeRight q),
+    AlgHom.units_map_units_map_of_comp_eq (splitLast_comp_splitFirst q),
+    AlgHom.units_map_units_map_of_comp_eq (splitMiddle_comp_insertThird q),
+    AlgHom.units_map_units_map_of_comp_eq (splitFirst_comp_insertThird q),
+    AlgHom.units_map_units_map_of_comp_eq
+      (map_comp_includeRight (AlgHom.id k H) (map (AlgHom.id k H) q.comul)),
+    AlgHom.units_map_units_map_of_comp_eq
+      (map_comp_includeRight (AlgHom.id k H) (splitFirst q H)),
+    AlgHom.units_map_units_map_of_comp_eq
+      (map_comp_includeRight (AlgHom.id k H) (insertThird k H H))]
   refine pentagon_group (Commute.units_of_val ?_) (coassoc_second J hq) (coassoc_first J hq)
     (Units.ext hq.pentagon)
-  simpa [insertFourth_insertThird] using commute_insertThird J.val J.val
+  simpa [map_map_includeLeft] using (commute_one_tmul_map (AlgHom.id k H) (g := includeLeft)
+    (fun x => (Commute.one_left x).tmul (Commute.one_right J.val)) J.val).symm
 
 /-- Twisting a quasi-bialgebra by a normalized twist gives a quasi-bialgebra. -/
 theorem twist {J : (H ⊗[k] H)ˣ} (hq : IsQuasiBialgebra q) (hJ : q.IsNormalizedTwist J) :
     IsQuasiBialgebra (q.twist J) where
   quasi_coassoc h := by
-    have h₁ (u : (H ⊗[k] H)ˣ) (x) := Units.map_val_mul_map_val_inv_mul (splitFirst q H) u x
+    have h₁ (u : (H ⊗[k] H)ˣ) (x) := map_units_mul_inv_cancel_left (splitFirst q H) u x
     simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] at h₁
     simp only [map_twist_comul_right, map_twist_comul_left, twist_comul_apply, map_mul,
       hq.quasi_coassoc, twist_Φ, assoc_tmul_one, mul_inv_rev, inv_inv, Units.val_mul]
-    simp [mul_assoc, Units.map_val_mul_map_val_inv_mul, one_tmul_mul_one_tmul_inv_mul, h₁]
+    simp [mul_assoc, map_units_mul_inv_cancel_left, one_tmul_mul_inv_cancel_left, h₁]
   counit_left := by
     ext h
     have h' := DFunLike.congr_fun hq.counit_left h
@@ -585,7 +565,9 @@ private theorem val_twist_gaugeTwist_Φ (hq : IsQuasiBialgebra q) (t : Hˣ) (J :
   have hJ : Commute t₁ (unitsMap includeRight J) :=
     Commute.units_of_val (by simp [t₁, commute_iff_eq])
   have hd : Commute t₃ (unitsMap (insertThird k H H) J) :=
-    Commute.units_of_val (by simpa [t₃] using (commute_insertThird J.val t.val).symm)
+    Commute.units_of_val <| by
+      simpa [t₃] using commute_one_tmul_map (AlgHom.id k H) (g := includeLeft)
+        (fun x => (Commute.one_left x).tmul (Commute.one_right t.val)) J.val
   have hy : unitsMap ((map (AlgHom.id k H) q.comul).comp q.comul) t =
       q.Φ * unitsMap ((splitFirst q H).comp q.comul) t * q.Φ⁻¹ :=
     Units.ext (hq.quasi_coassoc t)
@@ -603,32 +585,26 @@ private theorem val_twist_gaugeTwist_Φ (hq : IsQuasiBialgebra q) (t : Hˣ) (J :
 /-- An algebra map given by `h ↦ t⁻¹ h t` is strict from the twist by the gauge transform of `J`
 to the twist by `J`. -/
 private theorem isHom_of_forall_eq_conj (hq : IsQuasiBialgebra q) {t : Hˣ} (J : (H ⊗[k] H)ˣ)
-    {f : H →ₐ[k] H} (hf : ∀ h, f h = ↑t⁻¹ * AlgHom.id k H h * ↑t) :
+    {f : H →ₐ[k] H} (hf : ∀ h, f h = ↑t⁻¹ * h * ↑t) :
     (q.twist (q.gaugeTwist t J)).IsHom (q.twist J) f := by
-  have hf₂ (x : H ⊗[k] H) : map f f x = ((↑t⁻¹ : H) ⊗ₜ[k] (↑t⁻¹ : H)) * AlgHom.id k _ x *
-      ((t : H) ⊗ₜ[k] (t : H)) := by
-    rw [map_apply_of_forall_eq_mul_mul_left hf, map_apply_of_forall_eq_mul_mul_right _ hf, map_id]
-    simp only [← mul_assoc, tmul_mul_tmul, mul_one, one_mul]
-    simp only [mul_assoc, tmul_mul_tmul, mul_one, one_mul]
+  have hf₂ (x : H ⊗[k] H) : map f f x =
+      ((↑t⁻¹ : H) ⊗ₜ[k] (↑t⁻¹ : H)) * x * ((t : H) ⊗ₜ[k] (t : H)) := by
+    simpa using map_apply_of_forall_eq_mul_mul (f := AlgHom.id k H) (g := AlgHom.id k H) hf hf x
   have hf₃ (x : H ⊗[k] (H ⊗[k] H)) : map f (map f f) x =
       ((↑t⁻¹ : H) ⊗ₜ[k] ((↑t⁻¹ : H) ⊗ₜ[k] (↑t⁻¹ : H))) * x *
         ((t : H) ⊗ₜ[k] ((t : H) ⊗ₜ[k] (t : H))) := by
-    rw [map_apply_of_forall_eq_mul_mul_left hf, map_apply_of_forall_eq_mul_mul_right _ hf₂, map_id]
-    simp only [← mul_assoc, tmul_mul_tmul, mul_one, one_mul, AlgHom.id_apply]
-    simp only [mul_assoc, tmul_mul_tmul, mul_one, one_mul]
+    simpa using map_apply_of_forall_eq_mul_mul (f := AlgHom.id k H) (g := AlgHom.id k _) hf hf₂ x
   have ht₂ (x : H ⊗[k] H) : ((↑t⁻¹ : H) ⊗ₜ[k] (↑t⁻¹ : H)) * (((t : H) ⊗ₜ[k] (t : H)) * x) = x := by
     simp [← mul_assoc, ← Algebra.TensorProduct.one_def]
   have ht₃ (x : H ⊗[k] (H ⊗[k] H)) : ((↑t⁻¹ : H) ⊗ₜ[k] ((↑t⁻¹ : H) ⊗ₜ[k] (↑t⁻¹ : H))) *
       (((t : H) ⊗ₜ[k] ((t : H) ⊗ₜ[k] (t : H))) * x) = x := by
     simp [← mul_assoc, ← Algebra.TensorProduct.one_def]
+  have ht : q.counit ↑t⁻¹ * q.counit ↑t = 1 := by simp [← map_mul]
   refine ⟨?_, ?_, ?_⟩
   · ext h
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, hf₂, hf]
-    simp [mul_assoc, ht₂, ← Algebra.TensorProduct.one_def]
+    simp [hf, hf₂, mul_assoc, ht₂, ← Algebra.TensorProduct.one_def]
   · ext h
-    have ht : q.counit ↑t⁻¹ * q.counit ↑t = 1 := by rw [← map_mul, t.inv_mul, map_one]
-    rw [AlgHom.comp_apply, twist_counit, twist_counit, hf, map_mul, map_mul, mul_right_comm, ht,
-      one_mul, AlgHom.id_apply]
+    simp [hf, mul_right_comm _ (q.counit h), ht]
   · rw [hf₃, hq.val_twist_gaugeTwist_Φ t J]
     simp [mul_assoc, ht₃, ← Algebra.TensorProduct.one_def]
 
