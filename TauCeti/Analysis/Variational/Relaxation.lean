@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import Mathlib.Data.EReal.Operations
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Convex.StrictConvexSpace
+import TauCeti.Topology.Semicontinuity.Sequences
 
 /-!
 # Sobolev integral functionals, relaxation, and the Lavrentiev gap
@@ -48,8 +49,8 @@ measure domains), restricting to smaller open sets, and shifting by constants ar
 
 ## References
 
-* C. De Filippis and G. Mingione, *The regularity theory of nonuniformly elliptic problems*,
-  Definition 2, (1.10), (1.14), and (1.15).
+* C. De Filippis and G. Mingione, *The sharp growth rate in nonuniformly elliptic Schauder theory*,
+  Duke Math. J. 174 (2025), 1775–1848, arXiv:2401.07160, Definition 2, (1.10), (1.14), and (1.15).
 -/
 
 public section
@@ -78,13 +79,15 @@ theorem integralFunctional_def (F : E → E → ℝ) (U : Opens E) (w : W1p μ U
       ∫⁻ x in (U : Set E), ENNReal.ofReal (F x (W1p.gradient w x)) ∂μ :=
   (rfl)
 
-/-- Pointwise comparison of integrands induces comparison of integral functionals. -/
-theorem integralFunctional_mono {F G : E → E → ℝ} (hFG : ∀ x z, F x z ≤ G x z) (U : Opens E)
-    (w : W1p μ U p) :
+/-- Almost-everywhere comparison of integrands on `U` induces comparison of integral
+functionals. -/
+theorem integralFunctional_mono {F G : E → E → ℝ}
+    (hFG : ∀ᵐ x ∂μ.restrict (U : Set E), ∀ z, F x z ≤ G x z) (w : W1p μ U p) :
     integralFunctional F U w ≤ integralFunctional G U w :=
-  lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (hFG x _)
+  lintegral_mono_ae (hFG.mono fun _ hx ↦ ENNReal.ofReal_le_ofReal (hx _))
 
 /-- The integral functional at the zero Sobolev function integrates `x ↦ F x 0`. -/
+@[simp]
 theorem integralFunctional_zero (F : E → E → ℝ) (U : Opens E) :
     integralFunctional F U (0 : W1p μ U p) = ∫⁻ x in (U : Set E), ENNReal.ofReal (F x 0) ∂μ := by
   rw [integralFunctional_def]
@@ -100,19 +103,18 @@ theorem lowerSemicontinuous_integralFunctional_comp_toWeakSpace_symm {F : E → 
     (hF_conv : ∀ᵐ x ∂μ.restrict (U : Set E), ConvexOn ℝ univ (F x)) :
     LowerSemicontinuous (fun w : WeakSpace ℝ (W1p μ U p) ↦
       integralFunctional F U ((toWeakSpace ℝ (W1p μ U p)).symm w)) := by
-  have hlsc := lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm (p := p)
-    Measure.AbsolutelyContinuous.rfl hF_meas hF_cont hF_conv
-  have hcont : Continuous (fun w : WeakSpace ℝ (W1p μ U p) ↦
-      toWeakSpace ℝ (Lp E p (μ.restrict (U : Set E)))
-        (W1p.gradient ((toWeakSpace ℝ (W1p μ U p)).symm w))) :=
-    continuous_iff_continuousAt.2 fun w ↦
-      (W1p.gradient (mu := μ) (Omega := U) (p := p)).tendsto_toWeakSpace_comp
-        (continuous_id.tendsto w)
-  have hcomp : LowerSemicontinuous (fun w : WeakSpace ℝ (W1p μ U p) ↦
-      ∫⁻ x, ENNReal.ofReal (F x (W1p.gradient ((toWeakSpace ℝ (W1p μ U p)).symm w) x))
-        ∂μ.restrict (U : Set E)) :=
-    hlsc.comp hcont
-  simpa only [integralFunctional_def] using hcomp
+  have hlsc :=
+    (Measure.AbsolutelyContinuous.rfl (μ := μ.restrict (U : Set E)))
+      |>.lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm
+        (p := p) hF_meas hF_cont hF_conv
+  have hmap (w : WeakSpace ℝ (W1p μ U p)) :
+      WeakSpace.map (W1p.gradient (mu := μ) (Omega := U) (p := p)) w =
+        toWeakSpace ℝ (Lp E p (μ.restrict (U : Set E)))
+          (W1p.gradient ((toWeakSpace ℝ (W1p μ U p)).symm w)) :=
+    WeakSpace.map_apply (W1p.gradient (mu := μ) (Omega := U) (p := p)) w
+  simpa only [Function.comp_def, hmap, LinearEquiv.symm_apply_apply,
+    integralFunctional_def] using
+    hlsc.comp (WeakSpace.map (W1p.gradient (mu := μ) (Omega := U) (p := p))).continuous
 
 /-! ### The Lebesgue–Serrin–Marcellini relaxation -/
 
@@ -156,13 +158,14 @@ theorem le_relaxedFunctional_iff {q : ℝ≥0∞} {F : E → E → ℝ} {w : W1p
         c ≤ liminf (fun j ↦ integralFunctional F U (v j)) atTop := by
   simp only [relaxedFunctional_def, le_iInf_iff]
 
-/-- Pointwise comparison of integrands induces comparison of relaxed functionals. -/
-theorem relaxedFunctional_mono {F G : E → E → ℝ} (hFG : ∀ x z, F x z ≤ G x z) (q : ℝ≥0∞)
-    (U : Opens E) (w : W1p μ U p) :
+/-- Almost-everywhere comparison of integrands on `U` induces comparison of relaxed
+functionals. -/
+theorem relaxedFunctional_mono {F G : E → E → ℝ}
+    (hFG : ∀ᵐ x ∂μ.restrict (U : Set E), ∀ z, F x z ≤ G x z) (q : ℝ≥0∞) (w : W1p μ U p) :
     relaxedFunctional q F U w ≤ relaxedFunctional q G U w :=
   le_relaxedFunctional_iff.2 fun v hvq hvw ↦
     (relaxedFunctional_le_liminf v hvq hvw).trans <|
-      liminf_le_liminf (.of_forall fun j ↦ integralFunctional_mono hFG U (v j))
+      liminf_le_liminf (.of_forall fun j ↦ integralFunctional_mono hFG (v j))
 
 /-- On `W^{1,p}(U) ∩ W^{1,q}(U)`, the relaxed functional is at most the original functional, via
 the constant approximating sequence. -/
@@ -190,16 +193,8 @@ theorem integralFunctional_le_relaxedFunctional (q : ℝ≥0∞) {F : E → E �
   have hweak : Tendsto (fun j ↦ toWeakSpace ℝ (W1p μ U p) (v j)) atTop
       (𝓝 (toWeakSpace ℝ (W1p μ U p) w)) :=
     tendsto_toWeakSpace_iff_forall_eval_tendsto.2 hvw
-  calc
-    integralFunctional F U w ≤
-        liminf (fun y ↦ integralFunctional F U ((toWeakSpace ℝ (W1p μ U p)).symm y))
-          (𝓝 (toWeakSpace ℝ (W1p μ U p) w)) := by
-      simpa only [LinearEquiv.symm_apply_apply] using
-        hlsc.le_liminf (toWeakSpace ℝ (W1p μ U p) w)
-    _ ≤ liminf (fun j ↦ integralFunctional F U (v j)) atTop := by
-      simpa only [Function.comp_def, LinearEquiv.symm_apply_apply] using
-        hweak.liminf_le_liminf_comp
-          (u := fun y ↦ integralFunctional F U ((toWeakSpace ℝ (W1p μ U p)).symm y))
+  simpa only [Function.comp_def, LinearEquiv.symm_apply_apply] using
+    hlsc.seqLowerSemicontinuous.le_liminf _ hweak
 
 /-- For a convex Carathéodory integrand, the relaxed functional agrees with the original functional
 on `W^{1,p}(U) ∩ W^{1,q}(U)`. -/
@@ -220,6 +215,13 @@ when `integralFunctional F U w < ∞`, and `0` by convention when `integralFunct
 def lavrentievGap (q : ℝ≥0∞) (F : E → E → ℝ) (U : Opens E) (w : W1p μ U p) : EReal :=
   if integralFunctional F U w = ∞ then 0
   else (relaxedFunctional q F U w : EReal) - (integralFunctional F U w : EReal)
+
+/-- The defining formula of `TauCeti.lavrentievGap`. -/
+theorem lavrentievGap_def (q : ℝ≥0∞) (F : E → E → ℝ) (U : Opens E) (w : W1p μ U p) :
+    lavrentievGap q F U w =
+      if integralFunctional F U w = ∞ then 0
+      else (relaxedFunctional q F U w : EReal) - (integralFunctional F U w : EReal) :=
+  (rfl)
 
 /-- When the integral functional is `∞`, the Lavrentiev gap is `0` by convention. -/
 @[simp]
@@ -263,6 +265,20 @@ theorem lavrentievGap_eq_zero_of_eq {q : ℝ≥0∞} {F : E → E → ℝ} {w : 
     (h : relaxedFunctional q F U w = integralFunctional F U w) :
     lavrentievGap q F U w = 0 :=
   le_antisymm (lavrentievGap_nonpos_of_le h.le) (lavrentievGap_nonneg_of_le h.ge)
+
+/-- When the integral functional is finite, the Lavrentiev gap vanishes if and only if the
+relaxed and original functionals agree. -/
+theorem lavrentievGap_eq_zero_iff {q : ℝ≥0∞} {F : E → E → ℝ} {w : W1p μ U p}
+    (h : integralFunctional F U w ≠ ∞) :
+    lavrentievGap q F U w = 0 ↔ relaxedFunctional q F U w = integralFunctional F U w := by
+  refine ⟨fun hgap ↦ le_antisymm ?_ ?_, lavrentievGap_eq_zero_of_eq⟩
+  · rw [← EReal.coe_ennreal_le_coe_ennreal_iff, ← EReal.sub_nonpos, ← lavrentievGap_of_ne_top h]
+    exact hgap.le
+  · rw [← EReal.coe_ennreal_le_coe_ennreal_iff,
+      ← EReal.sub_nonneg (Or.inr (EReal.coe_ennreal_eq_top_iff.not.2 h))
+        (Or.inr (EReal.coe_ennreal_ne_bot _)),
+      ← lavrentievGap_of_ne_top h]
+    exact hgap.ge
 
 /-- The Lavrentiev gap of a convex Carathéodory integrand is nonnegative. -/
 theorem lavrentievGap_nonneg (q : ℝ≥0∞) {F : E → E → ℝ}
@@ -384,6 +400,13 @@ theorem relaxedFunctional_add_const (q : ℝ≥0∞) (F : E → E → ℝ) (w : 
     rw [h1, h2, add_neg_cancel_right]
   have hback := hle (w + W1p.const c) (-c)
   rwa [hcancel] at hback
+
+/-- On a domain of finite measure, adding a constant to a Sobolev function leaves the Lavrentiev
+gap unchanged. -/
+@[simp]
+theorem lavrentievGap_add_const (q : ℝ≥0∞) (F : E → E → ℝ) (w : W1p μ U p) (c : ℝ) :
+    lavrentievGap q F U (w + W1p.const c) = lavrentievGap q F U w := by
+  simp only [lavrentievGap_def, integralFunctional_add_const, relaxedFunctional_add_const]
 
 end Const
 

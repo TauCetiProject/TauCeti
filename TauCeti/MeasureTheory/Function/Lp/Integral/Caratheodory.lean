@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Lower semicontinuity of Carathéodory integral functionals on Lp
@@ -24,18 +23,20 @@ convergent subsequences and Fatou's lemma. When `Φ x` is convex on `Set.univ` f
 `x`, the sublevel sets of this functional are convex, and hence the functional is lower
 semicontinuous in the weak topology of `Lp F p μ`.
 
-This generalizes the autonomous case in `TauCeti.MeasureTheory.Function.Lp.Integral.Functional` to
-space-dependent integrands, without assuming integrability of the integrand or separability of `F`.
+This generalizes the autonomous case in `TauCeti.MeasureTheory.Function.Lp.Integral.Functional`
+(which specializes these theorems to autonomous integrands) to space-dependent integrands, without
+assuming integrability of the integrand or separability of `F`.
 
 ## Main declarations
 
-* `TauCeti.aemeasurable_ofReal_apply_Lp`: almost-everywhere measurability of
-  `x ↦ ENNReal.ofReal (Φ x (u x))` for `u : Lp F p μ`.
-* `TauCeti.lowerSemicontinuous_lintegral_ofReal_apply_Lp`: norm lower semicontinuity on `Lp F p μ`.
-* `TauCeti.convex_setOf_lintegral_ofReal_apply_Lp_le`: convexity of sublevel sets for convex
-  Carathéodory integrands.
-* `TauCeti.lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm`: weak lower
-  semicontinuity on `WeakSpace ℝ (Lp F p μ)`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.aemeasurable_ofReal_apply_Lp`: almost-everywhere
+  measurability of `x ↦ ENNReal.ofReal (Φ x (u x))` for `u : Lp F p μ`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.lowerSemicontinuous_lintegral_ofReal_apply_Lp`: norm
+  lower semicontinuity on `Lp F p μ`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.convex_setOf_lintegral_ofReal_apply_Lp_le`: convexity
+  of sublevel sets for convex Carathéodory integrands.
+* `MeasureTheory.Measure.AbsolutelyContinuous.lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm`:
+  weak lower semicontinuity on `WeakSpace ℝ (Lp F p μ)`.
 
 ## References
 
@@ -48,7 +49,7 @@ public section
 open MeasureTheory Filter Set Topology
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Measure.AbsolutelyContinuous
 
 variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F]
   {μ ν : Measure α} {p : ℝ≥0∞} {Φ : α → F → ℝ}
@@ -76,7 +77,7 @@ theorem lowerSemicontinuous_lintegral_ofReal_apply_Lp [Fact (1 ≤ p)]
   obtain ⟨s, -, hs⟩ := (tendstoInMeasure_of_tendsto_Lp huv).exists_seq_tendsto_ae
   have hsν := hν.ae_le hs
   have hmeas (n : ℕ) : AEMeasurable (fun x ↦ ENNReal.ofReal (Φ x (u (s n) x))) ν :=
-    aemeasurable_ofReal_apply_Lp hν (u (s n)) hΦ_meas (hΦ_cont.mono fun _ h ↦ h.continuousAt)
+    hν.aemeasurable_ofReal_apply_Lp (u (s n)) hΦ_meas (hΦ_cont.mono fun _ h ↦ h.continuousAt)
   calc
     ∫⁻ x, ENNReal.ofReal (Φ x (v x)) ∂ν =
         ∫⁻ x, liminf (fun n ↦ ENNReal.ofReal (Φ x (u (s n) x))) atTop ∂ν := by
@@ -96,7 +97,7 @@ theorem convex_setOf_lintegral_ofReal_apply_Lp_le [NormedSpace ℝ F]
     Convex ℝ {u : Lp F p μ | ∫⁻ x, ENNReal.ofReal (Φ x (u x)) ∂ν ≤ c} := by
   intro u hu v hv a b ha hb hab
   have hmeas (w : Lp F p μ) : AEMeasurable (fun x ↦ ENNReal.ofReal (Φ x (w x))) ν :=
-    aemeasurable_ofReal_apply_Lp hν w hΦ_meas (hΦ_cont.mono fun _ h ↦ h.continuousAt)
+    hν.aemeasurable_ofReal_apply_Lp w hΦ_meas (hΦ_cont.mono fun _ h ↦ h.continuousAt)
   have hpoint : ∀ᵐ x ∂ν,
       ENNReal.ofReal (Φ x ((a • u + b • v) x)) ≤
         ENNReal.ofReal a * ENNReal.ofReal (Φ x (u x)) +
@@ -133,8 +134,8 @@ theorem lowerSemicontinuous_lintegral_ofReal_apply_toWeakSpace_symm [Fact (1 ≤
     LowerSemicontinuous (fun u : WeakSpace ℝ (Lp F p μ) ↦
       ∫⁻ x, ENNReal.ofReal (Φ x ((toWeakSpace ℝ (Lp F p μ)).symm u x)) ∂ν) := by
   refine QuasiconvexOn.lowerSemicontinuous_comp_toWeakSpace_symm (fun c ↦ ?_)
-    (lowerSemicontinuous_lintegral_ofReal_apply_Lp hν hΦ_meas hΦ_cont)
+    (hν.lowerSemicontinuous_lintegral_ofReal_apply_Lp hΦ_meas hΦ_cont)
   simpa only [mem_univ, true_and] using
-    convex_setOf_lintegral_ofReal_apply_Lp_le hν hΦ_meas hΦ_cont hΦ_conv c
+    hν.convex_setOf_lintegral_ofReal_apply_Lp_le hΦ_meas hΦ_cont hΦ_conv c
 
-end TauCeti
+end MeasureTheory.Measure.AbsolutelyContinuous
