@@ -13,7 +13,10 @@ import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 
 /-!
-# Convex hulls equal to the whole space
+# Convex hulls of subsets, and convex hulls equal to the whole space
+
+If `s ⊆ A`, then the points of `A` in the convex hull of `s` have the same convex hull as `s`. For
+example, a lattice polytope is the convex hull of its lattice points.
 
 The convex hull of the integers in an archimedean linearly ordered field is the whole field:
 every scalar `y` lies on the segment between an integer below `y` and an integer above it.
@@ -29,6 +32,8 @@ to have the whole space as convex hull, as Voronoi tessellations require.
 
 ## Main results
 
+* `TauCeti.convexHull_inter_convexHull_of_subset`: if `s ⊆ A`, the convex hull of the points of `A`
+  in the convex hull of `s` is the convex hull of `s`.
 * `TauCeti.convexHull_range_intCast`: the convex hull of the integers is the whole field.
 * `TauCeti.convexHull_eq_univ_iff`: in a nontrivial finite-dimensional real normed space, the
   convex hull of `A` is the whole space exactly when no nonzero continuous linear functional is
@@ -40,6 +45,14 @@ public section
 open Set Metric
 
 namespace TauCeti
+
+/-- If `s ⊆ A`, then the convex hull of the points of `A` in the convex hull of `s` is the convex
+hull of `s`. -/
+theorem convexHull_inter_convexHull_of_subset {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜]
+    [AddCommMonoid E] [Module 𝕜 E] {s A : Set E} (h : s ⊆ A) :
+    convexHull 𝕜 (A ∩ convexHull 𝕜 s) = convexHull 𝕜 s :=
+  (convexHull_min inter_subset_right (convex_convexHull 𝕜 s)).antisymm <|
+    convexHull_mono (subset_inter h (subset_convexHull 𝕜 s))
 
 /-- In an archimedean linearly ordered field, for instance `ℝ`, the convex hull of the integers is
 the whole field. -/
