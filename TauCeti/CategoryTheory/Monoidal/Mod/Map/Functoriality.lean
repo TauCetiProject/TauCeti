@@ -115,7 +115,7 @@ private theorem mapMod_smul_app {F G : C ⥤ D} [F.LaxMonoidal] [G.LaxMonoidal]
   rw [tensorHom_def', Category.assoc] at linear
   exact linear.symm
 
--- In all four comparisons, NatIso.ofComponents projects definitionally to the
+-- In the next three comparisons, NatIso.ofComponents projects definitionally to the
 -- hom and inv of the corresponding Mod.mkIso at each object.
 /-- A monoidal isomorphism `e : F ≅ G` of lax monoidal functors identifies `F.mapMod A` with
 `G.mapMod A` followed by restriction of scalars along `e.hom.app A`. -/
@@ -241,32 +241,37 @@ def comapMapModIso (F : C ⥤ D) [F.LaxMonoidal] {A B : C} [MonObj A] [MonObj B]
         F.map f ▷ F.obj M.X ≫ LaxMonoidal.μ F B M.X ≫ F.map γ[B, M.X] := by
       rw [Functor.map_comp, LaxMonoidal.μ_natural_left_assoc]
     exact left.trans (naturality.trans right.symm)
-  exact NatIso.ofComponents (fun M ↦ Mod.mkIso (Iso.refl (F.obj M.X)) (by
-      -- The carrier types agree definitionally but are not reducible for rewriting.
-      -- Use the identity laws on the two actions with their common type fixed.
-      let left : F.obj A ⊗ F.obj M.X ⟶ F.obj M.X :=
-        (F.modObjObj A ((Mod.comap f).obj M).X).smul
-      let right : F.obj A ⊗ F.obj M.X ⟶ F.obj M.X :=
-        (Mod.scalarRestriction (F.map f) ((F.mapMod B).obj M).X).smul
-      have h : left ≫ 𝟙 _ = F.obj A ◁ 𝟙 (F.obj M.X) ≫ right := by
-        rw [Category.comp_id, MonoidalCategory.whiskerLeft_id, Category.id_comp]
-        exact action M
-      exact h))
-    (fun g ↦ Mod.mkIso_naturality _ _ ((Category.comp_id _).trans (Category.id_comp _).symm))
+  exact NatIso.ofComponents (fun M ↦ Mod.isoOfSmulEq
+      (F.modObjObj A ((Mod.comap f).obj M).X)
+      (Mod.scalarRestriction (F.map f) ((F.mapMod B).obj M).X) (action M))
+    (fun {X Y} g ↦ by
+      apply Mod.hom_ext
+      simp only [Mod.comp_hom', comp_map, mapMod_map_hom, Mod.comap_map_hom]
+      -- Fix the carrier explicitly since the two functors present it differently.
+      let h (M : Mod C B) := Mod.isoOfSmulEq_hom_hom (X := F.obj M.X)
+        (F.modObjObj A ((Mod.comap f).obj M).X)
+        (Mod.scalarRestriction (F.map f) ((F.mapMod B).obj M).X) (action M)
+      -- Rewriting cannot match the bundled carrier types. Apply the equalities as terms.
+      calc
+        _ = F.map g.hom ≫ 𝟙 (F.obj Y.X) := congrArg (F.map g.hom ≫ ·) (h Y)
+        _ = F.map g.hom := Category.comp_id _
+        _ = 𝟙 (F.obj X.X) ≫ F.map g.hom := (Category.id_comp _).symm
+        _ = _ := congrArg (· ≫ F.map g.hom) (h X).symm)
 
+-- The projections of NatIso.ofComponents here reduce to those of Mod.isoOfSmulEq.
 /-- The underlying morphism of a component of `comapMapModIso`. -/
 @[simp]
 theorem comapMapModIso_hom_app_hom (F : C ⥤ D) [F.LaxMonoidal] {A B : C} [MonObj A]
     [MonObj B] (f : A ⟶ B) [IsMonHom f] (M : Mod C B) :
     ((comapMapModIso F f).hom.app M).hom = 𝟙 (F.obj M.X) :=
-  Mod.mkIso_hom_hom _ _
+  Mod.isoOfSmulEq_hom_hom _ _ _
 
 /-- The underlying inverse morphism of a component of `comapMapModIso`. -/
 @[simp]
 theorem comapMapModIso_inv_app_hom (F : C ⥤ D) [F.LaxMonoidal] {A B : C} [MonObj A]
     [MonObj B] (f : A ⟶ B) [IsMonHom f] (M : Mod C B) :
     ((comapMapModIso F f).inv.app M).hom = 𝟙 (F.obj M.X) :=
-  Mod.mkIso_inv_hom _ _
+  Mod.isoOfSmulEq_inv_hom _ _ _
 
 /-- A monoidal equivalence of categories induces an equivalence on module objects. -/
 instance isEquivalence_mapMod (F : C ⥤ D) [F.Monoidal] [F.IsEquivalence] (A : C) [MonObj A] :

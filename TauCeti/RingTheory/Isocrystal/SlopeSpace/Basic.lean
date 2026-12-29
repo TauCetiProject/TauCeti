@@ -48,6 +48,8 @@ of an affine group.
 
 ## Main results
 
+* `LinearMap.slopeSpace_zero`: the slope space of slope `0` is spanned by the periodic vectors of
+  `Φ`, and does not depend on `π`.
 * `LinearMap.map_mem_slopeSpaceₛₗ`, `LinearMap.map_mem_slopeSpace`: maps that intertwine two
   semilinear endomorphisms preserve slopes.
 * `LinearMap.apply_apply_mem_slopeSpace_add`: if `σ` fixes `π ≠ 0`, slopes add under bilinear maps.
@@ -113,6 +115,15 @@ theorem slopeSpace_def (Φ : V →ₛₗ[σ] V) (π : L) (q : ℚ) : slopeSpace 
 theorem mem_slopeSpace_of_iterate_eq {r : ℕ} {a : ℤ} {x : V} (hr : 0 < r) (ha : (a : ℚ) = r * q)
     (hx : Φ^[r] x = π ^ a • x) : x ∈ Φ.slopeSpace π q :=
   Submodule.subset_span ⟨r, a, hr, ha, hx⟩
+
+/-- The slope space of slope `0` is the span of the vectors `x` with `Φ ^ r x = x` for some `r > 0`.
+In particular it does not depend on `π`. -/
+theorem slopeSpace_zero (Φ : V →ₛₗ[σ] V) (π : L) :
+    Φ.slopeSpace π 0 = Submodule.span L (periodicPts Φ) := by
+  rw [slopeSpace_def]
+  congr 1
+  ext x
+  simp [mem_periodicPts, IsPeriodicPt, IsFixedPt]
 
 /-- A vector with `Φ x = π ^ m • x` has slope `m`. -/
 theorem mem_slopeSpace_intCast_of_apply_eq {m : ℤ} {x : V} (hx : Φ x = π ^ m • x) :
