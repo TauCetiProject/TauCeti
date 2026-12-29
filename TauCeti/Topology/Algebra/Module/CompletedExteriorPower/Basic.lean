@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Finite
 import TauCeti.Topology.Algebra.Module.LinearTopology.CompactTarget
 import TauCeti.Topology.Algebra.Module.Multilinear.OpenSubmodule
@@ -82,6 +83,16 @@ def completedExteriorPowerSubmodule :
   zero_mem' := by simp
   smul_mem' r x hx U V h := by simp [hx U V h]
 
+/-- The compatible families are cut out by one condition for each pair `U ≤ V`. -/
+private theorem coe_completedExteriorPowerSubmodule :
+    (completedExteriorPowerSubmodule R n A :
+      Set (∀ U : {U : Submodule R A // IsOpen (U : Set A)}, ⋀[R]^n (A ⧸ U.val))) =
+      ⋂ (U : {U : Submodule R A // IsOpen (U : Set A)})
+        (V : {U : Submodule R A // IsOpen (U : Set A)}) (h : U.val ≤ V.val),
+        {x | exteriorPower.map n (Submodule.factor h) (x U) = x V} := by
+  ext x
+  simp [completedExteriorPowerSubmodule]
+
 /-- The **completed exterior power** of degree `n` of a topological module `A`: the inverse limit of
 the exterior powers `⋀[R]^n (A ⧸ U)` over the open submodules `U` of `A`. -/
 def CompletedExteriorPower : Type _ := completedExteriorPowerSubmodule R n A
@@ -108,6 +119,10 @@ def proj (U : Submodule R A) (hU : IsOpen (U : Set A)) :
   toFun x := x.val ⟨U, hU⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
+
+/-- The projections are the components of the underlying compatible family. -/
+private theorem proj_apply (U : {U : Submodule R A // IsOpen (U : Set A)})
+    (x : CompletedExteriorPower R n A) : proj U.val U.property x = x.val U := rfl
 
 /-- Elements of the completed exterior power are equal if all their projections are. -/
 @[ext]
@@ -227,7 +242,8 @@ theorem mem_nhds_iff {x : CompletedExteriorPower R n A} {s : Set (CompletedExter
   have hle : I.inf (·.val) ≤ U.val := Finset.inf_le (f := Subtype.val) hU
   have hyx : proj U.val U.property y = proj U.val U.property x := by
     rw [← map_factor_proj hle hopen, ← map_factor_proj hle hopen, hy]
-  exact (show y.val U = x.val U from hyx) ▸ mem_of_mem_nhds (ht' U)
+  rw [proj_apply, proj_apply] at hyx
+  exact hyx ▸ mem_of_mem_nhds (ht' U)
 
 instance : IsLinearTopology R (CompletedExteriorPower R n A) := by
   refine isLinearTopology_iff_hasBasis_submodule.2 (hasBasis_iff.2 fun s ↦
@@ -240,12 +256,10 @@ instance : IsLinearTopology R (CompletedExteriorPower R n A) := by
 zero is excluded: `⋀[R]^0 (A ⧸ U)` is a copy of `R`. -/
 instance [CompactSpace A] [ContinuousAdd A] [NeZero n] :
     CompactSpace (CompletedExteriorPower R n A) := by
-  have (U : {U : Submodule R A // IsOpen (U : Set A)}) : Finite (⋀[R]^n (A ⧸ U.val)) :=
-    have : Finite (A ⧸ U.val) := U.val.toAddSubgroup.quotient_finite_of_isOpen U.property
-    exteriorPower.finite_of_finite (NeZero.ne n)
+  have (U : {U : Submodule R A // IsOpen (U : Set A)}) : Finite (A ⧸ U.val) :=
+    U.val.toAddSubgroup.quotient_finite_of_isOpen U.property
   refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
-  simp only [completedExteriorPowerSubmodule, Submodule.coe_set_mk, AddSubmonoid.coe_set_mk,
-    AddSubsemigroup.coe_set_mk, Set.ofPred_forall]
+  rw [coe_completedExteriorPowerSubmodule]
   exact isClosed_iInter fun U ↦ isClosed_iInter fun V ↦ isClosed_iInter fun h ↦
     isClosed_eq (continuous_of_discreteTopology.comp (continuous_apply U)) (continuous_apply V)
 
@@ -429,6 +443,7 @@ def map (f : A →L[R] A') : CompletedExteriorPower R n A →L[R] CompletedExter
 
 /-- The projection of `map n f x` at `U` is computed from the projection of `x` at the preimage of
 `U`. -/
+@[simp]
 theorem proj_map (f : A →L[R] A') (U : Submodule R A') (hU : IsOpen (U : Set A'))
     (x : CompletedExteriorPower R n A) :
     proj U hU (map n f x) =
@@ -498,33 +513,33 @@ section Discrete
 
 variable [DiscreteTopology A]
 
-private theorem injective_proj_bot :
+private theorem proj_bot_injective :
     Function.Injective (proj (R := R) (n := n) (A := A) ⊥ (isOpen_discrete _)) := fun x y hxy ↦ by
   ext U hU
   rw [← map_factor_proj bot_le (isOpen_discrete _), hxy, map_factor_proj]
 
 /-- For discrete `A` the canonical map from the algebraic exterior power is bijective. -/
-theorem bijective_ofExteriorPower : Function.Bijective (ofExteriorPower R n A) := by
+theorem ofExteriorPower_bijective : Function.Bijective (ofExteriorPower R n A) := by
   have h : proj ⊥ (isOpen_discrete _) ∘ ofExteriorPower R n A =
       exteriorPower.map n (⊥ : Submodule R A).mkQ :=
     funext fun x ↦ proj_ofExteriorPower _ _ x
   have hcomp : Function.Bijective (exteriorPower.map n (⊥ : Submodule R A).mkQ) :=
-    ⟨exteriorPower.map_injective (Submodule.quotEquivOfEqBot ⊥ rfl).toLinearMap
-      (LinearMap.ext fun _ ↦ rfl), exteriorPower.map_surjective (Submodule.mkQ_surjective _)⟩
+    exteriorPower.map_bijective (f := (⊥ : Submodule R A).mkQ)
+      (Submodule.quotEquivOfEqBot ⊥ rfl).symm.bijective
   rw [← h] at hcomp
   exact ⟨hcomp.injective.of_comp, fun y ↦
-    (hcomp.surjective (proj ⊥ (isOpen_discrete _) y)).imp fun _ hx ↦ injective_proj_bot hx⟩
+    (hcomp.surjective (proj ⊥ (isOpen_discrete _) y)).imp fun _ hx ↦ proj_bot_injective hx⟩
 
 /-- The completed exterior powers of a discrete module are discrete. -/
 instance : DiscreteTopology (CompletedExteriorPower R n A) := by
   refine discreteTopology_iff_nhds.2 fun x ↦ le_antisymm (le_pure_iff.2 ?_) (pure_le_nhds x)
-  exact mem_nhds_iff.2 ⟨⊥, isOpen_discrete _, fun _ hy ↦ injective_proj_bot hy⟩
+  exact mem_nhds_iff.2 ⟨⊥, isOpen_discrete _, fun _ hy ↦ proj_bot_injective hy⟩
 
 variable (R n A) in
 /-- For discrete `A`, for example a finite abelian group, the completed exterior power is the
 algebraic one. -/
 def equivOfDiscrete : ⋀[R]^n A ≃ₗ[R] CompletedExteriorPower R n A :=
-  .ofBijective (ofExteriorPower R n A) bijective_ofExteriorPower
+  .ofBijective (ofExteriorPower R n A) ofExteriorPower_bijective
 
 @[simp]
 theorem equivOfDiscrete_apply (x : ⋀[R]^n A) :

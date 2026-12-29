@@ -14,12 +14,14 @@ import TauCeti.Topology.Algebra.LinearTopology
 /-!
 # The profinite exterior square of a profinite abelian group
 
-Let `A` be a profinite abelian group. A **profinite exterior square** of `A` is a profinite abelian
-group `W` with a continuous alternating map `b : A × A → W` through which every continuous
+Let `A` be a profinite abelian group. A **profinite exterior square** of `A` is a continuous
+alternating map `b : A × A → W` to a topological abelian group `W` through which every continuous
 alternating map from `A` to a profinite abelian group factors by a unique continuous homomorphism.
-The inverse limit `lim_U ∧² (A ⧸ U)` over the open subgroups `U` of `A`, which is
-`CompletedExteriorPower ℤ 2 A`, is one, and any two are canonically isomorphic. So a profinite
-exterior square may be recognized by its universal property, without reference to the inverse limit.
+This is a mapping property only: that `W` is itself profinite is assumed separately where it is
+needed. The inverse limit `lim_U ∧² (A ⧸ U)` over the open subgroups `U` of `A`, which is
+`CompletedExteriorPower ℤ 2 A`, is profinite and has this property, and any two profinite groups
+with it are canonically isomorphic. So the profinite exterior square may be recognized by its
+universal property, without reference to the inverse limit.
 
 An alternating map of two variables is written as an element of `A [⋀^Fin 2]→L[ℤ] W`. The group `A`
 only needs to be compact, since every continuous alternating map to a profinite group factors
@@ -33,9 +35,10 @@ through its largest profinite quotient.
 
 * `TauCeti.isProfiniteExteriorSquare_ιMulti`: the inverse limit `lim_U ∧² (A ⧸ U)` has the universal
   property.
-* `TauCeti.exists_isProfiniteExteriorSquare`: a profinite exterior square exists.
-* `TauCeti.IsProfiniteExteriorSquare.existsUnique_continuousLinearEquiv`: it is unique up to a
-  unique isomorphism.
+* `TauCeti.exists_isProfiniteExteriorSquare`: a profinite exterior square exists, with `W`
+  profinite.
+* `TauCeti.IsProfiniteExteriorSquare.existsUnique_continuousLinearEquiv`: among profinite `W` it
+  is unique up to a unique isomorphism.
 
 ## References
 
@@ -68,7 +71,7 @@ theorem isProfiniteExteriorSquare_iff {b : A [⋀^Fin 2]→L[ℤ] W} :
     IsProfiniteExteriorSquare b ↔ ∀ (B : Type u) [AddCommGroup B] [TopologicalSpace B]
       [IsTopologicalAddGroup B] [CompactSpace B] [TotallyDisconnectedSpace B]
       (c : A [⋀^Fin 2]→L[ℤ] B), ∃! φ : W →L[ℤ] B, ∀ v, φ (b v) = c v := by
-  have hv (v : Fin 2 → A) : ![v 0, v 1] = v := (List.ofFn_inj.1 rfl)
+  have hv (v : Fin 2 → A) : ![v 0, v 1] = v := funext fun i ↦ by fin_cases i <;> rfl
   refine forall_congr' fun B ↦ forall₅_congr fun _ _ _ _ _ ↦ forall_congr' fun c ↦ ?_
   let toCLM (φ : W →ₜ+ B) : W →L[ℤ] B := ⟨φ.toAddMonoidHom.toIntLinearMap, φ.continuous_toFun⟩
   constructor

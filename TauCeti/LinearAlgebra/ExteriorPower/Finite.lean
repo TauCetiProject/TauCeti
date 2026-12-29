@@ -17,7 +17,7 @@ The ring `R` may be infinite, which is why `n = 0`, where `⋀[R]^0 M` is a copy
 
 ## Main results
 
-* `exteriorPower.finite_of_finite`: `⋀[R]^n M` is finite if `M` is finite and `n ≠ 0`.
+* `exteriorPower.finite`: `⋀[R]^n M` is finite if `M` is finite and `n ≠ 0`.
 -/
 
 public section
@@ -25,9 +25,9 @@ public section
 namespace exteriorPower
 
 /-- The exterior power `⋀[R]^n M` of a finite module is finite if `n ≠ 0`. -/
-theorem finite_of_finite {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Finite M]
-    {n : ℕ} (hn : n ≠ 0) : Finite (⋀[R]^n M) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+instance finite {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Finite M]
+    {n : ℕ} [NeZero n] : Finite (⋀[R]^n M) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   -- Scalars can be absorbed into the first factor, so the wedges already span over `ℤ`.
   have hspan : Submodule.span ℤ (Set.range (ιMulti R (k + 1) (M := M))) = ⊤ := by
     refine Submodule.eq_top_iff'.2 fun x ↦ ?_

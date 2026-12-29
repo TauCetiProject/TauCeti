@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Module.Compact
 
 /-!
@@ -77,10 +78,7 @@ theorem ContinuousLinearMap.existsUnique_forall_apply_eq_of_forall_isOpen {R M N
     fun i ↦ heq fun V hV ↦ (hf _ ⟨V, hV⟩).trans (hφ V hV i), fun ψ hψ ↦ ?_⟩
   · refine (TauCeti.IsLinearTopology.continuous_iff_forall_continuous_mkQ R).2 fun V hV ↦ ?_
     have hcomp : V.mkQ ∘ f = φ V hV := funext fun x ↦ hf x ⟨V, hV⟩
-    have := Submodule.Quotient.discreteTopology_of_isOpen V hV
-    refine (congrArg Continuous hcomp).mpr <|
-      continuous_of_continuousAt_zero (φ V hV) (continuousAt_def.2 fun t ht ↦ ?_)
-    exact Filter.mem_of_superset ((hφo V hV).mem_nhds (zero_mem _)) fun x hx ↦ by
-      simpa [LinearMap.mem_ker.1 hx] using mem_of_mem_nhds ht
+    exact (congrArg Continuous hcomp).mpr <|
+      (φ V hV).toAddMonoidHom.continuous_of_isOpen_ker (hφo V hV)
   · exact ContinuousLinearMap.ext_on hs <| Set.forall_mem_range.2 fun i ↦
       (hψ i).trans (heq fun V hV ↦ (hf _ ⟨V, hV⟩).trans (hφ V hV i)).symm

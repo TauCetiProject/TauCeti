@@ -20,8 +20,8 @@ import TauCeti.Topology.Algebra.Module.Alternating.Determinant
 /-!
 # Completed exterior powers of `ℤ_p` and `ℤ_pⁿ` as abelian groups
 
-The completed exterior powers over `ℤ` of the profinite abelian groups `ℤ_p` and `ℤ_pⁿ` are the
-exterior powers over `ℤ_p`:
+This file computes the completed exterior powers over `ℤ` of the profinite abelian group `ℤ_p` in
+degrees at least two, and that of `ℤ_pⁿ` in degree `n`:
 
 * every completed exterior power of `ℤ_p` of degree at least two is zero, and
 * for `n ≠ 0` the determinant is an isomorphism of the `n`-th completed exterior power of `ℤ_pⁿ`
@@ -38,8 +38,9 @@ canonical map to the completed exterior square is not injective.
 
 ## Main results
 
-* `TauCeti.PadicInt.existsUnique_forall_apply_det`: every continuous alternating map of `n`
-  variables from `ℤ_pⁿ` to a Hausdorff abelian group factors uniquely through the determinant.
+* `TauCeti.PadicInt.existsUnique_forall_apply_det`: for `n ≠ 0`, every continuous alternating
+  map of `n` variables from `ℤ_pⁿ` to a Hausdorff abelian group factors uniquely through the
+  determinant.
 * `TauCeti.PadicInt.isProfiniteExteriorSquare_det`: the determinant is a profinite exterior square
   of `ℤ_p²`.
 * `TauCeti.PadicInt.subsingleton_completedExteriorPower`: the completed exterior powers of `ℤ_p` of
@@ -73,11 +74,6 @@ theorem detIntAlternating_apply {n : ℕ} (v : Fin n → Fin n → ℤ_[p]) :
     detIntAlternating p n v = Matrix.det v :=
   detRowContinuousAlternating_apply v
 
-/-- The matrix whose rows are the standard basis vectors has determinant `1`. -/
-private theorem det_single_one {R : Type*} [CommRing R] (n : ℕ) :
-    Matrix.det (fun i : Fin n ↦ (Pi.single i 1 : Fin n → R)) = 1 :=
-  (congrArg Matrix.det (Matrix.ext fun _ _ ↦ Matrix.one_eq_pi_single.symm)).trans Matrix.det_one
-
 /-- For `n ≠ 0`, every continuous `ℤ`-alternating map of `n` variables from `ℤ_pⁿ` to a Hausdorff
 abelian group factors through the determinant by a unique continuous homomorphism. -/
 theorem existsUnique_forall_apply_det {n : ℕ} [NeZero n] {B : Type*} [AddCommGroup B]
@@ -85,7 +81,9 @@ theorem existsUnique_forall_apply_det {n : ℕ} [NeZero n] {B : Type*} [AddCommG
     ∃! φ : ℤ_[p] →L[ℤ] B, ∀ v, φ (detIntAlternating p n v) = c v := by
   let e (i : Fin n) : Fin n → ℤ_[p] := Pi.single i 1
   have he : detIntAlternating p n e = 1 := by
-    rw [detIntAlternating_apply, det_single_one]
+    have hbe : ⇑(Pi.basisFun ℤ_[p] (Fin n)) = e := funext (Pi.basisFun_apply _ _)
+    rw [detIntAlternating_apply, ← hbe]
+    exact (Pi.basisFun_det_apply _).symm.trans (Module.Basis.det_self _)
   let φ : ℤ_[p] →L[ℤ] B := c.toContinuousLinearMap e 0 ∘L
     ContinuousLinearMap.single ℤ (fun _ : Fin n ↦ ℤ_[p]) 0
   have hφ : φ 1 = c e := by
@@ -169,22 +167,23 @@ theorem nontrivial_exteriorPower_two : Nontrivial (⋀[ℤ]^2 ℤ_[p]) := by
   -- So some `ℚ`-linear map `ℚ_p → ℚ²` sends `a` and `b` to the standard basis.
   obtain ⟨F, hF⟩ := (Fintype.linearCombination ℚ v).exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.2 (linearIndependent_iff_injective_fintypeLinearCombination.1 hv))
-  have hFv (i : Fin 2) : F (v i) = Pi.single i 1 := by
+  have hFv (i : Fin 2) : F (v i) = Pi.basisFun ℚ (Fin 2) i := by
     simpa using LinearMap.congr_fun hF (Pi.single i 1)
   -- The determinant of `F` is an alternating map on `ℤ_p` taking the value `1` at `(a, b)`.
   let g : ℤ_[p] [⋀^Fin 2]→ₗ[ℤ] ℚ := (detRowAlternating.restrictScalars ℤ).compLinearMap
     (F.restrictScalars ℤ ∘ₗ (Algebra.linearMap ℤ_[p] ℚ_[p]).restrictScalars ℤ)
   have hg : g ![a, b] = 1 := by
-    have hrow : (fun i ↦ F (algebraMap ℤ_[p] ℚ_[p] (![a, b] i))) = fun i ↦ Pi.single i 1 :=
+    have hrow : (fun i ↦ F (algebraMap ℤ_[p] ℚ_[p] (![a, b] i))) = Pi.basisFun ℚ (Fin 2) :=
       funext fun i ↦ by rw [← hFv]; fin_cases i <;> rfl
-    exact (AlternatingMap.restrictScalars_apply ℤ detRowAlternating _).trans
-      ((congrArg Matrix.det hrow).trans (det_single_one 2))
+    simp only [g, AlternatingMap.compLinearMap_apply, AlternatingMap.restrictScalars_apply,
+      LinearMap.comp_apply, LinearMap.restrictScalars_apply, Algebra.linearMap_apply, hrow]
+    rw [← Pi.basisFun_det, Module.Basis.det_self]
   refine nontrivial_of_ne (exteriorPower.ιMulti ℤ 2 ![a, b]) 0 fun h ↦ one_ne_zero (α := ℚ) ?_
   rw [← hg, ← exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, h, map_zero]
 
 /-- The canonical map from the algebraic exterior square of `ℤ_p` to the completed one is not
 injective. -/
-theorem not_injective_ofExteriorPower :
+theorem ofExteriorPower_not_injective :
     ¬ Function.Injective (CompletedExteriorPower.ofExteriorPower ℤ 2 ℤ_[p]) := fun h ↦
   have := subsingleton_completedExteriorPower p le_rfl
   not_subsingleton_iff_nontrivial.2 (nontrivial_exteriorPower_two p) h.subsingleton
