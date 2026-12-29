@@ -47,7 +47,7 @@ whose set of places `Q` satisfies `H_Q = 0`
 The set `S` is arbitrary and unrelated to `T`; in applications it contains `T` and the protected
 places.
 
-For a finite field `k`, `μ_p ⊂ F` and finite sets `T` and `P`,
+For a finite module `M`, `μ_p ⊂ F` and finite sets `T` and `P`,
 `TauCeti.GaloisRep.TaylorWilesDatum.exists_unipotentInertiaDualSelmerH1_eq_bot` states this for the
 dual Selmer group with the conditions `L_v^⊥` at `P`, when `ρbar` is protected at some place of `P`
 prime to `p`. There `H_∅` is finite (`TauCeti.GaloisRep.finite_unramifiedOutsideH1`), and the
@@ -171,12 +171,12 @@ end Unramified
 
 /-- **Taylor–Wiles primes with a protected place: vanishing of the dual Selmer group.** Let `F`
 contain a primitive `p`-th root of unity `ζ`, with `p ≥ 5`, and let `ρbar` be a representation over
-a finite field `k` of characteristic `p`, with open kernel and image conjugate to `SL(2, 𝔽_p)` after
-a change of coefficients `f : k →+* K`. Let `M ≅ ad⁰ ρbar`, which is also `ad⁰ ρbar(1)` as
-`μ_p ⊂ F`. Let `T` and `P` be finite sets of finite places, and let `H_Q` be the dual Selmer group
-with the dual unipotent-inertia condition at `P` and no condition at the other places of `T`
-(`unipotentInertiaDualSelmerH1`). Suppose that `ρbar` is protected at some place of `P` prime to
-`p`.
+a field `k` of characteristic `p`, with open kernel and image conjugate to `SL(2, 𝔽_p)` after a
+change of coefficients `f : k →+* K`. Let `M` be a finite module with `M ≅ ad⁰ ρbar`, which is also
+`ad⁰ ρbar(1)` as `μ_p ⊂ F`; so `k` is finite. Let `T` and `P` be finite sets of finite places, and
+let `H_Q` be the dual Selmer group with the dual unipotent-inertia condition at `P` and no condition
+at the other places of `T` (`unipotentInertiaDualSelmerH1`). Suppose that `ρbar` is protected at
+some place of `P` prime to `p`.
 
 Then for every level `N`, every finite set `B` of places and every `r ≥ dim H_∅` there is a
 Taylor–Wiles datum `Q` of level `N` with exactly `r` places, outside `T ∪ P ∪ B`, such that
@@ -184,7 +184,7 @@ Taylor–Wiles datum `Q` of level `N` with exactly `r` places, outside `T ∪ P 
 `F` and split completely in every subfield of `F` that is Galois over `ℚ`, in particular in every
 quadratic subfield. -/
 theorem TaylorWilesDatum.exists_unipotentInertiaDualSelmerH1_eq_bot {F k M : Type} [Field F]
-    [NumberField F] [Field k] [Finite k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k}
+    [NumberField F] [Field k] {ρbar : Field.absoluteGaloisGroup F →* GL (Fin 2) k}
     [AddCommGroup M] [Module k M] [TopologicalSpace M] [DiscreteTopology M] [Finite M]
     [DistribMulAction (Field.absoluteGaloisGroup F) M]
     [ContinuousSMul (Field.absoluteGaloisGroup F) M]

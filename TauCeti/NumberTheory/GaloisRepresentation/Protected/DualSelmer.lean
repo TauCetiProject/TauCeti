@@ -208,10 +208,10 @@ theorem mem_globalUnipotentInertiaDualH1_iff :
   Iff.rfl
 
 /-- **The dual condition at a protected place is vanishing on inertia.** Let `ρbar` have open kernel
-over a finite field `k` of characteristic `p` with `2 ≠ 0`. If `v` does not divide `p` and the
+over a field `k` of characteristic `p` with `2 ≠ 0`. If `v` does not divide `p` and the
 restriction of `ρbar` to `G_{F_v}` along `j` is protected, then a class of `H¹(G_F, M)` satisfies
 `L_v^⊥` along `j` exactly when it vanishes on the image of the inertia group of `F_v`. -/
-theorem mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero [Fact p.Prime] [Finite k]
+theorem mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero [Fact p.Prime]
     (hρ : IsOpen (ρbar.ker : Set (Field.absoluteGaloisGroup F))) (h2 : (2 : k) ≠ 0)
     (hv : (p : 𝓞 F) ∉ v.asIdeal)
     (hprot : (localRestriction v j ρbar).IsProtectedAt (inertiaSubgroup (v.adicCompletion F))) :
@@ -220,6 +220,9 @@ theorem mem_globalUnipotentInertiaDualH1_iff_explicitRes1_eq_zero [Fact p.Prime]
         ((separableClosureInertiaSubgroup (v.adicCompletion F)).map (v.decompositionMap j :
           AbsoluteGaloisGroup (v.adicCompletion F) →* Field.absoluteGaloisGroup F)) x = 0 := by
   have : CharP k p := charP_of_injective_algebraMap (algebraMap (ZMod p) k).injective p
+  -- `k` embeds in the finite module `M ≅ ad⁰ ρbar`.
+  have : Finite k := Finite.of_injective (fun a ↦ ψ.symm ⟨Matrix.single 0 1 a, by simp⟩)
+    fun a b h ↦ by simpa using congrArg (fun m ↦ (ψ m : Matrix (Fin 2) (Fin 2) k) 0 1) h
   let := localAction M v j
   have := continuousSMul_localAction M v j
   let := v.finitePadicExtension
@@ -278,11 +281,11 @@ theorem unipotentInertiaDualSelmerH1_eq_empty_inf_locallyTrivialH1 :
     fun ⟨⟨hur, hL, _⟩, hQ⟩ ↦ ⟨unramifiedOutsideH1_mono Set.subset_union_left hur, hL, hQ⟩⟩
 
 /-- **The dual Selmer group through inertia and decomposition groups.** Let `ρbar` have open kernel
-over a finite field of characteristic `p` with `2 ≠ 0`, and let `P` consist of places prime to `p`
+over a field of characteristic `p` with `2 ≠ 0`, and let `P` consist of places prime to `p`
 at which `ρbar` is protected. Then `H_Q` is the group of the classes that are unramified outside
 `(T \ P) ∪ Q` and locally trivial at `Q`. In particular, when `T` and `P` are disjoint, `H_∅` is
 the group of the classes unramified outside `T`. -/
-theorem unipotentInertiaDualSelmerH1_eq_inf [Fact p.Prime] [Finite k]
+theorem unipotentInertiaDualSelmerH1_eq_inf [Fact p.Prime]
     (hρ : IsOpen (ρbar.ker : Set (Field.absoluteGaloisGroup F))) (h2 : (2 : k) ≠ 0)
     (hP : ∀ v ∈ P, (p : 𝓞 F) ∉ v.asIdeal)
     (hprot : ∀ v ∈ P, ∃ j : SeparableClosure F →ₐ[F] SeparableClosure (v.adicCompletion F),
