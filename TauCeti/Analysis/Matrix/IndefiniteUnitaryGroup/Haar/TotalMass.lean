@@ -123,40 +123,8 @@ theorem measurePreserving_frameEquiv_compactDualMeasure {B : Matrix (Fin n) (Fin
     (hA : A.IsHermitian) (hx : star (x : Matrix (Fin n) (Fin n) ℂ) * A * x = B)
     (hdet : ‖A.det‖ = ‖B.det‖) :
     MeasurePreserving (frameEquiv hx) (compactDualMeasure A) (compactDualMeasure B) := by
-  have hb : star (x : Matrix (Fin n) (Fin n) ℂ) * ((1 : ℝ) • A) * x = B := by rwa [one_smul]
-  have hab : x⁻¹ * x ∈ unitaryGroupOf B := by rw [inv_mul_cancel]; exact one_mem _
-  have hfun : ⇑(transport (one_ne_zero (α := ℝ)) hb hab) = ⇑(frameEquiv hx) :=
-    congrArg DFunLike.coe (transport_eq_frameEquiv hb hab hx)
-  by_cases hA' : IsUnit A
-  · have hmp := measurePreserving_transport (skewHermitianLebesgue n) hA hA' one_ne_zero hb hab hdet
-    rw [compactDualMeasure_def, compactDualMeasure_def, ← hfun]
-    exact hmp.smul_measure _
-  · have hB' : ¬ IsUnit B := fun hB' ↦ hA' <| by
-      rw [isUnit_iff_isUnit_det] at hB' ⊢
-      have h1 : (star (x : Matrix (Fin n) (Fin n) ℂ) * A * x).det ≠ 0 := by
-        rw [hx]; exact hB'.ne_zero
-      simp only [det_mul, mul_ne_zero_iff] at h1
-      exact h1.1.2.isUnit
-    have hAinv : A⁻¹ = 0 := nonsing_inv_apply_not_isUnit A (mt (isUnit_iff_isUnit_det A).2 hA')
-    have hBinv : B⁻¹ = 0 := nonsing_inv_apply_not_isUnit B (mt (isUnit_iff_isUnit_det B).2 hB')
-    have hmeas : Measurable (frameEquiv hx) := by
-      rw [← hfun]
-      exact (continuous_transport one_ne_zero hb hab).measurable
-    have hdA : cayleyDensity A = fun _ ↦ 1 := funext fun S ↦ by simp [cayleyDensity_def, hAinv]
-    have hdB : cayleyDensity B = fun _ ↦ 1 := funext fun S ↦ by simp [cayleyDensity_def, hBinv]
-    have hcA : cayleyChartUnitary A = fun _ ↦ 1 := funext fun S ↦ unitaryGroupOf.ext <| by
-      simp [cayleyChartUnitary_def, cayleyChart_eq, hAinv]
-    have hcB : cayleyChartUnitary B = fun _ ↦ 1 := funext fun S ↦ unitaryGroupOf.ext <| by
-      simp [cayleyChartUnitary_def, cayleyChart_eq, hBinv]
-    have hmp : MeasurePreserving (frameEquiv hx)
-        (cayleyMeasure A (skewHermitianLebesgue n))
-        (cayleyMeasure B (skewHermitianLebesgue n)) := by
-      refine ⟨hmeas, ?_⟩
-      rw [cayleyMeasure_def, cayleyMeasure_def, hdA, hdB, hcA, hcB,
-        Measure.map_map hmeas measurable_const]
-      simp only [Function.comp_def, map_one]
-    rw [compactDualMeasure_def, compactDualMeasure_def]
-    exact hmp.smul_measure _
+  rw [compactDualMeasure_def, compactDualMeasure_def]
+  exact (measurePreserving_frameEquiv (skewHermitianLebesgue n) hA hx hdet).smul_measure _
 
 end CompactDualMeasure
 

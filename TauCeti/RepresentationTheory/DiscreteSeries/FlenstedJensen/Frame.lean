@@ -24,13 +24,11 @@ This is the form of the discrete series coefficient of the unitary group of a He
 in an arbitrary frame, rather than in the standard sign form `diag(ε)`; the coefficient of `U(A)` is
 read through the frame `x`.
 
-Because the change of frame is a conjugation `g ↦ x⁻¹ g x`, the Cayley density is invariant under
-simultaneous congruence of the form and Cayley coordinates (`S ↦ xᴴ S x`), and the coordinate
-Jacobian `(|det diag(ε)| / |det A|) ^ n` is `1` whenever `|det A| = 1` (in particular when `A` is a
-Hermitian involution); thus `Matrix.unitaryGroupOf.measurePreserving_frameEquiv_compactDualMeasure`
-carries the compact-dual measure of `U(A)` to that of `U(ε)`, and the integral of `c_λ^x` against
-the compact-dual measure of `U(A)` equals the integral of `c_λ` against that of `U(ε)`
-(`TauCeti.DiscreteSeries.integral_flenstedJensenInFrame`).
+When `|det A| = 1` (in particular for a Hermitian involution `A`), the change of frame carries the
+compact-dual measure of `U(A)` to that of `U(ε)`
+(`Matrix.unitaryGroupOf.measurePreserving_frameEquiv_compactDualMeasure`), so the integral of
+`c_λ^x` against the compact-dual measure of `U(A)` equals the integral of `c_λ` against that of
+`U(ε)` (`TauCeti.DiscreteSeries.integral_flenstedJensenInFrame`).
 
 ## Main definitions
 
@@ -91,24 +89,15 @@ theorem flenstedJensenInFrame_apply (g : unitaryGroupOf A) :
   rw [flenstedJensenInFrame_def, unitaryGroupOf.coe_frameEquiv]
   simp [Units.val_mul]
 
-/-- `c_λ^x(1) = 1`: the frame identification is a group homomorphism, so it fixes the identity, and
-`c_λ(1) = 1`. -/
+/-- Flensted-Jensen's function read in a frame is normalised at the identity: `c_λ^x(1) = 1`. -/
 @[simp]
 theorem flenstedJensenInFrame_one : flenstedJensenInFrame ε l hx 1 = 1 := by
   rw [flenstedJensenInFrame_def, map_one]; simp
 
-/-- Flensted-Jensen's function read in a frame is continuous on `U(A)`: the frame identification
-`g ↦ x⁻¹ g x` is the transport of the Cayley chart, which is continuous into `U(ε)`, where `c_λ` is
-continuous. -/
+/-- Flensted-Jensen's function read in a frame, `c_λ^x`, is continuous on `U(A)`. -/
 @[fun_prop]
-theorem continuous_flenstedJensenInFrame : Continuous (flenstedJensenInFrame ε l hx) := by
-  have hb : star (x : Matrix ι ι ℂ) * ((1 : ℝ) • A) * x = signMatrix ε := by rwa [one_smul]
-  have hab : x⁻¹ * x ∈ unitaryGroupOf (signMatrix ε) := by rw [inv_mul_cancel]; exact one_mem _
-  have hφ : Continuous (unitaryGroupOf.frameEquiv hx) := by
-    change Continuous (unitaryGroupOf.frameEquiv hx).toEquiv
-    rw [← unitaryGroupOf.transport_eq_frameEquiv hb hab hx]
-    exact unitaryGroupOf.continuous_transport one_ne_zero hb hab
-  exact (continuous_flenstedJensen ε l).comp hφ
+theorem continuous_flenstedJensenInFrame : Continuous (flenstedJensenInFrame ε l hx) :=
+  (continuous_flenstedJensen ε l).comp (unitaryGroupOf.continuous_frameEquiv hx)
 
 end Def
 
