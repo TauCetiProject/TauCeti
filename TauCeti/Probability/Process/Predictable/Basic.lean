@@ -15,7 +15,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
-import TauCeti.Topology.Order.LeftStep
+import TauCeti.Topology.Order.LeftStep.Basic
 
 /-!
 # Elementary predictable sets and predictability of strongly adapted processes
@@ -24,7 +24,11 @@ Strongly predictable processes are stable under the pointwise algebraic operatio
 continuous maps, and under multiplication by the indicator of a predictable set, in particular of an
 event known at the initial time;
 processes constant in time with a value known at the initial time are strongly predictable, and the
-value of a strongly predictable process at a time `t` is known at time `t`. The
+value of a strongly predictable process at a time `t` is known at time `t`. On a
+complete filtration, a strongly predictable process whose paths almost surely have a property is
+indistinguishable from a strongly predictable process all of whose paths have it, provided that some
+path with the property is predictable as a deterministic process
+(`MeasureTheory.IsStronglyPredictable.exists_indist_forall_of_ae`). The
 sample coordinate is measurable from the predictable sigma-algebra to the initial one, and the
 section of a predictable set at a time `t` is known at time `t`. Truncating
 a strongly predictable process where its norm exceeds a level gives strongly predictable processes
@@ -271,6 +275,26 @@ theorem MeasureTheory.IsStronglyPredictable.indicator_of_bot [TopologicalSpace E
   unfold IsStronglyPredictable at *
   rw [uncurry_indicator]
   exact hH.indicator (ℱ.measurable_snd_predictable hA)
+
+/-- On a complete filtration, a predictable process whose paths almost surely have a property `p`,
+such as being càdlàg or nondecreasing, is indistinguishable from a predictable process all of whose
+paths have the property `p`, provided that some path `f` with this property, for instance a constant
+one, is predictable as a deterministic process. -/
+theorem MeasureTheory.IsStronglyPredictable.exists_indist_forall_of_ae [TopologicalSpace E]
+    {P : Measure Ω} [ℱ.IsComplete P] {p : (ι → E) → Prop} {X : ι → Ω → E}
+    (hX : IsStronglyPredictable ℱ X)
+    (hp : ∃ f : ι → E, IsStronglyPredictable ℱ (fun t _ ↦ f t) ∧ p f)
+    (h : ∀ᵐ ω ∂P, p (X · ω)) :
+    ∃ Y : ι → Ω → E, IsStronglyPredictable ℱ Y ∧ (∀ ω, p (Y · ω)) ∧ X ≡ᵐ[P] Y := by
+  classical
+  obtain ⟨f, hf, hpf⟩ := hp
+  have hG : MeasurableSet[ℱ ⊥] {ω | p (X · ω)} :=
+    Filtration.IsComplete.measurableSet_of_ae_eq .univ (eventuallyEqSet_univ.2 h)
+  refine ⟨fun t ω ↦ if p (X · ω) then X t ω else f t,
+    StronglyMeasurable.ite (ℱ.measurable_snd_predictable hG) hX hf, fun ω ↦ ?_, ?_⟩
+  · by_cases hω : p (X · ω) <;> simp [hω, hpf]
+  · filter_upwards [h] with ω hω t
+    simp [hω]
 
 end Initial
 

@@ -28,6 +28,8 @@ unit.
 
 ## Main results
 
+* `Polynomial.quotient_mk_C`: the class of a constant in a quotient of `R[X]` is its image under the
+  structure map.
 * `Polynomial.quotientSpan_units_induction`: an induction principle for the units of
   `K[X] ⧸ (π)`.
 * `TauCeti.finrank_pi_quotient_span_eq_sum_natDegree`: the rank of `∏ i, R[X] ⧸ (h i)` is the total
@@ -47,6 +49,12 @@ theorem TauCeti.finrank_pi_quotient_span_eq_sum_natDegree {R ι : Type*} [CommRi
   exact Finset.sum_congr rfl fun i _ ↦ finrank_quotient_span_eq_natDegree' (hm i)
 
 namespace Polynomial
+
+/-- The class of a constant polynomial `C c` in a quotient of `R[X]` is the image of `c` under the
+structure map from `R`. -/
+theorem quotient_mk_C {R : Type*} [CommRing R] (I : Ideal R[X]) (c : R) :
+    Ideal.Quotient.mk I (C c) = algebraMap R (R[X] ⧸ I) c := by
+  rw [← algebraMap_eq, Ideal.Quotient.mk_algebraMap]
 
 variable {K : Type*} [Field K]
 
@@ -81,8 +89,7 @@ theorem quotientSpan_units_induction {π : K[X]} (hπ : 0 < π.natDegree)
   have hQC (r : K) (hr : r ≠ 0) : Q (C r) := fun v hv ↦ by
     convert hc (Units.mk0 r hr) using 1
     ext
-    rw [hv, Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0, ← Ideal.Quotient.mk_algebraMap,
-      Polynomial.algebraMap_eq]
+    rw [hv, Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0, quotient_mk_C]
   -- Every unit is the class of the remainder `g` of a representative modulo `π`.
   obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective (u : K[X] ⧸ Ideal.span {π})
   have hg : (u : K[X] ⧸ Ideal.span {π}) = Ideal.Quotient.mk _ (f % π) := by

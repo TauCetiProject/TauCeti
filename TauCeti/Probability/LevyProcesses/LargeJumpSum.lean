@@ -12,6 +12,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.Measurability
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Probability.PointProcess.Poisson.CharacteristicFunctional
@@ -196,12 +197,9 @@ theorem IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub
   have hid := (hNs.identDistrib hN).comp
     ((hf.comp measurable_snd).stronglyMeasurable.integral_measure.measurable.comp
       (Measure.measurable_restrict hS))
-  have hm (u : ℝ≥0) : Measurable fun ω ↦ ∫ p in Ioc 0 u ×ˢ B, f p.2 ∂N ω :=
-    ((hf.comp measurable_snd).stronglyMeasurable.setIntegral_measure hN.measurable
-      (measurableSet_Ioc.prod hB)).measurable
-  refine (IdentDistrib.of_ae_eq ((hm _).sub (hm _)).aemeasurable ?_).trans hid
+  refine hid.congr (EventuallyEq.symm ?_) .rfl
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
-  rw [Pi.sub_apply, setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB le_self_add (hω _), comp_apply,
+  rw [setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB le_self_add (hω _), comp_apply,
     comp_apply, setIntegral_Ioc_prod_map_sub hB s t (hf.comp measurable_snd).aestronglyMeasurable,
     Measure.restrict_restrict (measurableSet_Ioc.prod hB),
     inter_eq_left.2 (Set.prod_mono (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)

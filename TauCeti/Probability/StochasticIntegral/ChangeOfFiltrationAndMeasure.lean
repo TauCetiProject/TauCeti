@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Process.AEStronglyAdapted
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
-public import TauCeti.Probability.StochasticIntegral.Extension
+public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.DominatedInduction
 import TauCeti.Probability.Process.Stopping
