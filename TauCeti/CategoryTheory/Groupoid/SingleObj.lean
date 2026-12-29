@@ -32,11 +32,11 @@ of a chosen basepoint. The groupoid hypothesis is the proposition `CategoryTheor
 that every morphism of the category `C` is an isomorphism, so no choice of inverses is needed; it
 holds in particular for every `CategoryTheory.Groupoid`.
 
-A groupoid which need not be connected is the disjoint union of its vertex groups, one for each
-isomorphism class of objects (`TauCeti.Groupoid.sigmaSingleObjEquivalence`).
-
 For a monoid `M`, a functor from such a groupoid to `SingleObj M` is determined by its values on
 the morphisms out of `x₀` (`TauCeti.Groupoid.functor_singleObj_ext_of_map_eq`).
+
+A groupoid which need not be connected is the disjoint union of its vertex groups, one for each
+isomorphism class of objects (`TauCeti.Groupoid.sigmaSingleObjEquivalence`).
 
 ## Main declarations
 
@@ -47,7 +47,6 @@ the morphisms out of `x₀` (`TauCeti.Groupoid.functor_singleObj_ext_of_map_eq`)
   equivalence, when `x₀` admits a morphism to every object.
 * `TauCeti.Groupoid.singleObjEquivalence`: **a connected groupoid is equivalent to the
   one-object category of its vertex group.**
-* `TauCeti.Groupoid.autMulEquivEnd`: in a groupoid, automorphisms and endomorphisms agree.
 * `TauCeti.Groupoid.sigmaSingleObjEquivalence`: **a groupoid is equivalent to the disjoint union of
   the one-object categories of its vertex groups** at representatives of the isomorphism classes.
 * `TauCeti.Groupoid.functorOfEndHom`: the functor to `SingleObj G` induced by a homomorphism
@@ -188,22 +187,6 @@ theorem exists_functor_singleObj_map_injective :
 
 end Groupoid
 
-/-- In a groupoid every endomorphism is an automorphism. -/
-noncomputable def autMulEquivEnd {C : Type u} [Category.{v} C] [IsGroupoid C] (x : C) :
-    Aut x ≃* End x :=
-  .ofBijective Aut.toEnd
-    ⟨fun _ _ h ↦ Aut.ext (Iso.ext (congrArg End.asHom h)), fun f ↦ ⟨.of (asIso f.asHom), rfl⟩⟩
-
-@[simp]
-theorem autMulEquivEnd_apply {C : Type u} [Category.{v} C] [IsGroupoid C] {x : C} (e : Aut x) :
-    autMulEquivEnd x e = .of e.asIso.hom :=
-  (rfl)
-
-@[simp]
-theorem autMulEquivEnd_symm_apply_hom {C : Type u} [Category.{v} C] [IsGroupoid C] {x : C}
-    (f : End x) : ((autMulEquivEnd x).symm f).asIso.hom = f.asHom :=
-  congrArg End.asHom ((autMulEquivEnd x).apply_symm_apply f)
-
 section Sigma
 
 variable {C : Type u} [Category.{v} C] [IsGroupoid C] {ι : Type*} (x : ι → C)
@@ -219,6 +202,7 @@ theorem isEquivalence_sigmaDesc_singleObjFunctor (hx : ∀ y : C, ∃! i, Nonemp
     rw [Sigma.desc_map_mk, Sigma.desc_map_mk] at h
     exact congrArg Sigma.SigmaHom.mk ((φ i).injective (End.ext h))⟩
   full := ⟨by
+    -- `Sigma.desc` and `SingleObj.functor` send the object `⟨i, a⟩` to `x i` by definition.
     rintro ⟨i, a⟩ ⟨j, b⟩ (f : x i ⟶ x j)
     obtain rfl : i = j := (hx (x j)).unique ⟨asIso f⟩ ⟨Iso.refl _⟩
     obtain ⟨g, hg⟩ := (φ i).surjective (.of f)

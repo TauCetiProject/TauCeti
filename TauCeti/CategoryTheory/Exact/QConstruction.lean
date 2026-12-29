@@ -526,6 +526,7 @@ variable (E) in
 on objects and sends an isomorphism `e` to the Q-isomorphism `ofIso e`. By `isIso_iff_exists_iso`,
 its morphisms are all the isomorphisms of the Q-construction. -/
 @[expose, simps]
+-- Exposed since the type of `coreFunctor_map` is only correct up to unfolding objects.
 noncomputable def coreFunctor : Core C ⥤ E.QConstruction where
   obj X := mk E X.of
   map f := (ofIso f.iso).hom
@@ -534,8 +535,9 @@ noncomputable def coreFunctor : Core C ⥤ E.QConstruction where
 
 /-- Distinct isomorphisms of `C` give distinct Q-morphisms. -/
 instance : (coreFunctor E).Faithful where
-  map_injective h :=
-    Core.hom_ext (ofInflation_inj.1 ((ofIso_hom _).symm.trans (h.trans (ofIso_hom _))))
+  map_injective h := by
+    rw [coreFunctor_map, coreFunctor_map, ofIso_hom, ofIso_hom] at h
+    exact Core.hom_ext (ofInflation_inj.1 h)
 
 open ZeroObject
 

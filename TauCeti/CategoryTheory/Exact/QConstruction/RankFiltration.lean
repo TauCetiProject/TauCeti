@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
+public import Mathlib.CategoryTheory.PUnit
 public import Mathlib.CategoryTheory.Sigma.Basic
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.CategoryTheory.Skeletal
@@ -15,25 +16,29 @@ public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 public import TauCeti.CategoryTheory.Exact.QConstruction
 public import TauCeti.CategoryTheory.Exact.RankFunction
-import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
-import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
+import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Colimit
 import TauCeti.CategoryTheory.Core
+import TauCeti.CategoryTheory.Groupoid.Basic
 import TauCeti.CategoryTheory.Groupoid.SingleObj
+import TauCeti.CategoryTheory.Skeletal
+import TauCeti.CategoryTheory.Skeletal.UniqueRepresentatives
 
 /-!
 # The rank filtration of the Q-construction
 
 Let `ρ` be a rank function on an exact category, such as the rank of finitely generated projective
-modules over a domain. A morphism `X ⟶ Y` of Quillen's category `Q(E)` is a span `X ↞ M ↣ Y`, so the
-rank of `X` is at most that of `Y`, with equality exactly when the morphism is an isomorphism. Hence
-the objects of rank at most `m` form an increasing and exhaustive sequence of full subcategories of
-`Q(E)`, the *rank filtration*, each of which is a sieve.
+modules over a commutative domain. A morphism `X ⟶ Y` of Quillen's category `Q(E)` is a span
+`X ↞ M ↣ Y`, so the rank of `X` is at most that of `Y`, with equality exactly when the morphism is
+an isomorphism. Hence the objects of rank at most `m` form an increasing and exhaustive sequence of
+full subcategories of `Q(E)`, the *rank filtration*, each of which is a sieve.
 
-* The zeroth stage consists of the zero objects, and its classifying space is contractible.
+* The zeroth stage consists of the zero objects. It is equivalent to the terminal category, so its
+  classifying space is contractible.
 * The nerves of the stages are an increasing sequence of subcomplexes of the nerve of `Q(E)` with
   union the whole nerve; a chain of morphisms lies in the `m`-th one exactly when its last object
-  has rank at most `m`. So the homology of `Q(E)` is the filtered colimit of the homology of the
-  stages.
+  has rank at most `m`. The inclusions between the stages are monomorphisms of nerves, by
+  `CategoryTheory.ObjectProperty.mono_nerveMap_ιOfLE`. The homology of `Q(E)` is the filtered
+  colimit of the homology of the stages.
 * The `m`-th stratum, on the objects of rank exactly `m`, is a groupoid. It is equivalent to the
   groupoid of objects of `C` of rank `m` and their isomorphisms, and so to the disjoint union of the
   automorphism groups `Aut X`, for `X` running through representatives of the isomorphism classes
@@ -45,6 +50,10 @@ generated.
 ## Main definitions
 
 * `TauCeti.ExactStructure.QConstruction.rankFiltration ρ m`: the objects of rank at most `m`.
+* `TauCeti.ExactStructure.QConstruction.isTerminalRankFiltrationZero`: every object of the zeroth
+  stage is terminal.
+* `TauCeti.ExactStructure.QConstruction.rankFiltrationZeroEquivalence`: the zeroth stage is the
+  terminal category.
 * `TauCeti.ExactStructure.QConstruction.nerveRankFiltration ρ`: the filtration of the nerve by
   subcomplexes.
 * `TauCeti.ExactStructure.QConstruction.rankStratum ρ m`: the objects of rank `m`.
@@ -54,6 +63,8 @@ generated.
   disjoint union of the automorphism groups of representatives.
 * `TauCeti.ExactStructure.QConstruction.equivSkeletonRankStratum`: such representatives also
   represent the isomorphism classes of the `m`-th stratum.
+* `TauCeti.ExactStructure.QConstruction.uniqueSkeletonRankStratumZero`: the zeroth stratum has
+  exactly one isomorphism class.
 
 ## Main results
 
@@ -108,7 +119,7 @@ theorem isIso_iff_rank_eq {X Y : E.QConstruction} (f : X ⟶ Y) :
   have h₁ := ρ.le_of_isDeflation hp
   have h₂ := ρ.le_of_isInflation hi
   exact isIso_homMk_iff.2
-    ⟨ρ.isIso_of_isDeflation hp (by lia), ρ.isIso_of_isInflation hi (by lia)⟩
+    ⟨ρ.isIso_of_isDeflation_of_eq hp (by lia), ρ.isIso_of_isInflation_of_eq hi (by lia)⟩
 
 /-! ### The stages -/
 
@@ -138,25 +149,54 @@ instance (m : ℕ) : (rankFiltration ρ m).IsClosedUnderIsomorphisms where
 
 /-- **The rank filtration is exhaustive.** -/
 @[simp]
-theorem iSup_rankFiltration : ⨆ m, rankFiltration ρ m = ⊤ :=
-  top_le_iff.1 fun X _ ↦ (iSup_apply (f := rankFiltration ρ) (a := X)).symm ▸
-    iSup_Prop_eq.symm ▸ ⟨ρ X.obj, rankFiltration_iff.2 le_rfl⟩
+theorem iSup_rankFiltration : ⨆ m, rankFiltration ρ m = ⊤ := by
+  ext X
+  simpa using ⟨ρ X.obj, le_rfl⟩
 
 /-- **The zeroth stage of the rank filtration** consists of the zero objects. -/
 theorem rankFiltration_zero : rankFiltration ρ 0 = fun X ↦ IsZero X.obj := by
   ext X
   simp
 
-/-- **The zeroth stage of the rank filtration is contractible**: any two zero objects are joined by
-exactly one Q-morphism. -/
+/-- **Every object of the zeroth stage of the rank filtration is terminal**: any two zero objects
+are joined by exactly one Q-morphism. -/
+noncomputable def isTerminalRankFiltrationZero (X : (rankFiltration ρ 0).FullSubcategory) :
+    IsTerminal X :=
+  have hzero (Y : (rankFiltration ρ 0).FullSubcategory) : IsZero Y.obj.obj := by
+    simpa using rankFiltration_iff.1 Y.property
+  -- `mk E Z.obj = Z` holds by definition (`mk_obj`).
+  IsTerminal.ofUniqueHom
+    (fun Y ↦ ObjectProperty.homMk (ofIso ((hzero Y).iso (hzero X))).hom) fun Y _ ↦
+      ObjectProperty.hom_ext _ ((subsingleton_hom_of_isZero Y.obj.obj (hzero X)).elim _ _)
+
+/-- **The zeroth stage of the rank filtration is the terminal category**, embedded as the zero
+object. -/
+noncomputable def rankFiltrationZeroEquivalence :
+    (rankFiltration ρ 0).FullSubcategory ≌ Discrete PUnit.{u' + 1} where
+  functor := Functor.star _
+  inverse := Functor.fromPUnit ⟨mk E 0, by simpa using isZero_zero C⟩
+  unitIso := NatIso.ofComponents
+    (fun X ↦ (isTerminalRankFiltrationZero ρ X).uniqueUpToIso (isTerminalRankFiltrationZero ρ _))
+    fun _ ↦ (isTerminalRankFiltrationZero ρ _).hom_ext _ _
+  counitIso := Functor.punitExt _ _
+  functor_unitIso_comp _ := Subsingleton.elim _ _
+
+@[simp]
+theorem rankFiltrationZeroEquivalence_functor :
+    (rankFiltrationZeroEquivalence.{v, u, u'} ρ).functor = Functor.star _ :=
+  (rfl)
+
+@[simp]
+theorem rankFiltrationZeroEquivalence_inverse :
+    (rankFiltrationZeroEquivalence.{v, u, u'} ρ).inverse =
+      Functor.fromPUnit ⟨mk E 0, by simpa using isZero_zero C⟩ :=
+  (rfl)
+
+/-- **The zeroth stage of the rank filtration is contractible**, since it has a terminal object. -/
 instance contractibleSpace_classifyingSpace_rankFiltration_zero :
     ContractibleSpace (classifyingSpace (rankFiltration ρ 0).FullSubcategory) :=
-  have hzero (X : (rankFiltration ρ 0).FullSubcategory) : IsZero X.obj.obj :=
-    ρ.map_eq_zero_iff.1 (Nat.le_zero.1 (rankFiltration_iff.1 X.property))
-  IsTerminal.contractibleSpace_classifyingSpace
-    (t := ⟨mk E 0, by simpa using isZero_zero C⟩) <|
-    IsTerminal.ofUniqueHom (fun X ↦ ObjectProperty.homMk (ofIso (hzero X).isoZero).hom) fun X _ ↦
-      ObjectProperty.hom_ext _ ((subsingleton_hom_of_isZero X.obj.obj (isZero_zero C)).elim _ _)
+  (isTerminalRankFiltrationZero ρ ⟨mk E 0, by simpa using isZero_zero C⟩)
+    |>.contractibleSpace_classifyingSpace
 
 /-! ### The filtration of the nerve -/
 
@@ -169,8 +209,10 @@ noncomputable def nerveRankFiltration : ℕ →o (nerve E.QConstruction).Subcomp
 
 /-- A chain `X₀ ⟶ ⋯ ⟶ Xₙ` of Q-morphisms lies in the `m`-th stage of the rank filtration exactly
 when its last object has rank at most `m`. -/
+@[simp]
 theorem mem_nerveRankFiltration_iff {m n : ℕ} (x : (nerve E.QConstruction) _⦋n⦌) :
     x ∈ (nerveRankFiltration ρ m).obj _ ↔ ρ (x.obj (Fin.last n)).obj ≤ m := by
+  -- The `i`-th vertex of a simplex `x` of the nerve is `x.obj i` by definition.
   refine (SSet.mem_fullEnhancedSubcategory_obj_iff_forall_fin _ x).trans
     ⟨fun h ↦ h (Fin.last n), fun h i ↦ ?_⟩
   exact rankFiltration_of_hom (x.map (homOfLE (Fin.le_last i))) h
@@ -203,17 +245,8 @@ theorem nerveRankFiltrationIso_hom_homOfLE {m n : ℕ} (h : m ≤ n) :
     (nerveRankFiltrationIso ρ m).hom ≫
         SSet.Subcomplex.homOfLE ((nerveRankFiltration ρ).monotone h) =
       nerveMap (ObjectProperty.ιOfLE (rankFiltration_mono ρ h)) ≫
-        (nerveRankFiltrationIso ρ n).hom := by
-  rw [← cancel_mono (nerveRankFiltration ρ n).ι]
-  simp only [Category.assoc, SSet.Subcomplex.homOfLE_ι, nerveRankFiltrationIso_hom_ι]
-  rfl
-
-/-- **The rank filtration is cellular**: the inclusion of a stage in a later one is a monomorphism
-of nerves. -/
-instance mono_nerveMap_ιOfLE_rankFiltration {m n : ℕ} (h : m ≤ n) :
-    Mono (nerveMap (ObjectProperty.ιOfLE (rankFiltration_mono ρ h))) := by
-  have := nerveRankFiltrationIso_hom_homOfLE ρ h
-  exact mono_of_mono_fac this.symm
+        (nerveRankFiltrationIso ρ n).hom :=
+  ObjectProperty.nerveFullSubcategoryIso_hom_homOfLE (rankFiltration_mono ρ h)
 
 /-- The nerve of the Q-construction is the colimit of the stages of its rank filtration. -/
 noncomputable def isColimitNerveRankFiltration :
@@ -227,9 +260,6 @@ noncomputable def isColimitHomologyNerveRankFiltration {A : Type u'} [Category.{
     (R : A) (n : ℕ) :
     IsColimit ((SSet.homologyFunctor R n).mapCocone
       (SSet.Subcomplex.ιCocone (nerveRankFiltration ρ))) :=
-  have : PreservesColimitsOfShape ℕ (SSet.homologyFunctor.{max u v} R n) :=
-    inferInstanceAs (PreservesColimitsOfShape ℕ
-      ((SSet.chainComplexFunctor.{max u v} A).obj R ⋙ HomologicalComplex.homologyFunctor A _ n))
   isColimitOfPreserves _ (isColimitNerveRankFiltration ρ)
 
 /-! ### The strata -/
@@ -267,7 +297,8 @@ instance isGroupoid_rankStratum (m : ℕ) : IsGroupoid (rankStratum ρ m).FullSu
 
 /-- The functor from the groupoid of objects of `C` of rank `m` and their isomorphisms to the
 `m`-th stratum of the rank filtration. -/
-@[expose, simps!]
+@[expose, simps! obj_obj map_hom]
+-- Exposed since the type of `coreToRankStratum_map_hom` is only correct up to unfolding objects.
 noncomputable def coreToRankStratum (m : ℕ) :
     Core (ρ.objectsOfRank m).FullSubcategory ⥤ (rankStratum ρ m).FullSubcategory :=
   (rankStratum ρ m).lift ((ρ.objectsOfRank m).ι.core ⋙ QConstruction.coreFunctor E) fun X ↦
@@ -278,10 +309,14 @@ instance (m : ℕ) : (coreToRankStratum ρ m).IsEquivalence where
     ((rankStratum ρ m).liftCompιIso _ _)
   full.map_surjective {X Y} f := by
     obtain ⟨e, he⟩ := (isIso_iff_exists_iso (X := X.of.obj) (Y := Y.of.obj) f.hom).1
-      (inferInstanceAs (IsIso ((rankStratum ρ m).ι.map f)))
-    exact ⟨.mk ((ρ.objectsOfRank m).fullyFaithfulι.preimageIso e),
-      ObjectProperty.hom_ext _ <| .trans (congrArg (fun e ↦ (ofIso e).hom)
-        ((ρ.objectsOfRank m).fullyFaithfulι.isoEquiv.apply_symm_apply e)) he.symm⟩
+      ((ObjectProperty.isIso_hom_iff f).2 inferInstance)
+    refine ⟨.mk ((ρ.objectsOfRank m).fullyFaithfulι.preimageIso e), ObjectProperty.hom_ext _ ?_⟩
+    rw [coreToRankStratum_map_hom, he, ofIso_hom]
+    -- Both sides are the Q-morphism of the inflation `e.hom`; their types agree by
+    -- `coreToRankStratum_obj_obj`, which holds by definition.
+    rfl
+  -- The functor sends the object `Z` to `mk E Z`, and `mk E Y.obj = Y`, both by definition
+  -- (`coreToRankStratum_obj_obj`, `mk_obj`).
   essSurj.mem_essImage X :=
     ⟨.mk ⟨X.obj.obj, ρ.objectsOfRank_iff.2 (rankStratum_iff.1 X.property)⟩, ⟨Iso.refl _⟩⟩
 
@@ -304,23 +339,23 @@ variable {ρ} {m : ℕ} {ι : Type*} (X : ι → C) {G : ι → Type*} [∀ i, G
 
 /-- Representatives `X i` of the isomorphism classes of objects of rank `m`, in the groupoid of
 these objects. -/
-private def coreMk (i : ι) : Core (ρ.objectsOfRank m).FullSubcategory :=
+private abbrev coreMk (i : ι) : Core (ρ.objectsOfRank m).FullSubcategory :=
   .mk ⟨X i, ρ.objectsOfRank_iff.2 (hm i)⟩
 
 /-- The identification of `G i` with the vertex group at `X i`. -/
 private noncomputable def mulEquivEndCoreMk (i : ι) : G i ≃* End (coreMk X hm i) :=
   (φ i).trans (((ρ.objectsOfRank m).fullyFaithfulι.autMulEquivOfFullyFaithful _).symm.trans
-    ((Core.autMulEquiv (coreMk X hm i)).symm.trans (Groupoid.autMulEquivEnd _)))
+    ((Core.autMulEquiv (coreMk X hm i)).symm.trans (CategoryTheory.Groupoid.autMulEquivEnd _)))
 
 private theorem mulEquivEndCoreMk_apply {i : ι} (g : G i) :
     (mulEquivEndCoreMk X φ hm i g).asHom.iso.hom.hom = (φ i g).asIso.hom := by
-  -- The composite of `mulEquivEndCoreMk` is evaluated one factor at a time.
-  let e : Aut (coreMk X hm i).of :=
-    ((ρ.objectsOfRank m).fullyFaithfulι.autMulEquivOfFullyFaithful _).symm (φ i g)
-  have h := Core.autMulEquiv_symm_apply_asIso (coreMk X hm i) e
-  exact (congrArg (fun f : End (coreMk X hm i) ↦ f.asHom.iso.hom.hom)
-    (Groupoid.autMulEquivEnd_apply _)).trans
-      (congrArg (fun f : coreMk X hm i ≅ coreMk X hm i ↦ f.hom.iso.hom.hom) h)
+  -- `simp` alone replaces `(coreMk X hm i).of.obj` by `X i` inside the types, and then the lemmas
+  -- on the factors no longer apply. So the factors are evaluated one by one.
+  rw [mulEquivEndCoreMk, MulEquiv.trans_apply, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    CategoryTheory.Groupoid.autMulEquivEnd_apply, Core.autMulEquiv_symm_apply_asIso]
+  simp only [Core.isoMk_hom_iso]
+  rw [Functor.FullyFaithful.autMulEquivOfFullyFaithful_symm_apply_asIso_hom]
+  simp
 
 include hX in
 private theorem existsUnique_nonempty_coreMk_iso (Y : Core (ρ.objectsOfRank m).FullSubcategory) :
@@ -343,14 +378,14 @@ noncomputable def sigmaRankStratumEquivalence :
 private theorem sigmaRankStratumEquivalence_functor :
     (sigmaRankStratumEquivalence X φ hm hX).functor =
       (Sigma.desc fun i ↦ SingleObj.functor (mulEquivEndCoreMk X φ hm i).toMonoidHom) ⋙
-        coreToRankStratum ρ m :=
-  congrArg (· ⋙ coreToRankStratum ρ m) (Groupoid.sigmaSingleObjEquivalence_functor ..)
+        coreToRankStratum ρ m := by
+  rw [sigmaRankStratumEquivalence, Equivalence.trans_functor,
+    Groupoid.sigmaSingleObjEquivalence_functor, rankStratumEquivalence_functor]
 
 @[simp]
 theorem sigmaRankStratumEquivalence_functor_obj (i : ι) (a : SingleObj (G i)) :
     ((sigmaRankStratumEquivalence X φ hm hX).functor.obj ⟨i, a⟩).obj = mk E (X i) := by
-  rw [sigmaRankStratumEquivalence_functor]
-  rfl
+  simp [sigmaRankStratumEquivalence_functor]
 
 /-- The equivalence `sigmaRankStratumEquivalence` sends `g : G i` to the automorphism `φ i g`. -/
 theorem sigmaRankStratumEquivalence_functor_map (i : ι) (g : G i) :
@@ -362,24 +397,45 @@ theorem sigmaRankStratumEquivalence_functor_map (i : ι) (g : G i) :
   refine (Functor.congr_hom (congrArg (· ⋙ (rankStratum ρ m).ι)
     (sigmaRankStratumEquivalence_functor X φ hm hX)) _).trans ?_
   congr 2
+  -- On the summand of index `i` the functor is `SingleObj.functor` of `mulEquivEndCoreMk X φ hm i`,
+  -- followed by `coreToRankStratum ρ m`, and both are evaluated on morphisms by definition.
   exact congrArg (fun e ↦ (ofIso e).hom) (Iso.ext (mulEquivEndCoreMk_apply X φ hm g))
 
 /-- Representatives `X i` of the isomorphism classes of objects of rank `m` also represent the
 isomorphism classes of the `m`-th stratum of the rank filtration. -/
 noncomputable def equivSkeletonRankStratum : ι ≃ Skeleton (rankStratum ρ m).FullSubcategory :=
-  (Equiv.ofBijective (fun i ↦ toSkeleton (coreMk X hm i))
-    ⟨fun _ j h ↦ (existsUnique_nonempty_coreMk_iso X hm hX (coreMk X hm j)).unique
-      (toSkeleton_eq_toSkeleton_iff.1 h) ⟨Iso.refl _⟩, fun Y ↦
-      let ⟨i, hi, _⟩ := existsUnique_nonempty_coreMk_iso X hm hX ((fromSkeleton _).obj Y)
-      ⟨i, (toSkeleton_eq_toSkeleton_iff.2 hi).trans (toSkeleton_fromSkeleton_obj Y)⟩⟩).trans
+  (equivSkeletonOfExistsUnique (coreMk X hm) (existsUnique_nonempty_coreMk_iso X hm hX)).trans
     (rankStratumEquivalence ρ m).skeletonIsoCat.objEquiv
 
 @[simp]
 theorem equivSkeletonRankStratum_apply (i : ι) :
     equivSkeletonRankStratum X hm hX i =
-      toSkeleton ⟨mk E (X i), rankStratum_iff.2 (hm i)⟩ :=
-  (coreToRankStratum ρ m).mapSkeleton_obj_toSkeleton (coreMk X hm i)
+      toSkeleton ⟨mk E (X i), rankStratum_iff.2 (hm i)⟩ := by
+  rw [equivSkeletonRankStratum, Equiv.trans_apply, equivSkeletonOfExistsUnique_apply]
+  -- For an equivalence `e`, `e.skeletonIsoCat` is `e.functor.mapSkeleton` on objects by definition.
+  refine ((rankStratumEquivalence ρ m).functor.mapSkeleton_obj_toSkeleton _).trans ?_
+  rw [rankStratumEquivalence_functor]
+  exact congrArg toSkeleton (ObjectProperty.FullSubcategory.ext (coreToRankStratum_obj_obj ..))
+
+/-- The class of an object `P` of the `m`-th stratum corresponds to the index `i` with `X i ≅ P`. -/
+@[simp]
+theorem equivSkeletonRankStratum_symm_toSkeleton_eq_iff {P : (rankStratum ρ m).FullSubcategory}
+    {i : ι} : (equivSkeletonRankStratum X hm hX).symm (toSkeleton P) = i ↔
+      Nonempty (X i ≅ P.obj.obj) := by
+  rw [Equiv.symm_apply_eq, equivSkeletonRankStratum_apply, eq_comm,
+    ObjectProperty.toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _ P.property]
+  obtain ⟨Y, hY⟩ := mk_surjective E P.obj
+  rw [← hY, obj_mk]
+  exact ⟨fun ⟨e⟩ ↦ ((isIso_iff_exists_iso e.hom).1 e.isIso_hom).nonempty,
+    fun ⟨e⟩ ↦ ⟨ofIso e⟩⟩
 
 end Sigma
+
+/-- The zeroth stratum has exactly one isomorphism class, that of the zero object. -/
+noncomputable instance uniqueSkeletonRankStratumZero :
+    Unique (Skeleton (rankStratum ρ 0).FullSubcategory) :=
+  (equivSkeletonRankStratum (ρ := ρ) (fun _ : Unit ↦ (0 : C))
+    (fun _ ↦ ρ.map_eq_zero_iff.2 (isZero_zero C)) fun _ hY ↦
+      ⟨(), ⟨(ρ.map_eq_zero_iff.1 hY).isoZero.symm⟩, fun _ _ ↦ rfl⟩).symm.unique
 
 end TauCeti.ExactStructure.QConstruction
