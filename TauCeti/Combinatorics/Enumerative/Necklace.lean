@@ -70,7 +70,8 @@ private theorem orbitRel_iff_isRotated (F F' : ZMod n → α) :
       (zmodFunEquivList α n F).val ~r (zmodFunEquivList α n F').val := by
   rw [List.isRotated_comm, coe_zmodFunEquivList, coe_zmodFunEquivList,
     List.isRotated_ofFn_natCast_iff]
-  exact DomAddAct.mk.symm.exists_congr_left.trans Iff.rfl
+  rw [AddAction.orbitRel_apply, AddAction.mem_orbit_iff]
+  exact DomAddAct.mk.symm.exists_congr fun g ↦ by simp [funext_iff, DomAddAct.vadd_apply]
 
 /-- The orbit quotient of functions on `ZMod n` under translation is the space of cycles of
 length `n`. -/
@@ -118,11 +119,13 @@ private theorem card_cycle_length_mul_eq_sum_addOrderOf :
   have h := MulAction.natCard_mul_natCard_orbitRelQuotient_colouring
     (Multiplicative (ZMod n)) (Multiplicative (ZMod n)) α
   rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod] at h
+  -- The orbit quotients agree definitionally. On Multiplicative (ZMod n), DomMulAct
+  -- acts by the same precomposition x ↦ g + x as DomAddAct on ZMod n.
   refine h.trans (Fintype.sum_equiv Multiplicative.toAdd _ _ fun g ↦ ?_)
   rw [orbitCount_def, ← Equiv.Perm.card_fullCycleType,
     MulAction.fullCycleType_toPerm_eq_replicate, Multiset.card_replicate,
     Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
-  rfl
+  rw [← orderOf_ofAdd_eq_addOrderOf, ofAdd_toAdd]
 
 /-- **Counting necklaces** (Flajolet–Sedgewick, (64)–(65)): `n` times the number of cycles of length
 `n` over `α` is `∑_{d ∣ n} φ(d) (#α) ^ (n / d)`. For `n = 0`, and for an infinite `α`, both sides
