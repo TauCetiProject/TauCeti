@@ -43,6 +43,9 @@ constant `f` by `0` is `f`.
 * `Polynomial.degree_pseudoRem_lt`: `deg (pseudoRem f g) < deg g` for `g ≠ 0`.
 * `Polynomial.eq_pseudoQuo_of_eq`: uniqueness of `q` and `r` when `lc(g)` is not a zero divisor.
 * `Polynomial.dvd_pseudoRem`: a common divisor of `f` and `g` divides the pseudo-remainder.
+* `Polynomial.exists_forall_dvd_C_mul_sub_sum`: over a reduced ring, for finitely many `f i`
+  there is one constant `q ≠ 0` such that each `q f i` is congruent modulo `g` to a combination of
+  `1, X, …, X ^ (natDegree g - 1)`.
 * `Polynomial.map_pseudoQuo_pseudoRem`: base change along a ring homomorphism that preserves the
   degrees of `f` and of `g`, and `Polynomial.map_pseudoRemSeq`: base change of the
   pseudo-remainder sequence along an injective ring homomorphism.
@@ -323,6 +326,28 @@ theorem pseudoRem_eq_modByMonic (f : R[X]) {g : R[X]} (hg : g.Monic) :
   have h := C_leadingCoeff_pow_mul_eq f g
   rw [hg.leadingCoeff, C_1, one_pow, one_mul, pseudoQuo_eq_divByMonic f hg] at h
   linear_combination -h - modByMonic_add_div f g
+
+/-- **Simultaneous reduction modulo `g`.** Over a reduced ring, for finitely many polynomials
+`f i` and a nonzero `g` there is a common factor `q ≠ 0` such that every `q f i` is congruent
+modulo `g` to a linear combination of `1, X, …, X ^ (natDegree g - 1)`. -/
+theorem exists_forall_dvd_C_mul_sub_sum [IsReduced R] {ι : Type*} [Finite ι] {g : R[X]}
+    (hg : g ≠ 0) (f : ι → R[X]) :
+    ∃ q ≠ 0, ∃ M : ι → Fin g.natDegree → R,
+      ∀ i, g ∣ C q * f i - ∑ j, C (M i j) * X ^ (j : ℕ) := by
+  have := Fintype.ofFinite ι
+  let e (i : ι) := (f i).natDegree + 1 - g.natDegree
+  let u (i : ι) := g.leadingCoeff ^ (∑ i, e i - e i)
+  refine ⟨g.leadingCoeff ^ ∑ i, e i,
+    fun h ↦ hg (leadingCoeff_eq_zero.mp (isNilpotent_iff_eq_zero.mp ⟨_, h⟩)),
+    fun i j ↦ u i * (pseudoRem (f i) g).coeff j, fun i ↦ ⟨C (u i) * pseudoQuo (f i) g, ?_⟩⟩
+  have hu : g.leadingCoeff ^ ∑ i, e i = u i * g.leadingCoeff ^ e i :=
+    (pow_sub_mul_pow _ (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))).symm
+  have hrem : ∑ j : Fin g.natDegree, C ((pseudoRem (f i) g).coeff j) * X ^ (j : ℕ) =
+      pseudoRem (f i) g := by
+    rw [Polynomial.sum_fin (fun j c ↦ C c * X ^ j) (by simp)
+      ((degree_pseudoRem_lt _ hg).trans_eq (degree_eq_natDegree hg)), sum_C_mul_X_pow_eq]
+  simp only [C_mul, mul_assoc, ← Finset.mul_sum, hrem, hu, C_pow]
+  linear_combination C (u i) * C_leadingCoeff_pow_mul_eq (f i) g
 
 end CommRing
 

@@ -63,6 +63,8 @@ multiset of their slopes is unique.
   base fields.
 * `LinearMap.hasBlockSlopes_map_div_iff`: the blocks may be given by any finite family of coprime
   pairs `(s i, r i)` with `r i > 0`.
+* `LinearMap.HasBlockSlopes.of_zero`: block slopes of an injective map with respect to `0` are block
+  slopes with respect to every `π`.
 * `LinearMap.HasBlockSlopes.piMap`: the block slopes of a finite direct sum are the sum of the
   multisets of block slopes.
 * `LinearMap.hasBlockSlopes_standardBlockFrobenius`: for coprime `s` and `r > 0`, the standard block
@@ -209,6 +211,20 @@ theorem hasBlockSlopes_map_div_iff {I : Type*} [Fintype I] {s : I → ℤ} {r : 
 theorem hasBlockSlopes_zero_iff : Φ.HasBlockSlopes π 0 ↔ Subsingleton V := by
   refine ⟨fun ⟨e, _⟩ => e.repr.toEquiv.subsingleton, fun _ => ⟨Basis.empty V, fun q => ?_⟩⟩
   exact isEmptyElim q
+
+/-- If an injective map has block slopes `S` with respect to `0`, then it has block slopes `S` with
+respect to every `π`. -/
+theorem HasBlockSlopes.of_zero (hΦ : Injective Φ) (h : Φ.HasBlockSlopes 0 S) (π : L) :
+    Φ.HasBlockSlopes π S := by
+  obtain ⟨e, he⟩ := h
+  refine ⟨e, fun q j => ?_⟩
+  have h0 := (map_ne_zero_iff Φ hΦ).2 (e.ne_zero ⟨q, j⟩)
+  rw [he] at h0 ⊢
+  split_ifs at h0 ⊢
+  · -- The factor `0 ^ q.num` at the wraparound is nonzero, so `q.num = 0`.
+    have hq : (q : ℚ).num = 0 := by_contra fun hq => h0 (by rw [zero_zpow _ hq, zero_smul])
+    rw [hq, zpow_zero, zpow_zero]
+  · rfl
 
 /-- **Block slopes of a direct sum.** If `Ψ` acts on a finite product `∏ j, V j` coordinatewise by
 maps `Φ j` with block slopes `S j`, then `Ψ` has block slopes `∑ j, S j`. -/
