@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+public import TauCeti.Geometry.Manifold.GroupAction.FixedTangentSubspace
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 
@@ -18,7 +19,7 @@ two-form `σ`, so that each component `μ^Z = ⟨μ, Z⟩` satisfies `dμ^Z = ι
 set of `μ^Z` is the zero set of `Z_M`** (`TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq`),
 equivalently the set of points whose isotropy algebra contains `Z`.
 
-For a smooth action of a Lie group `G` on a boundaryless Hausdorff manifold, the zeros of the
+For a smooth action of a Lie group `G` on a manifold with corners, the zeros of the
 fundamental vector field `ξ_M` are the points fixed by every `exp (t ξ)`, and, stabilizers being
 closed, the points fixed by the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}`
 (`TauCeti.Lie.closedOneParameterSubgroup`). Hence, for a symplectic action with moment map `μ`,
@@ -30,8 +31,8 @@ not (an irrational direction, where `T_ξ` is a torus of higher dimension).
 In any case every component `μ^ξ` is critical at the fixed points `M^G` of the whole group, where
 every fundamental vector field vanishes
 (`TauCeti.SmoothTwoForm.IsMomentMap.fixedPoints_subset_criticalPoints`); this needs no
-nondegeneracy of `σ`. When `T_ξ = G`, the critical set of `μ^ξ` is exactly the fixed-point set
-`M^G` of the whole group. For a torus `G`, Kronecker's theorem makes the generators `ξ` with
+nondegeneracy of `σ`. For nondegenerate `σ` and `T_ξ = G`, the critical set of `μ^ξ` is exactly
+the fixed-point set `M^G`. For a torus `G`, Kronecker's theorem makes the generators `ξ` with
 `T_ξ = G` dense in `𝔤`, so **a generic component of the moment map has critical set `M^G`**
 (`TauCeti.SmoothTwoForm.IsMomentMap.dense_setOf_criticalPoints_eq_fixedPoints`). This is the
 starting point of the Morse–Bott theory of moment maps of torus actions: the critical manifolds
@@ -50,6 +51,8 @@ so when `𝔤` is abelian, evaluating it at such a maximum shows that it vanishe
   critical point of `μ^Z`, with no nondegeneracy assumption.
 * `TauCeti.SmoothTwoForm.IsMomentMap.fixedPoints_subset_criticalPoints`: for a group action, every
   component `μ^ξ` is critical at the fixed points `M^G` of the whole group.
+* `TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_iff_mem_ker`: `x` is a critical point of
+  `μ^Z` exactly when `Z_M x` is a null vector of `σ`, with no nondegeneracy assumption.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_iff`: at a point where `σ` is
   nondegenerate, `x` is a critical point of `μ^Z` exactly when `Z_M x = 0`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq`: for a nondegenerate `σ`, the critical set
@@ -57,13 +60,17 @@ so when `𝔤` is abelian, evaluating it at such a maximum shows that it vanishe
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_isotropy_of_isLocalMin`: if `μ^Z` has a local minimum
   at an interior point where `σ` is nondegenerate, then `Z` lies in the isotropy algebra there.
 * `TauCeti.SmoothTwoForm.IsMomentMap.mem_criticalPoints_iff_closedOneParameterSubgroup_le`: for a
-  group action, `x` is a critical point of `μ^ξ` exactly when `T_ξ` fixes `x`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints`: the critical set of `μ^ξ` is
-  `M^{T_ξ}`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints_of_eq_top`: if `T_ξ = G`, the
-  critical set of `μ^ξ` is `M^G`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.dense_setOf_criticalPoints_eq_fixedPoints`: for a torus, the
-  `ξ` whose component `μ^ξ` has critical set `M^G` are dense in the Lie algebra.
+  group action, at a point `x` where `σ` is nondegenerate, `μ^ξ` is critical exactly when `T_ξ`
+  fixes `x`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints`: for nondegenerate `σ`, the
+  critical set of `μ^ξ` is `M^{T_ξ}`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_iUnion_fixedPointsOfFinrank`: for
+  nondegenerate `σ`, this critical set is the union of the fixed sets grouped by the finrank of
+  the fixed tangent subspace.
+* `TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq_fixedPoints_of_eq_top`: for nondegenerate
+  `σ` and `T_ξ = G`, the critical set of `μ^ξ` is `M^G`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.dense_setOf_criticalPoints_eq_fixedPoints`: for a torus and
+  nondegenerate `σ`, the `ξ` for which `μ^ξ` has critical set `M^G` are dense in the Lie algebra.
 * `TauCeti.SmoothTwoForm.IsMomentMap.momentCocycle_eq_zero_of_isLieAbelian`: a moment map of an
   abelian Lie algebra action on a compact connected manifold, for a closed form, is
   infinitesimally equivariant.
@@ -104,13 +111,21 @@ theorem hasMFDerivAt_zero_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : 𝔤
   have hd := (h.mdifferentiableAt Z x).hasMFDerivAt
   rwa [mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.mem_criticalPoints_of_eq_zero hx)] at hd
 
+/-- **Critical points of a moment map component of a possibly degenerate form.** A point `x` is a
+critical point of the component `μ^Z = ⟨μ, Z⟩` exactly when `Z_M x` lies in the null space of `σ`
+at `x`. -/
+theorem mem_criticalPoints_iff_mem_ker (h : σ.IsMomentMap a μ) {x : M} (Z : 𝔤) :
+    x ∈ criticalPoints I (fun y ↦ μ y Z) ↔ a Z x ∈ LinearMap.ker (σ.bilinFormAt x) := by
+  rw [mem_criticalPoints, LinearMap.mem_ker, LinearMap.ext_iff, ContinuousLinearMap.ext_iff]
+  exact forall_congr' fun v ↦ by
+    rw [SmoothForm.bilinFormAt_apply, h.eval₂_apply, zero_apply, LinearMap.zero_apply]
+
 /-- **Critical points of a moment map component.** At a point `x` where `σ` is nondegenerate,
 `x` is a critical point of the component `μ^Z = ⟨μ, Z⟩` exactly when `Z_M` vanishes at `x`. -/
 theorem mem_criticalPoints_iff (h : σ.IsMomentMap a μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (Z : 𝔤) :
     x ∈ criticalPoints I (fun y ↦ μ y Z) ↔ a Z x = 0 := by
-  refine ⟨fun hx ↦ hσ.1 _ fun v ↦ ?_, h.mem_criticalPoints_of_eq_zero⟩
-  rw [SmoothForm.bilinFormAt_apply, h.eval₂_apply, mem_criticalPoints.1 hx, zero_apply]
+  rw [h.mem_criticalPoints_iff_mem_ker, hσ.ker_eq_bot, Submodule.mem_bot]
 
 /-- At a point where `σ` is nondegenerate, `x` is a critical point of `μ^Z` exactly when `Z`
 lies in the isotropy algebra `𝔤_x`. -/
@@ -170,22 +185,29 @@ end FixedPoints
 
 section Group
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [T2Space G]
   [IsTopologicalGroup G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [BoundarylessManifold I' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
+section Complete
+
+variable [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G]
+
+attribute [local instance] TauCeti.lieGroupOne
+
 /-- **Critical points of a moment map component and closed one-parameter subgroups.** For a
 moment map of a smooth group action and a point `x` where `σ` is nondegenerate, `x` is a critical
-point of `μ^ξ` exactly when the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` fixes `x`. -/
+point of `μ^ξ` exactly when the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` fixes `x`. For a Banach
+Lie group, group operations of class `minSmoothness ℝ 3` suffice. -/
 theorem mem_criticalPoints_iff_closedOneParameterSubgroup_le
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) {x : M}
     (hσ : (σ.bilinFormAt x).Nondegenerate) (ξ : GroupLieAlgebra I G) :
@@ -207,9 +229,19 @@ theorem criticalPoints_eq_fixedPoints
     MulAction.mem_fixedPoints]
   exact ⟨fun hle g ↦ hle g.property, fun hfix g hg ↦ hfix ⟨g, hg⟩⟩
 
-/-- **A component generating a dense one-parameter subgroup has critical set `M^G`.** If the
-one-parameter subgroup of `ξ` is dense in `G`, the critical set of `μ^ξ` is the fixed-point set of
-the whole group. -/
+/-- For nondegenerate `σ`, **the critical set of `μ^ξ` is the union of the fixed sets
+`M^{T_ξ}_d`**. The set indexed by `d` consists of the points fixed by the closure `T_ξ` of
+`{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has finrank `d`. -/
+theorem criticalPoints_eq_iUnion_fixedPointsOfFinrank
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
+    criticalPoints I' (fun y ↦ μ y ξ) =
+      ⋃ d, fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
+  rw [h.criticalPoints_eq_fixedPoints hσ, iUnion_fixedPointsOfFinrank]
+
+/-- **A component generating a dense one-parameter subgroup has critical set `M^G`.** For
+nondegenerate `σ`, if the one-parameter subgroup of `ξ` is dense in `G`, the critical set of `μ^ξ`
+is the fixed-point set of the whole group. -/
 theorem criticalPoints_eq_fixedPoints_of_eq_top
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
     {ξ : GroupLieAlgebra I G} (hξ : Lie.closedOneParameterSubgroup ξ = ⊤) :
@@ -218,6 +250,10 @@ theorem criticalPoints_eq_fixedPoints_of_eq_top
   rw [h.mem_criticalPoints_iff_closedOneParameterSubgroup_le (hσ.nondegenerate_bilinFormAt x), hξ,
     MulAction.mem_fixedPoints]
   exact ⟨fun hle g ↦ hle (Subgroup.mem_top g), fun hfix g _ ↦ hfix g⟩
+
+end Complete
+
+variable [LieGroup I ∞ G] [FiniteDimensional ℝ E]
 
 variable (G) in
 /-- **Generic components of a torus moment map have critical set `M^G`.** For a moment map of a

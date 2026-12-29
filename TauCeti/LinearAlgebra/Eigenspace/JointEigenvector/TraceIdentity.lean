@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import Mathlib.LinearAlgebra.PID
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Range
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.End.Preserving
@@ -162,9 +163,7 @@ private theorem exists_jointEigenvector_and_forall_eigenvalue_eq [IsAlgClosed K]
   obtain ⟨Θ, v, hv, hΘ⟩ :=
     TauCeti.exists_jointEigenvector_mem_range_of_pairwise_commute_of_isAlgClosed
       (fun a b _ ↦ hA' a b) hf hf_ne
-  refine ⟨Θ, v, hv, hΘ, fun a z hz ↦ by_contra fun h_ne ↦ ?_⟩
-  exact hv (disjoint_def.1 (disjoint_genEigenspace (G a) h_ne ⊤ ⊤) _ (h_range a v)
-    (eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 hz)))
+  exact ⟨Θ, v, hv, hΘ, fun a z hz ↦ eq_of_mem_genEigenspace_of_apply_eq_smul (h_range a v) hv hz⟩
 
 /-- If `f : End K V` preserves a subspace `U` with non-zero trace on `U`, sends every vector of
 `U` into the generalised `χ₀ a`-eigenspace of `G a`, and satisfies

@@ -20,9 +20,9 @@ for the Fell σ-algebra `TauCeti.fellMeasurableSpace`. For a model with intensit
 
 The capacity functional determines the intensity `γ`. It does not determine `Q`, since shifting
 every grain by a fixed vector does not change the law of the union set, but it does determine the
-law of the centred grain `K − c(K)`, for every measurable centre map `c` with
-`c(K + x) = c(K) + x`. Indeed `−log(1 − T(C))` is the mass that the intensity measure of the
-translated grains, the image of `γ λ_d ⊗ Q` under the shift map
+law of the centred grain `K − c(K)`, for every centre function `c`, a measurable map with
+`c(K + x) = c(K) + x` (`TauCeti.IsCentreFunction`). Indeed `−log(1 − T(C))` is the mass that the
+intensity measure of the translated grains, the image of `γ λ_d ⊗ Q` under the shift map
 `TopologicalSpace.NonemptyCompacts.shift`, `(x, K) ↦ K + x`, gives to the grains hitting `C`. These
 masses determine that measure, and the centre map `K ↦ (c(K), K − c(K))` carries it to the product
 of `γ λ_d` and the law of the centred grain `TopologicalSpace.NonemptyCompacts.center c K`
@@ -134,17 +134,16 @@ theorem map_prod_setOf_inter_nonempty (h : IsBooleanModel P κ X G γ Q)
     ENNReal.ofReal_mul h.intensity_pos.le, ENNReal.ofReal_toReal hfin]
 
 /-- **Identifiability of the Boolean model.** If two Boolean models have the same capacity
-functional on compact sets, then they have the same intensity, and for every measurable centre map
-`c` with `c (K + x) = c K + x` the laws of the centred grains `K - c K` under their grain laws
-agree. -/
+functional on compact sets, then they have the same intensity, and for every centre function `c`
+(`TauCeti.IsCentreFunction`: measurable, with `c (K + x) = c K + x`) the laws of the centred grains
+`K - c K` under their grain laws agree. -/
 theorem identifiable {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
     [IsProbabilityMeasure P'] {κ' : Ω' → ℕ∞} {X' : Ω' → ℕ → EuclideanSpace ℝ (Fin d)}
     {G' : Ω' → ℕ → NonemptyCompacts (EuclideanSpace ℝ (Fin d))} {γ' : ℝ}
     {Q' : Measure (NonemptyCompacts (EuclideanSpace ℝ (Fin d)))}
     (h : IsBooleanModel P κ X G γ Q) (h' : IsBooleanModel P' κ' X' G' γ' Q')
     {c : NonemptyCompacts (EuclideanSpace ℝ (Fin d)) → EuclideanSpace ℝ (Fin d)}
-    (hcm : Measurable c)
-    (hc : ∀ K x, c (K.map (· + x) (continuous_add_const x)) = c K + x)
+    (hc : IsCentreFunction c)
     (hT : ∀ C, IsCompact C →
       capacity P (booleanClosed κ X G) C = capacity P' (booleanClosed κ' X' G') C) :
     γ = γ' ∧ Q.map (fun K ↦ K.map (· - c K) (continuous_sub_right (c K))) =
@@ -158,7 +157,7 @@ theorem identifiable {Ω' : Type*} [MeasurableSpace Ω'] {P' : Measure Ω'}
     fun C hC ↦ by
       rw [h.map_prod_setOf_inter_nonempty hC, h'.map_prod_setOf_inter_nonempty hC, hT C hC]
   have hprod := congrArg (Measure.map fun K ↦ (c K, NonemptyCompacts.center c K)) hν
-  rw [Measure.map_center_map_prod _ _ hcm hc, Measure.map_center_map_prod _ _ hcm hc] at hprod
+  rw [Measure.map_center_map_prod _ _ hc, Measure.map_center_map_prod _ _ hc] at hprod
   -- Evaluate both products on `B × A` with `B` the unit ball.
   have hB : volume (Metric.ball (0 : EuclideanSpace ℝ (Fin d)) 1) ≠ 0 :=
     (Metric.measure_ball_pos _ _ one_pos).ne'

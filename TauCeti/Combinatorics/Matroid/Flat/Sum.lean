@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Matroid.Minor.Contract
 public import TauCeti.Combinatorics.Matroid.Flat.Lattice
 public import TauCeti.Combinatorics.Matroid.Sum
+import TauCeti.Combinatorics.Matroid.Flat.Interval
+import TauCeti.Order.Interval.Set.Prod
 
 /-!
 # Flats of a direct sum of matroids
@@ -18,6 +21,11 @@ describe both projections and the inverse. The component ranks add to the rank o
 `Matroid.Flat.eRk_sumOrderIso_symm` computes the rank of the flat corresponding to a pair.
 For finite matroids this lets us reindex a sum over flats of the direct sum by pairs of flats
 and compute the rank in each term.
+
+The restriction and the contraction of `M.sum N` at a flat `F` have the same flats as the direct
+sums of the restrictions and of the contractions at the two components of `F`
+(`Matroid.Flat.sumRestrictOrderIso`, `Matroid.Flat.sumContractOrderIso`). Both isomorphisms keep the
+underlying set.
 -/
 
 public section
@@ -95,5 +103,49 @@ lemma eRk_sumOrderIso_fst_add_eRk_sumOrderIso_snd :
 @[simp↓] lemma eRk_sumOrderIso_symm :
     (M.sum N).eRk ((sumOrderIso M N).symm P) = M.eRk P.1 + N.eRk P.2 := by
   rw [← eRk_sumOrderIso_fst_add_eRk_sumOrderIso_snd, OrderIso.apply_symm_apply]
+
+/-! ### Minors of a direct sum at a flat -/
+
+/-- The flats of the restriction of `M.sum N` to a flat `F` are the flats of the direct sum of the
+restrictions to the two components of `F`. The underlying set does not change. -/
+def sumRestrictOrderIso :
+    (M.sum N ↾ (F : Set (α ⊕ β))).Flat ≃o
+      ((M ↾ ((sumOrderIso M N F).1 : Set α)).sum (N ↾ ((sumOrderIso M N F).2 : Set β))).Flat :=
+  (iicOrderIso F).symm.trans <| ((sumOrderIso M N).Iic F).trans <| (Prod.iicOrderIso _).trans <|
+    ((iicOrderIso _).prodCongr (iicOrderIso _)).trans (sumOrderIso _ _).symm
+
+/-- `Matroid.Flat.sumRestrictOrderIso` keeps the underlying set. -/
+@[simp] lemma coe_sumRestrictOrderIso (X : (M.sum N ↾ (F : Set (α ⊕ β))).Flat) :
+    (sumRestrictOrderIso M N F X : Set (α ⊕ β)) = X := by
+  ext (x | y) <;> simp [sumRestrictOrderIso, OrderIso.Iic]
+
+/-- The inverse of `Matroid.Flat.sumRestrictOrderIso` keeps the underlying set. -/
+@[simp] lemma coe_sumRestrictOrderIso_symm
+    (X : ((M ↾ ((sumOrderIso M N F).1 : Set α)).sum
+      (N ↾ ((sumOrderIso M N F).2 : Set β))).Flat) :
+    ((sumRestrictOrderIso M N F).symm X : Set (α ⊕ β)) = X := by
+  rw [← coe_sumRestrictOrderIso, OrderIso.apply_symm_apply]
+
+/-- The flats of the contraction of `M.sum N` by a flat `F` are the flats of the direct sum of the
+contractions by the two components of `F`. The underlying set does not change. -/
+def sumContractOrderIso :
+    (M.sum N ／ (F : Set (α ⊕ β))).Flat ≃o
+      ((M ／ ((sumOrderIso M N F).1 : Set α)).sum (N ／ ((sumOrderIso M N F).2 : Set β))).Flat :=
+  (iciOrderIso F).symm.trans <| ((sumOrderIso M N).Ici F).trans <| (Prod.iciOrderIso _).trans <|
+    ((iciOrderIso _).prodCongr (iciOrderIso _)).trans (sumOrderIso _ _).symm
+
+/-- `Matroid.Flat.sumContractOrderIso` keeps the underlying set. -/
+@[simp] lemma coe_sumContractOrderIso (X : (M.sum N ／ (F : Set (α ⊕ β))).Flat) :
+    (sumContractOrderIso M N F X : Set (α ⊕ β)) = X := by
+  have hX : Disjoint (X : Set (α ⊕ β)) F := ((isFlat_contract_iff F.coe_subset_ground).1 X.isFlat).2
+  have hXF {z : α ⊕ β} (hz : z ∈ X) : z ∉ F := hX.notMem_of_mem_left hz
+  ext (x | y) <;> simp [sumContractOrderIso, OrderIso.Ici] <;> grind
+
+/-- The inverse of `Matroid.Flat.sumContractOrderIso` keeps the underlying set. -/
+@[simp] lemma coe_sumContractOrderIso_symm
+    (X : ((M ／ ((sumOrderIso M N F).1 : Set α)).sum
+      (N ／ ((sumOrderIso M N F).2 : Set β))).Flat) :
+    ((sumContractOrderIso M N F).symm X : Set (α ⊕ β)) = X := by
+  rw [← coe_sumContractOrderIso, OrderIso.apply_symm_apply]
 
 end Matroid.Flat
