@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete.PushHom.Basic
+import TauCeti.CategoryTheory.NatTrans
 
 /-!
 # The category of the 2-colimit of a filtered diagram of categories
@@ -602,6 +603,43 @@ images of the stages. -/
 theorem natTrans_ext {H K : FilteredTwoColimit F ⥤ D} {α β : H ⟶ K}
     (h : ∀ (j : J) (X : F.obj (.mk j)), α.app ((ι F j).obj X) = β.app ((ι F j).obj X)) : α = β :=
   NatTrans.ext (funext fun X ↦ h X.stage X.obj)
+
+section
+
+variable {A B : FilteredTwoColimit F ⥤ D}
+    (e : ∀ X, A.obj X ≅ B.obj X)
+    (stage : ∀ (i : J) {X Y : F.obj (.mk i)} (f : X ⟶ Y),
+      A.map ((ι F i).map f) ≫ (e _).hom = (e _).hom ≫ B.map ((ι F i).map f))
+    (comparison : ∀ {i j : J} (a : i ⟶ j) (X : F.obj (.mk i)),
+      A.map ((ιCompIso a).hom.app X) ≫ (e _).hom =
+        (e _).hom ≫ B.map ((ιCompIso a).hom.app X))
+
+/-- To compare functors out of a filtered 2-colimit, give isomorphisms on objects
+natural for stage morphisms and for the comparisons with later stages. -/
+noncomputable def isoOfStages : A ≅ B :=
+  NatIso.ofComponents e (by
+    rintro ⟨i, X⟩ ⟨j, Y⟩ f
+    let σ (k : J) : ι F k ⋙ A ⟶ ι F k ⋙ B :=
+      { app V := (e _).hom
+        naturality _ _ g := stage k g }
+    refine stageNaturalOfCommonPresentations (ι F) (fun _ _ a ↦ (F.map a.toLoc).toFunctor)
+      (fun _ _ a ↦ ιCompIso a) σ ?_ ?_ (i := i) (j := j) X Y f
+    · intro k l a V
+      exact (A.mapIso ((ιCompIso a).app V)).eq_inv_comp.mpr (comparison a V)
+    · intro k l V W g
+      obtain ⟨m, a, b, φ, rfl⟩ := exists_homMk g
+      refine ⟨m, a, b, φ, ?_⟩
+      exact ((ιCompIso a).app V).inv_comp_eq.mp (homMk_eq_ιCompIso_comp a b φ).symm)
+
+/-- The forward component is the given stage isomorphism's forward map. -/
+@[simp] theorem isoOfStages_hom_app (X : FilteredTwoColimit F) :
+    (isoOfStages e stage comparison).hom.app X = (e X).hom := (rfl)
+
+/-- The inverse component is the inverse of the stage isomorphism. -/
+@[simp] theorem isoOfStages_inv_app (X : FilteredTwoColimit F) :
+    (isoOfStages e stage comparison).inv.app X = (e X).inv := (rfl)
+
+end
 
 end FilteredTwoColimit
 

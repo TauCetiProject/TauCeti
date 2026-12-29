@@ -8,9 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.ProSimplicialSet.LocalSystem
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Final
-public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.HomEquiv
 public import TauCeti.CategoryTheory.Bicategory.Functor.FilteredTwoColimit.Coherence
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.LocallyDiscrete
+import TauCeti.CategoryTheory.NatTrans
 
 /-!
 # Local systems on a fixed diagram of simplicial sets
@@ -56,14 +56,33 @@ abbrev OnDiagram : Type _ := FilteredTwoColimit (diagram F D)
 
 namespace OnDiagram
 
-/-- For a small cofiltered presentation, composing before or after promotion to
-pseudofunctors gives the same diagram. Transfer along this equality and then use
-presentation independence to recover the local systems on the pro-object. -/
-def presentationEquiv {I : Type u} [SmallCategory I] [IsCofiltered I] (F : I ⥤ SSet.{u}) :
-    OnDiagram F D ≌ LocalSystem D (Pro.mk F) := by
-  unfold OnDiagram diagram
-  rw [Functor.toPseudofunctor_comp_toPseudofunctor']
-  exact mkEquiv F
+section Presentation
+
+variable {I : Type u} [SmallCategory I] [IsCofiltered I] (F : I ⥤ SSet.{u})
+
+/-- Promoting the composite or composing the promoted functors gives the same
+category of local systems on the presentation. -/
+theorem presentation_eq :
+    Cat.of (OnDiagram F D) = Cat.of (Pro.TwoColimit (levelLocalSystems D) F) :=
+  congrArg (fun P ↦ Cat.of (FilteredTwoColimit P))
+    (F.op.toPseudofunctor_comp_toPseudofunctor' (levelLocalSystems D))
+
+/-- For a small cofiltered presentation `F`, the category `OnDiagram F D` is equivalent
+to the category `LocalSystem D (Pro.mk F)` of local systems on the pro-object. -/
+def presentationEquiv : OnDiagram F D ≌ LocalSystem D (Pro.mk F) :=
+  (Cat.equivOfIso (eqToIso (presentation_eq D F))).trans (mkEquiv F)
+
+/-- The forward functor transports to the composite diagram and applies `mkEquiv`. -/
+@[simp] theorem presentationEquiv_functor :
+    (presentationEquiv D F).functor =
+      (eqToHom (presentation_eq D F)).toFunctor ⋙ (mkEquiv (D := D) F).functor := (rfl)
+
+/-- The inverse functor transports back after applying the inverse of `mkEquiv`. -/
+@[simp] theorem presentationEquiv_inverse :
+    (presentationEquiv D F).inverse =
+      (mkEquiv (D := D) F).inverse ⋙ (eqToHom (presentation_eq D F).symm).toFunctor := (rfl)
+
+end Presentation
 
 variable [IsCofilteredOrEmpty I]
 
@@ -88,6 +107,8 @@ theorem ofStage_map_eq_iff {i : I} {L M : FundamentalGroupoid |F.obj i| ⥤ D}
 
 section Pullback
 
+open scoped Pseudofunctor.StrongTrans
+
 variable {F G K : I ⥤ SSet.{u}}
 
 /-- Pullback along a level map of simplicial diagrams. The naturality squares of the
@@ -107,10 +128,56 @@ level map identify the pullbacks on different representatives. -/
       (Functor.whiskerLeft (FundamentalGroupoid.map (SSet.toTop.map (f.app i)).hom) φ) :=
   map_map_ι_map (j := op i) ((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)) φ
 
+/-- On a change of stage, pullback first applies the naturality square of the level map. -/
+@[simp] theorem pullback_map_ιCompIso_hom_app (f : F ⟶ G) {i j : Iᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |G.obj i.unop| ⥤ D) :
+    (pullback D f).map ((ιCompIso (F := diagram G D) a).hom.app L) =
+      (ofStage F D j.unop).map
+        ((((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)).naturality
+          a.toLoc).hom.toNatTrans.app L) ≫
+        (ιCompIso (F := diagram F D) a).hom.app
+          (FundamentalGroupoid.map (SSet.toTop.map (f.app i.unop)).hom ⋙ L) :=
+  map_map_ιCompIso_hom_app ((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)) a L
+
+/-- Pullback carries the reverse change of stage through the inverse naturality square. -/
+@[simp] theorem pullback_map_ιCompIso_inv_app (f : F ⟶ G) {i j : Iᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |G.obj i.unop| ⥤ D) :
+    (pullback D f).map ((ιCompIso (F := diagram G D) a).inv.app L) =
+      (ιCompIso (F := diagram F D) a).inv.app
+          (FundamentalGroupoid.map (SSet.toTop.map (f.app i.unop)).hom ⋙ L) ≫
+        (ofStage F D j.unop).map
+          ((((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)).naturality
+            a.toLoc).inv.toNatTrans.app L) :=
+  map_map_ιCompIso_inv_app ((levelLocalSystems D).toPseudofunctor'.mapNatTrans (NatTrans.op f)) a L
+
 /-- Pullback by the identity is naturally isomorphic to the identity. -/
 def pullbackIdIso (F : I ⥤ SSet.{u}) : pullback D (𝟙 F) ≅ 𝟭 (OnDiagram F D) :=
   FilteredTwoColimit.mapIso ((levelLocalSystems D).toPseudofunctor'.mapNatTransId F.op) ≪≫
     eqToIso (FilteredTwoColimit.map_id _)
+
+/-- The forward identity comparison is induced by the identity constraint at the
+representative's stage. -/
+@[simp] theorem pullbackIdIso_hom_app (F : I ⥤ SSet.{u}) (L : OnDiagram F D) :
+    (pullbackIdIso D F).hom.app L =
+      (ofStage F D L.stage.unop).map
+        ((((levelLocalSystems D).toPseudofunctor'.mapNatTransId F.op).hom.as.app
+          (.mk L.stage)).toNatTrans.app L.obj) := by
+  unfold pullbackIdIso
+  erw [Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app]
+  erw [eqToHom_refl, Category.comp_id]
+  exact mapIso_hom_app _ L
+
+/-- The inverse identity comparison is induced by the identity constraint at the
+representative's stage. -/
+@[simp] theorem pullbackIdIso_inv_app (F : I ⥤ SSet.{u}) (L : OnDiagram F D) :
+    (pullbackIdIso D F).inv.app L =
+      (ofStage F D L.stage.unop).map
+        ((((levelLocalSystems D).toPseudofunctor'.mapNatTransId F.op).inv.as.app
+          (.mk L.stage)).toNatTrans.app L.obj) := by
+  unfold pullbackIdIso
+  erw [Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app]
+  erw [eqToHom_refl, Category.id_comp]
+  exact mapIso_inv_app _ L
 
 /-- Pullback along a composite is naturally isomorphic to successive pullbacks. -/
 def pullbackCompIso (f : F ⟶ G) (g : G ⟶ K) :
@@ -118,6 +185,32 @@ def pullbackCompIso (f : F ⟶ G) (g : G ⟶ K) :
   FilteredTwoColimit.mapIso
     ((levelLocalSystems D).toPseudofunctor'.mapNatTransComp (NatTrans.op g) (NatTrans.op f)) ≪≫
       eqToIso (FilteredTwoColimit.map_comp _ _)
+
+/-- The forward composition comparison is induced by the composition constraint at the
+representative's stage. -/
+@[simp] theorem pullbackCompIso_hom_app (f : F ⟶ G) (g : G ⟶ K) (L : OnDiagram K D) :
+    (pullbackCompIso D f g).hom.app L =
+      (ofStage F D L.stage.unop).map
+        ((((levelLocalSystems D).toPseudofunctor'.mapNatTransComp
+          (NatTrans.op g) (NatTrans.op f)).hom.as.app
+          (.mk L.stage)).toNatTrans.app L.obj) := by
+  unfold pullbackCompIso
+  erw [Iso.trans_hom, NatTrans.comp_app, eqToIso.hom, eqToHom_app]
+  erw [eqToHom_refl, Category.comp_id]
+  exact mapIso_hom_app _ L
+
+/-- The inverse composition comparison is induced by the composition constraint at the
+representative's stage. -/
+@[simp] theorem pullbackCompIso_inv_app (f : F ⟶ G) (g : G ⟶ K) (L : OnDiagram K D) :
+    (pullbackCompIso D f g).inv.app L =
+      (ofStage F D L.stage.unop).map
+        ((((levelLocalSystems D).toPseudofunctor'.mapNatTransComp
+          (NatTrans.op g) (NatTrans.op f)).inv.as.app
+          (.mk L.stage)).toNatTrans.app L.obj) := by
+  unfold pullbackCompIso
+  erw [Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app]
+  erw [eqToHom_refl, Category.id_comp]
+  exact mapIso_inv_app _ L
 
 end Pullback
 
@@ -159,13 +252,22 @@ instance isEquivalence_fromReindex [H.Initial] : (fromReindex F D H).IsEquivalen
     (fromReindex F D H).map ((ιCompIso (F := diagram (H ⋙ F) D) a).hom.app L) =
       (ιCompIso (F := diagram F D) (H.op.map a)).hom.app L := by
   unfold fromReindex
-  erw [Functor.comp_map, map_map_ιCompIso_hom_app, mapCocone_iso, mapCoconeIso_hom_app,
+  erw [Functor.comp_map, map_map_ιCompIso_hom_app,
     Pseudofunctor.pullbackCompHom_naturality_hom_app, CategoryTheory.Functor.map_id,
     Category.id_comp, desc_map_ιCompIso_hom_app]
   rfl
 
+/-- Passing to the original diagram preserves the inverse stage comparison. -/
+@[simp] theorem fromReindex_map_ιCompIso_inv_app {i j : Jᵒᵖ} (a : i ⟶ j)
+    (L : FundamentalGroupoid |F.obj (H.obj i.unop)| ⥤ D) :
+    (fromReindex F D H).map ((ιCompIso (F := diagram (H ⋙ F) D) a).inv.app L) =
+      (ιCompIso (F := diagram F D) (H.op.map a)).inv.app L := by
+  have h : (fromReindex F D H).mapIso ((ιCompIso (F := diagram (H ⋙ F) D) a).app L) =
+      (ιCompIso (F := diagram F D) (H.op.map a)).app L :=
+    Iso.ext (fromReindex_map_ιCompIso_hom_app F D H a L)
+  exact congrArg Iso.inv h
+
 /-- Pullback along a level map commutes with changing the indexing category. -/
-@[expose, simps! hom_app inv_app]
 def pullbackReindexIso {F G : I ⥤ SSet.{u}} (f : F ⟶ G) :
     pullback D (Functor.whiskerLeft H f) ⋙ fromReindex F D H ≅
       fromReindex G D H ⋙ pullback D f :=
@@ -179,24 +281,42 @@ def pullbackReindexIso {F G : I ⥤ SSet.{u}} (f : F ⟶ G) :
     intro i j c X
     dsimp only [Iso.refl, Functor.comp_map]
     erw [Category.comp_id, Category.id_comp, fromReindex_map_ιCompIso_hom_app G D H c X]
-    unfold pullback
-    simp only [map_map_ιCompIso_hom_app, mapCocone_iso, mapCoconeIso_hom_app]
-    erw [CategoryTheory.Functor.map_comp, fromReindex_map_ofStage_map F D H j.unop,
-      fromReindex_map_ιCompIso_hom_app F D H c]
-    erw [map_map_ιCompIso_hom_app ((levelLocalSystems D).toPseudofunctor'.mapNatTrans
-      (NatTrans.op f)) (H.op.map c) X, mapCocone_iso, mapCoconeIso_hom_app]
+    erw [pullback_map_ιCompIso_hom_app D (H.whiskerLeft f) c X, Functor.map_comp,
+      fromReindex_map_ofStage_map F D H j.unop, fromReindex_map_ιCompIso_hom_app F D H c,
+      pullback_map_ιCompIso_hom_app D f (H.op.map c) X]
     rfl)
+
+/-- The forward reindexing comparison is the identity on representatives. -/
+@[simp] theorem pullbackReindexIso_hom_app {F G : I ⥤ SSet.{u}} (f : F ⟶ G)
+    (L : OnDiagram (H ⋙ G) D) :
+    (pullbackReindexIso D H f).hom.app L =
+      𝟙 ((fromReindex G D H ⋙ pullback D f).obj L) := by
+  unfold pullbackReindexIso
+  generalize_proofs _ _ hstage hcomp
+  erw [isoOfStages_hom_app _ hstage hcomp]
+  rfl
+
+/-- The inverse reindexing comparison is the identity on representatives. -/
+@[simp] theorem pullbackReindexIso_inv_app {F G : I ⥤ SSet.{u}} (f : F ⟶ G)
+    (L : OnDiagram (H ⋙ G) D) :
+    (pullbackReindexIso D H f).inv.app L =
+      𝟙 ((fromReindex G D H ⋙ pullback D f).obj L) := by
+  unfold pullbackReindexIso
+  generalize_proofs _ _ hstage hcomp
+  erw [isoOfStages_inv_app _ hstage hcomp]
+  rfl
 
 end Reindex
 
 section Evaluation
 
-variable {I : Type u} [SmallCategory I] {F : I ⥤ SSet.{u}} (x : Vertices F)
+variable {F : I ⥤ SSet.{u}} (x : Vertices F)
 
 /-- The point of the fundamental groupoid at each stage specified by a pro-vertex. -/
 abbrev point (i : Iᵒᵖ) : FundamentalGroupoid |F.obj i.unop| :=
   .mk (SSet.toTopPoint (x.val i.unop))
 
+omit [IsCofilteredOrEmpty I] in
 /-- Compatibility of the selected objects of the fundamental groupoids. -/
 @[simp] theorem map_point {i j : Iᵒᵖ} (a : i ⟶ j) :
     (FundamentalGroupoid.map (SSet.toTop.map (F.map a.unop)).hom).obj (point x j) =
@@ -221,8 +341,6 @@ abbrev point (i : Iᵒᵖ) : FundamentalGroupoid |F.obj i.unop| :=
     erw [eqToHom_app, eqToHom_app]
     erw [eqToHom_map, eqToHom_map, eqToHom_map, eqToHom_trans, eqToHom_trans]
     rfl
-
-variable [IsCofilteredOrEmpty I]
 
 /-- The fibre of a local system at a compatible family of vertices. -/
 @[expose] def fiber : OnDiagram F D ⥤ D :=
@@ -271,10 +389,7 @@ instance faithful_fiber : (fiber D x).Faithful := by
   apply NatTrans.ext
   funext y
   obtain ⟨e⟩ := nonempty_point_iso x i y
-  have he : f.app (point x i) = g.app (point x i) := h
-  apply (cancel_epi ((L : FundamentalGroupoid |F.obj i.unop| ⥤ D).mapIso e).hom).mp
-  exact (f.naturality e.hom).trans ((congrArg (· ≫ M.map e.hom) he).trans
-    (g.naturality e.hom).symm)
+  exact NatTrans.app_eq_of_iso f g e h
 
 /-- A map of local systems on a diagram of connected simplicial sets is invertible
 as soon as its fibre map at a compatible vertex is invertible. -/
@@ -300,18 +415,42 @@ variable {I : Type u} [SmallCategory I] [IsCofiltered I] {F : I ⥤ SSet.{u}} (x
 
 /-- The fibre of a local system on the pro-object at a compatible family of vertices
 of the given presentation. -/
-def fiber : LocalSystem D (Pro.mk F) ⥤ D :=
+-- Exposed so the component formulas for ofStageCompFiberIso have matching endpoints.
+@[expose] def fiber : LocalSystem D (Pro.mk F) ⥤ D :=
   (OnDiagram.presentationEquiv D F).inverse ⋙ OnDiagram.fiber D x
+
+/-- The fibre evaluates the representative returned by the presentation equivalence. -/
+theorem fiber_eq :
+    fiber D x = (OnDiagram.presentationEquiv D F).inverse ⋙ OnDiagram.fiber D x := (rfl)
 
 /-- For systems coming from stage `i`, the fibre on the pro-object is naturally
 isomorphic to evaluation at the selected vertex of that stage. -/
 def ofStageCompFiberIso (i : I) :
     OnDiagram.ofStage F D i ⋙ (OnDiagram.presentationEquiv D F).functor ⋙ fiber D x ≅
-      (CategoryTheory.evaluation _ D).obj (OnDiagram.point x (op i)) := by
-  unfold fiber
-  exact Functor.isoWhiskerLeft (OnDiagram.ofStage F D i)
+      (CategoryTheory.evaluation _ D).obj (OnDiagram.point x (op i)) :=
+  Functor.isoWhiskerLeft (OnDiagram.ofStage F D i)
     ((OnDiagram.presentationEquiv D F).funInvIdAssoc (OnDiagram.fiber D x)) ≪≫
       ιCompDescIso (OnDiagram.evaluationCocone D x) (op i)
+
+/-- The forward comparison applies the equivalence comparison at the representative,
+then evaluates at the stage vertex. -/
+@[simp] theorem ofStageCompFiberIso_hom_app (i : I) (L : FundamentalGroupoid |F.obj i| ⥤ D) :
+    (ofStageCompFiberIso D x i).hom.app L =
+      (Functor.isoWhiskerLeft (OnDiagram.ofStage F D i)
+        ((OnDiagram.presentationEquiv D F).funInvIdAssoc (OnDiagram.fiber D x))).hom.app L ≫
+      (ιCompDescIso (OnDiagram.evaluationCocone D x) (op i)).hom.app L := by
+  -- Align the endpoints before expanding the composite to avoid reducing the equivalence.
+  unfold ofStageCompFiberIso fiber OnDiagram.fiber OnDiagram.evaluationCocone
+  erw [Iso.trans_hom, NatTrans.comp_app]
+
+/-- The inverse comparison reverses stage evaluation and then the equivalence comparison. -/
+@[simp] theorem ofStageCompFiberIso_inv_app (i : I) (L : FundamentalGroupoid |F.obj i| ⥤ D) :
+    (ofStageCompFiberIso D x i).inv.app L =
+      (ιCompDescIso (OnDiagram.evaluationCocone D x) (op i)).inv.app L ≫
+      (Functor.isoWhiskerLeft (OnDiagram.ofStage F D i)
+        ((OnDiagram.presentationEquiv D F).funInvIdAssoc (OnDiagram.fiber D x))).inv.app L := by
+  unfold ofStageCompFiberIso fiber OnDiagram.fiber OnDiagram.evaluationCocone
+  erw [Iso.trans_inv, NatTrans.comp_app]
 
 variable [∀ i, (F.obj i).IsPreconnected]
 

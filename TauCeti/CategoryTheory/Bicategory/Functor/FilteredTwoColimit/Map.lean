@@ -101,17 +101,23 @@ theorem map_map_ι_map {j : J} {X Y : F.obj (.mk j)} (f : X ⟶ Y) :
       ((σ.app (.mk j)).toFunctor ⋙ ι G j).map f :=
   desc_map_ι_map (mapCocone σ) f
 
-/-- The induced functor sends the stage comparison to that of the cocone. -/
+/-- The induced functor sends a stage comparison to the naturality map followed by the
+comparison in the target diagram. -/
 @[simp]
 theorem map_map_ιCompIso_hom_app {i j : J} (a : i ⟶ j) (X : F.obj (.mk i)) :
-    (map σ).map ((ιCompIso a).hom.app X) = ((mapCocone σ).iso a).hom.app X :=
-  desc_map_ιCompIso_hom_app (mapCocone σ) a X
+    (map σ).map ((ιCompIso a).hom.app X) =
+      (ι G j).map ((σ.naturality a.toLoc).hom.toNatTrans.app X) ≫
+        (ιCompIso a).hom.app ((σ.app (.mk i)).toFunctor.obj X) :=
+  (desc_map_ιCompIso_hom_app (mapCocone σ) a X).trans (mapCoconeIso_hom_app σ a X)
 
-/-- The induced functor sends the inverse stage comparison to that of the cocone. -/
+/-- The induced functor sends an inverse stage comparison to the inverse comparison
+followed by the inverse naturality map. -/
 @[simp]
 theorem map_map_ιCompIso_inv_app {i j : J} (a : i ⟶ j) (X : F.obj (.mk i)) :
-    (map σ).map ((ιCompIso a).inv.app X) = ((mapCocone σ).iso a).inv.app X :=
-  desc_map_ιCompIso_inv_app (mapCocone σ) a X
+    (map σ).map ((ιCompIso a).inv.app X) =
+      (ιCompIso a).inv.app ((σ.app (.mk i)).toFunctor.obj X) ≫
+        (ι G j).map ((σ.naturality a.toLoc).inv.toNatTrans.app X) :=
+  (desc_map_ιCompIso_inv_app (mapCocone σ) a X).trans (mapCoconeIso_inv_app σ a X)
 
 /-- The induced functor between the 2-colimits restricts to the components of the strong
 transformation. -/
