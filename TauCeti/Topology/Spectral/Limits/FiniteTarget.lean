@@ -11,7 +11,7 @@ import Mathlib.Data.SetLike.Fintype
 import TauCeti.Order.Sublattice
 import TauCeti.Topology.Spectral.Limits.Descent
 import TauCeti.Topology.Spectral.Limits.Detection
-import TauCeti.Topology.Spectral.Limits.Maps
+import TauCeti.Topology.Category.SpectralSpaceCat.Limits
 
 /-!
 # Maps from a cofiltered limit of spectral spaces to a finite spectral space
@@ -45,58 +45,7 @@ namespace TauCeti.SpectralSpaceCat
 variable {J : Type v} [SmallCategory J] {F : J ⥤ SpectralSpaceCat.{max v u}}
   {c : Cone F}
 
-private def underlying : SpectralSpaceCat.{u} ⥤ TopCat.{u} where
-  obj X := TopCat.of X
-  map f := TopCat.ofHom f.hom.toContinuousMap
-
-private theorem spectral_map {i j : J} (a : i ⟶ j) :
-    IsSpectralMap ((F ⋙ underlying).map a) :=
-  (F.map a).hom.spectral'
-
-private instance (i : J) : SpectralSpace ((F ⋙ underlying).obj i) :=
-  inferInstanceAs (SpectralSpace (F.obj i))
-
-/-- The topological limit with its spectral projections. -/
-private noncomputable def spectralCone (F : J ⥤ SpectralSpaceCat.{max v u}) : Cone F :=
-  let T := TopCat.limitCone (F ⋙ underlying)
-  have : SpectralSpace T.pt := TopCat.spectralSpace_limitCone _ (spectral_map (F := F))
-  { pt := of T.pt
-    π :=
-      { app := fun j ↦ ofHom
-          ⟨(T.π.app j).hom, TopCat.isSpectralMap_limitCone_π _ (spectral_map (F := F)) j⟩
-        naturality := fun _ _ a ↦ ConcreteCategory.hom_ext _ _ fun x ↦
-          (ConcreteCategory.congr_hom (T.w a) x).symm } }
-
-/-- The topological lift is spectral because all its coordinates are spectral. -/
-private noncomputable def spectralConeIsLimit (F : J ⥤ SpectralSpaceCat.{max v u}) :
-    IsLimit (spectralCone F) where
-  lift s := by
-    let h := TopCat.limitConeIsLimit (F ⋙ underlying)
-    let f := h.lift (underlying.mapCone s)
-    have : SpectralSpace (underlying.mapCone s).pt := inferInstanceAs (SpectralSpace s.pt)
-    have : SpectralSpace (TopCat.limitCone (F ⋙ underlying)).pt :=
-      TopCat.spectralSpace_limitCone _ (spectral_map (F := F))
-    have hf : IsSpectralMap f := by
-      apply (TopCat.isSpectralMap_of_isLimit_iff _ (spectral_map (F := F)) _ h f).2
-      intro j
-      rw [← TopCat.coe_comp, h.fac]
-      exact (s.π.app j).hom.spectral'
-    exact ofHom ⟨f.hom, hf⟩
-  fac s j := ConcreteCategory.hom_ext _ _ fun x ↦ ConcreteCategory.congr_hom
-    ((TopCat.limitConeIsLimit (F ⋙ underlying)).fac (underlying.mapCone s) j) x
-  uniq s m hm := by
-    have e := (TopCat.limitConeIsLimit (F ⋙ underlying)).uniq (underlying.mapCone s)
-      (underlying.map m) (fun j ↦ ConcreteCategory.hom_ext _ _ fun x ↦
-        ConcreteCategory.congr_hom (hm j) x)
-    exact ConcreteCategory.hom_ext _ _ fun x ↦ ConcreteCategory.congr_hom e x
-
-private noncomputable def underlyingIsLimit (hc : IsLimit c) :
-    IsLimit (underlying.mapCone c) := by
-  have : PreservesLimit F underlying :=
-    preservesLimit_of_preserves_limit_cone (spectralConeIsLimit F)
-      (TopCat.limitConeIsLimit (F ⋙ underlying))
-  exact isLimitOfPreserves underlying hc
-
+/-- Pullback of a compact open along a cone factors through each transition. -/
 private theorem pullback_w {i j : J} (a : i ⟶ j) (U : CompactOpens (F.obj j)) :
     (c.π.app i).hom.compactOpensComap ((F.map a).hom.compactOpensComap U) =
       (c.π.app j).hom.compactOpensComap U := by
@@ -113,8 +62,10 @@ private theorem liftFamily (hc : IsLimit c) {ι : Type*} [Finite ι] (A : ι →
   have h (k : ι) : ∃ (j : J) (U : CompactOpens (F.obj j)),
       (c.π.app j).hom.compactOpensComap U = A k := by
     obtain ⟨j, V, ho, hk, he⟩ := TopCat.exists_isOpen_isCompact_preimage_of_isLimit
-      _ (spectral_map (F := F)) _ (underlyingIsLimit hc) (A k).isOpen (A k).isCompact
+      _ (isSpectralMap_comp_toTopCat_map F) _
+      (isLimitOfPreserves toTopCat hc) (A k).isOpen (A k).isCompact
     let U : CompactOpens (F.obj j) := ⟨⟨V, hk⟩, ho⟩
+    -- The projection in the underlying cone acts by the same function (coe_toTopCat_map).
     exact ⟨j, U, CompactOpens.ext ((SpectralMap.coe_compactOpensComap _ _).trans he.symm)⟩
   choose j U hj using h
   obtain ⟨i, hi⟩ := IsCofiltered.inf_objs_exists (Set.finite_range j).toFinset
@@ -133,7 +84,8 @@ private theorem detectFamily (hc : IsLimit c) {i : J}
   let p := (c.π.app i).hom.compactOpensComap
   let K := ((hS.prod hS).sep fun z ↦ p z.1 = p z.2).toFinset
   obtain ⟨j, a, ha⟩ := TopCat.exists_preimage_subset_of_isConstructible_finset
-    _ (spectral_map (F := F)) _ (underlyingIsLimit hc) K (i := i)
+    _ (isSpectralMap_comp_toTopCat_map F) _
+      (isLimitOfPreserves toTopCat hc) K (i := i)
     (fun z ↦ (z.1 : Set (F.obj i))) (fun z ↦ (z.2 : Set (F.obj i)))
     (fun z _ ↦ z.1.isCompact.isConstructible z.1.isOpen)
     (fun z _ ↦ z.2.isCompact.isConstructible z.2.isOpen) (by
@@ -141,9 +93,11 @@ private theorem detectFamily (hc : IsLimit c) {i : J}
       have e : p z.1 = p z.2 := (Set.Finite.mem_toFinset _ |>.mp hz).2
       have he := congrArg (fun U : CompactOpens c.pt ↦ (U : Set c.pt)) e
       simp only [p, SpectralMap.coe_compactOpensComap] at he
+      -- The underlying cone uses the same projection, by coe_toTopCat_map.
       exact he.subset)
   refine ⟨j, a, fun U hU V hV e ↦ CompactOpens.ext ?_⟩
   rw [SpectralMap.coe_compactOpensComap, SpectralMap.coe_compactOpensComap]
+  -- The transition maps in ha act by the original functions, by coe_toTopCat_map.
   exact Set.Subset.antisymm
     (ha (U, V) (Set.Finite.mem_toFinset _ |>.mpr ⟨⟨hU, hV⟩, e⟩))
     (ha (V, U) (Set.Finite.mem_toFinset _ |>.mpr ⟨⟨hV, hU⟩, e.symm⟩))
