@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.JLine
 public import TauCeti.AlgebraicGeometry.ModularCurve.YFull
-import Mathlib.RingTheory.RegularLocalRing.Defs
+public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Basic
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.BaseChange
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JLine
 import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.JMap
@@ -35,6 +37,13 @@ regular base by a finite group is flat
 In general, `Y_full(N)` over `R` is `Y_full(N)` over `R[1/N]`, and `Spec R[1/N][X] ⟶ Spec R[X]` is
 an open immersion.
 
+## Main results
+
+* `TauCeti.AlgebraicGeometry.EllObj.flat_toJLine_yFull`: `Y_full(N)` is flat over the `j`-line.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.hasInvariantAffineCover_yFull` and
+  `TauCeti.AlgebraicGeometry.CoarseModuliData.flat_projection_yFull`: for an action of a finite
+  group on `Y_full(N)` over a regular ring `R`, the quotient exists and `Y_full(N)` is flat over it.
+
 ## References
 
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, 7.4.2, 8.1.5 and 8.2.1.
@@ -44,11 +53,41 @@ public section
 
 open CategoryTheory Limits Opposite AlgebraicGeometry Polynomial
 
-universe u
+universe u v
 
-namespace TauCeti.AlgebraicGeometry.EllObj
+namespace TauCeti.AlgebraicGeometry
 
 open ModuliProblem
+
+namespace CoarseModuliData
+
+variable {R : Type u} [CommRing R] {N : ℕ} {h3 : 3 ≤ N} {G : Type v} [Group G]
+  {σ : G →* Aut (ofRepresentableBy (gammaNaiveRepresentableBy (Spec (.of R)) h3)).M}
+
+/-- For every action of a group on `Y_full(N)` over a ring `R`, the invariant affine opens cover
+`Y_full(N)`, since it is affine. -/
+theorem hasInvariantAffineCover_yFull : InvariantQuotient.HasInvariantAffineCover σ :=
+  -- the scheme on which `G` acts is the base of `Y_full(N)`, by `ofRepresentableBy_M`
+  have : IsAffine (ofRepresentableBy (gammaNaiveRepresentableBy (Spec (.of R)) h3)).M :=
+    inferInstanceAs (IsAffine (EllObj.yFull (Spec (.of R)) N h3).base)
+  InvariantQuotient.hasInvariantAffineCover_of_isAffine
+
+/-- Let a finite group act on `Y_full(N)` over a regular ring `R`, by automorphisms over `R`. Then
+`Y_full(N)` is flat over its quotient. -/
+theorem flat_projection_yFull [IsRegularRing R] [Finite G]
+    (hσ : ∀ g, (σ g).asIso.hom ≫
+      (ofRepresentableBy (gammaNaiveRepresentableBy (Spec (.of R)) h3)).structureMap =
+        (ofRepresentableBy (gammaNaiveRepresentableBy (Spec (.of R)) h3)).structureMap) :
+    Flat (InvariantQuotient.projection σ hasInvariantAffineCover_yFull) :=
+  -- this is the structure morphism of `Y_full(N)`, by `ofRepresentableBy_structureMap`
+  have : SmoothOfRelativeDimension 1
+      (ofRepresentableBy (gammaNaiveRepresentableBy (Spec (.of R)) h3)).structureMap :=
+    inferInstanceAs (SmoothOfRelativeDimension 1 (EllObj.yFull (Spec (.of R)) N h3).structureMap)
+  InvariantQuotient.flat_projection_of_smoothOfRelativeDimension_one _ hσ _
+
+end CoarseModuliData
+
+namespace EllObj
 
 variable {R : Type u} [CommRing R] {N : ℕ}
 
@@ -57,7 +96,6 @@ private theorem flat_toJLine_yFull_of_natCast_ne_zero [IsRegularRing R] (h3 : 3 
     (hN : ∀ b : Spec (.of R), (N : (Spec (.of R)).residueField b) ≠ 0) :
     Flat ((yFull (Spec (.of R)) N h3).curve.toJLine (yFull (Spec (.of R)) N h3).structureMap) := by
   have : NeZero N := ⟨by omega⟩
-  let V := yFull (Spec (.of R)) N h3
   -- `[Γ(1)]` is the quotient of `[Γ(N)]`
   have hq := (isFppfQuotient_gammaNaiveMul hN (one_mul N) (by omega)).comp_of_isIso
     (gammaIsoGammaNaive (Spec (.of R)) 1 (by simp)).inv
@@ -67,13 +105,9 @@ private theorem flat_toJLine_yFull_of_natCast_ne_zero [IsRegularRing R] (h3 : 3 
   let K := hq.katzMazurQuotientData gammaNaiveRelRepData
   let C := CoarseModuliData.ofRepresentableBy (gammaNaiveRepresentableBy (Spec (.of R)) h3)
   let C' := CoarseModuliData.jLine (gamma (Spec (.of R)) 1)
-  -- the scheme `C.M` is `V.base`, by `CoarseModuliData.ofRepresentableBy_M`
-  have : IsAffine C.M := inferInstanceAs (IsAffine V.base)
-  have : SmoothOfRelativeDimension 1 C.structureMap :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 V.structureMap)
-  have hC := InvariantQuotient.hasInvariantAffineCover_of_isAffine (σ := C.mapAut.comp K.act)
-  have hflat : Flat (InvariantQuotient.projection _ hC) :=
-    InvariantQuotient.flat_projection_of_smoothOfRelativeDimension_one C.structureMap (by simp) hC
+  have hC := CoarseModuliData.hasInvariantAffineCover_yFull (σ := C.mapAut.comp K.act)
+  have hflat : Flat (InvariantQuotient.projection _ hC) := CoarseModuliData.flat_projection_yFull
+    fun g ↦ by rw [MonoidHom.comp_apply, C.mapAut_apply_asIso, C.mapIso_hom, C.map_structureMap]
   have h : C.map C' K.q = C.toJLine := C.hom_ext fun X α ↦
     (C.classify_map C' _ _ _).trans (C.classify_toJLine X α).symm
   rw [← CoarseModuliData.ofRepresentableBy_toJLine (gammaNaiveRepresentableBy (Spec (.of R)) h3)]
@@ -141,4 +175,6 @@ theorem flat_toJLine_yFull (h3 : 3 ≤ N) :
     (CoarseModuliData.isPullback_baseChangeMap_of_representableBy r₀ C C₀ e)
     (C.classify_baseChangeMap C₀ e.hom)) h₀
 
-end TauCeti.AlgebraicGeometry.EllObj
+end EllObj
+
+end TauCeti.AlgebraicGeometry

@@ -76,22 +76,11 @@ private noncomputable abbrev yFullAction : H.op →* Aut (yFullData R h3).M :=
   (yFullData R h3).mapAut.comp (gammaNaiveKatzMazurQuotientData H).act
 
 variable (R) in
-/-- The scheme `Y_full(N)` is affine, so it is covered by invariant affine opens. -/
-private theorem hasInvariantAffineCover_yFullAction :
-    InvariantQuotient.HasInvariantAffineCover (yFullAction R h3 H) :=
-  -- the scheme `(yFullData R h3).M` is the base of `Y_full(N)`, by `ofRepresentableBy_M`
-  have : IsAffine (yFullData R h3).M :=
-    inferInstanceAs (IsAffine (EllObj.yFull (Spec (.of R)) N h3).base)
-  InvariantQuotient.hasInvariantAffineCover_of_isAffine
-
-variable (R) in
 /-- The scheme `Y_full(N)` is flat over its quotient by `H`. -/
 private theorem flat_projection_yFullAction [IsRegularRing R] :
-    Flat (InvariantQuotient.projection _ (hasInvariantAffineCover_yFullAction R h3 H)) :=
-  have : SmoothOfRelativeDimension 1 (yFullData R h3).structureMap :=
-    inferInstanceAs (SmoothOfRelativeDimension 1 (EllObj.yFull (Spec (.of R)) N h3).structureMap)
-  InvariantQuotient.flat_projection_of_smoothOfRelativeDimension_one (yFullData R h3).structureMap
-    (by simp [-ofRepresentableBy_structureMap]) _
+    Flat (InvariantQuotient.projection (yFullAction R h3 H) hasInvariantAffineCover_yFull) :=
+  flat_projection_yFull fun g ↦ by
+    rw [MonoidHom.comp_apply, mapAut_apply_asIso, mapIso_hom, map_structureMap]
 
 variable {H}
 
@@ -101,8 +90,7 @@ private theorem flat_toJLine_gammaNaiveQuotient_of_isRegularRing [IsRegularRing 
     (D : CoarseModuliData (gammaNaiveQuotient (Spec (.of R)) H)) : Flat D.toJLine := by
   let C := yFullData R h3
   let K := gammaNaiveKatzMazurQuotientData (B := Spec (.of R)) H
-  have h := K.projection_comp_coarseQuotientIso_hom C D
-    (hasInvariantAffineCover_yFullAction R h3 H)
+  have h := K.projection_comp_coarseQuotientIso_hom C D hasInvariantAffineCover_yFull
   have : Flat (C.map D K.q) :=
     h ▸ MorphismProperty.comp_mem _ _ _ (flat_projection_yFullAction R h3 H) inferInstance
   have : Surjective (C.map D K.q) := h ▸ inferInstance
@@ -131,6 +119,8 @@ private theorem yFullAction_eq_one_of_mem_inertia {x : (yFullData R h3).M}
     rw [← gammaNaiveAction_apply]
     simp
   rw [mem_inertia, h] at hg
+  -- the point `x` and the open subset in `hx` are in `(yFullData R h3).M`, which is `V.base` by
+  -- `ofRepresentableBy_M`
   exact h.trans (mapAut_naiveLevelAction_eq_one_of_mem_inertia _
     ((congrArg (fun a ↦ x ∈ V.base.basicOpen a) hj).mp hx) ((mem_inertia _).mpr hg))
 
@@ -149,7 +139,7 @@ private theorem isCategoricalQuotient_of_isPullback_yFull [IsRegularRing R] {R' 
   refine .of_existsUnique_comp_eq hρq fun Z f hf ↦ ?_
   -- replace `D.M` by the quotient of `Y_full(N)` by `H`
   let C := yFullData R h3
-  have hcov := hasInvariantAffineCover_yFullAction R h3 H
+  have hcov := hasInvariantAffineCover_yFull (σ := yFullAction R h3 H)
   let κ := (gammaNaiveKatzMazurQuotientData H).coarseQuotientIso C D hcov
   have hκ : InvariantQuotient.projection _ hcov ≫ κ.hom = C.map D (gammaNaiveQuotientπ _ H) :=
     ((gammaNaiveKatzMazurQuotientData H).projection_comp_coarseQuotientIso_hom C D hcov).trans
@@ -190,10 +180,10 @@ private theorem isPullback_baseChangeMap_gammaNaiveQuotient_of_isRegularRing [Is
   have hO := IsPullback.of_hasPullback D.structureMap p
   let q : C'.M ⟶ pullback D.structureMap p := C'.map D' K'.q ≫ D'.toPullback D (𝟙 _)
   have hqt : q ≫ pullback.snd _ _ = C'.structureMap := by
-    simp [q, -ofRepresentableBy_structureMap]
+    rw [Category.assoc, D'.toPullback_snd, C'.map_structureMap]
   have hq : IsPullback (C'.baseChangeMap C (𝟙 _)) q (C.map D (gammaNaiveQuotientπ _ H))
       (pullback.fst _ _) :=
-    .of_bot (by simpa [hqt, -ofRepresentableBy_structureMap] using hC) (by simp [q, K', p]) hO
+    .of_bot (by rwa [hqt, C.map_structureMap]) (by simp [q, K', p]) hO
   have hσ (g) : ((C'.mapAut.comp K'.act) g).asIso.hom ≫ C'.baseChangeMap C (𝟙 _) =
       C'.baseChangeMap C (𝟙 _) ≫ (yFullAction R h3 H g).asIso.hom := by
     simp [K', p, C]
@@ -203,8 +193,8 @@ private theorem isPullback_baseChangeMap_gammaNaiveQuotient_of_isRegularRing [Is
   · have h := ((gammaNaiveKatzMazurQuotientData H).isCategoricalQuotient_map C D).asIso_hom_comp g
     rw [katzMazurQuotientDataOfFree_q] at h
     rw [Category.assoc, ← hq.w, reassoc_of% hσ g, h]
-  · rw [Category.assoc, hqt]
-    simp [-ofRepresentableBy_structureMap]
+  · rw [Category.assoc, hqt, MonoidHom.comp_apply, C'.mapAut_apply_asIso, C'.mapIso_hom,
+      C'.map_structureMap]
 
 end Regular
 

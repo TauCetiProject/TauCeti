@@ -12,11 +12,11 @@ public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.Algebra.TensorProduct.BaseChange
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Invariant.Basic
+import TauCeti.RingTheory.Invariant.Trace
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -38,7 +38,8 @@ The order of the group can be replaced by any trace, if `B` is commutative and f
 Indeed, if `x` is fixed, then `t x` is the trace of `(1 ⊗ b) x`, so it is an element `c` of `S`.
 Since `S ⊗[R] B` is faithfully flat over `S`, the element `c` is a multiple of `t` already in `S`,
 and `t` can be cancelled. Such traces exist away from the fixed points: by the independence of
-characters, a prime ideal of `B` with trivial inertia group does not contain all traces.
+characters, a prime ideal of `B` with trivial inertia group does not contain all traces
+(`Ideal.exists_sum_smul_notMem_of_inertia_eq_bot`).
 
 ## Main results
 
@@ -53,9 +54,6 @@ characters, a prime ideal of `B` with trivial inertia group does not contain all
 * `TauCeti.Algebra.IsInvariant.baseChange_of_forall_mem_inertia_smul_eq`: if `B` is flat over `R`,
   invariants commute with base change to a ring in which `r : R` is a nonzerodivisor, provided that
   the inertia groups of the primes of `B` not containing `r` act trivially on `B`.
-* `Ideal.exists_sum_smul_notMem_of_inertia_eq_bot` and
-  `TauCeti.Algebra.IsInvariant.exists_sum_smul_eq_algebraMap_pow`: the existence of traces outside
-  primes with trivial inertia group.
 
 ## Implementation notes
 
@@ -179,46 +177,9 @@ section Trace
 
 variable {G R B : Type*} [Group G] [CommRing R] [CommRing B] [Algebra R B] [MulSemiringAction G B]
 
-/-- If a prime ideal has trivial inertia group in a finite group `G`, then it does not contain all
-traces `∑ g, g • b`: modulo the ideal, the elements of `G` induce distinct homomorphisms, and these
-are linearly independent. -/
-theorem Ideal.exists_sum_smul_notMem_of_inertia_eq_bot [Fintype G] (Q : Ideal B) [Q.IsPrime]
-    (hQ : Q.inertia G = ⊥) : ∃ b : B, ∑ g : G, g • b ∉ Q := by
-  by_contra! h
-  let φ (g : G) : B →* B ⧸ Q := (Ideal.Quotient.mk Q).comp (MulSemiringAction.toRingHom G B g)
-  have hφ : Function.Injective φ := fun g h hgh ↦ by
-    rw [← mul_inv_eq_one, ← Subgroup.mem_bot, ← hQ, Ideal.mem_inertia]
-    intro b
-    simpa [φ, Ideal.Quotient.eq, mul_smul] using DFunLike.congr_fun hgh (h⁻¹ • b)
-  have hli := (linearIndependent_monoidHom B (B ⧸ Q)).comp φ hφ
-  exact one_ne_zero <| Fintype.linearIndependent_iff.mp hli 1 (funext fun b ↦ by
-    simpa [φ, ← map_sum] using Ideal.Quotient.eq_zero_iff_mem.mpr (h b)) 1
-
 namespace TauCeti.Algebra.IsInvariant
 
 variable [SMulCommClass G R B] [Algebra.IsInvariant R B G]
-
-/-- Let a finite group `G` act on `B` with ring of invariants `R ⊆ B`. If every prime ideal of `B`
-not containing `r : R` has trivial inertia group, then some power of `r` is a trace. -/
-theorem exists_sum_smul_eq_algebraMap_pow [Fintype G] [FaithfulSMul R B] {r : R}
-    (h : ∀ (Q : Ideal B) [Q.IsPrime], algebraMap R B r ∉ Q → Q.inertia G = ⊥) :
-    ∃ (n : ℕ) (b : B), ∑ g : G, g • b = algebraMap R B (r ^ n) := by
-  let t := MulSemiringAction.traceCoord (R := R) G (1 : B)
-  have ht (b : B) : algebraMap R B (t b) = ∑ g : G, g • b := by
-    simp [t, MulSemiringAction.algebraMap_traceCoord]
-  -- the traces form an ideal of `R`, so it suffices that every prime containing them contains `r`
-  suffices r ∈ Ideal.radical (LinearMap.range t) by
-    obtain ⟨n, b, hb⟩ := this
-    exact ⟨n, b, by rw [← ht, hb]⟩
-  rw [Ideal.radical_eq_sInf, Ideal.mem_sInf]
-  rintro p ⟨hp, _⟩
-  have := Algebra.IsInvariant.isIntegral R B G
-  obtain ⟨⟨Q, _, _⟩⟩ := p.nonempty_primesOver (S := B)
-  by_contra hr
-  obtain ⟨b, hb⟩ := Q.exists_sum_smul_notMem_of_inertia_eq_bot (G := G)
-    (h Q (by rwa [← Ideal.mem_of_liesOver Q p r]))
-  rw [← ht, ← Ideal.mem_of_liesOver Q p] at hb
-  exact hb (hp ⟨b, rfl⟩)
 
 variable (S : Type*) [CommRing S] [Algebra R S]
 

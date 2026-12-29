@@ -182,15 +182,6 @@ theorem existsUnique_comp_eq_of_isPullback_projection (hσ : HasInvariantAffineC
   exact MorphismProperty.of_postcomp @Flat j (chartι σ U) (W' := .monomorphisms _)
     (inferInstanceAs (Mono (chartι σ U))) (by rw [hj]; infer_instance)
 
-/-- On global functions, `Spec Γ(O, W) ⟶ O` is the restriction to the affine open `W`. -/
-private theorem appTop_fromSpec_comp_ΓSpecIso_hom {O : Scheme.{u}} {W : O.Opens}
-    (hW : IsAffineOpen W) : hW.fromSpec.appTop ≫ (Scheme.ΓSpecIso Γ(O, W)).hom =
-      O.presheaf.map (homOfLE (le_top : W ≤ ⊤)).op := by
-  rw [Scheme.Hom.appTop, hW.fromSpec_app_of_le ⊤ le_top]
-  -- the last restriction map is the one along `⊤ ≤ ⊤`
-  change (_ ≫ _ ≫ (Spec Γ(O, W)).presheaf.map (𝟙 _)) ≫ _ = _
-  simp
-
 /-- **Base change of the quotient by a finite group, away from the points with inertia.** Let
 `q : X' ⟶ O` be the base change of the projection `X ⟶ X/G` along `i : O ⟶ X/G`, and let
 `σ' g : X' ⟶ X'` be the morphism over `O` which lifts the action of `g` on `X`. Suppose that
@@ -237,7 +228,11 @@ theorem existsUnique_comp_eq_of_isPullback_projection_of_forall_mem_inertia
     have h2 : (chartι σ U).appTop ≫ (Scheme.ΓSpecIso (.of R)).hom ≫ Spec.preimage j =
         i.appTop ≫ O.presheaf.map (homOfLE (le_top : W.val ≤ ⊤)).op := by
       rw [← Scheme.ΓSpecIso_naturality, Spec.map_preimage, ← Scheme.Hom.comp_appTop_assoc, hj,
-        Scheme.Hom.comp_appTop_assoc, appTop_fromSpec_comp_ΓSpecIso_hom W.property]
+        ← Iso.eq_comp_inv, Scheme.Hom.comp_appTop, Category.assoc,
+        ← W.property.fromSpec_appLE_self W.property.fromSpec_preimage_self.ge,
+        Scheme.Hom.map_appLE]
+      -- the inverse image of `⊤` is `⊤` by definition
+      exact congrArg _ (Scheme.Hom.appLE_eq_app _).symm
     refine Set.mem_of_eq_of_mem congr($(h2).hom s) (mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ ?_)
     exact hi W (by simpa [mul_comm] using hx)
 

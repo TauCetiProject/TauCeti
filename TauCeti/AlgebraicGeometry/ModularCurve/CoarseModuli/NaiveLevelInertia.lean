@@ -53,16 +53,6 @@ open ModuliProblem
 
 variable {B : Scheme.{u}} {A : Type} [CommGroup A]
 
-/-- Pulling back along the negation sends a naive `A`-structure `φ` to `φ⁻¹`. -/
-private theorem naiveLevelEquiv_map_of_total_eq_neg {X : EllObj B}
-    (α : (naiveLevel B A).obj (op X)) {f : X ⟶ X} (hb : f.base = 𝟙 _)
-    (ht : f.total = X.curve.neg) (a : A) :
-    (naiveLevelEquiv X ((naiveLevel B A).map f.op α)).val a = (naiveLevelEquiv X α).val a⁻¹ := by
-  rw [naiveLevelEquiv_map, MonoidHom.comp_apply, Eq.comm, EllipticCurveGeom.eq_pointsPullback_iff,
-    hb, ht, Category.id_comp, map_inv, EllipticCurveGeom.hom_inv_left, Category.assoc,
-    EllipticCurveGeom.neg_neg]
-  exact (Category.comp_id _).symm
-
 namespace CoarseModuliData
 
 variable {K : Type u} [Field K]
@@ -89,7 +79,9 @@ private theorem forall_eq_or_forall_eq_inv {σ : (MulAut A)ᵐᵒᵖ}
     (e.hom.zero_total.trans (by rw [he, Category.id_comp]))
   · refine .inl fun a ↦ hinj ((hσ a).symm.trans ?_)
     rw [show e.hom = 𝟙 _ from EllObj.hom_ext h, op_id, Functor.map_id_apply]
-  · exact .inr fun a ↦ hinj ((hσ a).symm.trans (naiveLevelEquiv_map_of_total_eq_neg α he h a))
+  · let X : EllObj B := ⟨_, s, E⟩
+    have h' : e.hom = X.negIso.hom := EllObj.hom_ext (h.trans X.negIso_hom_total.symm)
+    exact .inr fun a ↦ hinj ((hσ a).symm.trans (h' ▸ naiveLevelEquiv_map_negIso_hom X α a))
 
 /-- The case of `map_naiveLevelAction_eq_id_of_classify_eq` for an algebraically closed field. -/
 private theorem map_naiveLevelAction_eq_id_of_isAlgClosed (C : CoarseModuliData (naiveLevel B A))
@@ -108,7 +100,7 @@ private theorem map_naiveLevelAction_eq_id_of_isAlgClosed (C : CoarseModuliData 
   · have hβ : (naiveLevelAction B A σ).asIso.hom.app _ β =
         (naiveLevel B A).map X.negIso.hom.op β := by
       refine (naiveLevelEquiv X).injective (Subtype.ext (MonoidHom.ext fun a ↦ ?_))
-      rw [naiveLevelEquiv_map_of_total_eq_neg β X.negIso_hom_base X.negIso_hom_total]
+      rw [naiveLevelEquiv_map_negIso_hom]
       simp [hσ]
     rw [hβ, C.classify_natural, EllObj.negIso_hom_base, Category.id_comp]
 
@@ -127,6 +119,8 @@ theorem map_naiveLevelAction_eq_id_of_classify_eq (C : CoarseModuliData (naiveLe
   let := ((Scheme.ΓSpecIso (.of K)).commRingCatIsoToRingEquiv.toMulEquiv.isField
     (Field.toIsField K)).toField
   have hy : Function.Injective y.appTop := y.appTop.hom.injective
+  -- the source of `k` is the triple `⟨_, y ≫ s, E.baseChange y⟩` by definition of
+  -- `EllObj.baseChangeFunctor`
   refine C.map_naiveLevelAction_eq_id_of_isAlgClosed σ (E := E.baseChange y) (s := y ≫ s)
     (α := (naiveLevel B A).map k.op α) ?_ ?_ ?_
   · rw [EllipticCurveGeom.j_baseChange]
@@ -161,11 +155,13 @@ theorem mapAut_naiveLevelAction_eq_one_of_mem_inertia {V : EllObj B}
     rwa [Scheme.Hom.appLE_eq_app] at this
   rw [map_mul, map_sub, map_ofNat, IsUnit.mul_iff,
     ← EllipticCurveGeom.j_baseChange] at hj
-  have hc : C.classify _ (r.homEquiv k) = y :=
-    (congrArg EllObj.Hom.base (r.homEquiv.symm_apply_apply k)).trans
-      (V.baseChangeFunctorHom_base _)
+  have hc : C.classify _ (r.homEquiv k) = y := by
+    rw [ofRepresentableBy_classify, Equiv.symm_apply_apply]
+    exact V.baseChangeFunctorHom_base _
   refine Aut.ext_asIso_hom ?_
   rw [mapAut_apply_asIso, mapIso_hom, Aut.one_asIso, Iso.refl_hom]
+  -- the source of `k` is the triple `⟨_, y ≫ V.structureMap, V.curve.baseChange y⟩` by definition
+  -- of `EllObj.baseChangeFunctor`
   refine C.map_naiveLevelAction_eq_id_of_classify_eq σ
     (E := V.curve.baseChange y) (s := y ≫ V.structureMap) (α := r.homEquiv k) hj.1.ne_zero
     (sub_ne_zero.mp hj.2.ne_zero) ?_

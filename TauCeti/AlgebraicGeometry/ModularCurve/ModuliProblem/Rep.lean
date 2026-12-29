@@ -577,30 +577,49 @@ section Restrict
 
 variable {B' : Scheme.{u}} (p : B' ⟶ B)
 
+variable (D) in
+/-- The universal level structure of the restriction over `X` is the universal level structure of
+`𝒫` over the image of `X` in `Ell/B`, transported along `restrictFibreIso`. -/
+theorem restrict_universal (X : EllObj B') :
+    (D.restrict p).universal X =
+      (P.restrictFibreIso p X).inv.app (op _) (D.universal ((EllObj.map p).obj X)) := by
+  rw [← representableBy_homEquiv_id, ← representableBy_homEquiv_id, restrict_representableBy]
+  exact Functor.RepresentableBy.ofIso_homEquiv_apply _ _ _
+
 /-- The restriction to `Ell/B'` of a morphism `φ` of moduli problems over `Ell/B` induces the same
 morphisms of representing schemes as `φ`. -/
+@[simp]
 theorem mapRep_restrict (φ : P ⟶ P') (X : EllObj B') :
     mapRep (D.restrict p) (D'.restrict p) (Functor.whiskerLeft (EllObj.map p).op φ) X =
       mapRep D D' φ ((EllObj.map p).obj X) := by
-  have h : (D.restrict p).universal X =
-      (P.restrictFibreIso p X).inv.app (op _) (D.universal ((EllObj.map p).obj X)) := by
-    rw [← representableBy_homEquiv_id, ← representableBy_homEquiv_id]
-    exact Functor.RepresentableBy.ofIso_homEquiv_apply _ _ _
-  refine ((D'.restrict p).representableBy X).homEquiv.injective ?_
-  refine (homEquiv_mapRep _ X).trans (Eq.trans ?_ (Functor.RepresentableBy.ofIso_homEquiv_apply
-    (D'.representableBy _) (P'.restrictFibreIso p X).symm _).symm)
-  rw [h, restrictFibreIso_inv_app]
-  exact (NatTrans.naturality_apply φ _ _).trans ((congrArg (P'.map _)
-    (homEquiv_mapRep φ _).symm).trans congr($(P'.restrictFibreIso_inv_app p X (op _)) _).symm)
+  let Y := (EllObj.map p).obj X
+  -- The fibres of the restriction of `𝒫` and those of `𝒫` have the values of `𝒫` only by definition
+  -- of `restrict` and `fibre`, so the next three equalities are composed, and not rewritten.
+  have h₁ : ((D'.restrict p).representableBy X).homEquiv
+      (mapRep (D.restrict p) (D'.restrict p) (Functor.whiskerLeft (EllObj.map p).op φ) X) =
+        φ.app _ ((D.restrict p).universal X) :=
+    homEquiv_mapRep _ X
+  have h₂ : φ.app _ ((D.restrict p).universal X) =
+      (P'.restrictFibreIso p X).inv.app (op _) (φ.app _ (D.universal Y)) := by
+    rw [restrict_universal, restrictFibreIso_inv_app, restrictFibreIso_inv_app]
+    exact NatTrans.naturality_apply φ _ _
+  have h₃ : (P'.restrictFibreIso p X).inv.app (op _) (φ.app _ (D.universal Y)) =
+      ((D'.restrict p).representableBy X).homEquiv (mapRep D D' φ Y) := by
+    rw [restrict_representableBy]
+    exact ((Functor.RepresentableBy.ofIso_homEquiv_apply (D'.representableBy Y)
+      (P'.restrictFibreIso p X).symm _).trans (congrArg _ (homEquiv_mapRep φ Y))).symm
+  exact ((D'.restrict p).representableBy X).homEquiv.injective (h₁.trans (h₂.trans h₃))
 
 /-- The action on the restriction of `𝒫` to `Ell/B'` induced by an action on `𝒫` induces the same
 action on representing schemes. -/
+@[simp]
 theorem schemeAction_restrict {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B') :
     (D.restrict p).schemeAction (restrictAction p ρ) X =
       D.schemeAction ρ ((EllObj.map p).obj X) := by
   ext1 h
   refine Aut.ext_asIso_hom ?_
   rw [schemeAction_asIso_hom, restrictAction_asIso_hom, mapRep_restrict]
+  -- `(D.restrict p).rep X` is `D.rep ((EllObj.map p).obj X)` by definition (`restrict_rep`)
   exact (schemeAction_asIso_hom ρ _ h).symm
 
 end Restrict

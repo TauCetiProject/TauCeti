@@ -139,6 +139,9 @@ theorem restrictAction_asIso_inv {H : Type w} [Monoid H] (ρ : H →* Aut P) (h 
 
 /-- The restriction of a relatively representable problem is relatively representable, by the same
 schemes. -/
+-- This is exposed because `restrict_representableBy` below and the lemmas on the morphisms of
+-- representing schemes (`RelRepData.mapRep_restrict`, `RelRepData.schemeAction_restrict`) only
+-- typecheck if `(D.restrict p).rep X` unfolds to `D.rep ((EllObj.map p).obj X)`.
 @[expose]
 noncomputable def RelRepData.restrict (D : P.RelRepData) : (P.restrict p).RelRepData where
   rep X := D.rep ((EllObj.map p).obj X)
@@ -148,6 +151,13 @@ noncomputable def RelRepData.restrict (D : P.RelRepData) : (P.restrict p).RelRep
 @[simp]
 theorem RelRepData.restrict_rep (D : P.RelRepData) (X : EllObj B') :
     (D.restrict p).rep X = D.rep ((EllObj.map p).obj X) :=
+  (rfl)
+
+/-- The bijections which exhibit the schemes representing `P` as representing its restriction are
+those for `P`, transported along `restrictFibreIso`. -/
+theorem RelRepData.restrict_representableBy (D : P.RelRepData) (X : EllObj B') :
+    (D.restrict p).representableBy X =
+      (D.representableBy _).ofIso (P.restrictFibreIso p X).symm :=
   (rfl)
 
 /-- A property of all the structure morphisms of a relatively representable problem passes to its

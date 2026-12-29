@@ -114,11 +114,12 @@ private theorem act_comp_naiveLevelRestrictIso_hom (h : H.op) :
         (naiveLevelRestrictIso p).hom =
       (naiveLevelRestrictIso p).hom ≫ ((gammaNaiveKatzMazurQuotientData H).act h).asIso.hom := by
   refine naiveLevel_hom_ext fun X α ↦ ?_
-  rw [katzMazurQuotientDataOfFreeRestrict_act, katzMazurQuotientDataOfFree_act,
-    restrictAction_asIso_hom, NatTrans.comp_app_apply, NatTrans.comp_app_apply,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, naiveLevelEquiv_gammaNaiveAction_hom_app,
-    naiveLevelEquiv_naiveLevelRestrictIso_hom_app, naiveLevelEquiv_naiveLevelRestrictIso_hom_app]
-  exact naiveLevelEquiv_gammaNaiveAction_hom_app _ _ _
+  simp only [katzMazurQuotientDataOfFreeRestrict_act, katzMazurQuotientDataOfFree_act,
+    restrictAction_asIso_hom, NatTrans.comp_app_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    Functor.whiskerLeft_app, naiveLevelEquiv_gammaNaiveAction_hom_app]
+  -- `α` is a structure on the image of `X` in `Ell/B` by definition of `restrict`
+  rw [naiveLevelEquiv_naiveLevelRestrictIso_hom_app, naiveLevelEquiv_naiveLevelRestrictIso_hom_app]
+  exact naiveLevelEquiv_gammaNaiveAction_hom_app _ _ α
 
 /-- **The problem `[Γ(N)]/H` does not depend on the base**: over `Ell/B'` it is the restriction of
 the problem `[Γ(N)]/H` over `Ell/B` along `p : B' ⟶ B`. -/
