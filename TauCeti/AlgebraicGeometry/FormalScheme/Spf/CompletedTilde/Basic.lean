@@ -93,13 +93,12 @@ variable {A} in
 /-- The module `i^* M~` on `Spf A` is coherent when `M` is finitely presented. -/
 theorem isFinitePresentation_pullbackTilde_obj (M : ModuleCat.{u} A)
     [Module.FinitePresentation A M] : ((pullbackTilde A).obj M).IsFinitePresentation := by
-  have := AlgebraicGeometry.isFinitePresentation_tilde (R := .of A) M
-  obtain ⟨P, hP⟩ := Scheme.Modules.exists_isFinite_presentation_of_isAffine (tilde (R := .of A) M)
   -- The equivalence of modules on the scheme `Spec A` with modules on it as a formal scheme is the
-  -- identity by definition, so `P` is also a presentation there. The arguments are explicit because
+  -- identity by definition, so `M~` is also coherent there. The instance is explicit because
   -- instance search does not see through this identification.
-  exact @Modules.isFinitePresentation_pullback_obj_of_presentation _ _ (ofSpfToSpec A)
-    ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M)) P hP
+  exact @Modules.isFinitePresentation_pullback _ _ (ofSpfToSpec A)
+    ((Spec (.of A)).toFormalSchemeModulesEquiv.inverse.obj (tilde (R := .of A) M))
+    (AlgebraicGeometry.isFinitePresentation_tilde (R := .of A) M)
 
 /-- The module associated with the `A`-module `A` is the structure sheaf: `A^Δ ≅ 𝒪`. -/
 noncomputable def pullbackTildeSelfIso :
@@ -307,8 +306,6 @@ variable [IsNoetherianRing A]
 /-- For a noetherian adic ring `A`, the functor `M ↦ i^* M~` is left exact, since `i` is flat. It is
 also right exact, being a left adjoint. -/
 instance : PreservesFiniteLimits (pullbackTilde A) := by
-  have := Modules.preservesFiniteLimits_pullback_of_flat (ofSpfToSpec A)
-    fun p ↦ flat_stalkMap_ofSpfToSpec (A := A) p
   dsimp only [pullbackTilde]
   infer_instance
 

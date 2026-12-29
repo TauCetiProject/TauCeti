@@ -40,6 +40,8 @@ at a prime.
   maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are bijective.
 * `AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one`: passes a representative from `evalₐ I 1` to
   `evalOneₐ I`.
+* `AdicCompletion.evalOneₐ_mapₐ`, `AdicCompletion.evalOneₐ_congrₐ`: the induced maps of completions
+  modulo the ideals themselves.
 * `AdicCompletion.evalOneₐ_eq_zero_iff_forall`: the kernel of the projection onto `S ⧸ I` is the
   inverse limit of the ideals `I / I ^ n`.
 * `AdicCompletion.mapEquivOfSpanSingleton`: canonical algebra isomorphism
@@ -366,6 +368,22 @@ theorem evalOneₐ_eq_mk_of_evalₐ_one {z : AdicCompletion I S} {x : S}
     evalOneₐ I z = Ideal.Quotient.mk I x := by
   rw [← factorₐ_evalₐ_one, hx]
   exact Ideal.Quotient.factor_mk (le_of_eq (pow_one _)) x
+
+/-- Modulo `I'`, the map of completions `mapₐ f hf` is the map `S ⧸ I → S' ⧸ I'` induced by `f`. -/
+@[simp]
+theorem evalOneₐ_mapₐ (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : AdicCompletion I S) :
+    evalOneₐ I' (mapₐ f hf x) = Ideal.quotientMap I' (f : S →+* S') hf (evalOneₐ I x) := by
+  obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (evalₐ I 1 x)
+  rw [evalOneₐ_eq_mk_of_evalₐ_one hy.symm, Ideal.quotientMap_mk]
+  exact evalOneₐ_eq_mk_of_evalₐ_one (by rw [evalₐ_mapₐ, ← hy, Ideal.quotientMap_mk]; simp)
+
+/-- Modulo `I'`, the isomorphism of completions `congrₐ e he` is the map `S ⧸ I → S' ⧸ I'` induced
+by `e`. -/
+@[simp]
+theorem evalOneₐ_congrₐ (e : S ≃ₐ[R] S') (he : I.map e = I') (x : AdicCompletion I S) :
+    evalOneₐ I' (congrₐ e he x) =
+      Ideal.quotientMap I' (e : S →+* S') (he ▸ Ideal.le_comap_map) (evalOneₐ I x) :=
+  evalOneₐ_mapₐ (e : S →ₐ[R] S') (he ▸ Ideal.le_comap_map) x
 
 /-- **The kernel of the projection onto `S ⧸ I` is the inverse limit of the `I / I ^ n`**: an
 element of the completion vanishes modulo `I` if and only if each of its reductions lies in the

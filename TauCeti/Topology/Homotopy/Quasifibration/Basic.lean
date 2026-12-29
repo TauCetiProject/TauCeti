@@ -18,7 +18,8 @@ Serre fibrations are quasifibrations. The converse fails: a quasifibration need 
 its fibres are compared only up to weak homotopy equivalence. Under suitable hypotheses, such as the
 criteria of Dold and Thom for gluing, and homotopy-cartesian face squares for realisations of
 simplicial spaces, quasifibrations can be glued and realised where lifting properties are lost.
-Gluing over open covers is in `TauCeti.Topology.Homotopy.Quasifibration.OpenCover`.
+Gluing over open covers is in `TauCeti.Topology.Homotopy.Quasifibration.OpenCover`, and the
+criterion for deformations is in `TauCeti.Topology.Homotopy.Quasifibration.Deformation`.
 
 Unlike Dold and Thom, we do not require a quasifibration to be surjective. For example, `∅ → B` is a
 quasifibration, since its fibres and homotopy fibres are all empty. Surjectivity is automatic when
@@ -48,6 +49,7 @@ of Dold and Thom, this says that `p⁻¹(U)` is the homotopy pullback of `E` alo
 * `TauCeti.IsHurewiczFibration.isQuasifibration`,
   `TauCeti.TopCat.isQuasifibration_of_mem_serreFibrations`: Hurewicz and Serre fibrations are
   quasifibrations.
+* `ContinuousMap.isQuasifibration_of_subsingleton`: every map to a point is a quasifibration.
 * `ContinuousMap.IsQuasifibration.isHomotopyCartesian_iff_forall_fiber`: a commutative square of
   quasifibrations is homotopy-cartesian exactly when it induces weak homotopy equivalences of
   fibres.
@@ -362,5 +364,10 @@ theorem isQuasifibration_id : (ContinuousMap.id B).IsQuasifibration :=
 theorem isQuasifibration_fst (F : Type*) [TopologicalSpace F] :
     (ContinuousMap.fst : C(B × F, B)).IsQuasifibration :=
   IsHurewiczFibration.isQuasifibration (isHurewiczFibration_fst.{0} F)
+
+/-- Every map to a space with at most one point is a quasifibration. -/
+theorem isQuasifibration_of_subsingleton [Subsingleton B] (p : C(E, B)) : p.IsQuasifibration :=
+  IsHurewiczFibration.isQuasifibration
+    (isHurewiczFibration_of_subsingleton : IsHurewiczFibration.{0} p)
 
 end ContinuousMap
