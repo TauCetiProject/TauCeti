@@ -103,7 +103,8 @@ constant symplectic form on a vector space is its constant linear symplectic ori
   the image of `M` along `V`, carries the product of the complex orientations of `M` and `V` to
   the complex orientation of `M₂`.
 * `TauCeti.SmoothTwoForm.Tames.orientation_eq`: the symplectic orientation of a form taming `J`
-  is the complex orientation of `J`.
+  is the complex orientation of `J`. So all almost complex structures tamed by one form induce the
+  same orientation (`TauCeti.SmoothTwoForm.Tames.orientation_congr`).
 * `TauCeti.SmoothAlmostComplexStructure.orientation_ofComplexManifold`: on a complex manifold, the
   complex orientation is the canonical orientation `TauCeti.complexManifoldOrientation`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isOrientationPreservingAt_orientation`: smooth maps
@@ -542,6 +543,12 @@ theorem Tames.orientation_eq {J : SmoothAlmostComplexStructure I M} (hJ : σ.Tam
       SmoothAlmostComplexStructure.orientationAt_orientation]
     exact (AlmostComplexStructure.orientation_eq_of_tames
       ((hJ.isNondegenerate.tames_iff).1 hJ x) hk).symm
+
+/-- **Almost complex structures tamed by one form induce the same orientation**, the symplectic
+orientation of the form. -/
+theorem Tames.orientation_congr {J J' : SmoothAlmostComplexStructure I M} (hJ : σ.Tames J)
+    (hJ' : σ.Tames J') (hk : finrank ℝ E = k) : J.orientation hk = J'.orientation hk :=
+  (hJ.orientation_eq hk).symm.trans (hJ'.orientation_eq hk)
 
 end SmoothTwoForm
 
