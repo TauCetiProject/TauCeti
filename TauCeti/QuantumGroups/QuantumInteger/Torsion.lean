@@ -22,10 +22,12 @@ order `ℓ` gives quantum order `ℓ`. This distinction translates root-of-unity
 into the first-vanishing-index hypotheses used for Jones–Wenzl projections.
 
 These comparisons hold in positive characteristic too, provided `u ≠ ±1`. At the excluded
-units, the evaluations at `±2` are instead governed by the characteristic of the ring.
+units, the evaluations at `±2` are instead governed by the characteristic of the ring
+(`quantumOrder_add_inv_of_sq_eq_one`, `quantumOrder_two_eq_char`, `quantumOrder_two`).
 
-At every unit `u`, including `±1`, the quantum factorial `[n]!` vanishes exactly when `n` is at
-least the quantum order (`quantumOrder_add_inv_le_iff`).
+At every unit `u` of a nontrivial commutative ring without zero divisors, including `±1`, the
+quantum factorial `[n]!` vanishes exactly when `n` is at least the quantum order
+(`Units.quantumOrder_add_inv_le_iff`).
 
 ## References
 
@@ -95,9 +97,19 @@ theorem quantumOrder_add_inv_of_odd_orderOf (hu₁ : u ≠ 1)
   have hfin : IsOfFinOrder u := orderOf_pos_iff.mp hu.pos
   rw [quantumOrder_add_inv_eq_orderOf_sq hu₁ hu₂ hfin, hu.coprime_two_right.orderOf_pow]
 
-/-- The quantum factorial `[n]!` vanishes at a unit `u` exactly when `n` is at least the quantum
-order of `u + u⁻¹`. The units `±1` are allowed. -/
-theorem quantumOrder_add_inv_le_iff [Nontrivial R] (u : Rˣ) (n : ℕ) :
+/-- At a unit `u` with `u² = 1`, the quantum order of `u + u⁻¹ = ±2` is that of `2`. -/
+theorem quantumOrder_add_inv_of_sq_eq_one (hu : u ^ 2 = 1) :
+    quantumOrder ((u : R) + ↑u⁻¹) = quantumOrder (2 : R) := by
+  have hu' : (u : R) ^ 2 = 1 := by rw [← Units.val_pow_eq_pow_val, hu, Units.val_one]
+  rw [inv_eq_of_mul_eq_one_left ((sq u).symm.trans hu)]
+  rcases sq_eq_one_iff.mp hu' with h | h
+  · rw [h, one_add_one_eq_two]
+  · rw [h, ← neg_add, one_add_one_eq_two, quantumOrder_neg]
+
+/-- In a nontrivial commutative ring without zero divisors, the quantum factorial `[n]!` vanishes at
+a unit `u` exactly when `n` is at least the quantum order of `u + u⁻¹`. The units `±1` are
+allowed. -/
+theorem _root_.Units.quantumOrder_add_inv_le_iff [Nontrivial R] (u : Rˣ) (n : ℕ) :
     quantumOrder ((u : R) + ↑u⁻¹) ≤ n ↔
       laurentEval (R := ℤ) u (laurentQuantumFactorial n) = 0 := by
   rw [← not_iff_not, not_le, lt_quantumOrder_iff, laurentQuantumFactorial_def, map_prod, ← ne_eq,

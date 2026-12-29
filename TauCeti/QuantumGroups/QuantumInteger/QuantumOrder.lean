@@ -170,13 +170,23 @@ theorem quantumOrder_two [CharZero R] : quantumOrder (2 : R) = ⊤ := by
   intro n hn
   simpa using (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hn) : (n : R) ≠ 0)
 
+/-- In characteristic `p > 0` the quantum order at loop parameter two is `p`. -/
+theorem quantumOrder_two_eq_char (p : ℕ) [CharP R p] (hp : 0 < p) :
+    quantumOrder (2 : R) = p := by
+  refine (quantumOrder_eq_natCast_iff _ _).mpr ⟨hp, by simp, fun k hk hkp => ?_⟩
+  rw [qInt_two_left, ne_eq, CharP.cast_eq_zero_iff R p]
+  exact Nat.not_dvd_of_pos_of_lt hk hkp
+
+/-- The quantum orders of `δ` and `-δ` agree. -/
+@[simp]
+theorem quantumOrder_neg (δ : R) : quantumOrder (-δ) = quantumOrder δ := by
+  rw [quantumOrder_def, quantumOrder_def]
+  exact (Equiv.subtypeEquivRight fun n => by rw [qInt_neg_eq_zero_iff]).iInf_congr fun _ => rfl
+
 /-- At loop parameter negative two no positive-index quantum integer vanishes in
 characteristic zero. -/
-@[simp]
 theorem quantumOrder_neg_two [CharZero R] : quantumOrder (-2 : R) = ⊤ := by
-  rw [quantumOrder_eq_top_iff]
-  intro n hn
-  simp [qInt_neg_two_left, Nat.ne_of_gt hn]
+  rw [quantumOrder_neg, quantumOrder_two]
 
 end TauCeti
 
