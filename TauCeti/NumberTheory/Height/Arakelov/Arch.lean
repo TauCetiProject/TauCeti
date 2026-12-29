@@ -83,6 +83,9 @@ the sum of the finite terms (`TauCeti.finsum_logb_iSup_normAbs_algebraMap`).
   infinite places `w` give `∑_w log₂ |x|_w ≤ C arch f + D`.
 * `TauCeti.sum_logb_normAbs_inr_det_le`: Hadamard's inequality at all infinite places gives
   `∑_w log₂ |det B|_w ≤ N arch f - N (1/2) log₂ N` for `B` of size `N` with `‖B‖_w ≤ ‖f‖_w`.
+* `TauCeti.sum_logb_normAbs_inr_prod_le`: the inequality of arithmetic and geometric means at all
+  infinite places, `∑_w log₂ |∏ i, d i|_w ≤ N arch f - N (1/2) log₂ N` for a family `d` of size
+  `N` with `‖d‖_w ≤ ‖f‖_w`.
 * `TauCeti.logb_height2_le_arch_add_sum`: for a family that is integral at every finite place
   outside a finite set `S`, `log₂ height2 f ≤ arch f + ∑_{v ∈ S} log₂ max_i |f i|_v`.
 * `TauCeti.arch_nonneg`: `arch f ≥ 0` for a family of algebraic integers.
@@ -191,6 +194,14 @@ theorem archNorm_eq_frobenius_norm_map (w : InfinitePlace K) (B : Matrix ι κ K
   simp [norm_embedding_eq]
 
 variable [DecidableEq ι]
+
+/-- The Euclidean norm at `w` of the entries of a diagonal matrix is that of its diagonal
+(`Matrix.frobenius_norm_diagonal`). -/
+theorem archNorm_diagonal (w : InfinitePlace K) (d : ι → K) :
+    w.archNorm (fun p : ι × ι ↦ Matrix.diagonal d p.1 p.2) = w.archNorm d := by
+  open scoped Matrix.Norms.Frobenius in
+  rw [archNorm_eq_frobenius_norm_map, Matrix.diagonal_map (map_zero _),
+    Matrix.frobenius_norm_diagonal, archNorm_eq_norm]
 
 /-- **Hadamard's inequality at an infinite place.** For a square matrix `B` of size `N` over `K`,
 `w (det B) ≤ (‖B‖_w / √N) ^ N`, where `‖B‖_w` is the Euclidean norm at `w` of the entries of
@@ -319,6 +330,20 @@ theorem sum_logb_normAbs_inr_det_le {ι : Type*} [Fintype ι] [DecidableEq ι] {
   rw [logb_pow, logb_div hf0.ne' (sqrt_pos.2 hN0).ne', sqrt_eq_rpow,
     logb_rpow_eq_mul_logb_of_pos hN0]
   ring
+
+/-- **The inequality of arithmetic and geometric means over all infinite places.** If a family `d`
+indexed by a finite type of cardinality `N` has a nonzero product, and its Euclidean norm at every
+infinite place `w` is at most `‖f‖_w`, then the logarithms `log₂ |∏ i, d i|_w` of the
+degree-normalized absolute values sum to at most `N arch f - N (1/2) log₂ N`. This is Hadamard's
+inequality (`TauCeti.sum_logb_normAbs_inr_det_le`) for the diagonal matrix of `d`. -/
+theorem sum_logb_normAbs_inr_prod_le {ι : Type*} [Fintype ι] {d : ι → K} (hd : ∏ i, d i ≠ 0)
+    (f : κ → K) (hdf : ∀ w : InfinitePlace K, w.archNorm d ≤ w.archNorm f) :
+    ∑ w : InfinitePlace K, logb 2 (normAbs (.inr w) (∏ i, d i)) ≤
+      Fintype.card ι * arch f - Fintype.card ι * (1 / 2 * logb 2 (Fintype.card ι)) := by
+  classical
+  have h := sum_logb_normAbs_inr_det_le (B := Matrix.diagonal d) (by rwa [Matrix.det_diagonal]) f
+    fun w ↦ (InfinitePlace.archNorm_diagonal w d).trans_le (hdf w)
+  rwa [Matrix.det_diagonal] at h
 
 /-- The Euclidean height as a product over the places: the infinite factors are
 `‖f‖_w ^ (mult w / [K : ℚ])`, and the finite factors are the largest degree-normalized absolute
