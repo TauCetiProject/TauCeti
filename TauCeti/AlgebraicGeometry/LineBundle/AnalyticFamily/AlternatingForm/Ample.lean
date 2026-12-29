@@ -13,15 +13,13 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.Coordinates
 public import TauCeti.Analysis.Complex.AppellHumbert.AlternatingForm
 import Mathlib.AlgebraicGeometry.Group.Abelian
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Tensor
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
-import TauCeti.AlgebraicGeometry.LineBundle.Power
-import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Embedding
+import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Ample
 import TauCeti.AlgebraicGeometry.LineBundle.Theta.Uniformization
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Geometry.Hodge.WeightOne.ComplexTorus.AppellHumbert
@@ -142,32 +140,14 @@ theorem isRiemannForm_lineBundleForm_of_parallelogramLaw [LocallyOfFiniteType A.
     {N : InvertibleSheaf A.left} (hN : (LineBundleClass.mk N).IsAmple)
     (hNp : (LineBundleClass.mk N).ParallelogramLaw) :
     (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL N.obj) := by
-  -- Sections of `N ^ d` with affine nonvanishing loci that cover `A`.
-  obtain ⟨d, hd, S, haff, hS, hsec⟩ := N.exists_finset_nonvanishingLocus_eq_of_dvd hN
-  choose t ht using fun U : S ↦ hsec d dvd_rfl hd U.val U.property
-  have haff' (U : S) : IsAffineOpen ((N.objTensorPow d).obj.nonvanishingLocus (t U)) :=
-    (congrArg IsAffineOpen (ht U)).mpr (haff U.val U.property)
-  have hcov : ⨆ U : S, (N.objTensorPow d).obj.nonvanishingLocus (t U) = ⊤ :=
-    (iSup_congr ht).trans ((sSup_eq_iSup' (S : Set A.left.Opens)).symm.trans hS)
-  have : LocallyOfFiniteType (A.left.toSpecΓ ≫ Spec.map (CommRingCat.ofHom
-      ((Scheme.ΓSpecIso (.of k)).inv ≫ A.hom.appTop).hom)) := by
-    rw [(Scheme.toSpecΓ_SpecMap_eq_iff (g := A.hom)).2 (CommRingCat.ofHom_hom _)]
-    infer_instance
-  -- Sections of a further power define an immersion into a projective space over `k`.
-  obtain ⟨n, hn, K, -, t', hu, himm⟩ := (N.objTensorPow d).exists_isImmersion_of_isAffineOpen t
-    ((Scheme.ΓSpecIso (.of k)).inv ≫ A.hom.appTop).hom haff' hcov
-  have hp : (LineBundleClass.mk ((N.objTensorPow d).objTensorPow n)).ParallelogramLaw := by
-    rw [LineBundleClass.mk_objTensorPow, LineBundleClass.mk_objTensorPow]
-    exact (hNp.pow d).pow n
-  obtain ⟨D, θ, hD, hθ⟩ := exists_isPositive_hasThetaCoordinates_of_isUniformization
-    (N := (N.objTensorPow d).objTensorPow n) h hL hp hu
-  have hE : h.lineBundleForm hL ((N.objTensorPow d).objTensorPow n).obj =
-      (d * n) • h.lineBundleForm hL N.obj := by
-    rw [← lineBundleClassForm_ofMul_mk, LineBundleClass.mk_objTensorPow,
-      LineBundleClass.mk_objTensorPow, ← pow_mul, ofMul_pow, map_nsmul,
-      lineBundleClassForm_ofMul_mk]
-  exact .of_nsmul (Nat.mul_pos hd hn)
-    (hE ▸ h.isRiemannForm_lineBundleForm_of_hasThetaCoordinates hL hu hD hθ)
+  -- Sections of a power of `N` define an immersion into a projective space over `k`.
+  obtain ⟨n, hn, M, hM, _, _, t, ht, himm⟩ :=
+    N.exists_isImmersion_projectiveMap_of_isAmple hN A.hom
+  obtain ⟨D, θ, hD, hθ⟩ :=
+    exists_isPositive_hasThetaCoordinates_of_isUniformization h hL (hM ▸ hNp.pow n) ht
+  have hE : h.lineBundleForm hL M.obj = n • h.lineBundleForm hL N.obj := by
+    rw [← lineBundleClassForm_ofMul_mk, hM, ofMul_pow, map_nsmul, lineBundleClassForm_ofMul_mk]
+  exact .of_nsmul hn (hE ▸ h.isRiemannForm_lineBundleForm_of_hasThetaCoordinates hL ht hD hθ)
 
 end Theta
 

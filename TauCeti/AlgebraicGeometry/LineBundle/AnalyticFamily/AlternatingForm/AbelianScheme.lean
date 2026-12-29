@@ -112,9 +112,8 @@ structure sheaf, whose form is zero, is not ample. -/
 theorem lineBundleForm_ne_zero {N : InvertibleSheaf A.toOver.left}
     (hN : (LineBundleClass.mk N).IsAmple)
     (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ) ≠ 0) : A.lineBundleForm N.obj ≠ 0 := by
-  refine fun h0 ↦ hA (A.periodLattice_eq_bot_iff.1 ((Submodule.eq_bot_iff _).2 fun x hx ↦ ?_))
-  have hinj := (A.isRiemannForm_lineBundleForm hN).injective_neg
-  rw [h0] at hinj
-  exact congrArg Subtype.val (hinj (a₁ := ⟨x, hx⟩) (a₂ := 0) (by simp))
+  have : Nontrivial A.periodLattice :=
+    Submodule.nontrivial_iff_ne_bot.2 (mt A.periodLattice_eq_bot_iff.1 hA)
+  exact (A.isRiemannForm_lineBundleForm hN).nondegenerate.ne_zero
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

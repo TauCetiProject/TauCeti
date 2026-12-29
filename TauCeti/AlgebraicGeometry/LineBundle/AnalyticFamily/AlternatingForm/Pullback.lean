@@ -78,7 +78,7 @@ theorem lineBundleForm_pullback (h : IsUniformization e) (h' : IsUniformization 
     obtain ⟨l, rfl⟩ := ofAdd.surjective a
     simpa [Function.comp_def] using (hJ (ofAdd (f l))).comp F.differentiable
   rw [hE, ← AutomorphyFactor.alternatingForm_comapTranslation (fun a ↦ (hJ a).continuous)
-    F.continuous hFf fun a ↦ (hK a).continuous]
+    F.continuous hFf]
   -- Compute on the pull-backs of all sections of `N`.
   refine h.lineBundleForm_eq_alternatingForm_of_family hL T
     (U := fun p : Σ U : B.left.Opens, Γ(N, U) ↦ g.left ⁻¹ᵁ p.1)
@@ -98,10 +98,8 @@ omit [FiniteDimensional ℂ V] in
 /-- The linear lift of the inversion of a commutative group scheme is multiplication by `-1`. -/
 @[simp]
 theorem linearLift_inv [IsCommMonObj A] (h : IsUniformization e) :
-    h.linearLift h ι[A] = -LinearMap.id :=
-  (h.eq_linearLift h ι[A] fun v ↦ by
-    rw [LinearMap.neg_apply, LinearMap.id_apply, map_neg, ← inv_eq_map_inv, ofMul_inv,
-      ofMul_toMul]).symm
+    h.linearLift h ι[A] = -LinearMap.id := by
+  simpa [← GrpObj.inv_eq_inv] using h.linearLift_zpow h (𝟙 A) (-1)
 
 /-- **The pull-back of a line bundle along the inversion has the same form.** -/
 @[simp]

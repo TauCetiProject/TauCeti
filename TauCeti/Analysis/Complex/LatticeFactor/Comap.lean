@@ -21,6 +21,8 @@ the pulled-back factor `(l, z) ↦ J (f l) (F z)` has the alternating form `(l, 
 
 ## Main results
 
+* `TauCeti.AutomorphicBundles.AutomorphyFactor.continuous_comapTranslation`: the pull-back of a
+  continuous factor is continuous.
 * `TauCeti.AutomorphicBundles.AutomorphyFactor.alternatingForm_comapTranslation`: the form of the
   pull-back is the pull-back of the form.
 
@@ -36,6 +38,16 @@ open scoped Real
 
 namespace TauCeti.AutomorphicBundles.AutomorphyFactor
 
+/-- The pull-back of a continuous factor of automorphy along a continuous map is continuous. -/
+theorem continuous_comapTranslation {R V V' : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    [TopologicalSpace V] [AddCommMonoid V'] [Module R V'] [TopologicalSpace V']
+    {L : Submodule R V} {L' : Submodule R V'} {J : AutomorphyFactor (Multiplicative L') V' ℂˣ}
+    (hJ : ∀ g, Continuous fun z ↦ (J g z : ℂ)) {f : L →+ L'} {F : V → V'} (hFc : Continuous F)
+    (hF : ∀ (l : L) (z : V), F (z + l) = F z + f l) (g : Multiplicative L) :
+    Continuous fun z ↦ (J.comapTranslation f F hF g z : ℂ) := by
+  obtain ⟨l, rfl⟩ := ofAdd.surjective g
+  simpa [Function.comp_def] using (hJ (ofAdd (f l))).comp hFc
+
 variable {V V' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup V']
   [NormedSpace ℝ V'] {L : Submodule ℤ V} {L' : Submodule ℤ V'}
   {J : AutomorphyFactor (Multiplicative L') V' ℂˣ}
@@ -43,10 +55,11 @@ variable {V V' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCom
 /-- **The alternating form of a pull-back** is the pull-back of the alternating form. -/
 theorem alternatingForm_comapTranslation (hJ : ∀ g, Continuous fun z ↦ (J g z : ℂ))
     {f : L →ₗ[ℤ] L'} {F : V → V'} (hFc : Continuous F)
-    (hF : ∀ (l : L) (z : V), F (z + l) = F z + f.toAddMonoidHom l)
-    (hJF : ∀ g, Continuous fun z ↦ (J.comapTranslation f.toAddMonoidHom F hF g z : ℂ)) :
-    (J.comapTranslation f.toAddMonoidHom F hF).alternatingForm hJF =
+    (hF : ∀ (l : L) (z : V), F (z + l) = F z + f.toAddMonoidHom l) :
+    (J.comapTranslation f.toAddMonoidHom F hF).alternatingForm
+        (continuous_comapTranslation hJ hFc hF) =
       (J.alternatingForm hJ).compl₁₂ f f := by
+  have hJF := continuous_comapTranslation hJ hFc hF
   ext l m
   obtain ⟨a, ha, haJ⟩ := (hJ (ofAdd (f l))).exists_continuous_exp_two_pi_mul_I_eq
     fun _ ↦ Units.ne_zero _
