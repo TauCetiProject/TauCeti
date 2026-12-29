@@ -54,14 +54,8 @@ theorem homologyFunctor_map_smallEtaleTotalDirectImageBaseChangeMap_app_singleFu
   let α := (f.smallEtalePullbackSquareIso g f' g' A h).hom
   let a := f.smallEtaleAdjunction A
   let a' := f'.smallEtaleAdjunction A
-  have hOrdinary :
-      (f.smallEtalePushforwardBaseChangeMap g f' g' A h).app M =
-        (mateEquiv a a' α).app M := by
-    apply (a'.homEquiv _ _).symm.injective
-    rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit,
-      smallEtalePushforwardBaseChangeMap_counit_app, mateEquiv_counit]
   rw [smallEtaleTotalDirectImageBaseChangeMap_def, smallEtaleDerivedPullbackSquareIso_hom,
-    hOrdinary]
+    smallEtalePushforwardBaseChangeMap_def]
   exact TwoSquare.homologyFunctor_map_mateEquiv_mapDerivedCategory_app_singleFunctor_obj α a a' M
 
 end AlgebraicGeometry.Scheme.Hom

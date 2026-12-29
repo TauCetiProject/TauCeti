@@ -415,7 +415,7 @@ def rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso
 
 /-- The degree-zero comparison for an exact functor after a total right derived functor
 uses the exact functor's single-complex comparison followed by the right derived unit. -/
-@[simp, reassoc]
+@[reassoc]
 theorem rightDerivedFunctorCompMapDerivedCategoryHomologyZeroIso_hom_app
     (R : A ⥤ B) (G : B ⥤ E) [R.Additive] [PreservesFiniteLimits R]
     [HasInjectiveResolutions A] [TauCeti.HasKInjectiveResolutions A]
@@ -447,7 +447,7 @@ def mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso
 
 /-- The degree-zero comparison for a total right derived functor after an exact functor
 uses the right derived unit followed by the exact functor's single-complex comparison. -/
-@[simp, reassoc]
+@[reassoc]
 theorem mapDerivedCategoryCompRightDerivedFunctorHomologyZeroIso_hom_app
     (H : A ⥤ B) (R : B ⥤ E) [R.Additive] [PreservesFiniteLimits R]
     [HasInjectiveResolutions B] [TauCeti.HasKInjectiveResolutions B]
