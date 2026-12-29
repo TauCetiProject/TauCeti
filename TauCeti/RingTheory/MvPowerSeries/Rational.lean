@@ -14,8 +14,12 @@ import TauCeti.RingTheory.MvPowerSeries.Basic
 
 A power series `F` in the variables `σ` over a commutative semiring `R` is *rational*
 (`MvPowerSeries.IsRational`) if `Q * F = P` for polynomials `P` and `Q` such that `Q` is a
-non-zero-divisor of `MvPolynomial σ R`, that is, if `F` is the expansion of a fraction `P / Q`.
-Over a domain the condition on `Q` is `Q ≠ 0` (`MvPowerSeries.isRational_iff_exists_ne_zero`).
+non-zero-divisor of `MvPolynomial σ R`. In general, multiplication by such a `Q` need not be
+injective on power series, so the equation need not determine `F` uniquely.
+
+Over an integral domain the condition on `Q` is `Q ≠ 0`
+(`MvPowerSeries.isRational_iff_exists_ne_zero`). In this case the power series ring is also
+a domain, so `F` is the unique power series expansion of the fraction `P / Q`.
 
 The rational series form an `R`-subalgebra of `MvPowerSeries σ R` containing the polynomials
 (`MvPowerSeries.rationalSubalgebra`). Over a field the inverse of a rational series is rational,
