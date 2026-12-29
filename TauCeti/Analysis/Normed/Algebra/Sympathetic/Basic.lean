@@ -47,6 +47,8 @@ is determined by its component at the point (`TauCeti.SympatheticVectorSpace.con
 
 ## Main results
 
+* `TauCeti.SympatheticAlgebra.completeSpace_base`: a normed field which has a sympathetic algebra is
+  complete.
 * `TauCeti.SympatheticAlgebra.isInitialPoint`: the point is an initial sympathetic algebra.
 
 ## References
@@ -139,6 +141,13 @@ instance (Λ : SympatheticAlgebra.{u, v} p C) : Nontrivial Λ := Λ.isSympatheti
 
 instance (Λ : SympatheticAlgebra.{u, v} p C) : NormOneClass Λ :=
   Λ.isSympathetic.isPowMul_norm.normOneClass
+
+/-- A normed field `C` which has a sympathetic algebra `Λ` is complete. -/
+theorem completeSpace_base (Λ : SympatheticAlgebra.{u, v} p C) : CompleteSpace C := by
+  -- A point `Λ → C` makes `C` a retract of `Λ`.
+  obtain ⟨φ, -⟩ := Λ.isSympathetic.exists_apply_ne_zero 1 one_ne_zero
+  exact .of_comp_eq_id φ (algebraMap C Λ) (funext fun c ↦ AlgHomClass.commutes φ c) φ.continuous
+    (algebraMap_isometry C Λ).uniformContinuous
 
 /-- The sympathetic algebra given by a complete sympathetic normed `C`-algebra. -/
 abbrev of (Λ : Type v) [NormedCommRing Λ] [NormedAlgebra C Λ] [CompleteSpace Λ]

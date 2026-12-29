@@ -168,9 +168,9 @@ private theorem div_sqrt_two_le_of_le_mul_add {x r C K w : ℝ} (hr : 0 < r)
     grind
   exact hexp ▸ h
 
-/-- With `s = |φ|²` and `t = |β|²`, the vacuum defect is controlled by the spinor defect:
+/-- For `s = |φ|²` and `t = |β|²`, the vacuum defect is controlled by the spinor defect:
 `(r / 4) max (1 - s) 0 ≤ (r / 4) |1 - s - t| + r t / 4`. -/
-private theorem div_mul_max_le_div_mul_abs_add {s t r : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
+theorem div_mul_max_le_div_mul_abs_add {s t r : ℝ} (hr : 0 ≤ r) (ht : 0 ≤ t) :
     r / 4 * max (1 - s) 0 ≤ r / 4 * |1 - s - t| + r * t / 4 := by
   have h1 := le_abs_self (1 - s - t)
   have h0 := abs_nonneg (1 - s - t)
