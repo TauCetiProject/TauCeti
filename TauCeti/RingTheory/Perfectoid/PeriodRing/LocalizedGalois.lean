@@ -11,10 +11,10 @@ public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRham
 /-!
 # Galois invariants of `B_max` and `B_cris`
 
-Let `𝓞_ℂ_[p]` be the ring of integers of `ℂ_p` and `K` a finite extension of `ℚ_p` in `ℚ̄_p`. The
-absolute Galois group of `K` acts on the period rings of `𝓞_ℂ_[p]`, and the injective maps
-`B_cris → B_max → B_dR` are equivariant. Therefore the invariants of `B_max` and of `B_cris` lie in
-`K`, the field of invariants of `B_dR`.
+Let `𝓞_ℂ_[p]` be the ring of integers of `ℂ_p` and `K` a finite extension of `ℚ_p` in the algebraic
+closure of `ℚ_p`. The absolute Galois group of `K` acts on the period rings of `𝓞_ℂ_[p]`, and the
+injective maps `B_cris → B_max → B_dR` are equivariant. Therefore the invariants of `B_max` and of
+`B_cris` lie in `K`, the field of invariants of `B_dR`.
 
 ## Main results
 
