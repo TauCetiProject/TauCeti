@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.MaximalUnramified
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.LocalH2Bound
 import TauCeti.NumberTheory.LocalField.AlgebraicExtension.Tower
+import TauCeti.NumberTheory.LocalField.Henselian
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
 
 /-!
@@ -269,7 +270,7 @@ theorem invMap_relBrInfl_unramified (L : Type) [Field L] [ValuativeRel L] [Topol
 section Restriction
 
 variable (L : Type) [Field L] [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-  [Algebra K L] [ValuativeExtension K L] (σ : L →ₐ[K] SeparableClosure K)
+  [Algebra K L] (σ : L →ₐ[K] SeparableClosure K)
 
 /-- The unramified extension of degree `f` of `L` inside its separable closure. -/
 local notation "𝓥" f:max => unramifiedExtension L (SeparableClosure L) f
@@ -284,6 +285,7 @@ theorem invMap_brBaseChange (x : Br K) :
   -- inflated from the unramified extension `L_f/L` of degree `f`, which contains the image of
   -- `K_f` under an embedding `Kˢ → Lˢ`, and the base change from `K_f/K` to `L_f/L` multiplies
   -- the unramified invariant by `[L : K]`.
+  have := ValuativeExtension.of_isNonarchimedeanLocalField K L
   obtain ⟨f, y, rfl⟩ := (mem_unramifiedBr_iff K).1 (unramifiedBr_eq_top K ▸ AddSubgroup.mem_top x)
   let ψ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
   have hψ (e : 𝓤 f) : ψ (e : SeparableClosure K) ∈ 𝓥 f :=
@@ -334,7 +336,6 @@ private theorem exists_addEquiv_brBaseChange :
   let _ := algebraicExtensionValuativeRel K L
   let _ := algebraicExtensionNormedFieldTopology K L
   have := finiteExtension_isNonarchimedeanLocalField K L
-  have := algebraicExtension_valuativeExtension K L
   exact ⟨invMap L, invMap_brBaseChange K L⟩
 
 /-- **A finite extension `L/K` splits a Brauer class of a nonarchimedean local field `K` exactly
@@ -394,7 +395,7 @@ finite extension `L/K` of nonarchimedean local fields embedded in `Kˢ` by `σ` 
 invariant, `inv_K (cor y) = inv_L y`. -/
 @[simp]
 theorem invMap_brCor [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
-    [ValuativeExtension K L] (y : Br L) : invMap K (brCor K L σ y) = invMap L y := by
+    (y : Br L) : invMap K (brCor K L σ y) = invMap L y := by
   obtain ⟨x, rfl⟩ := brRes_surjective K L σ y
   rw [brCor_brRes, map_nsmul, invMap_brRes]
 
@@ -404,7 +405,6 @@ theorem brCor_bijective : Function.Bijective (brCor K L σ) := by
   let _ := algebraicExtensionValuativeRel K L
   let _ := algebraicExtensionNormedFieldTopology K L
   have := finiteExtension_isNonarchimedeanLocalField K L
-  have := algebraicExtension_valuativeExtension K L
   have h : ⇑(brCor K L σ) = (invMap K).symm ∘ invMap L :=
     funext fun y => (invMap K).eq_symm_apply.2 (invMap_brCor K L σ y)
   rw [h]

@@ -12,6 +12,7 @@ public import Mathlib.GroupTheory.Subgroup.Centralizer
 import TauCeti.Algebra.Group.Conj
 import TauCeti.GroupTheory.GroupExtension.Basic
 import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.Logic.Function.Fiber
 
 /-!
 # Conjugacy classes of the kernel of a group extension
@@ -59,15 +60,26 @@ theorem map_inl_mk_conjAct (a : N) (g : E) :
   rw [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm, isConj_iff]
   exact ⟨g, S.inl_conjAct_comm.symm⟩
 
-/-- Choose a conjugator in `E` representing a class in the fibre over the class of `a`. -/
-private theorem exists_mk_conjAct_eq (a : N)
-    (c : {c : ConjClasses N // c.map S.inl = ConjClasses.mk (S.inl a)}) :
-    ∃ g : E, ConjClasses.mk (S.conjAct g a) = c.val := by
-  obtain ⟨c, hc⟩ := c
+/-- The class in the fibre represented by conjugation by `g`. -/
+private noncomputable def conjClassInFiber (a : N) (g : E) :
+    {c : ConjClasses N // c.map S.inl = ConjClasses.mk (S.inl a)} :=
+  ⟨ConjClasses.mk (S.conjAct g a), S.map_inl_mk_conjAct a g⟩
+
+/-- Every class in the fibre has a representative obtained by conjugation in the extension. -/
+private theorem conjClassInFiber_surjective (a : N) :
+    Function.Surjective (S.conjClassInFiber a) := by
+  rintro ⟨c, hc⟩
   obtain ⟨b, rfl⟩ := ConjClasses.exists_rep c
   rw [ConjClasses.map_mk, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm, isConj_iff] at hc
   obtain ⟨g, hg⟩ := hc
-  exact ⟨g, congrArg _ (S.inl_injective (S.inl_conjAct_comm.trans hg))⟩
+  exact ⟨g, Subtype.ext (congrArg ConjClasses.mk (S.inl_injective (S.inl_conjAct_comm.trans hg)))⟩
+
+/-- The coset map and the conjugate class map have the same fibres. -/
+private theorem quotient_eq_iff_conjClassInFiber_eq (a : N) (g g' : E) :
+    (QuotientGroup.mk (S.rightHom g) : G ⧸ (Subgroup.centralizer {S.inl a}).map S.rightHom) =
+      QuotientGroup.mk (S.rightHom g') ↔ S.conjClassInFiber a g = S.conjClassInFiber a g' := by
+  rw [← S.isConj_conjAct_iff, Subtype.ext_iff]
+  exact ConjClasses.mk_eq_mk_iff_isConj.symm
 
 /-- **The classes of the kernel inside a class of the extension.** For `a : N`, the conjugacy
 classes of `N` in the `E`-conjugacy class of `a` are in bijection with the quotient of `G` by the
@@ -75,22 +87,20 @@ image of the centralizer of `a` in `E`. -/
 noncomputable def conjClassesFiberEquiv (a : N) :
     {c : ConjClasses N // c.map S.inl = ConjClasses.mk (S.inl a)} ≃
       G ⧸ (Subgroup.centralizer {S.inl a}).map S.rightHom :=
-  .ofBijective (fun c ↦ QuotientGroup.mk (S.rightHom (S.exists_mk_conjAct_eq a c).choose)) <| by
-    refine ⟨fun c c' h ↦ Subtype.ext ?_, fun q ↦ ?_⟩
-    · rw [← (S.exists_mk_conjAct_eq a c).choose_spec, ← (S.exists_mk_conjAct_eq a c').choose_spec]
-      exact ConjClasses.mk_eq_mk_iff_isConj.2 ((S.isConj_conjAct_iff a _ _).2 h)
-    · obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-      obtain ⟨g, rfl⟩ := S.rightHom_surjective x
-      have hg := (S.exists_mk_conjAct_eq a ⟨_, S.map_inl_mk_conjAct a g⟩).choose_spec
-      exact ⟨_, (S.isConj_conjAct_iff a _ _).1 (ConjClasses.mk_eq_mk_iff_isConj.1 hg)⟩
+  .ofBijective _ <| (S.conjClassInFiber_surjective a).bijective_extend_of_same_fibers
+    (QuotientGroup.mk_surjective.comp S.rightHom_surjective)
+    (S.quotient_eq_iff_conjClassInFiber_eq a) (fun _ ↦ QuotientGroup.mk 1)
 
 /-- The class of `g a g⁻¹` corresponds to the image of `g`. -/
 @[simp]
 theorem conjClassesFiberEquiv_mk (a : N) (g : E) :
     S.conjClassesFiberEquiv a ⟨ConjClasses.mk (S.conjAct g a), S.map_inl_mk_conjAct a g⟩ =
       QuotientGroup.mk (S.rightHom g) := by
-  have hg := (S.exists_mk_conjAct_eq a ⟨_, S.map_inl_mk_conjAct a g⟩).choose_spec
-  exact (S.isConj_conjAct_iff a _ _).1 (ConjClasses.mk_eq_mk_iff_isConj.1 hg)
+  have hf : Function.FactorsThrough
+      (fun g ↦ (QuotientGroup.mk (S.rightHom g) :
+        G ⧸ (Subgroup.centralizer {S.inl a}).map S.rightHom))
+      (S.conjClassInFiber a) := fun {x y} ↦ (S.quotient_eq_iff_conjClassInFiber_eq a x y).2
+  exact hf.extend_apply (fun _ ↦ QuotientGroup.mk 1) g
 
 /-- The inverse sends the coset of the image of `g` to the class of `g a g⁻¹`. -/
 @[simp]
