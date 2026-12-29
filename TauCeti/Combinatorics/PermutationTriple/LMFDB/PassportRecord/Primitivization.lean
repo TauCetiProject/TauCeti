@@ -17,15 +17,16 @@ without the orbit letter that ends the label of a map. Here a row of the table o
 that passport label is read as sharing the passport of the block quotient of the chosen reference
 triple; this does not identify a particular quotient map, and it does not assert
 that every map of the passport factors through a map of that row.
-A valid passport row carries a block of sheets of its reference triple `t`, and a maximal proper
-one (`TauCeti.PermutationTriple.LMFDB.PassportRecord.IsValidAt`). This file ties the stored label
-to the mathematics through that block rather than through a label lookup:
+A valid passport row carries a block of sheets of its reference triple `t`, a maximal proper one or,
+when the degree is one, the set of all sheets
+(`TauCeti.PermutationTriple.LMFDB.PassportRecord.IsValidAt`). This file ties the stored label to the
+mathematics through that block rather than through a label lookup:
 `TauCeti.PermutationTriple.LMFDB.BelyiRecord.IsPrimitivizationOf q r t` says that the map row `q`
 has the stored primitivization of `r` as its passport label, and that it is a valid row for the
 passport of the quotient of `t` by the translates of the stored block
-(`TauCeti.PermutationTriple.blockQuotient`).
-Geometrically, the cover described by `t` factors through the cover described by the quotient, and
-the fibres of the intermediate map are the translates of the block.
+(`TauCeti.PermutationTriple.blockQuotient`). Geometrically, the cover described by `t` factors
+through the cover described by the quotient, and the fibres of the intermediate map are the
+translates of the block.
 
 A primitivization is not canonical: a triple can have several maximal block systems. The row `q`
 certifies the one chosen by the stored block, and nothing here asserts that another choice gives
@@ -97,7 +98,8 @@ namespace IsPrimitivizationOf
 variable {q : BelyiRecord m} {r : PassportRecord n} {t : ConnectedTriple n}
 
 /-- The stored triples of the primitivization of a valid passport row denote primitive triples:
-the quotient by a maximal proper block is primitive. -/
+the quotient by a maximal proper block is primitive, and in degree one the quotient by the only
+nonempty block has degree one. -/
 theorem isPrimitive_toTriple (hr : r.IsValidAt t) (h : q.IsPrimitivizationOf r t)
     {s : StoredTriple m} (hs : s ∈ q.triples) : s.toTriple.IsPrimitive := by
   obtain ⟨e, hq⟩ := h.exists_isValidFor

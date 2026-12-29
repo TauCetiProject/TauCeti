@@ -49,7 +49,8 @@ functor `F` and its derived functor, the comparison is
   `CategoryTheory.Functor.leftDerivedTensorComparison_right_unitality`: if `F` is monoidal, then
   `LF` preserves the unit in degree `0`, compatibly with the unitors.
 
-Compatibility with associativity is not treated here.
+Compatibility with the associators is part of the monoidal structure on `LF` constructed in
+`TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Braided`.
 
 ## References
 

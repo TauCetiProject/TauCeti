@@ -89,7 +89,7 @@ variable {U : Subgroup (M ≃ₐ[K] M)} {x : M}
 product of `X - y` over its orbit, whose coefficients are fixed by `U`. -/
 theorem isIntegral_fixedField_of_finite_orbit (hx : (orbit U x).Finite) :
     IsIntegral (fixedField U) x :=
-  Algebra.IsInvariant.isIntegral_of_finite_orbit (G := U) _ hx
+  TauCeti.Algebra.IsInvariant.isIntegral_of_finite_orbit (G := U) _ hx
 
 /-- An element integral over the fixed field of `U` has a finite `U`-orbit, contained in the roots
 of its minimal polynomial. -/
@@ -109,27 +109,28 @@ the product of `X - y` over that orbit. -/
 theorem map_minpoly_fixedField_eq_prod_orbit (hx : (orbit U x).Finite) :
     (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) =
       ∏ y ∈ hx.toFinset, (X - C y) := by
-  have h := Algebra.IsInvariant.map_minpoly_eq_prod_orbit (fixedField U) (G := U) (x := x) hx
+  have h := TauCeti.Algebra.IsInvariant.map_minpoly_eq_prod_orbit
+    (fixedField U) (G := U) (x := x) hx
   exact h
 
 /-- **The orbit of an integral element is the root set of its minimal polynomial** over the fixed
 field. -/
 theorem orbit_eq_rootSet_minpoly_fixedField (hx : IsIntegral (fixedField U) x) :
     orbit U x = (minpoly (fixedField U) x).rootSet M :=
-  Algebra.IsInvariant.orbit_eq_rootSet_minpoly _ U hx
+  TauCeti.Algebra.IsInvariant.orbit_eq_rootSet_minpoly _ U hx
 
 variable (U x) in
 /-- **The degree over the fixed field is the index of the stabilizer.** When the orbit is
 infinite both sides are `0`: the element is then not integral over the fixed field. -/
 theorem natDegree_minpoly_fixedField_eq_index_stabilizer :
     (minpoly (fixedField U) x).natDegree = (stabilizer U x).index :=
-  Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer _ U x
+  TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer _ U x
 
 /-- **Elements integral over a fixed field are separable over it**, whatever the
 characteristic: the minimal polynomial is a product of distinct linear factors. -/
 theorem isSeparable_fixedField_of_isIntegral (hx : IsIntegral (fixedField U) x) :
     IsSeparable (fixedField U) x :=
-  Algebra.IsInvariant.isSeparable_of_isIntegral _ U hx
+  TauCeti.Algebra.IsInvariant.isSeparable_of_isIntegral _ U hx
 
 variable (U) in
 /-- **Infinite Artin's theorem**: if `M` is algebraic over the fixed field `M^U` of a subgroup `U`
@@ -138,7 +139,7 @@ element of `M` is integral over `M^U`, so its `U`-orbit is finite and its minima
 `M^U` splits as the separable product of `X - y` over that orbit. -/
 instance (priority := low) isGalois_fixedField_of_isAlgebraic
     [Algebra.IsAlgebraic (fixedField U) M] : IsGalois (fixedField U) M :=
-  Algebra.IsInvariant.isGalois_of_isAlgebraic _ U
+  TauCeti.Algebra.IsInvariant.isGalois_of_isAlgebraic _ U
 
 end Orbit
 

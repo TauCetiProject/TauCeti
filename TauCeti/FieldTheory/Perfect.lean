@@ -41,7 +41,7 @@ perfectness of residue fields is deduced from finiteness of power classes.
 
 * `IsFractionRing.perfectRing`: the fraction field of a perfect ring is perfect.
 * `Ideal.perfectRing_residueField`: the residue field of a perfect ring at a prime ideal is perfect.
-* `FixedPoints.perfectField_subfield`: the fixed subfield of an action on a perfect field is
+* `TauCeti.FixedPoints.perfectField_subfield`: the fixed subfield of an action on a perfect field is
   perfect.
 * `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
 * `TauCeti.prime_and_exists_forall_pow_ne_of_not_perfectField`: `p` is prime and some `t : k` is
@@ -78,7 +78,7 @@ instance Ideal.perfectRing_residueField {R : Type*} [CommRing R] (𝔭 : Ideal R
     exact IsFractionRing.perfectRing (R ⧸ 𝔭) p
 
 /-- **The fixed subfield of an action by ring endomorphisms on a perfect field is perfect.** -/
-instance FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Field F]
+instance TauCeti.FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Field F]
     [MulSemiringAction G F] [PerfectField F] : PerfectField (FixedPoints.subfield G F) := by
   obtain ⟨p, _⟩ := ExpChar.exists (FixedPoints.subfield G F)
   have : ExpChar F p :=

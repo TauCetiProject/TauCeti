@@ -11,6 +11,7 @@ public import Mathlib.GroupTheory.PGroup
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Notation
+import TauCeti.Algebra.Group.Subgroup.Finite
 
 /-!
 # Suzuki groups from explicit matrix generators
@@ -46,6 +47,8 @@ of the Suzuki group by its generators, so clients need not unfold the subgroup d
 * `TauCeti.Suzuki.weyl_mul_weyl`: the Weyl generator is an involution.
 * `TauCeti.Suzuki.isPGroup_unipotentSubgroup` and `TauCeti.Suzuki.isPGroup_unipotentSubgroupOf`:
   the unipotent subgroup is a `2`-group.
+* `TauCeti.Suzuki.natCard_unipotentSubgroupOf`: `U` has order `q²`, with `q = 2^(2n+1)`.
+* `TauCeti.Suzuki.not_isMulCommutative_unipotentSubgroupOf`: `U` is not commutative, for `n ≠ 0`.
 * `TauCeti.Suzuki.exists_pow_two_pow_succ_ne_sq_iff`: the generator field has a unit `κ` with
   `κ^θ ≠ κ^2` exactly when `n ≠ 0`, so for `n ≠ 0` the torus of the Suzuki group acts
   nontrivially on its unipotent generators.
@@ -326,6 +329,26 @@ theorem isPGroup_unipotentSubgroup : IsPGroup 2 (unipotentSubgroup n) := fun g �
 /-- The unipotent subgroup is a `2`-group inside the Suzuki group. -/
 theorem isPGroup_unipotentSubgroupOf : IsPGroup 2 (unipotentSubgroupOf n) :=
   (isPGroup_unipotentSubgroup n).comap_subtype
+
+/-- The unipotent subgroup of the Suzuki group `Sz(q)`, `q = 2^(2n+1)`, has order `q²`. -/
+theorem natCard_unipotentSubgroupOf : Nat.card (unipotentSubgroupOf n) = (2 ^ (2 * n + 1)) ^ 2 := by
+  rw [Subgroup.card_subgroupOf_eq_of_range_eq (unipotentSubgroup_le_suzukiGroup n)
+    (f := fun p : _ × _ ↦ unipotent n p.1 p.2)
+    (fun _ _ h ↦ Prod.ext_iff.mpr ((unipotent_inj n).mp h)) (by ext; simp)]
+  simp only [Nat.card_prod, GaloisField.card 2 (2 * n + 1) (by omega), sq]
+
+variable {n} in
+/-- **The unipotent subgroup of `Sz(2^(2n+1))` is not commutative** for `n ≠ 0`. -/
+theorem not_isMulCommutative_unipotentSubgroupOf (hn : n ≠ 0) :
+    ¬ IsMulCommutative (unipotentSubgroupOf n) := fun hcomm ↦ by
+  obtain ⟨κ, hκ⟩ := (exists_pow_two_pow_succ_ne_sq_iff n).mpr hn
+  have hmem (a) : (⟨unipotent n a 0, unipotent_mem_suzukiGroup a 0⟩ : suzukiGroup n) ∈
+      unipotentSubgroupOf n := Subgroup.mem_subgroupOf.mpr (mem_unipotentSubgroup.mpr ⟨a, 0, rfl⟩)
+  -- If `u(κ, 0)` and `u(1, 0)` commute then `κ = κ^θ`, and then also `κ^θ = κ^(θ²) = κ²`.
+  have h := congrArg Subtype.val (setLike_mul_comm (hmem κ) (hmem 1))
+  simp only [Subgroup.coe_mul, unipotent_mul_unipotent, unipotent_inj, one_pow, mul_one, one_mul,
+    add_zero, zero_add] at h
+  exact hκ (by simpa only [← h.2] using pow_two_pow_succ_pow_two_pow_succ n κ.val)
 
 /-- The Weyl generator, as an element of the Suzuki group. -/
 abbrev weylOf : suzukiGroup n :=

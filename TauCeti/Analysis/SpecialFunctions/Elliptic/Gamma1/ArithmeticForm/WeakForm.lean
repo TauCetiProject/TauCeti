@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.AlgebraicRule
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ArithmeticForm.Basic
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.AuxiliaryLevel
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.RegularFunction
 
 /-!
 # Weak forms on `Γ₁(N)` are weak arithmetic modular forms
 
 The analytic avatar of a weak arithmetic modular form `f` of weight `k` on `Γ₁(N)` over `ℂ` is the
-weak form `z ↦ (2 π i)⁻ᵏ f(E_z, α_z)` (`TauCeti.analyticAvatar`). This file proves that for `N ≥ 4`
-nothing is lost and nothing is missing: taking avatars is an isomorphism
+weak form `z ↦ (2 π i)⁻ᵏ f(E_z, α_z)` (`TauCeti.analyticAvatar`). This file proves that for every
+`N ≥ 1` nothing is lost and nothing is missing: taking avatars is an isomorphism
 
 `weakArithmeticForms ℂ N k ≃ₗ[ℂ] weakFormCarrier (Gamma1 N) k` (`TauCeti.analyticAvatarEquiv`)
 
@@ -28,15 +30,21 @@ values on families too.
 
 ## The proof
 
-Weak arithmetic modular forms are the rules `X ↦ u ^ k * t(x)` of the regular functions `t` on
-`Y₁(N)_ℂ` (`TauCeti.IsWeakArithmeticForm.existsUnique_regularFunctionRule_eq`). At `(E_z, α_z)` the
-scale `u` is that of the Tate normal form of `(E_z, 1 / N)`, and `x` is the point `u₁(z)`.
-
-*Injectivity.* The points `u₁(z)` separate the regular functions on `Y₁(N)_ℂ`.
-
-*Surjectivity.* A weak form is `u(z) ^ k * t(u₁(z))` for some regular function `t`
+*Levels `N ≥ 4`.* Weak arithmetic modular forms are the rules `X ↦ u ^ k * t(x)` of the regular
+functions `t` on `Y₁(N)_ℂ` (`TauCeti.IsWeakArithmeticForm.existsUnique_regularFunctionRule_eq`). At
+`(E_z, α_z)` the scale `u` is that of the Tate normal form of `(E_z, 1 / N)`, and `x` is the point
+`u₁(z)`. The comparison is injective as the points `u₁(z)` separate the regular functions on
+`Y₁(N)_ℂ`. It is surjective as a weak form is `u(z) ^ k * t(u₁(z))` for some regular function `t`
 (`TauCeti.IsWeakForm.exists_eq_tateNormalFormScale_zpow_mul_sectionValue`), which is where the
 algebraicity of the compact Riemann surface `X₁(N)` enters.
+
+*All levels.* For `N ≤ 3` marked curves can have automorphisms, so `Y₁(N)` is not a fine moduli
+space, and forms are not given by regular functions as above. Instead, for every `N`, choose `M`
+prime to `N` with `N M ≥ 4`; here `M = 4 N + 1`. A weak form `F` on `Γ₁(N)` is one on `Γ₁(N M)`, so
+it is the avatar of a form `g` of level `N M`. As `F` is invariant under `Γ₁(N)`, the value of `g`
+at a marked curve over `ℂ` depends only on the restriction of the marking to `μ_N`. By
+`TauCeti.IsWeakArithmeticForm.apply_eq_of_forall_apply_eq` the same holds over every `ℂ`-algebra,
+and `g` descends to a form of level `N` (`TauCeti.IsWeakArithmeticForm.exists_apply_restrict_eq`).
 
 ## References
 
@@ -77,9 +85,8 @@ private theorem regularFunctionRule_muMarkedWeierstrassCurve (hN : 4 ≤ N)
   · rw [prod.lift_fst, exactOrderToComplexYOne_fst]
   · rw [prod.lift_snd, exactOrderToComplexYOne_snd]
 
-/-- **The avatar determines a weak arithmetic modular form**, for `N ≥ 4`: two forms of weight `k`
-with the same avatar agree on the marked curves over every `ℂ`-algebra. -/
-theorem IsWeakArithmeticForm.eq_of_analyticAvatar_eq (hN : 4 ≤ N) (hf : IsWeakArithmeticForm k f)
+-- Injectivity of the avatar for `N ≥ 4`.
+private theorem eq_of_analyticAvatar_eq_of_four_le (hN : 4 ≤ N) (hf : IsWeakArithmeticForm k f)
     (hg : IsWeakArithmeticForm k g) (h : analyticAvatar k f = analyticAvatar k g) : f = g := by
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   obtain ⟨s, rfl, -⟩ := hf.existsUnique_regularFunctionRule_eq hζ hN
@@ -90,10 +97,8 @@ theorem IsWeakArithmeticForm.eq_of_analyticAvatar_eq (hN : 4 ≤ N) (hf : IsWeak
     mul_right_inj' (zpow_ne_zero k (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z))]
     at hz
 
-/-- **Every weak form is an avatar**: for `N ≥ 4`, a holomorphic function on `ℍ` of weight `k` for
-`Γ₁(N)`, meromorphic at every cusp, is the avatar of a weak arithmetic modular form of the same
-weight. -/
-theorem IsWeakForm.exists_analyticAvatar_eq (hN : 4 ≤ N) {F : ℍ → ℂ}
+-- Surjectivity of the avatar for `N ≥ 4`.
+private theorem exists_analyticAvatar_eq_of_four_le (hN : 4 ≤ N) {F : ℍ → ℂ}
     (hF : IsWeakForm (Gamma1 N) k F) :
     ∃ f : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A,
       IsWeakArithmeticForm k f ∧ analyticAvatar k f = F := by
@@ -105,40 +110,97 @@ theorem IsWeakForm.exists_analyticAvatar_eq (hN : 4 ≤ N) {F : ℍ → ℂ}
     regularFunctionRule_muMarkedWeierstrassCurve, ← ht, smul_eq_mul, ← mul_assoc,
     ← zpow_add₀ two_pi_I_ne_zero, add_neg_cancel, zpow_zero, one_mul]
 
-/-- **The analytic comparison.** For `N ≥ 4` and every integer `k`, the analytic avatar is an
+/-! ### All levels, by descent from an auxiliary level -/
+
+-- Let `g` be a form of level `N` whose avatar has weight `k` for `Γ₁(d)`, for a divisor `d` of `N`.
+-- Its value at a marked curve over `ℂ` depends only on the restriction of the marking to `μ_d`.
+private theorem apply_eq_of_restrict_eq {d : ℕ} [NeZero d] (h : d ∣ N)
+    (hg : IsWeakArithmeticForm k g)
+    (hF : ∀ γ ∈ Gamma1 d, analyticAvatar k g ∣[k] γ = analyticAvatar k g)
+    {Y Y' : MuMarkedWeierstrassCurve ℂ N} (hY : Y.restrict h = Y'.restrict h) :
+    g (.of ℂ ℂ) Y = g (.of ℂ ℂ) Y' := by
+  obtain ⟨z, C, rfl⟩ := exists_smul_muMarkedWeierstrassCurve_eq Y
+  obtain ⟨z', C', rfl⟩ := exists_smul_muMarkedWeierstrassCurve_eq Y'
+  rw [restrict_smul, restrict_smul, restrict_muMarkedWeierstrassCurve,
+    restrict_muMarkedWeierstrassCurve, ← inv_smul_eq_iff, smul_smul] at hY
+  -- the two curves are related by some `γ ∈ Γ₁(d)`, under which the avatar of `g` is invariant
+  obtain ⟨γ, hγ, rfl, hC⟩ := exists_mem_Gamma1_of_smul_muMarkedWeierstrassCurve_eq hY
+  have hz := (hg.slash_analyticAvatar_apply_of_smul_eq γ z (smul_inv_smul _ _)).symm.trans
+    (congrFun (hF γ hγ) z)
+  rw [analyticAvatar_apply, mul_right_inj' (zpow_ne_zero _ two_pi_I_ne_zero)] at hz
+  have hw := hg.hasWeight (.of ℂ ℂ)
+  rw [← mul_inv_cancel_left C' C, hC, hw.apply_smul, ← hz, ← hw.apply_smul, mul_smul,
+    smul_inv_smul]
+
+-- The auxiliary level `4 * N + 1` is prime to `N`.
+private theorem coprime_four_mul_add_one (N : ℕ) : N.Coprime (4 * N + 1) := by
+  simp
+
+-- The comparison is known at level `N * (4 * N + 1)`, which is at least `4`.
+private theorem four_le_mul_four_mul_add_one (N : ℕ) [NeZero N] : 4 ≤ N * (4 * N + 1) := by
+  nlinarith [NeZero.one_le (n := N)]
+
+/-- **The avatar determines a weak arithmetic modular form**: two forms of weight `k` on `Γ₁(N)`
+with the same avatar agree on the marked curves over every `ℂ`-algebra. -/
+theorem IsWeakArithmeticForm.eq_of_analyticAvatar_eq (hf : IsWeakArithmeticForm k f)
+    (hg : IsWeakArithmeticForm k g) (h : analyticAvatar k f = analyticAvatar k g) : f = g := by
+  have hdvd := dvd_mul_right N (4 * N + 1)
+  have hL := eq_of_analyticAvatar_eq_of_four_le (four_le_mul_four_mul_add_one N)
+    (hf.comp_restrict hdvd) (hg.comp_restrict hdvd) (by simpa using h)
+  exact hf.eq_of_apply_restrict_eq (coprime_four_mul_add_one N) (.mk0 _ (NeZero.ne _)) hg
+    fun A Y ↦ congrFun₂ hL A Y
+
+/-- **Every weak form is an avatar**: a holomorphic function on `ℍ` of weight `k` for `Γ₁(N)`,
+meromorphic at every cusp, is the avatar of a weak arithmetic modular form of the same weight. -/
+theorem IsWeakForm.exists_analyticAvatar_eq {F : ℍ → ℂ} (hF : IsWeakForm (Gamma1 N) k F) :
+    ∃ f : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A,
+      IsWeakArithmeticForm k f ∧ analyticAvatar k f = F := by
+  have hdvd := dvd_mul_right N (4 * N + 1)
+  have hcop := coprime_four_mul_add_one N
+  have hM : ((4 * N + 1 : ℕ) : ℂ) ≠ 0 := NeZero.ne _
+  obtain ⟨g, hg, rfl⟩ := exists_analyticAvatar_eq_of_four_le (four_le_mul_four_mul_add_one N)
+    (hF.mono (Gamma1_le_Gamma1_of_dvd hdvd))
+  obtain ⟨f, hf, hfg⟩ := hg.exists_apply_restrict_eq hcop (.mk0 _ hM) <|
+    hg.apply_eq_of_forall_apply_eq hcop (NeZero.ne _) hM fun _ _ ↦
+      apply_eq_of_restrict_eq hdvd hg hF.slash_eq
+  refine ⟨f, hf, ?_⟩
+  rw [← analyticAvatar_restrict hdvd]
+  exact congrArg _ (funext fun A ↦ funext (hfg A))
+
+variable (N) in
+/-- **The analytic comparison.** For every `N ≥ 1` and every integer `k`, the analytic avatar is an
 isomorphism from the weak arithmetic modular forms of weight `k` on `Γ₁(N)` over `ℂ` to the weak
 forms of weight `k` for `Γ₁(N)`. -/
-noncomputable def analyticAvatarEquiv (hN : 4 ≤ N) (k : ℤ) :
+noncomputable def analyticAvatarEquiv (k : ℤ) :
     weakArithmeticForms ℂ N k ≃ₗ[ℂ] weakFormCarrier (Gamma1 N) k :=
   .ofBijective (analyticAvatarHom N k)
-    ⟨fun f g h ↦ Subtype.ext <| (mem_weakArithmeticForms.1 f.property).eq_of_analyticAvatar_eq hN
+    ⟨fun f g h ↦ Subtype.ext <| (mem_weakArithmeticForms.1 f.property).eq_of_analyticAvatar_eq
         (mem_weakArithmeticForms.1 g.property) (by simpa using congrArg Subtype.val h),
       fun F ↦
         have hF := (mem_weakFormCarrier_iff _ _ _).1 F.property
-        have ⟨f, hf, h⟩ := hF.exists_analyticAvatar_eq hN
+        have ⟨f, hf, h⟩ := hF.exists_analyticAvatar_eq
         ⟨⟨f, mem_weakArithmeticForms.2 hf⟩, Subtype.ext (by simpa using h)⟩⟩
 
 /-- The weak form attached to a weak arithmetic modular form `f` is the avatar of `f`. -/
 @[simp]
-theorem coe_analyticAvatarEquiv_apply (hN : 4 ≤ N) (f : weakArithmeticForms ℂ N k) :
-    (analyticAvatarEquiv hN k f : ℍ → ℂ) = analyticAvatar k f.val :=
+theorem coe_analyticAvatarEquiv_apply (f : weakArithmeticForms ℂ N k) :
+    (analyticAvatarEquiv N k f : ℍ → ℂ) = analyticAvatar k f.val :=
   coe_analyticAvatarHom_apply f
 
 /-- The avatar of the weak arithmetic modular form attached to a weak form `F` is `F`. -/
 @[simp]
-theorem analyticAvatar_analyticAvatarEquiv_symm (hN : 4 ≤ N)
-    (F : weakFormCarrier (Gamma1 N) k) :
-    analyticAvatar k ((analyticAvatarEquiv hN k).symm F).val = F := by
-  rw [← coe_analyticAvatarEquiv_apply hN, LinearEquiv.apply_symm_apply]
+theorem analyticAvatar_analyticAvatarEquiv_symm (F : weakFormCarrier (Gamma1 N) k) :
+    analyticAvatar k ((analyticAvatarEquiv N k).symm F).val = F := by
+  rw [← coe_analyticAvatarEquiv_apply, LinearEquiv.apply_symm_apply]
 
-/-- **Modular forms are weak arithmetic modular forms.** For `N ≥ 4` and every integer `k`, a
+/-- **Modular forms are weak arithmetic modular forms.** For every `N ≥ 1` and every integer `k`, a
 modular form of weight `k` for `Γ₁(N)` is the avatar of exactly one weak arithmetic modular form of
 weight `k` on `Γ₁(N)` over `ℂ`. -/
 theorem _root_.ModularFormClass.existsUnique_isWeakArithmeticForm {F : Type*}
     [FunLike F ℍ ℂ] [ModularFormClass F ((Gamma1 N).map (Matrix.SpecialLinearGroup.mapGL ℝ)) k]
-    (hN : 4 ≤ N) (h : F) : ∃! f : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A,
+    (h : F) : ∃! f : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A,
       IsWeakArithmeticForm k f ∧ analyticAvatar k f = h := by
-  obtain ⟨f, hf, hfh⟩ := (ModularFormClass.isWeakForm h).exists_analyticAvatar_eq hN
-  exact ⟨f, ⟨hf, hfh⟩, fun g ⟨hg, hgh⟩ ↦ hg.eq_of_analyticAvatar_eq hN hf (hgh.trans hfh.symm)⟩
+  obtain ⟨f, hf, hfh⟩ := (ModularFormClass.isWeakForm h).exists_analyticAvatar_eq
+  exact ⟨f, ⟨hf, hfh⟩, fun g ⟨hg, hgh⟩ ↦ hg.eq_of_analyticAvatar_eq hf (hgh.trans hfh.symm)⟩
 
 end TauCeti

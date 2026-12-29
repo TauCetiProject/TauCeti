@@ -36,6 +36,8 @@ conjugacy class of `h` onto `ℍ^±`, the union of both half-planes.
 ## Main results
 
 * `TauCeti.DeligneTorus.coe_standardMatrix_real`: `h(a + b i) = [[a, b], [-b, a]]`.
+* `TauCeti.DeligneTorus.coe_standardMatrix_complex`: `h(z₁, z₂) = z₁ P + z₂ Q` for the two
+  projections `P` and `Q` onto the eigenlines of `h`.
 * `TauCeti.DeligneTorus.mul_standardMatrix`: the diagonalization over a complex algebra.
 * `TauCeti.DeligneTorus.smul_standardHom_eq_self_iff`: the stabilizer of `h` is that of `i`.
 * `TauCeti.DeligneTorus.orbitStandardHomEquiv_smul`: the bijection is equivariant.
@@ -171,6 +173,27 @@ theorem mul_standardMatrix [Algebra ℂ R] [IsScalarTower ℝ ℂ R] (s : WithCo
     Matrix.diagonal_fin_two, Matrix.mul_fin_two, Matrix.mul_fin_two]
   simp only [one_mul, zero_mul, mul_one, add_zero, zero_add, Matrix.cons_val_zero,
     Matrix.cons_val_one, h₀.1, h₀.2, h₁.1, h₁.2]
+
+/-- **The complex points of the standard homomorphism** are `h(z₁, z₂) = z₁ P + z₂ Q` for the two
+projections `P` and `Q` of `ℂ²` onto the eigenlines of `h`. -/
+theorem coe_standardMatrix_complex (s : WithConv (S →ₐ[ℝ] ℂ)) :
+    (standardMatrix ℂ s : Matrix (Fin 2) (Fin 2) ℂ) =
+      ((complexSplitting ℂ s).1 : ℂ) • !![1 / 2, -Complex.I / 2; Complex.I / 2, 1 / 2] +
+        ((complexSplitting ℂ s).2 : ℂ) • !![1 / 2, Complex.I / 2; -Complex.I / 2, 1 / 2] := by
+  have hinv : !![-Complex.I / 2, Complex.I / 2; 1 / 2, 1 / 2] *
+      !![Complex.I, 1; -Complex.I, 1] = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two, neg_div,
+      div_mul_eq_mul_div]
+  have h := congrArg (!![-Complex.I / 2, Complex.I / 2; 1 / 2, 1 / 2] * ·) (mul_standardMatrix s)
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, ← mul_assoc, hinv, one_mul] at h
+  rw [h]
+  generalize ((complexSplitting ℂ s).1 : ℂ) = a
+  generalize ((complexSplitting ℂ s).2 : ℂ) = b
+  have hI := Complex.I_mul_I
+  rw [Matrix.diagonal_fin_two, Matrix.mul_fin_two, Matrix.mul_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> grind
 
 end Points
 

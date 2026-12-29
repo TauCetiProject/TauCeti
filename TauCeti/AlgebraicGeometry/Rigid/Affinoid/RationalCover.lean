@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Separated
+public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Refinement
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.StandardCover
 public import TauCeti.RingTheory.Affinoid.Subdomain.Rational.Refinement
 
 import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
-import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # Gluing along finite rational covers of an affinoid space
@@ -72,22 +71,11 @@ theorem isSheafFor_ofArrows_of_isRationalDomain {ι : Type*} [Finite ι]
     (Presieve.ofArrows U fun _ ↦ homOfLE le_top).IsSheafFor (presheaf ⋙ forget (CommAlgCat K)) := by
   obtain ⟨T, hspan, hTU⟩ := hA.out.exists_span_eq_top_forall_subset_of_isRationalDomain hU
     (Set.iUnion_eq_univ_iff.mpr hcov)
-  -- the standard cover glues and refines `U`, and on each `U i` its traces form a finite
-  -- cover for which the presheaf is separated
-  refine Presieve.isSheafFor_ofArrows_of_factorsThru _
-    (fun i ↦ Presieve.ofArrows (fun t ↦ U i ⊓ standardCover K hspan t)
-      fun _ ↦ homOfLE inf_le_left)
-    (fun i ↦ isSeparatedFor_of_finite_cover _ (fun _ ↦ inf_le_left)
-      (fun x hx ↦ (exists_mem_standardCover hspan x).imp fun _ ht ↦
-        (mem_inf _ _ x).mpr ⟨hx, ht⟩) _
-      fun t ↦ Presieve.ofArrows.mk t)
-    (isSheafFor_ofArrows_of_span_eq_top hspan _ (mem_standardCover_iff hspan)) ?_ fun i ↦ ?_
-  · rintro _ _ ⟨t⟩
-    obtain ⟨i, hi⟩ := hTU t t.property
-    exact ⟨U i, homOfLE fun x hx ↦ hi ((mem_standardCover_iff hspan t x).mp hx), _,
-      Presieve.ofArrows.mk i, Subsingleton.elim _ _⟩
-  · rintro _ _ ⟨t⟩
-    exact ⟨standardCover K hspan t, homOfLE inf_le_right, _, Presieve.ofArrows.mk t,
-      Subsingleton.elim _ _⟩
+  refine isSheafFor_ofArrows_of_refinement U (standardCover K hspan)
+    (fun _ ↦ le_top) (fun x _ ↦ exists_mem_standardCover hspan x) ?_
+    (isSheafFor_ofArrows_of_span_eq_top hspan _ (mem_standardCover_iff hspan))
+  intro t
+  obtain ⟨i, hi⟩ := hTU t t.property
+  exact ⟨i, fun x hx ↦ hi ((mem_standardCover_iff hspan t x).mp hx)⟩
 
 end TauCeti.AffinoidSubdomain

@@ -17,7 +17,8 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 For a map `f : E → F` of the state spaces, `TauCeti.Cadlag.map f x` is the path `t ↦ f (x t)`. It is
 càdlàg when `f` is continuous; for other `f` the composition may fail to be càdlàg, and `map f x` is
-then the constant path at `f (x 0)`.
+then the constant path at `f (x 0)`. The coordinates of a path in a product are its images under the
+two projections (`TauCeti.Cadlag.prodMk_map_fst_map_snd`).
 
 For the J1 topologies, `TauCeti.Cadlag.map f` inherits the topological properties of `f`: it is
 continuous when `f` is (`Continuous.cadlagMap`), and it is inducing, an embedding or a closed
@@ -70,6 +71,14 @@ theorem map_eq_ofFun (f : E → F) (x : Cadlag E) : map f x = ofFun (f ∘ x) :=
 theorem map_apply (x : Cadlag E) (hf : Continuous f) (t : ℝ≥0) : map f x t = f (x t) := by
   rw [coe_map x hf, comp_apply]
 
+/-- For continuous `g` and `h`, the path `(g * h) ∘ x` is the product of the paths `g ∘ x` and
+`h ∘ x`. -/
+@[to_additive /-- For continuous `g` and `h`, the path `(g + h) ∘ x` is the sum of the paths `g ∘ x`
+and `h ∘ x`. -/]
+theorem coe_map_mul [Mul F] [ContinuousMul F] {g h : E → F} (x : Cadlag E) (hg : Continuous g)
+    (hh : Continuous h) : ⇑(map (g * h) x) = map g x * map h x := by
+  rw [coe_map x (hg.mul hh), coe_map x hg, coe_map x hh, Pi.mul_comp]
+
 /-- Composing with the identity does not change a path. -/
 @[simp] theorem map_id (x : Cadlag E) : map id x = x := by
   rw [map_eq_ofFun, id_comp, ofFun_coe]
@@ -88,6 +97,19 @@ not be continuous. -/
 theorem map_map (x : Cadlag E) (g : F → G) (hf : Continuous f) :
     map g (map f x) = map (g ∘ f) x := by
   rw [map_eq_ofFun, coe_map x hf, map_eq_ofFun, comp_assoc]
+
+/-- The first coordinate of the path `prodMk x y` is `x`. -/
+@[simp] theorem map_fst_prodMk (x : Cadlag E) (y : Cadlag F) : map Prod.fst (prodMk x y) = x :=
+  ext fun t ↦ by rw [map_apply _ continuous_fst, prodMk_apply]
+
+/-- The second coordinate of the path `prodMk x y` is `y`. -/
+@[simp] theorem map_snd_prodMk (x : Cadlag E) (y : Cadlag F) : map Prod.snd (prodMk x y) = y :=
+  ext fun t ↦ by rw [map_apply _ continuous_snd, prodMk_apply]
+
+/-- A path in a product is the pair of its coordinates. -/
+@[simp] theorem prodMk_map_fst_map_snd (z : Cadlag (E × F)) :
+    prodMk (map Prod.fst z) (map Prod.snd z) = z :=
+  ext fun t ↦ by rw [prodMk_apply, map_apply _ continuous_fst, map_apply _ continuous_snd]
 
 /-- Composition with an injective continuous map is injective on paths. -/
 theorem _root_.Function.Injective.cadlagMap (hf : Injective f) (hc : Continuous f) :

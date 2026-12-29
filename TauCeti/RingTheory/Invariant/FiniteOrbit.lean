@@ -27,10 +27,10 @@ minimal polynomials over a field of invariants are in `TauCeti.FieldTheory.Galoi
 * `Polynomial.Monic.orbit_subset_rootSet`: the orbit of a root of a monic polynomial consists of
   roots.
 * `IsIntegral.finite_orbit`: an element integral over a base fixed by `G` has a finite orbit.
-* `Algebra.IsInvariant.exists_monic_map_eq_prod_orbit`: the product of `X - y` over a finite orbit
-  lifts to a monic polynomial over the invariants.
-* `Algebra.IsInvariant.isIntegral_iff_finite_orbit`: an element of a domain is integral over the
-  invariants exactly when its orbit is finite.
+* `TauCeti.Algebra.IsInvariant.exists_monic_map_eq_prod_orbit`: the product of `X - y` over a
+  finite orbit lifts to a monic polynomial over the invariants.
+* `TauCeti.Algebra.IsInvariant.isIntegral_iff_finite_orbit`: an element of a domain is integral
+  over the invariants exactly when its orbit is finite.
 
 ## References
 
@@ -59,7 +59,7 @@ theorem IsIntegral.finite_orbit [IsDomain B] (G : Type*) [Monoid G] [MulSemiring
   obtain ⟨p, hp, hpx⟩ := hx
   exact (p.rootSet B).toFinite.subset (hp.orbit_subset_rootSet hpx)
 
-namespace Algebra.IsInvariant
+namespace TauCeti.Algebra.IsInvariant
 
 variable (A) {G : Type*} [Group G] [MulSemiringAction G B] [Algebra.IsInvariant A B G] {x : B}
 
@@ -99,4 +99,4 @@ theorem isIntegral_iff_finite_orbit [IsDomain B] [SMulCommClass G A B] :
     IsIntegral A x ↔ (orbit G x).Finite :=
   ⟨fun hx ↦ hx.finite_orbit G, isIntegral_of_finite_orbit A⟩
 
-end Algebra.IsInvariant
+end TauCeti.Algebra.IsInvariant

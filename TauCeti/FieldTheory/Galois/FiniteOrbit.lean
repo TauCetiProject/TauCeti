@@ -28,31 +28,30 @@ ring, integrality is Mathlib's `Algebra.IsInvariant.isIntegral`.
 
 ## Main results
 
-* `Algebra.IsInvariant.map_minpoly_eq_prod_orbit`: the minimal polynomial of `x` is the product of
-  `X - y` over the orbit of `x`.
-* `Algebra.IsInvariant.orbit_eq_rootSet_minpoly`: the orbit is the root set of the minimal
+* `TauCeti.Algebra.IsInvariant.map_minpoly_eq_prod_orbit`: the minimal polynomial of `x` is the
+  product of `X - y` over the orbit of `x`.
+* `TauCeti.Algebra.IsInvariant.orbit_eq_rootSet_minpoly`: the orbit is the root set of the minimal
   polynomial.
-* `Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer`: the degree of `x` is the index of its
-  stabilizer.
-* `Algebra.IsInvariant.isSeparable_of_isIntegral`: integral elements are separable.
-* `Algebra.IsInvariant.isGalois_of_isAlgebraic` and `Algebra.IsInvariant.isGalois_of_finite_orbit`:
-  the extension is Galois if it is algebraic, or if all orbits are finite.
-* `FixedPoints.isGalois_subfield`: **Artin's theorem** for the fixed subfield of an action with
-  finite orbits.
+* `TauCeti.Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer`: the degree of `x` is the
+  index of its stabilizer.
+* `TauCeti.Algebra.IsInvariant.isSeparable_of_isIntegral`: integral elements are separable.
+* `TauCeti.Algebra.IsInvariant.isGalois_of_isAlgebraic` and
+  `TauCeti.Algebra.IsInvariant.isGalois_of_finite_orbit`: the extension is Galois if it is
+  algebraic, or if all orbits are finite.
+* `TauCeti.FixedPoints.isGalois_subfield`: **Artin's theorem** for the fixed subfield of an action
+  with finite orbits.
 
 ## References
 
 * [S. Lang, *Algebra*][serge_lang_algebra], Chapter VI, §1, Theorem 1.8 (Artin's theorem), whose
   proof bounds degrees by orbit polynomials.
-* The minimal-polynomial argument generalizes the earlier one for the Frobenius orbit over a finite
-  field, `TauCeti.FiniteField.map_minpoly_eq_prod_orbit`, which is now a special case.
 -/
 
 public section
 
 open Polynomial MulAction
 
-namespace Algebra.IsInvariant
+namespace TauCeti.Algebra.IsInvariant
 
 section Domain
 
@@ -143,9 +142,9 @@ theorem isGalois_of_finite_orbit (h : ∀ x : L, (orbit G x).Finite) : IsGalois 
 
 end Field
 
-end Algebra.IsInvariant
+end TauCeti.Algebra.IsInvariant
 
-namespace FixedPoints
+namespace TauCeti.FixedPoints
 
 /-- The fixed subfield of an action is its field of invariants. -/
 instance isInvariant_subfield (G L : Type*) [Group G] [Field L] [MulSemiringAction G L] :
@@ -156,6 +155,6 @@ instance isInvariant_subfield (G L : Type*) [Group G] [Field L] [MulSemiringActi
 orbits. The group need not be finite and the action need not be faithful. -/
 theorem isGalois_subfield {G L : Type*} [Group G] [Field L] [MulSemiringAction G L]
     (h : ∀ x : L, (orbit G x).Finite) : IsGalois (FixedPoints.subfield G L) L :=
-  Algebra.IsInvariant.isGalois_of_finite_orbit _ h
+  TauCeti.Algebra.IsInvariant.isGalois_of_finite_orbit _ h
 
-end FixedPoints
+end TauCeti.FixedPoints
