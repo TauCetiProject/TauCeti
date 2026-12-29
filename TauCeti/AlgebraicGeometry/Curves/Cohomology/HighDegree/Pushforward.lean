@@ -70,20 +70,9 @@ theorem subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_g
   rw [fiberCohomologyFinrank_def, ← finrank_cohomology_congr (S.residueField s) e 0]
   exact L[s].finrank_cohomology_zero_eq_eulerDegree_add_one_sub_genus_of_smooth h
 
-private theorem
-    subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
-    (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
-      2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
-        L[s].eulerDegree (S.residueField s)) (U : S.affineOpens) :
-    f.SubsingletonCohomologyAtChartClosedPoints L.obj U.property 1 := by
-  refine (f.subsingletonCohomologyAtChartClosedPoints_iff L.obj U.property 1).2 fun x _ ↦ ?_
-  have hx := h x.val
-  exact (subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
-    (f := f) L x.val hx).1
-
 /-- On every residue fibre, a line bundle of degree above `2g - 2` has no cohomology in positive
 degrees: in degree one by Riemann–Roch, and above it because the fibre is a curve. -/
-private theorem subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt (s : S)
+theorem subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt (s : S)
     (h : letI := f.fiberOverSpecResidueField s
       2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
         L[s].eulerDegree (S.residueField s)) (n : ℕ) (hn : 0 < n) :
@@ -100,6 +89,16 @@ private theorem subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt (s : S
     let e := eqToIso (pullback_obj_obj (f.fiberι s) L)
     exact (subsingleton_cohomology_congr e n).mp
       (subsingleton_cohomology_of_two_le_of_smooth (S.residueField s) L[s].obj n (by omega))
+
+/-- Over every affine chart, the fibrewise vanishing in each positive degree `n`. -/
+private theorem
+    subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
+    (h : ∀ s : S, letI := f.fiberOverSpecResidueField s
+      2 * (finrank (S.residueField s) (Cohomology (trivial (f.fiber s)).obj 1) : ℤ) - 2 <
+        L[s].eulerDegree (S.residueField s)) (U : S.affineOpens) (n : ℕ) (hn : 0 < n) :
+    f.SubsingletonCohomologyAtChartClosedPoints L.obj U.property n :=
+  (f.subsingletonCohomologyAtChartClosedPoints_iff L.obj U.property n).2 fun x _ ↦
+    L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt x.val (h x.val) n hn
 
 variable [IsLocallyNoetherian S]
 
@@ -129,12 +128,13 @@ theorem isIso_higherDirectImageBaseChange_app_of_forall_two_mul_genus_sub_two_lt
     IsIso ((higherDirectImageBaseChange G.w n).app L.obj) := by
   have := SmoothOfRelativeDimension.smooth 1 f
   -- The fibre cohomology vanishes in degree `n + 1 > 0`.
-  refine f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
+  exact f.isIso_higherDirectImageBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints_succ
     L.obj (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
-    (fun _ x _ ↦ L.obj.flat_stalk_over_target f x) n (fun U ↦ ?_)
+    (fun _ x _ ↦ L.obj.flat_stalk_over_target f x) n
+    (fun U ↦
+      L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
+        h U (n + 1) n.succ_pos)
     (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) G
-  exact (f.subsingletonCohomologyAtChartClosedPoints_iff L.obj U.property (n + 1)).2 fun x _ ↦
-    L.subsingleton_cohomology_fiber_of_two_mul_genus_sub_two_lt x.val (h x.val) (n + 1) n.succ_pos
 
 /-- The ordinary direct image of a fibrewise high-degree line bundle is finite locally free.
 The base need not be reduced. -/
@@ -170,8 +170,9 @@ theorem rank_highDegreePushforward (h : ∀ s : S, letI := f.fiberOverSpecResidu
     f.rank_pushforward_eq_fiberCohomologyFinrank_of_subsingletonCohomologyAtChartClosedPoints
       L.obj (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property) (iSup_affineOpens_eq_top S)
       (fun x ↦ L.obj.flat_stalk_over_target f x)
-      (L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
-        (f := f) h)
+      (fun U ↦
+        L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
+          (f := f) h U 1 one_pos)
       s
   have hd := h s
   have hh :=
@@ -187,13 +188,9 @@ theorem isIso_pushforwardBaseChange_app_of_forall_two_mul_genus_sub_two_lt_euler
         L[s].eulerDegree (S.residueField s))
     {T Y : Scheme.{u}} {g : T ⟶ S} {q : Y ⟶ X} {f' : Y ⟶ T}
     (G : IsPullback q f' f g) :
-    IsIso ((Scheme.Modules.pushforwardBaseChange G.toCommSq).app L.obj) := by
-  have := SmoothOfRelativeDimension.smooth 1 f
-  exact f.isIso_pushforwardBaseChange_app_of_subsingletonCohomologyAtChartClosedPoints L.obj
-    (fun U : S.affineOpens ↦ U.val) (fun U ↦ U.property)
-    (fun _ x _ ↦ L.obj.flat_stalk_over_target f x)
-    (L.subsingletonCohomologyAtChartClosedPoints_of_forall_two_mul_genus_sub_two_lt_eulerDegree
-      (f := f) h) (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top S)) G
+    IsIso ((Scheme.Modules.pushforwardBaseChange G.toCommSq).app L.obj) :=
+  (G.toCommSq.isIso_higherDirectImageBaseChange_zero_app_iff L.obj).1
+    (L.isIso_higherDirectImageBaseChange_app_of_forall_two_mul_genus_sub_two_lt_eulerDegree h 0 G)
 
 /-- If the degree plus one minus the genus is `r` on each fibre, the section bundle has fixed
 rank `r`. -/

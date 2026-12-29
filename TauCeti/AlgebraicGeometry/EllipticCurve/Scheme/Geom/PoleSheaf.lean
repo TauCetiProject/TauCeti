@@ -130,8 +130,7 @@ private theorem subsingleton_and_finrank_cohomology_pullback_poleSheaf
   have : ConnectedSpace Y :=
     GeometricallyConnected.connectedSpace_of_subsingleton (Y ↘ Spec (.of k))
   exact subsingleton_and_finrank_cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one
-    E.zero_comp n hn k (E.finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover
-      (𝟙 _) E.structureMap (Category.id_comp _) k t H) H
+    E.zero_comp n hn k (E.finrank_cohomology_one_trivial_eq_one_of_isPullback k t H) H
 
 include hn in
 /-- On a fibre of an elliptic curve over a field-valued point, the pullback of the pole sheaf

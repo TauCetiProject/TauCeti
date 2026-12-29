@@ -38,6 +38,8 @@ equals the degree on the corresponding fibre of the pulled-back line bundle.
 
 * `CategoryTheory.IsPullback.eulerDegree_fiber_pullback`: fibre degree is preserved under
   arbitrary base change of a quasi-compact quasi-separated family.
+* `CategoryTheory.IsPullback.eulerDegree_fiber_of_iso`: the same for any line bundle isomorphic
+  to the pullback.
 
 ## References
 
@@ -203,5 +205,21 @@ theorem eulerDegree_fiber_pullback [QuasiCompact f] [QuasiSeparated f]
   exact (InvertibleSheaf.eulerDegree_congr (S'.residueField s')
     (H.toCommSq.fiberBaseChangeCoefficientIso L.obj s').symm).trans
     (InvertibleSheaf.eulerDegree_pullback (H.isPullback_fiberBaseChangeMap s') _)
+
+/-- Let `f' : X' ⟶ S'` be the base change of a quasi-compact quasi-separated morphism
+`f : X ⟶ S` along `g`, and let `L'` be a line bundle on `X'` isomorphic to the pullback of a line
+bundle `L` on `X`. The Euler-characteristic degree of `L'` on the fibre over `s'` is that of `L` on
+the fibre over `g s'`. -/
+theorem eulerDegree_fiber_of_iso [QuasiCompact f] [QuasiSeparated f]
+    (H : IsPullback g' f' f g) {L : InvertibleSheaf X} {L' : InvertibleSheaf X'}
+    (e : ((InvertibleSheaf.pullback g').obj L).obj ≅ L'.obj) (s' : S') :
+    letI := f'.fiberOverSpecResidueField s'
+    letI := f.fiberOverSpecResidueField (g s')
+    ((InvertibleSheaf.pullback (f'.fiberι s')).obj L').eulerDegree (S'.residueField s') =
+      ((InvertibleSheaf.pullback (f.fiberι (g s'))).obj L).eulerDegree (S.residueField (g s')) := by
+  let := f'.fiberOverSpecResidueField s'
+  exact (InvertibleSheaf.eulerDegree_congr _
+    ((Scheme.Modules.pullback (f'.fiberι s')).mapIso e).symm).trans
+      (H.eulerDegree_fiber_pullback L s')
 
 end CategoryTheory.IsPullback

@@ -34,8 +34,9 @@ point `s` of `S` has positive degree. This file proves, over an arbitrary base `
   in particular so does that of `π_* M`
   (`EllipticCurveGeom.isIso_pushforwardBaseChange_app_of_forall_eulerDegree_pos`);
 * `π_* M` is finite locally free
-  (`EllipticCurveGeom.isFiniteLocallyFree_pushforward_of_forall_eulerDegree_pos`),
-  and it is a vector bundle of rank `d` when `M` has the same degree `d` on every fibre
+  (`EllipticCurveGeom.isFiniteLocallyFree_pushforward_of_forall_eulerDegree_pos`), of rank at
+  `s` the degree of `M_s` (`EllipticCurveGeom.rank_pushforward_of_forall_eulerDegree_pos`),
+  so it is a vector bundle of rank `d` when `M` has the same degree `d` on every fibre
   (`EllipticCurveGeom.isVectorBundleOfRank_pushforward_of_forall_eulerDegree_eq`).
 
 The degree is read on the fibres over residue fields. It is unchanged by extension of the ground
@@ -139,21 +140,6 @@ end Transfer
 
 /-! ### Projective Weierstrass models -/
 
-/-- A line bundle on the base change of an elliptic curve along `t` has, on the fibre over `s`, the
-degree that its pullback along a cartesian square has on the fibre over the corresponding point. -/
-private theorem eulerDegree_fiber_of_isPullback {X S S' X' : Scheme.{u}} {π : X ⟶ S}
-    [QuasiCompact π] [QuasiSeparated π] {π' : X' ⟶ S'} {g : X' ⟶ X} {t : S' ⟶ S}
-    (H : IsPullback g π' π t) {L : InvertibleSheaf X} {L' : InvertibleSheaf X'}
-    (e : ((InvertibleSheaf.pullback g).obj L).obj ≅ L'.obj) (s : S') :
-    letI := π'.fiberOverSpecResidueField s
-    letI := π.fiberOverSpecResidueField (t s)
-    ((InvertibleSheaf.pullback (π'.fiberι s)).obj L').eulerDegree (S'.residueField s) =
-      ((InvertibleSheaf.pullback (π.fiberι (t s))).obj L).eulerDegree (S.residueField (t s)) := by
-  let := π'.fiberOverSpecResidueField s
-  exact (InvertibleSheaf.eulerDegree_congr _
-    ((Scheme.Modules.pullback (π'.fiberι s)).mapIso e).symm).trans
-      (H.eulerDegree_fiber_pullback L s)
-
 section BaseChange
 
 variable {S₀ : Scheme.{u}} (E₀ : EllipticCurveGeom S₀)
@@ -175,8 +161,7 @@ private theorem positiveDegreeCohomology_pullback_fst {T : Scheme.{u}} [IsLocall
   refine positiveDegreeCohomology_of_isLocallyNoetherian f N fun x ↦ ?_
   let := f.fiberOverSpecResidueField x
   -- The fibres of `f` are fibres of the elliptic curve `E₀`, of genus one.
-  rw [E₀.finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover (𝟙 _)
-    E₀.structureMap (Category.id_comp _) _ _
+  rw [E₀.finrank_cohomology_one_trivial_eq_one_of_isPullback _ _
     ((IsPullback.of_hasPullback f (T.fromSpecResidueField x)).paste_horiz hE),
     Nat.cast_one, mul_one, sub_self]
   exact hN x
@@ -225,7 +210,7 @@ private theorem positiveDegreeCohomology_pullback_map {T Y : Over S₀} [IsLocal
     ((InvertibleSheaf.pullback ((Over.pullback E₀.structureMap).map κ).left).obj N) fun v ↦ by
       have hv : V.ι v ∈ V := v.property
       simp only [V, TopologicalSpace.Opens.mem_mk, Set.mem_preimage, Set.mem_Ioi] at hv
-      rw [eulerDegree_fiber_of_isPullback hκ (Iso.refl _) v]
+      rw [hκ.eulerDegree_fiber_of_iso (Iso.refl _) v]
       exact hv
   -- The pullback of `N` to `Y` is the base change of its restriction to `V` along `j`.
   have hN : ((InvertibleSheaf.pullback ((Over.pullback E₀.structureMap).map ι').left).obj
@@ -269,7 +254,7 @@ private theorem positiveDegreeCohomology_projModelOver {A : Type u} [CommRing A]
   have hP := he.paste_horiz (Over.isPullback_pullback_map_left E₀.structureMap ι)
   rw [Category.id_comp] at hP
   have h := E₀.positiveDegreeCohomology_pullback_map N ι fun s ↦ by
-    rw [← eulerDegree_fiber_of_isPullback hP heM s]
+    rw [← hP.eulerDegree_fiber_of_iso heM s]
     exact hM s
   exact (h.of_isPullback he).of_iso
     ((Scheme.Modules.pullbackComp _ _).app N.obj ≪≫ heM)
@@ -277,16 +262,6 @@ private theorem positiveDegreeCohomology_projModelOver {A : Type u} [CommRing A]
 /-! ### Arbitrary bases -/
 
 variable {S : Scheme.{u}} (E : EllipticCurveGeom S) {M : InvertibleSheaf E.carrier}
-
-/-- The fibre of an elliptic curve over the residue field of a point has genus one. -/
-private theorem finrank_cohomology_one_trivial_fiber (s : S) :
-    letI := E.structureMap.fiberOverSpecResidueField s
-    finrank (S.residueField s)
-      (Cohomology (InvertibleSheaf.trivial (E.structureMap.fiber s)).obj 1) = 1 := by
-  let := E.structureMap.fiberOverSpecResidueField s
-  exact E.finrank_cohomology_one_trivial_eq_one_of_isPullback_finite_etale_cover (𝟙 _)
-    E.structureMap (Category.id_comp _) _ _
-    (IsPullback.of_hasPullback E.structureMap (S.fromSpecResidueField s))
 
 /-- The three conclusions hold for every line bundle of positive degree on the fibres of an
 elliptic curve: they can be checked on the flat cover of the base by the bases of the charts of a
@@ -313,7 +288,7 @@ private theorem positiveDegreeCohomology
       ((Scheme.Modules.pullback ((c i).modelIso.inv ≫ (c i).toTotal)).obj M.obj) :=
     positiveDegreeCohomology_projModelOver (c i).equation
       ((InvertibleSheaf.pullback ((c i).modelIso.inv ≫ (c i).toTotal)).obj M) fun s ↦ by
-        rw [eulerDegree_fiber_of_isPullback (H i) (Iso.refl _) s]
+        rw [(H i).eulerDegree_fiber_of_iso (Iso.refl _) s]
         exact hM _
   let π := E.structureMap
   refine ⟨fun q hq ↦ ?_, fun q ↦ ?_, ?_⟩
@@ -369,6 +344,34 @@ theorem isIso_pushforwardBaseChange_app_of_forall_eulerDegree_pos
   (E.structureMap.higherDirectImageCommutesWithBaseChange_zero_iff _).1
     (E.higherDirectImageCommutesWithBaseChange_of_forall_eulerDegree_pos hM 0) H
 
+/-- **The rank of the direct image is the fibre degree.** For an elliptic curve `π : E ⟶ S` over
+an arbitrary scheme and a line bundle `M` on `E` of positive degree on the fibre over every point
+of `S`, the rank of the finite locally free sheaf `π_* M` at `s` is the degree of `M` on the fibre
+over `s`. -/
+theorem rank_pushforward_of_forall_eulerDegree_pos
+    (hM : ∀ s : S, letI := E.structureMap.fiberOverSpecResidueField s
+      0 < ((InvertibleSheaf.pullback (E.structureMap.fiberι s)).obj M).eulerDegree
+        (S.residueField s)) (s : S) :
+    letI := E.structureMap.fiberOverSpecResidueField s
+    (FiniteLocallyFreeSheaf.rank ⟨(Scheme.Modules.pushforward E.structureMap).obj M.obj,
+      E.isFiniteLocallyFree_pushforward_of_forall_eulerDegree_pos hM⟩ s : ℤ) =
+      ((InvertibleSheaf.pullback (E.structureMap.fiberι s)).obj M).eulerDegree
+        (S.residueField s) := by
+  let := E.structureMap.fiberOverSpecResidueField s
+  obtain ⟨-, hc, hfin⟩ := E.positiveDegreeCohomology hM
+  -- The rank at `s` is the dimension of the sections of `M` on the fibre, which is the degree by
+  -- Riemann–Roch on a curve of genus one.
+  rw [FiniteLocallyFreeSheaf.rank_eq_of_iso (F := ⟨_, hfin⟩)
+      ((E.structureMap.higherDirectImageZeroIso).app M.obj).symm,
+    E.structureMap.rank_higherDirectImage_eq_fiberCohomologyFinrank _ 0 s hfin
+      ((hc 0).isIso (IsPullback.of_hasPullback _ _))]
+  have h :=
+    (M.subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
+      (f := E.structureMap) s
+      (by rw [E.finrank_cohomology_one_trivial_fiber s]; simpa using hM s)).2
+  rw [E.finrank_cohomology_one_trivial_fiber s] at h
+  omega
+
 /-- **The direct image is a vector bundle of rank `d`.** For an elliptic curve `π : E ⟶ S` over an
 arbitrary scheme and a line bundle `M` on `E` of the same degree `d > 0` on the fibre over every
 point of `S`, the sheaf `π_* M` is a vector bundle of rank `d` on `S`. -/
@@ -383,20 +386,11 @@ theorem isVectorBundleOfRank_pushforward_of_forall_eulerDegree_eq {d : ℕ} (hd 
         (S.residueField s) := by
     rw [hM s]
     exact_mod_cast hd
-  obtain ⟨-, hc, hfin⟩ := E.positiveDegreeCohomology hM'
-  refine (Scheme.Modules.isVectorBundleOfRank S d).prop_of_iso
-    ((E.structureMap.higherDirectImageZeroIso).app _)
-    (Scheme.Modules.isVectorBundleOfRank_iff.2
-      ⟨hfin, (FiniteLocallyFreeSheaf.isConstantRank_iff _ d).2 fun s ↦ ?_⟩)
-  -- The rank at `s` is the dimension of the sections of `M` on the fibre, which is `d` by
-  -- Riemann–Roch on a curve of genus one.
-  rw [E.structureMap.rank_higherDirectImage_eq_fiberCohomologyFinrank _ 0 s hfin
-    ((hc 0).isIso (IsPullback.of_hasPullback _ _))]
-  have h :=
-    (M.subsingleton_cohomology_one_and_fiberCohomologyFinrank_zero_of_two_mul_genus_sub_two_lt
-      (f := E.structureMap) s
-      (by rw [E.finrank_cohomology_one_trivial_fiber s]; simpa using hM' s)).2
-  rw [E.finrank_cohomology_one_trivial_fiber s, hM s] at h
-  omega
+  refine Scheme.Modules.isVectorBundleOfRank_iff.2
+    ⟨E.isFiniteLocallyFree_pushforward_of_forall_eulerDegree_pos hM',
+      (FiniteLocallyFreeSheaf.isConstantRank_iff _ d).2 fun s ↦ ?_⟩
+  have h := E.rank_pushforward_of_forall_eulerDegree_pos hM' s
+  rw [hM s] at h
+  exact_mod_cast h
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom
