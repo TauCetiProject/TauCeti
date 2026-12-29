@@ -40,7 +40,7 @@ noncomputable def jetMonomialBasis (k : ℕ) :
       rw [Submodule.restrictScalars_mem, mem_pow_idealOfVars_iff',
         Module.Basis.mem_span_image_iff_repr_eq_zero]
       simp only [Set.mem_ofPred, not_lt, Nat.lt_succ_iff, basisMonomials_repr_apply])).reindex
-    (Equiv.subtypeEquivRight fun d ↦ show ¬ k < d.degree ↔ d.degree ≤ k from not_lt)
+    (Equiv.subtypeEquivRight fun d ↦ by simp only [Set.mem_compl_iff, Set.mem_ofPred, not_lt])
 
 /-- The coordinates of a jet in the monomial basis are the low-degree coefficients. -/
 @[simp]
