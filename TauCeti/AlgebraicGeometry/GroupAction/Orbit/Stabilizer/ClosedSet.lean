@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
-public import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.Closure
+public import TauCeti.AlgebraicGeometry.RationalPoint.Over
+import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Slice
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
@@ -30,8 +31,6 @@ the preimage of the closure of the stabilizer lies in the closure of the preimag
   point of a closed set `Z` carries the Zariski closure of the stabilizer of `Z` into `Z`.
 * `TauCeti.SchemeAction.pointValue_mem_closure_stabilizer_iff`: a rational point of `G` lies in the
   Zariski closure of the stabilizer of a closed set exactly when it lies in the stabilizer.
-* `TauCeti.SchemeAction.exists_comp_ofPointSubgroup_stabilizer_arrow_iff`: over a perfect field, the
-  stabilizer of a closed set is the group of rational points of its reduced closure.
 -/
 
 public section
@@ -56,10 +55,11 @@ theorem closure_pointValue_stabilizer_subset {Z : Set X.left} (hZ : IsClosed Z)
   let := translationMulAction G X
   refine closure_minimal ?_ (hZ.preimage (orbitMap G x).left.continuous)
   rintro _ ⟨g, hg, rfl⟩
-  have h : Over.pointValue (g • x) = g • Over.pointValue x :=
-    (translationMulAction_smul_apply g x _).symm
-  rw [Set.mem_preimage, ← Over.pointValue_comp, comp_orbitMap, toUnit_unit, Category.id_comp, h]
-  exact (MulAction.mem_stabilizer_set.1 hg _).2 hx
+  have h (a : (𝟙_ (Over (Spec (.of K)))).left) :
+      (orbitMap G x).left (g.left a) = g • x.left a := by
+    rw [← Scheme.Hom.comp_apply, left_comp_orbitMap_left, ← translationMulAction_smul_apply]
+  rw [Set.mem_preimage]
+  exact Set.mem_of_eq_of_mem (h _) ((MulAction.mem_stabilizer_set.1 hg _).2 hx)
 
 /-- A rational point in the Zariski closure of the stabilizer of a closed set `Z` carries `Z` into
 itself. -/
@@ -131,18 +131,5 @@ theorem pointValue_mem_closure_stabilizer_iff {Z : Set X.left} (hZ : IsClosed Z)
     exact ⟨h⁻¹, inv_mem hh, by rw [Hom.inv_def, Over.pointValue_comp]⟩
   rw [Hom.inv_def, Over.pointValue_comp]
   exact hinv.closure ι[G].left.continuous hg
-
-/-- **The stabilizer of a closed set as a reduced closed subgroup scheme.** Let a group scheme over
-a perfect field act on a scheme `X`. The rational points of the reduced Zariski closure of the
-stabilizer of a closed set `Z` of points of `X` are exactly the points of the stabilizer. -/
-theorem exists_comp_ofPointSubgroup_stabilizer_arrow_iff [PerfectField K]
-    {Z : Set X.left} (hZ : IsClosed Z) {g : 𝟙_ (Over (Spec (.of K))) ⟶ G} :
-    letI := translationMulAction G X
-    (∃ q, q ≫ (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk G)
-      (MulAction.stabilizer (𝟙_ (Over (Spec (.of K))) ⟶ G) Z)).val.arrow.hom.hom = g) ↔
-        g ∈ MulAction.stabilizer (𝟙_ (Over (Spec (.of K))) ⟶ G) Z :=
-  letI := translationMulAction G X
-  (ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff _).trans
-    (pointValue_mem_closure_stabilizer_iff hZ)
 
 end TauCeti.SchemeAction

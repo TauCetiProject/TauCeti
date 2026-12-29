@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.GroupAction.Transporter
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.RationalPoint.Finite.AlgClosed
 import TauCeti.Topology.NoetherianSpace.Iterate
 
@@ -63,10 +64,8 @@ theorem mem_stabilizer_support_of_transporterIdeal_le_ker {g : 𝟙_ (Over (Spec
   rw [Category.id_comp, ← comp_translation_hom] at h
   have hsupp : ((j ≫ (translation X g).hom).left.ker.support : Set X.left) ⊆ D.support :=
     SetLike.coe_subset_coe.mpr (Scheme.IdealSheafData.support_antitone h)
-  intro _ hz
-  rw [← Scheme.IdealSheafData.range_subschemeι] at hz
-  obtain ⟨w, rfl⟩ := hz
-  exact hsupp ((j ≫ (translation X g).hom).left.range_subset_ker_support ⟨w, rfl⟩)
+  rw [Set.mapsTo_iff_image_subset, ← D.range_subschemeι_comp]
+  exact (j ≫ (translation X g).hom).left.range_subset_ker_support.trans hsupp
 
 /-- **Finite transporters.** Let a group scheme locally of finite type over an algebraically closed
 field act on a scheme with Noetherian underlying space, and let `D` be a closed subscheme whose
