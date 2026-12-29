@@ -179,6 +179,12 @@ def markedSpaceContraction :
   map_zero_left p := Subtype.ext <| Prod.ext rfl <| by simp
   map_one_left p := Subtype.ext <| Prod.ext rfl <| by simp
 
+@[simp]
+theorem coe_markedSpaceContraction_apply (t : unitInterval) (p : markedSpace e x y) :
+    (markedSpaceContraction e x y (t, p) : N x y × ℝ≥0) =
+      (p.val.1, unitInterval.toNNReal t * p.val.2) :=
+  (rfl)
+
 /-- The contraction of the marked space does not move the points of `N x y`. -/
 theorem forgetMark_markedSpaceContraction (t : unitInterval) (p : markedSpace e x y) :
     forgetMark e x y (markedSpaceContraction e x y (t, p)) = forgetMark e x y p :=
@@ -440,19 +446,23 @@ end TwistingChainSystem
 
 /-! ### The evaluation of the marked spaces into Moore loops -/
 
+/-- When the evaluation into Moore paths takes the composition maps to concatenations, the lengths
+of the paths add up along the composition maps, as the composition maps of the marked spaces
+require. -/
+theorem length_eq_add_of_eq_trans {N : P → Q → Type*} [∀ x y, TopologicalSpace (N x y)]
+    {p : ∀ x y, C(N x y, MoorePath B)} {κ : ∀ x y z, C(M x y × N y z, N x z)} {c : P → B}
+    (hp₀ : ∀ x y n, (p x y n).source = c x) (he₁ : ∀ x y u, (e x y u).target = c y)
+    (hpκ : ∀ x z y u v, p x y (κ x z y (u, v)) =
+      (e x z u).trans (p z y v) ((he₁ x z u).trans (hp₀ z y v).symm))
+    (x z : P) (y : Q) (u : M x z) (v : N z y) :
+    (p x y (κ x z y (u, v))).length = (e x z u).length + (p z y v).length := by
+  rw [hpκ, MoorePath.length_trans]
+
 variable {X : Type*} [TopologicalSpace X] {x₀ : X} {c : P → B}
   (he₀ : ∀ x y u, (e x y u).source = c x) (he₁ : ∀ x y u, (e x y u).target = c y)
   (he : ∀ x z y u v, e x y (ι x z y (u, v)) =
     (e x z u).trans (e z y v) ((he₁ x z u).trans (he₀ z y v).symm))
   {θ₀ θ₁ : C(B, X)} (hθ₀ : ∀ x, θ₀ (c x) = x₀) (hθ₁ : ∀ x, θ₁ (c x) = x₀) (H : θ₀.Homotopy θ₁)
-
-include he in
-/-- When the evaluation into Moore paths takes the composition maps to concatenations, the lengths
-of the paths add up along the composition maps, as the composition maps of the marked spaces
-require. -/
-theorem length_eq_add_of_eq_trans (x z y : P) (u : M x z) (v : M z y) :
-    (e x y (ι x z y (u, v))).length = (e x z u).length + (e z y v).length := by
-  rw [he, MoorePath.length_trans]
 
 /-- **The evaluation of the marked spaces into Moore loops**: a point `u` of `M x y` marked at
 time `τ` goes to the Moore loop at `x₀` that follows `θ₀ ∘ e x y u` up to time `τ`, then the

@@ -36,6 +36,8 @@ nullhomotopies of a map, once one of them is chosen, with the homotopy classes o
 
 * `ContinuousMap.Homotopy.Homotopic`: homotopy of homotopies relative to their ends.
 * `ContinuousMap.Homotopy.homotopic_iff_exists`: the same relation as a homotopy on `I × X`.
+* `ContinuousMap.Homotopy.homotopyAt`: a homotopy relative to the ends between two homotopies,
+  at a fixed time.
 * `ContinuousMap.Homotopy.Homotopic.of_reparam`: a homotopy is homotopic to its
   reparametrizations.
 * `ContinuousMap.Homotopy.Homotopic.trans_assoc`, `trans_refl`, `refl_trans`, `trans_symm`,
@@ -102,6 +104,34 @@ theorem homotopic_iff_exists {F G : Homotopy f₀ f₁} :
   · rintro ⟨H, h₀, h₁⟩
     exact Homotopic.of_continuous (fun p ↦ H p) H.continuous (fun s x ↦ H.apply_zero (s, x))
       (fun s x ↦ H.apply_one (s, x)) h₀ h₁
+
+/-- A homotopy `A`, relative to the ends, from the homotopy `F` to the homotopy `G`, taken at time
+`s`: the homotopy `(t, x) ↦ A (s, (t, x))` from `f₀` to `f₁`. -/
+def homotopyAt {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) (s : I) :
+    Homotopy f₀ f₁ where
+  toFun q := A (s, q)
+  continuous_toFun := by fun_prop
+  map_zero_left x := (A.eq_fst s (by simp)).trans (F.apply_zero x)
+  map_one_left x := (A.eq_fst s (by simp)).trans (F.apply_one x)
+
+@[simp]
+theorem homotopyAt_apply {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) (s : I) (q : I × X) :
+    homotopyAt A s q = A (s, q) :=
+  (rfl)
+
+@[simp]
+theorem homotopyAt_zero {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) :
+    homotopyAt A 0 = F :=
+  ext A.apply_zero
+
+@[simp]
+theorem homotopyAt_one {F G : Homotopy f₀ f₁}
+    (A : F.toContinuousMap.HomotopyRel G.toContinuousMap ({0, 1} ×ˢ univ)) :
+    homotopyAt A 1 = G :=
+  ext A.apply_one
 
 namespace Homotopic
 

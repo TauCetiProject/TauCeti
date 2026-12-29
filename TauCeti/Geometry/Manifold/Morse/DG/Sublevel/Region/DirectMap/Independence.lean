@@ -9,9 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.MarkedEvaluation.Continuat
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.DirectMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Manifold
 public import TauCeti.Geometry.Manifold.Morse.Stable.SublevelRegion.ContinuationPath
-import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Manifold
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner
-import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
+import TauCeti.Geometry.Manifold.Morse.DG.Continuation.Representing
 
 /-!
 # Independence of the direct map between saturated regions from the choices
@@ -35,16 +33,15 @@ The abstract result is `TauCeti.nonempty_parametrizedCocycle_mooreHomotopyCocycl
 the continuation spaces between critical points in the regions, whose configurations are cut into
 their two halves (`TauCeti.IsAdaptedPseudoGradient.regionContinuationPath_eq_trans`). Its
 topological hypothesis is that the maps `H_n(N(x, y)) → H_n(N(x, y), ∂N(x, y))` are injective for
-`n = ind x - ind y`. It holds in every index difference, since the boundary is a manifold of
-dimension `n - 1` (`injective_homologyMap_cokernel_π_morseContinuationSpaceBoundary`, in the same
-namespace).
+`n = ind x - ind y`. It holds in every index difference, since the boundary is empty when
+`ind x ≤ ind y` and a manifold of dimension `n - 1` otherwise
+(`injective_homologyMap_cokernel_π_morseContinuationSpaceBoundary`, in the same namespace, in
+`TauCeti.Geometry.Manifold.Morse.DG.Continuation.Representing`).
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 
-* `injective_homologyMap_cokernel_π_morseContinuationSpaceBoundary`: the injectivity condition of
-  homotopy uniqueness for the continuation spaces.
 * `nonempty_parametrizedCocycle_regionCollapseCocycle_comp`: the composite cocycles of two marked
   homotopies, two representing continuation chain systems and two homotopic homotopies of evaluation
   maps are related by a parametrized cocycle.
@@ -79,47 +76,6 @@ namespace IsAdaptedPseudoGradient
 
 variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {φ : C(M, M')} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
   {hf₁ : IsMorse 𝓘(ℝ, E') f₁} {c₀ c₁ : ι → ℝ}
-
-/-- **The continuation spaces satisfy the injectivity condition of homotopy uniqueness**, in every
-index difference: for `n = ind x - ind y`, the map `H_n(N(x, y)) → H_n(N(x, y), ∂N(x, y))` of
-normalized cubical homology is injective, with coefficients in any ring. By the long exact sequence
-of the pair its kernel comes from `H_n(∂N(x, y))`, which vanishes because the boundary is empty when
-`ind x ≤ ind y`, and a manifold of dimension `n - 1` otherwise. -/
-theorem IsMorseSmaleMap.injective_homologyMap_cokernel_π_morseContinuationSpaceBoundary
-    (h : IsMorseSmaleMap hX₀ hX₁ φ) (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hφ : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ)
-    (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x)
-    (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
-    (k : Type (max u v)) [Ring k] {x : criticalPoints 𝓘(ℝ, E) f₀} {y : criticalPoints 𝓘(ℝ, E') f₁}
-    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
-    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ y) (f₁ w) ⊆ closure (range c₁)) :
-    Function.Injective (HomologicalComplex.homologyMap
-      (cokernel.π ((normalizedCubicalChainComplex k).map
-        (TopPair.ofSubset (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-          (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).map))
-      ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat).hom := by
-  refine TopPair.injective_homologyMap_cokernel_π_of_isZero k _ _ ?_
-  rcases le_or_gt (manifoldMorseIndex 𝓘(ℝ, E) f₀ x) (manifoldMorseIndex 𝓘(ℝ, E') f₁ y)
-    with hxy | hxy
-  · -- A broken configuration lowers the index.
-    have : IsEmpty (TopPair.ofSubset
-        (X := TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-        (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y)).snd :=
-      Set.isEmpty_coe_sort.2 (h.morseContinuationSpaceBoundary_eq_empty h₀ h₁ hf₀ hxy)
-    exact isZero_normalizedCubicalChainComplex_homology_of_isEmpty (R := k) _ _
-  · -- Otherwise the boundary is a manifold of dimension `ind x - ind y - 1`.
-    obtain ⟨_⟩ := h.nonempty_chartedSpace_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁
-      hdense₀ hdense₁ (d := manifoldMorseIndex 𝓘(ℝ, E) f₀ x - manifoldMorseIndex 𝓘(ℝ, E') f₁ y - 1)
-      fun _ ↦ by omega
-    have : IsZero (((normalizedCubicalChainComplex k).obj
-        (TopCat.of (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y))).homology
-        ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E') f₁ y).toNat) :=
-      isZero_normalizedCubicalChainComplex_homology_of_lt k
-        (n := manifoldMorseIndex 𝓘(ℝ, E) f₀ x - manifoldMorseIndex 𝓘(ℝ, E') f₁ y - 1)
-        finrank_euclideanSpace_fin (by omega)
-    -- The subspace of the pair is the boundary itself, with the subspace topology: the `snd` of
-    -- `TopPair.ofSubset` is `TopCat.of` of the subset, by unfolding the abbreviation.
-    exact this
 
 variable {W₀ : Set M} {W₁ : Set M'} (h : IsMorseSmaleMap hX₀ hX₁ φ)
   (hφ' : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') 1 φ) (hW₀ : IsSublevelSaturated f₀ W₀)
@@ -212,8 +168,7 @@ theorem IsMorseSmaleMap.nonempty_parametrizedCocycle_regionCollapseCocycle_comp 
         hf₀ hc₀ hc₁ hdense₀ hdense₁ x y n)).trans (hθ y))
     (fun x y n ↦ by
       simp only [toMoorePath_regionContinuationEvaluation, regionContinuationPath_eq_trans,
-        MoorePath.map_trans, MoorePath.map_map]
-      rfl)
+        MoorePath.map_trans, MoorePath.map_map, ContinuousMap.comp_apply, ContinuousMap.coe_mk])
     (fun x z y u v ↦ regionContinuationSourcePath_morseContinuationSpaceSourceComp ..)
     (fun x z y u v ↦ congrArg (MoorePath.map θ)
       (regionContinuationTargetPath_morseContinuationSpaceSourceComp ..))

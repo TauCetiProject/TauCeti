@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.MarkedEvaluation
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.HomotopicEvaluation
 public import TauCeti.Topology.Homotopy.Homotopic.Homotopy
+import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Homotopy
 
 /-!
 # Changing the evaluation map before a continuation cocycle
@@ -18,8 +19,9 @@ cocycle from the twisting cocycle of `S` for `θ₀` to the one for `θ₁`
 (`TauCeti.TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle`). Let `T` be a continuation chain
 system from `S` to `S'` on spaces `N x y`, whose points are evaluated into Moore loops
 `r n = θ₁ (p n) * b n`: the image under `θ₁` of a path `p n` of `B`, followed by a path `b n` of
-`X`. This file shows that the product of the two continuation cocycles is independent of the
-choices of `η`, of `T` and of `H`, up to a parametrized cocycle.
+`X`. This file shows that the product of the two continuation cocycles is independent of `η`, of
+`T` among chain systems representing the same relative classes, and of `H` up to homotopy relative
+to its ends, up to a parametrized cocycle.
 
 The product is the continuation cocycle of one chain system, on the points of `N x y` with a
 **marked time** on `p n` (`TauCeti.markedSpace`). A composition at the source is marked on one of
@@ -71,6 +73,7 @@ noncomputable section
 
 open CategoryTheory Limits
 open scoped NNReal unitInterval
+open ContinuousMap.Homotopy (homotopyAt homotopyAt_apply homotopyAt_zero homotopyAt_one)
 
 namespace TauCeti
 
@@ -310,7 +313,9 @@ theorem markedContinuationEvaluation_markStart (x : P) (y : Q) (n : N x y) :
     markedContinuationEvaluation hθ₀ H hp₀ hpb hb x y (markStart p x y n) =
       H.mooreTrackLoop (hθ₀ x) (hθ₁ x) * r x y n :=
   MooreLoopSpace.ext <| by
-    simpa [MooreLoopSpace.toMoorePath_mul, hr, hp₀] using MoorePath.trans_assoc ..
+    simp only [toMoorePath_markedContinuationEvaluation, coe_markStart, MoorePath.mapSplit_zero,
+      hp₀, MooreLoopSpace.toMoorePath_mul, ContinuousMap.Homotopy.toMoorePath_mooreTrackLoop, hr]
+    exact MoorePath.trans_assoc _ _ _ _ _
 
 section Source
 
@@ -322,24 +327,20 @@ variable {M : P → P → Type*} [∀ x y, TopologicalSpace (M x y)]
     (e x z u).trans (p z y v) ((he₁ x z u).trans (hp₀ z y v).symm))
   (hbκ : ∀ x z y u v, b x y (κ x z y (u, v)) = b z y v)
 
-include hpκ in
-/-- If the path of a composite at the source is the concatenation of the two paths, its length is
-the sum of their lengths. -/
-theorem length_eq_add_of_eq_trans_source (x z : P) (y : Q) (u : M x z) (v : N z y) :
-    (p x y (κ x z y (u, v))).length = (e x z u).length + (p z y v).length := by
-  rw [hpκ, MoorePath.length_trans]
-
 include hbκ in
 /-- The evaluation of marked points is multiplicative for the composition map marking the second
 piece, with the first piece evaluated through `θ₀`. -/
 theorem markedContinuationEvaluation_markedLeft (x z : P) (y : Q) (u : M x z)
     (w : markedSpace p z y) :
     markedContinuationEvaluation hθ₀ H hp₀ hpb hb x y
-        (markedLeft (length_eq_add_of_eq_trans_source hp₀ he₁ hpκ) x z y (u, w)) =
+        (markedLeft (length_eq_add_of_eq_trans hp₀ he₁ hpκ) x z y (u, w)) =
       mooreLoopEvaluation he₀ he₁ hθ₀ x z u *
         markedContinuationEvaluation hθ₀ H hp₀ hpb hb z y w :=
   MooreLoopSpace.ext <| by
-    simpa [hpκ, hbκ, MooreLoopSpace.toMoorePath_mul] using MoorePath.trans_assoc ..
+    simp only [toMoorePath_markedContinuationEvaluation, coe_markedLeft, hpκ,
+      MoorePath.mapSplit_trans_length_add, hbκ, MooreLoopSpace.toMoorePath_mul,
+      toMoorePath_mooreLoopEvaluation]
+    exact MoorePath.trans_assoc _ _ _ _ _
 
 include hbκ hr in
 /-- The evaluation of marked points is multiplicative for the composition map marking the first
@@ -347,11 +348,13 @@ piece, which is evaluated as a marked point of `M x z`. -/
 theorem markedContinuationEvaluation_markedRight (x z : P) (y : Q) (u : markedSpace e x z)
     (n : N z y) :
     markedContinuationEvaluation hθ₀ H hp₀ hpb hb x y
-        (markedRight (length_eq_add_of_eq_trans_source hp₀ he₁ hpκ) x z y (u, n)) =
+        (markedRight (length_eq_add_of_eq_trans hp₀ he₁ hpκ) x z y (u, n)) =
       markedLoopEvaluation he₀ he₁ hθ₀ hθ₁ H x z u * r z y n :=
   MooreLoopSpace.ext <| by
-    simpa [hpκ, hbκ, hr, MoorePath.mapSplit_trans_of_le _ _ _ _ (mem_markedSpace.1 u.property),
-      MooreLoopSpace.toMoorePath_mul] using MoorePath.trans_assoc ..
+    simp only [toMoorePath_markedContinuationEvaluation, coe_markedRight, hpκ,
+      MoorePath.mapSplit_trans_of_le _ _ _ _ (mem_markedSpace.1 u.property), hbκ,
+      MooreLoopSpace.toMoorePath_mul, toMoorePath_markedLoopEvaluation, hr]
+    exact MoorePath.trans_assoc _ _ _ _ _
 
 end Source
 
@@ -371,20 +374,13 @@ theorem markedContinuationEvaluation_markedTarget (x : P) (z y : Q) (w : markedS
         (markedTarget (fun x z y u v ↦ congrArg MoorePath.length (hpκ' x z y u v)) x z y (w, v)) =
       markedContinuationEvaluation hθ₀ H hp₀ hpb hb x z w * q' z y v :=
   MooreLoopSpace.ext <| by
-    simpa [hpκ', hbκ', MooreLoopSpace.toMoorePath_mul] using (MoorePath.trans_assoc ..).symm
+    simp only [toMoorePath_markedContinuationEvaluation, coe_markedTarget, hpκ', hbκ',
+      MooreLoopSpace.toMoorePath_mul]
+    exact (MoorePath.trans_assoc _ _ _ _ _).symm
 
 end Target
 
 /-! ### Homotopies of the evaluation -/
-
-/-- A homotopy of homotopies relative to their ends, at time `s`. -/
-private def homotopyAt {H₀ H₁ : θ₀.Homotopy θ₁}
-    (F : H₀.toContinuousMap.HomotopyRel H₁.toContinuousMap ({0, 1} ×ˢ Set.univ)) (s : I) :
-    θ₀.Homotopy θ₁ where
-  toFun q := F (s, q)
-  continuous_toFun := by fun_prop
-  map_zero_left m := (F.eq_fst s (by simp)).trans (H₀.apply_zero m)
-  map_one_left m := (F.eq_fst s (by simp)).trans (H₀.apply_one m)
 
 /-- A homotopy of `H₀` to `H₁` relative to their ends gives a homotopy of the evaluation maps of the
 marked points. -/
@@ -397,7 +393,7 @@ private def markedContinuationEvaluationHomotopy {H₀ H₁ : θ₀.Homotopy θ�
     refine MooreLoopSpace.isEmbedding_toMoorePath.continuous_iff.2 ?_
     have hF : Continuous fun w : I × B ↦ (homotopyAt F w.1).mooreTrack w.2 := by
       refine MoorePath.continuous_iff.2 ⟨by simpa using continuous_const, ?_⟩
-      simp only [ContinuousMap.Homotopy.mooreTrack_apply]
+      simp only [ContinuousMap.Homotopy.mooreTrack_apply, homotopyAt_apply]
       exact F.continuous.comp (by fun_prop)
     simp only [Function.comp_def, toMoorePath_markedContinuationEvaluation, MoorePath.mapSplit_def]
     refine Continuous.moorePath_trans (Continuous.moorePath_trans (by fun_prop)
@@ -406,10 +402,10 @@ private def markedContinuationEvaluationHomotopy {H₀ H₁ : θ₀.Homotopy θ�
       Continuous fun w : I × markedSpace p x y ↦ (w.1, p x y w.2.val.1 w.2.val.2))
   map_zero_left w := by
     congr 2
-    exact ContinuousMap.Homotopy.ext F.apply_zero
+    exact homotopyAt_zero F
   map_one_left w := by
     congr 2
-    exact ContinuousMap.Homotopy.ext F.apply_one
+    exact homotopyAt_one F
 
 end Evaluation
 
@@ -453,7 +449,7 @@ cocycles**: that of the marked homotopy `η` for the homotopy `H` of evaluation 
 theorem cubicalChainSumMap_mark_chain [DecidableEq P] (T : ContinuationChainSystem κ κ' S S')
     (η : S.MarkedHomotopy (length_eq_add_of_eq_trans he₀ he₁ he)) (x : P) (y : Q) :
     cubicalChainSumMap R (markedContinuationEvaluation hθ₀ H hp₀ hpb hb x y)
-        ((T.mark η (length_eq_add_of_eq_trans_source hp₀ he₁ hpκ)
+        ((T.mark η (length_eq_add_of_eq_trans hp₀ he₁ hpκ)
           (fun x z y u v ↦ congrArg MoorePath.length (hpκ' x z y u v)) hκ hκκ').chain x y) =
       ∑ z, (η.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H).ν x z *
         cubicalChainSumMap R (r z y) (T.chain z y) := by
@@ -576,7 +572,7 @@ theorem nonempty_parametrizedCocycle_mooreHomotopyCocycle_comp [DecidableEq P]
       ((η₁.mooreHomotopyCocycle he₀ he₁ he hθ₀ hθ₁ H₁).comp (loopChain_isDGAlgebra X x₀ k)
         μ₁)) := by
   obtain ⟨F⟩ := ContinuousMap.Homotopy.homotopic_def.1 F
-  have hp := length_eq_add_of_eq_trans_source hp₀ he₁ hpκ
+  have hp := length_eq_add_of_eq_trans hp₀ he₁ hpκ
   have hp' (x : P) (z y : Q) (u : N x z) (v : M' z y) :=
     congrArg MoorePath.length (hpκ' x z y u v)
   obtain ⟨h⟩ := (hT₀.mark η₀ hp hp' hκ hκκ' hA).nonempty_parametrizedCocycle_of_homotopy

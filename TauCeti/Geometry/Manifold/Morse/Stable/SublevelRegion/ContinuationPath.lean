@@ -106,7 +106,7 @@ theorem map_subtypeVal_regionContinuationSourcePath
         (.subtypeVal W₀) = hX₀.morseLatourPath h₀ hf₀ hc₀ (hdense₀ p) w.val.1 := by
   rw [regionContinuationSourcePath, MoorePath.codRestrictFamily_apply,
     MoorePath.map_subtypeVal_codRestrict]
-  rfl
+  simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk]
 
 /-- The first half of a configuration from `p` starts at `p`. -/
 @[simp]
@@ -124,7 +124,7 @@ theorem coe_target_regionContinuationSourcePath
       w.val.1.val.1 := by
   rw [regionContinuationSourcePath, MoorePath.codRestrictFamily_apply,
     MoorePath.coe_target_codRestrict, ContinuousMap.comp_apply, target_morseLatourPath]
-  rfl
+  simp only [ContinuousMap.coe_mk]
 
 /-- **Breaking at the source prolongs the first half** by the broken trajectory. -/
 theorem regionContinuationSourcePath_morseContinuationSpaceSourceComp
