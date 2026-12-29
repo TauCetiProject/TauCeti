@@ -76,22 +76,21 @@ substituted, and then apply the long exact sequences of the spectral object. -/
 
 variable {X}
 
-/-- Arrows `a ≤ b` of `EInt` with equal endpoints are equal. -/
-private lemma mk₁_homOfLE_congr {a b a' b' : EInt} (ha : a = a') (hb : b = b') (h : a ≤ b)
-    (h' : a' ≤ b') : mk₁ (homOfLE h) = mk₁ (homOfLE h') := by
-  subst ha hb
-  rfl
-
 /-- Exactness at the target of `i`: `H^n(⊥ ≤ a) ⟶ H^n(⊥ ≤ b) ⟶ H^n(a ≤ b)`. -/
 private lemma exact_ij_aux {n n' n'' : ℤ} (hn : n = n') (hn' : n' = n'') {a b c c' d' : EInt}
     (hcb : c ≤ b) (hc'd' : c' ≤ d') (hca : c = a) (hc' : c' = c) (hd' : d' = b)
     (φ : mk₁ (homOfLE (bot_le : ⊥ ≤ a)) ⟶ mk₁ (homOfLE (bot_le : ⊥ ≤ b)))
-    (ψ : mk₁ (homOfLE (bot_le : ⊥ ≤ b)) ⟶ mk₁ (homOfLE hcb))
-    (e : (X.H n).obj (mk₁ (homOfLE (bot_le : ⊥ ≤ b))) =
-      (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ b))))
-    (e' : (X.H n').obj (mk₁ (homOfLE hcb)) = (X.H n'').obj (mk₁ (homOfLE hc'd'))) :
-    ((X.H n).map φ ≫ eqToHom e) ≫ ((X.H n').map ψ ≫ eqToHom e') = 0 ∧
-      ∀ w, (ShortComplex.mk ((X.H n).map φ ≫ eqToHom e) ((X.H n').map ψ ≫ eqToHom e') w).Exact := by
+    (ψ : mk₁ (homOfLE (bot_le : ⊥ ≤ b)) ⟶ mk₁ (homOfLE hcb)) :
+    ((X.H n).map φ ≫
+        eqToHom (congrArg (fun m ↦ (X.H m).obj (mk₁ (homOfLE (bot_le : ⊥ ≤ b)))) hn)) ≫
+      ((X.H n').map ψ ≫ eqToHom (congrArg₂ (fun m (A : ComposableArrows EInt 1) ↦ (X.H m).obj A)
+        hn' (ext₁ hc'.symm hd'.symm (Subsingleton.elim _ _) :
+          mk₁ (homOfLE hcb) = mk₁ (homOfLE hc'd')))) = 0 ∧
+    ∀ w, (ShortComplex.mk ((X.H n).map φ ≫
+        eqToHom (congrArg (fun m ↦ (X.H m).obj (mk₁ (homOfLE (bot_le : ⊥ ≤ b)))) hn))
+      ((X.H n').map ψ ≫ eqToHom (congrArg₂ (fun m (A : ComposableArrows EInt 1) ↦ (X.H m).obj A)
+        hn' (ext₁ hc'.symm hd'.symm (Subsingleton.elim _ _) :
+          mk₁ (homOfLE hcb) = mk₁ (homOfLE hc'd')))) w).Exact := by
   subst hn hn' hc' hd' hca
   obtain rfl : φ = twoδ₂Toδ₁ (homOfLE (bot_le : ⊥ ≤ c')) (homOfLE hcb) (homOfLE bot_le)
       (Subsingleton.elim _ _) :=
@@ -105,14 +104,20 @@ private lemma exact_ij_aux {n n' n'' : ℤ} (hn : n = n') (hn' : n' = n'') {a b 
 /-- Exactness at `E`: `H^n(⊥ ≤ b) ⟶ H^n(c ≤ b) ⟶ H^{n+1}(⊥ ≤ c)`. -/
 private lemma exact_jk_aux {n n' n'' : ℤ} (hn : n = n') (hn' : n' + 1 = n'') {b c c' d' e : EInt}
     (hcb : c ≤ b) (hc'd' : c' ≤ d') (hc' : c' = c) (hd' : d' = b) (he : e = c')
-    (ψ : mk₁ (homOfLE (bot_le : ⊥ ≤ b)) ⟶ mk₁ (homOfLE hcb))
-    (e₁ : (X.H n).obj (mk₁ (homOfLE hcb)) = (X.H n').obj (mk₁ (homOfLE hc'd')))
-    (e₂ : (X.H n'').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ c'))) =
-      (X.H n'').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ e)))) :
-    ((X.H n).map ψ ≫ eqToHom e₁) ≫
-        (X.δ (homOfLE (bot_le : ⊥ ≤ c')) (homOfLE hc'd') n' n'' hn' ≫ eqToHom e₂) = 0 ∧
-      ∀ w, (ShortComplex.mk ((X.H n).map ψ ≫ eqToHom e₁)
-        (X.δ (homOfLE (bot_le : ⊥ ≤ c')) (homOfLE hc'd') n' n'' hn' ≫ eqToHom e₂) w).Exact := by
+    (ψ : mk₁ (homOfLE (bot_le : ⊥ ≤ b)) ⟶ mk₁ (homOfLE hcb)) :
+    ((X.H n).map ψ ≫ eqToHom (congrArg₂ (fun m (A : ComposableArrows EInt 1) ↦ (X.H m).obj A)
+        hn (ext₁ hc'.symm hd'.symm (Subsingleton.elim _ _) :
+          mk₁ (homOfLE hcb) = mk₁ (homOfLE hc'd')))) ≫
+      (X.δ (homOfLE (bot_le : ⊥ ≤ c')) (homOfLE hc'd') n' n'' hn' ≫
+        eqToHom (congrArg (fun x : EInt ↦ (X.H n'').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ x))))
+          he.symm)) = 0 ∧
+    ∀ w, (ShortComplex.mk
+      ((X.H n).map ψ ≫ eqToHom (congrArg₂ (fun m (A : ComposableArrows EInt 1) ↦ (X.H m).obj A)
+        hn (ext₁ hc'.symm hd'.symm (Subsingleton.elim _ _) :
+          mk₁ (homOfLE hcb) = mk₁ (homOfLE hc'd'))))
+      (X.δ (homOfLE (bot_le : ⊥ ≤ c')) (homOfLE hc'd') n' n'' hn' ≫
+        eqToHom (congrArg (fun x : EInt ↦ (X.H n'').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ x))))
+          he.symm)) w).Exact := by
   subst hn hc' hd' he
   obtain rfl : ψ = twoδ₁Toδ₀ (homOfLE bot_le) (homOfLE hcb) (homOfLE bot_le)
       (Subsingleton.elim _ _) :=
@@ -123,15 +128,19 @@ private lemma exact_jk_aux {n n' n'' : ℤ} (hn : n = n') (hn' : n' + 1 = n'') {
 /-- Exactness at the target of `k`: `H^n(c ≤ d) ⟶ H^{n+1}(⊥ ≤ c) ⟶ H^{n+1}(⊥ ≤ d)`. -/
 private lemma exact_ki_aux {n n' n'' : ℤ} (hn : n + 1 = n') (hn' : n' = n'') {c d e f : EInt}
     (hcd : c ≤ d) (he : e = c) (hf : f = d)
-    (e₁ : (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ c))) =
-      (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ e))))
-    (φ : mk₁ (homOfLE (bot_le : ⊥ ≤ e)) ⟶ mk₁ (homOfLE (bot_le : ⊥ ≤ f)))
-    (e₂ : (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ f))) =
-      (X.H n'').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ f)))) :
-    (X.δ (homOfLE (bot_le : ⊥ ≤ c)) (homOfLE hcd) n n' hn ≫ eqToHom e₁) ≫
-        ((X.H n').map φ ≫ eqToHom e₂) = 0 ∧
-      ∀ w, (ShortComplex.mk (X.δ (homOfLE (bot_le : ⊥ ≤ c)) (homOfLE hcd) n n' hn ≫ eqToHom e₁)
-        ((X.H n').map φ ≫ eqToHom e₂) w).Exact := by
+    (φ : mk₁ (homOfLE (bot_le : ⊥ ≤ e)) ⟶ mk₁ (homOfLE (bot_le : ⊥ ≤ f))) :
+    (X.δ (homOfLE (bot_le : ⊥ ≤ c)) (homOfLE hcd) n n' hn ≫
+        eqToHom (congrArg (fun x : EInt ↦ (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ x))))
+          he.symm)) ≫
+      ((X.H n').map φ ≫
+        eqToHom (congrArg (fun m ↦ (X.H m).obj (mk₁ (homOfLE (bot_le : ⊥ ≤ f)))) hn')) = 0 ∧
+    ∀ w, (ShortComplex.mk
+      (X.δ (homOfLE (bot_le : ⊥ ≤ c)) (homOfLE hcd) n n' hn ≫
+        eqToHom (congrArg (fun x : EInt ↦ (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ x))))
+          he.symm))
+      ((X.H n').map φ ≫
+        eqToHom (congrArg (fun m ↦ (X.H m).obj (mk₁ (homOfLE (bot_le : ⊥ ≤ f)))) hn'))
+        w).Exact := by
   subst hn' he hf
   obtain rfl : φ = twoδ₂Toδ₁ (homOfLE (bot_le : ⊥ ≤ e)) (homOfLE hcd) (homOfLE bot_le)
       (Subsingleton.elim _ _) :=
@@ -141,18 +150,16 @@ private lemma exact_ki_aux {n n' n'' : ℤ} (hn : n + 1 = n') (hn' : n' = n'') {
 
 /-- The composite `j ∘ k` through `H^{n+1}(⊥ ≤ a)` is the connecting morphism of `c ≤ a ≤ b`. -/
 private lemma δ_comp_eqToHom_comp_map_comp_eqToHom {n n' n'' : ℤ} (hn : n + 1 = n')
-    (hn' : n' = n'') (hn'' : n + 1 = n'') {a b a' c c' b' b'' : EInt} (hab : a ≤ b)
+    (hn'' : n + 1 = n'') {a b a' c c' b' b'' : EInt} (hab : a ≤ b)
     (hca' : c ≤ a') (hc'b' : c' ≤ b') (hb'b'' : b' ≤ b'') (ha' : a' = a) (hc' : c' = c)
     (hb' : b' = a) (hb'' : b'' = b)
-    (e₁ : (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ a))) =
-      (X.H n').obj (mk₁ (homOfLE (bot_le : ⊥ ≤ a'))))
-    (ψ : mk₁ (homOfLE (bot_le : ⊥ ≤ a')) ⟶ mk₁ (homOfLE hca'))
-    (e₂ : (X.H n').obj (mk₁ (homOfLE hca')) = (X.H n'').obj (mk₁ (homOfLE hc'b')))
-    (e₃ : (X.H n).obj (mk₁ (homOfLE hab)) = (X.H n).obj (mk₁ (homOfLE hb'b''))) :
-    (X.δ (homOfLE (bot_le : ⊥ ≤ a)) (homOfLE hab) n n' hn ≫ eqToHom e₁) ≫
-        ((X.H n').map ψ ≫ eqToHom e₂) =
-      eqToHom e₃ ≫ X.δ (homOfLE hc'b') (homOfLE hb'b'') n n'' hn'' := by
-  subst hn' ha' hc' hb' hb''
+    (ψ : mk₁ (homOfLE (bot_le : ⊥ ≤ a')) ⟶ mk₁ (homOfLE hca')) :
+    (X.δ (homOfLE (bot_le : ⊥ ≤ a)) (homOfLE hab) n n' hn ≫ eqToHom (by subst ha'; rfl)) ≫
+        ((X.H n').map ψ ≫
+          eqToHom (by obtain rfl : n' = n'' := hn.symm.trans hn''; subst ha' hc' hb'; rfl)) =
+      eqToHom (by subst hb' hb''; rfl) ≫ X.δ (homOfLE hc'b') (homOfLE hb'b'') n n'' hn'' := by
+  obtain rfl : n' = n'' := hn.symm.trans hn''
+  subst ha' hc' hb' hb''
   simp only [eqToHom_refl, Category.comp_id, Category.id_comp]
   simpa using (X.δ_naturality (homOfLE bot_le) (homOfLE hab) (homOfLE hc'b') (homOfLE hab) ψ
     (𝟙 _) n n' (Subsingleton.elim _ _) hn).symm
@@ -188,25 +195,25 @@ def exactCouple : TauCeti.ExactCouple C ((-1, 1) : ℤ × ℤ) (0, 0) (2, -1) wh
   i_comp_j x y z hxy hyz := by
     exact (exact_ij_aux (by subst hxy; dsimp; lia) (by subst hyz; dsimp; lia)
       _ _ (by subst_vars; simp) (by subst_vars; simp)
-      (by subst_vars; simp) _ _ _ _).1
+      (by subst_vars; simp) _ _).1
   j_comp_k x y z hxy hyz := by
     exact (exact_jk_aux (by subst hxy; dsimp; lia) (by subst hyz; dsimp; lia)
       _ _ (by subst_vars; simp) (by subst_vars; simp)
-      (by subst_vars; simp) _ _ _).1
+      (by subst_vars; simp) _).1
   k_comp_i x y z hxy hyz := by
     exact (exact_ki_aux _ (by subst hyz; dsimp; lia) _
-      (by subst_vars; simp) (by subst_vars; simp) _ _ _).1
+      (by subst_vars; simp) (by subst_vars; simp) _).1
   exact_ij x y z hxy hyz := by
     exact (exact_ij_aux (by subst hxy; dsimp; lia) (by subst hyz; dsimp; lia)
       _ _ (by subst_vars; simp) (by subst_vars; simp)
-      (by subst_vars; simp) _ _ _ _).2 _
+      (by subst_vars; simp) _ _).2 _
   exact_jk x y z hxy hyz := by
     exact (exact_jk_aux (by subst hxy; dsimp; lia) (by subst hyz; dsimp; lia)
       _ _ (by subst_vars; simp) (by subst_vars; simp)
-      (by subst_vars; simp) _ _ _).2 _
+      (by subst_vars; simp) _).2 _
   exact_ki x y z hxy hyz := by
     exact (exact_ki_aux _ (by subst hyz; dsimp; lia) _
-      (by subst_vars; simp) (by subst_vars; simp) _ _ _).2 _
+      (by subst_vars; simp) (by subst_vars; simp) _).2 _
 
 @[simp]
 lemma exactCouple_D (pq : ℤ × ℤ) :
@@ -257,37 +264,34 @@ variable {X Y Z}
 /-- A morphism of spectral objects commutes with a map `(X.H n).map f` followed by the
 transport along an equality of degrees and arrows. -/
 private lemma app_comp_map_comp_eqToHom (φ : X ⟶ Y) {n n' : ℤ} (hn : n = n')
-    {A B B' : ComposableArrows EInt 1} (hB : B = B') (f : A ⟶ B)
-    (e : (Y.H n).obj B = (Y.H n').obj B') (e' : (X.H n).obj B = (X.H n').obj B') :
-    (φ.hom n).app A ≫ (Y.H n).map f ≫ eqToHom e = ((X.H n).map f ≫ eqToHom e') ≫
-      (φ.hom n').app B' := by
+    {A B B' : ComposableArrows EInt 1} (hB : B = B') (f : A ⟶ B) :
+    (φ.hom n).app A ≫ (Y.H n).map f ≫ eqToHom (by rw [hn, hB]) =
+      ((X.H n).map f ≫ eqToHom (by rw [hn, hB])) ≫ (φ.hom n').app B' := by
   subst hn hB
   simp
 
 /-- A morphism of spectral objects commutes with a connecting morphism followed by a transport
 along an equality of arrows. -/
 private lemma app_comp_δ_comp_eqToHom (φ : X ⟶ Y) {n n' : ℤ} (hn : n + 1 = n')
-    {a b c : EInt} (f : a ⟶ b) (g : b ⟶ c) {B' : ComposableArrows EInt 1} (hB : mk₁ f = B')
-    (e : (Y.H n').obj (mk₁ f) = (Y.H n').obj B') (e' : (X.H n').obj (mk₁ f) = (X.H n').obj B') :
-    (φ.hom n).app (mk₁ g) ≫ Y.δ f g n n' hn ≫ eqToHom e = (X.δ f g n n' hn ≫ eqToHom e') ≫
-      (φ.hom n').app B' := by
+    {a b c : EInt} (f : a ⟶ b) (g : b ⟶ c) {B' : ComposableArrows EInt 1} (hB : mk₁ f = B') :
+    (φ.hom n).app (mk₁ g) ≫ Y.δ f g n n' hn ≫ eqToHom (by rw [hB]) =
+      (X.δ f g n n' hn ≫ eqToHom (by rw [hB])) ≫ (φ.hom n').app B' := by
   subst hB
   simp
 
 /-- The morphism of exact couples induced by a morphism of spectral objects: on `D(p, q)` and on
 `E(p, q)` it is the component of `φ` in degree `p + q`. -/
-@[expose]
 def exactCoupleMap (φ : X ⟶ Y) : X.exactCouple ⟶ Y.exactCouple where
   homD x := (φ.hom (x.1 + x.2)).app _
   homE x := (φ.hom (x.1 + x.2)).app _
   comm_i x y h := by
-    exact app_comp_map_comp_eqToHom φ (by subst h; dsimp; lia) rfl _ _ _
+    exact app_comp_map_comp_eqToHom φ (by subst h; dsimp; lia) rfl _
   comm_j x y h := by
     exact app_comp_map_comp_eqToHom φ (by subst h; dsimp; lia)
-      (mk₁_homOfLE_congr (by subst h; simp) (by subst h; simp) _ _) _ _ _
+      (ext₁ (by subst h; simp) (by subst h; simp) (Subsingleton.elim _ _)) _
   comm_k x y h := by
-    exact app_comp_δ_comp_eqToHom φ _ _ _
-      (mk₁_homOfLE_congr rfl (by subst h; simp) _ _) _ _
+    exact app_comp_δ_comp_eqToHom φ _ (homOfLE _) (homOfLE _)
+      (ext₁ (by rfl) (by subst h; simp) (Subsingleton.elim _ _))
 
 @[simp]
 lemma exactCoupleMap_homD (φ : X ⟶ Y) (x : ℤ × ℤ) :
@@ -318,6 +322,26 @@ def exactCoupleFunctor :
 
 end Functoriality
 
+section FirstPage
+
+variable {ι κ : Type*} [Preorder ι] (X : SpectralObject C ι) {c : ℤ → ComplexShape κ} {r₀ : ℤ}
+  (data : SpectralSequenceDataCore ι c r₀) [data.HasFirstPageComputation]
+  [X.HasSpectralSequence data]
+
+/-- The isomorphism `spectralSequenceFirstPageXIso` computed with indices `i₁ = data.i₁ pq` and
+`i₂ = data.i₂ pq` is the one computed with any other such indices `i₁'` and `i₂'`, followed by the
+transport along the equality of the objects `H^n(i₁' ≤ i₂') = H^n(i₁ ≤ i₂)`. -/
+lemma spectralSequenceFirstPageXIso_hom_congr (pq : κ) {i₁ i₂ i₁' i₂' : ι}
+    (hi₁ : i₁ = data.i₁ pq) (hi₂ : i₂ = data.i₂ pq) (hi₁' : i₁' = data.i₁ pq)
+    (hi₂' : i₂' = data.i₂ pq) (n : ℤ) (hn : n = data.deg pq) :
+    (X.spectralSequenceFirstPageXIso data pq i₁ i₂ hi₁ hi₂ n hn).hom =
+      (X.spectralSequenceFirstPageXIso data pq i₁' i₂' hi₁' hi₂' n hn).hom ≫
+        eqToHom (by subst hi₁ hi₂ hi₁' hi₂'; rfl) := by
+  subst hi₁ hi₂ hi₁' hi₂'
+  simp
+
+end FirstPage
+
 section Differential
 
 /-- The differential `d = j ∘ k : E(p, q) ⟶ E(p + 2, q - 1)` of the exact couple of `X` is the
@@ -331,8 +355,8 @@ theorem exactCouple_d ⦃x y : ℤ × ℤ⦄ (h : x + (2, -1) + (0, 0) = y) :
           (homOfLE (by simp : ((y.2 + 1 : ℤ) : EInt) ≤ ((y.2 + 1 + 1 : ℤ) : EInt)))
           (x.1 + x.2) (y.1 + y.2) (by subst h; dsimp; lia) := by
   rw [X.exactCouple.d_eq h rfl h, exactCouple_k, exactCouple_j]
-  exact δ_comp_eqToHom_comp_map_comp_eqToHom _ (by subst h; dsimp; lia) _ _ _ _ _
-    (by simp) (by subst h; simp) (by subst h; simp) (by subst h; simp) _ _ _ _
+  exact δ_comp_eqToHom_comp_map_comp_eqToHom _ _ _ _ _ _
+    (by simp) (by subst h; simp) (by subst h; simp) (by subst h; simp) _
 
 /-- The object `E(p, q) = H^{p+q}(q ≤ q + 1)` of the exact couple of `X` is the object at `(p, q)`
 on the second page of the `E₂` spectral sequence of `X`. -/
@@ -341,17 +365,17 @@ def exactCoupleEIso (pq : ℤ × ℤ) :
   (X.spectralSequenceFirstPageXIso coreE₂Cohomological pq ((pq.2 : ℤ) : EInt)
     ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).symm
 
-private lemma spectralSequenceFirstPageXIso_hom_congr (pq : ℤ × ℤ) {i₁ i₂ i₁' i₂' : EInt}
-    (h₁ : i₁ = i₁') (h₂ : i₂ = i₂') (hi₁ : i₁ = coreE₂Cohomological.i₁ pq)
-    (hi₂ : i₂ = coreE₂Cohomological.i₂ pq) (hi₁' : i₁' = coreE₂Cohomological.i₁ pq)
-    (hi₂' : i₂' = coreE₂Cohomological.i₂ pq) (n : ℤ) (hn : n = coreE₂Cohomological.deg pq)
-    (e : (X.H n).obj (mk₁ (homOfLE (coreE₂Cohomological.le₁₂' pq hi₁' hi₂'))) =
-      (X.H n).obj (mk₁ (homOfLE (coreE₂Cohomological.le₁₂' pq hi₁ hi₂)))) :
-    (X.spectralSequenceFirstPageXIso coreE₂Cohomological pq i₁ i₂ hi₁ hi₂ n hn).hom =
-      (X.spectralSequenceFirstPageXIso coreE₂Cohomological pq i₁' i₂' hi₁' hi₂' n hn).hom ≫
-        eqToHom e := by
-  subst h₁ h₂
-  simp
+@[simp]
+lemma exactCoupleEIso_hom (pq : ℤ × ℤ) :
+    (X.exactCoupleEIso pq).hom = (X.spectralSequenceFirstPageXIso coreE₂Cohomological pq
+      ((pq.2 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).inv :=
+  (rfl)
+
+@[simp]
+lemma exactCoupleEIso_inv (pq : ℤ × ℤ) :
+    (X.exactCoupleEIso pq).inv = (X.spectralSequenceFirstPageXIso coreE₂Cohomological pq
+      ((pq.2 : ℤ) : EInt) ((pq.2 + 1 : ℤ) : EInt) rfl rfl (pq.1 + pq.2) rfl).hom :=
+  (rfl)
 
 /-- Through `exactCoupleEIso`, the differential `d = j ∘ k` of the exact couple of `X` is the
 differential of the second page of the `E₂` spectral sequence of `X`. -/
@@ -366,12 +390,10 @@ theorem exactCoupleEIso_hom_comp_d ⦃pq pq' : ℤ × ℤ⦄ (h : pq + (2, -1) +
       ((pq'.2 : ℤ) : EInt) ((pq'.2 + 1 : ℤ) : EInt) ((pq'.2 + 1 + 1 : ℤ) : EInt) rfl
       (by subst h; simp) (by subst h; simp) (pq.1 + pq.2) (pq'.1 + pq'.2) rfl
       (by subst h; dsimp; lia),
-    X.spectralSequenceFirstPageXIso_hom_congr pq (i₁' := ((pq.2 : ℤ) : EInt))
-      (i₂' := ((pq.2 + 1 : ℤ) : EInt)) (by subst h; simp) (by subst h; simp) _ _ rfl rfl _ _
-      (congrArg (X.H _).obj (mk₁_homOfLE_congr (by subst h; simp) (by subst h; simp) _ _)),
+    X.spectralSequenceFirstPageXIso_hom_congr coreE₂Cohomological pq _ _
+      (i₁' := ((pq.2 : ℤ) : EInt)) (i₂' := ((pq.2 + 1 : ℤ) : EInt)) rfl rfl,
     exactCouple_d]
-  dsimp only [exactCoupleEIso, Iso.symm_hom]
-  simp only [Category.assoc]
+  simp only [exactCoupleEIso_hom, Category.assoc]
   -- The two isomorphisms agree, but one composite passes through `X.exactCouple.E pq` and the
   -- other through its definition `H^{p+q}(q ≤ q + 1)`, which `rw` does not unfold.
   erw [Iso.inv_hom_id_assoc]
