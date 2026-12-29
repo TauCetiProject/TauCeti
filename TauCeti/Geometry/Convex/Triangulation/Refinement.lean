@@ -275,7 +275,7 @@ vertices of `K`. -/
     obtain ⟨s, hs, hqs⟩ := mem_space_iff.1 hq
     obtain ⟨μ, hμ0, hμ1, rfl⟩ := Finset.mem_convexHull'.1 hqs
     -- the coordinate vector of the point lies in the scaled simplex
-    obtain ⟨x, hxs, hx, hx1, hxq⟩ := exists_sum_smul_eq_of_subset_range w.injective
+    obtain ⟨x, hxs, hx, hx1, hxq⟩ := w.injective.exists_sum_smul_eq_of_subset_range
       (fun v hv ↦ hw (mem_vertices_of_mem_faces hs hv)) fun v ↦ N * μ v
     have hx0 (i) : 0 ≤ x i := by
       by_cases hi : w i ∈ s

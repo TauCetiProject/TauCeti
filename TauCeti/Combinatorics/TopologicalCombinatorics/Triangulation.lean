@@ -215,8 +215,9 @@ theorem exists_eq_intCast_of_sum_smul_eq_of_subset_kuhnSimplex [DecidableEq 𝕜
   -- Extend the weights by zero to all the vertices of the chain.
   have hs' := coe_subset.2 hs
   rw [coe_kuhnSimplex] at hs'
-  obtain ⟨y, -, hy, hy1, hy2⟩ := exists_sum_smul_eq_of_subset_range
-    (affineIndependent_intCast_comp_kuhnVertex c.1 c.2).injective hs' w
+  obtain ⟨y, -, hy, hy1, hy2⟩ :=
+    (affineIndependent_intCast_comp_kuhnVertex c.1 c.2).injective.exists_sum_smul_eq_of_subset_range
+      hs' w
   obtain ⟨t, rfl⟩ := hs' hx
   exact hy t hx ▸
     exists_eq_intCast_of_sum_smul_kuhnVertex_eq c.1 c.2 (hy1.trans hm) (hy2.trans hz) t

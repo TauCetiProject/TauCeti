@@ -21,14 +21,15 @@ weights as a function on `V` and sums over `s` itself, as needed to compare the 
 combinations over a finite set and over a subset of it.
 
 Conversely, weights on a finite set of points listed by an injective family `p` pull back to weights
-on the index type of `p` (`TauCeti.exists_sum_smul_eq_of_subset_range`).
+on the index type of `p` (`Function.Injective.exists_sum_smul_eq_of_subset_range`).
 
 ## Main statements
 
 * `TauCeti.mem_vectorSpan_finset_iff`: a vector lies in `vectorSpan k s` exactly when it is
   `∑ x ∈ s, w x • x` for weights `w` with `∑ x ∈ s, w x = 0`.
-* `TauCeti.exists_sum_smul_eq_of_subset_range`: a combination of points of a finite set `s` listed
-  by an injective family is a combination of the family with weights supported on `s`.
+* `Function.Injective.exists_sum_smul_eq_of_subset_range`: a combination of points of a
+  finite set `s` listed by an injective family is a combination of the family with weights supported
+  on `s`.
 -/
 
 public section
@@ -69,11 +70,13 @@ theorem mem_vectorSpan_finset_iff {s : Finset V} {v : V} :
     rw [h]
     exact sum_mem fun x hx ↦ Submodule.smul_mem _ _ (vsub_mem_vectorSpan k hx hp)
 
+end TauCeti
+
 /-- A combination of the points of a finite set `s` listed by an injective family `p` is a
 combination of the points `p i` with the same weights on `s` and weight zero elsewhere. -/
-theorem exists_sum_smul_eq_of_subset_range {ι k V : Type*} [Fintype ι] [Semiring k]
-    [AddCommMonoid V] [Module k V] {s : Finset V} {p : ι → V} (hp : Function.Injective p)
-    (hs : (s : Set V) ⊆ Set.range p) (a : V → k) :
+theorem Function.Injective.exists_sum_smul_eq_of_subset_range {ι k V : Type*} [Fintype ι]
+    [Semiring k] [AddCommMonoid V] [Module k V] {s : Finset V} {p : ι → V}
+    (hp : Function.Injective p) (hs : (s : Set V) ⊆ Set.range p) (a : V → k) :
     ∃ x : ι → k, (∀ i, x i ≠ 0 → p i ∈ s) ∧ (∀ i, p i ∈ s → x i = a (p i)) ∧
       ∑ i, x i = ∑ v ∈ s, a v ∧ ∑ i, x i • p i = ∑ v ∈ s, a v • v := by
   classical
@@ -86,5 +89,3 @@ theorem exists_sum_smul_eq_of_subset_range {ι k V : Type*} [Fintype ι] [Semiri
   · simp only [ite_smul, zero_smul]
     rw [Finset.sum_ite_mem, Finset.univ_inter,
       Finset.sum_preimage p s _ (fun v ↦ a v • v) fun v hv h ↦ absurd (hs hv) h]
-
-end TauCeti
