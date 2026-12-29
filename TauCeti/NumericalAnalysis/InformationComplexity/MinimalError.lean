@@ -187,12 +187,10 @@ theorem minimalError_closedBall_eq_singularValue (S : H →L[ℝ] G) (n : ℕ) :
 `aₙ(S) ≤ ε`. -/
 theorem singularValue_le_of_informationComplexity_closedBall_le (S : H →L[ℝ] G) {n : ℕ}
     {Λ : Set (StrongDual ℝ H)} {ε : ℝ≥0∞}
-    (h : informationComplexity S (closedBall 0 1) Λ ε ≤ n) : (S.singularValue n : ℝ≥0∞) ≤ ε := by
-  obtain ⟨m, hm, L, hL, φ, hφ⟩ := informationComplexity_le_iff.1 h
-  calc (S.singularValue n : ℝ≥0∞) ≤ S.singularValue m :=
-        ENNReal.coe_le_coe.2 (S.antitone_singularValue hm)
-    _ ≤ minimalError S (closedBall 0 1) Λ m := S.singularValue_le_minimalError_closedBall m Λ
-    _ ≤ ε := (minimalError_le_algorithmError hL φ).trans hφ
+    (h : informationComplexity S (closedBall 0 1) Λ ε ≤ n) : (S.singularValue n : ℝ≥0∞) ≤ ε :=
+  (S.singularValue_le_minimalError_closedBall n Set.univ).trans
+    (minimalError_le_of_informationComplexity_le Set.univ_nonempty
+      ((informationComplexity_le_of_subset (Set.subset_univ Λ)).trans h))
 
 end InnerProduct
 
