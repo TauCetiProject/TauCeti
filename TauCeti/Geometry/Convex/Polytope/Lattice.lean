@@ -12,6 +12,7 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Data.Pi.Interval
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import TauCeti.Algebra.Module.Lattice.Subspace
+import TauCeti.Analysis.Convex.Hull
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -81,9 +82,8 @@ theorem convex (hP : L.IsLatticePolytope 𝕜 P) : Convex 𝕜 P := by
 
 /-- A lattice polytope is the convex hull of its lattice points. -/
 theorem convexHull_inter_eq (hP : L.IsLatticePolytope 𝕜 P) : convexHull 𝕜 (P ∩ L) = P := by
-  refine (convexHull_min Set.inter_subset_left hP.convex).antisymm ?_
   obtain ⟨S, hSL, rfl⟩ := hP
-  exact convexHull_mono fun x hx => ⟨subset_convexHull 𝕜 _ hx, hSL hx⟩
+  rw [Set.inter_comm, TauCeti.convexHull_inter_convexHull_of_subset hSL]
 
 /-- The dilates of a lattice polytope by natural numbers are lattice polytopes. -/
 theorem natCast_smul (hP : L.IsLatticePolytope 𝕜 P) (c : ℕ) :

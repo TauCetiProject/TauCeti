@@ -235,8 +235,7 @@ theorem continuous_restrict_frameTopology (W : Opens M) :
     let _ := frameTopology (I := I) (n := n) eW UW hUW
     Continuous (fun s : Cₛ^n⟮I; F, V⟯ ↦ s.restrict W) := by
   simp only [restrict_eq_pullback]
-  exact continuous_pullback_frameTopology e U hU (⟨Subtype.val, contMDiff_subtypeVal⟩ :
-    C^n⟮I, W; I, M⟯)
+  exact continuous_pullback_frameTopology e U hU (ContMDiffMap.subtypeVal W)
 
 omit [LocallyCompactSpace E] in
 /-- Multiplication of sections by a fixed smooth scalar function is continuous for the frame
