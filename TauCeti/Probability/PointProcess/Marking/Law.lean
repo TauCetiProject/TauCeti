@@ -273,9 +273,8 @@ theorem IsMarking.ae_lintegral_fst_eq [IsFiniteMeasure P] [IsMarkovKernel K]
       lintegral_add_left hf, ENNReal.expNeg_add, ENNReal.coe_mul] using h
   have hfin : ∫⁻ ω, (v ω : ℝ≥0∞) * v ω ∂P ≠ ∞ :=
     ne_top_of_le_ne_top (measure_ne_top P univ) <| by
-      simpa using lintegral_mono (μ := P) (g := 1) fun ω ↦ mul_le_one
-        (ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one (∫⁻ x, f x ∂N ω)))
-        (ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one (∫⁻ x, f x ∂N ω)))
+      simpa only [v, ENNReal.expNeg_add, ENNReal.coe_mul] using
+        lintegral_coe_expNeg_le (μ := P) fun ω ↦ (∫⁻ x, f x ∂N ω) + ∫⁻ x, f x ∂N ω
   filter_upwards [ae_eq_of_lintegral_mul_eq hu.coe_nnreal_ennreal.aemeasurable
     hv.coe_nnreal_ennreal.aemeasurable hfin huu huv rfl] with ω hω
   exact ENNReal.expNeg_injective (ENNReal.coe_injective hω)
@@ -472,21 +471,19 @@ private theorem markExponent_indicator_bounds [IsMarkovKernel K] {D : Set (X × 
           K x (Prod.mk x ⁻¹' D) := by
   set m := markExponent K (D.indicator fun _ ↦ t) x
   have hDx : MeasurableSet (Prod.mk x ⁻¹' D) := measurable_prodMk_left hD
-  have hle (u : ℝ≥0∞) : (ENNReal.expNeg u : ℝ≥0∞) ≤ 1 :=
-    ENNReal.coe_le_one_iff.2 (ENNReal.expNeg_le_one u)
   have hm : (ENNReal.expNeg m : ℝ≥0∞) =
       ∫⁻ y, (ENNReal.expNeg (D.indicator (fun _ ↦ t) (x, y)) : ℝ≥0∞) ∂K x :=
     coe_expNeg_markExponent _ x
-  have hsum : (1 - (ENNReal.expNeg t : ℝ≥0∞)) * K x (Prod.mk x ⁻¹' D) +
-      ENNReal.expNeg m = 1 := by
-    rw [hm, ← lintegral_indicator_const hDx, ← lintegral_add_left (measurable_const.indicator hDx)]
-    trans ∫⁻ _, 1 ∂K x
-    · refine lintegral_congr fun y ↦ ?_
-      by_cases hy : (x, y) ∈ D <;> simp [hy, tsub_add_cancel_of_le (hle t)]
-    · simp
   have hone : 1 - (ENNReal.expNeg m : ℝ≥0∞) =
       (1 - (ENNReal.expNeg t : ℝ≥0∞)) * K x (Prod.mk x ⁻¹' D) := by
-    exact ENNReal.sub_eq_of_eq_add ENNReal.coe_ne_top hsum.symm
+    have hu : Measurable fun y ↦ D.indicator (fun _ ↦ t) (x, y) :=
+      (measurable_const.indicator hD).comp measurable_prodMk_left
+    rw [hm, ← lintegral_indicator_const hDx]
+    have h := lintegral_one_sub_coe_expNeg (μ := K x) hu.aemeasurable
+    rw [measure_univ] at h
+    rw [← h]
+    refine lintegral_congr fun y ↦ ?_
+    by_cases hy : (x, y) ∈ D <;> simp [hy]
   refine ⟨hone ▸ ENNReal.one_sub_expNeg_le m, ?_⟩
   have hlow : (ENNReal.expNeg t : ℝ≥0∞) ≤ ENNReal.expNeg m := by
     rw [hm]
