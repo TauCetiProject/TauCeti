@@ -74,10 +74,10 @@ theorem monomialToIwahoriWeyl_apply (d : Fin n → Kˣ) (σ : Perm (Fin n)) :
 
 /-- The Iwahori–Weyl coordinates of a diagonal matrix are a pure translation. -/
 @[simp]
-theorem monomialToIwahoriWeyl_diagGL (d : Fin n → Kˣ) :
-    monomialToIwahoriWeyl v ⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ =
+theorem monomialToIwahoriWeyl_diagonalMonomialGL (d : Fin n → Kˣ) :
+    monomialToIwahoriWeyl v (diagonalMonomialGL K n d) =
       SemidirectProduct.inl (fun i ↦ Multiplicative.ofAdd (-v.ord (d i : K))) := by
-  have h : (⟨GeneralLinearGroup.diagonal d, diagGL_mem_monomialGL d⟩ : monomialGL K n) =
+  have h : diagonalMonomialGL K n d =
       ⟨GeneralLinearGroup.diagonal d * permutationGL 1,
         diagGL_mul_permutationGL_mem_monomialGL d 1⟩ :=
     Subtype.ext (by simp)
