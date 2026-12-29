@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Plucker.ProjectiveBundle
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne.BaseChange
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChangeOfIso
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.OfIso
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Coherence
 
 /-!
@@ -40,11 +40,6 @@ comparison of `𝒪(1)` with the determinant is reduced in the same way to its n
 change for rank-one quotients; what remains is that the two identifications of `(t ≫ f)^* ⋀ᵏ E`
 with `⋀ᵏ t^* f^* E` agree (`TauCeti.AlgebraicGeometry.pullbackExteriorPowerComparison_comp`).
 
-## Main definitions
-
-* `AlgebraicGeometry.Scheme.Hom.pullbackExteriorPowerQuasicoherentIso f E k`: the identification
-  `f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`, with the pullback of `⋀ᵏ E` taken as a quasi-coherent sheaf.
-
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.pullbackGrassmannianHom_pluckerEmbedding` and
@@ -75,49 +70,6 @@ namespace AlgebraicGeometry.Scheme.Hom
 open Modules
 
 variable {X Y : Scheme.{u}} (f : Y ⟶ X) (E : X.Modules) [E.IsQuasicoherent] (k : ℕ)
-
-/-- The identification of the pullback of `⋀ᵏ E`, as a quasi-coherent sheaf, with `⋀ᵏ f^* E`: the
-identification with the pullback of the underlying module, followed by `f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`. -/
-def pullbackExteriorPowerQuasicoherentIso :
-    Iso (C := Y.Modules)
-      ((QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩).obj
-      ((exteriorPower k).obj ((Modules.pullback f).obj E)) :=
-  ((QuasicoherentSheaf.pullbackCompιIso f).app ⟨(exteriorPower k).obj E, inferInstance⟩ :
-      Iso (C := Y.Modules)
-        ((QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩).obj
-        ((Modules.pullback f).obj ((exteriorPower k).obj E))) ≪≫
-    E.pullbackExteriorPowerIso f k
-
-/-- The identification `f.pullbackExteriorPowerQuasicoherentIso E k` is the identification of the
-underlying module of the quasi-coherent pullback followed by `f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`. -/
-theorem pullbackExteriorPowerQuasicoherentIso_hom :
-    (f.pullbackExteriorPowerQuasicoherentIso E k).hom =
-      (QuasicoherentSheaf.pullbackCompιIso f).hom.app ⟨(exteriorPower k).obj E, inferInstance⟩ ≫
-        (E.pullbackExteriorPowerIso f k).hom :=
-  (rfl)
-
-/-- Read on the pullback of the underlying module, the identification
-`f.pullbackExteriorPowerQuasicoherentIso E k` is `f^* ⋀ᵏ E ≅ ⋀ᵏ f^* E`. -/
-@[reassoc]
-theorem pullbackCompιIso_inv_app_pullbackExteriorPowerQuasicoherentIso_hom :
-    ((QuasicoherentSheaf.pullbackCompιIso f).inv.app ⟨(exteriorPower k).obj E, inferInstance⟩ :
-        (Modules.pullback f).obj ((exteriorPower k).obj E) ⟶
-          ((QuasicoherentSheaf.pullback f).obj ⟨(exteriorPower k).obj E, inferInstance⟩).obj) ≫
-        (f.pullbackExteriorPowerQuasicoherentIso E k).hom =
-      (E.pullbackExteriorPowerIso f k).hom := by
-  rw [pullbackExteriorPowerQuasicoherentIso_hom]
-  -- `pullbackCompιIso` is an isomorphism of functors to `SheafOfModules Y.ringCatSheaf`, while the
-  -- composite is formed in `Y.Modules`; the two categories agree only up to unfolding.
-  erw [Iso.inv_hom_id_app_assoc]
-
-/-- The identification `f.pullbackExteriorPowerQuasicoherentIso E k` is an epimorphism of
-`𝒪_Y`-modules. Instance search does not find this from `Iso.isIso_hom`: the source of the
-identification is stated as a sheaf of modules over `Y.ringCatSheaf`, which is `Y.Modules` only up
-to unfolding. -/
-private theorem epi_pullbackExteriorPowerQuasicoherentIso_hom :
-    Epi (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k).hom :=
-  have := Iso.isIso_hom (C := Y.Modules) (f.pullbackExteriorPowerQuasicoherentIso E k)
-  IsIso.epi_of_iso (C := Y.Modules) _
 
 /-- Equal epimorphisms induce equal morphisms of relative Grassmannians. The `Epi` arguments are
 implicit rather than instance arguments, so that they are read off the goal: instance search does

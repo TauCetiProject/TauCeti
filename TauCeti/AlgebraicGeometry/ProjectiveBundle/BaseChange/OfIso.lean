@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Factorization
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Map
 import TauCeti.AlgebraicGeometry.ProjectiveBundle.QuotientOfMap.Map
 
