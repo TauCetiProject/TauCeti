@@ -36,15 +36,17 @@ This differs from the simplicity of the binary forms as rational representations
 group `SL₂` in `TauCeti.SpecialLinear.isAtom_binaryForms`, which tests stability on the universal
 unitriangular points over `K[t]`.
 
-The same unitriangular matrices show that the binary forms of degree `d` are **absolutely**
-irreducible: an operator commuting with the action carries `xᵈ`, the only form fixed by the upper
-family up to scalars, to a multiple `c xᵈ`, and the forms on which it acts by `c` are a stable
-subspace containing `xᵈ`, hence everything. So the equivariant endomorphisms are the scalars, and
-by Jacobson density the images of the group span all endomorphisms of the forms, equivalently of
-the symmetric power `Symᵈ(K²)`. This applies whenever every `d choose n` is nonzero in `K` and
-the image of the group contains `!![1, t; 0, 1]` and `!![1, 0; t, 1]` for the same `d + 1`
-distinct values `t`, such as an open subgroup of `SL₂(ℤ_p)` acting through `ℤ_p → K` for `K` of
-characteristic zero, with `t = p ^ m * i`.
+The equivariant endomorphisms are the scalars even when some `d choose n` vanish. Besides the
+upper family, one matrix `g` with `g₁₀ ^ d ≠ 0` suffices. An equivariant endomorphism carries
+`xᵈ`, the only form fixed by the upper family up to scalars, to a multiple `c xᵈ`. Subtracting
+the scalar `c` gives an operator `D` killing `xᵈ`. It commutes with the coefficient of `tᵈ` in
+the upper action, which sends `f` to `f(0, 1) xᵈ`, so every form in its image vanishes at `(0, 1)`.
+A nonzero image would contain `xᵈ` and hence its translate by `g`, whose value there is `g₁₀ ^ d`.
+
+Under the irreducibility hypotheses above, Jacobson density now shows that the images of the
+group span all endomorphisms of the forms, equivalently of the symmetric power `Symᵈ(K²)`. This
+applies to an open subgroup of `SL₂(ℤ_p)` acting through `ℤ_p → K` for `K` of characteristic
+zero, with `t = p ^ m * i`.
 
 The proof expands the action of `!![1, t; 0, 1]` on a form `f` as a polynomial in `t` with
 coefficients in the forms. Its values at `d + 1` points lie in a stable subspace `W`, so its
@@ -67,11 +69,11 @@ of `!![1, 0; t, 1]` on `xᵈ = e_0` in the same way gives `(d choose k) e_k ∈ 
   representation of any group whose image in `GL₂(K)` contains both unitriangular families.
 * `TauCeti.isIrreducible_polynomialRep_comp_map`: the forms of degree `d` are an irreducible
   representation of `GL₂(R)` acting through `R →+* K`, when `d !` is nonzero in `K`.
-* `TauCeti.algebraMap_intertwiningMap_polynomialRep_comp_surjective`: under the hypotheses of
-  `TauCeti.isIrreducible_polynomialRep_comp`, the equivariant endomorphisms of the forms of degree
-  `d` are the scalars.
-* `TauCeti.span_range_symPowerRep_comp_eq_top`: consequently the images of the group span all
-  endomorphisms of `Symᵈ(K²)`: the symmetric power is absolutely irreducible.
+* `TauCeti.algebraMap_intertwiningMap_polynomialRep_comp_surjective`: the upper family and one
+  matrix with `g₁₀ ^ d ≠ 0` force scalar equivariant endomorphisms in every characteristic.
+* `TauCeti.span_range_symPowerRep_comp_eq_top`: under the hypotheses of
+  `TauCeti.isIrreducible_polynomialRep_comp`, the images of the group span all endomorphisms of
+  `Symᵈ(K²)`: the symmetric power is absolutely irreducible.
 
 ## References
 
@@ -266,16 +268,52 @@ theorem isIrreducible_polynomialRep_comp_map {R : Type*} [CommRing R] (f : R →
   rw [← Nat.choose_mul_factorial_mul_factorial hn, Nat.cast_mul, Nat.cast_mul, h, zero_mul,
     zero_mul]
 
-/-- **The equivariant endomorphisms of the binary forms are the scalars.** Under the hypotheses of
-`TauCeti.isIrreducible_polynomialRep_comp` (every `d choose n` nonzero in `K`, and the image of
-`φ` containing `!![1, t; 0, 1]` and `!![1, 0; t, 1]` for `d + 1` distinct values of `t`), every
-endomorphism of the forms of degree `d` commuting with the action of `G` is a scalar. With
-irreducibility this makes the forms an absolutely irreducible representation of `G`. -/
-theorem algebraMap_intertwiningMap_polynomialRep_comp_surjective {G : Type*} [Monoid G]
-    (φ : G →* GL (Fin 2) K) (hd : ∀ n ≤ d, (d.choose n : K) ≠ 0) {x : Fin (d + 1) → K}
-    (hx : Function.Injective x)
+/-- An intertwiner killing `xᵈ` has image in the kernel of evaluation at `(0, 1)`: it commutes
+with the coefficient of `tᵈ` in the upper action, which sends `f` to `f(0, 1) xᵈ`. -/
+private theorem eval_single_eq_zero_of_apply_X_zero_pow_eq_zero {G : Type*} [Monoid G]
+    {φ : G →* GL (Fin 2) K} {x : Fin (d + 1) → K} (hx : Function.Injective x)
     (hu : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 0 1 (x i))
-    (hl : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 1 0 (x i)) :
+    (D : Representation.IntertwiningMap
+      ((polynomialRep (Fin 2) K d).comp φ) ((polynomialRep (Fin 2) K d).comp φ))
+    (he : D ⟨X 0 ^ d, isHomogeneous_X_pow 0 d⟩ = 0) (f : homogeneousSubmodule (Fin 2) K d) :
+    eval (Pi.single 1 1) (D f).val = 0 := by
+  let U (p : homogeneousSubmodule (Fin 2) K d) (k : ℕ) : homogeneousSubmodule (Fin 2) K d :=
+    ⟨upperCoeff d k p, by
+      unfold upperCoeff
+      exact Submodule.sum_mem _ fun i _ ↦
+        Submodule.smul_mem _ _ (polynomialMonomial_mem_homogeneousSubmodule K d (i - k))⟩
+  have hcomm : D (U f d) = U (D f) d := by
+    refine eq_of_injective_of_forall_sum_range_pow_smul_eq hx (u := fun k ↦ D (U f k))
+      (v := U (D f)) (fun i ↦ ?_) (Nat.lt_succ_self d)
+    obtain ⟨g, hg⟩ := hu i
+    have h (p : homogeneousSubmodule (Fin 2) K d) :
+        ((polynomialRep (Fin 2) K d).comp φ) g p =
+          ∑ k ∈ Finset.range (d + 1), x i ^ k • U p k := by
+      apply Subtype.ext
+      simpa [U, hg, Submodule.coe_sum] using
+        polynomialAction_transvection_zero_one_eq_sum p.property (x i)
+    simpa only [h, map_sum, map_smul] using D.isIntertwining _ _ g f
+  let e : homogeneousSubmodule (Fin 2) K d := ⟨X 0 ^ d, isHomogeneous_X_pow 0 d⟩
+  have htop (p : homogeneousSubmodule (Fin 2) K d) : U p d = eval (Pi.single 1 1) p.val • e := by
+    have hp : p.val.IsHomogeneous d := p.property
+    apply Subtype.ext
+    change upperCoeff d d p = eval (Pi.single 1 1) p.val • X 0 ^ d
+    rw [← hp.coeff_single_eq_eval, upperCoeff, Finset.sum_range_succ, Finset.sum_eq_zero]
+    · simp [polynomialMonomial_zero_right]
+    · intro i hi
+      simp [Nat.choose_eq_zero_of_lt (Finset.mem_range.mp hi)]
+  rw [htop, htop, map_smul, show D e = 0 from he, smul_zero] at hcomm
+  exact (smul_eq_zero.mp hcomm.symm).resolve_right fun h ↦
+    pow_ne_zero d (X_ne_zero 0) (congrArg Subtype.val h)
+
+/-- **The equivariant endomorphisms of the binary forms are the scalars.** Suppose the image of
+`φ` contains `!![1, t; 0, 1]` for `d + 1` distinct values of `t` and, if `d > 0`, a matrix with
+nonzero lower-left entry. Every endomorphism of the forms of degree `d` commuting with the action
+of `G` is a scalar, even when some `d choose n` vanish in `K` and the forms are reducible. -/
+theorem algebraMap_intertwiningMap_polynomialRep_comp_surjective {G : Type*} [Monoid G]
+    (φ : G →* GL (Fin 2) K) {x : Fin (d + 1) → K} (hx : Function.Injective x)
+    (hu : ∀ i, ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) = transvection 0 1 (x i))
+    (hmove : ∃ g, (φ g : Matrix (Fin 2) (Fin 2) K) 1 0 ^ d ≠ 0) :
     Function.Surjective (algebraMap K (Representation.IntertwiningMap
       ((polynomialRep (Fin 2) K d).comp φ) ((polynomialRep (Fin 2) K d).comp φ))) := by
   intro T
@@ -289,15 +327,31 @@ theorem algebraMap_intertwiningMap_polynomialRep_comp_surjective {G : Type*} [Mo
       have he : ρ g e = e := Subtype.ext <| by simp [ρ, hg, e, transvection, Matrix.one_apply]
       rw [← hg, ← coe_polynomialRep_apply]
       exact congrArg Subtype.val ((hT g e).symm.trans (congrArg T he))
-  refine ⟨c, ?_⟩
-  -- `T - c` commutes with the irreducible action and kills `xᵈ ≠ 0`, so it vanishes.
-  have := isIrreducible_polynomialRep_comp φ hd hx hu hl
-  refine (sub_eq_zero.mp ((Representation.IsIrreducible.bijective_or_eq_zero
-    (T - algebraMap K _ c)).resolve_left fun h ↦ ?_)).symm
-  have he : (T - algebraMap K _ c) e = 0 :=
-    Subtype.ext (by simpa [Algebra.algebraMap_eq_smul_one, sub_eq_zero, e] using hc)
-  exact pow_ne_zero d (X_ne_zero 0)
-    (congrArg Subtype.val (h.injective (he.trans (map_zero _).symm)))
+  refine ⟨c, (sub_eq_zero.mp ?_).symm⟩
+  let D := T - algebraMap K _ c
+  have he : D e = 0 :=
+    Subtype.ext (by simpa [D, Algebra.algebraMap_eq_smul_one, sub_eq_zero, e] using hc)
+  let F := (homogeneousSubmodule (Fin 2) K d).subtype.comp D.toLinearMap
+  have hF (g : G) (f) : F (ρ g f) = polynomialAction (φ g : Matrix (Fin 2) (Fin 2) K) (F f) :=
+    (congrArg Subtype.val (D.isIntertwining _ _ g f)).trans (coe_polynomialRep_apply (φ g) (D f))
+  have hstable (i) : ∀ p ∈ LinearMap.range F,
+      polynomialAction (transvection (0 : Fin 2) 1 (x i)) p ∈ LinearMap.range F := by
+    obtain ⟨g, hg⟩ := hu i
+    rintro _ ⟨p, rfl⟩
+    exact ⟨ρ g p, by rw [hF, hg]⟩
+  refine DFunLike.ext _ _ fun f ↦ ?_
+  change D f = 0
+  by_contra hf
+  -- A nonzero image would contain `xᵈ`, hence a translate not vanishing at `(0, 1)`.
+  obtain ⟨p, hp⟩ := LinearMap.mem_range.mp <|
+    X_zero_pow_mem_of_polynomialAction_transvection_mem hx hstable (D f).property
+      (fun h ↦ hf (Subtype.ext h)) ⟨f, rfl⟩
+  obtain ⟨g, hg⟩ := hmove
+  have hz := eval_single_eq_zero_of_apply_X_zero_pow_eq_zero hx hu D he (ρ g p)
+  change eval (Pi.single 1 1) (F (ρ g p)) = 0 at hz
+  rw [hF, hp, eval_polynomialAction, map_pow, eval_X, mulVec_single_one, col_apply,
+    transpose_apply] at hz
+  exact hg hz
 
 /-- **The symmetric powers of `K²` are absolutely irreducible under enough unitriangular
 matrices.** Let every `d choose n` be nonzero in the field `K`, and let `φ : G →* GL₂(K)` have
@@ -316,9 +370,15 @@ theorem span_range_symPowerRep_comp_eq_top {K : Type} [Field K] {G : Type*} [Mon
       (symPowerRepEquivPolynomialRep K 2 d).isIntertwining' (φ g)
   have : FiniteDimensional K (homogeneousSubmodule (Fin 2) K d) :=
     Module.finite_of_finrank_pos (by rw [finrank_homogeneousSubmodule_fin_two]; omega)
-  exact e.span_range_eq_top_iff.mpr
+  refine e.span_range_eq_top_iff.mpr
     (Representation.span_range_eq_top_of_algebraMap_intertwiningMap_surjective
       (isIrreducible_polynomialRep_comp φ hd hx hu hl)
-      (algebraMap_intertwiningMap_polynomialRep_comp_surjective φ hd hx hu hl))
+      (algebraMap_intertwiningMap_polynomialRep_comp_surjective φ hx hu ?_))
+  cases d with
+  | zero => exact ⟨1, by simp⟩
+  | succ d =>
+    obtain ⟨i, hi⟩ := hx.exists_ne 0
+    obtain ⟨g, hg⟩ := hl i
+    exact ⟨g, pow_ne_zero _ (by simpa [hg, transvection, Matrix.one_apply] using hi)⟩
 
 end TauCeti
