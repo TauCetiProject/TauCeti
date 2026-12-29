@@ -41,6 +41,7 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
 * `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every ring,
   `p = (q - 1) ^ (p - 1) a + [p]_q b` for some `a` and `b`.
+* `TauCeti.radical_span_natCast_qInteger`: in every commutative ring, `√(p, [p]_q) = √(p, q - 1)`.
 
 ## References
 
@@ -223,5 +224,14 @@ theorem exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul [Ring R] (q : R) :
   refine ⟨aeval q a, aeval q b, ?_⟩
   simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum,
     Nat.totient_prime (Fact.out : p.Prime)] using congrArg (aeval q) hab
+
+/-- For a prime `p` and an element `q` of a commutative ring, `(p, [p]_q)` and `(p, q - 1)` have the
+same radical. This is the case `Φ_p(q) = [p]_q` of
+`Polynomial.radical_span_natCast_eval_cyclotomic_prime_pow`. -/
+theorem radical_span_natCast_qInteger [CommRing R] (q : R) :
+    (Ideal.span {(p : R), QCrys.qInteger q p}).radical =
+      (Ideal.span {(p : R), q - 1}).radical := by
+  simpa [cyclotomic_prime, QCrys.qInteger_eq_sum, eval_geom_sum] using
+    radical_span_natCast_eval_cyclotomic_prime_pow p q 0
 
 end TauCeti

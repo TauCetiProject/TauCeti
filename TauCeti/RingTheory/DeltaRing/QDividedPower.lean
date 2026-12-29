@@ -54,7 +54,8 @@ operation `γ` underlying `q`-divided powers and `q`-crystalline cohomology:
 * for an ideal `I` with `φ (I) ⊆ [p]_q D` and `γ (I) ⊆ I`, the power `x ^ p` of `x ∈ I + (q - 1)`
   lies in `p (I + (q - 1)) + (q - 1) ^ (p - 1) D` (`TauCeti.QCrys.exists_pow_eq_natCast_mul_add`);
 * at `q = 1`, where `[p]_q = p`, the operation is `x ↦ x ^ p / p`:
-  `p * γ x = x ^ p` (`TauCeti.QCrys.natCast_mul_gamma_of_eq_one`), and when `p` is a
+  `p * γ x = x ^ p` (`TauCeti.QCrys.natCast_mul_gamma_of_eq_one`; for the image of `γ x` under a
+  homomorphism with `q ↦ 1` see `TauCeti.QCrys.natCast_mul_map_gamma`), and when `p` is a
   nonzerodivisor the ideal `(p)` satisfies the conditions of a `q`-PD ideal
   (`TauCeti.QCrys.span_natCast_le_gammaIdeal`).
 
@@ -155,14 +156,20 @@ theorem gamma_mul (hq : IsRegular (qInteger q p)) (f : D) {x : D}
   rw [map_mul, ← pAnalog_mul_gamma hx, delta_mul, frobenius_apply]
   ring
 
+/-- A ring homomorphism `f` with `f q = 1`, for example the reduction modulo `q - 1`, carries `γ x`
+to a divided power `f x ^ p / p`: `p * f (γ x) = f x ^ p` for every `x ∈ N(D)`. -/
+theorem natCast_mul_map_gamma {R : Type*} [CommRing R] {f : D →+* R} (hf : f q = 1) {x : D}
+    (hx : x ∈ frobeniusPreimageIdeal p q) : (p : R) * f (gamma p q x) = f x ^ p := by
+  have h := congrArg f (pAnalog_mul_gamma hx)
+  rw [frobenius_apply, map_mul, map_qInteger, hf, qInteger_one_left] at h
+  simp only [map_add, map_mul, map_pow, map_natCast] at h
+  linear_combination h
+
 /-- At `q = 1`, where `[p]_q = p`, the operation `γ` is `x ↦ x ^ p / p`: `p * γ x = x ^ p` for
 every `x ∈ N(D)`. No condition on `p`-torsion in `D` is needed. -/
 theorem natCast_mul_gamma_of_eq_one (hq : q = 1) {x : D} (hx : x ∈ frobeniusPreimageIdeal p q) :
-    (p : D) * gamma p q x = x ^ p := by
-  subst hq
-  have h := pAnalog_mul_gamma hx
-  rw [qInteger_one_left, frobenius_apply] at h
-  linear_combination h
+    (p : D) * gamma p q x = x ^ p :=
+  natCast_mul_map_gamma (f := .id D) hq hx
 
 /-- For `x ∈ N(D)`, the power `x ^ p` is `p (γ x + (q - 1) c) + (q - 1) ^ (p - 1) w` for some `c`
 and `w`: the `q`-analogue of `x ^ p = p γ x`, which is the case `q = 1`. -/
