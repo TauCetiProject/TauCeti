@@ -77,8 +77,8 @@ theorem arithmeticCuspFormsEquivCuspForm_arithmeticCuspDiamond (d : (ZMod N)ˣ)
   DFunLike.coe_injective <| by
     rw [coe_arithmeticCuspFormsEquivCuspForm_apply, ← analyticAvatar_weakArithmeticDiamond_cuspForm
       (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms f) d
-      (coe_arithmeticCuspFormsEquivCuspForm_apply f).symm]
-    exact congrArg _ (by ext A X; simp)
+      (coe_arithmeticCuspFormsEquivCuspForm_apply f).symm,
+      ← inclusion_arithmeticCuspDiamond_eq_weakArithmeticDiamond, Submodule.coe_inclusion]
 
 /-! ### Modular forms -/
 

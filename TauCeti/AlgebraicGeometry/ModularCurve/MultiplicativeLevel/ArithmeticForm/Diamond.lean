@@ -147,6 +147,16 @@ theorem inclusion_arithmeticCuspDiamond (d : (ZMod N)ˣ) (f : arithmeticCuspForm
   ext A X
   simp
 
+/-- The diamond operators on arithmetic cusp forms are those on weak forms. -/
+theorem inclusion_arithmeticCuspDiamond_eq_weakArithmeticDiamond (d : (ZMod N)ˣ)
+    (f : arithmeticCuspForms K N k) :
+    Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms
+        (arithmeticCuspDiamond K N k d f) =
+      weakArithmeticDiamond K N k d
+        (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms f) := by
+  ext A X
+  simp
+
 /-- The diamond operator of `-1` on arithmetic cusp forms of weight `k` is the scalar
 `(-1) ^ k`. -/
 @[simp]

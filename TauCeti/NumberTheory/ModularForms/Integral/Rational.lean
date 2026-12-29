@@ -168,7 +168,7 @@ noncomputable def definedOver : Submodule K (CuspForm ((Gamma1 N).map (mapGL ℝ
 variable {K N k}
 
 /-- A cusp form is defined over `K` if and only if it is so as a modular form. -/
-theorem modularForm_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
+theorem coe_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k) ∈ ModularForm.definedOver K N k ↔
       f ∈ definedOver K N k := by
   rw [definedOver, Submodule.mem_comap, LinearMap.restrictScalars_apply,
@@ -178,7 +178,7 @@ theorem modularForm_mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ
 @[simp]
 theorem mem_definedOver_iff {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
     f ∈ definedOver K N k ↔ ∀ n : ℕ, (qExpansion 1 f).coeff n ∈ K := by
-  rw [← modularForm_mem_definedOver_iff, ModularForm.mem_definedOver_iff,
+  rw [← coe_mem_definedOver_iff, ModularForm.mem_definedOver_iff,
     ModularFormClass.coe_modularForm]
 
 /-- The `n`-th `q`-expansion coefficient at `∞`, as a `K`-valued `K`-linear functional on the cusp
