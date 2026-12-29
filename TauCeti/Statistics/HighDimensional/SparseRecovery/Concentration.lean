@@ -9,11 +9,11 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
-import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.InnerProductSpace.CoveringNumber
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.RestrictedIsometry.Net
+import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Probability.RandomProjection.Gaussian
 
 /-!
@@ -117,8 +117,7 @@ theorem measureReal_lt_restrictedIsometryConstant_le_of_restrictedGramDeviation
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion, mem_powersetCard_univ, exists_prop, ← not_le,
       restrictedIsometryConstant_le_iff_of_le_card hs, not_forall]
   have hchoose : ((Fintype.card ι).choose s : ℝ) ≤ (exp 1 / s * Fintype.card ι) ^ s :=
-    (single_le_sum (f := fun i ↦ ((Fintype.card ι).choose i : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _)
-      (self_mem_range_succ s)).trans (sum_choose_le_exp_pow hs)
+    (Nat.choose_le_exp_one_mul_div_pow _ s).trans_eq (by ring)
   calc _ ≤ ∑ S ∈ powersetCard s (univ : Finset ι),
           μ.real {ω | r < (B ω).restrictedGramDeviation S} :=
         hset ▸ measureReal_biUnion_finset_le _ _
