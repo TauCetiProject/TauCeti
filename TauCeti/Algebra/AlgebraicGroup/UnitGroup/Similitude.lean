@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Similitude
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 public import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Involution
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
 import TauCeti.Algebra.AlgebraicGroup.FixedPoints.Smooth
+import TauCeti.Algebra.Group.Prod
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The group scheme of similitudes of an algebra with involution
@@ -76,7 +78,27 @@ def prodBaseRingPointsMulEquiv :
     (Units.mapEquiv (Algebra.TensorProduct.comm R A S).toMulEquiv).prodCongr
       (Units.mapEquiv (Algebra.TensorProduct.lid R S).toMulEquiv)
 
-variable {R A S} {T : Type u} [CommRing T] [Algebra R T]
+variable {R A S}
+
+/-- The first unit given by a point is the image of the point under the projection `A × R → A`. -/
+@[simp]
+theorem val_fst_prodBaseRingPointsMulEquiv
+    (f : WithConv (coordinateHopfAlgebra R (A × R) →ₐ[R] S)) :
+    ((prodBaseRingPointsMulEquiv R A S f).1 : S ⊗[R] A) =
+      Algebra.TensorProduct.comm R A S (Algebra.TensorProduct.map (.fst R A R) (.id R S)
+        (pointsMulEquiv R (A × R) S f : (A × R) ⊗[R] S)) := by
+  simp [prodBaseRingPointsMulEquiv, MulEquiv.prodCongr_apply]
+
+/-- The second unit given by a point is the image of the point under the projection `A × R → R`. -/
+@[simp]
+theorem val_snd_prodBaseRingPointsMulEquiv
+    (f : WithConv (coordinateHopfAlgebra R (A × R) →ₐ[R] S)) :
+    ((prodBaseRingPointsMulEquiv R A S f).2 : S) =
+      Algebra.TensorProduct.lid R S (Algebra.TensorProduct.map (.snd R A R) (.id R S)
+        (pointsMulEquiv R (A × R) S f : (A × R) ⊗[R] S)) := by
+  simp [prodBaseRingPointsMulEquiv, MulEquiv.prodCongr_apply]
+
+variable {T : Type u} [CommRing T] [Algebra R T]
 
 /-- The description of the points of the group of units of `A × R` is natural. -/
 theorem prodBaseRingPointsMulEquiv_mapValue (g : S →ₐ[R] T)
@@ -84,78 +106,63 @@ theorem prodBaseRingPointsMulEquiv_mapValue (g : S →ₐ[R] T)
     prodBaseRingPointsMulEquiv R A T (AlgHom.mapValue g f) =
       (Units.map (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →* T ⊗[R] A)).prodMap
         (Units.map (g : S →* T)) (prodBaseRingPointsMulEquiv R A S f) := by
-  have h (z : R ⊗[R] S) : Algebra.TensorProduct.lid R T
-      (Algebra.TensorProduct.map (.id R R) g z) = g (Algebra.TensorProduct.lid R S z) := by
-    induction z with
-    | tmul a s => simp
-    | add z z' hz hz' => simp [hz, hz']
   simp only [prodBaseRingPointsMulEquiv, MulEquiv.trans_apply, pointsMulEquiv_mapValue,
     prodMulEquiv_map]
   exact Prod.ext (Units.ext (Algebra.TensorProduct.comm_comp_map_apply _ _ _))
-    (Units.ext (h _))
+    (Units.ext (DFunLike.congr_fun (Algebra.TensorProduct.lid_comp_map_id g) _))
 
 end Ambient
 
 variable (τ : A ≃ₐ[R] Aᵐᵒᵖ)
 
-/-- The endomorphism `(g, c) ↦ (c τ(g)⁻¹, c)` of the points of the group of units of `A × R`. -/
-private def similitudePointsMap :
-    HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R (A × R)) ⟶
-      HopfAlgebra.pointsFunctor (R := R) (H := coordinateHopfAlgebra R (A × R)) where
-  app S := GrpCat.ofHom <| (prodBaseRingPointsMulEquiv R A S).symm.toMonoidHom.comp <|
-    (τ.baseChangeOp S).similitudeInvolution.comp (prodBaseRingPointsMulEquiv R A S).toMonoidHom
-  naturality S T g := by
-    ext f
-    refine (prodBaseRingPointsMulEquiv R A T).injective ?_
-    -- the maps of the points functor are `AlgHom.mapValue g.hom` by definition
-    have h (f : WithConv (coordinateHopfAlgebra R (A × R) →ₐ[R] S)) :
-        prodBaseRingPointsMulEquiv R A T ((prodBaseRingPointsMulEquiv R A T).symm
-          ((τ.baseChangeOp T).similitudeInvolution
-            (prodBaseRingPointsMulEquiv R A T (AlgHom.mapValue g.hom f)))) =
-        prodBaseRingPointsMulEquiv R A T (AlgHom.mapValue g.hom
-          ((prodBaseRingPointsMulEquiv R A S).symm ((τ.baseChangeOp S).similitudeInvolution
-            (prodBaseRingPointsMulEquiv R A S f)))) := by
-      rw [MulEquiv.apply_symm_apply, prodBaseRingPointsMulEquiv_mapValue,
-        prodBaseRingPointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-      exact (DFunLike.congr_fun (AlgEquiv.prodMap_comp_similitudeInvolution g.hom.toRingHom
-        (Algebra.TensorProduct.map g.hom (.id R A)).toRingHom (by simp)
-        (τ.map_unop_baseChangeOp g.hom)) (prodBaseRingPointsMulEquiv R A S f)).symm
-    exact h f
+/-- The endomorphism `(g, c) ↦ (c τ(g)⁻¹, c)` on the points of the group of units of `A × R`, with
+values in the pairs of units. -/
+private def similitudePointsHom (S : CommAlgCat.{u} R) :
+    HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (A × R)) S →* (S ⊗[R] A)ˣ × Sˣ :=
+  (τ.baseChangeOp S).similitudeInvolution.comp (prodBaseRingPointsMulEquiv R A S).toMonoidHom
+
+private theorem similitudePointsHom_mapValue {S T : CommAlgCat.{u} R} (g : S ⟶ T)
+    (x y : WithConv (coordinateHopfAlgebra R (A × R) →ₐ[R] S))
+    (h : similitudePointsHom τ S x = prodBaseRingPointsMulEquiv R A S y) :
+    similitudePointsHom τ T (AlgHom.mapValue g.hom x) =
+      prodBaseRingPointsMulEquiv R A T (AlgHom.mapValue g.hom y) := by
+  rw [prodBaseRingPointsMulEquiv_mapValue, ← h, similitudePointsHom, similitudePointsHom,
+    MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.coe_toMonoidHom,
+    prodBaseRingPointsMulEquiv_mapValue]
+  exact (DFunLike.congr_fun (τ.prodMap_comp_similitudeInvolution_baseChangeOp g.hom) _).symm
 
 /-- The endomorphism of the coordinate ring of the group of units of `A × R` which is
 `(g, c) ↦ (c τ(g)⁻¹, c)` on points. -/
 def similitudeEnd :
     coordinateHopfAlgebra R (A × R) ⟶ coordinateHopfAlgebra R (A × R) :=
-  CommHopfAlgCat.homOfPointsMap (similitudePointsMap τ)
+  CommHopfAlgCat.homOfPoints (fun S ↦ (S ⊗[R] A)ˣ × Sˣ) (fun S ↦ (similitudePointsHom τ S).toMulHom)
+    (fun S ↦ prodBaseRingPointsMulEquiv R A S) (similitudePointsHom_mapValue τ)
 
 /-- On points, `similitudeEnd` is the endomorphism `(g, c) ↦ (c τ(g)⁻¹, c)`. -/
 theorem prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd {S : Type u} [CommRing S] [Algebra R S]
     (f : WithConv (coordinateHopfAlgebra R (A × R) →ₐ[R] S)) :
     prodBaseRingPointsMulEquiv R A S (BialgHom.mapDomain (similitudeEnd τ).hom f) =
       (τ.baseChangeOp S).similitudeInvolution (prodBaseRingPointsMulEquiv R A S f) := by
-  have h : BialgHom.mapDomain (similitudeEnd τ).hom f = (prodBaseRingPointsMulEquiv R A S).symm
-      ((τ.baseChangeOp S).similitudeInvolution (prodBaseRingPointsMulEquiv R A S f)) :=
-    congrArg (fun α ↦ α.app (CommAlgCat.of R S) f)
-      (CommHopfAlgCat.mapPointsFunctor_homOfPointsMap (similitudePointsMap τ))
-  rw [h, MulEquiv.apply_symm_apply]
+  rw [BialgHom.mapDomain_apply, similitudeEnd]
+  -- `similitudePointsHom τ S` is the composite of `similitudeInvolution` with
+  -- `prodBaseRingPointsMulEquiv R A S` by definition
+  exact CommHopfAlgCat.apply_comp_homOfPoints_self (fun S ↦ (S ⊗[R] A)ˣ × Sˣ)
+    (fun S ↦ (similitudePointsHom τ S).toMulHom) (fun S ↦ prodBaseRingPointsMulEquiv R A S)
+    (similitudePointsHom_mapValue τ) (.of R S) f
 
 variable (hτ : ∀ a, τ (τ a).unop = MulOpposite.op a)
 
 include hτ in
 /-- If `τ` is an involution, so is `similitudeEnd τ`. -/
 theorem similitudeEnd_comp_similitudeEnd : similitudeEnd τ ≫ similitudeEnd τ = 𝟙 _ := by
-  rw [similitudeEnd, ← CommHopfAlgCat.homOfPointsMap_comp, ← CommHopfAlgCat.homOfPointsMap_id]
-  congr 1
-  ext S f
-  refine (prodBaseRingPointsMulEquiv R A S).injective ?_
-  have h (f : WithConv (coordinateHopfAlgebra R (A × R) →ₐ[R] S)) :
-      (prodBaseRingPointsMulEquiv R A S).symm ((τ.baseChangeOp S).similitudeInvolution
-        (prodBaseRingPointsMulEquiv R A S ((prodBaseRingPointsMulEquiv R A S).symm
-          ((τ.baseChangeOp S).similitudeInvolution
-            (prodBaseRingPointsMulEquiv R A S f))))) = f := by
-    rw [MulEquiv.apply_symm_apply, AlgEquiv.similitudeInvolution_similitudeInvolution _
-      (AlgEquiv.baseChangeOp_unop_baseChangeOp S hτ), MulEquiv.symm_apply_apply]
-  exact congrArg _ (h f)
+  refine CommHopfAlgCat.hom_ext_of_apply_points (fun S ↦ prodBaseRingPointsMulEquiv R A S)
+    (fun S ↦ (prodBaseRingPointsMulEquiv R A S).injective) fun S x ↦ ?_
+  rw [← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply, _root_.CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_comp, BialgHom.mapDomain_id,
+    MonoidHom.comp_apply, MonoidHom.id_apply, prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd,
+    prodBaseRingPointsMulEquiv_mapDomain_similitudeEnd,
+    AlgEquiv.similitudeInvolution_similitudeInvolution _
+      (AlgEquiv.baseChangeOp_unop_baseChangeOp S hτ)]
 
 /-- The coordinate ring of the **group scheme of similitudes** of a finite free `R`-algebra `A` with
 involution `τ`. It represents the pairs of units `(g, c)` of `S ⊗ A` and `S` with `τ(g) g = c`

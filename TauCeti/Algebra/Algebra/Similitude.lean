@@ -26,9 +26,8 @@ points of an involution of a group of units.
 
 * `AlgEquiv.similitudes τ`: the group of similitudes, as a subgroup of `Aˣ × Rˣ`.
 * `AlgEquiv.similitudeInvolution τ`: the endomorphism `(g, c) ↦ (c τ(g)⁻¹, c)` of `Aˣ × Rˣ`.
-* `AlgEquiv.similitudesMap`: the map of groups of similitudes given by a homomorphism of algebras
-  which commutes with the involutions.
-* `AlgEquiv.similitudesCongr`: the case of an isomorphism of algebras.
+* `AlgEquiv.similitudesCongr`: the isomorphism of groups of similitudes given by an isomorphism of
+  algebras which commutes with the involutions.
 * `AlgEquiv.similitudesBaseChangeMap`: the map from the similitudes of `S ⊗ A` to those of `T ⊗ A`
   given by a homomorphism `S → T`.
 
@@ -142,21 +141,6 @@ theorem prodMap_comp_similitudeInvolution (φ : R →+* R') (f : A →+* A')
   MonoidHom.ext fun x ↦
     Prod.ext (Units.ext <| by simp [Algebra.smul_def, hφ, hf, ← map_inv]) (by simp)
 
-/-- A homomorphism `f : A → A'` of rings which lies over a homomorphism `φ : R → R'` and commutes
-with the involutions maps similitudes to similitudes, by `(g, c) ↦ (f g, φ c)`. -/
-def similitudesMap (φ : R →+* R') (f : A →+* A')
-    (hφ : ∀ r, f (algebraMap R A r) = algebraMap R' A' (φ r))
-    (hf : ∀ a, f (τ a).unop = (τ' (f a)).unop) : τ.similitudes →* τ'.similitudes :=
-  MonoidHom.fixedSubgroupMap _ (prodMap_comp_similitudeInvolution φ f hφ hf)
-
-@[simp]
-theorem coe_similitudesMap (φ : R →+* R') (f : A →+* A')
-    (hφ : ∀ r, f (algebraMap R A r) = algebraMap R' A' (φ r))
-    (hf : ∀ a, f (τ a).unop = (τ' (f a)).unop) (x : τ.similitudes) :
-    (similitudesMap φ f hφ hf x : A'ˣ × R'ˣ) =
-      (Units.map (f : A →* A') x.val.1, Units.map (φ : R →* R') x.val.2) :=
-  MonoidHom.coe_fixedSubgroupMap_apply ..
-
 /-- An isomorphism `e : A ≃ A'` of algebras which commutes with the involutions gives an isomorphism
 of the groups of similitudes, by `(g, c) ↦ (e g, c)`. -/
 def similitudesCongr {A' : Type*} [Semiring A'] [Algebra R A'] {τ' : A' ≃ₐ[R] A'ᵐᵒᵖ}
@@ -186,28 +170,32 @@ open scoped TensorProduct
 
 variable (τ) {S T : Type*} [CommSemiring S] [Algebra R S] [CommSemiring T] [Algebra R T]
 
-/-- The base change of an involution commutes with the maps `S ⊗ A → T ⊗ A` given by homomorphisms
-`S → T`. -/
-theorem map_unop_baseChangeOp (g : S →ₐ[R] T) (z : S ⊗[R] A) :
-    Algebra.TensorProduct.map g (.id R A) (τ.baseChangeOp S z).unop =
-      (τ.baseChangeOp T (Algebra.TensorProduct.map g (.id R A) z)).unop := by
-  induction z with
-  | tmul s a => simp
-  | add z z' hz hz' => simp [hz, hz']
+/-- The endomorphisms `(g, c) ↦ (c τ(g)⁻¹, c)` for the extensions of scalars of `τ` to `S` and `T`
+commute with the maps `(S ⊗ A)ˣ × Sˣ → (T ⊗ A)ˣ × Tˣ` given by homomorphisms `S → T`. -/
+theorem prodMap_comp_similitudeInvolution_baseChangeOp (g : S →ₐ[R] T) :
+    ((Units.map (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →* T ⊗[R] A)).prodMap
+        (Units.map (g : S →* T))).comp (τ.baseChangeOp S).similitudeInvolution =
+      (τ.baseChangeOp T).similitudeInvolution.comp
+        ((Units.map (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →* T ⊗[R] A)).prodMap
+          (Units.map (g : S →* T))) :=
+  prodMap_comp_similitudeInvolution g.toRingHom (Algebra.TensorProduct.map g (.id R A)).toRingHom
+    (by simp) fun z ↦ by
+      induction z with
+      | tmul s a => simp
+      | add z z' hz hz' => simp_all
 
 /-- A homomorphism `S → T` of `R`-algebras gives a map from the similitudes of `S ⊗ A` to those of
 `T ⊗ A`. -/
 noncomputable def similitudesBaseChangeMap (g : S →ₐ[R] T) :
     (τ.baseChangeOp S).similitudes →* (τ.baseChangeOp T).similitudes :=
-  similitudesMap g.toRingHom (Algebra.TensorProduct.map g (.id R A)).toRingHom (by simp)
-    (τ.map_unop_baseChangeOp g)
+  MonoidHom.fixedSubgroupMap _ (τ.prodMap_comp_similitudeInvolution_baseChangeOp g)
 
 @[simp]
 theorem coe_similitudesBaseChangeMap (g : S →ₐ[R] T) (x : (τ.baseChangeOp S).similitudes) :
     (τ.similitudesBaseChangeMap g x : (T ⊗[R] A)ˣ × Tˣ) =
       (Units.map (Algebra.TensorProduct.map g (.id R A) : S ⊗[R] A →* T ⊗[R] A) x.val.1,
         Units.map (g : S →* T) x.val.2) :=
-  coe_similitudesMap ..
+  MonoidHom.coe_fixedSubgroupMap_apply ..
 
 end BaseChange
 

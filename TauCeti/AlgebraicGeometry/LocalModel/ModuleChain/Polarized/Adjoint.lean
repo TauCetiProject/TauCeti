@@ -84,15 +84,17 @@ def adjoint (f : P.Hom P) : P.Hom P where
 
 /-- The defining property of the adjoint: `(f* m, n) = (m, f n)`. -/
 @[simp]
-theorem pairing_adjoint_hom (f : P.Hom P) (Λ : D.Lattice) (m : P.obj Λ) (n : P.obj (D.dual Λ)) :
+theorem pairing_adjoint_hom_left (f : P.Hom P) (Λ : D.Lattice) (m : P.obj Λ)
+    (n : P.obj (D.dual Λ)) :
     ψ.pairing Λ ((ψ.adjoint f).hom Λ m) n = ψ.pairing Λ m (f.hom (D.dual Λ) n) :=
   ψ.pairing_adjointComponent f Λ m n
 
 /-- The adjoint can also be moved from the second argument to the first: `(m, f* n) = (f m, n)`. -/
-theorem pairing_hom_adjoint (f : P.Hom P) (Λ : D.Lattice) (m : P.obj Λ) (n : P.obj (D.dual Λ)) :
+theorem pairing_adjoint_hom_right (f : P.Hom P) (Λ : D.Lattice) (m : P.obj Λ)
+    (n : P.obj (D.dual Λ)) :
     ψ.pairing Λ m ((ψ.adjoint f).hom (D.dual Λ) n) = ψ.pairing Λ (f.hom Λ m) n := by
   rw [← neg_inj, ← ψ.pairing_dual_transition_eq_neg, ← ψ.pairing_dual_transition_eq_neg,
-    pairing_adjoint_hom, f.hom_transition]
+    pairing_adjoint_hom_left, f.hom_transition]
 
 /-- The adjoint of `f` is the only endomorphism `g` with `(g m, n) = (m, f n)`. -/
 theorem eq_adjoint_iff {f g : P.Hom P} : g = ψ.adjoint f ↔ ∀ (Λ : D.Lattice) (m : P.obj Λ)
@@ -104,7 +106,7 @@ theorem eq_adjoint_iff {f g : P.Hom P} : g = ψ.adjoint f ↔ ∀ (Λ : D.Lattic
 /-- The adjoint of the adjoint of `f` is `f`. -/
 @[simp]
 theorem adjoint_adjoint (f : P.Hom P) : ψ.adjoint (ψ.adjoint f) = f :=
-  (ψ.eq_adjoint_iff.2 fun Λ m n ↦ (ψ.pairing_hom_adjoint f Λ m n).symm).symm
+  (ψ.eq_adjoint_iff.2 fun Λ m n ↦ (ψ.pairing_adjoint_hom_right f Λ m n).symm).symm
 
 /-- The adjoint for a polarization, as an isomorphism of the algebra of endomorphisms of a periodic
 system with its opposite. It is an involution by `adjoint_adjoint`. -/
@@ -162,7 +164,7 @@ theorem mem_similitudes_adjointAlgEquiv_iff {x : (P.Hom P)ˣ × Rˣ} :
       ψ.pairing Λ (x.1.val.hom Λ m) (x.1.val.hom (D.dual Λ) n) = (x.2 : R) • ψ.pairing Λ m n := by
   rw [AlgEquiv.mem_similitudes_iff, adjointAlgEquiv_apply, MulOpposite.unop_op]
   refine ⟨fun h Λ m n ↦ ?_, fun h ↦ ?_⟩
-  · rw [← pairing_adjoint_hom, ← Hom.mul_hom_apply, h]
+  · rw [← pairing_adjoint_hom_left, ← Hom.mul_hom_apply, h]
     simp
   · ext Λ m
     refine ψ.pairing_ext fun n ↦ ?_
@@ -179,16 +181,13 @@ theorem adjoint_congrLine {L' : Type*} [AddCommGroup L'] [Module R L'] (e : L �
 theorem adjoint_baseChange [∀ Λ, Module.Finite R (P.obj Λ)] [∀ Λ, Module.Projective R (P.obj Λ)]
     (S : Type*) [CommRing S] [Algebra O S] [Algebra R S] [IsScalarTower O R S] (f : P.Hom P) :
     (ψ.baseChange S).adjoint (f.baseChange S) = (ψ.adjoint f).baseChange S :=
-  -- The modules of `P.baseChange S` are `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`). The
-  -- equation is one of bilinear maps on these tensor products, so it is checked on `1 ⊗ₜ m`.
-  ((ψ.baseChange S).eq_adjoint_iff (f := f.baseChange S)
-    (g := (ψ.adjoint f).baseChange S) |>.2 fun Λ ↦
-    LinearMap.congr_fun₂
-      (f := ((ψ.pairing Λ).baseChange₂ S).compl₁₂ (((ψ.adjoint f).hom Λ).baseChange S).toLinearMap
-        .id)
-      (g := ((ψ.pairing Λ).baseChange₂ S).compl₁₂ .id
-        ((f.hom (D.dual Λ)).baseChange S).toLinearMap) <| by
-    ext m n
-    simp).symm
+  -- By definition the pairing of `ψ.baseChange S` is `(ψ.pairing Λ).baseChange₂ S`, and the
+  -- component of `f.baseChange S` is `(f.hom Λ).baseChange S` (`Hom.baseChange_hom`).
+  ((ψ.baseChange S).eq_adjoint_iff (f := f.baseChange S) (g := (ψ.adjoint f).baseChange S) |>.2
+    fun Λ m n ↦ by
+      have h := LinearMap.baseChange₂_baseChange_adjoint S (ψ.pairing_adjoint_hom_left f Λ) m n
+      rw [← Representation.IntertwiningMap.coe_baseChange,
+        ← Representation.IntertwiningMap.coe_baseChange] at h
+      exact h).symm
 
 end TauCeti.PELDatum.Polarization
