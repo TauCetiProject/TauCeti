@@ -64,6 +64,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   by `x`.
 * `Matrix.det_mapMatrix_mul_mul_nonsing_inv`: the determinant under twisted gauge change, with
   the formula also valid for singular `G` using totalized inversion and division.
+* `Matrix.det_mem_nonZeroDivisors_of_isUnit_map`: a matrix which becomes invertible under an
+  injective ring homomorphism has a nonzerodivisor as determinant.
 * `Matrix.det_sum_unique`: the determinant of a matrix on `m ⊕ n`, for singletons `m` and `n`.
 * `Matrix.det_transpose_of_cons_cons`: the determinant of the `2 × 2` matrix with columns `u` and
   `v` is `u₀ v₁ - u₁ v₀`.
@@ -79,6 +81,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   of the differences of its rows with the first row on the remaining columns.
 * `Matrix.det_of_sum_rows`: the determinant of a matrix whose rows are sums over finite sets is the
   sum, over the choices of one summand in each row, of the determinants of the resulting matrices.
+* `Matrix.det_sum_eq_sum_det`: the multilinear expansion of the determinant of a sum of matrices by
+  columns.
 * `Matrix.det_submatrix_ne_zero_of_map`: a minor whose image under a ring homomorphism is nonzero
   is nonzero, and `Matrix.det_submatrix_map_ne_zero_iff` is the converse for an injective one.
 * `Matrix.exists_isUnit_det_row_eq`: any row with a unit entry extends to a matrix with unit
@@ -100,6 +104,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
   `det (1 - Aⁿ) ≠ 0` gives `det (1 - A) ≠ 0` (`Matrix.det_one_sub_ne_zero_of_pow`).
 * `Matrix.det_one_sub_sub_one_mem`: if the entries of `A` lie in an ideal `I`, then
   `det (1 - A) - 1 ∈ I`.
+* `Matrix.det_ne_zero_of_sub_one_mem`: a matrix congruent to `1` modulo a proper ideal has nonzero
+  determinant.
 * `Matrix.det_of_comp_eq_zero_of_not_injective`: a matrix whose row `i` is `f (x i)` for a
   non-injective `x` has two equal rows, hence determinant zero.
 * `RingHom.det_map_ne_zero_of_isUnit_det`: the image of a matrix with unit determinant under a ring
@@ -428,6 +434,17 @@ theorem det_one_sub_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommR
     exact Ideal.Quotient.eq_zero_iff_mem.2 (hA i j)
   simp [this]
 
+/-- A matrix congruent to `1` modulo a proper ideal has nonzero determinant: if every entry of
+`A - 1` lies in the ideal `I ≠ ⊤`, then `det A ≠ 0`. -/
+theorem det_ne_zero_of_sub_one_mem {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    {I : Ideal R} (hI : I ≠ ⊤) {A : Matrix n n R} (hA : ∀ i j, (A - 1) i j ∈ I) : A.det ≠ 0 := by
+  intro h0
+  have h := det_one_sub_sub_one_mem (I := I) (A := 1 - A) fun i j ↦ by
+    rw [← neg_sub, Matrix.neg_apply]
+    exact I.neg_mem (hA i j)
+  rw [sub_sub_cancel, h0, zero_sub, I.neg_mem_iff] at h
+  exact I.ne_top_iff_one.1 hI h
+
 /-- **Multilinearity of the determinant in all rows at once.** The determinant of a matrix whose
 `i`-th row is a sum over a finite set `A i` is the sum, over the choices of one summand in each
 row, of the determinants of the resulting matrices. -/
@@ -442,6 +459,22 @@ theorem det_of_sum_rows {ι R : Type*} {κ : ι → Type*} [Fintype ι] [Decidab
     exact Finset.sum_apply j _ _
   rw [hrow] at key
   exact key
+
+/-- **Multilinear expansion of the determinant of a sum.** The determinant of `∑ i, G i` is the
+sum, over all choices `f` of a summand `G (f j)` for every column `j`, of the determinant of the
+matrix whose column `j` is that of `G (f j)`. -/
+theorem det_sum_eq_sum_det {m ι R : Type*} [Fintype m] [DecidableEq m] [CommRing R] [Fintype ι]
+    (G : ι → Matrix m m R) :
+    (∑ i, G i).det = ∑ f : m → ι, (of fun i j ↦ G (f j) i j).det := by
+  -- This is the expansion by rows `Matrix.det_of_sum_rows`, for the transposed matrices.
+  have hrows : (∑ i, G i)ᵀ = of fun j l ↦ ∑ i ∈ Finset.univ, G i l j := by
+    ext j l
+    simp [Matrix.sum_apply]
+  rw [← det_transpose, hrows, det_of_sum_rows (fun _ ↦ Finset.univ) fun j i l ↦ G i l j,
+    Fintype.piFinset_univ]
+  refine Finset.sum_congr rfl fun f _ ↦ ?_
+  rw [← det_transpose]
+  exact congrArg det (by ext i j; simp)
 
 /-- **Completing a row with a unit entry to a matrix with unit determinant.** If `f j₀` is a unit
 in `R`, then `f` is row `i₀` of a square matrix over `R` with unit determinant. -/
@@ -527,6 +560,15 @@ theorem det_mapMatrix_mul_mul_nonsing_inv {n K : Type*} [Fintype n] [DecidableEq
     (A G : Matrix n n K) (σ : K →+* K) :
     (σ.mapMatrix G * A * G⁻¹).det = σ G.det * A.det / G.det := by
   simp only [det_mul, ← σ.map_det, det_nonsing_inv, Ring.inverse_eq_inv, div_eq_mul_inv]
+
+/-- A matrix which becomes invertible under an injective ring homomorphism has a nonzerodivisor as
+determinant. -/
+theorem det_mem_nonZeroDivisors_of_isUnit_map {n R S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [CommRing S] {f : R →+* S} (hf : Function.Injective f) {A : Matrix n n R}
+    (hA : IsUnit (A.map f)) : A.det ∈ nonZeroDivisors R := by
+  refine mem_nonZeroDivisors_of_injective hf ?_
+  rw [RingHom.map_det, RingHom.mapMatrix_apply]
+  exact ((isUnit_iff_isUnit_det _).mp hA).mem_nonZeroDivisors
 
 end Matrix
 

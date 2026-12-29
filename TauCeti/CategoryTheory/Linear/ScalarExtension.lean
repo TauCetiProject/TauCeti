@@ -7,6 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Linear.DeligneProduct.Basic
 public import TauCeti.CategoryTheory.Preadditive.SingleObj
+public import Mathlib.CategoryTheory.Preadditive.Biproducts
+public import Mathlib.RingTheory.TensorProduct.Finite
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -50,12 +53,17 @@ The lemmas about pure tensors state the ones of
   instances, the pure tensors `LinearScalarExtension.tmul`, and the induction principle
   `LinearScalarExtension.hom_induction_on`.
 * `TauCeti.LinearScalarExtension.homEquiv`: the morphism modules.
-* `TauCeti.LinearScalarExtension.incl`: the semilinear functor from `C`.
+* `TauCeti.LinearScalarExtension.incl`: the semilinear functor from `C`. So the extension of
+  scalars has finite biproducts when `C` has them.
+* `TauCeti.LinearScalarExtension.endAlgEquiv`: the endomorphism algebra of an object is the
+  extension of scalars of its endomorphism algebra in `C`.
 * `TauCeti.LinearScalarExtension.lift`, `TauCeti.LinearScalarExtension.inclCompLiftIso`,
   `TauCeti.LinearScalarExtension.ext`, `TauCeti.LinearScalarExtension.natTrans_ext` and
   `TauCeti.LinearScalarExtension.liftUnique`: the universal property.
 * `TauCeti.LinearScalarExtension.incl_comp_map_smul` and `TauCeti.LinearScalarExtension.isoLift`:
   the converse, an `E`-linear functor restricts to a semilinear one and is its extension.
+* `TauCeti.LinearScalarExtension.naturality_of_tmul`: a family of morphisms between additive
+  functors on the extension of scalars which is natural on pure tensors is natural.
 
 ## References
 
@@ -67,7 +75,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory TensorProduct
+open CategoryTheory CategoryTheory.Limits TensorProduct
 
 universe w w' v₁ v₂ u₁ u₂
 
@@ -123,6 +131,13 @@ instance : Preadditive (LinearScalarExtension φ C) :=
 def tmul {X Y : C} (a : E) (f : X ⟶ Y) : (mk X : LinearScalarExtension φ C) ⟶ mk Y :=
   letI := φ.toAlgebra
   LinearTensor.tmul (X := SingleObj.star E) (X' := SingleObj.star E) a f
+
+/-- The pure tensor `a ⊗ f` is the pure tensor of the linear tensor product
+`TauCeti.LinearTensor k (SingleObj E) C` of `a`, as a morphism of `SingleObj E`, and `f`. -/
+theorem tmul_def {X Y : C} (a : E) (f : X ⟶ Y) :
+    letI := φ.toAlgebra
+    tmul (φ := φ) a f = LinearTensor.tmul (X := SingleObj.star E) (X' := SingleObj.star E) a f :=
+  (rfl)
 
 /-- Pure tensors compose by the product of the scalars and the composite of the morphisms. -/
 @[reassoc (attr := simp)]
@@ -292,6 +307,59 @@ instance : Linear E (LinearScalarExtension φ C) where
   smul_comp X Y Z := by exact smul_comp_mk (X := X.obj) (Y := Y.obj) (Z := Z.obj)
   comp_smul X Y Z := by exact comp_smul_mk (X := X.obj) (Y := Y.obj) (Z := Z.obj)
 
+/-- A morphism module of the extension of scalars is finite when the one of `C` is finite. -/
+instance (X Y : LinearScalarExtension φ C) [Module.Finite k (X.obj ⟶ Y.obj)] :
+    Module.Finite E (X ⟶ Y) :=
+  letI := φ.toAlgebra
+  -- an object `X` is `mk X.obj` by definition, see `mk_obj`
+  Module.Finite.equiv (homEquiv (φ := φ) (mk X.obj) (mk Y.obj)).symm
+
+/-- The linear equivalence that underlies the inverse of `endAlgEquiv`. -/
+private def endLinearEquiv (X : C) :
+    letI := φ.toAlgebra
+    E ⊗[k] End X ≃ₗ[E] End (mk X : LinearScalarExtension φ C) :=
+  letI := φ.toAlgebra
+  (LinearEquiv.baseChange k E (End X) (X ⟶ X) (End.linearEquiv (R := k))).trans
+    ((homEquiv (φ := φ) (mk X) (mk X)).symm.trans (End.linearEquiv (R := E)).symm)
+
+private theorem endLinearEquiv_tmul (X : C) (a : E) (f : End X) :
+    letI := φ.toAlgebra
+    endLinearEquiv (φ := φ) X (a ⊗ₜ f) = End.of (tmul a f.asHom) := by
+  let := φ.toAlgebra
+  -- `End.linearEquiv` is the projection `End.asHom`, and its inverse is the constructor `End.of`
+  have h : End.linearEquiv (R := k) f = f.asHom := rfl
+  have h' (g : (mk X : LinearScalarExtension φ C) ⟶ mk X) :
+      (End.linearEquiv (R := E)).symm g = End.of g := rfl
+  rw [endLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.baseChange_tmul, h, homEquiv_symm_tmul, h']
+
+/-- The endomorphism algebra of an object of the extension of scalars is the extension of scalars
+of its endomorphism algebra, for the algebra structure of `E` that is given by `φ`. -/
+def endAlgEquiv (X : C) :
+    letI := φ.toAlgebra
+    End (mk X : LinearScalarExtension φ C) ≃ₐ[E] E ⊗[k] End X :=
+  letI := φ.toAlgebra
+  (Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct (endLinearEquiv (φ := φ) X)
+    (fun a b f g ↦ by
+      rw [endLinearEquiv_tmul, endLinearEquiv_tmul, endLinearEquiv_tmul, End.mul_asHom,
+        mul_comm a b, ← tmul_comp_tmul, End.of_comp])
+    (by rw [endLinearEquiv_tmul, End.one_asHom, tmul_one_id, End.of_id])).symm
+
+@[simp]
+theorem endAlgEquiv_symm_tmul (X : C) (a : E) (f : End X) :
+    letI := φ.toAlgebra
+    (endAlgEquiv (φ := φ) X).symm (a ⊗ₜ f) = End.of (tmul a f.asHom) := by
+  let := φ.toAlgebra
+  rw [endAlgEquiv, AlgEquiv.symm_symm,
+    Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply, endLinearEquiv_tmul]
+
+@[simp]
+theorem endAlgEquiv_of_tmul (X : C) (a : E) (f : X ⟶ X) :
+    letI := φ.toAlgebra
+    endAlgEquiv (φ := φ) X (End.of (tmul a f)) = a ⊗ₜ End.of f :=
+  letI := φ.toAlgebra
+  ((AlgEquiv.symm_apply_eq _).1 (endAlgEquiv_symm_tmul X a (End.of f))).symm
+
 end Category
 
 section Universal
@@ -321,6 +389,11 @@ instance : (incl φ C).EssSurj where
 
 instance : (incl φ C).Additive where
   map_add := tmul_add _ _ _
+
+/-- The extension of scalars has finite biproducts when `C` has them: they are those of `C`. -/
+instance [HasFiniteBiproducts C] : HasFiniteBiproducts (LinearScalarExtension φ C) :=
+  -- an object `X` is `mk X.obj` by definition, see `mk_obj`
+  ⟨fun _ ↦ ⟨fun f ↦ (incl φ C).hasBiproduct_of_preserves' fun j ↦ (f j).obj⟩⟩
 
 /-- The functor to the extension of scalars is semilinear along `φ`. -/
 theorem incl_map_smul {X Y : C} (r : k) (f : X ⟶ Y) :
@@ -600,6 +673,26 @@ theorem isoWhiskerLeft_isoLift :
   (isoWhiskerLeft_liftUnique _ _ _).trans (Iso.refl_trans _)
 
 end Universal
+
+section Naturality
+
+variable {k : Type w} [CommSemiring k] {E : Type w'} [CommRing E] {φ : k →+* E}
+  {C : Type u₁} [Category.{v₁} C] [Preadditive C] [Linear k C]
+  {D : Type u₂} [Category.{v₂} D] [Preadditive D]
+
+/-- A family of morphisms between two additive functors on the extension of scalars is natural as
+soon as it is natural with respect to pure tensors. -/
+theorem naturality_of_tmul {F G : LinearScalarExtension φ C ⥤ D} [F.Additive] [G.Additive]
+    (α : ∀ X, F.obj X ⟶ G.obj X)
+    (h : ∀ {X Y : C} (a : E) (f : X ⟶ Y),
+      F.map (tmul (φ := φ) a f) ≫ α (mk Y) = α (mk X) ≫ G.map (tmul a f))
+    {X Y : LinearScalarExtension φ C} (t : X ⟶ Y) : F.map t ≫ α Y = α X ≫ G.map t := by
+  induction t using hom_induction_on with
+  | tmul a f => exact h a f
+  | add t t' ht ht' => simp only [F.map_add, G.map_add, Preadditive.add_comp,
+      Preadditive.comp_add, ht, ht']
+
+end Naturality
 
 end LinearScalarExtension
 

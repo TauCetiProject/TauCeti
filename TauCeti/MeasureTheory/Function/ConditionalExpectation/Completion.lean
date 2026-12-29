@@ -79,18 +79,12 @@ theorem condExp_completion (hm : m ≤ m₀) :
         exact hf <| aestronglyMeasurable_eventuallyMeasurableSpace_iff.1
           ⟨g, hg, hfg.filter_mono μ.ae_completion.ge⟩
     rw [hc, condExp_of_not_integrable fun h ↦ hf h.aestronglyMeasurable]
-  by_cases hσ : SigmaFinite (μ.trim hm)
-  · have h := MeasurePreserving.condExp_comap (mα := eventuallyMeasurableSpace m₀ (ae μ))
-      (mβ := m₀) μ.measurePreserving_id_completion hm hf
-    convert h using 1
-    · exact μ.ae_completion.symm
-    · simp only [Function.comp_id, MeasurableSpace.comap_id]
-    · simp only [Function.comp_id]
-  · have hσ' : ¬SigmaFinite (@Measure.trim Ω m (eventuallyMeasurableSpace m₀ (ae μ))
-        μ.completion (hm.trans le_eventuallyMeasurableSpace)) := by
-      rwa [μ.trim_completion hm]
-    rw [condExp_of_not_sigmaFinite (hm.trans le_eventuallyMeasurableSpace) hσ',
-      condExp_of_not_sigmaFinite hm hσ]
+  have h := MeasurePreserving.condExp_comap (mα := eventuallyMeasurableSpace m₀ (ae μ))
+    (mβ := m₀) μ.measurePreserving_id_completion hm hf
+  convert h using 1
+  · exact μ.ae_completion.symm
+  · simp only [Function.comp_id, MeasurableSpace.comap_id]
+  · simp only [Function.comp_id]
 
 /-- Completing the ambient space and adjoining its null sets to the conditioning σ-algebra
 preserves conditional expectation. The augmentation uses ambient null sets, not merely null

@@ -16,13 +16,14 @@ For the quadratic algebra `R[√r]` over any commutative semiring, powers of the
 alternate between scalars at even exponents and scalar multiples of the generator at odd
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
-quadratic algebra, and a quadratic algebra over a finite type is a `Fintype` through its
-coordinates.
+quadratic algebra. A quadratic algebra over a finite type is a `Fintype` through its coordinates.
 An element with zero imaginary part is the image of its real part
 (`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
 The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, and
-`omega_one_pow_three` computes the cube of the generator at `b = 1`.
+`omega_one_pow_three` computes the cube of the generator at `b = 1`. The generator of a quadratic
+algebra over a nontrivial commutative semiring is never in the range of the base ring
+(`QuadraticAlgebra.omega_notMem_range_algebraMap`).
 
 Over any commutative semiring `R`, every `R`-algebra map `σ : QuadraticAlgebra R a b →ₐ[R] A` is
 determined in coordinates by its value on the generator: `σ z = algebraMap R A z.re + z.im • σ ω`
@@ -91,6 +92,14 @@ def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :
     (ω : QuadraticAlgebra R (-1) 0) ^ 2 = -1 := by
   rw [omega_pow_two_eq_add]
   simp
+
+/-- The generator of a quadratic algebra over a nontrivial commutative semiring is not in the
+range of the base ring. -/
+theorem omega_notMem_range_algebraMap {R : Type*} [CommSemiring R] [Nontrivial R] (a b : R) :
+    (ω : QuadraticAlgebra R a b) ∉ Set.range (algebraMap R (QuadraticAlgebra R a b)) := by
+  rintro ⟨r, hr⟩
+  have h := congrArg QuadraticAlgebra.im hr
+  simp at h
 
 /-- In the Eisenstein coordinate model, the generator satisfies `ω² = ω - 1`. -/
 @[simp] theorem omega_sq_eq_omega_sub_one_neg_one_one {R : Type*} [CommRing R] :

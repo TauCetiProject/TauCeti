@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Area
 import TauCeti.Geometry.Manifold.SmoothApprox.PeriodicLoop
+import TauCeti.Geometry.Symplectic.Floer.Cap.Transport
+import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Smooth
 
 /-!
 # Smooth representatives of raw caps
@@ -30,8 +32,16 @@ of paths of smooth periodic loops relative to their ends
 replaces `P` by the path of loops of a smooth map of the plane, periodic in `t`, which is the
 periodic extension of `γ` along `s = 0` and constant along `s = 1`. This map is a smooth based cap.
 
+The caps of `TauCeti.IsCap` are not based: their centre need not be `x`, nor need they be constant
+along the seam. A loop with such a cap is still null-homotopic (`TauCeti.IsCap.homotopic_refl`), and
+a loop with a smooth periodic extension has such a cap exactly when it is null-homotopic
+(`TauCeti.exists_isCap_iff_homotopic_refl`).
+
 ## Main results
 
+* `TauCeti.IsCap.homotopic_refl`: a loop with a cap, not necessarily based, is null-homotopic.
+* `TauCeti.exists_isCap_iff_homotopic_refl`: a loop with a smooth periodic extension has a cap
+  exactly when it is null-homotopic.
 * `TauCeti.Floer.RawCap.exists_isSmoothBasedCap_homotopyClass_eq`: every raw cap of a loop with a
   smooth periodic extension is the homotopy class of a smooth based cap.
 * `TauCeti.Floer.exists_isSmoothBasedCap_iff`: a loop has a smooth based cap exactly when it is
@@ -58,7 +68,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {x : M} {γ : Ω M x}
   {g : ℝ → M}
 
+open CategoryTheory in
+/-- **A capped loop is null-homotopic**: if `g : ℝ → M` has a cap in the sense of `TauCeti.IsCap`,
+then the loop `γ` at `x` which is the restriction of `g` is null-homotopic as a based loop. -/
+theorem _root_.TauCeti.IsCap.homotopic_refl {w : ℝ × ℝ → M} (hw : IsCap I w g)
+    (hγ : ∀ t : unitInterval, γ t = g t) : γ.Homotopic (Path.refl x) := by
+  obtain ⟨y, hw⟩ := isCap_iff.1 hw
+  -- Run backwards, the cap is a free homotopy of loops from the constant loop to `γ`.
+  let F : ContinuousMap.HomotopyWith (Path.refl y).toContinuousMap γ.toContinuousMap
+      fun g ↦ g 0 = g 1 :=
+    { toFun := fun p ↦ w (1 - (p.1 : ℝ), (p.2 : ℝ))
+      continuous_toFun := hw.contMDiff.continuous.comp (by fun_prop)
+      map_zero_left := fun t ↦ by simp [hw.apply_one]
+      map_one_left := fun t ↦ by simp [hw.apply_zero, hγ]
+      prop' := fun s ↦ by simpa using (hw.apply_add_one (1 - (s : ℝ), 0)).symm }
+  exact RawCap.nonempty_iff.1 ⟨RawCap.transportAlong F (𝟙 _)⟩
+
 variable [FiniteDimensional ℝ E] [BoundarylessManifold I M] [IsManifold I ∞ M] [T2Space M]
+
+/-- **Contractible loops bound discs.** If the `1`-periodic extension `g` of a loop `γ` is smooth,
+then `g` has a cap in the sense of `TauCeti.IsCap` exactly when `γ` is null-homotopic. -/
+theorem _root_.TauCeti.exists_isCap_iff_homotopic_refl (hg : ContMDiff 𝓘(ℝ) I ∞ g)
+    (hgp : Periodic g 1) (hγ : ∀ t : unitInterval, γ t = g t) :
+    (∃ w, IsCap I w g) ↔ γ.Homotopic (Path.refl x) := by
+  refine ⟨fun ⟨w, hw⟩ ↦ hw.homotopic_refl hγ, fun h ↦ ?_⟩
+  obtain ⟨w, -, hw⟩ := exists_isCap_of_homotopic_const (n := ⊤) hg hgp hγ (by simp) h
+  exact ⟨w, hw⟩
 
 /-- **Smooth representatives of raw caps.** If the `1`-periodic extension `g` of a loop `γ` is
 smooth, every raw cap of `γ` is the homotopy class of a smooth based cap. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Kaehler.Basic
-public import TauCeti.RingTheory.Derivation.Frobenius
+public import TauCeti.RingTheory.Derivation.Frobenius.Basic
 import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!

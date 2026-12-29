@@ -7,8 +7,12 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
+import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
@@ -20,13 +24,131 @@ times the normalized complex derivative. The file also shows that the normalized
 derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
 every changing-weight Serre iterate. The file gives the chain-rule derivative
 of the canonical cusp function, and the additivity of the normalized derivative over finite sums
-of holomorphic functions.
+of holomorphic functions. If a finite family of holomorphic functions transforms by constant
+matrices and its members grow at most exponentially at infinity, one rate bounds all their
+slashed Serre iterates.
+
+The exponential-growth results adapt the unit-radius Cauchy estimate and E₂ correction in
+Seewoo Lee's `Derivative.isBoundedAtImInfty_serreDerivative` from Mathlib's modular-forms
+derivative file.
 -/
 
 public section
 noncomputable section
 open UpperHalfPlane ModularForm Derivative
+open Complex Filter Real
 open scoped Manifold Topology
+
+namespace TauCeti
+
+private theorem norm_le_exp_of_dist_le_one {f : UpperHalfPlane → ℂ} {B C : ℝ}
+    {z y : UpperHalfPlane} (hy : dist (y : ℂ) (z : ℂ) ≤ 1)
+    (hA : ‖f y‖ ≤ B * Real.exp (C * y.im)) :
+    ‖f y‖ ≤ B * Real.exp (C * z.im + |C|) := by
+  have hB : 0 ≤ B := nonneg_of_mul_nonneg_left
+    ((norm_nonneg _).trans hA) (Real.exp_pos _)
+  have hdelta : |y.im - z.im| ≤ 1 := by
+    simpa using RCLike.abs_im_sub_le_of_mem_closedBall (Metric.mem_closedBall.mpr hy)
+  have hCd : C * (y.im - z.im) ≤ |C| := calc
+    _ ≤ |C * (y.im - z.im)| := le_abs_self _
+    _ = |C| * |y.im - z.im| := abs_mul _ _
+    _ ≤ |C| * 1 := mul_le_mul_of_nonneg_left (by simpa using hdelta) (abs_nonneg _)
+    _ = |C| := mul_one _
+  have hrate : C * y.im ≤ C * z.im + |C| := by linarith
+  exact hA.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrate) hB)
+
+/-- The native normalized derivative preserves each real exponential growth rate.
+
+The unit-radius Cauchy estimate is adapted from Mathlib’s bounded-at-infinity proof. -/
+theorem isBigO_exp_normalizedDerivOfComplex {f : UpperHalfPlane → ℂ} (hf : MDiff f)
+    {C : ℝ}
+    (hgrowth : f =O[UpperHalfPlane.atImInfty] fun z ↦ Real.exp (C * z.im)) :
+    Derivative.normalizedDerivOfComplex f =O[UpperHalfPlane.atImInfty]
+      fun z ↦ Real.exp (C * z.im) := by
+  obtain ⟨B, hB⟩ := hgrowth.bound
+  obtain ⟨r, hA⟩ := UpperHalfPlane.atImInfty_mem _ |>.mp hB
+  rw [UpperHalfPlane.mdifferentiable_iff] at hf
+  refine Asymptotics.IsBigO.of_bound (‖(2 * π * Complex.I)⁻¹‖ * B * Real.exp |C|) ?_
+  apply UpperHalfPlane.atImInfty_mem _ |>.mpr
+  refine ⟨max (r + 1) 2, fun z hz ↦ ?_⟩
+  have hzA : r + 1 ≤ z.im := (le_max_left _ _).trans hz
+  have hz2 : 1 < z.im := lt_of_lt_of_le (by norm_num : (1 : ℝ) < 2)
+    ((le_max_right _ _).trans hz)
+  have hsubset := UpperHalfPlane.closedBall_subset_upperHalfPlaneSet hz2
+  have hcircle (y : ℂ) (hy : y ∈ Metric.sphere (z : ℂ) 1) :
+      ‖(f ∘ UpperHalfPlane.ofComplex) y‖ ≤ B * Real.exp (C * z.im + |C|) := by
+    have hyball := Metric.sphere_subset_closedBall hy
+    have hypos : 0 < y.im := by
+      simpa only [Set.mem_ofPred_eq] using hsubset hyball
+    have hdeltaBound : |y.im - z.im| ≤ 1 := by
+      simpa using RCLike.abs_im_sub_le_of_mem_closedBall hyball
+    have hdelta := abs_le.mp hdeltaBound
+    have hyA : r ≤ y.im := by linarith [hdelta.1]
+    let Y : UpperHalfPlane := ⟨y, hypos⟩
+    have hAy : ‖f Y‖ ≤ B * Real.exp (C * Y.im) := by
+      simpa [Real.norm_eq_abs, abs_exp] using hA Y (by simpa [Y] using hyA)
+    have hdist : dist (Y : ℂ) (z : ℂ) ≤ 1 := Metric.mem_closedBall.mp hyball
+    simpa [Function.comp_apply, UpperHalfPlane.ofComplex_apply_of_im_pos hypos, Y] using
+      norm_le_exp_of_dist_le_one hdist hAy
+  have hderiv := Complex.norm_cderiv_le (z := (z : ℂ)) (f := f ∘ UpperHalfPlane.ofComplex)
+    (M := B * Real.exp (C * z.im + |C|)) zero_lt_one hcircle
+  rw [Complex.cderiv_eq_deriv isOpen_upperHalfPlaneSet hf zero_lt_one hsubset] at hderiv
+  simp only [Real.norm_eq_abs, abs_exp]
+  rw [Set.mem_ofPred_eq]
+  dsimp only [Derivative.normalizedDerivOfComplex]
+  rw [norm_mul]
+  calc
+    _ ≤ ‖(2 * π * Complex.I)⁻¹‖ * (B * Real.exp (C * z.im + |C|)) :=
+      mul_le_mul_of_nonneg_left (by simpa using hderiv) (norm_nonneg _)
+    _ = ‖(2 * π * Complex.I)⁻¹‖ * B * Real.exp |C| * Real.exp (C * z.im) := by
+      rw [Real.exp_add]
+      ring
+
+/-- The scalar Serre derivative preserves every supplied real exponential growth rate.
+
+The Cauchy estimate and the bounded E₂ correction adapt Seewoo Lee's
+`Derivative.isBoundedAtImInfty_serreDerivative` in Mathlib. -/
+theorem isBigO_exp_serreDerivative {F : UpperHalfPlane → ℂ} (k : ℂ) (hF : MDiff F)
+    {C : ℝ} (hgrowth : F =O[UpperHalfPlane.atImInfty] fun z ↦ Real.exp (C * z.im)) :
+    Derivative.serreDerivative k F =O[UpperHalfPlane.atImInfty]
+      fun z ↦ Real.exp (C * z.im) := by
+  apply Asymptotics.IsBigO.sub (isBigO_exp_normalizedDerivOfComplex hF hgrowth)
+  have hcorr := Asymptotics.IsBigO.mul
+    ((Filter.const_boundedAtFilter UpperHalfPlane.atImInfty (k * 12⁻¹)).mul
+      EisensteinSeries.isBoundedAtImInfty_E2) hgrowth
+  simpa [Pi.mul_apply, one_mul] using hcorr
+
+/-- Every changing-weight Serre iterate of a holomorphic function preserves its exponential
+growth rate at infinity. The implicit constant may depend on the order. -/
+theorem isBigO_exp_serreIter {f : ℍ → ℂ} (k : ℂ) (j : ℕ) (hf : MDiff f) {C : ℝ}
+    (hgrowth : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    serreIter k j f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  induction j with
+  | zero => simpa using hgrowth
+  | succ j ih =>
+    rw [serreIter_succ]
+    exact isBigO_exp_serreDerivative _ (mdifferentiable_serreIter hf k j) ih
+
+open scoped MatrixGroups in
+/-- For a finite family of holomorphic functions transforming by constant matrices, exponential
+growth at infinity gives a common exponential rate for every component, iterate and cusp
+representative. The implicit constants may depend on all three. -/
+theorem exists_forall_isBigO_exp_serreIter_slash {ι : Type*} [Fintype ι]
+    {F : ι → ℍ → ℂ} {k : ℤ} (hF : ∀ i, MDiff (F i))
+    {A : SL(2, ℤ) → Matrix ι ι ℂ}
+    (hA : ∀ γ i, F i ∣[k] γ = ∑ l, A γ i l • F l)
+    (hgrowth : ∀ i, ∃ C : ℝ, F i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
+    ∃ C : ℝ, ∀ (j : ℕ) (γ : SL(2, ℤ)) i,
+      (serreIter k j (F i) ∣[k + 2 * j] γ) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  choose c hc using hgrowth
+  obtain ⟨C, hC⟩ := (Set.finite_range c).bddAbove
+  refine ⟨C, fun j γ i ↦ ?_⟩
+  rw [serreIter_slash_eq_sum hF (hA γ)]
+  exact Asymptotics.IsBigO.sum fun l _ ↦ (isBigO_exp_serreIter k j (hF l)
+    (UpperHalfPlane.isBigO_exp_mul_im_of_le (hC ⟨l, rfl⟩) (hc l))).const_smul_left _
+
+end TauCeti
+
 namespace TauCeti.SerreDerivative
 
 /-- At a positive lift, the normalized derivative preserves an analytic germ. -/
@@ -55,7 +177,7 @@ theorem analyticAt_serreDerivative_comp_ofComplex (k : ℂ) {F : ℍ → ℂ} {z
 /-- Local holomorphy of `f ∘ ofComplex` propagates to every Serre iterate
 `serreIter k j f`, each on a possibly smaller neighbourhood. -/
 theorem eventually_differentiableAt_serreIter_comp_ofComplex
-    (k : ℤ) {f : ℍ → ℂ} {z : ℂ} (hz : 0 < z.im)
+    (k : ℂ) {f : ℍ → ℂ} {z : ℂ} (hz : 0 < z.im)
     (h0 : ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (f ∘ ofComplex) w) :
     ∀ j, ∀ᶠ w in 𝓝 z, DifferentiableAt ℂ (serreIter k j f ∘ ofComplex) w := by
   intro j

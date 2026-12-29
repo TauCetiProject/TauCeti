@@ -40,6 +40,9 @@ enters `s` after time `m` exactly when it does so after time `m + 1`
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_hittingAfter_one`: the same
   first-step analysis when `B` is only visited after time zero, `ℙ_x(τ_A < τ_B⁺) =
   ∫ ℙ_y(τ_A < τ_B) dκ x` for `x ∉ A`; for `B = {x}` this is the escape probability from `x`.
+* `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_notMem`: first-step
+  analysis of the joint law of the entrance time and the entrance point,
+  `ℙ_x(τ_A = n + 1, X (n + 1) ∈ C) = ∫ ℙ_y(τ_A = n, X n ∈ C) dκ x` for `x ∉ A`.
 * `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem` and
   `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_lt_eq_zero_of_mem`: the boundary values.
 
@@ -114,6 +117,29 @@ theorem markovChainLaw_dirac_hittingAfter_lt_of_notMem (hA : MeasurableSet A)
   filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hB x] with ω hω
   rw [hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → α) ↦ ω n) (s := B)
     ((not_congr hω).2 hxB)]
+
+/-- **First-step analysis of the joint law of the entrance time and the entrance point.** For a
+state `x` outside `A`, the probability that the chain started at `x` first enters `A` at time
+`n + 1`, and is then in `C`, is the probability of first entering `A` at time `n`, and being then in
+`C`, averaged over the first step. -/
+theorem markovChainLaw_dirac_hittingAfter_eq_add_one_and_mem_of_notMem (hA : MeasurableSet A)
+    {C : Set α} (hC : MeasurableSet C) (hxA : x ∉ A) (n : ℕ) :
+    markovChainLaw (Measure.dirac x) κ
+        {ω | Function.hittingAfter ω A 0 = (n + 1 : ℕ) ∧ ω (n + 1) ∈ C} =
+      ∫⁻ y, markovChainLaw (Measure.dirac y) κ
+        {ω | Function.hittingAfter ω A 0 = n ∧ ω n ∈ C} ∂κ x := by
+  have hE : MeasurableSet {ω : ℕ → α | Function.hittingAfter ω A 0 = n ∧ ω n ∈ C} :=
+    (measurable_hittingAfter_coord hA 0 (measurableSet_singleton _)).inter
+      (measurable_pi_apply n hC)
+  have h := markovChainLaw_dirac_preimage_shift_iterate κ 1 hE x
+  rw [Function.iterate_one, pow_one] at h
+  rw [← h]
+  refine measure_congr (Filter.Eventually.set_eq ?_)
+  filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
+  rw [← hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → α) ↦ ω n) (s := A)
+    ((not_congr hω).2 hxA)]
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, hittingAfter_coord_succ _ 0, Nat.cast_succ,
+    WithTop.add_right_inj WithTop.one_ne_top, shift_apply]
 
 variable [MeasurableSingletonClass α]
 

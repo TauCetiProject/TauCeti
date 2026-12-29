@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Jimbo.Normalization
 public import TauCeti.KnotTheory.TemperleyLieb
 import Mathlib.Logic.Equiv.Bool
+import TauCeti.Logic.Function.Swap
 
 /-!
 # Comparing the two-colour Jimbo and Temperley–Lieb traces
@@ -83,41 +84,14 @@ private theorem jimboGenerator_spinBasis (a : Rˣ) (j k : Fin n) :
     add_apply, smul_apply, smul_eq_mul,
     Finsupp.single_apply, ← spinWord_comp_swap, Equiv.apply_eq_iff_eq,
     Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, spinGenerator_apply]
+  simp only [Function.eq_comp_swap_iff_forall_notMem_pair j k,
+    Function.eq_iff_forall_notMem_pair (f := s) (g := t) j k, spinWord_apply_apply]
   by_cases h : ∀ l ∉ ({j, k} : Finset (Fin n)), s l = t l
-  · have heq : s = t ↔ s j = t j ∧ s k = t k := by
-      constructor
-      · rintro rfl; simp
-      · rintro ⟨hj, hk⟩
-        funext l
-        by_cases hlj : l = j
-        · simpa [hlj] using hj
-        by_cases hlk : l = k
-        · simpa [hlk] using hk
-        exact h l (by simp [hlj, hlk])
-    have hswap : s = t ∘ Equiv.swap j k ↔ s j = t k ∧ s k = t j := by
-      constructor
-      · intro hs
-        constructor <;> simp [hs]
-      · rintro ⟨hj, hk⟩
-        funext l
-        by_cases hlj : l = j
-        · simp [hlj, hj]
-        by_cases hlk : l = k
-        · simp [hlk, hk]
-        simp [Equiv.swap_apply_of_ne_of_ne hlj hlk, h l (by simp [hlj, hlk])]
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or, and_imp] at h ⊢
-    simp only [heq, hswap, spinWord_apply_apply]
+  · simp only [eq_true h, true_and, ite_true]
     generalize s j = sj, s k = sk, t j = tj, t k = tk
     cases sj <;> cases sk <;> cases tj <;> cases tk <;>
       simp [Units.val_pow_eq_pow_val] <;> grind [a.mul_inv]
-  · have hne : s ≠ t := by rintro rfl; exact h (by simp)
-    have hswapne : t ∘ Equiv.swap j k ≠ s := by
-      intro hs
-      apply h
-      intro l hl
-      have hl' : l ≠ j ∧ l ≠ k := by simpa using hl
-      simpa [Equiv.swap_apply_of_ne_of_ne hl'.1 hl'.2] using (congrFun hs l).symm
-    simp only [hne, hswapne.symm, h, ite_false, mul_zero]
+  · simp only [h, false_and, ite_false, mul_zero]
     split_ifs <;> simp
 
 private def twistedSpinJones (a : Rˣ) :

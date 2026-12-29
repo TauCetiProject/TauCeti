@@ -14,6 +14,7 @@ public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Connected.Separation
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Defs
 
 /-! # The space of orderings of a field
 
@@ -41,6 +42,11 @@ quadratic forms and of the vanishing loci of Brauer classes at real closures.
 * `TauCeti.OrderingSpace.isClopen_harrisonSet`: every Harrison set is clopen.
 * `TauCeti.OrderingSpace.nonempty_iff_isSemireal`: `F` has an ordering exactly when `-1` is
   not a sum of squares.
+* `TauCeti.OrderingSpace.mem_iff_forall_mem_cone`: when `2 ≠ 0` in `F`, an element lies in a
+  subsemiring `T` that contains the sums of squares exactly when it is nonnegative at every
+  ordering whose cone contains `T`.
+* `TauCeti.OrderingSpace.isSumSq_iff_forall_mem_cone`: when `2 ≠ 0` in `F`, an element is a sum
+  of squares exactly when it is nonnegative at every ordering.
 * `TauCeti.OrderingSpace.isLocallyConstant_sign`: the sign of a fixed element is locally
   constant on the space of orderings.
 * `TauCeti.OrderingSpace.isStrictOrderedRing_linearOrder`: the cone order of an ordering makes
@@ -63,6 +69,8 @@ proof of compactness of the space of complete types in `Mathlib.ModelTheory.Topo
 * J. Bochnak, M. Coste, M.-F. Roy, *Real Algebraic Geometry*, Springer (1998),
   Example 7.1.4 a) and Proposition 7.1.7.
 * T. Y. Lam, *An introduction to real algebra*, Rocky Mountain J. Math. 14 (1984), §1 and §6.
+* E. Artin, *Über die Zerlegung definiter Funktionen in Quadrate*, Abh. Math. Sem. Univ. Hamburg 5
+  (1927), 100–115, for the criterion for sums of squares.
 -/
 
 public section
@@ -232,6 +240,30 @@ theorem isEmpty_iff_not_isSemireal : IsEmpty (OrderingSpace F) ↔ ¬ IsSemireal
   rw [← nonempty_iff_isSemireal, not_nonempty_iff]
 
 instance [IsSemireal F] : Nonempty (OrderingSpace F) := nonempty_iff_isSemireal.mpr ‹_›
+
+/-- In a field in which `2 ≠ 0`, let `T` be a subsemiring that contains the sums of squares. An
+element lies in `T` exactly when it is nonnegative at every ordering whose cone contains `T`. If
+no cone of an ordering contains `T`, then `T` is the whole field. -/
+theorem mem_iff_forall_mem_cone [NeZero (2 : F)] {T : Subsemiring F}
+    (hT : Subsemiring.sumSq F ≤ T) {a : F} :
+    a ∈ T ↔ ∀ P : OrderingSpace F, T ≤ P.cone → a ∈ P.cone := by
+  refine ⟨fun h P hP ↦ hP h, fun h ↦ ?_⟩
+  by_contra ha
+  have hpre : T.IsPreordering := .of_sumSq_le hT fun h1 ↦ ha <| by
+    rw [T.eq_top_of_neg_one_mem hT (NeZero.ne 2).isUnit h1]
+    exact Subsemiring.mem_top a
+  -- `T` is a preordering without `a`, so some ordering whose cone contains `T` contains `-a`.
+  obtain ⟨Q, hTQ, hQ, haQ⟩ := hpre.exists_le_isOrdering_mem (a := -a) (by rwa [neg_neg])
+  have ha0 : a = 0 := eq_zero_of_mem_of_neg_mem ⟨Q, hQ⟩ (h ⟨Q, hQ⟩ hTQ) haQ
+  exact ha (ha0 ▸ T.zero_mem)
+
+/-- **Artin's criterion**: in a field in which `2 ≠ 0`, an element is a sum of squares exactly when
+it is nonnegative at every ordering of the field. If the field has no ordering, every element is a
+sum of squares. The field `𝔽₂(t)` has no ordering, and `t` is not a sum of squares in it. -/
+theorem isSumSq_iff_forall_mem_cone [NeZero (2 : F)] {a : F} :
+    IsSumSq a ↔ ∀ P : OrderingSpace F, a ∈ P.cone := by
+  rw [← Subsemiring.mem_sumSq, mem_iff_forall_mem_cone le_rfl]
+  exact forall_congr' fun P ↦ forall_prop_of_true P.isPreordering.sumSq_le
 
 end Nonempty
 

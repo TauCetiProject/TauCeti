@@ -23,11 +23,16 @@ class in `Hⁿ(Y, g^* M)` lifts to `Hⁿ(X, M)`
 (`surjective_cohomologyPullback_of_surjective_cohomologyBaseChange`), and for `n = 0` every global
 section of `g^* M` lifts to `M`
 (`surjective_pullbackSections_of_surjective_cohomologyBaseChange_zero`). Whether it is bijective
-depends only on the isomorphism class of `M` (`bijective_cohomologyBaseChange_of_iso`).
+depends only on the isomorphism class of `M` (`bijective_cohomologyBaseChange_of_iso`). In
+degree zero it is surjective onto a one-dimensional target over a field as soon as some global
+section has nonzero pullback
+(`CommSq.surjective_cohomologyBaseChange_zero_of_pullbackSections_ne_zero_of_finrank_eq_one`).
 On an open `U`, `cohomologyOnBaseChange` extends pullback to
 `R' ⊗_R Hⁿ(U, M) →ₗ[R'] Hⁿ(g⁻¹ U, g^* M)`. These maps commute with restriction and the
 Mayer-Vietoris connecting maps. On the top open this recovers the whole-scheme map via
 `cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange`.
+
+If one global section spans, its pullback spans after surjective degree-zero base change.
 
 ## References
 
@@ -85,14 +90,12 @@ theorem bijective_cohomologyBaseChange_of_isIso_of_bijective (R S : Type u)
     Function.Bijective (cohomologyBaseChange K F q) := by
   subst b
   let G := (Scheme.Modules.pullback a).obj F
-  let L : Cohomology G q →ₗ[S] Cohomology ((Scheme.Modules.pullback e).obj G) q :=
-    { toFun := e.cohomologyPullback G q
-      map_add' := map_add _
-      map_smul' := fun r x ↦ by
-        simpa only [Algebra.algebraMap_self_apply, RingHom.id_apply] using
-          e.cohomologyPullback_base_smul (e.commSq_specMap_algebraMap_self S).w G q r x }
-  have hL_apply (x : Cohomology G q) : L x = e.cohomologyPullback G q x := rfl
-  have hL : Function.Bijective L := e.cohomologyPullback_bijective_of_isIso G q
+  let L := e.cohomologyPullbackBaseLinear S G q
+  have hL_apply (x : Cohomology G q) : L x = e.cohomologyPullback G q x :=
+    e.cohomologyPullbackBaseLinear_apply S G q x
+  have hL : Function.Bijective L := by
+    rw [funext hL_apply]
+    exact e.cohomologyPullback_bijective_of_isIso G q
   let D := cohomologyBaseLinearEquivOfIso S ((pullbackComp e a).app F) q
   have hD_apply (x : Cohomology ((Scheme.Modules.pullback e).obj G) q) :
       D x = cohomologyMap ((pullbackComp e a).hom.app F) q x :=
@@ -348,6 +351,29 @@ theorem span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero
     ((ModuleCat.epi_iff_range_eq_top _).mp
       (epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero H M h))
 
+/-- If `s` spans the global sections of `M` and degree-zero base change is surjective, every
+global section of the pullback is a scalar multiple of the pullback of `s`. -/
+theorem exists_eq_base_smul_pullbackSections_of_span_singleton_eq_top (M : X.Modules)
+    (h : Function.Surjective (cohomologyBaseChange H M 0)) {s : Γ(M, ⊤)}
+    (hs : Submodule.span R {s} = ⊤) (t : Γ((Scheme.Modules.pullback g).obj M, ⊤)) :
+    ∃ a : R', t = HSMul.hSMul (β := Γ((Scheme.Modules.pullback g).obj M, ⊤))
+      a (g.pullbackSections M ⊤ s) := by
+  have hsmul (a : R') := base_smul_globalSections_eq_baseRingToStructurePresheaf_smul
+    R' Y ((Scheme.Modules.pullback g).obj M) a (g.pullbackSections M ⊤ s)
+  let := sectionsBaseModule R' ((Scheme.Modules.pullback g).obj M) (g ⁻¹ᵁ ⊤)
+  have hspan : Submodule.span R' (Set.range (g.pullbackSections M ⊤)) ≤
+      Submodule.span R' {g.pullbackSections M ⊤ s} := by
+    rw [Submodule.span_le]
+    rintro _ ⟨x, rfl⟩
+    have hx : x ∈ Submodule.span R {s} := hs ▸ Submodule.mem_top
+    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.mp hx
+    exact Submodule.mem_span_singleton.mpr
+      ⟨algebraMap R R' r,
+        ((pullbackSections_base_smul_of_commSq H M r s).trans (hsmul _)).symm⟩
+  rw [span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero H M h] at hspan
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp (hspan (x := t) Submodule.mem_top)
+  exact ⟨a, ha.symm.trans (hsmul a).symm⟩
+
 /-- **Classes lift along a surjective base change.** If `R → R'` is surjective and the base change
 map on `Hⁿ` is surjective, then every class in `Hⁿ(Y, g^* M)` is the pullback of a class in
 `Hⁿ(X, M)`. -/
@@ -486,3 +512,33 @@ theorem _root_.CategoryTheory.CommSq.bijective_cohomologyOnBaseChange_top_iff
     (cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange H M n)).symm
 
 end TauCeti.AlgebraicGeometry
+
+namespace CategoryTheory.CommSq
+
+open TauCeti.AlgebraicGeometry
+
+/-- **Surjectivity of base change onto a line of global sections.** Let `M` be a sheaf of modules
+on a scheme `X` over a ring `R`, and let `Z` be a scheme over a field `K` with a morphism
+`j : Z ⟶ X` over `Spec K ⟶ Spec R`. If `H⁰(Z, j^* M)` has dimension one over `K` and some global
+section `t` of `M` has nonzero pullback to `Z`, then the base change map
+`K ⊗_R H⁰(X, M) ⟶ H⁰(Z, j^* M)` is surjective: its target is the line spanned by the pullback of
+`t`. -/
+theorem surjective_cohomologyBaseChange_zero_of_pullbackSections_ne_zero_of_finrank_eq_one
+    {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+    {K : Type u} [Field K] [Algebra R K] {Z : Scheme.{u}} [Z.Over (Spec (.of K))] {j : Z ⟶ X}
+    (H : CommSq j (Z ↘ Spec (.of K)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R K))))
+    (M : X.Modules) {t : Γ(M, ⊤)} (ht : j.pullbackSections M ⊤ t ≠ 0)
+    (h : finrank K (Cohomology ((Scheme.Modules.pullback j).obj M) 0) = 1) :
+    Function.Surjective (cohomologyBaseChange H M 0) := by
+  refine surjective_of_ne_zero_of_finrank_eq_one h fun hz ↦ ht ?_
+  -- The base change map sends `1 ⊗ t` to the pullback of `t`.
+  let x := (cohomologyZeroEquiv M).symm t
+  have h₁ := (cohomologyBaseChange_tmul H M 0 1 x).symm.trans (LinearMap.congr_fun hz (1 ⊗ₜ x))
+  rw [one_smul, LinearMap.zero_apply] at h₁
+  have h₂ := congrArg (cohomologyZeroEquiv _) h₁
+  rw [Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback, AddEquiv.apply_symm_apply,
+    map_zero] at h₂
+  exact h₂
+
+end CategoryTheory.CommSq

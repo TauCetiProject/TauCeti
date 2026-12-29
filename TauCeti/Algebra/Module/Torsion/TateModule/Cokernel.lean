@@ -32,12 +32,11 @@ is surjective with finite kernel and the source is `ℓ`-divisible, so the index
 order of the `ℓ`-primary part of the kernel. That is how the `ℓ`-adic absolute values of the
 degree of `β` and of the determinant of `T_ℓ β` are compared.
 
-The inputs are the level statements of the snake lemma (`TauCeti.surjective_tateModuleLevelδ`,
-`TauCeti.exact_levelMap_tateModuleLevelδ`, read off from `TauCeti.surjective_torsionByδ` and
+The inputs are exactness at each level (`TauCeti.exact_levelMap_tateModuleLevelδ`, read off from
 `TauCeti.exact_torsionByMap_torsionByδ`) and the surjectivity of `δ`
-(`TauCeti.surjective_tateModuleδ`), which needs no finiteness: divisibility of `M₂` lets a
-preimage at one level be corrected to a preimage at the next. Exactness at `T_p M₃` uses König's
-lemma, in the form
+(`TauCeti.surjective_tateModuleδ`), which needs no finiteness: divisibility of `M₂` lets the
+representatives be divided by `p` one level at a time. Exactness at `T_p M₃` uses König's lemma, in
+the form
 `TauCeti.exists_forall_map_succ_eq_and_forall_eq_of_forall_mem_range_of_finite_preimage`, which
 lifts compatible families along a levelwise map of towers with finite fibres; the fibres of
 `M₂[pⁿ] → M₃[pⁿ]` are cosets of the image of `M₁[pⁿ]` (`TauCeti.TateModule.exact_levelMap`).

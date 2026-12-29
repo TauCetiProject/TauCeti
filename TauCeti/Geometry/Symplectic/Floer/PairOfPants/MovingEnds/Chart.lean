@@ -52,6 +52,7 @@ In the namespace `TauCeti.Floer`:
 * `measurable_movingEndCoord`: the coordinate of every end is measurable.
 * `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
   `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
+  `det_fderiv_movingEndChart_nonneg` says that they preserve the orientation,
   `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
   `exists_mem_Ico_movingEndChart_eq` recovers a point of positive height in such a band.
 * `movingEndCutoff c a e s₀ s₁` is the cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` along the
@@ -64,7 +65,8 @@ In the namespace `TauCeti.Floer`:
   on every half-cylinder.
 * `movingEndCoord_some_le_iff` characterizes an input height bound by distance from the center.
   `movingEndCoord_some_eq_zero` gives the height at the center or at zero scale.
-* `movingEndCoord_le_one_of_ne` separates the ends beyond height one.
+* `movingEndCoord_le_one_of_ne` separates the ends beyond height one, and
+  `movingEndCoord_movingEndChart_le_of_ne` reads this in the end charts.
   `mem_preimage_puncturedSphereTruncation_iff` bounds the height on every end to describe `Σ_T`.
 * `subset_preimage_puncturedSphereTruncation_union`: the sphere is covered by `Σ_T` and the images
   of the bands `(T, ∞) × [0, 1)` of its ends.
@@ -347,6 +349,17 @@ theorem movingEndCoord_le_one_of_ne
       have := hsep hij
       linarith [norm_sub_le_norm_sub_add_norm_sub (c i) w (c j), norm_sub_rev (c i) w]
 
+/-- **The ends are disjoint beyond the height `1`, in the end charts.** Beyond the height `1` of
+the end `e`, read in its chart `movingEndChart c a e`, of nonzero scale for an input end,
+a point lies below the height `T ≥ 1` of every other end. -/
+theorem movingEndCoord_movingEndChart_le_of_ne {e e' : Option ι} (ha : ∀ i, e = some i → a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (hee' : e ≠ e')
+    {T : ℝ} (hT : 1 ≤ T) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
+    movingEndCoord c a e' (movingEndChart c a e ζ) ≤ T :=
+  (movingEndCoord_le_one_of_ne hsep hout hee'
+    (by rwa [movingEndCoord_movingEndChart ha])).trans hT
+
 /-- A point of the truncation `Σ_T`, `T ≥ 0`, lies in the sphere and has longitudinal coordinate
 at most `T` on every end, and conversely. -/
 theorem mem_preimage_puncturedSphereTruncation_iff (ha : ∀ i, a i ≠ 0) {T : ℝ} (hT : 0 ≤ T)
@@ -405,6 +418,15 @@ theorem isComplexLinearMap_fderiv_movingEndChart (c a : ι → ℂ) (e : Option 
   | some i =>
     rw [movingEndChart_some]
     exact isComplexLinearMap_fderiv_realChart (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- The end charts of a sphere with moving input ends preserve the orientation. -/
+theorem det_fderiv_movingEndChart_nonneg (c a : ι → ℂ) (e : Option ι) (ζ : ℝ × ℝ) :
+    0 ≤ (fderiv ℝ (movingEndChart c a e) ζ).det := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact (det_fderiv_positiveEndChart_pos inf ζ).le
+  | some i =>
+    rw [movingEndChart_some]
+    exact TauCeti.Complex.det_fderiv_realChart_nonneg (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
 
 /-- An end chart of a sphere with moving input ends, of nonzero scale for an input end, is injective
 on every band `P × [0, 1)`. -/

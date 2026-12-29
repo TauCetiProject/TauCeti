@@ -74,7 +74,6 @@ local notation "θ" => halfGenerator (cartanBraiding D q⁻¹) (cartanBraiding_s
 local notation "L" => halfRemove (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "R" => halfRemoveRight (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
 local notation "ℋ" => halfGradedPiece (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)
-local notation "deg" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
 local notation "𝔥" => D.simpleTorus
 local notation "𝔨" => D.degreeTorus
 local notation "𝔠" => fun i => (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹
@@ -136,7 +135,7 @@ local notation "Θ" => halfCanonicalElement (cartanBraiding D q⁻¹) (cartanBra
 
 /-- `⟨γ, y⟩` for a degree `γ`. -/
 private noncomputable abbrev dp (D : CartanDatum ι X Y) (γ : ι →₀ ℕ) (y : Y) : ℤ :=
-  D.pairing (Finsupp.linearCombination ℤ D.root (deg γ)) y
+  D.pairing (D.degreeWeight γ) y
 
 private theorem k_mul_place (y z : Y) (γ : ι →₀ ℕ) (g : H →ₗ[K] H) :
     k D q z * place hq y (g.lTensor H (Θ γ)) =
@@ -147,8 +146,8 @@ private theorem k_mul_place (y z : Y) (γ : ι →₀ ℕ) (g : H →ₗ[K] H) :
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [← mul_assoc, ← mul_assoc,
     k_mul_of_mem_gradedPiece z (negativeHalfInv_mem_gradedPiece hq (Subtype.property _)),
-    map_neg, map_neg, LinearMap.neg_apply, smul_mul_assoc, smul_mul_assoc, mul_assoc (N hq _),
-    k_mul_k]
+    map_neg, map_neg, LinearMap.neg_apply, D.linearCombination_root_mapRange_natCast,
+    smul_mul_assoc, smul_mul_assoc, mul_assoc (N hq _), k_mul_k]
 
 private theorem place_mul_k (y z : Y) (γ : ι →₀ ℕ) (g : H →ₗ[K] H) :
     place hq y (g.rTensor H (Θ γ)) * k D q z =
@@ -159,7 +158,8 @@ private theorem place_mul_k (y z : Y) (γ : ι →₀ ℕ) (g : H →ₗ[K] H) :
   refine Finset.sum_congr rfl fun j _ => ?_
   rw [mul_assoc,
     mul_k_of_mem_gradedPiece z (positiveHalfInv_mem_gradedPiece hq (Subtype.property _)),
-    mul_smul_comm, ← mul_assoc, mul_assoc (N hq _), k_mul_k]
+    D.linearCombination_root_mapRange_natCast, mul_smul_comm, ← mul_assoc, mul_assoc (N hq _),
+    k_mul_k]
 
 private theorem place_mulRight (i : ι) (y : Y) (t : H ⊗[K] H) :
     place hq y ((LinearMap.mulRight K (θ i)).lTensor H t) = place hq y t * e D q i := by
@@ -260,7 +260,7 @@ omit [DecidableEq ι] in
 private theorem exponent_add_single (i : ι) (γ : ι →₀ ℕ) :
     2 * D.kashiwaraExponent (γ + Finsupp.single i 1) =
       2 * D.kashiwaraExponent γ - 2 * dp D γ (𝔥 i) := by
-  rw [add_comm γ, D.kashiwaraExponent_single_add, ← D.pairing_linearCombination_root_simpleTorus,
+  rw [add_comm γ, D.kashiwaraExponent_single_add, ← D.pairing_degreeWeight_simpleTorus,
     mul_sub]
 
 omit [DecidableEq ι] in
@@ -283,7 +283,7 @@ theorem e_mul_casimirComponent (i : ι) (γ : ι →₀ ℕ) :
     e D q i * casimirComponent hq hq2 (γ + Finsupp.single i 1) =
       casimirRaise hq hq2 i (γ + Finsupp.single i 1) - casimirRaise hq hq2 i γ +
         casimirComponent hq hq2 γ * k D q (2 • 𝔥 i) * e D q i := by
-  have hs := (D.pairing_linearCombination_root_simpleTorus (γ + Finsupp.single i 1) i).symm
+  have hs := (D.pairing_degreeWeight_simpleTorus (γ + Finsupp.single i 1) i).symm
   have hR := rTensor_halfRemoveRight_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
     (hχ := cartanBraiding_symm D q⁻¹) (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) γ i
   have hL := rTensor_halfRemove_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
@@ -308,7 +308,7 @@ theorem casimirComponent_mul_f (i : ι) (γ : ι →₀ ℕ) :
     casimirComponent hq hq2 (γ + Finsupp.single i 1) * f D q i =
       casimirLower hq hq2 i (γ + Finsupp.single i 1) - casimirLower hq hq2 i γ +
         f D q i * casimirComponent hq hq2 γ * k D q (2 • 𝔥 i) := by
-  have hs := (D.pairing_linearCombination_root_simpleTorus (γ + Finsupp.single i 1) i).symm
+  have hs := (D.pairing_degreeWeight_simpleTorus (γ + Finsupp.single i 1) i).symm
   have hR := lTensor_halfRemoveRight_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
     (hχ := cartanBraiding_symm D q⁻¹) (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) γ i
   have hL := lTensor_halfRemove_halfCanonicalElement (χ := cartanBraiding D q⁻¹)
@@ -335,7 +335,7 @@ theorem e_mul_casimirComponent_of_eq_zero {i : ι} {γ : ι →₀ ℕ} (hγ : �
     rTensor_halfRemoveRight_halfCanonicalElement_eq_zero
       (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
     rTensor_halfRemove_halfCanonicalElement_eq_zero (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
-    ← D.pairing_linearCombination_root_simpleTorus,
+    ← D.pairing_degreeWeight_simpleTorus,
     casimirRaise]
   simp [dp, smul_smul, zpow_sub₀ hq, div_eq_mul_inv]
 
@@ -346,7 +346,7 @@ theorem casimirComponent_mul_f_of_eq_zero {i : ι} {γ : ι →₀ ℕ} (hγ : �
     lTensor_halfRemoveRight_halfCanonicalElement_eq_zero
       (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
     lTensor_halfRemove_halfCanonicalElement_eq_zero (isUnit_inv_pow_symmetrizer_sub_inv hq hq2) hγ,
-    ← D.pairing_linearCombination_root_simpleTorus,
+    ← D.pairing_degreeWeight_simpleTorus,
     casimirLower]
   simp [dp, smul_smul, zpow_sub₀ hq, div_eq_mul_inv]
 

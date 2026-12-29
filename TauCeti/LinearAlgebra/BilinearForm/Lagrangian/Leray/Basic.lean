@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -51,7 +52,10 @@ to it on the symplectic quotient `I^⊥ / I` by the isotropic submodule
   `T y` is the unique `z ∈ L₀` with `y + z ∈ L₂`.
 * `TauCeti.mem_iff_exists_add_lerayGraphMap`: `L₂` is the graph of `T`.
 * `LinearMap.BilinForm.polar_lerayGraphForm`: the polar form is `B(y, T y')`.
-* `LinearMap.BilinForm.forall_polar_lerayGraphForm_eq_zero_iff`: its radical is `L₁ ∩ L₂`.
+* `LinearMap.BilinForm.map_radical_lerayGraphForm`: for self-orthogonal `L₁ = L₁^⊥`, the radical
+  in the ambient space is `(L₀ ∩ L₁) + (L₁ ∩ L₂)`.
+* `LinearMap.BilinForm.forall_polar_lerayGraphForm_eq_zero_iff`: for nondegenerate `B` and
+  `L₀ + L₁ = W`, the radical is `L₁ ∩ L₂`.
 * `LinearMap.BilinForm.nondegenerate_polarBilin_lerayGraphForm`: the form is nondegenerate when
   `L₁ ∩ L₂ = 0`.
 * `LinearMap.BilinForm.lerayGraphForm_map`: invariance under linear isometries.
@@ -167,6 +171,36 @@ theorem polar_lerayGraphForm (hB : B.IsAlt) (h₀ : L₀ ≤ B.orthogonal L₀)
   have h2 : ⅟2 * (2 : R) = 1 := invOf_mul_self 2
   linear_combination (B (y : W) (lerayGraphMap h L₁ y' : W)) * h2
 
+open QuadraticMap in
+/-- For a middle submodule equal to its orthogonal and complementary isotropic outer
+submodules, the radical of the Leray graph form in the ambient module is the sum of
+the two intersections with the middle submodule. -/
+theorem map_radical_lerayGraphForm (hB : B.IsAlt) (h₀ : L₀ ≤ B.orthogonal L₀)
+    (h₁ : B.orthogonal L₁ = L₁) (h₂ : L₂ ≤ B.orthogonal L₂) :
+    (lerayGraphForm B h L₁).radical.map L₁.subtype = (L₀ ⊓ L₁) ⊔ (L₁ ⊓ L₂) := by
+  have key (y : L₁) : y ∈ (lerayGraphForm B h L₁).radical ↔
+      (lerayGraphMap h L₁ y : W) ∈ L₁ := by
+    simp only [radical_eq_ker_polarBilin, LinearMap.mem_ker, LinearMap.ext_iff,
+      polarBilin_apply_apply, LinearMap.zero_apply, polar_comm _ y,
+      polar_lerayGraphForm hB h₀ h₁.ge h₂]
+    exact Iff.trans (show _ ↔ (lerayGraphMap h L₁ y : W) ∈ B.orthogonal L₁ from
+      ⟨fun hy ↦ mem_orthogonal_iff.mpr fun x hx ↦ hy ⟨x, hx⟩,
+        fun hy x ↦ mem_orthogonal_iff.mp hy x x.property⟩) (by rw [h₁])
+  ext x
+  rw [Submodule.mem_map, Submodule.mem_sup]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    have ht := (key y).mp hy
+    exact ⟨-(lerayGraphMap h L₁ y : W), ⟨L₀.neg_mem (lerayGraphMap h L₁ y).property, L₁.neg_mem ht⟩,
+      (y : W) + lerayGraphMap h L₁ y, ⟨L₁.add_mem y.property ht, add_lerayGraphMap_mem h L₁ y⟩,
+      by simp⟩
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    let y : L₁ := ⟨a + b, L₁.add_mem ha.2 hb.1⟩
+    refine ⟨y, (key y).mpr ?_, rfl⟩
+    rw [lerayGraphMap_eq_of_mem (y := y) (z := -a) (L₀.neg_mem ha.1) (by
+      simpa [y, add_right_comm] using hb.2)]
+    exact L₁.neg_mem ha.2
+
 /-- **Radical of the Leray graph form.** For a nondegenerate alternating form, isotropic `L₀`,
 `L₁`, `L₂`, and `L₀ + L₁ = W`, a vector `y ∈ L₁` is in the radical of the Leray
 graph form exactly when it lies in `L₂`. See `nondegenerate_polarBilin_lerayGraphForm` for the
@@ -175,22 +209,21 @@ theorem forall_polar_lerayGraphForm_eq_zero_iff (hB : B.IsAlt) (hnd : B.Nondegen
     (h₀ : L₀ ≤ B.orthogonal L₀) (h₁ : L₁ ≤ B.orthogonal L₁) (h₂ : L₂ ≤ B.orthogonal L₂)
     (h₀₁ : Codisjoint L₀ L₁) (y : L₁) :
     (∀ y' : L₁, QuadraticMap.polar (lerayGraphForm B h L₁) y y' = 0) ↔ (y : W) ∈ L₂ := by
-  rw [← lerayGraphMap_eq_zero_iff (h := h)]
-  refine ⟨fun hy ↦ ?_, fun hy y' ↦ ?_⟩
-  · -- `T y` pairs trivially with `L₁` by hypothesis and with `L₀` by isotropy.
-    have h1 : ∀ y' ∈ L₁, B y' (lerayGraphMap h L₁ y) = 0 := fun y' hy' ↦ by
-      rw [← apply_lerayGraphMap_comm hB h₀ h₁ h₂ y ⟨y', hy'⟩, ← polar_lerayGraphForm hB h₀ h₁ h₂]
-      exact hy _
-    have h0 : ∀ x ∈ L₀, B x (lerayGraphMap h L₁ y) = 0 := fun x hx ↦
-      (mem_orthogonal_iff.mp (h₀ (lerayGraphMap h L₁ y).property)) x hx
-    have hall : ∀ x : W, B (lerayGraphMap h L₁ y) x = 0 := fun x ↦ by
-      obtain ⟨a, b, ha, hb, rfl⟩ := codisjoint_iff_exists_add_eq.mp h₀₁ x
-      have hx : B (a + b) (lerayGraphMap h L₁ y) = 0 := by
-        rw [map_add, LinearMap.add_apply, h0 _ ha, h1 _ hb, add_zero]
-      rw [← LinearMap.IsAlt.neg hB _ (lerayGraphMap h L₁ y : W), hx, neg_zero]
-    exact Subtype.ext (hnd.1 _ hall)
-  · rw [polar_lerayGraphForm hB h₀ h₁ h₂, apply_lerayGraphMap_comm hB h₀ h₁ h₂, hy,
-      ZeroMemClass.coe_zero, map_zero]
+  have hd : Disjoint L₀ (B.orthogonal L₁) := by
+    apply Disjoint.mono_left h₀
+    rw [disjoint_iff, orthogonal, orthogonal, ← Submodule.orthogonalBilin_sup, h₀₁.eq_top]
+    exact orthogonal_top_eq_bot hnd
+  have he : B.orthogonal L₁ = L₁ := by
+    simpa only [h₀₁.symm.eq_top, top_inf_eq, hd.eq_bot, sup_bot_eq] using
+      sup_inf_assoc_of_le L₀ h₁
+  have hr := map_radical_lerayGraphForm (h := h) hB h₀ he h₂
+  rw [(hd.mono_right h₁).eq_bot, bot_sup_eq] at hr
+  have hy : y ∈ (lerayGraphForm B h L₁).radical ↔ (y : W) ∈ L₂ := by
+    rw [← Submodule.comap_map_eq_of_injective L₁.subtype_injective
+      (lerayGraphForm B h L₁).radical, hr, Submodule.mem_comap, Submodule.mem_inf]
+    exact and_iff_right y.property
+  simpa only [QuadraticMap.radical_eq_ker_polarBilin, LinearMap.mem_ker, LinearMap.ext_iff,
+    QuadraticMap.polarBilin_apply_apply, LinearMap.zero_apply] using hy
 
 /-- **Nondegeneracy of the Leray graph form.** For a nondegenerate alternating form, isotropic `L₀`,
 `L₁`, `L₂`, `L₀ + L₁ = W` and `L₁ ∩ L₂ = 0` (for instance a pairwise transverse

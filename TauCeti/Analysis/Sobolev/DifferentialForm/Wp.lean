@@ -11,8 +11,10 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Sobolev spaces of differential forms
@@ -197,6 +199,11 @@ theorem ext {u v : WpForm μ Ω p k} (h : value u = value v) : u = v := by
   exact (WithLp.ext_iff 2).2
     (Prod.ext (hu.symm.trans (hx.trans hv)) (hdu.symm.trans (hdx.trans hdv)))
 
+/-- An element of `WᵖΛᵏ(Ω)` is determined by its form. -/
+theorem value_injective :
+    Function.Injective (value : WpForm μ Ω p k → Lp (Covector V k) p (μ.restrict Ω)) :=
+  fun _ _ ↦ ext
+
 omit [BorelSpace V] [IsFiniteMeasureOnCompacts μ] [Fact (1 ≤ p)] in
 /-- The jet of an `Lᵖ` form and an `Lᵖ` weak exterior derivative of it. -/
 private theorem memLp_jet (u : Lp (Covector V k) p (μ.restrict Ω))
@@ -274,6 +281,30 @@ theorem norm_le_norm_value_add_norm_extDeriv (u : WpForm μ Ω p k) :
     rw [one_mul, one_mul, hv, hd]
     exact WithLp.prod_norm_le_norm_fst_add_norm_snd _
   simpa using Lp.norm_le_add_of_ae_norm_le zero_le_one zero_le_one hle
+
+/-- The jet map `u ↦ (u, du)` of `WᵖΛᵏ(Ω)` into pairs of `Lᵖ` forms is a closed embedding, as the
+graph norm is at most the sum of the two `Lᵖ` norms. -/
+theorem isClosedEmbedding_value_prod_extDeriv :
+    Topology.IsClosedEmbedding (value.prod extDeriv : WpForm μ Ω p k →L[ℝ]
+      Lp (Covector V k) p (μ.restrict Ω) × Lp (Covector V (k + 1)) p (μ.restrict Ω)) :=
+  ContinuousLinearMap.isClosedEmbedding_prod_of_norm_le (C := 1) fun u ↦ by
+    simpa only [one_mul] using norm_le_norm_value_add_norm_extDeriv u
+
+/-- In top degree and above, the weak exterior derivative vanishes. -/
+theorem extDeriv_eq_zero_of_finrank_le (hk : Module.finrank ℝ V ≤ k) (u : WpForm μ Ω p k) :
+    extDeriv u = 0 := by
+  refine Lp.eq_zero_iff_ae_eq_zero.2 (Filter.Eventually.of_forall fun x ↦ ?_)
+  rw [Pi.zero_apply]
+  apply Covector.ext
+  rw [Covector.ofCovector_zero]
+  exact ContinuousAlternatingMap.eq_zero_of_finrank_lt _ (by simpa using Nat.lt_succ_of_le hk)
+
+/-- In top degree and above, the `Lᵖ` norm of the form equals its graph norm. -/
+theorem norm_value_of_finrank_le (hk : Module.finrank ℝ V ≤ k) (u : WpForm μ Ω p k) :
+    ‖value u‖ = ‖u‖ := by
+  refine le_antisymm (norm_value_le u) ?_
+  simpa only [extDeriv_eq_zero_of_finrank_le hk u, norm_zero, add_zero] using
+    norm_le_norm_value_add_norm_extDeriv u
 
 /-- At `p = 2`, the squared graph norm is the sum of the squared norms of the form and of its
 weak exterior derivative. -/

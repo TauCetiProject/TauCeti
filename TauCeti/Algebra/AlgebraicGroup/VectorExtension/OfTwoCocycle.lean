@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.VectorE
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.FactorSet
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.AlgebraicGroup.Product
-import TauCeti.Algebra.AlgebraicGroup.VectorExtension.Splitting
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Projective
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 

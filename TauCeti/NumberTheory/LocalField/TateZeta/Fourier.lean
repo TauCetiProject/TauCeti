@@ -32,9 +32,11 @@ In particular the transform of Kudla's normalized zeta distribution `z₀(1 - s,
 `S′(ω ω_s)`, the space containing `z₀(s, ω)`
 (`dualMap_fourierCompactlySupported_normalizedZetaFunctional_mem_eigendistributions` below).
 Where `S′(ω ω_s)` is a line (local uniqueness), this makes `z₀(1 - s, ω⁻¹) ∘ 𝓕` a multiple
-`ε(s, ω, ψ) z₀(s, ω)` of `z₀(s, ω)`, which is Kudla's definition of the local epsilon factor. The
-transform of `δ₀` is the self-dual Haar measure `μ_ψ`, an `ω₁`-eigendistribution, and Fourier
-inversion at `0` gives `∫ 𝓕 f dμ_ψ = f(0)`.
+`ε(s, ω, ψ⁻¹) z₀(s, ω)` of `z₀(s, ω)`. Here `ε(s, ω, ψ)` is Kudla's local epsilon factor
+(`TauCeti.TateZeta.epsilonFactor`), defined with Tate's positive kernel `ψ(x y)`, that is with
+the transform above for `ψ⁻¹`; as `𝓕` has the kernel `ψ(-(x y))`, its constant is
+`ε(s, ω, ψ⁻¹)`. The transform of `δ₀` is the self-dual Haar measure `μ_ψ`, an
+`ω₁`-eigendistribution, and Fourier inversion at `0` gives `∫ 𝓕 f dμ_ψ = f(0)`.
 
 ## Main results
 

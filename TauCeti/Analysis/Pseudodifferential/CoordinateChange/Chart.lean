@@ -82,6 +82,10 @@ additive in `ψ` (`TauCeti.kuranishiTerm_sum`), so they add up over the partitio
   transforms by the cotangent map.
 * `TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_smul_quantizeSchwartzValue_comp_eq`:
   the complete expansion of a symbol under a diffeomorphism between open sets.
+* `TauCeti.exists_contDiff_forall_kuranishiTerm_eq`, `TauCeti.kuranishiTerm_add_right`,
+  `TauCeti.kuranishiTerm_smul_right`: at a point of the source of `κ`, the terms `Tₖ(f)` are
+  iterated derivatives of `c · (f ∘ θ)` for smooth `c` and `θ` independent of `f`, hence linear in
+  the smooth coefficient `f`.
 
 ## References
 
@@ -702,5 +706,75 @@ theorem Symbol.exists_isAsymptoticSum_kuranishiTerm_and_smul_quantizeSchwartzVal
     exact IsAsymptoticSum.sum fun i _ ↦ hbt i
 
 end Expansion
+
+/-! ### Linearity of the terms of the expansion -/
+
+section Linear
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- At a point `x` of the source of `κ`, the `k`-th term of the change of coordinates is a sum of
+iterated derivatives of `q ↦ c(q) f(θ(q))`, with a smooth weight `c` and a smooth substitution `θ`
+that do not depend on the coefficient `f`. -/
+theorem exists_contDiff_forall_kuranishiTerm_eq
+    {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ : ContDiffOn ℝ ∞ κ κ.source)
+    (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    {x : CoordinateSpace n} (hx : x ∈ κ.source) (ξ : CoordinateSpace n) (k : ℕ) :
+    ∃ (c : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n → ℝ)
+      (θ : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n →
+        CoordinateSpace n × CoordinateSpace n), ContDiff ℝ ∞ c ∧ ContDiff ℝ ∞ θ ∧
+      ∀ f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W,
+        kuranishiTerm κ ψ f k (x, ξ) = ((-Complex.I) ^ k / k.factorial) • ∑ w : Fin k → Fin n,
+          iteratedFDerivAlong ℝ (amplitudeDirections [] (List.ofFn w) (List.ofFn w))
+            (fun q ↦ c q • f (θ q)) (x, x, ξ) := by
+  -- Near `x`, `κ` agrees with a global diffeomorphism `κ'`, whose Kuranishi amplitudes are smooth.
+  obtain ⟨N, hN, hxN, -, κ', hκ'c, -, hκ'Φ, hNκ⟩ :=
+    κ.exists_eqOn_homeomorph_isUnit_hadamardFactor hκ hκ' le_top hx
+  obtain ⟨c, θ, hc, hθ, h⟩ :=
+    exists_contDiff_forall_kuranishiCoefficient_eq (V := V) (W := W) hκ'c hκ'Φ hψ
+  refine ⟨c, θ, hc, hθ, fun f ↦ ?_⟩
+  have hev : (κ : CoordinateSpace n → CoordinateSpace n) =ᶠ[𝓝 x] κ' :=
+    eventually_of_mem (hN.mem_nhds hxN) fun y hy ↦ (hNκ hy).symm
+  rw [(hev.kuranishiCoefficient ψ f ξ).kuranishiTerm_eq k, kuranishiTerm_apply, h f]
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- The terms `Tₖ(f)` of the change of coordinates by a diffeomorphism `κ` between open sets are
+additive in the smooth coefficient `f`, at the points of the source of `κ`. -/
+theorem kuranishiTerm_add_right
+    {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ : ContDiffOn ℝ ∞ κ κ.source)
+    (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ)
+    {f g : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f)
+    (hg : ContDiff ℝ ∞ g) (k : ℕ) {x : CoordinateSpace n} (hx : x ∈ κ.source)
+    (ξ : CoordinateSpace n) :
+    kuranishiTerm κ ψ (f + g) k (x, ξ) =
+      kuranishiTerm κ ψ f k (x, ξ) + kuranishiTerm κ ψ g k (x, ξ) := by
+  obtain ⟨c, θ, hc, hθ, h⟩ :=
+    exists_contDiff_forall_kuranishiTerm_eq (V := V) (W := W) hκ hκ' hψ hx ξ k
+  have hfg : (fun q ↦ c q • (f + g) (θ q)) =
+      (fun q ↦ c q • f (θ q)) + fun q ↦ c q • g (θ q) := funext fun q ↦ by simp
+  rw [h, h, h, hfg, ← smul_add, ← Finset.sum_add_distrib]
+  exact congrArg _ <| Finset.sum_congr rfl fun w _ ↦ congrFun
+    (iteratedFDerivAlong_add (hc.smul (hf.comp hθ)) (hc.smul (hg.comp hθ)) _ (by simp)) _
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- The terms `Tₖ(f)` of the change of coordinates by a diffeomorphism `κ` between open sets are
+homogeneous in the smooth coefficient `f`, at the points of the source of `κ`. -/
+theorem kuranishiTerm_smul_right
+    {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ : ContDiffOn ℝ ∞ κ κ.source)
+    (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (z : ℂ)
+    {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f) (k : ℕ)
+    {x : CoordinateSpace n} (hx : x ∈ κ.source) (ξ : CoordinateSpace n) :
+    kuranishiTerm κ ψ (z • f) k (x, ξ) = z • kuranishiTerm κ ψ f k (x, ξ) := by
+  obtain ⟨c, θ, hc, hθ, h⟩ :=
+    exists_contDiff_forall_kuranishiTerm_eq (V := V) (W := W) hκ hκ' hψ hx ξ k
+  have hzf : (fun q ↦ c q • (z • f) (θ q)) = z • fun q ↦ c q • f (θ q) :=
+    funext fun q ↦ by simp [smul_comm z]
+  rw [h, h, hzf, smul_comm z, Finset.smul_sum (r := z)]
+  exact congrArg _ <| Finset.sum_congr rfl fun w _ ↦ congrFun
+    (iteratedFDerivAlong_const_smul (hc.smul (hf.comp hθ)) z _ (by simp)) _
+
+end Linear
 
 end TauCeti

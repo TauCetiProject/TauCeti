@@ -12,6 +12,7 @@ public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Constructions.Pi.SwapCoords
 
 /-!
@@ -29,7 +30,9 @@ holds because swapping `Xᵢ` and `X'ᵢ` preserves the joint law and negates `X
 
 The same comparison holds for concentration: if `f` lies in a closed ball of radius `r` with
 probability `p`, then `f x` and `f y` are within distance `2 r` of each other with probability at
-least `p²` for two independent samples `x` and `y`, by the triangle inequality.
+least `p²` for two independent samples `x` and `y`, by the triangle inequality. In the other
+direction, if `g y` lies in a ball centred at `0` with positive probability, then the moment of
+order `q` of `f x` is bounded in terms of that of the difference `f x - g y`.
 
 ## Main results
 
@@ -50,6 +53,9 @@ least `p²` for two independent samples `x` and `y`, by the triangle inequality.
   `TauCeti.measurePreserving_swapCoordsEquiv`.
 * `ProbabilityTheory.measure_preimage_closedBall_sq_le_prod`: weak symmetrization for
   concentration, `P(f(x) ∈ B(a, r))² ≤ P(dist (f x) (f y) ≤ 2 r)` for independent samples `x`, `y`.
+* `MeasureTheory.AEStronglyMeasurable.measure_mul_lintegral_rpow_eNorm_le_prod`: desymmetrization
+  of moments of any order `q ≥ 0`, without centring, in terms of the mass that `g` gives to a ball
+  centred at `0`.
 * `ConvexOn.symmetrization_inequality`: the full chain
   `E Φ(∑ Xᵢ) ≤ E Φ(∑ (Xᵢ - X'ᵢ)) = E Φ(∑ εᵢ (Xᵢ - X'ᵢ))`, and
   `ConvexOn.symmetrization_inequality_of_map_eq_rademacherMeasure` for Rademacher signs.
@@ -187,6 +193,51 @@ theorem measure_preimage_closedBall_sq_le_prod {E : Type*} [PseudoMetricSpace E]
   exact (dist_triangle_right _ _ a).trans (by linarith)
 
 end ProbabilityTheory
+
+namespace MeasureTheory
+
+/-- **Desymmetrization of moments.** For independent `f x` and `g y`, the moment of order `q ≥ 0`
+of `‖f‖` is controlled by that of `‖f x - g y‖` as soon as `‖g‖ ≤ r` with positive measure: with
+`m = ν {‖g‖ ≤ r}`,
+`m * ∫⁻ ‖f‖ ^ q ≤ 2 ^ (max q 1 - 1) * (∫⁻ ‖f x - g y‖ ^ q + m * μ(Ω) * r ^ q)`. No centring is
+needed, `f` need not be measurable, and all the integrals may be infinite. -/
+theorem AEStronglyMeasurable.measure_mul_lintegral_rpow_eNorm_le_prod {Ω Ω' E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace Ω'] [SeminormedAddCommGroup E] {μ : Measure Ω}
+    {ν : Measure Ω'} [SFinite ν] {g : Ω' → E} (hg : AEStronglyMeasurable g ν) (f : Ω → E) {q : ℝ}
+    (hq : 0 ≤ q) (r : ℝ≥0∞) :
+    ν {y | ‖g y‖ₑ ≤ r} * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ ≤
+      2 ^ (max q 1 - 1) * (∫⁻ p, ‖f p.1 - g p.2‖ₑ ^ q ∂μ.prod ν +
+        ν {y | ‖g y‖ₑ ≤ r} * μ univ * r ^ q) := by
+  have hle (x : Ω) (y : Ω') (hy : ‖g y‖ₑ ≤ r) :
+      ‖f x‖ₑ ^ q ≤ 2 ^ (max q 1 - 1) * (‖f x - g y‖ₑ ^ q + r ^ q) := by
+    calc ‖f x‖ₑ ^ q ≤ (‖f x - g y‖ₑ + r) ^ q := by
+          gcongr
+          calc ‖f x‖ₑ = ‖(f x - g y) + g y‖ₑ := by rw [sub_add_cancel]
+            _ ≤ _ := (eNorm_add_le _ _).trans (by gcongr)
+      _ ≤ _ := ENNReal.rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow _ _ hq
+  set S := {y | ‖g y‖ₑ ≤ r}
+  have hS : NullMeasurableSet S ν := hg.eNorm.nullMeasurableSet_preimage measurableSet_Iic
+  have hind (c : ℝ≥0∞) : AEMeasurable (S.indicator fun _ ↦ c) ν :=
+    aemeasurable_const.indicator₀ hS
+  -- Replace `‖f‖ₑ ^ q` by a measurable minorant with the same integral.
+  obtain ⟨φ, hφ, hφf, hint⟩ := exists_measurable_le_lintegral_eq μ fun x ↦ ‖f x‖ₑ ^ q
+  calc
+    _ = ∫⁻ p, φ p.1 * S.indicator (fun _ ↦ 1) p.2 ∂μ.prod ν := by
+      rw [lintegral_prod_mul hφ.aemeasurable (hind 1), lintegral_indicator₀ hS, setLIntegral_const,
+        one_mul, hint, mul_comm]
+    _ ≤ ∫⁻ p, 2 ^ (max q 1 - 1) *
+        (‖f p.1 - g p.2‖ₑ ^ q + S.indicator (fun _ ↦ r ^ q) p.2) ∂μ.prod ν := by
+      refine lintegral_mono fun p ↦ ?_
+      by_cases hp : p.2 ∈ S
+      · simpa [hp] using (hφf p.1).trans (hle p.1 p.2 hp)
+      · simp [hp]
+    _ = _ := by
+      rw [lintegral_const_mul' _ _ (by finiteness), lintegral_add_right' _ (hind _).comp_snd,
+        lintegral_prod _ (hind _).comp_snd]
+      simp only [lintegral_indicator₀ hS, lintegral_const, Measure.restrict_apply_univ]
+      ring
+
+end MeasureTheory
 
 open ProbabilityTheory
 

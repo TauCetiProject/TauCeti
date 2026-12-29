@@ -85,26 +85,18 @@ theorem one_sub_tvDist_eq_integral_min (P Q : Measure X) [IsProbabilityMeasure P
         1 - tvDist P Q / 2 := by
   have hP := Measure.absolutelyContinuous_self_add P Q
   have hQ := Measure.absolutelyContinuous_add_self P Q
-  have hmin := integral_min_rnDeriv_eq_one_sub_tvDist_div_two hP hQ
-  refine ⟨hmin.symm, ?_⟩
+  refine ⟨(integral_min_rnDeriv_eq_one_sub_tvDist_div_two hP hQ).symm, ?_⟩
   set A := {x | P.rnDeriv (P + Q) x < Q.rnDeriv (P + Q) x}
   have hA : MeasurableSet A :=
     measurableSet_lt (P.measurable_rnDeriv (P + Q)) (Q.measurable_rnDeriv (P + Q))
-  have hint : Integrable (fun x ↦ min (P.rnDeriv (P + Q) x).toReal (Q.rnDeriv (P + Q) x).toReal)
-      (P + Q) := Measure.integrable_toReal_rnDeriv.inf Measure.integrable_toReal_rnDeriv
   have hcompl : (fun x ↦ 1 - A.indicator (1 : X → ℝ) x) = Aᶜ.indicator 1 :=
     (Set.indicator_compl A (1 : X → ℝ)).symm
-  rw [← hmin, hcompl, integral_indicator_one hA, integral_indicator_one hA.compl,
-    ← Measure.setIntegral_toReal_rnDeriv hP, ← Measure.setIntegral_toReal_rnDeriv hQ,
-    ← integral_add_compl hA hint]
-  -- On `A` the minimum is `dP/dν`, on `Aᶜ` it is `dQ/dν`, where the densities are finite.
-  congr 1
-  · refine setIntegral_congr_ae hA ?_
-    filter_upwards [Measure.rnDeriv_lt_top Q (P + Q)] with x hx hxA
-    exact (min_eq_left (ENNReal.toReal_mono hx.ne (le_of_lt hxA))).symm
-  · refine setIntegral_congr_ae hA.compl ?_
-    filter_upwards [Measure.rnDeriv_lt_top P (P + Q)] with x hx hxA
-    exact (min_eq_right (ENNReal.toReal_mono hx.ne (not_lt.1 hxA))).symm
+  rw [hcompl, integral_indicator_one hA, integral_indicator_one hA.compl,
+    probReal_compl_eq_one_sub hA]
+  have hatt := measureReal_setOf_rnDeriv_lt_sub_eq_tvDist_div_two (P := Q) (Q := P)
+    (μ := P + Q) (by simp) hQ hP
+  rw [tvDist_comm] at hatt
+  linarith
 
 /-- **Lower bound for the errors of a test.** For probability measures `P` and `Q`, every test
 `φ` has total error `∫ φ dP + ∫ (1 - φ) dQ` at least `1 - tvDist P Q / 2`. -/

@@ -55,9 +55,8 @@ theorem coeff_poincareSeries (G : InternalGrading K M (ℤ × ℤ)) (g : ℤ × 
 @[simp]
 theorem totalDim_poincareSeries (G : InternalGrading K M (ℤ × ℤ)) :
     Bigraded.totalDim G.poincareSeries = Module.finrank K M := by
-  rw [Bigraded.totalDim_apply, ← finsum_finrank_eq_finrank_of_isInternal G.isInternal
-    G.finite_piece_ne_bot, finsum_eq_sum_of_support_subset _ (s := G.poincareSeries.coeff.support)
-    fun g hg => ?_]
+  rw [Bigraded.totalDim_apply, ← finsum_finrank_eq_finrank_of_isInternal G.isInternal,
+    finsum_eq_sum_of_support_subset _ (s := G.poincareSeries.coeff.support) fun g hg => ?_]
   · simp only [Finsupp.sum, coeff_poincareSeries]
   · rwa [Finset.mem_coe, Finsupp.mem_support_iff, coeff_poincareSeries]
 

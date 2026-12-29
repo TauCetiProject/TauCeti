@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorField.Pullback
 
 /-!
 # Naturality of the second covariant derivative under local isometries
@@ -91,7 +92,8 @@ theorem secondCovariantDerivative_comp (hf : IsLocalRiemannianIsometry I J f)
       A x (cov'.secondCovariantDerivative (leviCivitaConnection J N) σ (f x)
         (mfderiv I J f x u) (mfderiv I J f x v)) := by
   -- Extend `v` as the pullback of a smooth vector field `W` on `N`.
-  obtain ⟨W, hW, rfl, -⟩ := hf.exists_contMDiff_mpullback_apply_eq v
+  obtain ⟨W, hW, rfl, -⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) v
   have hσ' : CMDiff (∞ + 1) (T% σ) := by simpa using hσ
   -- The section `τ = (y ↦ ∇'_{W y} σ)` of `V'` is smooth.
   have hτ : CMDiff ∞ (T% fun y ↦ cov' σ y (W y)) := cov'.contMDiff_apply hW hσ'

@@ -94,6 +94,8 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
   translates submodules as `c` does.
 * `Submodule.zpow_smul_le_zpow_smul`: translates of a submodule by powers of such a unit shrink
   as the exponent grows.
+* `Submodule.zpow_smul_mem_of_le`: if `a ^ m • x ∈ N` for such a unit `a`, then `a ^ n • x ∈ N` for
+  `m ≤ n`.
 * `Submodule.mem_zpow_smul_of_zpow_smul_mem`: if such a unit `a` comes from `c : R` and
   `c ^ m • x ∈ N`, then `x ∈ aⁿ N` for `n ≤ -m`.
 * `Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff`: translates `s C` and `t C` by ambient
@@ -107,9 +109,6 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
 * `Submodule.smul_top_le_smul_top_of_dvd`: `b • ⊤ ≤ a • ⊤` when `a ∣ b`.
 * `Submodule.ideal_span_singleton_smul_le_of_dvd`: `(a) P ≤ (b) P` when `b ∣ a`, for the principal
   left ideals of a semiring acting on any submodule `P`.
-* `Submodule.ideal_span_singleton_pow_smul`: `(r)ⁿ N = rⁿ N` for any `r` in a commutative
-  semiring, and `Submodule.ideal_span_natCast_pow_smul`, its form for a natural number `p` with
-  the power `pⁿ` computed in `ℕ`.
 * `Submodule.le_sup_pow_smul`, `Submodule.sup_pow_smul_top_eq_top`: `N ≤ P ⊔ I • N` implies
   `N ≤ P ⊔ Iⁿ • N`, and in particular `P ⊔ I • ⊤ = ⊤` implies `P ⊔ Iⁿ • ⊤ = ⊤`.
 * `Submodule.surjective_smul_quotient_iff_sup_smul_top_eq_top`,
@@ -311,6 +310,16 @@ theorem zpow_smul_le_zpow_smul {R A M : Type*} [CommSemiring R] [Semiring A] [Al
   rw [units_smul_eq_smul_of_val_eq (c := c ^ k) (by rw [Units.val_pow_eq_pow_val, h, map_pow])]
   exact N.smul_le_self_of_tower _
 
+/-- If `a` is the image in `Aˣ` of `c : R` and `a ^ m • x` lies in a submodule `N`, then so does
+`a ^ n • x` for every `n ≥ m`. -/
+theorem zpow_smul_mem_of_le {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] {a : Aˣ} {c : R}
+    (h : (a : A) = algebraMap R A c) {m n : ℤ} (hmn : m ≤ n) {N : Submodule R M} {x : M}
+    (hx : a ^ m • x ∈ N) : a ^ n • x ∈ N := by
+  have hx' : x ∈ a ^ (-m) • N := mem_pointwise_smul_iff_inv_smul_mem.2 (by rwa [zpow_neg, inv_inv])
+  rw [← inv_inv (a ^ n), ← zpow_neg]
+  exact mem_pointwise_smul_iff_inv_smul_mem.1 (zpow_smul_le_zpow_smul h (Int.neg_le_neg hmn) N hx')
+
 /-- If `a` is the image in `Aˣ` of `c : R` and `c ^ m • x` lies in a submodule `N`, then `x` lies in
 the translate `aⁿ N` for every `n ≤ -m`. -/
 theorem mem_zpow_smul_of_zpow_smul_mem {R A M : Type*} [CommSemiring R] [DivisionSemiring A]
@@ -396,19 +405,6 @@ theorem ideal_span_singleton_smul_le_of_dvd {R M : Type*} [Semiring R] [AddCommM
   obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton'.1 hr
   rw [mul_smul, mul_smul]
   exact smul_mem _ s (smul_mem_smul (Ideal.mem_span_singleton_self b) (P.smul_mem c hn))
-
-/-- `(r)ⁿ N = rⁿ N` for an element `r` of a commutative semiring and a submodule `N`: the
-identification of the levels of the `r`-adic filtration with the submodules `rⁿ N`. -/
-theorem ideal_span_singleton_pow_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M]
-    [Module R M] (r : R) (n : ℕ) (N : Submodule R M) :
-    Ideal.span {r} ^ n • N = r ^ n • N := by
-  rw [Ideal.span_singleton_pow, ideal_span_singleton_smul]
-
-/-- `(p)ⁿ N = pⁿ N` for a natural number `p` and a submodule `N`, with the power `pⁿ` computed in
-`ℕ`: the form of `Submodule.ideal_span_singleton_pow_smul` matching scalars `((pⁿ : ℕ) : R)`. -/
-theorem ideal_span_natCast_pow_smul {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-    (p n : ℕ) (N : Submodule R M) : Ideal.span {(p : R)} ^ n • N = ((p ^ n : ℕ) : R) • N := by
-  rw [ideal_span_singleton_pow_smul, Nat.cast_pow]
 
 /-- If `N ≤ P ⊔ I • N`, then `N ≤ P ⊔ Iⁿ • N` for every `n`. -/
 theorem le_sup_pow_smul {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]

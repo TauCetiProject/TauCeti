@@ -65,6 +65,12 @@ theorem isPrestandardlyStratified_def :
 
 variable {D}
 
+/-- Finite generation of the trace kernels follows from the higher standard flags. -/
+theorem IsPrestandardlyStratified.finite_standardKernel (h : IsPrestandardlyStratified D)
+    (i : I) : Module.Finite R (standardKernel D.P i) := by
+  exact finite_of_hasFiniteFlag_standardObjects D.P (fun _ _ ↦ inferInstance)
+    ((isPrestandardlyStratified_def D).mp h i)
+
 /-- The projective at `i` has a flag by standards at labels at least `i`. -/
 theorem IsPrestandardlyStratified.hasFiniteFlag_P
     (h : IsPrestandardlyStratified D) (i : I) :

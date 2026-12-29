@@ -8,11 +8,13 @@ module
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
 import Mathlib.FieldTheory.PrimeField
+import TauCeti.NumberTheory.ModularForms.DirectSum
 import TauCeti.NumberTheory.ModularForms.Integral.BoundedDenominators
+import TauCeti.NumberTheory.ModularForms.Integral.Span
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
 /-!
-# Weak forms on `Γ(N)` with rational coefficients have bounded denominators
+# Weak forms on `Γ(N)` with rational coefficients
 
 Let `f` be a weak form of integral weight `k` on `Γ(N)`, so that `f` may have poles at the cusps. If
 the Laurent expansion of `f` at `i∞` at period `N` has rational coefficients, then a single positive
@@ -26,9 +28,14 @@ at period `1` on `Γ₀(N)`. For modular forms on `Γ(N)` this is
 `f Δᵐ` is a modular form for some `m` and the Laurent expansions of `Δᵐ` and `Δ⁻ᵐ` have integer
 coefficients.
 
-This is the easy direction in the unbounded denominators theorem of Calegari, Dimitrov and Tang,
-which says that a weak form on a finite-index subgroup of `SL₂(ℤ)` with rational coefficients and
-bounded denominators is a weak form on some congruence subgroup.
+In the same way, the rational spanning of the modular forms on `Γ(N)`
+(`TauCeti.ModularForm.span_setOf_forall_exists_ratCast_eq_eq_top_Gamma`) gives that of the weak
+forms: every weak form on `Γ(N)` is a `ℂ`-linear combination of weak forms on `Γ(N)` with rational
+coefficients (`TauCeti.IsWeakForm.mem_span_setOf_laurentQExpansion_mem_coeffSubfield_bot`).
+
+The boundedness of the denominators is the easy direction in the unbounded denominators theorem of
+Calegari, Dimitrov and Tang, which says that a weak form on a finite-index subgroup of `SL₂(ℤ)` with
+rational coefficients and bounded denominators is a weak form on some congruence subgroup.
 
 ## References
 
@@ -119,5 +126,46 @@ theorem IsWeakForm.hasBoundedDenominators_laurentQExpansion_of_isCongruenceSubgr
   exact LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr
     ((LaurentSeries.expand_mem_coeffSubring_iff M).mpr
       (LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mp hrat))
+
+/-- **Rational spanning of weak forms on `Γ(N)`.** Every weak form of weight `k` on `Γ(N)` is a
+`ℂ`-linear combination of weak forms of weight `k` on `Γ(N)` whose Laurent expansions at `∞`, read
+at the period `N`, have rational coefficients. -/
+theorem IsWeakForm.mem_span_setOf_laurentQExpansion_mem_coeffSubfield_bot
+    (hf : IsWeakForm (Gamma N) k f) :
+    f ∈ Submodule.span ℂ {g : ℍ → ℂ | IsWeakForm (Gamma N) k g ∧
+      UpperHalfPlane.laurentQExpansion N g ∈ LaurentSeries.coeffSubfield ⊥} := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · -- at the period `0` the expansion is a constant `f τ₀`, which is `0` or can be scaled to `1`
+    simp only [Nat.cast_zero, UpperHalfPlane.laurentQExpansion_of_nonpos le_rfl,
+      LaurentSeries.C_mem_coeffSubfield]
+    by_cases hc : f (Classical.choice inferInstance) = 0
+    · exact Submodule.subset_span ⟨hf, hc ▸ zero_mem _⟩
+    · rw [← smul_inv_smul₀ hc f]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨hf.smul _, by simp [hc]⟩)
+  have : NeZero N := ⟨hN⟩
+  obtain ⟨m, F, hF⟩ := isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mp hf
+  have hΔ : IsWeakForm (Gamma N) (12 * (-m : ℤ)) fun τ ↦ discriminant τ ^ (-m : ℤ) :=
+    (isWeakForm_discriminant_zpow _).mono le_top
+  -- multiplication by `Δ⁻ᵐ` maps the modular forms of weight `k + 12 m` to weak forms of weight `k`
+  let φ : _root_.ModularForm Γ(N) (k + 12 * m) →ₗ[ℂ] ℍ → ℂ :=
+    LinearMap.mulRight ℂ (fun τ : ℍ ↦ discriminant τ ^ (-m : ℤ)) ∘ₗ
+      _root_.ModularForm.coeLinearMap Γ(N) (k + 12 * m)
+  have hφF : φ F = f := funext fun τ ↦ by simp [φ, hF, discriminant_ne_zero τ]
+  have hle : (⊤ : Submodule ℂ (_root_.ModularForm Γ(N) (k + 12 * m))).map φ ≤
+      Submodule.span ℂ {g : ℍ → ℂ | IsWeakForm (Gamma N) k g ∧
+        UpperHalfPlane.laurentQExpansion N g ∈ LaurentSeries.coeffSubfield ⊥} := by
+    rw [← ModularForm.span_setOf_forall_exists_ratCast_eq_eq_top_Gamma, Submodule.map_span_le]
+    refine fun G hG ↦ Submodule.subset_span ⟨?_, ?_⟩
+    · simpa [φ] using (ModularFormClass.isWeakForm (Γ := Gamma N) G).mul hΔ
+    · have hGan : AnalyticAt ℂ (cuspFunction N G) 0 := by
+        simpa using ModularFormClass.analyticAt_cuspFunction_slash (Γ := Gamma N) G 1
+      rw [LinearMap.comp_apply, LinearMap.mulRight_apply, _root_.ModularForm.coeLinearMap_apply,
+        UpperHalfPlane.laurentQExpansion_mul hGan.meromorphicAt
+        hΔ.meromorphicAt_cuspFunction_level, UpperHalfPlane.laurentQExpansion_of_analyticAt hGan]
+      refine mul_mem (LaurentSeries.coe_mem_coeffSubfield.mpr fun n ↦ ?_)
+        (LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr
+          (ModularForm.laurentQExpansion_discriminant_zpow_mem_coeffSubring _ _))
+      simpa [Subfield.bot_eq_of_charZero] using hG n
+  exact hφF ▸ hle (Submodule.mem_map_of_mem Submodule.mem_top)
 
 end TauCeti

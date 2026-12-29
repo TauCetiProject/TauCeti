@@ -113,17 +113,12 @@ theorem index_sectionChartSobolevExtension_eq_of_continuous_homotopy
     (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)).index =
       (sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s (s - m)).index := by
   -- Charts with cutoffs summing to `1`, each over the base sets of trivializations of `E`, `F`.
-  obtain ⟨N, x₀, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
-    (E := CoordinateSpace n) (M := M)
-    (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
-    fun x _ ↦ inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt V E x))
-      ((trivializationAt W F x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt W F x))
+  obtain ⟨N, x₀, θ, hθ, hθT⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
+      W F
   -- A jointly smooth elliptic homotopy between the principal symbols of `P` and `R`.
   obtain ⟨a, ha₀, ha₁, ha, hab, -⟩ := exists_contDiffOn_homotopy_of_continuous_homotopy
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (x₀ i)) _ _ (fun x ↦ hθ x (mem_univ x))
-    (fun i ↦ (hθU i).2) hH hHh hHb
+    (fun i ↦ IsManifold.chart_mem_maximalAtlas (x₀ i)) _ _ hθ hθT hH hHh hHb
     (s₀ := ⟨_, sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols (P := P)⟩)
     (s₁ := ⟨_, sectionClassicalPrincipalSymbol_mem_sectionHomogeneousCotangentSymbols (P := R)⟩)
     hPH hRH (ε := fun _ ↦ 1) fun _ ↦ one_pos

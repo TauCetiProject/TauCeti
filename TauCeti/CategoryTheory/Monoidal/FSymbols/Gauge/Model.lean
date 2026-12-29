@@ -33,6 +33,8 @@ model has its rows indexed by the basis of `X`, whereas `g` acts on vectors of `
   Over a commutative ring this functor is also `R`-linear.
 * `TauCeti.FSymbols.Model.gaugeEquivalenceMonoidal`: the same structure on the functor of the
   equivalence `Model P ≌ Model (g • P)`.
+* `TauCeti.FSymbols.Model.changeMonoidal`: for equal F-symbols `P = Q`, the monoidal structure on
+  `Model P ⥤ Model Q` whose unit comparison and tensorator are identities.
 
 ## References
 
@@ -238,11 +240,14 @@ private theorem gaugeTensorator_associativity (X Y Z : Model P.toPreFSymbols) (d
           (P.Finv t.1 t.2.1 t.2.2 d)ᵀ).submatrix (leftEquiv X Y Z d) (rightEquiv X Y Z d))) =
     (blockDiagonal' fun t : ι × ι × ι ↦
         (1 : Matrix (X.basis t.1 × Y.basis t.2.1 × Z.basis t.2.2) _ R) ⊗ₖ
-          ((g • P).Finv t.1 t.2.1 t.2.2 d)ᵀ).submatrix (leftEquiv X Y Z d) (rightEquiv X Y Z d) *
+          ((g • P).Finv t.1 t.2.1 t.2.2 d)ᵀ).submatrix
+            (leftEquiv (⟨X.basis⟩ : Model (g • P).toPreFSymbols) ⟨Y.basis⟩ ⟨Z.basis⟩ d)
+            (rightEquiv (⟨X.basis⟩ : Model (g • P).toPreFSymbols) ⟨Y.basis⟩ ⟨Z.basis⟩ d) *
       ((blockDiagonal' fun a ↦ blockDiagonal' fun f ↦ (1 : Matrix (X.basis a) (X.basis a) R) ⊗ₖ
         (channelMatrix G Y Z f ⊗ₖ (1 : Matrix (Fin (N.N a f d)) (Fin (N.N a f d)) R))) *
           channelMatrix G X (tensorObj Y Z) d) := by
-  rw [← Matrix.mul_assoc, mul_channelMatrix_tensorObj_left_eq_submatrix,
+  rw [leftEquiv_mk_basis (g • P).toPreFSymbols, rightEquiv_mk_basis (g • P).toPreFSymbols,
+    ← Matrix.mul_assoc, mul_channelMatrix_tensorObj_left_eq_submatrix,
     mul_channelMatrix_tensorObj_right_eq_submatrix, submatrix_mul_equiv, submatrix_mul_equiv,
     ← blockDiagonal'_mul, ← blockDiagonal'_mul]
   simp only [← mul_kronecker_mul, Matrix.one_mul, gauge_Finv]
@@ -280,9 +285,8 @@ def gaugeCoreMonoidal :
   associativity X Y Z := by
     funext d
     simp only [comp_apply, changeFunctor_map, whiskerRight_apply, whiskerLeft_apply,
-      associator_hom_apply, leftEquiv_changeFunctor_obj, rightEquiv_changeFunctor_obj,
-      gaugeTensorator_hom_apply]
-    -- `X ⊗ Y` is `tensorObj X Y`, and `changeFunctor` keeps the bases, both by definition.
+      associator_hom_apply, gaugeTensorator_hom_apply]
+    -- `X ⊗ Y` is `tensorObj X Y`, and `changeFunctor` sends `X` to `⟨X.basis⟩`, by definition.
     exact gaugeTensorator_associativity g P X Y Z d
   left_unitality X := by
     -- The unit comparison is the identity, since `changeFunctor` keeps `𝟙_` by definition.
@@ -291,11 +295,11 @@ def gaugeCoreMonoidal :
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
     rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, leftUnitor_hom_apply,
-      leftUnitor_hom_apply, leftUnitorEquiv_changeFunctor_obj]
+      leftUnitor_hom_apply, ← leftUnitorEquiv_mk_basis (g • P).toPreFSymbols X c]
     have h := channelMatrix_unit_left (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
       rw [FusionRules.gaugeGroup.unit_left]
       exact transpose_one)
-    -- `𝟙_` is `simple _ N.unit` by definition.
+    -- `𝟙_` is `simple _ N.unit`, and `changeFunctor` sends `X` to `⟨X.basis⟩`, by definition.
     exact ((congrArg (· * _) h).trans (Matrix.one_mul _)).symm
   right_unitality X := by
     -- The unit comparison is the identity, since `changeFunctor` keeps `𝟙_` by definition.
@@ -304,11 +308,11 @@ def gaugeCoreMonoidal :
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
     rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, rightUnitor_hom_apply,
-      rightUnitor_hom_apply, rightUnitorEquiv_changeFunctor_obj]
+      rightUnitor_hom_apply, ← rightUnitorEquiv_mk_basis (g • P).toPreFSymbols X c]
     have h := channelMatrix_unit_right (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
       rw [FusionRules.gaugeGroup.unit_right]
       exact transpose_one)
-    -- `𝟙_` is `simple _ N.unit` by definition.
+    -- `𝟙_` is `simple _ N.unit`, and `changeFunctor` sends `X` to `⟨X.basis⟩`, by definition.
     exact ((congrArg (· * _) h).trans (Matrix.one_mul _)).symm
 
 /-- The monoidal structure on the functor `Model P ⥤ Model (g • P)` that is the identity on graded
@@ -398,5 +402,67 @@ theorem gaugeEquivalenceMonoidal_δ (X Y : Model P.toPreFSymbols) :
     Functor.OplaxMonoidal.δ (changeEquivalence P.toPreFSymbols (g • P).toPreFSymbols).functor X Y =
       (gaugeTensorator g P X Y).inv :=
   (rfl)
+
+section Change
+
+variable {P Q : FSymbols R N}
+
+/-- The monoidal structure on the functor `Model P ⥤ Model Q` keeping graded bases and matrices,
+for equal F-symbols `P` and `Q`: the unit comparison and the tensorator are identities. -/
+@[instance_reducible]
+def changeMonoidal (h : P = Q) : (changeFunctor P.toPreFSymbols Q.toPreFSymbols).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := Iso.refl (𝟙_ (Model Q.toPreFSymbols))
+      μIso X Y := Iso.refl ((changeFunctor _ _).obj X ⊗ (changeFunctor _ _).obj Y)
+      μIso_hom_natural_left f Z := by
+        subst h
+        simp [changeFunctor_self]
+      μIso_hom_natural_right Z f := by
+        subst h
+        simp [changeFunctor_self]
+      associativity X Y Z := by
+        subst h
+        simp [changeFunctor_self]
+      left_unitality X := by
+        subst h
+        simp [changeFunctor_self]
+      right_unitality X := by
+        subst h
+        simp [changeFunctor_self] }
+
+/-- The unit comparison of `TauCeti.FSymbols.Model.changeMonoidal` is the identity. -/
+@[simp]
+theorem changeMonoidal_ε (h : P = Q) :
+    letI := changeMonoidal h
+    Functor.LaxMonoidal.ε (changeFunctor P.toPreFSymbols Q.toPreFSymbols) =
+      𝟙 (simple Q.toPreFSymbols N.unit) :=
+  (rfl)
+
+/-- The inverse of the unit comparison of `TauCeti.FSymbols.Model.changeMonoidal` is the
+identity. -/
+@[simp]
+theorem changeMonoidal_η (h : P = Q) :
+    letI := changeMonoidal h
+    Functor.OplaxMonoidal.η (changeFunctor P.toPreFSymbols Q.toPreFSymbols) =
+      𝟙 (simple Q.toPreFSymbols N.unit) :=
+  (rfl)
+
+/-- The tensorator of `TauCeti.FSymbols.Model.changeMonoidal` is the identity. -/
+@[simp]
+theorem changeMonoidal_μ (h : P = Q) (X Y : Model P.toPreFSymbols) :
+    letI := changeMonoidal h
+    Functor.LaxMonoidal.μ (changeFunctor P.toPreFSymbols Q.toPreFSymbols) X Y =
+      𝟙 ((changeFunctor P.toPreFSymbols Q.toPreFSymbols).obj (X ⊗ Y)) :=
+  (rfl)
+
+/-- The inverse of the tensorator of `TauCeti.FSymbols.Model.changeMonoidal` is the identity. -/
+@[simp]
+theorem changeMonoidal_δ (h : P = Q) (X Y : Model P.toPreFSymbols) :
+    letI := changeMonoidal h
+    Functor.OplaxMonoidal.δ (changeFunctor P.toPreFSymbols Q.toPreFSymbols) X Y =
+      𝟙 ((changeFunctor P.toPreFSymbols Q.toPreFSymbols).obj (X ⊗ Y)) :=
+  (rfl)
+
+end Change
 
 end TauCeti.FSymbols.Model
