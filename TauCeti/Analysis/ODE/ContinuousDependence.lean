@@ -23,7 +23,7 @@ displacement. This also handles parameters by adjoining them as constant compone
 More generally, let the field be Lipschitz near a continuous reference curve, which need not be a
 solution. If an a priori estimate keeps every solution from a given initial value strictly inside a
 tube of fixed radius around the curve, then that solution exists on the whole interval
-(`exists_isIntegralCurveOn_mem_ball_of_forall_mem_closedBall`).
+(`TauCeti.exists_isIntegralCurveOn_mem_ball_of_forall_mem_closedBall`).
 
 We use `ODE.nonautonomousSolution` for the field cut off on balls moving with the reference
 curve. As long as the new solution stays in these balls, the cutoff has no effect. For the first
@@ -41,7 +41,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 
 /-- A field which is Lipschitz on a set containing the balls of radius `r` that move with a curve
 `p` can be changed outside these balls so that its solutions exist for all time. -/
-private theorem exists_eqOn_closedBall_isIntegralCurveOn (hr : 0 ≤ r) (hab : a ≤ b)
+private theorem TauCeti.exists_eqOn_closedBall_isIntegralCurveOn (hr : 0 ≤ r) (hab : a ≤ b)
     (hp : ContinuousOn p (Icc a b)) (hv : LipschitzOnWith K v U)
     (hU : ∀ t ∈ Icc a b, closedBall (p t) r ⊆ U) :
     ∃ w : ℝ → E → E, (∀ t, LipschitzWith (K * 2) (w t)) ∧
@@ -69,7 +69,7 @@ radius `r` that move with a continuous curve `p` over `[a, b]`. Suppose a soluti
 starting at `y` cannot reach the boundary of the tube: whenever it exists on `[a, c]` and stays in
 the closed balls there, its value at `c` lies in the open ball. Then the solution exists on all of
 `[a, b]` and stays in the open balls. -/
-theorem exists_isIntegralCurveOn_mem_ball_of_forall_mem_closedBall (hab : a ≤ b)
+theorem TauCeti.exists_isIntegralCurveOn_mem_ball_of_forall_mem_closedBall (hab : a ≤ b)
     (hp : ContinuousOn p (Icc a b)) (hv : LipschitzOnWith K v U)
     (hU : ∀ t ∈ Icc a b, closedBall (p t) r ⊆ U) {y : E} (hy : y ∈ closedBall (p a) r)
     (hbound : ∀ c ∈ Icc a b, ∀ η : ℝ → E, η a = y → IsIntegralCurveOn η (fun _ ↦ v) (Icc a c) →

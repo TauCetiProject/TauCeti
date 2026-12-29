@@ -146,7 +146,8 @@ theorem _root_.IsIntegralCurveOn.ite_Icc {v : ℝ → F → F} {γ₁ γ₂ : �
     by_cases ht : t ∈ Icc l r
     · rw [heq ht]
       exact (h' t ht).congr heq (heq ht)
-    · exact HasFDerivWithinAt.of_notMem_closure (by rwa [isClosed_Icc.closure_eq])
+    · exact hasDerivWithinAt_iff_hasFDerivWithinAt.mpr
+        (.of_notMem_closure (by rwa [isClosed_Icc.closure_eq]))
   exact fun t _ ↦ ((hpiece h₁ hγ₁ t).union (hpiece h₂ hγ₂ t)).mono Icc_subset_Icc_union_Icc
 
 end TauCeti

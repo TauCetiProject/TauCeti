@@ -9,8 +9,6 @@ public import TauCeti.Analysis.ODE.SingularPerturbation.CriticalManifold
 public import TauCeti.Analysis.ODE.SingularPerturbation.InvariantGraph
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Compact
-import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
-import TauCeti.Analysis.Normed.Algebra.Exponential.UniformDecay
 import TauCeti.Analysis.ODE.ContinuousDependence
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 import TauCeti.Analysis.ODE.Propagator.Perturbation
@@ -23,17 +21,18 @@ import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 Consider the slow–fast system `x' = f (x, y, ε)`, `ε y' = g (x, y, ε)` near a critical manifold
 `y = h x`, `g (x, h x, 0) = 0`, whose fast Jacobians `∂_y g (x, h x, 0)` are exponentially stable.
 Let `x₀` solve the reduced equation `x₀' = f (x₀, h x₀, 0)` on a compact interval `[a, b]`.
-`TauCeti.exists_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le` shows that,
-for small `ε`, the solution which starts near `(x₀ s, h (x₀ s))` at some time `s ∈ [a, b]` exists
-up to time `b` and stays near `(x₀ t, h (x₀ t))`. How near it has to start does not depend on `s` or
-on `ε`. So the solution may be started at a time depending on `ε`, such as the end of an initial
-layer.
+`TauCeti.exists_eventually_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le`
+shows that, for small `ε`, the solution which starts near `(x₀ s, h (x₀ s))` at some time
+`s ∈ [a, b]` exists up to time `b` and stays near `(x₀ t, h (x₀ t))`. How near it has to start does
+not depend on `s` or on `ε`. So the solution may be started at a time depending on `ε`, such as the
+end of an initial layer.
 
 ## Proof
 
 By a continuation argument
-(`exists_isIntegralCurveOn_mem_ball_of_forall_mem_closedBall`) it suffices to show that a solution
-which stays in a closed tube of small radius `r` around `(x₀, h ∘ x₀)` stays in the open tube.
+(`TauCeti.exists_isIntegralCurveOn_mem_ball_of_forall_mem_closedBall`) it suffices to show that a
+solution which stays in a closed tube of small radius `r` around `(x₀, h ∘ x₀)` stays in the open
+tube.
 
 * The deviation `w = y - h x` from the critical manifold satisfies `ε w' = B t w + (remainder)`,
   where `B t` is the fast Jacobian at `x₀ t`. Under `C¹` hypotheses `B` is only continuous in `t`.
@@ -73,6 +72,23 @@ private theorem prodMk_mem_closedBall_zero {p q : E × F} {ε δ : ℝ} (hp : p 
   exact max_le hp.1 (max_le hp.2 hε.2)
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
+/-- If `h` is Lipschitz near each point of a curve `x₀` on a compact interval, then the graph of
+`h` over the curve, with `0` adjoined, is compact, and `h` is Lipschitz with one constant on the
+balls of one radius around the points of the curve. -/
+private theorem isCompact_graph_and_exists_lipschitzOnWith_closedBall
+    (hh : ∀ t ∈ Icc a b, ∃ L : ℝ≥0, ∃ W ∈ 𝓝 (x₀ t), LipschitzOnWith L h W)
+    (hx₀ : ContinuousOn x₀ (Icc a b)) :
+    IsCompact ((fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) '' Icc a b) ∧
+      ∃ L : ℝ≥0, ∃ R > (0 : ℝ), ∀ t ∈ Icc a b, LipschitzOnWith L h (closedBall (x₀ t) R) := by
+  have hhc : ContinuousOn (fun t ↦ h (x₀ t)) (Icc a b) := fun t ht ↦ by
+    obtain ⟨L, W, hW, hL⟩ := hh t ht
+    exact (hL.continuousOn.continuousAt hW).comp_continuousWithinAt (hx₀ t ht)
+  obtain ⟨L, R, hR, hL⟩ := (isCompact_Icc.image_of_continuousOn
+    hx₀).exists_lipschitzOnWith_cthickening (by rintro _ ⟨t, ht, rfl⟩; exact hh t ht)
+  exact ⟨isCompact_Icc.image_of_continuousOn (hx₀.prodMk (hhc.prodMk continuousOn_const)),
+    L, R, hR, fun t ht ↦ hL.mono (closedBall_subset_cthickening (mem_image_of_mem x₀ ht) R)⟩
+
+omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- Near the graph of `h` over a continuous curve `x₀`, the deviations of the fast variable from
 `h (x₀ t)` and of the slow field from its value there are controlled by the deviation of the slow
 variable from `x₀ t`, the distance to the graph in the fast variable, and `ε`. -/
@@ -84,24 +100,19 @@ private theorem exists_norm_slow_sub_le (hf : LocallyLipschitz f)
         ‖p.2 - h (x₀ t)‖ ≤ ‖p.2 - h p.1‖ + L * ‖p.1 - x₀ t‖ ∧
         ‖f (p.1, p.2, ε) - f (x₀ t, h (x₀ t), 0)‖ ≤
           L * ‖p.1 - x₀ t‖ + L * (‖p.2 - h p.1‖ + ε) := by
-  have hhc : ContinuousOn (fun t ↦ h (x₀ t)) (Icc a b) := fun t ht ↦ by
-    obtain ⟨L, W, hW, hL⟩ := hh t ht
-    exact (hL.continuousOn.continuousAt hW).comp_continuousWithinAt (hx₀ t ht)
-  obtain ⟨Lh, δh, hδh, hLh⟩ := (isCompact_Icc.image_of_continuousOn
-    hx₀).exists_lipschitzOnWith_cthickening (by rintro _ ⟨t, ht, rfl⟩; exact hh t ht)
-  obtain ⟨Lf, δf, hδf, hLf⟩ := (isCompact_Icc.image_of_continuousOn (hx₀.prodMk (hhc.prodMk
-    (continuousOn_const (c := (0 : ℝ)))))).exists_lipschitzOnWith_cthickening (fun q _ ↦ hf q)
+  obtain ⟨hQ, Lh, δh, hδh, hLh⟩ :=
+    isCompact_graph_and_exists_lipschitzOnWith_closedBall hh hx₀
+  obtain ⟨Lf, δf, hδf, hLf⟩ := hQ.exists_lipschitzOnWith_cthickening (fun q _ ↦ hf q)
   refine ⟨Lh + Lf * (1 + Lh), by positivity, min δh δf, lt_min hδh hδf,
     fun t ht p hp ε hε ↦ ?_⟩
   have hball : (p.1, p.2, ε) ∈ closedBall (x₀ t, h (x₀ t), (0 : ℝ)) δf :=
     closedBall_subset_closedBall (min_le_right _ _) (prodMk_mem_closedBall_zero hp hε)
   rw [mem_closedBall, Prod.dist_eq, max_le_iff] at hp
-  have hmem := mem_image_of_mem x₀ ht
   have hmem' := mem_image_of_mem (fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) ht
   have hy : ‖p.2 - h (x₀ t)‖ ≤ ‖p.2 - h p.1‖ + Lh * ‖p.1 - x₀ t‖ := by
     refine (norm_sub_le_norm_sub_add_norm_sub _ (h p.1) _).trans (add_le_add_right ?_ _)
-    simpa only [dist_eq_norm] using hLh.dist_le_mul p.1 (closedBall_subset_cthickening hmem _
-      (hp.1.trans (min_le_left _ _))) _ (self_subset_cthickening _ hmem)
+    simpa only [dist_eq_norm] using (hLh t ht).dist_le_mul p.1
+      (hp.1.trans (min_le_left _ _)) _ (mem_closedBall_self hδh.le)
   have h1 : 0 ≤ Lh * ‖p.1 - x₀ t‖ := by positivity
   have h2 : 0 ≤ ‖p.1 - x₀ t‖ := norm_nonneg _
   have h3 : 0 ≤ ‖p.2 - h p.1‖ := norm_nonneg _
@@ -240,22 +251,18 @@ private theorem exists_norm_fast_sub_le
     (hg : ∀ t ∈ Icc a b, ContDiffAt ℝ 1 g (x₀ t, h (x₀ t), 0)) (hU : IsOpen U)
     (hroot : ∀ x ∈ U, g (x, h x, 0) = 0)
     (hh : ∀ t ∈ Icc a b, ∃ L : ℝ≥0, ∃ W ∈ 𝓝 (x₀ t), LipschitzOnWith L h W)
-    (hx₀ : ContinuousOn x₀ (Icc a b)) (hhc : ContinuousOn (fun t ↦ h (x₀ t)) (Icc a b))
-    (hx₀U : ∀ t ∈ Icc a b, x₀ t ∈ U) :
+    (hx₀ : ContinuousOn x₀ (Icc a b)) (hx₀U : ∀ t ∈ Icc a b, x₀ t ∈ U) :
     ∃ G ≥ (0 : ℝ), ∀ η > (0 : ℝ), ∃ R > (0 : ℝ), ∀ t ∈ Icc a b,
       ∀ p ∈ closedBall (x₀ t, h (x₀ t)) R, p.1 ∈ U ∧ ∀ ε ∈ Icc 0 R,
         ‖g (p.1, p.2, ε) - fastJacobian g h (x₀ t) (p.2 - h p.1)‖ ≤
           η * ‖p.2 - h p.1‖ + G * ε := by
-  have hK := isCompact_Icc.image_of_continuousOn hx₀
-  have hQ : IsCompact ((fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) '' Icc a b) :=
-    isCompact_Icc.image_of_continuousOn (hx₀.prodMk (hhc.prodMk continuousOn_const))
+  obtain ⟨hQ, L, δh, hδh, hL⟩ := isCompact_graph_and_exists_lipschitzOnWith_closedBall hh hx₀
   have hg' : ContinuousOn (fderiv ℝ g) ((fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) '' Icc a b) := by
     rintro _ ⟨t, ht, rfl⟩
     exact ((hg t ht).fderiv_right (m := 0) (by simp)).continuousAt.continuousWithinAt
   obtain ⟨G, hG⟩ := hQ.exists_bound_of_continuousOn hg'
-  obtain ⟨L, δh, hδh, hL⟩ := hK.exists_lipschitzOnWith_cthickening
-    (by rintro _ ⟨t, ht, rfl⟩; exact hh t ht)
-  obtain ⟨δU, hδU, hsubU⟩ := hK.exists_cthickening_subset_open hU (image_subset_iff.mpr hx₀U)
+  obtain ⟨δU, hδU, hsubU⟩ := (isCompact_Icc.image_of_continuousOn
+    hx₀).exists_cthickening_subset_open hU (image_subset_iff.mpr hx₀U)
   refine ⟨1 + |G|, by positivity, fun η hη ↦ ?_⟩
   obtain ⟨δ, hδ, happ⟩ := hQ.exists_approximatesLinearOn_ball
     (by
@@ -264,16 +271,14 @@ private theorem exists_norm_fast_sub_le
         one_ne_zero)
     (c := min 1 η.toNNReal) (lt_min one_pos (Real.toNNReal_pos.mpr hη))
   refine ⟨min (min δU δh) (δ / (2 * (1 + L))), by positivity, fun t ht p hp ↦ ?_⟩
-  have hmem := mem_image_of_mem x₀ ht
   have hmem' := mem_image_of_mem (fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) ht
   have hp₀ := closedBall_subset_closedBall (min_le_right _ _) hp
   rw [mem_closedBall, Prod.dist_eq, max_le_iff, le_min_iff, le_min_iff] at hp
-  have hU' : p.1 ∈ U := hsubU (closedBall_subset_cthickening hmem _ hp.1.1.1)
+  have hU' : p.1 ∈ U := hsubU (closedBall_subset_cthickening (mem_image_of_mem x₀ ht) _ hp.1.1.1)
   have hL1 : 0 < 1 + (L : ℝ) := by positivity
   have hδ' : δ / (2 * (1 + L)) < δ := (div_lt_self hδ (by linarith [L.coe_nonneg]))
   have hlip : dist (h p.1) (h (x₀ t)) < δ := by
-    refine (hL.dist_le_mul _ (closedBall_subset_cthickening hmem _ hp.1.1.2) _
-      (self_subset_cthickening _ hmem)).trans_lt ?_
+    refine ((hL t ht).dist_le_mul _ hp.1.1.2 _ (mem_closedBall_self hδh.le)).trans_lt ?_
     calc (L : ℝ) * dist p.1 (x₀ t) ≤ (1 + L) * (δ / (2 * (1 + L))) := by
           gcongr
           · linarith
@@ -301,29 +306,23 @@ distance to the graph in the fast variable is at most a multiple of the distance
 solution. -/
 private theorem exists_norm_fderiv_graph_le (hf : LocallyLipschitz f)
     (hh : ∀ t ∈ Icc a b, ∃ L : ℝ≥0, ∃ W ∈ 𝓝 (x₀ t), LipschitzOnWith L h W)
-    (hx₀ : ContinuousOn x₀ (Icc a b)) (hhc : ContinuousOn (fun t ↦ h (x₀ t)) (Icc a b)) :
+    (hx₀ : ContinuousOn x₀ (Icc a b)) :
     ∃ N ≥ (0 : ℝ), ∃ R > (0 : ℝ), ∀ t ∈ Icc a b, ∀ p ∈ closedBall (x₀ t, h (x₀ t)) R,
       ‖p.2 - h p.1‖ ≤ N * dist p (x₀ t, h (x₀ t)) ∧
       ∀ ε ∈ Icc 0 R, ‖fderiv ℝ h p.1 (f (p.1, p.2, ε))‖ ≤ N := by
-  have hK := isCompact_Icc.image_of_continuousOn hx₀
-  have hQ : IsCompact ((fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) '' Icc a b) :=
-    isCompact_Icc.image_of_continuousOn (hx₀.prodMk (hhc.prodMk continuousOn_const))
-  obtain ⟨L, δh, hδh, hL⟩ := hK.exists_lipschitzOnWith_cthickening
-    (by rintro _ ⟨t, ht, rfl⟩; exact hh t ht)
+  obtain ⟨hQ, L, δh, hδh, hL⟩ := isCompact_graph_and_exists_lipschitzOnWith_closedBall hh hx₀
   obtain ⟨Lf, δf, hδf, hLf⟩ := hQ.exists_lipschitzOnWith_cthickening (fun q _ ↦ hf q)
   obtain ⟨M₀, hM₀⟩ := hQ.exists_bound_of_continuousOn hf.continuous.continuousOn
   obtain ⟨M, hMdef⟩ : ∃ M, M = |M₀| + Lf * δf := ⟨_, rfl⟩
   have hM : 0 ≤ M := by rw [hMdef]; positivity
   refine ⟨1 + L + L * M, by positivity, min (δh / 2) δf, by positivity, fun t ht p hp ↦ ?_⟩
-  have hmem := mem_image_of_mem x₀ ht
   have hp' := hp
   rw [mem_closedBall, Prod.dist_eq, max_le_iff] at hp
   have hball : p.1 ∈ ball (x₀ t) δh :=
     mem_ball.mpr ((hp.1.trans (min_le_left _ _)).trans_lt (half_lt_self hδh))
-  have hsub := closedBall_subset_cthickening hmem δh
   refine ⟨?_, fun ε hε ↦ ?_⟩
-  · have h1 := hL.dist_le_mul _ (hsub (ball_subset_closedBall hball)) _
-      (self_subset_cthickening _ hmem)
+  · have h1 := (hL t ht).dist_le_mul _ (ball_subset_closedBall hball) _
+      (mem_closedBall_self hδh.le)
     have h2 : dist p.1 (x₀ t) ≤ dist p (x₀ t, h (x₀ t)) := le_max_left _ _
     have h3 : dist p.2 (h (x₀ t)) ≤ dist p (x₀ t, h (x₀ t)) := le_max_right _ _
     rw [← dist_eq_norm]
@@ -336,7 +335,7 @@ private theorem exists_norm_fderiv_graph_le (hf : LocallyLipschitz f)
             (y := (x₀ t, h (x₀ t))))
           linarith
   · have h1 : ‖fderiv ℝ h p.1‖ ≤ L := norm_fderiv_le_of_lipschitzOn ℝ
-      (Filter.mem_of_superset (isOpen_ball.mem_nhds hball) (ball_subset_closedBall.trans hsub)) hL
+      (Filter.mem_of_superset (isOpen_ball.mem_nhds hball) ball_subset_closedBall) (hL t ht)
     have hmem' := mem_image_of_mem (fun t ↦ (x₀ t, h (x₀ t), (0 : ℝ))) ht
     have hball' := closedBall_subset_closedBall (min_le_right _ _)
       (prodMk_mem_closedBall_zero hp' hε)
@@ -349,29 +348,6 @@ private theorem exists_norm_fderiv_graph_le (hf : LocallyLipschitz f)
         (hlip.trans (mul_le_mul_of_nonneg_left hball' Lf.coe_nonneg)))
     calc _ ≤ L * M := (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr)
       _ ≤ _ := by linarith [L.coe_nonneg]
-
-/-- A continuous curve of exponentially stable operators on a compact interval is uniformly close
-to Lipschitz curves of operators which are exponentially stable with common constants. -/
-private theorem exists_norm_exp_smul_le_and_lipschitz [CompleteSpace F] {B : ℝ → F →L[ℝ] F}
-    (hB : ContinuousOn B (Icc a b))
-    (hstab : ∀ t ∈ Icc a b, Tendsto (fun σ : ℝ ↦ NormedSpace.exp (σ • B t)) atTop (𝓝 0)) :
-    ∃ C > (0 : ℝ), ∃ μ > (0 : ℝ), ∀ η > (0 : ℝ), ∃ A : ℝ → F →L[ℝ] F, ∃ q : ℝ≥0,
-      LipschitzOnWith q A (Icc a b) ∧ (∀ t ∈ Icc a b, ‖A t - B t‖ ≤ η) ∧
-      ∀ t ∈ Icc a b, ∀ σ, 0 ≤ σ → ‖NormedSpace.exp (σ • A t)‖ ≤ C * Real.exp (-2 * μ * σ) := by
-  obtain ⟨C, γ, hC, hγ, hdecay⟩ := isCompact_Icc.exists_norm_exp_smul_le hB hstab
-  refine ⟨C, hC, γ / 4, by positivity, fun η hη ↦ ?_⟩
-  obtain ⟨A, q, hq, hAB⟩ := hB.exists_lipschitzOnWith_norm_sub_le_Icc
-    (lt_min hη (by positivity : 0 < γ / (2 * C)))
-  refine ⟨A, q, hq, fun t ht ↦ (hAB t ht).trans (min_le_left _ _), fun t ht σ hσ ↦ ?_⟩
-  have h := norm_exp_add_le (D := A t - B t) (fun σ hσ ↦ hdecay t ht σ hσ) hσ
-  rw [add_sub_cancel] at h
-  have hD : C * ‖A t - B t‖ ≤ γ / 2 :=
-    calc C * ‖A t - B t‖ ≤ C * (γ / (2 * C)) := by
-          gcongr; exact (hAB t ht).trans (min_le_right _ _)
-      _ = γ / 2 := by field_simp
-  refine h.trans ?_
-  gcongr
-  linarith
 
 /-- The remainder of the fast equation after replacing the fast Jacobian by a nearby operator. -/
 private theorem norm_sub_sub_smul_le {A B : F →L[ℝ] F} {y w d : F} {κ m G N ε : ℝ}
@@ -403,14 +379,12 @@ private theorem exists_norm_sub_graph_le [CompleteSpace F] (hf : LocallyLipschit
             Λ * (dist (γ s) (x₀ s, h (x₀ s)) + κ * r + ε) := by
   have hhL (t : ℝ) (ht : t ∈ Icc a b) : ∃ L : ℝ≥0, ∃ W ∈ 𝓝 (x₀ t), LipschitzOnWith L h W :=
     (hh.contDiffAt (hU.mem_nhds (hx₀U t ht))).exists_lipschitzOnWith
-  have hhc : ContinuousOn (fun t ↦ h (x₀ t)) (Icc a b) := hh.continuousOn.comp hx₀ hx₀U
-  obtain ⟨C, hC, μ, hμ, hcoef⟩ := exists_norm_exp_smul_le_and_lipschitz
-    (B := fun t ↦ fastJacobian g h (x₀ t))
-    ((continuousOn_fastJacobian hgU hh.continuousOn).comp hx₀ hx₀U)
-    (fun t ht ↦ hstab _ (hx₀U t ht))
-  obtain ⟨N, hN, R₁, hR₁, hgraph⟩ := exists_norm_fderiv_graph_le hf hhL hx₀ hhc
+  obtain ⟨C, hC, ω, hω, hcoef⟩ := ((continuousOn_fastJacobian hgU hh.continuousOn).comp hx₀
+    hx₀U).exists_lipschitzOnWith_norm_exp_smul_le_Icc fun t ht ↦ hstab _ (hx₀U t ht)
+  obtain ⟨μ, hμ, rfl⟩ : ∃ μ > 0, ω = 2 * μ := ⟨ω / 2, half_pos hω, by ring⟩
+  obtain ⟨N, hN, R₁, hR₁, hgraph⟩ := exists_norm_fderiv_graph_le hf hhL hx₀
   obtain ⟨G, hG, hfast⟩ :=
-    exists_norm_fast_sub_le (fun t ht ↦ hgU _ (hx₀U t ht)) hU hroot hhL hx₀ hhc hx₀U
+    exists_norm_fast_sub_le (fun t ht ↦ hgU _ (hx₀U t ht)) hU hroot hhL hx₀ hx₀U
   refine ⟨2 * C * N + 2 * C / μ * (2 * N + (G + N)) + 1, by positivity, fun κ hκ ↦ ?_⟩
   obtain ⟨A, q, hq, hAB, hA⟩ := hcoef κ hκ
   obtain ⟨R₂, hR₂, hfast⟩ := hfast κ hκ
@@ -428,7 +402,7 @@ private theorem exists_norm_sub_graph_le [CompleteSpace F] (hf : LocallyLipschit
           exact mul_le_mul hε.2.2 (by linarith) (by positivity) (by positivity)
       _ = μ ^ 2 / 2 := by field_simp
   have hw := norm_sub_graph_le (ρ := κ * (2 * (N * r)) + (G + N) * ε) hf.continuous hg hU hh hε.1
-    hμ hC.le (fun t ht ↦ hA t (hsub ht)) (hq.mono hsub) hsmall hγ
+    hμ hC.le (fun t ht ↦ by simpa only [neg_mul] using hA t (hsub ht)) (hq.mono hsub) hsmall hγ
     (fun t ht ↦ (hfa t ht).1) (fun t ht ↦ norm_sub_sub_smul_le
       ((hfa t ht).2 ε ⟨hε.1.le, hε.2.1.2⟩) (hAB t (hsub ht))
       ((hgr t ht).1.trans (mul_le_mul_of_nonneg_left (hball t ht) hN))
@@ -438,7 +412,8 @@ private theorem exists_norm_sub_graph_le [CompleteSpace F] (hf : LocallyLipschit
   have hd : 0 ≤ d := dist_nonneg
   have hr0 : 0 ≤ κ * r := mul_nonneg hκ.le hr.1
   calc _ ≤ 2 * C * (N * d) + 2 * C / μ * (κ * (2 * (N * r)) + (G + N) * ε) :=
-        hw.trans (add_le_add (by gcongr) (by rw [mul_div_right_comm]))
+        hw.trans (add_le_add (mul_le_mul_of_nonneg_left hs' (by positivity))
+          (by rw [mul_div_right_comm]))
     _ = 2 * C * N * d + 2 * C / μ * (2 * N) * (κ * r) + 2 * C / μ * (G + N) * ε := by ring
     _ ≤ (2 * C * N + 2 * C / μ * (2 * N + (G + N)) + 1) * d +
           (2 * C * N + 2 * C / μ * (2 * N + (G + N)) + 1) * (κ * r) +
@@ -446,8 +421,9 @@ private theorem exists_norm_sub_graph_le [CompleteSpace F] (hf : LocallyLipschit
         have h1 : 0 ≤ 2 * C * N := by positivity
         have h2 : 0 ≤ 2 * C / μ * (2 * N) := by positivity
         have h3 : 0 ≤ 2 * C / μ * (G + N) := by positivity
-        refine add_le_add (add_le_add ?_ ?_) ?_ <;>
-          exact mul_le_mul_of_nonneg_right (by linarith) (by first | exact hε.1.le | assumption)
+        exact add_le_add (add_le_add (mul_le_mul_of_nonneg_right (by linarith) hd)
+          (mul_le_mul_of_nonneg_right (by linarith) hr0))
+          (mul_le_mul_of_nonneg_right (by linarith) hε.1.le)
     _ = _ := by ring
 
 omit [NormedSpace ℝ E] in
@@ -522,7 +498,7 @@ following holds for all sufficiently small `ε > 0`. From every time `s ∈ [a, 
 value within `r` of `(x₀ s, h (x₀ s))` there is a solution of `x' = f`, `ε y' = g` on `[s, b]`,
 which stays within `ρ` of `(x₀ t, h (x₀ t))`. The radius `r` and the range of `ε` do not depend on
 `s`. -/
-theorem exists_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le
+theorem exists_eventually_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le
     [CompleteSpace E] [CompleteSpace F] (hf : LocallyLipschitz f) (hg : LocallyLipschitz g)
     (hU : IsOpen U) (hgU : ∀ x ∈ U, ContDiffAt ℝ 1 g (x, h x, 0)) (hh : ContinuousOn h U)
     (hroot : ∀ x ∈ U, g (x, h x, 0) = 0)

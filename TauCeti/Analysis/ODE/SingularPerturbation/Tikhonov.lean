@@ -44,7 +44,7 @@ Fix a large fast time `S`. On `[0, ε S]` the solution stays within `O(ε)` of t
 (`LocallyLipschitz.exists_isIntegralCurveOn_slowFastField_and_dist_le`). So at time `ε S` it is
 close to `(ξ, h ξ)`, and hence to the reduced solution, which has hardly moved. From then on it
 follows the reduced solution
-(`TauCeti.exists_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le`).
+(`TauCeti.exists_eventually_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le`).
 
 ## References
 
@@ -86,7 +86,7 @@ private theorem exists_eventually_isIntegralCurveOn_layer_and_reduced (hf : Loca
   have hp : ContinuousOn (fun t ↦ (x₀ t, h (x₀ t))) (Icc 0 T) :=
     hx₀c.prodMk (hh.comp hx₀c hx₀U)
   obtain ⟨r, hr, hred⟩ :=
-    exists_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le
+    exists_eventually_forall_mem_closedBall_exists_isIntegralCurveOn_slowFastField_dist_le
       hf hg hU hgU hh hroot hstab hx₀ hx₀U hρ
   let e := min ρ (r / 3)
   have he : 0 < e := by positivity
@@ -156,7 +156,8 @@ theorem eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le
           ‖(γ t).1 - x₀ t‖ ≤ δ ∧ ‖(γ t).2 - h (x₀ t) - (Y (t / ε) - h (x₀ 0))‖ ≤ δ := by
   rcases hT.eq_or_lt with rfl | hT
   · refine .of_forall fun ε ↦ ⟨⟨fun _ ↦ (x₀ 0, Y 0), rfl, fun t _ ↦
-      HasFDerivWithinAt.of_subsingleton (by simp)⟩, fun γ hγ0 _ t ht ↦ ?_⟩
+      hasDerivWithinAt_iff_hasFDerivWithinAt.mpr (.of_subsingleton (by simp))⟩,
+      fun γ hγ0 _ t ht ↦ ?_⟩
     obtain rfl : t = 0 := by simpa using ht
     simp [hγ0, hδ.le]
   obtain ⟨S₀, hS₀⟩ := eventually_atTop.mp (hlim.eventually (closedBall_mem_nhds _ (half_pos hδ)))
@@ -164,10 +165,8 @@ theorem eventually_exists_isIntegralCurveOn_slowFastField_and_norm_sub_le
     hroot hstab hT hx₀ hx₀U hY hlim (half_pos hδ) S₀
   filter_upwards [hsol, self_mem_nhdsWithin] with ε ⟨γ₀, hγ₀0, hγ₀, hearly, hlate⟩ hε
   refine ⟨⟨γ₀, hγ₀0, hγ₀⟩, fun γ hγ0 hγ t ht ↦ ?_⟩
-  have heq := (hf.slowFastField hg ε).eqOn_Icc_of_hasDerivWithinAt hγ.continuousOn
-    (fun u hu ↦ (hγ u (Ico_subset_Icc_self hu)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem hu))
-    hγ₀.continuousOn (fun u hu ↦ (hγ₀ u (Ico_subset_Icc_self hu)).mono_of_mem_nhdsWithin
-      (Icc_mem_nhdsGE_of_mem hu)) (hγ0.trans hγ₀0.symm)
+  have heq := hγ.eqOn_of_lipschitzOnWith hγ₀ isPreconnected_Icc
+    (fun u _ ↦ hf.slowFastField hg ε (γ u)) (left_mem_Icc.mpr hT.le) (hγ0.trans hγ₀0.symm)
   rw [heq ht]
   simp only [Prod.dist_eq, max_le_iff] at hearly hlate
   rcases le_total t (ε * S) with hts | hts
