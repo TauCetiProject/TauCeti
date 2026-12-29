@@ -19,7 +19,11 @@ image of `K`, which represents derived inverse image by
 `CategoryTheory.Functor.mapDerivedCategoryObjIsoInjectiveReplacement`. Precomposition
 with the replacement map followed by termwise transposition compares the
 two Hom complexes. This is a quasi-isomorphism and induces a weak homotopy
-equivalence on their Dold–Kan mapping space models.
+equivalence by
+`CategoryTheory.Adjunction.isWeakHomotopyEquivalence_cochainToSSet_linearHomComplexReplacementMap`
+applied to `AlgebraicGeometry.Scheme.Hom.smallEtaleAdjunction` over `ℤ`.
+The functor `TauCeti.cochainToSSet` models these mapping spaces by good truncation
+to nonpositive cochain degrees, followed by Dold–Kan and forgetting to simplicial sets.
 
 The replacement argument uses the construction of derived inverse and direct
 images in the Stacks Project, Cohomology on Sites, Sections 21.18 and 21.19.
@@ -43,16 +47,5 @@ instance isKInjective_smallEtalePushforward
     CochainComplex.IsKInjective
       (((f.smallEtalePushforward (ModuleCat.{u} Λ)).mapHomologicalComplex (.up ℤ)).obj I) :=
   CochainComplex.isKInjective_map_of_adjunction (f.smallEtaleAdjunction (ModuleCat.{u} Λ)) I
-
-/-- The comparison from the Hom complex out of resolved inverse image to the Hom complex
-into termwise direct image of a K-injective complex induces a weak homotopy equivalence
-of Dold–Kan mapping space models for the derived étale adjunction. -/
-theorem isWeakHomotopyEquivalence_cochainToSSet_smallEtaleAdjunction_linearHomComplexReplacementMap
-    (K : CochainComplex (Sheaf Y.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ)
-    (I : CochainComplex (Sheaf X.smallEtaleTopology (ModuleCat.{u} Λ)) ℤ) [I.IsKInjective] :
-    SSet.IsWeakHomotopyEquivalence ((TauCeti.cochainToSSet ℤ).map
-      ((f.smallEtaleAdjunction (ModuleCat.{u} Λ)).linearHomComplexReplacementMap ℤ K I)) :=
-  Adjunction.isWeakHomotopyEquivalence_cochainToSSet_linearHomComplexReplacementMap ℤ
-    (f.smallEtaleAdjunction (ModuleCat.{u} Λ)) K I
 
 end AlgebraicGeometry.Scheme.Hom

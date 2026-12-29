@@ -132,24 +132,6 @@ variable {X : SSet.{u}} [∀ n, AddGroup (X.obj n)]
   (hX : ∀ ⦃m n : SimplexCategoryᵒᵖ⦄ (f : m ⟶ n) (a b : X.obj m),
     X.map f (a + b) = X.map f a + X.map f b)
 
-/-- Right addition by a vertex, using its totally degenerate simplex in each degree. -/
-def addVertexTranslation (x : X _⦋0⦌) : X ≅ X :=
-  letI (n : SimplexCategoryᵒᵖ) : Group (X.obj n) :=
-    inferInstanceAs (Group (Multiplicative (X.obj n)))
-  mulVertexTranslation (fun _ _ f a b ↦ hX f a b) x
-
-/-- The forward component of additive vertex translation adds on the right. -/
-@[simp]
-theorem addVertexTranslation_hom_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
-    (addVertexTranslation hX x).hom.app Δ a = a + X.map (Δ.unop.const ⦋0⦌ 0).op x := by
-  rfl
-
-/-- The inverse component of additive vertex translation subtracts on the right. -/
-@[simp]
-theorem addVertexTranslation_inv_app_apply (x : X _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : X.obj Δ) :
-    (addVertexTranslation hX x).inv.app Δ a = a - X.map (Δ.unop.const ⦋0⦌ 0).op x := by
-  rfl
-
 include hX in
 open KanComplex in
 /-- For a degreewise additive map of simplicial groups, bijectivity on homotopy groups
@@ -172,33 +154,3 @@ theorem isWeakHomotopyEquivalence_of_bijective_π_map_zero
 end AddGroup
 
 end SSet
-
-namespace CategoryTheory.SimplicialObject
-
-variable {R : Type*} [Ring R]
-
-/-- Translation by a vertex on the underlying simplicial set of a simplicial module. -/
-def vertexTranslation (M : SimplicialObject (ModuleCat.{u} R)) (x : M _⦋0⦌) :
-    (M ⋙ forget (ModuleCat R) : SSet) ≅ (M ⋙ forget (ModuleCat R) : SSet) :=
-  letI (n : SimplexCategoryᵒᵖ) : AddGroup ((M ⋙ forget (ModuleCat R)).obj n) :=
-    inferInstanceAs (AddGroup (M.obj n))
-  SSet.addVertexTranslation (X := M ⋙ forget (ModuleCat R))
-    (fun _ _ f a b ↦ map_add (M.map f).hom a b) x
-
-/-- Translation adds the degeneracy of the translating vertex in each simplex degree. -/
-@[simp]
-theorem vertexTranslation_hom_app_apply (M : SimplicialObject (ModuleCat.{u} R))
-    (x : M _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : M.obj Δ) :
-    (dsimp% only [Functor.comp_obj] (M.vertexTranslation x).hom.app Δ a) =
-      a + M.map (Δ.unop.const ⦋0⦌ 0).op x := by
-  rfl
-
-/-- Inverse translation subtracts the degeneracy of the translating vertex. -/
-@[simp]
-theorem vertexTranslation_inv_app_apply (M : SimplicialObject (ModuleCat.{u} R))
-    (x : M _⦋0⦌) (Δ : SimplexCategoryᵒᵖ) (a : M.obj Δ) :
-    (dsimp% only [Functor.comp_obj] (M.vertexTranslation x).inv.app Δ a) =
-      a - M.map (Δ.unop.const ⦋0⦌ 0).op x := by
-  rfl
-
-end CategoryTheory.SimplicialObject
