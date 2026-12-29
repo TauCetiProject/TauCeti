@@ -138,7 +138,7 @@ theorem zigzagMap_single (d : ℤ → ℤ) (k : ℤ) (c : R⟦X⟧) :
 
 /-- If the weight increases infinitely often, the exponents of the recursion running to the right
 from the node `N` are nonzero infinitely often. -/
-private theorem frequently_toNat_add_ne_zero {d : ℤ → ℤ} (hpos : ∃ᶠ k in atTop, 0 < d k) (N : ℤ) :
+theorem frequently_toNat_add_ne_zero {d : ℤ → ℤ} (hpos : ∃ᶠ k in atTop, 0 < d k) (N : ℤ) :
     ∃ᶠ k : ℕ in atTop, (d (N + k + 1)).toNat ≠ 0 := by
   refine frequently_atTop.2 fun M => ?_
   obtain ⟨k, hk, hdk⟩ := frequently_atTop.1 hpos (N + 1 + M)

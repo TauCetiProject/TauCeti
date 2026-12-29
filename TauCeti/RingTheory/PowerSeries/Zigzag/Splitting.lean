@@ -43,8 +43,9 @@ the zigzag map.
   linear left inverse.
 * `PowerSeries.exists_zigzagMap_comp_eq_id_of_maximum`: the map of a zigzag whose weight does not
   decrease up to a node and does not increase after it has a linear right inverse.
-* `PowerSeries.bijective_zigzagMap_of_pos`, `PowerSeries.bijective_zigzagMap_of_neg`: the map of a
-  zigzag with a strictly monotone weight is bijective.
+* `PowerSeries.zigzagMap_bijective_of_nonneg`, `PowerSeries.zigzagMap_bijective_of_nonpos`: the map
+  of a zigzag with a monotone weight is bijective, if the weight increases infinitely often to the
+  right, respectively to the left.
 * `PowerSeries.exists_zigzagMap_comp_eq_id_of_antitone`: the map of a zigzag with a concave weight
   has a linear right inverse.
 -/
@@ -134,17 +135,15 @@ theorem exists_zigzagMap_comp_eq_id_of_maximum {j : ℤ} (hl : ∀ k ≤ j, 0 �
       have := hr (j + 1 + n + 1) (by omega); omega]
     ring
 
-/-- **The map of a zigzag with a strictly increasing weight is bijective**: the equations of the
-zigzag have exactly one solution, which is an `X`-adically convergent series running to the
-right. -/
-theorem bijective_zigzagMap_of_pos (hd : ∀ k, 0 < d k) :
+/-- **The map of a zigzag with a nondecreasing weight is bijective** if the weight increases
+infinitely often to the right: the equations of the zigzag have exactly one solution, which is an
+`X`-adically convergent series running to the right. -/
+theorem zigzagMap_bijective_of_nonneg (h0 : ∀ k, 0 ≤ d k) (hpos : ∃ᶠ k in atTop, 0 < d k) :
     Function.Bijective (zigzagMap (R := R) d) := by
-  refine ⟨zigzagMap_injective (.of_forall fun k ↦ (hd k).le) (Frequently.of_forall hd),
-    fun b ↦ ?_⟩
+  refine ⟨zigzagMap_injective (.of_forall h0) hpos, fun b ↦ ?_⟩
   -- Solve the recursion from every edge `k` on, and take the value at `k`.
   have hrec (k : ℤ) := existsUnique_forall_add_X_pow_mul_eq (R := R) (fun n : ℕ ↦ b (k + n))
-    (d := fun n ↦ (d (k + n + 1)).toNat)
-    (Frequently.of_forall fun n ↦ by have := hd (k + n + 1); omega)
+    (frequently_toNat_add_ne_zero hpos k)
   choose s hs huniq using hrec
   have hshift (k : ℤ) : s k 1 = s (k + 1) 0 :=
     congrFun (huniq (k + 1) (fun n ↦ s k (n + 1)) fun n ↦ by
@@ -154,7 +153,7 @@ theorem bijective_zigzagMap_of_pos (hd : ∀ k, 0 < d k) :
   refine ⟨fun k ↦ s k 0, funext fun k ↦ ?_⟩
   have h₀ := hs k 0
   rw [Nat.cast_zero, add_zero, zero_add] at h₀
-  rw [zigzagMap_apply, ← hshift, show (-d k).toNat = 0 by have := hd k; omega, pow_zero, one_mul,
+  rw [zigzagMap_apply, ← hshift, show (-d k).toNat = 0 by have := h0 k; omega, pow_zero, one_mul,
     h₀]
 
 /-- Reversing the direction of the path. -/
@@ -164,13 +163,16 @@ private theorem zigzagMap_apply_neg (a : ℤ → R⟦X⟧) (k : ℤ) :
     show -k + 1 = 1 - k by ring]
   exact add_comm _ _
 
-/-- **The map of a zigzag with a strictly decreasing weight is bijective**: the equations of the
-zigzag have exactly one solution, which is an `X`-adically convergent series running to the
-left. -/
-theorem bijective_zigzagMap_of_neg (hd : ∀ k, d k < 0) :
+/-- **The map of a zigzag with a nonincreasing weight is bijective** if the weight increases
+infinitely often to the left: the equations of the zigzag have exactly one solution, which is an
+`X`-adically convergent series running to the left. -/
+theorem zigzagMap_bijective_of_nonpos (h0 : ∀ k, d k ≤ 0) (hneg : ∃ᶠ k in atBot, d k < 0) :
     Function.Bijective (zigzagMap (R := R) d) := by
-  have h := bijective_zigzagMap_of_pos (R := R) (d := fun i ↦ -d (1 - i)) fun k ↦ by
-    have := hd (1 - k); omega
+  have hpos : ∃ᶠ k in atTop, 0 < -d (1 - k) := frequently_atTop.2 fun M ↦ by
+    obtain ⟨k, hk, hdk⟩ := frequently_atBot.1 hneg (1 - M)
+    exact ⟨1 - k, by omega, by rwa [sub_sub_cancel, neg_pos]⟩
+  have h := zigzagMap_bijective_of_nonneg (R := R) (d := fun i ↦ -d (1 - i))
+    (fun k ↦ neg_nonneg.2 (h0 (1 - k))) hpos
   have heq : ⇑(zigzagMap (R := R) d) = (Equiv.neg ℤ).arrowCongr (Equiv.refl R⟦X⟧) ∘
       zigzagMap (fun i ↦ -d (1 - i)) ∘
         (Equiv.subLeft (1 : ℤ)).arrowCongr (Equiv.refl R⟦X⟧) := by
@@ -193,9 +195,9 @@ theorem exists_zigzagMap_comp_eq_id_of_antitone (hd : Antitone d) :
     ⟨(LinearEquiv.ofBijective _ h).symm.toLinearMap,
       LinearMap.ext (LinearEquiv.ofBijective _ h).apply_symm_apply⟩
   by_cases hpos : ∀ k, 0 < d k
-  · exact hsplit (bijective_zigzagMap_of_pos hpos)
+  · exact hsplit (zigzagMap_bijective_of_nonneg (fun k ↦ (hpos k).le) (.of_forall hpos))
   by_cases hneg : ∀ k, d k < 0
-  · exact hsplit (bijective_zigzagMap_of_neg hneg)
+  · exact hsplit (zigzagMap_bijective_of_nonpos (fun k ↦ (hneg k).le) (.of_forall hneg))
   push Not at hpos hneg
   obtain ⟨p, hp⟩ := hpos
   obtain ⟨q, hq⟩ := hneg
