@@ -32,10 +32,10 @@ depends only on the class of `b`. It is the *Newton cocharacter* of the class.
 
 ## Main definitions
 
-* `TauCeti.MultiplicativeType.cocharacterOfPoint`: the homomorphism from `T(L)` to `X_*` given by
-  `o`.
+* `TauCeti.MultiplicativeType.cocharacterOfPoint`: the homomorphism from `T(A)` to `X_*` given by a
+  homomorphism `Aˣ → ℤ`, for an `L`-algebra `A`, for instance `A = L`.
 * `TauCeti.MultiplicativeType.pointOfCocharacter`: the point `λ(u)` of `T`, for `λ` in `X_*` and `u`
-  in `Lˣ`.
+  in `Aˣ`.
 * `TauCeti.MultiplicativeType.twistedConjClassesEquivCoinvariants`: the bijection from the
   `σ`-conjugacy classes of `T(L)` to the coinvariants of `σ` on `X_*`.
 * `TauCeti.MultiplicativeType.newtonCocharacter`: the Newton cocharacter of a `σ`-conjugacy class.
@@ -74,73 +74,106 @@ variable {k L H : Type*} [CommRing k] [CommRing L] [IsDomain L] [Algebra k L] [C
   [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
   (hsplit : SplitsOver k L H)
 
+section Points
+
+variable {A : Type*} [CommRing A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
+
 /-- The point `λ(u)` of a group which is diagonalizable over `L`, for a cocharacter `λ` over `L` and
-`u` in `Lˣ`. The character `χ` takes the value `u ^ λ(χ)` there. -/
-noncomputable def pointOfCocharacter (u : Lˣ) :
-    Multiplicative (CocharacterGroup k L H) →* WithConv (H →ₐ[k] L) :=
-  (splitPointsMulEquiv L hsplit).symm.toMonoidHom.comp (MonoidHom.ofIntDual u)
+a unit `u` of an `L`-algebra `A`, for instance `A = L`. The character `χ` takes the value `u ^ λ(χ)`
+there. -/
+noncomputable def pointOfCocharacter (u : Aˣ) :
+    Multiplicative (CocharacterGroup k L H) →* WithConv (H →ₐ[k] A) :=
+  (splitPointsMulEquiv A hsplit).symm.toMonoidHom.comp (MonoidHom.ofIntDual u)
 
 @[simp]
-theorem splitPointsMulEquiv_pointOfCocharacter (u : Lˣ)
+theorem splitPointsMulEquiv_pointOfCocharacter (u : Aˣ)
     (l : Multiplicative (CocharacterGroup k L H)) :
-    splitPointsMulEquiv L hsplit (pointOfCocharacter hsplit u l) = MonoidHom.ofIntDual u l := by
+    splitPointsMulEquiv A hsplit (pointOfCocharacter hsplit u l) = MonoidHom.ofIntDual u l := by
   rw [pointOfCocharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
     MulEquiv.apply_symm_apply]
 
 /-- The character `χ` takes the value `u ^ λ(χ)` at the point `λ(u)`. -/
 @[simp]
-theorem liftEquiv_pointOfCocharacter (u : Lˣ) (l : CocharacterGroup k L H)
+theorem liftEquiv_pointOfCocharacter (u : Aˣ) (l : CocharacterGroup k L H)
     (χ : CharacterGroup k L H) :
-    AlgHom.liftEquiv k L H L (pointOfCocharacter hsplit u (.ofAdd l)).ofConv χ.val =
-      ((u ^ l (.ofMul χ) : Lˣ) : L) := by
-  rw [← val_splitPointsMulEquiv_apply L hsplit, splitPointsMulEquiv_pointOfCocharacter,
+    AlgHom.liftEquiv k L H A (pointOfCocharacter hsplit u (.ofAdd l)).ofConv χ.val =
+      ((u ^ l (.ofMul χ) : Aˣ) : A) := by
+  rw [← val_splitPointsMulEquiv_apply A hsplit, splitPointsMulEquiv_pointOfCocharacter,
     MonoidHom.ofIntDual_apply_apply, toAdd_ofAdd]
 
-variable (o : Lˣ →* Multiplicative ℤ)
+variable (o : Aˣ →* Multiplicative ℤ)
 
-/-- The cocharacter `χ ↦ o (χ(b))` of a point `b` of a group which is diagonalizable over `L`, for a
-homomorphism `o : Lˣ → ℤ`, such as a normalized valuation. -/
+/-- The cocharacter `χ ↦ o (χ(b))` over `L` of a point `b`, with values in an `L`-algebra `A`, of a
+group which is diagonalizable over `L`, for a homomorphism `o : Aˣ → ℤ`, such as a normalized
+valuation. -/
 noncomputable def cocharacterOfPoint :
-    WithConv (H →ₐ[k] L) →* Multiplicative (CocharacterGroup k L H) :=
-  (MonoidHom.toIntDual o).comp (splitPointsMulEquiv L hsplit).toMonoidHom
+    WithConv (H →ₐ[k] A) →* Multiplicative (CocharacterGroup k L H) :=
+  (MonoidHom.toIntDual o).comp (splitPointsMulEquiv A hsplit).toMonoidHom
 
-theorem cocharacterOfPoint_apply (b : WithConv (H →ₐ[k] L)) :
-    cocharacterOfPoint hsplit o b = MonoidHom.toIntDual o (splitPointsMulEquiv L hsplit b) :=
+theorem cocharacterOfPoint_apply (b : WithConv (H →ₐ[k] A)) :
+    cocharacterOfPoint hsplit o b = MonoidHom.toIntDual o (splitPointsMulEquiv A hsplit b) :=
   (rfl)
 
 @[simp]
-theorem toAdd_cocharacterOfPoint_apply_ofMul (b : WithConv (H →ₐ[k] L))
+theorem toAdd_cocharacterOfPoint_apply_ofMul (b : WithConv (H →ₐ[k] A))
     (χ : CharacterGroup k L H) :
     (cocharacterOfPoint hsplit o b).toAdd (.ofMul χ) =
-      (o (splitPointsMulEquiv L hsplit b χ)).toAdd :=
+      (o (splitPointsMulEquiv A hsplit b χ)).toAdd :=
   MonoidHom.toAdd_toIntDual_apply_ofMul o _ χ
 
 variable {o}
 
 /-- If `o u = 1`, the cocharacter of the point `λ(u)` is `λ`. -/
-theorem cocharacterOfPoint_pointOfCocharacter {u : Lˣ} (hu : o u = .ofAdd 1)
+theorem cocharacterOfPoint_pointOfCocharacter {u : Aˣ} (hu : o u = .ofAdd 1)
     (l : Multiplicative (CocharacterGroup k L H)) :
     cocharacterOfPoint hsplit o (pointOfCocharacter hsplit u l) = l := by
   rw [cocharacterOfPoint_apply, splitPointsMulEquiv_pointOfCocharacter,
     MonoidHom.toIntDual_ofIntDual hu]
 
-variable {σ : L ≃ₐ[k] L}
+/-- If `o` is surjective, every cocharacter is the cocharacter of a point. -/
+theorem cocharacterOfPoint_surjective (hsurj : Surjective o) :
+    Surjective (cocharacterOfPoint hsplit o) :=
+  (MonoidHom.toIntDual_surjective hsurj).comp (splitPointsMulEquiv A hsplit).surjective
+
+/-- If `o` is invariant under a semilinear endomorphism `f` of `A` over the automorphism `σ` of `L`,
+the cocharacter of `f(b)` is the image under `σ` of that of `b`. -/
+theorem toAdd_cocharacterOfPoint_mapValue_semilinear {σ : L ≃ₐ[k] L} {f : A →ₐ[k] A}
+    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x))
+    (ho : o.comp (Units.map (f : A →* A)) = o) (b : WithConv (H →ₐ[k] A)) :
+    (cocharacterOfPoint hsplit o (AlgHom.mapValue f b)).toAdd =
+      cocharacterAut H σ (cocharacterOfPoint hsplit o b).toAdd := by
+  rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply,
+    splitPointsMulEquiv_mapValue_semilinear hsplit σ f hf, MonoidHom.toAdd_toIntDual_conjComp ho,
+    cocharacterAut_def]
+
+/-- Let `f` be a semilinear endomorphism of `A` over the automorphism `σ` of `L`. The image under
+`f` of the point `λ(u)` is the point `(σ λ)(f u)`. -/
+theorem mapValue_pointOfCocharacter_semilinear {σ : L ≃ₐ[k] L} {f : A →ₐ[k] A}
+    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x)) (u : Aˣ) (l : CocharacterGroup k L H) :
+    AlgHom.mapValue f (pointOfCocharacter hsplit u (.ofAdd l)) =
+      pointOfCocharacter hsplit (Units.map (f : A →* A) u) (.ofAdd (cocharacterAut H σ l)) := by
+  apply (splitPointsMulEquiv A hsplit).injective
+  rw [splitPointsMulEquiv_mapValue_semilinear hsplit σ f hf, splitPointsMulEquiv_pointOfCocharacter,
+    splitPointsMulEquiv_pointOfCocharacter, MonoidHom.conjComp_ofIntDual, cocharacterAut_def]
+
+end Points
+
+variable {o : Lˣ →* Multiplicative ℤ} {σ : L ≃ₐ[k] L}
 
 /-- If `o` is `σ`-invariant, the cocharacter of `σ(b)` is the image under `σ` of that of `b`. -/
 theorem toAdd_cocharacterOfPoint_mapValue (ho : o.comp (Units.map (σ : L →* L)) = o)
     (b : WithConv (H →ₐ[k] L)) :
     (cocharacterOfPoint hsplit o (AlgHom.mapValue (σ : L →ₐ[k] L) b)).toAdd =
-      cocharacterAut H σ (cocharacterOfPoint hsplit o b).toAdd := by
-  rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply, splitPointsMulEquiv_mapValue_algEquiv,
-    MonoidHom.toAdd_toIntDual_conjComp ho, cocharacterAut_def]
+      cocharacterAut H σ (cocharacterOfPoint hsplit o b).toAdd :=
+  -- `σ` defines the same map on `L` as an algebra isomorphism and as an algebra homomorphism.
+  toAdd_cocharacterOfPoint_mapValue_semilinear hsplit (fun _ ↦ rfl) ho b
 
 /-- The image under `σ` of the point `λ(u)` is the point `(σ λ)(σ u)`. -/
 theorem mapValue_pointOfCocharacter (σ : L ≃ₐ[k] L) (u : Lˣ) (l : CocharacterGroup k L H) :
     AlgHom.mapValue (σ : L →ₐ[k] L) (pointOfCocharacter hsplit u (.ofAdd l)) =
-      pointOfCocharacter hsplit (Units.map (σ : L →* L) u) (.ofAdd (cocharacterAut H σ l)) := by
-  apply (splitPointsMulEquiv L hsplit).injective
-  rw [splitPointsMulEquiv_mapValue_algEquiv, splitPointsMulEquiv_pointOfCocharacter,
-    splitPointsMulEquiv_pointOfCocharacter, MonoidHom.conjComp_ofIntDual, cocharacterAut_def]
+      pointOfCocharacter hsplit (Units.map (σ : L →* L) u) (.ofAdd (cocharacterAut H σ l)) :=
+  -- `σ` defines the same map on `L` as an algebra isomorphism and as an algebra homomorphism.
+  mapValue_pointOfCocharacter_semilinear hsplit (fun _ ↦ rfl) u l
 
 /-- The twisted norm of a cocharacter evaluated at a fixed unit is the orbit sum evaluated
 at that unit. The formula holds for arbitrary lengths, including zero. -/
@@ -161,24 +194,25 @@ section Map
 
 variable {H' : Type*} [CommRing H'] [HopfAlgebra k H'] [Module.IsTorsionFree L (L ⊗[k] H')]
   (hsplit' : SplitsOver k L H') (φ : H →ₐc[k] H')
+  {A : Type*} [CommRing A] [Algebra L A] [Algebra k A] [IsScalarTower k L A]
 
 /-- **Naturality of the cocharacter of a point.** The cocharacter of the image `b ∘ φ` of a point
 `b` is the image of the cocharacter of `b`. -/
-theorem toAdd_cocharacterOfPoint_mapDomain (o : Lˣ →* Multiplicative ℤ)
-    (b : WithConv (H' →ₐ[k] L)) :
+theorem toAdd_cocharacterOfPoint_mapDomain (o : Aˣ →* Multiplicative ℤ)
+    (b : WithConv (H' →ₐ[k] A)) :
     (cocharacterOfPoint hsplit o (BialgHom.mapDomain φ b)).toAdd =
       cocharacterMap L φ (cocharacterOfPoint hsplit' o b).toAdd := by
   rw [cocharacterOfPoint_apply, cocharacterOfPoint_apply,
-    splitPointsMulEquiv_mapDomain L hsplit hsplit', MonoidHom.toAdd_toIntDual_comp,
+    splitPointsMulEquiv_mapDomain A hsplit hsplit', MonoidHom.toAdd_toIntDual_comp,
     cocharacterMap_def]
 
 /-- The image of the point `λ(u)` under a homomorphism of groups is the point `λ'(u)` for the image
 `λ'` of `λ`. -/
-theorem mapDomain_pointOfCocharacter (u : Lˣ) (l : CocharacterGroup k L H') :
+theorem mapDomain_pointOfCocharacter (u : Aˣ) (l : CocharacterGroup k L H') :
     BialgHom.mapDomain φ (pointOfCocharacter hsplit' u (.ofAdd l)) =
       pointOfCocharacter hsplit u (.ofAdd (cocharacterMap L φ l)) := by
-  apply (splitPointsMulEquiv L hsplit).injective
-  rw [splitPointsMulEquiv_mapDomain L hsplit hsplit', splitPointsMulEquiv_pointOfCocharacter,
+  apply (splitPointsMulEquiv A hsplit).injective
+  rw [splitPointsMulEquiv_mapDomain A hsplit hsplit', splitPointsMulEquiv_pointOfCocharacter,
     splitPointsMulEquiv_pointOfCocharacter, MonoidHom.ofIntDual_comp, cocharacterMap_def]
 
 end Map

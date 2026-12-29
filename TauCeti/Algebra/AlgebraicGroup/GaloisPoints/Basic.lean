@@ -39,6 +39,8 @@ fixed points are the rational points `G(k)`.
 
 ## Main results
 
+* `AlgHom.mem_range_mapValue_toAlgHom_iff`: for a Galois extension `L/K` of fields over `k`, the
+  group `G(K)` is the group of fixed points of `Gal(L/K)` in `G(L)`.
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
 * `TauCeti.GaloisPoints.exists_eq_inv_mul_mapValue_of_tower`: a `1`-cocycle in `G(L)` is a
@@ -264,6 +266,21 @@ end GaloisPoints
 
 end Defs
 
+/-- For a Galois extension `L / K` of fields over `R`, the image of `G(K)` in `G(L)` consists of the
+points fixed by `Gal(L/K)`. -/
+theorem _root_.AlgHom.mem_range_mapValue_toAlgHom_iff {R H : Type*} [CommSemiring R] [Semiring H]
+    [_root_.HopfAlgebra R H] (K : Type*) {L : Type*} [Field K] [Field L] [Algebra R K]
+    [Algebra R L] [Algebra K L] [IsScalarTower R K L] [IsGalois K L] {t : WithConv (H →ₐ[R] L)} :
+    t ∈ (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R K L)).range ↔
+      ∀ γ : Gal(L/K), AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars R) t = t := by
+  refine (AlgHom.mem_mrange_mapValue_iff (algebraMap K L).injective).trans
+    ⟨fun h γ ↦ ?_, fun h x ↦ ?_⟩
+  · refine WithConv.ext (AlgHom.ext fun x ↦ ?_)
+    obtain ⟨a, ha⟩ := h x
+    simp [← ha]
+  · refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := K) _).2 fun γ ↦ ?_
+    simpa using congrArg (fun s : WithConv (H →ₐ[R] L) ↦ s.ofConv x) (h γ)
+
 namespace GaloisPoints
 
 variable {k A L : Type*} [Field k] [Semiring A] [_root_.HopfAlgebra k A] [Field L] [Algebra k L]
@@ -314,14 +331,13 @@ theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semirin
     rwa [mul_one, AlgEquiv.aut_one, AlgEquiv.refl_toAlgHom, AlgHom.mapValue_id, MonoidHom.id_apply,
       left_eq_mul] at h
   -- Because `c 1 = 1`, the point `b` is fixed by `Gal(M/L)`, so its values lie in `L`.
-  obtain ⟨b, rfl⟩ : b ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) ι) := by
-    refine (AlgHom.mem_mrange_mapValue_iff hι).2 fun x ↦ ?_
-    refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) _).2 fun γ ↦ ?_
+  obtain ⟨b, rfl⟩ : b ∈ (AlgHom.mapValue (H := H) ι).range := by
+    refine (AlgHom.mem_range_mapValue_toAlgHom_iff L).2 fun γ ↦ ?_
     have h := hb (γ.restrictScalars K)
     have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 :=
       (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M _).2 γ.commutes
     rw [hγ, h₁, map_one, eq_comm, inv_mul_eq_one] at h
-    simpa using (DFunLike.congr_fun (congrArg ofConv h) x).symm
+    exact h.symm
   refine ⟨b, fun γ ↦ AlgHom.mapValue_injective hι ?_⟩
   obtain ⟨γ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) (E := M) γ
   rw [hb, map_mul, map_inv, mapValue_toAlgHom_mapValue_restrictNormalHom]

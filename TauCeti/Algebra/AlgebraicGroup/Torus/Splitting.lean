@@ -7,9 +7,12 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Torsion
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 
 /-!
 # Splitting fields of a torus
@@ -38,6 +41,10 @@ lattice factors through a finite quotient.
   for a closed subgroup, may be checked after an algebraic extension.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`: a torus splits over a finite Galois
   extension.
+* `TauCeti.splitTorusCommHopfAlgProperty.splitsOver`: over a field that splits a torus, its
+  characters span the coordinate ring.
+* `TauCeti.torusCommHopfAlgProperty.isMulTorsionFree_characterGroup`: the characters of a torus over
+  any extension of the base field form a torsion-free group.
 
 ## References
 
@@ -128,5 +135,34 @@ theorem exists_finiteGalois_split {k : Type u} [Field k]
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hE)⟩
 
 end torusCommHopfAlgProperty
+
+/-! ### The characters over a splitting field -/
+
+section Characters
+
+variable {k : Type u} [Field k] {T : FiniteTypeCommHopfAlgCat.{u, u} k} (M : Type u) [Field M]
+  [Algebra k M]
+
+variable {M} in
+/-- If the base change of an affine group of finite type to `M` is a split torus, the group splits
+over `M`: its characters over `M` span the coordinate ring. -/
+theorem splitTorusCommHopfAlgProperty.splitsOver
+    (h : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)) :
+    MultiplicativeType.SplitsOver k M T :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
+    ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).1 (h.groupLikeSpanned M _))
+
+/-- The group of characters of a torus over any extension `M` of the base field is torsion-free. -/
+theorem torusCommHopfAlgProperty.isMulTorsionFree_characterGroup
+    (hT : torusCommHopfAlgProperty k T) :
+    IsMulTorsionFree (MultiplicativeType.CharacterGroup k M T) :=
+  have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
+    (hT.baseChange M).geometricallyReduced.isReduced
+  have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)) :=
+    (hT.baseChange M).geometricallyConnected.connectedSpace
+  isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace M
+    (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
+
+end Characters
 
 end TauCeti

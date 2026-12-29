@@ -15,7 +15,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
@@ -140,25 +139,13 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   let : Algebra E M := (IntermediateField.inclusion le_sup_right).toAlgebra
   have : IsScalarTower K E M := .of_algebraMap_eq fun x ↦ rfl
   have : IsGalois L M := .tower_top_of_isGalois K L M
-  have hTM := hT.baseChange M
-  have : IsReduced (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
-    hTM.geometricallyReduced.isReduced
-  have : ConnectedSpace (PrimeSpectrum (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)) :=
-    hTM.geometricallyConnected.connectedSpace
   have hsplitM : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
     (splitTorusCommHopfAlgProperty M).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) K M T) (hE.baseChange M)
-  have hsplit : MultiplicativeType.SplitsOver K M T :=
-    Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).1 (hsplitM.groupLikeSpanned M _))
-  have : Group.FG (MultiplicativeType.CharacterGroup K M T) :=
-    GroupLike.instFGOfFiniteType (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
-  have : IsMulTorsionFree (MultiplicativeType.CharacterGroup K M T) :=
-    isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace M
-      (FiniteTypeCommHopfAlgCat.baseChange (K := M) T)
+  have := hT.isMulTorsionFree_characterGroup M
   refine GaloisPoints.exists_eq_inv_mul_mapValue_of_tower (M := M) c hc
     (MultiplicativeType.exists_eq_inv_mul_mapValue_of_splitsOver_of_norm_surjective
-      (hN M) hsplit _ fun γ δ ↦ ?_)
+      (hN M) hsplitM.splitsOver _ fun γ δ ↦ ?_)
   rw [map_mul, hc, map_mul, GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom]
 
 /-- **The Galois cohomology of a torus vanishes in degree one**, over the fraction field `K` of a

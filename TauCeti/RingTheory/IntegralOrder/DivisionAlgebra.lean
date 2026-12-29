@@ -45,6 +45,8 @@ Completeness is used only for the finiteness.
 * `TauCeti.IntegralOrder.isIntegral_or_isIntegral_of_mul_eq_one`: of two inverse elements of `D` one
   is integral.
 * `TauCeti.IntegralOrder.isIntegral_iff_isIntegral_norm`: `x` is integral iff `N(x)` is.
+* `TauCeti.IntegralOrder.isIntegral_and_isIntegral_inv_iff_exists_norm_eq`: `x` and `x⁻¹` are both
+  integral iff `N(x)` is a unit of `R`.
 * `TauCeti.IntegralOrder.le_integralElements_iff_isIntegral`: `integralElements R K D` is the
   largest subalgebra of `D` that is integral over `R`.
 * `TauCeti.IntegralOrder.IsOrder.le_integralElements`: it contains every order.
@@ -131,6 +133,27 @@ theorem isIntegral_iff_isIntegral_norm {x : D} :
     rw [← hf, ← hinv]
     exact Matrix.isIntegral_inv_of_isIntegral_charpoly_coeff _
       (Matrix.isIntegral_charpoly_coeff _ ((hf _).2 hu)) (hinv ▸ hx)
+
+/-- **Units of the valuation ring by the norm.** A unit `x` of `D` and its inverse are both integral
+over `R` exactly when the determinant of left multiplication by `x` is a unit of `R`. -/
+theorem isIntegral_and_isIntegral_inv_iff_exists_norm_eq {x : Dˣ} :
+    IsIntegral R (x : D) ∧ IsIntegral R (↑x⁻¹ : D) ↔
+      ∃ u : Rˣ, Algebra.norm K (x : D) = algebraMap R K u := by
+  have hmul : Algebra.norm K (x : D) * Algebra.norm K (↑x⁻¹ : D) = 1 := by
+    rw [← map_mul, x.mul_inv, map_one]
+  rw [isIntegral_iff_isIntegral_norm K, isIntegral_iff_isIntegral_norm K (x := (↑x⁻¹ : D))]
+  constructor
+  · rintro ⟨h, h'⟩
+    obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.1 h
+    obtain ⟨b, hb⟩ := IsIntegrallyClosed.isIntegral_iff.1 h'
+    refine ⟨.mkOfMulEqOne a b (IsFractionRing.injective R K ?_), ha.symm⟩
+    rw [map_mul, ha, hb, hmul, map_one]
+  · rintro ⟨u, hu⟩
+    have h' : Algebra.norm K (↑x⁻¹ : D) = algebraMap R K ↑u⁻¹ :=
+      mul_left_cancel₀ (left_ne_zero_of_mul_eq_one hmul) <| by
+        rw [hmul, hu, ← map_mul, u.mul_inv, map_one]
+    rw [hu, h']
+    exact ⟨isIntegral_algebraMap, isIntegral_algebraMap⟩
 
 /-- The product of two integral elements of `D` is integral, since the norm is multiplicative. -/
 private theorem isIntegral_mul {x y : D} (hx : IsIntegral R x) (hy : IsIntegral R y) :

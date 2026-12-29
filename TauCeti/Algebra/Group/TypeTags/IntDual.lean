@@ -39,7 +39,8 @@ two maps above are compatible with these actions.
 
 * `MonoidHom.toIntDual_ofIntDual`: `toIntDual o` is a left inverse of `ofIntDual u` if `o u = 1`.
 * `MonoidHom.toIntDual_surjective`: `toIntDual o` is surjective if `o` is.
-* `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`.
+* `MonoidHom.toAdd_toIntDual_comp`, `MonoidHom.ofIntDual_comp`: naturality in `X`;
+  `MonoidHom.toIntDual_comp_apply`: naturality in `U`.
 * `MulEquiv.dualMap_intDualAddEquiv`: the dual map of a homomorphism which intertwines two
   automorphisms intertwines their actions on the duals.
 * `MonoidHom.toAdd_toIntDual_conjComp`, `MonoidHom.conjComp_ofIntDual`: `toIntDual o`, for a
@@ -111,6 +112,11 @@ theorem toIntDual_surjective {o : U →* Multiplicative ℤ} (ho : Surjective o)
   fun l ↦
     let ⟨_, hu⟩ := ho (.ofAdd 1)
     ⟨_, toIntDual_ofIntDual hu l⟩
+
+/-- Naturality in the group of values: `o ∘ (f ∘ b) = (o ∘ f) ∘ b`. -/
+theorem toIntDual_comp_apply {V : Type*} [CommGroup V] (o : V →* Multiplicative ℤ) (f : U →* V)
+    (b : X →* U) : toIntDual o (f.comp b) = toIntDual (o.comp f) b :=
+  (rfl)
 
 variable {Y : Type*} [CommGroup Y]
 

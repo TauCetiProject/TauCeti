@@ -21,11 +21,47 @@ norm of `σ x` is the restriction of `σ` to `F` applied to the norm of `x`, on 
 units. Dually, for a tower `M/L/K` with `M/K` normal, the norm `N_{M/L}` carries the lift to `M`
 of an automorphism of `L/K` to that automorphism, again on elements and on units. The proofs use
 Mathlib's `Algebra.norm_eq_of_equiv_equiv`.
+
+Compatible isomorphisms also intertwine the norms on units (`RingEquiv.normUnits_unitsMap`,
+`AlgEquiv.normUnits_unitsMap`), and the norm to the trivial intermediate field `⊥` is surjective
+exactly when the norm to the base field is (`IntermediateField.norm_bot_surjective_iff`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- **The norm on units under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂`
+and `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, they intertwine the norms on units. -/
+theorem _root_.RingEquiv.normUnits_unitsMap {K₁ L₁ K₂ L₂ : Type*} [CommRing K₁] [Ring L₁]
+    [CommRing K₂] [Ring L₂] [Algebra K₁ L₁] [Algebra K₂ L₂] (e₁ : K₁ ≃+* K₂) (e₂ : L₁ ≃+* L₂)
+    (he : (algebraMap K₂ L₂).comp (e₁ : K₁ →+* K₂) = (e₂ : L₁ →+* L₂).comp (algebraMap K₁ L₁))
+    (x : L₁ˣ) :
+    Algebra.normUnits K₂ (Units.map (e₂ : L₁ →* L₂) x) =
+      Units.map (e₁ : K₁ →* K₂) (Algebra.normUnits K₁ x) :=
+  Units.ext (by simp [Algebra.norm_eq_of_equiv_equiv e₁ e₂ he])
+
+/-- An isomorphism of algebras preserves the norm on units. -/
+@[simp]
+theorem _root_.AlgEquiv.normUnits_unitsMap {K L M : Type*} [CommRing K] [Ring L] [Ring M]
+    [Algebra K L] [Algebra K M] (e : L ≃ₐ[K] M) (x : Lˣ) :
+    Algebra.normUnits K (Units.map (e : L →* M) x) = Algebra.normUnits K x :=
+  Units.ext (by simp [Algebra.norm_eq_of_algEquiv])
+
+/-- The norm from `L` to the trivial intermediate field `K` of `L / K` is surjective exactly when
+the norm from `L` to `K` is. -/
+theorem _root_.IntermediateField.norm_bot_surjective_iff {K L : Type*} [Field K] [Field L]
+    [Algebra K L] :
+    Function.Surjective (Algebra.norm (⊥ : IntermediateField K L) :
+      L → (⊥ : IntermediateField K L)) ↔ Function.Surjective (Algebra.norm K : L → K) := by
+  let e := IntermediateField.botEquiv K L
+  have h : (Algebra.norm K : L → K) = e ∘ Algebra.norm (⊥ : IntermediateField K L) :=
+    funext fun x ↦ (Algebra.norm_eq_of_ringEquiv e.toRingEquiv (RingHom.ext fun y ↦ by
+      have hy : algebraMap K (⊥ : IntermediateField K L) (e y) = y :=
+        (IntermediateField.botEquiv_symm _).symm.trans (e.symm_apply_apply y)
+      rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply K (⊥ : IntermediateField K L) L]
+      exact congrArg _ hy) x).symm
+  rw [h, EquivLike.comp_surjective]
 
 /-- **Norm groups under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂` and
 `e₂ : L₁ ≃+* L₂` intertwine the algebra maps, then `a ∈ K₁ˣ` is a norm from `L₁` exactly when

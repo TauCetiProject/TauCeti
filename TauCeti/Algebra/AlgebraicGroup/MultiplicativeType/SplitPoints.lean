@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Normal.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
@@ -45,9 +46,14 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue`,
   `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapDomain`: the isomorphism is natural in the
   `L`-algebra and in the group.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue_semilinear`,
+  `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_semilinear`: the isomorphism carries the
+  action of a semilinear endomorphism of `A` on `T(A)` to `MonoidHom.conjComp`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_comp_mapValue_algEquiv`,
-  `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_algEquiv`: the isomorphism carries the
-  action of `σ` on `T(L)` to `MonoidHom.conjComp`.
+  `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_algEquiv`: the special case of the action
+  of an automorphism `σ` of `L` on `T(L)`.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_apply_eq_smul`: the action of an
+  automorphism of an extension `L` of a normal splitting field.
 -/
 
 public section
@@ -144,21 +150,43 @@ variable {k L H : Type*} [CommSemiring k] [CommRing L] [NoZeroDivisors L] [Algeb
   [CommSemiring H] [HopfAlgebra k H] [Module.IsTorsionFree L (L ⊗[k] H)]
   (hsplit : SplitsOver k L H)
 
+/-- Let `σ` be an automorphism of `L` over `k` and `f` a `σ`-semilinear endomorphism of an
+`L`-algebra `A`. The action of `f` on the points of `H` in `A`, viewed as homomorphisms from the
+characters over `L` to `Aˣ`, is `b ↦ f ∘ b ∘ σ⁻¹`. -/
+theorem splitPointsMulEquiv_comp_mapValue_semilinear {A : Type*} [CommSemiring A] [Algebra L A]
+    [Algebra k A] [IsScalarTower k L A] (σ : L ≃ₐ[k] L) (f : A →ₐ[k] A)
+    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x)) :
+    ((splitPointsMulEquiv A hsplit : WithConv (H →ₐ[k] A) →* _)).comp (AlgHom.mapValue f) =
+      (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
+        (Units.map (f : A →* A))).comp (splitPointsMulEquiv A hsplit) := by
+  refine MonoidHom.ext fun b ↦ MonoidHom.ext fun χ ↦ Units.ext ?_
+  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) f hf (σ⁻¹ • χ).val
+  rw [ScalarAut.algebraTensorProductMap_eq_smul, ← ScalarAut.val_smul, smul_inv_smul] at h
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
+    val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
+    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul,
+    AlgEquiv.coe_toAlgHom] using h
+
+/-- Let `f` be a semilinear endomorphism of an `L`-algebra `A` over an automorphism `σ` of `L`. The
+homomorphism attached to the image `f(b)` of a point `b` with values in `A` is `f ∘ b ∘ σ⁻¹`. -/
+theorem splitPointsMulEquiv_mapValue_semilinear {A : Type*} [CommSemiring A] [Algebra L A]
+    [Algebra k A] [IsScalarTower k L A] (σ : L ≃ₐ[k] L) (f : A →ₐ[k] A)
+    (hf : ∀ x, f (algebraMap L A x) = algebraMap L A (σ x)) (b : WithConv (H →ₐ[k] A)) :
+    splitPointsMulEquiv A hsplit (AlgHom.mapValue f b) =
+      MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
+        (Units.map (f : A →* A)) (splitPointsMulEquiv A hsplit b) := by
+  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass] using
+    DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue_semilinear hsplit σ f hf) b
+
 /-- An automorphism `σ` of `L` over `k` acts on the points of `H` in `L`, viewed as homomorphisms
 from the characters to `Lˣ`, by `b ↦ σ ∘ b ∘ σ⁻¹`. -/
 theorem splitPointsMulEquiv_comp_mapValue_algEquiv (σ : L ≃ₐ[k] L) :
     ((splitPointsMulEquiv L hsplit : WithConv (H →ₐ[k] L) →* _)).comp
         (AlgHom.mapValue (σ : L →ₐ[k] L)) =
       (MonoidHom.conjComp (MulDistribMulAction.toMulEquiv (CharacterGroup k L H) σ)
-        (Units.map (σ : L →* L))).comp (splitPointsMulEquiv L hsplit) := by
-  refine MonoidHom.ext fun b ↦ MonoidHom.ext fun χ ↦ Units.ext ?_
-  have h := AlgHom.liftEquiv_rTensor_apply b.ofConv (σ : L →ₐ[k] L) (σ : L →ₐ[k] L)
-    (fun a ↦ by rw [Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]) (σ⁻¹ • χ).val
-  rw [ScalarAut.algebraTensorProductMap_eq_smul, ← ScalarAut.val_smul, smul_inv_smul] at h
-  simpa only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, AlgHom.mapValue_apply,
-    val_splitPointsMulEquiv_apply, MonoidHom.conjComp_apply_apply,
-    MulDistribMulAction.toMulEquiv_symm_apply, Units.coe_map, ScalarAut.val_smul,
-    AlgEquiv.coe_toAlgHom] using h
+        (Units.map (σ : L →* L))).comp (splitPointsMulEquiv L hsplit) :=
+  -- `σ` defines the same map on `L` as an algebra isomorphism and as an algebra homomorphism.
+  splitPointsMulEquiv_comp_mapValue_semilinear hsplit σ (σ : L →ₐ[k] L) fun _ ↦ rfl
 
 /-- The homomorphism attached to the image `σ(b)` of a point `b` is `σ ∘ b ∘ σ⁻¹`. -/
 theorem splitPointsMulEquiv_mapValue_algEquiv (σ : L ≃ₐ[k] L) (b : WithConv (H →ₐ[k] L)) :
@@ -169,5 +197,25 @@ theorem splitPointsMulEquiv_mapValue_algEquiv (σ : L ≃ₐ[k] L) (b : WithConv
     DFunLike.congr_fun (splitPointsMulEquiv_comp_mapValue_algEquiv hsplit σ) b
 
 end Frobenius
+
+section Normal
+
+variable {k M L H : Type*} [Field k] [Field M] [Field L] [CommRing H] [HopfAlgebra k H]
+  [Algebra k M] [Algebra k L] [Algebra M L] [IsScalarTower k M L] [Normal k M]
+  (hsplit : SplitsOver k M H)
+
+/-- An automorphism `g` of an extension `L` of a normal splitting field `M` acts on
+`T(L) = Hom(X, Lˣ)`, for the group `X` of characters over `M`, by `t ↦ g ∘ t ∘ g⁻¹`. -/
+theorem splitPointsMulEquiv_mapValue_apply_eq_smul (g : Gal(L/k)) (t : WithConv (H →ₐ[k] L))
+    (χ : CharacterGroup k M H) :
+    splitPointsMulEquiv L hsplit (AlgHom.mapValue (g : L →ₐ[k] L) t) χ =
+      g • splitPointsMulEquiv L hsplit t ((AlgEquiv.restrictNormalHom M g)⁻¹ • χ) := by
+  rw [splitPointsMulEquiv_mapValue_semilinear hsplit (AlgEquiv.restrictNormalHom M g)
+    (g : L →ₐ[k] L) fun x ↦ (AlgEquiv.restrictNormal_commutes g M x).symm,
+    MonoidHom.conjComp_apply_apply, MulDistribMulAction.toMulEquiv_symm_apply]
+  -- The action of `g` on units is `Units.map` of `g`, by definition.
+  rfl
+
+end Normal
 
 end TauCeti.MultiplicativeType
