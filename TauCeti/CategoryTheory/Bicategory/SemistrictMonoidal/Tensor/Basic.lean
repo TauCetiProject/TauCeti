@@ -55,6 +55,15 @@ def tensorHomFunctorReverse (a b c d : B) : (a ⟶ b) × (c ⟶ d) ⥤ (a ⊠ c 
   ((tensorRight c).mapFunctor a b).prod ((tensorLeft b).mapFunctor c d) ⋙
     Functor.uncurry.obj (precomposing (a ⊠ c) (b ⊠ c) (b ⊠ d))
 
+/-- The action on parallel 2-morphisms in the reversed tensor word, written as whiskers. -/
+theorem tensorHomFunctorReverse_map_whiskers {a b c d : B}
+    {f f' : a ⟶ b} {g g' : c ⟶ d} (η : f ⟶ f') (θ : g ⟶ g') :
+    (tensorHomFunctorReverse a b c d).map (show (f, g) ⟶ (f', g') from (η, θ)) ≍
+      tensorRightMap₂ η c ▷ tensorLeftMap b g ≫
+        tensorRightMap f' c ◁ tensorLeftMap₂ b θ := by
+  unfold tensorHomFunctorReverse
+  rfl
+
 /-- The tensorator is natural in the pair of morphisms simultaneously. -/
 def tensoratorNatIso (a b c d : B) :
     tensorHomFunctor a b c d ≅ tensorHomFunctorReverse a b c d :=
@@ -236,6 +245,26 @@ theorem tensorMapComp_hom_heq {a b c d e h : B} (f₁ : a ⟶ b) (f₂ : b ⟶ c
     eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
   -- Only the whiskered middle tensorator remains; the outside equality transports are gone.
   rfl
+
+/-- The compositor on a pure left input and a pure right input is the forward
+interchanger with the equality transports arising from the two identity inputs. -/
+theorem tensorMapComp_separated {a b c d : B} (f : a ⟶ b) (g : c ⟶ d) :
+    tensorMapComp f (𝟙 b) (𝟙 c) g =
+      eqToIso (by rw [Strict.comp_id, Strict.id_comp]) ≪≫ tensorator f g ≪≫
+        eqToIso (by
+          simp only [tensorLeftMap_id, tensorRightMap_id, Strict.id_comp, Strict.comp_id]) := by
+  apply Iso.ext
+  have crossing := tensorMapComp_hom_heq f (𝟙 b) (𝟙 c) g
+  rw [whiskerRight_congr (tensorRightMap_id b d), congr_whiskerLeft (tensorLeftMap_id a c)]
+    at crossing
+  simp only [whiskerRight_id, id_whiskerLeft, Strict.rightUnitor_eqToIso,
+    Strict.leftUnitor_eqToIso, eqToIso.hom, eqToIso.inv, Category.assoc,
+    whiskerLeft_comp, whiskerLeft_eqToHom, eqToHom_trans] at crossing
+  simp only [← Category.assoc, eqToHom_trans, heq_comp_eqToHom_iff,
+    heq_eqToHom_comp_iff] at crossing
+  apply eq_of_heq
+  simp only [Iso.trans_hom, eqToIso.hom, heq_comp_eqToHom_iff, heq_eqToHom_comp_iff]
+  exact crossing
 
 /-- A transport-valued middle tensorator makes the entire comparison an equality transport. -/
 theorem tensorMapComp_eqToIso_of_tensorator_hom {a b c d e h : B}
