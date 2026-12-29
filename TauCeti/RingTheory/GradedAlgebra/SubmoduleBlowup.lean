@@ -291,46 +291,62 @@ theorem _root_.Subring.le_toSubring_fractionSubalgebra {A : Subring L} :
     A ≤ (fractionSubalgebra A F S L).toSubring :=
   fun a ha ↦ (fractionSubalgebra A F S L).algebraMap_mem ⟨a, ha⟩
 
-open scoped Pointwise in
-/-- If `g ∈ F` is a unit of `L`, then `g` and its power `g ^ n`, for `n ≠ 0`, give the same chart of
-the blowups of `F` and of `F ^ n`. -/
-@[simp]
-theorem fractionSubalgebra_pow_singleton {g : B} (hgF : g ∈ F) (hg : IsUnit (algebraMap B L g))
-    {n : ℕ} (hn : n ≠ 0) :
-    fractionSubalgebra C (F ^ n) {g ^ n} L = fractionSubalgebra C F {g} L := by
-  refine le_antisymm (fractionSubalgebra_le_iff.2 ?_) (fractionSubalgebra_le_iff.2 ?_)
-  · simp only [Finset.mem_singleton, forall_eq]
-    clear hn
-    induction n with
-    | zero =>
-      intro x hx z hz
-      obtain rfl : z = 1 := by simpa [Set.mem_one.1 (pow_zero F ▸ hx)] using hz
-      exact one_mem _
-    | succ n ih =>
-      intro x hx z hz
-      obtain ⟨a, ha, b, hb, rfl⟩ := pow_succ F n ▸ hx
-      obtain ⟨u, hu⟩ := hg.exists_right_inv
-      -- The fraction `ab / g ^ (n + 1)` is the product of `a / g ^ n` and `b / g`.
-      have hz' : z = u ^ n * algebraMap B L a * (u * algebraMap B L b) := by
-        refine (hg.pow (n + 1)).mul_left_cancel ?_
-        have hpow : algebraMap B L g ^ (n + 1) * u ^ (n + 1) = 1 := by rw [← mul_pow, hu, one_pow]
-        rw [← map_pow, hz, map_mul, map_pow]
-        linear_combination -(algebraMap B L a * algebraMap B L b) * hpow
-      rw [hz']
-      refine mul_mem (ih a ha _ ?_)
-        (mem_fractionSubalgebra_of_mul_eq hb (Finset.mem_singleton_self g) ?_)
-      · rw [map_pow, ← mul_assoc, ← mul_pow, hu, one_pow, one_mul]
-      · rw [← mul_assoc, hu, one_mul]
-  · simp only [Finset.mem_singleton, forall_eq]
-    intro x hx z hz
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    refine mem_fractionSubalgebra_of_mul_eq (f := g ^ n * x) ?_ (Finset.mem_singleton_self _) ?_
-    · exact pow_succ F n ▸ Set.mul_mem_mul (Set.pow_mem_pow hgF) hx
-    · rw [Nat.succ_eq_add_one, pow_succ, map_mul, map_mul, mul_assoc, hz]
-
 section Tower
 
 variable [Algebra C B] [IsScalarTower C B L]
+
+variable (C F S L) in
+/-- The `C`-submodule of the elements `y` of `B` that are `a` times an element of `C[F/S]`. -/
+private def mulFractionSubmodule (a : L) : Submodule C B where
+  carrier := {y | ∃ z ∈ fractionSubalgebra C F S L, a * z = algebraMap B L y}
+  add_mem' := fun ⟨z, hz, hzx⟩ ⟨z', hz', hzy⟩ ↦
+    ⟨z + z', add_mem hz hz', by rw [mul_add, hzx, hzy, map_add]⟩
+  zero_mem' := ⟨0, zero_mem _, by simp⟩
+  smul_mem' c x := fun ⟨z, hz, hzx⟩ ↦
+    ⟨algebraMap C L c * z, mul_mem (Subalgebra.algebraMap_mem _ c) hz, by
+      rw [Algebra.smul_def, map_mul, ← hzx, IsScalarTower.algebraMap_apply C B L]
+      ring⟩
+
+/-- A finite product of the submodules `mulFractionSubmodule (a i)` lies in
+`mulFractionSubmodule (∏ i, a i)`. -/
+private theorem prod_le_mulFractionSubmodule {ι : Type*} (s : Finset ι) (a : ι → L) :
+    ∏ i ∈ s, mulFractionSubmodule C F S L (a i) ≤
+      mulFractionSubmodule C F S L (∏ i ∈ s, a i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact Submodule.one_le.mpr ⟨1, one_mem _, by simp⟩
+  | insert i s hi ih =>
+    rw [prod_insert hi, prod_insert hi]
+    refine (mul_le_mul' le_rfl ih).trans (Submodule.mul_le.mpr ?_)
+    rintro _ ⟨z, hz, hzx⟩ _ ⟨z', hz', hzy⟩
+    exact ⟨z * z', mul_mem hz hz', by rw [map_mul, ← hzx, ← hzy]; ring⟩
+
+/-- If the elements of `S` are units of `L`, then every element `j` of `J = span C F` is `g` times
+an element of `C[F/S]`, for `g ∈ S`. -/
+private theorem span_le_mulFractionSubmodule (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) {g : B}
+    (hg : g ∈ S) :
+    Submodule.span C F ≤ mulFractionSubmodule C F S L (algebraMap B L g) := by
+  refine Submodule.span_le.mpr fun f hf ↦ ?_
+  obtain ⟨u, hu⟩ := hS g hg
+  have : algebraMap B L g * (↑u⁻¹ * algebraMap B L f) = algebraMap B L f := by
+    rw [← hu, Units.mul_inv_cancel_left]
+  exact ⟨_, mem_fractionSubalgebra_of_mul_eq hf hg this, this⟩
+
+/-- If the elements of `S` are units of `L`, then every element `y` of `Jⁿᵏ`, with `k = #S`, is `tⁿ`
+times an element of `C[F/S]`. -/
+private theorem exists_mem_prod_pow_mul_eq (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) {n : ℕ}
+    {y : B} (hy : y ∈ Submodule.span C F ^ (n * #S)) :
+    ∃ z ∈ fractionSubalgebra C F S L, algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L y := by
+  -- `Jⁿᵏ` is the product of the copies of `J` indexed by `range n ×ˢ S`.
+  have h : Submodule.span C F ^ (n * #S) ≤
+      mulFractionSubmodule C F S L (algebraMap B L (∏ g ∈ S, g) ^ n) :=
+    calc Submodule.span C F ^ (n * #S) = ∏ _ ∈ range n ×ˢ S, Submodule.span C F := by
+          rw [prod_const, card_product, card_range]
+      _ ≤ ∏ x ∈ range n ×ˢ S, mulFractionSubmodule C F S L (algebraMap B L x.2) :=
+          prod_le_prod fun x hx ↦ span_le_mulFractionSubmodule hS (mem_product.mp hx).2
+      _ ≤ _ := prod_le_mulFractionSubmodule _ _
+      _ = _ := by simp only [prod_product, prod_const, card_range, map_prod]
+  exact h hy
 
 /-- If the elements of `S` are units of `L`, then the chart ring `C[F/S]` depends only on the
 `C`-submodule spanned by `F`. -/
@@ -340,14 +356,8 @@ theorem fractionSubalgebra_span (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) 
   refine le_antisymm (fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦ ?_)
     (fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦
       mem_fractionSubalgebra_of_mul_eq (Submodule.subset_span hf) hf' hz)
-  obtain ⟨u, hu⟩ := (hS f' hf').exists_left_inv
-  -- The elements `b` of `B` with `b / f'` in `C[F/S]` form a `C`-submodule containing `F`.
-  have h : Submodule.span C F ≤ (Subalgebra.toSubmodule (fractionSubalgebra C F S L)).comap
-      (LinearMap.mulLeft C u ∘ₗ (IsScalarTower.toAlgHom C B L).toLinearMap) :=
-    Submodule.span_le.2 fun b hb ↦ mem_fractionSubalgebra_of_mul_eq hb hf' (by
-      simp [← mul_assoc, mul_comm _ u, hu])
-  have hz' : z = u * algebraMap B L f := by rw [← hz, ← mul_assoc, hu, one_mul]
-  simpa [hz'] using h hf
+  obtain ⟨z', hz', h⟩ := span_le_mulFractionSubmodule hS hf' hf
+  exact (hS f' hf').mul_left_cancel (hz.trans h.symm) ▸ hz'
 
 /-- If `C` is a `k`-algebra of finite type, `F` spans a finitely generated `C`-submodule of `B` and
 the elements of `S` are units of `L`, then the chart ring `C[F/S]` is of finite type over `k`. -/
@@ -367,6 +377,30 @@ theorem finiteType_fractionSubalgebra (k : Type*) [CommRing k] [Algebra k C] [Al
   exact .trans (S := C) inferInstance this
 
 end Tower
+
+open scoped Pointwise in
+/-- If `g ∈ F` is a unit of `L`, then `g` and its power `g ^ n`, for `n ≠ 0`, give the same chart of
+the blowups of `F` and of `F ^ n`. -/
+@[simp]
+theorem fractionSubalgebra_pow_singleton {g : B} (hgF : g ∈ F) (hg : IsUnit (algebraMap B L g))
+    {n : ℕ} (hn : n ≠ 0) :
+    fractionSubalgebra C (F ^ n) {g ^ n} L = fractionSubalgebra C F {g} L := by
+  refine le_antisymm (fractionSubalgebra_le_iff.2 ?_) (fractionSubalgebra_le_iff.2 ?_)
+  · simp only [Finset.mem_singleton, forall_eq]
+    intro x hx z hz
+    -- `B` need not be a `C`-algebra, so work in the subring `ℤ[F/g]` of `C[F/g]`.
+    have hle : fractionSubalgebra ℤ F {g} L ≤ (fractionSubalgebra C F {g} L).restrictScalars ℤ :=
+      fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦ mem_fractionSubalgebra_of_mul_eq hf hf' hz
+    obtain ⟨z', hz', h⟩ := exists_mem_prod_pow_mul_eq (C := ℤ) (S := {g}) (L := L) (n := n)
+      (by simpa using hg) (by simpa [Submodule.span_pow] using Submodule.subset_span hx)
+    rw [Finset.prod_singleton, ← map_pow, ← hz, map_pow] at h
+    exact (hg.pow n).mul_left_cancel h ▸ hle hz'
+  · simp only [Finset.mem_singleton, forall_eq]
+    intro x hx z hz
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    refine mem_fractionSubalgebra_of_mul_eq (f := g ^ n * x) ?_ (Finset.mem_singleton_self _) ?_
+    · exact pow_succ F n ▸ Set.mul_mem_mul (Set.pow_mem_pow hgF) hx
+    · rw [Nat.succ_eq_add_one, pow_succ, map_mul, map_mul, mul_assoc, hz]
 
 section Field
 
@@ -450,58 +484,7 @@ end MonomialProd
 
 variable [Algebra C L] [IsScalarTower C B L]
 
-/-- The `C`-submodule of the elements `y` of `B` that are `a` times an element of `C[F/S]`. -/
-private def mulFractionSubmodule (a : L) : Submodule C B where
-  carrier := {y | ∃ z ∈ fractionSubalgebra C F S L, a * z = algebraMap B L y}
-  add_mem' := fun ⟨z, hz, hzx⟩ ⟨z', hz', hzy⟩ ↦
-    ⟨z + z', add_mem hz hz', by rw [mul_add, hzx, hzy, map_add]⟩
-  zero_mem' := ⟨0, zero_mem _, by simp⟩
-  smul_mem' c x := fun ⟨z, hz, hzx⟩ ↦
-    ⟨algebraMap C L c * z, mul_mem (Subalgebra.algebraMap_mem _ c) hz, by
-      rw [Algebra.smul_def, map_mul, ← hzx, IsScalarTower.algebraMap_apply C B L]
-      ring⟩
-
-variable {C F S L}
-
-/-- A finite product of the submodules `mulFractionSubmodule (a i)` lies in
-`mulFractionSubmodule (∏ i, a i)`. -/
-private theorem prod_le_mulFractionSubmodule {ι : Type*} (s : Finset ι) (a : ι → L) :
-    ∏ i ∈ s, mulFractionSubmodule C F S L (a i) ≤
-      mulFractionSubmodule C F S L (∏ i ∈ s, a i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact Submodule.one_le.mpr ⟨1, one_mem _, by simp⟩
-  | insert i s hi ih =>
-    rw [prod_insert hi, prod_insert hi]
-    refine (mul_le_mul' le_rfl ih).trans (Submodule.mul_le.mpr ?_)
-    rintro _ ⟨z, hz, hzx⟩ _ ⟨z', hz', hzy⟩
-    exact ⟨z * z', mul_mem hz hz', by rw [map_mul, ← hzx, ← hzy]; ring⟩
-
-variable [IsLocalization.Away (∏ g ∈ S, g) L]
-
-/-- Every element `j` of `J = span C F` is `g` times an element of `C[F/S]`, for `g ∈ S`. -/
-private theorem span_le_mulFractionSubmodule {g : B} (hg : g ∈ S) :
-    Submodule.span C F ≤ mulFractionSubmodule C F S L (algebraMap B L g) := by
-  refine Submodule.span_le.mpr fun f hf ↦ ?_
-  obtain ⟨u, hu⟩ := IsLocalization.Away.isUnit_of_dvd (S := L) _ (dvd_prod_of_mem (fun g ↦ g) hg)
-  have : algebraMap B L g * (↑u⁻¹ * algebraMap B L f) = algebraMap B L f := by
-    rw [← hu, Units.mul_inv_cancel_left]
-  exact ⟨_, mem_fractionSubalgebra_of_mul_eq hf hg this, this⟩
-
-/-- Every element `y` of `Jⁿᵏ`, with `k = #S`, is `tⁿ` times an element of `C[F/S]`. -/
-private theorem exists_mem_prod_pow_mul_eq {n : ℕ} {y : B}
-    (hy : y ∈ Submodule.span C F ^ (n * #S)) :
-    ∃ z ∈ fractionSubalgebra C F S L, algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L y := by
-  -- `Jⁿᵏ` is the product of the copies of `J` indexed by `range n ×ˢ S`.
-  have h : Submodule.span C F ^ (n * #S) ≤
-      mulFractionSubmodule C F S L (algebraMap B L (∏ g ∈ S, g) ^ n) :=
-    calc Submodule.span C F ^ (n * #S) = ∏ _ ∈ range n ×ˢ S, Submodule.span C F := by
-          rw [prod_const, card_product, card_range]
-      _ ≤ ∏ x ∈ range n ×ˢ S, mulFractionSubmodule C F S L (algebraMap B L x.2) :=
-          prod_le_prod fun x hx ↦ span_le_mulFractionSubmodule (mem_product.mp hx).2
-      _ ≤ _ := prod_le_mulFractionSubmodule _ _
-      _ = _ := by simp only [prod_product, prod_const, card_range, map_prod]
-  exact h hy
+variable {C F S L} [IsLocalization.Away (∏ g ∈ S, g) L]
 
 variable (C L) in
 /-- The `C`-algebra map `R(J)_(t T^{#S}) → L` sending `x/(t T^{#S})ⁿ` to `x(1)/tⁿ`. -/
@@ -549,7 +532,9 @@ private theorem range_awayToLocalization (hS : (S : Set B) ⊆ F) :
   refine le_antisymm ?_ (fractionSubalgebra_le_iff.mpr fun f hf f' hf' z hz ↦ ?_)
   · intro y hy
     obtain ⟨n, b, hb, hyb⟩ := (coeffSubalgebra.mem_range_awayLift_iff _ _).mp hy
-    obtain ⟨z, hz, hzb⟩ := exists_mem_prod_pow_mul_eq (L := L) (by rwa [smul_eq_mul] at hb)
+    obtain ⟨z, hz, hzb⟩ := exists_mem_prod_pow_mul_eq (L := L)
+      (fun f' hf' ↦ IsLocalization.Away.isUnit_of_dvd _ (dvd_prod_of_mem (fun g ↦ g) hf'))
+      (by rwa [smul_eq_mul] at hb)
     rw [coe_monomialProd, coeff_monomial_same, ← hzb, mul_comm y] at hyb
     rwa [((IsLocalization.Away.algebraMap_isUnit (∏ g ∈ S, g)).pow n).mul_left_cancel hyb]
   · exact ⟨_, awayToLocalization_mk_monomialDegreeOne_mul hS hf hf' hz⟩

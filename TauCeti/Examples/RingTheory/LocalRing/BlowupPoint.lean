@@ -59,16 +59,12 @@ private theorem fractionSubalgebra_pair_mul {g : K} (hg : g ≠ 0) :
     · simpa [hg] using hv
   · have hA := Subring.le_toSubring_fractionSubalgebra (L := K)
       (A := (Algebra.adjoin k {x, x * v}).toSubring) (F := {g, g * v}) (S := {g})
-    intro z hz
-    induction hz using Algebra.adjoin_induction with
-    | mem z hz =>
-      obtain rfl | rfl := hz
-      · exact hA (Algebra.subset_adjoin (by simp))
-      · exact mem_fractionSubalgebra_of_mul_eq (by simp : g * z ∈ _) (Finset.mem_singleton_self g)
-          rfl
-    | algebraMap r => exact hA ((Algebra.adjoin k {x, x * v}).algebraMap_mem r)
-    | add a b _ _ ha hb => exact add_mem ha hb
-    | mul a b _ _ ha hb => exact mul_mem ha hb
+    rw [Algebra.adjoin_eq_ring_closure, Subring.closure_le, Set.union_subset_iff,
+      Set.range_subset_iff]
+    refine ⟨fun r ↦ hA ((Algebra.adjoin k {x, x * v}).algebraMap_mem r), ?_⟩
+    rintro z (rfl | rfl)
+    · exact hA (Algebra.subset_adjoin (by simp))
+    · exact mem_fractionSubalgebra_of_mul_eq (by simp : g * z ∈ _) (Finset.mem_singleton_self g) rfl
 
 /-- The chart at `x` of the blowup of `(x, y)` over `k[x, y]` is `k[x, y/x]`. -/
 theorem fractionSubalgebra_pair (hx : x ≠ 0) :
@@ -169,10 +165,8 @@ private theorem snd_mem_originLocalRing (h : AlgebraicIndependent k ![x, v]) :
 `R₀·g + R₀·gv = R₀·g`. -/
 theorem span_originLocalRing (h : AlgebraicIndependent k ![x, v]) (g : K) :
     span (originLocalRing h).toSubring {g, g * v} = span (originLocalRing h).toSubring {g} := by
-  refine le_antisymm (span_le.2 ?_) (span_mono (by simp))
-  rintro z (rfl | rfl)
-  · exact mem_span_singleton_self _
-  · exact mem_span_singleton.2 ⟨⟨v, snd_mem_originLocalRing h⟩, mul_comm _ _⟩
+  rw [Set.pair_comm]
+  exact span_insert_eq_span (mem_span_singleton.2 ⟨⟨v, snd_mem_originLocalRing h⟩, mul_comm _ _⟩)
 
 /-- The blowup point `R₀` of the ideal `M = (x, xv)` of `A = k[x, xv]` does not have `R₀·M = R₀`. -/
 theorem span_originLocalRing_ne_one (h : AlgebraicIndependent k ![x, v]) :
