@@ -159,10 +159,11 @@ private theorem exists_isFundamentalClassRel_zeroEquiv_eq_one_circleCos
   · exact ⟨0, fun h ↦ absurd h hxy⟩
 
 include hdense in
-/-- **Representing fundamental classes of the trajectory spaces does not suffice.** Over every
-commutative ring `R` with `2 ≠ 0`, such as `ℤ`, some twisting chain system on the trajectory spaces
-of the cosine represents fundamental classes of them but does not extend to the Latour cells: the
-one with coefficient `1` on both trajectories from the maximum to the minimum. -/
+/-- **Representing fundamental classes of the trajectory spaces does not imply extending to the
+Latour cells.** Over every commutative ring `R` with `2 ≠ 0`, such as `ℤ`, some twisting chain
+system on the trajectory spaces of the cosine represents fundamental classes of them but does not
+extend to the Latour cells: the one with coefficient `1` on both trajectories from the maximum to
+the minimum. -/
 theorem exists_representsFundamentalClasses_and_not_extendsToLatourCells_circleCos
     [Countable ι] (h2 : (2 : R) ≠ 0) :
     ∃ S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ) circleCos ↦
