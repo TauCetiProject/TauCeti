@@ -80,18 +80,6 @@ theorem mem_spectrum_fiberCLM_iff {f : A ⟶ A} {x : X} {μ : ℂ} :
     μ ∈ spectrum ℂ (f.fiberCLM x) ↔ HasEigenvalue (f.fiberMap x) μ := by
   rw [ContinuousLinearMap.spectrum_eq, Hom.coe_fiberCLM, hasEigenvalue_iff_mem_spectrum]
 
-/-- A bundle map `g` with `f ≫ g = g ≫ f'` vanishes on the eigenvectors of `f` for the scalars that
-are not eigenvalues of `f'`. -/
-theorem fiberMap_apply_eq_zero_of_hasEigenvector {f : A ⟶ A} {f' : D ⟶ D} {g : A ⟶ D}
-    (hg : f ≫ g = g ≫ f') {x : X} {μ : ℂ} {v : A.Fiber x} (hv : HasEigenvector (f.fiberMap x) μ v)
-    (hμ : ¬HasEigenvalue (f'.fiberMap x) μ) : g.fiberMap x v = 0 := by
-  have h : f'.fiberMap x ∘ₗ g.fiberMap x = g.fiberMap x ∘ₗ f.fiberMap x := by
-    rw [← fiberMap_comp, ← hg, fiberMap_comp]
-  -- `g` maps eigenvectors of `f` to eigenvectors of `f'`, or to zero.
-  by_contra hne
-  exact hμ (hasEigenvalue_of_hasEigenvector (hasEigenvector_iff.2
-    ⟨map_genEigenspace_le _ h μ 1 (Submodule.mem_map_of_mem hv.1), hne⟩))
-
 /-- The endomorphism `f` has no spectral value in `Z` on any fibre. -/
 def SpectrumAvoids (f : A ⟶ A) (Z : Set ℂ) : Prop :=
   ∀ x, Disjoint Z (spectrum ℂ (f.fiberCLM x))
@@ -130,11 +118,11 @@ theorem pullback (h : SpectrumAvoids f Z) {Y : Type*} [TopologicalSpace Y] (φ :
 eigenvalue of `f'`. -/
 theorem of_comp_eq (h : SpectrumAvoids f' Z) {g : A ⟶ D}
     (hg : ∀ x, Function.Injective (g.fiberMap x)) (hfg : f ≫ g = g ≫ f') : SpectrumAvoids f Z := by
-  rw [spectrumAvoids_iff_not_hasEigenvalue] at h ⊢
-  intro x μ hμ hf
-  obtain ⟨v, hv⟩ := hf.exists_hasEigenvector
-  exact hv.2 ((map_eq_zero_iff _ (hg x)).1
-    (fiberMap_apply_eq_zero_of_hasEigenvector hfg hv (h x μ hμ)))
+  simp only [spectrumAvoids_iff_not_hasEigenvalue, hasEigenvalue_iff, not_not] at h ⊢
+  refine fun x μ hμ ↦ (Submodule.eq_bot_iff _).2 fun v hv ↦ (map_eq_zero_iff _ (hg x)).1 ?_
+  -- `g` maps eigenvectors of `f` to eigenvectors of `f'`, or to zero.
+  exact (Submodule.mem_bot ℂ).1 <| (h x μ hμ).le <| mapsTo_genEigenspace_of_comp _
+    (by rw [← fiberMap_comp, ← fiberMap_comp, hfg]) μ 1 hv
 
 /-- Conjugating an endomorphism by an isomorphism does not change its spectral values. -/
 theorem of_iso (h : SpectrumAvoids f Z) (e : A ≅ D) (he : f ≫ e.hom = e.hom ≫ f') :
@@ -148,16 +136,19 @@ theorem of_iso (h : SpectrumAvoids f Z) (e : A ≅ D) (he : f ≫ e.hom = e.hom 
 every eigenvalue of `biprod.map f f'` is an eigenvalue of `f` or of `f'`. -/
 theorem biprodMap (h : SpectrumAvoids f Z) (h' : SpectrumAvoids f' Z) :
     SpectrumAvoids (biprod.map f f') Z := by
-  rw [spectrumAvoids_iff_not_hasEigenvalue] at h h' ⊢
-  intro x μ hμ hv
-  obtain ⟨v, hv⟩ := hv.exists_hasEigenvector
-  have h₁ := fiberMap_apply_eq_zero_of_hasEigenvector (biprod.map_fst f f') hv (h x μ hμ)
-  have h₂ := fiberMap_apply_eq_zero_of_hasEigenvector (biprod.map_snd f f') hv (h' x μ hμ)
+  simp only [spectrumAvoids_iff_not_hasEigenvalue, hasEigenvalue_iff, not_not] at h h' ⊢
+  refine fun x μ hμ ↦ (Submodule.eq_bot_iff _).2 fun v hv ↦ ?_
+  -- The projections map eigenvectors of the sum to eigenvectors of the summands, or to zero.
+  have h₁ : (biprod.fst : A ⊞ D ⟶ A).fiberMap x v = 0 := (Submodule.mem_bot ℂ).1 <|
+    (h x μ hμ).le <| mapsTo_genEigenspace_of_comp _
+      (by rw [← fiberMap_comp, ← fiberMap_comp, biprod.map_fst]) μ 1 hv
+  have h₂ : (biprod.snd : A ⊞ D ⟶ D).fiberMap x v = 0 := (Submodule.mem_bot ℂ).1 <|
+    (h' x μ hμ).le <| mapsTo_genEigenspace_of_comp _
+      (by rw [← fiberMap_comp, ← fiberMap_comp, biprod.map_snd]) μ 1 hv
   have ht := LinearMap.congr_fun
     (congrArg (fun k : A ⊞ D ⟶ A ⊞ D ↦ k.fiberMap x) (biprod.total (X := A) (Y := D))) v
-  simp only [fiberMap_add, fiberMap_comp, LinearMap.add_apply, LinearMap.comp_apply, h₁, h₂,
-    map_zero, add_zero, fiberMap_id, LinearMap.id_apply] at ht
-  exact hv.2 ht.symm
+  simpa only [fiberMap_add, fiberMap_comp, LinearMap.add_apply, LinearMap.comp_apply, h₁, h₂,
+    map_zero, add_zero, fiberMap_id, LinearMap.id_apply] using ht.symm
 
 end SpectrumAvoids
 
