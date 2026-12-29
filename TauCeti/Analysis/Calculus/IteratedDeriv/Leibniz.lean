@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
 # Leibniz's rule at a zero of a power, and for continuous bilinear maps
@@ -46,6 +47,13 @@ set with unique derivatives), Leibniz's rule
   at a point whose distance to every root `r i` is at most `h`.
 * `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
   `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
+* `TauCeti.iteratedDeriv_two_fun_sq`: `(f ²)'' = 2 f f'' + 2 f' ²` for `f` that is `C²` at `x`.
+* `TauCeti.iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero`,
+  `TauCeti.iteratedDeriv_two_const_mul_sq_sub_const_mul_sq`: the second derivative of
+  `b g ² - c h ²` at a point where `g′` and `h` vanish, `2 b g g'' - 2 c h' ²`.
+* `TauCeti.iteratedDeriv_two_div_sub_of_sq_identity`: from `f x ² g ² = g x ² f ² - c h ²` near
+  `x`, with `f′ x = h x = 0` and `f x`, `g x` nonzero, the quotient identity
+  `f'' x / f x - g'' x / g x = c (h′ x) ² / (f x ² g x ²)`.
 * `TauCeti.iteratedDeriv_three_fun_mul`, `TauCeti.iteratedDeriv_four_fun_mul`: the third- and
   fourth-order cases.
 * `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
@@ -204,6 +212,69 @@ theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜
     Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
     iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
   abel
+
+/-- **The second derivative of a square**: for `f` that is `C²` at `x`,
+`(f ²)'' = 2 f f'' + 2 f' ²` at `x`. -/
+theorem iteratedDeriv_two_fun_sq {A : Type*} [NormedCommRing A] [NormedAlgebra 𝕜 A] {f : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) :
+    iteratedDeriv 2 (fun t ↦ f t ^ 2) x = 2 * f x * iteratedDeriv 2 f x + 2 * deriv f x ^ 2 := by
+  simp only [pow_two]
+  rw [iteratedDeriv_two_fun_mul hf hf]
+  ring
+
+/-- At a critical point `x` of a function `f` that is `C²` at `x`, the second derivative of
+`a f ²` is `2 a f f''`. -/
+theorem iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero {A : Type*} [NormedCommRing A]
+    [NormedAlgebra 𝕜 A] {f : 𝕜 → A} {x : 𝕜} (a : A)
+    (hf : ContDiffAt 𝕜 2 f x) (hf' : deriv f x = 0) :
+    iteratedDeriv 2 (fun t ↦ a * f t ^ 2) x = 2 * a * f x * iteratedDeriv 2 f x := by
+  rw [iteratedDeriv_const_mul _ (hf.pow 2), iteratedDeriv_two_fun_sq hf, hf']
+  ring
+
+/-- If `g` has a critical point at `x` and `h` vanishes at `x`, both `C²` there, the second
+derivative of `b g ² - c h ²` at `x` is `2 b g g'' - 2 c h' ²`. This extracts the second-order
+Taylor coefficient of a quadratic identity between even and odd functions, such as the theta
+addition formulas at `z = 0`. -/
+theorem iteratedDeriv_two_const_mul_sq_sub_const_mul_sq {A : Type*} [NormedCommRing A]
+    [NormedAlgebra 𝕜 A] {g h : 𝕜 → A} {x : 𝕜} (b c : A)
+    (hg : ContDiffAt 𝕜 2 g x) (hh : ContDiffAt 𝕜 2 h x) (hg' : deriv g x = 0)
+    (hhx : h x = 0) :
+    iteratedDeriv 2 (fun t ↦ b * g t ^ 2 - c * h t ^ 2) x =
+      2 * b * g x * iteratedDeriv 2 g x - 2 * c * deriv h x ^ 2 := by
+  have hb : ContDiffAt 𝕜 2 (fun t ↦ b * g t ^ 2) x := by fun_prop
+  have hc : ContDiffAt 𝕜 2 (fun t ↦ c * h t ^ 2) x := by fun_prop
+  rw [iteratedDeriv_fun_sub hb hc, iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero b hg hg',
+    iteratedDeriv_const_mul _ (hh.pow 2), iteratedDeriv_two_fun_sq hh, hhx]
+  ring
+
+/-- **A second-order consequence of a quadratic identity**: if `f x ² g ² = g x ² f ² - c h ²`
+holds near `x`, with `f′ x = h x = 0` and `f x`, `g x` nonzero, then
+`f'' x / f x - g'' x / g x = c (h′ x) ² / (f x ² g x ²)`. Differentiating the identity once shows
+that `g′ x = 0` as well, so that hypothesis is not assumed. -/
+theorem iteratedDeriv_two_div_sub_of_sq_identity [CharZero 𝕜]
+    {f g h : 𝕜 → 𝕜} {c x : 𝕜}
+    (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) (hh : ContDiffAt 𝕜 2 h x)
+    (hf' : deriv f x = 0) (hhx : h x = 0)
+    (hfx : f x ≠ 0) (hgx : g x ≠ 0)
+    (hEq : (fun z ↦ f x ^ 2 * g z ^ 2) =ᶠ[nhds x]
+      fun z ↦ g x ^ 2 * f z ^ 2 - c * h z ^ 2) :
+    iteratedDeriv 2 f x / f x - iteratedDeriv 2 g x / g x =
+      c * deriv h x ^ 2 / (f x ^ 2 * g x ^ 2) := by
+  have hdf : HasDerivAt f (deriv f x) x := (hf.differentiableAt (by norm_num)).hasDerivAt
+  have hdg : HasDerivAt g (deriv g x) x := (hg.differentiableAt (by norm_num)).hasDerivAt
+  have hdh : HasDerivAt h (deriv h x) x := (hh.differentiableAt (by norm_num)).hasDerivAt
+  have hg' : deriv g x = 0 := by
+    have hL := (HasDerivAt.pow hdg 2).const_mul (f x ^ 2)
+    have hR := ((HasDerivAt.pow hdf 2).const_mul (g x ^ 2)).sub
+      ((HasDerivAt.pow hdh 2).const_mul c)
+    have hone := hL.unique (hR.congr_of_eventuallyEq hEq)
+    rw [hf', hhx] at hone
+    simpa [hfx, hgx, pow_succ] using hone
+  have hderiv := hEq.iteratedDeriv_eq 2
+  rw [iteratedDeriv_two_const_mul_sq_of_deriv_eq_zero _ hg hg',
+    iteratedDeriv_two_const_mul_sq_sub_const_mul_sq _ _ hf hh hf' hhx] at hderiv
+  field_simp [hfx, hgx]
+  linear_combination -hderiv / 2
 
 /-- **The third-order product rule**: for `f`, `g` that are `C³` at `x`,
 `(f g)''' = f''' g + 3 f'' g' + 3 f' g'' + f g'''` at `x`. -/

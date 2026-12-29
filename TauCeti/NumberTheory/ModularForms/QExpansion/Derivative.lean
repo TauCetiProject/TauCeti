@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 public import TauCeti.Analysis.Calculus.EulerDeriv.Basic
 public import Mathlib.NumberTheory.ModularForms.Derivative
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 
 /-!
 # Normalized derivatives of raw cusp functions
@@ -15,6 +17,13 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 At nonnegative cusp width, the Euler derivative agrees with the native normalized
 upper-half-plane derivative multiplied by the width. The basic cusp-function API
 remains independent of the normalized derivative and its modular-form notation.
+
+The first Euler formula at `q = 𝕢 h τ` describes the cusp-coordinate chain rule.
+The width-two nome specialization is
+`TauCeti.UpperHalfPlane.eulerDeriv_cuspFunction_qParam_two`.
+
+The nome derivative `TauCeti.nomeDeriv` of `JacobiTheta/HeatEquation` is the width-two case:
+`TauCeti.nomeDeriv_comp_ofComplex` states `nomeDeriv (F ∘ ofComplex) = 2 D F`.
 
 The first-order Serre cusp formulas `TauCeti.serreEuler`, `TauCeti.serreEuler_apply`,
 `TauCeti.UpperHalfPlane.cuspFunction_serreDerivative`, and
@@ -27,7 +36,63 @@ public noncomputable section
 open UpperHalfPlane
 open scoped Manifold Topology
 
+namespace TauCeti
+
+open Complex Filter Function Real
+
+variable {h : ℝ}
+
+
+/-- The Euler operator on the cusp function of an `h`-periodic map is
+`h / (2 π i)` times its representative's derivative: the width times the normalized derivative.
+The formula holds at every width and for totalized derivatives. -/
+theorem UpperHalfPlane.eulerDeriv_cuspFunction_qParam (f : ℍ → ℂ) {g : ℂ → ℂ}
+    (hfper : Function.Periodic (f ∘ ofComplex) h) {τ : ℂ}
+    (hfg : f ∘ ofComplex =ᶠ[𝓝 τ] g) :
+    eulerDeriv (cuspFunction h f) (Function.Periodic.qParam h τ) =
+      h / (2 * Real.pi * Complex.I) * deriv g τ := by
+  by_cases hh : h = 0
+  · subst h
+    have heq : cuspFunction 0 f =ᶠ[𝓝 (Function.Periodic.qParam 0 τ)]
+        fun _ ↦ f (ofComplex 0) := by
+      filter_upwards [eventually_ne_nhds (Function.Periodic.qParam_ne_zero τ)] with z hz
+      rw [TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero hz]
+      simp [Function.Periodic.invQParam]
+    rw [eulerDeriv_apply, smul_eq_mul, heq.deriv_eq, deriv_const]
+    simp
+  · have heq : cuspFunction h f ∘ Function.Periodic.qParam h = f ∘ ofComplex :=
+      funext fun z ↦ Function.Periodic.eq_cuspFunction hh hfper z
+    have hn := mul_ne_zero (Function.Periodic.qParam_ne_zero (h := h) τ)
+      (div_ne_zero Complex.two_pi_I_ne_zero (Complex.ofReal_ne_zero.mpr hh))
+    have hd := (Periodic.hasStrictDerivAt_qParam h τ).deriv_comp
+      (F := cuspFunction h f) hn
+    rw [heq, hfg.deriv_eq] at hd
+    simp only [smul_eq_mul] at hd
+    rw [eulerDeriv_apply, smul_eq_mul, hd]
+    field_simp [Complex.ofReal_ne_zero.mpr hh]
+end TauCeti
+
 namespace TauCeti.UpperHalfPlane
+
+/-- The factor `h / (2 π i)` of the Euler operator at width `h = 2`. -/
+private theorem two_div_two_pi_mul_I :
+    ((2 : ℝ) : ℂ) / (2 * (Real.pi : ℂ) * Complex.I) =
+      ((Real.pi : ℂ) * Complex.I)⁻¹ := by
+  have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
+  push_cast
+  field_simp
+
+open _root_.UpperHalfPlane
+open scoped Topology
+
+/-- At width two, the Euler derivative of a periodic cusp function is the nome derivative
+of any function representing its local germ. -/
+theorem eulerDeriv_cuspFunction_qParam_two (f : ℍ → ℂ) {g : ℂ → ℂ}
+    (hfper : Function.Periodic (f ∘ ofComplex) 2) {τ : ℂ}
+    (hfg : f ∘ ofComplex =ᶠ[𝓝 τ] g) :
+    TauCeti.eulerDeriv (cuspFunction 2 f) (Function.Periodic.qParam 2 τ) = nomeDeriv g τ := by
+  rw [eulerDeriv_cuspFunction_qParam (h := (2 : ℝ)) f hfper hfg, nomeDeriv_def]
+  rw [two_div_two_pi_mul_I]
 
 open Complex Filter Function Real
 
@@ -58,6 +123,22 @@ theorem eulerDeriv_cuspFunction {h : ℝ} (hh : 0 ≤ h) {F : ℍ → ℂ} {q : 
 
 
 end TauCeti.UpperHalfPlane
+
+namespace TauCeti
+
+open Complex Real
+
+open Derivative in
+/-- The nome derivative is twice Mathlib's normalized derivative on the upper half-plane:
+`nomeDeriv (F ∘ ofComplex) = 2 D F`, the width-two case of the cusp-width formula above. -/
+theorem nomeDeriv_comp_ofComplex (F : ℍ → ℂ) (z : ℍ) :
+    nomeDeriv (F ∘ (_root_.UpperHalfPlane.ofComplex : ℂ → ℍ)) z =
+      2 * normalizedDerivOfComplex F z := by
+  rw [nomeDeriv_def, normalizedDerivOfComplex]
+  have hp : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
+
+end TauCeti
 
 /-! ## Serre derivatives in a cusp coordinate -/
 

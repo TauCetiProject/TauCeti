@@ -32,6 +32,7 @@ Fourier expansion, rather than introducing another definition of `E₂`.
 * `TauCeti.EisensteinSeries.hasSum_correctedE2`,
   `TauCeti.EisensteinSeries.qExpansion_coeff_correctedE2`: its convergent Fourier expansion and
   coefficient formula.
+* `TauCeti.EisensteinSeries.E2_smul_eq`: the pointwise quasimodular transformation law of `E₂`.
 * `TauCeti.EisensteinSeries.correctedE2_eq_zero_iff`,
   `TauCeti.EisensteinSeries.correctedE2_mem_cuspFormSubmodule_iff`: the corrected form is zero or
   cuspidal exactly at level one.
@@ -196,5 +197,20 @@ theorem correctedE2_mem_cuspFormSubmodule_iff :
   · rintro rfl
     rw [correctedE2_one]
     exact Submodule.zero_mem _
+
+/-- **The quasimodular transformation law of `E₂`**: for `γ = (a b; c d) ∈ SL(2, ℤ)`,
+`E₂(γ z) = (c z + d)² E₂(z) + 6 c (c z + d) / (π i)`. This is the pointwise form of Mathlib's
+`EisensteinSeries.E2_slash_action`, with `ζ(2) = π² / 6`. -/
+theorem E2_smul_eq (γ : SL(2, ℤ)) (z : ℍ) :
+    _root_.EisensteinSeries.E2 (γ • z) =
+      denom γ z ^ 2 * _root_.EisensteinSeries.E2 z + 6 * γ 1 0 * denom γ z / (Real.pi * I) := by
+  have h := congrFun (_root_.EisensteinSeries.E2_slash_action γ) z
+  simp only [SL_slash_apply, _root_.EisensteinSeries.D2, Pi.sub_apply, Pi.smul_apply,
+    smul_eq_mul] at h
+  have hd := denom_ne_zero γ z
+  have hpi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [_root_.zpow_neg, zpow_ofNat, riemannZeta_two] at h
+  field_simp [I_ne_zero] at h ⊢
+  linear_combination I * h - 6 * (γ 1 0 : ℂ) * denom γ z * I_sq
 
 end TauCeti.EisensteinSeries

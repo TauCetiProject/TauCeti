@@ -46,6 +46,7 @@ and at `c τ` for real `c > 0`, where the branches of `√(c τ)` and `√τ` di
   for every integer `m`.
 * `TauCeti.ModularForm.eta_two_mul`, `TauCeti.ModularForm.eta_div_two`,
   `TauCeti.ModularForm.eta_add_one_div_two`: the three product identities above.
+* `TauCeti.ModularForm.logDeriv_eta_comp_mul_left`: `(log η(c ·))′(τ) = c (π i / 12) E₂(c τ)`.
 * `TauCeti.ModularForm.eta_neg_one_div_sq`: `η(-1/τ)² = -i τ η(τ)²` on the upper half-plane.
 * `TauCeti.ModularForm.eta_neg_one_div_ofReal_mul_mul`: `η(-1/(c τ)) η(τ) = √c η(c τ) η(-1/τ)`
   for real `c > 0`.
@@ -231,6 +232,17 @@ theorem eta_neg_one_div_ofReal_mul_mul {c : ℝ} (hc : 0 < c) {τ : ℂ} (hτ : 
   have hsqrt : Complex.sqrt (c * τ) = √c * Complex.sqrt τ := by
     rw [Complex.sqrt_ofReal_mul hc.le τ, Complex.sqrt_of_nonneg (zero_le_real.2 hc.le), ofReal_re]
   rw [h₁, h₂, hsqrt]
+  ring
+
+/-- **The logarithmic derivative of a dilated eta function**: if `0 < im (c τ)`, then
+`(log η(c ·))′(τ) = c (π i / 12) E₂(c τ)`, by Mathlib's `ModularForm.logDeriv_eta_eq_E2`
+and the chain rule. -/
+theorem logDeriv_eta_comp_mul_left (c : ℂ) {τ : ℂ} (hτ : 0 < (c * τ).im) :
+    logDeriv (fun σ ↦ η (c * σ)) τ = c * (π * I / 12 * EisensteinSeries.E2 ⟨c * τ, hτ⟩) := by
+  have heta := _root_.ModularForm.logDeriv_eta_eq_E2 ⟨c * τ, hτ⟩
+  rw [show (fun σ ↦ η (c * σ)) = η ∘ fun σ ↦ c * σ from rfl,
+    logDeriv_comp (_root_.ModularForm.differentiableAt_eta_of_mem_upperHalfPlaneSet hτ)
+      (by fun_prop), heta, deriv_const_mul_field', deriv_id'']
   ring
 
 end TauCeti.ModularForm

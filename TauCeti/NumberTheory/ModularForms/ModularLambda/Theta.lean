@@ -11,6 +11,8 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
+import TauCeti.Analysis.SpecialFunctions.JacobiTheta.DerivativesAtZero
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.HeatEquation
 
 /-!
 # The modular `λ` function as a quotient of theta constants
@@ -51,6 +53,11 @@ Read backwards, with Jacobi's product `θ₄(0|τ) = ∏_{n ≥ 1} (1 - q^{2n-1}
 * `TauCeti.ModularForm.one_sub_modularLambda_eq_tprod_div_tprod`,
   `TauCeti.ModularForm.modularLambda_mul_one_sub_eq_mul_div_tprod`: the product formulas for `1 - λ`
   and `λ (1 - λ)`.
+* `TauCeti.ModularForm.nomeDeriv_modularLambda`: `q dλ/dq = λ θ₄(0|τ)⁴`, using
+  the `TauCeti.nomeDeriv` operator from `JacobiTheta/HeatEquation`. The general bridge
+  `nomeDeriv (F ∘ ofComplex) = 2 D F` to Mathlib's normalized derivative is
+  `TauCeti.nomeDeriv_comp_ofComplex`, in
+  `TauCeti.NumberTheory.ModularForms.QExpansion.Derivative`.
 
 ## References
 
@@ -117,6 +124,34 @@ theorem one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four {
     1 - modularLambda τ = (jacobiThetaFour 0 τ / jacobiThetaThree 0 τ) ^ 4 := by
   rw [one_sub_modularLambda_eq_thetaComplModulus_sq hτ, thetaComplModulus_def]
   ring
+
+/-! ### Nome derivative -/
+
+/-- **The nome derivative of `λ`**: on the upper half-plane, `q dλ/dq = λ θ₄(0|τ)⁴`. -/
+theorem nomeDeriv_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :
+    nomeDeriv modularLambda τ = modularLambda τ * jacobiThetaFour 0 τ ^ 4 := by
+  have h3 := jacobiThetaThree_zero_ne_zero hτ
+  have h4 := jacobiThetaFour_zero_ne_zero hτ
+  have hratio :=
+    iteratedDeriv_two_jacobiThetaFour_div_sub_iteratedDeriv_two_jacobiThetaThree_div τ
+  rw [div_sub_div _ _ h4 h3, div_eq_iff (mul_ne_zero h4 h3)] at hratio
+  simp only [iteratedDeriv_eq_iterate] at hratio
+  -- near `τ`, `λ = 1 - (θ₄/θ₃)⁴`; differentiate with the heat equation for `θ₃` and `θ₄`
+  have hlocal : HasDerivAt (fun σ ↦ 1 - (jacobiThetaFour 0 σ / jacobiThetaThree 0 σ) ^ 4)
+      (π * I * (modularLambda τ * jacobiThetaFour 0 τ ^ 4)) τ := by
+    convert (hasDerivAt_const τ (1 : ℂ)).sub (((hasDerivAt_jacobiThetaFour_snd 0 hτ.ne').div
+      (hasDerivAt_jacobiThetaThree_snd 0 hτ.ne') h3).pow 4) using 1
+    rw [modularLambda_eq_jacobiThetaTwo_div_jacobiThetaThree_pow_four hτ]
+    simp only [Pi.div_apply, Nat.cast_ofNat, Nat.reduceSub]
+    field_simp
+    linear_combination -π * I * jacobiThetaFour 0 τ ^ 3 * hratio
+  have heq : modularLambda =ᶠ[nhds τ]
+      fun σ ↦ 1 - (jacobiThetaFour 0 σ / jacobiThetaThree 0 σ) ^ 4 := by
+    filter_upwards [(isOpen_lt continuous_const continuous_im).mem_nhds hτ] with σ hσ
+    rw [← one_sub_modularLambda_eq_jacobiThetaFour_div_jacobiThetaThree_pow_four hσ, sub_sub_cancel]
+  rw [(hlocal.congr_of_eventuallyEq heq).nomeDeriv_eq]
+  have hp : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
 
 /-! ### Product formulas for `1 - λ` and `λ (1 - λ)` -/
 

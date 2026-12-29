@@ -5,6 +5,8 @@ Authors: Tau Ceti
 -/
 module
 
+import Mathlib.Analysis.Normed.Group.InfiniteSum
+
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.OrdinaryHypergeometric
 public import Mathlib.RingTheory.PowerSeries.Derivative
@@ -75,6 +77,11 @@ transformations, are proved.
   differentiable everywhere.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
+* `TauCeti.map_ordinaryHypergeometricCoefficient`: hypergeometric coefficients commute with field
+  homomorphisms; `TauCeti.ofReal_ordinaryHypergeometricCoefficient` is its real-to-complex case.
+* `TauCeti.ordinaryHypergeometric_eq_zero_of_one_lt_norm`: if none of `a`, `b`, `c` is a
+  nonpositive integer, `₂F₁(a, b; c; z)` takes the value `0` for `1 < ‖z‖`, where its series
+  diverges.
 * `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`: Gauss's contiguous relation DLMF 15.5.12
   `(b - a) • ₂F₁(a, b; c; z) + a • ₂F₁(a + 1, b; c; z) - b • ₂F₁(a, b + 1; c; z) = 0` on the open
   unit ball of a complete normed division algebra over the real or complex parameter field.
@@ -729,5 +736,46 @@ theorem mk_ordinaryHypergeometricCoefficient_gaussEquation (a b c : K)
   linear_combination hθ
 
 end FormalGaussEquation
+
+end TauCeti
+
+namespace TauCeti
+
+/-- If none of `a`, `b`, `c` is a nonpositive integer, Mathlib's `₂F₁(a, b; c; z)` takes the
+value `0` for `1 < ‖z‖`, where its series diverges. -/
+theorem ordinaryHypergeometric_eq_zero_of_one_lt_norm {𝕂 𝔸 : Type*} [RCLike 𝕂]
+    [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] {a b c : 𝕂} {z : 𝔸}
+    (habc : ∀ n : ℕ, (n : 𝕂) ≠ -a ∧ (n : 𝕂) ≠ -b ∧ (n : 𝕂) ≠ -c)
+    (hz : 1 < ‖z‖) : (ordinaryHypergeometric a b c z : 𝔸) = 0 := by
+  rw [ordinaryHypergeometric_eq_tsum]
+  apply tsum_eq_zero_of_not_summable
+  intro hs
+  have hn := hs.tendsto_atTop_zero.norm
+  have hrad := (ordinaryHypergeometricSeries 𝔸 a b c).le_radius_of_tendsto
+    (r := ‖z‖₊) (by simpa [ordinaryHypergeometricSeries,
+      FormalMultilinearSeries.ofScalars_norm, norm_smul, norm_pow] using hn)
+  rw [ordinaryHypergeometricSeries_radius_eq_one 𝔸 a b c habc] at hrad
+  have hle : ‖z‖ ≤ 1 := by exact_mod_cast hrad
+  exact not_le_of_gt hz hle
+
+end TauCeti
+
+namespace TauCeti
+
+/-- Hypergeometric coefficients commute with field homomorphisms. -/
+theorem map_ordinaryHypergeometricCoefficient {K L : Type*} [Field K] [Field L]
+    (f : K →+* L) (a b c : K) (n : ℕ) :
+    f (ordinaryHypergeometricCoefficient a b c n) =
+      ordinaryHypergeometricCoefficient (f a) (f b) (f c) n := by
+  have hpoch (k : ℕ) (r : K) :
+      f ((ascPochhammer K k).eval r) = (ascPochhammer L k).eval (f r) := by
+    rw [← Polynomial.eval₂_at_apply, ← Polynomial.eval_map, ascPochhammer_map]
+  simp only [ordinaryHypergeometricCoefficient, map_mul, map_inv₀, map_natCast, hpoch]
+
+/-- Casting a real Gauss coefficient into `ℂ` gives the coefficient at the cast parameters. -/
+theorem ofReal_ordinaryHypergeometricCoefficient (a b c : ℝ) (n : ℕ) :
+    ((ordinaryHypergeometricCoefficient a b c n : ℝ) : ℂ) =
+      ordinaryHypergeometricCoefficient (a : ℂ) (b : ℂ) (c : ℂ) n := by
+  simpa using map_ordinaryHypergeometricCoefficient Complex.ofRealHom a b c n
 
 end TauCeti

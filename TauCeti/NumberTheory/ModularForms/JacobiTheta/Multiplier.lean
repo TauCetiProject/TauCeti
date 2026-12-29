@@ -10,10 +10,13 @@ public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable
 public import TauCeti.NumberTheory.LegendreSymbol.KroneckerSymbol
+public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Kronecker
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.EtaQuotient
 import TauCeti.NumberTheory.ModularForms.JacobiTheta.OneVariable
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 
 /-!
 # The theta multiplier on `Γ₀(4)`
@@ -50,6 +53,11 @@ Passing from `γ` to `-γ` extends the formula from `c ≥ 0` to negative `c`.
   Shimura's formula for `j(γ, z)` and `θ(γ • z)` on `Γ₀(4)`.
 * `TauCeti.thetaAutomorphy_sq_of_mem_Gamma0`: the square law `j(γ, z)² = χ₄(d) (c z + d)`.
 * `TauCeti.norm_thetaAutomorphy_sq_of_mem_Gamma0`: its absolute value `|j(γ, z)|² = |c z + d|`.
+* `TauCeti.jacobiThetaThree_zero_sq_smul_of_mem_Gamma_two`,
+  `TauCeti.jacobiThetaThree_zero_sq_smul_of_mem_Gamma_four`: since `θ₃(0|τ) = θ(τ/2)`,
+  conjugating by
+  `diag(2, 1)` turns the square law into the weight-one law `θ₃(0|γ τ)² = χ₄(d) (c τ + d) θ₃(0|τ)²`
+  for `γ ∈ Γ(2)`; on `Γ(4)` the character is trivial.
 
 ## References
 
@@ -456,5 +464,61 @@ theorem norm_thetaAutomorphy_sq_of_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ Ga
   have hd := Int.odd_iff.mp (CongruenceSubgroup.odd_apply_one_one_of_mem_Gamma0 (by decide) hγ)
   rw [← norm_pow, thetaAutomorphy_sq_of_mem_Gamma0 hγ, norm_mul, ZMod.χ₄_int_eq_if_mod_four]
   split_ifs <;> first | omega | simp
+
+/-! ### The weight-one law for `θ₃(0|τ)²` on `Γ(2)` -/
+
+/-- For `γ = (a b; c d) ∈ Γ(2)` the entry `d` is odd, so `χ₄(d) = ±1` and `χ₄(d)² = 1`. -/
+theorem χ₄_apply_one_one_sq_of_mem_Gamma_two {γ : SL(2, ℤ)}
+    (hγ : γ ∈ CongruenceSubgroup.Gamma 2) :
+    (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ 2 = 1 := by
+  have hd : γ 1 1 % 2 = 1 % 2 :=
+    (ZMod.intCast_eq_intCast_iff' (γ 1 1) 1 2).mp (by exact_mod_cast (Gamma_mem.mp hγ).2.2.2)
+  rw [ZMod.χ₄_int_eq_if_mod_four]
+  split_ifs <;> first | omega | simp
+
+/-- For `γ = (a b; c d) ∈ Γ(4)` the character value `χ₄(d)` is `1`. -/
+theorem χ₄_apply_one_one_of_mem_Gamma_four {γ : SL(2, ℤ)}
+    (hγ : γ ∈ CongruenceSubgroup.Gamma 4) :
+    (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) = 1 := by
+  simp [(Gamma_mem.mp hγ).2.2.2]
+
+/-- **The weight-one law for `θ₃²` on `Γ(2)`**: for `γ = (a b; c d) ∈ Γ(2)`,
+`θ₃(0|γ τ)² = χ₄(d) (c τ + d) θ₃(0|τ)²`. Since `θ₃(0|τ) = θ(τ/2)`, this is the square law
+`TauCeti.thetaAutomorphy_sq_of_mem_Gamma0` for the conjugate `(a, b/2; 2c, d) ∈ Γ₀(4)` at `τ/2`. -/
+theorem jacobiThetaThree_zero_sq_smul_of_mem_Gamma_two {γ : SL(2, ℤ)}
+    (hγ : γ ∈ CongruenceSubgroup.Gamma 2) (z : ℍ) :
+    jacobiThetaThree 0 ((γ • z : ℍ) : ℂ) ^ 2 =
+      (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) * UpperHalfPlane.denom γ z * jacobiThetaThree 0 z ^ 2 := by
+  have hγm := Gamma_mem.mp hγ
+  obtain ⟨b, hb⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd (γ 0 1) 2).mp hγm.2.1
+  let δ := conjInvScale 2 γ b hb
+  let w : ℍ := (scaleGL 2)⁻¹ • z
+  have hδ : δ ∈ Gamma0 4 := conjInvScale_mem_Gamma0 2 2
+        ((ZMod.intCast_zmod_eq_zero_iff_dvd (γ 1 0) 2).mp
+          (CongruenceSubgroup.Gamma_mem.mp hγ).2.2.1) b hb
+  have hθ := jacobiTheta_two_mul_smul δ w
+  have hj := thetaAutomorphy_sq_of_mem_Gamma0 hδ w
+  have hlinear : (δ 1 0 : ℂ) * w + δ 1 1 = UpperHalfPlane.denom γ z := by
+    simp only [δ, w, coe_inv_scaleGL_smul]
+    simp [UpperHalfPlane.denom, conjInvScale_apply_one_zero]
+    ring
+  have hd : δ 1 1 = γ 1 1 := by simp [δ]
+  rw [hlinear, hd] at hj
+  rw [conjInvScale_smul_inv_scaleGL_smul, coe_inv_scaleGL_smul, coe_inv_scaleGL_smul] at hθ
+  simp only [jacobiThetaThree_zero]
+  have hθ' : jacobiTheta ((γ • z : ℍ) : ℂ) = thetaAutomorphy δ w * jacobiTheta (z : ℂ) := by
+    rw [show ((γ • z : ℍ) : ℂ) = 2 * (((γ • z : ℍ) : ℂ) / 2) by ring,
+      show (z : ℂ) = 2 * ((z : ℂ) / 2) by ring]
+    exact hθ
+  rw [hθ', mul_pow, hj]
+
+/-- **The weight-one law for `θ₃²` on `Γ(4)`**: for `γ = (a b; c d) ∈ Γ(4)`,
+`θ₃(0|γ τ)² = (c τ + d) θ₃(0|τ)²`. -/
+theorem jacobiThetaThree_zero_sq_smul_of_mem_Gamma_four {γ : SL(2, ℤ)}
+    (hγ : γ ∈ CongruenceSubgroup.Gamma 4) (z : ℍ) :
+    jacobiThetaThree 0 ((γ • z : ℍ) : ℂ) ^ 2 =
+      UpperHalfPlane.denom γ z * jacobiThetaThree 0 z ^ 2 := by
+  rw [jacobiThetaThree_zero_sq_smul_of_mem_Gamma_two (Gamma_le_Gamma_of_dvd (by norm_num) hγ),
+    χ₄_apply_one_one_of_mem_Gamma_four hγ, one_mul]
 
 end TauCeti

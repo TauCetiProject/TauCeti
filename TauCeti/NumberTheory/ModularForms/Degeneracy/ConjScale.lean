@@ -25,7 +25,9 @@ the integral entry rearrangements on `SL(2, ℤ)` and `Γ₀(N)` that realize co
 * `TauCeti.conjInvScale d γ b hb`: the entry rearrangement `(a, d b; c, e) ↦ (a, b; d c, e)`.
   When `d ≠ 0` this is conjugation by `diag(d, 1)⁻¹` and is mutually inverse to `conjScale`; at
   `d = 0` (`TauCeti.conjScale_conjInvScale`), `conjScale 0` recovers `(a, 0; c, e)` only once
-  the discarded lower-left entry `c` is resupplied.
+  the discarded lower-left entry `c` is resupplied. On the upper half-plane it sends `τ / d` to
+  `γ τ / d` with the automorphy factor of `γ` at `τ`
+  (`TauCeti.conjInvScale_smul_inv_scaleGL_smul`, `TauCeti.denom_conjInvScale_inv_scaleGL_smul`).
 * `TauCeti.conjScaleGamma0 hδ`: for `δ ∣ N`, the homomorphism `Γ₀(N) →* SL(2, ℤ)` sending
   `(a, b; c, e)` to `(a, δ b; c / δ, e)` (conjugation by `diag(δ, 1)` when `δ ≠ 0`, and the
   diagonal part when `δ = 0`), together with its explicit entry formula
@@ -182,6 +184,16 @@ lemma conjInvScale_apply_one_zero (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ
     conjInvScale d γ b hb 1 0 = d * γ 1 0 := by
   simp
 
+/-- Conjugation by `diag(d, 1)⁻¹` multiplies the lower-left divisibility modulus by `d`. -/
+lemma conjInvScale_mem_Gamma0 (d N : ℕ) {γ : SL(2, ℤ)}
+    (hγ : (N : ℤ) ∣ γ 1 0) (b : ℤ) (hb : γ 0 1 = d * b) :
+    conjInvScale d γ b hb ∈ CongruenceSubgroup.Gamma0 (d * N) := by
+  obtain ⟨c, hc⟩ := hγ
+  rw [CongruenceSubgroup.Gamma0_mem]
+  refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ (d * N)).mpr ⟨c, ?_⟩
+  rw [conjInvScale_apply_one_zero, hc]
+  push_cast
+  ring
 /-- `conjScale` undoes `conjInvScale`. -/
 lemma conjScale_conjInvScale (d : ℕ) (γ : SL(2, ℤ)) (b : ℤ) (hb : γ 0 1 = d * b) :
     conjScale d (conjInvScale d γ b hb) (γ 1 0) (conjInvScale_apply_one_zero d γ b hb) = γ :=
@@ -229,6 +241,24 @@ lemma denom_conjScale_scaleGL_smul [NeZero d] (γ : SL(2, ℤ)) (c : ℤ) (hc : 
           ContinuousAlgEquiv.refl_apply]
     _ = denom (scaleGL d * mapGL ℝ γ) τ := by rw [← mapGL_conjScale, inv_mul_cancel_right]
     _ = denom (mapGL ℝ γ) τ := by rw [denom_cocycle_σ, denom_scaleGL, map_one, one_mul]
+
+/-- `conjInvScale d γ` sends `τ / d` to `γ τ / d`. -/
+lemma conjInvScale_smul_inv_scaleGL_smul [NeZero d] (γ : SL(2, ℤ)) (b : ℤ)
+    (hb : γ 0 1 = d * b) (τ : ℍ) :
+    conjInvScale d γ b hb • ((scaleGL d)⁻¹ • τ) = (scaleGL d)⁻¹ • (γ • τ) := by
+  have h := conjScale_smul_scaleGL_smul (conjInvScale d γ b hb) (γ 1 0)
+    (conjInvScale_apply_one_zero d γ b hb) ((scaleGL d)⁻¹ • τ)
+  rw [conjScale_conjInvScale, smul_inv_smul] at h
+  rw [h, inv_smul_smul]
+
+/-- The automorphy factor of `conjInvScale d γ` at `τ / d` is that of `γ` at `τ`. -/
+lemma denom_conjInvScale_inv_scaleGL_smul [NeZero d] (γ : SL(2, ℤ)) (b : ℤ)
+    (hb : γ 0 1 = d * b) (τ : ℍ) :
+    denom (mapGL ℝ (conjInvScale d γ b hb)) ((scaleGL d)⁻¹ • τ : ℍ) = denom (mapGL ℝ γ) τ := by
+  have h := denom_conjScale_scaleGL_smul (conjInvScale d γ b hb) (γ 1 0)
+    (conjInvScale_apply_one_zero d γ b hb) ((scaleGL d)⁻¹ • τ)
+  rw [conjScale_conjInvScale, smul_inv_smul] at h
+  exact h.symm
 
 /-- For a divisor `δ ∣ N`, the homomorphism `γ ↦ γ_δ = (a, δ b; c / δ, d)` from `Γ₀(N)` to
 `SL(2, ℤ)`, where `γ = (a b; c d)`. For `δ ≠ 0` it is the conjugation
