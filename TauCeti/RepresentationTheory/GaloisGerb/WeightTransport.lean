@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.Descent
 public import TauCeti.RepresentationTheory.GaloisGerb.Basic
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.RepresentationTheory.GaloisGerb.Grading
 
 /-!
 # Automatic transport of gerb weights
@@ -53,19 +53,8 @@ theorem smul_mem_of_separates (W : X → Submodule K M) (hspan : ⨆ x, W x = �
     (hW : ∀ x d, ∀ v ∈ W x, S.inl d • v = (d (.ofAdd x) : K) • v)
     (hsep : Function.Injective (fun x : X ↦ fun d : Multiplicative X →* Kˣ ↦
       (d (.ofAdd x) : K))) (e : E) {x : X} {v : M} (hv : v ∈ W x) :
-    e • v ∈ W (rho (S.rightHom e) x) := by
-  let := MulSemiringAction.compHom K S.rightHom
-  let := DistribMulAction.compHom M S.inl
-  let : SMulCommClass (Multiplicative X →* Kˣ) K M := ⟨fun d a w ↦ by
-    simp only [MulAction.compHom_smul_def S.inl, smul_distrib_smul,
-      MulAction.compHom_smul_def S.rightHom, S.rightHom_inl, one_smul]⟩
-  have h := TauCeti.iInf_eigenspace_eq_of_iSup_eq_top
-    (fun d : Multiplicative X →* Kˣ ↦ DistribSMul.toLinearMap K M d) (W := W)
-    (g := fun y d ↦ (d (.ofAdd y) : K))
-    (fun y w hw ↦ (Submodule.mem_iInf _).mpr fun d ↦
-      Module.End.mem_eigenspace_iff.mpr (hW y d w hw)) hspan hsep (rho (S.rightHom e) x)
-  rw [← h, Submodule.mem_iInf]
-  exact fun d ↦ Module.End.mem_eigenspace_iff.mpr
-    (inl_smul_smul_of_weight (S := S) (M := M) rho hact (fun b ↦ hW x b v hv) e d)
+    e • v ∈ W (rho (S.rightHom e) x) :=
+  (mem_iff_forall_inl_smul M W hspan hW hsep _ _).mpr
+    (inl_smul_smul_of_weight (S := S) (M := M) rho hact (fun b ↦ hW x b v hv) e)
 
 end GroupExtension.GerbModule
