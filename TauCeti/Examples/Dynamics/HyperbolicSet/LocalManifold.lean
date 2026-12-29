@@ -24,9 +24,11 @@ compared with the local stable sets `W_ε(0) = {y | |fⁿ y| ≤ ε for all n �
   (`TauCeti.Examples.localPlaque_diag_two_half_subset`,
   `TauCeti.Examples.subset_localPlaque_diag_two_half`).
 * For the Jordan block `B (x, y) = (x / 2 + y, y / 2)` the vector `v = (1, √7 - 2)` has
-  `|B v| = |v|`. The local stable set of `0` of radius `ε |v|` contains `ε v` and lies in a wedge of
-  angle less than `π` with vertex `ε v`, the intersection of two half-planes whose boundary lines
-  are different and pass through `ε v` (`TauCeti.Examples.localStableSet_jordanHalf_corner`).
+  `|B v| = |v|`. For `ε ≥ 0` the local stable set of `0` of radius `ε |v|` contains `ε v`
+  (`TauCeti.Examples.smul_wedgeVertex_mem_localStableSet_jordanHalf`) and lies in a wedge of angle
+  less than `π` with vertex `ε v`, the intersection of two half-planes whose boundary lines pass
+  through `ε v` (`TauCeti.Examples.localStableSet_jordanHalf_subset_wedge`) and are different
+  (`TauCeti.Examples.linearIndependent_wedgeVertex_wedgeNormal`).
 
   The point of this example is that a local stable set can have a corner, here at `ε v` for `ε > 0`,
   whereas plaques are images of closed balls under `C¹` embeddings. This is why plaques are only
@@ -148,30 +150,31 @@ theorem iterate_jordanHalf (n : ℕ) (x : EuclideanSpace ℝ (Fin 2)) :
     ext i
     fin_cases i <;> simp <;> ring
 
-/-- The vector `(1, √7 - 2)`, which the Jordan block maps to a vector of the same norm. -/
-def cornerVector : EuclideanSpace ℝ (Fin 2) :=
+/-- The vector `(1, √7 - 2)`, which the Jordan block maps to a vector of the same norm. Its multiple
+by `ε` is the vertex of the wedge in `localStableSet_jordanHalf_subset_wedge`. -/
+def wedgeVertex : EuclideanSpace ℝ (Fin 2) :=
   !₂[1, √7 - 2]
 
 @[simp]
-theorem cornerVector_apply_zero : cornerVector 0 = 1 := by
-  simp [cornerVector]
+theorem wedgeVertex_apply_zero : wedgeVertex 0 = 1 := by
+  simp [wedgeVertex]
 
 @[simp]
-theorem cornerVector_apply_one : cornerVector 1 = √7 - 2 := by
-  simp [cornerVector]
+theorem wedgeVertex_apply_one : wedgeVertex 1 = √7 - 2 := by
+  simp [wedgeVertex]
 
 /-- The normal `Bᵀ B v` at `v = (1, √7 - 2)` of the ellipse `|B x| = |B v|`, where `B` is the Jordan
 block. -/
-def cornerNormal : EuclideanSpace ℝ (Fin 2) :=
+def wedgeNormal : EuclideanSpace ℝ (Fin 2) :=
   !₂[(√7 - 2) / 2 + 1 / 4, 5 / 4 * (√7 - 2) + 1 / 2]
 
 @[simp]
-theorem cornerNormal_apply_zero : cornerNormal 0 = (√7 - 2) / 2 + 1 / 4 := by
-  simp [cornerNormal]
+theorem wedgeNormal_apply_zero : wedgeNormal 0 = (√7 - 2) / 2 + 1 / 4 := by
+  simp [wedgeNormal]
 
 @[simp]
-theorem cornerNormal_apply_one : cornerNormal 1 = 5 / 4 * (√7 - 2) + 1 / 2 := by
-  simp [cornerNormal]
+theorem wedgeNormal_apply_one : wedgeNormal 1 = 5 / 4 * (√7 - 2) + 1 / 2 := by
+  simp [wedgeNormal]
 
 private theorem sq_sqrt_seven_sub_two : (√7 - 2) ^ 2 = 3 - 4 * (√7 - 2) := by
   have := Real.sq_sqrt (show (0 : ℝ) ≤ 7 by norm_num)
@@ -182,23 +185,23 @@ private theorem sqrt_seven_sub_two_mem : √7 - 2 ∈ Ioo (3 / 5 : ℝ) (7 / 10)
   · linarith [(Real.lt_sqrt (by norm_num)).2 (show (13 / 5 : ℝ) ^ 2 < 7 by norm_num)]
   · linarith [(Real.sqrt_lt' (by norm_num)).2 (show (7 : ℝ) < (27 / 10) ^ 2 by norm_num)]
 
-theorem inner_cornerNormal (y : EuclideanSpace ℝ (Fin 2)) :
-    ⟪cornerNormal, y⟫_ℝ = ⟪jordanHalf cornerVector, jordanHalf y⟫_ℝ := by
+theorem inner_wedgeNormal (y : EuclideanSpace ℝ (Fin 2)) :
+    ⟪wedgeNormal, y⟫_ℝ = ⟪jordanHalf wedgeVertex, jordanHalf y⟫_ℝ := by
   simp [PiLp.inner_apply, Fin.sum_univ_two]
   ring
 
-private theorem norm_sq_cornerVector : ‖cornerVector‖ ^ 2 = 1 + (√7 - 2) ^ 2 := by
+private theorem norm_sq_wedgeVertex : ‖wedgeVertex‖ ^ 2 = 1 + (√7 - 2) ^ 2 := by
   simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
 
 /-- The Jordan block preserves the norm of `(1, √7 - 2)`. -/
-theorem norm_jordanHalf_cornerVector : ‖jordanHalf cornerVector‖ = ‖cornerVector‖ := by
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_cornerVector]
+theorem norm_jordanHalf_wedgeVertex : ‖jordanHalf wedgeVertex‖ = ‖wedgeVertex‖ := by
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_wedgeVertex]
   simp [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
   linarith [sq_sqrt_seven_sub_two]
 
 /-- The iterates of the Jordan block do not increase the norm of `(1, √7 - 2)`. -/
-theorem norm_iterate_jordanHalf_cornerVector_le (n : ℕ) :
-    ‖(⇑jordanHalf)^[n] cornerVector‖ ≤ ‖cornerVector‖ := by
+theorem norm_iterate_jordanHalf_wedgeVertex_le (n : ℕ) :
+    ‖(⇑jordanHalf)^[n] wedgeVertex‖ ≤ ‖wedgeVertex‖ := by
   have hs := sq_sqrt_seven_sub_two
   obtain ⟨hs₁, hs₂⟩ := sqrt_seven_sub_two_mem
   have key : (1 + 2 * n * (√7 - 2)) ^ 2 + (√7 - 2) ^ 2 ≤ 4 ^ n * (1 + (√7 - 2) ^ 2) := by
@@ -216,57 +219,67 @@ theorem norm_iterate_jordanHalf_cornerVector_le (n : ℕ) :
       push_cast
       nlinarith
   rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), iterate_jordanHalf, norm_smul, mul_pow,
-    norm_sq_cornerVector, norm_pow, ← pow_mul, mul_comm n 2, pow_mul]
+    norm_sq_wedgeVertex, norm_pow, ← pow_mul, mul_comm n 2, pow_mul]
   have h4 : ‖(1 / 2 : ℝ)‖ ^ 2 = 4⁻¹ := by norm_num
   rw [h4, inv_pow, inv_mul_le_iff₀ (by positivity)]
   simpa [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two] using key
 
-/-- **The local stable set of a Jordan block lies in a wedge at one of its points.** Let `B` be the
-Jordan block with eigenvalue `1/2`, `v = (1, √7 - 2)` and `w = Bᵀ B v`. For `ε ≥ 0` the point `ε v`
-lies in the local stable set of `0` of radius `ε |v|`, and this set lies in the two half-planes
-`⟪v, y⟫ ≤ ⟪v, ε v⟫` and `⟪w, y⟫ ≤ ⟪w, ε v⟫`, whose normals `v` and `w` are linearly independent. -/
-theorem localStableSet_jordanHalf_corner {ε : ℝ} (hε : 0 ≤ ε) :
-    ε • cornerVector ∈ localStableSet jordanHalf 0 (ε * ‖cornerVector‖) ∧
-      (∀ y ∈ localStableSet jordanHalf 0 (ε * ‖cornerVector‖),
-        ⟪cornerVector, y⟫_ℝ ≤ ⟪cornerVector, ε • cornerVector⟫_ℝ ∧
-          ⟪cornerNormal, y⟫_ℝ ≤ ⟪cornerNormal, ε • cornerVector⟫_ℝ) ∧
-      LinearIndependent ℝ ![cornerVector, cornerNormal] := by
-  have h0 (n : ℕ) : (⇑jordanHalf)^[n] 0 = 0 := iterate_fixed (map_zero _) n
-  have hsmul (n : ℕ) (x : EuclideanSpace ℝ (Fin 2)) :
-      (⇑jordanHalf)^[n] (ε • x) = ε • (⇑jordanHalf)^[n] x :=
-    ((Semiconj.iterate_right (f := (ε • ·)) (fun y ↦ (map_smul jordanHalf ε y).symm) n) x).symm
-  refine ⟨mem_localStableSet_iff.2 fun n ↦ ?_, fun y hy ↦ ⟨?_, ?_⟩, ?_⟩
-  · rw [h0, dist_zero_left, hsmul, norm_smul, Real.norm_of_nonneg hε]
-    exact mul_le_mul_of_nonneg_left (norm_iterate_jordanHalf_cornerVector_le n) hε
+/-- For `ε ≥ 0` the point `ε v`, where `v = (1, √7 - 2)`, lies in the local stable set of `0` of
+radius `ε |v|` of the Jordan block. -/
+theorem smul_wedgeVertex_mem_localStableSet_jordanHalf {ε : ℝ} (hε : 0 ≤ ε) :
+    ε • wedgeVertex ∈ localStableSet jordanHalf 0 (ε * ‖wedgeVertex‖) := by
+  refine mem_localStableSet_iff.2 fun n ↦ ?_
+  have hsmul : (⇑jordanHalf)^[n] (ε • wedgeVertex) = ε • (⇑jordanHalf)^[n] wedgeVertex :=
+    ((Semiconj.iterate_right (f := (ε • ·)) (fun y ↦ (map_smul jordanHalf ε y).symm) n) _).symm
+  rw [iterate_fixed (map_zero jordanHalf) n, dist_zero_left, hsmul, norm_smul,
+    Real.norm_of_nonneg hε]
+  exact mul_le_mul_of_nonneg_left (norm_iterate_jordanHalf_wedgeVertex_le n) hε
+
+/-- **The local stable set of a Jordan block lies in a wedge.** Let `B` be the Jordan block with
+eigenvalue `1/2`, `v = (1, √7 - 2)` and `w = Bᵀ B v`. The local stable set of `0` of radius `ε |v|`
+lies in the two half-planes `⟪v, y⟫ ≤ ⟪v, ε v⟫` and `⟪w, y⟫ ≤ ⟪w, ε v⟫`. Their normals `v` and `w`
+are linearly independent (`linearIndependent_wedgeVertex_wedgeNormal`), and for `ε ≥ 0` the point
+`ε v` on both boundary lines lies in the set (`smul_wedgeVertex_mem_localStableSet_jordanHalf`). -/
+theorem localStableSet_jordanHalf_subset_wedge (ε : ℝ) :
+    localStableSet jordanHalf 0 (ε * ‖wedgeVertex‖) ⊆
+      {y | ⟪wedgeVertex, y⟫_ℝ ≤ ⟪wedgeVertex, ε • wedgeVertex⟫_ℝ ∧
+        ⟪wedgeNormal, y⟫_ℝ ≤ ⟪wedgeNormal, ε • wedgeVertex⟫_ℝ} := by
+  refine fun y hy ↦ ⟨?_, ?_⟩
   · have h := mem_localStableSet_iff.1 hy 0
     rw [iterate_zero_apply, iterate_zero_apply, dist_zero_left] at h
     rw [real_inner_smul_right, real_inner_self_eq_norm_mul_norm]
-    calc _ ≤ ‖cornerVector‖ * ‖y‖ := real_inner_le_norm _ _
-      _ ≤ ‖cornerVector‖ * (ε * ‖cornerVector‖) := by gcongr
+    calc _ ≤ ‖wedgeVertex‖ * ‖y‖ := real_inner_le_norm _ _
+      _ ≤ ‖wedgeVertex‖ * (ε * ‖wedgeVertex‖) := by gcongr
       _ = _ := by ring
   · have h := mem_localStableSet_iff.1 hy 1
-    rw [h0, dist_zero_left, iterate_one] at h
-    rw [real_inner_smul_right, inner_cornerNormal, inner_cornerNormal,
-      real_inner_self_eq_norm_mul_norm, norm_jordanHalf_cornerVector]
-    calc _ ≤ ‖jordanHalf cornerVector‖ * ‖jordanHalf y‖ := real_inner_le_norm _ _
-      _ ≤ ‖cornerVector‖ * (ε * ‖cornerVector‖) := by
-        rw [norm_jordanHalf_cornerVector]
+    rw [iterate_one, map_zero, dist_zero_left] at h
+    rw [real_inner_smul_right, inner_wedgeNormal, inner_wedgeNormal,
+      real_inner_self_eq_norm_mul_norm, norm_jordanHalf_wedgeVertex]
+    calc _ ≤ ‖jordanHalf wedgeVertex‖ * ‖jordanHalf y‖ := real_inner_le_norm _ _
+      _ ≤ ‖wedgeVertex‖ * (ε * ‖wedgeVertex‖) := by
+        rw [norm_jordanHalf_wedgeVertex]
         gcongr
       _ = _ := by ring
-  · rw [LinearIndependent.pair_iff]
-    intro a b hab
-    have h₀ := congrArg (· 0) hab
-    have h₁ := congrArg (· 1) hab
-    simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, PiLp.zero_apply,
-      cornerVector_apply_zero, cornerVector_apply_one, cornerNormal_apply_zero,
-      cornerNormal_apply_one, mul_one] at h₀ h₁
-    have hs := sq_sqrt_seven_sub_two
-    obtain ⟨hs₁, -⟩ := sqrt_seven_sub_two_mem
-    generalize √7 - 2 = s at *
-    have hb : b * (3 * s - 1) = 0 := by linear_combination h₁ - s * h₀ + b / 2 * hs
-    have hb0 : b = 0 := (mul_eq_zero.1 hb).resolve_right (by linarith)
-    subst hb0
-    exact ⟨by simpa using h₀, rfl⟩
+
+/-- The normals `v = (1, √7 - 2)` and `Bᵀ B v` of the two half-planes in
+`localStableSet_jordanHalf_subset_wedge` are linearly independent, so the boundary lines are
+different. -/
+theorem linearIndependent_wedgeVertex_wedgeNormal :
+    LinearIndependent ℝ ![wedgeVertex, wedgeNormal] := by
+  rw [LinearIndependent.pair_iff]
+  intro a b hab
+  have h₀ := congrArg (· 0) hab
+  have h₁ := congrArg (· 1) hab
+  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul, PiLp.zero_apply,
+    wedgeVertex_apply_zero, wedgeVertex_apply_one, wedgeNormal_apply_zero,
+    wedgeNormal_apply_one, mul_one] at h₀ h₁
+  have hs := sq_sqrt_seven_sub_two
+  obtain ⟨hs₁, -⟩ := sqrt_seven_sub_two_mem
+  generalize √7 - 2 = s at *
+  have hb : b * (3 * s - 1) = 0 := by linear_combination h₁ - s * h₀ + b / 2 * hs
+  have hb0 : b = 0 := (mul_eq_zero.1 hb).resolve_right (by linarith)
+  subst hb0
+  exact ⟨by simpa using h₀, rfl⟩
 
 end
 
