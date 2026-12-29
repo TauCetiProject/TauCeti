@@ -97,6 +97,15 @@ theorem coe_toEndomorphism_mul_self (J : ContMDiffAlmostComplexStructure I n M) 
 theorem almostComplexStructureAt_apply (J : ContMDiffAlmostComplexStructure I n M) (x : M)
     (v : TangentSpace I x) : J.almostComplexStructureAt x v = J x v := (rfl)
 
+/-- The continuous endomorphism of the fibrewise structure at `x` is the value of the bundled
+section at `x`. -/
+theorem toContinuousLinearMap_almostComplexStructureAt [FiniteDimensional ℝ E]
+    (J : ContMDiffAlmostComplexStructure I n M) (x : M) :
+    LinearMap.toContinuousLinearMap (J.almostComplexStructureAt x).toLinearMap =
+      J.toEndomorphism x := by
+  ext v
+  exact J.almostComplexStructureAt_apply x v
+
 /-- Applying the structure twice negates a tangent vector. -/
 @[simp]
 theorem apply_apply (J : ContMDiffAlmostComplexStructure I n M) (x : M)

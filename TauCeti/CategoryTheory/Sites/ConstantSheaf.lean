@@ -68,6 +68,8 @@ sheaf with value a zero object is zero (`CategoryTheory.Sheaf.isZero_constantShe
   with the inverse comparison is the unit of `u^* ⊣ u_*` on sections over `T`.
 * `CategoryTheory.Sheaf.constantSheafCompComposeAndSheafifyIso`: `Sheaf.composeAndSheafify J G`
   sends the constant sheaf with value `X` to the constant sheaf with value `G X`.
+* `CategoryTheory.Sheaf.isConstant_constantSheaf_obj`: every constant sheaf
+  `(constantSheaf J D).obj X` is constant.
 -/
 
 public section
@@ -383,6 +385,12 @@ lemma constantSheafCompComposeAndSheafifyIso_inv_app (X : A) :
   (rfl)
 
 end
+
+/-- Every sheaf in the image of `constantSheaf J D` is constant. -/
+instance isConstant_constantSheaf_obj {C : Type*} [Category* C] (J : GrothendieckTopology C)
+    {D : Type*} [Category* D] [HasWeakSheafify J D] (X : D) :
+    ((constantSheaf J D).obj X).IsConstant J :=
+  Sheaf.isConstant_of_iso J (Iso.refl _)
 
 section
 
