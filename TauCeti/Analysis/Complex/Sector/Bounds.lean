@@ -34,6 +34,9 @@ reciprocal, `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`
 `(1 - max c (-1)) / 2 * (t + ‖z‖) ≤ ‖t - z‖` for `0 ≤ t`, and in multiplicative form
 `(1 - max c (-1)) / 2 * (1 + ‖z‖ t) ≤ ‖1 - z t‖` for `0 ≤ t`
 (`Complex.mul_one_add_le_norm_one_sub_mul`).
+For `0 ≤ ρ` the distance of `ρ e^{iφ}` from `-1` is at least `sin δ` when `|φ| ≤ π - δ` with `0 ≤ δ`
+(`TauCeti.sin_le_norm_one_add_ofReal_mul_exp_mul_I`), so it is bounded below along every ray
+`|φ| < π` (`TauCeti.exists_pos_le_norm_one_add_ofReal_mul_exp_mul_I`).
 On a half plane `Re z ≤ r₀` with `Q ≥ 4 r₀` or `‖z‖ ≥ 8 r₀`, a real `Q` satisfies
 `(Q + ‖z‖) / 4 ≤ ‖Q - z‖` (`Complex.add_norm_div_four_le_norm_ofReal_sub`).
 These inequalities control reciprocal kernels in sectorial and Stieltjes integrals and resolvent
@@ -430,6 +433,28 @@ theorem inv_norm_add_ofReal_le_of_abs_arg_le {z : ℂ} {δ : ℝ} (hδ : 0 < δ)
     simp [hz, ht0]
   · exact inv_anti₀ (mul_pos (sin_half_pos_of_abs_arg_le hδ hs) h)
       (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hs t)
+
+/-- On the ray of direction `φ` with `|φ| ≤ π - δ` and `0 ≤ δ`, the points `ρ e^{iφ}`, `0 ≤ ρ`, have
+distance at least `sin δ` from `-1`. -/
+theorem sin_le_norm_one_add_ofReal_mul_exp_mul_I {φ δ : ℝ} (hδ : 0 ≤ δ) (hφ : |φ| ≤ π - δ)
+    {ρ : ℝ} (hρ : 0 ≤ ρ) : Real.sin δ ≤ ‖1 + (ρ : ℂ) * exp (φ * I)‖ := by
+  have hsq := sq_norm_ofReal_add_mul_exp 1 ρ φ
+  rw [ofReal_one] at hsq
+  -- `cos φ ≥ -cos δ`, and `1 - 2 ρ cos δ + ρ² ≥ sin² δ`
+  have hcos : -Real.cos δ ≤ Real.cos φ := by
+    rw [← Real.cos_pi_sub, ← Real.cos_abs φ]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg φ) (by linarith) hφ
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  nlinarith [Real.sin_sq_add_cos_sq δ, sq_nonneg (ρ - Real.cos δ),
+    mul_le_mul_of_nonneg_left hcos hρ]
+
+/-- Along a ray of direction `|φ| < π` the points `ρ e^{iφ}`, `0 ≤ ρ`, stay away from `-1`. -/
+theorem exists_pos_le_norm_one_add_ofReal_mul_exp_mul_I {φ : ℝ} (hφ : |φ| < π) :
+    ∃ c > 0, ∀ ρ : ℝ, 0 ≤ ρ → c ≤ ‖1 + (ρ : ℂ) * exp (φ * I)‖ := by
+  have hcos : 0 < Real.cos (φ / 2) :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [(abs_lt.1 hφ).1], by linarith [(abs_lt.1 hφ).2]⟩
+  exact ⟨_, hcos, fun ρ hρ => (le_mul_of_one_le_left hcos.le (by linarith)).trans
+    (one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I φ ρ)⟩
 
 /-- For `θ' < θ ≤ π`, the closed balls of radius `c ‖z‖` around the points `z` of the closed
 sector `|arg z| ≤ θ'` stay in the open sector `|arg w| < θ`, for some `0 < c ≤ 1 / 2`. -/
