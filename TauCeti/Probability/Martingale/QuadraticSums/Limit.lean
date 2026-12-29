@@ -28,9 +28,14 @@ along partitions `⊥ = τ k 0 ≤ ⋯ ≤ τ k (n k)` whose last points eventua
 `S k t` converges in probability to `V t` for every `t`, and `V` is adapted, then `B X Y - V` is a
 martingale (`MeasureTheory.Martingale.martingale_bilin_sub_of_tendstoInMeasure`). For `X = Y` and
 `B` the inner product, the limit of the sums of squared increments compensates `‖X‖²`
-(`MeasureTheory.Martingale.martingale_norm_sq_sub_of_tendstoInMeasure`). The limit `V` is the
-quadratic covariation of `X` and `Y`, in whatever way it is constructed: the theorem uses neither a
+(`MeasureTheory.Martingale.martingale_norm_sq_sub_of_tendstoInMeasure`). The theorem uses neither a
 stochastic integral nor path regularity, completeness of the filtration or a bound on `X` and `Y`.
+
+The partitions are not assumed to become finer, so `V` need not be the quadratic covariation of `X`
+and `Y`: for the partitions with the two points `⊥` and `T k`, the limit is
+`V t = B (X t - X ⊥) (Y t - Y ⊥)`. The theorem applies to the quadratic covariation once that
+process is known, by a separate result, to be the limit in probability of the sums along some
+sequence of partitions.
 
 ## Main results
 
@@ -105,10 +110,11 @@ theorem tendsto_eLpNorm_sum_bilin_sub_sub (hX : Martingale X ℱ P)
   exact tendsto_Lp_finite_of_tendstoInMeasure le_rfl ENNReal.one_ne_top hUI.aestronglyMeasurable
     (hUI.memLp_of_tendstoInMeasure hV one_ne_zero) hUI.unifIntegrable hV
 
-/-- **The covariation compensates the product.** Let `X` and `Y` be martingales with values in
-Hilbert spaces, square integrable at time `t`. If the sums of the pairings of their increments along
-finite grids from `r` to `t` converge in probability to `V`, then on every event `A` known at time
-`r` the integral of `V` is the integral of the increment `B (X t) (Y t) - B (X r) (Y r)`. -/
+/-- **Integral of a limit of covariation sums over a known event.** Let `X` and `Y` be
+martingales with values in Hilbert spaces, square integrable at time `t`. If the sums of the
+pairings of their increments along finite grids from `r` to `t` converge in probability to `V`, then
+on every event `A` known at time `r` the integral of `V` is the integral of the increment
+`B (X t) (Y t) - B (X r) (Y r)`. -/
 theorem setIntegral_eq_of_tendstoInMeasure_sum_bilin_sub_sub (hX : Martingale X ℱ P)
     (hY : Martingale Y ℱ P) (B : H →L[ℝ] K →L[ℝ] G) (hX₂ : MemLp (X t) 2 P)
     (hY₂ : MemLp (Y t) 2 P) (hτ : ∀ k, MonotoneOn (τ k) (Set.Iic (n k)))
