@@ -23,15 +23,16 @@ difference belongs to `(p)`. This includes pairs whose ratio has order dividing
 `p ^ e`, and gives topological nilpotence in any linear topology, for instance an
 adic one, for which `p` is topologically nilpotent.
 
-The converse holds in a ring separated for an ideal `I` whose radical contains `p`. Let `a` be a
-unit with `a ^ N = b ^ N` and `N ≠ 0`, and suppose that `a` and `b` are congruent modulo the radical
-of `I`. Raising both to the `p`-part of `N` gives `x` and `y` with `x ^ m = y ^ m` and `m` prime to
-`p`. Modulo each power of `I` the difference `x - y` is nilpotent while `m` and `x` are units, so
-`x ^ m = y ^ m` forces `x` and `y` to be congruent, and separation gives `x = y`. The same argument
-applies to the open ideals of a linear topology in which points are closed. Hence two roots of
-unity are close exactly when their ratio has `p`-power order. If `B` has a primitive `n`-th root of
-unity, then a primitive `m`-th root of unity is close to one of them exactly when `m` and `n` have
-the same prime-to-`p` part.
+The converse holds in a ring separated for an ideal `I` whose Jacobson radical contains `p`. Let `a`
+be a unit with `a ^ N = b ^ N` and `N ≠ 0`, and suppose that `a` and `b` are congruent modulo the
+Jacobson radical of `I`. Raising both to the `p`-part of `N` gives `x` and `y` with `x ^ m = y ^ m`
+and `m` prime to `p`. Modulo each power of `I` the difference `x - y` lies in the Jacobson radical
+while `m` and `x` are units, so `x ^ m = y ^ m` forces `x` and `y` to be congruent, and separation
+gives `x = y`. The same argument applies to the open ideals of a linear topology in which points are
+closed. Hence, if `p` lies in the radical of `I`, two roots of unity are congruent modulo that
+radical exactly when their ratio has `p`-power order. If `B` has a primitive `n`-th root of unity,
+then a primitive `m`-th root of unity is close to one of them exactly when `m` and `n` have the same
+prime-to-`p` part.
 
 If `ω` solves a cyclotomic equation of order other than one or a prime power, then `1 - ω` is a
 unit over any coefficient ring. Such a shift is excluded by an adic topology with a proper ideal
@@ -39,6 +40,8 @@ of definition, with no separation hypothesis.
 
 ## Main results
 
+* `TauCeti.pow_ordProj_eq_of_sub_mem_jacobson`: two roots of unity that are congruent modulo the
+  Jacobson radical of `I` have the same power with exponent the `p`-part of a common order.
 * `TauCeti.sub_mem_radical_iff_exists_pow_prime_pow_eq`,
   `IsTopologicallyNilpotent.sub_iff_exists_pow_prime_pow_eq`: two roots of unity are close exactly
   when they have a common `p ^ e`-th power.
@@ -93,20 +96,17 @@ theorem sub_mem_radical_of_pow_prime_pow_eq {e : ℕ} (hpI : (p : B) ∈ I.radic
   Ideal.mem_radical_of_pow_mem <|
     (Ideal.span_singleton_le_iff_mem _).mpr hpI (sub_pow_prime_pow_mem_span hp hab)
 
-/-- Let `p ∈ I.radical`, and let `a` be a unit with `a ^ N = b ^ N`, `N ≠ 0`. If `a` and `b` are
-congruent modulo the radical of `I`, then their powers with exponent the `p`-part of `N` are
-congruent modulo `I` itself. -/
-theorem pow_ordProj_sub_pow_ordProj_mem (hpI : (p : B) ∈ I.radical) (hp : p.Prime) (ha : IsUnit a)
-    {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N) (hsub : a - b ∈ I.radical) :
+/-- Let `p ∈ I.jacobson`, and let `a` be a unit with `a ^ N = b ^ N`, `N ≠ 0`. If `a` and `b` are
+congruent modulo the Jacobson radical of `I`, then their powers with exponent the `p`-part of `N`
+are congruent modulo `I` itself. -/
+theorem pow_ordProj_sub_pow_ordProj_mem (hpI : (p : B) ∈ I.jacobson) (hp : p.Prime) (ha : IsUnit a)
+    {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N) (hsub : a - b ∈ I.jacobson) :
     a ^ ordProj[p] N - b ^ ordProj[p] N ∈ I := by
   let π := Ideal.Quotient.mk I
-  -- Elements of `I.radical` are nilpotent modulo `I`, hence lie in the Jacobson radical there.
-  have hJ {z : B} (hz : z ∈ I.radical) : π z ∈ Ring.jacobson (B ⧸ I) := by
-    obtain ⟨k, hk⟩ := hz
-    rw [← Ideal.jacobson_bot]
-    refine Ideal.radical_le_jacobson ⟨k, ?_⟩
-    rw [← map_pow, Submodule.mem_bot]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr hk
+  have hJ {z : B} (hz : z ∈ I.jacobson) : π z ∈ Ring.jacobson (B ⧸ I) := by
+    rwa [← Ideal.jacobson_bot, ← Ideal.mem_comap,
+      Ideal.comap_jacobson_of_surjective Ideal.Quotient.mk_surjective, ← RingHom.ker_eq_comap_bot,
+      Ideal.mk_ker]
   have hm : IsUnit ((ordCompl[p] N : ℕ) : B ⧸ I) :=
     Ring.isUnit_natCast_of_coprime_of_mem_jacobson (by simpa using hJ hpI)
       (Nat.coprime_ordCompl hp hN)
@@ -117,17 +117,19 @@ theorem pow_ordProj_sub_pow_ordProj_mem (hpI : (p : B) ∈ I.radical) (hp : p.Pr
     simp only [← map_pow, ← pow_mul, Nat.ordProj_mul_ordCompl_eq_self, hab, sub_self, zero_mem]
   exact Ideal.Quotient.eq.mp (sub_eq_zero.mp ((Submodule.mem_bot _).mp h)).symm
 
-/-- Let `B` be `I`-adically separated with `p ∈ I.radical`, and let `a` be a unit with
-`a ^ N = b ^ N`, `N ≠ 0`. If `a` and `b` are congruent modulo the radical of `I`, then their powers
-with exponent the `p`-part of `N` agree, so `b / a` has `p`-power order. -/
-theorem pow_ordProj_eq_of_sub_mem_radical [IsHausdorff I B] (hpI : (p : B) ∈ I.radical)
+/-- Let `B` be `I`-adically separated with `p ∈ I.jacobson`, and let `a` be a unit with
+`a ^ N = b ^ N`, `N ≠ 0`. If `a` and `b` are congruent modulo the Jacobson radical of `I`, then
+their powers with exponent the `p`-part of `N` agree, so `b / a` has `p`-power order. -/
+theorem pow_ordProj_eq_of_sub_mem_jacobson [IsHausdorff I B] (hpI : (p : B) ∈ I.jacobson)
     (hp : p.Prime) (ha : IsUnit a) {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N)
-    (hsub : a - b ∈ I.radical) : a ^ ordProj[p] N = b ^ ordProj[p] N := by
+    (hsub : a - b ∈ I.jacobson) : a ^ ordProj[p] N = b ^ ordProj[p] N := by
   refine (IsHausdorff.eq_iff_smodEq (I := I)).mpr fun n ↦ ?_
   rw [smul_eq_mul, Ideal.mul_top, SModEq.sub_mem]
   rcases eq_or_ne n 0 with rfl | hn
   · simp
-  rw [← Ideal.radical_pow I hn] at hpI hsub
+  -- The ideals `I` and `I ^ n` have the same radical, hence the same Jacobson radical.
+  rw [← Ideal.jacobson_radical_eq_jacobson, ← Ideal.radical_pow I hn,
+    Ideal.jacobson_radical_eq_jacobson] at hpI hsub
   exact pow_ordProj_sub_pow_ordProj_mem hpI hp ha hN hab hsub
 
 /-- **Closeness of roots of unity.** Let `B` be `I`-adically separated with `p ∈ I.radical`, and
@@ -137,17 +139,18 @@ order. -/
 theorem sub_mem_radical_iff_exists_pow_prime_pow_eq [IsHausdorff I B] (hpI : (p : B) ∈ I.radical)
     (hp : p.Prime) (ha : IsUnit a) {N : ℕ} (hN : N ≠ 0) (hab : a ^ N = b ^ N) :
     a - b ∈ I.radical ↔ ∃ e, a ^ p ^ e = b ^ p ^ e :=
-  ⟨fun h ↦ ⟨_, pow_ordProj_eq_of_sub_mem_radical hpI hp ha hN hab h⟩,
+  ⟨fun h ↦ ⟨_, pow_ordProj_eq_of_sub_mem_jacobson (Ideal.radical_le_jacobson hpI) hp ha hN hab
+      (Ideal.radical_le_jacobson h)⟩,
     fun ⟨_, h⟩ ↦ sub_mem_radical_of_pow_prime_pow_eq hpI hp h⟩
 
-/-- Primitive roots of unity that are congruent modulo the radical of `I` have orders with the
-same prime-to-`p` part, if `B` is `I`-adically separated and `p ∈ I.radical`. -/
-theorem _root_.IsPrimitiveRoot.ordCompl_eq_of_sub_mem_radical [IsHausdorff I B] {m n : ℕ}
+/-- Primitive roots of unity that are congruent modulo the Jacobson radical of `I` have orders with
+the same prime-to-`p` part, if `B` is `I`-adically separated and `p ∈ I.jacobson`. -/
+theorem _root_.IsPrimitiveRoot.ordCompl_eq_of_sub_mem_jacobson [IsHausdorff I B] {m n : ℕ}
     (ha : IsPrimitiveRoot a m) (hb : IsPrimitiveRoot b n) (hm : m ≠ 0) (hn : n ≠ 0)
-    (hpI : (p : B) ∈ I.radical) (hp : p.Prime) (hsub : a - b ∈ I.radical) :
+    (hpI : (p : B) ∈ I.jacobson) (hp : p.Prime) (hsub : a - b ∈ I.jacobson) :
     ordCompl[p] m = ordCompl[p] n := by
   refine ha.ordCompl_eq_of_pow_prime_pow_eq hb hp
-    (pow_ordProj_eq_of_sub_mem_radical hpI hp (ha.isUnit hm) (mul_ne_zero hm hn) ?_ hsub)
+    (pow_ordProj_eq_of_sub_mem_jacobson hpI hp (ha.isUnit hm) (mul_ne_zero hm hn) ?_ hsub)
   rw [pow_mul, ha.pow_eq_one, one_pow, pow_mul', hb.pow_eq_one, one_pow]
 
 /-- **Matching prime-to-`p` parts.** Let `B` be an `I`-adically separated ring with
@@ -158,7 +161,8 @@ theorem _root_.IsPrimitiveRoot.exists_sub_mem_radical_iff_ordCompl_eq [IsHausdor
     {m n : ℕ} (ha : IsPrimitiveRoot a m) (hb : IsPrimitiveRoot b n) (hm : m ≠ 0) (hn : n ≠ 0)
     (hpI : (p : B) ∈ I.radical) (hp : p.Prime) :
     (∃ a' : B, IsPrimitiveRoot a' n ∧ a - a' ∈ I.radical) ↔ ordCompl[p] m = ordCompl[p] n := by
-  refine ⟨fun ⟨_, ha', h⟩ ↦ ha.ordCompl_eq_of_sub_mem_radical ha' hm hn hpI hp h, fun h ↦ ?_⟩
+  refine ⟨fun ⟨_, ha', h⟩ ↦ ha.ordCompl_eq_of_sub_mem_jacobson ha' hm hn
+    (Ideal.radical_le_jacobson hpI) hp (Ideal.radical_le_jacobson h), fun h ↦ ?_⟩
   obtain ⟨a', ha', _, he⟩ := ha.exists_pow_prime_pow_eq_of_ordCompl_eq hb h
   exact ⟨a', ha', sub_mem_radical_of_pow_prime_pow_eq hpI hp he⟩
 
@@ -190,9 +194,10 @@ theorem IsTopologicallyNilpotent.sub_iff_exists_pow_prime_pow_eq [T1Space B]
     fun ⟨_, h⟩ ↦ hpn.sub_of_pow_prime_pow_eq hp h⟩
   rw [← sub_eq_zero, ← Set.mem_singleton_iff, ← ker_nhds, IsLinearTopology.hasBasis_ideal.ker,
     Set.mem_iInter₂]
-  exact fun J hJ ↦ TauCeti.pow_ordProj_sub_pow_ordProj_mem
-    (Ideal.mem_radical_iff.mpr (hpn.exists_pow_mem_of_mem_nhds hJ)) hp ha hN hab
-    (Ideal.mem_radical_iff.mpr (h.exists_pow_mem_of_mem_nhds hJ))
+  have hrad {J : Ideal B} (hJ : (J : Set B) ∈ nhds 0) {z : B} (hz : IsTopologicallyNilpotent z) :
+      z ∈ J.jacobson :=
+    Ideal.radical_le_jacobson (Ideal.mem_radical_iff.mpr (hz.exists_pow_mem_of_mem_nhds hJ))
+  exact fun J hJ ↦ TauCeti.pow_ordProj_sub_pow_ordProj_mem (hrad hJ hpn) hp ha hN hab (hrad hJ h)
 
 /-- **Matching prime-to-`p` parts**, topological form. Let `B` be a linearly topologized `T₁` ring
 with a primitive `n`-th root of unity, in which `p` is topologically nilpotent, and let `a` be a
