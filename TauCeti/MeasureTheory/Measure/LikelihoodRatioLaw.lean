@@ -30,10 +30,10 @@ compact, and their weak limits are again carried by `[0, ∞)`.
 
 * `MeasureTheory.Measure.ae_nonneg_likelihoodRatioLaw`: the law gives no mass to negative reals.
 * `MeasureTheory.Measure.integrable_id_likelihoodRatioLaw`,
-  `MeasureTheory.Measure.integral_likelihoodRatioLaw`: for finite `Q` the law has a mean, the mass
-  of the absolutely continuous part of `Q`.
-* `MeasureTheory.Measure.integral_likelihoodRatioLaw_eq_one_iff`: for a probability measure `Q` the
-  mean is `1` exactly when `Q ≪ P`.
+  `MeasureTheory.Measure.integral_id_likelihoodRatioLaw`: for finite `Q` the law has a mean, the
+  mass of the absolutely continuous part of `Q`.
+* `MeasureTheory.Measure.integral_id_likelihoodRatioLaw_eq_one_iff`: for a probability measure `Q`
+  the mean is `1` exactly when `Q ≪ P`.
 * `MeasureTheory.Measure.integral_positiveTruncation_likelihoodRatioLaw`,
   `MeasureTheory.Measure.integral_positiveTruncation_likelihoodRatioLaw_le`: the truncated means
   are the integrals of `min (dQ/dP) k` under `P`, at most the mass of `Q`.
@@ -81,7 +81,7 @@ theorem coe_likelihoodRatioLaw_self (P : Measure Ω) [IsProbabilityMeasure P] :
 
 /-- The mean of the likelihood ratio is the total mass of the part of `Q` that is absolutely
 continuous with respect to `P`. -/
-theorem integral_likelihoodRatioLaw (P Q : Measure Ω) [IsProbabilityMeasure P]
+theorem integral_id_likelihoodRatioLaw (P Q : Measure Ω) [IsProbabilityMeasure P]
     [IsFiniteMeasure Q] :
     ∫ v, v ∂(P.likelihoodRatioLaw Q : Measure ℝ) =
       Q.real univ - (Q.singularPart P).real univ := by
@@ -96,7 +96,7 @@ theorem ae_nonneg_likelihoodRatioLaw (P Q : Measure Ω) [IsProbabilityMeasure P]
   exact ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg
 
 /-- For finite `Q` the law of the likelihood ratio has a mean. Its value is
-`integral_likelihoodRatioLaw`. -/
+`integral_id_likelihoodRatioLaw`. -/
 theorem integrable_id_likelihoodRatioLaw (P Q : Measure Ω) [IsProbabilityMeasure P]
     [IsFiniteMeasure Q] : Integrable (fun x ↦ x) (P.likelihoodRatioLaw Q : Measure ℝ) := by
   rw [coe_likelihoodRatioLaw, integrable_map_measure (by fun_prop)
@@ -105,10 +105,10 @@ theorem integrable_id_likelihoodRatioLaw (P Q : Measure Ω) [IsProbabilityMeasur
 
 /-- For probability measures the mean of the likelihood ratio is `1` exactly when `Q` is absolutely
 continuous with respect to `P`. -/
-theorem integral_likelihoodRatioLaw_eq_one_iff {P Q : Measure Ω} [IsProbabilityMeasure P]
+theorem integral_id_likelihoodRatioLaw_eq_one_iff {P Q : Measure Ω} [IsProbabilityMeasure P]
     [IsProbabilityMeasure Q] :
     ∫ v, v ∂(P.likelihoodRatioLaw Q : Measure ℝ) = 1 ↔ Q ≪ P := by
-  rw [integral_likelihoodRatioLaw, probReal_univ, sub_eq_self, measureReal_eq_zero_iff,
+  rw [integral_id_likelihoodRatioLaw, probReal_univ, sub_eq_self, measureReal_eq_zero_iff,
     measure_univ_eq_zero, singularPart_eq_zero]
 
 /-! ### Truncated means -/
