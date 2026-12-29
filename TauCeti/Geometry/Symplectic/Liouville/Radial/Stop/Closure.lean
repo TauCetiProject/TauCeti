@@ -8,12 +8,12 @@ module
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Stop.Strata
 
 /-!
-# Axial limits of mixed radial directions
+# The closure of the mixed stratum of a radial product stop
 
-In the three-stratum description of a product stop, sending the logarithmic radius ratio
-to either end of the real line forgets one direction. So the two axial strata are attached
-at the two ends of the real factor of the mixed stratum. This determines exactly when the
-mixed stratum is dense, even for sets of directions that are not closed.
+The mixed stratum and the whole product stop have equal closures exactly when the two sets
+of unit directions are both nonempty or both empty. No closedness is assumed. The two axial
+strata are reached at the two ends of the real factor of the mixed stratum, by the limits
+`TauCeti.tendsto_prodDirection_atBot` and `TauCeti.tendsto_prodDirection_atTop`.
 -/
 
 public section
@@ -27,8 +27,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace Radial
 
-/-- Both axial strata are limits of mixed directions precisely when the two sets of
-unit directions are either both inhabited or both empty. -/
+/-- The mixed stratum and the product stop have equal closures precisely when the two sets of
+unit directions are either both nonempty or both empty. -/
 theorem closure_image_prodDirection_eq_iff (s : Set E) (t : Set F) :
     closure (prodDirection '' ((Metric.sphere 0 1 ∩ s) ×ˢ (Metric.sphere 0 1 ∩ t) ×ˢ univ)) =
       closure (productStop s t) ↔
