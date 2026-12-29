@@ -53,10 +53,11 @@ the orbits.
 * `TauCeti.SplitMaximalTorus.RootGroups.affineRootCurve_app_mem_positiveLoopOrbit_sub` and
   `TauCeti.SplitMaximalTorus.RootGroups.affineRootCurve_app_mem_positiveLoopOrbit_self`: the orbits
   which the curve meets.
-* `TauCeti.SplitMaximalTorus.RootGroups.exists_affineRootCurve_app_mem_positiveLoopOrbit`: the bound
-  by `μ`.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_affineRootCurve_app_mem_positiveLoopOrbit`: the
+  points of the curve with zero or unit parameter lie in orbits of `t^ν`, for `ν ≤ μ` dominant.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_eq_sub_of_mem_affineRootCurveExponents`: each pair
-  `(i, n)` in the exponent set of `μ` and `y` comes from a curve bounded by `μ`.
+  `(i, n)` in the exponent set of `μ` and `y` comes from an affine root curve whose points with zero
+  or unit parameter lie in orbits of `t^ν`, for `ν ≤ μ` dominant.
 
 ## References
 
@@ -111,9 +112,10 @@ the difference is `x_i(t⁻ʲ (b - a))`, and `x_i` is a closed immersion. -/
 theorem inv_affineRootLoop_mul_affineRootLoop_mem_range_iff {a b : A} :
     (D.affineRootLoop y i j a)⁻¹ * D.affineRootLoop y i j b ∈ (AlgHom.mapValue (H := H)
       (HahnSeries.ofPowerSeriesAlg ℤ k : A⟦X⟧ →ₐ[k] A⸨X⸩)).range ↔ j ≤ 0 ∨ a = b := by
-  rw [affineRootLoop_def, affineRootLoop_def, mul_inv_rev, mul_assoc, inv_mul_cancel_left,
-    ← map_inv, ← map_mul, ← ofAdd_neg, ← ofAdd_add, neg_add_eq_sub, ← HahnSeries.single_sub,
-    rootPoints_mem_range_mapValue_iff, AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
+  have h : (D.affineRootLoop y i j a)⁻¹ * D.affineRootLoop y i j b =
+      D.rootPoints i (.ofAdd (HahnSeries.single (-j) (b - a))) := by
+    simp [affineRootLoop_def, mul_assoc, sub_eq_neg_add, ofAdd_add]
+  rw [h, rootPoints_mem_range_mapValue_iff, AlgHom.mem_range', HahnSeries.coe_ofPowerSeriesAlg,
     LaurentSeries.mem_range_ofPowerSeries_iff]
   refine ⟨fun h ↦ or_iff_not_imp_left.mpr fun hj ↦ ?_, ?_⟩
   · simpa [sub_eq_zero, eq_comm] using h (-j) (by omega)
@@ -240,9 +242,12 @@ private theorem affineRootCurve_app_mem_positiveLoopOrbit {A : ((CommAlgCat.{u} 
       (positiveLoopOrbit (loopPoint k (T.cocharacter P z))).obj A := by
   rw [affineRootCurve_app_apply]
   refine loopGrassmannianProjection_app_mem_positiveLoopOrbit ?_
-  rw [mapValue_loopPoint, affineRootLoop_def, loopPoint_def, loopPoint_def]
-  rwa [LaurentSeries.val_unitX_zpow, HahnSeries.coe_ofPowerSeriesAlg, HahnSeries.ofPowerSeries_C,
-    HahnSeries.C_apply, HahnSeries.single_mul_single, add_zero, one_mul] at h
+  have hs : (↑(unitX ^ (-j) : A.unop.unop⸨X⸩ˣ) *
+      HahnSeries.ofPowerSeriesAlg ℤ k (PowerSeries.C a) : A.unop.unop⸨X⸩) =
+        HahnSeries.single (-j) a := by
+    rw [LaurentSeries.val_unitX_zpow]
+    simp [HahnSeries.C_apply]
+  rwa [mapValue_loopPoint, affineRootLoop_def, loopPoint_def, loopPoint_def, ← hs]
 
 /-- If `j ≤ 0` or `j ≤ ⟨α_i, y⟩`, then the whole curve lies in the orbit of `t^y`. -/
 theorem affineRootCurve_app_mem_positiveLoopOrbit_self
@@ -263,10 +268,10 @@ theorem affineRootCurve_app_mem_positiveLoopOrbit_sub (h0 : 0 ≤ j)
     D.pointsHom_cocharacter_mul_rootPoints_mem_doubleCoset_sub (ϖ := PowerSeries.X) (by simp) h0 hj
       (ha.map PowerSeries.C).unit
 
-/-- **The affine root curve is bounded by `μ` up to the string length.** Let `y` lie in the
-saturated set of the coweight `μ`, and let `j` be at most the string length of `y` in the direction
-`α_i`. Then a point of the curve whose parameter is zero or a unit lies in the orbit of `t^ν` for a
-dominant coweight `ν` below `μ`. Over a field this applies to every point. -/
+/-- **Points of the affine root curve with zero or unit parameter lie in orbits bounded by `μ`.**
+Let `y` lie in the saturated set of the coweight `μ`, and let `j` be at most the string length of
+`y` in the direction `α_i`. Then a point of the curve whose parameter is zero or a unit lies in the
+orbit of `t^ν` for a dominant coweight `ν` below `μ`. Over a field this applies to every point. -/
 theorem exists_affineRootCurve_app_mem_positiveLoopOrbit {b : P.Base} {μ : Y}
     (hy : y ∈ P.flip.saturatedSet b.flip μ) (hj : j ≤ P.flip.saturatedStringLength b.flip μ y i)
     {A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} {a : A.unop.unop} (ha : a = 0 ∨ IsUnit a) :

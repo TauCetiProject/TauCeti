@@ -92,13 +92,12 @@ theorem pointsHom_cocharacter_mul_rootPoints_zpow_neg_mul (i : ι) (y : Y) (j : 
   have ha : (↑(u ^ (-j))⁻¹ : K) * (↑(u ^ (-j)) * (a : K)) = a := Units.inv_mul_cancel_left _ _
   have hy : pointsHom K (T.cocharacter P y) u * T.corootPoints P i (u ^ (-j)) =
       pointsHom K (T.cocharacter P (y - j • P.coroot i)) u := by
-    rw [sub_eq_add_neg, ← neg_smul, pointsHom_cocharacter_add, cocharacter_zsmul,
-      BialgHom.pointsHom_powCocharacter, corootPoints_def]
+    rw [pointsHom_cocharacter_sub_zsmul_coroot, zpow_neg, map_inv]
   have hm : (↑(u ^ P.toLinearMap (P.root (P.reflectionPerm i i)) y) : K) *
       (↑(u ^ (-j))⁻¹ * ((1 - ↑(u ^ j)) * ↑a⁻¹)) =
         ↑(u ^ (j - P.toLinearMap (P.root i) y)) * ((1 - ↑(u ^ j)) * ↑a⁻¹) := by
-    rw [← mul_assoc, ← Units.val_mul, root_reflectionPerm, reflection_apply_self, map_neg,
-      LinearMap.neg_apply, zpow_neg u j, inv_inv, ← zpow_add, neg_add_eq_sub]
+    rw [← mul_assoc, ← Units.val_mul]
+    simp [zpow_sub, mul_comm (u ^ j)]
   rw [h, ha, ← hy, ← hm, ← mul_assoc _ (pointsHom K _ u), ← pointsHom_cocharacter_mul_rootPoints]
   simp only [mul_assoc]
 
@@ -170,8 +169,8 @@ theorem pointsHom_cocharacter_mul_rootPoints_mem_doubleCoset_self (hϖ : φ ϖ =
       (hpow ?_))).mpr (mem_doubleCoset_self _ _ _)
     omega
 
-/-- **An affine root curve is bounded by `μ` up to the string length.** Let `y` lie in the saturated
-set of the coweight `μ`, and let `j` be at most the string length of `y` in the direction `α_i`. If
+/-- **Double cosets of the points `λ_y(u) x_i(u⁻ʲ a)` below `μ`.** Let `y` lie in the saturated set
+of the coweight `μ`, and let `j` be at most the string length of `y` in the direction `α_i`. If
 `a ∈ O` is zero or a unit, then `λ_y(u) x_i(u⁻ʲ a)` lies in the double coset of `λ_ν(u)` for `G(O)`,
 for a dominant coweight `ν` below `μ`. -/
 theorem exists_pointsHom_cocharacter_mul_rootPoints_mem_doubleCoset {b : P.Base} {μ : Y}

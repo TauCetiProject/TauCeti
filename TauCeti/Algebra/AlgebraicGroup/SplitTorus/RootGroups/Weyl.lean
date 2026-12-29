@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Cocharacter
 import TauCeti.RingTheory.Localization.Away.Polynomial
 
 /-!
@@ -375,12 +376,14 @@ theorem conjugatesBy_weylElement (i : ι) (u : Aˣ) :
 theorem weylElement_mul_pointsHom_cocharacter (i : ι) (u c : Aˣ) (y : Y) :
     D.weylElement i u * Cocharacter.pointsHom A (T.cocharacter P y) c =
       Cocharacter.pointsHom A (T.cocharacter P (P.coreflection i y)) c * D.weylElement i u := by
-  rw [cocharacter_def, BialgHom.pointsHom_cocharacter, weylElement_mul_mapDomain,
-    mapDomain_pointsMap_reflection, ← BialgHom.pointsHom_cocharacter, ← cocharacter_def,
-    pointsMulEquiv_cocharPoints_symm_zpowersHom, LinearMap.pairing_coweightCocharacter, toAdd_ofAdd,
-    P.coreflection_apply, sub_eq_neg_add, pointsHom_cocharacter_add, cocharacter_neg,
-    Cocharacter.pointsHom_oppositeCocharacter, cocharacter_zsmul,
-    BialgHom.pointsHom_powCocharacter, corootPoints_def, inv_zpow, map_inv]
+  -- The pairing is invariant: `⟨s_i χ, y⟩ = ⟨χ, s_i y⟩`.
+  have h : (P.toLinearMap.coweightCocharacter y).comp (MulDistribMulAction.toMulAut P.Aut
+      (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom =
+      P.toLinearMap.coweightCocharacter (P.coreflection i y) := by
+    ext χ
+    simp [RootPairing.reflection_apply, RootPairing.coreflection_apply, mul_comm]
+  rw [cocharacter_def, cocharacter_def, ← h]
+  exact (D.conjugatesBy_weylElement i u).mul_pointsHom_cocharacter _ c
 
 /-- A rational Weyl element normalizes the torus. -/
 theorem weylElement_mem_normalizerPoints (i : ι) (u : Rˣ) :
