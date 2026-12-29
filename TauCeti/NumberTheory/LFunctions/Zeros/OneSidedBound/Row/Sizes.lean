@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 
 /-!
@@ -28,23 +28,29 @@ open Finset
 
 namespace TauCeti
 
--- The first row has its own reference length, leaving only the indices 1, …, k − 1.
-private theorem sum_row_cost_le_pred {n k a w u v B : ℕ} {C : ℝ} (hC : 0 ≤ C) (r : ℕ → ℕ)
+open OneSidedBound
+
+/-- Bound the cost of one lift diagram at one place by the cost of the first reference
+row and at most `k - 1` equal reference rows. Each extra box costs at most `log B + C`,
+where `B` bounds the actual row lengths. The first row may have additional slack `u`
+on top of the common per-row slack `v`. -/
+theorem sum_row_cost_le {n k a w u v B : ℕ} {C : ℝ} (hC : 0 ≤ C) (r : ℕ → ℕ)
     (hB : ∀ i < n, r i ≤ B)
     (hr : ∀ i < n, r i ≤ (if i = 0 then a else if i < k then w else 0) +
       ((if i = 0 then u else 0) + v)) :
-    let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
+    let cost := jetSize C
     ∑ i ∈ range n, cost (r i) ≤ cost a + ((k - 1 : ℕ) : ℝ) * cost w +
       (Real.log (B : ℝ) + C) * (u + n * v) := by
   dsimp only
-  let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
-  have hcost (l : ℕ) : 0 ≤ cost l :=
-    add_nonneg (Real.log_natCast_nonneg _) (mul_nonneg (Nat.cast_nonneg _) hC)
+  let cost := jetSize C
+  have hcost (l : ℕ) : 0 ≤ cost l := by
+    simp only [cost, jetSize_def]
+    exact add_nonneg (Real.log_natCast_nonneg _) (mul_nonneg (Nat.cast_nonneg _) hC)
   have hbox : 0 ≤ Real.log (B : ℝ) + C := add_nonneg (Real.log_natCast_nonneg _) hC
   have hrow (i : ℕ) (hi : i < n) :
       cost (r i) ≤ cost (if i = 0 then a else if i < k then w else 0) +
         (Real.log (B : ℝ) + C) * (((if i = 0 then u else 0) + v : ℕ) : ℝ) := by
-    simpa only [cost, mul_comm (Real.log (B : ℝ) + C)] using
+    simpa only [cost, jetSize_def, mul_comm (Real.log (B : ℝ) + C)] using
       Real.log_factorial_add_mul_le_of_le_add hC (hr i hi) (hB i hi)
   have hmain : (∑ i ∈ range n, cost (if i = 0 then a else if i < k then w else 0)) ≤
       cost a + ((k - 1 : ℕ) : ℝ) * cost w := by
@@ -55,7 +61,7 @@ private theorem sum_row_cost_le_pred {n k a w u v B : ℕ} {C : ℝ} (hC : 0 ≤
         intro i hi
         exact mem_range.mpr (by have := (mem_filter.mp hi).2; omega)
       rw [sum_range_succ']
-      have hz : cost 0 = 0 := by simp [cost]
+      have hz : cost 0 = 0 := jetSize_zero C
       simp only [Nat.succ_ne_zero, ite_false, ite_true, apply_ite cost, hz, ← sum_filter, sum_const,
         nsmul_eq_mul]
       have hk : (((range n).filter (fun i ↦ i + 1 < k)).card : ℝ) ≤ (↑(k - 1) : ℝ) := by
@@ -73,45 +79,17 @@ private theorem sum_row_cost_le_pred {n k a w u v B : ℕ} {C : ℝ} (hC : 0 ≤
       rw [sum_add_distrib, ← mul_sum, ← Nat.cast_sum]
       exact add_le_add hmain (mul_le_mul_of_nonneg_left (by exact_mod_cast hslack) hbox)
 
-/-- Bound the cost of one lift diagram at one place by the cost of the first reference
-row and at most `k` equal reference rows. Each extra box costs at most `log B + C`,
-where `B` bounds the actual row lengths. The first row may have additional slack `u`
-on top of the common per-row slack `v`. -/
-theorem sum_row_cost_le {n k a w u v B : ℕ} {C : ℝ} (hC : 0 ≤ C) (r : ℕ → ℕ)
-    (hB : ∀ i < n, r i ≤ B)
-    (hr : ∀ i < n, r i ≤ (if i = 0 then a else if i < k then w else 0) +
-      ((if i = 0 then u else 0) + v)) :
-    let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
-    ∑ i ∈ range n, cost (r i) ≤ cost a + k * cost w + (Real.log (B : ℝ) + C) * (u + n * v) := by
-  refine (sum_row_cost_le_pred hC r hB hr).trans ?_
-  have h : ((k - 1 : ℕ) : ℝ) ≤ k := by exact_mod_cast Nat.sub_le k 1
-  exact add_le_add_left (add_le_add_right (mul_le_mul_of_nonneg_right h
-    (add_nonneg (Real.log_natCast_nonneg _) (mul_nonneg (Nat.cast_nonneg _) hC))) _) _
-
--- The last S factors of w! pay for S extra boxes at a cost of log (w − S + 1) each.
-private theorem slack_mul_log_le_log_factorial (w S : ℕ) :
-    (S : ℝ) * Real.log ((w - S + 1 : ℕ) : ℝ) ≤ Real.log (w.factorial : ℝ) := by
-  rcases le_total S w with h | h
-  · have hp : (w - S + 1) ^ S ≤ w.factorial := by
-      calc
-        _ ≤ (w - S).factorial * (w - S + 1) ^ S :=
-          Nat.le_mul_of_pos_left _ (Nat.factorial_pos _)
-        _ ≤ (w - S + S).factorial := Nat.factorial_mul_pow_le_factorial
-        _ = _ := by rw [Nat.sub_add_cancel h]
-    rw [← Real.log_pow]
-    exact Real.log_le_log (by positivity) (by exact_mod_cast hp)
-  · simpa [Nat.sub_eq_zero_of_le h] using Real.log_natCast_nonneg w.factorial
-
 private theorem reference_cost_le {k w S : ℕ} {C : ℝ} (hC : 0 ≤ C) :
-    let cost := Real.log (w.factorial : ℝ) + w * C
+    let cost := jetSize C w
     ((k - 1 : ℕ) : ℝ) * cost + S * Real.log (((if k = 0 then 0 else w) - S + 1 : ℕ) : ℝ) ≤
       k * cost := by
   cases k with
   | zero => simp
   | succ k =>
     simp only [Nat.succ_ne_zero, ite_false, Nat.succ_sub_one, Nat.cast_succ]
-    have h := slack_mul_log_le_log_factorial w S
+    have h := Real.slack_mul_log_le_log_factorial w S
     rw [Nat.cast_succ] at h
+    rw [jetSize_def]
     linarith only [h, mul_nonneg (Nat.cast_nonneg w) hC]
 
 /-- No row cap is needed if one budgets `k` reference rows. At most `k - 1` use the weight
@@ -121,7 +99,7 @@ theorem sum_row_cost_le_of_slack {n k a w u v S : ℕ} {C : ℝ} (hC : 0 ≤ C) 
     (hS : u + n * v ≤ S)
     (hr : ∀ i < n, r i ≤ (if i = 0 then a else if i < k then w else 0) +
       ((if i = 0 then u else 0) + v)) :
-    let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
+    let cost := jetSize C
     ∑ i ∈ range n, cost (r i) ≤ cost a + k * cost w +
       (Real.log ((a + 2 * S + 1 : ℕ) : ℝ) + C) * S := by
   let t := (if k = 0 then 0 else w) - S + 1
@@ -134,7 +112,7 @@ theorem sum_row_cost_le_of_slack {n k a w u v S : ℕ} {C : ℝ} (hC : 0 ≤ C) 
     refine le_trans ?_ (Nat.add_le_add_right ha t)
     unfold t
     split_ifs <;> omega
-  have h := sum_row_cost_le_pred hC r hB hr
+  have h := sum_row_cost_le hC r hB hr
   dsimp only at h ⊢
   have hs : (u : ℝ) + n * (v : ℝ) ≤ S := by exact_mod_cast hS
   refine h.trans ((add_le_add_right (mul_le_mul_of_nonneg_left hs
@@ -154,19 +132,19 @@ theorem _root_.Finset.sum_row_size_sum_le_add_linear_error {ι : Type*} [Fintype
     (hrow : ∀ j < m, ∀ p i, i < n j →
       r j p i ≤ (if i = 0 then if p ∈ A then x * b else 0 else if i < k then κ p else 0) +
         ((if i = 0 then b + x * b / x₁ else 0) + g ^ 2)) :
-    let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
+    let cost := jetSize C
     (∑ j ∈ range m, ∑ p : ι, ∑ i ∈ range (n j), cost (r j p i)) ≤
       m * (A.card * cost (x * b) + k * ∑ p : ι, cost (κ p)) +
         m * (Fintype.card ι * ((Real.log ((x * b + 2 * (3 * b) + 1 : ℕ) : ℝ) + C) * ↑(3 * b))) := by
   dsimp only
-  let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
+  let cost := jetSize C
   let E := (Real.log ((x * b + 2 * (3 * b) + 1 : ℕ) : ℝ) + C) * ↑(3 * b)
   have hcost (j : ℕ) (hj : j ∈ range m) (p : ι) :
       (∑ i ∈ range (n j), cost (r j p i)) ≤
         (if p ∈ A then cost (x * b) else 0) + k * cost (κ p) + E := by
     have h := sum_row_cost_le_of_slack (a := if p ∈ A then x * b else 0) hC (r j p)
       (hS j (mem_range.mp hj)) (hrow j (mem_range.mp hj) p)
-    have hz : cost 0 = 0 := by simp [cost]
+    have hz : cost 0 = 0 := jetSize_zero C
     have h' : (∑ i ∈ range (n j), cost (r j p i)) ≤
         cost (if p ∈ A then x * b else 0) + k * cost (κ p) + E := by
       refine h.trans (add_le_add_right ?_ _)
@@ -193,7 +171,7 @@ theorem _root_.Finset.sum_row_size_sum_le_log {ι : Type*} [Fintype ι] [Decidab
     (hrow : ∀ j < m, ∀ p i, i < n j →
       r j p i ≤ (if i = 0 then if p ∈ A then x * b else 0 else if i < k then κ p else 0) +
         ((if i = 0 then b + x * b / x₁ else 0) + g ^ 2)) :
-    let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
+    let cost := jetSize C
     (∑ j ∈ range m, ∑ p : ι, ∑ i ∈ range (n j), cost (r j p i)) ≤
       m * (A.card * cost (x * b) + k * ∑ p : ι, cost (κ p)) +
         m * (Fintype.card ι * (78 * Real.log (b : ℝ) * b)) := by
@@ -228,7 +206,7 @@ theorem _root_.Finset.sum_row_size_sum_le {ι : Type*} [Fintype ι] [DecidableEq
     (hrow : ∀ j < m, ∀ p i, i < n j →
       r j p i ≤ (if i = 0 then if p ∈ A then x * b else 0 else if i < k then κ p else 0) +
         ((if i = 0 then b + x * b / x₁ else 0) + g ^ 2)) :
-    let cost := fun l : ℕ ↦ Real.log (l.factorial : ℝ) + l * C
+    let cost := jetSize C
     (∑ j ∈ range m, ∑ p : ι, ∑ i ∈ range (n j), cost (r j p i)) ≤
       m * (A.card * cost (x * b) + k * ∑ p : ι, cost (κ p)) +
         Fintype.card ι * (x * b : ℕ) * Real.log (b : ℝ) ^ 3 / 2 := by
