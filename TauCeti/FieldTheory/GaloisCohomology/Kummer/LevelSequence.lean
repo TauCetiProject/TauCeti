@@ -91,14 +91,11 @@ theorem map_kummerCoeffPow_eq_zero_iff {n m : ℕ} (hn : IsUnit (n : K)) (hmn : 
   have : NeZero (m : K) := ⟨(isUnit_of_dvd_unit (Nat.cast_dvd_cast hmn) hn).ne_zero⟩
   have : NeZero n := .of_neZero_natCast K
   -- both modules are cyclic, of orders `n` and `m`
-  obtain ⟨e⟩ := nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff (K := K) (n := n) hh
-  obtain ⟨e'⟩ := nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff (K := K) (n := m) hh
-  have := e.isAddCyclic.1 inferInstance
-  have := Finite.of_equiv _ e.toEquiv
-  exact AddMonoidHom.apply_eq_zero_iff_nsmul_eq_zero
+  have hcard := natCard_diagonalTensorPower_kummerCoeff (K := K) (n := n) hh
+  have := Nat.finite_of_card_ne_zero (hcard.trans_ne (NeZero.ne n))
+  exact AddMonoidHom.apply_eq_zero_iff_nsmul_eq_zero _
     (DiagonalTensorPower.map_surjective (kummerCoeffPow_surjective hmn))
-    (by rw [← Nat.card_congr e.toEquiv, ← Nat.card_congr e'.toEquiv, Nat.card_zmod, Nat.card_zmod,
-      Nat.div_mul_cancel hmn])
+    (by rw [hcard, natCard_diagonalTensorPower_kummerCoeff hh, Nat.div_mul_cancel hmn])
 
 variable {a b : ℕ} (hab : IsUnit ((a * b : ℕ) : K)) {h : ℕ} (hh : h ≠ 0)
 
@@ -136,12 +133,10 @@ def kummerTensorShortExact :
       DiagonalTensorPower.map_surjective (kummerCoeffPow_surjective (Nat.dvd_mul_left b a))
     exact x := by
       -- in a cyclic group of order `a b`, the `a`-torsion consists of the multiples of `b`
-      obtain ⟨e⟩ := nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff (K := K) (n := a * b) hh
-      have := e.isAddCyclic.1 inferInstance
-      have := Finite.of_equiv _ e.toEquiv
+      have hcard := natCard_diagonalTensorPower_kummerCoeff (K := K) (n := a * b) hh
+      have := Nat.finite_of_card_ne_zero (hcard.trans_ne h0.out)
       have hx := IsAddCyclic.mem_range_nsmulAddMonoidHom_iff b x
-      rw [← Nat.card_congr e.toEquiv, Nat.card_zmod, Nat.gcd_mul_left_left,
-        Nat.mul_div_cancel _ hb] at hx
+      rw [hcard, Nat.gcd_mul_left_left, Nat.mul_div_cancel _ hb] at hx
       rw [map_kummerCoeffPow_eq_zero_iff hab (Nat.dvd_mul_left b a) hh, Nat.mul_div_cancel _ hb,
         Set.mem_range, hπ.exists, ← hx]
       simp only [hι, AddMonoidHom.mem_range, nsmulAddMonoidHom_apply] }
@@ -205,31 +200,6 @@ theorem exact_kummerTensorIncl_kummerTensorPow (q : ℕ) :
   simp only [kummerTensorShortExact_proj] at H
   rwa [kummerTensorPow_eq_continuousCohomologyFunctor_map, kummerTensorIncl_def]
 
-/-- If the composite of two equivariant maps of discrete `G_K`-modules is multiplication by `k`, so
-is the composite of the induced maps on cohomology. -/
-private theorem map_map_eq_nsmul_of_comp_eq {M N : Type u} [AddCommGroup M] [TopologicalSpace M]
-    [DiscreteTopology M] [DistribMulAction (AbsoluteGaloisGroup K) M] [AddCommGroup N]
-    [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction (AbsoluteGaloisGroup K) N]
-    {f : M →ₗ[ℤ] N} (hf : ∀ (g : AbsoluteGaloisGroup K) (x : M), f (g • x) = g • f x)
-    {f' : N →ₗ[ℤ] M} (hf' : ∀ (g : AbsoluteGaloisGroup K) (x : N), f' (g • x) = g • f' x) {k : ℕ}
-    (hk : ∀ x, f' (f x) = k • x) (q : ℕ)
-    (x : continuousCohomology.{0, u, u} q (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) M)) :
-    (continuousCohomologyFunctor _ _ q).map (ofDiscreteModuleMap f' hf')
-      ((continuousCohomologyFunctor _ _ q).map (ofDiscreteModuleMap f hf) x) =
-        k • x := by
-  have hcomp : f' ∘ₗ f = (nsmulAddMonoidHom k).toIntLinearMap :=
-    LinearMap.ext hk
-  have hsmul : (k • 𝟙 (continuousCohomology.{0, u, u} q
-      (ofDiscreteModule ℤ (AbsoluteGaloisGroup K) M))).hom x = k • x := by
-    rw [TopModuleCat.hom_nsmul, smul_apply]
-    exact congrArg (k • ·) (ConcreteCategory.id_apply x)
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-    ofDiscreteModuleMap_comp_ofDiscreteModuleMap]
-  simp only [hcomp]
-  -- `coeffMap_nsmulAddMonoidHom` states the map on cohomology in unfolded form, as `homologyMap`
-  exact (ConcreteCategory.congr_hom (ContinuousCohomology.coeffMap_nsmulAddMonoidHom
-    (G := AbsoluteGaloisGroup K) (M := M) k q) x).trans hsmul
-
 /-- The change of level from `ab` to `a` followed by `TauCeti.kummerTensorIncl` is multiplication by
 `b` on `H^q(G_K, μ_{ab}^{⊗h})`. -/
 @[simp]
@@ -238,7 +208,8 @@ theorem kummerTensorIncl_kummerTensorPow (q : ℕ)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K (a * b)) h))) :
     kummerTensorIncl hab hh q (kummerTensorPow K (Nat.dvd_mul_right a b) h q x) = b • x := by
   rw [kummerTensorPow_eq_continuousCohomologyFunctor_map, kummerTensorIncl_def]
-  exact map_map_eq_nsmul_of_comp_eq _ _ (kummerTensorShortExact_incl_map_kummerCoeffPow hab hh) q x
+  exact ContinuousCohomology.coeffMap_coeffMap_eq_nsmul _ _
+    (kummerTensorShortExact_incl_map_kummerCoeffPow hab hh) q x
 
 /-- `TauCeti.kummerTensorIncl` followed by the change of level from `ab` to `a` is multiplication by
 `b` on `H^q(G_K, μ_a^{⊗h})`. -/
@@ -248,6 +219,7 @@ theorem kummerTensorPow_kummerTensorIncl (q : ℕ)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K a) h))) :
     kummerTensorPow K (Nat.dvd_mul_right a b) h q (kummerTensorIncl hab hh q x) = b • x := by
   rw [kummerTensorPow_eq_continuousCohomologyFunctor_map, kummerTensorIncl_def]
-  exact map_map_eq_nsmul_of_comp_eq _ _ (map_kummerCoeffPow_kummerTensorShortExact_incl hab hh) q x
+  exact ContinuousCohomology.coeffMap_coeffMap_eq_nsmul _ _
+    (map_kummerCoeffPow_kummerTensorShortExact_incl hab hh) q x
 
 end TauCeti

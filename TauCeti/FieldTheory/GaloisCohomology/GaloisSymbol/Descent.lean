@@ -52,8 +52,8 @@ are trivial, and a choice of `ζ_ℓ` turns the Galois symbol into a Brauer symb
 * `TauCeti.kummerTensorBaseChange_galoisSymbol_towerTransfer`: the Galois symbol of a transfer, over
   a splitting field.
 * `TauCeti.galoisSymbolMod_injective_of_coprime_finrank`,
-  `TauCeti.galoisSymbolMod_surjective_of_coprime_finrank`: descent along extensions of degree prime
-  to `n`.
+  `TauCeti.galoisSymbolMod_surjective_of_coprime_finrank`: descent of injectivity along extensions
+  of degree prime to `n`, and of surjectivity along those that are Galois, in every degree `h ≥ 1`.
 * `TauCeti.galoisSymbolMod_surjective_of_forall_prime`: surjectivity at the prime divisors of `n`
   implies surjectivity at `n`, in every degree `h ≥ 1`.
 * `TauCeti.galoisSymbolMod_two_injective_of_forall_prime`: the same for injectivity on `K₂`.

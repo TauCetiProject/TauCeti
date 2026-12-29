@@ -55,8 +55,8 @@ and bijectivity at all primes dividing `n` implies bijectivity at `n`
   `Br(K)[n]`.
 * `TauCeti.galoisSymbolMod_two_bijective_of_isNonarchimedeanLocalField`: the Galois symbol
   `K₂(K)/n → H²(G_K, μₙ^{⊗2})` is bijective, for every `n` invertible in `K`.
-* `TauCeti.galoisSymbol_two_eq_zero_iff_exists_nsmul_eq`: the kernel of the Galois symbol on
-  `K₂ᴹ(K)` is `n K₂ᴹ(K)`.
+* `TauCeti.galoisSymbol_two_eq_zero_iff_exists_nsmul_eq_of_isNonarchimedeanLocalField`: the kernel
+  of the Galois symbol on `K₂ᴹ(K)` is `n K₂ᴹ(K)`, for every `n` invertible in `K`.
 
 ## References
 
@@ -172,8 +172,8 @@ omit [NeZero n] [HasEnoughRootsOfUnity K n] in
 /-- **The kernel of the Galois symbol is `n K₂ᴹ(K)`.** For every nonarchimedean local field `K` and
 every `n` invertible in `K`, the Galois symbol `K₂ᴹ(K) → H²(G_K, μₙ^{⊗2})` kills `x` exactly when
 `x` is `n` times a class in `K₂ᴹ(K)`. -/
-theorem galoisSymbol_two_eq_zero_iff_exists_nsmul_eq (hn : IsUnit (n : K))
-    {x : MilnorK.degree K 2} :
+theorem galoisSymbol_two_eq_zero_iff_exists_nsmul_eq_of_isNonarchimedeanLocalField
+    (hn : IsUnit (n : K)) {x : MilnorK.degree K 2} :
     galoisSymbol hn 2 x = 0 ↔ ∃ y : MilnorK.degree K 2, n • y = x := by
   refine ⟨(galoisSymbolMod_injective_iff hn two_ne_zero).1
     (galoisSymbolMod_two_bijective_of_isNonarchimedeanLocalField hn).1 x, ?_⟩

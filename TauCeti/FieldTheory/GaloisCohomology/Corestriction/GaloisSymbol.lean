@@ -71,8 +71,9 @@ Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Propos
   transported to `Gal(Kˢ/σ(L))`, is restriction.
 * `TauCeti.kummerTensorCor_kummerTensorBaseChange`: change of field followed by corestriction is
   multiplication by `[L : K]`.
-* `TauCeti.kummerTensorBaseChange_injective`: change of field is injective when `L/K` is separable
-  and `[L : K]` is prime to `n`.
+* `TauCeti.kummerTensorBaseChange_injective`: change of field
+  `H^q(G_K, μₙ^{⊗h}) → H^q(G_L, μₙ^{⊗h})` is injective for `h ≥ 1` when `L/K` is
+  separable and `[L : K]` is prime to `n`.
 * `TauCeti.resMap_kummerCupProduct_eq_res`: the transported cup product of the Kummer classes of
   elements of `K` is the restriction of their cup product over `K`.
 * `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
@@ -290,8 +291,7 @@ theorem resMap_kummerCupProduct_eq_res (hn : IsUnit (n : K)) {h : ℕ} (a : Fin 
       ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ h
         (kummerCupProduct K n hn a) := by
   rw [← resMap_kummerTensorBaseChange, kummerTensorBaseChange_kummerCupProduct hn L a]
-  -- the images of the `aᵢ` in `L` are written as a composite on one side only
-  rfl
+  simp only [Function.comp_def, RingHom.toMonoidHom_eq_coe]
 
 /-! ### Corestriction -/
 
@@ -400,8 +400,7 @@ theorem kummerTensorCor_kummerCupProduct_algebraMap (hn : IsUnit (n : K)) {h : �
       Module.finrank K L • kummerCupProduct K n hn a := by
   rw [← kummerTensorCor_kummerTensorBaseChange K n L σ,
     kummerTensorBaseChange_kummerCupProduct hn L a]
-  -- the images of the `aᵢ` in `L` are written as a composite on one side only
-  rfl
+  simp only [Function.comp_def, RingHom.toMonoidHom_eq_coe]
 
 /-- **Corestriction of the Galois symbol of a class from the base**: for `x ∈ K_hᴹ(K)` with image
 `res x` in `K_hᴹ(L)`, `cor_{L/K} h_L(res x) = [L : K] h_K(x)`. -/

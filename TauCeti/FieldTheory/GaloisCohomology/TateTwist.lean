@@ -72,8 +72,9 @@ action on every `ℤ/n(j)` is then trivial.
   `IsPrimitiveRoot.tateTwistTrivialization_pow_symm_apply`: the root-change formulas.
 * `TauCeti.tensorPowerToTateTwist_bijective`: `μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1` and `n`
   invertible in `K`.
-* `TauCeti.nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff`: `μₙ^{⊗h}` is cyclic of order
-  `n` for `h ≥ 1`.
+* `TauCeti.nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff`,
+  `TauCeti.natCard_diagonalTensorPower_kummerCoeff`: `μₙ^{⊗h}` is cyclic of order `n` for `h ≥ 1`
+  and `n` invertible in `K`.
 
 ## References
 
@@ -456,6 +457,12 @@ theorem nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff (hh : h ≠ 0) :
     Nonempty (ZMod n ≃+ DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h) := by
   obtain ⟨e⟩ := nonempty_zmodLinearEquiv_kummerCoeff (K := K) (n := n)
   exact ⟨(trivialization e h).toAddEquiv.trans (tensorPowerTateTwistEquiv K n hh).symm⟩
+
+/-- `μₙ^{⊗h}` has `n` elements, for `h ≥ 1` and `n` invertible in `K`. -/
+theorem natCard_diagonalTensorPower_kummerCoeff (hh : h ≠ 0) :
+    Nat.card (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h) = n := by
+  obtain ⟨e⟩ := nonempty_zmod_addEquiv_diagonalTensorPower_kummerCoeff (K := K) (n := n) hh
+  rw [← Nat.card_congr e.toEquiv, Nat.card_zmod]
 
 @[simp]
 theorem tensorPowerTateTwistEquiv_symm_tensorPowerToTateTwist (hh : h ≠ 0)

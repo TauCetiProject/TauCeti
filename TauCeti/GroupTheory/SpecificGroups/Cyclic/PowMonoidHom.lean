@@ -102,7 +102,7 @@ end IsCyclic
 /-- **The kernel of a surjection from a finite additive cyclic group is a torsion subgroup**: if
 `f : G → H` is surjective and `d |H| = |G|`, then `f x = 0` exactly when `d • x = 0`. -/]
 theorem MonoidHom.apply_eq_one_iff_pow_eq_one [Group G] [IsCyclic G] [Finite G] {H : Type*}
-    [Group H] {f : G →* H} (hf : Function.Surjective f) {d : ℕ}
+    [Group H] (f : G →* H) (hf : Function.Surjective f) {d : ℕ}
     (hd : d * Nat.card H = Nat.card G) {x : G} : f x = 1 ↔ x ^ d = 1 := by
   let _ : CommGroup G := IsCyclic.commGroup
   have := Finite.of_surjective f hf
