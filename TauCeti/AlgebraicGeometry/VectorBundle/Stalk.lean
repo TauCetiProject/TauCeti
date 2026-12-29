@@ -97,17 +97,14 @@ private lemma exists_isBaseChange_germₗ :
   obtain ⟨_, _⟩ := E.obj.isFiniteLocallyFree_iff_forall_isAffineOpen.mp E.property V hV
   exact ⟨V, ⟨x, hxV⟩, hV, rfl, ‹_›, ‹_›, E.obj.isBaseChange_germₗ ⟨x, hxV⟩ hV⟩
 
-/-! The general statements used for the next two instances are about `SheafOfModules.stalkModule`.
-It agrees by definition with `Scheme.Modules.stalkModule`: both are the module structure on the
-stalk of the underlying presheaf of modules. -/
-
 /-- The stalk of a finite locally free sheaf is a finitely generated module over the local
 ring. -/
 instance finite_stalk : Module.Finite (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
-  SheafOfModules.finite_stalk_of_isFiniteLocallyFree (R := X.sheaf) E.property x
+  Scheme.Modules.finite_stalk E.obj x
 
 /-- The stalk of a finite locally free sheaf is a free module over the local ring. -/
 instance free_stalk : Module.Free (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
+  -- The sheaf and scheme module structures both come from the underlying presheaf of modules.
   SheafOfModules.free_stalk_of_isFiniteLocallyFree (R := X.sheaf) E.property x
 
 /-- The stalk of a finite locally free sheaf `E` at `x` is free of rank `E.rank x` over the local
