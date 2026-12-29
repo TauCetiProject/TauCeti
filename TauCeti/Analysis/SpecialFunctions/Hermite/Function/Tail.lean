@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Function.L2Space.HalfLineTranslate
+import Mathlib.Analysis.SpecialFunctions.PolynomialExp
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 
 /-!
@@ -27,13 +28,15 @@ bounded at `∞` (`ContinuousLinearMap.sum_apply_eq_smul_integral_Ioi_of_ladder`
   `TauCeti.hasDerivAt_integral_Ioi_dilatedHermiteFunction`,
   `TauCeti.hasDerivAt_integral_Iic_dilatedHermiteFunction`: the ladder relation of the translates,
   of the tail integrals and of the cumulative integrals of the Hermite functions.
+* `TauCeti.integral_Iic_sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix`: the cumulative
+  integrals of the combinations of `φ₀, …, φₙ₋₁` given by the matrix of the derivative.
 -/
 
 public section
 
 noncomputable section
 
-open Asymptotics Filter MeasureTheory Set
+open Asymptotics Filter MeasureTheory Polynomial Set
 open scoped Topology
 
 namespace TauCeti
@@ -43,27 +46,23 @@ namespace TauCeti
 /-- The Hermite functions decay superexponentially. -/
 theorem superexponentialDecay_hermiteFunction (n : ℕ) :
     SuperexponentialDecay (hermiteFunction n) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases n with _ | n
-    · have h : SuperexponentialDecay fun x : ℝ ↦ Real.exp (-(x ^ 2 / 2)) := by
-        refine .intro (by fun_prop) fun k ↦ .of_bound (Real.exp (k ^ 2 / 2)) (.of_forall fun x ↦ ?_)
-        rw [Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp, Real.abs_exp, ← Real.exp_add]
-        exact Real.exp_le_exp.2 (by nlinarith [sq_nonneg (x - k)])
-      have h0 : hermiteFunction 0 = fun x ↦ (√(√Real.pi))⁻¹ * Real.exp (-(x ^ 2 / 2)) := by
-        funext x
-        rw [hermiteFunction_zero, div_eq_inv_mul]
-      rw [h0]
-      exact h.const_smul (√(√Real.pi))⁻¹
-    · have hn : √(((n : ℝ) + 1) / 2) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-      have h : hermiteFunction (n + 1) = fun x ↦ (√(((n : ℝ) + 1) / 2))⁻¹ •
-          (x • hermiteFunction n x - √((n : ℝ) / 2) • hermiteFunction (n - 1) x) := by
-        funext x
-        simp only [smul_eq_mul]
-        rw [mul_hermiteFunction, eq_inv_mul_iff_mul_eq₀ hn]
-        ring
-      rw [h]
-      exact ((ih n (by omega)).id_smul.sub ((ih (n - 1) (by omega)).const_smul _)).const_smul _
+  refine .intro (continuous_hermiteFunction n) fun k ↦ ?_
+  have hP (x : ℝ) : aeval (x * √2) (hermite n) =
+      (((hermite n).map (algebraMap ℤ ℝ)).comp (X * C √2)).eval x := by
+    rw [eval_comp, eval_mul, eval_X, eval_C, eval_map_algebraMap]
+  -- The polynomial factor is `O(eˣ)` and the Gaussian factor is `O(e^{-(k + 1)x})`.
+  have h1 : (fun x : ℝ ↦ aeval (x * √2) (hermite n)) =O[atTop] Real.exp := by
+    refine (isLittleO_of_tendsto (fun x hx ↦ (Real.exp_ne_zero x hx).elim) ?_).isBigO
+    simpa only [hP] using Polynomial.tendsto_div_exp_atTop _
+  have h2 : (fun x : ℝ ↦ Real.exp (-(x ^ 2 / 2))) =O[atTop] fun x ↦ Real.exp (-((k + 1) * x)) := by
+    refine .of_bound (Real.exp ((k + 1) ^ 2 / 2)) (.of_forall fun x ↦ ?_)
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp, Real.abs_exp, ← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith [sq_nonneg (x - (k + 1))])
+  refine ((h1.mul h2).const_mul_left (√((n.factorial : ℝ) * √Real.pi))⁻¹).congr (fun x ↦ ?_)
+    fun x ↦ ?_
+  · exact ((hermiteFunction_def n x).trans (div_eq_inv_mul _ _)).symm
+  · rw [← Real.exp_add]
+    ring_nf
 
 variable (c : ℝ)
 
@@ -122,5 +121,20 @@ theorem hasDerivAt_integral_Iic_dilatedHermiteFunction (k : ℕ) (t : ℝ) :
   refine ((hasDerivAt_integral_Ioi_dilatedHermiteFunction c k t).const_sub _).congr_deriv ?_
   simp only [smul_eq_mul]
   linear_combination -mul_integral_dilatedHermiteFunction_pred c k
+
+/-- The cumulative integral of the combination of `φ₀, …, φₙ₋₁` with the coefficients in column `k`
+of the matrix of the derivative is `φₖ`, with a correction by `φₙ` for `k = n - 1`. -/
+theorem integral_Iic_sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix {n : ℕ} (k : Fin n)
+    (t : ℝ) : ∫ x in Iic t, ∑ j : Fin n, dilatedHermiteFunction c j x *
+        dilatedHermiteDerivMatrix c n j k =
+      dilatedHermiteFunction c k t + (if (k : ℕ) + 1 = n then c * √(n / 2) else 0) *
+        ∫ x in Iic t, dilatedHermiteFunction c n x := by
+  have hd := integrable_deriv_dilatedHermiteFunction c k
+  have hφ (x : ℝ) := (hasDerivAt_dilatedHermiteFunction c k x).differentiableAt.hasDerivAt
+  simp_rw [sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix]
+  rw [integral_add hd.restrict ((integrable_dilatedHermiteFunction c _).const_mul _).restrict,
+    integral_const_mul, integral_Iic_of_hasDerivAt_of_tendsto' (fun x _ ↦ hφ x) hd.integrableOn
+      (tendsto_zero_of_hasDerivAt_of_integrableOn_Iic (a := t) (fun x _ ↦ hφ x) hd.integrableOn
+        (integrable_dilatedHermiteFunction c k).integrableOn), sub_zero]
 
 end TauCeti

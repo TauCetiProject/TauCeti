@@ -14,7 +14,6 @@ import TauCeti.Analysis.SpecialFunctions.Airy.RealIntegral
 import TauCeti.Analysis.SpecialFunctions.Exp.ImaginaryTaylor
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Fourier.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
-import TauCeti.Analysis.SpecialFunctions.Pow.SixthRoot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -61,11 +60,14 @@ normalized integrand is dominated by `exp(-τ²/2)`.
 * `TauCeti.tendsto_edgeHermiteFunction_self`: joint convergence as `n → ∞` and `σ → σ₀`;
 * `TauCeti.tendstoLocallyUniformly_edgeHermiteFunction_self`: locally uniform convergence to `Ai`;
 * `TauCeti.exists_abs_edgeHermiteFunction_self_le`: the uniform exponential bound on half-lines;
+* `TauCeti.edgeShift_eq_iff`, `TauCeti.edgeShift_self`, `TauCeti.edgeShift_edgeShift`: the
+  characteristic property of the change of the edge variable, and its composition;
 * `TauCeti.tendsto_edgeShift_add_one` shows that shifting the edge coordinate from size `n + 1`
-  to size `n` preserves its limit.
+  to size `n` preserves its limit;
 * `TauCeti.edgeHermiteFunction_eq_mul_dilatedHermiteFunction`,
   `TauCeti.superexponentialDecay_edgeHermiteFunction`: the rescaled functions are multiples of
   translates of dilated Hermite functions, and decay superexponentially;
+* `TauCeti.rpow_one_div_six_sq_eq`: the factor in this identity normalizes ladder sums;
 * `TauCeti.tendsto_edgeHermiteFunction_pred`: joint convergence to `Ai` of the functions `ψₙ₋₁`
   rescaled around `√(2n)`, the centre of `ψₙ`;
 * `TauCeti.exists_abs_edgeHermiteFunction_le`: the bound `C exp(-t / 2)` on half-lines for both.
@@ -85,6 +87,30 @@ open Complex Filter MeasureTheory Polynomial Set
 open scoped Nat Real Topology
 
 namespace TauCeti
+
+/-! ### Powers and square roots in terms of the sixth root
+
+For `r = n^{1/6}` the numbers `n^{1/12}`, `√(2n)` and `√(n / 2)` are `√r`, `√2 r³` and `r³ / √2`. -/
+
+/-- `(2^{-1/4})² = 1 / √2`. -/
+private theorem rpow_neg_one_div_four_sq : ((2 : ℝ) ^ (-(1 / 4 : ℝ))) ^ 2 = (√2)⁻¹ := by
+  rw [← Real.rpow_mul_natCast zero_le_two, Real.sqrt_eq_rpow, ← Real.rpow_neg zero_le_two]
+  norm_num
+
+/-- `n^{1/12} = √(n^{1/6})`. -/
+private theorem rpow_one_div_twelve_eq_sqrt_rpow_one_div_six (n : ℕ) :
+    (n : ℝ) ^ ((1 : ℝ) / 12) = √((n : ℝ) ^ ((1 : ℝ) / 6)) := by
+  rw [Real.sqrt_eq_rpow, ← Real.rpow_mul n.cast_nonneg]
+  norm_num
+
+/-- `√(2 r⁶) = √2 r³` for `0 ≤ r`. -/
+private theorem sqrt_two_mul_pow_six {r : ℝ} (hr : 0 ≤ r) : √(2 * r ^ 6) = √2 * r ^ 3 := by
+  rw [Real.sqrt_mul zero_le_two, show r ^ 6 = (r ^ 3) ^ 2 by ring, Real.sqrt_sq (by positivity)]
+
+/-- `√(r⁶ / 2) = r³ / √2` for `0 ≤ r`. -/
+private theorem sqrt_pow_six_div_two {r : ℝ} (hr : 0 ≤ r) : √(r ^ 6 / 2) = r ^ 3 / √2 := by
+  rw [Real.sqrt_div' _ zero_le_two, show r ^ 6 = (r ^ 3) ^ 2 by ring,
+    Real.sqrt_sq (by positivity)]
 
 /-! ### Edge coordinates
 
@@ -216,7 +242,7 @@ private theorem edgePref_sq {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (
     positivity
   have hsqrt2n : √(2 * (n : ℝ)) = √2 * r ^ 3 := by
     rw [← hrn]
-    exact Real.sqrt_two_mul_pow_six hr.le
+    exact sqrt_two_mul_pow_six hr.le
   have hpow : ((n : ℝ) / Real.exp 1) ^ n = r ^ (6 * n) * (Real.exp n)⁻¹ := by
     rw [div_pow, pow_mul, hrn, div_eq_mul_inv, ← Real.exp_natCast_mul, mul_one]
   set E := edgeX r σ ^ 2 / 4 + edgeB r σ ^ 2 / 2 - edgeX r σ * edgeB r σ
@@ -231,7 +257,7 @@ private theorem edgePref_sq {n : ℕ} {r : ℝ} (hr : 0 < r) (hrn : r ^ 6 = n) (
     norm_num
   have hnum : (2 ^ (-(1 / 4 : ℝ)) * √r * r * edgeB r σ ^ n * Real.exp E) ^ 2 =
       (√2)⁻¹ * r ^ 3 * (r ^ (6 * n) * edgeD r⁻¹ σ ^ (2 * n)) * Real.exp (2 * E) := by
-    rw [mul_pow, mul_pow, mul_pow, mul_pow, Real.rpow_neg_one_div_four_sq zero_le_two,
+    rw [mul_pow, mul_pow, mul_pow, mul_pow, rpow_neg_one_div_four_sq,
       Real.sq_sqrt hr.le, hE2, edgeB_eq hr]
     ring
   have hden : (√(2 * π) * √(n ! * √π)) ^ 2 = 2 * π * (n ! * √π) := by
@@ -585,7 +611,7 @@ private theorem edgeX_div_sqrt_two {n : ℕ} (hn : n ≠ 0) (σ : ℝ) :
   rw [← h6, edgeX]
   have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
   have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
-  rw [Real.sqrt_two_mul_pow_six hr.le]
+  rw [sqrt_two_mul_pow_six hr.le]
   field_simp
   linear_combination (-r ^ 4) * hs
 
@@ -605,7 +631,7 @@ theorem tendsto_edgeHermiteFunction_self (σ₀ : ℝ) : Tendsto
   have hr := edgeR_pos hn
   simp only [Function.comp_apply]
   rw [← edge_rep p.1 hr p.2 (edgeB_pos hr hDp), Complex.ofReal_re, edgeX_div_sqrt_two hn,
-    edgeHermiteFunction, Real.rpow_one_div_twelve_eq_sqrt_rpow_one_div_six p.1.cast_nonneg]
+    edgeHermiteFunction, rpow_one_div_twelve_eq_sqrt_rpow_one_div_six]
 
 /-- **Locally uniform soft-edge limit of the Hermite functions**:
 `2^{-1/4} n^{1/12} ψₙ(√(2n) + σ / (√2 n^{1/6})) → Ai(σ)` locally uniformly in `σ`. -/
@@ -716,7 +742,7 @@ theorem exists_abs_edgeHermiteFunction_self_le (s : ℝ) :
   simp only [Function.comp_apply, id] at hP
   have hn0 : n ≠ 0 := by omega
   rw [edgeHermiteFunction, ← edgeX_div_sqrt_two hn0,
-    Real.rpow_one_div_twelve_eq_sqrt_rpow_one_div_six n.cast_nonneg]
+    rpow_one_div_twelve_eq_sqrt_rpow_one_div_six]
   refine (abs_edge_le (edgeR_pos hn0) (edgeR_pow_six n) hσ hε.le hεs.le).trans ?_
   gcongr
 
@@ -740,34 +766,52 @@ theorem integral_edgeHermiteFunction (m n : ℕ) :
     Real.mul_rpow zero_le_two hn'.le, ← h2, ← h3, Real.sqrt_eq_rpow]
   ring
 
-/-- The edge-rescaled Hermite functions at size `n = r⁶` are multiples of translates by `2 r⁴` of
-the Hermite functions dilated by `(√2 r)⁻¹`. -/
-theorem edgeHermiteFunction_eq_mul_dilatedHermiteFunction {n : ℕ} {r : ℝ} (hr : 0 < r)
-    (h6 : r ^ 6 = n) (k : ℕ) (σ : ℝ) :
-    edgeHermiteFunction k n σ = r * dilatedHermiteFunction (√2 * r)⁻¹ k (σ + 2 * r ^ 4) := by
-  have hr' : (n : ℝ) ^ ((1 : ℝ) / 6) = r := by
-    rw [← h6, one_div]
-    exact_mod_cast Real.pow_rpow_inv_natCast hr.le (by norm_num : (6 : ℕ) ≠ 0)
-  have harg : √(2 * n) + σ / (√2 * r) = (√2 * r)⁻¹ * (σ + 2 * r ^ 4) := by
-    rw [← h6, Real.sqrt_two_mul_pow_six hr.le]
+/-- **The edge-rescaled Hermite functions are multiples of translates of dilated Hermite
+functions**: at size `n` the dilation is `n^{-2/3} √(n / 2)`, the translation is `2 n^{2/3}` and the
+factor is `n^{1/6}`. -/
+theorem edgeHermiteFunction_eq_mul_dilatedHermiteFunction (k n : ℕ) (σ : ℝ) :
+    edgeHermiteFunction k n σ = (n : ℝ) ^ ((1 : ℝ) / 6) * dilatedHermiteFunction
+      (((n : ℝ) ^ (2 / 3 : ℝ))⁻¹ * √(n / 2)) k (σ + (n : ℝ) ^ (2 / 3 : ℝ) * 2) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [edgeHermiteFunction]
+  have h23 : (n : ℝ) ^ (2 / 3 : ℝ) = ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 4 := by
+    rw [← Real.rpow_mul_natCast n.cast_nonneg]
+    norm_num
+  rw [edgeHermiteFunction, rpow_one_div_twelve_eq_sqrt_rpow_one_div_six, h23]
+  have hr := edgeR_pos hn
+  have h6 := edgeR_pow_six n
+  generalize (n : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
+  have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
+  have hscale : (r ^ 4)⁻¹ * √((n : ℝ) / 2) = (√2 * r)⁻¹ := by
+    rw [← h6, sqrt_pow_six_div_two hr.le]
     field_simp
-    linear_combination r ^ 4 * Real.sq_sqrt (zero_le_two (α := ℝ))
+  have harg : √(2 * n) + σ / (√2 * r) = (√2 * r)⁻¹ * (σ + r ^ 4 * 2) := by
+    rw [← h6, sqrt_two_mul_pow_six hr.le]
+    field_simp
+    linear_combination r ^ 4 * hs
   have hcoef : (2 : ℝ) ^ (-(1 / 4 : ℝ)) * √r = r * √(√2 * r)⁻¹ := by
     refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
     rw [mul_pow, mul_pow, Real.sq_sqrt hr.le, Real.sq_sqrt (by positivity),
-      Real.rpow_neg_one_div_four_sq zero_le_two]
+      rpow_neg_one_div_four_sq]
     field_simp
-  rw [edgeHermiteFunction, Real.rpow_one_div_twelve_eq_sqrt_rpow_one_div_six n.cast_nonneg, hr',
-    harg, hcoef, dilatedHermiteFunction_def, mul_assoc]
+  rw [hscale, harg, hcoef, dilatedHermiteFunction_def, mul_assoc]
+
+/-- The square of the factor `n^{1/6}` in
+`TauCeti.edgeHermiteFunction_eq_mul_dilatedHermiteFunction` is `2 c √(n / 2)` for the dilation
+`c = n^{-2/3} √(n / 2)`. Here `c √(n / 2)` is the coefficient of the ladder relation between the
+functions of index `n - 1` and `n`, by which the sums over `k < n` of products of the dilated
+functions are integrals of the last two. -/
+theorem rpow_one_div_six_sq_eq (n : ℕ) : ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 2 =
+    2 * (((n : ℝ) ^ (2 / 3 : ℝ))⁻¹ * √(n / 2) * √(n / 2)) := by
+  rw [mul_assoc, Real.mul_self_sqrt (by positivity), ← Real.rpow_mul_natCast n.cast_nonneg,
+    ← Real.rpow_neg n.cast_nonneg, mul_left_comm, mul_div_cancel₀ _ two_ne_zero,
+    ← Real.rpow_add_one' n.cast_nonneg (by norm_num)]
+  norm_num
 
 /-- The edge-rescaled Hermite functions decay superexponentially. -/
 theorem superexponentialDecay_edgeHermiteFunction (k n : ℕ) :
     SuperexponentialDecay (edgeHermiteFunction k n) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simpa [funext (edgeHermiteFunction_def k 0)] using
-      (superexponentialDecay_hermiteFunction k).const_smul (0 : ℝ)
-  have hr := edgeR_pos hn
-  rw [funext (edgeHermiteFunction_eq_mul_dilatedHermiteFunction hr (edgeR_pow_six n) k)]
+  rw [funext (edgeHermiteFunction_eq_mul_dilatedHermiteFunction k n)]
   exact ((superexponentialDecay_dilatedHermiteFunction _ k).comp_add_const
     _).const_smul ((n : ℝ) ^ ((1 : ℝ) / 6))
 
@@ -786,6 +830,26 @@ theorem two_mul_sqrt_add_inv_mul_edgeShift {M : ℝ} (hM : 0 < M) (N σ : ℝ) :
   have h : M ^ (1 / 6 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos hM _).ne'
   rw [edgeShift, mul_add, inv_mul_cancel_left₀ h, mul_assoc, inv_mul_cancel_left₀ h]
   ring
+
+/-- **Characterization of `TauCeti.edgeShift`** for a positive target size `M`: it is the unique
+solution `σ'` of `2 √M + σ' / M^{1/6} = 2 √N + σ / N^{1/6}`. -/
+theorem edgeShift_eq_iff {M : ℝ} (hM : 0 < M) {N σ σ' : ℝ} : edgeShift M N σ = σ' ↔
+    2 * √M + (M ^ (1 / 6 : ℝ))⁻¹ * σ' = 2 * √N + (N ^ (1 / 6 : ℝ))⁻¹ * σ := by
+  rw [← two_mul_sqrt_add_inv_mul_edgeShift hM N σ, add_right_inj,
+    mul_right_inj' (inv_ne_zero (Real.rpow_pos_of_pos hM _).ne'), eq_comm]
+
+/-- The edge variable does not change if the size does not. -/
+@[simp]
+theorem edgeShift_self {M : ℝ} (hM : 0 < M) (σ : ℝ) : edgeShift M M σ = σ :=
+  (edgeShift_eq_iff hM).2 rfl
+
+/-- The change of the edge variable from size `L` to size `N` and then to size `M` is the one from
+`L` to `M`. -/
+@[simp]
+theorem edgeShift_edgeShift {M N : ℝ} (hM : 0 < M) (hN : 0 < N) (L σ : ℝ) :
+    edgeShift M N (edgeShift N L σ) = edgeShift M L σ :=
+  (edgeShift_eq_iff hM).2 <| by
+    rw [two_mul_sqrt_add_inv_mul_edgeShift hM, two_mul_sqrt_add_inv_mul_edgeShift hN]
 
 private theorem tendsto_rpow_mul_sqrt_sub :
     Tendsto (fun x : ℝ ↦ x ^ (1 / 6 : ℝ) * (√(x + 1) - √x)) atTop (𝓝 0) := by

@@ -29,7 +29,7 @@ product of a determinant and a Pfaffian.
 * `Matrix.pfaffian_of_sign_sub`: the Pfaffian of `[sign (x j - x i)]`.
 * `Matrix.det_vandermonde_mul_pfaffian_of_sign_sub`: its product with the Vandermonde determinant is
   the absolute value of that determinant.
-* `Matrix.pfaffian_of_sign_sub_div_two`: the Pfaffian of `[sign (x i - x j) / 2]`.
+* `Matrix.pfaffian_of_sign_sub_swap_div_two`: the Pfaffian of `[sign (x i - x j) / 2]`.
 
 ## References
 
@@ -110,7 +110,7 @@ theorem det_vandermonde_mul_pfaffian_of_sign_sub (hn : Even n) (x : Fin n → R)
 
 /-- The Pfaffian of the matrix `[sign (x i - x j) / 2]` of `n` points is `(-1 / 2) ^ (n / 2)` times
 the Pfaffian of `[sign (x j - x i)]`. -/
-theorem pfaffian_of_sign_sub_div_two {ι K : Type*} [Fintype ι] [LinearOrder ι] [Field K]
+theorem pfaffian_of_sign_sub_swap_div_two {ι K : Type*} [Fintype ι] [LinearOrder ι] [Field K]
     [LinearOrder K] [IsStrictOrderedRing K] (x : ι → K) :
     (of fun i j ↦ (SignType.sign (x i - x j) : K) / 2).pfaffian = (-1 / 2) ^ (Fintype.card ι / 2) *
       (of fun i j ↦ (SignType.sign (x j - x i) : K)).pfaffian := by

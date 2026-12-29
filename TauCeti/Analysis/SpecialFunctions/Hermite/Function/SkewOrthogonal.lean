@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # Skew-orthogonal Hermite functions
@@ -42,6 +43,8 @@ to this family is a Pfaffian projection kernel of rank `2m`. Since `φ'₂ₖ` i
 * `TauCeti.integral_skewHermiteFunction_mul_meanPrimitive`: skew-orthogonality.
 * `TauCeti.integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero`: `ε φ₂ₘ` is orthogonal to
   `φ₀, …, φ₂ₘ₋₁`.
+* `TauCeti.integral_dilatedHermiteFunction_mul_setIntegral_Iic`: the same statement for the
+  cumulative integral of `φ₂ₘ`.
 * `TauCeti.isPfaffianProjectionKernel_skewHermiteKernel`: the kernel is a Pfaffian projection
   kernel.
 * `TauCeti.skewHermiteKernel_apply_zero_one` and its companions: the entries of the kernel.
@@ -174,6 +177,18 @@ theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero (hc : 0 < c) {
       rw [h0, zero_sub, neg_eq_zero] at h
       exact (mul_eq_zero.1 h).resolve_left (by positivity)
 
+/-- `∫ φᵢ(x) ∫_{y ≤ x} φₙ(y) dy dx = ½ ∫ φᵢ ∫ φₙ` for `0 < c`, even `n` and `i < n`. -/
+theorem integral_dilatedHermiteFunction_mul_setIntegral_Iic (hc : 0 < c) {i : ℕ} (hi : i < 2 * m) :
+    ∫ x, dilatedHermiteFunction c i x * ∫ y in Set.Iic x, dilatedHermiteFunction c (2 * m) y =
+      (∫ x, dilatedHermiteFunction c i x) * (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 := by
+  have hint := integrable_dilatedHermiteFunction c
+  have h := integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero hc hi
+  simp only [(hint _).meanPrimitive_eq_setIntegral_Iic, mul_sub] at h
+  rw [integral_sub ((hint _).mul_setIntegral_Iic (hint _)) ((hint _).mul_const _),
+    integral_mul_const, sub_eq_zero] at h
+  rw [h]
+  ring
+
 /-! ### The matrix kernel -/
 
 /-- The **matrix kernel of the skew-orthogonal Hermite functions** `f = (φ'₂ₖ, φ₂ₖ)`, `k < m`: the
@@ -267,7 +282,7 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
     simp only [of_apply, Matrix.mul_apply, hV]
   have ha' := ha x
   simp only [of_apply, cons_val_zero] at ha'
-  rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_div_two,
+  rw [skewHermiteKernel_def, ha', hdet, pfaffian_of_sign_sub_swap_div_two,
     Fintype.card_fin, Nat.mul_div_cancel_left _ two_pos]
   ring
 

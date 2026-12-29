@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Asymptotics.SuperexponentialDecay
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -33,7 +32,7 @@ this curve, and the differential equation of `f` becomes one for the curve.
 * `TauCeti.tailTranslate_of_memLp`, `TauCeti.tailTranslate_of_not_memLp`: `tailTranslate f t` is
   the class of `x ↦ f (x + t)` if this function is square-integrable on `(0, ∞)`, and `0` otherwise.
 * `TauCeti.SuperexponentialDecay.inner_tailTranslate_tailTranslate`,
-  `MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_self`: the inner product of two
+  `MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_eq_integral_Ioi`: the inner product of two
   translates is `∫₀^∞ f (x + s) g (x + t) dx`, which is `∫ₜ^∞ f g` for `s = t`.
 * `TauCeti.SuperexponentialDecay.tailTranslate`: the curve `t ↦ f(· + t)` in `L²(0, ∞)` decays
   superexponentially. In particular it is continuous, is square-integrable on every half-line and
@@ -78,6 +77,7 @@ theorem tailTranslate_of_not_memLp
   dite_eq_right h
 
 /-- Translating the function `f` by `b` translates its curve in `L²(0, ∞)` by `b`. -/
+@[simp]
 theorem tailTranslate_comp_add_const (f : ℝ → ℝ) (b t : ℝ) :
     tailTranslate (fun x ↦ f (x + b)) t = tailTranslate f (t + b) := by
   have h : (fun x ↦ f (x + t + b)) = fun x ↦ f (x + (t + b)) := funext fun x ↦ by rw [add_assoc]
@@ -87,6 +87,7 @@ theorem tailTranslate_comp_add_const (f : ℝ → ℝ) (b t : ℝ) :
   · rw [tailTranslate_of_not_memLp hm, tailTranslate_of_not_memLp (h ▸ hm)]
 
 /-- The translate of a multiple is the multiple of the translate. -/
+@[simp]
 theorem tailTranslate_const_mul (f : ℝ → ℝ) (c t : ℝ) :
     tailTranslate (fun x ↦ c * f x) t = c • tailTranslate f t := by
   by_cases hf : MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0))
@@ -107,7 +108,7 @@ theorem _root_.MeasureTheory.MemLp.tailTranslate_sub (hf : MemLp (fun x ↦ f (x
 
 /-- The inner product of two square-integrable translates by the same `t` is the integral of `f g`
 over `(t, ∞)`. -/
-theorem _root_.MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_self
+theorem _root_.MeasureTheory.MemLp.inner_tailTranslate_tailTranslate_eq_integral_Ioi
     (hf : MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0)))
     (hg : MemLp (fun x ↦ g (x + t)) 2 (volume.restrict (Ioi 0))) :
     ⟪tailTranslate f t, tailTranslate g t⟫ = ∫ x in Ioi t, f x * g x := by
@@ -130,8 +131,8 @@ theorem norm_tailTranslate_le_of_norm_le_mul_exp {C a : ℝ} (ha : 0 < a)
     exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hx) (Real.exp_pos _)
   by_cases hf : MemLp (fun x ↦ f (x + t)) 2 (volume.restrict (Ioi 0))
   · refine le_of_sq_le_sq ?_ (by positivity)
-    rw [← real_inner_self_eq_norm_sq, hf.inner_tailTranslate_tailTranslate_self hf, mul_pow,
-      div_pow, Real.sq_sqrt (by positivity), hexp]
+    rw [← real_inner_self_eq_norm_sq, hf.inner_tailTranslate_tailTranslate_eq_integral_Ioi hf,
+      mul_pow, div_pow, Real.sq_sqrt (by positivity), hexp]
     refine (Real.le_norm_self _).trans
       (norm_integral_Ioi_le_of_norm_le_mul_exp (mul_pos two_pos ha) ?_)
     filter_upwards [h] with x hx

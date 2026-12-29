@@ -31,10 +31,12 @@ a Pfaffian, as Andréief's identity turns that of a unitary ensemble into a dete
 
 ## A determinant times a Pfaffian
 
-For functions `φ i`, `i < 2 N`, and an antisymmetric kernel `S`, the integral over `2 N` points of
-`det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 N)!` times the Pfaffian of the matrix of the double
-integrals `∫∫ φ i x * S x y * φ k y`. With `S x y = sign (y - x)`, this is the integral that turns
-the partition function of an orthogonal random matrix ensemble into a Pfaffian.
+Let `φ i`, `i < 2 N`, be functions on a sigma-finite measure space and let `S` be an antisymmetric
+kernel such that the products `φ i x * S x y * φ k y` are integrable in `(x, y)` for `i ≠ k`. Then
+the integral over `2 N` points of `det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 N)!` times the
+Pfaffian of the matrix of the double integrals `∫∫ φ i x * S x y * φ k y`. With
+`S x y = sign (y - x)`, this is the integral that turns the partition function of an orthogonal
+random matrix ensemble into a Pfaffian.
 
 ## Main results
 
@@ -143,8 +145,8 @@ private theorem two_pow_mul_det_mul_pfaffian (φ : Fin (2 * N) → E → 𝕜) {
   ring
 
 omit [SigmaFinite μ] in
-/-- For an antisymmetric kernel `S`, the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`
-is skew-symmetric. -/
+/-- For an s-finite measure `μ` and an antisymmetric kernel `S`, the matrix of the integrals
+`∫ φ i x * S x y * φ k y ∂(μ × μ)` is skew-symmetric. -/
 theorem transpose_of_integral_mul_mul_eq_neg [SFinite μ] {ι : Type*} (φ : ι → E → 𝕜) {S : E → E → 𝕜}
     (hS : ∀ x y, S y x = -S x y) : (of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 *
     φ k p.2 ∂μ.prod μ)ᵀ = -of fun i k ↦ ∫ p : E × E, φ i p.1 * S p.1 p.2 * φ k p.2 ∂μ.prod μ := by
@@ -179,8 +181,9 @@ private theorem integrable_sign_mul_prod {S : E → E → 𝕜}
   ((measurePreserving_pi_pair ((finSumFinInterleaveEquiv N).trans σ)
     fun _ ↦ μ).integrable_comp_of_integrable (integrable_prod_pair h τ)).const_mul _
 
-/-- If `S` is antisymmetric and the products `φ i x * S x y * φ k y`, `i ≠ k`, are integrable, then
-`det [φ i (x j)] * pf [S (x i) (x j)]` is integrable in `x : Fin (2 * N) → E`. -/
+/-- If `μ` is σ-finite, `S` is antisymmetric and the products `φ i x * S x y * φ k y`, `i ≠ k`, are
+integrable for `μ × μ`, then `det [φ i (x j)] * pf [S (x i) (x j)]` is integrable in
+`x : Fin (2 * N) → E` for the product measure. -/
 theorem integrable_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = -S x y)
     (h : ∀ i k, i ≠ k → Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ)) :
     Integrable (fun x : Fin (2 * N) → E ↦ (of fun i j ↦ φ i (x j)).det *
@@ -191,10 +194,10 @@ theorem integrable_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x 
   exact integrable_finsetSum _ fun σ _ ↦ integrable_finsetSum _ fun τ _ ↦
     integrable_sign_mul_prod h σ τ
 
-/-- **De Bruijn's formula for a determinant times a Pfaffian.** Let `S` be antisymmetric and let
-the products `φ i x * S x y * φ k y`, `i ≠ k`, be integrable. Then the integral over
-`x : Fin (2 * N) → E` of `det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 * N)!` times the Pfaffian of
-the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`. -/
+/-- **De Bruijn's formula for a determinant times a Pfaffian.** Let `μ` be σ-finite, let `S` be
+antisymmetric and let the products `φ i x * S x y * φ k y`, `i ≠ k`, be integrable for `μ × μ`. Then
+the integral over `x : Fin (2 * N) → E` of `det [φ i (x j)] * pf [S (x i) (x j)]` is `(2 * N)!`
+times the Pfaffian of the matrix of the integrals `∫ φ i x * S x y * φ k y ∂(μ × μ)`. -/
 theorem integral_det_mul_pfaffian {S : E → E → 𝕜} (hS : ∀ x y, S y x = -S x y)
     (h : ∀ i k, i ≠ k → Integrable (fun p : E × E ↦ φ i p.1 * S p.1 p.2 * φ k p.2) (μ.prod μ)) :
     ∫ x : Fin (2 * N) → E, (of fun i j ↦ φ i (x j)).det * (of fun i j ↦ S (x i) (x j)).pfaffian

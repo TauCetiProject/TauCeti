@@ -6,17 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Determinantal.TracyWidom
-public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Eigenvalues
 import TauCeti.Analysis.Calculus.LadderSum
 import TauCeti.Analysis.InnerProductSpace.Gram.Resolvent
 import TauCeti.Analysis.SpecialFunctions.Airy.Recessive
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Integral
-import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.SpecialFunctions.Pow.SixthRoot
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Probability.Determinantal.Kernel.FiniteRank
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.HalfLine
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.TracyWidom
 
@@ -145,19 +143,24 @@ private theorem tendsto_edgePair (B : V →L[ℝ] W →L[ℝ] F) {f₁ f₂ : �
   obtain ⟨C₂, hC₂⟩ := hf₂.bound
   obtain ⟨D₁, hD₁⟩ := hg₁.bound
   obtain ⟨D₂, hD₂⟩ := hg₂.bound
-  refine (tendsto_integral_Ioi_of_norm_le_mul_exp (C := ‖B‖ * C₁ * D₂ + ‖B‖ * C₂ * D₁)
-    (inv_pos.2 two_pos) (.of_forall fun n ↦ (((B.continuous.comp (hf₁.continuous n)).clm_apply
-      (hg₂.continuous n)).add ((B.continuous.comp (hf₂.continuous n)).clm_apply
-      (hg₁.continuous n))).aestronglyMeasurable) ?_ ?_).const_smul _
-  · filter_upwards [hC₁, hC₂, hD₁, hD₂] with n h1 h2 h3 h4
-    refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ (norm_add_le _ _).trans ?_
-    rw [add_mul, mul_assoc _ D₂, mul_assoc _ D₁]
-    exact add_le_add (B.le_of_opNorm₂_le_of_le le_rfl (h1 t (le_of_lt ht)) (h4 t (le_of_lt ht)))
-      (B.le_of_opNorm₂_le_of_le le_rfl (h2 t (le_of_lt ht)) (h3 t (le_of_lt ht)))
-  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_
-    exact ((B.continuous₂.tendsto (v₁ t, w₂ t)).comp ((hf₁.tendsto t (le_of_lt ht)).prodMk_nhds
-      (hg₂.tendsto t (le_of_lt ht)))).add ((B.continuous₂.tendsto (v₂ t, w₁ t)).comp
-        ((hf₂.tendsto t (le_of_lt ht)).prodMk_nhds (hg₁.tendsto t (le_of_lt ht))))
+  have hae {p : ℝ → Prop} (hp : ∀ t, s ≤ t → p t) : ∀ᵐ t ∂volume.restrict (Ioi s), p t :=
+    ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ hp t (le_of_lt ht)
+  have hint : IntegrableOn (fun t ↦ max C₁ C₂ * (max D₂ D₁ * Real.exp (-(2⁻¹ * t)))) (Ioi s) := by
+    simp only [← neg_mul]
+    exact ((exp_neg_integrableOn_Ioi s (inv_pos.2 two_pos)).const_mul _).const_mul _
+  -- The integrand is a single bilinear map of the pairs `(v₁, v₂)` and `(w₂, w₁)`.
+  exact ((B.bilinearComp (.fst ℝ V V) (.fst ℝ W W) +
+    B.bilinearComp (.snd ℝ V V) (.snd ℝ W W)).tendsto_integral_comp₂_of_norm_le
+      (f := fun n t ↦ (f₁ n t, f₂ n t)) (g := fun n t ↦ (g₂ n t, g₁ n t))
+      (F := fun _ ↦ max C₁ C₂) (G := fun t ↦ max D₂ D₁ * Real.exp (-(2⁻¹ * t)))
+      (.of_forall fun n ↦ ((hf₁.continuous n).prodMk (hf₂.continuous n)).aestronglyMeasurable)
+      (.of_forall fun n ↦ ((hg₂.continuous n).prodMk (hg₁.continuous n)).aestronglyMeasurable)
+      ((hC₁.and hC₂).mono fun n hn ↦ hae fun t ht ↦ max_le_max (hn.1 t ht) (hn.2 t ht))
+      ((hD₂.and hD₁).mono fun n hn ↦ hae fun t ht ↦ (max_le_max (hn.1 t ht) (hn.2 t ht)).trans_eq
+        (max_mul_of_nonneg _ _ (Real.exp_pos _).le).symm)
+      hint
+      (hae fun t ht ↦ (hf₁.tendsto t ht).prodMk_nhds (hf₂.tendsto t ht))
+      (hae fun t ht ↦ (hg₂.tendsto t ht).prodMk_nhds (hg₁.tendsto t ht))).const_smul _
 
 /-- The tail integrals of convergent curves converge. -/
 private theorem EdgeLimit.integral_Ioi {f : ℕ → ℝ → ℝ} {f₀ : ℝ → ℝ} (hf : EdgeLimit f f₀ s)
@@ -217,11 +220,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 particle at `β = 1` differs from the distribution function at `β = 2`,
 `F_{N,1}² = F_{N,2} · edgeDet`, in terms of an operator `K`, vectors and numbers. -/
 private def edgeDet (K : E →L[ℝ] E) (X W Z J a : E) (p q γ l l' : ℝ) : ℝ :=
-  (1 + (-p / 2 - l * l' / 4 - ⟪X - (l / 2) • a, (1 - K)⁻¹ʳ W⟫ / 2)) *
-      (1 + ((⟪a, J⟫ - γ * l') / 2 + ⟪a, (1 - K)⁻¹ʳ (K J - γ • Z)⟫ / 2)) -
-    ((⟪X, J⟫ - γ * q) / 2 - l * (⟪a, J⟫ - γ * l') / 4 +
-        ⟪X - (l / 2) • a, (1 - K)⁻¹ʳ (K J - γ • Z)⟫ / 2) *
-      (l' / 2 - ⟪a, (1 - K)⁻¹ʳ W⟫ / 2)
+  det !![1 + (-p / 2 - l * l' / 4 - ⟪X - (l / 2) • a, (1 - K)⁻¹ʳ W⟫ / 2),
+      (⟪X, J⟫ - γ * q) / 2 - l * (⟪a, J⟫ - γ * l') / 4 +
+        ⟪X - (l / 2) • a, (1 - K)⁻¹ʳ (K J - γ • Z)⟫ / 2;
+    l' / 2 - ⟪a, (1 - K)⁻¹ʳ W⟫ / 2,
+      1 + ((⟪a, J⟫ - γ * l') / 2 + ⟪a, (1 - K)⁻¹ʳ (K J - γ • Z)⟫ / 2)]
 
 /-- The determinant is continuous in its data where `1 - K` is invertible. -/
 private theorem tendsto_edgeDet [CompleteSpace E] {K : ℕ → E →L[ℝ] E} {X W Z J a : ℕ → E}
@@ -238,8 +241,10 @@ private theorem tendsto_edgeDet [CompleteSpace E] {K : ℕ → E →L[ℝ] E} {X
       (by fun_prop)
   have h : ContinuousAt (fun (K, X, W, Z, J, a, p, q, γ, l, l') ↦ edgeDet K X W Z J a p q γ l l')
       (K₀, X₀, W₀, Z₀, J₀, a₀, p₀, q₀, γ₀, l₀, l₀') := by
-    unfold edgeDet
-    fun_prop
+    refine continuous_id.matrix_det.continuousAt.comp
+      (continuousAt_pi.2 fun i ↦ continuousAt_pi.2 fun j ↦ ?_)
+    fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, of_apply, cons_val_zero,
+      cons_val_one, cons_val_fin_one] <;> fun_prop
   have h' := hK.prodMk_nhds <| hX.prodMk_nhds <| hW.prodMk_nhds <| hZ.prodMk_nhds <|
     hJ.prodMk_nhds <| ha.prodMk_nhds <| hp.prodMk_nhds <| hq.prodMk_nhds <| hγ.prodMk_nhds <|
     hl.prodMk_nhds hl'
@@ -256,7 +261,8 @@ private theorem edgeDet_eq {K : E →L[ℝ] E} (hu : IsUnit (1 - K)) {X W Z J a 
   have h1' : ⟪a, (1 - K)⁻¹ʳ W⟫ = e - 1 + l := by linarith
   have h2' : ⟪X, (1 - K)⁻¹ʳ W⟫ = 1 - p - e := by linarith
   obtain rfl : q = l - p := by linarith
-  simp only [edgeDet, h, inner_sub_left, inner_sub_right, real_inner_smul_left, h1', h2']
+  simp only [edgeDet, det_fin_two_of, h, inner_sub_left, inner_sub_right, real_inner_smul_left, h1',
+    h2']
   ring
 
 /-- A perturbation of `1 - G` with a two-column factorization, for the Gram matrix `G` of vectors
@@ -294,8 +300,8 @@ private theorem det_one_sub_gram_add_eq {ι : Type*} [Fintype ι] [DecidableEq �
     star_trivial, of_apply, cons_val_zero, cons_val_one,
     sub_mul, sub_smul, ite_mul, ite_smul, one_mul, zero_mul, one_smul, zero_smul,
     Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true, hW, hY, h2, h3, hA,
-    Matrix.one_apply_ne zero_ne_one, Matrix.one_apply_ne one_ne_zero, edgeDet, inner_sub_left,
-    real_inner_smul_left, real_inner_smul_right, map_smul]
+    Matrix.one_apply_ne zero_ne_one, Matrix.one_apply_ne one_ne_zero, edgeDet, det_fin_two_of,
+    inner_sub_left, real_inner_smul_left, real_inner_smul_right, map_smul]
   ring
 
 end EdgeDet
@@ -325,7 +331,7 @@ variable {c b κ s t : ℝ} {m : ℕ}
 /-- The formula for the square of the distribution function in terms of `edgeDet`, for sums over the
 Hermite functions `φ₀, …, φ₂ₘ₋₁`. -/
 private theorem sq_measureReal_eq_mul_edgeDet (hm : m ≠ 0) (hc : 0 < c)
-    (hκ : κ ^ 2 = 2 * (c * √m)) {τ : ℝ} (ht : √m * t = c * τ) :
+    (hκ : κ ^ 2 = 2 * (c * √((2 * m : ℕ) / 2))) {τ : ℝ} (ht : √((2 * m : ℕ) / 2) * t = c * τ) :
     let φ := dilatedHermiteFunction c
     let e (i : Fin (2 * m)) := tailTranslate (φ i) τ
     let A (i : ℕ) := ∫ x in Iic τ, φ i x
@@ -339,6 +345,8 @@ private theorem sq_measureReal_eq_mul_edgeDet (hm : m ≠ 0) (hc : 0 < c)
           (∑ i : Fin (2 * m), L i * φ i τ) (κ * (∫ x, φ (2 * m) x) / 2) (κ * L (2 * m))
           (κ * L (2 * m - 1)) := by
   intro φ e A L hu
+  have hm2 : √((2 * m : ℕ) / 2) = √(m : ℝ) := by simp
+  rw [hm2] at hκ ht
   have hr : c * √m = κ ^ 2 / 2 := by linarith
   have hlast : A (2 * m - 1) = -L (2 * m - 1) := by
     simp only [A, L, φ]
@@ -348,16 +356,29 @@ private theorem sq_measureReal_eq_mul_edgeDet (hm : m ≠ 0) (hc : 0 < c)
   have hi (i : Fin (2 * m)) : (i : ℕ) + 1 = 2 * m ↔ i = i₀ := by
     simp only [Fin.ext_iff, i₀]
     omega
-  rw [sq_measureReal_hermiteBetaEnsemble_one_forall_le hc ht, ← det_one_sub_gram_add_eq e hu _
-    (fun i ↦ φ i τ) (fun i ↦ A i) (fun i ↦ L i) i₀ hlast]
-  congr 4 <;> ext i j <;> fin_cases j <;> simp [hr, hi, φ, e, A, L]
+  have hLeft : halfLinePerturbationLeft c τ m = of fun i : Fin (2 * m) ↦ ![-A i / 2, κ ^ 2 / 2 *
+      (⟪e i, tailTranslate (fun x ↦ ∫ y in Ioi x, φ (2 * m) y) τ⟫ -
+        (∫ x, φ (2 * m) x) / 2 * L i)] := by
+    ext i j
+    fin_cases j
+    · simp [φ, A]
+    · simp [hr, φ, e, L]
+  have hRight : halfLinePerturbationRight c τ m = of fun i : Fin (2 * m) ↦
+      ![φ i τ - if i = i₀ then κ ^ 2 / 2 * L (2 * m) else 0, if i = i₀ then 1 else 0] := by
+    ext i j
+    fin_cases j
+    · simp [hr, hi, φ, L]
+    · simp [hi]
+  rw [sq_measureReal_hermiteBetaEnsemble_one_forall_le hc ht, hLeft, hRight]
+  exact det_one_sub_gram_add_eq e hu _ (fun i ↦ φ i τ) (fun i ↦ A i) (fun i ↦ L i) i₀ hlast _ _ _
 
 /-- The square of the probability that all particles are at most `t` is the determinant of `1 - G`,
 for the Gram matrix `G` of the first `2m` Hermite functions, times a correction factor `edgeDetOf`,
 which involves only the Hermite functions of index `2m` and `2m - 1`, translated by `b` and scaled
 by `κ`. -/
 private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
-    (hκ : κ ^ 2 = 2 * (c * √m)) (ht : √m * t = c * (s + b)) {f g : ℝ → ℝ}
+    (hκ : κ ^ 2 = 2 * (c * √((2 * m : ℕ) / 2))) (ht : √((2 * m : ℕ) / 2) * t = c * (s + b))
+    {f g : ℝ → ℝ}
     (hf : ∀ x, f x = κ * dilatedHermiteFunction c (2 * m) (x + b))
     (hg : ∀ x, g x = κ * dilatedHermiteFunction c (2 * m - 1) (x + b))
     (hu : IsUnit (1 - edgeOperator f g s)) :
@@ -365,7 +386,6 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
       (1 - gram ℝ fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) (s + b)).det *
         edgeDetOf f g ((∫ x, f x) / 2) s := by
   have hs := superexponentialDecay_dilatedHermiteFunction c
-  have hκ' : κ ^ 2 = 2 * (c * √(((2 * m : ℕ) : ℝ) / 2)) := by simpa using hκ
   have hd : ∫ x, f x = κ * ∫ x, dilatedHermiteFunction c (2 * m) x := by
     rw [funext hf, integral_const_mul, integral_add_right_eq_self]
   -- The tail integrals and the curves in `L²(0, ∞)` of the scaled and translated functions.
@@ -398,12 +418,12 @@ private theorem sq_measureReal_eq_mul_edgeDetOf (hm : m ≠ 0) (hc : 0 < c)
   have hOφ := fun k ↦ (hs k).tendsto_zero.isBigO_one ℝ
   have hOT := fun k ↦ (hsT k).tendsto_zero.isBigO_one ℝ
   have hOL := fun k ↦ (hs k).integral_Ioi.tendsto_zero.isBigO_one ℝ
-  have hK := sum_eq_edgePair (rankOne ℝ) (s := s) hT hT hOT hsT hκ' hgT hfT hgT hfT
-  have hX := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hφ hT hOφ hsT hκ' hg hf hgT hfT
-  have hW := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hA hT hOA hsT hκ' hAg hAf hgT hfT
-  have hZ := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hL hT hOL hsT hκ' hgL hfL hgT hfT
-  have hp := sum_eq_edgePair (.mul ℝ ℝ) (s := s) hA hφ hOA hs hκ' hAg hAf hg hf
-  have hq := sum_eq_edgePair (.mul ℝ ℝ) (s := s) hL hφ hOL hs hκ' hgL hfL hg hf
+  have hK := sum_eq_edgePair (rankOne ℝ) (s := s) hT hT hOT hsT hκ hgT hfT hgT hfT
+  have hX := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hφ hT hOφ hsT hκ hg hf hgT hfT
+  have hW := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hA hT hOA hsT hκ hAg hAf hgT hfT
+  have hZ := sum_eq_edgePair (.lsmul ℝ ℝ) (s := s) hL hT hOL hsT hκ hgL hfL hgT hfT
+  have hp := sum_eq_edgePair (.mul ℝ ℝ) (s := s) hA hφ hOA hs hκ hAg hAf hg hf
+  have hq := sum_eq_edgePair (.mul ℝ ℝ) (s := s) hL hφ hOL hs hκ hgL hfL hg hf
   have hJ : tailTranslate (fun t ↦ ∫ x in Ioi t, f x) s = κ • tailTranslate
       (fun x ↦ ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y) (s + b) := by
     rw [funext hfL, tailTranslate_const_mul,
@@ -447,80 +467,32 @@ private theorem edgeDetOf_airyAi (s : ℝ) :
 
 /-! ### The edge scaling -/
 
-section Scaling
-
-variable {ρ : ℝ} {m : ℕ}
-
-/-- The determinant of `1 - G` is the distribution function of the largest eigenvalue of the GUE at
-the edge. -/
-private theorem det_one_sub_gram_eq (hρ : 0 < ρ) (h6 : ρ ^ 6 = (2 * m : ℕ)) (s : ℝ) :
-    (1 - gram ℝ fun i : Fin (2 * m) ↦
-      tailTranslate (dilatedHermiteFunction (√2 * ρ)⁻¹ i) (s + 2 * ρ ^ 4)).det =
-      (gueMeasure (2 * m)).real
-        {H | ∀ i, ρ ^ 4 * (selfAdjoint.orderedEigenvalues H i - 2) ≤ s} := by
-  set c := (√2 * ρ)⁻¹ with hc
-  have hc0 : 0 < c := by positivity
-  have hs := superexponentialDecay_dilatedHermiteFunction c
-  have hm : √(((2 * m : ℕ) : ℝ) / 2) = ρ ^ 3 / √2 := by rw [← h6, Real.sqrt_pow_six_div_two hρ.le]
-  have harg (y : ℝ) : ρ ^ 3 / √2 * (2 + (ρ ^ 4)⁻¹ * y) = c * (y + 2 * ρ ^ 4) := by
-    rw [hc]
-    field_simp
-    ring
-  have hker : (fun y z ↦ (ρ ^ 4)⁻¹ * hermiteKernel (2 * m) (2 + (ρ ^ 4)⁻¹ * y)
-      (2 + (ρ ^ 4)⁻¹ * z)) = fun y z ↦ ∑ k : Fin (2 * m), dilatedHermiteFunction c k
-        (y + 2 * ρ ^ 4) * dilatedHermiteFunction c k (z + 2 * ρ ^ 4) := by
-    funext y z
-    rw [hermiteKernel_eq_sum, Finset.mul_sum, ← Fin.sum_univ_eq_sum_range (fun k ↦ (ρ ^ 4)⁻¹ *
-      (hermiteEnsembleFunction (2 * m) k _ * hermiteEnsembleFunction (2 * m) k _))]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [hermiteEnsembleFunction_eq_dilatedHermiteFunction, hm]
-    simp only [dilatedHermiteFunction_def, harg]
-    rw [mul_mul_mul_comm √(ρ ^ 3 / √2), mul_mul_mul_comm √c, Real.mul_self_sqrt (by positivity),
-      Real.mul_self_sqrt hc0.le, ← mul_assoc]
-    congr 1
-    rw [hc]
-    field_simp
-  rw [measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_eq_fredholmDet (by positivity),
-    hker, fredholmDet_sum_mul fun i j : Fin (2 * m) ↦
-      (((hs i).mul (hs j)).comp_add_const (2 * ρ ^ 4)).integrableOn_Ioi s]
-  congr 2
-  ext i j
-  have h (k : ℕ) := (((hs k).comp_add_const (2 * ρ ^ 4)).comp_add_const s).memLp 0 two_ne_zero
-  rw [gram_apply, of_apply, ← tailTranslate_comp_add_const, ← tailTranslate_comp_add_const,
-    (h i).inner_tailTranslate_tailTranslate_self (h j)]
-
 /-- **The square of the distribution function at `β = 1` in terms of the distribution function at
-`β = 2`**, `F_{N,1}² = F_{N,2} · edgeDet`, at the edge scale for the even size `N = 2m`, with
-`ρ = N^{1/6}`. -/
-private theorem sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (hρ : 0 < ρ)
-    (h6 : ρ ^ 6 = (2 * m : ℕ)) {s : ℝ}
+`β = 2`**, `F_{N,1}² = F_{N,2} · edgeDet`, at the edge scale for the even size `N = 2m > 0`. -/
+private theorem sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction {m : ℕ} (hm : m ≠ 0) {s : ℝ}
     (hu : IsUnit (1 - edgeOperator (edgeHermiteFunction (2 * m) (2 * m))
       (edgeHermiteFunction (2 * m - 1) (2 * m)) s)) :
-    (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, ρ ^ 4 * (x i - 2) ≤ s} ^ 2 =
-      (gueMeasure (2 * m)).real {H | ∀ i, ρ ^ 4 * (selfAdjoint.orderedEigenvalues H i - 2) ≤ s} *
+    (hermiteBetaEnsemble 1 (2 * m)).real
+        {x | ∀ i, ((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ) * (x i - 2) ≤ s} ^ 2 =
+      (gueMeasure (2 * m)).real {H | ∀ i, ((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ) *
+          (selfAdjoint.orderedEigenvalues H i - 2) ≤ s} *
         edgeDetOf (edgeHermiteFunction (2 * m) (2 * m)) (edgeHermiteFunction (2 * m - 1) (2 * m))
           ((∫ x, edgeHermiteFunction (2 * m) (2 * m) x) / 2) s := by
-  have hm : m ≠ 0 := by
-    rintro rfl
-    simp [hρ.ne'] at h6
-  have h2 : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-  have hm' : √(m : ℝ) = ρ ^ 3 / √2 := by
-    simp [← Real.sqrt_pow_six_div_two hρ.le, h6]
-  have hset : {x : Fin (2 * m) → ℝ | ∀ i, ρ ^ 4 * (x i - 2) ≤ s} =
-      {x | ∀ i, x i ≤ 2 + s / ρ ^ 4} := by
-    simp only [← le_div_iff₀' (pow_pos hρ 4), sub_le_iff_le_add']
-  rw [hset, ← det_one_sub_gram_eq hρ h6]
-  refine sq_measureReal_eq_mul_edgeDetOf hm (by positivity) (κ := ρ) (b := 2 * ρ ^ 4) ?_ ?_
-    (edgeHermiteFunction_eq_mul_dilatedHermiteFunction hρ h6 _)
-    (edgeHermiteFunction_eq_mul_dilatedHermiteFunction hρ h6 _) hu
-  · rw [hm']
+  have hN : (0 : ℝ) < (2 * m : ℕ) := by positivity
+  have hb : 0 < ((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ) := Real.rpow_pos_of_pos hN _
+  have hc : 0 < (((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ))⁻¹ * √((2 * m : ℕ) / 2) := by positivity
+  have hle (y : ℝ) : ((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ) * (y - 2) ≤ s ↔
+      y ≤ s / ((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ) + 2 := by
+    rw [← le_div_iff₀' hb, sub_le_iff_le_add]
+  have ht : √((2 * m : ℕ) / 2) * (s / ((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ) + 2) =
+      (((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ))⁻¹ * √((2 * m : ℕ) / 2) *
+        (s + ((2 * m : ℕ) : ℝ) ^ (2 / 3 : ℝ) * 2) := by
     field_simp
-    linear_combination h2
-  · rw [hm']
-    field_simp
-    ring
-
-end Scaling
+  simp only [hle]
+  rw [measureReal_gueMeasure_forall_orderedEigenvalues_le_eq_det_one_sub_gram hc ht]
+  exact sq_measureReal_eq_mul_edgeDetOf hm hc (rpow_one_div_six_sq_eq _) ht
+    (edgeHermiteFunction_eq_mul_dilatedHermiteFunction _ _)
+    (edgeHermiteFunction_eq_mul_dilatedHermiteFunction _ _) hu
 
 /-! ### The limit -/
 
@@ -589,12 +561,8 @@ theorem tendsto_sq_measureReal_hermiteBetaEnsemble_one_even_forall_mul_sub_le (s
     rw [← tendsto_add_atTop_iff_nat 1]
     simpa only [Nat.cast_add_one] using
       tendsto_measureReal_gueMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomTwo s
-  refine ((hgue.comp hN).mul hdet).congr' (hu.mono fun k hk ↦ ?_)
-  have h0 : (0 : ℝ) < (2 * (k + 1) : ℕ) := by positivity
-  rw [Function.comp_apply]
-  simp only [Real.rpow_two_div_three_eq_rpow_one_div_six_pow_four h0.le]
-  rw [sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction (Real.rpow_pos_of_pos h0 _)
-    (by simpa [one_div] using Real.rpow_inv_natCast_pow h0.le (by norm_num : (6 : ℕ) ≠ 0)) hk]
+  exact ((hgue.comp hN).mul hdet).congr' (hu.mono fun k hk ↦
+    (sq_measureReal_eq_mul_edgeDetOf_edgeHermiteFunction k.succ_ne_zero hk).symm)
 
 open ProbabilityTheory in
 /-- **The Tracy–Widom limit for the largest GOE eigenvalue along even sizes** (Tracy–Widom,

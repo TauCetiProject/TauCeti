@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Basic.Real.Sign
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
@@ -122,6 +123,10 @@ inclusion.
 * `TauCeti.memLp_exp_mul_smul_exp_neg_smul_add_smul`: if `exp (c s - w s)` is bounded and
   `exp (c s) χ s ∈ Lᵖ(μ)`, then `exp (c s) • (exp (-w s) • x s + χ s • d) ∈ Lᵖ(μ)` for every
   `x ∈ Lᵖ(μ)`.
+* `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_exp`,
+  `TauCeti.tendsto_integral_Ioi_of_norm_le_mul_exp`: if `‖f t‖ ≤ C * exp (-(a * t))` for almost
+  every `t > x`, where `0 < a`, then `‖∫ t in Ioi x, f t‖ ≤ C / a * exp (-(a * x))`, and dominated
+  convergence for almost everywhere strongly measurable functions with such a norm bound.
 -/
 
 public section
@@ -129,7 +134,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter MeasureTheory Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -917,6 +922,34 @@ theorem integrableOn_exp_neg_mul_smul_of_ae_norm_le {E : Type*} [NormedAddCommGr
   simpa using (integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le hx (le_max_right τ 0) 0
     hf (ae_restrict_of_ae_restrict_of_subset
       ((Ioi_subset_Ioi (le_max_left τ 0)).trans Ioi_subset_Ici_self) hM)).1
+
+/-! ### Tail integrals with an exponential majorant -/
+
+/-- If `‖f t‖ ≤ C * exp (-(a * t))` for almost every `t > x`, where `0 < a`, then
+`‖∫ t in Ioi x, f t‖ ≤ C / a * exp (-(a * x))`, the tail integral of the bound. No regularity of `f`
+is needed: if `f` is not integrable, its integral is `0`. -/
+theorem norm_integral_Ioi_le_of_norm_le_mul_exp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} {C a x : ℝ} (ha : 0 < a)
+    (h : ∀ᵐ t ∂volume.restrict (Ioi x), ‖f t‖ ≤ C * Real.exp (-(a * t))) :
+    ‖∫ t in Ioi x, f t‖ ≤ C / a * Real.exp (-(a * x)) := by
+  simp only [← neg_mul] at h ⊢
+  have hb := norm_integral_le_of_norm_le
+    ((integrableOn_exp_mul_Ioi (neg_neg_of_pos ha) x).const_mul C) h
+  rwa [integral_const_mul, integral_exp_mul_Ioi (neg_neg_of_pos ha), neg_div_neg_eq,
+    mul_div_left_comm, mul_comm] at hb
+
+/-- **Dominated convergence for tail integrals with an exponential majorant.** Let `l` be a
+countably generated filter and `0 < a`. If, eventually along `l`, `f n` is a.e. strongly measurable
+on `(x, ∞)` with `‖f n t‖ ≤ C * exp (-(a * t))` for a.e. `t > x`, and if `f n t` tends to `f₀ t`
+along `l` for a.e. `t > x`, then the integrals of `f n` over `(x, ∞)` tend to that of `f₀`. -/
+theorem tendsto_integral_Ioi_of_norm_le_mul_exp {ι E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {l : Filter ι} [l.IsCountablyGenerated] {f : ι → ℝ → E} {f₀ : ℝ → E}
+    {C a x : ℝ} (ha : 0 < a) (hf : ∀ᶠ n in l, AEStronglyMeasurable (f n) (volume.restrict (Ioi x)))
+    (h : ∀ᶠ n in l, ∀ᵐ t ∂volume.restrict (Ioi x), ‖f n t‖ ≤ C * Real.exp (-(a * t)))
+    (hlim : ∀ᵐ t ∂volume.restrict (Ioi x), Tendsto (f · t) l (𝓝 (f₀ t))) :
+    Tendsto (fun n ↦ ∫ t in Ioi x, f n t) l (𝓝 (∫ t in Ioi x, f₀ t)) :=
+  tendsto_integral_filter_of_dominated_convergence _ hf h (by
+    simpa only [neg_mul] using (integrableOn_exp_mul_Ioi (neg_neg_of_pos ha) x).const_mul C) hlim
 
 section Cutoff
 

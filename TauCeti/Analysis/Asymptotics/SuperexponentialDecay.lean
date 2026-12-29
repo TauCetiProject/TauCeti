@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
-import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -183,8 +182,12 @@ theorem hasDerivAt_integral_Ioi [NormedSpace ℝ E] [CompleteSpace E] (hf : Supe
   (hf.integrableOn_Ioi (t - 1)).hasDerivAt_integral_Ioi hf.continuous.continuousAt (sub_one_lt t)
 
 /-- The tail integral of a superexponentially decaying function decays superexponentially. -/
-theorem integral_Ioi [NormedSpace ℝ E] [CompleteSpace E] (hf : SuperexponentialDecay f) :
+theorem integral_Ioi [NormedSpace ℝ E] (hf : SuperexponentialDecay f) :
     SuperexponentialDecay fun t ↦ ∫ x in Ioi t, f x := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp only [integral_of_not_completeSpace hE]
+    exact .intro continuous_const fun k ↦ isBigO_zero _ _
   refine .intro (continuous_iff_continuousAt.2 fun t ↦ (hf.hasDerivAt_integral_Ioi t).continuousAt)
     fun k ↦ ?_
   have hk : 0 < max k 1 := lt_max_of_lt_right one_pos

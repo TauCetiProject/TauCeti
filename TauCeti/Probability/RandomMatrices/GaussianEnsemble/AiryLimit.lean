@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Edge
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Kernel
-import TauCeti.Analysis.SpecialFunctions.Pow.SixthRoot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -29,7 +28,7 @@ uniformly in large `n`. Together with a Fredholm-determinant formula for the law
 eigenvalue, these give the Tracy–Widom limit.
 
 The proof writes the kernel as an integral along the diagonal
-(`TauCeti.sum_hermiteFunction_mul_eq_integral_Ioi`); after the edge rescaling it is
+(`TauCeti.sum_dilatedHermiteFunction_mul_eq_integral_Ioi`); after the edge rescaling it is
 `½ ∫₀^∞ (χₙ(σ + ζ) φₙ(σ' + ζ) + φₙ(σ + ζ) χₙ(σ' + ζ)) dζ` for the rescaled Hermite functions
 `φₙ`, `χₙ` of indices `n` and `n - 1` at the centre `√(2n)`. Both converge to `Ai` with uniform
 exponential bounds (`TauCeti.tendsto_edgeHermiteFunction_self`,
@@ -61,41 +60,6 @@ open scoped Topology
 
 namespace TauCeti.Probability
 
-/-- At the edge points `2 + σ r⁻⁴` (with `r⁶ = n`), the Hermite kernel is `√(n/2) ∑ ψₖ ψₖ` at the
-points `√(2n) + σ / (√2 r)` of the variable of `TauCeti.hermiteFunction`. -/
-private theorem hermiteKernel_edge_eq_sum {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n)
-    (σ σ' : ℝ) :
-    hermiteKernel n (2 + σ * (r ^ 4)⁻¹) (2 + σ' * (r ^ 4)⁻¹) =
-      √((n : ℝ) / 2) * ∑ k ∈ Finset.range n, hermiteFunction k (√(2 * n) + σ / (√2 * r)) *
-        hermiteFunction k (√(2 * n) + σ' / (√2 * r)) := by
-  have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-  have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
-  have hu (t : ℝ) : √((n : ℝ) / 2) * (2 + t * (r ^ 4)⁻¹) = √(2 * n) + t / (√2 * r) := by
-    rw [← h6, Real.sqrt_pow_six_div_two hr.le, Real.sqrt_two_mul_pow_six hr.le]
-    field_simp
-    linear_combination (-(r ^ 4)) * hs
-  rw [hermiteKernel_eq_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [hermiteEnsembleFunction_def, hermiteEnsembleFunction_def, hu, hu, mul_mul_mul_comm,
-    Real.mul_self_sqrt (Real.sqrt_nonneg _)]
-
-/-- The constant of the edge rescaling: `r⁻⁴ √(n/2)² / (√2 r) = ½ (2^{-1/4} √r)²` for `r⁶ = n`. -/
-private theorem edge_const_eq {n : ℕ} {r : ℝ} (hr : 0 < r) (h6 : r ^ 6 = n) (A B C D : ℝ) :
-    (r ^ 4)⁻¹ * (√((n : ℝ) / 2) * (1 / (√2 * r) * (√((n : ℝ) / 2) * (A * B + C * D)))) =
-      2⁻¹ * (2 ^ (-(1 / 4 : ℝ)) * √r * A * (2 ^ (-(1 / 4 : ℝ)) * √r * B) +
-        2 ^ (-(1 / 4 : ℝ)) * √r * C * (2 ^ (-(1 / 4 : ℝ)) * √r * D)) := by
-  have hs : √2 ^ 2 = 2 := Real.sq_sqrt zero_le_two
-  have hs0 : √2 ≠ 0 := Real.sqrt_ne_zero'.2 two_pos
-  have hr2 : √r * √r = r := Real.mul_self_sqrt hr.le
-  have h2' : (2 : ℝ) ^ (-(1 / 4 : ℝ)) * 2 ^ (-(1 / 4 : ℝ)) * √2 = 1 := by
-    rw [← sq, Real.rpow_neg_one_div_four_sq zero_le_two, inv_mul_cancel₀ hs0]
-  rw [← h6, Real.sqrt_pow_six_div_two hr.le]
-  generalize (2 : ℝ) ^ (-(1 / 4 : ℝ)) = a at h2'
-  generalize √r = q at hr2
-  field_simp
-  linear_combination (-(√2 ^ 2 * (A * B + C * D) * q ^ 2)) * h2' - ((A * B + C * D) * q ^ 2) * hs -
-    (2 * (A * B + C * D)) * hr2
-
 /-- **The rescaled kernel along the diagonal**:
 `n^{-2/3} Kₙ(2 + σ n^{-2/3}, 2 + σ' n^{-2/3})` equals
 `½ ∫₀^∞ (χ(σ + ζ) φ(σ' + ζ) + φ(σ + ζ) χ(σ' + ζ)) dζ`. -/
@@ -106,33 +70,13 @@ private theorem edge_kernel_eq {n : ℕ} (hn : n ≠ 0) (σ σ' : ℝ) :
         (edgeHermiteFunction (n - 1) n (σ + ζ) * edgeHermiteFunction n n (σ' + ζ) +
         edgeHermiteFunction n n (σ + ζ) * edgeHermiteFunction (n - 1) n (σ' + ζ)) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  have hr : 0 < (n : ℝ) ^ ((1 : ℝ) / 6) := Real.rpow_pos_of_pos hn0 _
-  have h6 : ((n : ℝ) ^ ((1 : ℝ) / 6)) ^ 6 = n := by
-    simpa [one_div] using Real.rpow_inv_natCast_pow hn0.le (by norm_num : (6 : ℕ) ≠ 0)
-  simp only [edgeHermiteFunction_def, Real.rpow_one_div_twelve_eq_sqrt_rpow_one_div_six hn0.le,
-    Real.rpow_neg hn0.le, Real.rpow_two_div_three_eq_rpow_one_div_six_pow_four hn0.le]
-  generalize (n : ℝ) ^ ((1 : ℝ) / 6) = r at hr h6 ⊢
-  rw [hermiteKernel_edge_eq_sum hr h6, sum_hermiteFunction_mul_eq_integral_Ioi]
-  -- the substitution `z = ζ / (√2 r)`
-  set G : ℝ → ℝ := fun z => √((n : ℝ) / 2) *
-    (hermiteFunction (n - 1) (√(2 * n) + σ / (√2 * r) + z) *
-      hermiteFunction n (√(2 * n) + σ' / (√2 * r) + z) +
-    hermiteFunction n (√(2 * n) + σ / (√2 * r) + z) *
-      hermiteFunction (n - 1) (√(2 * n) + σ' / (√2 * r) + z)) with hG
-  have hc : (0 : ℝ) < 1 / (√2 * r) := by positivity
-  have hsub' : ∫ z in Ioi (0 : ℝ), G z =
-      1 / (√2 * r) * ∫ ζ in Ioi (0 : ℝ), G (1 / (√2 * r) * ζ) := by
-    simpa only [mul_zero, smul_eq_mul] using (integral_comp_mul_left_Ioi' G 0 hc).symm
-  rw [hsub', ← integral_const_mul, ← integral_const_mul, ← integral_const_mul,
-    ← integral_const_mul]
-  congr 1
-  funext ζ
-  have hpt (t : ℝ) : √(2 * (n : ℝ)) + (t + ζ) / (√2 * r) =
-      √(2 * n) + t / (√2 * r) + 1 / (√2 * r) * ζ := by
-    field_simp
-    ring
-  rw [hpt σ, hpt σ', hG]
-  exact edge_const_eq hr h6 _ _ _ _
+  have hb : 0 < (n : ℝ) ^ (2 / 3 : ℝ) := Real.rpow_pos_of_pos hn0 _
+  rw [Real.rpow_neg hn0.le, mul_comm σ, mul_comm σ', inv_mul_hermiteKernel_add_inv_mul n hb,
+    sum_dilatedHermiteFunction_mul_eq_integral_Ioi (by positivity), ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun ζ ↦ ?_)
+  simp only [edgeHermiteFunction_eq_mul_dilatedHermiteFunction, add_right_comm _ ζ,
+    mul_mul_mul_comm ((n : ℝ) ^ ((1 : ℝ) / 6)), ← mul_add]
+  rw [← sq, rpow_one_div_six_sq_eq, mul_assoc 2, inv_mul_cancel_left₀ two_ne_zero]
 
 /-! ### The limit and the bound of the kernel -/
 

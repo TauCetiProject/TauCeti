@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
+public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Calculus.LadderSum
@@ -31,6 +31,8 @@ as at the soft edge of the Gaussian unitary ensemble.
 
 * `TauCeti.sum_hermiteFunction_mul_eq_integral_Ioi`:
   `∑_{k<n} ψₖ(x) ψₖ(y) = ∫₀^∞ √(n/2) (ψₙ₋₁(x + z) ψₙ(y + z) + ψₙ(x + z) ψₙ₋₁(y + z)) dz`.
+* `TauCeti.sum_dilatedHermiteFunction_mul_eq_integral_Ioi`: the same identity for the Hermite
+  functions dilated by `c > 0`, with the factor `c √(n/2)`.
 
 ## References
 
@@ -70,5 +72,21 @@ theorem sum_hermiteFunction_mul_eq_integral_Ioi (n : ℕ) (x y : ℝ) :
       (integrable_hermiteFunction_add_mul _ _ x y)).integrableOn hlim
   rw [integral_const_mul]
   simpa only [add_zero, ContinuousLinearMap.mul_apply', smul_eq_mul] using h
+
+/-- **The kernel of the dilated Hermite functions as an integral along the diagonal**: for `0 < c`
+and the Hermite functions `φₖ` dilated by `c`,
+`∑_{k<n} φₖ(x) φₖ(y) = ∫₀^∞ c √(n/2) (φₙ₋₁(x + z) φₙ(y + z) + φₙ(x + z) φₙ₋₁(y + z)) dz`. -/
+theorem sum_dilatedHermiteFunction_mul_eq_integral_Ioi {c : ℝ} (hc : 0 < c) (n : ℕ) (x y : ℝ) :
+    ∑ k ∈ Finset.range n, dilatedHermiteFunction c k x * dilatedHermiteFunction c k y =
+      ∫ z in Ioi (0 : ℝ), c * √((n : ℝ) / 2) * (dilatedHermiteFunction c (n - 1) (x + z) *
+        dilatedHermiteFunction c n (y + z) +
+          dilatedHermiteFunction c n (x + z) * dilatedHermiteFunction c (n - 1) (y + z)) := by
+  simp only [dilatedHermiteFunction_def, mul_mul_mul_comm √c, Real.mul_self_sqrt hc.le,
+    ← Finset.mul_sum, sum_hermiteFunction_mul_eq_integral_Ioi, ← mul_add]
+  rw [← mul_zero c, ← integral_comp_mul_left_Ioi' _ _ hc, mul_zero, smul_eq_mul,
+    ← integral_const_mul, ← integral_const_mul]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [mul_add]
+  ring
 
 end TauCeti

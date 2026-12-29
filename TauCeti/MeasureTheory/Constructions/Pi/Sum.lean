@@ -21,9 +21,10 @@ product measures of the two groups to the product measure of `A^κ`
 (`MeasureTheory.measurePreserving_sumElim_comp_symm`, in
 `TauCeti.MeasureTheory.Constructions.Pi`).
 
-A bijection `e : ι ⊕ ι ≃ κ` groups the coordinates of `A^κ` into the pairs
-`(x (e (inl i)), x (e (inr i)))`. This regrouping carries a product measure to the product of the
-product measures of the pairs (`MeasureTheory.measurePreserving_pi_pair`).
+For finite `ι` and `κ`, a bijection `e : ι ⊕ ι ≃ κ` groups the coordinates of a product `∏ₖ Aₖ` into
+the pairs `(x (e (inl i)), x (e (inr i)))`. This regrouping carries the product of σ-finite measures
+on the `Aₖ` to the product of the product measures of the pairs
+(`MeasureTheory.measurePreserving_pi_pair`).
 -/
 
 public section
@@ -42,10 +43,26 @@ theorem MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' {ι ι' κ A
 /-- **Grouping the coordinates of a product measure into pairs.** For `e : ι ⊕ ι ≃ κ` the map
 `x ↦ fun i ↦ (x (e (inl i)), x (e (inr i)))` carries the product of the σ-finite measures `μ k` to
 the product of the measures `μ (e (inl i)) ⊗ μ (e (inr i))`. -/
-theorem MeasureTheory.measurePreserving_pi_pair {ι κ A : Type*} [Fintype ι] [Fintype κ]
-    [MeasurableSpace A] (e : ι ⊕ ι ≃ κ) (μ : κ → Measure A) [∀ k, SigmaFinite (μ k)] :
-    MeasurePreserving (fun (x : κ → A) (i : ι) ↦ (x (e (.inl i)), x (e (.inr i))))
-      (Measure.pi μ) (Measure.pi fun i ↦ (μ (e (.inl i))).prod (μ (e (.inr i)))) :=
-  ((measurePreserving_arrowProdEquivProdArrow A A ι (fun i ↦ μ (e (.inl i)))
-    fun i ↦ μ (e (.inr i))).symm.comp (measurePreserving_sumPiEquivProdPi fun i ↦ μ (e i))).comp
-      (measurePreserving_piCongrLeft μ e).symm
+theorem MeasureTheory.measurePreserving_pi_pair {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {A : κ → Type*} [∀ k, MeasurableSpace (A k)] (e : ι ⊕ ι ≃ κ) (μ : ∀ k, Measure (A k))
+    [∀ k, SigmaFinite (μ k)] :
+    MeasurePreserving (fun (x : ∀ k, A k) (i : ι) ↦ (x (e (.inl i)), x (e (.inr i))))
+      (Measure.pi μ) (Measure.pi fun i ↦ (μ (e (.inl i))).prod (μ (e (.inr i)))) := by
+  have h : MeasurePreserving
+      (fun (p : (∀ i, A (e (.inl i))) × ∀ i, A (e (.inr i))) (i : ι) ↦ (p.1 i, p.2 i))
+      ((Measure.pi fun i ↦ μ (e (.inl i))).prod (Measure.pi fun i ↦ μ (e (.inr i))))
+      (Measure.pi fun i ↦ (μ (e (.inl i))).prod (μ (e (.inr i)))) := by
+    refine ⟨by fun_prop, (Measure.pi_eq_generateFrom (fun _ ↦ generateFrom_prod)
+      (fun _ ↦ isPiSystem_prod) (fun i ↦ (μ (e (.inl i))).toFiniteSpanningSetsIn.prod
+        (μ (e (.inr i))).toFiniteSpanningSetsIn) fun s hs ↦ ?_).symm⟩
+    choose a ha b hb hab using hs
+    obtain rfl : (fun i ↦ a i ×ˢ b i) = s := funext hab
+    have hpre : (fun (p : (∀ i, A (e (.inl i))) × ∀ i, A (e (.inr i))) (i : ι) ↦ (p.1 i, p.2 i)) ⁻¹'
+        Set.univ.pi (fun i ↦ a i ×ˢ b i) = Set.univ.pi a ×ˢ Set.univ.pi b := by
+      ext
+      simp [forall_and]
+    rw [Measure.map_apply (by fun_prop) (.univ_pi fun i ↦ (ha i).prod (hb i)), hpre,
+      Measure.prod_prod, Measure.pi_pi, Measure.pi_pi, ← Finset.prod_mul_distrib]
+    simp only [Measure.prod_prod]
+  exact (h.comp (measurePreserving_sumPiEquivProdPi fun i ↦ μ (e i))).comp
+    (measurePreserving_piCongrLeft μ e).symm
