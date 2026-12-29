@@ -93,12 +93,12 @@ theorem exists_map_lift_eq_pow {M : Type*} [AddCommMonoid M] [Module k M] [Comod
       SymmetricAlgebra.lift h.toLinearMap F ∈ coinvariants k H A ∧
         f (SymmetricAlgebra.lift h.toLinearMap F) = f (h m) ^ d := by
   obtain ⟨d, hd, F, hF, hFd, hFm⟩ :=
-    hH.exists_lift_eq_pow ((toComoduleHom f hf).comp h) (m := m) (by simpa using hm)
+    hH.exists_lift_eq_pow ((f.toComoduleHom hf).comp h) (m := m) (by simpa using hm)
   refine ⟨d, hd, F, hFd, lift_mem_coinvariants h hF, ?_⟩
   have hlift : f.comp (SymmetricAlgebra.lift h.toLinearMap) =
-      SymmetricAlgebra.lift ((toComoduleHom f hf).comp h).toLinearMap :=
+      SymmetricAlgebra.lift ((f.toComoduleHom hf).comp h).toLinearMap :=
     SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp)
-  rw [← AlgHom.comp_apply, hlift, hFm, Comodule.Hom.comp_apply, toComoduleHom_apply]
+  rw [← AlgHom.comp_apply, hlift, hFm, Comodule.Hom.comp_apply, AlgHom.toComoduleHom_apply]
 
 /-- **Lifting a power of an invariant along an equivariant map.** Let `f : A → B` be an equivariant
 map of commutative comodule algebras over a geometrically reductive bialgebra. If `f a` is

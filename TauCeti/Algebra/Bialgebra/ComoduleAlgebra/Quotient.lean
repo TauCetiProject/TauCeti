@@ -107,15 +107,17 @@ theorem _root_.Ideal.coact_liftₐ (I : Ideal A) [I.IsTwoSided]
     Comodule.coact (R := R) (C := H) (Ideal.Quotient.liftₐ I f h x) =
       Algebra.TensorProduct.map (Ideal.Quotient.liftₐ I f h) (AlgHom.id R H)
         (Comodule.coact (R := R) (C := H) x) := by
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  have hcomp : (Algebra.TensorProduct.map (Ideal.Quotient.liftₐ I f h) (AlgHom.id R H)).comp
-      (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R I) (AlgHom.id R H)) =
-        Algebra.TensorProduct.map f (AlgHom.id R H) := by
-    rw [← Algebra.TensorProduct.map_comp, Ideal.Quotient.liftₐ_comp, AlgHom.id_comp]
-  have hmk : Ideal.Quotient.liftₐ I f h (Ideal.Quotient.mk I a) = f a := by
-    rw [← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp]
-  rw [quotient_coact_mk, hmk, hf]
-  exact (DFunLike.congr_fun hcomp _).symm
+  let := quotient I hI
+  -- By definition, `A ⧸ I` with the coaction of `quotient I hI` is the comodule quotient of `A` by
+  -- `idealSubcomodule I hI`, so the lift to that quotient is a comodule morphism out of `A ⧸ I`.
+  let g : Comodule.Hom R H (A ⧸ I) B :=
+    (idealSubcomodule I hI).liftQ (f.toComoduleHom hf) fun a ha ↦ by
+      rw [LinearMap.mem_ker, AlgHom.toComoduleHom_toLinearMap, AlgHom.toLinearMap_apply]
+      exact h a (mem_idealSubcomodule.1 (Subcomodule.mem_toSubmodule.1 ha))
+  refine coact_apply_of_toLinearMap_eq (f := g) (LinearMap.ext fun y ↦ ?_) x
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact (Subcomodule.liftQ_apply _ _ _ a).trans <| (f.toComoduleHom_apply hf a).trans
+    (Ideal.Quotient.lift_mk I (f : A →+* B) h).symm
 
 end Quotient
 
@@ -132,7 +134,7 @@ theorem _root_.AlgHom.coact_mem_map_includeLeft_ker [Semiring A] [Algebra R A] [
     {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
     Comodule.coact (R := R) (C := H) a ∈
       (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  refine (toComoduleHom f hf).ker.coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
+  refine (f.toComoduleHom hf).ker.coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
   ext b
   simp
 

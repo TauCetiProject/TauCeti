@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
-import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
+import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
+import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -85,16 +87,15 @@ theorem quotient_coact_mem_decomposeTensor
     Comodule.coact (R := R) (C := H) x ∈
       decomposeTensor (GradedAlgebra.quotientPiece 𝒜 I) H i := by
   let := quotient I hI
-  obtain ⟨a, ha, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒜 I).1 hx
-  obtain ⟨z, hz⟩ := decomposeTensor_apply (ℳ := 𝒜) (N := H) ▸ h𝒜 i a ha
-  rw [quotient_coact_mk, ← hz]
-  clear hz
-  induction z using TensorProduct.inductionOn with
-  | tmul a h =>
-    rw [LinearMap.rTensor_tmul, Submodule.subtype_apply, Algebra.TensorProduct.map_tmul,
-      Ideal.Quotient.mkₐ_eq_mk, AlgHom.id_apply]
-    exact DirectSum.tmul_mem_decomposeTensor (GradedAlgebra.mk_mem_quotientPiece 𝒜 I a.property) h
-  | add y z hy hz => simpa only [map_add] using add_mem hy hz
+  simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜 ⊢
+  let N : Subcomodule R H A := .ofSubmodule (𝒜 i) (h𝒜 i)
+  let q := (Ideal.Quotient.mkₐ R I).toComoduleHom (quotient_coact_mk I hI)
+  have hN : (N.map q).toSubmodule = GradedAlgebra.quotientPiece 𝒜 I i := by
+    rw [Subcomodule.map_toSubmodule, Subcomodule.toSubmodule_carrier,
+      Subcomodule.ofSubmodule_carrier, GradedAlgebra.quotientPiece_def]
+    exact congrArg (Submodule.map · (𝒜 i)) (AlgHom.toComoduleHom_toLinearMap _ _)
+  rw [← hN]
+  exact (N.map q).coact_mem (Subcomodule.mem_toSubmodule.1 (hN ▸ hx))
 
 end Quotient
 
@@ -160,30 +161,22 @@ theorem _root_.AlgHom.coact_mem_map_includeLeft_homogeneousCore_ker (φ : A →�
     Comodule.coact (R := R) (C := H) a ∈
       ((RingHom.ker (φ : A →+* B)).homogeneousCore 𝒜).toIdeal.map
         (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) := by
-  classical
-  let : AddCommGroup H := Module.addCommMonoidToAddCommGroup R
-  let : Ring A := Algebra.semiringToRing R
-  let : Ring B := Algebra.semiringToRing R
-  set J := (RingHom.ker (φ : A →+* B)).homogeneousCore 𝒜
-  rw [← sum_support_decompose 𝒜 a, map_sum]
-  refine sum_mem fun i _ ↦ ?_
-  have hai : φ (decompose 𝒜 a i) = 0 :=
-    Ideal.toIdeal_homogeneousCore_le 𝒜 _ (J.isHomogeneous i ha)
-  obtain ⟨z, hz⟩ := decomposeTensor_apply (ℳ := 𝒜) (N := H) ▸ h𝒜 i _ (decompose 𝒜 a i).property
-  have h0 : (φ.toLinearMap ∘ₗ (𝒜 i).subtype).rTensor H z = 0 := by
-    rw [LinearMap.rTensor_comp_apply, hz, AlgHom.rTensor_toLinearMap_apply, ← hφ, hai, map_zero]
-  -- By flatness, the coaction of the component comes from `(𝒜 i ∩ ker φ) ⊗ H`.
-  obtain ⟨w, rfl⟩ := (Module.Flat.rTensor_exact H (LinearMap.exact_subtype_ker_map _) z).1 h0
-  rw [← hz]
-  clear hz h0
-  induction w using TensorProduct.inductionOn with
-  | tmul x h =>
-    have hx : ((x : 𝒜 i) : A) ∈ J.toIdeal :=
-      Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, (x : 𝒜 i).property⟩ x.property
-    have h1 := Ideal.mul_mem_left _ ((1 : A) ⊗ₜ[R] h) (Ideal.mem_map_of_mem
-      (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H) hx)
-    simpa using h1
-  | add y z hy hz => simpa only [map_add] using add_mem hy hz
+  simp only [decomposeTensor_apply, LinearMap.rTensor_def] at h𝒜
+  -- The core is the sum of the subcomodules `𝒜 i ∩ ker φ`.
+  let N (i : ι) : Subcomodule R H A := .ofSubmodule (𝒜 i) (h𝒜 i)
+  let K (i : ι) := ((φ.toComoduleHom hφ).comp (N i).subtype).ker.map (N i).subtype
+  have hK {i : ι} {x : A} : x ∈ K i ↔ x ∈ 𝒜 i ∧ φ x = 0 := by
+    simp [K, N, Subcomodule.mem_map, and_comm]
+  refine (⨆ i, K i).coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
+  rw [Subcomodule.iSup_toSubmodule]
+  refine le_antisymm (iSup_le fun i x hx ↦ ?_) fun x hx ↦ ?_
+  · obtain ⟨hxi, hx0⟩ := hK.1 (Subcomodule.mem_toSubmodule.1 hx)
+    exact Ideal.mem_homogeneousCore_of_homogeneous_of_mem ⟨i, hxi⟩ hx0
+  · classical
+    rw [← sum_support_decompose 𝒜 x]
+    exact sum_mem fun i _ ↦ Submodule.mem_iSup_of_mem i <| Subcomodule.mem_toSubmodule.2 <| hK.2
+      ⟨(decompose 𝒜 x i).property,
+        Ideal.toIdeal_homogeneousCore_le 𝒜 _ (HomogeneousIdeal.isHomogeneous _ i hx)⟩
 
 end HomogeneousCore
 

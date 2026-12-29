@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.RingTheory.TensorProduct.MulRight
 
 /-!
 # Comodule algebras and coinvariants
@@ -44,8 +45,7 @@ on the ambient group by right translation, the analogous constructions are the c
   subcomodule.
 * `TauCeti.ComoduleAlgebra.coinvariantsMap`: the restriction to coinvariants of an algebra map
   intertwining the coactions.
-* `TauCeti.ComoduleAlgebra.toComoduleHom`: an algebra map intertwining the coactions, as a morphism
-  of comodules.
+* `AlgHom.toComoduleHom`: an algebra map intertwining the coactions, as a morphism of comodules.
 
 ## Main results
 
@@ -177,30 +177,37 @@ variable {R : Type u} {H : Type v} {A : Type w} {B : Type x} [CommSemiring R] [S
 
 /-- An algebra map that intertwines the coactions, as a morphism of comodules. The coactions need
 not be multiplicative. -/
-noncomputable def toComoduleHom (φ : A →ₐ[R] B)
+noncomputable def _root_.AlgHom.toComoduleHom (φ : A →ₐ[R] B)
     (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
       Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) :
     Comodule.Hom R H A B where
   toLinearMap := φ.toLinearMap
   map_coact := LinearMap.ext fun a ↦ by simp [hφ, Algebra.TensorProduct.map_apply_eq_map]
 
+/-- The linear map of the comodule morphism of an algebra map is that of the algebra map. -/
+@[simp]
+theorem _root_.AlgHom.toComoduleHom_toLinearMap (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) :
+    (φ.toComoduleHom hφ).toLinearMap = φ.toLinearMap :=
+  (rfl)
+
 /-- The comodule morphism of an algebra map intertwining the coactions has the same values. -/
 @[simp]
-theorem toComoduleHom_apply (φ : A →ₐ[R] B)
+theorem _root_.AlgHom.toComoduleHom_apply (φ : A →ₐ[R] B)
     (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
       Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
-    (a : A) : toComoduleHom φ hφ a = φ a :=
+    (a : A) : φ.toComoduleHom hφ a = φ a :=
   (rfl)
 
 /-- If the linear map of a morphism of comodules is an algebra map `φ`, then `φ` intertwines the
-coactions. This is the converse of `toComoduleHom`. -/
+coactions. This is the converse of `AlgHom.toComoduleHom`. -/
 theorem coact_apply_of_toLinearMap_eq {φ : A →ₐ[R] B} {f : Comodule.Hom R H A B}
     (hf : f.toLinearMap = φ.toLinearMap) (a : A) :
     Comodule.coact (R := R) (C := H) (φ a) =
       Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a) := by
-  have h := LinearMap.congr_fun f.map_coact a
-  rw [hf] at h
-  simpa [Algebra.TensorProduct.map_apply_eq_map] using h.symm
+  simpa [Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def] using
+    f.coact_apply_of_toLinearMap_eq hf a
 
 end ComoduleHom
 
@@ -316,10 +323,7 @@ noncomputable def mulRightHom (a : A) (ha : a ∈ coinvariants R H A) :
   map_coact := by
     ext b
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mulRight_apply, coact_mul,
-      mem_coinvariants.1 ha]
-    induction Comodule.coact (R := R) (C := H) b using TensorProduct.inductionOn with
-    | tmul c h => simp
-    | add x y hx hy => rw [map_add, hx, hy, add_mul]
+      mem_coinvariants.1 ha, ← LinearMap.rTensor_def, LinearMap.rTensor_mulRight_apply]
 
 @[simp]
 theorem mulRightHom_apply (a : A) (ha : a ∈ coinvariants R H A) (b : A) :

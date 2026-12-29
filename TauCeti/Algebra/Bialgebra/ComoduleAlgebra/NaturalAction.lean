@@ -203,8 +203,9 @@ theorem _root_.AlgHom.map_rationalPointAct {B : Type*} [CommSemiring B] [Algebra
       Algebra.TensorProduct.map φ (AlgHom.id R H) (coact (R := R) (C := H) a))
     (g : WithConv (H →ₐ[R] R)) (a : A) :
     φ (rationalPointAct R H A g a) = rationalPointAct R H B g (φ a) := by
-  simpa only [← toLinearMap_rationalPointAct, AlgHom.toLinearMap_apply, toComoduleHom_apply] using
-    (toComoduleHom φ hφ).map_convolutionAction (toConv g.ofConv.toLinearMap) a
+  simpa only [← toLinearMap_rationalPointAct, AlgHom.toLinearMap_apply,
+    AlgHom.toComoduleHom_apply] using
+    (φ.toComoduleHom hφ).map_convolutionAction (toConv g.ofConv.toLinearMap) a
 
 end RationalPoint
 
