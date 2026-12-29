@@ -9,9 +9,8 @@ public import TauCeti.Analysis.Normed.Field.IsAlgClosed
 public import TauCeti.RingTheory.AlgebraicIndependent.Topological
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicClosure
 public import TauCeti.Topology.Algebra.IntermediateField
-import TauCeti.Analysis.Normed.Field.Approximation
+import TauCeti.Analysis.Normed.Field.AlgebraicRadius
 import TauCeti.FieldTheory.IntermediateField.Algebraic
-import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.Topology.Algebra.Field
 
 /-!
@@ -135,19 +134,17 @@ theorem _root_.Set.Finite.isTopAlgIndependent_of_dense_of_encard_le
     simpa only [Set.insert_sdiff_singleton, Set.insert_eq_of_mem hx] using
       Set.insert_subset hxA ((subset_algebraicClosureAdjoin K (s \ {x})).trans
         A.le_topologicalClosure)
-  rw [← hA]
-  -- The inclusion into the closure and the action on L are both induced by multiplication in L.
-  let : NormedAlgebra A.topologicalClosure L :=
-    { norm_smul_le := fun a b ↦ norm_mul_le (a : L) b }
-  let : Algebra A A.topologicalClosure := (inclusion A.le_topologicalClosure).toRingHom.toAlgebra
-  have : IsScalarTower A A.topologicalClosure L := .of_algebraMap_eq fun _ ↦ rfl
-  refine Dense.of_closure (hd.mono fun y hy ↦ ?_)
-  have hy' : IsAlgebraic A.topologicalClosure y :=
-    hy.tower_top_of_subset hle
-  refine closure_mono (s := {z : L | IsAlgebraic A z}) (fun z hz ↦ ?_)
-    (hy'.mem_closure_setOf_isAlgebraic (k := A) A.denseRange_inclusion_topologicalClosure)
-  obtain ⟨a, rfl⟩ := (IsAlgClosed.isIntegral_iff_mem_range (K := A)).mp hz.isIntegral
-  exact a.property
+  refine Dense.of_closure (hd.mono fun y hy ↦ algebraicRadius_eq_zero_iff.mp ?_)
+  have hy' : IsAlgebraic A.topologicalClosure y := hy.tower_top_of_subset hle
+  have hrestrict : A = (algebraicClosure (adjoin K (s \ {x})) L).restrictScalars K :=
+    SetLike.ext fun _ ↦ mem_algebraicClosureAdjoin_iff.trans mem_algebraicClosure_iff.symm
+  calc
+    algebraicRadius (adjoin K (s \ {x})) y = algebraicRadius A y := by
+      rw [hrestrict]
+      exact (algebraicRadius_eq_of_isAlgebraic (K := adjoin K (s \ {x})) (t := y)
+        (F := algebraicClosure (adjoin K (s \ {x})) L)).symm
+    _ = algebraicRadius A.topologicalClosure y := (A.algebraicRadius_topologicalClosure y).symm
+    _ = 0 := algebraicRadius_eq_zero_of_isAlgebraic hy'
 
 section Tower
 

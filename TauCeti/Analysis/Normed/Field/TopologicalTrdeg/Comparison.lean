@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Modified
+import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Field.GeneratorPerturbation
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Basic
 
@@ -19,6 +20,8 @@ topological generators of least size is independent.
 
 * `TauCeti.topologicalIndependenceDegree_eq_of_lt_top` identifies the independent and
   generating degrees when the latter is finite.
+* `TauCeti.topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top` bounds the modified
+  degree from below without assuming the source is ultrametric.
 * `AlgHom.topologicalTrdeg_le_of_isInducing_of_lt_top` proves monotonicity for a
   finite-degree source via the modified degree.
 * `TauCeti.modifiedTopologicalTrdeg_eq_of_lt_top` shows that allowing further complete
@@ -74,23 +77,32 @@ theorem topologicalIndependenceDegree_eq_of_lt_top (h : topologicalTrdeg K L < �
     (topologicalTrdeg_le_iff_exists_encard_le.mpr
       ⟨s, hi.encard_le_topologicalIndependenceDegree, hd⟩)
 
-/-- The modified and ordinary topological transcendence degrees coincide when the
-ordinary degree is finite. -/
-theorem modifiedTopologicalTrdeg_eq_of_lt_top (h : topologicalTrdeg K L < ⊤) :
-    modifiedTopologicalTrdeg K L = topologicalTrdeg K L := by
-  refine le_antisymm modifiedTopologicalTrdeg_le_topologicalTrdeg
-    (le_modifiedTopologicalTrdeg fun E _ _ _ _ _ _ _ ↦ ?_)
+omit [IsUltrametricDist L] in
+/-- A finite generating degree bounds the modified degree from below. Each admissible
+extension induces an ultrametric on the source. -/
+theorem topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top (h : topologicalTrdeg K L < ⊤) :
+    topologicalTrdeg K L ≤ modifiedTopologicalTrdeg K L := by
+  refine le_modifiedTopologicalTrdeg fun E _ _ _ _ _ _ _ ↦ ?_
+  have : IsUltrametricDist L := IsUltrametricDist.of_normedAlgebra' E
   rw [← topologicalIndependenceDegree_eq_of_lt_top h]
   exact ((IsScalarTower.toAlgHom K L E).topologicalIndependenceDegree_le_of_isInducing
     (algebraMap_isometry L E).isUniformInducing.isInducing).trans
       topologicalIndependenceDegree_le_topologicalTrdeg
 
+/-- The modified and ordinary topological transcendence degrees coincide when the
+ordinary degree is finite. -/
+theorem modifiedTopologicalTrdeg_eq_of_lt_top (h : topologicalTrdeg K L < ⊤) :
+    modifiedTopologicalTrdeg K L = topologicalTrdeg K L :=
+  le_antisymm modifiedTopologicalTrdeg_le_topologicalTrdeg
+    (topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top h)
+
+omit [IsUltrametricDist L] in
 /-- Embedding an algebraically closed extension of finite generating degree into
 an ultrametric field cannot decrease its generating degree. -/
 theorem _root_.AlgHom.topologicalTrdeg_le_of_isInducing_of_lt_top {M : Type*} [NormedField M]
     [IsUltrametricDist M] [Algebra K M] (f : L →ₐ[K] M) (hf : IsInducing f)
     (h : topologicalTrdeg K L < ⊤) : topologicalTrdeg K L ≤ topologicalTrdeg K M := by
-  rw [← modifiedTopologicalTrdeg_eq_of_lt_top h]
+  refine (topologicalTrdeg_le_modifiedTopologicalTrdeg_of_lt_top h).trans ?_
   exact (modifiedTopologicalTrdeg_le_of_isInducing f hf).trans
     modifiedTopologicalTrdeg_le_topologicalTrdeg
 
