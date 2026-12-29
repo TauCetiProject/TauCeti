@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.Algebra.DirectSum.End.Basic
 import TauCeti.Algebra.Homology.AInfinity.Algebra.Map
 import TauCeti.Algebra.Homology.AInfinity.Algebra.TensorProduct
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
@@ -310,6 +311,49 @@ theorem additiveEnlargement_m_homInclusion_inclusion_tmul_eq_zero_of_ne {n : ℕ
   rw [AInfinityCategory.additiveEnlargement, AInfinityAlgebra.map_m_comap, map_zero]
   rw [ambient_m_inclusion]
   rw [(A.isPathCompatible_m n).eq_zero_of_ne s t a i j hij hne, TensorProduct.zero_tmul]
+
+/-- A consecutive block of inputs kills a higher operation if every composable choice of
+multiplicity maps in the block has zero composite. The inputs outside the block may be
+arbitrary elements of the total morphism algebra. -/
+theorem additiveEnlargement_m_eq_zero_of_compFin_eq_zero {n d : ℕ} (p : ℕ)
+    (hp : p + (d + 1) ≤ n) (X : Fin (d + 2) → AdditiveEnlargement.{u, w, z} R C)
+    (S : ∀ k : Fin (d + 1), ∀ i j : C, Set ((X k.succ).obj i →ₗ[R] (X k.castSucc).obj j))
+    (hS : ∀ (i : Fin (d + 2) → C)
+      (f : ∀ k : Fin (d + 1), (X k.succ).obj (i k.succ) →ₗ[R] (X k.castSucc).obj (i k.castSucc)),
+      (∀ k, f k ∈ S k (i k.succ) (i k.castSucc)) →
+        LinearMap.compFin (fun k ↦ ↥((X k).obj (i k))) f = 0)
+    (x : Fin n → TotalHom R (AdditiveEnlargement.{u, w, z} R C))
+    (hx : ∀ k : Fin (d + 1), ∃ y ∈ Submodule.span R
+      {t | ∃ (i j : C) (f : (X k.succ).obj i →ₗ[R] (X k.castSucc).obj j), f ∈ S k i j ∧
+        ∃ a : homModule (R := R) i j, inclusion _ _ i j (f ⊗ₜ[R] a) = t},
+      homInclusion (X k.succ) (X k.castSucc) y = x ((k.natAdd p).castLE hp)) :
+    A.additiveEnlargement.m n x = 0 := by
+  let U (k : Fin (d + 1)) : Set (EndSpace.{u, w, z} R C) :=
+    {b | ∃ (i j : C) (f : (X k.succ).obj i →ₗ[R] (X k.castSucc).obj j), f ∈ S k i j ∧
+      extend R space (X k.succ, i) (X k.castSucc, j) f = b}
+  apply embed_injective
+  rw [AInfinityCategory.additiveEnlargement, AInfinityAlgebra.map_m_comap, map_zero]
+  refine A.toAInfinityAlgebra.tensorDGAlgebra_trivialGrading_m_eq_zero_of_prod_eq_zero
+    p hp U ?_ _ ?_
+  · intro b hb
+    choose s t f hf he using hb
+    rw [← funext he]
+    by_cases hst : Fin.tail t = Fin.init s
+    · obtain ⟨i, rfl, rfl⟩ : ∃ i : Fin (d + 2) → C, s = Fin.tail i ∧ t = Fin.init i :=
+        ⟨Fin.cons (t 0) s, by simp, by rw [Fin.init_cons, ← hst, Fin.cons_self_tail]⟩
+      refine (prod_extend_eq_extend_compFin R space (fun k ↦ (X k, i k)) f).trans ?_
+      rw [hS i f hf, map_zero]
+    · obtain ⟨k, hk⟩ := Function.ne_iff.mp hst
+      exact prod_extend_eq_zero_of_ne R space (fun k ↦ (X k.succ, s k))
+        (fun k ↦ (X k.castSucc, t k)) f k.castSucc k.succ rfl (fun e ↦ hk (congrArg Prod.snd e))
+  · intro k
+    obtain ⟨y, hy, he⟩ := hx k
+    rw [← he]
+    refine (Submodule.image_span_subset (embed ∘ₗ homInclusion (X k.succ) (X k.castSucc))
+      _ _).mpr ?_ ⟨y, hy, rfl⟩
+    rintro _ ⟨i, j, f, hf, a, rfl⟩
+    rw [LinearMap.comp_apply, embed_inclusion]
+    exact Submodule.subset_span ⟨_, _, ⟨i, j, f, hf, rfl⟩, rfl⟩
 
 variable (X Y Z : AdditiveEnlargement.{u, w, z} R C)
 

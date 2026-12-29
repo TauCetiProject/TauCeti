@@ -8,13 +8,16 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.MaurerCartan.Twist
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Filtration.GradedCoderivation
 import Mathlib.Order.PartialSups
+import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Block
 
 /-!
 # Twisting with an insertion bound in each arity
 
 The insertion bound for a triangular twist can grow with the number of inputs. For example,
 if a run of `N + 1` inserted letters always kills a term, the `n + 1` gaps allow at most
-`(n + 1) * N` insertions. This is the finiteness issue in Koenig–Külshammer–Ovsienko,
+`(n + 1) * N` insertions
+(`TauCeti.AInfinityAlgebra.isArityInsertionBound_of_m_eq_zero_of_block`). This is
+the finiteness issue in Koenig–Külshammer–Ovsienko,
 *Quasi-hereditary algebras, exact Borel subalgebras, A-infinity-categories and boxes*,
 §5.2 (TM1 and Lemma 5.3), arXiv:1305.2315, and Keller, *Introduction to A-infinity algebras
 and modules*, §7.6.
@@ -76,6 +79,32 @@ theorem arityTwistTaylor_eq_twistTaylor (α : A) (K : ℕ) :
   rw [arityTwistTaylor, ReducedTensorWords.filtrationLimit_of]
 
 variable {𝒜} {α : A} {T : ℕ → ℕ}
+
+/-- If every operation vanishes on a block of `N + 1` copies of a homogeneous letter,
+the insertion sum has at most `N` copies in each gap in any surviving term.
+Homogeneity makes the suspension signs on the block scalars. -/
+theorem isArityInsertionBound_of_m_eq_zero_of_block {d : ℤ} {N : ℕ}
+    (hα : α ∈ 𝒜.grading.piece d)
+    (hm : ∀ {n : ℕ} (x : Fin n → A) (s : ℕ), s + (N + 1) ≤ n →
+      (∀ i : Fin n, s ≤ i.val → i.val < s + (N + 1) → x i = α) → 𝒜.m n x = 0) :
+    𝒜.IsArityInsertionBound α (fun n ↦ (n + 1) * N + 1) := by
+  intro n _ t ht z
+  rw [insertionTaylor_apply]
+  refine apply_insertions_of_eq_zero_of_block (𝒜.taylor ∘ₗ reducedProjection R A)
+    (k := N) ?_ ht z
+  intro m x s hs hx
+  rw [LinearMap.comp_apply, reducedProjection_of_of_pos R A (by omega), taylor_of_tprod]
+  let q (i : Fin m) : ℤ := m - 1 - (i : ℤ)
+  let c (i : Fin m) := if s ≤ i.val ∧ i.val < s + (N + 1) then
+    (((q i * d).negOnePow : ℤ) : R) else 1
+  let y (i : Fin m) := if s ≤ i.val ∧ i.val < s + (N + 1) then α
+    else 𝒜.grading.koszulTwist (q i) (x i)
+  have he (i : Fin m) : 𝒜.grading.koszulTwist (q i) (x i) = c i • y i := by
+    by_cases h : s ≤ i.val ∧ i.val < s + (N + 1)
+    · simp [c, y, h, hx i h.1 h.2, 𝒜.grading.koszulTwist_apply_of_mem hα]
+    · simp [c, y, h]
+  rw [funext he, MultilinearMap.map_smul_univ, hm y s hs, smul_zero]
+  exact fun i hi hi' ↦ ite_eq_left ⟨hi, hi'⟩
 
 /-- Every arity-wise truncation has degree one for the suspended grading. -/
 theorem isHomogeneous_arityTwistTaylor (hα : α ∈ 𝒜.grading.piece 1) (T : ℕ → ℕ) :
