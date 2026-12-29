@@ -34,9 +34,10 @@ becomes the block inclusion `TauCeti.glBlockSucc` of `z`. On the finite adelic u
 * `TauCeti.CMType.unitaryAt_blockSuccEquiv_sumHom`: the same for the components read through a CM
   type.
 * `TauCeti.finiteAdelicUnitaryGroup.coe_blockSuccHom`,
+  `TauCeti.finiteAdelicUnitaryGroup.reindexGL_sumHom_one`,
   `TauCeti.finiteAdelicUnitaryGroup.blockSuccHom_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_blockSuccHom`: the finite block inclusion acts as
-  `glBlockSucc`, is injective, and is continuous.
+  `glBlockSucc`, agrees with the reindexing of `sumHom (g, 1)`, is injective, and is continuous.
 
 ## Attribution
 
@@ -127,11 +128,7 @@ noncomputable def blockSuccHom :
   ((glBlockSucc (FiniteAdeleRing (𝓞 E) E) n).comp
     (finiteAdelicUnitaryGroup E (Fin n)).subtype).codRestrict
       (finiteAdelicUnitaryGroup E (Fin (n + 1))) fun g ↦
-    Unitary.mem_iff.2
-      ⟨by rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← glBlockSucc_star, ← map_mul,
-          (Unitary.mem_iff.1 g.property).1, map_one],
-       by rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← glBlockSucc_star, ← map_mul,
-          (Unitary.mem_iff.1 g.property).2, map_one]⟩
+    glBlockSucc_mem_unitarySubgroup (FiniteAdeleRing (𝓞 E) E) n g.property
 
 /-- The finite block inclusion acts on matrices as `glBlockSucc`. -/
 @[simp]
@@ -139,6 +136,19 @@ theorem coe_blockSuccHom (g : finiteAdelicUnitaryGroup E (Fin n)) :
     (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) =
       glBlockSucc (FiniteAdeleRing (𝓞 E) E) n g :=
   (rfl)
+
+/-- Reindexing the finite adelic block-diagonal point `diag(g, 1)` along `finSumUnitEquiv n` gives
+`blockSuccHom E n g`. -/
+theorem reindexGL_sumHom_one (g : finiteAdelicUnitaryGroup E (Fin n)) :
+    (finSumUnitEquiv n).reindexGL (FiniteAdeleRing (𝓞 E) E)
+        (finiteAdelicUnitaryGroup.sumHom E (Fin n) Unit (g, 1) :
+          GL (Fin n ⊕ Unit) (FiniteAdeleRing (𝓞 E) E)) =
+      (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) :=
+  Units.ext <| by
+    rw [Equiv.coe_reindexGL, finiteAdelicUnitaryGroup.coe_sumHom, coe_fromBlocksGL,
+      coe_blockSuccHom, coe_glBlockSucc]
+    simpa only [OneMemClass.coe_one, Units.val_one] using
+      submatrix_fromBlocks_finSumUnitEquiv_symm _
 
 /-- The finite block inclusion is injective. -/
 theorem blockSuccHom_injective : Function.Injective (blockSuccHom E n) := fun g h hgh ↦
@@ -148,22 +158,13 @@ theorem blockSuccHom_injective : Function.Injective (blockSuccHom E n) := fun g 
 /-- The finite block inclusion is continuous. -/
 @[fun_prop]
 theorem continuous_blockSuccHom : Continuous (blockSuccHom E n) := by
-  have heq (g : finiteAdelicUnitaryGroup E (Fin n)) :
-      (GeneralLinearGroup.reindexContinuousMulEquiv (FiniteAdeleRing (𝓞 E) E)
-          (finSumUnitEquiv n))
-        (finiteAdelicUnitaryGroup.sumHom E (Fin n) Unit (g, 1) :
-          GL (Fin n ⊕ Unit) (FiniteAdeleRing (𝓞 E) E)) =
-        (blockSuccHom E n g : GL (Fin (n + 1)) (FiniteAdeleRing (𝓞 E) E)) :=
-    Units.ext <| by
-      rw [GeneralLinearGroup.coe_reindexContinuousMulEquiv, Equiv.coe_reindexGL,
-        finiteAdelicUnitaryGroup.coe_sumHom, coe_fromBlocksGL, coe_blockSuccHom, coe_glBlockSucc]
-      simpa only [OneMemClass.coe_one, Units.val_one] using
-        submatrix_fromBlocks_finSumUnitEquiv_symm _
   refine continuous_induced_rng.2 ?_
   exact ((map_continuous (GeneralLinearGroup.reindexContinuousMulEquiv (FiniteAdeleRing (𝓞 E) E)
     (finSumUnitEquiv n))).comp (continuous_subtypeVal.comp
       ((finiteAdelicUnitaryGroup.continuous_sumHom (E := E) (ι := Fin n) (κ := Unit)).comp
-        (continuous_id.prodMk continuous_const)))).congr heq
+        (continuous_id.prodMk continuous_const)))).congr fun g ↦ by
+    simpa only [Function.comp_apply, id_eq, GeneralLinearGroup.coe_reindexContinuousMulEquiv] using
+      reindexGL_sumHom_one E n g
 
 end finiteAdelicUnitaryGroup
 

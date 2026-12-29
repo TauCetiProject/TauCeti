@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Prod
+import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
@@ -95,6 +96,9 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType.embedding_eq_iff`: `Φ_w` is the unique embedding of `Φ` inducing `w`.
 * `TauCeti.CMType.finsum_mem_eq_sum_embedding`: a finite sum over the embeddings of `Φ` is the
   sum over the infinite places `w` of the terms at `Φ_w`.
+* `TauCeti.CMType.norm_map_prod_embedding_star_zpow_sq`: for `π` in a CM field with
+  `π * star π = N > 0`, the squared modulus of `σ (∏ τ, Φ_τ (star π) ^ (-b τ))` is
+  `(N : ℝ) ^ (-∑ τ, b τ)`.
 * `TauCeti.CMType.card_infinitePlace`: there are as many infinite places as embeddings in `Φ`.
 * `TauCeti.CMType.prod_ringHom_eq_prod_infinitePlace`: a product over the complex embeddings is a
   product over the infinite places `w` of the factors at `Φ_w` and `conj Φ_w`. Hence
@@ -773,6 +777,24 @@ theorem finsum_mem_eq_sum_embedding [Fintype (InfinitePlace E)] {M : Type*} [Add
 @[simp]
 theorem norm_embedding_apply (w : InfinitePlace E) (x : E) : ‖Φ.embedding w x‖ = w x := by
   rw [← InfinitePlace.apply, mk_embedding]
+
+/-- **Squared modulus of a conjugated level-factor product.** If `π` in a CM field `E` satisfies
+`π * star π = (N : E)` for a positive natural number `N`, then for any integer exponents `b` on the
+infinite places and any complex ring homomorphism `σ : ℂ →+* ℂ`, the squared modulus of
+`σ (∏ τ, Φ.embedding τ (star π) ^ (-b τ))` is `(N : ℝ) ^ (-∑ τ, b τ)`. -/
+theorem norm_map_prod_embedding_star_zpow_sq [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E]
+    [Fintype (InfinitePlace E)] {π : E} {N : ℕ} (hN : 0 < N) (hπ : π * star π = (N : E))
+    (b : InfinitePlace E → ℤ) (σ : ℂ →+* ℂ) :
+    ‖σ (∏ τ, Φ.embedding τ (star π) ^ (-b τ))‖ ^ 2 = (N : ℝ) ^ (-∑ τ, b τ) := by
+  have hplace (τ : InfinitePlace E) : ‖σ (Φ.embedding τ (star π))‖ ^ 2 = (N : ℝ) := by
+    have h := (σ.comp (Φ.embedding τ)).map_star_mul_self (star π)
+    rw [star_star, hπ, map_natCast] at h
+    exact_mod_cast h.symm
+  rw [map_prod, norm_prod, ← Finset.prod_pow, ← Finset.sum_neg_distrib,
+    ← Finset.prod_zpow_eq_zpow_sum_of_isUnit _ (Nat.cast_pos.mpr hN).ne'.isUnit]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  rw [map_zpow₀, norm_zpow, ← zpow_natCast, ← _root_.zpow_mul, mul_comm, _root_.zpow_mul,
+    zpow_natCast, hplace τ]
 
 /-- The number of infinite places is the size of the CM type. -/
 theorem card_infinitePlace : Nat.card (InfinitePlace E) = Nat.card Φ :=

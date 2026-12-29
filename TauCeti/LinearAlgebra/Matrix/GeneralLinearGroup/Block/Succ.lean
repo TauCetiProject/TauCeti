@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
@@ -27,10 +28,13 @@ linear matrices.
 ## Main definitions
 
 * `TauCeti.glBlockSucc`: the induced group homomorphism `GL (Fin n) k →* GL (Fin (n + 1)) k`.
+* `TauCeti.glBlockSuccStar`: the same map bundled as a star monoid homomorphism when `k` is a star
+  ring.
 
 ## Main results
 
 * `TauCeti.glBlockSucc_star`: the block inclusion commutes with the conjugate transpose.
+* `TauCeti.glBlockSucc_mem_unitarySubgroup`: the block inclusion preserves the unitary subgroup.
 * `TauCeti.glBlockSucc_injective`: the block inclusion is injective.
 * `TauCeti.glBlockSucc_diagGL`: it matches the chains of diagonal tori, appending a `1`.
 * `TauCeti.det_glBlockSucc`: it preserves determinants.
@@ -67,6 +71,23 @@ theorem coe_glBlockSucc (g : GL (Fin n) k) :
 theorem glBlockSucc_star [StarRing k] (g : GL (Fin n) k) :
     glBlockSucc k n (star g) = star (glBlockSucc k n g) :=
   Units.ext <| by simp [Units.coe_star, star_eq_conjTranspose]
+
+/-- The block inclusion as a star monoid homomorphism `GL (Fin n) k →⋆* GL (Fin (n + 1)) k`. -/
+def glBlockSuccStar [StarRing k] : GL (Fin n) k →⋆* GL (Fin (n + 1)) k where
+  toMonoidHom := glBlockSucc k n
+  map_star' := glBlockSucc_star k n
+
+/-- `glBlockSuccStar` has the same underlying map as `glBlockSucc`. -/
+@[simp]
+theorem coe_glBlockSuccStar [StarRing k] (g : GL (Fin n) k) :
+    glBlockSuccStar k n g = glBlockSucc k n g :=
+  (rfl)
+
+/-- The block inclusion preserves the unitary subgroup. -/
+theorem glBlockSucc_mem_unitarySubgroup [StarRing k] {g : GL (Fin n) k}
+    (hg : g ∈ unitarySubgroup (GL (Fin n) k)) :
+    glBlockSucc k n g ∈ unitarySubgroup (GL (Fin (n + 1)) k) :=
+  Unitary.map_mem (glBlockSuccStar k n) hg
 
 /-- The block inclusion is injective, so it really embeds `GL (Fin n) k` in `GL (Fin (n + 1)) k`
 and the chain `GL 1 ⊂ GL 2 ⊂ ⋯` is a chain of subgroups.  Use it to identify two invertible
