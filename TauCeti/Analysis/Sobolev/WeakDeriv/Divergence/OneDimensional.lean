@@ -59,13 +59,11 @@ theorem hasWeakDivergenceOn_iff_exists_w1p {E : Type*} [NormedAddCommGroup E]
       simpa [real_inner_smul_left, inner_gradient_right, (hφ _).lineDeriv_eq_fderiv, mul_comm]
         using (h.congr_ae (hu w) .rfl).integral_inner_gradient_eq_neg_integral_mul φ
     have hD : HasWeakFDerivOn μ Ω w (fun x ↦ innerSL ℝ (F g x)) := by
-      rw [hasWeakFDerivOn_iff]
-      intro y
-      obtain ⟨a, rfl⟩ := e.surjective y
-      have ha := (hd.congr_ae_deriv hg.symm).smul_direction a
-      rw [he a] at ha
-      exact ha.congr_ae_deriv (ae_of_all _ fun x ↦ by
-        simp only [← he a, _root_.map_smul, Pi.smul_apply])
+      apply ((Module.Basis.singleton Unit ℝ).map e.toLinearEquiv).hasWeakFDerivOn_of_forall
+        hd.locallyIntegrableOn
+      intro i
+      simpa only [Module.Basis.map_apply, Module.Basis.singleton_apply,
+        LinearIsometryEquiv.coe_toLinearEquiv] using hd.congr_ae_deriv hg.symm
     exact ⟨W1p.mk w (F g) hD, by rw [W1p.value_mk]; exact hw, W1p.gradient_mk ..⟩
   · rintro ⟨v, rfl, hv⟩
     have hd := (W1p.hasWeakFDerivOn v).hasWeakLineDerivOn (e 1)

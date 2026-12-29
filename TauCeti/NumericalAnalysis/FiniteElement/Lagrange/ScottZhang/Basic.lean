@@ -303,26 +303,10 @@ theorem exists_scottZhangProjection (hk : 0 < k) (hp : p ≠ ⊤) :
       ∀ u ∈ w1p0Submodule volume M.domainOpens p,
         EqOn ((M.lagrangeEquivW1p k p).symm (I u)).val 0 (frontier M.domain) ∧
         (I u : W1p volume M.domainOpens p) ∈ w1p0Submodule volume M.domainOpens p := by
-  classical
   choose L hL using M.exists_scottZhangNodeFunctional hk hp
-  let _ := Fintype.ofFinite (M.globalNodes k)
-  let R := (M.lagrangeNodesEquiv k hk).symm.trans (M.lagrangeEquivW1p k p)
-  let I : W1p volume M.domainOpens p →L[ℝ] M.lagrangeSubmoduleW1p k M.domainOpens p :=
-    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := M.globalNodes k → ℝ)
-      (F' := M.lagrangeSubmoduleW1p k M.domainOpens p) R.toLinearMap).comp
-      (ContinuousLinearMap.pi L)
-  have hI (u : W1p volume M.domainOpens p) (a : M.globalNodes k) :
-      ((M.lagrangeEquivW1p k p).symm (I u)).val a = L a u := by
-    simp [I, R]
-  refine ⟨I, L, hL, hI, ?_, ?_, ?_⟩
-  · intro v
-    apply (M.lagrangeEquivW1p k p).symm.injective
-    apply (M.lagrangeNodesEquiv k hk).injective
-    ext a
-    simp only [lagrangeNodesEquiv_apply, hI]
-    exact (hL a).apply_eq_of_value_ae_eq _ (by
-      simpa only [LinearEquiv.apply_symm_apply] using
-        M.value_lagrangeEquivW1p_ae (p := p) ((M.lagrangeEquivW1p k p).symm v))
+  obtain ⟨I, hI, hfix⟩ := M.exists_lagrangeProjection_of_nodalFunctionals (p := p) hk id L
+    fun a v ↦ (hL a).apply_eq_of_value_ae_eq v (M.value_lagrangeEquivW1p_ae v)
+  refine ⟨I, L, hL, hI, hfix, ?_, ?_⟩
   · intro u v i heq
     rw [← Affine.Simplex.convexHull_eq_closedInterior]
     refine M.eqOn_convexHull_of_eqOn_globalNodes hk

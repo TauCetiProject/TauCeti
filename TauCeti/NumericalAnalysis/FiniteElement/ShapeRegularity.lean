@@ -151,6 +151,28 @@ theorem sum_rpow_le_of_le_sum_inter_nonempty
   rw [← Real.mul_rpow hC (hsum i)]
   exact Real.rpow_le_rpow (hx i) (h i) (by linarith)
 
+/-- On shape-regular meshes, a bound by `A` times the maximum on each closed-cell patch
+gives a global ℓ² bound with a factor depending only on the dimension and shape bound `σ`. -/
+theorem exists_patch_bound (σ : ℝ) :
+    ∃ N : ℝ, 0 ≤ N ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
+      ∀ (x y : Fin M.numCells → ℝ), (∀ i, 0 ≤ x i) → (∀ i, 0 ≤ y i) →
+      ∀ {X Y A : ℝ}, X ^ 2 = ∑ i, x i ^ 2 → Y ^ 2 = ∑ i, y i ^ 2 → 0 ≤ Y → 0 ≤ A →
+      (∀ i B, (∀ j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        y j ≤ B) → x i ≤ A * B) → X ≤ N * A * Y := by
+  classical
+  let N := (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊
+  refine ⟨N, by positivity, fun M hσ x y hx hy X Y A hX hY hY₀ hA h ↦ ?_⟩
+  have hb := M.sum_rpow_le_of_le_sum_inter_nonempty hσ hx hy (r := 2) one_le_two
+    (C := A) fun i ↦ h i _ fun j hj ↦ Finset.single_le_sum
+      (f := y) (fun _ _ ↦ hy _) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
+  norm_num [← hX, ← hY] at hb
+  apply le_of_sq_le_sq _ (by positivity)
+  refine hb.trans_eq ?_
+  dsimp only [N]
+  push_cast
+  ring
+
 /-- In a mesh of dimension `d ≥ 2`, if the cell `i` satisfies `h_K ≤ σ ρ_K` and shares a facet with
 the cell `j`, then `h_{K_i} ≤ σ h_{K_j}`. -/
 theorem SharesFacet.cellDiam_le_mul_cellDiam {M : SimplicialMesh d} {i j : Fin M.numCells}

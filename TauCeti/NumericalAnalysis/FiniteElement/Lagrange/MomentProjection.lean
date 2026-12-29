@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.CellSeminorm
+import TauCeti.Analysis.Sobolev.Wkp.Polynomial
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
-import TauCeti.NumericalAnalysis.FiniteElement.ContinuousRepresentative
-import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
 /-!
 # A Lagrange projection by cell moments
 
-Assign each node to one incident cell and integrate against the polynomial dual to
-evaluation there. Using volume moments even at boundary nodes gives a projection
-defined on all of L². Its local bound controls both the value and the scaled gradient.
+Assign each node to an incident cell of maximal diameter and integrate against the
+polynomial dual to evaluation there. Using volume moments even at boundary nodes gives
+a projection defined on all of Lᵖ for 1 ≤ p ≤ ∞. Its local bound controls both the
+value and the scaled gradient.
 
 On interval meshes with comparable lengths for touching cells, the projection is
 stable both in L² and in the H¹ seminorm. These two bounds give the flux and pressure
@@ -39,7 +38,7 @@ open scoped ENNReal
 
 namespace TauCeti.SimplicialMesh
 
-variable {d k : ℕ} [NeZero d]
+variable {d k : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 local notation "Eucl" => EuclideanSpace ℝ (Fin d)
 
@@ -47,147 +46,88 @@ private theorem exists_node_moment (hk : 0 < k) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
       (∀ i : Fin M.numCells, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       ∀ a : M.globalNodes k, ∃ i : Fin M.numCells, a.val ∈ (M.cell i).closedInterior ∧
-        ∃ L : StrongDual ℝ (Lp ℝ 2 (volume.restrict (M.domainOpens : Set Eucl))),
-          (∀ v : M.lagrangeSpace k, L (W1p.value (M.lagrangeEquivW1p k 2 v).val) = v.val a) ∧
-          ∀ u, |L u| ≤ C * (M.cell i).cellDiam ^ (-(d / (2 : ℝ))) *
-            lpNorm u 2 (volume.restrict ((M.cell i).cellOpen : Set Eucl)) := by
-  obtain ⟨C, hC, hbound⟩ := exists_abs_setIntegral_cellOpen_mul_le (d := d) (p := 2) k σ
+        (∀ j, a.val ∈ (M.cell j).closedInterior → (M.cell j).cellDiam ≤ (M.cell i).cellDiam) ∧
+        ∃ L : StrongDual ℝ (Lp ℝ p (volume.restrict (M.domainOpens : Set Eucl))),
+          (∀ v : M.lagrangeSpace k, L (W1p.value (M.lagrangeEquivW1p k p v).val) = v.val a) ∧
+          ∀ u, |L u| ≤ C * (M.cell i).cellDiam ^ (-(d / p.toReal)) *
+            lpNorm u p (volume.restrict ((M.cell i).cellOpen : Set Eucl)) := by
+  classical
+  obtain ⟨C, hC, hbound⟩ := exists_abs_setIntegral_cellOpen_mul_le (d := d) (p := p) k σ
   refine ⟨C, hC, fun M hσ a ↦ ?_⟩
-  obtain ⟨i, hi⟩ := M.mem_domain.mp (M.globalNodes_subset_domain k hk a.property)
+  obtain ⟨j, hj⟩ := M.mem_domain.mp (M.globalNodes_subset_domain k hk a.property)
+  let S := Finset.univ.filter fun i ↦ a.val ∈ (M.cell i).closedInterior
+  obtain ⟨i, hi, hmax⟩ := S.exists_max_image (fun i ↦ (M.cell i).cellDiam)
+    ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩⟩
+  simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hi hmax
   obtain ⟨g, hg, L, hL, hrep⟩ := (M.cell i).exists_polynomial_cell_moment_functional
-    finrank_euclideanSpace_fin k hi 2
-  let r : Lp ℝ 2 (volume.restrict (M.domainOpens : Set Eucl)) →L[ℝ]
-      Lp ℝ 2 (volume.restrict ((M.cell i).cellOpen : Set Eucl)) :=
+    finrank_euclideanSpace_fin k hi p
+  let r : Lp ℝ p (volume.restrict (M.domainOpens : Set Eucl)) →L[ℝ]
+      Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set Eucl)) :=
     Lp.LpToLpOfMeasureLeSMul (c := 1) (by simp) (by
       simpa only [one_smul] using
         Measure.restrict_mono_set volume (SetLike.coe_subset_coe.mpr (M.cellOpen_le_domainOpens i)))
-  refine ⟨i, hi, L.comp r, fun v ↦ ?_, fun u ↦ ?_⟩
+  refine ⟨i, hi, hmax, L.comp r, fun v ↦ ?_, fun u ↦ ?_⟩
   · simpa only [ContinuousLinearMap.comp_apply, W1p.value_restrictL, r] using
       (hrep _ (M.cellPolynomial k i v).property _
         (M.value_restrictL_ae_cellPolynomial v (M.value_lagrangeEquivW1p_ae v) i)).trans
           (M.eqOn_cellPolynomial k v i hi).symm
   · have hb : Bornology.IsBounded ((M.cell i).cellOpen : Set Eucl) := by
       simpa only [Affine.Simplex.coe_cellOpen] using (M.cell i).isBounded_interior_closedInterior
-    have he (f : Eucl → ℝ) (hf : f ∈ polynomialsDegLE (Fin d) k) :
-        ∫ x in ((M.cell i).cellOpen : Set Eucl), g x * f x = f a := by
-      have heq := Wkp.value_polynomialL_ae (mu := volume) (p := 2) hb 0 k ⟨f, hf⟩
-      rw [← hrep f hf _ heq, hL]
-      exact integral_congr_ae heq.symm.mul_left
-    have hr : ‖r u‖ = lpNorm u 2 (volume.restrict ((M.cell i).cellOpen : Set Eucl)) :=
+    have he := (a.val.integral_moment_eq_eval_iff
+      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
+      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
+          (f : polynomialsDegLE (Fin d) k) ↦
+        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+      g hL (fun _ _ h ↦ h) (fun f ↦ ⟨_, Wkp.value_polynomialL_ae hb 0 k f⟩)).mpr
+      (fun f ↦ hrep f.val f.property)
+    have hr : ‖r u‖ = lpNorm u p (volume.restrict ((M.cell i).cellOpen : Set Eucl)) :=
       Lp.norm_eq_lpNorm_of_ae_eq (Lp.coeFn_LpToLpOfMeasureLeSMul _ _ u)
     rw [ContinuousLinearMap.comp_apply, hL, ← hr]
-    simpa [ENNReal.toReal_div, div_eq_mul_inv] using hbound _ (hσ i) hi hg he (r u)
+    simpa [ENNReal.toReal_div, div_eq_mul_inv] using
+      hbound _ (hσ i) hi hg (fun f hf ↦ he ⟨f, hf⟩) (r u)
 
-/-- **Local stability of volume-moment interpolation.** Suppose intersecting cells
-have diameter ratio at most `τ`. A linear projection from L² to the Lagrange space
-of positive degree exists whose scaled seminorm on each cell is controlled by the
-largest local L² norm over cells meeting it. The constant is independent of the mesh. -/
-theorem exists_lagrangeProjection_cellSeminorm_le (hk : 0 < k) (σ τ : ℝ) :
+/-- **Local stability of volume-moment interpolation.** On meshes satisfying the shape
+bound `σ`, a linear projection from Lᵖ to the Lagrange space of positive degree has
+scaled seminorm on each cell controlled by the largest Lᵖ norm over cells meeting it.
+The constant depends only on `d`, `k`, `p` and `σ`. No comparison of adjacent cell
+diameters is needed. -/
+theorem exists_lagrangeProjection_cellSeminorm_le (hk : 0 < k) (σ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
       (∀ i : Fin M.numCells, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
-      (∀ i j : Fin M.numCells, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
-        (M.cell i).cellDiam ≤ τ * (M.cell j).cellDiam) →
-      ∃ I : Lp ℝ 2 (volume.restrict (M.domainOpens : Set Eucl)) →L[ℝ] W1p volume M.domainOpens 2,
-        (∀ u, I u ∈ M.lagrangeSubmoduleW1p k M.domainOpens 2) ∧
-        (∀ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens 2, I (W1p.value v) = v) ∧
-        ∀ (u : Lp ℝ 2 (volume.restrict (M.domainOpens : Set Eucl))) (i : Fin M.numCells) (B : ℝ),
+      ∃ I : Lp ℝ p (volume.restrict (M.domainOpens : Set Eucl)) →L[ℝ] W1p volume M.domainOpens p,
+        (∀ u, I u ∈ M.lagrangeSubmoduleW1p k M.domainOpens p) ∧
+        (∀ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens p, I (W1p.value v) = v) ∧
+        ∀ (u : Lp ℝ p (volume.restrict (M.domainOpens : Set Eucl))) (i : Fin M.numCells) (B : ℝ),
           (∀ j : Fin M.numCells, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
-            lpNorm u 2 (volume.restrict ((M.cell j).cellOpen : Set Eucl)) ≤ B) →
+            lpNorm u p (volume.restrict ((M.cell j).cellOpen : Set Eucl)) ≤ B) →
           M.cellSeminorm i (I u) ≤ C * B := by
-  classical
-  obtain ⟨A, hA, hnode⟩ := exists_node_moment (d := d) hk σ
-  obtain ⟨D, hD, hpoly⟩ := exists_cellSeminorm_lagrangeEquivW1p_le (p := 2) (d := d) hk σ
-  let e := d / (2 : ℝ)
-  refine ⟨D * (A * |τ| ^ e), by positivity, fun M hσ hτ ↦ ?_⟩
-  choose j hj L hL hbound using hnode M hσ
-  let _ := Fintype.ofFinite (M.globalNodes k)
-  let R := (M.lagrangeNodesEquiv k hk).symm.trans (M.lagrangeEquivW1p k 2)
-  let I := (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := M.globalNodes k → ℝ)
-    (F' := M.lagrangeSubmoduleW1p k M.domainOpens 2) R.toLinearMap).comp
-    (ContinuousLinearMap.pi L)
-  have hI (u : Lp ℝ 2 (volume.restrict (M.domainOpens : Set Eucl))) (a : M.globalNodes k) :
-      ((M.lagrangeEquivW1p k 2).symm (I u)).val a = L a u := by simp [I, R]
-  refine ⟨(M.lagrangeSubmoduleW1p k M.domainOpens 2).subtypeL ∘L I,
-    fun u ↦ (I u).property, fun v hv ↦ ?_, fun u i B hB ↦ ?_⟩
-  · suffices I (W1p.value v) = ⟨v, hv⟩ from congrArg Subtype.val this
-    apply (M.lagrangeEquivW1p k 2).symm.injective
-    apply (M.lagrangeNodesEquiv k hk).injective
-    ext a
-    rw [lagrangeNodesEquiv_apply, hI, lagrangeNodesEquiv_apply]
-    simpa only [LinearEquiv.apply_symm_apply] using
-      hL a ((M.lagrangeEquivW1p k 2).symm ⟨v, hv⟩)
-  · have hi := (M.cell i).cellDiam_pos
-    have h := hpoly M i (hσ i) ((M.lagrangeEquivW1p k 2).symm (I u))
-      (B := (A * |τ| ^ e * B) / (M.cell i).cellDiam ^ e)
-    simp only [LinearEquiv.apply_symm_apply, ENNReal.toReal_ofNat] at h
-    refine (h ?_).trans_eq ?_
-    · intro x hx hxi
-      let a : M.globalNodes k := ⟨x, hx⟩
-      have hij : ((M.cell i).closedInterior ∩ (M.cell (j a)).closedInterior).Nonempty :=
-        ⟨x, hxi, hj a⟩
-      have hratio := (div_le_iff₀ (M.cell (j a)).cellDiam_pos).mpr (hτ i _ hij)
-      have hw := hB (j a) hij
-      rw [hI u a, le_div_iff₀ (by positivity)]
-      refine (mul_le_mul_of_nonneg_right (hbound a _) (by positivity)).trans ?_
-      rw [Real.rpow_neg (M.cell (j a)).cellDiam_nonneg]
-      calc
-        _ = A * ((M.cell i).cellDiam / (M.cell (j a)).cellDiam) ^ e *
-            lpNorm u 2 (volume.restrict ((M.cell (j a)).cellOpen : Set Eucl)) := by
-          rw [Real.div_rpow hi.le (M.cell (j a)).cellDiam_nonneg, div_eq_mul_inv]
-          dsimp only [e]
-          ring_nf
-        _ ≤ _ := by
-          have := (M.cell (j a)).cellDiam_pos
-          gcongr
-          · exact lpNorm_nonneg
-          · exact hratio.trans (le_abs_self _)
-    · dsimp only [e]
-      field_simp
-
-private theorem exists_patch_bound (σ : ℝ) :
-    ∃ N : ℝ, 0 ≤ N ∧ ∀ M : SimplicialMesh d,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
-      ∀ (x y : Fin M.numCells → ℝ), (∀ i, 0 ≤ x i) → (∀ i, 0 ≤ y i) →
-      ∀ {X Y A : ℝ}, X ^ 2 = ∑ i, x i ^ 2 → Y ^ 2 = ∑ i, y i ^ 2 → 0 ≤ Y → 0 ≤ A →
-      (∀ i B, (∀ j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
-        y j ≤ B) → x i ≤ A * B) → X ≤ N * A * Y := by
-  classical
-  let N := (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊
-  refine ⟨N, by positivity, fun M hσ x y hx hy X Y A hX hY hY₀ hA h ↦ ?_⟩
-  have hb := M.sum_rpow_le_of_le_sum_inter_nonempty hσ hx hy (r := 2) one_le_two
-    (C := A) fun i ↦ h i _ fun j hj ↦ Finset.single_le_sum
-      (f := y) (fun _ _ ↦ hy _) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩)
-  norm_num [← hX, ← hY] at hb
-  apply le_of_sq_le_sq _ (by positivity)
-  refine hb.trans_eq ?_
-  dsimp only [N]
-  push_cast
-  ring
+  obtain ⟨A, hA, hnode⟩ := exists_node_moment (d := d) (p := p) hk σ
+  obtain ⟨D, hD, hpoly⟩ := exists_cellSeminorm_lagrangeEquivW1p_le (p := p) (d := d) hk σ
+  refine ⟨D * A, by positivity, fun M hσ ↦ ?_⟩
+  choose j hj hmax L hL hbound using hnode M hσ
+  obtain ⟨I, hI, hfix⟩ := M.exists_lagrangeProjection_of_nodalFunctionals (p := p)
+    hk W1p.value L hL
+  refine ⟨(M.lagrangeSubmoduleW1p k M.domainOpens p).subtypeL ∘L I,
+    fun u ↦ (I u).property, fun v hv ↦ congrArg Subtype.val (hfix ⟨v, hv⟩),
+    fun u i B hB ↦ ?_⟩
+  have hi := (M.cell i).cellDiam_pos
+  have h := hpoly M i (hσ i) ((M.lagrangeEquivW1p k p).symm (I u))
+    (B := A * (M.cell i).cellDiam ^ (-(d / p.toReal)) * B)
+  rw [LinearEquiv.apply_symm_apply] at h
+  refine (h ?_).trans_eq ?_
+  · intro x hx hxi
+    let a : M.globalNodes k := ⟨x, hx⟩
+    rw [hI u a]
+    refine (hbound a u).trans (mul_le_mul
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_nonpos hi (hmax a i hxi)
+        (neg_nonpos.mpr (by positivity))) hA)
+      (hB (j a) ⟨x, hxi, hj a⟩) lpNorm_nonneg (by positivity))
+  · rw [Real.rpow_neg hi.le]
+    field_simp
 
 section Interval
 
 local notation "X" => EuclideanSpace ℝ (Fin 1)
-
-private theorem exists_interval_approximation (hk : 0 < k) (σ : ℝ) :
-    ∃ D : ℝ, 0 ≤ D ∧ ∀ M : SimplicialMesh 1,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
-      ∀ u : W1p volume M.domainOpens 2, ∃ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens 2,
-        ∀ i, M.cellSeminorm i (u - v) ≤ D * (M.cell i).cellDiam *
-          ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) u)‖ := by
-  obtain ⟨D, hD, h⟩ := exists_globalInterpolation_norm_value_add_mul_norm_gradient_le
-    (d := 1) (p := 2) σ hk (Nat.zero_le k) (by norm_num)
-  refine ⟨D, hD, fun M hσ u ↦ ?_⟩
-  obtain ⟨f, hf, hu⟩ := M.hasConnectedStars_one.exists_continuousOn_domain_value_ae_eq
-    (r := 1) (p := 2) (by norm_num) u
-  obtain ⟨v, hv, he⟩ := M.exists_mem_lagrangeSpace_eqOn_nodes hk f
-  refine ⟨_, (M.lagrangeEquivW1p k 2 ⟨v, hv⟩).property, fun i ↦ ?_⟩
-  have hlocal := h M (u : Wkp volume M.domainOpens 2 1) hf hu ⟨v, hv⟩ he i (hσ i)
-  dsimp only at hlocal
-  -- The interpolation estimate has order 0 + 1, with Wkp of order one equal to W1p.
-  erw [Wkp.seminorm_one_apply 0, Wkp.firstOrder_zero, Wkp.firstOrder_zero, Wkp.restrictL_one,
-    pow_one] at hlocal
-  rw [cellSeminorm_apply, Affine.Simplex.cellSeminorm_apply]
-  exact hlocal
 
 -- Subtract an approximant v fixed by I. Local stability bounds I(u - v),
 -- while the approximation estimate controls both u - v and its gradient.
@@ -234,9 +174,8 @@ private theorem local_gradient_bound {M : SimplicialMesh d}
 /-- **Simultaneous L² and H¹ stability on intervals.** The same projection onto
 continuous piecewise polynomials is bounded in the L² norm and the derivative
 seminorm. Only lengths of touching intervals need to be comparable. -/
-theorem exists_lagrangeProjection_norm_value_and_gradient_le (hk : 0 < k) (σ τ : ℝ) :
+theorem exists_lagrangeProjection_norm_value_and_gradient_le (hk : 0 < k) (τ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh 1,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       (∀ i j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
         (M.cell i).cellDiam ≤ τ * (M.cell j).cellDiam) →
       ∃ I : Lp ℝ 2 (volume.restrict (M.domainOpens : Set X)) →L[ℝ] W1p volume M.domainOpens 2,
@@ -244,13 +183,15 @@ theorem exists_lagrangeProjection_norm_value_and_gradient_le (hk : 0 < k) (σ τ
         (∀ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens 2, I (W1p.value v) = v) ∧
         (∀ u, ‖W1p.value (I u)‖ ≤ C * ‖u‖) ∧
         ∀ v, ‖W1p.gradient (I (W1p.value v))‖ ≤ C * ‖W1p.gradient v‖ := by
-  obtain ⟨A, hA, hproj⟩ := exists_lagrangeProjection_cellSeminorm_le (d := 1) hk σ τ
-  obtain ⟨D, hD, happ⟩ := exists_interval_approximation hk σ
-  obtain ⟨N, hN, hsum⟩ := exists_patch_bound (d := 1) σ
+  obtain ⟨A, hA, hproj⟩ := exists_lagrangeProjection_cellSeminorm_le (d := 1) (p := 2) hk 1
+  obtain ⟨D, hD, happ⟩ := exists_interval_approximation (p := 2) hk
+  obtain ⟨N, hN, hsum⟩ := exists_patch_bound (d := 1) 1
   let G := A * D * |τ| + D + 1
   have hG : 0 ≤ G := by unfold G; positivity
-  refine ⟨max (N * A) (N * G), by positivity, fun M hσ hτ ↦ ?_⟩
-  obtain ⟨I, hmem, hfix, hI⟩ := hproj M hσ hτ
+  refine ⟨max (N * A) (N * G), by positivity, fun M hτ ↦ ?_⟩
+  have hσ (i : Fin M.numCells) : (M.cell i).cellDiam ≤ 1 * (M.cell i).cellInball := by
+    rw [one_mul, (M.cell i).cellDiam_eq_cellInball]
+  obtain ⟨I, hmem, hfix, hI⟩ := hproj M hσ
   refine ⟨I, hmem, hfix, fun u ↦ ?_, fun u ↦ ?_⟩
   · have hle (i : Fin M.numCells) :
         volume.restrict ((M.cell i).cellOpen : Set X) ≤
@@ -268,7 +209,7 @@ theorem exists_lagrangeProjection_norm_value_and_gradient_le (hk : 0 < k) (σ τ
     intro j hj
     rw [← Lp.norm_eq_lpNorm_of_ae_eq (hr j)]
     exact hB j hj
-  · obtain ⟨v, hv, he⟩ := happ M hσ u
+  · obtain ⟨v, hv, he⟩ := happ M u
     refine (hsum M hσ _ _ (fun i ↦ norm_nonneg _) (fun i ↦ norm_nonneg _)
       (M.norm_gradient_sq_eq_sum _) (M.norm_gradient_sq_eq_sum u)
       (norm_nonneg _) hG ?_).trans (mul_le_mul_of_nonneg_right (le_max_right ..) (norm_nonneg _))

@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.OneDimensional
-public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interval
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.CommutingProjection
-import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Lifting
-import TauCeti.NumericalAnalysis.FiniteElement.ContinuousRepresentative
-import TauCeti.NumericalAnalysis.FiniteElement.HDivConformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.MomentProjection
 
 /-!
@@ -36,7 +33,6 @@ public section
 noncomputable section
 
 open MeasureTheory MvPolynomial Set
-open scoped ENNReal Gradient
 
 namespace TauCeti.SimplicialMesh
 
@@ -48,55 +44,6 @@ local notation "V" => Lp X 2 μM
 local notation "W" => Lp ℝ 2 μM
 local notation "e" => OrthonormalBasis.repr (OrthonormalBasis.singleton (Fin 1) ℝ)
 local notation "F" => LinearIsometryEquiv.compLpₗᵢ e 2 μM
-
-/-- A scalar Sobolev function on an interval mesh whose derivative is a broken
-polynomial of degree at most `k` is a Lagrange function of degree at most `k + 1`. -/
-theorem mem_lagrangeSubmoduleW1p_of_gradient_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {u : W1p volume M.domainOpens p} {g : Lp ℝ p μM}
-    (h : W1p.gradient u = LinearIsometryEquiv.compLpₗᵢ e p μM g) (hg : g ∈ M.brokenPolyLp p k) :
-    u ∈ M.lagrangeSubmoduleW1p (k + 1) M.domainOpens p := by
-  classical
-  obtain ⟨f, hf, hu⟩ := M.hasConnectedStars_one.exists_continuousOn_domain_value_ae_eq
-    (r := 1) (p := p) (by simpa [or_comm, eq_comm] using (Fact.out : 1 ≤ p).eq_or_lt) u
-  -- The continuous representative is stated for Wkp of order one.
-  erw [Wkp.value_one] at hu
-  rw [mem_lagrangeSubmoduleW1p_iff]
-  refine ⟨M.domain.indicator f, M.mem_lagrangeSpace_iff.mpr ⟨eqOn_indicator', ?_⟩,
-    hu.trans ((eqOn_indicator.mono M.domainOpens_subset_domain).symm.aeEq_restrict
-      M.domainOpens.isOpen.measurableSet)⟩
-  intro i
-  obtain ⟨q, hq, hval⟩ := M.mem_brokenPolyLp_iff.mp hg i
-  obtain ⟨p, hp, rfl⟩ := restrictTotalDegree_le_map_polyDivergence_raviartThomas k
-    ((mem_restrictTotalDegree _ _ _).mpr hq)
-  have hp' := mem_polyFieldsTotalDegreeLE.mp (raviartThomas_le_polyFieldsTotalDegreeLE_succ k hp) 0
-  let P := polynomialEvalₗ (Fin 1) (p 0)
-  have hP : P ∈ polynomialsDegLE (Fin 1) (k + 1) :=
-    (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).mpr hp'
-  have hc := (contDiff_of_mem_polynomialsDegLE (n := 1) hP)
-  have hi := M.cellOpen_le_domainOpens i
-  have hs := (M.cell i).cellOpen_subset_closedInterior
-  have hd : W1p.gradient (W1p.restrictL hi u) =ᵐ[volume.restrict ((M.cell i).cellOpen : Set X)]
-      ∇ P := by
-    refine (W1p.gradient_restrictL_ae hi u).trans ?_
-    rw [h]
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset hs hval,
-      ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hi)
-        (LinearIsometryEquiv.coeFn_compLpₗᵢ e g)] with x hx he
-    ext l
-    rw [he, hx]
-    refine (OrthonormalBasis.singleton_repr _ _).trans ?_
-    simp [P, MvPolynomial.gradient_polynomialEvalₗ, Fin.eq_zero l]
-  obtain ⟨c, he⟩ := W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq
-    (M.cell i).convex_cellOpen.isPreconnected hc.contDiffOn hd
-  have hf' := hf.mono (M.closedInterior_subset_domain i)
-  have heq := Measure.eqOn_open_of_ae_eq
-    (((W1p.value_restrictL_ae hi u).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.mpr hi) hu)).symm.trans he) (M.cell i).cellOpen.isOpen
-      (hf'.mono hs) (hc.continuous.add continuous_const).continuousOn
-  refine ⟨_, add_mem hP (const_mem_polynomialsDegLE _ _ c),
-    (eqOn_indicator.mono (M.closedInterior_subset_domain i)).trans ?_⟩
-  refine heq.of_subset_closure hf' (hc.continuous.add continuous_const).continuousOn hs ?_
-  rw [(M.cell i).closure_cellOpen ((M.cell i).cellOpen_nonempty (M.affineSpan_cell_eq_top i))]
 
 /-- Scalar Lagrange functions of degree `k + 1` give conforming Raviart–Thomas fields
 of order `k` on interval meshes. -/
@@ -133,20 +80,15 @@ Raviart–Thomas, without any condition on the relative lengths of the cells. -/
 theorem mem_rtDivergenceGraph_one_iff {u : V} {g : W} :
     (u, g) ∈ M.rtDivergenceGraph k ↔
       HasWeakDivergenceOn volume M.domainOpens u g ∧ g ∈ M.brokenPolyLp 2 k := by
-  have hforward {v : V} {q : W} (h : (v, q) ∈ M.rtDivergenceGraph k) :
-      HasWeakDivergenceOn volume M.domainOpens v q ∧ q ∈ M.brokenPolyLp 2 k := by
-    refine ⟨?_, (M.rtDivergenceGraph_le_prod k h).2⟩
-    obtain ⟨v, hv, rfl, rfl⟩ := M.mem_rtDivergenceGraph_iff.mp h
-    exact M.hasWeakDivergenceOn_of_mem_rtFamilies hv (M.coeFn_brokenPolyFieldToL2 v)
-      (M.coeFn_brokenPolyToLp 2 _)
-  refine ⟨hforward, ?_⟩
+  refine ⟨fun h ↦ ⟨M.hasWeakDivergenceOn_of_mem_rtDivergenceGraph h,
+    (M.rtDivergenceGraph_le_prod k h).2⟩, ?_⟩
   rintro ⟨hd, hg⟩
   obtain ⟨v, hv, hgrad⟩ := (LinearIsometryEquiv.hasWeakDivergenceOn_iff_exists_w1p e).mp hd
   have hu := M.mem_rtFamiliesL2_of_mem_lagrangeSubmoduleW1p
     (M.mem_lagrangeSubmoduleW1p_of_gradient_eq hgrad hg)
   rw [hv] at hu
   obtain ⟨q, hq⟩ := M.exists_mem_rtDivergenceGraph_iff.mpr hu
-  rwa [Lp.ext (hd.ae_eq (hforward hq).1)]
+  rwa [Lp.ext (hd.ae_eq (M.hasWeakDivergenceOn_of_mem_rtDivergenceGraph hq))]
 
 private theorem exists_interval_flux_projection {C : ℝ}
     (I : W →L[ℝ] W1p volume M.domainOpens 2)
@@ -177,19 +119,18 @@ private theorem exists_interval_flux_projection {C : ℝ}
     have hd : HasWeakDivergenceOn volume M.domainOpens (J u) (D u) :=
       (LinearIsometryEquiv.hasWeakDivergenceOn_iff_exists_w1p e).mpr
         ⟨_, (hJ u).symm, by rw [hD, T.apply_symm_apply]⟩
-    rwa [Lp.ext (hd.ae_eq (M.mem_rtDivergenceGraph_one_iff.mp hg).1)]
+    rwa [Lp.ext (hd.ae_eq (M.hasWeakDivergenceOn_of_mem_rtDivergenceGraph hg))]
   · obtain ⟨v, rfl, hv⟩ := (LinearIsometryEquiv.hasWeakDivergenceOn_iff_exists_w1p e).mp h
     rw [hD, T.symm.norm_map, T.symm_apply_apply]
     exact (hgrad v).trans_eq (by rw [hv, T.norm_map])
 
 /-- **Bounded commuting projections on interval meshes.** For each degree and fixed
-shape and adjacent length bounds there is a single L² bound for both projections,
+adjacent length ratio bound there is a single L² bound for both projections,
 independent of the number of intervals, their sizes and the domain. The pressure
 projection sends the weak divergence of any H(div) field to the exact discrete
 divergence of its projected flux. -/
-theorem exists_boundedCommutingProjection_div_one (k : ℕ) (σ τ : ℝ) :
+theorem exists_boundedCommutingProjection_div_one (k : ℕ) (τ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh 1,
-      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
       (∀ i j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
         (M.cell i).cellDiam ≤ τ * (M.cell j).cellDiam) →
       ∃ J : Lp X 2 (volume.restrict M.domainOpens) →L[ℝ] Lp X 2 (volume.restrict M.domainOpens),
@@ -199,9 +140,9 @@ theorem exists_boundedCommutingProjection_div_one (k : ℕ) (σ τ : ℝ) :
           (g : Lp ℝ 2 (volume.restrict M.domainOpens)),
           HasWeakDivergenceOn volume M.domainOpens u g → (J u, Jb g) ∈ M.rtDivergenceGraph k := by
   obtain ⟨C, hC, h⟩ := exists_lagrangeProjection_norm_value_and_gradient_le
-    (Nat.succ_pos k) σ τ
-  refine ⟨C, hC, fun M hσ hτ ↦ ?_⟩
-  obtain ⟨I, hmem, hfix, hval, hgrad⟩ := h M hσ hτ
+    (Nat.succ_pos k) τ
+  refine ⟨C, hC, fun M hτ ↦ ?_⟩
+  obtain ⟨I, hmem, hfix, hval, hgrad⟩ := h M hτ
   obtain ⟨J, D, hJ, hj, hd, hD⟩ := M.exists_interval_flux_projection I hmem hfix hval hgrad
   obtain ⟨_, _, R, hR⟩ := exists_hasWeakDivergenceOn_of_measure_ne_top
     (μ := volume) (Ω := M.domainOpens)
