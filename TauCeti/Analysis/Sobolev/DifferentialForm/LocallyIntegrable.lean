@@ -46,7 +46,7 @@ theorem LocallyIntegrableOn.covector_ofCovector (hf : LocallyIntegrableOn f s μ
 
 /-- Wedging a locally integrable covector field on the left with a constant form keeps it locally
 integrable on the same set. -/
-theorem LocallyIntegrableOn.covector_wedge_left {j : ℕ} (hf : LocallyIntegrableOn f s μ)
+theorem LocallyIntegrableOn.covector_const_wedge {j : ℕ} (hf : LocallyIntegrableOn f s μ)
     (α : V [⋀^Fin j]→L[ℝ] ℝ) :
     LocallyIntegrableOn (fun x ↦ Covector.toCovector
       (ContinuousAlternatingMap.wedge α (f x).ofCovector)) s μ := by

@@ -161,9 +161,9 @@ theorem HasWeakExtDerivOn.const_wedge {j : ℕ} (h : HasWeakExtDerivOn μ Ω u w
     (α : V [⋀^Fin j]→L[ℝ] ℝ) :
     HasWeakExtDerivOn μ Ω (fun x ↦ Covector.toCovector (wedge α (u x).ofCovector))
       (fun x ↦ (-1 : ℝ) ^ j • Covector.toCovector (wedge α (w x).ofCovector)) := by
-  have hu := h.locallyIntegrableOn.covector_wedge_left α
+  have hu := h.locallyIntegrableOn.covector_const_wedge α
   refine hasWeakExtDerivOn_iff_testFunction.mpr ⟨hu,
-    (h.locallyIntegrableOn_deriv.covector_wedge_left α).smul ((-1 : ℝ) ^ j),
+    (h.locallyIntegrableOn_deriv.covector_const_wedge α).smul ((-1 : ℝ) ^ j),
     fun χ v ↦ ?_⟩
   let A x := (fderiv ℝ (χ : V → ℝ) x).smulRight (u x).ofCovector
   have hA : Integrable (fun x ↦ alternatizeUncurryFin (A x)) μ :=
