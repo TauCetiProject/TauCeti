@@ -148,20 +148,13 @@ theorem lie_lambdaBracketAt_virasoroMatrix (c l m : k) (a b : DifferentialPolyno
   let A : Matrix Unit Unit k := fun _ _ ↦ c
   have hu : lambdaBracket (heisenbergMatrix A) (X ((), 0)) (X ((), 0)) = c • OreExtension.X := by
     rw [lambdaBracket_X_zero_X_zero, heisenbergMatrix_apply]
-  let φ : DifferentialPolynomial k Unit →ₐ[k] DifferentialPolynomial k Unit :=
-    lift (deriv k Unit) fun _ ↦ X ((), 0) ^ 2 - deriv k Unit (X ((), 0))
-  have hφ : Function.Injective φ := by
-    simpa [φ] using lift_sq_sub_deriv_injective (k := k) (ι := Unit)
-  have h (l : k) (a b : DifferentialPolynomial k Unit) :
-      φ (lambdaBracketAt (virasoroMatrix c) l a b) =
-        lambdaBracketAt (heisenbergMatrix A) l (φ a) (φ b) :=
-    map_lambdaBracketAt (ψ := .id k) (φ := φ.toRingHom) (MvPolynomial.algHom_C _)
-      (lift_deriv _ _) (fun i j ↦ by
-        have h := map_lambdaBracket_virasoroMatrix hu (X (i, 0)) (X (j, 0))
-        rwa [lambdaBracket_X_zero_X_zero] at h) l a b
-  refine Derivation.ext fun p ↦ hφ ?_
-  have hJ := congr($(lie_lambdaBracketAt_heisenbergMatrix (c := A) rfl l m (φ a) (φ b)) (φ p))
-  simpa only [Derivation.commutator_apply, map_sub, h] using hJ
+  refine lie_lambdaBracketAt_of_injective (ψ := .id k)
+    (φ := (lift (deriv k Unit) fun _ ↦ X ((), 0) ^ 2 - deriv k Unit (X ((), 0))).toRingHom)
+    ?_ (MvPolynomial.algHom_C _) (lift_deriv _ _) (fun i j ↦ ?_)
+    (lie_lambdaBracketAt_heisenbergMatrix (c := A) rfl _ _ _ _)
+  · simpa using lift_sq_sub_deriv_injective (k := k) (ι := Unit)
+  · simpa only [lambdaBracket_X_zero_X_zero, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+      map_lambdaBracket_virasoroMatrix hu (X (i, 0)) (X (j, 0))
 
 /-- **The Jacobi identity for the coefficients of the Virasoro λ-bracket.** -/
 theorem coeff_lambdaBracket_virasoroMatrix_jacobi (c : k) (m n : ℕ)

@@ -44,6 +44,7 @@ noncomputable section
 namespace TauCeti.DifferentialPolynomial
 
 open Derivation.OperatorRing
+open MvPolynomial (C C_mul X)
 open OreExtension (coeff)
 
 variable {k ι : Type*} [CommRing k]
@@ -57,6 +58,26 @@ def heisenbergMatrix (c : Matrix ι ι k) : Matrix ι ι (deriv k ι).OperatorRi
 theorem heisenbergMatrix_apply (c : Matrix ι ι k) (i j : ι) :
     heisenbergMatrix c i j = c i j • OreExtension.X :=
   (rfl)
+
+/-- The Heisenberg λ-bracket of two derivatives of indeterminates at a constant `l`:
+`{yᵢ⁽ᵐ⁾_l yⱼ⁽ⁿ⁾} = c i j (-l)ᵐ lⁿ⁺¹`. -/
+@[simp]
+theorem lambdaBracketAt_heisenbergMatrix_X_X (c : Matrix ι ι k) (l : k) (p q : ι × ℕ) :
+    lambdaBracketAt (heisenbergMatrix c) l (X p) (X q) =
+      C (c p.1 q.1 * (-l) ^ p.2 * l ^ (q.2 + 1)) := by
+  have h (n : ℕ) (r : k) : (fun f ↦ deriv k ι f + l • f)^[n] (C r) = C (l ^ n * r) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', ih]
+      simp [MvPolynomial.smul_eq_C_mul, pow_succ', mul_assoc]
+  have h0 : lambdaBracketAt (heisenbergMatrix c) l (X (p.1, 0)) (X (q.1, 0)) =
+      C (c p.1 q.1 * l) := by
+    simp [lambdaBracketAt_apply, MvPolynomial.smul_eq_C_mul]
+  rw [lambdaBracketAt_X_X, ← lambdaBracketAt_X_zero_X_zero, h0, h, MvPolynomial.smul_eq_C_mul,
+    ← C_mul]
+  congr 1
+  ring
 
 /-- The matrix of the Heisenberg λ-bracket has constant coefficients. -/
 theorem heisenbergMatrix_mem_adjoin (c : Matrix ι ι k) (i j : ι) :

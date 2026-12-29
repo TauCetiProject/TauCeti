@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.OreExtension.FormalAdjoint
 public import TauCeti.RingTheory.DifferentialPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Matrix.Defs
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.OreExtension.Degree
 
 /-!
@@ -51,6 +53,8 @@ the *master formula* of Barakat, De Sole and Kac.
 
 ## Main results
 
+* `TauCeti.DifferentialPolynomial.lambdaBracket_eq_sum`: the master formula in terms of partial
+  derivatives.
 * `TauCeti.DifferentialPolynomial.eq_linearization`: the derivations `E` with values in differential
   operators and `E ∂ = X E` are determined by their values at the indeterminates.
 * `TauCeti.DifferentialPolynomial.lambdaBracket_deriv_left`,
@@ -76,7 +80,7 @@ noncomputable section
 namespace TauCeti.DifferentialPolynomial
 
 open Derivation.OperatorRing
-open MvPolynomial (C X mkDerivationEquiv mkDerivation_X C_eq_smul_one)
+open MvPolynomial (C X mkDerivationEquiv mkDerivation_X C_eq_smul_one pderiv)
 open OreExtension (smul_eq_C_mul)
 
 variable {k ι : Type*} [CommRing k]
@@ -102,6 +106,12 @@ def linearization : (ι → (deriv k ι).OperatorRing) →ₗ[k]
 theorem linearization_X (v : ι → (deriv k ι).OperatorRing) (p : ι × ℕ) :
     linearization v (X p) = OreExtension.X ^ p.2 * v p.1 :=
   mkDerivation_X _ _ _
+
+/-- The linearization in terms of partial derivatives: `b ↦ ∑ (∂b / ∂yⱼ⁽ⁿ⁾) Xⁿ vⱼ`. -/
+theorem linearization_eq_sum (v : ι → (deriv k ι).OperatorRing) (b : DifferentialPolynomial k ι) :
+    linearization v b = ∑ q ∈ b.vars, pderiv q b • (OreExtension.X ^ q.2 * v q.1) := by
+  rw [MvPolynomial.derivation_apply_eq_sum_vars]
+  simp only [linearization_X]
 
 /-- The linearization of `∂ b` is `X` times the linearization of `b`. -/
 @[simp]
@@ -151,6 +161,14 @@ theorem lambdaBracket_apply (a b : DifferentialPolynomial k ι) :
     lambdaBracket H a b =
       linearization (fun j ↦ formalAdjoint (linearization (fun i ↦ formalAdjoint (H i j)) a)) b :=
   (rfl)
+
+/-- **The master formula** in terms of partial derivatives:
+`{a_λ b} = ∑ (∂b / ∂yⱼ⁽ⁿ⁾) (λ + ∂)ⁿ {yᵢ_{λ+∂} yⱼ}_→ (-λ - ∂)ᵐ (∂a / ∂yᵢ⁽ᵐ⁾)`. -/
+theorem lambdaBracket_eq_sum (a b : DifferentialPolynomial k ι) :
+    lambdaBracket H a b = ∑ q ∈ b.vars, ∑ p ∈ a.vars, pderiv q b •
+      (OreExtension.X ^ q.2 * H p.1 q.1 * (-OreExtension.X) ^ p.2 *
+        OreExtension.C (pderiv p a)) := by
+  simp [lambdaBracket_apply, linearization_eq_sum, Finset.mul_sum, Finset.smul_sum, mul_assoc]
 
 /-- The bracket with a derivative `yⱼ⁽ⁿ⁾` of an indeterminate on the right. -/
 theorem lambdaBracket_X_right (a : DifferentialPolynomial k ι) (q : ι × ℕ) :

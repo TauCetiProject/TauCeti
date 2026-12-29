@@ -41,6 +41,8 @@ There are two forms of the identity.
   second follows from the first over `k[λ][μ]`.
 * `TauCeti.DifferentialPolynomial.map_lambdaBracketAt`: homomorphisms which preserve λ-brackets
   preserve their values at constants.
+* `TauCeti.DifferentialPolynomial.lie_lambdaBracketAt_of_injective`: the Jacobi identity at
+  constants can be checked after an injective homomorphism of λ-brackets.
 
 ## Implementation notes
 
@@ -107,6 +109,26 @@ theorem map_lambdaBracketAt {K κ : Type*} [CommRing K] {H' : Matrix κ κ (deri
     Finsupp.sum_mapRange_index (by simp), map_finsuppSum]
   simp [hC]
 
+variable {H} in
+/-- **The Jacobi identity can be checked after an injective homomorphism of λ-brackets.** Let `φ`
+be an injective homomorphism from the λ-bracket of `H` to the one of `H'`, over a homomorphism `ψ`
+of the rings of constants. If the Jacobi identity holds for `φ a` and `φ b` at the constants `ψ l`
+and `ψ m`, then it holds for `a` and `b` at `l` and `m`. -/
+theorem lie_lambdaBracketAt_of_injective {K κ : Type*} [CommRing K]
+    {H' : Matrix κ κ (deriv K κ).OperatorRing}
+    {ψ : k →+* K} {φ : DifferentialPolynomial k ι →+* DifferentialPolynomial K κ}
+    (hinj : Function.Injective φ)
+    (hC : ∀ r, φ (C r) = C (ψ r)) (hφ : ∀ a, φ (deriv k ι a) = deriv K κ (φ a))
+    (hH : ∀ i j, map φ hφ (H i j) = lambdaBracket H' (φ (X (i, 0))) (φ (X (j, 0))))
+    {l m : k} {a b : DifferentialPolynomial k ι}
+    (h : ⁅lambdaBracketAt H' (ψ l) (φ a), lambdaBracketAt H' (ψ m) (φ b)⁆ =
+      lambdaBracketAt H' (ψ l + ψ m) (lambdaBracketAt H' (ψ l) (φ a) (φ b))) :
+    ⁅lambdaBracketAt H l a, lambdaBracketAt H m b⁆ =
+      lambdaBracketAt H (l + m) (lambdaBracketAt H l a b) := by
+  refine Derivation.ext fun c ↦ hinj ?_
+  simpa only [Derivation.commutator_apply, map_sub, map_add,
+    map_lambdaBracketAt hC hφ hH] using congr($h (φ c))
+
 /-- **Sesquilinearity on the right** of the bracket at a constant `l`:
 `{a_l ∂b} = (∂ + l) {a_l b}`. -/
 @[simp]
@@ -121,6 +143,43 @@ theorem lambdaBracketAt_deriv_left (l : k) (a b : DifferentialPolynomial k ι) :
     lambdaBracketAt H l (deriv k ι a) b = -(l • lambdaBracketAt H l a b) := by
   have h : (C l : DifferentialPolynomial k ι) = l • 1 := MvPolynomial.C_eq_smul_one
   simp [lambdaBracketAt_apply, h]
+
+/-- The bracket at a constant `l` with a constant on the left vanishes. -/
+@[simp]
+theorem lambdaBracketAt_C_left (l r : k) : lambdaBracketAt H l (C r) = 0 := by
+  ext
+  simp [lambdaBracketAt_apply]
+
+/-- The bracket at a constant `l` with `1` on the left vanishes. -/
+@[simp]
+theorem lambdaBracketAt_one_left (l : k) : lambdaBracketAt H l 1 = 0 :=
+  lambdaBracketAt_C_left H l 1
+
+/-- The bracket of two derivatives of indeterminates at a constant `l`:
+`{yᵢ⁽ᵐ⁾_l yⱼ⁽ⁿ⁾} = (-l)ᵐ (∂ + l)ⁿ {yᵢ_l yⱼ}`, where `{yᵢ_l yⱼ}` is the value at `l` of the
+polynomial `H i j`. -/
+theorem lambdaBracketAt_X_X (l : k) (p q : ι × ℕ) :
+    lambdaBracketAt H l (X p) (X q) = (-l) ^ p.2 • (fun f ↦ deriv k ι f + l • f)^[q.2]
+      ((H p.1 q.1).toFinsupp.sum fun n f ↦ f * C l ^ n) := by
+  obtain ⟨i, m⟩ := p
+  obtain ⟨j, n⟩ := q
+  induction m with
+  | zero =>
+    induction n with
+    | zero => simp [lambdaBracketAt_eq_sum]
+    | succ n ih =>
+      rw [← deriv_X (j, n), lambdaBracketAt_deriv_right, ih]
+      simp [Function.iterate_succ_apply']
+  | succ m ih =>
+    rw [← deriv_X (i, m), lambdaBracketAt_deriv_left, ih, smul_smul, ← neg_smul, pow_succ',
+      neg_mul]
+
+/-- The bracket of the indeterminates themselves at a constant `l` is the value at `l` of the
+polynomial `H i j`. -/
+theorem lambdaBracketAt_X_zero_X_zero (l : k) (i j : ι) :
+    lambdaBracketAt H l (X (i, 0)) (X (j, 0)) =
+      (H i j).toFinsupp.sum fun n f ↦ f * C l ^ n := by
+  simp [lambdaBracketAt_X_X]
 
 /-- The action of the differential operators in which `X` acts by `∂ + l`. -/
 private abbrev ρ (l : k) :
