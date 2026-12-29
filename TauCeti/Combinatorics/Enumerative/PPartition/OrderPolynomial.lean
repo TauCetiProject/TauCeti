@@ -82,7 +82,8 @@ counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the stri
   for an injective labelling.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
   monotone labelling, the values at `m` and, up to the sign `(-1)^p`, at `-m` count the monotone and
-  the strictly monotone maps `P → Fin m`.
+  the strictly monotone maps `P → Fin m`. In particular the value at `1` is `1`
+  (`Monotone.eval_one_orderPolynomial`).
 
 ## References
 
@@ -269,6 +270,14 @@ theorem _root_.Monotone.eval_natCast_orderPolynomial [Preorder L] {γ : P → L}
     (m : ℕ) : (orderPolynomial γ).eval (m : ℚ) = Nat.card (P →o Fin m) := by
   rw [TauCeti.eval_natCast_orderPolynomial, hγ.natCard_isPPartition]
 
+/-- For a monotone labelling, the order polynomial has the value `1` at `1`: a poset has exactly one
+monotone map to a chain of one element. -/
+theorem _root_.Monotone.eval_one_orderPolynomial [Preorder L] {γ : P → L} (hγ : Monotone γ) :
+    (orderPolynomial γ).eval 1 = 1 := by
+  have : Nonempty (P →o Fin 1) := ⟨⟨fun _ => 0, monotone_const⟩⟩
+  have : Subsingleton (P →o Fin 1) := ⟨fun f g => OrderHom.ext _ _ (Subsingleton.elim _ _)⟩
+  simpa using hγ.eval_natCast_orderPolynomial 1
+
 variable [LinearOrder L] {γ : P → L}
 
 /-- For labellings in linear orders, the order polynomial depends on the labelling only through the
@@ -353,10 +362,9 @@ theorem _root_.Monotone.eval_neg_natCast_orderPolynomial [Preorder L] (hγ : Mon
     (orderPolynomial γ).eval (-(m : ℚ)) =
       (-1) ^ Fintype.card P * Nat.card {f : P → Fin m // StrictMono f} := by
   have w : LinExt P (Fintype.card P) := Classical.arbitrary _
-  have hw : StrictAnti (OrderDual.toDual ∘ w.val.symm) := w.prop.dual_right
   rw [hγ.orderPolynomial_eq w.prop.monotone,
     TauCeti.eval_neg_natCast_orderPolynomial w.val.symm.injective]
-  simp only [isPPartition_iff_strictMono hw]
+  simp only [isPPartition_toDual_comp_iff_strictMono w.prop]
 
 open Classical in
 /-- The **`(P, γ)`-Eulerian polynomial** `∑_w x^(des(γ ∘ w) + 1)` of a finite poset `P` labelled by
