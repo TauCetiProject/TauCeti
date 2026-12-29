@@ -67,6 +67,14 @@ A double sum `∑ i, ∑ k, B (update (update u i (a i)) k (c i k))` splits into
 which the two updating families may be exchanged (`Fintype.sum_sum_ite_update_update_comm`).
 Commutator computations for derivations acting on all arguments of a multilinear map use this.
 
+Along the equivalence `Equiv.arrowProdEquivProdArrow` of `ι → X × Y` with `(ι → X) × (ι → Y)`,
+a product or sum over the families of pairs subject to a condition on each component is iterated
+over the families in each factor satisfying the corresponding condition
+(`Fintype.prod_arrow_prod_filter`, `Fintype.sum_arrow_prod_filter`). In particular this holds for
+prescribed values at two indices (`Fintype.prod_arrow_prod_filter_apply_eq`,
+`Fintype.sum_arrow_prod_filter_apply_eq`). For `ι = Fin (n + 1)` this splits a sum over the paths of
+pairs between two pairs into sums over the paths of first components and of second components.
+
 A product or sum over maps on `Fin (n + 1)` splits over their first `n` values and their last value
 (`Fintype.prod_fin_snoc`, `Fintype.sum_fin_snoc`). A product or sum over pairs in
 `(α × β) × (γ × δ)` whose first coordinates satisfy `r p.1.1 p.2.1` splits over pairs in `α × γ`
@@ -471,6 +479,47 @@ theorem prod_fin_snoc {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, Fintype (α
   simp only [Fin.snocEquiv_apply]
 
 /-! ### Filtered products over products and lexicographic products -/
+
+/-- **Families of pairs are pairs of families.** A family `r : ι → X × Y` whose components satisfy
+`pX` and `pY` is a family `u : ι → X` satisfying `pX` together with a family `v : ι → Y` satisfying
+`pY`, so a product over the former is an iterated product over the latter. -/
+@[to_additive sum_arrow_prod_filter /-- **Families of pairs are pairs of families.** A family
+`r : ι → X × Y` whose components satisfy `pX` and `pY` is a family `u : ι → X` satisfying `pX`
+together with a family `v : ι → Y` satisfying `pY`, so a sum over the former is an iterated sum over
+the latter. -/]
+theorem prod_arrow_prod_filter {ι X Y M : Type*} [Fintype (ι → X × Y)] [Fintype (ι → X)]
+    [Fintype (ι → Y)] [CommMonoid M] (pX : (ι → X) → Prop) (pY : (ι → Y) → Prop)
+    [DecidablePred pX] [DecidablePred pY] (g : (ι → X × Y) → M) :
+    ∏ r : ι → X × Y with pX (fun t => (r t).1) ∧ pY (fun t => (r t).2), g r =
+      ∏ u : ι → X with pX u, ∏ v : ι → Y with pY v, g fun t => (u t, v t) := by
+  rw [Finset.prod_filter,
+    ← (Equiv.arrowProdEquivProdArrow ι (fun _ => X) (fun _ => Y)).symm.prod_comp,
+    Fintype.prod_prod_type, Finset.prod_filter]
+  refine Finset.prod_congr rfl fun u _ => ?_
+  rw [Finset.prod_filter]
+  split_ifs with hu
+  · exact Finset.prod_congr rfl fun v _ => if_congr (by simp [hu]) rfl rfl
+  · exact Finset.prod_eq_one fun v _ => ite_eq_right fun h => hu (by simpa using h.1)
+
+/-- **Paths of pairs are pairs of paths.** A family `r : ι → X × Y` with prescribed values `p` at
+`i` and `q` at `j` is a family `u : ι → X` with values `p.1` and `q.1` there together with a family
+`v : ι → Y` with values `p.2` and `q.2`. This is `Fintype.prod_arrow_prod_filter` for conditions on
+two values. -/
+@[to_additive sum_arrow_prod_filter_apply_eq /-- **Paths of pairs are pairs of paths.** A family
+`r : ι → X × Y` with prescribed values `p` at `i` and `q` at `j` is a family `u : ι → X` with values
+`p.1` and `q.1` there together with a family `v : ι → Y` with values `p.2` and `q.2`. For
+`ι = Fin (n + 1)`, `i = 0` and `j = Fin.last n`, this splits a sum over the paths of pairs from `p`
+to `q` into sums over paths in each factor. This is `Fintype.sum_arrow_prod_filter` for conditions
+on two values. -/]
+theorem prod_arrow_prod_filter_apply_eq {ι X Y M : Type*} [Fintype (ι → X × Y)] [Fintype (ι → X)]
+    [Fintype (ι → Y)] [DecidableEq X] [DecidableEq Y] [CommMonoid M] (i j : ι) (p q : X × Y)
+    (g : (ι → X × Y) → M) :
+    ∏ r : ι → X × Y with r i = p ∧ r j = q, g r =
+      ∏ u : ι → X with u i = p.1 ∧ u j = q.1,
+        ∏ v : ι → Y with v i = p.2 ∧ v j = q.2, g fun t => (u t, v t) := by
+  rw [← prod_arrow_prod_filter (fun u => u i = p.1 ∧ u j = q.1) (fun v => v i = p.2 ∧ v j = q.2)]
+  refine Finset.prod_congr (Finset.filter_congr fun r _ => ?_) fun _ _ => rfl
+  rw [Prod.ext_iff, Prod.ext_iff, and_and_and_comm]
 
 /-- A product over pairs `(x, y) : (α × β) × (γ × δ)` whose first coordinates satisfy `r x.1 y.1`
 splits over pairs `e : α × γ` satisfying `r e.1 e.2` and both second coordinates in `β` and `δ`. -/

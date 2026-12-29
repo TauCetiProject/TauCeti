@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Tensor
+public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
 
 /-!
 # Boundedness of box tensor products with a left bounded bimodule
 
 Let `P = ^B P_A` be a left bounded type `DA` bimodule (`TauCeti.TypeDAStructure.IsLeftBounded`).
 This file proves that the box tensor product of `P` with a bounded type `D` structure is bounded,
-and that its box tensor product with a left bounded type `DA` bimodule is left bounded, both over
-`R` on all the pairs of generators and over the idempotents. So these box tensor products can be
-paired in turn with every type `A` module, with no bound on its operations.
+both over `R` on all the pairs of generators and over the idempotents. So these box tensor products
+can be paired in turn with every type `A` module, with no bound on its operations.
 
 The reason is a count. A term of the iterate `δᵏ` of `P ⊠ N` feeds the coefficients of `N` along a
 path to `k` operations of `P` in turn. If `δᴸ` of `N` vanishes, only paths of length less than `L`
@@ -25,10 +24,10 @@ have none, and the term vanishes. This is
 that is nilpotent over the tensor algebra of `A`, in
 `TauCeti.LowDimTopology.Bordered.TypeA.Associativity`.
 
-The type `D` structure underlying `P ⊠ Q`, for a type `DA` bimodule `Q = ^A Q_C`, is the box tensor
-product of `P` with the one underlying `Q`
-(`TauCeti.TypeDAStructure.toTypeD_boxTypeDA`), so the statement for bimodules is that for type `D`
-structures.
+In an iterated box tensor product, `P` and `N` are each asked to be bounded unless a third factor
+is. `TauCeti.TypeDAStructure.isBounded_boxTypeD_or` and
+`TauCeti.TypeDAStructure.isBounded_boxTensorTypeD_or` put the boundedness of `P ⊠ N` and `P ⊠_I N`
+in that form.
 
 If the operations `δ¹₁` of `P` and the coefficients of `N` strictly increase heights on the
 generators, then `P` is left bounded and `N` is bounded
@@ -40,8 +39,9 @@ statements apply.
 * `TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTypeD` and
   `TauCeti.TypeDAStructure.IsLeftBounded.isBounded_boxTensorTypeD`: `P ⊠ N` and `P ⊠_I N` are
   bounded.
-* `TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA` and
-  `TauCeti.TypeDAStructure.IsLeftBounded.boxTensorTypeDA`: `P ⊠ Q` and `P ⊠_I Q` are left bounded.
+* `TauCeti.TypeDAStructure.isBounded_boxTypeD_or` and
+  `TauCeti.TypeDAStructure.isBounded_boxTensorTypeD_or`: the forms for one-sided boundedness
+  conditions.
 
 ## References
 
@@ -81,6 +81,15 @@ theorem IsLeftBounded.isBounded_boxTypeD (hP : P.IsLeftBounded) (hN : N.IsBounde
   rw [TypeDStructure.isBounded_iff_isNilpotent, boxTypeD_coeff, ← hC]
   exact hP.isNilpotent_map_ι_sum_pathCoeff N.coeff (N.isBounded_iff_isNilpotent.mp hN) J
 
+variable (P N) in
+/-- **One-sided boundedness passes to `P ⊠ N`.** If each of `P` and `N` is (left) bounded unless a
+condition `p` holds, then so is `P ⊠ N`. In a box tensor product with `P ⊠ N` as last factor, `p`
+says that the operations of the first factor vanish from some arity on. -/
+theorem isBounded_boxTypeD_or {p : Prop} (hP : P.IsLeftBounded ∨ p) (hN : N.IsBounded ∨ p)
+    (hdB : IsUngradedDGAlgebra dB) (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTypeD N hdB h).IsBounded ∨ p :=
+  (and_or_right.mpr ⟨hP, hN⟩).imp_left fun h' => h'.1.isBounded_boxTypeD h'.2 hdB
+
 /-- **`P ⊠_I N` is bounded** when `P` is left bounded and `N` is bounded. -/
 theorem IsLeftBounded.isBounded_boxTensorTypeD [DecidableEq T] {idemA : Y → T}
     (hP : P.IsLeftBounded) (hN : N.IsBounded) (hPi : P.IsRightIdemCompatible ιA idemA)
@@ -89,28 +98,17 @@ theorem IsLeftBounded.isBounded_boxTensorTypeD [DecidableEq T] {idemA : Y → T}
   rw [boxTensorTypeD_eq_restrict]
   exact (hP.isBounded_boxTypeD hN hdB).restrict _
 
+variable (P N) in
+/-- **One-sided boundedness passes to `P ⊠_I N`.** If each of `P` and `N` is (left) bounded unless a
+condition `p` holds, then so is `P ⊠_I N`. -/
+theorem isBounded_boxTensorTypeD_or [DecidableEq T] {idemA : Y → T} {p : Prop}
+    (hP : P.IsLeftBounded ∨ p) (hN : N.IsBounded ∨ p) (hPi : P.IsRightIdemCompatible ιA idemA)
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
+    (h : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTensorTypeD N hPi hιA hdB h).IsBounded ∨ p :=
+  (and_or_right.mpr ⟨hP, hN⟩).imp_left fun h' => h'.1.isBounded_boxTensorTypeD h'.2 hPi hιA hdB
+
 end TypeD
-
-section TypeDA
-
-variable {C : Type*} [Ring C] [Algebra R C] {dC : C →ₗ[R] C} {Z : Type*} [Fintype Z]
-  [DecidableEq Z] {Q : TypeDAStructure dC dA ιA Z}
-
-/-- **`P ⊠ Q` is left bounded** when `P` and `Q` are. -/
-theorem IsLeftBounded.boxTypeDA (hP : P.IsLeftBounded) (hQ : Q.IsLeftBounded)
-    (hdB : IsUngradedDGAlgebra dB) : (P.boxTypeDA Q hdB (.inl hQ)).IsLeftBounded := by
-  rw [isLeftBounded_iff, toTypeD_boxTypeDA]
-  exact hP.isBounded_boxTypeD (Q.isLeftBounded_iff.mp hQ) hdB
-
-/-- **`P ⊠_I Q` is left bounded** when `P` and `Q` are. -/
-theorem IsLeftBounded.boxTensorTypeDA [DecidableEq T] {idemA : Y → T} (hP : P.IsLeftBounded)
-    (hQ : Q.IsLeftBounded) (hPi : P.IsRightIdemCompatible ιA idemA)
-    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB) :
-    (P.boxTensorTypeDA Q hPi hιA hdB (.inl hQ)).IsLeftBounded := by
-  rw [boxTensorTypeDA_eq_restrict]
-  exact (hP.boxTypeDA hQ hdB).restrict _
-
-end TypeDA
 
 end TypeDAStructure
 

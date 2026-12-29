@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Data.Matrix.Update
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Pi.Prod
@@ -404,16 +405,11 @@ theorem ungradedMatrixAct_prod_apply {Y : Type*} [Fintype Y] [DecidableEq Y] {n 
       ungradedMatrixAct X n (ungradedMatrixAct Y n f)
         (fun l => Matrix.of fun x x' => (F l).submatrix (·, x) (·, x'))
         (fun x y => φ (y, x)) z y := by
-  rw [ungradedMatrixAct_apply X, ungradedMatrixAct_apply (Y × X), Finset.sum_apply,
-    ← (Equiv.arrowProdEquivProdArrow _ (fun _ => Y) (fun _ => X)).symm.sum_comp,
-    Fintype.sum_prod_type, Finset.sum_comm]
+  simp only [ungradedMatrixAct_apply, Finset.sum_apply, ← Finset.sum_filter, Prod.ext_iff]
+  rw [Fintype.sum_arrow_prod_filter (fun u : Fin (n + 1) → Y => u (Fin.last n) = y)
+    (fun v : Fin (n + 1) → X => v (Fin.last n) = z), Finset.sum_comm, Finset.sum_filter]
   refine Finset.sum_congr rfl fun v _ => ?_
-  split_ifs with hv
-  · rw [ungradedMatrixAct_apply]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
-  · refine Finset.sum_eq_zero fun u _ => ?_
-    simp [Equiv.arrowProdEquivProdArrow, hv, Prod.ext_iff]
+  split_ifs with hv <;> simp [ungradedMatrixAct_apply, Finset.sum_filter]
 
 variable {X} in
 /-- **Long path sums along a nilpotent matrix vanish.** If the `n`-th power of `Γ` with its entries
