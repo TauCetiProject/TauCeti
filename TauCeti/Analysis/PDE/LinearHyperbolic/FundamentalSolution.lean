@@ -44,10 +44,10 @@ Dirac mass at `0`. Its pairing with a complex test function `ψ` is
 The main result is that `E` is a fundamental solution, `P(D)E = δ`. It is stated as
 `E ∗ P(D)χ = χ` for every complex test function `χ`: the pairing of `E` with the reflected
 translate `y ↦ P(D)χ(x - y)` is `χ(x)`
-(`MvPolynomial.IsHyperbolicWrt.complexPairing_forwardFundamentalSolution_constCoeffOp`). At
-`x = 0` this is `⟨P(D)E, Rχ⟩ = ⟨E, P(-D)Rχ⟩ = Rχ(0)`, where `Rχ(y) = χ(-y)`, since the transpose of
-`P(D)` is `P(-D)` and `P(-D)Rχ` is the reflection of `P(D)χ`. The proof is the Fourier–Laplace
-transform of `P(D)χ`: with `v = e^{τ⟨·, θ⟩} P(D)χ` and `w₀ = e^{τ⟨·, θ⟩} χ`,
+(`IsHyperbolicWrt.complexPairing_forwardFundamentalSolution_reflectTranslate_constCoeffOp`).
+At `x = 0` this is `⟨P(D)E, Rχ⟩ = ⟨E, P(-D)Rχ⟩ = Rχ(0)`, where `Rχ(y) = χ(-y)`, since the
+transpose of `P(D)` is `P(-D)` and `P(-D)Rχ` is the reflection of `P(D)χ`. The proof is the
+Fourier–Laplace transform of `P(D)χ`: with `v = e^{τ⟨·, θ⟩} P(D)χ` and `w₀ = e^{τ⟨·, θ⟩} χ`,
 `𝓕 v(ξ) = P(2πξ + iτθ) 𝓕 w₀(ξ)` (`MvPolynomial.exists_schwartzMap_exp_smul_constCoeffOp`), so the
 symbol cancels and Fourier inversion gives `w₀(x) = e^{τ⟨x, θ⟩} χ(x)`.
 
@@ -63,8 +63,8 @@ contour shift, are not proved here.
   `E = e^{-τ⟨x, θ⟩} 𝓕⁻¹[1 / P(2πξ + iτθ)]`.
 * `MvPolynomial.IsHyperbolicWrt.complexPairing_forwardFundamentalSolution`: the pairing of `E`
   with a complex test function.
-* `MvPolynomial.IsHyperbolicWrt.complexPairing_forwardFundamentalSolution_constCoeffOp`: `E` is a
-  fundamental solution of `P(D)`, in the form `E ∗ P(D)χ = χ`.
+* `IsHyperbolicWrt.complexPairing_forwardFundamentalSolution_reflectTranslate_constCoeffOp`:
+  `E` is a fundamental solution of `P(D)`, in the form `E ∗ P(D)χ = χ`.
 
 ## References
 
@@ -89,8 +89,8 @@ variable {ι : Type*} [Fintype ι] {P : MvPolynomial ι ℂ} {θ : ι → ℝ} {
 
 /-- **The symbol of the forward fundamental solution.** If `P` is hyperbolic with respect to `θ`
 and `P(ξ + iτθ) ≠ 0` for all real `ξ` and `τ < -τ₀`, then for `τ < -τ₀` the function
-`ξ ↦ 1 / P(ξ + iτθ)` is smooth with every derivative of polynomial growth. It is bounded by
-`1 / (|P_m(θ)| (-τ - τ₀)^m)`, by Gårding's lower bound. -/
+`ξ ↦ 1 / P(ξ + iτθ)` is smooth with every derivative of polynomial growth. For the explicit
+lower bound on `|P(ξ + iτθ)|` see `MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`. -/
 theorem hasTemperateGrowth_inv_eval (hP : IsHyperbolicWrt P θ)
     (h : ∀ (ξ : ι → ℝ) (τ : ℝ), τ < -τ₀ → eval (fun i ↦ (ξ i : ℂ) + τ * Complex.I * θ i) P ≠ 0)
     (hτ : τ < -τ₀) :
@@ -124,7 +124,7 @@ where `𝓕` is Mathlib's Fourier transform, with frequency `ξ / 2π`. The temp
 Dirac mass at `0`. When `P` is hyperbolic with respect to `θ` and `τ < -τ₀`, the symbol has
 temperate growth (`MvPolynomial.IsHyperbolicWrt.hasTemperateGrowth_inv_eval`), and `E` is a
 fundamental solution of `P(D)`
-(`MvPolynomial.IsHyperbolicWrt.complexPairing_forwardFundamentalSolution_constCoeffOp`).
+(`IsHyperbolicWrt.complexPairing_forwardFundamentalSolution_reflectTranslate_constCoeffOp`).
 Otherwise the Fourier multiplier, and so `E`, may be `0`. -/
 def forwardFundamentalSolution (P : MvPolynomial (Fin d) ℂ) (θ : Fin d → ℝ) (τ : ℝ) :
     𝓓'((⊤ : Opens (CoordinateSpace d)), ℂ) :=
@@ -182,7 +182,8 @@ then `E = e^{-τ⟨x, θ⟩} 𝓕⁻¹[1 / P(2πξ + iτθ)]` satisfies `E ∗ P
 function `χ`: its pairing with the reflected translate `ψ(y) = P(D)χ(x - y)` is `χ(x)`. At
 `x = 0` this is `⟨P(D)E, Rχ⟩ = ⟨E, P(-D)Rχ⟩ = Rχ(0)`, with `Rχ(y) = χ(-y)`, since the transpose of
 `P(D)` is `P(-D)` and `P(-D)Rχ` is the reflection of `P(D)χ`. -/
-theorem complexPairing_forwardFundamentalSolution_constCoeffOp (hP : IsHyperbolicWrt P θ)
+theorem complexPairing_forwardFundamentalSolution_reflectTranslate_constCoeffOp
+    (hP : IsHyperbolicWrt P θ)
     (h : ∀ (ξ : Fin d → ℝ) (τ : ℝ), τ < -τ₀ →
       eval (fun i ↦ (ξ i : ℂ) + τ * Complex.I * θ i) P ≠ 0)
     (hτ : τ < -τ₀) (χ ψ : 𝓓((⊤ : Opens (CoordinateSpace d)), ℂ)) (x : CoordinateSpace d)
