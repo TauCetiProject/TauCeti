@@ -121,12 +121,12 @@ private theorem lintegral_encard_zeros_eq_of_mulVec_eq (hS : S.PosSemidef)
       Real.coe_toNNReal _ hk0, Matrix.zeroIntensity_def, Matrix.zeroGram_def, mul_self_div_self,
       add_sub_cancel]
     simp
-  · intro t ht
+  · refine ae_restrict_of_forall_mem hB fun t ht ↦ ?_
     simp only [(hderiv ht _).deriv]
     exact ha.hasGaussianLaw_sum_gaussianCoordResidual_mul k _ _
-  · intro t _
-    exact (ha.integral_sum_gaussianCoordResidual_mul k (φ · t)).trans (by simp)
-  · intro t ht
+  · exact .of_forall fun t ↦
+      (ha.integral_sum_gaussianCoordResidual_mul k (φ · t)).trans (by simp)
+  · refine ae_restrict_of_forall_mem hB fun t ht ↦ ?_
     simp only [(hderiv ht _).deriv]
     exact (ha.integral_sum_gaussianCoordResidual_mul k fun i ↦ deriv (φ i) t).trans (by simp)
 

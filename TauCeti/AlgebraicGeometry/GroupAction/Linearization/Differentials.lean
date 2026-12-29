@@ -60,31 +60,28 @@ private def actionDifferentialsIso :
 /-- The unit condition: the action and the projection both restrict to the identity along the unit
 section. -/
 private theorem actionDifferentialsIso_unit :
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left)
-      (actionDifferentialsIso G X).hom
-      ((λ_ X).inv ≫ η ▷ X).left (𝟙 X.left) (𝟙 X.left) (one_smul_left G X) (one_snd_left G X) =
-    𝟙 _ := by
+    modulesPullHom (actionDifferentialsIso G X).hom ((λ_ X).inv ≫ η ▷ X).left (𝟙 X.left) (𝟙 X.left)
+        (one_smul_left G X) (one_snd_left G X) =
+      𝟙 _ := by
   rw [actionDifferentialsIso]
   have h : ((λ_ X).inv ≫ η[G] ▷ X) ≫ fst G X = toUnit X ≫ η[G] := by simp
-  refine pullHom_over_eq_id (a := γ[G,X].left) (b := (snd G X).left)
-    (Over.isPullback_smul_left G X) (Over.isPullback_snd_left_fst_left G X) η[G] ?_ _ _
+  refine (modulesPullHom_eq_id_iff _).mpr <|
+    pullHom_over_eq_id (a := γ[G,X].left) (b := (snd G X).left)
+      (Over.isPullback_smul_left G X) (Over.isPullback_snd_left_fst_left G X) η[G] ?_ _ _
   rw [← Over.comp_left, h, Over.comp_left, Over.toUnit_left]
 
 /-- The cocycle condition: the three composites `G × G × X ⟶ X` are cartesian over `G × G`. It is
 stated exactly as the field `Linearization.cocycle`. -/
 private theorem actionDifferentialsIso_cocycle :
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left)
-        (actionDifferentialsIso G X).hom
+    modulesPullHom (actionDifferentialsIso G X).hom
         ((α_ G G X).hom ≫ G ◁ γ[G,X]).left ((μ ▷ X).left ≫ γ[G,X].left)
         (((α_ G G X).hom ≫ snd G (G ⊗ X)).left ≫ γ[G,X].left)
         (mul_smul_left G X) (whiskerLeft_smul_snd_left G X) ≫
-      pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left)
-        (actionDifferentialsIso G X).hom
+      modulesPullHom (actionDifferentialsIso G X).hom
         ((α_ G G X).hom ≫ snd G (G ⊗ X)).left
         (((α_ G G X).hom ≫ snd G (G ⊗ X)).left ≫ γ[G,X].left) ((μ ▷ X).left ≫ (snd G X).left)
         rfl (associator_snd_snd_left G X) =
-    pullHom (F := modulesPseudofunctor) (X₁ := X.left) (X₂ := X.left)
-      (actionDifferentialsIso G X).hom (μ ▷ X).left
+    modulesPullHom (actionDifferentialsIso G X).hom (μ ▷ X).left
       ((μ ▷ X).left ≫ γ[G,X].left) ((μ ▷ X).left ≫ (snd G X).left) rfl rfl := by
   rw [actionDifferentialsIso]
   have : IsAffine (G ⊗ G).left := by
@@ -104,7 +101,7 @@ private theorem actionDifferentialsIso_cocycle :
   have e₀ := pullHom_over Ha Hb μ[G] (by simp) rfl rfl H₁ H₃
   -- The middle term is given: the composites on the left are in a fibre of `modulesPseudofunctor`,
   -- those in `h` in the category of sheaves of modules.
-  exact Eq.trans (b :=
+  exact (modulesPullHom_comp_modulesPullHom_eq_iff _ _ _).mpr <| Eq.trans (b :=
       (relativeDifferentialsTransitionIso (isPullback_over H₁) (isPullback_over H₂)).hom ≫
         (relativeDifferentialsTransitionIso (isPullback_over H₂) (isPullback_over H₃)).hom)
     (congrArg₂ (· ≫ ·) e₁ e₂) (h.trans e₀.symm)
