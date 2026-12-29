@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.FactorialRatio
 public import TauCeti.FieldTheory.RatFunc.BivariateShift
 import TauCeti.Algebra.MvPolynomial.Degrees
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Proper hypergeometric terms and their shift ratios
@@ -63,9 +62,7 @@ negative `t`.
 
 A prior formalization of the data and of the cocycle identity is in B. Braams, `lean-COMB`
 (<https://github.com/bjbraams/lean-COMB>), files `COMB/Hypergeometric/ProperHypergeometric.lean`
-and `COMB/Hypergeometric/ShiftRatio.lean`. The proof of
-`TauCeti.RatFunc₂.shift_zero_one_shift_one_zero_mul_div` is adapted from the same repository,
-file `COMB/Hypergeometric/Telescoper.lean`.
+and `COMB/Hypergeometric/ShiftRatio.lean`.
 -/
 
 public section
@@ -357,29 +354,5 @@ theorem shiftRatio_eq_prod {F : ProperHypergeometricTerm K} (hF : F.poly ≠ 0) 
 end IsDomain
 
 end ProperHypergeometricTerm
-
-namespace RatFunc₂
-
-variable {K : Type*} [CommRing K] [IsDomain K]
-
-/-- For compatible shift quotients `u` and `v`, if `h(n, k + 1) v = h`, then
-`h(n + 1, k) u / h` is invariant under `k ↦ k + 1`. -/
-theorem shift_zero_one_shift_one_zero_mul_div {u v h : RatFunc₂ K}
-    (huv : shift 0 1 u * v = shift 1 0 v * u) (hh : shift 0 1 h * v = h) :
-    shift 0 1 (shift 1 0 h * u / h) = shift 1 0 h * u / h := by
-  rcases eq_or_ne h 0 with rfl | h0
-  · simp
-  have hA : shift 0 1 h ≠ 0 := fun hA ↦ h0 (by rw [← hh, hA, zero_mul])
-  have hcomm : shift 0 1 (shift 1 0 h) =
-      shift 1 0 (shift 0 1 h) := by
-    rw [shift_shift, shift_shift, add_comm (0 : ℤ), add_comm (1 : ℤ)]
-  have e1 := congrArg (shift 1 0) hh
-  rw [map_mul] at e1
-  rw [map_div₀, map_mul, hcomm, div_eq_div_iff hA h0, ← e1]
-  linear_combination (-(shift 1 0 (shift 0 1 h) *
-      shift 0 1 u)) * hh +
-    shift 1 0 (shift 0 1 h) * shift 0 1 h * huv
-
-end RatFunc₂
 
 end TauCeti
