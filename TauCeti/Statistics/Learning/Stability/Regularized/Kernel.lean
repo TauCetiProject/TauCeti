@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Convex.Strong.InnerProductSpace
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 import TauCeti.Statistics.Learning.Stability.Regularized.ERM
 
@@ -25,9 +26,9 @@ For `λ > 0`, replacing one sample point moves the minimizer by at most `G |r| /
 and hence moves every loss value `c(y, h(x))` by at most `G² r² / (n λ)`: regularized kernel
 methods are uniformly stable.
 
-The kernel case follows from `TauCeti.norm_sub_le_of_isMinOn_sum_update` in
-`TauCeti.Statistics.Learning.Stability.Regularized.ERM`. Adding the penalty to each loss makes it
-`2λ`-strongly convex, and the penalty cancels in the difference of the exchanged losses.
+The displacement and stability bounds specialize `TauCeti.norm_sub_le_of_isMinOn_regularizedERM`
+and `TauCeti.uniformStability_regularized`. Evaluation gives a loss with Lipschitz constant
+`G |r|` on `H`, and the squared norm penalty makes the objective `2λ`-strongly convex.
 
 ## Main results
 
@@ -52,6 +53,25 @@ namespace TauCeti
 variable {X Y V H ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] [RKHS ℝ H X V] [Fintype ι]
 
+private theorem lipschitzOnWith_kernelLoss {c : Y → V → ℝ} {G : ℝ≥0} {r : ℝ}
+    (hlip : ∀ y, LipschitzWith G (c y)) (hr : ∀ x, ‖RKHS.kernel H x x‖ ≤ r ^ 2)
+    (z : X × Y) : LipschitzOnWith (G * ‖r‖₊) (fun g : H ↦ c z.2 (g z.1)) univ := by
+  refine LipschitzOnWith.of_dist_le_mul fun g _ h _ ↦ ?_
+  refine (RKHS.dist_comp_apply_le_of_norm_kernel_le (hlip z.2) (hr z.1) g h).trans_eq ?_
+  rw [NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, dist_eq_norm, mul_assoc, mul_comm |r|]
+
+omit [CompleteSpace V] [CompleteSpace H] in
+private theorem strongConvexOn_kernelObjective [Nonempty ι] {c : Y → V → ℝ}
+    (hconv : ∀ y, ConvexOn ℝ univ (c y)) (lam : ℝ) (S : ι → X × Y) :
+    StrongConvexOn univ (2 * lam) fun g : H ↦ (𝔼 j, c (S j).2 (g (S j).1)) + lam * ‖g‖ ^ 2 := by
+  have hf (j : ι) : StrongConvexOn univ (2 * lam) fun g : H ↦
+      c (S j).2 (g (S j).1) + lam * ‖g‖ ^ 2 := by
+    refine strongConvexOn_iff_convex.2 ((RKHS.convexOn_comp_apply (hconv (S j).2) (S j).1).congr ?_)
+    intro g _
+    ring
+  simpa only [StrongConvexOn, Finset.expect_add_distrib, Fintype.expect_const] using
+    uniformConvexOn_expect Finset.univ_nonempty fun j _ ↦ hf j
+
 /-- Two minimizers of the regularized objective `h ↦ n⁻¹ ∑ⱼ c(yⱼ, h(xⱼ)) + λ ‖h‖²`, for a
 sample `S` and for the sample with its `i`-th point replaced by `w`, are at distance at most
 `G |r| / (n λ)`, when `c` is convex and `G`-Lipschitz in the prediction, an element of a real
@@ -65,33 +85,13 @@ theorem norm_sub_le_of_isMinOn_regularized [DecidableEq ι] {c : Y → V → ℝ
     (hh' : IsMinOn (fun g : H ↦ (∑ j, c (Function.update S i w j).2
       (g (Function.update S i w j).1)) / Fintype.card ι + lam * ‖g‖ ^ 2) univ h') :
     ‖h' - h‖ ≤ G * |r| / (Fintype.card ι * lam) := by
-  have hn : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fintype.card_pos_iff.2 ⟨i⟩).ne'
-  -- Absorb the regularizer into the loss, which becomes `2 λ`-strongly convex.
-  let f (z : X × Y) (g : H) : ℝ := c z.2 (g z.1) + lam * ‖g‖ ^ 2
-  have hf (z : X × Y) : StrongConvexOn univ (2 * lam) (f z) := by
-    refine strongConvexOn_iff_convex.2 ((RKHS.convexOn_comp_apply (hconv z.2) z.1).congr ?_)
-    intro g _
-    simp only [f]
-    ring
-  have hobj (T : ι → X × Y) (g : H) : (∑ j, f (T j) g) / Fintype.card ι =
-      (∑ j, c (T j).2 (g (T j).1)) / Fintype.card ι + lam * ‖g‖ ^ 2 := by
-    simp only [f, sum_add_distrib, sum_const, card_univ, nsmul_eq_mul, add_div,
-      mul_div_cancel_left₀ _ hn]
-  -- The Lipschitz bound on the replaced terms.
-  have hpt (z : X × Y) : |c z.2 (h' z.1) - c z.2 (h z.1)| ≤ G * (‖h' - h‖ * |r|) := by
-    simpa only [Real.dist_eq] using
-      RKHS.dist_comp_apply_le_of_norm_kernel_le (hlip z.2) (hr z.1) h' h
-  have hK : (f (S i) h' - f w h') - (f (S i) h - f w h) ≤ (2 * G * ‖r‖₊ : ℝ≥0) * ‖h' - h‖ := by
-    simp only [f]
-    push_cast
-    rw [Real.norm_eq_abs]
-    linarith [(abs_le.1 (hpt (S i))).2, (abs_le.1 (hpt w)).1]
-  have key := norm_sub_le_of_isMinOn_sum_update (by positivity) hf (mem_univ h) (mem_univ h')
-    (by simpa only [hobj] using hh) (by simpa only [hobj] using hh') hK
-  refine key.trans_eq ?_
-  push_cast
-  rw [Real.norm_eq_abs]
-  field_simp
+  have hne : Nonempty ι := ⟨i⟩
+  refine (norm_sub_le_of_isMinOn_regularizedERM (S := S) (i := i) (w := w)
+    (by positivity) (lipschitzOnWith_kernelLoss hlip hr) (strongConvexOn_kernelObjective hconv lam)
+    (mem_univ h) (mem_univ h') (by simpa only [Fintype.expect_eq_sum_div_card] using hh)
+    (by simpa only [Fintype.expect_eq_sum_div_card] using hh')).trans_eq ?_
+  rw [NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs]
+  ring
 
 /-- **Uniform stability of regularized kernel methods.** Let `H` be a
 reproducing-kernel space of functions with values in a real Hilbert space, let the kernel be bounded
@@ -107,15 +107,11 @@ theorem uniformStability_rkhs_regularized [DecidableEq ι] (c : Y → V → ℝ)
     (S : ι → X × Y) (i : ι) (w z : X × Y) :
     |c z.2 (A (Function.update S i w) z.1) - c z.2 (A S z.1)| ≤
       (G : ℝ) ^ 2 * r ^ 2 / (Fintype.card ι * lam) := by
-  have hA' :=
-    norm_sub_le_of_isMinOn_regularized hconv hlip hlam hr (hA S) (hA (Function.update S i w))
-  calc |c z.2 (A (Function.update S i w) z.1) - c z.2 (A S z.1)|
-      ≤ G * (‖A (Function.update S i w) - A S‖ * |r|) := by
-        simpa only [Real.dist_eq] using
-          RKHS.dist_comp_apply_le_of_norm_kernel_le (hlip z.2) (hr z.1) _ _
-    _ ≤ G * (G * |r| / (Fintype.card ι * lam) * |r|) := by gcongr
-    _ = (G : ℝ) ^ 2 * r ^ 2 / (Fintype.card ι * lam) := by
-        rw [← sq_abs r]
-        ring
+  have hne : Nonempty ι := ⟨i⟩
+  refine (uniformStability_regularized (A := A) (by positivity) (lipschitzOnWith_kernelLoss hlip hr)
+    (strongConvexOn_kernelObjective hconv lam) (fun _ ↦ mem_univ _)
+    (by simpa only [Fintype.expect_eq_sum_div_card] using hA) S i w z).trans_eq ?_
+  rw [NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, mul_pow, sq_abs]
+  ring
 
 end TauCeti
