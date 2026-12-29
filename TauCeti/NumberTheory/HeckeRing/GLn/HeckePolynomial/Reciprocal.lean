@@ -52,6 +52,10 @@ This is the root rule relating a Hecke eigensystem to its dual.
 Adapted and generalized from `New.scaleRoots_heckePoly_eq`
 (`src/Lib/GaloisRep/Main/ThetaLift.lean`) of [grh-lean](https://github.com/lsernau/grh-lean)
 (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+The subleading-coefficient formula is adapted from
+`New.Selmer.neg_coeff_eq_of_hasLiftHeckePolynomial` in
+`src/New/Congruences/GaloisRepresentations/RowsFromEigensystems.lean` of grh-lean (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
