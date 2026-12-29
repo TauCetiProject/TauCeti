@@ -121,7 +121,7 @@ variable {U : ι → Lp X (.ofReal p) (volume : Measure V) →L[ℂ]
       fun z ↦ (r i z.1 : ℂ) • 𝓕⁻ ((B i).indicator (a : V → X)) z.2)
 
 omit [CompleteSpace X] in
-include hU hB in
+include hU in
 private theorem eNorm_partialSum (hr : IndependentPhases ν r)
     (a : fourierInvLpDomain V X (.ofReal p)) (s : Finset ι) {n : ℕ} (e : s ≃ Fin n) :
     ‖∑ i ∈ s, U i (fourierInvLpDomain.toLp a)‖ₑ =
@@ -129,15 +129,11 @@ private theorem eNorm_partialSum (hr : IndependentPhases ν r)
         𝓕⁻ ((B (e.symm j)).indicator (a : V → X)) x)) (.ofReal p) volume := by
   have := hr.independent.isProbabilityMeasure
   let F (i : ι) := 𝓕⁻ ((B i).indicator (a : V → X))
-  have hm : AEStronglyMeasurable (fun z : Ω × V ↦ ∑ i ∈ s, (r i z.1 : ℂ) • F i z.2)
-      (ν.prod volume) :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (Circle.measurable_coe.comp (hr.measurable i)).aestronglyMeasurable.comp_fst.smul
-        (((fourierInvLpDomain.integrable a).indicator (hB i)).continuous_fourierInv
-          |>.aestronglyMeasurable.comp_snd)
   have he := (Lp.coeFn_finsetSum s (fun i ↦ U i (fourierInvLpDomain.toLp a))).trans
     (eventuallyEq_sum fun i _ ↦ hU i a)
   simp only [Finset.sum_fn] at he
+  have hm : AEStronglyMeasurable (fun z : Ω × V ↦ ∑ i ∈ s, (r i z.1 : ℂ) • F i z.2)
+      (ν.prod volume) := (Lp.aestronglyMeasurable _).congr he
   rw [Lp.eNorm_def, eLpNorm_congr_ae he, eLpNorm_prod_eq_eLpNorm_eLpNorm_left hm,
     ← eLpNorm_ofReal _ (.of_forall fun _ ↦ steinhausMoment_nonneg _)]
   refine eLpNorm_congr_ae (.of_forall fun x ↦ ?_)
@@ -146,7 +142,7 @@ private theorem eNorm_partialSum (hr : IndependentPhases ν r)
   exact (hr.precomp (g := fun i : s ↦ i.val) Subtype.val_injective)
     |>.eLpNorm_sum_smul_eq_ofReal_steinhausMoment e (fun i ↦ F i x) p
 
-include hU hu hB in
+include hU hu in
 private theorem norm_partialSum_le (hr : IndependentPhases ν r) (s : Finset ι) :
     ‖∑ i ∈ s, U i‖ ≤ C := by
   refine ContinuousLinearMap.opNorm_le_of_denseRange _
@@ -154,7 +150,7 @@ private theorem norm_partialSum_le (hr : IndependentPhases ν r) (s : Finset ι)
   rw [sum_apply]
   refine Lp.norm_le_mul_norm_of_eLpNorm_le .rfl (fourierInvLpDomain.toLp_ae a) ?_
   let e := s.equivFin
-  rw [← Lp.eNorm_def, eNorm_partialSum hB hU hr a s e]
+  rw [← Lp.eNorm_def, eNorm_partialSum hU hr a s e]
   exact hu (fun j ↦ (e.symm j).val) (Subtype.val_injective.comp e.symm.injective)
     a (fourierInvLpDomain.integrable a) (fourierInvLpDomain.memLp a)
 
@@ -198,7 +194,7 @@ private theorem exists_limit [Nontrivial V] (hpq : p.HolderConjugate q)
   classical
   have hDense := fourierInvLpDomain.dense_image_toLp_hasCompactSupport_zero_notMem_tsupport
     (V := V) (X := X) (ENNReal.one_lt_ofReal.mpr hpq.lt) ENNReal.ofReal_ne_top
-  have hbound := norm_partialSum_le hB hu hU hr
+  have hbound := norm_partialSum_le hu hU hr
   have hcore (a : fourierInvLpDomain V X (.ofReal p))
       (ha : HasCompactSupport (a : V → X) ∧ 0 ∉ tsupport (a : V → X)) :
       ∃ y, Tendsto (fun s : Finset ι ↦ (∑ i ∈ s, U i) (fourierInvLpDomain.toLp a))
@@ -217,7 +213,7 @@ private theorem exists_limit [Nontrivial V] (hpq : p.HolderConjugate q)
     · simp only [sum_apply]
       exact hasSum_sum_of_ne_finset_zero (L := .unconditional _) hzero
     let e := s.equivFin
-    rw [eNorm_partialSum hB hU hr a s e]
+    rw [eNorm_partialSum hU hr a s e]
     apply synthesis_le hB hd hcover hpq a (fun j ↦ (e.symm j).val)
       (Subtype.val_injective.comp e.symm.injective) _ (fun j ↦ hm _ a)
     exact fun ξ hξ i hi ↦ ⟨e ⟨i, hs ξ hξ i hi⟩, by simp⟩
