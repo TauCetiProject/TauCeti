@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.FieldDivision
-public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.LinearAlgebra.Pi.Iterate
 import TauCeti.LinearAlgebra.LinearIndependent.Recursion
 
