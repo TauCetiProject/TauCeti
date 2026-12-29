@@ -77,6 +77,8 @@ after restriction to every finite intersection of members of `W ∩ U`, these be
 
 ## References
 
+* The restriction at the top follows the private `terminalRestrictionIso` in
+  `TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison`.
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: Foundations*, Proposition 2.4.21
   (the reduction to simple Laurent covers).
 
@@ -258,6 +260,20 @@ variable {A : Type v} [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsHub
   {Aplus : Subring A} {W : Opens ↥(spa Aplus)}
   {C : Type w} [Category.{w'} C] [Abelian C] [HasProducts.{0} C] [HasProducts.{u} C]
 
+/-- Restricting to the largest open of `W` leaves the presheaf unchanged up to isomorphism. -/
+private noncomputable def laurentRestrictTopIso (F : (Set.Iic W)ᵒᵖ ⥤ C) :
+    (prod.functor.obj (⊤ : Set.Iic W)).op ⋙ F ≅ F :=
+  Functor.isoWhiskerRight (NatIso.op isTerminalTop.prodLeftUnitor).symm F ≪≫
+    Functor.isoWhiskerRight (Functor.opId (Set.Iic W)) F ≪≫ Functor.leftUnitor F
+
+/-- Restriction to an intersection agrees with restriction first to `Y` and then to `Z`. -/
+private noncomputable def laurentRestrictInfIso (F : (Set.Iic W)ᵒᵖ ⥤ C) (Y Z : Set.Iic W) :
+    (prod.functor.obj (Y ⊓ Z)).op ⋙ F ≅
+      (prod.functor.obj Z).op ⋙ (prod.functor.obj Y).op ⋙ F := by
+  rw [← CompleteLattice.prod_eq_inf]
+  exact Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp Y Z)).symm F ≪≫
+    Functor.isoWhiskerRight (Functor.opComp _ _) F ≪≫ Functor.associator _ _ _
+
 /-- **Laurent descent for presheaves.** Let `W` be rational, `U` a family of rational opens in
 `W`, and `F` a presheaf on the opens of `W` with values in an abelian category with products
 exact for the Čech terms of `U`. Suppose each two-piece Laurent cover for a member of the finite
@@ -279,56 +295,41 @@ theorem quasiIso_cechAugmentation_of_laurentSieve
         QuasiIso (cechAugmentation U isTerminalTop ((prod.functor.obj Y).op ⋙ F))) :
     QuasiIso (cechAugmentation U isTerminalTop F) := by
   classical
-  have hsk : Skeletal (Set.Iic W) := fun _ _ i ↦ i.elim Iso.to_eq
-  have ht : prod.functor.obj (⊤ : Set.Iic W) = 𝟭 _ :=
-    CategoryTheory.Functor.eq_of_iso hsk isTerminalTop.prodLeftUnitor
-  -- Keep the same ambient category throughout the induction. Two successive restrictions
-  -- along rational opens amount to restriction along their intersection.
   induction R using Finset.induction_on generalizing F with
   | empty =>
-    have e := h ⊤ hW (by simp)
-    rw [ht] at e
-    exact e
+    exact (quasiIso_cechAugmentation_iff_of_iso U isTerminalTop _
+      (laurentRestrictTopIso F)).1 (h ⊤ hW (by simp))
   | insert a R _ ih =>
-    let V : Fin 2 → Set.Iic W :=
-      ![⟨W ⊓ laurentCoverOpen Aplus a true, Set.mem_Iic.2 inf_le_left⟩,
-        ⟨W ⊓ laurentCoverOpen Aplus a false, Set.mem_Iic.2 inf_le_left⟩]
+    let V (t : A) : Fin 2 → Set.Iic W :=
+      ![⟨W ⊓ laurentCoverOpen Aplus t true, Set.mem_Iic.2 inf_le_left⟩,
+        ⟨W ⊓ laurentCoverOpen Aplus t false, Set.mem_Iic.2 inf_le_left⟩]
     have hV (b : Bool) : W ⊓ laurentCoverOpen Aplus a b ∈ spaRationalOpens Aplus :=
       inf_mem_spaRationalOpens hW (laurentCoverOpen_mem_spaRationalOpens Aplus a b)
+    -- Apply induction on each rational open where a has a fixed sign.
     have hY (Y : Set.Iic W) (hYr : Y.val ∈ spaRationalOpens Aplus) (b : Bool)
         (hYb : Y.val ≤ laurentCoverOpen Aplus a b) :
         QuasiIso (cechAugmentation U isTerminalTop ((prod.functor.obj Y).op ⋙ F)) := by
-      have e (Z : Set.Iic W) : prod.functor.obj Z ⋙ prod.functor.obj Y =
-          prod.functor.obj (Y ⊓ Z) := by
-        rw [← CompleteLattice.prod_eq_inf]
-        exact CategoryTheory.Functor.eq_of_iso hsk (prod.functorLeftComp Y Z).symm
-      refine ih _ (fun t ht Z hZ ↦ ?_) (fun Z hZ hg ↦ ?_)
-      · have d := hs t (Finset.mem_insert_of_mem ht) (Y ⊓ Z)
-          (inf_mem_spaRationalOpens hYr hZ)
-        rw [← e] at d
-        exact d
-      · have d := h (Y ⊓ Z) (inf_mem_spaRationalOpens hYr hZ)
-          (by
-            -- Expose the pullback along Y.val ⟶ W so the sieve rewrite applies.
-            change ((laurentSieve Aplus (insert a R) W).pullback
-              (homOfLE (Set.mem_Iic.1 Y.property)))
-              (homOfLE (inf_le_left (a := Y.val) (b := Z.val)))
-            rw [laurentSieve_pullback, laurentSieve_insert_of_le hYb,
-              ← laurentSieve_pullback R (homOfLE (Set.mem_Iic.1 Y.property))]
-            exact (laurentSieve Aplus R W).downward_closed hg
-              (homOfLE (inf_le_right (a := Y.val) (b := Z.val))))
-        rw [← e] at d
-        exact d
-    have d := hs a (Finset.mem_insert_self ..) ⊤ hW
-    rw [ht] at d
-    refine (quasiIso_cechAugmentation_iff_of_fin_two_of_quasiIso_prod isTerminalTop F V U
+      refine ih ((prod.functor.obj Y).op ⋙ F) (fun t ht Z hZ ↦ ?_) (fun Z hZ hg ↦ ?_)
+      · exact (quasiIso_cechAugmentation_iff_of_iso (V t) isTerminalTop _
+          (laurentRestrictInfIso F Y Z)).1 (hs t (Finset.mem_insert_of_mem ht) (Y ⊓ Z)
+            (inf_mem_spaRationalOpens hYr hZ))
+      · refine (quasiIso_cechAugmentation_iff_of_iso U isTerminalTop _
+          (laurentRestrictInfIso F Y Z)).1 (h (Y ⊓ Z) (inf_mem_spaRationalOpens hYr hZ) ?_)
+        rw [laurentSieve_apply, Finset.forall_mem_insert]
+        exact ⟨⟨b, inf_le_left.trans hYb⟩, (laurentSieve_apply _).1
+          ((laurentSieve Aplus R W).downward_closed hg
+            (homOfLE (inf_le_right (a := Y.val) (b := Z.val))))⟩
+    -- Compare U with the two-piece cover of a. Finite intersections of U remain rational.
+    refine (quasiIso_cechAugmentation_iff_of_fin_two_of_quasiIso_prod isTerminalTop F (V a) U
       (fun _ x ↦ hs a (Finset.mem_insert_self ..) _
         (prod_mem_spaRationalOpens _ (fun j ↦ hU (x j))))
-      (hY (V 0) (hV true) true inf_le_right) (hY (V 1) (hV false) false inf_le_right)
-      (hY (V 0 ⨯ V 1) ?_ true ?_)).2 d
+      (hY (V a 0) (hV true) true inf_le_right) (hY (V a 1) (hV false) false inf_le_right)
+      (hY (V a 0 ⨯ V a 1) ?_ true ?_)).2
+      ((quasiIso_cechAugmentation_iff_of_iso (V a) isTerminalTop _
+        (laurentRestrictTopIso F)).1 (hs a (Finset.mem_insert_self ..) ⊤ hW))
     · rw [CompleteLattice.prod_eq_inf]
       exact inf_mem_spaRationalOpens (hV true) (hV false)
-    · exact (Subtype.coe_le_coe.2 (leOfHom (prod.fst : V 0 ⨯ V 1 ⟶ V 0))).trans inf_le_right
+    · exact (Subtype.coe_le_coe.2 (leOfHom (prod.fst : V a 0 ⨯ V a 1 ⟶ V a 0))).trans inf_le_right
 
 end Descent
 
