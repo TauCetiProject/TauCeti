@@ -120,9 +120,10 @@ theorem IsReductionOf.analyticSpread_le_natCard (hI : I.FG) {ι : Type*} [Finite
   rw [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite, ringKrullDim_eq_zero_of_field,
     zero_add]
 
-/-- If elements `x i` generating a reduction of `I` satisfy a homogeneous relation modulo `𝔪 I ^ ν`,
-that is `F(x) ∈ 𝔪 I ^ ν` for a form `F` of degree `ν` with a unit among its coefficients, then `I`
-has analytic spread smaller than the number of the `x i`. -/
+/-- Let `I` be a finitely generated ideal of a local ring. If elements `x i` generating a reduction
+of `I` satisfy a homogeneous relation modulo `𝔪 I ^ ν`, that is `F(x) ∈ 𝔪 I ^ ν` for a form `F` of
+degree `ν` with a unit among its coefficients, then `I` has analytic spread smaller than the number
+of the `x i`. -/
 theorem IsReductionOf.analyticSpread_lt_natCard (hI : I.FG) {ι : Type*} [Finite ι]
     {x : ι → R} (h : (span (Set.range x)).IsReductionOf I) {F : MvPolynomial ι R} {ν : ℕ}
     (hF : F.IsHomogeneous ν) (hF₀ : F.map (residue R) ≠ 0)

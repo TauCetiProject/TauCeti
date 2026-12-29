@@ -89,6 +89,18 @@ theorem rationalLinesForm_def : rationalLinesForm F K =
     .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F :=
   (rfl)
 
+/-- The form defining the rational lines is compatible with change of the base ring. -/
+@[simp]
+theorem map_rationalLinesForm {K L : Type*} [CommRing K] [CommRing L] (f : K →+* L) :
+    (rationalLinesForm F K).map f = rationalLinesForm F L := by
+  simp [rationalLinesForm_def]
+
+/-- The value of the form defining the rational lines at a point `c` of the plane. -/
+@[simp]
+theorem eval_rationalLinesForm {K : Type*} [CommRing K] (c : Fin 2 → K) :
+    (rationalLinesForm F K).eval c = c 0 ^ Nat.card F * c 1 - c 0 * c 1 ^ Nat.card F := by
+  simp [rationalLinesForm_def]
+
 /-- The power series of the form defining the rational lines. -/
 theorem coe_rationalLinesForm : (rationalLinesForm F K : MvPowerSeries (Fin 2) K) =
     .X 0 ^ Nat.card F * .X 1 - .X 0 * .X 1 ^ Nat.card F := by
@@ -140,6 +152,18 @@ instance : IsLocalRing (RationalLines F K) := by
   rw [MvPowerSeries.isUnit_iff_constantCoeff, coe_rationalLinesForm] at this
   simp at this
 
+/-- Every residue class of the ring of rational lines is represented by a constant from `K`. -/
+theorem surjective_algebraMap_residueField :
+    Function.Surjective (algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) := by
+  intro x
+  obtain ⟨a, rfl⟩ := residue_surjective x
+  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
+  obtain ⟨c, hc⟩ := MvPowerSeries.surjective_algebraMap_residueField (residue _ f)
+  have := IsLocalHom.of_surjective
+    (Ideal.Quotient.mk (span {(rationalLinesForm F K : MvPowerSeries (Fin 2) K)}))
+    Ideal.Quotient.mk_surjective
+  exact ⟨c, congrArg (ResidueField.map (Ideal.Quotient.mk _)) hc⟩
+
 /-- The two coordinates `x = coord F K 0` and `y = coord F K 1` of the ring of rational lines. -/
 def coord (i : Fin 2) : RationalLines F K := Ideal.Quotient.mk _ (MvPowerSeries.X i)
 
@@ -163,6 +187,11 @@ theorem coord_pow_mul_coord :
   simp only [coord_def, ← map_pow, ← map_mul]
   rw [Ideal.Quotient.eq, ← coe_rationalLinesForm]
   exact mem_span_singleton_self _
+
+/-- The point with coordinates `x` and `y` is a zero of the form defining the rational lines. -/
+theorem eval_coord_rationalLinesForm :
+    (rationalLinesForm F (RationalLines F K)).eval (coord F K) = 0 := by
+  rw [eval_rationalLinesForm, coord_pow_mul_coord, sub_self]
 
 section Invariants
 
@@ -217,14 +246,9 @@ theorem analyticSpread_maximalIdeal [Nontrivial F] :
   have hred : (span (Set.range (coord F K))).IsReductionOf (maximalIdeal (RationalLines F K)) :=
     span_range_coord F K ▸ isReductionOf_refl _
   have hlt : (maximalIdeal (RationalLines F K)).analyticSpread < 2 := by
-    have hform : (rationalLinesForm F (RationalLines F K)).map (residue _) =
-        rationalLinesForm F (IsLocalRing.ResidueField (RationalLines F K)) := by
-      simp [rationalLinesForm_def]
     simpa using hred.analyticSpread_lt_natCard hfg (isHomogeneous_rationalLinesForm F _)
-      (hform ▸ rationalLinesForm_ne_zero F _) (by
-        have : (rationalLinesForm F (RationalLines F K)).eval (coord F K) = 0 := by
-          simp [rationalLinesForm_def, coord_pow_mul_coord]
-        exact this ▸ zero_mem _)
+      (map_rationalLinesForm F (residue (RationalLines F K)) ▸ rationalLinesForm_ne_zero F _)
+      (eval_coord_rationalLinesForm F K ▸ zero_mem _)
   have hne : (maximalIdeal (RationalLines F K)).analyticSpread ≠ 0 := by
     rw [Ne, analyticSpread_eq_zero_iff hfg]
     rintro ⟨n, hn⟩
@@ -270,12 +294,6 @@ theorem toLine_coord (a : Fin 2 → F) (i : Fin 2) :
   rw [coord_def, toLine_mk, MvPowerSeries.substLine_X, PowerSeries.smul_eq_C_mul,
     Function.comp_apply]
 
-/-- Every residue class of the ring of rational lines is represented by a constant from `K`. -/
-theorem surjective_algebraMap_residueField :
-    Function.Surjective (algebraMap K (IsLocalRing.ResidueField (RationalLines F K))) :=
-  (IsLocalRing.algebraMap_residueField_bijective_of_mem_tangentConePoints
-    (toLine F K 0).curveDerivative_mem_tangentConePoints).surjective
-
 /-- If every element of `K` lies in `F`, then every tangent vector is a point of the tangent cone:
 it is the derivative of a rational line. -/
 theorem tangentConePoints_eq_univ (hFK : Function.Surjective (algebraMap F K)) :
@@ -313,12 +331,10 @@ theorem isReductionOf_span_coord_add_mul_coord {w : K} (hw : w ∉ Set.range (al
   refine isReductionOf_of_isUnit_eval (maximalIdeal _).fg_of_isNoetherianRing (span_range_coord F K)
     (isHomogeneous_rationalLinesForm F _) (c := ![-algebraMap K _ w, 1]) ?_ ?_
     ((span_singleton_le_iff_mem _).mpr (add_mem (hm 0) (mul_mem_left _ _ (hm 1)))) fun i j ↦ ?_
-  · have : (rationalLinesForm F (RationalLines F K)).eval (coord F K) = 0 := by
-      simp [rationalLinesForm_def, coord_pow_mul_coord]
-    exact this ▸ zero_mem _
+  · exact eval_coord_rationalLinesForm F K ▸ zero_mem _
   · have : (rationalLinesForm F (RationalLines F K)).eval ![-algebraMap K _ w, 1] =
         algebraMap K _ ((-w) ^ Nat.card F - -w) := by
-      simp [rationalLinesForm_def]
+      simp
     exact this ▸ (IsUnit.mk0 _ (sub_ne_zero.mpr (FiniteField.pow_natCard_ne hw'))).map _
   · refine mem_sup_left (mem_span_singleton.mpr ?_)
     revert i j

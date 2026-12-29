@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Ideal.Reduction
 public import TauCeti.RingTheory.LocalRing.TangentCone
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
-import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Ideal.Cotangent.Span
 import TauCeti.RingTheory.ReesAlgebra.FiberCone
 
 /-!
@@ -87,9 +87,9 @@ theorem eq_zero_of_mem_tangentConePoints_of_isReductionOf {k A : Type*} [CommRin
 
 variable {k A : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
 
-/-- Let `v` be a tangent vector of a local `k`-algebra with residue field `k` that is not a point of
-the tangent cone. An ideal `J ≤ 𝔪` that contains, modulo `𝔪 ^ 2`, every element whose linear part
-vanishes at `v` is a reduction of the maximal ideal `𝔪`. -/
+/-- Let `v` be a tangent vector of a local `k`-algebra with residue field `k` and finitely generated
+maximal ideal `𝔪` that is not a point of the tangent cone. An ideal `J ≤ 𝔪` that contains, modulo
+`𝔪 ^ 2`, every element whose linear part vanishes at `v` is a reduction of `𝔪`. -/
 theorem isReductionOf_maximalIdeal_of_notMem_tangentConePoints
     (hk : Function.Surjective (algebraMap k (ResidueField A))) (hfg : (maximalIdeal A).FG)
     {v : Module.Dual k (CotangentSpace A)} (hv : v ∉ tangentConePoints k A) {J : Ideal A}
@@ -124,35 +124,33 @@ theorem tangentConePoints_eq_univ_iff
   refine ⟨fun h J hJ ↦ ?_, fun h ↦ Set.eq_univ_iff_forall.mpr fun v ↦ ?_⟩
   · -- The linear parts of `J` span the cotangent space, since otherwise they have a common zero.
     let W : Submodule A (CotangentSpace A) :=
-      Submodule.map (maximalIdeal A).toCotangent (Submodule.comap (maximalIdeal A).subtype J)
+      Submodule.span A (Set.range fun j : J ↦ (maximalIdeal A).toCotangent ⟨j, hJ.le j.property⟩)
     have hW : W.restrictScalars k = ⊤ := by
       by_contra hW
       obtain ⟨v, hv0, hv⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hW)
       exact hv0 (eq_zero_of_mem_tangentConePoints_of_isReductionOf (h ▸ Set.mem_univ v) hJ
-        fun a ha ↦ hv ⟨a, ha, rfl⟩)
-    refine hJ.le.antisymm (Submodule.le_of_le_smul_of_le_jacobson hfg
-      (ringJacobson_eq_maximalIdeal A).ge fun a ha ↦ ?_)
-    obtain ⟨j, hj, hja⟩ : (maximalIdeal A).toCotangent ⟨a, ha⟩ ∈ W.restrictScalars k :=
-      hW ▸ Submodule.mem_top
-    rw [smul_eq_mul, ← sq, ← sub_sub_cancel (j : A) a]
-    exact sub_mem (mem_sup_left hj) (mem_sup_right (Ideal.toCotangent_eq _ |>.mp hja))
+        fun a ha ↦ hv (Submodule.subset_span ⟨⟨a, ha⟩, rfl⟩))
+    have hspan := eq_span_range_of_span_toCotangent_eq_top _ ((↑) : J → A)
+      (fun j ↦ hJ.le j.property) hfg (ringJacobson_eq_maximalIdeal A).ge
+      ((Submodule.restrictScalars_eq_top_iff ..).mp hW)
+    rw [hspan, Subtype.range_coe, span_eq]
   · -- The elements whose linear part vanishes at `v` form an ideal.
     by_contra hv
     let W : Submodule A (CotangentSpace A) :=
-      { LinearMap.ker v with
-        smul_mem' := fun c w hw ↦ by
-          obtain ⟨d, hd⟩ := hk (algebraMap A _ c)
-          have hcd : c • w = d • w := by
-            rw [← algebraMap_smul (ResidueField A) d, hd, algebraMap_smul]
-          exact hcd ▸ (LinearMap.ker v).smul_mem d hw }
+      (Submodule.span (ResidueField A) (LinearMap.ker v : Set (CotangentSpace A))).restrictScalars A
+    have hW (w : CotangentSpace A) : w ∈ W ↔ v w = 0 := by
+      have := Submodule.restrictScalars_span k (ResidueField A) hk
+        (LinearMap.ker v : Set (CotangentSpace A))
+      rw [Submodule.span_eq] at this
+      rw [← LinearMap.mem_ker, ← this, Submodule.restrictScalars_mem, Submodule.restrictScalars_mem]
     let J : Ideal A :=
       Submodule.map (maximalIdeal A).subtype (Submodule.comap (maximalIdeal A).toCotangent W)
     have hJ : J = maximalIdeal A := h J <|
       isReductionOf_maximalIdeal_of_notMem_tangentConePoints hk hfg hv
-        (Submodule.map_subtype_le _ _) fun a ha ↦ mem_sup_left ⟨a, ha, rfl⟩
+        (Submodule.map_subtype_le _ _) fun a ha ↦ mem_sup_left ⟨a, (hW _).mpr ha, rfl⟩
     refine hv ((LinearMap.ext fun w ↦ ?_ : v = 0) ▸ zero_mem_tangentConePoints hk)
     obtain ⟨a, rfl⟩ := (maximalIdeal A).toCotangent_surjective w
     obtain ⟨b, hb, hba⟩ := hJ.ge a.property
-    exact Subtype.ext hba ▸ hb
+    exact Subtype.ext hba ▸ (hW _).mp hb
 
 end TauCeti.IsLocalRing
