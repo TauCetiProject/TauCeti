@@ -211,12 +211,12 @@ def ofCocycle (σ : W →* Aut A) (a : CrossedCocycle (pointsAction τ E)) (ha :
   cocycle := a
   continuous_cocycle := ha
   cocycle_smul w := by
-    have h : ((τ w)⁻¹).asIso.hom ≫ CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom E A).comp
-        (Bialgebra.counitBialgHom E B)) = CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom E A).comp
-        (Bialgebra.counitBialgHom E B)) :=
-      CommHopfAlgCat.hom_ext (BialgHom.unitBialgHom_comp_counitBialgHom_comp _)
-    rw [h, CommHopfAlgCat.smul_hom_unit_comp_counit]
-    exact CommHopfAlgCat.hom_ext (BialgHom.comp_unitBialgHom_comp_counitBialgHom _).symm
+    rw [CommHopfAlgCat.smul_hom_def, ← Category.assoc]
+    apply _root_.CommHopfAlgCat.hom_ext
+    rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp,
+      _root_.CommHopfAlgCat.hom_ofHom, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
+      _root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+      BialgHom.comp_unitBialgHom_comp_counitBialgHom]
 
 @[simp]
 theorem ofCocycle_hom (a : CrossedCocycle (pointsAction τ E)) (ha : Continuous a) :
@@ -267,23 +267,14 @@ section Comp
 
 variable [IsTopologicalSemiring E]
 
-/-- For an L-homomorphism `(f', a')` and a continuous crossed cocycle `a` with values in the points
-of its source, the crossed cocycle `w ↦ f'(a(w)) a'(w)` is continuous. -/
-theorem continuous_twistEquiv_map (ψ : LHom τ υ) {a : CrossedCocycle (pointsAction τ E)}
-    (ha : Continuous a) :
-    Continuous (ψ.cocycle.twistEquiv (a.map (BialgHom.mapDomain ψ.hom.hom :
-      WithConv (B →ₐ[E] E) →* WithConv (C →ₐ[E] E)) ψ.mapDomain_pointsAction)) := by
-  refine (((BialgHom.continuous_mapDomain ψ.hom.hom).comp ha).mul
-    ψ.continuous_cocycle).congr fun w ↦ ?_
-  rw [CrossedCocycle.twistEquiv_apply, CrossedCocycle.map_apply, Pi.mul_apply, Function.comp_apply]
-
 /-- **Composition of L-homomorphisms**: `(f', a') ∘ (f, a) = (f' ∘ f, w ↦ f'(a(w)) a'(w))`. -/
 def comp (ψ : LHom τ υ) (φ : LHom σ τ) : LHom σ υ where
   hom := ψ.hom ≫ φ.hom
   cocycle := ψ.cocycle.twistEquiv
     (φ.cocycle.map (BialgHom.mapDomain ψ.hom.hom :
       WithConv (B →ₐ[E] E) →* WithConv (C →ₐ[E] E)) ψ.mapDomain_pointsAction)
-  continuous_cocycle := ψ.continuous_twistEquiv_map φ.continuous_cocycle
+  continuous_cocycle := CrossedCocycle.continuous_twistEquiv ψ.continuous_cocycle
+    (CrossedCocycle.continuous_map _ φ.continuous_cocycle (BialgHom.continuous_mapDomain _))
   cocycle_smul w := by
     rw [CrossedCocycle.twistEquiv_apply, CrossedCocycle.map_apply, mul_smul, ← Category.assoc,
       ← CommHopfAlgCat.Hom.smul_comp, ψ.cocycle_smul, Category.assoc,
@@ -332,21 +323,28 @@ theorem ofEquivariant_comp_ofEquivariant (g : C ⟶ B)
 @[simp]
 theorem ofCocycle_comp (b : CrossedCocycle (pointsAction υ E)) (hb : Continuous b)
     (φ : LHom σ τ) : (ofCocycle τ b hb).comp φ = ofCocycle σ b hb :=
-  LHom.ext (CommHopfAlgCat.hom_ext (BialgHom.comp_unitBialgHom_comp_counitBialgHom _)) <|
+  LHom.ext (_root_.CommHopfAlgCat.hom_ext (by
+      rw [comp_hom, ofCocycle_hom, ofCocycle_hom, _root_.CommHopfAlgCat.hom_comp,
+        _root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_ofHom,
+        BialgHom.comp_unitBialgHom_comp_counitBialgHom])) <|
     CrossedCocycle.ext fun w ↦ by
       rw [comp_cocycle_apply, ofCocycle_hom, _root_.CommHopfAlgCat.hom_ofHom,
         BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, one_mul, ofCocycle_cocycle,
         ofCocycle_cocycle]
 
 /-- The L-homomorphism `(1, a)`, followed by `(f', a')`, is `(1, w ↦ f'(a(w)) a'(w))`. -/
-@[simp]
+-- Not a simp lemma: for `ψ = (1, b)` it competes with `ofCocycle_comp`.
 theorem comp_ofCocycle (ψ : LHom τ υ) (a : CrossedCocycle (pointsAction τ E))
     (ha : Continuous a) :
     ψ.comp (ofCocycle σ a ha) = ofCocycle σ
       (ψ.cocycle.twistEquiv (a.map (BialgHom.mapDomain ψ.hom.hom :
         WithConv (B →ₐ[E] E) →* WithConv (C →ₐ[E] E)) ψ.mapDomain_pointsAction))
-      (ψ.continuous_twistEquiv_map ha) :=
-  LHom.ext (CommHopfAlgCat.hom_ext (BialgHom.unitBialgHom_comp_counitBialgHom_comp _)) <|
+      (CrossedCocycle.continuous_twistEquiv ψ.continuous_cocycle
+        (CrossedCocycle.continuous_map _ ha (BialgHom.continuous_mapDomain _))) :=
+  LHom.ext (_root_.CommHopfAlgCat.hom_ext (by
+      rw [comp_hom, ofCocycle_hom, ofCocycle_hom, _root_.CommHopfAlgCat.hom_comp,
+        _root_.CommHopfAlgCat.hom_ofHom, _root_.CommHopfAlgCat.hom_ofHom,
+        BialgHom.unitBialgHom_comp_counitBialgHom_comp])) <|
     CrossedCocycle.ext fun w ↦ by
       rw [comp_cocycle_apply, ofCocycle_cocycle, ofCocycle_cocycle,
         CrossedCocycle.twistEquiv_apply, CrossedCocycle.map_apply]

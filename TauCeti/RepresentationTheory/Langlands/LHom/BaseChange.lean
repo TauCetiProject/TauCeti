@@ -16,7 +16,8 @@ topological fields. An L-homomorphism `(f, a)` over `E` gives the L-homomorphism
 over `E'`, where `f_{E'}` is the base change of `f` and `a_{E'}` is `a` followed by the map
 `G(E) → G(E')` on points. Its point homomorphism extends that of `(f, a)`. Base change is compatible
 with identities, composition, conjugation and pull-back, and it preserves admissible
-L-homomorphisms if the target group is of finite type and `E` and `E'` are perfect fields.
+L-homomorphisms if the target group is of finite type and `E` and `E'` are fields of characteristic
+zero.
 
 ## Main definitions
 
@@ -30,7 +31,7 @@ L-homomorphisms if the target group is of finite type and `E` and `E'` are perfe
   `TauCeti.Langlands.LHom.baseChange_comap`: compatibility with composition, conjugation and
   pull-back.
 * `TauCeti.Langlands.LHom.IsAdmissible.baseChange`: base change preserves admissibility, if
-  the target group is of finite type and `E` and `E'` are perfect fields.
+  the target group is of finite type and `E` and `E'` are fields of characteristic zero.
 
 ## References
 
@@ -155,20 +156,20 @@ end CommRing
 
 section Field
 
-variable {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E] [PerfectField E]
+variable {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E] [CharZero E]
   {A B : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E B] {W : Type*} [Group W]
   [TopologicalSpace W] {σ : W →* Aut A} {τ : W →* Aut B} [Finite τ.range]
-  (E' : Type u) [Field E'] [PerfectField E'] [TopologicalSpace E'] [IsTopologicalSemiring E']
+  (E' : Type u) [Field E'] [CharZero E'] [TopologicalSpace E'] [IsTopologicalSemiring E']
   [Algebra E E'] [ContinuousSMul E E']
 
 /-- **Base change preserves admissible L-homomorphisms**, if the target group is of finite type and
-the fields `E` and `E'` are perfect. -/
+the fields `E` and `E'` have characteristic zero. -/
 theorem IsAdmissible.baseChange {φ : LHom σ τ} (hφ : φ.IsAdmissible) :
-    (φ.baseChange E').IsAdmissible := isAdmissible_def.mpr fun w ↦ by
+    (φ.baseChange E').IsAdmissible := isAdmissible_iff.mpr fun w ↦ by
   have h := φ.pointHom_baseChange_apply E' (inr w)
   rw [LGroup.baseChange_inr] at h
   rw [h]
-  exact (isAdmissible_def.mp hφ w).baseChange
+  exact (hφ.isSemisimple_pointHom_inr w).baseChange
 
 end Field
 
