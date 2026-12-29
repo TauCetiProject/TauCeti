@@ -64,14 +64,16 @@ theorem subsingleton_tensorProduct_of_le_smul_top {p : PrimeSpectrum A} {N : Sub
       N.subtype_injective
     simpa only [f, ← LinearMap.baseChange_eq_lTensor] using this
   have hg : Function.Surjective g := LinearMap.baseChange_surjective A' N.mkQ_surjective
+  have hf_range : LinearMap.range f = N.baseChange A' := by
+    simp only [f, LinearMap.range_baseChange, Submodule.range_subtype]
   have hfg : LinearMap.ker g = LinearMap.range f := by
-    change LinearMap.ker (N.mkQ.baseChange A') = N.baseChange A'
-    rw [LinearMap.ker_baseChange, Submodule.ker_mkQ]
+    simp only [hf_range, g, LinearMap.ker_baseChange, Submodule.ker_mkQ]
   have hle : LinearMap.range f ≤ m • ⊤ := by
     have hbc : N.baseChange A' ≤ m • ⊤ := by
       simpa only [A', m, Submodule.baseChange_smul, Submodule.baseChange_top,
         Localization.AtPrime.map_eq_maximalIdeal] using Submodule.baseChange_mono A' h
-    simpa only [f, Submodule.baseChange] using hbc
+    rw [hf_range]
+    exact hbc
   have hmul : LinearMap.range f = m • LinearMap.range f := by
     rw [← hfg, ← LinearMap.ker_inf_smul_top_eq_smul_of_flat m g hg, hfg]
     exact (inf_eq_left.mpr hle).symm

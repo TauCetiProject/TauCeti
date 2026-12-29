@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -40,12 +41,15 @@ Every open interval of length greater than `π` contains a zero of cosine
 (`TauCeti.exists_cos_eq_zero_of_pi_lt_sub`).
 For `a ≥ -π / 2`, the sine on the interval `[a, π - a]`, symmetric about `π / 2`, is smallest at the
 endpoints (`Real.sin_le_sin_of_mem_Icc`), and only there (`Real.sin_lt_sin_of_mem_Ioo`).
+For `|x| ≤ 3π / 2`, `x² cos x ≤ sin² x` (`Real.sq_mul_cos_le_sin_sq`).
 A combination `a cos t + b sin t` is bounded by `|a| + |b|`
 (`Real.abs_mul_cos_add_mul_sin_le`).
 If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an integer
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
 frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
 `cos (π / (2N))` (`TauCeti.sin_pi_mul_div_two_mul_mem_Icc`).
+For `0 < φ < π / 2`, `TauCeti.exists_nat_mul_ge_pi` bounds the first multiple of `φ` at or above
+`π` and gives positivity of the sine at the preceding positive multiples.
 
 For angles `α, β > 0` and `γ ≥ 0` with
 `α + β + γ < π`, the quotient `(cos α cos β + cos γ) / (sin α sin β)` is greater than `1`; by the
@@ -116,6 +120,39 @@ theorem Real.sin_lt_sin_of_mem_Ioo {a x : ℝ} (ha : -(π / 2) ≤ a) (hx : x �
   rw [← sub_pos, sin_sub_sin]
   exact mul_pos (mul_pos zero_lt_two (sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)))
     (cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩)
+
+/-- The bound `x² cos x ≤ sin² x` for `|x| ≤ 3π/2`. It says that `1 / sin x - 1 / x` has nonnegative
+derivative between `0` and `π`; see `Real.monotoneOn_inv_sin_sub_inv`. -/
+theorem Real.sq_mul_cos_le_sin_sq {x : ℝ} (hx : |x| ≤ 3 * π / 2) : x ^ 2 * cos x ≤ sin x ^ 2 := by
+  wlog hx₀ : 0 ≤ x generalizing x
+  · simpa using this (x := -x) (by rwa [abs_neg]) (by linarith)
+  rw [abs_of_nonneg hx₀] at hx
+  rcases le_or_gt (π / 2) x with h | h
+  · exact (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg x)
+      (cos_nonpos_of_pi_div_two_le_of_le h (by linarith))).trans (sq_nonneg _)
+  -- With `s = x / 2`, combine `s cos s ≤ sin s` with `cos 2s = cos² s - sin² s ≤ cos⁴ s`.
+  have hcos : 0 < cos (x / 2) := cos_pos_of_mem_Ioo ⟨by linarith, by linarith⟩
+  have hcosx : 0 ≤ cos x := cos_nonneg_of_mem_Icc ⟨by linarith, h.le⟩
+  have htan : x / 2 * cos (x / 2) ≤ sin (x / 2) := by
+    rw [← le_div_iff₀ hcos, ← tan_eq_sin_div_cos]
+    exact le_tan (by linarith) (by linarith)
+  have hsq : (x / 2) ^ 2 * cos (x / 2) ^ 2 ≤ sin (x / 2) ^ 2 := by
+    rw [← mul_pow]
+    gcongr
+  have hc : cos x = cos (x / 2) ^ 2 - sin (x / 2) ^ 2 := by
+    rw [← cos_two_mul', mul_div_cancel₀ x two_ne_zero]
+  have hs : sin x = 2 * sin (x / 2) * cos (x / 2) := by
+    rw [← sin_two_mul, mul_div_cancel₀ x two_ne_zero]
+  have h₁ := sin_sq_add_cos_sq (x / 2)
+  refine le_of_mul_le_mul_right ?_ (pow_pos hcos 2)
+  calc x ^ 2 * cos x * cos (x / 2) ^ 2
+      = 4 * ((x / 2) ^ 2 * cos (x / 2) ^ 2) * cos x := by ring
+    _ ≤ 4 * sin (x / 2) ^ 2 * cos x := by gcongr
+    _ ≤ 4 * sin (x / 2) ^ 2 * (cos (x / 2) ^ 2 * cos (x / 2) ^ 2) := by
+        gcongr
+        rw [hc]
+        nlinarith [sq_nonneg (sin (x / 2) ^ 2)]
+    _ = sin x ^ 2 * cos (x / 2) ^ 2 := by rw [hs]; ring
 
 /-- A circle of positive perimeter `2πR` has positive radius `R`. This recovers the radius from
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
@@ -481,6 +518,19 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
   refine ⟨cosh d, exp d, hK, Real.one_lt_exp_iff.2 hd, ?_⟩
   rw [cosh_eq, exp_neg]
   field_simp
+
+
+/-- For `0 < φ < π / 2`, the least natural index `l` with `π ≤ l * φ` satisfies `3 ≤ l` and
+`l * φ < π + φ`. Also, `0 < sin (k * φ)` for every `0 < k < l`. -/
+theorem exists_nat_mul_ge_pi {φ : ℝ} (hφ₀ : 0 < φ) (hφ : φ < Real.pi / 2) :
+    ∃ l : ℕ, 3 ≤ l ∧ Real.pi ≤ l * φ ∧ (l * φ < Real.pi + φ) ∧
+      ∀ k : ℕ, 0 < k → k < l → 0 < Real.sin (k * φ) := by
+  refine ⟨⌈Real.pi / φ⌉₊, Nat.lt_ceil.2 ?_, le_ceil_div_mul hφ₀,
+    ceil_div_mul_lt_add Real.pi_pos.le hφ₀, fun k hk hkl ↦
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) ((lt_div_iff₀ hφ₀).1 (Nat.lt_ceil.1 hkl))⟩
+  rw [lt_div_iff₀ hφ₀]
+  push_cast
+  linarith
 
 end TauCeti
 

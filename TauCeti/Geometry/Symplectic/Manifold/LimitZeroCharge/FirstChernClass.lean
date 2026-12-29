@@ -90,12 +90,13 @@ the others, and let `Z` lie in the union of the cores. Then
 `lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension`),
 where `mᵢ` is the limit zero charge of a positively oriented normal disc of `Φ i` in a frame
 carrying `{ρ i ≤ 1}` into the open unit disc, and `i_!(U_(N i))` is the tubular extension of the
-Thom class of `N i`. Eventually along `l` a section `s k` vanishes nowhere off the open set
-`⋃ i, Φ i {ρ i < 1}`, a neighbourhood of `Z` inside the closed disc bundles, so its winding numbers
-compute `c₁(L)`
+Thom class of `N i`. Eventually along `l` a section `s k` vanishes nowhere off the interior of
+the union of the closed disc bundles, a neighbourhood of `Z`, so its winding numbers compute `c₁(L)`
 (`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle`). In
 the frame, the points of the closed disc bundle lie in a subdisc of radius `r < 1`, and the zeros
-of `s k` on the normal disc with them, so the winding numbers are the limit zero charges.
+of `s k` on the normal disc with them, so the winding numbers are the limit zero charges. For
+disjoint cores in a compact Hausdorff space, whose tubes may overlap, see
+`TauCeti.Geometry.Symplectic.Manifold.LimitZeroCharge.RelativeChernClass`.
 
 ## Main results
 
@@ -215,11 +216,7 @@ theorem eventually_exists_singularCohomologyπ_eq_and_sectionZeroCharge_eq
         (⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩ : C(Y, TotalSpace ℂ L)).sectionZeroCharge σ =
           relativeCharge c σ hσ := by
   filter_upwards [h.eventually_forall_ne_zero hS hZS] with k hk
-  refine ⟨_, ?_, fun σ hσ ↦ ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero
-    ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩ hk hσ⟩
-  rw [lineFirstChernClass_def, complexEulerClass_def]
-  exact (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _
-    (hs k) hk).symm
+  exact exists_singularCohomologyπ_eq_and_sectionZeroCharge_eq (hs k) hk
 
 /-- **Limit zero charges are charges of lifts of `c₁(L)`.** Let the sections `s k` form a section
 zero-charge limit with support `Z`, and let `S ⊇ Z` have compact complement. Let `σ` be a disc
@@ -411,16 +408,9 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_e
           ((Φ i).tubeNormalDisc (x i) (φ i)) := by
   have hdf : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)) := fun _ j hij ↦
     (hd hij).mono_right (range_subset_image_gaugeDiscBundle (hΦf j) (hρ j))
-  -- The open sets `Φ i {ρ i < 1}` form an open neighbourhood `U` of `Z` with compact complement.
-  set U := ⋃ i, Φ i '' {v | ρ i v < 1}
-  have hU : IsOpen U := isOpen_iUnion fun i ↦
-    (hΦ i).isOpenMap _ (isOpen_lt (hρ i).continuous continuous_const)
-  have hZU : Z ⊆ U := hZ.trans (iUnion_mono fun i ↦ by
-    rintro _ ⟨b, rfl⟩
-    exact ⟨_, ((hρ i).eq_zero_of_snd_eq_zero (zeroSection_snd ℂ (N i) b)).trans_lt one_pos,
-      hΦf i b⟩)
-  have hUN : U ⊆ ⋃ i, Φ i '' gaugeDiscBundle (ρ i) :=
-    iUnion_mono fun i ↦ image_mono fun v hv ↦ mem_gaugeDiscBundle.2 (le_of_lt hv)
+  -- The interior of the union of the closed disc bundles is an open neighbourhood of `Z`.
+  have hZU : Z ⊆ interior (⋃ i, Φ i '' gaugeDiscBundle (ρ i)) :=
+    hZ.trans (iUnion_range_subset_interior_iUnion_image_gaugeDiscBundle hΦ hΦf hρ)
   -- In the frame `φ i`, the points of the fibre where `ρ i ≤ 1` lie in a disc of radius `r i < 1`.
   have hr (i : κ) :
       ∃ r < 1, {z : ℂ | ρ i (TotalSpace.mk' ℂ (x i) (φ i z)) ≤ 1} ⊆ Metric.ball 0 r :=
@@ -433,8 +423,8 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_e
   -- A normal disc meets `Z` only at its centre, and the closed disc bundles in its subdisc of
   -- radius `r i`.
   refine h.eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le
-    hU.isClosed_compl.isCompact hZU hUN (fun i ↦ (Φ i).tubeNormalDisc (x i) (φ i))
-    hr₁ (fun i z hz ↦ ?_) fun i z hz ↦ ?_
+    isOpen_interior.isClosed_compl.isCompact hZU interior_subset
+    (fun i ↦ (Φ i).tubeNormalDisc (x i) (φ i)) hr₁ (fun i z hz ↦ ?_) fun i z hz ↦ ?_
   · have hz0 := hZ hz
     rw [← mem_preimage, preimage_tubeNormalDisc_iUnion_range (fun i ↦ (hΦ i).injective) hΦf hdf i
       (x i) (φ i), mem_singleton_iff] at hz0
