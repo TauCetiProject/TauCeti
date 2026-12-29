@@ -49,6 +49,8 @@ then the codimension.
 
 * `RootPairing.Base.root'_baseChange_apply_mem_Ioo`: the values of a positive root on `f(A)`.
 * `RootPairing.Base.alcoveShift_mul`: the cocycle relation.
+* `RootPairing.Base.alcoveShift_weylGroupToExtendedAffine_eq_zero_iff`: the roots along which an
+  element of the finite Weyl group does not shift the alcove.
 * `RootPairing.Base.alcoveShift_reflectionPerm_self`: the shifts along opposite roots are opposite.
 * `RootPairing.Base.iwahoriWeylLength_eq_sum_toNat_alcoveShift` and
   `RootPairing.Base.iwahoriWeylLength_eq_sum_natAbs_alcoveShift`: the length as a sum of shifts.
@@ -128,6 +130,17 @@ theorem alcoveShift_cocharacterTranslation (x : Multiplicative N) (j : ι) :
     b.alcoveShift (P.cocharacterTranslation x) j = P.root' j x.toAdd := by
   classical
   simp [alcoveShift_def]
+
+/-- **An element `v` of the finite Weyl group does not shift the alcove along `v αᵢ`** exactly when
+`αᵢ` and `v αᵢ` have the same sign. -/
+theorem alcoveShift_weylGroupToExtendedAffine_eq_zero_iff (v : P.weylGroup) (i : ι) :
+    b.alcoveShift (P.weylGroupToExtendedAffine v) (P.weylGroupToPerm v i) = 0 ↔
+      (b.IsPos (P.weylGroupToPerm v i) ↔ b.IsPos i) := by
+  classical
+  have h0 : (P.weylGroupToExtendedAffine v).val 0 = 0 := by simp
+  rw [alcoveShift_def, extendedAffineWeylGroupToWeylGroup_weylGroupToExtendedAffine,
+    _root_.Equiv.symm_apply_apply, h0, map_zero]
+  split_ifs <;> simp_all
 
 /-- A based automorphism `δ` carries the shift of `f` along `αⱼ` to the shift of `δ f δ⁻¹` along
 `α_{δ j}`. -/

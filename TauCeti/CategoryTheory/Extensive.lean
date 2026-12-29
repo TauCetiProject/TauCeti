@@ -25,6 +25,8 @@ union of the fibre products.
 * `CategoryTheory.FinitaryPreExtensive.isPullback_sigmaMap_sigmaDesc_id`: in a finitary
   pre-extensive category, the base change of the fold map `∐_j Y ⟶ Y` along `f : S ⟶ Y` is the
   fold map `∐_j S ⟶ S`.
+* `CategoryTheory.FinitaryExtensive.isIso_inl_of_epi`: in a finitary extensive category, a coproduct
+  inclusion which is an epimorphism is an isomorphism.
 -/
 
 public section
@@ -83,3 +85,27 @@ lemma isPullback_sigmaMap_sigmaDesc_id {J : Type*} [Finite J] {S Y : C} (f : S �
     (Sigma.desc fun _ ↦ 𝟙 Y) f (fun _ ↦ f) (fun _ ↦ 𝟙 _) (fun _ ↦ IsPullback.id_vert f) hS
 
 end CategoryTheory.FinitaryPreExtensive
+
+namespace CategoryTheory.FinitaryExtensive
+
+variable {C : Type u} [Category.{v} C] [FinitaryExtensive C]
+
+/-- In a finitary extensive category, the inclusion of a summand is an isomorphism if it is an
+epimorphism: the other summand is initial. -/
+theorem isIso_inl_of_epi {X Y : C} {c : BinaryCofan X Y} (hc : IsColimit c) [Epi c.inl] :
+    IsIso c.inl := by
+  -- The two inclusions of `c.pt` into `c.pt ⨿ c.pt` agree on `X`, hence everywhere, hence on `Y`.
+  have h : (coprod.inl : c.pt ⟶ c.pt ⨿ c.pt) =
+      hc.desc (BinaryCofan.mk (c.inl ≫ coprod.inl) (c.inr ≫ coprod.inr)) := by
+    rw [← cancel_epi c.inl]
+    exact (hc.fac (BinaryCofan.mk (c.inl ≫ coprod.inl) (c.inr ≫ coprod.inr)) ⟨.left⟩).symm
+  have h' : c.inr ≫ coprod.inl = c.inr ≫ (coprod.inr : c.pt ⟶ c.pt ⨿ c.pt) := by
+    rw [h]
+    exact hc.fac (BinaryCofan.mk (c.inl ≫ coprod.inl) (c.inr ≫ coprod.inr)) ⟨.right⟩
+  -- So the inclusion of `Y` factors through the initial pullback of the two inclusions.
+  obtain ⟨t, -, -⟩ := (isPullback_initial_to_binaryCofan (coprodIsCoprod c.pt c.pt)).exists_lift
+    c.inr c.inr h'
+  have : IsIso t := initialIsInitial.isIso_to t
+  exact (BinaryCofan.isColimit_iff_isIso_inl (initialIsInitial.ofIso (asIso t).symm) _).mp ⟨hc⟩
+
+end CategoryTheory.FinitaryExtensive

@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Binomial
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Kernel.Lazy
+public import TauCeti.Probability.MarkovChain.Period
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.Probability.Distributions.Binomial.Basic
 import TauCeti.Probability.Distributions.Binomial.TotalVariation
@@ -41,8 +42,11 @@ path space is the preimage of an event `A_n` under the `n`-fold shift for every 
 `Λ n y = Pᵧ(A_n)`, this is what makes the tail events of a lazy chain invariant events up to null
 sets.
 
+Each state returns to itself in one step with positive probability, so a lazy chain is aperiodic.
+
 ## Main results
 
+* `ProbabilityTheory.Kernel.isAperiodic_lazyKernel`: the lazy version of a kernel is aperiodic.
 * `ProbabilityTheory.Kernel.lazyKernel_pow_apply`: `(lazyKernel η ^ n) x` is the mixture of the
   laws `(η ^ k) x` with fair binomial weights.
 * `ProbabilityTheory.Kernel.tvDist_pow_apply_pow_succ_apply_le_of_lazy`: for a lazy Markov kernel,
@@ -72,6 +76,12 @@ open scoped ENNReal Topology
 namespace ProbabilityTheory.Kernel
 
 variable {α : Type*} [MeasurableSpace α]
+
+/-- The lazy version of a kernel is aperiodic: it holds every state with probability at least
+`1 / 2`. -/
+theorem isAperiodic_lazyKernel (κ : Kernel α α) : κ.lazyKernel.IsAperiodic :=
+  isAperiodic_iff.2 fun _ => period_eq_one_of_pos_apply <|
+    (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top).trans_le (inv_two_le_lazyKernel_apply_of_mem κ rfl)
 
 /-- **Binomial expansion of a lazy kernel.** `n` steps of the lazy version of `η` from `x` are
 `K` steps of `η` from `x`, where `K` is a fair binomial variable with `n` trials:

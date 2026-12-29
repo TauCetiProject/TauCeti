@@ -23,7 +23,7 @@ multisets are its ramification partitions.
 
 Summing over all added points gives the combinatorial form of the Riemann–Hurwitz formula: the
 total ramification `∑ (e - 1)` is `2 n - χ`, where `χ` is the Euler characteristic of the monodromy
-triple, so for a connected cover of genus `g` it is `2 n + 2 g - 2`.
+triple, so for a connected cover whose monodromy triple has genus `g` it is `2 n + 2 g - 2`.
 
 ## Main results
 
@@ -34,8 +34,8 @@ triple, so for a connected cover of genus `g` it is `2 n + 2 g - 2`.
   `TauCeti.FilledCover.sum_degree_overInf`: over each puncture the local degrees sum to `n`.
 * `TauCeti.FilledCover.sum_degree`: the local degrees of all added points sum to `3 n`.
 * `TauCeti.FilledCover.sum_degree_sub_one`: the total ramification is `2 n - χ`.
-* `TauCeti.FilledCover.two_mul_genus_sub_two`: the Riemann–Hurwitz formula
-  `2 g - 2 = -2 n + ∑ (e - 1)` for a connected cover.
+* `TauCeti.FilledCover.two_mul_genus_sub_two`: the combinatorial Riemann–Hurwitz formula
+  `2 g - 2 = -2 n + ∑ (e - 1)` for a connected cover, with `g` the genus of the monodromy triple.
 
 ## References
 
@@ -116,10 +116,12 @@ theorem sum_degree_sub_one [Fintype (FilledPoint p)] :
   push_cast
   ring
 
-/-- **The Riemann–Hurwitz formula for a filled cover.** For a connected cover of degree `n`, whose
-monodromy triple has genus `g`, the total ramification `∑ (e - 1)` over the added points satisfies
-`2 g - 2 = -2 n + ∑ (e - 1)`. This is the shape of the Riemann–Hurwitz formula for a degree-`n`
-branched cover of the Riemann sphere, which has genus `0`. -/
+/-- **The combinatorial Riemann–Hurwitz formula for a filled cover.** For a connected cover of
+degree `n`, whose monodromy triple has genus `g`, the total ramification `∑ (e - 1)` over the added
+points satisfies `2 g - 2 = -2 n + ∑ (e - 1)`. This is the shape of the Riemann–Hurwitz formula for
+a degree-`n` branched cover of the Riemann sphere, which has genus `0`. Here `g` is the genus of the
+permutation triple, defined by counting cycles; that it is the genus of the filled surface is proved
+in `TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.Genus`. -/
 theorem two_mul_genus_sub_two [PathConnectedSpace E] [Fintype (FilledPoint p)] :
     2 * ((hp.monodromyTriple ν).genus : ℤ) - 2 = -2 * n + ∑ i, ((degree p i : ℤ) - 1) := by
   rw [sum_degree_sub_one hp ν, ← (hp.isConnected_monodromyTriple ν).two_sub_two_mul_genus]

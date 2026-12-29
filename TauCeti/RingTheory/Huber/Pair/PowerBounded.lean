@@ -6,37 +6,56 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Pair
-public import TauCeti.RingTheory.Huber.Pair.Category
-public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 import TauCeti.RingTheory.Huber.OpenIdeal
 
 /-!
-# Power-bounded Huber pairs and relative fibre products
+# Morphisms of power-bounded Huber pairs
 
 A continuous ring homomorphism `φ : A → B` out of a Tate ring carries power-bounded elements to
 power-bounded elements (`TauCeti.Huber.IsPowerBounded.map_of_isTateRing`), so it is a morphism
 `(A, A°) → (B, B°)` of the Huber pairs `TauCeti.Huber.Pair.powerBounded`.
 
-## Main definitions and results
+## Main definitions
+
+* `TauCeti.Huber.Pair.toPowerBounded`: the identity on the ring as a morphism
+  `(A, A⁺) → (A, A°)`.
 
 * `TauCeti.Huber.Pair.powerBoundedHom`: a continuous ring homomorphism out of a Tate ring, as a
   morphism of the Huber pairs of power-bounded elements.
-
-* `HuberPairCat.toPowerBounded` induces restriction from `R°` to `R⁺` on functors of Huber pairs.
-* `HuberPairCat.toRingHom_toPowerBounded` identifies the underlying ring homomorphism.
-* `HuberPairCat.isPullback_powerBounded` compares the relative fibre products when the
-  square at `(R, R°)` is a pullback and the fibre products exist.
-* `HuberPairCat.pullback_map_powerBounded_comp` compares the maps for two such squares
-  and their composite when all three fibre products exist.
-
-## References
-
-* Peter Scholze, *Étale cohomology of diamonds*, Proposition 18.6, p. 103.
 -/
 
 public section
 
 namespace TauCeti.Huber.Pair
+
+section
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+
+/-- The identity on `A` gives a morphism `(A, A⁺) → (A, A°)` because `A⁺ ⊆ A°`. -/
+def toPowerBounded (S : Pair A) : S.Hom (powerBounded A) :=
+  Hom.ofLE (by rw [powerBounded_plus]; exact S.isRingOfIntegralElements.le_powerBoundedSubring)
+
+/-- The canonical morphism has identity underlying ring map. -/
+@[simp]
+theorem Hom.toRingHom_toPowerBounded (S : Pair A) :
+    S.toPowerBounded.toRingHom = RingHom.id A :=
+  Hom.toRingHom_ofLE _
+
+/-- The map to the power-bounded pair is the inclusion for any proof of the plus-ring inequality. -/
+theorem toPowerBounded_eq_ofLE (S : Pair A) (h : S.plus ≤ (powerBounded A).plus) :
+    S.toPowerBounded = Hom.ofLE h := by
+  apply Hom.ext
+  rw [Hom.toRingHom_toPowerBounded, Hom.toRingHom_ofLE]
+
+/-- The morphism from the maximal pair to itself is the identity. -/
+@[simp]
+theorem toPowerBounded_powerBounded :
+    (powerBounded A).toPowerBounded = Hom.id (powerBounded A) := by
+  apply Hom.ext
+  simp
+
+end
 
 variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
@@ -57,63 +76,11 @@ noncomputable def powerBoundedHom (φ : A →+* B) (hφ : Continuous φ) :
 theorem Hom.toRingHom_powerBoundedHom (φ : A →+* B) (hφ : Continuous φ) :
     (powerBoundedHom φ hφ).toRingHom = φ := (rfl)
 
+/-- The canonical morphisms to the power-bounded pairs are natural out of a Tate ring. -/
+theorem Hom.toPowerBounded_naturality {S : Pair A} {T : Pair B} (f : Hom S T) :
+    T.toPowerBounded.comp f =
+      (powerBoundedHom f.toRingHom f.continuous_toRingHom).comp S.toPowerBounded := by
+  ext
+  simp
+
 end TauCeti.Huber.Pair
-
-namespace TauCeti.HuberPairCat
-
-open CategoryTheory Limits Huber
-
-universe u
-
-/-- The identity on the underlying ring from `(R, R⁺)` to `(R, R°)`. -/
-def toPowerBounded (S : HuberPairCat.{u}) : S ⟶ of (Pair.powerBounded S) :=
-  ofHom {
-    toRingHom := RingHom.id S
-    continuous_toRingHom := continuous_id
-    map_mem_plus := by
-      intro x hx
-      rw [RingHom.id_apply, Pair.powerBounded_plus]
-      exact S.pair.isRingOfIntegralElements.le_powerBoundedSubring hx }
-
-/-- The map to the power-bounded pair induces the identity on the underlying ring. -/
-@[simp]
-theorem toRingHom_toPowerBounded (S : HuberPairCat.{u}) :
-    S.toPowerBounded.hom.toRingHom = RingHom.id S := (rfl)
-
-variable {C : Type*} [Category* C] {X Y X' Y' X'' Y'' : HuberPairCat.{u} ⥤ C}
-
-section
-variable (S : HuberPairCat.{u}) (f : X ⟶ Y) (f' : X' ⟶ Y') (a : X' ⟶ X) (b : Y' ⟶ Y)
-  (h : IsPullback (f'.app (of (Pair.powerBounded S))) (a.app (of (Pair.powerBounded S)))
-    (b.app (of (Pair.powerBounded S))) (f.app (of (Pair.powerBounded S))))
-  [HasPullback (f.app (of (Pair.powerBounded S))) (Y.map S.toPowerBounded)]
-  [HasPullback (f'.app (of (Pair.powerBounded S))) (Y'.map S.toPowerBounded)]
-
-/-- If the square at `(R, R°)` is a pullback, the map between the relative fibre products
-at `(R, R⁺)` is a base change along `b.app S`, provided both fibre products exist. -/
-theorem isPullback_powerBounded :
-    IsPullback
-      (pullback.map _ _ _ _ (a.app _) (b.app S) (b.app _) h.w
-        (b.naturality S.toPowerBounded))
-      (pullback.snd _ _) (pullback.snd _ _) (b.app S) :=
-  h.pullback_map_snd (b.naturality S.toPowerBounded)
-
-variable (f'' : X'' ⟶ Y'') (c : X'' ⟶ X') (d : Y'' ⟶ Y')
-  (h' : IsPullback (f''.app (of (Pair.powerBounded S))) (c.app (of (Pair.powerBounded S)))
-    (d.app (of (Pair.powerBounded S))) (f'.app (of (Pair.powerBounded S))))
-  [HasPullback (f''.app (of (Pair.powerBounded S))) (Y''.map S.toPowerBounded)]
-
-/-- For two successive pullback squares at `(R, R°)` and the three indicated fibre products,
-the map of relative fibre products for the composite is the composite of the two maps. -/
-theorem pullback_map_powerBounded_comp :
-    pullback.map _ _ _ _ (c.app _) (d.app S) (d.app _) h'.w
-      (d.naturality S.toPowerBounded) ≫
-    pullback.map _ _ _ _ (a.app _) (b.app S) (b.app _) h.w
-      (b.naturality S.toPowerBounded) =
-    pullback.map _ _ _ _ ((c ≫ a).app _) ((d ≫ b).app S) ((d ≫ b).app _)
-      (h'.paste_vert h).w ((d ≫ b).naturality S.toPowerBounded) :=
-  pullback.map_comp _ _ _ _ _ _ _ _ _ _
-
-end
-
-end TauCeti.HuberPairCat

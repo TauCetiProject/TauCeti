@@ -20,6 +20,10 @@ for the extended norms (`TauCeti.enorm_le_coe_mul_enorm_iff`).
 A bound `‖u‖ ≤ A dist(x, x') ^ β (a + b)` on an increment, such as that of a singular kernel between
 two poles `x` and `x'`, gives the same bound for the extended norm and the extended distance
 (`TauCeti.eNorm_le_mul_edist_rpow_mul_add`). Hölder conditions are stated in extended distances.
+
+For `s ≥ 0` the product `‖x‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)` is at most
+`2 ^ s * (1 + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s))` (`TauCeti.enorm_rpow_mul_enorm_add_rpow_neg_le`). This
+moves the weight from `x` to `z` in estimates of negative powers of the norm of a translate.
 -/
 
 public section
@@ -66,5 +70,22 @@ theorem eNorm_le_mul_edist_rpow_mul_add {X E : Type*} [PseudoMetricSpace X] [Sem
         rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul A.coe_nonneg,
           ENNReal.ofReal_coe_nnreal]
     _ ≤ _ := by gcongr; exact ENNReal.ofReal_add_le
+
+/-- For `s ≥ 0`, `‖x‖ ^ s * ‖x + z‖ ^ (-s) ≤ 2 ^ s * (1 + ‖z‖ ^ s * ‖x + z‖ ^ (-s))`, with extended
+norms and powers in `ℝ≥0∞`. -/
+theorem enorm_rpow_mul_enorm_add_rpow_neg_le {E : Type*} [SeminormedAddGroup E] {s : ℝ}
+    (hs : 0 ≤ s) (x z : E) :
+    ‖x‖ₑ ^ s * ‖x + z‖ₑ ^ (-s) ≤ 2 ^ s * (1 + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)) := by
+  have h : ‖x‖ₑ ≤ ‖x + z‖ₑ + ‖z‖ₑ := by simpa using eNorm_sub_le (a := x + z) (b := z)
+  calc ‖x‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)
+      ≤ 2 ^ s * (‖x + z‖ₑ ^ s + ‖z‖ₑ ^ s) * ‖x + z‖ₑ ^ (-s) := by
+        gcongr
+        exact (ENNReal.rpow_le_rpow h hs).trans
+          (ENNReal.add_rpow_le_two_rpow_mul_rpow_add_rpow _ _ hs)
+    _ = 2 ^ s * (‖x + z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s) + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)) := by ring
+    _ ≤ 2 ^ s * (1 + ‖z‖ₑ ^ s * ‖x + z‖ₑ ^ (-s)) := by
+        gcongr
+        rw [ENNReal.rpow_neg]
+        exact ENNReal.mul_inv_le_one _
 
 end TauCeti

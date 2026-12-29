@@ -173,18 +173,8 @@ on the subobject extends to the ambient comodule. -/
 theorem matrixCoefficientSubmodule_le_of_mono {M N : FGComoduleCat.{u, v, w} K C} (f : M ⟶ N)
     [Mono f] :
     Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := M) ≤
-      Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := N) := by
-  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective f.hom.toLinearMap
-    (LinearMap.ker_eq_bot.2 (injective_of_mono f))
-  refine Comodule.matrixCoefficientSubmodule_le fun φ m ↦ ?_
-  have h : Comodule.matrixCoefficient (R := K) (C := C) φ m =
-      Comodule.matrixCoefficient (R := K) (C := C) (φ ∘ₗ g) (f.hom m) := by
-    rw [Comodule.matrixCoefficient_map]
-    congr 1
-    ext x
-    exact congrArg φ (LinearMap.congr_fun hg x).symm
-  rw [h]
-  exact Comodule.matrixCoefficient_mem_submodule (R := K) (C := C) _ _
+      Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := N) :=
+  Comodule.matrixCoefficientSubmodule_le_of_injective f.hom (injective_of_mono f)
 
 /-- **Pulling back along comodule morphisms.** Let `Φ : M → V` and `Ψ : B → V` be morphisms of
 comodules into a comodule `V` in any universe, with `Φ` injective and its range contained in that

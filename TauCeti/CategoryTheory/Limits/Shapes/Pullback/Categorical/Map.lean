@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
 
 /-!
 # Functors of categorical pullbacks induced by a transformation of cospans
@@ -31,6 +33,8 @@ composites of transformations. The special case in which only `C` and `G` change
 ## Main definitions
 
 * `CategoryTheory.Limits.CategoricalPullback.map`: the functor `F ⊡ G ⥤ F' ⊡ G'`.
+* `CategoryTheory.Limits.CategoricalPullback.essSurj_map`: it is essentially surjective when `L` and
+  `R` are and `M` is full and reflects isomorphisms.
 * `CategoryTheory.Limits.CategoricalPullback.mapIsoOfIso`: isomorphic transformations induce
   isomorphic functors.
 * `CategoryTheory.Limits.CategoricalPullback.mapIdIso`,
@@ -95,6 +99,33 @@ theorem map_obj (x : F ⊡ G) :
 
 @[simp] theorem map_map_snd {x y : F ⊡ G} (f : x ⟶ y) :
     ((map ψ).map f).snd = ψ.right.map f.snd := (rfl)
+
+/-- The functor induced by a transformation of cospans is essentially surjective when its two outer
+functors are and its middle functor is full and reflects isomorphisms, for instance when its middle
+functor is fully faithful. -/
+instance essSurj_map [ψ.left.EssSurj] [ψ.right.EssSurj] [ψ.base.Full]
+    [ψ.base.ReflectsIsomorphisms] : (map ψ).EssSurj where
+  mem_essImage x := by
+    let a := ψ.left.objObjPreimageIso x.fst
+    let c := ψ.right.objObjPreimageIso x.snd
+    let e : ψ.base.obj (F.obj (ψ.left.objPreimage x.fst)) ≅
+        ψ.base.obj (G.obj (ψ.right.objPreimage x.snd)) :=
+      ψ.squareLeft.iso.app _ ≪≫ F'.mapIso a ≪≫ x.iso ≪≫ (G'.mapIso c).symm ≪≫
+        (ψ.squareRight.iso.app _).symm
+    obtain ⟨i, hi⟩ := essImage_mapBase_iff.1 <|
+      Functor.EssSurj.mem_essImage (F := mapBase F G ψ.base) ⟨_, _, e⟩
+    have hi' : ψ.base.map i.hom = e.hom := congrArg Iso.hom hi
+    refine ⟨⟨_, _, i⟩, ⟨mkIso a c ?_⟩⟩
+    rw [map_obj_iso_hom]
+    have h : F'.map a.hom ≫ x.iso.hom =
+        (F'.map a.hom ≫ x.iso.hom ≫ G'.map c.inv) ≫ G'.map c.hom := by
+      simp [← Functor.map_comp]
+    simp only [hi', e, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Functor.mapIso_inv,
+      Iso.app_hom, Iso.app_inv, Category.assoc, Iso.inv_hom_id_app, Iso.inv_hom_id_app_assoc]
+    -- The identity left over from the square lies over an object that is `G' (R c)` only by
+    -- definition, so `simp` cannot remove it.
+    exact h.trans <| congrArg (· ≫ G'.map c.hom) <|
+      congrArg (F'.map a.hom ≫ x.iso.hom ≫ ·) (Category.comp_id _).symm
 
 /-- Isomorphic transformations of cospans induce isomorphic functors of categorical pullbacks. The
 component at `(a, c, α)` is the pair of components at `a` and `c` of the outer isomorphisms. -/

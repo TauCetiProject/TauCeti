@@ -39,6 +39,8 @@ group of automorphisms partitioned by subgroups.
 
 ## Main results
 
+* `Subgroup.card_subgroupOf_eq_of_range_eq`: the order of a subgroup `H ≤ K`, read in `K`, is the
+  number of parameters of an injective parametrization of `H`.
 * `Subgroup.card_lt_card_of_ne_top`: a proper subgroup of a finite group has strictly smaller
   cardinality than the group.
 * `Subgroup.exists_ne_one_of_natCard_ne_one`, `AddSubgroup.exists_ne_zero_of_natCard_ne_one`:
@@ -71,6 +73,13 @@ noncomputable def fintypeOfFinite (H : Subgroup G) [Finite H] : Fintype H :=
 theorem card_subgroupOf_comm (H K : Subgroup G) :
     Nat.card (H.subgroupOf K) = Nat.card (K.subgroupOf H) := by
   rw [← card_subtype K, ← card_subtype H, subgroupOf_map_subtype, subgroupOf_map_subtype, inf_comm]
+
+/-- If `H ≤ K` and `H` is the range of an injective map `f : ι → G`, then `H`, read in `K`, has as
+many elements as `ι`. -/
+theorem card_subgroupOf_eq_of_range_eq {ι : Type*} {H K : Subgroup G} (hHK : H ≤ K) {f : ι → G}
+    (hf : f.Injective) (hrange : Set.range f = H) : Nat.card (H.subgroupOf K) = Nat.card ι := by
+  rw [Nat.card_congr (subgroupOfEquivOfLe hHK).toEquiv, ← SetLike.coe_sort_coe, ← hrange,
+    Nat.card_range_of_injective hf]
 
 /-- A proper subgroup `H` of a finite group `G` has strictly smaller cardinality. -/
 theorem card_lt_card_of_ne_top [Finite G] (H : Subgroup G)
