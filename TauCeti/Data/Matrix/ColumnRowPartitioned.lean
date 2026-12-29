@@ -54,7 +54,11 @@ diagonal in the coordinates given by a complement of `V`.
 * `Matrix.fromRows_mul_mul_fromCols_eq_fromBlocks`: the block diagonal matrix.
 
 Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
-variants).
+variants), and partitioning by rows or columns gives equivalences `Matrix.fromRowsEquiv` and
+`Matrix.fromColsEquiv`.
+
+* `Matrix.sum_fromRows`, `Matrix.sum_fromCols`: a sum over partitioned matrices is an iterated sum
+  over the two blocks.
 -/
 
 public section
@@ -209,6 +213,56 @@ theorem toRows₁_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
 theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
     (A.map f).toRows₂ = A.toRows₂.map f := by
   ext; rfl
+
+/-- Concatenating two matrices with the same columns is an equivalence
+`Matrix m₁ n R × Matrix m₂ n R ≃ Matrix (m₁ ⊕ m₂) n R`. -/
+def fromRowsEquiv : Matrix m₁ n R × Matrix m₂ n R ≃ Matrix (m₁ ⊕ m₂) n R :=
+  ((of.symm.prodCongr of.symm).trans (Equiv.sumArrowEquivProdArrow m₁ m₂ (n → R)).symm).trans of
+
+/-- Applying `Matrix.fromRowsEquiv` concatenates the two matrices by rows. -/
+@[simp] theorem fromRowsEquiv_apply (A : Matrix m₁ n R × Matrix m₂ n R) :
+    fromRowsEquiv A = fromRows A.1 A.2 := by
+  ext (i | i) j <;> rfl
+
+/-- The inverse of `Matrix.fromRowsEquiv` extracts the top and bottom row blocks. -/
+@[simp] theorem fromRowsEquiv_symm_apply (A : Matrix (m₁ ⊕ m₂) n R) :
+    fromRowsEquiv.symm A = (A.toRows₁, A.toRows₂) := by
+  rfl
+
+/-- Concatenating two matrices with the same rows is an equivalence
+`Matrix m n₁ R × Matrix m n₂ R ≃ Matrix m (n₁ ⊕ n₂) R`. -/
+def fromColsEquiv : Matrix m n₁ R × Matrix m n₂ R ≃ Matrix m (n₁ ⊕ n₂) R :=
+  (((of.symm.prodCongr of.symm).trans
+    (Equiv.arrowProdEquivProdArrow m (fun _ ↦ n₁ → R) (fun _ ↦ n₂ → R)).symm).trans
+    (Equiv.piCongrRight fun _ ↦ (Equiv.sumArrowEquivProdArrow n₁ n₂ R).symm)).trans of
+
+/-- Applying `Matrix.fromColsEquiv` concatenates the two matrices by columns. -/
+@[simp] theorem fromColsEquiv_apply (A : Matrix m n₁ R × Matrix m n₂ R) :
+    fromColsEquiv A = fromCols A.1 A.2 := by
+  ext i (j | j) <;> rfl
+
+/-- The inverse of `Matrix.fromColsEquiv` extracts the left and right column blocks. -/
+@[simp] theorem fromColsEquiv_symm_apply (A : Matrix m (n₁ ⊕ n₂) R) :
+    fromColsEquiv.symm A = (A.toCols₁, A.toCols₂) := by
+  rfl
+
+/-- A sum over all matrices with rows indexed by `m₁ ⊕ m₂` is an iterated sum over the top and
+bottom row blocks. -/
+theorem sum_fromRows {M : Type*} [Fintype (Matrix m₁ n R)] [Fintype (Matrix m₂ n R)]
+    [Fintype (Matrix (m₁ ⊕ m₂) n R)] [AddCommMonoid M] (F : Matrix (m₁ ⊕ m₂) n R → M) :
+    ∑ A : Matrix (m₁ ⊕ m₂) n R, F A =
+      ∑ A₁ : Matrix m₁ n R, ∑ A₂ : Matrix m₂ n R, F (fromRows A₁ A₂) := by
+  rw [← fromRowsEquiv.sum_comp, Fintype.sum_prod_type]
+  simp only [fromRowsEquiv_apply]
+
+/-- A sum over all matrices with columns indexed by `n₁ ⊕ n₂` is an iterated sum over the left
+and right column blocks. -/
+theorem sum_fromCols {M : Type*} [Fintype (Matrix m n₁ R)] [Fintype (Matrix m n₂ R)]
+    [Fintype (Matrix m (n₁ ⊕ n₂) R)] [AddCommMonoid M] (F : Matrix m (n₁ ⊕ n₂) R → M) :
+    ∑ A : Matrix m (n₁ ⊕ n₂) R, F A =
+      ∑ A₁ : Matrix m n₁ R, ∑ A₂ : Matrix m n₂ R, F (fromCols A₁ A₂) := by
+  rw [← fromColsEquiv.sum_comp, Fintype.sum_prod_type]
+  simp only [fromColsEquiv_apply]
 
 end Blocks
 

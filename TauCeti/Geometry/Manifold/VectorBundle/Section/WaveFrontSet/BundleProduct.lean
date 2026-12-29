@@ -92,6 +92,10 @@ since contractions do not enlarge wave front sets.
 * `TauCeti.BundleDistribution.mapCLM_bundleTensorCovector_bundleProduct`,
   `TauCeti.BundleDistribution.eq_bundleProduct_iff`: `⟨S T, α ⊗ β⟩ = ⟨S, α⟩ ⟨T, β⟩`, and this
   characterizes `S T`.
+* `TauCeti.BundleDistribution.bundleProduct_mapCLM_mapCLM`: the product is natural in bundle maps,
+  `(A S) (B T) = (A ⊗ B) (S T)`, with the one-sided forms
+  `TauCeti.BundleDistribution.bundleProduct_mapCLM_left` and
+  `TauCeti.BundleDistribution.bundleProduct_mapCLM_right`.
 * `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset`: Hörmander's bound for the wave
   front set of the product.
 * `TauCeti.BundleDistribution.waveFrontSet_bundleProduct_subset_productCone`: the wave front set
@@ -177,7 +181,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
   [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W I]
   [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)]
 
-/-! ### Hörmander's condition for contractions -/
+/-! ### Hörmander's condition and bundle maps -/
 
 namespace BundleDistribution
 
@@ -189,18 +193,64 @@ variable {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebr
 omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
   [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)] in
-/-- Contracting two distributional sections without opposite covectors with smooth covector fields
-gives scalar distributions without opposite covectors, since contraction does not enlarge wave
-front sets. -/
+/-- Applying a smooth bundle map `A` to the first of two distributional sections without opposite
+covectors gives distributional sections without opposite covectors, since bundle maps do not
+enlarge wave front sets. -/
+theorem NoOppositeCovectors.mapCLM_left (h : NoOppositeCovectors S T)
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V' : M → Type*} [TopologicalSpace (TotalSpace G V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+    [FiberBundle G V'] [VectorBundle ℝ G V'] [ContMDiffVectorBundle ∞ G V' I]
+    {A : ∀ x, V x →L[ℝ] V' x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x))) :
+    NoOppositeCovectors (mapCLM hA S) T :=
+  noOppositeCovectors_iff.2 fun x ξ hξ ↦
+    noOppositeCovectors_iff.1 h x ξ (waveFrontSet_mapCLM_subset hA S hξ)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)] in
+/-- Applying a smooth bundle map `B` to the second of two distributional sections without opposite
+covectors gives distributional sections without opposite covectors, since bundle maps do not
+enlarge wave front sets. -/
+theorem NoOppositeCovectors.mapCLM_right (h : NoOppositeCovectors S T)
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : M → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)] [∀ x, TopologicalSpace (W' x)]
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul ℝ (W' x)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' I]
+    {B : ∀ x, W x →L[ℝ] W' x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (B x))) :
+    NoOppositeCovectors S (mapCLM hB T) :=
+  (h.symm.mapCLM_left hB).symm
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
+  [∀ x, TopologicalSpace (V x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W x)] in
+/-- Applying smooth bundle maps `A` and `B` to two distributional sections without opposite
+covectors gives distributional sections without opposite covectors, since bundle maps do not
+enlarge wave front sets. In particular this applies to contractions with smooth covector fields. -/
 theorem NoOppositeCovectors.mapCLM_mapCLM (h : NoOppositeCovectors S T)
-    {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x} {φ : ∀ x, W x →L[ℝ] Trivial M ℝ x}
-    (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x)))
-    (hφ : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] ℝ)) ∞
-      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] ℝ) (E := fun x ↦ W x →L[ℝ] Trivial M ℝ x) x (φ x))) :
-    NoOppositeCovectors (mapCLM hε S) (mapCLM hφ T) :=
-  noOppositeCovectors_iff.2 fun x ξ hξ hξ' ↦ noOppositeCovectors_iff.1 h x ξ
-    (waveFrontSet_mapCLM_subset hε S hξ) (waveFrontSet_mapCLM_subset hφ T hξ')
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V' : M → Type*} [TopologicalSpace (TotalSpace G V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+    [FiberBundle G V'] [VectorBundle ℝ G V'] [ContMDiffVectorBundle ∞ G V' I]
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : M → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)] [∀ x, TopologicalSpace (W' x)]
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul ℝ (W' x)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' I]
+    {A : ∀ x, V x →L[ℝ] V' x} {B : ∀ x, W x →L[ℝ] W' x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x)))
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (B x))) :
+    NoOppositeCovectors (mapCLM hA S) (mapCLM hB T) :=
+  (h.mapCLM_left hA).mapCLM_right hB
 
 /-! ### The product over the domain of a pair of cut-off frames -/
 
@@ -416,6 +466,14 @@ def bundleProduct :
     BundleDistribution I M (ProjectiveTensor ℝ F F') (fun x ↦ V x ⊗[ℝ] W x) 𝕜 :=
   BundleTest.glue (iSup_frameSet I F V F' W) (localProduct_compatible h)
 
+/-- The product only depends on its factors, not on the proof of Hörmander's condition: equal
+factors have equal products. -/
+theorem bundleProduct_congr {S₁ : BundleDistribution I M F V 𝕜} {T₁ : BundleDistribution I M F' W 𝕜}
+    (hS : S = S₁) (hT : T = T₁) (h : NoOppositeCovectors S T) :
+    S.bundleProduct T h = S₁.bundleProduct T₁ (hS ▸ hT ▸ h) := by
+  subst hS hT
+  rfl
+
 /-- **The product contracted with a tensor product of covector fields.** For smooth covector fields
 `α` of `V` and `β` of `W`, the contraction of `S T` with `α ⊗ β` is the product of the
 contractions `⟨S, α⟩` and `⟨T, β⟩`. -/
@@ -595,6 +653,71 @@ theorem bundleProduct_sum_right {ι : Type*} (s : Finset ι) (T : ι → BundleD
   | insert a s ha ih =>
     simp only [Finset.sum_insert ha]
     rw [bundleProduct_add_right (h a) (NoOppositeCovectors.sum_right s h), ih]
+
+/-! ### Naturality in bundle maps -/
+
+/-- **The product is natural in bundle maps**: for smooth bundle maps `A : V → V'` and
+`B : W → W'`, the product `(A S) (B T)` is `(A ⊗ B) (S T)`. -/
+theorem bundleProduct_mapCLM_mapCLM
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V' : M → Type*} [TopologicalSpace (TotalSpace G V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+    [FiberBundle G V'] [VectorBundle ℝ G V'] [ContMDiffVectorBundle ∞ G V' I]
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : M → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)] [∀ x, TopologicalSpace (W' x)]
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul ℝ (W' x)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' I]
+    [∀ x, TopologicalSpace (V' x ⊗[ℝ] W' x)] [∀ x, IsModuleTopology ℝ (V' x ⊗[ℝ] W' x)]
+    {A : ∀ x, V x →L[ℝ] V' x} {B : ∀ x, W x →L[ℝ] W' x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x)))
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (B x))) :
+    (mapCLM hA S).bundleProduct (mapCLM hB T) (h.mapCLM_mapCLM hA hB) =
+      mapCLM (contMDiff_bundleTensorMap hA hB) (S.bundleProduct T h) := by
+  refine ((eq_bundleProduct_iff _).2 fun α β hα hβ ↦ ?_).symm
+  -- Contracting `A ⊗ B` with `α ⊗ β` is contracting with `(α ∘ A) ⊗ (β ∘ B)`.
+  rw [mapCLM_comp, mapCLM_congr _
+    (contMDiff_bundleTensorCovector (hα.clm_bundle_comp hA) (hβ.clm_bundle_comp hB)) fun x ↦
+      ContinuousLinearMap.coe_injective <| TensorProduct.ext' fun v w ↦ by simp,
+    mapCLM_bundleTensorCovector_bundleProduct]
+  exact product_congr (mapCLM_comp hA hα S).symm (mapCLM_comp hB hβ T).symm _
+
+/-- **Naturality in the first factor**: for a smooth bundle map `A : V → V'`, the product `(A S) T`
+is `(A ⊗ id) (S T)`. -/
+theorem bundleProduct_mapCLM_left
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {V' : M → Type*} [TopologicalSpace (TotalSpace G V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [∀ x, IsTopologicalAddGroup (V' x)] [∀ x, ContinuousSMul ℝ (V' x)]
+    [FiberBundle G V'] [VectorBundle ℝ G V'] [ContMDiffVectorBundle ∞ G V' I]
+    [∀ x, TopologicalSpace (V' x ⊗[ℝ] W x)] [∀ x, IsModuleTopology ℝ (V' x ⊗[ℝ] W x)]
+    {A : ∀ x, V x →L[ℝ] V' x}
+    (hA : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] V' x) x (A x))) :
+    (mapCLM hA S).bundleProduct T (h.mapCLM_left hA) =
+      mapCLM (contMDiff_bundleTensorMap hA contMDiff_id_endomorphism) (S.bundleProduct T h) := by
+  rw [← bundleProduct_mapCLM_mapCLM h hA contMDiff_id_endomorphism]
+  exact bundleProduct_congr rfl (mapCLM_id _ T).symm _
+
+/-- **Naturality in the second factor**: for a smooth bundle map `B : W → W'`, the product `S (B T)`
+is `(id ⊗ B) (S T)`. -/
+theorem bundleProduct_mapCLM_right
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G']
+    {W' : M → Type*} [TopologicalSpace (TotalSpace G' W')]
+    [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)] [∀ x, TopologicalSpace (W' x)]
+    [∀ x, IsTopologicalAddGroup (W' x)] [∀ x, ContinuousSMul ℝ (W' x)]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [ContMDiffVectorBundle ∞ G' W' I]
+    [∀ x, TopologicalSpace (V x ⊗[ℝ] W' x)] [∀ x, IsModuleTopology ℝ (V x ⊗[ℝ] W' x)]
+    {B : ∀ x, W x →L[ℝ] W' x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] G')) ∞
+      (fun x ↦ TotalSpace.mk' (F' →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (B x))) :
+    S.bundleProduct (mapCLM hB T) (h.mapCLM_right hB) =
+      mapCLM (contMDiff_bundleTensorMap contMDiff_id_endomorphism hB) (S.bundleProduct T h) := by
+  rw [← bundleProduct_mapCLM_mapCLM h contMDiff_id_endomorphism hB]
+  exact bundleProduct_congr (mapCLM_id _ S).symm rfl _
 
 /-! ### Extension of the values and conjugation -/
 

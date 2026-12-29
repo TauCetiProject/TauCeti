@@ -46,6 +46,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   a `C^0` Riemannian bundle.
 * `IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle`: conversely, view a `C^n`
   Riemannian bundle as a continuous Riemannian bundle.
+* `IsContMDiffRiemannianBundle.of_discreteTopology`: over a discrete base, inner products on the
+  fibres always form a `C^n` Riemannian bundle.
 * `IsContMDiffRiemannianBundle.tangentOneOfInfty`: a smooth metric on the tangent bundle is of
   class `C¹`.
 * `IsContMDiffRiemannianBundle.vectorSpace`: the standard metric of an inner product space is
@@ -274,6 +276,11 @@ theorem toIsContinuousRiemannianBundle [IsContMDiffRiemannianBundle IB n F V] :
   obtain ⟨g, hg, hinner⟩ :=
     IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
   exact ⟨⟨g, hg.continuous, hinner⟩⟩
+
+/-- Over a discrete base, any inner products on the fibres that induce their topologies form a `C^n`
+Riemannian bundle. -/
+theorem of_discreteTopology [DiscreteTopology B] : IsContMDiffRiemannianBundle IB n F V :=
+  ⟨fun _ ↦ innerSL ℝ, contMDiff_of_discreteTopology, fun _ _ _ ↦ rfl⟩
 
 section Tangent
 

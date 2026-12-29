@@ -101,6 +101,8 @@ inequality of arithmetic and geometric means.
   inequalities.
 * `NNReal.sq_le_mul_of_forall_two_mul_le`: the case `2 r ≤ q a + q⁻¹ b` in `ℝ≥0`, which gives
   `r ^ 2 ≤ a b`.
+* `ENNReal.sq_le_four_mul_mul_of_forall_le`: the same in `ℝ≥0∞`, where `Y ≤ ε A + ε⁻¹ B` for
+  every real `ε > 0`, with `A` and `B` finite, gives `Y ^ 2 ≤ 4 A B`.
 * `Real.mul_rpow_one_add_le_mul_sq_add`: Young's inequality
   `x y^(1 + θ) ≤ ν y^2 + ν^(1 - q) x^q`, `q = 2 / (1 - θ)`, `-1 ≤ θ < 1`, which absorbs `ν y^2`.
 * `Real.mul_le_mul_rpow_add_div_mul_rpow`: Young's inequality with a parameter,
@@ -518,6 +520,25 @@ end NNReal
 namespace ENNReal
 
 open scoped ENNReal
+
+/-- **Optimizing a scale in `ℝ≥0∞`.** If `Y ≤ ε A + ε⁻¹ B` for every `ε > 0`, with `A` and `B`
+finite, then `Y ^ 2 ≤ 4 A B`. This is `Real.sq_le_four_mul_mul_of_forall_le` read in `ℝ≥0∞`. The
+finiteness assumptions exclude the case `∞ * 0`, in which `h` holds for every `Y`. -/
+theorem sq_le_four_mul_mul_of_forall_le {Y A B : ℝ≥0∞} (hA : A ≠ ∞) (hB : B ≠ ∞)
+    (h : ∀ ε : ℝ, 0 < ε → Y ≤ ENNReal.ofReal ε * A + ENNReal.ofReal ε⁻¹ * B) :
+    Y ^ 2 ≤ 4 * A * B := by
+  have hY : Y ≠ ∞ := ne_top_of_le_ne_top (by finiteness) (h 1 one_pos)
+  lift Y to NNReal using hY
+  lift A to NNReal using hA
+  lift B to NNReal using hB
+  have hreal : (Y : ℝ) ^ 2 ≤ 4 * A * B := by
+    refine (Real.sq_le_four_mul_mul_of_forall_le (a := B) (b := A) Y.coe_nonneg
+      fun ε hε ↦ ?_).trans_eq (by ring)
+    have h' := toReal_mono (by finiteness) (h ε hε)
+    simp (disch := finiteness) only [toReal_add, toReal_mul, coe_toReal, toReal_ofReal hε.le,
+      toReal_ofReal (inv_nonneg.2 hε.le)] at h'
+    exact h'.trans_eq (by ring)
+  exact_mod_cast hreal
 
 /-- The weighted AM-GM inequality in `ℝ≥0∞` for the real weights `1 - θ` and `θ`:
 `a ^ (1 - θ) * b ^ θ ≤ ofReal (1 - θ) * a + ofReal θ * b` for `0 ≤ θ ≤ 1`. -/
