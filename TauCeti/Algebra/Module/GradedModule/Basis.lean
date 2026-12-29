@@ -66,8 +66,7 @@ theorem piece_eq_span_basis (p : ι) :
 
 /-- The basis vectors of a given degree form a basis of that homogeneous piece. -/
 def basisPiece (p : ι) : Module.Basis {a // d a = p} R (G.piece p) :=
-  (Module.Basis.span (b.linearIndependent.comp _ Subtype.val_injective)).map
-    (LinearEquiv.ofEq _ _ (G.piece_eq_span_basis b d hb p).symm)
+  (b.spanImageFiber d p).map (LinearEquiv.ofEq _ _ (b.eq_span_image_fiber_of_mem hb p).symm)
 
 /-- The restricted homogeneous basis has the same vectors as the original basis. -/
 @[simp]
@@ -80,10 +79,7 @@ original basis. -/
 @[simp]
 theorem basisPiece_repr_apply (p : ι) (x : G.piece p) (a : {a // d a = p}) :
     (G.basisPiece b d hb p).repr x a = b.repr (x : M) a := by
-  classical
-  have h : (G.basisPiece b d hb p).coord a = b.coord a ∘ₗ (G.piece p).subtype :=
-    (G.basisPiece b d hb p).ext fun c ↦ by simp [Finsupp.single_apply, Subtype.ext_iff]
-  exact LinearMap.congr_fun h x
+  simp [basisPiece]
 
 /-- The rank of a homogeneous piece counts the basis vectors of that degree. -/
 theorem finrank_piece_eq_card_basis [StrongRankCondition R] (p : ι) :
