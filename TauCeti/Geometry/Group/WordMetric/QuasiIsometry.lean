@@ -19,7 +19,8 @@ import TauCeti.Geometry.Group.WordMetric.Coarse
 The word metrics of two finite generating families of one group are bi-Lipschitz equivalent, so the
 identity is a quasi-isometry between them, without additive error. More generally, a homomorphism
 between groups with finite generating families is a quasi-isometry of the word metrics if its kernel
-is finite and its image has finite index.
+is finite and its image has finite index. If the image is only quasiconvex, the homomorphism is a
+quasi-isometric embedding.
 
 Finiteness of the kernel alone is not enough. If conjugation by an element `t` raises `a` to a power
 `a ^ m` with `|m| ≥ 2`, then the length of `a ^ m ^ k` grows at most linearly in `k`, so
@@ -34,6 +35,8 @@ Finiteness of the kernel alone is not enough. If conjugation by an element `t` r
 * `Group.Generators.wordLength_le_mul_wordLength_map_add_one`: if the image of a homomorphism is
   quasiconvex and only short elements have short images, then the length of an element is bounded by
   an affine function of the length of its image.
+* `Group.Generators.exists_quasiIsometricEmbeddingWith_map`: homomorphisms with finite kernel and
+  quasiconvex image are quasi-isometric embeddings.
 * `Group.Generators.exists_quasiIsometryWith_map`: homomorphisms with finite kernel and image of
   finite index are quasi-isometries.
 * `Group.Generators.not_quasiIsometricEmbeddingWith_zpow`: if `a` is conjugate to `a ^ m` with
@@ -121,6 +124,28 @@ theorem wordLength_le_mul_wordLength_map_add_one (Q : Generators H κ) (f : G �
     _ ≤ M * l.length + M := (P.wordLength_mul_le _ _).trans (add_le_add h₁ h₂)
     _ ≤ M * (Q.wordLength (f g) + 1) := by rw [mul_add_one]; gcongr
 
+/-- **Homomorphisms with finite kernel and quasiconvex image are quasi-isometric embeddings** for the
+word metrics of finite generating families. -/
+@[to_additive /-- **Additive homomorphisms with finite kernel and quasiconvex image are
+quasi-isometric embeddings** for the word metrics of finite generating families. -/]
+theorem exists_quasiIsometricEmbeddingWith_map [Finite ι] [Finite κ] (Q : Generators H κ)
+    (f : G →* H) [Finite f.ker] {K : ℝ} (hf : Q.IsQuasiconvex f.range K) :
+    ∃ L C, QuasiIsometricEmbeddingWith L C (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
+  -- Elements with short images are short.
+  obtain ⟨R, hR⟩ := ((P.isCoarseEmbedding_map_iff Q f).1 (P.isCoarseEmbedding_map Q ‹_›)).2
+    (2 * K + 1)
+  have hlip := (P.lipschitzWith_map Q f
+    (Finite.le_ciSup fun i ↦ Q.wordLength (f (P.val i)))).coarseLipschitzWith
+  refine ⟨_, _, (hlip.weaken (le_max_left _ (⌊R⌋₊ : ℝ)) zero_le_one).quasiIsometricEmbeddingWith
+    fun x y ↦ ?_⟩
+  have h := P.wordLength_le_mul_wordLength_map_add_one Q f hf (fun g hg ↦ Nat.le_floor (hR g hg))
+    ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
+  rw [map_mul, map_inv] at h
+  simp only [Function.comp_apply, P.dist_eq_wordLength x y, Q.dist_toWithWordMetric]
+  calc _ ≤ (⌊R⌋₊ : ℝ) * (Q.wordLength ((f (P.toWithWordMetric.symm x))⁻¹ *
+        f (P.toWithWordMetric.symm y)) + 1) := by exact_mod_cast h
+    _ ≤ _ := by gcongr; exact le_max_right _ _
+
 /-- **Homomorphisms with finite kernel and image of finite index are quasi-isometries** of the word
 metrics of finite generating families. -/
 @[to_additive /-- **Additive homomorphisms with finite kernel and image of finite index are
@@ -128,23 +153,7 @@ quasi-isometries** of the word metrics of finite generating families. -/]
 theorem exists_quasiIsometryWith_map [Finite ι] [Finite κ] (Q : Generators H κ) (f : G →* H)
     [Finite f.ker] [f.range.FiniteIndex] :
     ∃ L C, QuasiIsometryWith L C (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
-  -- The image is quasiconvex, and elements with short images are short.
-  let K := ⨆ q : H ⧸ f.range, Q.wordLength q.out
-  have hf : Q.IsQuasiconvex f.range K := isQuasiconvex_of_finiteIndex
-  obtain ⟨R, hR⟩ := ((P.isCoarseEmbedding_map_iff Q f).1 (P.isCoarseEmbedding_map Q ‹_›)).2
-    (2 * K + 1)
-  have hlip := (P.lipschitzWith_map Q f
-    (Finite.le_ciSup fun i ↦ Q.wordLength (f (P.val i)))).coarseLipschitzWith
-  have hemb := (hlip.weaken (le_max_left _ (⌊R⌋₊ : ℝ)) zero_le_one).quasiIsometricEmbeddingWith
-    fun x y ↦ by
-      have h := P.wordLength_le_mul_wordLength_map_add_one Q f hf
-        (fun g hg ↦ Nat.le_floor (hR g hg))
-        ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
-      rw [map_mul, map_inv] at h
-      simp only [Function.comp_apply, P.dist_eq_wordLength x y, Q.dist_toWithWordMetric]
-      calc _ ≤ (⌊R⌋₊ : ℝ) * (Q.wordLength ((f (P.toWithWordMetric.symm x))⁻¹ *
-            f (P.toWithWordMetric.symm y)) + 1) := by exact_mod_cast h
-        _ ≤ _ := by gcongr; exact le_max_right _ _
+  obtain ⟨L, C, hemb⟩ := P.exists_quasiIsometricEmbeddingWith_map Q f isQuasiconvex_of_finiteIndex
   -- Every element of `H` lies near the image.
   obtain ⟨D, hD⟩ := (P.isCoarseEquivalence_map Q ‹_›).exists_dist_le
   exact ⟨_, _, hemb.quasiIsometryWith (dist_nonneg.trans (hD 1).choose_spec) hD⟩
