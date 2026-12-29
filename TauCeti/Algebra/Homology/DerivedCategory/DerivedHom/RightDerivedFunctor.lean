@@ -245,8 +245,8 @@ private lemma derivedHomHomologyLinearEquiv_auxMap (L N : DerivedCategory C) (n 
 
 /-- The map `RHom(L, N) ⟶ RHom(RF L, RF N)` induced by the right derived functor `RF` of an
 `R`-linear functor `F`. On the K-injective replacements `I(L)` and `I(N)` it applies `F` to the
-`R`-linear Hom complex, `Hom^•(I(L), I(N)) ⟶ Hom^•(F(I(L)), F(I(N)))`, and identifies the target with
-`RHom(RF L, RF N)` through `RF L ≅ F(I(L))` and `RF N ≅ F(I(N))`. -/
+`R`-linear Hom complex, `Hom^•(I(L), I(N)) ⟶ Hom^•(F(I(L)), F(I(N)))`, and identifies the target
+with `RHom(RF L, RF N)` through `RF L ≅ F(I(L))` and `RF N ≅ F(I(N))`. -/
 def derivedHomRightDerivedFunctorMap (L N : DerivedCategory C) :
     ((derivedHom R C).obj (op L)).obj N ⟶
       ((derivedHom R D).obj (op (F.rightDerivedFunctor.obj L))).obj
@@ -295,8 +295,9 @@ private lemma shift_comm_objIso (N : DerivedCategory C) (n : ℤ) :
         (((kInjectiveReplacement C).obj N).as⟦n⟧)) ≫
       F.rightDerivedFunctor.map (Qh.map (((HomotopyCategory.quotient C _).commShiftIso n).hom.app
         ((kInjectiveReplacement C).obj N).as)) =
-      Qh.map ((F.mapHomotopyCategory _).map (((HomotopyCategory.quotient C _).commShiftIso n).hom.app
-        ((kInjectiveReplacement C).obj N).as)) ≫
+      Qh.map ((F.mapHomotopyCategory _).map
+          (((HomotopyCategory.quotient C _).commShiftIso n).hom.app
+            ((kInjectiveReplacement C).obj N).as)) ≫
         F.rightDerivedFunctorUnith.app (((kInjectiveReplacement C).obj N)⟦n⟧) :=
     (F.rightDerivedFunctorUnith.naturality _).symm
   have hnat : F.rightDerivedFunctor.map (((kInjectiveReplacementAdjunction C).counit.app N :
@@ -352,7 +353,8 @@ theorem derivedHomHomologyLinearEquiv_derivedHomRightDerivedFunctorMap
         (F.rightDerivedFunctor.commShiftIso n).hom.app N := by
   rw [derivedHomRightDerivedFunctorMap, Functor.map_comp, Functor.map_comp, ModuleCat.comp_apply,
     ModuleCat.comp_apply, derivedHomHomologyLinearEquiv_naturality_right,
-    derivedHomHomologyLinearEquiv_naturality_left, derivedHomHomologyLinearEquiv_auxMap, derivedHomHomologyLinearEquiv_apply]
+    derivedHomHomologyLinearEquiv_naturality_left, derivedHomHomologyLinearEquiv_auxMap,
+    derivedHomHomologyLinearEquiv_apply]
   exact objIso_hom_comp F L N n _
 
 /-- Let `ε : RF N ⟶ M` be such that, for every `n`, composing `RF g` for `g : L ⟶ N⟦n⟧` with

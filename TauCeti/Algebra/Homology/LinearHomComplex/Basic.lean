@@ -250,7 +250,8 @@ to the cochain `Φ z` from `Φ F` to `Φ G`, applying `Φ` to every component. I
 differentials by `CochainComplex.HomComplex.δ_map`. -/
 def linearHomComplexMap (F G : CochainComplex C ℤ) :
     linearHomComplex R F G ⟶
-      linearHomComplex R ((Φ.mapHomologicalComplex _).obj F) ((Φ.mapHomologicalComplex _).obj G) where
+      linearHomComplex R ((Φ.mapHomologicalComplex _).obj F)
+        ((Φ.mapHomologicalComplex _).obj G) where
   f n := ModuleCat.ofHom (cochainMap R Φ F G n)
   comm' n m _ := ModuleCat.hom_ext (LinearMap.ext fun z => δ_map n m z Φ)
 
