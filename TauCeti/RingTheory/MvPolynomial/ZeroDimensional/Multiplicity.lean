@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.Artinian.Finite
 import TauCeti.RingTheory.Localization.AtPrime.Quotient
+import TauCeti.RingTheory.MvPolynomial.Ideal.Point
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
@@ -37,6 +38,10 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
 * `MvPolynomial.pointMultiplicity_eq_finrank_localization`: for a prime `P` of `A` whose
   preimage in `MvPolynomial σ K` is the ideal of `a`, the multiplicity of `a` is
   `Module.finrank K` of the localization of `A` at `P`.
+* `MvPolynomial.pointMultiplicity_eq_finrank_localization_of_isLocalization`: more generally, it may
+  be computed in any localization of `A`.
+* `MvPolynomial.pointMultiplicity_eq_of_algEquiv`: points that correspond under an isomorphism of
+  localizations of two such quotients have the same multiplicity.
 * `MvPolynomial.pointMultiplicity_eq_zero_of_notMem`: the multiplicity of a point outside
   `zeroLocus K I` is `0`.
 * `MvPolynomial.pointMultiplicity_bot`: with at least one variable, every point of the zero
@@ -126,6 +131,61 @@ theorem pointMultiplicity_eq_finrank_localization {I : Ideal (MvPolynomial σ K)
   have : IsScalarTower K (MvPolynomial σ K ⧸ I) B :=
     IsScalarTower.to₁₃₄ K (MvPolynomial σ K) (MvPolynomial σ K ⧸ I) B
   exact ((Localization.AtPrime.quotientEquiv I 𝔪 P).symm.restrictScalars K).toLinearEquiv.finrank_eq
+
+/-- **The multiplicity is local.** The multiplicity of `a` is `Module.finrank K` of the localization
+at `Q` of any localization `S` of `MvPolynomial σ K ⧸ I`, for a prime ideal `Q` of `S` whose
+preimage in `MvPolynomial σ K` is the ideal of polynomials vanishing at `a`. -/
+theorem pointMultiplicity_eq_finrank_localization_of_isLocalization
+    {I : Ideal (MvPolynomial σ K)} {a : σ → K} (M : Submonoid (MvPolynomial σ K ⧸ I))
+    {S : Type*} [CommRing S] [Algebra K S] [Algebra (MvPolynomial σ K ⧸ I) S]
+    [IsScalarTower K (MvPolynomial σ K ⧸ I) S] [IsLocalization M S] (Q : Ideal S) [Q.IsPrime]
+    (hQ : (Q.comap (algebraMap (MvPolynomial σ K ⧸ I) S)).comap (Ideal.Quotient.mk I) =
+      vanishingIdeal K {a}) :
+    pointMultiplicity I a = Module.finrank K (Localization.AtPrime Q) := by
+  let A := MvPolynomial σ K ⧸ I
+  let L := Localization.AtPrime Q
+  let P : Ideal A := Q.comap (algebraMap A S)
+  have : IsLocalization.AtPrime L P :=
+    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization M L Q
+  have : IsScalarTower K A L := .to₁₂₄ K A S L
+  rw [pointMultiplicity_eq_finrank_localization P hQ]
+  exact ((IsLocalization.algEquiv P.primeCompl (Localization.AtPrime P) L).restrictScalars
+    K).toLinearEquiv.finrank_eq
+
+/-- **Points that correspond locally have the same multiplicity.** Let `S` and `T` be localizations
+of `MvPolynomial σ K ⧸ I` and `MvPolynomial τ K ⧸ J`, let `e : S ≃ₐ[K] T` and `ε : T →ₐ[K] K`. Then
+the point `a` with coordinates `ε (e (X k))` has the same multiplicity for `I` as the point `b` with
+coordinates `ε (X j)` has for `J`. -/
+theorem pointMultiplicity_eq_of_algEquiv {τ : Type*} {I : Ideal (MvPolynomial σ K)}
+    {J : Ideal (MvPolynomial τ K)} (M : Submonoid (MvPolynomial σ K ⧸ I))
+    (N : Submonoid (MvPolynomial τ K ⧸ J)) {S T : Type*} [CommRing S] [CommRing T] [Algebra K S]
+    [Algebra K T] [Algebra (MvPolynomial σ K ⧸ I) S] [Algebra (MvPolynomial τ K ⧸ J) T]
+    [IsScalarTower K (MvPolynomial σ K ⧸ I) S] [IsScalarTower K (MvPolynomial τ K ⧸ J) T]
+    [IsLocalization M S] [IsLocalization N T] (e : S ≃ₐ[K] T) (ε : T →ₐ[K] K)
+    {a : σ → K} {b : τ → K}
+    (ha : ∀ k, ε (e (algebraMap (MvPolynomial σ K ⧸ I) S (Ideal.Quotient.mk I (X k)))) = a k)
+    (hb : ∀ j, ε (algebraMap (MvPolynomial τ K ⧸ J) T (Ideal.Quotient.mk J (X j))) = b j) :
+    pointMultiplicity I a = pointMultiplicity J b := by
+  let P : Ideal S := RingHom.ker (ε.comp (e : S →ₐ[K] T) : S →+* K)
+  let Q : Ideal T := RingHom.ker (ε : T →+* K)
+  have : P.IsPrime := RingHom.ker_isPrime _
+  have : Q.IsPrime := RingHom.ker_isPrime _
+  -- The preimage of an ideal under two maps is its preimage under the composite.
+  have hP : (P.comap (algebraMap _ S)).comap (Ideal.Quotient.mk I) = vanishingIdeal K {_} :=
+    comap_ker_eq_vanishingIdeal_singleton ((IsScalarTower.toAlgHom K _ S).comp
+      (Ideal.Quotient.mkₐ K I)) (ε.comp (e : S →ₐ[K] T))
+  have hQ : (Q.comap (algebraMap _ T)).comap (Ideal.Quotient.mk J) = vanishingIdeal K {_} :=
+    comap_ker_eq_vanishingIdeal_singleton ((IsScalarTower.toAlgHom K _ T).comp
+      (Ideal.Quotient.mkₐ K J)) ε
+  rw [← funext ha, ← funext hb]
+  refine (pointMultiplicity_eq_finrank_localization_of_isLocalization M P hP).trans
+    (.trans ?_ (pointMultiplicity_eq_finrank_localization_of_isLocalization N Q hQ).symm)
+  have hPQ : P.primeCompl.map e = Q.primeCompl := by
+    ext x
+    obtain ⟨y, rfl⟩ := e.surjective x
+    simp [P, Q, Ideal.mem_primeCompl_iff]
+  exact (IsLocalization.algEquivOfAlgEquiv (Localization.AtPrime P) (Localization.AtPrime Q) e
+    hPQ).toLinearEquiv.finrank_eq
 
 /-- The multiplicity of `a` is positive exactly when `a` is a point of `I` and the quotient of
 the local ring at `a` defining it is finite-dimensional over `K`. -/

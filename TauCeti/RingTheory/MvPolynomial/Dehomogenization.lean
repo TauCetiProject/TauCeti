@@ -22,6 +22,9 @@ a zero of a homogeneous equation its full gradient vanishes exactly when the gra
 of the affine equation vanishes. Thus the usual nonsingularity test can be checked in
 any standard affine chart of a projective hypersurface; for a plane curve, take `n = 2`.
 
+The zeros of the dehomogenized ideal are the zeros of the ideal with `i`-th coordinate `1`
+(`TauCeti.mem_zeroLocus_map_dehomogenize_iff`).
+
 Euler's identity recovers the omitted partial derivative. No invertibility of the
 degree is needed, so the criterion also applies when the characteristic divides the degree.
 
@@ -115,6 +118,16 @@ theorem eval_dehomogenize (i : Fin (n + 1)) (p : MvPolynomial (Fin (n + 1)) R)
     (a : Fin n → R) :
     eval a (dehomogenize i p) = eval (i.insertNth 1 a) p :=
   aeval_dehomogenize i p a
+
+/-- If `z * x i = 1`, evaluating the dehomogenization at the `i`-th coordinate at the products of
+`z` with the other entries of `x` is evaluating the polynomial at `z • x`. -/
+theorem aeval_mul_dehomogenize {S : Type*} [CommSemiring S] [Algebra R S] (i : Fin (n + 1))
+    (p : MvPolynomial (Fin (n + 1)) R) {x : Fin (n + 1) → S} {z : S} (hz : z * x i = 1) :
+    aeval (fun j ↦ z * x (i.succAbove j)) (dehomogenize i p) = aeval (z • x) p := by
+  rw [aeval_dehomogenize]
+  congr 2
+  ext l
+  refine Fin.succAboveCases i ?_ (fun j ↦ ?_) l <;> simp [hz]
 
 /-- Dehomogenization does not increase the total degree. -/
 theorem totalDegree_dehomogenize_le (i : Fin (n + 1)) (p : MvPolynomial (Fin (n + 1)) R) :
@@ -329,6 +342,18 @@ theorem exists_eval_pderiv_ne_zero_iff_dehomogenize_div (i : Fin (n + 1))
 end Semifield
 
 section Field
+
+/-- A point is a zero of the dehomogenization of an ideal at the `i`-th coordinate exactly when the
+point with the `i`-th coordinate `1` inserted is a zero of the ideal. -/
+theorem mem_zeroLocus_map_dehomogenize_iff {k K : Type*} [Field k] [Field K] [Algebra k K]
+    {I : Ideal (MvPolynomial (Fin (n + 1)) k)} {i : Fin (n + 1)} {a : Fin n → K} :
+    a ∈ zeroLocus K (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i))) ↔
+      i.insertNth 1 a ∈ zeroLocus K I := by
+  refine ⟨fun h f hf ↦ by simpa using h _ (Ideal.mem_map_of_mem _ hf), fun h f hf ↦ ?_⟩
+  have hle : I.map (RingHomClass.toRingHom (dehomogenize (R := k) i)) ≤
+      RingHom.ker (aeval (R := k) a : _ →+* K) :=
+    Ideal.map_le_iff_le_comap.mpr fun g hg ↦ by simpa using h g hg
+  exact hle hf
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
 
