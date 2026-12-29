@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.Probability.Martingale.Basic
@@ -229,12 +230,9 @@ theorem exists_submartingale_rightCont (hX : Submartingale X ℱ μ) :
       rw [ℱ.rightCont_eq_of_nhdsGT_eq_bot ht] at hA
       exact hX.setIntegral_le htu.le hA
     · exact hX.setIntegral_le_of_tendsto_nhdsGT_of_lt (hYL t) htu hA
-  · refine ae_le_of_ae_le_trim (hm := ℱ.le t) (ae_le_of_forall_setIntegral_le
-      ((hX.integrable t).trim _ (hX.stronglyMeasurable t))
-      (integrable_condExp.trim _ stronglyMeasurable_condExp) fun A hA _ ↦ ?_)
-    rw [← setIntegral_trim _ (hX.stronglyMeasurable t) hA,
-      ← setIntegral_trim _ stronglyMeasurable_condExp hA, setIntegral_condExp (ℱ.le t) (hYi t) hA]
-    exact hXY t A hA
+  · exact ae_le_condExp_of_forall_setIntegral_le (ℱ.le t) (hYi t)
+      (fun _ _ _ ↦ (hX.integrable t).integrableOn) (fun A hA _ ↦ hXY t A hA)
+      (hX.stronglyMeasurable t).aestronglyMeasurable
 
 /-- **A process of right limits of a submartingale is a submartingale.** Let `X` be a real
 submartingale for `ℱ`, and `Y` a process adapted to the right-continuous filtration `ℱ₊`. Suppose

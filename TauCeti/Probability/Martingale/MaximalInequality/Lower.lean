@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.Probability.Martingale.OptionalStopping
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Data.Finset.Sort
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
@@ -75,11 +77,12 @@ private theorem mul_measure_exists_le_le_neg_le {ℱ : Filtration ℕ mΩ} [Sigm
   have hstop : ∫ ω, f 0 ω ∂μ ≤ ∫ ω, stoppedValue f τ ω ∂μ :=
     hf.expected_stoppedValue_mono (isStoppingTime_const ℱ 0) hτ (fun _ ↦ zero_le) hτn
   have hle (ω : Ω) : stoppedValue f τ ω ≤ (f⁺) n ω - A.indicator (fun _ ↦ (ε : ℝ)) ω := by
+    rw [Pi.posPart_apply, Pi.posPart_apply]
     by_cases hω : ω ∈ A
     · have hmem : stoppedValue f τ ω ∈ Iic (-(ε : ℝ)) :=
         stoppedValue_hittingBtwn_mem (by simpa [A] using hω)
       rw [indicator_of_mem hω]
-      linarith [mem_Iic.1 hmem, show 0 ≤ (f⁺) n ω from posPart_nonneg (f n ω)]
+      linarith [mem_Iic.1 hmem, posPart_nonneg (f n ω)]
     · have hend : (f · ω).hittingBtwn (Iic (-(ε : ℝ))) 0 n = n := by
         refine (f · ω).hittingBtwn_eq_end_iff.2 fun h ↦ absurd ?_ hω
         simpa [A] using h
@@ -106,30 +109,26 @@ theorem mul_measure_exists_mem_le_neg_le (hf : Submartingale f ℱ μ) (ε : ℝ
     (hS : S.Countable) {T : ι} (hT : ∀ t ∈ S, t ≤ T) {c : ℝ} (hc : ∀ t ∈ S, c ≤ ∫ ω, f t ω ∂μ) :
     ε * μ {ω | ∃ t ∈ S, f t ω ≤ -ε} ≤
       ENNReal.ofReal (∫ ω, (f⁺) T ω ∂μ - c) := by
-  -- The event for `S` is the increasing union of the events for the finite subsets of `S`.
-  have := hS.to_subtype
-  have hUnion : {ω | ∃ t ∈ S, f t ω ≤ -ε} = ⋃ F : Finset S, ⋃ t ∈ F, {ω | f t ω ≤ -ε} := by
-    rw [← iUnion_eq_iUnion_finset]
-    ext
-    simp
-  have hdir : Directed (· ⊆ ·) fun F : Finset S ↦ ⋃ t ∈ F, {ω | f t ω ≤ -ε} :=
-    Monotone.directed_le fun F G h ↦ biUnion_subset_biUnion_left h
-  rw [hUnion, hdir.measure_iUnion, ENNReal.mul_iSup]
-  refine iSup_le fun F ↦ ?_
-  obtain rfl | hF := F.eq_empty_or_nonempty
+  -- By continuity from below, it is enough to treat the finite subsets of `S`.
+  refine TauCeti.mul_measure_le_of_forall_finset (G := fun S ↦ {ω | ∃ t ∈ S, f t ω ≤ -ε})
+    (fun _ _ h _ ⟨t, ht, hω⟩ ↦ ⟨t, h ht, hω⟩) hS ?_ fun F hF ↦ ?_
+  · ext ω
+    simp only [mem_ofPred_eq, mem_iUnion]
+    exact ⟨fun ⟨t, ht, hω⟩ ↦ ⟨⟨{t}, by simpa using ht⟩, t, by simp, hω⟩,
+      fun ⟨F, t, ht, hω⟩ ↦ ⟨t, F.property ht, hω⟩⟩
+  obtain rfl | hFne := F.eq_empty_or_nonempty
   · simp
   -- Along an increasing enumeration of `F`, this is the inequality on `ℕ`.
-  obtain ⟨τ, hτ, -, -, himage, -⟩ := F.exists_strictMonoOn_Iic_surj hF
-  have hmono : Monotone fun j ↦ (τ j : ι) := fun _ _ h ↦ hτ h
+  obtain ⟨τ, hτ, -, hτF, himage, -⟩ := F.exists_strictMonoOn_Iic_surj hFne
   set n := F.card - 1
-  have hset : ⋃ t ∈ F, {ω | f t ω ≤ -ε} = {ω | ∃ k ≤ n, f (τ k) ω ≤ -ε} := by
+  have hset : {ω | ∃ t ∈ (F : Set ι), f t ω ≤ -ε} = {ω | ∃ k ≤ n, f (τ k) ω ≤ -ε} := by
     ext ω
-    simp [← Finset.mem_coe, ← himage]
+    simp [← himage]
   have hpos : ∫ ω, (f⁺) (τ n) ω ∂μ ≤ ∫ ω, (f⁺) T ω ∂μ := by
-    simpa using hf.pos.setIntegral_le (hT _ (τ n).property) MeasurableSet.univ
+    simpa using hf.pos.setIntegral_le (hT _ (hF (hτF n))) MeasurableSet.univ
   rw [hset]
-  exact ((hf.comp hmono).mul_measure_exists_le_le_neg_le ε n).trans
-    (ENNReal.ofReal_le_ofReal (sub_le_sub hpos (hc _ (τ 0).property)))
+  exact ((hf.comp hτ).mul_measure_exists_le_le_neg_le ε n).trans
+    (ENNReal.ofReal_le_ofReal (sub_le_sub hpos (hc _ (hF (hτF 0)))))
 
 /-- **Two-sided maximal inequality for a submartingale with nonnegative expectations.** Let `S` be a
 countable set of times `t ≤ T` at which the expectation of the submartingale `f` is nonnegative.
@@ -161,7 +160,8 @@ theorem mul_measure_exists_mem_lt_norm_le (hf : Submartingale f ℱ μ) (ε : �
       exact lintegral_mono fun ω ↦ Real.ofReal_le_eNorm _
   · refine (hf.mul_measure_exists_mem_le_neg_le ε hS hT h0).trans ?_
     rw [sub_zero, (hf.integrable T).eLpNorm_one_eq_ofReal_integral_norm]
-    exact ENNReal.ofReal_le_ofReal (integral_mono (hf.pos.integrable T) (hf.integrable T).norm
-      fun ω ↦ sup_le (le_abs_self (f T ω)) (abs_nonneg _))
+    refine ENNReal.ofReal_le_ofReal (integral_mono (hf.pos.integrable T) (hf.integrable T).norm
+      fun ω ↦ ?_)
+    simpa only [Pi.posPart_apply, Real.norm_eq_abs] using TauCeti.posPart_le_abs (f T ω)
 
 end MeasureTheory.Submartingale
