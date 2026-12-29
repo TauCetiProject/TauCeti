@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Algebra.BigOperators.Finprod
+import TauCeti.Data.List.Forall2
 import TauCeti.Data.Set.Card
 import TauCeti.Order.KonigLemma
 import TauCeti.Topology.Algebra.InfiniteSum.List
@@ -56,6 +57,9 @@ vertices that are actually reached, is a random locally finite tree.
   subtree `u.foldl child T` at the address `u`.
 * `TauCeti.LocallyFiniteTree.exists_eq_append_singleton_iff`: a vertex `y` other than the root is a
   child of its parent `y.dropLast` and of no other vertex.
+* `TauCeti.LocallyFiniteTree.rootDegree_eq_and_forall_child_mem_iff`: the root has `r` children
+  with subtrees in given sets exactly when the list of these subtrees is entrywise in the list of
+  the sets.
 * `TauCeti.LocallyFiniteTree.finsum_ite_exists_eq_append_singleton` and
   `TauCeti.LocallyFiniteTree.tsum_tsum_ite_exists_eq_append_singleton`: sums over the children of
   one vertex, and over all pairs of a vertex and a child.
@@ -373,6 +377,20 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 /-- The root degree of the subtree at `[j]` is the degree of the vertex `[j]`. -/
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
+
+/-- The root of `T` has `r` children whose subtrees lie in the sets `S 0, …, S (r - 1)` exactly when
+the list of these subtrees is entrywise in the list of the sets. -/
+theorem rootDegree_eq_and_forall_child_mem_iff {r : ℕ} {S : Fin r → Set LocallyFiniteTree} :
+    (T.rootDegree = r ∧ ∀ l : Fin r, T.child ((l : ℕ) + 1) ∈ S l) ↔
+      List.Forall₂ (· ∈ ·) (List.ofFn fun l : Fin T.rootDegree ↦ T.child ((l : ℕ) + 1))
+        (List.ofFn S) := by
+  constructor
+  · rintro ⟨rfl, h⟩
+    exact List.forall₂_ofFn_left_iff.2 ⟨S, h, rfl⟩
+  · intro h
+    obtain rfl : T.rootDegree = r := by simpa using h.length_eq
+    obtain ⟨g, hg, hSg⟩ := List.forall₂_ofFn_left_iff.1 h
+    exact ⟨rfl, List.ofFn_injective hSg ▸ hg⟩
 
 /-- The subtree at `[j]` is a continuous function of the tree, for the local topology on both sides.
 When `[j]` is not a vertex, it is the one-vertex tree. -/

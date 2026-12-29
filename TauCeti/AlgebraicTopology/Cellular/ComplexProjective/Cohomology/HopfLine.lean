@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Ring
+public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Thom.IntegralCoefficients
+import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Bockstein
 
 /-!
 # The first Chern class of the Hopf line generates `H²(CPⁿ; ℤ)`
@@ -44,6 +46,9 @@ structure of `ModuleCat ℤ`, is an isomorphism, so generators go to generators
   `TauCeti.ComplexProjectiveSpace.zsmul_hopfLineFirstChernClass_injective`: every class of
   `H²(CPⁿ; ℤ)` is a multiple of the first Chern class of the Hopf line, which has infinite order
   for `1 ≤ n`.
+* `span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top`, in the namespace
+  `TauCeti.ComplexProjectiveSpace`: over a field `k` of characteristic zero, the class generates
+  `H²(CPⁿ; k)`.
 
 ## References
 
@@ -143,6 +148,27 @@ theorem zsmul_hopfLineFirstChernClass_injective (hn : 1 ≤ n) :
   have h := congrArg e hab
   simp only [map_zsmul] at h
   exact mul_right_cancel₀ h0 h
+
+/-- **The first Chern class of the Hopf line generates `H²(CPⁿ; k)`** over every field `k` of
+characteristic zero, such as `ℚ`: the change of coefficients from `ℤ` to `k` is injective on
+`H²(CPⁿ; ℤ)`, since `H¹(CPⁿ; k/ℤ) = 0`. -/
+theorem span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top (k : Type)
+    [Field k] [CharZero k] :
+    Submodule.span k {((TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
+      (Int.castRingHom k) 2 ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
+        (hopfLineFirstChernClass n)))} = ⊤ := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · -- `H²(CP⁰; k) = 0`.
+    have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_lt (n := 0)
+      (R := 𝟙_ (ModuleCat.{0} k)) (k := k) (M := 𝟙_ (ModuleCat.{0} k)) (m := 2) (by norm_num))
+    exact Subsingleton.elim _ _
+  · let e := singularCohomologyEquivSelf k (𝟙_ (ModuleCat.{0} k)) (n := n) (i := 1) hn
+    refine (e.span_singleton_eq_top_iff_isUnit).2 (isUnit_iff_ne_zero.2 ?_)
+    refine (map_ne_zero_iff _ e.injective).2 ?_
+    refine (map_ne_zero_iff _ (TopCat.singularCohomologyRingCoefficientMap_injective_of_isZero _ _
+      (RingHom.injective_int _) (n := 1) rfl (isZero_singularCohomology_of_odd _ _ odd_one))).2 ?_
+    refine (map_ne_zero_iff _ (LinearEquiv.injective _)).2 fun h ↦ ?_
+    exact one_ne_zero (zsmul_hopfLineFirstChernClass_injective hn (a₁ := 1) (a₂ := 0) (by simp [h]))
 
 end ComplexProjectiveSpace
 

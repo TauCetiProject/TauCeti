@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Twist.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Uniqueness
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
 
 /-!
 # The rotation and determinant parts of a twisted `Spinᶜ` connection
@@ -34,6 +36,10 @@ The bundles differ, so `A' + 2 a` is an identity between pullbacks to `P ×_B L`
 theory it says that a connection `a` on the Hermitian line `E = L ×_{U(1)} ℂ` has charge two on the
 determinant line `L(s) ⊗ E²`.
 
+For fixed `A` and `A'`, translating `a` by a one-form `b` on the base translates `A' + 2 a` by
+`2 b`, so `a ↦ A' + 2 a` is a bijection from the connections on `L` to those on the determinant
+circle bundle of the twist, both spaces being affine over the one-forms on the base.
+
 ## Main results
 
 * `TauCeti.SpinCStructure.mpullback_fiberwiseMap_frameFiber_twist_eq_mapCoeff_twistConnectionForm`:
@@ -44,6 +50,10 @@ determinant line `L(s) ⊗ E²`.
   form is the `Spinᶜ` connection form with the same frame connection.
 * `TauCeti.SpinCStructure.mpullback_mpullback_detConnectionForm_twistConnectionForm_connectionForm`:
   its determinant connection is `A' + 2 a`.
+* `TauCeti.SpinCStructure.detConnectionForm_twistConnectionForm_add_mpullback_proj`: translation of
+  the connection on `L`.
+* `TauCeti.SpinCStructure.existsUnique_detConnectionForm_twistConnectionForm_eq`: every connection
+  on the determinant circle bundle of the twist is `A' + 2 a` for a unique `a`.
 
 ## References
 
@@ -279,6 +289,109 @@ theorem mpullback_mpullback_detConnectionForm_twistConnectionForm_connectionForm
   rw [mpullback_mpullback_detConnectionForm_twistConnectionForm
     (s.isConnectionForm_connectionForm hs A A' hA hA') ha,
     s.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm hs A A']
+
+/-! ### Translating the connection on the line -/
+
+section Translation
+
+variable {A' : SmoothForm (IB.prod (𝓡 1))
+  (ManifoldTotalSpace Circle (spinCDetCircleBundle n hpos(n) s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+
+/-- The determinant connection `A' + 2 a` of the twist, abbreviated in this section. -/
+local notation "tw(" A ", " A' ", " a ")" => SpinCStructure.detConnectionForm
+  (SpinCStructure.twist _ _)
+  (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ hs A A') a)
+
+omit hC ha [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] [FiniteDimensional ℝ F]
+  [ContMDiffVectorBundle ∞ F E IB] [IsContMDiffRiemannianBundle IB ∞ F E]
+  [ContinuousFiberNorm F E]
+  [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)] in
+/-- Pullback along the map of fibres `(p, q) ↦ [[(p, q), 1], 1]` from `P ×_B L` to the determinant
+circle bundle of the twist is pullback along `(p, q) ↦ [(p, q), 1]` after pullback along
+`r ↦ [r, 1]`. -/
+theorem mpullback_inl_comp_twistInl
+    (η : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle
+      (spinCDetCircleBundle n hpos(n) (s.twist L).P)) (EuclideanSpace ℝ (Fin 1)) 1) :
+    SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
+        (R := (s.twist L).P) n hpos(n)).fiberwiseMap_comp s.contMDiff_fiberwiseMap_twistInl) η =
+      SmoothForm.mpullback _ s.contMDiff_fiberwiseMap_twistInl (SmoothForm.mpullback _
+        (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := (s.twist L).P) n hpos(n)) η) := by
+  rw [SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _
+    (ManifoldTotalSpace.fiberwiseMap_comp (E' := (s.twist L).P) _ (s.twistInl L)) _
+
+omit hC ha [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
+  [∀ b, MulAction Circleᵐᵒᵖ (L b)] [PrincipalBundle Circle L] [FiniteDimensional ℝ EB]
+  [T2Space B] [SigmaCompactSpace B] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F E IB]
+  [IsContMDiffRiemannianBundle IB ∞ F E] [ContinuousFiberNorm F E]
+  [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)] in
+/-- Pullback along the map of fibres `(p, q) ↦ [p, 1]` from `P ×_B L` to the determinant circle
+bundle of `s` is pullback along `(p, q) ↦ p` after pullback along `p ↦ [p, 1]`. -/
+theorem mpullback_inl_comp_fst
+    (η : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle
+      (spinCDetCircleBundle n hpos(n) s.P)) (EuclideanSpace ℝ (Fin 1)) 1) :
+    SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
+        (R := s.P) n hpos(n)).fiberwiseMap_comp (FiberProd.contMDiff_fiberwiseMap_fst
+          (G := SpinC(n)) (H := Circle) (IG := IC(n)) (IH := 𝓡 1) (P := s.P) (Q := L))) η =
+      SmoothForm.mpullback _ (FiberProd.contMDiff_fiberwiseMap_fst
+          (G := SpinC(n)) (H := Circle) (IG := IC(n)) (IH := 𝓡 1) (P := s.P) (Q := L))
+        (SmoothForm.mpullback _
+          (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hpos(n)) η) := by
+  rw [SmoothForm.mpullback_mpullback]
+  exact SmoothForm.mpullback_congr _ _ (ManifoldTotalSpace.fiberwiseMap_comp _ _) _
+
+omit hC ha in
+/-- **Translating the connection on the line translates the determinant connection twice.** For a
+`u(1)`-valued one-form `b` on the base, `A' + 2 (a + π^* b) = (A' + 2 a) + π^* (2 b)` on the
+determinant circle bundle of the twist. -/
+theorem detConnectionForm_twistConnectionForm_add_mpullback_proj (hA : IsConnectionForm A)
+    (hA' : IsConnectionForm A') (ha : IsConnectionForm a)
+    (b : SmoothForm IB B (EuclideanSpace ℝ (Fin 1)) 1) :
+    tw(A, A', a + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle L IB (𝓡 1)) b)
+      = tw(A, A', a) + SmoothForm.mpullback _
+        (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1)) ((2 : ℝ) • b) := by
+  have hC := s.isConnectionForm_connectionForm hs A A' hA hA'
+  refine (isConnectionForm_detConnectionForm (isConnectionForm_twistConnectionForm hC
+    (ha.add_mpullback_proj b))).eq_of_mpullback_fiberwiseMap_eq
+    ((isConnectionForm_detConnectionForm (isConnectionForm_twistConnectionForm hC
+      ha)).add_mpullback_proj _)
+    ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := (s.twist L).P) n
+      hpos(n)).fiberwiseMap_comp s.contMDiff_fiberwiseMap_twistInl) ?_
+  -- On `P ×_B L` both sides are `pr₁^* ι^* A' + 2 pr₂^* a + 2 π^* b`.
+  rw [map_add, mpullback_fiberwiseMap_mpullback_proj, mpullback_inl_comp_twistInl,
+    mpullback_inl_comp_twistInl,
+    mpullback_mpullback_detConnectionForm_twistConnectionForm_connectionForm
+      (ha.add_mpullback_proj b) hs hA hA',
+    mpullback_mpullback_detConnectionForm_twistConnectionForm_connectionForm ha hs hA hA',
+    map_add, mpullback_fiberwiseMap_mpullback_proj, smul_add,
+    _root_.map_smul, add_assoc]
+
+omit hC ha in
+/-- **Every connection on the determinant line of the twist is `A' + 2 a` for a unique `a`.** Fix a
+connection `A` on the orthonormal frames and a connection `A'` on the determinant circle bundle of
+`s`. For every connection form `D` on the determinant circle bundle of `s.twist L` there is exactly
+one connection form `a` on `L` such that `D` is the determinant connection of the twist by `a` of
+the `Spinᶜ` connection of `A` and `A'`. -/
+theorem existsUnique_detConnectionForm_twistConnectionForm_eq [IB.Boundaryless]
+    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    {D : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle
+      (spinCDetCircleBundle n hpos(n) (s.twist L).P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hD : IsConnectionForm D) :
+    ∃! a : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle L) (EuclideanSpace ℝ (Fin 1)) 1,
+      IsConnectionForm a ∧ tw(A, A', a) = D := by
+  have hC := s.isConnectionForm_connectionForm hs A A' hA hA'
+  obtain ⟨a₀, ha₀⟩ := exists_isConnectionForm (IB := IB) (IG := 𝓡 1) (G := Circle) (P := L)
+  have h₀ := isConnectionForm_detConnectionForm (isConnectionForm_twistConnectionForm hC ha₀)
+  obtain ⟨b, hb, huniq⟩ := h₀.existsUnique_eq_add_mpullback_proj hD
+  have hb₂ : (2 : ℝ) • (2 : ℝ)⁻¹ • b = b := smul_inv_smul₀ two_ne_zero b
+  refine ⟨a₀ + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle L IB (𝓡 1))
+    ((2 : ℝ)⁻¹ • b), ⟨ha₀.add_mpullback_proj _, ?_⟩, fun a ⟨ha, haD⟩ ↦ ?_⟩
+  · rw [detConnectionForm_twistConnectionForm_add_mpullback_proj hs hA hA' ha₀, hb₂, ← hb]
+  · obtain ⟨c, rfl, -⟩ := ha₀.existsUnique_eq_add_mpullback_proj ha
+    rw [detConnectionForm_twistConnectionForm_add_mpullback_proj hs hA hA' ha₀] at haD
+    rw [← huniq _ haD.symm, inv_smul_smul₀ two_ne_zero]
+
+end Translation
 
 end Rotation
 

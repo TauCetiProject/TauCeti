@@ -59,7 +59,8 @@ theorem map_extDeriv_baseChange (x : M ⊗[A] ExteriorAlgebra A Ω) :
     (hD.apply_semilinearMap hD' (by simpa using hφ) (by simpa using hι)) x
 
 include hι in
-/-- The curvature of the pullback is the pullback of the curvature. -/
+/-- The curvature of the pullback is the pullback of the curvature when the induced map of
+forms is compatible with the exterior derivatives on one-forms. -/
 theorem curvature_baseChange_one_tmul (m : M) :
     (c.baseChange d' φ hφ).curvature hD' (1 ⊗ₜ m) =
       TensorProduct.map (TensorProduct.mkSemilinear A B)
@@ -70,7 +71,8 @@ theorem curvature_baseChange_one_tmul (m : M) :
       (hD.apply_semilinearMap hD' (by simpa using hφ) (by simpa using hι)) m).symm
 
 include hι in
-/-- **The pullback of an integrable connection is integrable.** -/
+/-- **The pullback of an integrable connection is integrable** when the induced map of forms
+is compatible with the exterior derivatives on one-forms. -/
 theorem IsIntegrable.baseChange {c : ModuleConnection d M} (hc : c.IsIntegrable hD) :
     (c.baseChange d' φ hφ).IsIntegrable hD' :=
   (isIntegrable_iff ..).2 <| LinearMap.congr_fun (g := 0) <| LinearMap.ext_one_tmul fun m ↦ by

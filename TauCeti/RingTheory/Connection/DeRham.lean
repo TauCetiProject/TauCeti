@@ -378,7 +378,8 @@ theorem IsSemilinearHorizontal.map_extDeriv {c : ModuleConnection d M}
     rw [(isSemilinearHorizontal_iff c c' φ f).mp hf m]
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- **Semilinear horizontal maps commute with curvature.** -/
+/-- **Semilinear horizontal maps commute with curvature** when the induced map of exterior
+algebras intertwines the exterior derivatives. -/
 theorem IsSemilinearHorizontal.map_curvature {c : ModuleConnection d M}
     {c' : ModuleConnection d' Q} {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q}
     (hf : c.IsSemilinearHorizontal c' φ f) (hD : d.IsExtDeriv D) (hD' : d'.IsExtDeriv D')

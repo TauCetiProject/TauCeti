@@ -9,11 +9,12 @@ public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
+import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
 /-!
 # Polynomial approximation and nodal bounds in the scaled seminorm of a cell
 
-This file proves two estimates for the scaled seminorm `‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)}`
+This file proves two local estimates for the scaled seminorm `‖u‖_{Lᵖ(K)} + h_K ‖∇u‖_{Lᵖ(K)}`
 (`TauCeti.SimplicialMesh.cellSeminorm`) on a cell `K` of a simplicial mesh with `h_K ≤ σ ρ_K`, for
 `1 ≤ p ≤ ∞` and with constants independent of the mesh and of the cell:
 
@@ -24,6 +25,9 @@ This file proves two estimates for the scaled seminorm `‖u‖_{Lᵖ(K)} + h_K 
 
 Together they reduce the approximation properties of an operator into the Lagrange space to the
 comparison of its nodal values with those of polynomials.
+`TauCeti.SimplicialMesh.exists_sum_mul_cellSeminorm_sq_le_of_abs_le_sum` sums the nodal bound
+for `p = 2` on shape-regular meshes with connected stars in dimension at least two, when the
+nodal values are controlled by sums over touching cells.
 
 ## References
 
@@ -89,5 +93,56 @@ theorem exists_cellSeminorm_lagrangeEquivW1p_le (hk : 0 < k) (σ : ℝ) :
   have hα := (M.cell i).node_mem_closedInterior hk α
   rw [← M.eqOn_cellPolynomial k v i hα]
   exact hB _ (M.range_node_subset_globalNodes k i (mem_range_self α)) hα
+
+open scoped Classical in
+/-- On shape-regular meshes with connected stars in dimension at least two, a nodal bound by
+sums over touching cells gives a weighted L² estimate for the scaled cell seminorms. The
+constant depends only on the dimension `d`, the positive degree `k`, the shape parameter `σ`
+and the weight comparison factor `A` for touching cells. The weights may vary globally on a
+graded mesh, and the Lagrange function being estimated may itself depend on the cell. -/
+theorem exists_sum_mul_cellSeminorm_sq_le_of_abs_le_sum (hk : 0 < k)
+    (hd : 2 ≤ d) (σ A : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ w y : Fin M.numCells → ℝ, (∀ i, 0 ≤ w i) → (∀ i, 0 ≤ y i) →
+      (∀ i j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        w i ≤ A * w j) →
+      ∀ v : Fin M.numCells → M.lagrangeSpace k,
+      (∀ i x, x ∈ M.globalNodes k → x ∈ (M.cell i).closedInterior →
+        |(v i).val x| ≤
+          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, y j) →
+      ∑ i, (w i * M.cellSeminorm i (M.lagrangeEquivW1p k 2 (v i)).val) ^ 2 ≤
+        C * ∑ j, volume.real (M.cell j).closedInterior * (w j * y j) ^ 2 := by
+  obtain ⟨B, hB, hscale⟩ := exists_cellDiam_pow_le_mul_volume (d := d) σ
+  obtain ⟨D, hD, hnode⟩ := exists_cellSeminorm_lagrangeEquivW1p_le (d := d) (p := 2) hk σ
+  let N : ℝ := ((d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ : ℕ)
+  refine ⟨(A * D * √B) ^ 2 * (N * N), by unfold N; positivity,
+    fun M hσ hM w y hw hy hcmp v hv ↦ ?_⟩
+  let z := fun j ↦ √(volume.real (M.cell j).closedInterior) * (w j * y j)
+  let X := fun i ↦ w i * M.cellSeminorm i (M.lagrangeEquivW1p k 2 (v i)).val
+  have hlocal (i) : X i ≤ A * D * √B *
+      ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, z j := by
+    have hi := hnode M i (hσ i) (v i) (hv i)
+    rw [ENNReal.toReal_ofNat] at hi
+    apply (mul_le_mul_of_nonneg_left hi (hw i)).trans
+    simp only [Finset.mul_sum]
+    refine Finset.sum_le_sum fun j hj ↦ ?_
+    have hij := (Finset.mem_filter.mp hj).2
+    have h := Real.sqrt_le_sqrt (hscale M hσ hM (.inr hd) hij)
+    rw [Real.sqrt_mul hB, Real.sqrt_eq_rpow, ← Real.rpow_natCast_mul (M.cell i).cellDiam_nonneg,
+      ← mul_div_assoc, mul_one] at h
+    calc
+      _ ≤ A * w j * (D * (√B * √(volume.real (M.cell j).closedInterior)) * y j) := by
+        have := (M.cell i).cellDiam_nonneg
+        have := hy j
+        exact mul_le_mul (hcmp i j hij) (by gcongr) (by positivity)
+          ((hw i).trans (hcmp i j hij))
+      _ = _ := by unfold z; ring
+  have h := M.sum_rpow_le_of_le_sum_inter_nonempty hσ
+    (fun i ↦ mul_nonneg (hw i) (apply_nonneg _ _))
+    (fun j ↦ mul_nonneg (Real.sqrt_nonneg _) (mul_nonneg (hw j) (hy j)))
+    (r := 2) one_le_two hlocal
+  simpa only [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one, X, z, N,
+    mul_pow, Real.sq_sqrt (measureReal_nonneg)] using h
 
 end TauCeti.SimplicialMesh
