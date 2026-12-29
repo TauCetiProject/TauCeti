@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
-public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.Condensed.RestrictScalars
 public import TauCeti.Condensed.Solid
 
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.Algebra.ULift
+import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Condensed.Solid.Discrete
 import TauCeti.Condensed.Solid.RestrictScalars
 import TauCeti.RingTheory.Noetherian.ULift
@@ -178,10 +179,10 @@ instance isPolynomialSolid_of_isDiscrete (A : CondensedMod.{u} R) [A.IsDiscrete]
 
 attribute [local instance] ULift.algebra' in
 /-- For a ring `R` finite over the integers, restricting a condensed `R`-module along a
-map from a commutative Noetherian ring detects solidity. -/
+map from a commutative ring with finitely generated kernel detects solidity. -/
 theorem _root_.RingHom.isSolid_restrictScalars_iff {S : Type (u + 1)}
-    [CommRing S] [IsNoetherianRing S] [Module.Finite ℤ R]
-    (φ : S →+* R) (A : CondensedMod.{u} R) :
+    [CommRing S] [Module.Finite ℤ R]
+    (φ : S →+* R) (hker : (RingHom.ker φ).FG) (A : CondensedMod.{u} R) :
     ((restrictScalars φ).obj A).IsSolid ↔ A.IsSolid := by
   -- The quotient by the kernel is finite over both the coefficient ring and the integers.
   let C := S ⧸ RingHom.ker φ
@@ -192,8 +193,7 @@ theorem _root_.RingHom.isSolid_restrictScalars_iff {S : Type (u + 1)}
   have : Module.Finite (ULift.{u + 1} ℤ) R := Module.Finite.of_restrictScalars_finite ℤ _ _
   have : Module.FinitePresentation (ULift.{u + 1} ℤ) C := Module.finitePresentation_of_finite _ _
   have : Module.FinitePresentation (ULift.{u + 1} ℤ) R := Module.finitePresentation_of_finite _ _
-  have : Module.FinitePresentation S C :=
-    Module.finitePresentation_of_finite _ _
+  have : Module.FinitePresentation S C := Module.FinitePresentation.quotient hker
   have hφ : φ = j.comp (algebraMap S C) :=
     RingHom.ext fun p ↦ (RingHom.kerLift_mk φ p).symm
   have e₁ := ObjectProperty.prop_iff_of_iso (IsSolid S)
@@ -214,7 +214,8 @@ theorem _root_.RingHom.isSolid_restrictScalars_iff {S : Type (u + 1)}
 polynomially solid if and only if it is solid. -/
 theorem isPolynomialSolid_iff_isSolid [Module.Finite ℤ R] (A : CondensedMod.{u} R) :
     A.IsPolynomialSolid ↔ A.IsSolid := by
-  simp only [isPolynomialSolid_iff_forall_isSolid, RingHom.isSolid_restrictScalars_iff,
-    forall_const]
+  have h (φ : (ULift.{u + 1} ℤ)[X] →+* R) :=
+    φ.isSolid_restrictScalars_iff (Ideal.fg_of_isNoetherianRing _) A
+  simp only [isPolynomialSolid_iff_forall_isSolid, h, forall_const]
 
 end CondensedMod

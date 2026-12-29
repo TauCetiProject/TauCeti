@@ -89,7 +89,7 @@ theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = con
 /-- Changing coefficients by a ring homomorphism preserves the integer-valued Dirac
 measure, given by the coefficient map from locally constant integer-valued functions. -/
 @[simp]
-theorem mapAddMonoidHom_comp_intCast [Ring A] [Ring B] (f : A →+* B) :
+theorem _root_.RingHom.mapAddMonoidHom_comp_intCast [Ring A] [Ring B] (f : A →+* B) :
     (mapAddMonoidHom ↑f).comp (mapAddMonoidHom (Int.castAddHom A)) =
       (mapAddMonoidHom (Int.castAddHom B) : LocallyConstant X ℤ →+ LocallyConstant X B) := by
   ext φ x

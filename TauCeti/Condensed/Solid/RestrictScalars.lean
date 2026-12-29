@@ -91,7 +91,7 @@ theorem _root_.RingHom.mapLocallyConstantIntDual_naturality {S S' : Profinite.{u
 /-- The change of coefficients of measures along the identity is the identity, under
 `CondensedMod.restrictScalarsId`. -/
 @[simp]
-theorem _root_.RingHom.mapLocallyConstantIntDual_id (S : Profinite.{u}) :
+theorem _root_.Profinite.mapLocallyConstantIntDual_id (S : Profinite.{u}) :
     (RingHom.id R).mapLocallyConstantIntDual S =
       (CondensedMod.restrictScalarsId R).inv.app (locallyConstantIntDual R S) := by
   ext T μ : 4
@@ -197,7 +197,7 @@ theorem isSolid_restrictScalars_iff {A B : Type (u + 1)} [CommRing A] [Ring B] [
   refine ((bijective_mapLocallyConstantIntDual_comp A S M).of_comp_iff _).symm.trans <|
     iff_of_eq (congrArg Function.Bijective (funext fun g ↦ ?_))
   -- The change of coefficients sends the Dirac measure to the Dirac measure.
-  have h := LocallyConstant.mapAddMonoidHom_comp_intCast (X := S) (algebraMap A B)
+  have h := (algebraMap A B).mapAddMonoidHom_comp_intCast (X := S)
   -- The component of the composite is, by definition, the component of `g` applied to the
   -- component of the change of coefficients, since restriction of scalars keeps the underlying map.
   exact congrArg (g.hom.app (op (profiniteToCompHaus.obj S)))
