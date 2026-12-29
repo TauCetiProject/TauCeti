@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Pullb
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Sections
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.AlternatingForm.Tensor
 import TauCeti.AlgebraicGeometry.LineBundle.AnalyticFamily.Sections
-import TauCeti.AlgebraicGeometry.LineBundle.Cube.Finite
 import TauCeti.AlgebraicGeometry.LineBundle.Cube.Theorem
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Coefficient
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Ample
@@ -171,7 +170,7 @@ theorem isRiemannForm_lineBundleForm_of_isAmple (h : IsUniformization e)
   have hP : LineBundleClass.mk P =
       LineBundleClass.mk N * LineBundleClass.pullback ι[A].left (LineBundleClass.mk N) := by
     rw [LineBundleClass.mk_tensorProduct, LineBundleClass.pullback_mk]
-  have hample : (LineBundleClass.mk P).IsAmple := hP ▸ hN.mul_pullback_inv_left
+  have hample : (LineBundleClass.mk P).IsAmple := hP ▸ hN.mul_pullback (f := ι[A].left) hN
   have hsym : LineBundleClass.pullback ι[A].left (LineBundleClass.mk P) =
       LineBundleClass.mk P := by
     rw [hP, LineBundleClass.pullback_inv_left_mul_pullback_inv_left]
