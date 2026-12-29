@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.InnerProductSpace.EigenvalueInequalities.RelativeBound
+import TauCeti.Analysis.InnerProductSpace.Positive.NormComparison
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -115,8 +116,8 @@ theorem PosSemidef.spectrum_subset_of_norm_le (hA : A.PosSemidef) (hW : W.IsHerm
   intro ν hν
   obtain ⟨μ, hμ, hνμ⟩ := (isPositive_toEuclideanLin_iff.2 hA).exists_hasEigenvalue_mem_Icc
     (isSymmetric_toEuclideanLin_iff.2 hW) (isSymmetric_toEuclideanLin_iff.2 hH) hb h
-    (norm_toEuclideanLin_sub_le hR) (hasEigenvalue_toEuclideanLin_iff.2 hν)
-  exact Set.mem_biUnion (hasEigenvalue_toEuclideanLin_iff.1 hμ) hνμ
+    (norm_toEuclideanLin_sub_le hR) ((hasEigenvalue_toLpLin_iff 2).2 hν)
+  exact Set.mem_biUnion ((hasEigenvalue_toLpLin_iff 2).1 hμ) hνμ
 
 /-- **Spectral inclusion for a relatively bounded perturbation, over the scalar field.** Let `A` be
 Hermitian and `W` a matrix with `‖W v‖ ≤ b ‖A v‖` for every `v`, where `0 ≤ b`. Then the spectrum of
@@ -131,7 +132,7 @@ theorem IsHermitian.spectrum_add_subset_iUnion_closedBall_of_norm_le (hA : A.IsH
   rw [← spectrum_toLpLin 2, ← Module.End.hasEigenvalue_iff_mem_spectrum, map_add] at hz
   obtain ⟨μ, hμ, hle⟩ := (isSymmetric_toEuclideanLin_iff.2 hA)
     |>.exists_hasEigenvalue_norm_sub_le_of_hasEigenvalue_add hb h hz
-  exact Set.mem_biUnion (hasEigenvalue_toEuclideanLin_iff.1 hμ) (mem_closedBall_iff_norm'.2 hle)
+  exact Set.mem_biUnion ((hasEigenvalue_toLpLin_iff 2).1 hμ) (mem_closedBall_iff_norm'.2 hle)
 
 /-- **Spectral inclusion for a relatively bounded perturbation.** Let `A` be positive semidefinite
 and `W` a matrix with `‖W v‖ ≤ b ‖A v‖` for every `v`, where `0 ≤ b`. Then the real spectrum of
@@ -179,8 +180,8 @@ theorem PosSemidef.card_eigenvalues_mem_Icc_eq_of_norm_le (hA : A.PosSemidef)
   exact (isPositive_toEuclideanLin_iff.2 hA).eigenvalues_mem_Icc_iff
     (isSymmetric_toEuclideanLin_iff.2 hW) (isSymmetric_toEuclideanLin_iff.2 hH) hb hb1 h
     (norm_toEuclideanLin_sub_le hR)
-    (fun μ hμ ↦ hlow μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
-    (fun μ hμ ↦ hhigh μ (hasEigenvalue_toEuclideanLin_iff.1 hμ)) hop hqr finrank_euclideanSpace k
+    (fun μ hμ ↦ hlow μ ((hasEigenvalue_toLpLin_iff 2).1 hμ))
+    (fun μ hμ ↦ hhigh μ ((hasEigenvalue_toLpLin_iff 2).1 hμ)) hop hqr finrank_euclideanSpace k
 
 /-- **The perturbed spectrum outside a separated band.** In the situation of
 `Matrix.PosSemidef.spectrum_subset_of_norm_le` with `b ≤ 1`, if the eigenvalues of `A` below `p` are
@@ -198,9 +199,9 @@ theorem PosSemidef.le_or_mem_Icc_or_le_of_norm_le (hA : A.PosSemidef) (hW : W.Is
   (isPositive_toEuclideanLin_iff.2 hA).le_or_mem_Icc_or_le_of_hasEigenvalue
     (isSymmetric_toEuclideanLin_iff.2 hW) (isSymmetric_toEuclideanLin_iff.2 hH) hb hb1 h
     (norm_toEuclideanLin_sub_le hR)
-    (fun μ hμ ↦ hlow μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
-    (fun μ hμ ↦ hhigh μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
-    (hasEigenvalue_toEuclideanLin_iff.2 hν)
+    (fun μ hμ ↦ hlow μ ((hasEigenvalue_toLpLin_iff 2).1 hμ))
+    (fun μ hμ ↦ hhigh μ ((hasEigenvalue_toLpLin_iff 2).1 hμ))
+    ((hasEigenvalue_toLpLin_iff 2).2 hν)
 
 open Finset in
 /-- **The low-lying eigenvalues keep the multiplicity of the kernel.** In the situation of
@@ -219,7 +220,7 @@ theorem PosSemidef.card_abs_eigenvalues_sub_le_add_rank_of_norm_le (hA : A.PosSe
   rw [IsHermitian.eigenvalues₀_eq_eigenvalues, IsHermitian.eigenvalues₀_eq_eigenvalues]
   exact (isPositive_toEuclideanLin_iff.2 hA).abs_eigenvalues_sub_le_iff
     (isSymmetric_toEuclideanLin_iff.2 hW) (isSymmetric_toEuclideanLin_iff.2 hH) hb hb1 h
-    (norm_toEuclideanLin_sub_le hR) (fun μ hμ ↦ hγ μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
+    (norm_toEuclideanLin_sub_le hR) (fun μ hμ ↦ hγ μ ((hasEigenvalue_toLpLin_iff 2).1 hμ))
     hδ finrank_euclideanSpace k
 
 /-- **The gap above the low-lying eigenvalues.** In the situation of
@@ -234,7 +235,7 @@ theorem PosSemidef.abs_sub_le_or_le_of_norm_le (hA : A.PosSemidef) (hW : W.IsHer
     |ν - c| ≤ δ ∨ c + (1 - b) * γ - δ ≤ ν :=
   (isPositive_toEuclideanLin_iff.2 hA).abs_sub_le_or_le_of_hasEigenvalue
     (isSymmetric_toEuclideanLin_iff.2 hW) (isSymmetric_toEuclideanLin_iff.2 hH) hb hb1 h
-    (norm_toEuclideanLin_sub_le hR) (fun μ hμ ↦ hγ μ (hasEigenvalue_toEuclideanLin_iff.1 hμ))
-    (hasEigenvalue_toEuclideanLin_iff.2 hν)
+    (norm_toEuclideanLin_sub_le hR) (fun μ hμ ↦ hγ μ ((hasEigenvalue_toLpLin_iff 2).1 hμ))
+    ((hasEigenvalue_toLpLin_iff 2).2 hν)
 
 end Matrix
