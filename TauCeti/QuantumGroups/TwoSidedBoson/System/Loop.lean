@@ -49,6 +49,9 @@ In all of them the parameters are images of elements of `𝔪`.
 
 * M. Kashiwara, *On crystal bases of the q-analogue of universal enveloping algebras*, Duke
   Math. J. 63 (1991), §4, for the original induction.
+* M. Kashiwara, *The crystal base and Littelmann's refined Demazure character formula*, Duke
+  Math. J. 71 (1993), §2, for the comparison of the operators of the two sides on the crystal
+  `B(∞)`. There it uses tensor products.
 -/
 
 public section
