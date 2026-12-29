@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Normed.Module.Ball
 

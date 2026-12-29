@@ -10,9 +10,10 @@ public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
 public import TauCeti.Probability.Percolation.BallUnion.RadiusTail
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Ball.SeparatedFamily
 import TauCeti.MeasureTheory.Constructions.BorelSpace.BallInclusion
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Ball
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Measure.Prod.SectionMass
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
 /-!

@@ -20,6 +20,13 @@ import TauCeti.Topology.Instances.ENNReal
   limit, then `1 - p n = O(1 / n)`.
 * `ENNReal.tendsto_zero_of_mul_le_sq_add`: if `f (b α) ≤ f(α) ^ 2 + g(α)` for large `α`, where
   `b > 1`, `f` is at most `1 / 2` on one period `[a, b a]`, `g ≤ 1 / 4` and `g → 0`, then `f → 0`.
+
+## References
+
+* *Subcritical regimes in the Poisson Boolean model of continuum percolation*, Ann. Probab. 36
+  (2008), 1209–1220, Lemma 3.7. [arXiv:math/0611369v2](https://arxiv.org/abs/math/0611369v2).
+  `ENNReal.tendsto_zero_of_mul_le_sq_add` generalises the limit conclusion from scale ratio `10`
+  to any `b > 1` and allows extended nonnegative real values.
 -/
 
 public section

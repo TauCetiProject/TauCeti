@@ -53,7 +53,8 @@ the cluster of the origin is the whole space.
 ## References
 
 * J.-B. Gouéré, *Subcritical regimes in the Poisson Boolean model of continuum percolation*,
-  Ann. Probab. 36 (2008), 1209–1220: Theorem 2.1 and Lemma 3.8. The constant is not explicit there.
+  Ann. Probab. 36 (2008), 1209–1220: Theorem 2.1 and Lemmas 3.7–3.8.
+  The constant is not explicit there.
 -/
 
 public section

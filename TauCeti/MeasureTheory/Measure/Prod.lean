@@ -32,9 +32,7 @@ for the real masses `Measure.real`. Restricting the first factor to a measurable
 the product to `s ×ˢ univ` when only the second factor is s-finite
 (`MeasureTheory.Measure.restrict_prod_eq_prod_univ_of_measurableSet`), and symmetrically for the
 second factor (`MeasureTheory.Measure.prod_restrict_eq_univ_prod_of_measurableSet`,
-`MeasureTheory.Measure.ae_prod_restrict_iff`). The set of the points `(x, y)` with `y ∈ s` and
-`x ∈ t y` has mass `∫⁻ y in s, μ (t y) ∂ν`
-(`MeasureTheory.Measure.prod_apply_setOf_mem_and_mem`). A set of zero
+`MeasureTheory.Measure.ae_prod_restrict_iff`). A set of zero
 first-marginal mass carries no mass in any rectangle over it
 (`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_eq_zero`). The graph
 `{z | z.2 = f z.1}` of a measurable function is null for `μ.prod ν` whenever `ν` gives no mass to
@@ -374,18 +372,6 @@ theorem ae_prod_restrict_iff {α β : Type*} [MeasurableSpace α] [MeasurableSpa
   rw [prod_restrict_eq_univ_prod_of_measurableSet μ ν ht,
     ae_restrict_iff' (MeasurableSet.univ.prod ht)]
   simp
-
-/-- The set of the points `(x, y)` with `y ∈ s` and `x ∈ t y` has product mass
-`∫⁻ y in s, μ (t y) ∂ν`. The set `s` need not be measurable. -/
-theorem prod_apply_setOf_mem_and_mem {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν] (s : Set β) {t : β → Set α}
-    (ht : MeasurableSet {p : α × β | p.1 ∈ t p.2}) :
-    μ.prod ν {p | p.2 ∈ s ∧ p.1 ∈ t p.2} = ∫⁻ y in s, μ (t y) ∂ν := by
-  have h : {p : α × β | p.2 ∈ s ∧ p.1 ∈ t p.2} = {p | p.1 ∈ t p.2} ∩ Set.univ ×ˢ s := by
-    ext p
-    simp [and_comm]
-  rw [h, ← restrict_apply ht, ← prod_restrict, restrict_univ, prod_apply_symm ht]
-  rfl
 
 /-- A rectangle whose sides have finite measure has finite product mass, without measurability or
 s-finiteness assumptions. -/
