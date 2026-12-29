@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.EValue.Utility.Log
-import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Convex.Mul
@@ -22,7 +21,8 @@ import Mathlib.Analysis.Convex.Mul
   since it is not differentiable at `1`.
 * The bounded logarithm at `N = 1` takes the value `-log 2` at `1`, where the logarithm is `0`: it
   is not the minimum of `log x` and `log N`.
-* The tangent inequality fails for the logarithm at `0`, where its right side is `-∞ + ∞`.
+* The tangent inequality fails for the logarithm at `y = 0` and `x > 0`, where its right side is
+  `-∞ + ∞ = -∞`. The example is `x = 1`.
 -/
 
 public section

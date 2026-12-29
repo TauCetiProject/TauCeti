@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Data.ENNReal.HarmonicSum
+import TauCeti.Data.EReal.Inv
 import TauCeti.Topology.Instances.ENNReal.HarmonicSum
 
 /-!
@@ -98,21 +99,32 @@ private theorem hasDerivAt_log_mul_div_add (hN : 0 < N) {x : ℝ} (hx : 0 < x) :
     (by positivity) using 1
   field_simp
 
+/-- The derivative of the logarithm of the harmonic truncation, as a single fraction. -/
+private theorem deriv_log_mul_div_add (hN : 0 < N) {x : ℝ} (hx : 0 < x) :
+    _root_.deriv (fun x ↦ Real.log (x * N / (x + N))) x = N / (x * (x + N)) := by
+  rw [(hasDerivAt_log_mul_div_add hN hx).deriv, inv_sub_inv hx.ne' (by positivity),
+    add_sub_cancel_left]
+
 /-- The derivative of the logarithm of the harmonic truncation is strictly antitone on `(0, ∞)`. -/
 private theorem strictAntiOn_deriv_log_mul_div_add (hN : 0 < N) :
     StrictAntiOn (_root_.deriv fun x ↦ Real.log (x * N / (x + N))) (Ioi 0) := by
   intro x (hx : 0 < x) y (hy : 0 < y) hxy
-  rw [(hasDerivAt_log_mul_div_add hN hx).deriv, (hasDerivAt_log_mul_div_add hN hy).deriv,
-    inv_sub_inv hx.ne' (by positivity), inv_sub_inv hy.ne' (by positivity),
-    add_sub_cancel_left, add_sub_cancel_left]
+  simp only [deriv_log_mul_div_add hN hx, deriv_log_mul_div_add hN hy]
   gcongr
+
+/-- The logarithm of the harmonic truncation on `(0, ∞)`, computed in `[0, ∞]`. -/
+private theorem log_inv_inv_ofReal_add_inv_ofReal (hN : 0 < N) {x : ℝ} (hx : 0 < x) :
+    ENNReal.log ((ENNReal.ofReal x)⁻¹ + (ENNReal.ofReal N)⁻¹)⁻¹ = Real.log (x * N / (x + N)) := by
+  rw [ENNReal.inv_inv_ofReal_add_inv_ofReal hx hN, ENNReal.log_ofReal_of_pos (by positivity)]
 
 /-- The logarithm of the harmonic truncation is nondecreasing on `(0, ∞)`. -/
 private theorem monotoneOn_log_mul_div_add (hN : 0 < N) :
     MonotoneOn (fun x ↦ Real.log (x * N / (x + N))) (Ioi 0) := by
   intro x (hx : 0 < x) y (hy : 0 < y) hxy
-  refine Real.log_le_log (by positivity) ((div_le_div_iff₀ (by positivity) (by positivity)).2 ?_)
-  nlinarith [mul_le_mul_of_nonneg_right hxy (sq_nonneg N)]
+  rw [← EReal.coe_le_coe_iff, ← log_inv_inv_ofReal_add_inv_ofReal hN hx,
+    ← log_inv_inv_ofReal_add_inv_ofReal hN hy]
+  simp only [add_comm _ (ENNReal.ofReal N)⁻¹]
+  exact ENNReal.log_monotone (ENNReal.monotone_inv_inv_add_inv_ofReal _ hxy)
 
 /-- The logarithm of the harmonic truncation is differentiable on `(0, ∞)`. -/
 private theorem differentiableOn_log_mul_div_add (hN : 0 < N) :
@@ -131,10 +143,8 @@ private theorem concaveOn_log_mul_div_add (hN : 0 < N) :
 private theorem coe_inv_ofReal_sub_inv (hN : 0 < N) {x : ℝ} (hx : 0 < x) :
     (((ENNReal.ofReal x)⁻¹ - (ENNReal.ofReal x + ENNReal.ofReal N)⁻¹ : ℝ≥0∞) : EReal) =
       ((x⁻¹ - (x + N)⁻¹ : ℝ) : EReal) := by
-  have hle : (x + N)⁻¹ ≤ x⁻¹ := by gcongr; linarith
-  rw [← ENNReal.ofReal_add hx.le hN.le, ← ENNReal.ofReal_inv_of_pos hx,
-    ← ENNReal.ofReal_inv_of_pos (by positivity), ← ENNReal.ofReal_sub _ (by positivity),
-    EReal.coe_ennreal_ofReal, max_eq_left (sub_nonneg.2 hle)]
+  rw [← ENNReal.ofReal_add hx.le hN.le,
+    EReal.coe_ennreal_inv_ofReal_sub_inv_ofReal hx (le_add_of_nonneg_right hN.le)]
 
 /-- The bounded logarithm: the logarithm of the harmonic truncation `(x⁻¹ + N⁻¹)⁻¹` of `x` at `N`.
 For `x < ∞` this truncation is `x N / (x + N)`, and for `x = ∞` it is `N`. -/
@@ -142,8 +152,7 @@ noncomputable def boundedLog (N : ℝ) (hN : 0 < N) : EVarUtility :=
   ofConcaveOn (fun x ↦ ENNReal.log (x⁻¹ + (ENNReal.ofReal N)⁻¹)⁻¹)
     (fun x ↦ Real.log (x * N / (x + N)))
     (ENNReal.continuous_log.comp (by fun_prop))
-    (fun x hx ↦ by
-      rw [ENNReal.inv_inv_ofReal_add_inv_ofReal hx hN, ENNReal.log_ofReal_of_pos (by positivity)])
+    (fun _ hx ↦ log_inv_inv_ofReal_add_inv_ofReal hN hx)
     (monotoneOn_log_mul_div_add hN) (concaveOn_log_mul_div_add hN)
     (differentiableOn_log_mul_div_add hN)
 
@@ -155,8 +164,7 @@ theorem boundedLog_apply (hN : 0 < N) (x : ℝ≥0∞) :
 /-- The values of the bounded logarithm on `(0, ∞)`. -/
 theorem boundedLog_ofReal (hN : 0 < N) {x : ℝ} (hx : 0 < x) :
     boundedLog N hN (ENNReal.ofReal x) = Real.log (x * N / (x + N)) := by
-  rw [boundedLog_apply, ENNReal.inv_inv_ofReal_add_inv_ofReal hx hN,
-    ENNReal.log_ofReal_of_pos (by positivity)]
+  rw [boundedLog_apply, log_inv_inv_ofReal_add_inv_ofReal hN hx]
 
 /-- The bounded logarithm is `-∞` at `0`. -/
 @[simp]
@@ -170,7 +178,7 @@ theorem boundedLog_top (hN : 0 < N) : boundedLog N hN ∞ = Real.log N := by
 
 /-- The bounded logarithm is at most `log N`. -/
 theorem boundedLog_le (hN : 0 < N) (x : ℝ≥0∞) : boundedLog N hN x ≤ Real.log N :=
-  boundedLog_top hN ▸ (boundedLog N hN).monotone le_top
+  boundedLog_top hN ▸ OrderHomClass.mono (boundedLog N hN) le_top
 
 /-- The bounded logarithm is at most the logarithm. -/
 theorem boundedLog_le_log (hN : 0 < N) (x : ℝ≥0∞) : boundedLog N hN x ≤ log x := by
@@ -188,6 +196,16 @@ theorem deriv_boundedLog (hN : 0 < N) (x : ℝ≥0∞) :
   refine congrFun ((boundedLog N hN).deriv_eq_of_hasDerivAt
     (continuous_coe_ennreal_ereal.comp hcont) (fun x ↦ boundedLog_ofReal hN)
     (fun x ↦ hasDerivAt_log_mul_div_add hN) fun x ↦ coe_inv_ofReal_sub_inv hN) x
+
+/-- The derivative of the bounded logarithm is `∞` at `0`. -/
+@[simp]
+theorem deriv_boundedLog_zero (hN : 0 < N) : (boundedLog N hN).deriv 0 = ⊤ := by
+  simp [deriv_boundedLog, hN]
+
+/-- The derivative of the bounded logarithm is `0` at `∞`. -/
+@[simp]
+theorem deriv_boundedLog_top (hN : 0 < N) : (boundedLog N hN).deriv ∞ = 0 := by
+  simp [deriv_boundedLog]
 
 /-- The derivative of the bounded logarithm is strictly antitone. -/
 theorem strictAnti_deriv_boundedLog (hN : 0 < N) : StrictAnti (boundedLog N hN).deriv := by

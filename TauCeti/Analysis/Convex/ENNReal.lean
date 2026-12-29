@@ -32,18 +32,16 @@ theorem Continuous.concaveOn_ennreal_ereal_iff {f : ℝ≥0∞ → EReal} {g : �
     ConcaveOn ℝ≥0 univ f ↔ ConcaveOn ℝ (Ioi 0) g := by
   have hcomb (a b : ℝ≥0) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
       a • ENNReal.ofReal x + b • ENNReal.ofReal y = ENNReal.ofReal (a * x + b * y) := by
-    rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul a.coe_nonneg,
-      ENNReal.ofReal_mul b.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal]
-    simp only [ENNReal.smul_def, smul_eq_mul]
+    rw [ENNReal.ofReal_add (by positivity) (by positivity)]
+    simp only [ENNReal.ofReal_mul, NNReal.coe_nonneg, ENNReal.ofReal_coe_nnreal, ENNReal.smul_def,
+      smul_eq_mul]
   have hiff (a b : ℝ≥0) (hab : a + b = 1) {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
       a • f (ENNReal.ofReal x) + b • f (ENNReal.ofReal y) ≤
         f (a • ENNReal.ofReal x + b • ENNReal.ofReal y) ↔
       (a : ℝ) • g x + (b : ℝ) • g y ≤ g ((a : ℝ) • x + (b : ℝ) • y) := by
     have hpos : 0 < (a : ℝ) * x + b * y :=
       convex_Ioi (0 : ℝ) hx hy a.coe_nonneg b.coe_nonneg (by exact_mod_cast hab)
-    rw [hcomb a b hx hy, hfg _ hpos, hfg x hx, hfg y hy, EReal.nnreal_smul_def,
-      EReal.nnreal_smul_def]
-    simp only [smul_eq_mul]
+    simp only [hcomb a b hx hy, hfg _ hpos, hfg x hx, hfg y hy, smul_eq_mul]
     norm_cast
   refine ⟨fun h ↦ ⟨convex_Ioi 0, fun x hx y hy a b ha hb hab ↦ ?_⟩,
     fun h ↦ ⟨convex_univ, fun x _ y _ a b _ _ hab ↦ ?_⟩⟩

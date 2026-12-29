@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors, Rémy Degenne, Gaëtan Serré
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.Analysis.Convex.Function
-public import Mathlib.Topology.Instances.EReal.Lemmas
+public import Mathlib.Topology.Order.Hom.Basic
 public import TauCeti.Data.EReal.Module
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -26,9 +24,10 @@ import TauCeti.Topology.Order.Monotone.Basic
 An e-value is a number in `[0, ∞]` which measures the evidence against a null hypothesis. A
 *utility* of an e-value is a function `U : [0, ∞] → [-∞, ∞]` which is nondecreasing, continuous,
 concave, finite on `(0, ∞)`, and continuously differentiable there. The values `U 0 = -∞` and
-`U ∞ = ∞` are allowed: the main example is the logarithm. The e-variables which maximize an expected
-utility are characterized by a first-order condition, written with the derivative of `U`. This file
-defines this derivative at all points of `[0, ∞]` and proves the inequalities behind the condition.
+`U ∞ = ∞` are allowed: the main example is the logarithm. This file defines the derivative of `U` at
+all points of `[0, ∞]` and proves the tangent inequality and the monotonicity of the derivative.
+Under suitable integrability hypotheses, these inequalities give first-order conditions for an
+e-variable to maximize an expected utility.
 
 ## Main definitions
 
@@ -53,6 +52,8 @@ defines this derivative at all points of `[0, ∞]` and proves the inequalities 
   the sign of `U.deriv x * (y - x) + U.deriv y * (x - y)`.
 * `TauCeti.EVarUtility.deriv_top_eq_zero`: if `U ∞ ≠ ∞`, for example if `U` is bounded above by a
   real number, then the derivative vanishes at `∞`.
+* `TauCeti.EVarUtility.deriv_top_mul_sub_top_ne_bot_iff`: the derivative vanishes at `∞` if and only
+  if the product `U.deriv ∞ * (x - ∞)` is not `-∞`.
 
 ## Provenance
 
@@ -81,15 +82,9 @@ namespace TauCeti
 /-- A utility of an e-value: a nondecreasing, continuous, concave function on `[0, ∞]` with values
 in `[-∞, ∞]`, finite and continuously differentiable on `(0, ∞)`. The values `-∞` at `0` and `∞` at
 `∞` are allowed. -/
-structure EVarUtility where
-  /-- The underlying function. -/
-  toFun : ℝ≥0∞ → EReal
+structure EVarUtility extends ContinuousOrderHom ℝ≥0∞ EReal where
   /-- A utility is finite on `(0, ∞)`. -/
   finite' : ∀ x, x ≠ 0 → x ≠ ∞ → toFun x ≠ ⊥ ∧ toFun x ≠ ⊤
-  /-- A utility is nondecreasing. -/
-  monotone' : Monotone toFun
-  /-- A utility is continuous. -/
-  continuous' : Continuous toFun
   /-- A utility is concave. -/
   concaveOn' : ConcaveOn ℝ≥0 univ toFun
   /-- A utility is continuously differentiable on `(0, ∞)`. -/
@@ -98,15 +93,19 @@ structure EVarUtility where
 namespace EVarUtility
 
 instance : FunLike EVarUtility ℝ≥0∞ EReal where
-  coe := toFun
-  coe_injective U V h := by cases U; cases V; congr
+  coe U := U.toFun
+  coe_injective := by
+    rintro ⟨f, _, _, _⟩ ⟨g, _, _, _⟩ h
+    obtain rfl : f = g := DFunLike.coe_injective h
+    rfl
 
-instance : ContinuousMapClass EVarUtility ℝ≥0∞ EReal where
-  map_continuous U := U.continuous'
+instance : ContinuousOrderHomClass EVarUtility ℝ≥0∞ EReal where
+  map_monotone U := U.monotone'
+  map_continuous U := U.continuous_toFun
 
 /-- The function underlying a utility given by its fields. -/
 @[simp]
-theorem coe_mk (f : ℝ≥0∞ → EReal) (h₁ h₂ h₃ h₄ h₅) : ⇑(mk f h₁ h₂ h₃ h₄ h₅) = f := (rfl)
+theorem coe_mk (f : ContinuousOrderHom ℝ≥0∞ EReal) (h₁ h₂ h₃) : ⇑(mk f h₁ h₂ h₃) = f := (rfl)
 
 /-- Two utilities with the same values are equal. -/
 @[ext]
@@ -116,24 +115,18 @@ variable (U : EVarUtility)
 
 /-! ### The real function of a utility -/
 
-/-- A utility is nondecreasing. -/
-protected theorem monotone : Monotone U := U.monotone'
-
-/-- A utility is continuous. -/
-protected theorem continuous : Continuous U := U.continuous'
-
 /-- A utility is concave. -/
 protected theorem concaveOn : ConcaveOn ℝ≥0 univ U := U.concaveOn'
 
 /-- A utility takes the value `-∞` at most at `0`. -/
 theorem ne_bot {x : ℝ≥0∞} (hx : x ≠ 0) : U x ≠ ⊥ := by
   have h := (U.finite' (min x 1) (by simp [hx]) (by simp)).1
-  exact ne_bot_of_le_ne_bot h (U.monotone (min_le_left x 1))
+  exact ne_bot_of_le_ne_bot h (OrderHomClass.mono U (min_le_left x 1))
 
 /-- A utility takes the value `∞` at most at `∞`. -/
 theorem ne_top {x : ℝ≥0∞} (hx : x ≠ ∞) : U x ≠ ⊤ := by
   have h := (U.finite' (max x 1) (by simp) (by simp [hx])).2
-  exact ne_top_of_le_ne_top h (U.monotone (le_max_left x 1))
+  exact ne_top_of_le_ne_top h (OrderHomClass.mono U (le_max_left x 1))
 
 /-- The real function of a utility `U`. Its value at `x > 0` is `U x`, as a real number. -/
 def real (x : ℝ) : ℝ := (U (ENNReal.ofReal x)).toReal
@@ -148,11 +141,11 @@ theorem apply_ofReal {x : ℝ} (hx : 0 < x) : U (ENNReal.ofReal x) = U.real x :=
 /-- The real function of a utility is nondecreasing on `(0, ∞)`. -/
 theorem monotoneOn_real : MonotoneOn U.real (Ioi 0) := fun x hx y hy hxy ↦ by
   rw [← EReal.coe_le_coe_iff, ← U.apply_ofReal hx, ← U.apply_ofReal hy]
-  exact U.monotone (ENNReal.ofReal_le_ofReal hxy)
+  exact OrderHomClass.mono U (ENNReal.ofReal_le_ofReal hxy)
 
 /-- The real function of a utility is concave on `(0, ∞)`. -/
 theorem concaveOn_real : ConcaveOn ℝ (Ioi 0) U.real :=
-  (U.continuous.concaveOn_ennreal_ereal_iff fun _ ↦ U.apply_ofReal).1 U.concaveOn
+  ((map_continuous U).concaveOn_ennreal_ereal_iff fun _ ↦ U.apply_ofReal).1 U.concaveOn
 
 /-- The real function of a utility is continuously differentiable on `(0, ∞)`. -/
 theorem contDiffOn_real : ContDiffOn ℝ 1 U.real (Ioi 0) := U.contDiffOn'
@@ -193,7 +186,7 @@ def ofConcaveOn (f : ℝ≥0∞ → EReal) (g : ℝ → ℝ) (hf : Continuous f)
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hxy
     rw [hfg x hx, hfg y hy, EReal.coe_le_coe_iff]
     exact hg_mono hx hy ((ENNReal.ofReal_le_ofReal_iff (le_of_lt hy)).1 hxy)
-  continuous' := hf
+  continuous_toFun := hf
   concaveOn' := (hf.concaveOn_ennreal_ereal_iff hfg).2 hg_concave
   contDiffOn' := by
     have h : ContDiffOn ℝ (0 + 1) (-g) (Ioi 0) :=
@@ -331,34 +324,39 @@ theorem deriv_ne_top {x : ℝ≥0∞} (hx : x ≠ 0) : U.deriv x ≠ ⊤ := by
 
 /-- If the derivative of a utility is strictly antitone on `(0, ∞)`, it is so on `[0, ∞]`. -/
 theorem strictAnti_deriv (hU : StrictAntiOn U.deriv (Ioo 0 ∞)) : StrictAnti U.deriv := by
-  have hd : Dense (Ioo (0 : ℝ≥0∞) ∞) := by
-    rw [dense_iff_closure_eq, closure_Ioo ENNReal.zero_ne_top]
-    exact Icc_bot_top
+  have hd : Dense (Ioo (0 : ℝ≥0∞) ∞) :=
+    ENNReal.image_ofReal_Ioi_zero ▸ ENNReal.dense_image_ofReal_Ioi
   exact hd.strictMono_of_monotone (β := ERealᵒᵈ) U.antitone_deriv.dual_right hU.dual_right
 
 /-- If a utility is finite at `∞`, for example if it is bounded above by a real number, then its
 derivative vanishes at `∞`. -/
 theorem deriv_top_eq_zero (h : U ∞ ≠ ⊤) : U.deriv ∞ = 0 := by
-  by_contra hne
-  have hpos : 0 < U.deriv ∞ := (U.deriv_nonneg ∞).lt_of_ne' hne
-  obtain ⟨d, hd⟩ : ∃ d : ℝ, (d : EReal) = U.deriv ∞ :=
-    ⟨_, EReal.coe_toReal (U.deriv_ne_top ENNReal.top_ne_zero) (U.deriv_ne_bot ∞)⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℝ, (b : EReal) = U ∞ :=
-    ⟨_, EReal.coe_toReal h (U.ne_bot ENNReal.top_ne_zero)⟩
-  have hd0 : 0 < d := by rwa [← hd, EReal.coe_pos] at hpos
-  have hreal {x : ℝ} (hx : 0 < x) : U.real x ≤ b := by
-    rw [← EReal.coe_le_coe_iff, hb, ← U.apply_ofReal hx]
-    exact U.monotone le_top
-  -- The slope of the tangent at `y` is at least `d`, so `U y - U 1 ≥ d (y - 1)` is unbounded.
-  have hc : 0 ≤ (b - U.real 1) / d := div_nonneg (sub_nonneg.2 (hreal one_pos)) hd0.le
-  have hy : 0 < 2 + (b - U.real 1) / d := by positivity
-  have hdy : d ≤ _root_.deriv U.real (2 + (b - U.real 1) / d) := by
-    rw [← EReal.coe_le_coe_iff, hd, ← U.deriv_ofReal hy]
-    exact U.antitone_deriv le_top
-  have htan := U.real_le_add_deriv_mul_sub one_pos hy
-  have hmul := mul_le_mul_of_nonneg_right hdy (by linarith : 0 ≤ 1 + (b - U.real 1) / d)
-  have hcancel : d * ((b - U.real 1) / d) = b - U.real 1 := mul_div_cancel₀ _ hd0.ne'
-  linarith [hreal hy]
+  refine le_antisymm ?_ (U.deriv_nonneg ∞)
+  -- The derivative at `x` is at most the slope of `U` between `1` and `x`, which tends to `0`.
+  have hlim : Tendsto (slope U.real 1) atTop (𝓝 0) := by
+    simp only [slope_fun_def_field]
+    refine tendsto_bdd_div_atTop_nhds_zero (b := 0) (B := (U ∞).toReal - U.real 1) ?_ ?_
+      (tendsto_atTop_add_const_right _ (-1) tendsto_id)
+    · filter_upwards [eventually_ge_atTop 1] with x hx
+      exact sub_nonneg.2 (U.monotoneOn_real one_pos (one_pos.trans_le hx) hx)
+    · filter_upwards [eventually_gt_atTop 0] with x hx
+      exact sub_le_sub_right (EReal.toReal_le_toReal (OrderHomClass.mono U le_top)
+        (U.ne_bot (by simpa using hx)) h) _
+  refine le_of_tendsto_of_tendsto U.tendsto_deriv_real_atTop
+    ((continuous_coe_real_ereal.tendsto 0).comp hlim) ?_
+  filter_upwards [eventually_gt_atTop 1] with x hx
+  have hx0 : 0 < x := one_pos.trans hx
+  exact EReal.coe_le_coe_iff.2
+    (U.concaveOn_real.deriv_le_slope one_pos hx0 hx (U.differentiableAt_real hx0))
+
+/-- The product `U.deriv ∞ * (x - ∞)` is not `-∞` if and only if the derivative of the utility
+vanishes at `∞`. -/
+theorem deriv_top_mul_sub_top_ne_bot_iff {x : ℝ≥0∞} :
+    U.deriv ∞ * ((x : EReal) - (∞ : ℝ≥0∞)) ≠ ⊥ ↔ U.deriv ∞ = 0 := by
+  rw [EReal.coe_ennreal_top, EReal.sub_top]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
+  exact (((EReal.mul_ne_bot _ _).1 h).2.1.resolve_right (not_not.2 rfl)).antisymm
+    (U.deriv_nonneg ∞)
 
 /-! ### The tangent inequality -/
 
@@ -370,7 +368,7 @@ private theorem le_coe_add_coe_mul_sub {a d y : ℝ}
     simp only [sub_eq_add_neg, ← EReal.coe_neg, add_comm (a : EReal)]
     exact (EReal.continuous_add_coe a).comp <| (EReal.continuous_coe_mul d).comp <|
       (EReal.continuous_add_coe (-y)).comp continuous_coe_ennreal_ereal
-  refine le_on_closure (s := ENNReal.ofReal '' Ioi 0) ?_ U.continuous.continuousOn
+  refine le_on_closure (s := ENNReal.ofReal '' Ioi 0) ?_ (map_continuous U).continuousOn
     hcont.continuousOn (ENNReal.dense_image_ofReal_Ioi x)
   rintro _ ⟨x, hx, rfl⟩
   rw [U.apply_ofReal hx, EReal.coe_ennreal_ofReal, max_eq_left (le_of_lt hx)]
@@ -390,7 +388,7 @@ private theorem apply_ofReal_le_add_deriv_zero_mul (h : U.deriv 0 ≠ ⊤) {x : 
   obtain ⟨d, hd⟩ : ∃ d : ℝ, (d : EReal) = U.deriv 0 :=
     ⟨_, EReal.coe_toReal h (U.deriv_ne_bot 0)⟩
   have hU : Tendsto (fun y : ℝ ↦ U (ENNReal.ofReal y)) (𝓝[>] 0) (𝓝 (U 0)) := by
-    have := (U.continuous.comp ENNReal.continuous_ofReal).tendsto 0
+    have := ((map_continuous U).comp ENNReal.continuous_ofReal).tendsto 0
     simp only [Function.comp_apply, ENNReal.ofReal_zero] at this
     exact this.mono_left nhdsWithin_le_nhds
   have hsub : Tendsto (fun y : ℝ ↦ ((x - y : ℝ) : EReal)) (𝓝[>] 0) (𝓝 (x : EReal)) := by
@@ -426,13 +424,9 @@ theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
     (h₂ : U y ≠ ⊤ ∨ U.deriv y * ((x : EReal) - y) ≠ ⊥) :
     U x ≤ U y + U.deriv y * ((x : EReal) - y) := by
   rcases eq_or_ne y ∞ with rfl | htop
-  · have hd : U.deriv ∞ = 0 := by
-      by_contra hne
-      have hbot : U.deriv ∞ * ((x : EReal) - (∞ : ℝ≥0∞)) = ⊥ := by
-        rw [EReal.coe_ennreal_top, EReal.sub_top,
-          EReal.mul_bot_of_pos ((U.deriv_nonneg ∞).lt_of_ne' hne)]
-      exact hne (U.deriv_top_eq_zero (h₂.resolve_right (not_not.2 hbot)))
-    simpa [hd] using U.monotone le_top
+  · have hd : U.deriv ∞ = 0 :=
+      h₂.elim U.deriv_top_eq_zero U.deriv_top_mul_sub_top_ne_bot_iff.1
+    simpa [hd] using OrderHomClass.mono U le_top
   rcases eq_or_ne y 0 with rfl | h0
   · rcases eq_or_ne x 0 with rfl | hx
     · simp
@@ -456,7 +450,8 @@ theorem le_add_deriv_mul_sub {x y : ℝ≥0∞}
 
 /-! ### Monotonicity of the derivative -/
 
-/-- The monotonicity of the derivative for `x < y`, with the case of equality. -/
+/-- The monotonicity of the derivative for `x < y`: the sum is nonnegative, and it is positive if
+the derivatives at `x` and `y` are different. -/
 private theorem deriv_mul_sub_add_deriv_mul_sub_of_lt {x y : ℝ≥0∞} (hxy : x < y)
     (h : U.deriv y * ((x : EReal) - y) ≠ ⊥) :
     0 ≤ U.deriv x * ((y : EReal) - x) + U.deriv y * ((x : EReal) - y) ∧
@@ -465,11 +460,8 @@ private theorem deriv_mul_sub_add_deriv_mul_sub_of_lt {x y : ℝ≥0∞} (hxy : 
   have hanti := U.antitone_deriv hxy.le
   have hx : x ≠ ∞ := hxy.ne_top
   rcases eq_or_ne y ∞ with rfl | hy
-  · have hd : U.deriv ∞ = 0 := by
-      by_contra hne
-      exact h (by rw [EReal.coe_ennreal_top, EReal.sub_top,
-        EReal.mul_bot_of_pos ((U.deriv_nonneg ∞).lt_of_ne' hne)])
-    rw [hd, zero_mul, add_zero, EReal.coe_ennreal_top, EReal.top_sub (by simpa using hx)]
+  · rw [U.deriv_top_mul_sub_top_ne_bot_iff.1 h, zero_mul, add_zero,
+      EReal.coe_ennreal_top, EReal.top_sub (by simpa using hx)]
     refine ⟨mul_nonneg (U.deriv_nonneg x) le_top, fun hne ↦ ?_⟩
     rw [EReal.mul_top_of_pos ((U.deriv_nonneg x).lt_of_ne' hne)]
     exact EReal.zero_lt_top
@@ -498,9 +490,7 @@ theorem deriv_mul_sub_add_deriv_mul_sub_nonneg {x y : ℝ≥0∞}
   · exact (U.deriv_mul_sub_add_deriv_mul_sub_of_lt hxy hy).1
   · suffices U.deriv x * ((x : EReal) - x) = 0 by simp [this]
     rcases eq_or_ne x ∞ with rfl | htop
-    · by_contra hne
-      have hpos := (U.deriv_nonneg ∞).lt_of_ne' (left_ne_zero_of_mul hne)
-      exact hx (by rw [EReal.coe_ennreal_top, EReal.sub_top, EReal.mul_bot_of_pos hpos])
+    · rw [U.deriv_top_mul_sub_top_ne_bot_iff.1 hx, zero_mul]
     · rw [EReal.sub_self (by simpa using htop) (EReal.coe_ennreal_ne_bot x), mul_zero]
   · rw [add_comm]
     exact (U.deriv_mul_sub_add_deriv_mul_sub_of_lt hxy hx).1

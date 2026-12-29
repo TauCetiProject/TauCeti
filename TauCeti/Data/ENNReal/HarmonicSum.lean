@@ -10,14 +10,15 @@ public import Mathlib.Basic.ENNReal.Inv
 /-!
 # Harmonic sums in `[0, ∞]`
 
-The harmonic sum of `x` and `y` in `[0, ∞]` is `(x⁻¹ + y⁻¹)⁻¹`. For positive real numbers it is
+The harmonic sum of `x` and `y` in `[0, ∞]` is `(x⁻¹ + y⁻¹)⁻¹`. For finite `x` and `y` it is
 `x y / (x + y)`. As a function of `y` it is the *harmonic truncation* of `x` at `y`: a smooth
 replacement for `min x y`, which increases with `y`. Its limit is in
 `TauCeti.Topology.Instances.ENNReal.HarmonicSum`.
 
 ## Main statements
 
-* `ENNReal.inv_inv_ofReal_add_inv_ofReal`: the harmonic sum of two positive real numbers.
+* `ENNReal.inv_inv_add_inv`, `ENNReal.inv_inv_ofReal_add_inv_ofReal`: the harmonic sum of two
+  finite numbers, and of two positive real numbers.
 * `ENNReal.monotone_inv_inv_add_inv`, `ENNReal.monotone_inv_inv_add_inv_ofReal`: the harmonic
   truncation of `x` at `y` increases with `y`.
 -/
@@ -28,12 +29,26 @@ open scoped ENNReal
 
 namespace ENNReal
 
+/-- The harmonic sum of two finite numbers: `(a⁻¹ + b⁻¹)⁻¹ = a b / (a + b)`, also if one of them
+is `0`. This fails for `a = ∞` and `b = 1`: the harmonic sum is `1`, and `∞ / ∞ = 0`. -/
+theorem inv_inv_add_inv {a b : ℝ≥0∞} (ha : a ≠ ∞) (hb : b ≠ ∞) :
+    (a⁻¹ + b⁻¹)⁻¹ = a * b / (a + b) := by
+  rcases eq_or_ne a 0 with rfl | ha0
+  · simp
+  rcases eq_or_ne b 0 with rfl | hb0
+  · simp
+  have h : a⁻¹ + b⁻¹ = (a + b) / (a * b) := by
+    rw [div_eq_mul_inv, ENNReal.mul_inv (.inl ha0) (.inl ha), add_mul, ← mul_assoc,
+      ENNReal.mul_inv_cancel ha0 ha, one_mul, mul_left_comm, ENNReal.mul_inv_cancel hb0 hb, mul_one,
+      add_comm]
+  rw [h, ENNReal.inv_div (.inl (mul_ne_top ha hb)) (.inl (mul_ne_zero ha0 hb0))]
+
 /-- The harmonic sum of two positive real numbers, computed in `[0, ∞]`:
 `(a⁻¹ + b⁻¹)⁻¹ = a b / (a + b)`. -/
 theorem inv_inv_ofReal_add_inv_ofReal {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
     ((ENNReal.ofReal a)⁻¹ + (ENNReal.ofReal b)⁻¹)⁻¹ = ENNReal.ofReal (a * b / (a + b)) := by
-  rw [← ofReal_inv_of_pos ha, ← ofReal_inv_of_pos hb, ← ofReal_add (by positivity) (by positivity),
-    ← ofReal_inv_of_pos (by positivity), inv_add_inv ha.ne' hb.ne', inv_div]
+  rw [inv_inv_add_inv ofReal_ne_top ofReal_ne_top, ← ofReal_mul ha.le, ← ofReal_add ha.le hb.le,
+    ← ofReal_div_of_pos (add_pos ha hb)]
 
 /-- The harmonic truncation `(x⁻¹ + y⁻¹)⁻¹` of `x` at `y` increases with `y`. -/
 theorem monotone_inv_inv_add_inv (x : ℝ≥0∞) : Monotone fun y : ℝ≥0∞ ↦ (x⁻¹ + y⁻¹)⁻¹ :=

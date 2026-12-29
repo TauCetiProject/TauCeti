@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Module.Defs
 public import Mathlib.Data.EReal.Inv
 public import Mathlib.Basic.ENNReal.Action
 
