@@ -210,8 +210,8 @@ theorem norm_succ_le_add_of_norm_sum_range_smul_sub_le {α G : ℕ → ℝ} {z g
       have heq : z (s + 1) - G (s + 1) • R (s + 1) =
           (z (s + 1) - G s • R (s + 1)) - (G (s + 1) - G s) • R (s + 1) := by module
       rw [heq]
-      linarith [norm_sub_le (z (s + 1) - G s • R (s + 1)) ((G (s + 1) - G s) • R (s + 1)),
-        hstep s (Nat.le_of_succ_le hs) (ih (Nat.le_of_succ_le hs))]
+      exact (norm_sub_le_of_le (hstep s (Nat.le_of_succ_le hs) (ih (Nat.le_of_succ_le hs)))
+        hR).trans_eq (by ring)
   linarith [norm_sub_norm_le (z (t + 1)) (G t • R (t + 1)), hstep t le_rfl (key t le_rfl),
     hGR t (t + 1) le_rfl le_rfl]
 

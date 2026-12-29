@@ -183,18 +183,16 @@ private lemma weightedMaxNorm_succ_le (hξ : ∀ i, ξ i ≠ 0) {ε D g : ℝ} (
   have hin (s : ℕ) (hs : s ≤ n) : ‖F (fun j ↦ x (τ (T + s) i j) j) i‖ ≤ |ξ i| * g := by
     have hy : weightedMaxNorm ξ (fun j ↦ x (τ (T + s) i j) j) ≤ (1 + ε) * g :=
       (weightedMaxNorm_le_iff hξ (by positivity)).2 fun j ↦
-        (abs_apply_le_mul_weightedMaxNorm (hξ j) _).trans <| mul_le_mul_of_nonneg_left
-          (((hxG _).trans (hG (hτ _ i j))).trans (hGn s hs)) (abs_nonneg _)
-    exact (abs_apply_le_mul_weightedMaxNorm (hξ i) _).trans <| mul_le_mul_of_nonneg_left
-      ((hF _).trans ((add_le_add_left (mul_le_mul_of_nonneg_left hy (sub_nonneg.2 hε1)) D).trans
-        hgD)) (abs_nonneg _)
+        (weightedMaxNorm_le_iff hξ (by positivity)).1
+          (((hxG _).trans (hG (hτ _ i j))).trans (hGn s hs)) j
+    exact (weightedMaxNorm_le_iff hξ hg0.le).1 ((hF _).trans
+      ((add_le_add_left (mul_le_mul_of_nonneg_left hy (sub_nonneg.2 hε1)) D).trans hgD)) i
   have hbound := norm_succ_le_add_of_norm_sum_range_smul_sub_le (t := n)
     (α := fun s ↦ α (T + s) i) (G := fun s ↦ G (T + s)) (z := fun s ↦ x (T + s) i)
     (v := fun s ↦ w (T + s) i / G (T + s)) (L := L i - ∑ r ∈ range T, α r i * (w r i / G r))
     (δ := |ξ i| * ε / (2 * (1 + ε))) (fun s _ ↦ hα0 _ i) (fun s _ ↦ hα1 _ (Nat.le_add_right T s) i)
     (hGpos _).le (fun a _ b _ hab ↦ hG (Nat.add_le_add_left hab T)) hin
-    ((abs_apply_le_mul_weightedMaxNorm (hξ i) _).trans <| mul_le_mul_of_nonneg_left
-      ((hxG T).trans hg) (abs_nonneg _))
+    ((weightedMaxNorm_le_iff hξ hg0.le).1 ((hxG T).trans hg) i)
     (fun s _ ↦ by
       have h := hT (T + s) (Nat.le_add_right T s) i
       rw [Real.dist_eq, sum_range_add] at h
@@ -239,8 +237,8 @@ private lemma bddAbove_of_update (hξ : ∀ i, ξ i ≠ 0) (hβ1 : β < 1) {D : 
   choose L hL using hw
   -- From a late time `T` on, the noise series hardly move and the steps are at most `1`.
   obtain ⟨T, hT⟩ := eventually_atTop.1 <| (eventually_all.2 fun i ↦
-    (Metric.tendsto_nhds.1 (hL i) (|ξ i| * ε / (2 * (1 + ε)))
-      (div_pos (mul_pos (abs_pos.2 (hξ i)) hε) (by positivity))).mono fun t ht ↦ ht.le).and
+    (hL i).eventually (Metric.closedBall_mem_nhds _
+      (div_pos (mul_pos (abs_pos.2 (hξ i)) hε) (by positivity : 0 < 2 * (1 + ε))))).and
     (eventually_all.2 hα1)
   -- The level `g` absorbs the constant `D`.
   set g := max (G T) (D / ε ^ 2)
@@ -287,11 +285,9 @@ private lemma eventually_weightedMaxNorm_sub_le (hξ : ∀ i, ξ i ≠ 0) (hβ :
     filter_upwards [hdelay] with t ht
     have hy : weightedMaxNorm ξ ((fun j ↦ x (τ t i j) j) - xstar) ≤ D :=
       (weightedMaxNorm_le_iff hξ hD0).2 fun j ↦
-        (abs_apply_le_mul_weightedMaxNorm (hξ j) (x (τ t i j) - xstar)).trans
-          (mul_le_mul_of_nonneg_left (hT _ (ht i j)) (abs_nonneg _))
-    exact (abs_apply_le_mul_weightedMaxNorm (hξ i) (F _ - xstar)).trans
-      (mul_le_mul_of_nonneg_left ((hF _).trans (mul_le_mul_of_nonneg_left hy hβ))
-        (abs_nonneg _))
+        (weightedMaxNorm_le_iff hξ hD0).1 (hT _ (ht i j)) j
+    exact (weightedMaxNorm_le_iff hξ (mul_nonneg hβ hD0)).1
+      ((hF _).trans (mul_le_mul_of_nonneg_left hy hβ)) i
   -- Each coordinate averages these inputs plus a noise with convergent weighted partial sums.
   have hcoord (i : ι) : ∀ᶠ t in atTop, |x t i - xstar i| ≤ |ξ i| * (β * D + ε) := by
     obtain ⟨L, hL⟩ := hw i
@@ -326,7 +322,7 @@ private lemma tendsto_of_update (hξ : ∀ i, ξ i ≠ 0) (hβ1 : β < 1)
   set D₀ := (K + ‖xstar‖) * ‖ξ⁻¹‖
   have hD₀ (t : ℕ) : weightedMaxNorm ξ (x t - xstar) ≤ D₀ :=
     (weightedMaxNorm_le_mul_norm _ _).trans (mul_le_mul_of_nonneg_right
-      ((norm_sub_le _ _).trans (add_le_add_left (hK ⟨t, rfl⟩) _)) (norm_nonneg _))
+      (norm_sub_le_of_le (hK ⟨t, rfl⟩) le_rfl) (norm_nonneg _))
   have hβ' : 0 < 1 - β := sub_pos.2 hβ1
   -- Iterating the box step `k` times shrinks the radius to `β ^ k * D₀ + ε / (1 - β)`.
   have hiter (ε : ℝ) (hε : 0 < ε) (k : ℕ) : ∀ᶠ t in atTop,
@@ -509,8 +505,8 @@ private lemma ae_tendsto_asyncSA_of_ae_bddAbove [IsFiniteMeasure P] {ξ : ι →
     have hsK : (range (t + 1)).sup' nonempty_range_add_one (fun s ↦ ‖x s ω‖) ≤ K :=
       sup'_le _ _ fun s _ ↦ hK ⟨s, rfl⟩
     have hB : B * (range (t + 1)).sup' nonempty_range_add_one (fun s ↦ ‖x s ω‖) ^ 2 ≤
-        |B| * K ^ 2 := (mul_le_mul_of_nonneg_right (le_abs_self B) (sq_nonneg _)).trans
-      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hs0 hsK 2) (abs_nonneg B))
+        |B| * K ^ 2 :=
+      mul_le_mul (le_abs_self B) (pow_le_pow_left₀ hs0 hsK 2) (sq_nonneg _) (abs_nonneg B)
     dsimp only
     linarith
   filter_upwards [hbdd, ae_all_iff.2 hnoise, ae_all_iff.2 h.step_not_summable,
