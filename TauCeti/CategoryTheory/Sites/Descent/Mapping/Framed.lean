@@ -731,7 +731,7 @@ lemma isEquivalence_framedMappingForget_app (T : LocallyDiscrete (Over B)ᵒᵖ)
     (h : ∀ x y : (mapping F N).obj T, Nonempty (Unique (x ⟶ y))) :
     ((framedMappingForget F i G).app T).toFunctor.IsEquivalence :=
   have : ((mappingPoint F N G).app T).toFunctor.IsEquivalence :=
-    { faithful := terminal.faithful_app _ T
+    { faithful := inferInstance
       full := ⟨fun {x y} _ ↦
         ⟨eqToHom (Subsingleton.elim x y), (h _ _).some.instSubsingleton.elim _ _⟩⟩
       essSurj := ⟨fun _ ↦ ⟨default, ⟨(h _ _).some.default, (h _ _).some.default,

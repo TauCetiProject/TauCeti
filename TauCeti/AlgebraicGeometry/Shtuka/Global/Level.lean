@@ -85,7 +85,8 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 namespace GlobalShtuka
 
 /-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. It abbreviates
-`Over.pullbackLeftMap S.hom i`, with target written as `pullback S.hom f`. -/
+`Over.pullbackLeftMap S.hom i`, with target written as `pullback S.hom f`, so its projections are
+computed by `Over.pullbackLeftMap_fst` and `Over.pullbackLeftMap_snd`. -/
 abbrev levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
     pullback S.hom N.hom ⟶ pullback S.hom f :=
   Over.pullbackLeftMap S.hom i

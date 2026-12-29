@@ -540,12 +540,6 @@ instance instIsGroupoidObj (X : LocallyDiscrete Cᵒᵖ) :
 
 variable (K : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', u'})
 
-variable {K} in
-/-- The components of a strong transformation from the terminal pseudofunctor are faithful. -/
-instance faithful_app (q : terminal ⟶ K) (X : LocallyDiscrete Cᵒᵖ) :
-    (q.app X).toFunctor.Faithful :=
-  ⟨fun _ ↦ Subsingleton.elim _ _⟩
-
 /-- The strong transformation from a pseudofunctor to the terminal pseudofunctor. -/
 def lift : K ⟶ terminal :=
   pi.lift fun i ↦ i.elim
@@ -625,10 +619,7 @@ def pointIso : φ ≅ ψ :=
       obtain rfl : x = y := Subsingleton.elim (α := (terminal (C := C)).obj X) x y
       rw [show g = 𝟙 _ from (instIsThinObj X x x).elim _ _, CategoryTheory.Functor.map_id,
         CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]))
-    fun f ↦ by
-      ext x
-      simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app]
-      exact he f x
+    fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ (he f)
 
 /-- The components of `terminal.pointIso` are the given isomorphisms. -/
 @[simp]
