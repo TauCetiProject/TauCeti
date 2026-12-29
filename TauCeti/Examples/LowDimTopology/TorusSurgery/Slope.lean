@@ -67,10 +67,14 @@ example : IsPrimitive ![(2 : ℤ), 3, 0] :=
 example (h : IsPrimitive ![(2 : ℤ), 3, 0]) :
     ∃ A : SpecialLinearGroup (Fin 3) ℤ, A.val = !![2, 1, 0; 3, 2, 0; 0, 0, 1] ∧
       surgerySlope A = Slope.mk _ h := by
-  refine ⟨⟨!![2, 1, 0; 3, 2, 0; 0, 0, 1], by simp [det_fin_three]⟩, rfl, ?_⟩
+  obtain ⟨A, hA⟩ : ∃ A : SpecialLinearGroup (Fin 3) ℤ, A.val = !![2, 1, 0; 3, 2, 0; 0, 0, 1] :=
+    ⟨⟨_, by simp [det_fin_three]⟩, rfl⟩
+  refine ⟨A, hA, ?_⟩
   rw [surgerySlope_def]
-  refine Slope.mk_eq_mk _ _ (.inl (funext fun i ↦ ?_))
-  fin_cases i <;> simp [SpecialLinearGroup.toGL]
+  refine Slope.mk_eq_mk _ _ (.inl ?_)
+  rw [SpecialLinearGroup.coe_GL_coe_matrix, hA]
+  ext i
+  fin_cases i <;> simp
 
 /-- The vector `(2, 4, 0)` is not primitive. -/
 example : ¬ IsPrimitive ![(2 : ℤ), 4, 0] := by

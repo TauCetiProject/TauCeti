@@ -126,8 +126,8 @@ theorem exists_mem_elementarySubgroup_mulVec_single_eq [Nontrivial n] {v : n →
   obtain ⟨e', he', he'd⟩ :=
     exists_mem_elementarySubgroup_mulVec_single_eq_single_one hqp hd'.unit
   refine ⟨(e' * e)⁻¹, inv_mem (mul_mem he' he), ?_⟩
-  rw [IsUnit.unit_spec, ← hd, mulVec_mulVec, ← Units.val_mul] at he'd
-  rw [← he'd, mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+  rw [IsUnit.unit_spec, ← hd] at he'd
+  simp [← he'd, mulVec_mulVec, mul_assoc]
 
 /-- Over a Euclidean domain, as soon as there is a second index, elementary row operations
 reduce the `p`-th column of an invertible matrix to the `p`-th standard basis vector. -/
@@ -140,8 +140,9 @@ private theorem exists_mem_elementarySubgroup_mul_col_eq_single [Nontrivial n] (
   obtain ⟨e, he, h⟩ := exists_mem_elementarySubgroup_mulVec_single_eq
     ((GeneralLinearGroup.isUnimodular_mulVec_iff g).mpr hp) p
   refine ⟨e⁻¹, inv_mem he, ?_⟩
-  rw [← mulVec_single_one, Units.val_mul, ← mulVec_mulVec, ← h, mulVec_mulVec, ← Units.val_mul,
-    inv_mul_cancel, Units.val_one, one_mulVec]
+  have hcol : (g : Matrix n n R).col p = (e : Matrix n n R).col p := by simpa using h.symm
+  rw [Units.val_mul, col_mul_eq_mulVec_col, hcol, ← col_mul_eq_mulVec_col, Units.inv_mul,
+    ← mulVec_single_one, one_mulVec]
 
 end Column
 

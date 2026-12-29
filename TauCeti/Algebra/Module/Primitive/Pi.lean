@@ -65,6 +65,9 @@ theorem IsPrimitive.exists_specialLinearGroup_mulVec_single_eq [Nontrivial n] {v
     ∃ A : SpecialLinearGroup n ℤ, (A : Matrix n n ℤ) *ᵥ Pi.single p 1 = v := by
   obtain ⟨e, he, h⟩ :=
     exists_mem_elementarySubgroup_mulVec_single_eq (isPrimitive_iff_isUnimodular.mp hv) p
-  exact ⟨⟨e, congrArg Units.val (MonoidHom.mem_ker.mp (elementarySubgroup_le_ker_det he))⟩, h⟩
+  have hdet : (e : Matrix n n ℤ).det = 1 := by
+    rw [← GeneralLinearGroup.val_det_apply, MonoidHom.mem_ker.mp (elementarySubgroup_le_ker_det he),
+      Units.val_one]
+  exact ⟨⟨e, hdet⟩, h⟩
 
 end TauCeti
