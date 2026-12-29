@@ -58,21 +58,20 @@ theorem mem_rtFamiliesL2_of_mem_lagrangeSubmoduleW1p {u : W1p volume M.domainOpe
     rw [he i]
     exact M.eqOn_cellPolynomial _ ⟨v, hv⟩ i
   refine M.mem_rtFamiliesL2_iff.mpr ⟨fun i _ ↦ q i, M.mem_rtFamilies.mpr
-    ⟨fun i ↦ ?_, fun i a j hj x hx ↦ ?_⟩, Lp.ext ?_⟩
+    ⟨fun i ↦ ?_, fun i a j hj x hx ↦ ?_⟩, M.brokenPolyFieldToL2_eq_iff.mpr ?_⟩
   · rw [raviartThomas_eq_polyFieldsTotalDegreeLE_of_unique]
     exact mem_polyFieldsTotalDegreeLE.mpr fun _ ↦ hq i
   · have hxi := (M.cell i).closedInterior_faceOpposite_subset_closedInterior a hx
     have hxj := (M.neighbor_eq_some_iff_closedInterior_subset.mp hj).2 hx
     simp only [normalComp_def, ← hi i hxi, ← hi j hxj]
-  · apply M.ae_restrict_domainOpens_iff.mpr
-    intro i
-    filter_upwards [M.coeFn_brokenPolyFieldToL2 (ι := Fin 1) (fun i _ ↦ q i) i,
-      M.ae_restrict_domainOpens_iff.mp (LinearIsometryEquiv.coeFn_compLpₗᵢ e (W1p.value u)) i,
+  · intro i
+    filter_upwards [M.ae_restrict_domainOpens_iff.mp
+      (LinearIsometryEquiv.coeFn_compLpₗᵢ e (W1p.value u)) i,
       M.ae_restrict_domainOpens_iff.mp huv i,
-      ae_restrict_mem (M.cell i).isClosed_closedInterior.measurableSet] with x hx hx' h hxK
-    ext l
-    rw [hx l, hx', h, hi i hxK]
-    exact (OrthonormalBasis.singleton_repr _ _).symm
+      ae_restrict_mem (M.cell i).isClosed_closedInterior.measurableSet] with x hx h hxK
+    intro l
+    rw [hx, h, hi i hxK]
+    exact OrthonormalBasis.singleton_repr _ _
 
 /-- **Exact description of the interval divergence graph.** Requiring the weak
 divergence to be a broken polynomial already forces the field to be conforming
@@ -87,8 +86,7 @@ theorem mem_rtDivergenceGraph_one_iff {u : V} {g : W} :
   have hu := M.mem_rtFamiliesL2_of_mem_lagrangeSubmoduleW1p
     (M.mem_lagrangeSubmoduleW1p_of_gradient_eq hgrad hg)
   rw [hv] at hu
-  obtain ⟨q, hq⟩ := M.exists_mem_rtDivergenceGraph_iff.mpr hu
-  rwa [Lp.ext (hd.ae_eq (M.hasWeakDivergenceOn_of_mem_rtDivergenceGraph hq))]
+  exact M.mem_rtDivergenceGraph_of_hasWeakDivergenceOn hu hd
 
 private theorem exists_interval_flux_projection {C : ℝ}
     (I : W →L[ℝ] W1p volume M.domainOpens 2)
@@ -115,11 +113,9 @@ private theorem exists_interval_flux_projection {C : ℝ}
     rw [hJ, T.symm_apply_apply, hfix v (M.mem_lagrangeSubmoduleW1p_of_gradient_eq hv hg')]
   · rw [hJ, T.norm_map]
     simpa only [T.symm.norm_map] using hval (T.symm u)
-  · obtain ⟨g, hg⟩ := M.exists_mem_rtDivergenceGraph_iff.mpr (hr u)
-    have hd : HasWeakDivergenceOn volume M.domainOpens (J u) (D u) :=
-      (LinearIsometryEquiv.hasWeakDivergenceOn_iff_exists_w1p e).mpr
-        ⟨_, (hJ u).symm, by rw [hD, T.apply_symm_apply]⟩
-    rwa [Lp.ext (hd.ae_eq (M.hasWeakDivergenceOn_of_mem_rtDivergenceGraph hg))]
+  · apply M.mem_rtDivergenceGraph_of_hasWeakDivergenceOn (hr u)
+    exact (LinearIsometryEquiv.hasWeakDivergenceOn_iff_exists_w1p e).mpr
+      ⟨_, (hJ u).symm, by rw [hD, T.apply_symm_apply]⟩
   · obtain ⟨v, rfl, hv⟩ := (LinearIsometryEquiv.hasWeakDivergenceOn_iff_exists_w1p e).mp h
     rw [hD, T.symm.norm_map, T.symm_apply_apply]
     exact (hgrad v).trans_eq (by rw [hv, T.norm_map])
@@ -140,7 +136,7 @@ theorem exists_boundedCommutingProjection_div_one (k : ℕ) (τ : ℝ) :
           (g : Lp ℝ 2 (volume.restrict M.domainOpens)),
           HasWeakDivergenceOn volume M.domainOpens u g → (J u, Jb g) ∈ M.rtDivergenceGraph k := by
   obtain ⟨C, hC, h⟩ := exists_lagrangeProjection_norm_value_and_gradient_le
-    (Nat.succ_pos k) τ
+    (p := 2) ENNReal.ofNat_ne_top (Nat.succ_pos k) τ
   refine ⟨C, hC, fun M hτ ↦ ?_⟩
   obtain ⟨I, hmem, hfix, hval, hgrad⟩ := h M hτ
   obtain ⟨J, D, hJ, hj, hd, hD⟩ := M.exists_interval_flux_projection I hmem hfix hval hgrad

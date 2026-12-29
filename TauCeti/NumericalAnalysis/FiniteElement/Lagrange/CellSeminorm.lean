@@ -10,7 +10,6 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.ContinuousRepresentative
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
-import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
 
 /-!
@@ -24,8 +23,8 @@ This file proves local estimates for the scaled seminorm `‖u‖_{Lᵖ(K)} + h_
   is within `C h_K^(s+1) |u|_{s+1,p,K}` of a polynomial of degree at most `k`;
 * `TauCeti.SimplicialMesh.exists_cellSeminorm_lagrangeEquivW1p_le`: a Lagrange function of positive
   degree with nodal values at most `B` on `K` has scaled seminorm at most `C h_K^(d/p) B`;
-* `TauCeti.SimplicialMesh.exists_interval_approximation`: on intervals the nodal interpolant
-  gives a conforming approximation with first-order error on every cell.
+* `TauCeti.SimplicialMesh.exists_interval_approximation`: on interval meshes there is a conforming
+  Lagrange approximant with first-order error on every cell.
 
 Together they reduce the approximation properties of an operator into the Lagrange space to the
 comparison of its nodal values with those of polynomials.
@@ -149,9 +148,10 @@ theorem exists_sum_mul_cellSeminorm_sq_le_of_abs_le_sum (hk : 0 < k)
   simpa only [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one, X, z, N,
     mul_pow, Real.sq_sqrt (measureReal_nonneg)] using h
 
-/-- On interval meshes, nodal interpolation into the continuous Lagrange space of
-positive degree controls the scaled error on each cell by its length times the local
-Lᵖ norm of the derivative. The constant depends only on `k` and `p`. -/
+/-- On interval meshes, every W¹ᵖ function admits a conforming Lagrange approximant of
+degree at most `k` for `k > 0`. On each cell the scaled error is bounded by `D` times the
+product of the cell length and the local Lᵖ norm of the derivative, with `D` depending
+only on `k` and `p`. -/
 theorem exists_interval_approximation (hk : 0 < k) :
     ∃ D : ℝ, 0 ≤ D ∧ ∀ M : SimplicialMesh 1,
       ∀ u : W1p volume M.domainOpens p, ∃ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens p,

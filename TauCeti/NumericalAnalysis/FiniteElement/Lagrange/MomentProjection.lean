@@ -9,8 +9,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.CellSeminorm
 import TauCeti.Analysis.Sobolev.Wkp.Polynomial
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.WeightBound
-import TauCeti.NumericalAnalysis.FiniteElement.CellwiseEnergy
 import TauCeti.NumericalAnalysis.FiniteElement.ShapeRegularity
+import TauCeti.NumericalAnalysis.FiniteElement.SobolevSeminorm
 
 /-!
 # A Lagrange projection by cell moments
@@ -21,8 +21,8 @@ a projection defined on all of Lᵖ for 1 ≤ p ≤ ∞. Its local bound control
 value and the scaled gradient.
 
 On interval meshes with comparable lengths for touching cells, the projection is
-stable both in L² and in the H¹ seminorm. These two bounds give the flux and pressure
-bounds, respectively, for commuting projections in dimension one.
+stable both in Lᵖ and in the W¹ᵖ seminorm for 1 ≤ p < ∞. At p = 2 these estimates give
+the flux and pressure bounds, respectively, for commuting projections in dimension one.
 
 The nodal construction uses the cell moments of Scott and Zhang, *Finite element
 interpolation of nonsmooth functions satisfying boundary conditions*, Math. Comp.
@@ -132,8 +132,8 @@ local notation "X" => EuclideanSpace ℝ (Fin 1)
 -- Subtract an approximant v fixed by I. Local stability bounds I(u - v),
 -- while the approximation estimate controls both u - v and its gradient.
 private theorem local_gradient_bound {M : SimplicialMesh d}
-    {I : Lp ℝ 2 (volume.restrict (M.domainOpens : Set Eucl)) →L[ℝ] W1p volume M.domainOpens 2}
-    {u v : W1p volume M.domainOpens 2} (hv : I (W1p.value v) = v)
+    {I : Lp ℝ p (volume.restrict (M.domainOpens : Set Eucl)) →L[ℝ] W1p volume M.domainOpens p}
+    {u v : W1p volume M.domainOpens p} (hv : I (W1p.value v) = v)
     {A D τ : ℝ} (hD : 0 ≤ D) (i : Fin M.numCells)
     (hτ : ∀ j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
       (M.cell j).cellDiam ≤ τ * (M.cell i).cellDiam)
@@ -161,7 +161,7 @@ private theorem local_gradient_bound {M : SimplicialMesh d}
   have h₁ := ((M.cell i).cellDiam_mul_norm_gradient_le_cellSeminorm _).trans hp
   have h₂ := ((M.cell i).cellDiam_mul_norm_gradient_le_cellSeminorm _).trans h
   simp only [map_sub] at h₁ h₂
-  let G := W1p.gradient ∘L W1p.restrictL (mu := volume) (p := 2) (M.cellOpen_le_domainOpens i)
+  let G := W1p.gradient ∘L W1p.restrictL (mu := volume) (p := p) (M.cellOpen_le_domainOpens i)
   have h₃ := norm_sub_norm_le (G (I (W1p.value u))) (G v)
   have h₄ := norm_sub_norm_le (G v) (G u)
   rw [norm_sub_rev] at h₄
@@ -171,21 +171,24 @@ private theorem local_gradient_bound {M : SimplicialMesh d}
     positivity), mul_le_mul_of_nonneg_left hu hi.le, mul_le_mul_of_nonneg_left h₃ hi.le,
     mul_le_mul_of_nonneg_left h₄ hi.le]
 
-/-- **Simultaneous L² and H¹ stability on intervals.** The same projection onto
-continuous piecewise polynomials is bounded in the L² norm and the derivative
+/-- **Simultaneous Lᵖ and W¹ᵖ stability on intervals.** For `1 ≤ p < ∞` the same projection
+onto continuous piecewise polynomials is bounded in the Lᵖ norm and the derivative
 seminorm. Only lengths of touching intervals need to be comparable. -/
-theorem exists_lagrangeProjection_norm_value_and_gradient_le (hk : 0 < k) (τ : ℝ) :
+theorem exists_lagrangeProjection_norm_value_and_gradient_le (hp : p ≠ ∞)
+    (hk : 0 < k) (τ : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh 1,
       (∀ i j, ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
         (M.cell i).cellDiam ≤ τ * (M.cell j).cellDiam) →
-      ∃ I : Lp ℝ 2 (volume.restrict (M.domainOpens : Set X)) →L[ℝ] W1p volume M.domainOpens 2,
-        (∀ u, I u ∈ M.lagrangeSubmoduleW1p k M.domainOpens 2) ∧
-        (∀ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens 2, I (W1p.value v) = v) ∧
+      ∃ I : Lp ℝ p (volume.restrict (M.domainOpens : Set X)) →L[ℝ] W1p volume M.domainOpens p,
+        (∀ u, I u ∈ M.lagrangeSubmoduleW1p k M.domainOpens p) ∧
+        (∀ v ∈ M.lagrangeSubmoduleW1p k M.domainOpens p, I (W1p.value v) = v) ∧
         (∀ u, ‖W1p.value (I u)‖ ≤ C * ‖u‖) ∧
         ∀ v, ‖W1p.gradient (I (W1p.value v))‖ ≤ C * ‖W1p.gradient v‖ := by
-  obtain ⟨A, hA, hproj⟩ := exists_lagrangeProjection_cellSeminorm_le (d := 1) (p := 2) hk 1
-  obtain ⟨D, hD, happ⟩ := exists_interval_approximation (p := 2) hk
-  obtain ⟨N, hN, hsum⟩ := exists_patch_bound (d := 1) 1
+  obtain ⟨A, hA, hproj⟩ := exists_lagrangeProjection_cellSeminorm_le (d := 1) (p := p) hk 1
+  obtain ⟨D, hD, happ⟩ := exists_interval_approximation (p := p) hk
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hp₁ : 1 ≤ p.toReal := ENNReal.toReal_one ▸ ENNReal.toReal_mono hp Fact.out
+  obtain ⟨N, hN, hsum⟩ := exists_patch_bound (d := 1) 1 hp₁
   let G := A * D * |τ| + D + 1
   have hG : 0 ≤ G := by unfold G; positivity
   refine ⟨max (N * A) (N * G), by positivity, fun M hτ ↦ ?_⟩
@@ -200,7 +203,9 @@ theorem exists_lagrangeProjection_norm_value_and_gradient_le (hk : 0 < k) (τ : 
       exact Measure.restrict_mono_set volume (M.cellOpen_le_domainOpens i)
     have hr (i : Fin M.numCells) := Lp.coeFn_LpToLpOfMeasureLeSMul (by simp) (hle i) u
     refine (hsum M hσ _ _ (fun i ↦ norm_nonneg _) (fun i ↦ norm_nonneg _)
-      (M.norm_value_sq_eq_sum (I u)) (M.norm_sq_eq_sum_of_ae_eq u _ hr)
+      (M.norm_rpow_eq_sum_of_ae_eq hp₀ hp _ _ fun i ↦
+        W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) (I u))
+      (M.norm_rpow_eq_sum_of_ae_eq hp₀ hp u _ hr)
       (norm_nonneg _) hA ?_).trans (mul_le_mul_of_nonneg_right (le_max_left ..) (norm_nonneg _))
     intro i B hB
     refine ((M.cell i).norm_value_le_cellSeminorm _).trans ?_
@@ -210,8 +215,11 @@ theorem exists_lagrangeProjection_norm_value_and_gradient_le (hk : 0 < k) (τ : 
     rw [← Lp.norm_eq_lpNorm_of_ae_eq (hr j)]
     exact hB j hj
   · obtain ⟨v, hv, he⟩ := happ M u
+    have hsum_grad (w : W1p volume M.domainOpens p) :=
+      M.norm_rpow_eq_sum_of_ae_eq hp₀ hp _ _ fun i ↦
+        W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) w
     refine (hsum M hσ _ _ (fun i ↦ norm_nonneg _) (fun i ↦ norm_nonneg _)
-      (M.norm_gradient_sq_eq_sum _) (M.norm_gradient_sq_eq_sum u)
+      (hsum_grad (I (W1p.value u))) (hsum_grad u)
       (norm_nonneg _) hG ?_).trans (mul_le_mul_of_nonneg_right (le_max_right ..) (norm_nonneg _))
     intro i B hB
     refine local_gradient_bound (hfix v hv) hD i (fun j hj ↦ hτ j i (by rwa [inter_comm]))

@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 public import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.Lp
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
+import TauCeti.Analysis.MvPolynomial.Poincare
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.NumericalAnalysis.FiniteElement.ContinuousRepresentative
 import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
-import TauCeti.RingTheory.MvPolynomial.RaviartThomas
 
 /-!
 # Lagrange functions on interval meshes
@@ -52,12 +51,10 @@ theorem mem_lagrangeSubmoduleW1p_of_gradient_eq {p : ℝ≥0∞} [Fact (1 ≤ p)
       M.domainOpens.isOpen.measurableSet)⟩
   intro i
   obtain ⟨q, hq, hval⟩ := M.mem_brokenPolyLp_iff.mp hg i
-  obtain ⟨p, hp, rfl⟩ := restrictTotalDegree_le_map_polyDivergence_raviartThomas k
-    ((mem_restrictTotalDegree _ _ _).mpr hq)
-  have hp' := mem_polyFieldsTotalDegreeLE.mp (raviartThomas_le_polyFieldsTotalDegreeLE_succ k hp) 0
-  let P := polynomialEvalₗ (Fin 1) (p 0)
-  have hP : P ∈ polynomialsDegLE (Fin 1) (k + 1) :=
-    (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).mpr hp'
+  obtain ⟨P, hP, -, -, hgrad⟩ := exists_mem_polynomialsDegLE_gradient_eq
+    (p := fun _ : Fin 1 ↦ polynomialEvalₗ (Fin 1) q) (m := k)
+    (fun _ ↦ (polynomialEvalₗ_mem_polynomialsDegLE_iff _ _ _).mpr hq)
+    (fun a b _ ↦ by rw [Subsingleton.elim a b])
   have hc := (contDiff_of_mem_polynomialsDegLE (n := 1) hP)
   have hi := M.cellOpen_le_domainOpens i
   have hs := (M.cell i).cellOpen_subset_closedInterior
@@ -71,7 +68,7 @@ theorem mem_lagrangeSubmoduleW1p_of_gradient_eq {p : ℝ≥0∞} [Fact (1 ≤ p)
     ext l
     rw [he, hx]
     refine (OrthonormalBasis.singleton_repr _ _).trans ?_
-    simp [P, MvPolynomial.gradient_polynomialEvalₗ, Fin.eq_zero l]
+    simp [hgrad, Fin.eq_zero l]
   obtain ⟨c, he⟩ := W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq
     (M.cell i).convex_cellOpen.isPreconnected hc.contDiffOn hd
   have hf' := hf.mono (M.closedInterior_subset_domain i)
