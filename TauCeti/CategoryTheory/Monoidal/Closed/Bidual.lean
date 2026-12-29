@@ -18,7 +18,10 @@ import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 For an invertible object `D`, `bidualIsoOfInvertible` identifies the bidual with
 respect to `D` with the bidual with respect to the unit. This is the object comparison
 between Verdier and naive biduality when the dualizing object is invertible.
-The comparison carries evaluation into `D` to evaluation into the unit.
+The comparison carries evaluation into `D` to evaluation into the unit by
+`doubleDualMapTo_comp_bidualIsoOfInvertible_hom`. It assumes a braided monoidal category
+and closedness of `A`, `D`, `[A, D]` and `[A, 𝟙]`. The component formulas use the
+tensor closed structures from `tensorClosed`.
 -/
 
 public section
@@ -33,27 +36,15 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
   (A D : C) [Closed A] [IsInvertible D]
 
 variable [BraidedCategory C] [Closed D] [Closed (A ⟶[C] D)] [Closed (A ⟶[C] 𝟙_ C)]
-/-- Closedness of the tensor in the dual-tensor comparison. -/
-local instance closedDualTensorObj : Closed ((tensorLeft (A ⟶[C] 𝟙_ C)).obj D) :=
-  tensorClosed ‹_› ‹_›
-/-- The braiding uses tensor notation, while the comparison uses the object of tensorLeft.
-Both presentations use the same closed structure. -/
-local instance closedDualTensor : Closed ((A ⟶[C] 𝟙_ C) ⊗ D) := tensorClosed ‹_› ‹_›
-
-/-- Closedness of the tensor after braiding. -/
-local instance closedTensorDual : Closed (D ⊗ (A ⟶[C] 𝟙_ C)) :=
-  tensorClosed ‹_› ‹_›
-
-/-- The internal identity is invertible by full faithfulness of tensoring with D. -/
-local instance isIsoInternalIdentity : IsIso (MonoidalClosed.id D) := by
-  rw [MonoidalClosed.id_eq, curry_eq]
-  infer_instance
 
 /-- For an invertible object `D`, the canonical isomorphism between the bidual `[[A, D], D]`
 of `A` with respect to `D` and its bidual `[[A, 𝟙_ C], 𝟙_ C]` with respect to the unit.
 It identifies the biduality maps by `doubleDualMapTo_comp_bidualIsoOfInvertible_hom`. -/
 noncomputable def bidualIsoOfInvertible :
     ((A ⟶[C] D) ⟶[C] D) ≅ ((A ⟶[C] 𝟙_ C) ⟶[C] 𝟙_ C) := by
+  letI : Closed ((tensorLeft (A ⟶[C] 𝟙_ C)).obj D) := tensorClosed ‹_› ‹_›
+  letI : Closed ((A ⟶[C] 𝟙_ C) ⊗ D) := tensorClosed ‹_› ‹_›
+  letI : Closed (D ⊗ (A ⟶[C] 𝟙_ C)) := tensorClosed ‹_› ‹_›
   exact (asIso ((dualTensorIhom A).app D)).symm.ihomCongrLeft.app D ≪≫
     (β_ D (A ⟶[C] 𝟙_ C)).symm.ihomCongrLeft.app D ≪≫
     ihomCurryIso D (A ⟶[C] 𝟙_ C) D ≪≫
@@ -61,6 +52,9 @@ noncomputable def bidualIsoOfInvertible :
 
 /-- The comparison is precomposition followed by currying and cancellation. -/
 theorem bidualIsoOfInvertible_hom :
+    letI : Closed ((tensorLeft (A ⟶[C] 𝟙_ C)).obj D) := tensorClosed ‹_› ‹_›
+    letI : Closed ((A ⟶[C] 𝟙_ C) ⊗ D) := tensorClosed ‹_› ‹_›
+    letI : Closed (D ⊗ (A ⟶[C] 𝟙_ C)) := tensorClosed ‹_› ‹_›
     (bidualIsoOfInvertible A D).hom =
       (pre ((dualTensorIhom A).app D)).app D ≫
       (pre (β_ D (A ⟶[C] 𝟙_ C)).hom).app D ≫
@@ -71,6 +65,9 @@ theorem bidualIsoOfInvertible_hom :
 
 /-- The inverse inserts the internal identity and undoes currying and restriction. -/
 theorem bidualIsoOfInvertible_inv :
+    letI : Closed ((tensorLeft (A ⟶[C] 𝟙_ C)).obj D) := tensorClosed ‹_› ‹_›
+    letI : Closed ((A ⟶[C] 𝟙_ C) ⊗ D) := tensorClosed ‹_› ‹_›
+    letI : Closed (D ⊗ (A ⟶[C] 𝟙_ C)) := tensorClosed ‹_› ‹_›
     (bidualIsoOfInvertible A D).inv =
       (ihom (A ⟶[C] 𝟙_ C)).map (MonoidalClosed.id D) ≫
       (ihomCurryIso D (A ⟶[C] 𝟙_ C) D).inv ≫
@@ -97,10 +94,23 @@ theorem doubleDualMapTo_comp_bidualIsoOfInvertible_hom :
   rw [MonoidalClosed.id_eq]
   apply uncurry_injective
   apply uncurry_injective
-  rw [uncurry_uncurry_comp_ihomCurryIso_hom, uncurry_pre_app, uncurry_pre_app,
-    uncurry_doubleDualMapTo, braiding_naturality_left_assoc, ← uncurry_eq,
-    dualTensorIhom_app, uncurry_curry, uncurry_natural_right, uncurry_doubleDualMap,
-    uncurry_natural_left, uncurry_curry, whiskerLeft_comp, Category.assoc]
+  have hcurr :=
+    letI : Closed ((tensorLeft (A ⟶[C] 𝟙_ C)).obj D) := tensorClosed ‹_› ‹_›
+    letI : Closed ((A ⟶[C] 𝟙_ C) ⊗ D) := tensorClosed ‹_› ‹_›
+    letI : Closed (D ⊗ (A ⟶[C] 𝟙_ C)) := tensorClosed ‹_› ‹_›
+    let f := doubleDualMapTo A D ≫ (pre ((dualTensorIhom A).app D)).app D
+    let g : D ⊗ B ⟶ (tensorLeft B).obj D := (β_ D B).hom
+    (uncurry_uncurry_comp_ihomCurryIso_hom (f ≫ (pre g).app D)).trans
+      (congrArg (fun k => (α_ D (A ⟶[C] 𝟙_ C) A).inv ≫ k)
+        ((uncurry_pre_app D f g).trans
+          (congrArg (fun k => g ▷ A ≫ k)
+            (uncurry_pre_app D (doubleDualMapTo A D) ((dualTensorIhom A).app D)))))
+  refine hcurr.trans ?_
+  rw [uncurry_doubleDualMapTo, braiding_naturality_left_assoc]
+  rw [← uncurry_eq, uncurry_natural_right, uncurry_eq ((dualTensorIhom A).app D),
+    whiskerLeft_dualTensorIhom_app_comp_ev]
+  rw [uncurry_doubleDualMap, uncurry_natural_left, uncurry_curry,
+    whiskerLeft_comp, Category.assoc]
   have h := congrArg (fun f => f ≫ (ihom.ev A).app (𝟙_ C) ▷ D ≫ (λ_ D).hom) hex
   simp only [Category.assoc] at h
   rw [h, ← braiding_naturality_right_assoc]

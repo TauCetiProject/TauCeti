@@ -78,7 +78,8 @@ monoid.
 * `Finset.prod_Ioo_eq_prod_Ioc_of_forall_eq_one`, `Finset.sum_Ioo_eq_sum_Ioc_of_forall_eq_zero`: for
   `m < n`, the product (sum) over `(p, n)` is the one over `(p, m]` if the factors (terms) at
   `m < i < n` are trivial.
-* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements.
+* `Nat.card_Ico_two_pow`: the dyadic block `[2^k, 2^{k+1})` has `2^k` elements, as does its
+  shift `[2^k - 1, 2^{k+1} - 1)` (`Nat.card_Ico_two_pow_sub_one`).
 * `Finset.prod_Ioc_eq_prod_range`, `Finset.sum_Ioc_eq_sum_range`: a product or sum over a natural
   interval `(m, n]` as one over `range (n - m)` shifted by `m + 1`.
 
@@ -903,6 +904,13 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
 /-- The dyadic block `[2^k, 2^{k+1})` has `2^k` elements. -/
 theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
   rw [Nat.card_Ico, pow_succ]
+  omega
+
+/-- The shifted dyadic block `[2^k - 1, 2^{k+1} - 1)` has `2^k` elements. -/
+theorem card_Ico_two_pow_sub_one (k : ℕ) :
+    (Finset.Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)).card = 2 ^ k := by
+  rw [Nat.card_Ico, pow_succ]
+  have := Nat.one_le_two_pow (n := k)
   omega
 
 /-- The even numbers `2 k - 2` over `2 ≤ k ≤ m` sum to `m (m - 1)`. -/

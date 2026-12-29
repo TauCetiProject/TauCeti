@@ -46,6 +46,9 @@ comparison are induced by that endomorphism.
 * `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_exactPairing`: when `Y` has a left
   dual, the dual-tensor comparison `[A, 𝟙_ C] ⊗ Y ⟶ [A, Y]` is an isomorphism.
 
+* `CategoryTheory.MonoidalClosed.isIso_dualTensorIhom_app_of_isInvertible`: the same
+  comparison is an isomorphism for closed `A` and invertible `D` at `Y = D`.
+
 ## References
 
 * D. Clausen and P. Scholze, *Condensed Mathematics and Complex Geometry*, Lecture VIII, for

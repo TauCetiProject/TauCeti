@@ -13,8 +13,10 @@ import TauCeti.CategoryTheory.Monoidal.Closed.Basic
 /-!
 # The double-dual map in a closed braided monoidal category
 
-For a target `D`, the map `doubleDualMapTo A D` transposes braided evaluation into `D`.
-It is natural in `A`. Taking `D = 𝟙_ C` gives the usual double-dual map.
+For closed `A` and `[A, D]` in a braided monoidal category, the map
+`doubleDualMapTo A D` transposes braided evaluation into `D`.
+It is natural in `A` between objects with these
+closedness assumptions. Taking `D = 𝟙_ C` gives the usual double-dual map.
 
 Let `C` be a braided monoidal category and `Y` an object for which both `Y` and its internal dual
 `Yᵛ := (Y ⟶[C] 𝟙_ C)` are closed. The *double-dual map*
@@ -41,6 +43,7 @@ instance, for example a finite projective module.
 * `TauCeti.doubleDualMapTo`: the biduality map `A ⟶ ((A ⟶[C] D) ⟶[C] D)` for a target `D`;
 * `TauCeti.whiskerLeft_doubleDualMapTo_comp_ev` and `TauCeti.doubleDualMapTo_naturality`:
   its evaluation rule and naturality in `A`;
+* `TauCeti.uncurry_doubleDualMapTo`: uncurrying gives the braided evaluation into `D`;
 * `TauCeti.doubleDualMapTo_unit`: the specialization to `D = 𝟙_ C` is `doubleDualMap`;
 * `TauCeti.doubleDualMap`: the canonical map `Y ⟶ ((Y ⟶[C] 𝟙_ C) ⟶[C] 𝟙_ C)`, characterized by
   `TauCeti.whiskerLeft_doubleDualMap_comp_ev`;
@@ -118,8 +121,8 @@ theorem doubleDualMapTo_naturality (D : C) {A A' : C} [Closed A] [Closed (A ⟶[
     [Closed A'] [Closed (A' ⟶[C] D)] (f : A ⟶ A') :
     f ≫ doubleDualMapTo A' D = doubleDualMapTo A D ≫ (pre ((pre f).app D)).app D := by
   apply uncurry_injective
-  rw [uncurry_natural_left, uncurry_pre_app, uncurry_doubleDualMapTo, uncurry_doubleDualMapTo,
-    braiding_naturality_right_assoc, braiding_naturality_left_assoc, id_tensor_pre_app_comp_ev]
+  rw [uncurry_natural_left, uncurry_pre_app, uncurry_doubleDualMapTo, uncurry_doubleDualMapTo]
+  rw [braiding_naturality_right_assoc, braiding_naturality_left_assoc, id_tensor_pre_app_comp_ev]
 
 /-- For the unit, the map is the usual double-dual map. -/
 @[simp]
