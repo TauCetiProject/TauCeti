@@ -16,8 +16,8 @@ public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 
 The morphisms preserve the three-variable natural balance of DSPS Definition 3.1,
 author manuscript p. 15. This category is the coherence part of the target of the
-balanced product's representing equivalence; separate linearity and right exactness
-are additional requirements on its objects.
+balanced product's representing equivalence; separate additivity, linearity and right
+exactness are additional requirements on its objects.
 
 Integration aided by Muse Spark and Codex.
 -/
@@ -162,8 +162,12 @@ variable {M N P}
 variable (R : Type*) [Semiring R] [Preadditive M] [Preadditive N] [Preadditive P]
   [Linear R M] [Linear R N] [Linear R P]
 
-/-- The separate linearity and finite-colimit preservation required by DSPS. -/
+/-- The separate additivity, linearity and finite-colimit preservation required by DSPS. -/
 class SeparatelyRexLinear (B : M ⥤ N ⥤ P) : Prop where
+  /-- Additivity after fixing the first variable. -/
+  additive_right (m : M) : (B.obj m).Additive
+  /-- Additivity after fixing the second variable. -/
+  additive_left (n : N) : (B.flip.obj n).Additive
   /-- Linearity after fixing the first variable. -/
   linear_right (m : M) : (B.obj m).Linear R
   /-- Linearity after fixing the second variable. -/
@@ -173,14 +177,18 @@ class SeparatelyRexLinear (B : M ⥤ N ⥤ P) : Prop where
   /-- Right exactness after fixing the second variable. -/
   rex_left (n : N) : Limits.PreservesFiniteColimits (B.flip.obj n)
 
-attribute [instance] SeparatelyRexLinear.linear_right SeparatelyRexLinear.linear_left
+attribute [instance] SeparatelyRexLinear.additive_right SeparatelyRexLinear.additive_left
+  SeparatelyRexLinear.linear_right SeparatelyRexLinear.linear_left
   SeparatelyRexLinear.rex_right SeparatelyRexLinear.rex_left
 
 variable {C}
 
-/-- Precomposition in the first variable preserves both separate properties. -/
+/-- Precomposition in the first variable preserves the separate properties. -/
 instance (B : M ⥤ N ⥤ P) [SeparatelyRexLinear R B] (L : M ⥤ M)
-    [L.Linear R] [Limits.PreservesFiniteColimits L] : SeparatelyRexLinear R (L ⋙ B) where
+    [L.Additive] [L.Linear R] [Limits.PreservesFiniteColimits L] :
+    SeparatelyRexLinear R (L ⋙ B) where
+  additive_right m := inferInstanceAs ((B.obj (L.obj m)).Additive)
+  additive_left n := by change (L ⋙ B.flip.obj n).Additive; infer_instance
   linear_right m := inferInstanceAs ((B.obj (L.obj m)).Linear R)
   linear_left n := by change (L ⋙ B.flip.obj n).Linear R; infer_instance
   rex_right m := inferInstanceAs (Limits.PreservesFiniteColimits (B.obj (L.obj m)))
@@ -188,10 +196,12 @@ instance (B : M ⥤ N ⥤ P) [SeparatelyRexLinear R B] (L : M ⥤ M)
     change Limits.PreservesFiniteColimits (L ⋙ B.flip.obj n)
     infer_instance
 
-/-- Precomposition in the second variable preserves both separate properties. -/
+/-- Precomposition in the second variable preserves the separate properties. -/
 instance (B : M ⥤ N ⥤ P) [SeparatelyRexLinear R B] (L : N ⥤ N)
-    [L.Linear R] [Limits.PreservesFiniteColimits L] :
+    [L.Additive] [L.Linear R] [Limits.PreservesFiniteColimits L] :
     SeparatelyRexLinear R (B ⋙ (Functor.whiskeringLeft N N P).obj L) where
+  additive_right m := by change (L ⋙ B.obj m).Additive; infer_instance
+  additive_left n := inferInstanceAs ((B.flip.obj (L.obj n)).Additive)
   linear_right m := by change (L ⋙ B.obj m).Linear R; infer_instance
   linear_left n := inferInstanceAs ((B.flip.obj (L.obj n)).Linear R)
   rex_right m := by
@@ -199,11 +209,13 @@ instance (B : M ⥤ N ⥤ P) [SeparatelyRexLinear R B] (L : N ⥤ N)
     infer_instance
   rex_left n := inferInstanceAs (Limits.PreservesFiniteColimits (B.flip.obj (L.obj n)))
 
-/-- Linear right-exact postcomposition preserves both separate properties. -/
+/-- Additive linear right-exact postcomposition preserves the separate properties. -/
 instance {Q : Type*} [Category Q] [Preadditive Q] [Linear R Q]
     (B : M ⥤ N ⥤ P) [SeparatelyRexLinear R B] (F : P ⥤ Q)
-    [F.Linear R] [Limits.PreservesFiniteColimits F] :
+    [F.Additive] [F.Linear R] [Limits.PreservesFiniteColimits F] :
     SeparatelyRexLinear R (B ⋙ (Functor.whiskeringRight N P Q).obj F) where
+  additive_right m := by change (B.obj m ⋙ F).Additive; infer_instance
+  additive_left n := by change (B.flip.obj n ⋙ F).Additive; infer_instance
   linear_right m := by change (B.obj m ⋙ F).Linear R; infer_instance
   linear_left n := by change (B.flip.obj n ⋙ F).Linear R; infer_instance
   rex_right m := by
@@ -213,13 +225,14 @@ instance {Q : Type*} [Category Q] [Preadditive Q] [Linear R Q]
     change Limits.PreservesFiniteColimits (B.flip.obj n ⋙ F)
     infer_instance
 
-/-- The DSPS target category consists of separately linear right-exact balanced bifunctors. -/
+/-- The DSPS target category consists of separately additive, linear and right-exact balanced
+bifunctors. -/
 @[expose] def rexLinearBalanced : ObjectProperty (BalancedBifunctor C M N P) :=
   fun F => SeparatelyRexLinear R F.toFunctor
 
-/-- The DSPS source category consists of linear right-exact functors. -/
+/-- The DSPS source category consists of additive, linear and right-exact functors. -/
 @[expose] def rexLinearFunctors : ObjectProperty (M ⥤ P) :=
-  fun F => F.Linear R ∧ Limits.PreservesFiniteColimits F
+  fun F => F.Additive ∧ F.Linear R ∧ Limits.PreservesFiniteColimits F
 
 end Linear
 end TauCeti

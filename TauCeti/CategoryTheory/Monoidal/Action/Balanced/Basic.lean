@@ -14,9 +14,9 @@ public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
 The three-variable natural family and its tensor and unit equations follow ENO,
 Fusion categories and homotopy theory, Definition 3.1, printed pp. 220–221,
 and Douglas, Schommer-Pries and Snyder, The balanced tensor product of module
-categories, Definitions 3.1–3.2, author manuscript p. 15. Separate linearity and
-finite-colimit preservation are additional properties of the bifunctor, not
-assumptions for the coherence diagrams.
+categories, Definitions 3.1–3.2, author manuscript p. 15. Separate additivity,
+linearity and finite-colimit preservation are additional properties of the bifunctor,
+not assumptions for the coherence diagrams.
 
 Integration aided by Muse Spark and Codex.
 -/

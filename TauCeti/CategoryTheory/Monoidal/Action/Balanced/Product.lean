@@ -33,7 +33,7 @@ variable (R C M N U P : Type*) [Semiring R] [Category C] [MonoidalCategory C]
   [Linear R M] [Linear R N] [Linear R U] [Linear R P]
 
 /-- The balanced product representing equivalence at a given target, with its actual
-precomposition functor and the DSPS linear right-exact object restrictions. -/
+precomposition functor and the DSPS additive, linear and right-exact object restrictions. -/
 structure BalancedProductRepresentation where
   /-- The representing balanced product bifunctor. -/
   product : BalancedBifunctor C M N U
@@ -66,7 +66,7 @@ variable {F G : (rexLinearBalanced R (C := C) (M := M) (N := N) (P := P)).FullSu
 
 /-- A descended natural isomorphism, with its precise factorization in the balanced category. -/
 structure DescendedIso (i : F ≅ G) where
-  /-- The descended isomorphism between linear right-exact functors on the product. -/
+  /-- The descended isomorphism between additive linear right-exact functors on the product. -/
   iso : (E.equivalence.inverse.obj F).obj ≅ (E.equivalence.inverse.obj G).obj
   /-- Its precomposition is the prescribed comparison, through the representing identifications. -/
   factors : E.product.postcomposeFunctor.map iso.hom ≫ (E.representationIso.app G).hom =

@@ -155,6 +155,7 @@ variable (R : Type*) [Semiring R] [Preadditive M] [Preadditive N] [Preadditive P
 
 /-- Right middle multiplication retains the separate DSPS properties under its hypotheses. -/
 instance {z : C} (β : HalfBraiding z)
+    [(MonoidalRightAction.actionRight M z).Additive]
     [(MonoidalRightAction.actionRight M z).Linear R]
     [Limits.PreservesFiniteColimits (MonoidalRightAction.actionRight M z)] :
     SeparatelyRexLinear R (b.rightBifunctor β).toFunctor := by
@@ -163,6 +164,7 @@ instance {z : C} (β : HalfBraiding z)
 
 /-- Left middle multiplication retains the separate DSPS properties under its hypotheses. -/
 instance {z : C} (β : HalfBraiding z)
+    [(MonoidalLeftAction.actionLeft N z).Additive]
     [(MonoidalLeftAction.actionLeft N z).Linear R]
     [Limits.PreservesFiniteColimits (MonoidalLeftAction.actionLeft N z)] :
     SeparatelyRexLinear R (b.leftBifunctor β).toFunctor := by
@@ -176,8 +178,10 @@ variable {U : Type*} [Category U] [Preadditive U] [Linear R U]
 with its balanced factorization and its value on every product representative. -/
 @[expose] def descendMultiplication (E : BalancedProductRepresentation R C M N U P)
     {z : C} (β : HalfBraiding z)
+    [(MonoidalRightAction.actionRight M z).Additive]
     [(MonoidalRightAction.actionRight M z).Linear R]
     [Limits.PreservesFiniteColimits (MonoidalRightAction.actionRight M z)]
+    [(MonoidalLeftAction.actionLeft N z).Additive]
     [(MonoidalLeftAction.actionLeft N z).Linear R]
     [Limits.PreservesFiniteColimits (MonoidalLeftAction.actionLeft N z)] :
     let F : (rexLinearBalanced R (C := C) (M := M) (N := N) (P := P)).FullSubcategory :=
