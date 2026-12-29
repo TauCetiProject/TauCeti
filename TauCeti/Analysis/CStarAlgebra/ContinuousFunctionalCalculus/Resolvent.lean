@@ -26,7 +26,7 @@ invertible, `a (1 + k a)⁻¹` is the image of `a` under the fractional linear f
 * `TauCeti.cfc_div_one_add_mul`: `cfc (fun x ↦ x / (1 + k x)) a = a (1 + k a)⁻¹` when
   `1 + k a` is invertible.
 * `TauCeti.algebraMap_add_mul_cfc_div`: an invertible shift `z + a` cancels the denominator
-  of `t ↦ k * f t / (z + t)` in the calculus, including when `f` is discontinuous.
+  of `t ↦ k * f t / (z + t)` even when `f` is discontinuous. The scalars may form a semifield.
 -/
 
 public section
@@ -40,6 +40,8 @@ theorem continuousOn_inv_sub_of_mem_resolventSet {R A : Type*} [Field R] [Topolo
     (hz : z ∈ resolventSet R a) : ContinuousOn (fun w ↦ (z - w)⁻¹) (spectrum R a) :=
   (continuousOn_const.sub continuousOn_id).inv₀ fun w hw h0 =>
     hw ((sub_eq_zero.mp h0 : z = w) ▸ hz)
+
+section
 
 variable {R A : Type*} {p : A → Prop} [Field R] [StarRing R] [MetricSpace R]
   [IsTopologicalRing R] [ContinuousStar R] [ContinuousInv₀ R] [TopologicalSpace A] [Ring A]
@@ -64,6 +66,12 @@ theorem cfc_div_one_add_mul {a : A} {k : R} (hk : IsUnit (1 + k • a)) (ha : p 
   rw [cfc_mul (fun x : R ↦ x) (fun x ↦ (1 + k * x)⁻¹) a,
     cfc_inv (fun x : R ↦ 1 + k * x) a hne]
   simp [cfc_id' R a, cfc_const_add 1 (fun x : R ↦ k * x) a, cfc_const_mul_id k a]
+
+end
+
+variable {R A : Type*} {p : A → Prop} [Semifield R] [StarRing R] [MetricSpace R]
+  [IsTopologicalSemiring R] [ContinuousStar R] [ContinuousInv₀ R] [TopologicalSpace A] [Ring A]
+  [StarRing A] [Algebra R A] [ContinuousFunctionalCalculus R A p]
 
 /-- Multiplying by an invertible shift cancels the denominator in the functional calculus.
 The scalar factor `k` is independent of the shift. No continuity assumption on `f` is
