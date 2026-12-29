@@ -32,9 +32,12 @@ lax left-linear structure and available to every user of
 
 * `CategoryTheory.Adjunction.equivariantMateEquiv` and
   `CategoryTheory.Adjunction.equivariantConjugateEquiv` restrict Mathlib's two equivalences along
-  those instances with `Equiv.subtypeEquiv`; reflection of equivariance comes from preservation in
-  the other direction and `Equiv.symm_apply_apply`. The underlying transformation of an
-  equivariant mate or conjugate is then definitionally the ordinary one, the component criteria
+  those instances with `Equiv.subtypeEquiv`. Only equivariance of the units is assumed:
+  `CategoryTheory.Adjunction.isLeftLinear_counit_of_isLeftLinear_unit` derives equivariance of
+  the counits from the invertible lineators of module functors. Reflection of equivariance comes
+  from preservation in the other direction and `Equiv.symm_apply_apply`. The underlying
+  transformation of an equivariant mate or conjugate is then definitionally the ordinary one,
+  the component criteria
   are bundled corollaries, and equivariant conjugation carries the identity and
   reversed-composition laws of ordinary conjugation.
 
@@ -66,15 +69,18 @@ variable {R : Type*} [Semiring R] {C : Type*} [Category* C] [MonoidalCategory C]
   {F₂ : ModuleFunctor R C P Q} {G₂ : ModuleFunctor R C Q P}
   {V : ModuleFunctor R C M P} {W : ModuleFunctor R C N Q}
   (adj₁ : F₁.toFunctor ⊣ G₁.toFunctor) (adj₂ : F₂.toFunctor ⊣ G₂.toFunctor)
-  [NatTrans.IsLeftLinear adj₁.unit C] [NatTrans.IsLeftLinear adj₁.counit C]
-  [NatTrans.IsLeftLinear adj₂.unit C] [NatTrans.IsLeftLinear adj₂.counit C]
+  [NatTrans.IsLeftLinear adj₁.unit C]
+  [NatTrans.IsLeftLinear adj₂.unit C]
 
 /-- Mathlib's mates bijection restricted to equivariant squares of module functors, for two
-adjunctions whose units and counits are equivariant. -/
+adjunctions whose units are equivariant. Their counits are then equivariant because module
+functors have invertible lineators. -/
 def equivariantMateEquiv :
     (ModuleFunctor.comp V F₂ ⟶ ModuleFunctor.comp F₁ W) ≃
-      (ModuleFunctor.comp G₁ V ⟶ ModuleFunctor.comp W G₂) :=
-  Equiv.subtypeEquiv (mateEquiv adj₁ adj₂) fun α => by
+      (ModuleFunctor.comp G₁ V ⟶ ModuleFunctor.comp W G₂) := by
+  letI := adj₁.isLeftLinear_counit_of_isLeftLinear_unit (C := C)
+  letI := adj₂.isLeftLinear_counit_of_isLeftLinear_unit (C := C)
+  exact Equiv.subtypeEquiv (mateEquiv adj₁ adj₂) fun α => by
     constructor
     · intro h
       infer_instance
@@ -125,15 +131,17 @@ variable {R : Type*} [Semiring R] {C : Type*} [Category* C] [MonoidalCategory C]
   {L₁ L₂ L₃ : ModuleFunctor R C M N} {K₁ K₂ K₃ : ModuleFunctor R C N M}
   (a₁ : L₁.toFunctor ⊣ K₁.toFunctor) (a₂ : L₂.toFunctor ⊣ K₂.toFunctor)
   (a₃ : L₃.toFunctor ⊣ K₃.toFunctor)
-  [NatTrans.IsLeftLinear a₁.unit C] [NatTrans.IsLeftLinear a₁.counit C]
-  [NatTrans.IsLeftLinear a₂.unit C] [NatTrans.IsLeftLinear a₂.counit C]
-  [NatTrans.IsLeftLinear a₃.unit C] [NatTrans.IsLeftLinear a₃.counit C]
+  [NatTrans.IsLeftLinear a₁.unit C]
+  [NatTrans.IsLeftLinear a₂.unit C]
+  [NatTrans.IsLeftLinear a₃.unit C]
 
 /-- Mathlib's conjugation bijection restricted to equivariant transformations: the conjugate of
 an equivariant transformation of left adjoints reverses its direction between the right
 adjoints. -/
-def equivariantConjugateEquiv : (L₂ ⟶ L₁) ≃ (K₁ ⟶ K₂) :=
-  Equiv.subtypeEquiv (conjugateEquiv a₁ a₂) fun α => by
+def equivariantConjugateEquiv : (L₂ ⟶ L₁) ≃ (K₁ ⟶ K₂) := by
+  letI := a₁.isLeftLinear_counit_of_isLeftLinear_unit (C := C)
+  letI := a₂.isLeftLinear_counit_of_isLeftLinear_unit (C := C)
+  exact Equiv.subtypeEquiv (conjugateEquiv a₁ a₂) fun α => by
     constructor
     · intro h
       infer_instance
