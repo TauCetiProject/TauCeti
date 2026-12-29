@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Bigon
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.Cons
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.CornerFrame.IndexOne
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Rectangle
-import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Polynomial.RootLocation
 import TauCeti.Analysis.SpecialFunctions.Complex.LineRotation
 import TauCeti.Data.Sym.Pair
@@ -299,36 +297,26 @@ private theorem hasIndexOneFrame_ofFn_fin_one (hε : 0 < ε) (hθ₁ : θ₁ ∈
     HasIndexOneFrame (fun z ↦ Sym.coeffEquiv ℂ 1 (Sym.ofFn fun _ : Fin 1 ↦ u z))
       (fun s ↦ torusTangentSpace (fun _ ↦ u s) fun _ ↦ deriv u s)
       fun s ↦ torusTangentSpace (fun _ ↦ u (s + Complex.I)) fun _ ↦ deriv u (s + Complex.I) := by
-  have hcoe (z : ℂ) : Sym.coeffEquiv ℂ 1 (Sym.ofFn fun _ ↦ u z) = fun _ ↦ -u z := by
+  -- The coordinate of `Sym.ofFn fun _ ↦ x` in `Sym ℂ 1` is `-x`.
+  let e : ℂ ≃L[ℂ] Fin 1 → ℂ :=
+    (ContinuousLinearEquiv.neg ℂ).trans (ContinuousLinearEquiv.funUnique (Fin 1) ℂ ℂ).symm
+  have he (x : ℂ) : e x = fun _ ↦ -x := by
     funext k
-    rw [Sym.coeffEquiv_ofFn_apply, Subsingleton.elim k 0]
+    simp [e]
+  have hcoe (z : ℂ) : Sym.coeffEquiv ℂ 1 (Sym.ofFn fun _ ↦ u z) = e (u z) := by
+    funext k
+    rw [Sym.coeffEquiv_ofFn_apply, Subsingleton.elim k 0, he]
     simp
-  have hderiv (z : ℂ) (hz : z ∈ Complex.im ⁻¹' Ioo (-ε) (1 + ε)) :
-      HasDerivAt (fun z ↦ Sym.coeffEquiv ℂ 1 (Sym.ofFn fun _ ↦ u z)) (fun _ ↦ -deriv u z) z := by
-    simp only [hcoe]
-    exact hasDerivAt_pi.2 fun _ ↦ (hu.differentiableAt
-      ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz)).hasDerivAt.neg
-  have hspan (x v : ℂ) : Submodule.span ℝ (range fun _ : Fin 1 ↦ (fun _ ↦ -v : Fin 1 → ℂ)) =
+  have hspan (x v : ℂ) : (ℝ ∙ v).map ((e : ℂ →ₗ[ℂ] Fin 1 → ℂ).restrictScalars ℝ) =
       torusTangentSpace (fun _ ↦ x) fun _ ↦ v := by
-    rw [torusTangentSpace_def]
+    simp only [Submodule.map_span, image_singleton, LinearMap.restrictScalars_apply,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, he]
+    rw [torusTangentSpace_def, ← range_const (ι := Fin 1)]
     congr 2
     funext i k
     simp [rootDeriv_fin_one]
-  obtain ⟨c', hc', C', hb⟩ :=
-    (isHolomorphicCornerFrame_deriv hε hu hc hlow hup (by linarith [hθ₁.1, hθ₂.1])).exists_bounds
-  refine ⟨1, ε, fun _ z _ ↦ -deriv u z, fun _ ↦ θ₁, fun _ ↦ -θ₂, 0, ⟨hε, fun _ ↦ ?_, by simp, c',
-    hc', C', fun z hz ↦ ⟨fun x i ↦ ?_, fun _ ↦ ?_⟩⟩, fun z hz ↦ ?_, fun z hz ↦ ?_, fun _ ↦ hθ₁,
-    ⟨neg_lt_neg hθ₂.2, neg_lt_zero.2 hθ₂.1⟩, fun i hi ↦ absurd (Subsingleton.elim i 0) hi,
-    fun s ↦ hspan _ _, fun s ↦ hspan _ _⟩
-  · exact differentiableOn_pi.2 fun _ ↦
-      (hu.deriv (isOpen_Ioo.preimage Complex.continuous_im)).neg
-  · have h := (hb z hz).1 (fun _ ↦ x i) 0
-    rw [Fintype.sum_unique] at h ⊢
-    rw [Subsingleton.elim i default] at h ⊢
-    simpa [norm_smul, pi_norm_const] using h
-  · simpa [pi_norm_const] using (hb z hz).2 0
-  · exact (hderiv z hz).differentiableAt.differentiableWithinAt
-  · exact (hderiv z hz).deriv.symm
+  simp only [hcoe, ← hspan]
+  exact (hasIndexOneFrame_deriv hε hθ₁ hθ₂ hu hc hlow hup).map e
 
 /-- **Holomorphic bigons with constant coordinates.** Let `u` be holomorphic on the strip
 `-ε < Im z < 1 + ε`, with `|u'|` comparable there to `exp (min (θ₁ Re z) (-θ₂ Re z))`, where

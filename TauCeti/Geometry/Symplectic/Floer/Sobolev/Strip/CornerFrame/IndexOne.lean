@@ -31,6 +31,7 @@ translations of the strip.
 
 In the namespace `TauCeti.StripSobolev.HasIndexOneFrame`:
 
+* `map`: the image under a complex linear equivalence.
 * `surjective_movingCauchyRiemann`: the linearization is onto.
 * `exists_ker_movingCauchyRiemann_eq_span`: its kernel is spanned by the derivative of the strip.
 * `finrank_ker_movingCauchyRiemann`: its kernel has dimension one.
@@ -64,6 +65,25 @@ structure HasIndexOneFrame (f : ℂ → E) (T₀ T₁ : ℝ → Submodule ℝ E)
     ∀ s : ℝ, Submodule.span ℝ (range fun i ↦ a i (s + Complex.I)) = T₁ s
 
 namespace HasIndexOneFrame
+
+/-- An index-one frame is carried by a complex linear equivalence `e` to an index-one frame of
+`e ∘ f`, for the images under `e` of the boundary conditions. -/
+theorem map {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {f : ℂ → E}
+    {T₀ T₁ : ℝ → Submodule ℝ E} (h : HasIndexOneFrame f T₀ T₁) (e : E ≃L[ℂ] F) :
+    HasIndexOneFrame (fun z ↦ e (f z)) (fun s ↦ (T₀ s).map ((e : E →ₗ[ℂ] F).restrictScalars ℝ))
+      fun s ↦ (T₁ s).map ((e : E →ₗ[ℂ] F).restrictScalars ℝ) := by
+  obtain ⟨n, ε, a, α, β, j, ha, hf, haj, hα, hβj, hβ, h₀, h₁⟩ := h.exists_frame
+  have hspan (g : Fin n → E) : Submodule.span ℝ (range fun i ↦ e (g i)) =
+      (Submodule.span ℝ (range g)).map ((e : E →ₗ[ℂ] F).restrictScalars ℝ) := by
+    rw [Submodule.map_span, ← range_comp, LinearMap.coe_restrictScalars,
+      LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, comp_def]
+  refine ⟨n, ε, fun i z ↦ e (a i z), α, β, j, ha.map e,
+    (e : E →L[ℂ] F).differentiable.comp_differentiableOn hf, fun z hz ↦ ?_, hα, hβj, hβ,
+    fun s ↦ by rw [hspan, h₀], fun s ↦ by rw [hspan, h₁]⟩
+  have hfz : DifferentiableAt ℂ f z :=
+    hf.differentiableAt ((isOpen_Ioo.preimage Complex.continuous_im).mem_nhds hz)
+  refine (congrArg e (haj hz)).trans ?_
+  exact ((e : E →L[ℂ] F).hasFDerivAt.comp_hasDerivAt z hfz.hasDerivAt).deriv.symm
 
 section Regularity
 

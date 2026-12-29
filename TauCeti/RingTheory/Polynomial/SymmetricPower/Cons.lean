@@ -95,8 +95,12 @@ private theorem degree_X_sub_C_mul_lt (q : R) {p : R[X]} (hp : p.degree < n) :
 /-- `TauCeti.consLinear q c` is the coefficient vector of `(X - q) * Polynomial.ofFn n c`. -/
 private theorem consLinear_eq_toFn [DecidableEq R] (q : R) (c : Fin n → R) :
     consLinear q c = toFn (n + 1) ((X - C q) * ofFn n c) := by
+  have hc : (fun i : Fin n ↦ (ofFn n c).coeff i) = c := by
+    funext i
+    rw [← toFn_apply, toFn_comp_ofFn_eq_id]
   have h := consLinear_coeff q (ofFn_degree_lt c)
-  rwa [show (fun i : Fin n ↦ (ofFn n c).coeff i) = c from toFn_comp_ofFn_eq_id n c] at h
+  rw [hc] at h
+  exact h.trans (funext fun i ↦ (toFn_apply _ _ i).symm)
 
 /-- The polynomial with coefficients `TauCeti.consLinear q c` vanishes at `q`. -/
 theorem sum_consLinear_mul_pow (q : R) (c : Fin n → R) :
