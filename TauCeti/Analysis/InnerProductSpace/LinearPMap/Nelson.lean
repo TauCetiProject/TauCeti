@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.PairShift
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.AnalyticVector
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Analysis.Complex.IPow
+import TauCeti.Analysis.InnerProductSpace.InfiniteSum
+import TauCeti.Analysis.Normed.Module.InfiniteSum
+import TauCeti.Analysis.SpecificLimits.ExponentialSeries
 
 /-!
 # Nelson's analytic vector theorem
@@ -21,11 +22,12 @@ are dense is essentially self-adjoint
 
 The proof constructs no self-adjoint extension. Let `v : ℕ → F` be a sequence in a Hilbert space
 with `⟪v m, v (n + 1)⟫ = -⟪v (m + 1), v n⟫`, the relation satisfied by the orbit `v n = Tⁿ x` of a
-skew-symmetric `T`. For small `t ≥ 0` the exponential series `w k = ∑ tⁿ / n! v (n + k)`, formally
-`exp (t T) v k`, defines a sequence with the same relation and the same norms `‖w k‖ = ‖v k‖`.
-The construction can therefore be repeated with the same `t` any number of times. A functional `L`
-with `L (v (n + 1)) = L (v n)` is multiplied by `exp t > 1` at each step while `‖L (w 0)‖` stays
-bounded by `‖L‖ ‖v 0‖`, so `L (v 0) = 0`.
+skew-symmetric `T`, and suppose that `∑ rⁿ / n! ‖v n‖` converges for some `r > 0`. For `0 < t < r`
+the exponential series `w k = ∑ tⁿ / n! v (n + k)`, formally `exp (t T) v k`, then converges for
+every `k` and defines a sequence with the same relation and the same norms `‖w k‖ = ‖v k‖`.
+The construction can therefore be repeated with the same `t` any number of times. A continuous
+linear functional `L` with `L (v (n + 1)) = L (v n)` is multiplied by `exp t > 1` at each step while
+`‖L (w 0)‖` stays bounded by `‖L‖ ‖v 0‖`, so `L (v 0) = 0`.
 
 To treat real and complex scalars together, this is applied in the `L²` product `E × E` to the
 orbits of `T (x, y) = (-S y, S x)`, the operator `i S` in real coordinates. It shows that the pair
@@ -80,19 +82,6 @@ private theorem summable_norm_expTerm {t : ℝ} (ht : 0 ≤ t) {v : ℕ → F}
     (h : Summable fun n ↦ t ^ n / n ! * ‖v n‖) : Summable fun n ↦ ‖expTerm 𝕜 t v n‖ := by
   simpa only [norm_expTerm ht] using h
 
-private theorem hasSum_inner_right {f : ℕ → F} {w : F} (hf : HasSum f w) (x : F) :
-    HasSum (fun n ↦ ⟪x, f n⟫_𝕜) ⟪x, w⟫_𝕜 := by
-  simpa only [innerSL_apply_apply] using hf.mapL (innerSL 𝕜 x)
-
-private theorem hasSum_inner_left {f : ℕ → F} {w : F} (hf : HasSum f w) (x : F) :
-    HasSum (fun n ↦ ⟪f n, x⟫_𝕜) ⟪w, x⟫_𝕜 := by
-  simpa only [innerSLFlip_apply_apply] using hf.mapL (innerSLFlip 𝕜 x)
-
-private theorem inner_tsum_tsum {f g : ℕ → F} (hf : Summable f) (hg : Summable g) :
-    ⟪∑' a, f a, ∑' b, g b⟫_𝕜 = ∑' a, ∑' b, ⟪f a, g b⟫_𝕜 :=
-  (hasSum_inner_left hf.hasSum _).tsum_eq.symm.trans <|
-    tsum_congr fun a ↦ (hasSum_inner_right hg.hasSum (f a)).tsum_eq.symm
-
 /-- Moving all applications of a skew-symmetric operator to the right entry. -/
 private theorem inner_eq_neg_one_pow_mul {v : ℕ → F}
     (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜) (m n : ℕ) :
@@ -103,29 +92,6 @@ private theorem inner_eq_neg_one_pow_mul {v : ℕ → F}
     rw [← neg_eq_iff_eq_neg.2 (hv m n), ih (n + 1), show m + (n + 1) = m + 1 + n by lia, pow_succ]
     ring
 
-/-- The degree `N` part of `exp (-t) exp t`. -/
-private theorem sum_antidiagonal_neg_one_pow_mul (t : ℝ) (N : ℕ) :
-    ∑ p ∈ antidiagonal N, (-1) ^ p.1 * (t ^ p.1 / p.1 !) * (t ^ p.2 / p.2 !) =
-      if N = 0 then 1 else 0 := by
-  have hterm : ∀ p ∈ antidiagonal N, (-1) ^ p.1 * (t ^ p.1 / p.1 !) * (t ^ p.2 / p.2 !) =
-      t ^ N / N ! * (N.choose p.1 • ((-1) ^ p.1 * 1 ^ p.2)) := by
-    rintro ⟨a, b⟩ hab
-    obtain rfl : a + b = N := mem_antidiagonal.1 hab
-    have hchoose : ((a + b).choose a : ℝ) * a ! * b ! = (a + b)! := by
-      rw [Nat.choose_symm_add]
-      exact_mod_cast Nat.add_choose_mul_factorial_mul_factorial a b
-    have hC : ((a + b).choose a : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_add_right a b)).ne'
-    have ha : (a ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 a.factorial_ne_zero
-    have hb : (b ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 b.factorial_ne_zero
-    simp only [one_pow, mul_one, nsmul_eq_mul]
-    rw [← hchoose, pow_add]
-    field_simp
-  rw [sum_congr rfl hterm, ← mul_sum, ← add_pow', neg_add_cancel]
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp
-  · simp [hN]
-
 /-- **The exponential series of a skew-symmetric sequence is isometric.** -/
 private theorem norm_tsum_expTerm [CompleteSpace F] {t : ℝ} (ht : 0 ≤ t) {v : ℕ → F}
     (hv : ∀ m n, ⟪v m, v (n + 1)⟫_𝕜 = -⟪v (m + 1), v n⟫_𝕜)
@@ -133,33 +99,27 @@ private theorem norm_tsum_expTerm [CompleteSpace F] {t : ℝ} (ht : 0 ≤ t) {v 
   have hnorm : Summable fun n ↦ ‖expTerm 𝕜 t v n‖ := summable_norm_expTerm ht hs
   have hw : HasSum (expTerm 𝕜 t v) (∑' n, expTerm 𝕜 t v n) := hnorm.of_norm.hasSum
   set w := ∑' n, expTerm 𝕜 t v n
-  let G : ℕ × ℕ → 𝕜 := fun p ↦ ⟪expTerm 𝕜 t v p.1, expTerm 𝕜 t v p.2⟫_𝕜
-  have hG : Summable G :=
-    Summable.of_norm_bounded
-      (hnorm.mul_of_nonneg hnorm (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _)
-      fun p ↦ norm_inner_le_norm _ _
-  -- Summing `G` by rows gives `⟪w, w⟫`.
-  have hrows : ∑' p, G p = ⟪w, w⟫_𝕜 :=
-    (hG.hasSum.prod_fiberwise fun a ↦ hasSum_inner_right hw (expTerm 𝕜 t v a)).unique
-      (hasSum_inner_left hw w)
-  -- Summing `G` by antidiagonals leaves only the term `⟪v 0, v 0⟫`.
-  have hdiag (N : ℕ) : ∑ p ∈ antidiagonal N, G p = if N = 0 then ⟪v 0, v 0⟫_𝕜 else 0 := by
-    have hterm : ∀ p ∈ antidiagonal N, G p =
+  -- In the Cauchy product for `⟪w, w⟫` only the term `⟪v 0, v 0⟫` of degree zero survives.
+  have hdiag (N : ℕ) : ∑ p ∈ antidiagonal N, ⟪expTerm 𝕜 t v p.1, expTerm 𝕜 t v p.2⟫_𝕜 =
+      if N = 0 then ⟪v 0, v 0⟫_𝕜 else 0 := by
+    have hterm : ∀ p ∈ antidiagonal N, ⟪expTerm 𝕜 t v p.1, expTerm 𝕜 t v p.2⟫_𝕜 =
         (((-1) ^ p.1 * (t ^ p.1 / p.1 !) * (t ^ p.2 / p.2 !) : ℝ) : 𝕜) * ⟪v 0, v N⟫_𝕜 := by
       intro p hp
-      simp only [G, expTerm]
+      simp only [expTerm]
       rw [inner_smul_left, inner_smul_right, RCLike.conj_ofReal,
         inner_eq_neg_one_pow_mul hv p.1 p.2, mem_antidiagonal.1 hp]
       push_cast
       ring
-    rw [sum_congr rfl hterm, ← sum_mul, ← RCLike.ofReal_sum, sum_antidiagonal_neg_one_pow_mul]
+    rw [sum_congr rfl hterm, ← sum_mul, ← RCLike.ofReal_sum,
+      TauCeti.sum_antidiagonal_neg_one_pow_mul]
     rcases eq_or_ne N 0 with rfl | hN
     · simp only [↓reduceIte, RCLike.ofReal_one, one_mul]
     · simp only [hN, ↓reduceIte, RCLike.ofReal_zero, zero_mul]
-  have hanti : HasSum (fun N ↦ ∑ p ∈ antidiagonal N, G p) ⟪w, w⟫_𝕜 := by
-    have hG' : HasSum (G ∘ HasAntidiagonal.sigmaAntidiagonalEquivProd) ⟪w, w⟫_𝕜 :=
-      HasAntidiagonal.sigmaAntidiagonalEquivProd.hasSum_iff.2 (by rw [← hrows]; exact hG.hasSum)
-    exact hG'.sigma fun N ↦ (antidiagonal N).hasSum G
+  have hanti : HasSum
+      (fun N ↦ ∑ p ∈ antidiagonal N, ⟪expTerm 𝕜 t v p.1, expTerm 𝕜 t v p.2⟫_𝕜) ⟪w, w⟫_𝕜 := by
+    simpa only [innerSL_apply_apply] using
+      (hw.mapL (innerSL 𝕜)).sum_clm_apply_antidiagonal_of_summable_norm hw
+        (by simpa only [innerSL_apply_norm] using hnorm) hnorm
   have hinner : ⟪w, w⟫_𝕜 = ⟪v 0, v 0⟫_𝕜 := by
     simp only [hdiag] at hanti
     exact hanti.unique (hasSum_ite_eq 0 _)
@@ -188,7 +148,7 @@ private theorem inner_expStep_succ [CompleteSpace F] (ht : 0 ≤ t)
   have hsum (k : ℕ) : Summable (expTerm 𝕜 t fun i ↦ v (i + k)) :=
     (summable_norm_expTerm ht (hs k)).of_norm
   simp only [expStep]
-  rw [inner_tsum_tsum (hsum m) (hsum (n + 1)), inner_tsum_tsum (hsum (m + 1)) (hsum n), ← tsum_neg]
+  rw [(hsum m).inner_tsum_tsum (hsum (n + 1)), (hsum (m + 1)).inner_tsum_tsum (hsum n), ← tsum_neg]
   refine tsum_congr fun a ↦ ?_
   rw [← tsum_neg]
   refine tsum_congr fun b ↦ ?_
@@ -258,12 +218,6 @@ private def rotatedOrbit (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [NormedAddComm
     [InnerProductSpace 𝕜 E] (v : ℕ → E) (n : ℕ) : WithLp 2 (E × E) :=
   WithLp.toLp 2 ((((Complex.I ^ n).re : ℝ) : 𝕜) • v n, (((Complex.I ^ n).im : ℝ) : 𝕜) • v n)
 
-private theorem re_I_pow_succ (n : ℕ) : (Complex.I ^ (n + 1)).re = -(Complex.I ^ n).im := by
-  rw [pow_succ, Complex.mul_I_re]
-
-private theorem im_I_pow_succ (n : ℕ) : (Complex.I ^ (n + 1)).im = (Complex.I ^ n).re := by
-  rw [pow_succ, Complex.mul_I_im]
-
 private theorem norm_rotatedOrbit (v : ℕ → E) (n : ℕ) : ‖rotatedOrbit 𝕜 v n‖ = ‖v n‖ := by
   have hI : (Complex.I ^ n).re ^ 2 + (Complex.I ^ n).im ^ 2 = 1 := by
     have h := Complex.normSq_apply (Complex.I ^ n)
@@ -279,7 +233,7 @@ private theorem inner_rotatedOrbit_succ {v : ℕ → E}
     ⟪rotatedOrbit 𝕜 v m, rotatedOrbit 𝕜 v (n + 1)⟫_𝕜 =
       -⟪rotatedOrbit 𝕜 v (m + 1), rotatedOrbit 𝕜 v n⟫_𝕜 := by
   simp only [rotatedOrbit, WithLp.prod_inner_apply, inner_smul_left, inner_smul_right,
-    re_I_pow_succ, im_I_pow_succ, _root_.map_neg, RCLike.conj_ofReal, hv]
+    Complex.re_I_pow_succ, Complex.im_I_pow_succ, _root_.map_neg, RCLike.conj_ofReal, hv]
   ring
 
 /-- If `S† p = -q` and `S† q = p` weakly, then `p` is orthogonal to the analytic vectors of the
@@ -291,9 +245,8 @@ private theorem IsFormalAdjoint.inner_eq_zero_of_isAnalyticVector [CompleteSpace
   obtain ⟨v, rfl, hv, r, hr, hs⟩ := isAnalyticVector_iff_exists_seq.1 hx
   have hdom (n : ℕ) : v n ∈ S.domain := mem_domain_of_mem_graph (hv n)
   have hstep (n : ℕ) : v (n + 1) = S ⟨v n, hdom n⟩ := (image_iff (hdom n)).2 (hv n)
-  have hsymm (m n : ℕ) : ⟪v m, v (n + 1)⟫_𝕜 = ⟪v (m + 1), v n⟫_𝕜 := by
-    rw [hstep m, hstep n]
-    exact (hS ⟨v m, hdom m⟩ ⟨v n, hdom n⟩).symm
+  have hsymm (m n : ℕ) : ⟪v m, v (n + 1)⟫_𝕜 = ⟪v (m + 1), v n⟫_𝕜 :=
+    (hS.inner_eq_of_mem_graph (hv m) (hv n)).symm
   have hp' (n : ℕ) : ⟪p, v (n + 1)⟫_𝕜 = -⟪q, v n⟫_𝕜 := by
     rw [hstep n]
     exact hp ⟨v n, hdom n⟩
@@ -302,12 +255,12 @@ private theorem IsFormalAdjoint.inner_eq_zero_of_isAnalyticVector [CompleteSpace
     exact hq ⟨v n, hdom n⟩
   have hsum (k : ℕ) : Summable fun n ↦ (r / 2) ^ n / n ! * ‖rotatedOrbit 𝕜 v (n + k)‖ := by
     simpa only [norm_rotatedOrbit] using hs.pow_div_factorial_mul_comp_add
-      ((abs_of_pos (half_pos hr)).trans_lt (half_lt_self hr)) k
+      (by rwa [abs_of_pos (half_pos hr), abs_of_pos hr, half_lt_self_iff]) k
   -- Pairing with `(p, q)` is constant along the rotated orbit.
   have hL (n : ℕ) : innerSL 𝕜 (WithLp.toLp 2 (p, q)) (rotatedOrbit 𝕜 v (n + 1)) =
       innerSL 𝕜 (WithLp.toLp 2 (p, q)) (rotatedOrbit 𝕜 v n) := by
     simp only [innerSL_apply_apply, rotatedOrbit, WithLp.prod_inner_apply, inner_smul_right,
-      re_I_pow_succ, im_I_pow_succ, RCLike.ofReal_neg, hp', hq']
+      Complex.re_I_pow_succ, Complex.im_I_pow_succ, RCLike.ofReal_neg, hp', hq']
     ring
   have hzero := apply_zero_eq_zero_of_skew (half_pos hr) (inner_rotatedOrbit_succ hsymm) hsum hL
   simpa only [innerSL_apply_apply, rotatedOrbit, WithLp.prod_inner_apply, pow_zero, Complex.one_re,

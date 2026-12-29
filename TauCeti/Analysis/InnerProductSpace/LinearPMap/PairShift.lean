@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.Normed.Operator.LinearPMap.GraphSpace
 
 /-!
 # The pair shift and a self-adjointness criterion
@@ -220,40 +221,36 @@ theorem IsFormalAdjoint.isSelfAdjoint_iff_surjective_pairShift [CompleteSpace E]
   ⟨fun h ↦ h.surjective_pairShift hμ, hB.isSelfAdjoint_of_surjective_pairShift hμ⟩
 
 /-- The pair shift `(x, y) ↦ (μ • x - B y, B x + μ • y)` as a continuous linear map on pairs of
-points `(x, B x)`, `(y, B y)` of the graph of `B`. -/
-private def graphPairShift (B : E →ₗ.[𝕜] E) (μ : ℝ) : B.graph × B.graph →L[𝕜] E × E :=
-  (((μ : 𝕜) • (ContinuousLinearMap.fst 𝕜 E E ∘L ContinuousLinearMap.fst 𝕜 (E × E) (E × E)) -
-      ContinuousLinearMap.snd 𝕜 E E ∘L ContinuousLinearMap.snd 𝕜 (E × E) (E × E)).prod
-    (ContinuousLinearMap.snd 𝕜 E E ∘L ContinuousLinearMap.fst 𝕜 (E × E) (E × E) +
-      (μ : 𝕜) • (ContinuousLinearMap.fst 𝕜 E E ∘L
-        ContinuousLinearMap.snd 𝕜 (E × E) (E × E)))) ∘L
-    (B.graph.subtypeL.prodMap B.graph.subtypeL)
+vectors of the graph space of `B`. -/
+private def graphPairShift (B : E →ₗ.[𝕜] E) (μ : ℝ) : B.graphSpace × B.graphSpace →L[𝕜] E × E :=
+  ((μ : 𝕜) • B.graphFst ∘L ContinuousLinearMap.fst 𝕜 _ _ -
+      B.graphSnd ∘L ContinuousLinearMap.snd 𝕜 _ _).prod
+    (B.graphSnd ∘L ContinuousLinearMap.fst 𝕜 _ _ +
+      (μ : 𝕜) • B.graphFst ∘L ContinuousLinearMap.snd 𝕜 _ _)
 
-private theorem graphPairShift_apply (B : E →ₗ.[𝕜] E) (μ : ℝ) (z : B.graph × B.graph) :
-    B.graphPairShift μ z = ((μ : 𝕜) • (z.1 : E × E).1 - (z.2 : E × E).2,
-      (z.1 : E × E).2 + (μ : 𝕜) • (z.2 : E × E).1) :=
+private theorem graphPairShift_apply (B : E →ₗ.[𝕜] E) (μ : ℝ) (z : B.graphSpace × B.graphSpace) :
+    B.graphPairShift μ z = ((μ : 𝕜) • B.graphFst z.1 - B.graphSnd z.2,
+      B.graphSnd z.1 + (μ : 𝕜) • B.graphFst z.2) :=
   (rfl)
 
-/-- The graph form of the pair shift takes the value of the pair shift at the base points. -/
-private theorem exists_graphPairShift_eq (B : E →ₗ.[𝕜] E) (μ : ℝ) (z : B.graph × B.graph) :
-    ∃ x y : B.domain, (z.1 : E × E) = (↑x, B x) ∧ (z.2 : E × E) = (↑y, B y) ∧
-      B.graphPairShift μ z = B.pairShift μ (x, y) := by
-  obtain ⟨x, hx⟩ := B.mem_graph_iff'.1 z.1.property
-  obtain ⟨y, hy⟩ := B.mem_graph_iff'.1 z.2.property
-  exact ⟨x, y, hx.symm, hy.symm, by rw [graphPairShift_apply, pairShift_apply, ← hx, ← hy]⟩
+/-- Read through the graph map, the graph form of the pair shift is the pair shift. -/
+private theorem graphPairShift_comp_toGraphSpace (B : E →ₗ.[𝕜] E) (μ : ℝ) :
+    B.graphPairShift μ ∘ B.toGraphSpace.prodCongr B.toGraphSpace = B.pairShift μ :=
+  funext fun p ↦ by
+    simp only [Function.comp_apply, LinearEquiv.prodCongr_apply, graphPairShift_apply,
+      graphFst_toGraphSpace, graphSnd_toGraphSpace, pairShift_apply]
 
 /-- For symmetric `B` and `μ ≠ 0`, the pair shift bounds the graph norms of both arguments. -/
-private theorem IsFormalAdjoint.norm_le_mul_norm_graphPairShift {B : E →ₗ.[𝕜] E}
-    (hB : B.IsFormalAdjoint B) {μ : ℝ} (hμ : μ ≠ 0) (z : B.graph × B.graph) :
-    ‖z‖ ≤ 2 * (1 + |μ|⁻¹) * ‖B.graphPairShift μ z‖ := by
-  obtain ⟨x, y, hx, hy, hz⟩ := B.exists_graphPairShift_eq μ z
+private theorem IsFormalAdjoint.norm_toGraphSpace_le_mul_norm_pairShift {B : E →ₗ.[𝕜] E}
+    (hB : B.IsFormalAdjoint B) {μ : ℝ} (hμ : μ ≠ 0) (x y : B.domain) :
+    ‖(B.toGraphSpace x, B.toGraphSpace y)‖ ≤ 2 * (1 + |μ|⁻¹) * ‖B.pairShift μ (x, y)‖ := by
   have hμ' : 0 < |μ| := abs_pos.2 hμ
-  set N := ‖B.graphPairShift μ z‖
+  set N := ‖B.pairShift μ (x, y)‖
   have h₁ : ‖(μ : 𝕜) • (x : E) - B y‖ ≤ N := by
-    simpa only [N, hz, pairShift_apply] using
+    simpa only [N, pairShift_apply] using
       norm_fst_le ((μ : 𝕜) • (x : E) - B y, B x + (μ : 𝕜) • (y : E))
   have h₂ : ‖B x + (μ : 𝕜) • (y : E)‖ ≤ N := by
-    simpa only [N, hz, pairShift_apply] using
+    simpa only [N, pairShift_apply] using
       norm_snd_le ((μ : 𝕜) • (x : E) - B y, B x + (μ : 𝕜) • (y : E))
   -- The four squares of the norm identity are nonnegative, so each is at most `(2 N)²`.
   have hsum : (|μ| * ‖(x : E)‖) ^ 2 + (|μ| * ‖(y : E)‖) ^ 2 + (‖B x‖ ^ 2 + ‖B y‖ ^ 2) ≤
@@ -263,47 +260,34 @@ private theorem IsFormalAdjoint.norm_le_mul_norm_graphPairShift {B : E →ₗ.[�
     have h₂' := pow_le_pow_left₀ (norm_nonneg _) h₂ 2
     rw [mul_pow, mul_pow, sq_abs]
     nlinarith [sq_nonneg N]
-  have hle {a : ℝ} (h : a ^ 2 ≤ (2 * N) ^ 2) : a ≤ 2 * N :=
-    (le_abs_self a).trans (abs_le_of_sq_le_sq h (by positivity))
+  have hle {z : B.domain} (hz : (|μ| * ‖(z : E)‖) ^ 2 ≤ (2 * N) ^ 2)
+      (hBz : ‖B z‖ ^ 2 ≤ (2 * N) ^ 2) : ‖B.toGraphSpace z‖ ≤ 2 * (1 + |μ|⁻¹) * N :=
+    calc ‖B.toGraphSpace z‖ ≤ ‖(z : E)‖ + ‖B z‖ := B.norm_toGraphSpace_le_norm_add_norm z
+      _ ≤ |μ|⁻¹ * (2 * N) + 2 * N :=
+        add_le_add ((le_inv_mul_iff₀ hμ').2 (le_of_sq_le_sq hz (by positivity)))
+          (le_of_sq_le_sq hBz (by positivity))
+      _ = 2 * (1 + |μ|⁻¹) * N := by ring
   have hx₀ := sq_nonneg (|μ| * ‖(x : E)‖)
   have hy₀ := sq_nonneg (|μ| * ‖(y : E)‖)
   have hBx₀ := sq_nonneg (‖B x‖)
   have hBy₀ := sq_nonneg (‖B y‖)
-  have hxN : |μ| * ‖(x : E)‖ ≤ 2 * N := hle (by linarith)
-  have hyN : |μ| * ‖(y : E)‖ ≤ 2 * N := hle (by linarith)
-  have hBxN : ‖B x‖ ≤ 2 * N := hle (by linarith)
-  have hByN : ‖B y‖ ≤ 2 * N := hle (by linarith)
-  have hconst : 2 * (1 + |μ|⁻¹) * N = 2 * N + |μ|⁻¹ * (2 * N) := by ring
-  have hpos : 0 ≤ |μ|⁻¹ * (2 * N) := by positivity
-  have hdom {a : ℝ} (h : |μ| * a ≤ 2 * N) : a ≤ 2 * (1 + |μ|⁻¹) * N := by
-    rw [hconst]
-    exact ((le_inv_mul_iff₀ hμ').2 h).trans (le_add_of_nonneg_left (by positivity))
-  have himg {a : ℝ} (h : a ≤ 2 * N) : a ≤ 2 * (1 + |μ|⁻¹) * N := by
-    rw [hconst]
-    exact h.trans (le_add_of_nonneg_right hpos)
-  rw [Prod.norm_def, ← Submodule.norm_coe z.1, ← Submodule.norm_coe z.2, hx, hy, Prod.norm_def,
-    Prod.norm_def]
-  exact max_le (max_le (hdom hxN) (himg hBxN)) (max_le (hdom hyN) (himg hByN))
+  exact max_le (hle (by linarith) (by linarith)) (hle (by linarith) (by linarith))
 
 /-- **The pair shift has closed range.** For a closed symmetric partial linear map on a Hilbert
 space and `μ ≠ 0`, the range of the pair shift is closed. -/
 theorem IsFormalAdjoint.isClosed_range_pairShift [CompleteSpace E] {B : E →ₗ.[𝕜] E}
     (hB : B.IsFormalAdjoint B) (hcl : B.IsClosed) {μ : ℝ} (hμ : μ ≠ 0) :
     _root_.IsClosed (Set.range (B.pairShift μ)) := by
-  have : CompleteSpace B.graph := hcl.completeSpace_coe
-  have hrange : Set.range (B.pairShift μ) = Set.range (B.graphPairShift μ) := by
-    ext w
-    constructor
-    · rintro ⟨⟨x, y⟩, rfl⟩
-      exact ⟨(⟨_, B.mem_graph x⟩, ⟨_, B.mem_graph y⟩),
-        (B.graphPairShift_apply μ _).trans (B.pairShift_apply μ (x, y)).symm⟩
-    · rintro ⟨z, rfl⟩
-      obtain ⟨x, y, -, -, hz⟩ := B.exists_graphPairShift_eq μ z
-      exact ⟨(x, y), hz.symm⟩
-  rw [hrange]
+  have : CompleteSpace B.graphSpace := hcl.completeSpace_graphSpace
+  have hsurj := (B.toGraphSpace.prodCongr B.toGraphSpace).surjective
+  rw [← B.graphPairShift_comp_toGraphSpace μ, hsurj.range_comp]
   let K : NNReal := ⟨2 * (1 + |μ|⁻¹), by positivity⟩
-  have hbound (z : B.graph × B.graph) : ‖z‖ ≤ K * ‖B.graphPairShift μ z‖ :=
-    hB.norm_le_mul_norm_graphPairShift hμ z
+  have hbound (z : B.graphSpace × B.graphSpace) : ‖z‖ ≤ K * ‖B.graphPairShift μ z‖ := by
+    obtain ⟨⟨x, y⟩, rfl⟩ := hsurj z
+    have hz := congrFun (B.graphPairShift_comp_toGraphSpace μ) (x, y)
+    rw [Function.comp_apply] at hz
+    rw [hz]
+    exact hB.norm_toGraphSpace_le_mul_norm_pairShift hμ x y
   exact ((B.graphPairShift μ).antilipschitz_of_bound hbound).isClosed_range
     (B.graphPairShift μ).uniformContinuous
 

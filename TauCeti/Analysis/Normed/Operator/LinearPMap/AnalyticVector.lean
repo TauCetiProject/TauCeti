@@ -10,7 +10,7 @@ public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.LinearAlgebra.LinearPMap.Iterate
 import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Analysis.SpecificLimits.ExponentialSeries
 
 /-!
 # Analytic vectors of a partially defined linear map
@@ -34,8 +34,6 @@ to a factorial bound `‖Aⁿ x‖ ≤ C Rⁿ n!`.
 * `LinearPMap.isAnalyticVector_of_apply_eq_smul`: eigenvectors are analytic.
 * `LinearPMap.IsAnalyticVector.domRestrict`: analytic vectors in an invariant submodule are
   analytic for the restriction to it.
-* `Summable.pow_div_factorial_mul_comp_add`: shifting the coefficients of a convergent exponential
-  series keeps convergence at every smaller radius.
 
 ## References
 
@@ -49,48 +47,6 @@ public section
 noncomputable section
 
 open scoped Nat
-
-/-- One term of the binomial expansion of `(s + d) ^ (m + k)`, divided by factorials. -/
-private theorem pow_div_factorial_le {s d : ℝ} (hs : 0 ≤ s) (hd : 0 < d) (m k : ℕ) :
-    s ^ m / m ! ≤ k ! / d ^ k * ((s + d) ^ (m + k) / (m + k)!) := by
-  have hterm : s ^ m * d ^ k * ((m + k).choose m : ℝ) ≤ (s + d) ^ (m + k) := by
-    have h := Finset.single_le_sum
-      (f := fun i ↦ s ^ i * d ^ (m + k - i) * ((m + k).choose i : ℝ))
-      (s := Finset.range (m + k + 1)) (fun i _ ↦ by positivity)
-      (Finset.mem_range.2 (by lia : m < m + k + 1))
-    rw [add_pow]
-    simpa only [Nat.add_sub_cancel_left] using h
-  have hchoose : ((m + k).choose m : ℝ) * m ! * k ! = (m + k)! := by
-    rw [Nat.choose_symm_add]
-    exact_mod_cast Nat.add_choose_mul_factorial_mul_factorial m k
-  have hC : ((m + k).choose m : ℝ) ≠ 0 :=
-    Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_add_right m k)).ne'
-  have hm : (m ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
-  have hk : (k ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
-  have hd' : d ^ k ≠ 0 := pow_ne_zero _ hd.ne'
-  calc s ^ m / m !
-      = k ! / d ^ k * (s ^ m * d ^ k * ((m + k).choose m : ℝ) / (m + k)!) := by
-        rw [← hchoose]
-        field_simp
-    _ ≤ k ! / d ^ k * ((s + d) ^ (m + k) / (m + k)!) := by gcongr
-
-/-- If `∑ rⁿ / n! aₙ` converges, then `∑ sⁿ / n! aₙ₊ₖ` converges for `|s| < r` and every `k`. -/
-theorem Summable.pow_div_factorial_mul_comp_add {a : ℕ → ℝ} {r s : ℝ}
-    (h : Summable fun n ↦ r ^ n / n ! * a n) (hsr : |s| < r) (k : ℕ) :
-    Summable fun n ↦ s ^ n / n ! * a (n + k) := by
-  have hr : 0 ≤ r := (abs_nonneg s).trans hsr.le
-  refine Summable.of_norm_bounded
-    (((summable_nat_add_iff k).2 h.abs).mul_left (k ! / (r - |s|) ^ k)) fun n ↦ ?_
-  have hle := pow_div_factorial_le (abs_nonneg s) (sub_pos.2 hsr) n k
-  rw [show |s| + (r - |s|) = r by ring] at hle
-  have hcoeff : 0 ≤ r ^ (n + k) / (n + k)! := by positivity
-  calc ‖s ^ n / n ! * a (n + k)‖
-      = |s| ^ n / n ! * |a (n + k)| := by
-        rw [Real.norm_eq_abs, abs_mul, abs_div, abs_pow, Nat.abs_cast]
-    _ ≤ k ! / (r - |s|) ^ k * (r ^ (n + k) / (n + k)!) * |a (n + k)| :=
-        mul_le_mul_of_nonneg_right hle (abs_nonneg _)
-    _ = k ! / (r - |s|) ^ k * |r ^ (n + k) / (n + k)! * a (n + k)| := by
-        rw [abs_mul, abs_of_nonneg hcoeff, mul_assoc]
 
 namespace LinearPMap
 
@@ -120,7 +76,7 @@ theorem isAnalyticVector_iff_exists_seq :
   constructor
   · rintro ⟨hx, r, hr, hs⟩
     refine ⟨fun n ↦ A.iterate n ⟨x, hx n⟩, ?_,
-      fun n ↦ iterate_apply_mem_graph (hx n) (hx (n + 1)), r, hr, hs⟩
+      fun n ↦ iterate_apply_mem_graph (hx (n + 1)), r, hr, hs⟩
     exact (mem_graph_iterate_zero_iff.1 ((A.iterate 0).mem_graph ⟨x, hx 0⟩)).symm
   · rintro ⟨v, rfl, hv, r, hr, hs⟩
     have hmem (n : ℕ) := mem_graph_iterate_of_forall_mem_graph hv n
@@ -183,6 +139,7 @@ theorem isAnalyticVector_iff_exists_norm_le :
       _ = |C| * ((|R| + 1)⁻¹ * |R|) ^ n := by rw [div_self hfac, mul_pow]; ring
 
 /-- Zero is an analytic vector. -/
+@[simp]
 theorem isAnalyticVector_zero (A : E →ₗ.[𝕜] E) : A.IsAnalyticVector 0 :=
   isAnalyticVector_iff_exists_seq.2 ⟨fun _ ↦ 0, rfl, fun _ ↦ A.graph.zero_mem, 1, one_pos, by
     simpa only [norm_zero, mul_zero] using summable_zero⟩
@@ -211,7 +168,7 @@ theorem IsAnalyticVector.apply {x : A.domain} (h : A.IsAnalyticVector x) :
   obtain ⟨v, hvx, hv, r, hr, hvs⟩ := isAnalyticVector_iff_exists_seq.1 h
   refine isAnalyticVector_iff_exists_seq.2 ⟨fun n ↦ v (n + 1), ?_, fun n ↦ hv (n + 1), r / 2,
     half_pos hr, hvs.pow_div_factorial_mul_comp_add
-      ((abs_of_pos (half_pos hr)).trans_lt (half_lt_self hr)) 1⟩
+      (by rwa [abs_of_pos (half_pos hr), abs_of_pos hr, half_lt_self_iff]) 1⟩
   exact A.mem_graph_snd_inj (hv 0) (A.mem_graph x) hvx
 
 /-- An analytic vector of `A` is an analytic vector of every extension of `A`. -/

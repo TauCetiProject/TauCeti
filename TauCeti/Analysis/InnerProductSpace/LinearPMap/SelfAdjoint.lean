@@ -47,8 +47,9 @@ linear maps used by the semigroup development.
   of symmetric partial linear maps is symmetric.
 * `LinearPMap.IsFormalAdjoint.inner_eq_of_mem_graph`: formal adjointness for points of the graphs,
   and `LinearPMap.IsFormalAdjoint.inner_eq_neg_of_mem_graph`: its antisymmetric form.
-* `LinearPMap.IsFormalAdjoint.closure`: formal adjointness passes to closures; in particular the
-  closure of a symmetric partial linear map is symmetric.
+* `LinearPMap.IsFormalAdjoint.closure_left` and `LinearPMap.IsFormalAdjoint.closure`: formal
+  adjointness passes to the closure of one map and of both; in particular the closure of a symmetric
+  partial linear map is symmetric.
 * `IsSelfAdjoint.isFormalAdjoint`: a self-adjoint partial linear map is formally self-adjoint.
 * `LinearPMap.mem_graph_adjoint_iff`: for densely defined `A`, `(x, y)` lies on the graph of `A†`
   exactly when `⟪y, z⟫ = ⟪x, A z⟫` for every `z` in the domain of `A`, and
@@ -194,34 +195,31 @@ theorem IsFormalAdjoint.inner_eq_neg_of_mem_graph {𝕜 E F : Type*} [RCLike �
     exact Submodule.mem_map_of_mem hv
   rw [h.inner_eq_of_mem_graph hx hv', inner_neg_right]
 
+/-- If `T` is a formal adjoint of `S`, then so is the closure of `T`. -/
+theorem IsFormalAdjoint.closure_left {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint S) :
+    T.closure.IsFormalAdjoint S := by
+  intro x y
+  -- For fixed `y`, the adjointness relation is closed in the graph variable.
+  have hT : (T.closure.graph : Set (E × F)) ⊆ {p | ⟪p.2, (y : F)⟫_𝕜 = ⟪p.1, S y⟫_𝕜} := by
+    refine T.closureHasCore.graph_subset_of_isClosed
+      (isClosed_eq (by fun_prop) (by fun_prop)) fun p hp ↦ ?_
+    obtain ⟨z, rfl⟩ := (mem_graph_iff' _).1 hp
+    have hz : T.closure.domRestrict T.domain z = T ⟨z, z.property.1⟩ :=
+      (domRestrict_apply (x := z) (y := ⟨z, z.property.2⟩) rfl).trans (T.le_closure.2 rfl).symm
+    rw [hz]
+    exact h ⟨z, z.property.1⟩ y
+  exact hT (T.closure.mem_graph x)
+
 /-- Formal adjointness passes to closures: if `T` is a formal adjoint of `S`, then the closure of
 `T` is a formal adjoint of the closure of `S`. In particular the closure of a symmetric partial
 linear map is symmetric. -/
 theorem IsFormalAdjoint.closure {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
     {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E} (h : T.IsFormalAdjoint S) :
-    T.closure.IsFormalAdjoint S.closure := by
-  -- The adjointness relation is closed in each of the two graph variables.
-  have hT (q : F × E) (hq : q ∈ S.graph) :
-      (T.closure.graph : Set (E × F)) ⊆ {p | ⟪p.2, q.1⟫_𝕜 = ⟪p.1, q.2⟫_𝕜} := by
-    obtain ⟨y, rfl⟩ := (mem_graph_iff' _).1 hq
-    refine T.closureHasCore.graph_subset_of_isClosed
-      (isClosed_eq (by fun_prop) (by fun_prop)) fun p hp ↦ ?_
-    obtain ⟨x, rfl⟩ := (mem_graph_iff' _).1 hp
-    have hx : T.closure.domRestrict T.domain x = T ⟨x, x.property.1⟩ :=
-      (domRestrict_apply (x := x) (y := ⟨x, x.property.2⟩) rfl).trans (T.le_closure.2 rfl).symm
-    rw [hx]
-    exact h ⟨x, x.property.1⟩ y
-  intro x y
-  have hS : (S.closure.graph : Set (F × E)) ⊆ {q | ⟪T.closure x, q.1⟫_𝕜 = ⟪(x : E), q.2⟫_𝕜} := by
-    refine S.closureHasCore.graph_subset_of_isClosed
-      (isClosed_eq (by fun_prop) (by fun_prop)) fun q hq ↦ ?_
-    obtain ⟨z, rfl⟩ := (mem_graph_iff' _).1 hq
-    have hz : S.closure.domRestrict S.domain z = S ⟨z, z.property.1⟩ :=
-      (domRestrict_apply (x := z) (y := ⟨z, z.property.2⟩) rfl).trans (S.le_closure.2 rfl).symm
-    rw [hz]
-    exact hT _ (S.mem_graph ⟨z, z.property.1⟩) (T.closure.mem_graph x)
-  exact hS (S.closure.mem_graph y)
+    T.closure.IsFormalAdjoint S.closure :=
+  h.closure_left.symm.closure_left.symm
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 

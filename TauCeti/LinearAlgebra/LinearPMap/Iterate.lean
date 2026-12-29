@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.LinearPMap.Word
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Iterates of a partially defined linear map
@@ -22,6 +23,7 @@ orbit `v n = Aⁿ (v 0)`, and every vector lying in all the iterated domains has
 
 * `LinearPMap.iterate`: the partial linear map `Aⁿ`.
 * `LinearPMap.domain_iterate`: its domain is `A.domainPow n`.
+* `LinearPMap.wordPMap_replicate`: repeating one letter of a word gives the iterate of its operator.
 * `LinearPMap.mem_graph_iterate_succ_iff`: the recursive description of its graph.
 * `LinearPMap.mem_graph_iterate_of_forall_mem_graph` and
   `LinearPMap.iterate_apply_mem_graph`: orbits of `A` are the sequences of iterates.
@@ -46,6 +48,28 @@ def iterate (A : E →ₗ.[R] E) (n : ℕ) : E →ₗ.[R] E :=
 theorem domain_iterate (A : E →ₗ.[R] E) (n : ℕ) : (A.iterate n).domain = A.domainPow n := by
   rw [iterate, domain_wordPMap, wordDomain_replicate]
 
+/-- The domains of the iterates decrease. -/
+theorem domain_iterate_succ_le (A : E →ₗ.[R] E) (n : ℕ) :
+    (A.iterate (n + 1)).domain ≤ (A.iterate n).domain := by
+  rw [domain_iterate, domain_iterate]
+  exact A.domainPow_succ_le n
+
+private theorem applyWord_replicate {I : Type*} (S : I → E →ₗ.[R] E) (i : I) (n : ℕ) (x : E) :
+    applyWord S (List.replicate n i) x =
+      applyWord (fun _ : Unit ↦ S i) (List.replicate n ()) x := by
+  induction n with
+  | zero => rw [List.replicate_zero, List.replicate_zero, applyWord_nil, applyWord_nil]
+  | succ n ih =>
+    rw [List.replicate_succ, List.replicate_succ, applyWord_cons, applyWord_cons, ih]
+
+/-- Repeating one letter `n` times gives the `n`-th iterate of its operator. -/
+@[simp]
+theorem wordPMap_replicate {I : Type*} (S : I → E →ₗ.[R] E) (i : I) (n : ℕ) :
+    wordPMap S (List.replicate n i) = (S i).iterate n := by
+  refine eq_of_eq_graph (Submodule.ext fun ⟨x, y⟩ ↦ ?_)
+  rw [iterate, ← exists_apply_eq_iff_mem_graph, ← exists_apply_eq_iff_mem_graph,
+    ← applyWord_eq_some_iff, ← applyWord_eq_some_iff, applyWord_replicate]
+
 /-- The zeroth iterate is the identity, defined everywhere. -/
 @[simp]
 theorem iterate_zero (A : E →ₗ.[R] E) :
@@ -61,13 +85,7 @@ theorem iterate_one (A : E →ₗ.[R] E) : A.iterate 1 = A := by
 private theorem mem_graph_iterate_iff {A : E →ₗ.[R] E} {n : ℕ} {x y : E} :
     (x, y) ∈ (A.iterate n).graph ↔
       applyWord (fun _ : Unit ↦ A) (List.replicate n ()) x = some y := by
-  rw [iterate, mem_graph_iff, applyWord_eq_some_iff]
-  constructor
-  · rintro ⟨⟨u, hu⟩, hux, huy⟩
-    obtain rfl : u = x := hux
-    exact ⟨hu, huy⟩
-  · rintro ⟨hx, hxy⟩
-    exact ⟨⟨x, hx⟩, rfl, hxy⟩
+  rw [iterate, applyWord_eq_some_iff, exists_apply_eq_iff_mem_graph]
 
 /-- The graph of the zeroth iterate is the diagonal. -/
 theorem mem_graph_iterate_zero_iff {A : E →ₗ.[R] E} {x y : E} :
@@ -79,9 +97,8 @@ theorem mem_graph_iterate_succ_iff {A : E →ₗ.[R] E} {n : ℕ} {x z : E} :
     (x, z) ∈ (A.iterate (n + 1)).graph ↔
       ∃ y, (x, y) ∈ (A.iterate n).graph ∧ (y, z) ∈ A.graph := by
   rw [mem_graph_iterate_iff, List.replicate_succ, applyWord_cons_eq_some_iff]
-  refine exists_congr fun y ↦ and_congr mem_graph_iterate_iff.symm ?_
-  exact ⟨fun ⟨hy, h⟩ ↦ A.mem_graph_iff.2 ⟨⟨y, hy⟩, rfl, h⟩,
-    fun h ↦ ⟨mem_domain_of_mem_graph h, ((image_iff _).2 h).symm⟩⟩
+  exact exists_congr fun y ↦
+    and_congr mem_graph_iterate_iff.symm A.exists_apply_eq_iff_mem_graph
 
 /-- A sequence each of whose terms is the image under `A` of the preceding one is the sequence of
 iterates of `A` at its initial term. -/
@@ -92,12 +109,12 @@ theorem mem_graph_iterate_of_forall_mem_graph {A : E →ₗ.[R] E} {v : ℕ → 
   | succ n ih => exact mem_graph_iterate_succ_iff.2 ⟨v n, ih, hv n⟩
 
 /-- `A` maps `Aⁿ x` to `Aⁿ⁺¹ x`. -/
-theorem iterate_apply_mem_graph {A : E →ₗ.[R] E} {n : ℕ} {x : E} (hx : x ∈ (A.iterate n).domain)
-    (hx' : x ∈ (A.iterate (n + 1)).domain) :
-    (A.iterate n ⟨x, hx⟩, A.iterate (n + 1) ⟨x, hx'⟩) ∈ A.graph := by
+theorem iterate_apply_mem_graph {A : E →ₗ.[R] E} {n : ℕ} {x : E}
+    (hx : x ∈ (A.iterate (n + 1)).domain) :
+    (A.iterate n ⟨x, A.domain_iterate_succ_le n hx⟩, A.iterate (n + 1) ⟨x, hx⟩) ∈ A.graph := by
   obtain ⟨y, hy, hyz⟩ :=
-    mem_graph_iterate_succ_iff.1 ((A.iterate (n + 1)).mem_graph ⟨x, hx'⟩)
-  have hyx : y = A.iterate n ⟨x, hx⟩ := (image_iff hx).2 hy
+    mem_graph_iterate_succ_iff.1 ((A.iterate (n + 1)).mem_graph ⟨x, hx⟩)
+  have hyx : y = A.iterate n ⟨x, A.domain_iterate_succ_le n hx⟩ := (image_iff _).2 hy
   rwa [hyx] at hyz
 
 /-- If `B` extends `A`, then every iterate of `B` extends the corresponding iterate of `A`. -/
