@@ -5,107 +5,148 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.PiLp
+public import TauCeti.Analysis.Normed.Lp.PiLp.Dist
 public import TauCeti.Data.Sym.Basic
-import Mathlib.Data.Set.Finite.Lemmas
+public import TauCeti.Topology.MetricSpace.Orbit.Quotient
+import TauCeti.GroupTheory.Perm.DomMulAct
 
 /-!
 # Quadratic matching distance on unordered tuples
 
 Almgren's distance on Q-points (De Lellis–Spadaro 2011, Definition 0.2) minimizes
-the ℓ² distance between ordered representatives. We work over a pseudometric space
-and prove separation for metric spaces. The distance is named explicitly to avoid
-installing a competing topology on symmetric powers.
+the ℓ² distance between ordered representatives. Permutations of the indices act on
+ordered tuples by ℓ² isometries, and the matching distance is the orbit-space distance
+of this action (`Sym.qDist_ofFn`), so its metric laws are those of the orbit space.
+We work over a pseudometric space and prove separation for metric spaces. The distance
+is named explicitly to avoid installing a competing topology on symmetric powers.
 -/
 
-@[expose] public section
+public section
 
-open WithLp
-open scoped ENNReal
+open WithLp MulAction
 
 namespace Sym
 
-variable {α : Type*} {n : ℕ} [PseudoMetricSpace α]
+variable {α : Type*} {n : ℕ}
+
+/-- Two ordered tuples lie in the same orbit of the permutation action on ℓ² exactly when they
+have the same underlying unordered tuple. -/
+theorem mk_toLp_eq_mk_toLp_iff {f g : Fin n → α} :
+    (⟦toLp 2 f⟧ : orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α)) =
+      ⟦toLp 2 g⟧ ↔ ofFn f = ofFn g := by
+  rw [Quotient.eq, orbitRel_apply, mem_orbit_iff, eq_comm (a := ofFn f), ofFn_eq_ofFn_iff,
+    DomMulAct.mk.symm.exists_congr_left]
+  simp only [← toLp_smul, DomMulAct.perm_smul_eq_comp, (toLp_injective 2).eq_iff,
+    Equiv.symm_symm, Equiv.symm_apply_apply]
+
+variable [PseudoMetricSpace α]
 
 /-- The least ℓ² distance between orderings of two unordered tuples. -/
 noncomputable def qDist (s t : Sym α n) : ℝ :=
   sInf {r | ∃ f g : Fin n → α, ofFn f = s ∧ ofFn g = t ∧
     dist (toLp 2 f) (toLp 2 g) = r}
 
+/-- The matching distance is the infimum of the ℓ² distances between orderings. -/
+theorem qDist_def (s t : Sym α n) :
+    qDist s t = sInf {r | ∃ f g : Fin n → α, ofFn f = s ∧ ofFn g = t ∧
+      dist (toLp 2 f) (toLp 2 g) = r} :=
+  (rfl)
+
+/-- The distance between two orbits of ordered tuples is attained by permuting the second. -/
+private theorem exists_dist_mk_toLp_eq (f g : Fin n → α) :
+    ∃ σ : Equiv.Perm (Fin n),
+      dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α))
+        ⟦toLp 2 f⟧ ⟦toLp 2 g⟧ = dist (toLp 2 f) (toLp 2 (g ∘ σ)) := by
+  -- The group is finite, so the infimum over it is attained without topologizing it.
+  have : Finite (Equiv.Perm (Fin n))ᵈᵐᵃ := .of_equiv _ DomMulAct.mk
+  obtain ⟨σ, hσ⟩ := exists_eq_ciInf_of_finite
+    (f := fun σ : (Equiv.Perm (Fin n))ᵈᵐᵃ ↦ dist (toLp 2 f) (σ • toLp 2 g))
+  exact ⟨DomMulAct.mk.symm σ, by
+    rw [orbitRel.Quotient.dist_mk_mk, ← hσ, ← toLp_smul, DomMulAct.perm_smul_eq_comp]⟩
+
+/-- The matching distance is the distance between the orbits of any two orderings under the
+permutation action on ℓ². -/
+theorem qDist_ofFn (f g : Fin n → α) :
+    qDist (ofFn f) (ofFn g) =
+      dist (α := orbitRel.Quotient (Equiv.Perm (Fin n))ᵈᵐᵃ (PiLp 2 fun _ : Fin n ↦ α))
+        ⟦toLp 2 f⟧ ⟦toLp 2 g⟧ := by
+  rw [qDist_def]
+  refine IsLeast.csInf_eq ⟨?_, ?_⟩
+  · obtain ⟨σ, hσ⟩ := exists_dist_mk_toLp_eq f g
+    exact ⟨f, g ∘ σ, rfl, ofFn_comp_perm σ g, hσ.symm⟩
+  · rintro _ ⟨u, v, hu, hv, rfl⟩
+    rw [← mk_toLp_eq_mk_toLp_iff.mpr hu, ← mk_toLp_eq_mk_toLp_iff.mpr hv]
+    exact orbitRel.Quotient.dist_mk_mk_le _ _
+
 /-- Forgetting the order cannot increase the ℓ² distance. -/
 theorem qDist_ofFn_le (f g : Fin n → α) :
-    qDist (ofFn f) (ofFn g) ≤ dist (toLp 2 f) (toLp 2 g) := by
-  refine csInf_le ⟨0, ?_⟩ ⟨f, g, rfl, rfl, rfl⟩
-  rintro _ ⟨_, _, _, _, rfl⟩
-  exact dist_nonneg
+    qDist (ofFn f) (ofFn g) ≤ dist (toLp 2 f) (toLp 2 g) :=
+  (qDist_ofFn f g).trans_le (orbitRel.Quotient.dist_mk_mk_le _ _)
 
 /-- With the first ordering prescribed, the second tuple admits an optimal ordering. -/
 theorem exists_qDist_eq_dist (f : Fin n → α) (t : Sym α n) :
     ∃ g : Fin n → α, ofFn g = t ∧ qDist (ofFn f) t = dist (toLp 2 f) (toLp 2 g) := by
-  obtain ⟨g, hg, hmin⟩ := Set.exists_min_image _ (fun g ↦ dist (toLp 2 f) (toLp 2 g))
-    (finite_setOf_ofFn_eq t) (ofFn_surjective t)
-  refine ⟨g, hg, le_antisymm (hg ▸ qDist_ofFn_le f g) ?_⟩
-  refine le_csInf ⟨_, f, g, rfl, hg, rfl⟩ ?_
-  rintro _ ⟨u, v, hu, hv, rfl⟩
-  obtain ⟨σ, rfl⟩ := ofFn_eq_ofFn_iff.mp hu
-  refine (hmin (v ∘ σ) ((ofFn_comp_perm σ v).trans hv)).trans_eq ?_
-  rw [PiLp.dist_eq_sum (by norm_num), PiLp.dist_eq_sum (by norm_num)]
-  exact congrArg (fun x : ℝ ↦ x ^ (1 / (2 : ℝ≥0∞).toReal))
-    (Equiv.sum_comp σ (fun i ↦ dist (u i) (v i) ^ (2 : ℝ≥0∞).toReal))
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  obtain ⟨σ, hσ⟩ := exists_dist_mk_toLp_eq f g
+  exact ⟨g ∘ σ, ofFn_comp_perm σ g, (qDist_ofFn f g).trans hσ⟩
 
 /-- Matching distance is symmetric. -/
 theorem qDist_comm (s t : Sym α n) : qDist s t = qDist t s := by
-  unfold qDist
-  congr 1
-  ext r
-  constructor <;> rintro ⟨f, g, hf, hg, h⟩ <;>
-    exact ⟨g, f, hg, hf, (dist_comm _ _).trans h⟩
-
-/-- Optimal matchings through a common ordering give the triangle inequality. -/
-theorem qDist_triangle (s t u : Sym α n) : qDist s u ≤ qDist s t + qDist t u := by
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
   obtain ⟨g, rfl⟩ := ofFn_surjective t
-  obtain ⟨f, rfl, hf⟩ := exists_qDist_eq_dist g s
-  obtain ⟨h, rfl, hh⟩ := exists_qDist_eq_dist g u
-  rw [qDist_comm (ofFn f) (ofFn g), hf, hh, dist_comm (toLp 2 g) (toLp 2 f)]
-  exact (qDist_ofFn_le f h).trans (dist_triangle _ _ _)
+  simp only [qDist_ofFn, dist_comm]
+
+/-- The matching distance satisfies the triangle inequality. -/
+theorem qDist_triangle (s t u : Sym α n) : qDist s u ≤ qDist s t + qDist t u := by
+  obtain ⟨f, rfl⟩ := ofFn_surjective s
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  obtain ⟨h, rfl⟩ := ofFn_surjective u
+  simpa only [qDist_ofFn] using dist_triangle _ _ _
 
 /-- Matching distance is nonnegative. -/
+@[simp]
 theorem qDist_nonneg (s t : Sym α n) : 0 ≤ qDist s t := by
   obtain ⟨f, rfl⟩ := ofFn_surjective s
-  obtain ⟨_, _, h⟩ := exists_qDist_eq_dist f t
-  exact h.symm ▸ dist_nonneg
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  exact dist_nonneg.trans_eq (qDist_ofFn f g).symm
 
 /-- Every tuple has zero distance to itself. -/
 @[simp]
 theorem qDist_self (s : Sym α n) : qDist s s = 0 := by
   obtain ⟨f, rfl⟩ := ofFn_surjective s
-  exact le_antisymm ((qDist_ofFn_le f f).trans_eq (dist_self _)) (qDist_nonneg _ _)
+  rw [qDist_ofFn, dist_self]
 
 /-- In a metric space the matching distance separates unordered tuples. -/
 @[simp]
 theorem qDist_eq_zero_iff {β : Type*} [MetricSpace β] {s t : Sym β n} :
     qDist s t = 0 ↔ s = t := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ qDist_self _⟩
   obtain ⟨f, rfl⟩ := ofFn_surjective s
-  obtain ⟨g, rfl, hg⟩ := exists_qDist_eq_dist f t
-  exact congrArg ofFn (congrArg ofLp (dist_eq_zero.mp (hg.symm.trans h)))
+  obtain ⟨g, rfl⟩ := ofFn_surjective t
+  have : Finite (Equiv.Perm (Fin n))ᵈᵐᵃ := .of_equiv _ DomMulAct.mk
+  rw [qDist_ofFn, orbitRel.Quotient.dist_mk_mk_eq_zero_iff (Set.finite_range _).isClosed,
+    mk_toLp_eq_mk_toLp_iff]
 
-/-- The squared matching distance is the minimum sum of squared displacements
+/-- The squared matching distance is the minimum sum of squared distances
 over permutations of the second tuple, including in the presence of repeated points. -/
-theorem isLeast_qDist_sq {E : Type*} [SeminormedAddCommGroup E] (f g : Fin n → E) :
-    IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, ‖f i - g (σ i)‖ ^ 2)
+theorem isLeast_qDist_sq (f g : Fin n → α) :
+    IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, dist (f i) (g (σ i)) ^ 2)
       (qDist (ofFn f) (ofFn g) ^ 2) := by
   have cost (σ : Equiv.Perm (Fin n)) :
-      dist (toLp 2 f) (toLp 2 (g ∘ σ)) ^ 2 = ∑ i, ‖f i - g (σ i)‖ ^ 2 := by
-    rw [PiLp.dist_sq_eq_of_L2]
-    simp only [Function.comp_apply, dist_eq_norm]
+      dist (toLp 2 f) (toLp 2 (g ∘ σ)) ^ 2 = ∑ i, dist (f i) (g (σ i)) ^ 2 := by
+    simp only [PiLp.dist_sq_eq_sum_dist_sq, Function.comp_apply]
   constructor
-  · obtain ⟨h, hh, he⟩ := exists_qDist_eq_dist f (ofFn g)
-    obtain ⟨σ, rfl⟩ := ofFn_eq_ofFn_iff.mp hh.symm
-    exact ⟨σ, by rw [he, cost]⟩
+  · obtain ⟨σ, hσ⟩ := exists_dist_mk_toLp_eq f g
+    exact ⟨σ, by rw [qDist_ofFn, hσ, cost]⟩
   · rintro _ ⟨σ, rfl⟩
-    refine le_trans ?_ (cost σ).le
-    exact pow_le_pow_left₀ (qDist_nonneg _ _)
-      (by simpa only [ofFn_comp_perm] using qDist_ofFn_le f (g ∘ σ)) 2
+    refine le_of_le_of_eq ?_ (cost σ)
+    rw [← ofFn_comp_perm σ g]
+    exact pow_le_pow_left₀ (qDist_nonneg _ _) (qDist_ofFn_le f (g ∘ σ)) 2
+
+/-- In a seminormed group the squared matching distance is the minimum sum of squared
+displacements over permutations of the second tuple. -/
+theorem isLeast_qDist_sq_norm {E : Type*} [SeminormedAddCommGroup E] (f g : Fin n → E) :
+    IsLeast (Set.range fun σ : Equiv.Perm (Fin n) ↦ ∑ i, ‖f i - g (σ i)‖ ^ 2)
+      (qDist (ofFn f) (ofFn g) ^ 2) := by
+  simpa only [dist_eq_norm] using isLeast_qDist_sq f g
 
 end Sym
