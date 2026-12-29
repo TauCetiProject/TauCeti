@@ -38,8 +38,9 @@ quasicategories is `CategoryTheory.nerve.isGeometricSetup_iff`.
 The diagonal condition does not follow from the other ones: the surjective maps of types are not a
 geometric setup (`CategoryTheory.MorphismProperty.not_isGeometricSetup_epimorphisms_type`).
 
-* For a geometric setup, the wide subcategory of admissible arrows has pullbacks and the
-  inclusion preserves them (`hasPullbacks_wideSubcategory` and
+* For a multiplicative class with right cancellation, if pullbacks of two arrows in the
+  class exist and both projections belong to the class, the wide subcategory has pullbacks.
+  The inclusion preserves them (`hasPullbacks_wideSubcategory` and
   `preservesLimitsOfShape_wideSubcategoryInclusion`).
 
 ## References
@@ -81,12 +82,21 @@ theorem IsGeometricSetup.of_hasOfPostcompProperty [E.IsMultiplicative] [E.IsStab
 
 /-! ### Pullbacks in the wide subcategory -/
 
+section
+
+variable [E.IsMultiplicative] [E.HasPullbacksAgainst E] [E.IsStableUnderBaseChangeAgainst E]
+  [E.HasOfPostcompProperty E]
+
 /-- A cospan of admissible arrows has a common pullback in both categories. -/
-private theorem exists_isPullback_hom [E.IsGeometricSetup] {X Y S : WideSubcategory E}
+private theorem exists_isPullback_hom {X Y S : WideSubcategory E}
     (f : X ⟶ S) (g : Y ⟶ S) :
     ∃ (P : WideSubcategory E) (p : P ⟶ X) (q : P ⟶ Y),
       IsPullback p q f g ∧ IsPullback p.hom q.hom f.hom g.hom := by
-  have := E.hasPullback g.hom f.property
+  have := hasPullback_ofHasPullbacksAgainst f.property g.property
+  have : E.IsStableUnderBaseChangeAlong f.hom :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong f.hom f.property
+  have : E.IsStableUnderBaseChangeAlong g.hom :=
+    IsStableUnderBaseChangeAgainst.isStableUnderBaseChangeAlong g.hom g.property
   let P : WideSubcategory E := ⟨pullback f.hom g.hom⟩
   let p : P ⟶ X := ⟨_, E.pullback_fst f.hom g.hom g.property⟩
   let q : P ⟶ Y := ⟨_, E.pullback_snd f.hom g.hom f.property⟩
@@ -99,19 +109,23 @@ private theorem exists_isPullback_hom [E.IsGeometricSetup] {X Y S : WideSubcateg
     have hlE := E.of_postcomp (W' := E) l p.hom p.property (by rw [hl]; exact a.property)
     exact ⟨⟨l, hlE⟩, WideSubcategory.hom_ext E hl, WideSubcategory.hom_ext E hr⟩
 
-/-- The admissible arrows of a geometric setup form a category with pullbacks. -/
-instance hasPullbacks_wideSubcategory [E.IsGeometricSetup] :
+/-- A multiplicative class with right cancellation and pullbacks stable within the class
+forms a wide subcategory with pullbacks. -/
+instance hasPullbacks_wideSubcategory :
     HasPullbacks (WideSubcategory E) := by
   have {X Y S : WideSubcategory E} {f : X ⟶ S} {g : Y ⟶ S} : HasLimit (cospan f g) := by
     obtain ⟨_, _, _, h, _⟩ := exists_isPullback_hom f g
     exact h.hasPullback
   exact hasPullbacks_of_hasLimit_cospan _
 
-/-- The inclusion of the admissible arrows of a geometric setup preserves pullbacks. -/
-instance preservesLimitsOfShape_wideSubcategoryInclusion [E.IsGeometricSetup] :
+/-- For a multiplicative class with right cancellation and pullbacks stable within the class,
+the inclusion of the wide subcategory preserves pullbacks. -/
+instance preservesLimitsOfShape_wideSubcategoryInclusion :
     PreservesLimitsOfShape WalkingCospan (wideSubcategoryInclusion E) :=
   preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun _ _ _ f g _ ↦
     exists_isPullback_hom f g
+
+end
 
 /-! ### Examples and smaller classes -/
 
