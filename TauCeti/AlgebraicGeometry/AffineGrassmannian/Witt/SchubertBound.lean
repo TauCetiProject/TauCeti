@@ -116,7 +116,7 @@ namespace TauCeti.AffineGrassmannian
 
 open ProjectiveLattice
 
-universe u
+universe v u
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -585,14 +585,14 @@ variable (p n μ) in
 /-- **The Schubert cell on perfect `k`-algebras.** A perfect `k`-algebra `S` in which `p = 0` goes
 to the points over `S` of the Schubert cell of type `μ` in the Witt vector affine Grassmannian, and
 a map of `k`-algebras to base change of lattices. -/
-noncomputable abbrev perfectAlgebraSchubertCellWittLattice (k : Type u) [CommRing k] :
+noncomputable abbrev perfectAlgebraSchubertCellWittLattice (k : Type v) [CommRing k] :
     PerfectFpAlgCat.{u} p k ⥤ Type u :=
   perfectForgetToRing p k ⋙ ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra ⋙
     (schubertCellWittLatticeSubfunctor p n μ).toFunctor
 
 /-- The functor of points of the cell sends a morphism to base change of lattices along the induced
 map of Witt vectors. -/
-theorem coe_perfectAlgebraSchubertCellWittLattice_map {k : Type u} [CommRing k]
+theorem coe_perfectAlgebraSchubertCellWittLattice_map {k : Type v} [CommRing k]
     {S T : PerfectFpAlgCat.{u} p k} (f : S ⟶ T)
     (Λ : (perfectAlgebraSchubertCellWittLattice p n μ k).obj S) :
     ((perfectAlgebraSchubertCellWittLattice p n μ k).map f Λ).val =
