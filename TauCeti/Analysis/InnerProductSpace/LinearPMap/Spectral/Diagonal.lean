@@ -25,6 +25,7 @@ its spectral data.
   (`HilbertBasis.mem_continuousResolventSet_diagonalPMap_iff`). The inverse is then the bounded
   diagonal operator with entries `(z - c i)⁻¹` (`HilbertBasis.inner_resolvent_diagonalPMap`).
   Conversely, the resolvent sends `b i` to `(z - c i)⁻¹ • b i`, so its norm bounds `‖z - c i‖⁻¹`.
+  Its norm is exactly `1 / infDist z {c i}` (`HilbertBasis.norm_resolvent_diagonalPMap`).
 * **Spectrum.** Hence the spectrum is the closure of the set of coefficients
   (`HilbertBasis.spectrum_diagonalPMap`). For instance the coefficients `1 / (n + 1)` give the
   spectrum `{0} ∪ {1 / (n + 1)}`, which contains `0` although `0` is not an eigenvalue.
@@ -53,6 +54,8 @@ compactness of the resolvent of a tensor sum to counting pairs of eigenvalues
 * `HilbertBasis.mem_continuousResolventSet_diagonalPMap_iff`: the resolvent set of a diagonal
   operator.
 * `HilbertBasis.inner_resolvent_diagonalPMap`: the coordinates of the resolvent.
+* `HilbertBasis.norm_resolvent_diagonalPMap`: the norm of the resolvent is the reciprocal of the
+  distance to the coefficients.
 * `HilbertBasis.spectrum_diagonalPMap`: the spectrum is the closure of the coefficients.
 * `HilbertBasis.pointSpectrum_diagonalPMap`: the point spectrum is the set of coefficients.
 * `HilbertBasis.mem_essentialSpectrum_diagonalPMap_iff`: the essential spectrum.
@@ -151,6 +154,33 @@ theorem inner_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).continuousRe
   obtain ⟨δ, hδ, hzδ⟩ := (b.mem_continuousResolventSet_diagonalPMap_iff c).1 hz
   rw [resolvent_eq_of_isResolventAt (b.isResolventAt_diagonal_resolventEntries c hδ hzδ),
     inner_diagonal_resolventEntries]
+
+/-- **The norm of the resolvent of a diagonal operator.** On the resolvent set, the resolvent of
+`b.diagonalPMap c` at `z` has norm `1 / infDist z {c i}`, the supremum of the `‖z - c i‖⁻¹`. When
+there is no coefficient (the space is zero), both sides vanish. -/
+theorem norm_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).continuousResolventSet) :
+    ‖(b.diagonalPMap c).resolvent z‖ = (Metric.infDist z (Set.range c))⁻¹ := by
+  obtain ⟨δ, hδ, hzδ⟩ := (b.mem_continuousResolventSet_diagonalPMap_iff c).1 hz
+  rw [resolvent_eq_of_isResolventAt (b.isResolventAt_diagonal_resolventEntries c hδ hzδ),
+    norm_diagonal, lp.norm_eq_ciSup]
+  simp only [resolventEntries_apply, norm_inv]
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · rw [Real.iSup_of_isEmpty, Set.range_eq_empty, Metric.infDist_empty, inv_zero]
+  have hbdd : BddAbove (Set.range fun i ↦ ‖z - c i‖⁻¹) :=
+    ⟨δ⁻¹, by rintro _ ⟨i, rfl⟩; exact inv_anti₀ hδ (hzδ i)⟩
+  have hd : δ ≤ Metric.infDist z (Set.range c) :=
+    (Metric.le_infDist (Set.range_nonempty c)).2 fun _ ⟨i, hi⟩ ↦ hi ▸ by
+      simpa [dist_eq_norm] using hzδ i
+  have hdist (i : ι) : Metric.infDist z (Set.range c) ≤ ‖z - c i‖ := by
+    simpa [dist_eq_norm] using Metric.infDist_le_dist_of_mem (x := z) (Set.mem_range_self i)
+  refine le_antisymm (ciSup_le fun i ↦ inv_anti₀ (hδ.trans_le hd) (hdist i)) ?_
+  -- Each `‖z - c i‖` is at least the inverse of the supremum, hence so is the distance.
+  have hpos : 0 < ⨆ i, ‖z - c i‖⁻¹ :=
+    (inv_pos.2 (hδ.trans_le (hzδ hι.some))).trans_le (le_ciSup hbdd hι.some)
+  refine inv_le_of_inv_le₀ hpos ((Metric.le_infDist (Set.range_nonempty c)).2 ?_)
+  rintro _ ⟨i, rfl⟩
+  rw [dist_eq_norm]
+  exact inv_le_of_inv_le₀ (hδ.trans_le (hzδ i)) (le_ciSup hbdd i)
 
 /-- **The spectrum of a diagonal operator** is the closure of the set of its coefficients. -/
 theorem spectrum_diagonalPMap : (b.diagonalPMap c).spectrum = closure (Set.range c) := by
