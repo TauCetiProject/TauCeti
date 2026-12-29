@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.GeneralPosition
-import TauCeti.Analysis.Normed.Operator.ComplexStructure
+import TauCeti.Analysis.Normed.Operator.Determinant
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Perturbation
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.LinearMap.Coprod
