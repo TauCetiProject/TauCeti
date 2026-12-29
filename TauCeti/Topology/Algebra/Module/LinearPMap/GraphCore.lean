@@ -20,8 +20,10 @@ A closed graph contains the limit of a domain-valued net whenever the vectors
 and their images both converge along a nontrivial filter. On first-countable spaces
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
-containing the graph of the restriction of a partial map to a core contains its
-whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
+containing the graph of a partial map contains the graph of its closure,
+`LinearPMap.closure_graph_subset_of_isClosed`, so a closed set containing the graph of the
+restriction of a partial map to a core contains its whole graph,
+`LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
 the graph that has a pair over every vector of a core is the whole graph,
 `LinearPMap.HasCore.graph_eq_of_isClosed`. On first-countable spaces every
 vector of the domain is approached from the core together with its image,
@@ -111,16 +113,23 @@ theorem IsClosed.closure_eq {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.closure =
 theorem IsClosed.hasCore_domain {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.HasCore A.domain :=
   by simpa only [hA.closure_eq] using A.closureHasCore
 
+/-- A closed set containing the graph of `A` contains the graph of its closure, since that graph
+is the closure of the graph of `A` (or the graph of `A` itself when `A` is not closable). -/
+theorem closure_graph_subset_of_isClosed {A : E →ₗ.[R] F} {s : Set (E × F)}
+    (hs : _root_.IsClosed s) (h : (A.graph : Set (E × F)) ⊆ s) :
+    (A.closure.graph : Set (E × F)) ⊆ s := by
+  by_cases hA : A.IsClosable
+  · rw [← hA.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
+    exact closure_minimal h hs
+  · rwa [closure_def' hA]
+
 /-- A closed set containing the graph of the restriction of `A` to a core `S` contains the whole
 graph of `A`, since that graph is the closure of the graph of the restriction. -/
 theorem HasCore.graph_subset_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E}
     (hS : A.HasCore S) {s : Set (E × F)} (hs : _root_.IsClosed s)
     (h : ((A.domRestrict S).graph : Set (E × F)) ⊆ s) : (A.graph : Set (E × F)) ⊆ s := by
   rw [← hS.closure_eq]
-  by_cases hT : (A.domRestrict S).IsClosable
-  · rw [← hT.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
-    exact closure_minimal h hs
-  · rwa [closure_def' hT]
+  exact closure_graph_subset_of_isClosed hs h
 
 /-- A closed submodule `G` of the graph of `A` is the whole graph once it contains, over every
 vector of a core `S`, some pair: the graph of `A` restricted to `S` then lies in `G`. -/

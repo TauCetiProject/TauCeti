@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Operator
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SymmetricSpectrum
 
@@ -49,9 +48,6 @@ entries `bₙ`, whose closure is self-adjoint.
   `TauCeti.JacobiMatrix.finrank_deficiencySubspace_jacobiMin_conj`: `N_z(T_min)` has dimension one
   or zero according as `p_z ∈ ℓ²` or not, and `N_z(T_min)`, `N_{conj z}(T_min)` have the same
   dimension.
-* `TauCeti.JacobiMatrix.isClosable_jacobiMin`, `TauCeti.JacobiMatrix.closure_jacobiMin` and
-  `TauCeti.JacobiMatrix.adjoint_closure_jacobiMin`: `T_min` is closable, its closure is `T_max†`,
-  and the adjoint of its closure is `T_max`.
 * `TauCeti.JacobiMatrix.isSelfAdjoint_closure_jacobiMin_iff`: `T_min` is essentially self-adjoint
   exactly when `p_z ∉ ℓ²` for every nonreal `z`;
   `TauCeti.JacobiMatrix.isSelfAdjoint_closure_jacobiMin_iff_of_im_ne_zero` tests this at one
@@ -156,6 +152,7 @@ theorem finrank_deficiencySubspace_jacobiMin {a : ℕ → ℝ} (ha : ∀ n, a n 
 
 /-- Since `pₙ` has real coefficients, `p_{conj z}` is the complex conjugate of `p_z`, and one lies
 in `ℓᵖ` exactly when the other does. -/
+@[simp]
 theorem memℓp_firstKindSeq_conj_iff (a b : ℕ → ℝ) (z : ℂ) {p : ℝ≥0∞} :
     Memℓp (firstKindSeq a b (conj z)) p ↔ Memℓp (firstKindSeq a b z) p := by
   have h : firstKindSeq a b (conj z) = star (firstKindSeq a b z) := by
@@ -175,25 +172,6 @@ theorem finrank_deficiencySubspace_jacobiMin_conj {a : ℕ → ℝ} (ha : ∀ n,
   rw [finrank_deficiencySubspace_jacobiMin ha, finrank_deficiencySubspace_jacobiMin ha]
   exact if_congr (memℓp_firstKindSeq_conj_iff a b z) rfl rfl
 
-/-! ### The closure of the minimal operator -/
-
-/-- The minimal operator is closable. -/
-theorem isClosable_jacobiMin (a b : ℕ → ℝ) : (jacobiMin a b).IsClosable :=
-  LinearPMap.isClosable_of_dense_adjoint_domain (dense_jacobiMin_domain a b) <| by
-    rw [adjoint_jacobiMin]
-    exact (dense_jacobiMin_domain a b).mono (jacobiMin_le_jacobiMax a b).1
-
-/-- The closure of the minimal operator is the adjoint of the maximal operator. -/
-theorem closure_jacobiMin (a b : ℕ → ℝ) : (jacobiMin a b).closure = (jacobiMax a b).adjoint := by
-  rw [← LinearPMap.adjoint_adjoint_eq_closure (isClosable_jacobiMin a b)
-    (dense_jacobiMin_domain a b), adjoint_jacobiMin]
-
-/-- The adjoint of the closure of the minimal operator is the maximal operator. -/
-@[simp]
-theorem adjoint_closure_jacobiMin (a b : ℕ → ℝ) :
-    (jacobiMin a b).closure.adjoint = jacobiMax a b := by
-  rw [LinearPMap.adjoint_closure (dense_jacobiMin_domain a b), adjoint_jacobiMin]
-
 /-! ### Essential self-adjointness -/
 
 /-- **Essential self-adjointness at one point.** For nonreal `z`, the minimal operator is
@@ -202,13 +180,12 @@ essentially self-adjoint exactly when `p_z ∉ ℓ²`, provided no off-diagonal 
 theorem isSelfAdjoint_closure_jacobiMin_iff_of_im_ne_zero {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0)
     (b : ℕ → ℝ) {z : ℂ} (hz : z.im ≠ 0) :
     IsSelfAdjoint (jacobiMin a b).closure ↔ ¬ Memℓp (firstKindSeq a b z) 2 := by
-  have hS := (jacobiMin_isFormalAdjoint a b).closure (dense_jacobiMin_domain a b)
+  have hS := (jacobiMin_isFormalAdjoint a b).closure
   have hcl := (isClosable_jacobiMin a b).closure_isClosed
   -- The closure has the deficiency subspaces of the minimal operator.
   have hN (w : ℂ) :
       (jacobiMin a b).closure.deficiencySubspace w = ⊥ ↔ ¬ Memℓp (firstKindSeq a b w) 2 := by
-    rw [LinearPMap.deficiencySubspace_closure (dense_jacobiMin_domain a b),
-      deficiencySubspace_jacobiMin_eq_bot_iff ha]
+    rw [LinearPMap.deficiencySubspace_closure, deficiencySubspace_jacobiMin_eq_bot_iff ha]
   -- Von Neumann's criterion at the pair `z`, `conj z`, one in each open half-plane.
   rcases hz.lt_or_gt with hz | hz
   · rw [hS.isSelfAdjoint_iff_deficiencySubspace_eq_bot_and_deficiencySubspace_eq_bot hcl

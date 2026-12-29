@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SubmoduleAdjoint
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.RCLike.SesquilinearForm
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Formally self-adjoint partial linear maps and their shifts
@@ -751,13 +752,21 @@ theorem mem_deficiencySubspace_iff_adjoint [CompleteSpace E] (hdense : Dense (S.
   rw [mem_deficiencySubspace_iff, forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq hdense,
     RCLike.conj_conj]
 
-/-- A densely defined `S` on a Hilbert space and its closure have the same deficiency subspaces,
-since they have the same adjoint (`LinearPMap.adjoint_closure`). -/
-theorem deficiencySubspace_closure [CompleteSpace E] (hdense : Dense (S.domain : Set E)) :
+/-- An operator `S` and its closure have the same deficiency subspaces: for fixed `y`, the
+condition `⟪y, conj z • x - S x⟫ = 0` cuts out a closed set containing the graph of `S`. -/
+theorem deficiencySubspace_closure :
     S.closure.deficiencySubspace z = S.deficiencySubspace z := by
   ext y
-  rw [mem_deficiencySubspace_iff_adjoint (hdense.mono S.le_closure.1),
-    mem_deficiencySubspace_iff_adjoint hdense, adjoint_closure hdense]
+  simp only [mem_deficiencySubspace_iff]
+  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
+  · rw [S.le_closure.2 (y := ⟨x, S.le_closure.1 x.property⟩) rfl]
+    exact h ⟨x, S.le_closure.1 x.property⟩
+  · have hs : _root_.IsClosed {p : E × E | inner 𝕜 y (starRingEnd 𝕜 z • p.1 - p.2) = 0} :=
+      isClosed_eq (by fun_prop) continuous_const
+    refine closure_graph_subset_of_isClosed hs (fun p hp ↦ ?_) (S.closure.mem_graph x)
+    obtain ⟨x', h₁, h₂⟩ := (mem_graph_iff _).1 hp
+    rw [Set.mem_ofPred_eq, ← h₁, ← h₂]
+    exact h x'
 
 /-- On a Hilbert space, the deficiency subspace `N_z(S)` vanishes exactly when the shift
 `x ↦ conj z • x - S x` has dense range. -/

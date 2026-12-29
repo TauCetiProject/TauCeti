@@ -7,6 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Analysis.RCLike.Lemmas
 
 /-!
 # The Jacobi difference expression and the polynomials of both kinds
@@ -373,14 +375,16 @@ theorem jacobiExpr_eq_smul_iff {a : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) (b : �
   · rw [hu, map_smul, (jacobiExpr_firstKindSeq ha b z).1, smul_comm]
 
 /-- The polynomials of the first kind have real coefficients: `pₙ(conj z) = conj pₙ(z)`. -/
+@[simp]
 theorem firstKindSeq_conj (a b : ℕ → ℝ) (z : ℂ) (n : ℕ) :
     firstKindSeq a b (starRingEnd ℂ z) n = starRingEnd ℂ (firstKindSeq a b z n) := by
-  rw [firstKindSeq_apply, firstKindSeq_apply, ← Complex.conjAe_coe, aeval_algHom_apply]
+  rw [firstKindSeq_apply, firstKindSeq_apply, aeval_conj]
 
 /-- The polynomials of the second kind have real coefficients: `qₙ(conj z) = conj qₙ(z)`. -/
+@[simp]
 theorem secondKindSeq_conj (a b : ℕ → ℝ) (z : ℂ) (n : ℕ) :
     secondKindSeq a b (starRingEnd ℂ z) n = starRingEnd ℂ (secondKindSeq a b z n) := by
-  rw [secondKindSeq_apply, secondKindSeq_apply, ← Complex.conjAe_coe, aeval_algHom_apply]
+  rw [secondKindSeq_apply, secondKindSeq_apply, aeval_conj]
 
 /-! ### The Green sum and the Wronskian -/
 

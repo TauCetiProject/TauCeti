@@ -32,9 +32,9 @@ As a consequence, the adjoint of a closable partial linear map has dense domain.
   operator.
 * `LinearPMap.adjoint_adjoint`, `LinearPMap.adjoint_adjoint_apply`: `T†† = T` for a closed
   densely defined operator.
-* `LinearPMap.adjoint_closure`: `(closure T)† = T†` for a densely defined operator, and
-  `LinearPMap.IsFormalAdjoint.closure`: the closure of a densely defined symmetric operator is
-  symmetric.
+* `LinearPMap.IsFormalAdjoint.closure_left`, `LinearPMap.IsFormalAdjoint.closure`: formal
+  adjointness passes to closures, so the closure of a symmetric operator is symmetric.
+* `LinearPMap.adjoint_closure`: `(closure T)† = T†` for a densely defined operator.
 
 ## Provenance
 
@@ -189,27 +189,39 @@ theorem adjoint_adjoint_apply {T : E →ₗ.[𝕜] F} (hT : T.IsClosed) (hd : De
     (x : T.domain) : T.adjoint.adjoint ⟨x, (adjoint_adjoint hT hd).symm ▸ x.property⟩ = T x :=
   (adjoint_adjoint hT hd).le.2 rfl
 
-/-- **The closure has the same adjoint.** For a densely defined partial linear map `T` between
-Hilbert spaces, `(closure T)† = T†`. (If `T` is not closable, its closure is `T` itself.) -/
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- A formal adjoint `S` of `T` is also a formal adjoint of the closure of `T`: for fixed
+`y ∈ dom S`, the identity `⟪T x, y⟫ = ⟪x, S y⟫` cuts out a closed set containing the graph of
+`T`. -/
+theorem IsFormalAdjoint.closure_left {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E}
+    (h : T.IsFormalAdjoint S) : T.closure.IsFormalAdjoint S := by
+  intro x y
+  have hs : _root_.IsClosed {p : E × F | inner 𝕜 p.2 (y : F) = inner 𝕜 p.1 (S y)} :=
+    isClosed_eq (by fun_prop) (by fun_prop)
+  refine closure_graph_subset_of_isClosed hs (fun p hp ↦ ?_) (T.closure.mem_graph x)
+  obtain ⟨x', h₁, h₂⟩ := (mem_graph_iff _).1 hp
+  rw [Set.mem_ofPred_eq, ← h₁, ← h₂]
+  exact h x' y
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- **The closure preserves formal adjointness.** If `S` is a formal adjoint of `T`, then the
+closure of `S` is a formal adjoint of the closure of `T`; in particular the closure of a symmetric
+operator is symmetric. -/
+theorem IsFormalAdjoint.closure {T : E →ₗ.[𝕜] F} {S : F →ₗ.[𝕜] E}
+    (h : T.IsFormalAdjoint S) : T.closure.IsFormalAdjoint S.closure :=
+  h.closure_left.symm.closure_left.symm
+
+omit [CompleteSpace F] in
+/-- **The closure has the same adjoint.** For a densely defined partial linear map `T` on a
+Hilbert space, `(closure T)† = T†`. (If `T` is not closable, its closure is `T` itself.) -/
 theorem adjoint_closure {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E)) :
     T.closure.adjoint = T.adjoint := by
-  by_cases hT : T.IsClosable
-  · rw [← adjoint_adjoint_eq_closure hT hd,
-      adjoint_adjoint (adjoint_isClosed hd) (dense_adjoint_domain hT)]
-  · rw [closure_def' hT]
-
-/-- **The closure of a symmetric operator is symmetric.** For a densely defined `T` with
-`T.IsFormalAdjoint T` on a Hilbert space, the closure of `T` is again formally self-adjoint. -/
-theorem IsFormalAdjoint.closure {T : E →ₗ.[𝕜] E} (hT : T.IsFormalAdjoint T)
-    (hd : Dense (T.domain : Set E)) : T.closure.IsFormalAdjoint T.closure := by
-  -- `T ≤ T†` with `T†` closed gives `closure T ≤ T† = (closure T)†`.
-  have hle : T.closure ≤ T.closure.adjoint := by
-    rw [adjoint_closure hd]
-    exact ((adjoint_isClosed hd).isClosable.closure_mono (hT.le_adjoint hd)).trans_eq
-      (adjoint_isClosed hd).closure_eq
-  intro x y
-  rw [hle.2 (x := x) (y := ⟨x, hle.1 x.property⟩) rfl]
-  exact adjoint_isFormalAdjoint (hd.mono T.le_closure.1) ⟨x, hle.1 x.property⟩ y
+  have hd' : Dense (T.closure.domain : Set E) := hd.mono T.le_closure.1
+  refine le_antisymm (IsFormalAdjoint.le_adjoint hd fun x y ↦ ?_)
+    ((adjoint_isFormalAdjoint hd).symm.closure_left.le_adjoint hd')
+  -- `T ≤ closure T`, so `(closure T)†` is also a formal adjoint of `T`.
+  rw [T.le_closure.2 (y := ⟨x, T.le_closure.1 x.property⟩) rfl]
+  exact (adjoint_isFormalAdjoint hd').symm _ y
 
 /-- For a closable `A` and a family `uᵢ → 0` of `dom A` with `‖A uᵢ‖` eventually bounded, the
 vectors `A uᵢ` tend to zero weakly: they do so against the dense domain of the adjoint
