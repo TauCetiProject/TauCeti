@@ -557,8 +557,7 @@ theorem id_computableReducible_iff {P : Problem} :
     obtain ⟨X, hX, hX₀, -⟩ := h ∅ (by simp)
     exact ⟨X, hX, (Set.turingReducible_empty_iff X).1 hX₀⟩
   · rintro ⟨X₀, hX₀, hcomp⟩ X _
-    exact ⟨X₀, hX₀,
-      ((Set.turingReducible_empty_iff X₀).2 hcomp).trans (Set.empty_turingReducible X.oracle),
+    exact ⟨X₀, hX₀, hcomp.oracle_turingReducible X.oracle,
       fun _ _ => ⟨X, Problem.mem_solutions_id.2 rfl, Set.turingReducible_join_left⟩⟩
 
 /-- A problem Weihrauch-reduces to `Problem.id` exactly when a single program computes a solution

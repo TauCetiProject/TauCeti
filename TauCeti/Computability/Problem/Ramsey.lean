@@ -8,9 +8,9 @@ module
 public import Mathlib.Data.List.Sort
 public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
-import Mathlib.Data.Fintype.Pigeonhole
 import TauCeti.Combinatorics.Ramsey.Infinite
-import TauCeti.Computability.Hierarchy.Basic
+import TauCeti.Computability.RE
+import TauCeti.Data.Set.Infinite
 
 /-!
 # Ramsey's theorem and the infinitary pigeonhole principle as problems
@@ -72,7 +72,7 @@ public section
 
 namespace TauCeti.ReverseMathematics
 
-open TauCeti.SecondOrderArithmetic TauCeti.ArithmeticalHierarchy
+open TauCeti.SecondOrderArithmetic
 open scoped TauCeti.ReverseMathematics
 
 /-! ### Coded colorings and homogeneous sets -/
@@ -117,17 +117,17 @@ theorem not_isColoringSet_zero_right {n : ℕ} {C : Set ℕ} : ¬IsColoringSet n
 
 /-- Every color appearing in a coded `k`-coloring is strictly less than `k`. -/
 theorem IsColoringSet.lt_of_pair_mem {n k : ℕ} {C : Set ℕ} (h : IsColoringSet n k C)
-    {s : List ℕ} {c : ℕ} (hc : Nat.pair (Encodable.encode s) c ∈ C) : c < k := by
+    {a c : ℕ} (hc : Nat.pair a c ∈ C) : c < k := by
   obtain ⟨s', c', -, -, hc', heq⟩ := h.2.2 _ hc
   obtain ⟨-, rfl⟩ := Nat.pair_eq_pair.1 heq
   exact hc'
 
-/-- A coded `k`-coloring assigns at most one color to each strictly increasing `n`-tuple. -/
+/-- A coded `k`-coloring assigns at most one color to each tuple code. -/
 theorem IsColoringSet.unique_color {n k : ℕ} {C : Set ℕ} (h : IsColoringSet n k C)
-    {s : List ℕ} (hs : s.SortedLT) (hlen : s.length = n) {c₁ c₂ : ℕ}
-    (h₁ : Nat.pair (Encodable.encode s) c₁ ∈ C) (h₂ : Nat.pair (Encodable.encode s) c₂ ∈ C) :
-    c₁ = c₂ :=
-  (h.2.1 s hs hlen).unique ⟨h.lt_of_pair_mem h₁, h₁⟩ ⟨h.lt_of_pair_mem h₂, h₂⟩
+    {a c₁ c₂ : ℕ} (h₁ : Nat.pair a c₁ ∈ C) (h₂ : Nat.pair a c₂ ∈ C) : c₁ = c₂ := by
+  obtain ⟨s, c', hs, hlen, hc', heq⟩ := h.2.2 _ h₁
+  obtain ⟨rfl, rfl⟩ := Nat.pair_eq_pair.1 heq
+  exact (h.2.1 s hs hlen).unique ⟨hc', h₁⟩ ⟨h.lt_of_pair_mem h₂, h₂⟩
 
 /-- The canonical coded coloring associated to a function `f : List ℕ → ℕ` on strictly increasing
 lists of length `n`. -/
@@ -361,17 +361,9 @@ theorem singleton_mem_solutions_iphp {f : ℕ → ℕ} {i : ℕ} :
 theorem iphp_isTotal : iphp.IsTotal := by
   refine isTotal_iff.2 fun X hX => ?_
   obtain ⟨f, hf, rfl⟩ := mem_instances_iphp.1 hX
-  have : Finite (Set.range f) := hf.to_subtype
-  rcases Finite.exists_infinite_fiber
-      (fun x : ℕ => (⟨f x, Set.mem_range_self x⟩ : Set.range f)) with ⟨⟨i, _⟩, hi⟩
-  have hfib : (f ⁻¹' {i}).Infinite := by
-    refine Set.infinite_coe_iff.1 ?_
-    have heq : ((fun x : ℕ => (⟨f x, Set.mem_range_self x⟩ : Set.range f)) ⁻¹' {⟨i, ‹_›⟩}) =
-        f ⁻¹' {i} := by
-      ext x
-      simp [Subtype.ext_iff]
-    exact heq ▸ hi
-  exact ⟨{i}, singleton_mem_solutions_iphp.2 ⟨hf, hfib⟩⟩
+  obtain ⟨i, -, hi⟩ := Set.infinite_univ.exists_infinite_fiber_of_mapsTo
+    (Set.mapsTo_range f Set.univ) hf
+  exact ⟨{i}, singleton_mem_solutions_iphp.2 ⟨hf, hi.mono fun _ hx => And.right hx⟩⟩
 
 /-! ### Computable solutions -/
 
@@ -384,11 +376,10 @@ theorem rt_one_admitsComputableSolutions (k : ℕ) : (rt 1 k).AdmitsComputableSo
   let H₀ : Set ℕ := {x | Nat.pair (Encodable.encode [x]) c ∈ C}
   have hsub : H ⊆ H₀ := fun x hx => hc x hx
   have hcomp : TuringReducible H₀.oracle C.oracle :=
-    isSigma_zero_mem_iff_turingReducible.1
-      ((isSigma_zero_mem_iff_turingReducible.2 (TuringReducible.refl C.oracle)).preimage
-        (Primrec₂.natPair.comp
-          (Primrec.encode.comp (Primrec.list_cons.comp Primrec.id (Primrec.const [])))
-          (Primrec.const c)).computableIn)
+    C.oracle_preimage_turingReducible
+      (Primrec₂.natPair.comp
+        (Primrec.encode.comp (Primrec.list_cons.comp Primrec.id (Primrec.const [])))
+        (Primrec.const c)).to_comp
   exact ⟨H₀, mem_solutions_rt.2 ⟨mem_instances_rt.1 hC,
     isHomogeneousFor_one_iff.2 ⟨hinf.mono hsub, c, fun _ hx => hx⟩⟩, hcomp⟩
 
@@ -397,11 +388,7 @@ theorem iphp_admitsComputableSolutions : iphp.AdmitsComputableSolutions := by
   refine admitsComputableSolutions_iff.2 fun X hX => ?_
   obtain ⟨Y, hY⟩ := isTotal_iff.1 iphp_isTotal X hX
   obtain ⟨-, -, -, i, -, rfl⟩ := mem_solutions_iphp.1 hY
-  have hcomp : ComputablePred (· ∈ ({i} : Set ℕ)) :=
-    (Primrec.eq.comp Primrec.id (Primrec.const i)).computablePred.of_eq fun _ =>
-      Set.mem_singleton_iff.symm
-  exact ⟨{i}, hY, ((Set.turingReducible_empty_iff {i}).2 hcomp).trans
-    (Set.empty_turingReducible X.oracle)⟩
+  exact ⟨{i}, hY, (Set.finite_singleton i).computablePred.oracle_turingReducible X.oracle⟩
 
 end Problem
 
