@@ -75,7 +75,7 @@ theorem algebraMap_frobeniusEquiv_symm_mu_pow_dvd {b : BMaxPlus p 𝒪[C]} {n : 
       (PreTilt.isSMulRegular_xi_of_untilt_ne_one ε (hε.ne_one (Fact.out : p.Prime).one_lt))
   · rw [hτ] at hb
     obtain ⟨q, hq⟩ := hb
-    replace hq : frobenius p 𝒪[C] b = _ * q := hq
+    rw [RingHom.coe_coe] at hq
     refine dvd_of_forall_theta_iterate_frobenius_eq_zero p hp hker (s := fun j ↦ j + 1)
       (fun a ha ↦ PreTilt.frobeniusEquiv_symm_mu_dvd_of_forall_fontaineTheta_iterate_succ_eq_zero
         ε hε ha) fun j ↦ ?_

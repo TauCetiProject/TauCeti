@@ -76,18 +76,9 @@ variable (p : ℕ) [Fact p.Prime] {R S : Type*} [CommRing R] [IsDomain R] [CommR
     IsWeaklyRegular (WittVector p (PreTilt S p)) [(p : WittVector p (PreTilt S p)), ξ])
 
 omit [IsDomain R] in
-/-- If the kernel of `θ` is principal, `B_dR⁺` is complete for the kernel of `θ`. -/
-private theorem isAdicComplete_of_isPrincipal
-    (hprin : (RingHom.ker (fontaineTheta R p)).IsPrincipal) :
-    IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p) :=
-  have ⟨_, hξ⟩ := hprin.principal
-  isAdicComplete_bDeRhamPlus_of_fg R p
-    (ker_fontaineThetaInvertP_eq_span R p hξ ▸ Submodule.fg_span_singleton _)
-
-omit [IsDomain R] in
 include h in
 /-- The hypothesis `h` contains that the kernel of `θ` is principal. -/
-private theorem isPrincipal_ker_fontaineTheta :
+theorem isPrincipal_ker_fontaineTheta :
     (RingHom.ker (fontaineTheta R p)).IsPrincipal :=
   have ⟨ξ, hξ, _⟩ := h
   ⟨ξ, hξ⟩
@@ -118,7 +109,7 @@ period line to an associate of the image of `ξ = xi p ε`. -/
 theorem BMaxPlus.associated_toBDeRhamPlus_xi {ε : PreTilt R p}
     (hε : PreTilt.IsPrimitiveRootSystem ε) :
     Associated (toBDeRhamPlus p h t) (TauCeti.toBDeRhamPlus R p (xi p ε)) :=
-  have := isAdicComplete_of_isPrincipal p (isPrincipal_ker_fontaineTheta p h)
+  have := isAdicComplete_bDeRhamPlus_of_isPrincipal R p (isPrincipal_ker_fontaineTheta p h)
   (associated_toBDeRhamPlus_bDeRhamLogarithm h ht h0 hε).trans hε.associated_bDeRhamLogarithm_xi
 
 /-- The map `B⁺_max → B_dR⁺` sends every nonzero element `t` of the period line to a generator of
@@ -127,7 +118,7 @@ theorem BMaxPlus.ker_fontaineThetaBDeRhamPlus_eq_span_toBDeRhamPlus :
     RingHom.ker (fontaineThetaBDeRhamPlus R p) = span {toBDeRhamPlus p h t} := by
   obtain ⟨ε, hε⟩ := exists_isPrimitiveRootSystem_of_mem_periodLine ht h0
   have hprin := isPrincipal_ker_fontaineTheta p h
-  have := isAdicComplete_of_isPrincipal p hprin
+  have := isAdicComplete_bDeRhamPlus_of_isPrincipal R p hprin
   have ha := associated_toBDeRhamPlus_bDeRhamLogarithm h ht h0 hε
   rw [hε.ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm hprin]
   exact le_antisymm (span_singleton_le_span_singleton.mpr ha.dvd)
@@ -138,7 +129,7 @@ theorem BMaxPlus.toBDeRhamPlus_mem_nonZeroDivisors :
     toBDeRhamPlus p h t ∈ nonZeroDivisors (BDeRhamPlus R p) := by
   have hprin := isPrincipal_ker_fontaineTheta p h
   obtain ⟨ε, hε⟩ := exists_isPrimitiveRootSystem_of_mem_periodLine ht h0
-  have := isAdicComplete_of_isPrincipal p hprin
+  have := isAdicComplete_bDeRhamPlus_of_isPrincipal R p hprin
   exact hε.nonzeroClosure_bDeRhamPeriodLine_le_nonZeroDivisors hprin <|
     Submodule.mem_nonzeroClosure_of_mem (toBDeRhamPlus_mem_bDeRhamPeriodLine p h ht)
       ((map_ne_zero_iff _ (toBDeRhamPlus_injective p h)).mpr h0)
@@ -148,10 +139,8 @@ particular it is irreducible if `B_dR⁺` is a domain, and a uniformizer if `B_d
 valuation ring. -/
 theorem BMaxPlus.prime_toBDeRhamPlus : Prime (toBDeRhamPlus p h t) := by
   obtain ⟨ε, hε⟩ := exists_isPrimitiveRootSystem_of_mem_periodLine ht h0
-  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
-  have hp : (p : R) ≠ 0 := hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm.neZero'.ne
   have : IsDomain (Localization.Away (p : R)) := IsLocalization.isDomain_localization
-    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hp))
+    (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hε.natCast_ne_zero))
   rw [← span_singleton_prime ((map_ne_zero_iff _ (toBDeRhamPlus_injective p h)).mpr h0),
     ← ker_fontaineThetaBDeRhamPlus_eq_span_toBDeRhamPlus h ht h0]
   exact RingHom.ker_isPrime _
@@ -161,7 +150,7 @@ theorem BMaxPlus.isUnit_algebraMap_toBDeRhamPlus :
     IsUnit (algebraMap (BDeRhamPlus R p) (BDeRham R p) (toBDeRhamPlus p h t)) := by
   have hprin := isPrincipal_ker_fontaineTheta p h
   obtain ⟨ε, hε⟩ := exists_isPrimitiveRootSystem_of_mem_periodLine ht h0
-  have := isAdicComplete_of_isPrincipal p hprin
+  have := isAdicComplete_bDeRhamPlus_of_isPrincipal R p hprin
   have := hε.isLocalization_bDeRhamPeriodLine hprin
   exact IsLocalization.isUnit_algebraMap_of_mem_of_ne_zero (BDeRham R p)
     (toBDeRhamPlus_mem_bDeRhamPeriodLine p h ht)
@@ -169,30 +158,13 @@ theorem BMaxPlus.isUnit_algebraMap_toBDeRhamPlus :
 
 end Period
 
-include h in
-/-- The map `B_dR⁺ → B_dR` is injective. -/
-private theorem algebraMap_bDeRhamPlus_injective :
-    Function.Injective (algebraMap (BDeRhamPlus R p) (BDeRham R p)) := by
-  obtain ⟨ξ, hξ, hreg⟩ := h
-  refine algebraMap_bDeRhamPlus_injective_of_isRegular R p hξ (isRegular_toBDeRhamPlus R p ?_ hξ)
-  -- `ξ ≠ 0` in the domain `W(R♭)`, because `ξ` is regular modulo `p`
-  refine isRegular_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ne_zero ?_)
-  rintro rfl
-  have h0 := (isWeaklyRegular_singleton_iff _ _).mp ((isWeaklyRegular_cons_iff _ _ _).mp hreg).2
-  have htop := Submodule.Quotient.subsingleton_iff.mp h0.subsingleton
-  obtain ⟨w, -, hw⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp
-    (htop ▸ Submodule.mem_top : (1 : WittVector p (PreTilt R p)) ∈ _)
-  refine (Fact.out : ¬IsUnit (p : R)) (.of_mul_eq_one (fontaineTheta R p w) ?_)
-  simpa using congrArg (fontaineTheta R p) hw
-
 namespace BMax
 
 /-- The map `B_max → B_dR`, for a domain `R` such that `ker θ` is generated by an element `ξ` with
 `p, ξ` weakly regular. It extends the map `B⁺_max → B_dR⁺`, which sends nonzero elements of the
 period line to units of `B_dR`.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Construct the
-compatible injective maps `A_cris→A_max`, `B_cris⁺→B_max⁺→B_dR⁺` and `B_cris→B_max→B_dR`." -/
+Roadmap section: PadicPeriodRings §5.2. -/
 def toBDeRham : BMax p R →ₐ[ℚ_[p]] BDeRham R p :=
   IsLocalization.liftAlgHom (M := (BMaxPlus.periodLine p R).nonzeroClosure)
     (f := (IsScalarTower.toAlgHom ℚ_[p] (BDeRhamPlus R p) (BDeRham R p)).comp
@@ -227,13 +199,14 @@ theorem eq_toBDeRham {g : BMax p R →+* BDeRham R p}
 
 /-- The map `B_max → B_dR` is injective. -/
 theorem toBDeRham_injective : Function.Injective (toBDeRham p h) := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  obtain ⟨⟨a, s⟩, ha⟩ := IsLocalization.surj (BMaxPlus.periodLine p R).nonzeroClosure x
-  have h0 : a = 0 := BMaxPlus.toBDeRhamPlus_injective p h <|
-    algebraMap_bDeRhamPlus_injective p h <| by
-      rw [← toBDeRham_algebraMap, ← ha, map_mul, hx, zero_mul, map_zero, map_zero]
-  rw [h0, map_zero] at ha
-  exact (IsLocalization.map_units (BMax p R) s).mul_left_eq_zero.mp ha
+  obtain ⟨ξ, hξ, hreg⟩ := id h
+  refine IsLocalization.injective_of_map_algebraMap_zero
+    (M := (BMaxPlus.periodLine p R).nonzeroClosure) _
+    (toBDeRham p h : BMax p R →+* BDeRham R p) fun y hy ↦ ?_
+  rw [RingHom.coe_coe, toBDeRham_algebraMap,
+    map_eq_zero_iff _ (algebraMap_bDeRhamPlus_injective_of_isWeaklyRegular R p hξ hreg),
+    map_eq_zero_iff _ (BMaxPlus.toBDeRhamPlus_injective p h)] at hy
+  rw [hy, map_zero]
 
 omit [IsDomain R] in
 include h in
@@ -287,7 +260,7 @@ theorem exists_toBDeRham_sub_eq_algebraMap {ε : PreTilt R p}
     TauCeti.toBDeRhamPlus R p ξ ∈ span {BMaxPlus.toBDeRhamPlus p h t})
   -- write `β = b / ξ ^ n` and approximate `v ^ n b` by an element `y` of `B⁺_max` modulo `ξ ^ n`
   obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj (TauCeti.toBDeRhamPlus R p ξ) β
-  obtain ⟨y, z, hz⟩ := BMaxPlus.exists_xi_pow_dvd_sub_toBDeRhamPlus p h hξ n (b * v ^ n)
+  obtain ⟨y, z, hz⟩ := BMaxPlus.exists_toBDeRhamPlus_pow_dvd_sub p h hξ n (b * v ^ n)
   -- `t` is a unit of `B_max`, with inverse `s`
   obtain ⟨s, hs⟩ := isUnit_iff_exists_inv.mp (isUnit_algebraMap ht h0)
   refine ⟨algebraMap _ _ y * s ^ n, -(w ^ n * z), ?_⟩
@@ -309,17 +282,16 @@ namespace BCris
 /-- The map `B_cris → B_dR`, for a domain `R` such that `ker θ` is generated by an element `ξ` with
 `p, ξ` weakly regular. It is the composite of the maps `B_cris → B_max → B_dR`.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "Give the injective
-map `B_cris→B_dR`". -/
+Roadmap section: PadicPeriodRings §5.1. -/
 def toBDeRham : BCris p R →ₐ[ℚ_[p]] BDeRham R p :=
-  (BMax.toBDeRham p h).comp (toBMax p h)
+  (BMax.toBDeRham p h).comp (toBMax p R)
 
 end BCris
 
 /-- The map `B_max → B_dR` extends `B_cris → B_dR`. -/
 @[simp]
 theorem BMax.toBDeRham_toBMax (x : BCris p R) :
-    toBDeRham p h (toBMax p h x) = BCris.toBDeRham p h x := (rfl)
+    toBDeRham p h (toBMax p R x) = BCris.toBDeRham p h x := (rfl)
 
 namespace BCris
 
@@ -402,24 +374,32 @@ theorem toBDeRham_smul {G : Type*} [Group G] [MulSemiringAction G R] (g : G) (x 
 
 section Mu
 
-variable (hprin : (RingHom.ker (fontaineTheta R p)).IsPrincipal) {ε : PreTilt R p}
-  (hε : PreTilt.IsPrimitiveRootSystem ε)
+variable {ε : PreTilt R p} (hε : PreTilt.IsPrimitiveRootSystem ε)
 
 /-- **The rational period square.** The composite `A_inf[1/μ] → B_cris → B_dR` agrees on `A_inf`
 with the canonical map `A_inf → B_dR⁺ → B_dR`. -/
 theorem toBDeRham_ofAwayMu_algebraMap (w : WittVector p (PreTilt R p)) :
-    toBDeRham p h (ofAwayMu p hprin hε (algebraMap (WittVector p (PreTilt R p)) _ w)) =
+    toBDeRham p h (ofAwayMu p (isPrincipal_ker_fontaineTheta p h) hε
+        (algebraMap (WittVector p (PreTilt R p)) _ w)) =
       algebraMap (BDeRhamPlus R p) (BDeRham R p) (TauCeti.toBDeRhamPlus R p w) := by
   rw [AlgHom.commutes, toBDeRham_algebraMap_wittVector]
 
+include h hε in
+/-- The element `μ = [ε] - 1` is a unit of `B_dR`, because it is a unit of `B_cris`. -/
+theorem isUnit_algebraMap_toBDeRhamPlus_mu :
+    IsUnit ((algebraMap (BDeRhamPlus R p) (BDeRham R p)).comp (TauCeti.toBDeRhamPlus R p)
+      (mu p ε)) := by
+  rw [RingHom.comp_apply, ← toBDeRham_algebraMap_wittVector p h]
+  exact (isUnit_algebraMap_mu p (isPrincipal_ker_fontaineTheta p h) hε).map (toBDeRham p h)
+
 /-- **The rational period square**, as an equality of ring homomorphisms: `A_inf[1/μ] → B_cris →
 B_dR` is the canonical map `A_inf → B_dR⁺ → B_dR` with `μ` inverted. -/
-theorem toBDeRham_comp_ofAwayMu
-    (hμ : IsUnit ((algebraMap (BDeRhamPlus R p) (BDeRham R p)).comp (TauCeti.toBDeRhamPlus R p)
-      (mu p ε))) :
+theorem toBDeRham_comp_ofAwayMu :
     (toBDeRham p h : BCris p R →+* BDeRham R p).comp
-        (ofAwayMu p hprin hε : Localization.Away (mu p ε) →+* BCris p R) =
-      IsLocalization.Away.lift (mu p ε) hμ :=
+        (ofAwayMu p (isPrincipal_ker_fontaineTheta p h) hε :
+          Localization.Away (mu p ε) →+* BCris p R) =
+      IsLocalization.Away.lift (g := (algebraMap (BDeRhamPlus R p) (BDeRham R p)).comp
+        (TauCeti.toBDeRhamPlus R p)) (mu p ε) (isUnit_algebraMap_toBDeRhamPlus_mu p h hε) :=
   IsLocalization.ringHom_ext (Submonoid.powers (mu p ε)) (RingHom.ext fun w ↦ by
     simp only [RingHom.comp_apply, RingHom.coe_coe, toBDeRham_ofAwayMu_algebraMap,
       IsLocalization.Away.lift_eq])

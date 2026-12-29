@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.RationalLogarithm
@@ -17,15 +19,17 @@ logarithm maps the Tate module `ℤ_p(1)` of the units of `𝓞_ℂ_[p]` to `A_c
 its values by `χ(σ)`, where `χ` is the `p`-adic cyclotomic character of `PadicAlgCl p`. The
 comparison maps to `A_max` and `B⁺_max` are equivariant, so `σ` acts in the same way on the images
 of the logarithms, and on the whole period line of `B⁺_max`. In particular `σ t = χ(σ) t` for the
-period `t = log[ε]` of a compatible system `ε` of `p`-power roots of unity. As `t` is associated to
-`μ = [ε] - 1` in `A_max` and `φ(t) = p t`, the element `x = p t` of `A_max` is a unit multiple of
-`p μ` with `φ(x) = p x` and `σ x = χ(σ) x` for every `σ`.
+period `t = log[ε]` of a compatible system `ε` of `p`-power roots of unity. If `ε` is primitive, `t`
+is associated to `μ = [ε] - 1` in `A_max`. As `φ(t) = p t`, the element `x = p t` of `A_max` is a
+unit multiple of `p μ` with `φ(x) = p x` and `σ x = χ(σ) x` for every `σ`.
 
 ## Main results
 
+* `TauCeti.PadicComplexInt.smul_tateLogarithm`, `TauCeti.PadicComplexInt.smul_eq_of_mem_periodLine`:
+  `σ` multiplies the logarithms in `A_cris` and the period line of `B⁺_cris` by `χ(σ)`.
 * `smul_toAMax_tateLogarithm`: `σ t = χ(σ) t` in `A_max`.
-* `exists_aMax_period_cyclotomicCharacter`: a unit multiple `x` of `p μ` in `A_max` with
-  `φ(x) = p x` and `σ x = χ(σ) x`.
+* `exists_aMax_period_cyclotomicCharacter`: for a primitive `ε`, a unit multiple `x` of `p μ`
+  in `A_max` with `φ(x) = p x` and `σ x = χ(σ) x`.
 * `BMaxPlus.smul_eq_cyclotomicCharacter_smul`: `σ` multiplies the period line of `B⁺_max` by `χ(σ)`.
 
 ## Provenance
@@ -46,7 +50,35 @@ public section
 
 open scoped TauCeti.Perfectoid.ACris TensorProduct
 
-namespace TauCeti.Perfectoid
+namespace TauCeti
+
+namespace PadicComplexInt
+
+open Perfectoid
+
+variable (p : ℕ) [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
+  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
+
+/-- For the integers of `ℂ_p`, the Galois group acts on the values of the integral Tate logarithm by
+the cyclotomic character of the algebraic closure of `ℚ_p`. -/
+theorem smul_tateLogarithm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
+    σ • ACris.tateLogarithm p 𝓞_ℂ_[p] x =
+      (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val •
+        ACris.tateLogarithm p 𝓞_ℂ_[p] x := by
+  rw [ACris.smul_tateLogarithm_eq_cyclotomicCharacter_smul,
+    PadicComplex.cyclotomicCharacter_integer]
+
+/-- For the integers of `ℂ_p`, the Galois group acts on the period line of `B⁺_cris` by the
+cyclotomic character of the algebraic closure of `ℚ_p`. -/
+theorem smul_eq_of_mem_periodLine (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) {x : BCrisPlus p 𝓞_ℂ_[p]}
+    (hx : x ∈ BCrisPlus.periodLine p 𝓞_ℂ_[p]) :
+    σ • x = (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val • x := by
+  rw [BCrisPlus.smul_eq_of_mem_periodLine σ hx, PadicComplex.cyclotomicCharacter_integer]
+
+end PadicComplexInt
+
+namespace Perfectoid
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
@@ -82,9 +114,10 @@ with the cyclotomic character `χ(σ)`. -/
 theorem BMaxPlus.smul_eq_cyclotomicCharacter_smul (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     {y : BMaxPlus p 𝓞_ℂ_[p]} (hy : y ∈ BMaxPlus.periodLine p 𝓞_ℂ_[p]) :
     σ • y = ((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val : ℚ_[p]) • y := by
-  rw [BMaxPlus.periodLine_def] at hy
-  obtain ⟨x, hx, rfl⟩ := hy
-  rw [AlgHom.toLinearMap_apply, ← toBMaxPlus_smul, PadicComplexInt.smul_eq_of_mem_periodLine p σ hx,
+  obtain ⟨x, hx, rfl⟩ := BMaxPlus.mem_periodLine_iff.mp hy
+  rw [← toBMaxPlus_smul, PadicComplexInt.smul_eq_of_mem_periodLine p σ hx,
     ← algebraMap_smul ℚ_[p] _ x, map_smul, PadicInt.algebraMap_apply]
 
-end TauCeti.Perfectoid
+end Perfectoid
+
+end TauCeti

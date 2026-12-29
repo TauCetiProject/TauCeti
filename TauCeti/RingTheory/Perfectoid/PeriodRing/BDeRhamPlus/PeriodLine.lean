@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.BDeRham.PeriodLine
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BDeRhamPlus.Logarithm
-public import TauCeti.RingTheory.Perfectoid.PeriodRing.RationalLogarithm
+public import TauCeti.RingTheory.Perfectoid.PeriodRing.Cyclotomic
 
 /-!
 # The period lines of `B⁺_cris` and `B⁺_max` in `B_dR⁺`
@@ -22,6 +22,7 @@ line of `B_dR⁺`. For a primitive root system `ε`, the period `t = log [ε]` i
 
 * `ACris.toBDeRhamPlus_tateLogarithm`: compatibility of the logarithms on the Tate module.
 * `ACris.toBDeRhamPlus_tateLogarithm_toTateSubgroup`: the period `t` is sent to `t`.
+* `BCrisPlus.toBDeRhamPlus_rationalTateLogarithm`: compatibility of the rational logarithms.
 * `BCrisPlus.toBDeRhamPlus_mem_bDeRhamPeriodLine`, `BMaxPlus.toBDeRhamPlus_mem_bDeRhamPeriodLine`:
   the maps to `B_dR⁺` respect the period lines.
 
@@ -72,6 +73,18 @@ theorem BCrisPlus.toBDeRhamPlus_rationalTateLogarithm_tmul (a : ℚ_[p])
       a • PreTilt.bDeRhamTateLogarithm x := by
   rw [rationalTateLogarithm_tmul, map_smul, toBDeRhamPlus_algebraMap,
     ACris.toBDeRhamPlus_tateLogarithm]
+
+/-- For a domain `R`, the map `B⁺_cris → B_dR⁺` sends the rational crystalline logarithm to the
+rational de Rham logarithm, on all of `ℚ_p(1)`. -/
+theorem BCrisPlus.toBDeRhamPlus_rationalTateLogarithm [IsDomain R]
+    (hprin : (RingHom.ker (fontaineTheta R p)).IsPrincipal)
+    (x : ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Rˣ)) :
+    toBDeRhamPlus p h (rationalTateLogarithm p R x) =
+      PreTilt.bDeRhamRationalTateLogarithm hprin x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a x =>
+    rw [toBDeRhamPlus_rationalTateLogarithm_tmul, PreTilt.bDeRhamRationalTateLogarithm_tmul]
+  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
 
 /-- The map `B⁺_cris → B_dR⁺` sends the period line to the period line. -/
 theorem BCrisPlus.toBDeRhamPlus_mem_bDeRhamPeriodLine {x : BCrisPlus p R}

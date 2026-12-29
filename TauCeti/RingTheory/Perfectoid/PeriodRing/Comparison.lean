@@ -39,6 +39,7 @@ No generator of `ker θ` occurs. The description of these maps through a generat
   `frobeniusToBCrisPlus_toBMaxPlus`: the composites are the Frobenius endomorphisms.
 * `range_frobenius_subset_range_toAMax`, `range_frobenius_subset_range_toBMaxPlus`: the inclusions
   `φ(A_max) ⊆ ι(A_cris)` and `φ(B⁺_max) ⊆ ι(B⁺_cris)`.
+* `AMax.instNontrivial`, `BMaxPlus.instNontrivial`: the rings `A_max` and `B⁺_max` are not zero.
 * `theta_toAMax`, `theta_toBMaxPlus`: compatibility with `θ`.
 * `toAMax_map`, `toBMaxPlus_map`, `frobeniusToACris_map`, `frobeniusToBCrisPlus_map`: naturality.
 * `toAMax_smul`, `toBMaxPlus_smul`, `frobeniusToACris_smul`, `frobeniusToBCrisPlus_smul`:
@@ -99,24 +100,21 @@ theorem toBMaxPlus_algebraMap_wittVector (w : WittVector p (PreTilt R p)) :
 theorem toBMaxPlus_invSelf :
     toBMaxPlus p R (IsLocalization.Away.invSelf (S := BCrisPlus p R) (p : ACris p R)) =
       IsLocalization.Away.invSelf (p : AMax p R) := by
-  rw [← RingHom.coe_coe (toBMaxPlus p R), toBMaxPlus_toRingHom]
-  exact Localization.awayNatCastMap_invSelf p (toAMax p R).toRingHom
+  simp [toBMaxPlus_def]
 
 /-- The comparison map `A_cris → A_max` is natural in the ring. -/
 theorem toAMax_map (f : R →+* S) (x : ACris p R) :
     toAMax p S (ACris.map p f x) = AMax.map p f (toAMax p R x) := by
   rw [toAMax_def, toAMax_def, ← RingHom.coe_coe (ACris.map p f), ← RingHom.coe_coe (AMax.map p f),
     ACris.map_def, AMax.map_def]
-  exact periodPDEnvelopeOfIdeal.completionToMax_map p _ (ker_fontaineTheta_le_comap f) x
+  rw [← periodPDEnvelopeOfIdeal.Completion.mapOfMem_eq_map]
+  exact periodPDEnvelopeOfIdeal.completionToMax_mapOfMem p _ _ x
 
 /-- The comparison map `B⁺_cris → B⁺_max` is natural in the ring. -/
 theorem toBMaxPlus_map (f : R →+* S) (x : BCrisPlus p R) :
     toBMaxPlus p S (BCrisPlus.map p f x) = BMaxPlus.map p f (toBMaxPlus p R x) := by
-  refine RingHom.congr_fun
-    (f := (toBMaxPlus p S : _ →+* BMaxPlus p S).comp (BCrisPlus.map p f : _ →+* BCrisPlus p S))
-    (g := (BMaxPlus.map p f : _ →+* BMaxPlus p S).comp (toBMaxPlus p R : _ →+* BMaxPlus p R)) ?_ x
-  exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
-    (RingHom.ext fun y ↦ by simp [toAMax_map])
+  simp only [toBMaxPlus_def, BCrisPlus.map_def, BMaxPlus.map_def, Localization.coe_awayNatCastMapₐ]
+  exact Localization.awayNatCastMap_apply_eq_of_comp_eq p (RingHom.ext (toAMax_map p f)) x
 
 /-- The comparison map `A_cris → A_max` commutes with the maps `θ` to `R`. -/
 @[simp]
@@ -129,10 +127,9 @@ theorem theta_toAMax (hp : IsSMulRegular R (p : R)) (x : ACris p R) :
 @[simp]
 theorem theta_toBMaxPlus (hp : IsSMulRegular R (p : R)) (x : BCrisPlus p R) :
     BMaxPlus.theta p hp (toBMaxPlus p R x) = BCrisPlus.theta p hp x := by
-  refine RingHom.congr_fun
-    (f := (BMaxPlus.theta p hp).comp (toBMaxPlus p R : _ →+* BMaxPlus p R)) ?_ x
-  exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
-    (RingHom.ext fun y ↦ by simp)
+  simp only [toBMaxPlus_def, BCrisPlus.theta_def, BMaxPlus.theta_def,
+    Localization.coe_awayNatCastMapₐ]
+  exact Localization.awayNatCastMap_apply_eq_of_comp p (RingHom.ext (theta_toAMax p hp)) x
 
 end ToMax
 
@@ -142,9 +139,7 @@ variable (R) in
 /-- The factorization `A_max → A_cris` of the Frobenius of `A_max`: the extension of the Witt vector
 Frobenius to `A_max` with values in `A_cris`.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Through the
-presentation equivalences, transport the comparison maps and Frobenius factorizations to the
-canonical carriers." -/
+Roadmap section: PadicPeriodRings §5.2. -/
 def frobeniusToACris : AMax p R →ₐ[ℤ_[p]] ACris p R where
   __ := frobeniusLiftToPD p (RingHom.ker (fontaineTheta R p)) WittVector.frobenius
     (WittVector.isFrobeniusLift_frobenius p _)
@@ -163,6 +158,14 @@ theorem frobeniusToACris_algebraMap (w : WittVector p (PreTilt R p)) :
     frobeniusToACris p R (algebraMap (WittVector p (PreTilt R p)) (AMax p R) w) =
       algebraMap (WittVector p (PreTilt R p)) (ACris p R) (WittVector.frobenius w) :=
   periodMaxEnvelopeOfIdeal.Completion.frobeniusLiftToPD_algebraMap ..
+
+/-- The ring `A_max(R)` is not zero, because it maps to `A_cris(R)`, which is not zero. -/
+instance AMax.instNontrivial : Nontrivial (AMax p R) :=
+  (frobeniusToACris p R : AMax p R →+* ACris p R).domain_nontrivial
+
+/-- The ring `B⁺_max(R)` is not zero, because `A_max(R)` is not zero. -/
+instance BMaxPlus.instNontrivial : Nontrivial (BMaxPlus p R) :=
+  (BMaxPlus.algebraMap_injective p R).nontrivial
 
 /-- `frobeniusToACris` is the only ring homomorphism `A_max → A_cris` which extends the Witt vector
 Frobenius. -/
@@ -203,18 +206,17 @@ theorem frobeniusToACris_map (f : R →+* S) (y : AMax p R) :
     frobeniusToACris p S (AMax.map p f y) = ACris.map p f (frobeniusToACris p R y) := by
   rw [← RingHom.coe_coe (ACris.map p f), ← RingHom.coe_coe (AMax.map p f), ACris.map_def,
     AMax.map_def]
+  rw [← periodPDEnvelopeOfIdeal.Completion.mapOfMem_eq_map]
   exact periodMaxEnvelopeOfIdeal.Completion.frobeniusLiftToPD_map p WittVector.frobenius
     (WittVector.isFrobeniusLift_frobenius p _) WittVector.frobenius
-    (WittVector.isFrobeniusLift_frobenius p _) _ (ker_fontaineTheta_le_comap f)
+    (WittVector.isFrobeniusLift_frobenius p _) _ _
     (RingHom.ext fun w ↦ (WittVector.map_frobenius (PreTilt.map p f) w).symm) y
 
 variable (R) in
 /-- The factorization `B⁺_max → B⁺_cris` of the Frobenius of `B⁺_max`, obtained from
 `frobeniusToACris` by inverting `p`.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "In particular
-`frobeniusToBCrisPlus` and `frobeniusToBCrisPlus_algebraMap` must use the named `BCrisPlus` rather
-than an anonymous `Localization.Away` of `periodPDEnvelopeCompletion`." -/
+Roadmap section: PadicPeriodRings §5.1. -/
 def frobeniusToBCrisPlus : BMaxPlus p R →ₐ[ℚ_[p]] BCrisPlus p R :=
   Localization.awayNatCastMapₐ ℚ_[p] p (frobeniusToACris p R)
 
@@ -248,23 +250,21 @@ theorem frobeniusToBCrisPlus_invSelf :
 @[simp]
 theorem toBMaxPlus_frobeniusToBCrisPlus (y : BMaxPlus p R) :
     toBMaxPlus p R (frobeniusToBCrisPlus p R y) = BMaxPlus.frobenius p R y := by
-  refine RingHom.congr_fun
-    (f := (toBMaxPlus p R : _ →+* BMaxPlus p R).comp
-      (frobeniusToBCrisPlus p R : _ →+* BCrisPlus p R))
-    (g := (BMaxPlus.frobenius p R : _ →+* BMaxPlus p R)) ?_ y
-  exact IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p R))
-    (RingHom.ext fun x ↦ by simp)
+  simp only [toBMaxPlus_def, frobeniusToBCrisPlus_def, BMaxPlus.frobenius_def,
+    Localization.coe_awayNatCastMapₐ]
+  exact Localization.awayNatCastMap_apply_eq_of_comp p (RingHom.ext fun x ↦ by
+    rw [RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, RingHom.coe_coe,
+      AlgHom.restrictScalars_apply, toAMax_frobeniusToACris]) y
 
 /-- The composite `B⁺_cris → B⁺_max → B⁺_cris` is the Frobenius of `B⁺_cris`. -/
 @[simp]
 theorem frobeniusToBCrisPlus_toBMaxPlus (x : BCrisPlus p R) :
     frobeniusToBCrisPlus p R (toBMaxPlus p R x) = BCrisPlus.frobenius p R x := by
-  refine RingHom.congr_fun
-    (f := (frobeniusToBCrisPlus p R : _ →+* BCrisPlus p R).comp
-      (toBMaxPlus p R : _ →+* BMaxPlus p R))
-    (g := (BCrisPlus.frobenius p R : _ →+* BCrisPlus p R)) ?_ x
-  exact IsLocalization.ringHom_ext (Submonoid.powers (p : ACris p R))
-    (RingHom.ext fun y ↦ by simp)
+  simp only [toBMaxPlus_def, frobeniusToBCrisPlus_def, BCrisPlus.frobenius_def,
+    Localization.coe_awayNatCastMapₐ]
+  exact Localization.awayNatCastMap_apply_eq_of_comp p (RingHom.ext fun y ↦ by
+    rw [RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, RingHom.coe_coe,
+      AlgHom.restrictScalars_apply, frobeniusToACris_toAMax]) x
 
 /-- The comparison map `B⁺_cris → B⁺_max` commutes with the Frobenius endomorphisms. -/
 theorem frobenius_toBMaxPlus (x : BCrisPlus p R) :
@@ -281,13 +281,9 @@ theorem range_frobenius_subset_range_toBMaxPlus :
 theorem frobeniusToBCrisPlus_map (f : R →+* S) (y : BMaxPlus p R) :
     frobeniusToBCrisPlus p S (BMaxPlus.map p f y) =
       BCrisPlus.map p f (frobeniusToBCrisPlus p R y) := by
-  refine RingHom.congr_fun
-    (f := (frobeniusToBCrisPlus p S : _ →+* BCrisPlus p S).comp
-      (BMaxPlus.map p f : _ →+* BMaxPlus p S))
-    (g := (BCrisPlus.map p f : _ →+* BCrisPlus p S).comp
-      (frobeniusToBCrisPlus p R : _ →+* BCrisPlus p R)) ?_ y
-  exact IsLocalization.ringHom_ext (Submonoid.powers (p : AMax p R))
-    (RingHom.ext fun x ↦ by simp [frobeniusToACris_map])
+  simp only [frobeniusToBCrisPlus_def, BCrisPlus.map_def, BMaxPlus.map_def,
+    Localization.coe_awayNatCastMapₐ]
+  exact Localization.awayNatCastMap_apply_eq_of_comp_eq p (RingHom.ext (frobeniusToACris_map p f)) y
 
 end FrobeniusToCris
 

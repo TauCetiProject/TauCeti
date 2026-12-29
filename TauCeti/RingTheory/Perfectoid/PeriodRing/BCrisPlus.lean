@@ -49,12 +49,6 @@ variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [Com
   [Fact ¬IsUnit (p : T)] [IsAdicComplete (Ideal.span {(p : T)}) T]
 
 variable (R) in
-/-- `p` is a unit of `B⁺_cris`. -/
-theorem isUnit_natCast : IsUnit (p : BCrisPlus p R) := by
-  simpa only [map_natCast] using
-    IsLocalization.Away.algebraMap_isUnit (S := BCrisPlus p R) (p : ACris p R)
-
-variable (R) in
 /-- The ring `A_cris` embeds in `B⁺_cris = A_cris[1/p]`. -/
 theorem algebraMap_injective : Function.Injective (algebraMap (ACris p R) (BCrisPlus p R)) :=
   periodPDEnvelopeOfIdeal.Completion.algebraMap_localizationAway_injective p _
@@ -87,10 +81,12 @@ theorem map_algebraMap_wittVector (f : R →+* S) (w : WittVector p (PreTilt R p
   rw [IsScalarTower.algebraMap_apply _ (ACris p R), map_algebraMap, ACris.map_algebraMap,
     ← IsScalarTower.algebraMap_apply]
 
+/-- The map induced by the identity of `R` is the identity. -/
 @[simp]
 theorem map_id : map p (RingHom.id R) = AlgHom.id ℚ_[p] (BCrisPlus p R) :=
   DFunLike.ext _ _ fun x ↦ by simp [map]
 
+/-- The map induced by a composite is the composite of the induced maps. -/
 theorem map_comp (g : S →+* T) (f : R →+* S) : map p (g.comp f) = (map p g).comp (map p f) :=
   DFunLike.ext _ _ fun x ↦ by
     simp [map, ACris.map_comp, AlgHom.comp_toRingHom, Localization.awayNatCastMap_comp]
@@ -215,6 +211,9 @@ instance : SMulDistribClass G (ACris p R) (BCrisPlus p R) :=
 
 instance : SMulCommClass G ℚ_[p] (BCrisPlus p R) :=
   ⟨fun g c x ↦ by simp only [smul_def, map_smul]⟩
+
+instance : SMulCommClass G ℤ_[p] (BCrisPlus p R) :=
+  ⟨fun g c x ↦ by rw [← algebraMap_smul ℚ_[p] c x, smul_comm, algebraMap_smul]⟩
 
 /-- A ring homomorphism which intertwines actions on `R` and `S` induces a map which intertwines the
 actions on `B⁺_cris(R)` and `B⁺_cris(S)`. -/

@@ -33,9 +33,9 @@ For `R = 𝒪_C`, `κ` is the denominator-clearing multiplier (`‖θ (κ z)‖ 
 
 ## Main results
 
-* `AMax.exists_xi_pow_dvd_natCast_pow_mul_sub_toBDeRhamPlus`: every element of `B_dR⁺` has a
+* `AMax.exists_toBDeRhamPlus_pow_dvd_natCast_pow_mul_sub`: every element of `B_dR⁺` has a
   `p`-power multiple congruent modulo `ξ ^ n` to an element of `A_max`.
-* `AMax.exists_toBDeRhamPlus_xi_pow_mul_eq_natCast_pow_mul`: dividing an element of `A_max` by
+* `AMax.exists_toBDeRhamPlus_pow_mul_eq_natCast_pow_mul`: dividing an element of `A_max` by
   `ξ ^ m` in `B_dR⁺` leaves `A_max` by at most the denominator `p ^ m`.
 * `AMax.fontaineThetaBDeRhamPlus_natCast_pow_mul_mem_range`: if `a + ξ ^ (m + 1) v = ξ ^ m y` with
   `a ∈ A_max`, then `θ (p ^ m y) ∈ R`.
@@ -72,11 +72,11 @@ include hker
 
 /-- Let `ξ` be a generator of `ker θ`. Every element of `B_dR⁺` has a `p`-power multiple that is
 congruent modulo `ξ ^ n` to the image of an element of `A_max`. -/
-theorem exists_xi_pow_dvd_natCast_pow_mul_sub_toBDeRhamPlus (n : ℕ) (b : BDeRhamPlus R p) :
+theorem exists_toBDeRhamPlus_pow_dvd_natCast_pow_mul_sub (n : ℕ) (b : BDeRhamPlus R p) :
     ∃ (l : ℕ) (a : AMax p R), TauCeti.toBDeRhamPlus R p ξ ^ n ∣
       (p : BDeRhamPlus R p) ^ l * b -
         BMaxPlus.toBDeRhamPlus p h (algebraMap (AMax p R) (BMaxPlus p R) a) := by
-  obtain ⟨y, hy⟩ := BMaxPlus.exists_xi_pow_dvd_sub_toBDeRhamPlus p h hker n b
+  obtain ⟨y, hy⟩ := BMaxPlus.exists_toBDeRhamPlus_pow_dvd_sub p h hker n b
   obtain ⟨l, a, ha⟩ := IsLocalization.Away.surj (p : AMax p R) y
   refine ⟨l, a, ?_⟩
   rw [← ha, map_mul, map_pow, map_natCast, map_natCast]
@@ -85,19 +85,19 @@ theorem exists_xi_pow_dvd_natCast_pow_mul_sub_toBDeRhamPlus (n : ℕ) (b : BDeRh
 
 /-- Let `ξ` be a generator of `ker θ`. If `ξ ^ m` divides the image in `B_dR⁺` of `a ∈ A_max`, then
 `p ^ m` times the quotient is the image of an element of `A_max`. -/
-theorem exists_toBDeRhamPlus_xi_pow_mul_eq_natCast_pow_mul {m : ℕ} {a : AMax p R}
+theorem exists_toBDeRhamPlus_pow_mul_eq_natCast_pow_mul {m : ℕ} {a : AMax p R}
     (hdvd : TauCeti.toBDeRhamPlus R p ξ ^ m ∣
       BMaxPlus.toBDeRhamPlus p h (algebraMap (AMax p R) (BMaxPlus p R) a)) :
     ∃ a' : AMax p R, TauCeti.toBDeRhamPlus R p ξ ^ m *
         BMaxPlus.toBDeRhamPlus p h (algebraMap (AMax p R) (BMaxPlus p R) a') =
       (p : BDeRhamPlus R p) ^ m *
         BMaxPlus.toBDeRhamPlus p h (algebraMap (AMax p R) (BMaxPlus p R) a) := by
-  obtain ⟨y, hy⟩ := (BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff p h hker).mp hdvd
+  obtain ⟨y, hy⟩ := (BMaxPlus.toBDeRhamPlus_pow_dvd_toBDeRhamPlus_iff p h hker).mp hdvd
   obtain ⟨η, hη, hreg⟩ := id h
   obtain ⟨a', ha'⟩ :=
     periodMaxEnvelopeOfIdeal.Completion.natCast_pow_mul_mem_range_of_pow_mul_mem_range
       (ξ := ⟨ξ, hker ▸ mem_span_singleton_self ξ⟩) hker
-      (hreg.of_span_singleton_eq (hη.symm.trans hker)) ⟨a, hy⟩
+      (hreg.of_dvd_right (span_singleton_le_span_singleton.mp (hη.symm.trans hker).le)) ⟨a, hy⟩
   refine ⟨a', ?_⟩
   rw [ha', hy, map_mul, map_mul, map_pow, map_pow, map_natCast,
     BMaxPlus.toBDeRhamPlus_algebraMap_wittVector]
@@ -114,14 +114,10 @@ theorem fontaineThetaBDeRhamPlus_natCast_pow_mul_mem_range {m : ℕ} {a : AMax p
       (algebraMap R (Localization.Away (p : R))).range := by
   set x := TauCeti.toBDeRhamPlus R p ξ
   obtain ⟨η, hη, hreg⟩ := id h
-  replace hreg := hreg.of_span_singleton_eq (hη.symm.trans hker)
+  replace hreg := hreg.of_dvd_right (span_singleton_le_span_singleton.mp (hη.symm.trans hker).le)
   have hθ : fontaineTheta R p ξ = 0 := RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ)
-  -- `ξ` is regular modulo every power of `p`, hence regular
-  have hξ : IsRegular ξ := isRegular_iff_mem_nonZeroDivisors.mpr <|
-    mem_nonZeroDivisors_iff_right.mpr fun b hb ↦
-      IsHausdorff.haus (I := span {(p : WittVector p (PreTilt R p))}) inferInstance b fun k ↦ by
-        rw [SModEq.zero, smul_eq_mul, mul_top]
-        exact hreg.mem_span_singleton_pow_of_pow_mul_mem 1 k (by simp [mul_comm ξ, hb])
+  have hξ : IsRegular ξ :=
+    isLeftRegular_iff_isRegular.mp (isLeftRegular_iff.mpr hreg.isSMulRegular_right)
   -- `θ` extends to a map `A_max → R` which sends `ξ / p` to `0`
   let f : AMax p R →+* R := periodMaxEnvelopeOfIdeal.Completion.liftOfSpanSingleton
     (ξ := ⟨ξ, hker ▸ mem_span_singleton_self ξ⟩) hker hreg (fontaineTheta R p) 0 (by simp [hθ])
@@ -133,7 +129,7 @@ theorem fontaineThetaBDeRhamPlus_natCast_pow_mul_mem_range {m : ℕ} {a : AMax p
         periodMaxEnvelopeOfIdeal.Completion.liftOfSpanSingleton_algebraMap,
         ← IsScalarTower.algebraMap_apply]
       simp
-  obtain ⟨a', ha'⟩ := exists_toBDeRhamPlus_xi_pow_mul_eq_natCast_pow_mul p h hker
+  obtain ⟨a', ha'⟩ := exists_toBDeRhamPlus_pow_mul_eq_natCast_pow_mul p h hker
     (m := m) (a := a) ⟨y - x * v, by linear_combination hy⟩
   have hy' : (p : BDeRhamPlus R p) ^ m * y =
       BMaxPlus.toBDeRhamPlus p h (algebraMap (AMax p R) (BMaxPlus p R) a') +
@@ -172,6 +168,13 @@ theorem exists_fontaineThetaBDeRhamPlus_mul_mem_range
   -- `e = ξ ^ m δ` with `θ δ ≠ 0`
   obtain ⟨m, δ, hδ, hθδ⟩ :=
     TauCeti.exists_eq_toBDeRhamPlus_pow_mul_and_fontaineThetaBDeRhamPlus_ne_zero R p hker he
+  -- a class in the image of `O` modulo `P` vanishes exactly when its representative lies in `P`
+  have hmk (P : Submodule (AMax p R) (BDeRhamPlus R p)) (s : AMax p R) (x : M) :
+      s • (⟨_, LinearMap.mem_range_self (P.mkQ ∘ₗ O) x⟩ : LinearMap.range (P.mkQ ∘ₗ O)) = 0 ↔
+        s • O x ∈ P := by
+    rw [← Submodule.coe_eq_zero, Submodule.coe_smul,
+      Submodule.coe_mk _ (LinearMap.mem_range_self (P.mkQ ∘ₗ O) x), LinearMap.comp_apply,
+      ← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
   -- the image of `O` in `B_dR⁺ ⧸ (A_max + ξ ^ (m + 1) B_dR⁺)` is a finite `p`-power torsion module,
   -- so one power `p ^ c` moves the image of `O` into `A_max + ξ ^ (m + 1) B_dR⁺`
   set P := LinearMap.range (Algebra.linearMap (AMax p R) (BDeRhamPlus R p)) ⊔
@@ -180,11 +183,8 @@ theorem exists_fontaineThetaBDeRhamPlus_mul_mem_range
     (M := LinearMap.range (P.mkQ ∘ₗ O)) (S := Submonoid.powers (p : AMax p R)) <| by
       rintro ⟨_, x, rfl⟩
       obtain ⟨l, a, ha⟩ :=
-        exists_xi_pow_dvd_natCast_pow_mul_sub_toBDeRhamPlus p h hker (m + 1) (O x)
-      refine ⟨⟨_, (Submonoid.mem_powers_iff _ _).mpr ⟨l, rfl⟩⟩, Subtype.ext ?_⟩
-      rw [Submonoid.mk_smul, Submodule.coe_smul, ZeroMemClass.coe_zero,
-        Submodule.coe_mk _ (LinearMap.mem_range_self (P.mkQ ∘ₗ O) x), LinearMap.comp_apply,
-        ← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+        exists_toBDeRhamPlus_pow_dvd_natCast_pow_mul_sub p h hker (m + 1) (O x)
+      refine ⟨⟨_, (Submonoid.mem_powers_iff _ _).mpr ⟨l, rfl⟩⟩, (hmk P _ x).mpr ?_⟩
       refine Submodule.mem_sup.mpr ⟨_, ⟨a, rfl⟩, _, mem_span_singleton.mpr ha, ?_⟩
       rw [Algebra.linearMap_apply, halg, hsmul, add_sub_cancel]
   obtain ⟨c, rfl⟩ := (Submonoid.mem_powers_iff _ _).mp hs
@@ -193,12 +193,7 @@ theorem exists_fontaineThetaBDeRhamPlus_mul_mem_range
     (((TauCeti.isUnit_natCast_bDeRhamPlus R p).pow _).map (fontaineThetaBDeRhamPlus R p))]
     exact hθδ
   -- `p ^ c e z = a + ξ ^ (m + 1) v`
-  have hcx : (p : AMax p R) ^ c • O x ∈ P := by
-    have := congrArg Subtype.val (hc (x := ⟨_, x, rfl⟩))
-    rwa [Submodule.coe_smul, ZeroMemClass.coe_zero,
-      Submodule.coe_mk _ (LinearMap.mem_range_self (P.mkQ ∘ₗ O) x), LinearMap.comp_apply,
-      ← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at this
-  obtain ⟨_, ⟨a, rfl⟩, _, hw, hsum⟩ := Submodule.mem_sup.mp hcx
+  obtain ⟨_, ⟨a, rfl⟩, _, hw, hsum⟩ := Submodule.mem_sup.mp ((hmk P _ x).mp (hc (x := ⟨_, x, rfl⟩)))
   obtain ⟨v, rfl⟩ := mem_span_singleton.mp ((Submodule.restrictScalars_mem _ _ _).mp hw)
   rw [Algebra.linearMap_apply, hx, hsmul, Algebra.smul_def, hδ, halg] at hsum
   have hy : BMaxPlus.toBDeRhamPlus p h (algebraMap (AMax p R) (BMaxPlus p R) a) +

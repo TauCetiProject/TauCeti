@@ -31,6 +31,10 @@ For a generator `ξ` of `ker θ`, the ring `A_cris` is presented by
 * `AMax p R`, `BMaxPlus p R`: the completion of `A_inf[ker θ / p]`, and its localization at `p`.
 * `toAMax p R`, `toBMaxPlus p R`: the comparison maps `A_cris → A_max` and `B⁺_cris → B⁺_max`.
 
+## Provenance
+
+The `ℚ_[p]`-algebra structure on `B⁺_cris` follows David Loeffler's TauCeti pull request #67228.
+
 ## References
 
 * J.-M. Fontaine, *Le corps des périodes p-adiques*, Astérisque **223** (1994), §§2.2–2.3.
@@ -52,30 +56,23 @@ variable (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [Fact ¬IsUnit (p : R
 /-- The integral crystalline period ring `A_cris` of `R`: the `p`-adic completion of the
 divided-power envelope `A_inf[x ^ n / n! | x ∈ ker θ]`.
 
-This realises TauCetiRoadmap, `PadicPeriodRings/README.md`, §4.3 at `ece7efb69`: "Define the
-canonical public `TauCeti.Perfectoid.ACris` as the separated `p`-adic completion of `D(I)` using
-Mathlib's ordinary AdicCompletion. Its parameters include the Fontaine data or kernel ideal and do
-not include a chosen theta-kernel generator or cyclotomic sequence." -/
+Roadmap section: PadicPeriodRings §4.3. -/
 abbrev ACris := periodPDEnvelopeOfIdeal.Completion p (RingHom.ker (fontaineTheta R p))
 
 /-- The ring `B⁺_cris = A_cris[1/p]` of `R`.
 
-This realises TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "Define
-`BCrisPlus` as the named localization of `ACris` at `p`". -/
+Roadmap section: PadicPeriodRings §5.1. -/
 abbrev BCrisPlus := Localization.Away (p : ACris p R)
 
 /-- The integral maximal period ring `A_max` of `R`: the `p`-adic completion of
 `A_inf[x / p | x ∈ ker θ]`.
 
-This realises TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Define `A_max` as
-the separated `p`-adic completion of the subalgebra `A[I/p]=A[x/p | x∈I]⊆A[1/p]`, with no generator
-chosen in its data or definition." -/
+Roadmap section: PadicPeriodRings §5.2. -/
 abbrev AMax := periodMaxEnvelopeOfIdeal.Completion p (RingHom.ker (fontaineTheta R p))
 
 /-- The ring `B⁺_max = A_max[1/p]` of `R`.
 
-This realises TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Set
-`B_max⁺=A_max[1/p]`." -/
+Roadmap section: PadicPeriodRings §5.2. -/
 abbrev BMaxPlus := Localization.Away (p : AMax p R)
 
 /-- The rational scalars of `B⁺_cris = A_cris[1/p]`, extending the `p`-adic integer scalars of
@@ -129,20 +126,18 @@ theorem toAMax_def :
   (rfl)
 
 /-- The comparison map `B⁺_cris → B⁺_max`, obtained from `toAMax` by inverting `p`. -/
-def toBMaxPlus : BCrisPlus p R →ₐ[ℚ_[p]] BMaxPlus p R where
-  __ := Localization.awayNatCastMap p (toAMax p R).toRingHom
-  commutes' := Localization.awayNatCastMap_algebraMap_of_isLocalization ℤ_[p] p _
-    ((toAMax p R).restrictScalars ℤ_[p]).commutes
+def toBMaxPlus : BCrisPlus p R →ₐ[ℚ_[p]] BMaxPlus p R :=
+  Localization.awayNatCastMapₐ ℚ_[p] p ((toAMax p R).restrictScalars ℤ_[p])
 
-/-- As a ring homomorphism, `toBMaxPlus` is the localization of `toAMax` at `p`. -/
-theorem toBMaxPlus_toRingHom :
-    (toBMaxPlus p R : BCrisPlus p R →+* BMaxPlus p R) =
-      Localization.awayNatCastMap p (toAMax p R).toRingHom := (rfl)
+/-- `toBMaxPlus` is the localization of `toAMax` at `p`. -/
+theorem toBMaxPlus_def :
+    toBMaxPlus p R =
+      Localization.awayNatCastMapₐ ℚ_[p] p ((toAMax p R).restrictScalars ℤ_[p]) := (rfl)
 
 @[simp]
 theorem toBMaxPlus_algebraMap (x : ACris p R) :
     toBMaxPlus p R (algebraMap (ACris p R) (BCrisPlus p R) x) =
-      algebraMap (AMax p R) (BMaxPlus p R) (toAMax p R x) :=
-  Localization.awayNatCastMap_algebraMap p (toAMax p R).toRingHom x
+      algebraMap (AMax p R) (BMaxPlus p R) (toAMax p R x) := by
+  simp [toBMaxPlus]
 
 end TauCeti.Perfectoid

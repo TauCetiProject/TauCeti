@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.AMax
+import TauCeti.Algebra.Ring.Action.End
 
 /-!
 # Structures on the period ring `B⁺_max`
@@ -23,6 +24,7 @@ Frobenius, the map `θ` and the monoid actions of `A_max`.
 
 ## Main results
 
+* `BMaxPlus.algebraMap_injective`: `A_max` embeds in `B⁺_max`.
 * `BMaxPlus.map_id`, `BMaxPlus.map_comp`: functoriality.
 * `BMaxPlus.frobenius_map`, `BMaxPlus.theta_map`: naturality of the Frobenius and of `θ`.
 * `BMaxPlus.frobenius_smul`, `BMaxPlus.theta_smul`: equivariance of the Frobenius and of `θ`.
@@ -59,6 +61,11 @@ theorem isUnit_natCast : IsUnit (p : BMaxPlus p R) := by
   simpa only [map_natCast] using
     IsLocalization.Away.algebraMap_isUnit (S := BMaxPlus p R) (p : AMax p R)
 
+variable (R) in
+/-- The ring `A_max` embeds in `B⁺_max = A_max[1/p]`. -/
+theorem algebraMap_injective : Function.Injective (algebraMap (AMax p R) (BMaxPlus p R)) :=
+  periodMaxEnvelopeOfIdeal.Completion.algebraMap_localizationAway_injective p _
+
 section Map
 
 /-- The map `B⁺_max(R) → B⁺_max(S)` induced by a ring homomorphism `f : R →+* S`. -/
@@ -83,10 +90,12 @@ theorem map_algebraMap_wittVector (f : R →+* S) (w : WittVector p (PreTilt R p
   rw [IsScalarTower.algebraMap_apply _ (AMax p R), map_algebraMap, AMax.map_algebraMap,
     ← IsScalarTower.algebraMap_apply]
 
+/-- The map induced by the identity of `R` is the identity. -/
 @[simp]
 theorem map_id : map p (RingHom.id R) = AlgHom.id ℚ_[p] (BMaxPlus p R) :=
   DFunLike.ext _ _ fun x ↦ by simp [map]
 
+/-- The map induced by a composite is the composite of the induced maps. -/
 theorem map_comp (g : S →+* T) (f : R →+* S) : map p (g.comp f) = (map p g).comp (map p f) :=
   DFunLike.ext _ _ fun x ↦ by
     simp [map, AMax.map_comp, AlgHom.comp_toRingHom, Localization.awayNatCastMap_comp]
@@ -184,28 +193,23 @@ algebra structures of the completion. -/
 instance instSMul : SMul G (BMaxPlus p R) where
   smul g := map p (MulSemiringAction.toRingHom G R g)
 
+variable {p}
+
+/-- An element `g` acts by the map induced by `r ↦ g • r`. -/
+theorem smul_def (g : G) (x : BMaxPlus p R) :
+    g • x = map p (MulSemiringAction.toRingHom G R g) x :=
+  (rfl)
+
 /-- A monoid acting on `R` by ring endomorphisms acts on `B⁺_max(R)` by functoriality. -/
 instance instMulSemiringAction : MulSemiringAction G (BMaxPlus p R) where
-  one_smul x := by
-    change map p (MulSemiringAction.toRingHom G R 1) x = x
-    rw [show MulSemiringAction.toRingHom G R 1 = RingHom.id R from RingHom.ext (one_smul G), map_id,
-      AlgHom.id_apply]
+  one_smul x := by rw [smul_def, MulSemiringAction.toRingHom_one, map_id, AlgHom.id_apply]
   mul_smul g h x := by
-    change map p (MulSemiringAction.toRingHom G R (g * h)) x =
-      map p (MulSemiringAction.toRingHom G R g) (map p (MulSemiringAction.toRingHom G R h) x)
-    rw [show MulSemiringAction.toRingHom G R (g * h) = (MulSemiringAction.toRingHom G R g).comp
-      (MulSemiringAction.toRingHom G R h) from RingHom.ext (mul_smul g h), map_comp,
-      AlgHom.comp_apply]
+    rw [smul_def, MulSemiringAction.toRingHom_mul, map_comp, AlgHom.comp_apply, ← smul_def,
+      ← smul_def]
   smul_zero _ := map_zero _
   smul_add _ := map_add _
   smul_one _ := map_one _
   smul_mul _ := map_mul _
-
-variable {p}
-
-theorem smul_def (g : G) (x : BMaxPlus p R) :
-    g • x = map p (MulSemiringAction.toRingHom G R g) x :=
-  (rfl)
 
 theorem smul_algebraMap (g : G) (x : AMax p R) :
     g • algebraMap (AMax p R) (BMaxPlus p R) x =
@@ -217,6 +221,9 @@ instance : SMulDistribClass G (AMax p R) (BMaxPlus p R) :=
 
 instance : SMulCommClass G ℚ_[p] (BMaxPlus p R) :=
   ⟨fun g c x ↦ by simp only [smul_def, map_smul]⟩
+
+instance : SMulCommClass G ℤ_[p] (BMaxPlus p R) :=
+  ⟨fun g c x ↦ by rw [← algebraMap_smul ℚ_[p] c x, smul_comm, algebraMap_smul]⟩
 
 /-- A ring homomorphism which intertwines actions on `R` and `S` induces a map which intertwines the
 actions on `B⁺_max(R)` and `B⁺_max(S)`. -/

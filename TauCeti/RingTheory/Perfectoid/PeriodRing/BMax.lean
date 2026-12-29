@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.PeriodLine
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
+import TauCeti.Algebra.Ring.Action.End
+import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
 
 /-!
 # The maximal period ring `B_max`
@@ -20,9 +22,9 @@ Frobenius multiplies the period line by `p`, and a group acting on `R` permutes 
 of the line. So Frobenius and the action are defined for every `R`. The map induced by a ring
 homomorphism `R → S` needs the hypothesis that nonzero periods go to nonzero periods.
 
-If `R` is a domain with principal `ker θ`, then `B⁺_max` embeds in `B_max`, and `B_max` is
-`B⁺_max[1/t]` for every nonzero element `t` of the period line, for instance for `t = log [ε]` with
-`ε` a primitive compatible system of `p`-power roots of unity.
+If `R` is a domain, then `B_max` is `B⁺_max[1/t]` for every nonzero element `t` of the period line.
+If moreover `ker θ` is principal, then `B⁺_max` embeds in `B_max`, and one can take `t = log [ε]`
+with `ε` a primitive compatible system of `p`-power roots of unity.
 
 ## Main definitions
 
@@ -38,9 +40,11 @@ If `R` is a domain with principal `ker θ`, then `B⁺_max` embeds in `B_max`, a
 
 * `BMax.isLocalization_away`, `BMax.algebraMap_injective`: `B_max = B⁺_max[1/t]`, and `B⁺_max`
   embeds in it.
+* `BMax.isLocalization_away_mu`: `B_max = B⁺_max[1/μ]` with `μ = [ε] - 1`, for a primitive root
+  system `ε`.
 * `BMax.isUnit_algebraMap_frobenius`, `BMax.isUnit_algebraMap_smul`: the images of a nonzero period
   under Frobenius and under the action are units of `B_max`.
-* `BMax.eq_map`, `BMax.eq_frobenius`, `BMax.toRingHom_eq_of_algebraMap`: uniqueness.
+* `BMax.eq_map`, `BMax.eq_frobenius`, `BMax.apply_eq_smul_of_algebraMap`: uniqueness.
 * `BMax.frobenius_smul`: Frobenius commutes with the action.
 * `BMax.smul_periodUnit_zpow`, `BMax.zpow_smul_smul_periodUnit_zpow_neg`: the action on powers of a
   period.
@@ -51,7 +55,7 @@ The action corresponds to `New.Period.actBmax` in
 `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean. The
-composition formula `BMax.frobenius_pow_comp_smul_comp` adapts the scalar part of
+composition formula `BMax.iterate_frobenius_smul_iterate_frobenius_smul` adapts the scalar part of
 `New.Period.linearFrob_mul` in `src/Lib/PadicHodge/Crystalline/Regularity.lean` of the same
 repository.
 
@@ -83,27 +87,27 @@ theorem isUnit_algebraMap {x : BMaxPlus p R} (hx : x ∈ BMaxPlus.periodLine p R
 
 section Domain
 
-variable [IsDomain R] (h : (RingHom.ker (fontaineTheta R p)).IsPrincipal)
+variable [IsDomain R]
 
-include h
-
-/-- Let `R` be a domain such that the kernel of Fontaine's map is principal, and let `t` be any
-nonzero element of the period line of `B⁺_max`. Then `B_max` is the localization of `B⁺_max` away
-from `t`. -/
+/-- Let `R` be a domain and let `t` be any nonzero element of the period line of `B⁺_max`. Then
+`B_max` is the localization of `B⁺_max` away from `t`. -/
 theorem isLocalization_away {t : BMaxPlus p R} (ht : t ∈ BMaxPlus.periodLine p R) (h0 : t ≠ 0) :
     IsLocalization.Away t (BMax p R) :=
-  (IsLocalization.nonzeroClosure_iff_away (BMaxPlus.finrank_periodLine_of_mem p h ht h0) ht h0
+  (IsLocalization.nonzeroClosure_iff_away (BMaxPlus.finrank_periodLine_of_mem ht h0) ht h0
     (BMax p R)).mp inferInstance
 
 /-- The presentation `B_max ≃ B⁺_max[1/t]` attached to a nonzero element `t` of the period line of
-`B⁺_max`, for a domain `R` such that the kernel of Fontaine's map is principal.
+`B⁺_max`, for a domain `R`.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "supply
-`BMax≃BMaxPlus[1/t]` for every chosen Tate basis as a presentation." -/
+Roadmap section: PadicPeriodRings §5.2. -/
 def equivAway {t : BMaxPlus p R} (ht : t ∈ BMaxPlus.periodLine p R) (h0 : t ≠ 0) :
     BMax p R ≃ₐ[BMaxPlus p R] Localization.Away t :=
-  IsLocalization.nonzeroClosureEquivAway (BMaxPlus.finrank_periodLine_of_mem p h ht h0) ht h0
+  IsLocalization.nonzeroClosureEquivAway (BMaxPlus.finrank_periodLine_of_mem ht h0) ht h0
     (BMax p R) (Localization.Away t)
+
+variable (h : (RingHom.ker (fontaineTheta R p)).IsPrincipal)
+
+include h
 
 /-- If `R` is a domain such that the kernel of Fontaine's map is principal, `B⁺_max` embeds in
 `B_max`. -/
@@ -117,6 +121,16 @@ theorem nontrivial : Nontrivial (BMax p R) :=
   have : Nontrivial (BMaxPlus p R) := (frobeniusToBCrisPlus p R).toRingHom.domain_nontrivial
   (algebraMap_injective p h).nontrivial
 
+/-- Let `R` be a domain such that the kernel of Fontaine's map is principal, and let `ε` be a
+primitive root system. Then `B_max` is the localization of `B⁺_max` away from `μ = [ε] - 1`. -/
+theorem isLocalization_away_mu {ε : PreTilt R p} (hε : PreTilt.IsPrimitiveRootSystem ε) :
+    IsLocalization.Away (algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p R) (mu p ε))
+      (BMax p R) := by
+  have := isLocalization_away p (toBMaxPlus_mem_periodLine
+    (BCrisPlus.algebraMap_tateLogarithm_mem_periodLine p _))
+    (toBMaxPlus_tateLogarithm_ne_zero p hε h)
+  exact .of_associated (associated_toBMaxPlus_tateLogarithm_mu p hε)
+
 end Domain
 
 section Map
@@ -126,9 +140,7 @@ section Map
 for an isomorphism `f` (`BMaxPlus.mapsTo_map_periodLine`), and for an injective `f` if `S` is a
 domain with principal `ker θ` (`BMaxPlus.mapsTo_map_periodLine_of_injective`).
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Require
-compatibility of these localizations with `BCris→BMax`, Frobenius, Galois, topology and
-filtration". -/
+Roadmap section: PadicPeriodRings §5.2. -/
 def map (f : R →+* S) (hf : Set.MapsTo (BMaxPlus.map p f)
     {x | x ∈ BMaxPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BMaxPlus.periodLine p S ∧ y ≠ 0}) :
     BMax p R →ₐ[ℚ_[p]] BMax p S :=
@@ -161,12 +173,16 @@ theorem eq_map {g : BMax p R →+* BMax p S}
       algebraMap (BMaxPlus p S) (BMax p S) (BMaxPlus.map p f x)) : g = map p f hf :=
   Localization.eq_nonzeroClosureMap _ hf hg
 
+/-- The identity of `R` induces the identity of `B_max(R)`. The hypothesis `h` always holds, by
+`BMaxPlus.mapsTo_map_periodLine`. -/
 @[simp]
 theorem map_id (h : Set.MapsTo (BMaxPlus.map p (RingHom.id R))
     {x | x ∈ BMaxPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BMaxPlus.periodLine p R ∧ y ≠ 0}) :
     map p (RingHom.id R) h = AlgHom.id ℚ_[p] (BMax p R) :=
   AlgHom.toRingHom_injective (eq_map p (RingHom.id R) h (g := RingHom.id _) fun _ ↦ by simp).symm
 
+/-- The map induced by a composite is the composite of the induced maps, if `f`, `g` and `g ∘ f`
+send nonzero periods of the plus rings to nonzero periods. -/
 theorem map_comp (g : S →+* T) (hg : Set.MapsTo (BMaxPlus.map p g)
     {x | x ∈ BMaxPlus.periodLine p S ∧ x ≠ 0} {y | y ∈ BMaxPlus.periodLine p T ∧ y ≠ 0})
     (hgf : Set.MapsTo (BMaxPlus.map p (g.comp f))
@@ -180,7 +196,7 @@ as `B⁺_max(R) → B⁺_max(S)` is. -/
 theorem map_injective [IsDomain S] (h : (RingHom.ker (fontaineTheta S p)).IsPrincipal)
     (hinj : Function.Injective (BMaxPlus.map p f)) : Function.Injective (map p f hf) :=
   Localization.nonzeroClosureMap_injective hf hinj
-    (BMaxPlus.nonzeroClosure_periodLine_le_nonZeroDivisors p h)
+    (BMax.algebraMap_injective p h)
 
 end Map
 
@@ -190,9 +206,7 @@ variable (R) in
 /-- The Frobenius endomorphism of `B_max`. It extends the Frobenius of `B⁺_max`, which multiplies
 the period line by `p`. No hypothesis on `R` is needed.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Require
-compatibility of these localizations with `BCris→BMax`, Frobenius, Galois, topology and
-filtration". -/
+Roadmap section: PadicPeriodRings §5.2. -/
 def frobenius : BMax p R →ₐ[ℚ_[p]] BMax p R :=
   Localization.nonzeroClosureMap (BMaxPlus.frobenius p R) BMaxPlus.mapsTo_frobenius_periodLine
 
@@ -263,9 +277,7 @@ the map induced by `r ↦ g • r` need not extend to `B_max`.
 This is a separate instance because otherwise the search for `SMul G (BMax p R)` first tries the
 algebra structures of the localization and of the completion.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.2 at `ece7efb69`: "Require
-compatibility of these localizations with `BCris→BMax`, Frobenius, Galois, topology and
-filtration". -/
+Roadmap section: PadicPeriodRings §5.2. -/
 instance instSMul : SMul G (BMax p R) where
   smul g := map p (MulSemiringAction.toRingHom G R g) (BMaxPlus.mapsTo_smul_periodLine g)
 
@@ -314,21 +326,10 @@ instance : SMulCommClass G ℤ_[p] (BMax p R) :=
 variable (p) in
 /-- An action of `G` on `B_max(R)` by ring endomorphisms which extends the action on `B⁺_max(R)`
 is the given one. -/
-theorem toRingHom_eq_of_algebraMap (ρ : G →* (BMax p R →+* BMax p R))
+theorem apply_eq_smul_of_algebraMap (ρ : G →* (BMax p R →+* BMax p R))
     (hρ : ∀ (g : G) (x : BMaxPlus p R), ρ g (algebraMap (BMaxPlus p R) (BMax p R) x) =
       algebraMap (BMaxPlus p R) (BMax p R) (g • x)) (g : G) (x : BMax p R) : ρ g x = g • x :=
   RingHom.congr_fun (eq_map p _ (BMaxPlus.mapsTo_smul_periodLine g) (hρ g)) x
-
-/-- The action of `g` on a fraction `x / s` of `B_max` is the element `v` with `g x = (g s) v`. -/
-theorem smul_mk'_eq_iff (g : G) (x : BMaxPlus p R) (s : (BMaxPlus.periodLine p R).nonzeroClosure)
-    (v : BMax p R) :
-    g • IsLocalization.mk' (BMax p R) x s = v ↔ algebraMap (BMaxPlus p R) (BMax p R) (g • x) =
-      algebraMap (BMaxPlus p R) (BMax p R) (g • (s : BMaxPlus p R)) * v := by
-  have hs := (IsLocalization.map_units (BMax p R) s).map (MulSemiringAction.toRingHom G _ g)
-  rw [MulSemiringAction.toRingHom_apply, smul_algebraMap] at hs
-  rw [← hs.mul_right_inj, ← smul_algebraMap g (s : BMaxPlus p R), ← smul_mul',
-    IsLocalization.mul_mk'_eq_mk'_of_mul, mul_comm, IsLocalization.mk'_mul_cancel_right,
-    smul_algebraMap]
 
 /-- An element of a group acting on `R` sends the nonzero elements of the period line of `B⁺_max`
 to units of `B_max`. -/
@@ -384,40 +385,22 @@ section FrobeniusPow
 
 variable {G : Type*} [Group G] [MulSemiringAction G R]
 
-/-- The action of `ℕ × G` attached to an endomorphism of a ring which commutes with an action
-of `G`. -/
-private def powMonoidHom {B : Type*} [Semiring B] [MulSemiringAction G B] (f : B →+* B)
-    (hf : ∀ (g : G) (x : B), f (g • x) = g • f x) : Multiplicative ℕ × G →* (B →+* B) :=
-  MonoidHom.noncommCoprod (powersHom _ f)
-    { toFun := MulSemiringAction.toRingHom G B
-      map_one' := RingHom.ext (one_smul G)
-      map_mul' := fun g h ↦ RingHom.ext (mul_smul g h) } fun n g ↦ by
-    rw [powersHom_apply]
-    exact Commute.pow_left (RingHom.ext (hf g)) n.toAdd
-
-private theorem powMonoidHom_apply {B : Type*} [Semiring B] [MulSemiringAction G B] (f : B →+* B)
-    (hf : ∀ (g : G) (x : B), f (g • x) = g • f x) (x : Multiplicative ℕ × G) (y : B) :
-    powMonoidHom f hf x y = f^[x.1.toAdd] (x.2 • y) := by
-  rw [powMonoidHom, MonoidHom.noncommCoprod_apply, RingHom.coe_mul, Function.comp_apply,
-    powersHom_apply, RingHom.coe_pow]
-  rfl
-
 variable (R G) in
 /-- **The action of `ℕ × G` on `B_max`**: the monoid `ℕ × G`, with `ℕ` written multiplicatively,
 acts on `B_max` by ring endomorphisms, `(n, g)` acting by `φ ^ n ∘ g` with `φ` the Frobenius. This
 is an action because `φ` commutes with the action of `G`. -/
 def frobeniusPowMapMonoidHom : Multiplicative ℕ × G →* (BMax p R →+* BMax p R) :=
-  powMonoidHom (frobenius p R : BMax p R →+* BMax p R) frobenius_smul
+  TauCeti.MulSemiringAction.powProdHom (frobenius p R : BMax p R →+* BMax p R) frobenius_smul
 
 /-- `(n, g) ∈ ℕ × G` acts on `B_max` by `φ ^ n ∘ g`. -/
 @[simp]
 theorem frobeniusPowMapMonoidHom_apply (x : Multiplicative ℕ × G) (y : BMax p R) :
     frobeniusPowMapMonoidHom p R G x y = (frobenius p R)^[x.1.toAdd] (x.2 • y) :=
-  powMonoidHom_apply ..
+  TauCeti.MulSemiringAction.powProdHom_apply_apply ..
 
 /-- The operators given by a group element followed by a Frobenius power compose by multiplying the
 group elements and adding the Frobenius exponents. -/
-theorem frobenius_pow_comp_smul_comp (s t : G) (m n : ℕ) (y : BMax p R) :
+theorem iterate_frobenius_smul_iterate_frobenius_smul (s t : G) (m n : ℕ) (y : BMax p R) :
     (frobenius p R)^[m] (s • (frobenius p R)^[n] (t • y)) =
       (frobenius p R)^[m + n] ((s * t) • y) := by
   simpa using RingHom.congr_fun
@@ -448,9 +431,9 @@ theorem smul_periodUnit_zpow (c : ℤ) :
       ((a ^ c : ℤ_[p]ˣ) : ℤ_[p]) • ((periodUnit ht h0 ^ c : (BMax p R)ˣ) : BMax p R) := by
   have h : g • (periodUnit ht h0 : BMax p R) =
       (algebraMap ℤ_[p] (BMax p R)).toMonoidHom a * periodUnit ht h0 := by
-    rw [coe_periodUnit, smul_algebraMap, ha, ← algebraMap_smul (BMaxPlus p R) (a : ℤ_[p]) t,
+    rw [RingHom.coe_toMonoidHom, coe_periodUnit, smul_algebraMap, ha,
+      ← algebraMap_smul (BMaxPlus p R) (a : ℤ_[p]) t,
       smul_eq_mul, map_mul, ← IsScalarTower.algebraMap_apply]
-    rfl
   rw [Algebra.smul_def]
   exact TauCeti.smul_val_zpow_eq_map_zpow_mul (G := G) (u := a) (t := periodUnit ht h0)
     (algebraMap ℤ_[p] (BMax p R)).toMonoidHom h c

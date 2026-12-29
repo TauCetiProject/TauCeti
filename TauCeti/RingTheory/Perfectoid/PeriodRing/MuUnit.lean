@@ -28,7 +28,6 @@ Fontaine's map is principal, `t` is a unit of `B_cris`. So `μ` is a unit of `B_
 * `BCrisPlus.algebraMap_mu_dvd_logTeichmuller`, `BCrisPlus.algebraMap_mu_dvd_tateLogarithm`: `μ`
   divides `t` in `B⁺_cris`.
 * `BCris.isUnit_algebraMap_mu`: `μ` is a unit of `B_cris`.
-* `BCris.eq_ofAwayMu`: the map `A_inf[1/μ] → B_cris` is the only map of `A_inf`-algebras.
 
 ## References
 
@@ -51,8 +50,8 @@ variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R
 
 namespace BCrisPlus
 
-/-- Let `x` be an element of the tilt with untilt one and `μ = [x] - 1`. If `ξ = μ / φ⁻¹(μ)` lies in
-the kernel of Fontaine's map, then `μ` divides `log [x]` in `B⁺_cris`. -/
+/-- Let `x` be an element of the tilt with untilt one and `μ = [x] - 1`. If `ξ = xi p x` lies in the
+kernel of Fontaine's map, then `μ` divides `log [x]` in `B⁺_cris`. -/
 theorem algebraMap_mu_dvd_logTeichmuller {x : Additive (tateSubgroup R p)}
     (hξ : xi p x.toMul.val.val ∈ RingHom.ker (fontaineTheta R p)) :
     algebraMap (WittVector p (PreTilt R p)) (BCrisPlus p R) (mu p x.toMul.val.val) ∣
@@ -105,11 +104,6 @@ noncomputable def ofAwayMu :
     (f := Algebra.ofId (WittVector p (PreTilt R p)) (BCris p R)) <| by
       rintro ⟨_, n, rfl⟩
       simpa only [Algebra.ofId_apply, map_pow] using (isUnit_algebraMap_mu p h hε).pow n
-
-/-- `ofAwayMu` is the only map `A_inf[1/μ] → B_cris` of `A_inf`-algebras. -/
-theorem eq_ofAwayMu (f : Localization.Away (mu p ε) →ₐ[WittVector p (PreTilt R p)] BCris p R) :
-    f = ofAwayMu p h hε :=
-  IsLocalization.algHom_ext (Submonoid.powers (mu p ε)) (Algebra.ext_id _ _ _)
 
 end BCris
 

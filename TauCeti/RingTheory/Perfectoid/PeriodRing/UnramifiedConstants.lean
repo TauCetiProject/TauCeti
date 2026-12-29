@@ -16,9 +16,9 @@ Let `R` be a `p`-adically complete ring in which `p` is not a unit, `k` a perfec
 characteristic `p` and `ι : W(k) →+* R` a ring homomorphism. In the main case `R = O_C` for a
 complete algebraically closed extension `C` of a `p`-adic field with residue field `k`, and `ι` is
 the Cohen inclusion. By the adjunction `PreTilt.wittVectorHomEquiv`, `ι` is the composition of
-Fontaine's map with the Witt vector map of a unique `k →+* R♭`. This lifts `ι` to a ring
-homomorphism `W(k) → A_cris(R)`, and, if `k` is a field, inverting `p` gives a ring homomorphism
-`K₀ = W(k)[1/p] → B⁺_cris(R)`.
+Fontaine's map with the Witt vector map of a unique `k →+* R♭`. This gives a ring
+homomorphism `W(k) → A_cris(R)`, which lifts `ι` through `θ_cris` if `p` is regular in `R`, and, if
+`k` is a field, inverting `p` gives a ring homomorphism `K₀ = W(k)[1/p] → B⁺_cris(R)`.
 
 These maps extend the `p`-adic scalars, are natural in `R`, and carry the Frobenius of `K₀` to the
 Frobenius of `B⁺_cris`. If a monoid acts on `R` and fixes the image of `ι`, it fixes the constants.
@@ -55,8 +55,9 @@ namespace ACris
 
 variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p] (ι : WittVector p k →+* R)
 
-/-- The lift `W(k) →+* A_cris(R)` of a ring homomorphism `ι : W(k) →+* R` through `θ_cris`. It is
-the Witt vector map of the homomorphism `k →+* R♭` adjoint to `ι`. -/
+/-- The ring homomorphism `W(k) →+* A_cris(R)` attached to a ring homomorphism `ι : W(k) →+* R`. It
+is the Witt vector map of the homomorphism `k →+* R♭` adjoint to `ι`. If `p` is regular in `R`, so
+that `θ_cris` is defined, it is a lift of `ι` through `θ_cris` (`theta_unramifiedConstants`). -/
 def unramifiedConstants : WittVector p k →+* ACris p R :=
   (algebraMap (WittVector p (PreTilt R p)) (ACris p R)).comp
     (WittVector.map ((PreTilt.wittVectorHomEquiv p k R).symm ι))

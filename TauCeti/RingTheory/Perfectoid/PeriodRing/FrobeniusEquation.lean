@@ -31,8 +31,8 @@ Frobenius `φ` of `B⁺_max`.
   `A_inf`.
 * `TauCeti.Perfectoid.BMaxPlus.algebraMap_wittVector_injective`: over such a ring, `A_inf`
   embeds in `B⁺_max`.
-* `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_frobenius_sub`: if every monic
-  polynomial of positive degree over `R♭` has a root, then every `b ∈ B⁺_max` has a multiple
+* `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_frobenius_sub_add_mu_pow_mul`: if every
+  monic polynomial of positive degree over `R♭` has a root, then every `b ∈ B⁺_max` has a multiple
   `p ^ n b = (φ(c) - ξ ^ m c) + μ ^ (m + 1) (d - φ(ξ) φ(d))` with `c ∈ A_inf`.
 
 ## Provenance
@@ -119,9 +119,9 @@ end ValuationRing
 generate the kernel of Fontaine's map on `A_inf`. For every `m`, every `b ∈ B⁺_max` has a multiple
 `p ^ n b` of the form `φ(c) - ξ ^ m c + μ ^ (m + 1) (d - φ(ξ) φ(d))` with `c ∈ A_inf` and
 `d ∈ B⁺_max`. -/
-theorem exists_natCast_pow_mul_eq_frobenius_sub [IsAbsolutelyIntegrallyClosed (PreTilt R p)]
-    {ε : PreTilt R p} (hker : RingHom.ker (fontaineTheta R p) = Ideal.span {xi p ε}) (m : ℕ)
-    (b : BMaxPlus p R) :
+theorem exists_natCast_pow_mul_eq_frobenius_sub_add_mu_pow_mul
+    [IsAbsolutelyIntegrallyClosed (PreTilt R p)] {ε : PreTilt R p}
+    (hker : RingHom.ker (fontaineTheta R p) = Ideal.span {xi p ε}) (m : ℕ) (b : BMaxPlus p R) :
     ∃ (n : ℕ) (c : WittVector p (PreTilt R p)) (d : BMaxPlus p R), (p : BMaxPlus p R) ^ n * b =
       algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p R)
           (WittVector.frobenius c - xi p ε ^ m * c) +
@@ -129,7 +129,7 @@ theorem exists_natCast_pow_mul_eq_frobenius_sub [IsAbsolutelyIntegrallyClosed (P
           (d - algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p R)
             (WittVector.frobenius (xi p ε)) * frobenius p R d) := by
   simpa only [frobenius_def, Localization.coe_awayNatCastMapₐ] using
-    Completion.exists_natCast_pow_mul_eq_frobenius_sub hker
+    Completion.exists_natCast_pow_mul_eq_frobenius_sub_add_mu_pow_mul hker
       (φ := (AMax.frobenius p R : AMax p R →+* AMax p R)) (AMax.frobenius_algebraMap p) m b
 
 end TauCeti.Perfectoid.BMaxPlus

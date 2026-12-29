@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.IdealEnvelope.Functoriality
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
+import TauCeti.Algebra.Ring.Action.End
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -99,10 +100,12 @@ theorem map_divP (f : R →+* S) (x : RingHom.ker (fontaineTheta R p)) :
         ker_fontaineTheta_le_comap f x.property⟩ :=
   Completion.map_divP ..
 
+/-- The map induced by the identity of `R` is the identity. -/
 @[simp]
 theorem map_id : map p (RingHom.id R) = AlgHom.id ℤ_[p] (AMax p R) :=
   AlgHom.toRingHom_injective (Completion.eq_map p _ _ fun w ↦ by simp).symm
 
+/-- The map induced by a composite is the composite of the induced maps. -/
 theorem map_comp (g : S →+* T) (f : R →+* S) : map p (g.comp f) = (map p g).comp (map p f) :=
   AlgHom.toRingHom_injective
     (Completion.eq_map p _ _ fun w ↦ by simp [PreTilt.map_comp, WittVector.map_comp]).symm
@@ -158,6 +161,11 @@ def theta (hp : IsSMulRegular R (p : R)) : AMax p R →+* R :=
 
 variable (hp : IsSMulRegular R (p : R))
 
+/-- The map `θ` on `A_max` is the lift of Fontaine's map to the completed envelope. -/
+theorem theta_def : theta p hp = Completion.lift hp (fontaineTheta R p)
+    (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by simp [RingHom.mem_ker.mp hx]) :=
+  (rfl)
+
 @[simp]
 theorem theta_algebraMap (w : WittVector p (PreTilt R p)) :
     theta p hp (algebraMap (WittVector p (PreTilt R p)) (AMax p R) w) = fontaineTheta R p w :=
@@ -167,10 +175,7 @@ theorem theta_algebraMap (w : WittVector p (PreTilt R p)) :
 @[simp]
 theorem theta_divP (x : RingHom.ker (fontaineTheta R p)) :
     theta p hp (Completion.divP p (RingHom.ker (fontaineTheta R p)) x) = 0 := by
-  apply hp
-  simp only [smul_eq_mul]
-  rw [← map_natCast (theta p hp), ← map_mul, Completion.natCast_mul_divP, theta_algebraMap,
-    RingHom.mem_ker.mp x.property, mul_zero]
+  rw [theta_def, Completion.lift_divP_eq_iff, RingHom.mem_ker.mp x.property, mul_zero]
 
 /-- The extension of `θ` to `A_max` is unique. -/
 theorem eq_theta {g : AMax p R →+* R}
@@ -197,28 +202,23 @@ algebra structures of the completion. -/
 instance instSMul : SMul G (AMax p R) where
   smul g := map p (MulSemiringAction.toRingHom G R g)
 
+variable {p}
+
+/-- An element `g` acts by the map induced by `r ↦ g • r`. -/
+theorem smul_def (g : G) (x : AMax p R) :
+    g • x = map p (MulSemiringAction.toRingHom G R g) x :=
+  (rfl)
+
 /-- A monoid acting on `R` by ring endomorphisms acts on `A_max(R)` by functoriality. -/
 instance instMulSemiringAction : MulSemiringAction G (AMax p R) where
-  one_smul x := by
-    change map p (MulSemiringAction.toRingHom G R 1) x = x
-    rw [show MulSemiringAction.toRingHom G R 1 = RingHom.id R from RingHom.ext (one_smul G), map_id,
-      AlgHom.id_apply]
+  one_smul x := by rw [smul_def, MulSemiringAction.toRingHom_one, map_id, AlgHom.id_apply]
   mul_smul g h x := by
-    change map p (MulSemiringAction.toRingHom G R (g * h)) x =
-      map p (MulSemiringAction.toRingHom G R g) (map p (MulSemiringAction.toRingHom G R h) x)
-    rw [show MulSemiringAction.toRingHom G R (g * h) = (MulSemiringAction.toRingHom G R g).comp
-      (MulSemiringAction.toRingHom G R h) from RingHom.ext (mul_smul g h), map_comp,
-      AlgHom.comp_apply]
+    rw [smul_def, MulSemiringAction.toRingHom_mul, map_comp, AlgHom.comp_apply, ← smul_def,
+      ← smul_def]
   smul_zero _ := map_zero _
   smul_add _ := map_add _
   smul_one _ := map_one _
   smul_mul _ := map_mul _
-
-variable {p}
-
-theorem smul_def (g : G) (x : AMax p R) :
-    g • x = map p (MulSemiringAction.toRingHom G R g) x :=
-  (rfl)
 
 @[simp]
 theorem smul_algebraMap (g : G) (w : WittVector p (PreTilt R p)) :

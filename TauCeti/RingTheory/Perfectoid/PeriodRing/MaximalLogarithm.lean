@@ -58,14 +58,14 @@ namespace TauCeti.Perfectoid
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
   [IsAdicComplete (Ideal.span {(p : R)}) R]
 
-/-- Let `x` be an element of the tilt with untilt one and `μ = [x] - 1`. If `ξ = μ / φ⁻¹(μ)` lies in
-the kernel of Fontaine's map, then the image of `log [x]` in `A_max` is associated to `μ`. -/
+/-- Let `x` be an element of the tilt with untilt one and `μ = [x] - 1`. If `ξ = xi p x` lies in the
+kernel of Fontaine's map, then the image of `log [x]` in `A_max` is associated to `μ`. -/
 theorem associated_toAMax_logTeichmuller_mu {x : Additive (tateSubgroup R p)}
     (hξ : xi p x.toMul.val.val ∈ RingHom.ker (fontaineTheta R p)) :
     Associated (toAMax p R (ACris.logTeichmuller p x))
       (algebraMap (WittVector p (PreTilt R p)) (AMax p R) (mu p x.toMul.val.val)) := by
   rw [ACris.logTeichmuller_eq_logOneAdd, toAMax_def]
-  exact periodPDEnvelopeOfIdeal.associated_completionToMax_logOneAdd_mu hξ _
+  exact periodPDEnvelopeOfIdeal.associated_completionToMax_logOneAdd_mu hξ
 
 /-- The Frobenius of `A_max` multiplies the image of the integral Tate logarithm by `p`. -/
 @[simp]
@@ -123,7 +123,7 @@ theorem toBMaxPlus_tateLogarithm_mem_nonZeroDivisors :
   obtain ⟨hI, hξ⟩ := ker_eq_span_xi_toTateSubgroup p hε h
   rw [toBMaxPlus_algebraMap, ACris.tateLogarithm_tateModuleEquiv, ACris.logTeichmuller_eq_logOneAdd,
     toAMax_def]
-  exact periodPDEnvelopeOfIdeal.algebraMap_completionToMax_logOneAdd_mu_mem_nonZeroDivisors hI hξ _
+  exact periodPDEnvelopeOfIdeal.algebraMap_completionToMax_logOneAdd_mu_mem_nonZeroDivisors hI hξ
 
 /-- If the kernel of Fontaine's map is principal, the period `t = log [ε]` of a primitive root
 system is not zero in `B⁺_max`. -/
@@ -134,8 +134,9 @@ theorem toBMaxPlus_tateLogarithm_ne_zero :
   have hθ := RingHom.mem_ker.mp (hI ▸ Ideal.mem_span_singleton_self _)
   rw [toBMaxPlus_algebraMap, ACris.tateLogarithm_tateModuleEquiv, ACris.logTeichmuller_eq_logOneAdd,
     toAMax_def]
-  exact periodPDEnvelopeOfIdeal.algebraMap_completionToMax_logOneAdd_mu_ne_zero_of_theta_eq_zero
-    hI hξ hθ _
+  exact
+    periodPDEnvelopeOfIdeal.algebraMap_completionToMax_logOneAdd_mu_ne_zero_of_fontaineTheta_eq_zero
+      hI hξ hθ
 
 end PrimitiveRootSystem
 

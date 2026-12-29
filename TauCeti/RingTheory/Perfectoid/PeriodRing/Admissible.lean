@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMax
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.Defs.Filter
@@ -309,17 +311,6 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   {Γ : Type*} [Monoid Γ] (j : Γ →* (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))
   {T : Type*} [AddCommGroup T] [Module ℤ_[p] T] {ρ : Representation ℤ_[p] Γ T}
 
-/-- For a unit `u` of a nonzero `A`-algebra `B`, the element `u ⊗ 1` of `B ⊗ A` is not zero. -/
-private theorem tmul_one_ne_zero {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
-    [Nontrivial B] (u : Bˣ) : (u : B) ⊗ₜ[A] (1 : A) ≠ 0 := fun h ↦ by
-  simpa using congrArg (TensorProduct.rid A B) h
-
-/-- The kernel of Fontaine's map over `𝓞_ℂ_[p]` is principal. -/
-private theorem isPrincipal_ker_fontaineTheta :
-    (RingHom.ker (fontaineTheta 𝓞_ℂ_[p] p)).IsPrincipal :=
-  have ⟨_, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := 𝓞_ℂ_[p]) (p := p)
-  ⟨_, ker_fontaineTheta_eq_span_xi hε⟩
-
 /-- The period line of `B⁺_max` over `𝓞_ℂ_[p]` has a nonzero element, and the Galois group
 multiplies it by the cyclotomic character. -/
 private theorem exists_mem_periodLine_smul_eq (K : Type*) [Field K] [Algebra ℚ_[p] K]
@@ -367,7 +358,8 @@ theorem maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow {l : Filter Γ}
   obtain ⟨t, ht, h0, hχ⟩ := exists_mem_periodLine_smul_eq (p := p) K
   have hmem := periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong (j := j)
     (χ := fun σ ↦ cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv) ht h0 hχ hρ
-  exact (Submodule.ne_bot_iff _).mpr ⟨_, hmem, tmul_one_ne_zero _⟩
+  exact (Submodule.ne_bot_iff _).mpr ⟨_, hmem, (map_ne_zero_iff _
+    (TensorProduct.rid ℤ_[p] (BMax p 𝓞_ℂ_[p])).injective).mp (by simp)⟩
 
 /-- For a representation of a monoid `Γ` over `Gal(PadicAlgCl p / K)` on `ℤ_p` in which `γ` acts by
 `χ(j γ) ^ c` for all `γ` with `j γ` near `1` in the Krull topology, with `χ` the cyclotomic

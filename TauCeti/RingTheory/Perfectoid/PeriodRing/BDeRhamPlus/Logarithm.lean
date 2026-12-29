@@ -95,9 +95,8 @@ private theorem algebraMap_logTerm {ξ : W} {x : PreTilt R p} (y : periodPDEnvel
     algebraMap L (BDeRhamPlus R p) (logTerm y m) =
       algebraMap ℚ (BDeRhamPlus R p) ((-1) ^ m / (m + 1)) *
         (TauCeti.toBDeRhamPlus R p (teichmuller p x) - 1) ^ (m + 1) := by
-  have hu : IsUnit ((m + 1).factorial : BDeRhamPlus R p) := by
-    simpa using (IsUnit.mk0 ((m + 1).factorial : ℚ) (by positivity)).map
-      (algebraMap ℚ (BDeRhamPlus R p))
+  have hu : IsUnit ((m + 1).factorial : BDeRhamPlus R p) :=
+    IsUnit.natCast_factorial_of_algebra ℚ (m + 1)
   have hq : ((m + 1).factorial : ℚ) * ((-1) ^ m / (m + 1)) = (-1) ^ m * m.factorial := by
     rw [Nat.factorial_succ]
     push_cast
@@ -134,13 +133,9 @@ theorem ACris.toBDeRhamPlus_logTeichmuller (x : Additive (tateSubgroup R p)) :
   have hξ : algebraMap W L ξ ∈ RingHom.ker (fontaineThetaInvertP R p) := by
     rw [ker_fontaineThetaInvertP_eq_span R p hker]
     exact mem_span_singleton_self _
-  have hpd : algebraMap W (periodPDEnvelope p W ξ) (mu p x.toMul.val.val) ∈
-      periodPDEnvelope.pdIdeal p W ξ := by
-    obtain ⟨a, ha⟩ := mem_span_singleton'.mp hμ
-    rw [← ha, map_mul, periodPDEnvelope.pdIdeal_eq_sup]
-    exact mul_mem_left _ _ (mem_sup_left (periodPDEnvelope.algebraMap_mem_xiIdeal p W ξ))
-  rw [toBDeRhamPlus_eq_toAdicCompletion_presentation p h hker hreg hξ,
-    presentation_logTeichmuller p hker x hpd]
+  have hpd := periodPDEnvelope.algebraMap_mem_pdIdeal_of_mem_span p W ξ hμ
+  rw [toBDeRhamPlus_eq_toAdicCompletion_presentation p hker hreg,
+    presentation_logTeichmuller p hker]
   refine AdicCompletion.ext_evalₐ (I := RingHom.ker (fontaineThetaInvertP R p)) fun n ↦ ?_
   -- Modulo the `n`-th power of the kernel both logarithms are their first `n` terms.
   have hcris := periodPDEnvelopeCompletion.evalₐ_toAdicCompletion_of_hasSum hreg hξ

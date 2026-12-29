@@ -162,7 +162,7 @@ theorem frobGal_mul (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlg
     frobGal ℓ m s * frobGal ℓ n t = frobGal ℓ (m + n) (s * t) :=
   AlgHom.ext fun x ↦ by
     rw [AlgHom.mul_apply, frobGal_apply, frobGal_apply, frobGal_apply,
-      Perfectoid.BMax.frobenius_pow_comp_smul_comp]
+      Perfectoid.BMax.iterate_frobenius_smul_iterate_frobenius_smul]
 
 /-- Composing two operators `φ ^ m (s) ⊗ a` and `φ ^ n (t) ⊗ b` of `B_max ⊗ V`. -/
 theorem map_frobGal_map_frobGal (m n : ℕ) (s t : PadicAlgCl ℓ ≃ₐ[ℚ_[ℓ]] PadicAlgCl ℓ)

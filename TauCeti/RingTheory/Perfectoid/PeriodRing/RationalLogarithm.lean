@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.PadicComplex
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BCrisPlus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.BMaxPlus
 public import TauCeti.RingTheory.Perfectoid.PeriodRing.Cyclotomic
 import TauCeti.Algebra.Ring.Action.End
+import TauCeti.RingTheory.Perfectoid.PeriodRing.Comparison
 import TauCeti.RingTheory.Perfectoid.PeriodRing.MaximalLogarithm
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # The rational Tate logarithm and the cyclotomic period lines
@@ -42,7 +40,6 @@ line does not depend on `ε`. The nonzero elements of the line of `B⁺_max` are
 * `ACris.exists_units_smul_tateLogarithm_eq`: the change of `ε`.
 * `BMaxPlus.nonzeroClosure_periodLine_le_nonZeroDivisors`: nonzero periods are nonzerodivisors of
   `B⁺_max`.
-* `BMax.isLocalization_away_mu`: `B_max = B⁺_max[1/μ]`.
 
 ## References
 
@@ -109,44 +106,42 @@ theorem smul_rationalTateLogarithm_eq_cyclotomicCharacter_smul [IsDomain R] {G :
     LinearMap.map_smul_of_tower]
 
 /-- The logarithm of an element of the Tate module belongs to the period line. -/
+@[simp]
 theorem algebraMap_tateLogarithm_mem_periodLine (x : T) :
-    algebraMap (ACris p R) (BCrisPlus p R) (ACris.tateLogarithm p R x) ∈ periodLine p R := by
-  rw [periodLine_def]
-  exact ⟨1 ⊗ₜ x, by rw [rationalTateLogarithm_tmul, one_smul]⟩
+    algebraMap (ACris p R) (BCrisPlus p R) (ACris.tateLogarithm p R x) ∈ periodLine p R :=
+  mem_periodLine_iff.mpr ⟨1 ⊗ₜ x, by rw [rationalTateLogarithm_tmul, one_smul]⟩
 
 variable {p}
 
 /-- The map induced by a ring homomorphism sends the period line to the period line. -/
 theorem map_mem_periodLine (f : R →+* S) {x : BCrisPlus p R} (hx : x ∈ periodLine p R) :
     map p f x ∈ periodLine p S := by
-  rw [periodLine_def] at hx ⊢
-  obtain ⟨y, rfl⟩ := hx
-  exact ⟨_, (map_rationalTateLogarithm p f y).symm⟩
+  obtain ⟨y, rfl⟩ := mem_periodLine_iff.mp hx
+  rw [map_rationalTateLogarithm]
+  exact rationalTateLogarithm_mem_periodLine p S _
 
 /-- The Frobenius of `B⁺_cris` is multiplication by `p` on the period line. -/
 theorem frobenius_eq_of_mem_periodLine {x : BCrisPlus p R} (hx : x ∈ periodLine p R) :
     frobenius p R x = p * x := by
-  rw [periodLine_def] at hx
-  obtain ⟨y, rfl⟩ := hx
+  obtain ⟨y, rfl⟩ := mem_periodLine_iff.mp hx
   exact frobenius_rationalTateLogarithm p y
 
 /-- A group acting on a domain acts on the period line by the cyclotomic character. -/
 theorem smul_eq_of_mem_periodLine [IsDomain R] {G : Type*} [Group G] [MulSemiringAction G R] (g : G)
     {x : BCrisPlus p R} (hx : x ∈ periodLine p R) :
     g • x = (cyclotomicCharacter R p (MulSemiringAction.toRingEquiv G R g)).val • x := by
-  rw [periodLine_def] at hx
-  obtain ⟨y, rfl⟩ := hx
+  obtain ⟨y, rfl⟩ := mem_periodLine_iff.mp hx
   exact smul_rationalTateLogarithm_eq_cyclotomicCharacter_smul p g y
 
 /-- An isomorphism of untilts sends nonzero elements of the period line to nonzero elements of the
 period line. -/
 theorem mapsTo_map_periodLine (e : R ≃+* S) :
     Set.MapsTo (map p (e : R →+* S)) {x | x ∈ periodLine p R ∧ x ≠ 0}
-      {y | y ∈ periodLine p S ∧ y ≠ 0} := by
-  refine fun x hx ↦ ⟨map_mem_periodLine _ hx.1, fun h ↦ hx.2 ?_⟩
-  have he := congrArg (map p (e.symm : S →+* R)) h
-  rwa [← AlgHom.comp_apply, ← map_comp, RingEquiv.symm_comp, map_id, AlgHom.id_apply,
-    map_zero] at he
+      {y | y ∈ periodLine p S ∧ y ≠ 0} :=
+  Submodule.mapsTo_ne_zero_of_injective (Function.HasLeftInverse.injective
+    ⟨map p (e.symm : S →+* R), fun x ↦ by
+      rw [← AlgHom.comp_apply, ← map_comp, RingEquiv.symm_comp, map_id, AlgHom.id_apply]⟩)
+    fun _ ↦ map_mem_periodLine _
 
 /-- An element of a group acting on `R` sends nonzero elements of the period line to nonzero
 elements of the period line. -/
@@ -158,36 +153,42 @@ theorem mapsTo_smul_periodLine {G : Type*} [Group G] [MulSemiringAction G R] (g 
 period line. -/
 theorem mapsTo_frobenius_periodLine :
     Set.MapsTo (frobenius p R) {x | x ∈ periodLine p R ∧ x ≠ 0}
-      {x | x ∈ periodLine p R ∧ x ≠ 0} := by
-  intro x hx
-  have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
-  have h : frobenius p R x = (p : ℚ_[p]) • x := by
-    rw [frobenius_eq_of_mem_periodLine hx.1, Algebra.smul_def, map_natCast]
-  rw [Set.mem_ofPred_eq, h]
-  exact ⟨Submodule.smul_mem _ _ hx.1, smul_ne_zero hp hx.2⟩
+      {x | x ∈ periodLine p R ∧ x ≠ 0} :=
+  Submodule.mapsTo_ne_zero_of_eq_smul (c := (p : ℚ_[p]))
+    (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero) fun x hx ↦ by
+      rw [frobenius_eq_of_mem_periodLine hx, Algebra.smul_def, map_natCast]
 
 end BCrisPlus
+
+section Exists
+
+variable {p}
+
+/-- If the period line of `B⁺_cris` is not zero, then `R` has a primitive compatible system of
+`p`-power roots of unity. -/
+theorem BCrisPlus.exists_isPrimitiveRootSystem_of_mem_periodLine {x : BCrisPlus p R}
+    (hx : x ∈ periodLine p R) (h0 : x ≠ 0) :
+    ∃ ε : PreTilt R p, PreTilt.IsPrimitiveRootSystem ε := by
+  by_contra he
+  have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
+  rw [periodLine_def, Subsingleton.elim (rationalTateLogarithm p R) 0, LinearMap.range_zero,
+    Submodule.mem_bot] at hx
+  exact h0 hx
+
+/-- If the period line of `B⁺_max` is not zero, then `R` has a primitive compatible system of
+`p`-power roots of unity. -/
+theorem BMaxPlus.exists_isPrimitiveRootSystem_of_mem_periodLine {y : BMaxPlus p R}
+    (hy : y ∈ periodLine p R) (h0 : y ≠ 0) :
+    ∃ ε : PreTilt R p, PreTilt.IsPrimitiveRootSystem ε := by
+  obtain ⟨x, hx, rfl⟩ := mem_periodLine_iff.mp hy
+  exact BCrisPlus.exists_isPrimitiveRootSystem_of_mem_periodLine hx
+    fun h ↦ h0 (by rw [h, map_zero])
+
+end Exists
 
 section PrimitiveRootSystem
 
 variable [IsDomain R] {ε : PreTilt R p} (hε : PreTilt.IsPrimitiveRootSystem ε)
-
-/-- The integral periods `log [ε]` and `log [η]` of two primitive root systems differ by a unit of
-`ℤ_p`. -/
-theorem ACris.exists_units_smul_tateLogarithm_eq {η : PreTilt R p}
-    (hη : PreTilt.IsPrimitiveRootSystem η) :
-    ∃ u : ℤ_[p]ˣ, (u : ℤ_[p]) • tateLogarithm p R (tateModuleEquiv R p hε.toTateSubgroup) =
-      tateLogarithm p R (tateModuleEquiv R p hη.toTateSubgroup) := by
-  obtain ⟨u, hu⟩ := hε.exists_units_smul_eq hη
-  exact ⟨u, by rw [← hu, map_smul]⟩
-
-/-- Every element of `ℚ_p(1)` is a multiple of a given primitive root system. -/
-private theorem exists_eq_tmul (x : ℚ_[p] ⊗[ℤ_[p]] T) :
-    ∃ a : ℚ_[p], x = a ⊗ₜ tateModuleEquiv R p hε.toTateSubgroup := by
-  refine ⟨(hε.tateBasis.baseChange ℚ_[p]).repr x (), ?_⟩
-  conv_lhs => rw [← (hε.tateBasis.baseChange ℚ_[p]).sum_repr x, Fintype.sum_unique]
-  rw [Module.Basis.baseChange_apply, hε.tateBasis_apply, TensorProduct.smul_tmul', smul_eq_mul,
-    mul_one]
 
 /-- The period line of `B⁺_cris` is spanned by `t = log [ε]`, for any primitive root system `ε`. -/
 theorem BCrisPlus.periodLine_eq_span :
@@ -196,7 +197,7 @@ theorem BCrisPlus.periodLine_eq_span :
   apply le_antisymm
   · rw [periodLine_def]
     rintro _ ⟨x, rfl⟩
-    obtain ⟨a, rfl⟩ := exists_eq_tmul p hε x
+    obtain ⟨a, rfl⟩ := hε.exists_eq_tmul x
     rw [rationalTateLogarithm_tmul]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   · rw [Submodule.span_singleton_le_iff_mem]
@@ -225,7 +226,7 @@ theorem toBMaxPlus_comp_rationalTateLogarithm_injective :
   intro x hx
   by_cases he : ∃ ε : PreTilt R p, PreTilt.IsPrimitiveRootSystem ε
   · obtain ⟨ε, hε⟩ := he
-    obtain ⟨a, rfl⟩ := exists_eq_tmul p hε x
+    obtain ⟨a, rfl⟩ := hε.exists_eq_tmul x
     rw [LinearMap.comp_apply, rationalTateLogarithm_tmul, map_smul, AlgHom.toLinearMap_apply] at hx
     rw [(smul_eq_zero.mp hx).resolve_right (toBMaxPlus_tateLogarithm_ne_zero p hε h),
       TensorProduct.zero_tmul]
@@ -255,40 +256,6 @@ theorem ACris.tateLogarithm_injective : Function.Injective (tateLogarithm p R) :
   · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
     exact Subsingleton.elim _ _
 
-/-- The map `B⁺_cris → B⁺_max` sends nonzero elements of the period line to nonzero elements of the
-period line. -/
-theorem mapsTo_toBMaxPlus_periodLine :
-    Set.MapsTo (toBMaxPlus p R) {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0}
-      {y | y ∈ BMaxPlus.periodLine p R ∧ y ≠ 0} := by
-  rintro x ⟨hx, h0⟩
-  refine ⟨BMaxPlus.periodLine_def p R ▸ Submodule.mem_map_of_mem hx, fun hxy ↦ h0 ?_⟩
-  rw [BCrisPlus.periodLine_def] at hx
-  obtain ⟨y, rfl⟩ := hx
-  rw [toBMaxPlus_comp_rationalTateLogarithm_injective p h
-    (a₁ := y) (a₂ := 0) (by simpa using hxy), map_zero]
-
-/-- The nonzero elements of the period line of `B⁺_max` are nonzerodivisors, for a domain `R` such
-that the kernel of Fontaine's map is principal. -/
-theorem BMaxPlus.nonzeroClosure_periodLine_le_nonZeroDivisors :
-    (periodLine p R).nonzeroClosure ≤ nonZeroDivisors (BMaxPlus p R) := by
-  by_cases he : ∃ ε : PreTilt R p, PreTilt.IsPrimitiveRootSystem ε
-  · obtain ⟨ε, hε⟩ := he
-    rw [Submodule.nonzeroClosure_le, periodLine_eq_span p hε]
-    intro x hx h0
-    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.mp hx
-    have ha : a ≠ 0 := by
-      rintro rfl
-      exact h0 (zero_smul _ _)
-    rw [Algebra.smul_def]
-    exact mul_mem ((IsUnit.mk0 a ha).map (algebraMap ℚ_[p] (BMaxPlus p R))).mem_nonZeroDivisors
-      (toBMaxPlus_tateLogarithm_mem_nonZeroDivisors p hε h)
-  · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
-    have hbot : periodLine p R = ⊥ := by
-      rw [periodLine_def, BCrisPlus.periodLine_def,
-        Subsingleton.elim (rationalTateLogarithm p R) 0, LinearMap.range_zero, Submodule.map_bot]
-    rw [hbot, Submodule.nonzeroClosure_bot]
-    exact bot_le
-
 variable {ε : PreTilt R p} (hε : PreTilt.IsPrimitiveRootSystem ε)
 
 /-- The period `t = log [ε]` of a primitive root system is not zero in `B⁺_cris`. -/
@@ -309,60 +276,27 @@ theorem BMaxPlus.finrank_periodLine : Module.finrank ℚ_[p] (periodLine p R) = 
   rw [periodLine_eq_span p hε]
   exact finrank_span_singleton (toBMaxPlus_tateLogarithm_ne_zero p hε h)
 
-/-- The ring `B_max` is the localization of `B⁺_max` away from `μ = [ε] - 1`, for any primitive root
-system `ε`. -/
-theorem BMax.isLocalization_away_mu :
-    IsLocalization.Away (algebraMap (WittVector p (PreTilt R p)) (BMaxPlus p R) (mu p ε))
-      (BMax p R) := by
-  have ht : toBMaxPlus p R (algebraMap (ACris p R) (BCrisPlus p R)
-      (ACris.tateLogarithm p R (tateModuleEquiv R p hε.toTateSubgroup))) ∈
-        BMaxPlus.periodLine p R := by
-    rw [BMaxPlus.periodLine_eq_span p hε]
-    exact Submodule.mem_span_singleton_self _
-  have := (IsLocalization.nonzeroClosure_iff_away (BMaxPlus.finrank_periodLine p h hε) ht
-    (toBMaxPlus_tateLogarithm_ne_zero p hε h) (BMax p R)).mp inferInstance
-  exact .of_associated (associated_toBMaxPlus_tateLogarithm_mu p hε)
+omit hε in
+/-- The nonzero elements of the period line of `B⁺_max` are nonzerodivisors, for a domain `R` such
+that the kernel of Fontaine's map is principal. -/
+theorem BMaxPlus.nonzeroClosure_periodLine_le_nonZeroDivisors :
+    (periodLine p R).nonzeroClosure ≤ nonZeroDivisors (BMaxPlus p R) := by
+  refine Submodule.nonzeroClosure_le.mpr fun y hy h0 ↦ ?_
+  obtain ⟨ε, hε⟩ := exists_isPrimitiveRootSystem_of_mem_periodLine hy h0
+  exact (Submodule.nonzeroClosure_le_nonZeroDivisors_iff (finrank_periodLine p h hε)
+    (toBMaxPlus_mem_periodLine (BCrisPlus.algebraMap_tateLogarithm_mem_periodLine p _))
+    (toBMaxPlus_tateLogarithm_ne_zero p hε h)).mpr
+      (toBMaxPlus_tateLogarithm_mem_nonZeroDivisors p hε h)
+        (Submodule.mem_nonzeroClosure_of_mem hy h0)
 
 end Principal
 
 /-- The Frobenius of `B⁺_max` is multiplication by `p` on the period line. -/
 theorem BMaxPlus.frobenius_eq_of_mem_periodLine {x : BMaxPlus p R} (hx : x ∈ periodLine p R) :
     BMaxPlus.frobenius p R x = p * x := by
-  rw [periodLine_def, BCrisPlus.periodLine_def] at hx
-  obtain ⟨_, ⟨y, rfl⟩, rfl⟩ := hx
-  rw [AlgHom.toLinearMap_apply]
-  induction y using TensorProduct.inductionOn with
-  | tmul a y =>
-    rw [rationalTateLogarithm_tmul, map_smul, map_smul, toBMaxPlus_algebraMap, frobenius_algebraMap,
-      frobenius_toAMax_tateLogarithm, map_mul, map_natCast, mul_smul_comm]
-  | add y z hy hz => simp only [map_add, hy, hz, mul_add]
+  obtain ⟨y, hy, rfl⟩ := mem_periodLine_iff.mp hx
+  rw [frobenius_toBMaxPlus, BCrisPlus.frobenius_eq_of_mem_periodLine hy, map_mul, map_natCast]
 
 end Perfectoid
-
-namespace PadicComplexInt
-
-open Perfectoid
-
-variable (p : ℕ) [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
-  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-
-/-- For the integers of `ℂ_p`, the Galois group acts on the values of the integral Tate logarithm by
-the cyclotomic character of the algebraic closure of `ℚ_p`. -/
-theorem smul_tateLogarithm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-    (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
-    σ • ACris.tateLogarithm p 𝓞_ℂ_[p] x =
-      (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val •
-        ACris.tateLogarithm p 𝓞_ℂ_[p] x := by
-  rw [ACris.smul_tateLogarithm_eq_cyclotomicCharacter_smul,
-    PadicComplex.cyclotomicCharacter_integer]
-
-/-- For the integers of `ℂ_p`, the Galois group acts on the period line of `B⁺_cris` by the
-cyclotomic character of the algebraic closure of `ℚ_p`. -/
-theorem smul_eq_of_mem_periodLine (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) {x : BCrisPlus p 𝓞_ℂ_[p]}
-    (hx : x ∈ BCrisPlus.periodLine p 𝓞_ℂ_[p]) :
-    σ • x = (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val • x := by
-  rw [BCrisPlus.smul_eq_of_mem_periodLine σ hx, PadicComplex.cyclotomicCharacter_integer]
-
-end PadicComplexInt
 
 end TauCeti

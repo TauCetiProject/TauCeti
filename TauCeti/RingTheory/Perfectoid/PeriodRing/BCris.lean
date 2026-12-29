@@ -20,9 +20,9 @@ Frobenius multiplies the period line by `p`, and a group acting on `R` permutes 
 of the line. So Frobenius and the action are defined for every `R`. The map induced by a ring
 homomorphism `R → S` needs the hypothesis that nonzero periods go to nonzero periods.
 
-If `R` is a domain with principal `ker θ`, then `B⁺_cris` embeds in `B_cris`, and `B_cris` is
-`B⁺_cris[1/t]` for every nonzero element `t` of the period line, for instance for `t = log [ε]` with
-`ε` a primitive compatible system of `p`-power roots of unity.
+If `R` is a domain, then `B_cris` is `B⁺_cris[1/t]` for every nonzero element `t` of the period
+line. If moreover `ker θ` is principal, then `B⁺_cris` embeds in `B_cris`, and one can take
+`t = log [ε]` with `ε` a primitive compatible system of `p`-power roots of unity.
 
 ## Main definitions
 
@@ -38,7 +38,7 @@ If `R` is a domain with principal `ker θ`, then `B⁺_cris` embeds in `B_cris`,
   embeds in it.
 * `BCris.isUnit_algebraMap_frobenius`, `BCris.isUnit_algebraMap_smul`: the images of a nonzero
   period under Frobenius and under the action are units of `B_cris`.
-* `BCris.eq_map`, `BCris.eq_frobenius`, `BCris.toRingHom_eq_of_algebraMap`: uniqueness.
+* `BCris.eq_map`, `BCris.eq_frobenius`, `BCris.apply_eq_smul_of_algebraMap`: uniqueness.
 * `BCris.frobenius_smul`: Frobenius commutes with the action.
 * `BCris.frobenius_unramifiedConstants`, `BCris.smul_unramifiedConstants`,
   `BCris.unramifiedConstants_injective`: `K₀` embeds in `B_cris`, compatibly with Frobenius, and is
@@ -73,28 +73,27 @@ theorem isUnit_algebraMap {x : BCrisPlus p R} (hx : x ∈ BCrisPlus.periodLine p
 
 section Domain
 
-variable [IsDomain R] (h : (RingHom.ker (fontaineTheta R p)).IsPrincipal)
+variable [IsDomain R]
 
-include h
-
-/-- Let `R` be a domain such that the kernel of Fontaine's map is principal, and let `t` be any
-nonzero element of the period line of `B⁺_cris`. Then `B_cris` is the localization of `B⁺_cris` away
-from `t`. -/
+/-- Let `R` be a domain and let `t` be any nonzero element of the period line of `B⁺_cris`. Then
+`B_cris` is the localization of `B⁺_cris` away from `t`. -/
 theorem isLocalization_away {t : BCrisPlus p R} (ht : t ∈ BCrisPlus.periodLine p R) (h0 : t ≠ 0) :
     IsLocalization.Away t (BCris p R) :=
-  (IsLocalization.nonzeroClosure_iff_away (BCrisPlus.finrank_periodLine_of_mem p h ht h0) ht h0
+  (IsLocalization.nonzeroClosure_iff_away (BCrisPlus.finrank_periodLine_of_mem ht h0) ht h0
     (BCris p R)).mp inferInstance
 
 /-- The presentation `B_cris ≃ B⁺_cris[1/t]` attached to a nonzero element `t` of the period line of
-`B⁺_cris`, for a domain `R` such that the kernel of Fontaine's map is principal.
+`B⁺_cris`, for a domain `R`.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "By §3.3 it is a
-localization away from the period `t` of any Tate basis, giving the canonical `BCrisPlus`-algebra
-presentation `BCris ≃ BCrisPlus[1/t]`." -/
+Roadmap section: PadicPeriodRings §5.1. -/
 def equivAway {t : BCrisPlus p R} (ht : t ∈ BCrisPlus.periodLine p R) (h0 : t ≠ 0) :
     BCris p R ≃ₐ[BCrisPlus p R] Localization.Away t :=
-  IsLocalization.nonzeroClosureEquivAway (BCrisPlus.finrank_periodLine_of_mem p h ht h0) ht h0
+  IsLocalization.nonzeroClosureEquivAway (BCrisPlus.finrank_periodLine_of_mem ht h0) ht h0
     (BCris p R) (Localization.Away t)
+
+variable (h : (RingHom.ker (fontaineTheta R p)).IsPrincipal)
+
+include h
 
 /-- If `R` is a domain such that the kernel of Fontaine's map is principal, `B⁺_cris` embeds in
 `B_cris`. -/
@@ -114,8 +113,7 @@ section Map
 for an isomorphism `f` (`BCrisPlus.mapsTo_map_periodLine`), and for an injective `f` if `S` is a
 domain with principal `ker θ` (`BCrisPlus.mapsTo_map_periodLine_of_injective`).
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "Frobenius
-and Galois act on the whole period line and therefore extend canonically." -/
+Roadmap section: PadicPeriodRings §5.1. -/
 def map (f : R →+* S) (hf : Set.MapsTo (BCrisPlus.map p f)
     {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p S ∧ y ≠ 0}) :
     BCris p R →ₐ[ℚ_[p]] BCris p S :=
@@ -148,12 +146,16 @@ theorem eq_map {g : BCris p R →+* BCris p S}
       algebraMap (BCrisPlus p S) (BCris p S) (BCrisPlus.map p f x)) : g = map p f hf :=
   Localization.eq_nonzeroClosureMap _ hf hg
 
+/-- The identity of `R` induces the identity of `B_cris(R)`. The hypothesis `h` always holds, by
+`BCrisPlus.mapsTo_map_periodLine`. -/
 @[simp]
 theorem map_id (h : Set.MapsTo (BCrisPlus.map p (RingHom.id R))
     {x | x ∈ BCrisPlus.periodLine p R ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p R ∧ y ≠ 0}) :
     map p (RingHom.id R) h = AlgHom.id ℚ_[p] (BCris p R) :=
   AlgHom.toRingHom_injective (eq_map p (RingHom.id R) h (g := RingHom.id _) fun _ ↦ by simp).symm
 
+/-- The map induced by a composite is the composite of the induced maps, if `f`, `g` and `g ∘ f`
+send nonzero periods of the plus rings to nonzero periods. -/
 theorem map_comp (g : S →+* T) (hg : Set.MapsTo (BCrisPlus.map p g)
     {x | x ∈ BCrisPlus.periodLine p S ∧ x ≠ 0} {y | y ∈ BCrisPlus.periodLine p T ∧ y ≠ 0})
     (hgf : Set.MapsTo (BCrisPlus.map p (g.comp f))
@@ -167,7 +169,7 @@ as `B⁺_cris(R) → B⁺_cris(S)` is. -/
 theorem map_injective [IsDomain S] (h : (RingHom.ker (fontaineTheta S p)).IsPrincipal)
     (hinj : Function.Injective (BCrisPlus.map p f)) : Function.Injective (map p f hf) :=
   Localization.nonzeroClosureMap_injective hf hinj
-    (BCrisPlus.nonzeroClosure_periodLine_le_nonZeroDivisors p h)
+    (BCris.algebraMap_injective p h)
 
 end Map
 
@@ -177,8 +179,7 @@ variable (R) in
 /-- The Frobenius endomorphism of `B_cris`. It extends the Frobenius of `B⁺_cris`, which multiplies
 the period line by `p`. No hypothesis on `R` is needed.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "Frobenius
-and Galois act on the whole period line and therefore extend canonically." -/
+Roadmap section: PadicPeriodRings §5.1. -/
 def frobenius : BCris p R →ₐ[ℚ_[p]] BCris p R :=
   Localization.nonzeroClosureMap (BCrisPlus.frobenius p R) BCrisPlus.mapsTo_frobenius_periodLine
 
@@ -249,8 +250,7 @@ the map induced by `r ↦ g • r` need not extend to `B_cris`.
 This is a separate instance because otherwise the search for `SMul G (BCris p R)` first tries the
 algebra structures of the localization and of the completion.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "Frobenius
-and Galois act on the whole period line and therefore extend canonically." -/
+Roadmap section: PadicPeriodRings §5.1. -/
 instance instSMul : SMul G (BCris p R) where
   smul g := map p (MulSemiringAction.toRingHom G R g) (BCrisPlus.mapsTo_smul_periodLine g)
 
@@ -299,21 +299,10 @@ instance : SMulCommClass G ℤ_[p] (BCris p R) :=
 variable (p) in
 /-- An action of `G` on `B_cris(R)` by ring endomorphisms which extends the action on `B⁺_cris(R)`
 is the given one. -/
-theorem toRingHom_eq_of_algebraMap (ρ : G →* (BCris p R →+* BCris p R))
+theorem apply_eq_smul_of_algebraMap (ρ : G →* (BCris p R →+* BCris p R))
     (hρ : ∀ (g : G) (x : BCrisPlus p R), ρ g (algebraMap (BCrisPlus p R) (BCris p R) x) =
       algebraMap (BCrisPlus p R) (BCris p R) (g • x)) (g : G) (x : BCris p R) : ρ g x = g • x :=
   RingHom.congr_fun (eq_map p _ (BCrisPlus.mapsTo_smul_periodLine g) (hρ g)) x
-
-/-- The action of `g` on a fraction `x / s` of `B_cris` is the element `v` with `g x = (g s) v`. -/
-theorem smul_mk'_eq_iff (g : G) (x : BCrisPlus p R) (s : (BCrisPlus.periodLine p R).nonzeroClosure)
-    (v : BCris p R) :
-    g • IsLocalization.mk' (BCris p R) x s = v ↔ algebraMap (BCrisPlus p R) (BCris p R) (g • x) =
-      algebraMap (BCrisPlus p R) (BCris p R) (g • (s : BCrisPlus p R)) * v := by
-  have hs := (IsLocalization.map_units (BCris p R) s).map (MulSemiringAction.toRingHom G _ g)
-  rw [MulSemiringAction.toRingHom_apply, smul_algebraMap] at hs
-  rw [← hs.mul_right_inj, ← smul_algebraMap g (s : BCrisPlus p R), ← smul_mul',
-    IsLocalization.mul_mk'_eq_mk'_of_mul, mul_comm, IsLocalization.mk'_mul_cancel_right,
-    smul_algebraMap]
 
 /-- An element of a group acting on `R` sends the nonzero elements of the period line of `B⁺_cris`
 to units of `B_cris`. -/
@@ -347,8 +336,7 @@ variable {k : Type*} [Field k] [CharP k p] [PerfectRing k p] (ι : WittVector p 
 /-- The map `K₀ = W(k)[1/p] →+* B_cris(R)` which extends a ring homomorphism `ι : W(k) →+* R`: the
 constants of `B⁺_cris`, viewed in `B_cris`.
 
-This serves TauCetiRoadmap, `PadicPeriodRings/README.md`, §5.1 at `ece7efb69`: "Embed `K₀` in
-`B_cris` with `σ`-semilinear Frobenius." -/
+Roadmap section: PadicPeriodRings §5.1. -/
 def unramifiedConstants : K(p, k) →+* BCris p R :=
   (algebraMap (BCrisPlus p R) (BCris p R)).comp (BCrisPlus.unramifiedConstants p ι)
 
