@@ -114,6 +114,7 @@ theorem localStableSet_inter_localUnstableSet_dynamicalPseudoMetricSpace (ht : t
   ext y
   rw [@Homeomorph.mem_localStableSet_inter_localUnstableSet_iff X
     (g.dynamicalPseudoMetricSpace t), g.mem_twoSidedBowenBall_iff_forall_int (abs_pos.2 ht)]
+  -- the distance of `g.dynamicalPseudoMetricSpace t` is `g.dynamicalDistance |t|` by definition
   change (∀ k : ℤ, g.dynamicalDistance |t| _ _ ≤ ε) ↔ _
   simp only [toHomeomorph_zpow_apply]
   rcases abs_choice t with h | h
@@ -170,7 +171,8 @@ whose atoms have diameter at most `ε` for the dynamical distance over the horiz
 entropy of every invariant probability of the time-`t` map. -/
 theorem exists_measureEntropy_eq_partitionEntropyRate [MeasurableSpace X] [BorelSpace X]
     (h : IsExpansiveFlow g) :
-    ∃ ε > 0, ∀ t ≠ 0, ∀ (μ : Measure X) [IsProbabilityMeasure μ], MeasurePreserving (g t) μ μ →
+    ∃ ε > 0, ∀ t ≠ 0, ∀ (μ : Measure X) [IsZeroOrProbabilityMeasure μ],
+      MeasurePreserving (g t) μ μ →
       ∀ {κ : Type*} [Finite κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] (a : X → κ),
         Measurable a → (∀ x y, a x = a y → g.dynamicalDistance |t| x y ≤ ε) →
           measureEntropy μ (g t) = partitionEntropyRate μ (g t) a := by

@@ -85,22 +85,33 @@ theorem partitionEntropyRate_le_add_of_forall_conditionalPartitionEntropy_le
 
 end Rate
 
+/-- The logarithm of `⌊R⌋₊ * 2 ^ n`, a bound for a number of itineraries. -/
+private theorem log_floor_mul_two_pow_le {R : ℝ} (hR : 1 ≤ R) (n : ℕ) :
+    Real.log ((⌊R⌋₊ * 2 ^ n : ℕ) : ℝ) ≤ Real.log R + n * Real.log 2 := by
+  have hfl : 0 < ⌊R⌋₊ := Nat.floor_pos.2 hR
+  rw [← Real.log_pow, ← Real.log_mul (by linarith) (by positivity)]
+  refine Real.log_le_log (by positivity) ?_
+  push_cast
+  gcongr
+  exact Nat.floor_le (by linarith)
+
 section Compact
 
 variable {X κ : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
-  {μ : Measure X} [IsProbabilityMeasure μ] [Countable κ] [MeasurableSpace κ]
-  [MeasurableSingletonClass κ] {T : X → X} {a : X → κ} {ε : ℝ}
+  {μ : Measure X} [Countable κ] [MeasurableSpace κ] [MeasurableSingletonClass κ] {T : X → X}
+  {a : X → κ} {ε : ℝ}
 
 omit [Countable κ] in
 /-- The counting step: a label `ζ` whose `Sum.inl` values are separated by an entourage has, under
 the iterate `T^[k]`, conditional entropy at most `C + n * (k * B + log 2)` given the itinerary of
 `a`, if the atoms of `a` have diameter at most `ε` and `B` exceeds the entropies of the sets
 tracking an orbit. -/
-private theorem exists_forall_conditionalPartitionEntropy_le (hT : Continuous T)
-    (ha : Measurable a) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) (hε : 0 ≤ ε) {B : ℝ}
-    (hB₀ : 0 ≤ B) (hB : ∀ x, coverEntropy T (localStableSet T x ε) < B) {ι : Type*}
-    [MeasurableSpace ι] [MeasurableSingletonClass ι] {ζ : X → ι ⊕ Unit} (hζ : Measurable ζ)
-    {U : SetRel X X} (hU : U ∈ 𝓤 X) (hsep : IsInlSeparated ζ U) {k : ℕ} (hk : 0 < k) :
+private theorem exists_forall_conditionalPartitionEntropy_le [IsProbabilityMeasure μ]
+    (hT : Continuous T) (ha : Measurable a) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε)
+    (hε : 0 ≤ ε) {B : ℝ} (hB₀ : 0 ≤ B) (hB : ∀ x, coverEntropy T (localStableSet T x ε) < B)
+    {ι : Type*} [MeasurableSpace ι] [MeasurableSingletonClass ι] {ζ : X → ι ⊕ Unit}
+    (hζ : Measurable ζ) {U : SetRel X X} (hU : U ∈ 𝓤 X) (hsep : IsInlSeparated ζ U) {k : ℕ}
+    (hk : 0 < k) :
     ∃ C : ℝ, ∀ n : ℕ, conditionalPartitionEntropy μ (iteratedPartitionLabel T^[k] ζ n)
       (iteratedPartitionLabel T^[k] (iteratedPartitionLabel T a k) n) ≤
         ENNReal.ofReal (C + n * (k * B + Real.log 2)) := by
@@ -144,25 +155,19 @@ private theorem exists_forall_conditionalPartitionEntropy_le (hT : Continuous T)
       exact hrU (mem_dynEntourage.1 hzy _ (by rw [mul_comm]; gcongr))
     obtain ⟨S, hS, hmem⟩ := hsep.exists_finset_iteratedPartitionLabel hcov
     exact ⟨S, hS.trans (by gcongr; exact Nat.le_floor hle), hmem⟩
-  · have hfl : 0 < ⌊R⌋₊ := Nat.floor_pos.2 hR
-    calc Real.log ((⌊R⌋₊ * 2 ^ n : ℕ) : ℝ) ≤ Real.log (R * 2 ^ n) := by
-          refine Real.log_le_log (by positivity) ?_
-          push_cast
-          gcongr
-          exact Nat.floor_le (by linarith)
-      _ = Real.log C + n * (k * B + Real.log 2) := by
-          rw [Real.log_mul (by linarith) (by positivity), Real.log_mul (by linarith)
-            (Real.exp_ne_zero _), Real.log_exp, Real.log_pow]
-          ring
+  · refine (log_floor_mul_two_pow_le hR n).trans_eq ?_
+    rw [Real.log_mul (by linarith) (Real.exp_ne_zero _), Real.log_exp]
+    ring
 
 /-- The rate of a finite label is at most that of a label with small atoms plus a bound for the
 entropies of the sets tracking an orbit. -/
-private theorem partitionEntropyRate_le_add_ofReal (hT : MeasurePreserving T μ μ)
-    (hTc : Continuous T) (ha : Measurable a) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε)
-    (hε : 0 ≤ ε) {B : ℝ} (hB₀ : 0 ≤ B) (hB : ∀ x, coverEntropy T (localStableSet T x ε) < B)
-    {m : ℕ} {b : X → Fin m} (hb : Measurable b) :
+private theorem partitionEntropyRate_le_add_ofReal [IsProbabilityMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hTc : Continuous T) (ha : Measurable a)
+    (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) (hε : 0 ≤ ε) {B : ℝ} (hB₀ : 0 ≤ B)
+    (hB : ∀ x, coverEntropy T (localStableSet T x ε) < B) {m : ℕ} {b : X → Fin m}
+    (hb : Measurable b) :
     partitionEntropyRate μ T b ≤ partitionEntropyRate μ T a + ENNReal.ofReal B := by
-  have hl2 : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
+  have : 0 ≤ Real.log 2 := Real.log_nonneg one_le_two
   -- the bound for the iterate `T^[k]`, divided by `k`
   have hk (k : ℕ) (hk : 0 < k) : partitionEntropyRate μ T b ≤
       partitionEntropyRate μ T a + ENNReal.ofReal (B + (Real.log 2 + 1) / k) := by
@@ -211,8 +216,9 @@ private theorem partitionEntropyRate_le_add_ofReal (hT : MeasurePreserving T μ 
 `ε`. The entropy of `T` is at most the entropy rate of `a` plus the supremum over `x` of the
 topological entropies of the sets `localStableSet T x ε` of points whose forward orbit stays within
 `ε` of that of `x`. -/
-theorem measureEntropy_le_partitionEntropyRate_add_iSup (hT : MeasurePreserving T μ μ)
-    (hTc : Continuous T) (ha : Measurable a) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) :
+theorem measureEntropy_le_partitionEntropyRate_add_iSup [IsProbabilityMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hTc : Continuous T) (ha : Measurable a)
+    (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) :
     (measureEntropy μ T : EReal) ≤ partitionEntropyRate μ T a +
       ⨆ x, coverEntropy T (localStableSet T x ε) := by
   obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure μ
@@ -242,11 +248,14 @@ theorem measureEntropy_le_partitionEntropyRate_add_iSup (hT : MeasurePreserving 
 continuous map of a compact space which is entropy-expansive at scale `ε`. Then every countable
 measurable label of finite entropy whose atoms have diameter at most `ε` computes the entropy of
 every invariant probability. -/
-theorem IsEntropyExpansive.measureEntropy_eq_partitionEntropyRate (h : IsEntropyExpansive T ε)
-    (hT : MeasurePreserving T μ μ) (hTc : Continuous T) (ha : Measurable a)
-    (hfin : countablePartitionEntropy μ a ≠ ∞) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) :
+theorem IsEntropyExpansive.measureEntropy_eq_partitionEntropyRate
+    [IsZeroOrProbabilityMeasure μ] (h : IsEntropyExpansive T ε) (hT : MeasurePreserving T μ μ)
+    (hTc : Continuous T) (ha : Measurable a) (hfin : countablePartitionEntropy μ a ≠ ∞)
+    (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) :
     measureEntropy μ T = partitionEntropyRate μ T a := by
   refine le_antisymm ?_ (partitionEntropyRate_le_measureEntropy_of_countable T ha hfin)
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp [measureEntropy_zero_measure]
   have hle := (measureEntropy_le_partitionEntropyRate_add_iSup hT hTc ha hsmall).trans
     (add_le_add_right (iSup_le fun x ↦ (isEntropyExpansive_def.1 h x).le) _)
   rw [add_zero] at hle
@@ -256,8 +265,8 @@ omit [Countable κ] in
 /-- `TauCeti.IsEntropyExpansive.measureEntropy_eq_partitionEntropyRate` for a finite label, whose
 entropy is always finite. -/
 theorem IsEntropyExpansive.measureEntropy_eq_partitionEntropyRate_of_finite [Finite κ]
-    (h : IsEntropyExpansive T ε) (hT : MeasurePreserving T μ μ) (hTc : Continuous T)
-    (ha : Measurable a) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) :
+    [IsZeroOrProbabilityMeasure μ] (h : IsEntropyExpansive T ε) (hT : MeasurePreserving T μ μ)
+    (hTc : Continuous T) (ha : Measurable a) (hsmall : ∀ x y, a x = a y → dist x y ≤ ε) :
     measureEntropy μ T = partitionEntropyRate μ T a :=
   h.measureEntropy_eq_partitionEntropyRate hT hTc ha (countablePartitionEntropy_ne_top μ a) hsmall
 
