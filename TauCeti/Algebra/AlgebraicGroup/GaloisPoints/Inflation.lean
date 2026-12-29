@@ -73,14 +73,14 @@ variable [Normal k L] [Normal k M]
 private noncomputable def restrictHom (τ : L →ₐ[k] M) : Gal(M/k) →ₜ* Gal(L/k) :=
   ⟨τ.restrictNormalHom, τ.isQuotientMap_restrictNormalHom.continuous⟩
 
-private theorem apply_restrictHom (τ : L →ₐ[k] M) (g : Gal(M/k)) (x : L) :
-    τ (restrictHom τ g x) = g (τ x) :=
-  τ.restrictNormalHom_commutes g x
+private theorem restrictHom_apply (τ : L →ₐ[k] M) (g : Gal(M/k)) :
+    restrictHom τ g = τ.restrictNormalHom g :=
+  rfl
 
 variable (A) in
 private theorem mapValue_restrictHom_smul (τ : L →ₐ[k] M) (g : Gal(M/k)) (x : GaloisPoints k A L) :
     mapValue A τ (restrictHom τ g • x) = g • mapValue A τ x :=
-  mapValue_smul (apply_restrictHom τ g) x
+  mapValue_smul (τ.restrictNormalHom_commutes g) x
 
 variable (A) in
 /-- **Inflation** `H¹(Gal(L/k), G(L)) → H¹(Gal(M/k), G(M))` for the affine group `G = Spec A`, along
@@ -107,8 +107,7 @@ theorem infl_one (τ : L →ₐ[k] M) : infl A τ 1 = 1 :=
 theorem infl_eq (τ τ' : L →ₐ[k] M) : infl A τ = infl A τ' := by
   obtain ⟨s, rfl⟩ := τ'.exists_comp_eq_of_normal τ
   refine NonabelianH1.map_eq_map_of_conj _ _ s (fun g ↦ ?_) fun x ↦ ?_
-  · refine (AlgHom.restrictNormalHom_eq_iff _).2 fun x ↦ ?_
-    simp [apply_restrictHom]
+  · simp only [restrictHom_apply, τ'.restrictNormalHom_comp]
   · rw [mapValue_comp, ContinuousMonoidHom.comp_toFun, mapValue_algEquiv]
 
 variable (k A L) in
@@ -125,10 +124,8 @@ theorem infl_comp {N : Type*} [Field N] [Algebra k N] [Normal k N] (υ : M →�
     infl A (υ.comp τ) c = infl A υ (infl A τ c) := by
   rw [infl, infl, infl, NonabelianH1.map_map (restrictHom τ) (mapValue A τ)
     (mapValue_restrictHom_smul A τ) (restrictHom υ) (mapValue A υ) (mapValue_restrictHom_smul A υ)]
-  refine congrFun (NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ ?_) fun x ↦ ?_) c
-  · refine (AlgHom.restrictNormalHom_eq_iff _).2 fun x ↦ ?_
-    simp [apply_restrictHom]
-  · simp [mapValue_comp]
+  exact congrFun (NonabelianH1.map_eq_map_of_conj _ _ 1 (fun g ↦ by simp [restrictHom_apply])
+    fun x ↦ by simp [mapValue_comp]) c
 
 /-- Inflation is natural in the affine group. -/
 theorem map_infl {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →ₐc[k] B) (τ : L →ₐ[k] M)
@@ -215,8 +212,7 @@ theorem infl_bijective [Algebra L M] [IsScalarTower k L M]
   obtain ⟨b, rfl⟩ := (baseChange_id_bijective k L A M).surjective b
   rw [NonabelianH1.res_mk, NonabelianH1.mk_eq_one_iff]
   refine ⟨b, fun ⟨g, hg⟩ ↦ (baseChange_id_bijective k L A M).injective ?_⟩
-  rw [← AlgHom.ker_restrictNormalHom, AlgHom.restrictNormalHom_toAlgHom,
-    ← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom] at hg
+  rw [← embeddingSubgroup_def, ← range_restrictScalarsHom_eq_embeddingSubgroup] at hg
   obtain ⟨g, rfl⟩ := hg
   have hρg : ρ g = AlgEquiv.restrictScalars k g := rfl
   simpa [← hρ, hρg] using hb g
@@ -228,10 +224,8 @@ theorem exists_mem_range_infl_val (c : NonabelianH1 Gal(M/k) (GaloisPoints k A M
   obtain ⟨F, hF⟩ := exists_ker_restrictNormalHom_subset
     (((isOpen_discrete {1}).preimage f.continuous).mem_nhds f.apply_one)
   refine ⟨F, (mem_range_infl_iff _).2 ?_⟩
-  rw [NonabelianH1.res_mk, NonabelianH1.mk_eq_one_iff]
-  refine ⟨1, fun ⟨g, hg⟩ ↦ ?_⟩
-  have : f g = 1 := hF (by simpa [IntermediateField.restrictNormalHom_ker] using hg)
-  simp [this]
+  rw [← NonabelianH1.infl_mk_descend F.val.fieldRange.fixingSubgroup f fun g hg ↦
+    hF (by simpa [IntermediateField.restrictNormalHom_ker] using hg), NonabelianH1.res_infl]
 
 /-- **Vanishing of `H¹` can be checked at finite level.** Let `G` be an affine group of finite type
 over `k`. If every cocycle of `Gal(F/k)` with values in `G(F)` is a coboundary for every finite

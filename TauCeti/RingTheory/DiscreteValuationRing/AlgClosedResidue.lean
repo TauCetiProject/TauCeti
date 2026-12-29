@@ -344,12 +344,10 @@ variable (R K L : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 private theorem integralClosure_aux [Algebra R L] [IsScalarTower R K L] :
     ∃ _ : IsDiscreteValuationRing (integralClosure R L),
       IsFractionRing (integralClosure R L) L ∧
-      IsAlgClosed (ResidueField (integralClosure R L)) ∧
-      HenselianLocalRing (integralClosure R L) :=
+      IsAlgClosed (ResidueField (integralClosure R L)) :=
   have := integralClosure.isDiscreteValuationRing R K L
   ⟨‹_›, integralClosure.isFractionRing_of_finite_extension K L,
-    IsLocalRing.isAlgClosed_residueField_of_isIntegral R _,
-    TauCeti.HenselianLocalRing.of_isIntegral R _⟩
+    IsLocalRing.isAlgClosed_residueField_of_isIntegral R _⟩
 
 include R in
 /-- The norm of a finite Galois extension is surjective. -/
@@ -357,7 +355,7 @@ private theorem norm_surjective_of_isGalois [IsGalois K L] :
     Function.Surjective (Algebra.norm K : L → K) := by
   let : Algebra R L := .compHom L (algebraMap R K)
   have : IsScalarTower R K L := .of_algebraMap_eq' rfl
-  obtain ⟨_, _, _, _⟩ := integralClosure_aux R K L
+  obtain ⟨_, _, _⟩ := integralClosure_aux R K L
   have : Module.IsTorsionFree R L := .trans_faithfulSMul R K L
   have := IsIntegralClosure.finite R K L (integralClosure R L)
   have := IsIntegralClosure.module_free R K L (integralClosure R L)
@@ -398,7 +396,7 @@ theorem norm_surjective_of_isAlgClosed_residueField_of_tower (M : Type*) [Field 
     Function.Surjective (Algebra.norm L : M → L) := by
   let : Algebra R L := .compHom L (algebraMap R K)
   have : IsScalarTower R K L := .of_algebraMap_eq' rfl
-  obtain ⟨_, _, _, _⟩ := integralClosure_aux R K L
+  obtain ⟨_, _, _⟩ := integralClosure_aux R K L
   exact norm_surjective_of_isAlgClosed_residueField (integralClosure R L) L M
 
 end TauCeti

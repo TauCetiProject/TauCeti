@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.Cyclic
 import Mathlib.RingTheory.Localization.NormTrace
 import TauCeti.GroupTheory.Coset.Fiber
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.RingTheory.Trace.Localization
 
 /-!
 # Sums and products of Galois automorphisms: the trace and the norm
@@ -61,7 +62,7 @@ variable (G A : Type*) {B : Type*} [Group G] [CommRing A] [CommRing B] [IsDomain
 attribute [local instance] FractionRing.liftAlgebra
 
 omit [Fintype G] in
-/-- The passage to fraction fields in the next two theorems: `B` is finite over `A`, the extension
+/-- The passage to fraction fields in the theorems below: `B` is finite over `A`, the extension
 of fraction fields is Galois, and `G` is its Galois group, compatibly with the action on `B`. -/
 private theorem fractionRing_aux [Finite G] [IsDomain A] :
     Module.Finite A B ∧ IsGalois (FractionRing A) (FractionRing B) ∧
@@ -103,18 +104,12 @@ omit [Fintype G] in
 variable (B) in
 include G in
 /-- The trace of a free extension `B/A` of domains with a finite Galois group is not identically
-zero: it is a sum of distinct automorphisms, which are linearly independent by Dedekind. This is
-`Algebra.trace_ne_zero` for an abstract Galois group, and for rings instead of fields. -/
+zero. This is `Algebra.trace_ne_zero_of_isSeparable_fractionRing` for an abstract Galois group: the
+extension of fraction fields is Galois, hence separable. -/
 theorem trace_ne_zero [Finite G] : Algebra.trace A B ≠ 0 := by
-  have := Fintype.ofFinite G
-  have := IsGaloisGroup.faithful (G := G) A (B := B)
-  intro h
-  have hli := (linearIndependent_monoidHom B B).comp
-    (fun g : G ↦ (MulSemiringAction.toRingHom G B g : B →* B)) fun g g' hg ↦
-      eq_of_smul_eq_smul (α := B) fun x ↦ DFunLike.congr_fun hg x
-  refine one_ne_zero (Fintype.linearIndependent_iff.1 hli (fun _ ↦ 1) ?_ (1 : G))
-  funext x
-  simpa [h] using (algebraMap_trace_eq_sum G A x).symm
+  have := IsDomain.of_faithfulSMul A B
+  obtain ⟨_, _, -⟩ := fractionRing_aux G A (B := B)
+  exact Algebra.trace_ne_zero_of_isSeparable_fractionRing A B (FractionRing A) (FractionRing B)
 
 end IsGaloisGroup
 

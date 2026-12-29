@@ -441,18 +441,19 @@ theorem mem_range_map_iff_res_ker_eq_one [ContinuousMul A'] [ContinuousSMul G' A
   obtain ⟨a, hf⟩ := Cocycle.exists_twist_forall_mem_eq_one _ hc
   rw [← mk_twist f a]
   set f' := f.twist a
-  -- `f'` is constant on the fibres of `ψ`, with values in the image of `φ`.
-  have key (g : G') : ∃ a, φ a = f' g := hfix _ fun n hn ↦ Cocycle.smul_apply_of_mem hf g hn
-  choose d hd using fun g ↦ key (Function.surjInv hψ.surjective g)
-  have hdψ (g : G') : φ (d (ψ g)) = f' g := by
-    rw [hd, ← mul_inv_cancel_left g (Function.surjInv hψ.surjective (ψ g))]
-    exact Cocycle.apply_mul_of_mem hf g (MonoidHom.mem_ker.2 <| by
-      simp [Function.surjInv_eq hψ.surjective])
-  refine ⟨mk ⟨d, ?_, hψ.surjective.forall₂.2 fun g g' ↦ hφ.injective ?_⟩,
-    (map_mk _ _ _ _).trans (congrArg mk (Cocycle.ext fun g ↦ (Cocycle.map_apply ..).trans (hdψ g)))⟩
-  · rw [hφ.continuous_iff, hψ.continuous_iff]
-    exact f'.continuous.congr fun g ↦ (hdψ g).symm
-  · rw [← _root_.map_mul, hdψ, f'.apply_mul, _root_.map_mul, h, hdψ, hdψ]
+  -- `f'` has values in the image of `φ` and is constant on the fibres of `ψ`, so it descends.
+  choose d hd using fun g ↦ hfix _ fun n hn ↦ Cocycle.smul_apply_of_mem hf g hn
+  have hdc : Continuous d := hφ.continuous_iff.2 <| f'.continuous.congr fun g ↦ (hd g).symm
+  have hdψ : Function.FactorsThrough d ψ := fun g g' hgg' ↦ hφ.injective <| by
+    rw [hd, hd, ← mul_inv_cancel_left g' g]
+    exact Cocycle.apply_mul_of_mem hf g' (MonoidHom.mem_ker.2 <| by simp [hgg'])
+  obtain ⟨e, he⟩ : ∃ e : C(G, A), ∀ g, e (ψ g) = d g :=
+    ⟨hψ.lift (f := ⟨ψ, hψ.continuous⟩) ⟨d, hdc⟩ hdψ,
+      DFunLike.congr_fun (hψ.lift_comp (f := ⟨ψ, hψ.continuous⟩) ⟨d, hdc⟩ hdψ)⟩
+  replace he (g : G') : φ (e (ψ g)) = f' g := by rw [he, hd]
+  refine ⟨mk ⟨e, e.continuous, hψ.surjective.forall₂.2 fun g g' ↦ hφ.injective ?_⟩,
+    (map_mk _ _ _ _).trans (congrArg mk (Cocycle.ext fun g ↦ (Cocycle.map_apply ..).trans (he g)))⟩
+  rw [← _root_.map_mul, he, f'.apply_mul, _root_.map_mul, h, he, he]
 
 end QuotientMap
 
@@ -460,10 +461,12 @@ end QuotientMap
 inflated from `H¹(G ⧸ N, Aᴺ)`. -/
 theorem res_eq_one_iff [ContinuousMul A] [ContinuousSMul G A] {c : NonabelianH1 G A} :
     res N c = 1 ↔ c ∈ Set.range (infl N) := by
-  refine ⟨fun h ↦ ?_, fun ⟨c', hc'⟩ ↦ hc' ▸ res_infl N c'⟩
-  induction c using induction_on with | mk f =>
-  obtain ⟨a, hf⟩ := Cocycle.exists_twist_forall_mem_eq_one N h
-  exact ⟨mk ((f.twist a).descend N hf), by rw [infl_mk_descend, mk_twist]⟩
+  have h := mem_range_map_iff_res_ker_eq_one (c := c) (subgroupSubtype_quotientMk_smul N)
+    (QuotientGroup.isQuotientMap_mk N) .subtypeVal fun a ha ↦
+      ⟨⟨a, fun n ↦ ha n ((QuotientGroup.eq_one_iff _).2 n.property)⟩, rfl⟩
+  have hN : (QuotientTopGroup.mk N).toMonoidHom.ker = N := QuotientGroup.ker_mk' N
+  rw [hN] at h
+  exact h.symm
 
 /-- A class restricting to the base point of `H¹(N, A)` is inflated from exactly one class of
 `H¹(G ⧸ N, Aᴺ)`. -/

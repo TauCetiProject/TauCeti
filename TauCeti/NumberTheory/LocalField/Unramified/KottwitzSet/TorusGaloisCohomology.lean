@@ -125,11 +125,10 @@ theorem galoisH1ToKottwitzSet_infl (τ : Unramified E →ₐ[E] SeparableClosure
 
 /-- **`H¹(E, T) → B(T)` is injective** for a torus `T`. -/
 theorem galoisH1ToKottwitzSet_injective : Function.Injective (galoisH1ToKottwitzSet T) := by
-  intro x y h
-  obtain ⟨x, rfl⟩ := (T.property.infl_unramified_bijective (unramifiedEmbedding E)).surjective x
-  obtain ⟨y, rfl⟩ := (T.property.infl_unramified_bijective (unramifiedEmbedding E)).surjective y
-  rw [galoisH1ToKottwitzSet_infl, galoisH1ToKottwitzSet_infl] at h
-  rw [nonabelianH1ToKottwitzSet_injective E _ h]
+  have h : galoisH1ToKottwitzSet T ∘ GaloisPoints.infl T.obj (unramifiedEmbedding E) =
+      nonabelianH1ToKottwitzSet E T.obj := funext (galoisH1ToKottwitzSet_infl T _)
+  exact .of_comp_right (h ▸ nonabelianH1ToKottwitzSet_injective E T.obj)
+    (T.property.infl_unramified_bijective _).surjective
 
 /-- **The image of `H¹(E, T)` in `B(T)`** is the set of classes with trivial Newton morphism. See
 Kottwitz, *B(G) for all local and global fields*, §1.3.3. -/
