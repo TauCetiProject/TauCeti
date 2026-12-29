@@ -18,7 +18,8 @@ braided tensor square for a bicharacter `χ'` on `G`. Let `f` be an algebra homo
 Lusztig's half for a symmetric matrix `χ`, and suppose that `f` sends the generator `b` to a
 primitive element of degree `β b`, with `χ a b = χ' (β a) (β b)`. This file shows that `f` respects
 the coproducts: `Δ (f x) = (f ⊗ f) (Δ x)`. The homomorphism `Δ` need not preserve degrees, and it
-need not be coassociative or have a counit.
+need not be coassociative or have a counit. The half is assumed to be projective over the scalars,
+for instance over a field, because its coproduct is defined in this case.
 
 The coproduct of the half is defined with a bicharacter `ψ` on multidegrees that has the values `χ`
 on simple degrees. This `ψ` is the pullback of `χ'` along `μ ↦ ∑ μ_b β_b`. So the braided tensor
@@ -32,8 +33,11 @@ square of the half for `ψ` is its braided tensor square for `χ'`, with the hal
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993, §1.2.
 * S. Lentner, *A Frobenius homomorphism for Lusztig's quantum groups for arbitrary roots of unity*,
-  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Theorem 5.4, where such a map
-  identifies a Nichols algebra with the small quantum group.
+  Commun. Contemp. Math. 18 (2016), 1550040 (arXiv:1406.0865), Theorem 5.4, for finite
+  type over `ℂ`. Its proof shows that the positive part of Lusztig's small quantum group is
+  isomorphic to a Nichols algebra, and the isomorphism from the Nichols algebra is such a map. At
+  some small orders of the root of unity, the root system of this Nichols algebra is not that of the
+  given Lie algebra.
 -/
 
 public section
