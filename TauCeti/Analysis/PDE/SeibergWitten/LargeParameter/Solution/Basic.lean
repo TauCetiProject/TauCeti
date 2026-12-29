@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SeibergWitten.SelfDualSplitting
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeTwo
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.BilinearTensor.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.CliffordTwoForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Chirality
 
 /-!
 # Large-parameter solutions of the Seiberg–Witten equations

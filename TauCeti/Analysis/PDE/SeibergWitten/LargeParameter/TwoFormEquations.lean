@@ -439,7 +439,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
@@ -511,6 +510,8 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_diracOper
           ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)
           ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)) ≤
         r / (4 * √2) * (1 + C / √r) * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C := by
+  -- The proof bounds an integral, for which `M` gets its Borel σ-algebra.
+  borelize M
   obtain ⟨B, -, D, -, S, hS, r₁, hr₁, hcoarse⟩ :=
     exists_forall_coarse_bounds_of_diracOperator_eq_zero o hQ hρ h₂ oM hcov hcomp hcd hJs hJp hτo
       hκc hκJ hP hPadj hPP hPJ hδ hΩω hΩ hΩ₂ hPκ hΛ

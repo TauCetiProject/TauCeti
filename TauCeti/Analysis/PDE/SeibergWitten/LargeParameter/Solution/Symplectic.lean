@@ -197,6 +197,7 @@ variable [CompactSpace M] [I.Boundaryless] [IsRiemannianManifold I M] [Measurabl
 
 include hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hω hΩω hPκ
 
+omit [MeasurableSpace M] [BorelSpace M] in
 /-- **The growth bound for the canonical component of a solution.** For `r` large, every solution
 with forcing bounded by `Λ` satisfies `|P χ|(x) ≤ |P χ|(y) + C √r dist(x, y)`, with `C` independent
 of `r` and of the solution. This is the integrated form of Taubes's gradient bound
@@ -329,6 +330,7 @@ theorem exists_forall_isCoarselyBounded_of_isLargeParameterSolution {Λ : ℝ} (
       hr0.le hχi.integrableOn (by rwa [setIntegral_univ])).trans
         (ENNReal.ofReal_le_ofReal (by linarith))⟩
 
+omit [MeasurableSpace M] [BorelSpace M] in
 /-- **Taubes's refined bound on the anti-self-dual curvature, for solutions.** On a closed
 symplectic four-manifold with a compatible metric, for every `Λ ≥ 0` there are constants `C` and
 `r₀` such that for `r ≥ r₀` every solution with forcing bounded by `Λ` satisfies
@@ -343,6 +345,8 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isLargePa
           ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)
           ((SmoothForm.antiSelfDualPart oM (mextDerivₗ I 1 θ)).val x)) ≤
         r / (4 * √2) * (1 - ‖χ x‖ ^ 2) + C := by
+  -- The proof uses the Riemannian volume, for which `M` gets its Borel σ-algebra.
+  borelize M
   have hΩ₂ (x : M) :=
     SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
       (hΩω x)
@@ -389,6 +393,7 @@ theorem exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le_of_isLargePa
   · gcongr
     linarith
 
+omit [MeasurableSpace M] [BorelSpace M] in
 /-- **Taubes's Hermitian curvature theorem.** On a closed symplectic four-manifold with a compatible
 almost complex structure `j`, for every `Λ ≥ 0` there are constants `C` and `r₀` such that for
 `r ≥ r₀` every solution with forcing bounded by `Λ` satisfies `F(v, j v) ≤ C |v|²` for every tangent
@@ -449,6 +454,7 @@ theorem exists_forall_defectMeasure_closedBall_le_and_ofReal_mul_sq_le_of_isLarg
     hlow r hr₂' _ _ _ hcb z (by rwa [norm_norm]) (by simpa only [norm_norm] using (hgrow · z)) σ hσ
       hσ'⟩
 
+omit [MeasurableSpace M] [BorelSpace M] in
 /-- **Taubes's covering bound for the set where the canonical component of a solution is small.** On
 a closed symplectic four-manifold with a compatible metric, let `Λ ≥ 0` and `s₀ < 1`. There are
 constants `c₀, σ₀ > 0`, `N ≥ 0` and `r₀` such that for `r ≥ r₀` and every solution with forcing
@@ -462,6 +468,8 @@ theorem exists_forall_coveringNumber_le_of_isLargeParameterSolution {Λ s₀ : �
         (j.kahlerTwoForm hjo.inner_apply_apply) r Λ θ η χ →
       ∀ σ : ℝ≥0, σ ≠ 0 → (σ : ℝ) ≤ σ₀ → (2 * c₀ / σ) ^ 2 ≤ r →
         (coveringNumber σ {z | ‖P z (χ z)‖ ^ 2 ≤ s₀} : ENNReal) ≤ ENNReal.ofReal (N / σ ^ 2) := by
+  -- The proof uses the Riemannian volume, for which `M` gets its Borel σ-algebra.
+  borelize M
   obtain ⟨K, hK, r₁, hr₁, hsol⟩ := exists_forall_isCoarselyBounded_of_isLargeParameterSolution o hQ
     hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ
   obtain ⟨c₀, hc₀, N, hN, σ₀, hσ₀, r₂, -, hcover⟩ :=

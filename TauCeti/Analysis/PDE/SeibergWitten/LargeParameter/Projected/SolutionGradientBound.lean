@@ -312,7 +312,7 @@ variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (fin
   {Q : QuadraticForm ℝ U} (o : Orientation ℝ U (Fin 4))
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  [I.Boundaryless] [MeasurableSpace M] [BorelSpace M]
+  [I.Boundaryless]
   -- The reference connection, and the frames in which the Clifford module is read.
   (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
   (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
@@ -341,7 +341,7 @@ variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (fin
 
 include hQ hρ h₂ hcomp hcd hJs hJp hτo hκc hκJ hP hΩω hkl hPκ
 
-omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+omit [CompactSpace M] in
 /-- **The remainder of the vector equation at a solution.** The section
 `ϱ = -(∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ))` is smooth, and its derivative is bounded
 by `χ` and `∇'χ`, with constants from the bounds `C_V` on the curvature of the reference connection,
@@ -448,7 +448,7 @@ private theorem exists_forall_abs_mextDerivₗ_le [IsRiemannianManifold I M] {Λ
     (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hn (norm_nonneg u)) (norm_nonneg w))
   simp [Fin.prod_univ_two, mul_assoc]
 
-omit [MeasurableSpace M] [BorelSpace M] hPJ hΩ hΩ₂ in
+omit hPJ hΩ hΩ₂ in
 /-- **The gradient bound at one solution.** Taubes's gradient bound for a solution with parameter
 `r ≥ 1`, from bounds on the reference connection, on the projection `P` for `∇' = ∇ + θ ⊗ J`, on
 the curvature `dθ`, and the coarse bounds on `χ`. The constant is that of
@@ -582,6 +582,8 @@ theorem exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_ze
             r * cov'.innerCovariantDerivative (fun y ↦ χ y - P y (χ y))
               (fun y ↦ χ y - P y (χ y)) x ≤
           C * r * max (1 - ‖P x (χ x)‖ ^ 2) 0 + C := by
+  -- The coarse bounds include an integral, for which `M` gets its Borel σ-algebra.
+  borelize M
   have : IsContinuousRiemannianBundle F V :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
   have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
