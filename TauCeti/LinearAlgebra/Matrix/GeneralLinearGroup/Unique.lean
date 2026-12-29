@@ -22,6 +22,8 @@ determinant of a scalar matrix is that scalar.
 * `Matrix.GeneralLinearGroup.det_scalar_of_unique`: for `[Unique n]`, `det (scalar n a) = a`.
 * `Matrix.GeneralLinearGroup.commute_of_subsingleton`: for `[Subsingleton n]`, `GL n R` is
   commutative over a commutative semiring.
+* `Matrix.GeneralLinearGroup.det_injective_of_subsingleton`: for `[Subsingleton n]`, an invertible
+  matrix is determined by its determinant.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_det_mem_range`: along a ring hom `f`, an
   invertible matrix comes from the source exactly when its determinant does.
 -/
@@ -40,6 +42,14 @@ theorem commute_of_subsingleton [Subsingleton n] [CommSemiring R] (M N : GL n R)
     simp only [Units.val_mul, Matrix.mul_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Subsingleton.elim k i, Subsingleton.elim j i, mul_comm]
+
+/-- For a subsingleton index type an invertible matrix is determined by its determinant. -/
+theorem det_injective_of_subsingleton [Subsingleton n] [CommRing R] :
+    Function.Injective (det : GL n R →* Rˣ) := fun M N h ↦
+  ext fun i j ↦ by
+    have h' : M.val.det = N.val.det := congrArg Units.val h
+    rw [Subsingleton.elim j i]
+    rwa [det_eq_elem_of_subsingleton _ i, det_eq_elem_of_subsingleton _ i] at h'
 
 /-- In rank one every invertible matrix is the scalar matrix of a unit, over any semiring. -/
 theorem scalar_surjective [Unique n] [Semiring R] :
