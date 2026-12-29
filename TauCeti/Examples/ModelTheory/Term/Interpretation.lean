@@ -101,6 +101,12 @@ theorem sumInterp_subst (v : β → ℕ) (t : L.Term α) (σ : α → L.Term β)
   letI := sumSuccStructure L
   realize_subst
 
+/-- A constant takes the value `1`. -/
+@[simp]
+theorem sumInterp_constants (v : α → ℕ) (c : L.Constants) :
+    sumInterp v (c.term : L.Term α) = 1 := by
+  simp [Constants.term]
+
 /-- A unary application takes the value of its argument plus one. -/
 @[simp]
 theorem sumInterp_functions_apply₁ (v : α → ℕ) (f : L.Functions 1) (t : L.Term α) :
