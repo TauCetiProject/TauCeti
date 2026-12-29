@@ -40,9 +40,9 @@ By the Rellich theorem (`TauCeti.SquareChartPartition.isCompactOperator_inclusio
 sequence of solutions with such perturbations therefore has Coulomb representatives of which a
 subsequence converges in `H^t`, connection forms and spinors together
 (`TauCeti.SpinCStructure.MonopoleConfiguration.`
-`exists_strictMono_tendsto_ofContMDiffSection_of_isSolution`). This is the analytic core of the
-compactness of the space of solutions modulo gauge. That the limit solves the equations, and its
-regularity, are not proved here.
+`exists_smul_connection_eq_add_and_exists_strictMono_tendsto_ofContMDiffSection_of_isSolution`).
+This is the analytic core of the compactness of the space of solutions modulo gauge. That the limit
+solves the equations, and its regularity, are not proved here.
 
 ## Main results
 
@@ -50,8 +50,8 @@ regularity, are not proved here.
   `exists_forall_exists_smul_connection_eq_add_and_norm_ofContMDiffSection_le_of_isSolution`:
   uniform `H^(t + 1)` bounds for the Coulomb representatives of solutions.
 * `TauCeti.SpinCStructure.MonopoleConfiguration.`
-  `exists_strictMono_tendsto_ofContMDiffSection_of_isSolution`: a subsequence of Coulomb
-  representatives converges in `H^t`.
+  `exists_smul_connection_eq_add_and_exists_strictMono_tendsto_ofContMDiffSection_of_isSolution`:
+  a subsequence of Coulomb representatives converges in `H^t`.
 
 ## References
 
@@ -146,7 +146,8 @@ private theorem exists_forall_norm_selfDualPartForm_le {J : Type*}
     (hη : ∃ C, ∀ j, ‖P₃.ofContMDiffSection t
       (s.selfDualPartSection o hQ b hs (SmoothBundleForm.toContMDiffSection (η j)))‖ ≤ C) :
     ∃ N, ∀ j x, ‖s.selfDualPartForm o hQ b x ((η j).val x)‖ ≤ N := by
-  obtain ⟨K, hK, hKη⟩ := exists_isCompact_forall_selfDualTwoFormBundle_mem P₃ ht hη
+  obtain ⟨K, hK, hKη⟩ :=
+    exists_isCompact_forall_mem_of_norm_ofContMDiffSection_selfDualTwoFormBundle_le P₃ ht hη
   obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn (ContinuousFiberNorm.continuous_norm
     (F := selfDual o hQ b) (E := s.selfDualTwoFormBundle o hQ b)).continuousOn
   refine ⟨N, fun j x ↦ (le_abs_self _).trans ?_⟩
@@ -207,7 +208,7 @@ include hs hom h₂ in
 sequence `(c j)` of solutions has gauge transforms `u j • c j` with connections `A₀ + i θ j` in
 Coulomb gauge, with harmonic periods in `[0, 4π)`, such that along a subsequence both the `θ j`
 and the spinors of the `u j • c j` converge in `H^t`. -/
-theorem exists_strictMono_tendsto_ofContMDiffSection_of_isSolution
+theorem exists_smul_connection_eq_add_and_exists_strictMono_tendsto_ofContMDiffSection_of_isSolution
     {η : ℕ → SmoothForm I₀ X ℝ 2} {c : ℕ → s.MonopoleConfiguration o hQ b ρ hρ I₀}
     (hc : ∀ j, (c j).IsSolution hs (isMetricCompatible_leviCivitaConnection I₀) (η j))
     {t : ℝ} (ht : 2 < t)

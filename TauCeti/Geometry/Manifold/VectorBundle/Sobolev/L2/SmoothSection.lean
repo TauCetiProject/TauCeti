@@ -10,9 +10,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPoten
 public import TauCeti.Topology.VectorBundle.Riemannian.WithFiberMetric
 
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import TauCeti.Analysis.Sobolev.BesselPotential.Duality
 import TauCeti.Geometry.Manifold.Sobolev.L2
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Cutoff
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.ContMDiffSection
+import TauCeti.MeasureTheory.Function.LpSection.Dense
 import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 /-!
@@ -135,10 +137,11 @@ theorem exists_toReal_eLpNorm_testLocalization_le (p : ℝ≥0∞) (i : ι)
   obtain ⟨C, hC⟩ := exists_eLpNorm_testLocalization_le g A hμ p i j
   refine ⟨C, fun β ↦ ?_⟩
   have hβ : MemLp (fun x ↦ ‖WithFiberMetric.toWithFiberMetric g x (β x)‖) p μ := by
-    refine (((WithFiberMetric.continuous_totalSpaceMk_toWithFiberMetric_iff g).2
-      β.contMDiff.continuous).norm_bundle_of_continuousFiberNorm).memLp_of_hasCompactSupport ?_
-    exact β.isCompact_tsupport.of_isClosed_subset (isClosed_tsupport _)
-      (closure_mono fun x hx h ↦ hx (by simp [h]))
+    have hs := BundleTest.mem_range_toSection.1
+      (LinearMap.mem_range_self (BundleTest.toSection ℝ 𝓘(ℝ, CoordinateSpace n) F V) β)
+    rw [← WithFiberMetric.tsupport_contMDiffSectionEquiv g] at hs
+    simpa using ContMDiffSection.memLp_norm_of_mem_compactlySupported (p := p) (μ := μ)
+      (ContMDiffSection.mem_compactlySupported.2 hs)
   rw [← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hβ.eLpNorm_ne_top) (hC β)
 

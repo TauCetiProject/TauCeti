@@ -46,8 +46,9 @@ it by a lattice.
 
 * `TauCeti.SpinCStructure.exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_eq_zero`: the
   bootstrap for a metric connection on the tangent bundle and spinors with values in a compact set.
-* `TauCeti.SpinCStructure.exists_isCompact_forall_selfDualTwoFormBundle_mem`: self-dual two-forms
-  which are bounded in `H^t`, `t > 2`, take values in a compact set.
+* `TauCeti.SpinCStructure.`
+  `exists_isCompact_forall_mem_of_norm_ofContMDiffSection_selfDualTwoFormBundle_le`:
+  self-dual two-forms which are bounded in `H^t`, `t > 2`, take values in a compact set.
 * `SpinCStructure.exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero`:
   the bootstrap for the Levi-Civita connection.
 
@@ -296,7 +297,8 @@ omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSp
 /-- **`H^t`-bounded self-dual two-forms take values in a compact set**, for `t > 2`, by the Sobolev
 embedding `H^t ⊂ C⁰` in dimension four: for a family `η j` of smooth self-dual two-forms bounded in
 `H^t`, there is a compact subset of the total space of `Λ⁺` which contains all values `η j x`. -/
-theorem exists_isCompact_forall_selfDualTwoFormBundle_mem {J : Type*}
+theorem exists_isCompact_forall_mem_of_norm_ofContMDiffSection_selfDualTwoFormBundle_le
+    {J : Type*}
     {η : J → Cₛ^∞⟮I₀; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯} {t : ℝ} (ht : 2 < t)
     (hη : ∃ C, ∀ j, ‖P₃.ofContMDiffSection t (η j)‖ ≤ C) :
     ∃ K : Set (TotalSpace Λ⁺ (s.selfDualTwoFormBundle o hQ b)),
@@ -332,7 +334,8 @@ theorem exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_ze
     ∃ C, ∀ j,
       ‖P₁.ofContMDiffSection (t + 1) (SmoothBundleForm.toContMDiffSection (θ j))‖ ≤ C ∧
         ‖P₂.ofContMDiffSection (t + 1) (ψ j)‖ ≤ C := by
-  obtain ⟨K₃, hK₃, hK₃η⟩ := exists_isCompact_forall_selfDualTwoFormBundle_mem P₃ ht hη
+  obtain ⟨K₃, hK₃, hK₃η⟩ :=
+    exists_isCompact_forall_mem_of_norm_ofContMDiffSection_selfDualTwoFormBundle_le P₃ ht hη
   obtain ⟨Cη, hCη⟩ := exists_norm_selfDualTwoFormBundleInclusion_le hK₃
   obtain ⟨S, -, hS⟩ := (leviCivitaConnection I₀ X).exists_nonneg_forall_neg_le_scalarCurvature
   -- Witten's bound puts the spinors in a disc bundle.
