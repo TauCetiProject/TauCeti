@@ -81,20 +81,6 @@ nonsplit extension does not provide an action of the quotient on its kernel.
 
 public section
 
-namespace SemidirectProduct
-
-variable {Γ H : Type*} [Group Γ] [Group H] {μ : Γ →* MulAut H}
-
-/-- The difference with the canonical splitting reads off the first coordinate. -/
-@[simp] theorem sectionDiff_inr_splitting_apply (t : (toGroupExtension μ).Splitting) (g : Γ) :
-    TauCeti.GroupExtension.sectionDiff t.toSection (inr_splitting μ).toSection g = (t g).left := by
-  have h := TauCeti.GroupExtension.inl_sectionDiff t.toSection (inr_splitting μ).toSection g
-  rw [toGroupExtension_inl] at h
-  simpa only [left_inl, mul_left, GroupExtension.Splitting.toSection_apply, inr_splitting_apply,
-    ← map_inv, left_inr, map_one, mul_one] using congrArg SemidirectProduct.left h
-
-end SemidirectProduct
-
 namespace GroupExtension.Splitting
 
 open TauCeti TauCeti.GroupExtension

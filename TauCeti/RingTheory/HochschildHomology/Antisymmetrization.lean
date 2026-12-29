@@ -25,10 +25,13 @@ the differential `n`-forms of `R` to the Hochschild homology `HHₙ(R, R)`, with
 `k` or `R`: the chain `Alt(r₀; r₁, …, rₙ)` is a cycle, and in each of its last `n` arguments it
 satisfies the Leibniz rule up to a Hochschild boundary.
 
-Both follow from one identity. Expanding the signed sum along its first entry writes
-`Alt(r₀; x, r₁, …, rₙ)` as the insertion of `x` into `Alt(r₀; r₁, …, rₙ)`, with alternating signs,
-at all positions, and for a commutative algebra signed insertion anticommutes with the Hochschild
-boundary (`TauCeti.sum_sum_neg_one_pow_zsmul_hochschildFace_insertNth`).
+The first is a case of a formula valid with coefficients in any bimodule `M`: for a commutative
+algebra the inner faces of `b(Alt(m; a₀, …, aₙ))` cancel in pairs, and the two outer faces leave
+`∑ⱼ (-1)ʲ Alt(m aⱼ - aⱼ m; a₀, …, âⱼ, …, aₙ)`, which vanishes when `M = R`. For the second,
+expanding the signed sum along its first entry writes `Alt(r₀; x, r₁, …, rₙ)` as the insertion of
+`x` into `Alt(r₀; r₁, …, rₙ)`, with alternating signs, at all positions, and for a commutative
+algebra signed insertion anticommutes with the Hochschild boundary
+(`TauCeti.sum_sum_neg_one_pow_zsmul_hochschildFace_insertNth`).
 
 ## Main definitions
 
@@ -39,6 +42,8 @@ boundary (`TauCeti.sum_sum_neg_one_pow_zsmul_hochschildFace_insertNth`).
 
 ## Main results
 
+* `TauCeti.hochschildBoundary_antisymmetrizedHochschildChain_eq_sum`: the Hochschild boundary of an
+  antisymmetrized chain of a commutative algebra, with coefficients in any bimodule.
 * `TauCeti.hochschildBoundary_antisymmetrizedHochschildChain`: antisymmetrized chains are cycles.
 * `TauCeti.antisymmetrizedHochschildChain_update_mul_sub_mem_range`: the Leibniz rule up to a
   boundary.
@@ -85,6 +90,18 @@ theorem antisymmetrizedHochschildChain_of_le_one {n : ℕ} (hn : n ≤ 1) (m : M
   rw [antisymmetrizedHochschildChain_apply, Fintype.sum_unique]
   simp [Subsingleton.elim (default : Equiv.Perm (Fin n)) 1]
 
+/-- The map of Hochschild chains induced by a ring homomorphism `φ : A → A'` over a homomorphism
+`σ : k → k'` of the ground rings and a `σ`-semilinear map `f` of the coefficients sends the
+antisymmetrized chain of `m; a₁, …, aₙ` to that of `f m; φ a₁, …, φ aₙ`. -/
+@[simp]
+theorem hochschildChainsSemilinearMap_antisymmetrizedHochschildChain {k' A' M' : Type u}
+    [CommRing k'] [Ring A'] [Algebra k' A'] [AddCommGroup M'] [Module k' M'] (σ : k →+* k')
+    (φ : A →+* A') (hφ : φ.comp (algebraMap k A) = (algebraMap k' A').comp σ) (f : M →ₛₗ[σ] M')
+    {n : ℕ} (m : M) (a : Fin n → A) :
+    hochschildChainsSemilinearMap σ φ hφ f n (antisymmetrizedHochschildChain k A M n m a) =
+      antisymmetrizedHochschildChain k' A' M' n (f m) (φ ∘ a) := by
+  simp [antisymmetrizedHochschildChain_apply, Units.smul_def, Function.comp_assoc]
+
 /-- The map of Hochschild chains induced by an algebra homomorphism `φ` and a map `f` of the
 coefficients sends the antisymmetrized chain of `m; a₁, …, aₙ` to that of
 `f m; φ a₁, …, φ aₙ`. -/
@@ -94,7 +111,8 @@ theorem hochschildChainsMap_antisymmetrizedHochschildChain {B N : Type u} [Ring 
     (a : Fin n → A) :
     hochschildChainsMap φ f n (antisymmetrizedHochschildChain k A M n m a) =
       antisymmetrizedHochschildChain k B N n (f m) (φ ∘ a) := by
-  simp [antisymmetrizedHochschildChain_apply, Units.smul_def, Function.comp_assoc]
+  rw [← hochschildChainsSemilinearMap_id_eq_hochschildChainsMap φ f φ.comp_algebraMap,
+    hochschildChainsSemilinearMap_antisymmetrizedHochschildChain, AlgHom.coe_toRingHom]
 
 /-- Antisymmetrized chains are linear in the coefficient, for the action of the algebra on chains
 through the coefficients. -/
@@ -105,7 +123,95 @@ theorem smul_antisymmetrizedHochschildChain [Module A M] [IsScalarTower k A M] {
       antisymmetrizedHochschildChain k A M n (b • m) a := by
   simp [antisymmetrizedHochschildChain, TensorProduct.smul_tmul']
 
+/-- The antisymmetrized chain with coefficient zero vanishes. -/
+@[simp]
+theorem antisymmetrizedHochschildChain_zero {n : ℕ} (a : Fin n → A) :
+    antisymmetrizedHochschildChain k A M n 0 a = 0 := by
+  simp [antisymmetrizedHochschildChain]
+
+/-- Antisymmetrized chains are additive in the coefficient. -/
+@[simp]
+theorem antisymmetrizedHochschildChain_add {n : ℕ} (m m' : M) (a : Fin n → A) :
+    antisymmetrizedHochschildChain k A M n (m + m') a =
+      antisymmetrizedHochschildChain k A M n m a + antisymmetrizedHochschildChain k A M n m' a := by
+  simp [antisymmetrizedHochschildChain]
+
+/-- Antisymmetrized chains commute with negating the coefficient. -/
+@[simp]
+theorem antisymmetrizedHochschildChain_neg {n : ℕ} (m : M) (a : Fin n → A) :
+    antisymmetrizedHochschildChain k A M n (-m) a =
+      -antisymmetrizedHochschildChain k A M n m a := by
+  simp [antisymmetrizedHochschildChain]
+
+/-- Antisymmetrized chains are additive in the coefficient: the difference of coefficients. -/
+@[simp]
+theorem antisymmetrizedHochschildChain_sub {n : ℕ} (m m' : M) (a : Fin n → A) :
+    antisymmetrizedHochschildChain k A M n (m - m') a =
+      antisymmetrizedHochschildChain k A M n m a - antisymmetrizedHochschildChain k A M n m' a := by
+  simp [antisymmetrizedHochschildChain]
+
 end Chains
+
+section Boundary
+
+variable {k R M : Type u} [CommRing k] [CommRing R] [Algebra k R] [AddCommGroup M] [Module k M]
+  [Module R M] [Module Rᵐᵒᵖ M] [IsScalarTower k R M] [IsScalarTower k Rᵐᵒᵖ M]
+
+/-- **The Hochschild boundary of an antisymmetrized chain** of a commutative algebra, with
+coefficients in any bimodule `M`: the faces inside the tensor cancel in pairs, and the two outer
+faces leave
+
+`b(Alt(m; a₀, …, aₙ)) = ∑ⱼ (-1)ʲ Alt(m aⱼ - aⱼ m; a₀, …, âⱼ, …, aₙ)`.
+
+For a symmetric bimodule such as `R` itself the right-hand side vanishes
+(`TauCeti.hochschildBoundary_antisymmetrizedHochschildChain`); for the two-sided bar construction
+this is the compatibility of the antisymmetrization with the Koszul differential. -/
+theorem hochschildBoundary_antisymmetrizedHochschildChain_eq_sum (n : ℕ) (m : M)
+    (a : Fin (n + 1) → R) :
+    hochschildBoundary k R M n (antisymmetrizedHochschildChain k R M (n + 1) m a) =
+      ∑ j : Fin (n + 1), (-1 : ℤ) ^ (j : ℕ) •
+        antisymmetrizedHochschildChain k R M n (op (a j) • m - a j • m) (j.removeNth a) := by
+  -- The first face is expanded along the entry moved to the front.
+  have h₁ : ∑ σ : Equiv.Perm (Fin (n + 1)), σ.sign •
+      (op ((a ∘ σ) 0) • m) ⊗ₜ[k] tprod k (Fin.tail (a ∘ σ)) =
+        ∑ j : Fin (n + 1), (-1 : ℤ) ^ (j : ℕ) •
+          antisymmetrizedHochschildChain k R M n (op (a j) • m) (j.removeNth a) := by
+    rw [sum_sign_smul_comp_eq_sum_cons_removeNth
+      (fun w ↦ (op (w 0) • m) ⊗ₜ[k] tprod k (Fin.tail w)) a]
+    simp [antisymmetrizedHochschildChain_apply]
+  -- The inner faces cancel in pairs: exchanging the two entries they multiply fixes them.
+  have h₂ (j : Fin n) : ∑ σ : Equiv.Perm (Fin (n + 1)), σ.sign •
+      m ⊗ₜ[k] tprod k (Fin.contractNth j.castSucc (· * ·) (a ∘ σ)) = 0 :=
+    sum_sign_smul_eq_zero_of_mul_swap _ j.castSucc j.succ Fin.castSucc_lt_succ.ne fun σ ↦ by
+      rw [Equiv.Perm.coe_mul, ← Function.comp_assoc,
+        Fin.contractNth_castSucc_comp_swap (· * ·) mul_comm]
+  -- The last face is expanded along the entry moved to the back.
+  have h₃ : ∑ σ : Equiv.Perm (Fin (n + 1)), σ.sign •
+      ((a ∘ σ) (Fin.last n) • m) ⊗ₜ[k] tprod k (Fin.init (a ∘ σ)) =
+        (-1 : ℤ) ^ n • ∑ j : Fin (n + 1), (-1 : ℤ) ^ (j : ℕ) •
+          antisymmetrizedHochschildChain k R M n (a j • m) (j.removeNth a) := by
+    rw [sum_sign_smul_comp_eq_sum_insertNth_removeNth
+      (fun w ↦ (w (Fin.last n) • m) ⊗ₜ[k] tprod k (Fin.init w)) a (Fin.last n)]
+    simp [antisymmetrizedHochschildChain_apply, Fin.insertNth_last']
+  calc hochschildBoundary k R M n (antisymmetrizedHochschildChain k R M (n + 1) m a)
+      = ∑ σ : Equiv.Perm (Fin (n + 1)), σ.sign •
+            (op ((a ∘ σ) 0) • m) ⊗ₜ[k] tprod k (Fin.tail (a ∘ σ)) +
+          ∑ j : Fin n, (-1 : ℤ) ^ ((j : ℕ) + 1) • ∑ σ : Equiv.Perm (Fin (n + 1)), σ.sign •
+            m ⊗ₜ[k] tprod k (Fin.contractNth j.castSucc (· * ·) (a ∘ σ)) +
+          (-1 : ℤ) ^ (n + 1) • ∑ σ : Equiv.Perm (Fin (n + 1)), σ.sign •
+            ((a ∘ σ) (Fin.last n) • m) ⊗ₜ[k] tprod k (Fin.init (a ∘ σ)) := by
+        rw [antisymmetrizedHochschildChain_apply, map_sum]
+        simp only [map_zsmul_unit, hochschildBoundary_tmul_tprod, smul_add,
+          Finset.sum_add_distrib, Finset.smul_sum]
+        rw [Finset.sum_comm (s := Finset.univ (α := Equiv.Perm (Fin (n + 1))))]
+        simp only [smul_comm (Equiv.Perm.sign _) ((-1 : ℤ) ^ _)]
+    _ = _ := by
+        simp only [h₁, h₂, h₃, smul_zero, Finset.sum_const_zero, add_zero, smul_smul, pow_succ,
+          ← mul_pow, mul_neg, mul_one, neg_mul, neg_neg, one_pow, neg_smul, one_smul,
+          ← sub_eq_add_neg, ← Finset.sum_sub_distrib, ← smul_sub,
+          antisymmetrizedHochschildChain_sub]
+
+end Boundary
 
 section Commutative
 
@@ -167,11 +273,8 @@ variable {k}
 @[simp]
 theorem hochschildBoundary_antisymmetrizedHochschildChain (n : ℕ) (r₀ : R) (a : Fin (n + 1) → R) :
     hochschildBoundary k R R n (antisymmetrizedHochschildChain k R R (n + 1) r₀ a) = 0 := by
-  induction n with
-  | zero => rw [hochschildBoundary_zero_eq_zero, LinearMap.zero_apply]
-  | succ n ih =>
-    rw [← Fin.cons_self_tail a, antisymmetrizedHochschildChain_cons,
-      hochschildBoundary_signedInsertion, ih, map_zero, neg_zero]
+  rw [hochschildBoundary_antisymmetrizedHochschildChain_eq_sum]
+  simp [mul_comm, antisymmetrizedHochschildChain_apply]
 
 /-- Exchanging the first two entries of an antisymmetrized chain, of which the first is `z`, changes
 its sign and moves `z` to the second position. -/

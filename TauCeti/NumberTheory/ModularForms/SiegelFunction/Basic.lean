@@ -51,8 +51,9 @@ up to roots of unity.
   half-plane, as a function on `upperHalfPlaneSet` and as a function on `ℍ`.
 * `TauCeti.ModularForm.siegelFunction_ne_zero`: for `r ∉ ℤ²`, `g_r` has no zero on the upper
   half-plane.
-* `TauCeti.ModularForm.siegelFunction_ne_zero_of_apply_eq_half`: in particular `g_r` has no zero
-  on the upper half-plane when a coordinate of `r` is `1/2`.
+* `TauCeti.ModularForm.siegelFunction_ne_zero_of_apply_eq_half`,
+  `TauCeti.ModularForm.siegelFunction_ne_zero_of_apply_eq_third`: in particular `g_r` has no zero
+  on the upper half-plane when a coordinate of `r` is `1/2`, or is `1/3` or `2/3`.
 * `TauCeti.ModularForm.siegelFunction_add_intCast`: for `s ∈ ℤ²`,
   `g_{r + s} = (-1)^{s₁ s₂ + s₁ + s₂} e^{-π i (s₁ r₂ - s₂ r₁)} g_r`.
 * `TauCeti.ModularForm.siegelFunction_eq_zero_iff`: on the upper half-plane, `g_r` has a zero
@@ -226,6 +227,19 @@ theorem siegelFunction_ne_zero_of_apply_eq_half {r : Fin 2 → ℝ} {i : Fin 2} 
     rw [hr] at hi
     have h2 : ((2 * s i : ℤ) : ℝ) = 1 := by push_cast; linarith
     norm_cast at h2
+    omega) hτ
+
+/-- A Siegel function `g_r` with a coordinate of `r` equal to `1/3` or `2/3` has no zero on the
+upper half-plane, since then `r ∉ ℤ²`. -/
+theorem siegelFunction_ne_zero_of_apply_eq_third {r : Fin 2 → ℝ} {i : Fin 2}
+    (hr : r i = 1 / 3 ∨ r i = 2 / 3) {τ : ℂ} (hτ : 0 < τ.im) : siegelFunction r τ ≠ 0 :=
+  siegelFunction_ne_zero (fun s hs ↦ by
+    have hi := congrFun hs i
+    have h3 : ((3 * s i : ℤ) : ℝ) = 1 ∨ ((3 * s i : ℤ) : ℝ) = 2 := by
+      push_cast
+      rcases hr with hr | hr
+      exacts [.inl (by linarith), .inr (by linarith)]
+    norm_cast at h3
     omega) hτ
 
 end Analytic

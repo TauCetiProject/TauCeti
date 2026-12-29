@@ -102,13 +102,6 @@ theorem map_restrict (f : Δ →ₜ* Γ) (u : H →ₜ* J)
   exact (map_left (β' := β') u (fun g ↦ hu (f g)) (restrict f s) g).trans
     (map_left u hu s (f g)).symm
 
-/-- The homomorphism built from the first coordinate of a lift is the lift itself. -/
-@[simp] theorem toSemidirectHom_cocycle (s : ContinuousLift β η) :
-    (cocycle s).toSemidirectHom = s.val.toMonoidHom := by
-  ext g
-  · exact (CrossedCocycle.left_toSemidirectHom _ g).trans (cocycle_apply s g)
-  · exact (CrossedCocycle.right_toSemidirectHom _ g).trans (s.right_apply g).symm
-
 section Conjugation
 
 variable [IsTopologicalGroup H]

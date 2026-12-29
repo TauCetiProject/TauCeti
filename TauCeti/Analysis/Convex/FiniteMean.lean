@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Convex.Jensen
+public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Topology.Algebra.Module.Basic
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Tactic.Field
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -38,6 +40,9 @@ field of characteristic zero it equals `r / (r - 1)` times the mean of the squar
 of the mean. Its unbiasedness and strong consistency are proved in
 `TauCeti.Probability.Moments.Sample.Variance`.
 
+For real families, the square of the mean is at most the mean of the squares (Jensen's
+inequality).
+
 ## Main declarations
 
 * `TauCeti.finiteMean`: the mean of a finite family.
@@ -61,6 +66,9 @@ of the mean. Its unbiasedness and strong consistency are proved in
 * `TauCeti.sampleVariance_nonneg`: nonnegativity over an ordered field.
 * `TauCeti.card_sub_one_mul_sampleVariance`: the sum of the squared deviations from the mean.
 * `TauCeti.sampleVariance_eq_mul_finiteMean_sub`: `s² = r / (r - 1) (mean of x² - m²)`.
+* `TauCeti.sq_finiteMean_le`: `m² ≤` the mean of the squares, over an ordered field.
+* `TauCeti.tendsto_sampleVariance_of_tendsto`: the sample variances along a sequence converge
+  once the sample means of the terms and of their squares converge.
 
 ## References
 
@@ -201,6 +209,13 @@ theorem sampleVariance_nonneg [LinearOrder R] [IsStrictOrderedRing R] (x : ι �
   refine mul_nonneg (inv_nonneg.2 (sub_nonneg.2 ?_)) (sum_nonneg fun i _ ↦ sq_nonneg _)
   exact_mod_cast Fintype.card_pos
 
+/-- Jensen's inequality for the square: the square of the mean is at most the mean of the squares.
+For an empty sample both are `0`. -/
+theorem sq_finiteMean_le [LinearOrder R] [IsStrictOrderedRing R] (x : ι → R) :
+    finiteMean R x ^ 2 ≤ finiteMean R fun i ↦ x i ^ 2 := by
+  simpa only [finiteMean_eq_inv_smul_sum, smul_eq_mul, inv_mul_eq_div, Finset.card_univ] using
+    (sum_div_card_sq_le_sum_sq_div_card (s := Finset.univ) (f := x))
+
 variable [CharZero R]
 
 /-- The sum of a finite family is its size times its mean. -/
@@ -282,6 +297,19 @@ theorem sampleVariance_eq_mul_finiteMean_sub (x : ι → R) :
     smul_eq_mul]
   simp only [sq, h]
   ring
+
+open Filter Topology in
+/-- **Sample variances along a sequence.** If the sample means of `z` and of `z ^ 2` over the
+first `n` terms converge to `a` and `b`, the sample variances of the first `n` terms converge
+to `b - a ^ 2`. -/
+theorem tendsto_sampleVariance_of_tendsto {z : ℕ → ℝ} {a b : ℝ}
+    (h1 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j)) atTop (𝓝 a))
+    (h2 : Tendsto (fun n : ℕ ↦ finiteMean ℝ (fun j : Fin n ↦ z j ^ 2)) atTop (𝓝 b)) :
+    Tendsto (fun n : ℕ ↦ sampleVariance (fun j : Fin n ↦ z j)) atTop (𝓝 (b - a ^ 2)) := by
+  have hfactor : Tendsto (fun n : ℕ ↦ (n : ℝ) / ((n : ℝ) - 1)) atTop (𝓝 1) := by
+    simpa only [← sub_eq_add_neg] using tendsto_natCast_div_add_atTop (-1 : ℝ)
+  simpa only [sampleVariance_eq_mul_finiteMean_sub, Fintype.card_fin, one_mul] using
+    hfactor.mul (h2.sub (h1.pow 2))
 
 end TauCeti
 

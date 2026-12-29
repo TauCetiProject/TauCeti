@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.Geometry.Manifold.DeRham.Wedge
+public import TauCeti.Geometry.Manifold.SmoothSingular.FundamentalClass
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Cross.Product
@@ -32,6 +33,11 @@ the de Rham isomorphism on classes of degree two with integral periods. In parti
 of the square of the curvature form of a line is computed by the cup square of its first Chern
 class.
 
+On a closed connected oriented four-manifold `M` and `z = [M]`, this is the formula
+`∫_M φ ∧ θ = ⟨u ⌣ v, [M]⟩` (`TauCeti.integralTopForm_wedge_eq_singularCupPairing`). Representing a
+class is preserved by smooth pullback, in every degree
+(`TauCeti.closedFormHomologyPeriod_mpullback_eq_singularKronecker`).
+
 **The proof.** By polarization it suffices to treat squares, `φ = θ`. Every `u ∈ H²(M; ℤ)` is
 `f^* h` for a smooth map `f : M → CPⁿ` and the first Chern class `h` of the Hopf line, and for all
 large `n` (`TauCeti.ComplexProjectiveSpace.`
@@ -56,7 +62,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory AlgebraicTopology
+open CategoryTheory MonoidalCategory Module AlgebraicTopology
 open scoped Manifold ContDiff
 
 -- The cup pairing with unit coefficients is taken with the `ℤ`-linear structure
@@ -104,16 +110,30 @@ variable {E' H' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDime
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} {N : Type} [TopologicalSpace N]
   [ChartedSpace H' N] [T2Space N] [SigmaCompactSpace N] [IsManifold J ∞ N]
 
+/-- **Pullbacks of closed forms represent pullbacks of classes.** If the periods of the closed
+`p`-form `φ` on `N` are the values of `u ∈ Hᵖ(N; ℤ)`, then for a smooth map `f : M → N` the periods
+of `f^* φ` are the values of `f^* u`. -/
+theorem closedFormHomologyPeriod_mpullback_eq_singularKronecker {p : ℕ} {f : M → N}
+    (hf : ContMDiff I J ∞ f) {φ : closedForms J N p}
+    {u : (TopCat.of N).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) p}
+    (hφ : ∀ z : ((singularChains ℤ).obj (TopCat.of N)).homology p, closedFormHomologyPeriod φ z =
+      (((TopCat.of N).singularKronecker ℤ p u).hom z : ℤ))
+    (z : ((singularChains ℤ).obj (TopCat.of M)).homology p) :
+    closedFormHomologyPeriod (closedForms.mpullback f hf p φ) z =
+      (((TopCat.of M).singularKronecker ℤ p
+        (TopCat.singularCohomologyMap (TopCat.ofHom ⟨f, hf.continuous⟩) p u)).hom z : ℤ) := by
+  rw [closedFormHomologyPeriod_mpullback, hφ,
+    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
+  exact congrArg (fun g ↦ ((g.hom z : ℤ) : ℝ))
+    (TopCat.singularKronecker_naturality (k := ℤ) (TopCat.ofHom ⟨f, hf.continuous⟩) p u).symm
+
 /-- Pullbacks of closed two-forms represent pullbacks of classes. -/
 private theorem Represents.mpullback {f : M → N} (hf : ContMDiff I J ∞ f) {φ : closedForms J N 2}
     {u : H2 N} (hφ : Represents φ u) :
     Represents (closedForms.mpullback f hf 2 φ)
       (TopCat.singularCohomologyMap (TopCat.ofHom ⟨f, hf.continuous⟩) 2 u) :=
-  AddMonoidHom.ext fun z ↦ by
-    rw [closedFormHomologyPeriod_mpullback, hφ, AddMonoidHom.comp_apply, AddMonoidHom.comp_apply,
-      ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
-    exact congrArg (fun g ↦ Int.castAddHom ℝ (g.hom z))
-      (TopCat.singularKronecker_naturality (k := ℤ) (TopCat.ofHom ⟨f, hf.continuous⟩) 2 u).symm
+  AddMonoidHom.ext (closedFormHomologyPeriod_mpullback_eq_singularKronecker hf
+    (DFunLike.congr_fun hφ))
 
 omit [FiniteDimensional ℝ E] [T2Space M] [SigmaCompactSpace M] in
 private theorem wedgeClosed_add_left (φ φ' θ : closedForms I M 2) :
@@ -462,6 +482,26 @@ theorem closedFormHomologyPeriod_wedge_eq_singularCupPairing [I.Boundaryless]
   push_cast at h
   rw [← cup_apply]
   linarith
+
+/-- **The integral of a wedge product of closed two-forms is a cup pairing.** Let `M` be a closed
+connected four-manifold oriented by `o`, and `u, v ∈ H²(M; ℤ)`. If the periods of the closed
+two-forms `φ` and `θ` are the values of `u` and `v` on `H₂(M; ℤ)`, then
+`∫_M φ ∧ θ = ⟨u ⌣ v, [M]⟩`. -/
+theorem integralTopForm_wedge_eq_singularCupPairing [I.Boundaryless] [ConnectedSpace M]
+    [ChartedSpace E M] (hE : finrank ℝ E = 3 + 1) (o : Manifold.Orientation I M (Fin 4))
+    {φ θ : closedForms I M 2}
+    {u v : (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2}
+    (hφ : ∀ z : ((singularChains ℤ).obj (TopCat.of M)).homology 2, closedFormHomologyPeriod φ z =
+      (((TopCat.of M).singularKronecker ℤ 2 u).hom z : ℤ))
+    (hθ : ∀ z : ((singularChains ℤ).obj (TopCat.of M)).homology 2, closedFormHomologyPeriod θ z =
+      (((TopCat.of M).singularKronecker ℤ 2 v).hom z : ℤ)) :
+    integralTopForm o (RoughForm.wedge (k := 2) (l := 2) φ.val.val θ.val.val) =
+      ((TopCat.of M).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        ((o.toHomologicalOrientation hE).intFundamentalClass hE) u v : ℤ) := by
+  rw [← SmoothForm.coe_wedge]
+  exact (closedFormHomologyPeriod_intFundamentalClass_eq_integralTopForm hE o
+    ⟨_, SmoothForm.wedge_mem_closedForms (k := 2) (l := 2) φ.property θ.property⟩).symm.trans
+    (closedFormHomologyPeriod_wedge_eq_singularCupPairing φ θ u v hφ hθ _)
 
 end Transfer
 

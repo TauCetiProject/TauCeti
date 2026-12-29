@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Probability.Process.Stopping
+public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 
 import TauCeti.Probability.Process.HittingTime
@@ -48,6 +49,8 @@ for a path started from zero, whatever its later values. For a real path `w`,
   by a positive constant on `[0, t]` whenever `t < life w`, and `TauCeti.Cadlag.coe_lt_life_iff`:
   conversely such a bound gives `t < life w`. Hence a path is regular exactly when it vanishes from
   its lifetime onwards (`TauCeti.Cadlag.regular_iff`).
+* `TauCeti.Cadlag.life_shift`: a path seen from a time `s` before its lifetime
+  (`TauCeti.Cadlag.shift`) has the remaining lifetime `life w - s`, with no regularity assumption.
 * `TauCeti.Cadlag.life_eq_of_apply_nonpos_of_separated` and
   `TauCeti.Cadlag.regular_iff_exists_apply_eq_zero_and_separated`: a path is regular exactly when
   some `ζ ∈ [0, ∞]` has the path vanishing at every finite time from `ζ` on and bounded below by a
@@ -233,6 +236,33 @@ theorem life_eq_of_apply_nonpos_of_separated (hzero : ∀ t : ℝ≥0, (t : ℝ�
 theorem measurable_life : Measurable life := by
   simp_rw [funext life_def]
   exact .iSup measurable_entrance
+
+/-! ### The lifetime after a shift -/
+
+/-- If `s` is before the lifetime of `w`, then a time `t` is before the lifetime of the path seen
+from time `s` exactly when `s + t` is before the lifetime of `w`. -/
+theorem coe_lt_life_shift_iff {s : ℝ≥0} (h : (s : ℝ≥0∞) < life w) (t : ℝ≥0) :
+    (t : ℝ≥0∞) < life (shift s w) ↔ ((s + t : ℝ≥0) : ℝ≥0∞) < life w := by
+  simp only [coe_lt_life_iff, shift_apply]
+  constructor
+  · rintro ⟨ε₁, hε₁, h₁⟩
+    obtain ⟨ε₀, hε₀, h₀⟩ := coe_lt_life_iff.1 h
+    refine ⟨min ε₀ ε₁, lt_min hε₀ hε₁, fun r hr ↦ ?_⟩
+    rcases le_total r s with hrs | hsr
+    · exact (min_le_left _ _).trans (h₀ r hrs)
+    · have hr' := h₁ (r - s) (tsub_le_iff_left.2 hr)
+      rw [add_tsub_cancel_of_le hsr] at hr'
+      exact (min_le_right _ _).trans hr'
+  · rintro ⟨ε, hε, h'⟩
+    exact ⟨ε, hε, fun r hr ↦ h' _ (add_le_add le_rfl hr)⟩
+
+/-- A path seen from a time `s` before its lifetime has the remaining lifetime `life w - s`. No
+regularity of the path is needed. -/
+theorem life_shift {s : ℝ≥0} (h : (s : ℝ≥0∞) < life w) : life (shift s w) = life w - s := by
+  have key (t : ℝ≥0) : (t : ℝ≥0∞) < life (shift s w) ↔ (t : ℝ≥0∞) < life w - s := by
+    rw [coe_lt_life_shift_iff h, ENNReal.coe_add, lt_tsub_iff_left]
+  exact le_antisymm (ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ((key t).1 ht).le)
+    (ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ((key t).2 ht).le)
 
 /-! ### Stopping times -/
 

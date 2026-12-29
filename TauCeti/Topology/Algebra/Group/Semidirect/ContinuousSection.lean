@@ -109,6 +109,13 @@ def cocycle (s : ContinuousLift β η) : CrossedCocycle (β.comp (η : Γ →* Q
     cocycle (equiv β η c) = c.val :=
   congrArg Subtype.val ((equiv β η).symm_apply_apply c)
 
+/-- The homomorphism built from the first coordinate of a lift is the lift itself. -/
+@[simp] theorem toSemidirectHom_cocycle (s : ContinuousLift β η) :
+    (cocycle s).toSemidirectHom = s.val.toMonoidHom := by
+  ext g
+  · exact (CrossedCocycle.left_toSemidirectHom _ g).trans (cocycle_apply s g)
+  · exact (CrossedCocycle.right_toSemidirectHom _ g).trans (s.right_apply g).symm
+
 theorem continuous_cocycle (s : ContinuousLift β η) : Continuous (cocycle s) :=
   ((equiv β η).symm s).property
 
