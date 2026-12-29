@@ -35,14 +35,14 @@ is a `p`-th power up to a multiple of `π`.
 
 ## Main definitions
 
-* `TauCeti.RamifiedWittVector.PerfectoidIntervalRing`: the ring `B_[r,s]⟨π ^ ℚ⟩`.
+* `TauCeti.RamifiedWittVector.IntervalRingRationalPowers`: the ring `B_[r,s]⟨π ^ ℚ⟩`.
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.isPowMul_norm_perfectoidIntervalRing`: the norm of
+* `TauCeti.RamifiedWittVector.isPowMul_norm_intervalRingRationalPowers`: the norm of
   `B_[r,s]⟨π ^ ℚ⟩` is power-multiplicative.
-* `TauCeti.RamifiedWittVector.isPerfectoidTateRing_perfectoidIntervalRing`: `B_[r,s]⟨π ^ ℚ⟩` is a
-  perfectoid Tate ring.
+* `TauCeti.RamifiedWittVector.isPerfectoidTateRing_intervalRingRationalPowers`: `B_[r,s]⟨π ^ ℚ⟩` is
+  a perfectoid Tate ring.
 * `TauCeti.RamifiedWittVector.isSousperfectoid_intervalRing`: `B_[r,s]` is sousperfectoid.
 
 ## References
@@ -76,12 +76,12 @@ local notation "t" => teichmullerMonomial hpow hπ hc hr hs
 
 /-- **The extension `B_[r,s]⟨π ^ ℚ⟩` of `B_[r,s]`**, obtained by adjoining all rational powers of
 `π`. It is perfectoid if every element of `A` is a `q`-th power
-(`TauCeti.RamifiedWittVector.isPerfectoidTateRing_perfectoidIntervalRing`). -/
-abbrev PerfectoidIntervalRing : Type _ :=
+(`TauCeti.RamifiedWittVector.isPerfectoidTateRing_intervalRingRationalPowers`). -/
+abbrev IntervalRingRationalPowers : Type _ :=
   RationalPowersCompletion (u := intervalRingUniformizer hpow hπ hc hr hs) hc.1 fun x ↦ by
     rw [coe_intervalRingUniformizer, norm_algebraMap_self_mul_intervalRing]
 
-local notation "D" => PerfectoidIntervalRing hpow hπ hc hr hs
+local notation "D" => IntervalRingRationalPowers hpow hπ hc hr hs
 
 /-- The power `π ^ j` in the extension. -/
 local notation "ϖ" => (RationalPowersCompletion.power _ _ : ℚ → D)
@@ -185,9 +185,8 @@ omit [Fact p.Prime] in
 /-- Multiplication by the residue characteristic `p` multiplies the norm by at most `c`. -/
 private theorem norm_natCast_mul_le (x : D) : ‖(p : D) * x‖ ≤ c * ‖x‖ := by
   obtain ⟨v, hv⟩ : π ∣ (p : O) := by
-    have : CharP (O ⧸ maximalIdeal O) p := ‹CharP (ResidueField O) p›
-    rw [← Ideal.mem_span_singleton, ← Fact.out (p := maximalIdeal O = Ideal.span {π})]
-    exact Ideal.natCast_mem_of_charP_quotient p _
+    rw [← Ideal.mem_span_singleton, ← Fact.out (p := maximalIdeal O = Ideal.span {π}),
+      ← residue_eq_zero_iff, map_natCast, CharP.cast_eq_zero]
   have hpD : (p : D) = algebraMap B D (algebraMap O B π * algebraMap O B v) := by
     rw [← map_mul, ← hv, map_natCast, map_natCast]
   have hc0 := hc.1.le
@@ -229,7 +228,7 @@ private theorem norm_pow_prime (hA : Function.Surjective fun a : A ↦ a ^ q) (x
 omit [Fact p.Prime] [CharP (ResidueField O) p] in
 /-- **The norm of `B_[r,s]⟨π ^ ℚ⟩` is power-multiplicative**, if every element of `A` is a `q`-th
 power. -/
-theorem isPowMul_norm_perfectoidIntervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
+theorem isPowMul_norm_intervalRingRationalPowers (hA : Function.Surjective fun a : A ↦ a ^ q) :
     IsPowMul (‖·‖ : D → ℝ) := by
   obtain ⟨p, _⟩ := CharP.exists (ResidueField O)
   have : Fact p.Prime := ⟨CharP.char_is_prime (ResidueField O) p⟩
@@ -242,7 +241,7 @@ private theorem norm_power_lt_one (h1 : ‖(1 : D)‖ ≤ 1) {j : ℚ} (hj : 0 <
     (Real.rpow_lt_one hc.1.le hc.2 (by exact_mod_cast hj))
 
 /-- The extension is a Tate ring with pseudouniformizer `π`. -/
-instance isTateRing_perfectoidIntervalRing : IsTateRing D :=
+instance isTateRing_intervalRingRationalPowers : IsTateRing D :=
   .of_isUnit_norm_lt_one
     ((isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs).isUnit.map
       (algebraMap B D)) (by
@@ -283,11 +282,11 @@ variable (p) in
 omit [Fact p.Prime] in
 /-- **The extension of `B_[r,s]` by all rational powers of `π` is perfectoid**, if every element
 of `A` is a `q`-th power, for instance if `A` is perfect. The pseudouniformizer is `π ^ (1 / p)`. -/
-theorem isPerfectoidTateRing_perfectoidIntervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
-    IsPerfectoidTateRing p D := by
+theorem isPerfectoidTateRing_intervalRingRationalPowers
+    (hA : Function.Surjective fun a : A ↦ a ^ q) : IsPerfectoidTateRing p D := by
   have hp : p.Prime := CharP.char_is_prime (ResidueField O) p
   have : Fact p.Prime := ⟨hp⟩
-  have hpm := isPowMul_norm_perfectoidIntervalRing hpow hπ hc hr hs hA
+  have hpm := isPowMul_norm_intervalRingRationalPowers hpow hπ hc hr hs hA
   have hϖ1 := norm_power_lt_one hpow hπ hc hr hs hpm.map_one_le_one
     (j := 1 / p) (by simpa using hp.pos)
   have hϖ : IsPseudoUniformizer (ϖ (1 / p)) :=
@@ -324,7 +323,7 @@ omit [Fact p.Prime] in
 is perfect: the coefficient of `π ^ 0` is a retraction of the perfectoid extension. -/
 theorem isSousperfectoid_intervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
     IsSousperfectoid p B :=
-  have := isPerfectoidTateRing_perfectoidIntervalRing hpow hπ hc hr hs p hA
+  have := isPerfectoidTateRing_intervalRingRationalPowers hpow hπ hc hr hs p hA
   PerfectoidFrame.isSousperfectoid
     { Rt := D
       ι := algebraMap B D

@@ -52,7 +52,9 @@ for `L`. For instance `L` is sousperfectoid if `L⟨u ^ ℚ⟩` is perfectoid.
   `L → L⟨u ^ ℚ⟩` preserves the norm.
 * `TauCeti.RationalPowersCompletion.exists_norm_sub_sum_lt`: the finite sums `∑ bₖ u ^ k` with
   `k ∈ [0, 1)` are dense.
-* `TauCeti.RationalPowersCompletion.rpow_mul_norm_coeff_le`: the coefficient maps are bounded.
+* `TauCeti.RationalPowersCompletion.norm_eq_iSup_coeff`,
+  `TauCeti.RationalPowersCompletion.ext_coeff`: the norm of `x` is the supremum over `j` of `c ^ j`
+  times the norm of the coefficient of `u ^ j`, and `x` is determined by its coefficients.
 * `TauCeti.RationalPowersCompletion.coeff_algebraMap_mul`,
   `TauCeti.RationalPowersCompletion.coeff_zero_algebraMap`: the coefficient of `u ^ 0` is an
   `L`-linear retraction of `L → L⟨u ^ ℚ⟩`.
@@ -121,6 +123,7 @@ private theorem component_eq_sum (j : ℚ) (x : L[ℚ]) :
   simp [component, Finsupp.linearCombination_apply, Finsupp.sum]
 
 /-- The coefficients modulo `T = u` of the product with a monomial `a T ^ i`. -/
+@[simp]
 theorem component_single_mul (j i : ℚ) (a : L) (y : L[ℚ]) :
     component u j (single i a * y) = a * component u (j - i) y := by
   induction y using AddMonoidAlgebra.induction_linear with
@@ -304,14 +307,6 @@ end Seminorm
 
 end RationalPowers
 
-/-- If `w(j)`, for `j ∈ ℚ`, is a multiplicative system of powers of `w(1) = φ(u)`, then
-`w(n) = φ(u ^ n)` for all integers `n`. -/
-private theorem map_zpow_eq {L E : Type*} [Semiring L] [Semiring E] {u : Lˣ} (φ : L →+* E)
-    (w : Multiplicative ℚ →* E) (hw : w (.ofAdd 1) = φ u) (n : ℤ) :
-    φ ((u ^ n : Lˣ) : L) = w (.ofAdd (n : ℚ)) := by
-  simpa [← map_zpow, ← ofAdd_zsmul] using
-    Units.map_val_zpow (v := w.toHomUnits (.ofAdd 1)) hw.symm n
-
 section Ring
 
 variable {L : Type*} [SeminormedCommRing L] [IsUltrametricDist L] {u : Lˣ} {c : ℝ} (hc : 0 < c)
@@ -427,8 +422,8 @@ theorem isUnit_power (j : ℚ) : IsUnit (power hc hu j) :=
 /-- The integral powers of `u` are those of `L`. -/
 @[simp]
 theorem power_intCast (n : ℤ) : power hc hu n = algebraMap L D ((u ^ n : Lˣ) : L) := by
-  rw [← powerHom_ofAdd]
-  exact (map_zpow_eq _ (powerHom hc hu) (by simp) n).symm
+  simpa [← map_zpow, ← ofAdd_zsmul] using (Units.map_val_zpow (g := algebraMap L D) (u := u)
+    (v := (powerHom hc hu).toHomUnits (.ofAdd 1)) (by simp) n).symm
 
 /-- Multiplication by `u ^ j` multiplies the norm by `c ^ j`. -/
 @[simp]
@@ -491,9 +486,12 @@ include hw hC in
 through `T = u`, so that only the exponents in `[0, 1)` matter, and the target is ultrametric. -/
 private theorem norm_liftNCRingHom_le (x : L[ℚ]) :
     ‖liftNCRingHom φ w (fun _ _ ↦ .all _ _) x‖ ≤ max C 0 * seminorm hc hu x := by
+  have hwn (n : ℤ) : φ ((u ^ n : Lˣ) : L) = w (.ofAdd (n : ℚ)) := by
+    simpa [← map_zpow, ← ofAdd_zsmul] using
+      Units.map_val_zpow (v := w.toHomUnits (.ofAdd 1)) hw.symm n
   have h := map_eq_sum_component u (liftNCRingHom φ w fun _ _ ↦ .all _ _ : L[ℚ] →+ E)
     (fun i n a ↦ by
-      simp [ofAdd_add, map_zpow_eq φ w hw, mul_assoc, mul_comm (w (.ofAdd i))]) x
+      simp [ofAdd_add, hwn, mul_assoc, mul_comm (w (.ofAdd i))]) x
   simp only [AddMonoidHom.coe_ofClass, liftNCRingHom_single] at h
   rw [h]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun k _ ↦ ?_
@@ -567,10 +565,56 @@ theorem coeff_algebraMap_mul (j : ℚ) (a : L) (x : D) :
     coeff hc hu j (algebraMap L D a * x) = a * coeff hc hu j x := by
   rw [← Algebra.smul_def, map_smul, smul_eq_mul]
 
+/-- **The norm is determined by the coefficients**: it is the supremum over `j ∈ ℚ` of `c ^ j` times
+the norm of the coefficient of `u ^ j`. -/
+theorem norm_eq_iSup_coeff (x : D) : ‖x‖ = ⨆ j : ℚ, c ^ (j : ℝ) * ‖coeff hc hu j x‖ := by
+  have hbdd : BddAbove (Set.range fun j : ℚ ↦ c ^ (j : ℝ) * ‖coeff hc hu j x‖) :=
+    ⟨‖x‖, Set.forall_mem_range.mpr fun j ↦ rpow_mul_norm_coeff_le hc hu j x⟩
+  refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_)
+    (ciSup_le fun j ↦ rpow_mul_norm_coeff_le hc hu j x)
+  obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt x (half_pos hε)
+  rw [dist_eq_norm] at hy
+  -- the norm of `y` is the supremum for its coefficients, which are close to those of `x`
+  have hy' : ‖(y : D)‖ ≤ (⨆ j : ℚ, c ^ (j : ℝ) * ‖coeff hc hu j x‖) + ε / 2 := by
+    rw [Completion.norm_coe, norm_def, seminorm_apply]
+    refine ciSup_le fun j ↦ ?_
+    rw [← coeff_coe, ← sub_sub_cancel x (y : D), map_sub]
+    grw [norm_sub_le, mul_add]
+    exact add_le_add (le_ciSup hbdd j) ((rpow_mul_norm_coeff_le hc hu j _).trans hy.le)
+  calc ‖x‖ = ‖(x - y) + y‖ := by rw [sub_add_cancel]
+    _ ≤ ε / 2 + ((⨆ j : ℚ, c ^ (j : ℝ) * ‖coeff hc hu j x‖) + ε / 2) := by
+      grw [norm_add_le, hy, hy']
+    _ = _ := by ring
+
+/-- **An element of `L⟨u ^ ℚ⟩` is determined by its coefficients.** -/
+theorem ext_coeff {x y : D} (h : ∀ j, coeff hc hu j x = coeff hc hu j y) : x = y := by
+  rw [← sub_eq_zero, ← norm_eq_zero, norm_eq_iSup_coeff]
+  simp [h]
+
+/-- Multiplication by `u ^ i` shifts the coefficients by `i`. -/
+@[simp]
+theorem coeff_power_mul (j i : ℚ) (x : D) :
+    coeff hc hu j (power hc hu i * x) = coeff hc hu (j - i) x := by
+  induction x using Completion.induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih x =>
+    rw [← coe_equiv_symm_single_one, ← Completion.coe_mul, coeff_coe, coeff_coe, map_mul,
+      AlgEquiv.apply_symm_apply, component_single_mul, one_mul]
+
+/-- The coefficients are periodic up to powers of `u`. -/
+theorem coeff_sub_intCast (j : ℚ) (n : ℤ) (x : D) :
+    coeff hc hu (j - n) x = ((u ^ n : Lˣ) : L) * coeff hc hu j x := by
+  rw [← coeff_power_mul, power_intCast, coeff_algebraMap_mul]
+
+/-- The coefficient of `u ^ 0` in `1` is `1`. -/
+@[simp]
+theorem coeff_zero_one : coeff hc hu 0 1 = 1 := by
+  rw [← Completion.coe_one, coeff_coe, map_one, one_def, component_single_self]
+
 /-- The coefficient of `u ^ j` in `u ^ j` is `1`. -/
 @[simp]
 theorem coeff_power_self (j : ℚ) : coeff hc hu j (power hc hu j) = 1 := by
-  rw [← coe_equiv_symm_single_one, coeff_coe, AlgEquiv.apply_symm_apply, component_single_self]
+  simpa using coeff_power_mul hc hu j j 1
 
 /-- The coefficient of `u ^ j` in `u ^ (j + n)`, for an integer `n`, is the power `u ^ n` in `L`. -/
 @[simp]
@@ -589,8 +633,7 @@ theorem coeff_power_of_fract_ne_zero {i j : ℚ} (h : Int.fract (i - j) ≠ 0) :
 /-- **The coefficient of `u ^ 0` is a retraction of the structure map of `L`.** -/
 @[simp]
 theorem coeff_zero_algebraMap (a : L) : coeff hc hu 0 (algebraMap L D a) = a := by
-  have h : coeff hc hu 0 1 = 1 := by simpa using coeff_power_self hc hu 0
-  simpa [h] using coeff_algebraMap_mul hc hu 0 a 1
+  simpa using coeff_algebraMap_mul hc hu 0 a 1
 
 end Coeff
 

@@ -27,9 +27,10 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 ## Main results
 
-* `map_mul_algebraMap_mem_of_mem_locSubring` and
-  `continuous_of_forall_exists_pow_mul_locSubring_mem`: a criterion for an additive map out of `Aₛ`
-  to be continuous, and the reduction of its hypothesis to products of the fractions `t/s`.
+* `continuous_of_forall_exists_pow_mul_locSubring_mem`: a criterion for an additive map out of `Aₛ`
+  to be continuous.
+* `map_mul_algebraMap_mem_of_mem_locSubring`: the reduction of the hypothesis of this criterion to
+  products of the fractions `t/s`.
 * `continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure`: a sufficient criterion for
   a ring homomorphism out of `Aₛ` to be continuous, for an arbitrary numerator set. The converse
   is not proved here.
@@ -127,11 +128,11 @@ theorem map_mul_algebraMap_mem_of_mem_locSubring {B : Type*} [AddGroup B] (P : P
     rw [e]
     exact hx (a * b) (Ideal.mul_mem_left _ a hb)
 
-/-- The same statement with `A₀` replaced by all of `D = A₀[T/s]`, for an arbitrary numerator
-set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`. Every element of `D` is
-an `A₀`-linear combination of products of fractions, so `x · b` with `b ∈ Iᵐ` is a sum of terms
-`(a · b) · μ` with `a ∈ A₀` and `μ` a product of fractions, and `f` sends each to a product of an
-element close to zero with an element of `M`. -/
+/-- The statement of `exists_pow_mul_algebraMap_mem` with `A₀` replaced by all of `D = A₀[T/s]`, for
+an arbitrary numerator set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`.
+Every element of `D` is an `A₀`-linear combination of products of fractions, so `x · b` with
+`b ∈ Iᵐ` is a sum of terms `(a · b) · μ` with `a ∈ A₀` and `μ` a product of fractions, and `f` sends
+each to a product of an element close to zero with an element of `M`. -/
 private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
     [TopologicalSpace B] [NonarchimedeanRing B] (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S] (f : S →+* B)
