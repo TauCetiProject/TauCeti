@@ -13,7 +13,6 @@ public import TauCeti.Combinatorics.Enumerative.MagicSquare
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Combinatorics.Enumerative.LineSumDecomposition
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
-import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # The exponential formula for matrices with constant line sums
