@@ -227,7 +227,7 @@ theorem measurableSet_optional_Ioi_prod [TopologicalSpace.SeparableSpace ι] (t 
   obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
   have hSc : (D ∪ {u : ι | t ⋖ u}).Countable :=
     hDc.union (Set.Subsingleton.countable fun _ hx _ hy => hx.unique_right hy)
-  refine hSc.measurableSet_Ioi_prod (fun s hts => ?_) fun s hts =>
+  refine hSc.measurableSet_Ioi_prod (fun s hts => ?_) fun s _ hts =>
     F.measurableSet_optional_Ici_prod s (F.mono hts.le _ hA)
   by_cases hcov : t ⋖ s
   · exact ⟨s, Or.inr hcov, hts, le_rfl⟩

@@ -30,8 +30,9 @@ be known to contain the rectangles `[s, ∞) × A` for a fixed `A`. Two lemmas p
   of sets.
 * `TauCeti.MeasureTheory.prod_top_eq_top_of_countable`: the product of the discrete σ-algebras on
   a countable type and an arbitrary type is discrete.
-* `Set.Countable.measurableSet_Ioi_prod`: if countably many points of `(t, ∞)` come arbitrarily
-  close to `t`, then `(t, ∞) × A` belongs to a σ-algebra containing `[s, ∞) × A` for all `s > t`.
+* `Set.Countable.measurableSet_Ioi_prod`: if the points `q > t` of a countable set are coinitial
+  in `(t, ∞)`, that is, every `s > t` is above one of them, then `(t, ∞) × A` belongs to a σ-algebra
+  containing `[q, ∞) × A` for all these `q`.
 * `MeasurableSet.singleton_prod_of_Ici_prod`: a σ-algebra containing `[t, ∞) × A` and
   `(t, ∞) × A` contains `{t} × A`.
 -/
@@ -95,11 +96,11 @@ section Ray
 variable {ι Ω : Type*} {m : MeasurableSpace (ι × Ω)} {t : ι} {A : Set Ω}
 
 /-- Let `S` be a countable set such that every `s > t` is above some `q ∈ S` with `t < q`. If a
-σ-algebra on `ι × Ω` contains the rectangles `[s, ∞) × A` for all `s > t`, then it contains
-`(t, ∞) × A`. -/
+σ-algebra on `ι × Ω` contains the rectangles `[q, ∞) × A` for all `q ∈ S` with `t < q`, then it
+contains `(t, ∞) × A`. -/
 theorem Set.Countable.measurableSet_Ioi_prod [Preorder ι] {S : Set ι} (hS : S.Countable)
     (hSt : ∀ s, t < s → ∃ q ∈ S, t < q ∧ q ≤ s)
-    (h : ∀ s, t < s → MeasurableSet (Ici s ×ˢ A)) : MeasurableSet (Ioi t ×ˢ A) := by
+    (h : ∀ q ∈ S, t < q → MeasurableSet (Ici q ×ˢ A)) : MeasurableSet (Ioi t ×ˢ A) := by
   have he : Ioi t ×ˢ A = ⋃ q ∈ S ∩ Ioi t, Ici q ×ˢ A := by
     ext ⟨s, ω⟩
     simp only [mem_prod, mem_Ioi, mem_iUnion, mem_inter_iff, mem_Ici, exists_prop]
@@ -107,7 +108,7 @@ theorem Set.Countable.measurableSet_Ioi_prod [Preorder ι] {S : Set ι} (hS : S.
     obtain ⟨q, hq, htq, hqs⟩ := hSt s hts
     exact ⟨q, ⟨hq, htq⟩, hqs, hω⟩
   rw [he]
-  exact .biUnion (hS.mono inter_subset_left) fun q hq ↦ h q hq.2
+  exact .biUnion (hS.mono inter_subset_left) fun q hq ↦ h q hq.1 hq.2
 
 /-- A σ-algebra on `ι × Ω` containing `[t, ∞) × A` and `(t, ∞) × A` contains `{t} × A`. -/
 theorem MeasurableSet.singleton_prod_of_Ici_prod [PartialOrder ι]
