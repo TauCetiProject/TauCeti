@@ -154,8 +154,7 @@ private theorem eventually_forall_mem_of_tendsto {q : Puncture}
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1
     (eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos
       (f := u ∘ positiveEndChart q) (fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
-      (periodic_comp_endSign_mul
-        (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2) hu hW hWx)
+      hu hW fun t _ ↦ hWx t)
   filter_upwards [eventually_ge_atTop T₁, eventually_ge_atTop 0] with T hT hT0 z hz
   have h := hT₁ (positiveEndCoord q z).1 (hT.trans hz.le) (positiveEndCoord q z).2
   rwa [comp_apply, Prod.mk.eta, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord

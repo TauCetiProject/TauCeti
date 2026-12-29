@@ -210,20 +210,19 @@ variable [T2Space M] [I.Boundaryless] {H : ℝ → M → ℝ}
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1}
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [I.Boundaryless] in
-/-- **Uniform convergence along the end.** If the end loops of `u` converge to a one-periodic curve
-`y`, then far out on the end the points `(t, u(φ(ε s, t)))` lie in any given neighbourhood of the
-graph of `y` in `S¹ × M`, for all angles `t`
+/-- **Uniform convergence along the end.** If the end loops of `u` converge to a curve `y` at
+the angles in `[0, 1]`, then far out on the end the points `(t, u(φ(ε s, t)))` lie in any given
+open set of `S¹ × M` containing the graph of `y` over `[0, 1]`, for all angles `t`
 (`TauCeti.eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc`). -/
 private theorem exists_forall_mem_of_tendsto_endLoopMap (p : PSSPlane) {y : ℝ → M}
-    (hy : Periodic y 1)
     (hux : ∀ t : 𝕀, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (y t)))
     {W : Set (AddCircle (1 : ℝ) × M)} (hW : IsOpen W)
-    (hyW : ∀ t : ℝ, ((t : AddCircle (1 : ℝ)), y t) ∈ W) (T₀ : ℝ) :
+    (hyW : ∀ t ∈ Icc (0 : ℝ) 1, ((t : AddCircle (1 : ℝ)), y t) ∈ W) (T₀ : ℝ) :
     ∃ T, T₀ ≤ T ∧ ∀ ζ : ℝ × ℝ, T ≤ p.endSign * ζ.1 →
       ((ζ.2 : AddCircle (1 : ℝ)), u (realChart p.cylindricalEndLift ζ)) ∈ W := by
   obtain ⟨T, hT⟩ := eventually_atTop.1 <|
     eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos (p.periodic_endLoopMap u)
-      hy (fun t ht ↦ (hux ⟨t, ht⟩).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) hW hyW
+      (fun t ht ↦ (hux ⟨t, ht⟩).mono_left (prod_mono_right _ nhdsWithin_le_nhds)) hW hyW
   refine ⟨max T₀ T, le_max_left _ _, fun ζ hζ ↦ ?_⟩
   have hζu : p.endLoopMap u (p.endSign * ζ.1, ζ.2) = u (realChart p.cylindricalEndLift ζ) := by
     rw [endLoopMap_apply, ← mul_assoc, endSign_mul_endSign, one_mul, ← realChart_mk]
@@ -349,8 +348,8 @@ theorem exists_contMDiff_unitary_frame_isUnitaryOrbitFrame [CompactSpace M] (p :
     (mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
       (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX) _ _)
     ((hflow 1).trans (by simpa using hper 0))
-  obtain ⟨T, hT₀, hTW⟩ := p.exists_forall_mem_of_tendsto_endLoopMap hper hux hW
-    (fun t ↦ hflow t ▸ hxW t) T₀
+  obtain ⟨T, hT₀, hTW⟩ := p.exists_forall_mem_of_tendsto_endLoopMap hux hW
+    (fun t _ ↦ hflow t ▸ hxW t) T₀
   obtain ⟨ψ, hψ, hψJ, hψσ, hψΘ⟩ := p.exists_unitary_frame_of_orbitFrame hF
     (J := fun z ↦ J z (u z)) (fun ζ hζ ↦ hJe ζ (hT₀.trans hζ) _) hu hTW hΘs hΘW
   obtain ⟨χ, g, hχ, hχJ, hχσ, hg, hg1, hχψ⟩ := p.exists_contMDiff_unitary_frame_eq_comp_loop

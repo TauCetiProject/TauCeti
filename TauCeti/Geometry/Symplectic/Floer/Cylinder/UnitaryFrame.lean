@@ -178,7 +178,7 @@ private theorem exists_unitary_frame_eq_orbitFrame_end (hσ : σ.IsSymplectic) (
       ∀ t : ℝ, J (s, t) = J' t ∧ ((t : AddCircle (1 : ℝ)), f (s, t)) ∈ W := by
     have hev := hJJ'.and (eventually_forall_mem_of_periodic_of_tendsto_nhdsWithin_Icc one_pos
       (f := fun z : ℝ × ℝ ↦ f (z.1, z.2)) (fun s t ↦ by simp only [AddCircle.coe_add_period])
-      hxp hfx hW fun t ↦ hflow t ▸ hxW t)
+      hfx hW fun t _ ↦ hflow t ▸ hxW t)
     rw [hl, eventually_comap] at hev
     obtain ⟨T', hT'⟩ := eventually_atTop.1 hev
     exact ⟨max T T', le_max_left _ _, fun s hs t ↦
