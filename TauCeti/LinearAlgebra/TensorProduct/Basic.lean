@@ -887,12 +887,9 @@ instance CompatibleSMul.tensorProduct {L K P : Type*} [CommSemiring L] [Monoid K
     induction t using TensorProduct.inductionOn with
     | add s t hs ht => simp only [smul_add, tmul_add, hs, ht]
     | tmul n p =>
-      let f : N →ₗ[R] N ⊗[L] P :=
-        { toFun n := n ⊗ₜ[L] p
-          map_add' n₁ n₂ := add_tmul n₁ n₂ p
-          map_smul' r n := (TensorProduct.smul_tmul' r n p).symm }
       rw [smul_tmul']
-      simpa [f] using congrArg (f.lTensor M) (TensorProduct.smul_tmul (R := R) k m n)
+      simpa using congrArg (((AlgebraTensorModule.mk L R N P).flip p).lTensor M)
+        (TensorProduct.smul_tmul (R := R) k m n)
 
 section
 
