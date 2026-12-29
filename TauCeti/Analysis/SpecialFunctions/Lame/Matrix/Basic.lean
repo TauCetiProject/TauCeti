@@ -65,7 +65,7 @@ eigenvalue problem of the Lamé polynomials `P(sn²)` of type `u` and order `2n`
   if all shifted Lamé eigenvalues `2h − shift` are roots of the characteristic polynomial of an
   `(n + 1) × (n + 1)` matrix, it equals `∏_{m=0}^{n} (X − (2e_m − shift))`, where
   `e₀ < ⋯ < e_n` enumerate the Lamé eigenvalues.
-* `TauCeti.lamePolynomialOperator_chebyshevT_comp`: in the variable `ξ = sn²`, the operator
+* `TauCeti.shiftedLamePolynomialOperator_chebyshevT_comp`: in the variable `ξ = sn²`, the operator
   `2L − ν(ν + 1)k²` of type `u` acts on the Chebyshev polynomials `T_q(2ξ − 1)`, which are
   `cos 2qφ`, by the three-term rule with the coefficients `α`, `β`, `γ`.
 * `TauCeti.exists_isLamePolynomial_of_lameUMatrix_mulVec_eq_smul`: an eigenvector of
@@ -183,7 +183,7 @@ theorem shiftedLamePolynomialOperator_def (ν k : ℝ) (s c d : Bool) :
 `½(ν − 2q)(ν + 2q + 1)k² T_{q+1}(2ξ − 1) + 4q²(2 − k²) T_q(2ξ − 1) +
 ½(ν + 2q)(ν − 2q + 1)k² T_{q−1}(2ξ − 1)`. This is the three-term recurrence of the cosine
 coefficients of Lamé's equation in its trigonometric form (DLMF 29.6.3–29.6.4). -/
-theorem lamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
+theorem shiftedLamePolynomialOperator_chebyshevT_comp (ν k : ℝ) (q : ℤ) :
     shiftedLamePolynomialOperator ν k false false false ((T ℝ q).comp (2 * X - 1)) =
       ((ν - 2 * q) * (ν + 2 * q + 1) * k ^ 2 / 2) • (T ℝ (q + 1)).comp (2 * X - 1) +
         (4 * q ^ 2 * (2 - k ^ 2)) • (T ℝ q).comp (2 * X - 1) +
@@ -334,20 +334,20 @@ private theorem lameUOperator_lameUBasis (ν k : ℝ) (q : ℕ) :
         if q = 0 then 0 else lameAlpha ν k (q - 1) • lameUBasis (q - 1) := by
   rcases q with _ | _ | q
   · -- `T_{-1} = T_1`, and the factor `½` of the constant term.
-    have key := lamePolynomialOperator_chebyshevT_comp ν k 0
+    have key := shiftedLamePolynomialOperator_chebyshevT_comp ν k 0
     simp only [Int.cast_zero, zero_add, zero_sub, Chebyshev.T_neg_one, Chebyshev.T_zero,
       Chebyshev.T_one, one_comp] at key
     rw [lameUBasis_zero, map_smul, key, lameUBasis_succ, lameGamma_def, lameBeta_def]
     simp only [ite_true, add_zero, Nat.cast_zero, zero_add, Nat.cast_one, Chebyshev.T_one,
       X_comp]
     module
-  · have key := lamePolynomialOperator_chebyshevT_comp ν k 1
+  · have key := shiftedLamePolynomialOperator_chebyshevT_comp ν k 1
     simp only [Int.cast_one, sub_self, Chebyshev.T_zero, one_comp] at key
     simp only [lameUBasis_succ, lameUBasis_zero, Nat.cast_zero, zero_add, Nat.cast_one,
       one_ne_zero, ite_false, Nat.sub_self, lameAlpha_zero, lameGamma_def, lameBeta_def, key]
     norm_num
     module
-  · have key := lamePolynomialOperator_chebyshevT_comp ν k ((q + 1 : ℕ) + 1)
+  · have key := shiftedLamePolynomialOperator_chebyshevT_comp ν k ((q + 1 : ℕ) + 1)
     simp only [lameUBasis_succ, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
       Nat.add_sub_cancel, lameGamma_def, lameBeta_def,
       lameAlpha_of_ne_zero _ _ (Nat.succ_ne_zero q), key]

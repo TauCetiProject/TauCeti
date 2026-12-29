@@ -51,7 +51,7 @@ the Lamé polynomial has the type factor `sn^{1-c} cn^c`.
 
 ## Main results
 
-* `TauCeti.lamePolynomialOperator_chebyshevU_comp`: in the variable `ξ = sn²`, the operator
+* `TauCeti.shiftedLamePolynomialOperator_chebyshevU_comp`: in the variable `ξ = sn²`, the operator
   `2L − ν(ν + 1)k²` of type `s` or `c` acts on `(U_q ∓ U_{q−1})(2ξ − 1)`, by the three-term rule
   with coefficients `α`, `β`, `γ`.
 * `TauCeti.exists_isLamePolynomial_of_lameOddMatrix_mulVec_eq_smul`: an eigenvector of
@@ -272,7 +272,7 @@ At `ξ = sn²(z)`, `φ = π/2 − am z`, the polynomial `(U_q − U_{q−1})(2ξ
 with continuous extension at zeros of the denominators. This gives the
 three-term recurrence of the Fourier coefficients of Lamé's equation of these types (DLMF 29.3.13–
 29.3.16). -/
-theorem lamePolynomialOperator_chebyshevU_comp (ν k : ℝ) (c : Bool) (q : ℤ) :
+theorem shiftedLamePolynomialOperator_chebyshevU_comp (ν k : ℝ) (c : Bool) (q : ℤ) :
     shiftedLamePolynomialOperator ν k (!c) c false
         ((U ℝ q + (if c then 1 else -1 : ℝ) • U ℝ (q - 1)).comp (2 * X - 1)) =
       ((ν - 2 * q - 1) * (ν + 2 * q + 2) * k ^ 2 / 2) •
@@ -295,7 +295,7 @@ private theorem lameOddOperator_lameOddBasis (ν k : ℝ) (c : Bool) (q : ℕ) :
       lameOddGamma ν k (q + 1) • lameOddBasis c ((q + 1 : ℕ) : ℤ) +
         lameOddBeta ν k c q • lameOddBasis c q +
         if q = 0 then 0 else lameOddAlpha ν k (q - 1) • lameOddBasis c ((q - 1 : ℕ) : ℤ) := by
-  have h := lamePolynomialOperator_chebyshevU_comp ν k c q
+  have h := shiftedLamePolynomialOperator_chebyshevU_comp ν k c q
   rw [← lameOddBasis_def, ← show (q : ℤ) - 1 - 1 = q - 2 by ring,
     ← lameOddBasis_def] at h
   have hnext := lameOddBasis_def c (q + 1)
