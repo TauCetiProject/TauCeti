@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.CompareExp
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -45,8 +46,6 @@ constant for all `u ∈ U` (Loday-Richaud, Definition 1.1.1).
   `TauCeti.isBigO_exp_neg_mul_exp_logSubsectorFilter`: along a closed subsector,
   `(log z)^m z^(-n) = o(z^(-s))` for real `n < s`, and `exp (-A |z|^(-r))` is `O(|z|^N)` for every
   `N` and real `A, r > 0`;
-* `TauCeti.mul_cexp_neg_ofReal_mul_eq`: `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the
-  unimodular `exp (-i r im ζ)`;
 * `TauCeti.isFlat_cexp_iff`: for `r > 0`, `exp (a z^(-r)) z^μ` is `O(|z|^N)` for every `N` on the
   closed arc `φ₁ ≤ arg z ≤ φ₂` exactly when `re (a exp (-i r φ)) < 0` for every `φ` in the arc
   (for an empty arc, `φ₂ < φ₁`, both sides hold).
@@ -225,23 +224,13 @@ theorem isBigO_exp_neg_mul_exp_logSubsectorFilter {r : ℝ} (hr : 0 < r) {A : �
   .of_bound _ (.of_forall fun ζ ↦ by
     simpa [norm_exp] using exp_neg_mul_le_factorial_rpow_mul (one_div_pos.2 hr) hA N ζ.re)
 
-/-- For real `r`, `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the unimodular
-`exp (-i r im ζ)`: `a exp (-r ζ) = exp (-r re ζ) (a exp (-i r im ζ))`. -/
-theorem mul_cexp_neg_ofReal_mul_eq (r : ℝ) (a ζ : ℂ) :
-    a * cexp (-(r * ζ)) = (Real.exp (-(r * ζ.re)) : ℂ) * (a * cexp (-(r * ζ.im * I))) := by
-  rw [mul_left_comm, ofReal_exp, ← exp_add]
-  congr 2
-  conv_lhs => rw [← re_add_im ζ]
-  push_cast
-  ring
-
 /-- The modulus of `exp (a exp (-r ζ) + μ ζ)`, with the real and imaginary parts of `ζ`
 separated. -/
 private lemma norm_cexp_mul_cexp_add (r : ℝ) (a μ ζ : ℂ) :
     ‖cexp (a * cexp (-(r * ζ)) + μ * ζ)‖ =
       Real.exp (Real.exp (-(r * ζ.re)) * (a * cexp (-(r * ζ.im * I))).re +
         (μ.re * ζ.re - μ.im * ζ.im)) := by
-  rw [norm_exp, add_re, mul_cexp_neg_ofReal_mul_eq, re_ofReal_mul, mul_re μ ζ]
+  rw [norm_exp, add_re, mul_exp_neg_ofReal_mul_eq, re_ofReal_mul, mul_re μ ζ]
 
 /-- Necessity in `TauCeti.isFlat_cexp_iff`: if `exp (a exp (-r ζ) + μ ζ)` is `O(exp (N ζ))` for
 every `N` along the closed arc `[φ₁, φ₂]`, then `re (a exp (-i r φ)) < 0` on the arc; along a ray

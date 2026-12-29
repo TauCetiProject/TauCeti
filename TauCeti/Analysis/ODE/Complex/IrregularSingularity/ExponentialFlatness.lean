@@ -12,7 +12,8 @@ public import Mathlib.RingTheory.LocalRing.Defs
 import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PositiveArc
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Rotation
 
 /-!
 # Flatness of the exponentials of an irregular singular point
@@ -46,7 +47,7 @@ term is zero.
   exponential flatness of order `r` on closed and on open sectors.
 * `TauCeti.isFlat_exp_irregularExponent_mul_iff`: the flatness criterion on an open sector, for the
   product of the exponential with a constant of `B`. By
-  `TauCeti.sub_le_pi_div_of_forall_re_mul_cexp_pos`, the sectors of the criterion have opening at
+  `Complex.sub_le_pi_div_of_forall_re_mul_exp_pos`, the sectors of the criterion have opening at
   most `π / r`.
 
 ## References
@@ -117,7 +118,7 @@ private lemma eventually_re_irregularExponent_le {r : ℕ} (hr : r ≠ 0) {p : �
     eventually_im_mem_logSubsectorFilter φ₁ φ₂] with ζ hζ him
   have hlead : (cexp (-(r * ζ)) / r * p.coeff 0).re =
       Real.exp (-r * ζ.re) / r * (p.coeff 0 * cexp (-(r * ζ.im * I))).re := by
-    have he := mul_cexp_neg_ofReal_mul_eq r (p.coeff 0) ζ
+    have he := mul_exp_neg_ofReal_mul_eq r (p.coeff 0) ζ
     push_cast at he
     rw [← re_ofReal_mul, div_mul_eq_mul_div, mul_comm (cexp _), he, neg_mul]
     congr 1
@@ -307,7 +308,7 @@ theorem isFlat_exp_irregularExponent_mul_iff {r : ℕ} (hr : r ≠ 0) {χ : B �
   · intro hflat
     by_contra! hne
     obtain ⟨hc, φ₀, hφ₀, hle⟩ := hne
-    obtain ⟨φ, hφ, hneg⟩ := exists_mem_Ioo_re_mul_cexp_neg (r := r) (Nat.cast_ne_zero.2 hr) hp hφ₀
+    obtain ⟨φ, hφ, hneg⟩ := exists_mem_Ioo_re_mul_exp_neg (r := r) (Nat.cast_ne_zero.2 hr) hp hφ₀
       (by simpa using hle)
     simp only [ofReal_natCast] at hneg
     exact hc (eq_zero_of_isBigO_exp_irregularExponent_mul hr hneg

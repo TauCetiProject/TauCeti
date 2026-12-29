@@ -12,7 +12,7 @@ import TauCeti.Analysis.Asymptotics.Gevrey.Poincare
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.ODE.Complex.ScalarLinear
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.PositiveArc
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Rotation
 
 /-!
 # Sectorial solutions at an irregular singular point and their uniqueness
@@ -288,7 +288,7 @@ theorem sectorialSolution_unique (hA : IsNormalFormFamily r ρ U χ A T Λ) (hV 
     · rw [hdiag, one_apply_eq]
     · rw [one_apply_ne hij]
       by_contra hne
-      exact hab.not_ge (sub_le_pi_div_of_forall_re_mul_cexp_pos (r := r)
+      exact hab.not_ge (sub_le_pi_div_of_forall_re_mul_exp_pos (r := r)
         (Nat.cast_pos.2 hA.one_le_rank) fun φ hφ ↦ by
           simpa only [ofReal_natCast] using hoff i j hij hne φ hφ)
   have h := hC ζ hζ
