@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Denumerable
 public import Mathlib.Computability.Primrec.Basic
 
 /-!
@@ -37,10 +36,6 @@ theorem intEquivNatSumNat_symm : Primrec Equiv.intEquivNatSumNat.symm :=
 theorem int_ofNat : Primrec Int.ofNat :=
   (intEquivNatSumNat_symm.comp sumInl).of_eq fun _ => rfl
 
-/-- `Nat.cast : ℕ → ℤ` is primitive recursive. -/
-theorem int_natCast : Primrec (Nat.cast : ℕ → ℤ) :=
-  int_ofNat
-
 /-- `Int.negSucc` is primitive recursive. -/
 theorem int_negSucc : Primrec Int.negSucc :=
   (intEquivNatSumNat_symm.comp sumInr).of_eq fun _ => rfl
@@ -58,7 +53,7 @@ theorem int_neg : Primrec (Neg.neg : ℤ → ℤ) := by
     | negSucc m => rfl
 
 /-- Subtracting two natural numbers in `ℤ` is primitive recursive. -/
-private theorem int_subNatNat : Primrec₂ Int.subNatNat :=
+theorem int_subNatNat : Primrec₂ Int.subNatNat :=
   (ite (nat_le.comp snd fst)
     (int_ofNat.comp (nat_sub.comp fst snd))
     (int_negSucc.comp (pred.comp (nat_sub.comp snd fst)))).to₂.of_eq fun m n => by

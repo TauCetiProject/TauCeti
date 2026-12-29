@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Equiv.List
 public import TauCeti.NumberTheory.Dioph.RE
 import TauCeti.Examples.NumberTheory.Dioph.NormalForm
 

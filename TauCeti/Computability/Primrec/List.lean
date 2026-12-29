@@ -8,6 +8,7 @@ module
 public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.List.Lex
 public import Mathlib.Data.List.Rotate
+public import Mathlib.Data.List.Sort
 public import TauCeti.Data.List.Sections
 
 /-!
@@ -33,7 +34,9 @@ bounded exhaustive searches; in particular, `List.allBoolLists` is primitive rec
 primitive recursive, the sum of a list are primitive recursive as well.
 
 Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons`,
-`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive.
+`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive. Ordered insertion
+(`Primrec.list_orderedInsert`) and lexicographic comparison (`PrimrecRel.list_lex`) are primitive
+recursive whenever the underlying comparison relation is.
 -/
 
 public section
@@ -127,6 +130,20 @@ theorem list_getElem?_bind_id :
     Primrec₂ fun (l : List (Option α)) (z : ℕ) => l[z]?.bind id :=
   (option_bind₁ Primrec.id).comp list_getElem?
 
+/-- Inserting an element into a list with `List.orderedInsert` is primitive recursive when the
+comparison relation is. -/
+theorem list_orderedInsert (r : α → α → Prop) [DecidableRel r] (hr : PrimrecRel r) :
+    Primrec₂ (List.orderedInsert r) := by
+  refine (list_rec snd (list_cons.comp fst (const []))
+    (ite (hr.comp (fst.comp fst) (fst.comp snd))
+      (list_cons.comp (fst.comp fst)
+        (list_cons.comp (fst.comp snd) (fst.comp (snd.comp snd))))
+      (list_cons.comp (fst.comp snd) (snd.comp (snd.comp snd)))).to₂).to₂.of_eq ?_
+  intro a l
+  induction l with
+  | nil => simp [List.orderedInsert_nil]
+  | cons b l ih => simp [List.orderedInsert_cons, ih]
+
 end Primrec
 
 namespace PrimrecRel
@@ -140,52 +157,46 @@ theorem exists_le_length {β γ : Type*} [Primcodable β] [Primcodable γ]
     (Primrec.list_range.comp (Primrec.succ.comp (Primrec.list_length.comp hf)))
     Primrec.id).of_eq fun _ => by simp only [List.mem_range, Nat.lt_succ_iff, id_eq]
 
-/-- Lexicographic strict order on `List α` is primitive recursive when strict order on `α` is. -/
-theorem list_lt {α : Type*} [Primcodable α] [LinearOrder α]
-    (hlt : PrimrecRel ((· < ·) : α → α → Prop)) :
-    PrimrecRel ((· < ·) : List α → List α → Prop) := by
+/-- Lexicographic order `List.Lex r` on `List α` is primitive recursive when `r` is. -/
+theorem list_lex {α : Type*} [Primcodable α] {r : α → α → Prop} (hr : PrimrecRel r) :
+    PrimrecRel (List.Lex r) := by
+  let : LT α := ⟨r⟩
+  let : DecidableRel r := Classical.decRel r
   have h1 : PrimrecPred fun p : List α × List α =>
       p.1 = p.2.take p.1.length ∧ p.1.length < p.2.length :=
-    (Primrec.eq.comp Primrec.fst
-      (Primrec.list_take.comp (Primrec.list_length.comp Primrec.fst) Primrec.snd)).and
-      (Primrec.nat_lt.comp (Primrec.list_length.comp Primrec.fst)
-        (Primrec.list_length.comp Primrec.snd))
+    (Primrec.eq.comp .fst (Primrec.list_take.comp (Primrec.list_length.comp .fst) .snd)).and
+      (Primrec.nat_lt.comp (Primrec.list_length.comp .fst) (Primrec.list_length.comp .snd))
   have hpref : PrimrecRel fun (i : ℕ) (p : List α × List α) => p.1.take i = p.2.take i :=
-    Primrec.eq.comp
-      (Primrec.list_take.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
-      (Primrec.list_take.comp Primrec.fst (Primrec.snd.comp Primrec.snd))
+    Primrec.eq.comp (Primrec.list_take.comp .fst (Primrec.fst.comp .snd))
+      (Primrec.list_take.comp .fst (Primrec.snd.comp .snd))
   have hcmp : PrimrecRel fun (i : ℕ) (p : List α × List α) =>
-      (p.1[i]?.bind fun a => p.2[i]?.map fun b => decide (a < b)) = some true :=
+      (p.1[i]?.bind fun a => p.2[i]?.map fun b => decide (r a b)) = some true :=
     Primrec.eq.comp
-      (Primrec.option_bind
-        (Primrec.list_getElem?.comp (Primrec.fst.comp Primrec.snd) Primrec.fst)
-        (Primrec.option_map
-          (Primrec.list_getElem?.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))
-            (Primrec.fst.comp Primrec.fst))
-          (hlt.decide.comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂).to₂)
+      (Primrec.option_bind (Primrec.list_getElem?.comp (Primrec.fst.comp .snd) .fst)
+        (Primrec.option_map (Primrec.list_getElem?.comp
+            (Primrec.snd.comp (Primrec.snd.comp .fst)) (Primrec.fst.comp .fst))
+          (hr.decide.comp (Primrec.snd.comp .fst) .snd).to₂).to₂)
       (Primrec.const (some true))
-  have h2 : PrimrecPred fun p : List α × List α =>
-      ∃ i ∈ List.range p.1.length,
-        p.1.take i = p.2.take i ∧
-          (p.1[i]?.bind fun a => p.2[i]?.map fun b => decide (a < b)) = some true :=
-    (hpref.and hcmp).primrecRel.exists_mem_list.comp
-      (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst)) Primrec.id
+  have h2 := (hpref.and hcmp).primrecRel.exists_mem_list.comp
+    (Primrec.list_range.comp (Primrec.list_length.comp .fst)) Primrec.id
   refine (h1.or h2).primrecRel.of_eq fun l₁ l₂ => ?_
+  change _ ↔ l₁ < l₂
   rw [List.lt_iff_exists]
   refine or_congr_right ⟨?_, ?_⟩
   · rintro ⟨i, hi, htake, hlt'⟩
-    simp only [List.mem_range, Option.bind_eq_some_iff, Option.map_eq_some_iff,
+    simp only [id_eq, List.mem_range, Option.bind_eq_some_iff, Option.map_eq_some_iff,
       List.getElem?_eq_some_iff, decide_eq_true_eq] at hi hlt'
     obtain ⟨a, ⟨_, rfl⟩, b, ⟨hi₂, rfl⟩, hab⟩ := hlt'
     refine ⟨i, hi, hi₂, fun j hj => ?_, hab⟩
-    simpa [List.getElem?_take_of_lt hj, Nat.lt_trans hj hi, Nat.lt_trans hj hi₂] using
+    simpa [id_eq, List.getElem?_take_of_lt hj, Nat.lt_trans hj hi, Nat.lt_trans hj hi₂] using
       congrArg (·[j]?) htake
   · rintro ⟨i, hi₁, hi₂, hpre, hlt'⟩
-    refine ⟨i, List.mem_range.2 hi₁, ?_, ?_⟩
-    · refine List.ext_getElem (by simp [Nat.le_of_lt hi₁, Nat.le_of_lt hi₂]) fun j hj₁ _ => ?_
-      have hj : j < i := by simpa [Nat.le_of_lt hi₁] using hj₁
-      simpa using hpre j hj
-    · simp [List.getElem?_eq_getElem hi₁, List.getElem?_eq_getElem hi₂, hlt']
+    refine ⟨i, List.mem_range.2 hi₁,
+      List.ext_getElem (by simp [Nat.le_of_lt hi₁, Nat.le_of_lt hi₂]) fun j hj₁ _ =>
+        by simpa using hpre j (by simpa [Nat.le_of_lt hi₁] using hj₁), ?_⟩
+    simp only [id_eq, List.getElem?_eq_getElem hi₁, List.getElem?_eq_getElem hi₂,
+      Option.bind_some, Option.map_some, Option.some.injEq, decide_eq_true_eq]
+    exact hlt'
 
 end PrimrecRel
 
