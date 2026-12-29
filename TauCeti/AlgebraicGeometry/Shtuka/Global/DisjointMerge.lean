@@ -41,6 +41,8 @@ All statements concern the categories of shtukas over a fixed `S`.
   ordered partitions of the legs with a common coarsening;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionCompCoarsen`: it commutes with merging to the
   common coarsening;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionComp`: changing the ordered partition twice is
+  changing it once;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.repartitionSwap`: exchanging two adjacent blocks of
   disjoint legs, for separated `X`.
 
@@ -183,6 +185,48 @@ def repartitionCompCoarsen :
       ((coarsen s h.map_zero h.map_last h.le).obj E) :=
   -- By definition, the associator and the unitor have identity components.
   (Category.comp_id _).trans (Category.id_comp _)
+
+variable {I'' : Type*} [Fintype I''] {m₂ : ℕ} {c'' : I'' → Fin m₂} {x'' : I'' → (S ⟶ Over.mk f)}
+  {s'' : Fin (m' + 1) →o Fin (m₂ + 1)}
+  (h'' : IsDisjointMerge s'' (legsCompl c'' x'') (legsCompl d y))
+
+/-- **Changing the ordered partition twice is changing it once**, for three ordered partitions of
+legs with a common coarsening. -/
+def repartitionComp :
+    (repartition (ha := ha) (n := n) h h').functor ⋙ (repartition h' h'').functor ≅
+      (repartition h h'').functor :=
+  -- By `repartition_functor`, the last two functors are by definition the coarsenings for `h'` and
+  -- `h` followed by the inverse of the coarsening for `h''`.
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (repartitionCompCoarsen h h') (coarsenEquivalence h'').inverse
+
+/-- The isomorphism `repartitionComp` is characterized by its image under the merge to the common
+coarsening, a fully faithful functor. There it is the composite of the isomorphisms
+`repartitionCompCoarsen` for the three changes of the partition. -/
+theorem coarsen_map_repartitionComp_hom_app (E : GlobalShtuka ha c n x) :
+    (coarsen s'' h''.map_zero h''.map_last h''.le).map ((repartitionComp h h' h'').hom.app E) =
+      (repartitionCompCoarsen h' h'').hom.app ((repartition h h').functor.obj E) ≫
+        (repartitionCompCoarsen h h').hom.app E ≫ (repartitionCompCoarsen h h'').inv.app E := by
+  have h₀ : (repartitionComp h h' h'').hom.app E =
+      (coarsenEquivalence h'').inverse.map ((repartitionCompCoarsen h h').hom.app E) :=
+    -- By definition, the associator has identity components.
+    Category.id_comp _
+  rw [h₀, repartitionCompCoarsen_hom_app h' h'', repartitionCompCoarsen_inv_app h h'']
+  -- The functor of `coarsenEquivalence h''` is `coarsen` by `coarsenEquivalence_functor`.
+  exact (coarsenEquivalence h'').fun_inv_map _ _ _
+
+/-- The image of the inverse of `repartitionComp` under the merge to the common coarsening. -/
+theorem coarsen_map_repartitionComp_inv_app (E : GlobalShtuka ha c n x) :
+    (coarsen s'' h''.map_zero h''.map_last h''.le).map ((repartitionComp h h' h'').inv.app E) =
+      (repartitionCompCoarsen h h'').hom.app E ≫ (repartitionCompCoarsen h h').inv.app E ≫
+        (repartitionCompCoarsen h' h'').inv.app ((repartition h h').functor.obj E) := by
+  have h₀ : (repartitionComp h h' h'').inv.app E =
+      (coarsenEquivalence h'').inverse.map ((repartitionCompCoarsen h h').inv.app E) :=
+    -- By definition, the associator has identity components.
+    Category.comp_id _
+  rw [h₀, repartitionCompCoarsen_hom_app h h'', repartitionCompCoarsen_inv_app h' h'']
+  -- The functor of `coarsenEquivalence h''` is `coarsen` by `coarsenEquivalence_functor`.
+  exact (coarsenEquivalence h'').fun_inv_map _ _ _
 
 end Repartition
 

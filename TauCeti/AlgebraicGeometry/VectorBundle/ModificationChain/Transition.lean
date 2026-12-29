@@ -27,6 +27,8 @@ They are therefore convenient as gluing data.
   modifications between two bundles are defined;
 * `TauCeti.AlgebraicGeometry.ModificationChain.transition`: the transition isomorphism;
 * `TauCeti.AlgebraicGeometry.ModificationChain.transition_trans`: the cocycle identity;
+* `TauCeti.AlgebraicGeometry.ModificationChain.pullbackOpenHom_transition_hom`: the transition
+  isomorphisms are compatible with pullback along morphisms of schemes;
 * `TauCeti.AlgebraicGeometry.ModificationChain.transition_coarsen_obj`: the transition isomorphisms
   of a chain obtained by forgetting bundles are those of the given chain.
 -/
@@ -38,14 +40,14 @@ open CategoryTheory
 namespace TauCeti.AlgebraicGeometry.ModificationChain
 
 open _root_.AlgebraicGeometry
-open FiniteLocallyFreeSheaf
+open FiniteLocallyFreeSheaf Scheme.Hom
 open Scheme.Opens (ι)
 
 universe u
 
 noncomputable section
 
-variable {X : Scheme.{u}} {n k k' : ℕ} {U : Fin k → X.Opens} {a b c : Fin (k + 1)}
+variable {X Y : Scheme.{u}} {n k k' : ℕ} {U : Fin k → X.Opens} {a b c : Fin (k + 1)}
 
 /-! ### The open over which two bundles are compared -/
 
@@ -102,6 +104,14 @@ theorem transitionOpen_inf_transitionOpen_le (a b c : Fin (k + 1)) :
 theorem le_transitionOpen_trans {W : X.Opens} (h₁ : W ≤ transitionOpen U a b)
     (h₂ : W ≤ transitionOpen U b c) : W ≤ transitionOpen U a c :=
   (le_inf h₁ h₂).trans (transitionOpen_inf_transitionOpen_le a b c)
+
+/-- If a chain along the `U_l` can be pulled back along `g` to a chain along the `U'_l`, then the
+bundles of the pullback can be compared only over the preimage of the open where those of the given
+chain can. -/
+theorem transitionOpen_le_preimage_transitionOpen (g : Y ⟶ X) {U' : Fin k → Y.Opens}
+    (hU : ∀ l, U' l ≤ g ⁻¹ᵁ U l) (a b : Fin (k + 1)) :
+    transitionOpen U' a b ≤ g ⁻¹ᵁ transitionOpen U a b := fun _ hz ↦
+  mem_transitionOpen.mpr fun l h₁ h₂ ↦ hU l (mem_transitionOpen.mp hz l h₁ h₂)
 
 variable {V : Fin k' → X.Opens} (s : Fin (k' + 1) →o Fin (k + 1))
 
@@ -184,6 +194,7 @@ theorem transition_castSucc_succ (l : Fin k) (hW : W ≤ transitionOpen U l.cast
   rw [transition_of_le C l.castSucc_le_succ, composite_castSucc_succ]
 
 /-- **The cocycle identity**: `E_a ≅ E_b ≅ E_c` is `E_a ≅ E_c`, for any three indices. -/
+@[simp]
 theorem transition_trans (h₁ : W ≤ transitionOpen U a b) (h₂ : W ≤ transitionOpen U b c) :
     C.transition h₁ ≪≫ C.transition h₂ = C.transition (le_transitionOpen_trans h₁ h₂) := by
   -- For ordered indices this is `composite_trans`; the other orders follow by inverting.
@@ -242,6 +253,21 @@ theorem restrictOpenHom_transition_hom {W' : X.Opens} (hW' : W' ≤ W)
   · rw [transition_of_ge C hab, transition_of_ge C hab, Iso.symm_hom, Iso.symm_hom,
       ← IsIso.Iso.inv_hom, ← IsIso.Iso.inv_hom, restrictOpenHom_inv]
     simp only [restrictOpenHom_composite_hom]
+
+/-- Pulling a transition isomorphism back along `g : Y ⟶ X` gives the transition isomorphism of the
+pulled-back chain. -/
+theorem pullbackOpenHom_transition_hom (g : Y ⟶ X) {U' : Fin k → Y.Opens}
+    (hU : ∀ l, U' l ≤ g ⁻¹ᵁ U l) {W' : Y.Opens} (hle : W' ≤ g ⁻¹ᵁ W)
+    (hW : W ≤ transitionOpen U a b) (hW' : W' ≤ transitionOpen U' a b) :
+    pullbackOpenHom g hle (C.transition hW).hom =
+      (((ModificationChain.pullback g hU).obj C).transition hW').hom := by
+  rcases le_total a b with hab | hab
+  · rw [transition_of_le C hab, transition_of_le _ hab]
+    exact pullbackOpenHom_composite_hom C W g hU hle hab _ _
+  · rw [transition_of_ge C hab, transition_of_ge _ hab, Iso.symm_hom, Iso.symm_hom,
+      ← IsIso.Iso.inv_hom, ← IsIso.Iso.inv_hom, pullbackOpenHom_inv]
+    congr 1
+    exact pullbackOpenHom_composite_hom C W g hU hle hab _ _
 
 /-- The transition isomorphisms of a chain obtained by forgetting intermediate bundles are those of
 the given chain. -/
