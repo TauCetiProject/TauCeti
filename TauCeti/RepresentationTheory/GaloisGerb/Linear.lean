@@ -57,23 +57,14 @@ def homSubmodule :
     g ∈ homSubmodule V W ↔ ∀ i, Set.MapsTo g.hom (V.grading.piece i) (W.grading.piece i) :=
   Iff.rfl
 
-/-- Identify a bundled morphism with its weight-preserving equivariant map. -/
-def homEquiv : (V ⟶ W) ≃ homSubmodule V W where
-  toFun g := ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩
-  invFun g := ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- The equivalence retains the underlying equivariant map. -/
-@[simp] theorem homEquiv_apply (g : V ⟶ W) : (homEquiv V W g).val = g.hom := (rfl)
-
-/-- The inverse equivalence bundles the given equivariant map. -/
-@[simp] theorem homEquiv_symm_apply_hom (g : homSubmodule V W) :
-    ((homEquiv V W).symm g).hom = g.val := (rfl)
-
 /-- Addition of weight-preserving morphisms is inherited from equivariant maps. -/
 instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
-  homGroup V W := (homEquiv V W).addCommGroup
+  homGroup V W :=
+    let e : (V ⟶ W) ≃ homSubmodule V W :=
+      ⟨fun g ↦ ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩,
+        fun g ↦ ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩
+    e.addCommGroup
   add_comp _ _ _ g h j := by
     exact hom_ext (Preadditive.add_comp _ _ _ g.hom h.hom j.hom)
   comp_add _ _ _ g h j := by
@@ -81,7 +72,12 @@ instance : Preadditive (GerbRep.{f, k, x, e, v} S rho) where
 
 /-- Scalar multiplication on gerb morphisms is linear in both composition slots. -/
 instance : Linear F (GerbRep.{f, k, x, e, v} S rho) where
-  homModule V W := (homEquiv V W).addEquiv.module F
+  homModule V W :=
+    let e : (V ⟶ W) ≃ homSubmodule V W :=
+      ⟨fun g ↦ ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩,
+        fun g ↦ ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩,
+        fun _ ↦ rfl, fun _ ↦ rfl⟩
+    e.addEquiv.module F
   smul_comp _ _ _ c g h := by
     let := MulSemiringAction.compHom K S.rightHom
     let : SMulCommClass E F K := SMul.comp.smulCommClass S.rightHom
@@ -93,7 +89,11 @@ instance : Linear F (GerbRep.{f, k, x, e, v} S rho) where
 
 /-- The identification with the subspace of weight-preserving maps is linear. -/
 def homLinearEquiv : (V ⟶ W) ≃ₗ[F] homSubmodule V W :=
-  (homEquiv V W).addEquiv.linearEquiv F
+  let e : (V ⟶ W) ≃ homSubmodule V W :=
+    ⟨fun g ↦ ⟨g.hom, (mem_homSubmodule V W g.hom).mpr g.mapsTo⟩,
+      fun g ↦ ⟨g.val, (mem_homSubmodule V W g.val).mp g.property⟩,
+      fun _ ↦ rfl, fun _ ↦ rfl⟩
+  e.addEquiv.linearEquiv F
 
 /-- The linear equivalence has the same underlying map as the original morphism. -/
 @[simp] theorem homLinearEquiv_apply (g : V ⟶ W) :

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
+public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Category.EquivariantModuleCat.Abelian
 
 /-!
@@ -18,6 +19,7 @@ a finite-dimensional vector space over that field when the action commutes with 
 public section
 
 open CategoryTheory
+open scoped ModuleCat.Algebra
 
 namespace TauCeti.EquivariantModuleCat
 
@@ -26,25 +28,24 @@ universe v
 variable {k A Γ : Type*} [Field k] [Ring A] [Algebra k A] [Monoid Γ]
   [MulSemiringAction Γ A] [SMulCommClass Γ k A]
 
+/-- Forgetting the equivariance condition preserves the base field action on maps. -/
+instance : (forget.{v} A Γ).Linear k where
+  map_smul {X Y} g c := by
+    apply ModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    -- The base action on a bundled module is restriction along the algebra map.
+    exact smul_hom_apply c g x
+
 /-- Equivariant maps between finite modules over a finite-dimensional algebra form
 a finite-dimensional space over the base field. -/
 instance finite_hom [Module.Finite k A] (X Y : EquivariantModuleCat.{v} A Γ)
     [Module.Finite A X] [Module.Finite A Y] : Module.Finite k (X ⟶ Y) := by
-  let := Module.compHom X (algebraMap k A)
-  let := Module.compHom Y (algebraMap k A)
-  let : IsScalarTower k A X := IsScalarTower.of_compHom k A X
-  let : IsScalarTower k A Y := IsScalarTower.of_compHom k A Y
-  let : Module.Finite k X := Module.Finite.trans A X
-  let : Module.Finite k Y := Module.Finite.trans A Y
-  let j : (X ⟶ Y) →ₗ[k] (X →ₗ[k] Y) :=
-    { toFun := fun g ↦ g.hom.restrictScalars k
-      map_add' := fun g h ↦ by
-        ext t
-        simp only [add_hom, LinearMap.restrictScalars_apply, LinearMap.add_apply]
-      map_smul' := fun c g ↦ by
-        ext t
-        simp only [LinearMap.restrictScalars_apply, smul_hom_apply, RingHom.id_apply,
-          LinearMap.smul_apply, algebraMap_smul] }
-  exact Module.Finite.of_injective j fun _ _ h ↦ hom_ext (LinearMap.restrictScalars_injective k h)
+  let : Module.Finite A ((forget A Γ).obj X) := inferInstanceAs (Module.Finite A X)
+  let : Module.Finite A ((forget A Γ).obj Y) := inferInstanceAs (Module.Finite A Y)
+  have : Module.Finite k ((forget A Γ).obj X ⟶ (forget A Γ).obj Y) :=
+    ModuleCat.finite_hom_of_finite (R := k) ((forget A Γ).obj X) ((forget A Γ).obj Y)
+  exact Module.Finite.of_injective ((forget A Γ).mapLinearMap k (X := X) (Y := Y))
+    (forget A Γ).map_injective
 
 end TauCeti.EquivariantModuleCat
