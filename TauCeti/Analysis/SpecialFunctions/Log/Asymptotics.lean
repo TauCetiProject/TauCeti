@@ -29,6 +29,7 @@ tends to infinity, `log √(x log x) ∼ log x / 2`.
 * `TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop` — for `a < b` and `k : ℕ`,
   `x ^ a * log x ^ k = o(x ^ b)` as `x → +∞`.
 * `TauCeti.Real.isLittleO_sqrt_mul_log_sq` — `√x * log x ^ 2 = o(x)` as `x → +∞`.
+* `TauCeti.Real.isLittleO_log_div_log_sq_div` — `log x / x = o(log x ^ 2 / x)` as `x → +∞`.
 * `TauCeti.Real.tendsto_const_mul_abs_rpow_div_log_abs_atTop` — a positive multiple of a
   positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
@@ -93,6 +94,13 @@ theorem isLittleO_sqrt_mul_log_sq :
     (fun x : ℝ ↦ Real.sqrt x * Real.log x ^ 2) =o[atTop] fun x : ℝ ↦ x := by
   simpa [Real.sqrt_eq_rpow] using
     isLittleO_rpow_mul_log_pow_rpow_atTop (show (1 / 2 : ℝ) < 1 by norm_num) 2
+
+/-- As `x → ∞`, `log x / x` is of lower order than `log x ^ 2 / x`. -/
+theorem isLittleO_log_div_log_sq_div :
+    (fun x : ℝ ↦ Real.log x / x) =o[atTop] fun x ↦ Real.log x ^ 2 / x := by
+  refine ((Real.isLittleO_const_log_atTop (c := 1)).mul_isBigO
+    (isBigO_refl (fun x : ℝ ↦ Real.log x / x) atTop)).congr (fun x ↦ one_mul _) fun x ↦ ?_
+  ring
 
 /-- Every positive multiple of a positive power of `|x|` dominates `log |x|` at infinity. -/
 theorem tendsto_const_mul_abs_rpow_div_log_abs_atTop {c r : ℝ} (hc : 0 < c) (hr : 0 < r) :
