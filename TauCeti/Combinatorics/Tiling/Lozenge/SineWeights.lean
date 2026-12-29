@@ -23,7 +23,7 @@ triangle with angles `πs`, `πt`, `π(1 − s − t)`. So they are liquid
 `TauCeti.lozengeTriangleAngle_lozengeSineWeights_one`). Hence every interior slope is the slope of
 a determinantal lozenge measure.
 
-The angles are first computed for any triangle with sides the sines of its angles
+The angles are those of any triangle with sides the sines of its angles
 (`TauCeti.lozengeTriangleAngle_sin_of_add_add_eq_pi`).
 
 ## References
@@ -41,22 +41,6 @@ noncomputable section
 open Real
 
 namespace TauCeti
-
-/-! ### Sines of the angles of a triangle -/
-
-/-- **The angle opposite the side `sin a`** in the triangle with sides `sin a`, `sin b`, `sin c` is
-`a`, for angles `a ≥ 0`, `b > 0`, `c > 0` with sum `π`. -/
-theorem lozengeTriangleAngle_sin_of_add_add_eq_pi {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
-    (hc : 0 < c) (h : a + b + c = π) : lozengeTriangleAngle (sin a) (sin b) (sin c) = a := by
-  have hsb : 0 < sin b := sin_pos_of_pos_of_lt_pi hb (by linarith)
-  have hsc : 0 < sin c := sin_pos_of_pos_of_lt_pi hc (by linarith)
-  rw [lozengeTriangleAngle_def]
-  refine arccos_eq_of_eq_cos ha (by linarith) ?_
-  rw [div_eq_iff (mul_pos (mul_pos two_pos hsb) hsc).ne', show a = π - (b + c) by linarith,
-    sin_pi_sub, cos_pi_sub, sin_add, cos_add]
-  linear_combination -(sin b) ^ 2 * sin_sq_add_cos_sq c - (sin c) ^ 2 * sin_sq_add_cos_sq b
-
-/-! ### Sine weights -/
 
 /-- The **sine weights** `(sin πs, sin πt, sin π(1 − s − t))` of a slope `(s, t)`. -/
 def lozengeSineWeights (s t : ℝ) : Fin 3 → ℝ :=
@@ -83,7 +67,9 @@ theorem isLiquidWeights_lozengeSineWeights (hs : 0 < s) (ht : 0 < t) (hst : s + 
     IsLiquidWeights (lozengeSineWeights s t 0) (lozengeSineWeights s t 1)
       (lozengeSineWeights s t 2) := by
   rw [lozengeSineWeights_zero, lozengeSineWeights_one, lozengeSineWeights_two]
-  exact isLiquidWeights_sin hs ht hst
+  exact isLiquidWeights_of_eq_mul_norm (im_complexSlope_pos hs ht hst)
+    (sin_pi_mul_one_sub_sub_pos hs ht hst) (sin_pi_mul_eq_mul_norm_one_sub_complexSlope hs ht hst)
+    (sin_pi_mul_eq_mul_norm_complexSlope hs ht hst)
 
 /-- The angle opposite the first sine weight is `πs`, for an interior slope `(s, t)` and for
 `s = 0`. -/

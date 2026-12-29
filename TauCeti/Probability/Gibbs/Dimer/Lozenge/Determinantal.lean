@@ -275,15 +275,13 @@ theorem lozengeLiquidMeasure_const_mul (hw : IsLiquidWeights (w 0) (w 1) (w 2)) 
     (hc : 0 < c) :
     lozengeLiquidMeasure (fun k => c * w k) (hw.const_mul hc) = lozengeLiquidMeasure w hw := by
   refine ProbabilityMeasure.toMeasure_injective (eq_lozengeLiquidMeasure hw fun n e he => ?_)
-  have hsmul : (Matrix.of fun i j => (c : ℂ)⁻¹ *
-      lozengeKernel (w 0) (w 1) (w 2) ((e i).blackFace.v - (e j).whiteFace.v)) =
-      (c : ℂ)⁻¹ • Matrix.of fun i j =>
-        lozengeKernel (w 0) (w 1) (w 2) ((e i).blackFace.v - (e j).whiteFace.v) :=
-    Matrix.ext fun i j => by simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
   rw [lozengeLiquidMeasure_real_setOf_forall_eq (hw.const_mul hc) he]
   simp only [lozengeKernel_const_mul, Complex.ofReal_mul, Finset.prod_mul_distrib,
     Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  rw [hsmul, Matrix.det_smul, Fintype.card_fin, inv_pow]
+  have hdet := Matrix.det_mul_column (fun _ => (c : ℂ)⁻¹) (Matrix.of fun i j =>
+    lozengeKernel (w 0) (w 1) (w 2) ((e i).blackFace.v - (e j).whiteFace.v))
+  simp only [Matrix.of_apply, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hdet
+  rw [hdet, inv_pow]
   field_simp
 
 /-! ### The torus limit -/
