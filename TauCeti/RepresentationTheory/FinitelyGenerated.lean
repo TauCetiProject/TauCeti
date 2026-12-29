@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 public import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 
@@ -146,27 +147,13 @@ variable (ρ) in
 same vectors: their `f(H)`-translates already span `V` over `A`. -/
 theorem finite_asModule_of_finite_asModule_comp {H : Type*} [Monoid H] (f : H →* G)
     [Module.Finite A[H] (asModule (ρ.comp f))] : Module.Finite A[G] ρ.asModule := by
-  let σ : Representation A H V := ρ.comp f
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[H]) (M := σ.asModule)
-  let T : Set ρ.asModule := ρ.asModuleEquiv.symm '' (σ.asModuleEquiv '' s)
-  refine ⟨Submodule.fg_def.2 ⟨T, (s.finite_toSet.image _).image _, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
-  -- Every `A`-combination of the translates `ρ (f h) v` of generators `v` lies in the span of `T`.
-  suffices key : ∀ y ∈ Submodule.span A
-      (⋃ v ∈ (s : Set σ.asModule), Set.range fun h ↦ σ h (σ.asModuleEquiv v)),
-      ρ.asModuleEquiv.symm y ∈ Submodule.span A[G] T by
-    simpa using key _ ((span_biUnion_range_apply_eq_top σ hs).symm ▸
-      Submodule.mem_top (x := ρ.asModuleEquiv x))
-  intro y hy
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨v, hv, h, rfl⟩ : ∃ v ∈ (s : Set σ.asModule), ∃ h : H,
-        σ h (σ.asModuleEquiv v) = y := by
-      simpa using hy
-    rw [MonoidHom.comp_apply, asModuleEquiv_symm_map_rho]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨v, hv, rfl⟩, rfl⟩)
-  | zero => rw [map_zero]; exact zero_mem _
-  | add y z _ _ hy hz => rw [map_add]; exact add_mem hy hz
-  | smul a y _ hy => rw [asModuleEquiv_symm_map_smul]; exact Submodule.smul_mem _ _ hy
+  let φ := MonoidAlgebra.mapDomainRingHom A f
+  let : Module A[H] A[G] := φ.toModule
+  let : Module A[H] ρ.asModule := Module.compHom _ φ
+  have : IsScalarTower A[H] A[G] ρ.asModule := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
+  have : Module.Finite A[H] ρ.asModule :=
+    .equiv (ρ.linearEquivAsModuleComp f (fun _ _ ↦ rfl) (LinearEquiv.refl _ _)).symm
+  exact .of_restrictScalars_finite A[H] A[G] ρ.asModule
 
 /-- **Finite generation and restriction to a subgroup of finite index.** A representation of a
 group is finitely generated over `A[G]` exactly when its restriction to a subgroup `S` of finite

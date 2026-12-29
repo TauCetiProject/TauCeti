@@ -56,7 +56,7 @@ universe u v
 namespace Representation
 
 variable {A : Type u} {G : Type v} [CommRing A] [IsNoetherianRing A] [Group G] [TopologicalSpace G]
-  [ContinuousMul G] {Q : Subgroup G}
+  [SeparatelyContinuousMul G] {Q : Subgroup G}
 
 /-- **Restricting a compact induction to an open subgroup of finite index.** Over a Noetherian
 ring, the restriction to an open subgroup `Q` of finite index of the compact induction
