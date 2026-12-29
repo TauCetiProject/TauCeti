@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.CategoryTheory.Enriched.TensorProduct
+public import TauCeti.CategoryTheory.Enriched.TensorProduct.Basic
 
 /-!
 # Symmetry of tensor products of enriched categories
@@ -15,14 +15,14 @@ applying the base symmetry to each whole Hom object defines an enriched functor 
 orders of the tensor product. The identity law follows from compatibility of the symmetry with the
 unitors. The composition law is the four-variable middle-four compatibility.
 
-Swapping twice is the identity enriched functor, in either order.
+Swapping twice is the identity enriched functor. Since `tensorEnrichedSwap_comp` holds for arbitrary
+`C` and `D`, it also covers the reverse order.
 
 ## Main results
 
 * `TauCeti.tensorEnrichedSwap`: the enriched swap from `C × D` to `D × C`.
 * `TauCeti.tensorEnrichedSwap_map`: its map on each whole enriched Hom object.
-* `TauCeti.tensorEnrichedSwap_comp`, `TauCeti.tensorEnrichedSwap_comp_reverse`: the two
-  involutivity laws.
+* `TauCeti.tensorEnrichedSwap_comp`: involutivity of the swap.
 
 ## References
 
@@ -95,12 +95,5 @@ theorem tensorEnrichedSwap_comp :
     (β_ (X.2 ⟶[V] Y.2) (X.1 ⟶[V] Y.1)).hom) ≫ eqToHom _ = 𝟙 _
   rw [SymmetricCategory.symmetry]
   simp
-
-/-- The double swap in the reverse order is also the identity enriched functor. -/
-@[simp]
-theorem tensorEnrichedSwap_comp_reverse :
-    (tensorEnrichedSwap (V := V) (C := D) (D := C)).comp V
-      (tensorEnrichedSwap (V := V) (C := C) (D := D)) = EnrichedFunctor.id V (D × C) :=
-  tensorEnrichedSwap_comp (V := V) (C := D) (D := C)
 
 end TauCeti
