@@ -11,7 +11,6 @@ public import TauCeti.AlgebraicGeometry.Chow.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.Topology.KrullDimension.Basic
-import TauCeti.Topology.LocallyFinsupp.Finsupp
 import TauCeti.Topology.Sober
 
 /-!
@@ -86,46 +85,25 @@ section Compact
 
 variable (X : Scheme.{u}) [CompactSpace X] (k : ℤ)
 
-omit [CompactSpace X] in
-/-- The cycle with coefficients given by a finitely supported function on the points of
-dimension `k`, extended by zero. -/
-private noncomputable def cycleOfFinsupp (f : pointsOfDimension X k →₀ ℤ) :
-    cyclesOfDimension X k :=
-  ⟨Function.locallyFinsupp.ofFinsupp (f.embDomain (Function.Embedding.subtype _)),
-    mem_cyclesOfDimension_iff.mpr fun x hx ↦ by
-      by_contra h
-      exact hx <| (Function.locallyFinsupp.ofFinsupp_apply _ _).trans <|
-        Finsupp.embDomain_of_notMem_range _ _ _ (by simpa using h)⟩
-
-omit [CompactSpace X] in
-private lemma cycleOfFinsupp_apply (f : pointsOfDimension X k →₀ ℤ) (x : pointsOfDimension X k) :
-    (cycleOfFinsupp X k f : AlgebraicCycle X ℤ) x = f x :=
-  (Function.locallyFinsupp.ofFinsupp_apply _ _).trans (Finsupp.embDomain_apply_self _ f x)
-
 /-- On a quasi-compact scheme, the `k`-cycles are the finitely supported functions on the points
 of dimension `k`: a cycle corresponds to its coefficients. -/
 noncomputable def cyclesOfDimensionEquivFinsupp :
     cyclesOfDimension X k ≃ₗ[ℤ] (pointsOfDimension X k →₀ ℤ) :=
-  AddEquiv.toIntLinearEquiv
-    { toFun α := Finsupp.ofSupportFinite (fun x ↦ (α : AlgebraicCycle X ℤ) x)
-        ((Function.locallyFinsupp.finite_support (α : AlgebraicCycle X ℤ)).preimage
-          Subtype.val_injective.injOn)
-      invFun := cycleOfFinsupp X k
-      left_inv α := by
-        refine Subtype.ext (Function.locallyFinsuppWithin.ext fun x ↦ ?_)
-        by_cases h : x ∈ pointsOfDimension X k
-        · exact cycleOfFinsupp_apply X k _ ⟨x, h⟩
-        · rw [apply_eq_zero_of_notMem_pointsOfDimension α.property h]
-          exact apply_eq_zero_of_notMem_pointsOfDimension (cycleOfFinsupp X k _).property h
-      right_inv f := Finsupp.ext (cycleOfFinsupp_apply X k f)
-      map_add' _ _ := Finsupp.ext fun _ ↦ rfl }
+  -- The body of `cyclesOfDimension` is not exposed, so it is identified by its membership lemma.
+  have h : cyclesOfDimension X k =
+      Function.locallyFinsuppWithin.supported ℤ Set.univ (pointsOfDimension X k) :=
+    AddSubgroup.ext fun _ ↦
+      mem_cyclesOfDimension_iff.trans Function.locallyFinsuppWithin.mem_supported.symm
+  ((AddEquiv.addSubgroupCongr h).trans
+    (Function.locallyFinsuppWithin.supportedEquivFinsupp ℤ _)).toIntLinearEquiv
 
 /-- The coefficients of a cycle under `cyclesOfDimensionEquivFinsupp`. -/
 @[simp]
 lemma cyclesOfDimensionEquivFinsupp_apply (α : cyclesOfDimension X k)
     (x : pointsOfDimension X k) :
-    cyclesOfDimensionEquivFinsupp X k α x = (α : AlgebraicCycle X ℤ) x :=
-  (rfl)
+    cyclesOfDimensionEquivFinsupp X k α x = (α : AlgebraicCycle X ℤ) x := by
+  rw [cyclesOfDimensionEquivFinsupp, AddEquiv.coe_toIntLinearEquiv, AddEquiv.trans_apply,
+    Function.locallyFinsuppWithin.supportedEquivFinsupp_apply, AddEquiv.addSubgroupCongr_apply]
 
 /-- The cycle with given coefficients, under `cyclesOfDimensionEquivFinsupp`, at a point of
 dimension `k`. -/
@@ -145,7 +123,7 @@ noncomputable def cyclesOfDimensionBasis :
 @[simp]
 lemma cyclesOfDimensionBasis_repr_apply (α : cyclesOfDimension X k) (x : pointsOfDimension X k) :
     (cyclesOfDimensionBasis X k).repr α x = (α : AlgebraicCycle X ℤ) x :=
-  (rfl)
+  cyclesOfDimensionEquivFinsupp_apply X k α x
 
 /-- The basis vector of `cyclesOfDimensionBasis` at a point `x` of dimension `k` is the cycle `[x]`
 with coefficient one at `x`. -/

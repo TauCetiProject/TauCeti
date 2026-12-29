@@ -66,6 +66,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 ## Main results
 
 * `IsSl2Triple.ker_ad_e_le_layer_zero`: the centralizer of `e` has nonnegative weights.
+* `IsSl2Triple.sliceConnection_sub_mem_layer_zero`: a connection `δ + a` in the slice has `a - f` of
+  nonnegative weight.
 * `IsSl2Triple.isNilpotent_ad_of_mem_baseChange_layer`: the elements of positive weight of `B ⊗ 𝔤`
   are `ad`-nilpotent, so their exponential gauge transformations are defined.
 * `IsSl2Triple.expGauge_smul_one_tmul_e`: the exponential of `s e` removes the term `-s h` of a
@@ -184,6 +186,14 @@ theorem ker_ad_e_le_layer_zero (t : IsSl2Triple h e f) :
   refine iSup_le fun n ↦ inf_le_right.trans ?_
   simpa using LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer (R := K) h
     (Int.natCast_nonneg n)
+
+/-- For a finite family `p` in the centralizer of `e`, the difference of `f + ∑ j, q j ⊗ p j` and
+`f` has nonnegative weight. -/
+theorem sliceConnection_sub_mem_layer_zero (t : IsSl2Triple h e f) {ν B : Type*} [Fintype ν]
+    [CommRing B] [Algebra K B] {p : ν → 𝔤} (hp : ∀ j, p j ∈ (ad K 𝔤 e).ker) (q : ν → B) :
+    sliceConnection f p q - 1 ⊗ₜ f ∈
+      ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B :=
+  sliceConnection_sub_mem_baseChange f (fun j ↦ t.ker_ad_e_le_layer_zero (hp j)) q
 
 omit [CharZero K] [FiniteDimensional K 𝔤] in
 /-- The nilnegative element has weight at least `-2`. -/
@@ -613,7 +623,7 @@ theorem normalFormCoordinates_of_notMem (t : IsSl2Triple h e f) (δ : Derivation
   rw [← expGauge_sub_mem_baseChange_layer_zero_iff zero_le_two
       t.f_mem_ofEigenspaceAd_layer_neg_two δ (t.normalFormGauge_mem_layer_two δ a),
     ← t.normalForm_def, hq]
-  exact sliceConnection_sub_mem_baseChange f (fun j ↦ t.ker_ad_e_le_layer_zero (p j).property) q
+  exact t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q
 
 /-- The normal form of a connection `δ + a`, where `a - f` has nonnegative weight, is given by its
 coordinates. -/

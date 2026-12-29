@@ -242,6 +242,17 @@ structure Hom [IsHuberRing A] [IsHuberRing B] (S : Pair A) (T : Pair B) where
 variable {C : Type*} [CommRing C] [TopologicalSpace C] [IsTopologicalRing C]
 variable [IsHuberRing A] [IsHuberRing B] [IsHuberRing C]
 
+/-- Inclusion of the rings of integral elements gives a morphism with identity ring map. -/
+def Hom.ofLE {S T : Pair A} (h : S.plus ≤ T.plus) : Hom S T where
+  toRingHom := RingHom.id A
+  continuous_toRingHom := continuous_id
+  map_mem_plus _ ha := h ha
+
+/-- The underlying ring map of the morphism induced by inclusion is the identity. -/
+@[simp]
+theorem Hom.toRingHom_ofLE {S T : Pair A} (h : S.plus ≤ T.plus) :
+    (Hom.ofLE h).toRingHom = RingHom.id A := (rfl)
+
 /-- The identity morphism of a Huber pair. -/
 def Hom.id (S : Pair A) : Hom S S where
   toRingHom := RingHom.id A
@@ -266,6 +277,19 @@ theorem Hom.toRingHom_comp {S : Pair A} {T : Pair B} {U : Pair C} (g : Hom T U) 
 theorem Hom.ext {S : Pair A} {T : Pair B} {f g : Hom S T}
     (h : f.toRingHom = g.toRingHom) : f = g := by
   cases f; cases g; congr
+
+/-- The inclusion from a ring of integral elements to itself is the identity. -/
+@[simp]
+theorem Hom.ofLE_refl {S : Pair A} (h : S.plus ≤ S.plus) : Hom.ofLE h = Hom.id S := by
+  ext
+  simp
+
+/-- Successive inclusions of rings of integral elements compose by transitivity. -/
+@[simp]
+theorem Hom.ofLE_comp_ofLE {S T U : Pair A} (h : S.plus ≤ T.plus) (h' : T.plus ≤ U.plus) :
+    (Hom.ofLE h').comp (Hom.ofLE h) = Hom.ofLE (h.trans h') := by
+  ext
+  simp
 
 /-- Composition of morphisms of Huber pairs is associative. -/
 theorem Hom.comp_assoc {D : Type*} [CommRing D] [TopologicalSpace D] [IsTopologicalRing D]
