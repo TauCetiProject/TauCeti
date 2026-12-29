@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.SelfIntersection
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Intersection
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
 import TauCeti.Geometry.Manifold.Immersion.NormalSpace.MVFDeriv
 import TauCeti.Geometry.Manifold.TubularNeighborhood.ThomClass
@@ -15,7 +16,6 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.IntersectionPositivity.RiemannSu
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Coincidence
-import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube
 import TauCeti.Geometry.Symplectic.Orientation.Plane
 import TauCeti.LinearAlgebra.Orientation.Basic
 import TauCeti.Topology.VectorBundle.Complex.EulerClass
@@ -60,6 +60,9 @@ least the number of points in which `C` and `D` meet.
 
 ## Main results
 
+* `TauCeti.EmbeddedPseudoholomorphicCurve.localEval_normalTube_pos`: a pseudoholomorphic map from a
+  Riemann surface meeting `C` at an isolated point has a positive local intersection number with the
+  normal tube of `C` there.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `ncard_range_inter_range_le_intersectionForm_homologyClass`: **positivity of intersections**. If
   `X` is oriented by `J`, embedded curves with distinct images meet in at most `[C] · [D]` points.
@@ -88,6 +91,9 @@ least the number of points in which `C` and `D` meet.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `range_eq_of_abs_intersectionForm_homologyClass_le_one`: embedded curves with `|[C] · [D]| ≤ 1`
   and two distinct common points have the same image, as two lines of `CP²` through two points do.
+* `TauCeti.SmoothAlmostComplexStructure.ncard_inter_le_intersectionForm_embeddedCurveClass`: if `X`
+  is oriented by `J`, distinct embedded pseudoholomorphic images `S` and `T` meet in at most
+  `[S] · [T]` points.
 * `TauCeti.SmoothAlmostComplexStructure.intersectionForm_embeddedCurveClass_nonneg`: hence, if
   `X` is oriented by `J`, distinct subsets `S` and `T` of `X` have `0 ≤ [S] · [T]` for their
   embedded curve classes.
@@ -294,27 +300,27 @@ private theorem exists_im_conj_mul_pos [SecondCountableTopology X]
 embedded curve `C` at an isolated point `z` of `g⁻¹(C)`. The local evaluation along `g` at `z` of
 the Thom class of the complex orientation of the normal bundle of `C`, extended through the normal
 tube of `C`, is positive. -/
-private theorem localEval_normalTube_pos (hE : finrank ℝ E = 4)
-    (C : EmbeddedPseudoholomorphicCurve J)
+theorem localEval_normalTube_pos (hE : finrank ℝ E = 4)
+    (C : EmbeddedPseudoholomorphicCurve J) (hn : (∞ : ℕ∞ω) ≠ 0)
     (hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ)
     (hJ : ∀ x, MapsTo (J (C.toSmoothEmbedding x))
-      (C.toSmoothEmbedding.isImmersion.tangentRange x infty_ne_zero)
-      (C.toSmoothEmbedding.isImmersion.tangentRange x infty_ne_zero))
+      (C.toSmoothEmbedding.isImmersion.tangentRange x hn)
+      (C.toSmoothEmbedding.isImmersion.tangentRange x hn))
     [SecondCountableTopology X] {S : Type} [TopologicalSpace S] [T2Space S] [ChartedSpace ℂ S]
     [IsManifold 𝓘(ℂ) ∞ S]
     (g : C(S, X)) (hg : ContMDiff 𝓘(ℝ, ℂ) I 1 g)
     (hJg : IsPseudoholomorphic (ofComplexManifold ℂ S) J g) {z : S}
     (hgz : g z ∈ range C.toContinuousMap) (hz : ∀ᶠ x in 𝓝[≠] z, g x ∉ range C.toContinuousMap) :
-    letI := C.toSmoothEmbedding.normalSpaceFiberBundle infty_ne_zero hdim
-    letI := C.toSmoothEmbedding.normalSpaceVectorBundle infty_ne_zero hdim
+    letI := C.toSmoothEmbedding.normalSpaceFiberBundle hn hdim
+    letI := C.toSmoothEmbedding.normalSpaceVectorBundle hn hdim
     ∀ hΦf : ∀ b, C.toSmoothEmbedding.tube hdim
-        (zeroSection ℂ (fun x ↦ C.toSmoothEmbedding.isImmersion.NormalSpace x infty_ne_zero) b) =
+        (zeroSection ℂ (fun x ↦ C.toSmoothEmbedding.isImmersion.NormalSpace x hn) b) =
           C.toContinuousMap b,
     0 < ((complexHomologicalOrientation S).localEval (ModuleCat.of ℤ (ULift.{0} ℤ))
       ((tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ _
         (C.toSmoothEmbedding.isOpenEmbedding_tube hdim) hΦf
         (isCompact_range C.toContinuousMap.continuous).isClosed 2).inv
-        (((C.toSmoothEmbedding.normalComplexStructure infty_ne_zero J hdim hJ).orientation
+        (((C.toSmoothEmbedding.normalComplexStructure hn J hdim hJ).orientation
           Complex.finrank_real_complex).thomClass Complex.finrank_real_complex)) g z).down := by
   intro hΦf
   set f := C.toSmoothEmbedding
@@ -384,15 +390,6 @@ private theorem card_toFinset_preimage_range (C D : EmbeddedPseudoholomorphicCur
   rw [← Set.ncard_eq_toFinset_card _ hZ, coe_toContinuousMap, coe_toContinuousMap, inter_comm,
     ← image_preimage_eq_range_inter, ncard_image_of_injective _ D.injective]
 
-omit [I.Boundaryless] [FiniteDimensional ℝ E] [T2Space X] in
-/-- If `D` maps finitely many points into the image of `C`, each of them is isolated among the
-points that it maps there. -/
-private theorem eventually_notMem_range (C D : EmbeddedPseudoholomorphicCurve J)
-    (hZ : (D.toContinuousMap ⁻¹' range C.toContinuousMap).Finite) (z : D.carrier) :
-    ∀ᶠ x in 𝓝[≠] z, D.toContinuousMap x ∉ range C.toContinuousMap := by
-  filter_upwards [nhdsWithin_le_nhds ((hZ.sdiff (t := {z})).isClosed.isOpen_compl.mem_nhds
-    (by simp)), self_mem_nhdsWithin] with x hx hxz using fun h ↦ hx ⟨h, hxz⟩
-
 /-- **Local intersection numbers of two embedded curves are positive.** If the embedded curve `D`
 maps finitely many points into the image of the embedded curve `C`, the local evaluation along `D`,
 at each of them, of the Thom class of the complex orientation of the normal bundle of `C`,
@@ -413,10 +410,12 @@ private theorem localEval_normalTube_pos_of_finite [SecondCountableTopology X]
           (C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero)).orientation
           Complex.finrank_real_complex).thomClass Complex.finrank_real_complex))
       D.toContinuousMap z).down :=
-  localEval_normalTube_pos hE C hdim (C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero)
-    D.toContinuousMap (by rw [coe_toContinuousMap]; exact D.contMDiff.of_le (by simp))
+  localEval_normalTube_pos hE C infty_ne_zero hdim
+    (C.mapsTo_tangentRange_toSmoothEmbedding infty_ne_zero) D.toContinuousMap
+    (by rw [coe_toContinuousMap]; exact D.contMDiff.of_le (by simp))
     (by rw [coe_toContinuousMap]; exact D.isPseudoholomorphic) hz
-    (eventually_notMem_range C D hZ z) (C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim)
+    (nhdsNE_le_cofinite z hZ.compl_mem_cofinite)
+    (C.toSmoothEmbedding_tube_zeroSection infty_ne_zero hdim)
 
 section Compact
 
@@ -617,6 +616,18 @@ local notation "BJ" => HomologicalOrientation.intersectionForm
   (TauCeti.Manifold.Orientation.toHomologicalOrientation hE
     (SmoothAlmostComplexStructure.orientation J hE)) hE rfl
 
+/-- **Embedded images meet in at most `[S] · [T]` points.** On a closed four-manifold oriented by
+its almost complex structure, two distinct embedded pseudoholomorphic images `S` and `T` meet in at
+most `[S] · [T]` points. -/
+theorem ncard_inter_le_intersectionForm_embeddedCurveClass {S T : Set X}
+    (hS : IsEmbeddedPseudoholomorphicImage J S) (hT : IsEmbeddedPseudoholomorphicImage J T)
+    (hST : S ≠ T) :
+    ((S ∩ T).ncard : ℤ) ≤ BJ (embeddedCurveClass J S) (embeddedCurveClass J T) := by
+  obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
+  obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+  rw [embeddedCurveClass_range, embeddedCurveClass_range]
+  exact C.ncard_range_inter_range_le_intersectionForm_homologyClass hE D hST
+
 /-- **Positivity of intersections for images.** On a closed four-manifold oriented by its almost
 complex structure, `0 ≤ [S] · [T]` for distinct subsets `S` and `T`: two embedded pseudoholomorphic
 images meet in at most `[S] · [T]` points, and any other subset has class `0`. -/
@@ -624,11 +635,8 @@ theorem intersectionForm_embeddedCurveClass_nonneg {S T : Set X} (hST : S ≠ T)
     0 ≤ BJ (embeddedCurveClass J S) (embeddedCurveClass J T) := by
   by_cases hS : IsEmbeddedPseudoholomorphicImage J S
   · by_cases hT : IsEmbeddedPseudoholomorphicImage J T
-    · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-      obtain ⟨D, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
-      rw [embeddedCurveClass_range, embeddedCurveClass_range]
-      exact (Nat.cast_nonneg _).trans
-        (C.ncard_range_inter_range_le_intersectionForm_homologyClass hE D hST)
+    · exact (Nat.cast_nonneg _).trans
+        (J.ncard_inter_le_intersectionForm_embeddedCurveClass hE hS hT hST)
     · rw [embeddedCurveClass_of_not hT]
       exact (HomologicalOrientation.intersectionForm_eq_zero_of_isOfFinAddOrder_right _ hE rfl
         IsOfFinAddOrder.zero).ge

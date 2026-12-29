@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import TauCeti.FieldTheory.GaloisGroups.TupleRootField
+
+import TauCeti.GroupTheory.GroupAction.MultipleTransitivity
 
 /-!
 # Higher irreducibility of polynomials
@@ -18,7 +21,9 @@ irreducibility, so `1`-fold irreducibility is irreducibility of a separable poly
 
 This notion is due to Bary-Soroker, Koukoulopoulos and Kozma (*Irreducibility of random
 polynomials: general measures*, Introduction), who observe that it holds exactly when the Galois
-group acts `k`-transitively on the roots. The separability and degree guards make the definition
+group acts `k`-transitively on the roots; this is proved here. Consequently, for `n ≥ 3`, a
+separable polynomial is `(n - 2)`-fold irreducible exactly when its Galois group induces at least
+the even permutations of its roots. The separability and degree guards make the definition
 meaningful for every polynomial: no polynomial is `0`-fold irreducible, and none is `k`-fold
 irreducible for `k` above its degree.
 
@@ -33,6 +38,11 @@ irreducible for `k` above its degree.
 * `Polynomial.IsKFoldIrreducible.mono`: `k`-fold irreducibility implies `l`-fold irreducibility
   for `1 ≤ l ≤ k`.
 * `Polynomial.not_isKFoldIrreducible_zero`: no polynomial is `0`-fold irreducible.
+* `Polynomial.isKFoldIrreducible_iff_isMultiplyPretransitive`: for separable `f` and
+  `1 ≤ k ≤ f.natDegree`, `k`-fold irreducibility is `k`-transitivity of the Galois group on the
+  roots.
+* `Polynomial.isKFoldIrreducible_natDegree_sub_two_iff`: for separable `f` of degree `n ≥ 3`,
+  `(n - 2)`-fold irreducibility holds exactly when the Galois image contains the alternating group.
 -/
 
 public section
@@ -92,5 +102,44 @@ theorem isKFoldIrreducible_one_iff : f.IsKFoldIrreducible 1 ↔ f.Separable ∧ 
   · intro j hj x
     obtain rfl : j = 0 := Nat.lt_one_iff.1 hj
     exact (f.irreducible_tupleRootQuotient_fin_zero_iff x).2 hi
+
+/-! ### Higher irreducibility and multiple transitivity -/
+
+open MulAction in
+/-- **Higher irreducibility is multiple transitivity.** For a separable polynomial `f` and
+`1 ≤ k ≤ f.natDegree`, `f` is `k`-fold irreducible exactly when its Galois group acts
+`k`-transitively on its roots in the splitting field.
+
+An action on the `n = f.natDegree` roots is `k`-transitive exactly when, for each `j < k`, the
+elements fixing a tuple of `j` roots act transitively on the other roots; and this fixator is
+transitive exactly when the quotient of `f` by the linear factors at the tuple is irreducible over
+the field the tuple generates. -/
+theorem isKFoldIrreducible_iff_isMultiplyPretransitive (hf : f.Separable) (hk : 1 ≤ k)
+    (hkn : k ≤ f.natDegree) :
+    f.IsKFoldIrreducible k ↔ IsMultiplyPretransitive f.Gal (f.rootSet f.SplittingField) k := by
+  have hcard : (k : ℕ∞) ≤ ENat.card (f.rootSet f.SplittingField) := by
+    rw [ENat.card_eq_coe_fintype_card, card_rootSet_eq_natDegree hf (SplittingField.splits f)]
+    exact_mod_cast hkn
+  rw [isMultiplyPretransitive_iff_forall_isPretransitive_ofFixingSubgroup hcard]
+  refine ⟨fun h j hj x ↦ ?_, fun h ↦ ⟨hf, hk, hkn, fun j hj x ↦ ?_⟩⟩
+  · exact (isPretransitive_ofFixingSubgroup_iff_irreducible_tupleRootQuotient hf x
+      (hj.trans_le hkn)).2 (h.irreducible_tupleRootQuotient j hj x)
+  · exact (isPretransitive_ofFixingSubgroup_iff_irreducible_tupleRootQuotient hf x
+      (hj.trans_le hkn)).1 (h j hj x)
+
+open MulAction in
+/-- **`(n - 2)`-fold irreducibility recognizes the alternating group.** A separable polynomial `f`
+of degree `n ≥ 3` is `(n - 2)`-fold irreducible exactly when the image of its Galois group in the
+permutations of its roots contains the alternating group, that is, when this image is the
+alternating or the symmetric group. -/
+theorem isKFoldIrreducible_natDegree_sub_two_iff [DecidableEq (f.rootSet f.SplittingField)]
+    (hf : f.Separable) (hd : 3 ≤ f.natDegree) :
+    f.IsKFoldIrreducible (f.natDegree - 2) ↔
+      alternatingGroup (f.rootSet f.SplittingField) ≤
+        (toPermHom f.Gal (f.rootSet f.SplittingField)).range := by
+  have hcard : Nat.card (f.rootSet f.SplittingField) = f.natDegree := by
+    rw [Nat.card_eq_fintype_card, card_rootSet_eq_natDegree hf (SplittingField.splits f)]
+  rw [isKFoldIrreducible_iff_isMultiplyPretransitive hf (by omega) (Nat.sub_le _ _),
+    alternatingGroup_le_range_toPermHom_iff, hcard]
 
 end Polynomial

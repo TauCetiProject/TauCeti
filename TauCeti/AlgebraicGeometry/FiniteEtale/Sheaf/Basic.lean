@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
-public import Mathlib.CategoryTheory.Functor.ReflectsIso.Limits
 public import Mathlib.CategoryTheory.Sites.Point.Skyscraper
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Exactness
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
@@ -15,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Point.Representable
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Limits
 import TauCeti.CategoryTheory.Limits.Types.Coproducts
 
 /-!
@@ -218,12 +218,12 @@ theorem preservesColimit_toSheaf {J : Type*} [Category J] (K : J ⥤ FiniteEtale
     [HasColimit (K ⋙ toSheaf S)]
     (h : ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (x : Spec (.of Ω) ⟶ S),
       PreservesColimit K (fiber x ⋙ FintypeCat.incl)) :
-    PreservesColimit K (toSheaf S) where
-  preserves {c} hc := ⟨((Scheme.isConservativeFamilyOfPoints_pointSmallEtale' S)
-    |>.jointlyReflectIsomorphisms (Type u)).jointlyReflectsColimit fun Φ ↦ Classical.choice (by
-      obtain ⟨Φ, ⟨s⟩⟩ := Φ
-      exact ⟨IsColimit.mapCoconeEquiv (toSheafCompSheafFiberIso _).symm
-        (isColimitOfPreserves (fiber _ ⋙ FintypeCat.incl) hc)⟩)⟩
+    PreservesColimit K (toSheaf S) := by
+  have hF := (Scheme.isConservativeFamilyOfPoints_pointSmallEtale' S).jointlyReflectIsomorphisms
+    (Type u)
+  apply +allowSynthFailures hF.preservesColimit_of_comp
+  rintro ⟨_, ⟨s⟩⟩
+  exact preservesColimit_of_natIso K (toSheafCompSheafFiberIso _).symm
 
 /-- The sheaf-of-sections functor sends a finite limit cone to a limit cone when every geometric
 fibre functor does. -/
@@ -231,12 +231,12 @@ theorem preservesLimit_toSheaf {J : Type*} [SmallCategory J] [FinCategory J]
     (K : J ⥤ FiniteEtaleScheme S)
     (h : ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (x : Spec (.of Ω) ⟶ S),
       PreservesLimit K (fiber x ⋙ FintypeCat.incl)) :
-    PreservesLimit K (toSheaf S) where
-  preserves {c} hc := ⟨((Scheme.isConservativeFamilyOfPoints_pointSmallEtale' S)
-    |>.jointlyReflectIsomorphisms (Type u)).jointlyReflectsLimit fun Φ ↦ Classical.choice (by
-      obtain ⟨Φ, ⟨s⟩⟩ := Φ
-      exact ⟨IsLimit.mapConeEquiv (toSheafCompSheafFiberIso _).symm
-        (isLimitOfPreserves (fiber _ ⋙ FintypeCat.incl) hc)⟩)⟩
+    PreservesLimit K (toSheaf S) := by
+  have hF := (Scheme.isConservativeFamilyOfPoints_pointSmallEtale' S).jointlyReflectIsomorphisms
+    (Type u)
+  apply +allowSynthFailures hF.preservesLimit_of_comp
+  rintro ⟨_, ⟨s⟩⟩
+  exact preservesLimit_of_natIso K (toSheafCompSheafFiberIso _).symm
 
 instance : PreservesFiniteLimits (toSheaf S) where
   preservesFiniteLimits _ _ _ :=

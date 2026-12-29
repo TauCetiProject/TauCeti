@@ -51,8 +51,9 @@ needs `TauCeti.hahnSeries_smulCommClass` for the coefficientwise action of `R`, 
 Finally, `HahnModule.of_symm_smul'` reads the coefficientwise action of `R` on `HahnModule Γ R V`
 through `HahnModule.of`, for the action instance underlying the `R`-module structure.
 `HahnModule.ofLinearEquiv` bundles this coefficient-preserving comparison as an `R`-linear
-equivalence, and `HahnModule.of_single_smul` moves a coefficient scalar out of a module-valued
-monomial. The lemmas `HahnModule.coeff_smul_single_zero` and
+equivalence, `HahnModule.coeffLinearMap` is the coefficient at a fixed exponent as an `R`-linear
+map on `HahnModule Γ R V`, and `HahnModule.of_single_smul` moves a coefficient scalar out of a
+module-valued monomial. The lemmas `HahnModule.coeff_smul_single_zero` and
 `HahnModule.single_smul_single_zero` describe the convolution action of a scalar series on a
 constant module-valued series, coefficientwise and on monomials, `HahnModule.single_smul_single`
 extends the latter to all module-valued monomials, and
@@ -68,14 +69,17 @@ The sum of the lower bounds bounds the support of the product
 and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and coefficient.
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
+`HahnSeries.prod_single` computes finite products of monomials.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
-each coefficient commutes with `c`. Over coefficients of characteristic zero, Hahn series have
-characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
-is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the
-same way Hahn series inherit the characteristic of their coefficients (`HahnSeries.charP`) and
-their characteristic exponent (`HahnSeries.expChar`). A numeral that is invertible in the
-coefficients is invertible in the Hahn series (`HahnSeries.invertibleOfNat`), with the constant
-series of its inverse as inverse (`HahnSeries.invOf_ofNat`).
+each coefficient commutes with `c`. The constant series embed a commutative algebra `A` into its
+Hahn series, as algebras over any base ring of `A` (`HahnSeries.isScalarTower_toAlgHom_injective`).
+Over coefficients of characteristic zero, Hahn series have characteristic zero
+(`HahnSeries.charZero`), since the constant series embed the coefficients; this is a theorem rather
+than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`. In the same way Hahn series
+inherit the characteristic of their coefficients (`HahnSeries.charP`) and their characteristic
+exponent (`HahnSeries.expChar`). A numeral that is invertible in the coefficients is invertible in
+the Hahn series (`HahnSeries.invertibleOfNat`), with the constant series of its inverse as inverse
+(`HahnSeries.invOf_ofNat`).
 -/
 
 public section
@@ -205,6 +209,17 @@ theorem ofLinearEquiv_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [Add
 theorem ofLinearEquiv_symm_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]
     [Module R V] (f : HahnModule Γ R V) : (ofLinearEquiv R).symm f = (of R).symm f := (rfl)
 
+/-- The coefficient at `g` of an element of `HahnModule Γ R V`, as an `R`-linear map. -/
+noncomputable def coeffLinearMap {Γ : Type*} [PartialOrder Γ] (R V : Type*) [Semiring R]
+    [AddCommMonoid V] [Module R V] (g : Γ) : HahnModule Γ R V →ₗ[R] V :=
+  HahnSeries.coeff.linearMap g ∘ₗ (ofLinearEquiv R).symm.toLinearMap
+
+@[simp]
+theorem coeffLinearMap_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]
+    [Module R V] (g : Γ) (x : HahnModule Γ R V) :
+    coeffLinearMap R V g x = ((of R).symm x).coeff g := by
+  simp [coeffLinearMap]
+
 /-- A coefficient scalar can be moved out of a vector-valued monomial. -/
 theorem of_single_smul {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]
     [Module R V] (g : Γ) (r : R) (v : V) :
@@ -217,6 +232,17 @@ open HahnSeries
 
 variable {Γ R V : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
   [IsOrderedCancelAddMonoid Γ]
+
+/-- Applying a linear map coefficientwise commutes with the convolution action of a scalar
+Hahn series. -/
+theorem map_smul_linearMap {W : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+    [AddCommMonoid W] [Module R W] (f : V →ₗ[R] W) (c : HahnSeries Γ R) (x : HahnModule Γ R V) :
+    of R (((of R).symm (c • x)).map f) = c • of R (((of R).symm x).map f) := by
+  have hs : ((of R).symm (of R (((of R).symm x).map f))).support ⊆ ((of R).symm x).support :=
+    HahnSeries.support_map_subset _ (f : ZeroHom V W)
+  ext a
+  rw [coeff_smul_right ((of R).symm x).isPWO_support hs]
+  simp [coeff_smul, map_sum]
 
 /-- Multiplying a constant module-valued series by a scalar series multiplies each coefficient
 by the constant vector. -/
@@ -380,6 +406,13 @@ theorem commute_C_iff [NonAssocSemiring R] {x : HahnSeries Γ R} {c : R} :
   simp only [commute_iff_eq, HahnSeries.ext_iff, funext_iff, C_apply, coeff_mul_single_zero,
     coeff_single_zero_mul]
 
+/-- The constant series embed `A` into its Hahn series, as algebras over any base ring of `A`. -/
+theorem isScalarTower_toAlgHom_injective (R A : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] :
+    Function.Injective (IsScalarTower.toAlgHom R A (HahnSeries Γ A)) := by
+  rw [IsScalarTower.coe_toAlgHom', ← C_eq_algebraMap]
+  exact C_injective
+
 /-- Hahn series over coefficients of characteristic zero have characteristic zero, since the
 constant series `C` embed the coefficients.
 
@@ -405,5 +438,15 @@ noncomputable instance invertibleOfNat [NonAssocSemiring R] (n : ℕ) [n.AtLeast
 @[simp]
 theorem invOf_ofNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
     ⅟(ofNat(n) : HahnSeries Γ R) = C ⅟(ofNat(n) : R) := (rfl)
+
+/-- A product of monomials is the monomial of the sum of the exponents and the product of the
+coefficients. -/
+@[simp]
+theorem prod_single [CommSemiring R] {ι : Type*} (s : Finset ι) (a : ι → Γ) (r : ι → R) :
+    ∏ i ∈ s, single (a i) (r i) = single (∑ i ∈ s, a i) (∏ i ∈ s, r i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => simp [Finset.prod_insert hi, Finset.sum_insert hi, ih]
 
 end HahnSeries

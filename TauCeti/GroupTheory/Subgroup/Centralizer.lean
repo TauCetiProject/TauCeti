@@ -36,6 +36,7 @@ centralizes `N ⊓ C_G(s)` or centralizes none of its nontrivial elements.
   `t ⊆ f(s)`.
 * `MulEquiv.centralizerMap`: the restriction `C_G(s) ≃* C_{G'}(t)` of `e : G ≃* G'`, for
   `t = e(s)`.
+* `Subgroup.centralizerBotEquiv`: the isomorphism `G ≃* C_G(1)`.
 * `Subgroup.centerEquivOfMapSubtypeEq`: an isomorphism identifying `S ≤ G` with `Subgroup.center H`
   when `(Subgroup.center H).map H.subtype = S`.
 
@@ -114,6 +115,24 @@ variable {G G' : Type*} [Group G] [Group G']
 theorem centralizer_eq_center_of_closure_eq_top {s : Set G} (hs : closure s = ⊤) :
     centralizer s = center G := by
   rw [← centralizer_closure, hs, coe_top, centralizer_univ]
+
+/-- The isomorphism `G ≃* C_G(1)`: every element centralizes the trivial subgroup. -/
+@[to_additive /-- The isomorphism `G ≃+ C_G(0)`: every element centralizes the trivial additive
+subgroup. -/]
+def centralizerBotEquiv : G ≃* centralizer ((⊥ : Subgroup G) : Set G) :=
+  topEquiv.symm.trans (MulEquiv.subgroupCongr (by ext; simp [mem_centralizer_iff]))
+
+-- `simp` rewrites `((⊥ : Subgroup G) : Set G)` to `{1}` in the type of `centralizerBotEquiv`.
+-- So the left-hand sides of the next two lemmas are not in simp normal form, and they are not
+-- marked `@[simp]`.
+@[to_additive]
+theorem coe_centralizerBotEquiv (g : G) : (centralizerBotEquiv g : G) = g :=
+  (rfl)
+
+@[to_additive]
+theorem centralizerBotEquiv_symm_apply (c : centralizer ((⊥ : Subgroup G) : Set G)) :
+    centralizerBotEquiv.symm c = c :=
+  (rfl)
 
 /-- An injective homomorphism `f : G →* G'` pulls the centralizer `C_{G'}(f(s))` back to
 `C_G(s)`. -/

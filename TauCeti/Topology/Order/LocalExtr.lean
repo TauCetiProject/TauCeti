@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Defs
+public import Mathlib.Topology.Order.Basic
 public import Mathlib.Topology.Order.LocalExtr
+import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Local extrema, sublevel and superlevel sets, and touching functions
@@ -19,6 +21,10 @@ sublevel sets (`TauCeti.closure_setOfPred_lt_eq_iff`, `TauCeti.frontier_setOfPre
 complements, for the interior and frontier of non-strict superlevel and sublevel sets
 (`TauCeti.interior_setOfPred_le_eq_iff`, `TauCeti.frontier_setOfPred_le_eq_iff`,
 `TauCeti.interior_setOfPred_ge_eq_iff`, `TauCeti.frontier_setOfPred_ge_eq_iff`).
+
+The strict region `{z | z.2 < ψ z.1}` below the graph of a continuous function `ψ` with values in a
+densely ordered linear order with its order topology has the graph as its frontier, if no value of
+`ψ` is a least element (`TauCeti.frontier_setOfPred_snd_lt_apply_fst`).
 
 If `(x, s)` minimizes `q` over `K × S` and `x` lies in the interior of `K`, then `x` is a local
 minimum of `y ↦ q y (γ y)` for every local section `γ` of `S` through `s`
@@ -136,6 +142,20 @@ theorem frontier_setOfPred_le_eq_iff :
   simp only [compl_ofPred, not_le, not_lt, frontier_setOfPred_gt_eq_iff]
 
 end LevelSets
+
+/-- The frontier of the region strictly below the graph of a continuous function `ψ`, with values
+in a densely ordered linear order with its order topology and none of whose values is a least
+element, is the graph. -/
+theorem frontier_setOfPred_snd_lt_apply_fst {X Y : Type*} [TopologicalSpace X] [LinearOrder Y]
+    [TopologicalSpace Y] [OrderTopology Y] [DenselyOrdered Y] {ψ : X → Y} (hψ : Continuous ψ)
+    (h : ∀ x, ∃ y, y < ψ x) : frontier {z : X × Y | z.2 < ψ z.1} = {z | z.2 = ψ z.1} := by
+  refine (frontier_lt_subset_eq continuous_snd (hψ.comp continuous_fst)).antisymm ?_
+  rintro ⟨x, y⟩ (rfl : y = ψ x)
+  rw [(isOpen_lt continuous_snd (hψ.comp continuous_fst)).frontier_eq]
+  have : (𝓝[<] ψ x).NeBot := nhdsLT_neBot_of_exists_lt (h x)
+  have ht : Tendsto (fun y ↦ (x, y)) (𝓝[<] ψ x) (𝓝 (x, ψ x)) :=
+    ((by fun_prop : Continuous fun y : Y ↦ (x, y)).tendsto _).mono_left nhdsWithin_le_nhds
+  exact ⟨mem_closure_of_tendsto ht self_mem_nhdsWithin, lt_irrefl (ψ x)⟩
 
 /-- **The minimum test for a lower envelope.** If `(x, s)` minimizes `q` over `K × S` and `x` lies
 in the interior of `K`, then `x` is a local minimum of `y ↦ q y (γ y)` for every local section `γ`

@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
 import Mathlib.RingTheory.Ideal.Nonunits
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AddChar
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass.Card
@@ -91,6 +91,7 @@ carries PEL data, and the prime factors of `r ^ i #T` divide `r N(κ)`.
 * `TauCeti.PELData.conj_rescaledBeta`: `conj β₁ = 1 - β₁`.
 * `TauCeti.PELData.star_xi`, `TauCeti.PELData.algebraMap_xi_mem_skewAdjoint`: `ξ` is purely
   imaginary, `conj ξ = -ξ`, so its image in the finite adeles is skew-adjoint.
+* `TauCeti.PELData.map_star_beta`: `φ(conj β) = φ₀(β)` for every `φ ∈ Φ` other than `φ₀`.
 * `TauCeti.PELData.IsGoodAt.level_notMem`: the level does not lie in an ideal at which `D` is
   good.
 * `TauCeti.PELData.IsGoodAt.prime_ringChar_and_exists_isCoprime`: goodness at the kernel of a
@@ -417,6 +418,13 @@ theorem star_xi : star D.xi = -D.xi := by
   refine (φ₀ : E →+* ℂ).injective ?_
   rw [star_eq_complexConj, complexEmbedding_complexConj, map_neg]
   exact Complex.ext (by simp [D.re_xi φ₀]) (by simp)
+
+/-- Away from the base embedding, the embeddings of `Φ` take `conj β` to `φ₀(β)`: the conjugate
+form of `TauCeti.PELData.map_beta`. -/
+theorem map_star_beta {φ : Φ} (hφ : φ ≠ φ₀) :
+    (φ : E →+* ℂ) (star (D.beta : E)) = (φ₀ : E →+* ℂ) (D.beta : E) := by
+  rw [complexEmbedding_star, D.map_beta φ hφ, ← star_eq_ringOfIntegersComplexConj,
+    coe_star_ringOfIntegers, ← complexEmbedding_star, star_star]
 
 /-- The image of `ξ` in the finite adeles is skew-adjoint, so the pairing `ψ_f(ξ zᴴ y)` of PEL
 data is alternating. -/

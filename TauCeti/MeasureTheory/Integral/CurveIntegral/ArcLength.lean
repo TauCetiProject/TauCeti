@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Topology.EMetricSpace.ArcLength
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
+import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
@@ -34,6 +38,14 @@ integrals, as in the definition of the modulus of a path family.
 * `TauCeti.arcLengthMeasure_Ioc`: for a continuous path, the arc-length measure gives a
   subinterval `(s, t]` of `[0, 1]` the length of `γ` on `[s, t]`.
 * `TauCeti.lineIntegral_const`: `∫_γ c ds = c · length(γ)`.
+* `TauCeti.sq_lineIntegral_le_mul_lineIntegral_sq`: the Cauchy–Schwarz inequality
+  `(∫_γ ρ ds)² ≤ length(γ) ∫_γ ρ² ds`.
+* `TauCeti.arcLengthMeasure_lineMap`: the arc-length measure of a segment `t ↦ p + t (q - p)` is
+  `|q - p|` times Lebesgue measure on `[0, 1]`.
+* `TauCeti.lineIntegral_lineMap`, `TauCeti.lineIntegral_lineMap_add_smul`: the line integral along
+  a segment as an integral over `[0, 1]`, and in the arc-length parameter of the segment.
+* `TauCeti.inv_le_setLIntegral_sq_of_one_le_lineIntegral`: Cauchy–Schwarz along a segment of
+  length `ℓ`: if `∫ ρ ds ≥ 1` along it, then `∫ ρ² ds ≥ 1 / ℓ`.
 
 ## References
 
@@ -302,6 +314,103 @@ theorem lineIntegral_eq_zero_of_arcLength_eq_zero (h : arcLength γ 0 1 = 0) :
 theorem lineIntegral_const_path (x : E) (ρ : E → ℝ≥0∞) : lineIntegral (fun _ : ℝ => x) ρ = 0 :=
   lineIntegral_eq_zero_of_arcLength_eq_zero (arcLength_fun_const x 0 1)
 
+/-- The Cauchy–Schwarz inequality for line integrals: `(∫_γ ρ ds)² ≤ length(γ) · ∫_γ ρ² ds`. No
+measurability of `ρ` is needed. Both sides are `∞` for a path of infinite length. -/
+theorem sq_lineIntegral_le_mul_lineIntegral_sq (γ : ℝ → E) (ρ : E → ℝ≥0∞) :
+    lineIntegral γ ρ ^ 2 ≤ arcLength γ 0 1 * lineIntegral γ (fun x => ρ x ^ 2) := by
+  by_cases h : arcLength γ 0 1 = ∞
+  · simp [h]
+  rw [lineIntegral_of_arcLength_ne_top h, lineIntegral_of_arcLength_ne_top h]
+  exact MeasureTheory.sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (N := univ)
+    (.of_forall fun _ _ => mem_univ _) (by rw [Measure.restrict_apply_univ, arcLengthMeasure_Icc h])
+
 end LineIntegral
+
+section Segment
+
+variable {V P : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] [PseudoMetricSpace P]
+  [NormedAddTorsor V P]
+
+/-- The arc-length measure of the segment `AffineMap.lineMap p q` is `|q - p|` times Lebesgue
+measure on `[0, 1]`. -/
+@[simp]
+theorem arcLengthMeasure_lineMap (p q : P) :
+    arcLengthMeasure (AffineMap.lineMap p q : ℝ → P) = edist p q • volume.restrict (Icc 0 1) := by
+  have h : arcLength (AffineMap.lineMap p q : ℝ → P) 0 1 ≠ ∞ := by
+    rw [arcLength, (isGeodesicSegment_lineMap p q).eVariationOn_eq]
+    exact edist_ne_top p q
+  refine Measure.ext_of_Iic _ _ fun t => ?_
+  have hF : (fun s => (arcLength (AffineMap.lineMap p q : ℝ → P) 0 (min s 1)).toReal) =
+      fun s => max (min s 1) 0 * dist p q := by
+    ext s
+    rcases lt_or_ge (min s 1) 0 with hs | hs
+    · simp [arcLength_eq_zero_of_le _ hs.le, hs.le]
+    rw [arcLength, (isGeodesicSegment_lineMap p q).eVariationOn_eq_edist
+      (left_mem_Icc.2 zero_le_one) ⟨hs, min_le_right s 1⟩ hs]
+    simp [edist_dist, max_eq_left hs, abs_of_nonneg hs, mul_nonneg hs dist_nonneg]
+  have hc : Continuous fun s : ℝ => max (min s 1) 0 * dist p q := by fun_prop
+  rw [arcLengthMeasure_Iic h, hF, rightLim_eq_of_tendsto (hc.tendsto t |>.mono_left
+    nhdsWithin_le_nhds)]
+  rcases lt_or_ge t 0 with ht | ht
+  · have : Iic t ∩ Icc 0 1 = ∅ := eq_empty_of_forall_notMem fun x hx => by
+      simp only [mem_inter_iff, mem_Iic, mem_Icc] at hx; linarith
+    simp [Measure.restrict_apply measurableSet_Iic, this, (min_le_left t 1).trans ht.le]
+  · have : Iic t ∩ Icc 0 1 = Icc 0 (min t 1) := by
+      ext x; simp only [mem_inter_iff, mem_Iic, mem_Icc, le_min_iff]; tauto
+    simp [Measure.restrict_apply measurableSet_Iic, this, ht, edist_dist, ENNReal.ofReal_mul,
+      mul_comm]
+
+/-- The line integral along the segment `AffineMap.lineMap p q` is `|q - p|` times the integral of
+the density along the segment over `[0, 1]`. -/
+@[simp]
+theorem lineIntegral_lineMap (p q : P) (ρ : P → ℝ≥0∞) :
+    lineIntegral (AffineMap.lineMap p q : ℝ → P) ρ =
+      edist p q * ∫⁻ t in Icc (0 : ℝ) 1, ρ (AffineMap.lineMap p q t) := by
+  rw [lineIntegral_of_arcLength_ne_top (by
+      rw [arcLength, (isGeodesicSegment_lineMap p q).eVariationOn_eq]; exact edist_ne_top p q),
+    arcLengthMeasure_lineMap, Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul,
+    Measure.restrict_restrict_of_subset subset_rfl]
+
+end Segment
+
+section NormedSpace
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The line integral along the segment from `p` to `p + ℓ v`, for a unit vector `v` and `ℓ ≥ 0`,
+is the integral of the density over the segment in its arc-length parameter `s ∈ [0, ℓ]`. -/
+theorem lineIntegral_lineMap_add_smul {v : V} (hv : ‖v‖ = 1) (p : V) {ℓ : ℝ} (hℓ : 0 ≤ ℓ)
+    (ρ : V → ℝ≥0∞) :
+    lineIntegral (AffineMap.lineMap p (p + ℓ • v) : ℝ → V) ρ = ∫⁻ s in Icc 0 ℓ, ρ (p + s • v) := by
+  have hpt : ∀ t : ℝ, AffineMap.lineMap p (p + ℓ • v) t = p + (ℓ * t) • v := fun t => by
+    rw [AffineMap.lineMap_apply, vsub_eq_sub, add_sub_cancel_left, smul_smul, vadd_eq_add,
+      add_comm, mul_comm]
+  rw [lineIntegral_lineMap, edist_dist, dist_self_add_right, norm_smul, hv, mul_one,
+    Real.norm_of_nonneg hℓ]
+  simp_rw [hpt]
+  rcases hℓ.eq_or_lt with rfl | hℓ
+  · simp
+  -- Substitute `s = ℓ t`.
+  have h := setLIntegral_comp_mul_add_uIoc (fun s => ρ (p + s • v)) hℓ.ne' 0 0 1
+  simp only [add_zero, mul_zero, mul_one, uIoc_of_le zero_le_one, uIoc_of_le hℓ.le,
+    restrict_Ioc_eq_restrict_Icc] at h
+  rw [h, ← mul_assoc, ← ENNReal.ofReal_mul hℓ.le, abs_of_pos (inv_pos.2 hℓ),
+    mul_inv_cancel₀ hℓ.ne', ENNReal.ofReal_one, one_mul]
+
+/-- Cauchy–Schwarz along a segment: if `∫ ρ ds ≥ 1` along the segment of length `ℓ > 0` from `p`
+in the unit direction `v`, then `∫₀^ℓ ρ(p + s v)² ds ≥ 1 / ℓ`. -/
+theorem inv_le_setLIntegral_sq_of_one_le_lineIntegral {v : V} (hv : ‖v‖ = 1) (p : V) {ℓ : ℝ}
+    (hℓ : 0 < ℓ) {ρ : V → ℝ≥0∞}
+    (h : 1 ≤ lineIntegral (AffineMap.lineMap p (p + ℓ • v) : ℝ → V) ρ) :
+    (ENNReal.ofReal ℓ)⁻¹ ≤ ∫⁻ s in Icc 0 ℓ, ρ (p + s • v) ^ 2 := by
+  have hcs := sq_lineIntegral_le_mul_lineIntegral_sq (AffineMap.lineMap p (p + ℓ • v) : ℝ → V) ρ
+  rw [arcLength, (isGeodesicSegment_lineMap _ _).eVariationOn_eq, edist_dist, dist_self_add_right,
+    norm_smul, hv, mul_one, Real.norm_of_nonneg hℓ.le,
+    lineIntegral_lineMap_add_smul hv p hℓ.le fun x => ρ x ^ 2] at hcs
+  rw [ENNReal.inv_le_iff_le_mul (fun _ => (ENNReal.ofReal_pos.2 hℓ).ne')
+    (fun h => absurd h ENNReal.ofReal_ne_top)]
+  exact (one_le_pow₀ h).trans hcs
+
+end NormedSpace
 
 end TauCeti

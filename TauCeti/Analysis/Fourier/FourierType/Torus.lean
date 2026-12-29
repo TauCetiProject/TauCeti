@@ -79,9 +79,9 @@ Euclidean Fourier transform.
   `TauCeti.exists_fourierBound_iff_exists_latticeBound`: for conjugate exponents `1 < p < ∞` and
   `q`, a Fourier bound on `ℝᵈ`, a torus bound and a lattice bound exist together.
 
-With `F_d`, `F_{𝕋ᵈ}` and `F_{ℤᵈ}` the optimal constants, these give
-`F_d(X) ≤ F_{𝕋ᵈ}(X) ≤ C_q^(-d/q) F_d(X)`, `F_d(X) ≤ F_{ℤᵈ}(X) ≤ C_q^(-d/q) F_d(X)`,
-`F_{ℤᵈ}(X) = F_{𝕋ᵈ}(X⋆)` and `F_{𝕋ᵈ}(X) = F_{ℤᵈ}(X⋆)`.
+The resulting comparison of the optimal constants, such as
+`F_d(X) ≤ F_{𝕋ᵈ}(X) ≤ C_q^(-d/q) F_d(X)` and `F_{ℤᵈ}(X) = F_{𝕋ᵈ}(X⋆)`, is in
+`TauCeti.Analysis.Fourier.FourierType.Norm`.
 
 The same comparison determines the torus and lattice bounds of `ℓʳ`. At `p = 1` every space has
 them, so for conjugate exponents `p < ∞` and `q` they transfer the Euclidean characterisation

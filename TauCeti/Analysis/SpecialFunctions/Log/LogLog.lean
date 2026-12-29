@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
@@ -27,11 +30,32 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
 * `TauCeti.sqrt_two_mul_log_log_le_mul_of_le`: `1 ≤ x ≤ p ^ 2 * y` with `0 ≤ p ≤ 1` gives
   `√(2 * x * log (log x)) ≤ p * √(2 * y * log (log y))`;
 * `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity;
+* `TauCeti.tendsto_sqrt_two_mul_log_log_atTop`: the scale `x ↦ √(2 * x * log (log x))` tends to
+  infinity;
+* `TauCeti.tendsto_sqrt_two_mul_log_log_div_sqrt_two_mul_log_log_of_tendsto_div`: if `f / g` tends
+  to a constant `c > 0` and `g → ∞`, then the ratio of the scales `√(2 * f * log (log f))` and
+  `√(2 * g * log (log g))` tends to `√c`;
+* `TauCeti.tendsto_sqrt_two_mul_log_log_div_add_one`: consecutive terms of
+  `√(2 * n * log (log n))` have ratio tending to `1`;
+* `TauCeti.tendsto_sqrt_two_mul_log_log_div_rpow`: `√(2 * n * log (log n))` is negligible against
+  `n ^ r` for `r > 1 / 2`;
+* `TauCeti.tendsto_div_rpow_of_isBoundedUnder_div_sqrt_two_mul_log_log`: hence so is every sequence
+  that is bounded on the scale `√(2 * n * log (log n))`;
+* `TauCeti.limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos` and
+  `TauCeti.liminf_div_sqrt_eq_bot_of_liminf_div_sqrt_two_mul_log_log_neg`: a sequence with positive
+  upper limit on the scale `√(2 * n * log (log n))` has upper limit `⊤` on the scale `√n`, and one
+  with negative lower limit on the first scale has lower limit `⊥` on the second;
 * `TauCeti.monotoneOn_div_log_log` and `TauCeti.tendsto_div_log_log_atTop`: the function
   `x ↦ x / log (log x)`, whose square root is the scale of the bounds on the summands in the law
   of the iterated logarithm, is monotone on `[exp (exp 1), ∞)` and tends to infinity;
 * `TauCeti.eventually_forall_lt_div_log_log_le`: eventually, `k / log (log k) ≤ n / log (log n)`
   for every `k < n`;
+* `TauCeti.eventually_forall_le_mul_sqrt_div_log_log`: if `b n → ∞` and
+  `m n = o(√(b n / log (log (b n))))`, then for every `ε > 0` and every large `t`, each `m n`
+  with `b n ≤ t` is at most `ε * √(t / log (log t))`. This is the form in which Kolmogorov's
+  condition on the bounds of the summands enters the law of the iterated logarithm;
+* `TauCeti.tendsto_div_sqrt_of_tendsto_div_sqrt_div_log_log`: if `b n → ∞` and
+  `m n = o(√(b n / log (log (b n))))`, then `m n = o(√(b n))`;
 * `TauCeti.eventually_inv_sqrt_mul_log_log_le`: eventually, `(√((k + 1) * log (log (k + 1))))⁻¹`
   is at most four times the increment of the level `√(k / log (log k))` from `k` to `k + 1`.
   These are the truncation levels of the Hartman–Wintner law.
@@ -40,6 +64,7 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
 public section
 
 open Filter Real
+open scoped Topology
 
 namespace TauCeti
 
@@ -124,6 +149,105 @@ theorem tendsto_sqrt_mul_log_log :
   exact tendsto_sqrt_atTop.comp
     (tendsto_natCast_atTop_atTop.atTop_mul_atTop₀ (tendsto_log_atTop.comp hlog))
 
+/-- The scale `√(2 * x * log (log x))` tends to infinity. -/
+theorem tendsto_sqrt_two_mul_log_log_atTop :
+    Tendsto (fun x : ℝ ↦ √(2 * x * log (log x))) atTop atTop :=
+  tendsto_sqrt_atTop.comp ((tendsto_id.const_mul_atTop two_pos).atTop_mul_atTop₀
+    (tendsto_log_atTop.comp tendsto_log_atTop))
+
+/-- If `f / g → c` with `c > 0` and `g → ∞`, then
+`√(2 * f * log (log f)) / √(2 * g * log (log g)) → √c`. -/
+theorem tendsto_sqrt_two_mul_log_log_div_sqrt_two_mul_log_log_of_tendsto_div {α : Type*}
+    {l : Filter α} {f g : α → ℝ} {c : ℝ} (hc : 0 < c)
+    (hfg : Tendsto (fun x ↦ f x / g x) l (𝓝 c)) (hg : Tendsto g l atTop) :
+    Tendsto (fun x ↦ √(2 * f x * log (log (f x))) / √(2 * g x * log (log (g x)))) l (𝓝 √c) := by
+  refine (TauCeti.Real.tendsto_mul_log_log_div_mul_log_log_of_tendsto_div hc hfg hg).sqrt.congr' ?_
+  filter_upwards [hg.eventually_ge_atTop 0,
+    (tendsto_log_atTop.comp (tendsto_log_atTop.comp hg)).eventually_ge_atTop 0] with x hx hL
+  simp only [Function.comp_apply] at hL
+  rw [mul_assoc, mul_assoc, ← sqrt_div' _ (mul_nonneg two_pos.le (mul_nonneg hx hL)),
+    mul_div_mul_left _ _ two_ne_zero]
+
+/-- Consecutive terms of the scale `√(2 * n * log (log n))` of the law of the iterated logarithm
+have ratio tending to `1`. -/
+theorem tendsto_sqrt_two_mul_log_log_div_add_one :
+    Tendsto (fun n : ℕ ↦ √(2 * n * log (log n)) /
+      √(2 * (n + 1 : ℕ) * log (log (n + 1 : ℕ)))) atTop (𝓝 1) := by
+  simpa only [sqrt_one] using
+    tendsto_sqrt_two_mul_log_log_div_sqrt_two_mul_log_log_of_tendsto_div one_pos
+      (f := fun n : ℕ ↦ (n : ℝ)) (g := fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ))
+      (by simpa using tendsto_natCast_div_add_atTop (1 : ℝ))
+      (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
+
+/-- The scale `√(2 * n * log (log n))` of the law of the iterated logarithm is negligible against
+every power `n ^ r` with `r > 1 / 2`. -/
+theorem tendsto_sqrt_two_mul_log_log_div_rpow {r : ℝ} (hr : 1 / 2 < r) :
+    Tendsto (fun n : ℕ ↦ √(2 * n * log (log n)) / (n : ℝ) ^ r) atTop (𝓝 0) := by
+  have hL : Tendsto (fun x : ℝ ↦ log (log x) / x ^ (2 * r - 1)) atTop (𝓝 0) :=
+    ((isLittleO_log_id_atTop.comp_tendsto tendsto_log_atTop).trans
+      (isLittleO_log_rpow_atTop (by linarith))).tendsto_div_nhds_zero
+  have h := ((hL.const_mul 2).sqrt).comp tendsto_natCast_atTop_atTop
+  rw [mul_zero, sqrt_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  rw [Function.comp_apply, ← sqrt_sq (rpow_nonneg hn'.le r), ← sqrt_div' _ (sq_nonneg _),
+    ← rpow_mul_natCast hn'.le, rpow_sub_one hn'.ne']
+  congr 1
+  push_cast
+  rw [mul_comm r 2]
+  field_simp
+
+/-- A real sequence that is bounded on the scale `√(2 * n * log (log n))` is negligible against
+every power `n ^ r` with `r > 1 / 2`. -/
+theorem tendsto_div_rpow_of_isBoundedUnder_div_sqrt_two_mul_log_log {S : ℕ → ℝ} {r : ℝ}
+    (hr : 1 / 2 < r)
+    (hS : IsBoundedUnder (· ≤ ·) atTop fun n : ℕ ↦ |S n / √(2 * n * log (log n))|) :
+    Tendsto (fun n : ℕ ↦ S n / (n : ℝ) ^ r) atTop (𝓝 0) := by
+  have h := isBoundedUnder_le_mul_tendsto_zero (f := fun n : ℕ ↦ S n / √(2 * n * log (log n))) hS
+    (tendsto_sqrt_two_mul_log_log_div_rpow hr)
+  refine h.congr' ?_
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually
+    (tendsto_sqrt_two_mul_log_log_atTop.eventually_ne_atTop 0)] with n hn
+  exact div_mul_div_cancel₀ hn
+
+/-- A real sequence whose upper limit on the scale `√(2 * n * log (log n))` is positive has upper
+limit `⊤` on the smaller scale `√n`. Upper limits are taken in `EReal`. -/
+theorem limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos {S : ℕ → ℝ}
+    (hS : 0 < limsup (fun n : ℕ ↦ ((S n / √(2 * n * log (log n)) : ℝ) : EReal)) atTop) :
+    limsup (fun n : ℕ ↦ ((S n / √n : ℝ) : EReal)) atTop = ⊤ := by
+  rw [EReal.eq_top_iff_forall_lt]
+  intro C
+  obtain ⟨c, hc, hcS⟩ := EReal.lt_iff_exists_real_btwn.1 hS
+  rw [EReal.coe_pos] at hc
+  have hlog : Tendsto (fun n : ℕ ↦ log (log (n : ℝ))) atTop atTop :=
+    (tendsto_log_atTop.comp tendsto_log_atTop).comp tendsto_natCast_atTop_atTop
+  -- `S n / √n = S n / √(2 * n * log (log n)) * √(2 * log (log n))`, and the last factor diverges.
+  have hfac : Tendsto (fun n : ℕ ↦ c * √(2 * log (log (n : ℝ)))) atTop atTop :=
+    (tendsto_sqrt_atTop.comp (hlog.const_mul_atTop two_pos)).const_mul_atTop hc
+  refine (EReal.coe_lt_coe_iff.2 (lt_add_one C)).trans_le (le_limsup_of_frequently_le
+    (((frequently_lt_of_lt_limsup (by isBoundedDefault) hcS).and_eventually
+      ((hfac.eventually_ge_atTop (C + 1)).and (hlog.eventually_gt_atTop 0))).mono ?_))
+  rintro n ⟨hn, hC, hL⟩
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hL)
+  rw [EReal.coe_lt_coe_iff] at hn
+  refine EReal.coe_le_coe_iff.2 (hC.trans ((mul_le_mul_of_nonneg_right hn.le
+    (sqrt_nonneg _)).trans_eq ?_))
+  rw [show 2 * (n : ℝ) * log (log n) = n * (2 * log (log n)) by ring, sqrt_mul hn0.le,
+    ← div_div, div_mul_cancel₀ _ (by positivity)]
+
+/-- A real sequence whose lower limit on the scale `√(2 * n * log (log n))` is negative has lower
+limit `⊥` on the smaller scale `√n`. Lower limits are taken in `EReal`. -/
+theorem liminf_div_sqrt_eq_bot_of_liminf_div_sqrt_two_mul_log_log_neg {S : ℕ → ℝ}
+    (hS : liminf (fun n : ℕ ↦ ((S n / √(2 * n * log (log n)) : ℝ) : EReal)) atTop < 0) :
+    liminf (fun n : ℕ ↦ ((S n / √n : ℝ) : EReal)) atTop = ⊥ := by
+  -- The lower limit is minus the upper limit for `-S`.
+  have h := limsup_div_sqrt_eq_top_of_limsup_div_sqrt_two_mul_log_log_pos (S := fun n ↦ -S n) (by
+    simp only [neg_div, EReal.coe_neg]
+    rwa [← Pi.neg_def, EReal.limsup_neg, EReal.neg_pos])
+  simp only [neg_div, EReal.coe_neg] at h
+  rwa [← Pi.neg_def, EReal.limsup_neg, EReal.neg_eq_top_iff] at h
+
 /-- The function `x ↦ x / log (log x)` is monotone on `[exp (exp 1), ∞)`, where
 `log x * log (log x) ≥ 1`, so that its derivative `(log (log x) - 1 / log x) / log (log x) ^ 2` is
 nonnegative. -/
@@ -176,6 +300,48 @@ theorem eventually_forall_lt_div_log_log_le :
       (Finset.mem_range.2 hkK)).trans hM)
   · have hcast {i : ℕ} (hi : K ≤ i) : exp (exp 1) ≤ (i : ℝ) := Nat.ceil_le.1 hi
     exact monotoneOn_div_log_log (hcast hkK) (hcast hK) (by exact_mod_cast hk.le)
+
+/-- **Uniform control of the summand bounds in Kolmogorov's condition.** If `b n → ∞` and
+`m n / √(b n / log (log (b n))) → 0`, then for every `ε > 0` and every large `t`, each `m n` with
+`b n ≤ t` is at most `ε * √(t / log (log t))`. -/
+theorem eventually_forall_le_mul_sqrt_div_log_log {m b : ℕ → ℝ} (hb : Tendsto b atTop atTop)
+    (hm : Tendsto (fun n ↦ m n / √(b n / log (log (b n)))) atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ t in atTop, ∀ n, b n ≤ t → m n ≤ ε * √(t / log (log t)) := by
+  obtain ⟨I, hI⟩ := eventually_atTop.1
+    ((hb.eventually_ge_atTop (exp (exp 1))).and (hm.eventually (gt_mem_nhds hε)))
+  -- The finitely many indices below `I` are handled by the bound `M` on their `|m n|`.
+  set M := ∑ n ∈ Finset.range I, |m n|
+  have hg : Tendsto (fun t : ℝ ↦ ε * √(t / log (log t))) atTop atTop :=
+    (tendsto_sqrt_atTop.comp tendsto_div_log_log_atTop).const_mul_atTop hε
+  filter_upwards [hg.eventually_ge_atTop M] with t hMt n hnt
+  rcases lt_or_ge n I with hn | hn
+  · exact (le_abs_self _).trans ((Finset.single_le_sum (fun i _ ↦ abs_nonneg (m i))
+      (Finset.mem_range.2 hn)).trans hMt)
+  obtain ⟨hbn, hmn⟩ := hI n hn
+  have hbn0 : 0 < b n := (exp_pos _).trans_le hbn
+  have h1 : 1 < exp 1 := by linarith [add_one_lt_exp (one_ne_zero (α := ℝ))]
+  have hLn : 0 < log (log (b n)) :=
+    log_pos ((lt_log_iff_exp_lt hbn0).2 ((exp_lt_exp.2 h1).trans_le hbn))
+  rw [div_lt_iff₀ (by positivity)] at hmn
+  exact hmn.le.trans (mul_le_mul_of_nonneg_left (sqrt_le_sqrt
+    (monotoneOn_div_log_log hbn (hbn.trans hnt) hnt)) hε.le)
+
+/-- **Kolmogorov's condition implies negligibility against `√b`.** If `b → ∞` and
+`m / √(b / log (log b)) → 0`, then `m / √b → 0`, since eventually `log (log b) ≥ 1`. -/
+theorem tendsto_div_sqrt_of_tendsto_div_sqrt_div_log_log {α : Type*} {l : Filter α}
+    {m b : α → ℝ} (hb : Tendsto b l atTop)
+    (hm : Tendsto (fun x ↦ m x / √(b x / log (log (b x)))) l (𝓝 0)) :
+    Tendsto (fun x ↦ m x / √(b x)) l (𝓝 0) := by
+  refine squeeze_zero_norm' ?_ (by simpa only [norm_zero] using hm.norm)
+  filter_upwards [hb.eventually_ge_atTop (exp (exp 1))] with x hx
+  have hb1 : 0 < b x := (exp_pos _).trans_le hx
+  have hL : 1 ≤ log (log (b x)) := by
+    rw [← log_exp 1]
+    exact log_le_log (exp_pos 1) ((le_log_iff_exp_le hb1).2 hx)
+  rw [norm_div, norm_div, Real.norm_of_nonneg (sqrt_nonneg _),
+    Real.norm_of_nonneg (sqrt_nonneg _)]
+  exact div_le_div_of_nonneg_left (norm_nonneg _) (sqrt_pos.2 (div_pos hb1 (by linarith)))
+    (sqrt_le_sqrt (div_le_self hb1.le hL))
 
 /-- The reciprocal of `√((x + 1) * L')` is at most four times the increment of
 `√(x / L)` to `√((x + 1) / L')`, provided `0 < L ≤ L'` and `2 * x * (L' - L) ≤ L`. -/

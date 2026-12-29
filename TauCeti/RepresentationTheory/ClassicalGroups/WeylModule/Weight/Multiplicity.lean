@@ -71,13 +71,7 @@ weight space at that weight, including weights with negative entries. -/
 theorem finrank_weightSpace_rationalWeylRep_self (l : DominantWeight n) :
     Module.finrank k (weightSpace (W := (weylModuleOfShape k n l.detShiftShape).toSubmodule)
       (rationalWeylRep k n l) (l : Fin n → ℤ)) = 1 := by
-  rw [weightSpace_rationalWeylRep]
-  have he : (l : Fin n → ℤ) - (fun _ => l.detShift) =
-      (weightOfShape n l.detShiftShape : Fin n → ℤ) := by
-    rw [DominantWeight.weightOfShape_detShiftShape]
-    ext i
-    simp [DominantWeight.shift_apply, sub_eq_add_neg]
-  rw [he]
+  rw [weightSpace_rationalWeylRep, l.val_sub_detShift]
   exact finrank_weightSpace_weylRepOfShape_weightOfShape k n _ l.colLen_zero_detShiftShape_le
 
 end TauCeti

@@ -10,6 +10,7 @@ public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -68,6 +69,10 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 * `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   stays put with weight `a` and otherwise moves by `κ` has the same finite invariant measures
   as `κ`.
+* `ProbabilityTheory.Kernel.Invariant.smul_apply_le` and
+  `ProbabilityTheory.Kernel.Invariant.integrable_apply`: an invariant measure dominates each row of
+  the kernel weighted by the mass of its state, so a function integrable for the measure is
+  integrable for every row at a state of positive mass.
 * `ProbabilityTheory.Kernel.Invariant.integral_integral` and
   `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_eLpNorm`: averaging against a kernel
   preserves the integrals of an invariant measure and contracts its `L^p` seminorms for
@@ -87,8 +92,10 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   exchanging the coordinates preserves the two-time law.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
-* `ProbabilityTheory.Kernel.isReversible_id`: every measure satisfies detailed balance for the
-  identity kernel.
+* `ProbabilityTheory.Kernel.isReversible_id`, `ProbabilityTheory.Kernel.isReversible_zero`: every
+  measure satisfies detailed balance for the identity kernel and for the zero kernel.
+* `ProbabilityTheory.Kernel.isReversible_const`: every measure satisfies detailed balance for the
+  constant kernel with that measure as its rows.
 * `ProbabilityTheory.Kernel.isReversible_of_ae_eq_withDensity`: a kernel whose rows have a
   symmetric density with respect to `π` satisfies detailed balance with respect to `π`.
 * `ProbabilityTheory.Kernel.IsReversible.withDensity_bind`: under detailed balance, the law
@@ -207,6 +214,26 @@ theorem IsReversible.measurePreserving_swap {κ : Kernel α α} [IsFiniteKernel 
     MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
   ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
 
+/-- **An invariant measure dominates its weighted rows.** If `μ` is `κ`-invariant, then
+`μ {x} • κ x ≤ μ` for every state `x`: the mass that `μ` gives to a set includes the part that
+flows into it from `x` in one step. -/
+theorem Invariant.smul_apply_le {κ : Kernel α α} {μ : Measure α} (h : κ.Invariant μ) (x : α) :
+    μ {x} • κ x ≤ μ := fun s => by
+  simpa only [smul_apply, smul_eq_mul, h.def] using
+    Measure.singleton_mul_apply_le_bind_apply μ κ.measurable.aemeasurable x (s := s)
+
+/-- **Integrability for an invariant measure passes to the rows.** If `μ` is `κ`-invariant, a
+function integrable for `μ` is integrable for the row `κ x` at every state `x` of positive
+`μ`-mass. When that mass is infinite, such a function vanishes almost everywhere for `κ x`. -/
+theorem Invariant.integrable_apply {ε : Type*} [TopologicalSpace ε] [ESeminormedAddMonoid ε]
+    {κ : Kernel α α} {μ : Measure α} (h : κ.Invariant μ) {x : α} (hx : μ {x} ≠ 0) {f : α → ε}
+    (hf : Integrable f μ) : Integrable f (κ x) := by
+  have hle := hf.mono_measure (h.smul_apply_le x)
+  refine ⟨hle.1.mono_ac (Measure.absolutelyContinuous_smul hx), ?_⟩
+  have hfin := hle.2
+  rw [HasFiniteIntegral, lintegral_smul_measure] at hfin
+  exact ENNReal.lt_top_of_mul_ne_top_right hfin.ne hx
+
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α α} {μ : Measure α}
@@ -286,6 +313,17 @@ theorem isReversible_id (π : Measure α) : Kernel.id.IsReversible π := by
   simp only [Kernel.id_apply, Measure.dirac_apply' _ hA, Measure.dirac_apply' _ hB,
     lintegral_indicator_one hA, lintegral_indicator_one hB, Measure.restrict_apply hA,
     Measure.restrict_apply hB, Set.inter_comm]
+
+/-- Every measure satisfies detailed balance for the zero kernel: both fluxes vanish. -/
+@[simp]
+theorem isReversible_zero (π : Measure α) : (0 : Kernel α α).IsReversible π := fun _ _ _ _ => by
+  simp
+
+/-- Every measure `μ` satisfies detailed balance for the constant kernel all of whose rows are `μ`:
+the flux from `A` to `B` is `μ A * μ B`. -/
+@[simp]
+theorem isReversible_const (μ : Measure α) : (Kernel.const α μ).IsReversible μ := fun _ _ _ _ => by
+  simp only [Kernel.const_apply, MeasureTheory.setLIntegral_const, mul_comm]
 
 /-- A kernel whose rows have a symmetric density with respect to `π`, `κ x = π.withDensity (k x)`
 for `π`-almost every `x` with `k x y = k y x`, satisfies detailed balance with respect to `π`. -/

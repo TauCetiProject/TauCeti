@@ -46,6 +46,11 @@ second derivative vanishes.
 
 * `TauCeti.CycloCompletion.evalRoot_fromPoly`, `TauCeti.CycloCompletion.evalRoot_root`:
   evaluation on polynomials and at the universal root.
+* `TauCeti.CycloCompletion.evalRoot_root_eq_zero_iff_dvd`: the elements which vanish at the
+  universal root of `Φ_n` are the multiples of `Φ_n`.
+* `TauCeti.CycloCompletion.evalRoot_eq_zero_iff_dvd`: the same at every root `ζ` such that `Φ_n`
+  divides the polynomials vanishing at `ζ`.
+* `TauCeti.CycloCompletion.range_evalRoot`: the values at `ζ` form the subalgebra `R[ζ]`.
 * `TauCeti.CycloCompletion.coeff_taylorAt_of_proj_eq_mk`: Taylor coefficients through finite
   projections, as Hasse derivatives of representatives.
 * `TauCeti.CycloCompletion.taylorAt_fromPoly`, `TauCeti.CycloCompletion.coeff_taylorAt_fromPoly`:
@@ -121,6 +126,38 @@ theorem evalRoot_root :
   obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj (cyclotomicIndex hn) x)
   rw [evalRoot_eq_aeval_of_proj_eq_mk hn _ _ (f := cyclotomicIndex hn) dvd_rfl hp.symm,
     AdjoinRoot.aeval_eq, hp]
+
+/-- An element vanishes at the universal root of `Φ_n` exactly when `Φ_n` divides it. -/
+theorem evalRoot_root_eq_zero_iff_dvd {x : CycloCompletion R S} :
+    evalRoot hn (AdjoinRoot.root (cyclotomic n R))
+        (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) x = 0 ↔
+      fromPoly R S (cyclotomic n R) ∣ x := by
+  rw [evalRoot_root, proj_eq_zero_iff_dvd ⟨_, cyclotomic_mem_cycloIndex hn⟩]
+
+variable {ζ} in
+/-- If `Φ_n` divides every polynomial vanishing at `ζ`, an element vanishes at `ζ` exactly when
+`Φ_n` divides it. -/
+theorem evalRoot_eq_zero_iff_dvd (hdvd : ∀ p : R[X], aeval ζ p = 0 → cyclotomic n R ∣ p)
+    {x : CycloCompletion R S} :
+    evalRoot hn ζ hζ x = 0 ↔ fromPoly R S (cyclotomic n R) ∣ x := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj (cyclotomicIndex hn) x)
+    rw [evalRoot_eq_aeval_of_proj_eq_mk hn ζ hζ (f := cyclotomicIndex hn) dvd_rfl hp.symm] at h
+    exact (proj_eq_zero_iff_dvd (cyclotomicIndex hn) x).1
+      (hp ▸ AdjoinRoot.mk_eq_zero.2 (hdvd p h))
+  · rintro ⟨y, rfl⟩
+    rw [map_mul, evalRoot_fromPoly, hζ, zero_mul]
+
+/-- The values at `ζ` of the elements of `R[q]^S` are those of the polynomials. -/
+theorem range_evalRoot : (evalRoot hn ζ hζ).range = Algebra.adjoin R {ζ} := by
+  rw [Algebra.adjoin_singleton_eq_range_aeval]
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj (cyclotomicIndex hn) x)
+    exact ⟨p, (evalRoot_eq_aeval_of_proj_eq_mk hn ζ hζ (f := cyclotomicIndex hn) dvd_rfl
+      hp.symm).symm⟩
+  · rintro _ ⟨p, rfl⟩
+    exact ⟨fromPoly R S p, evalRoot_fromPoly hn ζ hζ p⟩
 
 /-- Root evaluation is locally constant: it factors through a discrete quotient. -/
 theorem isLocallyConstant_evalRoot : IsLocallyConstant (evalRoot hn ζ hζ) :=

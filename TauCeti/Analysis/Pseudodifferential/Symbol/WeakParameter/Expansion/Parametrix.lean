@@ -310,9 +310,7 @@ private theorem coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_add {μ μ'
     rw [Symbol.coefficient_sharpTerm_eq_add_left (a₁ := Symbol.inclusion hd p + S) (a₂ := e)
         (by simp [X]) b k,
       Symbol.coefficient_sharpTerm_eq_add_left (a₁ := p) (a₂ := S) (by simp) b k, hS]
-  rw [Symbol.coefficient_sharpTerm_eq_add_left hcX,
-    Symbol.coefficient_sharpTerm_eq_sum_left (a₀ := (-r) • X) (univ : Finset Unit) (fun _ ↦ -r)
-      (fun _ ↦ X) (by simp) b k, hX]
+  rw [Symbol.coefficient_sharpTerm_eq_add_left hcX, Symbol.coefficient_smul_sharpTerm, hX]
   simp [sub_eq_add_neg]
   abel
 
@@ -690,9 +688,7 @@ private theorem coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_add_right {
     rw [Symbol.coefficient_sharpTerm_eq_add_right (b₁ := Symbol.inclusion hd p + S) (b₂ := e)
         (by simp [X]) b k,
       Symbol.coefficient_sharpTerm_eq_add_right (b₁ := p) (b₂ := S) (by simp) b k, hS]
-  rw [Symbol.coefficient_sharpTerm_eq_add_right hcX,
-    Symbol.coefficient_sharpTerm_eq_sum_right (b₀ := (-r) • X) (univ : Finset Unit) (fun _ ↦ -r)
-      (fun _ ↦ X) (by simp) b k, hX]
+  rw [Symbol.coefficient_sharpTerm_eq_add_right hcX, Symbol.coefficient_sharpTerm_smul, hX]
   simp [sub_eq_add_neg]
   abel
 

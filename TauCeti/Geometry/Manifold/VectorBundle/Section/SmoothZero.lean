@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Manifold
 
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.ChartedSpace
 
 /-!
 # Zero manifolds of smooth sections
@@ -244,9 +245,8 @@ theorem finite_sectionZero_of_contMDiff [CompactSpace M]
   obtain ⟨cs, -, -, -⟩ := exists_isManifold_sectionZero_of_contMDiff hm
     (fun x _ ↦ hs x) hFred hsurj hindex
   let := cs
-  let : DiscreteTopology ↥{x | s x = 0} := ChartedSpace.discreteTopology (Fin 0 → 𝕜) _
   let : CompactSpace ↥{x | s x = 0} := isCompact_iff_compactSpace.mp hclosed.isCompact
-  let : Finite ↥{x | s x = 0} := finite_of_compact_of_discrete
+  let : Finite ↥{x | s x = 0} := ChartedSpace.finite_of_compactSpace (Fin 0 → 𝕜) _
   exact Set.toFinite _
 
 /-- On a compact finite-dimensional source, a smooth section along a map to a bundle whose

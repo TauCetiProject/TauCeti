@@ -51,6 +51,8 @@ covering the range is weighted by its occurrence count.
   occurrence counts. There are none on fewer indices than values if every count is positive; the
   sequences of length `m + 1` sort by their first entry; and the target can be restricted to any
   set outside which the prescribed counts vanish.
+* `Function.sum_occCount`: occurrence counts over a finite set sum to the number of indices with
+  value in the set.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
@@ -222,13 +224,19 @@ theorem prod_occCount_pow [Fintype X] {K : Type*} [CommMonoid K]
     Finset.prod_fiberwise_of_maps_to' (s := Finset.univ) (t := T) (g := f)
       (fun x _ => hT x) weight
 
+/-- Occurrence counts over a finite set sum to the number of indices with value in the set. -/
+theorem sum_occCount [Finite X] (f : X → S) (T : Finset S) :
+    ∑ y ∈ T, occCount f y = Nat.card {x // f x ∈ T} := by
+  classical
+  let _ := Fintype.ofFinite X
+  simp only [occCount_eq_card_filter, Nat.card_eq_fintype_card, Fintype.card_subtype]
+  exact Finset.sum_card_fiberwise_eq_card_filter _ _ _
+
 /-- Occurrence counts over a finite set containing the range sum to the size of
 the original family. -/
 theorem sum_occCount_eq_card [Finite X] (f : X → S) {T : Finset S}
     (hT : ∀ x, f x ∈ T) : ∑ y ∈ T, occCount f y = Nat.card X := by
-  classical
-  let _ := Fintype.ofFinite X
-  simpa [Nat.card_eq_fintype_card] using sum_occCount_nsmul f hT (fun _ => (1 : ℕ))
+  rw [sum_occCount, Nat.card_congr (Equiv.subtypeUnivEquiv hT)]
 
 /-- Splitting off the last position: the occurrences of `a` in a word are those in its initial
 segment together with a possible occurrence at the last position. -/

@@ -66,15 +66,8 @@ theorem liftRowCost_def (c : ℝ) (j : ℕ) :
 -- the row calculation. In particular the excess is at most one copy of f a log b.
 private theorem linear_row_allowance_le : 78 * (2 : ℕ) ^ D.e ≤ x := by
   have hx : 24336 ≤ x := by
-    have h : (24336 : ℝ) ≤ x := by
-      calc
-        _ ≤ (64 : ℝ) ^ 3 := by norm_num
-        _ ≤ log (D.b : ℝ) ^ 3 :=
-          pow_le_pow_left₀ (by norm_num) D.sixty_four_le_log_b _
-        _ ≤ log (D.b : ℝ) ^ 100 :=
-          pow_le_pow_right₀ (by linarith [D.sixty_four_le_log_b]) (by decide)
-        _ ≤ _ := D.log_b_pow_le
-    exact_mod_cast h
+    exact_mod_cast (by norm_num : (24336 : ℝ) ≤ (10 ^ 12) ^ 4).trans
+      D.ten_pow_twelve_pow_four_le_cutoff
   apply le_of_pow_le_pow_left₀ (n := 2) two_ne_zero (Nat.zero_le x)
   rw [mul_pow]
   nlinarith only [D.chainLength_sq_mem.2, Nat.mul_le_mul_right x hx]
@@ -100,7 +93,7 @@ theorem sum_liftRowCost_le :
   have hb : 4 ≤ D.b := by
     have h := log_le_sub_one_of_pos (Nat.cast_pos.mpr D.b_pos : 0 < (D.b : ℝ))
     exact_mod_cast (by linarith [D.sixty_four_le_log_b] : (4 : ℝ) ≤ D.b)
-  simp only [liftRowCost_def, jetSize_def]
+  simp only [liftRowCost_def]
   refine (Finset.sum_row_size_sum_le_log D.aPlaces D.cutoffWeight _ _ hx₁ hxb hb
     ((by positivity : 0 ≤ 20 * log (D.b : ℝ)).trans hc.1) hc.2
     (fun j hj ↦ D.definiteRank_mul_halfGap_sq_le hj.le) ?_).trans (add_le_add_right ?_ _)

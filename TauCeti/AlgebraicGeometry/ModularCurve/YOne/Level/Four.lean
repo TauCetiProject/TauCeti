@@ -30,7 +30,7 @@ Where `4` (i.e. `2`) is invertible on `B`, naive `[Γ₁(4)]` agrees with the Dr
 
 * `TauCeti.AlgebraicGeometry.UniversalTate.exactOrderOpens_four`: the open exact-order locus for
   `N = 4` is the whole base, so naive `Y₁(4)` is a closed subscheme of `Spec ℤ[A, B][Δ⁻¹]`
-  (`UniversalTate.isClosedImmersion_yOneι_four`) and affine (`UniversalTate.isAffine_yOne_four`).
+  (`UniversalTate.isClosedImmersion_yOneι_four`).
 * `TauCeti.AlgebraicGeometry.UniversalTate.isEmpty_yOne`: `Y₁(N)` over `ℤ` is empty for
   `0 < N < 4`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.yOneFourIso_hom_SpecMap` and
@@ -93,10 +93,6 @@ instance isClosedImmersion_yOneι_four : IsClosedImmersion (yOneι.{u} 4) := by
     le_antisymm (Subobject.mk_le_mk_of_comm f hf) (Subobject.mk_le_mk_of_comm g hg)
   rw [← Subobject.ofMkLEMk_comp hmk.le, ← Subobject.isoOfMkEqMk_hom (h := hmk)]
   infer_instance
-
-/-- Naive `Y₁(4)` over `ℤ` is affine. -/
-instance isAffine_yOne_four : IsAffine (yOne.{u} 4) :=
-  isAffine_of_isAffineHom (yOneι.{u} 4)
 
 -- Any morphism from an affine scheme `X` to `Spec ℤ[A, B][Δ⁻¹]` killing `4 • (0, 0)` factors
 -- through `Spec ℤ[B, (B(1 - 16B))⁻¹]`.

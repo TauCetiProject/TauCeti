@@ -143,10 +143,7 @@ theorem isAdicComplete_quotient_natCast (hξ : ξ.IsDistinguished)
     IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})}) (𝕎 S ⧸ span {ξ}) := by
   have := hξ.isAdicComplete_quotient hξ₀
   obtain ⟨m, hdvd⟩ := hξ.exists_mk_teichmuller_dvd_natCast_pow hξ₀
-  have : IsAdicComplete (span {(p : 𝕎 S ⧸ span {ξ})} ^ (m + 1)) (𝕎 S ⧸ span {ξ}) := by
-    rw [span_singleton_pow]
-    exact .span_singleton_of_dvd hdvd
-  exact .of_pow m.succ_ne_zero
+  exact .span_singleton_of_pow_mem (mem_span_singleton.mpr hdvd)
 
 /-- **The Teichmüller map `S → 𝕎 S ⧸ (ξ)` is uniformly continuous** from the `ϖ`-adic to the
 `[ϖ]`-adic topology, for `ξ` distinguished with zeroth Witt coordinate in the radical of `(ϖ)`:

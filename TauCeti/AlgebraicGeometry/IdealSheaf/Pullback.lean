@@ -7,12 +7,14 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+public import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
-import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
@@ -34,6 +36,10 @@ Cartier divisors whose inverse image is again effective Cartier
 (`Scheme.IdealSheafData.isIso_pullbackSheafHom` in
 `TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback`).
 
+The transpose of the comparison is the map `I ⟶ g_* (I.comap g)` given by pulling back functions
+along `g`. Pulling back functions also gives the map `𝒪_{V(I)} ⟶ g_* 𝒪_{g⁻¹ V(I)}` between the
+structure sheaves of the two closed subschemes, seen as modules on `Y`.
+
 ## Main declarations
 
 * `Scheme.IdealSheafData.app_mem_sections_comap`: `g^♯` carries sections of `I` to sections of
@@ -45,7 +51,14 @@ Cartier divisors whose inverse image is again effective Cartier
 * `Scheme.IdealSheafData.isIso_pullbackSheafHom_of_flat`: along a flat morphism the comparison is
   an isomorphism;
 * `Scheme.IdealSheafData.pullbackCompComapSheafIso`: pullback along a composite can be computed
-  by pulling back the inverse-image ideal sheaf when the comparison is an isomorphism.
+  by pulling back the inverse-image ideal sheaf when the comparison is an isomorphism;
+* `Scheme.IdealSheafData.toPushforwardComap`: the map `I ⟶ g_* (I.comap g)`, characterized by
+  `toPushforwardComap_map_sheafι` and computed on sections by `toPushforwardComap_app`;
+* `Scheme.IdealSheafData.pushforwardSubschemeComap`: the map `𝒪_{V(I)} ⟶ g_* 𝒪_{g⁻¹ V(I)}`,
+  characterized by `toPushforwardSubscheme_pushforwardSubschemeComap` and computed on sections by
+  `pushforwardSubschemeComap_app`;
+* `Scheme.IdealSheafData.shortComplexToPushforward`: the morphism from `I ⟶ 𝒪_Y ⟶ 𝒪_{V(I)}` to the
+  direct image of `I.comap g ⟶ 𝒪_X ⟶ 𝒪_{g⁻¹ V(I)}` that these maps form with `𝒪_Y ⟶ g_* 𝒪_X`.
 
 ## References
 
@@ -224,6 +237,111 @@ def pullbackCompComapSheafIso {Z : Scheme.{u}} (f : Z ⟶ X)
   ((Scheme.Modules.pullbackComp f g).app I.sheaf).symm ≪≫
     (Scheme.Modules.pullback f).mapIso
       (asIso (I.pullbackSheafHom g) ≪≫ eqToIso (congrArg sheaf h))
+
+/-! ### The maps to the direct images -/
+
+open Functor.LaxMonoidal (ε)
+
+/-- For an ideal sheaf `I` on `Y` and a morphism `g : X ⟶ Y`, the map `I ⟶ g_* (I.comap g)` given by
+pulling back functions along `g`: the transpose of `pullbackSheafHom : g^* I ⟶ I.comap g`. -/
+def toPushforwardComap : I.sheaf ⟶ (Scheme.Modules.pushforward g).obj (I.comap g).sheaf :=
+  (Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv _ _ (I.pullbackSheafHom g)
+
+/-- The map `I ⟶ g_* (I.comap g)` is the transpose of `pullbackSheafHom`. -/
+lemma toPushforwardComap_def :
+    I.toPushforwardComap g =
+      (Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv _ _ (I.pullbackSheafHom g) :=
+  (rfl)
+
+/-- On sections over `U`, the map `I ⟶ g_* (I.comap g)` sends `t` to the section `g^♯ t` of
+`I.comap g` over `g⁻¹ U`. -/
+lemma toPushforwardComap_app (U : Y.Opens) (t : Γ(I.sheaf, U)) :
+    (I.toPushforwardComap g).app U t =
+      (I.comap g).sectionMk _ (app_mem_sections_comap I g (I.sheafι_app_mem U t)) := by
+  rw [toPushforwardComap_def, Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_app_apply,
+    Scheme.Hom.pullbackSections_apply, pullbackSheafHom_app_unit_app]
+
+/-- The map `I ⟶ g_* (I.comap g)` is compatible with the inclusions into `𝒪_Y` and `g_* 𝒪_X`. As the
+direct image of the inclusion of `I.comap g` is a monomorphism, this characterizes it. -/
+@[reassoc (attr := simp)]
+lemma toPushforwardComap_map_sheafι :
+    I.toPushforwardComap g ≫ (Scheme.Modules.pushforward g).map (I.comap g).sheafι =
+      I.sheafι ≫ ε (Scheme.Modules.pushforward g) :=
+  ((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv_naturality_left_square _ _ _ _
+    (I.pullbackSheafHom_sheafι g).symm).symm.trans <| congrArg (I.sheafι ≫ ·) <|
+      (Scheme.Modules.pullbackPushforwardAdjunction_homEquiv_pullbackObjUnitIso_hom g).trans
+        (Scheme.Modules.pushforward_ε g).symm
+
+/-- For a closed subscheme `Z = V(I)` of `Y` and a morphism `g : X ⟶ Y`, the map
+`𝒪_Z ⟶ g_* 𝒪_{g⁻¹ Z}` of modules on `Y` given by pulling back functions along `g`. It is
+characterized by `toPushforwardSubscheme_pushforwardSubschemeComap`. -/
+def pushforwardSubschemeComap :
+    I.pushforwardSubscheme ⟶
+      (Scheme.Modules.pushforward g).obj (I.comap g).pushforwardSubscheme :=
+  CokernelCofork.mapOfIsColimit I.shortExact_toPushforwardSubscheme.gIsCokernel
+    ((CokernelCofork.ofπ _ (I.comap g).sheafι_toPushforwardSubscheme).map
+      (Scheme.Modules.pushforward g))
+    (Arrow.homMk' _ _ (I.toPushforwardComap_map_sheafι g))
+
+/-- Restricting a function on `Y` to `Z = V(I)` and pulling it back to `g⁻¹ Z` is pulling it back to
+`X` and restricting it to `g⁻¹ Z`. -/
+@[reassoc (attr := simp)]
+lemma toPushforwardSubscheme_pushforwardSubschemeComap :
+    I.toPushforwardSubscheme ≫ I.pushforwardSubschemeComap g =
+      ε (Scheme.Modules.pushforward g) ≫
+        (Scheme.Modules.pushforward g).map (I.comap g).toPushforwardSubscheme :=
+  (CokernelCofork.π_mapOfIsColimit _ I.shortExact_toPushforwardSubscheme.gIsCokernel _).trans
+    (congrArg (ε (Scheme.Modules.pushforward g) ≫ ·) (CokernelCofork.map_π _ _))
+
+/-- On sections over `U`, the map `𝒪_Z ⟶ g_* 𝒪_{g⁻¹ Z}` for `Z = V(I)` is the pullback of functions
+along the morphism `g⁻¹ Z ⟶ Z` induced by `g`. -/
+lemma pushforwardSubschemeComap_app (U : Y.Opens) (s : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U)) :
+    (I.pushforwardSubschemeComap g).app U s =
+      (subschemeMap (I.comap g) I g (I.le_map_comap g)).appLE (I.subschemeι ⁻¹ᵁ U)
+        ((I.comap g).subschemeι ⁻¹ᵁ g ⁻¹ᵁ U) (preimage_subschemeMap (I.le_map_comap g) U).ge s := by
+  have h : I.toPushforwardSubscheme ≫ I.pushforwardSubschemeComap g ≫
+      (Scheme.Modules.pushforwardComp (I.comap g).subschemeι g).hom.app _ =
+        SheafOfModules.unitToPushforwardObjUnit
+          ((I.comap g).subschemeι ≫ g).toRingCatSheafHom := by
+    rw [toPushforwardSubscheme_pushforwardSubschemeComap_assoc, Scheme.Modules.pushforward_ε,
+      toPushforwardSubscheme_def]
+    exact Scheme.Modules.unitToPushforwardObjUnit_comp _ g
+  -- The composition isomorphism is the identity on sections, by the `rfl` lemma
+  -- `Scheme.Modules.pushforwardComp_hom_app_app`.
+  exact I.pushforwardSubscheme_hom_app _ (subschemeMap_subschemeι _ _ _ _) _ h U s
+
+/-- For a closed subscheme `Z = V(I)` of `Y` and a morphism `g : X ⟶ Y`, the morphism from the
+sequence `I ⟶ 𝒪_Y ⟶ 𝒪_Z` to the direct image under `g` of the sequence
+`I.comap g ⟶ 𝒪_X ⟶ 𝒪_{g⁻¹ Z}`, given by pulling back functions along `g`. -/
+def shortComplexToPushforward :
+    ShortComplex.mk _ _ I.sheafι_toPushforwardSubscheme ⟶
+      (ShortComplex.mk _ _ (I.comap g).sheafι_toPushforwardSubscheme).map
+        (Scheme.Modules.pushforward g) where
+  τ₁ := I.toPushforwardComap g
+  τ₂ := ε (Scheme.Modules.pushforward g)
+  τ₃ := I.pushforwardSubschemeComap g
+  comm₁₂ := I.toPushforwardComap_map_sheafι g
+  comm₂₃ := (I.toPushforwardSubscheme_pushforwardSubschemeComap g).symm
+
+/-- The first component of `shortComplexToPushforward` is the map `I ⟶ g_* (I.comap g)`. -/
+@[simp]
+lemma shortComplexToPushforward_τ₁ :
+    (I.shortComplexToPushforward g).τ₁ = I.toPushforwardComap g :=
+  (rfl)
+
+/-- The second component of `shortComplexToPushforward` is the map `𝒪_Y ⟶ g_* 𝒪_X` pulling back
+functions along `g`. -/
+@[simp]
+lemma shortComplexToPushforward_τ₂ :
+    (I.shortComplexToPushforward g).τ₂ = ε (Scheme.Modules.pushforward g) :=
+  (rfl)
+
+/-- The third component of `shortComplexToPushforward` is the map `𝒪_Z ⟶ g_* 𝒪_{g⁻¹ Z}`, for
+`Z = V(I)`. -/
+@[simp]
+lemma shortComplexToPushforward_τ₃ :
+    (I.shortComplexToPushforward g).τ₃ = I.pushforwardSubschemeComap g :=
+  (rfl)
 
 end
 

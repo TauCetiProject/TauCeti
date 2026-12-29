@@ -71,6 +71,8 @@ is defined in `TauCeti/RingTheory/MvPolynomial/Symmetric/Homogeneous.lean`.
   monomial symmetric polynomials, and coordinates in it are coefficients at sorted monomials.
 * `TauCeti.sum_smul_msymm_congr`: `∑_ν c_ν m_ν` depends only on the `c_ν` of the partitions with at
   most `Fintype.card σ` parts.
+* `TauCeti.sum_smul_msymm_eq_zero_of_dominates`: `∑_ν c_ν m_ν`, over the partitions dominated by one
+  with more than `Fintype.card σ` parts, is zero.
 * `TauCeti.msymmBasis_repr_sum_smul_msymm`: the coordinates of `∑_ν c_ν m_ν` are the `c_ν`.
 * `TauCeti.msymmBasis_repr_schurPoly`: **the Kostka numbers are the change-of-basis matrix**, the
   coordinates of `s_μ` in the monomial basis.
@@ -265,6 +267,16 @@ theorem sum_smul_msymm_congr [DecidableEq σ] {c c' : n.Partition → R}
   by_cases hν : ν.parts.card ≤ Fintype.card σ
   · rw [h ν hν]
   · rw [msymm_eq_zero_of_card_lt R ν (not_le.1 hν), smul_zero, smul_zero]
+
+/-- If `λ` has more than `Fintype.card σ` parts, then a combination `∑_ν c_ν m_ν` of the monomial
+symmetric polynomials of the partitions `ν` dominated by `λ` is zero, since each such `ν` has at
+least as many parts as `λ`. -/
+theorem sum_smul_msymm_eq_zero_of_dominates [DecidableEq σ] {lam : n.Partition}
+    (hlam : Fintype.card σ < lam.parts.card) {c : n.Partition → R}
+    (hc : ∀ ν, c ν ≠ 0 → lam.Dominates ν) : ∑ ν, c ν • msymm σ R ν = 0 := by
+  rw [sum_smul_msymm_congr (c' := 0) fun ν hν ↦ by_contra fun h ↦
+    (hlam.trans_le (hc ν h).card_parts_le).not_ge hν]
+  simp
 
 /-- **The coordinates of `∑_ν c_ν m_ν` in the monomial basis are the coefficients `c_ν`**, for the
 partitions `ν` with at most `Fintype.card σ` parts; the `m_ν` of the longer partitions vanish. -/

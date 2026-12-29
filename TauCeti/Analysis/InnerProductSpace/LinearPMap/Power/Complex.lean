@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
-import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.Basic
+import TauCeti.Analysis.InnerProductSpace.BorelCalculus.Basic
 
 /-!
 # Complex powers of a self-adjoint operator with compact resolvent
@@ -31,7 +31,7 @@ of Seeley's construction:
   (`LinearPMap.negCpow_add`), so every complex negative power is a power in the strip
   `0 < re s ≤ 1` composed with an integer power of the Green operator,
   `A^{-(s + n)} = A^{-s} G ^ n` (`LinearPMap.negCpow_add_natCast`);
-* for `0 < re s` they act on an eigenvector of `A` for the eigenvalue `λ > 0` as multiplication
+* for `0 < re s` they act on an eigenvector of `A` for the eigenvalue `λ ≥ 0` as multiplication
   by `λ ^ (-s)` (`LinearPMap.negCpow_apply_of_apply_eq_smul`).
 
 Only two results on the negative powers need the quadratic form of `A` to be nonnegative, so
@@ -55,7 +55,7 @@ power** `A^s` (`LinearPMap.posCpow`), an unbounded operator:
   positive complex powers are the complex negative powers composed with integer powers of `A`;
 * the semigroup law `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`, and its converse
   (`LinearPMap.posCpow_posCpow`, `LinearPMap.posCpow_add_apply_eq_posCpow_apply_posCpow`);
-* `A^s` acts on an eigenvector of `A` for the eigenvalue `λ > 0` as multiplication by `λ ^ s`
+* `A^s` acts on an eigenvector of `A` for the eigenvalue `λ` as multiplication by `λ ^ s`
   (`LinearPMap.posCpow_apply_of_apply_eq_smul`).
 
 **Invariance.** For `0 < re s`, a bounded operator `X` with `X A ⊆ B X` intertwines the complex
@@ -131,18 +131,17 @@ theorem negCpow_add_natCast {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
   · rw [Nat.cast_zero, add_zero, pow_zero, mul_one]
   rw [negCpow_add hs (by simpa using hn), negCpow_natCast]
 
-/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the complex negative power `A^{-s}`, for
+/-- On an eigenvector of `A` for the eigenvalue `λ ≥ 0`, the complex negative power `A^{-s}`, for
 `0 < re s`, acts as multiplication by `λ ^ (-s)`. -/
 theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) {lam : ℝ}
-    (hlam : 0 < lam) (hu : A u = (lam : ℂ) • (u : H)) :
+    (hlam : 0 ≤ lam) (hu : A u = (lam : ℂ) • (u : H)) :
     A.negCpow hA h s u = (lam : ℂ) ^ (-s) • (u : H) := by
   have hG := isSelfAdjoint_greenOperator hA h
-  have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam.ne'
-  rw [negCpow_def, (A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
-    (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hlam' hu)
-    (CFC.continuousOn_cpow_spectrum hG hs) hG.isStarNormal,
+  have hGu := A.greenOperator_apply_of_apply_eq_smul hA h u hu
+  rw [negCpow_def, hG.isStarNormal.cfc_apply_of_apply_eq_smul _ hGu
+      (CFC.continuousOn_cpow_spectrum hG hs),
     Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
-  rw [Complex.arg_ofReal_of_nonneg hlam.le]
+  rw [Complex.arg_ofReal_of_nonneg hlam]
   exact Real.pi_ne_zero.symm
 
 section Nonneg
@@ -292,18 +291,22 @@ theorem posCpow_add_apply_eq_posCpow_apply_posCpow {s t : ℂ} (hs : 0 < s.re) (
     (negCpow_injective hpos hker hs) (negCpow_injective hpos hker ht)
     (negCpow_add hs ht) u hu
 
-/-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the positive complex power `A^s`, for
+/-- On an eigenvector of `A` for the eigenvalue `λ`, the positive complex power `A^s`, for
 `0 < re s`, acts as multiplication by `λ ^ s`. -/
 theorem posCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) {lam : ℝ}
-    (hlam : 0 < lam) (hu : A u = (lam : ℂ) • (u : H)) :
+    (hu : A u = (lam : ℂ) • (u : H)) :
     ∃ hu' : (u : H) ∈ (A.posCpow hA h s).domain,
       A.posCpow hA h s ⟨u, hu'⟩ = (lam : ℂ) ^ s • (u : H) := by
   refine posCpow_apply_of_negCpow_apply_eq hpos hker hs ?_
-  -- `A^{-s} (λ ^ s u) = λ ^ s λ ^ (-s) u = u`.
+  -- `A^{-s} (λ ^ s u) = λ ^ s λ ^ (-s) u = u`, and `λ > 0` unless `u = 0`.
+  obtain hu0 | hu0 := eq_or_ne (u : H) 0
+  · simp [hu0]
+  have hlam := pos_of_apply_eq_smul hpos hker hu0 hu
   have hlam' : (lam : ℂ) ^ s ≠ 0 :=
     (Complex.cpow_ne_zero_iff_of_exponent_ne_zero (by rintro rfl; simp at hs)).2
       (Complex.ofReal_ne_zero.2 hlam.ne')
-  rw [ContinuousLinearMap.map_smul, negCpow_apply_of_apply_eq_smul hs u hlam hu, smul_smul,
+  rw [ContinuousLinearMap.map_smul, negCpow_apply_of_apply_eq_smul hs u hlam.le hu,
+    smul_smul,
     Complex.cpow_neg, mul_inv_cancel₀ hlam', one_smul]
 
 end PosCpow

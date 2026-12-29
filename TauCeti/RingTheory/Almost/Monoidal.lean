@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Braided.Adjunction
 public import TauCeti.RingTheory.Almost.Elements
 import TauCeti.CategoryTheory.Localization.Monoidal.Preadditive
+import TauCeti.CategoryTheory.Monoidal.Braided.Reflection
 
 /-!
 # The symmetric monoidal structure on almost modules
@@ -233,20 +234,13 @@ theorem tensorIsoElements_inv (M N : Module S) :
   simp [tensorIsoElements]
 
 /-- The unit comparison `V → (𝟙_)_*` of almost elements is an almost isomorphism. -/
-theorem isAlmostIso_elements_ε : S.IsAlmostIso (ε (elements S)).hom := by
-  have := (isIso_toAlmost_map_iff S _).mpr (isAlmostIso_adjElements_unit_app S (𝟙_ _))
-  rw [← isIso_toAlmost_map_iff, ← Adjunction.unit_app_unit_comp_map_η (adjElements S),
-    Functor.map_comp]
-  infer_instance
+theorem isAlmostIso_elements_ε : S.IsAlmostIso (ε (elements S)).hom :=
+  (isIso_toAlmost_map_iff S _).1 (adjElements S).isIso_map_ε
 
 /-- The tensor comparison `M_* ⊗[V] N_* → (M ⊗ N)_*` of almost elements is an almost
 isomorphism. -/
-theorem isAlmostIso_elements_μ (M N : Module S) : S.IsAlmostIso (μ (elements S) M N).hom := by
-  rw [← isIso_toAlmost_map_iff]
-  have : IsIso ((toAlmost S).map (μ (elements S) M N) ≫ (adjElements S).counit.app (M ⊗ N)) := by
-    rw [← tensorIsoElements_inv]
-    infer_instance
-  exact IsIso.of_isIso_comp_right _ ((adjElements S).counit.app (M ⊗ N))
+theorem isAlmostIso_elements_μ (M N : Module S) : S.IsAlmostIso (μ (elements S) M N).hom :=
+  (isIso_toAlmost_map_iff S _).1 ((adjElements S).isIso_map_μ M N)
 
 /-- **`M ↦ M_!` is oplax monoidal**, as the left adjoint of the monoidal functor `M ↦ M^a`
 (Gabber–Ramero, (2.2.20)–(2.2.24)). Its tensor comparison `(M ⊗ N)_! → M_! ⊗[V] N_!` is an

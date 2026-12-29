@@ -13,7 +13,10 @@ public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
+import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.FieldTheory.IsAlgClosed.Factor
+import TauCeti.RingTheory.Algebraic.Cardinality
+import TauCeti.Topology.Separation.Cardinality
 
 /-!
 # Topological transcendence degree and topological algebraic independence
@@ -48,6 +51,8 @@ algebraic elements.
   intermediate field has transcendence degree at most `n`.
 * `TauCeti.topologicalTrdeg_eq_top_iff`: the value is `⊤` if and only if every dense intermediate
   field has infinite transcendence degree.
+* `TauCeti.small_of_topologicalTrdeg_lt_top`: a Hausdorff field of finite topological
+  transcendence degree over a small field is small.
 * `TauCeti.topologicalTrdeg_eq_zero_iff`: the value is zero if and only if some dense
   intermediate field is algebraic over `K`.
 * `TauCeti.topologicalTrdeg_le_iff_exists_encard_le`: `topologicalTrdeg K L ≤ m` if and only if
@@ -160,6 +165,19 @@ theorem topologicalTrdeg_lt_top_iff :
     topologicalTrdeg K L < ⊤ ↔
       ∃ A : IntermediateField K L, Dense (A : Set L) ∧ Algebra.trdeg K A < ℵ₀ := by
   simp [lt_top_iff_ne_top, topologicalTrdeg_eq_top_iff]
+
+/-- A Hausdorff field of finite topological transcendence degree over a field that is small in the
+universe `w` is itself small in the universe `w`. A dense intermediate field of finite
+transcendence degree is small, and so is its closure. -/
+theorem small_of_topologicalTrdeg_lt_top [T2Space L] [Small.{w} K]
+    (h : topologicalTrdeg K L < ⊤) : Small.{w} L := by
+  obtain ⟨A, hA, htr⟩ := topologicalTrdeg_lt_top_iff.mp h
+  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis K A
+  have : Finite s := Cardinal.mk_lt_aleph0_iff.mp (hs.1.cardinalMk_le_trdeg.trans_lt htr)
+  let R := Algebra.adjoin K (Set.range ((↑) : s → A))
+  have : Algebra.IsAlgebraic R A := hs.isAlgebraic
+  have : Small.{w} A := Algebra.IsAlgebraic.small R A
+  exact hA.denseRange_subtypeVal.small
 
 /-- The topological transcendence degree vanishes if and only if some dense intermediate field is
 algebraic over `K`. -/

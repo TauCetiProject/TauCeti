@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Subcategory
 import Mathlib.Algebra.FiveLemma
+import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 import TauCeti.CategoryTheory.Preadditive.Coproduct
 import TauCeti.Algebra.Exact.Pi
 import TauCeti.CategoryTheory.Triangulated.HomExact
@@ -48,6 +49,8 @@ morphisms is again a localization morphism.
   the coproducts of two of the three families of objects, it commutes with the third.
 * `CategoryTheory.ObjectProperty.trW_isStableUnderCoproductsOfShape`: if `P` is closed under the
   coproducts with index type `J`, the morphisms with a cone in `P` are closed under them.
+* an instance: if `P` and `Q` are closed under coproducts of shape `J`, so is
+  `P.extensionProduct Q`.
 
 ## References
 
@@ -337,6 +340,18 @@ instance trW_isStableUnderCoproductsOfShape (P : ObjectProperty C) (J : Type*)
     inferInstanceAs (HasCoproduct Y)
   obtain ⟨_, _, _, _, hT', -, -, ⟨hc⟩⟩ := exists_distinguished_isColimit_obj₃ hT
   exact trW.mk P hT' (P.prop_of_isColimit hc fun j ↦ hZ j.as)
+
+/-- The extension product of two classes closed under coproducts of shape `J` is closed under
+coproducts of shape `J`. -/
+instance {P Q : ObjectProperty C} {J : Type*} [HasCoproductsOfShape J C]
+    [P.IsClosedUnderColimitsOfShape (Discrete J)]
+    [Q.IsClosedUnderColimitsOfShape (Discrete J)] :
+    (P.extensionProduct Q).IsClosedUnderColimitsOfShape (Discrete J) := by
+  refine (isClosedUnderColimitsOfShape_iff_forall_prop_colimit _ _).2 fun F hF ↦ ?_
+  choose Y Z f g δ hT hY hZ using fun j ↦ hF ⟨j⟩
+  exact prop_of_iso _ (Sigma.isoColimit F)
+    ⟨_, _, _, _, _, coproductTriangle_distinguished hT, P.prop_colimit _ fun j ↦ hY j.as,
+      Q.prop_colimit _ fun j ↦ hZ j.as⟩
 
 end ObjectProperty
 

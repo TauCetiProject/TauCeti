@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.CanonicalTrace
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import Mathlib.Analysis.InnerProductSpace.Defs
 
 import TauCeti.RingTheory.TraceFunctional.Star

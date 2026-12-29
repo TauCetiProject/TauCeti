@@ -160,11 +160,7 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     exact (Set.encard_image_le _ _).trans (by simp [Set.encard_univ, ENat.card_eq_coe_natCard])
   -- The image of `M` in `k[x₁, …, x_m] ⧸ ker φ ≅ A` is `m`.
   have hm : (M.map (Ideal.Quotient.mk (RingHom.ker φ))).height = m.height := by
-    let e := RingHom.quotientKerEquivOfSurjective hφ
-    have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ := by
-      refine RingHom.ext fun x ↦ ?_
-      exact RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
-    rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
+    rw [Ideal.height_map_quotientMk_ker_of_surjective hφ, Ideal.map_comap_of_surjective φ hφ]
   rw [hm, MvPolynomial.height_eq_natCard_of_isMaximal] at hM
   -- Conclude by arithmetic in `ℕ∞`.
   rcases eq_or_ne m.height ⊤ with h | h

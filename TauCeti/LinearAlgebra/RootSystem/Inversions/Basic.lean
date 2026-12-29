@@ -35,6 +35,8 @@ to be the set of roots of a subgroup of `U⁺` normalized by the torus.
   and its complement in the positive roots are closed under root addition.
 * `TauCeti.mem_inversions_or_mem_inversions_of_add_mem`: an inversion that is a sum of two positive
   roots has an inversion among its summands.
+* `TauCeti.isPos_weylGroupToPerm_iff_of_forall_mem_inversions`: an element inverting no root
+  orthogonal to a coweight preserves the sign of these roots.
 * `TauCeti.weylGroupToPerm_mem_posRoots_sdiff_inversions_inv_iff` and
   `TauCeti.neg_weylGroupToPerm_mem_inversions_inv_iff`: `w` carries the positive roots it keeps
   positive onto those that `w⁻¹` keeps positive, and, followed by negation, its inversions onto
@@ -170,6 +172,20 @@ theorem mem_inversions_or_mem_inversions_of_add_mem {i j k : ι} (hi : b.IsPos i
   have hdiff := add_mem_posRoots_sdiff_inversions P b w ⟨(mem_posRoots P b i).mpr hi, h.1⟩
     ⟨(mem_posRoots P b j).mpr hj, h.2⟩ hk
   exact hdiff.2 hkw
+
+variable {P b w} in
+/-- If no inversion of `w` is orthogonal to the coweight `x`, then `w` preserves the sign of the
+roots orthogonal to `x`. -/
+theorem isPos_weylGroupToPerm_iff_of_forall_mem_inversions {x : N}
+    (hw : ∀ i ∈ inversions P b w, P.root' i x ≠ 0) {i : ι} (hi : P.root' i x = 0) :
+    b.IsPos (P.weylGroupToPerm w i) ↔ b.IsPos i := by
+  let := P.indexNeg
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> by_contra h'
+  · refine hw (-i) ((mem_inversions P b w (-i)).mpr
+      ⟨(RootPairing.Base.IsPos.neg_iff_not b i).mpr h', ?_⟩) ?_
+    · rwa [P.weylGroupToPerm_neg, RootPairing.Base.IsPos.neg_iff_not, not_not]
+    · rw [P.indexNeg_neg, RootPairing.root'_reflectionPerm_self, LinearMap.neg_apply, hi, neg_zero]
+  · exact hw i ((mem_inversions P b w i).mpr ⟨h, h'⟩) hi
 
 /-- The number of inversions is at most the number of positive roots. -/
 lemma ncard_inversions_le [Finite ι] :
