@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Projective
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Cover
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
@@ -45,7 +46,9 @@ of complexes of sheaves of modules are built.
 
 Free module sheaves on arbitrary bases are also flat
 (`TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_free`): they are coproducts of the
-tensor unit, and coproducts of sheaves of modules are exact.
+tensor unit, and coproducts of sheaves of modules are exact. For the same reason the canonical
+cover of a sheaf of modules by free module sheaves on objects of the site is flat
+(`SheafOfModules.preservesFiniteLimits_tensorLeft_freeYonedaCover`).
 
 ## References
 
@@ -161,5 +164,13 @@ instance preservesFiniteLimits_tensorLeft_freeYonedaFunctor_obj (U : C) :
     PreservesFiniteLimits (tensorLeft ((freeYonedaFunctor (ringCatSheaf R)).obj U)) := by
   rw [freeYonedaFunctor_obj]
   infer_instance
+
+/-- The canonical cover `M.freeYonedaCover` of a sheaf of modules by free module sheaves on
+objects of the site is flat, as a coproduct of flat sheaves of modules. -/
+instance preservesFiniteLimits_tensorLeft_freeYonedaCover
+    (M : SheafOfModules.{u} (ringCatSheaf R)) :
+    PreservesFiniteLimits (tensorLeft M.freeYonedaCover) :=
+  (coproductIsCoproduct _).preservesFiniteLimits_tensorLeft fun s ↦
+    preservesFiniteLimits_tensorLeft_freeYonedaFunctor_obj s.as.1
 
 end SheafOfModules
