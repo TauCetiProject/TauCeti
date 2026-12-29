@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Algebra.Order.Round
+import TauCeti.Analysis.Complex.HorizontalStrip
 
 /-!
 # A central strip for lattice sums of cosecants
@@ -20,19 +21,23 @@ public section
 
 open scoped Real
 
-namespace Complex
+namespace TauCeti
 
 /-- The open horizontal strip of points at distance less than `c` from the real axis. -/
-def horizontalStrip (c : ℝ) : Set ℂ := {t | |t.im| < c}
+def symmHorizontalStrip (c : ℝ) : Set ℂ := {t | |t.im| < c}
 
-@[simp] theorem mem_horizontalStrip {c : ℝ} {t : ℂ} :
-    t ∈ horizontalStrip c ↔ |t.im| < c := (Iff.rfl)
+@[simp] theorem mem_symmHorizontalStrip {c : ℝ} {t : ℂ} :
+    t ∈ symmHorizontalStrip c ↔ |t.im| < c := (Iff.rfl)
 
-theorem zero_mem_horizontalStrip {c : ℝ} (hc : 0 < c) : (0 : ℂ) ∈ horizontalStrip c := by
+theorem zero_mem_symmHorizontalStrip {c : ℝ} (hc : 0 < c) : (0 : ℂ) ∈ symmHorizontalStrip c := by
   simp [hc]
 
-theorem isOpen_horizontalStrip (c : ℝ) : IsOpen (horizontalStrip c) :=
-  isOpen_lt (continuous_abs.comp continuous_im) continuous_const
+theorem isOpen_symmHorizontalStrip (c : ℝ) : IsOpen (symmHorizontalStrip c) :=
+  isOpen_setOf_abs_im_lt c
+
+end TauCeti
+
+namespace Complex
 
 /-- Subtracting a suitable multiple of `τ` puts any point within `Im τ/2` of the real axis. -/
 theorem exists_abs_im_sub_intCast_mul_le {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :

@@ -170,10 +170,10 @@ private lemma tsum_cosecTerm_eq_translate (b : ℤ) (τ : ℍ) (t : ℂ) (j : �
 
 /-- The regular part of the cosecant series is holomorphic on the strip `|Im t| < 3 Im τ/4`. -/
 private lemma differentiableOn_cosecRegular (b : ℤ) (τ : ℍ) :
-    DifferentiableOn ℂ (cosecRegular b τ) (horizontalStrip (3 / 4 * τ.im)) := by
+    DifferentiableOn ℂ (cosecRegular b τ) (symmHorizontalStrip (3 / 4 * τ.im)) := by
   refine differentiableOn_tsum_of_summable_norm ((summable_pow_natAbs (Real.exp_pos _).le
     (exp_neg_pi_mul_im_div_four_lt_one τ)).mul_left
-    (π * (2 / (1 - Real.exp (-(2 * (π * τ.im / 4))))))) (fun n ↦ ?_) (isOpen_horizontalStrip _)
+    (π * (2 / (1 - Real.exp (-(2 * (π * τ.im / 4))))))) (fun n ↦ ?_) (isOpen_symmHorizontalStrip _)
     (fun n w hw ↦ ?_)
   · by_cases hn : n = 0
     · simp only [hn, ite_true]
@@ -184,23 +184,23 @@ private lemma differentiableOn_cosecRegular (b : ℤ) (τ : ℍ) :
     have hτ : 0 < (τ : ℂ).im := τ.im_pos
     have him : 0 < |(π * (w - n * τ)).im| := lt_of_lt_of_le
       (mul_pos (by positivity) (by exact_mod_cast Int.natAbs_pos.2 hn))
-      (le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) n (mem_horizontalStrip.mp hw).le)
+      (le_abs_im_pi_mul_sub_of_abs_im_le (τ := τ) n (mem_symmHorizontalStrip.mp hw).le)
     exact sin_ne_zero_of_im_ne_zero (abs_pos.mp him) h0
   · split_ifs with hn
     · rw [norm_zero]
       exact mul_nonneg (mul_nonneg Real.pi_pos.le (cosecConst_nonneg τ)) (by positivity)
-    · exact norm_cosecTerm_le b τ hn (mem_horizontalStrip.mp hw).le
+    · exact norm_cosecTerm_le b τ hn (mem_symmHorizontalStrip.mp hw).le
 
 /-- The regular part, recentred at a suitable `jτ`, is analytic at a given point. -/
 private lemma exists_analyticAt_cosecRegular (b : ℤ) (τ : ℍ) (t₀ : ℂ) :
     ∃ j : ℤ, AnalyticAt ℂ (fun t ↦ cosecRegular b τ (t - j * τ)) t₀ := by
   obtain ⟨j, hj⟩ := exists_abs_im_sub_intCast_mul_le τ.im_pos t₀
   rw [coe_im] at hj
-  have hmem : t₀ - j * τ ∈ horizontalStrip (3 / 4 * τ.im) := by
-    rw [mem_horizontalStrip]
+  have hmem : t₀ - j * τ ∈ symmHorizontalStrip (3 / 4 * τ.im) := by
+    rw [mem_symmHorizontalStrip]
     linarith [τ.im_pos]
   exact ⟨j, ((differentiableOn_cosecRegular b τ).analyticAt
-    ((isOpen_horizontalStrip _).mem_nhds hmem)).comp_of_eq (by fun_prop) rfl⟩
+    ((isOpen_symmHorizontalStrip _).mem_nhds hmem)).comp_of_eq (by fun_prop) rfl⟩
 
 /-- The sum of the cosecant series is meromorphic. -/
 private lemma meromorphic_tsum_cosecTerm (b : ℤ) (τ : ℍ) :
@@ -231,9 +231,9 @@ private lemma tendsto_mul_tsum_cosecTerm (b : ℤ) (τ : ℍ) :
     simpa only [Function.comp_def, inv_div, inv_one, ← mul_div_assoc, mul_comm (π : ℂ)]
       using (Complex.tendsto_sin_div_nhdsNE_zero.comp hp).inv₀ one_ne_zero
   -- the regular part is continuous at `0`
-  have h0 := zero_mem_horizontalStrip (mul_pos (by norm_num : (0 : ℝ) < 3 / 4) τ.im_pos)
+  have h0 := zero_mem_symmHorizontalStrip (mul_pos (by norm_num : (0 : ℝ) < 3 / 4) τ.im_pos)
   have hR := ((differentiableOn_cosecRegular b τ).differentiableAt
-    ((isOpen_horizontalStrip _).mem_nhds h0)).continuousAt.tendsto.mono_left
+    ((isOpen_symmHorizontalStrip _).mem_nhds h0)).continuousAt.tendsto.mono_left
     (nhdsWithin_le_nhds (s := {0}ᶜ))
   have h2 : Tendsto (fun t : ℂ ↦ t * cosecRegular b τ t) (𝓝[≠] 0) (𝓝 0) := by
     simpa using (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).mul hR
