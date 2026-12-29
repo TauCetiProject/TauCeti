@@ -21,8 +21,8 @@ sections as a bounded operator `B^s_{p,q}(A) → B^{s - m}_{p,q}(B)`
 `1 ≤ p, q ≤ ∞`, and on the little Besov spaces as a bounded operator
 `b^s_{p,∞}(A) → b^{s - m}_{p,∞}(B)`
 (`TauCeti.SquareChartPartition.littleBesovSectionPseudodifferentialCLM`). This file proves that
-these operators are Fredholm and determines their kernels, ranges and indices. The case
-`p = q = ∞` is that of the Hölder–Zygmund spaces `𝒞^s → 𝒞^{s - m}`, for every real `s`.
+these operators are Fredholm and determines their kernels, ranges, cokernel dimensions and indices.
+The case `p = q = ∞` is that of the Hölder–Zygmund spaces `𝒞^s → 𝒞^{s - m}`, for every real `s`.
 
 ## Main results
 
@@ -33,22 +33,26 @@ All results are in the namespace `TauCeti.IsSectionClassicalElliptic`.
   `P u = 0`.
 * `mem_range_besovSectionPseudodifferentialCLM_iff`: **solvability**. An element `S` of
   `B^{s - m}_{p,q}(B)` is `P u` for some `u ∈ B^s_{p,q}(A)` exactly when it vanishes at every
-  dual-density test `φ` of `F` with `Pᵗ φ = 0`, for the density transpose `Pᵗ` of `P`.
+  dual-density test `ψ` of `F` with `Pᵗ ψ = 0`, for the density transpose `Pᵗ` of `P`.
 * `finrank_quotient_range_besovSectionPseudodifferentialCLM`: the cokernel has the dimension of the
   kernel of `Pᵗ`.
 * `index_besovSectionPseudodifferentialCLM`: the index is twice the index of `P` on smooth sections.
   In particular it does not depend on `s`, `p`, `q`, nor on the partitions. The factor `2` is
   `dim_ℝ ℂ`.
 * `isFredholm_littleBesovSectionPseudodifferentialCLM`,
-  `mem_range_littleBesovSectionPseudodifferentialCLM_iff` and
-  `index_littleBesovSectionPseudodifferentialCLM`: the Fredholm property, solvability and the index
-  on the little Besov spaces.
+  `map_ker_littleBesovSectionPseudodifferentialCLM`,
+  `mem_range_littleBesovSectionPseudodifferentialCLM_iff`,
+  `finrank_quotient_range_littleBesovSectionPseudodifferentialCLM` and
+  `index_littleBesovSectionPseudodifferentialCLM`: the same results on the little Besov spaces.
 
 ## The argument
 
-The smooth sections are not dense in `B^s_{p,q}` when `p` or `q` is infinite, so the Fredholm
-property and the index cannot be transferred from smooth sections by density. Instead, the operators
-are compared with the action of `P` on all distributional sections
+The closure of the smooth sections in `B^s_{p,∞}` is the little Besov space `b^s_{p,∞}`
+(`TauCeti.SquareChartPartition.closure_range_besovOfContMDiffSection`), and their density in
+`B^s_{p,q}` is available only for `p, q < ∞`
+(`TauCeti.SquareChartPartition.denseRange_besovOfContMDiffSection`). So the Fredholm property and
+the index are not transferred from smooth sections by density. Instead, the operators are compared
+with the action of `P` on all distributional sections
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.BundleDistribution`). By
 elliptic regularity a distributional section `u` with `P u ∈ B^{s - m}_{p,q}` lies in `B^s_{p,q}`
 (`TauCeti.SquareChartPartition.memBesov_extendBundleDistributionCLM_iff`), and every distributional
@@ -124,15 +128,6 @@ private theorem range_ofContMDiffSection_le_range_besovToDistribution (t : ℝ) 
   rintro _ ⟨f, rfl⟩
   exact ⟨B.besovOfContMDiffSection φ t p q f, by simp⟩
 
-/-- Every distributional section of `F` is some `P u` plus an element of the Besov space. -/
-private theorem range_sup_range_besovToDistribution
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m P) (t : ℝ) :
-    LinearMap.range (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap ⊔
-      LinearMap.range (B.besovToDistribution φ t p q) = ⊤ :=
-  top_unique ((hPe.range_extendBundleDistributionCLM_sup_range_ofContMDiffSection hP).ge.trans
-    (sup_le_sup_left (range_ofContMDiffSection_le_range_besovToDistribution B φ p q t) _))
-
 /-- **Elliptic operators are Fredholm on the Besov spaces of distributional sections.** On a compact
 manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
 operator of order `m`, and let `A` and `B` be square chart partitions of the dual-density bundles of
@@ -157,16 +152,10 @@ theorem map_ker_besovSectionPseudodifferentialCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     (LinearMap.ker (P.restrictScalars ℝ)).map (A.besovOfContMDiffSection φ s p q) =
-      LinearMap.ker (A.besovSectionPseudodifferentialCLM B φ s p q hP).toLinearMap := by
-  refine LinearMap.map_ker_eq_ker_of_regularity
-    (j := B.besovOfContMDiffSection φ (s - m) p q) (fun u ↦ ?_)
-    (B.besovOfContMDiffSection_injective φ _ p q) fun u f h ↦ ?_
-  · refine B.besovToDistribution_injective φ ?_
-    simp [extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection]
-  · obtain ⟨v, hv⟩ := hPe.exists_ofContMDiffSection_eq_of_extendBundleDistributionCLM_eq hP
-      (u := A.besovToDistribution φ s p q u) (f := f)
-      (by simpa using congrArg (B.besovToDistribution φ (s - m) p q) h)
-    exact ⟨v, A.besovToDistribution_injective φ (by simpa using hv)⟩
+      LinearMap.ker (A.besovSectionPseudodifferentialCLM B φ s p q hP).toLinearMap :=
+  hPe.map_ker_of_extendBundleDistributionCLM_apply_eq hP
+    (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
+    (A.besovToDistribution_injective φ) (B.besovToDistribution_injective φ) fun u ↦ by simp
 
 /-- **Solvability of elliptic equations on the Besov spaces.** On a compact manifold of positive
 dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`.
@@ -179,11 +168,10 @@ theorem mem_range_besovSectionPseudodifferentialCLM_iff
     S ∈ LinearMap.range (A.besovSectionPseudodifferentialCLM B φ s p q hP).toLinearMap ↔
       ∀ ψ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
         (sectionPseudodifferentialCLM P hP).densityTranspose ψ = 0 →
-          B.besovToDistribution φ (s - m) p q S ψ = 0 := by
-  rw [← hPe.mem_range_extendBundleDistributionCLM_iff hP, ← Submodule.mem_comap]
-  exact SetLike.ext_iff.1 (LinearMap.comap_range_eq_range_of_regularity
+          B.besovToDistribution φ (s - m) p q S ψ = 0 :=
+  hPe.mem_range_of_extendBundleDistributionCLM_apply_eq_iff hP
     (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
-    (B.besovToDistribution_injective φ) (exists_besovToDistribution_eq A B φ s p q hP hPe)).symm S
+    (B.besovToDistribution_injective φ) (exists_besovToDistribution_eq A B φ s p q hP hPe)
 
 /-- **The cokernel of an elliptic operator on the Besov spaces.** On a compact manifold of positive
 dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`.
@@ -197,11 +185,10 @@ theorem finrank_quotient_range_besovSectionPseudodifferentialCLM
     Module.finrank ℝ (B.besovSpace φ (s - m) p q ⧸
         LinearMap.range (A.besovSectionPseudodifferentialCLM B φ s p q hP).toLinearMap) =
       Module.finrank ℝ (sectionPseudodifferentialCLM P hP).densityTranspose.ker :=
-  (LinearMap.cokerEquivOfRegularity
+  hPe.finrank_quotient_range_of_extendBundleDistributionCLM_apply_eq hP
     (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
     (B.besovToDistribution_injective φ) (exists_besovToDistribution_eq A B φ s p q hP hPe)
-    (range_sup_range_besovToDistribution B φ p q hP hPe _)).finrank_eq.trans
-    (hPe.finrank_quotient_range_extendBundleDistributionCLM hP)
+    (range_ofContMDiffSection_le_range_besovToDistribution B φ p q _)
 
 /-- **The index of an elliptic operator on the Besov spaces.** On a compact manifold of positive
 dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`.
@@ -212,13 +199,12 @@ particular the index does not depend on `s`, `p`, `q`, the bump function, nor th
 theorem index_besovSectionPseudodifferentialCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
-    (A.besovSectionPseudodifferentialCLM B φ s p q hP).index = 2 * P.index := by
-  rw [ContinuousLinearMap.index_def, ← hPe.index_extendBundleDistributionCLM hP]
-  exact LinearMap.index_eq_of_regularity
+    (A.besovSectionPseudodifferentialCLM B φ s p q hP).index = 2 * P.index :=
+  (ContinuousLinearMap.index_def _).trans <| hPe.index_of_extendBundleDistributionCLM_apply_eq hP
     (fun u ↦ (A.besovToDistribution_besovSectionPseudodifferentialCLM B hP u).symm)
     (A.besovToDistribution_injective φ) (B.besovToDistribution_injective φ)
     (exists_besovToDistribution_eq A B φ s p q hP hPe)
-    (range_sup_range_besovToDistribution B φ p q hP hPe _)
+    (range_ofContMDiffSection_le_range_besovToDistribution B φ p q _)
 
 end Besov
 
@@ -265,15 +251,6 @@ private theorem range_ofContMDiffSection_le_range_littleBesovToDistribution (t :
   rintro _ ⟨f, rfl⟩
   exact ⟨⟨_, B.besovOfContMDiffSection_mem_littleBesovSpace φ t p f⟩, by simp⟩
 
-/-- Every distributional section of `F` is some `P u` plus an element of the little Besov space. -/
-private theorem range_sup_range_littleBesovToDistribution
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPe : IsSectionClassicalElliptic m P) (t : ℝ) :
-    LinearMap.range (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap ⊔
-      LinearMap.range (littleBesovToDistribution B φ p t) = ⊤ :=
-  top_unique ((hPe.range_extendBundleDistributionCLM_sup_range_ofContMDiffSection hP).ge.trans
-    (sup_le_sup_left (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p t) _))
-
 /-- **Elliptic operators are Fredholm on the little Besov spaces.** On a compact manifold of
 positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
 order `m`. For every real `s` and `1 ≤ p ≤ ∞`, its action on distributional sections is a Fredholm
@@ -292,6 +269,26 @@ theorem isFredholm_littleBesovSectionPseudodifferentialCLM
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
     (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
 
+/-- **The kernel of an elliptic operator on the little Besov spaces is smooth.** On a compact
+manifold of positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential
+operator of order `m`. The kernel of `P : b^s_{p,∞}(A) → b^{s - m}_{p,∞}(B)` consists of the smooth
+solutions of `P u = 0`, as on the Besov spaces
+(`TauCeti.IsSectionClassicalElliptic.map_ker_besovSectionPseudodifferentialCLM`). -/
+theorem map_ker_littleBesovSectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    (LinearMap.ker (P.restrictScalars ℝ)).map
+        ((A.besovOfContMDiffSection φ s p ∞).codRestrict (A.littleBesovSpace φ s p)
+          (A.besovOfContMDiffSection_mem_littleBesovSpace φ s p)) =
+      LinearMap.ker (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap :=
+  hPe.map_ker_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
+    (Y := B.littleBesovSpace φ (s - m) p)
+    (T := (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap)
+    (i := littleBesovToDistribution A φ p s) (j := littleBesovToDistribution B φ p (s - m)) hP
+    (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
+    (littleBesovToDistribution_injective A φ p s) (littleBesovToDistribution_injective B φ p _)
+    fun u ↦ by simp
+
 /-- **Solvability of elliptic equations on the little Besov spaces.** On a compact manifold of
 positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
 order `m`. An element `S` of `b^{s - m}_{p,∞}(B)` is `P u` for some `u ∈ b^s_{p,∞}(A)` exactly when
@@ -303,15 +300,42 @@ theorem mem_range_littleBesovSectionPseudodifferentialCLM_iff
     S ∈ LinearMap.range (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap ↔
       ∀ ψ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
         (sectionPseudodifferentialCLM P hP).densityTranspose ψ = 0 →
-          B.besovToDistribution φ (s - m) p ∞ S ψ = 0 := by
-  rw [← hPe.mem_range_extendBundleDistributionCLM_iff hP]
-  constructor
-  · rintro ⟨u, rfl⟩
-    exact ⟨_, extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP u⟩
-  · rintro ⟨u, hu⟩
-    obtain ⟨x, rfl⟩ := exists_littleBesovToDistribution_eq A B φ s p hP hPe u S hu
-    exact ⟨x, littleBesovToDistribution_injective B φ p _
-      ((extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP x).symm.trans hu)⟩
+          B.besovToDistribution φ (s - m) p ∞ S ψ = 0 :=
+  hPe.mem_range_of_extendBundleDistributionCLM_apply_eq_iff (X := A.littleBesovSpace φ s p)
+    (Y := B.littleBesovSpace φ (s - m) p)
+    (T := (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap)
+    (i := littleBesovToDistribution A φ p s) (j := littleBesovToDistribution B φ p (s - m)) hP
+    (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
+    (littleBesovToDistribution_injective B φ p _)
+    (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
+
+omit [NeZero n] [CompactSpace M] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] [VectorBundle ℂ W F] in
+/-- The additive group of the little Besov space. This shortcut is needed to form quotients of the
+little Besov space: it is a submodule of a submodule, and instance synthesis for the quotient does
+not find the group structure at the default depth of pending instances. -/
+local instance instAddCommGroupLittleBesovSpace (t : ℝ) : AddCommGroup (B.littleBesovSpace φ t p) :=
+  Submodule.addCommGroup _
+
+/-- **The cokernel of an elliptic operator on the little Besov spaces.** On a compact manifold of
+positive dimension, let `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of
+order `m`. The cokernel of `P : b^s_{p,∞}(A) → b^{s - m}_{p,∞}(B)` has the real dimension of the
+space of dual-density tests `ψ` of `F` with `Pᵗ ψ = 0`, as on the Besov spaces
+(`TauCeti.IsSectionClassicalElliptic.finrank_quotient_range_besovSectionPseudodifferentialCLM`). -/
+theorem finrank_quotient_range_littleBesovSectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPe : IsSectionClassicalElliptic m P) :
+    Module.finrank ℝ (B.littleBesovSpace φ (s - m) p ⧸
+        LinearMap.range (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap) =
+      Module.finrank ℝ (sectionPseudodifferentialCLM P hP).densityTranspose.ker :=
+  hPe.finrank_quotient_range_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
+    (Y := B.littleBesovSpace φ (s - m) p)
+    (T := (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap)
+    (i := littleBesovToDistribution A φ p s) (j := littleBesovToDistribution B φ p (s - m)) hP
+    (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
+    (littleBesovToDistribution_injective B φ p _)
+    (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
+    (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
 
 /-- **The index of an elliptic operator on the little Besov spaces** is twice the index of `P` on
 smooth sections, as on the Besov spaces
@@ -320,13 +344,14 @@ theorem index_littleBesovSectionPseudodifferentialCLM
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P) :
     ContinuousLinearMap.index (E := A.littleBesovSpace φ s p) (F := B.littleBesovSpace φ (s - m) p)
-      (A.littleBesovSectionPseudodifferentialCLM B φ s p hP) = 2 * P.index := by
-  rw [ContinuousLinearMap.index_def, ← hPe.index_extendBundleDistributionCLM hP]
-  exact LinearMap.index_eq_of_regularity
+      (A.littleBesovSectionPseudodifferentialCLM B φ s p hP) = 2 * P.index :=
+  (ContinuousLinearMap.index_def _).trans <|
+    hPe.index_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
+    (Y := B.littleBesovSpace φ (s - m) p) hP
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
     (littleBesovToDistribution_injective A φ p s) (littleBesovToDistribution_injective B φ p _)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
-    (range_sup_range_littleBesovToDistribution B φ p hP hPe _)
+    (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
 
 end LittleBesov
 
