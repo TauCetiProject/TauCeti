@@ -108,7 +108,7 @@ theorem secondCovariantDerivative_bilinear_apply
       (hβ : MDiffAt (T% β) x) :
       MDiffAt (fun y ↦ cov.bilinear b y (Y y) (α y) (β y)) x :=
     cov.mdifferentiableAt_bilinear_apply (hb.contMDiffAt.of_le (by simp)) hY hα hβ
-  rw [secondCovariantDerivative_eq_hom_apply _ _ hb, hom_apply _ _ hDx hY]
+  rw [secondCovariantDerivative_apply_of_mdifferentiableAt _ _ hb hY]
   simp only [sub_apply]
   rw [cov.bilinear_apply hDY,
     derivBilinearTensor_apply _ hpair hσ hτ]
