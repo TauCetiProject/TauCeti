@@ -35,7 +35,7 @@ category, this turns a natural isomorphism `F ≅ G` into an isomorphism between
 * `CategoryTheory.NatTrans.nerveFunctorCategoryToIhom_app_mk₁`: a natural transformation gives the
   edge of its nerve homotopy.
 * `TauCeti.nerveFunctorCategoryToIhom_evalAt`: evaluation at a vertex is the nerve of
-  evaluation at the corresponding object.
+  evaluation at the corresponding object via `CategoryTheory.Functor.nerveMapMax`.
 * `CategoryTheory.NatTrans.evalAt_app_yonedaEquiv_curry_nerveHomotopy_h`:
     evaluation at an object gives
   the edge of the corresponding component.
@@ -138,7 +138,7 @@ of the evaluation functor at `x`. -/
 @[reassoc (attr := simp)]
 lemma nerveFunctorCategoryToIhom_evalAt (x : C) :
     nerveFunctorCategoryToIhom C D ≫ evalAt (nerveEquiv.symm x) (nerve D) =
-      nerveMapMax ((evaluation C D).obj x) := by
+      ((evaluation C D).obj x).nerveMapMax := by
   refine (congrArg (fun k : (ihom (nerve C)).obj (nerve D) ⟶ nerve D ↦
     nerveFunctorCategoryToIhom C D ≫ k)
     (evalAt_eq (K := nerve C) (nerveEquiv.symm x) (nerve D))).trans ?_
@@ -146,7 +146,7 @@ lemma nerveFunctorCategoryToIhom_evalAt (x : C) :
   funext n
   apply ConcreteCategory.hom_ext
   intro Φ
-  rw [nerveMapMax_app]
+  rw [Functor.nerveMapMax_app]
   -- The lift pairs the degenerate simplex at x with the comparison at Φ.
   -- Internal evaluation applies that comparison at the identity of n.
   -- The degenerate simplex is definitionally the constant functor at x.
@@ -181,6 +181,6 @@ lemma _root_.CategoryTheory.NatTrans.evalAt_app_yonedaEquiv_curry_nerveHomotopy_
   have heval := congrArg (fun (k : nerve (C ⥤ D) ⟶ nerve D) ↦ k.app n a)
     (nerveFunctorCategoryToIhom_evalAt (D := D) x)
   exact (NatTrans.comp_app_apply f g n a).symm.trans (heval.trans
-    (nerve.edgeMk_map_nerveMapMax_edge ((evaluation C D).obj x) η))
+    (((evaluation C D).obj x).edgeMk_map_nerveMapMax_edge η))
 
 end TauCeti

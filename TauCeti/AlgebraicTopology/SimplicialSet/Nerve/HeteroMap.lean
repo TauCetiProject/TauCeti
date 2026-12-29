@@ -28,12 +28,12 @@ would occur only inside a `max` in the type of `CategoryTheory.nerveMapHetero`, 
 be read off from the two categories; the linter `checkUnivs` rejects such a definition.
 
 For a source with objects and morphisms in the universe of the two nerves,
-`CategoryTheory.nerveMapMax` allows the target to have objects in `Type u` and morphisms in
+`CategoryTheory.Functor.nerveMapMax` allows the target to have objects in `Type u` and morphisms in
 `Type v` independently. This includes evaluation from a functor category.
 
 ## Main declarations
 
-* `CategoryTheory.nerveMapMax`: the map from a source with both universes `max u v`, with
+* `CategoryTheory.Functor.nerveMapMax`: the map from a source with both universes `max u v`, with
   component formula `nerveMapMax_app`, formulas for vertices, edges and `nerve.objEquiv`,
   and composition with `nerveMap` on either side. It agrees with `nerveMapHetero` for target objects
   in `Type (max u v)` and with `nerveMap` when all universes agree.
@@ -96,7 +96,7 @@ lemma nerveMapHetero_eq_nerveMap {A' C' : Type (max u v)} [Category.{v} A'] [Cat
     (F : A' ⥤ C') : nerveMapHetero.{v, v, u} F = nerveMap F :=
   (rfl)
 
-section
+namespace Functor
 
 variable {E : Type (max u v)} [Category.{max u v} E] {D : Type u} [Category.{v} D]
 
@@ -107,44 +107,44 @@ def nerveMapMax (F : E ⥤ D) : nerve E ⟶ nerve D where
 
 /-- The map applies the functor to the string of composable arrows in each degree. -/
 lemma nerveMapMax_app (F : E ⥤ D) {n : SimplexCategoryᵒᵖ} (s : (nerve E).obj n) :
-    (nerveMapMax F).app n s = (F.mapComposableArrows n.unop.len).obj s :=
+    F.nerveMapMax.app n s = (F.mapComposableArrows n.unop.len).obj s :=
   (rfl)
 
 /-- Under the simplex equivalence, the map applies the functor to the string of arrows. -/
 @[simp]
-lemma nerve.objEquiv_nerveMapMax_app (F : E ⥤ D) {n : ℕ} (s : (nerve E) _⦋n⦌) :
-    nerve.objEquiv ((nerveMapMax F).app (op ⦋n⦌) s) =
+lemma objEquiv_nerveMapMax_app (F : E ⥤ D) {n : ℕ} (s : (nerve E) _⦋n⦌) :
+    nerve.objEquiv (F.nerveMapMax.app (op ⦋n⦌) s) =
       (F.mapComposableArrows n).obj (nerve.objEquiv s) := by
   rw [nerve.objEquiv_eq, nerve.objEquiv_eq, nerveMapMax_app]
 
 /-- The simplex of a string of arrows maps to the simplex of its image. -/
 @[simp]
 lemma nerveMapMax_app_objEquiv_symm (F : E ⥤ D) {n : ℕ} (s : ComposableArrows E n) :
-    (nerveMapMax F).app (op ⦋n⦌) (nerve.objEquiv.symm s) =
+    F.nerveMapMax.app (op ⦋n⦌) (nerve.objEquiv.symm s) =
       nerve.objEquiv.symm ((F.mapComposableArrows n).obj s) :=
   nerve.objEquiv.injective (by simp)
 
 /-- The map of nerves of `F` sends the vertex of an object to the vertex of its image. -/
 @[simp]
 lemma nerveMapMax_app_nerveEquiv_symm (F : E ⥤ D) (a : E) :
-    (nerveMapMax F).app (op ⦋0⦌) (nerveEquiv.symm a) = nerveEquiv.symm (F.obj a) :=
+    F.nerveMapMax.app (op ⦋0⦌) (nerveEquiv.symm a) = nerveEquiv.symm (F.obj a) :=
   F.mapComposableArrows_obj_mk₀ a
 
 /-- The map of nerves of `F` sends the edge of a morphism to the edge of its image. -/
-lemma nerve.edgeMk_map_nerveMapMax_edge (F : E ⥤ D) {a b : E} (f : a ⟶ b) :
-    ((nerve.edgeMk f).map (nerveMapMax F)).edge = (nerve.edgeMk (F.map f)).edge :=
+lemma edgeMk_map_nerveMapMax_edge (F : E ⥤ D) {a b : E} (f : a ⟶ b) :
+    ((nerve.edgeMk f).map F.nerveMapMax).edge = (nerve.edgeMk (F.map f)).edge :=
   F.mapComposableArrows_obj_mk₁ f
 
 /-- Precomposition by a functor between categories with the source universes. -/
 @[reassoc (attr := simp)]
 lemma nerveMap_comp_nerveMapMax {E' : Type (max u v)} [Category.{max u v} E'] (G : E' ⥤ E)
-    (F : E ⥤ D) : nerveMap G ≫ nerveMapMax F = nerveMapMax (G ⋙ F) :=
+    (F : E ⥤ D) : nerveMap G ≫ F.nerveMapMax = (G ⋙ F).nerveMapMax :=
   (rfl)
 
 /-- Postcomposition by a functor between categories with the target universes. -/
 @[reassoc (attr := simp)]
 lemma nerveMapMax_comp_nerveMap {D' : Type u} [Category.{v} D'] (F : E ⥤ D)
-    (H : D ⥤ D') : nerveMapMax F ≫ nerveMap H = nerveMapMax (F ⋙ H) :=
+    (H : D ⥤ D') : F.nerveMapMax ≫ nerveMap H = (F ⋙ H).nerveMapMax :=
   (rfl)
 
 /-- When the target objects also lie in `Type (max u v)`, the two maps of nerves agree. -/
@@ -154,10 +154,10 @@ lemma nerveMapMax_eq_nerveMapHetero {D' : Type (max u v)} [Category.{v} D'] (F :
 
 /-- When all object and morphism universes agree, the map is Mathlib's `nerveMap`. -/
 lemma nerveMapMax_eq_nerveMap {E' D' : Type u} [Category.{u} E'] [Category.{u} D']
-    (F : E' ⥤ D') : nerveMapMax F = nerveMap F :=
+    (F : E' ⥤ D') : F.nerveMapMax = nerveMap F :=
   (nerveMapMax_eq_nerveMapHetero.{u, u} F).trans (nerveMapHetero_eq_nerveMap F)
 
-end
+end Functor
 
 /-- The map of nerves of a composite `G ⋙ F` whose first functor `G` does not change the
 universes. -/

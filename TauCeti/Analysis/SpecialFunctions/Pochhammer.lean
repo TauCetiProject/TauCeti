@@ -17,6 +17,7 @@ import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Polynomial.Basic
 
 /-!
 # Norm bounds for Pochhammer polynomials
@@ -26,8 +27,8 @@ evaluated ascending Pochhammer polynomial `(ascPochhammer R n).eval x = x (x + 1
 in a seminormed ring satisfying `‖(1 : R)‖ = 1`. It also bounds the two endpoint factors on a
 complex vertical line by the evaluated ascending Pochhammer polynomial, and shows that the rising
 factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞` and that the functions `zᵏ / (a)ₖ₊₁` form an
-asymptotic scale as `a → ∞`, and records that evaluating the complex polynomial at a real point
-gives the cast of the real one.
+asymptotic scale as `a → ∞`, and records that evaluating the complex ascending or descending
+polynomial at a real point gives the cast of the real one.
 For paired real or complex arguments `a ± μ`, it gives a factorial lower bound when the factors
 with indices `1 ≤ j ≤ k` stay uniformly away from zero.
 
@@ -56,6 +57,8 @@ with indices `1 ≤ j ≤ k` stay uniformly away from zero.
   `a (n + 1)! ≤ (ascPochhammer ℝ (n + 1)).eval a`.
 * `TauCeti.mul_factorial_le_norm_ascPochhammer_eval`: the same lower bound for the norm after
   mapping to a normed real algebra with `‖1‖ = 1`.
+* `TauCeti.tendsto_ascPochhammer_eval_div_pow_cobounded`: in a normed division ring,
+  `(x)ₙ / xⁿ → 1` as `‖x‖ → ∞` for fixed `n`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow`: over `ℝ`, `ℂ` or any topological
   field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`: the same limit for the shifted
@@ -64,6 +67,8 @@ with indices `1 ≤ j ≤ k` stay uniformly away from zero.
   functions `a ↦ zᵏ / (a)ₖ₊₁` form an asymptotic scale as `a → ∞`.
 * `Complex.ascPochhammer_eval_ofReal`: for real `x`,
   `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
+* `Complex.descPochhammer_eval_ofReal`, `Complex.norm_descPochhammer_eval_ofReal`: the same for the
+  descending Pochhammer polynomial, and the resulting value of its norm at a real point.
 
 * `TauCeti.mul_pow_mul_factorial_le_norm_ascPochhammer_pair`: a factorial lower bound for
   `‖(a + μ)ₖ₊₁ (a - μ)ₖ₊₁‖` when `‖a‖ ≤ ‖μ‖` and `‖a + j ± μ‖ ≥ δ ≥ 0` for `1 ≤ j ≤ k`.
@@ -268,6 +273,13 @@ theorem mul_factorial_le_norm_ascPochhammer_eval {R : Type*} [SeminormedRing R]
     Real.norm_eq_abs, abs_of_nonneg (ascPochhammer_pos _ _ (zero_lt_one.trans_le ha)).le]
   exact mul_factorial_le_ascPochhammer_eval ha n
 
+open Bornology Filter Topology in
+/-- For fixed `n`, the normalized rising factorial `(x)ₙ / xⁿ` tends to one as `‖x‖ → ∞`. -/
+theorem tendsto_ascPochhammer_eval_div_pow_cobounded {𝕜 : Type*} [NormedDivisionRing 𝕜] (n : ℕ) :
+    Tendsto (fun x : 𝕜 => (ascPochhammer 𝕜 n).eval x / x ^ n) (cobounded 𝕜) (𝓝 1) := by
+  simpa [(monic_ascPochhammer 𝕜 n).leadingCoeff] using
+    (ascPochhammer 𝕜 n).tendsto_eval_div_pow_natDegree_cobounded
+
 open Filter Topology in
 /-- In a topological field of characteristic zero in which `1 / n → 0` (such as `ℝ` or `ℂ`), the
 rising factorial `(x + n)ₖ = (x + n) (x + n + 1) ⋯ (x + n + k - 1)` is asymptotic to `nᵏ`:
@@ -373,5 +385,20 @@ one evaluated at `(x : ℂ)`: `((x)ₙ : ℝ)` is `(x)ₙ` computed in `ℂ`. -/
 theorem ascPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
     (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) :=
   ((ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)).symm
+
+/-- The cast to `ℂ` of the real descending Pochhammer polynomial evaluated at `x` is the complex
+one evaluated at `(x : ℂ)`. -/
+@[norm_cast]
+theorem descPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
+    (((descPochhammer ℝ n).eval x : ℝ) : ℂ) = (descPochhammer ℂ n).eval (x : ℂ) := by
+  rw [← descPochhammer_map ofRealHom, Polynomial.eval_map]
+  exact (Polynomial.eval₂_at_apply ofRealHom x).symm
+
+/-- At a real point the norm of the complex descending Pochhammer polynomial is the absolute value
+of the real one. -/
+@[simp]
+theorem norm_descPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
+    ‖(descPochhammer ℂ n).eval (x : ℂ)‖ = |(descPochhammer ℝ n).eval x| := by
+  rw [← descPochhammer_eval_ofReal, norm_real, Real.norm_eq_abs]
 
 end Complex

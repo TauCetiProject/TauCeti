@@ -9,6 +9,8 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable
 public import TauCeti.Dynamics.Billiard.SideReflection
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Dynamics.Billiard.PolygonalTable.Frontier
+import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The phase space of a polygonal billiard table
@@ -29,10 +31,14 @@ quotient σ-algebra.
 * `TauCeti.PolygonalTable.encard_setOf_mk_eq_le_two`: every class has at most two points.
 * `TauCeti.PolygonalTable.PhaseSpace.flip`: the time reversal `J(x, v) = (x, -v)` descends to
   the phase space, because `σ_S (-v) = -σ_S v`; it is a continuous and measurable involution.
+* `TauCeti.PolygonalTable.PhaseSpace.isQuotientMap_mk`: the phase space carries the quotient
+  topology, and `TauCeti.PolygonalTable.PhaseSpace.mem_nhds_of_forall_mk` describes the
+  neighbourhoods of a state whose position is not a vertex.
 * `TauCeti.PolygonalTable.PhaseSpace.position`: the position of a state, well defined because
   identified states have the same position.
 * `TauCeti.PolygonalTable.liouville`: the Liouville probability measure `μ_P`, the image of
   `(2π area P)⁻¹ Leb_P ⊗ dθ` (`TauCeti.circleArcLength`).
+* `TauCeti.PolygonalTable.PhaseSpace.measurePreserving_flip`: time reversal preserves `μ_P`.
 * `TauCeti.PolygonalTable.liouville_setOf_position_mem_eq_zero`: the states whose position lies
   in a Lebesgue-null set form a `μ_P`-null set.
 * `TauCeti.PolygonalTable.liouville_setOf_position_mem_frontier_eq_zero`: the states whose
@@ -51,7 +57,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
+open Filter MeasureTheory Set Topology
 open scoped ENNReal Real
 
 namespace TauCeti
@@ -165,6 +171,10 @@ theorem PhaseSpace.lift_mk {β : Sort*} (f : T.carrier × Circle → β)
 theorem PhaseSpace.continuous_mk : Continuous (PhaseSpace.mk (T := T)) :=
   continuous_quotient_mk'
 
+/-- The phase space carries the quotient topology. -/
+theorem PhaseSpace.isQuotientMap_mk : IsQuotientMap (PhaseSpace.mk (T := T)) :=
+  isQuotientMap_quotient_mk'
+
 theorem PhaseSpace.measurable_mk : Measurable (PhaseSpace.mk (T := T)) :=
   measurable_quotient_mk' (s := T.phaseSetoid)
 
@@ -264,7 +274,100 @@ theorem PhaseSpace.continuous_position : Continuous (PhaseSpace.position (T := T
 theorem PhaseSpace.measurable_position : Measurable (PhaseSpace.position (T := T)) :=
   PhaseSpace.measurable_lift measurable_fst
 
+/-! ### Neighbourhoods in the phase space -/
+
+/-- A state of the phase space has finitely many representatives. -/
+theorem PhaseSpace.finite_setOf_mk_eq (z : T.PhaseSpace) : {p | PhaseSpace.mk p = z}.Finite := by
+  induction z using PhaseSpace.ind with | h p
+  exact finite_of_encard_le_coe (k := 2) (by exact_mod_cast encard_setOf_mk_eq_le_two p)
+
+/-- Near a pair `p` whose position is not a vertex, the pairs identified with a pair `q` lie in an
+open set `B`, if all pairs identified with `p` do. -/
+private theorem eventually_forall_mk_eq_mem {p : T.carrier × Circle}
+    (hpv : (p.1 : ℂ) ∉ T.vertexSet) {B : Set (T.carrier × Circle)} (hB : IsOpen B)
+    (hp : ∀ q, PhaseSpace.mk q = PhaseSpace.mk p → q ∈ B) :
+    ∀ᶠ q in 𝓝 p, ∀ q', PhaseSpace.mk q' = PhaseSpace.mk q → q' ∈ B := by
+  have hfst : Continuous fun q : T.carrier × Circle => (q.1 : ℂ) :=
+    continuous_subtypeVal.comp continuous_fst
+  by_cases hps : ∃ s : T.Side, (p.1 : ℂ) ∈ T.sideInterior s
+  · -- Near a point of a side `s`, the only side to consider is `s`.
+    obtain ⟨s, hs⟩ := hps
+    obtain ⟨r, hr, hrs⟩ := exists_ball_inter_frontier_subset_side hs
+    have hσ : Continuous fun q : T.carrier × Circle =>
+        (q.1, Billiard.directionReflection s.direction q.2) :=
+      continuous_fst.prodMk ((Billiard.continuous_directionReflection _).comp continuous_snd)
+    filter_upwards [hB.mem_nhds (hp p rfl),
+      hfst.continuousAt.eventually_mem (Metric.ball_mem_nhds _ hr),
+      hσ.continuousAt.eventually_mem
+        (hB.mem_nhds (hp _ (PhaseSpace.mk_directionReflection hs p.2)))] with q hqB hqr hqσ q' hq'
+    rcases phaseRel_iff.1 (PhaseSpace.mk_eq_mk.1 hq'.symm) with h | ⟨h₁, s', hs', h₂⟩
+    · exact h ▸ hqB
+    · obtain rfl : s' = s := by_contra fun hne =>
+        T.notMem_side_of_mem_sideInterior hs' (Ne.symm hne)
+          (hrs ⟨hqr, T.sideInterior_subset_frontier s' hs'⟩)
+      rwa [show q' = (q.1, Billiard.directionReflection s'.direction q.2) from
+        Prod.ext h₁.symm h₂]
+  · -- Near an interior point, a state is identified only with itself.
+    have hpi : (p.1 : ℂ) ∈ interior T.carrier := by_contra fun hi =>
+      hps (T.existsUnique_mem_sideInterior ⟨subset_closure p.1.property, hi⟩ hpv).exists
+    filter_upwards [hB.mem_nhds (hp p rfl),
+      hfst.continuousAt.eventually_mem (isOpen_interior.mem_nhds hpi)] with q hqB hqi q' hq'
+    have hqf := Set.disjoint_left.1 disjoint_interior_frontier hqi
+    obtain rfl := (phaseRel_iff_of_forall_notMem fun s hs =>
+      hqf (T.sideInterior_subset_frontier s hs)).1 (PhaseSpace.mk_eq_mk.1 hq'.symm)
+    exact hqB
+
+/-- **Neighbourhoods of a state off the vertices.** Let `z` be a state whose position is not a
+vertex. A set of states whose preimage in `P × Circle` is a neighbourhood of every representative
+of `z` is a neighbourhood of `z`. -/
+theorem PhaseSpace.mem_nhds_of_forall_mk {z : T.PhaseSpace}
+    (hz : (PhaseSpace.position z : ℂ) ∉ T.vertexSet) {A : Set T.PhaseSpace}
+    (h : ∀ p, PhaseSpace.mk p = z → PhaseSpace.mk ⁻¹' A ∈ 𝓝 p) : A ∈ 𝓝 z := by
+  -- The states off the vertices all of whose representatives are interior to the preimage of `A`.
+  set O : Set T.PhaseSpace := {w | (PhaseSpace.position w : ℂ) ∉ T.vertexSet ∧
+    ∀ p, PhaseSpace.mk p = w → p ∈ interior (PhaseSpace.mk ⁻¹' A)}
+  have hO : IsOpen O := by
+    rw [← PhaseSpace.isQuotientMap_mk.isOpen_preimage, isOpen_iff_mem_nhds]
+    rintro p ⟨hpv, hp⟩
+    have hV : IsOpen {q : T.carrier × Circle | (q.1 : ℂ) ∉ T.vertexSet} :=
+      T.finite_vertexSet.isClosed.isOpen_compl.preimage
+        (continuous_subtypeVal.comp continuous_fst)
+    rw [PhaseSpace.position_mk] at hpv
+    filter_upwards [hV.mem_nhds hpv, eventually_forall_mk_eq_mem hpv isOpen_interior hp] with
+      q hqv hq
+    exact ⟨by rwa [PhaseSpace.position_mk], hq⟩
+  refine mem_of_superset
+    (hO.mem_nhds ⟨hz, fun p hp => mem_interior_iff_mem_nhds.2 (h p hp)⟩) fun w hw => ?_
+  induction w using PhaseSpace.ind with | h p
+  exact mem_preimage.1 (interior_subset (hw.2 p rfl))
+
+/-- A property holds near `(x, z)`, for a state `z` whose position is not a vertex, if it holds for
+the states represented near `(x, p)`, for every representative `p` of `z`. -/
+theorem PhaseSpace.eventually_nhds_prod_of_forall_mk {X : Type*} [TopologicalSpace X] {x : X}
+    {z : T.PhaseSpace} (hz : (PhaseSpace.position z : ℂ) ∉ T.vertexSet)
+    {Q : X × T.PhaseSpace → Prop}
+    (h : ∀ p, PhaseSpace.mk p = z → ∀ᶠ y in 𝓝 (x, p), Q (y.1, PhaseSpace.mk y.2)) :
+    ∀ᶠ y in 𝓝 (x, z), Q y := by
+  have h' : ∀ p, PhaseSpace.mk p = z → ∃ U ∈ 𝓝 x, ∃ W ∈ 𝓝 p,
+      ∀ a ∈ U, ∀ q ∈ W, Q (a, PhaseSpace.mk q) := fun p hp =>
+    let ⟨U, hU, W, hW, hUW⟩ := mem_nhds_prod_iff.1 (h p hp)
+    ⟨U, hU, W, hW, fun _ ha _ hq => hUW (mk_mem_prod ha hq)⟩
+  choose! U hU W hW hUW using h'
+  have hUn : (⋂ p ∈ {p | PhaseSpace.mk p = z}, U p) ∈ 𝓝 x :=
+    (biInter_mem (PhaseSpace.finite_setOf_mk_eq z)).2 hU
+  have hA : {w | ∀ a ∈ ⋂ p ∈ {p | PhaseSpace.mk p = z}, U p, Q (a, w)} ∈ 𝓝 z :=
+    PhaseSpace.mem_nhds_of_forall_mk hz fun p hp =>
+      mem_of_superset (hW p hp) fun q hq a ha => hUW p hp a (mem_iInter₂.1 ha p hp) q hq
+  filter_upwards [prod_mem_nhds hUn hA] with y hy using hy.2 y.1 hy.1
+
 variable (T)
+
+/-- The area measure on the table charges every nonempty relatively open set of positions, since the
+table is the closure of its interior. -/
+instance instIsOpenPosMeasureComapVolume :
+    (volume.comap ((↑) : T.carrier → ℂ)).IsOpenPosMeasure :=
+  Measure.isOpenPosMeasure_comap_subtype_of_subset_closure_interior
+    T.isClosed_carrier.measurableSet T.closure_interior.ge
 
 /-- **The Liouville probability measure** `μ_P` on the phase space: the image of the normalised
 product `(2π area P)⁻¹ Leb_P ⊗ dθ` of the area measure on the table and the arclength measure on
@@ -305,6 +408,26 @@ instance : IsProbabilityMeasure T.liouville := by
   exact ENNReal.inv_mul_cancel
     (mul_ne_zero (ENNReal.ofReal_pos.2 Real.two_pi_pos).ne' T.volume_carrier_pos.ne')
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top T.volume_carrier_lt_top.ne)
+
+/-- **Time reversal preserves the Liouville measure.** -/
+theorem PhaseSpace.measurePreserving_flip :
+    MeasurePreserving PhaseSpace.flip T.liouville T.liouville := by
+  have hneg : MeasurePreserving (fun v : Circle => -v) circleArcLength circleArcLength := by
+    have h : (fun v : Circle => -v) = fun v => -1 * v := funext fun v => (neg_one_mul v).symm
+    rw [h]
+    exact measurePreserving_mul_left circleArcLength (-1)
+  have hprod : MeasurePreserving (fun p : T.carrier × Circle => (p.1, -p.2))
+      ((volume.comap ((↑) : T.carrier → ℂ)).prod circleArcLength)
+      ((volume.comap ((↑) : T.carrier → ℂ)).prod circleArcLength) :=
+    (MeasurePreserving.id _).prod hneg
+  refine ⟨PhaseSpace.measurable_flip, Measure.ext fun s hs => ?_⟩
+  have hpre : PhaseSpace.mk ⁻¹' (PhaseSpace.flip ⁻¹' s) =
+      (fun p : T.carrier × Circle => (p.1, -p.2)) ⁻¹' (PhaseSpace.mk ⁻¹' s) := by
+    ext p
+    simp only [mem_preimage, PhaseSpace.flip_mk]
+  rw [Measure.map_apply PhaseSpace.measurable_flip hs,
+    liouville_apply T (PhaseSpace.measurable_flip hs), liouville_apply T hs, hpre,
+    hprod.measure_preimage (PhaseSpace.measurable_mk hs).nullMeasurableSet]
 
 /-- The states of the phase space whose position lies in a Lebesgue-null set of positions form a
 `μ_P`-null set. -/
