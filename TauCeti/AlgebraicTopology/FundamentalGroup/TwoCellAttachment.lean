@@ -314,6 +314,14 @@ def loopNormalClosure : Subgroup (FundamentalGroup X x) :=
   Subgroup.normalClosure
     (range fun i => FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ i)))
 
+variable (γ) in
+/-- `loopNormalClosure γ` is Mathlib's `Subgroup.normalClosure` of the classes of the loops
+`γ i`. -/
+theorem loopNormalClosure_def :
+    loopNormalClosure γ = Subgroup.normalClosure
+      (range fun i => FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk (γ i))) :=
+  (rfl)
+
 instance normal_loopNormalClosure : (loopNormalClosure γ).Normal :=
   Subgroup.normalClosure_normal
 
