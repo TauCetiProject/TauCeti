@@ -126,6 +126,8 @@ noncomputable def symplecticPartAlgHom :
 variable {R m} in
 /-- **On points, the `Sp₂ₘ` component of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(h, r) ↦ h μ(r)⁻¹`**, for value
 algebras in any universe. -/
+-- Simplify before `HopfAlgebra.points` is unfolded in the type of `Symplectic.pointsMulEquiv`.
+@[simp↓]
 theorem coe_pointsMulEquiv_comp_symplecticPartAlgHom {A : Type*} [CommRing A] [Algebra R A]
     (f : coordinateHopfAlgebra R m →ₐ[R] A) :
     (Symplectic.pointsMulEquiv R m (A := A) (toConv (f.comp (symplecticPartAlgHom R m))) :
