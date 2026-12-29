@@ -253,18 +253,19 @@ theorem IsAdmissible.finiteDimensional_fixedTypeHom (hA : A.IsAdmissible)
     (σ : Representation k K S) [σ.IsIrreducible] (J : OpenSubgroup G)
     (hJ : IsCompact (J : Set G)) (I : Ideal Z) :
     FiniteDimensional k (A.fixedTypeHom σ J.toSubgroup I) := by
-  -- The `J`-fixed vectors, as a subrepresentation of `M`.
-  let ι := (A.invariants J.toSubgroup).incl.toIntertwiningMap
-  have hι : Function.Injective ι := by
+  let P := A.invariants J.toSubgroup
+  have hi : Function.Injective P.incl.toIntertwiningMap := by
     rw [Hom.coe_toIntertwiningMap]
-    exact (A.invariants J.toSubgroup).incl_injective
-  let e := ι.equivOfRange hι ι.range_toSubmodule.symm
+    exact P.incl_injective
+  let e := P.incl.toIntertwiningMap.equivOfRange (P := P.toSubrepresentation) hi <| by
+    ext v
+    simp
   have := ((hA.hasFiniteMultiplicities_invariants J hJ).of_injective e.symm.toIntertwiningMap
     e.symm.injective).finiteDimensional σ
-  let r : A.fixedTypeHom σ J.toSubgroup I →ₗ[k] IntertwiningMap σ ι.range.toRepresentation :=
-    { toFun f := f.val.codRestrict ι.range fun s ↦ (IntertwiningMap.mem_range _ _ ι _).2
-        ⟨⟨f.val s, (mem_fixedTypeHom.1 f.property s).1⟩, by
-          rw [Hom.coe_toIntertwiningMap, GKSubmodule.coe_incl]⟩
+  let r : A.fixedTypeHom σ J.toSubgroup I →ₗ[k]
+      IntertwiningMap σ P.toSubrepresentation.toRepresentation :=
+    { toFun f := f.val.codRestrict P.toSubrepresentation fun s ↦
+        GKSubmodule.mem_toSubrepresentation.2 (mem_fixedTypeHom.1 f.property s).1
       map_add' f f' := by ext s; simp
       map_smul' c f := by ext s; simp }
   have hr (f : A.fixedTypeHom σ J.toSubgroup I) (s : S) :
@@ -289,28 +290,24 @@ theorem exists_isIrreducible_subtype_mem_fixedTypeHom [NonarchimedeanGroup G]
         U.subtype ∈ B.fixedTypeHom U.toRepresentation J.toSubgroup ⊥ := by
   obtain ⟨w, hw⟩ := exists_ne (0 : W)
   obtain ⟨J, hJ, hJw⟩ := isSmooth_iff_exists_isCompact_openSubgroup.1 ‹B.ρ.IsSmooth› w
-  let P := B.invariants J.toSubgroup
-  let v : P.toLieSubmodule := ⟨w, B.mem_invariants.2 fun g ↦ hJw g.property⟩
-  obtain ⟨σ, -, hσ⟩ := exists_isIrreducible_subrepresentation_of_isGFinite
-    ((N.submodule P).isGFinite v) (Subtype.coe_ne_coe.1 hw)
-  -- Transport `σ` from the `J`-fixed vectors to a subrepresentation of `W`.
-  let f := P.incl.toIntertwiningMap.comp σ.subtype
-  have hf (s : σ.toSubmodule) : f s = (σ.subtype s : W) := by
-    rw [IntertwiningMap.comp_apply, Hom.coe_toIntertwiningMap, GKSubmodule.coe_incl]
-  have hinj : Function.Injective f := fun s s' h ↦
-    σ.subtype_injective (Subtype.ext ((hf s).symm.trans (h.trans (hf s'))))
-  have hf0 : f ≠ 0 := by
-    have := hσ.nontrivial
-    obtain ⟨s, hs⟩ := exists_ne (0 : σ.toSubmodule)
-    exact fun h ↦ hs (hinj (by rw [h, IntertwiningMap.coe_zero, Pi.zero_apply, Pi.zero_apply]))
-  refine ⟨J, hJ, f.range, (f.equivOfRange hinj f.range_toSubmodule.symm).isIrreducible hσ,
-    fun h ↦ hf0 ((IntertwiningMap.eq_zero_iff_range_eq_bot _).2
-      ((Subrepresentation.subtype_eq_zero_iff _).1 h)),
-    mem_fixedTypeHom.2 fun v ↦ ⟨?_, fun z hz ↦ ?_⟩⟩
-  · obtain ⟨s, hs⟩ := (IntertwiningMap.mem_range _ _ f v).1 v.property
-    rw [Subrepresentation.coe_subtype, ← hs, hf]
-    exact GKSubmodule.mem_toLieSubmodule.1 (σ.subtype s).property
-  · rw [Ideal.mem_bot.1 hz, map_zero, LinearMap.zero_apply]
+  obtain ⟨F, hF, hwF⟩ := (N.ρ.isGFinite_iff_exists_subrepresentation w).1 (N.isGFinite w)
+  let P := (B.invariants J.toSubgroup).toSubrepresentation
+  have hwP : w ∈ P :=
+    GKSubmodule.mem_toSubrepresentation.2 (B.mem_invariants.2 fun g ↦ hJw g.property)
+  have : FiniteDimensional k (P ⊓ F).toSubmodule := by
+    rw [Subrepresentation.toSubmodule_inf]
+    infer_instance
+  have hwPF : w ∈ P ⊓ F := by
+    rw [← SetLike.mem_coe, Subrepresentation.coe_inf]
+    exact ⟨hwP, hwF⟩
+  obtain ⟨U, hUP, hU⟩ := exists_isAtom_le fun h : P ⊓ F = ⊥ ↦
+    hw (Subrepresentation.mem_bot.1 (h ▸ hwPF))
+  refine ⟨J, hJ, U, isIrreducible_toRepresentation_of_isAtom hU,
+    (Subrepresentation.subtype_eq_zero_iff U).not.2 hU.1, mem_fixedTypeHom.2 fun u ↦ ⟨?_, ?_⟩⟩
+  · rw [Subrepresentation.coe_subtype]
+    exact GKSubmodule.mem_toSubrepresentation.1 (hUP.trans inf_le_left u.property)
+  · intro z hz
+    rw [Ideal.mem_bot.1 hz, map_zero, LinearMap.zero_apply]
 
 /-- **The centre acts on an irreducible admissible module through a finite-dimensional quotient.**
 If the actions of `K` and of the centre of the enveloping algebra commute, and `G` is nonarchimedean
