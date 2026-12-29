@@ -20,13 +20,15 @@ when β − 1 / 6 is an integer. For β = N + 1 / 6 with N a natural number the 
 β = 1 / 6 (double root 1).
 
 On the slit disc of radius 1 / 2, the normalized solution at the root 1 is q times a convergent
-power series. The second solution adds a multiple of the first times the principal logarithm.
-In the integer-difference case the logarithmic coefficient is 4 and the other series has
-b₀ = 1 and b₁ = 0. At the double root the normalization is b₀ = 0 and logarithmic coefficient 1.
-The equations are evaluated at the principal lifts of points in the slit disc.
+power series. The second solution is q^(1 − N) times a convergent power series ∑ bₛ qˢ plus
+c times the first solution times the principal logarithm. For N ≥ 1 it is normalized by b₀ = 1
+and b_N = 0, and the logarithmic coefficient c is then determined by the recursion; for
+β = 7 / 6 (N = 1) this gives b₁ = 0 and c = 4. At the double root β = 1 / 6 (N = 0) the
+normalization is b₀ = 0 and c = 1. The equations are evaluated at the principal lifts of points
+in the slit disc.
 
-These examples exercise `regularSingular_log_modular_solution` in the integer-difference and
-double-root cases.
+These examples exercise `regularSingular_log_modular_solution` for every N ≥ 0, which covers
+both a positive integer difference of the roots and a double root.
 
 ## References
 
@@ -174,7 +176,7 @@ private theorem gs_one (β : ℂ) : gs β 1 = 24 * β - 32 := by
   rfl
 
 /-- The two roots of the weight-12 modular indicial polynomial are 1 and 7 / 6 − β. -/
-theorem indicialPolynomial_eq (β α : ℂ) :
+theorem modularIndicialPolynomial_eq (β α : ℂ) :
     modularIndicialPolynomial 12 β 0 α = (α - 1) * (α - (7 / 6 - β)) := by
   rw [modularIndicialPolynomial_def]
   ring
@@ -183,11 +185,13 @@ private theorem ordinaryIndicial_eq (β α : ℂ) :
     α * (α - 1) + fs β 0 * α + gs β 0 = (α - 1) * (α - (7 / 6 - β)) := by
   rw [regularSingular_indicial_eq_modular_of_coefficients (r := 1 / 2) (by norm_num) 12 α (B₁ β) B₀
     (fs β) (gs β) (fun _ h0 h ↦ hasSum_fs β h0 h) (fun _ h0 h ↦ hasSum_gs β h0 h),
-    UpperHalfPlane.cuspFunction_const, UpperHalfPlane.cuspFunction_const, indicialPolynomial_eq]
+    UpperHalfPlane.cuspFunction_const, UpperHalfPlane.cuspFunction_const,
+    modularIndicialPolynomial_eq]
 
 private theorem modularIndicialPolynomial_one (β : ℂ) : modularIndicialPolynomial 12
     (UpperHalfPlane.cuspFunction 1 (B₁ β) 0) (UpperHalfPlane.cuspFunction 1 B₀ 0) 1 = 0 := by
-  rw [UpperHalfPlane.cuspFunction_const, UpperHalfPlane.cuspFunction_const, indicialPolynomial_eq]
+  rw [UpperHalfPlane.cuspFunction_const, UpperHalfPlane.cuspFunction_const,
+    modularIndicialPolynomial_eq]
   simp
 
 /-! ### The Frobenius solution at the root `1` -/
@@ -206,14 +210,14 @@ noncomputable def a (β : ℂ) : ℕ → ℂ :=
   triangularSolve (indicialShift β) (fun s j ↦ (1 + j) * fs β (s - j) + gs β (s - j)) 0 1
 
 @[simp] theorem a_zero (β : ℂ) : a β 0 = 1 :=
-  triangularSolve_of_eq_zero _ _ _ (by simp [indicialShift_def, indicialPolynomial_eq])
+  triangularSolve_of_eq_zero _ _ _ (by simp [indicialShift_def, modularIndicialPolynomial_eq])
 
 private theorem a_rec (β : ℂ) {s : ℕ} (hI : indicialShift β s ≠ 0) :
     ((1 + s) * (1 + s - 1) + fs β 0 * (1 + s) + gs β 0) * a β s =
       -∑ j ∈ Finset.range s, ((1 + j) * fs β (s - j) + gs β (s - j)) * a β j := by
   have h := triangularSolve_spec (fun s j ↦ (1 + (j : ℂ)) * fs β (s - j) + gs β (s - j)) 0 1 hI
   rw [show (1 + s) * (1 + s - 1) + fs β 0 * (1 + s) + gs β 0 = indicialShift β s by
-      rw [ordinaryIndicial_eq, indicialShift_def, indicialPolynomial_eq]]
+      rw [ordinaryIndicial_eq, indicialShift_def, modularIndicialPolynomial_eq]]
   simp only [Pi.zero_apply, add_zero] at h
   exact eq_neg_of_add_eq_zero_left h
 
@@ -259,7 +263,7 @@ which differ by `N`. The argument below treats every such `N` at once. -/
 shifted root with `n ≥ 1` is resonant. -/
 theorem indicialShift_natCast_add_one_sixth_ne_zero (N : ℕ) {n : ℕ} (hn : 1 ≤ n) :
     indicialShift (N + 1 / 6) n ≠ 0 := by
-  rw [indicialShift_def, indicialPolynomial_eq,
+  rw [indicialShift_def, modularIndicialPolynomial_eq,
     show (1 + (n : ℂ) - 1) * (1 + n - (7 / 6 - (N + 1 / 6))) = ((n * (n + N) : ℕ) : ℂ) by
       push_cast; ring]
   exact_mod_cast (Nat.mul_pos (by omega) (by omega)).ne'
