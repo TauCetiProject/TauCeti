@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.QuadraticSums.Jumps
@@ -22,15 +23,16 @@ limit of
 
   `∑ i < N k, r (f (u k i), f (u k (i + 1)))`
 
-when `r (x, y)` is small compared with a nonnegative continuous weight `w (x, y)` for nearby values
-`x` and `y` of the path, and the sums of `w` over the same cells stay bounded. Since `f` is càdlàg,
-only finitely many cells carry an increment larger than a given size, and each of them contains one
-of finitely many times. Along the grids, the values of `f` at the endpoints of the cell containing a
-given time `s` converge to `f(s-)` and `f s` (`ContinuousWithinAt.tendsto_prodMk_of_mem_Ioc`), so
-the term of that cell converges to `r (f(s-), f s)`. The other terms are negligible compared with
-the weights. By the general statement `TauCeti.tendsto_sum_range_of_forall_exists_finset` on sums
-over the cells of grids, the limit is therefore the sum `∑ s ∈ (a, t], r (f(s-), f s)` over all
-times, which converges absolutely. If `r` vanishes on the diagonal, it is a sum over the jumps.
+when `r (x, y)` is small compared with a nonnegative lower semicontinuous weight `w (x, y)` for
+nearby values `x` and `y` of the path, and the sums of `w` over the same cells stay bounded. Since
+`f` is càdlàg, only finitely many cells carry an increment larger than a given size, and each of
+them contains one of finitely many times. Along the grids, the values of `f` at the endpoints of the
+cell containing a given time `s` converge to `f(s-)` and `f s`
+(`ContinuousWithinAt.tendsto_prodMk_of_mem_Ioc`), so the term of that cell converges to
+`r (f(s-), f s)`. The other terms are negligible compared with the weights. By the general statement
+`TauCeti.tendsto_sum_range_of_forall_exists_finset` on sums over the cells of grids, the limit is
+therefore the sum `∑ s ∈ (a, t], r (f(s-), f s)` over all times, which converges absolutely if `l`
+is not the trivial filter. If `r` vanishes on the diagonal, it is a sum over the jumps.
 
 Two weights matter for change-of-variables formulas:
 
@@ -57,9 +59,9 @@ Two weights matter for change-of-variables formulas:
 
 ## Main results
 
-* `IsRightContinuous.summable_of_eventually_sum_le`: if the sums of a weight along the grids stay
-  bounded, then the weights `w (f(s-), f s)` are summable. For the squared increments, this is
-  `IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le`.
+* `IsRightContinuous.summable_of_frequently_sum_le`: if the sums of a weight along the grids are
+  frequently bounded by a constant, then the weights `w (f(s-), f s)` are summable. For the squared
+  increments, this is `IsRightContinuous.summable_norm_sub_sq_of_frequently_sum_le`.
 * `IsCadlag.summable_norm_of_forall_norm_le_mul`: if `r = O(w)` and the weights `w (f(s-), f s)` are
   summable, then the `r (f(s-), f s)` are absolutely summable. For `r (x, y) = O(‖y - x‖ ^ 2)`, this
   is `IsCadlag.summable_norm_of_forall_norm_le_mul_sq`.
@@ -89,47 +91,50 @@ open scoped Topology
 namespace IsRightContinuous
 
 variable {X κ : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X] {l : Filter κ}
-  [l.NeBot] {u : κ → ℕ → X} {N : κ → ℕ} {a t : X}
+  {u : κ → ℕ → X} {N : κ → ℕ} {a t : X}
 
-/-- Let `f` be right-continuous with left values `g`, and let `w` be a nonnegative continuous
-function of two points. If the sums of `w` over the increments of `f` along finer and finer grids in
-`[a, t]` stay bounded, then the family `w (g s, f s)`, over all times `s` of `(a, t]`, is summable.
-This is the real-valued form of `LowerSemicontinuous.tsum_le_liminf_sum_range`. -/
-theorem summable_of_eventually_sum_le {E : Type*} [TopologicalSpace E] {f g : X → E}
+/-- Let `f` be right-continuous with left values `g`, and let `w` be a nonnegative lower
+semicontinuous function of two points. If the sums of `w` over the increments of `f` along finer and
+finer grids in `[a, t]` are frequently bounded by a constant, then the family `w (g s, f s)`, over
+all times `s` of `(a, t]`, is summable. This is the real-valued form of
+`LowerSemicontinuous.tsum_le_liminf_sum_range`. -/
+theorem summable_of_frequently_sum_le {E : Type*} [TopologicalSpace E] {f g : X → E}
     {w : E × E → ℝ} (hf : IsRightContinuous f)
     (hg : ∀ s ∈ Ioc a t, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (g s)))
-    (hwc : Continuous w) (hw : ∀ p, 0 ≤ w p)
+    (hwc : LowerSemicontinuous w) (hw : ∀ p, 0 ≤ w p)
     (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (huJ : ∀ k, ∀ i ≤ N k, u k i ∈ Icc a t)
     (hfine : ∀ s ∈ Icc a t, ∀ U ∈ 𝓝[Icc a t ∩ Ici s] s,
       ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) {C : ℝ}
-    (hC : ∀ᶠ k in l, ∑ i ∈ Finset.range (N k), w (f (u k i), f (u k (i + 1))) ≤ C) :
+    (hC : ∃ᶠ k in l, ∑ i ∈ Finset.range (N k), w (f (u k i), f (u k (i + 1))) ≤ C) :
     Summable fun s : Ioc a t ↦ w (g s, f s) := by
-  obtain ⟨k₀⟩ := l.nonempty_of_neBot
+  obtain ⟨k₀, -⟩ := hC.exists
+  have : l.NeBot := hC.neBot
   have hat : a ≤ t := (huJ k₀ 0 (Nat.zero_le _)).1.trans (huJ k₀ 0 (Nat.zero_le _)).2
-  have hφ : Continuous (uncurry fun x y : E ↦ ENNReal.ofReal (w (x, y))) :=
-    ENNReal.continuous_ofReal.comp hwc
-  have hle := hφ.lowerSemicontinuous.tsum_le_liminf_sum_range (left_mem_Icc.2 hat)
+  have hφ : LowerSemicontinuous (uncurry fun x y : E ↦ ENNReal.ofReal (w (x, y))) :=
+    ENNReal.continuous_ofReal.comp_lowerSemicontinuous hwc ENNReal.ofReal_mono
+  have hle := hφ.tsum_le_liminf_sum_range (left_mem_Icc.2 hat)
     (S := Ioc a t) (fun s hs ↦ ⟨Ioc_subset_Icc_self hs, hs.1⟩)
     (fun s _ ↦ (continuousWithinAt_Ioi_iff_Ici.1 (hf s)).mono inter_subset_right) hg hu huJ hfine
   refine (ENNReal.summable_toReal (hle.trans_lt ?_).ne).congr fun s ↦ ENNReal.toReal_ofReal (hw _)
   refine (liminf_le_of_frequently_le' (x := ENNReal.ofReal C) ?_).trans_lt ENNReal.ofReal_lt_top
-  refine (hC.mono fun k hk ↦ ?_).frequently
+  refine hC.mono fun k hk ↦ ?_
   rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ hw _]
   exact ENNReal.ofReal_le_ofReal hk
 
 /-- **Square-summability of the jumps.** Let `f` be right-continuous with left values `g`, and
-suppose that the sums of its squared increments along finer and finer grids in `[a, t]` stay
-bounded. Then the squares of its jumps on `(a, t]` are summable. -/
-theorem summable_norm_sub_sq_of_eventually_sum_le {E : Type*} [SeminormedAddCommGroup E]
+suppose that the sums of its squared increments along finer and finer grids in `[a, t]` are
+frequently bounded by a constant. Then the squares of its jumps on `(a, t]` are summable. -/
+theorem summable_norm_sub_sq_of_frequently_sum_le {E : Type*} [SeminormedAddCommGroup E]
     {f g : X → E} (hf : IsRightContinuous f)
     (hg : ∀ s ∈ Ioc a t, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (g s)))
     (hu : ∀ k, MonotoneOn (u k) (Iic (N k))) (huJ : ∀ k, ∀ i ≤ N k, u k i ∈ Icc a t)
     (hfine : ∀ s ∈ Icc a t, ∀ U ∈ 𝓝[Icc a t ∩ Ici s] s,
       ∀ᶠ k in l, ∃ i ≤ N k, s ≤ u k i ∧ u k i ∈ U) {C : ℝ}
-    (hC : ∀ᶠ k in l, ∑ i ∈ Finset.range (N k), ‖f (u k (i + 1)) - f (u k i)‖ ^ 2 ≤ C) :
+    (hC : ∃ᶠ k in l, ∑ i ∈ Finset.range (N k), ‖f (u k (i + 1)) - f (u k i)‖ ^ 2 ≤ C) :
     Summable fun s : Ioc a t ↦ ‖f s - g s‖ ^ 2 :=
-  hf.summable_of_eventually_sum_le (w := fun p ↦ ‖p.2 - p.1‖ ^ 2) hg (by fun_prop)
-    (fun _ ↦ sq_nonneg _) hu huJ hfine hC
+  have hwc : Continuous fun p : E × E ↦ ‖p.2 - p.1‖ ^ 2 := by fun_prop
+  hf.summable_of_frequently_sum_le (w := fun p ↦ ‖p.2 - p.1‖ ^ 2) hg
+    hwc.lowerSemicontinuous (fun _ ↦ sq_nonneg _) hu huJ hfine hC
 
 end IsRightContinuous
 
@@ -143,8 +148,8 @@ section Weight
 variable {E : Type*} [PseudoMetricSpace E] {f g : X → E} {r : E × E → G} {w : E × E → ℝ}
 
 /-- Let `f` be càdlàg with left values `g`. If `‖r (x, y)‖` is at most a multiple of `w (x, y)` for
-values `x` and `y` of the path close to each other, and the family `w (g s, f s)`, over all times
-`s` of `(a, t]`, is summable, then so is `‖r (g s, f s)‖`. -/
+points `x` and `y` close to each other in the closure of the image of `[a, t]` under `f`, and the
+family `w (g s, f s)`, over all times `s` of `(a, t]`, is summable, then so is `‖r (g s, f s)‖`. -/
 theorem summable_norm_of_forall_norm_le_mul (hf : IsCadlag f)
     (hg : ∀ s ∈ Ioc a t, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (g s))) {c δ : ℝ} (hδ : 0 < δ)
     (hr : ∀ x ∈ closure (f '' Icc a t), ∀ y ∈ closure (f '' Icc a t), dist x y < δ →
@@ -162,15 +167,16 @@ theorem summable_norm_of_forall_norm_le_mul (hf : IsCadlag f)
 
 /-- **Sums along grids of a càdlàg path converge to a sum over all times.** Let `f` be a càdlàg path
 with left values `g`, and let `r` be a continuous function of two points, small compared with a
-nonnegative continuous weight `w` for nearby values of the path. Along finer and finer grids in
-`[a, t]` on which the sums of `w` over the increments of `f` stay bounded, the sums of `r` converge
-to the sum of `r (g s, f s)` over all times `s` of `(a, t]`. If `r` vanishes on the diagonal, this
-is a sum over the jumps of `f`. The limit series converges absolutely, by
-`IsRightContinuous.summable_of_eventually_sum_le` and
+nonnegative lower semicontinuous weight `w` for nearby points of the closure of the image of
+`[a, t]` under `f`. Along finer and finer grids in `[a, t]` on which the sums of `w` over the
+increments of `f` stay bounded, the sums of `r` converge to the sum of `r (g s, f s)` over all times
+`s` of `(a, t]`. If `r` vanishes on the diagonal, this is a sum over the jumps of `f`. If `l` is not
+the trivial filter, the limit series converges absolutely, by
+`IsRightContinuous.summable_of_frequently_sum_le` and
 `IsCadlag.summable_norm_of_forall_norm_le_mul`. -/
 theorem tendsto_sum_range_of_forall_norm_le_mul [CompleteSpace G] (hf : IsCadlag f)
     (hg : ∀ s ∈ Ioc a t, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (g s)))
-    (hrc : Continuous r) (hwc : Continuous w) (hw : ∀ p, 0 ≤ w p)
+    (hrc : Continuous r) (hwc : LowerSemicontinuous w) (hw : ∀ p, 0 ≤ w p)
     (hr : ∀ ε > 0, ∃ δ > 0, ∀ x ∈ closure (f '' Icc a t), ∀ y ∈ closure (f '' Icc a t),
       dist x y < δ → ‖r (x, y)‖ ≤ ε * w (x, y))
     {κ : Type*} {l : Filter κ} {u : κ → ℕ → X} {N : κ → ℕ}
@@ -182,7 +188,8 @@ theorem tendsto_sum_range_of_forall_norm_le_mul [CompleteSpace G] (hf : IsCadlag
       (𝓝 (∑' s : Ioc a t, r (g s, f s))) := by
   rcases l.eq_or_neBot with rfl | _
   · exact tendsto_bot
-  have hsw := hf.isRightContinuous.summable_of_eventually_sum_le hg hwc hw hu huJ hfine hC
+  have hsw :=
+    hf.isRightContinuous.summable_of_frequently_sum_le hg hwc hw hu huJ hfine hC.frequently
   obtain ⟨k₀⟩ := l.nonempty_of_neBot
   have hat : a ≤ t := (huJ k₀ 0 (Nat.zero_le _)).1.trans (huJ k₀ 0 (Nat.zero_le _)).2
   have hSJ : Ioc a t ⊆ Icc a t ∩ Ioi a := fun s hs ↦ ⟨Ioc_subset_Icc_self hs, hs.1⟩
@@ -227,9 +234,10 @@ theorem summable_norm_of_forall_norm_le_mul_sq (hf : IsCadlag f)
 /-- **Pathwise sums of a second-order remainder.** Let `f` be a càdlàg path with left values `g`,
 and let `r` be continuous with `r (x, y) = o(‖y - x‖ ^ 2)` uniformly on compact sets. Along finer
 and finer grids in `[a, t]` on which the sums of the squared increments of `f` stay bounded, the
-sums of `r` over the increments of `f` converge to the sum of `r` over its jumps in `(a, t]`. The
-limit series converges absolutely, by `IsRightContinuous.summable_norm_sub_sq_of_eventually_sum_le`
-and `IsCadlag.summable_norm_of_forall_norm_le_mul_sq`. -/
+sums of `r` over the increments of `f` converge to the sum of `r` over its jumps in `(a, t]`. If
+`l` is not the trivial filter, the limit series converges absolutely, by
+`IsRightContinuous.summable_norm_sub_sq_of_frequently_sum_le` and
+`IsCadlag.summable_norm_of_forall_norm_le_mul_sq`. -/
 theorem tendsto_sum_range_of_forall_norm_le_mul_sq [CompleteSpace G] (hf : IsCadlag f)
     (hg : ∀ s ∈ Ioc a t, Tendsto (fun v : Iio s ↦ f v) atTop (𝓝 (g s))) (hrc : Continuous r)
     (hr : ∀ K, IsCompact K → ∀ ε > 0, ∃ δ > 0, ∀ x ∈ K, ∀ y ∈ K, ‖y - x‖ < δ →
@@ -241,8 +249,9 @@ theorem tendsto_sum_range_of_forall_norm_le_mul_sq [CompleteSpace G] (hf : IsCad
     (hC : ∀ᶠ k in l, ∑ i ∈ Finset.range (N k), ‖f (u k (i + 1)) - f (u k i)‖ ^ 2 ≤ C) :
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k), r (f (u k i), f (u k (i + 1)))) l
       (𝓝 (∑' s : Ioc a t, r (g s, f s))) := by
+  have hwc : Continuous fun p : E × E ↦ ‖p.2 - p.1‖ ^ 2 := by fun_prop
   refine hf.tendsto_sum_range_of_forall_norm_le_mul (w := fun p ↦ ‖p.2 - p.1‖ ^ 2) hg hrc
-    (by fun_prop) (fun _ ↦ sq_nonneg _) (fun ε hε ↦ ?_) hu huJ hfine hC
+    hwc.lowerSemicontinuous (fun _ ↦ sq_nonneg _) (fun ε hε ↦ ?_) hu huJ hfine hC
   obtain ⟨δ, hδ, h⟩ := hr _ (hf.isCompact_closure_image (isCompact_Icc (a := a) (b := t))) ε hε
   exact ⟨δ, hδ, fun x hx y hy hxy ↦ h x hx y hy (dist_eq_norm_sub' x y ▸ hxy)⟩
 

@@ -125,8 +125,9 @@ theorem leftStep_eq_of_covBy (hp : p ∈ s) (h : p ⋖ t) : leftStep s t = p :=
 
 /-- If `u 0 < u 1 < ⋯ < u n` are the points of `insert ⊥ s`, the left step at `u (i + 1)` is
 `u i`. -/
-theorem leftStep_eq_of_strictMonoOn {u : ℕ → ι} {n i : ℕ} (hu : StrictMonoOn u (Set.Iic n))
-    (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) (hi : i < n) : leftStep s (u (i + 1)) = u i := by
+theorem leftStep_eq_of_strictMonoOn (s : Finset ι) {u : ℕ → ι} {n i : ℕ}
+    (hu : StrictMonoOn u (Set.Iic n)) (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) (hi : i < n) :
+    leftStep s (u (i + 1)) = u i := by
   refine le_antisymm (leftStep_le_iff.2 fun j hj hji ↦ ?_) ?_
   · obtain ⟨m, hm, rfl⟩ := hus.ge (Set.mem_insert_of_mem ⊥ (mem_coe.2 hj))
     exact hu.monotoneOn hm hi.le (Nat.le_of_lt_succ ((hu.lt_iff_lt hm hi).1 hji))

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Monoid.Canonical.Defs
 public import Mathlib.Algebra.Order.Sub.Unbundled.Basic
 public import Mathlib.Data.Finset.Max
 public import TauCeti.Order.LeftStep
+import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Spacings of a finite set
@@ -47,25 +48,21 @@ theorem sum_tsub_sup_filter_lt {α : Type*} [AddCommMonoid α] [LinearOrder α] 
 with `φ ⊥ ⊥ = 0`. The sum over `d ∈ s` of `φ` at the left step of `d` and at `d` is the sum of `φ`
 over the consecutive points `u i` and `u (i + 1)`. -/
 theorem sum_leftStep_eq_sum_range {ι M : Type*} [LinearOrder ι] [OrderBot ι] [AddCommMonoid M]
-    {s : Finset ι} {u : ℕ → ι} {n : ℕ} (hu : StrictMonoOn u (Set.Iic n))
+    (s : Finset ι) {u : ℕ → ι} {n : ℕ} (hu : StrictMonoOn u (Set.Iic n))
     (hus : u '' Set.Iic n = insert ⊥ (s : Set ι)) {φ : ι → ι → M} (hφ : φ ⊥ ⊥ = 0) :
     ∑ d ∈ s, φ (s.leftStep d) d = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
   have hu0 : u 0 = ⊥ := by
     obtain ⟨m, hm, h⟩ := hus.ge (Set.mem_insert ⊥ _)
     exact le_bot_iff.1 ((hu.monotoneOn n.zero_le hm m.zero_le).trans_eq h)
   have himg : insert ⊥ s = (range (n + 1)).image u := coe_injective <| by
-    rw [coe_insert, ← hus, coe_image]
-    congr 1
-    ext i
-    simp [Nat.lt_succ_iff]
+    rw [coe_insert, ← hus, coe_image, Nat.range_succ_eq_Iic, coe_Iic]
   calc ∑ d ∈ s, φ (s.leftStep d) d
     _ = ∑ d ∈ insert ⊥ s, φ (s.leftStep d) d :=
       (sum_insert_of_eq_zero_if_notMem fun _ ↦ by rw [leftStep_bot, hφ]).symm
     _ = ∑ i ∈ range (n + 1), φ (s.leftStep (u i)) (u i) := by
-      rw [himg, sum_image fun i hi j hj h ↦ hu.injOn (Nat.lt_succ_iff.1 (mem_range.1 hi))
-        (Nat.lt_succ_iff.1 (mem_range.1 hj)) h]
+      rw [himg, sum_image (by rw [Nat.range_succ_eq_Iic, coe_Iic]; exact hu.injOn)]
     _ = ∑ i ∈ range n, φ (u i) (u (i + 1)) := by
       rw [sum_range_succ', hu0, leftStep_bot, hφ, add_zero]
-      exact sum_congr rfl fun i hi ↦ by rw [leftStep_eq_of_strictMonoOn hu hus (mem_range.1 hi)]
+      exact sum_congr rfl fun i hi ↦ by rw [s.leftStep_eq_of_strictMonoOn hu hus (mem_range.1 hi)]
 
 end Finset

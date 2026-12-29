@@ -43,7 +43,7 @@ variable {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {g g' : α → E
 /-- The sum of the sizes `edist (g' s) (g s)` of the jumps of `g` at finitely many times of
 `(a, b]`, where `g' s` is the left value of `g` at `s`, is at most the variation of `g` on
 `[a, b]`. -/
-theorem sum_edist_le_of_tendsto (F : Finset α) (hF : ∀ s ∈ F, s ∈ Ioc a b)
+theorem sum_edist_le_of_tendsto {F : Finset α} (hF : ∀ s ∈ F, s ∈ Ioc a b)
     (hg' : ∀ s ∈ F, Tendsto (fun x : Iio s ↦ g x) atTop (𝓝 (g' s))) :
     ∑ s ∈ F, edist (g' s) (g s) ≤ eVariationOn g (Icc a b) := by
   induction F using Finset.induction_on_max generalizing b with
@@ -76,10 +76,9 @@ theorem tsum_edist_le_of_tendsto
     ∑' s : Ioc a b, edist (g' s) (g s) ≤ eVariationOn g (Icc a b) := by
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun F ↦ ?_
-  have hF : ∀ s ∈ F.map (Function.Embedding.subtype _), s ∈ Ioc a b := fun s hs ↦ by
-    obtain ⟨t, -, rfl⟩ := Finset.mem_map.1 hs
-    exact t.property
-  simpa using sum_edist_le_of_tendsto _ hF fun s hs ↦ hg' s (hF s hs)
+  have hF : ∀ s ∈ F.map (Function.Embedding.subtype _), s ∈ Ioc a b :=
+    fun _ hs ↦ F.property_of_mem_map_subtype hs
+  simpa using sum_edist_le_of_tendsto hF fun s hs ↦ hg' s (hF s hs)
 
 end eVariationOn
 
@@ -95,7 +94,7 @@ theorem sum_edist_leftLim_le (f : α → M) {F : Finset α} (hF : ∀ x ∈ F, x
     ∑ x ∈ F, edist (f x) (f.leftLim x) ≤ eVariationOn f (Icc a b) := by
   classical
   have hle := sum_edist_le_of_tendsto (g := f) (g' := f.leftLim) (b := b)
-    (F.filter fun x ↦ f.leftLim x ≠ f x) (fun x hx ↦ hF x (Finset.mem_filter.1 hx).1)
+    (F := F.filter fun x ↦ f.leftLim x ≠ f x) (fun x hx ↦ hF x (Finset.mem_filter.1 hx).1)
     fun x hx ↦ ?_
   · simp_rw [edist_comm (f _)]
     refine (Finset.sum_filter_of_ne (p := fun x ↦ f.leftLim x ≠ f x)
@@ -118,9 +117,7 @@ theorem tsum_edist_leftLim_le (f : α → M) :
   have := Finset.sum_map F (Function.Embedding.subtype _) (fun x ↦ edist (f x) (f.leftLim x))
   rw [Function.Embedding.coe_subtype] at this
   rw [← this]
-  refine sum_edist_leftLim_le f fun x hx ↦ ?_
-  obtain ⟨y, -, rfl⟩ := Finset.mem_map.1 hx
-  exact y.property
+  exact sum_edist_leftLim_le f fun _ hx ↦ F.property_of_mem_map_subtype hx
 
 end eVariationOn
 

@@ -93,7 +93,7 @@ theorem exists_monotone_grid_sum_leftStep_eq {ι κ M : Type*} [LinearOrder ι] 
   choose u hu hus huD huN _ _ using fun k ↦
     (insert ⊥ (D k)).exists_strictMonoOn_Iic_surj (Finset.insert_nonempty ⊥ (D k))
   refine ⟨fun k ↦ (insert ⊥ (D k)).card - 1, u, hu, fun k i ↦ ⟨bot_le, ?_⟩, fun s hs U hU ↦ ?_,
-    fun k φ hφ ↦ Finset.sum_leftStep_eq_sum_range (hus k)
+    fun k φ hφ ↦ (D k).sum_leftStep_eq_sum_range (hus k)
       ((huN k).trans (Finset.coe_insert _ _)) hφ⟩
   · obtain h | h := Finset.mem_insert.1 (huD k i)
     exacts [h ▸ bot_le, hDt k _ h]

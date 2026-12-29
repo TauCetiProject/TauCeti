@@ -37,7 +37,8 @@ limit is `0` when `f` and `g` have no common jump in `(a, b]`; for continuous pa
 The time set is any conditionally complete linear order. A jump is measured from the left value of
 the path, which is its value at the predecessor if there is one and its left limit otherwise. For
 real paths on `ℝ≥0` the left values are the left limits, the products of the jumps are
-`(f u - f(u-)) (g u - g(u-))`, and the grids become fine as soon as their mesh tends to zero.
+`(f u - f(u-)) (g u - g(u-))`, and grids from `a` to `b` become fine as soon as their mesh tends to
+zero.
 
 This pathwise identity shows that a finite-variation càdlàg path and a càdlàg path without common
 jumps have vanishing discrete covariation, as in the proof that the jumps of a Lévy process in a
@@ -96,13 +97,13 @@ theorem IsCadlag.tendsto_sum_apply_sub_of_boundedVariationOn {κ X 𝕜 E F G : 
       B (f (u k (i + 1)) - f (u k i)) (g (u k (i + 1)) - g (u k i))) l
       (𝓝 (∑' s : Ioc a b, B (f s - f' s) (g s - g' s))) := by
   -- Apply the general theorem to the path `(f, g)`, with the increments of `g` as weight.
-  have hfg : IsCadlag fun x ↦ (f x, g x) :=
-    hf.continuous_comp₂ (φ := Prod.mk) hg continuous_id
+  have hfg := hf.prodMk hg
+  have hwc : Continuous fun p : (E × F) × E × F ↦ dist p.1.2 p.2.2 := by fun_prop
   refine hfg.tendsto_sum_range_of_forall_norm_le_mul (g := fun s ↦ (f' s, g' s))
     (r := fun p : (E × F) × E × F ↦ B (p.2.1 - p.1.1) (p.2.2 - p.1.2))
     (w := fun p ↦ dist p.1.2 p.2.2) (fun s hs ↦ (hf' s hs).prodMk_nhds (hg' s hs))
     (B.continuous₂.comp (f := fun p : (E × F) × E × F ↦ (p.2.1 - p.1.1, p.2.2 - p.1.2))
-      (by fun_prop)) (by fun_prop) (fun _ ↦ dist_nonneg) (fun ε hε ↦ ?_) hu huJ hfine
+      (by fun_prop)) hwc.lowerSemicontinuous (fun _ ↦ dist_nonneg) (fun ε hε ↦ ?_) hu huJ hfine
     (C := (eVariationOn g (Icc a b)).toReal) (.of_forall fun k ↦ ?_)
   · obtain ⟨δ, hδ, h⟩ := B.exists_forall_norm_apply_apply_le hε
     refine ⟨δ, hδ, fun x _ y _ hxy ↦ ?_⟩
