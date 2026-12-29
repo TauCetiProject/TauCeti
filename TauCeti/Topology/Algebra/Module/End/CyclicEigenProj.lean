@@ -25,7 +25,7 @@ variable {𝕜 V : Type*} [Field 𝕜] [AddCommGroup V]
   [Module 𝕜 V] [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousConstSMul 𝕜 V]
 
 /-- The finite Fourier projector associated to the residue class `a`.
-For `ξ ^ m = 1` and `(m : 𝕜) ≠ 0`, it sends vectors fixed by `A ^ m` to the
+For `ξ ^ m = 1`, it sends vectors fixed by `A ^ m` to the
 `ξ ^ a` eigenspace. For `ξ ≠ 0` and `(m : 𝕜) ≠ 0`, it fixes that eigenspace. -/
 noncomputable def cyclicEigenProj (A : V →L[𝕜] V) (ξ : 𝕜) (m a : ℕ) : V →L[𝕜] V :=
   (m : 𝕜)⁻¹ • ∑ j ∈ Finset.range m,
@@ -49,8 +49,10 @@ theorem cyclicEigenProj_apply_eq_moduleEnd_cyclicEigenProj {A : V →L[𝕜] V} 
 /-- The Fourier projector sends vectors fixed by `A ^ m` to the `ξ ^ a` eigenspace. -/
 theorem cyclicEigenProj_apply_mem_eigenspace_of_pow_apply_eq_self
     {A : V →L[𝕜] V} {ξ : 𝕜} {m a : ℕ} {v : V}
-    (hm : (m : 𝕜) ≠ 0) (hξ : ξ ^ m = 1) (hv : (A ^ m) v = v) :
+    (hξ : ξ ^ m = 1) (hv : (A ^ m) v = v) :
     A (cyclicEigenProj A ξ m a v) = ξ ^ a • cyclicEigenProj A ξ m a v := by
+  by_cases hm : (m : 𝕜) = 0
+  · simp [cyclicEigenProj_apply, hm]
   have hm0 : m ≠ 0 := fun h ↦ hm (by simp [h])
   have hξ0 : ξ ≠ 0 := by
     intro h
