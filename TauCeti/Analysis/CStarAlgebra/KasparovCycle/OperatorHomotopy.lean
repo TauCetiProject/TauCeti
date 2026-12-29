@@ -121,8 +121,7 @@ theorem map (h : P.IsOperatorHomotopic Q)
   refine ⟨fun t ↦ (R t).map U, ?_, fun t ↦ by simp [hS t],
     fun t ↦ NonUnitalStarAlgHom.ext fun a ↦ by simp [hφ t], rfl, rfl⟩
   simp only [op_map, CStarModuleUnitary.conjStarAlgEquiv_apply]
-  exact continuous_comp.comp
-    ((continuous_comp.comp (continuous_const.prodMk hc)).prodMk continuous_const)
+  fun_prop
 
 /-- Restriction along a graded homomorphism preserves operator homotopy. -/
 theorem comap (h : P.IsOperatorHomotopic Q) (f : A' →⋆ₙₐ[ℂ] A) (hf : α'.IsGradedHom α f) :

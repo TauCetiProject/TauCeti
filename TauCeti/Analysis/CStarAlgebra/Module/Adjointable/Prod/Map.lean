@@ -157,10 +157,7 @@ theorem prodMap_mem_compactOperator_iff {T : AdjointableMap A E E'}
 theorem continuous_prodMap : Continuous fun p : AdjointableMap A E E' × AdjointableMap A F F' ↦
     prodMap p.1 p.2 := by
   simp only [prodMap_def]
-  exact (continuous_comp.comp (continuous_const.prodMk
-    (continuous_comp.comp (continuous_fst.prodMk continuous_const)))).add
-      (continuous_comp.comp (continuous_const.prodMk
-        (continuous_comp.comp (continuous_snd.prodMk continuous_const))))
+  fun_prop
 
 /-- The direct sum `b ↦ φ b ⊕ ψ b` of two `⋆`-homomorphisms into adjointable operators. -/
 noncomputable def prodStarHom {B : Type*} [NonUnitalNonAssocSemiring B] [Star B] [Module ℂ B]

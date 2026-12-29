@@ -725,6 +725,14 @@ theorem continuous_comp :
     (isometry_toContinuousLinearMap.continuous.comp continuous_fst).clm_comp
       (isometry_toContinuousLinearMap.continuous.comp continuous_snd)
 
+/-- The composition of two continuous families of adjointable operators is continuous for the
+operator norm. -/
+@[fun_prop]
+theorem _root_.Continuous.adjointableMap_comp {X : Type*} [TopologicalSpace X]
+    {S : X → AdjointableMap A F G} {T : X → AdjointableMap A E F} (hS : Continuous S)
+    (hT : Continuous T) : Continuous fun x ↦ (S x).comp (T x) :=
+  continuous_comp.comp (hS.prodMk hT)
+
 /-- Evaluation at a vector is continuous for the operator norm on `AdjointableMap A E F`. -/
 instance instContinuousEvalConst : ContinuousEvalConst (AdjointableMap A E F) E F :=
   .of_continuous_forget isometry_toContinuousLinearMap.continuous
