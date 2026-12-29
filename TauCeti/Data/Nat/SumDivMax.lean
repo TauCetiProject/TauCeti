@@ -55,12 +55,7 @@ over `a ∈ [1, b)` of `f a b / b`. -/
 private theorem sum_Icc_filter_lt_div_max_eq {K : Type*} [DivisionSemiring K] (f : ℕ → ℕ → K)
     {n b : ℕ} (hb : b ∈ Icc 1 n) :
     ∑ a ∈ Icc 1 n with a < b, f a b / (max a b : ℕ) = ∑ a ∈ Ico 1 b, f a b / b := by
-  have hfilt : {a ∈ Icc 1 n | a < b} = Ico 1 b := by
-    ext a
-    simp only [mem_filter, mem_Icc, mem_Ico]
-    have := mem_Icc.mp hb
-    omega
-  rw [hfilt]
+  rw [← Ico_add_one_right_eq_Icc, Ico_filter_lt_of_le_right (by have := mem_Icc.mp hb; omega)]
   refine sum_congr rfl fun a ha ↦ ?_
   rw [max_eq_right (mem_Ico.mp ha).2.le]
 
@@ -103,10 +98,7 @@ theorem sum_sum_Icc_filter_ne_gcd_div_max_le (n : ℕ) :
     have h := ArithmeticFunction.sum_Ioc_sigma_zero_le_mul_one_add_log
       (Z := (n : ℝ)) (by exact_mod_cast hn)
     rw [Nat.floor_natCast] at h
-    have hIcc : Icc 1 n = Ioc 0 n := by
-      ext a
-      simp only [mem_Icc, mem_Ioc]
-      omega
+    have hIcc : Icc 1 n = Ioc 0 n := Icc_add_one_left_eq_Ioc 0 n
     simpa only [hIcc, ArithmeticFunction.sigma_zero_apply] using h
   calc 2 • ∑ b ∈ Icc 1 n, ∑ a ∈ Icc 1 n with a < b, (gcd a b : ℝ) / max a b
       ≤ 2 • ∑ b ∈ Icc 1 n, ((#b.divisors : ℝ) - 1) := nsmul_le_nsmul_right (sum_le_sum hin) 2

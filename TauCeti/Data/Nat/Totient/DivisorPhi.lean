@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
 /-!
 # The divisor sum `Φ(n) = ∑_{d ∣ n} φ(d) / d`
@@ -86,12 +87,9 @@ theorem sum_Ioc_gcd_eq_sum_divisors (n : ℕ) :
   calc ∑ a ∈ Finset.Ioc 0 n, gcd a n
       = ∑ a ∈ Finset.Ioc 0 n, ∑ d ∈ n.divisors with d ∣ a, φ d := by
         refine Finset.sum_congr rfl fun a _ ↦ ?_
-        rw [← sum_totient (gcd a n)]
-        congr 1
-        ext d
-        simp only [mem_divisors, Finset.mem_filter, dvd_gcd_iff, ne_eq, gcd_eq_zero_iff, hn,
-          and_false, not_false_eq_true, and_true]
-        exact and_comm
+        have h := ArithmeticFunction.gcd_pow_eq_sum_jordanTotient 1 a hn
+        simp only [pow_one, ArithmeticFunction.jordanTotient_one_apply] at h
+        exact_mod_cast h
     _ = ∑ d ∈ n.divisors, ∑ a ∈ Finset.Ioc 0 n with d ∣ a, φ d := by
         simp only [Finset.sum_filter]
         exact Finset.sum_comm
