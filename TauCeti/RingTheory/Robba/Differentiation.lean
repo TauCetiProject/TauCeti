@@ -51,12 +51,10 @@ theorem hasDerivAt_eval (f : LaurentOn K I) {x : L} (hx : x ≠ 0)
   have hxpos := norm_pos_iff.2 hx
   have hnhds : I ∈ 𝓝 ‖x‖ := mem_interior_iff_mem_nhds.1 hI
   -- Use a larger radius for the positive powers and a smaller one for the negative powers.
-  obtain ⟨l, u, ⟨hl, hu⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1
-    (inter_mem hnhds (Ioi_mem_nhds hxpos))
-  obtain ⟨r, hxr, hru⟩ := exists_between hu
-  obtain ⟨s, hls, hsx⟩ := exists_between hl
-  have hr := hsub (show r ∈ Set.Ioo l u from ⟨hl.trans hxr, hru⟩)
-  have hs := hsub (show s ∈ Set.Ioo l u from ⟨hls, hsx.trans hu⟩)
+  have hpos : ∀ᶠ t in 𝓝 ‖x‖, t ∈ I ∧ 0 < t :=
+    inter_mem hnhds (Ioi_mem_nhds hxpos)
+  obtain ⟨r, hxr, hr⟩ := hpos.exists_gt
+  obtain ⟨s, hsx, hs⟩ := hpos.exists_lt
   let r' : ℝ≥0 := ⟨r, hr.2.le⟩
   let s' : ℝ≥0 := ⟨s, hs.2.le⟩
   have hxr' : ‖x‖ₑ < (r' : ℝ≥0∞) := by
