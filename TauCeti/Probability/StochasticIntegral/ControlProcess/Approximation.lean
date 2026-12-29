@@ -159,13 +159,14 @@ theorem ae_eq_of_tendsto_controlNormSq (hτ : IsStoppingTime 𝓕 τ)
   simpa [sub_eq_zero] using h_le
 
 /-- **Uniqueness of the limit, at all times.** Let `ρ k` be countably many stopping times such that
-almost surely every time `t` is strictly before some `ρ k`. If the squared control seminorms at
-every `ρ k` of `W n - V` and `W' n - V` tend to `0`, and the elementary integrals `W n ●[B] X` and
-`W' n ●[B] X` converge almost surely to `Y` and `Y'`, then `Y` and `Y'` are indistinguishable. -/
+almost surely every time `t` is strictly before some `ρ k`, and let `V` be a jointly strongly
+measurable process. If the squared control seminorms at every `ρ k` of `W n - V` and `W' n - V` tend
+to `0`, and the elementary integrals `W n ●[B] X` and `W' n ●[B] X` converge almost surely to `Y`
+and `Y'`, then `Y` and `Y'` are indistinguishable. -/
 theorem indist_of_tendsto_controlNormSq_sub [CompactIccSpace ι] {κ : Type*} [Countable κ]
     {ρ : κ → Ω → WithTop ι} (hρ : ∀ k, IsStoppingTime 𝓕 (ρ k))
     (hρ_lt : ∀ᵐ ω ∂P, ∀ t : ι, ∃ k, (t : WithTop ι) < ρ k ω)
-    (hV : IsStronglyPredictable 𝓕 V)
+    (hV : StronglyMeasurable (uncurry V))
     (hW : ∀ k, Tendsto (fun n ↦ P.controlNormSq A (ρ k) (⇑(W n) - V)) atTop (𝓝 0))
     (hW' : ∀ k, Tendsto (fun n ↦ P.controlNormSq A (ρ k) (⇑(W' n) - V)) atTop (𝓝 0))
     (hY : ∀ᵐ ω ∂P, ∀ t, Tendsto (fun n ↦ (W n ●[B] X) t ω) atTop (𝓝 (Y t ω)))
@@ -174,9 +175,12 @@ theorem indist_of_tendsto_controlNormSq_sub [CompactIccSpace ι] {κ : Type*} [C
   have h (k : κ) : ∀ᵐ ω ∂P, ∀ t : ι, (t : WithTop ι) < ρ k ω → Y t ω = Y' t ω := by
     refine hA.ae_eq_of_tendsto_controlNormSq hX hX_rc (hρ k) (W := W) (W' := W') ?_
       (hY.mono fun ω hω t _ ↦ hω t) (hY'.mono fun ω hω t _ ↦ hω t)
-    have h_add := hA.tendsto_controlNormSq_add (hρ k) (U := fun n ↦ ⇑(W n) - V)
-      (V := fun n ↦ V - ⇑(W' n)) (fun n ↦ (W n).isStronglyPredictable.sub hV)
-      (fun n ↦ hV.sub (W' n).isStronglyPredictable) (hW k) <| (hW' k).congr fun n ↦
+    have h_simple (U : SimpleProcess E 𝓕) : StronglyMeasurable (uncurry U) :=
+      U.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod
+    have h_add := P.tendsto_controlNormSq_add hA.measurable_stieltjesMeasureOfMono
+      (hρ k).measurable' (U := fun n ↦ ⇑(W n) - V) (V := fun n ↦ V - ⇑(W' n))
+      (fun n ↦ ((h_simple (W n)).sub hV).eNorm) (fun n ↦ (hV.sub (h_simple (W' n))).eNorm)
+      (hW k) <| (hW' k).congr fun n ↦
         Measure.controlNormSq_congr_eNorm (ae_of_all _ fun ω t _ _ ↦ eNorm_sub_rev _ _)
     simpa only [sub_add_sub_cancel] using h_add
   filter_upwards [ae_all_iff.2 h, hρ_lt] with ω hω hω_lt t
@@ -330,7 +334,9 @@ theorem indist_of_le (h₁ : B.IsApproxSeq X A₁ V W₁ P) (h₂ : B.IsApproxSe
   refine h₁.isControlProcess.indist_of_tendsto_controlNormSq_sub hX hX_rc
     (ρ := fun k ω ↦ min (controlTime A₁ V k ω) (controlTime A₂ V k ω))
     (fun k ↦ (h₁.isStoppingTime_controlTime k).min (h₂.isStoppingTime_controlTime k))
-    (ae_of_all _ fun ω t ↦ ?_) h₁.isStronglyPredictable (fun k ↦ ?_) (fun k ↦ ?_) hY hY'
+    (ae_of_all _ fun ω t ↦ ?_)
+    (h₁.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
+    (fun k ↦ ?_) (fun k ↦ ?_) hY hY'
   · obtain ⟨k, hk₁, hk₂⟩ :=
       ((h₁.eventually_lt_controlTime ω t).and (h₂.eventually_lt_controlTime ω t)).exists
     exact ⟨k, lt_min hk₁ hk₂⟩

@@ -61,7 +61,8 @@ of the integral.
 * `ContinuousLinearMap.IsControlProcess.stochIntegral_add`, `stochIntegral_sub`,
   `ContinuousLinearMap.stochIntegral_smul`, `stochIntegral_neg`: linearity in the integrand.
   Homogeneity holds for all integrands. For sums, the integrands are integrable with respect to a
-  common control process; this is the case if one of them is locally bounded
+  common control process; this is the case if one of them is `X`-integrable and the other is
+  predictable, with every path bounded on each interval `[⊥, t]`
   (`IsStochIntegrable.stochIntegral_add_of_bddAbove`).
 
 ## References
@@ -337,7 +338,8 @@ theorem IsControlProcess.indist_stochIntegral_of_tendsto (hA : B.IsControlProces
   obtain ⟨U, hU⟩ := hA.exists_isApproxSeq hV
   refine hA.indist_of_tendsto_controlNormSq_sub hX hX_rc
     (ρ := fun (p : κ × ℕ) ω ↦ min (ρ p.1 ω) (controlTime A V p.2 ω))
-    (fun p ↦ (hρ p.1).min (hU.isStoppingTime_controlTime p.2)) ?_ hV.isStronglyPredictable
+    (fun p ↦ (hρ p.1).min (hU.isStoppingTime_controlTime p.2)) ?_
+    (hV.isStronglyPredictable.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod)
     (fun p ↦ ?_) (fun p ↦ ?_) hY (hU.ae_tendsto_stochIntegral hX hX_rc)
   · filter_upwards [hρ_lt] with ω hω t
     obtain ⟨k, hk⟩ := hω t
@@ -347,12 +349,18 @@ theorem IsControlProcess.indist_stochIntegral_of_tendsto (hA : B.IsControlProces
   · exact Tendsto.controlNormSq_of_le (hU.tendsto_controlNormSq p.2)
       (ae_of_all _ fun ω ↦ min_le_right _ _)
 
+omit [IsFiniteMeasure P] in
 /-- **The stochastic integral extends the elementary integral**: for a simple process `U`, the
-integral `∫ B(U, dX)` is indistinguishable from `U ●[B] X`. -/
+integral `∫ B(U, dX)` is indistinguishable from `U ●[B] X`. The measure need not be finite. -/
 theorem IsControlProcess.stochIntegral_simpleProcess (hA : B.IsControlProcess X A 𝓕 P)
     (U : SimpleProcess E 𝓕) : B.stochIntegral U X 𝓕 P ≡ᵐ[P] (U ●[B] X) := by
-  filter_upwards [(U.isApproxSeq_const hA).ae_tendsto_stochIntegral hX hX_rc] with ω hω t
-  exact tendsto_nhds_unique (hω t) tendsto_const_nhds
+  rcases stochIntegral_eq_zero_or B U X 𝓕 P with ⟨h, -⟩ | ⟨A', W, hW, h⟩
+  · exact absurd ⟨A, _, U.isApproxSeq_const hA⟩ h
+  rw [h]
+  -- the constant sequence is compared with the chosen one for the same control process `A'`
+  exact hW.indist_of_le hX hX_rc (U.isApproxSeq_const hW.isControlProcess)
+    (ae_of_all _ fun _ _ ↦ le_rfl) (ae_of_all _ fun _ ↦ le_rfl) (hW.ae_tendsto hX hX_rc)
+    (ae_of_all _ fun _ _ ↦ tendsto_const_nhds)
 
 /-! ### Dependence on the integrand and on the integrator -/
 
@@ -407,9 +415,13 @@ theorem IsControlProcess.stochIntegral_add (hA : B.IsControlProcess X A 𝓕 P)
       ((h₁.eventually_lt_controlTime ω t).and (h₂.eventually_lt_controlTime ω t)).exists
     exact ⟨k, lt_min hk₁ hk₂⟩
   · simp only [SimpleProcess.coe_add, add_sub_add_comm]
-    exact hA.tendsto_controlNormSq_add (hρ k)
-      (fun n ↦ (W₁ n).isStronglyPredictable.sub hV₁.isStronglyPredictable)
-      (fun n ↦ (W₂ n).isStronglyPredictable.sub hV₂.isStronglyPredictable)
+    have h_meas {V : ι → Ω → E} (hV : IsStronglyPredictable 𝓕 V) (U : SimpleProcess E 𝓕) :
+        Measurable fun p : ι × Ω ↦ ‖(⇑U - V) p.1 p.2‖ₑ :=
+      ((U.isStronglyPredictable.sub hV).stronglyMeasurable_uncurry.mono
+        𝓕.predictable_le_prod).eNorm
+    exact P.tendsto_controlNormSq_add hA.measurable_stieltjesMeasureOfMono (hρ k).measurable'
+      (fun n ↦ h_meas hV₁.isStronglyPredictable (W₁ n))
+      (fun n ↦ h_meas hV₂.isStronglyPredictable (W₂ n))
       (Tendsto.controlNormSq_of_le (h₁.tendsto_controlNormSq k)
         (ae_of_all _ fun ω ↦ min_le_left _ _))
       (Tendsto.controlNormSq_of_le (h₂.tendsto_controlNormSq k)
