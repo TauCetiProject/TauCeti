@@ -128,7 +128,8 @@ theorem differentiableAt_iff_of_autocov_eq_exp (hα : 0 < α) (hs : IsInnerStati
 
 end
 
--- The hypotheses of the two theorems above are satisfied by this family, with `σ = 1`.
+-- The exponentials in `L²` of the Cauchy law (`autocov_expLp_cauchyMeasure`) satisfy the hypotheses
+-- of the theorems above, with `σ = 1`: their periodogram converges to the Lorentzian density.
 example {α : ℝ≥0} (hα : 0 < α) (ξ : ℝ) :
     Tendsto (fun T ↦ periodogram
       (fun t : ℝ ↦ (cauchyMeasure 0 (α / (2 * NNReal.pi))).expLp (2 * π * t)) T ξ) atTop
@@ -138,7 +139,7 @@ example {α : ℝ≥0} (hα : 0 < α) (ξ : ℝ) :
   simpa using tendsto_periodogram_of_autocov_eq_exp (σ := 1) (NNReal.coe_pos.2 hα) hs
     (by simpa using hC) ξ
 
--- This family is differentiable at no time.
+-- The exponentials in `L²` of the Cauchy law are differentiable at no time.
 example {α : ℝ≥0} (hα : 0 < α) (t : ℝ) :
     ¬ DifferentiableAt ℝ
       (fun t : ℝ ↦ (cauchyMeasure 0 (α / (2 * NNReal.pi))).expLp (2 * π * t)) t := by

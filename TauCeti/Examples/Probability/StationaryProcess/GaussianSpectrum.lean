@@ -18,10 +18,10 @@ import TauCeti.Probability.StationaryProcess.Spectral.Moment
 
 A stationary family with the autocovariance `C(τ) = exp (-πτ²)` has the spectral density
 `ξ ↦ exp (-πξ²)`, the density of the centred Gaussian law of variance `1 / (2π)`. Its second
-spectral moment is finite, and `4π² ∫ ξ² exp (-πξ²) dξ = 2π = -C''(0)`: the left side is the
-second moment of the Gaussian law (`TauCeti.integral_sq_mul_exp_neg_pi_mul_sq` is the integral
-against the density) and the right side is obtained by differentiating `C`. Such families exist: the
-exponentials in `L²` of this Gaussian law form one.
+spectral moment is finite, and `4π² ∫ ξ² exp (-πξ²) dξ = 2π = -C''(0)`: the left side is `4π²` times
+the second moment `1 / (2π)` of the Gaussian law (`TauCeti.integral_sq_mul_exp_neg_pi_mul_sq` is the
+integral against the density) and the right side is obtained by differentiating `C`. Such families
+exist: the exponentials in `L²` of this Gaussian law form one.
 -/
 
 public section
@@ -72,7 +72,8 @@ theorem integrable_sq_spectralMeasure_of_autocov_eq_exp_sq
   rw [spectralMeasure_of_autocov_eq_exp_sq hX]
   exact (memLp_id_gaussianReal 2).integrable_sq
 
-/-- A family with autocovariance `exp (-πτ²)` has the second spectral moment `4π² ∫ ξ² dμ = 2π`. -/
+/-- The second spectral moment of a family with autocovariance `exp (-πτ²)` is `1 / (2π)`, in the
+form `4π² ∫ ξ² dμ = 2π`. -/
 theorem integral_sq_spectralMeasure_of_autocov_eq_exp_sq
     (hX : autocov X = fun τ ↦ (Real.exp (-(π * τ ^ 2)) : ℂ)) :
     4 * π ^ 2 * ∫ ξ, ξ ^ 2 ∂(spectralMeasure X) = 2 * π := by
@@ -90,7 +91,7 @@ theorem iteratedDeriv_two_autocov_zero_of_autocov_eq_exp_sq
     iteratedDeriv_two_exp_neg_mul_sq]
   simp
 
--- For a stationary family, the value of `C''(0)` gives the second spectral moment again.
+-- For a stationary family, the value of `C''(0)` gives `4π² ∫ ξ² dμ = 2π` again.
 example (hs : IsInnerStationary ℂ X)
     (hX : autocov X = fun τ ↦ (Real.exp (-(π * τ ^ 2)) : ℂ)) :
     4 * π ^ 2 * ∫ ξ, ξ ^ 2 ∂(spectralMeasure X) = 2 * π := by
