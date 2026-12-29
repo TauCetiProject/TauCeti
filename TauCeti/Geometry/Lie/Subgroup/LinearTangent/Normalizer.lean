@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Conjugation
 public import TauCeti.RepresentationTheory.PolynomialPath
+import TauCeti.LinearAlgebra.End.Adjoin
 import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
@@ -44,10 +45,10 @@ theorem le_normalizer_iff_of_span_conjLinear (hρ : IsClosedEmbedding ρ)
       Submodule.span ℝ (Set.range fun i ↦ Units.conjLinear ℝ (ρ (a i)))) :
     U ≤ Subgroup.normalizer (H : Set G) ↔
       ∀ i, ∀ z ∈ linearTangent ρ H, Units.conjLinear ℝ (ρ (a i)) z ∈ linearTangent ρ H := by
+  rw [Subgroup.le_normalizer_iff]
   constructor
   · intro hn i z hz
-    exact conjLinear_mem_linearTangent H (a i)
-      (fun x hx ↦ (Subgroup.mem_normalizer_iff.mp (hn (ha i)) x).mp hx) hz
+    exact conjLinear_mem_linearTangent H (a i) (hn (a i) (ha i)) hz
   intro h g hg
   have : IsTopologicalGroup G := hρ.isEmbedding.isInducing.isTopologicalGroup ρ
   have hc : IsConnected (H : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
@@ -56,19 +57,13 @@ theorem le_normalizer_iff_of_span_conjLinear (hρ : IsClosedEmbedding ρ)
       ⟨⟨1, Subgroup.one_mem _⟩, isPreconnected_map_conj hc.isPreconnected g⟩
   have ht : linearTangent ρ (H.map (MulAut.conj g).toMonoidHom) ≤ linearTangent ρ H := by
     rw [linearTangent_map_conj]
-    rintro _ ⟨z, hz, rfl⟩
-    have he : Submodule.span ℝ (Set.range fun i ↦ Units.conjLinear ℝ (ρ (a i))) ≤
-        (linearTangent ρ H).comap (LinearMap.applyₗ z) := by
-      apply Submodule.span_le.mpr
-      rintro _ ⟨i, rfl⟩
-      exact h i z hz
-    exact he (hs g hg)
+    refine (Module.End.mem_invtSubmodule_iff_map_le _).mp
+      (TauCeti.mem_invtSubmodule_of_mem_adjoin (R := ℝ) ?_ (Algebra.span_le_adjoin ℝ _ (hs g hg)))
+    rintro _ ⟨i, rfl⟩
+    exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).mpr (h i)
   have hle : H.map (MulAut.conj g).toMonoidHom ≤ H :=
     hρ.le_of_linearTangent_le (isClosed_map_conj hH g) ht
-  exact Subgroup.mem_normalizer_iff_map_conj_eq.mpr
-    (hρ.eq_of_le_of_finrank_linearTangent_le hH
-      hle
-      (finrank_linearTangent_map_conj H ρ g).ge)
+  exact fun x hx ↦ hle (Subgroup.mem_map_of_mem _ hx)
 
 /-- If the generating flows have polynomial conjugation coefficients, a single polynomial
 path from the identity tests normalization of every closed connected subgroup. -/
