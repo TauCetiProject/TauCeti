@@ -150,7 +150,7 @@ def restrictHamiltonHomEquiv (M N : ModuleCat.{u} ℍ) :
         (linearMapEquivCommuteJ_symm_apply (complex_smul M) (complex_smul N) (lift f) x))) }
 
 /-- The forward hom equivalence is the restriction functor on morphisms. -/
-@[simp] theorem restrictHamiltonHomEquiv_apply (f : M ⟶ N) :
+@[simp] theorem restrictHamiltonHomEquiv_apply (M : ModuleCat.{u} ℍ) (f : M ⟶ N) :
     M.restrictHamiltonHomEquiv N f = restrictHamilton.map f := (rfl)
 
 /-- The recovered Hamilton-linear map has the input morphism's values. -/
