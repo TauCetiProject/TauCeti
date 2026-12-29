@@ -231,6 +231,27 @@ theorem envelopingι_smul (h : HasVacuumSymbol Φ hΦ hΦs a n v G) (x : L) {m :
     ← vacuumAction_apply]
   exact h.ι_apply _
 
+/-- **Symbols of invariant states are invariant.** If the modes `x tᵏ` with `k ≥ 0` kill a state, then
+its symbols are functions on the arcs of `L*` invariant under the formal currents `L⟦u⟧`. -/
+theorem mem_currentInvariants_of_forall_envelopingι_smul_eq_zero
+    (h : HasVacuumSymbol Φ hΦ hΦs a n v G)
+    (hv : ∀ (k : ℕ) (x : L),
+      envelopingι c a (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x) • v = 0) :
+    G ∈ ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) := by
+  obtain ⟨w, hw, rfl⟩ := hasVacuumSymbol_iff.1 h
+  rw [orderExtensionArcEquiv_mem_currentInvariants_iff]
+  intro k x
+  have hι (v : V) : vacuumAction Φ hΦ hΦs a (UniversalEnvelopingAlgebra.ι K
+      (ofProd c (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x, 0))) v =
+        envelopingι c a (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x) • v := by
+    rw [vacuumAction_apply, envelopingι_apply, CentralQuotient.ι_apply]
+  -- the mode `x tᵏ` kills the vacuum and the state `v`
+  refine (orderCharacter Φ hΦ hΦs a 0).map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute
+    (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).1) (φ := 0) (fun _ ↦ Commute.zero_right _) ?_ w ?_
+  · rw [hι, envelopingι_smul_vacuum
+      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg k) 1 x), LinearMap.zero_apply]
+  · rw [vacuumAction_apply, hw, hι, hv, LinearMap.zero_apply]
+
 variable [CharZero K]
 
 /-- **Symbols multiply along the action of the center.** For a central state `z`, the symbol of
@@ -247,22 +268,10 @@ theorem centerToEnd {k : ℕ} {z : (vacuumFormalVertexAxioms Φ hΦ hΦs a).cent
 invariant under the formal currents `L⟦u⟧`. -/
 theorem mem_currentInvariants (h : HasVacuumSymbol Φ hΦ hΦs a n v G)
     (hv : v ∈ (vacuumFormalVertexAxioms Φ hΦ hΦs a).center) :
-    G ∈ ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) := by
-  obtain ⟨w, hw, rfl⟩ := hasVacuumSymbol_iff.1 h
-  rw [orderExtensionArcEquiv_mem_currentInvariants_iff]
-  intro k x
-  have hx := single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg k) 1 x
-  have hι (v : V) : vacuumAction Φ hΦ hΦs a (UniversalEnvelopingAlgebra.ι K
-      (ofProd c (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x, 0))) v =
-        envelopingι c a (HahnSeries.single (k : ℤ) (1 : K) ⊗ₜ[K] x) • v := by
-    rw [vacuumAction_apply, envelopingι_apply, CentralQuotient.ι_apply]
-  -- the mode `x tᵏ` kills the vacuum and the central state `v`
-  refine (orderCharacter Φ hΦ hΦs a 0).map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero_of_commute
-    (fun u ↦ (vacuumAction_vacuum_eq_zero_iff u).1) (φ := 0) (fun _ ↦ Commute.zero_right _) ?_ w ?_
-  · rw [hι, envelopingι_smul_vacuum hx, LinearMap.zero_apply]
-  · rw [vacuumAction_apply, hw, hι, LinearMap.zero_apply]
-    exact ((mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero
-      Φ hΦ hΦs a v).1 hv _ hx).symm
+    G ∈ ArcAlgebra.currentInvariants (SymmetricAlgebra.lieModuleDerivation K L L) :=
+  h.mem_currentInvariants_of_forall_envelopingι_smul_eq_zero fun k x ↦
+    (mem_center_vacuumFormalVertexAxioms_iff_forall_envelopingι_smul_eq_zero Φ hΦ hΦs a v).1 hv _
+      (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg k) 1 x)
 
 end HasVacuumSymbol
 

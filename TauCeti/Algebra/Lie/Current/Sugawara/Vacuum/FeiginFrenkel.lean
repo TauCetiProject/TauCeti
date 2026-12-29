@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Classical
 public import TauCeti.Algebra.Lie.Current.Sugawara.Vacuum.Center
 public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
