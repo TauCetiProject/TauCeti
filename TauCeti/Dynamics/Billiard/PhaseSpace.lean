@@ -38,7 +38,7 @@ quotient σ-algebra.
   identified states have the same position.
 * `TauCeti.PolygonalTable.liouville`: the Liouville probability measure `μ_P`, the image of
   `(2π area P)⁻¹ Leb_P ⊗ dθ` (`TauCeti.circleArcLength`).
-* `TauCeti.PolygonalTable.measurePreserving_flip`: time reversal preserves `μ_P`.
+* `TauCeti.PolygonalTable.PhaseSpace.measurePreserving_flip`: time reversal preserves `μ_P`.
 * `TauCeti.PolygonalTable.liouville_setOf_position_mem_eq_zero`: the states whose position lies
   in a Lebesgue-null set form a `μ_P`-null set.
 * `TauCeti.PolygonalTable.liouville_setOf_position_mem_frontier_eq_zero`: the states whose
@@ -410,7 +410,8 @@ instance : IsProbabilityMeasure T.liouville := by
     (ENNReal.mul_ne_top ENNReal.ofReal_ne_top T.volume_carrier_lt_top.ne)
 
 /-- **Time reversal preserves the Liouville measure.** -/
-theorem measurePreserving_flip : MeasurePreserving PhaseSpace.flip T.liouville T.liouville := by
+theorem PhaseSpace.measurePreserving_flip :
+    MeasurePreserving PhaseSpace.flip T.liouville T.liouville := by
   have hneg : MeasurePreserving (fun v : Circle => -v) circleArcLength circleArcLength := by
     have h : (fun v : Circle => -v) = fun v => -1 * v := funext fun v => (neg_one_mul v).symm
     rw [h]

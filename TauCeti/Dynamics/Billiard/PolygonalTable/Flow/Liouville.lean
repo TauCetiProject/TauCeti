@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Dynamics.Billiard.PolygonalTable.Measurable
 import TauCeti.MeasureTheory.Group.Circle.LinearIsometry
 import TauCeti.MeasureTheory.Measure.PiecewiseImage
+import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
 # The billiard flow preserves the Liouville measure
@@ -29,8 +30,9 @@ of these maps. Hence the time-`t` map does not increase the measure of a set
 (`TauCeti.PolygonalTable.volume_prod_image_trajectory_le`). Since `μ_P` is a probability measure and
 the flow consists of bijections, applying this to a set and to its complement gives equality.
 
-The time reversal `J` preserves `μ_P` as well (`TauCeti.PolygonalTable.measurePreserving_flip`), and
-it reverses the flow (`TauCeti.PolygonalTable.PhaseSpace.flip_vadd`).
+The time reversal `J` preserves `μ_P` as well
+(`TauCeti.PolygonalTable.PhaseSpace.measurePreserving_flip`), and it reverses the flow
+(`TauCeti.PolygonalTable.PhaseSpace.flip_vadd`).
 
 ## References
 
@@ -107,27 +109,6 @@ theorem volume_prod_image_trajectory_le {S : Set (ℂ × Circle)}
     _ ≤ (volume.prod circleArcLength) S :=
         (measure_mono inter_subset_left).trans (measure_toMeasurable S).le
 
-/-- The measure `Leb_P ⊗ dθ` of a set of pairs `(x, v)` with `x` in the table is its measure as a
-subset of `ℂ × Circle`. -/
-private theorem comap_volume_prod_apply (B : Set (T.carrier × Circle)) :
-    (volume.comap ((↑) : T.carrier → ℂ)).prod circleArcLength B =
-      (volume.prod circleArcLength) (Prod.map ((↑) : T.carrier → ℂ) id '' B) := by
-  have hm := T.isClosed_carrier.measurableSet
-  have hι : MeasurePreserving (Prod.map ((↑) : T.carrier → ℂ) id)
-      ((volume.comap ((↑) : T.carrier → ℂ)).prod circleArcLength)
-      ((volume.restrict T.carrier).prod circleArcLength) :=
-    (measurePreserving_subtypeVal hm).prod (MeasurePreserving.id _)
-  have hιe : MeasurableEmbedding (Prod.map ((↑) : T.carrier → ℂ) (id : Circle → Circle)) :=
-    (MeasurableEmbedding.subtypeVal hm).prodMap .id
-  have hres : (volume.restrict T.carrier).prod circleArcLength =
-      (volume.prod circleArcLength).restrict (T.carrier ×ˢ univ) := by
-    rw [← Measure.prod_restrict, Measure.restrict_univ]
-  have hsub : Prod.map ((↑) : T.carrier → ℂ) id '' B ⊆ T.carrier ×ˢ univ := by
-    rintro _ ⟨p, -, rfl⟩
-    exact ⟨p.1.property, mem_univ _⟩
-  have h := hι.measure_preimage_emb hιe (Prod.map ((↑) : T.carrier → ℂ) id '' B)
-  rwa [preimage_image_eq _ hιe.injective, hres, Measure.restrict_eq_self _ hsub] at h
-
 /-- A regular state with interior position that is in the set `A` at the time `-t`, for `t ≥ 0`, is
 reached at the time `t` along the trajectory of a forward regular state representing a state of
 `A`. -/
@@ -176,7 +157,8 @@ private theorem liouville_preimage_neg_vadd_le {t : ℝ} (ht : 0 ≤ t) {A : Set
     rw [mem_ofPred_eq, PhaseSpace.position_mk]
     exact ⟨subset_closure p.1.property, hi⟩
   rw [← measure_sdiff_null (s := D) hN0, liouville_apply T (hD.diff hN), liouville_apply T hA,
-    comap_volume_prod_apply, comap_volume_prod_apply]
+    comap_subtypeVal_prod_apply T.isClosed_carrier.measurableSet,
+    comap_subtypeVal_prod_apply T.isClosed_carrier.measurableSet]
   refine mul_le_mul' le_rfl ?_
   calc (volume.prod circleArcLength)
         (Prod.map ((↑) : T.carrier → ℂ) id '' (PhaseSpace.mk ⁻¹' (D \ N)))
