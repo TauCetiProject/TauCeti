@@ -153,7 +153,7 @@ theorem rank_matrix_sub_one_of_cycleType_eq_two_two_two {σ : Perm (Fin 6)}
 /-- The diagonal test for the image of `σ` in Mathlib's `Matrix.symplecticGroup (Fin 2) (ZMod 2)`,
 with its form `Matrix.J`, is the diagonal test for `ι(σ)`: the two are related by the reordering
 `TauCeti.EvenSubset.symplecticIndex` of the basis. -/
-theorem diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff (σ : Perm (Fin 6)) :
+theorem diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff {σ : Perm (Fin 6)} :
     ((permMulEquivSymplecticGroup σ : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) *
         J (Fin 2) (ZMod 2)).diag = 0 ↔ (matrix σ * form).diag = 0 := by
   rw [Iff.comm]
@@ -339,7 +339,7 @@ private theorem rank_and_diag_of_sq_eq_one {σ : Perm (Fin 6)} (h : σ ^ 2 = 1) 
 
 /-- The rank of `A - 1` does not depend on the basis: it is the same for `ι(σ)` and for its
 image `permMulEquivSymplecticGroup σ` in Mathlib's `Sp₄(𝔽₂)`. -/
-theorem rank_coe_permMulEquivSymplecticGroup_sub_one (σ : Perm (Fin 6)) :
+theorem rank_coe_permMulEquivSymplecticGroup_sub_one {σ : Perm (Fin 6)} :
     ((permMulEquivSymplecticGroup σ : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) - 1).rank =
       (matrix σ - 1).rank := by
   rw [coe_permMulEquivSymplecticGroup_apply, ← coe_reindexAlgEquiv (ZMod 2) (ZMod 2),
