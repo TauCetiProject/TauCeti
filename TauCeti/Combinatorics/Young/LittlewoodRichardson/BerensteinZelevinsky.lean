@@ -259,6 +259,13 @@ private theorem sum_arrayPattern_thd {p s : ℕ} (hp : p + 1 < r) (hs : s ≤ p 
         show s + 1 + d - (s + 1) = d by omega, sum_range_succ _ d, sum_range_succ _ (d + 1)]
       ring
 
+/-- The whole sum along a line `k = r - (p + 1)`. -/
+private theorem sum_arrayPattern_thd_top {p : ℕ} (hp : p + 1 < r) :
+    ∑ t ∈ range (p + 1 + 1), arrayPattern r μ ν a (p + 1 - t, t, r - (p + 1)) =
+      ν p - ν (p + 1) := by
+  rw [sum_arrayPattern_thd hp le_rfl, Nat.sub_self, Nat.sub_eq_zero_of_le (Nat.le_succ p),
+    sum_range_zero, sum_range_zero, add_zero, add_zero]
+
 /-- Along a line `i = c + 1`, short of its last term, the partial sums are the slacks of the ballot
 condition, corrected by the defects of the column sums. -/
 private theorem sum_arrayPattern_fst {c s : ℕ} (hs : s + (c + 1) < r) :
@@ -396,12 +403,10 @@ private theorem arrayPattern_patternArray (hy : IsBZPattern r l m n y)
   -- On the line `j = 0` the value is what is missing to the sum along the line `k = r - i`.
   simp only [mem_bzIndex] at hx
   obtain ⟨p, rfl⟩ : ∃ p, i = p + 1 := ⟨i - 1, by omega⟩
-  have h₁ := sum_arrayPattern_thd (r := r) (μ := μ) (ν := ν) (a := patternArray r lam ν y)
-    (p := p) hx.1 le_rfl
+  have h₁ := sum_arrayPattern_thd_top (μ := μ) (ν := ν) (a := patternArray r lam ν y) hx.1
   have h₂ := hy.sum_thd (r - (p + 1)) (by omega) (by omega)
   rw [show r - (r - (p + 1)) = p + 1 by omega, hn (p + 1) (by omega) hx.1, Nat.add_sub_cancel] at h₂
-  rw [Nat.sub_self, Nat.sub_eq_zero_of_le (Nat.le_succ p), sum_range_zero, sum_range_zero,
-    add_zero, add_zero, ← h₂, sum_range_succ' _ (p + 1), sum_range_succ' _ (p + 1)] at h₁
+  rw [← h₂, sum_range_succ' _ (p + 1), sum_range_succ' _ (p + 1)] at h₁
   rw [sum_congr rfl fun t ht => arrayPattern_patternArray_of_one_le (i := p + 1 - (t + 1))
     (j := t + 1) (k := r - (p + 1)) hy hm (by omega) (by
     have := mem_range.mp ht
@@ -563,7 +568,13 @@ theorem sum_bzLabeling_thd (T : LRTableau ν lam μ) {p s : ℕ} (hp : p + 1 < r
   unfold bzLabeling
   rw [sum_arrayPattern_thd hp hs]
   push_cast
-  rfl
+  ring
+
+private theorem sum_bzLabeling_thd_top (T : LRTableau ν lam μ) {p : ℕ} (hp : p + 1 < r) :
+    ∑ t ∈ range (p + 1 + 1), T.bzLabeling r (p + 1 - t, t, r - (p + 1)) =
+      ν.rowLen p - ν.rowLen (p + 1) := by
+  unfold bzLabeling
+  exact sum_arrayPattern_thd_top hp
 
 private theorem sum_rowCount_col (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam μ) (k : ℕ) :
     ∑ p ∈ range r, (T.val.rowCount p k : ℤ) = μ.rowLen k := by
@@ -633,22 +644,18 @@ theorem isBZPattern_bzLabeling (hlam : lam.colLen 0 ≤ r) (T : LRTableau ν lam
       exact Nat.cast_nonneg _
   · intro c hc hcr
     obtain ⟨p, hp⟩ : ∃ p, r - c = p + 1 := ⟨r - c - 1, by omega⟩
-    have h := T.sum_bzLabeling_thd (r := r) (p := p) (by omega) le_rfl
+    have h := T.sum_bzLabeling_thd_top (r := r) (p := p) (by omega)
     rw [show r - (p + 1) = c by omega] at h
-    have := ν.rowLen_anti p (p + 1) (Nat.le_succ p)
-    rw [hp, h, Nat.sub_self, Nat.sub_eq_zero_of_le (Nat.le_succ p), sum_range_zero, sum_range_zero,
-      Nat.add_sub_cancel]
-    omega
+    rw [hp, h, Nat.add_sub_cancel, Nat.cast_sub (ν.rowLen_anti _ _ (Nat.le_succ p))]
   · intro c hc hcr s hs
     obtain ⟨p, hp⟩ : ∃ p, r - c = p + 1 := ⟨r - c - 1, by omega⟩
-    have h := T.sum_bzLabeling_thd (r := r) (p := p) (s := s) (by omega) (by omega)
-    rw [show r - (p + 1) = c by omega] at h
-    rw [hp, h, sub_nonneg, Nat.cast_le]
+    obtain rfl : c = r - (p + 1) := by omega
+    rw [hp] at hs ⊢
     rcases hs.eq_or_lt with rfl | hs
-    · have := ν.rowLen_anti p (p + 1) (Nat.le_succ p)
-      rw [hp, Nat.sub_self, Nat.sub_eq_zero_of_le (Nat.le_succ p), sum_range_zero, sum_range_zero]
-      omega
-    · rw [show p + 1 - s = p - s + 1 by omega]
+    · rw [T.sum_bzLabeling_thd_top (by omega), sub_nonneg, Nat.cast_le]
+      exact ν.rowLen_anti _ _ (Nat.le_succ p)
+    · rw [T.sum_bzLabeling_thd (by omega) hs.le, sub_nonneg, Nat.cast_le,
+        show p + 1 - s = p - s + 1 by omega]
       exact T.val.rowLen_add_sum_range_rowCount_succ_le p (p - s)
 
 /-- A Littlewood–Richardson tableau is determined by its Berenstein–Zelevinsky pattern. -/
