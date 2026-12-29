@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
-public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Inequality
+public import TauCeti.Probability.Percolation.BallUnion.RadiusTail
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Constructions.BorelSpace.BallInclusion
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Ball
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
@@ -162,14 +163,6 @@ theorem IsPoissonRandomMeasure.ae_ballUnion_eq_univ [IsFiniteMeasure ν]
   refine eq_univ_of_forall fun y ↦ mem_ballUnion_iff.2 fun h0 ↦ ?_
   obtain ⟨n, hn⟩ := exists_nat_gt ‖y‖
   exact hω n (measure_mono_null (fun p hp ↦ hp (mem_ball_zero_iff.2 (by linarith))) h0)
-
-/-- When the moment is finite, every multiple of the tail moment is small at a large threshold. -/
-private theorem exists_mul_radiusTail_le {ν : Measure ℝ} {d : ℕ}
-    (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≠ ∞) {C δ : ℝ≥0∞} (hC : C ≠ ∞) (hδ : δ ≠ 0) :
-    ∃ R : ℝ, C * ν.radiusTail d R ≤ δ := by
-  have ht := ENNReal.Tendsto.const_mul (tendsto_radiusTail_atTop hν) (.inr hC)
-  rw [mul_zero] at ht
-  exact (ht.eventually_le_const (pos_iff_ne_zero.2 hδ)).exists
 
 /-- **No covering when the moment is finite.** If `∫ ρ ^ d ν(dρ) < ∞` in dimension `d ≥ 1`, then
 the balls of the Poisson Boolean model almost surely do not cover the space. -/
