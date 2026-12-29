@@ -301,12 +301,12 @@ private theorem isPolynomialFamily_columnClass (n : ℕ) :
 /-- The column products of a class form a polynomial family. -/
 private theorem isPolynomialFamily_elementaryProduct (A : FinAbPGroupClass) :
     IsPolynomialFamily fun p ↦ elementaryProduct p A := by
-  simp only [elementaryProduct_eq_foldl]
-  induction A.2.conjugate.parts.sort (· ≥ ·) using List.reverseRecOn with
+  simp only [elementaryProduct_eq_columnProduct]
+  induction A.2.conjugate.parts.sort (· ≥ ·) with
   | nil => simpa using IsPolynomialFamily.unit
-  | append_singleton l c ih =>
-    simpa only [List.map_append, List.map_cons, List.map_nil, List.foldl_append, List.foldl_cons,
-      List.foldl_nil] using ih.mul (isPolynomialFamily_columnClass c)
+  | cons c l ih =>
+    simpa only [fun p : Nat.Primes ↦ columnProduct_cons p.property c l] using
+      ih.mul (isPolynomialFamily_columnClass c)
 
 /-- Unitriangularity, solved for `u_λ`: it is the column product of `λ` minus a combination of the
 other classes of size `|λ|`. -/
