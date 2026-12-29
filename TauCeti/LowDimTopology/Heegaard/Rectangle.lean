@@ -69,7 +69,7 @@ The counted domains moving one point, which are the empty embedded bigons, are n
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.IsEmptyRectangle.gridDomain_mem_hatDomains`: an empty embedded
-  rectangle in a nice diagram is counted by the hat differential.
+  rectangle whose regions have Euler characteristic one is counted by the hat differential.
 * `TauCeti.HeegaardRegionSystem.IsNice.exists_isEmptyRectangle`: a counted domain moving two points
   is an empty embedded rectangle.
 * `TauCeti.HeegaardRegionSystem.IsNice.mem_hatDomains_iff_exists_isEmptyRectangle`: the resulting
@@ -924,10 +924,12 @@ private theorem pointMeasure_eq_zero (hσ : H.IsCrossingSign σ)
 
 variable [Fintype Region]
 
-/-- **In a nice diagram, the domain of an empty embedded rectangle from `x` to `y` is counted by
-the hat differential from `x` to `y`.** -/
-theorem gridDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (hN : H.IsNice χ)
-    (h : H.IsEmptyRectangle σ x y c k l) : H.gridDomain σ c k l ∈ H.hatDomains χ x y := by
+/-- **The domain of an empty embedded rectangle from `x` to `y` is counted by the hat differential
+from `x` to `y`** when the regions of the rectangle have Euler characteristic one. The rest of the
+diagram need not be nice. -/
+theorem gridDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (h : H.IsEmptyRectangle σ x y c k l)
+    (hχ : ∀ i < k, ∀ j < l, χ (H.regionAt (H.gridCorner σ c i j)) = 1) :
+    H.gridDomain σ c k l ∈ H.hatDomains χ x y := by
   classical
   -- The domain has Euler measure zero, and point measure `1 / 4` at its four corners, so its
   -- Maslov index is one.
@@ -940,8 +942,7 @@ theorem gridDomain_mem_hatDomains (hσ : H.IsCrossingSign σ) (hN : H.IsNice χ)
     rw [map_sum]
     refine sum_eq_zero fun j hj => ?_
     rw [mem_range] at hi hj
-    rw [eulerMeasure_single, (isNice_iff.mp hN _ (h.basepoint_ne i hi j hj)).1,
-      (isSquareAt_iff.mp (h.isSquareGrid i hi j hj)).1]
+    rw [eulerMeasure_single, hχ i hi j hj, (isSquareAt_iff.mp (h.isSquareGrid i hi j hj)).1]
     norm_num
   have hout (i : Fin n) (hi : i ≠ a ∧ i ≠ b) :
       H.pointMeasure (H.gridDomain σ c k l) (H.point x i) = 0 := by
@@ -1096,7 +1097,8 @@ theorem IsNice.exists_isEmptyRectangle [DecidableEq Point] (hN : H.IsNice χ)
     (fun i hi => hDd.pointMeasure_point_eq_zero_of_maslovIndex_le χ hD0
       (hN.maslovIndex_le_eulerMeasure_add_half_hammingDist_of_hammingDist_eq_two hD0 hz hm hμ.le)
       hi) hca.symm
-  have hmem := hR.gridDomain_mem_hatDomains hS.sign hN
+  have hmem := hR.gridDomain_mem_hatDomains hS.sign fun i hi j hj =>
+    (isNice_iff.mp hN _ (hR.basepoint_ne i hi j hj)).1
   have hle := hR.gridDomain_le hS.sign hD0 hS.one_le
   obtain rfl := hN.left_eq_of_mem_hatDomains_of_le hD hmem hle
   exact ⟨c, k, l, hR, (hN.eq_of_mem_hatDomains_of_le hD hmem hle).symm⟩
@@ -1109,7 +1111,8 @@ theorem IsNice.mem_hatDomains_iff_exists_isEmptyRectangle [DecidableEq Point] (h
     (hσ : H.IsConnectedCrossingSign σ) (hm : hammingDist (H.point x) (H.point y) = 2) :
     D ∈ H.hatDomains χ x y ↔ ∃ c k l, H.IsEmptyRectangle σ x y c k l ∧ H.gridDomain σ c k l = D :=
   ⟨fun hD => hN.exists_isEmptyRectangle hσ hD hm, fun ⟨_, _, _, hR, hD⟩ =>
-    hD ▸ hR.gridDomain_mem_hatDomains hσ.isCrossingSign hN⟩
+    hD ▸ hR.gridDomain_mem_hatDomains hσ.isCrossingSign fun i hi j hj =>
+      (isNice_iff.mp hN _ (hR.basepoint_ne i hi j hj)).1⟩
 
 /-- In a nice diagram in which the regions without basepoints have connected boundary, a counted
 domain moving two points has multiplicities zero and one. -/
