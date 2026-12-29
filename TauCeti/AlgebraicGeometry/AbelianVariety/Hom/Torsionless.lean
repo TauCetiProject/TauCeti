@@ -100,9 +100,8 @@ theorem injective_dual_eval_hom (A B : AbelianVariety K) :
   have : IsProper (C ↘ Spec (.of K)) := hi ▸ inferInstance
   have : RelativeDimensionLE 1 (C ↘ Spec (.of K)) := (relativeDimensionLE_iff_of_field _).2 hC.le
   let ψ : (A ⟶ B) →* LineBundleClass A.toScheme :=
-    { toFun g := pairing (G := B.toOver) c (Hom.toOverHom g) (Hom.toOverHom f)
-      map_one' := by rw [Hom.toOverHom_one, pairing_one_left]
-      map_mul' g h := by rw [Hom.toOverHom_mul, pairing_mul_left_of_cubeClass_eq_one hcube] }
+    ((pairingHom hcube A.toOver).flip (Hom.toOverHom f)).comp
+      (MonoidHom.mk' Hom.toOverHom Hom.toOverHom_mul)
   exact ⟨((intersectionNumberHom K i).comp (MonoidHom.toAdditive ψ)).toIntLinearMap,
     by simpa [ψ] using hne⟩
 

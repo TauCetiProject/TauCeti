@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Product
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsion
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Torsionless
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
@@ -90,7 +91,7 @@ theorem finrank_hom_le_finrank_tateModule_mul (A B : AbelianVariety K) (hℓ : (
   have := B.finite_tateModule hℓ
   rw [← Module.finrank_linearMap ℤ_[ℓ] ℤ_[ℓ]]
   exact Module.finrank_le_of_rank_le (LinearMap.rank_le_finrank_padicInt _
-    (injective_dual_eval_hom A B) (exists_eq_pow_smul_of_tateMap_eq hℓ))
+    (Module.rank_lt_aleph0 _ _) (injective_dual_eval_hom A B) (exists_eq_pow_smul_of_tateMap_eq hℓ))
 
 namespace Hom
 
@@ -101,8 +102,8 @@ scoped instance instModuleFinite : Module.Finite ℤ (Additive (A ⟶ B)) := by
   have := A.free_tateModule hℓ
   have := A.finite_tateModule hℓ
   have := B.finite_tateModule hℓ
-  exact LinearMap.finite_int_of_padicInt _ (injective_dual_eval_hom A B)
-    (exists_eq_pow_smul_of_tateMap_eq hℓ)
+  exact LinearMap.finite_int_of_padicInt _ (Module.rank_lt_aleph0 _ _)
+    (injective_dual_eval_hom A B) (exists_eq_pow_smul_of_tateMap_eq hℓ)
 
 /-- **Homomorphism groups of abelian varieties are free `ℤ`-modules**, over any field. -/
 scoped instance instModuleFree : Module.Free ℤ (Additive (A ⟶ B)) := inferInstance
@@ -114,8 +115,7 @@ namespace End
 /-- The endomorphism ring of an abelian variety is a finitely generated `ℤ`-module. In particular
 `End0 A` is a finite-dimensional `ℚ`-algebra, by base change. -/
 instance instModuleFinite : Module.Finite ℤ (End A) :=
-  .of_surjective (AddMonoidHom.mk' (fun f : Additive (A ⟶ A) ↦ ofHom f.toMul)
-    fun f g ↦ ext (by simp)).toIntLinearMap fun x ↦ ⟨.ofMul x.toHom, by simp⟩
+  .of_surjective (compEnd A A (.ofMul (𝟙 A))) fun x ↦ ⟨.ofMul x.toHom, by ext; simp⟩
 
 /-- The endomorphism ring of an abelian variety is a free `ℤ`-module. -/
 instance instModuleFree : Module.Free ℤ (End A) := inferInstance

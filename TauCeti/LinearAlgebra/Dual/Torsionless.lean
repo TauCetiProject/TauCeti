@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.Module.Submodule.Saturation
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # Finiteness of torsionless modules
@@ -49,11 +50,9 @@ theorem Submodule.FG.saturation_nonZeroDivisors {P : Submodule R M} (hP : P.FG)
   have : Module.Finite R P := .of_fg hP
   -- a functional on the saturation is determined by its restriction to `P`
   have hres : Function.Injective (inclusion hPN).dualMap :=
-    (injective_iff_map_eq_zero _).2 fun φ hφ ↦ LinearMap.ext fun x ↦ by
-      obtain ⟨r, hr, hrx⟩ := mem_saturation_iff.1 x.property
-      refine (mem_nonZeroDivisors_iff.1 hr).1 _ ?_
-      rw [← smul_eq_mul, ← map_smul]
-      exact LinearMap.congr_fun hφ ⟨r • x, hrx⟩
+    dualMap_inclusion_injective_of_forall_exists_smul_mem hPN fun x hx ↦ by
+      obtain ⟨r, hr, hrx⟩ := mem_saturation_iff.1 hx
+      exact ⟨r, (isRegular_iff_mem_nonZeroDivisors.2 hr).left, hrx⟩
   have : Module.Finite R (Dual R N) := .of_injective _ hres
   refine Module.Finite.iff_fg.1 (.of_injective (Dual.eval R N) fun x y hxy ↦ ?_)
   exact Subtype.ext (hM (LinearMap.ext fun φ ↦ LinearMap.congr_fun hxy (φ.domRestrict N)))

@@ -40,7 +40,7 @@ Let `φ : M →ₗ[ℤ] T` be a `ℤ`-linear map from an abelian group to a `ℤ
   (`LinearMap.isSMulRegular_and_exists_eq_smul_of_injective_liftBaseChange_padicInt`). For free
   `M` the converse holds as well
   (`LinearMap.injective_liftBaseChange_padicInt_and_isTorsionFree_quotient_range_iff`).
-* Suppose that `T` is finitely generated and `φ` detects divisibility by every power of `p`. If
+* Suppose that `T` has finite rank and `φ` detects divisibility by every power of `p`. If
   linear functionals `M → ℤ` separate the points of `M`, then the rank of `M` is at most that of
   `T` (`LinearMap.rank_le_finrank_padicInt`) and `M` is finitely generated
   (`LinearMap.finite_int_of_padicInt`), hence free. Some hypothesis on `M` is needed here: if `p`
@@ -67,7 +67,7 @@ therefore show that `Hom(A, B)` is free of finite rank and that `ℤ_ℓ ⊗ Hom
 
 public section
 
-open TensorProduct Pointwise
+open TensorProduct Pointwise Cardinal
 
 namespace LinearMap
 
@@ -179,9 +179,9 @@ theorem injective_liftBaseChange_padicInt_and_isTorsionFree_quotient_range_iff
   exact ⟨y, hy.symm⟩
 
 /-- **The rank is bounded by a `p`-adic realization.** Let `M` be an abelian group whose points are
-separated by additive functionals `M → ℤ`, and `T` a finitely generated `ℤ_[p]`-module. If
+separated by additive functionals `M → ℤ`, and `T` a `ℤ_[p]`-module of finite rank. If
 `φ : M → T` detects divisibility by every power of `p`, the rank of `M` is at most that of `T`. -/
-theorem rank_le_finrank_padicInt [Module.Finite ℤ_[p] T]
+theorem rank_le_finrank_padicInt (hT : Module.rank ℤ_[p] T < ℵ₀)
     (hM : Function.Injective (Module.Dual.eval ℤ M))
     (h : ∀ (m : ℕ) (x : M) (t : T), φ x = (p : ℤ_[p]) ^ m • t → ∃ y, x = (p : ℤ) ^ m • y) :
     Module.rank ℤ M ≤ Module.finrank ℤ_[p] T := by
@@ -202,15 +202,16 @@ theorem rank_le_finrank_padicInt [Module.Finite ℤ_[p] T]
     s.card = Module.finrank ℤ S := (finrank_span_finset_eq_card hs).symm
     _ ≤ Module.finrank ℤ N := Submodule.finrank_mono hSN
     _ = Module.finrank ℤ_[p] (ℤ_[p] ⊗[ℤ] N) := Module.finrank_baseChange.symm
-    _ ≤ Module.finrank ℤ_[p] T := finrank_le_finrank_of_injective hN
+    _ ≤ Module.finrank ℤ_[p] T :=
+      Module.finrank_le_finrank_of_rank_le_rank (lift_rank_le_of_injective _ hN) hT
 
 /-- **Finite generation from a `p`-adic realization.** Let `M` be an abelian group whose points are
-separated by additive functionals `M → ℤ`, and `T` a finitely generated `ℤ_[p]`-module. If some
+separated by additive functionals `M → ℤ`, and `T` a `ℤ_[p]`-module of finite rank. If some
 `φ : M → T` detects divisibility by every power of `p`, then `M` is finitely generated. -/
-theorem finite_int_of_padicInt [Module.Finite ℤ_[p] T]
+theorem finite_int_of_padicInt (hT : Module.rank ℤ_[p] T < ℵ₀)
     (hM : Function.Injective (Module.Dual.eval ℤ M))
     (h : ∀ (m : ℕ) (x : M) (t : T), φ x = (p : ℤ_[p]) ^ m • t → ∃ y, x = (p : ℤ) ^ m • y) :
     Module.Finite ℤ M :=
-  .of_injective_dual_eval hM ((φ.rank_le_finrank_padicInt hM h).trans_lt Cardinal.natCast_lt_aleph0)
+  .of_injective_dual_eval hM ((φ.rank_le_finrank_padicInt hT hM h).trans_lt natCast_lt_aleph0)
 
 end LinearMap
