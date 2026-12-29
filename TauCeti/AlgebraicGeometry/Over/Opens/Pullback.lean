@@ -93,7 +93,9 @@ lemma commSq_preimageSndIso :
   have hsq := congr_app (congrArg (Over.fiberProduct B).map
     (Scheme.overOpensMap_comp_overOpensι g h)) T
   simp only [Functor.map_comp, NatTrans.comp_app] at hsq
-  -- Both composites agree after the open immersion of the preimage of `V`.
+  -- Both composites agree after the open immersion of the preimage of `V`. This is stated for
+  -- arbitrary objects, and the instance of `Mono` is supplied by hand, because the values of
+  -- `Over.fiberProduct B` are the fibre products `pullback T.hom X.hom` only by definition.
   have key {C : Type _} [Category C] {a b c d e f : C} {r : a ⟶ d} {π' : a ≅ b} {q : b ⟶ c}
       {π : d ≅ c} {i : c ⟶ e} {ι : d ⟶ e} {i' : b ⟶ f} {ι' : a ⟶ f} {G : f ⟶ e}
       (hι : Mono ι) (h₁ : q ≫ i = i' ≫ G) (h₂ : π.hom ≫ i = ι) (h₃ : π'.hom ≫ i' = ι')

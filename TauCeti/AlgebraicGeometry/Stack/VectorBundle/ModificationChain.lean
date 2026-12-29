@@ -187,7 +187,7 @@ def trivialCompBundle (j : Fin (k + 1)) :
 
 /-- The isomorphism `trivialCompBundle n U j` is the comparison `Stack.isoChain.liftCompProj` for
 the chain of identities that defines `trivial n U`. -/
-lemma trivialCompBundle_eq (j : Fin (k + 1)) :
+lemma trivialCompBundle_def (j : Fin (k + 1)) :
     trivialCompBundle n U j =
       Stack.isoChain.liftCompProj.{u + 1, u} _ (fun _ ↦ Descent.freeVectorBundlePoint n _)
         (fun _ ↦ Iso.refl _) j := (rfl)

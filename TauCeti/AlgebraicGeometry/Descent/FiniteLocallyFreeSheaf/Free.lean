@@ -182,6 +182,8 @@ stack of vector bundles of rank `n`. -/
 noncomputable def freeVectorBundlePoint :
     Stack.terminal.{u + 1, u} (C := C) ⟶
       Φ.op.toPseudofunctor.comp (vectorBundlePseudofunctor n).core :=
+  -- In both compatibility conditions, the pullback functors and comparisons of the composite
+  -- pseudofunctor are by definition those of the stack of vector bundles at the `Φ.map _`.
   Stack.terminal.point (fun T ↦ freeVectorBundle n (Φ.obj T.as.unop))
     (fun g ↦ (mapFreeVectorBundleIso n (Φ.map g.as.unop)).symm)
     (fun T ↦ by

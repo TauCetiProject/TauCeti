@@ -119,6 +119,7 @@ lemma StrongTrans.isoApp_inv {F G : B ⥤ᵖ C} {η θ : F ⟶ G} (e : η ≅ θ
 lemma StrongTrans.hom_inv_id_as_app_toNatTrans_app {F G : B ⥤ᵖ Cat.{v₃, u₃}} {η θ : F ⟶ G}
     (e : η ≅ θ) (a : B) (x : F.obj a) :
     (e.hom.as.app a).toNatTrans.app x ≫ (e.inv.as.app a).toNatTrans.app x = 𝟙 _ :=
+  -- By `isoApp_hom` and `isoApp_inv`, `isoApp e a` consists of these components.
   Cat.Hom.hom_inv_id_toNatTrans_app (isoApp e a) x
 
 /-- For pseudofunctors to `Cat`, the components of the inverse of an invertible modification at an
@@ -127,6 +128,7 @@ object `x` of `F a` are inverse to those of the modification. -/
 lemma StrongTrans.inv_hom_id_as_app_toNatTrans_app {F G : B ⥤ᵖ Cat.{v₃, u₃}} {η θ : F ⟶ G}
     (e : η ≅ θ) (a : B) (x : F.obj a) :
     (e.inv.as.app a).toNatTrans.app x ≫ (e.hom.as.app a).toNatTrans.app x = 𝟙 _ :=
+  -- As for `hom_inv_id_as_app_toNatTrans_app`.
   Cat.Hom.inv_hom_id_toNatTrans_app (isoApp e a) x
 
 section pasteIso
@@ -144,7 +146,10 @@ lemma StrongTrans.pasteIso_hom_as_app_toNatTrans_app (X : B) (x : K.obj X) :
         (b.app X).toFunctor.map ((e.hom.as.app X).toNatTrans.app x) ≫
           (κ₁.hom.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) := by
   rw [pasteIso_hom]
-  -- `change` evaluates the associators and the whiskerings.
+  -- `change` evaluates the associators and the whiskerings. Rewriting does not suffice:
+  -- `Cat.whiskerLeft_app` and `Cat.whiskerRight_app` do not apply, because the functors between
+  -- which `κ₀`, `κ₁` and `e` have their components, such as `(r₀ ≫ b).app X`, are composites of
+  -- functors only by definition.
   change 𝟙 _ ≫ (κ₀.inv.as.app X).toNatTrans.app ((a₀.app X).toFunctor.obj x) ≫ 𝟙 _ ≫
     (b.app X).toFunctor.map ((e.hom.as.app X).toNatTrans.app x) ≫ 𝟙 _ ≫
       (κ₁.hom.as.app X).toNatTrans.app ((a₁.app X).toFunctor.obj x) ≫ 𝟙 _ = _
