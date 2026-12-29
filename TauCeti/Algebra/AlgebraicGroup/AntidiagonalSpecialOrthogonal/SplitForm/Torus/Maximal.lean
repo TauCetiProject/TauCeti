@@ -86,8 +86,8 @@ theorem exists_eq_diagonal_torusCharacter_of_isDiag {A : Type w} [CommRing A] [A
   obtain ⟨hform, hdet⟩ := (QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff _).mp hg
   rw [GeneralLinearGroup.coe_diagonal_apply] at hform hdet
   rw [det_diagonal] at hdet
-  have hpair (i : Fin l) (hi : i ≠ i.rev) : d i * d i.rev = 1 :=
-    Units.ext (mul_rev_eq_one_of_splitForm_diagonal_mulVec hform hi)
+  have hpair (i : Fin l) : d i * d i.rev = 1 :=
+    Units.ext (mul_rev_eq_one_of_splitForm_diagonal_mulVec hform i)
   let s : ULift.{u} (Fin (l / 2)) → Aˣ := fun k ↦ d (Fin.castLE (Nat.div_le_self l 2) k.down)
   -- The entries away from the middle.
   have key (i : Fin l) (hi : i ≠ i.rev) :
@@ -102,7 +102,7 @@ theorem exists_eq_diagonal_torusCharacter_of_isDiag {A : Type w} [CommRing A] [A
         omega
       obtain ⟨k, hk⟩ : ∃ k : Fin (l / 2), Fin.castLE (Nat.div_le_self l 2) k = i.rev :=
         ⟨⟨i.rev, hlt⟩, Fin.ext rfl⟩
-      have hinv : d i.rev = (d i)⁻¹ := eq_inv_of_mul_eq_one_right (hpair i hi)
+      have hinv : d i.rev = (d i)⁻¹ := eq_inv_of_mul_eq_one_right (hpair i)
       have hs : s (ULift.up k) = d i.rev := congrArg d hk
       rw [← Fin.rev_rev i, ← hk, torusCharacter_diagonalTorusWeight_rev_castLE, hs, hinv, inv_inv,
         hk, Fin.rev_rev]
