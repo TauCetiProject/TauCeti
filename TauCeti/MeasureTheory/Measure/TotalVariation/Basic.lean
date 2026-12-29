@@ -40,6 +40,8 @@ estimates into total-variation estimates.
 
 * `MeasureTheory.abs_measureReal_sub_le_tvDist`: the real masses of a measurable event
   differ by at most `tvDist μ ν`;
+* `MeasureTheory.abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist`: the same for the sum
+  of the differences of the masses of an event and of its complement;
 * `MeasureTheory.abs_measureReal_sub_le_tvDist_div_two`: for measures of the same finite total
   mass, the masses of every set differ by at most half the total variation distance;
 * `MeasureTheory.sum_abs_measureReal_sub_le_tvDist`: the sum of the absolute differences
@@ -193,6 +195,16 @@ theorem abs_measureReal_sub_le_tvDist {s : Set α} (hs : MeasurableSet s) :
   have hr := ENNReal.toReal_mono (etvDist_ne_top μ ν) h
   simpa only [_root_.sub_apply, Measure.toSignedMeasure_apply_measurable hs,
     toReal_eNorm, Real.norm_eq_abs, tvDist] using hr
+
+/-- Total variation bounds the sum of the absolute differences of the masses of a measurable event
+and of its complement. -/
+theorem abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist {s : Set α}
+    (hs : MeasurableSet s) :
+    |μ.real s - ν.real s| + |μ.real sᶜ - ν.real sᶜ| ≤ tvDist μ ν := by
+  have h₁ := abs_measureReal_sub_le_tvDist (μ := μ.restrict s) (ν := ν.restrict s) .univ
+  have h₂ := abs_measureReal_sub_le_tvDist (μ := μ.restrict sᶜ) (ν := ν.restrict sᶜ) .univ
+  simp only [measureReal_restrict_apply_univ] at h₁ h₂
+  exact (add_le_add h₁ h₂).trans_eq (tvDist_restrict_add_compl hs)
 
 /-- Total variation bounds the sum of the absolute mass differences over a finite measurable
 partition of the whole space. -/

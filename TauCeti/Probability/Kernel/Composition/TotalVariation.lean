@@ -158,16 +158,6 @@ private theorem integral_measureReal_compl_sub (κ : Kernel α β) [IsFiniteKern
     bind_apply_real κ.aemeasurable ht (.of_forall fun _ ↦ measure_ne_top _ _),
     bind_apply_real κ.aemeasurable ht.compl (.of_forall fun _ ↦ measure_ne_top _ _)]
 
-/-- The difference of the masses of `tᶜ` and `t` changes by at most the total variation distance. -/
-private theorem measureReal_compl_sub_sub_le_tvDist (μ ν : Measure β) [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] {t : Set β} (ht : MeasurableSet t) :
-    μ.real tᶜ - μ.real t - (ν.real tᶜ - ν.real t) ≤ tvDist μ ν := by
-  have h1 := abs_measureReal_sub_le_tvDist (μ := μ.restrict t) (ν := ν.restrict t) .univ
-  have h2 := abs_measureReal_sub_le_tvDist (μ := μ.restrict tᶜ) (ν := ν.restrict tᶜ) .univ
-  have h3 := tvDist_restrict_add_compl (μ := μ) (ν := ν) ht
-  simp only [measureReal_restrict_apply_univ] at h1 h2
-  linarith [(abs_le.1 h1).1, (abs_le.1 h2).2]
-
 /-- **Convexity of the total variation distance**: if every row of a finite kernel `κ` is within `c`
 of a finite measure `π`, then so is every mixture of the rows by a probability measure. -/
 theorem tvDist_comp_le_of_forall_tvDist_le (κ : Kernel α β) [IsFiniteKernel κ] (μ : Measure α)
@@ -179,7 +169,9 @@ theorem tvDist_comp_le_of_forall_tvDist_le (κ : Kernel α β) [IsFiniteKernel �
       (Kernel.IsFiniteKernel.integrable μ κ ht.measurableSet))
     (integrable_const (c + (π.real tᶜ - π.real t))) fun x ↦ by
       simp only [Pi.sub_apply]
-      linarith [measureReal_compl_sub_sub_le_tvDist (κ x) π ht.measurableSet, h x]
+      have hx := abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist (μ := κ x) (ν := π)
+        ht.measurableSet
+      linarith [neg_abs_le ((κ x).real t - π.real t), le_abs_self ((κ x).real tᶜ - π.real tᶜ), h x]
   simp only [Pi.sub_apply, integral_const, probReal_univ, one_smul] at hint
   rw [integral_measureReal_compl_sub κ μ ht.measurableSet] at hint
   rw [ht.tvDist_eq]
@@ -199,8 +191,12 @@ theorem tvDist_comp_le_mul (κ : Kernel α β) [IsFiniteKernel κ] {μ ν : Meas
   have hm {A : Set β} (hA : MeasurableSet A) : Measurable fun x ↦ (κ x).real A :=
     (κ.measurable_coe hA).ennreal_toReal
   let G : α → ℝ := fun x ↦ (κ x).real tᶜ - (κ x).real t
-  have hosc (x : α) (hx : x ∈ s) (y : α) (hy : y ∈ s) : G x - G y ≤ 2 * c :=
-    (measureReal_compl_sub_sub_le_tvDist (κ x) (κ y) ht.measurableSet).trans (h x hx y hy)
+  have hosc (x : α) (hx : x ∈ s) (y : α) (hy : y ∈ s) : G x - G y ≤ 2 * c := by
+    have hxy := abs_measureReal_sub_add_abs_measureReal_compl_sub_le_tvDist (μ := κ x) (ν := κ y)
+      ht.measurableSet
+    simp only [G]
+    linarith [neg_abs_le ((κ x).real t - (κ y).real t),
+      le_abs_self ((κ x).real tᶜ - (κ y).real tᶜ), h x hx y hy]
   have hGm : Measurable G := (hm ht.measurableSet.compl).sub (hm ht.measurableSet)
   have hint := abs_integral_sub_integral_le_mul_tvDist_div_two_of_forall_mem_sub_le hmass
     hGm.aestronglyMeasurable hGm.aestronglyMeasurable hμ hν hosc

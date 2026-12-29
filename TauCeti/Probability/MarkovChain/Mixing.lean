@@ -212,15 +212,31 @@ theorem tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (κ : Kern
   linarith [tvDist_le_add (μ := (κ ^ t) z.1) (ν := (κ ^ t) z.2), hmass z.1, hmass z.2]
 
 /-- The worst-case distance between starts is at most twice the distance to any fixed finite
-measure. -/
-theorem tvBetweenStarts_le_two_mul_tvToStationary [IsFiniteKernel κ] [IsFiniteMeasure π] :
+measure. No finiteness of the kernel is needed: if the distances to the measure are unbounded, so
+are the distances between starts, and both suprema are `0`. -/
+theorem tvBetweenStarts_le_two_mul_tvToStationary [IsFiniteMeasure π] :
     κ.tvBetweenStarts t ≤ 2 * κ.tvToStationary π t := by
+  by_cases hb : BddAbove (range fun p : α × α ↦ tvDist ((κ ^ t) p.1) ((κ ^ t) p.2) / 2)
+  swap
+  · rw [tvBetweenStarts_def, Real.iSup_of_not_bddAbove hb]
+    exact mul_nonneg zero_le_two tvToStationary_nonneg
+  -- The distances to `π` are bounded: compare them with that of one row of finite mass.
+  have hb' : BddAbove (range fun x ↦ tvDist ((κ ^ t) x) π / 2) := by
+    obtain ⟨C, hC⟩ := hb
+    by_cases h : ∃ x₀, IsFiniteMeasure ((κ ^ t) x₀)
+    · obtain ⟨x₀, hx₀⟩ := h
+      refine ⟨C + tvDist ((κ ^ t) x₀) π / 2, forall_mem_range.2 fun x ↦ ?_⟩
+      have hx := hC ⟨(x, x₀), rfl⟩
+      dsimp only at hx
+      linarith [tvDist_triangle ((κ ^ t) x) ((κ ^ t) x₀) π]
+    · refine ⟨0, forall_mem_range.2 fun x ↦ ?_⟩
+      rw [tvDist_of_not_isFiniteMeasure_left fun hx ↦ h ⟨x, hx⟩, zero_div]
+  have hle (x : α) : tvDist ((κ ^ t) x) π / 2 ≤ κ.tvToStationary π t := le_ciSup hb' x
   rw [tvBetweenStarts_def]
-  refine Real.iSup_le (fun ⟨x, y⟩ ↦ ?_) (mul_nonneg (by norm_num) tvToStationary_nonneg)
+  refine Real.iSup_le (fun ⟨x, y⟩ ↦ ?_) (mul_nonneg zero_le_two tvToStationary_nonneg)
   have h := tvDist_triangle ((κ ^ t) x) π ((κ ^ t) y)
   rw [tvDist_comm π] at h
-  linarith [κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (π := π) (t := t) x,
-    κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (π := π) (t := t) y]
+  linarith [hle x, hle y]
 
 section ProbabilityBounds
 
