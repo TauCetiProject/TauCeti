@@ -63,20 +63,18 @@ section Local
 variable [IsManifold I 1 M] [IsManifold I' 1 N] {x c : M} {A : E →L[ℝ] E'}
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
-/-- Near `x`, for `i` near `l`, the reading of `u i` in the charts at `c` and at `u₀ x` is
-differentiable, and its derivative is injective only if the manifold derivative of `u i` is. -/
-private theorem eventually_differentiableAt_and_injective_mfderiv (hc : x ∈ (chartAt H c).source)
+/-- Near `x`, for `i` near `l`, the derivative of the reading of `u i` in the charts at `c` and at
+`u₀ x` is injective only if the manifold derivative of `u i` is. -/
+private theorem eventually_injective_fderiv_iff_injective_mfderiv (hc : x ∈ (chartAt H c).source)
     (hu : Tendsto (fun q : ι × M ↦ u q.1 q.2) (l ×ˢ 𝓝 x) (𝓝 (u₀ x)))
     (hdiff : ∀ᶠ i in l, MDifferentiable I I' (u i)) :
-    ∀ᶠ q : ι × M in l ×ˢ 𝓝 x, DifferentiableAt ℝ
-        (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) (extChartAt I c q.2) ∧
-      (Injective (fderiv ℝ (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm)
-        (extChartAt I c q.2)) ↔ Injective (mfderiv I I' (u q.1) q.2)) := by
+    ∀ᶠ q : ι × M in l ×ˢ 𝓝 x,
+      Injective (fderiv ℝ (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm)
+        (extChartAt I c q.2)) ↔ Injective (mfderiv I I' (u q.1) q.2) := by
   filter_upwards [tendsto_snd.eventually ((chartAt H c).open_source.mem_nhds hc),
     hu.eventually ((chartAt H' (u₀ x)).open_source.mem_nhds (mem_chart_source H' (u₀ x))),
     tendsto_fst.eventually hdiff] with q hq hq' hd
-  exact ⟨(hd q.2).differentiableAt_extChartAt_comp_extChartAt_symm hq hq',
-    (hd q.2).injective_fderiv_extChartAt_comp_extChartAt_symm_iff hq hq'⟩
+  exact (hd q.2).injective_fderiv_extChartAt_comp_extChartAt_symm_iff hq hq'
 
 /-- Near `x`, and for `i` near `l`, the maps `u i` are immersions and are injective on one
 neighbourhood of `x`, if their readings in charts at `x` and `u₀ x` converge in `C¹` to a map with
@@ -89,28 +87,18 @@ private theorem eventually_injective_mfderiv_and_eq (hc : x ∈ (chartAt H c).so
         (l ×ˢ 𝓝 (extChartAt I c x)) (𝓝 A)) :
     (∀ᶠ q : ι × M in l ×ˢ 𝓝 x, Injective (mfderiv I I' (u q.1) q.2)) ∧
       ∀ᶠ q : ι × (M × M) in l ×ˢ 𝓝 (x, x), u q.1 q.2.1 = u q.1 q.2.2 → q.2.1 = q.2.2 := by
-  have hloc := eventually_differentiableAt_and_injective_mfderiv (I := I) (I' := I') hc hu hdiff
+  have hloc := eventually_injective_fderiv_iff_injective_mfderiv (I := I) (I' := I') hc hu hdiff
   have hx₀ : x ∈ (extChartAt I c).source := by rwa [extChartAt_source]
-  -- Charts carry neighbourhoods of `x` to neighbourhoods of its image and back.
+  -- The chart carries neighbourhoods of `x` to neighbourhoods of its image.
   have hmap : Tendsto (fun q : ι × M ↦ (q.1, extChartAt I c q.2)) (l ×ˢ 𝓝 x)
       (l ×ˢ 𝓝 (extChartAt I c x)) :=
     tendsto_id.prodMap (continuousAt_extChartAt' hx₀)
-  have hback : Tendsto (fun q : ι × E ↦ (q.1, (extChartAt I c).symm q.2))
-      (l ×ˢ 𝓝 (extChartAt I c x)) (l ×ˢ 𝓝 x) := by
-    refine tendsto_id.prodMap ?_
-    simpa only [ContinuousAt, (extChartAt I c).left_inv hx₀] using
-      continuousAt_extChartAt_symm'' ((extChartAt I c).map_source hx₀)
   refine ⟨?_, ?_⟩
   · filter_upwards [hloc, (hd.comp hmap).eventually (ContinuousLinearMap.isOpen_injective.mem_nhds
       hA)] with q hq hq'
-    exact hq.2.1 hq'
-  have hdiff' : ∀ᶠ q : ι × E in l ×ˢ 𝓝 (extChartAt I c x), DifferentiableAt ℝ
-      (extChartAt I' (u₀ x) ∘ u q.1 ∘ (extChartAt I c).symm) q.2 := by
-    filter_upwards [hback.eventually hloc, tendsto_snd.eventually
-      ((isOpen_extChartAt_target c).mem_nhds ((extChartAt I c).map_source hx₀))] with q hq hqt
-    simpa only [(extChartAt I c).right_inv hqt] using hq.1
+    exact hq.1 hq'
   obtain ⟨t, ht, hinj⟩ := exists_mem_nhds_eventually_injOn_of_tendsto_fderiv
-    (f := fun i ↦ extChartAt I' (u₀ x) ∘ u i ∘ (extChartAt I c).symm) hA hdiff' hd
+    (f := fun i ↦ extChartAt I' (u₀ x) ∘ u i ∘ (extChartAt I c).symm) hA hd
   have hfst : Tendsto (fun q : ι × (M × M) ↦ q.2.1) (l ×ˢ 𝓝 (x, x)) (𝓝 x) :=
     continuousAt_fst.tendsto.comp tendsto_snd
   have hsnd : Tendsto (fun q : ι × (M × M) ↦ q.2.2) (l ×ˢ 𝓝 (x, x)) (𝓝 x) :=

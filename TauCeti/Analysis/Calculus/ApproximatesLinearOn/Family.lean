@@ -29,16 +29,24 @@ open Filter Function Set Topology
 namespace TauCeti
 
 /-- **Maps with derivative close to an injective linear map are uniformly locally injective.** Let
-`f i` be maps from a normed space to a finite-dimensional normed space which are differentiable
-near `z₀` for `i` near `l`, and whose derivatives `D (f i) z` converge to an injective linear map as
-`i` tends to `l` and `z` to `z₀`. Then `f i` is injective on one neighbourhood of `z₀` for all `i`
-near `l`. -/
+`f i` be maps from a normed space to a finite-dimensional normed space whose derivatives `D (f i) z`
+converge to an injective linear map as `i` tends to `l` and `z` to `z₀`. Then `f i` is injective on
+one neighbourhood of `z₀` for all `i` near `l`. No differentiability is assumed: near an injective
+nonzero map the derivatives do not vanish, so the maps are differentiable there. -/
 theorem exists_mem_nhds_eventually_injOn_of_tendsto_fderiv {ι E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {l : Filter ι} {f : ι → E → F} {z₀ : E} {A : E →L[ℝ] F} (hA : Injective A)
-    (hd : ∀ᶠ q : ι × E in l ×ˢ 𝓝 z₀, DifferentiableAt ℝ (f q.1) q.2)
     (hf : Tendsto (fun q : ι × E ↦ fderiv ℝ (f q.1) q.2) (l ×ˢ 𝓝 z₀) (𝓝 A)) :
     ∃ t ∈ 𝓝 z₀, ∀ᶠ i in l, InjOn (f i) t := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact ⟨univ, univ_mem, .of_forall fun _ ↦ subsingleton_of_subsingleton.injOn _⟩
+  -- Near `A ≠ 0` the derivatives do not vanish, so the maps are differentiable there.
+  have hd : ∀ᶠ q : ι × E in l ×ˢ 𝓝 z₀, DifferentiableAt ℝ (f q.1) q.2 := by
+    obtain ⟨v, hv⟩ := exists_ne (0 : E)
+    have hA0 : A ≠ 0 := fun h ↦ hv (hA (by simp [h]))
+    filter_upwards [hf.eventually (isOpen_ne.mem_nhds hA0)] with q hq
+    by_contra h
+    exact hq (fderiv_zero_of_not_differentiableAt h)
   obtain ⟨P, hP⟩ := A.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
   let P' : F →L[ℝ] E := LinearMap.toContinuousLinearMap P
   have hPA : LeftInverse P' A := fun v ↦ LinearMap.congr_fun hP v
