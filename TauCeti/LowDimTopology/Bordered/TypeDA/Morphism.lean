@@ -143,9 +143,9 @@ theorem boxMorphism_eq_sum (F : Matrix X X' A) {K : ℕ}
   by_contra hlt
   refine hn (sum_eq_zero fun l _ => ?_)
   have h := congrFun (congrFun (hK n (not_lt.mp hlt) l p.2 q.2) p.1) q.1
-  rw [Matrix.sum_apply] at h
+  rw [Matrix.sum_apply, Matrix.zero_apply] at h
   refine Eq.trans (sum_congr rfl fun r _ => ?_) h
-  split_ifs <;> rfl
+  split_ifs <;> simp only [Matrix.zero_apply]
 
 /-- `P ⊠ 0 = 0`: every term has an entry of the zero matrix. -/
 @[simp]
