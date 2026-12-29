@@ -235,13 +235,11 @@ theorem isPathConnected_regionUnion_iff {R : Set TriFace} :
   · obtain ⟨p, hp⟩ := h.nonempty
     obtain ⟨f, hf, _⟩ := mem_regionUnion.1 hp
     exact ⟨⟨f, hf⟩, IsConnectedRegion.of_isPreconnected_regionUnion h.isConnected.2⟩
-  · have hfv : f.v ∈ f.vertices := by obtain ⟨v, _ | _⟩ := f <;> simp
-    have hfR : f.v ∈ regionVertices R := mem_regionVertices.2 ⟨f, hf, hfv⟩
+  · have hfR : f.v ∈ regionVertices R := mem_regionVertices.2 ⟨f, hf, f.v_mem_vertices⟩
     refine ⟨_, latticeToReal_mem_regionUnion hfR, fun y hy ↦ ?_⟩
     obtain ⟨g, hg, hyg⟩ := mem_regionUnion.1 hy
-    have hgv : g.v ∈ g.vertices := by obtain ⟨v, _ | _⟩ := g <;> simp
-    have hgR : g.v ∈ regionVertices R := mem_regionVertices.2 ⟨g, hg, hgv⟩
-    have hg' := TriFace.latticeToReal_mem_triangle hgv
+    have hgR : g.v ∈ regionVertices R := mem_regionVertices.2 ⟨g, hg, g.v_mem_vertices⟩
+    have hg' := TriFace.latticeToReal_mem_triangle g.v_mem_vertices
     have hy' := ((TriFace.convex_triangle g).isPathConnected ⟨_, hyg⟩).joinedIn _ hg' _ hyg
     exact (joinedIn_regionUnion_of_reachable hfR (isConnectedRegion_def.1 h _ hfR _ hgR)).trans
       (hy'.mono fun z hz ↦ mem_regionUnion.2 ⟨g, hg, hz⟩)

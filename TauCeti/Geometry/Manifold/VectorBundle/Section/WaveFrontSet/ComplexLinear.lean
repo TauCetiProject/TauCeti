@@ -139,6 +139,11 @@ theorem waveFrontSet_eq_waveFrontSet_extendComplexCLM_union (u : BundleDistribut
   rw [h]
   exact congrArg _ (ext fun p ↦ mem_waveFrontSet_conj_postcomp_iff)
 
+/-- The wave front set of the complex-linear extension `u_ℂ` lies in that of `u`. -/
+theorem waveFrontSet_extendComplexCLM_subset (u : BundleDistribution I M F V) :
+    waveFrontSet I (extendComplexCLM u) ⊆ waveFrontSet I u :=
+  waveFrontSet_eq_waveFrontSet_extendComplexCLM_union u ▸ subset_union_left
+
 section
 
 variable [MeasurableSpace E] [BorelSpace E]

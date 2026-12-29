@@ -49,7 +49,9 @@ of the end likewise has its loops, run backwards, converge to `γ 0`
 (`tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq`). The end
 structures `J_q(t)` are those of the structures along one circle of the end, so they are as regular
 as the structures, tamed and of period one (`contDiffOn_and_tames_and_periodic_of_comp`), as the
-chain of levels requires of them.
+chain of levels requires of them. For a family `J` on `S` equal far out on every end `q` to `J_q(t)`
+in the positive end chart, this holds at all three ends
+(`contDiffOn_and_tames_and_periodic_of_positiveEndChart`).
 
 The same holds along ends which move with the solutions, read through affine maps
 `Aₖ(w) = cₖ + aₖ w` as the input ends of the associativity family and the recentred output end of
@@ -215,6 +217,7 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- The readings are Floer half-cylinders of the end data beyond `max T₀ 2 + 1`, smooth for
   -- `s > 0`, with energy at most `E₀` there.
@@ -330,6 +333,33 @@ theorem contDiffOn_and_tames_and_periodic_of_comp (hω : ω.IsNondegenerate) {n 
       (S := D ×ˢ (extChartAt I α').target) fun w hw ↦ ⟨hCW ⟨hp₁, hw.1⟩, hw.2⟩) hc hcD hJc α
   exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq) (p := 0) hJS
     fun w hw ↦ ⟨mem_univ _, hw.2⟩
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The end structures of the pair of pants.** Let `J` be structures on the tangent spaces of `M`
+over the pair of pants `S`, smooth in the charts of `M` and tamed by `ω`, and equal beyond the
+height `T₀` on every end `q`, in the positive end chart, to `J_q(t)`. Then the end structures
+`J_q(t)` are smooth in the charts of `M`, tamed by `ω` and of period one, since they are the
+structures of `J` along a circle far out on the end `q`. -/
+theorem contDiffOn_and_tames_and_periodic_of_positiveEndChart (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
+    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hJe : ∀ q s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq q t x) :
+    (∀ q α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α (Jq q))
+      (univ ×ˢ (extChartAt I α).target)) ∧
+    (∀ q t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ ∀ q, Periodic (Jq q) 1 := by
+  have key (q : Puncture) := hω.contDiffOn_and_tames_and_periodic_of_comp
+    (J := fun _ : ℝ ↦ J) (C := {0}) (W := univ ×ˢ thricePuncturedSphereReal) (Jq := Jq q)
+    (prod_mono_left (subset_univ _))
+    (fun α ↦ contDiffOn_almostComplexInChartAt_uncurry_const (hJ α) fun _ hw ↦ ⟨hw.1.2, hw.2⟩)
+    (fun _ _ ↦ hJt) (mem_singleton 0)
+    ((contDiff_positiveEndChart q _).comp (contDiff_const.prodMk contDiff_id))
+    (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal
+      (z := (max T₀ 1, t)) (lt_max_of_lt_right one_pos))
+    (positiveEndChart_add_one q _) fun t x ↦ hJe q _ t x (le_max_left _ _)
+  exact ⟨fun q ↦ (key q).1, fun q ↦ (key q).2.1, fun q ↦ (key q).2.2⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -456,6 +486,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
     ?_⟩
   -- The readings through `Aₖ ∘ φ'_q` are Floer half-cylinders of the end data beyond `T + 1`,
@@ -587,6 +618,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realC
     hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       hJq₀ he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
     ?_⟩
   -- The readings through `Aₖ ∘ φ'_q` are Floer half-cylinders of the end data beyond `T + 1`,

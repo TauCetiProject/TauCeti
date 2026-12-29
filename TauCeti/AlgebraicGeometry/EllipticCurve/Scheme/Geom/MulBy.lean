@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Gro
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
 import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Points
 
 /-!
 # Multiplication by an integer on an elliptic curve over a scheme
@@ -235,28 +236,15 @@ carries multiplication by `n` on `E'` to multiplication by `n` on `E`. -/
 @[reassoc]
 theorem mulBy_left_comp_of_isPullback (n : ℤ) :
     (E'.mulBy n).left ≫ g = g ≫ (E.mulBy n).left := by
-  -- `g` carries the sum of two points of `E'` to the sum of their images
-  have add (a b : E'.carrier ⟶ E'.carrier) (ha : a ≫ E'.structureMap = E'.structureMap)
-      (hb : b ≫ E'.structureMap = E'.structureMap) :
-      (pullback.lift a b (ha.trans hb.symm) ≫ E'.addition) ≫ g =
-        pullback.lift (a ≫ g) (b ≫ g) (by simp [hg.w, reassoc_of% ha, reassoc_of% hb]) ≫
-          E.addition := by
-    rw [Category.assoc, addition_comp_of_isPullback hg h0, ← Category.assoc]
-    congr 1
-    apply pullback.hom_ext <;> simp
-  induction n using Int.induction_on with
-  | zero => rw [mulBy_zero_left, mulBy_zero_left, Category.assoc, h0, ← hg.w_assoc]
-  | succ n ih =>
-    rw [mulBy_add_left, add _ _ (by simp) (by simp), mulBy_add_left, ← Category.assoc g]
-    congr 1
-    apply pullback.hom_ext <;> simp [ih]
-  | pred n ih =>
-    rw [sub_eq_add_neg, mulBy_add_left, add _ _ (by simp) (by simp), mulBy_add_left,
-      ← Category.assoc g]
-    congr 1
-    apply pullback.hom_ext
-    · simpa [neg_comp_of_isPullback_assoc hg h0] using ih
-    · simp [neg_comp_of_isPullback hg h0]
+  -- composition with `g` is an isomorphism `e` between the groups of points of `E'` and of `E` with
+  -- values in `E'`, and `[n]` on `E'` is the `n`-th power of the identity
+  let e := Over.homMulEquivOfIsPullback (G := Over.mk E.structureMap)
+    (G' := Over.mk E'.structureMap) hg (addition_comp_of_isPullback hg h0)
+    (Over.mk E'.structureMap)
+  have h : e (E'.mulBy n) = e (𝟙 _) ≫ E.mulBy n := by
+    rw [mulBy_eq_zpow E', map_zpow, comp_mulBy]
+  simpa only [e, Over.homMulEquivOfIsPullback_apply_left, Over.comp_left, Over.id_left,
+    Category.id_comp] using congr($(h).left)
 
 include hg h0 in
 /-- If multiplication by `n` sends a closed subscheme of `E` to the origin, then on the base change

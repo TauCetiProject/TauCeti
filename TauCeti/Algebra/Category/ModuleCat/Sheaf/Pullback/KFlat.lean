@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Cover
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Free
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Stalk
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.KFlat
+import TauCeti.CategoryTheory.Monoidal.Limits
 import Mathlib.Topology.Sheaves.Abelian
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Skyscraper
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
@@ -22,6 +25,14 @@ the complexes (`TauCeti.SheafOfModules.acyclic_mapHomologicalComplex_pullback_of
 it sends quasi-isomorphisms between K-flat complexes to quasi-isomorphisms
 (`TauCeti.SheafOfModules.quasiIso_mapHomologicalComplex_pullback_of_isKFlat`), which is what allows
 the left derived functor of `f^*` to be computed from K-flat resolutions.
+
+The pullback of the canonical cover of a sheaf of modules by free module sheaves on opens is again
+flat (`TauCeti.SheafOfModules.preservesFiniteLimits_tensorLeft_pullback_freeYonedaCover`), since
+it is a coproduct of free module sheaves on opens. Hence `f^*` sends the cellular K-flat
+resolution built from these covers to a K-flat complex: every complex has a K-flat resolution
+whose pullback is K-flat
+(`TauCeti.SheafOfModules.exists_quasiIso_isKFlat_mapHomologicalComplex_pullback`). This is what
+makes derived pullbacks compose.
 
 Exactness of `f^* K` is checked on the stalk at each point `y` of `Y`. For an `𝒪_X`-module `G`,
 that stalk is `(f^* G)_y ≅ 𝒪_{Y,y} ⊗ G_{f(y)} ≅ (N ⊗ G)_{f(y)}`, naturally in `G`, where `N` is the
@@ -136,6 +147,29 @@ instance quasiIso_mapHomologicalComplex_pullback_of_isKFlat
   exact fun n ↦ (acyclic_mapHomologicalComplex_pullback_of_isKFlat φ
     ((CochainComplex.quasiIso_iff_acyclic_mappingCone g).1 inferInstance) n).of_iso
       (CochainComplex.mappingCone.mapHomologicalComplexIso g _)
+
+/-- The pullback of the free cover of a sheaf of modules is flat. -/
+instance preservesFiniteLimits_tensorLeft_pullback_freeYonedaCover
+    (M : SheafOfModules.{u} (ringCatSheaf 𝒪X)) :
+    Limits.PreservesFiniteLimits
+      (tensorLeft ((SheafOfModules.pullback φ).obj M.freeYonedaCover)) :=
+  (Limits.isColimitOfPreserves (SheafOfModules.pullback φ)
+    (Limits.coproductIsCoproduct _)).preservesFiniteLimits_tensorLeft
+      fun s ↦ Limits.preservesFiniteLimits_of_natIso ((curriedTensor _).mapIso
+        (SheafOfModules.pullbackFreeYonedaIso φ s.as.1).symm)
+
+/-- **K-flat resolutions with K-flat pullback.** For every morphism of ringed spaces `(f, φ)`, every
+cochain complex `K` of sheaves of modules on `X` receives a quasi-isomorphism from a K-flat complex
+`P` whose pullback `f^* P` is again K-flat. One may take for `P` the cellular K-flat resolution
+built from the free covers `SheafOfModules.freeYonedaCover`, whose pullbacks are flat. -/
+theorem exists_quasiIso_isKFlat_mapHomologicalComplex_pullback
+    (K : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ) :
+    ∃ (P : CochainComplex (SheafOfModules.{u} (ringCatSheaf 𝒪X)) ℤ) (π : P ⟶ K) (_ : QuasiIso π)
+      (_ : P.IsKFlat), CochainComplex.IsKFlat
+        (((SheafOfModules.pullback φ).mapHomologicalComplex (.up ℤ)).obj P) :=
+  ⟨_, CochainComplex.kFlatResolution.π _ SheafOfModules.freeYonedaCoverπ K, inferInstance,
+    CochainComplex.isKFlat_kFlatResolution _ _ K,
+    (SheafOfModules.pullback φ).isKFlat_map_kFlatResolution _ _ K⟩
 
 end SheafOfModules
 

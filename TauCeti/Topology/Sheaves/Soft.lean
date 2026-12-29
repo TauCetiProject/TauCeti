@@ -14,6 +14,7 @@ import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence
 import TauCeti.CategoryTheory.Thin
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Sheaves.Flasque.Basic
+import TauCeti.Topology.Sheaves.Gluing
 import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
@@ -387,8 +388,9 @@ theorem exists_rel_mem [S.X₁.IsSoft] [NormalSpace X] (hS : S.ShortExact) (a : 
     simp only [U₁, U₂, Opens.mem_inf, Opens.mem_sup, Opens.mem_mk] at hx
     rcases hx with ⟨h₁ | hxM, hxM' | hxB'⟩
     exacts [hxM', absurd (subset_closure hxB') h₁.2, hxM, hxM]
-  obtain ⟨s, ⟨hs₁, hs₂⟩, -⟩ := TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup S.X₂.property
-    (S.X₂.obj.map (homOfLE hU₁).op a.s) (S.X₂.obj.map (homOfLE hU₂).op φ) (by
+  obtain ⟨s, hs, hs₁, -⟩ := exists_lift_sup S.g h (hU₁.trans a.le) (hU₂.trans (c.Q_le k))
+    (S.X₂.obj.map (homOfLE hU₁).op a.s) (S.X₂.obj.map (homOfLE hU₂).op φ)
+    (g_hom_app_map_eq a.g_s _) (g_hom_app_map_eq hφ _) (by
       rw [Functor.map_map_apply _ _ _ ((homOfLE hMN).op ≫ (homOfLE hU₁₂).op),
         Functor.map_map_apply _ _ _ ((homOfLE hMQ).op ≫ (homOfLE hU₁₂).op), Functor.map_comp,
         Functor.map_comp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hagree])
@@ -401,10 +403,7 @@ theorem exists_rel_mem [S.X₁.IsSoft] [NormalSpace X] (hS : S.ShortExact) (a : 
     · exact Or.inr (Or.inr (hKB ⟨hx, hxM⟩))
     · exact Or.inl (Or.inl ⟨a.subset j hj hx, fun hxB ↦
         (hBt hxB).1 ⟨mem_iUnion₂.2 ⟨j, hj, hx⟩, hxM⟩⟩)
-  · refine TopCat.Sheaf.eq_of_locally_eq₂ S.X₃ (homOfLE le_sup_left) (homOfLE le_sup_right)
-      le_rfl _ _ ?_ ?_
-    · rw [← NatTrans.naturality_apply S.g.hom, hs₁, g_hom_app_map_eq a.g_s, Functor.map_map_apply]
-    · rw [← NatTrans.naturality_apply S.g.hom, hs₂, g_hom_app_map_eq hφ, Functor.map_map_apply]
+  · exact hs
   · -- away from the closure of `P k`, the extension is `a`
     have hWU : W ≤ U₁ := fun x hx ↦ Opens.mem_sup.2 (Or.inl (Opens.mem_inf.2 ⟨hWa hx, fun hxB ↦
       hW hx (mem_iUnion₂.2 ⟨k, ⟨mem_insert k a.J, hk⟩, hBP hxB⟩)⟩))
