@@ -375,13 +375,9 @@ theorem isFiniteMeasure_cutoffMeasure_of_isCompact {C : Set G} (hC : IsCompact C
 **A discrete additive subgroup with compact quotient has finite cutoff measure.** -/]
 instance instIsFiniteMeasureCutoffMeasure [CompactSpace (G ⧸ Γ)] :
     IsFiniteMeasure (Γ.cutoffMeasure μ) := by
-  obtain ⟨K, hK, hKΓ⟩ :=
-    (QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ (Γ := Γ)).mp inferInstance
-  refine Γ.isFiniteMeasure_cutoffMeasure_of_isCompact hK.inv (eq_univ_of_forall fun x ↦ ?_)
-  obtain ⟨k, hk, γ, hγ, hkx⟩ := hKΓ.ge (mem_univ x⁻¹)
-  refine ⟨γ⁻¹, Γ.inv_mem hγ, k⁻¹, Set.inv_mem_inv.mpr hk, ?_⟩
-  dsimp only at hkx ⊢
-  rw [← mul_inv_rev, hkx, inv_inv]
+  obtain ⟨K, hK, hΓK⟩ :=
+    (QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ (Γ := Γ)).mp inferInstance
+  exact Γ.isFiniteMeasure_cutoffMeasure_of_isCompact hK hΓK
 
 /-- **Continuous invariant functions are integrable over a cocompact quotient**: if `Γ C = G` for a
 compact set `C`, every continuous left `Γ`-invariant function `f` is integrable over `Γ \ G`. -/

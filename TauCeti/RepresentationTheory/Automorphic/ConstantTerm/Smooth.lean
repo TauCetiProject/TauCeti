@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
 
 /-!
 # Constant terms of smooth functions of finite level
@@ -125,7 +125,7 @@ theorem constantTerm_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D
   obtain ⟨C, ρ, hC, _, hρC, hρ⟩ := Γ.exists_isProbabilityMeasure_constantTerm_eq_integral N
   refine mem_level_iff.mpr ⟨fun t ↦ ?_, fun x u hu ↦ mem_rightTranslationStabilizer.mpr fun t ↦ ?_⟩
   · exact (contMDiff_integral_mul_left hC hρC f t).congr fun x ↦
-      hρ (adelicSmoothFunctions.continuous f) (mem_leftInvariant_iff.mp hf) (x, t)
+      hρ (adelicSmoothFunctions.continuous f).borel_measurable (mem_leftInvariant_iff.mp hf) (x, t)
   · -- right translation by `(1, u)` fixes `f`, hence its constant term
     have h : (fun p : G × D ↦ f.val (p * (1, u))) = f.val := funext fun p ↦ by
       simpa [Prod.mul_def] using
@@ -190,28 +190,22 @@ theorem isGFinite_constantTerm {K : Type*} [Monoid K] (p : K →* G × D) {f : l
   let S : Subrepresentation ((rightTranslate I G D).comp p) :=
     { toSubmodule := leftInvariant I Γ
       apply_mem_toSubmodule k _ hv := rightTranslate_mem_leftInvariant hv (p k) }
+  -- instance search for the additive group of `S` times out, so it is named here
   let _ : AddCommGroup S.toSubmodule := S.toSubmodule.addCommGroup
   let T : Representation.IntertwiningMap S.toRepresentation ((rightTranslate I G D).comp p) :=
     { toLinearMap := constantTerm I Γ N
       isIntertwining' k := LinearMap.ext fun v ↦ (rightTranslate_constantTerm (p k) v).symm }
-  exact ((S.isGFinite_toRepresentation_iff f).mpr hf).map T
+  have hT (v : leftInvariant I Γ) : T v = constantTerm I Γ N v := rfl -- by definition of `T`
+  simpa only [hT] using ((S.isGFinite_toRepresentation_iff f).mpr hf).map T
 
 /-- The constant term along `N` is left invariant under `N` and under the elements of `Γ`
 normalising `N`. -/
 theorem constantTerm_mem_leftInvariant (f : leftInvariant I Γ) :
-    constantTerm I Γ N f ∈ leftInvariant I (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) := by
-  have hf := adelicSmoothFunctions.continuous f.val
-  have hinv := mem_leftInvariant_iff.mp f.property
-  refine mem_leftInvariant_iff.mpr fun γ hγ ↦ ?_
-  rw [Subgroup.sup_eq_closure] at hγ
-  induction hγ using Subgroup.closure_induction with
-  | mem γ hγ =>
-    rcases hγ with hγ | hγ
-    · exact Γ.constantTerm_mul_left N hγ hf hinv
-    · exact Γ.constantTerm_mul_left_of_mem_normalizer N hγ.1 hγ.2 hf hinv
-  | one => simp
-  | mul x y _ _ hx hy => exact fun g ↦ by rw [mul_assoc, hx, hy]
-  | inv x _ hx => exact fun g ↦ by rw [← hx, mul_inv_cancel_left]
+    constantTerm I Γ N f ∈ leftInvariant I (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) :=
+  mem_leftInvariant_iff.mpr fun γ hγ ↦ by
+    simpa only [coe_constantTerm] using Γ.constantTerm_mul_left_of_mem_sup N hγ
+      (adelicSmoothFunctions.continuous f.val).borel_measurable
+      (mem_leftInvariant_iff.mp f.property)
 
 section Derived
 
@@ -219,21 +213,6 @@ variable [CompleteSpace E]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
-
-omit [IsTopologicalGroup G] [IsTopologicalGroup D] in
-/-- Differentiating `f` along `x exp(s X)` at any time `s`. -/
-private theorem hasDerivAt_apply_mul_mulInvariantExp_smul (X : GroupLieAlgebra I G)
-    (f : adelicSmoothFunctions I G D) (x : G) (t : D) (s : ℝ) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    HasDerivAt (fun s : ℝ ↦ f.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
-      ((derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val
-        (x * mulInvariantExp (I := I) (G := G) (s • X), t)) s := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X f
-    (x * mulInvariantExp (I := I) (G := G) (s • X)) t
-  rw [← sub_self s] at h
-  refine (h.comp_sub_const s s).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
-  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
 
 /-- The constant term commutes with differentiation in a real direction, by differentiation under
 the integral sign along `s ↦ x exp(s X)`. -/
@@ -277,10 +256,10 @@ private theorem constantTerm_derivedAction_one_tmul (X : GroupLieAlgebra I G)
     · exact .of_forall fun n s _ ↦ hasDerivAt_apply_mul_mulInvariantExp_smul X f.val _ _ s
   have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X (constantTerm I Γ N f) x t
   have hCT (p : G × D) : Γ.constantTerm N f.val.val p = ∫ n, f.val.val (n * p) ∂ρ :=
-    hρ hcf hinv p
+    hρ hcf.borel_measurable hinv p
   simp only [coe_constantTerm, hCT, hc] at h
   rw [h.unique hint, coe_constantTerm]
-  refine Eq.trans ?_ (hρ hcf' hinv' (x, t)).symm
+  refine Eq.trans ?_ (hρ hcf'.borel_measurable hinv' (x, t)).symm
   simp [c, Prod.mul_def]
 
 /-- The constant term commutes with the differentiated right action of the complexified Lie
@@ -337,6 +316,7 @@ theorem representation_constantTerm
   have h := map_representation ℂ _ _ _ (constantTermLieModuleHom I Γ N) u f₀
   have h' := map_representation ℂ _ _ _ (leftInvariantLieSubmodule I Γ).incl u f₀
   rw [constantTermLieModuleHom_apply, constantTermLieModuleHom_apply] at h
+  rw [LieSubmodule.incl_apply, LieSubmodule.incl_apply] at h'
   rw [← h]
   exact congrArg _ (Subtype.ext h')
 
@@ -347,9 +327,9 @@ theorem isCenterFinite_constantTerm {f : leftInvariant I Γ}
     IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (constantTerm I Γ N f) := by
   let f₀ : leftInvariantLieSubmodule I Γ := ⟨f, mem_leftInvariantLieSubmodule.mpr f.property⟩
   have hf₀ : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f₀ :=
-    IsCenterFinite.of_injective (f := (leftInvariantLieSubmodule I Γ).incl) hf
-      Subtype.val_injective
-  exact hf₀.map (constantTermLieModuleHom I Γ N)
+    IsCenterFinite.of_injective (f := (leftInvariantLieSubmodule I Γ).incl)
+      (by rwa [LieSubmodule.incl_apply]) (leftInvariantLieSubmodule I Γ).injective_incl
+  simpa only [constantTermLieModuleHom_apply] using hf₀.map (constantTermLieModuleHom I Γ N)
 
 end Derived
 

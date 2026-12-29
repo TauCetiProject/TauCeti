@@ -80,17 +80,17 @@ theorem cuspidalFunctions_le_of_conj {κ : Type*} {N' : κ → Subgroup (G × D)
   intro k g
   obtain ⟨i, γ, hγ, hN⟩ := h k
   rw [← hf i (γ⁻¹ * g), ← Γ.constantTerm_mul_left_of_map_conj_eq (N i) hγ hN
-    (adelicSmoothFunctions.continuous f.val) (mem_leftInvariant_iff.mp f.property),
+    (adelicSmoothFunctions.continuous f.val).borel_measurable (mem_leftInvariant_iff.mp f.property),
     mul_inv_cancel_left]
 
 /-- Constant functions other than zero are not cuspidal. -/
 theorem algebraMap_mem_cuspidalFunctions_iff [Nonempty ι] {c : ℂ} :
     (⟨algebraMap ℂ _ c, algebraMap_mem_leftInvariant Γ c⟩ : leftInvariant I Γ) ∈
       cuspidalFunctions I Γ N ↔ c = 0 := by
-  have h (i : ι) (g : G × D) : Γ.constantTerm (N i) (fun _ ↦ c) g = c :=
-    congrFun (Γ.constantTerm_const (N i) c) g
-  rw [mem_cuspidalFunctions_iff_forall_apply]
-  exact ⟨fun hc ↦ (h (Classical.arbitrary ι) 1).symm.trans (hc _ 1), fun hc i g ↦ (h i g).trans hc⟩
+  have hval : (algebraMap ℂ (adelicSmoothFunctions I G D) c).val = fun _ ↦ c := by
+    rw [Subalgebra.coe_algebraMap, Pi.algebraMap_def, Algebra.algebraMap_self_apply]
+  simp only [mem_cuspidalFunctions_iff_forall_apply, hval, Subgroup.constantTerm_const,
+    forall_const]
 
 /-- Cuspidal functions are stable under right translation. -/
 theorem rightTranslate_mem_cuspidalFunctions {f : leftInvariant I Γ}

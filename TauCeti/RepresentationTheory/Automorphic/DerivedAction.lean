@@ -192,6 +192,20 @@ theorem hasDerivAt_apply_mul_mulInvariantExp_smul_zero (X : GroupLieAlgebra I G)
   simp only [slice_apply] at ha
   exact ha
 
+/-- Differentiate `f` along `x exp(s X)` at any time `s`, keeping the finite component `t` fixed. -/
+theorem hasDerivAt_apply_mul_mulInvariantExp_smul (X : GroupLieAlgebra I G)
+    (f : adelicSmoothFunctions I G D) (x : G) (t : D) (s : ℝ) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    HasDerivAt (fun s : ℝ ↦ f.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
+      ((derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val
+        (x * mulInvariantExp (I := I) (G := G) (s • X), t)) s := by
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  have h := hasDerivAt_apply_mul_mulInvariantExp_smul_zero X f
+    (x * mulInvariantExp (I := I) (G := G) (s • X)) t
+  rw [← sub_self s] at h
+  refine (h.comp_sub_const s s).congr_of_eventuallyEq (.of_forall fun r ↦ ?_)
+  simp only [mul_assoc, ← mulInvariantExp_add_smul, add_sub_cancel]
+
 section Translation
 
 variable [ContinuousConstSMul (ConjAct D) D]

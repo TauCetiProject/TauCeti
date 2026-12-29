@@ -75,8 +75,8 @@ theorem exists_isFundamentalDomain_mul_left [MeasurableSpace T] [OpensMeasurable
 
 omit [LocallyCompactSpace T] in
 /-- If a compact set `C` meets every coset `Λ x` of a discrete subgroup `Λ` of a second countable
-locally compact Hausdorff group `T`, then `C` contains a measurable set that is a fundamental domain
-for the left action of `Λ` on `T`, for every measure at once. -/
+Hausdorff group `T`, then `C` contains a measurable set that is a fundamental domain for the left
+action of `Λ` on `T`, for every measure at once. -/
 theorem exists_isFundamentalDomain_subset_of_isCompact [MeasurableSpace T] [BorelSpace T]
     {C : Set T} (hC : IsCompact C) (hΛC : (Λ : Set T) * C = univ) :
     ∃ D ⊆ C, MeasurableSet D ∧ ∀ μ : Measure T, IsFundamentalDomain Λ D μ := by

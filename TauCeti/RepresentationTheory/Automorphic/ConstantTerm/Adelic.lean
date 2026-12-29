@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.UnipotentRadical
 public import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.Basic
-import TauCeti.NumberTheory.NumberField.Countable
-import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
-import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
 # Constant terms along closed subgroups of an adelic group
@@ -31,11 +27,11 @@ below hold in either case, so they do not show that the constant term is nonzero
 
 ## Main declarations
 
-* `TauCeti.AdelicPoints.unipotentRadicalPoints`: the adelic points of the unipotent radical of `P`.
 * `TauCeti.AdelicPoints.constantTerm`: the constant term along `P`.
 * `TauCeti.AdelicPoints.constantTerm_conjugate`: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`.
 * `TauCeti.AdelicPoints.constantTerm_diagonal_mul`: `f_P` is left invariant under `P(K)`.
-* `TauCeti.AdelicPoints.constantTerm_unipotentRadical_mul`: `f_P` is left invariant under `N(𝔸_K)`.
+* `TauCeti.AdelicPoints.constantTerm_mul_left_of_mem_unipotentRadicalPoints`: `f_P` is left
+  invariant under `N(𝔸_K)`.
 
 ## References
 
@@ -50,7 +46,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain NumberField TauCeti.CommHopfAlgCat
-open scoped Pointwise
+open scoped MeasureTheory
 
 universe u
 
@@ -60,31 +56,6 @@ namespace AdelicPoints
 
 variable {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The adelic points `N(𝔸_K)` of the unipotent radical `N` of a closed subgroup `P` of `G`. -/
-abbrev unipotentRadicalPoints (P : HopfIdeal K G) : Subgroup (AdelicPoints (𝓞 K) K G) :=
-  quotientPointsSubgroup G.obj P.unipotentRadical (CommAlgCat.of K (AdeleRing (𝓞 K) K))
-
-/-- The adelic points of the unipotent radical are closed in `G(𝔸_K)`. -/
-theorem isClosed_unipotentRadicalPoints (P : HopfIdeal K G) :
-    IsClosed (unipotentRadicalPoints P : Set (AdelicPoints (𝓞 K) K G)) :=
-  PointTopology.isClosed_quotientPointsSubgroup _ G.obj P.unipotentRadical
-
-instance (P : HopfIdeal K G) : LocallyCompactSpace (unipotentRadicalPoints P) :=
-  (isClosed_unipotentRadicalPoints P).isClosedEmbedding_subtypeVal.locallyCompactSpace
-
-instance (P : HopfIdeal K G) : SecondCountableTopology (unipotentRadicalPoints P) :=
-  TopologicalSpace.Subtype.secondCountableTopology _
-
-/-- For a rational point `γ`, the adelic points of the unipotent radical of `γ P γ⁻¹` are the
-conjugate by `γ` of those of the unipotent radical of `P`. -/
-theorem map_conj_unipotentRadicalPoints (P : HopfIdeal K G) (γ : WithConv (G →ₐ[K] K)) :
-    (unipotentRadicalPoints P).map (MulAut.conj (diagonal (𝓞 K) K G γ)) =
-      unipotentRadicalPoints (P.conjugate γ) := by
-  rw [unipotentRadicalPoints, unipotentRadicalPoints, HopfIdeal.unipotentRadical_conjugate,
-    quotientPointsSubgroup_conjugate, diagonal_eq_mapValue]
-  -- the pointwise action of an automorphism on subgroups is by definition the image under it
-  rfl
 
 /-- The **constant term** `f_P(g) = ∫ f(n g) dn` along a closed subgroup `P` of `G`, over
 `N(K) \ N(𝔸_K)` for the unipotent radical `N` of `P`. It has this meaning when that quotient has
@@ -102,7 +73,8 @@ theorem constantTerm_def (P : HopfIdeal K G) (f : AdelicPoints (𝓞 K) K G → 
 variable {f : AdelicPoints (𝓞 K) K G → V}
 
 /-- Constant terms along conjugate subgroups: `f_{γPγ⁻¹}(γ g) = f_P(g)` for `γ ∈ G(K)`. -/
-theorem constantTerm_conjugate (P : HopfIdeal K G) (hf : Continuous f)
+theorem constantTerm_conjugate (P : HopfIdeal K G)
+    (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
     (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) (γ : WithConv (G →ₐ[K] K))
     (g : AdelicPoints (𝓞 K) K G) :
     constantTerm (P.conjugate γ) f (diagonal (𝓞 K) K G γ * g) = constantTerm P f g :=
@@ -110,7 +82,8 @@ theorem constantTerm_conjugate (P : HopfIdeal K G) (hf : Continuous f)
     (map_conj_unipotentRadicalPoints P γ) hf (by rintro _ ⟨γ, rfl⟩ x; exact hinv γ x) g
 
 /-- The constant term along `P` is left invariant under `P(K)`. -/
-theorem constantTerm_diagonal_mul (P : HopfIdeal K G) (hf : Continuous f)
+theorem constantTerm_diagonal_mul (P : HopfIdeal K G)
+    (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
     (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) {p : WithConv (G →ₐ[K] K)}
     (hp : p ∈ quotientPointsSubgroup G.obj P (CommAlgCat.of K K)) (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (diagonal (𝓞 K) K G p * g) = constantTerm P f g := by
@@ -119,7 +92,8 @@ theorem constantTerm_diagonal_mul (P : HopfIdeal K G) (hf : Continuous f)
 
 /-- The constant term along `P` is left invariant under the adelic points of the unipotent
 radical. -/
-theorem constantTerm_unipotentRadical_mul (P : HopfIdeal K G) (hf : Continuous f)
+theorem constantTerm_mul_left_of_mem_unipotentRadicalPoints (P : HopfIdeal K G)
+    (hf : Measurable[borel (AdelicPoints (𝓞 K) K G), borel V] f)
     (hinv : ∀ γ x, f (diagonal (𝓞 K) K G γ * x) = f x) {n : AdelicPoints (𝓞 K) K G}
     (hn : n ∈ unipotentRadicalPoints P) (g : AdelicPoints (𝓞 K) K G) :
     constantTerm P f (n * g) = constantTerm P f g :=

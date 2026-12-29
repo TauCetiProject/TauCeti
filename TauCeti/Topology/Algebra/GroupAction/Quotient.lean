@@ -115,6 +115,8 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `TauCeti.MulAction.compactSpace_orbitRelQuotient_iff_exists_isCompact` to the right action of a
   subgroup `Γ`: in a weakly locally compact group with separately continuous multiplication,
   `G ⧸ Γ` is compact exactly when `K * Γ = G` for a compact set `K`.
+* `QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ`: the same with `Γ * K = G`, for a
+  topological group.
 * `MulAction.orbitRel.Quotient.continuousConstSMul_quotientGroup`: if `G` acts on `X` by
   homeomorphisms and `N` is a normal subgroup, then `G ⧸ N` acts on `X ⧸ N` by homeomorphisms.
 * `MulAction.orbitRel.Quotient.continuousSMul_quotientGroup`: if `G` acts continuously on `X` and
@@ -624,6 +626,22 @@ theorem compactSpace_iff_exists_isCompact_mul_eq_univ [TopologicalSpace G]
     exact mk_mul_of_mem x (Subgroup.mem_op.1 γ.property)
   · refine ⟨⟨MulOpposite.op (x⁻¹ * y), Subgroup.mem_op.2 (QuotientGroup.eq.1 hyx.symm)⟩, ?_⟩
     rwa [Subgroup.mk_smul, op_smul_eq_mul, mul_inv_cancel_left]
+
+/-- In a weakly locally compact topological group, `G ⧸ Γ` is compact exactly when `Γ * K = G` for
+some compact set `K`: the form of `QuotientGroup.compactSpace_iff_exists_isCompact_mul_eq_univ` for
+the left action of `Γ`. -/
+@[to_additive /-- In a weakly locally compact additive topological group, `G ⧸ Γ` is compact exactly
+when `Γ + K = G` for some compact set `K`: the form of
+`QuotientAddGroup.compactSpace_iff_exists_isCompact_add_eq_univ` for the left action of `Γ`. -/]
+theorem compactSpace_iff_exists_isCompact_coe_mul_eq_univ [TopologicalSpace G]
+    [IsTopologicalGroup G] [WeaklyLocallyCompactSpace G] :
+    CompactSpace (G ⧸ Γ) ↔ ∃ K : Set G, IsCompact K ∧ (Γ : Set G) * K = univ := by
+  rw [compactSpace_iff_exists_isCompact_mul_eq_univ]
+  -- inversion exchanges `K * Γ` and `Γ * K⁻¹`
+  have h (K : Set G) : (Γ : Set G) * K⁻¹ = univ ↔ K * (Γ : Set G) = univ := by
+    rw [← inv_inj, mul_inv_rev, inv_inv, inv_coe_set, inv_univ]
+  exact ⟨fun ⟨K, hK, hKΓ⟩ ↦ ⟨K⁻¹, hK.inv, (h K).mpr hKΓ⟩,
+    fun ⟨K, hK, hΓK⟩ ↦ ⟨K⁻¹, hK.inv, (h K⁻¹).mp (by rwa [inv_inv])⟩⟩
 
 end QuotientGroup
 

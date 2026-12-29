@@ -40,7 +40,10 @@ finitely many pieces are then added up by induction on the cover.
 The same argument applies when the parameter manifold is not compact but `f x` vanishes outside a
 fixed compact set `K` for all `x` near the base point, and `μ K` is finite
 (`IsCompact.contMDiffAt_parametric_integral`), and to the integral over a compact set `K` of
-finite measure (`IsCompact.contMDiffAt_parametric_setIntegral`). In particular a `C^n` function
+finite measure (`IsCompact.contMDiffAt_parametric_setIntegral`). The parameter may also enter through
+a map that is only continuous: for a compact set `K` in any measured Hausdorff space and `q`
+continuous on `K`, the integral `x ↦ ∫ a in K, Φ x (q a) ∂μ` is `C^n` when `Φ` is
+(`IsCompact.contMDiffAt_parametric_setIntegral_comp`). In particular a `C^n` function
 `(x, a) ↦ f x a` with compact support has `C^n` integral against a measure that is finite on
 compact sets (`ContMDiff.parametric_integral_of_hasCompactSupport`).
 
@@ -177,6 +180,43 @@ theorem _root_.IsCompact.contMDiffAt_parametric_setIntegral {K : Set N} (hK : Is
       filter_upwards [hU.mem_nhds hx₀U] with x hx
       exact (integral_inter_add_sdiff hLm ((hint x hx).mono_set hsK)).symm
   exact key t K hK.measurableSet subset_rfl hKL.subset
+
+omit [MeasurableSpace N] [OpensMeasurableSpace N] in
+/-- **Smoothness of an integral whose parameter enters through a continuous map.** Let `K` be a
+compact set of finite measure in a space `A` carrying a measure `μ`, and let `q : A → N` be
+continuous on `K`. If `(x, b) ↦ Φ x b` is `C^n` at every point `(x₀, q a)` with `a ∈ K`, then
+`x ↦ ∫ a in K, Φ x (q a) ∂μ` is `C^n` at `x₀`. No smoothness of `q` is needed, and `A` need not be a
+manifold. -/
+theorem _root_.IsCompact.contMDiffAt_parametric_setIntegral_comp {A : Type*} [TopologicalSpace A]
+    [T2Space A] [MeasurableSpace A] [OpensMeasurableSpace A] {μ : Measure A} {Φ : M → N → F}
+    {q : A → N} {K : Set A} (hK : IsCompact K) (hμK : μ K ≠ ⊤) (hq : ContinuousOn q K)
+    (hΦ : ∀ a ∈ K, ContMDiffAt (I.prod J) 𝓘(ℝ, F) n (uncurry Φ) (x₀, q a)) :
+    ContMDiffAt I 𝓘(ℝ, F) n (fun x ↦ ∫ a in K, Φ x (q a) ∂μ) x₀ := by
+  -- Integrate over the compact set `q '' K` against the push-forward of `μ`.
+  borelize N
+  have hK' : IsCompact (q '' K) := hK.image_of_continuousOn hq
+  have hqm : AEMeasurable q (μ.restrict K) := hq.aemeasurable hK.measurableSet
+  set ν := (μ.restrict K).map q
+  have hν : ν (q '' K) ≠ ⊤ := by
+    rw [Measure.map_apply_of_aemeasurable hqm hK'.measurableSet]
+    exact ne_top_of_le_ne_top hμK <| (measure_mono (subset_univ _)).trans_eq
+      (Measure.restrict_apply_univ K)
+  have hf : ∀ b ∈ q '' K, ContMDiffAt (I.prod J) 𝓘(ℝ, F) n (uncurry Φ) (x₀, b) := by
+    rintro _ ⟨a, ha, rfl⟩
+    exact hΦ a ha
+  refine (hK'.contMDiffAt_parametric_setIntegral (μ := ν) hν hf).congr_of_eventuallyEq ?_
+  -- Near `x₀`, each `Φ x` is continuous on `q '' K`, so the integrand against `ν` is measurable.
+  obtain ⟨U, V, hU, -, hx₀U, hKV, hΦU⟩ := exists_isOpen_prod_contMDiffOn (I' := I.prod J)
+    (J := 𝓘(ℝ, F)) (n := 0) (f := uncurry Φ) hK' (by simp) fun b hb ↦ (hf b hb).of_le zero_le
+  have hνK : ν.restrict (q '' K) = ν :=
+    Measure.restrict_eq_self_of_ae_mem <| (ae_map_iff hqm hK'.measurableSet).2 <|
+      ae_restrict_of_forall_mem hK.measurableSet fun a ha ↦ mem_image_of_mem q ha
+  filter_upwards [hU.mem_nhds hx₀U] with x hx
+  have hc : ContinuousOn (Φ x) (q '' K) :=
+    hΦU.continuousOn.comp (continuousOn_const.prodMk continuousOn_id) fun b hb ↦ ⟨hx, hKV hb⟩
+  have hm : AEStronglyMeasurable (Φ x) ν := by
+    simpa only [hνK] using hc.aestronglyMeasurable_of_isCompact (μ := ν) hK' hK'.measurableSet
+  rw [hνK, integral_map hqm hm]
 
 /-- **Smoothness of an integral with compact support in the parameter.** Let `K` be a compact set
 of parameters with `μ K < ∞` such that, for `x` near `x₀`, the function `f x` vanishes outside
