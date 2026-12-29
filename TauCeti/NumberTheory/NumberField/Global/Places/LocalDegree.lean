@@ -17,6 +17,10 @@ public import TauCeti.NumberTheory.NumberField.PlacesOver.Ramification
 For the weighted pullback of a divisor, each place upstairs contributes its local degree
 to the coefficient above the place below it. Restriction commutes with the Galois action
 and the weight is constant on orbits, including at the infinite places.
+
+In a tower of fields, restriction is transitive (`under_under`). For number fields at the
+top and middle, local degrees multiply (`localDegree_tower`). At an infinite place,
+`mult_mul_localDegree_inr` relates the weight to the multiplicities of the two places.
 -/
 
 public section
@@ -61,6 +65,48 @@ variable (K) in
 /-- At an infinite place the weight is the inertia degree over its restriction. -/
 @[simp] theorem localDegree_inr (w : InfinitePlace L) :
     localDegree K (.inr w) = (w.comap (algebraMap K L)).inertiaDeg w := (rfl)
+
+variable (K) in
+/-- At an infinite place of a number field, the multiplicity below times the local degree
+equals the multiplicity above. -/
+theorem mult_mul_localDegree_inr (w : InfinitePlace L) :
+    (w.comap (algebraMap K L)).mult * localDegree K (.inr w) = w.mult := by
+  let := AbsoluteValue.Completion.algebraOfLiesOver (w.comap (algebraMap K L)).val w.val
+  rw [localDegree_inr, InfinitePlace.inertiaDeg_eq_finrank, InfinitePlace.mult_mul_finrank]
+
+section Tower
+
+variable (F K)
+variable [Algebra F K] [Algebra F L] [IsScalarTower F K L]
+
+omit [NumberField L] in
+/-- Restricting a place through an intermediate field agrees with direct restriction. -/
+@[simp] theorem under_under (v : Place L) : under F (under K v) = under F v := by
+  cases v with
+  | inl p => rw [under_inl, under_inl, under_inl, HeightOneSpectrum.under_under]
+  | inr w =>
+    rw [under_inr, under_inr, under_inr, IsScalarTower.algebraMap_eq F K L,
+      InfinitePlace.comap_comp]
+
+/-- In a tower with number fields at the top and middle, the local degree at any place
+is the product of the two successive local degrees. -/
+theorem localDegree_tower [NumberField K] (v : Place L) :
+    localDegree F v = localDegree F (under K v) * localDegree K v := by
+  cases v with
+  | inl p =>
+    simp only [under_inl, localDegree_inl, FinitePlace.localDegree_def,
+      FinitePlace.maximalIdeal_mk]
+    rw [Ideal.ramificationIdx_tower (p.under (𝓞 K)).asIdeal p.asIdeal,
+      Ideal.inertiaDeg_tower (p.under (𝓞 K)).asIdeal p.asIdeal, mul_mul_mul_comm]
+  | inr w =>
+    rw [under_inr]
+    apply Nat.eq_of_mul_eq_mul_left
+      (InfinitePlace.mult_pos (w := w.comap (algebraMap F L)))
+    rw [mult_mul_localDegree_inr, ← mul_assoc]
+    rw [IsScalarTower.algebraMap_eq F K L, InfinitePlace.comap_comp, mult_mul_localDegree_inr,
+      mult_mul_localDegree_inr]
+
+end Tower
 
 variable [Algebra F K] [Algebra F L] [IsScalarTower F K L] [Normal F K]
 

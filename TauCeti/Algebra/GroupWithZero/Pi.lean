@@ -20,6 +20,8 @@ non-zero-divisor lemmas in a dependent product `∀ k, α k`:
 * `Pi.smul_single_one`: `b • Pi.single i 1 = Pi.single i b`, the analogue of
   `Finsupp.smul_single_one`.
 * `Pi.single_mul_single_comp`: the point indicator of a function from its restrictions to a cover.
+* `Pi.single_mul_single_prod`: the coordinate tensor `p ↦ x p.1 * y p.2` of two point indicators
+  is a point indicator.
 * `Pi.mem_nonZeroDivisors_iff`: an element of `∀ k, α k` is a non-zero-divisor if and only if
   every coordinate is a non-zero-divisor.
 * `IsIdempotentElem.piSingle`, `IsIdempotentElem.piSingle_iff`, `IsIdempotentElem.piSingle_one`:
@@ -69,6 +71,16 @@ theorem single_mul_single_comp {R M j j₁ j₂ : Type*} [MulZeroOneClass M]
       · exact congrFun hr k
   by_cases hl : y ∘ l = x ∘ l <;> by_cases hr : y ∘ r = x ∘ r <;>
     simp [Pi.single_apply, hy, hl, hr]
+
+/-- The coordinate tensor `p ↦ x p.1 * y p.2` of two vectors supported at `i` and `j` is supported
+at `(i, j)`. -/
+theorem single_mul_single_prod {R m n : Type*} [MulZeroClass R] [DecidableEq m] [DecidableEq n]
+    (i : m) (j : n) (a b : R) :
+    (fun p : m × n ↦ (Pi.single i a : m → R) p.1 * (Pi.single j b : n → R) p.2) =
+      Pi.single (i, j) (a * b) := by
+  ext ⟨i', j'⟩
+  simp only [Pi.single_apply, Prod.mk.injEq]
+  split_ifs <;> simp_all
 
 /-- An element of a dependent product of `MonoidWithZero`s is a non-zero-divisor if and only if
 every coordinate is a non-zero-divisor. -/
