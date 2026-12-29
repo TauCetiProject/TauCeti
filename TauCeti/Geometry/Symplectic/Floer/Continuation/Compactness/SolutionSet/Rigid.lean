@@ -103,16 +103,18 @@ private theorem exists_forall_norm_fderiv_sub_hamiltonianVectorField_le_of_mem_f
       ‖fderiv ℝ u z stdComplexLineImag - ω.hamiltonianVectorField (Kt z) (u z)‖ ≤ M := by
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
-  obtain ⟨Q, φ, hQ, hφ, -, -, hKtφ⟩ :=
-    hcyl.exists_isCompact_forall_mem_and_comp_eq hKsper hKtper hJper
-  obtain ⟨M', hM'⟩ := (hQ.prod hB).exists_bound_of_continuousOn (f := fun q : (ℝ × ℝ) × V ↦
+  -- The data factor through the compact rectangle `[-|R|, |R|] × [0, 1]`.
+  choose φ hφ hdata using hcyl.exists_mem_Icc_prod_Icc_eq hJper hKsper hKtper
+  have hQB : IsCompact ((Icc (-|R|) |R| ×ˢ Icc (0 : ℝ) 1) ×ˢ B) :=
+    (isCompact_Icc.prod isCompact_Icc).prod hB
+  obtain ⟨M', hM'⟩ := hQB.exists_bound_of_continuousOn (f := fun q : (ℝ × ℝ) × V ↦
     ω.hamiltonianVectorField (Kt q.1) q.2)
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0)
       (hKt.of_le (by simp))).continuous.continuousOn
   refine ⟨M * ‖stdComplexLineImag‖ + M', fun u hu z ↦ (norm_sub_le _ _).trans (add_le_add
     ((ContinuousLinearMap.le_opNorm _ _).trans
       (mul_le_mul_of_nonneg_right (hM u hu z) (norm_nonneg _))) ?_)⟩
-  rw [← congrFun hKtφ z]
+  rw [← (hdata z).2.2]
   exact hM' (φ z, u z) ⟨hφ z, mem_of_mem_floerCylinderSet hu z⟩
 
 /-- **The difference to a cylinder solves its linearized equation up to a quadratic error.** Let the
@@ -136,21 +138,21 @@ theorem exists_pos_forall_norm_floerLinearization_sub_le_of_mem_floerCylinderSet
         A * ‖(u - v) z‖ * (‖fderiv ℝ (u - v) z stdComplexLineImag‖ + ‖(u - v) z‖) := by
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_sub_hamiltonianVectorField_le_of_mem_floerCylinderSet
     hcyl hKs hKt hJ hKsper hKtper hJper hB hJt E
-  obtain ⟨Q, φ, hQ, hφ, hJφ, hKsφ, hKtφ⟩ :=
-    hcyl.exists_isCompact_forall_mem_and_comp_eq hKsper hKtper hJper
+  choose φ hφ hdata using hcyl.exists_mem_Icc_prod_Icc_eq hJper hKsper hKtper
   obtain ⟨δ, hδ, A, hA, h⟩ :=
-    ω.exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero (hQ.prod hB)
+    ω.exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero
+      ((isCompact_Icc.prod isCompact_Icc).prod hB)
       (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
       (fun q _ ↦ (hJ.of_le (by simp)).contDiffAt) (fun q _ ↦ (hKs.of_le (by simp)).contDiffAt)
       (fun q _ ↦ (hKt.of_le (by simp)).contDiffAt) M
   refine ⟨δ, hδ, A, hA, fun u z hu hξ huF ↦ ?_⟩
   have hvd := (contDiff_of_mem_floerCylinderSet (n := 1) hv).differentiable one_ne_zero z
-  have hJφ' : (fun z y ↦ (J (φ z) y).toLinearMap.toContinuousLinearMap) =
-      fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap :=
-    congrArg (fun J' : ℝ × ℝ → V → AlmostComplexStructure V ↦
-      fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) hJφ
+  have hJφ : (fun z y ↦ (J (φ z) y).toLinearMap.toContinuousLinearMap) =
+      fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap := funext fun z ↦ by rw [(hdata z).1]
+  have hKsφ : (fun z ↦ Ks (φ z)) = Ks := funext fun z ↦ (hdata z).2.1
+  have hKtφ : (fun z ↦ Kt (φ z)) = Kt := funext fun z ↦ (hdata z).2.2
   have key := h φ v (u - v) z hvd (hu.sub hvd) ⟨hφ z, mem_of_mem_floerCylinderSet hv z⟩
-  rw [hJφ', hKsφ, hKtφ, congrFun hKtφ z, add_sub_cancel] at key
+  rw [hJφ, hKsφ, hKtφ, (hdata z).2.2, add_sub_cancel] at key
   exact key (hM v hv z) hξ ((ω.floerOperator_eq_zero_iff J Ks Kt v z).2
     (isComplexLinearMap_of_mem_floerCylinderSet hv z)) huF
 
@@ -179,21 +181,20 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
   obtain ⟨C, hC⟩ := hreg
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_sub_hamiltonianVectorField_le_of_mem_floerCylinderSet
     hcyl hKs hKt hJ hKsper hKtper hJper hB hJt E
-  obtain ⟨Q, φ, hQ, hφQ, hJQ, hKsφ, hKtφ⟩ :=
-    hcyl.exists_isCompact_forall_mem_and_comp_eq hKsper hKtper hJper
+  choose φ hφ hdata using hcyl.exists_mem_Icc_prod_Icc_eq hJper hKsper hKtper
   obtain ⟨ε, hε, h⟩ := ω.exists_pos_forall_eq_zero_of_floerOperator_add_eq_zero
-    (hQ.prod hB)
+    ((isCompact_Icc.prod isCompact_Icc).prod hB)
     (J := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) (Ks := Ks) (Kt := Kt)
     (fun q _ ↦ (hJ.of_le (by simp)).contDiffAt) (fun q _ ↦ (hKs.of_le (by simp)).contDiffAt)
     (fun q _ ↦ (hKt.of_le (by simp)).contDiffAt) C M
   refine ⟨ε, hε, fun u hu huv hL2 ↦ ?_⟩
   have hJφ : (fun z y ↦ (J (φ z) y).toLinearMap.toContinuousLinearMap) =
-      fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap :=
-    congrArg (fun J' : ℝ × ℝ → V → AlmostComplexStructure V ↦
-      fun z y ↦ (J' z y).toLinearMap.toContinuousLinearMap) hJQ
+      fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap := funext fun z ↦ by rw [(hdata z).1]
+  have hKsφ : (fun z ↦ Ks (φ z)) = Ks := funext fun z ↦ (hdata z).2.1
+  have hKtφ : (fun z ↦ Kt (φ z)) = Kt := funext fun z ↦ (hdata z).2.2
   have key := h φ v ((contDiff_of_mem_floerCylinderSet (n := 1) hv).differentiable one_ne_zero)
-    (fun z ↦ ⟨hφQ z, mem_of_mem_floerCylinderSet hv z⟩)
-    (fun z ↦ by rw [congrFun hKtφ z]; exact hM v hv z)
+    (fun z ↦ ⟨hφ z, mem_of_mem_floerCylinderSet hv z⟩)
+    (fun z ↦ by rw [(hdata z).2.2]; exact hM v hv z)
     (by rw [hJφ, hKsφ, hKtφ]
         exact fun z ↦ (ω.floerOperator_eq_zero_iff J Ks Kt v z).2
           (isComplexLinearMap_of_mem_floerCylinderSet hv z))
