@@ -21,7 +21,7 @@ The homomorphisms take values in the adjoint group, not in `G`. So a connected S
 depends only on `G^ad`, and it can be transported along a central cover `G → G'` in both
 directions: the cover identifies the two adjoint groups. No member of `X⁺` is required to lift to
 `G`, and in general none does; `SL₂` is an example, see
-`TauCeti.Shimura.ConnectedDatum.sl2_not_exists_lift`.
+`TauCeti.Shimura.ConnectedDatum.not_exists_lift_sl2`.
 
 ## Main declarations
 
@@ -59,6 +59,17 @@ local instance {A : CommHopfAlgCat.{0} ℚ} {B : CommHopfAlgCat ℝ} :
     MulAction (WithConv (CommHopfAlgCat.baseChange (K := ℝ) A →ₐ[ℝ] ℝ))
       (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
   CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
+
+/-- Membership in the image class under the base change of an isomorphism of rational groups. -/
+@[simp]
+theorem _root_.TauCeti.ShimuraData.ConnectedConjugacyClass.mem_orbit_map_baseChangeMap_iso_hom_iff
+    {A B : CommHopfAlgCat.{0} ℚ} (e : B ≅ A)
+    {X : ShimuraData.ConnectedConjugacyClass (CommHopfAlgCat.baseChange (K := ℝ) A)}
+    {h : CommHopfAlgCat.baseChange (K := ℝ) B ⟶ S₀} :
+    h ∈ (X.map (CommHopfAlgCat.baseChangeMap e.hom)).orbit ↔
+      CommHopfAlgCat.baseChangeMap e.inv ≫ h ∈ X.orbit := by
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map]
+  exact ShimuraData.ConnectedConjugacyClass.mem_orbit_map_iso_hom_iff ((Fℝ).mapIso e)
 
 /-- The conditions SV1–SV3 on a homomorphism `S → A_ℝ` from the Deligne torus to the real extension
 of a rational group `A`, without passing to the quotient of `A` by its center. They are the axioms
@@ -208,18 +219,6 @@ variable (e : G'.obj.centerQuotient.obj ≅ G.obj.centerQuotient.obj)
 theorem adjointCongr_X (D : ConnectedDatum G) :
     (adjointCongr e D).X = D.X.map (CommHopfAlgCat.baseChangeMap e.hom) :=
   (rfl)
-
-/-- Membership in the class of a transported datum, in the form in which `adjointCongr_X` and
-`centralCoverEquiv_X` give the class. -/
-@[simp]
-theorem mem_orbit_map_baseChangeMap_iso_hom_iff
-    {X : ShimuraData.ConnectedConjugacyClass
-      (CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj)}
-    {h : CommHopfAlgCat.baseChange (K := ℝ) G'.obj.centerQuotient.obj ⟶ S₀} :
-    h ∈ (X.map (CommHopfAlgCat.baseChangeMap e.hom)).orbit ↔
-      CommHopfAlgCat.baseChangeMap e.inv ≫ h ∈ X.orbit := by
-  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map]
-  exact ShimuraData.ConnectedConjugacyClass.mem_orbit_map_iso_hom_iff ((Fℝ).mapIso e)
 
 /-- Transport of the datum of a homomorphism. -/
 @[simp]

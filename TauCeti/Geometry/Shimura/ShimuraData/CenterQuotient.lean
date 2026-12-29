@@ -230,10 +230,10 @@ group homomorphism is surjective with central kernel, for instance a central iso
 isomorphism of adjoint data. -/
 theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     (hker : (CommHopfAlgCat.kernelHopfIdeal f.comap).IsCentral) : IsIso (adjointMap f hf) := by
-  rw [isIso_iff_isIso_comap, adjointMap_comap]
-  exact FiniteTypeCommHopfAlgCat.isIso_liftCenterQuotient_of_faithfullyFlat
-    (E.G.obj.centerQuotientι ≫ f.comap) (E.G.obj.faithfullyFlat_centerQuotientι_comp f.comap hf)
-    (D.G.property.kernelHopfIdeal_centerQuotientι_comp f.comap hf hker)
+  have h := congrArg Hom.comap (toAdjoint_comp_adjointMap f hf)
+  rw [comp_comap, comp_comap, toAdjoint_comap, toAdjoint_comap] at h
+  rw [isIso_iff_isIso_comap, D.G.property.centerQuotientIsoOfIsCentral_hom_unique f.comap hf hker h]
+  exact Iso.isIso_hom _
 
 /-- The adjoint datum of a torus datum has trivial group. -/
 theorem augmentation_adjoint_ofTorus_eq_bot (T : TorusCommHopfAlgCat ℚ)

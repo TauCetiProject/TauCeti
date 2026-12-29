@@ -32,9 +32,9 @@ homomorphisms to the adjoint group. The statement about cocharacters is proved i
 ## Main declarations
 
 * `TauCeti.Shimura.ConnectedDatum.sl2`: the connected Shimura datum on `SL₂`.
-* `TauCeti.Shimura.ConnectedDatum.sl2_not_exists_cocharacter_lift`: the cocharacter of a member of
+* `TauCeti.Shimura.ConnectedDatum.not_exists_cocharacter_lift_sl2`: the cocharacter of a member of
   its class does not lift to `SL₂`.
-* `TauCeti.Shimura.ConnectedDatum.sl2_not_exists_lift`: no member of its class lifts to `SL₂`.
+* `TauCeti.Shimura.ConnectedDatum.not_exists_lift_sl2`: no member of its class lifts to `SL₂`.
 
 ## References
 
@@ -80,6 +80,8 @@ theorem sl2_X :
         CommHopfAlgCat.baseChangeMap
           (GeneralLinear.reductiveCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι ≫
             standardHomRat) :=
+  -- The group of the datum `gl2` is `GL₂` by definition (`PureDatum.gl2_G`). A rewrite with
+  -- `PureDatum.toConnected_X` does not unfold it, so the two equations are composed as terms.
   (PureDatum.gl2.toConnected_X _ PureDatum.gl2.point).trans
     (congrArg (fun h ↦ ShimuraData.ConnectedConjugacyClass.ofHom (_ ≫ _ ≫ h))
       PureDatum.gl2.coe_point)
@@ -135,7 +137,7 @@ private theorem baseChange_comp_standardHomRat_eq :
 /-- **The cocharacter of a member of the connected Shimura datum on `SL₂` does not lift to `SL₂`**:
 for `x` in the class, the cocharacter `μ_x(z) = x(z, 1)` of the adjoint group over `ℂ` is never the
 composite of a cocharacter of `SL₂` over `ℂ` with the projection to the adjoint group. -/
-theorem sl2_not_exists_cocharacter_lift (x : sl2.Point) :
+theorem not_exists_cocharacter_lift_sl2 (x : sl2.Point) :
     ¬ ∃ ν : CommHopfAlgCat.baseChange (K := ℂ)
         (CommHopfAlgCat.baseChange (K := ℝ) (semisimpleCoordinateHopfAlgebra ℚ 2).obj.obj) ⟶
           _root_.CommHopfAlgCat.of ℂ (LaurentPolynomial ℂ),
@@ -161,11 +163,11 @@ theorem sl2_not_exists_cocharacter_lift (x : sl2.Point) :
 /-- **No member of the class of the connected Shimura datum on `SL₂` lifts to `SL₂`**: a
 homomorphism in the class is never the composite of a homomorphism `S → SL₂` over `ℝ` with the
 projection to the adjoint group. -/
-theorem sl2_not_exists_lift (x : sl2.Point) :
+theorem not_exists_lift_sl2 (x : sl2.Point) :
     ¬ ∃ h : CommHopfAlgCat.baseChange (K := ℝ) (semisimpleCoordinateHopfAlgebra ℚ 2).obj.obj ⟶ S₀,
       CommHopfAlgCat.baseChangeMap (semisimpleCoordinateHopfAlgebra ℚ 2).obj.centerQuotientι ≫ h =
         x.val := fun ⟨h, hh⟩ ↦
-  sl2_not_exists_cocharacter_lift x
+  not_exists_cocharacter_lift_sl2 x
     ⟨DeligneTorus.cocharacter h, by rw [← hh, DeligneTorus.cocharacter_comp]⟩
 
 end Shimura.ConnectedDatum
