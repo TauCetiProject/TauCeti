@@ -82,8 +82,8 @@ variable {f} in
 /-- **The Frobenius twist commutes with restriction** along `i : N ⟶ X`. Over `T ⟶ S` this is the
 commutation of `Frob_T × id` with `id_T × i`. -/
 def frobeniusRestrictIso {N : Over (Spec (.of k))} (i : N ⟶ Over.mk f) :
-    frobenius f S ha n ≫ Pseudofunctor.mappingRestrict _ (pullbackFstMap S i) ≅
-      Pseudofunctor.mappingRestrict _ (pullbackFstMap S i) ≫ frobenius N.hom S ha n :=
+    frobenius f S ha n ≫ Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i) ≅
+      Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i) ≫ frobenius N.hom S ha n :=
   Pseudofunctor.mapNatTransIsoOfCommSq _
     ⟨congrArg NatTrans.op (fiberProductFrobenius_comp_map S ha i).symm⟩
 

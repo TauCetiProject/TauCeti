@@ -147,8 +147,9 @@ with legs `x'`, provided the complements of the graphs of the new legs are mappe
 complements of the graphs of the old ones. -/
 @[expose]
 def restrict : shtukaStack ha c n x ⟶ shtukaStack ha c' n x' :=
-  Stack.isoInserter.map.{u + 1, u} (modificationChainStack.restrict n (pullbackFstMap S i) h)
-    (Pseudofunctor.mappingRestrict _ (pullbackFstMap S i))
+  Stack.isoInserter.map.{u + 1, u}
+    (modificationChainStack.restrict n (Over.pullbackLeftHom S.hom i) h)
+    (Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i))
     (α_ _ _ _ ≪≫ whiskerLeftIso _ (vectorBundleStack.frobeniusRestrictIso S ha n i) ≪≫
       (α_ _ _ _).symm ≪≫ whiskerRightIso (Stack.isoChain.mapCompProj _ _ _ 0).symm _ ≪≫ α_ _ _ _)
     (Stack.isoChain.mapCompProj _ _ _ (Fin.last m)).symm
@@ -158,7 +159,7 @@ def restrict : shtukaStack ha c n x ⟶ shtukaStack ha c' n x' :=
 lemma chain_app_obj_restrict_app_obj (T : LocallyDiscrete (Over S.left)ᵒᵖ)
     (z : (shtukaStack ha c n x).obj T) :
     ((chain ha c' n x').app T).toFunctor.obj (((restrict ha n i h).app T).toFunctor.obj z) =
-      ((modificationChainStack.restrict n (pullbackFstMap S i) h).app T).toFunctor.obj
+      ((modificationChainStack.restrict n (Over.pullbackLeftHom S.hom i) h).app T).toFunctor.obj
         (((chain ha c n x).app T).toFunctor.obj z) := (rfl)
 
 /-- The morphism of chains of the restriction of a morphism of shtukas is the restriction of its
@@ -167,7 +168,7 @@ morphism of chains. -/
 lemma chain_app_map_restrict_app_map (T : LocallyDiscrete (Over S.left)ᵒᵖ)
     {z z' : (shtukaStack ha c n x).obj T} (g : z ⟶ z') :
     ((chain ha c' n x').app T).toFunctor.map (((restrict ha n i h).app T).toFunctor.map g) =
-      ((modificationChainStack.restrict n (pullbackFstMap S i) h).app T).toFunctor.map
+      ((modificationChainStack.restrict n (Over.pullbackLeftHom S.hom i) h).app T).toFunctor.map
         (((chain ha c n x).app T).toFunctor.map g) := (rfl)
 
 /-- The Frobenius isomorphism of the restriction of a shtuka is the restriction of its Frobenius
@@ -179,7 +180,7 @@ lemma structureIso_restrict_app_obj_hom (T : LocallyDiscrete (Over S.left)ᵒᵖ
         (((restrict ha n i h).app T).toFunctor.obj z)).hom =
       ((vectorBundleStack.frobeniusRestrictIso S ha n i).inv.as.app T).toNatTrans.app
           (((bundle ha c n x 0).app T).toFunctor.obj z) ≫
-        ((Pseudofunctor.mappingRestrict _ (pullbackFstMap S i)).app T).toFunctor.map
+        ((Pseudofunctor.mappingRestrict _ (Over.pullbackLeftHom S.hom i)).app T).toFunctor.map
           (Stack.isoInserter.structureIso.{u + 1, u} z).hom :=
   -- `restrict` is by definition the morphism of iso-inserters in the formal lemma.
   structureIso_map_isoChain_map_hom.{u + 1, u, u + 1, u} _ _ _ _ _ _ z
