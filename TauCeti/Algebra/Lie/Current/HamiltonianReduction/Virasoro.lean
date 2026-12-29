@@ -35,11 +35,11 @@ which on the slice is the linear combination `T = ∑ l, κ(f, p_l) q_l` of the 
   (`TauCeti.CurrentAlgebra.evalFirstOrder_operLieDeriv`). So the bracket contains the infinitesimal
   action of the changes of the coordinate `t` on opers.
 * In particular the series `T` changes by `a T' + 2 a' T - (1/2) κ(f, e) a'''`
-  (`TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson_operEnergyMomentum_coord`): the
+  (`TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord`): the
   coefficients of `T` generate a Virasoro Poisson algebra, with central charge proportional to
   `κ(f, e)`. This is the transformation law of the coordinate of a `PGL₂`-oper, so after rescaling
   `T` is a Poisson map to the opers of `PGL₂`
-  (`TauCeti.CurrentAlgebra.isPoissonHom_operEnergyMomentum`).
+  (`TauCeti.CurrentAlgebra.isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv`).
 * If `ker (ad e)` is spanned by `e`, then `T = κ(f, e) q`, and the Drinfeld–Sokolov bracket is
   `κ(f, e)⁻¹` times the bracket `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, which is
   defined by an explicit formula
@@ -56,8 +56,8 @@ infinitesimal change of the canonical representative.
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.operEnergyMomentum`: the substitution of `∑ l, κ(f, p_l) q_l` in functions
-  of one Laurent series.
+* `TauCeti.CurrentAlgebra.operEnergyMomentumHom`: the substitution of `∑ l, κ(f, p_l) q_l` in
+  functions of one Laurent series.
 
 ## Main results
 
@@ -97,27 +97,27 @@ variable {ν K 𝔤 S : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [
 
 /-- **The functions of the energy–momentum series in the slice.** For the coordinates `q` of the
 slice `d + (f + ∑ l, q l ⊗ p l) dt`, this is the substitution `u ↦ u(∑ l, κ(f, p l) q l)` of
-functions of one Laurent series (`TauCeti.CurrentAlgebra.eval_operEnergyMomentum`). For the
+functions of one Laurent series (`TauCeti.CurrentAlgebra.eval_operEnergyMomentumHom`). For the
 Drinfeld–Sokolov slice the argument is the energy–momentum series
 (`TauCeti.CurrentAlgebra.energyMomentum_sliceConnection`). -/
-def operEnergyMomentum : LaurentCoordinateAlgebra Unit K →ₐ[K] LaurentCoordinateAlgebra ν K :=
+def operEnergyMomentumHom : LaurentCoordinateAlgebra Unit K →ₐ[K] LaurentCoordinateAlgebra ν K :=
   pullback (fun N _ ↦ ∑ l, κ f (p l) • genericTuple ν K N l) (fun _ ↦ exists_isPoleBound _)
     fun N _ ↦ by
       rw [← HahnSeries.mapAlgHom_apply]
       simp [HahnSeries.mapAlgHom_apply]
 
 /-- The substitution of the energy–momentum series is continuous. -/
-theorem continuous_operEnergyMomentum : Continuous (operEnergyMomentum κ f p) :=
+theorem continuous_operEnergyMomentumHom : Continuous (operEnergyMomentumHom κ f p) :=
   continuous_pullback _ _ _
 
 /-- The values of the substitution of the energy–momentum series. -/
 @[simp]
-theorem eval_operEnergyMomentum (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
+theorem eval_operEnergyMomentumHom (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
     (u : LaurentCoordinateAlgebra Unit K) :
-    eval q hq (operEnergyMomentum κ f p u) =
+    eval q hq (operEnergyMomentumHom κ f p u) =
       eval (fun _ ↦ ∑ l, κ f (p l) • q l) (exists_isPoleBound _) u := by
   obtain ⟨N, hN⟩ := id hq
-  rw [operEnergyMomentum, eval_pullback _ _ _ hq hN]
+  rw [operEnergyMomentumHom, eval_pullback _ _ _ hq hN]
   congr 2
   ext _ : 1
   rw [← HahnSeries.mapAlgHom_apply]
@@ -125,10 +125,10 @@ theorem eval_operEnergyMomentum (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q
 
 /-- The image of the coordinate `q_j` is `∑ l, κ(f, p l) q_(l,j)`. -/
 @[simp]
-theorem operEnergyMomentum_coord (j : ℤ) :
-    operEnergyMomentum κ f p (coord () j) = ∑ l, κ f (p l) • coord l j := by
+theorem operEnergyMomentumHom_coord (j : ℤ) :
+    operEnergyMomentumHom κ f p (coord () j) = ∑ l, κ f (p l) • coord l j := by
   ext N : 1
-  rw [operEnergyMomentum, proj_pullback, eval_coord]
+  rw [operEnergyMomentumHom, proj_pullback, eval_coord]
   simp [MvPolynomial.smul_eq_C_mul]
 
 end OperEnergyMomentum
@@ -162,17 +162,14 @@ theorem energyMomentumHom_mem_normalizer (u : LaurentCoordinateAlgebra Unit K) :
   set F := LieFiltration.ofEigenspaceAd K ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)
   set ρ : 𝔤 := (2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)
   set a := gradient (fun _ ↦ energyMomentum κ ρ A) (exists_isPoleBound _) u ()
-  have hρ : (1 : K⸨X⸩) ⊗ₜ[K] ρ ∈ (F.layer 0).baseChange K⸨X⸩ :=
-    Submodule.tmul_mem_baseChange_of_mem 1 <| Submodule.smul_mem _ _ <|
-      LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero _ (by simp)
+  have hρ : ρ ∈ F.layer 0 := Submodule.smul_mem _ _ <|
+    LieFiltration.eigenspace_ad_zero_le_ofEigenspaceAd_layer_zero _ (by simp)
   -- The variation of `A` has nonnegative weight, so it is tangent to the level set.
   have hv : gradedLieDeriv ρ D a A - D (D a) • 1 ⊗ₜ ρ ∈ (F.layer 0).baseChange K⸨X⸩ := by
-    rw [← add_sub_cancel (1 ⊗ₜ f) A, t.gradedLieDeriv_one_tmul_f_add, gradedLieDeriv_apply]
-    have hlie : ⁅(1 : K⸨X⸩) ⊗ₜ[K] ρ, A - 1 ⊗ₜ f⁆ ∈ (F.layer 0).baseChange K⸨X⸩ :=
-      Submodule.lie_mem_baseChange (fun hx hy ↦ by simpa using F.lie_mem hx hy) hρ hA
-    exact sub_mem (add_mem
-      (Submodule.smul_mem _ _ (Lie.Derivation.ofDerivation_mem_baseChange _ hA))
-      (Submodule.smul_mem _ _ (add_mem hA hlie))) (Submodule.smul_mem _ _ hρ)
+    rw [← add_sub_cancel (1 ⊗ₜ f) A, t.gradedLieDeriv_one_tmul_f_add]
+    exact sub_mem (gradedLieDeriv_mem_baseChange
+      (fun x hx ↦ by simpa only [add_zero] using F.lie_mem hρ hx) D a hA)
+      (Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem 1 hρ))
   have hmem := (mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective (A₀ := 0)).2
     (by rwa [sub_zero])
   simpa using mem_levelSet_iff.1 hmem x hx
@@ -215,9 +212,9 @@ include hκ t in
 theorem restrictSlice_energyMomentumHom (u : LaurentCoordinateAlgebra Unit K) :
     restrictSlice c κ f (fun l ↦ (p l : 𝔤)) (energyMomentumHom c hκb
         ((2 : K)⁻¹ • ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)) u) =
-      operEnergyMomentum κ f (fun l ↦ (p l : 𝔤)) u :=
+      operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) u :=
   ext_of_forall_eval_eq fun q hq ↦ by
-    simp only [eval_restrictSlice, evalConnection_energyMomentumHom, eval_operEnergyMomentum,
+    simp only [eval_restrictSlice, evalConnection_energyMomentumHom, eval_operEnergyMomentumHom,
       energyMomentum_sliceConnection hκ t p]
 
 /-- **The energy–momentum series generates the changes of coordinate of opers.** Let `u` be a
@@ -233,7 +230,7 @@ theorem evalFirstOrder_operLieDeriv
     LaurentCoordinateAlgebra.evalFirstOrder q q' (exists_isPoleBound _) (exists_isPoleBound _) g =
       inl (eval q (exists_isPoleBound _) g) +
         inr (eval q (exists_isPoleBound _) (drinfeldSokolovOperPoisson c hκ hκs hκb t p
-          (operEnergyMomentum κ f (fun l ↦ (p l : 𝔤)) u) g)) := by
+          (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) u) g)) := by
   set D := relativeLaurentSeriesDerivation K K
   set G := extendSlice c hκb t p g
   set A : currentAlgebra K 𝔤 := sliceConnection f (fun l ↦ (p l : 𝔤)) q
@@ -277,14 +274,14 @@ theorem evalFirstOrder_operLieDeriv
 /-- **The Virasoro Poisson algebra in the functions on opers.** Let `T = ∑ l, κ(f, p l) q l`,
 and let `a` be the gradient of `u` at `T`. For the Drinfeld–Sokolov bracket, the Hamiltonian vector
 field of `u ∘ T` changes the series `T` by `a T' + 2 a' T - (1/2) κ(f, e) a'''`. -/
-theorem eval_drinfeldSokolovOperPoisson_operEnergyMomentum_coord
+theorem eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord
     (u : LaurentCoordinateAlgebra Unit K) (q : ν → K⸨X⸩) (j : ℤ) :
     let T := ∑ l, κ f (p l) • q l
     let a := gradient (fun _ ↦ T) (exists_isPoleBound _) u ()
     let D := relativeLaurentSeriesDerivation K K
     eval q (exists_isPoleBound _) (drinfeldSokolovOperPoisson c hκ hκs hκb t p
-        (operEnergyMomentum κ f (fun l ↦ (p l : 𝔤)) u)
-        (operEnergyMomentum κ f (fun l ↦ (p l : 𝔤)) (coord () j))) =
+        (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) u)
+        (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) (coord () j))) =
       (a * D T + 2 * (D a * T) - κ f e • (⅟2 * D (D (D a)))).coeff j := by
   intro T a D
   have hT (r : ν → K⸨X⸩) : κ.baseChange K⸨X⸩ (1 ⊗ₜ f) (∑ l, r l ⊗ₜ (p l : 𝔤)) =
@@ -293,35 +290,36 @@ theorem eval_drinfeldSokolovOperPoisson_operEnergyMomentum_coord
     (t.operLieDeriv_mem_ker_ad_e D a (sum_mem fun l _ ↦
       Submodule.tmul_mem_baseChange_of_mem (q l) (p l).property))
   have h := congrArg snd (evalFirstOrder_operLieDeriv c hκ hκs hκb t p u
-    (operEnergyMomentum κ f (fun l ↦ (p l : 𝔤)) (coord () j)) hq'.symm)
+    (operEnergyMomentumHom κ f (fun l ↦ (p l : 𝔤)) (coord () j)) hq'.symm)
   have hTq : T = κ.baseChange K⸨X⸩ (1 ⊗ₜ f) (∑ l, q l ⊗ₜ (p l : 𝔤)) := (hT q).symm
   rw [hTq, ← t.baseChange_one_tmul_f_operLieDeriv D hκ, hq', hT]
   simpa [mul_comm, snd_sum] using h.symm
 
-/-- **The energy–momentum series is a Poisson map to the opers of `PGL₂`.** If `m = κ(f, e)` is
-invertible, then substituting `m⁻¹ T` for the coordinate of a `PGL₂`-oper is a Poisson homomorphism
-from `m⁻¹` times the bracket `TauCeti.ProjectiveGeneralLinear.completedOperPoisson` to the
-Drinfeld–Sokolov bracket. -/
-theorem isPoissonHom_operEnergyMomentum {m : Kˣ} (hm : κ f e = m) :
+/-- **The rescaled energy–momentum series is a Poisson map to the opers of `PGL₂`.** If
+`m = κ(f, e)` is invertible, then substituting `m⁻¹ T` for the coordinate of a `PGL₂`-oper is a
+Poisson homomorphism from `m⁻¹` times the bracket
+`TauCeti.ProjectiveGeneralLinear.completedOperPoisson` to the Drinfeld–Sokolov bracket. -/
+theorem isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv {m : Kˣ} (hm : κ f e = m) :
     PoissonBracket.IsPoissonHom ((m⁻¹ : K) • ProjectiveGeneralLinear.completedOperPoisson K)
       (drinfeldSokolovOperPoisson c hκ hκs hκb t p)
-      ((operEnergyMomentum κ f fun l ↦ (p l : 𝔤)).comp (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom) := by
+      ((operEnergyMomentumHom κ f fun l ↦ (p l : 𝔤)).comp
+        (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom) := by
   refine PoissonBracket.isPoissonHom_of_dense_adjoin dense_adjoin_range_coord
-    ((continuous_operEnergyMomentum ..).comp (scaleEquiv m⁻¹).continuous)
+    ((continuous_operEnergyMomentumHom ..).comp (scaleEquiv m⁻¹).continuous)
     (fun g ↦ (ProjectiveGeneralLinear.continuous_smul_completedOperPoisson K _).comp
       (.prodMk_right g))
     (fun g ↦ (continuous_drinfeldSokolovOperPoisson c hκ hκs hκb t p).comp (.prodMk_right g)) ?_
   rintro _ ⟨⟨⟨⟩, i⟩, rfl⟩ _ ⟨⟨⟨⟩, j⟩, rfl⟩
   refine ext_of_forall_eval_eq fun q hq ↦ ?_
-  set V := operEnergyMomentum κ f fun l ↦ (p l : 𝔤)
+  set V := operEnergyMomentumHom κ f fun l ↦ (p l : 𝔤)
   set T := ∑ l, κ f (p l) • q l
   set a : K⸨X⸩ := HahnSeries.single (-1 - i) 1
   have hψ (x : LaurentCoordinateAlgebra Unit K) :
       eval q hq (V.comp (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom x) =
         eval (fun _ ↦ (m⁻¹ : K) • T) (exists_isPoleBound _) x := by simp [V, T]
   have hc (n : ℤ) : V.comp (scaleEquiv m⁻¹).toAlgEquiv.toAlgHom (coord () n) =
-      (m⁻¹ : K) • V (coord () n) := by simp [V, -operEnergyMomentum_coord]
-  have h := eval_drinfeldSokolovOperPoisson_operEnergyMomentum_coord c hκ hκs hκb t p
+      (m⁻¹ : K) • V (coord () n) := by simp [V, -operEnergyMomentumHom_coord]
+  have h := eval_drinfeldSokolovOperPoisson_operEnergyMomentumHom_coord c hκ hκs hκb t p
     (coord () i) q j
   have hD : ProjectiveGeneralLinear.operLieDeriv a ((m⁻¹ : K) • T) = (m⁻¹ : K) •
       (a * relativeLaurentSeriesDerivation K K T + 2 * (relativeLaurentSeriesDerivation K K a * T) -
@@ -345,24 +343,17 @@ theorem drinfeldSokolovOperPoisson_eq_smul_completedOperPoisson
     (p : Basis Unit K (ad K 𝔤 e).ker) (hp : (p () : 𝔤) = e) :
     drinfeldSokolovOperPoisson c hκ hκs hκb t p =
       (κ f e)⁻¹ • ProjectiveGeneralLinear.completedOperPoisson K := by
-  -- `𝔤` is the sum of `[f, 𝔤]`, which is orthogonal to `f`, and `K e`.
-  have hne : κ f e ≠ 0 := fun h0 ↦ t.f_ne_zero <| (map_eq_zero_iff κ hκb.injective).1 <|
-    LinearMap.ext fun y ↦ by
-      obtain ⟨_, ⟨z, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.1 <|
-        (t.symm.isCompl_range_ad_e_ker_ad_f (K := K)).sup_eq_top ▸ Submodule.mem_top (x := y)
-      have hz : κ f ⁅f, z⁆ = 0 := by simpa using (hκ f f z).symm
-      have hw' : w = p.repr ⟨w, hw⟩ () • e := by
-        simpa [hp] using (congrArg Subtype.val (p.sum_repr ⟨w, hw⟩)).symm
-      rw [map_add, hw']
-      simp [hz, h0]
-  have hid : (operEnergyMomentum κ f fun l ↦ (p l : 𝔤)).comp
+  have hne : κ f e ≠ 0 := t.apply_f_e_ne_zero_of_ker_ad_e_le_span hκ
+    ((map_ne_zero_iff κ hκb.injective).2 t.f_ne_zero) fun w hw ↦ Submodule.mem_span_singleton.2
+      ⟨p.repr ⟨w, hw⟩ (), by simpa [hp] using congrArg Subtype.val (p.sum_repr ⟨w, hw⟩)⟩
+  have hid : (operEnergyMomentumHom κ f fun l ↦ (p l : 𝔤)).comp
       (scaleEquiv (Units.mk0 _ hne)⁻¹).toAlgEquiv.toAlgHom = AlgHom.id K _ :=
     algHom_ext_of_continuous
-      ((continuous_operEnergyMomentum ..).comp (scaleEquiv _).continuous) continuous_id
+      ((continuous_operEnergyMomentumHom ..).comp (scaleEquiv _).continuous) continuous_id
       fun ⟨⟩ j ↦ by simp [hp, smul_smul, hne]
   refine PoissonBracket.ext fun u v ↦ ?_
-  have h := (isPoissonHom_operEnergyMomentum c hκ hκs hκb t p (m := Units.mk0 _ hne)
-    rfl).map_apply u v
+  have h := (isPoissonHom_operEnergyMomentumHom_comp_scaleEquiv c hκ hκs hκb t p
+    (m := Units.mk0 _ hne) rfl).map_apply u v
   rw [hid] at h
   simpa using h.symm
 

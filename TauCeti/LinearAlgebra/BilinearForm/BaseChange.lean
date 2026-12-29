@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.RingTheory.Derivation.Basic
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
@@ -56,6 +57,8 @@ compared with its real extension.
 * `IsBaseChange.bilinForm_tmul`: extension commutes with tensor products of bilinear forms.
 * `LinearMap.BilinForm.baseChange_rTensor_rTensor`: the canonical base change is natural along
   algebra maps of the scalars.
+* `LinearMap.BilinForm.derivation_baseChange_apply`: the canonical base change satisfies the product
+  rule along derivations of the scalars.
 * `LinearMap.BilinForm.baseChange_baseChange_apply`: base change is transitive in a tower.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
@@ -148,6 +151,20 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     induction y using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
+
+/-- **The product rule for the scalar extension of a bilinear form.** Along a derivation `d` of the
+scalars, `d(B(x, y)) = B(d x, y) + B(x, d y)` for the base change of `B` to `A`, where `d` acts on
+`A ⊗[R] M` through the first factor. -/
+theorem derivation_baseChange_apply (B : LinearMap.BilinForm R M) (d : Derivation R A A)
+    (x y : A ⊗[R] M) :
+    d (B.baseChange A x y) = B.baseChange A (d.toLinearMap.rTensor M x) y +
+      B.baseChange A x (d.toLinearMap.rTensor M y) := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂, add_add_add_comm]
+  | tmul a m =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂, add_add_add_comm]
+    | tmul a' m' => simp [add_comm, mul_comm]
 
 /-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
 change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/

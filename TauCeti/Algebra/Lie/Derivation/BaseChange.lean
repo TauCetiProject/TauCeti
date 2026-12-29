@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Lie.AdjointAction.Derivation
 public import Mathlib.Algebra.Lie.Derivation.BaseChange
-public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.Algebra.Lie.Derivation.Basic
 public import TauCeti.LinearAlgebra.LinearMap.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -60,9 +59,7 @@ bundle, inner derivations, and ideal descent specialize to `M = L`.
 
 The derivations of `A ⊗[R] L` that come from the coefficients preserve the extension of scalars of
 every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
-coefficient algebra with derivation (`Lie.Derivation.ofDerivation_map`). The scalar extension of a
-bilinear form on `L` satisfies the product rule for them
-(`LinearMap.BilinForm.derivation_baseChange_apply`).
+coefficient algebra with derivation (`Lie.Derivation.ofDerivation_map`).
 
 ## Derivations of algebras
 
@@ -96,20 +93,6 @@ theorem Lie.Derivation.ofDerivation_mem_baseChange {R A L : Type*} [CommRing R] 
     Lie.Derivation.ofDerivation L d x ∈ p.baseChange A := by
   simpa only [Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_def, Submodule.map_id] using
     Submodule.map_mem_baseChange p d.toLinearMap LinearMap.id hx
-
-/-- **The product rule for the scalar extension of a bilinear form**, along a derivation `d` of the
-coefficient algebra: `d(Φ(x, y)) = Φ(d x, y) + Φ(x, d y)`. -/
-theorem LinearMap.BilinForm.derivation_baseChange_apply {R A L : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [LieRing L] [LieAlgebra R L] (Φ : LinearMap.BilinForm R L) (d : Derivation R A A)
-    (x y : A ⊗[R] L) :
-    d (Φ.baseChange A x y) = Φ.baseChange A (Lie.Derivation.ofDerivation L d x) y +
-      Φ.baseChange A x (Lie.Derivation.ofDerivation L d y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']; abel
-  | tmul a u =>
-    induction y using TensorProduct.inductionOn with
-    | add y y' hy hy' => simp only [map_add, hy, hy']; abel
-    | tmul b v => simp [LinearMap.BilinForm.baseChange_tmul, add_comm, mul_comm]
 
 /-- The derivations of the scalar extensions of `L` which come from the coefficients are natural in
 the coefficient algebra with derivation. -/

@@ -107,6 +107,7 @@ private theorem baseChange_map_one_tmul (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k]
   simpa using ExtendScalars.bilinForm_baseChange_map_id κ (HahnSeries.mapAlgHom g) A (1 ⊗ₜ ρ)
 
 /-- The energy–momentum series is natural in the coefficient algebra. -/
+@[simp]
 theorem energyMomentum_map (g : S →ₐ[k] T) (A : S⸨X⸩ ⊗[k] L) :
     energyMomentum κ ρ (ExtendScalars.map (HahnSeries.mapAlgHom g) LieHom.id A) =
       (energyMomentum κ ρ A).map g := by

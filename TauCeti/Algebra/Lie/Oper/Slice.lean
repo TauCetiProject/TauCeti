@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Pullback
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 public import TauCeti.RingTheory.Derivation.Schwarzian
+import TauCeti.Algebra.CharP.Two
 import TauCeti.Algebra.Lie.BaseChange.Basic
-import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -320,22 +320,13 @@ theorem operLieDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operLieDeriv δ a q =
     gradedLieDeriv ((2 : K)⁻¹ • h) δ a q - (⅟(2 : B) * δ (δ (δ a))) • 1 ⊗ₜ e :=
   (rfl)
 
-omit t in
-variable (K B) in
-/-- If `2` is invertible in a `K`-algebra `B`, then `B = 0` or `2 ≠ 0` in `K`. -/
-private theorem subsingleton_or_neZero_two : Subsingleton B ∨ NeZero (2 : K) := by
-  rcases subsingleton_or_nontrivial B with hB | hB
-  · exact .inl hB
-  refine .inr ⟨fun h2 ↦ ?_⟩
-  exact (isUnit_of_invertible (2 : B)).ne_zero <| by
-    rw [← map_ofNat (algebraMap K B) 2, h2, map_zero]
-
 /-- The term `1 ⊗ f` does not contribute to the graded Lie derivative of `f + w`: it has degree
 `-1`, and constants of that degree are invariant. -/
 theorem gradedLieDeriv_one_tmul_f_add (a : B) (w : B ⊗[K] 𝔤) :
     gradedLieDeriv ((2 : K)⁻¹ • h) δ a (1 ⊗ₜ f + w) = gradedLieDeriv ((2 : K)⁻¹ • h) δ a w := by
-  obtain hB | h2 := subsingleton_or_neZero_two K B
+  obtain hB | hB := subsingleton_or_nontrivial B
   · exact Subsingleton.elim (h := Module.subsingleton B _) _ _
+  have : NeZero (2 : K) := ⟨fun h2 ↦ Invertible.ne_zero (2 : B) (two_eq_zero_of_algebra h2)⟩
   rw [map_add, gradedLieDeriv_tmul_of_mem t.f_mem_eigenspace_ad_inv_two_smul]
   simp
 
@@ -373,8 +364,9 @@ theorem baseChange_one_tmul_f_operLieDeriv {κ : LinearMap.BilinForm K 𝔤} (h�
     κ.baseChange B (1 ⊗ₜ f) (t.operLieDeriv δ a q) =
       a * δ (κ.baseChange B (1 ⊗ₜ f) q) + 2 * (δ a * κ.baseChange B (1 ⊗ₜ f) q) -
         κ f e • (⅟(2 : B) * δ (δ (δ a))) := by
-  obtain hB | h2 := subsingleton_or_neZero_two K B
+  obtain hB | hB := subsingleton_or_nontrivial B
   · exact Subsingleton.elim _ _
+  have : NeZero (2 : K) := ⟨fun h2 ↦ Invertible.ne_zero (2 : B) (two_eq_zero_of_algebra h2)⟩
   rw [operLieDeriv_def, map_sub, baseChange_one_tmul_gradedLieDeriv hκ
     t.f_mem_eigenspace_ad_inv_two_smul, map_smul, LinearMap.BilinForm.baseChange_tmul]
   norm_num [Algebra.smul_def, mul_comm]
@@ -382,18 +374,12 @@ theorem baseChange_one_tmul_f_operLieDeriv {κ : LinearMap.BilinForm K 𝔤} (h�
 /-- The infinitesimal pullback preserves the canonical representatives. -/
 theorem operLieDeriv_mem_ker_ad_e (a : B) {q : B ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :
     t.operLieDeriv δ a q ∈ (ad K 𝔤 e).ker.baseChange B := by
-  have hlie : ⁅(1 : B) ⊗ₜ[K] ((2 : K)⁻¹ • h), q⁆ ∈ (ad K 𝔤 e).ker.baseChange B := by
-    rw [ad_eq_toEnd] at hq ⊢
-    refine Submodule.lie_mem_baseChange (p := K ∙ h) (fun hx hm ↦ ?_)
-      (Submodule.tmul_mem_baseChange_of_mem 1 (Submodule.smul_mem _ _
-        (Submodule.mem_span_singleton_self h))) hq
-    obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hx
-    rw [smul_lie]
-    exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hm)
-  rw [operLieDeriv_def, gradedLieDeriv_apply]
-  exact sub_mem (add_mem (Submodule.smul_mem _ _ (Lie.Derivation.ofDerivation_mem_baseChange δ hq))
-    (Submodule.smul_mem _ _ (add_mem hq hlie)))
+  rw [operLieDeriv_def]
+  refine sub_mem (gradedLieDeriv_mem_baseChange (fun x hx ↦ ?_) δ a hq)
     (Submodule.smul_mem _ _ (Submodule.tmul_mem_baseChange_of_mem 1 (by simp)))
+  rw [ad_eq_toEnd] at hx ⊢
+  rw [smul_lie]
+  exact Submodule.smul_mem _ _ (t.lie_h_mem_ker_toEnd_e hx)
 
 /-- **The infinitesimal pullbacks represent the derivations `a δ`.** The affine maps `δ_a`, with
 linear parts `L_a q = a δ(q) + δ(a) (q + [ρ, q])` (`TauCeti.gradedLieDeriv`), satisfy
