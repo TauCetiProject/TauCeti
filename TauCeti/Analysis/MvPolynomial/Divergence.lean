@@ -9,7 +9,6 @@ public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Trace
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
 
 /-!
@@ -36,11 +35,6 @@ open MvPolynomial
 open scoped Gradient Matrix
 
 variable {ι : Type*} [Fintype ι]
-
-/-- A real polynomial vector field evaluates to a smooth map. -/
-theorem contDiff_toLp_polynomialEvalₗ {m : WithTop ℕ∞} (v : ι → MvPolynomial ι ℝ) :
-    ContDiff ℝ m fun x ↦ (WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι (v l) x : EuclideanSpace ℝ ι) :=
-  contDiff_piLp' 2 fun l ↦ (v l).contDiff_polynomialEvalₗ
 
 /-- Evaluated as a vector field on `EuclideanSpace ℝ ι`, a real polynomial field has divergence
 `tr (Dv)` equal to the evaluation of its formal divergence. -/

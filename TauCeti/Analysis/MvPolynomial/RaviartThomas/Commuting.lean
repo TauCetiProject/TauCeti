@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.BoundedVariation.Simplex
 public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.Analysis.BoundedVariation.Simplex.IntegrationByParts
 import TauCeti.Analysis.MvPolynomial.Divergence
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.L2Space.RealQuadratic
@@ -26,8 +25,9 @@ If a polynomial field `v` has the same degrees of freedom as a `C¹` field `u`, 
 lies in the Raviart–Thomas space `RT_k`, then `div v` has degree at most `k`, so it is the
 `L²(K)` projection of `div u` onto these polynomials: interpolation commutes with the divergence.
 
-The proof is integration by parts on `K`: for `q` of degree at most `k`, the components of `∇q` have
-degree less than `k`.
+The proof uses integration by parts on `K`. Let `q` have degree at most `k`. For `k > 0`, each
+component of `∇q` has degree less than `k`. For `k = 0`, `q` is constant and `∇q = 0`, so no cell
+moments are needed.
 
 ## Main results
 
@@ -36,8 +36,9 @@ degree less than `k`.
 * `Affine.Simplex.setIntegral_trace_fderiv_sub_polyDivergence_sq_le_of_raviartThomas_moments`: if
   `div v` has degree at most `k`, then it is a best approximation of `div u` in `L²(K)`.
 
-See `TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace` for normal components and
-`TauCeti.Analysis.MvPolynomial.Divergence` for smoothness and divergence of polynomial fields.
+See `TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace` for normal components,
+`TauCeti.Analysis.MvPolynomial.PolynomialSpace` for smoothness of polynomial fields, and
+`TauCeti.Analysis.MvPolynomial.Divergence` for their divergence.
 
 ## References
 
