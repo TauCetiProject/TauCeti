@@ -176,8 +176,8 @@ theorem totalDegree_flatnessVector_apply_le (P : MvPolynomial (Fin 3) R) (j a : 
     split_ifs <;> simp
   have hH (i : Fin 3) : ((hessian pderiv P *ᵥ (Pi.single j 1 ⨯₃ polyGradient P)) i).totalDegree ≤
       (P.totalDegree - 1 - 1) + (0 + (P.totalDegree - 1)) := by
-    refine totalDegree_finsetSum_le fun k _ ↦ (totalDegree_mul _ _).trans (add_le_add ?_ (hT k))
-    simp only [hessian_apply]
+    refine totalDegree_mulVec_apply_le (fun i k ↦ ?_) hT i
+    rw [hessian_apply]
     exact (totalDegree_pderiv_le i _).trans (Nat.sub_le_sub_right (totalDegree_pderiv_le k P) 1)
   have := totalDegree_cross_apply_le hH hN a
   rw [← flatnessVector_def] at this
