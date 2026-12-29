@@ -10,7 +10,7 @@ public import Mathlib.Data.Pi.Interval
 public import Mathlib.MeasureTheory.Group.FoelnerFilter
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.Data.Int.Interval
-import TauCeti.GroupTheory.Amenable.Foelner
+import TauCeti.MeasureTheory.Group.Foelner.Count
 import TauCeti.MeasureTheory.Group.Foelner.Pi
 
 /-!

@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Algebra.Group.Action.Pointwise.Finset
-import TauCeti.GroupTheory.Amenable.Foelner
+import TauCeti.MeasureTheory.Group.Foelner.Count
 
 /-!
 # Products of Følner families of finite sets

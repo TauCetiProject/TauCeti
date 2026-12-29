@@ -14,8 +14,8 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Algebra.Group.Action.Pointwise.Finset
 import TauCeti.Analysis.Normed.Group.FiniteSum
-import TauCeti.GroupTheory.Amenable.Foelner
 import TauCeti.MeasureTheory.Group.Foelner.Basic
+import TauCeti.MeasureTheory.Group.Foelner.Count
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 
 /-!

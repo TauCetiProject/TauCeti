@@ -16,8 +16,8 @@ public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 import TauCeti.Algebra.Group.Action.Pointwise.Finset
 import TauCeti.Analysis.InnerProductSpace.MeanErgodic.Foelner
 import TauCeti.Dynamics.Ergodic.Action.AEInvariants.CondExp
-import TauCeti.GroupTheory.Amenable.Foelner
 import TauCeti.MeasureTheory.Group.Foelner.Basic
+import TauCeti.MeasureTheory.Group.Foelner.Count
 import TauCeti.RepresentationTheory.Continuous.LpKoopman.Invariants
 
 /-!

@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Amenable.Foelner
 public import TauCeti.GroupTheory.Amenable.WeakStar
 public import TauCeti.MeasureTheory.Group.Foelner.AddContent
 import TauCeti.Analysis.Normed.Group.FiniteSum
+import TauCeti.MeasureTheory.Group.Foelner.Count
 
 /-!
 # Averages over finite sets and amenability from Følner sets
