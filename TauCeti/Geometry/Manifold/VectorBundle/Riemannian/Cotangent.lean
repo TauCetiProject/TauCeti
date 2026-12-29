@@ -16,6 +16,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Hom
+import TauCeti.Topology.VectorBundle.Radius
+import TauCeti.Topology.VectorBundle.Riemannian.OperatorNorm
 
 /-!
 # The norm of covectors on a Riemannian manifold
@@ -41,6 +43,8 @@ which are therefore smooth hypersurfaces of `T*M` when `M` has no boundary.
 * `TauCeti.CotangentBundle.contMDiff_norm_snd_sq`: the squared norm of covectors is as smooth as
   the metric.
 * `TauCeti.CotangentBundle.continuous_norm_snd`: the norm of covectors is continuous on `T*M`.
+* `TauCeti.CotangentBundle.exists_pos_forall_norm_snd_le_mem`: over a compact set, every
+  neighbourhood of the zero section contains the covectors of norm at most some `ε > 0`.
 * `TauCeti.CotangentBundle.norm_comp_mfderiv_of_isInvertible`: pulling a covector back along an
   invertible differential that preserves the inner products preserves its norm.
 * `Continuous.norm_clm_trivial`: the operator norm of a continuous field of maps from `TM` to a
@@ -173,6 +177,26 @@ theorem continuous_norm_snd [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ Ta
   have : IsManifold I (0 + 1) M := by rwa [zero_add]
   exact (contMDiff_norm_snd_sq (I := I) (M := M) (n := 0)).continuous.sqrt.congr fun z ↦
     Real.sqrt_sq (norm_nonneg z.snd)
+
+omit [FiniteDimensional ℝ E] in
+/-- **Small covectors lie in a neighbourhood of the zero section.** Over a compact subset `K` of a
+Riemannian manifold, an open set of covectors containing the zero covectors contains all covectors
+of norm at most `ε`, for some `ε > 0`. -/
+theorem exists_pos_forall_norm_snd_le_mem
+    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)] {K : Set M}
+    (hK : IsCompact K) {U : Set (CotangentBundle I M)} (hU : IsOpen U)
+    (h0 : ∀ z : CotangentBundle I M, z.proj ∈ K → z.snd = 0 → z ∈ U) :
+    ∃ ε > 0, ∀ z : CotangentBundle I M, z.proj ∈ K → ‖z.snd‖ ≤ ε → z ∈ U := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  obtain ⟨ε, hε, h⟩ : ∃ r > 0, ∀ b ∈ K, ∀ v : TangentSpace I b →L[ℝ] ℝ, ‖v‖ ≤ r →
+      (⟨b, v⟩ : CotangentBundle I M) ∈ U := by
+    refine hK.exists_pos_forall_norm_le_subset_bundle_of_eventually_le (F := E →L[ℝ] ℝ)
+      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun x _ ↦ ?_) hU fun x hx ↦ h0 _ hx rfl
+    exact (isContinuousFiberNorm_norm E
+      (fun x : M ↦ TangentSpace I x)).exists_eventually_norm_continuousLinearMapAt_hom_le
+        (E₂ := Trivial M ℝ) (isContinuousFiberNorm_trivial M ℝ) x
+  exact ⟨ε, hε, fun z hz ↦ h z.proj hz z.snd⟩
 
 /-- **The norm of a continuous field of vector-valued covectors is continuous.** On a manifold with
 a continuous Riemannian metric, let `A x : T_{b x} M → F` be a family of linear maps into a

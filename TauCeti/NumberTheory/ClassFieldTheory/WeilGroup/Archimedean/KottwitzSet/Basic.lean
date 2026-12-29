@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AlgebraicCocycle.Cohomology
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Extension.Basic
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.CrossedCocycle
 

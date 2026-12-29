@@ -94,6 +94,8 @@ and `h` is as smooth as `f` and `g`.
 * `HasStrictFDerivAt.exists_isSliceChart_preimage_zero`: near a point where a `C^n` map has
   surjective derivative with complemented kernel, a `C^n` ambient chart flattens its zero set onto
   that kernel.
+* `HasFDerivAt.exists_isSliceChart_ker_of_eventually`: the same for a set which agrees with the zero
+  set near the point, with a chart whose source lies in any given neighbourhood.
 * `ContDiffAt.exists_eventuallyEq_comp_of_ker_fderiv_le`: near such a point, a `C^n` function
   whose derivative vanishes on the kernel of the derivative of `f` is `h ∘ f` for a function `h`
   which is `C^n` at `f a`.
@@ -660,6 +662,33 @@ theorem exists_isSliceChart_preimage_zero {n : ℕ∞ω} (hf : HasStrictFDerivAt
       mem_singleton_iff]
 
 end HasStrictFDerivAt
+
+namespace HasFDerivAt
+
+variable {𝕜 E F : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **A regular zero set, given near the point, is flattened by an ambient chart.** Let `f` be
+`C^n`, `n ≠ 0`, near `a`, with surjective derivative `f'` at `a` whose kernel is complemented. If
+the zeros of `f` near `a` are the points of `Z`, and `Q` holds near `a`, then a `C^n` chart of `E`
+around `a` with `C^n` inverse and with `Q` on its source flattens `Z` onto `ker f'`. -/
+theorem exists_isSliceChart_ker_of_eventually {n : ℕ∞ω} (hn : n ≠ 0) {f : E → F}
+    {f' : E →L[𝕜] F} {a : E} (hf : HasFDerivAt f f' a) (hC : ∀ᶠ z in 𝓝 a, ContDiffAt 𝕜 n f z)
+    (hf' : f'.range = ⊤) (hker : f'.ker.ClosedComplemented) {Q : E → Prop}
+    (hQ : ∀ᶠ z in 𝓝 a, Q z) {Z : Set E} (hZ : ∀ᶠ z in 𝓝 a, f z = 0 ↔ z ∈ Z) :
+    ∃ e : OpenPartialHomeomorph E E, a ∈ e.source ∧ (∀ z ∈ e.source, Q z) ∧
+      ContDiffOn 𝕜 n e e.source ∧ ContDiffOn 𝕜 n e.symm e.target ∧
+      TauCeti.IsSliceChart e (f'.ker : Set E) Z := by
+  obtain ⟨O, hO, hOo, haO⟩ := eventually_nhds_iff.1 (hC.and (hQ.and hZ))
+  obtain ⟨e, hae, heO, hes, het, he⟩ := (hC.self_of_nhds.hasStrictFDerivAt hf
+    hn).exists_isSliceChart_preimage_zero hf' hker hOo haO fun z hz ↦ (hO z hz).1
+  refine ⟨e, hae, fun z hz ↦ (hO z (heO hz)).2.1, fun z hz ↦ (hes z hz).contDiffWithinAt,
+    fun z hz ↦ (het z hz).contDiffWithinAt, TauCeti.isSliceChart_iff.2 fun z hz ↦ ?_⟩
+  rw [← TauCeti.isSliceChart_iff.1 he z hz, mem_preimage, mem_singleton_iff]
+  exact (hO z (heO hz)).2.2.symm
+
+end HasFDerivAt
 
 /-! ### Functions constant along the level sets of a submersion -/
 
