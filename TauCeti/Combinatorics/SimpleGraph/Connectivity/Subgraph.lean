@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
-import TauCeti.Combinatorics.SimpleGraph.Walk.Maps
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Neighbours along a path and paths that cannot be extended
@@ -44,20 +44,15 @@ theorem Preconnected.exists_finite_induce_preconnected {X Y : Set V}
     (hX : (G.induce X).Preconnected)
     (hY : Y.Finite) (hYX : Y ⊆ X) :
     ∃ Z, Y ⊆ Z ∧ Z ⊆ X ∧ Z.Finite ∧ (G.induce Z).Preconnected := by
-  induction Y, hY using Set.Finite.induction_on with
-  | empty => exact ⟨∅, by simp, by simp, Set.finite_empty, .of_subsingleton⟩
-  | @insert a Y _ _ ih =>
-    obtain ⟨ha, hYX⟩ := Set.insert_subset_iff.mp hYX
-    rcases Y.eq_empty_or_nonempty with rfl | ⟨b, hb⟩
-    · exact ⟨{a}, by simp, by simpa, Set.finite_singleton _, .of_subsingleton⟩
-    obtain ⟨Z, hYZ, hZX, hf, hc⟩ := ih hYX
-    obtain ⟨p⟩ := hX ⟨a, ha⟩ ⟨b, hYX hb⟩
-    let q : G.Walk a b := p.map (Embedding.induce X).toHom
-    refine ⟨Z ∪ {w | w ∈ q.support}, Set.insert_subset (.inr q.start_mem_support)
-      (hYZ.trans Set.subset_union_left), Set.union_subset hZX ?_, hf.union q.support.finite_toSet,
-      (induce_union_connected hc q.connected_induce_support.preconnected
-        ⟨b, hYZ hb, q.end_mem_support⟩).preconnected⟩
-    exact fun w hw ↦ p.forall_mem_support_map_induce w hw
+  rcases Y.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
+  · exact ⟨∅, by simp, by simp, Set.finite_empty, .of_subsingleton⟩
+  have hf : (Subtype.val ⁻¹' Y : Set X).Finite := hY.preimage Subtype.val_injective.injOn
+  obtain ⟨t, ht, hc⟩ := extend_finset_to_connected hX (t := hf.toFinset)
+    ⟨⟨y, hYX hy⟩, hf.mem_toFinset.mpr hy⟩
+  refine ⟨Subtype.val '' (t : Set X), ?_, image_subset_iff.mpr (fun x _ ↦ x.property),
+    t.finite_toSet.image _, ?_⟩
+  · exact fun z hz ↦ ⟨⟨z, hYX hz⟩, ht (hf.mem_toFinset.mpr hz), rfl⟩
+  · exact (((Embedding.induce X).isoInduceImage _).connected_iff.mp hc).preconnected
 
 namespace Walk
 
