@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.GaleRyser
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
+import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Combinatorics.Young.Partitions
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
@@ -72,15 +73,14 @@ theorem coeff_prod_esymm [DecidableEq σ] {ι : Type*} [Fintype ι] [DecidableEq
     (e : σ →₀ ℕ) :
     (∏ i, esymm σ R (r i)).coeff e =
       #{A ∈ Fintype.piFinset fun i => powersetCard (r i) univ | ∀ k, #{i | k ∈ A i} = e k} := by
-  simp_rw [esymm, prod_univ_sum, coeff_sum, card_filter, Nat.cast_sum]
-  refine sum_congr rfl fun A _ => ?_
-  -- The monomial chosen by `A` has exponent at `k` the number of sets of `A` containing `k`.
-  have hA : ∏ i, ∏ k ∈ A i, (X k : MvPolynomial σ R) = ∏ k, X k ^ #{i | k ∈ A i} := by
+  -- The exponent at `k` counts the chosen sets containing `k`.
+  have hA (A : ι → Finset σ) :
+      ∏ i, ∏ k ∈ A i, (X k : MvPolynomial σ R) = ∏ k, X k ^ #{i | k ∈ A i} := by
     rw [prod_comm' (t' := univ) (s' := fun k => {i | k ∈ A i}) (by simp)]
     simp_rw [prod_const]
-  rw [hA, coeff_prod_X_pow, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-  refine if_congr ?_ rfl rfl
-  simp [Finsupp.ext_iff, eq_comm]
+  simp_rw [esymm, prod_univ_sum, hA]
+  rw [coeff_sum_prod_X_pow_eq_card_filter _ (fun (A : ι → Finset σ) k => #{i | k ∈ A i})]
+  simp only [funext_iff]
 
 /-- **The coefficient of `e_μ` at the sorted monomial of `ν` is `M_{μν}`**, in an alphabet with at
 least as many letters as `ν` has parts. -/
