@@ -585,14 +585,9 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_add_sum_smul {ι
   have hf {x : E} (hx : ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x) (c : ι → ℝ) :=
     (hx.1.hasStrictFDerivAt_fderiv hn0).add_sum_smul_snd c
       fun i ↦ (hx.2 i).hasStrictFDerivAt_fderiv hn0
-  have hcont : ContDiffAt ℝ n (fun q : E × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (x₀, c₀) :=
-    (hS.comp _ contDiffAt_fst).add (ContDiffAt.sum fun i _ ↦
-      ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).comp
-        (ContinuousLinearMap.snd ℝ E (ι → ℝ))).contDiff.contDiffAt.smul
-          ((hN i).comp _ contDiffAt_fst))
   obtain ⟨U, hU, Z, hZ, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_comp_inl
-    (f := fun q : E × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (z := (x₀, c₀)) h₀ hcont
-    (hf hev.self_of_nhds c₀).hasFDerivAt hFred
+    (f := fun q : E × (ι → ℝ) ↦ S q.1 + ∑ i, q.2 i • N i q.1) (z := (x₀, c₀)) h₀
+    (hS.add_sum_smul_snd c₀ hN) (hf hev.self_of_nhds c₀).hasFDerivAt hFred
     (by rwa [LinearMap.coe_toContinuousLinearMap, Fintype.range_linearCombination]) hn
   refine ⟨U ∩ Prod.fst ⁻¹' {x | ContDiffAt ℝ n S x ∧ ∀ i, ContDiffAt ℝ n (N i) x},
     Filter.inter_mem hU (continuousAt_fst.preimage_mem_nhds hev), Z, hZ, fun x c hxc h hc ↦ ?_⟩

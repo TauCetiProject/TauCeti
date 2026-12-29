@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.FrameCoeff
-import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -270,12 +270,10 @@ theorem floerOperator_fiberChart
       fiberChartFrame I Φ z (ξ z) (fderiv ℝ ξ z (1, 0) +
         fiberChartStructure J Φ z (ξ z) (fderiv ℝ ξ z (0, 1)) +
           ω.fiberChartZerothOrder J Ks Kt Φ z (ξ z)) := by
-  have hs : HasDerivAt (fun s : ℝ ↦ (s, z.2)) ((1 : ℝ), (0 : ℝ)) z.1 :=
-    (hasDerivAt_id _).prodMk (hasDerivAt_const _ _)
-  have ht : HasDerivAt (fun t : ℝ ↦ (z.1, t)) ((0 : ℝ), (1 : ℝ)) z.2 :=
-    (hasDerivAt_const _ _).prodMk (hasDerivAt_id _)
-  have h₁ := curveVelocity_fiberChart (I := I) (Φ := Φ) (ξ := ξ) hΦ hξ hs
-  have h₂ := curveVelocity_fiberChart (I := I) (Φ := Φ) (ξ := ξ) hΦ hξ ht
+  have h₁ := curveVelocity_fiberChart (I := I) (Φ := Φ) (ξ := ξ) hΦ hξ
+    (hasDerivAt_prodMk_left z.1 z.2)
+  have h₂ := curveVelocity_fiberChart (I := I) (Φ := Φ) (ξ := ξ) hΦ hξ
+    (hasDerivAt_prodMk_right z.1 z.2)
   rw [map_add, map_add, fiberChartFrame_fiberChartStructure_apply J hi,
     ω.fiberChartFrame_fiberChartZerothOrder J Ks Kt hi, floerOperator_def, floerOperator_def]
   rw [h₁, h₂]
@@ -345,11 +343,11 @@ theorem differentiableAt_fiberChartZerothOrder
   have hs : curveVelocity I (fun s ↦ Φ (s, z.2) y') z.1 =
       mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y') ((1, 0), 0) :=
     curveVelocity_fiberChart_const (a := fun s ↦ (s, z.2)) hy'
-      ((hasDerivAt_id _).prodMk (hasDerivAt_const _ _))
+      (hasDerivAt_prodMk_left z.1 z.2)
   have ht : curveVelocity I (fun t ↦ Φ (z.1, t) y') z.2 =
       mfderiv 𝓘(ℝ, (ℝ × ℝ) × F) I (uncurry Φ) (z, y') ((0, 1), 0) :=
     curveVelocity_fiberChart_const (a := fun t ↦ (z.1, t)) hy'
-      ((hasDerivAt_const _ _).prodMk (hasDerivAt_id _))
+      (hasDerivAt_prodMk_right z.1 z.2)
   simp only [fiberChartZerothOrder_def, floerOperator_def, map_add, map_sub]
   rw [hs, ht]
   simp only [Pi.add_apply, Pi.sub_apply]
