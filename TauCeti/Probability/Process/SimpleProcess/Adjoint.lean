@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import Mathlib.MeasureTheory.Function.Holder
