@@ -58,6 +58,7 @@ expression `gaugeFixedLinearization`
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply`: the value of `ℒ` at a point.
 * `TauCeti.SpinCStructure.gaugeFixedLinearizationSection_apply_eq_gaugeFixedLinearization`: the
   comparison with the pointwise expression.
+* `TauCeti.SpinCStructure.gaugeFixedPotentialSection_smul`: the zeroth-order part is linear in `ψ`.
 
 ## References
 
@@ -224,6 +225,29 @@ theorem gaugeFixedPotentialSection_apply (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) 
         s.halfCliffordOneFormSection o hQ b ρ hρ hs rfl x (σ x).1 (ψ x)) := by
   refine (ContMDiffSection.blockLinearMap_apply ..).trans ?_
   simp [reInnerSection_apply, polarSection, halfCliffordSection]
+
+/-- The zeroth-order part is linear in the spinor over the real numbers. -/
+@[simp]
+theorem gaugeFixedPotentialSection_smul (c : ℝ) (ψ : Γ(W⁺)) :
+    s.gaugeFixedPotentialSection hs (c • ψ) = c • s.gaugeFixedPotentialSection hs ψ := by
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  have h : (⟪Complex.I • c • ψ x, (σ x).2⟫_ℂ).re = c * (⟪Complex.I • ψ x, (σ x).2⟫_ℂ).re := by
+    rw [smul_comm Complex.I c, inner_smul_left_eq_star_smul, conj_trivial, Complex.smul_re,
+      smul_eq_mul]
+  simp only [gaugeFixedPotentialSection_apply, ContMDiffSection.coe_smul, LinearMap.smul_apply,
+    Pi.smul_apply, _root_.map_smul, _root_.smul_apply, h]
+  exact Prod.ext (Prod.ext rfl (smul_neg _ _).symm) rfl
+
+/-- The zeroth-order part vanishes at the zero spinor. -/
+@[simp]
+theorem gaugeFixedPotentialSection_zero :
+    s.gaugeFixedPotentialSection hs (0 : Γ(W⁺)) = 0 := by
+  have h : (0 : Γ(W⁺)) = (0 : ℝ) • (0 : Γ(W⁺)) :=
+    ContMDiffSection.ext fun x ↦ (smul_zero (0 : ℝ)).symm
+  rw [h, gaugeFixedPotentialSection_smul]
+  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ?_
+  rw [LinearMap.smul_apply, ContMDiffSection.coe_smul, Pi.smul_apply]
+  exact zero_smul ℝ (s.gaugeFixedPotentialSection hs (0 : Γ(W⁺)) σ x)
 
 /-- The zeroth-order part is linear over the smooth functions. -/
 theorem gaugeFixedPotentialSection_mem_differentialOperators_zero (ψ : Γ(W⁺)) :
