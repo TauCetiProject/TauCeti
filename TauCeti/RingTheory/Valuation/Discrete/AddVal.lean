@@ -54,6 +54,8 @@ normalized by giving uniformizers the value `1`.
   it is a uniformizer.
 * `Valuation.discreteNormalization_surjective`, `Valuation.intAddVal_surjective` and
   `Valuation.normalizedValuation_surjective`: surjectivity on division rings.
+* `Valuation.forall_eq_one_or_exists_surjective_isEquiv`: a `ℤᵐ⁰`-valued valuation of a division
+  ring is trivial or equivalent to a surjective one.
 * `Valuation.exists_ord_discreteNormalization_eq_one`: on a field, some unit has order one.
 * `Valuation.henselianRing_discreteNormalization`,
   `Valuation.finite_residueField_discreteNormalization`,
@@ -460,6 +462,18 @@ variable {F Γ : Type*} [DivisionRing F] [LinearOrderedCommGroupWithZero Γ]
 theorem discreteNormalization_surjective : Function.Surjective v.discreteNormalization :=
   (IsRankOneDiscrete.valueGroup₀_equiv_withZeroMulInt v).surjective.comp
     (ValueGroup₀.restrict₀_surjective (f := (v : F →*₀ Γ)))
+
+/-- A `ℤᵐ⁰`-valued valuation of a division ring is trivial or equivalent to a surjective one. -/
+theorem forall_eq_one_or_exists_surjective_isEquiv (v : Valuation F ℤᵐ⁰) :
+    (∀ x, x ≠ 0 → v x = 1) ∨ ∃ w : Valuation F ℤᵐ⁰, Function.Surjective w ∧ v.IsEquiv w := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  push Not at h
+  obtain ⟨x, hx, hx1⟩ := h
+  have : Nontrivial v.valueGroup :=
+    ⟨⟨⟨Units.mk0 (v x) (v.ne_zero_iff.2 hx), mem_valueGroup _ ⟨x, rfl⟩⟩, 1, fun h ↦
+      hx1 (congrArg (fun u : v.valueGroup ↦ (u.val : ℤᵐ⁰)) h)⟩⟩
+  exact ⟨v.discreteNormalization, v.discreteNormalization_surjective,
+    v.isEquiv_discreteNormalization.symm⟩
 
 /-- On a division ring, the normalized valuation on units is surjective. -/
 theorem normalizedValuation_surjective : Function.Surjective v.normalizedValuation := fun m ↦ by

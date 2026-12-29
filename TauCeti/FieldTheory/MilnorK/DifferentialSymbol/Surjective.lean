@@ -33,7 +33,7 @@ of `A` lies in `k ^ p`.
 
 Suppose first that every element of `k` is a `(p - 1)`-th power. Then one subtracts differential
 symbols from a logarithmic form to lower its leading term in a basis of exact differentials. This
-is `TauCeti.MilnorK.exists_dlog_eq_and_mem_span_principalUnitGroup`, for the empty set of valuation
+is `TauCeti.MilnorK.exists_dlog_eq_of_valuation_lt_one`, for the empty set of valuation
 rings.
 
 For general `k`, let `K` be a prime-to-`p` closure of `k` in a separable closure. Every element of
@@ -78,9 +78,9 @@ private theorem exists_dlog_eq_of_forall_exists_pow_eq {A k : Type*} [CommRing A
     (hω : ω ∈ KaehlerDeRham.logarithmicForms p A k n) : ∃ x ∈ degree k n, dlog A x = ω := by
   obtain ⟨ι, B, b, hB⟩ := KaehlerDifferential.exists_basis_D A k
   let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
-  obtain ⟨x, hx, h, -⟩ := exists_dlog_eq_and_mem_span_principalUnitGroup hB p hroot (V := ∅)
+  obtain ⟨x, hx, h⟩ := exists_dlog_eq_of_valuation_lt_one hB p hroot (V := ∅)
     (by simp) hω (by simp)
-  exact ⟨x, hx, h⟩
+  exact ⟨x, mem_degree_of_mem_principalSymbolSubgroup hx, h⟩
 
 /-! ### Descent along a prime-to-`p` closure -/
 

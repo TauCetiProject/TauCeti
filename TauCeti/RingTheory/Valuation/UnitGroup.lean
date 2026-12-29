@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Unit groups of valuation subrings
@@ -21,7 +22,9 @@ For field elements, membership in the unit group `Aˣ` and in the principal unit
 valuation subring `A` is written with `Subgroup.ofUnits`: it means valuation `1`, respectively
 `v (x - 1) < 1` (`ValuationSubring.mem_ofUnits_unitGroup_iff`,
 `ValuationSubring.mem_ofUnits_principalUnitGroup_iff`). A subgroup `S` of `Kˣ` that contains the
-principal units therefore contains `1 + z` and `1 - z` whenever `v z < 1`.
+principal units therefore contains `1 + z` and `1 - z` whenever `v z < 1`. The principal units of a
+pulled-back valuation subring `A.comap f` are the units that `f` maps to principal units of `A`
+(`ValuationSubring.mem_principalUnitGroup_comap_iff`).
 
 If the residue field has exponential characteristic `p`, a `p`-th root of a principal unit is a
 principal unit (`ValuationSubring.valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one`).
@@ -72,6 +75,16 @@ theorem valuation_sub_one_lt_one_of_valuation_pow_sub_one_lt_one (A : ValuationS
     rw [← pow_eq_zero_iff hp, sub_pow_expChar, one_pow, ← map_pow]
     exact hm
   simpa [ya] using (A.valuation_lt_one_iff _).1 this
+
+/-- A unit is a principal unit of a pulled-back valuation subring exactly when its image is a
+principal unit. -/
+@[simp]
+theorem mem_principalUnitGroup_comap_iff {L : Type*} [Field L] {A : ValuationSubring L}
+    {f : K →+* L} {u : Kˣ} :
+    u ∈ (A.comap f).principalUnitGroup ↔ Units.map (f : K →* L) u ∈ A.principalUnitGroup := by
+  rw [mem_principalUnitGroup_iff, mem_principalUnitGroup_iff, ← mem_nonunits_iff,
+    ← mem_nonunits_iff, mem_nonunits_comap]
+  simp
 
 /-- `-1` is a unit of every valuation subring. -/
 theorem neg_one_mem_unitGroup (A : ValuationSubring K) : (-1 : Kˣ) ∈ A.unitGroup := by

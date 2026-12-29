@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.AdicCompletion.CompletedGenericField.Basic
 public import TauCeti.RingTheory.Derivation.AdicCompletion
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.RingTheory.Derivation.Localization
-import TauCeti.RingTheory.Derivation.ValuationIntegers
+import TauCeti.RingTheory.Derivation.Valuation.Integers
 import TauCeti.RingTheory.Valuation.Discrete.Basic
 
 /-!
