@@ -93,31 +93,34 @@ theorem ideleClassInfl_apply (n : ℕ) (x : groupCohomology (ideleClassRep K L) 
 @[simp]
 theorem ideleClassInfl_self (n : ℕ) : ideleClassInfl K L L n = AddMonoidHom.id _ := by
   ext x
-  rw [ideleClassInfl_apply, groupCohomology.map_congr (g := MonoidHom.id Gal(L/K))
-    (ψ := 𝟙 (ideleClassRep K L)) (AlgEquiv.restrictNormalHom_id K L) ?_ n, groupCohomology.map_id,
-    ModuleCat.id_apply, AddMonoidHom.id_apply]
-  refine LinearMap.ext fun c : Additive (IdeleClassGroup (𝓞 L) L) ↦ ?_
-  -- The identity morphism of representations is evaluated by definition.
-  exact (ideleClassInflHom_hom_apply K L L c).trans <| by
-    rw [ideleClassExtension_self, MonoidHom.id_apply, ofMul_toMul]; rfl
+  rw [ideleClassInfl_apply, ideleClassInflHom_def]
+  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+    (groupCohomology.map_mapOfMulDistribMulAction_eq_id _ (AlgEquiv.restrictNormalHom_id K L)
+      (ideleClassExtension_self L) n)) x
+
+section Tower
+
+variable [IsGalois K M] (N : Type) [Field N] [NumberField N] [Algebra K N] [Algebra L N]
+  [Algebra M N] [IsScalarTower K L N] [IsScalarTower K M N] [IsScalarTower L M N] (n : ℕ)
 
 /-- **Inflation composes in a tower** `K ⊆ L ⊆ M ⊆ N`. -/
 @[simp]
-theorem ideleClassInfl_comp [IsGalois K M] (N : Type) [Field N] [NumberField N] [Algebra K N]
-    [Algebra L N] [Algebra M N] [IsScalarTower K L N] [IsScalarTower K M N] [IsScalarTower L M N]
-    (n : ℕ) :
-    (ideleClassInfl K M N n).comp (ideleClassInfl K L M n) = ideleClassInfl K L N n := by
-  ext x
-  rw [AddMonoidHom.comp_apply, ideleClassInfl_apply, ideleClassInfl_apply, ideleClassInfl_apply,
-    ← ModuleCat.comp_apply, ← groupCohomology.map_comp]
-  refine DFunLike.congr_fun (congrArg ModuleCat.Hom.hom (groupCohomology.map_congr
-    (IsScalarTower.AlgEquiv.restrictNormalHom_comp K L M N).symm ?_ n)) x
-  refine LinearMap.ext fun c : Additive (IdeleClassGroup (𝓞 L) L) ↦ ?_
-  -- A composite of morphisms is evaluated by evaluating one after the other, by definition.
-  refine ((congrArg (ideleClassInflHom K M N).hom (ideleClassInflHom_hom_apply K L M c)).trans
-    (ideleClassInflHom_hom_apply K M N _)).trans
-      (Eq.trans ?_ (ideleClassInflHom_hom_apply K L N c).symm)
-  rw [← ideleClassExtension_comp L M N, toMul_ofMul, MonoidHom.comp_apply]
+theorem ideleClassInfl_comp_apply (x : groupCohomology (ideleClassRep K L) n) :
+    ideleClassInfl K M N n (ideleClassInfl K L M n x) = ideleClassInfl K L N n x := by
+  rw [ideleClassInfl_apply, ideleClassInfl_apply, ideleClassInfl_apply, ideleClassInflHom_def,
+    ideleClassInflHom_def, ideleClassInflHom_def, ← ModuleCat.comp_apply]
+  exact DFunLike.congr_fun (congrArg ModuleCat.Hom.hom
+    (groupCohomology.map_mapOfMulDistribMulAction_comp _ _ _
+      (IsScalarTower.AlgEquiv.restrictNormalHom_comp K L M N).symm
+      (ideleClassExtension_comp L M N) n)) x
+
+/-- Inflation composes in a tower `K ⊆ L ⊆ M ⊆ N`, as an equality of homomorphisms. -/
+@[simp]
+theorem ideleClassInfl_comp :
+    (ideleClassInfl K M N n).comp (ideleClassInfl K L M n) = ideleClassInfl K L N n :=
+  AddMonoidHom.ext (ideleClassInfl_comp_apply K L M N n)
+
+end Tower
 
 variable [NumberField K] [IsGalois K M]
 

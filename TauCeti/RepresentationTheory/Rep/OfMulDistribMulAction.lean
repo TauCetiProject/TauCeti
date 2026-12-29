@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.RepresentationTheory.Intertwining
 
@@ -46,6 +47,9 @@ cohomology take.
   morphisms given by the identity and by a composite.
 * `TauCeti.Rep.mapOfMulDistribMulAction_eq_comp`: `mapOfMulDistribMulAction` as the composite of
   the other two constructions.
+* `groupCohomology.map_mapOfMulDistribMulAction_eq_id`,
+  `groupCohomology.map_mapOfMulDistribMulAction_comp`: the maps that these morphisms induce
+  on group cohomology preserve identities and composition.
 * `MulDistribMulActionHom.toRepHom_id`, `MulDistribMulActionHom.toRepHom_comp`: the construction
   preserves identities and composition.
 * `MulDistribMulActionHom.toRepHom_hom`: the intertwining map underlying `toRepHom f` is
@@ -96,7 +100,8 @@ theorem mapOfMulDistribMulAction_comp {G'' : Type*} {P : Type u} [Monoid G''] [C
     mapOfMulDistribMulAction (f.comp f') (ψ.comp φ) (fun g m ↦ by simp [hφ, hψ]) =
       (Rep.resFunctor f').map (mapOfMulDistribMulAction f φ hφ) ≫
         mapOfMulDistribMulAction f' ψ hψ :=
-  -- A composite of morphisms is evaluated by evaluating one after the other, by definition.
+  -- The carrier of a restricted representation is `Additive M` only by definition, so the lemmas
+  -- that evaluate a composite do not rewrite here, and the composite is evaluated by unfolding.
   Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x : Additive M ↦
     (mapOfMulDistribMulAction_hom_apply (f.comp f') (ψ.comp φ) _ x).trans
       ((congrArg (mapOfMulDistribMulAction f' ψ hψ).hom
@@ -171,10 +176,41 @@ theorem mapOfMulDistribMulAction_eq_comp {G G' : Type*} {M N : Type u} [Monoid G
     (φ : M →*[G'] N) :
     mapOfMulDistribMulAction f (φ : M →* N) (fun g m ↦ by simp [← hf]) =
       resOfMulDistribMulActionHom f hf ≫ φ.toRepHom :=
-  -- A composite of morphisms is evaluated by evaluating one after the other, by definition.
+  -- The carrier of a restricted representation is `Additive M` only by definition, so the lemmas
+  -- that evaluate a composite do not rewrite here, and the composite is evaluated by unfolding.
   Rep.hom_ext <| Representation.IntertwiningMap.ext <| LinearMap.ext fun x : Additive M ↦
     (mapOfMulDistribMulAction_hom_apply f (φ : M →* N) _ x).trans
       ((congrArg φ.toRepHom.hom (resOfMulDistribMulActionHom_hom_apply f hf x)).trans
         (φ.toRepHom_hom_apply x)).symm
 
 end TauCeti.Rep
+
+namespace groupCohomology
+
+open TauCeti
+
+/-- The change-of-group map of the identity of a `G`-module is the identity. The homomorphisms are
+given with proofs that they are identities, for use where this does not hold by definition. -/
+theorem map_mapOfMulDistribMulAction_eq_id {G M : Type} [Group G] [CommGroup M]
+    [MulDistribMulAction G M] {f : G →* G} {φ : M →* M}
+    (hφ : ∀ (g : G) (m : M), φ (f g • m) = g • φ m) (hf : f = .id G) (h : φ = .id M) (n : ℕ) :
+    groupCohomology.map f (Rep.mapOfMulDistribMulAction f φ hφ) n = 𝟙 _ := by
+  subst hf h
+  rw [Rep.mapOfMulDistribMulAction_id, groupCohomology.map_id]
+
+/-- Change-of-group maps compose: if `g = f ∘ f'` and `χ = ψ ∘ φ`, then the map of `(g, χ)` on group
+cohomology is the map of `(f, φ)` followed by the map of `(f', ψ)`. -/
+theorem map_mapOfMulDistribMulAction_comp {G G' G'' M N P : Type} [Group G] [Group G'] [Group G'']
+    [CommGroup M] [CommGroup N] [CommGroup P] [MulDistribMulAction G M] [MulDistribMulAction G' N]
+    [MulDistribMulAction G'' P] {f : G' →* G} {f' : G'' →* G'} {g : G'' →* G} {φ : M →* N}
+    {ψ : N →* P} {χ : M →* P} (hφ : ∀ (g : G') (m : M), φ (f g • m) = g • φ m)
+    (hψ : ∀ (g : G'') (m : N), ψ (f' g • m) = g • ψ m)
+    (hχ : ∀ (h : G'') (m : M), χ (g h • m) = h • χ m) (hf : f.comp f' = g) (h : ψ.comp φ = χ)
+    (n : ℕ) :
+    groupCohomology.map f (Rep.mapOfMulDistribMulAction f φ hφ) n ≫
+        groupCohomology.map f' (Rep.mapOfMulDistribMulAction f' ψ hψ) n =
+      groupCohomology.map g (Rep.mapOfMulDistribMulAction g χ hχ) n := by
+  subst hf h
+  rw [Rep.mapOfMulDistribMulAction_comp f φ hφ f' ψ hψ, groupCohomology.map_comp]
+
+end groupCohomology

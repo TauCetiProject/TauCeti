@@ -253,7 +253,8 @@ private theorem map_cohomologyClass_mapFactorSet
         rw [restrict_inl] at this
         simp [ψ, ν, this, hif]
       · simp [ψ], by ext; simp [ψ]⟩
-  rw [TauCeti.groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν (hS.restrict q.ker).transfer_inl,
+  rw [TauCeti.groupCohomology.map_toRepHom_two_eq_card_nsmul q.ker ν
+    (hS.restrict q.ker).transfer_inl,
     cohomologyClass_factorSet_groupExtension, FactorSet.cohomologyClass_map,
     FactorSet.cohomologyClass_comap, ← ModuleCat.comp_apply, ← groupCohomology.map_comp] at key
   rw [key]
