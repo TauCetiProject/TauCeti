@@ -12,6 +12,7 @@ import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.Basic
@@ -427,17 +428,12 @@ section GeometricBounds
 
 /-- If `‖cₙ‖ ≤ C Bⁿ` and `‖σ‖ ≤ (2B)⁻¹`, then `‖σⁿ cₙ‖ ≤ C (1 / 2)ⁿ`. -/
 theorem norm_pow_smul_le_of_geometric_bound {𝕜 E : Type*} [SeminormedRing 𝕜]
-    [SeminormedAddGroup E] [MulActionWithZero 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [SeminormedAddGroup E] [MulAction 𝕜 E] [IsBoundedSMul 𝕜 E]
     {C B : ℝ} {σ : 𝕜} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n) (hσ : ‖σ‖ ≤ (2 * B)⁻¹) (n : ℕ) :
     ‖σ ^ n • c n‖ ≤ C * (1 / 2) ^ n := by
   have h2B : 0 ≤ (2 * B)⁻¹ := (norm_nonneg σ).trans hσ
   have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hc 0)
-  have hpow : ‖σ ^ n • c n‖ ≤ ‖σ‖ ^ n * ‖c n‖ := by
-    rcases n with _ | n
-    · simp
-    · exact (norm_smul_le _ _).trans
-        (mul_le_mul_of_nonneg_right (norm_pow_le' σ n.succ_pos) (norm_nonneg _))
-  calc ‖σ ^ n • c n‖ ≤ ‖σ‖ ^ n * ‖c n‖ := hpow
+  calc ‖σ ^ n • c n‖ ≤ ‖σ‖ ^ n * ‖c n‖ := norm_pow_smul_le σ (c n) n
     _ ≤ (2 * B)⁻¹ ^ n * (C * B ^ n) := by gcongr; exact hc n
     _ = C * ((2 * B)⁻¹ * B) ^ n := by ring
     _ ≤ C * (1 / 2) ^ n := by
@@ -447,7 +443,7 @@ theorem norm_pow_smul_le_of_geometric_bound {𝕜 E : Type*} [SeminormedRing �
 
 /-- If `‖cₙ‖ ≤ C Bⁿ` and `2B‖σ‖ ≥ 1`, the partial sum `∑_{n < N} σⁿ cₙ` is at most `2C (2B‖σ‖)ᴺ`. -/
 theorem norm_sum_pow_smul_le_of_geometric_bound {𝕜 E : Type*} [SeminormedRing 𝕜]
-    [SeminormedAddCommGroup E] [MulActionWithZero 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [SeminormedAddCommGroup E] [MulAction 𝕜 E] [IsBoundedSMul 𝕜 E]
     {C B : ℝ} {σ : 𝕜} {c : ℕ → E} (hc : ∀ n, ‖c n‖ ≤ C * B ^ n)
     (hx : 1 ≤ 2 * B * ‖σ‖) (N : ℕ) :
     ‖∑ n ∈ Finset.range N, σ ^ n • c n‖ ≤ 2 * C * (2 * B * ‖σ‖) ^ N := by
@@ -456,12 +452,7 @@ theorem norm_sum_pow_smul_le_of_geometric_bound {𝕜 E : Type*} [SeminormedRing
   calc ∑ n ∈ Finset.range N, ‖σ ^ n • c n‖
       ≤ ∑ n ∈ Finset.range N, C * (2 * B * ‖σ‖) ^ N * (1 / 2) ^ n := by
         refine Finset.sum_le_sum fun n hn ↦ ?_
-        have hpow : ‖σ ^ n • c n‖ ≤ ‖σ‖ ^ n * ‖c n‖ := by
-          rcases n with _ | n
-          · simp
-          · exact (norm_smul_le _ _).trans
-              (mul_le_mul_of_nonneg_right (norm_pow_le' σ n.succ_pos) (norm_nonneg _))
-        calc ‖σ ^ n • c n‖ ≤ ‖σ‖ ^ n * ‖c n‖ := hpow
+        calc ‖σ ^ n • c n‖ ≤ ‖σ‖ ^ n * ‖c n‖ := norm_pow_smul_le σ (c n) n
           _ ≤ ‖σ‖ ^ n * (C * B ^ n) := by gcongr; exact hc n
           _ = C * ((2 * B * ‖σ‖) ^ n * (1 / 2) ^ n) := by
             rw [← mul_pow, show 2 * B * ‖σ‖ * (1 / 2) = B * ‖σ‖ by ring]

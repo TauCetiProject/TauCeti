@@ -17,9 +17,9 @@ with continuous right multiplication. It works for any summation filter.
 In a topological division ring, shifting the coefficients of a power series does not change its
 summability at a point (`TauCeti.summable_nat_add_mul_pow_iff`). If the first `m` coefficients
 vanish, then the factor `x ^ m` can be taken out of the sum
-(`TauCeti.tsum_mul_pow_eq_tsum_nat_add_mul_pow`). In a topological semiring, summability of
-`n * f n * r ^ n` and `f n * r ^ n` yields summability of `(n + 1) * f n * r ^ (n + 1)`
-(`TauCeti.summable_add_one_mul_pow_succ`).
+(`TauCeti.tsum_mul_pow_eq_tsum_nat_add_mul_pow`). In a semiring with continuous addition and
+continuous right multiplication, summability of `n * f n * r ^ n` and `f n * r ^ n` yields
+summability of `(n + 1) * f n * r ^ (n + 1)` (`TauCeti.summable_add_one_mul_pow_succ`).
 -/
 
 public section
@@ -59,11 +59,17 @@ theorem TauCeti.tsum_mul_pow_eq_tsum_nat_add_mul_pow {K : Type*} [DivisionSemiri
     exact ⟨k - m, Nat.sub_add_cancel hkm⟩
 
 /-- Summability of `n * f n * r ^ n` and `f n * r ^ n` yields summability of
-`(n + 1) * f n * r ^ (n + 1)`. -/
+`(n + 1) * f n * r ^ (n + 1)`. Only continuous addition and continuous right multiplication are
+needed. -/
 theorem TauCeti.summable_add_one_mul_pow_succ {R : Type*} [Semiring R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] {L : SummationFilter ℕ} {f : ℕ → R} {r : R}
+    [ContinuousAdd R] [ContinuousConstSMul Rᵐᵒᵖ R] {L : SummationFilter ℕ} {f : ℕ → R} {r : R}
     (hnf : Summable (fun n : ℕ ↦ (n : R) * f n * r ^ n) L)
     (hf : Summable (fun n : ℕ ↦ f n * r ^ n) L) :
     Summable (fun n : ℕ ↦ ((n : R) + 1) * f n * r ^ (n + 1)) L := by
-  refine ((hnf.mul_right r).add (hf.mul_right r)).congr fun n ↦ ?_
-  rw [add_mul, one_mul, add_mul, pow_succ, ← mul_assoc, ← mul_assoc]
+  obtain ⟨a, ha⟩ := hnf.add hf
+  refine ⟨a * r, ?_⟩
+  have hr : HasSum (fun n : ℕ ↦ ((n : R) * f n * r ^ n + f n * r ^ n) * r) (a * r) L := by
+    simp only [HasSum, ← Finset.sum_mul]
+    simpa only [op_smul_eq_mul] using ha.const_smul (MulOpposite.op r)
+  refine hr.congr_fun fun n ↦ ?_
+  rw [add_mul, one_mul, pow_succ, ← mul_assoc, ← add_mul]
