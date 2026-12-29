@@ -21,7 +21,7 @@ form can strictly contain the radical.
 
 The block decomposition uses `LinearEquiv.exists_skewProd_eq_iff`. The intrinsic
 formula `QuadraticMap.natCard_orthogonalGroup_eq_natCard_lift_mul` uses
-`QuadraticMap.IsometryEquiv.prodRadicalLift` to identify the regular part.
+`QuadraticMap.IsometryEquiv.prodRadicalLiftOfIsCompl` to identify the regular part.
 -/
 
 public section
@@ -58,9 +58,7 @@ theorem natCard_orthogonalGroup_prod_zero {R V P : Type*} [CommRing R]
       · simpa using (heq (x, 0)).2
     · intro g
       have hg := ((orthogonalGroupEquivIsometryEquiv S) g).map_radical
-      have he : (orthogonalGroupEquivIsometryEquiv S g).toLinearEquiv = g.val :=
-        LinearEquiv.ext fun x ↦ congrFun (coe_orthogonalGroupEquivIsometryEquiv S g) x
-      rw [hrad, he] at hg
+      rw [hrad, _root_.QuadraticMap.toLinearEquiv_orthogonalGroupEquivIsometryEquiv] at hg
       obtain ⟨a, b, c, habc⟩ := (LinearEquiv.exists_skewProd_eq_iff
         (g := g.val)).mpr hg
       have ha : a ∈ orthogonalGroup Q := by
@@ -76,7 +74,21 @@ namespace QuadraticMap
 
 open TauCeti.QuadraticMap
 
-/-- The order of the orthogonal group in terms of the form induced on the quotient
+/-- When the radical has a complement, the order of the orthogonal group factors into
+the order for the radical quotient, the number of automorphisms of the radical and
+the number of linear maps from the quotient to the radical. -/
+theorem natCard_orthogonalGroup_eq_natCard_lift_mul_of_isCompl {R V P : Type*} [CommRing R]
+    [AddCommGroup V] [Module R V] [AddCommGroup P] [Module R P] (Q : QuadraticMap R V P)
+    {W : Submodule R V} (hW : IsCompl Q.radical W) :
+    Nat.card (orthogonalGroup Q) =
+      Nat.card (orthogonalGroup (Q.lift Q.radical le_rfl)) *
+        Nat.card (Q.radical ≃ₗ[R] Q.radical) * Nat.card ((V ⧸ Q.radical) →ₗ[R] Q.radical) := by
+  let e := (IsometryEquiv.prodComm (Q.lift Q.radical le_rfl)
+    (0 : QuadraticMap R Q.radical P)).trans (IsometryEquiv.prodRadicalLiftOfIsCompl Q W hW)
+  rw [← Nat.card_congr e.orthogonalGroupCongr.toEquiv,
+    natCard_orthogonalGroup_prod_zero Q.radical_lift_radical]
+
+/-- Over a field, the order of the orthogonal group in terms of the form induced on the quotient
 by the radical. The two extra factors count the diagonal action on the radical and
 the shears into it. -/
 theorem natCard_orthogonalGroup_eq_natCard_lift_mul {K V P : Type*} [Field K]
@@ -84,9 +96,7 @@ theorem natCard_orthogonalGroup_eq_natCard_lift_mul {K V P : Type*} [Field K]
     Nat.card (orthogonalGroup Q) =
       Nat.card (orthogonalGroup (Q.lift Q.radical le_rfl)) *
         Nat.card (Q.radical ≃ₗ[K] Q.radical) * Nat.card ((V ⧸ Q.radical) →ₗ[K] Q.radical) := by
-  let e := (IsometryEquiv.prodComm (Q.lift Q.radical le_rfl)
-    (0 : QuadraticMap K Q.radical P)).trans (IsometryEquiv.prodRadicalLift Q)
-  rw [← Nat.card_congr e.orthogonalGroupCongr.toEquiv,
-    natCard_orthogonalGroup_prod_zero Q.radical_lift_radical]
+  obtain ⟨W, hW⟩ := Submodule.exists_isCompl Q.radical
+  exact Q.natCard_orthogonalGroup_eq_natCard_lift_mul_of_isCompl hW
 
 end QuadraticMap

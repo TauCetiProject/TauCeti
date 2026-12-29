@@ -303,7 +303,7 @@ radical has order `q⁷ - q⁶ - q⁵ + q⁴`. Its vertex is the projectivizatio
 which is strictly smaller than the kernel of the polar form. -/
 theorem natCard_projSimilitudeGroup_of_card_eq_four_of_finrank_radical_eq_one
     {K n : Type*} [Field K] [Finite K] [CharP K 2] [Fintype n] [DecidableEq n]
-    {Q : QuadraticForm K (n → K)} (hn : Fintype.card n = 4)
+    (Q : QuadraticForm K (n → K)) (hn : Fintype.card n = 4)
     (hrad : finrank K Q.radical = 1) :
     (Nat.card Q.projSimilitudeGroup : ℤ) =
       (Nat.card K : ℤ) ^ 7 - (Nat.card K : ℤ) ^ 6 - (Nat.card K : ℤ) ^ 5 +

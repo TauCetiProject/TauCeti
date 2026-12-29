@@ -328,7 +328,7 @@ theorem natCard_orthogonalGroup_of_finrank_eq_two_mul_add_one
     have hW := QuadraticForm.finrank_orthogonal_span_pair_add_two Q he hf hef
     have hreg := hnd.nondegenerate_restrict_orthogonal_span_pair he hf hef
     rw [natCard_orthogonalGroup_eq_mul hQ he hf hef,
-      QuadraticForm.natCard_subtype_apply_eq_of_odd_finrank_of_charTwo hQ hdim,
+      Q.natCard_subtype_apply_eq_of_odd_finrank_of_charTwo hQ hdim,
       ih hreg.radical_eq_bot (by omega), Finset.prod_range_succ,
       show finrank K V - 2 = 2 * m + 1 by omega,
       show (m + 1) ^ 2 = (2 * m + 1) + m ^ 2 by ring, pow_add _ (2 * m + 1) (m ^ 2)]

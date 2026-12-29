@@ -245,7 +245,7 @@ theorem equivalent_pi_binaryQuadraticForm_zero_prod_sq_of_finite_of_charTwo [Fin
 
 /-- Over a finite field of characteristic two, a quadratic form in dimension `2m + 1`
 with trivial radical represents each scalar exactly `q ^ (2m)` times, including zero. -/
-theorem natCard_subtype_apply_eq_of_odd_finrank_of_charTwo {Q : QuadraticForm K V}
+theorem natCard_subtype_apply_eq_of_odd_finrank_of_charTwo (Q : QuadraticForm K V)
     (hQ : Q.radical = ⊥) {m : ℕ} (hdim : Module.finrank K V = 2 * m + 1) (c : K) :
     Nat.card {v : V // Q v = c} = Nat.card K ^ (2 * m) := by
   have : FiniteDimensional K V := Module.finite_of_finrank_eq_succ hdim
