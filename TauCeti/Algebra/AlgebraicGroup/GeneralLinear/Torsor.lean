@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Cofree
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.ContractedProduct
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Torsors under the general linear group over a local ring are trivial
@@ -42,7 +43,7 @@ equivariant map to the group has a section
 public section
 
 open WithConv
-open scoped TensorProduct
+open scoped Matrix MatrixGroups TensorProduct
 
 namespace TauCeti.GeneralLinear
 
@@ -53,56 +54,47 @@ variable {R : Type u} [CommRing R] {n : ℕ} {A : Type*} [CommRing A] [Algebra R
 
 attribute [local instance] standardComodule
 
-/-! ### Coordinates of the diagonal coaction on `A ⊗[R] Rⁿ` -/
+/-! ### Invariant vectors of `A ⊗[R] Rⁿ` -/
 
-/-- The `i`-th coordinate of the diagonal coaction of `a ⊗ eₖ` is `coact a * (1 ⊗ Xᵢₖ)`, for the
-generic matrix `X`. -/
-private theorem rTensor_tensorCoact_tmul_single (a : A) (i k : Fin n) :
-    ((LinearMap.proj i ∘ₗ (TensorProduct.piScalarRight R R A (Fin n)).toLinearMap).rTensor
-        (coordinateHopfAlgebra R n))
-      (Comodule.tensorCoact (R := R) (C := coordinateHopfAlgebra R n)
-        (a ⊗ₜ[R] (Pi.single k 1 : Fin n → R))) =
-    Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) a *
-      (1 ⊗ₜ genericMatrix R n i k) := by
-  rw [Comodule.tensorCoact_tmul, standardComodule_coact, standardCoact_apply_basisFun]
-  induction Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) a with
-  | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy, add_mul]
-  | tmul a' h' =>
-    simp [TensorProduct.tmul_sum, Comodule.tensorCombine_tmul_tmul, Pi.single_apply,
-      genericMatrix_apply, TensorProduct.ite_tmul]
-
-/-- The `i`-th coordinate of the diagonal coaction of `x ∈ A ⊗[R] Rⁿ`, whose coordinates in `Aⁿ`
-are `aₖ`, is `∑ₖ coact aₖ * (1 ⊗ Xᵢₖ)`, for the generic matrix `X`. -/
-private theorem rTensor_tensorCoact (x : A ⊗[R] (Fin n → R)) (i : Fin n) :
-    ((LinearMap.proj i ∘ₗ (TensorProduct.piScalarRight R R A (Fin n)).toLinearMap).rTensor
-        (coordinateHopfAlgebra R n))
-      (Comodule.tensorCoact (R := R) (C := coordinateHopfAlgebra R n) x) =
-    ∑ k, Comodule.coact (R := R) (C := coordinateHopfAlgebra R n)
-        (TensorProduct.piScalarRight R R A (Fin n) x k) * (1 ⊗ₜ genericMatrix R n i k) := by
-  induction x with
-  | add x y hx hy => simp only [map_add, hx, hy, Pi.add_apply, add_mul, Finset.sum_add_distrib]
-  | tmul a v =>
-    conv_lhs => rw [← Finset.univ_sum_single v]
-    simp only [TensorProduct.tmul_sum, map_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk : (Pi.single k (v k) : Fin n → R) = v k • Pi.single k 1 := by
-      rw [← Pi.single_smul, smul_eq_mul, mul_one]
-    rw [hk, TensorProduct.tmul_smul, map_smul, map_smul, rTensor_tensorCoact_tmul_single]
-    simp [TensorProduct.piScalarRightHom_tmul]
+/-- If `x ∈ A ⊗[R] Rⁿ` is invariant for the diagonal coaction, then its coordinate vector
+`v ∈ Aⁿ` satisfies `X *ᵥ coact v = v ⊗ 1`, for the generic matrix `X`. -/
+private theorem pointToGeneralLinear_includeRight_mulVec_coact {x : A ⊗[R] (Fin n → R)}
+    (hx : Comodule.tensorCoact (R := R) (C := coordinateHopfAlgebra R n) x = x ⊗ₜ 1) :
+    (pointToGeneralLinear n (toConv (Algebra.TensorProduct.includeRight :
+        coordinateHopfAlgebra R n →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n)) :
+        Matrix (Fin n) (Fin n) (A ⊗[R] coordinateHopfAlgebra R n)) *ᵥ
+      (Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) ∘
+        TensorProduct.piScalarRight R R A (Fin n) x) =
+    (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n) ∘
+      TensorProduct.piScalarRight R R A (Fin n) x := by
+  have hx' : TensorProduct.rightComm R A (Fin n → R) (coordinateHopfAlgebra R n) (x ⊗ₜ 1) =
+      LinearMap.rTensor (Fin n → R) (Algebra.TensorProduct.includeLeft :
+        A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n).toLinearMap x := by
+    clear hx
+    induction x with
+    | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, hx, hy]
+    | tmul a v => simp
+  rw [← TensorProduct.piScalarRight_rTensor (S' := A ⊗[R] coordinateHopfAlgebra R n) R,
+    ← piScalarRight_endOfPoint, ofConv_toConv, ← Comodule.rightComm_tensorCoact, hx, hx',
+    TensorProduct.piScalarRight_rTensor R, AlgHom.coe_toLinearMap]
 
 /-! ### Torsors over a local ring -/
 
 variable {B : Type*} [CommRing B] [Algebra R B] [Algebra B A] [IsScalarTower R B A]
 
 open TauCeti.ComoduleAlgebra in
-/-- A `GLₙ`-torsor `A` over a local ring has an invertible matrix `V` over `A` with
-`coact V = X⁻¹ V`, for the generic matrix `X`: the coordinates of a basis of the contracted product
-with the standard representation. -/
-private theorem exists_isUnit_forall_sum_coact_mul_eq [IsLocalRing B]
+/-- A `GLₙ`-torsor `A` over a local ring has a matrix `V ∈ GLₙ(A)` with `X * coact V = V ⊗ 1` in
+`GLₙ(A ⊗[R] O(GLₙ))`, for the generic matrix `X`: the coordinates of a basis of the contracted
+product with the standard representation. -/
+private theorem exists_pointsMulEquiv_includeRight_mul_map_coact_eq [IsLocalRing B]
     (hA : IsTorsor R (coordinateHopfAlgebra R n) B A) :
-    ∃ V : Matrix (Fin n) (Fin n) A, IsUnit V ∧ ∀ i j,
-      ∑ k, Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) (V k j) *
-        (1 ⊗ₜ genericMatrix R n i k) = V i j ⊗ₜ 1 := by
+    ∃ V : GL (Fin n) A,
+      pointsMulEquiv n (toConv (Algebra.TensorProduct.includeRight :
+          coordinateHopfAlgebra R n →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n)) *
+        Matrix.GeneralLinearGroup.map
+          (coactAlgHom R (coordinateHopfAlgebra R n) A : A →+* _) V =
+      Matrix.GeneralLinearGroup.map ((Algebra.TensorProduct.includeLeft :
+        A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n) : A →+* _) V := by
   have := hA.faithfullyFlat
   have : Nontrivial A := (FaithfulSMul.algebraMap_injective B A).nontrivial
   have : Module.Finite B (contractedProduct B (Fin n → R) hA.algebraMap_mem) :=
@@ -122,15 +114,15 @@ private theorem exists_isUnit_forall_sum_coact_mul_eq [IsLocalRing B]
   have hb (t) : b' t = TensorProduct.piScalarRight R R A (Fin n) (b t) := by
     simp only [b', Module.Basis.map_apply, Module.Basis.baseChange_apply, LinearEquiv.trans_apply,
       baseChangeContractedProductEquiv_tmul, one_smul]
-    induction (b t : A ⊗[R] (Fin n → R)) with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a v => simp [TensorProduct.piScalarRightHom_tmul]
-  refine ⟨(Pi.basisFun A (Fin n)).toMatrix (b'.reindex σ), ?_, fun i j ↦ ?_⟩
-  · have := (Pi.basisFun A (Fin n)).invertibleToMatrix (b'.reindex σ)
-    exact isUnit_of_invertible _
-  · have h := rTensor_tensorCoact (b (σ.symm j) : A ⊗[R] (Fin n → R)) i
-    rw [(mem_contractedProduct _).1 (b (σ.symm j)).property] at h
-    simpa [Module.Basis.toMatrix_apply, hb] using h.symm
+    simpa only [LinearMap.rTensor_id, LinearMap.id_apply, LinearMap.id_coe, Function.id_comp] using
+      TensorProduct.piScalarRight_rTensor (S' := A) R (LinearMap.id : A →ₗ[R] A)
+        (b t : A ⊗[R] (Fin n → R))
+  have := (Pi.basisFun A (Fin n)).invertibleToMatrix (b'.reindex σ)
+  refine ⟨unitOfInvertible ((Pi.basisFun A (Fin n)).toMatrix (b'.reindex σ)), ?_⟩
+  ext i j
+  have h := congrFun (pointToGeneralLinear_includeRight_mulVec_coact
+    ((mem_contractedProduct _).1 (b (σ.symm j)).property)) i
+  simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, Module.Basis.toMatrix_apply, hb] using h
 
 /-- **Hilbert's Theorem 90 for `GLₙ` over a local ring.** Every torsor under `GLₙ` over a local
 ring `B`, for the faithfully flat topology, has a section. On coordinate rings: a comodule algebra
@@ -139,26 +131,17 @@ ring `B`, for the faithfully flat topology, has a section. On coordinate rings: 
 theorem nonempty_algHom_of_isTorsor [IsLocalRing B]
     (hA : ComoduleAlgebra.IsTorsor R (coordinateHopfAlgebra R n) B A) :
     Nonempty (A →ₐ[B] B) := by
-  obtain ⟨V, hV, hinv⟩ := exists_isUnit_forall_sum_coact_mul_eq hA
-  let c : A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n :=
-    ComoduleAlgebra.coactAlgHom R (coordinateHopfAlgebra R n) A
-  -- The matrix identity `X * c(V) = V ⊗ 1` in `GLₙ(A ⊗[R] O(GLₙ))`.
-  have hX : pointsMulEquiv n (toConv (Algebra.TensorProduct.includeRight :
-      coordinateHopfAlgebra R n →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n)) *
-      Matrix.GeneralLinearGroup.map (c : A →+* _) hV.unit =
-      Matrix.GeneralLinearGroup.map ((Algebra.TensorProduct.includeLeft :
-        A →ₐ[R] A ⊗[R] coordinateHopfAlgebra R n) : A →+* _) hV.unit := by
-    ext i j
-    simp [c, Matrix.mul_apply, ← hinv i j, mul_comm]
-  -- So the point `φ` of `GLₙ(A)` given by `V⁻¹` satisfies `coact ∘ φ = (φ ⊗ id) ∘ comul`.
-  let φ := (pointsMulEquiv (R := R) n).symm hV.unit⁻¹
-  have hφ : AlgHom.mapValue c φ = toConv φ.ofConv.translatedAlgHom := by
+  obtain ⟨V, hX⟩ := exists_pointsMulEquiv_includeRight_mul_map_coact_eq hA
+  -- The point `φ` of `GLₙ(A)` given by `V⁻¹` satisfies `coact ∘ φ = (φ ⊗ id) ∘ comul`.
+  let φ := (pointsMulEquiv (R := R) n).symm V⁻¹
+  have hφ : AlgHom.mapValue (ComoduleAlgebra.coactAlgHom R (coordinateHopfAlgebra R n) A) φ =
+      toConv φ.ofConv.translatedAlgHom := by
     rw [AlgHom.toConv_translatedAlgHom, ← AlgHom.mapValue_apply]
     apply (pointsMulEquiv n).injective
     simp only [φ, map_mul, map_inv, pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply, ← hX]
     group
   refine hA.nonempty_algHom_of_coact_eq φ.ofConv fun h ↦ ?_
-  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, c,
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
     ComoduleAlgebra.coactAlgHom_apply, AlgHom.translatedAlgHom_apply] using congr($hφ h)
 
 end TauCeti.GeneralLinear
