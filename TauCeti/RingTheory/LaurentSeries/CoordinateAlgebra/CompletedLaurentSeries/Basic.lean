@@ -79,18 +79,11 @@ variable (ι k : Type*) [CommRing k]
 
 /-- The compatible sequences of Laurent series `x_N ∈ A_N((t))` over the stages, those with `x_N`
 the coefficientwise restriction of `x_(N+1)` for every `N`, as a subalgebra of `∀ N, A_N((t))`. -/
-def compatibleLaurentSubalgebra : Subalgebra k (∀ N : ℕ, (Stage ι k N)⸨X⸩) :=
+private def compatibleLaurentSubalgebra : Subalgebra k (∀ N : ℕ, (Stage ι k N)⸨X⸩) :=
   { (ringTowerLimit fun N ↦
       (mapAlgHom (stageRestrict (ι := ι) (k := k) N.le_succ)).toRingHom) with
     algebraMap_mem' r := mem_ringTowerLimit.2 fun N ↦
       (mapAlgHom (stageRestrict (ι := ι) (k := k) N.le_succ)).commutes r }
-
-variable {ι k} in
-/-- Compatibility of a sequence is compatibility with the restrictions between adjacent stages. -/
-theorem mem_compatibleLaurentSubalgebra {x : ∀ N : ℕ, (Stage ι k N)⸨X⸩} :
-    x ∈ compatibleLaurentSubalgebra ι k ↔
-      ∀ N, mapAlgHom (stageRestrict N.le_succ) (x (N + 1)) = x N :=
-  mem_ringTowerLimit
 
 /-- **Completed Laurent series** over the coordinate algebra `A = lim_N A_N`: the inverse limit
 `lim_N A_N((t))` of the Laurent series over the stages. -/
@@ -102,10 +95,10 @@ namespace CompletedLaurentSeries
 local notation "𝒜" => LaurentCoordinateAlgebra ι k
 local notation "ℱ" => CompletedLaurentSeries ι k
 
-instance : CommRing ℱ :=
+@[no_expose] instance : CommRing ℱ :=
   inferInstanceAs (CommRing (compatibleLaurentSubalgebra ι k))
 
-instance : Algebra k ℱ :=
+@[no_expose] instance : Algebra k ℱ :=
   inferInstanceAs (Algebra k (compatibleLaurentSubalgebra ι k))
 
 variable {ι k}
@@ -174,7 +167,10 @@ theorem proj_algebraMap (N : ℕ) (a : 𝒜) :
     proj N (algebraMap 𝒜 ℱ a) = HahnSeries.C (LaurentCoordinateAlgebra.proj N a) :=
   (isRingTowerLimit_proj ι k).π_liftRingHom _ _ N a
 
+-- The priority puts this rule before the generic `map_smul`, which would start a long search for an
+-- action of the coordinate algebra on `A_N((t))`.
 /-- Scalar multiplication is multiplication by a constant in every stage. -/
+@[simp high]
 theorem proj_smul (N : ℕ) (a : 𝒜) (x : ℱ) :
     proj N (a • x) = HahnSeries.C (LaurentCoordinateAlgebra.proj N a) * proj N x := by
   rw [Algebra.smul_def, map_mul, proj_algebraMap]
@@ -310,6 +306,7 @@ theorem coeff_derivative (j : ℤ) (x : ℱ) :
   LaurentCoordinateAlgebra.ext fun N ↦ by simp
 
 /-- The derivative extends the derivative of Laurent series over `k`. -/
+@[simp]
 theorem derivative_ofLaurentSeries (f : k⸨X⸩) :
     derivative ι k (ofLaurentSeries ι k f) =
       ofLaurentSeries ι k (relativeLaurentSeriesDerivation k k f) :=
@@ -368,6 +365,14 @@ theorem mapCoeff_algebraMap (χ : 𝒜 →ₐ[k] R)
   rw [coeff_mapCoeff, coeff_algebraMap, HahnSeries.C_apply, HahnSeries.coeff_single]
   split_ifs <;> simp_all
 
+-- The priority puts this rule before the generic `map_smul`, as for `proj_smul`.
+/-- Specialisation along `χ` applies `χ` to the scalars. -/
+@[simp high]
+theorem mapCoeff_smul (χ : 𝒜 →ₐ[k] R)
+    (hχ : ∃ N, ∀ x, LaurentCoordinateAlgebra.proj N x = 0 → χ x = 0) (a : 𝒜) (x : ℱ) :
+    mapCoeff χ hχ (a • x) = HahnSeries.C (χ a) * mapCoeff χ hχ x := by
+  rw [Algebra.smul_def, map_mul, mapCoeff_algebraMap]
+
 /-- Specialisation along the projection to the stage `N` is the projection to `A_N((t))`. -/
 @[simp]
 theorem mapCoeff_proj (N : ℕ) :
@@ -384,6 +389,7 @@ theorem mapCoeff_comp (f : R →ₐ[k] S) (χ : 𝒜 →ₐ[k] R)
   simp
 
 /-- Specialisation commutes with the derivatives. -/
+@[simp]
 theorem mapCoeff_derivative (χ : 𝒜 →ₐ[k] R)
     (hχ : ∃ N, ∀ x, LaurentCoordinateAlgebra.proj N x = 0 → χ x = 0) (x : ℱ) :
     mapCoeff χ hχ (derivative ι k x) =
