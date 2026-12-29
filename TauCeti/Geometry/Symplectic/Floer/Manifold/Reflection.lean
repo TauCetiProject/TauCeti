@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 
@@ -75,6 +76,9 @@ The reflected data are stated through the pointwise hypotheses `K∨_s w x = -K_
 * `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_neg_iff`,
   `TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc`: the statements on
   solutions and on the energy for maps into a symplectic vector space.
+* `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub_iff`: the exchange
+  `w ↦ 1 - w`, which is the reflection followed by a translation, also exchanges the solutions of
+  the Floer equation in a symplectic vector space.
 * `TauCeti.Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg`: the
   reflected Hamiltonian and end structures keep the regularity and the period of the end data.
 * `TauCeti.SmoothTwoForm.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff`,
@@ -286,6 +290,33 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_neg_iff (ω : SymplecticForm V) 
         (ω.perturbedFDeriv Ks Kt u (-z) : ℝ × ℝ →ₗ[ℝ] V) := by
   simp only [← toLinearMap_perturbedMFDeriv_constSmooth]
   exact ω.constSmooth.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z J hs ht
+
+/-- **The exchange `w ↦ 1 - w` preserves the Floer equation.** Let `σ(z) = (1, 0) - z` be the
+exchange in the real coordinates `ℝ × ℝ ≃ ℂ`, and let data `P` and `P'` on `ℂ` satisfy
+`P' w = -P (1 - w)`, so that `P'` is the pullback of `P` along `σ`
+(`TauCeti.Floer.perturbationPullback_one_sub`). Then `u ∘ σ` solves the Floer equation for `P'` at
+`z`, for an almost complex structure `J`, exactly when `u` solves the Floer equation for `P` at
+`σ(z)`, for the same structure. No differentiability is needed. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_one_sub_iff (ω : SymplecticForm V)
+    {P P' : ℂ → V → ℂ →L[ℝ] ℝ} (hP : ∀ w x, P' w x = -P (1 - w) x) (u : ℝ × ℝ → V) (z : ℝ × ℝ)
+    (J : AlmostComplexStructure V) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ P' (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (fun w ↦ u ((1, 0) - w)) z : ℝ × ℝ →ₗ[ℝ] V) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ P (Complex.equivRealProdCLM.symm z) x Complex.I) u ((1, 0) - z) :
+            ℝ × ℝ →ₗ[ℝ] V) := by
+  -- The exchange is the reflection `w ↦ -w` followed by the translation by `(1, 0)`.
+  have hc (v : ℂ) (w : ℝ × ℝ) (x : V) : P' (Complex.equivRealProdCLM.symm w) x v =
+      -P (Complex.equivRealProdCLM.symm (-w + (1, 0))) x v := by
+    rw [hP, ← sub_eq_neg_add, Complex.equivRealProdCLM_symm_prodMk_zero_sub, Complex.ofReal_one,
+      neg_apply]
+  simp only [sub_eq_neg_add ((1, 0) : ℝ × ℝ)]
+  rw [← ω.perturbedFDeriv_comp_add_right]
+  exact ω.isComplexLinearMap_perturbedFDeriv_comp_neg_iff (fun w ↦ u (w + (1, 0))) z J
+    (hc 1) (hc Complex.I)
 
 /-- **The reflected cylinder has the same energy, in a symplectic vector space.** This is
 `TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_neg_univ_prod_Icc` for a constant

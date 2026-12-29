@@ -18,9 +18,9 @@ exchanged inputs through the input-exchange family `K_c = TauCeti.Floer.exchange
 `w ↦ -K'(1 - w)` of the pair-of-pants datum `K'` with exchanged Hamiltonians
 (`TauCeti.Floer.exchangePerturbation_one`) along the exchange `σ(w) = 1 - w` of the two inputs, so
 `u ↦ u ∘ σ` carries solutions for `K'` to solutions for `K_1`
-(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub`). This file shows that it
-also carries their linearized operators to each other, so that the end `c = 1` of the family is the
-exchanged product at the level of Fredholm theory.
+(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_one_sub_iff`). This file shows
+that it also carries their linearized operators to each other, so that the end `c = 1` of the family
+is the exchanged product at the level of Fredholm theory.
 
 The exchange `σ`, in the real coordinates `z ↦ (1, 0) - z`, maps `S` onto itself
 (`TauCeti.Floer.const_sub_mem_thricePuncturedSphereReal_iff`) and preserves the cylindrical weight

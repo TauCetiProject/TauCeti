@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Cappin
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 
 /-!
 # Almost complex structures along the input-exchange family
@@ -344,18 +345,15 @@ variable [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : Puncture → ℝ → V → AlmostComplexStructure V} {hJ : ∀ q t x, ω.Tames (J q t x)}
 
 /-- **Solutions at the end of the family.** Let `σ(z) = (1, 0) - z` be the exchange `w ↦ 1 - w` in
-the real coordinates `ℝ × ℝ ≃ ℂ`, let the Hamiltonians `H_q` have period one and be `C¹`, and let
-the output structure `J_∞` have period one. If `u` is differentiable at `σ(z) ∈ S` and solves the
-Floer equation there for the pair-of-pants data with exchanged inputs, then `u ∘ σ` solves the
-Floer equation at `z` for the member `c = 1` of the input-exchange family: the perturbation
+the real coordinates `ℝ × ℝ ≃ ℂ`, and let the output Hamiltonian `H_∞` and the output structure
+`J_∞` have period one. If `u` solves the Floer equation at `σ(z)` for the pair-of-pants data with
+exchanged inputs, then `u ∘ σ` solves the Floer equation at `z` for the member `c = 1` of the
+input-exchange family: the perturbation
 `TauCeti.Floer.exchangePerturbation H 1` with the almost complex structure
 `TauCeti.Floer.exchangeAlmostComplex h₀ J hJ 1` at `u(σ(z))`. -/
 theorem isComplexLinearMap_perturbedFDeriv_exchange_one (h₀ : ω.Compatible J₀)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
-    (hJp : Periodic (J inf) 1) (hJ' : ∀ q t x, ω.Tames (exchangeEndData J q t x))
-    {u : ℝ × ℝ → V} {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1)
-    (hu : DifferentiableAt ℝ u ((1, 0) - z))
+    (hH : Periodic (H inf) 1) (hJp : Periodic (J inf) 1)
+    (hJ' : ∀ q t x, ω.Tames (exchangeEndData J q t x)) {u : ℝ × ℝ → V} {z : ℝ × ℝ}
     (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (pairOfPantsAlmostComplex h₀ (exchangeEndData J) hJ'
         (Complex.equivRealProdCLM.symm ((1, 0) - z)) (u ((1, 0) - z)))
@@ -376,14 +374,8 @@ theorem isComplexLinearMap_perturbedFDeriv_exchange_one (h₀ : ω.Compatible J�
     apply Complex.ext <;> simp [e]
   -- The structure at `z` is the exchanged pair-of-pants structure at `σ(z)`.
   rw [exchangeAlmostComplex_one h₀ hJp hJ', ← hσ]
-  -- The exchanged pair-of-pants perturbation is differentiable in the target point at `σ(z)`.
-  have hS : e ((1, 0) - z) ≠ 0 ∧ e ((1, 0) - z) ≠ 1 := by
-    rw [hσ]
-    exact ⟨fun h0 => hz.2 (by linear_combination -h0), fun h1 => hz.1 (by linear_combination -h1)⟩
-  have hK := differentiableAt_pairOfPantsPerturbation_target (periodic_exchangeEndData hH)
-    (contDiff_uncurry_exchangeEndData hHs) hS (u ((1, 0) - z))
-  exact ω.isComplexLinearMap_perturbedFDeriv_comp_one_sub (exchangePerturbation_one (hH inf)) hu
-    hK h
+  exact (ω.isComplexLinearMap_perturbedFDeriv_comp_one_sub_iff (exchangePerturbation_one hH) u z
+    _).2 h
 
 end Solutions
 
