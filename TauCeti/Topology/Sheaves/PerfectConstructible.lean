@@ -205,10 +205,14 @@ theorem isPerfectConstantOn_iff :
 @[simp]
 theorem isPerfectConstantOn_shift_iff (n : ℤ) :
     IsPerfectConstantOn (K⟦n⟧) Z ↔ IsPerfectConstantOn K Z :=
-  let F := derivedPullback (ModuleCat.{u} Λ)
-    (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X)
-  (isPerfectConstant_iff_of_iso ((F.commShiftIso n).app K)).trans
-    (isPerfectConstant_shift_iff (F.obj K) n)
+  have h (Y : TopCat.{u}) [HasDerivedCategory.{w''} (Y.Sheaf (ModuleCat.{u} Λ))]
+      (F : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ)) ⥤
+        DerivedCategory (Y.Sheaf (ModuleCat.{u} Λ))) [F.CommShift ℤ] :
+      IsPerfectConstant (F.obj (K⟦n⟧)) ↔ IsPerfectConstant (F.obj K) :=
+    ObjectProperty.prop_shift_iff_of_isStableUnderShift
+      (ObjectProperty.inverseImage IsPerfectConstant F) K n
+  h (TopCat.of Z) (derivedPullback (ModuleCat.{u} Λ)
+    (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X))
 
 /-- A shift preserves perfect-constancy on the same subset. -/
 theorem IsPerfectConstantOn.shift (hK : IsPerfectConstantOn K Z) (n : ℤ) :

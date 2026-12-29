@@ -205,8 +205,8 @@ theorem contMDiff_negativePlaneAlmostComplex {F G N : Type*} [NormedAddCommGroup
   have hS : f y₀ ≠ 0 ∧ f y₀ ≠ 1 :=
     ⟨fun h => by norm_num [h] at h₁, fun h => by norm_num [h] at h₁⟩
   simp only [negativePlaneAlmostComplex]
-  refine contMDiffAt_endWeightedAlmostComplex h₀ _ _ (c := fun _ => negativePlaneWeight) (hb y₀)
-    (fun q => ?_)
+  refine contMDiffAt_endWeightedAlmostComplex h₀ (fun _ => _) (fun _ => _)
+    (c := fun _ => negativePlaneWeight) (fun q => ?_)
     fun q => q.contMDiffAt_toEndomorphism_comp_im_endCoord hJp hJs (hf y₀) (hb y₀)
       (ne_endCenter hS q)
   -- Only the weight of the end `∞` is nonzero, and it is smooth off the center of that end.

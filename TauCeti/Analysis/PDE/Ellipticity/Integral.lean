@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Average
-public import TauCeti.Analysis.PDE.Ellipticity.Basic
+public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Measure.OpenPos
@@ -28,9 +28,12 @@ deviation from the field is the mean oscillation of the operators.
 ## Main declarations
 
 * `TauCeti.PDE.UniformlyEllipticOn.memLp_top_toEuclideanCLM`: the operators of a measurable field,
-  uniformly elliptic on a measurable set, are essentially bounded there.
-* `TauCeti.PDE.UniformlyEllipticOn.memLp_toEuclideanCLM_apply`: such a field applied to an `Lʳ`
-  vector field gives an `Lʳ` vector field.
+  uniformly elliptic on a measurable set, are essentially bounded there, and
+  `TauCeti.PDE.IsUniformlyEllipticAE.memLp_top_toEuclideanCLM` is the same statement for the
+  almost-everywhere inverse-coercive predicate.
+* `TauCeti.PDE.IsUniformlyEllipticAE.memLp_toEuclideanCLM_apply`: a measurable field, uniformly
+  elliptic in the almost-everywhere inverse-coercive sense, applied to an `Lʳ` vector field gives an
+  `Lʳ` vector field.
 * `TauCeti.PDE.UniformlyEllipticOn.locallyIntegrable_toEuclideanCLM`: the operators of a
   measurable, uniformly elliptic field are locally integrable.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_uniformlyEllipticOn_const_and_setAverage_le`: freezing
@@ -55,32 +58,38 @@ namespace TauCeti
 
 namespace PDE
 
-namespace UniformlyEllipticOn
-
 variable {X n : Type*} [Fintype n] [DecidableEq n] [MeasurableSpace X] {μ : Measure X}
   {s : Set X} {a : X → Matrix n n ℝ} {lam Lam : ℝ}
+
+/-- The operators of a measurable coefficient field, uniformly elliptic on `s` in the
+almost-everywhere inverse-coercive sense with upper constant `Λ`, are essentially bounded on `s`. -/
+theorem IsUniformlyEllipticAE.memLp_top_toEuclideanCLM (h : IsUniformlyEllipticAE μ s a lam Lam)
+    (ha : AEStronglyMeasurable a (μ.restrict s)) :
+    MemLp (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) ⊤ (μ.restrict s) :=
+  memLp_top_of_bound (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.2 ha) Lam <|
+    h.ae_opNorm_matrixBilinearForm_le.mono fun x hx => by
+      rwa [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
+
+/-- A measurable field, uniformly elliptic in the almost-everywhere inverse-coercive sense, applied
+to an `Lʳ` vector field gives an `Lʳ` vector field. -/
+theorem IsUniformlyEllipticAE.memLp_toEuclideanCLM_apply (h : IsUniformlyEllipticAE μ s a lam Lam)
+    (ha : AEStronglyMeasurable a (μ.restrict s)) {r : ℝ≥0∞} {g : X → EuclideanSpace ℝ n}
+    (hg : MemLp g r (μ.restrict s)) :
+    MemLp (fun x => toEuclideanCLM (𝕜 := ℝ) (a x) (g x)) r (μ.restrict s) := by
+  refine (h.memLp_top_toEuclideanCLM ha).of_bilin (r := r)
+    (fun A (v : EuclideanSpace ℝ n) => A v) 1 hg (continuous_fst.clm_apply continuous_snd)
+    (.of_forall fun x => ?_)
+  rw [one_mul]
+  exact ContinuousLinearMap.le_opNNNorm _ _
+
+namespace UniformlyEllipticOn
 
 /-- The operators of a measurable coefficient field, uniformly elliptic on a measurable set `s`
 with upper constant `Λ`, are essentially bounded on `s`. -/
 theorem memLp_top_toEuclideanCLM (hell : UniformlyEllipticOn s a lam Lam) (hs : MeasurableSet s)
     (ha : AEStronglyMeasurable a (μ.restrict s)) :
     MemLp (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) ⊤ (μ.restrict s) :=
-  memLp_top_of_bound (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.2 ha) Lam
-    (ae_restrict_of_forall_mem hs fun x hx => by
-      rw [← norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
-      exact hell.opNorm_matrixBilinearForm_le hx)
-
-/-- A measurable field, uniformly elliptic on a measurable set, applied to an `Lʳ` vector field
-gives an `Lʳ` vector field there. -/
-theorem memLp_toEuclideanCLM_apply (hell : UniformlyEllipticOn s a lam Lam) (hs : MeasurableSet s)
-    (ha : AEStronglyMeasurable a (μ.restrict s)) {r : ℝ≥0∞} {g : X → EuclideanSpace ℝ n}
-    (hg : MemLp g r (μ.restrict s)) :
-    MemLp (fun x => toEuclideanCLM (𝕜 := ℝ) (a x) (g x)) r (μ.restrict s) := by
-  refine (hell.memLp_top_toEuclideanCLM hs ha).of_bilin (r := r)
-    (fun A (v : EuclideanSpace ℝ n) => A v) 1 hg (continuous_fst.clm_apply continuous_snd)
-    (.of_forall fun x => ?_)
-  rw [one_mul]
-  exact ContinuousLinearMap.le_opNNNorm _ _
+  (hell.isUniformlyEllipticAE hs.nullMeasurableSet).memLp_top_toEuclideanCLM ha
 
 /-- The operators of a measurable, uniformly elliptic coefficient field are locally integrable. -/
 theorem locallyIntegrable_toEuclideanCLM [TopologicalSpace X] [IsLocallyFiniteMeasure μ]
