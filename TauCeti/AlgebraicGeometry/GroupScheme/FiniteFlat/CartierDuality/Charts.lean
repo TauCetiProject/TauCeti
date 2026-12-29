@@ -71,14 +71,6 @@ theorem cartierDualChartIso_inv (h : Spec.algebraMap R S ≫ f = g) :
       (cartierDualBaseChangeIso S ((toAffine _).obj (G.baseChange f))).inv ≫
         (cartierDualFunctor S).map (G.toAffineBaseChangeIso h).inv.op := (rfl)
 
-@[reassoc]
-private theorem comparison_naturality
-    {A B : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (a : A ⟶ B) :
-    (cartierDualBaseChangeIso S B).hom ≫ (pull R S).map ((cartierDualFunctor R).map a.op) =
-      (cartierDualFunctor S).map ((pull R S).map a).op ≫
-        (cartierDualBaseChangeIso S A).hom :=
-  ((cartierDualBaseChangeNatIso R S).hom.naturality a.op).symm
-
 /-- Duals of restricted homomorphisms commute with chart transitions. -/
 @[reassoc]
 theorem cartierDualChartIso_hom_naturality {G H : FiniteFlatCommGroupScheme X}
@@ -91,10 +83,11 @@ theorem cartierDualChartIso_hom_naturality {G H : FiniteFlatCommGroupScheme X}
   have sq := (cartierDualFunctor S).map_commSq
     (CommSq.mk (toAffineBaseChangeIso_hom_naturality h a)).op
   simp only [cartierDualChartIso_hom, Category.assoc]
-  rw [comparison_naturality (A := (toAffine _).obj (G.baseChange f)), sq.flip.w_assoc]
+  rw [cartierDualBaseChangeIso_hom_naturality
+    (A := (toAffine _).obj (G.baseChange f)), sq.flip.w_assoc]
 
 /-- Two successive transitions followed by the pullback comparison give the
-direct transition to the finest chart. -/
+direct transition from the finest chart to the pullback of the coarsest chart. -/
 @[reassoc]
 theorem cartierDualChartIso_hom_comp
     {T : Type u} [CommRing T] [Algebra S T] [Algebra R T] [IsScalarTower R S T]
@@ -108,7 +101,8 @@ theorem cartierDualChartIso_hom_comp
   simp only [cartierDualChartIso_hom, Functor.map_comp, Category.assoc]
   have sq := (cartierDualFunctor T).map_commSq
     (CommSq.mk (G.toAffineBaseChangeIso_hom_comp h l)).op
-  rw [comparison_naturality_assoc, sq.flip.w_assoc, cartierDualBaseChangeIso_hom_comp]
+  rw [cartierDualBaseChangeIso_hom_naturality_assoc, sq.flip.w_assoc,
+    cartierDualBaseChangeIso_hom_comp]
 
 /-- Inverse biduality identifies the dual of the chart transition with the
 original pullback comparison after scalar extension of inverse biduality. -/
