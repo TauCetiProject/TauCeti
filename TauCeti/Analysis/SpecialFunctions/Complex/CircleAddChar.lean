@@ -21,6 +21,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Exp.UnitCircle
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 
 /-!
 # Values of the standard circle character of `ZMod N`
@@ -51,6 +52,7 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.stdAddChar_sum_add_ite_eq_prod_pow_mul_stdAddChar`: expanding a sum of conditional `n`
   shifts inside `stdAddChar` into a product of `{±1}` powers.
 * `ZMod.le_norm_stdAddChar_sub_one`: a lower bound for the distance to `1`.
+* `ZMod.isPrimitive_toCircle`: the standard circle-valued character is primitive.
 * `ZMod.map_stdAddChar_of_map_stdAddChar_one`: a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends every character value `stdAddChar j` to `stdAddChar (d * j)`.
 * `ZMod.isPrimitiveRoot_stdAddChar_one`: `ζ_N = stdAddChar 1` is a primitive `N`-th root of unity.
@@ -224,6 +226,12 @@ theorem le_norm_stdAddChar_sub_one {N : ℕ} [NeZero N] (k : ZMod N) :
     _ ≤ _ := mul_le_mul_of_nonneg_left (Real.mul_abs_le_abs_sin hhalf) (by norm_num)
 
 variable {N : ℕ} [NeZero N]
+
+variable (N) in
+/-- The standard `Circle`-valued additive character of `ZMod N` is primitive. -/
+theorem isPrimitive_toCircle : (ZMod.toCircle (N := N)).IsPrimitive := by
+  apply AddChar.IsPrimitive.of_compMulHom (f := Circle.coeHom)
+  simpa only [ZMod.stdAddChar] using ZMod.isPrimitive_stdAddChar N
 
 /-- A multiplicative map of `ℂ` sending the generator `ζ_N = stdAddChar 1` to
 `stdAddChar d = ζ_N^d` sends every value `stdAddChar j` to `stdAddChar (d * j)`. -/
