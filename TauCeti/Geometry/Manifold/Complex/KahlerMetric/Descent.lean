@@ -12,15 +12,12 @@ public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 /-!
 # Kähler metrics on quotient manifolds
 
-Let `g` be a Hermitian metric on a complex manifold `M`, and let `h` be a Hermitian metric on a
-complex manifold `N`. If the differential of a holomorphic map `f : M → N` preserves the inner
-products, then `f` pulls the fundamental form of `h` back to that of `g`: indeed
-`h(i df v, df w) = h(df (i v), df w) = g(i v, w)`.
-
-Let a group `G` act on `M` freely and properly discontinuously, by holomorphic maps preserving `g`.
-Then `g` descends to a metric on the complex manifold `M / G`
-(`Bundle.ContMDiffRiemannianMetric.quotient`). The descended metric is Hermitian, its fundamental
-form is the descent of the fundamental form of `g`, and it is a Kähler metric when `g` is one.
+Let `g` be a Hermitian metric on a complex manifold `M`, and let a group `G` act on `M` freely and
+properly discontinuously, by holomorphic maps preserving `g`. Then `g` descends to a metric on the
+complex manifold `M / G` (`Bundle.ContMDiffRiemannianMetric.quotient`). The descended metric is
+Hermitian, its fundamental form is the descent of the fundamental form of `g`, and it is a Kähler
+metric when `g` is one. The fundamental forms are compared by their naturality under holomorphic
+maps preserving the metrics (`Bundle.ContMDiffRiemannianMetric.mpullback_fundamentalForm`).
 Examples are complex tori and the quotients of the unit ball by torsion-free discrete groups.
 
 The action is assumed smooth for the complex model `𝓘(ℂ, E)` and for the real model `𝓘(ℝ, E)`,
@@ -29,11 +26,9 @@ first by `ContMDiffConstSMul.restrictScalars`.
 
 ## Main results
 
-* `Bundle.ContMDiffRiemannianMetric.mpullback_fundamentalForm`: the fundamental form is natural
-  under holomorphic maps preserving the metrics.
 * `Bundle.ContMDiffRiemannianMetric.mpullback_smul_fundamentalForm`: the fundamental form of an
   invariant metric is invariant.
-* `Bundle.ContMDiffRiemannianMetric.inner_quotient_I_smul`: the quotient of a Hermitian metric is
+* `Bundle.ContMDiffRiemannianMetric.quotient_inner_I_smul`: the quotient of a Hermitian metric is
   Hermitian.
 * `Bundle.ContMDiffRiemannianMetric.fundamentalForm_quotient`: its fundamental form is the descent
   of the fundamental form of the given metric.
@@ -56,31 +51,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
 namespace Bundle.ContMDiffRiemannianMetric
-
-section Pullback
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
-  {N : Type*} [TopologicalSpace N] [ChartedSpace F N] [IsManifold 𝓘(ℂ, F) ∞ N]
-
-/-- **The fundamental form is natural.** A holomorphic map whose differential carries the inner
-products of a Hermitian metric `g` to those of a Hermitian metric `h` pulls the fundamental form of
-`h` back to the fundamental form of `g`. -/
-theorem mpullback_fundamentalForm
-    (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
-    (hg : ∀ x (v w : E), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
-    (h : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y))
-    (hh : ∀ y (v w : F), h.inner y (Complex.I • v) (Complex.I • w) = h.inner y v w)
-    {f : M → N} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ f)
-    (hfd : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, F) f)
-    (hinner : ∀ (x : M) (v w : TangentSpace 𝓘(ℝ, E) x),
-      h.inner (f x) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x v) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x w) =
-        g.inner x v w) :
-    SmoothForm.mpullback f hf (h.fundamentalForm hh) = g.fundamentalForm hg := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [SmoothForm.eval₂_mpullback, eval₂_fundamentalForm, eval₂_fundamentalForm,
-    ← (hfd x).mfderiv_ofComplexManifold_apply, hinner]
-
-end Pullback
 
 section Quotient
 
@@ -108,7 +78,7 @@ omit [FiniteDimensional ℂ E] in
 include hg in
 /-- **The quotient of a Hermitian metric is Hermitian**, for a free, properly discontinuous action
 by holomorphic maps preserving the metric. -/
-theorem inner_quotient_I_smul (y : MulAction.orbitRel.Quotient G M) (v w : E) :
+theorem quotient_inner_I_smul (y : MulAction.orbitRel.Quotient G M) (v w : E) :
     (g.quotient hG).inner y (Complex.I • v) (Complex.I • w) = (g.quotient hG).inner y v w := by
   suffices h : ∀ v w : TangentSpace 𝓘(ℝ, E) y,
       (g.quotient hG).inner y
@@ -133,7 +103,7 @@ theorem inner_quotient_I_smul (y : MulAction.orbitRel.Quotient G M) (v w : E) :
 /-- **The fundamental form of a quotient metric** is the descent of the fundamental form of the
 given metric. -/
 theorem fundamentalForm_quotient :
-    (g.quotient hG).fundamentalForm (g.inner_quotient_I_smul hG hg) =
+    (g.quotient hG).fundamentalForm (g.quotient_inner_I_smul hG hg) =
       SmoothForm.descend (g.fundamentalForm hg) (g.mpullback_smul_fundamentalForm hG hg) :=
   SmoothForm.eq_descend_iff.2 <|
     g.mpullback_fundamentalForm hg _ _ _
@@ -159,7 +129,7 @@ theorem IsKahlerMetric.quotient (hK : IsKahlerMetric g)
       g.inner (a • x) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (a • ·) x v)
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (a • ·) x w) = g.inner x v w) :
     IsKahlerMetric (g.quotient hG) where
-  inner_I_smul := g.inner_quotient_I_smul hG hK.inner_I_smul
+  inner_I_smul := g.quotient_inner_I_smul hG hK.inner_I_smul
   isClosed_fundamentalForm := by
     rw [g.fundamentalForm_quotient hG hK.inner_I_smul, SmoothForm.isClosed_descend_iff]
     exact hK.isClosed_fundamentalForm

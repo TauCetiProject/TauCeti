@@ -60,6 +60,9 @@ metric `g(v, w) = ω(v, i w)` of `TauCeti.ComplexUnitBall.riemannianMetric`.
   at `γ • x` corresponds to `γ⁻¹`.
 * `TauCeti.BallQuotient.isClosed_kahlerForm`, `TauCeti.BallQuotient.eq_kahlerForm_iff`: `ω_Γ` is
   closed, and it is the only smooth form with pullback `ω`.
+* `TauCeti.BallQuotient.riemannianMetric_inner_mfderiv`,
+  `TauCeti.BallQuotient.eq_riemannianMetric_iff`: the differential of the projection preserves
+  inner products, and the descended metric is the only one with this property.
 * `TauCeti.BallQuotient.isKahlerMetric_riemannianMetric`,
   `TauCeti.BallQuotient.fundamentalForm_riemannianMetric`: the descended metric is a Kähler metric
   with fundamental form `ω_Γ`.
@@ -172,12 +175,6 @@ theorem isLocalDiffeomorph_quotientMk :
       (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) :=
   TauCeti.isLocalDiffeomorph_quotientMk
 
-/-- The projection of the ball to a torsion-free ball quotient is holomorphic. -/
-theorem contMDiff_quotientMk :
-    ContMDiff 𝓘(ℂ, EuclideanSpace ℂ q) 𝓘(ℂ, EuclideanSpace ℂ q) ω
-      (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) :=
-  (isLocalDiffeomorph_quotientMk Γ).contMDiff
-
 /-- **The fundamental group of a torsion-free ball quotient is `Γ`.** The isomorphism depends on a
 point `x` of the ball over the base point. It sends the class of a loop whose lift from `x` ends at
 `γ • x` to `γ⁻¹` (`TauCeti.BallQuotient.fundamentalGroupEquiv_apply_of_lift`); the map to `γ` itself
@@ -254,6 +251,47 @@ the ball. -/
 def riemannianMetric : ContMDiffRiemannianMetric 𝓘(ℝ, EuclideanSpace ℂ q) ∞ (EuclideanSpace ℂ q)
     (fun y : BallQuotient Γ ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℂ q) y) :=
   ComplexUnitBall.riemannianMetric.quotient (riemannianMetric_inner_mfderiv_smul Γ)
+
+/-- The metric of a torsion-free ball quotient, applied to the images under the differential of the
+projection of two tangent vectors of the ball, is their inner product for the metric of the
+ball. -/
+@[simp]
+theorem riemannianMetric_inner_mfderiv (x : ComplexUnitBall (EuclideanSpace ℂ q))
+    (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℂ q) x) :
+    (riemannianMetric Γ).inner (Quotient.mk _ x)
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℂ q) 𝓘(ℝ, EuclideanSpace ℂ q)
+          (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) x v)
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℂ q) 𝓘(ℝ, EuclideanSpace ℂ q)
+          (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) x w) =
+      ComplexUnitBall.riemannianMetric.inner x v w :=
+  ComplexUnitBall.riemannianMetric.quotient_inner_mfderiv
+    (riemannianMetric_inner_mfderiv_smul Γ) x v w
+
+variable {Γ} in
+/-- The metric of a torsion-free ball quotient is the unique smooth metric for which the
+differential of the projection from the ball preserves inner products. -/
+theorem eq_riemannianMetric_iff
+    {h : ContMDiffRiemannianMetric 𝓘(ℝ, EuclideanSpace ℂ q) ∞ (EuclideanSpace ℂ q)
+      (fun y : BallQuotient Γ ↦ TangentSpace 𝓘(ℝ, EuclideanSpace ℂ q) y)} :
+    h = riemannianMetric Γ ↔
+      ∀ (x : ComplexUnitBall (EuclideanSpace ℂ q))
+        (v w : TangentSpace 𝓘(ℝ, EuclideanSpace ℂ q) x),
+        h.inner (Quotient.mk _ x)
+            (mfderiv 𝓘(ℝ, EuclideanSpace ℂ q) 𝓘(ℝ, EuclideanSpace ℂ q)
+              (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) x v)
+            (mfderiv 𝓘(ℝ, EuclideanSpace ℂ q) 𝓘(ℝ, EuclideanSpace ℂ q)
+              (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) x w) =
+          ComplexUnitBall.riemannianMetric.inner x v w := by
+  refine ⟨fun hh x v w ↦ hh ▸ riemannianMetric_inner_mfderiv Γ x v w, fun hh ↦ ?_⟩
+  have hπ : IsLocalDiffeomorph 𝓘(ℝ, EuclideanSpace ℂ q) 𝓘(ℝ, EuclideanSpace ℂ q)
+      ((∞ : ℕ∞ω) + 1)
+      (Quotient.mk (MulAction.orbitRel Γ (ComplexUnitBall (EuclideanSpace ℂ q)))) :=
+    TauCeti.isLocalDiffeomorph_quotientMk
+  refine (ComplexUnitBall.riemannianMetric.pullback_eq_iff_eq_quotient
+    (riemannianMetric_inner_mfderiv_smul Γ) h hπ.contMDiff
+    fun x ↦ (hπ.isInvertible_mfderiv (by simp) x).injective).1 ?_
+  ext x v w
+  rw [ContMDiffRiemannianMetric.pullback_inner, hh]
 
 /-- **The metric of a torsion-free ball quotient is a Kähler metric.** -/
 theorem isKahlerMetric_riemannianMetric : IsKahlerMetric (riemannianMetric Γ) :=
@@ -377,9 +415,9 @@ theorem riemannianVolume_univ :
         (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) x
   have := hF'.hasFundamentalDomain
   have := (isQuotientCoveringMap Γ).smulInvariantMeasure_riemannianVolume
-    (isLocalRiemannianIsometry_quotientMk Γ).inner_mfderiv
+    (isLocalRiemannianIsometry_quotientMk Γ).inner_mfderiv rfl
   rw [(isQuotientCoveringMap Γ).riemannianVolume_univ_eq_covolume
-      (isLocalRiemannianIsometry_quotientMk Γ).inner_mfderiv,
+      (isLocalRiemannianIsometry_quotientMk Γ).inner_mfderiv rfl,
     hF'.covolume_eq_volume, he.measure_preimage hF.nullMeasurableSet, hF.covolume_eq_volume]
 
 variable [MeasurableSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)]

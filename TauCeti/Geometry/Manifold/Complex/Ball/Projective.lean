@@ -95,12 +95,9 @@ private theorem projective_mk_smul_eq (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
 /-- The action of `PU(1, q)` on the ball is jointly continuous. -/
 instance instContinuousSMulProjective :
     ContinuousSMul (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)
-      (ComplexUnitBall (EuclideanSpace ℂ q)) where
-  continuous_smul := by
-    refine (homeomorphBall (EuclideanSpace ℂ q)).isInducing.continuous_iff.2 ?_
-    refine (continuous_fst.smul
-      ((homeomorphBall (EuclideanSpace ℂ q)).continuous.comp continuous_snd)).congr fun p ↦ ?_
-    exact (homeomorphBall_projective_smul p.1 p.2).symm
+      (ComplexUnitBall (EuclideanSpace ℂ q)) :=
+  (homeomorphBall (EuclideanSpace ℂ q)).isInducing.continuousSMul continuous_id
+    fun {γ x} ↦ homeomorphBall_projective_smul γ x
 
 /-- `PU(1, q)` acts transitively on the ball. -/
 instance instIsPretransitiveProjective :

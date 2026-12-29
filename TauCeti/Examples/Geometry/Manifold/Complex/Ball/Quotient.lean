@@ -13,9 +13,9 @@ public import TauCeti.Geometry.Manifold.Complex.Ball.Quotient
 
 * The quotient of the ball by a torsion-free uniform lattice is a compact Kähler manifold with
   negative Ricci curvature.
-* The modular group has torsion. Its quotient of the unit disc is not covered by the disc: the
-  class of `[[0, -1], [1, 0]]` acts as `w ↦ -w`, so the projection is not injective near the
-  origin, which corresponds to the point `i` of the upper half-plane.
+* The modular group has torsion, and the projection of the unit disc to its quotient is not a
+  covering map: the class of `[[0, -1], [1, 0]]` acts as `w ↦ -w`, so the projection is not
+  injective near the origin, which corresponds to the point `i` of the upper half-plane.
 -/
 
 public section

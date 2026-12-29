@@ -25,9 +25,9 @@ finite chains of overlapping sheets are countably many, and their union is open 
 By connectedness it is all of `E`, a countable union of open second-countable subspaces
 (`TauCeti.secondCountableTopology_of_isOpen_cover`).
 
-For a quotient covering map with nonempty Lindelöf total space over a T₁ space, the group is
-countable (`IsQuotientCoveringMap.countable`): each fibre is a closed discrete subspace, on which
-the group acts freely.
+For a quotient covering map with nonempty Lindelöf total space, the group is countable
+(`IsQuotientCoveringMap.countable`): countably many open sets disjoint from their nontrivial
+translates cover the total space, and each of them contains at most one point of an orbit.
 
 ## References
 
@@ -67,15 +67,20 @@ theorem _root_.IsCoveringMap.countable_fiber [SecondCountableTopology X] [Precon
   have := (hp x).discreteTopology_fiber
   exact separableSpace_iff_countable.mp inferInstance
 
-/-- **The group of a quotient covering map with nonempty Lindelöf total space over a T₁ space is
-countable.** -/
+/-- **The group of a quotient covering map with nonempty Lindelöf total space is countable.** -/
 theorem _root_.IsQuotientCoveringMap.countable {G : Type*} [Group G] [MulAction G E]
-    [LindelofSpace E] [Nonempty E] [T1Space X] (hp : IsQuotientCoveringMap p G) : Countable G := by
+    [LindelofSpace E] [Nonempty E] (hp : IsQuotientCoveringMap p G) : Countable G := by
   obtain ⟨e⟩ := ‹Nonempty E›
-  have hc : IsCoveringMap p := hp.isCoveringMap
-  have : Countable (p ⁻¹' {p e}) :=
-    (isClosed_singleton.preimage hp.continuous).isLindelof.countable
-      (hc (p e)).discreteTopology_fiber
-  exact Countable.of_equiv _ (hp.fiberEquivGroup ⟨e, rfl⟩)
+  choose U hU hUdisj using hp.disjoint
+  obtain ⟨T, hT, hcover⟩ := LindelofSpace.elim_nhds_subcover U hU
+  have := hT.to_subtype
+  have hmem (g : G) : ∃ x : T, g • e ∈ U x := by
+    have h : g • e ∈ ⋃ x ∈ T, U x := hcover ▸ mem_univ _
+    simpa using h
+  choose f hf using hmem
+  -- If `g • e` and `h • e` lie in the same `U x`, then `g * h⁻¹` maps a point of `U x` into `U x`.
+  refine Function.Injective.countable (f := f) fun g h hgh ↦ ?_
+  exact mul_inv_eq_one.1 (hUdisj (f g) (g * h⁻¹)
+    ⟨g • e, ⟨h • e, hgh ▸ hf h, by simp [mul_smul]⟩, hf g⟩)
 
 end TauCeti
