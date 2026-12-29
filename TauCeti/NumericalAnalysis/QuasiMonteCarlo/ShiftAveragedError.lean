@@ -10,7 +10,7 @@ import TauCeti.Analysis.InnerProductSpace.Reproducing
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Rotate
 import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Integral.Pi.Finset
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The shift-averaged worst-case error of a quasi-Monte Carlo rule

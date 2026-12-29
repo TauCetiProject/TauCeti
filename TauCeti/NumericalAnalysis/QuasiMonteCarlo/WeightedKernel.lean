@@ -21,7 +21,7 @@ import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.MeasureTheory.Constructions.UnitInterval.Rotate
 import TauCeti.MeasureTheory.Integral.Bochner.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.ContinuousMap
-import TauCeti.MeasureTheory.Integral.Pi.Finset
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Weighted anchored and unanchored kernels on the unit cube
