@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.RingTheory.Idempotents.Combination
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -94,6 +95,9 @@ algebra map `R → (ι → A)` of the product algebra.
   characters identifying `D` with a function algebra give separating characters of `C ⊗[R] D`.
 * `TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card`: a finite-dimensional algebra over a field
   with at least as many characters as its dimension is the algebra of functions on its characters.
+* `AlgHom.piConvolution` convolves two algebra maps out of `G → B`. For composable points of
+  the action groupoid, this operation gives their composition.
+* `AlgHom.piConvolution_assoc` states associativity when `G` is a finite semigroup.
 * `TauCeti.AlgHom.funLeft`: precomposition of a dependent product algebra with an index map.
 * `TauCeti.AlgHom.pi_bijective_of_isUnit_det`: over any commutative ring, evaluation at sections
   whose matrix on some basis has unit determinant is bijective.
@@ -473,3 +477,91 @@ theorem AlgHom.funLeft_comp {ι'' : Type*} (f₁ : ι' → ι) (f₂ : ι'' → 
 end FunLeft
 
 end TauCeti
+
+namespace AlgHom
+
+variable {k B R G : Type*} [CommSemiring k] [CommSemiring B] [CommSemiring R] [Algebra k B]
+  [Algebra k R] [Fintype G] [DecidableEq G] (u v : (G → B) →ₐ[k] R)
+
+section Mul
+
+variable [Mul G]
+
+/-- Convolution of two algebra maps on functions on a finite type with multiplication.
+For each `h`, evaluate `u` on the right translate by `h`. The idempotents of `v` select the
+resulting coordinates. The two maps need not agree on the constants. -/
+noncomputable def piConvolution : (G → B) →ₐ[k] R :=
+  let he := (CompleteOrthogonalIdempotents.single fun _ : G ↦ B).map v.toRingHom
+  ((he.linearCombinationAlgHom (R := R)).restrictScalars k).comp
+    (AlgHom.pi fun h ↦ u.comp (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h)))
+
+/-- Expand convolution in the coordinate idempotents of the two maps. -/
+theorem piConvolution_apply (φ : G → B) :
+    piConvolution u v φ =
+      ∑ g : G, ∑ h : G, u (Pi.single g (φ (g * h))) * v (Pi.single h 1) := by
+  let F : G → R := fun h ↦ u (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h) φ)
+  have he : (AlgHom.pi fun h ↦ u.comp
+      (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h))) φ = F := by
+    funext h
+    rw [AlgHom.pi_apply, AlgHom.comp_apply]
+  simp only [piConvolution, comp_apply, he, restrictScalars_apply,
+    CompleteOrthogonalIdempotents.linearCombinationAlgHom_apply, Function.comp_apply,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, smul_eq_mul]
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun h _ ↦ ?_
+  rw [← Finset.sum_mul, ← map_sum]
+  have e := Finset.univ_sum_single (TauCeti.AlgHom.funLeft k (fun _ : G ↦ B) (· * h) φ)
+  simp only [TauCeti.AlgHom.funLeft_apply] at e
+  rw [e]
+
+@[simp]
+theorem piConvolution_const (b : B) :
+    piConvolution u v (Function.const G b) = u (Function.const G b) := by
+  simp only [piConvolution_apply, Function.const_apply]
+  simp only [← Finset.mul_sum, ← map_sum, ← Finset.sum_mul]
+  have e := Finset.univ_sum_single (1 : G → B)
+  simp only [Pi.one_apply] at e
+  rw [e, map_one, mul_one]
+  exact congrArg u (Finset.univ_sum_single (Function.const G b))
+
+end Mul
+
+variable [Semigroup G]
+
+/-- Convolution of algebra maps on functions on a finite semigroup is associative. -/
+theorem piConvolution_assoc (t : (G → B) →ₐ[k] R) :
+    piConvolution (piConvolution u v) t = piConvolution u (piConvolution v t) := by
+  refine AlgHom.ext fun φ ↦ ?_
+  simp only [piConvolution_apply]
+  -- Both sides are the sum over all triples `(a, b, c)`, labelled by `φ (a * b * c)`.
+  trans ∑ a : G, ∑ b : G, ∑ c : G,
+    u (Pi.single a (φ (a * b * c))) * v (Pi.single b 1) * t (Pi.single c 1)
+  · simp only [Finset.sum_mul]
+    rw [Finset.sum_comm]
+    trans ∑ c : G, ∑ a : G, ∑ b : G,
+      u (Pi.single a (φ (a * b * c))) * v (Pi.single b 1) * t (Pi.single c 1)
+    · refine Finset.sum_congr rfl fun c _ ↦ ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun a _ ↦ ?_
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun b _ ↦ ?_
+      simp only [← Finset.sum_mul, ← map_sum]
+      have collapse := congrArg (AddMonoidHom.single (fun _ : G ↦ B) a)
+        (Fintype.sum_pi_single (a * b) (fun g ↦ φ (g * c)))
+      simp only [map_sum, AddMonoidHom.single_apply] at collapse
+      rw [collapse]
+    · rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
+  · refine Finset.sum_congr rfl fun a _ ↦ ?_
+    simp only [Finset.mul_sum]
+    conv_rhs => rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    conv_rhs => rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [Finset.sum_eq_single (b * c)]
+    · rw [Pi.single_eq_same, _root_.mul_assoc a b c, _root_.mul_assoc]
+    · intro g _ hg
+      simp [hg.symm]
+    · simp
+
+end AlgHom

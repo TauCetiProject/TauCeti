@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Operator.Bilinear.SmallArgument
+import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
 import TauCeti.Topology.Order.Cadlag
@@ -169,7 +170,7 @@ theorem tendsto_sum_sub_mul_sub_of_isCadlag (hfv : BoundedVariationOn f (Icc s t
   simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.mul_apply'] using
     hg.tendsto_sum_apply_sub_of_boundedVariationOn (fun x _ ↦ hg.tendsto_coe_Iio_atTop_leftLim x) hf
       (fun x _ ↦ hf.tendsto_coe_Iio_atTop_leftLim x) hfv hu
-      (fun k i hi ↦ ⟨hs k ▸ hu k (Nat.zero_le _) hi i.zero_le, ht k ▸ hu k hi self_mem_Iic hi⟩)
+      (fun k _ hi ↦ (hu k).mem_Icc_of_map_zero_of_map_last (hs k) (ht k) hi)
       (fun _ hx _ hU ↦ TauCeti.eventually_exists_mem_of_dist_le hu hs ht
         (fun k i hi ↦ (dist_comm _ _).trans_le (hmesh k i hi)) hlim hx hU)
       (ContinuousLinearMap.mul ℝ ℝ).flip

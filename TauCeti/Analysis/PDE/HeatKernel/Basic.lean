@@ -58,6 +58,8 @@ hold in the degenerate cases only through those conventions.
   smoothness and differentiability in time and space for `t > 0`.
 * `TauCeti.hasGradientAt_heatKernel`: the gradient of `K_t` at `x` is `-(2t)⁻¹ K_t(x) x`.
 * `TauCeti.norm_fderiv_heatKernel`: its size, `‖∇K_t(x)‖ = ‖x‖ / (2t) K_t(x)` for `t ≥ 0`.
+* `TauCeti.heatKernel_sub_mul_heatKernel_sub`: for `s, t > 0` the product `K_s(x - y) K_t(y - z)` is
+  `K_{s+t}(x - z)` times a heat kernel in `y`.
 * `TauCeti.integral_heatKernel`: `∫ K_t = 1` for `t > 0`.
 * `TauCeti.eLpNorm_heatKernel_le`: an explicit `Lᵠ` bound for `1 ≤ q ≤ ∞`.
 * `TauCeti.memLp_heatKernel`: for `t > 0`, `K_t` belongs to every `Lᵠ`, `0 < q ≤ ∞`.
@@ -68,6 +70,9 @@ hold in the degenerate cases only through those conventions.
 * `TauCeti.heatKernel_convolution_heatKernel`: the semigroup identity `K_t ⋆ K_s = K_{t+s}`, and
   `TauCeti.lintegral_heatKernel_mul_heatKernel_sub` its form as a lower integral.
 * `TauCeti.lintegral_enorm_heatKernel_sub_sq`: `∫ K_t(x - y)² dy = K_{2t}(0)`.
+* `TauCeti.lintegral_enorm_heatKernel_sub_mul_heatKernel_sub_sq`: the squared `L²` norm of
+  `y ↦ K_s(x - y) K_t(y - z)`.
+* `TauCeti.integral_heatKernel_sub_mul_exp_inner`: the heat flow of `y ↦ exp ⟪b, y⟫`.
 * `TauCeti.fourier_heatKernel`: `𝓕 K_t(ξ) = exp(-4π² t ‖ξ‖²)`.
 * `TauCeti.heatKernel_convolution_cexp_inner`, `TauCeti.heatKernel_convolution_sin_inner`,
   `TauCeti.heatKernel_convolution_cos_inner`: the plane waves are eigenfunctions of the heat flow,
@@ -248,6 +253,33 @@ theorem norm_fderiv_heatKernel [CompleteSpace E] {t : ℝ} (ht : 0 ≤ t) (x : E
   simp [norm_smul, abs_of_nonneg hK, abs_of_nonneg ht]
   ring
 
+/-- **Completing the square in a product of heat kernels.** For `s, t > 0` the product
+`K_s(x - y) K_t(y - z)` equals `K_{s+t}(x - z) K_{st/(s+t)}(m - y)`, where
+`m = (t x + s z) / (s + t)`. As a function of `y`, the second factor is the density of a Brownian
+bridge from `z` to `x` at one time. -/
+theorem heatKernel_sub_mul_heatKernel_sub {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (x y z : E) :
+    heatKernel s (x - y) * heatKernel t (y - z) =
+      heatKernel (s + t) (x - z) *
+        heatKernel (s * t / (s + t)) ((s + t)⁻¹ • (t • x + s • z) - y) := by
+  have hexp : -‖x - y‖ ^ 2 / (4 * s) + -‖y - z‖ ^ 2 / (4 * t) = -‖x - z‖ ^ 2 / (4 * (s + t)) +
+      -‖(s + t)⁻¹ • (t • x + s • z) - y‖ ^ 2 / (4 * (s * t / (s + t))) := by
+    have h := mul_norm_sq_add_mul_norm_sub_sq (a := (4 * t)⁻¹) (b := (4 * s)⁻¹) (by positivity)
+      (x - z) (y - z)
+    have hm : y - z - ((4 * s)⁻¹ / ((4 * t)⁻¹ + (4 * s)⁻¹)) • (x - z) =
+        -((s + t)⁻¹ • (t • x + s • z) - y) := by
+      match_scalars
+      · ring
+      · field_simp
+        ring
+      · field_simp
+    rw [sub_sub_sub_cancel_right, hm, norm_neg] at h
+    field_simp at h ⊢
+    linear_combination -h
+  simp only [heatKernel_apply]
+  rw [mul_mul_mul_comm, ← exp_add, hexp, exp_add, ← mul_rpow (by positivity) (by positivity),
+    show 4 * π * s * (4 * π * t) = 4 * π * (s + t) * (4 * π * (s * t / (s + t))) by field_simp,
+    mul_rpow (by positivity) (by positivity), mul_mul_mul_comm]
+
 section Laplacian
 
 variable [FiniteDimensional ℝ E]
@@ -402,36 +434,14 @@ theorem memLp_heatKernel {t : ℝ} (ht : 0 < t) {q : ℝ≥0∞} (hq : q ≠ 0) 
 `K_t ⋆ K_s = K_{t+s}` for `t, s > 0`. -/
 theorem heatKernel_convolution_heatKernel {t s : ℝ} (ht : 0 < t) (hs : 0 < s) :
     heatKernel t ⋆ heatKernel s = (heatKernel (t + s) : E → ℝ) := by
-  set p : ℝ := (Module.finrank ℝ E : ℝ) / 2
-  set b : ℝ := (t + s) / (4 * t * s)
-  have hb : 0 < b := by positivity
   funext x
-  -- The integrand is a translate of a centred Gaussian, by completing the square.
-  have hint : ∀ y : E, heatKernel t y * heatKernel s (x - y) =
-      (4 * π * t) ^ (-p) * (4 * π * s) ^ (-p) * exp (-‖x‖ ^ 2 / (4 * (t + s))) *
-        exp (-b * ‖y - (t / (t + s)) • x‖ ^ 2) := fun y => by
-    have hexp : -‖y‖ ^ 2 / (4 * t) + -‖x - y‖ ^ 2 / (4 * s) =
-        -‖x‖ ^ 2 / (4 * (t + s)) + -b * ‖y - (t / (t + s)) • x‖ ^ 2 := by
-      have := mul_norm_sq_add_mul_norm_sub_sq (a := (4 * t)⁻¹) (b := (4 * s)⁻¹) (by positivity) x y
-      rw [show (4 * s)⁻¹ / ((4 * t)⁻¹ + (4 * s)⁻¹) = t / (t + s) by field_simp; ring,
-        show (4 * t)⁻¹ + (4 * s)⁻¹ = b by simp only [b]; field_simp; ring,
-        show (4 * t)⁻¹ * (4 * s)⁻¹ / b = (4 * (t + s))⁻¹ by simp only [b]; field_simp] at this
-      linear_combination -this
-    rw [heatKernel_apply, heatKernel_apply, mul_mul_mul_comm, ← exp_add, hexp, exp_add]
-    simp only [p, neg_div]
-    ring
-  simp_rw [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul, hint,
-    integral_const_mul, integral_sub_right_eq_self (fun y : E => exp (-b * ‖y‖ ^ 2)),
-    GaussianFourier.integral_rexp_neg_mul_sq_norm hb, heatKernel_apply, neg_div]
-  -- The normalizing constants: `(4πt)^(-p) (4πs)^(-p) (π / b)^p = (4π(t + s))^(-p)`.
-  have hπb : π / b = 4 * π * t * (4 * π * s) / (4 * π * (t + s)) := by
-    simp only [b]
-    field_simp
-  rw [hπb, div_rpow (by positivity) (by positivity),
-    mul_rpow (x := 4 * π * t) (y := 4 * π * s) (by positivity) (by positivity),
-    rpow_neg (by positivity), rpow_neg (by positivity), rpow_neg (by positivity)]
-  field_simp
-  simp only [p]
+  have h (y : E) : heatKernel t y * heatKernel s (x - y) = heatKernel (t + s) x *
+      heatKernel (s * t / (s + t)) ((s + t)⁻¹ • (t • x + s • (0 : E)) - y) := by
+    simpa only [sub_zero, mul_comm (heatKernel t y), add_comm t s] using
+      heatKernel_sub_mul_heatKernel_sub hs ht x y 0
+  simp_rw [convolution_def, ContinuousLinearMap.lsmul_apply, smul_eq_mul, h, integral_const_mul]
+  rw [integral_sub_left_eq_self (fun y : E ↦ heatKernel (s * t / (s + t)) y),
+    integral_heatKernel (by positivity), mul_one]
 
 /-- **The semigroup property of the heat kernel** as a lower integral:
 `∫⁻ K_t(y) K_s(x - y) dy = K_{t+s}(x)` for `t, s > 0`. -/
@@ -453,6 +463,34 @@ theorem lintegral_enorm_heatKernel_sub_sq {t : ℝ} (ht : 0 < t) (x : E) :
   simp only [zero_sub, heatKernel_neg, ← pow_two, ← two_mul] at h
   rw [lintegral_sub_left_eq_self (fun y ↦ ‖heatKernel t y‖ₑ ^ 2) x, ← h]
   simp only [Real.eNorm_of_nonneg (heatKernel_pos ht _).le]
+
+/-- For `s, t > 0` the squared `L²` norm in `y` of the product `K_s(x - y) K_t(y - z)` of heat
+kernels is `K_{s+t}(x - z)² K_{2st/(s+t)}(0)`. -/
+theorem lintegral_enorm_heatKernel_sub_mul_heatKernel_sub_sq {s t : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (x z : E) :
+    ∫⁻ y, ‖heatKernel s (x - y) * heatKernel t (y - z)‖ₑ ^ 2 =
+      ‖heatKernel (s + t) (x - z)‖ₑ ^ 2 *
+        ENNReal.ofReal (heatKernel (2 * (s * t / (s + t))) (0 : E)) := by
+  simp only [heatKernel_sub_mul_heatKernel_sub hs ht, eNorm_mul, mul_pow]
+  rw [lintegral_const_mul' _ _ (by finiteness), lintegral_enorm_heatKernel_sub_sq (by positivity)]
+
+/-- **The heat flow of an exponential function.** For `t > 0`,
+`∫ K_t(x - y) exp ⟪b, y⟫ dy = exp (⟪b, x⟫ + t ‖b‖²)`. -/
+theorem integral_heatKernel_sub_mul_exp_inner {t : ℝ} (ht : 0 < t) (b x : E) :
+    ∫ y, heatKernel t (x - y) * exp ⟪b, y⟫ = exp (⟪b, x⟫ + t * ‖b‖ ^ 2) := by
+  -- the integrand is a multiple of a translated heat kernel
+  have h (y : E) : heatKernel t (x - y) * exp ⟪b, y⟫ =
+      exp (⟪b, x⟫ + t * ‖b‖ ^ 2) * heatKernel t (x + (2 * t) • b - y) := by
+    rw [heatKernel_apply, heatKernel_apply, mul_assoc,
+      mul_left_comm (exp (⟪b, x⟫ + t * ‖b‖ ^ 2)), ← exp_add, ← exp_add]
+    congr 2
+    rw [add_sub_right_comm, norm_add_sq_real, real_inner_smul_right,
+      real_inner_comm b (x - y), inner_sub_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+    field_simp
+    ring
+  simp only [h]
+  rw [integral_const_mul, integral_sub_left_eq_self (fun y ↦ heatKernel t y),
+    integral_heatKernel ht, mul_one]
 
 /-- **The Fourier transform of the heat kernel.** In Mathlib's normalization
 `𝓕 f(ξ) = ∫ e^{-2πi⟪x, ξ⟫} f(x) dx`, `𝓕 K_t(ξ) = exp(-4π² t ‖ξ‖²)` for `t > 0`. -/

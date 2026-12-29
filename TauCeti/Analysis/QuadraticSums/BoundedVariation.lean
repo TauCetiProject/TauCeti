@@ -14,7 +14,7 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.Jumps
-import TauCeti.Topology.Order.LeftRightLim
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Bounded variation and quadratic increment sums
@@ -89,8 +89,8 @@ theorem summable_norm_apply_sub {𝕜 E F G : Type*} [NontriviallyNormedField �
   gcongr
   exact Metric.dist_le_diam_of_mem hf.closure
     (subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property)))
-    ((hf' s s.property).mem_closure_image_of_Ico_subset s.property.1
-      fun _ hx ↦ ⟨hx.1, hx.2.le.trans s.property.2⟩)
+    (isClosed_closure.mem_of_tendsto_coe_Iio_atTop s.property.1 (hf' s s.property)
+      fun _ hx ↦ subset_closure (mem_image_of_mem f ⟨hx.1, hx.2.le.trans s.property.2⟩))
 
 end BoundedVariationOn
 

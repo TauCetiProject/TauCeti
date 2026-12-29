@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.QuadraticSums.Jumps
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.GridCell
-import TauCeti.Topology.Order.LeftRightLim
 
 /-!
 # Sums over the cells of a grid along a càdlàg path
@@ -154,8 +154,9 @@ theorem summable_norm_of_forall_norm_le_mul (hf : IsCadlag f)
   obtain ⟨F, hF, -⟩ := hf.exists_finset_dist_lt hg hδ
   refine (hw.mul_left c).of_norm_bounded_eventually ?_
   filter_upwards [F.eventually_cofinite_notMem] with s hs
-  have hgs : g s ∈ closure (f '' Icc a t) := (hg s s.property).mem_closure_image_of_Ico_subset
-    s.property.1 fun _ hx ↦ ⟨hx.1, hx.2.le.trans s.property.2⟩
+  have hgs : g s ∈ closure (f '' Icc a t) := isClosed_closure.mem_of_tendsto_coe_Iio_atTop
+    s.property.1 (hg s s.property) fun _ hx ↦
+      subset_closure (mem_image_of_mem f ⟨hx.1, hx.2.le.trans s.property.2⟩)
   simpa using hr _ hgs _
     (subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property))) (hF s hs)
 
@@ -220,8 +221,8 @@ theorem summable_norm_of_forall_norm_le_mul_sq (hf : IsCadlag f)
   refine TauCeti.summable_norm_of_forall_norm_le_mul_sq
     (hr _ (hf.isCompact_closure_image (isCompact_Icc (a := a) (b := t)))) (fun s ↦ ?_)
     (fun s ↦ subset_closure (mem_image_of_mem f (Ioc_subset_Icc_self s.property))) hsq
-  exact (hg s s.property).mem_closure_image_of_Ico_subset s.property.1
-    fun _ hx ↦ ⟨hx.1, hx.2.le.trans s.property.2⟩
+  exact isClosed_closure.mem_of_tendsto_coe_Iio_atTop s.property.1 (hg s s.property)
+    fun _ hx ↦ subset_closure (mem_image_of_mem f ⟨hx.1, hx.2.le.trans s.property.2⟩)
 
 /-- **Pathwise sums of a second-order remainder.** Let `f` be a càdlàg path with left values `g`,
 and let `r` be continuous with `r (x, y) = o(‖y - x‖ ^ 2)` uniformly on compact sets. Along finer

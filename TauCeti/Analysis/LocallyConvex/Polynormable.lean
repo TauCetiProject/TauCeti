@@ -26,12 +26,18 @@ Mathlib's `LocallyConvexSpace.toPolynormableSpace` presents a locally convex top
 space by the gauges of its absolutely convex open neighbourhoods of zero; it is stated for a space
 with a compatible real structure, which a `𝕜`-module always carries by restriction of scalars.
 
+A polynormable space over `ℂ`, say, has enough continuous complex seminorms to bound the norm of
+every continuous real-linear map into a seminormed space
+(`ContinuousLinearMap.exists_seminorm_forall_norm_le`).
+
 The comparison of local convexity over `𝕜` and over `ℝ` is `TauCeti.locallyConvexSpace_RCLike_iff`.
 -/
 
 public section
 
 open scoped ComplexOrder
+
+section RCLike
 
 variable (𝕜 E : Type*) [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
 
@@ -58,3 +64,20 @@ theorem polynormableSpace_iff_locallyConvexSpace [IsTopologicalAddGroup E] [Cont
   exact LocallyConvexSpace.toPolynormableSpace
 
 end TauCeti
+
+end RCLike
+
+/-- **Real-linear maps into normed spaces are bounded by a continuous seminorm.** Let `E` be a
+polynormable space over `𝕜`, for instance over `ℂ`, and let `Λ` be a continuous real-linear map from
+`E` to a seminormed space. There is a continuous seminorm `ρ` on `E` over `𝕜`, not only over `ℝ`,
+with `‖Λ x‖ ≤ ρ x` for all `x`. -/
+theorem ContinuousLinearMap.exists_seminorm_forall_norm_le (𝕜 : Type*) {E G : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [AddCommGroup E] [Module 𝕜 E] [Module ℝ E]
+    [IsScalarTower ℝ 𝕜 E] [TopologicalSpace E] [PolynormableSpace 𝕜 E]
+    [SeminormedAddCommGroup G] [NormedSpace ℝ G] (Λ : E →L[ℝ] G) :
+    ∃ ρ : Seminorm 𝕜 E, Continuous ρ ∧ ∀ x, ‖Λ x‖ ≤ ρ x := by
+  have : RingHomIsometric (algebraMap ℝ 𝕜) := ⟨norm_algebraMap' 𝕜 _⟩
+  -- The identity of `E`, semilinear from the real to the `𝕜`-module structure.
+  let f : E →ₛₗ[algebraMap ℝ 𝕜] E := ⟨AddHom.id E, by simp⟩
+  exact Seminorm.exists_le_comp_of_isInducing (p := (normSeminorm ℝ G).comp Λ.toLinearMap)
+    Λ.continuous.norm (f := f) .id
