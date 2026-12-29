@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Filter.FilterProduct
-public import Mathlib.RingTheory.Valuation.Basic
+public import Mathlib.Order.Filter.Germ.Algebra
+public import Mathlib.RingTheory.Valuation.Extension
 
 /-!
 # Valuations on germs along an ultrafilter
@@ -14,8 +15,10 @@ public import Mathlib.RingTheory.Valuation.Basic
 Let `φ` be an ultrafilter on `α`. The germs along `φ` of functions into a linearly ordered
 commutative monoid or group with zero form again such a structure. Hence a valuation `v` on a ring
 `R` induces the valuation `Valuation.germ v φ` on the ring of germs of functions `α → R`, computed
-pointwise. For a valued field this is its ultrapower: an extension that contains limits of families
-in the field which need not have a limit there.
+pointwise. For a valued field this is its ultrapower, which extends it along the constant germs. If
+`α` is a linear order without a largest element and `φ` is finer than `atTop`, then the germ of a
+pseudo-Cauchy family `a : α → K` is a pseudolimit of the constant germs of its terms `a i`, even if
+the family has no pseudolimit in `K`. This is used in `Valuation.IsPseudoCauchy.polynomial_eval`.
 
 ## Main definitions
 
@@ -24,6 +27,8 @@ in the field which need not have a limit there.
 * `Valuation.germ`: the valuation on germs induced by a valuation, with
   `Valuation.germ_coe_lt_germ_coe` and `Valuation.germ_coe_le_germ_coe` describing the order of its
   values.
+* `Valuation.instHasExtensionGerm`: the valuation on germs extends the given one along the constant
+  germs.
 -/
 
 public section
@@ -82,6 +87,12 @@ variable (v : Valuation R Γ₀) (φ : Ultrafilter α) (x y : α → R)
 theorem germ_coe : v.germ φ (x : Germ (φ : Filter α) R) = ((fun i ↦ v (x i) : α → Γ₀) : Germ _ _) :=
   (rfl)
 
+/-- The value of a constant germ is the constant germ of the value. -/
+@[simp]
+theorem germ_const (r : R) :
+    v.germ φ (r : Germ (φ : Filter α) R) = (v r : Germ (φ : Filter α) Γ₀) :=
+  (rfl)
+
 /-- The value of one germ is less than that of another exactly when this holds pointwise along the
 ultrafilter. -/
 theorem germ_coe_lt_germ_coe :
@@ -95,5 +106,15 @@ theorem germ_coe_le_germ_coe :
     v.germ φ (x : Germ (φ : Filter α) R) ≤ v.germ φ (y : Germ (φ : Filter α) R) ↔
       ∀ᶠ i in (φ : Filter α), v (x i) ≤ v (y i) := by
   rw [germ_coe, germ_coe, Germ.coe_le, EventuallyLE]
+
+/-- If a valuation `w` on an `S`-algebra `R` extends a valuation `u` on `S`, then so does the
+valuation on germs induced by `w`. In particular `v.germ φ` extends `v` along the constant germs. -/
+instance instHasExtensionGerm {S Γ₁ : Type*} [CommRing S] [Algebra S R]
+    [LinearOrderedCommMonoidWithZero Γ₁] (u : Valuation S Γ₁) (w : Valuation R Γ₀)
+    [u.HasExtension w] : u.HasExtension (w.germ φ) where
+  val_isEquiv_comap r s := by
+    rw [comap_apply, comap_apply, Germ.algebraMap_apply, Germ.algebraMap_apply,
+      germ_coe_le_germ_coe]
+    simp only [Pi.algebraMap_apply, HasExtension.val_map_le_iff u w, eventually_const]
 
 end Valuation

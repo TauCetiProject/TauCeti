@@ -284,6 +284,7 @@ variable {a : ι → K} {x : K}
 
 /-- Scaling a family and a candidate pseudolimit by the same nonzero element does not change
 whether it is a pseudolimit. -/
+@[simp]
 theorem isPseudoLimit_const_mul_iff {c : K} (hc : c ≠ 0) :
     v.IsPseudoLimit (fun i ↦ c * a i) (c * x) ↔ v.IsPseudoLimit a x := by
   simp only [isPseudoLimit_def, ← mul_sub, map_mul, mul_lt_mul_iff_right₀ (v.pos_iff.2 hc)]
