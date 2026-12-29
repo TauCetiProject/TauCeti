@@ -33,12 +33,6 @@ variable {Q : Type u} [Quiver.{v} Q] {a b c d f g : Symmetrify Q}
 variable {w : Path a b} {w' : Path c d} {w'' : Path f g}
 variable {p q r : Position w × Position w'}
 
-private theorem walk_of_eq (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) :
-    ReflTransGen (SymmGen MatchingStep) p q := by
-  have he := Quot.eqvGen_exact h
-  rw [← Relation.reflTransGen_symmGen] at he
-  exact he
-
 private def Forward (p q : Position w × Position w') : Prop :=
   SymmGen MatchingStep p q ∧ q.1.left.length = p.1.left.length + 1
 
@@ -87,7 +81,7 @@ private theorem ascend (hw' : w'.IsReduced)
     (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q)
     (hle : p.1.left.length ≤ q.1.left.length) : ReflTransGen Forward p q := by
   have path : ReflTransGen (SymmGen Forward) p q :=
-    ReflTransGen.mono (fun _ _ => orient) p q (walk_of_eq h)
+    ReflTransGen.mono (fun _ _ => orient) p q (quot_mk_eq_iff_reflTransGen_symmGen.mp h)
   rw [reflTransGen_symmGen, eqvGen_iff_reflTransGen_or (forward_biUnique hw')] at path
   rcases path with e | e
   · exact e
@@ -120,7 +114,7 @@ theorem left_unique (hw : w.IsReduced)
 theorem source_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (x : Position w)
     (lo : p.1.left.length ≤ x.left.length) (hi : x.left.length ≤ q.1.left.length) :
     ∃ y : Position w', Quot.mk MatchingStep (x, y) = Quot.mk MatchingStep p := by
-  replace h := walk_of_eq h
+  replace h := quot_mk_eq_iff_reflTransGen_symmGen.mp h
   induction h with
   | refl =>
     obtain rfl := ext_length (le_antisymm hi lo)
@@ -132,9 +126,7 @@ theorem source_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (x
       apply ext_length
       rcases orient e with h | h <;> have := h.2 <;> omega
     subst x
-    refine ⟨t.2, Eq.symm (Quot.eqvGen_sound ?_)⟩
-    rw [← reflTransGen_symmGen]
-    exact path.tail e
+    exact ⟨t.2, (quot_mk_eq_iff_reflTransGen_symmGen.mpr (path.tail e)).symm⟩
 
 /-- The second projection of a component contains every intermediate cut. -/
 theorem target_interval (h : Quot.mk MatchingStep p = Quot.mk MatchingStep q) (y : Position w')
@@ -182,32 +174,41 @@ theorem quot_mk_eq_of_middle (hw : w.IsReduced) (hw'' : w''.IsReduced)
 
 variable (C : AdmissibleComponent w w') (D : AdmissibleComponent w' w'')
 
-/-- For reduced outer words, a nonempty composite is one admissible component. -/
-theorem exists_composite (hw : w.IsReduced) (hw'' : w''.IsReduced)
-    {p : Position w × Position w''} (h : Through C D p) :
-    ∃ E : AdmissibleComponent w w'', ∀ q, Quot.mk MatchingStep q = E.val ↔ Through C D q := by
-  refine ⟨⟨Quot.mk MatchingStep p, isAdmissible_of_through C D h⟩, ?_⟩
-  intro q
+/-- The admissible outer component containing a pair matched through a middle cut. -/
+def composite {p : Position w × Position w''} (h : Through C D p) :
+    AdmissibleComponent w w'' :=
+  ⟨Quot.mk MatchingStep p, isAdmissible_of_through C D h⟩
+
+theorem composite_val {p : Position w × Position w''} (h : Through C D p) :
+    (composite C D h).val = Quot.mk MatchingStep p := (rfl)
+
+/-- With reduced outer words the composite consists of all pairs matched through
+the middle word, independently of the original witness. -/
+theorem quot_mk_eq_composite_iff (hw : w.IsReduced) (hw'' : w''.IsReduced)
+    {p : Position w × Position w''} (h : Through C D p) (q : Position w × Position w'') :
+    Quot.mk MatchingStep q = (composite C D h).val ↔ Through C D q := by
+  rw [composite_val]
   refine ⟨fun he => (through_congr C D he).mpr h, ?_⟩
   obtain ⟨y, hy, hz⟩ := (through_iff C D).mp h
   rw [through_iff]
   rintro ⟨t, ht, hu⟩
   exact quot_mk_eq_of_middle hw hw'' (ht.trans hy.symm) (hu.trans hz.symm)
 
-/-- On a reduced word, the diagonal forms an admissible component. -/
-theorem exists_diagonal (hw : w.IsReduced) :
-    ∃ E : AdmissibleComponent w w, ∀ x y, Quot.mk MatchingStep (x, y) = E.val ↔ x = y := by
-  let x₀ : Position w := ⟨a, Path.nil, w, Path.nil_comp w⟩
-  let T := Quot.mk MatchingStep (x₀, x₀)
-  have diag (x y : Position w) : Quot.mk MatchingStep (x, y) = T ↔ x = y := by
-    refine ⟨fun he => ?_, fun h => by subst y; exact diagonal_eq x x₀⟩
-    have hxy := he.trans (diagonal_eq x₀ x)
-    exact (congrArg Prod.snd (eq_of_quot_eq_of_fst_eq hw hxy rfl)).symm
-  have ha : IsAdmissible T := by
+/-- The diagonal component of a reduced word, based at its initial cut. -/
+def diagonal (hw : w.IsReduced) : AdmissibleComponent w w :=
+  let o : Position w := ⟨a, Path.nil, w, Path.nil_comp w⟩
+  ⟨Quot.mk MatchingStep (o, o), by
     apply isAdmissible_iff.mpr
     rintro ⟨x, y⟩ h
-    obtain rfl := (diag x y).mp h
-    refine ⟨rfl, ?_, ?_⟩ <;> intro i j e t he <;> exact ⟨t, he⟩
-  exact ⟨⟨T, ha⟩, diag⟩
+    obtain rfl := right_unique hw h (diagonal_eq x o)
+    refine ⟨rfl, ?_, ?_⟩ <;> intro i j e t he <;> exact ⟨t, he⟩⟩
+
+/-- Two cuts lie on the diagonal precisely when they coincide. -/
+@[simp]
+theorem quot_mk_eq_diagonal_iff (hw : w.IsReduced) (x y : Position w) :
+    Quot.mk MatchingStep (x, y) = (diagonal hw).val ↔ x = y := by
+  have hx : Quot.mk MatchingStep (x, x) = (diagonal hw).val :=
+    diagonal_eq x ⟨a, Path.nil, w, Path.nil_comp w⟩
+  exact ⟨fun h => right_unique hw hx h, fun h => h ▸ hx⟩
 
 end TauCeti.PathAlgebra.Position
