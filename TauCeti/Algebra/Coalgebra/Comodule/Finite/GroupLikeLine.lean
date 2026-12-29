@@ -324,6 +324,7 @@ section HopfAlgebra
 variable {R : Type u} [CommSemiring R] {H : Type v} [Semiring H] [HopfAlgebra R H]
 
 /-- The coaction of the dual of the line of `g` is `φ ↦ φ ⊗ g⁻¹`. -/
+@[simp]
 theorem dualCoact_line_apply (g : GroupLike R H) (φ : Module.Dual R g.line) :
     Comodule.dualCoact (R := R) (H := H) (M := g.line) φ =
       φ ⊗ₜ[R] ((g⁻¹ : GroupLike R H) : H) := by
@@ -336,8 +337,7 @@ theorem dualCoact_line_apply (g : GroupLike R H) (φ : Module.Dual R g.line) :
 noncomputable def dualLineIso (g : GroupLike R H) : dual R H g.line ≅ g⁻¹.line :=
   isoOfLinearEquiv (M := dual R H g.line) (N := g⁻¹.line)
     (g.lineEquiv.symm.dualMap ≪≫ₗ LinearMap.ringLmapEquivSelf R R R ≪≫ₗ g⁻¹.lineEquiv.symm) <|
-      LinearMap.ext fun φ ↦ by
-        simp [dualCoact_line_apply]
+      LinearMap.ext fun φ ↦ by simp
 
 /-- `dualLineIso` sends a functional on the line of `g` to its value at the generator `1`. -/
 @[simp]

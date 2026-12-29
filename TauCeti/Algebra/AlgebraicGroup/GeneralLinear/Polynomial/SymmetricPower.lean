@@ -247,6 +247,9 @@ noncomputable def twistedPolynomialComoduleSymmetricPowerIso (d : ℕ) (m : ℤ)
     GroupLike.corestrictTensorLineIso (f := twistedPolynomialCoalgHom R n d 0)
       (f' := twistedPolynomialCoalgHom R n d m) (fun p ↦ by simp) _
 
+-- The next two lemmas are not `@[simp]`: in their left-hand sides, `simp` rewrites the carrier of
+-- `twistedPolynomialComodule` (`FGComoduleCat.corestrict_obj_coe`).
+
 /-- On elements, `twistedPolynomialComoduleSymmetricPowerIso` sends `x ⊗ r` to `r • p`, for the
 polynomial `p` which corresponds to `x` under `MatrixMonoid.polynomialEquivSymmetricAlgebra`. -/
 theorem coe_twistedPolynomialComoduleSymmetricPowerIso_hom_tmul (d : ℕ) (m : ℤ)

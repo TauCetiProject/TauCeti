@@ -115,6 +115,9 @@ noncomputable def twistedPolynomialComoduleBaseChangeIso (d : ℕ) (m : ℤ) :
       -- which appear in this lemma.
       homogeneousSubcoalgebraBaseChangeEquiv_coact R A n d m
 
+-- The next two lemmas are not `@[simp]`: in their left-hand sides, `simp` rewrites the carriers of
+-- the two comodules (`FGComoduleCat.corestrict_obj_coe`).
+
 /-- On elements, `twistedPolynomialComoduleBaseChangeIso` is the comparison of homogeneous
 polynomials `MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv`. -/
 theorem twistedPolynomialComoduleBaseChangeIso_hom_apply (d : ℕ) (m : ℤ)

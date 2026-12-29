@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
 
 /-!
 # Duals of finite projective comodules
@@ -19,7 +19,9 @@ coaction constructed in `TauCeti.Algebra.Coalgebra.Comodule.Dual`.
 ## Main declarations
 
 * `TauCeti.FGComoduleCat.dual`: the dual comodule.
-* `TauCeti.FGComoduleCat.dualMap`: the transpose of a morphism, as a morphism of dual comodules.
+* `TauCeti.FGComoduleCat.dualMap`: the transpose of a morphism, as a morphism of dual comodules. It
+  reverses composition (`dualMap_comp`) and is linear in the morphism (`dualMap_add`,
+  `dualMap_smul`).
 
 ## References
 
@@ -124,5 +126,40 @@ theorem dualMap_comp {M N P : FGComoduleCat.{u, v, w} k H} [Module.Projective k 
     dualMap (f ≫ g) = dualMap g ≫ dualMap f :=
   hom_ext_toLinearMap <| by
     simp only [dualMap_toLinearMap, toLinearMap_comp, LinearMap.dualMap_comp_dualMap]
+
+/-- The transpose of the zero morphism is zero. -/
+@[simp]
+theorem dualMap_zero {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] : dualMap (0 : M ⟶ N) = 0 :=
+  hom_ext_toLinearMap <| by ext φ m; simp
+
+/-- The transpose of a sum of morphisms is the sum of the transposes. -/
+@[simp]
+theorem dualMap_add {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] (f g : M ⟶ N) : dualMap (f + g) = dualMap f + dualMap g :=
+  hom_ext_toLinearMap <| by ext φ m; simp
+
+/-- The transpose of a scalar multiple of a morphism is the same multiple of the transpose. -/
+@[simp]
+theorem dualMap_smul {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M]
+    [Module.Projective k N] (r : k) (f : M ⟶ N) : dualMap (r • f) = r • dualMap f :=
+  hom_ext_toLinearMap <| by ext φ m; simp
+
+section Ring
+
+variable {R : Type u} [CommRing R] {K : Type v} [Semiring K] [HopfAlgebra R K]
+variable {M N : FGComoduleCat.{u, v, w} R K} [Module.Projective R M] [Module.Projective R N]
+
+/-- The transpose of the negative of a morphism is the negative of the transpose. -/
+@[simp]
+theorem dualMap_neg (f : M ⟶ N) : dualMap (-f) = -dualMap f :=
+  eq_neg_of_add_eq_zero_left <| by rw [← dualMap_add, neg_add_cancel, dualMap_zero]
+
+/-- The transpose of a difference of morphisms is the difference of the transposes. -/
+@[simp]
+theorem dualMap_sub (f g : M ⟶ N) : dualMap (f - g) = dualMap f - dualMap g := by
+  rw [sub_eq_add_neg, dualMap_add, dualMap_neg, sub_eq_add_neg]
+
+end Ring
 
 end TauCeti.FGComoduleCat
