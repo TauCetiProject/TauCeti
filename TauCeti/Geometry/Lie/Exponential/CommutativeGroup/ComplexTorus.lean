@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic
+public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic.Basic
 public import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic

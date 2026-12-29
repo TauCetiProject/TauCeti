@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Uniformization.Tangent
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.HolomorphicHom
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Holomorphic.Hom
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber.Basic
 
