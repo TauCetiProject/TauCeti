@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 
 /-!
 # The sign action of the coweight lattice
@@ -22,7 +21,8 @@ enveloping algebra in the comparison of the parameters `q` and `-q`.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.SignGroup Y`: the group `Y / 2Y`, written multiplicatively.
+* `TauCeti.QuantizedEnvelopingAlgebra.SignGroup Y`: the group `Y / 2Y`, written multiplicatively, as
+  the group of square classes `powerClassQuotient (Multiplicative Y) 2`.
 * `TauCeti.QuantizedEnvelopingAlgebra.rootSigns D R`: the signs `(-1)^⟨αᵢ, y⟩` in a ring `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.signAut D q`: the action of `Y / 2Y` on the quantized
   enveloping algebra. It is also an instance of `MulSemiringAction`.
@@ -45,17 +45,16 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 /-- The group `Y / 2Y`, written multiplicatively. -/
 abbrev SignGroup (Y : Type*) [AddCommGroup Y] : Type _ :=
-  Multiplicative Y ⧸ (powMonoidHom 2 : Multiplicative Y →* Multiplicative Y).range
+  powerClassQuotient (Multiplicative Y) 2
 
 /-- Every element of `Y / 2Y` has square one. -/
 theorem signGroup_mul_self (g : SignGroup Y) : g * g = 1 := by
-  simpa only [pow_two] using QuotientGroup.pow_eq_one_quotient_range_powMonoidHom 2 g
+  simpa only [pow_two] using powerClassQuotient_pow_eq_one 2 g
 
 /-- The signs `(-1)^⟨αᵢ, y⟩` in a ring `R`, as a homomorphism on `Y / 2Y`. -/
 def rootSigns (D : CartanDatum ι X Y) (R : Type*) [Ring R] : SignGroup Y →* (ι → Rˣ) :=
-  QuotientGroup.lift _ (MonoidHom.pi fun i =>
-    (zpowersHom Rˣ (-1)).comp (D.pairing (D.root i)).toAddMonoidHom.toMultiplicative) <| by
-    rintro _ ⟨y, rfl⟩
+  powerClassLift (n := 2) (MonoidHom.pi fun i =>
+    (zpowersHom Rˣ (-1)).comp (D.pairing (D.root i)).toAddMonoidHom.toMultiplicative) fun y => by
     ext i
     simp [zpow_mul]
 

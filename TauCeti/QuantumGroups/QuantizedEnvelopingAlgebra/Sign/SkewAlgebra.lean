@@ -42,11 +42,11 @@ variable (D q) in
 /-- The elements `s_y` of the skew group algebra `U_q ⋊ Y / 2Y`. -/
 def skewSign :
     Multiplicative Y →* SkewMonoidAlgebra (QuantizedEnvelopingAlgebra D q) (SignGroup Y) :=
-  (SkewMonoidAlgebra.of _ _).comp (QuotientGroup.mk' _)
+  (SkewMonoidAlgebra.of _ _).comp (powerClassHom (Multiplicative Y) 2)
 
 theorem skewSign_apply (y : Multiplicative Y) :
     skewSign D q y = single (y : SignGroup Y) 1 := by
-  rw [skewSign, MonoidHom.comp_apply, QuotientGroup.mk'_apply, of_apply]
+  rw [skewSign, MonoidHom.comp_apply, powerClassHom_apply, of_apply]
 
 private theorem skewSign_mul_single (y : Multiplicative Y) (x : QuantizedEnvelopingAlgebra D q) :
     skewSign D q y * single 1 x = single 1 (signAut D q y x) * skewSign D q y := by
