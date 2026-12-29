@@ -49,9 +49,7 @@ variable (K hp) in
 vertices of the image complex. -/
 def imageComplexVertexEmbedding : ι ↪ (K.imageComplex p hp).vertices where
   toFun v := ⟨p v, mem_vertices_imageComplex v⟩
-  inj' v w hvw := vertex_injective K (hp (by
-    rw [linearExtension_vertex, linearExtension_vertex]
-    exact congrArg Subtype.val hvw))
+  inj' _ _ hvw := injective_of_injective_linearExtension hp (congrArg Subtype.val hvw)
 
 /-- The relabelling sends a vertex `v` of `K` to the point `p v`. -/
 @[simp]
@@ -60,7 +58,7 @@ theorem coe_imageComplexVertexEmbedding_apply (v : ι) :
   (rfl)
 
 /-- Every vertex of the image complex is the point `p v` of a vertex `v` of `K`. -/
-theorem surjective_imageComplexVertexEmbedding :
+theorem imageComplexVertexEmbedding_surjective :
     Surjective (imageComplexVertexEmbedding K hp) := by
   rintro ⟨w, hw⟩
   rw [vertices_imageComplex] at hw

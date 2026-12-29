@@ -216,7 +216,7 @@ theorem exists_comp_realizationMap_edgewiseSubdivision_eq [Finite ι]
       DFunLike.coe_injective (by rw [SimplicialMap.coe_ofMapLE, hφ]),
       SimplicialMap.realizationMap_comp, ContinuousMap.coe_comp]
   have hrange : range (q.trans g₀) = range g₀ := by
-    rw [Embedding.coe_trans, surjective_imageComplexVertexEmbedding.range_comp]
+    rw [Embedding.coe_trans, imageComplexVertexEmbedding_surjective.range_comp]
   refine ⟨J, hJ, hJf, q.trans g₀, hg, ?_, fun v => ?_, fun ρ hρ hρg => ?_⟩
   · rw [hcomp, ← comp_assoc, hsq, comp_assoc,
       coordinateRealizationHomeomorph_comp_realizationMap_imageComplexVertexEmbedding hk]
