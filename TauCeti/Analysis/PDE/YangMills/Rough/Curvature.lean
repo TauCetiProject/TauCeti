@@ -13,6 +13,7 @@ public import TauCeti.Topology.Algebra.Lie.Bracket
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear.ExteriorPower
 import TauCeti.Analysis.Normed.Operator.Bilinear
+import TauCeti.Analysis.Normed.Operator.Bilinear.Flip
 import TauCeti.Analysis.PDE.YangMills.StructureGroup.MatrixInclusion
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
@@ -136,19 +137,13 @@ theorem continuous_curvatureOfFDeriv :
   simp only [curvatureOfFDeriv]
   exact (continuous_snd.sub hflip).add hbracket
 
-private theorem norm_sub_flip_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    (T : E →L[ℝ] E →L[ℝ] V) : ‖T - T.flip‖ ≤ 2 * ‖T‖ := by
-  have h := norm_sub_le T T.flip
-  rw [T.opNorm_flip] at h
-  exact h.trans_eq (two_mul _).symm
-
 /-- The bound behind `norm_curvatureOfFDeriv_sub_le`, for an arbitrary bilinear map in place of the
 bracket. -/
 private theorem norm_sub_flip_add_bilinearComp_le {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] (L : V →L[ℝ] V →L[ℝ] V) (T : E →L[ℝ] E →L[ℝ] V) (a a' b : E →L[ℝ] V) :
     ‖T - T.flip + (L.bilinearComp b a + L.bilinearComp a' b)‖ ≤
       2 * ‖T‖ + ‖L‖ * (‖b‖ * ‖a‖) + ‖L‖ * (‖a'‖ * ‖b‖) := by
-  have h := norm_sub_flip_le T
+  have h := T.norm_sub_flip_le
   have h₁ := L.norm_bilinearComp_le b a
   have h₂ := L.norm_bilinearComp_le a' b
   have h₃ := norm_add_le (L.bilinearComp b a) (L.bilinearComp a' b)

@@ -70,12 +70,12 @@ namespace ClosedSubgroup
 variable (G : ClosedSubgroup (Matrix.unitaryGroup n ℂ))
 
 /-- The normed group structure of the model space that `ClosedSubgroup.instLieGroup` uses. -/
-local instance instNormedAddCommGroupModelSpace : NormedAddCommGroup ModelSpace(G, n) :=
+private local instance instNormedAddCommGroupModelSpace : NormedAddCommGroup ModelSpace(G, n) :=
   Submodule.normedAddCommGroup _
 
 /-- The real normed space structure of the model space, stated directly since instance search for it
 exhausts its budget. -/
-local instance instNormedSpaceModelSpace : NormedSpace ℝ ModelSpace(G, n) :=
+private local instance instNormedSpaceModelSpace : NormedSpace ℝ ModelSpace(G, n) :=
   Submodule.normedSpace _
 
 /-- `TauCeti.isClosed_multilinearWedgePow_gaugeCurvature` for a normed space `V` identified with the
