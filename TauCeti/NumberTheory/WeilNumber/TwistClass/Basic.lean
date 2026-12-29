@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.GroupTheory.Torsion
 public import TauCeti.NumberTheory.WeilNumber.Embedding
 
+import TauCeti.FieldTheory.IsAlgClosed.Units
+
 /-!
 # Twist classes: nonzero numbers modulo Weil numbers of integer weight
 
@@ -157,23 +159,16 @@ theorem powHom_mk (d : ℕ) (b : Kˣ) :
 /-- Passing to an extension of the finite field does not identify different twist classes. -/
 theorem powHom_injective {d : ℕ} (hd : d ≠ 0) :
     Function.Injective (powHom d : TwistClass K q →* TwistClass K (q ^ d)) := by
-  refine (injective_iff_map_eq_one _).2 fun c hc ↦ ?_
-  induction c using QuotientGroup.induction_on with
-  | H b =>
-    rw [powHom_mk, QuotientGroup.eq_one_iff, pow_mem_weilUnits_iff hd] at hc
-    exact (QuotientGroup.eq_one_iff b).2 hc
+  rw [powHom, QuotientGroup.map_injective_iff]
+  exact fun u hu ↦ (pow_mem_weilUnits_iff hd).1 hu
 
 /-- Over an algebraically closed field, every twist class relative to `q ^ d` comes from one
 relative to `q`. -/
 theorem powHom_surjective [IsAlgClosed K] {d : ℕ} (hd : d ≠ 0) :
-    Function.Surjective (powHom d : TwistClass K q →* TwistClass K (q ^ d)) := fun c ↦ by
-  induction c using QuotientGroup.induction_on with
-  | H b =>
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (b : K) (Nat.pos_of_ne_zero hd)
-    have hz0 : z ≠ 0 := by
-      rintro rfl
-      exact b.ne_zero (by rw [← hz, zero_pow hd])
-    exact ⟨(Units.mk0 z hz0 : Kˣ), by rw [powHom_mk]; congr 1; ext; simpa using hz⟩
+    Function.Surjective (powHom d : TwistClass K q →* TwistClass K (q ^ d)) := by
+  rw [powHom]
+  exact QuotientGroup.map_surjective_of_surjective _ _ _
+    ((QuotientGroup.mk'_surjective _).comp (IsRootableBy.surjective_pow Kˣ ℕ hd)) _
 
 end TwistClass
 

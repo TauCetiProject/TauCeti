@@ -213,24 +213,16 @@ theorem map₂_mk_ker_aeval_rootsFactor_le {W : Type*} [AddCommGroup W] [Module 
   let G' := G.restrict (mapsTo_ker_aeval G (rootsFactor Q G.charpoly))
   have hF : F'.charpoly = rootsFactor P F.charpoly := charpoly_restrict_ker_aeval_rootsFactor
   have hG : G'.charpoly = rootsFactor Q G.charpoly := charpoly_restrict_ker_aeval_rootsFactor
-  have hF' : (F'.charpoly.map (algebraMap K K)).Splits := by
-    simpa [hF] using splits_rootsFactor P F.charpoly
-  have hG' : (G'.charpoly.map (algebraMap K K)).Splits := by
-    simpa [hG] using splits_rootsFactor Q G.charpoly
+  have hFG := LinearMap.charpoly_tensorProduct_of_splits
+    (hF ▸ splits_rootsFactor P F.charpoly) (hG ▸ splits_rootsFactor Q G.charpoly)
   have htop : LinearMap.ker (aeval (TensorProduct.map F' G')
       (rootsFactor R (TensorProduct.map F' G').charpoly)) = ⊤ := by
     refine (ker_aeval_rootsFactor_eq_top_iff ?_).2 fun c hc ↦ ?_
-    · have hFG : ((TensorProduct.map F' G').charpoly.map (algebraMap K K)).Splits := by
-        rw [LinearMap.map_charpoly_tensorProduct hF' hG']
-        exact Splits.multisetProd fun p hp ↦ by
-          obtain ⟨c, -, rfl⟩ := Multiset.mem_map.1 hp
-          exact Splits.X_sub_C c
-      simpa using hFG
-    · have hc' : c ∈ (TensorProduct.map F' G').charpoly.aroots K := by simpa using hc
-      rw [LinearMap.aroots_charpoly_tensorProduct hF' hG', hF, hG] at hc'
-      obtain ⟨⟨a, b⟩, hab, rfl⟩ := Multiset.mem_map.1 hc'
-      simp only [aroots_def, Algebra.algebraMap_self, map_id, roots_rootsFactor,
-        Multiset.mem_product, Multiset.mem_filter] at hab
+    · rw [hFG]
+      exact Splits.multisetProd (Multiset.forall_mem_map_iff.2 fun c _ ↦ Splits.X_sub_C c)
+    · rw [hFG, roots_multiset_prod_X_sub_C, hF, hG, roots_rootsFactor, roots_rootsFactor] at hc
+      obtain ⟨⟨a, b⟩, hab, rfl⟩ := Multiset.mem_map.1 hc
+      simp only [Multiset.mem_product, Multiset.mem_filter] at hab
       exact h a b hab.1.2 hab.2.2
   rw [← TensorProduct.range_mapIncl, LinearMap.range_eq_map, ← htop]
   exact LinearMap.map_ker_aeval_rootsFactor_le _ (TensorProduct.ext' fun _ _ ↦ by simp [F', G'])
