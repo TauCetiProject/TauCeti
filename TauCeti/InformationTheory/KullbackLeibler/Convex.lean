@@ -9,6 +9,7 @@ public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
@@ -148,15 +149,8 @@ variable [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ρ]
 /-- The entropy integrand of a mixture is the entropy integrand of the mixture of densities. -/
 private theorem klFun_rnDeriv_smul_add_smul :
     (fun x ↦ klFun ((a • μ + b • ν).rnDeriv ρ x).toReal) =ᵐ[ρ]
-      fun x ↦ klFun (a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal) := by
-  filter_upwards [Measure.rnDeriv_add' (a • μ) (b • ν) ρ,
-    Measure.rnDeriv_smul_left' μ ρ a, Measure.rnDeriv_smul_left' ν ρ b,
-    Measure.rnDeriv_lt_top μ ρ, Measure.rnDeriv_lt_top ν ρ] with x hadd hμ hν hμfin hνfin
-  simp only [Pi.add_apply, Pi.smul_apply, ENNReal.smul_def, smul_eq_mul] at hadd hμ hν
-  simp only [Measure.coe_nnreal_smul] at hadd hμ hν
-  rw [hadd, hμ, hν, ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.coe_ne_top hμfin.ne)
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top hνfin.ne)]
-  simp
+      fun x ↦ klFun (a * (μ.rnDeriv ρ x).toReal + b * (ν.rnDeriv ρ x).toReal) :=
+  (Measure.toReal_rnDeriv_smul_add_smul μ ν ρ a b).fun_comp klFun
 
 /-- The pointwise convexity inequality for the entropy density of a mixture. -/
 private theorem klFun_rnDeriv_smul_add_smul_le (hab : a + b = 1) :

@@ -7,11 +7,12 @@ module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
-import Mathlib.InformationTheory.KullbackLeibler.DataProcessing
 import TauCeti.InformationTheory.KullbackLeibler.Basic
 import TauCeti.InformationTheory.KullbackLeibler.ChainRule
 import TauCeti.InformationTheory.KullbackLeibler.Pi
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
+import TauCeti.MeasureTheory.Measure.Smul
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # The Jensen–Shannon divergence
@@ -19,15 +20,16 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 For a weight `α ∈ [0, 1]`, the Jensen–Shannon divergence of two measures `μ` and `ν` is the average
 Kullback–Leibler divergence from their mixture:
 `JS_α(μ, ν) = α KL(μ ‖ α μ + (1 - α) ν) + (1 - α) KL(ν ‖ α μ + (1 - α) ν)`.
-It is the information that an observation gives about a bit: draw a bit which is `false` with
-probability `α`, and then an observation from `μ` or `ν` according to the bit.
+For probability measures `μ` and `ν`, it is the information that an observation gives about a bit:
+draw a bit which is `false` with probability `α`, and then an observation from `μ` or `ν` according
+to the bit.
 
 It is finite for all finite measures, even mutually singular ones, and for `0 < α < 1` it vanishes
 only if `μ = ν`. The compensation identity
 `α KL(μ ‖ ξ) + (1 - α) KL(ν ‖ ξ) = JS_α(μ, ν) + KL(α μ + (1 - α) ν ‖ ξ)`
 shows that the mixture is the unique best common reference measure for `μ` and `ν`. Upper bounds on
-the divergence follow by choosing `ξ`: a product measure `ξ` gives subadditivity for product
-measures, and `ξ = ν` gives `JS_α(μ, ν) ≤ α KL(μ ‖ ν)`.
+the divergence follow by choosing `ξ`: for finite products of probability measures, a product
+measure `ξ` gives subadditivity, and for finite measures, `ξ = ν` gives `JS_α(μ, ν) ≤ α KL(μ ‖ ν)`.
 
 ## Main definitions
 
@@ -97,6 +99,7 @@ theorem jensenShannon_one (μ ν : Measure X) [SigmaFinite μ] : jensenShannon 1
   simp [jensenShannon_def]
 
 /-- The Jensen–Shannon divergence of a measure from itself is `0`. -/
+@[simp]
 theorem jensenShannon_self (hα : α ≤ 1) (μ : Measure X) [SigmaFinite μ] :
     jensenShannon α μ μ = 0 := by
   rw [jensenShannon_def, ← add_smul, add_tsub_cancel_of_le hα, one_smul]
@@ -104,6 +107,7 @@ theorem jensenShannon_self (hα : α ≤ 1) (μ : Measure X) [SigmaFinite μ] :
 
 /-- The Jensen–Shannon divergence of finite measures is finite, whether or not one of the measures
 is absolutely continuous with respect to the other. -/
+@[simp]
 theorem jensenShannon_ne_top (α : ℝ≥0) (μ ν : Measure X) [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
     jensenShannon α μ ν ≠ ∞ := by
   -- A measure `ρ` with `c • ρ ≤ ξ` and `c ≠ 0` has a finite divergence from `ξ`.
@@ -111,9 +115,9 @@ theorem jensenShannon_ne_top (α : ℝ≥0) (μ ν : Measure X) [IsFiniteMeasure
       c * klDiv ρ ξ ≠ ∞ := by
     rcases eq_or_ne c 0 with rfl | hc
     · simp
-    refine ENNReal.mul_ne_top ENNReal.coe_ne_top (klDiv_ne_top_of_le_smul (c := c⁻¹) ?_)
-    calc ρ = c⁻¹ • c • ρ := by rw [smul_smul, inv_mul_cancel₀ hc, one_smul]
-      _ ≤ c⁻¹ • ξ := by gcongr
+    rw [← Measure.coe_nnreal_smul, Measure.smul_le_iff_le_inv_smul (ENNReal.coe_ne_zero.2 hc)
+      ENNReal.coe_ne_top, ← ENNReal.coe_inv hc, Measure.coe_nnreal_smul] at h
+    exact ENNReal.mul_ne_top ENNReal.coe_ne_top (klDiv_ne_top_of_le_smul h)
   rw [jensenShannon_def]
   exact ENNReal.add_ne_top.2 ⟨key _ _ _ (Measure.le_add_right le_rfl),
     key _ _ _ (Measure.le_add_left le_rfl)⟩
@@ -155,18 +159,22 @@ theorem mul_klDiv_add_mul_klDiv_eq_jensenShannon_add (hα : α ≤ 1) (μ ν ξ 
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] [IsFiniteMeasure ξ] :
     α * klDiv μ ξ + (1 - α : ℝ≥0) * klDiv ν ξ =
       jensenShannon α μ ν + klDiv (α • μ + (1 - α) • ν) ξ := by
-  -- This is the compensation identity for the kernel `boolKernel μ ν` and a prior on `Bool`.
-  set π : Measure Bool := (α : ℝ≥0∞) • .dirac false + ((1 - α : ℝ≥0) : ℝ≥0∞) • .dirac true
-  have : IsProbabilityMeasure π := MeasureTheory.isProbabilityMeasure_smul_add_smul
-    (by rw [← ENNReal.coe_add, add_tsub_cancel_of_le hα, ENNReal.coe_one]) _ _
-  have hπ (f : Bool → ℝ≥0∞) : ∫⁻ b, f b ∂π = α * f false + (1 - α : ℝ≥0) * f true := by
-    simp only [π, lintegral_add_measure, lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
-  have hmix : Kernel.boolKernel μ ν ∘ₘ π = α • μ + (1 - α) • ν := by
-    ext s hs
-    rw [Measure.bind_apply hs (Kernel.aemeasurable _), hπ]
-    simp only [Kernel.boolKernel_false, Kernel.boolKernel_true, add_apply, smul_apply,
-      ENNReal.smul_def, smul_eq_mul]
-  have h := lintegral_klDiv_eq_lintegral_klDiv_comp_add (μ := π) (κ := Kernel.boolKernel μ ν) ξ
+  -- This is the compensation identity for the kernel `boolKernel μ ν` and a Bernoulli prior.
+  set p : unitInterval := ⟨α, α.coe_nonneg, by exact_mod_cast hα⟩
+  have hp : unitInterval.toNNReal p = α := rfl
+  have hp' : unitInterval.toNNReal (unitInterval.symm p) = 1 - α := by
+    ext
+    simp [p, NNReal.coe_sub hα]
+  have hπ (f : Bool → ℝ≥0∞) :
+      ∫⁻ b, f b ∂bernoulliMeasure false true p = α * f false + (1 - α : ℝ≥0) * f true := by
+    rw [Probability.lintegral_bernoulliMeasure, hp, hp']
+    simp only [ENNReal.smul_def, smul_eq_mul]
+  have hmix : Kernel.boolKernel μ ν ∘ₘ bernoulliMeasure false true p = α • μ + (1 - α) • ν := by
+    rw [boolKernel_comp_measure, bernoulliMeasure_apply_singleton_left p (by simp),
+      bernoulliMeasure_apply_singleton_right p (by simp), hp, hp', add_comm]
+    simp only [Measure.coe_nnreal_smul]
+  have h := lintegral_klDiv_eq_lintegral_klDiv_comp_add (μ := bernoulliMeasure false true p)
+    (κ := Kernel.boolKernel μ ν) ξ
   rw [hmix, hπ, hπ] at h
   simpa [jensenShannon_def] using h
 
@@ -188,13 +196,6 @@ theorem mul_klDiv_add_mul_klDiv_eq_jensenShannon_iff (hα : α ≤ 1) {ξ : Meas
   nth_rw 2 [← add_zero (jensenShannon α μ ν)]
   rw [ENNReal.add_right_inj (jensenShannon_ne_top α μ ν), klDiv_eq_zero_iff, eq_comm]
 
-/-- A mixture of two probability measures with weights `α` and `1 - α` in `ℝ≥0` is a probability
-measure. -/
-private lemma isProbabilityMeasure_mixture (hα : α ≤ 1) (μ ν : Measure X) [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] : IsProbabilityMeasure (α • μ + (1 - α) • ν) :=
-  MeasureTheory.isProbabilityMeasure_smul_add_smul (a := (α : ℝ≥0∞)) (b := ((1 - α : ℝ≥0) : ℝ≥0∞))
-    (by rw [← ENNReal.coe_add, add_tsub_cancel_of_le hα, ENNReal.coe_one]) μ ν
-
 /-- **Variational formula**: the Jensen–Shannon divergence of two probability measures is the least
 average divergence `α KL(μ ‖ ξ) + (1 - α) KL(ν ‖ ξ)` from a probability measure `ξ`. By
 `mul_klDiv_add_mul_klDiv_eq_jensenShannon_iff`, the mixture attains the infimum, and it is the only
@@ -204,8 +205,11 @@ theorem jensenShannon_eq_iInf_klDiv (hα : α ≤ 1) (μ ν : Measure X) [IsProb
     jensenShannon α μ ν = ⨅ (ξ : Measure X) (_ : IsProbabilityMeasure ξ),
       (α * klDiv μ ξ + (1 - α : ℝ≥0) * klDiv ν ξ) := by
   refine le_antisymm (le_iInf₂ fun ξ _ ↦ jensenShannon_le_mul_klDiv_add_mul_klDiv hα μ ν ξ) ?_
+  have hw : (α : ℝ≥0∞) + (1 - α : ℝ≥0) = 1 := by exact_mod_cast add_tsub_cancel_of_le hα
+  have hξ := MeasureTheory.isProbabilityMeasure_smul_add_smul hw μ ν
+  simp only [Measure.coe_nnreal_smul] at hξ
   rw [jensenShannon_def]
-  exact iInf₂_le _ (isProbabilityMeasure_mixture hα μ ν)
+  exact iInf₂_le _ hξ
 
 /-- The Jensen–Shannon divergence of weight `α` is at most `α` times the Kullback–Leibler
 divergence. -/
@@ -226,7 +230,9 @@ theorem jensenShannon_pi_le (hα : α ≤ 1) {X : ι → Type*} [∀ i, Measurab
     (μ ν : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
     [∀ i, IsProbabilityMeasure (ν i)] :
     jensenShannon α (Measure.pi μ) (Measure.pi ν) ≤ ∑ i, jensenShannon α (μ i) (ν i) := by
-  have (i : ι) := isProbabilityMeasure_mixture hα (μ i) (ν i)
+  have hw : (α : ℝ≥0∞) + (1 - α : ℝ≥0) = 1 := by exact_mod_cast add_tsub_cancel_of_le hα
+  have (i : ι) := MeasureTheory.isProbabilityMeasure_smul_add_smul hw (μ i) (ν i)
+  simp only [Measure.coe_nnreal_smul] at this
   refine (jensenShannon_le_mul_klDiv_add_mul_klDiv hα _ _
     (Measure.pi fun i ↦ α • μ i + (1 - α) • ν i)).trans_eq ?_
   simp_rw [klDiv_pi, jensenShannon_def, Finset.mul_sum, ← Finset.sum_add_distrib]

@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
-public import TauCeti.InformationTheory.JensenShannon.Hellinger
+public import TauCeti.InformationTheory.JensenShannon.BinaryEntropy
 import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Worked examples: the Jensen–Shannon divergence
@@ -15,8 +16,9 @@ import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
 These examples check the conventions of `TauCeti.jensenShannon`, which uses the natural logarithm
 and weights the first measure by `α`.
 
-* For `0 < α < 1`, distinct Dirac masses have divergence the binary entropy of `α`, the largest
-  possible value. For `α = 1 / 2` it is `log 2`.
+* For `α ≤ 1`, the Dirac masses at two distinct points of a measurable space that separates points
+  have divergence the binary entropy of `α`, the largest possible value for probability measures.
+  For `α = 1 / 2` it is `log 2`.
 * For `α = 1 / 2`, the Bernoulli measures with success probabilities `1 / 2` and `1 / 4` have
   divergence `(1 / 4) log (16 / 15) + (1 / 8) log (2 / 3) + (3 / 8) log (6 / 5)`, about `0.0338`.
   Their mixture is the Bernoulli measure with success probability `3 / 8`.
@@ -29,30 +31,23 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.JensenShannonExamples
 
-/-- Distinct Dirac masses have Jensen–Shannon divergence the binary entropy of the weight. -/
-theorem jensenShannon_dirac_of_ne {X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
-    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) {x y : X} (hxy : x ≠ y) :
+/-- The Dirac masses at two distinct points have Jensen–Shannon divergence the binary entropy of the
+weight, on any measurable space that separates points. -/
+theorem jensenShannon_dirac_of_ne {X : Type*} [MeasurableSpace X]
+    [MeasurableSpace.SeparatesPoints X] {α : ℝ≥0} (hα : α ≤ 1) {x y : X} (hxy : x ≠ y) :
     jensenShannon α (.dirac x) (.dirac y) = ENNReal.ofReal (binEntropy α) := by
+  rcases eq_zero_or_pos α with rfl | hα0
+  · simp
+  rcases hα.eq_or_lt with rfl | hα1
+  · simp
   rw [jensenShannon_eq_binEntropy_iff hα0 hα1]
-  exact ⟨{x}ᶜ, (measurableSet_singleton x).compl, by simp, by simp [hxy.symm]⟩
+  obtain ⟨s, hs, hxs, hys⟩ := MeasurableSpace.exists_measurableSet_of_ne hxy
+  exact ⟨sᶜ, hs.compl, by simp [hs.compl, hxs], by simp [hs, hys]⟩
 
 /-- For equal weights, distinct Dirac masses have Jensen–Shannon divergence `log 2`. -/
 example : jensenShannon (1 / 2) (.dirac true) (.dirac false) = ENNReal.ofReal (log 2) := by
-  rw [jensenShannon_dirac_of_ne (by norm_num) (by norm_num) (by decide)]
+  rw [jensenShannon_dirac_of_ne (by norm_num) (by decide)]
   simp
-
-/-- The Bernoulli measure on `Bool` with success probability `p`. -/
-private noncomputable abbrev ber (p : I) : Measure Bool := bernoulliMeasure true false p
-
-/-- The equal mixture of the Bernoulli measures with success probabilities `1 / 2` and `1 / 4` is
-the Bernoulli measure with success probability `3 / 8`. -/
-private lemma mixture_ber :
-    (1 / 2 : ℝ≥0) • ber ⟨1 / 2, by norm_num, by norm_num⟩ +
-      (1 - 1 / 2 : ℝ≥0) • ber ⟨1 / 4, by norm_num, by norm_num⟩ =
-        ber ⟨3 / 8, by norm_num, by norm_num⟩ := by
-  simp only [ber, bernoulliMeasure_def, smul_add, smul_smul]
-  rw [add_add_add_comm, ← add_smul, ← add_smul]
-  congr 2 <;> ext <;> simp [NNReal.coe_sub] <;> norm_num
 
 /-- For equal weights, the Jensen–Shannon divergence of the Bernoulli measures with success
 probabilities `1 / 2` and `1 / 4` is
@@ -62,7 +57,12 @@ example : jensenShannon (1 / 2) (bernoulliMeasure true false ⟨1 / 2, by norm_n
     ENNReal.ofReal (1 / 4 * log (16 / 15) + 1 / 8 * log (2 / 3) + 3 / 8 * log (6 / 5)) := by
   have hkl {a b : ℝ} (ha : a ∈ Icc 0 1) (hb : b ∈ Ioo 0 1) := klDiv_bernoulliMeasure
     (measurableSet_singleton true) (mem_singleton true) (by simp : false ∉ {true}) ha hb
-  rw [jensenShannon_def, mixture_ber, hkl _ (by norm_num), hkl _ (by norm_num)]
+  -- The equal mixture is the Bernoulli measure with success probability `3 / 8`.
+  have hmix := (Probability.bernoulliMeasure_eq_smul_add_smul true false
+    (p := ⟨1 / 2, by norm_num, by norm_num⟩) (q := ⟨1 / 4, by norm_num, by norm_num⟩)
+    (r := ⟨3 / 8, by norm_num, by norm_num⟩) (s := 1 / 2) (t := 1 - 1 / 2)
+    (add_tsub_cancel_of_le (by norm_num)) (by norm_num [NNReal.coe_sub])).symm
+  rw [jensenShannon_def, hmix, hkl _ (by norm_num), hkl _ (by norm_num)]
   have hhalf : ((1 / 2 : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal (1 / 2) := by
     rw [← ENNReal.ofReal_coe_nnreal]; simp
   have hhalf' : ((1 - 1 / 2 : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal (1 / 2) := by

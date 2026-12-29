@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -99,23 +97,23 @@ theorem hasDerivAt_jensenShannonFun (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hx : 0 < x)
 
 /-- The second derivative of the Jensen–Shannon function. -/
 theorem hasDerivAt_deriv_jensenShannonFun (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hx : 0 < x) :
-    HasDerivAt (fun y ↦ a * log y - a * log (a * y + (1 - a)))
-      (a * (1 - a) / (x * (a * x + (1 - a)))) x := by
+    HasDerivAt (deriv (jensenShannonFun a)) (a * (1 - a) / (x * (a * x + (1 - a)))) x := by
   have hm := mul_add_one_sub_pos ha0 ha1 hx
   have h := ((hasDerivAt_log hx.ne').const_mul a).sub
     (((hasDerivAt_mul_add_one_sub a x).log hm.ne').const_mul a)
-  refine h.congr_deriv ?_
-  field_simp
-  ring
+  refine (h.congr_deriv ?_).congr_of_eventuallyEq ?_
+  · field_simp
+    ring
+  · filter_upwards [lt_mem_nhds hx] with y hy using (hasDerivAt_jensenShannonFun ha0 ha1 hy).deriv
 
 /-- The Jensen–Shannon function of weight `a ∈ [0, 1]` is convex on `[0, ∞)`. -/
 theorem convexOn_jensenShannonFun (ha0 : 0 ≤ a) (ha1 : a ≤ 1) :
     ConvexOn ℝ (Ici 0) (jensenShannonFun a) := by
   refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ici 0)
-    (f' := fun x ↦ a * log x - a * log (a * x + (1 - a)))
+    (f' := deriv (jensenShannonFun a))
     (f'' := fun x ↦ a * (1 - a) / (x * (a * x + (1 - a))))
     (continuous_jensenShannonFun a).continuousOn ?_ ?_ ?_ <;> rw [interior_Ici] <;> intro x hx
-  · exact (hasDerivAt_jensenShannonFun ha0 ha1 hx).hasDerivWithinAt
+  · exact (hasDerivAt_jensenShannonFun ha0 ha1 hx).differentiableAt.hasDerivAt.hasDerivWithinAt
   · exact (hasDerivAt_deriv_jensenShannonFun ha0 ha1 hx).hasDerivWithinAt
   · exact div_nonneg (mul_nonneg ha0 (sub_nonneg.mpr ha1))
       (mul_pos hx (mul_add_one_sub_pos ha0 ha1 hx)).le
@@ -145,26 +143,13 @@ private lemma div_mul_le_mul_rpow (ha0 : 0 < a) (ha1 : a < 1) (hb0 : 0 < b) (hb1
           (x * ((a * x / (1 - b)) ^ (1 - b) * ((1 - a) / b) ^ b)) := by
         rw [div_rpow (mul_nonneg ha0.le hx.le) hb1'.le, div_rpow ha1'.le hb0.le,
           mul_rpow ha0.le hx.le]
-        have hA := hsplit ha0
-        have hA' := hsplit ha1'
-        have hB := hsplit hb0
-        have hB' := hsplit hb1'
-        have h1 := (rpow_pos_of_pos hb0 (1 - b)).ne'
-        have h2 := (rpow_pos_of_pos hb0 b).ne'
-        have h3 := (rpow_pos_of_pos hb1' (1 - b)).ne'
-        have h4 := (rpow_pos_of_pos hb1' b).ne'
-        generalize a ^ (1 - b) = A₁ at *
-        generalize a ^ b = A₂ at *
-        generalize (1 - a) ^ (1 - b) = A₃ at *
-        generalize (1 - a) ^ b = A₄ at *
-        generalize b ^ (1 - b) = B₁ at *
-        generalize b ^ b = B₂ at *
-        generalize (1 - b) ^ (1 - b) = B₃ at *
-        generalize (1 - b) ^ b = B₄ at *
-        field_simp
-        linear_combination a * (1 - a) * (B₃ * B₄ * hB + b * hB') - b * (1 - b) *
-          (A₃ * A₄ * (x ^ (b - 2) * x * x ^ (1 - b)) * hA +
-            a * (x ^ (b - 2) * x * x ^ (1 - b)) * hA' + a * (1 - a) * hxpow)
+        -- Pair the powers of `a`, `1 - a`, `b`, `1 - b` and `x` with complementary exponents.
+        trans a ^ (1 - b) * a ^ b * ((1 - a) ^ (1 - b) * (1 - a) ^ b) * (b * (1 - b)) *
+          (x ^ (b - 2) * x * x ^ (1 - b)) /
+            (b ^ (1 - b) * b ^ b * ((1 - b) ^ (1 - b) * (1 - b) ^ b))
+        · rw [hsplit ha0, hsplit ha1', hsplit hb0, hsplit hb1', hxpow, mul_one,
+            mul_div_cancel_right₀ _ (mul_pos hb0 hb1').ne']
+        · ring
     _ ≤ _ := by gcongr
 
 /-- **Comparison with the Hellinger functions.** For `a ∈ [0, 1]` and `b ∈ (0, 1)`, the
@@ -180,10 +165,10 @@ theorem jensenShannonFun_le (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 < b) (hb1 :
   set C := (1 - a) ^ (1 - b) * a ^ b / (b ^ (1 - b) * (1 - b) ^ b)
   -- The difference is convex, and its derivative vanishes at its zero `1`.
   set d : ℝ → ℝ := fun y ↦ C * (b * y + (1 - b) - y ^ b) - jensenShannonFun a y
-  set d' : ℝ → ℝ := fun y ↦ C * (b - b * y ^ (b - 1)) - (a * log y - a * log (a * y + (1 - a)))
+  set d' : ℝ → ℝ := fun y ↦ C * (b - b * y ^ (b - 1)) - deriv (jensenShannonFun a) y
   have hd' {y : ℝ} (hy : 0 < y) : HasDerivAt d (d' y) y :=
     (((hasDerivAt_mul_add_one_sub b y).sub (hasDerivAt_rpow_const (.inl hy.ne'))).const_mul C).sub
-      (hasDerivAt_jensenShannonFun ha0.le ha1.le hy)
+      (hasDerivAt_jensenShannonFun ha0.le ha1.le hy).differentiableAt.hasDerivAt
   have hconv : ConvexOn ℝ (Ici 0) d := by
     refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Ici 0) (f' := d')
       (f'' := fun y ↦ C * (b * (1 - b) * y ^ (b - 2)) - a * (1 - a) / (y * (a * y + (1 - a))))
@@ -207,7 +192,7 @@ theorem jensenShannonFun_le (ha0 : 0 ≤ a) (ha1 : a ≤ 1) (hb0 : 0 < b) (hb1 :
   have hmin : IsMinOn d (Ici 0) 1 := by
     refine hconv.isMinOn_of_rightDeriv_eq_zero (by simp) ?_
     rw [(hd' one_pos).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi 1)]
-    simp [d']
+    simp [d', (hasDerivAt_jensenShannonFun ha0.le ha1.le one_pos).deriv]
   have h := hmin (mem_Ici.2 hx)
   simp only [d, mem_ofPred_eq, jensenShannonFun_one, one_rpow] at h
   linarith
