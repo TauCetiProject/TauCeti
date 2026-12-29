@@ -34,7 +34,9 @@ modulo `I` (`Ideal.quotientMap_bijective_of_comp_of_surjective`).
 
 Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 `Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
-every ideal of `S` containing `J S` is extended from its contraction. As a consequence, for an
+every ideal of `S` containing `J S` is extended from its contraction. If `f` is bijective modulo
+`J S`, every ideal of `R` containing `J` is contracted from its extension
+(`Ideal.comap_map_of_quotientMap_bijective`). As a consequence, for an
 algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` containing `I B`, lying over
 `p`, the maximal ideal of `A_p` generates that of `B_Q`
 (`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`).
@@ -73,6 +75,18 @@ theorem quotientMap_bijective_congr {φ φ' : R →+* S} (e : φ = φ') {I : Ide
     Function.Bijective (quotientMap (I.map φ') φ' le_comap_map) := by
   subst e
   exact h
+
+/-- Let `f : R →+* S` induce a bijection `R ⧸ I → S ⧸ I S`. Then every ideal `J` of `R` containing
+`I` is contracted from `S`. The counterpart for the ideals of `S` is
+`Ideal.map_comap_of_quotientMap_surjective`. -/
+theorem comap_map_of_quotientMap_bijective {I J : Ideal R}
+    (h : Function.Bijective (quotientMap (I.map f) f le_comap_map)) (hJ : I ≤ J) :
+    (J.map f).comap f = J := by
+  have hsq : (Ideal.Quotient.mk (I.map f)).comp f =
+      (quotientMap (I.map f) f le_comap_map).comp (Ideal.Quotient.mk I) := by
+    ext; simp
+  rw [← comap_map_mk (Ideal.map_mono hJ : I.map f ≤ J.map f), comap_comap, hsq, ← comap_comap,
+    map_map, hsq, ← map_map, comap_map_of_bijective _ h, comap_map_mk hJ]
 
 section Comp
 
