@@ -23,7 +23,7 @@ character by which `Gal(L/F)` acts on `ζ`, and let `E = L(Δ^{1/n})` for a subg
 for instance `Fˣ` itself. If the elements of `Δ` have `n`-th roots in `E`, the kernel of
 `Lˣ ⧸ (Lˣ)ⁿ → Eˣ ⧸ (Eˣ)ⁿ` contains their classes, so if a power class of `E` comes from `L`, it does
 so in general in many ways. But `Gal(L/F)` acts trivially on this kernel
-(`TauCeti.exists_apply_eq_pow_mul_of_kummerField_map_eq_top`).
+(`TauCeti.powerClassRepresentation_apply_eq_self_of_powerClassMap_eq_zero`).
 
 Suppose that `1` is the only `n`-th root of unity in `F`. Then the differences `χ⁻¹(σ) - 1` generate
 the unit ideal of `ℤ/n`, and a power class of `E` which comes from `L` and on which the
