@@ -31,22 +31,11 @@ two-sided bounds on mean exit times then give
 
 public section
 
-open MeasureTheory SimpleGraph
+open MeasureTheory
 
 namespace TauCeti.Examples.ElectricalNetworkTwoWell
 
 open TauCeti ElectricalNetwork
-
-/-- The graph of the two-well network is the path on five vertices. -/
-theorem graph_twoWell : twoWell.graph = pathGraph 5 := by
-  ext i j
-  rw [graph_adj, twoWell_cond, pathGraph_adj]
-  fin_cases i <;> fin_cases j <;> simp
-
-/-- The weights of the two-well network are `11, 21/20, 1/10, 21/20, 21`. -/
-theorem weight_twoWell : twoWell.weight = ![11, 21 / 20, 1 / 10, 21 / 20, 21] := by
-  funext x
-  fin_cases x <;> norm_num [weight_eq_sum, Fin.sum_univ_five, twoWell_cond]
 
 /-- **The capacity between the wells** is `1/42`, the inverse of `1 + 20 + 20 + 1`. -/
 theorem capacity_twoWell_zero_four : twoWell.capacity {0} {4} = 1 / 42 := by

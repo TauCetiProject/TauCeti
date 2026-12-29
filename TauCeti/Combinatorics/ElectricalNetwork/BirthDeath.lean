@@ -37,7 +37,9 @@ All statements concern a network `N` on `Fin (m + 1)` whose graph is
 `SimpleGraph.pathGraph (m + 1)`.
 
 * `TauCeti.ElectricalNetwork.effResistance_eq_sum_of_graph_eq_pathGraph`: the series resistance.
-* `TauCeti.ElectricalNetwork.voltage_eq_sum_of_graph_eq_pathGraph`: the voltage.
+* `TauCeti.ElectricalNetwork.voltage_eq_sum_of_graph_eq_pathGraph` and
+  `TauCeti.ElectricalNetwork.voltage_eq_sum_of_graph_eq_pathGraph_of_ge`: the voltages of the unit
+  currents upwards and downwards.
 * `TauCeti.ElectricalNetwork.hitBefore_eq_div_of_graph_eq_pathGraph`: the equilibrium potential.
 * `TauCeti.ElectricalNetwork.capacity_eq_inv_of_graph_eq_pathGraph`: the capacity between two sets.
 * `TauCeti.ElectricalNetwork.meanHittingTime_eq_sum_of_graph_eq_pathGraph_of_le` and
@@ -118,6 +120,26 @@ theorem voltage_eq_sum_of_graph_eq_pathGraph (hN : N.graph = pathGraph (m + 1)) 
       effResistance_add_of_graph_eq_pathGraph hN hij hjx, N.effResistance_comm x j]
     ring
 
+/-- **The voltage on a birth–death chain, for a downward current**: for `j ≤ i`, the voltage at `x`
+of the unit current from `i` to `j` is the sum of the resistances `1 / c(k, k + 1)` of the edges
+between `j` and `i` that lie below `x`. -/
+theorem voltage_eq_sum_of_graph_eq_pathGraph_of_ge (hN : N.graph = pathGraph (m + 1)) (hji : j ≤ i)
+    (x : Fin (m + 1)) :
+    N.voltage i j x =
+      ∑ k : Fin m with j ≤ k.castSucc ∧ k.castSucc < min i x, (N.cond k.castSucc k.succ)⁻¹ := by
+  -- The voltages of the unit currents from `i` to `j` and from `j` to `i` add up to `R(j ↔ i)`.
+  have h := N.voltage_add_voltage j i j x
+  have hsplit := sum_filter_add_sum_filter_not
+    (univ.filter fun k : Fin m => j ≤ k.castSucc ∧ k.castSucc < i) (fun k => x ≤ k.castSucc)
+    fun k => (N.cond k.castSucc k.succ)⁻¹
+  simp_rw [filter_filter, not_le, and_assoc, ← lt_min_iff] at hsplit
+  rw [voltage_self, Pi.zero_apply, zero_add, ← effResistance_def,
+    effResistance_eq_sum_of_graph_eq_pathGraph hN hji, ← hsplit,
+    voltage_eq_sum_of_graph_eq_pathGraph hN hji,
+    filter_congr fun k _ => show max j x ≤ k.castSucc ∧ k.castSucc < i ↔
+      j ≤ k.castSucc ∧ k.castSucc < i ∧ x ≤ k.castSucc by rw [max_le_iff]; tauto] at h
+  exact add_left_cancel h
+
 /-- **The equilibrium potential of a birth–death chain**, the gambler's ruin formula with
 unequal resistances: for `i ≤ j`, the walk from `x` enters `i` before `j` with probability the
 resistance of the edges between `i` and `j` above `x` over the resistance of all the edges between
@@ -181,24 +203,9 @@ theorem meanHittingTime_eq_sum_of_graph_eq_pathGraph_of_ge (hN : N.graph = pathG
         (∑ x with k.castSucc < x, N.weight x) / N.cond k.castSucc k.succ) := by
   rw [N.meanHittingTime_walk_eq_sum (preconnected_of_graph_eq_pathGraph hN)]
   congr 1
-  -- The voltages of the unit currents from `i` to `j` and from `j` to `i` add up to `R(j ↔ i)`.
-  have hv (x : Fin (m + 1)) : N.voltage i j x =
-      ∑ k : Fin m with (j ≤ k.castSucc ∧ k.castSucc < i) ∧ k.castSucc < x,
-        (N.cond k.castSucc k.succ)⁻¹ := by
-    have h := N.voltage_add_voltage j i j x
-    have hsplit := sum_filter_add_sum_filter_not
-      (univ.filter fun k : Fin m => j ≤ k.castSucc ∧ k.castSucc < i) (fun k => x ≤ k.castSucc)
-      fun k => (N.cond k.castSucc k.succ)⁻¹
-    simp_rw [filter_filter, not_le] at hsplit
-    rw [voltage_self, Pi.zero_apply, zero_add, ← effResistance_def,
-      effResistance_eq_sum_of_graph_eq_pathGraph hN hji, ← hsplit,
-      voltage_eq_sum_of_graph_eq_pathGraph hN hji,
-      filter_congr fun k _ => show max j x ≤ k.castSucc ∧ k.castSucc < i ↔
-        (j ≤ k.castSucc ∧ k.castSucc < i) ∧ x ≤ k.castSucc by rw [max_le_iff]; tauto] at h
-    exact add_left_cancel h
-  simp_rw [hv, div_eq_mul_inv, sum_mul, mul_sum]
+  simp_rw [voltage_eq_sum_of_graph_eq_pathGraph_of_ge hN hji, div_eq_mul_inv, sum_mul, mul_sum]
   refine sum_comm' fun x k => ?_
-  simp only [mem_filter, mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and, lt_min_iff]
   tauto
 
 end TauCeti.ElectricalNetwork
