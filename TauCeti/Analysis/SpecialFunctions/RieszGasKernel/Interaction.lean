@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RieszGasKernel.Basic
-import TauCeti.MeasureTheory.Integral.EReal.Truncation
+public import TauCeti.MeasureTheory.Integral.EReal.Truncation
 import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Integral
 
 /-!
@@ -112,8 +112,7 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
 /-- The mutual interaction, the double integral of `g(x - y)` against `μ` and then `ν`,
 computed by truncation from below. -/
 def gasMutualInteraction (s : ℝ) (μ ν : Measure E) : EReal :=
-  ⨅ a : ℝ, ((∫⁻ z, (gasKernel s (z.1 - z.2) - a).toENNReal ∂μ.prod ν : ℝ≥0∞) : EReal) +
-    ((a * (μ.prod ν Set.univ).toReal : ℝ) : EReal)
+  truncatedIntegral (fun z : E × E ↦ gasKernel s (z.1 - z.2)) (μ.prod ν)
 
 /-- The self-interaction, obtained by using the same measure in both arguments of the mutual
 interaction. -/
@@ -137,8 +136,7 @@ theorem gasMutualInteraction_self (s : ℝ) (μ : Measure E) :
 /-- The defining formula for the mutual interaction. -/
 theorem gasMutualInteraction_def (s : ℝ) (μ ν : Measure E) :
     gasMutualInteraction s μ ν =
-      ⨅ a : ℝ, ((∫⁻ z, (gasKernel s (z.1 - z.2) - a).toENNReal ∂μ.prod ν : ℝ≥0∞) : EReal) +
-        ((a * (μ.prod ν Set.univ).toReal : ℝ) : EReal) := (rfl)
+      truncatedIntegral (fun z : E × E ↦ gasKernel s (z.1 - z.2)) (μ.prod ν) := (rfl)
 
 /-- The defining formula for the interaction of a difference. -/
 theorem gasInteractionDiff_def (s : ℝ) (μ ν : Measure E) :
@@ -162,7 +160,7 @@ theorem gasInteraction_zero_measure (s : ℝ) : gasInteraction s (0 : Measure E)
 /-- Mutual interaction is symmetric in its two measures. -/
 theorem gasMutualInteraction_comm (s : ℝ) (μ ν : Measure E) [SFinite μ] [SFinite ν] :
     gasMutualInteraction s μ ν = gasMutualInteraction s ν μ := by
-  simp only [gasMutualInteraction_def]
+  simp only [gasMutualInteraction_def, truncatedIntegral_def]
   congr 1
   funext a
   have hswap : ∫⁻ z : E × E, (gasKernel s (z.1 - z.2) - a).toENNReal ∂μ.prod ν =
@@ -199,7 +197,7 @@ theorem gasMutualInteraction_eq_integral_of_neg [SecondCountableTopology E] (hs0
       fun z ↦ (k z : EReal) :=
     .of_forall fun z ↦ gasKernel_of_neg hs0 _
   rw [gasMutualInteraction_def]
-  simpa [k] using iInf_coe_lintegral_toENNReal_sub_add_mul_eq_integral hk hK
+  exact truncatedIntegral_eq_integral hk hK
 
 /-- For `s < 0`, the truncated self-interaction of a finite measure with a moment of order
 `-s` is the Bochner integral of the real-valued kernel. -/
