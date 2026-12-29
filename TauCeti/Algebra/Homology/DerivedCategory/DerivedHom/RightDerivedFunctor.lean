@@ -466,9 +466,9 @@ theorem bijective_rightDerivedFunctor_map_comp_counit (L : P.FullSubcategory)
 
 /-- **The derived Hom complexes of an adjunction `RF ⊣ G`.** For an adjunction between full
 subcategories of the derived categories that are stable under the shifts, whose left adjoint is the
-right derived functor `RF` of an `R`-linear functor `F`, `RHom(L, G K) ≅ RHom(RF L, K)` in `D(R)`. The isomorphism is
-`derivedHomRightDerivedFunctorMap` followed by the counit `RF (G K) ⟶ K`; on cohomology it is the
-adjunction bijection `(L ⟶ (G K)⟦n⟧) ≃ (RF L ⟶ K⟦n⟧)`
+right derived functor `RF` of an `R`-linear functor `F`, `RHom(L, G K) ≅ RHom(RF L, K)` in `D(R)`.
+The isomorphism is `derivedHomRightDerivedFunctorMap` followed by the counit `RF (G K) ⟶ K`; on
+cohomology it is the adjunction bijection `(L ⟶ (G K)⟦n⟧) ≃ (RF L ⟶ K⟦n⟧)`
 (`TauCeti.derivedHomHomologyLinearEquiv_derivedHomAdjunctionIso_hom`). -/
 def derivedHomAdjunctionIso (L : P.FullSubcategory) (K : P'.FullSubcategory) :
     ((derivedHom R C).obj (op L.obj)).obj (G.obj K).obj ≅
