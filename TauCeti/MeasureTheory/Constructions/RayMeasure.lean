@@ -216,13 +216,8 @@ theorem prefix_of_mem_rayCylinder (hu : r ∈ rayCylinder u) (hv : r ∈ rayCyli
   rw [List.prefix_iff_eq_take, ← hv, take_rayAddress r h]
   exact hu.symm
 
-theorem measurableSet_rayCylinder (u : List ℕ) : MeasurableSet (rayCylinder u) := by
-  have : rayCylinder u = ⋂ (i : ℕ) (hi : i < u.length), (fun r : ℕ → ℕ ↦ r i + 1) ⁻¹' {u[i]} := by
-    ext r
-    simp [mem_rayCylinder_iff_getElem]
-  rw [this]
-  exact MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun _ ↦
-    ((measurable_pi_apply i).add_const 1) (measurableSet_singleton _)
+theorem measurableSet_rayCylinder (u : List ℕ) : MeasurableSet (rayCylinder u) :=
+  measurable_rayAddress u.length (measurableSet_singleton u)
 
 /-- The ray cylinders are closed under nonempty intersection: two cylinders that meet are nested,
 so their intersection is the cylinder of the longer address. -/
