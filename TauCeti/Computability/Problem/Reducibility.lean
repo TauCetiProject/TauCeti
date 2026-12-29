@@ -63,6 +63,7 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
   `ComputableReducible.omegaModelReducible`, and the corresponding implications on equivalences:
   the hierarchy implications.
 * `admitsComputableSolutions_iff_computableReducible_id`,
+  `id_computableReducible_iff`,
   `weihrauchReducible_id_iff`,
   `codesJump_iff_tj_computableReducible`: characterizations of `Problem.id` and `Problem.tj`.
 * `OmegaModelReducible.isTotal`,
@@ -547,6 +548,18 @@ theorem admitsComputableSolutions_iff_computableReducible_id {P : Problem} :
         exact Set.turingReducible_join_left)⟩⟩
   · intro h
     exact h.admitsComputableSolutions Problem.id_admitsComputableSolutions
+
+/-- `Problem.id` computably reduces to `P` exactly when `P` has a computable instance. -/
+theorem id_computableReducible_iff {P : Problem} :
+    Problem.id ≤_c P ↔ ∃ X ∈ P.instances, ComputablePred (· ∈ X) := by
+  constructor
+  · intro h
+    obtain ⟨X, hX, hX₀, -⟩ := h ∅ (by simp)
+    exact ⟨X, hX, (Set.turingReducible_empty_iff X).1 hX₀⟩
+  · rintro ⟨X₀, hX₀, hcomp⟩ X _
+    exact ⟨X₀, hX₀,
+      ((Set.turingReducible_empty_iff X₀).2 hcomp).trans (Set.empty_turingReducible X.oracle),
+      fun _ _ => ⟨X, Problem.mem_solutions_id.2 rfl, Set.turingReducible_join_left⟩⟩
 
 /-- A problem Weihrauch-reduces to `Problem.id` exactly when a single program computes a solution
 from every instance. -/
