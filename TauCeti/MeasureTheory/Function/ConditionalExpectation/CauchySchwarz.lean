@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -19,7 +17,7 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Topology.Algebra.Order.QuadraticDiscriminant
 
 /-!
-# The conditional Cauchy–Schwarz inequality
+# The conditional Cauchy–Schwarz inequality and the conditional `L²` seminorm
 
 For square-integrable real functions `u` and `v`, almost everywhere
 `E[u v | m]² ≤ E[u² | m] E[v² | m]`. The version for a real function `u` and a function `f` with
@@ -34,9 +32,10 @@ same `L²` seminorm as `u`; by the triangle inequality, `u ↦ √E[u² | m]` is
 `E[s² | m] + 2 t E[s h | m] + t² E[h² | m]`, and when `h` vanishes where `s` does its square root
 is differentiable at `t = 0` from the right in `L²`, with derivative `E[s h | m] / √E[s² | m]`.
 
-They bound the conditional mean of `f` on a null-measurable set `A` of finite measure by the
-conditional probability of `A` and the conditional second moment of `f` on `A`:
-`‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]`. This only requires `f` to be square integrable on `A`.
+The conditional Cauchy–Schwarz inequalities bound the conditional mean of `f` on a
+null-measurable set `A` of finite measure by the conditional probability of `A` and the
+conditional second moment of `f` on `A`: `‖E[1_A f | m]‖² ≤ P[A | m] E[1_A ‖f‖² | m]`. This only
+requires `f` to be square integrable on `A`.
 For a finite measure and a globally square-integrable, conditionally centered `f`, that is
 `E[f | m] = 0`, an alternative bound in terms of the full conditional second moment of `f` is
 `‖E[1_A f | m]‖² ≤ P[A | m] P[Aᶜ | m] E[‖f‖² | m]`.
@@ -55,8 +54,9 @@ For a finite measure and a globally square-integrable, conditionally centered `f
   `1`-Lipschitz in `L²`.
 * `MeasureTheory.MemLp.ae_condExp_sq_eq_zero_imp`: `E[h² | m]` vanishes where `E[s² | m]` does,
   if `h` vanishes where `s` does.
-* `MeasureTheory.MemLp.tendsto_eLpNorm_slope_sqrt_condExp_sq`: the conditional `L²` seminorm is
-  differentiable in `L²` along a line.
+* `MeasureTheory.MemLp.tendsto_eLpNorm_slope_sqrt_condExp_sq`: if `h` vanishes where `s` does,
+  `t ↦ √E[(s + t h)² | m]` is differentiable from the right at `0` in `L²`, with derivative
+  `E[s h | m] / √E[s² | m]`.
 * `MeasureTheory.MemLp.norm_condExp_smul_sq_le`: the inequality for the product of a real function
   and a Banach-valued function.
 * `MeasureTheory.MemLp.norm_condExp_indicator_sq_le`: the inequality on a set.
@@ -253,30 +253,6 @@ private theorem abs_inv_mul_sub_sqrt_sub_div_le {a b c t x : ℝ} (ha : 0 ≤ a)
     _ ≤ √c + √c := add_le_add h1 h2
     _ = 2 * √c := by ring
 
-/-- For `a ≥ 0` with `b ^ 2 ≤ a c` and `c = 0` when `a = 0`, the difference quotients of
-`t ↦ √(a + 2 t b + t² c)` at `0` converge to `b / √a` from the right. -/
-private theorem tendsto_slope_sqrt_quadratic {a b c : ℝ} (ha : 0 ≤ a) (hb : b ^ 2 ≤ a * c)
-    (hac : a = 0 → c = 0) :
-    Tendsto (fun t : ℝ ↦ t⁻¹ * (√(a + 2 * t * b + t ^ 2 * c) - √a)) (𝓝[>] 0)
-      (𝓝 (b / √a)) := by
-  rcases ha.eq_or_lt with rfl | ha'
-  · obtain rfl := hac rfl
-    obtain rfl : b = 0 := by nlinarith [sq_nonneg b]
-    simp
-  · have h1 : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b) (2 * b) 0 := by
-      simpa using (((hasDerivAt_id (0 : ℝ)).const_mul 2).mul_const b).const_add a
-    have h2 : HasDerivAt (fun t : ℝ ↦ t ^ 2 * c) 0 0 := by
-      simpa using (hasDerivAt_pow 2 (0 : ℝ)).mul_const c
-    have hd : HasDerivAt (fun t : ℝ ↦ a + 2 * t * b + t ^ 2 * c) (2 * b) 0 := by
-      convert h1.add h2 using 1
-      simp
-    have hs := (hd.sqrt (by simpa using ha'.ne')).tendsto_slope_zero_right
-    convert hs using 2 with t
-    · simp [smul_eq_mul]
-    · simp only [mul_zero, zero_mul, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-        add_zero]
-      field_simp
-
 /-- **Differentiability of the conditional `L²` seminorm along a line.** For square-integrable
 `s` and `h`, with `h` vanishing where `s` does, the difference quotients at `0` of
 `t ↦ √E[(s + t h)² | m]` converge in `L²(P)` from the right to `E[s h | m] / √E[s² | m]`. -/
@@ -321,8 +297,12 @@ theorem tendsto_eLpNorm_slope_sqrt_condExp_sq {s h : Ω → ℝ} (hs : MemLp s 2
       ← Real.eNorm_eq_ofReal (Real.sqrt_nonneg _)] at this
     exact_mod_cast this
   · -- pointwise convergence, using `E[h² | m] = 0` where `E[s² | m] = 0`
-    filter_upwards [hA0, hCS, hs.ae_condExp_sq_eq_zero_imp hsh] with z hAz hBz hACz
-    exact tendsto_slope_sqrt_quadratic hAz hBz hACz
+    filter_upwards [hCS, hs.ae_condExp_sq_eq_zero_imp hsh] with z hBz hACz
+    have hz : P[s ^ 2 | m] z = 0 → P[s * h | m] z = 0 ∧ P[h ^ 2 | m] z ≤ 0 := fun h0 ↦
+      ⟨pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by simpa [h0] using hBz) (sq_nonneg _)),
+        (hACz h0).le⟩
+    convert (Real.hasDerivAt_sqrt_quadratic hz).tendsto_slope_zero_right using 2 with t
+    simp [smul_eq_mul]
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {f : Ω → F} {A : Set Ω}
 
