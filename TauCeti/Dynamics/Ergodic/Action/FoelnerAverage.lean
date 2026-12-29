@@ -36,9 +36,9 @@ converge in `L²(μ)` to the `L²` conditional expectation `condExpL2` of `f` on
 and `μ` is σ-finite on the invariant σ-algebra, as it is when `μ` is finite, then this limit is the
 conditional expectation `μ[f | TauCeti.aeSMulInvariants M μ]`.
 
-This is the mean ergodic theorem `ContRepresentation.tendsto_average_op` for the pullback
-representation `f ↦ f ∘ (m • ·)`, whose invariant vectors are the classes measurable for the
-invariant σ-algebra. Values in a real Hilbert space are allowed.
+This is the mean ergodic theorem `ContRepresentation.tendsto_average_op_starProjection` for the
+pullback representation `f ↦ f ∘ (m • ·)`, whose invariant vectors are the classes measurable for
+the invariant σ-algebra. Values in a real Hilbert space are allowed.
 
 For a group the hypothesis says that `F` is a Følner family for left translation and counting
 measure. For the iterates of a map `T` it allows averages over any finite sets of times with
@@ -92,7 +92,7 @@ theorem TauCeti.tendsto_average_lpPullback_condExpL2 {M : Type*} [Monoid M] [IsL
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ m ∈ F i, lpPullback 𝕜 E 2 μ hμ (op m) f) l
       (𝓝 (condExpL2 E 𝕜 (aeSMulInvariants_le (M := M) (μ := μ)) f : Lp E 2 μ)) := by
   rw [← starProjection_invariants_lpPullback (hμ := hμ)]
-  exact (lpPullback 𝕜 E 2 μ hμ).tendsto_average_op
+  exact (lpPullback 𝕜 E 2 μ hμ).tendsto_average_op_starProjection
     (fun m ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by simp) hne hF f
 
 /-- **The Følner mean ergodic theorem for the Koopman representation.** For a measure-preserving
@@ -105,7 +105,7 @@ theorem IsFoelner.tendsto_average_lpKoopman_condExpL2 {G : Type*} [Group G] [Mea
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ g ∈ F i, TauCeti.lpKoopman 𝕜 E 2 μ hμ g⁻¹ f) l
       (𝓝 (condExpL2 E 𝕜 (TauCeti.aeSMulInvariants_le (M := G) (μ := μ)) f : Lp E 2 μ)) := by
   rw [← TauCeti.starProjection_invariants_lpKoopman (hμ := hμ)]
-  exact TauCeti.isUnitary_lpKoopman.tendsto_foelner_average hF f
+  exact TauCeti.isUnitary_lpKoopman.tendsto_foelner_average_starProjection hF f
 
 end L2
 

@@ -45,18 +45,19 @@ vectors whose averages tend to `0` is closed.
 The argument adapts Mathlib's proof for the averages over `{0, …, N - 1}` of the powers of a single
 contraction (`LinearMap.tendsto_birkhoffAverage_of_ker_subset_closure` and
 `ContinuousLinearMap.tendsto_birkhoffAverage_orthogonalProjection`) to Følner families.
-`ContinuousLinearMap.tendsto_average_pow` generalises the latter theorem to other finite sets of
-times.
+`ContinuousLinearMap.tendsto_average_pow_starProjection` generalises the latter theorem to other
+finite sets of times.
 
 ## Main results
 
-* `ContRepresentation.tendsto_average_op`: the mean ergodic theorem for a representation of `Mᵐᵒᵖ`
-  by contractions.
-* `ContRepresentation.IsUnitary.tendsto_foelner_average`: the Følner mean ergodic theorem for a
-  unitary representation of a group; `ContRepresentation.IsUnitary.tendsto_addFoelner_average` is
-  its form for an additive group.
-* `ContinuousLinearMap.tendsto_average_pow`: averages of the powers of a contraction over finite
-  sets of natural numbers.
+* `ContRepresentation.tendsto_average_op_starProjection`: the mean ergodic theorem for a
+  representation of `Mᵐᵒᵖ` by contractions.
+* `ContRepresentation.IsUnitary.tendsto_foelner_average_starProjection`: the Følner mean ergodic
+  theorem for a unitary representation of a group;
+  `ContRepresentation.IsUnitary.tendsto_addFoelner_average_starProjection` is its form for an
+  additive group.
+* `ContinuousLinearMap.tendsto_average_pow_starProjection`: averages of the powers of a contraction
+  over finite sets of natural numbers.
 
 ## References
 
@@ -102,7 +103,7 @@ private theorem tendsto_average_op_apply_sub (ρ : ContRepresentation 𝕜 Mᵐ�
 eventually nonempty along `l`, with `|mF i ∆ F i| / |F i| → 0` for every `m`. Then the averages
 `|F i|⁻¹ ∑ m ∈ F i, ρ m v` converge to the orthogonal projection of `v` onto the invariant
 vectors. -/
-theorem tendsto_average_op (ρ : ContRepresentation 𝕜 Mᵐᵒᵖ H) (hρ : ∀ m, ‖ρ m‖ ≤ 1)
+theorem tendsto_average_op_starProjection (ρ : ContRepresentation 𝕜 Mᵐᵒᵖ H) (hρ : ∀ m, ‖ρ m‖ ≤ 1)
     (hne : ∀ᶠ i in l, (F i).Nonempty)
     (hF : ∀ m : M, Tendsto (fun i ↦ (#((m • F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0)) (v : H) :
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ m ∈ F i, ρ (op m) v) l
@@ -145,16 +146,19 @@ theorem tendsto_average_op (ρ : ContRepresentation 𝕜 Mᵐᵒᵖ H) (hρ : �
 
 end Monoid
 
-/-- **Mean ergodic theorem for an additive monoid of contractions**: `tendsto_average_op` for the
-multiplicative form of a left cancellative additive monoid `A`, with finite sets in `A`. -/
-theorem tendsto_average_op_ofAdd {A ι : Type*} [AddMonoid A] [IsLeftCancelAdd A] [DecidableEq A]
-    {l : Filter ι} {F : ι → Finset A} (ρ : ContRepresentation 𝕜 (Multiplicative A)ᵐᵒᵖ H)
-    (hρ : ∀ m, ‖ρ m‖ ≤ 1) (hne : ∀ᶠ i in l, (F i).Nonempty)
+/-- **Mean ergodic theorem for an additive monoid of contractions**:
+`tendsto_average_op_starProjection` for the multiplicative form of a left cancellative additive
+monoid `A`, with finite sets in `A`. -/
+theorem tendsto_average_op_ofAdd_starProjection {A ι : Type*} [AddMonoid A] [IsLeftCancelAdd A]
+    [DecidableEq A] {l : Filter ι} {F : ι → Finset A}
+    (ρ : ContRepresentation 𝕜 (Multiplicative A)ᵐᵒᵖ H) (hρ : ∀ m, ‖ρ m‖ ≤ 1)
+    (hne : ∀ᶠ i in l, (F i).Nonempty)
     (hF : ∀ a : A, Tendsto (fun i ↦ (#((a +ᵥ F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0)) (v : H) :
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ a ∈ F i, ρ (op (.ofAdd a)) v) l
       (𝓝 (ρ.invariants.starProjection v)) := by
   classical
-  have h := ρ.tendsto_average_op (F := fun i ↦ (F i).map Multiplicative.ofAdd.toEmbedding) hρ
+  have h := ρ.tendsto_average_op_starProjection
+    (F := fun i ↦ (F i).map Multiplicative.ofAdd.toEmbedding) hρ
     (by simpa using hne) (fun m ↦ (hF m.toAdd).congr fun i ↦ by
       rw [card_map, card_smul_finset_map_symmDiff (a := m.toAdd)]
       simp [ofAdd_add]) v
@@ -168,7 +172,7 @@ variable {G ι : Type*} [Group G] {l : Filter ι} {π : ContRepresentation 𝕜 
 Hilbert space and `F` a family of finite subsets of `G` that is Følner for left translation along
 `l`. Then the averages `|F i|⁻¹ ∑ g ∈ F i, π g⁻¹ v` converge to the orthogonal projection of `v`
 onto the invariant vectors. -/
-theorem IsUnitary.tendsto_foelner_average [MeasurableSpace G] (hπ : IsUnitary π)
+theorem IsUnitary.tendsto_foelner_average_starProjection [MeasurableSpace G] (hπ : IsUnitary π)
     {F : ι → Finset G} (hF : IsFoelner G Measure.count l fun i ↦ (F i : Set G)) (v : H) :
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ g ∈ F i, π g⁻¹ v) l
       (𝓝 (π.invariants.starProjection v)) := by
@@ -176,7 +180,7 @@ theorem IsUnitary.tendsto_foelner_average [MeasurableSpace G] (hπ : IsUnitary �
   have hinv := π.invariants_restrict_of_surjective (f := (MulEquiv.inv' G).symm.toMonoidHom)
     (MulEquiv.inv' G).symm.surjective
   simpa [← hinv, restrict_apply] using
-    (π.restrict (MulEquiv.inv' G).symm.toMonoidHom).tendsto_average_op
+    (π.restrict (MulEquiv.inv' G).symm.toMonoidHom).tendsto_average_op_starProjection
       (fun m ↦ (hπ.restrict _).norm_le_one m) (by simpa using hF.eventually_nonempty)
       hF.tendsto_card_smul_symmDiff_div_card v
 
@@ -185,9 +189,9 @@ of the multiplicative form of an additive group `A` on a Hilbert space and `F` a
 subsets of `A` that is Følner for left translation along `l`. Then the averages
 `|F i|⁻¹ ∑ a ∈ F i, π (-a) v` converge to the orthogonal projection of `v` onto the invariant
 vectors. -/
-theorem IsUnitary.tendsto_addFoelner_average {A : Type*} [AddGroup A] [MeasurableSpace A]
-    {π : ContRepresentation 𝕜 (Multiplicative A) H} (hπ : IsUnitary π) {F : ι → Finset A}
-    (hF : IsAddFoelner A Measure.count l fun i ↦ (F i : Set A)) (v : H) :
+theorem IsUnitary.tendsto_addFoelner_average_starProjection {A : Type*} [AddGroup A]
+    [MeasurableSpace A] {π : ContRepresentation 𝕜 (Multiplicative A) H} (hπ : IsUnitary π)
+    {F : ι → Finset A} (hF : IsAddFoelner A Measure.count l fun i ↦ (F i : Set A)) (v : H) :
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ a ∈ F i, π (.ofAdd (-a)) v) l
       (𝓝 (π.invariants.starProjection v)) := by
   classical
@@ -195,7 +199,7 @@ theorem IsUnitary.tendsto_addFoelner_average {A : Type*} [AddGroup A] [Measurabl
     (f := (MulEquiv.inv' (Multiplicative A)).symm.toMonoidHom)
     (MulEquiv.inv' (Multiplicative A)).symm.surjective
   simpa [← hinv, restrict_apply] using
-    (π.restrict (MulEquiv.inv' _).symm.toMonoidHom).tendsto_average_op_ofAdd
+    (π.restrict (MulEquiv.inv' _).symm.toMonoidHom).tendsto_average_op_ofAdd_starProjection
       (fun m ↦ (hπ.restrict _).norm_le_one m) (by simpa using hF.eventually_nonempty)
       hF.tendsto_card_vadd_symmDiff_div_card v
 
@@ -207,8 +211,8 @@ end ContRepresentation
 and finite sets `F i ⊆ ℕ`, eventually nonempty along `l`, with `|(k + F i) ∆ F i| / |F i| → 0` for
 every `k`, the averages `|F i|⁻¹ ∑ n ∈ F i, T ^ n v` converge to the orthogonal projection of `v`
 onto the vectors fixed by `T`. -/
-theorem ContinuousLinearMap.tendsto_average_pow {ι : Type*} {l : Filter ι} {F : ι → Finset ℕ}
-    (T : H →L[𝕜] H) (hT : ‖T‖ ≤ 1) (hne : ∀ᶠ i in l, (F i).Nonempty)
+theorem ContinuousLinearMap.tendsto_average_pow_starProjection {ι : Type*} {l : Filter ι}
+    {F : ι → Finset ℕ} (T : H →L[𝕜] H) (hT : ‖T‖ ≤ 1) (hne : ∀ᶠ i in l, (F i).Nonempty)
     (hF : ∀ k : ℕ, Tendsto (fun i ↦ (#((k +ᵥ F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0)) (v : H) :
     Tendsto (fun i ↦ (#(F i) : 𝕜)⁻¹ • ∑ n ∈ F i, (T ^ n) v) l
       (𝓝 ((T.eqLocus (1 : H →L[𝕜] H)).starProjection v)) := by
@@ -230,4 +234,5 @@ theorem ContinuousLinearMap.tendsto_average_pow {ι : Type*} {l : Filter ι} {F 
     · rw [h, pow_zero]
       exact ContinuousLinearMap.norm_id_le
     · exact (norm_pow_le' T h).trans (pow_le_one₀ (norm_nonneg _) hT)
-  simpa only [hinv, hρ, unop_op, toAdd_ofAdd] using ρ.tendsto_average_op_ofAdd hnorm hne hF v
+  simpa only [hinv, hρ, unop_op, toAdd_ofAdd] using
+    ρ.tendsto_average_op_ofAdd_starProjection hnorm hne hF v
