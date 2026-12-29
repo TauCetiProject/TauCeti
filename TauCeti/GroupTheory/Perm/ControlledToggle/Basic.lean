@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.GroupTheory.Perm.ActsWithin.Basic
 import Mathlib.Tactic.Ring
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Toggles of a bit controlled by the other bits
@@ -26,6 +27,7 @@ and the Toffoli gate of reversible circuits.
   other bits.
 * `TauCeti.controlledNot u C`: the toggle of `u` controlled by the product of the bits in `C`.
 * `TauCeti.toffoliGates W`: the Toffoli gates, that is the `C²`-NOT gates.
+* `TauCeti.cntGates W`: the NOT, CNOT and Toffoli gates, that is the `Cᵏ`-NOT gates with `k ≤ 2`.
 
 ## Main results
 
@@ -36,12 +38,17 @@ and the Toffoli gate of reversible circuits.
 * `TauCeti.controlledNot_subtype_apply_self`, `TauCeti.actsWithin_controlledNot_subtype`,
   `TauCeti.controlledNot_subtype_mem_toffoliGates`: the action of a `Cᵏ`-NOT, the positions it acts
   within, and the case `k = 2`, for controls given as a finite set of positions in `W`.
+* `TauCeti.controlledNot_univ`: the `Cᵏ`-NOT controlled by all other positions is a transposition.
+* `TauCeti.sign_controlledNot`: a `Cᵏ`-NOT is odd exactly when every other position is a control.
 
 ## References
 
 * A. Barenco, C. H. Bennett, R. Cleve, D. P. DiVincenzo, N. Margolus, P. Shor, T. Sleator,
   J. Smolin and H. Weinfurter, *Elementary gates for quantum computation*, Phys. Rev. A 52 (1995),
   3457, arXiv:quant-ph/9503016.
+* V. V. Shende, A. K. Prasad, I. L. Markov and J. P. Hayes, *Synthesis of reversible logic
+  circuits*, IEEE Trans. Comput.-Aided Des. Integr. Circuits Syst. 22 (2003), 710–722,
+  arXiv:quant-ph/0207001.
 -/
 
 public section
@@ -181,6 +188,13 @@ theorem controlledNot_apply_of_eq_zero {x : W → ZMod 2} {v : {v // v ≠ u}} (
     (hx : x v = 0) : controlledNot u C x = x := by
   rw [controlledNot_apply, Finset.prod_eq_zero hv hx, add_zero, update_eq_self]
 
+variable {u C} in
+/-- A `Cᵏ`-NOT fixes exactly the strings with a control equal to `0`. -/
+@[simp]
+theorem controlledNot_apply_eq_self_iff {x : W → ZMod 2} :
+    controlledNot u C x = x ↔ ∃ v ∈ C, x v = 0 := by
+  rw [controlledNot_apply, update_eq_self_iff, add_eq_left, Finset.prod_eq_zero_iff]
+
 /-- A `Cᵏ`-NOT is an involution. -/
 @[simp]
 theorem controlledNot_mul_self : controlledNot u C * controlledNot u C = 1 :=
@@ -214,6 +228,45 @@ theorem actsWithin_controlledNot_subtype (S : Finset W) :
 
 end ControlledNot
 
+section Fintype
+
+variable [Fintype W]
+
+/-- The `Cᵏ`-NOT of `u` controlled by all other positions exchanges the string of ones with the
+string whose only `0` is at `u`. -/
+theorem controlledNot_univ (u : W) :
+    controlledNot u Finset.univ = swap (1 : W → ZMod 2) (update 1 u 0) := by
+  ext1 x
+  by_cases hx : ∀ v ≠ u, x v = 1
+  · -- `x` is one of the two strings that are `1` off `u`.
+    rw [controlledNot_apply_of_forall_eq_one fun v _ ↦ hx v v.property]
+    obtain h | h := (ZMod.eq_zero_or_eq_one (x u)).symm
+    · obtain rfl : x = 1 := funext fun v ↦ (eq_or_ne v u).elim (fun hv ↦ hv ▸ h) (hx v)
+      rw [swap_apply_left, Pi.one_apply, CharTwo.add_self_eq_zero]
+    · obtain rfl : x = update (1 : W → ZMod 2) u 0 := funext fun v ↦ by
+        obtain rfl | hv := eq_or_ne v u
+        · simpa using h
+        · simpa [hv] using hx v hv
+      simp
+  · push Not at hx
+    obtain ⟨v, hv, hxv⟩ := hx
+    rw [swap_apply_of_ne_of_ne (fun h ↦ hxv (by simp [h])) (fun h ↦ hxv (by simp [h, hv]))]
+    exact controlledNot_apply_of_eq_zero (v := ⟨v, hv⟩) (Finset.mem_univ _)
+      (not_not.1 (mt ZMod.ne_zero_iff_eq_one.1 hxv))
+
+/-- A `Cᵏ`-NOT is an odd permutation exactly when every position other than its target is a
+control. -/
+theorem sign_controlledNot (u : W) (C : Finset {v // v ≠ u}) :
+    Perm.sign (controlledNot u C) = if C = Finset.univ then -1 else 1 := by
+  split_ifs with hC
+  · rw [hC, controlledNot_univ, Perm.sign_swap]
+    exact fun h ↦ by simpa using congrFun h u
+  · obtain ⟨b, hb⟩ := not_forall.1 (mt Finset.eq_univ_iff_forall.2 hC)
+    refine (actsWithin_controlledNot u C).sign_eq_one (by simp [ZMod.card]) ?_
+    exact (Set.ne_univ_iff_exists_notMem _).2 ⟨b, by simp [b.property, hb]⟩
+
+end Fintype
+
 variable (W) in
 /-- The Toffoli gates on the positions `W`: the `C²`-NOT gates, for every target and every pair of
 controls. -/
@@ -237,5 +290,26 @@ theorem controlledNot_subtype_mem_toffoliGates {u : W} {S : Finset W} (hu : u �
   refine controlledNot_mem_toffoliGates ?_
   rw [Finset.card_subtype,
     Finset.filter_true_of_mem fun v hv ↦ ne_of_mem_of_not_mem hv hu, hS]
+
+variable (W) in
+/-- The NOT, CNOT and Toffoli gates on the positions `W`, the *CNT gates* of Shende, Prasad, Markov
+and Hayes: the `Cᵏ`-NOT gates with `k ≤ 2`, for every target and every set of controls. -/
+def cntGates : Set (Perm (W → ZMod 2)) :=
+  {g | ∃ (u : W) (C : Finset {v // v ≠ u}), C.card ≤ 2 ∧ controlledNot u C = g}
+
+/-- A CNT gate is a `Cᵏ`-NOT with at most two controls. -/
+theorem mem_cntGates {g : Perm (W → ZMod 2)} :
+    g ∈ cntGates W ↔ ∃ (u : W) (C : Finset {v // v ≠ u}), C.card ≤ 2 ∧ controlledNot u C = g :=
+  Iff.rfl
+
+/-- A `Cᵏ`-NOT with at most two controls is a CNT gate. -/
+theorem controlledNot_mem_cntGates {u : W} {C : Finset {v // v ≠ u}} (hC : C.card ≤ 2) :
+    controlledNot u C ∈ cntGates W :=
+  ⟨u, C, hC, rfl⟩
+
+/-- Toffoli gates are CNT gates. -/
+theorem toffoliGates_subset_cntGates : toffoliGates W ⊆ cntGates W := by
+  rintro _ ⟨u, C, hC, rfl⟩
+  exact controlledNot_mem_cntGates hC.le
 
 end TauCeti

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Map
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
@@ -19,6 +20,7 @@ For an open subset `U` of a manifold `M`, the differential of its inclusion iden
 its tangent spaces with the ambient tangent spaces. Dualizing gives the canonical inclusion
 `CotangentBundle.openInclusion : T*U → T*M`. It identifies `T*U` diffeomorphically with the
 open inverse image of `U` under the cotangent projection (`CotangentBundle.restrictOpen`).
+It is the cotangent map of the inclusion `U → M` (`CotangentBundle.openInclusion_eq_cotangentMap`).
 The pairing formula uses the differential of the base inclusion, so it does not depend on
 unfolding the model-space implementation of tangent spaces.
 
@@ -80,6 +82,13 @@ theorem openInclusion_snd_apply_mfderiv (U : Opens M) (z : CotangentBundle I U)
     (openInclusion U z).snd (mfderiv I I (Subtype.val : U → M) z.proj v) = z.snd v := by
   rw [openInclusion_snd_apply, Manifold.mfderiv_subtype_val]
   exact congrArg z.snd ((Manifold.tangentSpaceOpenEquiv (I := I) z.proj).symm_apply_apply v)
+
+/-- The cotangent inclusion is the cotangent map of the inclusion of the open base. -/
+theorem openInclusion_eq_cotangentMap (U : Opens M) :
+    openInclusion U = cotangentMap I I (Subtype.val : U → M) :=
+  funext fun z ↦ by
+    rw [openInclusion_def, cotangentMap_apply, Manifold.mfderiv_subtype_val,
+      ContinuousLinearMap.inverse_equiv]
 
 /-- The cotangent inclusion is homogeneous on the fibres. -/
 theorem openInclusion_mk_smul (U : Opens M) (c : 𝕜) (z : CotangentBundle I U) :
