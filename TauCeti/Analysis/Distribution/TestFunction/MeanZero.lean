@@ -12,10 +12,10 @@ import TauCeti.Topology.Algebra.Module.FiniteDimension
 /-!
 # Approximation by test functions of integral zero
 
-On an open set of finite measure, the integral is continuous on Lᵖ. Its kernel is a closed
-subspace of finite codimension, so the dense range of the test functions meets it
-in a dense subspace. This lets estimates for the divergence equation on compactly supported smooth
-data pass to the whole compatible subspace.
+For a finite-dimensional target and an open set of finite measure, integration on Lᵖ
+is continuous. Its kernel is a closed subspace of finite codimension, so the dense
+range of the test functions meets it in a dense subspace. This lets estimates for the
+divergence equation on compactly supported smooth data pass to the whole compatible subspace.
 -/
 
 public section
@@ -28,21 +28,23 @@ namespace TestFunction
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {Ω : Opens E} {μ : Measure E} {p : ℝ≥0∞} [Fact (1 ≤ p)] {n : ℕ∞}
 
-/-- Mean-zero scalar tests are dense in the mean-zero subspace of Lᵖ on an open set of
-finite measure, for every finite exponent at least one. -/
+/-- For a finite-dimensional real normed space `F`, mean-zero `F`-valued tests are dense
+in the mean-zero subspace of Lᵖ on an open set of finite measure for `1 ≤ p < ∞`. -/
 theorem exists_integral_eq_zero_dist_lt [FiniteDimensional ℝ E]
-    [IsFiniteMeasure (μ.restrict Ω)] (hp : p ≠ ∞) {q : Lp ℝ p (μ.restrict Ω)}
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [IsFiniteMeasure (μ.restrict Ω)] (hp : p ≠ ∞) {q : Lp F p (μ.restrict Ω)}
     (hq : ∫ x in Ω, q x ∂μ = 0) {ε : ℝ} (hε : 0 < ε) :
-    ∃ φ : 𝓓^{n}(Ω, ℝ), (∫ x, φ x ∂μ) = 0 ∧ dist (ambientToLp ℝ p (μ.restrict Ω) φ) q < ε := by
-  let T : 𝓓^{n}(Ω, ℝ) →L[ℝ] Lp ℝ p (μ.restrict Ω) := ambientToLp ℝ p (μ.restrict Ω)
+    ∃ φ : 𝓓^{n}(Ω, F), (∫ x, φ x ∂μ) = 0 ∧ dist (ambientToLp ℝ p (μ.restrict Ω) φ) q < ε := by
+  have := FiniteDimensional.completeSpace ℝ F
+  let T : 𝓓^{n}(Ω, F) →L[ℝ] Lp F p (μ.restrict Ω) := ambientToLp ℝ p (μ.restrict Ω)
   have hd : DenseRange T := by
     have hd (ν : Measure E) [IsFiniteMeasureOnCompacts ν]
         (he : (μ.restrict Ω).restrict Ω = ν) :
-        DenseRange (ambientToLp ℝ p ν : 𝓓^{n}(Ω, ℝ) →L[ℝ] Lp ℝ p ν) := by
+        DenseRange (ambientToLp ℝ p ν : 𝓓^{n}(Ω, F) →L[ℝ] Lp F p ν) := by
       subst ν
       exact denseRange_ambientToLp_restrict hp
     exact hd _ (Measure.restrict_restrict_of_subset Subset.rfl)
-  let I : Lp ℝ p (μ.restrict Ω) →L[ℝ] ℝ := univ.setIntegralLp (measure_lt_top _ _)
+  let I : Lp F p (μ.restrict Ω) →L[ℝ] F := univ.setIntegralLp (measure_lt_top _ _)
   have : FiniteDimensional ℝ (_ ⧸ I.ker) := I.toLinearMap.quotKerEquivRange.symm.finiteDimensional
   have hmem : q ∈ closure ((I.ker ⊓ T.range : Submodule ℝ _) : Set _) := by
     rw [Submodule.closure_inf_eq_of_dense (D := T.range) I.isClosed_ker hd]

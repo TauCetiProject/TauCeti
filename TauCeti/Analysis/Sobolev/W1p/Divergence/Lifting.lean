@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.W1p.Extension
-public import TauCeti.Analysis.Distribution.TestFunction.MeanZero
+public import TauCeti.Analysis.Sobolev.W1p.Divergence.TestFunction
+import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Distribution.TestFunction.MeanZero
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Analysis.Sobolev.W1p.IntegrationByParts
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Sobolev.FiniteMeasure
@@ -25,8 +28,10 @@ For a connected open set of finite measure and a finite exponent, it suffices to
 smooth compactly supported data of integral zero on each patch of a finite open cover.
 Each velocity lift must be smooth and compactly supported in its patch, with its Lᵖ
 derivative norm bounded by a patch-dependent constant times the Lᵖ norm of the data.
-The local choices need not be linear. The zero extensions of their divergences sum to
-the given pressure because the localization corrects the integrals on overlaps.
+The local choices need not be linear. Density and successive approximation give
+zero-boundary Sobolev lifts for all mean-zero Lᵖ data on each patch. We split the pressure
+into such data by correcting the integrals on overlaps, then extend the Sobolev lifts
+by zero and sum them to obtain a velocity whose divergence is the given pressure.
 
 ## References
 
@@ -124,40 +129,6 @@ theorem _root_.IsConnected.exists_divergenceL_eq_of_iUnion {κ : Type*} [Finite 
         rw [← Finset.sum_mul, ← mul_assoc]
         exact mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
 
-/-- The coordinate functions of a test vector field belong to the zero-boundary
-space. Their divergence agrees with the classical one and their gradient norms are
-controlled by the Lᵖ norm of the Fréchet derivative in operator norm. -/
-theorem _root_.TestFunction.exists_divergenceL_eq_ambientToLp (w : 𝓓(Ω, X)) :
-    ∃ v : ι → W1p0 μ Ω p,
-      divergenceL v = TestFunction.ambientToLp ℝ p (μ.restrict Ω)
-        (TestFunction.divergenceCLM w) ∧
-      ∀ i, W1p.value (v i : W1p μ Ω p) =ᵐ[μ.restrict Ω] (fun x ↦ w x i) ∧
-        ‖W1p.gradient (v i : W1p μ Ω p)‖ₑ ≤ eLpNorm (fderiv ℝ (w : X → X)) p μ := by
-  classical
-  let f (i : ι) := TestFunction.postcompCLM (EuclideanSpace.proj (ι := ι) (𝕜 := ℝ) i) w
-  have hf (i : ι) : ⇑(f i) = fun x ↦ w x i := by
-    ext x
-    simp [f, TestFunction.postcompCLM_apply, EuclideanSpace.proj]
-  let v (i : ι) : W1p0 μ Ω p :=
-    ⟨W1p.ofTestFunctionₗ μ Ω p (f i), W1p.ofTestFunctionₗ_mem_w1p0Submodule _⟩
-  have hg (i) : W1p.gradient (v i : W1p μ Ω p) =
-      gradientTestFunctionLp (mu := μ) p (f i) := W1p.gradient_ofTestFunctionₗ _
-  refine ⟨v, ?_, fun i ↦ ⟨?_, ?_⟩⟩
-  · rw [divergenceL_apply]
-    refine Lp.ext ((W1p.coeFn_divergenceL _).trans ?_)
-    refine Filter.EventuallyEq.trans ?_ (TestFunction.coeFn_ambientToLp _).symm
-    filter_upwards [ae_all_iff.mpr fun i ↦ gradientTestFunctionLp_apply_ae (mu := μ) p (f i)]
-      with x hx
-    rw [TestFunction.divergenceCLM_apply, trace_fderiv_eq_sum_fderiv_apply_single
-      (w.contDiff.differentiable (by simp) x)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [hg, hx, hf, gradient_apply_eq_fderiv_apply_single]
-  · rw [← hf]
-    exact W1p.value_ofTestFunctionₗ_ae _
-  · rw [hg, Lp.eNorm_def, eLpNorm_congr_ae (gradientTestFunctionLp_apply_ae p (f i)), hf]
-    exact (eLpNorm_restrict_le _ _ _ _).trans (eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv
-      (Filter.Eventually.of_forall (w.contDiff.differentiable (by simp))) p i)
-
 /-- **From classical to Sobolev lifts.** Suppose every test of integral zero has a
 compactly supported smooth divergence lift whose derivative in Lᵖ is bounded by a
 fixed multiple of the norm of the test. Then all mean-zero Lᵖ data have uniformly
@@ -185,14 +156,12 @@ theorem exists_divergenceL_eq_of_divergenceCLM (hp : p ≠ ∞)
   obtain ⟨v, hv, hg⟩ := w.exists_divergenceL_eq_ambientToLp (μ := μ) (p := p)
   refine ⟨v, hv.trans (congrArg _ hw), (pi_norm_le_iff_of_nonneg (by positivity)).mpr ?_⟩
   intro i
-  have h := (hS v i).trans (mul_le_mul_right ((hg i).2.trans hd) (S : ℝ≥0∞))
-  rw [← mul_assoc, ← ENNReal.coe_mul, ← enorm_testFunctionLp_eq_eLpNorm] at h
-  have he : testFunctionLp (mu := μ) p φ = TestFunction.ambientToLp ℝ p (μ.restrict Ω) φ :=
-    Lp.ext (Filter.EventuallyEq.trans (testFunctionLp_apply_ae p φ)
-      (TestFunction.coeFn_ambientToLp φ).symm)
-  rw [he] at h
-  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm] using
-    ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) h
+  apply (enorm_le_coe_mul_enorm_iff _ _ (S * A)).mp
+  rw [TestFunction.ambientToLp_apply, Lp.eNorm_toLp,
+    eLpNorm_restrict_eq_of_support_subset φ.continuous.aestronglyMeasurable
+      ((subset_tsupport _).trans φ.tsupport_subset),
+    ENNReal.coe_mul, mul_assoc]
+  exact (hS v i).trans (mul_le_mul_right ((hg i).2.trans hd) (S : ℝ≥0∞))
 
 /-- **Local criterion for the continuous Stokes inf-sup condition.** On a connected
 open set of finite measure, it suffices to solve the classical divergence equation on a finite
@@ -220,13 +189,10 @@ theorem exists_divergence_ae_eq_of_divergenceCLM_on_cover {κ : Type*} [Finite �
   rw [divergenceL_apply] at hv
   refine ⟨v, hv ▸ (W1p.coeFn_divergenceL _).symm, ?_⟩
   rw [inv_mul_le_iff₀ (by positivity)]
-  calc
-    _ ≤ √(∑ _i : ι, (C * ‖q‖) ^ 2) := by
-      refine Real.sqrt_le_sqrt (Finset.sum_le_sum fun i _ ↦ pow_le_pow_left₀ (norm_nonneg _) ?_ 2)
-      exact (W1p.norm_gradient_le _).trans ((norm_le_pi_norm v i).trans hvb)
-    _ = √(Fintype.card ι : ℝ) * C * ‖q‖ := by
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Real.sqrt_mul (by positivity),
-        Real.sqrt_sq (by positivity), mul_assoc]
-    _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
+  have h := PiLp.norm_le_sqrt_card_mul_of_forall_norm_le
+    (x := WithLp.toLp 2 (fun i ↦ W1p.gradient (v i : W1p μ Ω p))) (c := C * ‖q‖)
+    fun i ↦ (W1p.norm_gradient_le _).trans ((norm_le_pi_norm v i).trans hvb)
+  rw [PiLp.norm_eq_of_L2, ← mul_assoc] at h
+  exact h.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _))
 
 end TauCeti.W1p0

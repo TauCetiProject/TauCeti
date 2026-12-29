@@ -330,7 +330,7 @@ theorem coeFn_ambientToLp (φ : 𝓓^{n}(Ω, F)) : ambientToLp 𝕜 p ν φ =ᵐ
 @[simp]
 theorem setIntegral_ambientToLp {μ : Measure E} [IsFiniteMeasureOnCompacts (μ.restrict Ω)]
     (φ : 𝓓^{n}(Ω, F)) :
-    ∫ x in Ω, ambientToLp ℝ p (μ.restrict Ω) φ x ∂μ = ∫ x, φ x ∂μ := by
+    ∫ x in Ω, ambientToLp 𝕜 p (μ.restrict Ω) φ x ∂μ = ∫ x, φ x ∂μ := by
   rw [integral_congr_ae (coeFn_ambientToLp φ)]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun _ hx ↦ φ.zero_on_compl hx
 
