@@ -53,7 +53,7 @@ The matroid is defined for graphs on countably many vertices, for which generic 
   `SimpleGraph.isGreatest_eRk_rigidityMatroid_image`: the rank function.
 * `TauCeti.IsGenericPlacement.eRank_rigidityMatroid`: the rank of the matroid is the rank of the
   rigidity matrix at a generic placement.
-* `SimpleGraph.rigidityMatroid_map`, `SimpleGraph.rigidityMatroid_eq_restrict_of_le` and
+* `SimpleGraph.Hom.rigidityMatroid_map`, `SimpleGraph.rigidityMatroid_eq_restrict_of_le` and
   `SimpleGraph.Iso.rigidityMatroid_map`: injective homomorphisms, subgraphs and isomorphisms.
 * `SimpleGraph.rigidityMatroid_one`: the one-dimensional rigidity matroid is the cycle matroid.
 
@@ -309,7 +309,7 @@ variable [Countable V] [Countable W]
 
 /-- An injective homomorphism of graphs preserves and reflects independence in the rigidity
 matroids. -/
-theorem rigidityMatroid_indep_image_iff (f : G →g H) (hf : Function.Injective f)
+theorem Hom.rigidityMatroid_indep_image_iff (f : G →g H) (hf : Function.Injective f)
     {I : Set (Sym2 V)} (hI : I ⊆ G.edgeSet) :
     (H.rigidityMatroid d).Indep (Sym2.map f '' I) ↔ (G.rigidityMatroid d).Indep I := by
   classical
@@ -321,28 +321,28 @@ theorem rigidityMatroid_indep_image_iff (f : G →g H) (hf : Function.Injective 
     simp only [mem_preimage, mem_image, Subtype.ext_iff, Hom.mapEdgeSet_coe, Subtype.exists]
     exact ⟨fun ⟨a, ha, h⟩ ↦ ⟨a, hI ha, ha, h⟩, fun ⟨a, _, ha, h⟩ ↦ ⟨a, ha, h⟩⟩
   simp only [rigidityMatroid_indep_iff, hI, hE, true_and, hpre,
-    linearIndepOn_rigidityMatrix_image_iff f hf]
+    f.linearIndepOn_rigidityMatrix_image_iff hf]
   -- Every placement of `G` extends along `f` to a placement of `H`.
   exact ⟨fun ⟨q, hq⟩ ↦ ⟨_, hq⟩, fun ⟨q, hq⟩ ↦
     ⟨Function.extend f q 0, by rwa [Function.extend_comp hf]⟩⟩
 
 /-- Along an injective homomorphism of graphs, the rigidity matroid of the source is carried to the
 restriction of the rigidity matroid of the target to the image. -/
-theorem rigidityMatroid_map (f : G →g H) (hf : Function.Injective f) :
+theorem Hom.rigidityMatroid_map (f : G →g H) (hf : Function.Injective f) :
     (G.rigidityMatroid d).map (Sym2.map f) (Sym2.map.injective hf).injOn =
       H.rigidityMatroid d ↾ (Sym2.map f '' G.edgeSet) := by
   refine ext_indep (by simp) fun I hI ↦ ?_
   rw [map_ground, rigidityMatroid_ground] at hI
   obtain ⟨J, hJ, rfl⟩ := subset_image_iff.1 hI
   rw [map_image_indep_iff (by simpa using hJ), restrict_indep_iff,
-    rigidityMatroid_indep_image_iff f hf hJ, and_iff_left hI]
+    f.rigidityMatroid_indep_image_iff hf hJ, and_iff_left hI]
 
 /-- The rigidity matroid of a spanning subgraph is the restriction to its edges. -/
 theorem rigidityMatroid_eq_restrict_of_le {G' : SimpleGraph V} (h : G' ≤ G) :
     G'.rigidityMatroid d = G.rigidityMatroid d ↾ G'.edgeSet := by
   refine ext_indep (by simp) fun I hI ↦ ?_
   rw [rigidityMatroid_ground] at hI
-  have := rigidityMatroid_indep_image_iff (d := d) (Hom.ofLE h) Function.injective_id hI
+  have := (Hom.ofLE h).rigidityMatroid_indep_image_iff (d := d) Function.injective_id hI
   rw [restrict_indep_iff, and_iff_left hI, ← this]
   simp
 
@@ -354,7 +354,7 @@ theorem Iso.rigidityMatroid_map (φ : G ≃g H) :
     refine Subset.antisymm (image_subset_iff.2 fun e he ↦ φ.map_mem_edgeSet_iff.2 he) ?_
     intro e he
     exact ⟨Sym2.map φ.symm e, φ.symm.map_mem_edgeSet_iff.2 he, by simp [Sym2.map_map]⟩
-  refine (SimpleGraph.rigidityMatroid_map (φ : G →g H) φ.injective).trans ?_
+  refine (Hom.rigidityMatroid_map (φ : G →g H) φ.injective).trans ?_
   exact restrict_eq_self_iff.2 (hE.trans rigidityMatroid_ground.symm)
 
 end Hom

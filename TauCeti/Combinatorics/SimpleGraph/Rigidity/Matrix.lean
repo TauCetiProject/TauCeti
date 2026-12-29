@@ -31,8 +31,8 @@ edge `uv`.
 * `SimpleGraph.rigidityMatrix_apply_mk`: the row of `uv` is `(e_u - e_v) ⊗ (p u - p v)`.
 * `SimpleGraph.rigidityMatrix_mulVec_apply_mk` and `SimpleGraph.rigidityMatrix_mulVec_eq_zero_iff`:
   the kernel of the rigidity matrix is the space of infinitesimal motions.
-* `SimpleGraph.linearIndepOn_rigidityMatrix_image_iff`: along an injective homomorphism of graphs,
-  linear independence of rows only depends on the edges and on the placement of their ends.
+* `SimpleGraph.Hom.linearIndepOn_rigidityMatrix_image_iff`: along an injective homomorphism of
+  graphs, linear independence of rows only depends on the edges and on the placement of their ends.
 
 ## References
 
@@ -115,7 +115,7 @@ theorem rigidityMatrix_mulVec_eq_zero_iff [Fintype V] {q : V → EuclideanSpace 
 
 /-- Along an injective homomorphism `f` of graphs, the row of the edge `f e` at a placement `q` has,
 in the columns of the image of `f`, the entries of the row of `e` at the placement `q ∘ f`. -/
-theorem rigidityMatrix_mapEdgeSet_apply (f : G →g H) (hf : Function.Injective f)
+theorem Hom.rigidityMatrix_mapEdgeSet_apply (f : G →g H) (hf : Function.Injective f)
     (q : W → EuclideanSpace ℝ (Fin d)) (e : G.edgeSet) (w : V) (k : Fin d) :
     H.rigidityMatrix q (f.mapEdgeSet e) (f w, k) = G.rigidityMatrix (q ∘ f) e (w, k) := by
   obtain ⟨e, he⟩ := e
@@ -126,7 +126,7 @@ theorem rigidityMatrix_mapEdgeSet_apply (f : G →g H) (hf : Function.Injective 
 
 /-- Along an injective homomorphism `f` of graphs, a set of rows of the rigidity matrix of the
 source at `q ∘ f` is linearly independent exactly when its image is at `q`. -/
-theorem linearIndepOn_rigidityMatrix_image_iff (f : G →g H) (hf : Function.Injective f)
+theorem Hom.linearIndepOn_rigidityMatrix_image_iff (f : G →g H) (hf : Function.Injective f)
     (q : W → EuclideanSpace ℝ (Fin d)) {F : Set G.edgeSet} :
     LinearIndepOn ℝ (H.rigidityMatrix q).row (f.mapEdgeSet '' F) ↔
       LinearIndepOn ℝ (G.rigidityMatrix (q ∘ f)).row F := by
@@ -137,7 +137,7 @@ theorem linearIndepOn_rigidityMatrix_image_iff (f : G →g H) (hf : Function.Inj
   have hres : LinearMap.funLeft ℝ ℝ (Prod.map f id) ∘ (H.rigidityMatrix q).row ∘ f.mapEdgeSet =
       (G.rigidityMatrix (q ∘ f)).row := by
     ext e ⟨w, k⟩
-    exact rigidityMatrix_mapEdgeSet_apply f hf q e w k
+    exact f.rigidityMatrix_mapEdgeSet_apply hf q e w k
   -- The other columns are zero, so extending by zero sends them back.
   have hext : Function.ExtendByZero.linearMap ℝ ℝ (Prod.map f id) ∘ (G.rigidityMatrix (q ∘ f)).row =
       (H.rigidityMatrix q).row ∘ f.mapEdgeSet := by
@@ -145,7 +145,7 @@ theorem linearIndepOn_rigidityMatrix_image_iff (f : G →g H) (hf : Function.Inj
     rw [Function.comp_apply, Function.ExtendByZero.linearMap_apply]
     by_cases hw : ∃ a, f a = w
     · obtain ⟨a, rfl⟩ := hw
-      exact (hg.extend_apply _ _ (a, k)).trans (rigidityMatrix_mapEdgeSet_apply f hf q e a k).symm
+      exact (hg.extend_apply _ _ (a, k)).trans (f.rigidityMatrix_mapEdgeSet_apply hf q e a k).symm
     · rw [Function.extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ hw ⟨a.1, congrArg Prod.fst ha⟩]
       have hmem : w ∉ (f.mapEdgeSet e : Sym2 W) := fun hmem ↦
         hw ((Sym2.mem_map.1 hmem).imp fun _ ↦ And.right)
