@@ -57,6 +57,9 @@ and Tauberian theorems.
   (Bingham–Goldie–Teugels, Theorem 1.5.2; Resnick, Proposition 2.4). In particular
   `U (t x) ≤ C U t` for all large `t` and all such `x`
   (`TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul`).
+* `TauCeti.IsRegularlyVarying.comp_of_tendsto_div`: if `U` is measurable and regularly varying and
+  `g t / t → c > 0`, then `U ∘ g` is regularly varying with the same index. This applies to the
+  integer parts `g t = ⌊t⌋₊` and `g t = ⌈t⌉₊`, with `c = 1`.
 
 ## Implementation notes
 
@@ -447,6 +450,21 @@ theorem IsRegularlyVarying.tendstoUniformlyOn {ρ : ℝ} {U : ℝ → ℝ} (hU :
     _ < 2 * η * (|M| + 1) := by gcongr
     _ ≤ 2 * (ε / (2 * (|M| + 1))) * (|M| + 1) := by gcongr; exact min_le_right _ _
     _ = ε := by field_simp
+
+/-- **Composition with an asymptotically linear function.** If `U` is measurable and regularly
+varying with index `ρ`, and `g t / t → c` as `t → ∞` for some `c > 0`, then `t ↦ U (g t)` is
+regularly varying with index `ρ`. No measurability of `g` is needed. -/
+theorem IsRegularlyVarying.comp_of_tendsto_div {ρ c : ℝ} {U g : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : Measurable U) (hc : 0 < c)
+    (hg : Tendsto (fun t ↦ g t / t) atTop (𝓝 c)) : IsRegularlyVarying ρ fun t ↦ U (g t) := by
+  have hIcc : Set.Icc (c / 2) (2 * c) ∈ 𝓝 c := Icc_mem_nhds (half_lt_self hc) (by linarith)
+  have hcomp := (h.tendstoUniformlyOn hU (half_pos hc) (b := 2 * c)).tendsto_comp
+    (Real.continuousAt_rpow_const c ρ (Or.inl hc.ne')).continuousWithinAt
+    (by rwa [nhdsWithin_eq_nhds.2 hIcc])
+  refine h.of_tendsto_div (k := c ^ ρ) ?_ (Real.rpow_pos_of_pos hc ρ)
+  refine hcomp.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+  rw [mul_div_cancel₀ (g t) ht.ne']
 
 /-- A measurable regularly varying function is comparable to itself on bounded ratios: for
 `0 < a` there is `C > 0` such that eventually `U (t x) ≤ C U t` for all `x ∈ [a, b]`. -/

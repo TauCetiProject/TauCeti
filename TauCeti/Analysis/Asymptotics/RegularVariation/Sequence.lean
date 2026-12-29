@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecificLimits.Basic
@@ -30,6 +31,10 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.isRegularlyVarying_natCeil_of_tendsto_div`: an eventually positive sequence whose ratios
   converge in this way is regularly varying. `TauCeti.isRegularlyVarying_natCeil_rpow` is the case
   of the powers `n ^ ρ`.
+* `TauCeti.IsRegularlyVarying.natCeil_of_tendsto_div`: if `U` is a measurable regularly varying
+  function and `a n / U n → c > 0`, then `a` is regularly varying with the same index.
+* `TauCeti.IsRegularlyVarying.tendstoUniformlyOn_natFloor_of_natCeil`: for a regularly varying
+  sequence, `a ⌊x t⌋₊ / a ⌊x⌋₊ → t ^ ρ` as `x → ∞`, uniformly for `t ∈ [b, c]`, when `b > 0`.
 * `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`: the ratios of a regularly varying sequence
   converge in this way, along any filter. The ratio `r = 0` is allowed when the index is positive.
 * `TauCeti.IsRegularlyVarying.potter_bound_of_natCeil`: Potter's bounds,
@@ -95,10 +100,29 @@ theorem isRegularlyVarying_natCeil_of_tendsto_div (ha : ∀ᶠ n in atTop, 0 < a
 /-- The sequence of powers `n ^ ρ` is regularly varying with index `ρ`. -/
 theorem isRegularlyVarying_natCeil_rpow (ρ : ℝ) :
     IsRegularlyVarying ρ fun x ↦ (⌈x⌉₊ : ℝ) ^ ρ :=
-  isRegularlyVarying_natCeil_of_tendsto_div (a := fun n ↦ (n : ℝ) ^ ρ)
-    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) fun x hx m n _ hmn ↦
-      (hmn.rpow_const (.inl hx.ne')).congr fun j ↦
-        Real.div_rpow (m j).cast_nonneg (n j).cast_nonneg ρ
+  (isRegularlyVarying_rpow ρ).comp_of_tendsto_div (by fun_prop) one_pos
+    tendsto_nat_ceil_div_atTop
+
+/-- If `U` is a measurable function, regularly varying with index `ρ`, and `a n / U n` tends to a
+constant `c > 0` along the integers, then the sequence `a` is regularly varying with index `ρ`. -/
+theorem IsRegularlyVarying.natCeil_of_tendsto_div {U : ℝ → ℝ} {c : ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : Measurable U)
+    (ha : Tendsto (fun n : ℕ ↦ a n / U n) atTop (𝓝 c)) (hc : 0 < c) :
+    IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊ :=
+  (h.comp_of_tendsto_div hU one_pos tendsto_nat_ceil_div_atTop).of_tendsto_div
+    (ha.comp tendsto_nat_ceil_atTop) hc
+
+/-- **Uniform convergence theorem for a regularly varying sequence.** If `a` is regularly varying
+with index `ρ`, then `a ⌊x t⌋₊ / a ⌊x⌋₊` tends to `t ^ ρ` as `x → ∞` through the reals, uniformly
+for `t` in the interval `[b, c]`, when `b > 0`. -/
+theorem IsRegularlyVarying.tendstoUniformlyOn_natFloor_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {b c : ℝ} (hb : 0 < b) :
+    TendstoUniformlyOn (fun x t : ℝ ↦ a ⌊x * t⌋₊ / a ⌊x⌋₊) (fun t ↦ t ^ ρ) atTop
+      (Set.Icc b c) := by
+  have hfloor : IsRegularlyVarying ρ fun x ↦ a ⌊x⌋₊ := by
+    simpa using h.comp_of_tendsto_div (g := fun x ↦ (⌊x⌋₊ : ℝ))
+      (measurable_from_nat.comp Nat.measurable_ceil) one_pos tendsto_nat_floor_div_atTop
+  exact hfloor.tendstoUniformlyOn (measurable_from_nat.comp Nat.measurable_floor) hb
 
 /-- The case `r > 0` of `TauCeti.IsRegularlyVarying.tendsto_div_of_natCeil`, by the uniform
 convergence theorem. -/
