@@ -32,8 +32,8 @@ are only asked for smooth sections, and the fibre maps need no continuity.
 
 ## Main results
 
-* `CovariantDerivative.secondCovariantDerivative_parallelProduct`: the rule for `∇²`.
-* `CovariantDerivative.roughLaplacian_parallelProduct`: the rule for `∇*∇`.
+* `CovariantDerivative.secondCovariantDerivative_of_bilinear`: the rule for `∇²`.
+* `CovariantDerivative.roughLaplacian_of_bilinear`: the rule for `∇*∇`.
 
 ## References
 
@@ -83,7 +83,7 @@ include hT hcov in
 /-- **Leibniz rule for the second covariant derivative of a parallel product.** For a smooth
 parallel family of bilinear maps `T`, written `s · t`, and smooth sections `s` and `t`,
 `∇²(s · t)(u, v) = ∇²s(u, v) · t + ∇_u s · ∇_v t + ∇_v s · ∇_u t + s · ∇²t(u, v)`. -/
-theorem secondCovariantDerivative_parallelProduct (hs : CMDiff ∞ (T% s)) (ht : CMDiff ∞ (T% t))
+theorem secondCovariantDerivative_of_bilinear (hs : CMDiff ∞ (T% s)) (ht : CMDiff ∞ (T% t))
     (x : M) (u v : TangentSpace I x) :
     cov.secondCovariantDerivative covT (fun y ↦ T y (s y) (t y)) x u v =
       T x (cov₁.secondCovariantDerivative covT s x u v) (t x) +
@@ -111,7 +111,7 @@ include hT hcov in
 /-- **Leibniz rule for the rough Laplacian of a parallel product.** For a smooth parallel family of
 bilinear maps `T`, written `s · t`, smooth sections `s` and `t`, and an orthonormal basis `eᵢ` of
 the tangent space at `x`, `∇*∇(s · t) = ∇*∇s · t - 2 ∑ᵢ ∇_{eᵢ} s · ∇_{eᵢ} t + s · ∇*∇t`. -/
-theorem roughLaplacian_parallelProduct (hs : CMDiff ∞ (T% s)) (ht : CMDiff ∞ (T% t)) (x : M)
+theorem roughLaplacian_of_bilinear (hs : CMDiff ∞ (T% s)) (ht : CMDiff ∞ (T% t)) (x : M)
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x)) :
     cov.roughLaplacian covT (fun y ↦ T y (s y) (t y)) x =
       T x (cov₁.roughLaplacian covT s x) (t x) -
@@ -119,7 +119,7 @@ theorem roughLaplacian_parallelProduct (hs : CMDiff ∞ (T% s)) (ht : CMDiff ∞
           T x (s x) (cov₂.roughLaplacian covT t x) := by
   rw [roughLaplacian_eq_sum cov covT _ x b, roughLaplacian_eq_sum cov₁ covT _ x b,
     roughLaplacian_eq_sum cov₂ covT _ x b]
-  simp only [secondCovariantDerivative_parallelProduct cov₁ cov₂ cov covT hT hcov hs ht,
+  simp only [secondCovariantDerivative_of_bilinear cov₁ cov₂ cov covT hT hcov hs ht,
     Finset.sum_add_distrib, map_neg, map_sum, LinearMap.neg_apply, LinearMap.sum_apply]
   module
 

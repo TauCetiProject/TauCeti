@@ -129,14 +129,6 @@ private theorem norm_inner_sq_le {C : ℝ} (hv : ‖v‖ = 1) (hw : ‖w‖ ^ 2 
   rw [hv, one_mul] at h
   gcongr
 
-/-- The complement `w - ⟪v, w⟫ v` of a unit vector `v` is orthogonal to `v` and `i v` for the real
-inner product. -/
-private theorem real_inner_sub_inner_smul_eq_zero [InnerProductSpace ℝ Y] (hv : ‖v‖ = 1) :
-    ⟪v, w - ⟪v, w⟫_ℂ • v⟫ = 0 ∧ ⟪Complex.I • v, w - ⟪v, w⟫_ℂ • v⟫ = 0 := by
-  have h : ⟪v, w - ⟪v, w⟫_ℂ • v⟫_ℂ = 0 := inner_sub_inner_smul_self_eq_zero hv w
-  rw [inner_real_eq_re_inner ℂ, inner_real_eq_re_inner ℂ, inner_smul_left, h, mul_zero, map_zero,
-    and_self]
-
 end Algebra
 
 /-! ### Curvature, bounds and gauge transformations -/
@@ -246,6 +238,10 @@ local notation "∇⁺[" A "]" => AssociatedBundle.covariantDerivative
     (EuclideanSpace ℝ (Fin 4)) (leviCivitaConnection IB B)
       (isMetricCompatible_leviCivitaConnection IB)) A)
 
+/-- The `Spinᶜ` connection on `W⁺` of a connection form is smooth. -/
+local notation "smooth∇⁺[" hA "]" => SpinCStructure.contMDiffCovariantDerivative_connectionForm
+  o hQ b ρ hρ 1 𝔰 hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA
+
 /-- The chiral Dirac operator `D_A⁺`, over the Levi-Civita connection. -/
 local notation "D⁺[" A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ 𝔰 hs A
   (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB)
@@ -298,13 +294,6 @@ private theorem isConnectionForm_connection (hA' : IsConnectionForm A') :
     (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA'
 
 omit [IB.Boundaryless] in
-/-- The `Spinᶜ` connection on `W⁺` is smooth. -/
-private theorem contMDiffCovariantDerivative_connection (hA' : IsConnectionForm A') :
-    CovariantDerivative.ContMDiffCovariantDerivative (∇⁺[A']) ∞ :=
-  AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) (isConnectionForm_connection hj hJ₀ hF e h₀ h₂ hA') ⊤
-
-omit [IB.Boundaryless] in
 /-- The `Spinᶜ` connection on `W⁺` is a metric connection. -/
 private theorem isMetricCompatible_connection (hA' : IsConnectionForm A') :
     (∇⁺[A']).IsMetricCompatible :=
@@ -325,8 +314,7 @@ private theorem roughLaplacian_add_eq_zero_of_isSolution (θ : SmoothForm IB B �
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ 𝔰 x (t • χ x) +
         canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA.isConnectionForm (t ^ 2) x) :
     haveI := CovariantDerivative.contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-      (contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-        hA.isConnectionForm) θ contMDiff_smulIEquiv_bundle
+      smooth∇⁺[hA.isConnectionForm] θ contMDiff_smulIEquiv_bundle
     ((∇⁺[A']).addOneForm (CovariantDerivative.smulRightOneForm θ 𝐢)).roughLaplacian
         (leviCivitaConnection IB B) χ x +
       (t ^ 2 / 4 * (‖χ x‖ ^ 2 - 1)) • χ x +
@@ -418,8 +406,7 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
       (CovariantDerivative.addOneForm (CovariantDerivative.trivial (I := IB) (M := B) ℂ)
         (CovariantDerivative.smulRightOneForm θ (Trivial.complexStructure B)))
           (fun y ↦ ⟪𝔲[u] y, χ y⟫_ℂ) x = 0 := by
-  have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-    hA.isConnectionForm
+  have := smooth∇⁺[hA.isConnectionForm]
   have hun (y : B) : ‖𝔲[u] y‖ = 1 := by rw [norm_canonicalSpinor, hu₁]
   have hα := ContMDiff.inner_canonicalSpinor _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
   have hβ := ContMDiff.sub_inner_canonicalSpinor_smul _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hχ
@@ -432,8 +419,9 @@ private theorem eq_inner_smul_and_norm_inner_eq_one_of_isSolution
     funext hsp
   have hαβ (y : B) : ⟪𝔲[u] y, β y⟫ = 0 ∧ ⟪𝐢 y (𝔲[u] y), β y⟫ = 0 := by
     rw [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply]
-    exact real_inner_sub_inner_smul_eq_zero (hun y)
-  have hαs (y : B) := add_eq_of_eq_sub' (Complex.sq_norm_sub_sq_re (α y)).symm
+    exact real_inner_sub_inner_smul_eq_zero (hun y) _
+  have hαs (y : B) : (α y).re ^ 2 + (α y).im ^ 2 = ‖α y‖ ^ 2 :=
+    add_eq_of_eq_sub' (Complex.sq_norm_sub_sq_re (α y)).symm
   have hvac := eq_zero_and_norm_eq_one_of_roughLaplacian_add_eq_zero (cov := ∇⁺[A']) (J := 𝐢)
     (R := fun y ↦ SpinCStructure.weitzenbockTerm o hQ b ρ hρ 𝔰 y F♯[hA.isConnectionForm, y])
     (u := 𝔲[u]) (β := β) (f := fun y ↦ (α y).re) (g := fun y ↦ (α y).im) (r := t ^ 2) θ _
@@ -474,8 +462,7 @@ include hJV hu hA in
 /-- On a compact manifold `∇_{A₀} u₀` is bounded. -/
 private theorem exists_norm_covariantDerivative_canonicalSpinor_le :
     ∃ c₀, ∀ x, ‖∇⁺[A'] 𝔲[u] x‖ ≤ c₀ := by
-  have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-    hA.isConnectionForm
+  have := smooth∇⁺[hA.isConnectionForm]
   exact CovariantDerivative.exists_norm_covariantDerivative_le _
     (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
 
@@ -535,7 +522,8 @@ theorem IsCanonicalConnection.exists_forall_ge_exists_gauge_eq
           canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA.isConnectionForm r x) →
       ∃ v : C^∞⟮IB, B; 𝓡 1, Circle⟯, A₁ = A' +ᵢ ((-2 : ℝ) • v.circleLogDeriv) ∧
         ∀ x, ψ x = (v x : ℂ) • ((√r : ℝ) : ℂ) • 𝔲[u] x := by
-  obtain ⟨K, hK⟩ := hA.isConnectionForm.exists_norm_circleCurvature_le
+  obtain ⟨K, hK⟩ :=
+    SpinCStructure.exists_norm_circleCurvature_le_and_abs_scalarCurvature_le hA.isConnectionForm
   obtain ⟨c₀, hc₀⟩ :=
     exists_norm_covariantDerivative_canonicalSpinor_le hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hA
   set c : ℝ := max (4 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)

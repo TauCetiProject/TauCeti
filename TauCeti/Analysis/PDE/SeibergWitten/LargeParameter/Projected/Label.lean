@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Rigidity
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.ParallelProduct
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.ProductRule
 
 /-!
 # Rigidity of the projected Seiberg–Witten equations on a label of nonpositive area
@@ -31,7 +31,7 @@ It satisfies `|s ⊗ z| ≤ |s| |z|`, and `u` is a section of `S` with `|u ⊗ z
 and that `(∇*∇u) ⊗ α + R (u ⊗ α) = 0`, as when `u` is the canonical spinor and `R` the curvature
 term of the canonical connection. By the Leibniz rule
 `∇*∇(u ⊗ α) = (∇*∇u) ⊗ α - 2 ∑ᵢ ∇_{eᵢ} u ⊗ ∇_{eᵢ} α + u ⊗ ∇*∇α`
-(`CovariantDerivative.roughLaplacian_parallelProduct`), whose last term is orthogonal to `β`, the
+(`CovariantDerivative.roughLaplacian_of_bilinear`), whose last term is orthogonal to `β`, the
 equation paired with `β` is
 
 `⟪∇*∇β, β⟫ + (r / 4) (|α|² + |β|² + 1) |β|² + ⟪R β, β⟫ = 2 ∑ᵢ ⟪∇_{eᵢ} u ⊗ ∇_{eᵢ} α, β⟫`
@@ -48,11 +48,11 @@ gives the vacuum when `L` has nonpositive area, by
 
 ## Main results
 
-* `TauCeti.SeibergWitten.inner_roughLaplacian_add_eq_two_mul_sum_of_parallelProduct`: the vector
+* `TauCeti.SeibergWitten.inner_roughLaplacian_add_eq_two_mul_sum_of_bilinear`: the vector
   equation paired with `β`.
-* `TauCeti.SeibergWitten.neg_laplaceBeltrami_norm_sq_div_two_add_le_of_parallelProduct`: the
+* `TauCeti.SeibergWitten.neg_laplaceBeltrami_norm_sq_div_two_add_le_of_bilinear`: the
   inequality for `|β|²`.
-* `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_parallelProduct`: rigidity on a Hermitian line
+* `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_bilinear`: rigidity on a Hermitian line
   of nonpositive area.
 
 ## References
@@ -114,7 +114,7 @@ of `T_x M`
 `⟪∇*∇β, β⟫ + (r / 4) (|α|² + |β|² + 1) |β|² + ⟪R β, β⟫ = 2 ∑ᵢ ⟪∇_{eᵢ} u ⊗ ∇_{eᵢ} α, β⟫`.
 
 The rough Laplacians are built with the Levi-Civita connection. -/
-theorem inner_roughLaplacian_add_eq_two_mul_sum_of_parallelProduct
+theorem inner_roughLaplacian_add_eq_two_mul_sum_of_bilinear
     (hu : CMDiff ∞ (T% u)) (hα : CMDiff ∞ (T% α)) (hβ : CMDiff ∞ (T% β)) {x : M}
     {R : V x →L[ℝ] V x} (hTu : ‖T x (u x) (α x)‖ = ‖α x‖) (huβ : ∀ z, ⟪T x (u x) z, β x⟫ = 0)
     (hcan : T x (covS.roughLaplacian (leviCivitaConnection I M) u x) (α x) +
@@ -132,7 +132,7 @@ theorem inner_roughLaplacian_add_eq_two_mul_sum_of_parallelProduct
   have hsum : (fun y ↦ T y (u y) (α y) + β y) = (fun y ↦ T y (u y) (α y)) + β := rfl
   have hpair := congrArg (⟪·, β x⟫) heq
   rw [hsum, roughLaplacian_add _ _ (hT hu hα) hβ,
-    roughLaplacian_parallelProduct covS covL cov _ hT hTcov hu hα x b, hnorm] at hpair
+    roughLaplacian_of_bilinear covS covL cov _ hT hTcov hu hα x b, hnorm] at hpair
   have hA := congrArg (⟪·, β x⟫) hcan
   simp only [map_add, inner_add_left, inner_sub_left, real_inner_smul_left, inner_zero_left, huβ,
     sum_inner, real_inner_self_eq_norm_sq] at hpair hA
@@ -140,14 +140,14 @@ theorem inner_roughLaplacian_add_eq_two_mul_sum_of_parallelProduct
 
 include hT hTcov in
 /-- **The Weitzenböck inequality for `β` on a twist.** In the setting of
-`TauCeti.SeibergWitten.inner_roughLaplacian_add_eq_two_mul_sum_of_parallelProduct`, with `∇` metric
+`TauCeti.SeibergWitten.inner_roughLaplacian_add_eq_two_mul_sum_of_bilinear`, with `∇` metric
 and `|s ⊗ z| ≤ |s| |z|` at `x`, suppose that `|∇u| ≤ c₀` and `|R| ≤ K` at `x`. Then
 
 `-Δ|β|² / 2 + |∇β|²_HS + (r / 4) (|α|² + |β|² + 1) |β|² ≤ (2 n c₀ + K) |β| (|∇α| + |β|)`
 
 at `x`, with `n = dim M`, where `|∇β|²_HS` is the squared Hilbert–Schmidt norm and `|∇α|` the
 operator norm. The right side has no term in `α` alone. -/
-theorem neg_laplaceBeltrami_norm_sq_div_two_add_le_of_parallelProduct
+theorem neg_laplaceBeltrami_norm_sq_div_two_add_le_of_bilinear
     [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] [IsContMDiffRiemannianBundle I ∞ F V]
     (hcov : cov.IsMetricCompatible)
     (hu : CMDiff ∞ (T% u)) (hα : CMDiff ∞ (T% α)) (hβ : CMDiff ∞ (T% β)) {x : M}
@@ -167,7 +167,7 @@ theorem neg_laplaceBeltrami_norm_sq_div_two_add_le_of_parallelProduct
   have hΔ := hcov.laplaceBeltrami_norm_sq hβ x b
   have hHS : cov.innerCovariantDerivative β β x = ∑ i, ‖cov β x (b i)‖ ^ 2 := by
     simp only [innerCovariantDerivative_eq_sum _ β β x b, real_inner_self_eq_norm_sq]
-  have hA := inner_roughLaplacian_add_eq_two_mul_sum_of_parallelProduct hT hTcov hu hα hβ hTu huβ
+  have hA := inner_roughLaplacian_add_eq_two_mul_sum_of_bilinear hT hTcov hu hα hβ hTu huβ
     hcan heq b
   have hc₀' : 0 ≤ c₀ := (covS u x).opNorm_nonneg.trans hc₀
   have hα₀ : 0 ≤ ‖covL α x‖ := (covL α x).opNorm_nonneg
@@ -225,7 +225,7 @@ suppose that
 
 and that `r` is large against `c ≥ 2 dim(M) c₀ + K, dim(M)` and `K₁`. Then `β = 0`, `|α| = 1` and
 `∇α = 0` everywhere. -/
-theorem eq_zero_and_norm_eq_one_of_parallelProduct
+theorem eq_zero_and_norm_eq_one_of_bilinear
     {T : Π x : M, S x →ₗ[ℝ] L x →ₗ[ℝ] V x}
     (hT : ∀ {s : Π x : M, S x} {t : Π x : M, L x}, CMDiff ∞ (T% s) → CMDiff ∞ (T% t) →
       CMDiff ∞ (T% fun y ↦ T y (s y) (t y)))
@@ -261,7 +261,7 @@ theorem eq_zero_and_norm_eq_one_of_parallelProduct
           ⟨(mem_compactlySupportedForms I).2 (HasCompactSupport.of_compactSpace _),
             (mem_closedForms I _).2 ((SmoothForm.isClosed_def _).1 hω)⟩⟩) ≤ 0) (x : M) :
     β x = 0 ∧ ‖α x‖ = 1 ∧ covL α x = 0 := by
-  have hW (y : M) := (neg_laplaceBeltrami_norm_sq_div_two_add_le_of_parallelProduct hT hTcov hcov
+  have hW (y : M) := (neg_laplaceBeltrami_norm_sq_div_two_add_le_of_bilinear hT hTcov hcov
     hu hα hβ (hTn y) (hTu y _) (huβ y) (hc₀ y) (hR y) (hcan y) (heq y)).trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hc (norm_nonneg _)) (by positivity))
   obtain ⟨h₁, h₂, h₃⟩ := norm_eq_zero_and_norm_eq_one_of_norm_covariantDBar_le (β := β) hL hG o hjo

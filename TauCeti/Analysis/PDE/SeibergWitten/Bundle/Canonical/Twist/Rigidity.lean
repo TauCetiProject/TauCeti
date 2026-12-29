@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist
 public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.LargeParameter
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Twist
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Twist
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Label
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.PoincareDual
@@ -50,10 +51,13 @@ to `|∂bar_a α| ≤ |∇_A β|` and `⟪ω, -F_a⟫ / 2 = (r / 8) (1 - |α|² 
   `∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + R χ = 0`, where `R = Scal / 4 + C(F_{A₀}) / 2` acts on
   the spinor factor of `W⁺(s_ω) ⊗ E` and satisfies `∇*∇u₀ + R u₀ = 0`;
 * the maximum principle `|χ|² ≤ 1 + 4 K / r`, where `K` bounds `F_{A₀}` and the scalar curvature;
-* the tensor product `W⁺(s_ω) × E → W⁺(s_ω ⊗ E)`, which is parallel for `∇_{A₀}`, `∇_a` and `∇_A`;
-* the Chern–Weil formula `⟨[-F_a], [ω]⟩ = 2π ∫_{PD(c₁(E))} ω`.
+* the tensor product `W⁺(s_ω) × E → W⁺(s_ω ⊗ E)`, which is parallel for `∇_{A₀}`, `∇_a` and `∇_A`
+  (`TauCeti.SpinCStructure.`
+  `covariantDerivative_connectionForm_twist_halfSpinorBundleTwistEquiv_symm_tmul`);
+* the Chern–Weil formula `⟨[-F_a], [ω]⟩ = 2π ∫_{PD(c₁(E))} ω`
+  (`TauCeti.PrincipalBundle.IsConnectionForm.poincarePairing_neg_circleCurvature_eq`).
 
-They are the hypotheses of `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_parallelProduct`, which
+They are the hypotheses of `TauCeti.SeibergWitten.eq_zero_and_norm_eq_one_of_bilinear`, which
 gives `β = 0`, `|α| = 1` and `∇_a α = 0`. The threshold depends only on `K`, a bound for `∇_{A₀} u₀`
 and the dimension, so not on `E`.
 
@@ -139,11 +143,10 @@ local notation "c₁E[" L "]" =>
 
 namespace TauCeti.SpinCStructure
 
-variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
   [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
   {s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4}
   {L : B → Type} [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
   [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
@@ -154,87 +157,16 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
   (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
 
--- The Levi-Civita connection is defined for a continuous metric, which the smooth one is.
-local instance instIsContinuousRiemannianBundleTangentSpaceCanonicalTwistRigidity :
-    IsContinuousRiemannianBundle EB (fun x : B ↦ TangentSpace IB x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := IB) (n := ∞) (F := EB) (V := fun x : B ↦ TangentSpace IB x)
-
 variable (s L) in
 /-- The tensor product `(φ, z) ↦ φ ⊗ z` as a real bilinear map from `W⁺(s) × E` to the positive
 half-spinors of the twist. -/
+@[simps!]
 private def twistTmul (x : B) :
     s.halfSpinorBundle o hQ b ρ hρ 1 x →ₗ[ℝ] AssociatedBundle Circle L ℂ x →ₗ[ℝ]
       (s.twist L).halfSpinorBundle o hQ b ρ hρ 1 x :=
-  LinearMap.mk₂ ℝ (fun φ z ↦ (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (φ ⊗ₜ[ℂ] z))
-    (fun φ φ' z ↦ by rw [TensorProduct.add_tmul, map_add])
-    (fun c φ z ↦ by
-      simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), ← TensorProduct.smul_tmul',
-        _root_.map_smul])
-    (fun φ z z' ↦ by rw [TensorProduct.tmul_add, map_add])
-    (fun c φ z ↦ by
-      simp only [RCLike.real_smul_eq_coe_smul (K := ℂ), TensorProduct.tmul_smul, _root_.map_smul])
-
-omit [FiniteDimensional ℝ EB] [T2Space B]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] in
-private theorem twistTmul_apply (x : B) (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x)
-    (z : AssociatedBundle Circle L ℂ x) :
-    twistTmul s L o hQ b ρ hρ x φ z =
-      (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm (φ ⊗ₜ[ℂ] z) :=
-  LinearMap.mk₂_apply ..
-
-/-- **The curvature term of a twist acts on the spinor factor**: `R_G (φ ⊗ z) = (R_G φ) ⊗ z` for
-every two-vector `G`, as Clifford multiplication does. -/
-private theorem weitzenbockTerm_twist_twistTmul (x : B) (G : ⋀[ℝ]^2 (TangentSpace IB x))
-    (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) (z : AssociatedBundle Circle L ℂ x) :
-    (s.twist L).weitzenbockTerm o hQ b ρ hρ x G (twistTmul s L o hQ b ρ hρ x φ z) =
-      twistTmul s L o hQ b ρ hρ x (s.weitzenbockTerm o hQ b ρ hρ x G φ) z := by
-  rw [weitzenbockTerm_apply, weitzenbockTerm_apply, map_add, LinearMap.add_apply, _root_.map_smul,
-    _root_.map_smul, LinearMap.smul_apply, LinearMap.smul_apply, twistTmul_apply, twistTmul_apply,
-    cliffordRestriction_twist_halfSpinorBundleTwistEquiv_symm_tmul]
-
-variable [SigmaCompactSpace B] [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
-  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] [ContMDiffFiberBundle ∞ Circle L IB (𝓡 1)]
-  (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
-  {A₀ : SmoothForm (IB.prod (𝓡 1))
-    (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
-  {a : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle L) (EuclideanSpace ℝ (Fin 1)) 1}
-
-/-- The Levi-Civita connection form on the orthonormal frames, abbreviated in this file. -/
-local notation "fr" => CovariantDerivative.orthonormalFrameConnectionForm
-  (EuclideanSpace ℝ (Fin 4)) (leviCivitaConnection IB B)
-    (isMetricCompatible_leviCivitaConnection IB)
-
-/-- The determinant connection `A + 2 a` of the twist, abbreviated in this file. -/
-local notation "tw(" A ", " a ")" => SpinCStructure.detConnectionForm
-  (SpinCStructure.twist _ _)
-  (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ hs fr A) a)
-
-/-- **The Leibniz rule for `φ ⊗ σ`** and the `Spinᶜ` connection of `A₀ + 2 a` on the twist, over the
-Levi-Civita connection. -/
-private theorem covariantDerivative_twistTmul (hA₀ : IsConnectionForm A₀) (ha : IsConnectionForm a)
-    {φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} {σ : ∀ y, AssociatedBundle Circle L ℂ y}
-    (hφ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)))
-    (hσ : ContMDiff IB (IB.prod 𝓘(ℝ, ℂ)) ∞ (fun y ↦ TotalSpace.mk' ℂ y (σ y))) (x : B)
-    (v : TangentSpace IB x) :
-    AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
-        ((s.twist L).connectionForm (contMDiff_fiberwiseMap_frameFiber_twist L hs) fr tw(A₀, a))
-        (fun y ↦ twistTmul s L o hQ b ρ hρ y (φ y) (σ y)) x v =
-      twistTmul s L o hQ b ρ hρ x (AssociatedBundle.covariantDerivative
-          (F := o.HalfSpinModel hQ b ρ hρ 1) (s.connectionForm hs fr A₀) φ x v) (σ x) +
-        twistTmul s L o hQ b ρ hρ x (φ x)
-          (AssociatedBundle.covariantDerivative (F := ℂ) a σ x v) := by
-  have hfr := CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm
-    (V := EuclideanSpace ℝ (Fin 4)) (E := fun x : B ↦ TangentSpace IB x)
-    (leviCivitaConnection IB B) (isMetricCompatible_leviCivitaConnection IB)
-  simp only [twistTmul_apply]
-  rw [← twistConnectionForm_connectionForm ha hs hfr hA₀, ← map_add]
-  exact covariantDerivative_halfSpinorBundleTwistEquiv_symm_tmul o hQ b ρ hρ 1
-    (s.isConnectionForm_connectionForm hs _ A₀ hfr hA₀) ha ((hφ x).mdifferentiableAt (by simp))
-    ((hσ x).mdifferentiableAt (by simp)) v
+  ((TensorProduct.mk ℂ _ _).compr₂
+    (s.halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 x).symm.toLinearEquiv.toLinearMap
+    ).restrictScalars₁₂ ℝ ℝ
 
 end TauCeti.SpinCStructure
 
@@ -311,7 +243,7 @@ private theorem cliffordProjection_twistTmul_canonicalSpinor (x : B)
     (z : AssociatedBundle Circle L ℂ x) :
     SpinCStructure.cliffordProjection o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x
       (j.almostComplexStructureAt x).kahlerForm (𝔱[L, x] (𝔲[u] x) z) = 𝔱[L, x] (𝔲[u] x) z := by
-  rw [SpinCStructure.twistTmul_apply]
+  rw [SpinCStructure.twistTmul_apply_apply]
   exact cliffordProjection_twist_kahlerForm_canonicalSpinor_tmul _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ L
     hJV hu hu₁ (fun v ↦ by simp) (hodgeStar_kahlerForm_model e h₀ h₂ o b hJV he) hW z
 
@@ -357,6 +289,16 @@ local notation "tw(" A ", " a ")" => SpinCStructure.detConnectionForm
   (SpinCStructure.twist _ _)
   (SpinCStructure.twistConnectionForm _ (SpinCStructure.connectionForm _ hs fr A) a)
 
+/-- The `Spinᶜ` connection on `W⁺` of the canonical structure and a connection form is smooth. -/
+local notation "smooth∇⁺[" hA "]" => SpinCStructure.contMDiffCovariantDerivative_connectionForm
+  o hQ b ρ hρ 1 𝔰 hs _ _ (isMetricCompatible_leviCivitaConnection IB) hA
+
+/-- The `Spinᶜ` connection on `W⁺` of the twist by `L` and a connection form is smooth. -/
+local notation "smooth∇ᴸ[" L ", " hA "]" =>
+  SpinCStructure.contMDiffCovariantDerivative_connectionForm o hQ b ρ hρ 1
+    (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) _ _
+    (isMetricCompatible_leviCivitaConnection IB) hA
+
 /-- The chiral Dirac operator `D_A⁺` of the twist by `L`, over the Levi-Civita connection. -/
 local notation "Dᴸ[" L ", " A "]" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ
   (SpinCStructure.twist L 𝔰) (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) A
@@ -393,35 +335,11 @@ local notation "⋆ᴸ[" L ", " x "]" =>
 local notation "F♯[" hA ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
   (Subtype.val (IsConnectionForm.circleCurvature hA) x)
 
-omit [IB.Boundaryless] in
-/-- The `Spinᶜ` connection on `W⁺` of a connection form is smooth. -/
-private theorem contMDiffCovariantDerivative_connection (hA₀ : IsConnectionForm A₀) :
-    CovariantDerivative.ContMDiffCovariantDerivative (∇⁺[A₀]) ∞ :=
-  AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1) (SpinCStructure.isConnectionForm_connectionForm 𝔰 hs _ A₀
-      (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA₀) ⊤
-
 variable {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
     (SpinCStructure.twist L
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂)).P))
     (EuclideanSpace ℝ (Fin 1)) 1}
-
-omit [IB.Boundaryless] in
-/-- The `Spinᶜ` connection form of the twist is a connection form. -/
-private theorem isConnectionForm_twistConnection (hA : IsConnectionForm A) :
-    IsConnectionForm (SpinCStructure.connectionForm (SpinCStructure.twist L 𝔰)
-      (SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist L hs) fr A) :=
-  SpinCStructure.isConnectionForm_connectionForm _ _ _ A
-    (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA
-
-omit [IB.Boundaryless] in
-/-- The `Spinᶜ` connection on `W⁺` of the twist is smooth. -/
-private theorem contMDiffCovariantDerivative_twistConnection (hA : IsConnectionForm A) :
-    CovariantDerivative.ContMDiffCovariantDerivative (∇ᴸ[L, A]) ∞ :=
-  AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
-    (F := o.HalfSpinModel hQ b ρ hρ 1)
-    (isConnectionForm_twistConnection hj hJ₀ hF e h₀ h₂ (hs := hs) hA) ⊤
 
 omit [ContMDiffFiberBundle ∞ Circle L IB (𝓡 1)] in
 include hJV hu hu₁ hA₀ hW he in
@@ -429,8 +347,7 @@ include hJV hu hu₁ hA₀ hW he in
 `(∇*∇u₀) ⊗ z + R (u₀ ⊗ z) = 0` for the curvature term `R` of `A₀`, because `D⁺_{A₀} u₀ = 0`. -/
 private theorem twistTmul_roughLaplacian_canonicalSpinor_add (hω : (j.kahlerTwoForm hj).IsClosed)
     (x : B) (z : AssociatedBundle Circle L ℂ x) :
-    haveI := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-      hA₀.isConnectionForm
+    haveI := smooth∇⁺[hA₀.isConnectionForm]
     𝔱[L, x] ((∇⁺[A₀]).roughLaplacian (leviCivitaConnection IB B) 𝔲[u] x) z +
       SpinCStructure.weitzenbockTerm o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x
         F♯[hA₀.isConnectionForm, x] (𝔱[L, x] (𝔲[u] x) z) = 0 := by
@@ -438,8 +355,9 @@ private theorem twistTmul_roughLaplacian_canonicalSpinor_add (hω : (j.kahlerTwo
     (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
     (hA₀.halfSpinorDiracOperator_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
       hW he hω) x
-  rw [SpinCStructure.weitzenbockTerm_twist_twistTmul, ← LinearMap.add_apply, ← map_add, h, map_zero,
-    LinearMap.zero_apply]
+  rw [SpinCStructure.twistTmul_apply_apply, SpinCStructure.twistTmul_apply_apply,
+    SpinCStructure.weitzenbockTerm_twist_halfSpinorBundleTwistEquiv_symm_tmul, ← map_add,
+    ← TensorProduct.add_tmul, h, TensorProduct.zero_tmul, map_zero]
 
 omit [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)] [T2Space B]
   [CompactSpace B] in
@@ -474,8 +392,7 @@ private theorem roughLaplacian_add_eq_zero_of_isSolution_twist (hA₀ : IsConnec
     (hcurv : (2 : ℝ)⁻¹ • (F♯[hA, x] + ⋆[x] F♯[hA, x]) =
       SpinCStructure.quadraticTwoForm o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x (t • χ x) +
         canonicalPerturbation hj hJ₀ hF e h₀ h₂ o b hA₀ (t ^ 2) x) :
-    haveI := contMDiffCovariantDerivative_twistConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-      hA
+    haveI := smooth∇ᴸ[L, hA]
     (∇ᴸ[L, A]).roughLaplacian (leviCivitaConnection IB B) χ x +
       (t ^ 2 / 4 * (‖χ x‖ ^ 2 - 1)) • χ x + (t ^ 2 / 2) • β +
         SpinCStructure.weitzenbockTerm o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x F♯[hA₀, x] (χ x) =
@@ -516,30 +433,11 @@ private theorem norm_sq_le_one_add_of_isSolution_twist (hA₀ : IsConnectionForm
     (fun y ↦ norm_kahlerForm_sq_eq_two (J := j.tangentLinearIsometryEquiv hj) hF fun v ↦ by simp) hK
     (fun y ↦ selfDualPart_twist_eq hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hA₀ hA (hcurv y)) x)
   rw [hχx, norm_add_sq_real, inner_twistTmul_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ
-    hJV hu hu₁ hW he z hβ, SpinCStructure.twistTmul_apply,
+    hJV hu hu₁ hW he z hβ, SpinCStructure.twistTmul_apply_apply,
     SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul, norm_canonicalSpinor, hu₁]
   linarith [sq_nonneg ‖β‖]
 
 variable [ConnectedSpace B] [ChartedSpace EB B]
-
-omit [RiemannianBundle (fun x : B ↦ TangentSpace IB x)]
-  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : B ↦ TangentSpace IB x)]
-  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] in
-/-- **The area of a label by Chern–Weil**: `⟨[-F_a], [σ]⟩ = 2π ∫_{PD(c₁(E))} σ` for a connection `a`
-on `L` with curvature `i F_a`. -/
-private theorem poincarePairing_neg_circleCurvature_eq (hE : finrank ℝ EB = 3 + 1)
-    (oX : Manifold.Orientation IB B (Fin (2 + 2))) (ha : IsConnectionForm a)
-    (σ : closedForms IB B 2) (hσ : σ.val ∈ compactlySupportedClosedForms IB B 2)
-    (hG : -ha.circleCurvature ∈ closedForms IB B 2) :
-    poincarePairing IB B oX (deRhamCohomology.mk IB 2 ⟨_, hG⟩)
-        (compactlySupportedDeRhamCohomology.mk IB 2 ⟨σ.val, hσ⟩) =
-      2 * π * areaHom σ PD[hE, oX](c₁E[L]) := by
-  have h := ha.integralTopForm_wedge_circleCurvature_eq_neg_mul_areaHom hE oX σ
-  rw [← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply] at h
-  rw [poincarePairing_mk, ← SmoothForm.coe_wedge, ← SmoothForm.integralTopFormₗ_apply, map_neg,
-    LinearMap.neg_apply, map_neg]
-  exact neg_eq_iff_eq_neg.2 h
 
 include hJV hu hu₁ hA₀ hW he in
 /-- **Rigidity of the projected equations** at large `t²` on a label `E` of nonpositive area: if
@@ -577,29 +475,35 @@ private theorem eq_zero_and_norm_eq_one_of_isSolution_twist
     (hω' : ∀ x, ⟪(j.almostComplexStructureAt x).kahlerForm, -F♯[ha, x]⟫_ℝ / 2 =
       t ^ 2 / 8 * (1 - ‖α x‖ ^ 2 + ‖β x‖ ^ 2)) (x : B) :
     β x = 0 ∧ ‖α x‖ = 1 ∧ AssociatedBundle.covariantDerivative (F := ℂ) a α x = 0 := by
-  have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-    hA₀.isConnectionForm
-  have := contMDiffCovariantDerivative_twistConnection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs) hA
+  have := smooth∇⁺[hA₀.isConnectionForm]
+  have := smooth∇ᴸ[L, hA]
   have : ContMDiffVectorBundle ∞ ℂ (AssociatedBundle Circle L ℂ) IB :=
     AssociatedBundle.contMDiffVectorBundle (𝓡 1)
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative (F := ℂ) ha ⊤
   have hTn (x : B) (φ) (z : AssociatedBundle Circle L ℂ x) : ‖𝔱[L, x] φ z‖ = ‖φ‖ * ‖z‖ := by
-    rw [SpinCStructure.twistTmul_apply, SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul]
-  refine eq_zero_and_norm_eq_one_of_parallelProduct (T := fun x ↦ 𝔱[L, x])
+    rw [SpinCStructure.twistTmul_apply_apply,
+      SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul]
+  refine eq_zero_and_norm_eq_one_of_bilinear (T := fun x ↦ 𝔱[L, x])
     (covS := ∇⁺[A₀]) (cov := ∇ᴸ[L, tw(A₀, a)]) (c₀ := c₀) (K := K) (K₁ := 4 * K) (c := c)
     (r := t ^ 2) (covL := AssociatedBundle.covariantDerivative (F := ℂ) a)
     (R := fun x ↦ SpinCStructure.weitzenbockTerm o hQ b ρ hρ (SpinCStructure.twist L 𝔰) x
       F♯[hA₀.isConnectionForm, x]) (u := 𝔲[u]) (α := α) (β := β)
     (fun hs' ht' x ↦ by
-      simp only [SpinCStructure.twistTmul_apply]
+      simp only [SpinCStructure.twistTmul_apply_apply]
       exact SpinCStructure.contMDiffAt_halfSpinorBundleTwistEquiv_symm_tmul o hQ b ρ hρ 1
         (hs' x) (ht' x))
-    (fun hs' ht' ↦ SpinCStructure.covariantDerivative_twistTmul o hQ b ρ hρ hs hA₀.isConnectionForm
-      ha hs' ht')
+    (fun hs' ht' x v ↦ by
+      simp only [SpinCStructure.twistTmul_apply_apply, ← map_add]
+      exact
+        SpinCStructure.covariantDerivative_connectionForm_twist_halfSpinorBundleTwistEquiv_symm_tmul
+        hs _ (isMetricCompatible_leviCivitaConnection IB) hA₀.isConnectionForm ha
+        ((hs' x).mdifferentiableAt (by simp)) ((ht' x).mdifferentiableAt (by simp)) v)
     (AssociatedBundle.isHermitianLine_covariantDerivative_circle ha) (G := -ha.circleCurvature)
-    (by rw [AssociatedBundle.lineCurvatureForm_covariantDerivative_circle ha]; rfl) oX hjo hω
+    (by rw [AssociatedBundle.lineCurvatureForm_covariantDerivative_circle ha, Submodule.coe_neg])
+    oX hjo hω
     (AssociatedBundle.isMetricCompatible_covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
-      (isConnectionForm_twistConnection hj hJ₀ hF e h₀ h₂ (hs := hs) hA))
+      (SpinCStructure.isConnectionForm_connectionForm _ _ _ _
+        (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA))
     (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu) hα hβ
     (fun x φ z ↦ (hTn x φ z).le) (fun x z ↦ by rw [hTn, norm_canonicalSpinor, hu₁, one_mul])
     (fun x z ↦ inner_twistTmul_canonicalSpinor_eq_zero hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
@@ -611,7 +515,7 @@ private theorem eq_zero_and_norm_eq_one_of_isSolution_twist
     (fun x ↦ norm_sq_le_one_add_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he
       (hs := hs) hA₀.isConnectionForm hA ht.ne' hK hχ hD hcurv (hsp x) (hPβ x))
     (fun x ↦ ?_) hdbar (fun x ↦ ?_)
-    ((poincarePairing_neg_circleCurvature_eq hF oX ha ⟨_, hω.mem_closedForms⟩ _ _).trans_le
+    ((ha.poincarePairing_neg_circleCurvature_eq hF oX ⟨_, hω.mem_closedForms⟩ _ _).trans_le
       (mul_nonpos_of_nonneg_of_nonpos (by positivity) harea)) x
   · simp only [← hsp]
     exact roughLaplacian_add_eq_zero_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW
@@ -654,7 +558,7 @@ private theorem exists_eq_twistTmul_canonicalSpinor_of_isSolution_twist
         ((hχ y).mdifferentiableAt (by simp))).symm.trans (hD y))).resolve_left ht.ne')
     (fun x ↦ by rw [hq]; exact (hcurv x).trans (add_zero _).symm)
   have hsp (y : B) : χ y = 𝔱[L, y] (𝔲[u] y) (α y) + β y := by
-    rw [SpinCStructure.twistTmul_apply]; exact (h y).1
+    rw [SpinCStructure.twistTmul_apply_apply]; exact (h y).1
   have key := eq_zero_and_norm_eq_one_of_isSolution_twist hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁
     hW he hA₀ hω hjo harea ht hK hc₀ hc hcE hrK ha hA hχ hD hcurv hα hβ hsp (fun x ↦ (h x).2.1)
     (fun x ↦ (h x).2.2.1) (fun x ↦ (h x).2.2.2.trans (by
@@ -702,9 +606,9 @@ theorem IsCanonicalConnection.exists_forall_ge_eq_vacuum_twist_of_areaHom_nonpos
         ∀ x, ψ x = √r • (SpinCStructure.halfSpinorBundleTwistEquiv L o hQ b ρ hρ 1 𝔰 x).symm
             (𝔲[u] x ⊗ₜ[ℂ] α x) ∧ ‖α x‖ = 1 ∧
           AssociatedBundle.covariantDerivative (F := ℂ) a α x = 0 := by
-  have := contMDiffCovariantDerivative_connection hj hJ₀ hF e h₀ h₂ o hQ b ρ hρ (hs := hs)
-    hA₀.isConnectionForm
-  obtain ⟨K, hK⟩ := hA₀.isConnectionForm.exists_norm_circleCurvature_le
+  have := smooth∇⁺[hA₀.isConnectionForm]
+  obtain ⟨K, hK⟩ :=
+    SpinCStructure.exists_norm_circleCurvature_le_and_abs_scalarCurvature_le hA₀.isConnectionForm
   obtain ⟨c₀, hc₀⟩ := CovariantDerivative.exists_norm_covariantDerivative_le (∇⁺[A₀])
     (contMDiff_canonicalSpinor (IB := IB) (n := ∞) _ _ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
   set c : ℝ := max (2 * finrank ℝ EB * c₀ + K) (finrank ℝ EB)
@@ -725,7 +629,7 @@ theorem IsCanonicalConnection.exists_forall_ge_eq_vacuum_twist_of_areaHom_nonpos
   refine ⟨?_, a, ha, α, haA, hα, fun x ↦ ⟨?_, (h x).2⟩⟩
   · rw [lineFirstChernClass_def]
     exact complexEulerClass_eq_zero_of_forall_ne_zero ℂ _ (finrank_self ℂ) hα.continuous hne
-  · rw [← SpinCStructure.twistTmul_apply, ← (h x).1]
+  · rw [← SpinCStructure.twistTmul_apply_apply, ← (h x).1]
     exact (congrFun hsm x).symm
 
 include hJV hu hu₁ hA₀ hW he in
@@ -788,9 +692,10 @@ theorem IsCanonicalConnection.exists_forall_ge_not_exists_solution_twist_of_isOf
   obtain ⟨r₀, hr₀, h⟩ := hA₀.exists_forall_ge_not_exists_solution_twist_of_areaHom_nonpos hj hJ₀
     hF e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he hω
   refine ⟨r₀, hr₀, fun r hr oX hjo L _ _ _ _ _ _ hfin hc ↦ h r hr oX hjo L (le_of_eq ?_) hc⟩
-  -- The area is additive with real values, so it vanishes on torsion classes.
-  obtain ⟨n, hn, hn₀⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.1 hfin
-  refine (smul_eq_zero.1 (?_ : n • _ = (0 : ℝ))).resolve_left hn.ne'
-  rw [← map_nsmul, ← map_nsmul, ← map_nsmul, hn₀, map_zero, map_zero, map_zero]
+  -- The area is additive with values in the torsion-free group `ℝ`, so it vanishes on torsion
+  -- classes.
+  exact ((areaHom _).isOfFinAddOrder ((HomologicalOrientation.secondPoincareDualEquiv _ hF rfl
+    ).toLinearMap.toAddMonoidHom.isOfFinAddOrder ((TopCat.uliftIntegralCohomologyEquiv _ 2
+      ).toLinearMap.toAddMonoidHom.isOfFinAddOrder hfin))).eq_zero'
 
 end TauCeti.OrthonormalFrameBundle

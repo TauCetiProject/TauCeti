@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Weitzenbock
-import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 
 /-!
@@ -22,36 +21,23 @@ curvature of a reference connection, he considers the equations
 
 with a real parameter `t`. This file writes their consequences for the normalized spinor
 `χ = t⁻¹ ψ`, for an arbitrary `Spinᶜ` structure. The reference two-form `G` need not be the
-curvature of a connection on the determinant of `s`; on a twist `s ⊗ E` it is the curvature of a
-connection on the determinant of `s`.
+curvature of a connection on the determinant of `s`; when `s` is a twist `s' ⊗ E`, `G` is the
+curvature `F_{A₀}` of a connection on the determinant of `s'`.
 
-**The curvature term.** The zeroth-order part of the Weitzenböck formula for the two-form `G` is
-
-`R_G = Scal / 4 + C(G) / 2`
-
-(`TauCeti.SpinCStructure.weitzenbockTerm`), so that `D_A⁻ D_A⁺ = ∇_A*∇_A + R_F`. It is bounded by
-`K` where `|G| ≤ K` and `|Scal| ≤ K`.
-
-**The equation for `χ`.** Since `C(Ω) = 4 P(Ω) - 2` for the Clifford projection `P(Ω)`,
+**The equation for `χ`.** With the curvature term `R_G = Scal / 4 + C(G) / 2` of the Weitzenböck
+formula (`TauCeti.SpinCStructure.weitzenbockTerm`), and since `C(Ω) = 4 P(Ω) - 2` for the Clifford
+projection `P(Ω)`,
 
 `∇_A*∇_A χ + (t² / 4) (|χ|² - 1) χ + (t² / 2) (χ - P(Ω) χ) + R_G χ = 0`.
 
 **The maximum principle.** If `|Ω|² = 2`, as for the Kähler form of an orthogonal almost complex
 structure, then `|χ|² ≤ 1 + 4 K / t²` for bounds `|G| ≤ K` and `|Scal| ≤ K` on a compact manifold.
 
-## Main definitions
-
-* `TauCeti.SpinCStructure.weitzenbockTerm`: the endomorphism `R_G` of `W⁺`.
-
 ## Main results
 
-* `TauCeti.SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero`: `∇_A*∇_A ψ + R_F ψ = 0` if
-  `D_A⁺ ψ = 0`.
 * `TauCeti.SpinCStructure.roughLaplacian_add_weitzenbockTerm_eq_zero_of_selfDualPart_eq`: the
   equation for `χ`.
 * `TauCeti.SpinCStructure.norm_sq_le_one_add_of_selfDualPart_eq`: the maximum principle.
-* `TauCeti.PrincipalBundle.IsConnectionForm.exists_norm_circleCurvature_le`: a common bound for the
-  curvature of a circle connection and the scalar curvature on a compact manifold.
 
 ## References
 
@@ -98,30 +84,6 @@ local instance instIsContinuousRiemannianBundleTangentSpaceLargeParameter :
 local notation "F♯[" hA' ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
   (Subtype.val (IsConnectionForm.circleCurvature hA') x)
 
-variable [IB.Boundaryless] in
-/-- On a compact Riemannian manifold the curvature two-form of a circle connection, as a field of
-two-vectors, and the scalar curvature are bounded by a common constant. -/
-theorem TauCeti.PrincipalBundle.IsConnectionForm.exists_norm_circleCurvature_le [CompactSpace B]
-    {P : B → Type*} [TopologicalSpace (TotalSpace Circle P)] [∀ b, TopologicalSpace (P b)]
-    [FiberBundle Circle P] [∀ b, MulAction Circleᵐᵒᵖ (P b)] [PrincipalBundle Circle P]
-    [ContMDiffFiberBundle ∞ Circle P IB (𝓡 1)]
-    {A : SmoothForm (IB.prod (𝓡 1)) (ManifoldTotalSpace Circle P) (EuclideanSpace ℝ (Fin 1)) 1}
-    (hA : IsConnectionForm A) :
-    ∃ K, ∀ x : B, ‖F♯[hA, x]‖ ≤ K ∧ |(leviCivitaConnection IB B).scalarCurvature x| ≤ K := by
-  have : IsManifold IB (∞ + 1) B := by simpa using (inferInstance : IsManifold IB ∞ B)
-  have h₁ : Continuous fun x : B ↦ ‖F♯[hA, x]‖ := by
-    simp only [← ContinuousAlternatingMap.sqrt_alternatingFormInner_self]
-    exact (hA.circleCurvature.isSmoothForm.contMDiff_alternatingFormInner (n := ∞)
-      hA.circleCurvature.isSmoothForm).continuous.sqrt
-  have hS : ContMDiff IB 𝓘(ℝ) ∞ fun x : B ↦ (leviCivitaConnection IB B).scalarCurvature x :=
-    (leviCivitaConnection IB B).contMDiff_scalarCurvature
-  have h₂ : Continuous fun x : B ↦ |(leviCivitaConnection IB B).scalarCurvature x| :=
-    hS.continuous.abs
-  obtain ⟨K₁, hK₁⟩ := (isCompact_range h₁).bddAbove
-  obtain ⟨K₂, hK₂⟩ := (isCompact_range h₂).bddAbove
-  exact ⟨max K₁ K₂, fun x ↦
-    ⟨(hK₁ ⟨x, rfl⟩).trans (le_max_left _ _), (hK₂ ⟨x, rfl⟩).trans (le_max_right _ _)⟩⟩
-
 namespace TauCeti.SpinCStructure
 
 /-- Division of the Weitzenböck equation of `t χ` by `t`, with `v = χ` and `p = P(Ω) χ`. -/
@@ -144,43 +106,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   (ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W)
   (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
   (s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
-
-/-- **The curvature term of the Weitzenböck formula** for a two-vector `G` at `x`, the endomorphism
-`R_G = Scal / 4 + C_x(G) / 2` of `W⁺_x`, with the scalar curvature of the Levi-Civita connection.
-For the two-vector `F♯` of the curvature of a determinant connection `A`, it is the difference
-`D_A⁻ D_A⁺ - ∇_A*∇_A`. -/
-def weitzenbockTerm (x : B) (G : ⋀[ℝ]^2 (TangentSpace IB x)) :
-    s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ 1 x :=
-  ((leviCivitaConnection IB B).scalarCurvature x / 4) •
-      ContinuousLinearMap.id ℝ (s.halfSpinorBundle o hQ b ρ hρ 1 x) +
-    (2 : ℝ)⁻¹ • (s.cliffordRestriction o hQ b ρ hρ x G).restrictScalars ℝ
-
-/-- `R_G φ = (Scal / 4) φ + (1 / 2) C_x(G) φ`. -/
-theorem weitzenbockTerm_apply {x : B} (G : ⋀[ℝ]^2 (TangentSpace IB x))
-    (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
-    s.weitzenbockTerm o hQ b ρ hρ x G φ =
-      ((leviCivitaConnection IB B).scalarCurvature x / 4) • φ +
-        (2 : ℝ)⁻¹ • s.cliffordRestriction o hQ b ρ hρ x G φ := by
-  simp [weitzenbockTerm]
-
-/-- **The curvature term is bounded by the curvatures**: `‖R_G‖ ≤ K` if `‖G‖ ≤ K` and
-`|Scal| ≤ K`. -/
-theorem norm_weitzenbockTerm_le {x : B} {G : ⋀[ℝ]^2 (TangentSpace IB x)} {K : ℝ} (hG : ‖G‖ ≤ K)
-    (hK : |(leviCivitaConnection IB B).scalarCurvature x| ≤ K) :
-    ‖s.weitzenbockTerm o hQ b ρ hρ x G‖ ≤ K := by
-  have hK₀ : 0 ≤ K := (norm_nonneg _).trans hG
-  refine ContinuousLinearMap.opNorm_le_bound _ hK₀ fun φ ↦ ?_
-  have h := s.norm_cliffordRestriction_apply_le (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) G φ
-  have h2 : √2 ≤ 3 / 2 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
-  rw [weitzenbockTerm_apply]
-  calc _ ≤ ‖((leviCivitaConnection IB B).scalarCurvature x / 4) • φ‖ +
-        ‖(2 : ℝ)⁻¹ • s.cliffordRestriction o hQ b ρ hρ x G φ‖ := norm_add_le _ _
-    _ ≤ K / 4 * ‖φ‖ + 2⁻¹ * (3 / 2 * K * ‖φ‖) := by
-        rw [norm_smul, norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos (four_pos (α := ℝ)),
-          Real.norm_of_nonneg (inv_nonneg.2 zero_le_two)]
-        gcongr
-        exact h.trans (by gcongr)
-    _ = K * ‖φ‖ := by ring
 
 variable [IB.Boundaryless] [SigmaCompactSpace B]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
@@ -221,22 +146,6 @@ local notation "smooth∇⁺" hA => AssociatedBundle.contMDiffCovariantDerivativ
 /-- The chiral Dirac operator `D_A⁺`, over the Levi-Civita connection. -/
 local notation "D⁺" => SpinCStructure.halfSpinorDiracOperator o hQ b ρ hρ s hs A
   (leviCivitaConnection IB B) rfl (isMetricCompatible_leviCivitaConnection IB)
-
-/-- **Harmonic spinors in Weitzenböck form**: if `D_A⁺ ψ = 0` for a smooth positive spinor `ψ`, then
-`∇_A*∇_A ψ + R_F ψ = 0` for the curvature term `R_F = Scal / 4 + C(F) / 2` of `F_A = i F`. -/
-theorem roughLaplacian_add_weitzenbockTerm_eq_zero
-    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) (hA : IsConnectionForm A)
-    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
-    (hψ : ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
-      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)))
-    (hD : ∀ y, D⁺ ψ y = 0) (x : B) :
-    haveI := smooth∇⁺ hA
-    (∇⁺).roughLaplacian (leviCivitaConnection IB B) ψ x +
-      s.weitzenbockTerm o hQ b ρ hρ x F♯[hA, x] (ψ x) = 0 := by
-  have h := s.halfSpinorDiracOperator_halfSpinorDiracOperator_eq hs h₂ hA hψ x
-  rw [funext hD, halfSpinorDiracOperator_def] at h
-  rw [weitzenbockTerm_apply, ← add_assoc]
-  exact h.symm.trans (CovariantDerivative.diracOperator_zero _ _ x)
 
 /-- **The projected Weitzenböck equation at large parameter.** Let `χ` be a smooth positive spinor
 with `D_A⁺ (t χ) = 0` for a real `t ≠ 0`, and suppose that at `x`, for two-vectors `G` and `Ω`,
