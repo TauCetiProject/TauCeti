@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds
-import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # The energy identity on truncated spheres with moving input ends, for cylindrical ends
@@ -42,8 +41,8 @@ counterpart for spheres with moving input ends of
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
-* `integrableOn_hamiltonianCurvature_of_cylindricalEndLift`: on a closed manifold, the curvature of
-  `K` is integrable over the sphere along a continuous map.
+* `integrableOn_hamiltonianCurvature_of_cylindricalEndLift`: for bounded Hamiltonians, the
+  curvature of `K` is integrable over the sphere along a continuous map.
 * `integral_floerEnergyDensity_puncturedSphereTruncation_of_cylindricalEndLift`: the energy identity
   over `Σ_R`.
 * `integral_floerEnergyDensity_of_cylindricalEndLift_of_tendsto`: the energy identity over the
@@ -95,23 +94,18 @@ theorem Floer.eq_puncturedSpherePerturbation_of_notMem_puncturedSphereTruncation
   · -- Every tangent vector of the sphere is the image of a tangent vector of the input end.
     set w := Complex.equivRealProdCLM.symm ζ
     have hw : w.re = ζ.1 := by simp [w]
-    have hd : a i * deriv zero.cylindricalEndLift w ≠ 0 :=
-      mul_ne_zero (ha i) (zero.deriv_cylindricalEndLift_ne_zero w)
     funext x
-    ext v
-    obtain ⟨v, rfl⟩ : ∃ v', v = a i * (deriv zero.cylindricalEndLift w * v') :=
-      ⟨v / (a i * deriv zero.cylindricalEndLift w), by rw [← mul_assoc, mul_div_cancel₀ v hd]⟩
+    refine eq_of_forall_apply_mul_deriv_cylindricalEndLift (ha i) (q := zero) (z := w)
+      fun v ↦ ?_
     rw [equivRealProdCLM_symm_realChart, hKin i w x v (by linarith),
       puncturedSpherePerturbation_cylindricalEndLift hsep hout (hH i) (ha i) (by linarith)]
   · -- The same on the output end.
     set w := Complex.equivRealProdCLM.symm (inf.endSign • ζ)
     have hw : w.re = -ζ.1 := by simp [w]
     funext x
-    ext v
-    obtain ⟨v, rfl⟩ : ∃ v', v = deriv inf.cylindricalEndLift w * v' :=
-      ⟨v / deriv inf.cylindricalEndLift w,
-        (mul_div_cancel₀ v (inf.deriv_cylindricalEndLift_ne_zero w)).symm⟩
-    rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart, hKout w x v (by linarith),
+    refine eq_of_forall_apply_mul_deriv_cylindricalEndLift one_ne_zero (q := inf) (z := w)
+      fun v ↦ ?_
+    rw [one_mul, positiveEndChart_apply, equivRealProdCLM_symm_endChart, hKout w x v (by linarith),
       puncturedSpherePerturbation_cylindricalEndLift_inf hout hHout (by linarith)]
 
 namespace SmoothTwoForm.IsNondegenerate
@@ -150,10 +144,11 @@ private theorem integrableOn_hamiltonianCurvature_puncturedSphereTruncation [Fin
 
 include hω hK hKin hKout hH hHs hHout hHouts ha hsep hout
 
-/-- **The curvature is integrable over the sphere**, along a map into a closed manifold which is
-continuous on the sphere, for a `C¹` perturbation which is `H_i(t) dt` beyond some height on every
-input end and `Hout(t) dt` on the output end. -/
-theorem integrableOn_hamiltonianCurvature_of_cylindricalEndLift [Finite ι] [CompactSpace M]
+/-- **The curvature is integrable over the sphere**, along a map which is continuous on the
+sphere, for a `C¹` perturbation which is `H_i(t) dt` beyond some height on every input end and
+`Hout(t) dt` on the output end, for bounded Hamiltonians, such as those on a closed manifold. -/
+theorem integrableOn_hamiltonianCurvature_of_cylindricalEndLift [Finite ι] {B : ι → ℝ} {Bout : ℝ}
+    (hB : ∀ i t x, |H i t x| ≤ B i) (hBout : ∀ t x, |Hout t x| ≤ Bout)
     (hu : ContinuousOn u (movingEndsDomain c)) :
     IntegrableOn (fun z ↦ ω.hamiltonianCurvature
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
@@ -164,8 +159,6 @@ theorem integrableOn_hamiltonianCurvature_of_cylindricalEndLift [Finite ι] [Com
   set D := Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a (max T₀ 2)
   have hSo : IsOpen S := isOpen_movingEndsDomain c
   have hD : IsCompact D := isCompact_preimage_puncturedSphereTruncation c a _
-  choose B hB using fun i ↦ (hH i).exists_bound_of_continuous_uncurry one_ne_zero (hHs i).continuous
-  obtain ⟨Bout, hBout⟩ := hHout.exists_bound_of_continuous_uncurry one_ne_zero hHouts.continuous
   -- Off the compact set `D` the curvature is that of the datum of the moving input ends.
   have hoff : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
@@ -245,8 +238,8 @@ theorem integral_floerEnergyDensity_puncturedSphereTruncation_of_cylindricalEndL
 
 /-- **The energy identity on a sphere with moving input ends, from the limit of truncated areas.**
 Let `K` be a `C¹` perturbation on the sphere which is `H_i(t) dt` beyond the height `T₀` on every
-input end `i` and `Hout(t) dt` beyond `T₀` on the output end, for period-one `C¹` Hamiltonians on a
-closed manifold, with the ends as in
+input end `i` and `Hout(t) dt` beyond `T₀` on the output end, for bounded period-one `C¹`
+Hamiltonians, such as those on a closed manifold, with the ends as in
 `integral_floerEnergyDensity_puncturedSphereTruncation_of_cylindricalEndLift`. Let `u` be a map
 which is `C¹` on the sphere, with integrable energy density, whose loops along the input ends
 converge pointwise to `x i` and along the output end to `xout`. If the symplectic areas of `u` over
@@ -255,7 +248,8 @@ the truncations `Σ_R` tend to `A` as `R → ∞`, then
 `∫ E = A + ∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt - ∫ R_K(u)`,
 
 the integrals over the sphere. The area density `u^*ω` is not assumed to be integrable. -/
-theorem integral_floerEnergyDensity_of_cylindricalEndLift_of_tendsto [Fintype ι] [CompactSpace M]
+theorem integral_floerEnergyDensity_of_cylindricalEndLift_of_tendsto [Fintype ι] {B : ι → ℝ}
+    {Bout : ℝ} (hB : ∀ i t x, |H i t x| ≤ B i) (hBout : ∀ t x, |Hout t x| ≤ Bout)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u (movingEndsDomain c))
     (hE : IntegrableOn (ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
@@ -275,14 +269,12 @@ theorem integral_floerEnergyDensity_of_cylindricalEndLift_of_tendsto [Fintype ι
         ∫ z in movingEndsDomain c, ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  choose B hB using fun i ↦ (hH i).exists_bound_of_continuous_uncurry one_ne_zero (hHs i).continuous
-  obtain ⟨Bout, hBout⟩ := hHout.exists_bound_of_continuous_uncurry one_ne_zero hHouts.continuous
   -- Both sides of the identity on the truncations converge as `R → ∞`.
   refine tendsto_nhds_unique ((tendsto_setIntegral_puncturedSphereTruncation ha hE).congr' ?_)
     ((hA.add (tendsto_smoothTransition_mul_sum_sub_intervalIntegral hHs hHouts ha hsep hout hB hBout
       hu.continuousOn hx hxout)).sub (tendsto_setIntegral_puncturedSphereTruncation ha
         (hω.integrableOn_hamiltonianCurvature_of_cylindricalEndLift hK hKin hKout hH hHs hHout
-          hHouts ha hsep hout hu.continuousOn)))
+          hHouts ha hsep hout hB hBout hu.continuousOn)))
   filter_upwards [eventually_ge_atTop (max T₀ 2)] with R hR
   rw [hω.integral_floerEnergyDensity_puncturedSphereTruncation_of_cylindricalEndLift hK hKin hKout
     hH hHs hHout hHouts ha hsep hout hu hR,

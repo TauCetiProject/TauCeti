@@ -48,6 +48,8 @@ contractible.
 In the namespace `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere`:
 
 * `congr`: only the values of the map on the sphere matter.
+* `tendsto_input_orbitLoop` and `tendsto_output_orbitLoop`: when the asymptotic loops are
+  contractible orbits, the loops along the ends converge to the loops of the orbits.
 * `contMDiffOn`: Floer solutions are smooth, for smooth `K` and `J`.
 * `mem_periodicSolutions_and_hasLoopLimit_input` and
   `mem_periodicSolutions_and_hasLoopLimit_output`: the asymptotic loops are orbits, and the loops
@@ -152,6 +154,26 @@ theorem setIntegral_floerEnergyDensity_nonneg [Finite ι]
         (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
   setIntegral_nonneg (isOpen_movingEndsDomain c).measurableSet fun z hz ↦
     floerEnergyDensity_nonneg hω (hJt z hz _) (hu.isComplexLinearMap z hz)
+
+/-- Along an input end, a Floer solution whose asymptotic loops are contractible orbits converges to
+the loop of its orbit. -/
+theorem tendsto_input_orbitLoop {X : ι → ℝ → (x : M) → TangentSpace I x}
+    {Xout : ℝ → (x : M) → TangentSpace I x} {x : ∀ i, contractiblePeriodicSolutions (X i) 1}
+    {y : contractiblePeriodicSolutions Xout 1}
+    (hu : IsFloerPuncturedSphere ω c a K J (fun i ↦ (x i).val) y.val u) (i : ι)
+    (t : unitInterval) :
+    Tendsto (u ∘ realChart (fun w ↦ c i + a i * zero.cylindricalEndLift w)) (atTop ×ˢ 𝓝 (t : ℝ))
+      (𝓝 (orbitLoop (x i) t)) := by
+  simpa only [orbitLoop_apply] using hu.tendsto_input i t
+
+/-- Along the output end, a Floer solution whose asymptotic loops are contractible orbits converges
+to the loop of its orbit. -/
+theorem tendsto_output_orbitLoop {X : ι → ℝ → (x : M) → TangentSpace I x}
+    {Xout : ℝ → (x : M) → TangentSpace I x} {x : ∀ i, contractiblePeriodicSolutions (X i) 1}
+    {y : contractiblePeriodicSolutions Xout 1}
+    (hu : IsFloerPuncturedSphere ω c a K J (fun i ↦ (x i).val) y.val u) (t : unitInterval) :
+    Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop y t)) := by
+  simpa only [orbitLoop_apply] using hu.tendsto_output t
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 

@@ -34,7 +34,9 @@ Hamiltonian is `H` at the input `0`. In the coordinates `(s, t)` of the moved en
 input ends with centers `c i`, scales `a i` and period-one Hamiltonians `H i`, and an output
 Hamiltonian `Hout` at `∞`, `TauCeti.Floer.puncturedSpherePerturbation c a H Hout` is the sum of the
 input data and the negative plane datum `TauCeti.Floer.negativePlanePerturbation Hout` of the
-output end.
+output end. Since every tangent vector of the sphere at a point of an end is the image of one of the
+end, two data agree there once their pullbacks along the end lift do
+(`TauCeti.Floer.eq_of_forall_apply_mul_deriv_cylindricalEndLift`).
 
 Suppose that the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in the disc
 `‖w‖ ≤ 2 exp (2π)` on which the output datum vanishes. Then:
@@ -189,6 +191,21 @@ theorem inputEndPerturbation_cylindricalEndLift_apply (hH : Periodic H 1) (ha : 
         (a * (deriv zero.cylindricalEndLift z * v)) =
       v.im * (smoothTransition (z.re - 1) * H z.im x) := by
   rw [inputEndPerturbation_add_mul ha, positivePlanePerturbation_cylindricalEndLift_apply hH]
+
+/-- **Forms which agree along an end lift agree.** Two `ℝ`-linear forms on `ℂ` which agree on the
+image `a (φ_q'(z) v)` of every tangent vector `v` of the end of `q` under the end lift
+`w ↦ c + a φ_q(w)`, `a ≠ 0`, agree: every tangent vector of the sphere is such an image. This
+compares two data on the sphere at a point of an end through their pullbacks along the end lift. -/
+theorem eq_of_forall_apply_mul_deriv_cylindricalEndLift {f g : ℂ →L[ℝ] ℝ} {q : Puncture} {a : ℂ}
+    (ha : a ≠ 0) {z : ℂ}
+    (h : ∀ v, f (a * (deriv q.cylindricalEndLift z * v)) =
+      g (a * (deriv q.cylindricalEndLift z * v))) :
+    f = g := by
+  have hd : a * deriv q.cylindricalEndLift z ≠ 0 :=
+    mul_ne_zero ha (q.deriv_cylindricalEndLift_ne_zero z)
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simpa only [← mul_assoc, mul_div_cancel₀ v hd] using
+    h (v / (a * deriv q.cylindricalEndLift z))
 
 end InputEnd
 

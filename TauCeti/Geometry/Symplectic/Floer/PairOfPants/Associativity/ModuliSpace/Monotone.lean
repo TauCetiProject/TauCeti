@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Monotone.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.ModuliSpace
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -59,8 +58,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   terms of the index.
 * `exists_forall_abs_setIntegral_floerEnergyDensity_sub_div_two_mul_index_le_add_abs`: the estimate
   uniform in the member and the perturbation.
-* `exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_index_le`: the
-  uniform estimate for the associativity family.
+* `exists_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_div_two_mul_index_le`:
+  the uniform estimate for the associativity family.
 * `exists_forall_setIntegral_floerEnergyDensity_associativityPerturbation_le_of_index_le`: the
   energy ceiling.
 * `exists_forall_le_index_of_isFloerPuncturedSphere_associativityPerturbation`: the lower bound for
@@ -255,7 +254,8 @@ constant `C` such that
 all `τ`, all smooth `J` tamed by `σ` and independent of the height far out on the ends, all
 contractible orbits with cap classes, and all Floer solutions `u` with these orbits for the member
 `K_{L,τ}` of the associativity family. -/
-theorem exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_index_le :
+theorem
+    exists_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_div_two_mul_index_le :
     ∃ C : ℝ, ∀ (L τ T₁ : ℝ) (hL : 4 < L)
       (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
       (Jin : Fin 3 → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
@@ -297,9 +297,8 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbati
     u hu ↦ ?_⟩
   have hL₂ : 2 < L := by linarith
   refine (hC L τ 2 T₁ hL _ J Jin Jout
-    (fun z hz x v ↦ (contMDiffAt_uncurry_associativityPerturbation_apply (n := ⊤) hH hHs hHout
-      hHouts hG₀ hG₀s hG₁ hG₁s hL v (q := (τ, z)) hz x).comp (z, x)
-        (((contMDiffAt_const (c := τ)).prodMk_space contMDiffAt_fst).prodMk contMDiffAt_snd))
+    (fun z hz x v ↦ contMDiffAt_uncurry_associativityPerturbation_apply_domain (n := ⊤) hH hHs
+      hHout hHouts hG₀ hG₀s hG₁ hG₁s hL hz x v)
     (fun i z x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL₂ τ (hH i) hz x v)
     (fun z x v hz ↦ associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL₂ τ hHout hz
       x v) hJ hJt hJin hJout x y κ κ' u hu).trans ?_
@@ -310,10 +309,10 @@ theorem exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbati
 
 /-- **The energy ceiling of the associativity family in a positively monotone manifold.** In the
 setting of
-`exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_index_le`, let
-`ν ≥ 0`. For every `N` there is one constant which bounds the energies of all Floer solutions `u`
-of the associativity family with `2 c₁(A_u) + ∑ i, μ(x i, κ i) - μ(y, κ') ≤ N`, for all neck lengths
-`L > 4`, all `τ`, all admissible `J`, and all contractible orbits and cap classes. -/
+`exists_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_div_two_mul_index_le`,
+let `ν ≥ 0`. For every `N` there is one constant which bounds the energies of all Floer solutions
+`u` of the associativity family with `2 c₁(A_u) + ∑ i, μ(x i, κ i) - μ(y, κ') ≤ N`, for all neck
+lengths `L > 4`, all `τ`, all admissible `J`, and all contractible orbits and cap classes. -/
 theorem exists_forall_setIntegral_floerEnergyDensity_associativityPerturbation_le_of_index_le
     (hν : 0 ≤ ν) (N : ℤ) :
     ∃ C : ℝ, ∀ (L τ T₁ : ℝ) (hL : 4 < L)
@@ -346,7 +345,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_associativityPerturbation_l
             (fun z x ↦ associativityPerturbation H Hout G₀ G₁ L τ (equivRealProdCLM.symm z) x
               Complex.I) u z ≤ C := by
   obtain ⟨C, hC⟩ :=
-    exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_index_le
+    exists_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_div_two_mul_index_le
       hσ ha hc hmon hH hHs hHout hHouts hfin hfinout hG₀ hG₀s hG₁ hG₁s
   refine ⟨ν / 2 * N + C, fun L τ T₁ hL J Jin Jout hJ hJt hJin hJout x y κ κ' u hu hN ↦ ?_⟩
   linarith [(abs_le.1 (hC L τ T₁ hL J Jin Jout hJ hJt hJin hJout x y κ κ' u hu)).2,
@@ -354,10 +353,10 @@ theorem exists_forall_setIntegral_floerEnergyDensity_associativityPerturbation_l
 
 /-- **On a positively monotone manifold the index of the solutions of the associativity family is
 bounded below.** In the setting of
-`exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_index_le`, let
-`ν > 0`. Since the energy is nonnegative, `2 c₁(A_u) + ∑ i, μ(x i, κ i) - μ(y, κ')` is at least a
-constant for all Floer solutions `u` of the associativity family, all neck lengths `L > 4`, all `τ`,
-all admissible `J`, and all contractible orbits and cap classes. -/
+`exists_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_div_two_mul_index_le`,
+let `ν > 0`. Since the energy is nonnegative, `2 c₁(A_u) + ∑ i, μ(x i, κ i) - μ(y, κ')` is at least
+a constant for all Floer solutions `u` of the associativity family, all neck lengths `L > 4`, all
+`τ`, all admissible `J`, and all contractible orbits and cap classes. -/
 theorem exists_forall_le_index_of_isFloerPuncturedSphere_associativityPerturbation (hν : 0 < ν) :
     ∃ m : ℤ, ∀ (L τ T₁ : ℝ) (hL : 4 < L)
       (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x))
@@ -384,7 +383,7 @@ theorem exists_forall_le_index_of_isFloerPuncturedSphere_associativityPerturbati
           ∑ i, CappedOrbit.hamiltonianGrading hσ hc (hHs i) ⟨x i, κ i⟩ -
           CappedOrbit.hamiltonianGrading hσ hc hHouts ⟨y, κ'⟩ := by
   obtain ⟨C, hC⟩ :=
-    exists_forall_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_index_le
+    exists_abs_setIntegral_floerEnergyDensity_associativityPerturbation_sub_div_two_mul_index_le
       hσ ha hc hmon hH hHs hHout hHouts hfin hfinout hG₀ hG₀s hG₁ hG₁s
   refine ⟨⌊-C / (ν / 2)⌋, fun L τ T₁ hL J Jin Jout hJ hJt hJin hJout x y κ κ' u hu ↦
     Int.cast_le (R := ℝ).1 ?_⟩

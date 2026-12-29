@@ -44,7 +44,7 @@ truncations of the sphere are consequences.
 In the namespace `TauCeti.SmoothTwoForm.IsFloerPuncturedSphere`:
 
 * `associativityClass_eq_zero_iff`: when the class vanishes.
-* `associativityClass_update` and `associativityClass_vadd_output`: the recapping laws.
+* `associativityClass_update` and `associativityClass_vadd_out`: the recapping laws.
 * `setIntegral_floerEnergyDensity_eq_sum_action_sub_action`: the energy identity.
 
 ## References
@@ -72,28 +72,6 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : SmoothTwoForm I M}
   {K : ℂ → M → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {u : ℝ × ℝ → M}
-
-section Loops
-
-variable {ι : Type*} {c s : ι → ℂ} {X : ι → ℝ → (x : M) → TangentSpace I x}
-  {Xout : ℝ → (x : M) → TangentSpace I x} {x : ∀ i, contractiblePeriodicSolutions (X i) 1}
-  {y : contractiblePeriodicSolutions Xout 1}
-
-/-- Along an input end, a Floer solution converges to the loop of its orbit. -/
-theorem tendsto_input_orbitLoop
-    (hu : IsFloerPuncturedSphere σ c s K J (fun i ↦ (x i).val) y.val u) (i : ι)
-    (t : unitInterval) :
-    Tendsto (u ∘ realChart (fun w ↦ c i + s i * zero.cylindricalEndLift w)) (atTop ×ˢ 𝓝 (t : ℝ))
-      (𝓝 (orbitLoop (x i) t)) := by
-  simpa only [orbitLoop_apply] using hu.tendsto_input i t
-
-/-- Along the output end, a Floer solution converges to the loop of its orbit. -/
-theorem tendsto_output_orbitLoop
-    (hu : IsFloerPuncturedSphere σ c s K J (fun i ↦ (x i).val) y.val u) (t : unitInterval) :
-    Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (orbitLoop y t)) := by
-  simpa only [orbitLoop_apply] using hu.tendsto_output t
-
-end Loops
 
 variable {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
@@ -162,7 +140,7 @@ theorem associativityClass_update (κ : ∀ i, OrbitCapClass a ch (x i)) (κ' : 
 /-- Recapping the output orbit by a class `B` of the period group adds `B` to the class of a Floer
 solution. -/
 @[simp]
-theorem associativityClass_vadd_output (κ : ∀ i, OrbitCapClass a ch (x i))
+theorem associativityClass_vadd_out (κ : ∀ i, OrbitCapClass a ch (x i))
     (κ' : OrbitCapClass a ch y) (B : SphericalPeriodGroup a ch) :
     hu.associativityClass hL κ (B +ᵥ κ') = hu.associativityClass hL κ κ' + B := by
   simp [associativityClass_def, vsub_vadd_eq_vsub_sub]

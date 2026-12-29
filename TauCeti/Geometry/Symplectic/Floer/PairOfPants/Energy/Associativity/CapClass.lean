@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Associativity.Area
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds.Cylindrical
+import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
 # The energy of the associativity family at cap classes of its asymptotic orbits
@@ -169,11 +170,14 @@ theorem integral_floerEnergyDensity_eq_action_add_action_add_action_sub_action
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
   obtain ⟨hs, hsep, hout⟩ := associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le
     (L := L) (by linarith) τ
+  -- The Hamiltonians are bounded, being periodic in time on a compact manifold.
+  choose B hB using fun i ↦ (hH i).exists_bound_of_continuous_uncurry one_ne_zero (hHs i).continuous
+  obtain ⟨Bout, hBout⟩ := hHout.exists_bound_of_continuous_uncurry one_ne_zero hHouts.continuous
   -- The loops at height `R` of the ends converge pointwise as `R → ∞`.
   have hR (t : ℝ) : Tendsto (fun R : ℝ ↦ (R, t)) atTop (atTop ×ˢ 𝓝 t) :=
     tendsto_id.prodMk tendsto_const_nhds
   rw [hω.integral_floerEnergyDensity_of_cylindricalEndLift_of_tendsto hK hKin hKout hH hHs hHout
-      hHouts hs hsep hout (hu.of_le (by simp)) hE (x := ![g₁, g₂, g₃]) (xout := g)
+      hHouts hs hsep hout hB hBout (hu.of_le (by simp)) hE (x := ![g₁, g₂, g₃]) (xout := g)
       (fun i t ↦ by
         fin_cases i
         exacts [((hg₁.tendsto t).comp (hR t)).congr fun R ↦ by simp [Complex.realChart_mk],
@@ -255,9 +259,8 @@ theorem
               x Complex.I) z (u z) := by
   have hL₂ : 2 < L := by linarith
   exact hω.integral_floerEnergyDensity_eq_action_add_action_add_action_sub_action
-    (fun z hz x v ↦ (contMDiffAt_uncurry_associativityPerturbation_apply (n := 1) hH hHs hHout
-      hHouts hG hGs hG' hG's hL v (q := (τ, z)) hz x).comp (z, x)
-        (((contMDiffAt_const (c := τ)).prodMk_space contMDiffAt_fst).prodMk contMDiffAt_snd))
+    (fun z hz x v ↦ contMDiffAt_uncurry_associativityPerturbation_apply_domain (n := 1) hH hHs
+      hHout hHouts hG hGs hG' hG's hL hz x v)
     (fun i z x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL₂ τ (hH i) hz x v)
     (fun z x v hz ↦ associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL₂ τ hHout hz
       x v) hH hHs hHout hHouts hL hu hE hγ₁ hγ₂ hγ₃ hγ hg₁ hg₂ hg₃ hg ha hc₁ hc₂ hc₃ hc κ₁ κ₂ κ₃ κ

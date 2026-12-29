@@ -56,36 +56,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [CompactSpace M]
   {ω : SmoothTwoForm I M}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [CompactSpace M] in
-/-- Let `y` be a one-periodic orbit of a smooth time-dependent vector field `X`, and `w` a smooth
-map of a half-plane `s > T` whose derivative in the direction `(0, ε)` at `(s, ε t)` converges to
-`X_t(y(t))` as `s → ∞`. Then the loops `t ↦ w(s, ε t)` converge to `y` with their velocities. -/
-private theorem hasLoopLimit_comp_mul_of_tendsto_mfderiv {X : ℝ → (x : M) → TangentSpace I x}
-    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent (⊤ : ℕ∞)
-      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-    {y : ℝ → M} (hy : y ∈ periodicSolutions X 1) {w : ℝ × ℝ → M} {T ε : ℝ}
-    (hw : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w (Ioi T ×ˢ univ))
-    (h : ∀ t, Tendsto
-      (fun z ↦ (⟨w z, mfderiv 𝓘(ℝ, ℝ × ℝ) I w z (0, ε)⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝 (ε * t)) (𝓝 ⟨y t, X t (y t)⟩)) :
-    HasLoopLimit I (fun z ↦ w (z.1, ε * z.2)) y := by
-  set R : ℝ × ℝ →L[ℝ] ℝ × ℝ := (ContinuousLinearMap.fst ℝ ℝ ℝ).prod
-    (ε • ContinuousLinearMap.snd ℝ ℝ ℝ)
-  have hR (z : ℝ × ℝ) : R z = (z.1, ε * z.2) := rfl
-  refine .of_mem_periodicSolutions (X := X) hX hy (a := T)
-    ((hw.of_le (by simp)).comp R.contDiff.contMDiff.contMDiffOn fun z hz ↦ ⟨hz, mem_univ _⟩)
-    fun t ↦ ?_
-  refine ((h t).comp (tendsto_id.prodMap ((continuous_const_mul ε).tendsto t))).congr' ?_
-  filter_upwards [(eventually_gt_atTop T).prod_inl (𝓝 t)] with z hz
-  have hd : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I w (R z) :=
-    (hw.contMDiffAt ((isOpen_Ioi.prod isOpen_univ).mem_nhds
-      (show R z ∈ _ from ⟨hz, mem_univ _⟩))).mdifferentiableAt (by simp)
-  have hR₁ : R (0, 1) = (0, ε) := by simp [hR]
-  change _ = (⟨w (R z), mfderiv 𝓘(ℝ, ℝ × ℝ) I (w ∘ R) z (0, 1)⟩ : TangentBundle I M)
-  rw [mfderiv_comp z hd R.differentiableAt.mdifferentiableAt, mfderiv_eq_fderiv, R.fderiv]
-  exact congrArg (fun v ↦ (⟨w (R z), mfderiv 𝓘(ℝ, ℝ × ℝ) I w (R z) v⟩ : TangentBundle I M))
-    hR₁.symm
-
 /-- **A finite-energy solution converges in `C¹` along an end read through an affine map.** Let
 `A(w) = c + a w`, `a ≠ 0`, let the datum `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T` on the end
 of `q`, for a smooth Hamiltonian `H_q` of period one on a closed manifold, and let `A` send the part
@@ -154,8 +124,9 @@ theorem mem_periodicSolutions_and_hasLoopLimit_realChart_add_mul_endChart
       fun z ↦ w (z.1, q.endSign * z.2) :=
     funext fun z ↦ by simp only [w, comp_apply, endChart_eq_positiveEndChart]
   rw [hwR]
-  refine ⟨hyo, hasLoopLimit_comp_mul_of_tendsto_mfderiv
-    (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) hyo hw fun t ↦ ?_⟩
+  refine ⟨hyo, .comp_mul_of_mem_periodicSolutions
+    (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs) hyo
+    ((hw.of_le (by simp)).mono fun z hz ↦ ⟨hz, mem_univ _⟩) fun t ↦ ?_⟩
   have h := hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH' hHp hJ' hJqt hJqp hw hwp hwf hwE
     hlim (q.endSign * t) (0, q.endSign)
   simp only [hamiltonianVectorField_positiveEndHamiltonian_endSign_mul, smul_smul, endSign_mul_self,
