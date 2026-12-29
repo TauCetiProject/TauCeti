@@ -64,6 +64,7 @@ theorem AnalyticAt.clm_apply {𝕜 D E F : Type*} [NontriviallyNormedField 𝕜]
     (hv.prod hB)
 
 /-- The composite of two analytic families of continuous linear maps is analytic. -/
+@[fun_prop]
 theorem AnalyticAt.clm_comp {𝕜 D E F G : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup D] [NormedSpace 𝕜 D] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] {x : D}

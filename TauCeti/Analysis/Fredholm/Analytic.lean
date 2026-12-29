@@ -283,12 +283,14 @@ theorem forall_not_isUnit_or_forall_eventually_isUnit_of_isFredholm {U : Set �
   push Not at h
   -- The non-invertible operators form a closed set, which `T` leaves somewhere on `U`; locally,
   -- `T` stays in it or leaves it off isolated points.
-  have hlocal : ∀ x ∈ U, (∀ᶠ y in 𝓝 x, ¬IsUnit (T y)) ∨ ∀ᶠ y in 𝓝[≠] x, ¬¬IsUnit (T y) :=
-    fun x hx ↦ (eventually_not_isUnit_or_eventually_isUnit (hT x hx) (hF x hx)).imp_right
-      fun h ↦ h.mono fun _ hy ↦ not_not_intro hy
-  simpa using hconn.eventually_notMem_of_exists_notMem (D := {A : V →L[𝕜] V | IsUnit A}ᶜ)
-    Units.isOpen.isClosed_compl (fun x hx ↦ (hT x hx).continuousAt) (fun x hx _ ↦ hlocal x hx)
-    (by simpa using h) hz
+  set D : Set (V →L[𝕜] V) := {A | IsUnit A}ᶜ
+  have hlocal : ∀ x ∈ U, (∀ᶠ y in 𝓝 x, T y ∈ D) ∨ ∀ᶠ y in 𝓝[≠] x, T y ∉ D := by
+    simpa only [D, Set.mem_compl_iff, Set.mem_ofPred_eq, not_not] using
+      fun x hx ↦ eventually_not_isUnit_or_eventually_isUnit (hT x hx) (hF x hx)
+  simpa only [D, Set.mem_compl_iff, Set.mem_ofPred_eq, not_not] using
+    hconn.eventually_notMem_of_exists_notMem Units.isOpen.isClosed_compl
+      (fun x hx ↦ (hT x hx).continuousAt) (fun x hx _ ↦ hlocal x hx)
+      (by simpa only [D, Set.mem_compl_iff, Set.mem_ofPred_eq, not_not] using h) hz
 
 /-- **Analytic Fredholm theorem.** Let `T` be analytic on a neighbourhood of a preconnected set
 `U`, with Fredholm values on `U`. If `T z₀` is invertible at one point `z₀ ∈ U`, then the points
