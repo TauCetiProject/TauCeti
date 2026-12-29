@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Tangent
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Pure
-import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
 import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Sl2Triple
@@ -106,8 +105,7 @@ theorem IsPure.weightElement_eq (hD : D.IsPure) (hΦ : deg Φ = Multiplicative.o
     (hD.isMixedPoint hΦ).weightElement = h := by
   have : CharZero E := algebraRat.charZero E
   have hmix := hD.isMixedPoint hΦ
-  refine sub_eq_zero.1 ((Derivation.eq_zero_iff_forall_differential_eq_zero _).2
-    fun M _ _ _ _ ↦ ?_)
+  refine (hmix.eq_weightElement_of_forall fun M _ _ _ _ i ↦ ?_).symm
   -- Both the weight parts of `φ(Φ)` and the eigenspaces of `h` are monodromy gradings of `N`, and
   -- `φ(Φ)` preserves the eigenspaces of `h`, so the two gradings agree.
   have hG := (hD.isPure_algebraicComp M).isMonodromyGrading hΦ
@@ -121,13 +119,7 @@ theorem IsPure.weightElement_eq (hD : D.IsPure) (hΦ : deg Φ = Multiplicative.o
   have heq := hG.eq_of_le_iSup_inf hG' fun j ↦
     (hmix.isMixed_basePointsRepresentation M).le_iSup_inf_weightPart fun _ hv ↦
       Module.End.mapsTo_genEigenspace_of_comm hcomm.symm _ _ hv
-  -- The weight element and `h` act by the same scalars on the pieces of this grading.
-  rw [map_sub, sub_eq_zero, ← LinearMap.eqLocus_eq_top, eq_top_iff,
-    ← hG'.isInternal.submodule_iSup_eq_top]
-  refine iSup_le fun j v hv ↦ ?_
-  have hv' := hv
-  rw [congrFun heq j, ← hmix.eigenspace_differential_weightElement M j] at hv'
-  exact (Module.End.mem_eigenspace_iff.1 hv').trans (Module.End.mem_eigenspace_iff.1 hv).symm
+  exact (congrFun heq i).ge
 
 /-- **The weight element of a pure parameter belongs to a triple.** Let `(φ, N)` be a pure parameter
 with values in an affine group with finite-dimensional cotangent space, and let `Φ` be a geometric
