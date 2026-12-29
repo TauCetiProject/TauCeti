@@ -56,8 +56,8 @@ example : IsAdic (Ideal.span {PowerSeries.C ((2 : ℕ) : ℤ_[2]), PowerSeries.X
 private theorem hasEval_neg_two : PowerSeries.HasEval (-(2 : ℤ_[2])) := by
   have h₂ : IsTopologicallyNilpotent ((2 : ℕ) : ℤ_[2]) :=
     Huber.PadicInt.isTopologicallyNilpotent_iff_dvd.mpr dvd_rfl
-  have h := IsLinearTopology.isTopologicallyNilpotent_sub_of_pow_prime_pow_eq (e := 1)
-    h₂ Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
+  have h := h₂.sub_of_pow_prime_pow_eq (e := 1)
+    Nat.prime_two (a := (-1 : ℤ_[2])) (b := 1) (by simp [pow_two])
   have he : (-1 : ℤ_[2]) - 1 = -2 := by ring
   exact he ▸ h
 
@@ -124,8 +124,8 @@ example {R B : Type*} [CommRing R] [CommRing B] [IsDomain B] [Algebra R B]
       ∀ x : CycloCompletion R S, taylorAt hn ζ' hζ'.aeval_cyclotomic x =
         PowerSeries.taylorAlgHom hclose (taylorAt hm ζ hζ.aeval_cyclotomic x) := by
   obtain ⟨ζ', hζ', h⟩ :=
-    (IsLinearTopology.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq hpn hp hζ hξ
-      (NeZero.ne m) (NeZero.ne n)).mpr hmn
+    (hζ.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq hξ (NeZero.ne m) (NeZero.ne n)
+      hpn hp).mpr hmn
   have hclose : PowerSeries.HasEval (ζ' - ζ) := by simpa using h.neg
   exact ⟨ζ', hζ', hclose, taylorAt_reexpansion hm hn _ _ hclose⟩
 

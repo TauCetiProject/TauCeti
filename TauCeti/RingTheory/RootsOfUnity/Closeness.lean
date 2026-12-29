@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.RingTheory.AdicCompletion.Topology
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.RingTheory.Jacobson.Basic
@@ -41,10 +40,10 @@ of definition, with no separation hypothesis.
 ## Main results
 
 * `TauCeti.sub_mem_radical_iff_exists_pow_prime_pow_eq`,
-  `IsLinearTopology.isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq`: two roots of unity are
-  close exactly when they have a common `p ^ e`-th power.
+  `IsTopologicallyNilpotent.sub_iff_exists_pow_prime_pow_eq`: two roots of unity are close exactly
+  when they have a common `p ^ e`-th power.
 * `IsPrimitiveRoot.exists_sub_mem_radical_iff_ordCompl_eq`,
-  `IsLinearTopology.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq`: in a ring with a primitive
+  `IsPrimitiveRoot.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq`: in a ring with a primitive
   `n`-th root of unity, a primitive `m`-th root of unity is close to one of them exactly when `m`
   and `n` have the same prime-to-`p` part.
 * `Polynomial.IsRoot.isUnit_one_sub_of_cyclotomic_of_not_isPrimePow`: `1 - ω` is a unit when `ω`
@@ -165,16 +164,16 @@ theorem _root_.IsPrimitiveRoot.exists_sub_mem_radical_iff_ordCompl_eq [IsHausdor
 
 end TauCeti
 
-namespace IsLinearTopology
+section LinearTopology
 
 variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsLinearTopology B B] {p : ℕ} {a b : B}
 
 /-- In a linearly topologized ring in which `p` is topologically nilpotent, two elements with equal
 `p ^ e`-th powers have a topologically nilpotent difference. -/
-theorem isTopologicallyNilpotent_sub_of_pow_prime_pow_eq {e : ℕ}
+theorem IsTopologicallyNilpotent.sub_of_pow_prime_pow_eq {e : ℕ}
     (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) (hab : a ^ p ^ e = b ^ p ^ e) :
     IsTopologicallyNilpotent (a - b) := by
-  refine hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
+  refine IsLinearTopology.hasBasis_ideal.tendsto_right_iff.mpr fun J hJ ↦ ?_
   obtain ⟨k, hk⟩ := Ideal.mem_radical_iff.mp <| TauCeti.sub_mem_radical_of_pow_prime_pow_eq
     (Ideal.mem_radical_iff.mpr (hpn.exists_pow_mem_of_mem_nhds hJ)) hp hab
   filter_upwards [Filter.eventually_ge_atTop k] with n hn
@@ -183,13 +182,14 @@ theorem isTopologicallyNilpotent_sub_of_pow_prime_pow_eq {e : ℕ}
 /-- **Closeness of roots of unity**, topological form. In a linearly topologized `T₁` ring in which
 `p` is topologically nilpotent, let `a` be a unit with `a ^ N = b ^ N`, `N ≠ 0`. Then `a - b` is
 topologically nilpotent if and only if `a` and `b` have a common `p ^ e`-th power. -/
-theorem isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq [T1Space B]
+theorem IsTopologicallyNilpotent.sub_iff_exists_pow_prime_pow_eq [T1Space B]
     (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) (ha : IsUnit a) {N : ℕ} (hN : N ≠ 0)
     (hab : a ^ N = b ^ N) :
     IsTopologicallyNilpotent (a - b) ↔ ∃ e, a ^ p ^ e = b ^ p ^ e := by
   refine ⟨fun h ↦ ⟨N.factorization p, ?_⟩,
-    fun ⟨_, h⟩ ↦ isTopologicallyNilpotent_sub_of_pow_prime_pow_eq hpn hp h⟩
-  rw [← sub_eq_zero, ← Set.mem_singleton_iff, ← ker_nhds, hasBasis_ideal.ker, Set.mem_iInter₂]
+    fun ⟨_, h⟩ ↦ hpn.sub_of_pow_prime_pow_eq hp h⟩
+  rw [← sub_eq_zero, ← Set.mem_singleton_iff, ← ker_nhds, IsLinearTopology.hasBasis_ideal.ker,
+    Set.mem_iInter₂]
   exact fun J hJ ↦ TauCeti.pow_ordProj_sub_pow_ordProj_mem
     (Ideal.mem_radical_iff.mpr (hpn.exists_pow_mem_of_mem_nhds hJ)) hp ha hN hab
     (Ideal.mem_radical_iff.mpr (h.exists_pow_mem_of_mem_nhds hJ))
@@ -198,20 +198,19 @@ theorem isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq [T1Space B]
 with a primitive `n`-th root of unity, in which `p` is topologically nilpotent, and let `a` be a
 primitive `m`-th root of unity in `B`. Some primitive `n`-th root of unity differs from `a` by a
 topologically nilpotent element if and only if `m` and `n` have the same prime-to-`p` part. -/
-theorem exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq [T1Space B] {m n : ℕ}
-    (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) (ha : IsPrimitiveRoot a m)
-    (hb : IsPrimitiveRoot b n) (hm : m ≠ 0) (hn : n ≠ 0) :
+theorem IsPrimitiveRoot.exists_isTopologicallyNilpotent_sub_iff_ordCompl_eq [T1Space B] {m n : ℕ}
+    (ha : IsPrimitiveRoot a m) (hb : IsPrimitiveRoot b n) (hm : m ≠ 0) (hn : n ≠ 0)
+    (hpn : IsTopologicallyNilpotent (p : B)) (hp : p.Prime) :
     (∃ a' : B, IsPrimitiveRoot a' n ∧ IsTopologicallyNilpotent (a - a')) ↔
       ordCompl[p] m = ordCompl[p] n := by
   refine ⟨fun ⟨a', ha', h⟩ ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨_, he⟩ := (isTopologicallyNilpotent_sub_iff_exists_pow_prime_pow_eq hpn hp
-      (ha.isUnit hm) (mul_ne_zero hm hn) (by
-        rw [pow_mul, ha.pow_eq_one, one_pow, pow_mul', ha'.pow_eq_one, one_pow])).mp h
+  · obtain ⟨_, he⟩ := (hpn.sub_iff_exists_pow_prime_pow_eq hp (ha.isUnit hm) (mul_ne_zero hm hn)
+      (by rw [pow_mul, ha.pow_eq_one, one_pow, pow_mul', ha'.pow_eq_one, one_pow])).mp h
     exact ha.ordCompl_eq_of_pow_prime_pow_eq ha' hp he
   · obtain ⟨a', ha', _, he⟩ := ha.exists_pow_prime_pow_eq_of_ordCompl_eq hb h
-    exact ⟨a', ha', isTopologicallyNilpotent_sub_of_pow_prime_pow_eq hpn hp he⟩
+    exact ⟨a', ha', hpn.sub_of_pow_prime_pow_eq hp he⟩
 
-end IsLinearTopology
+end LinearTopology
 
 namespace Polynomial.IsRoot
 
