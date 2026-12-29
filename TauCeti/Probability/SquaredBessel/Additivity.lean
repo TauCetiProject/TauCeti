@@ -23,7 +23,9 @@ independent of `Z`, it also holds conditionally on the past of `Z` together with
 (`TauCeti.Probability.IsBESQLaw.lintegral_mul_exp_of_indepFun`): freeze the value of `Y` and
 integrate over it at the end. Applying this to `Z` given the path of `Z'`, and then to `Z'` given
 the path of `Z`, moves both processes from the level `b` to the level `a`, and the powers of
-`1 + 2λ(b - a)` multiply.
+`1 + 2λ(b - a)` multiply. Zeitouni's notes, Lemma 4.1, prove the same statement for solutions of the
+squared Bessel stochastic differential equation, by Itô's formula; no stochastic calculus is used
+here.
 
 Independence is `ProbabilityTheory.IndepFun` of the two paths on `[0, T]`. The paths are
 null-measurable (`TauCeti.Probability.IsBESQLaw.nullMeasurable_path`), so independence stated as
@@ -38,8 +40,11 @@ factorization of lower integrals gives this hypothesis by
 
 ## References
 
+* Ofer Zeitouni, *Lecture 2: Local time for Brownian motion*, lecture notes,
+  https://cims.nyu.edu/~zeitouni/lecture2.pdf: §4, Lemma 4.1 (additivity).
 * Tokuzo Shiga and Shinzo Watanabe, *Bessel diffusions as a one-parameter family of diffusion
-  processes*, Z. Wahrscheinlichkeitstheorie verw. Gebiete 27 (1973), 37–46.
+  processes*, Z. Wahrscheinlichkeitstheorie verw. Gebiete 27 (1973), 37–46 (the
+  original source of additivity).
 -/
 
 public section
@@ -81,10 +86,10 @@ theorem lintegral_mul_exp_of_indepFun [IsFiniteMeasure P] (hZ : IsBESQLaw P δ x
   exact lintegral_congr fun ω' ↦ hZ.lintegral_mul_exp a b hab hbT lam hlam
     (fun z ↦ G (z, Y ω')) (hG.comp measurable_prodMk_right)
 
-/-- **Additivity of the squared Bessel laws** (Shiga and Watanabe). If `Z` and `Z'` have the squared
-Bessel laws of dimensions `δ` and `δ'` from `x` and `x'` on the horizon `T`, and their paths up to
-`T` are independent, then `Z + Z'` has the squared Bessel law of dimension `δ + δ'` from
-`x + x'`. -/
+/-- **Additivity of the squared Bessel laws** (Shiga and Watanabe; Zeitouni, *Lecture 2*,
+Lemma 4.1). If `Z` and `Z'` have the squared Bessel laws of dimensions `δ` and `δ'` from `x` and
+`x'` on the horizon `T`, and their paths up to `T` are independent, then `Z + Z'` has the squared
+Bessel law of dimension `δ + δ'` from `x + x'`. -/
 theorem add [IsFiniteMeasure P] (hZ : IsBESQLaw P δ x T Z) (hZ' : IsBESQLaw P δ' x' T Z')
     (hind : (fun ω (h : {h : ℝ≥0 // (h : ℝ≥0∞) ≤ T}) ↦ Z h ω) ⟂ᵢ[P]
       fun ω (h : {h : ℝ≥0 // (h : ℝ≥0∞) ≤ T}) ↦ Z' h ω) :
