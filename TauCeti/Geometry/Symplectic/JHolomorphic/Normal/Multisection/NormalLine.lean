@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Compact
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Unbranched
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Vanishing
 
 /-!
@@ -28,6 +28,12 @@ space of a line bundle to `N` and `D_N`. In two cases every nonconstant closed `
   nondegenerate on the unbranched covers of `S` by `C`
   (`TauCeti.SmoothEmbedding.snd_eq_zero_of_genus_le_one`).
 
+If `c₁(N)[S] ≤ 0` and the normal operator is nondegenerate on the finite unbranched coverings of
+`S`, then the only normal multisection of `N` is a multiple of the zero section
+(`TauCeti.SmoothEmbedding.eq_replicate_zero_of_evalFundamentalClass_nonpos`), by
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Multisection.Unbranched`. Here the genus of the
+components of the multisection is not restricted.
+
 These are the exceptional spheres and the covered tori of Taubes's analysis of Seiberg–Witten
 solutions concentrating along `f`, where the curves `u` are the components of the limiting
 `J_N`-cycle. The case of projection degree one through marked points of a counted curve is
@@ -39,6 +45,8 @@ solutions concentrating along `f`, where the curves `u` are the components of th
   of negative degree lie on the zero section.
 * `TauCeti.SmoothEmbedding.snd_eq_zero_of_genus_le_one`: closed curves of genus at most one in the
   normal line of a torus nondegenerate on its covers lie on the zero section.
+* `TauCeti.SmoothEmbedding.eq_replicate_zero_of_evalFundamentalClass_nonpos`: confinement of normal
+  multisections of a normal line of nonpositive degree.
 
 ## References
 
@@ -199,5 +207,65 @@ theorem snd_eq_zero_of_genus_le_one (hS : eulerChar S = 0)
   exact A.snd_eq_zero_of_genus_le_one
     (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
       (by simp) hdim hf) h hZ hu hhol hne hS hC hgap c
+
+/-- **Confinement of normal multisections in a normal line of nonpositive degree.** Let `f` be a
+pseudoholomorphic embedding of a closed connected Riemann surface `S`, with `A`, `ν i` and `μ i` as
+in `TauCeti.SmoothEmbedding.snd_eq_zero_of_evalFundamentalClass_neg`, and suppose that
+`c₁(N)[S] ≤ 0`, as for a square-zero torus. Suppose that the normal operator `D_N` is nondegenerate
+on the finite unbranched coverings of `S` of degree at most `m`: for every holomorphic covering map
+`φ : C → S` of degree at most `m` from a closed connected Riemann surface, a `C¹` section `σ` of
+`φ*N` with `(φ*D_N) σ = 0` vanishes. Then the only normal multisection of `N` of degree `m` for the
+coefficients of `D_N` is `m` times the zero section. No bound on the genus of the components of the
+multisection and no adjunction formula is assumed. -/
+theorem eq_replicate_zero_of_evalFundamentalClass_nonpos
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (A : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      FiniteBundleAtlas ℂ S ℂ (JN).Fiber) {ν μ : Fin A.n → ℂ → ℂ}
+    (h : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := chartedSpaceTotalSpaceProd ℂ ℂ (JN).Fiber
+      IsNormalModelAtlas A.totalSpaceChart (fun i ↦ (A.image i : Set ℂ) ×ˢ univ) ν μ)
+    (hZ : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      ∀ i, ∀ z ∈ A.image i, ∀ v, A.chartZeroOrder DN i z v 1 = ν i z * v + μ i z * conj v)
+    (hdeg : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S) (firstChernClass ℂ (JN).Fiber)).down ≤
+        0)
+    {m : ℕ} {R : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      ∀ x, Multiset ((JN).Fiber x)}
+    (hR : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      A.IsNormalMultisection ν μ m R)
+    (hgap : letI := f.normalSpaceFiberBundle hn hdim
+      letI := f.normalSpaceVectorBundle hn hdim
+      letI := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+      haveI := hNs
+      ∀ (C : Type) [TopologicalSpace C] [ChartedSpace ℂ C] [IsManifold 𝓘(ℂ, ℂ) ∞ C] [T2Space C]
+        [CompactSpace C] [ConnectedSpace C] (φ : C^∞⟮𝓘(ℝ, ℂ), C; 𝓘(ℝ, ℂ), S⟯),
+        IsPseudoholomorphic (ofComplexManifold ℂ C) (ofComplexManifold ℂ S) φ →
+        IsCoveringMap φ → RiemannSurface.degree φ ≤ m →
+        ∀ σ : Π x, ((φ : C → S) *ᵖ (JN).Fiber) x,
+          ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 1
+            (fun x ↦ TotalSpace.mk' ℂ (E := (φ : C → S) *ᵖ (JN).Fiber) x (σ x)) →
+          cauchyRiemannOperatorPullback ℂ (ofComplexManifold ℂ C) φ DN σ = 0 → σ = 0)
+    (x : S) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    R x = Multiset.replicate m 0 := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
+  have := hNs
+  rw [← f.evalFundamentalClass_complexEulerClass_normal J hn hdim hJ] at hdeg
+  exact FiniteBundleAtlas.IsNormalMultisection.eq_replicate_zero_of_evalFundamentalClass_nonpos
+    (isRealCauchyRiemannOperator_normalCauchyRiemannOperator (f := f) (hn := hn) P ℂ
+      (by simp) hdim hf)
+    (f.contMDiffCovariantDerivativeOn_normalCauchyRiemannOperator J hn hdim hJ hf)
+    h hZ hR hdeg hgap x
 
 end TauCeti.SmoothEmbedding
