@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import Mathlib.RingTheory.Derivation.Basic
+import TauCeti.LinearAlgebra.Span.AddMonoidHom
 
 /-!
 # Connections on modules
@@ -224,12 +225,12 @@ theorem isHorizontal_iff_of_span_eq_top (c : ModuleConnection d M) (c' : ModuleC
     c.IsHorizontal c' f ↔ ∀ m ∈ s, c' (f m) = f.rTensor Ω (c m) := by
   rw [isHorizontal_iff]
   refine ⟨fun h m _ ↦ h m, fun h m ↦ ?_⟩
-  have hm : m ∈ Submodule.span A s := hs.symm ▸ Submodule.mem_top
-  induction hm using Submodule.closure_induction with
-  | zero => simp
-  | add x y _ _ hx hy => simp only [map_add, hx, hy]
-  | smul_mem a x hx =>
-    simp only [map_smul, leibniz, h x hx, map_add, LinearMap.rTensor_tmul]
+  refine DFunLike.congr_fun (AddMonoidHom.ext_of_span_eq_top hs
+    (f := c'.toAddMonoidHom.comp f.toAddMonoidHom)
+    (g := (f.rTensor Ω).toAddMonoidHom.comp c.toAddMonoidHom) ?_) m
+  intro a x hx
+  simp only [AddMonoidHom.comp_apply, toAddMonoidHom_apply, LinearMap.toAddMonoidHom_coe,
+    map_smul, leibniz, h x hx, map_add, LinearMap.rTensor_tmul]
 
 @[simp]
 theorem isHorizontal_id (c : ModuleConnection d M) : c.IsHorizontal c LinearMap.id := by

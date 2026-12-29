@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Solution
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Clifford.Projection
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.WallCoordinate
 import TauCeti.Analysis.PDE.SeibergWitten.WallCoordinate
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
@@ -43,6 +43,16 @@ for the model orientation `o`.
 * `TauCeti.OrthonormalFrameBundle.`
   `exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq`: solutions
   at large `r` are irreducible.
+
+## Smoothness assumptions
+
+Every result of this file except the self-duality of the Kähler form assumes that the principal
+bundle of `s_ω` is smooth. Taubes's 1994 paper does not make this assumption, and the library does
+not yet prove it, although `j` is smooth here. The module docstring of
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Dirac` explains why. The irreducibility
+theorem also assumes that the principal bundle of `s_ω ⊗ E` is smooth, which follows from the first
+assumption when the circle bundle of `E` is smooth
+(`TauCeti.SpinCStructure.instContMDiffFiberBundleTwist`).
 
 ## References
 
@@ -123,7 +133,10 @@ variable {oX : Manifold.Orientation IB B (Fin (2 + 2))}
 omit [Fact (finrank ℝ V = 4)] in
 /-- **Taubes's perturbation as a two-form**: when the canonical `Spinᶜ` structure induces the
 orientation of `X`, the two-form of the two-vector `η_r` is `F_A⁺ - (r / 4) ω`, for the curvature
-form `F` of the connection, `F_A = i F`, and the Kähler form `ω` of `j`. -/
+form `F` of the connection, `F_A = i F`, and the Kähler form `ω` of `j`.
+
+The principal bundle of the canonical `Spinᶜ` structure is assumed smooth, which the library does
+not yet prove; see the module docstring. -/
 theorem alternatingFormEquiv_canonicalPerturbation [IB.Boundaryless]
     (hoX : ∀ x, o[x] = oX.orientationAt x)
     (hA₀ : IsConnectionForm A₀) (r : ℝ) (x : B) :
@@ -174,7 +187,10 @@ connection `A` on the determinant circle bundle of `s_ω ⊗ E` and positive hal
 
 `F_A⁺ = q(ψ) + η_r + ζ`, `η_r = F_{A₀}⁺ - (r / 4) ω`,
 
-have `ψ x ≠ 0` for some `x`. The Dirac equation is not assumed. -/
+have `ψ x ≠ 0` for some `x`. The Dirac equation is not assumed.
+
+The principal bundles of `s_ω` and of `s_ω ⊗ E` are assumed smooth, which the library does not yet
+prove for `s_ω`; see the module docstring. -/
 theorem exists_forall_ge_exists_halfSpinor_ne_zero_of_selfDualPart_circleCurvature_twist_eq
     (he : (e.map b.repr.symm).toBasis.orientation = o)
     (hoX : ∀ x, o[x] = oX.orientationAt x) (hω : (j.kahlerTwoForm hj).IsClosed)

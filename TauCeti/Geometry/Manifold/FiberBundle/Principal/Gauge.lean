@@ -141,6 +141,7 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 ## Main results
 
 * `TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`: `Φ_u ∘ Φ_v = Φ_{u v}`.
+* `TauCeti.PrincipalBundle.mfderiv_proj_mfderiv_gaugeMap`: `dπ (dΦ_u v) = dπ v`.
 * `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`: exponentials of tensorial zero-forms
   are gauge functions.
 * `TauCeti.PrincipalBundle.basedGaugeGroup_op_smul`: the based gauge group only depends on the
@@ -288,6 +289,22 @@ theorem gaugeMap_injective [PrincipalBundle G P] :
   funext x
   have h' := congrFun h x
   rwa [gaugeMap_apply, gaugeMap_apply, op_smul_eq_op_smul_iff] at h'
+
+/-- The map `Φ_u : x ↦ x · u(x)` covers the identity of the base also on tangent vectors:
+`dπ (dΦ_u v) = dπ v`. -/
+theorem mfderiv_proj_mfderiv_gaugeMap {u : ManifoldTotalSpace G P → G} {x : ManifoldTotalSpace G P}
+    (hu : MDifferentiableAt (IB.prod IG) (IB.prod IG) (gaugeMap u) x)
+    (v : TangentSpace (IB.prod IG) x) :
+    mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) (gaugeMap u x)
+        (mfderiv (IB.prod IG) (IB.prod IG) (gaugeMap u) x v) =
+      mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) x v := by
+  -- `Φ_u` is the fibrewise map `p ↦ p · u(p)`.
+  have h : ManifoldTotalSpace.fiberwiseMap (F := G) (F' := G) (gaugeFiberMap u) = gaugeMap u := by
+    funext y
+    obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
+    rw [ManifoldTotalSpace.fiberwiseMap_homeomorph, homeomorph_gaugeFiberMap]
+  rw [← h] at hu ⊢
+  exact ManifoldTotalSpace.mfderiv_proj_mfderiv_fiberwiseMap hu v
 
 /-! ### The gauge group -/
 
@@ -878,12 +895,7 @@ theorem mpullback_gaugeMap (hη : IsAdTensorialForm η) {u : ManifoldTotalSpace 
   · -- `Φ_u` covers the identity, so it maps the vertical vector `ξ♯` to a vertical vector.
     rw [SmoothForm.mpullback_apply]
     refine hη.apply_eq_zero_of_mfderiv_proj_eq_zero _ (j := i) ?_
-    have hcomp := mfderiv_comp x
-      ((ManifoldTotalSpace.contMDiff_proj 1 G P IB IG).mdifferentiable one_ne_zero
-        (gaugeMap u x)) ((hΦ x).mdifferentiableAt (by simp))
-    rw [show ManifoldTotalSpace.proj G P ∘ gaugeMap u = ManifoldTotalSpace.proj G P from
-      funext (proj_gaugeMap u)] at hcomp
-    rw [update_self, ← ContinuousLinearMap.comp_apply, ← hcomp]
+    rw [update_self, mfderiv_proj_mfderiv_gaugeMap ((hΦ x).mdifferentiableAt (by simp))]
     exact mfderiv_proj_rightFundamentalVectorField x ξ
   · -- `Φ_u` commutes with right translations, which transform `η` by `Ad(g⁻¹)`.
     rw [SmoothForm.mpullback_mpullback,

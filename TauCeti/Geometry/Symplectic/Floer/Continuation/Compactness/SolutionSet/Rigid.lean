@@ -10,9 +10,10 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
-import TauCeti.Algebra.Order.Floor.Ring
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Data.Set.Infinite
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.LocalUniqueness
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.InjectivityEstimate
@@ -33,9 +34,11 @@ nondegenerate. Finiteness then holds under two further hypotheses.
 
 * **Regularity.** The linearized operator `D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of every such
   solution is injective. An operator of index zero that is onto is injective.
-* **No breaking.** The energy bound and the actions of the orbits prevent a Floer cylinder from
-  breaking off at an end. This holds when no orbit has its action in the gap that the energy
-  allows (`TauCeti.SymplecticForm.finite_setOf_mem_floerCylinderSet_and_tendsto_of_forall_notMem`).
+* **No breaking.** No Floer cylinder breaks off at an end. This holds when no orbit has its action
+  in the gap that the energy allows
+  (`TauCeti.SymplecticForm.finite_setOf_mem_floerCylinderSet_and_tendsto_of_forall_notMem`), and,
+  for regular data, when the two orbits have the same Conley–Zehnder index
+  (`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index`).
 
 The case of the continuation homotopies of Hamiltonians and of almost complex structures is
 `TauCeti.SymplecticForm.finite_setOf_mem_floerCylinderSet_continuationHomotopy_and_tendsto`.
@@ -102,17 +105,8 @@ theorem exists_pos_forall_eq_of_mem_floerCylinderSet
   obtain ⟨M, hM⟩ := exists_forall_norm_fderiv_le_of_mem_floerCylinderSet hcyl (hKs.of_le (by simp))
     (hKt.of_le (by simp)) (hJ.of_le (by simp)) hKsper hKtper hB hJt E
   -- The data factor through the compact rectangle `[-|R|, |R|] × [0, 1]`.
-  set φ : ℝ × ℝ → ℝ × ℝ := fun z ↦
-    (projIcc (-|R|) |R| (neg_le_self (abs_nonneg R)) z.1, Int.fract z.2)
   set Q : Set (ℝ × ℝ) := Icc (-|R|) |R| ×ˢ Icc 0 1
-  have hφQ (z : ℝ × ℝ) : φ z ∈ Q :=
-    ⟨Subtype.coe_prop _, Int.fract_nonneg _, (Int.fract_lt_one _).le⟩
-  have hdata (z : ℝ × ℝ) : J (φ z) = J z ∧ Ks (φ z) = Ks z ∧ Kt (φ z) = Kt z := by
-    obtain ⟨h₁, h₂, h₃⟩ := hcyl.eq_projIcc z.1 z.2
-    refine ⟨.trans ?_ h₁.symm, .trans ?_ h₂.symm, .trans ?_ h₃.symm⟩
-    · exact (Function.Periodic.apply_fract (f := fun t ↦ J (_, t)) (hJper _) z.2)
-    · exact (Function.Periodic.apply_fract (f := fun t ↦ Ks (_, t)) (hKsper _) z.2)
-    · exact (Function.Periodic.apply_fract (f := fun t ↦ Kt (_, t)) (hKtper _) z.2)
+  choose φ hφQ hdata using hcyl.exists_mem_Icc_prod_Icc_eq hJper hKsper hKtper
   have hQB : IsCompact (Q ×ˢ B) := (isCompact_Icc.prod isCompact_Icc).prod hB
   -- The slice defect of `v` is bounded.
   obtain ⟨M', hM'⟩ := hQB.exists_bound_of_continuousOn (f := fun q : (ℝ × ℝ) × V ↦
@@ -224,9 +218,11 @@ energy at most `E`, and suppose
 
 * that the linearized operator `D_u : W^{1,2}(ℝ × S¹, V) → L²(ℝ × S¹, V)` of each of them is
   injective, as for regular solutions of index zero;
-* that no Floer cylinder breaks off: a cylinder in `B` of energy at most `E` from `y₋` to `y₊` with
-  `A(x₋) ≤ A(y₋) ≤ A(x₋) + E` and `A(x₊) - E ≤ A(y₊) ≤ A(x₊)`, where `E` stands for `max E 0`, has
-  `A(y₋) = A(x₋)` and `A(y₊) = A(x₊)`.
+* that no Floer cylinder breaks off: a cylinder in `B` of energy at most `E` from `y₋` to `y₊` has
+  `A(y₋) = A(x₋)` and `A(y₊) = A(x₊)`, if `A(x₋) ≤ A(y₋) ≤ A(x₋) + E` and
+  `A(x₊) - E ≤ A(y₊) ≤ A(x₊)`, where `E` stands for `max E 0`, and if finite chains of connecting
+  trajectories in `B` along which the action increases run from `x₋` to `y₋` for `(H₋, J₋)` and from
+  `y₊` to `x₊` for `(H₊, J₊)`.
 
 Then there are only finitely many of them. -/
 theorem finite_setOf_mem_floerCylinderSet_and_tendsto
@@ -242,6 +238,8 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
         Icc (ω.hamiltonianAction Hm xm) (ω.hamiltonianAction Hm xm + max E 0) →
       ω.hamiltonianAction Hp yp ∈
         Icc (ω.hamiltonianAction Hp xp - max E 0) (ω.hamiltonianAction Hp xp) →
+      Relation.ReflTransGen (ω.IsActionIncreasingConnection Hm Jm B) xm ym →
+      Relation.ReflTransGen (ω.IsActionIncreasingConnection Hp Jp B) yp xp →
       ω.hamiltonianAction Hm xm = ω.hamiltonianAction Hm ym ∧
         ω.hamiltonianAction Hp xp = ω.hamiltonianAction Hp yp) :
     {u ∈ ω.floerCylinderSet J Ks Kt B E | Tendsto (fun s ↦ u (s, 0)) atBot (𝓝 (xm 0)) ∧
@@ -268,6 +266,10 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto
       hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hxm hym hwm hvm)
     (hamiltonianAction_mem_Icc_of_tendstoLocallyUniformly_atTop hcyl hKs hKt hJ hKsper hKtper
       hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hxp hyp hwp hvp)
+    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot hcyl hKt hJ
+      hKsper hKtper hJper hB hJt hLm hndm (fun n ↦ (hf (φ n)).1) hv hlim hdlim hwm hvm)
+    (reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop hcyl hKt hJ
+      hKtper hJper hB hJt hLp hndp (fun n ↦ (hf (φ n)).1) hv hlim hdlim hwp hvp)
   obtain ⟨rfl, rfl, hunif⟩ := eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl hKs hKt hJ
     hKsper hKtper hJper hB hJt (fun n ↦ (hf (φ n)).1) hv hlim hdlim hLm hLp hndm hndp hxm hxp hym
     hyp hwm hwp hvm hvp hAm hAp
@@ -303,7 +305,7 @@ theorem finite_setOf_mem_floerCylinderSet_and_tendsto_of_forall_notMem
     {u ∈ ω.floerCylinderSet J Ks Kt B E | Tendsto (fun s ↦ u (s, 0)) atBot (𝓝 (xm 0)) ∧
       Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (xp 0))}.Finite := by
   refine finite_setOf_mem_floerCylinderSet_and_tendsto hcyl hKs hKt hJ hKsper hKtper hJper hB hJc
-    hLm hLp hndm hndp hxm hxp hinj fun v hv ym yp hymper hym hypper hyp hvm hvp hAm hAp ↦ ?_
+    hLm hLp hndm hndp hxm hxp hinj fun v hv ym yp hymper hym hypper hyp hvm hvp hAm hAp _ _ ↦ ?_
   have hm := hgapm ym hymper hym
     (mem_of_tendsto_of_mem_floerCylinderSet hB.isClosed hv hvm.tendsto_at)
   have hp := hgapp yp hypper hyp

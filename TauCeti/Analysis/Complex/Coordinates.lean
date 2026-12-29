@@ -24,7 +24,9 @@ linearly independent. A point `c ± t * I` of a vertical line with `c ≠ 0` is 
 (`Complex.ofReal_add_mul_I_ne_zero`, `Complex.ofReal_sub_mul_I_ne_zero`), and with `c ≠ 1` the
 point `c + t * I` is different from `1` (`Complex.ofReal_add_mul_I_sub_one_ne_zero`). Its
 product with the mirror point `c - t * I` is `c ^ 2 + t ^ 2`
-(`Complex.ofReal_add_mul_I_mul_sub_mul_I`).
+(`Complex.ofReal_add_mul_I_mul_sub_mul_I`). For arbitrary real `x` and `y`, the point `x + y * I`
+is nonzero exactly when `x ^ 2 + y ^ 2` is positive
+(`Complex.ofReal_add_ofReal_mul_I_ne_zero_iff`).
 
 In the frame of a nonzero direction `v`, the point `v (s ± h i)` on either side of the line through
 `v s` with direction `v` has imaginary coordinate `±h`
@@ -115,6 +117,12 @@ theorem linearIndependent_one_zero_I_zero_zero_one :
 `Complex.ne_zero_of_re_pos` covers only the positive-real-part case. -/
 theorem ofReal_add_mul_I_ne_zero {c : ℝ} (hc : c ≠ 0) (t : ℝ) : (c : ℂ) + t * I ≠ 0 :=
   fun h ↦ hc (by simpa using congrArg Complex.re h)
+
+/-- The point `x + y * I` with real coordinates `x` and `y` is nonzero exactly when
+`x ^ 2 + y ^ 2` is positive. -/
+theorem ofReal_add_ofReal_mul_I_ne_zero_iff {x y : ℝ} :
+    (x + y * I : ℂ) ≠ 0 ↔ 0 < x ^ 2 + y ^ 2 := by
+  rw [← normSq_pos, normSq_add_mul_I]
 
 /-- The mirror point `c - t * I` of the vertical line `Re z = c` is nonzero as soon as `c` is. -/
 theorem ofReal_sub_mul_I_ne_zero {c : ℝ} (hc : c ≠ 0) (t : ℝ) : (c : ℂ) - t * I ≠ 0 :=
