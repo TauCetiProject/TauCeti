@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.PolynomialApproximation.AveragedTaylor
 import TauCeti.Analysis.Calculus.Taylor.Monomial
+import TauCeti.MeasureTheory.Integral.Bochner.Support
+import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -106,7 +108,7 @@ theorem averagedTaylorPolynomial_monomial_apply {m : ℕ} (hφ : ContDiff ℝ m 
   have htaylor (y : EuclideanSpace ℝ (Fin 1)) :
       taylorPolynomial m (fun z : EuclideanSpace ℝ (Fin 1) ↦ z 0 ^ r) y x =
         ∑ k ∈ Finset.range (m + 1), (r.choose k : ℝ) * y 0 ^ (r - k) * (x 0 - y 0) ^ k :=
-    taylorPolynomial_clm_pow m r (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)) y x
+    taylorPolynomial_continuousLinearMap_pow m r (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)) y x
   have hint (k : ℕ) : Integrable (fun y : EuclideanSpace ℝ (Fin 1) ↦
       (r.choose k : ℝ) * y 0 ^ (r - k) * (x 0 - y 0) ^ k * φ y) := by
     exact Continuous.integrable_of_hasCompactSupport (by fun_prop) hsupp.mul_left
@@ -161,71 +163,44 @@ theorem averagedTaylorPolynomial_one_monomial_succ (hφ : ContDiff ℝ (1 : ℕ)
 
 /-- For an even cutoff, every odd moment vanishes, so `Q⁰ (x ^ r) = 0` for odd `r`; in particular
 `Q⁰ x = 0`. -/
-theorem averagedTaylorPolynomial_zero_monomial_of_odd (hφ : ContDiff ℝ (0 : ℕ) φ)
+theorem averagedTaylorPolynomial_zero_monomial_eq_zero_of_even_of_odd (hφ : ContDiff ℝ (0 : ℕ) φ)
     (hsupp : HasCompactSupport φ) (heven : ∀ y, φ (-y) = φ y) {r : ℕ} (hr : Odd r) :
     (averagedTaylorPolynomial (volume.restrict interval) 0 φ hφ hsupp (monomial r) :
         EuclideanSpace ℝ (Fin 1) → ℝ) = 0 := by
   ext x
-  have hsymm : -interval = interval := by
-    ext y
-    simp only [Set.mem_neg, SetLike.mem_coe, PDE.mem_intervalDomain, PiLp.neg_apply, mem_Ioo]
-    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+  have hsymm : -interval = interval := by rw [interval_eq_ball, neg_ball, neg_zero]
   rw [averagedTaylorPolynomial_apply, Pi.zero_apply,
     integral_congr_ae ((coeFn_monomial r).mono fun y hy ↦ by rw [hy])]
   exact setIntegral_eq_zero_of_odd hsymm
     (.of_forall fun y ↦ by simp [heven y, hr.neg_pow])
 
-/-- A function vanishing outside the compact set `tsupport φ`, for an integrable `φ`, times a
-continuous function is integrable. -/
-private theorem integrable_mul_of_hasCompactSupport {g : EuclideanSpace ℝ (Fin 1) → ℝ}
-    (hg : Continuous g) (hsupp : HasCompactSupport φ) (hφi : Integrable φ) :
-    Integrable fun y ↦ g y * φ y :=
-  (integrableOn_iff_integrable_of_support_subset
-    ((Function.support_mul_subset_right _ _).trans (subset_tsupport φ))).1
-    (hφi.integrableOn.continuousOn_mul hg.continuousOn hsupp)
-
-/-- Against a nonnegative compactly supported weight `φ` of integral one, a continuous function
-that is positive almost everywhere on the support of `φ` has positive integral. -/
-private theorem integral_mul_pos {g : EuclideanSpace ℝ (Fin 1) → ℝ} (hg : Continuous g)
-    (hsupp : HasCompactSupport φ) (hφ0 : 0 ≤ φ) (hφ1 : ∫ y, φ y = 1)
-    (hgφ : ∀ᵐ y, φ y ≠ 0 → 0 < g y) : 0 < ∫ y, g y * φ y := by
-  have hφi : Integrable φ := .of_integral_ne_zero (by rw [hφ1]; exact one_ne_zero)
-  have hnn : 0 ≤ᵐ[volume] fun y ↦ g y * φ y := hgφ.mono fun y hy ↦ by
-    by_cases h : φ y = 0
-    · simp [h]
-    · exact mul_nonneg (hy h).le (hφ0 y)
-  refine (integral_nonneg_of_ae hnn).lt_of_ne fun h ↦ ?_
-  -- If the integral vanishes, then `g φ = 0` almost everywhere, hence `φ = 0` almost everywhere.
-  have hae := (integral_eq_zero_iff_of_nonneg_ae hnn
-    (integrable_mul_of_hasCompactSupport hg hsupp hφi)).1 h.symm
-  have hφae : φ =ᵐ[volume] 0 := by
-    filter_upwards [hae, hgφ] with y hy hgy
-    by_contra h
-    exact mul_ne_zero (hgy h).ne' h hy
-  rw [integral_congr_ae hφae] at hφ1
-  simp at hφ1
-
 /-- For a nonnegative compactly supported cutoff of integral one, the second moment `μ₂` is
 positive. -/
 theorem integral_sq_mul_pos (hsupp : HasCompactSupport φ) (hφ0 : 0 ≤ φ) (hφ1 : ∫ y, φ y = 1) :
-    0 < ∫ y, y 0 ^ 2 * φ y :=
-  integral_mul_pos (by fun_prop) hsupp hφ0 hφ1 <| by
-    filter_upwards [Measure.ae_ne volume (0 : EuclideanSpace ℝ (Fin 1))] with y hy _
-    have hy0 : y 0 ≠ 0 := fun h ↦ hy (by ext i; fin_cases i; simpa using h)
-    positivity
+    0 < ∫ y, y 0 ^ 2 * φ y := by
+  have hφi : Integrable φ := .of_integral_ne_zero (by simp [hφ1])
+  refine integral_mul_pos_of_ae_pos (.of_forall hφ0) (by simp [hφ1])
+    (hφi.locallyIntegrable.integrable_continuous_smul_of_hasCompactSupport
+      (g := fun y ↦ y 0 ^ 2) hsupp (by fun_prop)) ?_
+  filter_upwards [Measure.ae_ne volume (0 : EuclideanSpace ℝ (Fin 1))] with y hy _
+  have hy0 : y 0 ≠ 0 := fun h ↦ hy (by ext i; fin_cases i; simpa using h)
+  positivity
 
 /-- For a nonnegative compactly supported cutoff of integral one supported in `(-1, 1)`, the
 second moment `μ₂` is less than one. -/
 theorem integral_sq_mul_lt_one (hsupp : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ interval)
     (hφ0 : 0 ≤ φ) (hφ1 : ∫ y, φ y = 1) : ∫ y, y 0 ^ 2 * φ y < 1 := by
+  have hφi : Integrable φ := .of_integral_ne_zero (by simp [hφ1])
+  have hint {g : EuclideanSpace ℝ (Fin 1) → ℝ} (hg : Continuous g) :
+      Integrable fun y ↦ g y * φ y :=
+    hφi.locallyIntegrable.integrable_continuous_smul_of_hasCompactSupport hsupp hg
   have hpos : 0 < ∫ y, (1 - y 0 ^ 2) * φ y :=
-    integral_mul_pos (by fun_prop) hsupp hφ0 hφ1 <| .of_forall fun y hy ↦ by
-      have hy : y 0 ∈ Ioo (-1 : ℝ) 1 := by simpa using hφΩ (subset_tsupport φ hy)
-      nlinarith [hy.1, hy.2]
-  have hφi : Integrable φ := .of_integral_ne_zero (by rw [hφ1]; exact one_ne_zero)
+    integral_mul_pos_of_ae_pos (.of_forall hφ0) (by simp [hφ1]) (hint (by fun_prop)) <|
+      .of_forall fun y hy ↦ by
+        have hy : y 0 ∈ Ioo (-1 : ℝ) 1 := by simpa using hφΩ (subset_tsupport φ hy)
+        nlinarith [hy.1, hy.2]
   simp_rw [sub_mul, one_mul] at hpos
-  rw [integral_sub hφi (integrable_mul_of_hasCompactSupport (g := fun y ↦ y 0 ^ 2)
-    (by fun_prop) hsupp hφi), hφ1] at hpos
+  rw [integral_sub hφi (hint (g := fun y ↦ y 0 ^ 2) (by fun_prop)), hφ1] at hpos
   linarith
 
 /-- For a nonnegative `C⁰` cutoff of integral one supported in `(-1, 1)`, every value of `Q⁰ x²`

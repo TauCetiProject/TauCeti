@@ -74,6 +74,8 @@ soon as its integrals against all compactly supported continuous functions vanis
 * `TauCeti.exists_seq_compactlySupported_forall_integral_eq_imp_eq`: on a locally compact, second
   countable Hausdorff space, a single sequence of compactly supported continuous functions
   determines the measures that are finite on compact sets.
+* `MeasureTheory.LocallyIntegrable.integrable_continuous_smul_of_hasCompactSupport`: `g • f` is
+  integrable when `f` is locally integrable with compact support and `g` is continuous.
 * `TauCeti.integrable_smul_of_eqOn_compact`: `p • a` is integrable when `a` is continuous and
   vanishes off a compact set `K` on which `p` agrees with a continuous function; `p` itself need
   not be measurable.
@@ -314,6 +316,19 @@ theorem integrable_of_forall_lintegral_lt_top {X E : Type*} [TopologicalSpace X]
     simp only [g, CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk, eNorm_eq_nnNorm]
   refine ⟨(hf.stronglyMeasurable_of_hasCompactSupport hs).aestronglyMeasurable, ?_⟩
   simpa only [HasFiniteIntegral, hg] using h g
+
+/-- If `f` is locally integrable with compact support and `g` is continuous, then `g • f` is
+integrable. In Mathlib's `LocallyIntegrable.integrable_smul_left_of_hasCompactSupport` it is instead
+the continuous factor that has compact support. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.integrable_continuous_smul_of_hasCompactSupport
+    {X E 𝕜 : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [NormedAddCommGroup E] [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [SecondCountableTopologyEither X 𝕜] {μ : Measure X} {f : X → E} {g : X → 𝕜}
+    (hf : LocallyIntegrable f μ) (hcf : HasCompactSupport f) (hg : Continuous g) :
+    Integrable (fun x ↦ g x • f x) μ :=
+  ((hf.integrableOn_isCompact hcf).continuousOn_smul_of_subset hg.continuousOn hcf
+    (isClosed_tsupport f).measurableSet subset_rfl).integrable_of_forall_notMem_eq_zero
+    fun x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
 
 /-- **Integrability against a function that is continuous on the support.** If `a` is continuous
 and vanishes off a compact set `K`, and `p` agrees on `K` with a continuous function `p'`, then
