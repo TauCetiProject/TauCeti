@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FloatingPoint.PriestSum.Basic
+import Mathlib.Algebra.Group.Subgroup.Order
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
+import TauCeti.Algebra.Order.Group.ZMultiples
 import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.StandardModel
 
 /-!
@@ -91,7 +93,8 @@ private theorem PriestState.snd_eq_zero_or (h : F.IsRoundToNearest rnd) (hβ : F
   refine or_iff_not_imp_left.2 fun h0 ↦ h.abs_round_le (F.abs_mem_numbers_iff.2 hp.fst_mem) ?_
   have hu := F.unitRoundoff_pos .nearest
   have hu₄ := F.unitRoundoff_nearest_le_one_div_four
-  have hc := (value_one_le_abs_of_mem_zmultiples hp.snd_grid h0).trans hp.abs_snd_le
+  have hc := (le_of_mem_zmultiples (F.value_pos.2 one_pos) (abs_mem_iff.2 hp.snd_grid)
+    (abs_pos.2 h0)).trans hp.abs_snd_le
   have hx := abs_add_value_one_le_of_mem_zmultiples hxe hlt
   rw [value_one_eq hβ] at hc hx
   have hs : (F.radix : ℝ) ^ (e + 1) ≤ |p.1| := le_of_mul_le_mul_left hc hu
@@ -126,12 +129,12 @@ private theorem eq_zero_or_abs_round_add_le (h : F.IsRoundToNearest rnd) (hβ : 
     by_contra! hlt
     exact (h.le_abs_round (F.abs_mem_numbers_iff.2 hy) hlt.le).not_gt hyt
   have hylt := F.abs_lt_radix_zpow_exponent_add_one y
-  have hsum : rnd (s + y) = s + y := h.eq_of_mem <|
-    mem_numbers_of_mem_zmultiples_value_one (F.emin_le_exponent y)
-      (exponent_le_emax_of_abs_le_maxFinite hy0 (F.abs_le_maxFinite hy)) hgrid (hle.trans_lt hylt)
+  have hsum : rnd (s + y) = s + y := h.eq_of_mem <| by
+    simpa using sub_mem_numbers_of_abs_sub_le_min hs (F.neg_mem_numbers_iff.2 hy)
+      (by simpa using ⟨hle.trans hsy, hle⟩)
   rw [hsum] at hv h0 ⊢
   rw [hv, sub_self, add_zero]
-  have hunit := value_one_le_abs_of_mem_zmultiples hgrid h0
+  have hunit := le_of_mem_zmultiples (F.value_pos.2 one_pos) (abs_mem_iff.2 hgrid) (abs_pos.2 h0)
   rw [value_one_eq hβ] at hunit
   exact hw.trans ((mul_le_mul_of_nonneg_left hylt.le hu.le).trans hunit)
 

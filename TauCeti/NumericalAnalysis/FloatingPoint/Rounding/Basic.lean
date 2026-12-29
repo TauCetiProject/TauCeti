@@ -856,9 +856,8 @@ theorem IsRoundToNearest.round_mem_zmultiples_value_one {rnd : ℝ → ℝ} (h :
   rcases lt_or_ge |x| ((F.radix : ℝ) ^ (e + 1)) with hlt | hge
   · rwa [h.eq_of_mem (mem_numbers_of_mem_zmultiples_value_one hlo he hx hlt)]
   refine mem_zmultiples_value_one_of_le_exponent (h.mem_numbers x) fun _ ↦ ?_
-  have hlog := (Int.zpow_le_iff_le_log F.one_lt_radix_nat
-    ((zpow_pos F.radix_pos _).trans_le hge)).1 hge
-  have hexp := F.log_le_exponent x
+  have hexp := (zpow_lt_zpow_iff_right₀ F.one_lt_radix).1
+    (hge.trans_lt (F.abs_lt_radix_zpow_exponent_add_one x))
   have hmin := h.min_exponent_emax_le x
   omega
 
