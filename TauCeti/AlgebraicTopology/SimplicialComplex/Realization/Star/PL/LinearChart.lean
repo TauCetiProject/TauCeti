@@ -9,10 +9,10 @@ public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Star.ChartedSpace
 public import TauCeti.Geometry.Manifold.PLGroupoid.Transition
-import Mathlib.Topology.LocalAtTarget
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.StdSimplex.Faces
+import TauCeti.Topology.Closure
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Topology.PL.Inverse
 
@@ -225,16 +225,10 @@ theorem exists_chartedSpace_hasGroupoid_PLGroupoid_of_injOn_linearExtension {H :
     have hv : vertex K v ∈ K.openStarRealization v := by
       simp [mem_openStarRealization, vertex_val]
     obtain ⟨a, ha⟩ := hrange v ⟨vertex K v, hv, rfl⟩
-    obtain ⟨T, hT, hTsub⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp <|
-      I.image_mem_nhdsWithin ((hopen v).mem_nhds (by rw [mem_preimage, ha]; exact ⟨_, hv, rfl⟩))
-    obtain ⟨z, hzT, hz⟩ := mem_closure_iff_nhds.mp (I.range_subset_closure_interior ⟨a, rfl⟩) _
-      (interior_mem_nhds.mpr hT)
-    have hzi : z ∈ interior (T ∩ range I) := by
-      rw [interior_inter]
-      exact ⟨hzT, hz⟩
-    refine ⟨z, interior_mono (fun w hw => ?_) hzi⟩
-    obtain ⟨b, hb, rfl⟩ := hTsub hw
-    exact hb
+    have := mem_closure_interior_of_mem_nhdsWithin
+      (I.image_mem_nhdsWithin ((hopen v).mem_nhds (by rw [mem_preimage, ha]; exact ⟨_, hv, rfl⟩)))
+      (I.range_subset_closure_interior ⟨a, rfl⟩)
+    exact (closure_nonempty_iff.mp ⟨_, this⟩).mono (interior_mono (image_preimage_subset _ _))
   choose c hcs hct hc using fun v =>
     exists_openPartialHomeomorph_openStar_linearExtension I.isClosedEmbedding.isEmbedding
       (toFinite _) (hinj v) (hrange v) (hopen v)

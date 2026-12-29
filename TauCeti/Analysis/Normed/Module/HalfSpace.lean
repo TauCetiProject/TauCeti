@@ -58,7 +58,9 @@ inequalities, such as a cone of curvature tensors, with its strict counterpart.
 * `ContinuousLinearMap.interior_setOfPred_le` — in a real topological vector space, the
   interior of the closed half-space `{y | c ≤ ℓ y}` of a nonzero continuous functional is the
   open half-space `{y | c < ℓ y}`, and `ContinuousLinearMap.notMem_interior_setOfPred_le_iff`
-  places the remaining points of the half-space on the hyperplane `ℓ = c`.
+  places the remaining points of the half-space on the hyperplane `ℓ = c`; dually,
+  `ContinuousLinearMap.closure_setOfPred_lt` makes the open half-space dense in the closed one.
+* `ContinuousLinearMap.exists_apply_eq_one` — a nonzero continuous functional takes the value `1`.
 -/
 
 public section
@@ -227,11 +229,17 @@ instance locallyCompactSpace_halfSpace [FiniteDimensional ℝ E] {f : StrongDual
 
 end TauCeti
 
-/-! ### The interior of the half-space of a single functional -/
+/-! ### The half-space of a single functional -/
 
 namespace ContinuousLinearMap
 
 open Set
+
+/-- A nonzero continuous linear functional takes the value `1`. -/
+theorem exists_apply_eq_one {R M : Type*} [DivisionSemiring R] [TopologicalSpace R]
+    [AddCommMonoid M] [TopologicalSpace M] [Module R M] {ℓ : M →L[R] R} (hℓ : ℓ ≠ 0) :
+    ∃ e, ℓ e = 1 :=
+  LinearMap.surjective_iff_ne_zero.mpr (coe_injective.ne hℓ) 1
 
 variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [ContinuousAdd E] [Module ℝ E]
   [ContinuousSMul ℝ E]
@@ -244,6 +252,16 @@ theorem interior_setOfPred_le (ℓ : StrongDual ℝ E) (hℓ : ℓ ≠ 0) (c : �
   have h := (ℓ.isOpenMap_of_ne_zero hℓ).preimage_interior_eq_interior_preimage ℓ.continuous
     (Ici c)
   rw [interior_Ici] at h
+  exact h.symm
+
+/-- The open half-space `{y | c < ℓ y}` of a nonzero continuous linear functional `ℓ` is dense in
+the closed half-space `{y | c ≤ ℓ y}`. -/
+@[simp]
+theorem closure_setOfPred_lt (ℓ : StrongDual ℝ E) (hℓ : ℓ ≠ 0) (c : ℝ) :
+    closure {y | c < ℓ y} = {y | c ≤ ℓ y} := by
+  have h := (ℓ.isOpenMap_of_ne_zero hℓ).preimage_closure_eq_closure_preimage ℓ.continuous
+    (Ioi c)
+  rw [closure_Ioi] at h
   exact h.symm
 
 /-- A point of the closed half-space `{y | c ≤ ℓ y}` lies outside its interior exactly when the

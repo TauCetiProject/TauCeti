@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import TauCeti.Analysis.Normed.Affine.HalfSpace
 import TauCeti.Analysis.Normed.Module.HalfSpace
+import TauCeti.Topology.Closure
 
 /-!
 # Invariance of domain in closed half-spaces
@@ -46,11 +46,6 @@ open Set Module Topology
 
 namespace TauCeti
 
-/-- A nonzero functional takes the value `1`. -/
-private theorem exists_apply_eq_one {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {ℓ : StrongDual ℝ G} (hℓ : ℓ ≠ 0) : ∃ e, ℓ e = 1 :=
-  LinearMap.surjective_iff_ne_zero.mpr (ContinuousLinearMap.coe_injective.ne hℓ) 1
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ℓ : StrongDual ℝ E} {c : ℝ} {ℓ' : StrongDual ℝ F} {c' : ℝ} {W : Set E} {h : E → F}
@@ -65,24 +60,13 @@ private theorem mapsTo_setOfPred_le_of_continuousOn (hW : ∀ y ∈ W, W ∈ �
   intro y hy
   by_cases hyi : y ∈ interior {y | c ≤ ℓ y}
   · exact interior_subset (hint y hy hyi)
-  obtain ⟨hℓ, hyc⟩ := (ℓ.notMem_interior_setOfPred_le_iff (hWR hy)).mp hyi
-  obtain ⟨e, he⟩ := exists_apply_eq_one hℓ
-  -- The points `y + s • e`, `s > 0`, of the interior approach `y` inside `W`.
+  obtain ⟨hℓ, -⟩ := (ℓ.notMem_interior_setOfPred_le_iff (hWR hy)).mp hyi
+  -- The interior of the half-space is dense in it, so interior points of `W` approach `y`.
   have hcl : y ∈ closure (W ∩ interior {y | c ≤ ℓ y}) := by
-    rw [mem_closure_iff_nhds]
-    intro t ht
-    obtain ⟨T, hT, hTW⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.mp (hW y hy)
-    have hlim : Filter.Tendsto (fun s : ℝ => y + s • e) (𝓝[>] 0) (𝓝 y) := by
-      have : Continuous fun s : ℝ => y + s • e := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    obtain ⟨s, hst, hs⟩ := ((hlim.eventually (Filter.inter_mem ht hT)).and
-      self_mem_nhdsWithin).exists
-    have hlt : c < ℓ (y + s • e) := by
-      rw [map_add, map_smul, he, smul_eq_mul, mul_one, hyc]
-      exact lt_add_of_pos_right c hs
-    refine ⟨y + s • e, hst.1, hTW ⟨hst.2, hlt.le⟩, ?_⟩
-    rw [ℓ.interior_setOfPred_le hℓ]
-    exact hlt
+    refine closure_mono (subset_inter interior_subset (interior_mono hWR))
+      (mem_closure_interior_of_mem_nhdsWithin (hW y hy) ?_)
+    rw [ℓ.interior_setOfPred_le hℓ, ℓ.closure_setOfPred_lt hℓ]
+    exact hWR hy
   have := ((hc y hy).mono inter_subset_left).mem_closure hcl fun z hz =>
     interior_subset (hint z hz.1 hz.2)
   rwa [(isClosed_le continuous_const ℓ'.continuous).closure_eq] at this
@@ -96,6 +80,16 @@ private noncomputable def double (ℓ : StrongDual ℝ E) (c : ℝ) (e : E) (ℓ
   if c ≤ ℓ z then h z
   else hyperplaneReflectionAlong ℓ' e' c' (h (hyperplaneReflectionAlong ℓ e c z))
 
+/-- On the half-space `c ≤ ℓ`, the double is `h`. -/
+private theorem double_of_le {z : E} (hz : c ≤ ℓ z) : double ℓ c e ℓ' c' e' h z = h z :=
+  ite_eq_left hz
+
+/-- Off the half-space `c ≤ ℓ`, the double is `h` conjugated by the reflections. -/
+private theorem double_of_not_le {z : E} (hz : ¬c ≤ ℓ z) :
+    double ℓ c e ℓ' c' e' h z =
+      hyperplaneReflectionAlong ℓ' e' c' (h (hyperplaneReflectionAlong ℓ e c z)) :=
+  ite_eq_right hz
+
 /-- The double of a map which keeps the hyperplanes is continuous on an open set `O` which meets
 the half-space `c ≤ ℓ` inside `W` and whose part on the other side is reflected into `W`. -/
 private theorem continuousOn_double (hc : ContinuousOn h W)
@@ -103,6 +97,7 @@ private theorem continuousOn_double (hc : ContinuousOn h W)
     (hρW : ∀ z ∈ O, ℓ z ≤ c → hyperplaneReflectionAlong ℓ e c z ∈ W)
     (hbd : ∀ z ∈ W, ℓ z = c → ℓ' (h z) = c') :
     ContinuousOn (double ℓ c e ℓ' c' e' h) O := by
+  unfold double
   refine ContinuousOn.if (fun z hz => ?_) ((hc.mono fun z hz => ?_)) ?_
   · -- On the hyperplane, `h z` lies on the other hyperplane, which the reflection fixes.
     have hzc : ℓ z = c := (frontier_le_subset_eq continuous_const ℓ.continuous hz.2).symm
@@ -121,7 +116,7 @@ private theorem apply_double_lt (he : ℓ e = 1) (he' : ℓ' e' = 1)
   have hlt : c < ℓ (hyperplaneReflectionAlong ℓ e c z) := by
     rw [apply_hyperplaneReflectionAlong he]; linarith
   have := (hside _ hzW).mp hlt
-  rw [double, ite_eq_right hz, apply_hyperplaneReflectionAlong he']
+  rw [double_of_not_le hz, apply_hyperplaneReflectionAlong he']
   linarith
 
 /-- The double of a map injective on `W`, which keeps the hyperplanes and the open half-spaces,
@@ -132,18 +127,18 @@ private theorem injOn_double (he : ℓ e = 1) (he' : ℓ' e' = 1) (hinj : InjOn 
     (hside : ∀ z ∈ W, c < ℓ z ↔ c' < ℓ' (h z)) : InjOn (double ℓ c e ℓ' c' e' h) O := by
   intro z₁ hz₁ z₂ hz₂ hg
   by_cases h₁ : c ≤ ℓ z₁ <;> by_cases h₂ : c ≤ ℓ z₂
-  · simp only [double, h₁, h₂, ite_true] at hg
+  · rw [double_of_le h₁, double_of_le h₂] at hg
     exact hinj (hOW z₁ hz₁ h₁) (hOW z₂ hz₂ h₂) hg
   · -- One value lies in the half-space `c' ≤ ℓ'`, the other strictly outside.
     have := apply_double_lt he he' hside (hρW z₂ hz₂ (le_of_not_ge h₂)) h₂
     have h₁' : c' ≤ ℓ' (h z₁) := hmaps (hOW z₁ hz₁ h₁)
-    rw [← hg, double, ite_eq_left h₁] at this
+    rw [← hg, double_of_le h₁] at this
     linarith
   · have := apply_double_lt he he' hside (hρW z₁ hz₁ (le_of_not_ge h₁)) h₁
     have h₂' : c' ≤ ℓ' (h z₂) := hmaps (hOW z₂ hz₂ h₂)
-    rw [hg, double, ite_eq_left h₂] at this
+    rw [hg, double_of_le h₂] at this
     linarith
-  · simp only [double, h₁, h₂, ite_false] at hg
+  · rw [double_of_not_le h₁, double_of_not_le h₂] at hg
     have := congrArg (hyperplaneReflectionAlong ℓ' e' c') hg
     rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong he',
       hyperplaneReflectionAlong_hyperplaneReflectionAlong he'] at this
@@ -184,8 +179,8 @@ theorem image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn
     have := hint z hz
     rw [ℓ.interior_setOfPred_le hℓ, ℓ'.interior_setOfPred_le hℓ'] at this
     exact this.symm
-  obtain ⟨e, he⟩ := exists_apply_eq_one hℓ
-  obtain ⟨e', he'⟩ := exists_apply_eq_one hℓ'
+  obtain ⟨e, he⟩ := ContinuousLinearMap.exists_apply_eq_one hℓ
+  obtain ⟨e', he'⟩ := ContinuousLinearMap.exists_apply_eq_one hℓ'
   -- An open set `O` around `y`, symmetric under the reflection, meeting the half-space in `W`.
   obtain ⟨U, hU, hyU, hUW⟩ := mem_nhdsWithin.mp (hW y hy)
   set O := U ∩ hyperplaneReflectionAlong ℓ e c ⁻¹' U
@@ -200,11 +195,11 @@ theorem image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn
   have hopen := hO.image_of_continuousOn_of_injOn (M := E) (N := F)
     (continuousOn_double hc hOW hρW hbd)
     (injOn_double he he' hinj hmaps hOW hρW fun z hz => hside hz) hEF
-  refine mem_nhdsWithin.mpr ⟨_, hopen, ⟨y, hyO, ite_eq_left (hWR hy)⟩, ?_⟩
+  refine mem_nhdsWithin.mpr ⟨_, hopen, ⟨y, hyO, double_of_le (hWR hy)⟩, ?_⟩
   -- The points of the image of the double in `R'` are values of `h`.
   rintro _ ⟨⟨z, hz, rfl⟩, hzR'⟩
   by_cases hzc : c ≤ ℓ z
-  · exact ⟨z, hOW z hz hzc, (ite_eq_left hzc).symm⟩
+  · exact ⟨z, hOW z hz hzc, (double_of_le hzc).symm⟩
   · exact absurd hzR' (not_le.mpr (apply_double_lt he he' (fun z hz => hside hz)
       (hρW z hz (le_of_not_ge hzc)) hzc))
 

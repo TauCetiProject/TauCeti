@@ -151,6 +151,39 @@ private theorem linearExtension_edgewiseChartMap [DecidableEq (K.EdgewiseVertex 
   rw [← edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap,
     _root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_vertex]
 
+/-- **Closed stars in the chart source.** If `f` maps the closed star of an entry of a vertex `u`
+of the `k`-th edgewise subdivision into the source of the chart at `x₀`, then `f`, read through
+the edgewise realization map, maps the closed star of `u` there. -/
+private theorem mapsTo_closedStarRealization_extChartAt_source
+    [DecidableEq (K.EdgewiseVertex k)] {u : K.EdgewiseVertex k} {l : Fin k}
+    (hv : MapsTo f (K.closedStarRealization {u.val l}) (extChartAt I x₀).source) :
+    MapsTo (f ∘ edgewiseSubdivisionRealizationMap K k)
+      ((K.edgewiseSubdivision k).closedStarRealization {u}) (extChartAt I x₀).source := by
+  intro x hx
+  obtain ⟨z, rfl⟩ := mem_range_edgewiseChartMap_of_mem_closedStarRealization hv hx
+  rw [comp_apply, edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap]
+  exact apply_realizationMap_chartMap_mem_extChartAt_source _
+
+/-- **Injective secant maps on closed stars.** Under the hypothesis of
+`mapsTo_closedStarRealization_extChartAt_source`, if the secant map of `φ ∘ f` on the `k`-th
+edgewise subdivision of `chartComplex` is injective, then the linear extension of the values of
+`φ ∘ f ∘ π` at the vertices of the edgewise subdivision of `K` is injective on the closed star of
+`u`. -/
+private theorem injOn_linearExtension_closedStarRealization
+    [DecidableEq (K.EdgewiseVertex k)] {u : K.EdgewiseVertex k} {l : Fin k}
+    (hv : MapsTo f (K.closedStarRealization {u.val l}) (extChartAt I x₀).source)
+    (hinj : Injective (((chartComplex I f x₀).edgewiseSubdivision k).secantMap
+        ((extChartAt I x₀ ∘ f ∘ (chartMap I f x₀).realizationMap) ∘
+          edgewiseSubdivisionRealizationMap (chartComplex I f x₀) k))) :
+    InjOn ((K.edgewiseSubdivision k).linearExtension
+        (fun w => extChartAt I x₀ (f (edgewiseSubdivisionRealizationMap K k (vertex _ w)))))
+      ((K.edgewiseSubdivision k).closedStarRealization {u}) := by
+  intro y hy y' hy' hyy'
+  obtain ⟨z, rfl⟩ := mem_range_edgewiseChartMap_of_mem_closedStarRealization hv hy
+  obtain ⟨z', rfl⟩ := mem_range_edgewiseChartMap_of_mem_closedStarRealization hv hy'
+  rw [linearExtension_edgewiseChartMap, linearExtension_edgewiseChartMap] at hyy'
+  rw [hinj hyy']
+
 /-- **Secant maps of the part over a chart.** For an injective `Cⁿ` star immersion `f`, `1 ≤ n`,
 of a complex on a finite vertex type, the secant map of `f`, read in the chart at `x₀` on the part
 `chartComplex` of the complex over the chart, is a closed embedding on all sufficiently fine
@@ -331,26 +364,20 @@ private theorem exists_isSmoothTriangulation_hasGroupoid_PLGroupoid_of_range_eq_
       val_edgewiseSubdivisionRealizationMap_eq_linearExtension x
   let v (u : K₀.EdgewiseVertex k) : ι₀ := u.val ⟨0, Nat.pos_of_ne_zero hk⟩
   let p (u w : K₀.EdgewiseVertex k) : E := extChartAt I (x₀ (v u)) (f (vertex K w))
-  have hmem (u : K₀.EdgewiseVertex k) {y : Realization K}
-      (hy : y ∈ K.closedStarRealization {u}) :=
-    -- `hx₀` uses classical decidable equality on `ι₀`, the lemma that of the new order.
-    mem_range_edgewiseChartMap_of_mem_closedStarRealization (l := ⟨0, Nat.pos_of_ne_zero hk⟩)
-      (f := f₀) (x₀ := x₀ (v u)) (by convert hx₀ (v u)) hy
+  -- `hx₀` uses classical decidable equality on `ι₀`, the closed star here that of the new order.
+  have hv (u : K₀.EdgewiseVertex k) : MapsTo f₀
+      (K₀.closedStarRealization {u.val ⟨0, Nat.pos_of_ne_zero hk⟩})
+      (extChartAt I (x₀ (v u))).source := by
+    convert hx₀ (v u)
   -- The closed star of `u` lies over the chart of `v u`.
   have hsrc (u : K₀.EdgewiseVertex k) :
-      MapsTo f (K.closedStarRealization {u}) (extChartAt I (x₀ (v u))).source := by
-    intro x hx
-    obtain ⟨z, rfl⟩ := hmem u hx
-    rw [hf, edgewiseSubdivisionRealizationMap_realizationMap_edgewiseChartMap]
-    exact apply_realizationMap_chartMap_mem_extChartAt_source _
+      MapsTo f (K.closedStarRealization {u}) (extChartAt I (x₀ (v u))).source := fun x hx => by
+    rw [hf]
+    exact mapsTo_closedStarRealization_extChartAt_source (hv u) hx
   have hinj (u : K₀.EdgewiseVertex k) :
       InjOn (K.linearExtension (p u)) (K.closedStarRealization {u}) := by
-    intro y hy y' hy' hyy'
-    obtain ⟨z, rfl⟩ := hmem u hy
-    obtain ⟨z', rfl⟩ := hmem u hy'
-    simp only [p, hf] at hyy'
-    rw [linearExtension_edgewiseChartMap, linearExtension_edgewiseChartMap] at hyy'
-    rw [(hemb (v u)).injective hyy']
+    simpa only [p, hf] using
+      injOn_linearExtension_closedStarRealization (hv u) (hemb (v u)).injective
   obtain ⟨C, hC, hchart⟩ := exists_chartedSpace_hasGroupoid_PLGroupoid_of_injOn_linearExtension I p
     hinj (fun u => image_linearExtension_extChartAt_subset_range (hsrc u))
     fun u => isOpen_preimage_image_linearExtension_extChartAt hI f hbd (hsrc u) (hinj u)
