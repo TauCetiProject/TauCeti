@@ -11,6 +11,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.MeasureTheory.Measure.Stieltjes.Convex
+import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Process.MonotoneAE
 
 /-!
@@ -80,13 +81,6 @@ private lemma ofReal_smoothTransitionIntegral_add_setLIntegral_le [MeasurableSpa
   simpa only [h_arg, sub_self, smoothTransitionIntegral_of_nonpos le_rfl, ENNReal.ofReal_zero,
     zero_add, deriv_smoothTransitionIntegral, stieltjesMeasureOfMono_sub_const] using h
 
-omit [SecondCountableTopology ι] [CompactIccSpace ι] in
-/-- If `B - A` is predictable and every `A t` is measurable, then every `B t` is measurable. -/
-private lemma IsStronglyPredictable.measurable_of_sub [MeasurableSpace ι] [BorelSpace ι]
-    (hBA : IsStronglyPredictable 𝓕 (B - A)) (hA : ∀ t, Measurable (A t)) (t : ι) :
-    Measurable (B t) := by
-  simpa using ((hBA.stronglyAdapted t).mono (𝓕.le t)).measurable.add (hA t)
-
 /-- The comparison at two fixed times `a ≤ b`: if the Doléans measure of `A` is at most the one of
 `B` on the predictable σ-algebra and `B - A` is predictable, then almost surely the increment of `A`
 on `(a, b]` is at most the increment of `B`. -/
@@ -99,7 +93,8 @@ private lemma IsStronglyPredictable.ae_sub_apply_le_of_trim_doleansMeasureOfMono
       ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod)
     {a b : ι} (hab : a ≤ b) (hint : Integrable (fun ω ↦ A b ω - A a ω) P) :
     ∀ᵐ ω ∂P, (B - A) a ω ≤ (B - A) b ω := by
-  have hB := hBA.measurable_of_sub hA
+  have hB (t : ι) : Measurable (B t) :=
+    ((hBA.stronglyAdapted.stronglyMeasurable_iff_of_sub t).2 (hA t).stronglyMeasurable).measurable
   have hA_meas := measurable_stieltjesMeasureOfMono hA hA_mono hA_rc
   -- the integrand is equal on `(a, b] × Ω` to a predictable process
   let H (t : ι) (ω : Ω) : ℝ≥0∞ := ENNReal.ofReal (Real.smoothTransition ((B - A) a ω - (B - A) t ω))
@@ -176,8 +171,10 @@ theorem IsStronglyPredictable.ae_monotone_sub_iff_trim_doleansMeasureOfMono_le
     (∀ᵐ ω ∂P, Monotone ((B - A) · ω)) ↔
       (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
         ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
+  have hB (t : ι) : Measurable (B t) :=
+    ((hBA.stronglyAdapted.stronglyMeasurable_iff_of_sub t).2 (hA t).stronglyMeasurable).measurable
   refine ⟨fun h ↦ trim_mono 𝓕.predictable_le_prod (Measure.doleansMeasureOfMono_mono
-      (measurable_stieltjesMeasureOfMono (hBA.measurable_of_sub hA) hB_mono hB_rc) le_rfl
+      (measurable_stieltjesMeasureOfMono hB hB_mono hB_rc) le_rfl
       (h.mono fun ω hω ↦
         (hA_mono ω).stieltjesMeasureOfMono_le_of_monotone_sub (hA_rc ω) (hB_rc ω) hω)),
     hBA.ae_monotone_sub_of_trim_doleansMeasureOfMono_le hA hA_mono hA_rc hA_int hB_mono hB_rc⟩
@@ -212,8 +209,8 @@ theorem Submartingale.ae_abs_sub_le_of_isStronglyPredictable [SigmaFiniteFiltrat
     (hC₂_mono : ∀ ω, Monotone (C₂ · ω)) (hC₂_rc : ∀ ω, IsRightContinuous (C₂ · ω)) :
     ∀ᵐ ω ∂P, ∀ ⦃s t⦄, s ≤ t → |(C₁ - C₂) t ω - (C₁ - C₂) s ω| ≤ B t ω - B s ω := by
   borelize ι
-  have hC₂ (t : ι) : Measurable (C₂ t) := by
-    simpa using (hC₁ t).sub ((hC.stronglyAdapted t).mono (𝓕.le t)).measurable
+  have hC₂ (t : ι) : Measurable (C₂ t) :=
+    ((hC.stronglyAdapted.stronglyMeasurable_iff_of_sub t).1 (hC₁ t).stronglyMeasurable).measurable
   have hC₂_int (t : ι) : Integrable (fun ω ↦ C₂ t ω - C₂ ⊥ ω) P := by
     have hC_int (t : ι) : Integrable ((C₁ - C₂) t) P :=
       (((h_add.integrable t).sub (h_sub.integrable t)).const_mul 2⁻¹).congr

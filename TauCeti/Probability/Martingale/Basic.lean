@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Integration
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # Martingale closure properties, division by a process, norms, and submartingale bounds
@@ -562,8 +563,8 @@ omit [CompleteSpace E] in
 /-- If two processes differ by a martingale and the first has strongly measurable values, then so
 does the second. Neither process needs to be adapted. -/
 theorem Martingale.stronglyMeasurable_of_sub {A B : ι → Ω → E} (hAB : Martingale (A - B) ℱ μ)
-    (hA : ∀ t, StronglyMeasurable (A t)) (t : ι) : StronglyMeasurable (B t) := by
-  simpa using (hA t).sub ((hAB.stronglyMeasurable t).mono (ℱ.le t))
+    (hA : ∀ t, StronglyMeasurable (A t)) (t : ι) : StronglyMeasurable (B t) :=
+  (hAB.stronglyAdapted.stronglyMeasurable_iff_of_sub t).1 (hA t)
 
 omit [CompleteSpace E] in
 /-- A martingale value vanishes almost everywhere if the measure trimmed to the filtration at

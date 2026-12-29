@@ -12,6 +12,7 @@ public import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.MeasureTheory.Measure.Domination
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # The Doléans measure of an increasing process
@@ -504,8 +505,8 @@ theorem Submartingale.trim_doleansMeasureOfMono_le (hBA : Submartingale (B - A) 
     (P.doleansMeasureOfMono A).trim 𝓕.predictable_le_prod
       ≤ (P.doleansMeasureOfMono B).trim 𝓕.predictable_le_prod := by
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
-  have hB (t : ι) : Measurable (B t) := by
-    simpa using (((hBA.stronglyMeasurable t).mono (𝓕.le t)).measurable.add (hA t))
+  have hB (t : ι) : Measurable (B t) :=
+    ((hBA.stronglyAdapted.stronglyMeasurable_iff_of_sub t).2 (hA t).stronglyMeasurable).measurable
   have hA_int' (s t : ι) : Integrable (fun ω ↦ A t ω - A s ω) P :=
     ((hA_int t).sub (hA_int s)).congr (ae_of_all _ fun ω ↦ by simp)
   have hBA_int (s t : ι) : Integrable (fun ω ↦ (B - A) t ω - (B - A) s ω) P :=

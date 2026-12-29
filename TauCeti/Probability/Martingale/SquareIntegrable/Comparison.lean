@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.Stieltjes.Doleans
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.DoobMeyer.Comparison
 import TauCeti.Probability.Martingale.SquareIntegrable.DoleansMeasure
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # Comparison of a predictable quadratic variation with an increasing process
@@ -78,8 +79,8 @@ theorem ae_monotone_sub_of_setLIntegral_eNorm_sub_sq_le [MeasurableSpace ι] [Bo
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have hA (t : ι) : Measurable (A t) := (hYA.stronglyMeasurable_of_sub
     (fun t ↦ ((hY.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
-  have hK (t : ι) : Measurable (K t) := by
-    simpa using ((hKA.stronglyAdapted t).mono (𝓕.le t)).measurable.add (hA t)
+  have hK (t : ι) : Measurable (K t) :=
+    ((hKA.stronglyAdapted.stronglyMeasurable_iff_of_sub t).2 (hA t).stronglyMeasurable).measurable
   have hA_int (t : ι) : Integrable (fun ω ↦ A t ω - A ⊥ ω) P := by
     have hA_int (t : ι) : Integrable (A t) P :=
       ((hY_two t).norm.integrable_sq.sub (hYA.integrable t)).congr (ae_of_all _ fun ω ↦ by simp)
@@ -111,8 +112,8 @@ theorem ae_monotone_sub_of_setIntegral_norm_sub_sq_le
   have hP : SigmaFinite P := .of_trim (𝓕.le ⊥)
   have hA (t : ι) : Measurable (A t) := (hYA.stronglyMeasurable_of_sub
     (fun t ↦ ((hY.stronglyMeasurable t).norm.pow 2).mono (𝓕.le t)) t).measurable
-  have hK (t : ι) : Measurable (K t) := by
-    simpa using ((hKA.stronglyAdapted t).mono (𝓕.le t)).measurable.add (hA t)
+  have hK (t : ι) : Measurable (K t) :=
+    ((hKA.stronglyAdapted.stronglyMeasurable_iff_of_sub t).2 (hA t).stronglyMeasurable).measurable
   refine hY.ae_monotone_sub_of_setLIntegral_eNorm_sub_sq_le hY_two hYA hA_mono hA_rc hKA hK_mono
     hK_rc hK_int fun a b hab S hS ↦ ?_
   have hK_ab : Integrable (fun ω ↦ K b ω - K a ω) P :=
