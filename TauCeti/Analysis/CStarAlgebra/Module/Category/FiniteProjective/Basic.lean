@@ -57,7 +57,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits
+open CategoryTheory
 open scoped WithCStarModule
 
 universe v u
@@ -94,19 +94,13 @@ end IsFG
 
 variable {A : Type u} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 
-instance : (isFG.{v} A).ContainsZero where
-  exists_zero := by
-    obtain ⟨Z, hZ⟩ := HasZeroObject.zero (C := HilbertModuleCat.{v} Aᵐᵒᵖ)
-    have := (isZero_iff_subsingleton Z).1 hZ
-    exact ⟨Z, hZ, isFG_iff.2 inferInstance⟩
+instance : (isFG.{v} A).ContainsZero := by
+  unfold isFG
+  infer_instance
 
-instance : (isFG.{v} A).IsClosedUnderBinaryProducts :=
-  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun X Y hX hY ↦
-    have : PreservesBinaryBiproducts (forget₂ (HilbertModuleCat.{v} Aᵐᵒᵖ) (ModuleCat.{v} Aᵐᵒᵖ)) :=
-      preservesBinaryBiproducts_of_preservesBiproducts _
-    (ModuleCat.isFG Aᵐᵒᵖ).prop_of_iso
-      ((forget₂ (HilbertModuleCat.{v} Aᵐᵒᵖ) (ModuleCat.{v} Aᵐᵒᵖ)).mapBiprod X Y).symm
-      ((ModuleCat.isFG Aᵐᵒᵖ).prop_biprod_of_isClosedUnderBinaryProducts hX hY)
+instance : (isFG.{v} A).IsClosedUnderFiniteProducts := by
+  unfold isFG
+  infer_instance
 
 /-- The module underlying a finitely generated Hilbert C⋆-module is projective: a finite Parseval
 frame splits a map from a free module onto it. -/
@@ -180,10 +174,6 @@ instance : (toFiniteProjectiveModules A).EssSurj where
 /-- **Finitely generated Hilbert C⋆-modules are finitely generated projective modules**: forgetting
 the norm and the inner product is an equivalence of categories. -/
 instance : (toFiniteProjectiveModules A).IsEquivalence where
-
-instance : HasFiniteBiproducts (isFG.{v} A).FullSubcategory :=
-  have := hasFiniteProducts_of_has_binary_and_terminal (C := (isFG.{v} A).FullSubcategory)
-  .of_hasFiniteProducts
 
 instance : EssentiallySmall.{u} (isFG.{u} A).FullSubcategory :=
   essentiallySmall_congr (toFiniteProjectiveModules A).asEquivalence |>.2 inferInstance

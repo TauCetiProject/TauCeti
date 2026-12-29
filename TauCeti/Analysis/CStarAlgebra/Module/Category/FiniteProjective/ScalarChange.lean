@@ -95,8 +95,13 @@ def toFiniteProjectiveModulesCompExtendScalarsIso :
   NatIso.ofComponents
     (fun X ↦ ObjectProperty.isoMk _
       (InteriorTensorProduct.balancedExtensionEquiv X.obj f).toModuleIso)
-    fun T ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <|
-      InteriorTensorProduct.balancedExtensionEquiv_comp_map f T.hom.hom
+    fun T ↦ ObjectProperty.hom_ext _ <| ModuleCat.hom_ext <| by
+      have h := InteriorTensorProduct.balancedExtensionMap_comp_map f T.hom.hom
+      rw [← InteriorTensorProduct.toLinearMap_balancedExtensionEquiv,
+        ← InteriorTensorProduct.toLinearMap_balancedExtensionEquiv] at h
+      -- The functors are exposed, so the underlying maps of the square are those of `h` by
+      -- definition; their `simp` lemmas would leave identities in the form of `eqToHom`s.
+      exact h
 
 /-- The comparison on the object `X` is
 `TauCeti.InteriorTensorProduct.balancedExtensionEquiv`. -/

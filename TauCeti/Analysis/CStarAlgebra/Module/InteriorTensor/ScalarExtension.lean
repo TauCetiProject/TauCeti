@@ -36,7 +36,8 @@ Hermitian vector bundle over `X`, this is the module of sections of the restrict
   extension of scalars to the interior tensor product.
 * `TauCeti.InteriorTensorProduct.balancedExtensionEquiv`: it is an isomorphism for finitely
   generated `E`.
-* `TauCeti.InteriorTensorProduct.balancedExtensionEquiv_comp_map`: it is natural in `E`.
+* `TauCeti.InteriorTensorProduct.balancedExtensionMap_comp_map`: the comparison map is natural in
+  `E`.
 
 ## References
 
@@ -115,10 +116,8 @@ theorem balancedExtensionMap_bijective [Module.Finite Bᵐᵒᵖ E] :
       g (balancedExtensionMap E f z) = z := by
     induction z using BalancedExtension.induction_on with
     | tmul c y =>
-      have hy : ∑ i, inner Bᵐᵒᵖ (x i) y • x i = y := by
-        simpa using hx.sum_inner_smul_map LinearMap.id y
-      conv_rhs => rw [← hy, BalancedExtension.tmul_def, BalancedTensorProduct.tmul_sum]
-      simp [g, adjoint_tmulLeft_tmul, ← BalancedExtension.tmul_def, BalancedExtension.tmul_smul]
+      conv_rhs => rw [← isParsevalFrame_iff.1 hx y, BalancedExtension.tmul_sum]
+      simp [g, adjoint_tmulLeft_tmul, BalancedExtension.tmul_smul]
     | add z w hz hw =>
       conv_rhs => rw [← hz, ← hw]
       simp only [g, map_add, op_add, BalancedExtension.add_tmul, Finset.sum_add_distrib]
@@ -158,14 +157,6 @@ theorem balancedExtensionEquiv_symm_tmul [Module.Finite Bᵐᵒᵖ E] (x : E) (c
     (balancedExtensionEquiv E f).symm (tmul E f.leftAction x c) =
       BalancedExtension.tmul _ (op c) x := by
   simp [LinearEquiv.symm_apply_eq]
-
-/-- The isomorphism between the algebraic extension of scalars and the interior tensor product is
-natural for adjointable operators. -/
-theorem balancedExtensionEquiv_comp_map [Module.Finite Bᵐᵒᵖ E] [Module.Finite Bᵐᵒᵖ F]
-    (T : AdjointableMap Bᵐᵒᵖ E F) :
-    (balancedExtensionEquiv F f).toLinearMap ∘ₗ BalancedExtension.map _ T.toCoeffLinearMap =
-      (rTensor f.leftAction T).toCoeffLinearMap ∘ₗ (balancedExtensionEquiv E f).toLinearMap := by
-  simpa using balancedExtensionMap_comp_map f T
 
 /-- The Hilbert C⋆-module `E ⊗_B C` is finitely generated when `E` is. -/
 instance finite_leftAction [Module.Finite Bᵐᵒᵖ E] :
