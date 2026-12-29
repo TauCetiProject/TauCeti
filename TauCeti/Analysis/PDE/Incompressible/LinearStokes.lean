@@ -22,8 +22,8 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.WeakDeriv.WeakLimit
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.HilbertSchmidt
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!

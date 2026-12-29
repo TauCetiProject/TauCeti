@@ -254,6 +254,23 @@ theorem covariantLaplacianEquiv_apply (hE : finrank ℝ E = 4)
     S.covariantLaplacianEquiv hE A B = S.covariantLaplacian A B := by
   rw [covariantLaplacianEquiv, TauCeti.covariantLaplacianEquiv_apply, covariantLaplacian_def]
 
+/-- The inverse of `covariantLaplacianEquiv` solves the covariant Laplace equation:
+`B = (S.covariantLaplacianEquiv hE A).symm F` satisfies `Δ_A B = F`. -/
+@[simp]
+theorem covariantLaplacian_covariantLaplacianEquiv_symm_apply (hE : finrank ℝ E = 4)
+    (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2)
+    (F : StrongDual ℝ (VectorD1p μ ⊤ S.NormedLieAlgebra 4 2)) :
+    S.covariantLaplacian A ((S.covariantLaplacianEquiv hE A).symm F) = F := by
+  rw [← S.covariantLaplacianEquiv_apply hE, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The inverse of `covariantLaplacianEquiv` recovers `B` from `Δ_A B`. -/
+@[simp]
+theorem covariantLaplacianEquiv_symm_covariantLaplacian_apply (hE : finrank ℝ E = 4)
+    (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2)
+    (B : VectorD1p μ ⊤ S.NormedLieAlgebra 4 2) :
+    (S.covariantLaplacianEquiv hE A).symm (S.covariantLaplacian A B) = B := by
+  rw [← S.covariantLaplacianEquiv_apply hE, ContinuousLinearEquiv.symm_apply_apply]
+
 variable (μ) in
 /-- **The bound by the covariant Laplacian in dimension four.** There is a constant `C`, depending
 only on the structure group, the space and the measure, with

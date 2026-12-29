@@ -48,7 +48,8 @@ form for a coercive form on a Banach space (`TauCeti.CoerciveHermitianForm.dualF
 * `ContinuousLinearMap.covariantLaplacian_zero_apply_ofTestFunctionₗ`: `Δ_0 B` is the distribution
   `φ ↦ ∫ ⟪B, Δφ⟫`.
 * `TauCeti.covariantLaplacianEquiv`: **`Δ_A` is an isomorphism**, with the bound
-  `TauCeti.norm_le_mul_norm_covariantLaplacian`.
+  `TauCeti.norm_le_mul_norm_covariantLaplacian`. Its inverse solves `Δ_A B = F`
+  (`TauCeti.covariantLaplacian_covariantLaplacianEquiv_symm_apply`).
 * `ContinuousLinearMap.isMinOn_covariantEnergy_iff`: the variational characterisation of the
   solution.
 * `TauCeti.covariantLaplacian_eq_iff_forall_testFunction`: the equation `Δ_A B = F` may be tested
@@ -324,6 +325,23 @@ theorem covariantLaplacianEquiv_apply (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (
     (B : VectorD1p μ ⊤ V q 2) :
     covariantLaplacianEquiv hρ hq hexp A B = covariantLaplacian ρ A B := (rfl)
 
+/-- The inverse of `TauCeti.covariantLaplacianEquiv` solves the covariant Laplace equation:
+`B = (covariantLaplacianEquiv hρ hq hexp A).symm F` satisfies `Δ_A B = F`. -/
+@[simp]
+theorem covariantLaplacian_covariantLaplacianEquiv_symm_apply (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
+    (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ)
+    (F : StrongDual ℝ (VectorD1p μ ⊤ V q 2)) :
+    covariantLaplacian ρ A ((covariantLaplacianEquiv hρ hq hexp A).symm F) = F := by
+  rw [← covariantLaplacianEquiv_apply hρ hq hexp, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- The inverse of `TauCeti.covariantLaplacianEquiv` recovers `B` from `Δ_A B`. -/
+@[simp]
+theorem covariantLaplacianEquiv_symm_covariantLaplacian_apply (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0)
+    (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ)
+    (B : VectorD1p μ ⊤ V q 2) :
+    (covariantLaplacianEquiv hρ hq hexp A).symm (covariantLaplacian ρ A B) = B := by
+  rw [← covariantLaplacianEquiv_apply hρ hq hexp, ContinuousLinearEquiv.symm_apply_apply]
+
 /-- The solution `B` of `Δ_A B = F` satisfies `‖B‖ ≤ K² ‖F‖`. -/
 theorem norm_covariantLaplacianEquiv_symm_apply_le (hρ : ∀ u v, ⟪ρ u v, v⟫_ℝ = 0) (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (A : Lp (E →L[ℝ] U) r μ)
@@ -332,7 +350,7 @@ theorem norm_covariantLaplacianEquiv_symm_apply_le (hρ : ∀ u v, ⟪ρ u v, v�
       covariantSobolevConst ρ A ^ 2 * ‖F‖ := by
   have h := norm_le_mul_norm_covariantLaplacian hρ hq hexp A
     ((covariantLaplacianEquiv hρ hq hexp A).symm F)
-  rwa [← covariantLaplacianEquiv_apply hρ hq hexp, ContinuousLinearEquiv.apply_symm_apply] at h
+  rwa [covariantLaplacian_covariantLaplacianEquiv_symm_apply] at h
 
 end Haar
 
