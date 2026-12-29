@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.BoundaryValues
-public import TauCeti.NumericalAnalysis.FiniteElement.Stokes.Stability
+public import TauCeti.NumericalAnalysis.Galerkin.Mixed.Stokes.Stability
 import TauCeti.NumericalAnalysis.FiniteElement.Bubble.Stokes
 
 /-!
@@ -50,14 +50,14 @@ theorem card_globalNodes_le_of_isUniformStokesStable (hk : 0 < k) (hm : 0 < m)
     Fintype.card_fin] at hc
 
 /-- A family containing a single-simplex mesh fails the Stokes inf-sup condition for
-continuous pressures of any positive degree and unenriched velocities of degrees one through `d`.
-In dimension two this rules out both the equal-order linear and Taylor–Hood pairs. -/
-theorem not_isUniformStokesStable_of_numCells_eq_one (hk : 0 < k) (hkd : k ≤ d)
+continuous pressures of any positive degree and unenriched velocities of degree at most `d`
+in positive dimension. In dimension two this rules out both the equal-order linear and
+Taylor–Hood pairs. -/
+theorem not_isUniformStokesStable_of_numCells_eq_one [NeZero d] (hkd : k ≤ d)
     (hm : 0 < m) (n : I) (hn : (T n).domainOpens = Ω) (hc : (T n).numCells = 1) :
     ¬ Ω.IsUniformStokesStable (fun j ↦ (T j).lagrangeSubmoduleW1p0 k Ω 2)
       (fun j ↦ (T j).lagrangeSubmoduleW1p m Ω 2) := by
   subst Ω
-  have : NeZero d := ⟨(hk.trans_le hkd).ne'⟩
   intro h
   obtain ⟨β, hβ, htest⟩ := Opens.isUniformStokesStable_iff.mp h
   apply hkd.not_gt
