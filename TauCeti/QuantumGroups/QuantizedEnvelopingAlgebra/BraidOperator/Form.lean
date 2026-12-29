@@ -31,6 +31,9 @@ There is no finiteness assumption on the Cartan datum.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigHalfPairing_eq_of_braidOperator_positiveHalf`: the
   same statement for `Tᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.counitAlgHom_braidOperator`: `Tᵢ` preserves the counit.
+* `TauCeti.QuantizedEnvelopingAlgebra.braidOperator_symm_positiveHalf_halfAd`,
+  `TauCeti.QuantizedEnvelopingAlgebra.braidOperator_symm_positiveHalf_halfRemove`: `Tᵢ⁻¹` exchanges
+  the skew commutator with `θᵢ` and the skew derivatives at `θᵢ`.
 
 ## Implementation notes
 
@@ -39,12 +42,14 @@ Write `x'` for the transport of `x` along `Tᵢ⁻¹`. The elements `x` with `(x
 `y` in `ker Rᵢ` contain `1`, and we show that they are stable under two operations.
 
 * The skew commutator `x ↦ θᵢ x - σᵢ(x) θᵢ` is adjoint to a multiple of `Lᵢ`, and `Tᵢ⁻¹` exchanges
-  such commutators with skew derivatives (`transport_halfAd`, `transport_remove`).
+  such commutators with skew derivatives (`braidOperator_symm_positiveHalf_halfAd`,
+  `braidOperator_symm_positiveHalf_halfRemove`).
 * Left multiplication by `θⱼ` is adjoint to a multiple of `Lⱼ`. On `ker Lᵢ`, left multiplication by
   `Tᵢ⁻¹(θⱼ)` is adjoint to a multiple of `Lᵢⁿ Lⱼ`, for `n = -aᵢⱼ`, and `Tᵢ⁻¹` carries one adjoint to
   the other (`transport_remove_of_ne`).
 
-These two operations generate left multiplication by every string, hence by all of `ker Rᵢ`.
+By `halfRemoveRightKer_induction`, every element of `ker Rᵢ` is obtained from `1` by these two
+operations and linear combinations.
 
 ## References
 
@@ -114,15 +119,16 @@ private theorem transport_smul (c : K) (h : 𝓡[hgen, i] x x') : 𝓡[hgen, i] 
   simp only [map_smul, h]
 
 /-- `Tᵢ⁻¹` carries the skew commutator with `θᵢ` to the right skew derivative. -/
-private theorem transport_halfAd (h : 𝓡[hgen, i] x x') :
-    𝓡[hgen, i] (halfAd χ hχ i x) (((p i) - (p i)⁻¹)⁻¹ • (σ' i) (R i x')) := by
+theorem braidOperator_symm_positiveHalf_halfAd
+    (h : (braidOperator hgen i).symm (positiveHalf D q x) = positiveHalf D q x') :
+    (braidOperator hgen i).symm (positiveHalf D q (halfAd χ hχ i x)) =
+      positiveHalf D q (((p i) - (p i)⁻¹)⁻¹ • (σ' i) (R i x')) := by
   have hc := positiveHalf_mul_f_sub_f_mul_positiveHalf (D := D) (q := q) i x'
   rw [remove_eq_zero h, map_zero, mul_zero, sub_zero] at hc
   have h1 : (braidOperator hgen i).symm (φ ((σ i) x)) =
       simpleKInv D q i * φ x' * simpleK D q i := by
     rw [← simpleK_mul_positiveHalf_mul_simpleKInv, map_mul, map_mul,
       braidOperator_symm_simpleK_self, braidOperator_symm_simpleKInv_self, h]
-  dsimp only
   rw [halfAd_apply, map_sub, map_sub, map_mul, map_mul, map_mul, map_mul, h1,
     positiveHalf_generator, braidOperator_symm_e_self, h, map_smul,
     ← simpleKInv_mul_positiveHalf_mul_simpleK, mul_assoc (simpleKInv D q i) (φ (R i x')),
@@ -131,8 +137,10 @@ private theorem transport_halfAd (h : 𝓡[hgen, i] x x') :
   abel
 
 /-- `Tᵢ⁻¹` carries the left skew derivative to a skew commutator with `θᵢ`. -/
-private theorem transport_remove (h : 𝓡[hgen, i] x x') :
-    𝓡[hgen, i] (L i x) (((p i) - (p i)⁻¹) • (σ' i) (x' * θ i - θ i * (σ i) x')) := by
+theorem braidOperator_symm_positiveHalf_halfRemove
+    (h : (braidOperator hgen i).symm (positiveHalf D q x) = positiveHalf D q x') :
+    (braidOperator hgen i).symm (positiveHalf D q (L i x)) =
+      positiveHalf D q (((p i) - (p i)⁻¹) • (σ' i) (x' * θ i - θ i * (σ i) x')) := by
   have hκ : (p i) - (p i)⁻¹ ≠ 0 := (hgen i).sub_inv_ne_zero
   have hc := positiveHalf_mul_f_sub_f_mul_positiveHalf (D := D) (q := q) i x
   rw [removeRight_eq_zero h, map_zero, zero_mul, zero_sub] at hc
@@ -140,7 +148,6 @@ private theorem transport_remove (h : 𝓡[hgen, i] x x') :
       (simpleK D q i * (f D q i * φ x - φ x * f D q i)) := by
     rw [← neg_sub (φ x * f D q i), hc, smul_neg, neg_neg, mul_smul_comm, smul_smul,
       mul_inv_cancel₀ hκ, one_smul, ← mul_assoc, simpleK_mul_simpleKInv, one_mul]
-  dsimp only
   rw [hL, map_smul, map_mul, map_sub, map_mul, map_mul, h, braidOperator_symm_simpleK_self,
     braidOperator_symm_f_self, map_smul, ← simpleKInv_mul_positiveHalf_mul_simpleK, map_sub,
     map_mul, map_mul, ← simpleK_mul_positiveHalf_mul_simpleKInv, positiveHalf_generator]
@@ -153,8 +160,8 @@ private theorem transport_remove (h : 𝓡[hgen, i] x x') :
 local notation "B" => CartanDatum.lusztigHalfPairing D q
 local notation "c" i => (1 - ((q ^ CartanDatum.symmetrizer D i) ^ 2)⁻¹)⁻¹
 
-/-- The adjoint of `a ↦ σᵢ⁻¹(Rᵢ a)` on `ker Lᵢ`, with the scalars of `transport_halfAd` and
-`transport_remove`. -/
+/-- The adjoint of `a ↦ σᵢ⁻¹(Rᵢ a)` on `ker Lᵢ`, with the scalars of
+`braidOperator_symm_positiveHalf_halfAd` and `braidOperator_symm_positiveHalf_halfRemove`. -/
 private theorem form_transport_halfAd {a b : H} (ha : L i a = 0) :
     B (((p i) - (p i)⁻¹)⁻¹ • (σ' i) (R i a)) b =
       (c i) * B a (((p i) - (p i)⁻¹) • (σ' i) (b * θ i - θ i * (σ i) b)) := by
@@ -362,9 +369,10 @@ private theorem Preserved.smul {a : H} (t : K) (ha : Preserved i hgen a) :
 private theorem Preserved.skewCommutator {a : H} (ha : Preserved i hgen a) :
     Preserved i hgen (halfAd χ hχ i a) := by
   obtain ⟨a', ha, ha'⟩ := ha
-  refine ⟨_, transport_halfAd ha, fun y y' h => ?_⟩
-  rw [form_transport_halfAd (remove_eq_zero ha), ha' _ _ (transport_remove h),
-    D.lusztigHalfPairing_halfAd_left, removeRight_eq_zero h, map_zero, sub_zero]
+  refine ⟨_, braidOperator_symm_positiveHalf_halfAd ha, fun y y' h => ?_⟩
+  rw [form_transport_halfAd (remove_eq_zero ha),
+    ha' _ _ (braidOperator_symm_positiveHalf_halfRemove h), D.lusztigHalfPairing_halfAd_left,
+    removeRight_eq_zero h, map_zero, sub_zero]
 
 private theorem Preserved.generator_mul {j : ι} (hij : i ≠ j) {a : H}
     (ha : Preserved i hgen a) : Preserved i hgen (θ j * a) := by
@@ -373,34 +381,15 @@ private theorem Preserved.generator_mul {j : ι} (hij : i ≠ j) {a : H}
   rw [form_halfReverse_qCommString_mul j _ (remove_eq_zero h),
     ha' _ _ (transport_remove_of_ne hij h), D.lusztigHalfPairing_generator_mul_left]
 
-private theorem Preserved.qCommString_mul {j : ι} (hij : i ≠ j) (r : ℕ) {a : H}
-    (ha : Preserved i hgen a) : Preserved i hgen (x_[i, j, r] * a) := by
-  induction r generalizing a with
-  | zero => simpa using ha.generator_mul hij
-  | succ r ih =>
-    -- The Leibniz rule for the skew commutator with `θᵢ` expresses `x_(r + 1) a`.
-    have h := (halfAd χ hχ i).leibniz x_[i, j, r] a
-    rw [halfAd_qCommString (cartanBraiding_self D q i) (cartanBraiding_apply D q i j)
-      (quantumFactorial_ne_zero (hgen i) _), halfScale_qCommString, smul_mul_assoc, smul_mul_assoc,
-      ← sub_eq_iff_eq_add', sub_eq_add_neg, ← neg_smul] at h
-    have h' := ((ih ha).skewCommutator.add
-      ((ih ha.skewCommutator).smul (-(χ i i ^ r * χ i j)))).smul
-        (quantumInteger (p i) ((r : ℤ) + 1))⁻¹
-    rwa [h, inv_smul_smul₀ (quantumInteger_ne_zero (hgen i) (by omega))] at h'
-
 private theorem preserved_of_removeRight_eq_zero {a : H} (ha : R i a = 0) :
     Preserved i hgen a := by
-  rw [← mem_halfRemoveRightKer, halfRemoveRightKer_eq_adjoin_qCommString
-    fun _ _ => quantumFactorial_ne_zero (hgen i) _] at ha
-  suffices h : ∀ b, Preserved i hgen b → Preserved i hgen (a * b) by
-    simpa using h 1 preserved_one
-  induction ha using Algebra.adjoin_induction with
-  | mem a ha =>
-    obtain ⟨j, hj, r, -, rfl⟩ := ha
-    exact fun b hb => hb.qCommString_mul hj r
-  | algebraMap t => exact fun b hb => by rw [← Algebra.smul_def]; exact hb.smul t
-  | add a a' _ _ ha ha' => exact fun b hb => by rw [add_mul]; exact (ha b hb).add (ha' b hb)
-  | mul a a' _ _ ha ha' => exact fun b hb => by rw [mul_assoc]; exact ha _ (ha' b hb)
+  rw [← mem_halfRemoveRightKer] at ha
+  induction ha using halfRemoveRightKer_induction with
+  | one => exact preserved_one
+  | add a b _ _ ha hb => exact ha.add hb
+  | smul t a _ ha => exact ha.smul t
+  | halfAd a _ ha => exact ha.skewCommutator
+  | generator_mul j hj a _ ha => exact ha.generator_mul hj
 
 /-- **Invariance of Lusztig's form under the braid operators.** If `Tᵢ⁻¹` carries the images in
 `U⁺` of `x` and `y` to those of `x'` and `y'`, then `(x', y') = (x, y)`. -/
