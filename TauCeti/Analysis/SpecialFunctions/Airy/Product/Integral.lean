@@ -53,7 +53,8 @@ that `Ai² + Bi²` solves the third-order product differential equation `w''' �
   `4 Ai(0)² = π^{−3/2} 12^{1/6} Γ(1 / 6) / 3`.
 * `TauCeti.hasDerivAt_integral_pow_mul_cexp_sub_cube_div_twelve_mul_cpow` and
   `TauCeti.iterate_deriv_airyAi_sq_add_airyBi_sq_eq_integral` — iterated derivatives of
-  `Ai² + Bi²` as moment integrals on `(0, ∞)`.
+  `Ai² + Bi²` as moment integrals on `(0, ∞)`; at real arguments,
+  `TauCeti.iterate_deriv_airyAi_sq_add_airyBi_sq_ofReal_eq_integral`.
 * `TauCeti.airyAi_sq_add_airyBi_sq_differential_equation` — `Ai² + Bi²` satisfies
   `w''' − 4 z w' − 2 w = 0`.
 
@@ -486,29 +487,6 @@ theorem airyAi_sq_add_airyBi_sq_eq_integral (z : ℂ) :
   simp only [Function.comp_apply, Nat.divModEquiv_symm_apply, Fin.val_zero, Fin.val_one,
     Fin.val_two, add_zero, mul_comm n 3]
 
-/-- **DLMF 9.11.4** on the real axis: for every real `x`, `Ai(x)² + Bi(x)²` is the coercion of
-`π^{−3/2} ∫₀^∞ exp(x t − t³ / 12) t^{−1/2} dt`. -/
-theorem airyAi_sq_add_airyBi_sq_ofReal_eq_integral (x : ℝ) :
-    airyAi x ^ 2 + airyBi x ^ 2 =
-      ((π ^ (-3 / 2 : ℝ) *
-        ∫ t in Ioi (0 : ℝ),
-          Real.exp (x * t - t ^ 3 / 12) * t ^ (-1 / 2 : ℝ) : ℝ) : ℂ) := by
-  rw [airyAi_sq_add_airyBi_sq_eq_integral]
-  have hcongr : EqOn
-      (fun t : ℝ => cexp ((x : ℂ) * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ))
-      (fun t : ℝ => ((Real.exp (x * t - t ^ 3 / 12) * t ^ (-1 / 2 : ℝ) : ℝ) : ℂ))
-      (Ioi 0) := by
-    intro t (ht : 0 < t)
-    dsimp only
-    have hnh : (-1 / 2 : ℂ) = ((-1 / 2 : ℝ) : ℂ) := by push_cast; ring
-    have hexp : (x : ℂ) * t - (t : ℂ) ^ 3 / 12 = ((x * t - t ^ 3 / 12 : ℝ) : ℂ) := by
-      push_cast; ring
-    rw [hnh, ← ofReal_cpow ht.le, hexp, ← ofReal_exp, ← ofReal_mul]
-  have hpi : (π : ℂ) ^ (-3 / 2 : ℂ) = ((π ^ (-3 / 2 : ℝ) : ℝ) : ℂ) := by
-    have he : (-3 / 2 : ℂ) = ((-3 / 2 : ℝ) : ℂ) := by push_cast; ring
-    rw [he, ofReal_cpow Real.pi_nonneg]
-  rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_complex_ofReal, hpi, ← ofReal_mul]
-
 /-- The everywhere convergent Maclaurin series of `Ai(z)² + Bi(z)²`. -/
 theorem hasSum_airyAi_sq_add_airyBi_sq (z : ℂ) :
     HasSum
@@ -590,6 +568,37 @@ theorem iterate_deriv_airyAi_sq_add_airyBi_sq_eq_integral (n : ℕ) (z : ℂ) :
     simpa only [pow_zero, one_mul] using (airyAi_sq_add_airyBi_sq_eq_integral w).symm
   rw [h0, iteratedDeriv_eq_iterate] at htower
   rw [htower]
+
+/-- On the real axis the integrand of the `n`-th derivative of `Ai² + Bi²` is real. -/
+theorem pow_mul_cexp_sub_cube_div_twelve_mul_cpow_ofReal (n : ℕ) (x : ℝ) {t : ℝ} (ht : 0 < t) :
+    (t : ℂ) ^ n * cexp ((x : ℂ) * t - (t : ℂ) ^ 3 / 12) * (t : ℂ) ^ (-1 / 2 : ℂ) =
+      ((t ^ n * Real.exp (x * t - t ^ 3 / 12) * t ^ (-1 / 2 : ℝ) : ℝ) : ℂ) := by
+  rw [show (-1 / 2 : ℂ) = ((-1 / 2 : ℝ) : ℂ) by push_cast; ring, ← ofReal_cpow ht.le]
+  push_cast
+  rfl
+
+/-- **The derivatives of `Ai² + Bi²` on the real axis**: at a real point `x` the `n`-th derivative
+is the coercion of `π^{−3/2} ∫₀^∞ tⁿ exp(x t − t³ / 12) t^{−1/2} dt`. -/
+theorem iterate_deriv_airyAi_sq_add_airyBi_sq_ofReal_eq_integral (n : ℕ) (x : ℝ) :
+    deriv^[n] (fun w => airyAi w ^ 2 + airyBi w ^ 2) (x : ℂ) =
+      ((π ^ (-3 / 2 : ℝ) *
+        ∫ t in Ioi (0 : ℝ),
+          t ^ n * Real.exp (x * t - t ^ 3 / 12) * t ^ (-1 / 2 : ℝ) : ℝ) : ℂ) := by
+  rw [iterate_deriv_airyAi_sq_add_airyBi_sq_eq_integral, setIntegral_congr_fun measurableSet_Ioi
+    fun t ht => pow_mul_cexp_sub_cube_div_twelve_mul_cpow_ofReal n x ht, integral_complex_ofReal,
+    ofReal_mul, ofReal_cpow Real.pi_nonneg]
+  push_cast
+  rfl
+
+/-- **DLMF 9.11.4** on the real axis: for every real `x`, `Ai(x)² + Bi(x)²` is the coercion of
+`π^{−3/2} ∫₀^∞ exp(x t − t³ / 12) t^{−1/2} dt`. -/
+theorem airyAi_sq_add_airyBi_sq_ofReal_eq_integral (x : ℝ) :
+    airyAi x ^ 2 + airyBi x ^ 2 =
+      ((π ^ (-3 / 2 : ℝ) *
+        ∫ t in Ioi (0 : ℝ),
+          Real.exp (x * t - t ^ 3 / 12) * t ^ (-1 / 2 : ℝ) : ℝ) : ℂ) := by
+  simpa only [Function.iterate_zero, id, pow_zero, one_mul] using
+    iterate_deriv_airyAi_sq_add_airyBi_sq_ofReal_eq_integral 0 x
 
 /-- For `0 < t`, the combination `M₃ − 4 z M₁ − 2 M₀` of the moment integrands of DLMF 9.11.4 is
 the derivative of `t ↦ -4 √t exp(z t - t³ / 12)`. -/
