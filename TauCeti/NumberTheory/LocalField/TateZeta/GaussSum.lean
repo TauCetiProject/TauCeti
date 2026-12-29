@@ -30,12 +30,13 @@ uniformizer `ϖ` the **local Gauss sum** is (Kudla (3.31))
 
 that is, `𝔤(ω, ψ) = q ^ ((ν + c) / 2) f̂°(ϖ ^ (-ν - c))`.
 
-Two symmetries of `f°` determine its transform. It transforms by `ω` under the units, so
-`f̂°(u x) = ω(u) f̂°(x)` for `u ∈ 𝒪ˣ`, by the dilation law of the transform. It is supported in
-`𝒪`, so `f̂°` is periodic under the annihilator `P ^ (-ν)` of `𝒪`; and it is periodic under
-`P ^ c`, so `f̂°` is supported in the annihilator `P ^ (-ν - c)` of `P ^ c`. On `P ^ (-ν - c + 1)`
-the first two symmetries are incompatible, because `ω` is nontrivial on `1 + P ^ (c - 1)`. Hence
-`f̂°` lives on the shell `{x | v_K(x) = -ν - c}`, where it is
+Three properties of `f°` determine its transform up to a scalar. It transforms by `ω` under the
+units, so `f̂°(u x) = ω(u) f̂°(x)` for `u ∈ 𝒪ˣ`, by the dilation law of the transform. It is
+supported in `𝒪`, so `f̂°` is periodic under the annihilator `P ^ (-ν)` of `𝒪`; and it is periodic
+under `P ^ c`, so `f̂°` is supported in the annihilator `P ^ (-ν - c)` of `P ^ c`. On
+`P ^ (-ν - c + 1)` the `ω`-equivariance and the `P ^ (-ν)`-periodicity of `f̂°` are incompatible,
+because `ω` is nontrivial on `U(K, c - 1)` (which is `𝒪ˣ` when `c = 1`). Hence `f̂°` lives on the
+shell `{x | v_K(x) = -ν - c}`, where it is
 `f̂°(x) = 𝔤(ω, ψ) q ^ (-(ν + c) / 2) ω(ϖ ^ (ν + c) x)` (Kudla (3.31)). Fourier inversion then gives
 `𝔤(ω, ψ) 𝔤(ω⁻¹, ψ) = ω(-1)`, and comparison with the complex conjugate gives `|𝔤(ω, ψ)| = 1`.
 
@@ -165,19 +166,16 @@ theorem conj_ramifiedTestVector_apply (x : K) :
   by_cases hx : valuation K x = 1
   · have hx0 : x ≠ 0 := by rintro rfl; simp at hx
     have hu : Units.mk0 x hx0 ∈ unitFiltration K 0 := (mem_unitFiltration_zero _).2 hx
-    have hn : ‖(ω (Units.mk0 x hx0) : ℂ)‖ = 1 := by
-      rw [norm_coe_apply_eq_rpow_characterExponent,
-        normalizedAbsoluteValue_of_mem_unitFiltration_zero hu, NNRat.cast_one, Real.one_rpow]
     rw [← Units.val_mk0 hx0, ramifiedTestVector_apply_of_mem hu,
-      ramifiedTestVector_apply_of_mem hu, map_inv₀, ← Complex.inv_eq_conj hn, _root_.inv_apply,
-      Units.val_inv_eq_inv_val]
+      ramifiedTestVector_apply_of_mem hu, map_inv₀,
+      ← Complex.inv_eq_conj (norm_coe_apply_eq_one_of_mem_unitFiltration_zero ω hu),
+      _root_.inv_apply, Units.val_inv_eq_inv_val]
   · rw [ramifiedTestVector_apply_of_valuation_ne_one ω hx,
       ramifiedTestVector_apply_of_valuation_ne_one ω⁻¹ hx, map_zero]
 
 variable (ω) in
 /-- **`f°` is periodic under `P ^ c` for ramified `ω`**, `c ≥ 1` the conductor exponent: if
-`v_K(w) ≥ c` then `f°(x + w) = f°(x)`, since `x + w = x (1 + w / x)` with `1 + w / x ∈ U(K, c)`
-for a unit `x` of `𝒪[K]`, and `v_K(x + w) ≠ 0` when `v_K(x) ≠ 0`. -/
+`v_K(w) ≥ c` then `f°(x + w) = f°(x)`. -/
 theorem ramifiedTestVector_apply_add (hω : ¬ unitFiltration K 0 ≤ ω.ker) {w : K}
     (hw : valuation K w ≤ uniformizer K ^ (characterConductorExp K ω : ℤ)) (x : K) :
     (ramifiedTestVector ω : LocallyConstant K ℂ) (x + w) =
@@ -218,30 +216,29 @@ theorem ramifiedTestVector_apply_add (hω : ¬ unitFiltration K 0 ≤ ω.ker) {w
 
 /-! ### Auxiliary computations -/
 
-/-- The normalized absolute value of `ϖ ^ m` is `q ^ (-m)`, for a uniformizer `ϖ`. -/
-private theorem coe_normalizedAbsoluteValue_zpow {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (m : ℤ) :
-    ((normalizedAbsoluteValue K ((ϖ ^ m : Kˣ) : K) : ℚ≥0) : ℝ) = (Nat.card 𝓀[K] : ℝ) ^ (-m) := by
-  rw [coe_normalizedAbsoluteValue_eq_zpow,
-    normalizedValuation_zpow_of_eq_ofAdd_one ((isUniformizer_def ϖ).1 hϖ), toAdd_ofAdd]
-
 /-- `q ^ (-m / 2) q ^ (m / 2) = 1`. -/
 private theorem natCard_rpow_neg_half_mul_rpow_half (m : ℤ) :
     (Nat.card 𝓀[K] : ℝ) ^ (-(m : ℝ) / 2) * (Nat.card 𝓀[K] : ℝ) ^ ((m : ℝ) / 2) = 1 := by
   rw [← Real.rpow_add (natCard_residueField_pos (K := K) (R := ℝ)), neg_div, neg_add_cancel,
     Real.rpow_zero]
 
-/-- `ϖ ^ m x` is a unit of `𝒪[K]` exactly when `v_K(x) = -m`. -/
-private theorem valuation_zpow_mul_eq_one_iff {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (m : ℤ) (x : K) :
-    valuation K (((ϖ ^ m : Kˣ) : K) * x) = 1 ↔ valuation K x = uniformizer K ^ (-m) := by
-  rw [map_mul, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ.valuation_eq, zpow_neg, mul_comm,
-    mul_eq_one_iff_eq_inv₀ (zpow_ne_zero _ uniformizer_ne_zero)]
+omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
+/-- `ω(-1) ω(-1) = 1`, as `(-1) ^ 2 = 1`. -/
+private theorem apply_neg_one_mul_apply_neg_one (ω : Kˣ →ₜ* ℂˣ) :
+    (ω (-1) : ℂ) * ω (-1) = 1 := by
+  rw [← Units.val_mul, ← map_mul, neg_one_mul, neg_neg, map_one, Units.val_one]
+
+omit [ValuativeRel K] [IsNonarchimedeanLocalField K] in
+/-- `ω(-1)⁻¹ = ω(-1)`. -/
+private theorem inv_apply_neg_one (ω : Kˣ →ₜ* ℂˣ) : (ω (-1) : ℂ)⁻¹ = ω (-1) :=
+  inv_eq_of_mul_eq_one_right (apply_neg_one_mul_apply_neg_one ω)
 
 /-- `|ϖ ^ m| ^ (s - 1/2) = q ^ ((1/2 - s) m)` for a uniformizer `ϖ`. -/
 private theorem normalizedAbsoluteValue_zpow_cpow {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (m : ℤ)
     (s : ℂ) :
     (((normalizedAbsoluteValue K ((ϖ ^ m : Kˣ) : K) : ℚ≥0) : ℝ) : ℂ) ^ (s - 1 / 2) =
       (Nat.card 𝓀[K] : ℂ) ^ ((1 / 2 - s) * m) := by
-  rw [coe_normalizedAbsoluteValue_zpow hϖ, ← Real.rpow_intCast,
+  rw [hϖ.coe_normalizedAbsoluteValue_zpow, ← Real.rpow_intCast,
     ← Complex.cpow_mul_ofReal_nonneg (Nat.cast_nonneg _), Complex.ofReal_natCast]
   congr 1
   push_cast
@@ -253,7 +250,7 @@ private theorem norm_apply_zpow_mul_cpow {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (
     ‖(ω (ϖ ^ m) : ℂ) * (Nat.card 𝓀[K] : ℂ) ^ ((1 / 2 - s) * m)‖ =
       (Nat.card 𝓀[K] : ℝ) ^ ((1 / 2 - s.re - characterExponent K ω) * m) := by
   have hq := natCard_residueField_pos (K := K) (R := ℝ)
-  rw [norm_mul, norm_coe_apply_eq_rpow_characterExponent, coe_normalizedAbsoluteValue_zpow hϖ,
+  rw [norm_mul, norm_coe_apply_eq_rpow_characterExponent, hϖ.coe_normalizedAbsoluteValue_zpow,
     Complex.norm_natCast_cpow_of_pos (Nat.cast_pos.1 hq), ← Real.rpow_intCast,
     ← Real.rpow_mul hq.le, ← Real.rpow_add hq]
   congr 1
@@ -267,7 +264,7 @@ private theorem norm_apply_zpow_mul_cpow {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ) (
 
 /-- **`f̂°` transforms by `ω` under the units**: `f̂°(u x) = ω(u) f̂°(x)` for `u ∈ 𝒪ˣ`, for the
 Fourier transform `f ↦ ∫ e(-(x y)) f(x) dμ(x)` of any additive character `e` and any additive Haar
-measure `μ`, by the substitution `x ↦ u x`. -/
+measure `μ`. -/
 theorem fourierIntegral_ramifiedTestVector_mul [MeasurableSpace K] [BorelSpace K]
     (e : AddChar K Circle) (μ : Measure K) [μ.IsAddHaarMeasure] {u : Kˣ}
     (hu : u ∈ unitFiltration K 0) (x : K) :
@@ -342,8 +339,8 @@ private theorem fourierCompactlySupported_ramifiedTestVector_apply_eq_zero_of_no
 
 variable (ω) in
 /-- **`f̂°` vanishes on `P ^ (-ν - c + 1)`** for ramified `ω`: there it is invariant under
-`1 + P ^ (c - 1)`, by the periodicity under `P ^ (-ν)`, while it transforms by `ω`, which is
-nontrivial on `1 + P ^ (c - 1)`. -/
+`U(K, c - 1)`, by the periodicity under `P ^ (-ν)`, while it transforms by `ω`, which is
+nontrivial on `U(K, c - 1)`. -/
 private theorem fourierCompactlySupported_ramifiedTestVector_apply_eq_zero_of_le
     (hω : ¬ unitFiltration K 0 ≤ ω.ker)
     {x : K} (hx : valuation K x ≤
@@ -382,8 +379,8 @@ private theorem fourierCompactlySupported_ramifiedTestVector_apply_eq_zero_of_le
   exact Units.ext (by simpa using h')
 
 variable (ω) in
-/-- **The support of `f̂°`** for ramified `ω` is the shell `v_K(x) = -ν - c`: `f̂°(x) = 0` at every
-other `x`. -/
+/-- **The support of `f̂°`** for ramified `ω`: `f̂°` is supported in the shell `v_K(x) = -ν - c`,
+that is, `f̂°(x) = 0` at every other `x`. -/
 theorem fourierCompactlySupported_ramifiedTestVector_apply_eq_zero
     (hω : ¬ unitFiltration K 0 ≤ ω.ker) {x : K}
     (hx : valuation K x ≠
@@ -417,13 +414,16 @@ def localGaussSum (ψ : AddChar K Circle) (ω : Kˣ →ₜ* ℂˣ) (ϖ : Kˣ) : 
       (ψ (((ϖ ^ (-(ψ.conductorExponent + characterConductorExp K ω)) : Kˣ) : K) * y) : ℂ)
       ∂ψ.selfDualMeasure
 
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [BorelSpace K] in
-/-- An integral against the phase `ψ(z y)` is the Fourier integral for `ψ⁻¹`. -/
-private theorem integral_mul_apply_mul_eq_fourierIntegral (μ : Measure K) (f : K → ℂ) (z : K) :
-    ∫ y, f y * (ψ (z * y) : ℂ) ∂μ = Fourier.fourierIntegral ψ⁻¹ μ f z := by
-  rw [Fourier.fourierIntegral_def]
-  congr 1 with y
-  rw [AddChar.inv_apply, neg_neg, Circle.smul_def, smul_eq_mul, mul_comm y, mul_comm]
+/-- **The defining formula of the local Gauss sum**:
+`𝔤(ω, ψ) = q ^ ((ν + c) / 2) ∫ f°(y) ψ(ϖ ^ (-ν - c) y) dy` for the self-dual measure of `ψ`. -/
+theorem localGaussSum_def (ϖ : Kˣ) :
+    localGaussSum ψ ω ϖ =
+      ((Nat.card 𝓀[K] : ℝ) ^ (((ψ.conductorExponent + characterConductorExp K ω : ℤ) : ℝ) / 2) :
+        ℝ) *
+      ∫ y, (ramifiedTestVector ω : LocallyConstant K ℂ) y *
+        (ψ (((ϖ ^ (-(ψ.conductorExponent + characterConductorExp K ω)) : Kˣ) : K) * y) : ℂ)
+        ∂ψ.selfDualMeasure :=
+  (rfl)
 
 /-- **The Gauss sum as a Fourier coefficient**: `𝔤(ω, ψ) = q ^ ((ν + c) / 2) f̂°(ϖ ^ (-ν - c))`,
 for the transform `f̂(z) = ∫ f(y) ψ(z y) dy`. -/
@@ -433,7 +433,9 @@ theorem localGaussSum_eq_fourierIntegral (ϖ : Kˣ) :
         ℝ) *
       Fourier.fourierIntegral ψ⁻¹ ψ.selfDualMeasure (ramifiedTestVector ω : LocallyConstant K ℂ)
           ((ϖ ^ (-(ψ.conductorExponent + characterConductorExp K ω)) : Kˣ) : K) := by
-  rw [localGaussSum, integral_mul_apply_mul_eq_fourierIntegral]
+  rw [localGaussSum_def, Fourier.fourierIntegral_inv_apply]
+  congr 2 with y
+  rw [Circle.smul_def, smul_eq_mul, mul_comm]
 
 /-- **Kudla's (3.31)**: for ramified `ω` and a uniformizer `ϖ`, the transform of `f° = ω⁻¹ 1_{𝒪ˣ}`
 is `f̂°(x) = 𝔤(ω, ψ) q ^ (-(ν + c) / 2) ω(ϖ ^ (ν + c) x) 1_{𝒪ˣ}(ϖ ^ (ν + c) x)`; that is,
@@ -454,7 +456,7 @@ theorem fourierCompactlySupported_ramifiedTestVector (hω : ¬ unitFiltration K 
     coe_compactlySupportedRep_units, zpow_neg, inv_inv]
   by_cases hx : valuation K x = uniformizer K ^ (-n)
   · -- `x = u ϖ ^ (-n)` with `u = ϖ ^ n x ∈ 𝒪ˣ`.
-    have hu1 := (valuation_zpow_mul_eq_one_iff hϖ n x).2 hx
+    have hu1 := (hϖ.valuation_zpow_mul_eq_one_iff n x).2 hx
     have hu0 : ((ϖ ^ n : Kˣ) : K) * x ≠ 0 := fun h ↦ by
       rw [h, map_zero] at hu1
       exact zero_ne_one hu1
@@ -463,18 +465,18 @@ theorem fourierCompactlySupported_ramifiedTestVector (hω : ¬ unitFiltration K 
     have hxu : x = u * ((ϖ ^ (-n) : Kˣ) : K) := by
       simp only [u, Units.val_mk0, zpow_neg, Units.val_inv_eq_inv_val]
       field_simp
-    rw [show ((ϖ ^ n : Kˣ) : K) * x = u from rfl, ramifiedTestVector_apply_of_mem hu,
+    have hu_val : (u : K) = ((ϖ ^ n : Kˣ) : K) * x := Units.val_mk0 hu0
+    rw [← hu_val, ramifiedTestVector_apply_of_mem hu,
       _root_.inv_apply, Units.val_inv_eq_inv_val, inv_inv, localGaussSum_eq_fourierIntegral,
       ← mul_assoc, ← Complex.ofReal_mul, natCard_rpow_neg_half_mul_rpow_half, Complex.ofReal_one,
       one_mul, hxu, coe_fourierCompactlySupported_apply, selfDualMeasure_inv,
       fourierIntegral_ramifiedTestVector_mul _ _ hu, zpow_neg, mul_comm]
   · rw [fourierCompactlySupported_ramifiedTestVector_apply_eq_zero ω hψ h1 hω hx,
       ramifiedTestVector_apply_of_valuation_ne_one _
-        (fun h ↦ hx ((valuation_zpow_mul_eq_one_iff hϖ n x).1 h)), mul_zero]
+        (fun h ↦ hx ((hϖ.valuation_zpow_mul_eq_one_iff n x).1 h)), mul_zero]
 
 include hψ h1 in
-/-- **`𝔤(ω, ψ) 𝔤(ω⁻¹, ψ) = ω(-1)`** for ramified `ω`, by Fourier inversion `f̂̂° = f°(-·)`
-evaluated at `1` with (3.31). -/
+/-- **`𝔤(ω, ψ) 𝔤(ω⁻¹, ψ) = ω(-1)`** for ramified `ω`. -/
 theorem localGaussSum_mul_localGaussSum_inv (hω : ¬ unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ}
     (hϖ : IsUniformizer K ϖ) :
     localGaussSum ψ ω ϖ * localGaussSum ψ ω⁻¹ ϖ = ω (-1) := by
@@ -482,15 +484,14 @@ theorem localGaussSum_mul_localGaussSum_inv (hω : ¬ unitFiltration K 0 ≤ ω.
     (inv_ne_one.2 h1) (ramifiedTestVector ω)
   rw [fourierCompactlySupported_ramifiedTestVector hψ h1 hω hϖ, map_smul,
     fourierCompactlySupported_compactlySupportedRep] at h
+  -- Fourier inversion `f̂̂° = f°(-·)` evaluated at `1` with (3.31).
   have h' := congrArg (fun g : compactlySupported ℂ K ℂ ↦ (g : LocallyConstant K ℂ) 1) h
   simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     coe_compactlySupportedRep_units, inv_inv, mul_one] at h'
-  -- `ω(-1)⁻¹ = ω(-1)`, as `(-1) ^ 2 = 1`.
-  have hω1 : (ω (-1) : ℂ)⁻¹ = ω (-1) := inv_eq_of_mul_eq_one_right (by
-    rw [← Units.val_mul, ← map_mul, neg_one_mul, neg_neg, map_one, Units.val_one])
   rw [show (((-1 : Kˣ)⁻¹ : Kˣ) : K) = ((-1 : Kˣ) : K) by simp, ramifiedTestVector_apply_of_mem
-    ((mem_unitFiltration_zero (-1 : Kˣ)).2 (by simp)), hω1, coe_fourierCompactlySupported_apply,
-    selfDualMeasure_inv, coe_normalizedAbsoluteValue_zpow hϖ] at h'
+    ((mem_unitFiltration_zero (-1 : Kˣ)).2 (by simp)), inv_apply_neg_one,
+    coe_fourierCompactlySupported_apply, selfDualMeasure_inv,
+    hϖ.coe_normalizedAbsoluteValue_zpow] at h'
   rw [← h', localGaussSum_eq_fourierIntegral (ω := ω⁻¹), characterConductorExp_inv]
   set n : ℤ := ψ.conductorExponent + characterConductorExp K ω
   set q : ℝ := (Nat.card 𝓀[K] : ℝ)
@@ -509,22 +510,20 @@ theorem localGaussSum_mul_localGaussSum_inv (hω : ¬ unitFiltration K 0 ≤ ω.
 theorem conj_localGaussSum (ϖ : Kˣ) :
     conj (localGaussSum ψ ω ϖ) = ω (-1) * localGaussSum ψ ω⁻¹ ϖ := by
   set n : ℤ := ψ.conductorExponent + characterConductorExp K ω
-  rw [localGaussSum, map_mul, Complex.conj_ofReal, ← integral_conj]
-  -- `conj (f°_ω(y) ψ(z y)) = f°_{ω⁻¹}(y) ψ(-z y)`.
+  rw [localGaussSum_def, map_mul, Complex.conj_ofReal, ← integral_conj]
+  -- `conj (f°_ω(y) ψ(z y)) = ψ(-z y) f°_{ω⁻¹}(y)`.
   have hconj (y : K) : conj ((ramifiedTestVector ω : LocallyConstant K ℂ) y *
       (ψ (((ϖ ^ (-n) : Kˣ) : K) * y) : ℂ)) =
-      (ramifiedTestVector ω⁻¹ : LocallyConstant K ℂ) y *
-        (ψ ((((-1 : Kˣ) : K) * ((ϖ ^ (-n) : Kˣ) : K)) * y) : ℂ) := by
+      ψ ((((-1 : Kˣ) : K) * ((ϖ ^ (-n) : Kˣ) : K)) * y) •
+        (ramifiedTestVector ω⁻¹ : LocallyConstant K ℂ) y := by
     rw [map_mul, conj_ramifiedTestVector_apply, ← Circle.coe_inv_eq_conj,
-      ← AddChar.map_neg_eq_inv, Units.val_neg, Units.val_one, neg_one_mul, neg_mul]
-  -- `ω(-1)⁻¹ = ω(-1)`, as `(-1) ^ 2 = 1`.
-  have hω1 : (ω (-1) : ℂ)⁻¹ = ω (-1) := inv_eq_of_mul_eq_one_right (by
-    rw [← Units.val_mul, ← map_mul, neg_one_mul, neg_neg, map_one, Units.val_one])
+      ← AddChar.map_neg_eq_inv, Units.val_neg, Units.val_one, neg_one_mul, neg_mul,
+      Circle.smul_def, smul_eq_mul, mul_comm]
   rw [integral_congr_ae (Filter.Eventually.of_forall hconj),
-    integral_mul_apply_mul_eq_fourierIntegral,
+    ← Fourier.fourierIntegral_inv_apply,
     fourierIntegral_ramifiedTestVector_mul _ _ ((mem_unitFiltration_zero (-1 : Kˣ)).2 (by simp)),
     localGaussSum_eq_fourierIntegral (ω := ω⁻¹), characterConductorExp_inv, _root_.inv_apply,
-    Units.val_inv_eq_inv_val, hω1]
+    Units.val_inv_eq_inv_val, inv_apply_neg_one]
   ring
 
 include hψ h1 in
@@ -532,7 +531,7 @@ include hψ h1 in
 theorem localGaussSum_mul_conj (hω : ¬ unitFiltration K 0 ≤ ω.ker) {ϖ : Kˣ}
     (hϖ : IsUniformizer K ϖ) : localGaussSum ψ ω ϖ * conj (localGaussSum ψ ω ϖ) = 1 := by
   rw [conj_localGaussSum, mul_left_comm, localGaussSum_mul_localGaussSum_inv hψ h1 hω hϖ,
-    ← Units.val_mul, ← map_mul, neg_one_mul, neg_neg, map_one, Units.val_one]
+    apply_neg_one_mul_apply_neg_one]
 
 include hψ h1 in
 /-- **`|𝔤(ω, ψ)| = 1`** for ramified `ω`. -/
@@ -550,10 +549,9 @@ theorem apply_zpow_mul_localGaussSum_eq {ϖ ϖ' : Kˣ} (hϖ : IsUniformizer K ϖ
     (ω (ϖ ^ (ψ.conductorExponent + characterConductorExp K ω)) : ℂ) * localGaussSum ψ ω ϖ =
       ω (ϖ' ^ (ψ.conductorExponent + characterConductorExp K ω)) * localGaussSum ψ ω ϖ' := by
   -- `ϖ' = u ϖ` with `u ∈ 𝒪ˣ`.
-  obtain ⟨u, hu, rfl⟩ : ∃ u ∈ unitFiltration K 0, ϖ' = u * ϖ := by
-    refine ⟨ϖ' * ϖ⁻¹, ?_, by simp⟩
-    rw [mem_unitFiltration_zero, Units.val_mul, map_mul, hϖ'.valuation_eq, Units.val_inv_eq_inv_val,
-      map_inv₀, hϖ.valuation_eq, mul_inv_cancel₀ uniformizer_ne_zero]
+  obtain ⟨u, hu, rfl⟩ : ∃ u ∈ unitFiltration K 0, ϖ' = u * ϖ :=
+    ⟨ϖ' * ϖ⁻¹, mul_inv_mem_unitFiltration_zero ((isUniformizer_def ϖ').1 hϖ')
+      ((isUniformizer_def ϖ).1 hϖ), by simp⟩
   set n : ℤ := ψ.conductorExponent + characterConductorExp K ω
   rw [localGaussSum_eq_fourierIntegral, localGaussSum_eq_fourierIntegral (ϖ := u * ϖ),
     mul_zpow u ϖ n, mul_zpow u ϖ (-n), map_mul, Units.val_mul, Units.val_mul,
