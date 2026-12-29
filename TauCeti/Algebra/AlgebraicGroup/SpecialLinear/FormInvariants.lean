@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.PointSeparation
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.LinearlyReductive
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Separation
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 
 /-!
@@ -31,7 +32,7 @@ together with the linear reductivity of `SLₙ` in characteristic `0`
   functions on this comodule, a comodule algebra (`TauCeti.SpecialLinear.formsComoduleAlgebra`),
   on which a point `g` of `SLₙ(K)` acts by the substitution `TauCeti.formAction` of its matrix.
 * Over an infinite field the points of `SLₙ(K)` detect the invariant vectors of a comodule
-  (`TauCeti.Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq_of_separates`).
+  (`TauCeti.Comodule.coact_eq_tmul_one_iff_forall_convolutionAction_eq`).
   Hence the coinvariants are exactly the polynomials fixed by every point of SLₙ(K), that is,
   the invariants.
 
@@ -169,9 +170,10 @@ theorem formInvariants_eq_coinvariants [Infinite K] :
   let _ := formsComoduleAlgebra K n d
   ext P
   rw [ComoduleAlgebra.mem_coinvariants,
-    Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq_of_separates
+    Comodule.coact_eq_tmul_one_iff_forall_convolutionAction_eq (p := id)
       (fun _ ↦ eq_zero_of_forall_point_apply_eq_zero K n),
     mem_formInvariants_iff_formAction]
+  simp only [id_eq, ← Comodule.basePointsRepresentation_eq_convolutionAction]
   refine ⟨fun h g ↦ ?_, fun h N ↦ ?_⟩
   · rw [basePointsRepresentation_formsComoduleAlgebra, h]
   · obtain ⟨g, rfl⟩ := (pointsMulEquiv (A := K) K n).surjective N

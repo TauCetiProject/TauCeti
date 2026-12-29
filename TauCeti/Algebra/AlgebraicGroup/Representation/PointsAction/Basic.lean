@@ -26,7 +26,6 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RepresentationTheory.Basic
@@ -348,21 +347,6 @@ theorem basePointsRepresentation_eq_of_coact_eq_tmul_one
   simp
 
 end BasePointsFixed
-
-/-- If base-valued points separate elements of the Hopf algebra, they detect fixed vectors
-in every comodule. -/
-theorem coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq_of_separates
-    {k H M : Type*} [Field k] [Semiring H] [HopfAlgebra k H]
-    [AddCommMonoid M] [Module k M] [Comodule k H M]
-    (hsep : ∀ x : H, (∀ g : WithConv (H →ₐ[k] k), g.ofConv x = 0) → x = 0) (m : M) :
-    coact (R := k) (C := H) m = m ⊗ₜ[k] (1 : H) ↔
-      ∀ g : WithConv (H →ₐ[k] k), basePointsRepresentation M g m = m := by
-  let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  refine ⟨fun hm g ↦ basePointsRepresentation_eq_of_coact_eq_tmul_one m hm g, fun h ↦ ?_⟩
-  rw [← sub_eq_zero]
-  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
-    (fun g : WithConv (H →ₐ[k] k) ↦ g.ofConv.toLinearMap) hsep _ fun g ↦ ?_
-  simp [← basePointsRepresentation_apply_eq_tensorComponent, h g]
 
 section BasePointsEigenvector
 
