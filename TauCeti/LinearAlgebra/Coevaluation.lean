@@ -224,9 +224,16 @@ theorem TauCeti.coevaluationTensor_dual :
       dualTensorHom R (Module.Dual R M) (Module.Dual R M) (TensorProduct.comm R _ _
         ((Module.Dual.eval R M).lTensor (Module.Dual R M) (TensorProduct.comm R _ _ t))) φ m =
           φ (dualTensorHom R M M (TensorProduct.comm R _ _ t) m) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul x ψ => simp [mul_comm]
-    | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
+    calc
+      _ = TensorProduct.lid R (Module.Dual R M)
+          (φ.rTensor (Module.Dual R M) (TensorProduct.comm R _ _ (TensorProduct.comm R _ _ t)))
+          m := by
+        rw [← LinearMap.rTensor_comm, LinearMap.rTensor_def,
+          TensorProduct.dualTensorHom_map_eval_apply, LinearMap.rTensor_def]
+      _ = LinearMap.tensorComponent φ (TensorProduct.comm R _ _ t) m := by
+        rw [LinearMap.rTensor_comm, TensorProduct.lid_comm, LinearMap.tensorComponent_def,
+          LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+      _ = _ := LinearMap.tensorComponent_apply_eq_dualTensorHom φ _ m
   apply (TensorProduct.comm R _ _).injective
   apply dualTensorHom_bijective.1
   ext φ m

@@ -28,12 +28,13 @@ are definitions and not instances.
 
 ## Main declarations
 
-* `TauCeti.FGComoduleCat.leftDual`: the linear dual with the coaction twisted by `S⁻¹`.
 * `TauCeti.FGComoduleCat.leftDualEvaluation`, `TauCeti.FGComoduleCat.leftDualCoevaluation`:
   evaluation and coevaluation as morphisms of comodules.
 * `TauCeti.FGComoduleCat.leftExactPairing`: `leftDual hS M` is a left dual of `M`.
 * `TauCeti.FGComoduleCat.rigidCategory`: over a semisimple commutative ring, finite
   comodules form a rigid category when the antipode is bijective.
+* `TauCeti.FGComoduleCat.whiskerLeft_leftDualIsoDual_evaluation`: over a commutative Hopf algebra,
+  `leftDualIsoDual` carries the braided evaluation to `leftDualEvaluation`.
 
 ## References
 
@@ -92,6 +93,7 @@ def leftExactPairing : ExactPairing (leftDual hS M) M :=
   exactPairingCongrRight (leftDualEvalIso hS M)
 
 /-- The evaluation of `leftExactPairing` is `leftDualEvaluation`. -/
+@[simp]
 theorem leftExactPairing_evaluation :
     letI := leftExactPairing hS M
     ε_ (leftDual hS M) M = leftDualEvaluation hS M :=
@@ -99,6 +101,7 @@ theorem leftExactPairing_evaluation :
     rw [evaluation_dual, leftDualEvaluation])
 
 /-- The coevaluation of `leftExactPairing` is `leftDualCoevaluation`. -/
+@[simp]
 theorem leftExactPairing_coevaluation :
     letI := leftExactPairing hS M
     η_ (leftDual hS M) M = leftDualCoevaluation hS M :=
@@ -134,6 +137,7 @@ theorem rigidCategory_leftDual {H : Type v} [Semiring H] [HopfAlgebra k H]
   (rfl)
 
 /-- The evaluation of the chosen left dual of `rigidCategory` is `leftDualEvaluation`. -/
+@[simp]
 theorem rigidCategory_evaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
     (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
     (M : FGComoduleCat.{u, v, u} k H) :
@@ -142,6 +146,7 @@ theorem rigidCategory_evaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
   leftExactPairing_evaluation hS M
 
 /-- The coevaluation of the chosen left dual of `rigidCategory` is `leftDualCoevaluation`. -/
+@[simp]
 theorem rigidCategory_coevaluation {H : Type v} [Semiring H] [HopfAlgebra k H]
     (hS : Function.Bijective (HopfAlgebra.antipode k : H →ₗ[k] H))
     (M : FGComoduleCat.{u, v, u} k H) :
