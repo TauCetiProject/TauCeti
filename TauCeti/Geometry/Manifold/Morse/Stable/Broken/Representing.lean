@@ -141,9 +141,10 @@ boundary asks.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `exists_isRepresenting_of_subsingleton_units`, `exists_representsFundamentalClasses`: in every
-  index difference, with coefficients in a ring whose only unit is `1`, fundamental classes relative
-  to the boundaries exist and are represented by a twisting chain system.
+* `exists_isRepresenting_of_subsingleton_units`: in every index difference, with coefficients in
+  a ring whose only unit is `1`, fundamental classes relative to the boundaries exist and are
+  represented by a twisting chain system. Over every commutative ring, see
+  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.exists_representsCellOrientedFundamentalClasses`.
 * `existsUnique_isFundamentalClassRel`: in every index difference, the fundamental class relative
   to the boundary is unique.
 * `isUnit_zeroEquiv_apply_of_isFundamentalClassRel`: in index difference one, a chain representing
@@ -523,18 +524,6 @@ theorem exists_isRepresenting_of_subsingleton_units [Fintype (criticalPoints �
           (ι := hX.morseBrokenTrajectorySpaceComp hc)
           (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
   h.exists_isRepresenting_compl_range hf hc hdense k fun _ _ ↦ compl_range_subtypeVal_compl
-
-/-- **Chain systems representing the fundamental classes exist**
-(Barraud–Damian–Humilière–Oancea, Proposition 5.2.6, when `1` is the only unit of `k`), in the
-packaged form `TauCeti.IsAdaptedPseudoGradient.RepresentsFundamentalClasses` of
-`exists_isRepresenting_of_subsingleton_units`. -/
-theorem exists_representsFundamentalClasses [Fintype (criticalPoints 𝓘(ℝ, E) f)]
-    (k : Type) [CommRing k] [Subsingleton kˣ] :
-    ∃ S : TwistingChainSystem
-      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ))
-      (hX.morseBrokenTrajectorySpaceComp hc) k, hX.RepresentsFundamentalClasses hc S :=
-  let ⟨μ, hμ, S, hS⟩ := h.exists_isRepresenting_of_subsingleton_units hf hc hdense k
-  ⟨S, μ, hμ, hS⟩
 
 /-- **Fundamental classes relative to the boundary**, in every index difference. If
 `ind y < ind x`, then with coefficients in a commutative ring `k` whose only unit is `1`, such as

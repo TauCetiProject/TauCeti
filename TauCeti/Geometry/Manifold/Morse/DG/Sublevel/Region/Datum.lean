@@ -132,8 +132,9 @@ theorem exists_morseFunction_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse
   obtain ⟨c, hc, hdense⟩ := hf.exists_levels
   obtain ⟨θ, hθ, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
   have := hf.finite_criticalPoints.fintype
-  obtain ⟨S, hS⟩ := hMS.exists_representsFundamentalClasses hf hc hdense k
-  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S, hS⟩, rfl⟩
+  obtain ⟨μ, hμ, S, hS⟩ := hMS.exists_isRepresenting_of_subsingleton_units hf hc hdense k
+  exact ⟨⟨f, hf, hW, X, hX, hMS, c, hc, hdense, θ, hθ.some, hθy, S,
+    (hX.representsFundamentalClasses_iff hc).2 ⟨μ, hμ, hS⟩⟩, rfl⟩
 
 variable (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)]
 

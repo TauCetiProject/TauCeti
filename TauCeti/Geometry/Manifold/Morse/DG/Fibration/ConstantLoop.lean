@@ -539,7 +539,7 @@ theorem
     IsMorse.exists_zsmul_ne_zero_homologyMap_dgMorseComplexRowFiniteDirectHom_constContractibleLoop
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
-    [CompactSpace M] [T2Space M] [PathConnectedSpace M] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+    [CompactSpace M] [T2Space M] [ConnectedSpace M] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
     (m₀ : M) [Fintype (criticalPoints 𝓘(ℝ, E) f)] (K : Type*) :
     ∃ (X : (x : M) → TangentSpace 𝓘(ℝ, E) x) (hX : IsAdaptedPseudoGradient f X) (ι : Type)
       (_ : Countable ι) (c : ι → ℝ) (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
@@ -580,6 +580,8 @@ theorem
                 constContractibleLoop rfl ψ (fibrationLocalSystem ℤ
                   (ContinuousMap.const Unit (constContractibleLoop m₀))
                     (constContractibleLoop m₀))) (-(n : ℤ))).hom z = 0 ∧ d • z ≠ 0 := by
+  have := ChartedSpace.locallyPathConnectedSpace E M
+  have := pathConnectedSpace_iff_connectedSpace.2 ‹ConnectedSpace M›
   obtain ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS, H⟩ :=
     hf.exists_dgMorseConstContractibleLoopPullbackDoubleLoopHomologyIso m₀ K ℤ
   refine ⟨X, hX, ι, hι, c, hc, hdense, θ, hθm, S, h, hθ, hS, fun P indP N' ↦ ?_⟩

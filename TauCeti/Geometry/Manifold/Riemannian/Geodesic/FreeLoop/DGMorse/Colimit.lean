@@ -11,6 +11,7 @@ import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.Algebra.Homology.ShortComplex.Colimit
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Approximation
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.FundamentalClasses
 
 /-!
 # DG Morse homology of the free loop space
@@ -291,8 +292,8 @@ theorem exists_freeLoopDGMorseDatum (hr : ∀ q : M, IsNormalDomain I M q (ball 
   choose hθgeo hθγ hθψ _ using hθ
   choose lev hlev hdense using fun n ↦ (hf n).exists_levels
   have (n : ℕ) := (hf n).finite_criticalPoints.fintype
-  choose T hT using fun n ↦
-    (hMS n).exists_representsFundamentalClasses (hf n) (hlev n) (hdense n) k
+  choose T hT using fun n ↦ ((hMS n).exists_representsCellOrientedFundamentalClasses (hf n)
+    (hlev n) (hdense n) k).imp fun _ hS ↦ hS.representsFundamentalClasses
   let val : C(S, MooreFreeLoopSpace M) := ⟨Subtype.val, continuous_subtypeVal⟩
   have hgeo (n : ℕ) : (freeLoopRegionMap hr htr n S).Homotopic (val.comp (θ n)) := by
     have h : val.comp ((freeLoopRegionMap hr htr n S).codRestrict S
