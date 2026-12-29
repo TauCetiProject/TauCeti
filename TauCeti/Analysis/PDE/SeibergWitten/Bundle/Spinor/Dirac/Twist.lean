@@ -93,6 +93,7 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
 
 /-- **The curvature term of a twist acts on the spinor factor**: `R_G (φ ⊗ z) = (R_G φ) ⊗ z` for
 every two-vector `G`, as Clifford multiplication does. -/
+@[simp]
 theorem weitzenbockTerm_twist_halfSpinorBundleTwistEquiv_symm_tmul
     (s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4) {x : B}
     (G : ⋀[ℝ]^2 (TangentSpace IB x)) (φ : s.halfSpinorBundle o hQ b ρ hρ 1 x)

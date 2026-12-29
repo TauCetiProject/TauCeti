@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.CliffordProjection
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Weitzenbock
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.HalfSpinor
 
 /-!
 # The Weitzenböck formula at large parameter

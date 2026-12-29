@@ -132,14 +132,11 @@ theorem exists_forall_abs_scalarCurvature_le [CompactSpace M]
     cov.continuous_scalarCurvature.continuousOn
   exact ⟨K, fun x ↦ (Real.norm_eq_abs _).symm.trans_le (hK x (Set.mem_univ x))⟩
 
-/-- On a compact manifold with a smooth metric, the scalar curvature of a smooth connection on the
-tangent bundle is bounded below: `-K ≤ scalarCurvature` for some `K ≥ 0`. -/
+/-- On a compact manifold with a continuous metric, the scalar curvature of a smooth connection on
+the tangent bundle is bounded below: `-K ≤ scalarCurvature` for some `K ≥ 0`. -/
 theorem exists_nonneg_forall_neg_le_scalarCurvature [CompactSpace M]
-    [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] :
+    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ x, -K ≤ cov.scalarCurvature x := by
-  have : IsContinuousRiemannianBundle E (TangentSpace I : M → Type _) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-      (IB := I) (n := ∞) (F := E) (V := (TangentSpace I : M → Type _))
   obtain ⟨C, hC⟩ := cov.exists_forall_abs_scalarCurvature_le
   exact ⟨max C 0, le_max_right C 0, fun x ↦
     neg_le_of_abs_le ((hC x).trans (le_max_left C 0))⟩
