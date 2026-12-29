@@ -39,7 +39,8 @@ finitely many terms does not change the colimit.
 
 * `TauCeti.stableStemSequence`: the sequence `j ↦ πₖ₊ⱼ₊₂(Sʲ⁺²)` of suspension homomorphisms.
 * `TauCeti.stableStem`: the stable stem `πₖˢ`, its colimit in `AddCommGrpCat`.
-* `TauCeti.stableStem.ι`, `TauCeti.stableStem.desc`: its structure maps and universal property.
+* `TauCeti.stableStem.ι`, `TauCeti.stableStem.desc`: its structure maps and universal property,
+  also stated as the colimit cocone `TauCeti.stableStem.isColimitCocone`.
 
 ## References
 
@@ -99,13 +100,19 @@ namespace stableStem
 def ι (j : ℕ) : (stableStemSequence k).obj j ⟶ stableStem k :=
   colimit.ι (stableStemSequence k) j
 
+/-- The structure maps of the stable stem are compatible with all the maps of the stable-stem
+sequence, the iterated suspensions. -/
+@[reassoc (attr := simp)]
+theorem map_comp_ι {i j : ℕ} (f : i ⟶ j) : (stableStemSequence k).map f ≫ ι k j = ι k i :=
+  colimit.w (stableStemSequence k) f
+
 /-- The structure maps of the stable stem are compatible with suspension: `ιⱼ₊₁ ∘ E = ιⱼ`. -/
 @[simp, reassoc]
 theorem sphereSuspensionHom_comp_ι (j : ℕ) :
     AddCommGrpCat.ofHom (sphereSuspensionHom (j + 2) (k + j + 1)).toAdditive ≫ ι k (j + 1) =
       ι k j := by
   rw [← stableStemSequence_map_succ]
-  exact colimit.w (stableStemSequence k) _
+  exact map_comp_ι k _
 
 /-- The structure maps of the stable stem are compatible with suspension, elementwise: a class
 and its suspension have the same image in `πₖˢ`. -/
@@ -159,6 +166,18 @@ theorem ι_desc {A : AddCommGrpCat.{0}} (f : ∀ j, (stableStemSequence k).obj j
     (j : ℕ) :
     ι k j ≫ desc k f hf = f j :=
   colimit.ι_desc _ j
+
+/-- The structure maps `ιⱼ : πₖ₊ⱼ₊₂(Sʲ⁺²) → πₖˢ` as a cocone under the stable-stem sequence. -/
+@[expose, simps] def cocone : Cocone (stableStemSequence k) where
+  pt := stableStem k
+  ι :=
+    { app := ι k
+      naturality := fun _ _ f ↦ (map_comp_ι k f).trans (Category.comp_id _).symm }
+
+/-- The stable stem is the colimit of the stable-stem sequence, with structure maps `ιⱼ`. -/
+def isColimitCocone : IsColimit (cocone k) :=
+  (colimit.isColimit (stableStemSequence k)).ofIsoColimit
+    (Cocone.ext (Iso.refl (stableStem k)) fun _ ↦ Category.comp_id _)
 
 /-! ### The unit of the zeroth stable stem -/
 
