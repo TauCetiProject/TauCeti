@@ -54,31 +54,32 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **Locally uniformly convergent Floer solutions do not bubble.** Let the perturbation
 `Ks ds + Kt dt` be `C²` and `J(z, x)` be `C¹` on `U × V` for an open set `U ⊆ ℝ × ℝ`, and let `u_n`
-be smooth solutions of the Floer equation `(du - X_{Ks,Kt})^{0,1} = 0` for `J(z, u)` on `U` that
-converge locally uniformly on `U`. Then the derivatives `‖du_n(z_n)‖` do not tend to infinity along
-any sequence of points `z_n → z₀ ∈ U`. -/
+be maps converging locally uniformly on `U` which for large `n` are smooth solutions of the Floer
+equation `(du - X_{Ks,Kt})^{0,1} = 0` for `J(z, u)` on `U`. Then the derivatives `‖du_n(z_n)‖` do
+not tend to infinity along any sequence of points `z_n → z₀ ∈ U`. -/
 theorem not_tendsto_norm_fderiv_atTop_of_tendstoLocallyUniformlyOn (ω : SymplecticForm V)
     (hU : IsOpen U) (hKs : ContDiffOn ℝ 2 (uncurry Ks) (U ×ˢ univ))
     (hKt : ContDiffOn ℝ 2 (uncurry Kt) (U ×ˢ univ))
     (hJ : ContDiffOn ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (U ×ˢ univ))
-    (hu : ∀ n, ContDiffOn ℝ (⊤ : ℕ∞) (u n) U)
-    (hfl : ∀ n, ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u n z))
-      (ω.perturbedFDeriv Ks Kt (u n) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hu : ∀ᶠ n in atTop, ContDiffOn ℝ (⊤ : ℕ∞) (u n) U)
+    (hfl : ∀ᶠ n in atTop, ∀ z ∈ U,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u n z))
+        (ω.perturbedFDeriv Ks Kt (u n) z : ℝ × ℝ →ₗ[ℝ] V))
     (hlim : TendstoLocallyUniformlyOn u v atTop U) {z : ℕ → ℝ × ℝ} {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ U)
     (hz : Tendsto z atTop (𝓝 z₀)) : ¬ Tendsto (fun n ↦ ‖fderiv ℝ (u n) (z n)‖) atTop atTop := by
   intro hblow
   have hUz := hU.mem_nhds hz₀
   have hv : ContinuousAt v z₀ :=
-    (hlim.continuousOn (.of_forall fun n ↦ (hu n).continuousOn)).continuousAt hUz
+    (hlim.continuousOn (hu.mono fun _ h ↦ h.continuousOn).frequently).continuousAt hUz
   -- On a neighbourhood `U'` of `z₀` the solutions eventually take values near `v z₀`.
   obtain ⟨t, ht, hclose⟩ := Metric.tendstoLocallyUniformlyOn_iff.1 hlim 1 one_pos z₀ hz₀
   obtain ⟨U', hU't, hU', hz₀'⟩ := _root_.mem_nhds_iff.1 (inter_mem hUz
     (inter_mem (hU.nhdsWithin_eq hz₀ ▸ ht) (hv.preimage_mem_nhds (ball_mem_nhds _ one_pos))))
   have hU'U : U' ⊆ U := fun y hy ↦ (hU't hy).1
-  obtain ⟨N, hN⟩ := eventually_atTop.1 hclose
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hclose.and (hu.and hfl))
   have hmaps (n : ℕ) : MapsTo (u (n + N)) U' (closedBall (v z₀) 2) := fun y hy ↦ by
-    have h₁ := hN (n + N) (Nat.le_add_left N n) y (hU't hy).2.1
+    have h₁ := (hN (n + N) (Nat.le_add_left N n)).1 y (hU't hy).2.1
     have h₂ : dist (v y) (v z₀) < 1 := (hU't hy).2.2
     rw [mem_closedBall]
     linarith [dist_triangle (u (n + N) y) (v y) (v z₀), dist_comm (u (n + N) y) (v y)]
@@ -86,9 +87,9 @@ theorem not_tendsto_norm_fderiv_atTop_of_tendstoLocallyUniformlyOn (ω : Symplec
   obtain ⟨φ, c, ε, b, hφ, -, hc, hε, hb, -, -, -, -, hb0, -⟩ :=
     ω.exists_tendstoLocallyUniformly_rescale_of_tendsto_norm_fderiv (u := fun n ↦ u (n + N))
       (z := fun n ↦ z (n + N)) hU' hz₀' (isCompact_closedBall (v z₀) 2) (hKs.mono hsub)
-      (hKt.mono hsub) (hJ.mono hsub) (fun n ↦ (hu _).mono hU'U) hmaps
-      (fun n y hy ↦ hfl _ y (hU'U hy)) (hz.comp (tendsto_add_atTop_nat N))
-      (hblow.comp (tendsto_add_atTop_nat N))
+      (hKt.mono hsub) (hJ.mono hsub) (fun n ↦ (hN _ (Nat.le_add_left N n)).2.1.mono hU'U)
+      hmaps (fun n y hy ↦ (hN _ (Nat.le_add_left N n)).2.2 y (hU'U hy))
+      (hz.comp (tendsto_add_atTop_nat N)) (hblow.comp (tendsto_add_atTop_nat N))
   -- The rescaled maps converge to the constant `v z₀`, but their limit is not constant.
   have hconst (w : ℝ × ℝ) : b w = v z₀ := tendsto_nhds_unique (hb.tendsto_at w)
     (((hlim.comp_tendsto ((tendsto_add_atTop_nat N).comp
@@ -131,7 +132,8 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_tendstoLocallyUniformlyOn (ω : Symp
       have hnψ : Tendsto (fun k ↦ n (ψ k)) atTop atTop :=
         (tendsto_atTop_mono hn tendsto_id).comp hψ.tendsto_atTop
       refine ω.not_tendsto_norm_fderiv_atTop_of_tendstoLocallyUniformlyOn hU hKs hKt hJ
-        (fun k ↦ hu' (n (ψ k))) (fun k ↦ hfl' (n (ψ k))) (hlim'.comp_tendsto hnψ) (hDU hz₀) hzψ ?_
+        (.of_forall fun k ↦ hu' (n (ψ k))) (.of_forall fun k ↦ hfl' (n (ψ k)))
+        (hlim'.comp_tendsto hnψ) (hDU hz₀) hzψ ?_
       exact tendsto_atTop_mono (fun k ↦ (hz (ψ k)).le)
         (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)
     obtain ⟨m, hm⟩ := htail
@@ -145,9 +147,8 @@ theorem tendstoLocallyUniformlyOn_fderiv_of_tendstoLocallyUniformlyOn (ω : Symp
         (le_max_right _ _))
   obtain ⟨hv, hd, hvfl⟩ := ω.tendstoLocallyUniformlyOn_fderiv_of_floer (hU.prod isOpen_univ) hKs hKt
     hJ hU (fun z hz ↦ ⟨hz, mem_univ _⟩) hu' hfl' hbd fun z hz ↦ hlim'.tendsto_at hz
-  refine ⟨hv, fun s hs z hz ↦ ?_, hvfl⟩
-  obtain ⟨t, ht, h⟩ := hd s hs z hz
-  refine ⟨t, ht, ?_⟩
-  rwa [← map_add_atTop_eq_nat N, eventually_map]
+  refine ⟨hv, ?_, hvfl⟩
+  rw [← map_add_atTop_eq_nat N, tendstoLocallyUniformlyOn_map_iff]
+  exact hd
 
 end TauCeti.SymplecticForm

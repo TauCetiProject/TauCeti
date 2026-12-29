@@ -19,8 +19,11 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 Let `u` be a Floer pair of pants on `S = ℂ ∖ {0, 1}` whose end `q` converges to a one-periodic orbit
 `x`, and let `v` be a Floer cylinder breaking off that end at `x`. For corrections
 `ξ_R ∈ W^{1,p}_0(S)` tending to zero as `R → ∞`, consider the glued pairs of pants
-`g_R = w_R + ξ_R`, with `w_R = TauCeti.Floer.preglueEnd q x u v R`. This file shows that if the
-`ξ_R` satisfy the end constraint `TauCeti.Floer.endConstraint` for a hyperplane transverse to `v`,
+`g_R(z) = w_R(z) + ξ'_R(z)`, with `w_R = TauCeti.Floer.preglueEnd q x u v R` and
+`ξ'_R = TauCeti.ConformalSobolev.continuousValue p _ (ξ_R)`. For `2 < p < ∞` the bounded continuous
+map `ξ'_R` represents the Sobolev section `ξ_R`; outside this range, where sections need not have
+continuous representatives, the statements are about `ξ'_R` only. This file shows that if the `ξ_R`
+satisfy the end constraint `TauCeti.Floer.endConstraint` for a hyperplane transverse to `v`,
 then `R ↦ g_R` is injective for large `R`
 (`TauCeti.SymplecticForm.exists_forall_eq_of_eqOn_preglueEnd_add_continuousValue`).
 
@@ -123,16 +126,16 @@ private theorem tendsto_two_mul_sub_two_mul (hx : Periodic x 1)
     have hlim := tendstoLocallyUniformly_preglueEnd_add_continuousValue_positiveEndChart
       (q := q) (u := u) hx hv hξ
     have hper (ζ : ℝ × ℝ) : v ζ = v (ζ + (e, 0)) := by
-      refine tendsto_nhds_unique ((hlim.tendsto_at ζ).comp (hR'.mono_left hl)) ?_
-      have hs : Tendsto (fun k ↦ ζ + (2 * R' k - 2 * R k, 0)) l (𝓝 (ζ + (e, 0))) :=
-        tendsto_const_nhds.add (he.prodMk_nhds tendsto_const_nhds)
-      refine (hlim.tendsto_apply_of_tendsto (hR.mono_left hl) hs
-        ((hvc.tendsto _).comp hs)).congr' ?_
+      refine TendstoLocallyUniformly.apply_eq_apply_add_of_tendsto_sub
+        (u := fun k ζ ↦ preglueEnd q x u v (R k) (positiveEndChart q ζ) +
+          continuousValue p hasBoundedGeometry_cylindricalWeight (ξ (R k)) (positiveEndChart q ζ))
+        (σ := fun k ↦ (2 * R k, 0)) (σ' := fun k ↦ (2 * R' k, 0))
+        (hlim.comp_tendsto (hR.mono_left hl)) hvc.continuousAt
+        (by simpa using he.prodMk_nhds tendsto_const_nhds)
+        (((hlim.tendsto_at ζ).comp (hR'.mono_left hl)).congr' ?_)
       filter_upwards [hl ((hR'.const_mul_atTop two_pos).eventually_gt_atTop (-ζ.1))] with k hk
-      rw [show ζ + (2 * R' k - 2 * R k, 0) + (2 * R k, 0) = ζ + (2 * R' k, 0) by
-        ext <;> simp [add_assoc]]
-      exact heq k (positiveEndChart_mem_thricePuncturedSphereReal
-        (by simp only [Prod.fst_add]; linarith))
+      exact (heq k (positiveEndChart_mem_thricePuncturedSphereReal
+        (by simp only [Prod.fst_add]; linarith))).symm
     obtain rfl | he0 := eq_or_ne e 0
     · exact he
     refine absurd (fun ζ ↦ ?_) hvn
@@ -159,10 +162,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 `positiveEndHamiltonian H q` of the end, of class `C¹` and `C²`. Let the loop `x` and the cylinder
 `v` have period one in `t`, and let `v(s, t)` converge to `x₊(t)` as `s → ∞`, for every `t`. Let
 `ξ_R ∈ W^{1,p}_0(S)` tend to zero as `R → ∞` and satisfy, for large `R`, the end constraint of a
-functional `m` at a point `z₀` with `m (∂s v z₀) ≠ 0`. Suppose that for large `R` the glued maps
-`w_R + ξ_R`, with `w_R = preglueEnd q x u v R`, are smooth solutions of the Floer equation on `S`.
-Then for all large `R` and `R'`, the maps `w_R + ξ_R` and `w_{R'} + ξ_{R'}` agree on `S` only if
-`R = R'`. -/
+functional `m` at a point `z₀` with `m (∂s v z₀) ≠ 0`. Write `ξ'_R` for the bounded continuous map
+`continuousValue p _ (ξ_R)`, which represents `ξ_R` when `2 < p < ∞`. Suppose that for large `R` the
+glued maps `w_R + ξ'_R`, with `w_R = preglueEnd q x u v R`, are smooth solutions of the Floer
+equation on `S`. Then for all large `R` and `R'`, the maps `w_R + ξ'_R` and `w_{R'} + ξ'_{R'}` agree
+on `S` only if `R = R'`. -/
 theorem exists_forall_eq_of_eqOn_preglueEnd_add_continuousValue (ω : SymplecticForm V)
     (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
