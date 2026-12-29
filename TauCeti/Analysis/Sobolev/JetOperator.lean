@@ -336,8 +336,9 @@ theorem coeFn_jetOperator_smul {μ : Measure (ℝ × ℝ)} {b : ℝ × ℝ → �
     coeFn_jetOperator hM f] with z h₁ h₂
   rw [h₁, h₂, smul_apply]
 
-/-- An almost everywhere bound `‖M z‖ ≤ C` on the coefficient field bounds the first-order
-operator by `C`. The field need not be measurable: if it is not, the operator is `0`. -/
+/-- An almost everywhere bound `‖M z‖ ≤ C` on the coefficient field gives the bound
+`‖jetOperator p μ M f‖ ≤ C * ‖f‖` for every `f`. The field need not be measurable: if it fails to
+be almost everywhere strongly measurable, the operator is `0`. -/
 theorem norm_jetOperator_apply_le {μ : Measure (ℝ × ℝ)} {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     {C : ℝ} (hC : ∀ᵐ z ∂μ, ‖M z‖ ≤ C) (f : Lp (V × V × V) p μ) :
     ‖jetOperator p μ M f‖ ≤ C * ‖f‖ := by
