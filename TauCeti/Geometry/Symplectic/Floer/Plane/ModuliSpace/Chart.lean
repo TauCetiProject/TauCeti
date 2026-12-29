@@ -191,7 +191,8 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff (hp : 2 < p) (hpt : p �
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
     simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
-  obtain ⟨E, hE⟩ := exists_forall_mem_floerPlanes hKH hH hB hJt hJeq hL hnd hKs hKt hJ
+  obtain ⟨E, hE⟩ := exists_forall_mem_floerPlanes hKH hH hB hJt hJeq
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   obtain ⟨C₀, hC₀⟩ :=
     exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPlanes hKH hH hB hJet
       hJeq hL hnd hKs hKt hJ (hE x w (hw.mono (subset_of_mem_nhdsSet hB₀B)))
@@ -327,7 +328,8 @@ theorem eventually_nhds_floerPlaneSpace_exists_eq_add_continuousValue (hp : 2 < 
   have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
   have hJet (t : ℝ) (x : V) (hx : x ∈ B) : ω.Tames (Je t x) := by
     simpa only [hJeq (T₀, t) le_rfl] using hJt (realChart positive.cylindricalEndLift (T₀, t)) x hx
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq hL hnd hKs hKt hJ
+  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes hKH hH hB hJt hJeq
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   have hconv : TendstoLocallyUniformly (fun u : ω.floerPlaneSpace K J B x ↦ ⇑u.val) w.val (𝓝 w) :=
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 (continuous_subtypeVal.tendsto w)
   have hdconv := IsFloerPlane.tendstoLocallyUniformly_fderiv hKH hH hB hJt hJeq hKs hKt hJ

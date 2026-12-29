@@ -5,16 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Basic
-public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Output
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
-import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
-import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
-import TauCeti.Geometry.Symplectic.Floer.Plane.EnergyBound
-import TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index
-import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Sobolev.Reflection
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
 # The mod-two unit chain of Floer homology in a symplectic vector space
@@ -34,10 +27,10 @@ linearized operators of all these solutions, and of all nonstationary connecting
 If `K` is the perturbation of the negative PSS plane given by `H`, the unit chain is meant to be the
 cycle which represents the unit of the pair-of-pants product.
 
-**Standing assumptions.** The results on the index, on finiteness, on the action and on the
-differential assume moreover that `K` and `J` are smooth, and that the suspended Hamiltonian vector
-field `(t, x) ↦ (1, X_{H(t)}(x))` is globally Lipschitz, so that the evolution of `H` is defined for
-all times.
+**Standing assumptions.** The results on finiteness and on the differential assume moreover that `K`
+and `J` are smooth, and that the suspended Hamiltonian vector field `(t, x) ↦ (1, X_{H(t)}(x))` is
+globally Lipschitz, so that the evolution of `H` is defined for all times. The result on the action
+needs neither this nor nondegenerate orbits, and holds for `K` of class `C³` and `J` of class `C²`.
 
 **The role of `B`.** Only solutions with values in `B` are counted. As for the Floer differential
 (`TauCeti.SymplecticForm.floerMatrix`), the counts are meant for data satisfying an a priori bound:
@@ -47,24 +40,15 @@ one-dimensional family of planes may leave `B`, so without the bound the numbers
 planes below need not be even, and the unit chain need not be a cycle. No result of this file
 assumes the bound.
 
-**Orientation of the end.** The space `TauCeti.SymplecticForm.floerPlaneSpace` reads the end through
-the lift `exp (2π (s + i t))` of the positive plane, in which the loops of these solutions converge
-to `t ↦ x(-t)` as `s → ∞`. So the planes with output `x` are the elements of
-`ω.floerPlaneSpace K J B fun t ↦ x (-t)` (`TauCeti.SymplecticForm.mem_floerPlaneSpace_comp_neg`).
+The solutions with output `x` are the elements of `ω.floerPlaneSpace K J B fun t ↦ x (-t)`
+(`TauCeti.SymplecticForm.mem_floerPlaneSpace_comp_neg`). Their energy, their index `n - deg x` and
+their finiteness for regular data and `deg x = n` are in
+`TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Output`.
 
-* **Index.** The linearized operator of a solution with output `x` is Fredholm of index `n - deg x`,
-  for the degree `TauCeti.SymplecticForm.floerDegree`
-  (`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_isFloerPlane_comp_neg`).
-* **Finiteness.** For regular data there are finitely many solutions with output `x` if `deg x = n`
-  (`TauCeti.SymplecticForm.finite_floerPlaneSpace_of_floerDegree_eq`). No bound on the energy is
-  needed, since solutions in `B` have bounded energy.
 * **Unit chain.** The coefficient of `TauCeti.SymplecticForm.pssUnitChain` at `x` is the number of
   these solutions modulo two if `deg x = n`, and zero otherwise.
-* **Action.** The energy of a solution is `-A_H(x) - ∫ R_K(u)`
-  (`TauCeti.SymplecticForm.`
-  `integrable_and_integral_floerEnergyDensity_eq_of_isFloerPlane_comp_neg`). So if the integrated
-  curvature is at least `-C` along the solutions, the unit chain is supported on orbits of action at
-  most `C` (`TauCeti.SymplecticForm.pssUnitChain_apply_eq_zero`).
+* **Action.** If the integrated curvature is at least `-C` along the solutions, the unit chain is
+  supported on orbits of action at most `C` (`TauCeti.SymplecticForm.pssUnitChain_apply_eq_zero`).
 * **Differential.** For regular data and `deg x = n - 1`, the coefficient at `x` of the differential
   of the unit chain is the number modulo two of once-broken planes with output `x`: pairs of a
   connecting trajectory modulo translation from `x` to an orbit `y ≠ x` and a solution with output
@@ -173,85 +157,13 @@ abbrev BrokenPlaneSpace (ω : SymplecticForm V) (K : ℂ → V → ℂ →L[ℝ]
 
 end Defs
 
-/-! ### The action of the output -/
+/-! ### The action filtration -/
 
 section Action
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : ℝ → V → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V} {B : Set V}
-  {L : ℝ≥0}
-  (hKH : ∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -T₀ →
-    K w x = H (negative.endCoord w).im x • negative.endAngularForm w)
-  (hH : Periodic H 1) (hB : IsCompact B)
-  (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
-  (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
-  (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
-  (hnd : ∀ y : ℝ → V, Periodic y 1 →
-    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
-    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-  (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
-  (hKt : ContDiff ℝ (⊤ : ℕ∞)
-    (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
-  (hJ : ContDiff ℝ (⊤ : ℕ∞)
-    (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
-
-include hKH hH hB hJt hJeq hnd hKs hKt hJ
-
-/-- **The energy of a Floer plane with an output end.** Let `K` be smooth and equal to `H(t) dt` on
-the part `s ≤ -T₀` of the end of the negative plane, and let `J(z, x)` be smooth, tamed by `ω` for
-`x` in the compact set `B`, and equal to `J_e(t, x)` there. Suppose that the suspended Hamiltonian
-vector field of `H` is globally Lipschitz and that the one-periodic orbits of `H` in `B` are
-nondegenerate. Then the energy density of a Floer plane `u` in `B` with output `x` is integrable,
-and the energy is `-A_H(x) - ∫ R_K(u)`: minus the action of the output, minus the integrated
-curvature. -/
-theorem integrable_and_integral_floerEnergyDensity_eq_of_isFloerPlane_comp_neg
-    {x : ω.periodicOrbitsIn H B} {u : ℝ × ℝ → V}
-    (hu : ω.IsFloerPlane K J B (fun t ↦ x.val (-t)) u) :
-    Integrable (ω.floerEnergyDensity (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∧
-      ∫ z, ω.floerEnergyDensity (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-        -ω.hamiltonianAction H x -
-          ∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hHs : ContDiff ℝ 2 (uncurry H) :=
-    contDiff_uncurry_of_forall_eq_smul_endAngularForm (p := negative) (T₀ := T₀)
-      (fun w x hw h ↦ hKH w x hw (by rw [endSign_negative] at h; linarith)) hH
-      (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
-  have hKH' := eq_smul_endAngularForm_positive_of_negative hKH
-  have hA := (hu.hasDerivAt_and_tendsto_hamiltonianAction hKH' hH' hB hJt
-    (Je := fun t ↦ Je (-t)) (eq_endStructure_positive_of_negative hJeq) hL'
-    (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH hnd)
-    hKs hKt hJ).2
-  rw [ω.hamiltonianAction_comp_neg hH (periodicOrbitsIn.periodic x)] at hA
-  simpa using ω.integrable_and_integral_floerEnergyDensity_eq_endSign_mul_sub
-    (p := positive) (H := fun t x ↦ -H (-t) x) (T₀ := T₀) (J := fun z ↦ J z (u z))
-    (by simpa using hKH') hH' (hKs.of_le (hle (n := 1))) (hKt.of_le (hle (n := 1)))
-    ((hu.contDiff_of_contDiff (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ).of_le (hle (n := 2)))
-    (fun z ↦ hJt z _ (hu.mem z)) hu.isComplexLinearMap (by simpa using hA)
-
-/-- **The action of the output.** Under the assumptions of
-`integrable_and_integral_floerEnergyDensity_eq_of_isFloerPlane_comp_neg`, if the integrated
-curvature along a Floer plane `u` in `B` is at least `-C`, then the action of the output of `u` is
-at most `C`, since the energy of `u` is nonnegative. -/
-theorem hamiltonianAction_le_of_isFloerPlane_comp_neg {C : ℝ} {x : ω.periodicOrbitsIn H B}
-    {u : ℝ × ℝ → V} (hu : ω.IsFloerPlane K J B (fun t ↦ x.val (-t)) u)
-    (hC : -C ≤ ∫ z, ω.hamiltonianCurvature
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) :
-    ω.hamiltonianAction H x ≤ C := by
-  have hen := (integrable_and_integral_floerEnergyDensity_eq_of_isFloerPlane_comp_neg hKH hH hB hJt
-    hJeq hL hnd hKs hKt hJ hu).2
-  have hnn : 0 ≤ ∫ z, ω.floerEnergyDensity (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z :=
-    integral_nonneg fun z ↦
-      ω.floerEnergyDensity_nonneg (hJt z _ (hu.mem z)) (hu.isComplexLinearMap z)
-  rw [hen] at hnn
-  linarith
 
 /-- **The unit chain is supported on orbits of small action.** Under the assumptions of
 `integrable_and_integral_floerEnergyDensity_eq_of_isFloerPlane_comp_neg`, if the integrated
@@ -261,8 +173,15 @@ PSS plane given by `H`, one can take `C = 0` if `H ≤ 0`, by
 `TauCeti.SymplecticForm.hamiltonianCurvature_pssPlanePerturbation_nonneg`, and `C = b` if `|H| ≤ b`
 everywhere, by
 `TauCeti.SymplecticForm.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le`. -/
-theorem pssUnitChain_apply_eq_zero (hHs : ContDiff ℝ 2 (uncurry H)) {C : ℝ}
-    {x : ω.periodicOrbitsIn H B}
+theorem pssUnitChain_apply_eq_zero
+    (hKH : ∀ w x, w ≠ 0 → (negative.endCoord w).re ≤ -T₀ →
+      K w x = H (negative.endCoord w).im x • negative.endAngularForm w)
+    (hH : Periodic H 1) (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
+    (hJeq : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → J (realChart negative.cylindricalEndLift ζ) = Je ζ.2)
+    (hKs : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1))
+    (hKt : ContDiff ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I))
+    (hJ : ContDiff ℝ 2 (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hHs : ContDiff ℝ 2 (uncurry H)) {C : ℝ} {x : ω.periodicOrbitsIn H B}
     (hC : ∀ u, ω.IsFloerPlane K J B (fun t ↦ x.val (-t)) u →
       -C ≤ ∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
@@ -271,12 +190,12 @@ theorem pssUnitChain_apply_eq_zero (hHs : ContDiff ℝ 2 (uncurry H)) {C : ℝ}
   by_contra h
   obtain ⟨u, hu⟩ := nonempty_floerPlaneSpace_of_pssUnitChain_ne_zero h
   rw [mem_floerPlaneSpace] at hu
-  exact hx.not_ge (hamiltonianAction_le_of_isFloerPlane_comp_neg hKH hH hB hJt hJeq hL hnd hKs hKt
-    hJ hu (hC u hu))
+  exact hx.not_ge (hamiltonianAction_le_of_isFloerPlane_comp_neg hKH hH hB hJt hJeq hKs hKt hJ hu
+    (hC u hu))
 
 end Action
 
-/-! ### Index and finiteness -/
+/-! ### The differential of the unit chain -/
 
 section Regular
 
@@ -324,76 +243,6 @@ theorem floerDegree_eq_finrank_of_pssUnitChain_ne_zero {x : ω.periodicOrbitsIn 
     (h : ω.pssUnitChain K J B hHs x ≠ 0) : floerDegree hHs x = Module.finrank ℂ F :=
   not_imp_comm.1 pssUnitChain_apply_of_floerDegree_ne_finrank h
 
-/-- The Conley–Zehnder index of the reversed orbit is minus the degree. -/
-private theorem orbitConleyZehnderIndex_reverse_eq_neg_floerDegree
-    (hH : Periodic H 1)
-    (hnd : ∀ y : ℝ → F, Periodic y 1 →
-      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
-      IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
-    (x : ω.periodicOrbitsIn H B) :
-    ω.orbitConleyZehnderIndex (H := fun t y ↦ -H (-t) y) hHs.uncurry_neg_comp_neg
-      ((periodicOrbitsIn.continuous x).comp continuous_neg) = -(floerDegree hHs x : ℝ) := by
-  rw [ω.orbitConleyZehnderIndex_comp_neg hHs hH (periodicOrbitsIn.continuous x)
-    (periodicOrbitsIn.periodic x), intCast_floerDegree hHs hL x (hnd _ (periodicOrbitsIn.periodic x)
-      (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.apply_mem x))]
-
-include hω hKH hH hB hJeq hnd hKs hKt hJ hJc
-
-/-- **The index of a Floer plane with output `x` is `n - deg x`.** Let `K` be smooth and equal to
-`H(t) dt` on the part `s ≤ -T₀` of the end of the negative plane, and let `J(z, x)` be smooth,
-compatible with `ω = Im ⟪·, ·⟫`, and equal to `J_e(t, x)` there. Suppose that `B` is compact, that
-the suspended Hamiltonian vector field of `H` is globally Lipschitz (`hL`), and that the
-one-periodic orbits of `H` in `B` are nondegenerate. Then the linearized operator on `W^{1,2}` of a
-Floer plane in `B` with output `x` is Fredholm of index `dim_ℂ F - deg x`. -/
-theorem isFredholm_and_index_eq_of_isFloerPlane_comp_neg {x : ω.periodicOrbitsIn H B}
-    {u : ℝ × ℝ → F} (hu : ω.IsFloerPlane K J B (fun t ↦ x.val (-t)) u) :
-    (ω.floerConformalSobolevOperator univ cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).IsFredholm ∧
-      (ω.floerConformalSobolevOperator univ cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).index =
-      Module.finrank ℂ F - floerDegree hHs x := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH
-    hnd
-  have hKH' := eq_smul_endAngularForm_positive_of_negative hKH
-  have hJeq' := eq_endStructure_positive_of_negative hJeq
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes (ω := ω)
-    (H := fun t x ↦ -H (-t) x) (Je := fun t ↦ Je (-t)) hKH' hH' hB (fun z x _ ↦ (hJc z x).tames)
-    hJeq' hL' hnd' hKs hKt hJ
-  obtain ⟨hf, hi⟩ :=
-    isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes hω hKH' hH'
-      hHs.uncurry_neg_comp_neg hB (Je := fun t ↦ Je (-t)) hJeq' hL' hnd'
-      (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3))) hJc
-      (hE _ _ hu) ((periodicOrbitsIn.continuous x).comp continuous_neg)
-      hu.tendstoUniformly.tendsto_at
-  have hi := hi.trans (congrArg _
-    (orbitConleyZehnderIndex_reverse_eq_neg_floerDegree (hHs := hHs) hL hH hnd x))
-  refine ⟨hf, ?_⟩
-  rw [← sub_eq_add_neg] at hi
-  exact_mod_cast hi
-
-/-- **The degree of the output of a regular plane.** Under the assumptions of
-`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_isFloerPlane_comp_neg`, if the linearized
-operator of a Floer plane with output `x` is surjective, then its index is nonnegative:
-`deg x ≤ dim_ℂ F`. -/
-theorem floerDegree_le_finrank_of_isFloerPlane_comp_neg {x : ω.periodicOrbitsIn H B}
-    {u : ℝ × ℝ → F} (hu : ω.IsFloerPlane K J B (fun t ↦ x.val (-t)) u)
-    (hsurj : Surjective (ω.floerConformalSobolevOperator univ cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u)) :
-    floerDegree hHs x ≤ Module.finrank ℂ F := by
-  have h := (isFredholm_and_index_eq_of_isFloerPlane_comp_neg (hHs := hHs) hω hKH hH hB hJeq hL hnd
-    hKs hKt hJ hJc hu).2
-  rw [ContinuousLinearMap.index_of_surjective _ hsurj] at h
-  omega
-
 variable
   (hreg : ∀ y u, ω.IsFloerPlane K J B y u → Surjective
     (ω.floerConformalSobolevOperator univ cylindricalWeight
@@ -404,46 +253,7 @@ variable
     (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
       (fun w y ↦ (Je w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) (fun w ↦ H w.2) v))
 
-include hreg hregEnd
-
-/-- **Rigid Floer planes with a given output are finite in number**, without a bound on the energy.
-In addition to the assumptions of
-`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_isFloerPlane_comp_neg`, suppose that the data are
-regular: the linearized operator of every Floer plane in `B` is surjective (`hreg`), and so is that
-of every nonstationary connecting trajectory in `B` for `(H, J_e)` (`hregEnd`). If
-`deg x = dim_ℂ F`, there are only finitely many Floer planes in `B` with output `x`. So the
-coefficients of `TauCeti.SymplecticForm.pssUnitChain` are true counts for regular data. -/
-theorem finite_floerPlaneSpace_of_floerDegree_eq {x : ω.periodicOrbitsIn H B}
-    (hx : floerDegree hHs x = Module.finrank ℂ F) :
-    Finite (ω.floerPlaneSpace K J B fun t ↦ x.val (-t)) := by
-  have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
-  have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hnd' := ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH
-    hnd
-  have hKH' := eq_smul_endAngularForm_positive_of_negative hKH
-  have hJeq' := eq_endStructure_positive_of_negative hJeq
-  have hJt (z x) (_ : x ∈ B) := (hJc z x).tames
-  have hJeper := (contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ
-    hJc).2.2.1
-  -- All the planes have energy at most `E`, so they are finite in number by their index.
-  obtain ⟨E, hE⟩ := IsFloerPlane.exists_forall_mem_floerPlanes (ω := ω)
-    (H := fun t x ↦ -H (-t) x) (Je := fun t ↦ Je (-t)) hKH' hH' hB hJt hJeq' hL' hnd' hKs hKt hJ
-  refine ((finite_floerPlanes_of_orbitConleyZehnderIndex_eq hω hKH' hH' hHs.uncurry_neg_comp_neg hB
-    (Je := fun t ↦ Je (-t)) hJeq' hL' hnd' hKs hKt hJ hJc (E := E) (fun b u hu ↦ ?_)
-    (fun _ _ _ hv hns ↦ hv.surjective_floerSobolevOperator_of_neg_comp_neg hns hH hJeper hregEnd)
-    (x := fun t ↦ x.val (-t)) (fun t ↦ ?_) ?_).preimage
-      (f := fun u : C(ℝ × ℝ, F) ↦ (u : ℝ × ℝ → F)) DFunLike.coe_injective.injOn).subset
-        fun u hu ↦ ⟨hE _ _ (mem_floerPlaneSpace.1 hu), (mem_floerPlaneSpace.1 hu).tendstoUniformly⟩
-  · -- A plane of finite energy is asymptotic to an orbit, so its operator is onto.
-    obtain ⟨y, -, hy, -⟩ := exists_isFloerPlane_and_tendsto_hamiltonianAction hKH' hH' hB hJt
-      (Je := fun t ↦ Je (-t)) hJeq' hL' hnd' hKs hKt hJ (contDiff_one_of_mem_floerPlanes hu)
-      (apply_mem_of_mem_floerPlanes hu) (isComplexLinearMap_of_mem_floerPlanes hu)
-    exact hreg y u hy
-  · exact ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg
-      (G := fun y ↦ -H (-t) y) (y := x.val)
-      (by simpa only [Pi.neg_def, neg_neg] using periodicOrbitsIn.hasDerivAt x (-t))
-  · refine (orbitConleyZehnderIndex_reverse_eq_neg_floerDegree (hHs := hHs) hL hH hnd x).trans ?_
-    rw [hx, Int.cast_natCast]
+include hω hKH hH hB hJeq hnd hKs hKt hJ hJc hreg hregEnd
 
 /-- For regular data and an orbit `x` of degree `n - 1`, the planes broken at an orbit `y ≠ x` are
 finite in number, and the product of the entry of the Floer matrix at `(x, y)` and the coefficient
@@ -458,7 +268,7 @@ private theorem finite_and_floerMatrix_mul_pssUnitChain {x y : ω.periodicOrbits
   obtain ⟨hHt, hJe, hJp, hJec⟩ :=
     contDiff_and_periodic_and_compatible_endData_negative hKH hH hJeq hKs hKt hJ hJc
   by_cases hy : floerDegree hHs y = Module.finrank ℂ F
-  · have := finite_floerPlaneSpace_of_floerDegree_eq hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg
+  · have := finite_floerPlaneSpace_of_floerDegree_eq hω hKH hH hB hJeq hL hnd hJc hKs hKt hJ hreg
       hregEnd hy
     have := finite_connectingModuliSpace_of_floerDegree_eq_add_one (hH₂ := hHs) hω hH hJp hB hJec hL
       hnd hregEnd hHt hJe (hy.trans hx.symm)
@@ -472,8 +282,10 @@ private theorem finite_and_floerMatrix_mul_pssUnitChain {x y : ω.periodicOrbits
       have : Nonempty (ω.ConnectingModuliSpace H Je B x y) := ⟨p.1⟩
       have h₁ := floerDegree_add_one_le (hH₂ := hHs) hω hH hJp hB hJec hL hnd hregEnd
         (hHt.of_le (by simp)) (hJe.of_le (by simp)) hyx.symm
+      have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
       have h₂ := floerDegree_le_finrank_of_isFloerPlane_comp_neg (hHs := hHs) hω hKH hH hB hJeq hL
-        hnd hKs hKt hJ hJc (isFloerPlane_val p.2) (hreg _ _ (isFloerPlane_val p.2))
+        hnd hJc (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3)))
+        (isFloerPlane_val p.2) (hreg _ _ (isFloerPlane_val p.2))
       omega
     exact ⟨inferInstance, by
       rw [pssUnitChain_apply_of_floerDegree_ne_finrank hy, mul_zero, Nat.card_of_isEmpty,
@@ -507,7 +319,7 @@ theorem floerMatrix_mulVec_pssUnitChain_apply {x : ω.periodicOrbitsIn H B}
       y.property hx
   have := fun y ↦ (h y).1
   -- The term with `y = x` vanishes, since a diagonal entry of the Floer matrix does.
-  rw [mulVec, dotProduct, Fintype.sum_eq_add_sum_subtype_ne _ x, floerMatrix_apply_self, zero_mul,
+  rw [mulVec_apply_eq_sum, Fintype.sum_eq_add_sum_subtype_ne _ x, floerMatrix_apply_self, zero_mul,
     zero_add, Nat.card_sigma, Nat.cast_sum]
   exact Finset.sum_congr rfl fun y _ ↦ (h y).2
 
@@ -528,6 +340,7 @@ theorem floerMatrix_mulVec_pssUnitChain_eq_zero_iff :
   by_cases h : floerDegree hHs x + 1 = Module.finrank ℂ F
   · rw [hcount h, h0 x h, Pi.zero_apply]
   · -- The differential lowers the degree by one, and the unit chain has degree `n`.
+    rw [mulVec_apply_eq_sum, Pi.zero_apply]
     refine Finset.sum_eq_zero fun y _ ↦ by_contra fun hne ↦ h ?_
     rw [← floerDegree_eq_add_one_of_floerMatrix_ne_zero (left_ne_zero_of_mul hne),
       floerDegree_eq_finrank_of_pssUnitChain_ne_zero (right_ne_zero_of_mul hne)]

@@ -20,10 +20,13 @@ its values at the points of the plane.
 ## Main results
 
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlanePerturbation_nonneg`: the curvature is
-  nonnegative at the target points where `ε H` is. The case of a symplectic vector space is
-  `TauCeti.SymplecticForm.hamiltonianCurvature_pssPlanePerturbation_nonneg`.
-* `TauCeti.SymplecticForm.hamiltonianCurvature_eq_zero_of_exp_lt_norm`: the curvature of a
+  nonnegative at the target points where `ε H(t)` is nonnegative for all `t`.
+* `TauCeti.SmoothTwoForm.hamiltonianCurvature_eq_zero_of_exp_lt_norm`: the curvature of a
   perturbation which is only assumed to be `H(t) dt` far out on the end vanishes there.
+
+The cases of a symplectic vector space are
+`TauCeti.SymplecticForm.hamiltonianCurvature_pssPlanePerturbation_nonneg` and
+`TauCeti.SymplecticForm.hamiltonianCurvature_eq_zero_of_exp_lt_norm`.
 
 ## References
 
@@ -47,25 +50,21 @@ open Floer Floer.PSSPlane
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
-  {p : PSSPlane} {H : ℝ → M → ℝ}
+  {p : PSSPlane} {H : ℝ → M → ℝ} {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
 
-/-- **The curvature of a PSS plane has the sign of the Hamiltonian.** Let `K` be the perturbation of
-a PSS plane given by a period-one `C¹` Hamiltonian `H` on a manifold with a two-form, and let `ε` be
-the sign of its end. If `0 ≤ ε H(t, x)` for all `t`, then the curvature of `K` at the target point
-`x` is nonnegative everywhere on the plane: in end coordinates it is `ε β'(ε s - 1) H(t, x)`, for
-the increasing cutoff `β`. -/
+/-- **The curvature of a PSS plane is nonnegative where `ε H` is nonnegative for all times.** Let
+`K` be the perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a manifold with
+a two-form, and let `ε` be the sign of its end: `1` for the positive and `-1` for the negative
+plane. If `0 ≤ ε H(t, x)` for all `t`, then the curvature of `K` at the target point `x` is
+nonnegative everywhere on the plane: in end coordinates it is `ε β'(ε s - 1) H(t, x)`, for the
+increasing cutoff `β`. -/
 theorem hamiltonianCurvature_pssPlanePerturbation_nonneg (ω : SmoothTwoForm I M)
     (hH : Periodic H 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {x : M}
     (hx : ∀ t, 0 ≤ p.endSign * H t x) (z : ℝ × ℝ) :
     0 ≤ ω.hamiltonianCurvature (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
   rcases lt_or_ge ‖Complex.equivRealProdCLM.symm z‖ (Real.exp (2 * π)) with hz | hz
-  · -- On the open pole disc the perturbation vanishes.
-    have h := (Complex.equivRealProdCLM.symm.continuous.tendsto z).eventually
-      (eventually_perturbation_eq_zero (p := p) (H := H) hz)
-    rw [ω.hamiltonianCurvature_congr_of_eventuallyEq (Ks' := fun _ _ ↦ 0) (Kt' := fun _ _ ↦ 0)
-      (h.mono fun w hw ↦ funext fun y ↦ by simp [hw])
-      (h.mono fun w hw ↦ funext fun y ↦ by simp [hw]), hamiltonianCurvature_zero]
+  · exact (ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_norm_lt hz x).ge
   · -- Elsewhere, multiply by the Jacobian of the end lift.
     obtain ⟨w, -, -, rfl⟩ := p.exists_realChart_cylindricalEndLift_eq (T := 0) (z := z)
       (lt_of_lt_of_le (Real.exp_lt_exp.2 (by simp [Real.pi_pos])) hz)
@@ -73,37 +72,15 @@ theorem hamiltonianCurvature_pssPlanePerturbation_nonneg (ω : SmoothTwoForm I M
       ω.det_mul_hamiltonianCurvature_realChart hH hHs, mul_right_comm]
     exact mul_nonneg (hx _) smoothTransition.monotone.deriv_nonneg
 
-end SmoothTwoForm
-
-namespace SymplecticForm
-
-open Floer Floer.PSSPlane
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {p : PSSPlane} {H : ℝ → V → ℝ} {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
-
-/-- **The curvature of a PSS plane has the sign of the Hamiltonian.** Let `K` be the perturbation of
-a PSS plane given by a period-one `C¹` Hamiltonian `H` on a symplectic vector space, and let `ε` be
-the sign of its end. If `0 ≤ ε H(t, x)` for all `t`, then the curvature of `K` at the target point
-`x` is nonnegative everywhere on the plane. This is the vector-space case of
-`TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlanePerturbation_nonneg`. -/
-theorem hamiltonianCurvature_pssPlanePerturbation_nonneg (ω : SymplecticForm V)
-    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {x : V}
-    (hx : ∀ t, 0 ≤ p.endSign * H t x) (z : ℝ × ℝ) :
-    0 ≤ ω.hamiltonianCurvature (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
-  rw [← hamiltonianCurvature_constSmooth]
-  exact ω.constSmooth.hamiltonianCurvature_pssPlanePerturbation_nonneg hH
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) hx z
-
 /-- **The curvature vanishes on the end.** Let `K` be a perturbation on the plane that is `H(t) dt`
-beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H` of class `C¹`. Then the
-curvature of `K` vanishes at the points of the plane of height more than `max T₀ 2`. -/
-theorem hamiltonianCurvature_eq_zero_of_exp_lt_norm (ω : SymplecticForm V)
+beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H` of class `C¹` on a manifold
+with a two-form. Then the curvature of `K` vanishes at the points of the plane of height more than
+`max T₀ 2`. -/
+theorem hamiltonianCurvature_eq_zero_of_exp_lt_norm (ω : SmoothTwoForm I M)
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
       K w x = H (p.endCoord w).im x • p.endAngularForm w) (hH : Periodic H 1)
-    (hHs : ContDiff ℝ 1 (uncurry H)) {z : ℝ × ℝ}
-    (hz : Real.exp (2 * Real.pi * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) (x : V) :
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {z : ℝ × ℝ}
+    (hz : Real.exp (2 * π * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) (x : M) :
     ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z x = 0 := by
   -- Near `z` the perturbation is the model perturbation, which has no curvature there.
@@ -116,13 +93,48 @@ theorem hamiltonianCurvature_eq_zero_of_exp_lt_norm (ω : SymplecticForm V)
     (Ks' := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
     (Kt' := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
     (hev.mono fun z' h ↦ by simp only [h]) (hev.mono fun z' h ↦ by simp only [h])]
-  refine ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs ?_ _
-  rw [endSign_mul_re_endCoord, lt_div_iff₀ Real.two_pi_pos,
-    Real.lt_log_iff_exp_lt ((Real.exp_pos _).trans hz)]
-  refine lt_of_le_of_lt ?_ hz
-  rw [mul_comm]
-  gcongr
-  exact le_max_right _ _
+  exact ω.hamiltonianCurvature_pssPlanePerturbation_eq_zero_of_two_lt hH hHs
+    (p.two_lt_endSign_mul_re_endCoord_of_notMem (le_max_right T₀ 2) (by simpa using hz)) x
+
+end SmoothTwoForm
+
+namespace SymplecticForm
+
+open Floer Floer.PSSPlane
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {p : PSSPlane} {H : ℝ → V → ℝ} {K : ℂ → V → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
+
+/-- **The curvature of a PSS plane is nonnegative where `ε H` is nonnegative for all times.** Let
+`K` be the perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H` on a symplectic
+vector space, and let `ε` be the sign of its end: `1` for the positive and `-1` for the negative
+plane. If `0 ≤ ε H(t, x)` for all `t`, then the curvature of `K` at the target point `x` is
+nonnegative everywhere on the plane. This is the vector-space case of
+`TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlanePerturbation_nonneg`. -/
+theorem hamiltonianCurvature_pssPlanePerturbation_nonneg (ω : SymplecticForm V)
+    (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {x : V}
+    (hx : ∀ t, 0 ≤ p.endSign * H t x) (z : ℝ × ℝ) :
+    0 ≤ ω.hamiltonianCurvature (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z x := by
+  rw [← hamiltonianCurvature_constSmooth]
+  exact ω.constSmooth.hamiltonianCurvature_pssPlanePerturbation_nonneg hH
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) hx z
+
+/-- **The curvature vanishes on the end.** Let `K` be a perturbation on the plane that is `H(t) dt`
+beyond the height `T₀` of the end, for a one-periodic Hamiltonian `H` of class `C¹` on a symplectic
+vector space. Then the curvature of `K` vanishes at the points of the plane of height more than
+`max T₀ 2`. This is the vector-space case of
+`TauCeti.SmoothTwoForm.hamiltonianCurvature_eq_zero_of_exp_lt_norm`. -/
+theorem hamiltonianCurvature_eq_zero_of_exp_lt_norm (ω : SymplecticForm V)
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w) (hH : Periodic H 1)
+    (hHs : ContDiff ℝ 1 (uncurry H)) {z : ℝ × ℝ}
+    (hz : Real.exp (2 * π * max T₀ 2) < ‖Complex.equivRealProdCLM.symm z‖) (x : V) :
+    ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z x = 0 := by
+  rw [← hamiltonianCurvature_constSmooth]
+  exact ω.constSmooth.hamiltonianCurvature_eq_zero_of_exp_lt_norm hKH hH
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) hz x
 
 end SymplecticForm
 
