@@ -85,10 +85,6 @@ variable {A : Matrix (Fin r) (Fin r) ℂ}
   {V : Set (selfAdjoint.submodule ℝ (Matrix (Fin r) (Fin r) ℂ))}
   {σ : selfAdjoint.submodule ℝ (Matrix (Fin r) (Fin r) ℂ) → Matrix (Fin r) (Fin r) ℂ}
 
-private theorem gramFiberKernel_scale_ne_top (hAu : IsUnit A) :
-    (2 ^ r * ‖A.det‖ₑ ^ (2 * r))⁻¹ ≠ ∞ :=
-  ENNReal.inv_ne_top.2 (by simp [eNorm_ne_zero.2 ((isUnit_iff_isUnit_det A).1 hAu).ne_zero])
-
 variable [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
 namespace unitaryGroupOf
 /-- For measurable `σ`, the measure at `T` is the scaled Cayley measure mapped by `g ↦ g * σ T`. -/
@@ -136,7 +132,7 @@ theorem isFiniteMeasureOnCompacts_gramFiberKernel (hσ : Measurable σ)
   rw [gramFiberKernel_apply hσ]
   have := Measure.isFiniteMeasureOnCompacts_map_of_isProperMap
     (cayleyMeasure A (skewHermitianLebesgue r)) hp
-  exact IsFiniteMeasureOnCompacts.smul _ (gramFiberKernel_scale_ne_top hAu)
+  exact IsFiniteMeasureOnCompacts.smul _ (inv_two_pow_mul_enorm_det_pow_ne_top hAu)
 
 /-- Let `A` be invertible, let `μ` be a measure on `U(A)` that is finite on compact sets, and let
 `f` be a compactly supported nonnegative continuous function on matrices. The lower integral of
@@ -182,7 +178,7 @@ theorem continuousWithinAt_lintegral_gramFiberKernel (hσ : Measurable σ) {T}
   have := isHaarMeasure_cayleyMeasure (skewHermitianLebesgue r) hA hAu
   have hf : Measurable fun Y ↦ (f Y : ℝ≥0∞) := (ENNReal.continuous_coe.comp f.continuous).measurable
   simp only [lintegral_gramFiberKernel hσ hf]
-  exact (ENNReal.continuous_const_mul (gramFiberKernel_scale_ne_top hAu)).continuousAt
+  exact (ENNReal.continuous_const_mul (inv_two_pow_mul_enorm_det_pow_ne_top hAu)).continuousAt
     |>.comp_continuousWithinAt ((continuousAt_lintegral_val_mul hAu
       (cayleyMeasure A (skewHermitianLebesgue r)) f hσT).comp_continuousWithinAt hσC)
 
@@ -206,7 +202,7 @@ theorem lintegral_eq_lintegral_gramFiberKernel (hσ : IsGramSection A V σ)
     ∫⁻ Y in hA.gram ⁻¹' V, K Y =
       ∫⁻ T in V, (∫⁻ Y, K Y ∂gramFiberKernel A σ T) ∂hermitianLebesgue r := by
   rw [hA.preimage_gram, hσ.lintegral_eq hA hAu hK,
-    ← lintegral_const_mul' _ _ (gramFiberKernel_scale_ne_top hAu)]
+    ← lintegral_const_mul' _ _ (inv_two_pow_mul_enorm_det_pow_ne_top hAu)]
   refine setLIntegral_congr_fun hσ.isOpen.measurableSet fun T _ ↦ ?_
   rw [unitaryGroupOf.lintegral_gramFiberKernel hσ.measurable hK T]
 end IsGramSection
