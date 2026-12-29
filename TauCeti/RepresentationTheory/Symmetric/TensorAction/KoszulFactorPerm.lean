@@ -29,7 +29,7 @@ therefore a direct summand of the part of total degree `q * s`.
 
 * `TauCeti.koszulFactorPermRep G ι 𝒢 t`: the representation of `G` on the part of total degree `t`
   of the tensor power, with Koszul signs.
-* `TauCeti.diagonalTensor`: the tensor `⨂ₜ i, x`, for `x` in `M_s`, in total degree `q * s`.
+* `TauCeti.tprodConstOfPiece`: the tensor `⨂ₜ i, x`, for `x` in `M_s`, in total degree `q * s`.
 * `TauCeti.koszulFactorPermOfPiece` and `TauCeti.koszulFactorPermToPiece`: the inclusion of the
   tensor power of `M_s` in the part of total degree `q * s`, and its retraction.
 * `TauCeti.koszulFactorPermDiagonal`: for a basis `c` of `M_s`, the morphism `c j ↦ ⨂ₜ i, c j`
@@ -60,15 +60,15 @@ variable {k : Type u} (G : Type v) (ι : Type w) {M : Type x} [CommRing k] [Grou
   [Fintype ι] [AddCommGroup M] [Module k M] (𝒢 : InternalGrading k M ℤ)
 
 /-- The diagonal tensor `⨂ₜ i, x` of an element of degree `s`, in total degree `card ι * s`. -/
-def diagonalTensor {s : ℤ} (x : 𝒢.piece s) :
+def tprodConstOfPiece {s : ℤ} (x : 𝒢.piece s) :
     totalDegreePiece ι (fun _ ↦ 𝒢.piece) (Fintype.card ι * s) :=
   ⟨⨂ₜ[k] _ : ι, (x : M), by
     simpa using tprod_mem_totalDegreePiece_const (ℳ := fun _ : ι ↦ 𝒢.piece) s fun _ ↦ x.property⟩
 
-/-- The underlying tensor of `diagonalTensor`. -/
+/-- The underlying tensor of `tprodConstOfPiece`. -/
 @[simp]
-theorem coe_diagonalTensor {s : ℤ} (x : 𝒢.piece s) :
-    (diagonalTensor ι 𝒢 x : ⨂[k] _ : ι, M) = ⨂ₜ[k] _ : ι, (x : M) :=
+theorem coe_tprodConstOfPiece {s : ℤ} (x : 𝒢.piece s) :
+    (tprodConstOfPiece ι 𝒢 x : ⨂[k] _ : ι, M) = ⨂ₜ[k] _ : ι, (x : M) :=
   (rfl)
 
 variable [LinearOrder ι]
@@ -112,12 +112,13 @@ theorem coe_koszulFactorPermRep_ρ_of_mem {t : ℤ} (g : G) {p : ι → ℤ} {x 
 variable (ι) in
 /-- On the diagonal tensor of an element of degree `s`, a group element acts by the `s`-th power of
 the sign of its permutation of the factors. -/
-theorem koszulFactorPermRep_ρ_diagonalTensor {s : ℤ} (x : 𝒢.piece s) (g : G) :
-    (koszulFactorPermRep G ι 𝒢 _).ρ g (diagonalTensor ι 𝒢 x) =
-      (((Equiv.Perm.sign (toPerm g : Equiv.Perm ι) ^ s : ℤˣ) : ℤ) : k) • diagonalTensor ι 𝒢 x := by
+theorem koszulFactorPermRep_ρ_tprodConstOfPiece {s : ℤ} (x : 𝒢.piece s) (g : G) :
+    (koszulFactorPermRep G ι 𝒢 _).ρ g (tprodConstOfPiece ι 𝒢 x) =
+      (((Equiv.Perm.sign (toPerm g : Equiv.Perm ι) ^ s : ℤˣ) : ℤ) : k) •
+        tprodConstOfPiece ι 𝒢 x := by
   refine Subtype.ext ?_
-  rw [coe_koszulFactorPermRep_ρ_of_mem 𝒢 g (fun _ ↦ x.property) (coe_diagonalTensor ι 𝒢 x),
-    Equiv.Perm.reindexKoszulSign_const, Submodule.coe_smul, coe_diagonalTensor]
+  rw [coe_koszulFactorPermRep_ρ_of_mem 𝒢 g (fun _ ↦ x.property) (coe_tprodConstOfPiece ι 𝒢 x),
+    Equiv.Perm.reindexKoszulSign_const, Submodule.coe_smul, coe_tprodConstOfPiece]
 
 /-- A group element `g` maps the part of multidegree `p` into the part of multidegree `g • p`, that
 is `i ↦ p (g⁻¹ • i)`. -/
@@ -289,10 +290,10 @@ theorem koszulFactorPermDiagonal_def :
 /-- The diagonal sends the basis vector `c j` to the diagonal tensor `⨂ₜ i, c j`. -/
 @[simp]
 theorem koszulFactorPermDiagonal_hom_basis (j : J) :
-    (koszulFactorPermDiagonal G ι 𝒢 c hsign).hom (c j) = diagonalTensor ι 𝒢 (c j) := by
+    (koszulFactorPermDiagonal G ι 𝒢 c hsign).hom (c j) = tprodConstOfPiece ι 𝒢 (c j) := by
   refine Subtype.ext ?_
   rw [koszulFactorPermDiagonal_def, Rep.comp_apply, factorPermDiagonal_hom_basis,
-    coe_koszulFactorPermOfPiece_hom_apply, PiTensorProduct.map_tprod, coe_diagonalTensor]
+    coe_koszulFactorPermOfPiece_hom_apply, PiTensorProduct.map_tprod, coe_tprodConstOfPiece]
   simp only [Submodule.subtype_apply]
 
 end Diagonal

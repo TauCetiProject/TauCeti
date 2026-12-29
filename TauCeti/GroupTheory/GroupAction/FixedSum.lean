@@ -25,8 +25,8 @@ tensor power of a graded module, these are the multidegrees of total degree `n`.
 ## Main results
 
 * `MulAction.fixedSumAction_smul_apply`: `(g • p) i = p (g⁻¹ • i)`.
-* `MulAction.stabilizer_fixedSum_eq_bot_of_prime_card`: if `G` has prime order and acts transitively
-  on `ι`, then the nonconstant tuples have trivial stabilizer.
+* `MulAction.stabilizer_fixedSumAction_eq_bot_of_prime_card`: if `G` has prime order and acts
+  transitively on `ι`, then the nonconstant tuples have trivial stabilizer.
 -/
 
 public section
@@ -47,7 +47,7 @@ private def fixedSumSubMulAction :
       rw [Equiv.sum_comp, hp] }
 
 /-- A group `G` acting on `ι` acts on the tuples `p : ι → A` with sum `n` by
-`(g • p) i = p (g⁻¹ • i)`. This is not an instance, like `MulAction.arrowAction`, of which it is the
+`(g • p) i = p (g⁻¹ • i)`. This is not an instance, like `arrowAction`, of which it is the
 restriction. -/
 @[instance_reducible]
 def fixedSumAction : MulAction G {p : ι → A // ∑ i, p i = n} :=
@@ -66,8 +66,9 @@ theorem fixedSumAction_smul_apply (g : G) (p : {p : ι → A // ∑ i, p i = n})
 
 /-- If `G` has prime order and acts transitively on `ι`, then the nonconstant tuples with sum `n`
 have trivial stabilizer. -/
-theorem stabilizer_fixedSum_eq_bot_of_prime_card [IsPretransitive G ι] (hG : (Nat.card G).Prime)
-    {p : {p : ι → A // ∑ i, p i = n}} (hp : p.val ∉ Set.range (Function.const ι)) :
+theorem stabilizer_fixedSumAction_eq_bot_of_prime_card [IsPretransitive G ι]
+    (hG : (Nat.card G).Prime) {p : {p : ι → A // ∑ i, p i = n}}
+    (hp : p.val ∉ Set.range (Function.const ι)) :
     letI := fixedSumAction G ι n
     stabilizer G p = ⊥ := by
   -- If `ι` is empty, the only tuple is constant.

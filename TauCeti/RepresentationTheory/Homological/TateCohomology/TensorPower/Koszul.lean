@@ -84,7 +84,7 @@ theorem isZero_koszulFactorPermRep (hG : (Nat.card G).Prime) {t : ℤ}
   refine isZero_of_isInternal (multidegreePiece (fun _ : ι ↦ 𝒢.piece) t)
     (isInternal_multidegreePiece _ t)
     (fun g _ _ hv ↦ koszulFactorPermRep_ρ_mem_multidegreePiece 𝒢 g hv) (fun p ↦ ?_) n
-  refine stabilizer_fixedSum_eq_bot_of_prime_card G ι t hG ?_
+  refine stabilizer_fixedSumAction_eq_bot_of_prime_card G ι t hG ?_
   rintro ⟨s, hs⟩
   exact ht ⟨s, by simpa [← hs] using p.property.symm⟩
 
@@ -107,7 +107,7 @@ theorem isIso_map_koszulFactorPermOfPiece (hG : (Nat.card G).Prime)
   refine koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom 𝒢 hsign (fun i ↦ ?_) hv
   have : Nonempty ι := ⟨i⟩
   -- A constant multidegree of total degree `card ι * s` is `(s, …, s)`.
-  obtain ⟨r, hr⟩ := not_imp_comm.1 (stabilizer_fixedSum_eq_bot_of_prime_card G ι _ hG) hp
+  obtain ⟨r, hr⟩ := not_imp_comm.1 (stabilizer_fixedSumAction_eq_bot_of_prime_card G ι _ hG) hp
   have h : (Fintype.card ι : ℤ) * r = Fintype.card ι * s := by
     rw [← p.property, ← hr]
     simp
