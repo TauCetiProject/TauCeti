@@ -18,6 +18,10 @@ carries no orientation (`TauCeti.GlideReflection.isEmpty_orientation`), and the 
 quasiregularly elliptic manifold, which is defined for oriented manifolds, does not apply to it.
 Being covered by Euclidean space does not imply orientability: the hypothesis in
 `TauCeti.EuclideanOrbitSpace.nonempty_orientation_iff` is needed.
+
+`TauCeti.MoebiusBand` is the open Möbius band as the mapping torus of `y ↦ -y`, and
+`TauCeti.MoebiusBand.not_orientable` is the corresponding statement there. Here the band is an orbit
+space of `ℝ²`, with the flat metric.
 -/
 
 public section

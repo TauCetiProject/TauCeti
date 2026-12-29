@@ -9,9 +9,7 @@ public import TauCeti.Geometry.Manifold.Algebra.SMul.Isometric
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
-import Mathlib.Analysis.Normed.Affine.MazurUlam
 
 /-!
 # Orbit spaces of Euclidean space
@@ -62,15 +60,14 @@ theorem inner_mfderiv_smul (γ : Γ) (x : E) (v w : TangentSpace 𝓘(ℝ, E) x)
     ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).inner (γ • x)
         (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (γ • ·) x v) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (γ • ·) x w) =
       ((riemannianMetricVectorSpace E).ofLE (m := ∞) le_top).inner x v w := by
+  -- `γ • ·` is an affine isometry, hence a Riemannian isometry of the flat metric.
   let f : E ≃ᵃⁱ[ℝ] E := (IsometryEquiv.constSMul γ : E ≃ᵢ E).toRealAffineIsometryEquiv
-  have hf (x : E) : f x = γ • x := by simp [f]
-  have h : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (γ • ·) x =
-      (f.linearIsometryEquiv.toContinuousLinearEquiv : E →L[ℝ] E) := by
-    rw [← funext hf]
-    exact f.hasFDerivAt.hasMFDerivAt.mfderiv
-  rw [h, ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
+  have hf : ⇑f.toRiemannianIsometry = (γ • ·) := funext fun x ↦ by simp [f]
+  have h := f.toRiemannianIsometry.inner_mfderiv x v w
+  rw [hf, Manifold.inner_tangentSpace_vectorSpace, Manifold.inner_tangentSpace_vectorSpace] at h
+  rw [ContMDiffRiemannianMetric.ofLE_inner, riemannianMetricVectorSpace_inner,
     riemannianMetricVectorSpace_inner]
-  exact f.linearIsometryEquiv.inner_map_map v w
+  exact h
 
 variable [ProperlyDiscontinuousSMul Γ E] [IsCancelSMul Γ E] [FiniteDimensional ℝ E]
 
