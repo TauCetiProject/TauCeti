@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.ModuleSections
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
-import Mathlib.RingTheory.AdicCompletion.Functoriality
 import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 import TauCeti.AlgebraicGeometry.AdicThickeningSystem.InfinitesimalFiberSections
 import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
@@ -144,6 +143,37 @@ theorem completedSectionsToFormalSections_of (s : Γ(M, ⊤)) :
       M.toFormalSections K s :=
   Tower.lim_ext _ fun n ↦ M.completedSectionsToFormalSections_apply_of_eval_eq J _ n s
     (AdicCompletion.eval_of J Γ(M, ⊤) (n + 1) s)
+
+variable {M} in
+/-- The degree-zero comparison from completed global sections to formal sections is natural in
+the sheaf of modules. -/
+@[simp]
+theorem limMap_formalSectionsTowerMap_completedSectionsToFormalSections
+    {N : X.Modules} (φ : M ⟶ N) (x : AdicCompletion J Γ(M, ⊤)) :
+    let f := (globalSectionsLinearEquivSectionsBaseTop R N).symm.toLinearMap ∘ₗ
+      ((globalSectionsBaseFunctor R X).map φ).hom ∘ₗ
+      (globalSectionsLinearEquivSectionsBaseTop R M).toLinearMap
+    (formalSectionsTowerMap K φ).limMap (M.completedSectionsToFormalSections J x) =
+      N.completedSectionsToFormalSections J (AdicCompletion.map J f x) := by
+  intro f
+  refine Tower.lim_ext _ fun n ↦ ?_
+  obtain ⟨s, hs⟩ :=
+    Submodule.Quotient.mk_surjective _ (AdicCompletion.eval J Γ(M, ⊤) (n + 1) x)
+  have hfs : f s = φ.app ⊤ s := by
+    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      globalSectionsLinearEquivSectionsBaseTop_apply,
+      globalSectionsLinearEquivSectionsBaseTop_symm_apply, globalSectionsBaseFunctor,
+      Functor.comp_map, evaluation_obj_map]
+    exact sectionsBasePresheafFunctor_map_app_hom_apply R φ (op ⊤) s
+  have hφ : AdicCompletion.eval J Γ(N, ⊤) (n + 1) (AdicCompletion.map J f x) =
+      Submodule.Quotient.mk (φ.app ⊤ s) := by
+    rw [AdicCompletion.eval_apply, AdicCompletion.map_val_apply, ← AdicCompletion.eval_apply,
+      ← hs, LinearMap.reduceModIdeal_apply, hfs]
+  rw [Tower.Hom.coe_limMap_apply, Tower.Hom.onProduct_apply,
+    M.completedSectionsToFormalSections_apply_of_eval_eq J x n s hs.symm,
+    N.completedSectionsToFormalSections_apply_of_eval_eq J _ n _ hφ,
+    ← limMap_formalSectionsTowerMap_toFormalSections K φ s,
+    Tower.Hom.coe_limMap_apply, Tower.Hom.onProduct_apply]
 
 section NoetherianBase
 
