@@ -182,7 +182,7 @@ theorem projModelHomOfAlgHom_id : W.projModelHomOfAlgHom (.id F R) = 𝟙 _ := b
   simp only [projModelHomOfAlgHom_def, AlgHom.id_toRingHom, projModelHom_id]
 
 /-- The composite of the morphisms given by `τ` and `σ` is the one given by `τ.comp σ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem projModelHomOfAlgHom_comp (σ : R →ₐ[F] R') (τ : R' →ₐ[F] R'') :
     W.projModelHomOfAlgHom τ ≫ W.projModelHomOfAlgHom σ = W.projModelHomOfAlgHom (τ.comp σ) := by
   simp only [projModelHomOfAlgHom_def, projModelHom_comp]
