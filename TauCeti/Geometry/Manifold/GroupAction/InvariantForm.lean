@@ -58,6 +58,8 @@ pullbacks along the two maps (`TauCeti.SmoothForm.mpullback_snd_eq_mpullback_smu
   invariance of a one-form under a group element.
 * `TauCeti.RoughForm.apply_smul_eq_zero_of_mpullback_inv_smul_eq`: a form invariant under the
   inverse of `g` vanishes at `g • x` whenever it vanishes at `x`.
+* `TauCeti.SmoothForm.eval₂_mfderiv_smul_of_mem_stabilizer`: a two-form invariant under an element
+  of the stabilizer of `x` is preserved at `x` by the differential of that element.
 * `TauCeti.SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq`: pointwise form of the invariance
   of a two-form under the action.
 * `TauCeti.SmoothForm.eval₂_mfderiv_smul_eq_of_eval₂_mfderiv_eq`: an equivariant map pulling one
@@ -113,6 +115,18 @@ theorem SmoothForm.apply_smul_eq_apply_mfderiv_of_mpullback_inv_smul_eq {g : G}
     SmoothForm.mpullback_apply_one]
   exact congrArg (fun A : E [⋀^Fin 1]→L[ℝ] F ↦ A _)
     (show α.val (g⁻¹ • g • x) = α.val x by rw [inv_smul_smul])
+
+/-- **Stabilizers preserve invariant two-forms.** If `g` fixes `x` and `(g • ·)^* σ = σ`, the
+differential of `g` at `x` preserves the bilinear form `σ_x` on `T_x M`, which may be degenerate:
+`σ_x(dg_x u, dg_x v) = σ_x(u, v)`. -/
+theorem SmoothForm.eval₂_mfderiv_smul_of_mem_stabilizer {σ : SmoothForm I M F 2} {g : G} {x : M}
+    (hσ : SmoothForm.mpullback (fun y : M ↦ g • y) (contMDiff_const_smul g) σ = σ)
+    (hg : g ∈ MulAction.stabilizer G x) (u v : TangentSpace I x) :
+    σ.eval₂ x (mfderiv I I (fun y : M ↦ g • y) x u) (mfderiv I I (fun y : M ↦ g • y) x v) =
+      σ.eval₂ x u v := by
+  have h := SmoothForm.eval₂_mpullback (fun y : M ↦ g • y) (contMDiff_const_smul g) σ x u v
+  rw [hσ] at h
+  rw [h, MulAction.mem_stabilizer_iff.1 hg]
 
 omit [IsManifold I 1 M] [ContMDiffConstSMul I ∞ G M] in
 /-- A form invariant under the inverse of a group element `g` vanishes at `g • x` whenever it

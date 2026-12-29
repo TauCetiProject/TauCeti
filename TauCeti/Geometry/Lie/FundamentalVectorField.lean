@@ -117,7 +117,10 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   sending each `ξ_M(x)` to `ξ_N(y)` carries `𝔤 · x` onto `𝔤 · y`, and if it is injective, `x` and
   `y` have the same isotropy algebra.
 * `TauCeti.tangentRepresentation_mem_orbitTangent_fundamental`: the tangent representation of the
-  stabilizer of `x` preserves the orbit tangent space `𝔤 · x`.
+  stabilizer of `x` preserves the orbit tangent space `𝔤 · x`; for a smooth action
+  `TauCeti.mfderiv_smul_mem_orbitTangent_fundamental` states this for the differentials `dg_x`.
+* `TauCeti.tangentRepresentation_apply_of_mem_orbitTangent_fundamental`: for a commutative group,
+  the tangent representation of the stabilizer of `x` fixes `𝔤 · x` pointwise.
 * `TauCeti.InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff`: `ξ_M` vanishes identically
   exactly when every `exp (t ξ)` acts trivially.
 * `TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker`:
@@ -1163,6 +1166,31 @@ theorem tangentRepresentation_mem_orbitTangent_fundamental {x : M}
     (Lie.adjointContinuousLinearMap (g : G) ξ)
   rw [InfinitesimalAction.fundamental_apply] at h ⊢
   rwa [tangentRepresentation_fundamentalVectorField]
+
+/-- **Stabilizers in a commutative group fix the orbit directions.** For a commutative Lie group
+`G`, the tangent representation `g ↦ dg_x` of the stabilizer of `x` fixes the orbit tangent space
+`𝔤 · x` pointwise, since `dg_x` carries `ξ_M(x)` to `(Ad_g ξ)_M(x) = ξ_M(x)`. -/
+theorem tangentRepresentation_apply_of_mem_orbitTangent_fundamental [IsMulCommutative G] {x : M}
+    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
+    (g : MulAction.stabilizer G x) {v : TangentSpace I' x}
+    (hv : v ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x) :
+    tangentRepresentation hd g v = v := by
+  obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hv
+  simp only [InfinitesimalAction.fundamental_apply, tangentRepresentation_fundamentalVectorField,
+    Lie.adjointContinuousLinearMap_eq_id, ContinuousLinearMap.id_apply]
+
+/-- If `g` fixes `x`, the differential `dg_x` maps the orbit tangent space `𝔤 · x` of the
+fundamental vector fields into itself. This is
+`TauCeti.tangentRepresentation_mem_orbitTangent_fundamental`, stated for the differential. -/
+theorem mfderiv_smul_mem_orbitTangent_fundamental {x : M} {g : G}
+    (hg : g ∈ MulAction.stabilizer G x) {v : TangentSpace I' x}
+    (hv : v ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x) :
+    mfderiv I' I' (fun y : M ↦ g • y) x v ∈
+      (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
+  have hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
+    fun g _ ↦ ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g x
+  rw [← tangentRepresentation_apply hd ⟨g, hg⟩]
+  exact tangentRepresentation_mem_orbitTangent_fundamental hd ⟨g, hg⟩ hv
 
 /-- The fundamental vector field of an element of the isotropy algebra of `p` vanishes at `p`. -/
 @[simp]

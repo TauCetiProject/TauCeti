@@ -30,7 +30,9 @@ subspaces not containing `A` can also be avoided in any nonempty relatively open
 of `A`, using `AffineIsometryEquiv.constVSub` to pass to its direction space.
 Relatively, finitely many affine subspaces covering all points of an affine subspace `A`
 near one of its points
-include one whose direction contains that of `A`.
+include one whose direction contains that of `A`. So a linear map agreeing at every point of a
+nonempty open set with one of finitely many linear maps is one of them
+(`LinearMap.exists_eq_of_forall_mem_exists_eq`).
 
 For affine obstacles of codimension at least two, a freely chosen vertex can
 avoid all the affine spans with a countable family of fixed endpoints. This
@@ -217,6 +219,23 @@ theorem exists_mem_open_lineMaps_avoid_set {ι κ α : Type*}
 end Topology
 
 end AffineSubspace
+
+namespace LinearMap
+
+/-- A linear map agreeing at every point of a neighbourhood of a point with one of finitely many
+linear maps is one of them: their equalizers are finitely many subspaces covering a neighbourhood.
+No continuity is assumed. -/
+theorem exists_eq_of_forall_mem_exists_eq {ι V W : Type*} [Finite ι] [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [AddCommGroup W] [Module ℝ W] (f : V →ₗ[ℝ] W)
+    (f' : ι → V →ₗ[ℝ] W) {u : V} {S : Set V} (hS : S ∈ nhds u)
+    (h : ∀ v ∈ S, ∃ i, f v = f' i v) : ∃ i, f = f' i := by
+  obtain ⟨i, hi⟩ := AffineSubspace.exists_direction_le_of_forall_mem ⊤
+    (fun i ↦ (LinearMap.eqLocus f (f' i)).toAffineSubspace)
+    (AffineSubspace.mem_top ℝ V u) hS fun v _ hv ↦ (h v hv).imp fun i hi ↦ hi
+  rw [AffineSubspace.direction_top, Submodule.toAffineSubspace_direction] at hi
+  exact ⟨i, LinearMap.ext fun v ↦ hi (Submodule.mem_top : v ∈ ⊤)⟩
+
+end LinearMap
 
 namespace TauCeti
 
