@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Algebra.Module.ZLattice.Covolume
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -38,6 +39,8 @@ synonym `FormSpace A` so that different forms give different metrics on the same
 
 * `TauCeti.PosDefForm.FormSpace.norm_sq_eq_eval`: `‖x‖² = xᵀAx`.
 * `TauCeti.PosDefForm.gram_stdBasis`: the Gram matrix of the standard basis is `A`.
+* `TauCeti.PosDefForm.coe_actGL_toGL_equiv`: the form in another basis of `ℤⁿ` is the Gram matrix of
+  that basis in `FormSpace A`.
 * `TauCeti.PosDefForm.covolume_stdLattice`: the covolume of `ℤⁿ` in `FormSpace A`, for the volume
   of its inner product, is `√(det A)`; this is `ZLattice.covolume_span_sq_eq_det_gram` applied
   to the standard basis.
@@ -316,6 +319,21 @@ theorem map_stdLattice_actGLIsometry (U : GL (Fin n) ℤ) :
   ext y
   rw [Submodule.mem_map_equiv, ← actGLIsometry_mem_stdLattice_iff A U]
   simp
+
+/-- **The form in another basis of the lattice.** If `U` is the matrix of a basis `b` of `ℤⁿ` with
+respect to the standard basis, then `UᵀAU` is the Gram matrix of `b` in `FormSpace A`. -/
+theorem coe_actGL_toGL_equiv (b : Basis (Fin n) ℤ (stdLattice A)) :
+    (actGL ((stdLatticeBasis A).toGL ((stdLatticeBasis A).equiv b (.refl _))) A).val =
+      Matrix.gram ℝ fun i ↦ (b i : FormSpace A) := by
+  set U := (stdLatticeBasis A).toGL ((stdLatticeBasis A).equiv b (.refl _)) with hU
+  have hb (i : Fin n) : actGLIsometry A U (stdBasis (actGL U A) i) = b i := by
+    refine (toCoords A).injective (funext fun k ↦ ?_)
+    rw [toCoords_actGLIsometry, toCoords_stdBasis, mulVec_single_one, col_apply, map_apply, hU,
+      Basis.coe_toGL, LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap, Basis.equiv_apply,
+      Equiv.refl_apply, ← stdBasis_repr_apply]
+    exact (stdBasis A).restrictScalars_repr_apply ℤ (b i) k
+  ext i j
+  rw [← inner_stdBasis, ← (actGLIsometry A U).inner_map_map, hb, hb, gram_apply]
 
 /-! ### Positive scaling -/
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Rev
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The antitranspose of a square matrix
@@ -23,6 +24,11 @@ is an anti-involution of the matrix ring and of the special linear group.
   additive.
 * `Matrix.antitranspose_mul`: the antitranspose reverses products.
 * `Matrix.det_antitranspose`: the antitranspose preserves determinants.
+* `Matrix.antitranspose_map`, `Matrix.antitranspose_transpose`: the antitranspose commutes with
+  entrywise maps and with the transpose.
+* `Matrix.antitranspose_diagonal`: the antitranspose reverses the entries of a diagonal matrix.
+* `Matrix.IsUpperUnitriangular.antitranspose`: the antitranspose of an upper unitriangular matrix is
+  upper unitriangular.
 * `Matrix.antitranspose_fin_two`: the antitranspose of `(a b; c d)` is `(d b; c a)`.
 -/
 
@@ -58,6 +64,25 @@ theorem antitranspose_one [Zero α] [One α] :
     (1 : Matrix (Fin m) (Fin m) α).antitranspose = 1 := by
   ext i j
   simp [Matrix.one_apply, eq_comm]
+
+/-- The antitranspose of a diagonal matrix is the diagonal matrix of the reversed entries. -/
+@[simp]
+theorem antitranspose_diagonal [Zero α] (d : Fin m → α) :
+    (diagonal d).antitranspose = diagonal fun i ↦ d i.rev := by
+  ext i j
+  obtain rfl | hij := eq_or_ne i j <;> simp [*, Ne.symm]
+
+/-- The antitranspose commutes with entrywise maps. -/
+theorem antitranspose_map {β : Type*} (A : Matrix (Fin m) (Fin m) α) (f : α → β) :
+    (A.map f).antitranspose = A.antitranspose.map f := by
+  ext i j
+  simp
+
+/-- The antitranspose commutes with the transpose. -/
+theorem antitranspose_transpose (A : Matrix (Fin m) (Fin m) α) :
+    Aᵀ.antitranspose = A.antitransposeᵀ := by
+  ext i j
+  simp
 
 @[simp]
 theorem antitranspose_add [Add α] (A B : Matrix (Fin m) (Fin m) α) :
@@ -95,6 +120,13 @@ theorem antitranspose_mul [AddCommMonoid α] [CommMagma α] (A B : Matrix (Fin m
 theorem det_antitranspose {R : Type*} [CommRing R] (A : Matrix (Fin m) (Fin m) R) :
     A.antitranspose.det = A.det :=
   (det_submatrix_equiv_self Fin.revPerm Aᵀ).trans (det_transpose A)
+
+/-- The antitranspose of an upper unitriangular matrix is upper unitriangular. -/
+theorem IsUpperUnitriangular.antitranspose {R : Type*} [Zero R] [One R]
+    {A : Matrix (Fin m) (Fin m) R} (hA : A.IsUpperUnitriangular) :
+    A.antitranspose.IsUpperUnitriangular := by
+  simp only [isUpperUnitriangular_iff, antitranspose_apply]
+  exact ⟨fun _ _ hji ↦ hA.isUpperTriangular (Fin.rev_lt_rev.2 hji), fun _ ↦ hA.apply_diag _⟩
 
 /-- The antitranspose of `(a b; c d)` is `(d b; c a)`. -/
 theorem antitranspose_fin_two (A : Matrix (Fin 2) (Fin 2) α) :

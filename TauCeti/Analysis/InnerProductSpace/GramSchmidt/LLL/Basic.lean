@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Coefficients
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 
 /-!
@@ -67,6 +68,11 @@ noncomputable def lllCoefficient (b : ι → E) (i j : ι) : ℝ :=
 
 theorem lllCoefficient_def (b : ι → E) (i j : ι) :
     lllCoefficient b i j = inner ℝ (b i) (gramSchmidt ℝ b j) / ‖gramSchmidt ℝ b j‖ ^ 2 := (rfl)
+
+/-- The coefficients `μᵢⱼ` form the transpose of the matrix of Gram–Schmidt coefficients. -/
+theorem lllCoefficient_eq_gramSchmidtCoeffs (b : ι → E) (i j : ι) :
+    lllCoefficient b i j = gramSchmidtCoeffs (𝕜 := ℝ) b j i := by
+  rw [lllCoefficient_def, gramSchmidtCoeffs_apply, real_inner_comm, RCLike.ofReal_real_eq_id, id]
 
 /-- Multiplying `μᵢⱼ` by `‖b*ⱼ‖²` recovers the pairing `⟪bᵢ, b*ⱼ⟫`, also when `b*ⱼ = 0`. -/
 theorem lllCoefficient_mul_norm_sq (b : ι → E) (i j : ι) :
