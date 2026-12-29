@@ -23,12 +23,14 @@ discontinuities on `s` if all but finitely many points of `s` and of `f '' s` ar
 
 On a dense order, a monotone function is strictly increasing as soon as it is so on a dense set
 (`Dense.strictMono_of_monotone`). For a countable dense set this makes strict monotonicity a
-countable condition.
+countable condition. A continuous function is monotone, or antitone, as soon as it is so on a dense
+set (`Dense.monotone_of_continuous`, `Dense.antitone_of_continuous`).
 -/
 
 public section
 
 open Filter Set
+open scoped Topology
 
 /-- On a dense order, a monotone function that is strictly increasing on a dense set is strictly
 increasing. No continuity is required. -/
@@ -39,6 +41,28 @@ theorem Dense.strictMono_of_monotone {α β : Type*} [LinearOrder α] [Topologic
   obtain ⟨p, hp, hap, hpb⟩ := hs.exists_between hab
   obtain ⟨q, hq, hpq, hqb⟩ := hs.exists_between hpb
   exact (hf hap.le).trans_lt ((hfs hp hq hpq).trans_le (hf hqb.le))
+
+/-- A continuous function on a linearly ordered space is monotone if it is monotone on a dense set.
+The order of the space need not be dense. -/
+theorem Dense.monotone_of_continuous {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [Preorder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β}
+    {s : Set α} (hs : Dense s) (hf : Continuous f) (hfs : MonotoneOn f s) : Monotone f := by
+  refine monotone_iff_forall_lt.2 fun a b hab ↦ ?_
+  have : (𝓝[s ×ˢ s] (a, b)).NeBot := mem_closure_iff_nhdsWithin_neBot.1 (hs.prod hs (a, b))
+  refine le_of_tendsto_of_tendsto (b := 𝓝[s ×ˢ s] (a, b))
+    (((hf.comp continuous_fst).tendsto (a, b)).mono_left nhdsWithin_le_nhds)
+    (((hf.comp continuous_snd).tendsto (a, b)).mono_left nhdsWithin_le_nhds) ?_
+  filter_upwards [self_mem_nhdsWithin,
+    mem_nhdsWithin_of_mem_nhds ((isOpen_lt continuous_fst continuous_snd).mem_nhds hab)]
+    with p hp hlt
+  exact hfs hp.1 hp.2 hlt.le
+
+/-- A continuous function on a linearly ordered space is antitone if it is antitone on a dense
+set. -/
+theorem Dense.antitone_of_continuous {α β : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [Preorder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β}
+    {s : Set α} (hs : Dense s) (hf : Continuous f) (hfs : AntitoneOn f s) : Antitone f :=
+  hs.monotone_of_continuous (β := βᵒᵈ) hf hfs
 
 namespace Monotone
 
