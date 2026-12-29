@@ -180,7 +180,7 @@ theorem smoothedTheta_neg {c : ℕ} (hc : Odd c) (τ z : ℂ) :
     smoothedTheta c τ (-z) = smoothedTheta c τ z := by
   -- The factors `-t⁻¹` and `-t⁻ᶜ` from `θ_q(t⁻¹) = -t⁻¹ θ_q(t)` cancel because
   -- `2 · c(c-1)/2 + c = c²` and `c` is odd.
-  rw [smoothedTheta_def, smoothedTheta_def, mul_neg, exp_neg, inv_pow, qTheta_inv _ (exp_ne_zero _),
+  simp only [smoothedTheta_def, mul_neg, exp_neg, inv_pow, qTheta_inv _ (exp_ne_zero _),
     qTheta_inv _ (pow_ne_zero _ (exp_ne_zero _))]
   have hw : cexp (2 * π * I * z) ≠ 0 := exp_ne_zero _
   generalize cexp (2 * π * I * z) = w at hw ⊢

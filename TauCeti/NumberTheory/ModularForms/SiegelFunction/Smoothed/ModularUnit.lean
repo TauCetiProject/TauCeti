@@ -108,10 +108,10 @@ theorem smoothedTheta_neg_one_div {c : ℕ} (hc : Odd c) {τ : ℂ} (hτ : 0 < �
     rw [← exp_natCast_mul]
     push_cast
     ring_nf
-  rw [smoothedTheta_eq_normalizedJacobiTheta c (im_neg_one_div_pos hτ), ← mul_div_assoc,
-    normalizedJacobiTheta_neg_one_div, normalizedJacobiTheta_neg_one_div,
-    smoothedTheta_eq_normalizedJacobiTheta c hτ, mul_pow, mul_pow, hI, he, mul_left_comm,
-    mul_div_mul_left _ _ (mul_ne_zero (neg_ne_zero.mpr I_ne_zero) (exp_ne_zero _))]
+  rw [smoothedTheta_eq_normalizedJacobiTheta c (im_neg_one_div_pos hτ),
+    smoothedTheta_eq_normalizedJacobiTheta c hτ, ← mul_div_assoc]
+  simp only [normalizedJacobiTheta_neg_one_div, mul_pow (-I * _), mul_pow (-I), hI, he]
+  field_simp
 
 /-- **The order of a smoothed Siegel unit at the cusp `γ ∞`.** For `c r ∉ ℤ²`, the logarithmic
 `q`-order of `c-g_r(γ τ)` is the smoothed Bernoulli exponent
@@ -285,6 +285,16 @@ theorem smoothedSiegelUnit_ne_zero_iff :
     isSiegelUnitData_smoothing_iff, and_iff_right]
   exact (map_ne_zero _).mpr (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
 
+/-- The smoothed Siegel unit is `0` when `c a ∈ N ℤ²`. -/
+theorem smoothedSiegelUnit_eq_zero_of_forall_dvd (ha : ∀ j, (N : ℤ) ∣ c * a j) :
+    smoothedSiegelUnit N c a = 0 :=
+  not_ne_iff.mp fun h ↦ (smoothedSiegelUnit_ne_zero_iff.mp h).1 ha
+
+/-- The smoothed Siegel unit is `0` when `12 ∤ gcd(12, N) (c² - 1)`. -/
+theorem smoothedSiegelUnit_eq_zero_of_not_twelve_dvd
+    (h12 : ¬ (12 : ℤ) ∣ Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1)) : smoothedSiegelUnit N c a = 0 :=
+  not_ne_iff.mp fun h ↦ h12 (smoothedSiegelUnit_ne_zero_iff.mp h).2
+
 /-- For `c` prime to `6`, the smoothed Siegel unit is not zero as soon as `c a ∉ N ℤ²`. -/
 theorem smoothedSiegelUnit_ne_zero (hc : c.Coprime 6) (ha : ¬ ∀ j, (N : ℤ) ∣ c * a j) :
     smoothedSiegelUnit N c a ≠ 0 :=
@@ -316,9 +326,9 @@ theorem compactifiedQuotientComap_smoothedSiegelUnit {M : ℕ} [NeZero M] (hMN :
     obtain ⟨k, rfl⟩ := hMN
     have hk : k ≠ 0 := right_ne_zero_of_mul (NeZero.ne (M * k))
     rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero (NeZero.ne M)),
-      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 ha), map_zero,
-      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦
-        h.1 ((forall_natCast_mul_dvd_mul_nsmul_iff hk).mpr ha))]
+      smoothedSiegelUnit_eq_zero_of_forall_dvd ha, map_zero,
+      smoothedSiegelUnit_eq_zero_of_forall_dvd
+        ((forall_natCast_mul_dvd_mul_nsmul_iff hk).mpr ha)]
   rw [smoothedSiegelUnit_def, smoothedSiegelUnit_def, map_mul, AlgHom.commutes,
     compactifiedQuotientComap_siegelMeromorphicFunction hMN
       (isSiegelUnitData_smoothing_iff.mpr ⟨ha, h12⟩)]

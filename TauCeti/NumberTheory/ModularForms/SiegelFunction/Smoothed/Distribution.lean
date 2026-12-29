@@ -187,25 +187,25 @@ theorem prod_prod_smoothedSiegelUnit {N A c : ℕ} [NeZero N] [NeZero A] (hc : O
     ∏ i ∈ range A, ∏ j ∈ range A, smoothedSiegelUnit (A * N) c ![a 0 + N * i, a 1 + N * j] =
       smoothedSiegelUnit (A * N) c (A • a) := by
   have hA : 0 < A := NeZero.pos A
-  -- Multiplying the level and the numerator by `A` preserves the index condition `c a ∉ N ℤ²`.
-  have hAa : (¬ ∀ k, ((A * N : ℕ) : ℤ) ∣ c * (A • a) k) ↔ ¬ ∀ k, (N : ℤ) ∣ c * a k := by
+  -- Multiplying the level and the numerator by `A` preserves the condition `c a ∈ N ℤ²`.
+  have hAa : (∀ k, ((A * N : ℕ) : ℤ) ∣ c * (A • a) k) ↔ ∀ k, (N : ℤ) ∣ c * a k := by
     rw [mul_comm A N]
-    exact not_congr (forall_natCast_mul_dvd_mul_nsmul_iff hA.ne')
+    exact forall_natCast_mul_dvd_mul_nsmul_iff hA.ne'
   by_cases ha : ∀ k, (N : ℤ) ∣ c * a k
   · -- Both sides vanish: one index of the fibre has `c (a + N m) ∈ A N ℤ²`.
     choose m hm hdvd using fun k ↦
       Int.exists_lt_mul_dvd_mul_add_mul hA (by rwa [Int.gcd_natCast_natCast]) (ha k)
-    rw [not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ hAa.mp h.1 ha)]
+    rw [smoothedSiegelUnit_eq_zero_of_forall_dvd (hAa.mpr ha)]
     refine prod_eq_zero (mem_range.mpr (hm 0)) (prod_eq_zero (mem_range.mpr (hm 1)) ?_)
-    refine not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h.1 fun k ↦ ?_)
+    refine smoothedSiegelUnit_eq_zero_of_forall_dvd fun k ↦ ?_
     fin_cases k
     · exact_mod_cast hdvd 0
     · exact_mod_cast hdvd 1
   by_cases h12 : (12 : ℤ) ∣ Nat.gcd 12 (A * N) * ((c : ℤ) ^ 2 - 1)
-  · exact prod_prod_smoothedSiegelUnit_of_not_dvd hc hcA ha (hAa.mpr ha) h12
+  · exact prod_prod_smoothedSiegelUnit_of_not_dvd hc hcA ha (mt hAa.mp ha) h12
   · -- Both sides vanish: the units of level `A N` are `0` when `12 ∤ gcd(12, A N) (c² - 1)`.
     have hz (b : Fin 2 → ℤ) : smoothedSiegelUnit (A * N) c b = 0 :=
-      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h12 h.2)
+      smoothedSiegelUnit_eq_zero_of_not_twelve_dvd h12
     simp only [hz, prod_const, card_range, zero_pow hA.ne']
 
 /-- **The distribution relation of the smoothed Siegel units on `X(A N)`, with the level-`N` unit
@@ -225,7 +225,7 @@ theorem prod_prod_smoothedSiegelUnit_eq_compactifiedQuotientComap {N A c : ℕ} 
   · -- The condition fails at level `A N` too, so both units are `0`.
     have h12' : ¬ (12 : ℤ) ∣ Nat.gcd 12 (A * N) * ((c : ℤ) ^ 2 - 1) :=
       fun h ↦ h12 (twelve_dvd_gcd_mul_sq_sub_one_of_mul hcA h)
-    rw [not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h12' h.2),
-      not_ne_iff.mp (mt smoothedSiegelUnit_ne_zero_iff.mp fun h ↦ h12 h.2), map_zero]
+    rw [smoothedSiegelUnit_eq_zero_of_not_twelve_dvd h12',
+      smoothedSiegelUnit_eq_zero_of_not_twelve_dvd h12, map_zero]
 
 end TauCeti.ModularForm
