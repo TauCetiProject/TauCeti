@@ -170,7 +170,7 @@ end Cylinder
 
 namespace Floer
 
-variable [IsManifold I ∞ M] [FiniteDimensional ℝ W] [CompactSpace M] [T2Space M]
+variable [IsManifold I ∞ M] [FiniteDimensional ℝ W] [LocallyCompactSpace M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
 
