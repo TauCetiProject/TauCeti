@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
+public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex.Basic
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.HomogeneousChains
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.SpectralSequence
