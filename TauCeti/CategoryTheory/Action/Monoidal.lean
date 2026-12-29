@@ -48,8 +48,8 @@ rings in `TauCeti/RepresentationTheory/RepresentationRing/Restriction.lean`.
   lax monoidal.
 * `Action.comp_forget_ε`, `Action.comp_forget_μ`, `Action.comp_forget_η`,
   `Action.comp_forget_δ`, `Action.comp_comp_forget_ε`, `Action.comp_comp_forget_μ`: the structure
-  maps of a monoidal functor into actions, followed by `Action.forget`, are the underlying morphisms
-  of the structure maps of the functor.
+  maps of a lax or oplax monoidal functor into actions, followed by `Action.forget`, are the
+  underlying morphisms of the structure maps of the functor.
 * `Action.comp_res_ε_hom`, `Action.comp_res_μ_hom`, `Action.comp_res_η_hom`,
   `Action.comp_res_δ_hom`: restricting the actions does not change the underlying morphisms of the
   structure maps of a functor into actions.
@@ -177,8 +177,8 @@ theorem comp_forget_η (A : C ⥤ Action V G) [A.OplaxMonoidal] :
   -- `Action.forget_obj` and `Action.tensorUnit_V` identify the objects of the identity.
   exact Category.comp_id _
 
-/-- The inverse tensor maps of a functor into actions, followed by forgetting the action, are the
-underlying morphisms of the inverse tensor maps of the functor. -/
+/-- The oplax tensor structure maps of a functor into actions, followed by forgetting the action,
+are the underlying morphisms of the oplax tensor structure maps of the functor. -/
 theorem comp_forget_δ (A : C ⥤ Action V G) [A.OplaxMonoidal] (X Y : C) :
     δ (A ⋙ Action.forget V G) X Y = (δ A X Y).hom := by
   simp only [Functor.OplaxMonoidal.comp_δ, forget_δ, forget_map]
@@ -223,8 +223,8 @@ theorem comp_res_η_hom (A : C ⥤ Action V H) [A.OplaxMonoidal] :
   -- `Action.res_obj_V` and `Action.tensorUnit_V` identify the objects of the identity.
   exact Category.comp_id _
 
-/-- Restricting the actions does not change the underlying morphisms of the inverse tensor maps of a
-functor into actions. -/
+/-- Restricting the actions does not change the underlying morphisms of the oplax tensor structure
+maps of a functor into actions. -/
 theorem comp_res_δ_hom (A : C ⥤ Action V H) [A.OplaxMonoidal] (X Y : C) :
     (δ (A ⋙ res V f) X Y).hom = (δ A X Y).hom := by
   simp only [Functor.OplaxMonoidal.comp_δ, comp_hom, res_δ_hom, res_map_hom]
