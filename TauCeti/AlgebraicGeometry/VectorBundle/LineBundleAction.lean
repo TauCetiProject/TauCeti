@@ -141,8 +141,9 @@ theorem pullbackLineBundleTensorIso_hom_naturality_left (f : X ⟶ Y) {L M : Inv
     ← δ_natural_left_assoc, ← comp_whiskerRight, ← comp_whiskerRight,
     InvertibleSheaf.pullbackToFiniteLocallyFreeIso_naturality]
 
-/-- The comparison `pullbackLineBundleTensorIso` for `L ⊗ M` is the one for `M` followed by the one
-for `L`, up to the associators and the tensor comparison of the pullback of line bundles. -/
+/-- The comparison `pullbackLineBundleTensorIso` for `L ⊗ M` is the one for `L` at `M ⊗ E`, followed
+by the one for `M` tensored with `f^* L`, up to the associators and the tensor comparison of the
+pullback of line bundles. -/
 theorem pullbackLineBundleTensorIso_tensor (f : X ⟶ Y) (L M : InvertibleSheaf Y)
     (E : FiniteLocallyFreeSheaf Y) :
     (pullbackLineBundleTensorIso f (L ⊗ M) E).hom ≫

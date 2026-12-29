@@ -172,12 +172,12 @@ private lemma restrict_actionObj_modification_hom (h : ∀ j, V j ≤ U j) (L : 
 
 /-- Changing the opens of a chain by restriction is equivariant for the action of line bundles. The
 comparisons between `L ⊙ₗ restrict h C` and `restrict h (L ⊙ₗ C)` are identities on every bundle. -/
+-- The body is not exposed: `restrict_μₗ_app` and `restrict_δₗ_app` describe the comparisons.
+@[no_expose]
 instance restrictLeftLinear (h : ∀ j, V j ≤ U j) :
     (restrict (n := n) h).LeftLinear (InvertibleSheaf X) where
-  -- Some proofs are `by` blocks because this body is exposed and they use a private lemma or a
-  -- lemma from a private import.
-  μₗ L C := (isoOfModificationEq _ _ _ (by exact restrict_actionObj_modification_hom h L C)).inv
-  δₗ L C := (isoOfModificationEq _ _ _ (by exact restrict_actionObj_modification_hom h L C)).hom
+  μₗ L C := (isoOfModificationEq _ _ _ (restrict_actionObj_modification_hom h L C)).inv
+  δₗ L C := (isoOfModificationEq _ _ _ (restrict_actionObj_modification_hom h L C)).hom
   μₗ_comp_δₗ _ _ := Iso.inv_hom_id _
   δₗ_comp_μₗ _ _ := Iso.hom_inv_id _
   -- On every bundle the comparisons are identities, by definition, so that naturality is
@@ -185,15 +185,15 @@ instance restrictLeftLinear (h : ∀ j, V j ≤ U j) :
   μₗ_naturality_left _ _ := hom_ext fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
   μₗ_naturality_right _ _ _ _ := hom_ext fun _ ↦
     (Category.comp_id _).trans (Category.id_comp _).symm
-  μₗ_associativity L M C := hom_ext fun j ↦ by
-    exact Category.comp_eq_comp_comp_of_eq_id rfl
+  μₗ_associativity L M C := hom_ext fun j ↦
+    Category.comp_eq_comp_comp_of_eq_id rfl
       (whiskerLeft_id ((InvertibleSheaf.toFiniteLocallyFree X).obj L) (M ⊙ₗ C.bundle j).obj) rfl rfl
   μₗ_unitality _ := hom_ext fun _ ↦ (Category.id_comp _).symm
   δₗ_naturality_left _ _ := hom_ext fun _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm
   δₗ_naturality_right _ _ _ _ := hom_ext fun _ ↦
     (Category.comp_id _).trans (Category.id_comp _).symm
-  δₗ_associativity L M C := hom_ext fun j ↦ by
-    exact Category.comp_eq_comp_comp_of_eq_id rfl rfl
+  δₗ_associativity L M C := hom_ext fun j ↦
+    Category.comp_eq_comp_comp_of_eq_id rfl rfl
       (whiskerLeft_id ((InvertibleSheaf.toFiniteLocallyFree X).obj L) (M ⊙ₗ C.bundle j).obj) rfl
   δₗ_unitality_inv _ := hom_ext fun _ ↦ (Category.comp_id _).symm
 
@@ -273,8 +273,9 @@ lemma pullbackActionIso_hom_naturality (g : Y ⟶ X) {W : Fin k → Y.Opens}
   -- rewrite here, because the source of `pullbackActionIso` is a value of a composite functor.
   hom_ext fun j ↦ pullbackLineBundleTensorIso_hom_naturality_left g u (C.bundle j).obj
 
-/-- The comparison `pullbackActionIso` for `L ⊗ M` is the one for `M` followed by the one for `L`,
-up to the associativity isomorphisms of the action and the tensor comparison of `g^*`. -/
+/-- The comparison `pullbackActionIso` for `L ⊗ M` is the one for `L` at `M ⊙ₗ C`, followed by the
+action of `g^* L` on the one for `M`, up to the associativity isomorphisms of the action and the
+tensor comparison of `g^*`. -/
 lemma pullbackActionIso_tensor (g : Y ⟶ X) {W : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (L M : InvertibleSheaf X) (C : ModificationChain n U) :
     (pullbackActionIso g h (L ⊗ M)).hom.app C ≫

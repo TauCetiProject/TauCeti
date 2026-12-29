@@ -363,8 +363,7 @@ private theorem restrictActionObjIso_inv_hom_hom (h : ∀ j, legsCompl d y j ≤
   isoMk_inv_hom_hom _ _
 
 /-- The lax half of `restrictLeftLinear`. In each `exact`, the bundles of `restrict h E` are those
-of `E`, and `L` acts on a morphism of chains by tensoring its components, both by definition
-(`restrict_obj_chain`, `ModificationChain.actionHomRight_app`). -/
+of `E`, by definition (`restrict_obj_chain`). -/
 @[instance_reducible]
 private def restrictLaxLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
     (restrict (ha := ha) (n := n) h).LaxLeftLinear (InvertibleSheaf X) where
@@ -384,8 +383,10 @@ private def restrictLaxLeftLinear (h : ∀ j, legsCompl d y j ≤ legsCompl c x 
     simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_hom_hom_hom,
       ModificationChain.restrict_μₗ_app, ModificationChain.restrict_map_app,
       actionAssocIso_hom_hom_hom_app, actionHomRight_hom_hom]
-    exact Category.comp_eq_comp_comp_of_eq_id rfl (whiskerLeft_id _
-      ((InvertibleSheaf.pullbackSnd f S).obj M ⊗ (E.chain.bundle j).obj)) rfl rfl
+    exact Category.comp_eq_comp_comp_of_eq_id rfl
+      ((ModificationChain.actionHomRight_app _ _ j).trans
+        ((congrArg (_ ◁ ·) (ModificationChain.restrict_μₗ_app h _ E.chain j)).trans
+          (whiskerLeft_id _ _))) rfl rfl
   μₗ_unitality E := hom_ext fun j ↦ by
     simp only [comp_hom_hom_app, restrict_map_hom_hom, restrictActionObjIso_hom_hom_hom,
       ModificationChain.restrict_μₗ_app, ModificationChain.restrict_map_app,
