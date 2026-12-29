@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.End.Basic
 # Restricting bounded operators to submodules
 
 The restriction of a bounded operator `T` to a submodule `M` is `T ∘L M.subtypeL`. Its norm
-bounds `T` on the vectors of `M` (`ContinuousLinearMap.norm_apply_le_norm_comp_subtypeL_mul`). It
 decreases as the submodule shrinks, and passing to the topological closure of `M` does not
 change it, since the bound `‖T x‖ ≤ C ‖x‖` cuts out a closed set. Over a densely normed field,
 the norm of the restriction is the supremum of `‖T x‖` over the vectors `x ∈ M` with `‖x‖ ≤ 1`.
@@ -65,12 +64,6 @@ theorem coe_codRestrictBilin_apply {F G : Type*} [SeminormedAddCommGroup F] [Nor
 section Subspace
 
 variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-
-/-- On the vectors of a submodule `M`, an operator is bounded by the norm of its restriction
-to `M`. -/
-theorem norm_apply_le_norm_comp_subtypeL_mul (T : E →L[𝕜] F) {M : Submodule 𝕜 E} {x : E}
-    (hx : x ∈ M) : ‖T x‖ ≤ ‖T ∘L M.subtypeL‖ * ‖x‖ :=
-  (T ∘L M.subtypeL).le_opNorm ⟨x, hx⟩
 
 /-- Restricting to a smaller submodule does not increase the norm of the restriction. -/
 theorem nnnorm_comp_subtypeL_mono (T : E →L[𝕜] F) {M N : Submodule 𝕜 E} (h : M ≤ N) :

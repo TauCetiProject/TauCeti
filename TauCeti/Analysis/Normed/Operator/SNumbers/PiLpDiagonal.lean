@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Indicator
 import TauCeti.Analysis.Normed.Lp.PiLp.Matrix.Diagonal
 import TauCeti.Analysis.Normed.Module.Submodule.FlatVector
+import TauCeti.Analysis.Normed.Operator.Restrict.Apply
 import TauCeti.Data.ENNReal.Holder
 
 /-!
