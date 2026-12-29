@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.MFDeriv.Localized
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
+import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.VerticalFlow
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
@@ -37,12 +37,12 @@ symplectomorphism preserves period lattices
 distinct closed lattice families have torus bundles which are not symplectomorphic over `B`
 (`TauCeti.CotangentBundle.TorusBundle.exists_diffeomorph_iff_eq`).
 
-The proof computes the action of `T*_b B` on the fibre over `b`. On `T*B` the Hamiltonian flow of
-`g ∘ π` translates each covector `p` over `x` to `p - t dg_x` if `g` is `C²` at `x`
-(`TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`). The quotient map
-`T*B → T*B/Λ` is a local diffeomorphism pulling the descended form back to the canonical one, so it
-carries these trajectories to trajectories of the Hamiltonian flow of `g ∘ proj` on `T*B/Λ`
-(`TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_mk`). Hence a
+The proof computes the action of `T*_b B` on the fibre over `b`. On `T*B` the vertical line
+`t ↦ (x, p - t dg_x)` is an integral curve of the Hamiltonian vector field of `g ∘ π`
+(`TauCeti.CotangentBundle.isMIntegralCurve_hamiltonianVectorField_comp_proj`). If `g` is
+differentiable at `x`, the quotient map carries this line to an integral curve on `T*B/Λ`.
+The vertical flow comparison `IsLagrangianFibration.flowOf_hamiltonianVectorField_comp_eq`
+identifies this trajectory with the flow of a smooth representative of `dg_x`. Hence a
 covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
 (`TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`), which fixes a point exactly when
 `β ∈ Λ_b` (`TauCeti.CotangentBundle.TorusBundle.mk_mk_eq_mk_mk_iff`).
@@ -51,7 +51,7 @@ covector `β` at `b` acts on the fibre by `[b, p] ↦ [b, p - β]`
 
 * `TauCeti.CotangentBundle.TorusBundle.flowOf_hamiltonianVectorField_comp_proj_mk`: the
   Hamiltonian flow of `g ∘ proj` on `T*B/Λ` exists for all time from `[x, p]` and sends it to
-  `[x, p - t dg_x]` when `g` is `C²` at `x`.
+  `[x, p - t dg_x]` when `g` is differentiable at `x`.
 * `TauCeti.CotangentBundle.TorusBundle.coe_fiberAction_mk`: a covector `β` at `b` acts on the
   fibre over `b` by `[b, p] ↦ [b, p - β]`.
 * `TauCeti.CotangentBundle.TorusBundle.mem_periodLattice_iff`,
@@ -81,17 +81,37 @@ namespace CotangentBundle
 namespace TorusBundle
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] {B : Type*}
-  [TopologicalSpace B] [ChartedSpace H B] [IsManifold I ∞ B] [T2Space B] {ι : Type*}
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {B : Type*}
+  [TopologicalSpace B] [ChartedSpace H B] [IsManifold I ∞ B] {ι : Type*}
   {Λ : ∀ x : B, AddSubgroup (TangentSpace I x →L[ℝ] ℝ)}
   (hc : IsClosedLatticeFamily ι Λ)
 
-omit [I.Boundaryless] in
-/-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** If `g` is `C²` at `x`, the
+private theorem isMIntegralCurve_hamiltonianVectorField_comp_proj_mk {g : B → ℝ}
+    (z : CotangentBundle I B) (hg : MDifferentiableAt I 𝓘(ℝ) g z.proj) :
+    let hΛ := hc.isSmoothLatticeFamily
+    letI := hΛ.finite z.proj
+    IsMIntegralCurve (fun s : ℝ ↦ mk hΛ ⟨z.proj, z.snd - s • mvfderiv I g z.proj⟩)
+      ((symplecticForm hΛ hc).hamiltonianVectorField (g ∘ proj hΛ)) := by
+  intro hΛ
+  have := hΛ.finite z.proj
+  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z
+  rw [← congrArg (g ∘ ·) (proj_comp_mk hΛ)] at hγ
+  refine (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := B)).isNondegenerate
+    |>.isMIntegralCurve_comp_hamiltonianVectorField
+      (isSymplectic_symplecticForm hΛ hc).isNondegenerate (contMDiff_mk hΛ)
+      (mpullback_mk_symplecticForm hΛ hc)
+      (fun _ ↦ ((isLocalDiffeomorph_mk hΛ).isInvertible_mfderiv (by simp) _).surjective)
+      (fun _ ↦ MDifferentiableAt.comp _ ?_ ((contMDiff_proj hΛ).mdifferentiableAt (by simp))) hγ
+  rw [proj_mk]
+  exact hg
+
+variable [T2Space B]
+
+/-- **Hamiltonian flows of functions on the base of `T*B/Λ`.** If `g` is differentiable at `x`, the
 Hamiltonian flow of `g ∘ proj` for the descended symplectic form is defined at every time `t`
 from the class of a covector `p` over `x` and moves it to the class of `p - t dg_x`. -/
 theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (z : CotangentBundle I B)
-    (hg : ContMDiffAt I 𝓘(ℝ) 2 g z.proj) (t : ℝ) :
+    (hg : MDifferentiableAt I 𝓘(ℝ) g z.proj) (t : ℝ) :
     let hΛ := hc.isSmoothLatticeFamily
     letI := hΛ.finite z.proj
     (t, mk hΛ z) ∈ flowDomain ((symplecticForm hΛ hc).hamiltonianVectorField (g ∘ proj hΛ)) ∧
@@ -99,32 +119,27 @@ theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (z : Cotangen
         mk hΛ ⟨z.proj, z.snd - t • mvfderiv I g z.proj⟩ := by
   intro hΛ
   have := hΛ.finite z.proj
-  have hσ := (isSymplectic_symplecticForm hΛ hc).isNondegenerate
-  have hgπ (s : ℝ) : ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (1 + 1) (g ∘ proj hΛ)
-      (mk hΛ ⟨z.proj, z.snd - s • mvfderiv I g z.proj⟩) := by
-    rw [one_add_one_eq_two]
-    refine ContMDiffAt.comp _ ?_ ((contMDiff_proj hΛ).of_le (by simp) _)
-    rw [proj_mk]
-    exact hg
-  -- The vertical line through `z` is a trajectory upstairs, and the quotient map carries it to a
-  -- trajectory of the descended Hamiltonian vector field.
-  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj (g := g) z
-  rw [← congrArg (g ∘ ·) (proj_comp_mk hΛ)] at hγ
-  have hγ' := (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := B)).isNondegenerate
-    |>.isMIntegralCurve_comp_hamiltonianVectorField hσ (contMDiff_mk hΛ)
-      (mpullback_mk_symplecticForm hΛ hc)
-    (fun _ ↦ ((isLocalDiffeomorph_mk hΛ).isInvertible_mfderiv (by simp) _).surjective)
-    (fun s ↦ (hgπ s).mdifferentiableAt (by simp)) hγ
   refine ⟨mem_flowDomain.mpr ?_, ?_⟩
-  · rw [hγ'.maximalIntegralCurveInterval_eq_univ (by simp)]
+  · have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj_mk hc z hg
+    rw [hγ.maximalIntegralCurveInterval_eq_univ (by simp)]
     exact Set.mem_univ _
-  simpa using hγ'.flowOf_eq (fun s ↦
+  -- Compare with a smooth pullback to identify the maximal flow without regularity near `z.proj`.
+  obtain ⟨f, -, hf⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) z.proj 0 (mvfderiv I g z.proj)
+  have hπ := isLagrangianTorusFibration_proj hΛ hc
+  rw [hπ.flowOf_hamiltonianVectorField_comp_eq (g' := f) (by rw [proj_mk]; exact hg)
+    (f.contMDiff.mdifferentiableAt (by simp)) (by rw [proj_mk]; exact hf.symm)]
+  have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj_mk hc z
+    (f.contMDiff.mdifferentiableAt (by simp))
+  have hσ := (isSymplectic_symplecticForm hΛ hc).isNondegenerate
+  simpa only [zero_smul, sub_zero, hf] using hγ.flowOf_eq (fun _ ↦
     SmoothTwoForm.contMDiffAt_hamiltonianVectorField_of_isInvertible (by simp)
-      (hσ.isInvertible_flat _) (hgπ s)) t
+      (hσ.isInvertible_flat _) ((f.contMDiff.comp (contMDiff_proj hΛ)).of_le (by simp) _)) t
+
+variable [I.Boundaryless]
 
 /-- **The action of `T*_b B` on a fibre of `T*B/Λ`.** A covector `β` at `b` acts on the fibre of
 `T*B/Λ → B` over `b` by `[b, p] ↦ [b, p - β]`: this is the time-one map of the Hamiltonian flow of
-`g ∘ proj` for any `C²` function `g` with `dg_b = β`. -/
+`g ∘ proj` for any function `g` with `mvfderiv I g b = β`. -/
 @[simp]
 theorem coe_fiberAction_mk {b : B} (β p : E →L[ℝ] ℝ) :
     let hΛ := hc.isSmoothLatticeFamily
@@ -137,7 +152,7 @@ theorem coe_fiberAction_mk {b : B} (β p : E →L[ℝ] ℝ) :
   have := hΛ.finite b
   obtain ⟨g, -, hgβ⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) b (0 : ℝ) β
   rw [(isLagrangianTorusFibration_proj hΛ hc).coe_fiberAction_eq_flowOf _ b hgβ,
-    (flowOf_hamiltonianVectorField_comp_proj_mk hc _ (g.contMDiff.of_le (by simp) _) 1).2,
+    (flowOf_hamiltonianVectorField_comp_proj_mk hc _ (g.contMDiff.mdifferentiableAt (by simp)) 1).2,
     one_smul]
   exact congrArg (fun q : E →L[ℝ] ℝ ↦ mk hΛ ⟨b, p - q⟩) hgβ
 
