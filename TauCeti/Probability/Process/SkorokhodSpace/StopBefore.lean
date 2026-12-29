@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.StoppedProcessBefore
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -145,13 +146,14 @@ theorem stopBefore_congr {x y : Cadlag E} (h0 : x 0 = y 0)
 @[simp]
 theorem leftLim_stopBefore [T2Space E] (τ : ℝ≥0∞) (x : Cadlag E) (s : ℝ≥0) :
     leftLim (stopBefore τ x) s = leftLim x (min (s : ℝ≥0∞) τ).toNNReal := by
-  have h := leftLimProcess_stoppedProcessBefore (τ := fun _ ↦ τ) (ω := x)
-    (X := fun (t : ℝ≥0) (y : Cadlag E) ↦ y t) (x.isCadlag.tendsto_nhdsLT s)
-  simp only [stoppedProcess, leftLimProcess_of_not_covBy fun _ ↦ not_covBy_of_denselyOrdered,
-    stoppedProcessBefore_eq_stopBefore fun y : Cadlag E ↦ y] at h
+  -- The time `min s τ` is finite, so the stopped process has its value at this time.
   have hm : min (s : ℝ≥0∞) τ = (min (s : ℝ≥0∞) τ).toNNReal :=
     (ENNReal.coe_toNNReal (ne_top_of_le_ne_top ENNReal.coe_ne_top (min_le_left _ _))).symm
-  exact h.trans (congrArg (leftLim x) ((congrArg WithTop.untopA hm).trans (WithTop.untopD_coe _ _)))
+  have h := (leftLimProcess_stoppedProcessBefore (τ := fun _ ↦ τ) (ω := x)
+    (X := fun (t : ℝ≥0) (y : Cadlag E) ↦ y t) (x.isCadlag.tendsto_nhdsLT s)).trans
+    ((stoppedProcess_eq_stoppedValue_apply s x).trans (stoppedValue_of_eq hm))
+  simpa only [leftLimProcess_of_not_covBy fun _ ↦ not_covBy_of_denselyOrdered,
+    stoppedProcessBefore_eq_stopBefore fun y : Cadlag E ↦ y] using h
 
 /-- The left limits of the path stopped strictly before a finite time `t`. As a `simp` lemma it has
 priority over `leftLim_stopBefore`, whose right side has a coercion to `[0, ∞]` in this case. -/
