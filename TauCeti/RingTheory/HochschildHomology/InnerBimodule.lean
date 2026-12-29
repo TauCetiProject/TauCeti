@@ -276,6 +276,18 @@ theorem of_sub (x y : A ⊗[k] Aᵐᵒᵖ) : (of (x - y) : InnerBimodule k A) = 
 
 end Ring
 
+section CommRing
+
+variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A]
+
+/-- Over a commutative algebra the inner actions are outer actions, and the difference of the inner
+right and left actions of `x` is the outer action of `x ⊗ 1 - 1 ⊗ op x`. -/
+theorem op_smul_sub_smul (x : A) (m : InnerBimodule k A) :
+    op x • m - x • m = (x ⊗ₜ[k] 1 - 1 ⊗ₜ[k] op x) • m :=
+  InnerBimodule.ext <| by simp [sub_mul, mul_comm m.toEnveloping]
+
+end CommRing
+
 end InnerBimodule
 
 end TauCeti

@@ -54,6 +54,10 @@ pretilts of two polynomials `P, P' ≡ X ^ q` is an isomorphism of `O`-algebras
 
 * `TauCeti.TwistedPreTilt.mapOfResidueField_apply`: the induced map is
   `TauCeti.TwistedPreTilt.map`.
+* `TauCeti.TwistedPreTilt.mapOfResidueField_id`, `TauCeti.TwistedPreTilt.mapOfResidueField_comp`:
+  the induced maps are functorial.
+* `TauCeti.TwistedPreTilt.mapOfResidueField_id_eq_changePolynomialOfResidueField`: the change of
+  polynomial is the map induced by the identity.
 * `TauCeti.TwistedPreTilt.mk_coeff_algebraMap_of_residueField`: every coordinate of a scalar
   reduces modulo `π` to that scalar.
 * `TauCeti.TwistedPreTilt.algebraMap_uniformizer_eq_zero`: `π` vanishes in the twisted pretilt.
@@ -316,6 +320,26 @@ theorem coeff_mapOfResidueField (g : R →ₐ[O] S) (hP : P.map (g : R →+* S) 
     (mapOfResidueField (P' := P') g x).coeff n = g (x.coeff n) := by
   rw [mapOfResidueField_apply g (le_comap_span g), coeff_map _ _ hP, RingHom.coe_coe]
 
+/-- The identity of `R` induces the identity of the twisted pretilt. -/
+@[simp]
+theorem mapOfResidueField_id :
+    (mapOfResidueField (AlgHom.id O R) : T →ₐ[O] T) = AlgHom.id O T :=
+  AlgHom.ext fun x ↦ ext_mk_coeff fun n ↦ by simp
+
+/-- **The induced maps respect composition**, for any choice of polynomials. -/
+theorem mapOfResidueField_comp {U : Type*} [CommRing U] [Algebra O U]
+    [CharP (U ⧸ Ideal.span {algebraMap O U π}) p] [IsAdicComplete (Ideal.span {algebraMap O U π}) U]
+    {P'' : U[X]} [Fact (P''.map (Ideal.Quotient.mk (Ideal.span {algebraMap O U π})) = X ^ (p ^ f))]
+    (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
+    (mapOfResidueField (h.comp g) :
+        T →ₐ[O] TwistedPreTilt (Ideal.span {algebraMap O U π}) p f P'') =
+      (mapOfResidueField h).comp
+        (mapOfResidueField g : T →ₐ[O] TwistedPreTilt (Ideal.span {algebraMap O S π}) p f P') :=
+  AlgHom.ext fun x ↦ by
+    rw [AlgHom.comp_apply, mapOfResidueField_apply _ (le_comap_span _),
+      mapOfResidueField_apply _ (le_comap_span _), mapOfResidueField_apply _ (le_comap_span _)]
+    exact congr($(map_comp (g : R →+* S) (h : S →+* U) (le_comap_span g) (le_comap_span h)) x)
+
 end Map
 
 section ChangePolynomial
@@ -334,6 +358,13 @@ noncomputable def changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt �
 theorem changePolynomialOfResidueField_apply (x : T) :
     changePolynomialOfResidueField (P' := P') x = changePolynomial x :=
   (rfl)
+
+/-- Changing the polynomial is the map induced by the identity of `R`. -/
+theorem mapOfResidueField_id_eq_changePolynomialOfResidueField :
+    (mapOfResidueField (AlgHom.id O R) : T →ₐ[O] TwistedPreTilt 𝔭 p f P') =
+      ((changePolynomialOfResidueField : T ≃ₐ[O] TwistedPreTilt 𝔭 p f P') :
+        T →ₐ[O] TwistedPreTilt 𝔭 p f P') :=
+  AlgHom.ext fun x ↦ ext_mk_coeff fun n ↦ by simp
 
 /-- Reversing the change of polynomial of `O`-algebras exchanges the source and target
 polynomials. -/

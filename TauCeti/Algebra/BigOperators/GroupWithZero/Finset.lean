@@ -9,7 +9,7 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Algebra.NeZero
 
 /-!
-# Nonzero and zero finite products
+# Finite products in monoids with zero
 
 In a nontrivial commutative monoid with zero without zero divisors, a finite product of nonzero
 factors is nonzero (`Finset.prod_ne_zero_iff`). This file records that fact as a `NeZero`
@@ -18,10 +18,14 @@ instance, the product counterpart of Mathlib's `NeZero.mul` and `NeZero.pow`, so
 
 Conversely, a product of powers of `0` vanishes as soon as one exponent is nonzero.
 
+In any commutative monoid with zero, a nonzero product of powers `∏ i ∈ s, f i ^ d i` involves no
+vanishing base: its exponent at `i` is zero whenever `f i = 0`.
+
 ## Main results
 
 * `NeZero.finsetProd`: `NeZero (∏ i ∈ s, f i)` whenever `NeZero (f i)` for every `i`.
 * `Finset.prod_zero_pow_eq_zero_of_ne_zero`: `∏ i, 0 ^ ν i = 0` for a nonzero multi-index `ν`.
+* `Finset.eq_zero_of_prod_pow_ne_zero`: if `∏ i ∈ s, f i ^ d i ≠ 0` and `f i = 0`, then `d i = 0`.
 -/
 
 public section
@@ -45,5 +49,12 @@ theorem prod_zero_pow_eq_zero_of_ne_zero {ι M₀ : Type*} [Fintype ι] [CommMon
     {ν : ι → ℕ} (hν : ν ≠ 0) : ∏ i, (0 : M₀) ^ ν i = 0 := by
   obtain ⟨i, hi⟩ := Function.ne_iff.1 hν
   exact prod_eq_zero (mem_univ i) (zero_pow hi)
+
+/-- A nonzero finite product of powers has exponent zero at every vanishing base. -/
+theorem eq_zero_of_prod_pow_ne_zero {ι M₀ : Type*} [CommMonoidWithZero M₀] {s : Finset ι}
+    {f : ι → M₀} {d : ι → ℕ} (h : ∏ i ∈ s, f i ^ d i ≠ 0) {i : ι} (hi : i ∈ s) (hf : f i = 0) :
+    d i = 0 := by
+  by_contra hd
+  exact h (prod_eq_zero hi (by rw [hf, zero_pow hd]))
 
 end Finset
