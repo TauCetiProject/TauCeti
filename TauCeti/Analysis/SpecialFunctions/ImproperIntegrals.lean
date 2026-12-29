@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
@@ -24,13 +25,15 @@ import TauCeti.MeasureTheory.Integral.RpowLaplace
 This file extends Mathlib's improper-integral estimates with a bound on tail integrals of
 functions dominated by `C * t ^ r`, `r < -1`, an Abelian limit for the averages
 `ε ∫_a^∞ t ^ (-ε - 1) g t`, integrability characterizations for
-`(x ^ 2 + c ^ 2)⁻¹`, `(√(a ^ 2 + t ^ 2) * √(b ^ 2 + t ^ 2))⁻¹`,
+`(x ^ 2 + c ^ 2)⁻¹` for real `c`,
+`(√(a ^ 2 + t ^ 2) * √(b ^ 2 + t ^ 2))⁻¹`,
 `t ^ a * log t`, `exp (-t) / t`, `exp u / u`, `w ^ a √(w / (w - 1))`, and
 `x ^ (-(alpha + 1)) * sin x`, integrability at infinity of `(t (1 + log t) ^ 2)⁻¹`, and the
 closed forms `∫_A^∞ dy / y² = 1 / A`, `∫_{-∞}^c e^{a s} ds = e^{a c} / a`,
 `∫_c^∞ e^{a s} ds = -e^{a c} / a`, and `∫_0^∞ e^{-a s} ds = 1 / a` as Lebesgue integrals,
 and `∫_0^∞ e^{-a s} ds = 1 / a`, `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)`, and
 `∫_c^∞ t ^ a * log t dt = c ^ (a + 1) * (1 - (a + 1) * log c) / (a + 1) ^ 2` as Bochner integrals.
+For complex `c`, we prove that `c.re ≠ 0` suffices for integrability of `(x ^ 2 + c ^ 2)⁻¹`.
 
 It also evaluates the power-weighted sine integral on the positive half-line for exponents between
 zero and one.
@@ -79,6 +82,8 @@ zero and one.
   `∫ t in Ioi c, t ^ a * log t = c ^ (a + 1) * (1 - (a + 1) * log c) / (a + 1) ^ 2` for
   `a ≤ -1` and `0 ≤ c`.
 * `TauCeti.integrable_inv_sq_add_sq_iff`: `(x ^ 2 + c ^ 2)⁻¹` is integrable iff `c ≠ 0`.
+* `TauCeti.integrable_inv_ofReal_sq_add_sq` proves integrability of `(x ^ 2 + a ^ 2)⁻¹` on
+  `ℝ` for complex `a` with `re a ≠ 0`.
 * `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
   `TauCeti.integrable_one_div_sqrt_mul_sqrt_iff`: the inverse product of two quadratic square
   roots is dominated by a Cauchy integrand at `min |a| |b|`, and it is integrable on `ℝ` iff
@@ -485,6 +490,21 @@ theorem integrable_inv_sq_add_sq_iff {c : ℝ} :
   · rintro rfl
     exact (integrableOn_Ioi_inv_sq_iff.1 (by simpa using h.integrableOn (s := Ioi 0))).false
   · simpa only [Real.rpow_neg_one] using integrable_sq_add_sq_rpow (s := 1) hc (by norm_num)
+
+/-- The inverse quadratic `x ↦ (x ^ 2 + a ^ 2)⁻¹` with a complex parameter `a` off the imaginary
+axis is integrable on `ℝ`. -/
+theorem integrable_inv_ofReal_sq_add_sq {a : ℂ} (ha : a.re ≠ 0) :
+    Integrable (fun x : ℝ ↦ ((x : ℂ) ^ 2 + a ^ 2)⁻¹) := by
+  have ha0 : 0 < ‖a‖ := norm_pos_iff.2 fun h ↦ ha (by rw [h, Complex.zero_re])
+  refine ((integrable_inv_sq_add_sq_iff.2 ha0.ne').const_mul (‖a‖ / |a.re|)).mono'
+    (by fun_prop) (.of_forall fun x ↦ ?_)
+  have hpos : 0 < |a.re| * (x ^ 2 + ‖a‖ ^ 2) := by positivity
+  have heq : ‖a‖ / |a.re| * (x ^ 2 + ‖a‖ ^ 2)⁻¹ * ‖(x : ℂ) ^ 2 + a ^ 2‖ =
+      ‖a‖ * ‖(x : ℂ) ^ 2 + a ^ 2‖ / (|a.re| * (x ^ 2 + ‖a‖ ^ 2)) := by
+    field_simp
+  rw [norm_inv, ← one_div, div_le_iff₀ (norm_pos_iff.2 (ofReal_sq_add_sq_ne_zero ha x)), heq,
+    one_le_div hpos]
+  exact a.abs_re_mul_sq_add_norm_sq_le x
 
 /-- The inverse product of two quadratic square roots is bounded by the Cauchy integrand
 at the smaller of the two absolute radii. -/
