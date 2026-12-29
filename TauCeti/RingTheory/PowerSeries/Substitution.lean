@@ -80,6 +80,8 @@ of a completed group algebra attached to two topological generators.
   continuous families whose inner series have zero constant coefficient.
 * `PowerSeries.HasSubst.C`: a nilpotent constant can be substituted.
 * `PowerSeries.HasSubst.sub_one`: `f - 1` can be substituted when `constantCoeff f = 1`.
+* `PowerSeries.map_subst_map_of_comp_eq`: substitution commutes with coefficient maps in a
+  commutative square of ring homomorphisms.
 * `PowerSeries.constantCoeff_subst_of_constantCoeff_zero'`: univariate `PowerSeries.constantCoeff`
   form of `constantCoeff_subst_of_constantCoeff_zero`.
 * `PowerSeries.subst_ne_zero_of_constantCoeff_eq_zero`: substituting a series of zero constant
@@ -136,6 +138,9 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.coeff_subst_update_add_X_pow_mul`: perturbing one entry `a s` of a substituted
   family by `X ^ m * r` changes coefficients only from degree `m` on, and in degree `m` only
   through the linear term `Xₛ` of the multivariate series.
+* `PowerSeries.coeff_add_X_pow_mul_subst`: if `a` has zero constant coefficient, perturbing the
+  outer series `f` by `X ^ n * u` changes the coefficient of degree `n` of `f (a)` by
+  `u(0) a₁ ^ n`, where `a₁` is the linear coefficient of `a`.
 * `PowerSeries.exists_subst_add_X_pow_mul`: perturbing a zero-constant input by `X ^ m * r`
   gives a difference `X ^ m * s` with `s(0) = f₁ r(0)`.
 * `PowerSeries.coe_inv_eq_subst_of_coe_eq_subst`: if a unit `u` is `f (a)` for a unit `f`, then
@@ -368,6 +373,18 @@ theorem map_subst' (φ : R →+* S) {a : R⟦X⟧}
     map φ (f.subst a) = (map φ f).subst (map φ a) := by
   -- PowerSeries.map is MvPowerSeries.map with the variable type specialized to Unit.
   exact map_subst ha (h := φ) f
+
+omit [Algebra R S] in
+/-- Substitution commutes with coefficient maps in a commutative square `τ ∘ ι = ι' ∘ σ` of ring
+homomorphisms: for a series `a` that can be substituted, applying `σ` to the coefficients,
+substituting `a` and applying `ι'` is the same as applying `ι` and then `τ` to the coefficients and
+substituting the image of `a` under `ι'`. -/
+theorem map_subst_map_of_comp_eq {R' S' : Type*} [CommRing R'] [CommRing S'] {ι : R →+* S}
+    {ι' : R' →+* S'} {σ : R →+* R'} {τ : S →+* S'} (h : τ.comp ι = ι'.comp σ) {a : R'⟦X⟧}
+    (ha : HasSubst a) (f : R⟦X⟧) :
+    map ι' ((map σ f).subst a) = (map τ (map ι f)).subst (map ι' a) := by
+  rw [map_subst' _ ha, ← RingHom.comp_apply (map ι'), ← map_comp, ← h, map_comp,
+    RingHom.comp_apply]
 
 /-- A variant of `constantCoeff_subst_of_constantCoeff_zero` using `PowerSeries.constantCoeff`
 instead of `MvPowerSeries.constantCoeff`. -/
@@ -826,6 +843,16 @@ theorem coeff_subst_update_add_X_pow_mul [DecidableEq σ] (G : MvPowerSeries σ 
   by_cases hnm : n = m
   · simp [hnm]
   · simp [hnm, show ¬m ≤ n by omega]
+
+/-- If `a` has zero constant coefficient, perturbing the outer series `f` by `X ^ n * u` changes the
+coefficient of degree `n` of `f (a)` by `u(0) a₁ ^ n`, where `a₁` is the linear coefficient of `a`.
+-/
+theorem coeff_add_X_pow_mul_subst (f u : R⟦X⟧) {a : S⟦X⟧} (ha : constantCoeff a = 0) (n : ℕ) :
+    coeff n ((f + X ^ n * u).subst a) =
+      coeff n (f.subst a) + algebraMap R S (constantCoeff u) * coeff 1 a ^ n := by
+  rw [subst_add (.of_constantCoeff_zero' ha), map_add,
+    coeff_subst_eq_mul_pow (f := X ^ n * u) ha (by simp)]
+  simp [coeff_X_pow_mul']
 
 /-- Perturbing an input of zero constant coefficient by `X ^ m * r`, for `m ≠ 0`, changes
 `f` by `X ^ m * s`, where `s(0)` is the linear coefficient of `f` times `r(0)`. -/

@@ -35,16 +35,26 @@ These are the opens on which a morphism to a relative `Proj` is computed chart b
 instance the morphism from a scheme with a relatively ample invertible sheaf to the relative `Proj`
 of its section algebra.
 
+Over an affine open `U`, the functions on `D₊(b)` are those on the standard open `D₊(b)` of the
+chart `Proj B`, `B = ⨁ n, Γ(Aₙ, U)`, that is, the fractions `a / bᵏ` of the homogeneous
+localization `B_(b)` (`AlgebraicGeometry.Proj.awayToSection`, an isomorphism when `b` is
+homogeneous of positive degree), transported along the chart
+(`CategoryTheory.CommMon.relativeProjAwayToSection`).
+
 ## Main definitions
 
 * `CategoryTheory.CommMon.relativeProjBasicOpen A b`: the standard open `D₊(b)` of `Proj_X(A)`.
+* `CategoryTheory.CommMon.relativeProjAwayToSection`: the ring homomorphism
+  `B_(b) ⟶ Γ(Proj_X(A), D₊(b))` for a section `b` of `A` over an affine open.
 
 ## Main results
 
 * `CategoryTheory.CommMon.mem_relativeProjBasicOpen_iff`: the points of `D₊(b)` are the images of
   the points of the standard opens `D₊(b|_V)` of the charts over affine opens `V ≤ U`.
 * `CategoryTheory.CommMon.relativeProjCover_f_preimage_relativeProjBasicOpen`: the chart over an
-  affine open `V ≤ U` meets `D₊(b)` in `D₊(b|_V)`.
+  affine open `V ≤ U` meets `D₊(b)` in `D₊(b|_V)`;
+  `CategoryTheory.CommMon.relativeProjCover_f_preimage_relativeProjBasicOpen_self` is the case
+  `V = U`.
 * `CategoryTheory.CommMon.relativeProjBasicOpen_le`: `D₊(b)` lies over `U`.
 * `CategoryTheory.CommMon.isAffineOpen_relativeProjBasicOpen`: over an affine open, the standard
   open of a homogeneous section of positive degree is affine.
@@ -58,6 +68,10 @@ of its section algebra.
   `CategoryTheory.CommMon.relativeProjBasicOpen_of_presheaf_map` is its form for homogeneous `b`.
 * `CategoryTheory.CommMon.relativeProjMap_preimage_relativeProjBasicOpen`: morphisms of relative
   `Proj`s pull standard opens back to standard opens.
+* `CategoryTheory.CommMon.bijective_relativeProjAwayToSection`: for a homogeneous section of
+  positive degree, the functions on its standard open are the homogeneous localization;
+  `CategoryTheory.CommMon.relativeProjCover_f_app_relativeProjAwayToSection` computes them on the
+  chart.
 
 ## References
 
@@ -180,6 +194,18 @@ theorem relativeProjBasicOpen_eq_image (U : X.AffineZariskiSite) (b : ⨁ n, Γ(
     refine (mem_relativeProjBasicOpen_iff b _).mpr ⟨U, le_rfl, z, ?_, rfl⟩
     rwa [hb]
 
+/-- The chart over an affine open `U` meets the standard open `D₊(b)` of a section `b` over `U` in
+the standard open `D₊(b)` of the chart. -/
+theorem relativeProjCover_f_preimage_relativeProjBasicOpen_self (U : X.AffineZariskiSite)
+    (b : ⨁ n, Γ(A.X n, U.toOpens)) :
+    -- the ascription states the equation in the opens of `Proj`, the chart's source up to
+    -- unfolding, so that `eqToHom` of it is a morphism of opens of `Proj`
+    (A.relativeProjCover.f U ⁻¹ᵁ A.relativeProjBasicOpen b :
+      (Proj (A.gradedSectionsGrading U.toOpens)).Opens) =
+        Proj.basicOpen (A.gradedSectionsGrading U.toOpens) b :=
+  (relativeProjCover_f_preimage_relativeProjBasicOpen b U le_rfl).trans (by
+    rw [Subsingleton.elim (homOfLE _) (𝟙 _), restrictGradedSections_id, RingHom.id_apply])
+
 /-- **Standard opens over affine opens are affine.** Over an affine open `U`, the standard open
 `D₊(a)` of a homogeneous section `a` of positive degree is affine: it is the image of the affine
 standard open `D₊(a)` of the chart over `U`. -/
@@ -281,6 +307,69 @@ theorem relativeProjBasicOpen_of_presheaf_map {U U' : X.Opens} (j : U' ⟶ U) {n
     A.relativeProjBasicOpen (DirectSum.of (fun n ↦ Γ(A.X n, U')) n ((A.X n).presheaf.map j.op a)) =
       A.relativeProjToBase ⁻¹ᵁ U' ⊓ A.relativeProjBasicOpen (DirectSum.of _ n a) := by
   rw [← restrictGradedSections_of, relativeProjBasicOpen_restrictGradedSections]
+
+section Away
+
+variable (A)
+
+/-- The ring homomorphism from the homogeneous localization `B_(b)` of `B = ⨁ n, Γ(Aₙ, U)`, for a
+section `b` of `A` over an affine open `U`, to the functions on the standard open `D₊(b)` of the
+relative `Proj`: the map `B_(b) ⟶ Γ(Proj B, D₊(b))` of the chart over `U`
+(`AlgebraicGeometry.Proj.awayToSection`), transported along the chart. -/
+def relativeProjAwayToSection (U : X.AffineZariskiSite) (b : ⨁ n, Γ(A.X n, U.toOpens)) :
+    CommRingCat.of (HomogeneousLocalization.Away (A.gradedSectionsGrading U.toOpens) b) ⟶
+      Γ(A.relativeProj, A.relativeProjBasicOpen b) :=
+  Proj.awayToSection _ b ≫ ((A.relativeProjCover.f U).appIso _).inv ≫
+    A.relativeProj.presheaf.map (eqToHom (A.relativeProjBasicOpen_eq_image U b)).op
+
+/-- The defining equation of `relativeProjAwayToSection`. -/
+theorem relativeProjAwayToSection_def (U : X.AffineZariskiSite) (b : ⨁ n, Γ(A.X n, U.toOpens)) :
+    A.relativeProjAwayToSection U b =
+      Proj.awayToSection _ b ≫ ((A.relativeProjCover.f U).appIso _).inv ≫
+        A.relativeProj.presheaf.map (eqToHom (A.relativeProjBasicOpen_eq_image U b)).op :=
+  (rfl)
+
+/-- **Functions on a standard open of a relative `Proj`.** For a section `s` of `Aₙ` over an
+affine open `U` with `n > 0`, the functions on the standard open `D₊(s)` of `Proj_X(A)` are the
+homogeneous localization of `⨁ n, Γ(Aₙ, U)` away from `s`. -/
+theorem bijective_relativeProjAwayToSection (U : X.AffineZariskiSite) {n : ℕ} (hn : 0 < n)
+    (s : Γ(A.X n, U.toOpens)) :
+    Function.Bijective
+      (A.relativeProjAwayToSection U (DirectSum.of (fun k ↦ Γ(A.X k, U.toOpens)) n s)) := by
+  -- the three factors are isomorphisms
+  rw [relativeProjAwayToSection_def,
+    ← Proj.basicOpenIsoAway_hom _ _ (A.of_mem_gradedSectionsGrading n s) hn]
+  have h1 : IsIso ((A.relativeProjCover.f U).appIso
+    (Proj.basicOpen _ (DirectSum.of (fun k ↦ Γ(A.X k, U.toOpens)) n s))).inv := inferInstance
+  have h2 : IsIso (A.relativeProj.presheaf.map
+    (eqToHom (A.relativeProjBasicOpen_eq_image U (DirectSum.of _ n s))).op) := inferInstance
+  exact (ConcreteCategory.isIso_iff_bijective _).mp
+    (IsIso.comp_isIso' (Iso.isIso_hom _) (IsIso.comp_isIso' h1 h2))
+
+/-- The chart over `U` pulls the function `x` on the standard open `D₊(b)` of `Proj_X(A)` back to
+the function `x` on the standard open `D₊(b)` of `Proj` of `⨁ n, Γ(Aₙ, U)`. -/
+theorem relativeProjCover_f_app_relativeProjAwayToSection (U : X.AffineZariskiSite)
+    (b : ⨁ n, Γ(A.X n, U.toOpens))
+    (x : HomogeneousLocalization.Away (A.gradedSectionsGrading U.toOpens) b) :
+    (A.relativeProjCover.f U).app (A.relativeProjBasicOpen b) (A.relativeProjAwayToSection U b x) =
+      (Proj (A.gradedSectionsGrading U.toOpens)).presheaf.map
+        (eqToHom (A.relativeProjCover_f_preimage_relativeProjBasicOpen_self U b)).op
+        (Proj.awayToSection _ b x) := by
+  let ι : Proj (A.gradedSectionsGrading U.toOpens) ⟶ A.relativeProj := A.relativeProjCover.f U
+  have : IsOpenImmersion ι := A.isOpenImmersion_relativeProjCover_f U
+  let V := Proj.basicOpen (A.gradedSectionsGrading U.toOpens) b
+  have hD : A.relativeProjBasicOpen b = ι ''ᵁ V := A.relativeProjBasicOpen_eq_image U b
+  have h : (ι.appIso V).inv ≫ A.relativeProj.presheaf.map (eqToHom hD).op ≫
+      ι.app (A.relativeProjBasicOpen b) =
+        (Proj (A.gradedSectionsGrading U.toOpens)).presheaf.map
+          (eqToHom (A.relativeProjCover_f_preimage_relativeProjBasicOpen_self U b)).op := by
+    rw [Scheme.Hom.naturality, Scheme.Hom.appIso_inv_app_assoc, ← Functor.map_comp]
+    -- both sides restrict along an inclusion `ι⁻¹ D₊(b) ⟶ D₊(b)` of opens of the chart
+    rfl
+  -- apply both sides of `h` to `x / 1` on the chart
+  exact congrArg (fun g ↦ CommRingCat.Hom.hom g (Proj.awayToSection _ b x)) h
+
+end Away
 
 section Map
 

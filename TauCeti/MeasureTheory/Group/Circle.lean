@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+public import TauCeti.RepresentationTheory.Compact.Haar
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Topology.Covering.Countable
 
@@ -44,6 +45,8 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, a
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
 * `TauCeti.isMulLeftInvariant_circleArcLength`: the arclength measure is invariant under
   rotations.
+* `TauCeti.haarProb_circle_eq_normalizedCircleArcLength`: normalised arc length is the
+  normalized Haar measure of the circle group.
 * `TauCeti.lintegral_Ioo_sin_mul_circleExp_mul`: integrating `H(exp(iδ) u) sin δ` over
   `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ico`,
@@ -249,6 +252,18 @@ instance isMulLeftInvariant_circleArcLength : circleArcLength.IsMulLeftInvariant
   have hmul : Measurable (Circle.exp β * ·) := by fun_prop
   rw [circleArcLength_def, Measure.map_map hmul hh, hcomp, ← Measure.map_map hh hadd.measurable,
     hadd.map_eq]
+
+/-- **Rotations preserve normalised arc length.** -/
+instance isMulLeftInvariant_normalizedCircleArcLength :
+    normalizedCircleArcLength.IsMulLeftInvariant := by
+  rw [normalizedCircleArcLength_def]
+  infer_instance
+
+/-- **Normalised arc length is the Haar measure of the circle.** The normalized Haar measure of
+the compact group `Circle` is `TauCeti.normalizedCircleArcLength`, `dθ / 2π`. -/
+theorem haarProb_circle_eq_normalizedCircleArcLength :
+    haarProb Circle = normalizedCircleArcLength :=
+  (eq_haarProb_of_isMulLeftInvariant_of_isProbabilityMeasure Circle _).symm
 
 /-- **Arclength of a half circle with the weight `sin`.** Integrating `H(exp(iδ) u) sin δ` over
 `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`, where

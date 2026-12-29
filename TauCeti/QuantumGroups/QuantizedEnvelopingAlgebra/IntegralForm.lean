@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 
 /-!
 # Lusztig's integral form of the quantized enveloping algebra
@@ -50,6 +51,8 @@ generators is a module over `U_A` (`integralFormSubmodule`).
 
 ## Main results
 
+* `algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one`: `[n choose r]` in `vᵢ` maps to
+  `n choose r` in a ring in which `v^dᵢ = 1`.
 * `isUnit_laurentQuantumBinomialAt_iff`: `[n choose r]` in `vᵢ` is a unit of `A` exactly when
   `r = 0` or `r = n`.
 * `quantumDividedPower_e_mem_integralForm`, `quantumDividedPower_f_mem_integralForm`,
@@ -144,8 +147,16 @@ theorem algebraMap_laurentQuantumBinomialAt (K : Type*) [Field K] [Algebra ℤ[T
     (n r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (laurentQuantumBinomialAt D i n r) =
       quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
-  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval, laurentEval_laurentQuantumBinomial]
+  rw [laurentQuantumBinomialAt_def, RingHom.map_laurentEval_laurentQuantumBinomial]
   simp
+
+/-- If `v^dᵢ = 1` in a ring `R` over `ℤ[v, v⁻¹]`, for example if `v = 1`, then `[n choose r]` in
+`vᵢ` is `n choose r` in `R`. -/
+theorem algebraMap_laurentQuantumBinomialAt_of_algebraMap_T_eq_one {R : Type*} [Ring R]
+    [Algebra ℤ[T;T⁻¹] R] {i : ι} (hR : algebraMap ℤ[T;T⁻¹] R (T (D.symmetrizer i)) = 1) (n r : ℕ) :
+    algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n r) = n.choose r := by
+  rw [laurentQuantumBinomialAt_def, algebraMap_laurentEval_of_eq_one (by rwa [IsUnit.unit_spec]),
+    laurentEval_one_laurentQuantumBinomial]
 
 end LaurentQuantumBinomialAt
 

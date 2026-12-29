@@ -26,6 +26,7 @@ simultaneous flip at a finite set of labels. This is the operation defined here.
 * `BinaryTree.flip S t`: the tree `t` with the two subtrees exchanged at each vertex whose label
   lies in the finite set `S`. The flip at one label `a` is `BinaryTree.flip {a} t`.
 * `BinaryTree.FlipEquiv s t`: the trees `s` and `t` are flip equivalent.
+* `BinaryTree.flipSetoid α`: flip equivalence as a setoid.
 
 ## Main results
 
@@ -263,6 +264,13 @@ protected theorem equivalence : Equivalence (FlipEquiv (α := α)) :=
   ⟨.refl, .symm, .trans⟩
 
 end FlipEquiv
+
+variable (α) in
+/-- Flip equivalence as a setoid on the binary trees with labels in `α`. -/
+def flipSetoid : Setoid (BinaryTree α) := ⟨FlipEquiv, FlipEquiv.equivalence⟩
+
+@[simp]
+theorem flipSetoid_apply {s t : BinaryTree α} : flipSetoid α s t ↔ s.FlipEquiv t := Iff.rfl
 
 /-- Only the empty tree is flip equivalent to the empty tree. -/
 @[simp]

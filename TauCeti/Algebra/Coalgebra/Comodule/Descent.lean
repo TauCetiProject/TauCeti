@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Algebra.Module.Submodule.Equiv
+import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Retraction
 
 /-!
 # Descending a coaction through a coalgebra inclusion
@@ -129,12 +129,6 @@ theorem lTensor_injective_of_map_injective {M : Type*} [AddCommMonoid M] [Module
       (TensorProduct.map (LinearMap.id : M →ₗ[R] M)
         (TensorProduct.map f.toLinearMap f.toLinearMap))) :
     Function.Injective (f.toLinearMap.lTensor M) := by
-  -- The comultiplication of `C` has a linear retraction, given by the counit.
-  have hr : Function.LeftInverse
-      ((TensorProduct.lid R C).toLinearMap ∘ₗ (Coalgebra.counit (R := R)).rTensor C)
-      (Coalgebra.comul (R := R) (A := C)) := fun c ↦ by simp
-  have hc := (TensorProduct.leftInverse_map (f := (.id : M →ₗ[R] M)) (g := .id)
-    (fun _ ↦ rfl) hr).injective
   have h : ⇑(TensorProduct.map (LinearMap.id : M →ₗ[R] M)
         (TensorProduct.map f.toLinearMap f.toLinearMap)) ∘
         TensorProduct.map (LinearMap.id : M →ₗ[R] M) (Coalgebra.comul (R := R) (A := C)) =
@@ -142,7 +136,7 @@ theorem lTensor_injective_of_map_injective {M : Type*} [AddCommMonoid M] [Module
         f.toLinearMap.lTensor M := by
     rw [← LinearMap.coe_comp, ← LinearMap.coe_comp, ← TensorProduct.map_comp, f.map_comp_comul,
       LinearMap.lTensor_def, ← TensorProduct.map_comp]
-  exact .of_comp (h ▸ hi.comp hc)
+  exact .of_comp (h ▸ hi.comp (Coalgebra.injective_lTensor_comul R C M))
 
 /-- Let `f : C → D` be a coalgebra map such that `M ⊗ f ⊗ f` is injective. A `D`-comodule `M` whose
 coaction takes values in `M ⊗ f(C)` is the corestriction of a `C`-comodule. -/

@@ -29,6 +29,8 @@ import Mathlib.Data.Finset.Powerset
   set `t` mapping onto `u ∩ v`, map onto `u` when `u ⊆ f(s) ∪ v`.
 * `Finset.mem_map_subtype`: an element lies in the image of a finset of a subtype under the
   subtype embedding exactly when it satisfies the predicate and lies in the finset.
+* `Finset.subtype_map_subtype`: restricting the image of a finset of a subtype under the subtype
+  embedding to the subtype gives back the finset.
 * `Finset.image_univ_eq_univ_iff`: `Finset.univ.image f = Finset.univ` if and only if `f` is
   surjective.
 * `Finset.card_union_map_of_forall_notMem`, `Finset.union_map_injective_of_forall_notMem`: for an
@@ -128,6 +130,14 @@ theorem mem_map_subtype {p : α → Prop} {s : Finset {a // p a}} {a : α} :
     exact ⟨hb, hs⟩
   · rintro ⟨h, hs⟩
     exact mem_map_of_mem _ hs
+
+/-- A finset of a subtype, sent to the ambient type by the subtype embedding and restricted to the
+subtype again, is unchanged. The composite in the other order is `Finset.subtype_map`. -/
+@[simp]
+theorem subtype_map_subtype {p : α → Prop} [DecidablePred p] (s : Finset {a // p a}) :
+    (s.map (Function.Embedding.subtype p)).subtype p = s := by
+  ext a
+  simp [a.property]
 
 /-- The image of `Finset.univ` under `f` is `Finset.univ` exactly when `f` is surjective. -/
 @[simp]

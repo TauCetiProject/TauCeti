@@ -44,7 +44,9 @@ the zero covector, where microlocal smoothness is smoothness near the base point
   front set and singular support when it is read as a complex one.
 * `TauCeti.BundleTest.mem_waveFrontSet_conj_postcomp_iff`: `WF(conj T) = -WF(T)`.
 * `TauCeti.BundleTest.comp_mfderiv_ne_zero_conj_postcomp`: the wave front hypothesis for pulling
-  back along a map passes from `T` to `conj T`.
+  back along a map passes from `T` to `conj T`; likewise
+  `TauCeti.BundleTest.comp_mfderiv_ne_zero_re_postcomp` and
+  `TauCeti.BundleTest.comp_mfderiv_ne_zero_im_postcomp` for `Re T` and `Im T`.
 * `TauCeti.BundleTest.waveFrontSet_re_union_waveFrontSet_im`:
   `WF(Re T) ∪ WF(Im T) = WF(T) ∪ WF(conj T)`.
 * `TauCeti.BundleTest.singularSupport_conj_postcomp`,
@@ -134,6 +136,28 @@ theorem waveFrontSet_re_union_waveFrontSet_im (T : BundleTest I F V →L_c[ℝ] 
   simp only [waveFrontSet_eq_microlocalSingularSet]
   exact microlocalSingularSet_re_union_microlocalSingularSet_im
     isInvariantMicrolocalRegularity_isMicrolocallySmoothAt T
+
+/-- If the wave front set of a complex functional `T` satisfies the wave front hypothesis for
+pulling back along `f`, then so does that of its real part. -/
+theorem comp_mfderiv_ne_zero_re_postcomp {D A X : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [TopologicalSpace A] {J : ModelWithCorners ℝ D A} [TopologicalSpace X]
+    [ChartedSpace A X] {T : BundleTest I F V →L_c[ℝ] ℂ} {f : X → M}
+    (hT : ∀ p ∈ waveFrontSet I T, ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0) :
+    ∀ p ∈ waveFrontSet I (reCLM.postcompCompactConvergenceCLM _ T),
+      ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0 := fun p hp ↦
+  ((waveFrontSet_re_union_waveFrontSet_im T).subset (Or.inl hp)).elim (hT p)
+    (comp_mfderiv_ne_zero_conj_postcomp hT p)
+
+/-- If the wave front set of a complex functional `T` satisfies the wave front hypothesis for
+pulling back along `f`, then so does that of its imaginary part. -/
+theorem comp_mfderiv_ne_zero_im_postcomp {D A X : Type*} [NormedAddCommGroup D]
+    [NormedSpace ℝ D] [TopologicalSpace A] {J : ModelWithCorners ℝ D A} [TopologicalSpace X]
+    [ChartedSpace A X] {T : BundleTest I F V →L_c[ℝ] ℂ} {f : X → M}
+    (hT : ∀ p ∈ waveFrontSet I T, ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0) :
+    ∀ p ∈ waveFrontSet I (imCLM.postcompCompactConvergenceCLM _ T),
+      ∀ x, f x = p.proj → p.snd ∘L mfderiv J I f x ≠ 0 := fun p hp ↦
+  ((waveFrontSet_re_union_waveFrontSet_im T).subset (Or.inr hp)).elim (hT p)
+    (comp_mfderiv_ne_zero_conj_postcomp hT p)
 
 /-! ### The `H^s` wave front set -/
 

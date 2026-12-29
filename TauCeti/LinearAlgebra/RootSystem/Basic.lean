@@ -24,6 +24,8 @@ theory.
 
 ## Main results
 
+* `RootPairing.injective_coroot'_comp`: for a finite root pairing, the coroots stay distinct on a
+  submodule without additive torsion containing all the roots.
 * `RootPairing.nonempty_of_isRootSystem`: a root system on a nontrivial module has a root.
 * `RootPairing.finite_weight_of_isRootSystem`: the weight module of a finite root system is finitely
   generated.
@@ -48,6 +50,28 @@ namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N]
+
+open Function Module Set in
+/-- For a finite root pairing, the coroots remain distinct after restriction along an injective
+linear map from a module without additive torsion whose image contains all the roots. -/
+theorem injective_coroot'_comp {M' : Type*} [AddCommGroup M'] [Module R M'] [Finite ι]
+    [HasUniqueDiv M'] (P : RootPairing ι R M N) (f : M' →ₗ[R] M) (hf : Injective f)
+    (hroot : ∀ i, P.root i ∈ LinearMap.range f) :
+    Injective fun i ↦ P.coroot' i ∘ₗ f := by
+  choose root h using fun i ↦ LinearMap.mem_range.mp (hroot i)
+  intro i j hij
+  -- If two of them agree, then the corresponding lifted roots are equal, since the reflections
+  -- permute the finite set of lifts.
+  have two (k : ι) : (P.coroot' k ∘ₗ f) (root k) = 2 := by simp [h]
+  have maps (k : ι) : MapsTo (preReflection (root k) (P.coroot' k ∘ₗ f)) (range root)
+      (range root) := by
+    rintro _ ⟨l, rfl⟩
+    exact ⟨P.reflectionPerm k l, hf (by simp [h, preReflection_apply, reflection_apply])⟩
+  have hroot : root i = root j :=
+    eq_of_mapsTo_reflection_of_mem (finite_range root) (two i) (two j)
+      ((LinearMap.congr_fun hij _).symm.trans (two i)) ((LinearMap.congr_fun hij _).trans (two j))
+      (maps i) (maps j) (mem_range_self j)
+  exact P.root.injective (by rw [← h, ← h, hroot])
 
 /-- A root system on a nontrivial module has a root. -/
 lemma nonempty_of_isRootSystem [Nontrivial M] (P : RootPairing ι R M N) [P.IsRootSystem] :

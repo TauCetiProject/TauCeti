@@ -33,8 +33,13 @@ by Brown representability exist. No boundedness, finite Tor dimension or Noether
 hypothesis is imposed.
 
 The trace is characterized by the adjunction: every map `Rf_* L ⟶ K` factors uniquely as
-`Rf_* L ⟶ Rf_* a_f K ⟶ K`. The construction concerns the right adjoint `a_f` on unbounded
-complexes; for a nonproper morphism it need not agree with the upper shriek functor.
+`Rf_* L ⟶ Rf_* a_f K ⟶ K`. Along the identity `a_f` is the identity
+(`Scheme.Hom.pushforwardRightAdjointIdIso`), and along a composite `f ≫ g` there is an
+identification `a_{f ≫ g} ≅ a_g ⋙ a_f` (`Scheme.Hom.pushforwardRightAdjointCompIso`) under which
+the trace of `f ≫ g` is the trace of `f` followed by the trace of `g`
+(`Scheme.Hom.pushforwardTrace_comp`); both come from the corresponding identifications of total
+direct images by uniqueness of adjoints. The construction concerns the right adjoint `a_f` on
+unbounded complexes; for a nonproper morphism it need not agree with the upper shriek functor.
 
 When the target is also quasi-compact, `a_f` lowers the lower bound of cohomology by at most an
 integer `N` depending only on `f` (`Scheme.Hom.exists_pushforwardRightAdjoint_isGE`): if the
@@ -159,6 +164,38 @@ theorem pushforwardTrace_id (K : (DQCoh X).FullSubcategory) :
     Iso.symm_inv, Adjunction.id_counit, NatTrans.id_app, Category.comp_id, Functor.id_obj] using
     Adjunction.rightAdjointUniq_hom_app_counit (pushforwardRightAdjointAdjunction (𝟙 X))
       (Adjunction.id.ofNatIsoLeft (totalDirectImageDQCohIdIso X).symm) K
+
+section Comp
+
+variable {Z : Scheme.{u}} [HasDerivedCategory.{u} Z.Modules] (g : Y ⟶ Z) [QuasiCompact g]
+  [QuasiSeparated g] [CompactSpace Y] [QuasiSeparatedSpace Y]
+
+/-- **The right adjoint of total direct image along a composite.** For quasi-compact
+quasi-separated morphisms `f : X ⟶ Y` and `g : Y ⟶ Z` between quasi-compact quasi-separated schemes
+`X` and `Y`, `a_{f ≫ g} ≅ a_g ⋙ a_f`. It is the identification of right adjoints induced by
+`R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*` (`Scheme.Hom.totalDirectImageDQCohCompIso`). -/
+def pushforwardRightAdjointCompIso :
+    (f ≫ g).pushforwardRightAdjoint ≅ g.pushforwardRightAdjoint ⋙ f.pushforwardRightAdjoint :=
+  (f ≫ g).pushforwardRightAdjointAdjunction.rightAdjointUniq
+    ((f.pushforwardRightAdjointAdjunction.comp g.pushforwardRightAdjointAdjunction).ofNatIsoLeft
+      (totalDirectImageDQCohCompIso f g).symm)
+
+/-- **The trace along a composite.** Under `a_{f ≫ g} ≅ a_g ⋙ a_f` and
+`R(f ≫ g)_* ≅ Rf_* ⋙ Rg_*`, the trace `R(f ≫ g)_* a_{f ≫ g} K ⟶ K` is `Rg_*` of the trace of `f` at
+`a_g K`, followed by the trace of `g` at `K`. -/
+@[reassoc]
+theorem pushforwardTrace_comp (K : (DQCoh Z).FullSubcategory) :
+    (f ≫ g).totalDirectImageDQCoh.map ((pushforwardRightAdjointCompIso f g).hom.app K) ≫
+        (totalDirectImageDQCohCompIso f g).hom.app _ ≫
+        g.totalDirectImageDQCoh.map (f.pushforwardTrace.app (g.pushforwardRightAdjoint.obj K)) ≫
+        g.pushforwardTrace.app K =
+      (f ≫ g).pushforwardTrace.app K := by
+  simpa [pushforwardRightAdjointCompIso] using Adjunction.rightAdjointUniq_hom_app_counit
+    (f ≫ g).pushforwardRightAdjointAdjunction
+    ((f.pushforwardRightAdjointAdjunction.comp g.pushforwardRightAdjointAdjunction).ofNatIsoLeft
+      (totalDirectImageDQCohCompIso f g).symm) K
+
+end Comp
 
 /-- **A uniform lower bound for the right adjoint of total direct image.** If the target is also
 quasi-compact, there is `N : ℕ`, depending only on `f`, such that for every `K` in `D_QCoh(𝒪_Y)`

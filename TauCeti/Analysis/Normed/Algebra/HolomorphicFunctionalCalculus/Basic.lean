@@ -10,6 +10,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Germ
 public import TauCeti.Analysis.Contour.Cycle.Grid
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Cycle
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Prod
 
 /-!
 # The holomorphic germ calculus
@@ -37,6 +38,9 @@ evaluation formulas as algebraic consequences of coordinate evaluation (via
   calculus at commuting elements commute with one another.
 * **Naturality**: continuous unital complex-algebra homomorphisms and equivalences commute with
   `holomorphicCalculusOn` and `holomorphicCalculus`.
+* **Products and intertwining operators**: the calculus in a product of Banach algebras is computed
+  in each factor (`TauCeti.holomorphicCalculus_prodMk`), and an operator `S` with `S T = T' S`
+  satisfies `S f(T) = f(T') S` (`ContinuousLinearMap.comp_holomorphicCalculus_of_comp_eq`).
 * **Resolvent kernels and rational functions**: `holomorphicCalculus a` evaluates `(w - ·)⁻¹` to
   `resolvent a w` for `w ∉ spectrum ℂ a` (and `holomorphicCalculusOn a U ha` does so for `w ∉ U`),
   and sends reciprocals, quotients `f(z) / g(z)`, and rational functions `p(z) / q(z)` (with
@@ -394,6 +398,49 @@ theorem map_holomorphicCalculus {F A B : Type*} [NormedRing A] [NormedAlgebra �
   exact AlgHom.map_holomorphicCalculusOn φ hφ a U ha f
 
 end AlgHom
+
+/-- The holomorphic calculus in a product of Banach algebras is computed in each factor. -/
+theorem TauCeti.holomorphicCalculus_prodMk {A B : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [CompleteSpace A] [NormedRing B] [NormedAlgebra ℂ B] [CompleteSpace B] (a : A) (b : B)
+    (g : holomorphicGerms (spectrum ℂ (a, b))) :
+    holomorphicCalculus (a, b) g =
+      (holomorphicCalculus a
+        (holomorphicGerms.restrict (AlgHom.spectrum_apply_subset (AlgHom.fst ℂ A B) (a, b)) g),
+      holomorphicCalculus b
+        (holomorphicGerms.restrict (AlgHom.spectrum_apply_subset (AlgHom.snd ℂ A B) (a, b)) g)) :=
+  Prod.ext (AlgHom.map_holomorphicCalculus (AlgHom.fst ℂ A B) continuous_fst (a, b) g)
+    (AlgHom.map_holomorphicCalculus (AlgHom.snd ℂ A B) continuous_snd (a, b) g)
+
+namespace ContinuousLinearMap
+
+open TauCeti
+
+/-- **The holomorphic calculus and intertwining operators.** If `S` intertwines the operators `T`
+and `T'`, then it intertwines their values under the holomorphic calculus at a germ on the union of
+their spectra, the spectrum of `(T, T')`. -/
+theorem comp_holomorphicCalculus_of_comp_eq {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+    {T : E →L[ℂ] E} {T' : F →L[ℂ] F} {S : E →L[ℂ] F} (hS : S.comp T = T'.comp S)
+    (g : holomorphicGerms (spectrum ℂ (T, T'))) :
+    S.comp (holomorphicCalculus T (holomorphicGerms.restrict
+        (AlgHom.spectrum_apply_subset (AlgHom.fst ℂ (E →L[ℂ] E) (F →L[ℂ] F)) (T, T')) g)) =
+      (holomorphicCalculus T' (holomorphicGerms.restrict
+        (AlgHom.spectrum_apply_subset (AlgHom.snd ℂ (E →L[ℂ] E) (F →L[ℂ] F)) (T, T')) g)).comp
+        S := by
+  -- The operator `(x, y) ↦ (0, S x)` on `E × F` commutes with `T × T'`, hence with the value of the
+  -- calculus at it, which is the product of the values at `T` and `T'`.
+  let N : E × F →L[ℂ] E × F := (inr ℂ E F).comp (S.comp (fst ℂ E F))
+  have hN : Commute N (prodMapAlgHom ℂ E F (T, T')) := by
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    simpa [N] using DFunLike.congr_fun hS v.1
+  have hNP := hN.holomorphicCalculus_right
+    (holomorphicGerms.restrict (AlgHom.spectrum_apply_subset (prodMapAlgHom ℂ E F) (T, T')) g)
+  rw [← AlgHom.map_holomorphicCalculus (prodMapAlgHom ℂ E F) continuous_prodMapAlgHom (T, T') g,
+    holomorphicCalculus_prodMk, prodMapAlgHom_apply] at hNP
+  ext v
+  simpa [N] using congrArg Prod.snd (DFunLike.congr_fun hNP.eq (v, 0))
+
+end ContinuousLinearMap
 
 namespace ContinuousAlgHom
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.L2Space.PlaneWave
 public import TauCeti.Probability.RandomField.Stationary
 import TauCeti.Analysis.InnerProductSpace.Gram.Rigidity
+import TauCeti.Probability.RandomField.CenteredLp
 
 /-!
 # The spectral representation of a stationary random field
@@ -61,21 +62,19 @@ theorem exists_spectralRepresentation {P : Measure Ω} [IsFiniteMeasure P]
       (∀ t, I (expLp F t) =ᵐ[P] fun ω ↦ (Z t ω : ℂ)) ∧
       ∀ J : Lp ℂ 2 F →ₗᵢ[ℂ] Lp ℂ 2 P,
         (∀ t, J (expLp F t) =ᵐ[P] fun ω ↦ (Z t ω : ℂ)) → J = I := by
-  have hw (t : E) : MemLp (fun ω ↦ (Z t ω : ℂ)) 2 P := (hZ.isSecondOrderField.memLp t).ofReal
-  set w : E → Lp ℂ 2 P := fun t ↦ (hw t).toLp _
-  -- For a centred field the `L²(P)` inner products of the values are the covariances.
+  set w := hZ.isSecondOrderField.centeredLp
+  have hw (t : E) : w t =ᵐ[P] fun ω ↦ (Z t ω : ℂ) := by
+    simpa only [hcent, sub_zero] using hZ.isSecondOrderField.coeFn_centeredLp t
+  -- The `L²(P)` inner products of the values are the covariances.
   have hGram (s t : E) : ⟪expLp F s, expLp F t⟫_ℂ = ⟪w s, w t⟫_ℂ := by
-    rw [inner_expLp_expLp, ← hF, ← hZ.covariance_eq]
-    simp only [covariance, hcent, sub_zero, ← integral_complex_ofReal, L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [(hw s).coeFn_toLp, (hw t).coeFn_toLp] with ω hs ht
-    simp [w, RCLike.inner_apply, hs, ht, mul_comm]
+    rw [inner_expLp_expLp, ← hF, ← hZ.covariance_eq, covariance_comm,
+      IsSecondOrderField.inner_centeredLp]
   have hdense := span_expLp_closure_eq_top F
   set I := linearIsometryOfInnerEq hdense hGram
   have hI (t : E) : I (expLp F t) = w t := linearIsometryOfInnerEq_apply hdense hGram t
   have hrep (t : E) : I (expLp F t) =ᵐ[P] fun ω ↦ (Z t ω : ℂ) := by
     rw [hI t]
-    exact (hw t).coeFn_toLp
+    exact hw t
   refine ⟨I, fun f ↦ ?_, hrep, fun J hJ ↦ ?_⟩
   · -- Integration against `P` is the continuous functional `⟪1, ·⟫`, zero on the plane waves.
     set L := (innerSL ℂ (indicatorConstLp 2 MeasurableSet.univ (measure_ne_top P _) (1 : ℂ))).comp
@@ -95,6 +94,6 @@ theorem exists_spectralRepresentation {P : Measure Ω} [IsFiniteMeasure P]
     rw [hL]
     exact hclosed Submodule.mem_top
   · refine eq_linearIsometryOfInnerEq hdense hGram fun t ↦ Lp.ext ?_
-    exact (hJ t).trans (hw t).coeFn_toLp.symm
+    exact (hJ t).trans (hw t).symm
 
 end TauCeti

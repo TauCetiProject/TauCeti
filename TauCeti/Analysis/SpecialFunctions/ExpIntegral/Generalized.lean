@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.StieltjesTypeIntegrals
@@ -37,6 +38,9 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `slitPlane` by rotating the ray;
 * `TauCeti.expIntegralE_eq_mul_integral_div_one_add`: DLMF 8.19.4 (equivalently 2.11.5),
   `E_p(z) = z^{p−1} e^{−z} Γ(p)⁻¹ ∫₀^∞ t^{p−1} e^{−zt}/(1 + t) dt` for `Re z > 0`, `Re p > 0`;
+* `TauCeti.exists_norm_expIntegralE_le`: `‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` for `Re z > 0`,
+  when `c ≥ 0` and `c > 1 − Re p`, and `TauCeti.isBigO_expIntegralE_add_ofReal`:
+  `E_p(z + t) = O(e^{−t/2})` as `t → +∞`;
 * `TauCeti.cpow_one_sub_mul_expIntegralE`: `z^{1−p} E_p(z) = Γ(1 − p, z)` for `z ≠ 0`, the
   identity behind DLMF 8.22.1;
 * `TauCeti.expIntegralE_add_one`: the recurrence DLMF 8.19.12, `p E_{p+1}(z) + z E_p(z) = e^{−z}`;
@@ -85,7 +89,7 @@ public section
 
 noncomputable section
 
-open Complex Filter MeasureTheory Set
+open Asymptotics Complex Filter MeasureTheory Set
 open scoped Nat Real Topology ComplexConjugate
 
 namespace TauCeti
@@ -167,6 +171,59 @@ theorem expIntegralE_eq_mul_integral_div_one_add {p z : ℂ} (hp : 0 < p.re) (hz
     linarith
   rw [expIntegralE_def, upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral ha hz,
     sub_sub_cancel, neg_sub, ← mul_assoc, mul_div_assoc]
+
+/-! ### Decay in the right half-plane -/
+
+/-- For `c ≥ 0` and `c > 1 − Re p` there is a constant `C` with
+`‖E_p(z)‖ ≤ C (Re z)^{−c} e^{−Re z/2}` for all `z` with `Re z > 0`. -/
+theorem exists_norm_expIntegralE_le {p : ℂ} {c : ℝ} (hc : 0 ≤ c) (hcp : 1 - p.re < c) :
+    ∃ C, 0 ≤ C ∧ ∀ z : ℂ, 0 < z.re →
+      ‖expIntegralE p z‖ ≤ C * z.re ^ (-c) * Real.exp (-(z.re / 2)) := by
+  obtain ⟨M, hM0, hM⟩ := exists_rpow_mul_exp_neg_mul_le hc (one_half_pos (α := ℝ))
+  have hlt : -p.re - c < -1 := by linarith
+  refine ⟨M * ∫ s in Ioi (1 : ℝ), s ^ (-p.re - c),
+    mul_nonneg hM0 (setIntegral_nonneg measurableSet_Ioi fun s hs ↦
+      Real.rpow_nonneg (zero_le_one.trans (le_of_lt hs)) _), fun z hz ↦ ?_⟩
+  rw [expIntegralE_eq_integral p hz, mul_assoc, mul_right_comm, ← integral_const_mul]
+  refine norm_integral_le_of_norm_le
+    ((integrableOn_Ioi_rpow_of_lt hlt one_pos).const_mul _) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
+  have hs1 : 1 < s := hs
+  have hs0 : 0 < s := one_pos.trans hs1
+  have hzs : 0 < z.re * s := mul_pos hz hs0
+  -- `e^{−xs} ≤ e^{−x/2} e^{−xs/2}` and `(xs)^c e^{−xs/2} ≤ M`
+  have h1 : Real.exp (-(z.re * s)) ≤
+      Real.exp (-(z.re / 2)) * Real.exp (-(1 / 2 * (z.re * s))) := by
+    rw [← Real.exp_add, Real.exp_le_exp]
+    nlinarith
+  have h2 : Real.exp (-(1 / 2 * (z.re * s))) ≤ M * (z.re * s) ^ (-c) := by
+    rw [Real.rpow_neg hzs.le, ← div_eq_mul_inv, le_div_iff₀ (by positivity), mul_comm]
+    exact hM _ hzs.le
+  calc ‖cexp (-(z * s)) * (s : ℂ) ^ (-p)‖ = Real.exp (-(z.re * s)) * s ^ (-p.re) := by
+        rw [norm_mul, Complex.norm_exp, norm_cpow_eq_rpow_re_of_pos hs0, neg_re, neg_re,
+          re_mul_ofReal]
+    _ ≤ Real.exp (-(z.re / 2)) * (M * (z.re * s) ^ (-c)) * s ^ (-p.re) := by
+        gcongr
+        exact h1.trans (by gcongr)
+    _ = _ := by
+        rw [Real.mul_rpow hz.le hs0.le, sub_eq_add_neg, Real.rpow_add hs0]
+        ring
+
+/-- `E_p(z + t) = O(e^{−t/2})` as `t → +∞`, along the horizontal ray from any `z`. -/
+theorem isBigO_expIntegralE_add_ofReal (p z : ℂ) :
+    (fun t : ℝ ↦ expIntegralE p (z + t)) =O[atTop] fun t ↦ Real.exp (-(1 / 2) * t) := by
+  obtain ⟨C, hC0, hC⟩ := exists_norm_expIntegralE_le (p := p) (c := |1 - p.re| + 1)
+    (by positivity) (by linarith [le_abs_self (1 - p.re)])
+  refine IsBigO.of_bound (C * Real.exp (-(z.re / 2))) ?_
+  filter_upwards [eventually_ge_atTop (1 - z.re)] with t ht
+  have hre : (z + t).re = z.re + t := by simp
+  refine (hC (z + t) (by rw [hre]; linarith)).trans ?_
+  have h1 : (z.re + t) ^ (-(|1 - p.re| + 1)) ≤ 1 :=
+    Real.rpow_le_one_of_one_le_of_nonpos (by linarith) (neg_nonpos.2 (by positivity))
+  rw [hre, Real.norm_of_nonneg (Real.exp_nonneg _), mul_assoc C (Real.exp _), ← Real.exp_add,
+    show -((z.re + t) / 2) = -(z.re / 2) + -(1 / 2) * t by ring]
+  gcongr
+  exact mul_le_of_le_one_right hC0 h1
 
 /-! ### Recurrence and holomorphy -/
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.ChernClass
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Transport
+import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Character
 import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.PrescribedPeriods
 
 /-!
@@ -175,21 +176,7 @@ theorem exists_areaHom_mpullback_eq_sub_sum_characterFirstChernClass
   have := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := L₀)
   have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := L₀)
   -- The covector `c₁ - c₀` is fixed by the coadjoint action, as the weights are.
-  have hcG (g : G) : Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀ := by
-    have hw (Y : E) : (∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I)
-        (Lie.adjointContinuousLinearMap (I := I) g⁻¹ Y) =
-          (∑ i ∈ s, t i • (χ i).groupLieAlgebraWeight I) Y := by
-      -- `Ad(g⁻¹) Y` lies in `GroupLieAlgebra I G`, which is `E` only up to unfolding, so `rw`
-      -- cannot rewrite the left side: chain the generic `sum_apply` and `smul_apply` instead.
-      refine (sum_apply s _ _).trans ((Finset.sum_congr rfl fun i _ ↦ ?_).trans
-        (sum_apply s (fun i ↦ t i • (χ i).groupLieAlgebraWeight I) Y).symm)
-      exact (smul_apply _ _ _).trans ((congrArg (t i • ·)
-        ((χ i).groupLieAlgebraWeight_adjointContinuousLinearMap g⁻¹ Y)).trans
-          (smul_apply _ _ _).symm)
-    refine LinearMap.ext fun X ↦ ?_
-    rw [Lie.coadjointRepresentation_apply, ← Lie.toContinuousLinearMap_dual_apply,
-      ← Lie.toContinuousLinearMap_dual_apply (c₁ - c₀), hc]
-    exact hw X
+  have hcG := Lie.coadjointRepresentation_eq_self_of_eq_sum_groupLieAlgebraWeight hc
   obtain ⟨A, hA⟩ := exists_isConnectionForm_orbitRelFiber (I := I) (G := G) (I' := I') (M := L₀)
   obtain ⟨e, he, hΦ, hvar⟩ := exists_deRhamCohomology_map_eq_add_of_isConnectionForm (A := A) h hσ
     hσinv hμG hμp hU hreg hseg h₀ h₁ hG₀ hG₁ hA hβ hcG

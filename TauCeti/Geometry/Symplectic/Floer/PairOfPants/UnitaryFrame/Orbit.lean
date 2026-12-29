@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Existence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.UnitaryFrame
+import TauCeti.Geometry.Manifold.Instances.AddCircle.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -15,10 +16,10 @@ import TauCeti.Topology.Instances.Real.Periodic
 # Unitary frames along a pair of pants which are unitary orbit frames on the ends
 
 Let `(M, σ)` be a closed symplectic manifold and `u : S → M` a map of the pair of pants
-`S = ℂ ∖ {0, 1}` which converges along every end `q`, uniformly in the angle, to a one-periodic
-orbit `x_q` of a one-periodic Hamiltonian `H_q`. Let `J` be compatible almost complex structures
-on `S × M` which far out on the end `q` are `J_q(t)` in the positive end chart. The index theorem
-for the linearized Floer operator along `u`
+`S = ℂ ∖ {0, 1}` which converges along every end `q`, uniformly in the angle, to a contractible
+one-periodic orbit `x_q` of a one-periodic Hamiltonian `H_q`. Let `J` be compatible almost complex
+structures on `S × M` which far out on the end `q` are `J_q(t)` in the positive end chart. The index
+theorem for the linearized Floer operator along `u`
 (`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`)
 reads the operator in a unitary frame `χ` along `u` which far out on each end is `Θ_q(t)(u)` for a
 unitary frame `Θ_q` near the orbit `x_q` (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`). This file
@@ -338,22 +339,53 @@ private theorem exists_isPairOfPantsFrame_eq_orbitFrame (hσ : σ.IsSymplectic)
   · rw [hχψ q hq z hz, hψ q z ((lt_add_one T).trans_le hz)]
   · rw [hχg z hz, hψ _ z ((lt_add_one T).trans_le hz)]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
+/-- Structures `J` which beyond the height `T₀` of the end `q` are `J_q(t)` in the positive end
+chart are `J_q(t)` at every point whose end coordinates `(s, t)` satisfy `s > T`, for
+`T ≥ max T₀ 0`. -/
+private theorem apply_eq_of_lt_fst_positiveEndCoord {q : Puncture} {T : ℝ} {z : ℝ × ℝ} {y : M}
+    (hJe : ∀ s t y, T₀ ≤ s → J (positiveEndChart q (s, t)) y = Jq q t y) (hT₀ : T₀ ≤ T)
+    (hT : 0 ≤ T) (hz : T < (positiveEndCoord q z).1) :
+    J z y = Jq q (positiveEndCoord q z).2 y := by
+  have h := hJe (positiveEndCoord q z).1 (positiveEndCoord q z).2 y (hT₀.trans hz.le)
+  rwa [Prod.mk.eta, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
+    (hT.trans_lt hz)] at h
+
+omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+  [CompactSpace M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
+/-- A frame along `u` which far out on the end `q` is `Θ(t)(u) ∘ g(t)` at the points of end
+coordinates `(s, t)`, for a one-periodic `g`, is so in the positive end chart. -/
+private theorem apply_positiveEndChart_eq {q : Puncture} {T : ℝ}
+    {Θ : AddCircle (1 : ℝ) → ∀ y : M, F →L[ℝ] TangentSpace I y} {g : ℝ → F → F}
+    (hg : Periodic g 1) {χ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)}
+    (hχ : ∀ z, T ≤ (positiveEndCoord q z).1 → ∀ v,
+      χ z v = Θ ((positiveEndCoord q z).2 : AddCircle (1 : ℝ)) (u z) (g (positiveEndCoord q z).2 v))
+    {s t : ℝ} (hs : T ≤ s) (v : F) :
+    χ (positiveEndChart q (s, t)) v = Θ t (u (positiveEndChart q (s, t))) (g t v) := by
+  obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q (s, t)
+  have hkt : (((t + k : ℝ)) : AddCircle (1 : ℝ)) = t := by simp
+  have hgk : g (t + k) = g t := by simpa using hg.int_mul k t
+  rw [hχ _ (by simpa [hk] using hs), hk]
+  simp only [Prod.snd_add, hkt, hgk]
+
 /-- **Unitary frames along a pair of pants which are unitary orbit frames on the ends.** Let
 `(M, σ)` be a closed symplectic manifold and `F` a complex inner product space of the real
 dimension of `M`, and let `n ≥ 4`. Let `H_q` be one-periodic Hamiltonians of class `Cⁿ⁺²` and
-`x_q` one-periodic orbits of `H_q`, for the three ends `q` of the pair of pants `S`. Let `J` be
-almost complex structures, compatible with `σ` along a map `u : S → M` and forming a `Cⁿ` map
-`z ↦ J z (u z)` on `S`, which beyond the height `T₀` of every end are a one-periodic `Cⁿ` family
-`J_q(t)` of compatible structures in the positive end chart. Suppose that along every end `u`
-converges to the orbit `x_q(±t)` as `s → ∞`, at every angle `t ∈ [0, 1]` within `[0, 1]`.
+`x_q` contractible one-periodic orbits of `H_q`, for the three ends `q` of the pair of pants `S`.
+Let `J` be almost complex structures, compatible with `σ` along a map `u : S → M` and forming a
+`Cⁿ` map `z ↦ J z (u z)` on `S`, which beyond the height `T₀` of every end are a one-periodic `Cⁿ`
+family `J_q(t)` of compatible structures in the positive end chart. Suppose that along every end
+`u` converges to the orbit `x_q(±t)` as `s → ∞`, at every angle `t ∈ [0, 1]` within `[0, 1]`.
 
 Then there are a height `T ≥ T₀` and a `Cⁿ` frame `χ` along `u`, complex linear for `J`, which is
 a symplectic frame with asymptotic frames along the loops of the orbits
 (`TauCeti.Floer.IsPairOfPantsFrame`), and which beyond the height `T` of every end `q` is
 `Θ_q(t)(u)` for a unitary frame `Θ_q` near the orbit `x_q`
 (`TauCeti.SmoothTwoForm.IsUnitaryOrbitFrame`), for the end Hamiltonian `±H_q(±t)` and the
-structures `J_q`. These are the frames in which the index theorem for the linearized Floer operator
-along `u` reads the operator. -/
+structures `J_q`. The frame `Θ_q(t)(y)` is `Cⁿ` in `(t, y)` at the points `(t, x_q(±t))` of the
+orbit. These are the frames in which the index theorem for the linearized Floer operator along `u`
+reads the operator. -/
 theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
     (hσ : σ.IsSymplectic) (hF : finrank ℝ F = finrank ℝ E) (hn : 4 ≤ n)
     (hH : ∀ q, Periodic (H q) 1)
@@ -382,6 +414,9 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
       IsComplexPairOfPantsFrame J u (fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z))) ∧
       (∀ q, σ.IsUnitaryOrbitFrame (fun t y ↦ (Jq q t y).toLinearMap.toContinuousLinearMap)
         (positiveEndHamiltonian H q) ((x q).val 0) (Θ q) (Ψ q)) ∧
+      (∀ q t v, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent n
+        (fun p : ℝ × M ↦ (⟨p.2, Θ q p.1 p.2 v⟩ : TangentBundle I M))
+        (t, (x q).val (q.endSign * t))) ∧
       ∀ q s t, T ≤ s → ∀ v, χ (positiveEndChart q (s, t)) v =
         Θ q t (u (positiveEndChart q (s, t))) v := by
   have hn' : (4 : WithTop ℕ∞) ≤ n := WithTop.coe_le_coe.2 hn
@@ -400,12 +435,8 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
     (Bundle.contMDiff_proj (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y)).comp_contMDiffOn
       hJ
   have hT0 : 0 ≤ T := (le_max_right _ _).trans hT
-  have hJz (q : Puncture) (z : ℝ × ℝ) (hz : T < (positiveEndCoord q z).1) :
-      J z (u z) = Jq q (positiveEndCoord q z).2 (u z) := by
-    have h := hJe q (positiveEndCoord q z).1 (positiveEndCoord q z).2 (u z)
-      (((le_max_left _ _).trans hT).trans hz.le)
-    rwa [Prod.mk.eta, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-      (hT0.trans_lt hz)] at h
+  have hJz (q z) (hz : T < (positiveEndCoord q z).1) :=
+    apply_eq_of_lt_fst_positiveEndCoord (y := u z) (hJe q) ((le_max_left _ _).trans hT) hT0 hz
   obtain ⟨χ, ρ, g, hχs, hχJ, hχf, hg, hg1, hχψ, hχg⟩ :=
     exists_isPairOfPantsFrame_eq_orbitFrame hσ hF hJ hJω hus hu hW hWx hΘs hΘW hT0 hJz hTW
   -- On the output end, twist `Θ'_∞` by the loop `g` too.
@@ -418,23 +449,25 @@ theorem SmoothTwoForm.IsSymplectic.exists_isPairOfPantsFrame_isUnitaryOrbitFrame
     ⟨fun v z hz ↦ ((hχs.contMDiffAt (prod_mem_nhds (isOpen_thricePuncturedSphereReal.mem_nhds hz)
       univ_mem)).comp z (contMDiffAt_id.prodMk contMDiffAt_const)).of_le
         ((by norm_num : (1 : WithTop ℕ∞) ≤ 4).trans hn'),
-      fun z _ ↦ ⟨χ z, rfl⟩, fun z hz v ↦ (hχJ z hz v).symm⟩, fun q ↦ ?_, fun q s t hs v ↦ ?_⟩
+      fun z _ ↦ ⟨χ z, rfl⟩, fun z hz v ↦ (hχJ z hz v).symm⟩, fun q ↦ ?_, fun q t v ↦ ?_,
+    fun q s t hs v ↦ ?_⟩
   · by_cases hq : q = .inf
     · subst hq
       simpa only [Θ, Ψ, ↓reduceIte] using
         (hΘ' .inf).comp_unitary_loop (fun v ↦ (hg v).of_le hn') hg1
     · simpa only [Θ, Ψ, hq, ↓reduceIte] using hΘ' q
-  · obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q (s, t)
-    have hs' : T + 1 ≤ (positiveEndCoord q (positiveEndChart q (s, t))).1 := by simpa [hk] using hs
-    have hkt : (((t + k : ℝ)) : AddCircle (1 : ℝ)) = t := by simp
-    by_cases hq : q = .inf
+  · by_cases hq : q = .inf
     · subst hq
-      rw [hχg _ hs', hk]
-      simp only [Θ, ↓reduceIte, Prod.snd_add, hkt, ContinuousLinearMap.comp_apply,
-        ContinuousLinearMap.coe_restrictScalars']
-      congr 2
-      simpa using hg1.int_mul k t
-    · rw [hχψ q hq _ hs', hk]
-      simp only [Θ, hq, ↓reduceIte, Prod.snd_add, hkt]
+      simp only [Θ, ↓reduceIte]
+      exact (hΘs .inf).contMDiffAt_comp_addCircle_coe_prod (hW .inf) (hg v) (hWx .inf t)
+    · simpa only [Θ, hq, ↓reduceIte] using
+        (hΘs q).contMDiffAt_comp_addCircle_coe_prod (hW q) (contDiff_const (c := v)) (hWx q t)
+  · by_cases hq : q = .inf
+    · subst hq
+      simp only [Θ, ↓reduceIte]
+      exact apply_positiveEndChart_eq
+        (g := fun t v ↦ g t v) (fun t ↦ funext fun v ↦ congr($(hg1 t) v)) hχg hs v
+    · simpa only [Θ, hq, ↓reduceIte] using
+        apply_positiveEndChart_eq (g := fun _ v ↦ v) (fun _ ↦ rfl) (hχψ q hq) hs v
 
 end TauCeti
