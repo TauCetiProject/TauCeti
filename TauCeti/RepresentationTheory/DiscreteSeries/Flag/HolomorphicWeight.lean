@@ -24,7 +24,7 @@ that product.
 
 * `IsOpenFlagOrbitExtension.isHolOfWeight`: restriction is holomorphic of the given weight
   for any ranking.
-* `isHolOfWeight_iff_exists_openFlagOrbit_extension`: the extension characterization for an
+* `isHolOfWeight_iff_exists_isOpenFlagOrbitExtension`: the extension characterization for an
   injective ranking.
 * `IsOpenFlagOrbitExtension.eqOn`: two extensions agreeing with the same function on the unitary
   group agree on the product of open flag orbits.
@@ -66,13 +66,20 @@ theorem IsOpenFlagOrbitExtension.isHolOfWeight {F' : (Φ → Matrix n n ℂ) →
     (hF' : IsOpenFlagOrbitExtension o u F F') : IsHolOfWeight ε o u F := by
   rw [isHolOfWeight_one_iff]
   refine ⟨F', fun h b ↦ ⟨hF'.analyticOnNhd _ ?_, ?_⟩⟩
-  · exact fun τ ↦ coe_mul_mem_openFlagOrbit (h τ).property (b τ).property
+  · intro τ
+    have heq : Matrix.of (fun i j ↦
+        (((h τ : GL n ℂ) : Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) i j) =
+          ((h τ * b τ : GL n ℂ) : Matrix n n ℂ) := by
+      ext i j
+      simp only [Matrix.of_apply, Units.val_mul]
+    have hmem := coe_mul_mem_openFlagOrbit (h τ).property (b τ).property
+    rwa [← heq] at hmem
   · rw [hF'.right_equivariant _ (fun τ ↦ coe_mem_openFlagOrbit (h τ).property) b,
       hF'.restrict_eq h]
 
 /-- For an injective ordering, holomorphic functions of weight `u` are exactly the restrictions
 of holomorphic extensions to the orbit that transform on the right by the character of `u`. -/
-theorem isHolOfWeight_iff_exists_openFlagOrbit_extension (ho : o.Injective) :
+theorem isHolOfWeight_iff_exists_isOpenFlagOrbitExtension (ho : o.Injective) :
     IsHolOfWeight ε o u F ↔ ∃ F', IsOpenFlagOrbitExtension o u F F' := by
   refine ⟨?_, fun ⟨_, hF'⟩ ↦ hF'.isHolOfWeight⟩
   rw [isHolOfWeight_one_iff]
@@ -86,7 +93,7 @@ theorem isHolOfWeight_iff_exists_openFlagOrbit_extension (ho : o.Injective) :
     have hentry : w = fun τ i j ↦
         (((h τ : GL n ℂ) : Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) i j := by
       funext τ i j
-      exact congrArg (fun z : Φ → Matrix n n ℂ ↦ z τ i j) heq
+      simpa only [Matrix.of_apply] using congrArg (fun z : Φ → Matrix n n ℂ ↦ z τ i j) heq
     rw [hentry]
     exact (hF' h b).1
   · intro z hz b
