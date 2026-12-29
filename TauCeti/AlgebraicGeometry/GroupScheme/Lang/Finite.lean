@@ -150,13 +150,6 @@ theorem isogenyOfDegree_qPowerFrobeniusCommGrpHom_pow_sub_id :
     have : QuasiCompact G.X.hom := G.toGrp.quasiCompact_of_connectedSpace
     degree_qPowerFrobeniusCommGrpHom_pow_sub_id k a ha G E
 
-/-- **`F ^ n − id` has rank `|G(E)|` everywhere**, for a geometrically connected commutative group
-scheme `G` of finite type over the finite field `k` and an extension `E` of `k` of degree `n`. -/
-theorem finrank_qPowerFrobeniusCommGrpHom_pow_sub_id (x : G.X.left) :
-    ((End.of (qPowerFrobeniusCommGrpHom k a ha G) ^ Module.finrank k E).asHom -
-        𝟙 G).hom.hom.hom.left.finrank x = Nat.card (Over.mk (Spec.algebraMap k E) ⟶ G.X) :=
-  (isogenyOfDegree_qPowerFrobeniusCommGrpHom_pow_sub_id k a ha G E).finrank_eq x
-
 end Extension
 
 /-! ### Rational points -/
@@ -169,11 +162,9 @@ theorem degree_langMap [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.h
     degree ((CommGrp.forget₂Grp _).map (langMap k a ha G)) s =
       Nat.card (𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X) := by
   have h := degree_qPowerFrobeniusCommGrpHom_pow_sub_id k a ha G k s
-  rw [Module.finrank_self, pow_one, ← langMap_def] at h
-  have hk : Spec.algebraMap k k = 𝟙 (Spec (CommRingCat.of k)) := by simp
-  rw [h, hk]
-  -- `rfl`: the unit object of `Over (Spec k)` is `Over.mk (𝟙 _)`.
-  rfl
+  rw [Module.finrank_self, pow_one, ← langMap_def, Spec.algebraMap_self] at h
+  -- The unit object of `Over (Spec k)` is `Over.mk (𝟙 _)` by definition.
+  exact h
 
 /-- **The kernel of the Lang map has rank `|G(k)|`.** For a commutative group scheme `G` of finite
 type over a finite field `k`, the rank over `k` of the kernel of the Lang map is the number of
@@ -191,13 +182,11 @@ commutative group scheme `G` of finite type over a finite field `k` is finite, f
 and its kernel has rank equal to the number of `k`-rational points of `G`. -/
 theorem isogenyOfDegree_langMap :
     IsogenyOfDegree ((CommGrp.forget₂Grp _).map (langMap k a ha G))
-      (Nat.card (𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X)) where
-  isIsogeny := by
-    simpa [langMap_def] using isIsogeny_qPowerFrobeniusCommGrpHom_comp_sub_id k a ha G (𝟙 G)
-  degree_eq :=
-    have : ConnectedSpace G.X.left := GeometricallyConnected.connectedSpace_of_subsingleton G.X.hom
-    have : QuasiCompact G.X.hom := G.toGrp.quasiCompact_of_connectedSpace
-    degree_langMap k a ha G
+      (Nat.card (𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ G.X)) := by
+  have h := isogenyOfDegree_qPowerFrobeniusCommGrpHom_pow_sub_id k a ha G k
+  rw [Module.finrank_self, pow_one, ← langMap_def, Spec.algebraMap_self] at h
+  -- The unit object of `Over (Spec k)` is `Over.mk (𝟙 _)` by definition.
+  exact h
 
 /-- **The Lang map has rank `|G(k)|` everywhere.** For a geometrically connected commutative group
 scheme `G` of finite type over a finite field `k`, the rank of the Lang map at every point of `G`
