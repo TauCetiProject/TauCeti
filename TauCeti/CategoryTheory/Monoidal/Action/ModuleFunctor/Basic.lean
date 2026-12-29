@@ -7,6 +7,7 @@ module
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Action.End
 public import TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor
+public import TauCeti.CategoryTheory.Monoidal.Opposite
 
 /-!
 # Scalar-linear module functors
@@ -32,6 +33,10 @@ Module endofunctors of `M` form a monoidal category `ModuleFunctor.monoidalCateg
 tensor product is composition, `F ⊗ G = F ∘ G`, with these associativity and unit isomorphisms;
 `ModuleFunctor.homMk` and `ModuleFunctor.isoMk` build its morphisms and isomorphisms from
 left-linear natural transformations.
+
+Module endofunctors act on the left on `M` by evaluation, `F ⊙ₗ m = F m`, with identity
+associator and unitor (`ModuleFunctor.evaluationAction`); the corresponding curried action
+`curriedActionMop (ModuleFunctor R C M M) M` forgets the lineators and is faithful.
 
 These categories and precomposition are used to construct dual tensor categories
 and their actions on categories of module functors.
@@ -679,6 +684,12 @@ variable {R C M}
 /-- The curried evaluation action forgets the lineators. -/
 theorem curriedActionMop_evaluationAction :
     curriedActionMop (ModuleFunctor R C M M) M = forget ⋙ mopFunctor (M ⥤ M) := (rfl)
+
+/-- The curried evaluation action is faithful: it forgets the lineators and passes to the monoidal
+opposite, both faithfully. -/
+instance curriedActionMop_evaluationAction_faithful :
+    (curriedActionMop (ModuleFunctor R C M M) M).Faithful :=
+  inferInstanceAs (forget ⋙ mopFunctor (M ⥤ M)).Faithful
 
 /-- A module endofunctor acts on `m` by evaluation. -/
 @[simp] theorem evaluationAction_actionObj (F : ModuleFunctor R C M M) (m : M) :
