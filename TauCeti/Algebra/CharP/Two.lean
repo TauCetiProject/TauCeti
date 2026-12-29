@@ -36,6 +36,8 @@ Since `1 + 1 = 0`, the exclusive-or of bits is their sum: the indicator of a bit
 of natural numbers accumulated over a list is the sum of the indicators of that bit of the terms
 (`TauCeti.ite_testBit_foldl_xor_of_charTwo`). This compares a computation on binary
 representations with a sum in any additive monoid with one of characteristic two.
+Similarly `a = b + c`, where `c` is the product of the indicators of two propositions, says that
+`a + b` is the indicator of their conjunction (`TauCeti.eq_add_ite_mul_ite_iff_of_charTwo`).
 
 A nontrivial semiring that is an algebra over `ZMod 2` has characteristic two
 (`TauCeti.charP_two_of_algebra_zmod_two`). This is the instance-shaped `p = 2` case of Mathlib's
@@ -60,6 +62,13 @@ theorem isCancelAdd_of_charTwo (R : Type*) [NonAssocSemiring R] [CharP R 2] : Is
   add_right_cancel a b c h := by
     have h' := congrArg (fun t => t + a) h
     simpa only [CharTwo.add_cancel_right] using h'
+
+/-- In characteristic two, `a` and `b` differ by the product of the indicators of `p` and `q` if and
+only if their sum is the indicator of `p ∧ q`. -/
+theorem eq_add_ite_mul_ite_iff_of_charTwo {R : Type*} [NonAssocSemiring R] [CharP R 2] {a b : R}
+    {p q : Prop} [Decidable p] [Decidable q] :
+    a = b + (if p then 1 else 0) * (if q then 1 else 0) ↔ a + b = if p ∧ q then 1 else 0 := by
+  rw [ite_zero_mul_ite_zero, one_mul, add_comm b, CharTwo.eq_add_iff_add_eq]
 
 /-- In a module over a semiring of characteristic two, each element is its own additive inverse. -/
 theorem add_self_eq_zero_of_charTwo (R : Type*) {M : Type*} [Semiring R] [CharP R 2]

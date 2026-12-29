@@ -707,7 +707,8 @@ theorem lift_presentationImage_toFreeGroup_eq_one :
   simp only [co2Presentation_transcribed, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq, Relator.lift_toFreeGroup, Relator.eval_mul, Relator.eval_pow,
     Relator.eval_inv, Relator.eval_comm, Relator.eval_gen, one_ne_zero, ↓reduceIte]
-  decide +kernel
+  -- One kernel check for each relator, so that their memory does not add up.
+  and_intros <;> decide +kernel
 
 /-! ### Generation and the surjection -/
 

@@ -17,11 +17,14 @@ element of `M`. It builds on two facts proved earlier: a set is finite exactly w
 a natural number (`ZFSet.finite_coe_iff_exists_isInjFunc`), and every finite set of elements of `M`
 belongs to `M` (`ZFSet.IsTransitive.mem_of_subset_of_finite`).
 
+* **Functions on finite sets.** The graph of a function from a finite element of `M` to an
+  element of `M` is a finite set of elements of `M`, so it belongs to `M`
+  (`ZFSet.IsTransitive.mem_of_isFunc_of_finite`).
 * **Finiteness is definable.** For an element `s` of `M`, the graph of an injection of `s` into
-  a natural number is a finite set of elements of `M`, so it belongs to `M`; hence `s` is finite
-  exactly when `M` contains an injection of `s` into an element of `ω`, and finiteness is
-  definable over `M` with `ω`, which belongs to `M` (`ZFSet.IsTransitive.toZFSet_omega0_mem`), as
-  a parameter (`ZFSet.IsTransitive.definable_finite`).
+  a natural number therefore belongs to `M`; hence `s` is finite exactly when `M` contains an
+  injection of `s` into an element of `ω`, and finiteness is definable over `M` with `ω`, which
+  belongs to `M` (`ZFSet.IsTransitive.toZFSet_omega0_mem`), as a parameter
+  (`ZFSet.IsTransitive.definable_finite`).
 * **The set of finite subsets.** For `x ∈ M`, the finite subsets of `x` form an element of `M`
   (`ZFSet.IsTransitive.sep_finite_mem`): they all belong to `M`, so they are separated, by the
   definable predicate of finiteness, from the subsets of `x` lying in `M`.
@@ -31,6 +34,8 @@ conditions, such as the finite partial functions of Cohen forcing.
 
 ## Main declarations
 
+* `ZFSet.IsTransitive.mem_of_isFunc_of_finite`: a function from a finite element of a transitive
+  model of ZF to an element of the model belongs to the model.
 * `ZFSet.IsTransitive.finite_coe_iff_exists_mem_isInjFunc`: an element of a transitive model of
   ZF is finite exactly when the model contains an injection of it into a natural number.
 * `ZFSet.IsTransitive.definable_finite`: finiteness is definable over a transitive model of ZF.
@@ -58,6 +63,18 @@ variable {M x : ZFSet.{u}}
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
 
+/-- **Functions on finite sets in a transitive model of ZF.** The graph of a function from a
+finite element `s` of a transitive model `M` of ZF to an element `t` of `M` belongs to `M`: it is
+a finite set of pairs of elements of `M`. -/
+theorem IsTransitive.mem_of_isFunc_of_finite {s t f : ZFSet.{u}} (hs : s ∈ M) (ht : t ∈ M)
+    (hf : IsFunc s t f) (hsf : (s : Set ZFSet.{u}).Finite) : f ∈ M := by
+  obtain ⟨g, hg⟩ := hf.exists_fun
+  have : Finite s := by simpa only [SetLike.coe_sort_coe] using hsf.to_subtype
+  refine hM.mem_of_subset_of_finite (fun z hz ↦ hM.mem_trans (hf.1 hz) (hM.prod_mem hs ht))
+    ((Set.finite_range fun a : s ↦ pair (a : ZFSet.{u}) (g a)).subset fun z hz ↦ ?_)
+  obtain ⟨a, ha, b, -, rfl⟩ := mem_prod.1 (hf.1 hz)
+  exact ⟨⟨a, ha⟩, by rw [hf.eq_of_pair_mem hz (hg ⟨a, ha⟩)]⟩
+
 /-- **Finiteness is absolute.** An element `s` of a transitive model `M` of ZF is finite exactly
 when `M` contains the graph of an injection of `s` into a natural number. -/
 theorem IsTransitive.finite_coe_iff_exists_mem_isInjFunc {s : ZFSet.{u}} (hs : s ∈ M) :
@@ -68,14 +85,10 @@ theorem IsTransitive.finite_coe_iff_exists_mem_isInjFunc {s : ZFSet.{u}} (hs : s
   · rintro ⟨n, f, hf⟩
     have hnM := hM.mem_trans (Ordinal.toZFSet_mem_toZFSet_iff.2 (Ordinal.natCast_lt_omega0 n))
       (hM.toZFSet_omega0_mem)
-    -- The graph `f` is a finite subset of `s × n`, which belongs to `M`.
+    -- The graph `f` is a function on the finite set `s`, so it belongs to `M`.
     have hfin : (s : Set ZFSet.{u}).Finite := finite_coe_iff_exists_isInjFunc.2 ⟨n, f, hf⟩
-    have hnfin : ((n : Ordinal.{u}).toZFSet : Set ZFSet.{u}).Finite :=
-      finite_coe_iff_exists_isInjFunc.2 ⟨n, exists_isInjFunc_iff_card_le.2 le_rfl⟩
-    have hsub : f ⊆ prod s (n : Ordinal.{u}).toZFSet := hf.isFunc.1
-    refine ⟨_, Ordinal.toZFSet_mem_toZFSet_iff.2 (Ordinal.natCast_lt_omega0 n), f,
-      hM.mem_of_subset_of_finite (fun z hz ↦ hM.mem_trans (hsub hz) (hM.prod_mem hs hnM))
-        ((finite_coe_prod hfin hnfin).subset fun z hz ↦ hsub hz), hf⟩
+    exact ⟨_, Ordinal.toZFSet_mem_toZFSet_iff.2 (Ordinal.natCast_lt_omega0 n), f,
+      hM.mem_of_isFunc_of_finite hs hnM hf.isFunc hfin, hf⟩
   · rintro ⟨m, hm, f, -, hf⟩
     obtain ⟨o, ho, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hm
     obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.1 ho

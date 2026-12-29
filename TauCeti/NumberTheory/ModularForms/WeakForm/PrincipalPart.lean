@@ -8,12 +8,13 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Fiber
+public import Mathlib.Algebra.GradedMonoid
 
 /-!
 # Inclusive principal maps on scalar weak forms
 
-The carrier is `TauCeti.weakFormCarrier` from `WeakForm.Basic`, built from the existing
-`IsWeakForm Γ k` predicate and its linear closure API. When the
+The carrier is built from the existing `IsWeakForm Γ k` predicate and its linear closure API. Its
+graded-monoid instance records multiplication across integral weights. When the
 strict level of Γ is positive, in particular for finite-index Γ, the cusp function at that level is
 the actual cusp germ, and it is meromorphic. At strict level `0` the cusp function is constant near
 `0` and carries no information about the behaviour at `i∞`.
@@ -31,12 +32,29 @@ open scoped MatrixGroups
 
 namespace TauCeti
 
+/-- The submodule of scalar weak forms of integral weight on Γ. -/
+def weakFormCarrier (Γ : Subgroup SL(2, ℤ)) (k : ℤ) : Submodule ℂ (ℍ → ℂ) where
+  carrier := {f | IsWeakForm Γ k f}
+  zero_mem' := isWeakForm_zero
+  add_mem' hf hg := hf.add hg
+  smul_mem' c _ hf := hf.smul c
+
+/-- Membership is precisely the existing weak-form predicate. -/
+@[simp]
+theorem mem_weakFormCarrier_iff (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (f : ℍ → ℂ) :
+    f ∈ weakFormCarrier Γ k ↔ IsWeakForm Γ k f := Iff.rfl
+
+/-- The homogeneous weak-form submodules contain one and multiply according to their weights. -/
+instance (Γ : Subgroup SL(2, ℤ)) : SetLike.GradedMonoid (weakFormCarrier Γ) where
+  one_mem := (mem_weakFormCarrier_iff Γ 0 1).2 (isWeakForm_const 1)
+  mul_mem i j f g hf hg := (mem_weakFormCarrier_iff Γ (i + j) (f * g)).2
+    (((mem_weakFormCarrier_iff Γ i f).1 hf).mul ((mem_weakFormCarrier_iff Γ j g).1 hg))
+
 /-- The existing weak-form cusp theorem supplies meromorphy at the strict level. -/
 theorem weakFormCarrier_meromorphic (Γ : Subgroup SL(2, ℤ))
     (k : ℤ) (f : weakFormCarrier Γ k) :
     MeromorphicAt (cuspFunction Γ.strictLevel f) 0 := by
-  have hf := (mem_weakFormCarrier_iff Γ k f).1 f.property
-  simpa only [SlashAction.slash_one] using hf.meromorphicAt_cuspFunction_slash 1
+  simpa only [SlashAction.slash_one] using f.property.meromorphicAt_cuspFunction_slash 1
 
 /-- The inclusive principal map of the actual scalar weak-form space. -/
 def weakFormPrincipalMap (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :

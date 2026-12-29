@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
-public import Mathlib.Algebra.GradedMonoid
+import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!
@@ -52,8 +52,6 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 ## Main declarations
 
 * `TauCeti.IsWeakForm`: the predicate.
-* `TauCeti.weakFormCarrier`: the submodule of weak forms of a fixed integral weight; its
-  `SetLike.GradedMonoid` instance gives the graded multiplication of weak forms.
 * `TauCeti.IsWeakForm.mono`, `TauCeti.IsWeakForm.add`, `TauCeti.IsWeakForm.smul`,
   `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`, `TauCeti.IsWeakForm.aeval`: closure
   properties.
@@ -62,12 +60,11 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   suffices; `TauCeti.IsWeakForm.adjoinNegOne`: in even weight, a weak form on `Γ` is one on `±Γ`.
 * `TauCeti.IsWeakForm.slash`: slashing by `g` gives a weak form on the conjugate `g⁻¹ Γ g`;
   `TauCeti.IsWeakForm.slash_of_normal`: on a normal subgroup, a weak form on `Γ` itself.
-* `TauCeti.IsWeakForm.apply_T_zpow_smul`: translation invariance for every power of `T` that
-  belongs to the subgroup.
 * `TauCeti.IsWeakForm.Gamma_of_isCongruenceSubgroup`: a weak form on a congruence subgroup and on a
   subgroup containing every conjugate of `T ^ N` is a weak form on `Γ(N)`.
 * `ModularFormClass.isWeakForm`, `TauCeti.exists_modularForm_coe_eq_iff`: modular forms are the
-  weak forms bounded at every cusp.
+  weak forms bounded at every cusp; `TauCeti.exists_cuspForm_coe_eq_iff`: cusp forms are those
+  vanishing at every cusp.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction`: a weak form is meromorphic at `i∞`, at every
   period.
 * `TauCeti.IsWeakForm.periodic_of_strictLevel_dvd`: every multiple of the strict level of `Γ` is a
@@ -92,6 +89,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm.tendsto_slash_atImInfty`, `ModularFormClass.analyticAt_cuspFunction_slash`:
   regularity at the cusps when the Laurent expansion has no negative powers of `q`, and for
   modular forms.
+* `TauCeti.IsWeakForm.isBoundedAtImInfty_slash_iff`, `TauCeti.IsWeakForm.isZeroAtImInfty_slash_iff`:
+  boundedness and vanishing at the cusps in terms of the Laurent expansions.
 * `TauCeti.isWeakForm_discriminant_pow`, `TauCeti.isWeakForm_discriminant_zpow`: every natural
   power `Δ ^ m` is a weak form of weight `12 m` on every subgroup, and every integer power on
   `SL₂(ℤ)`.
@@ -258,26 +257,6 @@ theorem aeval {R : Type*} [CommSemiring R] [Algebra R ℂ] (hf : IsWeakForm Γ 0
 
 end IsWeakForm
 
-/-! ### The graded weak-form carrier -/
-
-/-- The submodule of scalar weak forms of integral weight on Γ. -/
-def weakFormCarrier (Γ : Subgroup SL(2, ℤ)) (k : ℤ) : Submodule ℂ (ℍ → ℂ) where
-  carrier := {f | IsWeakForm Γ k f}
-  zero_mem' := isWeakForm_zero
-  add_mem' hf hg := hf.add hg
-  smul_mem' c _ hf := hf.smul c
-
-/-- Membership is precisely the existing weak-form predicate. -/
-@[simp]
-theorem mem_weakFormCarrier_iff (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (f : ℍ → ℂ) :
-    f ∈ weakFormCarrier Γ k ↔ IsWeakForm Γ k f := Iff.rfl
-
-/-- The homogeneous weak-form submodules contain one and multiply according to their weights. -/
-instance (Γ : Subgroup SL(2, ℤ)) : SetLike.GradedMonoid (weakFormCarrier Γ) where
-  one_mem := (mem_weakFormCarrier_iff Γ 0 1).2 (isWeakForm_const 1)
-  mul_mem i j f g hf hg := (mem_weakFormCarrier_iff Γ (i + j) (f * g)).2
-    (((mem_weakFormCarrier_iff Γ i f).1 hf).mul ((mem_weakFormCarrier_iff Γ j g).1 hg))
-
 /-! ### Translates by `SL₂(ℤ)` and periodicity -/
 
 /-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate
@@ -293,13 +272,6 @@ theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g :
       SlashAction.slash_mul, hf _ (Γ.conj_T_pow_strictLevel_mem g)]
 
 namespace IsWeakForm
-
-/-- A weak form is invariant under a translation whose matrix belongs to its group. -/
-theorem apply_T_zpow_smul {n : ℤ}
-    (hf : IsWeakForm Γ k f) (hT : ModularGroup.T ^ n ∈ Γ) (z : ℍ) :
-    f (ModularGroup.T ^ n • z) = f z := by
-  have h := congrFun (hf.slash_eq (ModularGroup.T ^ n) hT) z
-  rwa [ModularForm.slash_T_zpow_apply, ← UpperHalfPlane.modular_T_zpow_smul] at h
 
 /-- Slashing a weak form on `Γ` by `g ∈ SL₂(ℤ)` gives a weak form on the conjugate
 `g⁻¹ Γ g`, in the same weight. -/
@@ -420,6 +392,26 @@ theorem tendsto_slash_atImInfty [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : S
   UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero (by exact_mod_cast Γ.strictLevel_pos)
     (periodic_slash_comp_ofComplex hf.slash_eq g) (hf.meromorphicAt_cuspFunction_slash g) h0
 
+/-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form is bounded at `i∞` exactly
+when its Laurent expansion in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has no negative
+powers. -/
+theorem isBoundedAtImInfty_slash_iff [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
+    IsBoundedAtImInfty (f ∣[k] g) ↔
+      0 ≤ (UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[k] g)).orderTop :=
+  UpperHalfPlane.isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg
+    (by exact_mod_cast Γ.strictLevel_pos) (periodic_slash_comp_ofComplex hf.slash_eq g)
+    (hf.meromorphicAt_cuspFunction_slash g)
+
+/-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form tends to `0` at `i∞` exactly
+when its Laurent expansion in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has only
+positive powers. -/
+theorem isZeroAtImInfty_slash_iff [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
+    IsZeroAtImInfty (f ∣[k] g) ↔
+      0 < (UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[k] g)).orderTop :=
+  UpperHalfPlane.isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos
+    (by exact_mod_cast Γ.strictLevel_pos) (periodic_slash_comp_ofComplex hf.slash_eq g)
+    (hf.meromorphicAt_cuspFunction_slash g)
+
 end IsWeakForm
 
 /-- **Weak forms have meromorphic cusp germs.** On a finite-index subgroup `Γ`, a function `f` is a
@@ -526,6 +518,22 @@ theorem exists_modularForm_coe_eq_iff [Γ.FiniteIndex] :
   · intro c hc
     rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
     exact (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hbdd γ
+
+/-- **Cusp forms are the weak forms vanishing at every cusp.** On a finite-index subgroup `Γ`, a
+function is the function of a cusp form of weight `k` on `Γ` exactly when it is a weak form of
+weight `k` on `Γ` whose translates `f ∣[k] g`, `g ∈ SL₂(ℤ)`, all tend to `0` at `i∞`. -/
+theorem exists_cuspForm_coe_eq_iff [Γ.FiniteIndex] :
+    (∃ F : CuspForm Γ k, ⇑F = f) ↔
+      IsWeakForm Γ k f ∧ ∀ g : SL(2, ℤ), IsZeroAtImInfty (f ∣[k] g) := by
+  refine ⟨?_, fun ⟨hf, hzero⟩ ↦ ?_⟩
+  · rintro ⟨F, rfl⟩
+    exact ⟨ModularFormClass.isWeakForm F, fun g ↦ CuspFormClass.zero_at_infty_slash F g⟩
+  obtain ⟨F, rfl⟩ := exists_modularForm_coe_eq_iff.mpr
+    ⟨hf, fun g ↦ (hzero g).isBoundedAtImInfty⟩
+  obtain ⟨G, rfl⟩ := (ModularForm.isCuspForm_iff F).mpr fun {c} hc ↦ by
+    rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
+    exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ
+  exact ⟨G, funext fun z ↦ (CuspForm.toModularFormₗ_apply G z).symm⟩
 
 /-! ### The discriminant and its inverse -/
 

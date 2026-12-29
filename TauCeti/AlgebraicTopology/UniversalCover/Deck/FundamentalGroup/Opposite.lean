@@ -16,8 +16,9 @@ comparison
 
   `Deck.IsRegular.fundamentalGroupEquiv : FundamentalGroup X x ≃* (deck p)ᵐᵒᵖ`
 
-pins the convention: monodromy acts on the right, whereas deck transformations act on the
-left. This file packages the equivalent deck-to-fundamental-group form
+pins the convention: monodromy and deck transformations are commuting left actions on the fibre, and
+matching them at a chosen point reverses multiplication. This file packages the equivalent
+deck-to-fundamental-group form
 
   `deck p ≃* (FundamentalGroup X x)ᵐᵒᵖ`
 
@@ -55,8 +56,8 @@ namespace IsRegular
 is isomorphic to the opposite of the fundamental group of the base:
 `deck p ≃* (FundamentalGroup X x)ᵐᵒᵖ`.
 
-The opposite is the same convention as in `fundamentalGroupEquiv`: deck transformations act
-on the left, while fundamental-group monodromy acts on the right. -/
+The opposite is the same convention as in `fundamentalGroupEquiv`: deck transformations and
+fundamental-group monodromy are commuting left actions on the fibre. -/
 -- The public `rfl` characterization lemmas below need this exposed under Lean's module
 -- export rules, as in the nearby deck-to-fibre equivalences.
 @[expose] noncomputable def deckFundamentalGroupEquiv [SimplyConnectedSpace E]

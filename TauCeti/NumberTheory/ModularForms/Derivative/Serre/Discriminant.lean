@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jincheng Guu
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -11,29 +11,31 @@ public import Mathlib.NumberTheory.ModularForms.Discriminant
 /-!
 # The Serre derivative of powers of the discriminant
 
-The Serre derivative annihilates the discriminant and each power in its own weight.
+This file records the vanishing of the weight-`12n` Serre derivative of `Δⁿ`.
 -/
 
 public section
 
+open Complex UpperHalfPlane ModularForm
 open scoped Manifold
-open UpperHalfPlane ModularForm EisensteinSeries
 
 namespace TauCeti
 
-/-- The Serre derivative of the power `Δ ^ m` in its weight `12 * m` vanishes. -/
-theorem serreDerivative_discriminant_pow (m : ℕ) :
-    Derivative.serreDerivative (12 * (m : ℂ)) (discriminant ^ m) = 0 := by
-  induction m with
-  | zero =>
-      rw [Nat.cast_zero, mul_zero, pow_zero]
-      ext z
-      simp only [Derivative.serreDerivative_apply, zero_mul, sub_zero]
-      rw [Pi.one_def, Derivative.normalizedDerivOfComplex_const]
-  | succ m ih =>
-      have hΔ : MDiff (discriminant : ℍ → ℂ) := CuspForm.discriminant.holo'
-      rw [Nat.cast_succ, mul_add, mul_one, pow_succ,
-        Derivative.serreDerivative_mul _ _ (hΔ.pow m) hΔ,
-        ModularForm.serreDerivative_discriminant, ih, zero_mul, mul_zero, zero_add]
+open Derivative
+
+-- Keep this as a rewrite lemma: `serreDerivative_eq` already simplifies its left-hand side.
+/-- The weight-`12n` Serre derivative annihilates the `n`-th power of the discriminant. -/
+theorem serreDerivative_discriminant_pow (n : ℕ) :
+    serreDerivative (12 * n : ℂ) (ModularForm.discriminant ^ n) = 0 := by
+  have hΔ : MDiff ModularForm.discriminant := by
+    rw [← CuspForm.coe_discriminant]
+    exact CuspForm.discriminant.holo'
+  ext z
+  rw [serreDerivative_apply,
+    normalizedDerivOfComplex_pow _ n hΔ,
+    ModularForm.normalizedDerivOfComplex_discriminant]
+  cases n with
+  | zero => simp
+  | succ n => simp [pow_succ]; ring
 
 end TauCeti

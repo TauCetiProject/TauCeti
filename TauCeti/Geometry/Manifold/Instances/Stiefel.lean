@@ -313,6 +313,12 @@ theorem isCompact_stiefel [FiniteDimensional ℝ E] : IsCompact (stiefel E k) :=
 
 namespace stiefel
 
+variable {E} in
+/-- The underlying family of a zero-frame is the empty tuple. -/
+@[simp]
+theorem coe_eq_empty (v : stiefel E 0) : (v : Fin 0 → E) = ![] :=
+  Matrix.empty_eq _
+
 instance instCompactSpace [FiniteDimensional ℝ E] : CompactSpace (stiefel E k) :=
   isCompact_iff_compactSpace.1 (isCompact_stiefel E k)
 

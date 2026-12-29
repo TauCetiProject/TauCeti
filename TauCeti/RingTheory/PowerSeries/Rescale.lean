@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
@@ -43,6 +44,7 @@ normed-ring case, `c ≠ 0` and `‖c‖ ≠ 1`, is in `TauCeti.RingTheory.Power
 * `PowerSeries.rescale_neg_one_rescale_neg_one`: rescaling the variable by `-1` is an involution.
 * `PowerSeries.constantCoeff_rescale`: rescaling the variable keeps the constant coefficient.
 * `PowerSeries.constantCoeff_evalNegHom`: negating the variable keeps the constant coefficient.
+* `PowerSeries.rescale_inv`: over a field, rescaling the variable commutes with inversion.
 * `PowerSeries.rescale_smul`, `PowerSeries.evalNegHom_smul`: rescaling and negating the variable
   commute with scalar multiplication.
 * `PowerSeries.rescale_subst_eq_subst_rescale`: if `T(a X) = c • V`, then `F(T(a X)) = F(c X)(V)`.
@@ -106,6 +108,15 @@ theorem constantCoeff_rescale {R : Type*} [CommSemiring R] (a : R) (f : R⟦X⟧
     constantCoeff (rescale a f) = constantCoeff f := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_rescale]
   simp
+
+/-- Over a field, rescaling the variable commutes with inversion of power series. -/
+@[simp]
+theorem rescale_inv {k : Type*} [Field k] (a : k) (f : k⟦X⟧) :
+    rescale a f⁻¹ = (rescale a f)⁻¹ := by
+  by_cases hf : constantCoeff f = 0
+  · rw [PowerSeries.inv_eq_zero.mpr hf, map_zero, PowerSeries.inv_eq_zero.mpr (by simpa using hf)]
+  · rw [eq_inv_iff_mul_eq_one (by simpa using hf), ← map_mul, PowerSeries.inv_mul_cancel f hf,
+      map_one]
 
 /-- Negating the power-series variable does not change the constant coefficient. -/
 @[simp]

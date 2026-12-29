@@ -70,7 +70,7 @@ end RangeRestrict
 section Factor
 
 variable {R A B C : Type*} [CommSemiring R]
-  [NonUnitalSemiring A] [Module R A] [Star A]
+  [NonUnitalNonAssocSemiring A] [Module R A] [Star A]
   [NonUnitalSemiring B] [Module R B] [Star B]
   [NonUnitalSemiring C] [Module R C] [Star C]
 
@@ -188,7 +188,28 @@ theorem iSup_toSubalgebra {ι : Sort*} (S : ι → StarSubalgebra R A) :
 
 end StarSubalgebra
 
+/-- Adjoining the unit along with the generators gives the underlying nonunital
+`⋆`-subalgebra of the unital `⋆`-subalgebra they generate. -/
+@[simp]
+theorem NonUnitalStarAlgebra.adjoin_insert_one (R : Type*) {A : Type*} [CommSemiring R]
+    [StarRing R] [Semiring A] [Algebra R A] [StarRing A] [StarModule R A] (s : Set A) :
+    NonUnitalStarAlgebra.adjoin R (insert 1 s) =
+      (StarAlgebra.adjoin R s).toNonUnitalStarSubalgebra := by
+  refine le_antisymm (NonUnitalStarAlgebra.adjoin_le
+    (Set.insert_subset (one_mem (StarAlgebra.adjoin R s)) (StarAlgebra.subset_adjoin R s))) ?_
+  let S := NonUnitalStarAlgebra.adjoin R (insert 1 s)
+  have h : insert 1 s ⊆ S := NonUnitalStarAlgebra.subset_adjoin R _
+  exact StarAlgebra.adjoin_le (S := S.toStarSubalgebra (h (Set.mem_insert _ _)))
+    ((Set.subset_insert _ _).trans h)
+
 namespace StarAlgebra
+
+/-- A set generating the entire algebra also generates it as a star algebra. -/
+theorem adjoin_eq_top_of_algebra_adjoin_eq_top {R A : Type*} [CommSemiring R] [StarRing R]
+    [Semiring A] [Algebra R A] [StarRing A] [StarModule R A] {s : Set A}
+    (hs : Algebra.adjoin R s = ⊤) : adjoin R s = ⊤ := by
+  rw [← StarSubalgebra.toSubalgebra_eq_top, adjoin_toSubalgebra, eq_top_iff, ← hs]
+  exact Algebra.adjoin_mono Set.subset_union_left
 
 open scoped Pointwise
 

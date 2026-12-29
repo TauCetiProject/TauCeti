@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
@@ -14,7 +15,7 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.RingTheory.Derivation.BaseChange
 import Mathlib.RingTheory.Finiteness.Descent
-import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Evaluation
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Derivation.LocallyNilpotent
@@ -65,6 +66,8 @@ dual for `S ⊗[R] H`, again with no flatness assumption.
   extension of the Lie algebra of `Spec H`.
 * `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap`: its value on the cotangent
   class of `1 ⊗ h`, which determines it (`TauCeti.Bialgebra.dual_ext_cotangentMap_one_tmul`).
+* `Derivation.cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv`: under the
+  base change of cotangent spaces, `s ⊗ x` becomes `s` times the scalar extension of `x`.
 * `Derivation.dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul`,
   `Derivation.dualCotangentMap_lid_symm_cotangentDualBaseChangeEquiv` and
   `Derivation.dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_tmul`: the
@@ -129,35 +132,41 @@ private theorem extendTangent_tmul
   rw [extendTangent, Derivation.coe_mk']
   exact extendTangentLinear_tmul d a h
 
+section
+
+variable {R K H : Type*} [CommSemiring R] [CommSemiring K] [CommSemiring H]
+  [Algebra R K] [Bialgebra R H]
+
 /-- Restrict a tangent vector along the inclusion of the original coordinate algebra. -/
 private def restrictTangent
     (d : Derivation K (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K)) :
     Derivation R H (Bialgebra.CounitAlgebra R H K) :=
-  Derivation.mk'
-    ((Bialgebra.CounitAlgebra.algEquivSelf R H K).symm.toLinearMap.comp
-      (((Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).toLinearMap.comp
-        d.toLinearMap).restrictScalars R |>.comp
-          Algebra.TensorProduct.includeRight.toLinearMap)) fun h j ↦ by
-    apply (Bialgebra.CounitAlgebra.algEquivSelf R H K).injective
-    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply,
-      AlgHom.toLinearMap_apply, Derivation.coeFn_coe, map_add,
-      Bialgebra.CounitAlgebra.algEquivSelf_smul,
-      Algebra.TensorProduct.includeRight_apply]
-    have ht : (1 : K) ⊗ₜ[R] (h * j) =
-        (1 ⊗ₜ[R] h) * (1 ⊗ₜ[R] j) := by simp
-    rw [ht, d.leibniz, map_add]
-    simp only [Bialgebra.CounitAlgebra.algEquivSelf_smul]
-    simp only [TensorProduct.counit_tmul, CommSemiring.counit_apply,
-      Algebra.smul_def, mul_one, Algebra.algebraMap_self, RingHom.id_apply]
+  -- Give the coefficient synonym the R-action through K. This is the action used
+  -- both to restrict the derivation and to read its values in K.
+  letI : Algebra R (Bialgebra.CounitAlgebra K (K ⊗[R] H) K) :=
+    ((algebraMap K _).comp (algebraMap R K)).toAlgebra
+  letI : IsScalarTower R K (Bialgebra.CounitAlgebra K (K ⊗[R] H) K) :=
+    IsScalarTower.of_algebraMap_eq' rfl
+  letI : SMulCommClass R (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K) :=
+    SMulCommClass.of_commMonoid _ _ _
+  Algebra.TensorProduct.includeRight.tangentAtCounit
+    ((Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K).toLinearMap.restrictScalars R)
+    (by
+      intro h x
+      simp only [LinearMap.restrictScalars_apply, AlgEquiv.toLinearMap_apply,
+        Bialgebra.CounitAlgebra.algEquivSelf_smul, Algebra.TensorProduct.includeRight_apply]
+      simp only [TensorProduct.counit_tmul, CommSemiring.counit_apply, Algebra.smul_def, mul_one,
+        Algebra.algebraMap_self, RingHom.id_apply]) (d.restrictScalars R)
 
 private theorem restrictTangent_apply
     (d : Derivation K (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K)) (h : H) :
     Bialgebra.CounitAlgebra.algEquivSelf R H K (restrictTangent d h) =
       Bialgebra.CounitAlgebra.algEquivSelf K (K ⊗[R] H) K (d (1 ⊗ₜ[R] h)) := by
-  simp only [restrictTangent, Derivation.coe_mk', LinearMap.comp_apply,
-    LinearMap.restrictScalars_apply, AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply,
-    AlgHom.toLinearMap_apply, Algebra.TensorProduct.includeRight_apply, Derivation.coeFn_coe]
+  simp only [restrictTangent, AlgHom.algEquivSelf_tangentAtCounit_apply,
+    LinearMap.restrictScalars_apply, AlgEquiv.toLinearMap_apply,
+    Derivation.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply]
+
+end
 
 private theorem restrictTangent_extendTangent
     (d : Derivation R H (Bialgebra.CounitAlgebra R H K)) :
@@ -523,6 +532,24 @@ theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap (s : S)
   simp only [cotangentDualBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
     LieEquiv.coe_toLinearEquiv, tangentBaseChangeLieEquiv_tmul, one_mul,
     Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
+
+/-- If the cotangent space of `H` is finite projective, then the functional that `s ⊗ x` gives on
+the cotangent space of `S ⊗[R] H`, evaluated at the image of `c`, is `s` times the scalar extension
+of `x` at `c`. -/
+@[simp]
+theorem cotangentDualBaseChangeEquiv_tmul_apply_cotangentSpaceBaseChangeEquiv (s : S)
+    (x : Module.Dual R (Bialgebra.CotangentSpace R H))
+    (c : S ⊗[R] Bialgebra.CotangentSpace R H) :
+    cotangentDualBaseChangeEquiv R S H (s ⊗ₜ x) (Bialgebra.cotangentSpaceBaseChangeEquiv R S H c) =
+      s * x.baseChange S c := by
+  induction c with
+  | tmul t v =>
+    obtain ⟨h, rfl⟩ := Bialgebra.cotangentMap_surjective R H v
+    rw [Bialgebra.cotangentSpaceBaseChangeEquiv_tmul_cotangentMap, LinearMap.map_smul,
+      cotangentDualBaseChangeEquiv_tmul_apply_cotangentMap, Module.Dual.baseChange_apply_tmul,
+      smul_eq_mul, Algebra.smul_def]
+    ring
+  | add c c' hc hc' => simp only [map_add, hc, hc', mul_add]
 
 /-- The tangent vector of `Spec (S ⊗[R] H)` attached to the scalar extension `s ⊗ x` takes the
 value `s * x (dh)` on `1 ⊗ h`, after identifying counit-valued coefficients with `S`. -/
