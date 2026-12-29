@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Reconstruction
 import TauCeti.RingTheory.PolynomialLaw.Determinant.Amitsur
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 import TauCeti.LinearAlgebra.BilinearMap.Diagonal
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
@@ -165,10 +166,10 @@ private theorem form_mul [LinearOrder G] {S : Type*} [CommSemiring S] [Algebra A
   have hspan : Submodule.span S (Set.range e) = ⊤ :=
     TauCeti.span_one_tmul_eq_top (A := S) (basis G A).span_eq
   let r := Algebra.TensorProduct.rid A S S
-  let B := (LinearMap.BilinMap.baseChange S p.form).compr₂ r.toLinearMap
+  let B := LinearMap.BilinForm.baseChange S p.form
   have hb (g h : G) : B (e g) (e h) = algebraMap A S (p.entry g h) := by
-    rw [← p.form_of]
-    simp [B, r, he, Algebra.smul_def]
+    rw [he, he, ← p.form_of]
+    exact LinearMap.BilinForm.baseChange_one_tmul_one_tmul p.form _ _
   apply r.injective
   rw [_root_.map_mul r]
   refine p.mul_of_mixed e hspan B ?_ ?_ x y
