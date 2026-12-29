@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Analysis.Normed.Operator.ContinuousLinearMap
 public import Mathlib.Topology.Maps.Strict.Module
 import Mathlib.Analysis.Normed.Operator.Basic
+import TauCeti.Topology.Maps.Strict.Module
 
 /-!
 # The distance to the kernel of a strict operator
@@ -49,10 +50,8 @@ theorem exists_mem_ker_norm_sub_le_of_isStrictMap {T : E →L[𝕜] F} (hT : IsS
   obtain ⟨m, hm, hlt⟩ := Submodule.Quotient.norm_mk_lt
     (Submodule.Quotient.mk x : E ⧸ (T : E →ₗ[𝕜] F).ker) (norm_pos_iff.2 hx)
   have hL : ‖(Submodule.Quotient.mk x : E ⧸ (T : E →ₗ[𝕜] F).ker)‖ ≤ ‖L‖ * ‖T x‖ := by
-    have hmk : Submodule.Quotient.mk x = L ⟨T x, x, rfl⟩ := by
-      change _ = e.symm _
-      rw [ContinuousLinearEquiv.eq_symm_apply]
-      rfl
+    have hmk : Submodule.Quotient.mk x = L ⟨T x, x, rfl⟩ :=
+      (ContinuousLinearEquiv.quotKerEquivRange_symm_apply_image hT x ⟨x, rfl⟩).symm
     exact hmk ▸ L.le_opNorm ⟨T x, x, rfl⟩
   refine ⟨x - m, (Submodule.Quotient.eq _).1 hm.symm, ?_⟩
   rw [sub_sub_cancel]

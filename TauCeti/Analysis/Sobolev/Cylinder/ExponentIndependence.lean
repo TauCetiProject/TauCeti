@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Analysis.Fredholm.CommonRestriction
-import TauCeti.Analysis.Fredholm.Regularity
 import TauCeti.Analysis.Sobolev.Cylinder.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.JetOperator.Couple
 import TauCeti.Analysis.Sobolev.Strip.LowerExponent
@@ -38,7 +37,8 @@ estimate for `D_M`. Its use is that `D_M - D_G` has order zero.
 
 So both inclusions of `W^{1,p} ∩ W^{1,q}`, the intersection of the restriction
 `TauCeti.CompatibleCouple.restrict` of the Lebesgue couple to these subspaces, have the regularity
-property of `LinearMap.kerEquivOfRegularity` and `LinearMap.cokerEquivOfRegularity`. Since
+property of `LinearMap.kerEquivOfRegularity` and
+`ContinuousLinearMap.IsFredholm.cokerEquivOfRegularity`. Since
 `Lᵖ ∩ L^q`, the intersection of the Lebesgue couple `TauCeti.CompatibleCouple.lebesgue`, is dense
 in `Lᵖ` and in `L^q` (`TauCeti.CompatibleCouple.isRegular_lebesgue`), the kernels and the cokernels
 of `D_M` on `W^{1,p}` and on `W^{1,q}` are those of `D_M` on `W^{1,p} ∩ W^{1,q}`:
@@ -226,46 +226,25 @@ theorem exists_coker_jetOperator_linearEquiv :
         ≃ₗ[ℝ] Lp W q stripMeasure ⧸ ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL).range,
       ∀ (f : Lp W p stripMeasure) (g : Lp W q stripMeasure), f =ᵐ[stripMeasure] g →
         e (Submodule.Quotient.mk f) = Submodule.Quotient.mk g := by
-  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hle
-  let D := (CompatibleCouple.lebesgue ℝ (V × V × V) stripMeasure p q).restrict (W1p V p) (W1p V q)
-  have hreg₁ := exists_interFst_eq hle hq hpq hM hGp hGq hMG
-  have hd₁ := (CompatibleCouple.isRegular_lebesgue (𝕜 := ℝ) (E := W) (μ := stripMeasure) hp
-    hq).denseRange_interFst
-  -- The cokernel on `W^{1,p} ∩ W^{1,q}` is that on `W^{1,p}`, hence finite-dimensional.
-  have := hMp.finiteDimensional_coker_of_regularity (jetOperator_comp_subtypeL_interFst M)
-    (CompatibleCouple.interFst_injective _) hd₁ hreg₁
-  let e₁ := LinearMap.cokerEquivOfRegularity (R := ℝ) (M := W1p V p)
-    (M' := D.inter) (N := Lp W p stripMeasure)
-    (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
-    (i := D.interFst.toLinearMap)
-    (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interFst.toLinearMap)
-    (f := ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).toLinearMap)
-    (f' := (jetOperatorInter (W1p V p) (W1p V q) M).toLinearMap)
-    (jetOperator_comp_subtypeL_interFst M)
-    (CompatibleCouple.interFst_injective _) hreg₁ (hMp.range_sup_range_eq_top hd₁)
-  let e₂ := LinearMap.cokerEquivOfRegularity (R := ℝ) (M := W1p V q)
-    (M' := D.inter) (N := Lp W q stripMeasure)
-    (N' := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter)
-    (i := D.interSnd.toLinearMap)
-    (j := (CompatibleCouple.lebesgue ℝ W stripMeasure p q).interSnd.toLinearMap)
-    (f := ((jetOperator q stripMeasure M).comp (W1p V q).subtypeL).toLinearMap)
-    (f' := (jetOperatorInter (W1p V p) (W1p V q) M).toLinearMap)
-    (jetOperator_comp_subtypeL_interSnd M)
-    (CompatibleCouple.interSnd_injective _)
-    (exists_interSnd_eq hle hq hM hMp.isStrictMap hMp.finite_ker)
-    (ContinuousLinearMap.range_sup_range_eq_top_of_isClosed_range
-      (T₀ := (jetOperatorInter (W1p V p) (W1p V q) M).toLinearMap)
-      (jetOperator_comp_subtypeL_interSnd M)
-      (CompatibleCouple.isRegular_lebesgue hp hq).denseRange_interSnd hMq)
-  refine ⟨e₁.symm.trans e₂, fun f g hfg ↦ ?_⟩
-  set y : (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter :=
+  have hd := CompatibleCouple.isRegular_lebesgue (𝕜 := ℝ) (E := W) (μ := stripMeasure)
+    (ne_top_of_le_ne_top hq hle) hq
+  -- Both cokernels are that of the operator on `W^{1,p} ∩ W^{1,q}`.
+  let e := hMp.cokerEquivOfRegularity hMq
+    (T₀ := (jetOperatorInter (W1p V p) (W1p V q) M).toLinearMap)
+    (jetOperator_comp_subtypeL_interFst M) (CompatibleCouple.interFst_injective _)
+    hd.denseRange_interFst (exists_interFst_eq hle hq hpq hM hGp hGq hMG)
+    (jetOperator_comp_subtypeL_interSnd M) (CompatibleCouple.interSnd_injective _)
+    hd.denseRange_interSnd (exists_interSnd_eq hle hq hM hMp.isStrictMap hMp.finite_ker)
+  refine ⟨e, fun f g hfg ↦ ?_⟩
+  let y : (CompatibleCouple.lebesgue ℝ W stripMeasure p q).inter :=
     ⟨(f, g), CompatibleCouple.mem_lebesgue_inter_iff.2 hfg⟩
-  have h₁ : e₁ (Submodule.Quotient.mk y) = Submodule.Quotient.mk f := by
-    rw [LinearMap.cokerEquivOfRegularity_mk, ContinuousLinearMap.coe_coe,
-      CompatibleCouple.interFst_apply]
-  rw [← h₁, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    LinearMap.cokerEquivOfRegularity_mk, ContinuousLinearMap.coe_coe,
-    CompatibleCouple.interSnd_apply]
+  have hy : e (Submodule.Quotient.mk
+      ((CompatibleCouple.lebesgue ℝ W stripMeasure p q).interFst.toLinearMap y)) =
+        Submodule.Quotient.mk
+          ((CompatibleCouple.lebesgue ℝ W stripMeasure p q).interSnd.toLinearMap y) :=
+    hMp.cokerEquivOfRegularity_mk hMq _ _ _ _ _ _ _ _ y
+  rwa [ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, CompatibleCouple.interFst_apply,
+    CompatibleCouple.interSnd_apply] at hy
 
 include hle hq hpq hM hGp hGq hMG hMs hMk in
 /-- **The dimension of the kernel does not depend on the exponent**, under the hypotheses of

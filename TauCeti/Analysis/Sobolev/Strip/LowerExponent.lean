@@ -273,10 +273,9 @@ theorem exists_mem_jetClosure_ae_eq_of_isStrictMap (hqp : q ≤ p) (hq : q ≠ �
       atTop (𝓝 (f z)) := .of_forall fun z ↦ tendsto_cutoffCoeff_slowWeight hεlim z (f z)
   -- By Fatou's lemma `f` lies in `L^q`, and the weighted sections converge to it in `L^q`.
   have hf : MemLp f q stripMeasure := by
-    rw [memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne']
-    refine (eLpNorm_le_of_ae_tendsto_of_frequently_le hlim
-      (C := ENNReal.ofReal (2 * C * (‖hx.toLp _‖ + 2 * ‖hAf.toLp _‖)))
-      (.of_forall fun n ↦ ?_)).trans_lt ENNReal.ofReal_lt_top
+    refine memLp_of_ae_tendsto_of_eLpNorm_le (zero_lt_one.trans_le Fact.out).ne'
+      (C := ENNReal.ofReal (2 * C * (‖hx.toLp _‖ + 2 * ‖hAf.toLp _‖))) ENNReal.ofReal_ne_top
+      (.of_forall fun n ↦ ?_) (fun n ↦ (Lp.aestronglyMeasurable _).congr (hy n)) hlim
     rw [← eLpNorm_congr_ae (hy n), ← Lp.eNorm_def, ← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal (hbound n)
   refine ⟨⟨hf.toLp f, (isClosed_jetClosure q S).mem_of_tendsto (f := fun n ↦
