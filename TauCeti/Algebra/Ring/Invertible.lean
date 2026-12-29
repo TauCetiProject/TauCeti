@@ -30,7 +30,7 @@ unital additive homomorphisms:
 * `TauCeti.ringInverse_neg`: `Ring.inverse` commutes with negation.
 * `TauCeti.ringInverse_neg_one_pow_mul`: multiplying on the left by `(-1) ^ k` commutes with
   `Ring.inverse`.
-* `TauCeti.invertibleNatCastOfMap`, `TauCeti.invertibleOfNatOfMap`: an additive homomorphism
+* `TauCeti.invertibleMapNatCast`, `TauCeti.invertibleMapOfNat`: an additive homomorphism
   preserving `1` transports invertibility of a natural number or numeral.
 * `TauCeti.natCast_mul_map_invOf_natCast`, `TauCeti.ofNat_mul_map_invOf_ofNat`: an additive
   homomorphism preserving `1` sends `⅟n` to a right inverse of `n`.
@@ -83,7 +83,7 @@ variable {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S] [FunLike F R 
 
 /-- An additive homomorphism `f : R → S` preserving `1` makes `(n : S)` invertible if `(n : R)` is
 invertible, with inverse `f ⅟(n : R)`. See note [reducible non-instances]. -/
-abbrev invertibleNatCastOfMap (f : F) (n : ℕ) [Invertible (n : R)] : Invertible (n : S) where
+abbrev invertibleMapNatCast (f : F) (n : ℕ) [Invertible (n : R)] : Invertible (n : S) where
   invOf := f ⅟(n : R)
   invOf_mul_self := by
     rw [← nsmul_eq_mul', ← map_nsmul, nsmul_eq_mul', invOf_mul_self, map_one]
@@ -92,22 +92,22 @@ abbrev invertibleNatCastOfMap (f : F) (n : ℕ) [Invertible (n : R)] : Invertibl
 
 /-- An additive homomorphism `f : R → S` preserving `1` makes a numeral `n` invertible in `S` if
 it is invertible in `R`. See note [reducible non-instances]. -/
-abbrev invertibleOfNatOfMap (f : F) (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
+abbrev invertibleMapOfNat (f : F) (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
     Invertible (ofNat(n) : S) :=
   letI : Invertible (n : R) := (inferInstance : Invertible (ofNat(n) : R)).copy _ Nat.cast_ofNat
-  (invertibleNatCastOfMap f n).copy _ Nat.cast_ofNat.symm
+  (invertibleMapNatCast f n).copy _ Nat.cast_ofNat.symm
 
 /-- An additive homomorphism preserving `1` sends `⅟(n : R)` to a right inverse of `n` in the
 target: `(n : S) * f ⅟(n : R) = 1`. -/
 theorem natCast_mul_map_invOf_natCast (f : F) (n : ℕ) [Invertible (n : R)] :
     (n : S) * f ⅟(n : R) = 1 :=
-  (invertibleNatCastOfMap f n).mul_invOf_self
+  (invertibleMapNatCast f n).mul_invOf_self
 
 /-- An additive homomorphism preserving `1` sends `⅟n` to a right inverse of `n` in the target:
 `n * f ⅟n = 1`. -/
 theorem ofNat_mul_map_invOf_ofNat (f : F) (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
     ofNat(n) * f ⅟(ofNat(n) : R) = 1 :=
-  (invertibleOfNatOfMap f n).mul_invOf_self
+  (invertibleMapOfNat f n).mul_invOf_self
 
 /-- An additive homomorphism preserving `1` sends the inverse `⅟(n : R)` of a natural number to
 `⅟(n : S)`. -/

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.NormalForms
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PolynomialWeight.Basic
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Laurent.Polynomial
+import TauCeti.Algebra.Ring.Invertible
 import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 
 /-!
@@ -375,20 +376,18 @@ theorem exists_variableChange_isShortNF [Invertible (2 : R)] [Invertible (3 : R)
     ∃ V : VariableChange R[X], V.HasWeightAtMost d ∧ V.u = 1 ∧ (V • W).IsShortNF := by
   -- The change of variables is Mathlib's `WeierstrassCurve.toShortNF`.
   -- The inverses of `2` and `3` in `R[t]` are the constants `⅟2` and `⅟3`.
-  have e2 : (2 : R[X]) * C ⅟2 = 1 := by rw [← map_ofNat C 2, ← C_mul, mul_invOf_self, C_1]
-  have e3 : (3 : R[X]) * C ⅟3 = 1 := by rw [← map_ofNat C 3, ← C_mul, mul_invOf_self, C_1]
-  let : Invertible (2 : R[X]) := invertibleOfRightInverse _ _ e2
-  let : Invertible (3 : R[X]) := invertibleOfRightInverse _ _ e3
+  let : Invertible (2 : R[X]) := TauCeti.invertibleMapOfNat C 2
+  let : Invertible (3 : R[X]) := TauCeti.invertibleMapOfNat C 3
   have h₁ : W.toCharNeTwoNF.HasWeightAtMost d := by
     have := hW.natDegree_a₁_le; have := hW.natDegree_a₃_le
     refine ⟨one_mem _, by simp [toCharNeTwoNF], ?_, ?_⟩ <;>
-      · simp only [toCharNeTwoNF, invOf_eq_right_inv e2]
+      · simp only [toCharNeTwoNF, ← TauCeti.map_invOf_ofNat C 2]
         compute_degree
         omega
   have h₂ : (⟨1, ⅟3 * -(W.toCharNeTwoNF • W).a₂, 0, 0⟩ : VariableChange R[X]).HasWeightAtMost
       d := by
     refine ⟨one_mem _, ?_, by simp, by simp⟩
-    rw [invOf_eq_right_inv e3]
+    rw [← TauCeti.map_invOf_ofNat C 3]
     exact (natDegree_C_mul_le _ _).trans
       ((natDegree_neg _).trans_le (hW.smul h₁).natDegree_a₂_le)
   exact ⟨W.toShortNF, h₂.mul h₁, by simp [toShortNF, VariableChange.mul_def, toCharNeTwoNF],
