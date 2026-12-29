@@ -44,7 +44,6 @@ omit [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
   [Fact (finrank ℝ W = n)] in
 /-- For a constant orientation of `V`, the isometry of a tangent space of `V` with `V` has oriented
 Jacobian one. -/
-@[simp]
 theorem orientedJacobian_fromTangentSpaceₗᵢ (o : _root_.Orientation ℝ V (Fin n))
     (hV : Fintype.card (Fin n) = finrank ℝ V) (x : V) :
     letI := (model (I := 𝓘(ℝ, V)) o hV).fact_finrank_tangentSpace x
