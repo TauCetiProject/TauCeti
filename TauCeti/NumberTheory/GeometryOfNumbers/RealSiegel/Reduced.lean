@@ -20,7 +20,7 @@ diagonal, its diagonal does not decrease by more than a factor `C`, and the prod
 entries is at most `C` times its determinant. This is the notion of reduced form used in the
 definability of period maps, where Siegel sets of `GLₙ(ℝ)` are replaced by inequalities on forms.
 
-The inequalities are the same, up to the constant, as bounds on the Cholesky coordinates. Every
+The inequalities are the same, up to the constant, as bounds in Cholesky coordinates. Every
 positive definite `b` is uniquely `Nᵀ * diagonal d * N` with `N` upper unitriangular and `d`
 positive. For fixed size and fixed `C`, all `C`-reduced forms have bounded `N` and bounded ratios
 `dᵢ / dⱼ` for `i < j`; conversely bounds on `N` and on the ratios of successive `dᵢ` give one
@@ -38,9 +38,10 @@ by at most a factor `2` from one index to the next.
 
 * `TauCeti.RealSiegel.IsReduced`: the three inequalities defining a `C`-reduced matrix.
 * `TauCeti.RealSiegel.isReduced_smul_iff`: reducedness is invariant under positive scaling.
-* `TauCeti.RealSiegel.exists_bound_of_isReduced`: the Cholesky coordinates of `C`-reduced forms are
-  uniformly bounded.
-* `TauCeti.RealSiegel.exists_isReduced_of_bound`: bounded Cholesky coordinates give reduced forms.
+* `TauCeti.RealSiegel.exists_bound_of_isReduced`: for `C`-reduced forms `Nᵀ * diagonal d * N`,
+  the entries of `N` and the ratios `dᵢ / dⱼ` for `i < j` are uniformly bounded.
+* `TauCeti.RealSiegel.exists_isReduced_of_bound`: bounds on the entries of `N` and on the successive
+  ratios `dᵢ / dᵢ₊₁` make the forms `Nᵀ * diagonal d * N` uniformly reduced.
 * `TauCeti.RealSiegel.exists_isReduced_actGL`: **reduction theory for positive definite forms**.
 
 ## References
@@ -184,8 +185,9 @@ private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
   have hentry : |(Nᵀ * diagonal d * N) i j| ≤ C ^ 2 * d i :=
     ((h.abs_apply_lt i j).trans
       (mul_lt_mul_of_pos_left (h.cholesky_diag_lt hN hd i) hC)).le.trans_eq (by ring)
-  rw [transpose_mul_diagonal_mul_apply, ← add_sum_erase _ _ (mem_univ i), hN.apply_diag,
-    one_mul] at hentry
+  rw [Matrix.mul_apply] at hentry
+  simp only [mul_diagonal, transpose_apply] at hentry
+  rw [← add_sum_erase _ _ (mem_univ i), hN.apply_diag, one_mul] at hentry
   refine le_of_mul_le_mul_left ?_ (hd i)
   calc d i * |N i j| = |d i * N i j| := by rw [abs_mul, abs_of_pos (hd i)]
     _ ≤ |d i * N i j + ∑ k ∈ univ.erase i, N k i * d k * N k j| +
@@ -195,7 +197,7 @@ private theorem IsReduced.abs_cholesky_apply_le (hN : N.IsUpperUnitriangular)
     _ ≤ C ^ 2 * d i + n * (C ^ 2 * M ^ 2 * d i) := add_le_add hentry hrest
     _ = _ := by ring
 
-/-- **Reduced forms have bounded Cholesky coordinates.** For fixed `n` and `C` there is one bound
+/-- **Reducedness bounds the Cholesky coordinates.** For fixed `n` and `C` there is one bound
 `R` such that every `C`-reduced form `Nᵀ * diagonal d * N`, with `N` upper unitriangular and `d`
 positive, satisfies `|Nᵢⱼ| ≤ R` and `dᵢ ≤ R dⱼ` for all `i < j`. -/
 theorem exists_bound_of_isReduced (n : ℕ) (C : ℝ) :
@@ -227,32 +229,7 @@ theorem exists_bound_of_isReduced (n : ℕ) (C : ℝ) :
   exact (h.cholesky_lt hN hd hC hij).le.trans
     (mul_le_mul_of_nonneg_right (le_max_right _ _) (hd j).le)
 
-/-- Bounds on the entries of `N` and on the ratios of the `dₖ` bound the entries of the form. -/
-private theorem abs_cholesky_apply_le_of_bound {R Q : ℝ} (hR : 1 ≤ R) (hQ : 0 ≤ Q)
-    (hN : N.IsUpperUnitriangular) (hd : ∀ i, 0 < d i) (hNR : ∀ i j, i < j → |N i j| ≤ R)
-    (hdQ : ∀ i j, i ≤ j → d i ≤ Q * d j) (i j : Fin n) :
-    |(Nᵀ * diagonal d * N) i j| ≤ n * (R ^ 2 * Q) * d i := by
-  have hN' (k l : Fin n) : |N k l| ≤ R := by
-    obtain hkl | rfl | hkl := lt_trichotomy k l
-    · exact hNR k l hkl
-    · simpa [hN.apply_diag] using hR
-    · simpa [hN.isUpperTriangular hkl] using zero_le_one.trans hR
-  rw [transpose_mul_diagonal_mul_apply]
-  refine (abs_sum_le_sum_abs _ _).trans
-    ((sum_le_card_nsmul _ _ (R ^ 2 * Q * d i) fun k _ ↦ ?_).trans_eq ?_)
-  · have := hd i
-    obtain hki | hik := le_or_gt k i
-    · rw [abs_mul, abs_mul, abs_of_pos (hd k)]
-      calc |N k i| * d k * |N k j| ≤ R * (Q * d i) * R := by
-            have := hd k
-            gcongr
-            exacts [hN' k i, hdQ k i hki, hN' k j]
-        _ = _ := by ring
-    · simp only [hN.isUpperTriangular hik, zero_mul, abs_zero]
-      positivity
-  · rw [card_univ, Fintype.card_fin, nsmul_eq_mul, mul_assoc (n : ℝ)]
-
-/-- **Forms with bounded Cholesky coordinates are reduced.** For fixed `n` and `R` there is one
+/-- **Bounds in Cholesky coordinates give reduced forms.** For fixed `n` and `R` there is one
 constant `C` such that every form `Nᵀ * diagonal d * N`, with `N` upper unitriangular, `d`
 positive, `|Nᵢⱼ| ≤ R` for `i < j` and `dᵢ ≤ R dᵢ₊₁`, is `C`-reduced. -/
 theorem exists_isReduced_of_bound (n : ℕ) (R : ℝ) :
@@ -272,9 +249,15 @@ theorem exists_isReduced_of_bound (n : ℕ) (R : ℝ) :
   have hchain (i j : Fin n) (hij : i ≤ j) : d i ≤ S ^ n * d j :=
     (le_pow_sub_mul_of_forall_covBy (zero_le_one.trans hS) hstep hij).trans <|
       mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hS (by omega)) (hd j).le
-  have hentry (i j : Fin n) : |b i j| ≤ K * d i :=
-    abs_cholesky_apply_le_of_bound hS (by positivity) hN hd
-      (fun i j hij ↦ (hNR i j hij).trans (le_max_left _ _)) hchain i j
+  have hNS (i j : Fin n) : |N i j| ≤ S := by
+    obtain hij | rfl | hij := lt_trichotomy i j
+    · exact (hNR i j hij).trans (le_max_left _ _)
+    · simpa [hN.apply_diag] using hS
+    · simpa [hN.isUpperTriangular hij] using zero_le_one.trans hS
+  have hentry (i j : Fin n) : |b i j| ≤ K * d i := by
+    simpa only [Fintype.card_fin] using
+      hN.isUpperTriangular.abs_transpose_mul_diagonal_mul_apply_le (fun k _ ↦ hNS k)
+        (fun k _ ↦ (hd k).le) (fun k hki ↦ hchain k i hki) j
   have hdiag (i : Fin n) : d i ≤ b i i :=
     hN.le_transpose_mul_diagonal_mul_apply_self fun k _ ↦ (hd k).le
   have hpos (i : Fin n) : 0 < b i i := (hd i).trans_le (hdiag i)

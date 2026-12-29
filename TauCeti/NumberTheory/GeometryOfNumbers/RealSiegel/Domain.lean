@@ -27,9 +27,8 @@ matrices taking `i` to the points `x + iy` of the upper half plane with `|x| ≤
 `t ≤ 1 / √2`: a Siegel domain meets every orbit of `GLₙ(ℤ)`. It is the reduction of positive
 definite forms read in the group. The antitranspose, the reflection of a matrix in its
 antidiagonal, reverses products and preserves upper unitriangular, positive diagonal and orthogonal
-matrices. Applied to an integral change of variables that bounds the Cholesky coordinates of the
-form of the antitranspose of `g`, it moves `g` itself into the Siegel domain by a matrix in
-`GLₙ(ℤ)` acting on the left.
+matrices. Applied to an integral change of variables that reduces the form of the antitranspose of
+`g`, it moves `g` itself into the Siegel domain by a matrix in `GLₙ(ℤ)` acting on the left.
 
 ## Main declarations
 
@@ -90,7 +89,7 @@ theorem mem_standardDomain_iff_of_eq {v k : Matrix (Fin n) (Fin n) ℝ} {a : Fin
   refine ⟨fun ⟨v', a', k', hv', ha', hk', hvu, hat, hg'⟩ ↦ ?_,
     fun h ↦ ⟨v, a, k, hv, ha, hk, h.1, h.2, hg⟩⟩
   obtain ⟨rfl, rfl, -⟩ := GeneralLinearGroup.eq_and_eq_and_eq_of_mul_diagonal_mul_eq
-    hv hv' ha ha' hk hk' (hg.symm.trans hg')
+    hv hv' ha ha' hk hk' (by simpa only [RCLike.ofReal_real_eq_id, id] using hg.symm.trans hg')
   exact ⟨hvu, hat⟩
 
 /-- A Siegel domain is invariant under right translation by orthogonal matrices. -/
@@ -108,6 +107,7 @@ theorem standardDomain_eq_univ [Subsingleton (Fin n)] (u t : ℝ) :
     standardDomain n u t = Set.univ := by
   refine Set.eq_univ_of_forall fun g ↦ ?_
   obtain ⟨v, a, k, hv, ha, hk, hg⟩ := g.exists_eq_mul_diagonal_mul
+  simp only [RCLike.ofReal_real_eq_id, id] at hg
   exact ⟨v, a, k, hv, ha, hk, fun i j hij ↦ (hij.ne (Subsingleton.elim i j)).elim,
     fun i j hij ↦ (hij.lt.ne (Subsingleton.elim i j)).elim, hg⟩
 
@@ -120,7 +120,7 @@ theorem exists_map_mul_mem_standardDomain (g : GL (Fin n) ℝ) :
   have hGu : IsUnit G := by
     rw [isUnit_iff_isUnit_det, hG, det_antitranspose]
     exact (isUnit_iff_isUnit_det _).1 g.isUnit
-  -- Bound the Cholesky coordinates of the form `Gᵀ * G` by an integral change of variables.
+  -- Reduce the form `Gᵀ * G` by an integral change of variables.
   obtain ⟨U, N, d, hN, hd, hNb, hdb, hU⟩ :=
     PosDefForm.exists_actGL_eq_transpose_mul_diagonal_mul
       ⟨Gᴴ * G, .conjTranspose_mul_self G (mulVec_injective_of_isUnit hGu)⟩
@@ -145,9 +145,7 @@ theorem exists_map_mul_mem_standardDomain (g : GL (Fin n) ℝ) :
     fun i j hij ↦ ?_, ?_⟩
   · rw [mem_orthogonalGroup_iff, ← antitranspose_transpose, ← antitranspose_mul,
       (mem_orthogonalGroup_iff' _ _).1 k.property, antitranspose_one]
-  · have hrev : j.rev ⋖ i.rev := by
-      simp only [Fin.covBy_iff, Nat.covBy_iff_add_one_eq, Fin.val_rev] at hij ⊢
-      omega
+  · have hrev : j.rev ⋖ i.rev := (apply_covBy_apply_iff Fin.revOrderIso).2 hij.toDual
     rw [← Real.sqrt_div (hd _).le, ← Real.sqrt_inv]
     refine Real.sqrt_le_sqrt ((le_div_iff₀ (hd _)).2 ?_)
     linarith [hdb _ _ hrev]

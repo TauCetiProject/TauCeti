@@ -14,16 +14,17 @@ import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.FormSpace
 # Lenstra–Lenstra–Lovász reduction of positive definite forms
 
 Every positive definite real matrix is uniquely `Nᵀ * diagonal d * N` with `N` upper unitriangular
-and `d` positive; `N` and `d` are its Cholesky coordinates. An integral change of variables makes
-them bounded: a Lenstra–Lenstra–Lovász reduced basis of the lattice `ℤⁿ`, with the inner product
-given by the form, has Gram–Schmidt coefficients at most `1 / 2`, and its squared residuals drop by
-at most a factor `2`. These are the entries of `N` above the diagonal and the entries of `d` of the
-form in that basis.
+and `d` positive. An integral change of variables bounds the entries of `N` and the successive
+ratios `dᵢ / dᵢ₊₁`. A Lenstra–Lenstra–Lovász reduced basis of the lattice `ℤⁿ`, with the inner
+product given by the form, has Gram–Schmidt coefficients at most `1 / 2` in absolute value, and its
+squared residuals drop by at most a factor `2` from one index to the next. The coefficients are the
+entries of `N` above the diagonal, and the squared residuals the entries of `d`, for the form in
+that basis.
 
 ## Main results
 
 * `TauCeti.PosDefForm.exists_actGL_eq_transpose_mul_diagonal_mul`: every form is integrally
-  equivalent to one with Cholesky coordinates bounded by `1 / 2` and `2`.
+  equivalent to some `Nᵀ * diagonal d * N` with `|Nᵢⱼ| ≤ 1 / 2` for `i < j` and `dᵢ ≤ 2 dᵢ₊₁`.
 
 ## References
 
@@ -39,10 +40,10 @@ namespace TauCeti.PosDefForm
 
 variable {n : ℕ}
 
-/-- **Every positive definite form is integrally equivalent to one with bounded Cholesky
-coordinates**: `UᵀAU = Nᵀ * diagonal d * N` with `U` in `GLₙ(ℤ)`, `N` upper unitriangular with
-entries at most `1 / 2` above the diagonal, and `d` positive with `dᵢ ≤ 2 dᵢ₊₁`. The columns of `U`
-are a Lenstra–Lenstra–Lovász reduced basis of `ℤⁿ` for the inner product given by `A`. -/
+/-- **Lenstra–Lenstra–Lovász reduction of a positive definite form.** For every positive definite
+`A` there is `U` in `GLₙ(ℤ)` with `UᵀAU = Nᵀ * diagonal d * N`, where `N` is upper unitriangular
+with entries at most `1 / 2` in absolute value above the diagonal, and `d` is positive with
+`dᵢ ≤ 2 dᵢ₊₁`. -/
 theorem exists_actGL_eq_transpose_mul_diagonal_mul (A : PosDefForm n) :
     ∃ (U : GL (Fin n) ℤ) (N : Matrix (Fin n) (Fin n) ℝ) (d : Fin n → ℝ),
       N.IsUpperUnitriangular ∧ (∀ i, 0 < d i) ∧ (∀ i j, i < j → |N i j| ≤ 1 / 2) ∧
