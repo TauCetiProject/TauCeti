@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
 # The intrinsic label prefix of a number field
@@ -43,6 +44,9 @@ list — and nothing here defines or approximates it.
   `TauCeti/NumberTheory/NumberField/InfinitePlace/Basic.lean`.
 * `TauCeti.NumberField.HasLMFDBIntrinsicLabel.discr_eq`: **sign recovery**,
   `discr K = (-1) ^ ((d - r) / 2) * D`.
+* `TauCeti.NumberField.HasLMFDBIntrinsicLabel.of_algEquiv` and
+  `TauCeti.NumberField.HasLMFDBIntrinsicLabel.iff_of_algEquiv`: invariance under rational algebra
+  isomorphisms.
 
 ## References
 
@@ -103,6 +107,19 @@ the complex places. -/
 theorem discr_eq (h : HasLMFDBIntrinsicLabel K d r D) :
     discr K = (-1) ^ ((d - r) / 2) * D := by
   rw [h.sub_div_two_eq_nrComplexPlaces, ← h.2.2, ← sign_discr K, Int.sign_mul_natAbs]
+
+/-- The intrinsic label prefix is preserved by rational algebra isomorphisms. -/
+theorem of_algEquiv {L : Type*} [Field L] [_root_.NumberField L] (e : K ≃ₐ[ℚ] L)
+    (h : HasLMFDBIntrinsicLabel K d r D) : HasLMFDBIntrinsicLabel L d r D := by
+  classical
+  exact ⟨e.toLinearEquiv.finrank_eq.symm.trans h.1,
+    (Fintype.card_congr (InfinitePlace.realEquivOfRingEquiv e.toRingEquiv)).symm.trans h.2.1,
+    (congrArg Int.natAbs (discr_eq_discr_of_algEquiv K e)).symm.trans h.2.2⟩
+
+/-- Isomorphic number fields have the same intrinsic label prefix. -/
+theorem iff_of_algEquiv {L : Type*} [Field L] [_root_.NumberField L] (e : K ≃ₐ[ℚ] L) :
+    HasLMFDBIntrinsicLabel K d r D ↔ HasLMFDBIntrinsicLabel L d r D :=
+  ⟨of_algEquiv e, of_algEquiv e.symm⟩
 
 end HasLMFDBIntrinsicLabel
 
