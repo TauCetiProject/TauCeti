@@ -38,6 +38,8 @@ trigonometric system, read on the line.
 * `TauCeti.memLp_cayleyRational`: `φ_n` is square integrable.
 * `TauCeti.orthonormal_cayleyRationalLp`, `TauCeti.span_cayleyRationalLp_closure_eq_top`: the
   classes are orthonormal, and their span is dense.
+* `TauCeti.integral_cayleyRational_mul_cayleyRational`: `∫ φ_m φ_n` is `1` if `m + n = -1`, and `0`
+  otherwise.
 * `TauCeti.exists_orthonormal_cayley`: the two statements together, with representatives.
 
 ## References
@@ -191,6 +193,19 @@ theorem orthonormal_cayleyRationalLp : Orthonormal ℂ cayleyRationalLp := by
   · subst hmn
     exact mul_left_cancel₀ (mul_ne_zero hπ (hone m)) h.symm
   · simpa [hπ, hone] using h.symm
+
+/-- The products of the functions `φ_n` integrate to `∫ φ_m φ_n = 1` if `m + n = -1`, and to `0`
+otherwise. -/
+theorem integral_cayleyRational_mul_cayleyRational (m n : ℤ) :
+    ∫ x, cayleyRational m x * cayleyRational n x = if m + n = -1 then 1 else 0 := by
+  have h := orthonormal_iff_ite.1 orthonormal_cayleyRationalLp (-m - 1) n
+  rw [L2.inner_def] at h
+  rw [if_congr (by omega : m + n = -1 ↔ -m - 1 = n) rfl rfl, ← h]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_cayleyRationalLp (-m - 1), coeFn_cayleyRationalLp n] with x hm hn
+  rw [hm, hn, RCLike.inner_apply, conj_cayleyRational, mul_comm]
+  congr 2
+  ring
 
 /-- The classes of the functions `φ_n` span a dense subspace of `L²(ℝ)`. -/
 theorem span_cayleyRationalLp_closure_eq_top :
