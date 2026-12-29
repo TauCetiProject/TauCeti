@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.VectorValued
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Complex
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 
 /-!
 # The Hodge star of differential forms with values in a vector bundle
@@ -192,35 +193,24 @@ theorem contMDiffAt_hodgeStar (o : Manifold.Orientation I M (Fin m)) (hkl : k + 
     ContinuousAlternatingMap.compContinuousLinearMap_apply,
     ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply] at hφ ⊢
   intro v
+  refine contMDiffAt_iff_forall_continuousLinearMap_comp.2 fun ℓ ↦ ?_
   set eV := trivializationAt F V x
-  set eT := trivializationAt E (TangentSpace I) x
-  -- The coordinates of the values of `φ`, in a basis of `F`, are real forms `ψ j`.
-  let b := Module.finBasis ℝ F
-  let ℓ (j : Fin (finrank ℝ F)) : F →L[ℝ] ℝ :=
-    ContinuousLinearMap.proj j ∘L b.equivFunL.toContinuousLinearMap
-  let L (j : Fin (finrank ℝ F)) (y : M) : V y →L[ℝ] ℝ := ℓ j ∘L eV.continuousLinearMapAt ℝ y
-  let ψ (j : Fin (finrank ℝ F)) : RoughForm I M ℝ k :=
-    fun y ↦ (L j y).compContinuousAlternatingMap (φ y)
-  have hψ (j : Fin (finrank ℝ F)) : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ) y (ψ j y)) x :=
+  -- Composing the trivialized values of `φ` with the functional `ℓ` gives a real form `ψ`.
+  let L (y : M) : V y →L[ℝ] ℝ := ℓ ∘L eV.continuousLinearMapAt ℝ y
+  let ψ : RoughForm I M ℝ k := fun y ↦ (L y).compContinuousAlternatingMap (φ y)
+  have hψ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] ℝ)) n
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] ℝ) y (ψ y)) x :=
     RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply.2 fun w ↦
-      (ℓ j).contMDiff.contMDiffAt.comp x (hφ w)
-  -- The Hodge stars of these real forms are `C^n`, and they are the coordinates of `⋆φ`.
-  have hstar (j : Fin (finrank ℝ F)) :=
-    RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply.1
-      (RoughForm.contMDiffAt_hodgeStar o hkl (hψ j))
-  have hcoord (j : Fin (finrank ℝ F)) (y : M) : RoughForm.hodgeStar o hkl (ψ j) y =
-      (L j y).compContinuousAlternatingMap (hodgeStar V o hkl φ y) := by
+      ℓ.contMDiff.contMDiffAt.comp x (hφ w)
+  -- The Hodge star of `ψ` is `C^n`, and it is `ℓ` composed with the trivialized values of `⋆φ`.
+  have hcoord (y : M) : RoughForm.hodgeStar o hkl ψ y =
+      (L y).compContinuousAlternatingMap (hodgeStar V o hkl φ y) := by
     rw [← hodgeStar_eq_roughFormHodgeStar]
     exact congr_fun
-      (hodgeStar_compContinuousAlternatingMap (W := Bundle.Trivial M ℝ) o hkl (L j) φ) y
-  have hg : (fun y ↦ eV.continuousLinearMapAt ℝ y (hodgeStar V o hkl φ y (eT.symmL ℝ y ∘ v))) =
-      fun y ↦ b.equivFunL.symm fun j ↦ RoughForm.hodgeStar o hkl (ψ j) y (eT.symmL ℝ y ∘ v) := by
-    funext y
-    simp [hcoord, L, ℓ]
-  rw [hg]
-  exact b.equivFunL.symm.toContinuousLinearMap.contMDiff.contMDiffAt.comp x
-    (contMDiffAt_pi_module_iff.2 fun j ↦ hstar j v)
+      (hodgeStar_compContinuousAlternatingMap (W := Bundle.Trivial M ℝ) o hkl L φ) y
+  simpa [hcoord, L] using
+    RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply.1
+      (RoughForm.contMDiffAt_hodgeStar o hkl hψ) v
 
 end Smooth
 
