@@ -121,7 +121,7 @@ theorem coact_cofreeLift (q : A →ₐ[R] S) (a : A) :
     coact (R := R) (C := H) (cofreeLift (H := H) q a) =
       Algebra.TensorProduct.map (cofreeLift q) (AlgHom.id R H) (coact (R := R) (C := H) a) :=
   letI := cofree R H S
-  coact_apply_of_toLinearMap_eq (toLinearMap_cofreeLift q).symm a
+  AlgHom.coact_apply_of_toLinearMap_eq _ (toLinearMap_cofreeLift q).symm a
 
 variable (R H S) in
 /-- The counit projection `s ⊗ h ↦ ε(h) s`, as an algebra map: the restriction of functions on

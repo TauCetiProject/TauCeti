@@ -114,7 +114,7 @@ theorem _root_.Ideal.coact_liftₐ (I : Ideal A) [I.IsTwoSided]
     (idealSubcomodule I hI).liftQ (f.toComoduleHom hf) fun a ha ↦ by
       rw [LinearMap.mem_ker, AlgHom.toComoduleHom_toLinearMap, AlgHom.toLinearMap_apply]
       exact h a (mem_idealSubcomodule.1 (Subcomodule.mem_toSubmodule.1 ha))
-  refine coact_apply_of_toLinearMap_eq (f := g) (LinearMap.ext fun y ↦ ?_) x
+  refine AlgHom.coact_apply_of_toLinearMap_eq _ (f := g) (LinearMap.ext fun y ↦ ?_) x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective y
   exact (Subcomodule.liftQ_apply _ _ _ a).trans <| (f.toComoduleHom_apply hf a).trans
     (Ideal.Quotient.lift_mk I (f : A →+* B) h).symm

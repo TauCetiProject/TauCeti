@@ -234,7 +234,7 @@ theorem coact_lift (f : Comodule.Hom R H M A) (x : SymmetricAlgebra R M) :
     Comodule.coact (R := R) (C := H) (SymmetricAlgebra.lift f.toLinearMap x) =
       Algebra.TensorProduct.map (SymmetricAlgebra.lift f.toLinearMap) (AlgHom.id R H)
         (Comodule.coact (R := R) (C := H) x) :=
-  coact_apply_of_toLinearMap_eq (liftHom_toLinearMap f) x
+  AlgHom.coact_apply_of_toLinearMap_eq _ (liftHom_toLinearMap f) x
 
 /-- The equivariant lift of a comodule morphism `M → A` maps invariants of `Sym M` to invariants of
 `A`. -/
@@ -421,7 +421,7 @@ theorem coact_map_symmetricAlgebra (f : Hom R H M N) (p : SymmetricAlgebra R M) 
     coact (R := R) (C := H) (SymmetricAlgebra.map R f.toLinearMap p) =
       Algebra.TensorProduct.map (SymmetricAlgebra.map R f.toLinearMap) (AlgHom.id R H)
         (coact (R := R) (C := H) p) :=
-  ComoduleAlgebra.coact_apply_of_toLinearMap_eq (symmetricAlgebraMap_toLinearMap f) p
+  AlgHom.coact_apply_of_toLinearMap_eq _ (symmetricAlgebraMap_toLinearMap f) p
 
 /-- The map of symmetric algebras that a comodule morphism induces preserves invariants. -/
 theorem map_mem_coinvariants_symmetricAlgebra (f : Hom R H M N) {p : SymmetricAlgebra R M}
