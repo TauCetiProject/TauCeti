@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.SetFamily.VCDimSet
 public import TauCeti.Statistics.Learning.Rademacher.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Algebra.Order.Group.Indicator
-import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Statistics.Asymptotic.EmpiricalProcess.VCCovering
 import TauCeti.Statistics.Learning.Rademacher.EntropyIntegral
 import TauCeti.Statistics.Learning.Rademacher.Symmetrization
