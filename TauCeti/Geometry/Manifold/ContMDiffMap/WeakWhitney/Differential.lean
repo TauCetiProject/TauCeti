@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Tactic.TypeStar
-import Mathlib.Topology.Algebra.Module.PerfectSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.ContMDiffMap.WeakWhitney.Open
@@ -42,12 +39,18 @@ def openFDeriv (f : C^(n + 1)⟮𝓘(𝕜, E), U; 𝓘(𝕜, F), F⟯) :
   ⟨fderivWithin 𝕜 g U ∘ Subtype.val,
     (hg.fderivWithin U.isOpen.uniqueDiffOn le_rfl).contMDiff_comp_subtypeVal⟩
 
+/-- Evaluation of the open-domain derivative using the zero extension. -/
+@[simp]
+theorem openFDeriv_apply (f : C^(n + 1)⟮𝓘(𝕜, E), U; 𝓘(𝕜, F), F⟯) (z : U) :
+    openFDeriv U n f z =
+      fderivWithin 𝕜 (Function.extend Subtype.val f (fun _ ↦ 0)) U z := by
+  rfl
+
 /-- The open-domain derivative agrees with the Fréchet derivative of any ambient extension. -/
 theorem openFDeriv_apply_of_eq (f : C^(n + 1)⟮𝓘(𝕜, E), U; 𝓘(𝕜, F), F⟯)
     {g : E → F} (hg : ∀ z : U, f z = g z) (z : U) :
     openFDeriv U n f z = fderiv 𝕜 g z := by
-  change fderivWithin 𝕜 (Function.extend Subtype.val f (fun _ ↦ 0)) U z = fderiv 𝕜 g z
-  rw [← fderivWithin_of_isOpen U.isOpen z.property]
+  rw [openFDeriv_apply, ← fderivWithin_of_isOpen U.isOpen z.property]
   exact fderivWithin_congr' (fun x hx ↦
     (Subtype.val_injective.extend_apply f (fun _ ↦ 0) ⟨x, hx⟩).trans (hg ⟨x, hx⟩)) z.property
 
@@ -66,7 +69,7 @@ theorem continuous_openFDeriv : Continuous (openFDeriv (𝕜 := 𝕜) (F := F) U
     iteratedFDerivWithin_succ_eq_comp_right (𝕜 := 𝕜) U.isOpen.uniqueDiffOn z.property,
     LinearIsometryEquiv.apply_symm_apply]
   exact iteratedFDerivWithin_congr (fun x hx ↦
-    (Subtype.val_injective.extend_apply (openFDeriv U n f) (fun _ ↦ 0) ⟨x, hx⟩).symm)
-    z.property m.val
+    ((Subtype.val_injective.extend_apply (openFDeriv U n f) (fun _ ↦ 0) ⟨x, hx⟩).trans
+      (openFDeriv_apply U n f ⟨x, hx⟩)).symm) z.property m.val
 
 end ContMDiffMap
