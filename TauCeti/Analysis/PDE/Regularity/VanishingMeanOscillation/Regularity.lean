@@ -328,16 +328,6 @@ private theorem memLp_gradient_and_eLpNorm_le_of_tendsto {p : ℝ≥0∞}
 
 end Limit
 
-/-- A `C¹` map on a finite-dimensional space is Hölder of every exponent `α ≤ 1` on every
-ball. -/
-private theorem exists_holderOnWith_ball_of_contDiff {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : E → F} (hf : ContDiff ℝ 1 f) {α : ℝ≥0} (hα : α ≤ 1) (x₀ : E) (R : ℝ) :
-    ∃ K, HolderOnWith K α f (ball x₀ R) :=
-  have := FiniteDimensional.proper ℝ E
-  (hf.contDiffOn.exists_holderOnWith (convex_closedBall x₀ R) (isCompact_closedBall x₀ R)
-    hα).imp fun _ h ↦ h.mono ball_subset_closedBall
-
 section Main
 
 variable {lam Lam : ℝ}
@@ -384,8 +374,7 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
   have hr₀ : 0 < r₀ := by linarith
   have := isFiniteMeasure_restrict.2 (measure_ball_lt_top (μ := volume) (x := x₀) (r := R)).ne
   -- Mollify the coefficients at the scales `r₀ / (k + 1)`, and the datum.
-  set φ : ℕ → ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1))) :=
-    fun k => ContDiffBump.shrinking hr₀ k
+  set φ : ℕ → ContDiffBump (0 : EuclideanSpace ℝ (Fin (n + 1))) := ContDiffBump.shrinking hr₀
   have hφ2 (k : ℕ) : (φ k).rOut ≤ 2 * (φ k).rIn :=
     (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hr₀ k).le
   have hellk (k : ℕ) := uniformlyEllipticOn_mollifiedCoeff ha hell (φ k)
@@ -395,17 +384,18 @@ theorem exists_memLp_gradient_ball_and_eLpNorm_le_of_vmoModulus_le {p : ℝ≥0�
   obtain ⟨uk, hukφ, hconv⟩ := exists_forall_energyFormH1_eq_and_tendsto ha hell hellk hakm
     (ae_tendsto_mollifiedCoeff ha hell (ContDiffBump.tendsto_rOut_shrinking hr₀) hφ2) hball hu
     (hG.mono_exponent hp.le) hGk2 hGlim
-  -- Radii `R / 2 < ρₖ < R` increasing to `R`.
   obtain ⟨ρ, -, hρ, hρlim⟩ := exists_seq_strictMono_tendsto' (half_lt_self hR)
   -- The a priori estimate applies to the approximate solutions, with uniform constants.
   have hbound (k : ℕ) : eLpNorm (W1p.gradient (uk k)) p (volume.restrict (ball x₀ (ρ k / 2))) ≤
       C₀ * (eLpNorm G p (volume.restrict (ball x₀ R)) + 2 ^ d *
         volume (ball x₀ R) ^ (p.toReal⁻¹ - 2⁻¹) *
           eLpNorm (W1p.gradient (uk k)) 2 (volume.restrict (ball x₀ R))) := by
+    have hGkH := (((hGks k).of_le (by simp)).contDiffOn.exists_holderOnWith (α := 2⁻¹)
+      (convex_closedBall x₀ R) (isCompact_closedBall x₀ R) (by norm_num)).imp
+        fun _ h ↦ h.mono ball_subset_closedBall
     have hreg := memLp_value_and_memLp_gradient_ball_of_holderOnWith (by linarith [(hρ k).1])
       (hρ k).2 (hellk k) (exists_holderOnWith_mollifiedCoeff ha hell (φ k) (by norm_num)
-        isBounded_ball) (exists_holderOnWith_ball_of_contDiff ((hGks k).of_le (by simp))
-        (by norm_num) x₀ R) (hukφ k) p
+        isBounded_ball) hGkH (hukφ k) p
     refine (hap (hakm k) (fun x => (hellk k).opNorm_matrixBilinearForm_le (mem_univ x))
       (fun c r hr hrr => (exists_setAverage_norm_mollifiedCoeff_sub_le ha hell
         (div_pos hδ₀ hK).le hη (φ k) (hφ2 k) (ContDiffBump.rOut_shrinking_le hr₀ k) c hr hrr).imp
