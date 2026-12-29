@@ -40,7 +40,7 @@ theorems with infinite mean need. The bound fails at `x = 0`, where `F^{∗0} = 
 * `MeasureTheory.Measure.exists_measureReal_convolutionPower_Icc_le`: the local large deviation
   bound.
 * `MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`: the uniform window
-  bound `a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`, from the local limit theorem.
+  bound `a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for all `k`, `z` and `h`, from the local limit theorem.
 
 ## Proof
 
@@ -192,12 +192,13 @@ private theorem measureReal_convolutionPower_succ_Icc_le (F : Measure ℝ≥0)
 
 /-- **The uniform window bound for the convolution powers.** Let `F` be a probability measure on
 `ℝ≥0` whose tail `G(x) = F((x, ∞))` is regularly varying with index `-α`, `0 < α < 1`, and let `a`
-be a quantile norming, `n G(a n) → 1`. Then for every `h ≥ 0` there is `C` with
-`a k F^{∗k}([z, z + h]) ≤ C` for every `k` and every `z`. -/
+be a quantile norming, `n G(a n) → 1`. Then there is `C` with
+`a k F^{∗k}([z, z + h]) ≤ C (1 + h)` for every `k`, every `z` and every `h ≥ 0`. -/
 theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] {α : ℝ} (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
-    {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) (h : ℝ≥0) :
-    ∃ C, ∀ (k : ℕ) (z : ℝ≥0), a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C := by
+    {a : ℕ → ℝ} (han : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
+    ∃ C, ∀ (k : ℕ) (z h : ℝ≥0),
+      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C * (1 + h) := by
   -- Realize `F` as the law of the coordinates of a product space.
   set P := Measure.infinitePi fun _ : ℕ ↦ F
   set T : ℕ → (ℕ → ℝ≥0) → ℝ≥0 := fun i ω ↦ ω i
@@ -214,7 +215,7 @@ theorem exists_mul_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0)
     (hindep.comp (fun _ ↦ ((↑) : ℝ≥0 → ℝ)) fun _ ↦ measurable_coe_nnreal_real)
     (fun i ↦ (hid i).comp measurable_coe_nnreal_real) hν
     (by simpa [arrival_def, T] using hconv)
-  refine ⟨C * (1 + h), fun k z ↦ ?_⟩
+  refine ⟨C, fun k z h ↦ ?_⟩
   have hlaw := (hasLaw_arrival hindep hid k).map_eq
   rw [hmap] at hlaw
   have hset : arrival T k ⁻¹' Icc z (z + h) =
@@ -260,7 +261,10 @@ theorem exists_measureReal_convolutionPower_Icc_le (F : Measure ℝ≥0) [IsProb
     (h : ℝ≥0) :
     ∃ C, ∀ (n : ℕ) (x : ℝ≥0), 0 < x →
       (F.convolutionPower n).real (Icc x (x + h)) ≤ C * n * tailFn F x / a n := by
-  obtain ⟨C₁, hC₁⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han h
+  obtain ⟨C₁, hC₁⟩ : ∃ C₁, ∀ (k : ℕ) (z : ℝ≥0),
+      a k * (F.convolutionPower k).real (Icc z (z + h)) ≤ C₁ :=
+    let ⟨C, hC⟩ := exists_mul_measureReal_convolutionPower_Icc_le F hα hF han
+    ⟨C * (1 + h), fun k z ↦ hC k z h⟩
   have hC₁0 : 0 ≤ C₁ := (mul_nonneg (ha 0).le measureReal_nonneg).trans (hC₁ 0 0)
   obtain ⟨K₁, hK₁, hmark⟩ := exists_measureReal_convolutionPower_restrict_Iic_Ici_le F hα.2 hF
   obtain ⟨K₂, hK₂, htail⟩ := exists_tailFn_mul_le_mul_tailFn F hF (c := 1 / 2) one_half_pos
