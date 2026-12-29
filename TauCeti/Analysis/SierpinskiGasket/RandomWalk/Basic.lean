@@ -101,7 +101,7 @@ theorem integral_levelNetwork_walk (n : ℕ) (f : Plane → ℝ) (x : ↥(vertic
   classical
   have hc : (0 : ℝ) < (neighbors n x).card := Nat.cast_pos.2 (card_neighbors_pos x.property)
   rw [(levelNetwork n).integral_walk (fun y : ↥(vertices n) ↦ f y)
-    (by rw [levelNetwork_weight]; positivity), levelNetwork_weight, finsum_eq_sum_of_fintype]
+    (by rw [levelNetwork_weight]; positivity), levelNetwork_weight, tsum_fintype]
   simp only [levelNetwork_cond, ite_mul, zero_mul]
   rw [← Finset.sum_filter, ← Finset.mul_sum, sum_filter_mem_edges_eq_sum_neighbors,
     mul_div_mul_left _ _ (by positivity)]
