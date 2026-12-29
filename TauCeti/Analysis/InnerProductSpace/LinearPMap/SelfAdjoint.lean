@@ -754,6 +754,7 @@ theorem mem_deficiencySubspace_iff_adjoint [CompleteSpace E] (hdense : Dense (S.
 
 /-- An operator `S` and its closure have the same deficiency subspaces: for fixed `y`, the
 condition `⟪y, conj z • x - S x⟫ = 0` cuts out a closed set containing the graph of `S`. -/
+@[simp]
 theorem deficiencySubspace_closure :
     S.closure.deficiencySubspace z = S.deficiencySubspace z := by
   ext y
