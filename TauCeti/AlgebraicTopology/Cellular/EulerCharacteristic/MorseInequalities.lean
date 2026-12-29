@@ -25,6 +25,8 @@ cellular--singular comparison, gives:
   `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ (cₙ - cₙ₋₁ + ⋯ ± c₀) · rank M`, which need only finitely many cells
   through degree `n`
   (`TauCeti.sum_range_neg_one_pow_mul_finrank_singularHomology_complexBasePair_le`);
+* **the Betti numbers over even cells** `bᵢ = cᵢ` when there are no cells of odd dimension
+  (`TauCeti.bettiNumber_eq_natCard_cell_of_forall_odd_isEmpty`);
 * **the Morse polynomial identity**
   `∑ᵢ₌₀ⁿ cᵢ rank M · tⁱ = ∑ᵢ₌₀ⁿ bᵢ tⁱ + (1 + t) Q(t)` in `ℕ[t]` when there are no
   `(n + 1)`-cells, where the coefficient of `tⁱ` in `Q` is the rank of the cellular differential
@@ -183,6 +185,32 @@ theorem natCard_cell_eq_bettiNumber_add_coeff_of_cwComplex {n : ℕ}
     have hb := finrank_singularHomology_le_of_cwComplex C (ModuleCat.of k k) j
     rw [Nat.card_of_isEmpty] at hb ⊢
     omega
+
+omit [HasRankNullity.{w} k] in
+/-- **The Betti numbers of a CW complex without cells of odd dimension** are the numbers of its
+cells, over every coefficient ring `k`: every cellular differential has a zero source or target. In
+a degree with infinitely many cells both sides are zero. -/
+theorem bettiNumber_eq_natCard_cell_of_forall_odd_isEmpty
+    (hodd : ∀ i, Odd i → IsEmpty (cell C i)) (n : ℕ) :
+    bettiNumber k C n = Nat.card (cell C n) := by
+  let K := cellularChainComplex C (ModuleCat.of k k)
+  have hd (i j : ℕ) : K.d i j = 0 := by
+    by_cases hij : j + 1 = i
+    · have hX (l : ℕ) (hl : Odd l) : Limits.IsZero (K.X l) := by
+        have := hodd l hl
+        rw [cellularChainComplex_X]
+        exact isZero_cellularChainGroup C l _
+      rcases Nat.even_or_odd j with hj | hj
+      · exact (hX i (hij ▸ hj.add_one)).eq_of_src _ _
+      · exact (hX j hj).eq_of_tgt _ _
+    · exact K.shape i j hij
+  have := K.isIso_homologyπ _ n rfl (hd _ n)
+  have := K.isIso_iCycles n _ rfl (hd n _)
+  rw [bettiNumber_def, finrank_singularHomology_eq_complexBasePair,
+    ← (cellularSingularHomologyIso C _ n).toLinearEquiv.finrank_eq,
+    ← (asIso (K.homologyπ n)).toLinearEquiv.finrank_eq,
+    (asIso (K.iCycles n)).toLinearEquiv.finrank_eq, finrank_cellularChainComplex_X, finrank_self,
+    mul_one]
 
 end Absolute
 

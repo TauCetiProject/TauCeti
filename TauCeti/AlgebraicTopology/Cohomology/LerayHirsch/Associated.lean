@@ -81,6 +81,22 @@ theorem singularCohomologyMap_fiberInclusion_eq_of_joined {p q : TotalSpace G P}
       TopCat.singularCohomologyMap (TopCat.ofHom (fiberInclusion G F q)) n :=
   TopCat.Homotopy.congr_singularCohomologyMap (homotopic_fiberInclusion_of_joined h).some R k M n
 
+/-- **Extension of fibre classes is checked in one chart.** Let the total space of `P` be path
+connected. If restriction along the fibre inclusion of the preferred chart of `P ×_G F` at `b`, over
+one point `x` of its base set, is an epimorphism on `Hⁿ`, then so is restriction along the fibre
+inclusion `v ↦ [p, v]` of every frame `p`. -/
+theorem epi_singularCohomologyMap_fiberInclusion_of_trivializationAt
+    [PathConnectedSpace (TotalSpace G P)] {C : Type u} [Category C] [HasCoproducts.{w} C]
+    [Abelian C] {R : C} {k : Type*} [Ring k] [Linear k C] {M : C} {n : ℕ} {b x : B}
+    (hx : x ∈ (trivializationAt F (AssociatedBundle G P F) b).baseSet)
+    (h : Epi (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
+      (Bundle.Trivialization.fiberInclusion (F := TopCat.of F) (p := projHom G P F)
+        (trivializationAt F (AssociatedBundle G P F) b) hx) n)) (p : TotalSpace G P) :
+    Epi (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopCat.ofHom (fiberInclusion G F p)) n) := by
+  rwa [trivialization_fiberInclusion_trivializationAt hx,
+    singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined _ p)] at h
+
 variable {k : Type w} [CommRing k] {ι : ℕ → Type u} [∀ d, DecidableEq (ι d)]
   [∀ d, Projective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) d).obj
     (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of F))]

@@ -16,7 +16,7 @@ import TauCeti.Algebra.Group.Action.List
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Prod
 import TauCeti.AlgebraicTopology.Cohomology.Cup.Even
-import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiniteBase
+import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberBundle
 import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.Homotopy
 import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
@@ -57,7 +57,7 @@ rational Betti number `4`, while that of `ℝP³` is `2`.
   outside `V`, and `T` may be replaced by it.
 * **The upper bound.** Let `Xₙ = S²ⁿ⁺¹ ×_{S¹} M → CPⁿ`. Since `CPⁿ` has one cell in each even
   dimension up to `2n`, `dim Hᵐ(Xₙ) ≤ ∑ dim H^q(M)`, over the `q ≤ m` with `q ≡ m` modulo `2`
-  (`TauCeti.TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations`).
+  (`TauCeti.TopCat.finrank_singularCohomology_totalSpace_le_sum`).
 * **The lower bound.** The product of the first Chern classes of the weights `χⱼ` is a nonzero
   multiple of `cᴸ`, for the generator `c` of `H²(CPⁿ; k)` and an `L` independent of `n`. By the
   localization argument, every multiple of `pr₂^* cᴸ` in `H*(A × CPⁿ)` is the restriction of a class
@@ -113,32 +113,17 @@ private theorem finite_and_finrank_borel_le (n m : ℕ)
       ∑ x ∈ Finset.antidiagonal m with Even x.1, finrank k Hk[x.2, TopCat.of M] := by
   let := cwComplex n
   have := finite_cwComplex (n := n)
-  have hp := TopCat.mem_serreFibrations_proj M
-    (AssociatedBundle Circle (MapFiber (ComplexProjectiveSpace.mk n)) M)
-  -- Every fibre is homeomorphic to `M`.
-  let f (b : ComplexProjectiveSpace n) :
-      (projHom Circle (MapFiber (ComplexProjectiveSpace.mk n)) M).fiber b ≅ TopCat.of M :=
-    (trivializationAt M (AssociatedBundle Circle (MapFiber (ComplexProjectiveSpace.mk n)) M)
-      b).fiberIso (FiberBundle.mem_baseSet_trivializationAt' b)
-  let e (b : ComplexProjectiveSpace n) (q : ℕ) := (asIso (_root_.TopCat.singularCohomologyMap
-    (R := 𝟙_ (ModuleCat.{0} k)) (k := k) (M := 𝟙_ (ModuleCat.{0} k)) (f b).hom q)).toLinearEquiv
-  have hfin (b : ComplexProjectiveSpace n) (q : ℕ) :=
-    have := hM q
-    Module.Finite.equiv (e b q)
-  refine ⟨TopCat.finite_singularCohomology_of_mem_serreFibrations hp k k (𝟙_ (ModuleCat.{0} k))
-    fun _ q _ _ ↦ hfin _ q, (TopCat.finrank_singularCohomology_le_sum_of_mem_serreFibrations hp k k
-      (𝟙_ (ModuleCat.{0} k)) fun _ q _ _ ↦ hfin _ q).trans ?_⟩
+  refine ⟨TopCat.finite_singularCohomology_totalSpace _ k k (𝟙_ (ModuleCat.{0} k)) fun q _ ↦ hM q,
+    (TopCat.finrank_singularCohomology_totalSpace_le_sum _ k k (𝟙_ (ModuleCat.{0} k))
+      fun q _ ↦ hM q).trans ?_⟩
   rw [Finset.sum_filter]
   refine Finset.sum_le_sum fun x _ ↦ ?_
-  have hx (j : RelCWComplex.cell (Set.univ : Set (ComplexProjectiveSpace n)) x.1) :=
-    (e (RelCWComplex.map x.1 j 0) x.2).finrank_eq
-  refine (finsum_congr fun j ↦ (hx j).symm).trans_le ?_
-  have : _root_.Finite (RelCWComplex.cell (Set.univ : Set (ComplexProjectiveSpace n)) x.1) :=
-    RelCWComplex.FiniteType.finite_cell (D := ∅) x.1
-  have := Fintype.ofFinite (RelCWComplex.cell (Set.univ : Set (ComplexProjectiveSpace n)) x.1)
-  rw [finsum_eq_sum_of_fintype, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card,
-    nat_card_cell_cwComplex, smul_eq_mul]
-  split_ifs with h₁ h₂ h₂ <;> simp_all
+  rw [nat_card_cell_cwComplex]
+  split_ifs with h₁ h₂ h₂
+  · exact (one_mul _).le
+  · exact absurd h₁.1 h₂
+  · exact (zero_mul _).trans_le (Nat.zero_le _)
+  · exact (zero_mul _).le
 
 variable (n : ℕ) in
 /-- The first Chern class of the Hopf line, in the cohomology of `CPⁿ` with coefficients in `k`. -/

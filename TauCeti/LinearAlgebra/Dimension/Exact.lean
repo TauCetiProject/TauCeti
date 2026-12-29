@@ -18,8 +18,9 @@ For an exact pair `A → B → C` of modules over a ring with `StrongRankConditi
 `HasRankNullity`, for instance a division ring, with `A` and `C` finitely generated, the rank of
 `B` is at most the sum of the ranks of `A` and `C`
 (`Function.Exact.finrank_le_finrank_add_finrank`).
-The second map need not be surjective. When `A` and `C` are Noetherian, `B` is Noetherian too
-(`isNoetherian_of_range_eq_ker`), hence finitely generated.
+The second map need not be surjective, but over a division ring it is when this bound is attained
+(`Function.Exact.surjective_of_finrank_add_finrank_le`). When `A` and `C` are Noetherian, `B` is
+Noetherian too (`isNoetherian_of_range_eq_ker`), hence finitely generated.
 -/
 
 public section
@@ -39,3 +40,17 @@ theorem Function.Exact.finrank_le_finrank_add_finrank [StrongRankCondition R]
     finrank R B ≤ finrank R A + finrank R C := by
   rw [h.finrank_eq_finrank_range_add_finrank_range]
   exact add_le_add f.finrank_range_le (Submodule.finrank_le _)
+
+/-- In an exact pair `A → B → C` of vector spaces over a division ring, with `A` and `C`
+finite-dimensional, the second map is surjective if the dimension of `B` is at least the sum of the
+dimensions of `A` and `C`, that is, if the bound of
+`Function.Exact.finrank_le_finrank_add_finrank` is attained. -/
+theorem Function.Exact.surjective_of_finrank_add_finrank_le {k A C : Type*} {B : Type v}
+    [DivisionRing k] [AddCommGroup A] [Module k A] [AddCommGroup B] [Module k B] [AddCommGroup C]
+    [Module k C] {f : A →ₗ[k] B} {g : B →ₗ[k] C} (h : Function.Exact f g) [Module.Finite k A]
+    [Module.Finite k C] (hle : finrank k A + finrank k C ≤ finrank k B) :
+    Function.Surjective g := by
+  rw [h.finrank_eq_finrank_range_add_finrank_range] at hle
+  have hf := f.finrank_range_le
+  have hg := g.range.finrank_le
+  exact LinearMap.range_eq_top.1 (Submodule.eq_top_of_finrank_eq (by omega))

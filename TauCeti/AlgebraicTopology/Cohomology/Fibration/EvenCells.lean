@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.CellFiber
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.StageRestriction
 public import TauCeti.AlgebraicTopology.Cohomology.Point
-public import TauCeti.Topology.CWComplex.Classical.Zero
 
 /-!
 # Fibrations over even cells with fibres of even cohomology
@@ -132,33 +132,9 @@ theorem epi_singularCohomologyMap_inclusion_preimage_skeletonLT_of_even
     {a b : ℕ} (hab : a ≤ b) {m : ℕ} (hm : Even m) :
     Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
       (_root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
-        (skeletonLT_mono (C := C) (Nat.cast_le.2 hab : (a : ℕ∞) ≤ b))))) m) := by
-  induction b, hab using Nat.le_induction with
-  | base =>
-    have h : _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
-        (skeletonLT_mono (C := C) (le_refl (a : ℕ∞))))) = 𝟙 _ := by
-      ext
-      rfl
-    rw [h, _root_.TopCat.singularCohomologyMap_id]
-    infer_instance
-  | succ b hab ih =>
-    -- Restricting from stage `b + 1` to stage `a` passes through stage `b`.
-    have h : _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
-        (skeletonLT_mono (C := C)
-          (Nat.cast_le.2 (hab.trans b.le_succ) : (a : ℕ∞) ≤ (b + 1 : ℕ))))) =
-        _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
-          (skeletonLT_mono (C := C) (Nat.cast_le.2 hab : (a : ℕ∞) ≤ b)))) ≫
-        _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
-          (skeletonLT_subset_skeletonLT_succ C b))) := by
-      ext
-      rfl
-    -- The second inclusion is the embedding of the pair of consecutive stages.
-    have : Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
-        (_root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
-          (skeletonLT_subset_skeletonLT_succ C b)))) m) :=
-      epi_singularCohomologyMap_preimageSkeletonPair_map_of_even hp R k M hcell hfib b hm
-    rw [h, _root_.TopCat.singularCohomologyMap_comp]
-    infer_instance
+        (skeletonLT_mono (C := C) (Nat.cast_le.2 hab : (a : ℕ∞) ≤ b))))) m) :=
+  epi_singularCohomologyMap_inclusion_preimage_skeletonLT hab fun n _ _ ↦
+    epi_singularCohomologyMap_preimageSkeletonPair_map_of_even hp R k M hcell hfib n hm
 
 include hp in
 /-- **Stages over even cells have no odd cohomology.** Under the hypotheses of
@@ -221,31 +197,10 @@ theorem epi_singularCohomologyMap_fiberι_of_evenCells [Subsingleton (cell (univ
     Epi (_root_.TopCat.singularCohomologyMap (R := ModuleCat.of R R) (k := k) (M := M)
       (p.fiberι (map 0 j 0)) m) := by
   rcases Nat.even_or_odd m with hm | hm
-  swap
+  · exact epi_singularCohomologyMap_fiberι_of_forall_epi
+      (fun n _ ↦ epi_singularCohomologyMap_preimageSkeletonPair_map_of_even hp R k M hcell hfib n
+        hm) j
   · exact (hfib 0 j m hm).epi _
-  obtain ⟨N, hN⟩ := exists_skeletonLT_eq_complex (univ : Set B)
-  have hE : p ⁻¹' (skeletonLT (univ : Set B) ((N + 1 : ℕ) : ℕ∞) : Set B) = univ := by
-    rw [hN (N + 1) (by lia), preimage_univ]
-  -- The zero-skeleton is the point `χⱼ(0)`, since `j` is the only zero-cell.
-  have h₁ : p ⁻¹' {map 0 j 0} = p ⁻¹' (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B) := by
-    have hsub : (skeletonLT (univ : Set B) ((1 : ℕ) : ℕ∞) : Set B).Subsingleton :=
-      Set.subsingleton_coe _ |>.1 (zeroCellEquiv (univ : Set B)).symm.injective.subsingleton
-    rw [hsub.eq_singleton_of_mem (map_mem_skeletonLT_succ j (norm_zero.trans_le zero_le_one))]
-  -- Restriction to the fibre is restriction from `E` to the stage `p⁻¹(skeletonLT univ (N + 1))`,
-  -- which is all of `E`, then to the stage `p⁻¹(skeletonLT univ 1)`, which is the fibre.
-  have hfac : p.fiberι (map 0 j 0) = (_root_.TopCat.isoOfHomeo (Homeomorph.setCongr h₁)).hom ≫
-      _root_.TopCat.ofHom (ContinuousMap.inclusion (preimage_mono (f := p)
-        (skeletonLT_mono (C := (univ : Set B))
-          (Nat.cast_le.2 (by lia) : ((1 : ℕ) : ℕ∞) ≤ (N + 1 : ℕ))))) ≫
-      (p.preimageIsoOfEqUniv hE).hom := by
-    ext x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      TopCat.Hom.preimageIsoOfEqUniv_hom_apply, TopCat.Hom.fiberι_apply]
-    simp [Homeomorph.setCongr]
-  have := epi_singularCohomologyMap_inclusion_preimage_skeletonLT_of_even hp R k M hcell hfib
-    (by lia : 1 ≤ N + 1) hm
-  rw [hfac, _root_.TopCat.singularCohomologyMap_comp, _root_.TopCat.singularCohomologyMap_comp]
-  infer_instance
 
 end Univ
 

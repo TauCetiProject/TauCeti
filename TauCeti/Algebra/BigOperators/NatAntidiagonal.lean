@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.NatAntidiagonal
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Group.Nat.Even
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
@@ -80,6 +81,12 @@ equations of a formal inverse, the first part is `e`.
 * `Finset.Nat.sum_range_sum_range_sub_sum_range_sub_eq`: the terms of a rectangle that the
   antidiagonals below `K + 1` miss, for families whose second index enters the degree shifted by
   one.
+* `Finset.Nat.sum_antidiagonal_eq_sum_range_ite`: a sum over `i + j = m` as a sum over the `i` below
+  any bound larger than `m`.
+* `Finset.Nat.sum_sum_antidiagonal_le_sum`: a sum over finitely many antidiagonals is at most the
+  sum over a finite set containing the support.
+* `Finset.Nat.sum_le_sum_sum_antidiagonal`: a sum over a finite set is at most the sum over the
+  antidiagonals that meet it.
 -/
 
 public section
@@ -288,6 +295,39 @@ theorem sum_range_sum_range_sub_sum_range_sub_eq {M : Type*} [AddCommGroup M]
   rw [sum_comm]
   simp only [sum_sub_distrib, h, sum_comm (s := range (K + 1)) (t := range K), h',
     sub_add_cancel_left, sum_neg_distrib]
+
+/-- A sum over `i + j = m` is the sum over `i < N`, for any `N > m`, of the terms with `i ≤ m`. -/
+theorem sum_antidiagonal_eq_sum_range_ite [AddCommMonoid M] (f : ℕ → ℕ → M) {m N : ℕ}
+    (hN : m < N) :
+    ∑ x ∈ antidiagonal m, f x.1 x.2 = ∑ n ∈ range N, if n ≤ m then f n (m - n) else 0 := by
+  rw [sum_antidiagonal_eq_sum_range_succ f, ← sum_filter]
+  refine sum_congr (Finset.ext fun n ↦ ?_) fun _ _ ↦ rfl
+  simp only [mem_filter, mem_range]
+  omega
+
+/-- **Sums over finitely many antidiagonals are bounded by a sum over a finite support.** If the
+terms `f (i, j)` vanish outside the finite set `T`, the sum of `f` over the antidiagonals
+`i + j = m` with `m ∈ s` is at most its sum over `T`. -/
+theorem sum_sum_antidiagonal_le_sum [AddCommMonoid M] [PartialOrder M] [CanonicallyOrderedAdd M]
+    {s : Finset ℕ} {T : Finset (ℕ × ℕ)} {f : ℕ × ℕ → M}
+    (hf : ∀ x ∉ T, f x = 0) :
+    ∑ m ∈ s, ∑ x ∈ antidiagonal m, f x ≤ ∑ x ∈ T, f x := by
+  rw [← sum_biUnion fun _ _ _ _ h ↦ disjoint_left.2 fun x hx hy ↦
+    h ((mem_antidiagonal.1 hx).symm.trans (mem_antidiagonal.1 hy)),
+    ← sum_filter_add_sum_filter_not _ (· ∈ T), sum_eq_zero fun x hx ↦ hf x (mem_filter.1 hx).2,
+    add_zero]
+  exact sum_le_sum_of_subset fun x hx ↦ (mem_filter.1 hx).2
+
+/-- **A sum over a finite set is bounded by the sum over the antidiagonals it meets.** If every
+`(i, j)` in `T` has `i + j ∈ s`, the sum of `f` over `T` is at most its sum over the antidiagonals
+`i + j = m` with `m ∈ s`. -/
+theorem sum_le_sum_sum_antidiagonal [AddCommMonoid M] [PartialOrder M] [CanonicallyOrderedAdd M]
+    [IsOrderedAddMonoid M] {s : Finset ℕ} {T : Finset (ℕ × ℕ)} (hT : ∀ x ∈ T, x.1 + x.2 ∈ s)
+    (f : ℕ × ℕ → M) :
+    ∑ x ∈ T, f x ≤ ∑ m ∈ s, ∑ x ∈ antidiagonal m, f x := by
+  rw [← sum_fiberwise_of_maps_to hT]
+  exact sum_le_sum fun m _ ↦ sum_le_sum_of_subset fun x hx ↦
+    mem_antidiagonal.2 (mem_filter.1 hx).2
 
 end Finset.Nat
 

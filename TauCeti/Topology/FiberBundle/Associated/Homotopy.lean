@@ -24,7 +24,9 @@ equivariant homotopy equivalences.
   `(z, p, v) ↦ [p, f z v]`.
 * **Equivariant homotopies.** A homotopy `H` from `f₀` to `f₁` through equivariant maps,
   `H (s, g • v) = g • H (s, v)`, induces the homotopy `(s, [p, v]) ↦ [p, H (s, v)]` between the
-  induced maps (`TauCeti.AssociatedBundle.totalSpaceMapHomotopy`).
+  induced maps (`TauCeti.AssociatedBundle.totalSpaceMapHomotopy`). A homotopy from a composite
+  `g ∘ f` to the identity induces one from the composite of the induced maps to the identity
+  (`TauCeti.AssociatedBundle.compTotalSpaceMapHomotopy`).
 * **Equivariant homotopy equivalences.** Continuous equivariant maps `f : F → F'` and
   `g : F' → F` whose composites are joined to the identities by equivariant homotopies induce a
   homotopy equivalence `P ×_G F ≃ₕ P ×_G F'`
@@ -136,7 +138,7 @@ theorem totalSpaceMapHomotopy_mk {f₀ f₁ : F →[G] F'} {hf₀ : Continuous f
 
 /-- A homotopy through equivariant maps from `g ∘ f` to the identity of `F` induces a homotopy from
 the composite of the induced maps `P ×_G F → P ×_G F' → P ×_G F` to the identity. -/
-private def compTotalSpaceMapHomotopy (f : F →[G] F') (g : F' →[G] F) (hf : Continuous f)
+def compTotalSpaceMapHomotopy (f : F →[G] F') (g : F' →[G] F) (hf : Continuous f)
     (hg : Continuous g) (H : Homotopy ⟨g ∘ f, hg.comp hf⟩ (ContinuousMap.id F))
     (hH : ∀ (s : unitInterval) (a : G) (v : F), H (s, a • v) = a • H (s, v)) :
     Homotopy ((⟨totalSpaceMap g, continuous_totalSpaceMap g hg⟩ :
@@ -147,6 +149,16 @@ private def compTotalSpaceMapHomotopy (f : F →[G] F') (g : F' →[G] F) (hf : 
     (hf₁ := continuous_id) H hH).cast
     (ContinuousMap.ext fun x ↦ totalSpaceMap_comp f g x)
     (ContinuousMap.ext fun x ↦ totalSpaceMap_id x)
+
+/-- The homotopy to the identity induced by an equivariant homotopy `H` sends `(s, [p, v])` to
+`[p, H (s, v)]`. -/
+@[simp]
+theorem compTotalSpaceMapHomotopy_mk (f : F →[G] F') (g : F' →[G] F) (hf : Continuous f)
+    (hg : Continuous g) (H : Homotopy ⟨g ∘ f, hg.comp hf⟩ (ContinuousMap.id F))
+    (hH : ∀ (s : unitInterval) (a : G) (v : F), H (s, a • v) = a • H (s, v))
+    (s : unitInterval) {b : B} (p : P b) (v : F) :
+    compTotalSpaceMapHomotopy f g hf hg H hH (s, ⟨b, mk G p v⟩) = ⟨b, mk G p (H (s, v))⟩ :=
+  totalSpaceMap_mk _ p v
 
 variable (P) in
 /-- **Equivariant homotopy equivalences induce homotopy equivalences of associated bundles.** Let

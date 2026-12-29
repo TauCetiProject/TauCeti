@@ -39,6 +39,10 @@ satisfy the hypothesis, then the Leray–Hirsch map of `ETₙ ×_T M` with their
 bijective in the same range
 (`TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_succ`).
 
+If restriction along `v ↦ [x₀, v]` is surjective on cohomology, every basis of `H^*(M; k)` lifts to
+such classes
+(`TauCeti.ComplexProjectiveSpace.exists_lerayHirsch_torusBorel_bijective_of_surjective`).
+
 For a trivial action such classes always exist. The Borel construction is then the product
 `(CPⁿ)^ι × M`, and the pullbacks of a basis of `H^*(M; k)` along `[x, v] ↦ v` restrict to that
 basis on every fibre. So trivial torus spaces, such as the fixed locus of any torus space, are
@@ -67,6 +71,9 @@ of odd cohomology cannot be dropped: for the circle acting on itself by translat
 
 * `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective`: the Leray–Hirsch theorem for
   the finite Borel construction `ETₙ ×_T M → (CPⁿ)^ι`.
+* `TauCeti.ComplexProjectiveSpace.exists_lerayHirsch_torusBorel_bijective_of_surjective`: if every
+  class of the fibre extends, every basis of the cohomology of `M` has lifts for which the
+  Leray–Hirsch map is bijective.
 * `TauCeti.ComplexProjectiveSpace.lerayHirsch_torusBorel_bijective_of_succ`: classes satisfying
   the Leray–Hirsch hypothesis on the next stage restrict to classes for which the Leray–Hirsch map
   is bijective.
@@ -129,6 +136,35 @@ theorem lerayHirsch_torusBorel_bijective (N : ℕ)
       (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
   simp only [torusBorelFiberInclusion_eq_fiberInclusion] at he
   exact lerayHirsch_bijective_of_fiberInclusion N hM e _ he
+
+/-- **The Leray–Hirsch theorem when every class of the fibre extends.** Let `M` be a space with a
+continuous action of the torus `T = (S¹)^ι` whose homology `H_d(M; k)` is projective, and suppose
+that restriction along the fibre inclusion `v ↦ [x₀, v]` of the finite Borel construction
+`ETₙ ×_T M` is surjective on cohomology. Then every family of classes `b d : ι' d → Hᵈ(M; k)` has
+lifts `e d` to classes of `ETₙ ×_T M` for which the Leray–Hirsch map
+`(a_{d,i}) ↦ ∑ π^* a_{d,i} ⌣ e_{d,i}` is bijective in every degree `m` such that, for `d ≤ m`, the
+homology `H_d(M; k)` is finitely generated and `b d` is a basis of `Hᵈ(M; k)`. -/
+theorem exists_lerayHirsch_torusBorel_bijective_of_surjective
+    (b : ∀ d, ι' d → (TopCat.of M).singularCohomology (𝟙_ (ModuleCat.{w} k)) k
+      (𝟙_ (ModuleCat.{w} k)) d)
+    (x₀ : ET ι n)
+    (hsurj : ∀ d, Function.Surjective (TopCat.singularCohomologyMap
+      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
+      (TopCat.ofHom (torusBorelFiberInclusion M x₀)) d)) :
+    ∃ e : ∀ d, ι' d → (TopCat.of (TotalSpace M (TorusBorel ι n M))).singularCohomology
+        (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) d,
+      (∀ d i, TopCat.singularCohomologyMap (TopCat.ofHom (torusBorelFiberInclusion M x₀)) d
+        (e d i) = b d i) ∧
+      ∀ m, (∀ d ≤ m, Module.Finite k (((AlgebraicTopology.singularHomologyFunctor
+          (ModuleCat.{w} k) d).obj (𝟙_ (ModuleCat.{w} k))).obj (TopCat.of M))) →
+        (∀ d ≤ m, LinearIndependent k (b d) ∧ ⊤ ≤ Submodule.span k (Set.range (b d))) →
+        Function.Bijective (TopCat.lerayHirsch
+          (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
+  refine ⟨fun d i ↦ Function.surjInv (hsurj d) (b d i),
+    fun d i ↦ Function.surjInv_eq (hsurj d) (b d i),
+    fun m hM hb ↦ lerayHirsch_torusBorel_bijective m hM _ x₀ (fun d hd ↦ ?_) m le_rfl⟩
+  simp only [Function.surjInv_eq (hsurj d)]
+  exact hb d hd
 
 /-- **Leray–Hirsch classes restrict to the previous stage.** Let `e d : ι' d → Hᵈ(ETₙ₊₁ ×_T M; k)`
 be classes restricting, along the fibre inclusion `v ↦ [x₀, v]` of `ETₙ₊₁ ×_T M` at the image of
@@ -249,15 +285,11 @@ theorem surjective_singularCohomologyMap_torusBorelFiberInclusion
   have hfib := TauCeti.TopCat.epi_singularCohomologyMap_fiberι_of_evenCells
     (TauCeti.TopCat.mem_serreFibrations_proj M (TorusBorel ι n M)) R k' A hodd
     (fun _ _ _ ↦ isZero_singularCohomology_fiber_torusBorel_of_odd hM _) j m
-  -- The fibre inclusion of the chart at `b₀` is that fibre followed by the chart.
-  have hb₀ : b₀ ∈ (trivializationAt M (TorusBorel ι n M) b₀).baseSet :=
-    FiberBundle.mem_baseSet_trivializationAt' b₀
-  rw [← ModuleCat.epi_iff_surjective, torusBorelFiberInclusion_eq_fiberInclusion,
-    singularCohomologyMap_fiberInclusion_eq_of_joined (PathConnectedSpace.joined _
-      ((trivializationAt (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n))
-        b₀).toOpenPartialHomeomorph.symm (b₀, 1))),
-    ← trivialization_fiberInclusion_trivializationAt hb₀, Bundle.Trivialization.fiberInclusion_eq,
-    TopCat.singularCohomologyMap_comp]
+  -- The fibre inclusion of the chart at `b₀` is the chart followed by the inclusion of that fibre.
+  rw [← ModuleCat.epi_iff_surjective, torusBorelFiberInclusion_eq_fiberInclusion]
+  refine epi_singularCohomologyMap_fiberInclusion_of_trivializationAt
+    (FiberBundle.mem_baseSet_trivializationAt' b₀) ?_ _
+  rw [Bundle.Trivialization.fiberInclusion_eq, TopCat.singularCohomologyMap_comp]
   infer_instance
 
 /-- **Integral equivariant formality of torus spaces without odd cohomology.** Let `M` be a space
@@ -286,16 +318,11 @@ theorem exists_lerayHirsch_torusBorel_bijective (N : ℕ)
         (e d i) = b d i) ∧
       ∀ m ≤ N, Function.Bijective (TopCat.lerayHirsch
         (projHom (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) M) m e) := by
-  -- Restriction to the fibre is surjective; read it with the coefficients of the Leray–Hirsch map.
-  have hsurj (d : ℕ) : Function.Surjective (TopCat.singularCohomologyMap
-      (R := 𝟙_ (ModuleCat.{w} k)) (k := k) (M := 𝟙_ (ModuleCat.{w} k))
-      (TopCat.ofHom (torusBorelFiberInclusion M x₀)) d) :=
+  -- The vanishing hypothesis has the coefficients of the Leray–Hirsch map, `𝟙_ (ModuleCat k)`,
+  -- which is `ModuleCat.of k k` by definition.
+  obtain ⟨e, he, h⟩ := exists_lerayHirsch_torusBorel_bijective_of_surjective b x₀ fun d ↦
     surjective_singularCohomologyMap_torusBorelFiberInclusion hodd x₀ d
-  refine ⟨fun d i ↦ Function.surjInv (hsurj d) (b d i),
-    fun d i ↦ Function.surjInv_eq (hsurj d) (b d i),
-    lerayHirsch_torusBorel_bijective N hM _ x₀ fun d hd ↦ ?_⟩
-  simp only [Function.surjInv_eq (hsurj d)]
-  exact hb d hd
+  exact ⟨e, he, fun m hm ↦ h m (fun d hd ↦ hM d (hd.trans hm)) fun d hd ↦ hb d (hd.trans hm)⟩
 
 end EvenCohomology
 
