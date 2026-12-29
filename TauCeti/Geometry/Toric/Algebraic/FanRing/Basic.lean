@@ -1,0 +1,435 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.LinearAlgebra.Basis.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
+
+import Mathlib.Algebra.MonoidAlgebra.Module
+import Mathlib.Algebra.MvPolynomial.Eval
+
+/-!
+# The monoid ring of a fan
+
+Let `C` be a family of submonoids of a commutative monoid `N`, for instance the lattice points
+`σ ∩ N` of the cones `σ` of a fan. The *monoid ring of the fan*, `TauCeti.Toric.FanRing R C`, has a
+basis of symbols `z^p`, one for each `p` in the support `⋃ σ ∈ C, σ`, with the product
+`z^p z^q = z^(p + q)` if `p` and `q` lie in a common member of `C`, and `z^p z^q = 0` otherwise. Its
+spectrum is the union of the affine toric schemes `Spec R[σ ∩ N]`, glued along toric strata; it is
+the local model of the central fibre of a toric degeneration.
+
+The ring is defined here by generators `z^p`, `p ∈ N`, and relations. That it has the expected basis
+is a theorem, which needs the members of `C` to meet in faces (`TauCeti.Toric.MeetInFaces`). It is
+deduced from the restrictions `FanRing R C → R[σ]` to the members of `C`.
+
+## Main declarations
+
+* `TauCeti.Toric.MeetInFaces`: any two members of a family of submonoids meet in a face of each.
+* `TauCeti.Toric.FanRing`: the monoid ring of a family of submonoids, with its monomials
+  `TauCeti.Toric.FanRing.monomial` and its universal property `TauCeti.Toric.FanRing.lift`.
+* `TauCeti.Toric.FanRing.ofMember` and `TauCeti.Toric.FanRing.toMember`: the algebra homomorphisms
+  `R[σ] → FanRing R C → R[σ]` for a member `σ`, whose composite is the identity. The second one
+  kills the monomials off `σ`.
+* `TauCeti.Toric.FanRing.basis`: the monomials `z^p`, `p` in the support, form a basis.
+* `TauCeti.Toric.FanRing.eq_zero_of_forall_toMember_eq_zero`: the restrictions to members that cover
+  the support are jointly injective.
+* `TauCeti.Toric.FanRing.equivOfGreatest`: if `C` has a greatest member `σ`, then `FanRing R C` is
+  the monoid algebra `R[σ]`.
+
+## References
+
+* M. Gross, B. Siebert, *From real affine geometry to complex geometry*, Ann. of Math. **174**
+  (2011), the paragraph before Construction 1.17.
+* K. Chan, N. C. Leung, Z. N. Ma, *Geometry of the Maurer–Cartan equation near degenerate
+  Calabi–Yau varieties*, J. Differential Geom. **125** (2023), §2.3.
+-/
+
+public noncomputable section
+
+open MvPolynomial
+
+namespace TauCeti.Toric
+
+variable {R N : Type*} [CommRing R] [AddCommMonoid N] {C : Set (AddSubmonoid N)}
+  {σ τ : AddSubmonoid N} {p q : N}
+
+/-! ### Families of submonoids meeting in faces -/
+
+/-- Any two members of the family `C` of submonoids *meet in a face* of each: if a sum of two
+elements of one member lies in another member, then so do the two summands. -/
+def MeetInFaces (C : Set (AddSubmonoid N)) : Prop :=
+  ∀ σ ∈ C, ∀ τ ∈ C, ∀ p ∈ τ, ∀ q ∈ τ, p + q ∈ σ → p ∈ σ
+
+theorem meetInFaces_iff : MeetInFaces C ↔
+    ∀ σ ∈ C, ∀ τ ∈ C, ∀ p ∈ τ, ∀ q ∈ τ, p + q ∈ σ → p ∈ σ :=
+  Iff.rfl
+
+namespace MeetInFaces
+
+theorem mem_left (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ)
+    (h : p + q ∈ σ) : p ∈ σ :=
+  hC σ hσ τ hτ p hp q hq h
+
+theorem mem_right (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ)
+    (h : p + q ∈ σ) : q ∈ σ :=
+  hC σ hσ τ hτ q hq p hp (add_comm p q ▸ h)
+
+/-- If the summands lie in one member of the family, then their sum lies in another member if and
+only if all of them do. -/
+theorem add_mem_iff (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) (hq : q ∈ τ) :
+    p + q ∈ σ ↔ p ∈ σ ∧ q ∈ σ :=
+  ⟨fun h ↦ ⟨hC.mem_left hσ hτ hp hq h, hC.mem_right hσ hτ hp hq h⟩, fun h ↦ add_mem h.1 h.2⟩
+
+/-- If the summands of a finite sum lie in one member of the family, then the sum lies in another
+member if and only if all summands do. -/
+theorem sum_mem_iff {ι : Type*} {s : Finset ι} {f : ι → N} (hC : MeetInFaces C) (hσ : σ ∈ C)
+    (hτ : τ ∈ C) (hf : ∀ j ∈ s, f j ∈ τ) : ∑ j ∈ s, f j ∈ σ ↔ ∀ j ∈ s, f j ∈ σ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.forall_mem_insert] at hf
+    rw [Finset.sum_insert ha, hC.add_mem_iff hσ hτ hf.1 (sum_mem hf.2), ih hf.2,
+      Finset.forall_mem_insert]
+
+/-- If an element lies in one member of the family, then a positive multiple of it lies in another
+member if and only if the element does. -/
+theorem nsmul_mem_iff (hC : MeetInFaces C) (hσ : σ ∈ C) (hτ : τ ∈ C) (hp : p ∈ τ) {n : ℕ}
+    (hn : n ≠ 0) : n • p ∈ σ ↔ p ∈ σ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ nsmul_mem h n⟩
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  exact hC.mem_right hσ hτ (nsmul_mem hp n) hp (succ_nsmul p n ▸ h)
+
+/-- The preimages of a family meeting in faces meet in faces. -/
+theorem image_comap {N' : Type*} [AddCommMonoid N'] (hC : MeetInFaces C) (f : N' →+ N) :
+    MeetInFaces (AddSubmonoid.comap f '' C) := by
+  rintro _ ⟨σ, hσ, rfl⟩ _ ⟨τ, hτ, rfl⟩ p hp q hq h
+  exact hC.mem_left hσ hτ hp hq (map_add f p q ▸ h)
+
+end MeetInFaces
+
+/-! ### The ring and its monomials -/
+
+variable (R C) in
+/-- The relations of the monoid ring of a fan: `z^0 = 1`, `z^p = 0` for `p` off the support,
+`z^p z^q = z^(p + q)` if `p` and `q` lie in a common member of `C`, and `z^p z^q = 0` if not. -/
+def fanRingIdeal : Ideal (MvPolynomial N R) :=
+  Ideal.span ({X 0 - 1} ∪ {r | ∃ p, (∀ σ ∈ C, p ∉ σ) ∧ r = X p} ∪
+    {r | ∃ p q, (∃ σ ∈ C, p ∈ σ ∧ q ∈ σ) ∧ r = X p * X q - X (p + q)} ∪
+    {r | ∃ p q, (∀ σ ∈ C, ¬(p ∈ σ ∧ q ∈ σ)) ∧ r = X p * X q})
+
+variable (R C) in
+/-- The **monoid ring of a fan**, for a family `C` of submonoids of `N` such as the lattice points
+of the cones of a fan: the quotient of the polynomial ring on the symbols `z^p`, `p ∈ N`, by the
+relations `z^0 = 1`, `z^p = 0` if `p` lies in no member of `C`, `z^p z^q = z^(p + q)` if `p` and
+`q` lie in a common member, and `z^p z^q = 0` if they do not. For the empty family it is the zero
+ring. -/
+def FanRing : Type _ :=
+  MvPolynomial N R ⧸ fanRingIdeal R C
+
+namespace FanRing
+
+instance : CommRing (FanRing R C) :=
+  inferInstanceAs (CommRing (MvPolynomial N R ⧸ fanRingIdeal R C))
+
+instance : Algebra R (FanRing R C) :=
+  inferInstanceAs (Algebra R (MvPolynomial N R ⧸ fanRingIdeal R C))
+
+variable (R C) in
+/-- The quotient homomorphism from the polynomial ring on the symbols `z^p`. -/
+private def mk : MvPolynomial N R →ₐ[R] FanRing R C :=
+  Ideal.Quotient.mkₐ R (fanRingIdeal R C)
+
+private theorem mk_surjective : Function.Surjective (mk R C) :=
+  Ideal.Quotient.mkₐ_surjective R _
+
+private theorem mk_eq_zero {x : MvPolynomial N R} (hx : x ∈ fanRingIdeal R C) : mk R C x = 0 :=
+  Ideal.Quotient.eq_zero_iff_mem.2 hx
+
+variable (R C) in
+/-- The monomial `z^p` of the monoid ring of a fan. It is `0` if `p` lies off the support. -/
+def monomial (p : N) : FanRing R C :=
+  mk R C (X p)
+
+@[simp]
+theorem monomial_zero : monomial R C 0 = 1 := by
+  rw [monomial, ← map_one (mk R C), ← sub_eq_zero, ← map_sub]
+  exact mk_eq_zero (Ideal.subset_span (.inl (.inl (.inl rfl))))
+
+/-- The monomials off the support vanish. -/
+theorem monomial_eq_zero (hp : ∀ σ ∈ C, p ∉ σ) : monomial R C p = 0 :=
+  mk_eq_zero (Ideal.subset_span (.inl (.inl (.inr ⟨p, hp, rfl⟩))))
+
+/-- Monomials of a common member of the family multiply by adding exponents. -/
+theorem monomial_mul_monomial (hσ : σ ∈ C) (hp : p ∈ σ) (hq : q ∈ σ) :
+    monomial R C p * monomial R C q = monomial R C (p + q) := by
+  rw [monomial, monomial, monomial, ← map_mul, ← sub_eq_zero, ← map_sub]
+  exact mk_eq_zero (Ideal.subset_span (.inl (.inr ⟨p, q, ⟨σ, hσ, hp, hq⟩, rfl⟩)))
+
+/-- The product of two monomials whose exponents lie in no common member vanishes. -/
+theorem monomial_mul_monomial_eq_zero (h : ∀ σ ∈ C, p ∈ σ → q ∉ σ) :
+    monomial R C p * monomial R C q = 0 := by
+  rw [monomial, monomial, ← map_mul]
+  exact mk_eq_zero (Ideal.subset_span (.inr ⟨p, q, fun σ hσ hpq ↦ h σ hσ hpq.1 hpq.2, rfl⟩))
+
+/-- The monoid ring of the empty fan is zero. -/
+instance : Subsingleton (FanRing R (∅ : Set (AddSubmonoid N))) :=
+  subsingleton_of_zero_eq_one (by rw [← monomial_zero, monomial_eq_zero (by simp)])
+
+/-- The product of monomials with exponents in a common member of the family. -/
+theorem prod_monomial {ι : Type*} {s : Finset ι} {f : ι → N} (hσ : σ ∈ C)
+    (hf : ∀ j ∈ s, f j ∈ σ) : ∏ j ∈ s, monomial R C (f j) = monomial R C (∑ j ∈ s, f j) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.forall_mem_insert] at hf
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, ih hf.2,
+      monomial_mul_monomial hσ hf.1 (sum_mem hf.2)]
+
+/-- A power of a monomial on the support. -/
+theorem monomial_pow (hσ : σ ∈ C) (hp : p ∈ σ) (n : ℕ) :
+    monomial R C p ^ n = monomial R C (n • p) := by
+  simpa using prod_monomial (R := R) (s := Finset.range n) hσ fun _ _ ↦ hp
+
+/-- If the members of the family meet in faces, then the product of monomials whose exponents lie in
+no common member vanishes. -/
+theorem prod_monomial_eq_zero {ι : Type*} {s : Finset ι} {f : ι → N} (hC : MeetInFaces C)
+    (h : ∀ σ ∈ C, ∃ j ∈ s, f j ∉ σ) : ∏ j ∈ s, monomial R C (f j) = 0 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    have hC₀ : C = ∅ := Set.eq_empty_of_forall_notMem fun σ hσ ↦ by simpa using h σ hσ
+    subst hC₀
+    exact Subsingleton.elim _ _
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    by_cases hs : ∃ σ ∈ C, ∀ j ∈ s, f j ∈ σ
+    · obtain ⟨σ, hσ, hs⟩ := hs
+      rw [prod_monomial hσ hs]
+      refine monomial_mul_monomial_eq_zero fun τ hτ haτ hsτ ↦ ?_
+      obtain ⟨j, hj, hjτ⟩ := h τ hτ
+      rcases Finset.mem_insert.1 hj with rfl | hj
+      · exact hjτ haτ
+      · exact hjτ ((hC.sum_mem_iff hτ hσ hs).1 hsτ j hj)
+    · push Not at hs
+      rw [ih hs, mul_zero]
+
+/-! ### The universal property -/
+
+section Lift
+
+variable {A : Type*} [CommRing A] [Algebra R A]
+
+/-- The universal property of the monoid ring of a fan: elements `f p` of a commutative `R`-algebra
+satisfying the relations of the monomials `z^p` define an algebra homomorphism. -/
+def lift (f : N → A) (zero : f 0 = 1) (eq_zero : ∀ p, (∀ σ ∈ C, p ∉ σ) → f p = 0)
+    (mul : ∀ σ ∈ C, ∀ p ∈ σ, ∀ q ∈ σ, f p * f q = f (p + q))
+    (mul_eq_zero : ∀ p q, (∀ σ ∈ C, p ∈ σ → q ∉ σ) → f p * f q = 0) : FanRing R C →ₐ[R] A :=
+  Ideal.Quotient.liftₐ (fanRingIdeal R C) (aeval f) <| by
+    refine fun x hx ↦ RingHom.mem_ker.1 (Ideal.span_le.2 ?_ hx)
+    rintro _ (((rfl | ⟨p, hp, rfl⟩) | ⟨p, q, ⟨σ, hσ, hp, hq⟩, rfl⟩) | ⟨p, q, h, rfl⟩)
+    · simp [zero]
+    · simp [eq_zero p hp]
+    · simp [mul σ hσ p hp q hq]
+    · simp [mul_eq_zero p q fun σ hσ hp hq ↦ h σ hσ ⟨hp, hq⟩]
+
+@[simp]
+theorem lift_monomial (f : N → A) (zero eq_zero mul mul_eq_zero) (p : N) :
+    lift (R := R) (C := C) f zero eq_zero mul mul_eq_zero (monomial R C p) = f p :=
+  (Ideal.Quotient.liftₐ_apply _ _ _ _).trans <| (Ideal.Quotient.lift_mk _ _ _).trans <| aeval_X f p
+
+/-- Algebra homomorphisms from the monoid ring of a fan agree if they agree on the monomials of its
+support. -/
+@[ext]
+theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A] {f g : FanRing R C →ₐ[R] A}
+    (h : ∀ σ ∈ C, ∀ p ∈ σ, f (monomial R C p) = g (monomial R C p)) : f = g := by
+  have hfg : f.comp (mk R C) = g.comp (mk R C) := by
+    refine MvPolynomial.algHom_ext fun p ↦ ?_
+    change f (monomial R C p) = g (monomial R C p)
+    by_cases hp : ∃ σ ∈ C, p ∈ σ
+    · obtain ⟨σ, hσ, hp⟩ := hp
+      exact h σ hσ p hp
+    · push Not at hp
+      simp [monomial_eq_zero hp]
+  exact (AlgHom.cancel_right mk_surjective).1 hfg
+
+end Lift
+
+/-! ### Members of the family -/
+
+variable (R) in
+/-- The algebra homomorphism `R[σ] → FanRing R C` of a member `σ` of the family, `z^p ↦ z^p`. -/
+def ofMember (hσ : σ ∈ C) : AddMonoidAlgebra R σ →ₐ[R] FanRing R C :=
+  AddMonoidAlgebra.lift R (FanRing R C) σ
+    { toFun p := monomial R C p.toAdd
+      map_one' := monomial_zero
+      map_mul' p q := (monomial_mul_monomial hσ p.toAdd.property q.toAdd.property).symm }
+
+@[simp]
+theorem ofMember_single (hσ : σ ∈ C) (p : σ) (r : R) :
+    ofMember R hσ (AddMonoidAlgebra.single p r) = r • monomial R C (p : N) :=
+  AddMonoidAlgebra.lift_single _ _ _
+
+open Classical in
+variable (R) in
+/-- The restriction `FanRing R C → R[σ]` to a member `σ` of a family meeting in faces: the algebra
+homomorphism fixing the monomials `z^p` with `p ∈ σ` and killing the others. -/
+def toMember (hC : MeetInFaces C) (hσ : σ ∈ C) :
+    FanRing R C →ₐ[R] AddMonoidAlgebra R σ :=
+  lift (fun p ↦ if hp : p ∈ σ then AddMonoidAlgebra.single ⟨p, hp⟩ 1 else 0)
+    (by rw [dite_eq_left (zero_mem σ), AddMonoidAlgebra.one_def]; rfl)
+    (fun p hp ↦ dite_eq_right (hp σ hσ))
+    (fun τ hτ p hp q hq ↦ by
+      by_cases h : p ∈ σ ∧ q ∈ σ
+      · simp [h.1, h.2, add_mem h.1 h.2, AddMonoidAlgebra.single_mul_single]
+      · rw [dite_eq_right (mt (hC.add_mem_iff hσ hτ hp hq).1 h)]
+        rcases not_and_or.1 h with h | h <;> simp [h])
+    (fun p q h ↦ by
+      by_cases hp : p ∈ σ
+      · simp [h σ hσ hp]
+      · simp [hp])
+
+theorem toMember_monomial (hC : MeetInFaces C) (hσ : σ ∈ C) (hp : p ∈ σ) :
+    toMember R hC hσ (monomial R C p) = AddMonoidAlgebra.single ⟨p, hp⟩ 1 := by
+  simp [toMember, hp]
+
+theorem toMember_monomial_eq_zero (hC : MeetInFaces C) (hσ : σ ∈ C) (hp : p ∉ σ) :
+    toMember R hC hσ (monomial R C p) = 0 := by
+  simp [toMember, hp]
+
+/-- The monoid algebra `R[σ]` of a member is a retract of the monoid ring of the fan. -/
+@[simp]
+theorem toMember_ofMember (hC : MeetInFaces C) (hσ : σ ∈ C) (x : AddMonoidAlgebra R σ) :
+    toMember R hC hσ (ofMember R hσ x) = x := by
+  have h : (toMember R hC hσ).comp (ofMember R hσ) = AlgHom.id R _ := by
+    ext p
+    simp [toMember_monomial hC hσ p.property]
+  exact DFunLike.congr_fun h x
+
+theorem toMember_surjective (hC : MeetInFaces C) (hσ : σ ∈ C) :
+    Function.Surjective (toMember R hC hσ) :=
+  fun x ↦ ⟨ofMember R hσ x, toMember_ofMember hC hσ x⟩
+
+theorem ofMember_injective (hC : MeetInFaces C) (hσ : σ ∈ C) :
+    Function.Injective (ofMember R hσ) :=
+  Function.LeftInverse.injective (toMember_ofMember hC hσ)
+
+/-! ### The basis of monomials -/
+
+variable (R C) in
+/-- The monomials of the support span the monoid ring of a fan. This needs no condition on the
+family. -/
+theorem span_range_monomial :
+    Submodule.span R (Set.range fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N)) = ⊤ := by
+  set S := Submodule.span R (Set.range fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N))
+  have hmem (p : N) : monomial R C p ∈ S := by
+    by_cases hp : ∃ σ ∈ C, p ∈ σ
+    · exact Submodule.subset_span ⟨⟨p, hp⟩, rfl⟩
+    · push Not at hp
+      simp [monomial_eq_zero hp]
+  have hmul (x : FanRing R C) (hx : x ∈ S) (q : N) : x * monomial R C q ∈ S := by
+    induction hx using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨p, rfl⟩ := hx
+      by_cases h : ∃ σ ∈ C, (p : N) ∈ σ ∧ q ∈ σ
+      · obtain ⟨σ, hσ, hp, hq⟩ := h
+        simpa only [monomial_mul_monomial hσ hp hq] using hmem _
+      · push Not at h
+        simp [monomial_mul_monomial_eq_zero h]
+    | zero => simp
+    | add x y _ _ hx hy => simpa [add_mul] using add_mem hx hy
+    | smul r x _ hx => simpa using S.smul_mem r hx
+  refine eq_top_iff.2 fun x _ ↦ ?_
+  obtain ⟨x, rfl⟩ := mk_surjective x
+  induction x using MvPolynomial.induction_on with
+  | C r =>
+    have h := S.smul_mem r (hmem 0)
+    rwa [monomial_zero, ← Algebra.algebraMap_eq_smul_one, ← (mk R C).commutes] at h
+  | add x y hx hy => simpa using add_mem (hx trivial) (hy trivial)
+  | mul_X x p hx => simpa [monomial] using hmul _ (hx trivial) p
+
+/-- The coefficient at `p ∈ σ` of the restriction to `σ` of a combination of monomials. -/
+private theorem coeff_toMember_linearCombination (hC : MeetInFaces C) (hσ : σ ∈ C)
+    (l : {p // ∃ σ ∈ C, p ∈ σ} →₀ R) (hp : p ∈ σ) :
+    (toMember R hC hσ (Finsupp.linearCombination R
+      (fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N)) l)).coeff ⟨p, hp⟩ =
+        l ⟨p, σ, hσ, hp⟩ := by
+  classical
+  induction l using Finsupp.induction_linear with
+  | zero => simp
+  | add l m hl hm => simp [hl, hm]
+  | single q r =>
+    by_cases hq : (q : N) ∈ σ
+    · simp [toMember_monomial hC hσ hq, Finsupp.single_apply, Subtype.ext_iff]
+    · have hqp : (q : N) ≠ p := fun h ↦ hq (h ▸ hp)
+      simp [toMember_monomial_eq_zero hC hσ hq, Subtype.ext_iff, hqp]
+
+/-- If the members of the family meet in faces, then the monomials of the support are linearly
+independent. -/
+theorem linearIndependent_monomial (hC : MeetInFaces C) :
+    LinearIndependent R fun p : {p // ∃ σ ∈ C, p ∈ σ} ↦ monomial R C (p : N) := by
+  refine linearIndependent_iff.2 fun l hl ↦ Finsupp.ext fun ⟨p, σ, hσ, hp⟩ ↦ ?_
+  simpa [hl] using (coeff_toMember_linearCombination hC hσ l hp).symm
+
+variable (R) in
+/-- The basis of the monoid ring of a fan given by the monomials of its support, for a family whose
+members meet in faces. -/
+def basis (hC : MeetInFaces C) :
+    Module.Basis {p // ∃ σ ∈ C, p ∈ σ} R (FanRing R C) :=
+  .mk (linearIndependent_monomial hC) (span_range_monomial R C).ge
+
+@[simp]
+theorem basis_apply (hC : MeetInFaces C) (p : {p // ∃ σ ∈ C, p ∈ σ}) :
+    basis R hC p = monomial R C (p : N) :=
+  Module.Basis.mk_apply _ _ _
+
+/-- The coefficients of the restriction to a member are the coordinates in the basis of
+monomials. -/
+theorem coeff_toMember (hC : MeetInFaces C) (hσ : σ ∈ C) (x : FanRing R C) (p : σ) :
+    (toMember R hC hσ x).coeff p = (basis R hC).repr x ⟨p, σ, hσ, p.property⟩ := by
+  rw [← coeff_toMember_linearCombination hC hσ _ p.property]
+  congr
+  simpa [Module.Basis.linearCombination_repr, Function.comp_def, funext (basis_apply hC)] using
+    ((basis R hC).linearCombination_repr x).symm
+
+/-- The restrictions to members `σ ∈ D` which cover the support are jointly injective. -/
+theorem eq_zero_of_forall_toMember_eq_zero (hC : MeetInFaces C) {D : Set (AddSubmonoid N)}
+    (hDC : D ⊆ C) (hD : ∀ σ ∈ C, ∀ p ∈ σ, ∃ τ ∈ D, p ∈ τ) {x : FanRing R C}
+    (hx : ∀ σ, ∀ hσ : σ ∈ D, toMember R hC (hDC hσ) x = 0) : x = 0 := by
+  refine (basis R hC).ext_elem fun ⟨p, σ, hσ, hp⟩ ↦ ?_
+  obtain ⟨τ, hτ, hpτ⟩ := hD σ hσ p hp
+  have h := coeff_toMember hC (hDC hτ) x ⟨p, hpτ⟩
+  simpa [hx τ hτ] using h.symm
+
+/-- The monoid ring of a nonempty fan over a nontrivial ring is nontrivial. -/
+theorem nontrivial [Nontrivial R] (hC : MeetInFaces C) (hne : C.Nonempty) :
+    Nontrivial (FanRing R C) :=
+  (toMember R hC hne.some_mem).toRingHom.domain_nontrivial
+
+/-- If the family has a greatest member `σ`, as for the faces of a single cone, then its monoid ring
+is the monoid algebra `R[σ]`. -/
+def equivOfGreatest (hC : MeetInFaces C) (hσ : IsGreatest C σ) :
+    FanRing R C ≃ₐ[R] AddMonoidAlgebra R σ :=
+  .ofAlgHom (toMember R hC hσ.1) (ofMember R hσ.1)
+    (AlgHom.ext fun x ↦ toMember_ofMember hC hσ.1 x)
+    (algHom_ext fun τ hτ p hp ↦ by simp [toMember_monomial hC hσ.1 (hσ.2 hτ hp)])
+
+@[simp]
+theorem equivOfGreatest_apply (hC : MeetInFaces C) (hσ : IsGreatest C σ) (x : FanRing R C) :
+    equivOfGreatest hC hσ x = toMember R hC hσ.1 x :=
+  (rfl)
+
+@[simp]
+theorem equivOfGreatest_symm_apply (hC : MeetInFaces C) (hσ : IsGreatest C σ)
+    (x : AddMonoidAlgebra R σ) : (equivOfGreatest hC hσ).symm x = ofMember R hσ.1 x :=
+  (rfl)
+
+end FanRing
+
+end TauCeti.Toric
