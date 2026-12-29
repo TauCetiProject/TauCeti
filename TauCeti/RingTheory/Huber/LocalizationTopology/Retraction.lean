@@ -43,17 +43,16 @@ variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 
 section
 
-variable [DecidableEq B]
-
 omit [IsTopologicalRing A] [IsTopologicalRing B] in
 /-- An additive map `r : S' → S` restricting to `σ` on `B` and linear over `S` is continuous
 for the localization topologies when `σ` is continuous at zero. -/
 private theorem continuous_localized_retraction [SeparatelyContinuousMul A]
     [SeparatelyContinuousMul B] (P : PairOfDefinition A)
-    (P' : PairOfDefinition B) (T : Finset A) (s : A) (S : Type*) [CommRing S] [Algebra A S]
+    (P' : PairOfDefinition B) (T : Set A) (T' : Set B) (hT' : T' ⊆ algebraMap A B '' T)
+    (s : A) (S : Type*) [CommRing S] [Algebra A S]
     [IsLocalization.Away s S] (hden : HasDenominatorPower P T s S) (S' : Type*) [CommRing S']
     [Algebra B S'] [IsLocalization.Away (algebraMap A B s) S']
-    (hden' : HasDenominatorPower P' (T.image (algebraMap A B)) (algebraMap A B s) S')
+    (hden' : HasDenominatorPower P' T' (algebraMap A B s) S')
     (σ : B →ₗ[A] A) (hσ : ContinuousAt σ 0) (r : S' →+ S)
     (hrB : ∀ b : B, r (algebraMap B S' b) = algebraMap A S (σ b))
     (hrF : ∀ x : S, ∀ y : S',
@@ -71,7 +70,7 @@ private theorem continuous_localized_retraction [SeparatelyContinuousMul A]
   refine ⟨m, fun x hx b hb ↦ hn ?_⟩
   rw [mul_comm, ← Algebra.smul_def, ← Subring.smul_def b]
   refine AddMonoidHom.map_smul_mem_of_mem_span r N.toAddSubmonoid (P'.idealOfDefinition ^ m) ?_
-    (locSubring_subset_span_image P P' T s S S' hx) b hb
+    (locSubring_subset_span_image P P' T T' hT' s S S' hx) b hb
   intro z hz i hi
   obtain ⟨a, ha, rfl⟩ := hz
   rw [Subring.smul_def, Algebra.smul_def, mul_comm, hrF, hrB]
@@ -80,6 +79,8 @@ private theorem continuous_localized_retraction [SeparatelyContinuousMul A]
   rw [mul_comm]
   exact locIdealImage_mul_locSubring_subset P T s S n
     (Set.mul_mem_mul (algebraMap_mem_locIdealImage P T s S hj) ha)
+
+variable [DecidableEq B]
 
 /-- A continuous linear retraction `σ : B → A` induces a continuous `A⟨T/s⟩`-linear retraction
 of the completed rational localization map. On coefficients from `B` it agrees with `σ`. -/
@@ -115,7 +116,8 @@ theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
   obtain ⟨r, hrB, hrF⟩ := LinearMap.exists_awayMap_mul_eq s S S' σ
   let F := IsLocalization.Away.map S S' (algebraMap A B) s
   have hrc : Continuous r := by
-    have hc := continuous_localized_retraction P P' T s S hden S' hden' σ hσ
+    have hc := continuous_localized_retraction P P' T (T.image (algebraMap A B))
+      (by rw [Finset.coe_image]) s S hden S' hden' σ hσ
       r hrB hrF
     rw [← locUniformSpace_toTopologicalSpace, ← locUniformSpace_toTopologicalSpace] at hc
     exact hc
