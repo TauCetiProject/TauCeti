@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Chain
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
@@ -155,14 +154,17 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
   have hJt (z : ℝ × ℝ) (x : F) (_ : x ∈ B) : ω.Tames (J z x) := (hJc z x).tames
   obtain ⟨φ, hφ, v, hv, hlim, hdlim⟩ := exists_subseq_tendstoLocallyUniformly_floerCylinderSet hKs
     hKt hJ hKsper hKtper hB hJt hw
-  obtain ⟨ym, hymper, hym, hymB, hvm⟩ :=
-    exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-      hJper hB hJt hLm hndm hv
-  obtain ⟨yp, hypper, hyp, hypB, hvp⟩ :=
-    exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper
-      hJper hB hJt hLp hndp hv
+  -- Chains of trajectories join `x₋` to `y₋` and `y₊` to `x₊`. The lemma on the ends of a limit is
+  -- for families of data; here the family is constant.
+  obtain ⟨-, -, ym, yp, ⟨hymper, hym, hymB, hvm, -, hcm⟩, ⟨hypper, hyp, hypB, hvp, -, hcp⟩,
+      hends⟩ :=
+    exists_ends_of_tendstoLocallyUniformly_of_mem_floerCylinderSet (c := fun _ ↦ ()) (c₀ := ())
+      (fun _ : Unit ↦ hcyl) (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (fun _ ↦ hKsper)
+      (fun _ ↦ hKtper) (fun _ ↦ hJper) hB (fun _ ↦ hJt) hLm hLp hndm hndp hxm hxp
+      (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ (hwm (φ n)).tendsto_at 0)
+      fun n ↦ (hwp (φ n)).tendsto_at 0
   refine ⟨φ, hφ, v, hv, hlim, hdlim, ?_⟩
-  -- Chains of trajectories join `x₋` to `y₋` and `y₊` to `x₊`, and each raises the index.
+  -- Each member of a chain raises the index.
   obtain ⟨hJm₂, hHm₃⟩ := hcyl.contDiff_endData_neg (n := 2) (m := 3) (hJ.of_le (by simp))
     (hKt.of_le (by simp))
   obtain ⟨hJp₂, hHp₃⟩ := hcyl.contDiff_endData_pos (n := 2) (m := 3) (hJ.of_le (by simp))
@@ -175,10 +177,6 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
     t x (mem_univ x)
   have hJpc (t : ℝ) (x : F) := hcyl.compatible_almostComplex_pos (B := univ) (fun z x _ ↦ hJc z x)
     t x (mem_univ x)
-  have hcm := reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atBot hcyl hKt hJ
-    hKsper hKtper hJper hB hJt hLm hndm (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ hwm (φ n)) hvm
-  have hcp := reflTransGen_isActionIncreasingConnection_of_tendstoLocallyUniformly_atTop hcyl hKt hJ
-    hKtper hJper hB hJt hLp hndp (fun n ↦ hw (φ n)) hv hlim hdlim (fun n ↦ hwp (φ n)) hvp
   have hm := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHm₃ hHmper hJm₂ hJmper hB
     hJmc hLm hndm hregm hym hxm hcm
   have hp := eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHp₃ hHpper hJp₂ hJpper hB
@@ -189,9 +187,7 @@ theorem exists_subseq_tendstoUniformly_or_broken_of_orbitConleyZehnderIndex_eq_a
     (hreg v hv)
   rcases eq_or_ne xm ym with rfl | hmne
   · rcases eq_or_ne yp xp with rfl | hpne
-    · exact .inl ⟨hvm, hvp, (eq_and_eq_and_tendstoUniformly_of_hamiltonianAction_eq hcyl hKs hKt hJ
-        hKsper hKtper hJper hB hJt (fun n ↦ hw (φ n)) hv hlim hdlim hLm hLp hndm hndp hxm hxp hym
-        hyp (fun n ↦ hwm (φ n)) (fun n ↦ hwp (φ n)) hvm hvp rfl rfl).2.2⟩
+    · exact .inl ⟨hvm, hvp, (hends rfl rfl).2.2⟩
     · obtain ⟨hidx, hg⟩ :=
         orbitConleyZehnderIndex_eq_add_one_and_exists_isConnectingTrajectory_of_reflTransGen hω
           hHp₃ hHpper hJp₂ hJpper hB hJpc hLp hndp hregp hxp hyp hcp hpne (by linarith)
