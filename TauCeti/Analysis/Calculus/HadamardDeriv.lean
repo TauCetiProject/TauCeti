@@ -10,6 +10,7 @@ import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
+import Mathlib.Topology.Algebra.Group.Order
 import Mathlib.Topology.Sequences
 
 /-!
@@ -110,9 +111,8 @@ theorem hasDerivAt (hφ : HasHadamardDerivWithinAt φ dom D₀ φ' θ) {v : D}
   have hn : Tendsto (fun t : ℝ ↦ -t) (𝓝 0) (𝓝 0) := by
     simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).neg
   have h := right (-v) hneg (by simpa only [smul_neg, neg_smul] using hn.eventually hdom)
-  have hl : Tendsto (fun t : ℝ ↦ -t) (𝓝[<] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨hn.mono_left nhdsWithin_le_nhds,
-      Filter.Eventually.mono self_mem_nhdsWithin fun _ ht ↦ neg_pos.mpr ht⟩
+  have hl : Tendsto (fun t : ℝ ↦ -t) (𝓝[<] 0) (𝓝[>] 0) := by
+    simpa using tendsto_neg_nhdsLT (a := (0 : ℝ))
   simpa [Function.comp_def] using (h.comp hl).neg
 
 /-- **The chain rule for Hadamard derivatives**: if `φ` is Hadamard differentiable at `θ` within

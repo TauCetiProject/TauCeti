@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 public import TauCeti.Statistics.Semiparametric.ModelPaths
 import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Analysis.InnerProductSpace.Projection.Inner
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 /-!
 # Pathwise derivatives and efficient influence functions
@@ -184,9 +185,10 @@ theorem PathFamily.efficientInfluence_eq_of_hasDerivWithinAt (F : PathFamily �
       efficientInfluence F ψ' 0 = φ := by
   -- the embedding `r ↦ (r)` of `ℝ` into `ℝ¹`
   let L : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
-    (PiLp.continuousLinearEquiv 2 ℝ fun _ : Fin 1 ↦ ℝ).symm.toContinuousLinearMap ∘L
-      ContinuousLinearMap.pi fun _ ↦ ContinuousLinearMap.id ℝ ℝ
-  have hL r : L r = WithLp.toLp 2 fun _ ↦ r := by simp [L]
+    (PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 ↦ ℝ)).symm.toContinuousLinearMap
+  have hL r : L r = WithLp.toLp 2 fun _ ↦ r := by
+    ext i
+    simp [L, uniqueElim_const]
   let ψ₀ : Lp ℝ 2 P →L[ℝ] EuclideanSpace ℝ (Fin 1) := L ∘L innerSL ℝ φ
   have hder : HasPathwiseDerivative F
       (fun i t ↦ WithLp.toLp 2 fun _ ↦ value i t) ψ₀ := by
@@ -300,11 +302,8 @@ theorem efficientInfluence_eq_of_hasDerivWithinAt_tiltPath (P : Measure X)
   refine ⟨F, PathFamily.nonparametricTilts_path P,
     F.efficientInfluence_eq_of_hasDerivWithinAt (value := fun i t ↦ T (F.path i t)) hφmem ?_⟩
   intro i
-  have hin : ⟪φ, F.score i⟫_ℝ = ∫ x, φ x * i.val.1 x ∂P := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [PathFamily.nonparametricTilts_score P i] with x hx
-    rw [hx, Real.inner_apply]
+  have hin : ⟪φ, F.score i⟫_ℝ = ∫ x, φ x * i.val.1 x ∂P :=
+    L2.inner_eq_integral_mul (PathFamily.nonparametricTilts_score P i)
   rw [hin]
   simp_rw [F, PathFamily.nonparametricTilts_path]
   exact hT i.val.1 i.val.2 i.property.1 i.property.2.1 i.property.2.2
