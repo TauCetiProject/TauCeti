@@ -43,6 +43,7 @@ where `Hh₀` is `TauCeti.repeatedGaussianIntegral` of order zero. We use
   `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)` for every complex `z`.
 * `TauCeti.faddeeva_eq_integral`, `TauCeti.faddeeva_eq_integral_Ioi`: DLMF 7.7.2, both forms.
 * `TauCeti.Complex.erfc_eq_mul_integral`: DLMF 7.7.1.
+* `TauCeti.Complex.norm_erfc_le_one`: `|erfc z| ≤ 1` for `|ph z| ≤ π/4`.
 * `TauCeti.integral_cexp_neg_sq_mul_sq_div_sq_add_sq`: its scaled form
   `∫₀^∞ e^{−w²t²}/(t² + x²) dt = π/(2x) e^{w²x²} erfc(wx)` for real `x > 0`.
 
@@ -285,6 +286,24 @@ theorem Complex.erfc_eq_mul_integral {z : ℂ} (hz : |z.im| ≤ z.re) :
   refine tendsto_nhds_unique (hc _ Complex.differentiable_erfc.continuous) (hR.congr' ?_)
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact (Complex.erfc_eq_mul_integral_of_re_pos (hpos ε hε).1 (hpos ε hε).2).symm
+
+/-- `|erfc z| ≤ 1` in the closed sector `|ph z| ≤ π/4`. -/
+theorem Complex.norm_erfc_le_one {z : ℂ} (hz : |z.im| ≤ z.re) : ‖Complex.erfc z‖ ≤ 1 := by
+  have hre : 0 ≤ (z ^ 2).re := by
+    rw [sq, mul_re]
+    nlinarith [abs_le.1 hz]
+  have hint : ‖∫ t in Ioi (0 : ℝ), cexp (-z ^ 2 * t ^ 2) / (t ^ 2 + 1)‖ ≤ π / 2 :=
+    (norm_integral_le_of_norm_le integrable_inv_one_add_sq.integrableOn
+      (.of_forall (norm_cexp_neg_mul_sq_div_sq_add_one_le hre))).trans_eq
+        (by simp [integral_Ioi_inv_one_add_sq])
+  have hexp : ‖cexp (-z ^ 2)‖ ≤ 1 := by
+    rw [Complex.norm_exp, neg_re]
+    exact Real.exp_le_one_iff.2 (neg_nonpos.2 hre)
+  calc ‖Complex.erfc z‖ ≤ 2 / π * 1 * (π / 2) := by
+        rw [Complex.erfc_eq_mul_integral hz, norm_mul, norm_mul, norm_div, norm_real, norm_ofNat,
+          Real.norm_of_nonneg Real.pi_pos.le]
+        gcongr
+    _ = 1 := by field_simp
 
 /-- **The scaled form of DLMF 7.7.1**: for real `x > 0` and `|ph w| ≤ π/4`, written as
 `|Im w| ≤ Re w`, `∫₀^∞ e^{−w²t²}/(t² + x²) dt = π/(2x) e^{w²x²} erfc(wx)`. -/
