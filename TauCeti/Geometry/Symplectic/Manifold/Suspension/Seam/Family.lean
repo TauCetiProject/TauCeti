@@ -79,6 +79,7 @@ for all times (`TauCeti.SmoothMappingTorus.contMDiff_seamFamily_family_of_contMD
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.contMDiff_seamFamily`: the vertical family is jointly smooth.
+* `TauCeti.SmoothMappingTorus.seamFamily_congr_fst`: the family does not depend on `s`.
 * `TauCeti.SmoothMappingTorus.mfderiv_symm_seamFamily`: the seam identity.
 * `TauCeti.SmoothMappingTorus.compatible_seamFamily`: the family is `σ`-compatible.
 * `TauCeti.SmoothMappingTorus.seamExtension_seamPath_of_mem_Icc`,
@@ -371,6 +372,12 @@ theorem contMDiff_seamFamily :
 theorem seamFamily_add_fst (p : (ℝ × ℝ) × M) :
     seamFamily hσ hJ₀ (p.1 + (1, 0), p.2) = seamFamily hσ hJ₀ p :=
   seamExtensionFamily_add_fst p
+
+/-- The vertical family does not depend on `s`. -/
+theorem seamFamily_congr_fst (s s' t : ℝ) (x : M) :
+    seamFamily hσ hJ₀ ((s, t), x) = seamFamily hσ hJ₀ ((s', t), x) :=
+  AlmostComplexStructure.ext fun v ↦
+    (seamFamily_apply hσ hJ₀ ((s, t), x) v).trans (seamFamily_apply hσ hJ₀ ((s', t), x) v).symm
 
 /-- The seam identity `dφ⁻¹ ∘ K_((s, t), x) = K_((s, t + 1), φ⁻¹ x) ∘ dφ⁻¹`. -/
 theorem mfderiv_symm_seamFamily (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2) :
