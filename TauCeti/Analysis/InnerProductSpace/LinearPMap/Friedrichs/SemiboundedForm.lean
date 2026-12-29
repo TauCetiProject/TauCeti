@@ -221,12 +221,6 @@ theorem IsFormCore.dense_toFormSpace {D : Submodule 𝕜 E} (hD : IsFormCore hS 
 
 /-! ### Sequences that are Cauchy for the form -/
 
-/-- The closed form on vectors of the domain of `S`, included in its domain. -/
-private theorem friedrichsClosedForm_form_inclusion (x y : S.domain) :
-    (friedrichsClosedForm hS).form (Submodule.inclusion (domain_le_friedrichsClosedForm hS) x)
-      (Submodule.inclusion (domain_le_friedrichsClosedForm hS) y) = ⟪S x, (y : E)⟫_𝕜 := by
-  rw [Submodule.inclusion_apply, Submodule.inclusion_apply, friedrichsClosedForm_form_coe]
-
 /-- The domain of `S` is dense in every form space of the closed form. -/
 private theorem denseRange_toFormSpace_inclusion {α : ℝ}
     (hα : (friedrichsClosedForm hS).IsAdmissibleShift α) :
@@ -246,7 +240,7 @@ theorem mem_domain_friedrichsClosedForm_iff {x : E} :
   obtain ⟨α, hα⟩ := (friedrichsClosedForm hS).exists_isAdmissibleShift
   rw [(isClosed_friedrichsClosedForm hS).mem_domain_iff_exists_tendsto hα
     (domain_le_friedrichsClosedForm hS) (denseRange_toFormSpace_inclusion hS hα) (-γ)]
-  simp only [friedrichsClosedForm_form_inclusion, neg_mul, ← sub_eq_add_neg]
+  simp only [Submodule.inclusion_apply, friedrichsClosedForm_form_coe, neg_mul, ← sub_eq_add_neg]
 
 /-- **The values of the closed form** (Kato, Chapter VI, §1.4, Theorem 1.17). If sequences `xₙ`
 and `yₙ` of the domain of `S` converge in `E` to `x` and `y` and are Cauchy for the form, then
@@ -266,8 +260,9 @@ theorem tendsto_inner_friedrichsClosedForm_form {s t : ℕ → S.domain}
   have h := (isClosed_friedrichsClosedForm hS).tendsto_form (-γ)
     (f := fun n ↦ Submodule.inclusion (domain_le_friedrichsClosedForm hS) (s n))
     (g := fun n ↦ Submodule.inclusion (domain_le_friedrichsClosedForm hS) (t n)) (x := x) (y := y)
-  simp only [← _root_.map_sub, friedrichsClosedForm_form_inclusion, Submodule.coe_inclusion,
-    neg_mul, ← sub_eq_add_neg] at h
+  simp only [← _root_.map_sub] at h
+  simp only [Submodule.inclusion_apply, friedrichsClosedForm_form_coe, neg_mul,
+    ← sub_eq_add_neg] at h
   exact h hsx hs hty ht
 
 end LinearPMap

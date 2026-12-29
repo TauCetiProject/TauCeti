@@ -46,13 +46,6 @@ namespace SemiboundedForm
 variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   {q : SemiboundedForm 𝕜 H}
 
-/-- `TauCeti.SemiboundedForm.form_eq_inner_operator`, with the vector of the operator domain
-included in the form domain by `Submodule.inclusion`. -/
-private theorem form_inclusion_eq_inner_operator (hd : Dense (q.domain : Set H))
-    (x : (q.operator hd).domain) (v : q.domain) :
-    q.form (Submodule.inclusion (q.domain_operator_le hd) x) v = ⟪q.operator hd x, (v : H)⟫_𝕜 := by
-  rw [Submodule.inclusion_apply, form_eq_inner_operator]
-
 /-- **The form domain through the operator.** Let a closed form `q` represent `A`, and let `α` be
 real. A vector `x` lies in the domain of `q` exactly when it is the limit in `H` of a sequence `xₙ`
 of the domain of `A` with `re ⟪A (xₙ - xₘ), xₙ - xₘ⟫ + α * ‖xₙ - xₘ‖ ^ 2 → 0` as `n, m → ∞`. -/
@@ -65,7 +58,7 @@ theorem mem_domain_iff_exists_tendsto_operator (hq : q.IsClosed) (hd : Dense (q.
   obtain ⟨β, hβ⟩ := q.exists_isAdmissibleShift
   rw [hq.mem_domain_iff_exists_tendsto hβ (q.domain_operator_le hd)
     (denseRange_toFormSpace_domain_operator hq hd hβ) α]
-  simp only [form_inclusion_eq_inner_operator, Submodule.coe_inclusion]
+  simp only [Submodule.inclusion_apply, form_eq_inner_operator]
 
 /-- **The values of the form through the operator.** Let a closed form `q` represent `A`, and let
 `α` be real. If sequences `sₙ` and `tₙ` of the domain of `A` converge in `H` to vectors `x` and `y`
@@ -83,7 +76,8 @@ theorem tendsto_inner_operator (hq : q.IsClosed) (hd : Dense (q.domain : Set H))
     Tendsto (fun n ↦ ⟪q.operator hd (s n), (t n : H)⟫_𝕜) atTop (𝓝 (q.form x y)) := by
   have h := hq.tendsto_form α (f := fun n ↦ Submodule.inclusion (q.domain_operator_le hd) (s n))
     (g := fun n ↦ Submodule.inclusion (q.domain_operator_le hd) (t n)) (x := x) (y := y)
-  simp only [← map_sub, form_inclusion_eq_inner_operator, Submodule.coe_inclusion] at h
+  simp only [← map_sub] at h
+  simp only [Submodule.inclusion_apply, form_eq_inner_operator] at h
   exact h hsx hs hty ht
 
 end SemiboundedForm

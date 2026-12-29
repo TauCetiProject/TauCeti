@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.RayleighQ
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Diagonal
 public import TauCeti.Examples.Analysis.InnerProductSpace.LinearPMap.Spectral.EssentialSpectrum
 public import TauCeti.Examples.Analysis.InnerProductSpace.Variational.WeightedPair.Basic
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Diagonal
@@ -93,17 +94,16 @@ theorem incl_injective : Function.Injective incl :=
     rw [incl_apply] at h
     exact (mul_eq_zero.1 h).resolve_left (inv_sqrt_ne_zero n)
 
-/-- The span of the basis vectors is dense. -/
-private theorem dense_span_stdBasis :
-    Dense (Submodule.span ℂ (range stdBasis) : Set ℓ²(ℕ, ℂ)) :=
-  Submodule.dense_iff_topologicalClosure_eq_top.2 stdBasis.dense_span
+/-- The inclusion of the form domain is self-adjoint, as its entries are real. -/
+theorem isSelfAdjoint_incl : IsSelfAdjoint incl :=
+  stdBasis.isSelfAdjoint_diagonal <| lp.ext <| funext fun n ↦ by
+    rw [lp.coeFn_star, Pi.star_apply, invSqrt_apply]
+    exact Complex.conj_ofReal _
 
 /-- The inclusion of the form domain has dense range. -/
 theorem denseRange_incl : DenseRange incl := by
-  refine dense_span_stdBasis.mono (Submodule.span_le (p := LinearMap.range
-    (incl : ℓ²(ℕ, ℂ) →ₗ[ℂ] ℓ²(ℕ, ℂ))) |>.2 (range_subset_iff.2 fun n ↦ ?_))
-  refine ⟨(((√((n : ℝ) + 1))⁻¹ : ℝ) : ℂ)⁻¹ • stdBasis n, ?_⟩
-  rw [coe_coe, _root_.map_smul, incl_stdBasis, inv_smul_smul₀ (inv_sqrt_ne_zero n)]
+  rw [← adjoint_injective_iff_denseRange, isSelfAdjoint_incl.adjoint_eq]
+  exact incl_injective
 
 /-- **Check.** The values of the form: `‖u‖² = ∑ (n + 1) |(incl u)ₙ|²`. -/
 theorem hasSum_norm_sq (u : ℓ²(ℕ, ℂ)) :
@@ -167,15 +167,9 @@ theorem isSelfAdjoint_diagSucc : IsSelfAdjoint diagSucc :=
 
 private theorem forall_inner_eq_iff {u y : ℓ²(ℕ, ℂ)} :
     (∀ v, form u v = ⟪y, incl v⟫_ℂ) ↔ u = incl y := by
-  have h : (∀ v, form u v = ⟪y, incl v⟫_ℂ) ↔ form u = innerSL ℂ y ∘L incl :=
-    ⟨fun h ↦ ContinuousLinearMap.ext h, fun h v ↦ DFunLike.congr_fun h v⟩
-  have hb (n : ℕ) : form u (stdBasis n) = (innerSL ℂ y ∘L incl) (stdBasis n) ↔
-      u n = incl y n := by
-    rw [← (starRingEnd ℂ).injective.eq_iff]
-    simp [incl_stdBasis]
-  rw [h]
-  exact ⟨fun h ↦ lp.ext <| funext fun n ↦ (hb n).1 (by rw [h]),
-    fun h ↦ stdBasis.ext_continuousLinearMap fun n ↦ (hb n).2 (by rw [← h])⟩
+  rw [ext_iff_inner_right ℂ]
+  refine forall_congr' fun v ↦ ?_
+  rw [innerSL_apply_apply, ← coe_coe, isSelfAdjoint_incl.isSymmetric y v]
 
 /-- **Check.** The form represents the diagonal operator with entries `n + 1`. -/
 theorem closedFormOperator_eq_diagSucc :
@@ -229,11 +223,11 @@ theorem incl_x_notMem_domain : incl WeightedPair.x ∉ diagSucc.domain := by
 
 /-- **Check.** The vectors `u` with `incl u` in the domain of `diagSucc` are dense in the form
 domain. -/
-theorem dense_preimage_domain : Dense {u | incl u ∈ diagSucc.domain} :=
-  dense_span_stdBasis.mono (Submodule.span_le (p := diagSucc.domain.comap
-    (incl : ℓ²(ℕ, ℂ) →ₗ[ℂ] ℓ²(ℕ, ℂ))) |>.2 (range_subset_iff.2 fun n ↦ by
-      rw [SetLike.mem_coe, Submodule.mem_comap, coe_coe, incl_stdBasis]
-      exact Submodule.smul_mem _ _ (stdBasis.self_mem_diagonalPMap_domain _ n)))
+theorem dense_preimage_domain : Dense {u | incl u ∈ diagSucc.domain} := by
+  rw [← closedFormOperator_eq_diagSucc, domain_closedFormOperator]
+  refine dense_preimage_closedFormDomain incl incl_injective form (z := ((0 : ℝ) : ℂ)) ?_
+  have h := isUnit_continuousLinearMapOfBilin_shiftedForm incl one_pos le_rfl form_coercive
+  rwa [← scalarShiftedForm_ofReal] at h
 
 /-! ### A line that does not reduce the operator -/
 
@@ -249,13 +243,8 @@ theorem rayleighQuotients_span_incl_x :
     diagSucc.rayleighQuotients (ℂ ∙ incl WeightedPair.x) = ∅ := by
   rw [rayleighQuotients_def, image_eq_empty, eq_empty_iff_forall_notMem]
   rintro x ⟨hx, h0⟩
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hx
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact h0 (by rw [← ha, zero_smul])
-  refine incl_x_notMem_domain ((Submodule.smul_mem_iff _ ha0).1 ?_)
-  rw [ha]
-  exact x.property
+  exact h0 (Submodule.disjoint_def.1
+    (Submodule.disjoint_span_singleton_of_notMem incl_x_notMem_domain) _ x.property hx)
 
 /-- **Check.** The line spanned by `incl v` does not reduce `diagSucc`. -/
 theorem not_isReducing_span_incl_x : ¬diagSucc.IsReducing (ℂ ∙ incl WeightedPair.x) := fun h ↦ by

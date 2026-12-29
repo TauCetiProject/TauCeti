@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.LinearPMap.Restrict
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
@@ -189,15 +190,12 @@ theorem IsReducing.inner_apply_eq_add_starProjection (hR : A.IsReducing U) (x : 
   set p : A.domain := ⟨_, hR.starProjection_mem_domain x.property⟩
   set q : A.domain := ⟨_, hR.sub_starProjection_mem_domain x.property⟩
   have hx : x = p + q := Subtype.ext (add_sub_cancel _ _).symm
-  have h₁ : ⟪A p, y - U.starProjection y⟫_𝕜 = 0 :=
-    Submodule.inner_right_of_mem_orthogonal
-      (hR.isInvariant.apply_mem p (U.starProjection_apply_mem x))
-      (U.sub_starProjection_mem_orthogonal y)
-  have h₂ : ⟪A q, U.starProjection y⟫_𝕜 = 0 :=
-    Submodule.inner_left_of_mem_orthogonal (U.starProjection_apply_mem y)
-      (hR.isInvariant_orthogonal.apply_mem q (U.sub_starProjection_mem_orthogonal x))
-  rw [inner_sub_right, sub_eq_zero] at h₁
-  rw [inner_sub_right, h₂, sub_zero, ← h₁, ← inner_add_left, ← map_add, ← hx]
+  rw [← Submodule.starProjection_orthogonal_val,
+    Submodule.inner_starProjection_right_of_mem
+      (hR.isInvariant.apply_mem p (U.starProjection_apply_mem x)),
+    Submodule.inner_starProjection_right_of_mem
+      (hR.isInvariant_orthogonal.apply_mem q (U.sub_starProjection_mem_orthogonal x)),
+    ← inner_add_left, ← map_add, ← hx]
 
 /-- **Reduction is self-intertwining of the projection.** A subspace reduces a partial linear map
 exactly when the orthogonal projection onto it intertwines the map with itself. -/
