@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Separable
 public import TauCeti.RingTheory.Unramified.AdjoinRoot
 
 import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.FieldTheory.Separable.Comp
 
 /-!
 # Adjoining a root of a separable monic polynomial is étale
@@ -68,8 +69,7 @@ theorem Monic.etale_adjoinRoot_iff (hf : f.Monic) :
 `R`. -/
 theorem isStandardEtale_adjoinRoot_X_pow_sub_X_sub_C {p : ℕ} (hp : 1 < p) (hchar : (p : R) = 0)
     (a : R) : Algebra.IsStandardEtale R (AdjoinRoot (X ^ p - X - C a : R[X])) :=
-  (monic_X_pow_sub_X_sub_C a hp).isStandardEtale_adjoinRoot <| by
-    simpa [sub_eq_add_neg] using
-      separable_C_mul_X_pow_add_C_mul_X_add_C (1 : R) (-1) (-a) hchar isUnit_one.neg
+  (monic_X_pow_sub_X_sub_C a hp).isStandardEtale_adjoinRoot
+    (separable_X_pow_sub_X_sub_C hchar a)
 
 end Polynomial
