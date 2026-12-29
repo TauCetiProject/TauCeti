@@ -87,6 +87,16 @@ theorem isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat
       · exact hX
       · exact hPZ
 
+/-- A property containing a zero object and closed under countable products is closed
+under isomorphisms. -/
+theorem isClosedUnderIsomorphisms_of_isClosedUnderProducts_nat
+    (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderLimitsOfShape (Discrete ℕ)] :
+    P.IsClosedUnderIsomorphisms := by
+  have : P.op.IsClosedUnderColimitsOfShape (Discrete ℕ) :=
+    .of_equivalence (Discrete.opposite ℕ)
+  have := isClosedUnderIsomorphisms_of_isClosedUnderCoproducts_nat P.op
+  exact inferInstanceAs P.op.unop.IsClosedUnderIsomorphisms
+
 /-- A property closed under limits of a connected shape is closed under isomorphisms. -/
 lemma isClosedUnderIsomorphisms_of_isClosedUnderLimitsOfShape (P : ObjectProperty C) (J : Type*)
     [Category* J] [IsConnected J] [P.IsClosedUnderLimitsOfShape J] :

@@ -15,7 +15,6 @@ import Mathlib.CategoryTheory.Generator.Preadditive
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Compact
 import TauCeti.Algebra.Homology.DerivedCategory.LocalizingGenerator
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
-import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 import TauCeti.RepresentationTheory.Smooth.Projective
 
 /-!

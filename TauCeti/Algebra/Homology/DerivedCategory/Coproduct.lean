@@ -11,7 +11,10 @@ public import TauCeti.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Homology.HomotopyCategory.Coproduct
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Localization.Coproducts
 import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.MorphismProperty.Limits
@@ -23,17 +26,13 @@ import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
 /-!
 # Coproducts in the derived category
 
-Let `C` be an abelian category with K-injective resolutions, for instance a Grothendieck abelian
-category such as the category of sheaves of modules on a ringed site.
+For exact coproducts in an abelian category `C`, homology preserves coproducts in the
+homotopy category. Quasi-isomorphisms are therefore stable under coproducts. The calculus of
+right fractions gives coproducts in the derived category and shows that localization preserves
+them. Thus the homology functors on the derived category also preserve coproducts.
 
-The derived category `D(C)` is a reflective subcategory of the homotopy category, via the
-K-injective replacement functor `TauCeti.kInjectiveReplacement`, and the homotopy category has the
-coproducts of `C` (`TauCeti.Algebra.Homology.HomotopyCategory.Coproduct`). Hence `D(C)` has all
-coproducts which exist in `C`, and the localization functor
-`DerivedCategory.Q : CochainComplex C ℤ ⥤ DerivedCategory C` preserves them: a coproduct in `D(C)`
-is represented by the degreewise coproduct of complexes.
-
-The coproducts of `C` are automatically exact
+If `C` has K-injective resolutions, the reflective embedding into the homotopy category
+gives coproducts independently of exactness. In this case the coproducts of `C` are exact
 (`TauCeti.HasKInjectiveResolutions.hasExactColimitsOfShape_discrete`): for monomorphisms
 `Xⱼ ⟶ Yⱼ` with cokernels `Zⱼ`, the coproduct of the distinguished triangles
 `Xⱼ ⟶ Yⱼ ⟶ Zⱼ ⟶ Xⱼ⟦1⟧` is distinguished, and its third object `∐ Zⱼ` has no homology in degree
@@ -59,29 +58,30 @@ open CategoryTheory Limits DerivedCategory MorphismProperty
 universe w' w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
-  [TauCeti.HasKInjectiveResolutions C]
 
 namespace DerivedCategory
 
 section
 
-variable {J : Type w'} [HasColimitsOfShape (Discrete J) C]
+variable [TauCeti.HasKInjectiveResolutions C] {J : Type w'} [HasColimitsOfShape (Discrete J) C]
 
 /-- The derived category of an abelian category with K-injective resolutions has the coproducts
 which exist in the abelian category: it is a reflective subcategory of the homotopy category. -/
-instance : HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
+local instance hasKInjectiveCoproducts : HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
   have : Reflective (TauCeti.kInjectiveReplacement C) :=
     { L := Qh, adj := TauCeti.kInjectiveReplacementAdjunction C }
   hasColimitsOfShape_of_reflective (TauCeti.kInjectiveReplacement C)
 
 /-- A coproduct in the derived category is represented by the degreewise coproduct of
 complexes. -/
-instance : PreservesColimitsOfShape (Discrete J) (Q : CochainComplex C ℤ ⥤ DerivedCategory C) :=
+local instance preservesKInjectiveCoproducts :
+    PreservesColimitsOfShape (Discrete J) (Q : CochainComplex C ℤ ⥤ DerivedCategory C) :=
   have := (TauCeti.kInjectiveReplacementAdjunction C).leftAdjoint_preservesColimits
   preservesColimitsOfShape_of_natIso (quotientCompQhIso C)
 
 /-- Placing objects in degree `n` preserves coproducts. -/
-instance (n : ℤ) : PreservesColimitsOfShape (Discrete J) (singleFunctor C n) :=
+local instance preservesKInjectiveSingle (n : ℤ) :
+    PreservesColimitsOfShape (Discrete J) (singleFunctor C n) :=
   preservesColimitsOfShape_of_natIso (singleFunctorIsoCompQ C n).symm
 
 omit [HasDerivedCategory.{w} C] in
@@ -95,11 +95,10 @@ theorem _root_.TauCeti.HasKInjectiveResolutions.hasExactColimitsOfShape_discrete
   have : (monomorphisms C).IsStableUnderCoproductsOfShape J := by
     refine MorphismProperty.IsStableUnderCoproductsOfShape.mk (monomorphisms C) J ?_
     intro X Y _ _ f hf
-    let S (j : J) : ShortComplex C := ShortComplex.mk (f j) _ (cokernel.condition _)
-    have hS (j : J) : (S j).ShortExact :=
-      { exact := ShortComplex.exact_cokernel _
-        mono_f := hf j
-        epi_g := inferInstanceAs (Epi (cokernel.π _)) }
+    let S (j : J) := ShortComplex.cokernelSequence (f j)
+    have hS (j : J) : (S j).ShortExact := by
+      have : Mono (f j) := hf j
+      exact TauCeti.cokernelSequence_shortExact (f j)
     -- The third object of the coproduct of the triangles is `∐ Zⱼ` placed in degree zero.
     let T := Pretriangulated.coproductTriangle fun j ↦ (hS j).singleTriangle
     have hT : T ∈ distTriang _ :=
@@ -124,11 +123,62 @@ theorem _root_.TauCeti.HasKInjectiveResolutions.hasExactColimitsOfShape_discrete
   exact MorphismProperty.colimMap (W := monomorphisms C) f fun j ↦
     (NatTrans.mono_iff_mono_app f).1 ‹_› j
 
-/-- The homology functors of the derived category preserve coproducts. -/
+end
+
+attribute [instance 100] TauCeti.HasKInjectiveResolutions.hasExactColimitsOfShape_discrete
+
+section
+
+variable {J : Type w'} [HasColimitsOfShape (Discrete J) C]
+  [HasExactColimitsOfShape (Discrete J) C]
+
+/-- Homology on the homotopy category preserves exact coproducts. -/
+instance (n : ℤ) : PreservesColimitsOfShape (Discrete J)
+    (HomotopyCategory.homologyFunctor C (.up ℤ) n) where
+  preservesColimit {G} := by
+    let H := HomotopyCategory.quotient C (.up ℤ)
+    let K : Discrete J ⥤ CochainComplex C ℤ := Discrete.functor fun j ↦ H.objPreimage (G.obj ⟨j⟩)
+    let e : K ⋙ H ≅ G := Discrete.natIso fun j ↦ H.objObjPreimageIso (G.obj j)
+    have : PreservesColimitsOfShape (Discrete J)
+        (H ⋙ HomotopyCategory.homologyFunctor C (.up ℤ) n) :=
+      preservesColimitsOfShape_of_natIso (HomotopyCategory.homologyFunctorFactors C (.up ℤ) n).symm
+    have : PreservesColimit (K ⋙ H) (HomotopyCategory.homologyFunctor C (.up ℤ) n) :=
+      TauCeti.preservesColimit_comp_of_preservesColimit H _
+    exact preservesColimit_of_iso_diagram _ e
+
+/-- Exact coproducts preserve quasi-isomorphisms in the homotopy category. -/
+instance : (HomotopyCategory.quasiIso C (.up ℤ)).IsStableUnderCoproductsOfShape J := by
+  refine MorphismProperty.IsStableUnderCoproductsOfShape.mk _ J ?_
+  intro X Y _ _ f hf n
+  let H := HomotopyCategory.homologyFunctor C (.up ℤ) n
+  have (j : J) : IsIso (H.map (f j)) := hf j n
+  have h := TauCeti.sigmaComparison_map_sigmaMap H f
+  rw [← (IsIso.inv_comp_eq _).2 h.symm]
+  infer_instance
+
+/-- The derived category has the exact coproducts of the abelian category. -/
+instance : HasColimitsOfShape (Discrete J) (DerivedCategory C) :=
+  Localization.hasCoproductsOfShape_of_hasRightCalculusOfFractions
+    Qh (HomotopyCategory.quasiIso C (.up ℤ)) J
+
+/-- Localization of the homotopy category preserves exact coproducts. -/
+instance : PreservesColimitsOfShape (Discrete J)
+    (Qh : HomotopyCategory C (.up ℤ) ⥤ DerivedCategory C) :=
+  Localization.preservesCoproductsOfShape_of_hasRightCalculusOfFractions
+    Qh (HomotopyCategory.quasiIso C (.up ℤ)) J
+
+/-- Localization of complexes preserves exact coproducts. -/
+instance : PreservesColimitsOfShape (Discrete J) (Q : CochainComplex C ℤ ⥤ DerivedCategory C) :=
+  preservesColimitsOfShape_of_natIso (quotientCompQhIso C)
+
+/-- Placing objects in degree `n` preserves exact coproducts. -/
+instance (n : ℤ) : PreservesColimitsOfShape (Discrete J) (singleFunctor C n) :=
+  preservesColimitsOfShape_of_natIso (singleFunctorIsoCompQ C n).symm
+
+/-- The homology functors of the derived category preserve exact coproducts. -/
 instance (n : ℤ) :
     PreservesColimitsOfShape (Discrete J) (homologyFunctor C n) where
   preservesColimit {G} := by
-    have := TauCeti.HasKInjectiveResolutions.hasExactColimitsOfShape_discrete C J
     -- represent the diagram by complexes, and compute its coproduct degreewise
     let K : Discrete J ⥤ CochainComplex C ℤ := Discrete.functor fun j ↦ Q.objPreimage (G.obj ⟨j⟩)
     let e : K ⋙ Q ≅ G := Discrete.natIso fun j ↦ Q.objObjPreimageIso (G.obj j)
@@ -139,6 +189,8 @@ instance (n : ℤ) :
     exact preservesColimit_of_iso_diagram _ e
 
 end
+
+variable [TauCeti.HasKInjectiveResolutions C]
 
 open CochainComplex in
 /-- If every map from each `Xᵢ` placed in degree `n` to `N` vanishes, then so does every map from
