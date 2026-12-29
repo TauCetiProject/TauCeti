@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.Units
+public import TauCeti.Geometry.Lie.Subgroup.LinearTangent.Basic
 public import Mathlib.Order.Minimal
 import TauCeti.Topology.Connected.Basic
 
@@ -26,8 +26,6 @@ to a maximal one inside `L`, even if `L` is not closed.
 public section
 
 open Topology Set
-
-attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace Subgroup
 
@@ -59,15 +57,12 @@ theorem exists_maximalUnipotent {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
   let S := {W : Subgroup G | U ≤ W ∧ W.IsClosedConnectedUnipotent ρ L}
   have hu : U ∈ S := ⟨le_rfl, hUL, hU, inferInstance, hn⟩
   obtain ⟨V, ⟨huv, hv⟩, hmax⟩ := exists_maximalFor_of_wellFoundedGT
-    (· ∈ S) (fun W ↦ (W.map ρ).linearLieSubalgebra) ⟨U, hu⟩
+    (· ∈ S) (linearTangent ρ) ⟨U, hu⟩
   refine ⟨V, huv, hv, ?_⟩
   intro W hw hvw
-  have he := hmax (j := W) ⟨huv.trans hvw, hw⟩
-    (Subgroup.linearLieSubalgebra_mono (Subgroup.map_mono hvw))
-  have hconn : IsConnected (W : Set G) := isConnected_iff_connectedSpace.mpr hw.connected
-  apply (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
-  exact Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hw.closed)
-    (hconn.image ρ hρ.continuous.continuousOn).isPreconnected he
+  have he := hmax (j := W) ⟨huv.trans hvw, hw⟩ (linearTangent_mono ρ hvw)
+  have := hw.connected
+  exact hρ.le_of_linearTangent_le hw.closed he
 
 /-- A continuous closed homomorphism sends a closed connected unipotent subgroup
 of `L` to one of `L.map ρ`. -/

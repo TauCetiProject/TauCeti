@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.D1p0.Range
-public import TauCeti.Analysis.Sobolev.VectorD1p.Basic
+public import TauCeti.Analysis.Sobolev.VectorD1p.Membership
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -29,6 +29,8 @@ that `‖u‖_{p⋆} ≤ C ‖∇u‖_p`. The norm of `D^{1,p}(E; V)` is therefo
 * `TauCeti.VectorD1p.ofD1p0`: `D^{1,p}_0(E) ≃L[ℝ] D^{1,p}(E; ℝ)`.
 * `Module.Basis.vectorD1pEquivD1p0`: `D^{1,p}(E; V) ≃L[ℝ] (ι → D^{1,p}_0(E))`.
 * `TauCeti.VectorD1p.denseRange_ofTestFunctionₗ`: density of `C_c^∞(E; V)`.
+* `TauCeti.MemD1p.exists_seq_tendsto_eLpNorm_sub`: the same for functions, with convergence of the
+  values in `L^{p⋆}` and of the derivatives in `Lᵖ`.
 * `TauCeti.VectorD1p.norm_valueTopL_le_mul_norm_weakFDerivTopL`: the Sobolev inequality.
 
 ## References
@@ -42,8 +44,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Module Set TopologicalSpace
-open scoped Distributions ENNReal NNReal
+open Filter MeasureTheory Module Set TopologicalSpace
+open scoped Distributions ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -189,6 +191,35 @@ theorem denseRange_ofTestFunctionₗ (hpstar : pstar ≠ ∞)
   refine map_mem_closure (ContinuousLinearMap.continuous _) (hreal _) ?_
   rintro _ ⟨φ, rfl⟩
   exact ⟨_, (ContinuousLinearMap.compVectorD1pL_ofTestFunctionₗ _ φ).symm⟩
+
+/-- **Approximation by test functions.** Let `1/p⋆ + 1/n = 1/p` with `p⋆ ≠ ∞`. If `u ∈ L^{p⋆}` has
+the weak derivative `D ∈ Lᵖ` on the whole space, then there are test functions `φⱼ` with `φⱼ → u` in
+`L^{p⋆}` and `∇φⱼ → D` in `Lᵖ`. -/
+theorem _root_.TauCeti.MemD1p.exists_seq_tendsto_eLpNorm_sub (hpstar : pstar ≠ ∞)
+    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {u : E → V} (hu : MemD1p pstar p ⊤ u μ)
+    {D : E → E →L[ℝ] V} (hD : HasWeakFDerivOn μ ⊤ u D) :
+    ∃ φ : ℕ → 𝓓(⊤, V), Tendsto (fun j ↦ eLpNorm (⇑(φ j) - u) pstar μ) atTop (𝓝 0) ∧
+      Tendsto (fun j ↦ eLpNorm (fderiv ℝ (φ j) - D) p μ) atTop (𝓝 0) := by
+  obtain ⟨w, hw⟩ := exists_valueL_ae_eq_iff_memD1p.2 hu
+  rw [← coeFn_valueTopL] at hw
+  have hwD : weakFDerivTopL μ V pstar p w =ᵐ[μ] D := by
+    have h := ((hasWeakFDerivOn_top w).congr_ae hw).ae_eq hD
+    rwa [Measure.restrict_coe_opens_top] at h
+  rw [Measure.restrict_coe_opens_top] at hw
+  obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.1
+    (denseRange_ofTestFunctionₗ (μ := μ) (V := V) hpstar hexp w)
+  choose φ hφ using hv
+  refine ⟨φ, ?_, ?_⟩
+  · refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
+      (((valueTopL μ V pstar p).continuous.tendsto w).comp hlim)).congr fun j ↦
+        eLpNorm_congr_ae ?_
+    rw [Function.comp_apply, ← hφ j, valueTopL_ofTestFunctionₗ]
+    exact (TestFunction.coeFn_ambientToLp (φ j)).sub hw
+  · refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
+      (((weakFDerivTopL μ V pstar p).continuous.tendsto w).comp hlim)).congr fun j ↦
+        eLpNorm_congr_ae ?_
+    rw [Function.comp_apply, ← hφ j, weakFDerivTopL_ofTestFunctionₗ]
+    exact (TestFunction.coeFn_ambientToLp_fderivCLM (k := ⊤) le_top (φ j)).sub hwD
 
 /-! ### The Sobolev inequality -/
 

@@ -9,7 +9,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.Probability.Process.LocalProperty
 import TauCeti.Algebra.Notation.Indicator
+import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StopIndicator
+import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -31,10 +33,13 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
 
 ## Main results
 
-* `TauCeti.biSup_eNorm_stoppedProcess`: the running supremum at time `t` of the process stopped at
-  `τ` is the running supremum of the process at time `min t τ`.
 * `TauCeti.HasIntegrableSup.of_monotone`: a jointly measurable nonnegative real process with
   nondecreasing paths and integrable values has integrable supremum.
+* `MeasureTheory.StronglyMeasurable.hasLocallyIntegrableSup_iff_locally_integrable_of_monotone`: a
+  jointly measurable nonnegative real process with nondecreasing paths has locally integrable
+  supremum iff it is locally integrable at every time. More generally this holds for the processes
+  in a normed group whose norm is nondecreasing in time
+  (`StronglyMeasurable.hasLocallyIntegrableSup_iff_locally_integrable_of_monotone_norm`).
 * `TauCeti.HasIntegrableSup.integrable`: a process with integrable supremum and almost everywhere
   strongly measurable values is integrable at each time.
 * `TauCeti.HasIntegrableSup.neg`, `TauCeti.HasIntegrableSup.const_smul`, and the same for the two
@@ -69,20 +74,6 @@ namespace TauCeti
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι]
   [NormedAddCommGroup E] {X : ι → Ω → E}
   {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
-
-/-- The running supremum at time `t` of the process stopped at `τ` is the running supremum of the
-process at time `min t τ`. -/
-theorem biSup_eNorm_stoppedProcess [Nonempty ι] (X : ι → Ω → E) (τ : Ω → WithTop ι) (t : ι)
-    (ω : Ω) :
-    ⨆ s ≤ t, ‖stoppedProcess X τ s ω‖ₑ = ⨆ s ≤ (min (t : WithTop ι) (τ ω)).untopA, ‖X s ω‖ₑ := by
-  have hne (s : ι) : min (s : WithTop ι) (τ ω) ≠ ⊤ :=
-    ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)
-  refine le_antisymm (iSup₂_le fun s hs ↦ ?_) (iSup₂_le fun s hs ↦ ?_)
-  · refine le_iSup₂_of_le (min (s : WithTop ι) (τ ω)).untopA ?_ le_rfl
-    exact WithTop.untopA_mono (hne t) (min_le_min_right _ (WithTop.coe_le_coe.2 hs))
-  · rw [WithTop.le_untopA_iff (hne t), le_min_iff] at hs
-    refine le_iSup₂_of_le s (WithTop.coe_le_coe.1 hs.1) ?_
-    rw [stoppedProcess_eq_of_le hs.2]
 
 variable [MeasurableSpace ι]
 
@@ -272,6 +263,40 @@ protected theorem const_smul (hX : HasLocallyIntegrableSup X ℱ P) (c : 𝕜) :
 end HasLocallyIntegrableSup
 
 end TauCeti
+
+namespace MeasureTheory.StronglyMeasurable
+
+open TauCeti
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [LinearOrder ι] [OrderBot ι]
+  [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι]
+  [BorelSpace ι] [NormedAddCommGroup E] {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
+
+/-- A jointly strongly measurable process whose norm is nondecreasing in time has locally integrable
+supremum iff it is locally integrable at every time. -/
+theorem hasLocallyIntegrableSup_iff_locally_integrable_of_monotone_norm
+    (hX : StronglyMeasurable (Function.uncurry X))
+    (hX_mono : ∀ ω, Monotone fun t ↦ ‖X t ω‖) :
+    HasLocallyIntegrableSup X ℱ P ↔ Locally (fun Y ↦ ∀ t, Integrable (Y t) P) ℱ X P := by
+  rw [hasLocallyIntegrableSup_iff, locally_iff_stopIndicator, locally_iff_stopIndicator]
+  refine exists_congr fun τ ↦ and_congr_right fun hτ ↦ forall_congr' fun n ↦ ?_
+  have hm : StronglyMeasurable (Function.uncurry (stopIndicator (τ n) X)) :=
+    isStable_iff_stopIndicator.1 ℱ.isStable_stronglyMeasurable_uncurry X hX _ (hτ.isStoppingTime n)
+  refine ⟨fun h t ↦ h.integrable (hm.comp_measurable measurable_prodMk_left).aestronglyMeasurable,
+    .of_monotone_norm hm fun ω ↦ ?_⟩
+  simpa only [stopIndicator_comp _ X _ norm_zero] using
+    Monotone.stopIndicator (X := fun t ω ↦ ‖X t ω‖) (τ := τ n) (hX_mono ω)
+
+/-- A jointly strongly measurable nonnegative real process with nondecreasing paths has locally
+integrable supremum iff it is locally integrable at every time. -/
+theorem hasLocallyIntegrableSup_iff_locally_integrable_of_monotone
+    {A : ι → Ω → ℝ} (hA : StronglyMeasurable (Function.uncurry A))
+    (hA_mono : ∀ ω, Monotone (A · ω)) (hA_nonneg : 0 ≤ A) :
+    HasLocallyIntegrableSup A ℱ P ↔ Locally (fun B ↦ ∀ t, Integrable (B t) P) ℱ A P :=
+  hA.hasLocallyIntegrableSup_iff_locally_integrable_of_monotone_norm fun ω ↦ by
+    simpa only [Real.norm_of_nonneg (hA_nonneg _ ω)] using hA_mono ω
+
+end MeasureTheory.StronglyMeasurable
 
 namespace MeasureTheory.Filtration
 
