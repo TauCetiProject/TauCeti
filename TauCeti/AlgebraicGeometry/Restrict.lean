@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.Fibers.SubsetOpen
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 public import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
 public import TauCeti.CategoryTheory.Comma.Over
@@ -300,52 +301,34 @@ section ClosedImmersion
 
 variable [IsClosedImmersion f]
 
-/-- The largest open of the target whose inverse image lies in `V`. It removes precisely
-the image of the closed complement of `V`. -/
-@[expose] def Scheme.Hom.sourceOpenTarget (V : X.Opens) : Y.Opens :=
-  ⟨(f '' (V : Set X)ᶜ)ᶜ, (f.isClosedEmbedding.isClosedMap _ V.isOpen.isClosed_compl).isOpen_compl⟩
-
-/-- Inverse image along a closed immersion is left adjoint to the target-open construction. -/
-theorem Scheme.Hom.gc_sourceOpenTarget :
-    GaloisConnection (fun U : Y.Opens ↦ f ⁻¹ᵁ U) f.sourceOpenTarget := by
-  intro U V
-  constructor
-  · intro h y hy
-    rintro ⟨x, hx, rfl⟩
-    exact hx (h hy)
-  · intro h x hx
-    by_contra hn
-    exact h hx ⟨x, hn, rfl⟩
-
-/-- The chosen target open pulls back to the prescribed source open. -/
-@[simp] theorem Scheme.Hom.preimage_sourceOpenTarget (V : X.Opens) :
-    f ⁻¹ᵁ f.sourceOpenTarget V = V := by
-  apply le_antisymm (f.gc_sourceOpenTarget.l_u_le V)
-  intro x hx
-  rintro ⟨z, hz, he⟩
-  exact hz (f.isClosedEmbedding.injective he ▸ hx)
-
-/-- The open chosen for a smaller source is contained in the open chosen for a larger one. -/
-theorem Scheme.Hom.monotone_sourceOpenTarget : Monotone f.sourceOpenTarget :=
-  f.gc_sourceOpenTarget.monotone_u
+/-- For a closed immersion, the fibre-containment open pulls back to the prescribed
+source open. -/
+@[simp] theorem Scheme.Hom.preimage_fiberSubsetOpen_of_isClosedImmersion (V : X.Opens) :
+    f ⁻¹ᵁ f.fiberSubsetOpen V = V := by
+  apply SetLike.coe_injective
+  rw [Scheme.Hom.coe_preimage, Scheme.Hom.coe_fiberSubsetOpen, Set.preimage_compl,
+    Set.preimage_image_eq _ f.isClosedEmbedding.injective, compl_compl]
 
 /-- Restricting a closed immersion to an arbitrary open of its source gives a cartesian
-square over the largest ambient open with that preimage. -/
+square over the fibre-containment open of the target. -/
 theorem Scheme.Hom.isPullback_sourceOpen (V : X.Opens) :
-    IsPullback (f.resLE (f.sourceOpenTarget V) V (f.preimage_sourceOpenTarget V).ge)
-      V.ι (f.sourceOpenTarget V).ι f :=
-  f.isPullback_resLE_of_eq _ (f.preimage_sourceOpenTarget V).symm
+    IsPullback (f.resLE (f.fiberSubsetOpen V) V
+      (f.preimage_fiberSubsetOpen_of_isClosedImmersion V).ge)
+      V.ι (f.fiberSubsetOpen V).ι f :=
+  f.isPullback_resLE_of_eq _ (f.preimage_fiberSubsetOpen_of_isClosedImmersion V).symm
 
 /-- The restricted map is a closed immersion by base change. -/
 instance Scheme.Hom.isClosedImmersion_sourceOpen (V : X.Opens) :
-    IsClosedImmersion (f.resLE (f.sourceOpenTarget V) V (f.preimage_sourceOpenTarget V).ge) :=
+    IsClosedImmersion (f.resLE (f.fiberSubsetOpen V) V
+      (f.preimage_fiberSubsetOpen_of_isClosedImmersion V).ge) :=
   MorphismProperty.of_isPullback (f.isPullback_sourceOpen V).flip inferInstance
 
 /-- In the chosen target open the image of the restricted map is the original closed
 support restricted to that open. -/
 theorem Scheme.Hom.range_sourceOpen (V : X.Opens) :
-    Set.range (f.resLE (f.sourceOpenTarget V) V (f.preimage_sourceOpenTarget V).ge) =
-      (f.sourceOpenTarget V).ι ⁻¹' Set.range f :=
+    Set.range (f.resLE (f.fiberSubsetOpen V) V
+      (f.preimage_fiberSubsetOpen_of_isClosedImmersion V).ge) =
+      (f.fiberSubsetOpen V).ι ⁻¹' Set.range f :=
   Scheme.Pullback.range_fst_of_isPullback (f.isPullback_sourceOpen V)
 
 end ClosedImmersion
