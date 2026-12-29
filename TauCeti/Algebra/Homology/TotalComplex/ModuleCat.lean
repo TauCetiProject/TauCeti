@@ -28,6 +28,8 @@ components.
 ## Main results
 
 * `HomologicalComplex₂.total_induction`: induction on the elements of the total complex.
+* `HomologicalComplex₂.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne`: an element of one
+  bidegree has no component in another.
 * `HomologicalComplex₂.sum_ιTotal_πTotalProduct_totalToTotalProduct_apply`: an element of the total
   complex is the sum of its components.
 * `HomologicalComplex₂.sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply`: the components of a
@@ -69,6 +71,15 @@ variable {I : Type*} [AddMonoid I] [DecidableEq I] [Finset.HasAntidiagonal I] {c
   [c.TensorSigns] (K : HomologicalComplex₂ (ModuleCat.{v} R) c c) [K.HasTotal c]
   [K.HasTotalProduct c]
 
+omit [Finset.HasAntidiagonal I] in
+/-- An element of bidegree `(p, q)` has the component `0` in every other bidegree `(p', q')`. -/
+theorem πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne {n p q p' q' : I} (h : p + q = n)
+    (h' : p' + q' = n) (hne : (p, q) ≠ (p', q')) (x : (K.X p).X q) :
+    (K.πTotalProduct c p' q' n h').hom
+      ((K.totalToTotalProduct.f n).hom ((K.ιTotal c p q n h).hom x)) = 0 := by
+  exact (K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _ hne x).trans
+    (by simp)
+
 /-- An element of the total complex is the sum of its components. -/
 theorem sum_ιTotal_πTotalProduct_totalToTotalProduct_apply (n : I) (x : (K.total c).X n) :
     ∑ i : Finset.antidiagonal n,
@@ -82,9 +93,8 @@ theorem sum_ιTotal_πTotalProduct_totalToTotalProduct_apply (n : I) (x : (K.tot
     rw [Finset.sum_eq_single ⟨(s, t), Finset.mem_antidiagonal.2 h⟩]
     · rw [ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply]
     · rintro ⟨⟨s', t'⟩, h'⟩ - hne
-      rw [K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _ _ _
-        fun he ↦ hne (Subtype.ext he.symm)]
-      simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero]
+      rw [K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne _ _
+        fun he ↦ hne (Subtype.ext he.symm), map_zero]
     · simp
 
 /-- The component of bidegree `(p, q)` of a sum of elements `t i j` of the summands of the total
@@ -97,9 +107,8 @@ theorem sum_ιTotal_totalToTotalProduct_f_πTotalProduct_apply (n : I) (t : ∀ 
   rw [map_sum, map_sum, Finset.sum_eq_single ⟨(p, q), Finset.mem_antidiagonal.2 h⟩]
   · exact ιTotal_totalToTotalProduct_f_πTotalProduct_self_apply ..
   · rintro ⟨⟨p', q'⟩, h'⟩ - hne
-    rw [K.ιTotal_totalToTotalProduct_f_πTotalProduct_of_ne_apply _ _ _ _ _
-      (Finset.mem_antidiagonal.1 h') _ fun he ↦ hne (Subtype.ext he)]
-    simp only [ModuleCat.hom_zero, LinearMap.zero_apply]
+    exact K.πTotalProduct_totalToTotalProduct_ιTotal_apply_of_ne (Finset.mem_antidiagonal.1 h') _
+      (fun he ↦ hne (Subtype.ext he)) _
   · simp
 
 variable {K} in

@@ -296,8 +296,9 @@ theorem coe_torusHom (p : Rˣ × Rˣ) :
 /-- The split torus consists of diagonal matrices. -/
 theorem coe_torusHom_eq_diagonal (p : Rˣ × Rˣ) :
     ((torusHom p : GL2Borel R) : GL (Fin 2) R) =
-      Matrix.GeneralLinearGroup.diagonal ![p.1, p.2] :=
-  UpperTriangularGroup.coe_diagonalHom ![p.1, p.2]
+      Matrix.GeneralLinearGroup.diagonal ![p.1, p.2] := by
+  rw [torusHom, MonoidHom.comp_apply, MonoidHom.mk'_apply]
+  exact UpperTriangularGroup.coe_diagonalHom _
 
 @[simp]
 theorem diag_torusHom (p : Rˣ × Rˣ) : diag (torusHom p) = p := by

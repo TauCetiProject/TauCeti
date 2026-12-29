@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
-public import TauCeti.RingTheory.BlochGroup.RankTwoHomology
+public import TauCeti.RingTheory.BlochGroup.RankTwoHomology.Basic
 import TauCeti.LinearAlgebra.Projectivization.CoordinatePoints
 import TauCeti.RepresentationTheory.Homological.GroupHomology.BlockTriangular
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.MapRange
@@ -118,7 +118,12 @@ private theorem isIso_map_configurationMap_one [Infinite F] (q : ℕ) :
           GL2Borel.torusHom =
         ((monomialGL F 2).subtype.comp (torusMonomialGL F)).codRestrict
           (stabilizer (GL (Fin 2) F) (zeroEmbedding F)) fun t ↦ hx ⟨t, rfl⟩ :=
-      MonoidHom.ext fun t ↦ Subtype.ext (coe_torusMonomialGL t).symm
+      MonoidHom.ext fun t ↦ Subtype.ext <| by
+        rw [MonoidHom.comp_apply, MonoidHom.codRestrict_apply]
+        dsimp only
+        rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL,
+          MonoidHom.coe_ofClass]
+        exact MulEquiv.subgroupCongr_symm_apply (stabilizer_zeroEmbedding F) _
     rw [← map_trivial_congr k h, ← map_trivial_comp_map]
     infer_instance
   exact isIso_map_configurationMap k F
@@ -139,8 +144,11 @@ private theorem isIso_map_configurationMap_two (q : ℕ) :
     have h : ((stabilizerInftyZeroEquiv F).symm : Fˣ × Fˣ →* _) =
         ((monomialGL F 2).subtype.comp (torusMonomialGL F)).codRestrict
           (stabilizer (GL (Fin 2) F) (inftyZeroEmbedding F)) fun t ↦ hx ⟨t, rfl⟩ :=
-      MonoidHom.ext fun t ↦ Subtype.ext <|
-        (coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom t).trans (coe_torusMonomialGL t).symm
+      MonoidHom.ext fun t ↦ Subtype.ext <| by
+        rw [MonoidHom.codRestrict_apply]
+        dsimp only
+        rw [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_torusMonomialGL,
+          ← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom, MonoidHom.coe_ofClass]
     rw [← map_trivial_congr k h]
     exact (stabilizerInftyZeroEquiv F).symm.isIso_groupHomology_map k q
   exact isIso_map_configurationMap k F (equivCoordinatePoints F).toEmbedding q
