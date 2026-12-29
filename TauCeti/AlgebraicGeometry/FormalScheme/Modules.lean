@@ -376,7 +376,10 @@ theorem pullbackObjUnitIso_hom :
     (pullbackObjUnitIso f).hom = SheafOfModules.pullbackObjUnitToUnit (toRingCatSheafHom f) :=
   (rfl)
 
-/-- The inverse image `f^*` along a morphism of formal schemes is a braided monoidal functor. -/
+/-- The inverse image `f^*` along a morphism of formal schemes is a braided monoidal functor. This
+is the structure `SheafOfModules.pullbackBraided` for the morphism of ring sheaves
+`toRingCatSheafHom f`, so `SheafOfModules.pullback_μ_app_tmul_unit` computes its tensor comparison
+`f^* M ⊗ f^* N ⟶ f^* (M ⊗ N)` on tensor products of inverse images of sections. -/
 noncomputable instance pullbackBraided : (pullback f).Braided :=
   SheafOfModules.pullbackBraided (toRingCatSheafHom f)
 
