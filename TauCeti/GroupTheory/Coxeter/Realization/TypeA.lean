@@ -84,15 +84,6 @@ section PermutationRepresentation
 attribute [local instance] Finsupp.comapSMul Finsupp.comapMulAction Finsupp.comapDistribMulAction
   comapSMulCommClass
 
-/-- In the permutation representation of `S_n` on `k^n`, a permutation `σ` acts by
-`Finsupp.lmapDomain`. -/
-private theorem ofDistribMulAction_perm_apply (σ : Equiv.Perm (Fin n)) :
-    Representation.ofDistribMulAction k (Equiv.Perm (Fin n)) (Fin n →₀ k) σ =
-      Finsupp.lmapDomain k k σ :=
-  LinearMap.ext fun x ↦ by
-    simp only [Representation.ofDistribMulAction_apply_apply, Finsupp.comapSMul_def,
-      Equiv.Perm.smul_def, Finsupp.lmapDomain_apply]
-
 /-- The pre-reflection in `x_i - x_{i+1}` is the action of the transposition of `i` and `i + 1`. -/
 private theorem preReflection_eq_ofDistribMulAction (i : Fin (n - 1)) :
     preReflection (Finsupp.single (strand i) 1 - Finsupp.single (strandSucc i) 1 : Fin n →₀ k)
@@ -100,8 +91,9 @@ private theorem preReflection_eq_ofDistribMulAction (i : Fin (n - 1)) :
         FunLike.evalLinearMap k (Fin n →₀ k) (strandSucc i)) =
       Representation.ofDistribMulAction k (Equiv.Perm (Fin n)) (Fin n →₀ k)
         ((permCoxeterSystem n).simple i) := by
-  rw [Module.preReflection_single_sub_single (strand i) (strandSucc i), permCoxeterSystem_simple,
-    transposition_eq_swap, ofDistribMulAction_perm_apply]
+  simp only [Module.preReflection_single_sub_single (strand i) (strandSucc i),
+    permCoxeterSystem_simple, transposition_eq_swap, ofDistribMulAction_comap_apply,
+    Equiv.Perm.smul_def]
 
 /-- The **`gl_n` realization** of the Coxeter matrix `A_{n-1}` over `k`: on `X = k^n` with basis
 `x_1, …, x_n`, the `i`-th simple reflection has root `α_i = x_i - x_{i+1}` and coroot
@@ -168,8 +160,9 @@ theorem representation_glRealization (σ : Equiv.Perm (Fin n)) :
   have h : Representation.ofDistribMulAction k (Equiv.Perm (Fin n)) (Fin n →₀ k) =
       (glRealization k n).representation (permCoxeterSystem n) :=
     ((glRealization k n).eq_representation_iff _).2 fun i ↦ by
-      rw [ofDistribMulAction_perm_apply, permCoxeterSystem_simple, reflection_glRealization]
-  rw [← h, ofDistribMulAction_perm_apply]
+      simp only [ofDistribMulAction_comap_apply, Equiv.Perm.smul_def, permCoxeterSystem_simple,
+        reflection_glRealization]
+  simp only [← h, ofDistribMulAction_comap_apply, Equiv.Perm.smul_def]
 
 end PermutationRepresentation
 
