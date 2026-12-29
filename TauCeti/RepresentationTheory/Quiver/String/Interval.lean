@@ -179,6 +179,7 @@ def composite {p : Position w × Position w''} (h : Through C D p) :
     AdmissibleComponent w w'' :=
   ⟨Quot.mk MatchingStep p, isAdmissible_of_through C D h⟩
 
+@[simp]
 theorem composite_val {p : Position w × Position w''} (h : Through C D p) :
     (composite C D h).val = Quot.mk MatchingStep p := (rfl)
 
@@ -193,6 +194,14 @@ theorem quot_mk_eq_composite_iff (hw : w.IsReduced) (hw'' : w''.IsReduced)
   rw [through_iff]
   rintro ⟨t, ht, hu⟩
   exact quot_mk_eq_of_middle hw hw'' (ht.trans hy.symm) (hu.trans hz.symm)
+
+/-- For reduced outer words, every witness gives the same composite component. -/
+theorem composite_eq (hw : w.IsReduced) (hw'' : w''.IsReduced)
+    {p q : Position w × Position w''} (h : Through C D p) (h' : Through C D q) :
+    composite C D h = composite C D h' := by
+  apply Subtype.ext
+  rw [composite_val]
+  exact (quot_mk_eq_composite_iff C D hw hw'' h' p).mpr h
 
 /-- The diagonal component of a reduced word, based at its initial cut. -/
 def diagonal (hw : w.IsReduced) : AdmissibleComponent w w :=
