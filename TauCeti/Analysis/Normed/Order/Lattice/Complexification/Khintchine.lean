@@ -124,14 +124,16 @@ theorem norm_le_bestSignConstant_mul_rademacherMoment_one
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hsum : z ≤ ∑ ε, a ε := by
     refine hz.le_of_forall_sum_smul_le fun b hb ↦ Finset.sum_le_sum fun ε _ ↦ ?_
-    have hb' : b ε ≤ 1 := (le_abs_self _).trans ((PiLp.norm_apply_le
-      (WithLp.toLp (ENNReal.ofReal 1).conjExponent b) ε).trans hb)
+    have hb' : b ε ≤ 1 := by
+      refine (le_abs_self _).trans ?_
+      simpa only [PiLp.toLp_apply, Real.norm_eq_abs] using
+        (PiLp.norm_apply_le (WithLp.toLp (ENNReal.ofReal 1).conjExponent b) ε).trans hb
     exact smul_le_of_le_one_left (smul_nonneg (by unfold c; positivity) (L.modulus_nonneg _)) hb'
   refine (norm_le_norm_of_le_of_nonneg hsum hz.nonneg).trans ((norm_sum_le _ _).trans_eq ?_)
   rw [rademacherMoment_eq_mul_norm_toLp zero_lt_one, ENNReal.ofReal_one,
     PiLp.norm_eq_of_L1, Finset.mul_sum]
-  simp only [a, norm_smul_of_nonneg (show 0 ≤ c by unfold c; positivity), norm_modulus]
-  unfold c
-  rfl
+  refine Finset.sum_congr rfl fun ε _ ↦ ?_
+  rw [PiLp.toLp_apply]
+  simp only [a, c, norm_smul_of_nonneg (show 0 ≤ c by unfold c; positivity), norm_modulus]
 
 end TauCeti.LatticeComplexification
