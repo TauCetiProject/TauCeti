@@ -63,6 +63,11 @@ The case of Laurent series and formal coordinates is in `TauCeti.Algebra.Lie.Ope
   and naturality.
 * `IsSl2Triple.operPullback_sum_tmul`: the formula in homogeneous coordinates.
 * `IsSl2Triple.operPullback_eq_add_smul_operLieDeriv`: the first-order part.
+* `IsSl2Triple.operLieDeriv_eq_gradedLieDeriv_sub_add`: the infinitesimal pullback of a canonical
+  representative is the infinitesimal pullback of the connection plus an infinitesimal gauge
+  transformation.
+* `IsSl2Triple.baseChange_one_tmul_f_operLieDeriv`: for an invariant form `κ`, the coordinate
+  `c = κ(f, q)` changes by `a δ(c) + 2 δ(a) c - (1/2) κ(f, e) δ³(a)`.
 * `IsSl2Triple.operLieDeriv_commutator`: the infinitesimal pullbacks represent the derivations
   `a δ`.
 
@@ -314,6 +319,65 @@ noncomputable def operLieDeriv (_t : IsSl2Triple h e f) (a : B) (q : B ⊗[K] �
 theorem operLieDeriv_def (a : B) (q : B ⊗[K] 𝔤) : t.operLieDeriv δ a q =
     gradedLieDeriv ((2 : K)⁻¹ • h) δ a q - (⅟(2 : B) * δ (δ (δ a))) • 1 ⊗ₜ e :=
   (rfl)
+
+omit t in
+variable (K B) in
+/-- If `2` is invertible in a `K`-algebra `B`, then `B = 0` or `2 ≠ 0` in `K`. -/
+private theorem subsingleton_or_neZero_two : Subsingleton B ∨ NeZero (2 : K) := by
+  rcases subsingleton_or_nontrivial B with hB | hB
+  · exact .inl hB
+  refine .inr ⟨fun h2 ↦ ?_⟩
+  exact (isUnit_of_invertible (2 : B)).ne_zero <| by
+    rw [← map_ofNat (algebraMap K B) 2, h2, map_zero]
+
+/-- The term `1 ⊗ f` does not contribute to the graded Lie derivative of `f + w`: it has degree
+`-1`, and constants of that degree are invariant. -/
+theorem gradedLieDeriv_one_tmul_f_add (a : B) (w : B ⊗[K] 𝔤) :
+    gradedLieDeriv ((2 : K)⁻¹ • h) δ a (1 ⊗ₜ f + w) = gradedLieDeriv ((2 : K)⁻¹ • h) δ a w := by
+  obtain hB | h2 := subsingleton_or_neZero_two K B
+  · exact Subsingleton.elim (h := Module.subsingleton B _) _ _
+  rw [map_add, gradedLieDeriv_tmul_of_mem t.f_mem_eigenspace_ad_inv_two_smul]
+  simp
+
+/-- **The infinitesimal pullback up to a gauge transformation.** For `w ∈ B ⊗ ker (ad e)`, the
+infinitesimal pullback of `w` is the infinitesimal rescaled pullback
+`L_a (f + w) - δ²(a) ρ` of the connection `δ + f + w`, plus the covariant derivative
+`δ x + [f + w, x]` of `x = -(1/2) δ²(a) e`. The covariant derivative of `x` is the variation of the
+connection under the infinitesimal gauge transformation by `-x`. -/
+theorem operLieDeriv_eq_gradedLieDeriv_sub_add (a : B) {w : B ⊗[K] 𝔤}
+    (hw : w ∈ (ad K 𝔤 e).ker.baseChange B) :
+    t.operLieDeriv δ a w =
+      gradedLieDeriv ((2 : K)⁻¹ • h) δ a (1 ⊗ₜ f + w) - δ (δ a) • 1 ⊗ₜ ((2 : K)⁻¹ • h) +
+        (Lie.Derivation.ofDerivation 𝔤 δ (-(⅟(2 : B) * δ (δ a)) • 1 ⊗ₜ e) +
+          ⁅1 ⊗ₜ f + w, -(⅟(2 : B) * δ (δ a)) • (1 : B) ⊗ₜ[K] e⁆) := by
+  have hwe : ⁅w, (1 : B) ⊗ₜ[K] e⁆ = 0 := by
+    rw [← lie_skew, neg_eq_zero]
+    exact ExtendScalars.mem_baseChange_ker_toEnd_iff.1 (by rwa [← ad_eq_toEnd])
+  have h0 : Lie.Derivation.ofDerivation 𝔤 δ ((1 : B) ⊗ₜ[K] e) = 0 := by simp
+  have h2 : δ ⅟(2 : B) = 0 := by rw [← map_inv_ofNat (algebraMap K B) 2, Derivation.map_algebraMap]
+  have hfe : ⁅(1 : B) ⊗ₜ[K] f, (1 : B) ⊗ₜ[K] e⁆ = -(2 : B) • 1 ⊗ₜ ((2 : K)⁻¹ • h) := by
+    rw [ExtendScalars.bracket_tmul, ← lie_skew, t.lie_e_f, one_mul, TensorProduct.tmul_neg,
+      TensorProduct.tmul_inv_ofNat_smul, smul_smul, neg_mul, mul_invOf_self, neg_one_smul]
+  have hs : -(⅟2 * δ (δ a)) * -2 = δ (δ a) := by
+    linear_combination δ (δ a) * invOf_mul_self (2 : B)
+  rw [operLieDeriv_def, t.gradedLieDeriv_one_tmul_f_add, Lie.Derivation.ofDerivation_leibniz, h0,
+    lie_smul, add_lie, hwe, hfe, add_zero, smul_smul, hs, Derivation.map_neg, Derivation.leibniz,
+    h2]
+  simp only [smul_zero, zero_add, add_zero, mul_zero, smul_eq_mul, neg_smul]
+  abel
+
+/-- **The infinitesimal pullback in the coordinate `κ(f, ·)`**: for an invariant form `κ` and
+`c = κ(f, q)`, it is `c ↦ a δ(c) + 2 δ(a) c - (1/2) κ(f, e) δ³(a)`. -/
+theorem baseChange_one_tmul_f_operLieDeriv {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤)
+    (a : B) (q : B ⊗[K] 𝔤) :
+    κ.baseChange B (1 ⊗ₜ f) (t.operLieDeriv δ a q) =
+      a * δ (κ.baseChange B (1 ⊗ₜ f) q) + 2 * (δ a * κ.baseChange B (1 ⊗ₜ f) q) -
+        κ f e • (⅟(2 : B) * δ (δ (δ a))) := by
+  obtain hB | h2 := subsingleton_or_neZero_two K B
+  · exact Subsingleton.elim _ _
+  rw [operLieDeriv_def, map_sub, baseChange_one_tmul_gradedLieDeriv hκ
+    t.f_mem_eigenspace_ad_inv_two_smul, map_smul, LinearMap.BilinForm.baseChange_tmul]
+  norm_num [Algebra.smul_def, mul_comm]
 
 /-- The infinitesimal pullback preserves the canonical representatives. -/
 theorem operLieDeriv_mem_ker_ad_e (a : B) {q : B ⊗[K] 𝔤} (hq : q ∈ (ad K 𝔤 e).ker.baseChange B) :

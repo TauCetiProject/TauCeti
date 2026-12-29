@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Weights.Span
+import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.Weights.Basic
@@ -74,6 +75,8 @@ Killing form; that consequence is `TauCeti/Algebra/Lie/Killing/InvariantForm.lea
 * `LinearMap.BilinForm.lieInvariant.baseChange`: extension of scalars preserves invariance.
 * `LinearMap.BilinForm.lieInvariant_of_isTrivial`: every form on a trivial Lie module is
   invariant.
+* `LinearMap.BilinForm.lieInvariant.isSymm_of_derivedSeries_one_eq_top`: an invariant form on a
+  perfect Lie algebra is symmetric.
 * `LinearMap.BilinForm.lieInvariant.apply_lie_cyclic`: a symmetric invariant form satisfies
   `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`.
 * `LinearMap.BilinForm.lieInvariant.lie_apply_eq`: an invariant form intertwines a Lie module with
@@ -203,6 +206,24 @@ bracket and a third argument: `Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c`. -/
 theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L) :
     Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
   rw [hΦ, ← lie_skew a b, map_neg, LinearMap.neg_apply, hΦs.eq]
+
+/-- An invariant form on a Lie algebra is symmetric when one of the arguments is a bracket. -/
+theorem apply_lie_comm (hΦ : Φ.lieInvariant L) (a b c : L) : Φ ⁅a, b⁆ c = Φ c ⁅a, b⁆ := by
+  have h (x y z : L) : Φ ⁅x, y⁆ z = Φ x ⁅y, z⁆ := by
+    rw [← lie_skew, map_neg, LinearMap.neg_apply, hΦ, neg_neg]
+  rw [hΦ, ← map_neg, lie_skew, ← h, hΦ, ← map_neg, lie_skew]
+
+/-- **An invariant form on a perfect Lie algebra is symmetric.** -/
+theorem isSymm_of_derivedSeries_one_eq_top {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    {Φ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L)
+    (hL : LieAlgebra.derivedSeries R L 1 = ⊤) : Φ.IsSymm := by
+  refine ⟨fun x y ↦ ?_⟩
+  induction TauCeti.LieAlgebra.mem_span_lie_of_derivedSeries_one_eq_top hL x using
+    Submodule.span_induction with
+  | mem x hx => obtain ⟨a, b, rfl⟩ := hx; exact hΦ.apply_lie_comm a b y
+  | zero => simp
+  | add x x' _ _ hx hx' => simp only [map_add, LinearMap.add_apply, ← hx, ← hx']
+  | smul r x _ hx => simp only [map_smul, LinearMap.smul_apply, ← hx]
 
 /-- For an invariant form `Φ`, if `⁅h, x⁆ = c • v` then `Φ h ⁅x, y⁆ = c * Φ v y` for every
 `y`. -/

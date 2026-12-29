@@ -140,6 +140,7 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.eval_eq_comp`, `TauCeti.LaurentCoordinateAlgebra.eval_coord`,
   `TauCeti.LaurentCoordinateAlgebra.eval_map`: evaluation is independent of the admissible stage,
   is the coefficient on coordinates and is natural in the coefficients.
+* `TauCeti.LaurentCoordinateAlgebra.eval_scaleEquiv`: the values of a rescaled function.
 * `TauCeti.LaurentCoordinateAlgebra.forall_proj_eq_zero_eval_eq_zero_iff`: the kernel of the
   projection to the stage `N` cuts out the tuples with poles bounded by `N`.
 * `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: an additive map with
@@ -1065,6 +1066,20 @@ theorem continuous_eval {R : Type*} [CommRing R] [Algebra k R] [tR : Topological
   have : DiscreteTopology R := ⟨rfl⟩
   exact (continuous_iff_exists_proj_eq_zero _).2
     (hq.imp fun _ hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN)
+
+/-- The value of a rescaled function at `q` is the value of the function at `c q`. -/
+@[simp]
+theorem eval_scaleEquiv {R : Type*} [CommRing R] [Algebra k R] (c : kˣ) {q : ι → LaurentSeries R}
+    (hq : ∃ N, IsPoleBound q N) (x : LaurentCoordinateAlgebra ι k) :
+    eval q hq (scaleEquiv c x) =
+      eval (fun i ↦ (c : k) • q i) (hq.imp fun _ h ↦ isPoleBound_iff.2 fun i j hj ↦ by
+        simp [isPoleBound_iff.1 h i j hj]) x := by
+  let _ : TopologicalSpace R := ⊥
+  have : DiscreteTopology R := ⟨rfl⟩
+  exact AlgHom.congr_fun (algHom_ext_of_continuous
+    (φ := (eval q hq).comp (scaleEquiv (ι := ι) c).toAlgEquiv.toAlgHom)
+    ((continuous_eval hq).comp (scaleEquiv c).continuous) (continuous_eval _)
+    fun i j ↦ by simp) x
 
 /-- **Continuous characters are evaluations.** Every continuous `k`-algebra map from the coordinate
 algebra to a discrete `k`-algebra is evaluation at a tuple of Laurent series with bounded poles. The

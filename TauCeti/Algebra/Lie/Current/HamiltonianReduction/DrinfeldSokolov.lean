@@ -37,7 +37,8 @@ to functions on the level set which are invariant under `𝔫((t))`, take the af
 the extensions, and restrict to the slice.
 
 For `PGL₂` there is also the bracket `TauCeti.ProjectiveGeneralLinear.completedOperPoisson`, which
-is defined by an explicit formula in the single coordinate. The two are not compared here.
+is defined by an explicit formula in the single coordinate. In rank one the two agree up to the
+factor `κ(f, e)⁻¹`; see `TauCeti.Algebra.Lie.Current.HamiltonianReduction.Virasoro`.
 
 **Proof.** The value of the invariant extension of `h` at a connection is the value of `h` at the
 Drinfeld–Sokolov coordinates of the connection. These coordinates are defined over every commutative
@@ -61,6 +62,8 @@ it vanishes on the level set, and then it lies in the ideal
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.evalFirstOrder_restrictSlice`: the first variations of the restriction of
+  a function to a slice.
 * `TauCeti.CurrentAlgebra.extendSlice_restrictSlice_sub_mem_levelIdeal`: an invariant function
   agrees on the level set with the invariant extension of its restriction to the slice.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovEquiv`: the value of a class at a connection in the
@@ -139,6 +142,25 @@ theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
   refine (AlgHom.congr_fun (evalConnection_eq_eval c κ (funext fun i ↦ ?_) _) g).symm
   rw [← connectionCoordinates_map, map_sliceConnection]
   simp only [HahnSeries.mapAlgHom_apply, map_stageEval_genericTuple hN]
+
+/-- **First-order deformations in the slice**: the value of the restriction of `g` at the
+first-order deformation `q + ε u` is the value of `g` at the deformation of the connection
+`d + (f + ∑ j, q j ⊗ p j) dt` in the direction `∑ j, u j ⊗ p j`. -/
+@[simp]
+theorem evalFirstOrder_restrictSlice (q u : ν → K⸨X⸩) (hq : ∃ N, IsPoleBound q N)
+    (hu : ∃ N, IsPoleBound u N) (g : LaurentCoordinateAlgebra ι K) :
+    LaurentCoordinateAlgebra.evalFirstOrder q u hq hu (restrictSlice c κ f p g) =
+      evalFirstOrder c κ (sliceConnection f p q) (∑ j, u j ⊗ₜ p j) g := by
+  let _ : TopologicalSpace (DualNumber K) := ⊥
+  have : DiscreteTopology (DualNumber K) := ⟨rfl⟩
+  refine AlgHom.congr_fun (algHom_ext_of_continuous
+    (φ := (LaurentCoordinateAlgebra.evalFirstOrder q u hq hu).comp (restrictSlice c κ f p))
+    ((LaurentCoordinateAlgebra.continuous_evalFirstOrder hq hu).comp
+      (continuous_restrictSlice c κ f p))
+    (continuous_evalFirstOrder c κ _ _) fun i j ↦ ?_) g
+  by_cases hj : j = 0 <;> ext <;>
+    simp [sliceConnection_def, HahnSeries.coeff_one, hj, mul_comm, algebraMap_eq_inl',
+      fst_sum, snd_sum]
 
 end Restrict
 

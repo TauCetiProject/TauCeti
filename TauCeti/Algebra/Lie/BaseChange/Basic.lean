@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.BaseChange
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.DirectSum.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -26,6 +28,8 @@ submodules that need not be Lie submodules also pass to the base change.
   Lie bracket.
 * `LieAlgebra.ExtendScalars.map_smulₛₗ`: the extension of a Lie homomorphism along a homomorphism of
   coefficient algebras is semilinear.
+* `LieAlgebra.ExtendScalars.bilinForm_baseChange_map_id`: the scalar extension of a bilinear form is
+  natural in the coefficient algebra.
 * `LieAlgebra.ExtendScalars.toEnd_pow_tmul` and `LieAlgebra.ExtendScalars.ad_pow_tmul`: iterated
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
 * `LieAlgebra.ExtendScalars.mem_baseChange_ker_toEnd_iff`: over a flat extension of scalars the
@@ -74,6 +78,18 @@ protected theorem map_smulₛₗ {R A B L L' : Type*} [CommRing R] [CommRing A] 
     (f : A →ₐ[R] B) (g : L →ₗ⁅R⁆ L') (a : A) (z : A ⊗[R] L) :
     map f g (a • z) = f a • map f g z := by
   rw [map_apply, map_apply, AlgHom.tensorProduct_map_smul]
+
+/-- The scalar extension of a bilinear form on a Lie algebra is natural in the coefficient algebra:
+the statement of `LinearMap.BilinForm.baseChange_rTensor_rTensor` for the map
+`LieAlgebra.ExtendScalars.map f LieHom.id` of Lie algebras. -/
+@[simp]
+theorem bilinForm_baseChange_map_id {R A B L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] (Φ : LinearMap.BilinForm R L)
+    (f : A →ₐ[R] B) (x y : A ⊗[R] L) :
+    Φ.baseChange B (map f LieHom.id x) (map f LieHom.id y) = f (Φ.baseChange A x y) := by
+  have hid : ((LieHom.id : L →ₗ⁅R⁆ L) : L →ₗ[R] L) = LinearMap.id := by ext; simp
+  simpa only [map_apply, hid, LinearMap.rTensor_def] using
+    LinearMap.BilinForm.baseChange_rTensor_rTensor f Φ x y
 
 /-- Iterating the `S`-linear action of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v` in the extended
 Lie module `A ⊗[R] M` raises `a` to the `m`-th power and iterates the action of `u` on `v`.

@@ -65,6 +65,7 @@ The exponents are also attached to a Dynkin type, as the explicit lists
   exponent, of multiplicity one.
 * `IsSl2Triple.map_univ_eq_exponents` and `IsSl2Triple.exists_basis_ker_ad_e`: homogeneous bases of
   `ker (ad e)`, whose degrees are the exponents.
+* `IsSl2Triple.exists_basis_ker_ad_e_of_finrank_eq_one`: in rank one `e` is a basis of `ker (ad e)`.
 * `IsSl2Triple.ker_ad_e_le_positiveNilradical`: the centralizer of `e` lies in `𝔫`.
 
 ## References
@@ -354,6 +355,13 @@ theorem exists_basis_ker_ad_e :
       (2 * d i : K) • (p i : L) := by
     rw [hp, ← hd, Nat.cast_mul, Nat.cast_ofNat]
   exact ⟨p, d, hp', t.map_univ_eq_exponents p hp'⟩
+
+/-- **Rank one**: if the Cartan subalgebra has dimension one, `e` is a basis of `ker (ad e)`. -/
+theorem exists_basis_ker_ad_e_of_finrank_eq_one (hH : finrank K H = 1) :
+    ∃ p : Basis Unit K (LinearMap.ker (ad K L e)), (p () : L) = e :=
+  ⟨FiniteDimensional.basisSingleton Unit
+    (by rw [t.finrank_ker_ad_e_eq_finrank_cartan, hH]) ⟨e, by simp⟩
+    (by simpa [Subtype.ext_iff] using t.e_ne_zero), by simp⟩
 
 /-- **The centralizer of a principal nilpotent element lies in the positive nilradical**, because
 the exponents are positive. -/

@@ -69,6 +69,8 @@ transformations: `(exp x · a)^σ = exp (v^ρ σ(x)) · a^σ` (`TauCeti.connecti
 * `TauCeti.smul_gradedPullback_eq_add_smul_gradedLieDeriv`: the first-order part of the linear part
   of the pullback, and `TauCeti.gradedLieDeriv_commutator`, that these maps represent the
   derivations `a δ`.
+* `TauCeti.baseChange_one_tmul_gradedLieDeriv`: the pairing of a homogeneous element with a graded
+  Lie derivative, for an invariant form.
 
 ## References
 
@@ -366,6 +368,32 @@ theorem gradedLieDeriv_tmul_of_mem {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 �
     Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_tmul, Derivation.coeFn_coe,
     TensorProduct.smul_tmul', ← TensorProduct.add_tmul, smul_eq_mul]
   congr 1
+  push_cast
+  ring
+
+/-- **Pairings with homogeneous elements.** If `κ` is an invariant form and `[ρ, x] = j x`, then
+`κ(x, ·)` maps the graded Lie derivative along `a δ` to the Lie derivative
+`c ↦ a δ(c) + (1 - j) δ(a) c` of forms of degree `1 - j`. -/
+theorem baseChange_one_tmul_gradedLieDeriv {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤)
+    {j : ℤ} {x : 𝔤} (hx : x ∈ (ad K 𝔤 ρ).eigenspace (j : K)) (δ : Derivation K B B) (a : B)
+    (z : B ⊗[K] 𝔤) :
+    κ.baseChange B (1 ⊗ₜ x) (gradedLieDeriv ρ δ a z) =
+      a * δ (κ.baseChange B (1 ⊗ₜ x) z) +
+        ((1 - j : ℤ) : B) * (δ a * κ.baseChange B (1 ⊗ₜ x) z) := by
+  have hlie : κ.baseChange B (1 ⊗ₜ x) ⁅(1 : B) ⊗ₜ[K] ρ, z⁆ =
+      -((j : B) * κ.baseChange B (1 ⊗ₜ x) z) := by
+    have hx' : ⁅(1 : B) ⊗ₜ[K] ρ, (1 : B) ⊗ₜ[K] x⁆ = (j : B) • 1 ⊗ₜ x := by
+      have h : ⁅ρ, x⁆ = (j : K) • x := by simpa using hx
+      rw [ExtendScalars.bracket_tmul, one_mul, h, TensorProduct.tmul_smul, ← map_intCast
+        (algebraMap K B), algebraMap_smul]
+    have h := hκ.baseChange B (1 ⊗ₜ ρ) (1 ⊗ₜ x) z
+    rw [hx', map_smul, LinearMap.smul_apply, smul_eq_mul] at h
+    rw [h, neg_neg]
+  rw [gradedLieDeriv_apply, map_add, map_smul, map_smul, map_add, hlie,
+    κ.derivation_baseChange_apply]
+  simp only [Lie.Derivation.ofDerivation_apply, LinearMap.rTensor_tmul, Derivation.coeFn_coe,
+    Derivation.map_one_eq_zero, TensorProduct.zero_tmul, map_zero, LinearMap.zero_apply, zero_add,
+    smul_eq_mul]
   push_cast
   ring
 
