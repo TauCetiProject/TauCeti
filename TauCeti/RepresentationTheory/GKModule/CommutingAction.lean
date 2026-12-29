@@ -27,6 +27,11 @@ The occurrence condition is invariant under a bijective joint intertwiner of the
 candidate. A joint subquotient of a smooth ambient representation is smooth,
 even when the ambient representation fails the compact multiplicity test.
 
+A commuting action can be restricted along a homomorphism
+(`TauCeti.GKModule.CommutingAction.comp`). The central elements of `K` that act trivially on `𝔤`
+give a commuting action on every `(𝔤, K)`-module
+(`TauCeti.GKModule.CommutingAction.centerInfKerAction`), which commutes with all others.
+
 ## References
 
 * A. Borel and H. Jacquet, *Automorphic forms and automorphic representations* (1979),
@@ -85,6 +90,12 @@ def comp {H : Type*} [Monoid H] (φ : H →* G) : CommutingAction M H where
 @[simp]
 theorem comp_ρ {H : Type*} [Monoid H] (φ : H →* G) : (A.comp φ).ρ = A.ρ.comp φ :=
   (rfl)
+
+/-- Actions that commute still commute after one is restricted along a homomorphism. -/
+theorem commute_comp {A : CommutingAction M G} {H : Type*} [Monoid H] {C : CommutingAction M H}
+    (hC : ∀ h g, Commute (C.ρ h) (A.ρ g)) {H' : Type*} [Monoid H'] (ψ : H' →* H) (h : H')
+    (g : G) : Commute ((C.comp ψ).ρ h) (A.ρ g) := by
+  simpa using hC (ψ h) g
 
 /-- A `(𝔤, K)`-submodule is stable if the additional action preserves it. -/
 def IsStable (U : GKSubmodule M) : Prop :=
@@ -262,7 +273,8 @@ theorem IsSubquotientOf.comp (h : B.IsSubquotientOf A) {H : Type*} [Monoid H] (�
     (B.comp φ).IsSubquotientOf (A.comp φ) := by
   obtain ⟨U, hU, f, hf, hs⟩ := h
   have hU' : (A.comp φ).IsStable U := fun h ↦ hU (φ h)
-  have e : (A.comp φ).submodule U hU' = (A.submodule U hU).comp φ := ext rfl
+  have e : (A.comp φ).submodule U hU' = (A.submodule U hU).comp φ :=
+    ext (MonoidHom.ext fun h ↦ LinearMap.ext fun v ↦ Subtype.ext (by simp))
   exact ⟨U, hU', f, e ▸ ⟨fun h ↦ hf.isIntertwining (φ h)⟩, hs⟩
 
 /-- An irreducible joint action stays irreducible on a nonzero quotient. -/
@@ -369,6 +381,12 @@ end Monoid
 section Group
 
 variable [Group G] (A : CommutingAction M G) (B : CommutingAction N G)
+
+/-- An element of `H` mapping into the centre of `G` acts by an operator commuting with `G`. -/
+theorem commute_comp_of_mem_center {H : Type*} [Monoid H] {φ : H →* G} {h : H}
+    (hh : φ h ∈ Subgroup.center G) (g : G) : Commute ((A.comp φ).ρ h) (A.ρ g) := by
+  rw [comp_ρ, MonoidHom.comp_apply]
+  exact Commute.map (Subgroup.mem_center_iff.mp hh g).symm A.ρ
 
 /-- The vectors fixed by the additional action of a subgroup `J` form a `(𝔤, K)`-submodule. -/
 noncomputable def invariants (J : Subgroup G) : GKSubmodule M where
@@ -504,6 +522,36 @@ theorem isIrreducibleAdmissibleSubquotientOf_iff_of_bijective (q : N.Hom P)
       ho.of_surjective (q.inverse hb) ht ht'.2⟩
 
 end Group
+
+section CenterInfKer
+
+variable {K : Type*} [Group K] {Ad : Representation k K 𝔤} [Representation.IsLieAction Ad]
+
+/-- The commuting action on a `(𝔤, K)`-module of the central elements of `K` that act trivially on
+`𝔤`. For `K = O(n)` in `GL n ℝ` it contains the action of `-1`. -/
+def centerInfKerAction (M : GKModule Ad V) :
+    CommutingAction M (Subgroup.center K ⊓ Ad.ker : Subgroup K) where
+  ρ := M.ρ.comp (Subgroup.subtype _)
+  map_lie a x v := by
+    have ha : Ad a = 1 := MonoidHom.mem_ker.mp (Subgroup.mem_inf.mp a.property).2
+    simp [M.map_lie, ha]
+  map_ρ a b v := by
+    have ha : Commute (a : K) b :=
+      (Subgroup.mem_center_iff.mp (Subgroup.mem_inf.mp a.property).1 b).symm
+    simpa using LinearMap.congr_fun (ha.map M.ρ) v
+
+@[simp]
+theorem centerInfKerAction_ρ (M : GKModule Ad V) :
+    (centerInfKerAction M).ρ = M.ρ.comp (Subgroup.center K ⊓ Ad.ker).subtype :=
+  (rfl)
+
+/-- The central elements of `K` that act trivially on `𝔤` commute with every commuting action. -/
+theorem commute_centerInfKerAction {M : GKModule Ad V} [Monoid G] (A : CommutingAction M G)
+    (a : (Subgroup.center K ⊓ Ad.ker : Subgroup K)) (g : G) :
+    Commute ((centerInfKerAction M).ρ a) (A.ρ g) :=
+  LinearMap.ext fun v ↦ by simp [A.map_ρ]
+
+end CenterInfKer
 
 end CommutingAction
 

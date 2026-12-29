@@ -27,7 +27,7 @@ automorphic forms by more than the action of `G`:
   (`TauCeti.GKModule.CommutingAction.comp`,
   `TauCeti.GKModule.CommutingAction.commute_comp_of_mem_center`);
 * the central elements of `K` acting trivially on `𝔤` act through `M`
-  (`TauCeti.GKModule.CommutingAction.compactCenter`);
+  (`TauCeti.GKModule.CommutingAction.centerInfKerAction`);
 * the centre of the archimedean group, and hence that of the adelic group, acts on automorphic forms
   by right translation. It preserves `K`-finiteness, unlike right translation by a general element
   of the archimedean group.
@@ -38,8 +38,6 @@ the central character of the functions in the sense of `TauCeti.HasCentralCharac
 ## Main definitions
 
 * `TauCeti.GKModule.CommutingAction.centralCharacter`: the central character.
-* `TauCeti.GKModule.CommutingAction.compactCenter`: the commuting action of the central elements of
-  `K` acting trivially on `𝔤`.
 
 ## Main statements
 
@@ -69,57 +67,6 @@ namespace TauCeti.GKModule.CommutingAction
 open Representation
 
 variable {k 𝔤 K : Type*} [Field k] [LieRing 𝔤] [LieAlgebra k 𝔤]
-
-section Commute
-
-variable [Monoid K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
-  {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
-  {M : GKModule Ad V} {G H : Type*} [Monoid H]
-
-/-- Actions that commute still commute after one is restricted along a homomorphism. -/
-theorem commute_comp [Monoid G] {A : CommutingAction M G} {C : CommutingAction M H}
-    (hC : ∀ h g, Commute (C.ρ h) (A.ρ g)) {H' : Type*} [Monoid H'] (ψ : H' →* H) (h : H')
-    (g : G) : Commute ((C.comp ψ).ρ h) (A.ρ g) := by
-  simpa using hC (ψ h) g
-
-/-- An element of `H` mapping into the centre of `G` acts by an operator commuting with `G`. -/
-theorem commute_comp_of_mem_center [Group G] (A : CommutingAction M G) {φ : H →* G} {h : H}
-    (hh : φ h ∈ Subgroup.center G) (g : G) : Commute ((A.comp φ).ρ h) (A.ρ g) := by
-  rw [comp_ρ, MonoidHom.comp_apply]
-  exact Commute.map (Subgroup.mem_center_iff.mp hh g).symm A.ρ
-
-end Commute
-
-section CompactCenter
-
-variable [Group K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
-  {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
-
-/-- The commuting action on a `(𝔤, K)`-module of the central elements of `K` that act trivially on
-`𝔤`. For `K = O(n)` in `GL n ℝ` it contains the action of `-1`. -/
-def compactCenter (M : GKModule Ad V) :
-    CommutingAction M (Subgroup.center K ⊓ Ad.ker : Subgroup K) where
-  ρ := M.ρ.comp (Subgroup.subtype _)
-  map_lie a x v := by
-    have ha : Ad a = 1 := MonoidHom.mem_ker.mp (Subgroup.mem_inf.mp a.property).2
-    simp [M.map_lie, ha]
-  map_ρ a b v := by
-    have ha : (a : K) * b = b * a :=
-      (Subgroup.mem_center_iff.mp (Subgroup.mem_inf.mp a.property).1 b).symm
-    simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, ← mul_apply_eq_comp, ← map_mul, ha]
-
-@[simp]
-theorem compactCenter_ρ (M : GKModule Ad V) :
-    (compactCenter M).ρ = M.ρ.comp (Subgroup.center K ⊓ Ad.ker).subtype :=
-  (rfl)
-
-/-- The central elements of `K` that act trivially on `𝔤` commute with every commuting action. -/
-theorem commute_compactCenter {M : GKModule Ad V} {G : Type*} [Monoid G] (A : CommutingAction M G)
-    (a : (Subgroup.center K ⊓ Ad.ker : Subgroup K)) (g : G) :
-    Commute ((compactCenter M).ρ a) (A.ρ g) :=
-  LinearMap.ext fun v ↦ by simp [A.map_ρ]
-
-end CompactCenter
 
 variable [Monoid K] {Ad : Representation k K 𝔤} [IsLieAction Ad]
   {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
