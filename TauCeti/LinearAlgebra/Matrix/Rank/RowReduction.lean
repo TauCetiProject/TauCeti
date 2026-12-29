@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 # Row reduction by a nonzero minor
 
 Over an integral domain, a maximal linearly independent set of rows of a matrix with finitely many
-rows and columns has a nonzero maximal minor, and every other row has a nonzero multiple in its
+columns is finite and has a nonzero maximal minor, and every other row has a nonzero multiple in its
 span. So the homogeneous system given by the matrix has the same solutions as the subsystem of the
 chosen rows, and one of its square submatrices of full size has nonzero determinant.
 
@@ -28,7 +28,7 @@ public section
 
 namespace Matrix
 
-variable {R m n : Type*} [CommRing R] [IsDomain R] [Finite m] [DecidableEq m] [Fintype n]
+variable {R m n : Type*} [CommRing R] [IsDomain R] [DecidableEq m] [Fintype n]
 
 /-- **Row reduction.** Over an integral domain, some rows `s` of a matrix `A` have a nonzero maximal
 minor and already determine the kernel of `A`. -/
@@ -36,6 +36,8 @@ theorem exists_det_submatrix_ne_zero_and_forall_mulVec_eq_zero (A : Matrix m n R
     ∃ (s : Finset m) (e : s ↪ n), (A.submatrix ((↑) : s → m) e).det ≠ 0 ∧
       ∀ y, A.submatrix ((↑) : s → m) id *ᵥ y = 0 → A *ᵥ y = 0 := by
   obtain ⟨s, hs, hmax⟩ := exists_maximal_linearIndepOn R A.row
+  -- The chosen rows are linearly independent in `n → R`, so there are finitely many of them.
+  have : Finite s := hs.linearIndependent.finite
   obtain ⟨s, rfl⟩ := s.toFinite.exists_finset_coe
   have hli : LinearIndependent R (A.submatrix ((↑) : s → m) id).row := hs
   obtain ⟨e, he⟩ := hli.exists_det_submatrix_ne_zero

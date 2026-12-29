@@ -14,10 +14,11 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.MvPolynomial.Equiv.TotalDegree
+import TauCeti.Algebra.MvPolynomial.Retraction
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.Rank.RowReduction
 import TauCeti.RingTheory.MvPolynomial.LinearSubst.Shear
-import TauCeti.RingTheory.MvPolynomial.Matrix.Retraction
+import TauCeti.RingTheory.Polynomial.LinearSystem
 
 /-!
 # Hermann's degree bounds for linear systems and ideal membership
@@ -56,42 +57,6 @@ public section
 
 open Matrix
 
-/-! ### Linear systems modulo a monic polynomial -/
-
-namespace Polynomial
-
-variable {S m n : Type*} [CommRing S] [Fintype n]
-
-/-- The matrix over `S` of multiplication by the polynomial matrix `A` on vectors of remainders
-modulo `g`, in the monomials of degree less than `g.natDegree`. -/
-private noncomputable def remainderMatrix (g : S[X]) (A : Matrix m n S[X]) :
-    Matrix (m × Fin g.natDegree) (n × Fin g.natDegree) S :=
-  .of fun i j ↦ ((A i.1 j.1 * X ^ (j.2 : ℕ)) %ₘ g).coeff i.2
-
-private theorem remainderMatrix_mulVec (g : S[X]) (A : Matrix m n S[X])
-    (c : n × Fin g.natDegree → S) (i : m × Fin g.natDegree) :
-    (remainderMatrix g A *ᵥ c) i =
-      ((A *ᵥ fun j ↦ ∑ s : Fin g.natDegree, monomial s (c (j, s))) i.1 %ₘ g).coeff i.2 := by
-  simp only [mulVec, dotProduct, remainderMatrix, of_apply, Fintype.sum_prod_type,
-    Finset.mul_sum, ← modByMonicHom_apply, map_sum, finsetSum_coeff]
-  refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [← C_mul_X_pow_eq_monomial, mul_left_comm, ← smul_eq_C_mul, map_smul,
-    AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, mul_comm]
-
-/-- Solving the system of the remainder matrix is solving `A *ᵥ r = b` modulo `g`. -/
-private theorem remainderMatrix_mulVec_eq_iff {g : S[X]} (hg : g.Monic) {A : Matrix m n S[X]}
-    {b : m → S[X]} {c : n × Fin g.natDegree → S} :
-    remainderMatrix g A *ᵥ c = (fun i ↦ (b i.1 %ₘ g).coeff i.2) ↔
-      ∀ i, g ∣ (A *ᵥ fun j ↦ ∑ s : Fin g.natDegree, monomial s (c (j, s))) i - b i := by
-  simp_rw [← modByMonic_eq_zero_iff_dvd hg, sub_modByMonic, sub_eq_zero]
-  refine ⟨fun h i ↦ ?_, fun h ↦ _root_.funext fun i ↦ by rw [remainderMatrix_mulVec, h]⟩
-  rw [← sum_modByMonic_coeff hg degree_le_natDegree,
-    ← sum_modByMonic_coeff (p := b i) hg degree_le_natDegree]
-  exact Finset.sum_congr rfl fun t _ ↦
-    congrArg _ ((remainderMatrix_mulVec g A c (i, t)).symm.trans (congrFun h (i, t)))
-
-end Polynomial
-
 namespace MvPolynomial
 
 /-! ### The induction step -/
@@ -100,55 +65,56 @@ section Step
 
 variable {F : Type*} [Field F] {n : ℕ} {ι κ : Type*} [Fintype κ]
   {A : Matrix ι κ (MvPolynomial (Fin (n + 1)) F)} {b : ι → MvPolynomial (Fin (n + 1)) F}
-  {g : MvPolynomial (Fin (n + 1)) F} {d D E : ℕ}
+  {g : MvPolynomial (Fin (n + 1)) F} {p : Fin (n + 1)} {d D E : ℕ}
 
-/-- A solvable system in `n + 1` variables has a solution modulo a polynomial `g` monic in the first
-variable whose degree is bounded in terms of solutions of a system in `n` variables. -/
+/-- A solvable system in `n + 1` variables has a solution modulo a polynomial `g` monic in the
+variable `X p` whose degree is bounded in terms of solutions of a system in `n` variables. -/
 private theorem exists_dvd_mulVec_sub (hA : ∀ i j, (A i j).totalDegree ≤ d)
     (hb : ∀ i, (b i).totalDegree ≤ D) (hsolv : ∃ y, A *ᵥ y = b)
-    (hg : (finSuccEquiv F n g).Monic) (hdeg : g.totalDegree ≤ (finSuccEquiv F n g).natDegree)
-    (ih : ∀ (A' : Matrix (ι × Fin (finSuccEquiv F n g).natDegree)
-        (κ × Fin (finSuccEquiv F n g).natDegree) (MvPolynomial (Fin n) F)) b',
-      (∀ i j, (A' i j).totalDegree ≤ d + (finSuccEquiv F n g).natDegree) →
+    (hg : (finSuccEquiv' F p g).Monic) (hdeg : g.totalDegree ≤ (finSuccEquiv' F p g).natDegree)
+    (ih : ∀ (A' : Matrix (ι × Fin (finSuccEquiv' F p g).natDegree)
+        (κ × Fin (finSuccEquiv' F p g).natDegree) (MvPolynomial (Fin n) F)) b',
+      (∀ i j, (A' i j).totalDegree ≤ d + (finSuccEquiv' F p g).natDegree) →
       (∀ i, (b' i).totalDegree ≤ D) → (∃ y, A' *ᵥ y = b') →
       ∃ y, A' *ᵥ y = b' ∧ ∀ j, (y j).totalDegree ≤ E) :
     ∃ r, (∀ i, g ∣ (A *ᵥ r) i - b i) ∧
-      ∀ j, (r j).totalDegree ≤ E + (finSuccEquiv F n g).natDegree := by
-  set G := finSuccEquiv F n g
+      ∀ j, (r j).totalDegree ≤ E + (finSuccEquiv' F p g).natDegree := by
+  set G := finSuccEquiv' F p g
   have hmap (y : κ → MvPolynomial (Fin (n + 1)) F) (i : ι) :
-      (A.map (finSuccEquiv F n) *ᵥ fun j ↦ finSuccEquiv F n (y j)) i =
-        finSuccEquiv F n ((A *ᵥ y) i) :=
-    (RingHom.map_mulVec (RingHomClass.toRingHom (finSuccEquiv F n)) A y i).symm
+      (A.map (finSuccEquiv' F p) *ᵥ fun j ↦ finSuccEquiv' F p (y j)) i =
+        finSuccEquiv' F p ((A *ᵥ y) i) :=
+    (RingHom.map_mulVec (RingHomClass.toRingHom (finSuccEquiv' F p)) A y i).symm
   -- Reduced modulo `g`, the system has entries of bounded degree and is solvable.
   have hdegA (i : ι × Fin G.natDegree) (j : κ × Fin G.natDegree) :
-      (Polynomial.remainderMatrix G (A.map (finSuccEquiv F n)) i j).totalDegree ≤
+      (Polynomial.mulModByMonicMatrix G (A.map (finSuccEquiv' F p)) i j).totalDegree ≤
         d + G.natDegree := by
-    have hX : A.map (finSuccEquiv F n) i.1 j.1 * Polynomial.X ^ (j.2 : ℕ) =
-        finSuccEquiv F n (A i.1 j.1 * X 0 ^ (j.2 : ℕ)) := by
-      rw [map_mul, map_pow, finSuccEquiv_X_zero, map_apply]
-    rw [Polynomial.remainderMatrix, of_apply, hX]
-    refine (totalDegree_coeff_finSuccEquiv_modByMonic_le hg hdeg _ _).trans ?_
+    have hX : A.map (finSuccEquiv' F p) i.1 j.1 * Polynomial.X ^ (j.2 : ℕ) =
+        finSuccEquiv' F p (A i.1 j.1 * X p ^ (j.2 : ℕ)) := by
+      rw [map_mul, map_pow, finSuccEquiv'_X_self, map_apply]
+    rw [Polynomial.mulModByMonicMatrix_apply, hX]
+    refine (totalDegree_coeff_finSuccEquiv'_modByMonic_le hg hdeg _ _).trans ?_
     refine (totalDegree_mul _ _).trans (add_le_add (hA _ _) ?_)
     exact (totalDegree_X_pow _ _).trans_le j.2.isLt.le
-  have hsolv' : ∃ c, Polynomial.remainderMatrix G (A.map (finSuccEquiv F n)) *ᵥ c =
-      fun i ↦ (finSuccEquiv F n (b i.1) %ₘ G).coeff i.2 := by
+  have hsolv' : ∃ c, Polynomial.mulModByMonicMatrix G (A.map (finSuccEquiv' F p)) *ᵥ c =
+      fun i ↦ (finSuccEquiv' F p (b i.1) %ₘ G).coeff i.2 := by
     obtain ⟨y, rfl⟩ := hsolv
-    refine ⟨fun j ↦ (finSuccEquiv F n (y j.1) %ₘ G).coeff j.2,
-      (Polynomial.remainderMatrix_mulVec_eq_iff
-        (b := fun i ↦ finSuccEquiv F n ((A *ᵥ y) i)) hg).mpr fun i ↦ ?_⟩
+    refine ⟨fun j ↦ (finSuccEquiv' F p (y j.1) %ₘ G).coeff j.2,
+      (Polynomial.mulModByMonicMatrix_mulVec_eq_iff
+        (b := fun i ↦ finSuccEquiv' F p ((A *ᵥ y) i)) hg).mpr fun i ↦ ?_⟩
     simp_rw [Polynomial.sum_modByMonic_coeff hg Polynomial.degree_le_natDegree, ← hmap]
     exact dvd_mulVec_sub_mulVec_apply (fun j ↦ Polynomial.dvd_modByMonic_sub _ _) _ i
   obtain ⟨c, hc, hcdeg⟩ := ih _ _ hdegA
-    (fun i ↦ (totalDegree_coeff_finSuccEquiv_modByMonic_le hg hdeg _ _).trans (hb _)) hsolv'
-  refine ⟨fun j ↦ (finSuccEquiv F n).symm (∑ s : Fin G.natDegree, .monomial s (c (j, s))),
+    (fun i ↦ (totalDegree_coeff_finSuccEquiv'_modByMonic_le hg hdeg _ _).trans (hb _)) hsolv'
+  refine ⟨fun j ↦ (finSuccEquiv' F p).symm (∑ s : Fin G.natDegree, .monomial s (c (j, s))),
     fun i ↦ ?_, fun j ↦ ?_⟩
-  · rw [← map_dvd_iff (finSuccEquiv F n), map_sub, ← hmap]
+  · rw [← map_dvd_iff (finSuccEquiv' F p), map_sub, ← hmap]
     simpa only [AlgEquiv.apply_symm_apply] using
-      (Polynomial.remainderMatrix_mulVec_eq_iff (b := fun i ↦ finSuccEquiv F n (b i)) hg).mp hc i
+      (Polynomial.mulModByMonicMatrix_mulVec_eq_iff
+        (b := fun i ↦ finSuccEquiv' F p (b i)) hg).mp hc i
   · dsimp only
     rw [map_sum]
     exact totalDegree_finsetSum_le fun s _ ↦
-      (totalDegree_finSuccEquiv_symm_monomial_le _ _).trans (add_le_add (hcdeg _) s.isLt.le)
+      (totalDegree_finSuccEquiv'_symm_monomial_le _ _ _).trans (add_le_add (hcdeg _) s.isLt.le)
 
 /-- The adjugate of a maximal square submatrix corrects a solution modulo a multiple of its
 determinant to a solution. -/
@@ -229,7 +195,6 @@ private theorem exists_mulVec_eq_of_det_ne_zero.{u, v} {F : Type*} [Field F] [In
       ∀ j, (y j).totalDegree ≤ D + (Fintype.card ι + d + 2) ^ (4 ^ (N + 1)) := by
   -- Make the minor monic in the first variable by an invertible linear change of variables `L`.
   obtain ⟨M, a, -, hmonic, hnat⟩ := exists_monic_finSuccEquiv'_C_mul_linearSubst he 0
-  rw [finSuccEquiv'_zero] at hmonic hnat
   let L := linearSubstAlgEquiv M
   have hL (p : MvPolynomial (Fin (N + 1)) F) : (L p).totalDegree = p.totalDegree :=
     (congrArg totalDegree (linearSubstAlgEquiv_apply M p)).trans (totalDegree_linearSubst M p)
@@ -240,14 +205,14 @@ private theorem exists_mulVec_eq_of_det_ne_zero.{u, v} {F : Type*} [Field F] [In
   have hgdet : g = C a * ((A.map L).submatrix id e).det :=
     congrArg (C a * ·) <| (linearSubstAlgEquiv_apply M _).symm.trans <|
       RingHom.map_det (L : MvPolynomial (Fin (N + 1)) F →+* MvPolynomial (Fin (N + 1)) F) _
-  have hgdeg : g.totalDegree ≤ (finSuccEquiv F N g).natDegree := by
+  have hgdeg : g.totalDegree ≤ (finSuccEquiv' F 0 g).natDegree := by
     rw [hnat, hg, C_mul']
     exact (totalDegree_smul_le _ _).trans_eq (totalDegree_linearSubst M _)
-  have hk : (finSuccEquiv F N g).natDegree ≤ Fintype.card ι * d :=
+  have hk : (finSuccEquiv' F 0 g).natDegree ≤ Fintype.card ι * d :=
     hnat.trans_le (totalDegree_det_le fun i j ↦ hA _ _)
-  set k := (finSuccEquiv F N g).natDegree with hkdef
+  set k := (finSuccEquiv' F 0 g).natDegree with hkdef
   have hk' : k ≤ g.totalDegree := by
-    rw [hkdef, natDegree_finSuccEquiv]
+    rw [hkdef, finSuccEquiv'_zero, natDegree_finSuccEquiv]
     exact degreeOf_le_totalDegree g 0
   have hbL (i : ι) : (L (b i)).totalDegree ≤ D := (hL _).trans_le (hb i)
   have hAL (i : ι) (j : κ) : (A.map L i j).totalDegree ≤ d := (hL _).trans_le (hA i j)

@@ -121,6 +121,12 @@ noncomputable def finSuccEquiv' (p : Fin (n + 1)) :
 
 variable {R}
 
+/-- `finSuccEquiv' R p` moves the variable `X p` to `X none` and then singles out `X none`. -/
+theorem finSuccEquiv'_def (p : Fin (n + 1)) :
+    finSuccEquiv' R p =
+      (renameEquiv R (_root_.finSuccEquiv' p)).trans (optionEquivLeft R (Fin n)) :=
+  (rfl)
+
 /-- The singled-out variable becomes the polynomial variable. -/
 @[simp]
 theorem finSuccEquiv'_X_self (p : Fin (n + 1)) : finSuccEquiv' R p (X p) = Polynomial.X := by
@@ -161,6 +167,7 @@ theorem finSuccEquiv'_symm_C (p : Fin (n + 1)) (f : MvPolynomial (Fin n) R) :
 
 /-- The monomial `c Xᵏ` comes from the product of `c`, a polynomial in the other variables, and the
 `k`-th power of the singled-out variable. -/
+@[simp]
 theorem finSuccEquiv'_symm_monomial (p : Fin (n + 1)) (k : ℕ) (c : MvPolynomial (Fin n) R) :
     (finSuccEquiv' R p).symm (Polynomial.monomial k c) = rename p.succAbove c * X p ^ k := by
   rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, finSuccEquiv'_symm_C,
@@ -386,6 +393,7 @@ theorem optionEquivLeft_rename_some {σ : Type*} (e : MvPolynomial σ R) :
 
 /-- The monomial `c Xᵏ` comes from the product of `c`, a polynomial in the variables `some j`, and
 the `k`-th power of `X none`. -/
+@[simp]
 theorem optionEquivLeft_symm_monomial {σ : Type*} (k : ℕ) (c : MvPolynomial σ R) :
     (optionEquivLeft R σ).symm (Polynomial.monomial k c) = rename some c * X none ^ k := by
   rw [AlgEquiv.symm_apply_eq, map_mul, map_pow, optionEquivLeft_rename_some,

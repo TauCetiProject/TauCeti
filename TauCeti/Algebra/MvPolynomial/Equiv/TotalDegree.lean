@@ -7,17 +7,17 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.Polynomial.Div
+public import TauCeti.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.MvPolynomial.CommRing
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.Algebra.MvPolynomial.Equiv
 
 /-!
 # Total degree and division in one variable
 
 Mathlib's `MvPolynomial.optionEquivLeft` reads a polynomial in the variables `Option σ` as a
 polynomial in the variable `X none` whose coefficients are polynomials in the variables `σ`, and
-`MvPolynomial.finSuccEquiv` is the case of `n + 1` variables with `X₀` singled out. This file bounds
-total degrees along these equivalences and their inverses.
+`MvPolynomial.finSuccEquiv'` is the case of `n + 1` variables with one of them singled out. This
+file bounds total degrees along these equivalences and their inverses.
 
 The main result concerns division with remainder in the singled-out variable by a polynomial `g`
 that is monic in it. If no monomial of `g` has larger total degree than its leading power of that
@@ -32,10 +32,10 @@ degree. So the remainder of `p` has total degree at most the total degree of `p`
   singled-out variable does not increase the total degree.
 * `MvPolynomial.totalDegree_coeff_optionEquivLeft_modByMonic_le`: the same bound for the
   coefficients of the remainder.
-* `MvPolynomial.totalDegree_finSuccEquiv_symm_monomial_le`,
-  `MvPolynomial.totalDegree_finSuccEquiv_symm_modByMonic_le`,
-  `MvPolynomial.totalDegree_coeff_finSuccEquiv_modByMonic_le`: these bounds for `n + 1` variables,
-  with `X₀` singled out.
+* `MvPolynomial.totalDegree_finSuccEquiv'_symm_monomial_le`,
+  `MvPolynomial.totalDegree_finSuccEquiv'_symm_modByMonic_le`,
+  `MvPolynomial.totalDegree_coeff_finSuccEquiv'_modByMonic_le`: these bounds for `n + 1` variables,
+  with any one of them singled out.
 -/
 
 public section
@@ -119,41 +119,42 @@ section Fin
 
 variable {n : ℕ}
 
-/-- The product of a polynomial `c` in the last `n` variables and the `k`-th power of the first
-variable has total degree at most `c.totalDegree + k`. -/
-theorem totalDegree_finSuccEquiv_symm_monomial_le {R : Type*} [CommSemiring R]
+/-- The product of a polynomial `c` in the variables other than `X i` and the `k`-th power of `X i`
+has total degree at most `c.totalDegree + k`. -/
+theorem totalDegree_finSuccEquiv'_symm_monomial_le {R : Type*} [CommSemiring R] (i : Fin (n + 1))
     (k : ℕ) (c : MvPolynomial (Fin n) R) :
-    ((finSuccEquiv R n).symm (Polynomial.monomial k c)).totalDegree ≤ c.totalDegree + k := by
-  rw [finSuccEquiv, AlgEquiv.symm_trans_apply, renameEquiv_symm, totalDegree_renameEquiv]
+    ((finSuccEquiv' R i).symm (Polynomial.monomial k c)).totalDegree ≤ c.totalDegree + k := by
+  rw [finSuccEquiv'_def, AlgEquiv.symm_trans_apply, renameEquiv_symm, totalDegree_renameEquiv]
   exact totalDegree_optionEquivLeft_symm_monomial_le k c
 
-variable {R : Type*} [CommRing R] {g : MvPolynomial (Fin (n + 1)) R}
+variable {R : Type*} [CommRing R] {i : Fin (n + 1)} {g : MvPolynomial (Fin (n + 1)) R}
 
-/-- Let `g` be monic in the first variable, of total degree at most its degree in that variable.
-Then the remainder of `p` on division by `g` in the first variable has total degree at most the
+/-- Let `g` be monic in the variable `X i`, of total degree at most its degree in that variable.
+Then the remainder of `p` on division by `g` in the variable `X i` has total degree at most the
 total degree of `p`. -/
-theorem totalDegree_finSuccEquiv_symm_modByMonic_le (hg : (finSuccEquiv R n g).Monic)
-    (hdeg : g.totalDegree ≤ (finSuccEquiv R n g).natDegree) (p : MvPolynomial (Fin (n + 1)) R) :
-    ((finSuccEquiv R n).symm (finSuccEquiv R n p %ₘ finSuccEquiv R n g)).totalDegree ≤
+theorem totalDegree_finSuccEquiv'_symm_modByMonic_le (hg : (finSuccEquiv' R i g).Monic)
+    (hdeg : g.totalDegree ≤ (finSuccEquiv' R i g).natDegree) (p : MvPolynomial (Fin (n + 1)) R) :
+    ((finSuccEquiv' R i).symm (finSuccEquiv' R i p %ₘ finSuccEquiv' R i g)).totalDegree ≤
       p.totalDegree := by
-  rw [finSuccEquiv, AlgEquiv.trans_apply] at hg hdeg
-  rw [finSuccEquiv, AlgEquiv.symm_trans_apply, renameEquiv_symm, totalDegree_renameEquiv,
-    AlgEquiv.trans_apply, AlgEquiv.trans_apply, ← totalDegree_renameEquiv (_root_.finSuccEquiv n) p]
-  rw [← totalDegree_renameEquiv (_root_.finSuccEquiv n) g] at hdeg
+  rw [finSuccEquiv'_def, AlgEquiv.trans_apply] at hg hdeg
+  rw [finSuccEquiv'_def, AlgEquiv.symm_trans_apply, renameEquiv_symm, totalDegree_renameEquiv,
+    AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    ← totalDegree_renameEquiv (_root_.finSuccEquiv' i) p]
+  rw [← totalDegree_renameEquiv (_root_.finSuccEquiv' i) g] at hdeg
   exact totalDegree_optionEquivLeft_symm_modByMonic_le hg hdeg _
 
-/-- Let `g` be monic in the first variable, of total degree at most its degree in that variable.
-Then the coefficients of the remainder of `p` on division by `g` in the first variable have total
+/-- Let `g` be monic in the variable `X i`, of total degree at most its degree in that variable.
+Then the coefficients of the remainder of `p` on division by `g` in the variable `X i` have total
 degree at most the total degree of `p`. -/
-theorem totalDegree_coeff_finSuccEquiv_modByMonic_le (hg : (finSuccEquiv R n g).Monic)
-    (hdeg : g.totalDegree ≤ (finSuccEquiv R n g).natDegree) (p : MvPolynomial (Fin (n + 1)) R)
-    (i : ℕ) :
-    ((finSuccEquiv R n p %ₘ finSuccEquiv R n g).coeff i).totalDegree ≤ p.totalDegree := by
-  rw [finSuccEquiv, AlgEquiv.trans_apply] at hg hdeg
-  rw [finSuccEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-    ← totalDegree_renameEquiv (_root_.finSuccEquiv n) p]
-  rw [← totalDegree_renameEquiv (_root_.finSuccEquiv n) g] at hdeg
-  exact totalDegree_coeff_optionEquivLeft_modByMonic_le hg hdeg _ i
+theorem totalDegree_coeff_finSuccEquiv'_modByMonic_le (hg : (finSuccEquiv' R i g).Monic)
+    (hdeg : g.totalDegree ≤ (finSuccEquiv' R i g).natDegree) (p : MvPolynomial (Fin (n + 1)) R)
+    (k : ℕ) :
+    ((finSuccEquiv' R i p %ₘ finSuccEquiv' R i g).coeff k).totalDegree ≤ p.totalDegree := by
+  rw [finSuccEquiv'_def, AlgEquiv.trans_apply] at hg hdeg
+  rw [finSuccEquiv'_def, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    ← totalDegree_renameEquiv (_root_.finSuccEquiv' i) p]
+  rw [← totalDegree_renameEquiv (_root_.finSuccEquiv' i) g] at hdeg
+  exact totalDegree_coeff_optionEquivLeft_modByMonic_le hg hdeg _ k
 
 end Fin
 
