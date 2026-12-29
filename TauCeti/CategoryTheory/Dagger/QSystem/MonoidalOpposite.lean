@@ -26,7 +26,8 @@ Q-systems exactly when `f` is a morphism of monoid objects satisfying the mirror
 
 * `TauCeti.isQSystem_mop_iff`, `CategoryTheory.MonoidalOpposite.isQSystem_unmop_iff`: a monoid
   object is a Q-system exactly when its opposite is, with the corresponding instances.
-* `TauCeti.isQSystemHom_mop_iff`: the condition for `f.mop` to be a morphism of Q-systems.
+* `TauCeti.isQSystemHom_mop_iff`, `TauCeti.isQSystemHom_unmop_iff`: the conditions for `f.mop` and
+  `f.unmop` to be morphisms of Q-systems.
 * `TauCeti.isQSystemEquiv_mop_iff`, `TauCeti.isQSystemEquiv_unmop_iff`: a morphism is a unitary
   equivalence of Q-systems exactly when it is one of the opposites, with the corresponding
   instances.
@@ -85,6 +86,16 @@ theorem isQSystemHom_mop_iff {P Q : C} [MonObj P] [MonObj Q] (f : P ⟶ Q) :
   refine ⟨fun h => ⟨MonObj.unmop_isMonHom f.mop, ?_⟩, fun ⟨_, h⟩ => ⟨Quiver.Hom.unmop_inj ?_⟩⟩
   · simpa using congrArg Quiver.Hom.unmop (IsQSystemHom.whiskerRight_comp_pairing f.mop)
   · simpa using h
+
+/-- For a morphism `f` of `Cᴹᵒᵖ`, the underlying morphism of `C` is a morphism of Q-systems exactly
+when `f` is a morphism of monoid objects and satisfies `i†m (1 ⊗ f) = i†m (f† ⊗ 1)` in `Cᴹᵒᵖ`. -/
+theorem isQSystemHom_unmop_iff {P Q : Cᴹᵒᵖ} [MonObj P] [MonObj Q] (f : P ⟶ Q) :
+    IsQSystemHom f.unmop ↔
+      IsMonHom f ∧ Q ◁ f ≫ μ[Q] ≫ dagger η[Q] = dagger f ▷ P ≫ μ[P] ≫ dagger η[P] := by
+  refine ⟨fun h => ⟨MonObj.mop_isMonHom f.unmop, Quiver.Hom.unmop_inj ?_⟩, fun ⟨_, h⟩ => ⟨?_⟩⟩
+  · simpa [MonObj.unmopMonObj_one, MonObj.unmopMonObj_mul] using
+      IsQSystemHom.whiskerRight_comp_pairing f.unmop
+  · simpa [MonObj.unmopMonObj_one, MonObj.unmopMonObj_mul] using congrArg Quiver.Hom.unmop h
 
 /-- A unitary equivalence of Q-systems is a unitary equivalence of the opposite Q-systems. -/
 instance isQSystemEquiv_mop {P Q : C} [MonObj P] [MonObj Q] (u : P ⟶ Q) [IsQSystemEquiv u] :

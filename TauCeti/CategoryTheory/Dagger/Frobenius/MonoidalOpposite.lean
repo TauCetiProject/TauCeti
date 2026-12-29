@@ -26,7 +26,8 @@ where it is `(1 ⊗ x†) m†i`.
 * `TauCeti.daggerFrobeniusObj_mop_iff`,
   `CategoryTheory.MonoidalOpposite.daggerFrobeniusObj_unmop_iff`: a monoid object is a dagger
   Frobenius object exactly when its opposite is, with the corresponding instances.
-* `CategoryTheory.MonObj.starPoint_mop`: the adjoint of an element of `mop Q`.
+* `CategoryTheory.MonObj.starPoint_mop`, `CategoryTheory.MonObj.starPoint_unmop`: the adjoint of an
+  element of `mop Q`, and of `unmop Q` for a monoid object `Q` of `Cᴹᵒᵖ`.
 -/
 
 public section
@@ -45,6 +46,13 @@ theorem CategoryTheory.MonObj.starPoint_mop {Q : C} [MonObj Q] (x : 𝟙_ C ⟶ 
       (η[Q] ≫ dagger μ[Q] ≫ Q ◁ dagger x ≫ (ρ_ Q).hom).mop := by
   apply Quiver.Hom.unmop_inj
   simp [starPoint_def]
+
+/-- For a monoid object `Q` of `Cᴹᵒᵖ`, the adjoint of an element `x` of `unmop Q` is `(1 ⊗ x†) m†i`,
+computed in `Cᴹᵒᵖ`, whereas its adjoint in `Q` is `(x† ⊗ 1) m†i`. -/
+theorem CategoryTheory.MonObj.starPoint_unmop {Q : Cᴹᵒᵖ} [MonObj Q] (x : 𝟙_ Cᴹᵒᵖ ⟶ Q) :
+    starPoint (P := unmop Q) x.unmop =
+      (η[Q] ≫ dagger μ[Q] ≫ Q ◁ dagger x ≫ (ρ_ Q).hom).unmop := by
+  simp [starPoint_def, MonObj.unmopMonObj_one, MonObj.unmopMonObj_mul]
 
 namespace TauCeti
 
