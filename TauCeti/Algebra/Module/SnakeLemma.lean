@@ -284,13 +284,19 @@ theorem mapQ_mem_ker_mapQ {y : V ⧸ p} (hy : y ∈ ker (p.mapQ q f h)) :
   map_mem_ker_of_comp_eq (d := p.mapQ q f h) _ (f' := q.mapQ q' v hv)
     (by ext x; simpa using congrArg Quotient.mk (LinearMap.congr_fun hf x)) hy
 
+include hf in
+/-- A commuting square `v ∘ f = f' ∘ u` of maps of pairs restricts to a commuting square of the maps
+between `p`, `q`, `p'` and `q'`. -/
+theorem restrict_comp_restrict_of_comp_eq :
+    v.restrict hv ∘ₗ f.restrict h = f'.restrict h' ∘ₗ u.restrict hu := by
+  ext x; simpa using LinearMap.congr_fun hf x
+
 include hu hf in
 /-- In a commuting square `v ∘ f = f' ∘ u` of maps of pairs, the map `q → q'` induced by `v` carries
 `f(p)` into `f'(p')`. -/
 theorem range_restrict_le_comap_range_restrict :
     range (f.restrict h) ≤ (range (f'.restrict h')).comap (v.restrict hv) :=
-  range_le_comap_range_of_comp_eq (f := u.restrict hu) <| by
-    ext x; simpa using LinearMap.congr_fun hf x
+  range_le_comap_range_of_comp_eq (restrict_comp_restrict_of_comp_eq h h' hu hv hf)
 
 /-- **Naturality of the connecting map of a map of pairs.** Let `v ∘ f = f' ∘ u`, where `u` carries
 `p` into `p'` and `v` carries `q` into `q'`. Then the connecting maps of `f` and `f'` commute with

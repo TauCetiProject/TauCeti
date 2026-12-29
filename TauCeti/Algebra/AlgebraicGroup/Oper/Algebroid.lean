@@ -362,18 +362,20 @@ local notation "𝔫[" E "]" => Submodule.restrictScalars R (LieSubalgebra.toSub
   (HopfIdeal.lieSubalgebra (B := E) (BialgHom.unipotentDefiningHopfIdeal
     (BialgHom.cocharacter π (RootPairing.twoWeylCocharacter P b)))))
 
+/-! As above, the constructions and proofs below that quote the general statements about maps of
+pairs from `TauCeti.Algebra.Module.SnakeLemma` unfold the definitions of this file: those statements
+are about the induced maps `LinearMap.restrict` and `Submodule.mapQ`, which these definitions name.
+The square is always `mapValue φ ∘ ∇_ad = ∇_ad ∘ mapValue φ`. -/
+
 /-- **Base change of algebroid fibres** along an algebra map `φ : B → C` intertwining the
 derivations: the class of `x` goes to the class of `φ ∘ x`. -/
 noncomputable def HasOperSymbol.algebroidMap (h : HasOperSymbol e A ψ) :
     LinearMap.ker (h.quotientAdConnection D hodd) →ₗ[R]
       LinearMap.ker ((h.mapValue φ).quotientAdConnection D' hodd) :=
   ((𝔫[B]).mapQ 𝔫[C] (Derivation.mapValue φ) fun _ ↦
-    HopfIdeal.mapValue_mem_lieSubalgebra _ φ).restrict fun y hy ↦ by
-      obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      refine ((h.mapValue φ).mk_mem_ker_quotientAdConnection_iff D' hodd).mpr ?_
-      rw [← D.mapValue_adConnection φ D' hφ]
-      exact HopfIdeal.mapValue_mem_lieSubalgebra _ φ
-        ((h.mk_mem_ker_quotientAdConnection_iff D hodd).mp hy)
+    HopfIdeal.mapValue_mem_lieSubalgebra _ φ).restrict fun _ ↦
+      Submodule.mapQ_mem_ker_mapQ _ _ _ (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+        (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
 
 /-- Base change sends the class of `x` to the class of `φ ∘ x`. -/
 @[simp]
@@ -429,21 +431,6 @@ theorem HasOperSymbol.algebroidMap_isotropyMap (h : HasOperSymbol e A ψ)
           map_zero]⟩ :=
   Subtype.ext <| h.coe_algebroidMap_mk D hodd φ hφ (h.isotropyMap D hodd x).property
 
-include hφ in
-/-- The adjoint connections `𝔫 ⊗ B → 𝔟 ⊗ B` and `𝔫 ⊗ C → 𝔟 ⊗ C` commute with base change. -/
-private theorem HasOperSymbol.restrict_comp_unipotentAdConnection (h : HasOperSymbol e A ψ) :
-    (Derivation.mapValue φ).restrict (p := 𝔟[B]) (q := 𝔟[C])
-          (fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
-            (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) ∘ₗ
-        h.unipotentAdConnection D hodd =
-      (h.mapValue φ).unipotentAdConnection D' hodd ∘ₗ
-        (Derivation.mapValue φ).restrict (p := 𝔫[B]) (q := 𝔫[C])
-          (fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
-            (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) := by
-  refine LinearMap.ext fun x ↦ Subtype.ext ?_
-  simp only [LinearMap.comp_apply, LinearMap.coe_restrict_apply, coe_unipotentAdConnection_apply,
-    D.mapValue_adConnection φ D' hφ]
-
 /-- **Base change of first-order deformations** with constant symbol, modulo infinitesimal gauge
 transformations by `N`, along an algebra map `φ : B → C` intertwining the derivations: the class of
 `C₁ ∈ 𝔟 ⊗ B` goes to that of `φ ∘ C₁`. -/
@@ -454,7 +441,9 @@ noncomputable def HasOperSymbol.deformationMap (h : HasOperSymbol e A ψ) :
     ((Derivation.mapValue φ).restrict (p := 𝔟[B]) (q := 𝔟[C])
       fun _ hd ↦ (Submodule.restrictScalars_mem R _ _).mpr
         (HopfIdeal.mapValue_mem_lieSubalgebra _ φ hd)) <|
-      LinearMap.range_le_comap_range_of_comp_eq (h.restrict_comp_unipotentAdConnection D hodd φ hφ)
+      Submodule.range_restrict_le_comap_range_restrict _ _
+        (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) _
+        (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))
 
 /-- Base change sends the class of `v ∈ 𝔟 ⊗ B` to the class of `φ ∘ v`. -/
 @[simp]
@@ -502,21 +491,13 @@ theorem HasOperSymbol.cokerForget_deformationMap (h : HasOperSymbol e A ψ)
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ y
   rw [deformationMap_mk, cokerForget_mk, cokerForget_mk, Submodule.mapQ_apply]
 
-/-! As above, the next proof and that of `mem_range_algebroidMap_iff` unfold the maps between the
-kernels and the cokernels: the general statements about `Submodule.mapQConnecting` are about the
-induced maps `LinearMap.restrict` and `Submodule.mapQ`, which these definitions name. -/
-
 /-- **The anchor commutes with base change.** -/
 theorem HasOperSymbol.operAnchor_algebroidMap (h : HasOperSymbol e A ψ)
     (y : LinearMap.ker (h.quotientAdConnection D hodd)) :
     (h.mapValue φ).operAnchor D' hodd (h.algebroidMap D hodd φ hφ y) =
       h.deformationMap D hodd φ hφ (h.operAnchor D hodd y) := by
   refine .trans ?_ (map_neg (h.deformationMap D hodd φ hφ) _).symm
-  exact congrArg Neg.neg <| LinearMap.congr_fun (Submodule.mapQConnecting_comp_restrict_mapQ
-    (fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd)
-    (fun _ ↦ (h.mapValue φ).adConnection_mem_of_mem_unipotent D' hodd)
-    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
-    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+  exact congrArg Neg.neg <| LinearMap.congr_fun (Submodule.mapQConnecting_comp_restrict_mapQ _ _ _ _
     (LinearMap.ext (D.mapValue_adConnection φ D' hφ A))) y
 
 variable {φ}
@@ -536,10 +517,12 @@ theorem HasOperSymbol.deformationMap_injective (h : HasOperSymbol e A ψ)
       D'.adConnection (Derivation.mapValue φ A) x ∈ LinearMap.range (Derivation.mapValue φ) →
         x ∈ LinearMap.range (Derivation.mapValue φ)) :
     Function.Injective (h.deformationMap D hodd φ hφ) := by
-  refine LinearMap.injective_mapQ_of_regular (h.restrict_comp_unipotentAdConnection D hodd φ hφ)
+  refine LinearMap.injective_mapQ_of_regular (Submodule.restrict_comp_restrict_of_comp_eq _ _
+      (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ) _
+      (LinearMap.ext (D.mapValue_adConnection φ D' hφ A)))
     (LinearMap.injective_restrict (mapValue_injective hinj) _) ?_
   rintro ⟨n, hn⟩ ⟨v, hv⟩
-  rw [Subtype.ext_iff, LinearMap.coe_restrict_apply, coe_unipotentAdConnection_apply] at hv
+  rw [Subtype.ext_iff, LinearMap.coe_restrict_apply, LinearMap.coe_restrict_apply] at hv
   obtain ⟨m, rfl⟩ := hreg n hn ⟨v, hv⟩
   exact ⟨⟨m, (HopfIdeal.mapValue_mem_lieSubalgebra_iff _ hinj).mp hn⟩,
     Subtype.ext (LinearMap.coe_restrict_apply _ _)⟩
@@ -556,11 +539,7 @@ theorem HasOperSymbol.mem_range_algebroidMap_iff (h : HasOperSymbol e A ψ)
     {y : LinearMap.ker ((h.mapValue φ).quotientAdConnection D' hodd)} :
     y ∈ LinearMap.range (h.algebroidMap D hodd φ hφ) ↔
       (h.mapValue φ).operAnchor D' hodd y ∈ LinearMap.range (h.deformationMap D hodd φ hφ) := by
-  refine (Submodule.mem_range_restrict_mapQ_iff
-    (fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd)
-    (fun _ ↦ (h.mapValue φ).adConnection_mem_of_mem_unipotent D' hodd)
-    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
-    (fun _ ↦ HopfIdeal.mapValue_mem_lieSubalgebra _ φ)
+  refine (Submodule.mem_range_restrict_mapQ_iff _ _ _ _
     (LinearMap.ext (D.mapValue_adConnection φ D' hφ A)) (mapValue_injective hinj) ?_).trans
       neg_mem_iff.symm
   rintro x ⟨v, hv, hvx⟩
