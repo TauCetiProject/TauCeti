@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.JordanCurve.Basic
-import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.RCLike.UnitBall
 import TauCeti.Analysis.Normed.Field.Lipschitz
 import Mathlib.Tactic.Ring
 
@@ -59,7 +59,7 @@ theorem hypocycloidMap_injOn {n : ℕ} (hn : 3 ≤ n) :
   have hi : ‖z⁻¹ - w⁻¹‖ ≤ ‖z - w‖ := by
     simpa only [one_pow, one_div] using norm_sq_div_sub_sq_div_le
       (c := (1 : ℂ)) (x := z) (y := w) (by simpa using hz) (by simpa using hw)
-  have h := Complex.norm_pow_sub_pow_lt (x := z⁻¹) (y := w⁻¹)
+  have h := RCLike.norm_pow_sub_pow_lt (x := z⁻¹) (y := w⁻¹)
     (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hz)
     (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hw)
     (inv_injective.ne hne) (by omega : 2 ≤ m)
