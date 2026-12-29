@@ -178,7 +178,7 @@ theorem slice_representation_pbwMonomial {ι : Type*}
   | nil => simp
   | cons j w ih =>
     funext x
-    rw [UniversalEnvelopingAlgebra.pbwMonomial_cons, map_mul, mul_apply_eq_comp,
+    simp only [UniversalEnvelopingAlgebra.pbwMonomial_cons, map_mul, mul_apply_eq_comp,
       UniversalEnvelopingAlgebra.representation_ι_apply, lie_eq_derivedAction,
       Module.Basis.baseChange_apply, slice_derivedAction,
       Lie.complexLeftInvariantDerivation_one_tmul_apply, ih, frameDerivWord_cons, frameDeriv_apply]
@@ -199,6 +199,7 @@ theorem derivedAction_algebraMap (X : ℂ ⊗[ℝ] GroupLieAlgebra I G) (c : ℂ
   rw [slice_derivedAction, AlgHom.commutes, Derivation.map_algebraMap, map_zero]
 
 /-- The enveloping algebra acts on constants through the augmentation, which is its counit. -/
+@[simp]
 theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (c : ℂ) :
     representation ℂ _ (adelicSmoothFunctions I G D) u

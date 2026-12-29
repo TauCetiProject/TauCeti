@@ -59,7 +59,7 @@ open scoped ContDiff Manifold Pointwise TensorProduct
 
 namespace TauCeti.adelicSmoothFunctions
 
-open TauCeti.UniversalEnvelopingAlgebra
+open Asymptotics Filter TauCeti.UniversalEnvelopingAlgebra
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {M : Type*} [TopologicalSpace M] {I : ModelWithCorners ℝ E M}
@@ -72,79 +72,56 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-! ### A common exponent for all derivatives -/
 
-/-- The functions bounded in norm by a multiple of the weight `w`. -/
-private def boundedBy {X : Type*} (w : X → ℝ) : Submodule ℂ (X → ℂ) where
-  carrier := {g | ∃ C : ℝ, ∀ x, ‖g x‖ ≤ C * w x}
-  add_mem' := by
-    rintro g g' ⟨C, hC⟩ ⟨C', hC'⟩
-    refine ⟨C + C', fun x ↦ ?_⟩
-    rw [Pi.add_apply, add_mul]
-    exact norm_add_le_of_le (hC x) (hC' x)
-  zero_mem' := ⟨0, fun x ↦ by simp⟩
-  smul_mem' := by
-    rintro c g ⟨C, hC⟩
-    refine ⟨‖c‖ * C, fun x ↦ ?_⟩
-    rw [Pi.smul_apply, norm_smul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hC x) (norm_nonneg c)
-
-private theorem mem_boundedBy {X : Type*} {w : X → ℝ} {g : X → ℂ} :
-    g ∈ boundedBy w ↔ ∃ C : ℝ, ∀ x, ‖g x‖ ≤ C * w x :=
-  Iff.rfl
-
-/-- A bound by a multiple of a nonnegative weight `a` gives one by a multiple of `b` if `a` is
-bounded by a multiple of `b`. -/
-private theorem exists_norm_le_mul_of_le {X : Type*} {g : X → ℂ} {a b : X → ℝ}
-    (ha : ∀ x, 0 ≤ a x) {C : ℝ} (hab : ∀ x, a x ≤ C * b x) (hg : ∃ B : ℝ, ∀ x, ‖g x‖ ≤ B * a x) :
-    ∃ B : ℝ, ∀ x, ‖g x‖ ≤ B * b x := by
-  obtain ⟨B, hB⟩ := hg
-  refine ⟨max B 0 * C, fun x ↦ (hB x).trans ?_⟩
-  rw [mul_assoc]
-  exact (mul_le_mul_of_nonneg_right (le_max_left B 0) (ha x)).trans
-    (mul_le_mul_of_nonneg_left (hab x) (le_max_right B 0))
-
 variable (I) in
 /-- The smooth functions `f` of finite level all of whose derivatives `R(u) f`, for `u` in the
-enveloping algebra, are bounded by multiples of `H ^ N`. The multiple may depend on `u`, but the
-exponent does not. -/
-def uniformGrowth (H : G × D → ℝ) (N : ℝ) : Submodule ℂ (adelicSmoothFunctions I G D) :=
-  ⨅ u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G),
-    (boundedBy fun x ↦ H x ^ N).comap ((adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ
-      representation ℂ _ (adelicSmoothFunctions I G D) u)
+enveloping algebra, are `O(H ^ N)` on the whole of `G × D`. The implied constant may depend on `u`,
+but the exponent does not. -/
+def uniformGrowth (H : G × D → ℝ) (N : ℝ) : Submodule ℂ (adelicSmoothFunctions I G D) where
+  carrier := {f | ∀ u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G),
+    (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[⊤] fun x ↦ H x ^ N}
+  add_mem' hf hg u := by simpa using (hf u).add (hg u)
+  zero_mem' u := by simpa using isBigO_zero (E' := ℂ) (fun x ↦ H x ^ N) ⊤
+  smul_mem' c f hf u := by simpa using (hf u).const_smul_left c
 
 theorem mem_uniformGrowth {f : adelicSmoothFunctions I G D} :
     f ∈ uniformGrowth I H N ↔
+      ∀ u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G),
+        (representation ℂ _ (adelicSmoothFunctions I G D) u f).val =O[⊤] fun x ↦ H x ^ N :=
+  Iff.rfl
+
+/-- For a nonnegative height, uniform growth means that every derivative is bounded by a multiple of
+`H ^ N`. -/
+theorem mem_uniformGrowth_iff_exists_norm_le (hH : ∀ x, 0 ≤ H x) {f : adelicSmoothFunctions I G D} :
+    f ∈ uniformGrowth I H N ↔
       ∀ u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G), ∃ C : ℝ,
         ∀ x, ‖(representation ℂ _ (adelicSmoothFunctions I G D) u f).val x‖ ≤ C * H x ^ N := by
-  simp [uniformGrowth, Submodule.mem_iInf, mem_boundedBy]
+  simp only [mem_uniformGrowth, isBigO_top, Real.norm_of_nonneg (Real.rpow_nonneg (hH _) N)]
 
 /-- It suffices to bound the derivatives along a family spanning the enveloping algebra, for
 instance along the monomials in a basis of the Lie algebra. -/
 theorem mem_uniformGrowth_of_span_eq_top {κ : Type*}
     {v : κ → UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)}
     (hv : Submodule.span ℂ (Set.range v) = ⊤) {f : adelicSmoothFunctions I G D}
-    (hf : ∀ k, ∃ C : ℝ,
-      ∀ x, ‖(representation ℂ _ (adelicSmoothFunctions I G D) (v k) f).val x‖ ≤ C * H x ^ N) :
-    f ∈ uniformGrowth I H N := by
-  -- The elements `u` for which `R(u) f` is bounded by a multiple of `H ^ N` form a subspace.
-  let S := (boundedBy fun x ↦ H x ^ N).comap ((adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ
-    LinearMap.applyₗ f ∘ₗ
-      (representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D)).toLinearMap)
-  have hS : Submodule.span ℂ (Set.range v) ≤ S :=
-    Submodule.span_le.2 <| Set.range_subset_iff.2 fun k ↦ by simpa [S, mem_boundedBy] using hf k
-  refine mem_uniformGrowth.2 fun u ↦ ?_
-  simpa [S, mem_boundedBy] using hS (hv.ge (Submodule.mem_top (x := u)))
+    (hf : ∀ k, (representation ℂ _ (adelicSmoothFunctions I G D) (v k) f).val =O[⊤]
+      fun x ↦ H x ^ N) :
+    f ∈ uniformGrowth I H N := mem_uniformGrowth.2 fun u ↦ by
+  induction hv.ge (Submodule.mem_top (x := u)) using Submodule.span_induction with
+  | mem u hu =>
+    obtain ⟨k, rfl⟩ := hu
+    exact hf k
+  | zero => simpa using isBigO_zero (E' := ℂ) (fun x ↦ H x ^ N) ⊤
+  | add u w _ _ hu hw => simpa using hu.add hw
+  | smul c u _ hu => simpa using hu.const_smul_left c
 
-/-- If a power of `H` is bounded by a multiple of a power of `H'`, uniform growth with respect to
-the first implies uniform growth with respect to the second. -/
-theorem uniformGrowth_le (hH : ∀ x, 0 ≤ H x) {C : ℝ} (h : ∀ x, H x ^ N ≤ C * H' x ^ N') :
+/-- If `H ^ N` is `O(H' ^ N')`, uniform growth with respect to the first implies uniform growth with
+respect to the second. -/
+theorem uniformGrowth_le (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
     uniformGrowth I H N ≤ uniformGrowth (D := D) I H' N' := fun _ hf ↦
-  mem_uniformGrowth.2 fun u ↦ exists_norm_le_mul_of_le (fun x ↦ Real.rpow_nonneg (hH x) N) h
-    (mem_uniformGrowth.1 hf u)
+  mem_uniformGrowth.2 fun u ↦ (mem_uniformGrowth.1 hf u).trans h
 
 /-- For a height at least one, the condition is weaker for a larger exponent. -/
-theorem uniformGrowth_mono (hH : ∀ x, 1 ≤ H x) : Monotone (uniformGrowth (D := D) I H) :=
-  fun _ _ h ↦ uniformGrowth_le (fun x ↦ zero_le_one.trans (hH x)) (C := 1) fun x ↦ by
-    simpa using Real.rpow_le_rpow_of_exponent_le (hH x) h
+theorem uniformGrowth_monotone (hH : ∀ x, 1 ≤ H x) : Monotone (uniformGrowth (D := D) I H) :=
+  fun _ _ h ↦ uniformGrowth_le <| (isBigO_refl _ _).rpow_right_of_le (.of_forall hH) h
 
 /-- All derivatives of a function in `uniformGrowth I H N` satisfy the same growth condition. -/
 theorem representation_mem_uniformGrowth {f : adelicSmoothFunctions I G D}
@@ -158,39 +135,33 @@ theorem representation_mem_uniformGrowth {f : adelicSmoothFunctions I G D}
 theorem hasModerateGrowth_representation (hH : ∀ x, 1 ≤ H x) {f : adelicSmoothFunctions I G D}
     (hf : f ∈ uniformGrowth I H N)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
-    HasModerateGrowth H (representation ℂ _ (adelicSmoothFunctions I G D) u f).val := by
-  obtain ⟨C, hC⟩ := mem_uniformGrowth.1 (uniformGrowth_mono hH (le_max_left N 0) hf) u
-  refine hasModerateGrowth_iff.2
-    ⟨max N 0, le_max_right _ _, max C 0, le_max_right _ _, fun x ↦ (hC x).trans ?_⟩
-  exact mul_le_mul_of_nonneg_right (le_max_left _ _)
-    (Real.rpow_nonneg (zero_le_one.trans (hH x)) _)
+    HasModerateGrowth H (representation ℂ _ (adelicSmoothFunctions I G D) u f).val :=
+  (HasModerateGrowth.iff_isBigO fun x ↦ zero_le_one.trans (hH x)).2 ⟨max N 0,
+    le_max_right _ _, mem_uniformGrowth.1 (uniformGrowth_monotone hH (le_max_left N 0) hf) u⟩
 
-/-- Constants lie in `uniformGrowth I H N` if `H ^ N` is bounded below by a positive constant, for
-instance if `1 ≤ H` and `0 ≤ N`. -/
-theorem algebraMap_mem_uniformGrowth {C : ℝ} (h : ∀ x, 1 ≤ C * H x ^ N) (c : ℂ) :
-    algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ uniformGrowth I H N := by
-  refine mem_uniformGrowth.2 fun u ↦ ⟨‖Coalgebra.counit (R := ℂ) u • c‖ * C, fun x ↦ ?_⟩
-  rw [representation_algebraMap]
-  rw [Subalgebra.coe_smul, Subalgebra.coe_algebraMap, Pi.smul_apply, Pi.algebraMap_apply,
-    Algebra.algebraMap_self_apply, mul_assoc]
-  exact le_mul_of_one_le_right (norm_nonneg _) (h x)
+/-- Constants lie in `uniformGrowth I H N` if `1` is `O(H ^ N)`, for instance if `1 ≤ H` and
+`0 ≤ N`. -/
+theorem algebraMap_mem_uniformGrowth (h : (fun _ ↦ (1 : ℝ)) =O[⊤] fun x ↦ H x ^ N) (c : ℂ) :
+    algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ uniformGrowth I H N :=
+  mem_uniformGrowth.2 fun u ↦ by
+    rw [representation_algebraMap]
+    exact ((isBigO_const_one ℝ c ⊤).const_smul_left _).trans h
 
 section Translation
 
 variable [ContinuousConstSMul (ConjAct D) D]
 
-/-- Right translation by `y` preserves uniform growth if it changes the powers of the height by a
-bounded factor. -/
-theorem rightTranslate_mem_uniformGrowth (hH : ∀ x, 0 ≤ H x) (y : G × D) {C : ℝ}
-    (hy : ∀ x, H (x * y) ^ N ≤ C * H' x ^ N') {f : adelicSmoothFunctions I G D}
+/-- Right translation by `y` maps `uniformGrowth I H N` to `uniformGrowth I H' N'` if the translate
+of `H ^ N` by `y` is `O(H' ^ N')`. -/
+theorem rightTranslate_mem_uniformGrowth (y : G × D)
+    (hy : (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H' x ^ N') {f : adelicSmoothFunctions I G D}
     (hf : f ∈ uniformGrowth I H N) : rightTranslate I G D y f ∈ uniformGrowth I H' N' := by
-  refine mem_uniformGrowth.2 fun u ↦
-    exists_norm_le_mul_of_le (fun x ↦ Real.rpow_nonneg (hH (x * y)) N) hy ?_
-  obtain ⟨B, hB⟩ := mem_uniformGrowth.1 hf (UniversalEnvelopingAlgebra.map ℂ
-    ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u)
-  refine ⟨B, fun x ↦ ?_⟩
-  rw [representation_rightTranslate, rightTranslate_apply]
-  exact hB (x * y)
+  refine mem_uniformGrowth.2 fun u ↦ ?_
+  have h := (mem_uniformGrowth.1 hf (UniversalEnvelopingAlgebra.map ℂ
+    ((Lie.tangentAd (I := I) y.1⁻¹).baseChange ℂ).toLieHom u)).comp_tendsto
+      (tendsto_top (f := fun x ↦ x * y) (l := ⊤))
+  refine IsBigO.trans (h.congr_left fun x ↦ ?_) hy
+  rw [representation_rightTranslate, rightTranslate_apply, Function.comp_apply, Prod.mul_def]
 
 end Translation
 
@@ -211,18 +182,17 @@ theorem mem_uniformGrowthStage {f : adelicSmoothFunctions I G D} :
 
 /-- The stages increase if the level or the group `Γ` shrinks, or if the weight `H ^ N` grows up
 to a constant factor. -/
-theorem uniformGrowthStage_le (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J) (hH : ∀ x, 0 ≤ H x) {C : ℝ}
-    (h : ∀ x, H x ^ N ≤ C * H' x ^ N') :
+theorem uniformGrowthStage_le (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J)
+    (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') :
     uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H' Γ' J' N' := fun _ hf ↦
   ⟨level_antitone hJ hf.1, mem_leftInvariant_iff.2 fun γ hγ ↦
-    mem_leftInvariant_iff.1 hf.2.1 γ (hΓ hγ), uniformGrowth_le hH h hf.2.2⟩
+    mem_leftInvariant_iff.1 hf.2.1 γ (hΓ hγ), uniformGrowth_le h hf.2.2⟩
 
 /-- For a height at least one, the stages increase if the level or the group `Γ` shrinks, or if the
 exponent grows. -/
 theorem uniformGrowthStage_mono (hH : ∀ x, 1 ≤ H x) (hΓ : Γ' ≤ Γ) (hJ : J' ≤ J) (hN : N ≤ N') :
-    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H Γ' J' N' := fun _ hf ↦
-  uniformGrowthStage_le hΓ hJ (fun x ↦ zero_le_one.trans (hH x)) (C := 1)
-    (fun x ↦ by simpa using Real.rpow_le_rpow_of_exponent_le (hH x) hN) hf
+    uniformGrowthStage I H Γ J N ≤ uniformGrowthStage I H Γ' J' N' :=
+  uniformGrowthStage_le hΓ hJ <| (isBigO_refl _ _).rpow_right_of_le (.of_forall hH) hN
 
 /-- The stages are stable under the enveloping algebra. -/
 theorem representation_mem_uniformGrowthStage {f : adelicSmoothFunctions I G D}
@@ -232,14 +202,15 @@ theorem representation_mem_uniformGrowthStage {f : adelicSmoothFunctions I G D}
   ⟨representation_mem_level hf.1 u, representation_mem_leftInvariant hf.2.1 u,
     representation_mem_uniformGrowth hf.2.2 u⟩
 
-/-- Right translation by `y` maps the stage of level `J` to that of level `y_f J y_f⁻¹`, where
-`y_f` is the finite component. -/
+/-- If the translate of `H ^ N` by `y` is `O(H' ^ N')`, right translation by `y` maps the stage of
+level `J` for the weight `H ^ N` to the stage of level `y_f J y_f⁻¹` for the weight `H' ^ N'`, where
+`y_f` is the finite component of `y`. -/
 theorem rightTranslate_mem_uniformGrowthStage [ContinuousConstSMul (ConjAct D) D]
-    (hH : ∀ x, 0 ≤ H x) (y : G × D) {C : ℝ} (hy : ∀ x, H (x * y) ^ N ≤ C * H' x ^ N')
+    (y : G × D) (hy : (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H' x ^ N')
     {f : adelicSmoothFunctions I G D} (hf : f ∈ uniformGrowthStage I H Γ J N) :
     rightTranslate I G D y f ∈ uniformGrowthStage I H' Γ (MulAut.conj y.2 • J) N' :=
   ⟨rightTranslate_mem_level hf.1 y, rightTranslate_mem_leftInvariant hf.2.1 y,
-    rightTranslate_mem_uniformGrowth hH y hy hf.2.2⟩
+    rightTranslate_mem_uniformGrowth y hy hf.2.2⟩
 
 /-! ### Uniform moderate growth -/
 
@@ -259,7 +230,7 @@ bounds all its derivatives. -/
 theorem mem_uniformModerateGrowth (hH : ∀ x, 1 ≤ H x) {f : adelicSmoothFunctions I G D} :
     f ∈ uniformModerateGrowth I H Γ ↔ f ∈ leftInvariant I Γ ∧ ∃ N : ℝ, f ∈ uniformGrowth I H N := by
   rw [uniformModerateGrowth, Submodule.mem_inf,
-    Submodule.mem_iSup_of_directed _ (uniformGrowth_mono hH).directed_le]
+    Submodule.mem_iSup_of_directed _ (uniformGrowth_monotone hH).directed_le]
 
 /-- Uniform moderate growth can be tested with natural exponents. -/
 theorem mem_uniformModerateGrowth_iff_nat (hH : ∀ x, 1 ≤ H x) {f : adelicSmoothFunctions I G D} :
@@ -268,7 +239,7 @@ theorem mem_uniformModerateGrowth_iff_nat (hH : ∀ x, 1 ≤ H x) {f : adelicSmo
   rw [mem_uniformModerateGrowth hH]
   refine and_congr_right fun _ ↦ ⟨fun ⟨N, hN⟩ ↦ ?_, fun ⟨N, hN⟩ ↦ ⟨N, hN⟩⟩
   obtain ⟨n, hn⟩ := exists_nat_ge N
-  exact ⟨n, uniformGrowth_mono hH hn hN⟩
+  exact ⟨n, uniformGrowth_monotone hH hn hN⟩
 
 /-- **The space of functions of uniform moderate growth is the union of its stages.** -/
 theorem mem_uniformModerateGrowth_iff_exists_stage (hH : ∀ x, 1 ≤ H x)
@@ -300,9 +271,9 @@ theorem hasModerateGrowth_representation_of_mem_uniformModerateGrowth (hH : ∀ 
 theorem algebraMap_mem_uniformModerateGrowth (c : ℂ) :
     algebraMap ℂ (adelicSmoothFunctions I G D) c ∈ uniformModerateGrowth I H Γ :=
   ⟨algebraMap_mem_leftInvariant Γ c, Submodule.mem_iSup_of_mem 0 <|
-    algebraMap_mem_uniformGrowth (C := 1) (fun x ↦ by simp) c⟩
+    algebraMap_mem_uniformGrowth (by simpa using isBigO_refl (fun _ ↦ (1 : ℝ)) ⊤) c⟩
 
-/-- The enveloping algebra preserves uniform moderate growth, without a change of the exponent. -/
+/-- The enveloping algebra preserves uniform moderate growth. -/
 theorem representation_mem_uniformModerateGrowth {f : adelicSmoothFunctions I G D}
     (hf : f ∈ uniformModerateGrowth I H Γ)
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
@@ -314,24 +285,35 @@ theorem representation_mem_uniformModerateGrowth {f : adelicSmoothFunctions I G 
 
 /-- If `H` is polynomially bounded by `H'`, a function of uniform moderate growth with respect to
 `H` has uniform moderate growth with respect to `H'`. -/
-theorem uniformModerateGrowth_le_of_hasModerateGrowth (hH : ∀ x, 1 ≤ H x) (hH' : ∀ x, 0 ≤ H' x)
+theorem uniformModerateGrowth_le_of_hasModerateGrowth (hH : ∀ x, 1 ≤ H x)
     (h : HasModerateGrowth H' H) :
     uniformModerateGrowth I H Γ ≤ uniformModerateGrowth I H' Γ := fun f hf ↦ by
   obtain ⟨hΓ, N, hN⟩ := (mem_uniformModerateGrowth hH).1 hf
-  obtain ⟨n, -, C, hC, hn⟩ := hasModerateGrowth_iff.1 h
-  have h₀ x := zero_le_one.trans (hH x)
-  refine ⟨hΓ, Submodule.mem_iSup_of_mem (n * max N 0) <| uniformGrowth_le h₀
-    (C := C ^ max N 0) (fun x ↦ ?_) (uniformGrowth_mono hH (le_max_left N 0) hN)⟩
-  rw [Real.rpow_mul (hH' x), ← Real.mul_rpow hC (Real.rpow_nonneg (hH' x) n)]
-  exact Real.rpow_le_rpow (h₀ x) ((Real.le_norm_self _).trans (hn x)) (le_max_right N 0)
+  obtain ⟨n, hn, C, hC, h⟩ := hasModerateGrowth_iff.1 h
+  -- An even integer exponent for `H'` does not see the sign of `H'`.
+  obtain ⟨j, k, hNj, hj, hk⟩ : ∃ (j : ℝ) (k : ℕ), N ≤ j ∧ 0 ≤ j ∧ n * j = (2 * k : ℕ) := by
+    rcases hn.eq_or_lt with rfl | hn
+    · exact ⟨max N 0, 0, le_max_left _ _, le_max_right _ _, by simp⟩
+    · obtain ⟨k, hk⟩ := exists_nat_ge (N * n)
+      refine ⟨2 * k / n, k, (le_div_iff₀ hn).2 ?_, by positivity, ?_⟩
+      · linarith [k.cast_nonneg (α := ℝ)]
+      push_cast
+      field_simp
+  have hO : H =O[⊤] fun x ↦ |H' x| ^ n := isBigO_of_le' ⊤ (c := C) fun x ↦ (h x).trans <|
+    mul_le_mul_of_nonneg_left (((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow _ _)).trans
+      (Real.le_norm_self _)) hC
+  refine ⟨hΓ, Submodule.mem_iSup_of_mem ((2 * k : ℕ) : ℝ) <|
+    uniformGrowth_le ?_ (uniformGrowth_monotone hH hNj hN)⟩
+  have := (isBigO_refl (fun x ↦ H x ^ j) ⊤).comp_rpow (φ := id) hj tendsto_top hO
+    (.of_forall fun x ↦ abs_nonneg _)
+  simpa only [Function.comp_id, hk, Real.rpow_natCast, (even_two_mul k).pow_abs] using this
 
 /-- **Polynomially equivalent heights define the same functions of uniform moderate growth.** -/
 theorem uniformModerateGrowth_congr (hH : ∀ x, 1 ≤ H x) (hH' : ∀ x, 1 ≤ H' x)
     (h : HasModerateGrowth H' H) (h' : HasModerateGrowth H H') :
     uniformModerateGrowth I H Γ = uniformModerateGrowth I H' Γ :=
-  le_antisymm
-    (uniformModerateGrowth_le_of_hasModerateGrowth hH (fun x ↦ zero_le_one.trans (hH' x)) h)
-    (uniformModerateGrowth_le_of_hasModerateGrowth hH' (fun x ↦ zero_le_one.trans (hH x)) h')
+  le_antisymm (uniformModerateGrowth_le_of_hasModerateGrowth hH h)
+    (uniformModerateGrowth_le_of_hasModerateGrowth hH' h')
 
 /-- Right translation preserves uniform moderate growth. -/
 theorem rightTranslate_mem_uniformModerateGrowth [ContinuousConstSMul (ConjAct D) D]
@@ -339,8 +321,7 @@ theorem rightTranslate_mem_uniformModerateGrowth [ContinuousConstSMul (ConjAct D
     (hf : f ∈ uniformModerateGrowth I H Γ) (y : G × D) :
     rightTranslate I G D y f ∈ uniformModerateGrowth I H Γ := by
   obtain ⟨hΓ, N, hN⟩ := (mem_uniformModerateGrowth H.one_le).1 hf
-  obtain ⟨C, -, hC⟩ := H.exists_mul_rpow_le N y
   exact (mem_uniformModerateGrowth H.one_le).2 ⟨rightTranslate_mem_leftInvariant hΓ y, N,
-    rightTranslate_mem_uniformGrowth H.nonneg y hC hN⟩
+    rightTranslate_mem_uniformGrowth y (H.isBigO_mul_rpow N y) hN⟩
 
 end TauCeti.adelicSmoothFunctions

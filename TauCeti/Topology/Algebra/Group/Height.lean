@@ -49,7 +49,7 @@ heights are equivalent (`TauCeti.GroupHeight.hasModerateGrowth_of_compactSpace`)
 
 public section
 
-open Filter Topology
+open Asymptotics Filter Topology
 
 namespace TauCeti
 
@@ -106,12 +106,6 @@ theorem exists_inv_le : ∃ (C : ℝ) (N : ℕ), 0 < C ∧ ∀ x, H x⁻¹ ≤ C
   exact ⟨max C 1, N, by positivity, fun x ↦ (hC x).trans <|
     mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg (H.nonneg x) N)⟩
 
-/-- The real powers of a height increase with the exponent, in the form of a bound up to a constant
-factor. The constant can be taken to be `1`. -/
-theorem exists_rpow_le_rpow {N N' : ℝ} (h : N ≤ N') :
-    ∃ C : ℝ, ∀ x, H x ^ N ≤ C * H x ^ N' :=
-  ⟨1, fun x ↦ by simpa using Real.rpow_le_rpow_of_exponent_le (H.one_le x) h⟩
-
 /-- Right translation by a fixed element changes every real power of a height, also a negative one,
 by at most a constant factor. -/
 theorem exists_mul_rpow_le (N : ℝ) (y : G) :
@@ -127,6 +121,13 @@ theorem exists_mul_rpow_le (N : ℝ) (y : G) :
     refine Real.rpow_le_rpow_of_nonpos (mul_pos hpos (H.pos x)) ?_ hN
     rw [inv_mul_le_iff₀ (mul_pos hC (H.pos y⁻¹))]
     simpa [mul_assoc, mul_comm (H y⁻¹)] using h (x * y) y⁻¹
+
+/-- The translate of a real power of a height by a fixed element is `O` of that power, on the whole
+group. -/
+theorem isBigO_mul_rpow (N : ℝ) (y : G) : (fun x ↦ H (x * y) ^ N) =O[⊤] fun x ↦ H x ^ N := by
+  obtain ⟨C, -, h⟩ := H.exists_mul_rpow_le N y
+  exact isBigO_of_le' ⊤ (c := C) fun x ↦ by
+    simpa only [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg _) N)] using h x
 
 /-! ### Examples -/
 

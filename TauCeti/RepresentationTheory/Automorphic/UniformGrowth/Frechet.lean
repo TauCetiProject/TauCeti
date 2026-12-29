@@ -19,9 +19,9 @@ import TauCeti.Topology.Algebra.Group.Metrizable
 Let `G` be a finite-dimensional real Lie group, `D` a topological group, `H` a height on `G × D`,
 `Γ` a subgroup of `G × D`, `J` an open subgroup of `D` and `N` a real number. This file proves that
 `UniformGrowthStage I H Γ J N`, the space of functions of level `J` which are left invariant under
-`Γ` and whose derivatives are bounded by multiples of `H ^ N`, is metrizable, and that it is complete
-if the model with corners of `G` is boundaryless. It is also locally convex, so in that case it is a
-Fréchet space.
+`Γ` and whose derivatives are bounded by multiples of `H ^ N`, is metrizable, and that it is
+complete if the model with corners of `G` is boundaryless. It is also locally convex, so in that
+case it is a Fréchet space.
 
 The topology is metrizable since the enveloping algebra has a countable basis, by the
 Poincaré–Birkhoff–Witt theorem.
@@ -48,7 +48,7 @@ The level must be open: without a common open level the limit need not have fini
 
 public section
 
-open Filter Function Topology
+open Asymptotics Filter Function Topology
 open scoped ContDiff Manifold TensorProduct
 
 namespace TauCeti
@@ -78,6 +78,15 @@ instance instFirstCountableTopology : FirstCountableTopology (UniformGrowthStage
 instance instMetrizableSpace : TopologicalSpace.MetrizableSpace (UniformGrowthStage I H Γ J N) :=
   IsTopologicalAddGroup.metrizableSpace _
 
+/-- The derivative of a difference, evaluated at a point. -/
+private theorem representation_sub_apply
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
+    (f g : adelicSmoothFunctions I G D) (x : G × D) :
+    (representation ℂ _ (adelicSmoothFunctions I G D) u (f - g)).val x =
+      (representation ℂ _ (adelicSmoothFunctions I G D) u f).val x -
+        (representation ℂ _ (adelicSmoothFunctions I G D) u g).val x := by
+  simp
+
 /-- A sequence which is Cauchy for the seminorms of the monomials in a basis has a limit in
 `adelicSmoothFunctions I G D`, and the derivatives along the monomials converge pointwise. -/
 private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : ℕ}
@@ -103,8 +112,8 @@ private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : �
     refine ⟨k₀, fun k hk m hm x hx ↦ lt_of_le_of_lt ?_ hBδ⟩
     have h := norm_representation_le
       (pbwMonomial ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (b.baseChange ℂ) w) (f k - f m) (x, t)
-    rw [← slice_representation_pbwMonomial, ← slice_representation_pbwMonomial, dist_eq_norm,
-      slice_apply, slice_apply, ← Pi.sub_apply, ← AddSubgroupClass.coe_sub, ← map_sub, ← map_sub]
+    rw [map_sub, representation_sub_apply] at h
+    simp only [← slice_representation_pbwMonomial, dist_eq_norm, slice_apply]
     refine h.trans ?_
     rw [mul_comm]
     exact mul_le_mul ((Real.le_norm_self _).trans (hB x hx)) (hk₀ k hk m hm).le (apply_nonneg _ _)
@@ -131,7 +140,8 @@ private theorem exists_tendsto [I.Boundaryless] (hJ : IsOpen (J : Set D)) {n : �
   exact hpt t w x
 
 /-- **The space of functions of uniform moderate growth with a fixed open level and a fixed exponent
-is complete**, for a Lie group over a boundaryless model. With `instLocallyConvexSpace` and `instMetrizableSpace` it is a Fréchet space. -/
+is complete**, for a Lie group over a boundaryless model with corners. With `instLocallyConvexSpace`
+and `instMetrizableSpace` it is a Fréchet space. -/
 theorem completeSpace [I.Boundaryless] (hJ : IsOpen (J : Set D)) :
     CompleteSpace (UniformGrowthStage I H Γ J N) := by
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
@@ -151,11 +161,11 @@ theorem completeSpace [I.Boundaryless] (hJ : IsOpen (J : Set D)) :
         (toSmooth I H Γ J N (f k) - h)).val x‖ ≤ ε * H x ^ N := by
     obtain ⟨K, hK⟩ := hf w ε hε
     refine ⟨K, fun k hk x ↦ ?_⟩
-    rw [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply]
+    rw [representation_sub_apply]
     refine le_of_tendsto (tendsto_const_nhds.sub (hlim w x)).norm ?_
     filter_upwards [eventually_ge_atTop K] with m hm
     have := (seminorm_le_iff (v w) (f k - f m)).1 (hK k hk m hm).le x
-    rwa [map_sub, map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply] at this
+    rwa [map_sub, representation_sub_apply] at this
   have hh : h ∈ uniformGrowthStage I H Γ J N := by
     refine mem_uniformGrowthStage.2 ⟨hlevel, mem_leftInvariant_iff.2 fun γ hγ x ↦ ?_,
       mem_uniformGrowth_of_span_eq_top hv fun w ↦ ?_⟩
@@ -164,11 +174,11 @@ theorem completeSpace [I.Boundaryless] (hJ : IsOpen (J : Set D)) :
       exact (mem_leftInvariant_iff.1
         (mem_uniformGrowthStage.1 (toSmooth_mem (f k))).2.1 γ hγ x).symm
     · obtain ⟨K, hK⟩ := hle w 1 one_pos
-      refine ⟨seminorm (v w) (f K) + 1, fun x ↦ ?_⟩
+      refine isBigO_of_le' ⊤ (c := seminorm (v w) (f K) + 1) fun x ↦ ?_
       have h₁ := norm_representation_le (v w) (f K) x
       have h₂ := hK K le_rfl x
-      rw [map_sub, AddSubgroupClass.coe_sub, Pi.sub_apply] at h₂
-      rw [add_mul]
+      rw [representation_sub_apply] at h₂
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg (H.nonneg x) N), add_mul]
       exact (norm_le_norm_add_norm_sub _ _).trans (add_le_add h₁ h₂)
   refine ⟨mk h hh, (hsem.tendsto_nhds _ _).2 fun w ε hε ↦ ?_⟩
   obtain ⟨K, hK⟩ := hle w (ε / 2) (half_pos hε)

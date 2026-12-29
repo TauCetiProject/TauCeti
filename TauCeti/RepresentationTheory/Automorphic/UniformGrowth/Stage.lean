@@ -140,7 +140,8 @@ private def derivAt (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAl
 private theorem exists_norm_derivAt_le
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) : ∃ C, ∀ x, ‖derivAt u x f‖ ≤ C * H x ^ N :=
-  mem_uniformGrowth.1 (mem_uniformGrowthStage.1 (toSmooth_mem f)).2.2 u
+  (mem_uniformGrowth_iff_exists_norm_le H.nonneg).1
+    (mem_uniformGrowthStage.1 (toSmooth_mem f)).2.2 u
 
 /-- The seminorm `p_u(f) = sup_x ‖R(u) f x‖ / H x ^ N` of an element `u` of the enveloping
 algebra. -/
@@ -171,7 +172,8 @@ theorem seminorm_le_iff (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupL
   exact Seminorm.weightedSup_le _ _ _ (nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (h 1))
     (Real.rpow_pos_of_pos (H.pos 1) N)) h
 
-/-- The seminorm of a linear combination of elements of the enveloping algebra. -/
+/-- The seminorm of a linear combination of elements of the enveloping algebra satisfies
+`p_{∑ c_k v_k}(f) ≤ ∑ ‖c_k‖ * p_{v_k}(f)`. -/
 theorem seminorm_sum_smul_le {κ : Type*} (s : Finset κ) (c : κ → ℂ)
     (v : κ → UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
     (f : UniformGrowthStage I H Γ J N) :
