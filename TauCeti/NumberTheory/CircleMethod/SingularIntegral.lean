@@ -30,8 +30,9 @@ that integral.
   `c > 0`, and `∫_{|β| ≤ 1/2, |β| > Q/N} |T(β)|³ dβ ≤ N² / (8 Q²)` for `Q > 0`.
 * `TauCeti.norm_integral_sum_expTwoPiI_pow_three_mul_sub_le`: hence, by periodicity, for `0 < Q`
   and `2Q ≤ N`, `|∫_{|β| ≤ Q/N} T(β)³ e(-Nβ) dβ - (N - 1)(N - 2) / 2| ≤ N² / (8 Q²)`.
-  With `Q = (log N)^B` this is the main term `N² / 2` of the singular integral with an error
-  `O(N² (log N)^(-2B))`.
+* `TauCeti.norm_integral_sum_expTwoPiI_pow_three_mul_sub_sq_div_two_le`: for `1 ≤ Q` and
+  `2Q² ≤ N`, the truncated integral is within `N² / Q²` of `N² / 2`. With `Q = (log N)^B` this is
+  the main term of the singular integral with an error `O(N² (log N)^(-2B))`.
 
 ## References
 
@@ -194,6 +195,32 @@ theorem norm_integral_sum_expTwoPiI_pow_three_mul_sub_le {N : ℕ} {Q : ℝ} (hQ
         refine (norm_add_le _ _).trans ?_
         rw [norm_neg, norm_neg]
     _ ≤ _ := by linarith [two_tails_eq N Q]
+
+/-- **The truncated singular integral with main term `N² / 2`**: for `1 ≤ Q` with `2Q² ≤ N`,
+`|∫_{-Q/N}^{Q/N} (∑_{n=1}^N e(nβ))³ e(-Nβ) dβ - N² / 2| ≤ N² / Q²`. -/
+theorem norm_integral_sum_expTwoPiI_pow_three_mul_sub_sq_div_two_le {N : ℕ} {Q : ℝ}
+    (hQ : 1 ≤ Q) (hN : 2 * Q ^ 2 ≤ N) :
+    ‖(∫ β in -(Q / N)..Q / N,
+        (∑ n ∈ Icc 1 N, expTwoPiI (n * β)) ^ 3 * expTwoPiI (-(N * β))) - (N : ℂ) ^ 2 / 2‖ ≤
+      N ^ 2 / Q ^ 2 := by
+  have hQ1 : Q ≤ Q ^ 2 := le_self_pow₀ hQ two_ne_zero
+  -- `(N - 1)(N - 2) / 2 - N² / 2 = -(3N - 2) / 2`, and `2 Q² ≤ N`.
+  have hcount : ‖((N : ℂ) - 1) * ((N : ℂ) - 2) / 2 - (N : ℂ) ^ 2 / 2‖ ≤
+      3 * N ^ 2 / (4 * Q ^ 2) := by
+    rw [show ((N : ℂ) - 1) * ((N : ℂ) - 2) / 2 - (N : ℂ) ^ 2 / 2 = ((-(3 * N - 2) / 2 : ℝ) : ℂ) by
+        push_cast; ring, Complex.norm_real, Real.norm_eq_abs, abs_le]
+    have h : 3 * (N : ℝ) / 2 ≤ 3 * N ^ 2 / (4 * Q ^ 2) := by
+      rw [div_le_div_iff₀ two_pos (by positivity)]
+      nlinarith
+    constructor <;> linarith
+  calc _ ≤ (N : ℝ) ^ 2 / (8 * Q ^ 2) + 3 * N ^ 2 / (4 * Q ^ 2) :=
+        (norm_sub_le_norm_sub_add_norm_sub _ (((N : ℂ) - 1) * ((N : ℂ) - 2) / 2) _).trans
+          (add_le_add (norm_integral_sum_expTwoPiI_pow_three_mul_sub_le (by linarith)
+            (by linarith)) hcount)
+    _ = 7 / 8 * ((N : ℝ) ^ 2 / Q ^ 2) := by
+        field_simp
+        ring
+    _ ≤ (N : ℝ) ^ 2 / Q ^ 2 := mul_le_of_le_one_left (by positivity) (by norm_num)
 
 /-! ### Checks -/
 

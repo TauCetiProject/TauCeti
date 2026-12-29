@@ -62,7 +62,11 @@ variable [IsGalois K L] {M : Type*} [MulOneClass M]
 /-- The **Artin conductor exponent** of a homomorphism `χ` on the Galois group of a compatible
 Galois extension of local fields: the least natural number `n` such that `χ` is trivial on the upper
 ramification group `G^n`. The minimum is attained
-(`upperRamificationGroup_artinConductorExponent_le_ker`). -/
+(`upperRamificationGroup_artinConductorExponent_le_ker`).
+
+For a one-dimensional character this is the exponent of its Artin conductor. For a representation of
+higher dimension it need not be: the exponent of the Artin conductor is additive in direct sums,
+while the number here depends only on the kernel of `χ`. -/
 def artinConductorExponent (χ : (L ≃ₐ[K] L) →* M) : ℕ :=
   haveI : Module.Finite K L := finite_of_valuativeExtension K L
   sInf {n : ℕ | upperRamificationGroup K L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩ ≤ χ.ker}

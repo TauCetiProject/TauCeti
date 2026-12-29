@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.Convex.Sequence.Basic
 import Mathlib.Tactic.Linarith
 
@@ -31,6 +32,10 @@ same heights, and `isConvexSeq_of_convexOn` accepts any such extension.
 ## Main results
 
 * `linearInterpolate_natCast`: the interpolation recovers the sequence at integers.
+* `lipschitzWith_linearInterpolate_iff`: the interpolation is `K`-Lipschitz exactly when
+  consecutive terms of the sequence differ by at most `K`.
+* `linearInterpolate_comp_sub`: delaying the sequence by `d` steps, with its first term
+  repeated, delays the interpolation by `d`.
 * `convex_interpolationDomain_iff`: the real domain is an interval exactly when the
   finite domain of the heights is order connected.
 * `isConvexSeq_iff_convexOn_linearInterpolate`: a height sequence is convex exactly
@@ -46,6 +51,7 @@ same heights, and `isConvexSeq_of_convexOn` accepts any such extension.
 public section
 
 open Set
+open scoped NNReal
 
 namespace TauCeti
 
@@ -118,6 +124,56 @@ theorem abs_linearInterpolate_sub_le {f : ℕ → ℝ} {x c r : ℝ} (hx : 0 ≤
   rw [← hconst (-r + c), ← hconst (r + c)]
   exact ⟨linearInterpolate_le_linearInterpolate hx hfloor.1 hceil.1,
     linearInterpolate_le_linearInterpolate hx hfloor.2 hceil.2⟩
+
+/-- The interpolation of a sequence is `K`-Lipschitz on `ℝ` exactly when consecutive terms of
+the sequence differ by at most `K`. -/
+theorem lipschitzWith_linearInterpolate_iff {f : ℕ → ℝ} {K : ℝ≥0} :
+    LipschitzWith K (linearInterpolate f) ↔ ∀ k, |f (k + 1) - f k| ≤ K := by
+  refine ⟨fun h k ↦ ?_, fun h ↦ .of_dist_le_mul fun x y ↦ ?_⟩
+  · have := h.dist_le_mul ((k + 1 : ℕ) : ℝ) k
+    rwa [linearInterpolate_natCast, linearInterpolate_natCast, Real.dist_eq, Real.dist_eq,
+      Nat.cast_succ, add_sub_cancel_left, abs_one, mul_one] at this
+  wlog hxy : x ≤ y generalizing x y
+  · rw [dist_comm, dist_comm x]
+    exact this y x (le_of_not_ge hxy)
+  rw [Real.dist_eq, Real.dist_eq, abs_sub_comm x, abs_of_nonneg (sub_nonneg.2 hxy)]
+  -- On one edge of the graph the slope is at most `K`.
+  have hedge {n : ℕ} {u v : ℝ} (huv : u ≤ v)
+      (hu : linearInterpolate f u = f n + (u - n) * (f (n + 1) - f n))
+      (hv : linearInterpolate f v = f n + (v - n) * (f (n + 1) - f n)) :
+      |linearInterpolate f u - linearInterpolate f v| ≤ K * (v - u) := by
+    rw [hu, hv, abs_sub_comm, add_sub_add_left_eq_sub, ← sub_mul, sub_sub_sub_cancel_right,
+      abs_mul, abs_of_nonneg (sub_nonneg.2 huv), mul_comm]
+    exact mul_le_mul_of_nonneg_right (h n) (sub_nonneg.2 huv)
+  rcases (Nat.floor_mono hxy).eq_or_lt with hfl | hfl
+  · exact hedge hxy (linearInterpolate_def f x) (hfl ▸ linearInterpolate_def f y)
+  -- Go from `x` to the next integer, then to the last integer up to `y`, then to `y`.
+  have h₁ := hedge (Nat.lt_floor_add_one x).le (linearInterpolate_def f x)
+    (linearInterpolate_of_mem_Icc f (right_mem_Icc.2 (by simp)))
+  rw [← Nat.cast_succ, linearInterpolate_natCast] at h₁
+  push_cast at h₁
+  have h₂ : |f (⌊x⌋₊ + 1) - f ⌊y⌋₊| ≤ K * (⌊y⌋₊ - (⌊x⌋₊ + 1)) := by
+    have := dist_le_Ico_sum_of_dist_le (f := f) hfl (d := fun _ ↦ K) fun {k} _ _ ↦ by
+      rw [dist_comm]
+      exact h k
+    simpa [Real.dist_eq, Nat.cast_sub hfl, mul_comm] using this
+  have h₃ := hedge (Nat.floor_le (Nat.pos_of_floor_pos (Nat.zero_lt_of_lt hfl)).le)
+    (linearInterpolate_of_mem_Icc f (left_mem_Icc.2 (by simp))) (linearInterpolate_def f y)
+  rw [linearInterpolate_natCast] at h₃
+  linarith [abs_sub_le (linearInterpolate f x) (f (⌊x⌋₊ + 1)) (linearInterpolate f y),
+    abs_sub_le (f (⌊x⌋₊ + 1)) (f ⌊y⌋₊) (linearInterpolate f y)]
+
+/-- **Delayed sequences.** Delay a sequence by `d` steps, repeating its first term: the terms are
+`f 0` up to the index `d`, and then `f 1, f 2, …`. At a time `x ≥ 0` the interpolation of the
+delayed sequence is the interpolation of `f` at the time `x - d`, or at the time `0` if `x ≤ d`. -/
+theorem linearInterpolate_comp_sub (f : ℕ → ℝ) (d : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    linearInterpolate (fun k ↦ f (k - d)) x = linearInterpolate f (max (x - d) 0) := by
+  simp only [linearInterpolate_def]
+  rcases le_or_gt (d : ℝ) x with hd | hd
+  · have h : d ≤ ⌊x⌋₊ := Nat.le_floor hd
+    simp [max_eq_left (sub_nonneg.2 hd), Nat.floor_sub_natCast, Nat.cast_sub h, Nat.sub_add_comm h]
+  · have h : ⌊x⌋₊ < d := (Nat.floor_lt hx).2 hd
+    simp [max_eq_right (sub_nonpos.2 hd.le), Nat.sub_eq_zero_of_le h, Nat.sub_eq_zero_of_le h.le]
 
 /-! ### The real domain of a height sequence -/
 

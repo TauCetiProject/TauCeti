@@ -87,6 +87,8 @@ length*.
   `h g h⁻¹` (`TauCeti.apply_conj_of_mem_cocycleSelmerModule`) and `ρ h • c g - c g` at `⁅h, g⁆`
   (`TauCeti.apply_commutatorElement_of_mem_cocycleSelmerModule`), both from the formula
   `c (h g x) = ρ h • c g + c (h x)` (`TauCeti.apply_mul_mul_of_mem_cocycleSelmerModule`).
+* `TauCeti.apply_eq_zero_of_mem_cocycleSelmerModule_of_mem_closure_zpowers`: when `ρ 1` acts
+  trivially, a member vanishing at `g` vanishes on the closure of the powers of `g`.
 * `TauCeti.mem_cocycleSelmerModule_insert_iff`: adding a relation adds the condition that the
   cocycle obeys it.
 * `TauCeti.mem_cocycleSelmerModule_union_iff`: enlarging the vanishing set `X` by `Y` adds the
@@ -320,6 +322,30 @@ theorem apply_commutatorElement_of_mem_cocycleSelmerModule (hc : c ∈ cocycleSe
   rw [commutatorElement_def, mul_assoc (h * g),
     apply_mul_mul_of_mem_cocycleSelmerModule hc (hg _), mul_inv_cancel_left,
     apply_inv_eq_neg_of_mem_cocycleSelmerModule hc hg, sub_eq_add_neg]
+
+/-- **Vanishing on a procyclic subgroup.** If `ρ 1` acts trivially on `V`, a member `c` of the
+Selmer module that vanishes at `g` vanishes on the closure of the powers of `g`: the cocycle
+identity gives `c (g ^ k) = 0` for every `k : ℤ`, and the zero set of the locally constant `c` is
+closed. -/
+theorem apply_eq_zero_of_mem_cocycleSelmerModule_of_mem_closure_zpowers
+    (hc : c ∈ cocycleSelmerModule O V ρ X L) (h1 : ∀ x : V, ρ 1 • x = x) {g : G} (hg : c g = 0)
+    {h : G} (hh : h ∈ closure (Subgroup.zpowers g : Set G)) : c h = 0 := by
+  have hc1 : c 1 = 0 := apply_one_eq_zero_of_mem_cocycleSelmerModule hc (h1 _)
+  have hpow (n : ℕ) : c (g ^ n) = 0 := by
+    induction n with
+    | zero => rwa [pow_zero]
+    | succ n ih =>
+      rw [pow_succ, apply_mul_of_mem_cocycleSelmerModule hc, ih, hg, smul_zero, add_zero]
+  -- `0 = c ((g ^ n)⁻¹ * g ^ n) = c (g ^ n)⁻¹ + ρ (g ^ n)⁻¹ • c (g ^ n) = c (g ^ n)⁻¹`
+  have hzpow : (Subgroup.zpowers g : Set G) ⊆ {x | c x = 0} := by
+    rintro _ ⟨k, rfl⟩
+    rcases k with n | n
+    · simpa using hpow n
+    · have := apply_mul_of_mem_cocycleSelmerModule hc (g ^ (n + 1))⁻¹ (g ^ (n + 1))
+      rw [inv_mul_cancel, hc1, hpow, smul_zero, add_zero] at this
+      simpa [zpow_negSucc] using this.symm
+  exact closure_minimal hzpow
+    ((isLocallyConstant_of_mem_cocycleSelmerModule hc).isClosed_fiber 0) hh
 
 end Inverse
 
