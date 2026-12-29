@@ -151,7 +151,7 @@ about lists of consecutive differences that the proofs use are
 `List.pos_of_mem_zipWith_sub_tail_append_singleton` (in
 `TauCeti/Algebra/BigOperators/Group/List.lean` and
 `TauCeti/Algebra/Order/Group/List.lean`), and
-`List.getElem_zipWith_sub_tail_append_singleton` (in `TauCeti/Data/List/Zip.lean`),
+`List.getElem_zipWith_tail_append_singleton` (in `TauCeti/Data/List/Zip.lean`),
 `List.SortedLT.isLeast_inter_Ioi_getElem_succ` and
 `List.SortedLE.isGreatest_getElem_of_not_succ_lt` (in `TauCeti/Data/List/Sort.lean`).
 

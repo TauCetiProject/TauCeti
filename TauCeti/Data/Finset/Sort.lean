@@ -16,10 +16,10 @@ public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Order.Shuffle
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Data.Fintype.Fin
-import Mathlib.Data.List.Chain
 import Mathlib.Order.Interval.Finset.Fin
 import TauCeti.Data.Finset.Basic
 import TauCeti.Data.List.Sort
+import TauCeti.Data.List.Zip
 import TauCeti.Data.Multiset.Sort
 
 /-!
@@ -139,7 +139,6 @@ theorem sort_pair {a b : α} (hab : r a b) (hne : a ≠ b) : sort {a, b} r = [a,
     sort_singleton]
 
 /-- Sorting `s.erase a` erases `a` from the sorted list of `s`. -/
-@[simp]
 theorem sort_erase (s : Finset α) (a : α) : sort (s.erase a) r = (sort s r).erase a :=
   List.Perm.eq_of_pairwise' (pairwise_sort _ r) ((pairwise_sort s r).erase a) <|
     Multiset.coe_eq_coe.1 <| by rw [sort_eq, erase_val, ← Multiset.coe_erase, sort_eq]
@@ -198,12 +197,11 @@ variable {α : Type*} [LinearOrder α]
 theorem sort_eq_sort_filter_lt_append (T : Finset α) (a : α) :
     T.sort = (T.filter (· < a)).sort ++ (T.filter (a ≤ ·)).sort := by
   have hd : Disjoint (T.filter (· < a)) (T.filter (a ≤ ·)) :=
-    disjoint_left.2 fun _ hx hy ↦ (mem_filter.1 hx).2.not_ge (mem_filter.1 hy).2
+    disjoint_filter.2 fun _ _ h ↦ h.not_ge
   have hunion : T.filter (· < a) ∪ T.filter (a ≤ ·) = T := by
-    ext x
-    simp only [mem_union, mem_filter]
-    grind
+    simpa only [not_lt] using filter_union_filter_not_eq (· < a) T
   conv_lhs => rw [← hunion, ← disjUnion_eq_union _ _ hd]
+  simp only [← sort_val, disjUnion_val]
   exact Multiset.sort_add (· ≤ ·) fun x hx y hy ↦
     ((mem_filter.1 hx).2.trans_le (mem_filter.1 hy).2).le
 
@@ -312,7 +310,9 @@ theorem isChain_sort_iff {s : Finset α} {r : α → α → Prop} :
 theorem _root_.StrictAntiOn.map_finsetSort {β : Type*} [LinearOrder β] {s : Finset α} {e : α ↪ β}
     (he : StrictAntiOn e s) :
     s.sort.map e = (s.map e).sort.reverse := by
-  rw [map_sort e s (· ≤ ·) (· ≥ ·) fun _ ha _ hb => (he.le_iff_ge hb ha).symm]
+  rw [map_sort e s (· ≤ ·) (· ≥ ·) fun _ ha _ hb => (he.le_iff_ge hb ha).symm,
+    ← sort_val, ← sort_val]
+  -- `Function.swap (· ≥ ·)` is definitionally `(· ≤ ·)` (and its relation instances match).
   exact (Multiset.reverse_sort_swap (· ≥ ·) (s.map e).val).symm
 
 /-- Sorting the points of a finset `B` of `Fin n` moved along the reversal `Fin.revPerm` lists the
@@ -377,14 +377,14 @@ theorem zipWith_sort_tail_append_singleton_eq_map {γ : Type*} (s : Finset α) (
   refine List.ext_getElem (by simp; omega) fun i _ h₂ => ?_
   have hi : i < l.length := by simpa using h₂
   have hmem : l[i] ∈ s := (mem_sort _).1 (List.getElem_mem hi)
-  rw [List.getElem_zipWith, List.getElem_map]
+  rw [List.getElem_zipWith_tail_append_singleton, List.getElem_map]
   by_cases h' : i + 1 < l.length
   · have h1 := (sortedLT_sort s).isLeast_inter_Ioi_getElem_succ h'
     rw [← hset] at h1
-    rw [List.getElem_append_left (by simp; omega), List.getElem_tail, (hF _ hmem).1 _ h1]
+    rw [dite_eq_left h', (hF _ hmem).1 _ h1]
   · have h1 := (sortedLT_sort s).sortedLE.isGreatest_getElem_of_not_succ_lt hi h'
     rw [← hset] at h1
-    rw [List.getElem_append_right (by simp; omega), List.getElem_singleton, (hF _ hmem).2 h1]
+    rw [dite_eq_right h', (hF _ hmem).2 h1]
 
 /-- Zipping `g` over consecutive entries of the sorted list of a finite set `s`, closed up by `c`,
 forms the multiset image of `s` under any function `F` such that `F y = g z y` for the next
@@ -517,8 +517,8 @@ theorem orderEmbOfFin_univ {n k : ℕ} (h : #(univ : Finset (Fin n)) = k) :
 /-- The increasing enumeration of all elements of `Fin n` is the canonical cardinality cast. -/
 @[simp]
 theorem orderEmbOfFin_univ_apply {n k : ℕ} (h : #(univ : Finset (Fin n)) = k) (c : Fin k) :
-    (univ : Finset (Fin n)).orderEmbOfFin h c = finCongr (h.symm.trans (card_fin n)) c :=
-  congrArg (fun e : Fin k ↪o Fin n ↦ e c) (orderEmbOfFin_univ h)
+    (univ : Finset (Fin n)).orderEmbOfFin h c = finCongr (h.symm.trans (card_fin n)) c := by
+  rw [orderEmbOfFin_univ, OrderIso.coe_toOrderEmbedding, Fin.castOrderIso_apply, finCongr_apply]
 
 /-- The `m`-th element of a finset of `Fin n` in increasing order is at least `m`. -/
 theorem val_le_val_orderEmbOfFin {n : ℕ} (s : Finset (Fin n)) {k : ℕ} (h : #s = k) (m : Fin k) :
