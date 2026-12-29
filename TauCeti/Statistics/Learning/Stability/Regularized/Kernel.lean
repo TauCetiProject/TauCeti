@@ -87,7 +87,8 @@ theorem norm_sub_le_of_isMinOn_regularized [DecidableEq ι] {c : Y → V → ℝ
     ‖h' - h‖ ≤ G * |r| / (Fintype.card ι * lam) := by
   have hne : Nonempty ι := ⟨i⟩
   refine (norm_sub_le_of_isMinOn_regularizedERM (S := S) (i := i) (w := w)
-    (by positivity) (lipschitzOnWith_kernelLoss hlip hr) (strongConvexOn_kernelObjective hconv lam)
+    (by positivity) (lipschitzOnWith_kernelLoss hlip hr)
+    (strongConvexOn_kernelObjective hconv lam S) (strongConvexOn_kernelObjective hconv lam _)
     (mem_univ h) (mem_univ h') (by simpa only [Fintype.expect_eq_sum_div_card] using hh)
     (by simpa only [Fintype.expect_eq_sum_div_card] using hh')).trans_eq ?_
   rw [NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs]
@@ -109,8 +110,9 @@ theorem uniformStability_rkhs_regularized [DecidableEq ι] (c : Y → V → ℝ)
       (G : ℝ) ^ 2 * r ^ 2 / (Fintype.card ι * lam) := by
   have hne : Nonempty ι := ⟨i⟩
   refine (uniformStability_regularized (A := A) (by positivity) (lipschitzOnWith_kernelLoss hlip hr)
-    (strongConvexOn_kernelObjective hconv lam) (fun _ ↦ mem_univ _)
-    (by simpa only [Fintype.expect_eq_sum_div_card] using hA) S i w z).trans_eq ?_
+    (fun _ ↦ mem_univ _) (by simpa only [Fintype.expect_eq_sum_div_card] using hA) S i w z
+    (strongConvexOn_kernelObjective hconv lam S)
+    (strongConvexOn_kernelObjective hconv lam _)).trans_eq ?_
   rw [NNReal.coe_mul, coe_nnNorm, Real.norm_eq_abs, mul_pow, sq_abs]
   ring
 
