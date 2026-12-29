@@ -124,14 +124,9 @@ theorem adjointCongr_toConnected (e' : G'.obj.centerQuotient.obj ≅ G.obj.cente
 
 end toConnected
 
-/-- The derived group of the group of a pure Shimura datum, a semisimple group. -/
-abbrev derivedGroup : SemisimpleCommHopfAlgCat.{0} ℚ :=
-  ⟨D.G.obj.quotient (CommHopfAlgCat.derivedDefiningIdeal D.G.obj.obj),
-    D.G.property.semisimple_derived⟩
-
 /-- **The connected Shimura datum on the derived group** of a member of a pure Shimura datum
 `(G, X)`. The derived group has the same adjoint group as `G`. -/
-def toConnectedDerived (h : D.Point) : ConnectedDatum D.derivedGroup :=
+def toConnectedDerived (h : D.Point) : ConnectedDatum D.G.derived :=
   D.toConnected D.G.property.centerQuotientDerivedIso.symm h
 
 /-- The connected Shimura datum on the derived group is defined by the isomorphism of the adjoint

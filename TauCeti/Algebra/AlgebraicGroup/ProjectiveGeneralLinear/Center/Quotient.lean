@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Reduced
 
@@ -24,6 +25,8 @@ faithful flatness of `GLₙ → PGLₙ` instead.
 
 * `TauCeti.ProjectiveGeneralLinear.generalLinearCenterQuotientIso`: the isomorphism of `PGLₙ` with
   the represented quotient of `GLₙ` by its center.
+* `TauCeti.ProjectiveGeneralLinear.specialLinearGeneralLinearCenterQuotientIso`: the resulting
+  isomorphism between the center quotients of `SLₙ` and `GLₙ`.
 
 ## Main results
 
@@ -80,5 +83,29 @@ theorem generalLinearCenterQuotientIso_inv_comp :
       (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotientι :=
   (generalLinearCenterQuotientIso n k).inv_comp_eq.mpr
     (generalLinearCenterQuotientIso_hom_comp n k).symm
+
+/-- The groups `SLₙ` and `GLₙ` have the same center quotient `PGLₙ`. -/
+noncomputable def specialLinearGeneralLinearCenterQuotientIso :
+    (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotient.obj ≅
+      (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotient.obj :=
+  (specialLinearCenterQuotientIso n k).symm ≪≫ generalLinearCenterQuotientIso n k
+
+/-- The isomorphism between the center quotients of `SLₙ` and `GLₙ` is compatible with their
+identifications with `PGLₙ`. -/
+@[reassoc (attr := simp)]
+theorem specialLinearCenterQuotientIso_hom_comp_specialLinearGeneralLinearCenterQuotientIso_hom :
+    (specialLinearCenterQuotientIso n k).hom ≫
+        (specialLinearGeneralLinearCenterQuotientIso n k).hom =
+      (generalLinearCenterQuotientIso n k).hom :=
+  (specialLinearCenterQuotientIso n k).hom_inv_id_assoc _
+
+/-- The inverse isomorphism between the center quotients is also compatible with their
+identifications with `PGLₙ`. -/
+@[reassoc (attr := simp)]
+theorem generalLinearCenterQuotientIso_hom_comp_specialLinearGeneralLinearCenterQuotientIso_inv :
+    (generalLinearCenterQuotientIso n k).hom ≫
+        (specialLinearGeneralLinearCenterQuotientIso n k).inv =
+      (specialLinearCenterQuotientIso n k).hom :=
+  (generalLinearCenterQuotientIso n k).hom_inv_id_assoc _
 
 end TauCeti.ProjectiveGeneralLinear

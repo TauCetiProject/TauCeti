@@ -209,6 +209,18 @@ theorem adjointCongr_X (D : ConnectedDatum G) :
     (adjointCongr e D).X = D.X.map (CommHopfAlgCat.baseChangeMap e.hom) :=
   (rfl)
 
+/-- Membership in the class of a transported datum, in the form in which `adjointCongr_X` and
+`centralCoverEquiv_X` give the class. -/
+@[simp]
+theorem mem_orbit_map_baseChangeMap_iso_hom_iff
+    {X : ShimuraData.ConnectedConjugacyClass
+      (CommHopfAlgCat.baseChange (K := ℝ) G.obj.centerQuotient.obj)}
+    {h : CommHopfAlgCat.baseChange (K := ℝ) G'.obj.centerQuotient.obj ⟶ S₀} :
+    h ∈ (X.map (CommHopfAlgCat.baseChangeMap e.hom)).orbit ↔
+      CommHopfAlgCat.baseChangeMap e.inv ≫ h ∈ X.orbit := by
+  rw [← CommHopfAlgCat.baseChangeFunctor_map, ← CommHopfAlgCat.baseChangeFunctor_map]
+  exact ShimuraData.ConnectedConjugacyClass.mem_orbit_map_iso_hom_iff ((Fℝ).mapIso e)
+
 /-- Transport of the datum of a homomorphism. -/
 @[simp]
 theorem adjointCongr_ofHom
