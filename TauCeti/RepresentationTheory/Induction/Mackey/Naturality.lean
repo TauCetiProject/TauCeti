@@ -76,6 +76,11 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : Rep.{u} k H) {B B' : Rep.{
   have hm := (mackeyDecompositionNatIso K H).hom.naturality g
   simp only [← Iso.app_hom, mackeyDecompositionNatIso_app, Functor.comp_map,
     indFunctor_map] at hm
+  let p : A ⟶ mackeySummand K H D.out B :=
+    homDirectSumLinearEquiv A
+      (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
+        mackeySummand K H E.out B)
+      (indResHomEquiv H.subtype A (ind K.subtype B) φ ≫ (mackeyDecomposition (K := H) B).hom) D
   have hc :
       homDirectSumLinearEquiv A
         (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
@@ -83,28 +88,20 @@ theorem indHomMackeyLinearEquiv_naturality_right (A : Rep.{u} k H) {B B' : Rep.{
         ((indResHomEquiv H.subtype A (ind K.subtype B) φ) ≫
           (mackeyDecomposition (K := H) B).hom ≫
           (mackeyDirectSumFunctor K H).map g) D =
-      homDirectSumLinearEquiv A
-        (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
-          mackeySummand K H E.out B)
-        ((indResHomEquiv H.subtype A (ind K.subtype B) φ) ≫
-          (mackeyDecomposition (K := H) B).hom) D ≫
-        (mackeySummandFunctor K H D.out).map g := by
+      p ≫ (mackeySummandFunctor K H D.out).map g := by
+    unfold p
     ext x
     simp only [Representation.IntertwiningMap.coe_toLinearMap, hom_comp,
       Representation.IntertwiningMap.comp_apply]
     erw [homDirectSumLinearEquiv_apply, homDirectSumLinearEquiv_apply]
     exact directSumFunctor_map_hom_apply (fun E : DoubleCoset.Quotient (H : Set G) (K : Set G) ↦
       mackeySummandFunctor K H E.out) g _ D
-  have hn := (indCoindNatIso k
-    ((mackeySubgroup D.out K H).subgroupOf H)).hom.naturality
-      ((resFunctor (mackeyToH D.out K H)).map g)
-  simp only [indCoindNatIso_hom_app, indFunctor_map] at hn
   simp only [indHomMackeyLinearEquiv_apply, hi, Category.assoc]
   erw [hm, hc]
-  simp only [Category.assoc]
-  erw [hn, ← Category.assoc]
-  exact (resCoindAdjunction.{u, u, u, u} k
-    ((mackeySubgroup D.out K H).subgroupOf H).subtype).homEquiv_naturality_right_symm _ _
+  -- The component is the inverse adjunction map (`resIndAdjunction_homEquiv_symm_apply`).
+  exact (resIndAdjunction.{u, u, u} k
+    ((mackeySubgroup D.out K H).subgroupOf H)).homEquiv_naturality_right_symm
+      p ((resFunctor (mackeyToH D.out K H)).map g)
 
 end Rep
 
