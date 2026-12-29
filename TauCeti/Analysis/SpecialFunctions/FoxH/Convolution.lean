@@ -139,10 +139,8 @@ example (w : ℂ) : Contour.residue ((expParams.append expParams).foxHIntegrand 
     -w - 2 * Real.eulerMascheroniConstant := by
   -- `Γ(s)² e^{-sw} = g(s) / s²` with `g(s) = Γ(s + 1)² e^{-sw}` analytic at `0`.
   have hg : AnalyticAt ℂ (fun s ↦ Gamma (s + 1) ^ 2 * cexp (-(s * w))) 0 := by
-    have hΓ : AnalyticAt ℂ Gamma (0 + 1) := analyticAt_Gamma fun m hm ↦ by
-      have := congrArg re hm
-      simp at this
-      linarith [m.cast_nonneg (α := ℝ)]
+    have hΓ : AnalyticAt ℂ Gamma (0 + 1) :=
+      analyticAt_Gamma (ne_neg_natCast_of_re_pos (by simp))
     exact ((hΓ.comp (f := fun s : ℂ ↦ s + 1) (by fun_prop)).pow 2).mul (by fun_prop)
   have hd : HasDerivAt (fun s ↦ Gamma (s + 1) ^ 2 * cexp (-(s * w)))
       (-w - 2 * Real.eulerMascheroniConstant) 0 := by
@@ -178,7 +176,7 @@ example : ¬ EqOn (mellinConv (fun y ↦ Real.exp (-y)) (fun y ↦ Real.exp (-y)
   have h₃ := (hasMellin_exp_neg (z := 2 + 1) (by norm_num)).2
   rw [← mellin_cpow_smul] at h₃
   have hΓ := (hconv.symm.trans heq).trans h₃
-  rw [h₂.2, Gamma_add_one 2 two_ne_zero, show Gamma (2 : ℂ) = 1 by simp] at hΓ
+  rw [h₂.2, Gamma_add_one 2 two_ne_zero] at hΓ
   norm_num at hΓ
 
 end TauCeti.FoxHParams

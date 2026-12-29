@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Indicator
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.MellinInversion
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.MellinTransform.Fourier
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
@@ -395,16 +395,14 @@ theorem _root_.MellinConvergent.integral_inv_smul_bilinear_mellinInv {E F H : Ty
     (L.bilinearRestrictScalars ℝ ℝ) f (mellinInv c G) u
   simp only [ContinuousLinearMap.bilinearRestrictScalars_apply,
     ContinuousLinearMap.coe_restrictScalars'] at hlog
-  rw [hlog, mellinInv_eq_fourierInv c _ (Real.exp_pos _), Real.log_exp, neg_neg, ← ofReal_neg,
-    ofReal_exp_cpow_smul, neg_mul_neg]
+  rw [hlog, mellinInv_exp_neg_eq_fourierInv]
   simp only [hmellin]
   rw [← hconv, convolution_def, convolution_def, ← integral_smul]
   refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
   have he : Real.exp (c * (u - v)) = Real.exp (c * u) * Real.exp (-c * v) := by
     rw [← Real.exp_add]
     ring_nf
-  simp only [mellinInv_eq_fourierInv c G (Real.exp_pos _), Real.log_exp, neg_neg, ← ofReal_neg,
-    ofReal_exp_cpow_smul, neg_mul_neg, he]
+  simp only [mellinInv_exp_neg_eq_fourierInv, he]
   simp [mul_smul]
 
 /-- **Mellin convolution with an inverse Mellin transform.** If `f` is Mellin convergent at the
