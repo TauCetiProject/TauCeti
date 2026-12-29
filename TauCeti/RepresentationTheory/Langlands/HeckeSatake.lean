@@ -91,7 +91,7 @@ theorem heckeSatake_cons (v : HeightOneSpectrum (𝓞 K))
 
 /-- For a single degree-one parameter the sole eigenvalue is the Hecke character
 evaluated at the prime idele class. -/
-@[simp]
+@[simp high]
 theorem heckeSatake_degree_one (v : HeightOneSpectrum (𝓞 K)) (χ : HeckeCharacter K) :
     heckeSatake v {(χ, 0)} = {(χ (primeIdeleClass K v) : ℂ)} := by
   simp [heckeSatake_def, twistString_def, range_succ]
