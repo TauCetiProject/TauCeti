@@ -28,8 +28,11 @@ works the theorem out in three cases.
   limit, and the shell sums do not converge to `M` uniformly on `[0, 1]`.
 * For `ν = r δ_a`, all marks are almost surely equal to `a`. The shell sum `M^n_t` is then
   `a (N((0, t] × ℝ) - r t)` when `a ∈ S_n` and `0` otherwise, at all `n` and `t` simultaneously.
-  If `|a| ≤ 1`, then `M_t = a (N((0, t] × ℝ) - r t)` for all `t`: for `a = 1` and `r = 1`, `S_0` is
-  empty and `M^0 = 0`, while for `n ≥ 1` both `M^n` and `M` are the compensated Poisson process.
+  If `|a| ≤ 1`, then `M_t = a (N((0, t] × ℝ) - r t)` for all `t`. These are
+  `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_compensatedShellSum_smul_dirac_eq` and
+  `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_compensatedSmallJumps_smul_dirac_eq`. For
+  `a = 1` and `r = 1`, `S_0` is empty and `M^0 = 0`, while for `n ≥ 1` both `M^n` and `M` are the
+  compensated Poisson process.
 
 ## References
 
@@ -157,64 +160,6 @@ example : (∀ᵐ b ∂Measure.dirac true, ∀ T : ℝ≥0,
 
 /-! ### Marks of one size -/
 
-section Dirac
-
-variable {r : ℝ≥0} {a : ℝ}
-
-/-- **Marks of one size.** For a Poisson random measure `N` of intensity `Leb ⊗ r δ_a`, almost
-surely, for all `n` and `t`, the shell sum `M^n_t` is `a (N((0, t] × ℝ) - r t)` if `a ∈ S_n`, and
-`0` otherwise. -/
-theorem ae_forall_compensatedShellSum_smul_dirac_eq
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac a))) :
-    ∀ᵐ ω ∂P, ∀ n t, compensatedShellSum N (r • Measure.dirac a) n t ω =
-      (smallJumpShell n).indicator (fun x ↦ x * ((N ω).real (Ioc 0 t ×ˢ univ) - r * t)) a := by
-  classical
-  -- Almost surely, all marks are equal to `a`.
-  have h1 : nnvolume.prod (r • Measure.dirac a) (univ ×ˢ {a}ᶜ) = 0 := by
-    simp [Measure.prod_prod]
-  filter_upwards [hN.ae_eq_zero h1] with ω hω n t
-  have hae : ∀ᵐ p ∂N ω, p.2 = a := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hω] with p hp
-    simpa using hp
-  have hset : (N ω).real (Ioc 0 t ×ˢ smallJumpShell n) =
-      (smallJumpShell n).indicator (fun _ ↦ (N ω).real (Ioc 0 t ×ˢ univ)) a := by
-    by_cases ha : a ∈ smallJumpShell n
-    · rw [indicator_of_mem ha]
-      refine measureReal_congr (eventuallyEqSet_iff.2 ?_)
-      filter_upwards [hae] with p hp
-      simp [mem_prod, hp, ha]
-    · rw [indicator_of_notMem ha]
-      have h0 : N ω (Ioc 0 t ×ˢ smallJumpShell n) = 0 := by
-        refine measure_mono_null ?_ hω
-        rintro p ⟨-, hp⟩
-        exact ⟨mem_univ _, fun h ↦ ha (h ▸ hp)⟩
-      simp [Measure.real, h0]
-  rw [compensatedShellSum_def, integral_congr_ae (ae_restrict_of_ae hae), setIntegral_const, hset]
-  by_cases ha : a ∈ smallJumpShell n
-  · simp [ha, setIntegral_dirac, NNReal.smul_def]
-    ring
-  · simp [ha]
-
-/-- **Marks of one size at most `1`.** For a Poisson random measure `N` of intensity `Leb ⊗ r δ_a`
-with `|a| ≤ 1`, almost surely, for all `t`, the compensated sum of the small marks is
-`M_t = a (N((0, t] × ℝ) - r t)`. -/
-theorem ae_forall_compensatedSmallJumps_smul_dirac_eq (ha : |a| ≤ 1)
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod (r • Measure.dirac a))) :
-    ∀ᵐ ω ∂P, ∀ t, compensatedSmallJumps N (r • Measure.dirac a) t ω =
-      a * ((N ω).real (Ioc 0 t ×ˢ univ) - r * t) := by
-  -- From some `n` on, `a ∈ S_n` or `a = 0`, and the shell sums are `a (N((0, t] × ℝ) - r t)`.
-  have hev : ∀ᶠ n in atTop, ∀ c : ℝ, (smallJumpShell n).indicator (fun x ↦ x * c) a = a * c := by
-    rcases eq_or_ne a 0 with rfl | ha0
-    · simp
-    obtain ⟨m, hm⟩ := mem_iUnion.1 (iUnion_smallJumpShell.symm ▸ ⟨ha0, ha⟩ :
-      a ∈ ⋃ n, smallJumpShell n)
-    filter_upwards [eventually_ge_atTop m] with n hn c
-    exact indicator_of_mem (monotone_smallJumpShell hn hm) _
-  filter_upwards [ae_forall_compensatedShellSum_smul_dirac_eq hN] with ω hω t
-  refine compensatedSmallJumps_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
-  filter_upwards [hev] with n hn
-  rw [hω, hn]
-
 /-- **The compensated Poisson process.** For marks equal to `1` arriving at rate `1`, the shell
 `S_0` is empty and `M^0 = 0`, while almost surely, for all `n ≥ 1` and all `t`, both `M^n_t` and
 `M_t` are `N((0, t] × ℝ) - t`. -/
@@ -225,14 +170,12 @@ example (hN : IsPoissonRandomMeasure P N (nnvolume.prod (Measure.dirac 1))) :
       compensatedSmallJumps N (Measure.dirac 1) t ω = (N ω).real (Ioc 0 t ×ˢ univ) - t := by
   rw [← one_smul ℝ≥0 (Measure.dirac (1 : ℝ))] at hN ⊢
   refine ⟨compensatedShellSum_shell_zero _ _, ?_⟩
-  filter_upwards [ae_forall_compensatedShellSum_smul_dirac_eq hN,
-    ae_forall_compensatedSmallJumps_smul_dirac_eq (by simp) hN] with ω hS hM t
+  filter_upwards [hN.ae_forall_compensatedShellSum_smul_dirac_eq,
+    hN.ae_forall_compensatedSmallJumps_smul_dirac_eq (by simp)] with ω hS hM t
   refine ⟨fun n hn ↦ ?_, by simpa using hM t⟩
   have h1 : (1 : ℝ) ∈ smallJumpShell n := by
     rw [mem_smallJumpShell, abs_one]
     exact ⟨inv_lt_one_of_one_lt₀ (by exact_mod_cast Nat.lt_add_of_pos_left hn), le_rfl⟩
   simpa [indicator_of_mem h1] using hS n t
-
-end Dirac
 
 end TauCeti.Examples.CompensatedSmallJumps

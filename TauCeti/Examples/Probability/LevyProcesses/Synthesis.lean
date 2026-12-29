@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.LevyProcesses.LargeJumpSum
 public import TauCeti.Probability.LevyProcesses.ShellSum
-import TauCeti.Examples.Probability.LevyProcesses.CompensatedSmallJumps
 import TauCeti.Probability.LevyProcesses.Synthesis
 
 /-!
@@ -61,8 +60,8 @@ theorem ae_eq_real_Ioc_prod_of_poisson {r : ℝ≥0}
   -- All marks are equal to `1`.
   have h1 : nnvolume.prod (r • Measure.dirac (1 : ℝ)) (univ ×ˢ {1}ᶜ) = 0 := by
     simp [Measure.prod_prod]
-  filter_upwards [hN.ae_eq_zero h1,
-    CompensatedSmallJumps.ae_forall_compensatedSmallJumps_smul_dirac_eq (by simp) hN] with ω hω hM t
+  filter_upwards [hN.ae_eq_zero h1, hN.ae_forall_compensatedSmallJumps_smul_dirac_eq (by simp)]
+    with ω hω hM t
   have hL : largeJumpSum N t ω = 0 := by
     rw [largeJumpSum_def]
     refine setIntegral_measure_zero _ (measure_mono_null (prod_mono (subset_univ _) ?_) hω)
