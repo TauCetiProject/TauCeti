@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Limits.Proper
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
@@ -28,8 +29,8 @@ finite presentation which is an isomorphism over `U`
 (`AlgebraicGeometry.Scheme.Hom.exists_isPullback_fromSpecStalk`). This is the essential
 surjectivity in Stacks, Lemma 32.21.1 (0B3X). If `g` is proper, `q` can be chosen proper
 (`AlgebraicGeometry.Scheme.Hom.exists_isProper_isPullback_fromSpecStalk`), as in Stacks,
-Lemma 32.21.2 (0BFN). If `S` is irreducible, `U` is nonempty and `g` is a modification, then `q`
-is a modification (`AlgebraicGeometry.Scheme.Hom.exists_isModification_isPullback_fromSpecStalk`).
+Lemma 32.21.2 (0BFN). If `U` is dense and `g` is a modification, then `q` is a modification
+(`AlgebraicGeometry.Scheme.Hom.exists_isModification_isPullback_fromSpecStalk`).
 
 These statements turn a modification of the local ring at a closed point of a surface into a
 modification of the surface which changes nothing away from that point. Lipman's resolution of
@@ -61,11 +62,8 @@ pass from the base change of `p` to `q`.
   finitely presented morphism to `S` which is an isomorphism over `U`.
 * `AlgebraicGeometry.Scheme.Hom.exists_isProper_isPullback_fromSpecStalk`: the same for a proper
   morphism, with a proper extension.
-* `AlgebraicGeometry.Scheme.Hom.exists_isModification_isPullback_fromSpecStalk`: over an
-  irreducible base, the same for a modification, with an extension which is a modification.
-* `CategoryTheory.IsPullback.isIso_morphismRestrict_iff_isIso_pullbackMap`: a base change is an
-  isomorphism over the inverse image of an open exactly when the base change of the restriction
-  to that open is an isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.exists_isModification_isPullback_fromSpecStalk`: for a dense `U`,
+  the same for a modification, with an extension which is a modification.
 
 ## References
 
@@ -82,43 +80,6 @@ universe u
 open CategoryTheory Limits
 
 namespace AlgebraicGeometry
-
-/-- **Isomorphisms over an open along a base change.** Let `g : Y ⟶ T` be the base change of
-`p : Y₀ ⟶ B` along `t : T ⟶ B`, and let `W` be an open of `B`. Then `g` is an isomorphism over
-`t⁻¹ W` exactly when the base change along `t` of the restriction `p ∣_ W : p⁻¹ W ⟶ W` is an
-isomorphism. This is the form in which isomorphisms over an open descend along limits
-(`CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`). -/
-theorem _root_.CategoryTheory.IsPullback.isIso_morphismRestrict_iff_isIso_pullbackMap
-    {Y Y₀ T B : Scheme.{u}} {a : Y ⟶ Y₀} {g : Y ⟶ T} {p : Y₀ ⟶ B} {t : T ⟶ B}
-    (h : IsPullback a g p t) (W : B.Opens) :
-    IsIso (g ∣_ t ⁻¹ᵁ W) ↔
-      IsIso (pullback.map t ((p ⁻¹ᵁ W).ι ≫ p) t W.ι (𝟙 _) (p ∣_ W) (𝟙 _) (by simp) (by simp)) := by
-  -- Both are base changes of `p ∣_ W`: the first along `t ∣_ W : t⁻¹ W ⟶ W`, the second along
-  -- `T ×_B W ⟶ W`, and the two bases are isomorphic over `W`.
-  have h₁ := h.restrictTarget (le_refl (t ⁻¹ᵁ W))
-  rw [Scheme.Hom.resLE_eq_morphismRestrict] at h₁
-  have h₂ := (isPullback_mapSnd_snd (p ∣_ W) W.ι (morphismRestrict_ι p W) t).flip
-  rw [pullback.mapSnd_def] at h₂
-  let e : pullback t W.ι ⟶ t ⁻¹ᵁ W :=
-    IsOpenImmersion.lift (t ⁻¹ᵁ W).ι (pullback.fst _ _) (by
-      rintro _ ⟨z, rfl⟩
-      rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
-        pullback.condition, Scheme.Hom.comp_apply]
-      exact (pullback.snd t W.ι z).property)
-  have hl : e ≫ (t ⁻¹ᵁ W).ι = pullback.fst t W.ι := IsOpenImmersion.lift_fac _ _ _
-  have he : e ≫ t ∣_ W = pullback.snd t W.ι := by
-    rw [← cancel_mono W.ι, Category.assoc, morphismRestrict_ι, ← Category.assoc, hl,
-      pullback.condition]
-  let e' : (t ⁻¹ᵁ W).toScheme ⟶ pullback t W.ι :=
-    pullback.lift (t ⁻¹ᵁ W).ι (t ∣_ W) (morphismRestrict_ι t W).symm
-  have he' : e' ≫ pullback.snd t W.ι = t ∣_ W := pullback.lift_snd _ _ _
-  constructor
-  · intro
-    rw [← he] at h₂
-    exact (h₂.of_right' h₁).isIso_snd_of_isIso
-  · intro
-    rw [← he'] at h₁
-    exact (h₁.of_right' h₂).isIso_snd_of_isIso
 
 variable {S : Scheme.{u}} {U : S.Opens} [QuasiCompact U.ι] {s : S} (hU : (U : Set S)ᶜ ⊆ {s})
   {Y : Scheme.{u}} (g : Y ⟶ Spec (S.presheaf.stalk s)) [IsIso (g ∣_ S.fromSpecStalk s ⁻¹ᵁ U)]
@@ -247,30 +208,38 @@ theorem Scheme.Hom.exists_isProper_isPullback_fromSpecStalk [IsProper g] :
   exact ⟨X, q, b, hP @IsProper ‹_›, hP _ inferInstance, hqU, hq⟩
 
 include hU in
+/-- If `U` is dense, so is its inverse image in `Spec 𝒪_{S,s}`: since the inclusion of `U` is
+quasi-compact and dominant, `s` has a generization in `U`, and every other point of `Spec 𝒪_{S,s}`
+lies over `U`. -/
+private theorem dense_preimage_fromSpecStalk (hUd : Dense (U : Set S)) :
+    Dense (S.fromSpecStalk s ⁻¹ᵁ U : Set (Spec (S.presheaf.stalk s))) := by
+  have : IsDominant U.ι := ⟨by rwa [DenseRange, Scheme.Opens.range_ι]⟩
+  obtain ⟨⟨x, hxU⟩, hxs⟩ := U.ι.exists_specializes_of_isDominant s
+  obtain ⟨v, rfl⟩ : x ∈ Set.range (S.fromSpecStalk s) := by
+    rw [Scheme.range_fromSpecStalk]
+    exact hxs
+  have hv : v ∈ S.fromSpecStalk s ⁻¹ᵁ U := hxU
+  -- Every point outside the inverse image of `U` is the closed point, a specialization of `v`.
+  refine dense_iff_closure_eq.mpr (Set.eq_univ_of_forall fun w ↦ ?_)
+  by_cases hw : S.fromSpecStalk s w ∈ U
+  · exact subset_closure hw
+  rw [(S.fromSpecStalk s).isEmbedding.injective
+    ((hU hw).trans Scheme.fromSpecStalk_closedPoint.symm)]
+  exact closure_mono (Set.singleton_subset_iff.mpr hv)
+    (specializes_iff_mem_closure.mp (IsLocalRing.specializes_closedPoint v))
+
+include hU in
 /-- **Extending a modification from a local ring of the base.** Under the hypotheses of
-`AlgebraicGeometry.Scheme.Hom.exists_isPullback_fromSpecStalk`, let `S` be irreducible and `U`
-nonempty. If `g` is a modification, then it is the base change of a finitely presented
-modification `q : X ⟶ S` which is an isomorphism over `U`. -/
-theorem Scheme.Hom.exists_isModification_isPullback_fromSpecStalk [IrreducibleSpace S]
-    (hU₀ : (U : Set S).Nonempty) [TauCeti.AlgebraicGeometry.IsModification g] :
+`AlgebraicGeometry.Scheme.Hom.exists_isPullback_fromSpecStalk`, let `U` be dense. If `g` is a
+modification, then it is the base change of a finitely presented modification `q : X ⟶ S` which is
+an isomorphism over `U`. -/
+theorem Scheme.Hom.exists_isModification_isPullback_fromSpecStalk (hUd : Dense (U : Set S))
+    [TauCeti.AlgebraicGeometry.IsModification g] :
     ∃ (X : Scheme.{u}) (q : X ⟶ S) (b : Y ⟶ X), TauCeti.AlgebraicGeometry.IsModification q ∧
       LocallyOfFinitePresentation q ∧ IsIso (q ∣_ U) ∧ IsPullback b g q (S.fromSpecStalk s) := by
   obtain ⟨X, q, b, _, hfp, hqU, hq⟩ := g.exists_isProper_isPullback_fromSpecStalk hU
-  -- The inverse image `V` of `U` contains the point of `Spec 𝒪_{S,s}` over the generic point of
-  -- `S`, which specializes to every point, so `V` is dense.
-  obtain ⟨v, hv⟩ : genericPoint S ∈ Set.range (S.fromSpecStalk s) := by
-    rw [range_fromSpecStalk]
-    exact genericPoint_specializes s
-  have hvU : v ∈ S.fromSpecStalk s ⁻¹ᵁ U := by
-    obtain ⟨u, hu⟩ := hU₀
-    rw [Scheme.Hom.mem_preimage, hv]
-    exact (genericPoint_specializes u).mem_open U.isOpen hu
-  have hV : Dense (S.fromSpecStalk s ⁻¹ᵁ U : Set (Spec (S.presheaf.stalk s))) := by
-    refine dense_iff_closure_eq.mpr (Set.eq_univ_of_forall fun w ↦ ?_)
-    have hvw : v ⤳ w := (S.fromSpecStalk s).isEmbedding.isInducing.specializes_iff.mp
-      (hv ▸ genericPoint_specializes _)
-    exact closure_mono (Set.singleton_subset_iff.mpr hvU) (specializes_iff_mem_closure.mp hvw)
-  have hgV := TauCeti.AlgebraicGeometry.IsModification.dense_preimage ‹_› hV
+  have hgV := TauCeti.AlgebraicGeometry.IsModification.dense_preimage ‹_›
+    (dense_preimage_fromSpecStalk hU hUd)
   -- Every point of `X` outside the inverse image of `U` lies over `s`, so comes from `Y`, where
   -- the inverse image of `U` is dense.
   have hqV : Dense (q ⁻¹ᵁ U : Set X) := by
@@ -287,6 +256,6 @@ theorem Scheme.Hom.exists_isModification_isPullback_fromSpecStalk [IrreducibleSp
     rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, hq.w,
       Scheme.Hom.comp_apply]
     exact hy
-  exact ⟨X, q, b, ⟨⟨U, U.isOpen.dense hU₀, hqV, hqU⟩⟩, hfp, hqU, hq⟩
+  exact ⟨X, q, b, ⟨⟨U, hUd, hqV, hqU⟩⟩, hfp, hqU, hq⟩
 
 end AlgebraicGeometry
