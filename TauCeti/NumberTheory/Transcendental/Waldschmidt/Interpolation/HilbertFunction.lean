@@ -288,7 +288,7 @@ private theorem eq_zero_of_mem_restrictSupport_of_mem_span {N : ℕ} {a : K} {D 
   have hlt : degreeOf none p < N :=
     (degreeOf_lt_iff (Nat.pos_of_ne_zero hN)).2 fun m hm ↦ (hp hm).2.2 hN
   have hdvd := map_dvd (optionEquivLeft K ι) (Ideal.mem_span_singleton.1 hJ)
-  rw [map_sub, map_pow, optionEquivLeft_X_none, optionEquivLeft_C] at hdvd
+  rw [optionEquivLeft_X_none_pow_sub_C] at hdvd
   simpa using Polynomial.eq_zero_of_dvd_of_natDegree_lt hdvd
     (by rwa [Polynomial.natDegree_X_pow_sub_C, natDegree_optionEquivLeft])
 

@@ -98,7 +98,7 @@ variable [Nonempty ι]
 countable-range stopping times which almost surely converge to `τ` and are eventually above it. If
 `M t` belongs to `Lᵖ`, for finite `p ≥ 1`, then the values of `M` at the times `ρ n` converge in
 `Lᵖ` to its value at `τ`. Neither progressivity of `M` nor measurability of `τ` is needed. -/
-theorem tendsto_eLpNorm_stoppedValue_of_countable_range [FirstCountableTopology ι]
+theorem tendsto_eLpNorm_stoppedValue_of_countable_range
     (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     {ρ : ℕ → Ω → WithTop ι} (hρ : ∀ n, IsStoppingTime ℱ (ρ n))
     (hc : ∀ n, (range (ρ n)).Countable) (hb : ∀ n ω, ρ n ω ≤ t)
@@ -123,8 +123,8 @@ theorem memLp_stoppedValue (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, 
     MemLp (stoppedValue M τ) p μ := by
   obtain ⟨ρ, hρ, hfin, -, hle, hρt, hlim⟩ :=
     hτ.exists_seq_antitone_finite_range_tendsto_of_le_const hb
-  have hsamp (n : ℕ) := hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ n) (hρt n)
-    (hfin n).countable
+  have hsamp (n : ℕ) := hM.stoppedValue_ae_eq_condExp_of_countable_range (hρ n)
+    (hfin n).countable (hρt n)
   have hmeas (n : ℕ) : AEStronglyMeasurable (stoppedValue M (ρ n)) μ :=
     (integrable_condExp.congr (hsamp n).symm).aestronglyMeasurable
   have hae := TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le (μ := μ)
@@ -158,7 +158,7 @@ theorem setIntegral_stoppedValue_eq (hM : Martingale M ℱ μ)
     (memLp_one_iff_integrable.2 (hM.integrable t))
   have hsamp (n : ℕ) : ∫ ω in A, stoppedValue M (ρ n) ω ∂μ = ∫ ω in A, M t ω ∂μ :=
     (setIntegral_congr_ae (hτ.measurableSpace_le A hA)
-      ((hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ n) (hρt n) (hc n)).mono
+      ((hM.stoppedValue_ae_eq_condExp_of_countable_range (hρ n) (hc n) (hρt n)).mono
         fun _ h _ ↦ h)).trans
       (setIntegral_condExp (hρ n).measurableSpace_le (hM.integrable t)
         (hτ.measurableSpace_mono (hρ n) (hle n) A hA))
@@ -345,7 +345,7 @@ variable [Nonempty ι]
 /-- **Optional sampling** at a stopping time `τ ≤ t`: the value at `τ` of a strongly progressive
 martingale with almost surely right-continuous paths is the conditional expectation of its value at
 `t` given the past of `τ`. The range of `τ` is arbitrary; for a countable range no regularity is
-needed (`MeasureTheory.Martingale.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range`). -/
+needed (`MeasureTheory.Martingale.stoppedValue_ae_eq_condExp_of_countable_range`). -/
 theorem stoppedValue_ae_eq_condExp_of_le_const' (hM : Martingale M ℱ μ)
     (hprog : IsStronglyProgressive ℱ M) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t) :
