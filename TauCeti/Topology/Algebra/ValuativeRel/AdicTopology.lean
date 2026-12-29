@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import TauCeti.Topology.Algebra.ValuativeRel.Integer
-import TauCeti.Topology.Algebra.IsUniformGroup.Subring
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!

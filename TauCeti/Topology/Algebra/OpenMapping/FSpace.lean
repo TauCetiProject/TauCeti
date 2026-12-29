@@ -11,7 +11,7 @@ public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 import Mathlib.Topology.Sequences
 import TauCeti.Topology.Algebra.Group.FirstCountable
 import TauCeti.Topology.Algebra.Group.Baire
-import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 
 /-!
 # The open mapping and closed graph theorems for F-spaces

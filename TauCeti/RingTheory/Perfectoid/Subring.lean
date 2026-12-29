@@ -10,7 +10,8 @@ public import TauCeti.RingTheory.Huber.Pair
 public import TauCeti.RingTheory.Huber.Subring
 public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Basic
-public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
+import TauCeti.Topology.UniformSpace.Subtype
 import TauCeti.Algebra.Ring.Subring.Countable
 import TauCeti.Topology.Bases
 

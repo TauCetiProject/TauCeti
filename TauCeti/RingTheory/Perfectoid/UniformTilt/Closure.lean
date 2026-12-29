@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Tate
 public import TauCeti.RingTheory.Huber.Subring
 public import TauCeti.RingTheory.Huber.Perfect
-public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 public import Mathlib.Algebra.CharP.Subring
 
 /-!

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RingTheory.Huber.DenseSubmodule
 public import TauCeti.Topology.Algebra.Module.Noetherian
-public import TauCeti.Topology.Algebra.IsUniformGroup.Submodule
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
+public import TauCeti.Topology.UniformSpace.Subtype
 public import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.Topology.Baire.CompleteMetrizable
@@ -28,8 +29,8 @@ Proposition 6.18(2).
 The proof is one application of `TauCeti.Huber.eq_top_of_dense_of_module_finite`, made inside the
 closure `N.topologicalClosure` rather than inside the ambient module. That closure is closed in a
 complete space, so it is complete — the one instance that has to be supplied by hand; it is a
-uniform additive group with a countably generated uniformity by `Submodule.isUniformAddGroup` and
-`Submodule.isCountablyGenerated_uniformity`; and it is module-finite by hypothesis. Inside that
+uniform additive group with a countably generated uniformity by `AddSubgroupClass.isUniformAddGroup`
+and `Subtype.instIsCountablyGeneratedUniformity`; and it is module-finite by hypothesis. Inside that
 closure the submodule `N` is dense, by the very definition of the closure. So `N` is everything in
 the closure, that is `N.topologicalClosure = N`, and `N` is closed because its closure is.
 
@@ -61,8 +62,8 @@ Adapted from the AINTLIB development (`github.com/CBirkbeck/AINTLIB`, Apache-2.0
 `fg_topologicalClosure_isClosed`. The argument is AINTLIB's, and the density step follows its
 proof closely. Three things differ. AINTLIB establishes the uniform-group, countable-generation,
 separation and `ContinuousSMul` instances on the closure by hand; here all four are found by
-instance search — the first two from `Submodule.isUniformAddGroup` and
-`Submodule.isCountablyGenerated_uniformity`, the last from this repository's `ContinuousSMul`
+instance search — the first two from `AddSubgroupClass.isUniformAddGroup` and
+`Subtype.instIsCountablyGeneratedUniformity`, the last from this repository's `ContinuousSMul`
 instance on a submodule — so only completeness is supplied. The engine is this repository's
 `TauCeti.Huber.eq_top_of_dense_of_module_finite`, stated with `T0Space`, rather than AINTLIB's
 `T2Space`-based `eq_top_of_dense_of_finite`. And the passage from `N' = ⊤` back to

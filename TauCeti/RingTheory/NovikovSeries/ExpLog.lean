@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.NovikovSeries.Derivation
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.PowerSeries
 public import TauCeti.RingTheory.NovikovSeries.TopologicalRing
-public import TauCeti.Topology.Algebra.IsUniformGroup.Subring
+public import TauCeti.Topology.Algebra.IsUniformGroup.Subgroup
 public import TauCeti.Topology.Algebra.TopologicallyNilpotent.ExpLog
 import TauCeti.RingTheory.NovikovSeries.Grading
 
