@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.InformationTheory.Hellinger.Basic
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
-import TauCeti.InformationTheory.Hellinger.Pi
+import TauCeti.InformationTheory.Hellinger.Prod
 import TauCeti.InformationTheory.Hellinger.TotalVariation
 import TauCeti.InformationTheory.RenyiDivergence.Prod
 
@@ -48,10 +48,10 @@ hypothesis `¬P ⟂ₘ Q`, while the upper bound is then the trivial bound `1`.
   if `¬P ⟂ₘ Q`, then `exp (-R / 2)` is the Hellinger affinity and `exp (-R)` is its square, for the
   real value of `R`.
 * `TauCeti.ofReal_sqHellinger_le_renyiDiv_one_half`: `h ≤ R`.
-* `TauCeti.one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half`,
+* `TauCeti.one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half_div_two`,
   `TauCeti.one_sub_sqrt_le_one_sub_tvDist_div_two_of_renyiDiv_one_half`,
   `TauCeti.half_exp_neg_renyiDiv_one_half_le`: bounds of the overlap of two laws.
-* `TauCeti.one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half`,
+* `TauCeti.one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half_div_two`,
   `TauCeti.one_sub_sqrt_le_one_sub_tvDist_pi_div_two_of_renyiDiv_one_half`,
   `TauCeti.half_exp_neg_renyiDiv_one_half_pi_le`: the same bounds for independent observations.
 
@@ -124,13 +124,10 @@ theorem exp_neg_toReal_renyiDiv_one_half (h : ¬P ⟂ₘ Q) :
 most the Rényi divergence of order `1/2`. -/
 theorem ofReal_sqHellinger_le_renyiDiv_one_half :
     ENNReal.ofReal (sqHellinger P Q) ≤ renyiDiv (1 / 2) P Q := by
-  by_cases h : P ⟂ₘ Q
-  · rw [(renyiDiv_eq_top_iff_mutuallySingular (by norm_num) (by norm_num)).2 h]
-    exact le_top
-  rw [renyiDiv_one_half_of_not_mutuallySingular h]
-  have hρ : 0 < 1 - sqHellinger P Q / 2 := by
-    linarith [hellingerAffinity_pos_iff.2 h, sqHellinger_def P Q]
-  exact ENNReal.ofReal_le_ofReal (by linarith [log_le_sub_one_of_pos hρ])
+  convert ofReal_hellingerIntegral_sub_one_div_le_renyiDiv (P := P) (Q := Q)
+    (α := 1 / 2) (by norm_num) using 2
+  rw [sqHellinger_def, hellingerAffinity_eq_toReal_hellingerIntegral]
+  ring
 
 section Testing
 
@@ -138,7 +135,7 @@ section Testing
 
 /-- For probability measures `P` and `Q`, the overlap `1 - tvDist P Q / 2` is at most
 `exp (-R / 2)`, where `R` is the real value of the Rényi divergence of order `1/2`. -/
-theorem one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half :
+theorem one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half_div_two :
     1 - tvDist P Q / 2 ≤ exp (-(renyiDiv (1 / 2) P Q).toReal / 2) := by
   by_cases h : P ⟂ₘ Q
   · rw [(renyiDiv_eq_top_iff_mutuallySingular (by norm_num) (by norm_num)).2 h]
@@ -172,10 +169,10 @@ variable (ι : Type*) [Fintype ι]
 /-- **Upper bound for testing with `n` observations.** For probability measures `P` and `Q` and `n`
 independent observations, indexed by `ι`, the overlap `1 - tvDist (P^n) (Q^n) / 2` is at most
 `exp (-n R / 2)`, where `R` is the real value of the Rényi divergence of order `1/2`. -/
-theorem one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half :
+theorem one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half_div_two :
     1 - tvDist (Measure.pi fun _ : ι ↦ P) (Measure.pi fun _ : ι ↦ Q) / 2 ≤
       exp (-(Fintype.card ι * (renyiDiv (1 / 2) P Q).toReal) / 2) := by
-  simpa [renyiDiv_pi_const] using one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half
+  simpa [renyiDiv_pi_const] using one_sub_tvDist_div_two_le_exp_neg_renyiDiv_one_half_div_two
     (P := Measure.pi fun _ : ι ↦ P) (Q := Measure.pi fun _ : ι ↦ Q)
 
 /-- For probability measures `P` and `Q` that are not mutually singular and `n` independent

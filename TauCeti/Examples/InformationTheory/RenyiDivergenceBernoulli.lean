@@ -34,14 +34,23 @@ noncomputable def quarterCoin : Measure Bool := Ber(true, false, ⟨1 / 4, by no
 /-- The law of a fair coin. -/
 noncomputable def fairCoin : Measure Bool := Ber(true, false, unitInterval.half)
 
-instance : IsProbabilityMeasure quarterCoin := by unfold quarterCoin; infer_instance
+/-- The law of the biased coin is the Bernoulli law of parameter `1/4`. -/
+theorem quarterCoin_def :
+    quarterCoin = Ber(true, false, ⟨1 / 4, by norm_num, by norm_num⟩) := by
+  rw [quarterCoin]
 
-instance : IsProbabilityMeasure fairCoin := by unfold fairCoin; infer_instance
+/-- The law of the fair coin is the Bernoulli law of parameter `1/2`. -/
+theorem fairCoin_def : fairCoin = Ber(true, false, unitInterval.half) := by
+  rw [fairCoin]
+
+instance : IsProbabilityMeasure quarterCoin := by rw [quarterCoin_def]; infer_instance
+
+instance : IsProbabilityMeasure fairCoin := by rw [fairCoin_def]; infer_instance
 
 /-- The Hellinger affinity of the two coins. -/
 theorem hellingerAffinity_fairCoin_quarterCoin :
     hellingerAffinity fairCoin quarterCoin = √(1 / 8) + √(3 / 8) := by
-  rw [fairCoin, quarterCoin,
+  rw [fairCoin_def, quarterCoin_def,
     hellingerAffinity_bernoulliMeasure (measurableSet_singleton true) rfl (by simp)]
   norm_num
 
@@ -55,7 +64,7 @@ theorem toReal_renyiDiv_one_half_fairCoin_quarterCoin :
 example (n : ℕ) :
     1 - tvDist (Measure.pi fun _ : Fin n ↦ fairCoin) (Measure.pi fun _ : Fin n ↦ quarterCoin) / 2 ≤
       (√(1 / 8) + √(3 / 8)) ^ n := by
-  refine (one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half (Fin n)).trans_eq ?_
+  refine (one_sub_tvDist_pi_div_two_le_exp_neg_renyiDiv_one_half_div_two (Fin n)).trans_eq ?_
   rw [toReal_renyiDiv_one_half_fairCoin_quarterCoin, Fintype.card_fin,
     show -(n * (-2 * log (√(1 / 8) + √(3 / 8)))) / 2 = n * log (√(1 / 8) + √(3 / 8)) by ring,
     exp_natCast_mul, exp_log (by positivity)]

@@ -40,8 +40,6 @@ bounds the affinity of the infinite products by that of the finite blocks over `
 * `TauCeti.hellingerAffinity_pi`: the affinity of finite products, for dependent products.
 * `TauCeti.hellingerAffinity_pi_const`, `TauCeti.sqHellinger_pi_const`: the affinity and the
   squared Hellinger distance of the laws of independent observations indexed by a finite type.
-* `TauCeti.mutuallySingular_pi_iff`: finite products of σ-finite measures are mutually singular
-  exactly when the factors are mutually singular at some coordinate.
 * `TauCeti.hellingerAffinity_infinitePi`: the affinity of infinite products of probability
   measures whose factors agree outside a finite set.
 * `TauCeti.hellingerAffinity_infinitePi_le_prod`: the affinity of two infinite products is at
@@ -98,16 +96,6 @@ theorem sqHellinger_pi_const (ι : Type*) [Fintype ι] (P Q : Measure X) [SigmaF
   rw [sqHellinger_def, hellingerAffinity_pi_const, sqHellinger_def]
   congr 3
   ring
-
-/-- Finite products of σ-finite measures are mutually singular exactly when the two factors at some
-coordinate are mutually singular. -/
-theorem mutuallySingular_pi_iff {ι : Type*} [Fintype ι] {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] {P Q : ∀ i, Measure (X i)} [∀ i, SigmaFinite (P i)]
-    [∀ i, SigmaFinite (Q i)] : Measure.pi P ⟂ₘ Measure.pi Q ↔ ∃ i, P i ⟂ₘ Q i := by
-  have h0 : (0 : ℝ) < 1 / 2 := by norm_num
-  have h1 : (1 / 2 : ℝ) < 1 := by norm_num
-  simp only [← hellingerIntegral_eq_zero_iff h0 h1, hellingerIntegral_pi, Finset.prod_eq_zero_iff,
-    Finset.mem_univ, true_and]
 
 /-- The Hellinger affinity of infinite products of probability measures whose factors agree
 outside a finite set `S` of coordinates is the product of the affinities over `S`. -/
