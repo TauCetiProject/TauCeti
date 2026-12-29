@@ -409,6 +409,26 @@ theorem toPoincareComplex_def :
     X.toPoincareComplex = ofForm X.carrier X.form X.formTranspose_form :=
   (rfl)
 
+/-- The Poincaré complex of the negative of a form is the negative of its Poincaré complex. -/
+@[simp]
+theorem toPoincareComplex_neg : (-X).toPoincareComplex = -X.toPoincareComplex := by
+  rw [toPoincareComplex_def, toPoincareComplex_def]
+  exact ofForm_trans_neg _ (-X).formTranspose_form
+
+variable (J) in
+/-- The Poincaré complex of the zero form is isometric to the zero Poincaré complex. -/
+theorem isIsometric_toPoincareComplex_zero :
+    SymmetricPoincareComplex.IsIsometric (0 : J.NonsingularSymmetricForm).toPoincareComplex 0 := by
+  have h : J.inverseForm (0 : J.NonsingularSymmetricForm).form = 0 := by
+    ext f g
+    rw [inverseForm_apply, Subsingleton.elim (LinearEquiv.symm _ f) 0]
+    simp
+  rw [toPoincareComplex_def]
+  refine SymmetricPoincareComplex.isIsometric_iff.2
+    ⟨((single (ModuleCat.{v} R) (down ℤ) 0).map_isZero
+      (ModuleCat.isZero_of_subsingleton _)).iso HomologicalComplex.isZero_zero, ?_⟩
+  simp only [ofForm_form, h, singleFormClass_zero, map_zero, zero_form]
+
 /-- The Poincaré complexes of two forms are isometric if and only if the forms are. -/
 theorem isIsometric_toPoincareComplex_iff :
     SymmetricPoincareComplex.IsIsometric X.toPoincareComplex Y.toPoincareComplex ↔
@@ -597,11 +617,25 @@ def equivShortSymmetricLGroup (hJ : J.IsInvertible) :
     ⟨toShortSymmetricLGroup_injective hJ,
       toShortSymmetricLGroup_surjective hJ.bijective_secondAction⟩
 
+/-- The isomorphism `equivShortSymmetricLGroup` is the comparison homomorphism. -/
+@[simp]
+theorem coe_equivShortSymmetricLGroup (hJ : J.IsInvertible) :
+    (equivShortSymmetricLGroup hJ : J.SymmetricWittGroup →+ J.ShortSymmetricLGroup 0) =
+      toShortSymmetricLGroup J :=
+  (rfl)
+
 /-- The isomorphism sends the class of a form to the class of its Poincaré complex. -/
 @[simp]
 theorem equivShortSymmetricLGroup_mk (hJ : J.IsInvertible) (X : J.NonsingularSymmetricForm) :
     equivShortSymmetricLGroup hJ (mk X) = .mk X.toPoincareComplex :=
   toShortSymmetricLGroup_mk X
+
+/-- The inverse of the isomorphism sends the class of the Poincaré complex of a form to the class of
+the form. -/
+@[simp]
+theorem equivShortSymmetricLGroup_symm_mk (hJ : J.IsInvertible) (X : J.NonsingularSymmetricForm) :
+    (equivShortSymmetricLGroup hJ).symm (.mk X.toPoincareComplex) = mk X := by
+  rw [AddEquiv.symm_apply_eq, equivShortSymmetricLGroup_mk]
 
 end SymmetricWittGroup
 
