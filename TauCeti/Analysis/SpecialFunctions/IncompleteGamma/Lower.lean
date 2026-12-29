@@ -26,6 +26,9 @@ both defined through Tricomi's entire function `γ*` of
   every `a`;
 * `TauCeti.intervalIntegral_cpow_mul_exp_neg_mul`: DLMF 8.2.1 rescaled,
   `∫₀ˣ t^{a−1} e^{−rt} dt = r^{−a} γ(a, rx)` for `0 < Re a`, `r ≠ 0`, `0 ≤ x`;
+* `TauCeti.intervalIntegral_cpow_mul_exp`, `TauCeti.intervalIntegral_rpow_mul_exp`: DLMF 8.10.7,
+  `∫₀ˣ t^{a−1} e^t dt = Γ(a) x^a γ*(a, −x)` for `0 ≤ x`, for complex `a` with `0 < Re a` and for
+  real `0 < a`;
 * `Complex.tendsto_mul_lowerIncompleteGamma`: for `z ≠ 0`, `γ(·, z)` has simple poles at
   `a = −n` with residue `(−1)ⁿ/n!`, from the residue of `Γ`
   (`Complex.tendsto_add_natCast_mul_Gamma`);
@@ -196,7 +199,7 @@ theorem regularizedGammaQ_neg_natCast (n : ℕ) {z : ℂ} (hz : z ≠ 0) :
     regularizedGammaQ (-n) z = 0 := by
   rw [regularizedGammaQ_def, regularizedGamma_neg_natCast n hz, sub_self]
 
-/-- `P(1, z) = 1 − e^{−z}` for every `z` (DLMF 8.4.1). -/
+/-- `P(1, z) = 1 − e^{−z}` for every `z` (DLMF 8.4.9 at `n = 0`). -/
 @[simp]
 theorem regularizedGamma_one_left (z : ℂ) : regularizedGamma 1 z = 1 - cexp (-z) := by
   rcases eq_or_ne z 0 with rfl | hz
@@ -244,6 +247,30 @@ theorem intervalIntegral_cpow_mul_exp_neg_mul {a r : ℂ} (ha : 0 < a.re) (hr : 
   rw [uIcc_of_le zero_le_one] at hu
   rw [ofReal_mul, Complex.ofReal_mul_cpow hx.le, cpow_sub _ _ hx0, cpow_one]
   field_simp
+
+/-- **DLMF 8.10.7**: `∫₀ˣ t^{a−1} e^t dt = Γ(a) x^a γ*(a, −x)` for `0 < Re a` and `0 ≤ x`. -/
+theorem intervalIntegral_cpow_mul_exp {a : ℂ} (ha : 0 < a.re) {x : ℝ} (hx : 0 ≤ x) :
+    ∫ t in (0 : ℝ)..x, (t : ℂ) ^ (a - 1) * cexp t =
+      Gamma a * (x : ℂ) ^ a * tricomiIncompleteGamma a (-x) := by
+  have h := intervalIntegral_cpow_mul_exp_neg_mul ha (neg_ne_zero.2 one_ne_zero) hx
+  simp only [neg_one_mul, neg_neg] at h
+  rw [h, lowerIncompleteGamma_def, regularizedGamma_def, ← mul_neg_one (x : ℂ),
+    ofReal_mul_cpow hx, cpow_neg]
+  have : (-1 : ℂ) ^ a ≠ 0 := by simp
+  field_simp
+
+/-- The real form of DLMF 8.10.7: `∫₀ˣ t^{a−1} e^t dt = Γ(a) x^a γ*(a, −x)` for `0 < a` and
+`0 ≤ x`. -/
+theorem intervalIntegral_rpow_mul_exp {a : ℝ} (ha : 0 < a) {x : ℝ} (hx : 0 ≤ x) :
+    ∫ t in (0 : ℝ)..x, t ^ (a - 1) * Real.exp t =
+      Real.Gamma a * x ^ a * (tricomiIncompleteGamma a (-x)).re := by
+  have h := intervalIntegral_cpow_mul_exp (a := a) (by simpa using ha) hx
+  rw [Gamma_ofReal, ← ofReal_cpow hx, ← ofReal_mul] at h
+  rw [← re_ofReal_mul, ← h, ← ofReal_re (∫ t in (0 : ℝ)..x, _), ← intervalIntegral.integral_ofReal]
+  congr 1
+  refine intervalIntegral.integral_congr fun t ht => ?_
+  rw [uIcc_of_le hx] at ht
+  simp [ofReal_cpow ht.1]
 
 end TauCeti
 

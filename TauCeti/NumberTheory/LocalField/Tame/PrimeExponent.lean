@@ -53,11 +53,8 @@ private theorem exists_zpow_eq_and_inertiaKummerCharacter_eq_one_iff_dvd (hf : I
   obtain ⟨x, ⟨hx, hx'⟩, n, rfl⟩ := mem_closure_iff.1 hc _ hopen ⟨hfc, hχ⟩
   refine ⟨n, ?_, ?_⟩
   · simpa only [Set.mem_ofPred_eq, Function.comp_apply, Subgroup.coe_zpow, map_zpow] using hx
-  have hroot := PrimeToPTateModule.isPrimitiveRoot_proj_of_topologicalClosure_zpowers_eq_top
-    (fun m ↦ by
-      let := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K m.property.2
-      exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m)
-    hτ ⟨p, ne_zero_of_coprime_ringChar hp, hp⟩
+  have hroot := isPrimitiveRoot_proj_inertiaTameCharacter hτ
+    ⟨p, ne_zero_of_coprime_ringChar hp, hp⟩
   rw [Set.mem_ofPred_eq] at hx'
   rw [← hx', map_zpow, inertiaKummerCharacter_apply_eq_proj_zpow,
     (isUniformizer_def π).mp hπ, toAdd_ofAdd, zpow_one, ← orderOf_dvd_iff_zpow_eq_one,

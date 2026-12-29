@@ -33,17 +33,25 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain`: chains of modifications of rank `n`;
 * `TauCeti.AlgebraicGeometry.ModificationChain.hom_ext_of_app`: morphisms of chains are determined
   by their value on any one of the bundles;
-* `TauCeti.AlgebraicGeometry.ModificationChain.const`: the constant chain of a bundle;
+* `TauCeti.AlgebraicGeometry.ModificationChain.lift`: functors into the category of chains;
+* `TauCeti.AlgebraicGeometry.ModificationChain.tail`: removal of the first bundle of a chain;
+* `TauCeti.AlgebraicGeometry.ModificationChain.const`: the constant chain of a bundle, and
+  `TauCeti.AlgebraicGeometry.ModificationChain.exists_const_iso_of_eq_top`: chains whose
+  modifications are defined everywhere are constant;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrict`: restriction to smaller opens;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
-  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`: compatibility with identities and
-  composites;
+  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCongr`: compatibility with identities,
+  composites and equality of morphisms;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackIsoRestrictOfEq`,
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCompIsoOfEq`: the same for a morphism only
   propositionally equal to the identity or to a composite;
 * `TauCeti.AlgebraicGeometry.ModificationChain.restrictEquivalence`: replacing the opens `U_j` by
-  equal ones.
+  equal ones;
+* `TauCeti.AlgebraicGeometry.ModificationChain.pullbackEquivOfIso`: pullback along an isomorphism of
+  schemes is an equivalence, with unit and counit given by
+  `TauCeti.AlgebraicGeometry.ModificationChain.pullbackCompIsoId`.
 
 ## References
 
@@ -128,18 +136,19 @@ def isoMk {C D : ModificationChain n U} (e : ∀ j, (C.bundle j).obj ≅ (D.bund
 
 /-- Two chains with the same bundles and the same modifications are isomorphic, by the identities of
 the bundles. -/
-private def isoOfModificationEq (B : Fin (k + 1) → FixedRank X n)
+@[expose]
+def isoOfModificationEq (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) :
     (⟨B, m⟩ : ModificationChain n U) ≅ ⟨B, m'⟩ :=
   isoMk (fun j ↦ Iso.refl (B j).obj) fun j ↦ by simp [h j]
 
-@[simp] private lemma isoOfModificationEq_hom_app (B : Fin (k + 1) → FixedRank X n)
+@[simp] lemma isoOfModificationEq_hom_app (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
     (isoOfModificationEq (U := U) B m m' h).hom.app j = 𝟙 (B j).obj := (rfl)
 
-@[simp] private lemma isoOfModificationEq_inv_app (B : Fin (k + 1) → FixedRank X n)
+@[simp] lemma isoOfModificationEq_inv_app (B : Fin (k + 1) → FixedRank X n)
     (m m' : ∀ j : Fin k, (pullback (ι (U j))).obj (B j.castSucc).obj ≅
       (pullback (ι (U j))).obj (B j.succ).obj) (h : ∀ j, (m j).hom = (m' j).hom) (j : Fin (k + 1)) :
     (isoOfModificationEq (U := U) B m m' h).inv.app j = 𝟙 (B j).obj := (rfl)
@@ -170,6 +179,43 @@ theorem hom_ext_of_app {C D : ModificationChain n U}
     | succ j hj => rw [← step, hj]
   exact hom_ext fun j ↦ (aux j).mpr ((aux i).mp h)
 
+section Lift
+
+variable {C : Type*} [Category* C]
+
+/-- **Functors into chains of modifications.** A family of functors `B₀, …, B_k` to vector bundles
+of rank `n`, with natural isomorphisms `B_j|_{U_j} ≅ B_{j + 1}|_{U_j}`, gives a functor to chains.
+-/
+@[expose, simps]
+def lift (B : Fin (k + 1) → C ⥤ FixedRank X n)
+    (μ : ∀ j : Fin k, B j.castSucc ⋙ FixedRank.toFiniteLocallyFree X n ⋙
+        FiniteLocallyFreeSheaf.pullback (ι (U j)) ≅
+      B j.succ ⋙ FixedRank.toFiniteLocallyFree X n ⋙ FiniteLocallyFreeSheaf.pullback (ι (U j))) :
+    C ⥤ ModificationChain n U where
+  obj A := { bundle j := (B j).obj A, modification j := (μ j).app A }
+  map g := { app j := ((B j).map g).hom, comm j := ((μ j).hom.naturality g).symm }
+
+variable (n U) in
+/-- The `j`-th modification of a chain, as a natural isomorphism. -/
+@[expose, simps!]
+def modificationIso (j : Fin k) :
+    bundleFunctor n U j.castSucc ⋙ FixedRank.toFiniteLocallyFree X n ⋙
+        FiniteLocallyFreeSheaf.pullback (ι (U j)) ≅
+      bundleFunctor n U j.succ ⋙ FixedRank.toFiniteLocallyFree X n ⋙
+        FiniteLocallyFreeSheaf.pullback (ι (U j)) :=
+  NatIso.ofComponents (fun C ↦ C.modification j) fun f ↦ (f.comm j).symm
+
+end Lift
+
+variable (n) in
+/-- The functor removing the first bundle of a chain: it sends `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_{k + 1}` to
+`E₁ ⤳ ⋯ ⤳ E_{k + 1}`. -/
+@[expose, simps]
+def tail (U : Fin (k + 1) → X.Opens) :
+    ModificationChain n U ⥤ ModificationChain n (Fin.tail U) where
+  obj C := { bundle j := C.bundle j.succ, modification j := C.modification j.succ }
+  map f := { app j := f.app j.succ, comm j := f.comm j.succ }
+
 variable (n U) in
 /-- The functor sending a vector bundle `E` of rank `n` to the constant chain `E ⤳ E ⤳ ⋯ ⤳ E`, all
 of whose modifications are the identity. -/
@@ -177,6 +223,40 @@ of whose modifications are the identity. -/
 def const : FixedRank X n ⥤ ModificationChain n U where
   obj E := { bundle _ := E, modification _ := Iso.refl _ }
   map f := { app _ := f.hom }
+
+/-- If restriction to each of the opens `U_j` is faithful, every morphism of constant chains comes
+from a morphism of bundles. -/
+theorem full_const (hU : ∀ j, (pullback (ι (U j))).Faithful) : (const n U).Full where
+  -- All components of the image of a morphism `φ` of bundles are `φ`, by definition.
+  map_surjective f :=
+    ⟨ObjectProperty.homMk (f.app 0), hom_ext_of_app hU 0 rfl⟩
+
+/-- A morphism of constant chains has the same value on all the bundles when restriction to each of
+the opens `U_j` is faithful. -/
+theorem app_eq_app_of_const (hU : ∀ j, (pullback (ι (U j))).Faithful) {E F : FixedRank X n}
+    (f : (const n U).obj E ⟶ (const n U).obj F) (i j : Fin (k + 1)) :
+    (f.app i : E.obj ⟶ F.obj) = f.app j := by
+  obtain ⟨φ, rfl⟩ := (full_const hU).map_surjective f
+  -- All components of `(const n U).map φ` are the morphism underlying `φ`, by definition.
+  rfl
+
+/-- **Chains of isomorphisms are constant.** If the modifications of a chain are defined on all of
+`X`, the chain is isomorphic to the constant chain of its last bundle, by an isomorphism which is
+the identity on the last bundle. -/
+theorem exists_const_iso_of_eq_top (hU : ∀ j, U j = ⊤) (C : ModificationChain n U) :
+    ∃ e : (const n U).obj (C.bundle (Fin.last k)) ≅ C, e.hom.app (Fin.last k) = 𝟙 _ := by
+  have hU' (j : Fin k) := isEquivalence_pullback_ι_of_eq_top (hU j)
+  let G (j : Fin k) := FiniteLocallyFreeSheaf.pullback (ι (U j))
+  obtain ⟨e, he, he'⟩ : ∃ e : ∀ j, (C.bundle (Fin.last k)).obj ≅ (C.bundle j).obj,
+      e (Fin.last k) = Iso.refl _ ∧ ∀ j : Fin k,
+        e j.castSucc = e j.succ ≪≫ ((G j).preimageIso (C.modification j)).symm :=
+    ⟨Fin.reverseInduction (Iso.refl _) fun j e ↦
+      e ≪≫ ((G j).preimageIso (C.modification j)).symm, by simp, by simp⟩
+  have h (j : Fin k) : (G j).map (e j.succ).hom =
+      (G j).map (e j.castSucc).hom ≫ (C.modification j).hom := by
+    simp [he']
+  -- The modifications of the constant chain are identities by definition.
+  exact ⟨isoMk e fun j ↦ (Category.id_comp _).trans (h j), congrArg Iso.hom he⟩
 
 variable (n U) in
 /-- The trivial chain: every bundle is `𝒪_X^n` and every modification is the identity. -/
@@ -223,9 +303,7 @@ def restrict (h : ∀ j, V j ≤ U j) : ModificationChain n U ⥤ ModificationCh
     modification j := asIso (restrictOpenHom (h j) (C.modification j).hom) }
   map f := {
     app := f.app
-    comm j := by
-      simpa only [asIso_hom, restrictOpenHom_comp, restrictOpenHom_map] using
-        congrArg (restrictOpenHom (h j)) (f.comm j) }
+    comm j := (CommSq.restrictOpenHom (h j) ⟨f.comm j⟩).w }
 
 @[simp] lemma restrict_obj_modification_hom (h : ∀ j, V j ≤ U j) (C : ModificationChain n U)
     (j : Fin k) : (((restrict h).obj C).modification j).hom =
@@ -293,11 +371,8 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) : ModificationChain n U ⥤ Mod
     modification j := (asIso (pullbackOpenHom g (h j) (C.modification j).hom) :) }
   map f := {
     app j := (FiniteLocallyFreeSheaf.pullback g).map (f.app j)
-    comm j := by
-      have hj := congrArg (pullbackOpenHom g (h j)) (f.comm j)
-      simp only [pullbackOpenHom_comp, pullbackOpenHom_map] at hj
-      -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks.
-      exact hj }
+    -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks.
+    comm j := (CommSq.pullbackOpenHom g (h j) ⟨f.comm j⟩).w }
 
 @[simp] lemma pullback_obj_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (C : ModificationChain n U) (j : Fin k) : (((pullback g h).obj C).modification j).hom =
@@ -310,6 +385,22 @@ lemma pullback_obj_trivial_modification_hom (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) 
         ((FiniteLocallyFreeSheaf.pullback g).obj (FixedRank.free X n).obj)) := by
   rw [pullback_obj_modification_hom, trivial_modification_hom]
   exact pullbackOpenHom_id g (h j) _
+
+/-- The pullback of the trivial chain is the trivial chain. On bundles this is the identification
+`FiniteLocallyFreeSheaf.pullbackFreeIso` of `g^* 𝒪_X^n` with `𝒪_Y^n`. -/
+def trivialIsoPullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
+    trivial n W ≅ (pullback g h).obj (trivial n U) :=
+  -- All bundles of the trivial chain are `𝒪_X^n` by definition, so all bundles of its pullback are
+  -- `g^* 𝒪_X^n`.
+  trivialIsoMk (fun _ ↦ (pullbackFreeIso g _).symm) fun j ↦
+    (congrArg (_ ≫ ·) (pullback_obj_trivial_modification_hom (n := n) g h j)).trans
+      (Category.comp_id _)
+
+@[simp] lemma trivialIsoPullback_hom_app (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin (k + 1)) :
+    (trivialIsoPullback (n := n) g h).hom.app j = (pullbackFreeIso g _).inv := (rfl)
+
+@[simp] lemma trivialIsoPullback_inv_app (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (j : Fin (k + 1)) :
+    (trivialIsoPullback (n := n) g h).inv.app j = (pullbackFreeIso g _).hom := (rfl)
 
 /-- Restricting the modifications of a pulled-back chain is pulling back to the smaller opens. -/
 def pullbackRestrict {W' : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
@@ -437,6 +528,92 @@ def pullbackCompIsoOfEq {f : Z ⟶ Y} {g : Y ⟶ X} {g' : Z ⟶ X} (hg : f ≫ g
     (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U)
     (j : Fin (k + 1)) : ((pullbackCompIsoOfEq hg h h').inv.app C).app j =
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hg).inv.app (C.bundle j).obj := (rfl)
+
+/-- Pullback along two equal morphisms gives isomorphic chains. -/
+def pullbackCongr {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
+    pullback (n := n) g h ≅ pullback g' fun j ↦ hg ▸ h j :=
+  eqToIso (by subst hg; rfl)
+
+@[simp] lemma pullbackCongr_hom_app_app {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (C : ModificationChain n U) (j : Fin (k + 1)) :
+    ((pullbackCongr hg h).hom.app C).app j = eqToHom (by subst hg; rfl) := by
+  subst hg
+  rfl
+
+@[simp] lemma pullbackCongr_inv_app_app {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
+    (C : ModificationChain n U) (j : Fin (k + 1)) :
+    ((pullbackCongr hg h).inv.app C).app j = eqToHom (by subst hg; rfl) := by
+  subst hg
+  rfl
+
+/-- If `g` is a retraction of `f`, pulling back along `g` and then along `f` does nothing to a
+chain. On bundles this is `FiniteLocallyFreeSheaf.pullbackCompIsoId`. -/
+def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) :
+    pullback (n := n) g h ⋙ pullback f h' ≅ 𝟭 _ :=
+  pullbackComp g f h h' ≪≫ pullbackCongr hfg _ ≪≫ pullbackId (fun j ↦ le_refl (U j)) ≪≫ restrictRefl
+
+@[simp] lemma pullbackCompIsoId_hom_app_app {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U)
+    (j : Fin (k + 1)) :
+    ((pullbackCompIsoId (n := n) hfg h h').hom.app C).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).hom.app (C.bundle j).obj := by
+  have h₂ := (pullbackCongr_hom_app_app hfg (fun j ↦ (h' j).trans (f.preimage_mono (h j)))
+    C j).trans (eqToHom_app (congrArg (fun k ↦ FiniteLocallyFreeSheaf.pullback k) hfg)
+      (C.bundle j).obj).symm
+  -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks, and the
+  -- components of the four factors are those of `FiniteLocallyFreeSheaf.pullbackCompIsoId_hom_app`
+  -- and an identity, by definition.
+  exact (congrArg (_ ≫ ·) ((congrArg (· ≫ _) h₂).trans
+    (congrArg (_ ≫ ·) (Category.comp_id _)))).trans
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId_hom_app hfg _).symm
+
+@[simp] lemma pullbackCompIsoId_inv_app_app {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U)
+    (j : Fin (k + 1)) :
+    ((pullbackCompIsoId (n := n) hfg h h').inv.app C).app j =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).inv.app (C.bundle j).obj := by
+  -- Both sides are inverse to the morphism in `pullbackCompIsoId_hom_app_app`.
+  -- `bundleFunctor` sends a morphism of chains to its `j`-th component by definition.
+  exact congrArg Iso.inv (Iso.ext
+    (α := (bundleFunctor n U j ⋙ ObjectProperty.ι _).mapIso ((pullbackCompIsoId hfg h h').app C))
+    (β := (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).app (C.bundle j).obj)
+    (pullbackCompIsoId_hom_app_app hfg h h' C j))
+
+-- The body is exposed because the statements of `pullbackEquivOfIso_unitIso` and
+-- `pullbackEquivOfIso_counitIso` compare isomorphisms between composites of its two functors.
+/-- Pullback along an isomorphism `e : Y ≅ X` is an equivalence between the chains on `X` modified
+along `U_j` and the chains on `Y` modified along `W_j`, if `W_j` is the preimage of `U_j`. This is
+stated as the two inclusions along which chains are pulled back. -/
+@[expose]
+def pullbackEquivOfIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    ModificationChain n U ≌ ModificationChain n W where
+  functor := pullback e.hom h
+  inverse := pullback e.inv h'
+  unitIso := (pullbackCompIsoId e.inv_hom_id h h').symm
+  counitIso := pullbackCompIsoId e.hom_inv_id h' h
+  functor_unitIso_comp C := hom_ext fun j ↦ by
+    have h₁ := pullbackCompIsoId_inv_app_app e.inv_hom_id h h' C j
+    have h₂ := pullbackCompIsoId_hom_app_app e.hom_inv_id h' h ((pullback e.hom h).obj C) j
+    rw [comp_app, pullback_map_app, Iso.symm_hom, h₁, h₂]
+    -- The bundles underlying the pullbacks of fixed rank are the ordinary pullbacks.
+    exact (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).functor_unitIso_comp (C.bundle j).obj
+
+@[simp] lemma pullbackEquivOfIso_functor (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').functor = pullback e.hom h := (rfl)
+
+@[simp] lemma pullbackEquivOfIso_inverse (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').inverse = pullback e.inv h' := (rfl)
+
+@[simp] lemma pullbackEquivOfIso_unitIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').unitIso = (pullbackCompIsoId e.inv_hom_id h h').symm := rfl
+
+@[simp] lemma pullbackEquivOfIso_counitIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').counitIso = pullbackCompIsoId e.hom_inv_id h' h := rfl
 
 end Pullback
 

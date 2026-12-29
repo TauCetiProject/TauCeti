@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Markov's inequality for a natural power and at a point
@@ -18,6 +19,9 @@ nonnegative, the set where `Y` is at least `c > 0` has extended measure at most
 `Y ^ k / c ^ k`. Taking `Y = ‖Z‖` bounds the set where the norm of a function `Z` is at least `c`
 by its `k`-th absolute moment, and so also the set where it exceeds `c`.
 
+If `∫ f ≤ ∫ g`, a lower bound of `f` on a set and an upper bound of `g`, which is at most zero
+off another set, compare the measures of the two sets.
+
 On a finite measure space an almost everywhere bound `|f| ≤ c` bounds every moment of `f`.
 Conversely, for `c ≥ 0`, if the even powers of `f` are integrable and `∫ f ^ (2n) ≤ M c ^ (2n)` for
 all `n`, then `|f| ≤ c` almost everywhere.
@@ -27,6 +31,10 @@ all `n`, then `|f| ≤ c` almost everywhere.
 * `TauCeti.meas_ge_le_integral_pow_div_pow`: `μ {c ≤ Y} ≤ (∫ Y ^ k) / c ^ k` for `0 < c`.
 * `TauCeti.meas_norm_gt_le_integral_norm_pow_div_pow`: `μ {c < ‖Z‖} ≤ (∫ ‖Z‖ ^ k) / c ^ k` for
   `0 < c`.
+* `MeasureTheory.Integrable.ofReal_mul_measure_le_of_integral_le`: `c⁺ μ(s) ≤ d⁺ μ(t)` if
+  `∫ f ≤ ∫ g`, where `f` is integrable, nonnegative and at least `c` on `s`, and `g` is at most `d`
+  on `t` and at most zero off `t`;
+  `MeasureTheory.Integrable.measure_le_ofReal_div_mul_of_integral_le` divides by `c > 0`.
 * `TauCeti.integral_pow_le_of_ae_abs_le`: `∫ f ^ k ≤ μ(univ) c ^ k` for a finite measure when
   `|f| ≤ c` almost everywhere.
 * `TauCeti.measure_lt_abs_eq_zero_of_integral_pow_le`: `μ {c < |f|} = 0` when `0 ≤ c`, the even
@@ -76,6 +84,44 @@ theorem meas_norm_gt_le_integral_norm_pow_div_pow {E : Type*} [SeminormedAddGrou
     μ {ω | c < ‖Z ω‖} ≤ ENNReal.ofReal ((∫ ω, ‖Z ω‖ ^ k ∂μ) / c ^ k) :=
   (measure_mono (Set.ofPred_subset_ofPred.2 fun _ ↦ le_of_lt)).trans
     (meas_ge_le_integral_pow_div_pow k hZ (.of_forall fun _ ↦ by positivity) hc)
+
+/-- **Comparison of measures from a comparison of integrals.** If `∫ f ≤ ∫ g`, the function `f` is
+integrable, almost everywhere nonnegative and at least `c` on `s`, and `g` is at most `d` on `t` and
+at most zero off `t`, then `c⁺ μ(s) ≤ d⁺ μ(t)`, where `c⁺ = max c 0` is the positive part. The real
+numbers `c` and `d` may have any sign, and the sets need not be measurable. -/
+theorem _root_.MeasureTheory.Integrable.ofReal_mul_measure_le_of_integral_le {f g : Ω → ℝ}
+    {c d : ℝ} {s t : Set Ω} (hf : Integrable f μ) (hf0 : 0 ≤ᵐ[μ] f)
+    (hfg : ∫ ω, f ω ∂μ ≤ ∫ ω, g ω ∂μ)
+    (hs : ∀ᵐ ω ∂μ, ω ∈ s → c ≤ f ω) (ht : g ≤ᵐ[μ] t.indicator fun _ ↦ d) :
+    ENNReal.ofReal c * μ s ≤ ENNReal.ofReal d * μ t := by
+  calc ENNReal.ofReal c * μ s
+      ≤ ENNReal.ofReal c * μ {ω | ENNReal.ofReal c ≤ ENNReal.ofReal (f ω)} := by
+        refine mul_le_mul_right (measure_mono_ae ?_) _
+        filter_upwards [hs] with ω h hω using ENNReal.ofReal_le_ofReal (h hω)
+    _ ≤ ∫⁻ ω, ENNReal.ofReal (f ω) ∂μ :=
+        mul_meas_ge_le_lintegral₀ hf.aemeasurable.ennreal_ofReal _
+    _ ≤ ∫⁻ ω, ENNReal.ofReal (g ω) ∂μ := by
+        rw [← ofReal_integral_eq_lintegral_ofReal hf hf0]
+        exact (ENNReal.ofReal_le_ofReal hfg).trans
+          TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal
+    _ ≤ ∫⁻ ω, t.indicator (fun _ ↦ ENNReal.ofReal d) ω ∂μ := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [ht] with ω h
+        refine (ENNReal.ofReal_le_ofReal h).trans_eq ?_
+        by_cases hω : ω ∈ t <;> simp [hω]
+    _ ≤ ENNReal.ofReal d * μ t := lintegral_indicator_const_le _ _
+
+/-- The comparison `MeasureTheory.Integrable.ofReal_mul_measure_le_of_integral_le` solved for the
+measure of `s`: for `0 < c`, `μ(s) ≤ (d / c)⁺ μ(t)`, where `⁺` denotes the positive part. -/
+theorem _root_.MeasureTheory.Integrable.measure_le_ofReal_div_mul_of_integral_le {f g : Ω → ℝ}
+    {c d : ℝ} {s t : Set Ω} (hf : Integrable f μ) (hf0 : 0 ≤ᵐ[μ] f)
+    (hfg : ∫ ω, f ω ∂μ ≤ ∫ ω, g ω ∂μ) (hc : 0 < c) (hs : ∀ᵐ ω ∂μ, ω ∈ s → c ≤ f ω)
+    (ht : g ≤ᵐ[μ] t.indicator fun _ ↦ d) :
+    μ s ≤ ENNReal.ofReal (d / c) * μ t := by
+  rw [ENNReal.ofReal_div_of_pos hc, ← ENNReal.mul_div_right_comm,
+    ENNReal.le_div_iff_mul_le (.inl (ENNReal.ofReal_pos.2 hc).ne') (.inl ENNReal.ofReal_ne_top),
+    mul_comm]
+  exact hf.ofReal_mul_measure_le_of_integral_le hf0 hfg hs ht
 
 /-- An almost everywhere bound `|f| ≤ c` on a finite measure space bounds every moment:
 `∫ f ^ k ≤ μ(univ) * c ^ k`. -/

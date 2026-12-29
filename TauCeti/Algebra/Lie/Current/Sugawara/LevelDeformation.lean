@@ -34,6 +34,7 @@ So `[Sₙ(ℏ), z_k] = ℏ a⁻¹ k z_{n+k}`: the modes `Sₙ(ℏ)` are central 
 ## Main results
 
 * `TauCeti.CurrentAlgebra.levelSpecialization_deformedSugawaraMode`: `Sₙ(ℏ)` specializes to `Sₙ`.
+* `TauCeti.CurrentAlgebra.tendsto_deformedSugawaraMode`: `Sₙ(ℏ)` tends to zero as `n → ∞`.
 * `TauCeti.CurrentAlgebra.toLevelDeformation_mul_deformedSugawaraMode_sub_mul`: the commutator with
   the modes of the currents.
 * `TauCeti.CurrentAlgebra.levelParameter_mul_eq_deformedSugawaraMode_mul_sub_mul`: its form at the
@@ -49,7 +50,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct
+open scoped TensorProduct Topology
 open LieAlgebra TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra.ofTwoCocycle (centralElement)
 
@@ -100,6 +101,26 @@ theorem levelSpecialization_deformedSugawaraMode (n : ℤ) :
     (fun u ↦ by simp only [LieHom.comp_apply, AlgHom.toLieHom_apply, CentralQuotient.ι_apply,
       levelSpecialization_toLevelDeformation])
     (summable_lieHomNormalOrderedSummand_toCompletedEnveloping Φ hΦ hΦs a) n x y
+
+/-- For `n ≥ 2 N - 1` the mode `Sₙ(ℏ)` lies in the kernel of the projection
+`A_ℏ → U(ĝ) / (J_N + ℏᴺ U(ĝ))`, at every level and central value. -/
+theorem deformedSugawaraMode_mem_levelDeformationLeftIdeal {n : ℤ} {N : ℕ}
+    (hn : 2 * (N : ℤ) - 1 ≤ n) :
+    deformedSugawaraMode Φ hΦ hΦs a n ∈ levelDeformationLeftIdeal Φ hΦ hΦs a N := by
+  rw [deformedSugawaraMode_def]
+  induction (killingForm K L).casimir with
+  | add S T hS hT => simpa using add_mem hS hT
+  | tmul x y =>
+    exact lieHomNormalOrderedMode_mem _ _ (ModuleTower.isClosed_limLeftIdeal _ N)
+      (fun u hu ↦ (ModuleTower.mem_limLeftIdeal _).2 <|
+        limπ_toLevelDeformation_eq_zero_of_mem (ι_ofProd_mem_extensionOrderLeftIdeal hu)) hn x y
+
+/-- **The modes `Sₙ(ℏ)` tend to zero** as `n → ∞`, at every level and central value. -/
+theorem tendsto_deformedSugawaraMode :
+    Filter.Tendsto (deformedSugawaraMode Φ hΦ hΦs a) Filter.atTop (𝓝 0) :=
+  (ModuleTower.hasBasis_nhds_zero_limLeftIdeal _).tendsto_right_iff.2 fun N _ ↦
+    (Filter.eventually_ge_atTop (2 * (N : ℤ) - 1)).mono fun _ ↦
+      deformedSugawaraMode_mem_levelDeformationLeftIdeal
 
 /-- **The commutator of a current with the modes `Sₙ(ℏ)`.** For the image `z_k` in `A_ℏ` of the mode
 `z ⊗ tᵏ` and the vector `w` dual to `Φ(z, ·)` under the Killing form,

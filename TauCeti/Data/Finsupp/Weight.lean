@@ -34,6 +34,9 @@ variables.
 
 The weight of a multiset multiplicity function is the sum of the weights of its entries.
 
+The degree is homogeneous for scalar multiplication (`Finsupp.degree_smul`), and a positive
+function has positive degree (`Finsupp.degree_pos`).
+
 Weights also respect scaling of the weight vector and decompose into contributions before, at,
 and after a chosen coordinate in a linear order. These identities support comparisons between
 lexicographic order and weighted degree.
@@ -898,5 +901,32 @@ theorem coe_shiftedWeightEqEquivSigma_symm_apply (s : β → ℤ) (w : β → σ
   unfold shiftedWeightEqEquivSigma; rfl
 
 end Count
+
+end Finsupp
+
+namespace Finsupp
+
+/-- The degree is homogeneous: `degree (c • f) = c • degree f`. -/
+@[simp]
+theorem degree_smul {σ S R : Type*} [AddCommMonoid R] [DistribSMul S R] (c : S) (f : σ →₀ R) :
+    (c • f).degree = c • f.degree := by
+  rw [degree_apply, degree_apply, Finset.smul_sum,
+    Finset.sum_subset support_smul fun j _ hj ↦ notMem_support_iff.1 hj]
+  simp
+
+/-- Applying an additive map to each coefficient commutes with total degree. -/
+@[simp] theorem degree_mapRange {ι A B : Type*} [AddCommMonoid A] [AddCommMonoid B]
+    {F : Type*} [FunLike F A B] [AddMonoidHomClass F A B] (f : F) (x : ι →₀ A) :
+    (mapRange f (map_zero f) x).degree = f x.degree := by
+  -- Unfold degree to the sum of coefficients to use the mapRange summation formula.
+  change (mapRange f (map_zero f) x).sum (fun _ b ↦ b) = f (x.sum fun _ a ↦ a)
+  rw [Finsupp.sum_mapRange_index (fun _ ↦ rfl), map_finsuppSum]
+
+/-- A positive finitely supported function has positive degree. -/
+theorem degree_pos {σ R : Type*} [AddCommMonoid R] [PartialOrder R] [IsOrderedAddMonoid R]
+    {f : σ →₀ R} (hf : 0 < f) : 0 < f.degree := by
+  obtain ⟨hle, i, hi⟩ := Finsupp.lt_def.1 hf
+  rw [degree_apply]
+  exact (Finset.sum_pos_iff_of_nonneg fun j _ ↦ hle j).2 ⟨i, mem_support_iff.2 hi.ne', hi⟩
 
 end Finsupp

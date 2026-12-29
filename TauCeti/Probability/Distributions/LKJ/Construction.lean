@@ -79,8 +79,7 @@ theorem iIndepFun.hasLaw_partialCorrelationGram_lkjMeasure (h : iIndepFun Y P) (
     hc
   rw [map_correlationMatrix_map_correlationCoordinatesOfPartialCorrelation_pi_betaMeasure hη] at hR
   apply hR.congr
-  filter_upwards [hz.ae (ae_abs_lt_one_pi_centered_betaMeasure
-    (lkjPartialCorrelationShape_pos hη))] with ω hω
+  filter_upwards [hz.ae ae_abs_lt_one_pi_centered_betaMeasure] with ω hω
   exact Subtype.ext (coe_correlationMatrix_correlationCoordinatesOfPartialCorrelation
     (fun ij ↦ (hω ij).le)).symm
 
