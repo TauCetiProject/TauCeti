@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Square
 import TauCeti.Probability.BrownianMotion.Predictable
@@ -333,20 +332,8 @@ theorem IsMultipleItoIntegral.memLp_uncurry
           simp [Function.uncurry, min_eq_left hp.2])).memLp_two_prod_of_ae_lintegral_le
       (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := T)) hfin)
       ((ae_mem_Ioc_timeMeasure T).mono fun t ht ↦ ?_)
-    -- the Cauchy–Schwarz inequality in time
-    calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
-          lintegral_congr_ae ((hJ.ae_eq_eval t).fun_comp (fun x : ℝ ↦ ‖x‖ₑ ^ 2))
-      _ ≤ ∫⁻ ω, T * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure T ∂P := by
-          refine lintegral_mono fun ω ↦ ?_
-          have h := TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
-            (μ := timeMeasure t) (S := Set.univ) (g := (K · ω)) (by simp)
-          rw [Measure.restrict_univ, timeMeasure_univ] at h
-          exact h.trans (mul_le_mul' (by exact_mod_cast ht.2)
-            (lintegral_mono' (timeMeasure_mono ht.2) le_rfl))
-      _ = T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
-          rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
-            lintegral_prod_symm (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2)
-              (hK₂.aestronglyMeasurable.eNorm.pow_const 2)]
+    exact lintegral_eNorm_integral_timeMeasure_sq_le ht.2 (hJ.ae_eq_eval t)
+      (hK₂.aestronglyMeasurable.eNorm.pow_const 2)
   | noise α j K H J _ hH hJ ih =>
     have hWj := hW j (by simp)
     have hH₂ : MemLp (Function.uncurry H) 2 ((timeMeasure T).prod P) :=

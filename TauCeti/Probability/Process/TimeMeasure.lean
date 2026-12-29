@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -303,6 +304,27 @@ theorem timeMeasure_restrict_of_le {S T : ℝ≥0} (hST : S ≤ T) :
 theorem timeMeasure_mono {S T : ℝ≥0} (hST : S ≤ T) : timeMeasure S ≤ timeMeasure T := by
   rw [← timeMeasure_restrict_of_le hST]
   exact Measure.restrict_le_self
+
+/-- Cauchy–Schwarz in time bounds the second moment of a time integral up to `t ≤ T`
+by `T` times the integral of the squared norm over `(0, T] × Ω`. -/
+theorem lintegral_eNorm_integral_timeMeasure_sq_le {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {P : Measure Ω} [SFinite P]
+    {K : ℝ≥0 → Ω → E} {J : Ω → E} {t T : ℝ≥0} (ht : t ≤ T)
+    (hJ : J =ᵐ[P] fun ω ↦ ∫ s, K s ω ∂timeMeasure t)
+    (hK : AEMeasurable (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2) ((timeMeasure T).prod P)) :
+    ∫⁻ ω, ‖J ω‖ₑ ^ 2 ∂P ≤ T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
+  calc ∫⁻ ω, ‖J ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
+        lintegral_congr_ae (hJ.fun_comp (fun x : E ↦ ‖x‖ₑ ^ 2))
+    _ ≤ ∫⁻ ω, T * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure T ∂P := by
+        refine lintegral_mono fun ω ↦ ?_
+        have h := TauCeti.MeasureTheory.eNorm_integral_sq_le_of_ae_compl_eq_zero
+          (μ := timeMeasure t) (S := Set.univ) (g := (K · ω)) (by simp)
+        rw [Measure.restrict_univ, timeMeasure_univ] at h
+        exact h.trans (mul_le_mul' (by exact_mod_cast ht)
+          (lintegral_mono' (timeMeasure_mono ht) le_rfl))
+    _ = T * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure T).prod P := by
+        rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top,
+          lintegral_prod_symm (fun p : ℝ≥0 × Ω ↦ ‖K p.1 p.2‖ₑ ^ 2) hK]
 
 /-- Restricting time measure to the times up to `S` shortens the horizon to `min S T`; the origin is
 null. -/

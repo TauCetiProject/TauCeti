@@ -9,7 +9,6 @@ public import TauCeti.Probability.SDE.ItoTaylor.MultipleIntegral
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.Holder
 import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.Process.Version
 
@@ -155,18 +154,11 @@ private theorem moments_of_exists_ne_zero
     have hJt (t : ℝ≥0) : J t =ᵐ[P] fun ω ↦ ∫ s, K s ω ∂timeMeasure t := hJ.ae_eq_eval t
     refine ⟨fun t ↦ ((hKu t).prod_swap.integral_prod_right').congr (hJt t).symm, fun t ht ↦ ?_,
       fun t ht ↦ ?_⟩
-    · calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P = ∫⁻ ω, ‖∫ s, K s ω ∂timeMeasure t‖ₑ ^ 2 ∂P :=
-            lintegral_congr_ae ((hJt t).mono fun ω h ↦ congrArg (‖·‖ₑ ^ 2) h)
-        _ ≤ ∫⁻ ω, t * ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure t ∂P := lintegral_mono fun ω ↦ by
-            have h := enorm_integral_rpow_le_measure_univ_rpow_mul (μ := timeMeasure t)
-              (fun s ↦ K s ω) one_le_two
-            rw [show (2 : ℝ) - 1 = 1 by norm_num, ENNReal.rpow_one, timeMeasure_univ] at h
-            simpa only [ENNReal.rpow_two] using h
-        _ = t * ∫⁻ ω, ∫⁻ s, ‖K s ω‖ₑ ^ 2 ∂timeMeasure t ∂P :=
-            lintegral_const_mul' _ _ ENNReal.coe_ne_top
-        _ ≤ t * (‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0 + 1)) := by
-            gcongr
-            exact (lintegral_prod_symm _ ((hKu t).eNorm.pow_const 2)).symm.trans_le (hKL t ht)
+    · calc ∫⁻ ω, ‖J t ω‖ₑ ^ 2 ∂P
+          ≤ t * ∫⁻ p, ‖K p.1 p.2‖ₑ ^ 2 ∂(timeMeasure t).prod P :=
+            lintegral_eNorm_integral_timeMeasure_sq_le le_rfl (hJt t) ((hKu t).eNorm.pow_const 2)
+        _ ≤ t * (‖C‖ₑ ^ 2 * (t : ℝ≥0∞) ^ (α.length + α.count 0 + 1)) :=
+            by gcongr; exact hKL t ht
         _ = _ := by
             simp only [List.length_append, List.count_append, List.length_singleton,
               List.count_singleton_self]
