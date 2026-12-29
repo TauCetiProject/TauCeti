@@ -45,6 +45,11 @@ what produces the explicit central `p`-polynomials of
 * `TauCeti.LieAlgebra.AffineLine.maxNilpotentIdeal_lt_nilradical`: hence the containment
   `TauCeti.LieAlgebra.maxNilpotentIdeal_le_nilradical` is strict in general.
 
+## Implementation notes
+
+The identification with `K × K` and the transfer of the algebraic structure along it follow
+Mathlib's `LieAlgebra.SemiDirectSum`, in `Mathlib.Algebra.Lie.SemiDirect`.
+
 ## References
 
 * [N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 1-3*][bourbaki1975], Chapter I, §4.
@@ -68,57 +73,56 @@ affine transformations `t ↦ a * t + b` of the line. As a `K`-module it is just
 
 namespace AffineLine
 
-variable {K : Type*} [CommRing K]
+variable {K : Type*}
 
-omit [CommRing K] in
 /-- As a raw type, the affine Lie algebra is just a product. -/
-@[expose] def toProd : AffineLine K ≃ K × K where
+def toProd : AffineLine K ≃ K × K where
   toFun u := (u.fst, u.snd)
   invFun p := ⟨p.1, p.2⟩
 
-omit [CommRing K] in
-@[simp] theorem toProd_apply (u : AffineLine K) : toProd u = (u.fst, u.snd) := rfl
+@[simp] theorem toProd_apply (u : AffineLine K) : toProd u = (u.fst, u.snd) := (rfl)
 
-omit [CommRing K] in
-@[simp] theorem toProd_symm_apply (p : K × K) : toProd.symm p = ⟨p.1, p.2⟩ := rfl
+@[simp] theorem toProd_symm_apply (p : K × K) : toProd.symm p = ⟨p.1, p.2⟩ := (rfl)
+
+section AddCommGroup
+
+variable [AddCommGroup K]
 
 instance instAddCommGroup : AddCommGroup (AffineLine K) := toProd.addCommGroup
 
-instance instModule : Module K (AffineLine K) :=
-  { toProd with map_add' _ _ := rfl : AffineLine K ≃+ K × K }.module K
+@[simp] theorem fst_zero : (0 : AffineLine K).fst = 0 := (rfl)
 
-@[simp] theorem fst_zero : (0 : AffineLine K).fst = 0 := rfl
+@[simp] theorem snd_zero : (0 : AffineLine K).snd = 0 := (rfl)
 
-@[simp] theorem snd_zero : (0 : AffineLine K).snd = 0 := rfl
+@[simp] theorem fst_add (u v : AffineLine K) : (u + v).fst = u.fst + v.fst := (rfl)
 
-@[simp] theorem fst_add (u v : AffineLine K) : (u + v).fst = u.fst + v.fst := rfl
+@[simp] theorem snd_add (u v : AffineLine K) : (u + v).snd = u.snd + v.snd := (rfl)
 
-@[simp] theorem snd_add (u v : AffineLine K) : (u + v).snd = u.snd + v.snd := rfl
+@[simp] theorem fst_neg (u : AffineLine K) : (-u).fst = -u.fst := (rfl)
 
-@[simp] theorem fst_neg (u : AffineLine K) : (-u).fst = -u.fst := rfl
+@[simp] theorem snd_neg (u : AffineLine K) : (-u).snd = -u.snd := (rfl)
 
-@[simp] theorem snd_neg (u : AffineLine K) : (-u).snd = -u.snd := rfl
+@[simp] theorem fst_sub (u v : AffineLine K) : (u - v).fst = u.fst - v.fst := (rfl)
 
-@[simp] theorem fst_sub (u v : AffineLine K) : (u - v).fst = u.fst - v.fst := rfl
+@[simp] theorem snd_sub (u v : AffineLine K) : (u - v).snd = u.snd - v.snd := (rfl)
 
-@[simp] theorem snd_sub (u v : AffineLine K) : (u - v).snd = u.snd - v.snd := rfl
+end AddCommGroup
 
-@[simp] theorem fst_smul (c : K) (u : AffineLine K) : (c • u).fst = c * u.fst := rfl
+variable [CommRing K]
 
-@[simp] theorem snd_smul (c : K) (u : AffineLine K) : (c • u).snd = c * u.snd := rfl
+instance instModule : Module K (AffineLine K) := toProd.addEquiv.module K
+
+@[simp] theorem fst_smul (c : K) (u : AffineLine K) : (c • u).fst = c * u.fst := (rfl)
+
+@[simp] theorem snd_smul (c : K) (u : AffineLine K) : (c • u).snd = c * u.snd := (rfl)
 
 /-- `TauCeti.LieAlgebra.AffineLine.toProd` as a linear equivalence. -/
-def toProdl : AffineLine K ≃ₗ[K] K × K where
-  __ := toProd
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+def toProdl : AffineLine K ≃ₗ[K] K × K := by
+  exact AddEquiv.linearEquiv K (toProd (K := K)).addEquiv
 
 @[simp] theorem toProdl_apply (u : AffineLine K) : toProdl u = (u.fst, u.snd) := (rfl)
 
 @[simp] theorem toProdl_symm_apply (p : K × K) : toProdl.symm p = ⟨p.1, p.2⟩ := (rfl)
-
-instance instIsNoetherian [IsNoetherian K K] : IsNoetherian K (AffineLine K) :=
-  isNoetherian_of_linearEquiv toProdl.symm
 
 instance instModuleFree : Module.Free K (AffineLine K) := .of_equiv toProdl.symm
 
@@ -142,10 +146,15 @@ instance instLieAlgebra : LieAlgebra K (AffineLine K) where
   lie_smul c u v := by ext <;> simp; ring
 
 /-- The dilation `x = ⟨1, 0⟩` of `AffineLine K`. -/
-def dilation (K : Type*) [CommRing K] : AffineLine K := ⟨1, 0⟩
+def dilation (K : Type*) [Zero K] [One K] : AffineLine K := ⟨1, 0⟩
 
 /-- The translation `y = ⟨0, 1⟩` of `AffineLine K`. -/
-def translation (K : Type*) [CommRing K] : AffineLine K := ⟨0, 1⟩
+def translation (K : Type*) [Zero K] [One K] : AffineLine K := ⟨0, 1⟩
+
+section ZeroOne
+
+omit [CommRing K]
+variable [Zero K] [One K]
 
 @[simp] theorem fst_dilation : (dilation K).fst = 1 := (rfl)
 
@@ -155,23 +164,16 @@ def translation (K : Type*) [CommRing K] : AffineLine K := ⟨0, 1⟩
 
 @[simp] theorem snd_translation : (translation K).snd = 1 := (rfl)
 
+end ZeroOne
+
 /-- The defining relation `⁅x, y⁆ = y`. -/
 @[simp] theorem lie_dilation_translation : ⁅dilation K, translation K⁆ = translation K := by
   ext <;> simp
 
 /-- The ideal of translations, the span of `y`: the elements whose dilation coordinate vanishes. -/
 def translationIdeal (K : Type*) [CommRing K] : LieIdeal K (AffineLine K) where
-  carrier := {u | u.fst = 0}
-  add_mem' {u v} hu hv := by
-    simp only [Set.mem_ofPred_eq] at hu hv ⊢
-    rw [fst_add, hu, hv, add_zero]
-  zero_mem' := by
-    simp only [Set.mem_ofPred_eq]
-    exact fst_zero
-  smul_mem' c u hu := by
-    simp only [Set.mem_ofPred_eq] at hu ⊢
-    rw [fst_smul, hu, mul_zero]
-  lie_mem {u v} _ := fst_lie u v
+  toSubmodule := Submodule.comap toProdl.toLinearMap (Submodule.snd K K K)
+  lie_mem {u v} _ := by simp
 
 @[simp] theorem mem_translationIdeal {u : AffineLine K} :
     u ∈ translationIdeal K ↔ u.fst = 0 := (Iff.rfl)
@@ -229,11 +231,12 @@ theorem ad_mul_ad_self (u : AffineLine K) :
   rw [mul_apply_eq_comp]
   ext <;> simp
 
-/-- **The monic relation satisfied by the adjoint action**: `T ^ n = u.fst ^ (n - 1) • T` for every
-`n ≠ 0`, where `T = LieAlgebra.ad K (AffineLine K) u`.  Every positive power of `T` is therefore a
-scalar multiple of it, the scalar being a power of the dilation coordinate.  Taking `n` to be a
-power of the characteristic turns this into a linearized relation, which is what produces a
-central `p`-polynomial in the universal enveloping algebra. -/
+/-- **The powers of the adjoint action**: `T ^ n = u.fst ^ (n - 1) • T` for every `n ≠ 0`, where
+`T = LieAlgebra.ad K (AffineLine K) u`.  Every positive power of `T` is therefore a scalar multiple
+of it, the scalar being a power of the dilation coordinate.  For `n > 1` over a nontrivial ring this
+is a monic relation satisfied by `T`.  In positive characteristic `p`, taking `n = p` gives a
+linearized relation, which is what produces a central `p`-polynomial in the universal enveloping
+algebra. -/
 theorem ad_pow (u : AffineLine K) {n : ℕ} (hn : n ≠ 0) :
     LieAlgebra.ad K (AffineLine K) u ^ n = u.fst ^ (n - 1) • LieAlgebra.ad K (AffineLine K) u := by
   have key : ∀ m : ℕ, LieAlgebra.ad K (AffineLine K) u ^ (m + 1) =
@@ -282,16 +285,11 @@ theorem translation_mem_of_ne_bot {N : LieIdeal K (AffineLine K)} (h : N ≠ ⊥
   by_cases h1 : u.fst = 0
   · -- `u` is already a nonzero multiple of `y`.
     have h2 : u.snd ≠ 0 := fun h2 ↦ hu0 (by ext <;> simp [h1, h2])
-    have heq : (u.snd)⁻¹ • u = translation K := by
-      ext
-      · simp [h1]
-      · simp [inv_mul_cancel₀ h2]
-    have hmem : (u.snd)⁻¹ • u ∈ N := N.smul_mem _ hu
-    rwa [heq] at hmem
+    have heq : u = u.snd • translation K := by ext <;> simp [h1]
+    exact (N.toSubmodule.smul_mem_iff h2).mp (heq ▸ hu)
   · -- Bracketing `u` with `y` kills its translation part and rescales `y` invertibly.
     have hlie : ⁅translation K, u⁆ = (-u.fst) • translation K := by ext <;> simp
-    have hmem : (-u.fst)⁻¹ • ⁅translation K, u⁆ ∈ N := N.smul_mem _ (N.lie_mem hu)
-    rwa [hlie, smul_smul, inv_mul_cancel₀ (neg_ne_zero.2 h1), one_smul] at hmem
+    exact (N.toSubmodule.smul_mem_iff (neg_ne_zero.2 h1)).mp (hlie ▸ N.lie_mem hu)
 
 /-- The translation `y` survives in every term of the lower central series of a nonzero ideal for
 the adjoint action of the whole algebra, because `⁅x, y⁆ = y`. -/
@@ -394,11 +392,11 @@ def toProdHomeomorph : AffineLine K ≃ₜ K × K := toProd.toHomeomorphOfIsIndu
 
 instance instT2Space [T2Space K] : T2Space (AffineLine K) := toProdHomeomorph.symm.t2Space
 
-variable [CommRing K]
-
-instance instIsTopologicalAddGroup [IsTopologicalAddGroup K] :
+instance instIsTopologicalAddGroup [AddCommGroup K] [IsTopologicalAddGroup K] :
     IsTopologicalAddGroup (AffineLine K) :=
-  isTopologicalAddGroup_induced (toProdl (K := K))
+  isTopologicalAddGroup_induced (toProd (K := K)).addEquiv
+
+variable [CommRing K]
 
 instance instContinuousSMul [ContinuousMul K] : ContinuousSMul K (AffineLine K) :=
   continuousSMul_induced (toProdl (K := K))

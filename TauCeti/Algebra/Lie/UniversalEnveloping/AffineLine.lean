@@ -21,7 +21,7 @@ The computation is driven by one identity at the Lie-algebra level: the adjoint 
 `u : AffineLine K` satisfies `T ^ n = u.fst ^ (n - 1) • T` for `n ≠ 0`
 (`TauCeti.LieAlgebra.AffineLine.ad_pow`), because `T` sends the dilation direction into the
 translation line and scales that line by the dilation coordinate `u.fst`.  Taking `n = p` turns it
-into a monic linearized relation of degree `p`, so
+into a linearized relation of degree `p`, monic when `p` is prime and `K` is nontrivial, so
 
 `ι u ^ p - u.fst ^ (p - 1) • ι u`
 
@@ -31,7 +31,9 @@ Hochschild's `Z(U(L)) ∩ U⁺(L)`.  At the two generators this reads
 `ι x ^ p - ι x` and `ι y ^ p`, because the adjoint action of the dilation is idempotent and that of
 the translation squares to zero.
 
-In characteristic zero, that is for `p = 1`, the polynomials `ι u ^ p - u.fst ^ (p - 1) • ι u` and
+Here `p` is the exponential characteristic of `K`; the polynomials are of interest when `K` has
+positive prime characteristic `p`.  In characteristic zero, that is for `p = 1`, the polynomials
+`ι u ^ p - u.fst ^ (p - 1) • ι u` and
 `ι x ^ p - ι x` are zero, so their centrality says nothing, while `ι y ^ p = ι y` is not central:
 the statement for the translation assumes `p ≠ 1`.
 
@@ -151,7 +153,7 @@ theorem ι_mem_center_iff_eq_zero {u : AffineLine K} :
   simp only [LieAlgebra.ad_apply, snd_lie, snd_dilation, fst_dilation, snd_translation,
     fst_translation, mul_zero, mul_one, sub_zero, zero_sub, neg_neg, neg_eq_zero,
     LinearMap.zero_apply, snd_zero] at hfst hsnd
-  exact AffineLine.ext hfst hsnd
+  exact AffineLine.ext (hfst.trans fst_zero.symm) (hsnd.trans snd_zero.symm)
 
 end CommRing
 
