@@ -95,18 +95,14 @@ theorem Subgroup.dense_compl_of_ne_top {G : Type*} [Group G] [TopologicalSpace G
 
 /-- **Noncommuting pairs are dense** in a noncommutative preconnected group. -/
 theorem TauCeti.dense_setOf_not_commute {G : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [PreconnectedSpace G] (hG : ∃ a b : G, ¬Commute a b) :
+    [SeparatelyContinuousMul G] [PreconnectedSpace G] (hG : Subgroup.center G ≠ ⊤) :
     Dense {p : G × G | ¬Commute p.1 p.2} := by
   -- The centre is a proper subgroup, so `b` can be moved to a noncentral `b'`; then the
   -- centralizer of `b'` is a proper subgroup, so `a` can be moved out of it.
-  obtain ⟨a₀, b₀, h₀⟩ := hG
-  have hcenter : Dense (Subgroup.center G : Set G)ᶜ :=
-    Subgroup.dense_compl_of_ne_top fun h ↦
-      h₀ (Subgroup.mem_center_iff.1 (h ▸ Subgroup.mem_top b₀) a₀)
   rw [dense_iff_inter_open]
   rintro W hW ⟨⟨a, b⟩, hab⟩
   obtain ⟨U, V, hU, hV, haU, hbV, hUV⟩ := isOpen_prod_iff.1 hW a b hab
-  obtain ⟨b', hb'V, hb'⟩ := hcenter.inter_open_nonempty V hV ⟨b, hbV⟩
+  obtain ⟨b', hb'V, hb'⟩ := (Subgroup.dense_compl_of_ne_top hG).inter_open_nonempty V hV ⟨b, hbV⟩
   have hcent : Dense (Subgroup.centralizer {b'} : Set G)ᶜ := by
     refine Subgroup.dense_compl_of_ne_top fun h ↦ hb' ?_
     refine Subgroup.mem_center_iff.2 fun c ↦ ?_

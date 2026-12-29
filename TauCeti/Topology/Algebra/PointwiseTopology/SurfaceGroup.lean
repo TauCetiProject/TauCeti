@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import TauCeti.GroupTheory.SurfaceGroup.Free
+public import TauCeti.GroupTheory.SurfaceGroup.HolonomyTuple
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 
 /-!
@@ -32,6 +33,10 @@ commuting pairs, which form the image for `S⁺(1, 0) = ℤ²`, are neither empt
 
 * `TauCeti.SurfaceGroup.Orientable.homHomeomorph`: evaluation at the generators as a
   homeomorphism onto the tuples satisfying the surface relation.
+* `TauCeti.SurfaceGroup.orientableSolutionsHomeomorph`: the solutions of the closed surface relation
+  in the two commutator conventions, identified by inverting all entries.
+* `TauCeti.SurfaceGroup.holonomyTupleHomeomorph`: for a closed surface, the holonomy tuple as a
+  homeomorphism onto the solutions of `⁅x₁, y₁⁆ ⋯ ⁅x_g, y_g⁆ = 1`.
 
 ## Main results
 
@@ -41,8 +46,6 @@ commuting pairs, which form the image for `S⁺(1, 0) = ℤ²`, are neither empt
   a closed embedding.
 * `TauCeti.SurfaceGroup.Orientable.isHomeomorph_eval_succ`: with a boundary component the
   representation space is a power of `H`.
-* `TauCeti.SurfaceGroup.Orientable.continuous_homOfTuple`: the homomorphism out of `S⁺(g, 0)`
-  attached to a tuple with trivial commutator product depends continuously on the tuple.
 
 ## References
 
@@ -122,21 +125,6 @@ theorem homHomeomorph_symm_apply
     homHomeomorph.symm t = homEquiv.symm t :=
   (rfl)
 
-/-- The homomorphism `S⁺(g, 0) →* H` attached to a tuple with trivial ordered commutator product
-(`TauCeti.SurfaceGroup.Orientable.homOfTuple`) depends continuously on the tuple. -/
-theorem continuous_homOfTuple :
-    Continuous (homOfTuple : {x : Fin g → H × H // commutatorProduct g x = 1} → _) := by
-  have hx (j : Fin g) : Continuous fun x : {x : Fin g → H × H // commutatorProduct g x = 1} ↦
-      x.val j := (continuous_apply j).comp continuous_subtypeVal
-  have h : Continuous fun x : {x : Fin g → H × H // commutatorProduct g x = 1} ↦
-      ((fun j ↦ (x.val j).1⁻¹, fun j ↦ (x.val j).2⁻¹, Fin.elim0) :
-        (Fin g → H) × (Fin g → H) × (Fin 0 → H)) :=
-    (continuous_pi fun j ↦ (hx j).fst.inv).prodMk
-      ((continuous_pi fun j ↦ (hx j).snd.inv).prodMk continuous_const)
-  refine (homHomeomorph.symm.continuous.comp (h.subtype_mk fun x ↦
-    (orientableWord_inv_eq_commutatorProduct x.val).trans x.property)).congr fun x ↦ ?_
-  exact hom_ext (fun j ↦ by simp) (fun j ↦ by simp) fun j ↦ j.elim0
-
 /-- For a Hausdorff group `H`, evaluation at the generators of `S⁺(g, m)` is a closed embedding of
 `S⁺(g, m) →* H` in `H^g × H^g × H^m`. -/
 theorem isClosedEmbedding_homEquiv [T2Space H] :
@@ -159,5 +147,61 @@ theorem isHomeomorph_eval_succ :
   ext ρ <;> simp [Homeomorph.sumArrowHomeomorphProdArrow, Equiv.sumArrowEquivProdArrow]
 
 end Orientable
+
+section HolonomyTuple
+
+variable {Γ : Type*} [Group Γ] [IsTopologicalGroup H] (e : Orientable g 0 ≃* Γ)
+
+variable (g H) in
+/-- The bijection `TauCeti.SurfaceGroup.orientableSolutionsEquiv` between the solutions of the
+closed surface relation in the two commutator conventions, which inverts all entries, is a
+homeomorphism. -/
+def orientableSolutionsHomeomorph :
+    {t : (Fin g → H) × (Fin g → H) × (Fin 0 → H) // orientableWord t.1 t.2.1 t.2.2 = 1} ≃ₜ
+      {x : Fin g → H × H // commutatorProduct g x = 1} where
+  toEquiv := orientableSolutionsEquiv g H
+  continuous_toFun := continuous_induced_rng.2 <| continuous_pi fun j ↦ by
+    simp only [Equiv.toFun_as_coe, Function.comp_apply, coe_orientableSolutionsEquiv_apply]
+    fun_prop
+  continuous_invFun := continuous_induced_rng.2 <| by
+    simp only [Equiv.invFun_as_coe, Function.comp_def, coe_orientableSolutionsEquiv_symm_apply]
+    have h (j : Fin g) : Continuous fun x : {x : Fin g → H × H // commutatorProduct g x = 1} ↦
+        x.val j := (continuous_apply j).comp continuous_subtypeVal
+    exact .prodMk (continuous_pi fun j ↦ (h j).fst.inv) <|
+      .prodMk (continuous_pi fun j ↦ (h j).snd.inv) continuous_const
+
+@[simp]
+theorem orientableSolutionsHomeomorph_apply
+    (t : {t : (Fin g → H) × (Fin g → H) × (Fin 0 → H) // orientableWord t.1 t.2.1 t.2.2 = 1}) :
+    orientableSolutionsHomeomorph g H t = orientableSolutionsEquiv g H t :=
+  (rfl)
+
+@[simp]
+theorem orientableSolutionsHomeomorph_symm_apply
+    (x : {x : Fin g → H × H // commutatorProduct g x = 1}) :
+    (orientableSolutionsHomeomorph g H).symm x = (orientableSolutionsEquiv g H).symm x :=
+  (rfl)
+
+/-- **The representation space of a closed surface group**, as the solution space of the surface
+relation: for an isomorphism `e : S⁺(g, 0) ≃* Γ`, sending a homomorphism to its holonomy tuple is a
+homeomorphism from `Γ →* H`, with the topology of pointwise convergence, onto the tuples of pairs
+with `⁅x₁, y₁⁆ ⋯ ⁅x_g, y_g⁆ = 1`. -/
+def holonomyTupleHomeomorph :
+    (Γ →* H) ≃ₜ {x : Fin g → H × H // commutatorProduct g x = 1} :=
+  e.symm.monoidHomCongrLeftHomeomorph.trans <|
+    Orientable.homHomeomorph.trans (orientableSolutionsHomeomorph g H)
+
+@[simp]
+theorem holonomyTupleHomeomorph_apply (ρ : Γ →* H) :
+    holonomyTupleHomeomorph e ρ = holonomyTupleEquiv e ρ := by
+  ext <;> simp [holonomyTupleHomeomorph]
+
+@[simp]
+theorem holonomyTupleHomeomorph_symm_apply
+    (x : {x : Fin g → H × H // commutatorProduct g x = 1}) :
+    (holonomyTupleHomeomorph e).symm x = (holonomyTupleEquiv e).symm x := by
+  rw [Homeomorph.symm_apply_eq, holonomyTupleHomeomorph_apply, Equiv.apply_symm_apply]
+
+end HolonomyTuple
 
 end TauCeti.SurfaceGroup

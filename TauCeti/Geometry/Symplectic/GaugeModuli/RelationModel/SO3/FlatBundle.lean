@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Connected
-import TauCeti.Topology.Algebra.PointwiseTopology.SurfaceGroup
+import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
 
 /-!
 # Flat `SO(3)`-bundles of class `w₂ ≠ 0` over a surface are isomorphic
@@ -23,16 +23,15 @@ closed orientable surface of genus `g`. A representation `ρ : π₁(B, b₀) �
 two such representations have isomorphic flat bundles
 (`TauCeti.GaugeModuli.exists_diffeomorph_flatBundleCore_of_not_exists_lift`).
 
-The representations that do not lift correspond, by taking the inverses of their values at the
-generators (`TauCeti.SurfaceGroup.Orientable.homOfTuple`), to the tuples of
-`TauCeti.relationSetSO3 (-1) g`: the surface relator is a product of commutators `x⁻¹y⁻¹xy`, while
-`TauCeti.commutatorProduct` multiplies commutators `xyx⁻¹y⁻¹`. These tuples form a preconnected set
-(`TauCeti.GaugeModuli.isPreconnected_relationSetSO3_neg_one`). So they form a preconnected set for
-the topology of pointwise convergence
-(`TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`), and the isomorphism class of the flat
-bundle is locally constant in the representation
-(`IsPreconnected.exists_diffeomorph_flatBundleCore`). No classification of principal
-`SO(3)`-bundles by characteristic classes is used.
+The representations that do not lift are those whose holonomy tuple
+(`TauCeti.SurfaceGroup.holonomyTuple`) lies in `TauCeti.relationSetSO3 (-1) g`
+(`TauCeti.holonomyTuple_mem_relationSetSO3_neg_one_iff`), and the homomorphism depends continuously
+on the tuple (`TauCeti.GaugeModuli.isOpenEmbedding_relationSetSO3ToHom_neg_one`). These tuples form
+a preconnected set (`TauCeti.GaugeModuli.isPreconnected_relationSetSO3_neg_one`). So the
+representations form a preconnected set for the topology of pointwise convergence
+(`TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`), and representations in a preconnected
+set have isomorphic flat bundles (`IsPreconnected.exists_diffeomorph_flatBundleCore`). No
+classification of principal bundles by characteristic classes is used.
 
 Consequently, if a principal `SO(3)`-bundle `P` is isomorphic to the flat bundle of one
 representation which does not lift, then every representation which does not lift is, up to
@@ -71,9 +70,6 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 namespace TauCeti.GaugeModuli
 
-open SurfaceGroup.Orientable (commutatorProduct_inv_eq_one continuous_homOfTuple homOfTuple
-  homOfTuple_a homOfTuple_b)
-
 local notation "SO3" => Matrix.specialOrthogonalGroup (Fin 3) ℝ
 
 /-- The model space of `SO(3)`. -/
@@ -83,58 +79,21 @@ variable {g : ℕ}
 
 /-! ### Representations which do not lift to `SU(2)` -/
 
-/-- The homomorphisms from a closed orientable surface group to `SO(3)` which do not lift to `SU(2)`
-are those attached to the tuples of the class `relationSetSO3 (-1) g`. -/
-private theorem setOf_not_exists_lift_eq_range :
-    {ρ : SurfaceGroup.Orientable g 0 →* SO3 |
-        ¬∃ ρ' : SurfaceGroup.Orientable g 0 →* SU2, SU2.toSO3.comp ρ' = ρ} =
-      range fun y : relationSetSO3 (-1) g ↦
-        homOfTuple ⟨y.val,
-          commutatorProduct_eq_one_iff_mem_relationSetSO3.2 (.inr y.property)⟩ := by
-  ext ρ
-  constructor
-  · intro hρ
-    rcases commutatorProduct_eq_one_iff_mem_relationSetSO3.1 (commutatorProduct_inv_eq_one ρ)
-      with h | h
-    · obtain ⟨x, hx, hxρ⟩ := mem_relationSetSO3.1 h
-      refine absurd ⟨homOfTuple ⟨x, Subtype.ext (by simpa using hx)⟩, ?_⟩ hρ
-      refine SurfaceGroup.Orientable.hom_ext (fun j ↦ ?_) (fun j ↦ ?_) fun j ↦ j.elim0
-      · simpa [homOfTuple_a] using congrArg (fun y ↦ (y j).1⁻¹) hxρ
-      · simpa [homOfTuple_b] using congrArg (fun y ↦ (y j).2⁻¹) hxρ
-    · refine ⟨⟨_, h⟩, SurfaceGroup.Orientable.hom_ext (fun j ↦ ?_) (fun j ↦ ?_) fun j ↦ j.elim0⟩
-      · simp [homOfTuple_a]
-      · simp [homOfTuple_b]
-  · rintro ⟨y, rfl⟩ ⟨ρ', hρ'⟩
-    refine (disjoint_relationSetSO3_one_neg_one g).ne_of_mem ?_ y.property rfl
-    refine mem_relationSetSO3.2 ⟨fun j ↦ ((ρ' (SurfaceGroup.Orientable.a g 0 j))⁻¹,
-      (ρ' (SurfaceGroup.Orientable.b g 0 j))⁻¹), ?_, ?_⟩
-    · rw [mem_relationSet, commutatorProduct_inv_eq_one ρ', one_smul, OneMemClass.coe_one]
-    · funext j
-      have ha := DFunLike.congr_fun hρ' (SurfaceGroup.Orientable.a g 0 j)
-      have hb := DFunLike.congr_fun hρ' (SurfaceGroup.Orientable.b g 0 j)
-      rw [homOfTuple_a, MonoidHom.comp_apply] at ha
-      rw [homOfTuple_b, MonoidHom.comp_apply] at hb
-      simp [ha, hb]
-
 /-- **The representations of class `w₂ ≠ 0` form a preconnected set.** Let `Γ` be isomorphic to the
 fundamental group of the closed orientable surface of genus `g`. The homomorphisms `Γ →* SO(3)`
 which do not lift through the double cover `SU(2) → SO(3)` form a preconnected set for the topology
 of pointwise convergence. -/
 theorem isPreconnected_setOf_not_exists_lift {Γ : Type*} [Group Γ]
-    (e : Γ ≃* SurfaceGroup.Orientable g 0) :
+    (e : SurfaceGroup.Orientable g 0 ≃* Γ) :
     IsPreconnected {ρ : Γ →* SO3 | ¬∃ ρ' : Γ →* SU2, SU2.toSO3.comp ρ' = ρ} := by
-  have h := setOf_not_exists_lift_eq_range (g := g) ▸ isPreconnected_range
-    (continuous_homOfTuple.comp (continuous_subtypeVal.subtype_mk _))
-  convert h.image (fun ρ ↦ ρ.comp e.toMonoidHom)
-    (MonoidHom.continuous_precomp e.toMonoidHom).continuousOn using 1
+  convert isPreconnected_range (isOpenEmbedding_relationSetSO3ToHom_neg_one e).continuous using 1
   ext ρ
+  rw [mem_ofPred_eq, ← holonomyTuple_mem_relationSetSO3_neg_one_iff e]
   constructor
-  · exact fun hρ ↦ ⟨ρ.comp e.symm.toMonoidHom,
-      fun ⟨ρ', hρ'⟩ ↦ hρ ⟨ρ'.comp e.toMonoidHom, DFunLike.ext _ _ fun x ↦ by
-        simpa using DFunLike.congr_fun hρ' (e x)⟩, DFunLike.ext _ _ fun x ↦ by simp⟩
-  · rintro ⟨σ, hσ, rfl⟩ ⟨ρ', hρ'⟩
-    exact hσ ⟨ρ'.comp e.symm.toMonoidHom, DFunLike.ext _ _ fun x ↦ by
-      simpa using DFunLike.congr_fun hρ' (e.symm x)⟩
+  · exact fun h ↦ ⟨⟨_, h⟩, relationSetSO3ToHom_holonomyTuple e h⟩
+  · rintro ⟨y, rfl⟩
+    rw [holonomyTuple_relationSetSO3ToHom]
+    exact y.property
 
 /-! ### Their flat bundles -/
 
@@ -143,7 +102,7 @@ variable {B : Type*} {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
   [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] {b₀ : B}
   [PathConnectedSpace B] [T2Space B] [CompactSpace B] [FiniteDimensional ℝ EB] [IB.Boundaryless]
-  (e : FundamentalGroup B b₀ ≃* SurfaceGroup.Orientable g 0)
+  (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀)
   {ρ σ : FundamentalGroup B b₀ →* SO3}
   (hρ : ¬∃ ρ' : FundamentalGroup B b₀ →* SU2, SU2.toSO3.comp ρ' = ρ)
   (hσ : ¬∃ σ' : FundamentalGroup B b₀ →* SU2, SU2.toSO3.comp σ' = σ)

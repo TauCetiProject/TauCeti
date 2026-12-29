@@ -117,10 +117,9 @@ whose first pair does not commute are dense, and near such a tuple the commutato
 so it is not locally constant. -/
 private theorem dense_setOf_commutatorProduct_ne_one (hg : 1 ≤ g) :
     Dense {x : Fin g → SU2 × SU2 | commutatorProduct g x ≠ 1} := by
-  obtain ⟨a, b, hab⟩ := SU2.exists_not_commute
-  have : Nontrivial SU2 := ⟨a, 1, fun ha ↦ hab (ha ▸ Commute.one_left b)⟩
+  have : Nontrivial SU2 := ⟨negOne, 1, negOne_ne_one⟩
   have hd : Dense {x : Fin g → SU2 × SU2 | ¬Commute (x ⟨0, hg⟩).1 (x ⟨0, hg⟩).2} :=
-    (dense_setOf_not_commute ⟨a, b, hab⟩).preimage (isOpenMap_eval (⟨0, hg⟩ : Fin g))
+    (dense_setOf_not_commute SU2.center_ne_top).preimage (isOpenMap_eval (⟨0, hg⟩ : Fin g))
   refine dense_closure.1 (hd.mono fun x hx ↦ ?_)
   by_cases h1 : commutatorProduct g x = 1
   · have hne : (𝓝[≠] (1 : SU2)).NeBot := inferInstance
