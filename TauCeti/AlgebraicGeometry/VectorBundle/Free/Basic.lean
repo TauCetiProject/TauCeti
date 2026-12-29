@@ -339,6 +339,9 @@ lemma FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom {n : ℕ}
     (A : GL (Fin n) Γ(X, ⊤)) :
     (FixedRank.generalLinearGroupMulEquivAutFree X n A).asIso.hom.hom =
       freeMatrixHom (A.val.submatrix ULift.down ULift.down) :=
+  -- An automorphism of a sheaf of fixed rank has the same underlying morphism as one of finite
+  -- locally free sheaves, and reindexing `A` along `ULift.up` is taking this submatrix, both by
+  -- definition.
   FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_hom
     (A.reindex _ Equiv.ulift.{u}.symm)
 
@@ -349,6 +352,7 @@ lemma FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_inv_hom {n : ℕ}
     (A : GL (Fin n) Γ(X, ⊤)) :
     (FixedRank.generalLinearGroupMulEquivAutFree X n A).asIso.inv.hom =
       freeMatrixHom ((A⁻¹).val.submatrix ULift.down ULift.down) :=
+  -- As in `FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom`.
   FiniteLocallyFreeSheaf.generalLinearGroupMulEquivAutFree_apply_asIso_inv
     (A.reindex _ Equiv.ulift.{u}.symm)
 

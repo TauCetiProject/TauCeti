@@ -45,18 +45,16 @@ structure is a torsor under the finite group `GL_n(Γ(N, 𝒪_N))`.
   and base change in `S`, which are functorial (`restrict_id`, `restrict_restrict`,
   `baseChange_id`, `baseChange_baseChange`), commute with each other (`restrict_baseChange`) and are
   natural in the shtuka (`restrict_mapIso_trans`, `baseChange_mapIso_trans`);
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.existsUnique_smul_eq`: the action of
-  `GL_n(Γ(N, 𝒪_N))` is simply transitive, and
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.existsUnique_smul_eq`: over a connected
+  `Spec Ω` the action of `GL_n(Γ(N, 𝒪_N))` is simply transitive, and
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.restrict_smul`: it is compatible with
   restriction to a smaller level, and by
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.baseChange_smul` with base change;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.nonempty`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.card_eq`: existence and number of level
   structures over a separably closed field;
-* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.finite`: there are only finitely many level
-  structures if `N` is finite over `k`, and
-  `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.finite_Γ_level`: only finitely many
-  functions on `N`, so that `GL_n(Γ(N, 𝒪_N))` is finite.
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.finite`: over a connected `Spec Ω` there
+  are only finitely many level structures if `N` is finite over `k`.
 
 ## References
 
@@ -83,12 +81,29 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {ha : Nat.card k = p ^ a} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
   {c' : I' → Fin m} {x' : I' → (S' ⟶ Over.mk f)} {N N' : Over (Spec (.of k))}
 
-section LegsAvoid
+namespace GlobalShtuka
 
 /-- The morphism `id_S × i : S × N ⟶ S × X` of a morphism `i : N ⟶ X` over `k`. -/
 abbrev levelMap (S : Over (Spec (.of k))) (i : N ⟶ Over.mk f) :
     pullback S.hom N.hom ⟶ pullback S.hom f :=
   pullback.mapSnd S.hom f N.hom i.left (Over.w i)
+
+/-- The morphisms `id_S × i` are compatible with composition. -/
+lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
+    levelMap S u ≫ levelMap S i = levelMap S i' := by
+  subst hu
+  exact pullback.mapSnd_comp S.hom f N.hom N'.hom i.left (Over.w i) u.left (Over.w u)
+
+/-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
+lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
+    levelMap S' i ≫ baseChangeMap f ψ = baseChangeMap N.hom ψ ≫ levelMap S i := by
+  apply pullback.hom_ext <;> simp
+
+end GlobalShtuka
+
+section LegsAvoid
+
+open GlobalShtuka (levelMap levelMap_comp levelMap_comp_baseChangeMap)
 
 /-- The legs `x` **avoid** `i : N ⟶ X` if all the modifications of a shtuka with legs `x` are
 defined on the image of `S × N` in `S × X`. For separated `X` this says that the images of the legs
@@ -124,17 +139,6 @@ theorem legsAvoid_iff_disjoint [IsSeparated f] {i : N ⟶ Over.mk f} :
       congr($(pullback.mapSnd_snd S.hom f N.hom i.left (Over.w i)) z)
     rw [← h₁, ← hs]
     exact congr($(graphSection_snd (x b)) s)
-
-/-- The morphisms `id_S × i` are compatible with composition. -/
-lemma levelMap_comp {i : N ⟶ Over.mk f} {i' : N' ⟶ Over.mk f} {u : N' ⟶ N} (hu : u ≫ i = i') :
-    levelMap S u ≫ levelMap S i = levelMap S i' := by
-  subst hu
-  exact pullback.mapSnd_comp S.hom f N.hom N'.hom i.left (Over.w i) u.left (Over.w u)
-
-/-- The morphisms `id × i` commute with base change along `ψ : S' ⟶ S`. -/
-lemma levelMap_comp_baseChangeMap (i : N ⟶ Over.mk f) (ψ : S' ⟶ S) :
-    levelMap S' i ≫ baseChangeMap f ψ = baseChangeMap N.hom ψ ≫ levelMap S i := by
-  apply pullback.hom_ext <;> simp
 
 /-- If the legs avoid `N`, they avoid every `N'` over `N`. -/
 theorem LegsAvoid.comp {i : N ⟶ Over.mk f} (h : LegsAvoid c x i) (u : N' ⟶ N) :
@@ -548,7 +552,7 @@ level structure, transported along the isomorphism `baseChangeId` of the underly
 
 /-- The base change of a level structure along `ψ` and then along `ψ'` is its base change along
 `ψ' ≫ ψ`, transported along the isomorphism `baseChangeComp` of the underlying shtukas. -/
-theorem baseChange_baseChange {S'' : Over (Spec (.of k))} {I'' : Type*} [Fintype I'']
+@[simp] theorem baseChange_baseChange {S'' : Over (Spec (.of k))} {I'' : Type*} [Fintype I'']
     {c'' : I'' → Fin m} {x'' : I'' → (S'' ⟶ Over.mk f)}
     (φ : LevelStructure h E) (ψ : S' ⟶ S)
     (hx : ∀ j, legsCompl c' x' j ≤ baseChangeMap f ψ ⁻¹ᵁ legsCompl c x j)
@@ -573,16 +577,6 @@ theorem baseChange_baseChange {S'' : Over (Spec (.of k))} {I'' : Type*} [Fintype
     baseChangeComp_hom_app_hom_hom, ModificationChain.pullbackCompIsoOfEq_hom_app_app]
   -- The bundles of a base change are pulled-back bundles by definition.
   exact h₀
-
-variable (N) in
-/-- If the level `N` is finite over the finite field `k`, there are only finitely many functions on
-`N`. So the group `GL_n(Γ(N, 𝒪_N))` that acts on level structures is finite, which instance search
-finds from this statement. -/
-theorem finite_Γ_level [Finite k] [IsFinite N.hom] : Finite Γ(N.left, ⊤) :=
-  let _ : Algebra k Γ(N.left, ⊤) :=
-    ((Scheme.ΓSpecIso (.of k)).inv ≫ N.hom.appTop).hom.toAlgebra
-  have : Module.Finite k Γ(N.left, ⊤) := N.hom.moduleFinite_appTop rfl
-  Module.finite_of_finite k
 
 section Spec
 
@@ -635,7 +629,7 @@ with the pullback of `A` to `Spec Ω × N`. -/
 
 /-- Restriction of level structures along `u : N' ⟶ N` is equivariant for the map
 `GL_n(Γ(N, 𝒪_N)) → GL_n(Γ(N', 𝒪_{N'}))`. -/
-theorem restrict_smul (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E) (u : N' ⟶ N)
+@[simp] theorem restrict_smul (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E) (u : N' ⟶ N)
     {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c y i') :
     restrict (levelGroupMulEquiv m ha n N Ω A • φ) u hu h' =
       levelGroupMulEquiv m ha n N' Ω (A.map u.left.appTop.hom) • φ.restrict u hu h' := by
@@ -658,7 +652,7 @@ theorem restrict_smul (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E)
 
 /-- Base change of level structures along a morphism `Spec Ω' ⟶ Spec Ω` of connected bases is
 equivariant for the action of `GL_n(Γ(N, 𝒪_N))`. -/
-theorem baseChange_smul {Ω' : Type u} [CommRing Ω'] [Algebra k Ω']
+@[simp] theorem baseChange_smul {Ω' : Type u} [CommRing Ω'] [Algebra k Ω']
     [ConnectedSpace (PrimeSpectrum Ω')] {y' : I' → (Over.mk (Spec.algebraMap k Ω') ⟶ Over.mk f)}
     (A : GL (Fin n) Γ(N.left, ⊤)) (φ : LevelStructure h E)
     (ψ : Over.mk (Spec.algebraMap k Ω') ⟶ Over.mk (Spec.algebraMap k Ω))
@@ -689,7 +683,10 @@ structures along `N`. -/
 theorem finite [PreconnectedSpace (PrimeSpectrum Ω)] [IsFinite N.hom] (h : LegsAvoid c y i)
     (E : GlobalShtuka ha c n y) : Finite (LevelStructure h E) := by
   have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero a (Fact.out : p.Prime).ne_zero)
-  have := finite_Γ_level N
+  -- The ring of functions on `N` is a finite `k`-algebra.
+  let : Algebra k Γ(N.left, ⊤) := ((Scheme.ΓSpecIso (.of k)).inv ≫ N.hom.appTop).hom.toAlgebra
+  have : Module.Finite k Γ(N.left, ⊤) := N.hom.moduleFinite_appTop rfl
+  have : Finite Γ(N.left, ⊤) := Module.finite_of_finite k
   have := full_ofBundle (ha := ha) (n := n) (f := N.hom)
     (c := (PEmpty.elim : PEmpty.{1} → Fin m))
     (y := (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom)))
@@ -732,7 +729,7 @@ theorem nonempty (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
 
 /-- Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`. A global shtuka
 over `Spec Ω` whose legs avoid `N` has as many level structures along `N` as there are elements of
-`GL_n(Γ(N, 𝒪_N))`. -/
+`GL_n(Γ(N, 𝒪_N))`. This number is finite and not zero, by `finite` and `nonempty`. -/
 theorem card_eq (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
     Nat.card (LevelStructure h E) = Nat.card (GL (Fin n) Γ(N.left, ⊤)) := by
   obtain ⟨φ⟩ := nonempty h E

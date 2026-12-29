@@ -192,7 +192,9 @@ theorem full_ofBundle [PreconnectedSpace (PrimeSpectrum Ω)]
     (ofBundle ha c n y).Full where
   map_surjective {V W} β := by
     -- All the bundles of a constant shtuka are, by definition, the pullback of the bundle on `X`,
-    -- so the common value of `β` on them is a morphism of the shtukas with no legs.
+    -- so the common value of `β` on them is a morphism of the shtukas with no legs. The structure
+    -- map of `NoLegShtuka.ofBundle` is the component of `pullbackCompIsoOfEq`, by definition
+    -- (`NoLegShtuka.ofBundle_obj_obj_str`), as is the Frobenius isomorphism of `ofBundle`.
     let b : (NoLegShtuka.ofBundle ha f _).obj V.obj ⟶ (NoLegShtuka.ofBundle ha f _).obj W.obj :=
       ObjectProperty.homMk
         { f := β.hom.hom.app 0
@@ -283,8 +285,9 @@ theorem essSurj_ofBundle {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω
     let V := (NoLegShtuka.ofBundle ha f _).objPreimage M
     let φ : (NoLegShtuka.ofBundle ha f _).obj V ≅ M :=
       (NoLegShtuka.ofBundle ha f _).objObjPreimageIso M
-    -- The bundle of `ofBundle V` is the pullback of `V`, and that of `M` is the last bundle of `E`,
-    -- by definition.
+    -- By definition the bundle of `ofBundle V` is the pullback of `V`, with the component of
+    -- `pullbackCompIsoOfEq` as structure map (`NoLegShtuka.ofBundle_obj_obj_str`), and the bundle
+    -- of `M` is the last bundle of `E`, with the structure map chosen above.
     let φ' : (FiniteLocallyFreeSheaf.pullback (pullback.snd _ f)).obj V ≅
         (E.chain.bundle (Fin.last m)).obj :=
       (ObjectProperty.ι _ ⋙ Endofunctor.Algebra.forget _).mapIso φ

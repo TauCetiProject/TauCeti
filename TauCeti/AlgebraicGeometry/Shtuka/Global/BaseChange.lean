@@ -54,7 +54,7 @@ namespace TauCeti.AlgebraicGeometry.GlobalShtuka
 
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme
 open FiniteLocallyFreeSheaf (frobeniusBaseChangeIso frobeniusBaseChangeIso_def
-  pullbackCompIsoOfCommSq pullbackIsoIdOfEq)
+  frobeniusBaseChangeIso_id_hom_app_comp_map pullbackCompIsoOfCommSq pullbackIsoIdOfEq)
 
 noncomputable section
 
@@ -116,14 +116,11 @@ def pullbackIsoRestrictOfEq {y : I' → (S ⟶ Over.mk f)}
     (ModificationChain.pullbackIsoRestrictOfEq hΦ h)) fun E ↦ by
     simp only [pullback_obj_frobeniusIso, restrict_obj_frobeniusIso, Functor.isoWhiskerLeft_hom,
       Functor.whiskerLeft_app, ModificationChain.pullbackIsoRestrictOfEq_hom_app_app]
-    have sq : CommSq (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) Φ Φ _ :=
-      ⟨by rw [hΦ, Category.comp_id, Category.id_comp]⟩
-    have h₀ := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_of_eq_id hΦ hΦ sq
-      (E.chain.bundle 0).obj
-    have hn := (pullbackIsoIdOfEq hΦ).hom.naturality E.frobeniusIso.hom
+    obtain rfl := hΦ.trans (baseChangeMap_id f S).symm
+    have h₀ := frobeniusBaseChangeIso_id_hom_app_comp_map (f := f) E.frobeniusIso.hom
+    rw [frobeniusBaseChangeIso_def] at h₀
     -- The bundles of a pulled-back chain are the pulled-back bundles, by definition.
-    exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) hn).trans <|
-      (Category.assoc _ _ _).symm.trans (congrArg (· ≫ E.frobeniusIso.hom) h₀)
+    exact h₀
 
 /-! The components of `pullbackIsoRestrictOfEq` are those of
 `ModificationChain.pullbackIsoRestrictOfEq`. -/
