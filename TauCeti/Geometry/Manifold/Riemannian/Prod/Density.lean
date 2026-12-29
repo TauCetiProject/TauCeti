@@ -71,7 +71,7 @@ theorem riemannianDensity_prod (p : M × N) :
     induction r using Fin.addCases <;>
       simp [B, OrthonormalBasis.reindex_apply, -Manifold.tangentSpaceProdEquiv_symm_apply]
   -- Both densities take the value `1` on the orthonormal basis `B`.
-  refine B.toBasis.density_ext ?_
+  refine B.toBasis.charDensity_ext ?_
   have h := DensityBundle.prod_apply_append (x := p.1) (y := p.2)
     (riemannianDensity I M (finrank ℝ E) p.1) (riemannianDensity J N (finrank ℝ E') p.2) b c
   simp only [riemannianDensity_apply_orthonormal, mul_one] at h

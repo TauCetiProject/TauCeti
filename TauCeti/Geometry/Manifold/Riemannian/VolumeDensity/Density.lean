@@ -125,7 +125,7 @@ theorem contMDiff_riemannianDensity {n : ℕ∞ω} [FiniteDimensional ℝ E] [Is
       TotalSpace.mk' ℝ (E := DensityBundle I M) x (riemannianDensity I M (finrank ℝ E) x)) := by
   -- On the preferred local tangent frame at `α`, the Riemannian density is the chart volume
   -- density `√(det g)`, which is `C^n` on the base set of the chart.
-  refine Density.contMDiff_section_iff.2 fun α ↦ ?_
+  refine CharDensity.contMDiff_section_iff.2 fun α ↦ ?_
   have hU := (trivializationAt E (TangentSpace I) α).open_baseSet.mem_nhds
     (mem_baseSet_trivializationAt E (TangentSpace I) α)
   refine ContMDiffAt.congr_of_eventuallyEq
@@ -194,7 +194,7 @@ theorem toDensity_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)) :
   funext x
   have := fact_finrank_tangentSpace (𝕜 := ℝ) (I := I) (m := m) x
   -- At `x` this is `toDensity_volumeForm` for the tangent orientation, compared on a basis.
-  refine (finBasisOfFinrankEq ℝ (TangentSpace I x) Fact.out).density_ext ?_
+  refine (finBasisOfFinrankEq ℝ (TangentSpace I x) Fact.out).charDensity_ext ?_
   rw [RoughForm.toDensity_apply_basis, riemannianVolumeForm_apply,
     ← AlternatingMap.toDensity_apply_basis, toDensity_volumeForm, volumeDensity_apply,
     riemannianDensity_apply]

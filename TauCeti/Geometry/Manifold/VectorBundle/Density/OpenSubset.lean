@@ -95,7 +95,7 @@ private theorem contMDiff_openEquiv_subtypeVal :
     (TauCeti.DensityBundle I U)).continuousAt.eventually
     (continuousAt_subtypeVal.eventually
       ((chartAt H (p.proj : M)).open_source.mem_nhds (mem_chart_source H (p.proj : M))))] with q hq
-  simpa only [id, TauCeti.Density.trivializationAt_eq, Trivialization.density_apply] using
+  simpa only [id, TauCeti.CharDensity.trivializationAt_eq, Trivialization.charDensity_apply] using
     openEquiv_apply_trivializationAt_symm_eq (I := I) p.proj hq q.snd
 
 /-- The ambient density line pulled back to an open subset. -/
@@ -203,7 +203,7 @@ theorem openHomEquiv_trivializationAt_eq (x : U) {y : U}
     ((trivializationAt ℝ (TauCeti.DensityBundle I U) x)
       ⟨y, ℓ ((trivializationAt F (c *ᵖ V) x).symmL ℝ y v)⟩).2
   rw [hsymm]
-  simpa only [TauCeti.Density.trivializationAt_eq, Trivialization.density_apply] using
+  simpa only [TauCeti.CharDensity.trivializationAt_eq, Trivialization.charDensity_apply] using
     openEquiv_apply_trivializationAt_symm_eq (I := I) x hy
       (ℓ ((trivializationAt F V (x : M)).symmL ℝ (y : M) v))
 

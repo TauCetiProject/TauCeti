@@ -52,18 +52,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [FiberBundle F₀ B] [VectorBundle 𝕜 F₀ B] [ContMDiffVectorBundle 1 F₀ B I]
   (cov : CovariantDerivative I F₀ B)
 
-/-- On a tangent vector annihilated by the differential of the base map, covariant differentiation
-along the map is the derivative of the coordinate reading, for every covariant derivative. -/
-theorem alongMap_apply_of_mfderiv_eq_zero
-    {F G N : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace G]
-    {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N] [ChartedSpace G N]
-    (f : N → M) (σ : ∀ y, B (f y)) {y : N} {v : TangentSpace J y}
-    (hv : mfderiv J I f y v = 0) :
-    cov.alongMap J f σ y v =
-      (trivializationAt F₀ B (f y)).symmL 𝕜 (f y)
-        (mvfderiv J (sectionCoord 𝕜 (F := F₀) f σ (f y)) y v) := by
-  rw [alongMap_apply, hv, map_zero, add_zero]
-
 section Projection
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {V : M → Type*}

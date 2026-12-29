@@ -75,6 +75,15 @@ theorem alongMap_apply (x : N) (v : TangentSpace J x) :
         (f x) (V x) (mfderiv J I f x v) :=
   (rfl)
 
+/-- On a tangent vector annihilated by the differential of the base map, covariant differentiation
+along the map is the derivative of the coordinate reading, for every covariant derivative. -/
+theorem alongMap_apply_of_mfderiv_eq_zero {x : N} {v : TangentSpace J x}
+    (hv : mfderiv J I f x v = 0) :
+    cov.alongMap J f V x v =
+      (trivializationAt F₀ B (f x)).symmL 𝕜 (f x)
+        (mvfderiv J (sectionCoord 𝕜 (F := F₀) f V (f x)) x v) := by
+  rw [alongMap_apply, hv, map_zero, add_zero]
+
 /-! ### Algebra laws in the section -/
 
 /-- Covariant differentiation along a map is additive in sections with differentiable

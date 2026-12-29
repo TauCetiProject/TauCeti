@@ -23,7 +23,7 @@ is evaluated on the classes of tangent vectors `wᵢ` of `T*M` as the correspond
 Under this identification the polarized transverse half-densities, those covariantly constant along
 `P`, are the half-densities of `M`: for `n ≠ 0`, a `Cⁿ` transverse half-density is polarized exactly
 when it is the pullback of a `Cⁿ` half-density on `M`
-(`TauCeti.CotangentBundle.isPolarizedSection_transverseHalfDensityEquiv_iff`). Covariant constancy
+(`CovariantDerivative.isPolarizedSection_transverseHalfDensityEquiv_iff`). Covariant constancy
 is taken for the pullback of a connection on the half-density bundle of `M`; along `P` the choice
 does not matter.
 
@@ -60,7 +60,7 @@ def transverseHalfDensityEquiv (z : CotangentBundle I M) :
         (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
           (TotalSpace.proj : CotangentBundle I M → M) z).ker) (finrank ℝ E) ≃ₗ[ℝ]
       HalfDensityBundle I M z.proj :=
-  HalfDensity.map (LinearMap.quotKerEquivOfSurjective
+  LinearEquiv.mapCharDensity (LinearMap.quotKerEquivOfSurjective
     (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
       (TotalSpace.proj : CotangentBundle I M → M) z).toLinearMap (Bundle.mfderiv_proj_surjective z))
 
@@ -75,7 +75,7 @@ theorem transverseHalfDensityEquiv_apply_mfderiv (z : CotangentBundle I M)
     transverseHalfDensityEquiv z μ (fun i ↦ mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
         (TotalSpace.proj : CotangentBundle I M → M) z (w i)) =
       μ (fun i ↦ Submodule.Quotient.mk (w i)) := by
-  rw [transverseHalfDensityEquiv, HalfDensity.map_apply]
+  rw [transverseHalfDensityEquiv, LinearEquiv.mapCharDensity_apply]
   exact congrArg μ (funext fun i ↦ LinearMap.quotKerEquivOfSurjective_symm_apply
     (f := (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
       (TotalSpace.proj : CotangentBundle I M → M) z).toLinearMap)
@@ -94,7 +94,15 @@ theorem transverseHalfDensityEquiv_symm_apply_mk (z : CotangentBundle I M)
 
 end Transverse
 
-variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+end TauCeti.CotangentBundle
+
+namespace CovariantDerivative
+
+open TauCeti TauCeti.CotangentBundle
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ∞ M]
 
 /-- **Polarized transverse half-densities are half-densities on the base.** Let `∇` be a connection
 on the half-density bundle of `M` and `n ≠ 0`. A field `τ` of half-densities on the quotients of the
@@ -119,9 +127,10 @@ theorem isPolarizedSection_transverseHalfDensityEquiv_iff
       ∃ ν : ∀ x, HalfDensityBundle I M x,
         ContMDiff I (I.prod 𝓘(ℝ)) n (fun x ↦ TotalSpace.mk' ℝ x (ν x)) ∧
           ∀ z : CotangentBundle I M, τ z = (transverseHalfDensityEquiv z).symm (ν z.proj) :=
-  (isPolarizedSection_pullback_iff_exists_contMDiff cov hn hτ).trans <|
+  haveI := FiniteDimensional.completeSpace ℝ E
+  (cov.isPolarizedSection_pullback_iff_exists_contMDiff hn hτ).trans <|
     exists_congr fun ν ↦ and_congr_right fun _ ↦
       funext_iff.trans (forall_congr' fun z ↦
         ((transverseHalfDensityEquiv z).eq_symm_apply (x := ν z.proj) (y := τ z)).symm)
 
-end TauCeti.CotangentBundle
+end CovariantDerivative

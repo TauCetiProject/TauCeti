@@ -178,7 +178,7 @@ theorem tsupport_toDensity (o : Manifold.Orientation I M (Fin m)) (φ : RoughFor
   have h (x : M) : φ.toDensity o x = 0 ↔ φ x = 0 := by
     let c : Basis (Fin m) ℝ (TangentSpace I x) :=
       finBasisOfFinrankEq ℝ _ (o.fact_finrank_tangentSpace x).out
-    rw [← Density.apply_basis_eq_zero_iff _ c, φ.toDensity_apply_basis o x c,
+    rw [← CharDensity.apply_basis_eq_zero_iff _ c, φ.toDensity_apply_basis o x c,
       mul_eq_zero_iff_left (Int.cast_ne_zero.mpr (Units.ne_zero _)),
       ContinuousAlternatingMap.map_basis_eq_zero_iff]
   unfold _root_.tsupport

@@ -24,6 +24,8 @@ vector fields preserve `P`.
 * The condition is tested on local vector fields, but for a smooth distribution it is equivalent to
   the pointwise condition `∇_v s = 0` for every `v ∈ P x`, since each such `v` extends to a local
   smooth field tangent to `P` (`CovariantDerivative.isPolarizedSection_iff_forall_mem`).
+  Local frames of `P` indexed by any type suffice, also when the fibres of `P` are infinite
+  dimensional (`CovariantDerivative.IsPolarizedSection.apply_eq_zero_of_isDistributionFrameOn`).
 * Polarized differentiable sections are closed under addition, negation, subtraction, constant
   scalar multiplication and multiplication by the basic functions of `P`
   (`CovariantDerivative.IsPolarizedSection.add`, `CovariantDerivative.IsPolarizedSection.neg`,
@@ -111,6 +113,20 @@ theorem IsPolarizedSection.apply_eq_zero_of_mem {k : ℕ} (hP : IsContMDiffDistr
     cov s x v = 0 := by
   obtain ⟨U, hU, hxU, Z, hZ, hZP, hZx⟩ := hP.exists_contMDiffOn_apply_eq ⟨v, hv⟩
   simpa [hZx] using hs hU hZ hZP x hxU
+
+/-- On the open domain of a smooth local frame of the distribution, indexed by any type, the
+covariant derivative of a polarized section vanishes on every vector of the distribution. -/
+theorem IsPolarizedSection.apply_eq_zero_of_isDistributionFrameOn {ι : Type*}
+    {X : ι → Π x : M, TangentSpace I x} {U : Set M} (hX : IsDistributionFrameOn I ∞ P X U)
+    (hs : cov.IsPolarizedSection P s) (hU : IsOpen U) {x : M} (hx : x ∈ U) {v : TangentSpace I x}
+    (hv : v ∈ P x) : cov s x v = 0 := by
+  have hP {y : M} (hy : y ∈ U) (i : ι) : X i y ∈ P y :=
+    hX.span_eq hy ▸ Submodule.subset_span (Set.mem_range_self i)
+  have h : P x ≤ (cov s x).ker := by
+    rw [← hX.span_eq hx, Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact hs hU (hX.contMDiffOn i) (fun y hy ↦ hP hy i) x hx
+  exact h hv
 
 /-- For a smooth distribution, a section is polarized exactly when its covariant derivative
 vanishes on every vector of the distribution. -/

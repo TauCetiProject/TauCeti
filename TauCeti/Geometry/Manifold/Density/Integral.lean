@@ -165,7 +165,7 @@ theorem RoughDensity.integrableDensity_of_open_cover {J : Type*} (μ : RoughDens
     exact (hlocal i).mono_set (image_mono inter_subset_right)
   · by_cases hyt : y ∈ (extChartAt I α).target
     · have hne : μ ((extChartAt I α).symm y) ≠ 0 := fun hz ↦ hy (by
-        rw [RoughDensity.inChartAt_of_mem_target μ b α hyt, hz, Density.zero_apply])
+        rw [RoughDensity.inChartAt_of_mem_target μ b α hyt, hz, CharDensity.zero_apply])
       exact ⟨hyt, subset_tsupport (α := Density E m) μ hne⟩
     · exact absurd (RoughDensity.inChartAt_of_notMem_target μ b α hyt) hy
 
@@ -341,7 +341,7 @@ theorem integralDensity_eq_sum_disjointed_chart_integrals [IsManifold I 1 M]
       rw [(extChartAt I β).left_inv hx]
       exact of_not_not hx0
     rw [RoughDensity.inChartAt_of_mem_target μ b β ((extChartAt I β).map_source hx), hμ,
-      Density.zero_apply]
+      CharDensity.zero_apply]
   exact sum_setIntegral_image_extChartAt_disjointed_eq hz
     (fun β γ _ hsub hm ↦ (μ.setIntegral_inChartAt_changeChart b β γ hsub
       (hm.image_extChartAt β (hsub.trans inter_subset_left)) b.addHaar).1)

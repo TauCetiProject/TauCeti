@@ -54,7 +54,7 @@ def volumeDensity : Density V n where
     let b : Basis (Fin n) ℝ V := finBasisOfFinrankEq ℝ V Fact.out
     simp only [← b.orientation.abs_volumeForm_apply_eq_sqrt_det_gram]
     rw [b.orientation.volumeForm.eq_smul_basis_det b]
-    simp only [smul_apply, b.det_comp, smul_eq_mul, abs_mul]
+    simp only [smul_apply, b.det_comp, smul_eq_mul, abs_mul, absHom_apply]
     ring
 
 variable {V n}
@@ -78,7 +78,7 @@ theorem toDensity_volumeForm [FiniteDimensional ℝ V] (o : Orientation ℝ V (F
     o.volumeForm.toDensity o = volumeDensity V n := by
   classical
   let b : Basis (Fin n) ℝ V := finBasisOfFinrankEq ℝ V Fact.out
-  refine b.density_ext ?_
+  refine b.charDensity_ext ?_
   rw [volumeDensity_apply, AlternatingMap.toDensity_apply]
   split_ifs with hb
   · exact o.volumeForm_apply_eq_sqrt_det_gram b hb

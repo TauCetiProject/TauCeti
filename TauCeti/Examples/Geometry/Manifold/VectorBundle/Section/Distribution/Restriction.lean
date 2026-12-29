@@ -37,7 +37,7 @@ theorem exists_nonzero_actual_density_extension :
         (V := Bundle.Trivial ℝ ℝ) s 0) 1 (Module.finBasis ℝ ℝ) = 1 := by
   let x : properRealOpen := ⟨0, by constructor <;> norm_num⟩
   let b := Module.finBasis ℝ ℝ
-  let μ : TauCeti.DensityBundle 𝓘(ℝ, ℝ) properRealOpen x := b.density 1
+  let μ : TauCeti.DensityBundle 𝓘(ℝ, ℝ) properRealOpen x := b.charDensity absHom 1
   let ℓ : openHomBundle x :=
     (ContinuousLinearMap.id ℝ ℝ).smulRight μ
   obtain ⟨s, hs⟩ := TauCeti.BundleTest.exists_apply_eq (I := 𝓘(ℝ, ℝ)) (F := ℝ →L[ℝ] ℝ)
@@ -46,8 +46,8 @@ theorem exists_nonzero_actual_density_extension :
   rw [TauCeti.BundleDistribution.testExtensionCLM_apply_of_mem s x, hs,
     TauCeti.DensityBundle.openHomEquiv_apply]
   -- The scalar-to-density smulRight map is now evaluated at one in the chosen density frame.
-  change (1 : ℝ) * ((b.density 1) b) = 1
-  rw [b.density_apply_self]
+  change (1 : ℝ) * ((b.charDensity absHom 1) b) = 1
+  rw [b.charDensity_apply_self]
   norm_num
 
 /-- A larger proper interval for the independently instantiated nesting client. -/

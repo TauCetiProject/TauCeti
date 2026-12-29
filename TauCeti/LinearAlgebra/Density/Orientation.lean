@@ -47,13 +47,13 @@ private noncomputable def refBasis : Basis (Fin m) ℝ V :=
 basis it takes the value of `φ`, and on a negatively oriented basis the value of `-φ`. -/
 noncomputable def toDensity (φ : V [⋀^Fin m]→ₗ[ℝ] ℝ) (o : Orientation ℝ V (Fin m)) :
     Density V m :=
-  (refBasis V m).density ((o.signBasis (refBasis V m) : ℝ) * φ (refBasis V m))
+  (refBasis V m).charDensity absHom ((o.signBasis (refBasis V m) : ℝ) * φ (refBasis V m))
 
 /-- The density of a top form on a basis is the value of the form on that basis, weighted by the
 sign of the basis relative to the orientation. -/
 theorem toDensity_apply_basis (φ : V [⋀^Fin m]→ₗ[ℝ] ℝ) (o : Orientation ℝ V (Fin m))
     (b : Basis (Fin m) ℝ V) : φ.toDensity o b = (o.signBasis b : ℝ) * φ b := by
-  rw [toDensity, Basis.density_apply]
+  rw [toDensity, Basis.charDensity_apply, absHom_apply]
   rcases (refBasis V m).orientation_eq_or_eq_neg o with rfl | rfl
   · rw [Orientation.signBasis_orientation, Units.val_one, Int.cast_one, one_mul,
       φ.signBasis_mul_apply_eq_abs_det_mul]
@@ -111,24 +111,24 @@ theorem toDensity_apply_eq_abs (φ : V [⋀^Fin m]→ₗ[ℝ] ℝ) {o : Orientat
 @[simp]
 theorem toDensity_neg_orientation (φ : V [⋀^Fin m]→ₗ[ℝ] ℝ) (o : Orientation ℝ V (Fin m)) :
     φ.toDensity (-o) = -φ.toDensity o := by
-  apply (refBasis V m).density_ext
-  rw [Density.neg_apply, toDensity_apply_basis, toDensity_apply_basis, Orientation.signBasis_neg,
-    Units.val_neg, Int.cast_neg, neg_mul]
+  apply (refBasis V m).charDensity_ext
+  rw [CharDensity.neg_apply, toDensity_apply_basis, toDensity_apply_basis,
+    Orientation.signBasis_neg, Units.val_neg, Int.cast_neg, neg_mul]
 
 /-- The density of a sum of top forms is the sum of their densities. -/
 @[simp]
 theorem toDensity_add (φ ψ : V [⋀^Fin m]→ₗ[ℝ] ℝ) (o : Orientation ℝ V (Fin m)) :
     (φ + ψ).toDensity o = φ.toDensity o + ψ.toDensity o := by
-  apply (refBasis V m).density_ext
-  rw [Density.add_apply, toDensity_apply_basis, toDensity_apply_basis, toDensity_apply_basis,
+  apply (refBasis V m).charDensity_ext
+  rw [CharDensity.add_apply, toDensity_apply_basis, toDensity_apply_basis, toDensity_apply_basis,
     add_apply, mul_add]
 
 /-- The density of a scalar multiple of a top form is the scalar multiple of its density. -/
 @[simp]
 theorem toDensity_smul (c : ℝ) (φ : V [⋀^Fin m]→ₗ[ℝ] ℝ) (o : Orientation ℝ V (Fin m)) :
     (c • φ).toDensity o = c • φ.toDensity o := by
-  apply (refBasis V m).density_ext
-  rw [Density.smul_apply, toDensity_apply_basis, toDensity_apply_basis, smul_apply, smul_eq_mul,
+  apply (refBasis V m).charDensity_ext
+  rw [CharDensity.smul_apply, toDensity_apply_basis, toDensity_apply_basis, smul_apply, smul_eq_mul,
     smul_eq_mul, mul_left_comm]
 
 /-- The density of the zero top form is zero. -/
@@ -164,7 +164,7 @@ noncomputable def densityEquiv (o : Orientation ℝ V (Fin m)) :
     dsimp only
     rw [toDensity_apply_basis, ← mul_assoc, signBasis_cast_mul_self, one_mul, ← φ.eq_smul_basis_det]
   right_inv μ := by
-    apply (refBasis V m).density_ext
+    apply (refBasis V m).charDensity_ext
     rw [toDensity_apply_basis, smul_apply, Basis.det_self, smul_eq_mul, mul_one, ← mul_assoc,
       signBasis_cast_mul_self, one_mul]
 

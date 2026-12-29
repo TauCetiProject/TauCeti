@@ -71,7 +71,7 @@ bases, and does not depend on it (`TauCeti.Density.prod_eq_density`). It is `0` 
 has no basis of the prescribed size, or when `m + n ≠ k`. -/
 def prod (μ : Density V m) (ν : Density W n) : Density (V × W) k :=
   if h : Nonempty (Basis (Fin m) ℝ V) ∧ Nonempty (Basis (Fin n) ℝ W) ∧ m + n = k then
-    ((h.1.some.prod h.2.1.some).reindex (finSumFinEquiv.trans (finCongr h.2.2))).density
+    ((h.1.some.prod h.2.1.some).reindex (finSumFinEquiv.trans (finCongr h.2.2))).charDensity absHom
       (μ h.1.some * ν h.2.1.some)
   else 0
 
@@ -80,22 +80,25 @@ so the density with value `μ b * ν c` on the product of `b` and `c` does not d
 and `c`. -/
 private theorem density_reindex_prod_eq (μ : Density V m) (ν : Density W n)
     (b b' : Basis (Fin m) ℝ V) (c c' : Basis (Fin n) ℝ W) (h : m + n = k) :
-    ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))).density (μ b * ν c) =
-      ((b'.prod c').reindex (finSumFinEquiv.trans (finCongr h))).density (μ b' * ν c') := by
+    ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))).charDensity absHom (μ b * ν c) =
+      ((b'.prod c').reindex (finSumFinEquiv.trans (finCongr h))).charDensity absHom
+        (μ b' * ν c') := by
   set e := finSumFinEquiv.trans (finCongr h)
-  apply ((b'.prod c').reindex e).density_ext
+  apply ((b'.prod c').reindex e).charDensity_ext
   have he : ((b'.prod c').reindex e : Fin k → V × W) ∘ e = b'.prod c' := by
     funext i
     simp
-  rw [Basis.density_apply, Basis.density_apply_self, Basis.det_reindex, he, Basis.det_prod,
-    μ.apply_eq_abs_det_mul b b', ν.apply_eq_abs_det_mul c c', abs_mul]
+  rw [Basis.charDensity_apply, Basis.charDensity_apply_self, absHom_apply, Basis.det_reindex, he,
+    Basis.det_prod, μ.apply_eq_abs_det_mul b b', ν.apply_eq_abs_det_mul c c', abs_mul]
   ring
 
 /-- The product of densities is the density with value `μ b * ν c` on the ordered product of any
 two bases `b` of `V` and `c` of `W`. -/
 theorem prod_eq_density (μ : Density V m) (ν : Density W n) (b : Basis (Fin m) ℝ V)
     (c : Basis (Fin n) ℝ W) (h : m + n = k) :
-    μ.prod ν = ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))).density (μ b * ν c) := by
+    μ.prod ν =
+      ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))).charDensity absHom
+        (μ b * ν c) := by
   have hne : Nonempty (Basis (Fin m) ℝ V) ∧ Nonempty (Basis (Fin n) ℝ W) ∧ m + n = k :=
     ⟨⟨b⟩, ⟨c⟩, h⟩
   rw [prod, dite_eq_left hne]
@@ -113,14 +116,14 @@ theorem prod_apply_eq_abs_det_mul (μ : Density V m) (ν : Density W n) (b : Bas
     (c : Basis (Fin n) ℝ W) (h : m + n = k) (u : Fin k → V × W) :
     μ.prod ν u = |((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))).det u| *
       (μ b * ν c) := by
-  rw [prod_eq_density μ ν b c h, Basis.density_apply]
+  rw [prod_eq_density μ ν b c h, Basis.charDensity_apply, absHom_apply]
 
 /-- **The product density on product bases.** On the ordered product of bases `b` of `V` and `c`
 of `W`, the product density takes the value `μ b * ν c`. -/
 theorem prod_apply_reindex_prod (μ : Density V m) (ν : Density W n) (b : Basis (Fin m) ℝ V)
     (c : Basis (Fin n) ℝ W) (h : m + n = k) :
     μ.prod ν ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))) = μ b * ν c := by
-  rw [prod_eq_density μ ν b c h, Basis.density_apply_self]
+  rw [prod_eq_density μ ν b c h, Basis.charDensity_apply_self]
 
 /-- **The product density on product tuples.** For tuples `v` of `V` and `w` of `W`, the product
 density takes the value `μ v * ν w` on `(v 0, 0), …, (v (m - 1), 0), (0, w 0), …, (0, w (n - 1))`,
@@ -162,13 +165,14 @@ private theorem ext_prod (m n : ℕ) {ρ ρ' : Density (V × W) k}
     ρ = ρ' := by
   by_cases h : Nonempty (Basis (Fin m) ℝ V) ∧ Nonempty (Basis (Fin n) ℝ W) ∧ m + n = k
   · obtain ⟨⟨b⟩, ⟨c⟩, h⟩ := h
-    exact ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))).density_ext (h₁ b c h)
+    exact ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))).charDensity_ext (h₁ b c h)
   · exact h₀ h
 
 /-- The product of densities is natural for transport along linear equivalences of the two
 factors. -/
 theorem map_prod_map (e : V ≃ₗ[ℝ] V') (f : W ≃ₗ[ℝ] W') (μ : Density V m) (ν : Density W n) :
-    (map e μ).prod (map f ν) = (map (e.prodCongr f) (μ.prod ν) : Density (V' × W') k) := by
+    prod (e.mapCharDensity μ) (f.mapCharDensity ν) =
+      ((e.prodCongr f).mapCharDensity (μ.prod ν) : Density (V' × W') k) := by
   refine ext_prod m n (fun h ↦ ?_) fun b c h ↦ ?_
   · rw [prod_eq_zero_of_not _ _ h, prod_eq_zero_of_not, map_zero]
     rintro ⟨⟨b⟩, ⟨c⟩, hk⟩
@@ -178,38 +182,39 @@ theorem map_prod_map (e : V ≃ₗ[ℝ] V') (f : W ≃ₗ[ℝ] W') (μ : Density
       funext r
       obtain ⟨i, rfl⟩ := (finSumFinEquiv.trans (finCongr h)).surjective r
       cases i <;> simp
-    rw [prod_apply_reindex_prod, map_apply (e.prodCongr f), hb, prod_apply_reindex_prod]
-    simp only [map_apply, Basis.coe_map]
+    rw [prod_apply_reindex_prod, (e.prodCongr f).mapCharDensity_apply, hb, prod_apply_reindex_prod]
+    simp only [LinearEquiv.mapCharDensity_apply, Basis.coe_map]
 
 /-- A product density evaluated on the image of a tuple under a product of linear equivalences is
 the product of the transported densities evaluated on that tuple. -/
 theorem prod_apply_prodCongr_comp (e : V' ≃ₗ[ℝ] V) (f : W' ≃ₗ[ℝ] W) (μ : Density V m)
     (ν : Density W n) (u : Fin k → V' × W') :
-    μ.prod ν (e.prodCongr f ∘ u) = (map e.symm μ).prod (map f.symm ν) u := by
-  rw [map_prod_map, map_apply, LinearEquiv.prodCongr_symm, LinearEquiv.symm_symm,
-    LinearEquiv.symm_symm]
+    μ.prod ν (e.prodCongr f ∘ u) =
+      prod (e.symm.mapCharDensity μ) (f.symm.mapCharDensity ν) u := by
+  rw [map_prod_map, LinearEquiv.mapCharDensity_apply, LinearEquiv.prodCongr_symm,
+    LinearEquiv.symm_symm, LinearEquiv.symm_symm]
 
 /-! ### Bilinearity and the tensor product of density lines -/
 
 theorem add_prod (μ μ' : Density V m) (ν : Density W n) :
     ((μ + μ').prod ν : Density (V × W) k) = μ.prod ν + μ'.prod ν :=
   ext_prod m n (fun h ↦ by simp [prod_eq_zero_of_not _ _ h]) fun b c h ↦ by
-    simp only [add_apply, prod_apply_reindex_prod, add_mul]
+    simp only [CharDensity.add_apply, prod_apply_reindex_prod, add_mul]
 
 theorem prod_add (μ : Density V m) (ν ν' : Density W n) :
     (μ.prod (ν + ν') : Density (V × W) k) = μ.prod ν + μ.prod ν' :=
   ext_prod m n (fun h ↦ by simp [prod_eq_zero_of_not _ _ h]) fun b c h ↦ by
-    simp only [add_apply, prod_apply_reindex_prod, mul_add]
+    simp only [CharDensity.add_apply, prod_apply_reindex_prod, mul_add]
 
 theorem smul_prod (a : ℝ) (μ : Density V m) (ν : Density W n) :
     ((a • μ).prod ν : Density (V × W) k) = a • μ.prod ν :=
   ext_prod m n (fun h ↦ by simp [prod_eq_zero_of_not _ _ h]) fun b c h ↦ by
-    simp only [smul_apply, prod_apply_reindex_prod, smul_eq_mul, mul_assoc]
+    simp only [CharDensity.smul_apply, prod_apply_reindex_prod, smul_eq_mul, mul_assoc]
 
 theorem prod_smul (a : ℝ) (μ : Density V m) (ν : Density W n) :
     (μ.prod (a • ν) : Density (V × W) k) = a • μ.prod ν :=
   ext_prod m n (fun h ↦ by simp [prod_eq_zero_of_not _ _ h]) fun b c h ↦ by
-    simp only [smul_apply, prod_apply_reindex_prod, smul_eq_mul, mul_left_comm]
+    simp only [CharDensity.smul_apply, prod_apply_reindex_prod, smul_eq_mul, mul_left_comm]
 
 variable (V W m n k) in
 /-- The product of densities as a bilinear map. -/
@@ -235,8 +240,10 @@ theorem prod_eq_zero_iff [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] (hm
     (μ.prod ν : Density (V × W) k) = 0 ↔ μ = 0 ∨ ν = 0 := by
   let b := finBasisOfFinrankEq ℝ V hm
   let c := finBasisOfFinrankEq ℝ W hn
-  rw [← apply_basis_eq_zero_iff _ ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))),
-    prod_apply_reindex_prod, mul_eq_zero, apply_basis_eq_zero_iff, apply_basis_eq_zero_iff]
+  rw [← CharDensity.apply_basis_eq_zero_iff _
+      ((b.prod c).reindex (finSumFinEquiv.trans (finCongr h))),
+    prod_apply_reindex_prod, mul_eq_zero, CharDensity.apply_basis_eq_zero_iff,
+    CharDensity.apply_basis_eq_zero_iff]
 
 /-- **The density line of a product.** For finite-dimensional `V` and `W` of dimensions `m` and
 `n` and `m + n = k`, the product of densities is a linear equivalence from the tensor product of
@@ -245,10 +252,10 @@ the density lines of `V` and `W` onto the density line of `V × W`, sending `μ 
 def prodTensorEquiv [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] (hm : finrank ℝ V = m)
     (hn : finrank ℝ W = n) (h : m + n = k) :
     Density V m ⊗[ℝ] Density W n ≃ₗ[ℝ] Density (V × W) k :=
-  TensorProduct.congr (finBasisOfFinrankEq ℝ V hm).densityEquiv
-      (finBasisOfFinrankEq ℝ W hn).densityEquiv ≪≫ₗ TensorProduct.lid ℝ ℝ ≪≫ₗ
-    (((finBasisOfFinrankEq ℝ V hm).prod (finBasisOfFinrankEq ℝ W hn)).reindex
-      (finSumFinEquiv.trans (finCongr h))).densityEquiv.symm
+  TensorProduct.congr ((finBasisOfFinrankEq ℝ V hm).charDensityEquiv absHom)
+      ((finBasisOfFinrankEq ℝ W hn).charDensityEquiv absHom) ≪≫ₗ TensorProduct.lid ℝ ℝ ≪≫ₗ
+    ((((finBasisOfFinrankEq ℝ V hm).prod (finBasisOfFinrankEq ℝ W hn)).reindex
+      (finSumFinEquiv.trans (finCongr h))).charDensityEquiv absHom).symm
 
 @[simp]
 theorem prodTensorEquiv_tmul [FiniteDimensional ℝ V] [FiniteDimensional ℝ W]
