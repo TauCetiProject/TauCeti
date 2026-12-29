@@ -138,7 +138,8 @@ theorem exists_subcomodule_eq_iff_forall_mapsTo_endOfPoint [IsDomain O]
         Set.MapsTo (Comodule.endOfPoint V y) (Submodule.span B (TensorProduct.mk K L V 1 '' Λ))
           (Submodule.span B (TensorProduct.mk K L V 1 '' Λ)) := by
   let := Comodule.restrictScalars (R := O) (A := K) (C := A) (M := V)
-  refine ⟨?_, fun h ↦ ⟨.ofSubmodule Λ fun m hm ↦ ?_, rfl⟩⟩
+  refine ⟨?_, fun h ↦ ⟨.ofSubmodule Λ fun m hm ↦ ?_,
+    (Subcomodule.toSubmodule_carrier _).trans (Subcomodule.ofSubmodule_carrier _ _)⟩⟩
   · rintro ⟨N, rfl⟩ y hy
     simpa only [Subcomodule.coe_toSubmodule] using N.mapsTo_endOfPoint_span_image B hy
   have : Module.IsTorsionFree O L := .trans_faithfulSMul O K L
@@ -174,8 +175,9 @@ theorem mapsTo_basePointsRepresentation_of_mem_integralPoints {g : WithConv (K �
   let := Comodule.restrictScalars (R := O) (A := K) (C := A) (M := V)
   intro N m hm
   obtain ⟨x, rfl⟩ := mem_integralPoints_iff_exists.mp hg
-  rw [Comodule.basePointsRepresentation_apply]
-  exact Submodule.mem_span_bot_image_tensorProductMk_iff.mp <| N.mapsTo_endOfPoint_span_image ⊥
+  rw [Comodule.basePointsRepresentation_apply, ← Subcomodule.coe_toSubmodule, SetLike.mem_coe,
+    ← Submodule.mem_span_bot_image_tensorProductMk_iff, Subcomodule.coe_toSubmodule]
+  exact N.mapsTo_endOfPoint_span_image ⊥
     (fun a ↦ Algebra.mem_bot.mpr ⟨x a, by simp⟩) (Submodule.subset_span ⟨m, hm, rfl⟩)
 
 end Semiring

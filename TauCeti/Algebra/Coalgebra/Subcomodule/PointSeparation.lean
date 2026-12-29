@@ -198,7 +198,7 @@ theorem mapsTo_endOfPoint_span_image
   rw [Submodule.span_le]
   rintro _ ⟨m, hm, rfl⟩
   have h := N.coact_mem hm
-  rw [Comodule.restrictScalars_coact] at h
+  rw [Comodule.restrictScalars_coact, ← toSubmodule_carrier, ← LinearMap.rTensor_def] at h
   rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.restrictScalars_apply, ← coe_toSubmodule]
   exact N.toSubmodule.endOfPoint_one_tmul_mem_span_image B hy h
 

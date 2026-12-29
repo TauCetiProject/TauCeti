@@ -230,8 +230,7 @@ theorem TauCeti.exists_isFullLattice_subrepresentation (K : Type*) [Field K] [Al
 
 /-- **Bounded representations have stable lattices.** Let `ρ` be a representation of a monoid over
 the fraction field `K` of a noetherian domain `O`. If all translates of a full `O`-lattice `P` lie
-in a finitely generated `O`-submodule `W`, then `P` is contained in a stable full `O`-lattice,
-namely the largest subrepresentation contained in `W`. -/
+in a finitely generated `O`-submodule `W`, then `P` is contained in a stable full `O`-lattice. -/
 theorem Representation.exists_le_isFullLattice_of_forall_mem [IsNoetherianRing O] {K : Type*}
     [Field K] [Algebra O K] [IsFractionRing O K] {V : Type*} [AddCommGroup V] [Module K V]
     [Module O V] [IsScalarTower O K V] (ρ : Representation K G V) {P W : Submodule O V}
