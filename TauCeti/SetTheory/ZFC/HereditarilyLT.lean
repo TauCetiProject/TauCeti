@@ -44,6 +44,11 @@ place. This file proves their basic properties.
 * `ZFSet.isTransitive_hereditarilyLT`, `ZFSet.mem_hereditarilyLT_of_subset`,
   `ZFSet.hereditarilyLT_mono`, `ZFSet.toZFSet_mem_hereditarilyLT_iff`: transitivity, closure under
   subsets, monotonicity and the ordinals of `H_ κ`.
+* `ZFSet.sUnion_mem_hereditarilyLT`, `ZFSet.insert_mem_hereditarilyLT_iff`,
+  `ZFSet.singleton_mem_hereditarilyLT_iff`, `ZFSet.pair_mem_hereditarilyLT_iff`,
+  `ZFSet.prod_mem_hereditarilyLT`, `ZFSet.powerset_mem_hereditarilyLT_iff`: closure properties of
+  `H_ κ`.
+* `ZFSet.exists_mem_hereditarilyLT_forall_exists_mem`: collection in `H_ κ` for regular `κ`.
 * `ZFSet.IsTransitive.mem_hereditarilyLT_iff`, `ZFSet.powerset_toZFSet_ord_mem_hereditarilyLT_iff`:
   a transitive set lies in `H_ κ` exactly when it has fewer than `κ` members; in particular the
   power set of `μ.ord` lies in `H_ κ` exactly when `2 ^ μ < κ`.
@@ -128,6 +133,100 @@ theorem mem_hereditarilyLT_of_subset_toZFSet_ord (h : μ < κ) (hy : y ⊆ μ.or
     y ∈ H_ κ :=
   mem_hereditarilyLT_of_subset hy (toZFSet_mem_hereditarilyLT_iff.2 (ord_lt_ord.2 h))
 
+/-! ### Closure properties -/
+
+/-- For every cardinal `κ`, `H_ κ` is closed under unions `⋃₀`. -/
+theorem sUnion_mem_hereditarilyLT (hx : x ∈ H_ κ) : ⋃₀ x ∈ H_ κ :=
+  mem_hereditarilyLT.2 ((card_mono (transitiveClosure_sUnion_subset x)).trans_lt
+    (mem_hereditarilyLT.1 hx))
+
+/-- For an infinite cardinal `κ`, `H_ κ` is closed under `insert`. -/
+theorem insert_mem_hereditarilyLT_iff (hκ : ℵ₀ ≤ κ) :
+    insert x y ∈ H_ κ ↔ x ∈ H_ κ ∧ y ∈ H_ κ := by
+  refine ⟨fun h ↦ ⟨(isTransitive_hereditarilyLT κ).mem_trans (mem_insert x y) h,
+    mem_hereditarilyLT_of_subset (fun _ hz ↦ mem_insert_of_mem x hz) h⟩, fun ⟨hx, hy⟩ ↦ ?_⟩
+  rw [mem_hereditarilyLT, transitiveClosure_insert]
+  refine card_insert_le.trans_lt (add_lt_of_lt hκ ?_ (one_lt_aleph0.trans_le hκ))
+  exact card_union_le.trans_lt
+    (add_lt_of_lt hκ (mem_hereditarilyLT.1 hx) (mem_hereditarilyLT.1 hy))
+
+/-- For an infinite cardinal `κ`, `H_ κ` is closed under singletons. -/
+theorem singleton_mem_hereditarilyLT_iff (hκ : ℵ₀ ≤ κ) : {x} ∈ H_ κ ↔ x ∈ H_ κ := by
+  have hempty : (∅ : ZFSet.{u}) ∈ H_ κ := by
+    rw [mem_hereditarilyLT, transitiveClosure_empty, card_empty]
+    exact aleph0_pos.trans_le hκ
+  rw [← insert_empty_eq, insert_mem_hereditarilyLT_iff hκ, and_iff_left hempty]
+
+/-- For an infinite cardinal `κ`, `H_ κ` is closed under Kuratowski ordered pairs. -/
+theorem pair_mem_hereditarilyLT_iff (hκ : ℵ₀ ≤ κ) : pair x y ∈ H_ κ ↔ x ∈ H_ κ ∧ y ∈ H_ κ := by
+  rw [pair, insert_mem_hereditarilyLT_iff hκ, singleton_mem_hereditarilyLT_iff hκ,
+    singleton_mem_hereditarilyLT_iff hκ, insert_mem_hereditarilyLT_iff hκ,
+    singleton_mem_hereditarilyLT_iff hκ, and_self_left]
+
+/-- A transitive superset of `prod x y` built from `prod x y`, the singletons `{a}` (`a ∈ x`),
+the pairs `{a, b}` (`a ∈ x, b ∈ y`), and the transitive closures of `x` and `y`. -/
+private theorem isTransitive_prod_envelope (x y : ZFSet.{u}) :
+    (prod x y ∪ (range fun a : x ↦ ({a.val} : ZFSet.{u})) ∪
+      (range fun p : x × y ↦ ({p.1.val, p.2.val} : ZFSet.{u})) ∪
+      transitiveClosure x ∪ transitiveClosure y).IsTransitive := by
+  intro w hw z hz
+  simp only [mem_union] at hw ⊢
+  rcases hw with (((hw | hw) | hw) | hw) | hw
+  · obtain ⟨a, ha, b, hb, rfl⟩ := mem_prod.1 hw
+    rw [pair, mem_insert_iff, mem_singleton] at hz
+    rcases hz with rfl | rfl
+    · exact .inl (.inl (.inl (.inr (mem_range.2 ⟨⟨a, ha⟩, rfl⟩))))
+    · exact .inl (.inl (.inr (mem_range.2 ⟨(⟨a, ha⟩, ⟨b, hb⟩), rfl⟩)))
+  · obtain ⟨a, rfl⟩ := mem_range.1 hw
+    rw [mem_singleton.1 hz]
+    exact .inl (.inr (subset_transitiveClosure x a.property))
+  · obtain ⟨p, rfl⟩ := mem_range.1 hw
+    rcases mem_pair.1 hz with rfl | rfl
+    · exact .inl (.inr (subset_transitiveClosure x p.1.property))
+    · exact .inr (subset_transitiveClosure y p.2.property)
+  · exact .inl (.inr (isTransitive_transitiveClosure x w hw hz))
+  · exact .inr (isTransitive_transitiveClosure y w hw hz)
+
+/-- For an infinite cardinal `κ`, `H_ κ` is closed under Cartesian products `ZFSet.prod`. -/
+theorem prod_mem_hereditarilyLT (hκ : ℵ₀ ≤ κ) (hx : x ∈ H_ κ) (hy : y ∈ H_ κ) :
+    prod x y ∈ H_ κ := by
+  have hprod_eq : prod x y = range fun p : x × y ↦ pair p.1.val p.2.val := by
+    ext z
+    simp only [mem_prod, mem_range, Prod.exists, Subtype.exists, exists_prop, eq_comm]
+  have hcard_range_prod (g : x × y → ZFSet.{u}) : card (range g) < κ := by
+    refine lt_of_le_of_lt ?_ (mul_lt_of_lt hκ (card_lt_of_mem_hereditarilyLT hx)
+      (card_lt_of_mem_hereditarilyLT hy))
+    rw [← lift_le.{u + 1}]
+    exact (lift_card_range_le.{u + 1, u} (f := g)).trans_eq
+      (by simp only [mk_prod, cardinalMk_coe_sort, lift_id, ← lift_mul, lift_lift])
+  have hS_lt : card (range fun a : x ↦ ({a.val} : ZFSet.{u})) < κ := by
+    refine lt_of_le_of_lt ?_ (card_lt_of_mem_hereditarilyLT hx)
+    rw [← lift_le.{u + 1}]
+    exact (lift_card_range_le.{u + 1, u} (f := fun a : x ↦ ({a.val} : ZFSet.{u}))).trans_eq
+      (by rw [cardinalMk_coe_sort, lift_lift])
+  rw [mem_hereditarilyLT]
+  refine (card_mono (transitiveClosure_subset (isTransitive_prod_envelope x y)
+    fun _ hz ↦ by simp [hz])).trans_lt ?_
+  refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (mem_hereditarilyLT.1 hy))
+  refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (mem_hereditarilyLT.1 hx))
+  refine card_union_le.trans_lt (add_lt_of_lt hκ ?_ (hcard_range_prod _))
+  exact card_union_le.trans_lt (add_lt_of_lt hκ (hprod_eq ▸ hcard_range_prod _) hS_lt)
+
+/-- For a strong pre-limit cardinal `κ` (that is, `0` or a strong limit cardinal), `H_ κ` is
+closed under power sets. -/
+theorem powerset_mem_hereditarilyLT_iff (hκ : κ.IsStrongPrelimit) :
+    powerset x ∈ H_ κ ↔ x ∈ H_ κ := by
+  refine ⟨fun h ↦ (isTransitive_hereditarilyLT κ).mem_trans (mem_powerset.2 subset_rfl) h,
+    fun hx ↦ ?_⟩
+  have hκ0 : κ ≠ 0 := fun h0 ↦ by
+    subst h0
+    exact (not_lt_bot (mem_hereditarilyLT.1 hx)).elim
+  have hκlim : κ.IsStrongLimit := ⟨hκ0, hκ⟩
+  rw [mem_hereditarilyLT, transitiveClosure_powerset]
+  refine card_union_le.trans_lt (add_lt_of_lt hκlim.aleph0_le ?_ (mem_hereditarilyLT.1 hx))
+  rw [card_powerset]
+  exact hκ (card_lt_of_mem_hereditarilyLT hx)
+
 /-- The set `H_ κ` is included in the level `V_ κ.ord` of the cumulative hierarchy. -/
 theorem hereditarilyLT_subset_vonNeumann (κ : Cardinal.{u}) : H_ κ ⊆ V_ κ.ord :=
   sep_subset
@@ -142,6 +241,22 @@ theorem mem_hereditarilyLT_iff_of_isRegular (hκ : κ.IsRegular) :
   refine card_union_le.trans_lt (add_lt_of_lt hκ.aleph0_le hcard ?_)
   refine card_iUnion_lt_of_isRegular hκ ?_ fun y ↦ mem_hereditarilyLT.1 (hsub y.property)
   rwa [cardinalMk_coe_sort, lift_lift, lift_lt]
+
+/-- **Collection in `H_ κ`.** For a regular cardinal `κ`, if every member of `u ∈ H_ κ` is related
+by `R` to some member of `H_ κ`, then there is a single member `v ∈ H_ κ` containing a witness for
+every member of `u`. -/
+theorem exists_mem_hereditarilyLT_forall_exists_mem (hκ : κ.IsRegular) {u : ZFSet.{u}}
+    (hu : u ∈ H_ κ) {R : ZFSet.{u} → ZFSet.{u} → Prop} (h : ∀ x ∈ u, ∃ y ∈ H_ κ, R x y) :
+    ∃ v ∈ H_ κ, ∀ x ∈ u, ∃ y ∈ v, R x y := by
+  choose f hf hR using h
+  refine ⟨range fun x : u ↦ f x.val x.property, (mem_hereditarilyLT_iff_of_isRegular hκ).2
+    ⟨fun z hz ↦ ?_, ?_⟩, fun x hx ↦ ⟨f x hx, mem_range_self (⟨x, hx⟩ : u), hR x hx⟩⟩
+  · obtain ⟨x, rfl⟩ := mem_range.1 hz
+    exact hf x.val x.property
+  · refine lt_of_le_of_lt ?_ (card_lt_of_mem_hereditarilyLT hu)
+    rw [← lift_le.{u + 1}]
+    exact (lift_card_range_le.{u + 1, u} (f := fun x : u ↦ f x.val x.property)).trans_eq
+      (by rw [cardinalMk_coe_sort, lift_lift])
 
 /-- For a singular infinite cardinal `κ`, the characterization of `H_ κ` for regular cardinals
 fails: there is a set included in `H_ κ` with fewer than `κ` members that is not a member of
