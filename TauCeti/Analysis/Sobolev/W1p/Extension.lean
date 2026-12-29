@@ -156,7 +156,7 @@ private theorem extendByZeroLpₗᵢ_testFunctionLp (hsub : Omega ≤ Omega') (p
         (testFunctionLp p phi) =
       testFunctionLp (mu := mu) (Omega := Omega') p (TestFunction.monoCLM ℝ phi) :=
   extendByZeroLpₗᵢ_eq_of_ae_eq ℝ Omega.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr hsub)
-    (ae_of_all _ (Function.support_subset_iff'.1 ((subset_tsupport _).trans phi.tsupport_subset)))
+    (ae_of_all _ fun _ hx => phi.zero_on_compl hx)
     (testFunctionLp_apply_ae (mu := mu) p phi) <| by
       filter_upwards [testFunctionLp_apply_ae (mu := mu) (Omega := Omega') p
         (TestFunction.monoCLM ℝ phi)] with x hx
