@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.MinimalAxioms
 public import TauCeti.Algebra.Lie.CharacterTwist
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Twist
+public import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
 # Twisting a `(𝔤, K)`-module by a character of the pair
@@ -21,20 +22,22 @@ as a power of the absolute value of the determinant, twists its Harish-Chandra m
 
 As in the definition of a `(𝔤, K)`-module, the relation between `λ` and the differential of the
 character of `K` is a separate condition, needed only for the twist to be compatible in the sense
-of `TauCeti.GKModule.IsCompatible`.
+of `TauCeti.GKModule.IsCompatible`; see `TauCeti.GKModule.IsCompatible.twist`.
 
 ## Main definitions
 
 * `TauCeti.GKModule.PairCharacter Ad`: characters of the pair, a commutative group.
 * `TauCeti.GKModule.twist M χ`: the twist of `M` by `χ`.
 * `TauCeti.GKModule.gkSubmoduleTwistOrderIso`: the twist has the same `(𝔤, K)`-submodules.
-* `TauCeti.GKModule.Hom.twist`, `TauCeti.GKModule.twistOne`, `TauCeti.GKModule.twistTwist`:
-  twisting is functorial and an action of the group of characters.
+* `TauCeti.GKModule.Hom.twist`, `TauCeti.GKModule.twistOne`, `TauCeti.GKModule.twistTwist`,
+  `TauCeti.GKModule.untwist`: twisting is functorial and an action of the group of characters.
 
 ## Main results
 
 * `TauCeti.GKModule.isIrreducible_twist_iff`, `TauCeti.GKModule.hasFiniteMultiplicities_twist_iff`:
   the twist is irreducible, or admissible, exactly when `M` is.
+* `TauCeti.GKModule.isHarishChandraModule_twist_iff`: the twist is a Harish-Chandra module exactly
+  when `M` is.
 -/
 
 public section
@@ -108,14 +111,14 @@ variable [IsLieAction Ad] {V : Type*} [AddCommGroup V] [Module k V] [LieRingModu
 /-- **The twist of a `(𝔤, K)`-module by a character `χ` of the pair**: `x ∈ 𝔤` acts by
 `x + χ.lie x` and `a ∈ K` by `χ a • a`. -/
 def twist : GKModule Ad (LieCharacterTwist χ.lie V) where
-  ρ := (LieCharacterTwist.linearEquiv χ.lie V).symm.conjRingEquiv.toMonoidHom.comp
-    (M.charTwist χ.toMonoidHom).ρ
+  ρ := (Representation.charTwist χ.toMonoidHom M.ρ).transport
+    (LieCharacterTwist.linearEquiv χ.lie V).symm
   map_lie a x v := ofTwist_injective <| by
     simp [M.map_lie, smul_comm (χ.toMonoidHom a : k) (χ.lie x)]
   isGFinite v := by
-    have := (isGFinite_iff _ _).1 ((M.charTwist χ.toMonoidHom).isGFinite (ofTwist v))
-    exact .of_apply_eq (LieCharacterTwist.linearEquiv χ.lie V).symm.toLinearMap
-      (u := fun a ↦ (M.charTwist χ.toMonoidHom).ρ a (ofTwist v)) fun a ↦ by simp
+    have h := (isGFinite_charTwist_iff χ.toMonoidHom M.ρ _).2 (M.isGFinite (ofTwist v))
+    simpa using h.map
+      (transportEquiv _ (LieCharacterTwist.linearEquiv χ.lie V).symm).toIntertwiningMap
 
 /-- The action of `K` on the twist. -/
 @[simp]
@@ -123,14 +126,19 @@ theorem ofTwist_twist_ρ (a : K) (v : LieCharacterTwist χ.lie V) :
     ofTwist ((M.twist χ).ρ a v) = (χ.toMonoidHom a : k) • M.ρ a (ofTwist v) := by
   simp [twist]
 
+/-- The action of `K` on the twist is the action of its twist by the character of `K`. -/
+theorem twist_ρ_toTwist (a : K) (v : V) : (M.twist χ).ρ a (toTwist χ.lie v) =
+    toTwist χ.lie (Representation.charTwist χ.toMonoidHom M.ρ a v) :=
+  ofTwist_injective (by simp)
+
 /-- The twist, as a representation of `K`, is the twist of `M` by the character of `K`. -/
 def twistρEquivCharTwist : (M.twist χ).ρ.Equiv (Representation.charTwist χ.toMonoidHom M.ρ) :=
-  .mk (LieCharacterTwist.linearEquiv χ.lie V) fun a ↦ LinearMap.ext fun v ↦ by simp
+  (transportEquiv _ (LieCharacterTwist.linearEquiv χ.lie V).symm).symm
 
 @[simp]
 theorem twistρEquivCharTwist_apply (v : LieCharacterTwist χ.lie V) :
     M.twistρEquivCharTwist χ v = ofTwist v :=
-  linearEquiv_apply v
+  (transportEquiv_symm_apply _ _ v).trans (linearEquiv_apply v)
 
 /-- **The twist is admissible exactly when `M` is.** -/
 @[simp]
@@ -143,37 +151,48 @@ theorem hasFiniteMultiplicities_twist_iff :
 
 /-- **The twist has the same `(𝔤, K)`-submodules.** -/
 def gkSubmoduleTwistOrderIso : GKSubmodule (M.twist χ) ≃o GKSubmodule M where
-  toFun S := ⟨lieSubmoduleOrderIso χ.lie V S.toLieSubmodule, fun a v hv ↦ by
-    have hv : toTwist χ.lie v ∈ S := mem_lieSubmoduleOrderIso.mp hv
-    refine mem_lieSubmoduleOrderIso.mpr ?_
-    have h := S.toLieSubmodule.smul_mem ((χ.toMonoidHom a)⁻¹ : kˣ) (S.apply_mem a hv)
-    have e : (((χ.toMonoidHom a)⁻¹ : kˣ) : k) • (M.twist χ).ρ a (toTwist χ.lie v) =
-        toTwist χ.lie (M.ρ a v) :=
-      ofTwist_injective (by simp [smul_smul])
-    rwa [e] at h⟩
+  toFun S := ⟨lieSubmoduleOrderIso χ.lie V S.toLieSubmodule, fun a _ hv ↦
+    apply_mem_of_charTwist_apply_mem (χ := χ.toMonoidHom)
+      (p := (lieSubmoduleOrderIso χ.lie V S.toLieSubmodule).toSubmodule) (fun a v hv ↦ by
+        rw [LieSubmodule.mem_toSubmodule, mem_lieSubmoduleOrderIso] at hv ⊢
+        rw [← twist_ρ_toTwist]
+        exact S.apply_mem a hv) a hv⟩
   invFun S := ⟨(lieSubmoduleOrderIso χ.lie V).symm S.toLieSubmodule, fun a v hv ↦ by
-    have hv : ofTwist v ∈ S := mem_lieSubmoduleOrderIso_symm.mp hv
-    refine mem_lieSubmoduleOrderIso_symm.mpr ?_
+    rw [mem_lieSubmoduleOrderIso_symm] at hv ⊢
     rw [ofTwist_twist_ρ]
     exact S.toLieSubmodule.smul_mem _ (S.apply_mem a hv)⟩
   left_inv S := GKSubmodule.toLieSubmodule_injective (OrderIso.symm_apply_apply _ _)
   right_inv S := GKSubmodule.toLieSubmodule_injective (OrderIso.apply_symm_apply _ _)
-  map_rel_iff' := (lieSubmoduleOrderIso χ.lie V).map_rel_iff
+  map_rel_iff' := GKSubmodule.toLieSubmodule_le_toLieSubmodule.symm.trans <|
+    (lieSubmoduleOrderIso χ.lie V).map_rel_iff.trans GKSubmodule.toLieSubmodule_le_toLieSubmodule
 
 @[simp]
 theorem mem_gkSubmoduleTwistOrderIso {S : GKSubmodule (M.twist χ)} {v : V} :
-    v ∈ M.gkSubmoduleTwistOrderIso χ S ↔ toTwist χ.lie v ∈ S :=
-  mem_lieSubmoduleOrderIso
+    v ∈ M.gkSubmoduleTwistOrderIso χ S ↔ toTwist χ.lie v ∈ S := by
+  rw [← GKSubmodule.mem_toLieSubmodule, ← GKSubmodule.mem_toLieSubmodule]
+  exact mem_lieSubmoduleOrderIso
 
 @[simp]
 theorem mem_gkSubmoduleTwistOrderIso_symm {S : GKSubmodule M} {v : LieCharacterTwist χ.lie V} :
-    v ∈ (M.gkSubmoduleTwistOrderIso χ).symm S ↔ ofTwist v ∈ S :=
-  mem_lieSubmoduleOrderIso_symm
+    v ∈ (M.gkSubmoduleTwistOrderIso χ).symm S ↔ ofTwist v ∈ S := by
+  rw [← GKSubmodule.mem_toLieSubmodule, ← GKSubmodule.mem_toLieSubmodule]
+  exact mem_lieSubmoduleOrderIso_symm
 
 /-- **The twist is irreducible exactly when `M` is.** -/
 @[simp]
 theorem isIrreducible_twist_iff : (M.twist χ).IsIrreducible ↔ M.IsIrreducible :=
   (M.gkSubmoduleTwistOrderIso χ).isSimpleOrder_iff
+
+/-- **The twist is a Harish-Chandra module exactly when `M` is.** -/
+@[simp]
+theorem isHarishChandraModule_twist_iff :
+    (M.twist χ).IsHarishChandraModule ↔ M.IsHarishChandraModule := by
+  rw [isHarishChandraModule_iff, isHarishChandraModule_iff, hasFiniteMultiplicities_twist_iff]
+  refine and_congr_right fun _ ↦
+    (LieCharacterTwist.linearEquiv χ.lie V).toEquiv.finsetCongr.exists_congr fun s ↦ ?_
+  rw [← map_eq_top_iff (lieSubmoduleOrderIso χ.lie V), lieSubmoduleOrderIso_lieSpan,
+    Equiv.finsetCongr_apply, Finset.coe_map, Equiv.coe_toEmbedding, LinearEquiv.coe_toEquiv]
+  simp only [linearEquiv_apply]
 
 variable {M} in
 /-- A morphism of `(𝔤, K)`-modules is also a morphism of the twists by `χ`. -/
@@ -184,8 +203,8 @@ def Hom.twist (f : M.Hom N) : (M.twist χ).Hom (N.twist χ) where
 variable {M} in
 @[simp]
 theorem Hom.ofTwist_twist_apply (f : M.Hom N) (v : LieCharacterTwist χ.lie V) :
-    ofTwist (f.twist χ v) = f (ofTwist v) :=
-  ofTwist_map f.toLieModuleHom v
+    ofTwist (f.twist χ v) = f (ofTwist v) := by
+  rw [Hom.twist, Hom.coe_mk, ofTwist_map, Hom.coe_toLieModuleHom]
 
 variable {M} in
 theorem Hom.twist_injective {f : M.Hom N} (hf : Function.Injective f) :
@@ -213,33 +232,49 @@ variable {χ} in
 that this applies to a product of inverse characters. -/
 def twistOne (h : χ = 1) : (M.twist χ).Hom M where
   toLieModuleHom := (equivOfEqZero V (h ▸ PairCharacter.lie_one)).toLieModuleHom
-  map_ρ a v := (equivOfEqZero_apply _ _).trans <| (M.ofTwist_twist_ρ χ a v).trans <| by
+  map_ρ a v := by
     have ha : χ.toMonoidHom a = 1 := by simp [h]
-    rw [ha, Units.val_one, one_smul]
-    exact congrArg (M.ρ a) (equivOfEqZero_apply _ v).symm
+    rw [LieModuleEquiv.coe_toLieModuleHom, equivOfEqZero_apply, equivOfEqZero_apply,
+      ofTwist_twist_ρ, ha, Units.val_one, one_smul]
 
 variable {χ} in
 @[simp]
-theorem twistOne_apply (h : χ = 1) (v : LieCharacterTwist χ.lie V) : M.twistOne h v = ofTwist v :=
-  equivOfEqZero_apply _ v
+theorem twistOne_apply (h : χ = 1) (v : LieCharacterTwist χ.lie V) :
+    M.twistOne h v = ofTwist v := by
+  rw [twistOne, Hom.coe_mk, LieModuleEquiv.coe_toLieModuleHom, equivOfEqZero_apply]
 
 variable {χ} in
-theorem twistOne_bijective (h : χ = 1) : Function.Bijective (M.twistOne h) :=
-  (equivOfEqZero V (h ▸ PairCharacter.lie_one)).toLinearEquiv.bijective
+theorem twistOne_bijective (h : χ = 1) : Function.Bijective (M.twistOne h) := by
+  rw [twistOne, Hom.coe_mk, LieModuleEquiv.coe_toLieModuleHom]
+  exact ⟨LieModuleEquiv.injective _, LieModuleEquiv.surjective _⟩
 
 /-- Twisting by `χ` and then by `ψ` is twisting by the product. -/
 def twistTwist : ((M.twist χ).twist ψ).Hom (M.twist (ψ * χ)) where
-  toLieModuleHom := (twistEquiv χ.lie V ψ.lie).toLieModuleHom
-  map_ρ a v := ofTwist_injective <| (ofTwist_twistEquiv _ _).trans <| by
-    rw [ofTwist_twist_ρ]
+  toLieModuleHom := (twistTwistEquiv χ.lie V ψ.lie).toLieModuleHom
+  map_ρ a v := ofTwist_injective <| by
+    rw [LieModuleEquiv.coe_toLieModuleHom, ofTwist_twistTwistEquiv, ofTwist_twist_ρ]
     simp [mul_smul]
 
 @[simp]
 theorem ofTwist_twistTwist_apply (v : LieCharacterTwist ψ.lie (LieCharacterTwist χ.lie V)) :
-    ofTwist (M.twistTwist χ ψ v) = ofTwist (ofTwist v) :=
-  ofTwist_twistEquiv ψ.lie v
+    ofTwist (M.twistTwist χ ψ v) = ofTwist (ofTwist v) := by
+  rw [twistTwist, Hom.coe_mk, LieModuleEquiv.coe_toLieModuleHom, ofTwist_twistTwistEquiv]
 
-theorem twistTwist_bijective : Function.Bijective (M.twistTwist χ ψ) :=
-  (twistEquiv χ.lie V ψ.lie).toLinearEquiv.bijective
+theorem twistTwist_bijective : Function.Bijective (M.twistTwist χ ψ) := by
+  rw [twistTwist, Hom.coe_mk, LieModuleEquiv.coe_toLieModuleHom]
+  exact ⟨LieModuleEquiv.injective _, LieModuleEquiv.surjective _⟩
+
+/-- Twisting by `χ` and then by `χ⁻¹` gives back `M`. -/
+def untwist : ((M.twist χ).twist χ⁻¹).Hom M :=
+  (M.twistOne (inv_mul_cancel χ)).comp (M.twistTwist χ χ⁻¹)
+
+@[simp]
+theorem untwist_apply (v : LieCharacterTwist χ⁻¹.lie (LieCharacterTwist χ.lie V)) :
+    M.untwist χ v = ofTwist (ofTwist v) := by
+  simp [untwist]
+
+theorem untwist_bijective : Function.Bijective (M.untwist χ) := by
+  rw [untwist, Hom.coe_comp]
+  exact (M.twistOne_bijective _).comp (M.twistTwist_bijective χ χ⁻¹)
 
 end TauCeti.GKModule

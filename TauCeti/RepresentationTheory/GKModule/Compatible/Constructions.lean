@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Twist
+public import TauCeti.RepresentationTheory.GKModule.Twist.PairCharacter
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -19,7 +20,9 @@ spanning set, and it passes along injective and surjective morphisms. Hence `(�
 quotients and direct sums of compatible modules are compatible. The twist of a compatible module
 by a character `χ` of `K` is compatible when `χ` is smooth with zero differential at `1`, in
 particular when `χ` is locally constant: a twist changes the action of `K` but not that of `𝔤`, so
-the differential of `χ` has to vanish.
+the differential of `χ` has to vanish. More generally, the twist by a character of the pair `(𝔤, K)`
+is compatible when the differential of the character of `K` is the character of `𝔤` composed with
+`ι`.
 
 ## Main statements
 
@@ -32,6 +35,7 @@ the differential of `χ` has to vanish.
   `TauCeti.GKModule.IsCompatible.directSum`: submodules, quotients and direct sums.
 * `TauCeti.GKModule.IsCompatible.charTwist`,
   `TauCeti.GKModule.IsCompatible.charTwist_of_isLocallyConstant`: twists by characters of `K`.
+* `TauCeti.GKModule.IsCompatible.twist`: twists by characters of the pair `(𝔤, K)`.
 
 ## References
 
@@ -225,5 +229,22 @@ theorem IsCompatible.charTwist_of_isLocallyConstant (hM : M.IsCompatible ι) {χ
     (hχ.eventually_eq g).mono fun _ hg ↦ congrArg Units.val hg
   exact hM.charTwist (fun g ↦ contMDiffAt_const.congr_of_eventuallyEq (h g))
     ((h 1).mfderiv_eq.trans mfderiv_const)
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- **Twists of compatible modules by characters of the pair**: the twist by `χ` is compatible if
+the character of `K` is smooth and its differential at `1` is the character of `𝔤` composed with
+`ι`. -/
+theorem IsCompatible.twist (hM : M.IsCompatible ι) {χ : PairCharacter Ad}
+    (hχ : ContMDiff I 𝓘(ℝ, k) ∞ fun g ↦ (χ.toMonoidHom g : k))
+    (hχ' : ∀ X : GroupLieAlgebra I K,
+      mfderiv I 𝓘(ℝ, k) (fun g ↦ (χ.toMonoidHom g : k)) 1 X = χ.lie (ι X)) :
+    (M.twist χ).IsCompatible ι := by
+  refine isCompatible_iff_hasDifferential.2 fun f v ↦ ?_
+  let f' : Module.Dual k V := f ∘ₗ (LieCharacterTwist.linearEquiv χ.lie V).symm.toLinearMap
+  have hf (w : LieCharacterTwist χ.lie V) : f w = f' w.ofTwist := by simp [f']
+  have hχd : HasDifferential (I := I) (fun g ↦ (χ.toMonoidHom g : k)) fun X ↦ χ.lie (ι X) :=
+    ⟨hχ, hχ'⟩
+  simpa [hf, mul_comm] using hχd.mul (isCompatible_iff_hasDifferential.1 hM f' v.ofTwist)
 
 end TauCeti.GKModule

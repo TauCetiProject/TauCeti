@@ -18,7 +18,7 @@ so a vector is finite under the centre in the twist exactly when it is so in `M`
 
 ## Main definitions
 
-* `TauCeti.UniversalEnvelopingAlgebra.characterShift χ`: the automorphism `x ↦ x + χ x` of `U(L)`.
+* `LieAlgebra.LieCharacter.envelopingShift χ`: the automorphism `x ↦ x + χ x` of `U(L)`.
 
 ## Main results
 
@@ -29,18 +29,18 @@ so a vector is finite under the centre in the twist exactly when it is so in `M`
 
 public section
 
-namespace TauCeti.UniversalEnvelopingAlgebra
-
-open LieAlgebra LieCharacterTwist
-open _root_.UniversalEnvelopingAlgebra (ι lift lift_ι_apply hom_ext)
+open LieAlgebra TauCeti
+open UniversalEnvelopingAlgebra (ι ι_apply mkAlgHom lift lift_ι_apply hom_ext)
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
 
-local notation "U" => _root_.UniversalEnvelopingAlgebra R L
+local notation "U" => UniversalEnvelopingAlgebra R L
 
 attribute [local instance] isLieAbelian_of_commRing
+
+namespace LieAlgebra.LieCharacter
 
 /-- The algebra endomorphism of `U(L)` extending `x ↦ x + χ x`. -/
 private noncomputable def shiftHom (χ : LieCharacter R L) : U →ₐ[R] U :=
@@ -59,6 +59,7 @@ private noncomputable def shiftHom (χ : LieCharacter R L) : U →ₐ[R] U :=
 private theorem shiftHom_ι (χ : LieCharacter R L) (x : L) :
     shiftHom χ (ι R x) = ι R x + algebraMap R U (χ x) := by
   rw [shiftHom, lift_ι_apply]
+  -- The value of a homomorphism defined by a sum of linear maps is the sum by definition.
   rfl
 
 private theorem shiftHom_comp (χ ψ : LieCharacter R L) :
@@ -74,51 +75,60 @@ private theorem shiftHom_zero : shiftHom (0 : LieCharacter R L) = AlgHom.id R U 
 
 /-- **The automorphism of `U(L)` attached to a character `χ` of `L`**, given by `x ↦ x + χ x` on
 `L`. -/
-noncomputable def characterShift (χ : LieCharacter R L) : U ≃ₐ[R] U :=
+noncomputable def envelopingShift (χ : LieCharacter R L) : U ≃ₐ[R] U :=
   .ofAlgHom (shiftHom χ) (shiftHom (-χ))
     (by rw [shiftHom_comp, add_neg_cancel, shiftHom_zero])
     (by rw [shiftHom_comp, neg_add_cancel, shiftHom_zero])
 
--- The `simp`-normal form is `characterShift_ι'`, since `simp` unfolds `ι` through `ι_apply`.
+-- The `simp`-normal form is `envelopingShift_ι'`, since `simp` unfolds `ι` through `ι_apply`.
 /-- The automorphism attached to `χ` sends a generator `x ∈ L` to `x + χ x`. -/
-theorem characterShift_ι (χ : LieCharacter R L) (x : L) :
-    characterShift χ (ι R x) = ι R x + algebraMap R U (χ x) :=
-  shiftHom_ι χ x
+theorem envelopingShift_ι (χ : LieCharacter R L) (x : L) :
+    envelopingShift χ (ι R x) = ι R x + algebraMap R U (χ x) := by
+  rw [envelopingShift, AlgEquiv.ofAlgHom_apply, shiftHom_ι]
 
-/-- The form of `characterShift_ι` in which `simp` has unfolded the generators. -/
+/-- The form of `envelopingShift_ι` in which `simp` has unfolded the generators. -/
 @[simp]
-theorem characterShift_ι' (χ : LieCharacter R L) (x : L) :
-    characterShift χ (_root_.UniversalEnvelopingAlgebra.mkAlgHom R L (TensorAlgebra.ι R x)) =
-      _root_.UniversalEnvelopingAlgebra.mkAlgHom R L (TensorAlgebra.ι R x) +
-        algebraMap R U (χ x) := by
-  simpa only [_root_.UniversalEnvelopingAlgebra.ι_apply] using characterShift_ι χ x
+theorem envelopingShift_ι' (χ : LieCharacter R L) (x : L) :
+    envelopingShift χ (mkAlgHom R L (TensorAlgebra.ι R x)) =
+      mkAlgHom R L (TensorAlgebra.ι R x) + algebraMap R U (χ x) := by
+  simpa only [ι_apply] using envelopingShift_ι χ x
 
 @[simp]
-theorem characterShift_zero : characterShift (0 : LieCharacter R L) = AlgEquiv.refl :=
-  AlgEquiv.coe_toAlgHom_injective shiftHom_zero
+theorem envelopingShift_zero : envelopingShift (0 : LieCharacter R L) = AlgEquiv.refl :=
+  AlgEquiv.ext fun u ↦ by simp [envelopingShift, shiftHom_zero]
 
 /-- The automorphisms attached to characters compose as the characters add. -/
-theorem characterShift_trans (χ ψ : LieCharacter R L) :
-    (characterShift χ).trans (characterShift ψ) = characterShift (χ + ψ) :=
-  AlgEquiv.coe_toAlgHom_injective <| (shiftHom_comp ψ χ).trans (by rw [add_comm]; rfl)
+@[simp]
+theorem envelopingShift_trans (χ ψ : LieCharacter R L) :
+    (envelopingShift χ).trans (envelopingShift ψ) = envelopingShift (χ + ψ) :=
+  AlgEquiv.ext fun u ↦ by
+    simp [envelopingShift, ← shiftHom_comp, add_comm χ ψ]
 
 @[simp]
-theorem characterShift_symm (χ : LieCharacter R L) :
-    (characterShift χ).symm = characterShift (-χ) :=
-  AlgEquiv.coe_toAlgHom_injective rfl
+theorem envelopingShift_symm (χ : LieCharacter R L) :
+    (envelopingShift χ).symm = envelopingShift (-χ) :=
+  AlgEquiv.ext fun u ↦ by
+    rw [AlgEquiv.symm_apply_eq, ← AlgEquiv.trans_apply, envelopingShift_trans, neg_add_cancel,
+      envelopingShift_zero, AlgEquiv.coe_refl, id_eq]
+
+end LieAlgebra.LieCharacter
+
+namespace TauCeti.UniversalEnvelopingAlgebra
+
+open LieCharacter LieCharacterTwist
 
 variable {M : Type*} [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
   {χ : LieCharacter R L}
 
 /-- **The action of `U(L)` on the twist by `χ`** is the action on `M` through the automorphism
 `x ↦ x + χ x`. -/
+@[simp]
 theorem ofTwist_representation (u : U) (m : LieCharacterTwist χ M) :
     ofTwist (representation R L (LieCharacterTwist χ M) u m) =
-      representation R L M (characterShift χ u) (ofTwist m) := by
+      representation R L M (envelopingShift χ u) (ofTwist m) := by
   induction u using induction_ι generalizing m with
   | ι x =>
-    rw [characterShift_ι, representation_ι_apply, map_add, LinearMap.add_apply,
-      representation_ι_apply, AlgHom.commutes, Module.algebraMap_end_apply, ofTwist_lie]
+    simp [envelopingShift_ι, representation_ι_apply, Algebra.algebraMap_eq_smul_one, -ι_apply]
   | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
   | add a b ha hb => simp only [map_add, LinearMap.add_apply, ofTwist_add, ha, hb]
   | mul a b ha hb => simp only [map_mul, mul_apply_eq_comp, ha, hb]
@@ -127,19 +137,18 @@ theorem ofTwist_representation (u : U) (m : LieCharacterTwist χ M) :
 @[simp]
 theorem isCenterFinite_toTwist_iff {m : M} :
     IsCenterFinite R L (toTwist χ m) ↔ IsCenterFinite R L m := by
-  let σ := Subalgebra.centerCongr (characterShift χ)
+  let σ := Subalgebra.centerCongr (envelopingShift χ)
+  have hσ (z) : (σ z : U) = envelopingShift χ z := Subalgebra.centerCongr_apply_coe _ z
   let e := LieCharacterTwist.linearEquiv χ M
   constructor <;> intro h
   · rw [← ofTwist_toTwist (χ := χ) m, ← linearEquiv_apply]
     refine h.map_of_intertwining e.toLinearMap σ.surjective fun z ↦ ?_
     simp only [e, LinearEquiv.coe_toLinearMap, linearEquiv_apply, centralAction_apply]
-    exact ofTwist_representation _ _
+    rw [ofTwist_representation, hσ]
   · rw [← linearEquiv_symm_apply]
     refine h.map_of_intertwining e.symm.toLinearMap σ.symm.surjective fun z ↦ ?_
     simp only [e, LinearEquiv.coe_toLinearMap, linearEquiv_symm_apply, centralAction_apply]
-    refine ofTwist_injective ((ofTwist_representation _ _).trans ?_).symm
-    have h' : characterShift χ (σ.symm z : U) = z :=
-      congrArg Subtype.val (σ.apply_symm_apply z)
-    rw [h']
+    refine ofTwist_injective ?_
+    rw [ofTwist_representation, ← hσ, AlgEquiv.apply_symm_apply]
 
 end TauCeti.UniversalEnvelopingAlgebra

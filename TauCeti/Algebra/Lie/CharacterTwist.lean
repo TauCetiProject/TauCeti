@@ -16,9 +16,8 @@ Let `χ : L → R` be a character of a Lie algebra `L` over `R`, that is, a line
 bracket. For a Lie module `M` the formula `⁅x, m⁆' = ⁅x, m⁆ + χ x • m` defines another Lie module
 on the same `R`-module. It is the tensor product of `M` with the line on which `L` acts by `χ`.
 
-The new bracket needs a new carrier. As for `TauCeti.GlTraceTwist`, which is the case of a multiple
-of the trace on `gl n`, the carrier is a one-field structure whose module structure is transported
-from `M`, so that `χ` can be read off the type.
+The new bracket needs a new carrier. As for Mathlib's `WithLp`, the carrier is a one-field structure
+whose module structure is transported from `M`, so that `χ` can be read off the type.
 
 Scalars preserve every submodule, so the twist has the same Lie submodules as `M`
 (`TauCeti.LieCharacterTwist.lieSubmoduleOrderIso`).
@@ -29,8 +28,8 @@ Scalars preserve every submodule, so the twist has the same Lie submodules as `M
 * `TauCeti.LieCharacterTwist.linearEquiv`: the identification of the underlying `R`-modules.
 * `TauCeti.LieCharacterTwist.lieSubmoduleOrderIso`: the twist has the same Lie submodules.
 * `TauCeti.LieCharacterTwist.map`, `TauCeti.LieCharacterTwist.equivOfEqZero`,
-  `TauCeti.LieCharacterTwist.twistEquiv`: twisting is functorial and an action of the additive group
-  of characters.
+  `TauCeti.LieCharacterTwist.twistTwistEquiv`: twisting is functorial and an action of the additive
+  group of characters.
 -/
 
 public section
@@ -64,6 +63,14 @@ protected def equiv : LieCharacterTwist χ M ≃ M where
   left_inv _ := rfl
   right_inv _ := rfl
 
+@[simp]
+theorem equiv_apply (m : LieCharacterTwist χ M) : LieCharacterTwist.equiv χ M m = ofTwist m :=
+  (rfl)
+
+@[simp]
+theorem equiv_symm_apply (m : M) : (LieCharacterTwist.equiv χ M).symm m = toTwist χ m :=
+  (rfl)
+
 theorem ofTwist_injective : Function.Injective (ofTwist : LieCharacterTwist χ M → M) :=
   (LieCharacterTwist.equiv χ M).injective
 
@@ -87,11 +94,44 @@ protected def addEquiv : LieCharacterTwist χ M ≃+ M where
   map_add' _ _ := rfl
 
 @[simp]
+theorem addEquiv_apply (m : LieCharacterTwist χ M) :
+    LieCharacterTwist.addEquiv χ M m = ofTwist m :=
+  (rfl)
+
+@[simp]
+theorem addEquiv_symm_apply (m : M) : (LieCharacterTwist.addEquiv χ M).symm m = toTwist χ m :=
+  (rfl)
+
+@[simp]
 theorem ofTwist_add (m n : LieCharacterTwist χ M) : ofTwist (m + n) = ofTwist m + ofTwist n :=
   (rfl)
 
 @[simp]
 theorem ofTwist_zero : ofTwist (0 : LieCharacterTwist χ M) = 0 :=
+  (rfl)
+
+@[simp]
+theorem ofTwist_neg (m : LieCharacterTwist χ M) : ofTwist (-m) = -ofTwist m :=
+  (rfl)
+
+@[simp]
+theorem ofTwist_sub (m n : LieCharacterTwist χ M) : ofTwist (m - n) = ofTwist m - ofTwist n :=
+  (rfl)
+
+@[simp]
+theorem toTwist_add (m n : M) : toTwist χ (m + n) = toTwist χ m + toTwist χ n :=
+  (rfl)
+
+@[simp]
+theorem toTwist_zero : toTwist χ (0 : M) = 0 :=
+  (rfl)
+
+@[simp]
+theorem toTwist_neg (m : M) : toTwist χ (-m) = -toTwist χ m :=
+  (rfl)
+
+@[simp]
+theorem toTwist_sub (m n : M) : toTwist χ (m - n) = toTwist χ m - toTwist χ n :=
   (rfl)
 
 variable [Module R M]
@@ -119,6 +159,13 @@ theorem linearEquiv_symm_apply (m : M) :
 theorem ofTwist_smul (r : R) (m : LieCharacterTwist χ M) : ofTwist (r • m) = r • ofTwist m :=
   (rfl)
 
+@[simp]
+theorem toTwist_smul (r : R) (m : M) : toTwist χ (r • m) = r • toTwist χ m :=
+  (rfl)
+
+instance [Module.Finite R M] : Module.Finite R (LieCharacterTwist χ M) :=
+  Module.Finite.equiv (LieCharacterTwist.linearEquiv χ M).symm
+
 variable [LieRingModule L M] [LieModule R L M]
 
 instance : LieRingModule L (LieCharacterTwist χ M) where
@@ -140,6 +187,11 @@ theorem ofTwist_lie (x : L) (m : LieCharacterTwist χ M) :
     ofTwist ⁅x, m⁆ = ⁅x, ofTwist m⁆ + χ x • ofTwist m :=
   (rfl)
 
+/-- The bracket of `M`, computed in the twist. -/
+theorem toTwist_lie (x : L) (m : M) :
+    toTwist χ ⁅x, m⁆ = ⁅x, toTwist χ m⁆ - χ x • toTwist χ m :=
+  ofTwist_injective (by simp)
+
 instance : LieModule R L (LieCharacterTwist χ M) where
   smul_lie r x m := ofTwist_injective <| by simp [smul_add, smul_smul]
   lie_smul r x m := ofTwist_injective <| by simp [smul_comm (χ x) r]
@@ -150,23 +202,26 @@ def lieSubmoduleOrderIso : LieSubmodule R L (LieCharacterTwist χ M) ≃o LieSub
   toFun N :=
     { toSubmodule := N.toSubmodule.comap (LieCharacterTwist.linearEquiv χ M).symm.toLinearMap
       lie_mem {x m} hm := by
-        have h : toTwist χ m ∈ N := hm
-        have h' := sub_mem (N.lie_mem (x := x) h) (N.smul_mem (χ x) h)
-        have e : ⁅x, toTwist χ m⁆ - χ x • toTwist χ m = toTwist χ ⁅x, m⁆ := by
-          rw [sub_eq_iff_eq_add]
-          exact ofTwist_injective (by simp)
-        rwa [e] at h' }
+        simp only [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
+          Submodule.mem_toAddSubmonoid, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+          linearEquiv_symm_apply, LieSubmodule.mem_toSubmodule] at hm ⊢
+        rw [toTwist_lie]
+        exact sub_mem (N.lie_mem hm) (N.smul_mem _ hm) }
   invFun N :=
     { toSubmodule := N.toSubmodule.comap (LieCharacterTwist.linearEquiv χ M).toLinearMap
       lie_mem {x m} hm := by
-        have h : ofTwist m ∈ N := hm
-        have h' : ofTwist ⁅x, m⁆ ∈ N := by
-          rw [ofTwist_lie]
-          exact add_mem (N.lie_mem h) (N.smul_mem _ h)
-        exact h' }
+        simp only [AddSubsemigroup.mem_carrier, AddSubmonoid.mem_toSubsemigroup,
+          Submodule.mem_toAddSubmonoid, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
+          linearEquiv_apply, LieSubmodule.mem_toSubmodule, ofTwist_lie] at hm ⊢
+        exact add_mem (N.lie_mem hm) (N.smul_mem _ hm) }
+  -- The two preimages are taken along inverse bijections, whose composites are the identity by
+  -- definition.
   left_inv _ := rfl
   right_inv _ := rfl
-  map_rel_iff' {N N'} := ⟨fun h m hm ↦ h (show ofTwist m ∈ _ from hm), fun h _ hm ↦ h hm⟩
+  map_rel_iff' {N N'} := by
+    rw [← LieSubmodule.toSubmodule_le_toSubmodule, ← LieSubmodule.toSubmodule_le_toSubmodule]
+    exact Submodule.comap_le_comap_iff_of_surjective
+      (LieCharacterTwist.linearEquiv χ M).symm.surjective
 
 @[simp]
 theorem mem_lieSubmoduleOrderIso {N : LieSubmodule R L (LieCharacterTwist χ M)} {m : M} :
@@ -177,6 +232,16 @@ theorem mem_lieSubmoduleOrderIso {N : LieSubmodule R L (LieCharacterTwist χ M)}
 theorem mem_lieSubmoduleOrderIso_symm {N : LieSubmodule R L M} {m : LieCharacterTwist χ M} :
     m ∈ (lieSubmoduleOrderIso χ M).symm N ↔ ofTwist m ∈ N :=
   (Iff.rfl)
+
+/-- The Lie submodule of `M` corresponding to the one generated by `s` is generated by the
+underlying vectors of `s`. -/
+@[simp]
+theorem lieSubmoduleOrderIso_lieSpan (s : Set (LieCharacterTwist χ M)) :
+    lieSubmoduleOrderIso χ M (LieSubmodule.lieSpan R L s) =
+      LieSubmodule.lieSpan R L (ofTwist '' s) :=
+  eq_of_forall_ge_iff fun N ↦ by
+    simp only [← OrderIso.le_symm_apply, LieSubmodule.lieSpan_le, Set.subset_def,
+      Set.forall_mem_image, SetLike.mem_coe, mem_lieSubmoduleOrderIso_symm]
 
 variable {N : Type*} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
 
@@ -191,6 +256,14 @@ def map (f : M →ₗ⁅R,L⁆ N) : LieCharacterTwist χ M →ₗ⁅R,L⁆ LieCh
 theorem ofTwist_map (f : M →ₗ⁅R,L⁆ N) (m : LieCharacterTwist χ M) :
     ofTwist (map χ f m) = f (ofTwist m) :=
   (rfl)
+
+@[simp]
+theorem map_id : map χ (LieModuleHom.id : M →ₗ⁅R,L⁆ M) = LieModuleHom.id :=
+  LieModuleHom.ext fun _ ↦ ofTwist_injective (by simp)
+
+theorem map_comp {P : Type*} [AddCommGroup P] [Module R P] [LieRingModule L P] [LieModule R L P]
+    (g : N →ₗ⁅R,L⁆ P) (f : M →ₗ⁅R,L⁆ N) : map χ (g.comp f) = (map χ g).comp (map χ f) :=
+  LieModuleHom.ext fun _ ↦ ofTwist_injective (by simp)
 
 variable (M) in
 /-- The twist by the zero character is `M`. The character is only required to be equal to zero, so
@@ -210,21 +283,21 @@ theorem equivOfEqZero_symm_apply (h : χ = 0) (m : M) : (equivOfEqZero M h).symm
 
 variable (χ M) in
 /-- Twisting by `χ` and then by `ψ` is twisting by the sum. -/
-def twistEquiv (ψ : LieCharacter R L) :
+def twistTwistEquiv (ψ : LieCharacter R L) :
     LieCharacterTwist ψ (LieCharacterTwist χ M) ≃ₗ⁅R,L⁆ LieCharacterTwist (ψ + χ) M where
   __ := (LieCharacterTwist.linearEquiv ψ _).trans <|
     (LieCharacterTwist.linearEquiv χ M).trans (LieCharacterTwist.linearEquiv (ψ + χ) M).symm
   map_lie' := ofTwist_injective (by simp [add_smul]; abel)
 
 @[simp]
-theorem ofTwist_twistEquiv (ψ : LieCharacter R L)
+theorem ofTwist_twistTwistEquiv (ψ : LieCharacter R L)
     (m : LieCharacterTwist ψ (LieCharacterTwist χ M)) :
-    ofTwist (twistEquiv χ M ψ m) = ofTwist (ofTwist m) :=
+    ofTwist (twistTwistEquiv χ M ψ m) = ofTwist (ofTwist m) :=
   (rfl)
 
 @[simp]
-theorem twistEquiv_symm_apply (ψ : LieCharacter R L) (m : LieCharacterTwist (ψ + χ) M) :
-    (twistEquiv χ M ψ).symm m = toTwist ψ (toTwist χ (ofTwist m)) :=
+theorem twistTwistEquiv_symm_apply (ψ : LieCharacter R L) (m : LieCharacterTwist (ψ + χ) M) :
+    (twistTwistEquiv χ M ψ).symm m = toTwist ψ (toTwist χ (ofTwist m)) :=
   (rfl)
 
 end LieCharacterTwist
