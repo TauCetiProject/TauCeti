@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Inequality
+import TauCeti.Analysis.SpecificLimits.ENNReal
 import TauCeti.MeasureTheory.Measure.Haar.Cube
 import TauCeti.Probability.Percolation.BallUnion.Covering
 
@@ -41,8 +42,8 @@ the cluster of the origin is the whole space.
 * `MeasureTheory.Measure.tendsto_renormProb_atTop`: the renormalisation probability tends to `0` at
   large scales when the intensity is small.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_percolates_eq_zero`,
-  `TauCeti.Probability.IsPoissonRandomMeasure.measure_percolates_volume_eq_zero`: no percolation at
-  small intensity, for a norm and its Haar measures, and for a Euclidean space.
+  `TauCeti.Probability.IsPoissonRandomMeasure.measure_percolates_eq_zero_of_volume`: no
+  percolation at small intensity, for a norm and its Haar measures, and for a Euclidean space.
 * `TauCeti.booleanLaw_setOf_percolates_eq_zero_of_mul_lt`: no percolation for the model on `ℝ^d` if
   `γ * ∫ ρ ^ d ν(dρ) < booleanSubcriticalConstant d`;
   `TauCeti.booleanSubcriticalConstant_div_le_booleanCriticalIntensity`: the resulting lower bound
@@ -62,51 +63,6 @@ open Filter MeasureTheory Measure Metric Module ProbabilityTheory Set TauCeti.Pr
 open scoped ENNReal NNReal Topology
 
 /-! ### Decay of the renormalisation probability -/
-
-/-- If `f` is at most `1 / 2` near `0` and `f (10 * α) ≤ f α ^ 2 + g α` with `g ≤ 1 / 4` and `g → 0`
-at infinity, then `f → 0` at infinity. -/
-private theorem tendsto_zero_of_ten_mul_le_sq_add {f g : ℝ → ℝ≥0∞} {a : ℝ} (ha : 0 < a)
-    (hf : ∀ α ≤ a, f α ≤ 2⁻¹) (hrec : ∀ α, f (10 * α) ≤ f α ^ 2 + g α) (hg : ∀ α, g α ≤ 4⁻¹)
-    (hg0 : Tendsto g atTop (𝓝 0)) : Tendsto f atTop (𝓝 0) := by
-  have h4 : (2⁻¹ : ℝ≥0∞) ^ 2 + 4⁻¹ = 2⁻¹ := by
-    rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness),
-      ENNReal.toReal_add (by finiteness) (by finiteness)]
-    norm_num
-  -- The bound `1 / 2` propagates from one decade of scales to the next.
-  have hhalf (n : ℕ) : ∀ α ≤ 10 ^ n * a, f α ≤ 2⁻¹ := by
-    induction n with
-    | zero => simpa using hf
-    | succ n ih =>
-      intro α hα
-      calc f α = f (10 * (α / 10)) := by rw [mul_div_cancel₀ _ (by norm_num)]
-        _ ≤ 2⁻¹ ^ 2 + 4⁻¹ := (hrec _).trans <| by
-          gcongr
-          · exact ih _ (by rw [div_le_iff₀ (by norm_num)]; rw [pow_succ] at hα; linarith)
-          · exact hg _
-        _ = 2⁻¹ := h4
-  have hle (α : ℝ) : f α ≤ 2⁻¹ := by
-    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (α / a) (by norm_num : (1 : ℝ) < 10)
-    exact hhalf n α ((div_le_iff₀ ha).1 hn.le)
-  -- So the upper limit `L` of `f` satisfies `L ≤ 2⁻¹ * L`.
-  have hL : limsup f atTop ≤ 2⁻¹ * limsup f atTop := by
-    calc limsup f atTop = limsup (fun α ↦ f (10 * α)) atTop := by
-          have : map (fun α : ℝ ↦ 10 * α) atTop = atTop :=
-            (OrderIso.mulLeft₀ (10 : ℝ) (by norm_num)).map_atTop
-          exact (congrArg (limsup f) this).symm.trans (limsup_comp f (10 * ·) atTop).symm
-      _ ≤ limsup ((fun α ↦ 2⁻¹ * f α) + g) atTop := limsup_le_limsup (.of_forall fun α ↦ by
-          refine (hrec α).trans ?_
-          rw [sq, Pi.add_apply]
-          gcongr
-          exact hle α)
-      _ = 2⁻¹ * limsup f atTop := by
-          rw [ENNReal.limsup_add_of_right_tendsto_zero hg0,
-            ENNReal.limsup_const_mul_of_ne_top (by simp)]
-  refine tendsto_of_le_liminf_of_limsup_le zero_le ?_
-  have hL2 : limsup f atTop ≤ 2⁻¹ := limsup_le_of_le (by isBoundedDefault) (.of_forall hle)
-  by_contra! h0
-  refine hL.not_gt ?_
-  rw [mul_comm, ← div_eq_mul_inv]
-  exact ENNReal.half_lt_self h0.ne' (hL2.trans_lt (by simp)).ne
 
 namespace MeasureTheory.Measure
 
@@ -173,8 +129,9 @@ theorem tendsto_renormProb_atTop [IsFiniteMeasure ν]
   obtain ⟨a, ha, hsmall⟩ := exists_forall_le_mul_renormProb_le (m := m) (γ := γ) (ν := ν) hC
     (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top : (2⁻¹ : ℝ≥0∞) ≠ 0)
   have hrec : Tendsto (fun α ↦ C * m.renormProb γ ν α) atTop (𝓝 0) := by
-    refine tendsto_zero_of_ten_mul_le_sq_add ha hsmall (fun α ↦ ?_)
-      (g := fun α ↦ C * (γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α)) (fun α ↦ ?_) ?_
+    refine ENNReal.tendsto_zero_of_mul_le_sq_add (b := 10) (a := a / 10) (by norm_num)
+      (by positivity) (fun α hα ↦ hsmall α (by linarith [hα.2])) (fun α _ ↦ ?_)
+      (g := fun α ↦ C * (γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α)) (fun α _ ↦ ?_) ?_
     · calc C * m.renormProb γ ν (10 * α)
           ≤ C * (C * m.renormProb γ ν α ^ 2 +
               γ * m (ball 0 100) * ν.radiusTail (finrank ℝ E) α) := by
@@ -219,9 +176,9 @@ theorem IsPoissonRandomMeasure.measure_percolates_eq_zero {E : Type*} [NormedAdd
 
 /-- **No percolation at small intensity**, for Lebesgue measure on a Euclidean space: the condition
 is `4 * 3381 ^ (2 * d) * (γ * ∫ ρ ^ d ν(dρ)) < 1`. -/
-theorem IsPoissonRandomMeasure.measure_percolates_volume_eq_zero {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    {N : Ω → Measure (E × ℝ)}
+theorem IsPoissonRandomMeasure.measure_percolates_eq_zero_of_volume {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {N : Ω → Measure (E × ℝ)}
     (hN : IsPoissonRandomMeasure P N (γ • (volume : Measure E).prod ν))
     (h : 4 * 3381 ^ (2 * finrank ℝ E) * (γ * ∫⁻ ρ, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν) < 1) :
     P {ω | (N ω).Percolates} = 0 := by
@@ -253,6 +210,10 @@ theorem booleanSubcriticalConstant_ne_zero (d : ℕ) : booleanSubcriticalConstan
   rw [booleanSubcriticalConstant_def, ENNReal.inv_ne_zero]
   finiteness
 
+@[simp]
+theorem booleanSubcriticalConstant_ne_top (d : ℕ) : booleanSubcriticalConstant d ≠ ∞ := by
+  simp [booleanSubcriticalConstant_def]
+
 variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ} [IsFiniteMeasure ν]
 
 /-- **No percolation below the explicit constant**: if `γ * ∫ ρ ^ d ν(dρ)` is less than
@@ -261,7 +222,7 @@ variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ} [IsFiniteMeasure ν]
 theorem booleanLaw_setOf_percolates_eq_zero_of_mul_lt
     (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < booleanSubcriticalConstant d) :
     booleanLaw d γ ν {μ | μ.Percolates} = 0 := by
-  refine (isPoissonRandomMeasure_booleanLaw d γ ν).measure_percolates_volume_eq_zero ?_
+  refine (isPoissonRandomMeasure_booleanLaw d γ ν).measure_percolates_eq_zero_of_volume ?_
   rw [finrank_euclideanSpace_fin]
   rw [booleanSubcriticalConstant_def, ← one_div] at h
   rw [mul_comm]

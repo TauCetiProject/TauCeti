@@ -10,6 +10,7 @@ public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Inequality
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.MeasureTheory.Constructions.BorelSpace.BallInclusion
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
@@ -37,8 +38,8 @@ bounded below, to leave some `xₖ` uncovered by them. The remaining balls, thos
   the probability that one ball of the model contains `ball x r`;
   `TauCeti.Probability.IsPoissonRandomMeasure.one_sub_expNeg_le_measure_ball_subset_ball_ne_zero`:
   its lower bound by the tail moment of the radius.
-* `TauCeti.Probability.IsPoissonRandomMeasure.measure_lt_radius_ne_zero_eq_one_sub_expNeg`: the
-  probability that some ball of radius `ρ > a` contains `x` within half its radius.
+* `IsPoissonRandomMeasure.measure_lt_radius_and_dist_lt_ne_zero_eq_one_sub_expNeg`:
+  the probability that some ball of radius `ρ > a` contains `x` within half its radius.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_ballUnion_eq_univ`,
   `TauCeti.Probability.IsPoissonRandomMeasure.ae_ballUnion_ne_univ`: the two cases of the dichotomy.
 * `TauCeti.booleanLaw_setOf_ballUnion_eq_univ`: the dichotomy for the model on `ℝ^d`.
@@ -69,23 +70,18 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
 /-! ### One ball containing a given ball -/
 
-/-- The balls of radius in `s` that contain `x` within the fraction `t` of their radius have mean
-number `γ m(B(0, t)) ∫_s ρ ^ d ν(dρ)`. -/
+/-- In dimension `d ≥ 1`, the balls of radius in `s` that contain `x` within the fraction `t` of
+their radius have mean number `γ m(B(0, t)) ∫_s ρ ^ d ν(dρ)`. -/
 private theorem smul_prod_apply_setOf_dist_lt [Nontrivial E] (x : E) {t : ℝ} (ht : 0 ≤ t)
     (s : Set ℝ) :
     (γ • m.prod ν) {p : E × ℝ | p.2 ∈ s ∧ dist x p.1 < p.2 * t} =
       γ * (m (ball 0 t) * ∫⁻ ρ in s, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν) := by
-  have h := prod_apply_setOf_mem_and_mem (μ := m) (ν := ν) s (t := fun ρ ↦ ball x (ρ * t))
-    (measurableSet_lt (measurable_fst.dist measurable_const) (measurable_snd.mul_const t))
-  simp only [mem_ball'] at h
-  rw [smul_apply, ENNReal.smul_def, smul_eq_mul, h,
-    ← lintegral_const_mul' _ _ measure_ball_lt_top.ne]
-  congr 2
-  funext ρ
-  rcases le_or_gt 0 ρ with hρ | hρ
-  · rw [addHaar_ball_mul m x hρ, ENNReal.ofReal_pow hρ, mul_comm]
-  · rw [ball_eq_empty.2 (mul_nonpos_of_nonpos_of_nonneg hρ.le ht), measure_empty,
-      ENNReal.ofReal_of_nonpos hρ.le, zero_pow finrank_pos.ne', mul_zero]
+  rw [smul_apply, ENNReal.smul_def, smul_eq_mul, prod_apply_setOf_mem_and_dist_lt_mul m ν s x ht,
+    inter_comm, ← restrict_restrict measurableSet_Ioi, setLIntegral_eq_of_support_subset]
+  -- As `d ≠ 0`, the integrand vanishes for `ρ ≤ 0`.
+  intro ρ hρ
+  by_contra h0
+  simp [ENNReal.ofReal_of_nonpos (not_lt.1 h0), finrank_pos.ne'] at hρ
 
 /-- **One ball containing a ball.** In a Poisson Boolean model on a space of dimension at least
 `1`, some ball contains `ball x r` with probability
@@ -128,7 +124,7 @@ theorem IsPoissonRandomMeasure.one_sub_expNeg_le_measure_ball_subset_ball_ne_zer
 
 /-- In a Poisson Boolean model, some ball of radius `ρ > a` whose centre has distance less than
 `ρ / 2` from `x` exists with probability `1 - exp (-γ ∫_{(a, ∞)} m(B(0, ρ / 2)) ν(dρ))`. -/
-theorem IsPoissonRandomMeasure.measure_lt_radius_ne_zero_eq_one_sub_expNeg
+theorem IsPoissonRandomMeasure.measure_lt_radius_and_dist_lt_ne_zero_eq_one_sub_expNeg
     (h : IsPoissonRandomMeasure P N (γ • m.prod ν)) (x : E) (a : ℝ) :
     P {ω | N ω {p | a < p.2 ∧ dist x p.1 < p.2 / 2} ≠ 0} =
       1 - ENNReal.expNeg (γ * ∫⁻ ρ in Ioi a, m (ball 0 (ρ / 2)) ∂ν) := by
@@ -142,6 +138,7 @@ theorem IsPoissonRandomMeasure.measure_lt_radius_ne_zero_eq_one_sub_expNeg
 
 /-! ### The covering dichotomy -/
 
+omit [SigmaFinite ν] in
 /-- **Covering when the moment is infinite.** If `ν` is finite, `γ ≠ 0` and `∫ ρ ^ d ν(dρ) = ∞`,
 where `d` is the dimension, then the balls of the Poisson Boolean model cover the space almost
 surely. Under these assumptions `d ≥ 1`. -/

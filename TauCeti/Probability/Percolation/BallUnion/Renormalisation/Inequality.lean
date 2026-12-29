@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import TauCeti.Probability.Percolation.BallUnion.Renormalisation.Event
 public import TauCeti.Probability.PointProcess.Poisson.Construction
 import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.MeasureTheory.Integral.Lebesgue.Tail
 import TauCeti.MeasureTheory.Measure.Haar.Cube
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.PointProcess.Poisson.Independence
 import TauCeti.Probability.PointProcess.Poisson.Laplace
 
@@ -48,6 +50,8 @@ the sphere of radius `10` and one of the sphere of radius `80`, each at scale `1
 * `MeasureTheory.Measure.tendsto_radiusTail_atTop`: the tail moment tends to `0` when the moment is
   finite; `MeasureTheory.Measure.radiusTail_eq_top`: it is infinite at every threshold when the
   moment of a finite radius law is infinite.
+* `MeasureTheory.Measure.prod_apply_setOf_mem_and_dist_lt_mul`: the mass of the balls that contain
+  a given point within a given fraction of their radius.
 * `TauCeti.Probability.IsPoissonRandomMeasure.measure_renormEvent`: the renormalisation event has
   probability `π(α)` at every point, for every Poisson random measure with the given intensity.
 * `MeasureTheory.Measure.renormProb_ten_mul_le`: the renormalisation inequality.
@@ -90,15 +94,8 @@ theorem radiusTail_antitone (ν : Measure ℝ) (d : ℕ) : Antitone (ν.radiusTa
 /-- The tail moment tends to `0` as the threshold grows, when the whole moment is finite. -/
 theorem tendsto_radiusTail_atTop {ν : Measure ℝ} {d : ℕ}
     (h : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≠ ∞) : Tendsto (ν.radiusTail d) atTop (𝓝 0) := by
-  have := isFiniteMeasure_withDensity h
-  have ht (α : ℝ) : ν.radiusTail d α = ν.withDensity (fun ρ ↦ ENNReal.ofReal ρ ^ d) (Ici α) := by
-    rw [radiusTail_def, withDensity_apply _ measurableSet_Ici]
-  simp_rw [funext ht]
-  have hI := tendsto_measure_iInter_atTop
-    (μ := ν.withDensity fun ρ ↦ ENNReal.ofReal ρ ^ d) (s := Ici)
-    (fun _ ↦ measurableSet_Ici.nullMeasurableSet) antitone_Ici ⟨0, measure_ne_top _ _⟩
-  rwa [eq_empty_of_forall_notMem fun x hx ↦ (lt_add_one x).not_ge (mem_iInter.1 hx (x + 1)),
-    measure_empty] at hI
+  simp only [funext (radiusTail_def ν d)]
+  exact TauCeti.tendsto_setLIntegral_Ici_atTop h
 
 /-- When a finite radius law has infinite moment, its tail moment is infinite at every threshold:
 the radii below the threshold contribute a finite amount. -/
@@ -167,27 +164,36 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace E] [BorelSpace E] {m : Measure E} [m.IsAddHaarMeasure] {γ : ℝ≥0}
   {ν : Measure ℝ} [SigmaFinite ν] {α : ℝ}
 
+/-- **The balls containing a point well inside.** The balls of radius `ρ ∈ s` whose centre has
+distance less than `ρ * t` from `x` have mass `m(B(0, t)) ∫_{s ∩ (0, ∞)} ρ ^ d ν(dρ)`, where `d` is
+the dimension. For `d ≥ 1` the integral is that over `s`. The set `s` need not be measurable. -/
+theorem prod_apply_setOf_mem_and_dist_lt_mul (m : Measure E) [m.IsAddHaarMeasure] (ν : Measure ℝ)
+    [SFinite ν] (s : Set ℝ) (x : E) {t : ℝ} (ht : 0 ≤ t) :
+    m.prod ν {p | p.2 ∈ s ∧ dist x p.1 < p.2 * t} =
+      m (ball 0 t) * ∫⁻ ρ in s ∩ Ioi 0, ENNReal.ofReal ρ ^ finrank ℝ E ∂ν := by
+  have h := prod_apply_setOf_mem_and_mem (μ := m) (ν := ν) s (t := fun ρ ↦ ball x (ρ * t))
+    (measurableSet_lt (measurable_fst.dist measurable_const) (measurable_snd.mul_const t))
+  simp only [mem_ball'] at h
+  rw [h, ← lintegral_const_mul' _ _ measure_ball_lt_top.ne, inter_comm,
+    ← restrict_restrict measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioi]
+  congr 1 with ρ
+  by_cases hρ : 0 < ρ
+  · rw [indicator_of_mem (mem_Ioi.2 hρ), addHaar_ball_mul_of_pos m x hρ, ENNReal.ofReal_pow hρ.le,
+      mul_comm]
+  · rw [indicator_of_notMem (by simpa using hρ),
+      ball_eq_empty.2 (mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hρ) ht), measure_empty]
+
 /-- For `R ≥ 0`, a set of balls of radius `ρ ≥ α` centred in `ball 0 (R * ρ)` has mass at most
 `m (ball 0 R)` times the tail moment of `ν`. -/
 private theorem prod_le_mul_radiusTail {R : ℝ} (hR : 0 ≤ R) {s : Set (E × ℝ)}
     (h : ∀ p ∈ s, α ≤ p.2 ∧ ‖p.1‖ < p.2 * R) :
     m.prod ν s ≤ m (ball 0 R) * ν.radiusTail (finrank ℝ E) α := by
-  have ht : MeasurableSet {p : E × ℝ | α ≤ p.2 ∧ ‖p.1‖ < p.2 * R} :=
-    (measurableSet_le measurable_const measurable_snd).inter
-      (measurableSet_lt measurable_fst.norm (measurable_snd.mul_const R))
-  refine (measure_mono (t := {p : E × ℝ | α ≤ p.2 ∧ ‖p.1‖ < p.2 * R}) h).trans ?_
-  rw [prod_apply_symm ht, radiusTail_def, ← lintegral_const_mul _ (by fun_prop),
-    ← lintegral_indicator measurableSet_Ici]
-  refine lintegral_mono fun ρ ↦ ?_
-  by_cases hρ : α ≤ ρ ∧ 0 < ρ
-  · rw [indicator_of_mem (mem_Ici.2 hρ.1), ← ENNReal.ofReal_pow hρ.2.le, mul_comm,
-      ← addHaar_ball_mul_of_pos m 0 hρ.2]
-    exact measure_mono fun c hc ↦ mem_ball_zero_iff.2 hc.2
-  · -- For `ρ ≤ 0` no centre `c` satisfies `‖c‖ < ρ * R`.
-    refine (measure_mono_null (t := ∅) (fun c hc ↦ ?_) measure_empty).trans_le zero_le
-    refine (hρ ⟨hc.1, ?_⟩).elim
-    by_contra! h0
-    exact (norm_nonneg c).not_gt (hc.2.trans_le (mul_nonpos_of_nonpos_of_nonneg h0 hR))
+  calc m.prod ν s ≤ m.prod ν {p | p.2 ∈ Ici α ∧ dist 0 p.1 < p.2 * R} :=
+        measure_mono fun p hp ↦ by simpa using h p hp
+    _ ≤ _ := by
+        rw [prod_apply_setOf_mem_and_dist_lt_mul m ν (Ici α) 0 hR, radiusTail_def]
+        gcongr
+        exact inter_subset_left
 
 end MeasureTheory.Measure
 

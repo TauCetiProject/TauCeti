@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Percolation.BallUnion.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.MeasurableSpace.Relation
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Topology.Connected.OverlapChain
@@ -42,8 +41,6 @@ configurations.
 
 ## Main results
 
-* `TauCeti.measurableSet_setOf_ball_subset_ball`: the pairs `(c, r)` such that `ball c r` contains
-  a given ball form a measurable set.
 * `MeasureTheory.Measure.measurableSet_setOf_subset_ballUnion`: covering a fixed compact set is a
   measurable event; `MeasureTheory.Measure.measurableSet_setOf_ballUnion_eq_univ`: so is covering a
   σ-compact space.
@@ -71,23 +68,6 @@ universe u
 open Set Metric Relation TopologicalSpace
 
 open scoped ENNReal
-
-/-- The pairs `(c, r)` such that `ball c r` contains the fixed ball `ball x s` form a measurable
-set. -/
-theorem TauCeti.measurableSet_setOf_ball_subset_ball {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] (x : E) (s : ℝ) :
-    MeasurableSet {p : E × ℝ | ball x s ⊆ ball p.1 p.2} := by
-  rcases le_or_gt s 0 with hs | hs
-  · simp [ball_eq_empty.2 hs]
-  have hd : Measurable fun p : E × ℝ ↦ dist x p.1 :=
-    (continuous_const.dist continuous_id).measurable.comp measurable_fst
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have h (p : E × ℝ) : ball x s ⊆ ball p.1 p.2 ↔ dist x p.1 < p.2 :=
-      ⟨fun h ↦ h (mem_ball_self hs), fun h y _ ↦ Subsingleton.elim x y ▸ h⟩
-    simp only [h]
-    exact measurableSet_lt hd measurable_snd
-  · simp only [TauCeti.ball_subset_ball_iff hs]
-    exact measurableSet_le (hd.const_add s) measurable_snd
 
 namespace MeasureTheory.Measure
 
@@ -399,12 +379,14 @@ theorem originCluster_eq_univ [PreconnectedSpace E] (h : μ.ballUnion = univ) :
     μ.originCluster = univ := by
   rw [originCluster_def, h, connectedComponentIn_univ, PreconnectedSpace.connectedComponent_eq_univ]
 
-/-- When the balls cover a nontrivial real normed space, the configuration percolates. -/
-theorem percolates_of_ballUnion_eq_univ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [Nontrivial E] [MeasurableSpace E] {μ : Measure (E × ℝ)} (h : μ.ballUnion = univ) :
-    μ.Percolates := by
-  rw [percolates_iff, originCluster_eq_univ h]
-  exact NormedSpace.unbounded_univ ℝ E
+/-- When the balls cover a real seminormed space with nontrivial topology, the configuration
+percolates. -/
+theorem percolates_of_ballUnion_eq_univ [NormedSpace ℝ E] [NontrivialTopology E]
+    (h : μ.ballUnion = univ) : μ.Percolates := by
+  rw [percolates_iff, originCluster_eq_univ h, isBounded_iff_forall_norm_le]
+  rintro ⟨C, hC⟩
+  obtain ⟨x, hx⟩ := exists_norm_eq E (add_nonneg (abs_nonneg C) zero_le_one)
+  linarith [hC x (mem_univ x), le_abs_self C]
 
 section Measurability
 
