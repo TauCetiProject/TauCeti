@@ -40,7 +40,8 @@ separation.
 * `TauCeti.Comodule.exists_basis_coefficientMatrix_isUpperUnitriangular_of_forall_isUnipotentPoint`:
   every finite-dimensional comodule has an upper-unitriangular basis.
 * `TauCeti.Comodule.exists_isUpperUnitriangular_coordinateBialgHom_surjective_of_fixed_vectors`:
-  the same realization if every nonzero finite-dimensional comodule has a nonzero fixed vector.
+  a finite-type group has a faithful upper-unitriangular representation if every nonzero
+  finite-dimensional comodule has a nonzero fixed vector.
 * `TauCeti.Comodule.exists_coordinateBialgHom_surjective_of_forall_isUnipotentPoint`:
   an upper-unitriangular realization with surjective coordinate map in independent universes.
 * `iff_exists_isClosedImmersion_upperUnitriangularCoordinateGroupSchemeHom` in the

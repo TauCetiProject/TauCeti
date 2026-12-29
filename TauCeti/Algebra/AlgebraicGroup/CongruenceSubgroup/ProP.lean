@@ -138,13 +138,13 @@ theorem isProP_congruenceSubgroup_maximalIdeal [TopologicalSpace R] [IsTopologic
 
 open scoped ValuativeRel in
 /-- Let `𝒢 = Spec A` be an affine group of finite type over the valuation ring of a nonarchimedean
-local field `E` with residue characteristic `p`. Then `𝒢(E)` has a compact open pro-`p` subgroup,
-the image of the first congruence subgroup of `𝒢(𝒪[E])`. -/
+local field `E` with residue characteristic `p`. Then `𝒢(E)` has a compact open pro-`p` subgroup. -/
 theorem exists_openSubgroup_isCompact_isProP {E : Type*} [Field E] [ValuativeRel E]
     [TopologicalSpace E] [IsNonarchimedeanLocalField E] (A : Type*) [CommRing A]
     [_root_.HopfAlgebra 𝒪[E] A] [Algebra.FiniteType 𝒪[E] A] (p : ℕ) [CharP 𝓀[E] p] :
     ∃ U : OpenSubgroup (WithConv (A →ₐ[𝒪[E]] E)), IsCompact (U : Set (WithConv (A →ₐ[𝒪[E]] E))) ∧
       IsProP p U := by
+  -- Take the image of the first congruence subgroup of `𝒢(𝒪[E])`.
   let ι : WithConv (A →ₐ[𝒪[E]] 𝒪[E]) →* WithConv (A →ₐ[𝒪[E]] E) :=
     AlgHom.mapValue (Algebra.ofId 𝒪[E] E)
   have hι : IsOpenEmbedding ι := PointTopology.isOpenEmbedding_mapValue_integer

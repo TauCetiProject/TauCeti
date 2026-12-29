@@ -15,9 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.Group.Profinite.CompactExhaustion
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
-import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -98,12 +96,10 @@ theorem unipotentCommHopfAlgProperty.exists_monotone_compactSpace_hasUnitProOrde
   obtain ⟨J, hJc, hJ⟩ := GeneralLinear.exists_openSubgroup_isCompact_isProP F (Fin n) p
   have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.mp hJc
   have : IsTopologicalGroup J := inferInstanceAs (IsTopologicalGroup J.toSubgroup)
-  obtain ⟨K, hmono, hK, h⟩ := Subgroup.exists_monotone_compactSpace_hasUnitProOrder_eq_iSup
-    (A := A) ⊤ isClosed_univ hf (J := J.toSubgroup) (hJ.hasUnitProOrder hp)
-    (t := Matrix.GeneralLinearGroup.diagonal s)
-    fun x _ ↦ (tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup hs
+  exact hf.exists_monotone_compactSpace_hasUnitProOrder_iSup_eq_top (J := J.toSubgroup)
+    (hJ.hasUnitProOrder hp) (t := Matrix.GeneralLinearGroup.diagonal s)
+    fun x ↦ (tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup hs
       (hfu x)).eventually (J.isOpen.mem_nhds J.one_mem)
-  exact ⟨K, hmono, hK.symm, h⟩
 
 /-- **The rational points of a unipotent closed subgroup form an increasing union of compact
 subgroups.** Let `I` cut out a unipotent closed subgroup of finite type of an affine group `Spec H`

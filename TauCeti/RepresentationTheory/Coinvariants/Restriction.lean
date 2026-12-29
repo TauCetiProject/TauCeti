@@ -45,8 +45,6 @@ restriction of `ρ` by a theorem.
   induced by an intertwining map commutes with the action of `G`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
-* `Representation.coinvariantsKer_comp_subtype_subgroupOf`: the coinvariant kernel of `N ≤ B` does
-  not depend on whether `N` is regarded as a subgroup of `G` or of `B`.
 -/
 
 public section
@@ -200,14 +198,5 @@ theorem map_coinvariantsKer_comp_subtype {k G V : Type*} [CommRing k] [Group G] 
   refine le_antisymm (hle g N) fun v hv ↦ ⟨ρ g⁻¹ v, ?_, by simp⟩
   have h := hle g⁻¹ (MulAut.conj g • N) (Submodule.mem_map_of_mem hv)
   rwa [map_inv, inv_smul_smul] at h
-
-/-- For subgroups `N ≤ B`, the restrictions of `ρ` to `N` as a subgroup of `G` and as a subgroup of
-`B` have the same augmentation submodule. -/
-theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Group G]
-    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {N B : Subgroup G} (h : N ≤ B) :
-    Coinvariants.ker ((ρ.comp B.subtype).comp (N.subgroupOf B).subtype) =
-      Coinvariants.ker (ρ.comp N.subtype) :=
-  coinvariantsKer_comp_of_surjective (ρ.comp N.subtype)
-    (Subgroup.subgroupOfEquivOfLe h).toMonoidHom (Subgroup.subgroupOfEquivOfLe h).surjective
 
 end Representation
