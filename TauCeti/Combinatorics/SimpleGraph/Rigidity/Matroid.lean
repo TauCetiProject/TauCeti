@@ -183,10 +183,13 @@ theorem linearIndepOn_rigidityMatrix_one_iff {p : V → EuclideanSpace ℝ (Fin 
       exact e.property
     have he : e = ⟨s((t e).val.1, (t e).val.2), hadj⟩ := Subtype.ext
       ((ht e).symm.trans (completeGraphEdge_def _))
-    have := rigidityMatrix_apply_mk (p := p) hadj w
-    rw [← he] at this
-    rw [Function.comp_apply, LinearMap.funLeft_apply, Equiv.prodUnique_symm_apply, row_apply, this,
-      mul_comm, completeGraphVector_def, Pi.smul_apply, Units.smul_def, Units.val_mk0, smul_eq_mul]
+    have hw := rigidityMatrix_apply_mk (p := p) hadj w 0
+    rw [← he] at hw
+    simp only [Function.comp_apply, LinearMap.funLeft_apply, Equiv.prodUnique_symm_apply,
+      Fin.default_eq_zero, row_apply, hw, completeGraphVector_def, Pi.smul_apply, Units.smul_def,
+      Units.val_mk0, smul_eq_mul]
+    rw [mul_comm]
+    -- The two sides now differ only in the instance of `DecidableEq V` used by `Pi.single`.
     congr!
   have hinj : Function.Injective (LinearMap.funLeft ℝ ℝ (Equiv.prodUnique V (Fin 1)).symm) :=
     LinearMap.funLeft_injective_of_surjective _ _ _ (Equiv.surjective _)
