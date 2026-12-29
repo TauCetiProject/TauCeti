@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.SpecialLinear
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
@@ -48,7 +47,7 @@ open CategoryTheory
 
 namespace TauCeti.ProjectiveGeneralLinear
 
-universe u v
+universe u
 
 variable (n : ℕ) (k : Type u) [Field k]
 
@@ -137,23 +136,5 @@ theorem specialLinearGeneralLinearCenterQuotientIso_inv_comp :
       (GeneralLinear.reductiveCoordinateHopfAlgebra k n).obj.centerQuotientι ≫
         SpecialLinear.coordinateMap k n :=
   (Iso.inv_comp_eq _).mpr (specialLinearGeneralLinearCenterQuotientIso_hom_comp n k).symm
-
-/-- The projection of `SLₙ` to its center quotient, extended to a field `K` over `k`, is the
-conjugation homomorphism `SLₙ → PGLₙ` over `K`. -/
-theorem baseChangeMap_specialLinearCenterQuotientIso_hom_comp_centerQuotientι
-    (K : Type (max u v)) [Field K] [Algebra k K] :
-    (coordinateHopfAlgebraBaseChangeIso n k K).inv ≫
-        CommHopfAlgCat.baseChangeMap (K := K) (specialLinearCenterQuotientIso n k).hom ≫
-          CommHopfAlgCat.baseChangeMap
-            (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotientι =
-      SpecialLinear.conjugationMap n K ≫
-        (SpecialLinear.coordinateHopfAlgebraBaseChangeIso k K n).inv ≫
-          CommHopfAlgCat.baseChangeMap
-            (eqToHom (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n).symm) := by
-  have hconj := SpecialLinear.baseChangeMap_conjugationMap_comp n k K
-  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv] at hconj
-  rw [← reassoc_of% hconj, ← (CommHopfAlgCat.baseChangeFunctor (K := K)).map_comp,
-    ← (CommHopfAlgCat.baseChangeFunctor (K := K)).map_comp,
-    specialLinearCenterQuotientIso_hom_comp_centerQuotientι]
 
 end TauCeti.ProjectiveGeneralLinear

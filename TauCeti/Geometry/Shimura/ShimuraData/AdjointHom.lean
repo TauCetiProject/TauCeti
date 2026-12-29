@@ -41,6 +41,13 @@ noncomputable section
 local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
 local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
+/-- The conjugation action on homomorphisms into a real scalar extension. This local instance lets
+instance search find the existing action although the coordinate algebra is a scalar extension. -/
+local instance {A : CommHopfAlgCat.{0} ℚ} {B : CommHopfAlgCat ℝ} :
+    MulAction (WithConv (CommHopfAlgCat.baseChange (K := ℝ) A →ₐ[ℝ] ℝ))
+      (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
+  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
+
 /-- The conditions SV1–SV3 on a homomorphism `S → A_ℝ` from the Deligne torus to the real extension
 of a rational group `A`, without passing to the quotient of `A` by its center. They are the axioms
 of a connected Shimura datum when `A` is the adjoint group of a semisimple group. -/

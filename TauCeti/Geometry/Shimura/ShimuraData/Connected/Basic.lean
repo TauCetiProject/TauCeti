@@ -49,6 +49,13 @@ noncomputable section
 local notation "S₀" => CommHopfAlgCat.of ℝ DeligneTorus.S
 local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
+/-- The conjugation action on homomorphisms into a real scalar extension. This local instance lets
+instance search find the existing action although the coordinate algebra is a scalar extension. -/
+local instance {A : CommHopfAlgCat.{0} ℚ} {B : CommHopfAlgCat ℝ} :
+    MulAction (WithConv (CommHopfAlgCat.baseChange (K := ℝ) A →ₐ[ℝ] ℝ))
+      (CommHopfAlgCat.baseChange (K := ℝ) A ⟶ B) :=
+  CommHopfAlgCat.instMulActionHom (H := CommHopfAlgCat.baseChange (K := ℝ) A) (L := B)
+
 namespace IsAdjointShimuraHom
 
 /-- If one member of a class under the identity component of the real points satisfies SV1–SV3, then
