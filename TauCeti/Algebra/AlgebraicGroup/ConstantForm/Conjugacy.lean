@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 import TauCeti.Algebra.AlgebraicGroup.Orthogonal.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Conjugacy
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse

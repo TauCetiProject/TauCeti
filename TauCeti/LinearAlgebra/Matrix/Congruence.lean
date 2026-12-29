@@ -62,8 +62,6 @@ one factor after the other.
   when `V` and `F` are.
 * `Matrix.mul_mul_transpose_eq_smul_iff`: for invertible `C` and a unit `r`, `M C Mᵀ = r C`
   exactly when `Mᵀ C⁻¹ M = r C⁻¹`, comparing the row and column conventions for similitudes.
-* `Matrix.transpose_inv_eq_smul_iff`: an invertible matrix satisfies `Cᵀ = ε C` exactly when its
-  inverse does.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
   a similitude `M J Mᵀ = r J` with unit multiplier satisfies `Mᵀ J M = r J`.
 * `TauCeti.transpose_smul_transpose_inv_mul_inv_mul_eq_smul`: the contragredient twisted by `θ`
@@ -276,20 +274,6 @@ theorem mul_mul_transpose_eq_smul_iff [DecidableEq n] {C : Matrix n n R} (hC : I
   refine ⟨key hC, fun h ↦ ?_⟩
   have := key (N := Mᵀ) (Matrix.isUnit_nonsing_inv_det C hC) (by rwa [Matrix.transpose_transpose])
   rwa [Matrix.transpose_transpose, Matrix.nonsing_inv_nonsing_inv _ hC] at this
-
-/-- An invertible matrix `C` satisfies `Cᵀ = ε C` exactly when its inverse does. For `ε = 1` and
-`ε = -1` these are the symmetric and the skew-symmetric matrices. -/
-theorem transpose_inv_eq_smul_iff [DecidableEq n] {C : Matrix n n R} (hC : IsUnit C)
-    {ε : R} : C⁻¹ᵀ = ε • C⁻¹ ↔ Cᵀ = ε • C := by
-  have key {D : Matrix n n R} (hD : IsUnit D) (h : Dᵀ = ε • D) : D⁻¹ᵀ = ε • D⁻¹ := by
-    have hdet := (isUnit_iff_isUnit_det D).mp hD
-    have h1 : ε • D⁻¹ᵀ * D = 1 := by
-      rw [Matrix.smul_mul, ← Matrix.mul_smul, ← h, ← transpose_mul, mul_nonsing_inv _ hdet,
-        transpose_one]
-    simpa using congrArg transpose (inv_eq_left_inv h1)
-  refine ⟨fun h ↦ ?_, key hC⟩
-  simpa [nonsing_inv_nonsing_inv _ ((isUnit_iff_isUnit_det C).mp hC)] using
-    key (isUnit_nonsing_inv_iff.mpr hC) h
 
 /-- **Row and column similitudes agree for a form squaring to `-1`**: if `J * J = -1` and
 `M J Mᵀ = r J` with `r` a unit, then `Mᵀ J M = r J`. -/

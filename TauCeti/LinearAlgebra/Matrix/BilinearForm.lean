@@ -22,7 +22,6 @@ import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.BilinearMap.Sum
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
-import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.SesquilinearForm.Basic
@@ -94,9 +93,6 @@ coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
   `∑ₖ Wᵢₖ eₖ`.
 * `Matrix.isAlt_toBilin'_iff`: alternation is skew-symmetry and a zero diagonal over any
   commutative ring.
-* `Matrix.forall_toBilin'_apply_eq_mul_iff`: the form of `D` is `ε`-symmetric exactly when
-  `Dᵀ = ε D`.
-* `Matrix.nondegenerate_toBilin'_of_isUnit`: the form of an invertible matrix is nondegenerate.
 * `Matrix.isAlt_toBilin'_one_iff`: for `R` nontrivial, the standard form on `n → R` is alternating
   exactly when `n` is empty.
 * `Matrix.toBilin_apply_basis`, `Matrix.toBilin_one_apply`, `Matrix.nondegenerate_toBilin_one`,
@@ -353,20 +349,6 @@ theorem isAlt_toBilin'_iff (Λ : Matrix I I R) :
       neg_dotProduct, dotProduct_comm (Λ *ᵥ y), add_neg_cancel]
   · rintro _ ⟨i, rfl⟩
     simp [hd]
-
-/-- The bilinear form with matrix `D` satisfies `B y x = ε * B x y` exactly when `Dᵀ = ε D`. -/
-theorem forall_toBilin'_apply_eq_mul_iff {D : Matrix I I R} {ε : R} :
-    (∀ x y, toBilin' D y x = ε * toBilin' D x y) ↔ Dᵀ = ε • D := by
-  refine ⟨fun h ↦ Matrix.ext fun i j ↦ by simpa using h (Pi.single i 1) (Pi.single j 1),
-    fun h x y ↦ ?_⟩
-  simpa [toBilin'_apply'] using
-    apply_comp_dotProduct_mulVec (σ := RingHom.id R) (fun _ ↦ rfl) (by simpa using h) y x
-
-/-- The bilinear form of an invertible matrix is nondegenerate, over every commutative ring. -/
-theorem nondegenerate_toBilin'_of_isUnit {D : Matrix I I R} (hD : IsUnit D) :
-    (toBilin' D).Nondegenerate :=
-  (Nondegenerate.of_det_mem_nonZeroDivisors
-    ((isUnit_iff_isUnit_det D).mp hD).mem_nonZeroDivisors).toBilin'
 
 end BilinearAlternationRing
 

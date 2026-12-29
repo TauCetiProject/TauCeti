@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.Functoriality
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
+import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
 
 /-!
 # Arthur parameters of general linear groups

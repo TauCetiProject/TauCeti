@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 public import TauCeti.RepresentationTheory.Langlands.Arthur.Parameter.GeneralLinear
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Conjugacy
+import TauCeti.GroupTheory.GroupAction.ConjAct.Subgroup
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 
 /-!
