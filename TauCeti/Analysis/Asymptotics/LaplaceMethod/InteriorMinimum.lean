@@ -95,7 +95,7 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
     ((integrable_exp_neg_mul_norm μ hσ).const_mul _) (.of_forall fun v => ?_)
   · refine hdom.congr' ?_
     filter_upwards [eventually_ge_atTop 0] with lam hlam
-    exact (μ.rpow_smul_setIntegral_eq measurableSet_ball _ x₀ hlam).symm
+    exact μ.integral_indicator_comp_add_inv_sqrt_smul measurableSet_ball _ x₀ hlam
   · filter_upwards [eventually_gt_atTop 0] with lam hlam
     exact ((aestronglyMeasurable_indicator_iff measurableSet_ball).mpr (hm lam))
       |>.comp_quasiMeasurePreserving ((measurePreserving_add_left μ x₀).quasiMeasurePreserving.comp

@@ -56,8 +56,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 ## Main declarations
 
 * `MeasureTheory.Measure.integral_comp_inv_sqrt_smul` and
-  `MeasureTheory.Measure.rpow_smul_setIntegral_eq`: the substitution `v ↦ v / √λ` on the whole
-  space and its translate on a measurable set.
+  `MeasureTheory.Measure.integral_indicator_comp_add_inv_sqrt_smul`: the substitution
+  `v ↦ v / √λ` on the whole space and its translate on a measurable set.
 * `MeasureTheory.Measure.lintegral_comp_smul`:
   `∫⁻ x, g (r • x) ∂μ = |(r ^ n)⁻¹| * ∫⁻ x, g x ∂μ`.
 * `MeasureTheory.Measure.lintegral_comp_inv_smul`: the same law written for `r⁻¹`, with factor
@@ -135,10 +135,10 @@ theorem integral_comp_inv_sqrt_smul (g : E → F) {lam : ℝ} (hlam : 0 ≤ lam)
   rw [integral_comp_inv_smul_of_nonneg μ g (sqrt_nonneg _), pow_sqrt_eq_rpow hlam]
 
 /-- The substitution `x = x₀ + v / √λ` in an integral over a set. -/
-theorem rpow_smul_setIntegral_eq {S : Set E}
+theorem integral_indicator_comp_add_inv_sqrt_smul {S : Set E}
     (hS : MeasurableSet S) (g : E → F) (x₀ : E) {lam : ℝ} (hlam : 0 ≤ lam) :
-    lam ^ ((finrank ℝ E : ℝ) / 2) • ∫ x in S, g x ∂μ =
-      ∫ v, S.indicator g (x₀ + (√lam)⁻¹ • v) ∂μ := by
+    ∫ v, S.indicator g (x₀ + (√lam)⁻¹ • v) ∂μ =
+      lam ^ ((finrank ℝ E : ℝ) / 2) • ∫ x in S, g x ∂μ := by
   rw [integral_comp_inv_sqrt_smul μ (fun v => S.indicator g (x₀ + v)) hlam,
     integral_add_left_eq_self (S.indicator g) x₀, integral_indicator hS]
 
