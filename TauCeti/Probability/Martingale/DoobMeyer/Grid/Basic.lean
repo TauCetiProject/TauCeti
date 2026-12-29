@@ -162,7 +162,7 @@ theorem isStronglyPredictable_gridPredictablePart [LinearOrder ι] [OrderBot ι]
 
 /-- Linear combinations of compensators along grids are strongly predictable. -/
 theorem isStronglyPredictable_sum_smul_gridPredictablePart [LinearOrder ι] [OrderBot ι]
-    {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {κ : Type*} {g : κ → ℕ → ι} {N : κ → ℕ} (w : κ →₀ ℝ) :
+    {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {κ : Type*} {g : κ → ℕ → ι} {N : κ → ℕ} {w : κ →₀ ℝ} :
     IsStronglyPredictable ℱ (w.sum fun m c ↦ c • gridPredictablePart X ℱ μ (g m) (N m)) :=
   .finsetSum fun _ _ ↦ isStronglyPredictable_gridPredictablePart.const_smul _
 
