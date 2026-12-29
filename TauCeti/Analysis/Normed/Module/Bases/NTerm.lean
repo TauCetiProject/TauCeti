@@ -288,13 +288,6 @@ theorem isDefinite_coeffQuasiENorm [L.NeBot] (hτ : 0 < τ) :
     (b.coeffQuasiENorm hτ).IsDefinite :=
   (QuasiENorm.isDefinite_iff _).2 fun _ ↦ (b.coeffNorm_eq_zero_iff hτ).mp
 
-/-- A finite sum of `τ`-th powers of norms of coefficients is at most the `τ`-th power of their
-`ℓ^τ` quasi-norm, if the latter is finite. -/
-theorem sum_norm_coord_rpow_le (hτ : 0 < τ) {f : E} (hf : b.coeffNorm τ f ≠ ⊤) (A : Finset ι) :
-    ∑ i ∈ A, ‖b.coord i f‖ ^ τ ≤ (b.coeffNorm τ f).toReal ^ τ := by
-  rw [coeffNorm_def] at hf ⊢
-  exact sum_norm_rpow_le_of_ne_top hτ hf A
-
 /-- **Jackson's inequality** for `N`-term approximation with the upper Temlyakov bound of
 exponent `p`: for `0 < τ < p` there is a constant `C` with
 `σ_N(f) ≤ C N^(-(1/τ - 1/p)) ‖f‖_{ℓ^τ}` for all `f` and `N`. The right-hand side may be infinite,
