@@ -268,7 +268,8 @@ theorem leftLimProcess_stoppedProcessBefore_of_eq_coe {r : ι} (hr : τ ω = r)
 theorem stoppedProcessBefore_comp [TopologicalSpace F] [T2Space F] {g : E → F} (hg : Continuous g)
     (hX : ∀ r, ∃ l, Tendsto (X · ω) (𝓝[<] r) (𝓝 l)) :
     stoppedProcessBefore (fun t ω ↦ g (X t ω)) τ t ω = g (stoppedProcessBefore X τ t ω) := by
-  simp only [stoppedProcessBefore, stoppedValue, leftLimProcess_comp hg (hX _), apply_ite g]
+  simp only [stoppedProcessBefore, stoppedValue, leftLimProcess_comp hg.continuousAt (hX _),
+    apply_ite g]
 
 /-- Stopping strictly before `τ` commutes with a continuous operation. -/
 theorem stoppedProcessBefore_comp₂ [TopologicalSpace F] [TopologicalSpace G] [T2Space G]
@@ -277,7 +278,7 @@ theorem stoppedProcessBefore_comp₂ [TopologicalSpace F] [TopologicalSpace G] [
     (hY : ∀ r, ∃ l, Tendsto (Y · ω) (𝓝[<] r) (𝓝 l)) :
     stoppedProcessBefore (fun t ω ↦ g (X t ω) (Y t ω)) τ t ω =
       g (stoppedProcessBefore X τ t ω) (stoppedProcessBefore Y τ t ω) := by
-  simp only [stoppedProcessBefore, stoppedValue, leftLimProcess_comp₂ hg (hX _) (hY _)]
+  simp only [stoppedProcessBefore, stoppedValue, leftLimProcess_comp₂ hg.continuousAt (hX _) (hY _)]
   split_ifs <;> rfl
 
 /-- Stopping strictly before `τ` is additive. -/

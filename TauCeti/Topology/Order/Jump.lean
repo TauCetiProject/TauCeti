@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Group.Continuity
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.Topology.Order.LeftLimOrPred
-import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Topology.UniformSpace.UniformApproximation
 
 /-!
@@ -38,15 +37,16 @@ is continuous from the left at `t` has no jump at `t` if `t` is not isolated fro
 
 ## Main statements
 
-* `TauCeti.jump_of_covBy`, `TauCeti.jump_of_not_covBy`, `TauCeti.jump_nat`: values of the jump.
-* `TauCeti.jump_congr`: the jump at `t` only depends on the function on `(-∞, t]`.
+* `CovBy.jump_eq`, `TauCeti.jump_of_not_covBy`, `TauCeti.jump_nat`: values of the jump.
+* `Set.EqOn.jump_eq`: the jump at `t` only depends on the function on `(-∞, t]`.
 * `TauCeti.jump_eq_zero_iff_continuousWithinAt`: at a point which is not isolated from the left, a
   function with a limit from the left has no jump if and only if it is continuous from the left.
 * `TauCeti.jump_add`, `TauCeti.jump_sub`, `TauCeti.jump_neg`, `TauCeti.jump_finsetSum`,
   `TauCeti.jump_const_smul`, `ContinuousLinearMap.jump_comp`: for functions with limits from the
   left, the jump is additive and commutes with multiplication by scalars and with continuous linear
   maps.
-* `TauCeti.jump_comp_of_continuous`: the jump of `φ ∘ f` for a continuous map `φ`.
+* `ContinuousAt.jump_comp`: the jump of `φ ∘ f`, if `f` has a limit from the left and `φ` is
+  continuous at the left value of `f`.
 * `TauCeti.jump_comp_min_const`: the jumps of a function stopped at a point.
 * `TauCeti.norm_jump_le`, `TauCeti.eNorm_jump_le`: bounds on the jump by a bound on the function.
 * `TendstoUniformlyOn.tendsto_jump`, `TendstoUniformlyOn.jump_eq_zero`: jumps of uniform limits.
@@ -93,8 +93,8 @@ variable [TopologicalSpace E] {f g : T → E} {s t : T}
 theorem jump_def [Sub E] (f : T → E) (t : T) : Δ f t = f t - leftLimOrPred f t := (rfl)
 
 /-- At a point `t` which covers `s`, the jump is the increment `f t - f s`. -/
-theorem jump_of_covBy [Sub E] (h : s ⋖ t) (f : T → E) : Δ f t = f t - f s := by
-  rw [jump_def, leftLimOrPred_of_covBy h]
+theorem _root_.CovBy.jump_eq [Sub E] (h : s ⋖ t) (f : T → E) : Δ f t = f t - f s := by
+  rw [jump_def, h.leftLimOrPred_eq]
 
 /-- At a point without an immediate predecessor, the jump is `f t - Function.leftLim f t`. -/
 theorem jump_of_not_covBy [Sub E] (h : ∀ s, ¬ s ⋖ t) (f : T → E) :
@@ -107,21 +107,21 @@ theorem jump_nat [Sub E] (f : ℕ → E) (n : ℕ) : Δ f n = f n - f (n - 1) :=
   rw [jump_def, leftLimOrPred_nat]
 
 /-- The jump at `t` only depends on the function on `(-∞, t]`. -/
-theorem jump_congr [Sub E] (h : EqOn f g (Iic t)) : Δ f t = Δ g t := by
-  rw [jump_def, jump_def, leftLimOrPred_congr h, h self_mem_Iic]
+theorem _root_.Set.EqOn.jump_eq [Sub E] (h : EqOn f g (Iic t)) : Δ f t = Δ g t := by
+  rw [jump_def, jump_def, h.leftLimOrPred_eq, h self_mem_Iic]
 
 section AddGroup
 
 variable [AddGroup E]
 
 /-- The jump at the least point is `0`. -/
-theorem jump_of_isMin (ht : IsMin t) (f : T → E) : Δ f t = 0 := by
-  rw [jump_def, leftLimOrPred_of_isMin ht, sub_self]
+theorem _root_.IsMin.jump_eq_zero (ht : IsMin t) (f : T → E) : Δ f t = 0 := by
+  rw [jump_def, ht.leftLimOrPred_eq, sub_self]
 
 /-- The jump at the bottom element is `0`. -/
 @[simp]
 theorem jump_bot [OrderBot T] (f : T → E) : Δ f ⊥ = 0 :=
-  jump_of_isMin isMin_bot f
+  isMin_bot.jump_eq_zero f
 
 /-- A constant function has no jumps. -/
 @[simp]
@@ -143,7 +143,7 @@ theorem jump_eq_zero_iff : Δ f t = 0 ↔ leftLimOrPred f t = f t := by
   rw [jump_def, sub_eq_zero, eq_comm]
 
 /-- The jumps of a function stopped at `u` are the jumps of the function up to `u`. -/
-theorem jump_comp_min_const [T2Space E] (f : T → E) (t u : T) :
+theorem jump_comp_min_const [T1Space E] (f : T → E) (t u : T) :
     Δ (fun s ↦ f (min s u)) t = if t ≤ u then Δ f t else 0 := by
   rw [jump_def, leftLimOrPred_comp_min_const]
   split_ifs with htu
@@ -209,12 +209,10 @@ theorem jump_eq_zero_iff_continuousWithinAt [T2Space E] [(𝓝[<] t).NeBot]
 omit [TopologicalSpace T] [OrderTopology T] in
 /-- A function which vanishes strictly before `t` and has no jump at `t` vanishes at `t`, provided
 that it also vanishes at `t` if `t` is the least point. -/
-theorem eq_zero_of_jump_eq_zero [T2Space E] (h : ∀ s < t, f s = 0) (hjump : Δ f t = 0)
+theorem eq_zero_of_jump_eq_zero [T1Space E] (h : ∀ s < t, f s = 0) (hjump : Δ f t = 0)
     (hmin : IsMin t → f t = 0) : f t = 0 := by
   by_cases ht : IsMin t
   · exact hmin ht
-  let _ : TopologicalSpace T := Preorder.topology T
-  have : OrderTopology T := ⟨rfl⟩
   obtain ⟨s, hst⟩ := not_isMin_iff.1 ht
   rw [← jump_eq_zero_iff.1 hjump]
   exact leftLimOrPred_eq_of_forall_mem_Ico hst fun r hr ↦ h r hr.2
@@ -246,7 +244,8 @@ theorem jump_sub [ContinuousSub E] (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l))
   rw [jump_def, jump_def, jump_def, leftLimOrPred_sub hf hg, Pi.sub_apply, sub_sub_sub_comm]
 
 /-- The jump of a multiple of a function with a limit from the left. -/
-theorem jump_const_smul {R : Type*} [DistribSMul R E] [ContinuousConstSMul R E] (c : R)
+theorem jump_const_smul {E : Type*} [TopologicalSpace E] [AddGroup E] [T2Space E] {f : T → E}
+    {R : Type*} [DistribSMul R E] [ContinuousConstSMul R E] (c : R)
     (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) : Δ (c • f) t = c • Δ f t := by
   rw [jump_def, jump_def, leftLimOrPred_const_smul c hf, Pi.smul_apply, smul_sub]
 
@@ -256,45 +255,46 @@ theorem jump_finsetSum [ContinuousAdd E] {κ : Type*} {s : Finset κ} {f : κ �
     Δ (fun u ↦ ∑ i ∈ s, f i u) t = ∑ i ∈ s, Δ (f i) t := by
   have h : leftLimOrPred (fun u ↦ ∑ i ∈ s, f i u) t = ∑ i ∈ s, leftLimOrPred (f i) t := by
     by_cases ht : IsMin t
-    · simp only [leftLimOrPred_of_isMin ht]
+    · simp only [ht.leftLimOrPred_eq]
     · exact leftLimOrPred_eq_of_tendsto ht
         (tendsto_finsetSum s fun i hi ↦ tendsto_coe_Iio_leftLimOrPred (hf i hi))
   simp only [jump_def, h, Finset.sum_sub_distrib]
 
 omit [T2Space E] in
-/-- The jump of `φ ∘ f`, for a continuous map `φ` and a function `f` with a limit from the left at
-`t`, is the difference between the values of `φ` at `f t` and at the left value `f t - Δ f t`. -/
-theorem jump_comp_of_continuous [T2Space F] [Sub F] {φ : E → F} (hφ : Continuous φ)
-    (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) :
+/-- If `f` has a limit from the left at `t` and `φ` is continuous at the left value `f t - Δ f t`
+of `f`, the jump of `φ ∘ f` at `t` is the difference between the values of `φ` at `f t` and at this
+left value. -/
+theorem _root_.ContinuousAt.jump_comp [T2Space F] [Sub F] {φ : E → F}
+    (hφ : ContinuousAt φ (leftLimOrPred f t)) (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) :
     Δ (fun s ↦ φ (f s)) t = φ (f t) - φ (f t - Δ f t) := by
-  rw [jump_def, leftLimOrPred_comp hφ hf, sub_jump]
+  rw [jump_def, hφ.leftLimOrPred_comp hf, sub_jump]
 
 omit [T2Space E] in
 /-- The jump commutes with continuous linear maps, for functions with a limit from the left. -/
 theorem _root_.ContinuousLinearMap.jump_comp [T2Space F] [AddCommGroup F] {R S : Type*} [Semiring R]
     [Semiring S] {σ : R →+* S} [Module R E] [Module S F] (L : E →SL[σ] F)
     (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) : Δ (fun s ↦ L (f s)) t = L (Δ f t) := by
-  rw [jump_comp_of_continuous L.continuous hf, map_sub, sub_sub_cancel]
+  rw [L.continuous.continuousAt.jump_comp hf, map_sub, sub_sub_cancel]
 
 end Algebra
 
 section Bounds
 
-variable [SeminormedAddCommGroup E] {f : T → E} {t : T}
+variable [SeminormedAddGroup E] {f : T → E} {t : T}
 
 /-- If `f` is bounded by `C` on `(-∞, t]`, its jump at `t` is bounded by `2 * C`. -/
 theorem norm_jump_le {C : ℝ} (h : ∀ s ≤ t, ‖f s‖ ≤ C) : ‖Δ f t‖ ≤ 2 * C := by
   have hleft : ‖leftLimOrPred f t‖ ≤ C :=
-    leftLimOrPred_mem_of_forall_le (A := {x | ‖x‖ ≤ C}) (isClosed_le continuous_norm
-      continuous_const) h
+    (isClosed_le continuous_norm continuous_const).leftLimOrPred_mem_of_forall_le
+      (A := {x | ‖x‖ ≤ C}) h
   rw [jump_def, two_mul]
   exact norm_sub_le_of_le (h t le_rfl) hleft
 
 /-- The left value of `f` at `t` is bounded by the supremum of the norm of `f` on `(-∞, t]`. -/
-theorem eNorm_leftLimOrPred_le_iSup (f : T → E) (t : T) :
-    ‖leftLimOrPred f t‖ₑ ≤ ⨆ s ≤ t, ‖f s‖ₑ :=
-  leftLimOrPred_mem_of_forall_le (A := {x | ‖x‖ₑ ≤ ⨆ s ≤ t, ‖f s‖ₑ})
-    (isClosed_le continuous_eNorm continuous_const) fun s hs ↦
+theorem eNorm_leftLimOrPred_le_iSup {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    (f : T → E) (t : T) : ‖leftLimOrPred f t‖ₑ ≤ ⨆ s ≤ t, ‖f s‖ₑ :=
+  (isClosed_le continuous_eNorm continuous_const).leftLimOrPred_mem_of_forall_le
+    (A := {x | ‖x‖ₑ ≤ ⨆ s ≤ t, ‖f s‖ₑ}) fun s hs ↦
       le_iSup₂ (f := fun s (_ : s ≤ t) ↦ ‖f s‖ₑ) s hs
 
 /-- The jump of `f` at `t` is bounded by twice the supremum of the norm of `f` on `(-∞, t]`. -/
@@ -306,14 +306,15 @@ theorem eNorm_jump_le (f : T → E) (t : T) : ‖Δ f t‖ₑ ≤ 2 * ⨆ s ≤ 
 end Bounds
 
 /-- If `f` has a limit from the left at a point `t` which is not the least one, and
-`f s + c ≤ f t` for all `s < t`, then the jump of `f` at `t` is at least `c`. A monotone function
-has a limit from the left at every point, by `Monotone.tendsto_leftLim`. -/
+`f s + c ≤ f t` for all `s < t`, then the jump of `f` at `t` is at least `c`. If `E` is a
+conditionally complete linear order with its order topology, a monotone function has a limit from
+the left at every point, by `Monotone.tendsto_leftLim`. -/
 theorem le_jump_of_forall_lt [TopologicalSpace T] [OrderTopology T] [TopologicalSpace E]
     [AddCommGroup E] [Preorder E] [IsOrderedAddMonoid E] [ClosedIicTopology E] {f : T → E} {t : T}
     {c : E} (ht : ¬ IsMin t) (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) (h : ∀ s < t, f s + c ≤ f t) :
     c ≤ Δ f t := by
   have hleft : leftLimOrPred f t ≤ f t - c :=
-    leftLimOrPred_mem_of_forall_lt isClosed_Iic ht hf fun s hs ↦ le_sub_iff_add_le.2 (h s hs)
+    isClosed_Iic.leftLimOrPred_mem_of_forall_lt ht hf fun s hs ↦ le_sub_iff_add_le.2 (h s hs)
   rw [jump_def]
   exact le_sub_comm.1 hleft
 
@@ -321,13 +322,13 @@ end TauCeti
 
 namespace TendstoUniformlyOn
 
-variable [TopologicalSpace T] [OrderTopology T] [UniformSpace E] [AddGroup E] {κ : Type*}
+variable [TopologicalSpace T] [OrderTopology T] [UniformSpace E] {κ : Type*}
   {p : Filter κ} {H : κ → T → E} {f : T → E} {t : T}
 
 /-- If functions with limits from the left at `t` converge uniformly on `(-∞, t]` to a function `f`
 which also has a limit from the left at `t`, then their jumps at `t` converge to the jump
 of `f`. -/
-theorem tendsto_jump [ContinuousSub E] (h : TendstoUniformlyOn H f p (Iic t))
+theorem tendsto_jump [Sub E] [ContinuousSub E] (h : TendstoUniformlyOn H f p (Iic t))
     (hH : ∀ᶠ n in p, ∃ l, Tendsto (H n) (𝓝[<] t) (𝓝 l)) (hf : ∃ l, Tendsto f (𝓝[<] t) (𝓝 l)) :
     Tendsto (fun n ↦ Δ (H n) t) p (𝓝 (Δ f t)) := by
   simpa only [TauCeti.jump_def] using
@@ -335,15 +336,15 @@ theorem tendsto_jump [ContinuousSub E] (h : TendstoUniformlyOn H f p (Iic t))
 
 /-- If functions which frequently have a limit from the left and no jump at `t` converge uniformly
 on `(-∞, t]`, then the limit has no jump at `t`. -/
-theorem jump_eq_zero [T2Space E] (h : TendstoUniformlyOn H f p (Iic t))
+theorem jump_eq_zero [AddGroup E] [T2Space E] (h : TendstoUniformlyOn H f p (Iic t))
     (hH : ∃ᶠ n in p, (∃ l, Tendsto (H n) (𝓝[<] t) (𝓝 l)) ∧ Δ (H n) t = 0) : Δ f t = 0 := by
   by_cases hcov : ∃ s, s ⋖ t
   · obtain ⟨s, hs⟩ := hcov
-    simp only [TauCeti.jump_of_covBy hs, sub_eq_zero] at hH ⊢
-    exact isClosed_diagonal.mem_of_frequently_of_tendsto (hH.mono fun n hn ↦ hn.2)
-      ((h.tendsto_at self_mem_Iic).prodMk_nhds (h.tendsto_at hs.le))
+    simp only [hs.jump_eq, sub_eq_zero] at hH ⊢
+    exact tendsto_nhds_unique_of_frequently_eq (h.tendsto_at self_mem_Iic) (h.tendsto_at hs.le)
+      (hH.mono fun _ hn ↦ hn.2)
   rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
-  · exact TauCeti.jump_of_isMin ((nhdsLT_eq_bot_iff.1 hbot).resolve_right hcov).isMin f
+  · exact ((nhdsLT_eq_bot_iff.1 hbot).resolve_right hcov).isMin.jump_eq_zero f
   refine ContinuousWithinAt.jump_eq_zero (continuousWithinAt_Iio_iff_Iic.2 <|
     continuousWithinAt_of_locally_uniform_approx_of_continuousWithinAt self_mem_Iic fun u hu ↦ ?_)
   obtain ⟨n, hn, hlim, hjump⟩ := ((h u hu).and_frequently hH).exists
@@ -354,17 +355,18 @@ end TendstoUniformlyOn
 
 namespace Monotone
 
-variable [AddCommGroup E] [ConditionallyCompleteLinearOrder E] [TopologicalSpace E]
-  [OrderTopology E] {f : T → E} {s t : T}
+variable [Preorder E] [TopologicalSpace E] {f : T → E} {s t : T}
 
 /-- The jumps of a monotone function are nonnegative. -/
-theorem jump_nonneg [IsOrderedAddMonoid E] (hf : Monotone f) (t : T) : 0 ≤ Δ f t := by
+theorem jump_nonneg [AddGroup E] [AddRightMono E] [ClosedIicTopology E] (hf : Monotone f) (t : T) :
+    0 ≤ Δ f t := by
   rw [TauCeti.jump_def, sub_nonneg]
   exact hf.leftLimOrPred_le le_rfl
 
 /-- The left value `f t - Δ f t` of a monotone function at `t` dominates its values strictly before
 `t`. -/
-theorem le_sub_jump (hf : Monotone f) (h : s < t) : f s ≤ f t - Δ f t := by
+theorem le_sub_jump [AddCommGroup E] [ClosedIciTopology E] (hf : Monotone f) (h : s < t) :
+    f s ≤ f t - Δ f t := by
   rw [TauCeti.sub_jump]
   exact hf.le_leftLimOrPred h
 

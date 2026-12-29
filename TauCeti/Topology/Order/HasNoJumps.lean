@@ -160,7 +160,7 @@ theorem _root_.IsCadlag.hasNoJumps_iff_jump_eq_zero [OrderTopology ι] [T2Space 
     (hf : IsCadlag f) : HasNoJumps f ↔ ∀ t, Δ f t = 0 := by
   refine ⟨HasNoJumps.jump_eq_zero, fun h ↦ hf.hasNoJumps_iff.2 fun t ↦ ⟨?_, fun s hst ↦ ?_⟩⟩
   · exact (continuousWithinAt_Iic_of_jump_eq_zero (hf.tendsto_nhdsLT t) (h t)).leftLim_eq
-  · exact sub_eq_zero.1 (jump_of_covBy hst f ▸ h t)
+  · exact sub_eq_zero.1 (hst.jump_eq f ▸ h t)
 
 end LinearOrder
 

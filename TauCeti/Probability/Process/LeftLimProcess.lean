@@ -107,13 +107,14 @@ theorem leftLimProcess_apply (X : ι → Ω → E) (t : ι) (ω : Ω) :
     leftLimProcess X t ω = Function.leftLimOrPred (X · ω) t := (rfl)
 
 /-- The left-limit process added to the jumps of the paths is the process. -/
+@[simp]
 theorem leftLimProcess_add_jump {E : Type*} [TopologicalSpace E] [AddCommGroup E] (X : ι → Ω → E)
     (t : ι) (ω : Ω) : leftLimProcess X t ω + Δ (X · ω) t = X t ω := by
   rw [leftLimProcess_apply, TauCeti.leftLimOrPred_add_jump]
 
 /-- At a time `t` which covers `s`, the left-limit process is the value of the process at `s`. -/
 theorem leftLimProcess_of_covBy (h : s ⋖ t) (X : ι → Ω → E) : leftLimProcess X t = X s :=
-  funext fun ω ↦ TauCeti.leftLimOrPred_of_covBy h (X · ω)
+  funext fun ω ↦ h.leftLimOrPred_eq (X · ω)
 
 /-- At a time without an immediate predecessor, the left-limit process is the strict left limit of
 the path in the sense of Mathlib. -/
@@ -129,7 +130,7 @@ theorem leftLimProcess_eq_leftLim [DenselyOrdered ι] (X : ι → Ω → E) :
 
 /-- At the least time, the left-limit process is the process itself. -/
 theorem leftLimProcess_of_isMin (ht : IsMin t) (X : ι → Ω → E) : leftLimProcess X t = X t :=
-  funext fun ω ↦ TauCeti.leftLimOrPred_of_isMin ht (X · ω)
+  funext fun ω ↦ ht.leftLimOrPred_eq (X · ω)
 
 /-- At the bottom time, the left-limit process is the process itself. -/
 @[simp]
@@ -150,7 +151,7 @@ theorem leftLimProcess_nat (X : ℕ → Ω → E) (n : ℕ) : leftLimProcess X n
 /-- The value of the left-limit process at time `t` depends only on the path up to time `t`. -/
 theorem leftLimProcess_congr {Y : ι → Ω → E} {ω' : Ω} (h : ∀ s ≤ t, X s ω = Y s ω') :
     leftLimProcess X t ω = leftLimProcess Y t ω' :=
-  TauCeti.leftLimOrPred_congr h
+  Set.EqOn.leftLimOrPred_eq h
 
 /-- A process constant in time is its own left-limit process. -/
 @[simp]
@@ -200,6 +201,7 @@ theorem tendsto_stoppedValue_leftLimProcess [OrderBot ι] {σ : ℕ → Ω → W
     simp only [stoppedValue_of_eq (hu _).symm]
     exact (tendsto_coe_Iio_leftLimProcess hX).comp hlim
 
+omit [TopologicalSpace ι] [OrderTopology ι] in
 /-- If a path converges to `l` along the times strictly before `t`, and there are such times, then
 the left-limit process at `t` is `l`. -/
 theorem leftLimProcess_eq_of_tendsto [T2Space E] {l : E} (ht : ¬ IsMin t)
@@ -231,7 +233,7 @@ process belongs to every closed set containing the path strictly before `t`. -/
 theorem leftLimProcess_mem_of_isClosed {A : Set E} (hA : IsClosed A) (ht : ¬ IsMin t)
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (h : ∀ s < t, X s ω ∈ A) :
     leftLimProcess X t ω ∈ A :=
-  TauCeti.leftLimOrPred_mem_of_forall_lt hA ht hX h
+  hA.leftLimOrPred_mem_of_forall_lt ht hX h
 
 /-- For a path vanishing at the bottom time and with a left limit at `t`, the extended norm of the
 left-limit process at `t` is at most the supremum of the extended norm of the path strictly before
@@ -245,21 +247,23 @@ theorem eNorm_leftLimProcess_le_iSup {E : Type*} [TopologicalSpace E] [ESeminorm
       (isClosed_le continuous_eNorm continuous_const) ht hX
       fun s hs ↦ le_iSup₂ (f := fun s (_ : s < t) ↦ ‖X s ω‖ₑ) s hs
 
-/-- Taking the left-limit process commutes with a continuous map, at a time where the path has a
-left limit. -/
-theorem leftLimProcess_comp [TopologicalSpace F] [T2Space F] {g : E → F} (hg : Continuous g)
+/-- At a time where the path has a left limit, taking the left-limit process commutes with a map
+which is continuous at the value of the left-limit process. -/
+theorem leftLimProcess_comp [TopologicalSpace F] [T2Space F] {g : E → F}
+    (hg : ContinuousAt g (leftLimProcess X t ω))
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) :
     leftLimProcess (fun t ω ↦ g (X t ω)) t ω = g (leftLimProcess X t ω) :=
-  TauCeti.leftLimOrPred_comp hg hX
+  hg.leftLimOrPred_comp hX
 
-/-- Taking the left-limit process commutes with a continuous operation, at a time where both paths
-have a left limit. -/
+/-- At a time where two paths have a left limit, taking the left-limit process commutes with an
+operation which is continuous at the pair of the values of the left-limit processes. -/
 theorem leftLimProcess_comp₂ [TopologicalSpace F] [TopologicalSpace G] [T2Space G]
-    {Y : ι → Ω → F} {g : E → F → G} (hg : Continuous g.uncurry)
+    {Y : ι → Ω → F} {g : E → F → G}
+    (hg : ContinuousAt g.uncurry (leftLimProcess X t ω, leftLimProcess Y t ω))
     (hX : ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l)) (hY : ∃ l, Tendsto (Y · ω) (𝓝[<] t) (𝓝 l)) :
     leftLimProcess (fun t ω ↦ g (X t ω) (Y t ω)) t ω =
       g (leftLimProcess X t ω) (leftLimProcess Y t ω) :=
-  TauCeti.leftLimOrPred_comp₂ hg hX hY
+  hg.leftLimOrPred_comp₂ hX hY
 
 /-- The left-limit process of a sum. -/
 theorem leftLimProcess_add [T2Space E] [Add E] [ContinuousAdd E] {Y : ι → Ω → E}
