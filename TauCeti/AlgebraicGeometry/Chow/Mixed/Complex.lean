@@ -363,7 +363,8 @@ lemma mixedSimplexFace_simplicialToMixed [IsLocallyNoetherian X] (i : Fin (m + 2
     mixedSimplexFace k j 0 i (simplicialToMixed j (m + 1) α) =
       simplicialToMixed j m (simplicialFace k j i α) := by
   apply mixedCycles_ext
-  rw [coe_mixedSimplexFace, coe_simplicialToMixed, coe_simplicialToMixed, coe_simplicialFace]
+  rw [coe_mixedSimplexFace, coe_simplicialToMixed, coe_simplicialToMixed, coe_simplicialFace,
+    mixedSimplexCoord_def]
   exact principalRestriction_pullback_of_isPullback k 0 (isPullback_map _) _ _
 
 variable (X j) in

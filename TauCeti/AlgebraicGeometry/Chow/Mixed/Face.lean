@@ -218,7 +218,7 @@ theorem cubicalFace_mixedSimplexFace (i : Fin (n + 1)) (ε : Bool) (l : Fin (m +
   have e := map_appTop_cubeFaceEquation i (if ε then 1 else 0) (simplexMap X l.succAbove)
   rw [MonoidWithZeroHom.map_ite_one_zero] at H e
   rw [coe_mixedSimplexFace, coe_cubicalFace, coe_mixedSimplexFace, coe_cubicalFace, ← e,
-    mixedSimplexCoord, mixedSimplexCoord, ← cubeFace_appTop_over_appTop i (if ε then 1 else 0)]
+    ← cubeFace_appTop_mixedSimplexCoord i (if ε then 1 else 0)]
   refine principalRestriction_principalRestriction_comm_of_isPullback k (d := j + m + n)
     (ker_map_simplexMap_succAbove _ _) (ker_cubeFace _ _) H
     (by push_cast; omega) (cubicalCycles_le_cyclesOfDimension α.val.property) fun v hv z hvz ↦ ?_
@@ -236,7 +236,7 @@ theorem cubicalCyclesDegen_mixedSimplexFace (i : Fin (n + 1)) (l : Fin (m + 2))
         cubicalCyclesDegen_mem_mixedCycles i α.property⟩).val := by
   apply Subtype.ext
   rw [coe_mixedSimplexFace, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen, coe_mixedSimplexFace,
-    mixedSimplexCoord, mixedSimplexCoord, ← cubeForget_appTop_over_appTop i]
+    ← cubeForget_appTop_mixedSimplexCoord i]
   exact (principalRestriction_pullback_of_isPullback k 1 (isPullback_map_cubeForget i _) _ _).symm
 
 /-! ### Faces of degenerate cycles -/

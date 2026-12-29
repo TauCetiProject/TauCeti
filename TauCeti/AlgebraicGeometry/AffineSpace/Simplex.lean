@@ -416,17 +416,39 @@ lemma mem_range_simplexMap_succAbove_iff {i : Fin (n + 2)}
 /-- The pullback of the barycentric coordinate `t_i` to the affine space over the algebraic
 `n`-simplex with coordinates indexed by `σ`. For `σ` with `m` elements this is a function on the
 product of the `m`-cube and the `n`-simplex, compatible with the faces and the projections of the
-cube by `cubeFace_appTop_over_appTop` and `cubeForget_appTop_over_appTop`. -/
-abbrev mixedSimplexCoord (σ : Type u) (S : Scheme.{u}) (n : ℕ) (i : Fin (n + 1)) :
+cube by `cubeFace_appTop_mixedSimplexCoord` and `cubeForget_appTop_mixedSimplexCoord`. -/
+def mixedSimplexCoord (σ : Type u) (S : Scheme.{u}) (n : ℕ) (i : Fin (n + 1)) :
     Γ(𝔸(σ; 𝔸(ULift.{u} (Fin n); S)), ⊤) :=
   (𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ↘ 𝔸(ULift.{u} (Fin n); S)).appTop (simplexCoord S n i)
+
+/-- The barycentric coordinates on an affine space over a simplex are pulled back from the
+simplex. -/
+lemma mixedSimplexCoord_def (σ : Type u) (i : Fin (n + 1)) : mixedSimplexCoord σ S n i =
+    (𝔸(σ; 𝔸(ULift.{u} (Fin n); S)) ↘ 𝔸(ULift.{u} (Fin n); S)).appTop (simplexCoord S n i) :=
+  (rfl)
+
+/-- The barycentric coordinates of the simplex restrict to those on every face of the cube. -/
+@[simp]
+lemma cubeFace_appTop_mixedSimplexCoord (l : Fin (m + 1)) (a : Γ(𝔸(ULift.{u} (Fin n); S), ⊤))
+    (i : Fin (n + 1)) :
+    (cubeFace _ l a).appTop (mixedSimplexCoord (ULift.{u} (Fin (m + 1))) S n i) =
+      mixedSimplexCoord (ULift.{u} (Fin m)) S n i :=
+  cubeFace_appTop_over_appTop l a _
+
+/-- The barycentric coordinates of the simplex pull back to themselves along the coordinate
+projections of the cube. -/
+@[simp]
+lemma cubeForget_appTop_mixedSimplexCoord (l : Fin (m + 1)) (i : Fin (n + 1)) :
+    (cubeForget _ l).appTop (mixedSimplexCoord (ULift.{u} (Fin m)) S n i) =
+      mixedSimplexCoord (ULift.{u} (Fin (m + 1))) S n i :=
+  cubeForget_appTop_over_appTop l _
 
 /-- For affine spaces over simplices, the coordinate `t_i` pulls back to `t_j` if the vertex `i` has
 the single preimage `j` under the map of vertices. -/
 lemma map_simplexMap_appTop_mixedSimplexCoord_of_iff (σ : Type u) {φ : Fin (m + 1) → Fin (n + 1)}
     {i : Fin (n + 1)} {j : Fin (m + 1)} (h : ∀ l, φ l = i ↔ l = j) :
     (map σ (simplexMap S φ)).appTop (mixedSimplexCoord σ S n i) = mixedSimplexCoord σ S m j := by
-  rw [mixedSimplexCoord, mixedSimplexCoord, ← simplexMap_appTop_simplexCoord_of_iff (S := S) h,
+  rw [mixedSimplexCoord_def, mixedSimplexCoord_def, ← simplexMap_appTop_simplexCoord_of_iff (S := S) h,
     ← CommRingCat.comp_apply, ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
     ← Scheme.Hom.comp_appTop, map_over]
 
@@ -437,7 +459,7 @@ lemma ker_map_simplexMap_succAbove (ι : Type u) (i : Fin (n + 2)) :
       Scheme.IdealSheafData.ofIdealTop (Ideal.span {mixedSimplexCoord ι S (n + 1) i}) := by
   rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ (isPullback_map _),
     ker_simplexMap_succAbove, Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span,
-    Set.image_singleton]
+    Set.image_singleton, mixedSimplexCoord_def]
 
 /-- **Inverse images of faces.** If the vertex `j` has only the preimage `i` under a map `φ` of
 vertices, then the face opposite to `i` is the inverse image of the face opposite to `j`, as a
