@@ -157,6 +157,14 @@ theorem regionBarraudCorneaCocycle_m (x y : criticalPointsIn 𝓘(ℝ, E) f W) :
   rw [regionBarraudCorneaCocycle, TwistingChainSystem.mooreTwistingCocycle_m,
     regionChainSystem_chain]
 
+/-- The Barraud–Cornea cocycle of a saturated region lowers the value of the Morse function. -/
+theorem regionBarraudCorneaCocycle_m_eq_zero_of_le {x y : criticalPointsIn 𝓘(ℝ, E) f W}
+    (hxy : f x ≤ f y) : (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).m x y = 0 := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hX.morseBrokenTrajectorySpace_eq_empty_of_value_le hxy]
+    infer_instance
+  rw [regionBarraudCorneaCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]
+
 /-- **Compatibility with restriction**: when the evaluation map `θ` of `W` is the restriction of a
 map `θ'` of the whole manifold sending every critical point to `y₀`, the Barraud–Cornea cocycle of
 `W` is the restriction of the Barraud–Cornea cocycle of the manifold to the critical points in

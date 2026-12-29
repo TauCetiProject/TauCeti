@@ -90,6 +90,9 @@ def touching (v : EuclideanSpace ℝ (Fin 2)) :
     Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
   ![(ex, v), (0, 0)]
 
+theorem touching_def (v : EuclideanSpace ℝ (Fin 2)) : touching v = ![(ex, v), (0, 0)] :=
+  (rfl)
+
 @[simp]
 theorem touching_zero (v : EuclideanSpace ℝ (Fin 2)) : touching v 0 = (ex, v) := by
   simp [touching]
