@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SingularPoisson.
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.SmoothFunctions
 import TauCeti.Topology.Algebra.Group.Subgroup
-import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Algebra.ProperAction.SubMulAction
 
 /-!
 # The singular reduced space is a stratified symplectic space
@@ -123,12 +123,10 @@ theorem isStratifiedSymplecticSpace_orbitType (h : σ.IsEquivariantMomentMap μ)
     IsStratifiedSymplecticSpace.{_, _, u}
       (orbitRel.Quotient.orbitType (G := G) (X := h.orbitPreimageSubMulAction c))
       (h.reducedSmoothFunctions c) (h.reducedPoissonBracket c) :=
-  -- `G` acts properly on `μ⁻¹(O)`, so the orbit space is Hausdorff.
-  have := IsEmbedding.subtypeVal.properSMul (X := M) (Y := h.orbitPreimageSubMulAction c)
-    fun g z ↦ SubMulAction.val_smul g z
   have := h.locallyCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction hO
   have := h.sigmaCompactSpace_orbitRelQuotient_orbitPreimageSubMulAction (c := c)
-  { t2Space := inferInstance
+  { -- `G` acts properly on `μ⁻¹(O)`, so the orbit space is Hausdorff.
+    t2Space := inferInstance
     paracompactSpace := paracompact_of_locallyCompact_sigmaCompact
     isConeChartedDecomposition := h.isConeChartedDecomposition_orbitType hσ hσG hO
     continuous_of_mem := h.continuous_of_mem_reducedSmoothFunctions
