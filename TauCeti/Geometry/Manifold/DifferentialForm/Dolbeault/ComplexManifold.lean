@@ -261,9 +261,7 @@ theorem holomorphicPoincare {k : ℕ}
       e.contMDiff.mdifferentiable (by simp)
   have hes : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold E B)
       (SmoothAlmostComplexStructure.ofComplexManifold E U) er.symm := by
-    apply isPseudoholomorphic_ofComplexManifold_iff.mpr
-    simpa only [er, Diffeomorph.restrictScalarsSelf_symm, Diffeomorph.coe_restrictScalarsSelf] using
-      e.symm.contMDiff.mdifferentiable (by simp)
+    exact he.diffeomorph_symm (by simp)
   let αU := SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal α
   have hαU : αU.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E U) (k + 1) 0 :=
     hα.mpullback contMDiff_subtypeVal (isPseudoholomorphic_ofComplexManifold_subtype_val U)
