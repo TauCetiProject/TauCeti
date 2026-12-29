@@ -144,7 +144,6 @@ theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotient
   AddEquiv.lift_rank_torsionBy_eq_lift_mk
     (e.trans (AddEquiv.prodCongr (AddEquiv.refl _) pruferSumEquivPadicQuotientSum.symm)) p
 
-open TauCeti in
 /-- A p-primary group with surjective multiplication by p is a direct sum of p-adic quotients,
 indexed by a basis of its p-torsion. The inverse identifies the canonical cyclic elements
 with the basis lines. -/

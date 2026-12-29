@@ -14,9 +14,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 # Pontryagin duals of pro-p groups
 
 Every continuous circle character of a compact nonarchimedean pro-p group is killed by
-a power of p (and has p-power order when p is prime). Its kernel is open by
-`PontryaginDual.isOpen_ker_of_nonarchimedean`, and
-`IsProP.exists_forall_pow_pow_eq_one` applies to the finite quotient.
+a power of p (and has p-power order when p is prime).
 -/
 
 public section
