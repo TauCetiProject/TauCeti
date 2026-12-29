@@ -38,6 +38,12 @@ included kernel elements. -/
 theorem inl_kernelMap (m : M) : T.inl (S.kernelMap T φ hright m) = φ (S.inl m) :=
   MonoidHom.apply_ofInjective_symm T.inl_injective _
 
+/-- The kernel restriction makes the inclusion square commute. -/
+@[simp]
+theorem inl_comp_kernelMap : T.inl.comp (S.kernelMap T φ hright) = φ.comp S.inl := by
+  ext m
+  simp
+
 /-- The commuting inclusion square uniquely determines the restriction to the kernels. -/
 theorem kernelMap_unique (f : M →* N) (hinl : T.inl.comp f = φ.comp S.inl) :
     f = S.kernelMap T φ hright := by
