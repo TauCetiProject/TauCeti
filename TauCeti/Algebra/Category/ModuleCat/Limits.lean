@@ -49,10 +49,15 @@ theorem _root_.CategoryTheory.Limits.IsLimit.moduleCat_ext {J : Type*} [Category
   let N := Submodule.span R ({x - y} : Set c.pt)
   have hN (j : J) : N ≤ LinearMap.ker (c.π.app j).hom :=
     (Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.sub_mem_ker_iff.2 (h j))
-  have h0 : ofHom N.subtype = 0 := hc.hom_ext fun j ↦
-    (ModuleCat.hom_ext (LinearMap.le_ker_iff_comp_subtype_eq_zero.1 (hN j))).trans zero_comp.symm
-  exact sub_eq_zero.mp (ConcreteCategory.congr_hom h0
-    (⟨x - y, Submodule.mem_span_singleton_self _⟩ : N))
+  have h0 : ofHom N.subtype = 0 := hc.hom_ext fun j ↦ by
+    rw [zero_comp]
+    apply ModuleCat.hom_ext
+    rw [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_zero]
+    exact LinearMap.le_ker_iff_comp_subtype_eq_zero.1 (hN j)
+  have e := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h0)
+    (⟨x - y, Submodule.mem_span_singleton_self _⟩ : N)
+  rw [ModuleCat.hom_ofHom, ModuleCat.hom_zero, Submodule.subtype_apply, LinearMap.zero_apply] at e
+  exact sub_eq_zero.mp e
 
 /-- If two ring elements act in the same way on every module of a diagram, they act in the same way
 on its limit. -/
@@ -92,35 +97,31 @@ private noncomputable def inverseTelescopeCone {c : Cone F} {a : ℕ → R}
             have hn : p j x = fun k ↦ (F.map g).hom (p i x k) :=
               funext fun k ↦ by simpa [p] using c.π.naturality_apply g (x k)
             rw [hn]
-            have h : Function.Semiconj ((F.map g).hom.compLeft ℕ)
-                (seqTelescope (F.obj i) a) (seqTelescope (F.obj j) a) :=
-              LinearMap.congr_fun (compLeft_comp_seqTelescope a (F.map g).hom)
-            have hi := h.inverses_right
-              (LinearEquiv.ofBijective _ (b i)).apply_symm_apply
-              (LinearEquiv.ofBijective _ (b j)).symm_apply_apply
-            exact (congrFun (hi (p i x)) n).symm } }
+            exact congrFun (seqTelescope_symm_compLeft (b i) (b j) (F.map g).hom (p i x)) n } }
 
 /-- The projection of the coordinate cone evaluates the inverse telescope at `n`. -/
 private lemma inverseTelescopeCone_π_app_apply {c : Cone F} {a : ℕ → R}
     (b : ∀ j, Function.Bijective (seqTelescope (F.obj j) a)) (n : ℕ) (j : J) (x : ℕ → c.pt) :
     ((inverseTelescopeCone (c := c) b n).π.app j).hom x =
-      (LinearEquiv.ofBijective _ (b j)).symm ((c.π.app j).hom.compLeft ℕ x) n :=
-  -- The cone leg is the composite of the pointwise projection, inverse and evaluation.
-  rfl
+      (LinearEquiv.ofBijective _ (b j)).symm ((c.π.app j).hom.compLeft ℕ x) n := by
+  unfold inverseTelescopeCone
+  simp only [ModuleCat.hom_ofHom, LinearMap.comp_apply, LinearMap.proj_apply,
+    LinearEquiv.coe_toLinearMap]
 
 /-- The sequence telescope is bijective on a limit if it is bijective on each diagram object. -/
 theorem CategoryTheory.Limits.IsLimit.bijective_seqTelescope {c : Cone F} (hc : IsLimit c)
     {a : ℕ → R} (b : ∀ j, Function.Bijective (seqTelescope (F.obj j) a)) :
     Function.Bijective (seqTelescope c.pt a) := by
-  let inv (j : J) := (LinearEquiv.ofBijective (seqTelescope (F.obj j) a)
-    (b j)).symm
+  let inv (j : J) := (LinearEquiv.ofBijective (seqTelescope (F.obj j) a) (b j)).symm
   let d (n : ℕ) := inverseTelescopeCone (c := c) b n
   let lift (n : ℕ) : (ℕ → c.pt) →ₗ[R] c.pt := (hc.lift (d n)).hom
   let y (x : ℕ → c.pt) (n : ℕ) := lift n x
   have hp (j : J) (x : ℕ → c.pt) (n : ℕ) :
       (c.π.app j).hom (y x n) = inv j ((c.π.app j).hom.compLeft ℕ x) n := by
-    exact (ConcreteCategory.congr_hom (hc.fac (d n) j) x).trans
-      (inverseTelescopeCone_π_app_apply (c := c) b n j x)
+    have e := congrArg ModuleCat.Hom.hom (hc.fac (d n) j)
+    rw [ModuleCat.hom_comp] at e
+    exact (LinearMap.comp_apply (c.π.app j).hom (lift n) x).symm.trans
+      ((LinearMap.congr_fun e x).trans (inverseTelescopeCone_π_app_apply (c := c) b n j x))
   have ht (j : J) (x : ℕ → c.pt) :
       (c.π.app j).hom.compLeft ℕ (seqTelescope c.pt a x) =
         seqTelescope (F.obj j) a ((c.π.app j).hom.compLeft ℕ x) :=

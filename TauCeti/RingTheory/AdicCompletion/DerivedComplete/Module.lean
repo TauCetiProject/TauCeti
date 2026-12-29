@@ -188,16 +188,10 @@ theorem telescope_symm_compLeft {f : R} (hM : Function.Bijective (telescope M f)
     (hN : Function.Bijective (telescope N f)) (u : M →ₗ[R] N) (s : ℕ → M) :
     (LinearEquiv.ofBijective (telescope N f) hN).symm (fun j ↦ u (s j)) =
       fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j) := by
-  apply (LinearEquiv.ofBijective (telescope N f) hN).injective
-  rw [LinearEquiv.apply_symm_apply]
-  funext j
-  -- `change` unfolds the application of `LinearEquiv.ofBijective (telescope N f)` to the
-  -- telescope map itself; no rewrite lemma states this definitional equality.
-  change u (s j) = telescope N f
-    (fun j ↦ u ((LinearEquiv.ofBijective (telescope M f) hM).symm s j)) j
-  rw [telescope_apply_compLeft]
-  congr 1
-  exact (congrFun ((LinearEquiv.ofBijective (telescope M f) hM).apply_symm_apply s) j).symm
+  have hM' : Bijective (seqTelescope M fun _ ↦ f) := by rwa [seqTelescope_const]
+  have hN' : Bijective (seqTelescope N fun _ ↦ f) := by rwa [seqTelescope_const]
+  simpa only [seqTelescope_const] using
+    seqTelescope_symm_compLeft hM' hN' u s
 
 /-- The telescope map of `f` is bijective on `M` if and only if it is bijective on a module
 linearly equivalent to `M`. -/
