@@ -132,7 +132,7 @@ private theorem eval_sum_mem_span (s : Finset ι) (c : ι → ℝ) (p : ℝ[X]) 
   let g : Ω → ℝ := ∑ i ∈ s, c i • W (e i)
   have hmem : aeval g p • (1 : Ω → ℝ) ∈ Submodule.span ℝ (Set.range (hermiteProduct W e)) := by
     refine aeval_apply_smul_mem_of_le_comap' hone p g fun f hf ↦ ?_
-    change g * f ∈ Submodule.span ℝ (Set.range (hermiteProduct W e))
+    rw [Submodule.mem_comap, Algebra.lsmul_apply, smul_eq_mul]
     unfold g
     rw [Finset.sum_mul]
     exact Submodule.sum_mem _ fun i _ ↦ by
@@ -181,22 +181,6 @@ private theorem exists_mem_span_wickPower_sum_ae_eq (hW : IsIsonormal W P)
         div_one]
       ring
 
-/-- The class of a linear combination of Hermite products is the same combination of the
-classes. -/
-private theorem toL2_mem_span_of_mem_span (hW : IsIsonormal W P) {A : Set (ι →₀ ℕ)} {f : Ω → ℝ}
-    (hf : f ∈ Submodule.span ℝ (hermiteProduct W e '' A)) :
-    toL2 P f ∈ Submodule.span ℝ ((fun a ↦ toL2 P (hermiteProduct W e a)) '' A) := by
-  refine (Submodule.span_induction (p := fun f _ ↦ MemLp f 2 P ∧
-    toL2 P f ∈ Submodule.span ℝ ((fun a ↦ toL2 P (hermiteProduct W e a)) '' A))
-    ?_ ?_ ?_ ?_ hf).2
-  · rintro _ ⟨a, ha, rfl⟩
-    exact ⟨hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top, Submodule.subset_span ⟨a, ha, rfl⟩⟩
-  · exact ⟨MemLp.zero, by simp⟩
-  · rintro f g _ _ ⟨hf, hf'⟩ ⟨hg, hg'⟩
-    exact ⟨hf.add hg, hf.toL2_add hg ▸ add_mem hf' hg'⟩
-  · rintro c f _ ⟨hf, hf'⟩
-    exact ⟨hf.const_smul c, toL2_smul c f ▸ Submodule.smul_mem _ c hf'⟩
-
 /-- For `h` in the closed span of an orthonormal family, the Wick power of order `n` at `h` lies in
 the closed span of the Hermite products of degree `n`. -/
 theorem toL2_wickPower_mem_topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
@@ -212,7 +196,7 @@ theorem toL2_wickPower_mem_topologicalClosure_span_hermiteProduct (hW : IsIsonor
   have hsub : {a : ι →₀ ℕ | a.degree = n ∧ a.support ⊆ c.support} ⊆ {a | a.degree = n} :=
     fun _ ha ↦ ha.1
   exact Submodule.le_topologicalClosure _ (Submodule.span_mono (Set.image_mono hsub)
-    (hW.toL2_mem_span_of_mem_span hf))
+    (toL2_mem_span_image (fun a _ ↦ hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top) hf))
 
 /-- If the orthonormal family spans a dense subspace, the chaos of order `n` is contained in the
 closed span of the Hermite products of degree `n`. -/
@@ -302,7 +286,8 @@ theorem topologicalClosure_span_hermiteProduct (hW : IsIsonormal W P)
       hW.isLinearRandomField.apply_sum_smul c.support c e] with ω h₁ h₂
     rw [h₁, Finsupp.sum, h₂]
   rw [toL2_congr_ae hae, ← Set.image_univ]
-  refine Submodule.le_topologicalClosure _ (hW.toL2_mem_span_of_mem_span ?_)
+  refine Submodule.le_topologicalClosure _ (toL2_mem_span_image (g := hermiteProduct W e)
+    (fun a _ ↦ hW.memLp_hermiteProduct e a ENNReal.ofNat_ne_top) ?_)
   rw [Set.image_univ]
   exact eval_sum_mem_span c.support c _
 
