@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homeomorph.Quotient
 import Mathlib.GroupTheory.OrderOfElement
@@ -137,6 +138,18 @@ other under the diagonal action. -/
 theorem mk_eq_mk_iff {e e' : E} {a a' : A} :
     mk G e a = mk G e' a' ↔ ∃ g : G, g • e' = e ∧ g • a' = a := by
   simp [Quotient.eq, MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Prod.ext_iff]
+
+/-- **Equality of classes for coset labels.** Let `G` act on a group `H` such that the action
+descends to `H ⧸ K`. The classes of `(e, a K)` and `(f, b K)` agree exactly when `f = g • e` and
+`b = (g • a) k` for some `g ∈ G` and `k ∈ K`. -/
+theorem mk_coe_eq_mk_coe_iff {H : Type*} [Group H] [MulAction G H] {K : Subgroup H}
+    [MulAction.QuotientAction G K] {e f : E} {a b : H} :
+    mk G e (a : H ⧸ K) = mk G f (b : H ⧸ K) ↔ ∃ g : G, ∃ k ∈ K, f = g • e ∧ b = g • a * k := by
+  rw [eq_comm, mk_eq_mk_iff]
+  refine exists_congr fun g ↦ ?_
+  rw [MulAction.Quotient.smul_mk, QuotientGroup.eq]
+  exact ⟨fun ⟨he, hk⟩ ↦ ⟨_, hk, he.symm, (mul_inv_cancel_left _ _).symm⟩,
+    by rintro ⟨k, hk, rfl, rfl⟩; exact ⟨rfl, by rwa [inv_mul_cancel_left]⟩⟩
 
 /-- Two points of a set `U` whose `G`-translates are pairwise disjoint have the same class in the
 balanced product only when they, and their labels, agree. -/

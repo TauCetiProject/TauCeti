@@ -38,7 +38,8 @@ derivative, whose hypothesis is the algebraic form of Bernstein's inequality.
 ## Main statements
 
 * `Polynomial.abs_eval_le_of_sqrt_one_sub_sq_mul_abs_eval_le`: Schur's inequality.
-* `TauCeti.abs_deriv_trigPoly_le`: Bernstein's inequality for trigonometric polynomials.
+* `TauCeti.abs_deriv_trigPoly_le`, `TauCeti.abs_iteratedDeriv_trigPoly_le`: Bernstein's inequality
+  for trigonometric polynomials, for the first and for higher derivatives.
 * `Polynomial.sqrt_one_sub_sq_mul_abs_eval_derivative_le`: Bernstein's inequality for algebraic
   polynomials.
 * `Polynomial.abs_eval_derivative_le_sq_mul`: Markov's inequality.
@@ -154,6 +155,18 @@ theorem abs_deriv_trigPoly_le (n : ℕ) (a b : ℕ → ℝ) {M : ℝ} (hM : ∀ 
   have ht' := abs_le.mp (ht.trans (chebyshevRoot_mem_Icc _ _).2)
   have h := hodd (arccos t)
   rwa [cos_arccos ht'.1 ht'.2, sin_arccos, abs_mul, abs_of_nonneg (sqrt_nonneg _), mul_comm] at h
+
+/-- **Bernstein's inequality for higher derivatives.** If a real trigonometric polynomial of degree
+at most `n` is bounded in absolute value by `M`, then its `m`-th derivative is bounded in absolute
+value by `n ^ m * M`. -/
+theorem abs_iteratedDeriv_trigPoly_le (m n : ℕ) (a b : ℕ → ℝ) {M : ℝ}
+    (hM : ∀ θ, |trigPoly n a b θ| ≤ M) (x : ℝ) :
+    |iteratedDeriv m (trigPoly n a b) x| ≤ (n : ℝ) ^ m * M := by
+  induction m generalizing a b M with
+  | zero => simpa using hM x
+  | succ m ih =>
+    rw [iteratedDeriv_succ', deriv_trigPoly, pow_succ, mul_assoc]
+    exact ih _ _ fun θ ↦ by simpa using abs_deriv_trigPoly_le n a b hM θ
 
 end TauCeti
 
