@@ -1,6 +1,8 @@
 name: Merge conflicts
 
 # Label a PR that has stopped merging into its base branch, and tell its author once.
+# The sweep also checks clean merges for imports of modules moved or removed
+# on main. It can warn authors and request repairs for authors on the allowlist.
 #
 # This is the one PR transition nothing else here can see. Every other trigger in
 # this repository is scoped to the PR — pull_request_target, a pr-build / Review
@@ -107,6 +109,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
           STALE_IMPORT_INDEX: ${{ runner.temp }}/import-index.json
           STALE_IMPORT_READ_TOKEN: ${{ github.token }}
+          # Comma-separated GitHub logins. An empty list disables new repair
+          # requests and leaves outstanding requests in place.
           STALE_IMPORT_REPAIR_AUTHORS: ${{ vars.STALE_IMPORT_REPAIR_AUTHORS }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
         run: python3 scripts/pr_status/conflicts.py sweep $DRY_RUN
