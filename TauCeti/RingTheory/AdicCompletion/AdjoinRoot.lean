@@ -118,9 +118,7 @@ local notation3 "Â" => AdicCompletion J S
 theorem AdicCompletion.algebraMap_mul_root_eq_adjoinRoot_C_mul_X_sub_C :
     algebraMap S Â pS * algebraMap S Â (AdjoinRoot.root (C p * X - C ξ)) =
       algebraMap S Â (AdjoinRoot.of (C p * X - C ξ) ξ) := by
-  rw [← map_mul]; congr 1
-  have hmk := AdjoinRoot.mk_self (f := C p * X - C ξ)
-  rwa [map_sub, map_mul, AdjoinRoot.mk_C, AdjoinRoot.mk_C, AdjoinRoot.mk_X, sub_eq_zero] at hmk
+  rw [← map_mul, AdjoinRoot.of_mul_root_C_mul_X_sub_C]
 
 variable {p ξ}
 
