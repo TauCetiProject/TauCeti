@@ -61,23 +61,13 @@ open Finsupp _root_.IsLocalRing TwoSidedBoson
 
 variable {I K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
-private theorem lt_add_single (γ : I →₀ ℕ) (i : I) : γ < γ + single i 1 :=
-  lt_add_of_pos_right γ (pos_iff_ne_zero.2 (single_ne_zero.2 one_ne_zero))
-
-private theorem adString_flip_boson (S : BosonSystem I K V) (i : I) (c : V) (s : ℕ) :
-    (S.flip.boson i).adString c s = (S.boson i).flip.adString c s := by
-  induction s with
-  | zero => simp only [adString_zero]
-  | succ s ih =>
-    simp only [adString_succ, ih, flip_param, flip_boson_mulLeft, flip_boson_mulRight,
-      flip_boson_scale, flip_mulLeft, flip_mulRight, flip_scale]
-
-private theorem stringVec_flip_boson (S : BosonSystem I K V) (i : I) (c : V) (n s : ℕ) :
-    (S.flip.boson i).stringVec c n s = (S.boson i).flip.stringVec c n s := by
-  rcases le_or_gt s n with h | h
-  · simp only [stringVec_of_le h, dividedLeft_apply, adString_flip_boson, flip_param,
-      flip_boson_mulLeft, flip_mulLeft]
-  · simp only [stringVec_of_lt h]
+/-- The vector `x` is congruent, modulo the maximal ideal, to a vector `l^(n-s) κ_s` of the string
+at `i` of a primitive vector of a lattice. -/
+private def IsStringClass (S : BosonSystem I K V) (A : Type*) [CommRing A] [IsLocalRing A]
+    [Module A V] (i : I) (β : I →₀ ℕ) (x : V) : Prop :=
+  ∃ (γ : I →₀ ℕ) (n s m : ℕ) (c : V), β = γ + single i n ∧ c ∈ S.lattice A γ ∧
+    (S.boson i).IsPrimitive m c ∧ s ≤ m ∧ s ≤ n ∧
+    x - (S.boson i).stringVec c n s ∈ maximalIdeal A • S.lattice A β
 
 /-- The statement of the induction in degree `β`. -/
 private structure IsLoopStep (S : BosonSystem I K V) (A : Type*) [CommRing A] [IsLocalRing A]
@@ -89,10 +79,7 @@ private structure IsLoopStep (S : BosonSystem I K V) (A : Type*) [CommRing A] [I
   flipE_classes {i : I} {γ : I →₀ ℕ} {x : V} (h : β = γ + single i 1) (hx : x ∈ S.classes A β) :
     S.flipE i x ∈ maximalIdeal A • S.lattice A γ ∨
       S.flipE i x ∈ S.classes A γ ∧ S.flipF i (S.flipE i x) - x ∈ maximalIdeal A • S.lattice A β
-  exists_string (i : I) {x : V} (hx : x ∈ S.classes A β) :
-    ∃ (γ : I →₀ ℕ) (n s m : ℕ) (c : V), β = γ + single i n ∧ c ∈ S.lattice A γ ∧
-      (S.boson i).IsPrimitive m c ∧ s ≤ m ∧ s ≤ n ∧
-      x - (S.boson i).stringVec c n s ∈ maximalIdeal A • S.lattice A β
+  exists_string (i : I) {x : V} (hx : x ∈ S.classes A β) : IsStringClass S A i β x
 
 variable {S : BosonSystem I K V} {A : Type*} [CommRing A] [IsLocalRing A] [Algebra A K]
   [Module A V] [IsScalarTower A K V]
@@ -109,6 +96,20 @@ private theorem flipF_mem_of_eq {β γ : I →₀ ℕ} {i : I} (hsβ : IsStable 
     S.flipF i x ∈ S.lattice A β := by
   subst hβ
   exact hsβ.flipF_mem hsγ hx
+
+omit [Algebra A K] [IsScalarTower A K V] in
+/-- If the two sides give the same lattice and the same classes in degree `β ≠ 0`, then a class of
+degree `β` is congruent to the image under some `Fₖ'` of a word in the operators `Fᵢ'`. -/
+private theorem exists_sub_flipF_mem_of_mem_classes {β : I →₀ ℕ} (hβ : β ≠ 0)
+    (hL : S.flip.lattice A β = S.lattice A β) (hB : S.flip.classes A β = S.classes A β) {x : V}
+    (hx : x ∈ S.classes A β) :
+    ∃ k γ y, β = γ + single k 1 ∧ S.flip.IsWord γ y ∧
+      x - S.flipF k y ∈ maximalIdeal A • S.lattice A β := by
+  obtain ⟨k, γ, y, hγ, hy, h⟩ :=
+    exists_sub_apply_mem_of_mem_contentWordClasses (F := S.flip.F) hβ (hB.ge hx)
+  rw [flip_F] at h
+  replace h : x - S.flipF k y ∈ maximalIdeal A • S.flip.lattice A β := h
+  exact ⟨k, γ, y, hγ, hy, by rwa [hL] at h⟩
 
 variable (hpA : ∀ i, S.param i ∈ IsLocalization.coeSubmodule K (maximalIdeal A))
 include hpA
@@ -131,8 +132,8 @@ private theorem F_flipF_classes {β γ δ : I →₀ ℕ} {i : I} (hP : ∀ γ <
         maximalIdeal A • (S.lattice A β ⊔ S.flip.lattice A β) ∨
       S.F i (S.flipF i x) - S.flipF i (S.flipF i x) ∈
         maximalIdeal A • (S.lattice A β ⊔ S.flip.lattice A β) := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ i
-  have hδβ : δ < β := (hγ ▸ lt_add_single δ i : δ < γ).trans hγβ
+  have hγβ : γ < β := hβ ▸ lt_add_single γ i one_pos
+  have hδβ : δ < β := (hγ ▸ lt_add_single δ i one_pos : δ < γ).trans hγβ
   obtain ⟨η, n, s, m, c, hδ, hc, hprim, -, -, hcong⟩ := (hP δ hδβ).exists_string i hx
   have hX := stringLattice_succ_le_sup (hpA i) (hP γ hγβ).lattice_flip hprim
     (stringLattice_le_of_eq hpA (fun κ hκ => (hP κ (hκ.trans_lt hγβ)).toIsStable)
@@ -152,9 +153,7 @@ private theorem F_flipF_classes {β γ δ : I →₀ ℕ} {i : I} (hP : ∀ γ <
   have h3 := Submodule.map_mem_smul hG' (Submodule.map_mem_smul hF' hcong)
   simp only [map_sub] at h1 h2 h3
   refine ((S.isStringOperators i).F_flipF_stringVec_sub_mem_or (hpA i) hprim
-    ((S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim)
-    (S.flip_isStringOperators i) n s).imp
-      (fun h => ?_) (fun h => ?_)
+    (adString_eq_zero hprim) (S.flip_isStringOperators i) n s).imp (fun h => ?_) (fun h => ?_)
   · convert add_mem (smul_mono_right _ hX h) (sub_mem h1 h2) using 1
     abel
   · convert add_mem (smul_mono_right _ hX h) (sub_mem h1 h3) using 1
@@ -166,13 +165,13 @@ private theorem exists_flipF_of_isWord {β γ : I →₀ ℕ} {i : I} (hP : ∀ 
     (hβ : β = γ + single i 1) {w : V} (hw : S.IsWord γ w) :
     ∃ k δ y, β = δ + single k 1 ∧ y ∈ S.classes A δ ∧
       S.F i w - S.flipF k y ∈ maximalIdeal A • (S.lattice A β ⊔ S.flip.lattice A β) := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ i
+  have hγβ : γ < β := hβ ▸ lt_add_single γ i one_pos
   rcases eq_or_ne γ 0 with rfl | hγ
   · obtain rfl := isOperatorWord_zero.1 hw
     refine ⟨i, 0, S.u, hβ, IsOperatorWord.nil.mem_contentWordClasses, ?_⟩
     have hprim : (S.boson i).IsPrimitive (0 : ℕ) S.u := S.isPrimitive_u i
     have h1 := (S.flip_isStringOperators i).flipF_stringVec_sub_mem (hpA i) hprim
-      ((S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim) 0 0
+      (adString_eq_zero hprim) 0 0
     rw [ite_eq_right (lt_irrefl 0), ← (S.isStringOperators i).F_stringVec hprim.removeLeft_eq_zero
       le_rfl, stringVec_self, adString_zero] at h1
     have h2 := stringLattice_succ_le_sup (hpA i) (hP 0 hγβ).lattice_flip hprim
@@ -180,14 +179,10 @@ private theorem exists_flipF_of_isWord {β γ : I →₀ ℕ} {i : I} (hP : ∀ 
         (n := 0) (by simp) IsOperatorWord.nil.mem_contentWordLattice hprim)
     rw [← hβ] at h2
     simpa using neg_mem (smul_mono_right (maximalIdeal A) h2 h1)
-  · obtain ⟨k, δ, y, hγ', hy, hcong⟩ :=
-      exists_sub_apply_mem_of_mem_contentWordClasses (F := S.flip.F) hγ
-      ((hP γ hγβ).classes_flip.ge hw.mem_contentWordClasses)
-    have hδβ : δ < β := (hγ' ▸ lt_add_single δ k : δ < γ).trans hγβ
+  · obtain ⟨k, δ, y, hγ', hy, hcong⟩ := exists_sub_flipF_mem_of_mem_classes hγ
+      (hP γ hγβ).lattice_flip (hP γ hγβ).classes_flip hw.mem_contentWordClasses
+    have hδβ : δ < β := (hγ' ▸ lt_add_single δ k one_pos : δ < γ).trans hγβ
     have hyc : y ∈ S.classes A δ := (hP δ hδβ).classes_flip.le hy.mem_contentWordClasses
-    rw [flip_F] at hcong
-    replace hcong : w - S.flipF k y ∈ maximalIdeal A • S.flip.lattice A γ := hcong
-    rw [(hP γ hγβ).lattice_flip] at hcong
     have h1 := apply_mem_smul_contentWordLattice i hcong
     rw [← hβ, map_sub] at h1
     replace h1 := smul_mono_right (maximalIdeal A)
@@ -213,7 +208,7 @@ private theorem lattice_le_flip_sup {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoo
     rw [← S.flip_u]
     exact IsOperatorWord.nil.mem_contentWordLattice
   · obtain ⟨k, δ, y, hδ, hy, h⟩ := exists_flipF_of_isWord hpA hP hβ hv
-    rw [← (hP δ (hδ ▸ lt_add_single δ k)).classes_flip] at hy
+    rw [← (hP δ (hδ ▸ lt_add_single δ k one_pos)).classes_flip] at hy
     have h1 := flipF_mem_lattice_flip k (mem_contentWordLattice_of_mem_contentWordClasses hy)
     rw [← hδ] at h1
     simpa using add_mem (Submodule.mem_sup_right h) (Submodule.mem_sup_left h1)
@@ -236,14 +231,13 @@ private theorem IsLoopStep.flip {β : I →₀ ℕ} (hP : ∀ γ ≤ β, IsLoopS
   exists_string i x hx := by
     rw [(hP β le_rfl).classes_flip] at hx
     obtain ⟨γ, n, s, m, c, hβ, hc, hprim, hsm, hsn, h⟩ := (hP β le_rfl).exists_string i hx
-    have hm := (S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim
+    have hm := adString_eq_zero hprim
     have hΛ := stringLattice_le_of_eq hpA (fun κ hκ => (hP κ hκ).toIsStable) hβ hc hprim
     have h1 := flip_stringVec_sub_mem (hpA i) hprim.flip (flip_adString_eq_zero hprim hm) hsm hsn
     rw [stringLattice_flip (hpA i) hprim hm, TwoSidedBoson.flip_flip] at h1
     refine ⟨γ, n, min (n - s) (m - s), m, c, hβ, ?_, ?_, by omega, by omega, ?_⟩
     · rwa [(hP γ (hβ ▸ le_self_add)).lattice_flip]
-    · exact ⟨by simpa using hprim.removeRight_eq_zero, by simpa using hprim.removeLeft_eq_zero,
-        by simpa using hprim.scale_eq⟩
+    · exact (isPrimitive_flip_boson_iff S).2 hprim
     · rw [(hP β le_rfl).lattice_flip, stringVec_flip_boson]
       simpa only [sub_add_sub_cancel] using add_mem h (smul_mono_right _ hΛ h1)
 
@@ -279,7 +273,7 @@ private theorem classes_subset_flip {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoo
   · exact mem_contentWordClasses.2 ⟨S.u, by simp, by rwa [hL]⟩
   · obtain ⟨k, δ, y, hδ, hy, h⟩ := exists_flipF_of_isWord hpA hP hβ hv
     rw [lattice_flip_of_forall_lt hpA hP, sup_idem] at h
-    rw [← (hP δ (hδ ▸ lt_add_single δ k)).classes_flip] at hy
+    rw [← (hP δ (hδ ▸ lt_add_single δ k one_pos)).classes_flip] at hy
     have h1 := flipF_mem_classes_flip k hy
     rw [← hδ] at h1
     refine mem_contentWordClasses_of_sub_mem h1 ?_
@@ -297,21 +291,21 @@ private theorem classes_flip_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β,
 
 private theorem E_mem_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β, IsLoopStep S A γ)
     (hβ : β = γ + single j 1) {x : V} (hx : x ∈ S.lattice A β) : S.E j x ∈ S.lattice A γ := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ j
+  have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
   rw [← lattice_flip_of_forall_lt hpA hP] at hx
   have key : S.flip.lattice A β ≤ (S.lattice A γ).comap ((S.E j).restrictScalars A) := by
     refine contentWordLattice_le_iff.2 fun w hw => ?_
     rcases isOperatorWord_iff_eq_or_exists.1 hw with ⟨h, -⟩ | ⟨k, δ, v, hδ, hv, rfl⟩
     · exact absurd (h ▸ hγβ) not_lt_zero
     rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, flip_F]
-    have hδβ : δ < β := hδ ▸ lt_add_single δ k
+    have hδβ : δ < β := hδ ▸ lt_add_single δ k one_pos
     have hvL : v ∈ S.lattice A δ := (hP δ hδβ).lattice_flip.le hv.mem_contentWordLattice
     rcases eq_or_ne j k with rfl | hk
     · obtain rfl : γ = δ := add_right_cancel (hβ.symm.trans hδ)
       exact E_flipF_mem_lattice_of_isStable (hpA j)
         (fun κ hκ => (hP κ (hκ.trans_lt hγβ)).toIsStable) hvL
     · obtain ⟨η, hη, hη'⟩ := Finsupp.exists_eq_add_single_of_add_single_eq hk (hβ.symm.trans hδ)
-      have hηβ : η < β := (hη' ▸ lt_add_single η j : η < δ).trans hδβ
+      have hηβ : η < β := (hη' ▸ lt_add_single η j one_pos : η < δ).trans hδβ
       rw [S.E_flipF hk]
       exact flipF_mem_of_eq (hP γ hγβ).toIsStable (hP η hηβ).toIsStable hη
         ((hP δ hδβ).E_mem hη' hvL)
@@ -322,7 +316,7 @@ private theorem isStable_of_forall_isLoopStep {β : I →₀ ℕ} (hP : ∀ γ <
   lattice_flip := lattice_flip_of_forall_lt hpA hP
   E_mem h hx := E_mem_of_forall_lt hpA hP h hx
   flipE_mem {i γ x} h hx := by
-    rw [← (hP γ (h ▸ lt_add_single γ i)).lattice_flip, ← flip_E]
+    rw [← (hP γ (h ▸ lt_add_single γ i one_pos)).lattice_flip, ← flip_E]
     rw [← lattice_flip_of_forall_lt hpA hP] at hx
     exact E_mem_of_forall_lt (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP) h hx
 
@@ -337,7 +331,7 @@ private theorem E_flipF_classes_of_sub_mem [Algebra A K] [IsScalarTower A K V] {
     (h : S.flipF j y - S.F j y ∈ maximalIdeal A • S.lattice A β) :
     S.E j (S.flipF j v) ∈ S.classes A γ ∧
       S.F j (S.E j (S.flipF j v)) - S.flipF j v ∈ maximalIdeal A • S.lattice A β := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ j
+  have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
   have hE (x : V) (hx : x ∈ S.lattice A β) : S.E j x ∈ S.lattice A γ :=
     (hst β le_rfl).E_mem hβ hx
   have a1 := Submodule.map_mem_smul
@@ -365,8 +359,8 @@ private theorem E_flipF_classes_of_comm {β γ κ : I →₀ ℕ} {j : I}
     S.E j (S.flipF j v) ∈ maximalIdeal A • S.lattice A γ ∨
       S.E j (S.flipF j v) ∈ S.classes A γ ∧
         S.F j (S.E j (S.flipF j v)) - S.flipF j v ∈ maximalIdeal A • S.lattice A β := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ j
-  have hκβ : κ < β := (hγ ▸ lt_add_single κ j : κ < γ).trans hγβ
+  have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
+  have hκβ : κ < β := (hγ ▸ lt_add_single κ j one_pos : κ < γ).trans hγβ
   have hsβ := isStable_of_forall_isLoopStep hpA hP
   have hsγ := (hP γ hγβ).toIsStable
   have hF (x : V) (hx : x ∈ S.lattice A γ) : S.F j x ∈ S.lattice A β :=
@@ -406,11 +400,11 @@ private theorem E_flipF_classes {β γ : I →₀ ℕ} {j : I} (hP : ∀ γ < β
     S.E j (S.flipF j v) ∈ maximalIdeal A • S.lattice A γ ∨
       S.E j (S.flipF j v) ∈ S.classes A γ ∧
         S.F j (S.E j (S.flipF j v)) - S.flipF j v ∈ maximalIdeal A • S.lattice A β := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ j
+  have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
   have hsβ := isStable_of_forall_isLoopStep hpA hP
   have hst := isStable_of_forall_lt hP hsβ
   obtain ⟨η, n, s, m, c, hγ, hc, hprim, hsm, -, hd⟩ := (hP γ hγβ).exists_string j hv
-  have hm := (S.isStringOperators j).adString_eq_zero (S.isAdLocallyNilpotentOnKer j) hprim
+  have hm := adString_eq_zero hprim
   have hΛ : stringLattice A (S.boson j) m c n ≤ S.lattice A γ :=
     stringLattice_le_of_eq hpA (fun κ hκ => hst κ (hκ.trans hγβ.le)) hγ hc hprim
   have hΛ' : stringLattice A (S.boson j) m c (n + 1) ≤ S.lattice A β :=
@@ -442,13 +436,13 @@ private theorem E_flipF_isWord {β γ δ : I →₀ ℕ} {j k : I} (hP : ∀ γ 
     S.E j (S.flipF k v) ∈ maximalIdeal A • S.lattice A γ ∨
       S.E j (S.flipF k v) ∈ S.classes A γ ∧
         S.F j (S.E j (S.flipF k v)) - S.flipF k v ∈ maximalIdeal A • S.lattice A β := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ j
-  have hδβ : δ < β := hδ ▸ lt_add_single δ k
+  have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
+  have hδβ : δ < β := hδ ▸ lt_add_single δ k one_pos
   rcases eq_or_ne j k with rfl | hk
   · obtain rfl : γ = δ := add_right_cancel (hβ.symm.trans hδ)
     exact E_flipF_classes hpA hP hβ hv
   obtain ⟨η, hη, hη'⟩ := Finsupp.exists_eq_add_single_of_add_single_eq hk (hβ.symm.trans hδ)
-  have hηβ : η < β := (hη' ▸ lt_add_single η j : η < δ).trans hδβ
+  have hηβ : η < β := (hη' ▸ lt_add_single η j one_pos : η < δ).trans hδβ
   rw [S.E_flipF hk]
   refine ((hP δ hδβ).E_classes hη' hv).imp (fun h => ?_) (fun h => ⟨?_, ?_⟩)
   · exact Submodule.map_mem_smul
@@ -464,33 +458,37 @@ private theorem E_classes_of_forall_lt {β γ : I →₀ ℕ} {j : I} (hP : ∀ 
     (hβ : β = γ + single j 1) {x : V} (hx : x ∈ S.classes A β) :
     S.E j x ∈ maximalIdeal A • S.lattice A γ ∨
       S.E j x ∈ S.classes A γ ∧ S.F j (S.E j x) - x ∈ maximalIdeal A • S.lattice A β := by
-  have hγβ : γ < β := hβ ▸ lt_add_single γ j
+  have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
   have hsβ := isStable_of_forall_isLoopStep hpA hP
-  rw [← classes_flip_of_forall_lt hpA hP] at hx
-  obtain ⟨k, δ, v, hδ, hv, hcong⟩ :=
-    exists_sub_apply_mem_of_mem_contentWordClasses (F := S.flip.F) hγβ.ne_bot hx
-  rw [flip_F] at hcong
-  replace hcong : x - S.flipF k v ∈ maximalIdeal A • S.flip.lattice A β := hcong
-  rw [hsβ.lattice_flip] at hcong
+  obtain ⟨k, δ, v, hδ, hv, hcong⟩ := exists_sub_flipF_mem_of_mem_classes hγβ.ne_bot
+    hsβ.lattice_flip (classes_flip_of_forall_lt hpA hP) hx
   have e1 := Submodule.map_mem_smul (fun x hx => hsβ.E_mem hβ hx) hcong
   have e2 := apply_mem_smul_contentWordLattice j e1
   rw [← hβ] at e2
   simp only [map_sub] at e1 e2
-  refine (E_flipF_isWord hpA hP hβ hδ ((hP δ (hδ ▸ lt_add_single δ k)).classes_flip.le
+  refine (E_flipF_isWord hpA hP hβ hδ ((hP δ (hδ ▸ lt_add_single δ k one_pos)).classes_flip.le
     hv.mem_contentWordClasses)).imp (fun h => by simpa using add_mem e1 h) fun h => ⟨?_, ?_⟩
   · exact mem_contentWordClasses_of_sub_mem h.1 e1
   · convert sub_mem (add_mem e2 h.2) hcong using 1
     abel
+
+/-- Step 3 for the operators `Eⱼ'`, by exchanging the sides. -/
+private theorem flipE_classes_of_forall_lt {β γ : I →₀ ℕ} {j : I}
+    (hP : ∀ γ < β, IsLoopStep S A γ) (hβ : β = γ + single j 1) {x : V} (hx : x ∈ S.classes A β) :
+    S.flipE j x ∈ maximalIdeal A • S.lattice A γ ∨ S.flipE j x ∈ S.classes A γ ∧
+      S.flipF j (S.flipE j x) - x ∈ maximalIdeal A • S.lattice A β := by
+  have hγβ : γ < β := hβ ▸ lt_add_single γ j one_pos
+  rw [← classes_flip_of_forall_lt hpA hP] at hx
+  rw [← (hP γ hγβ).classes_flip, ← (hP γ hγβ).lattice_flip,
+    ← lattice_flip_of_forall_lt hpA hP, ← flip_E, ← flip_F]
+  exact E_classes_of_forall_lt (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP) hβ hx
 
 /-! ### Step 4: the classes as members of strings -/
 
 /-- If `x ≡ Fᵢ' v` for a class `v` that is congruent to a member of a string, then so is `x`. -/
 private theorem exists_string_of_flipF {β γ : I →₀ ℕ} {i : I} (hst : ∀ κ ≤ β, IsStable S A κ)
     (hγ : IsLoopStep S A γ) (hβ : β = γ + single i 1) {x v : V} (hv : v ∈ S.classes A γ)
-    (hx : S.flipF i v - x ∈ maximalIdeal A • S.lattice A β) :
-    ∃ (γ : I →₀ ℕ) (n s m : ℕ) (c : V), β = γ + single i n ∧ c ∈ S.lattice A γ ∧
-      (S.boson i).IsPrimitive m c ∧ s ≤ m ∧ s ≤ n ∧
-      x - (S.boson i).stringVec c n s ∈ maximalIdeal A • S.lattice A β := by
+    (hx : S.flipF i v - x ∈ maximalIdeal A • S.lattice A β) : IsStringClass S A i β x := by
   obtain ⟨δ, n, s, m, c, hδ, hc, hprim, hsm, hsn, h⟩ := hγ.exists_string i hv
   have hβδ : β = δ + single i (n + 1) := by rw [hβ, hδ, single_add, add_assoc]
   have h1 := Submodule.map_mem_smul
@@ -498,7 +496,7 @@ private theorem exists_string_of_flipF {β γ : I →₀ ℕ} {i : I} (hst : ∀
   have h2 := smul_mono_right (maximalIdeal A)
     (stringLattice_le_of_eq hpA hst hβδ hc hprim)
     ((S.flip_isStringOperators i).flipF_stringVec_sub_mem (hpA i) hprim
-      ((S.isStringOperators i).adString_eq_zero (S.isAdLocallyNilpotentOnKer i) hprim) n s)
+      (adString_eq_zero hprim) n s)
   refine ⟨δ, n + 1, if n < m then s + 1 else s, m, c, hβδ, hc, hprim, by split_ifs <;> omega,
     by split_ifs <;> omega, ?_⟩
   rw [map_sub] at h1
@@ -506,10 +504,7 @@ private theorem exists_string_of_flipF {β γ : I →₀ ℕ} {i : I} (hst : ∀
   abel
 
 private theorem exists_string_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β, IsLoopStep S A γ) (i : I)
-    {x : V} (hx : x ∈ S.classes A β) :
-    ∃ (γ : I →₀ ℕ) (n s m : ℕ) (c : V), β = γ + single i n ∧ c ∈ S.lattice A γ ∧
-      (S.boson i).IsPrimitive m c ∧ s ≤ m ∧ s ≤ n ∧
-      x - (S.boson i).stringVec c n s ∈ maximalIdeal A • S.lattice A β := by
+    {x : V} (hx : x ∈ S.classes A β) : IsStringClass S A i β x := by
   have hxL := mem_contentWordLattice_of_mem_contentWordClasses hx
   by_cases hi : β i = 0
   · obtain ⟨m, hm⟩ :=
@@ -517,16 +512,11 @@ private theorem exists_string_of_forall_lt {β : I →₀ ℕ} (hP : ∀ γ < β
     exact ⟨β, 0, 0, m, x, by simp, hxL, hm, Nat.zero_le _, le_rfl, by simp⟩
   obtain ⟨γ, hβ⟩ : ∃ γ, β = γ + single i 1 := ⟨β - single i 1,
     (Finsupp.sub_add_single_one_cancel hi).symm⟩
-  have hγβ : γ < β := hβ ▸ lt_add_single γ i
+  have hγβ : γ < β := hβ ▸ lt_add_single γ i one_pos
   have hsβ := isStable_of_forall_isLoopStep hpA hP
   have hst := isStable_of_forall_lt hP hsβ
   rcases E_classes_of_forall_lt hpA hP hβ hx with hE | ⟨hE, hFE⟩
-  · have hx' := hx
-    rw [← classes_flip_of_forall_lt hpA hP] at hx'
-    have h := E_classes_of_forall_lt (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP)
-      hβ hx'
-    rw [(hP γ hγβ).lattice_flip, (hP γ hγβ).classes_flip, hsβ.lattice_flip, flip_E, flip_F] at h
-    rcases h with hE' | ⟨hE', hFE'⟩
+  · rcases flipE_classes_of_forall_lt hpA hP hβ hx with hE' | ⟨hE', hFE'⟩
     · subst hβ
       obtain ⟨m, c, hprim, hc, h⟩ := exists_isPrimitive_sub_mem (hpA i) hst hxL hE hE'
       exact ⟨_, 0, 0, m, c, by simp, hc, hprim, Nat.zero_le _, le_rfl, by simpa using h⟩
@@ -547,12 +537,7 @@ private theorem isLoopStep (β : I →₀ ℕ) : IsLoopStep S A β := by
       toIsStable := isStable_of_forall_isLoopStep hpA hP
       classes_flip := classes_flip_of_forall_lt hpA hP
       E_classes := fun h hx => E_classes_of_forall_lt hpA hP h hx
-      flipE_classes := fun {i γ x} h hx => by
-        have hγβ : γ < β := h ▸ lt_add_single γ i
-        rw [← classes_flip_of_forall_lt hpA hP] at hx
-        rw [← (hP γ hγβ).classes_flip, ← (hP γ hγβ).lattice_flip,
-          ← lattice_flip_of_forall_lt hpA hP, ← flip_E, ← flip_F]
-        exact E_classes_of_forall_lt (param_flip_mem hpA) (isLoopStep_flip_of_forall_lt hpA hP) h hx
+      flipE_classes := fun h hx => flipE_classes_of_forall_lt hpA hP h hx
       exists_string := fun i _ hx => exists_string_of_forall_lt hpA hP i hx }
 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. Then
@@ -598,6 +583,13 @@ theorem flipF_mem_classes (hx : x ∈ S.classes A β) :
 theorem E_mem_smul_lattice {J : Ideal A} (hx : x ∈ J • S.lattice A (β + single i 1)) :
     S.E i x ∈ J • S.lattice A β :=
   Submodule.map_mem_smul (fun _ => E_mem_lattice hpA i) hx
+
+/-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. If
+`x` is congruent to `Fᵢ y` modulo an ideal multiple of the lattice, then `Eᵢ x` is congruent to
+`y`. -/
+theorem E_sub_mem_of_sub_F_mem {J : Ideal A} {y : V}
+    (h : x - S.F i y ∈ J • S.lattice A (β + single i 1)) : S.E i x - y ∈ J • S.lattice A β := by
+  simpa only [map_sub, E_F_eq_self] using E_mem_smul_lattice hpA i h
 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. Then
 `Eᵢ'` preserves congruences modulo an ideal multiple of the lattices. -/

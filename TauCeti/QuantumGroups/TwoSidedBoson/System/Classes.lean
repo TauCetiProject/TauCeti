@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.System.Loop
 import Mathlib.Data.Finsupp.WellFounded
+import TauCeti.Data.Finsupp.AddSingle
 
 /-!
 # The classes of a two-sided boson system are linearly independent
@@ -15,7 +16,8 @@ Let `S` be a `TauCeti.BosonSystem` with `u ≠ 0`, and let `A` be a local ring w
 such that every parameter of `S` is the image of an element of `𝔪`. The classes of the words in the
 lowering operators `Fᵢ` span the lattice `L_β` modulo `𝔪`. This file proves that distinct classes
 are linearly independent, so that they form a basis of `L_β / 𝔪 L_β`, and that `Eᵢ` and `Fᵢ` are
-inverse to each other on them. All statements are about representatives in `L_β`.
+partial inverses of each other on them: `Fᵢ` is injective on the classes, `Eᵢ` inverts it on its
+image, and `Eᵢ` sends the other classes to zero. All statements are about representatives in `L_β`.
 
 ## Main results
 
@@ -112,17 +114,15 @@ theorem coeff_mem_of_sum_mem (hu : S.u ≠ 0) {ι : Type*} {β : I →₀ ℕ} (
     rcases eq_or_ne β 0 with rfl | hβ
     · exact coeff_mem_of_sum_mem_zero hu t b a hb hne hsum hi
     obtain ⟨j, γ, y, rfl, hy, hcong⟩ := exists_sub_apply_mem_of_mem_contentWordClasses hβ (hb i hi)
-    have hγ : γ < γ + single j 1 :=
-      lt_add_of_pos_right γ (pos_iff_ne_zero.2 (single_ne_zero.2 one_ne_zero))
+    have hγ : γ < γ + single j 1 := lt_add_single γ j one_pos
     refine coeff_mem_of_sum_mem_step hpA
       (fun t b a hb hne hsum i hi => ih γ hγ t b a hb hne hsum hi) t b a hb hne
       (E_mem_smul_lattice hpA j hsum) hi fun h => ?_
-    have h1 := E_mem_smul_lattice hpA j hcong
-    rw [map_sub, E_F_eq_self] at h1
+    have h1 := E_sub_mem_of_sub_F_mem hpA j hcong
     have h2 := ih γ hγ {i} (fun _ => y) (fun _ => 1) (fun _ _ => hy.mem_contentWordClasses)
       (fun k hk l hl _ => (mem_singleton.1 hk).trans (mem_singleton.1 hl).symm)
       (by simpa using sub_mem h h1) (mem_singleton_self i)
-    exact (Ideal.ne_top_iff_one _).1 (maximalIdeal.isMaximal A).ne_top h2
+    exact notMem_maximalIdeal.2 isUnit_one h2
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`.
 If `Eⱼ` maps `∑ aᵢ bᵢ` to zero modulo `𝔪`, for pairwise incongruent members `bᵢ` of the classes,
@@ -144,13 +144,14 @@ theorem coeff_mem_of_E_sum_mem {ι : Type*} {γ : I →₀ ℕ} {j : I} (t : Fin
 and let `u ≠ 0`. Then no class is zero modulo `𝔪`. -/
 theorem notMem_smul_of_mem_classes (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V} (hx : x ∈ S.classes A β) :
     x ∉ maximalIdeal A • S.lattice A β := fun h =>
-  (Ideal.ne_top_iff_one _).1 (maximalIdeal.isMaximal A).ne_top <|
+  notMem_maximalIdeal.2 isUnit_one <|
     coeff_mem_of_sum_mem hpA hu {()} (fun _ => x) (fun _ => 1) (fun _ _ => hx)
       (fun _ _ _ _ _ => rfl) (by simpa using h) (mem_singleton_self ())
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`.
-Then **the operators `Eᵢ` and `Fᵢ` are inverse to each other on the classes**: modulo `𝔪`,
-`Eᵢ y ≡ x` if and only if `Fᵢ x ≡ y`. -/
+Then **the operators `Eᵢ` and `Fᵢ` are partial inverses of each other on the classes**: for classes
+`x` and `y`, modulo `𝔪`, `Eᵢ y ≡ x` if and only if `Fᵢ x ≡ y`. The operator `Eᵢ` can send
+a class to zero modulo `𝔪`, so it is not an inverse of `Fᵢ` on all classes. -/
 theorem E_sub_mem_iff_F_sub_mem {β : I →₀ ℕ} {i : I} {x y : V}
     (hx : x ∈ S.classes A β) (hy : y ∈ S.classes A (β + single i 1)) :
     S.E i y - x ∈ maximalIdeal A • S.lattice A β ↔
@@ -167,10 +168,7 @@ theorem E_sub_mem_iff_F_sub_mem {β : I →₀ ℕ} {i : I} {x y : V}
     · have h2 := apply_mem_smul_contentWordLattice i h
       rw [map_sub] at h2
       simpa using sub_mem h1 h2
-  · intro h
-    have h1 := E_mem_smul_lattice hpA i h
-    rw [map_sub, E_F_eq_self] at h1
-    simpa using neg_mem h1
+  · exact fun h => E_sub_mem_of_sub_F_mem hpA i (by simpa using neg_mem h)
 
 /-- Let every parameter be the image of an element of the maximal ideal `𝔪` of the local ring `A`,
 and let `u ≠ 0`. Then **the class of `u` is the only class killed by every `Eᵢ`**: a class with
@@ -179,8 +177,7 @@ theorem eq_zero_of_forall_E_mem (hu : S.u ≠ 0) {β : I →₀ ℕ} {x : V} (hx
     (h : ∀ i γ, β = γ + single i 1 → S.E i x ∈ maximalIdeal A • S.lattice A γ) : β = 0 := by
   by_contra hβ
   obtain ⟨i, γ, y, rfl, hy, h1⟩ := exists_sub_apply_mem_of_mem_contentWordClasses hβ hx
-  have h2 := E_mem_smul_lattice hpA i h1
-  rw [map_sub, E_F_eq_self] at h2
+  have h2 := E_sub_mem_of_sub_F_mem hpA i h1
   exact notMem_smul_of_mem_classes hpA hu hy.mem_contentWordClasses
     (by simpa using sub_mem (h i γ rfl) h2)
 

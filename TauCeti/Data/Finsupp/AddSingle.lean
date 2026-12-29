@@ -5,22 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Finsupp
+public import Mathlib.Data.Finsupp.Order
 
 /-!
-# Two decompositions of a finitely supported function with a single-coordinate summand
+# Adding a single-coordinate function to a finitely supported function
 
-If `f + single i a = g + single j b` for two different indices `i` and `j`, then both sides are
+Adding a positive value at one coordinate makes a finitely supported function strictly larger. If
+`f + single i a = g + single j b` for two different indices `i` and `j`, then both sides are
 `h + single i a + single j b` for one function `h`.
 
 ## Main results
 
+* `Finsupp.lt_add_single`: `f < f + single i a` for `a > 0`.
 * `Finsupp.exists_eq_add_single_of_add_single_eq`: the existence of `h`.
 -/
 
 public section
 
 namespace Finsupp
+
+/-- Adding a positive value at one coordinate strictly increases a finitely supported function. -/
+theorem lt_add_single {ι M : Type*} [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M]
+    (f : ι →₀ M) (i : ι) {a : M} (ha : 0 < a) : f < f + single i a :=
+  lt_add_of_pos_right f <| (single_nonneg.2 ha.le).lt_of_ne' (single_ne_zero.2 ha.ne')
 
 /-- If `f + single i a = g + single j b` with `i ≠ j`, then `f` is `h + single j b` and `g` is
 `h + single i a` for one function `h`. -/
