@@ -65,6 +65,8 @@ onto `A`. There `π` is a nonzerodivisor, so the ghost map is injective.
 * `TauCeti.RamifiedWittVector.verschiebung_pow_mul_verschiebung_pow`,
   `TauCeti.RamifiedWittVector.verschiebung_pow_pow_succ`: the `n`-fold product formula
   `Vⁿ x * Vⁿ y = πⁿ Vⁿ (x y)` and the powers `(Vⁿ x) ^ (k + 1) = π ^ (n k) Vⁿ (x ^ (k + 1))`.
+* `TauCeti.RamifiedWittVector.truncate_eq_zero_of_truncate_mul_eq_zero`: if `π` vanishes in `A`,
+  a vector whose zeroth coordinate is a nonzerodivisor can be cancelled modulo truncations.
 * `TauCeti.RamifiedWittVector.coeff_succ_algebraMap_mul`: if `π` vanishes in `A`, then
   `π (x_0, x_1, …) = (0, x_0 ^ q, x_1 ^ q, …)`.
 * `TauCeti.RamifiedWittVector.coeff_algebraMap_pow_mul`: if `π` maps to `0` in `A`, the
@@ -191,6 +193,13 @@ theorem map_verschiebung (f : A →ₐ[O] B) (u : W A) :
     map f (verschiebung u) = verschiebung (map f u) :=
   map_shift f u
 
+/-- The powers of the Verschiebung are natural in the coefficient algebra. -/
+@[simp]
+theorem map_verschiebung_pow (f : A →ₐ[O] B) (n : ℕ) (u : W A) :
+    map f ((verschiebung ^ n) u) = (verschiebung ^ n) (map f u) := by
+  simpa only [pow_apply_eq_iterate] using
+    Function.Semiconj.iterate_right (f := map f) (map_verschiebung f) n u
+
 theorem ghostComponent_zero_verschiebung (u : W A) : ghostComponent 0 (verschiebung u) = 0 := by
   simp
 
@@ -230,6 +239,11 @@ theorem verschiebung_frobenius (hπ : algebraMap O A π = 0) (x : W A) :
   ext (_ | n) <;>
     simp [coeff_frobenius_of_algebraMap_eq_zero hπ, -frobenius_verschiebung,
       (Nat.card_pos (α := ResidueField O)).ne']
+
+/-- If `π` maps to `0` in `A`, then `V 1 = π`. -/
+theorem verschiebung_one (hπ : algebraMap O A π = 0) :
+    verschiebung (1 : W A) = algebraMap O (W A) π := by
+  simpa using verschiebung_frobenius hπ (1 : W A)
 
 section VerschiebungIdeal
 
@@ -441,6 +455,35 @@ theorem verschiebung_pow_frobenius_pow (hπ : algebraMap O A π = 0) (n : ℕ) (
       verschiebung_frobenius hπ, ← Algebra.smul_def, map_smul, ih, Algebra.smul_def,
       ← mul_assoc, pow_succ']
 
+/-- If `π = 0` in `A`, then the first `n` coordinates of `π ^ n x` vanish. -/
+theorem truncate_algebraMap_self_pow_mul (hπ : algebraMap O A π = 0) (n : ℕ) (x : W A) :
+    truncate n (algebraMap O (W A) π ^ n * x) = 0 := by
+  rw [← verschiebung_pow_frobenius_pow hπ, truncate_verschiebung_pow]
+
+/-- **Cancellation modulo truncations.** If `π` vanishes in `A`, `ξ_0` is a nonzerodivisor of `A`
+and the first `n` coordinates of `ξ x` vanish, then so do those of `x`. -/
+theorem truncate_eq_zero_of_truncate_mul_eq_zero (hπ : algebraMap O A π = 0) {ξ x : W A} {n : ℕ}
+    (hξ₀ : ξ.coeff 0 ∈ nonZeroDivisors A) (h : truncate n (ξ * x) = 0) : truncate n x = 0 := by
+  induction n generalizing ξ x with
+  | zero => exact Subsingleton.elim _ _
+  | succ n ih =>
+    have hc := (mem_ker_truncate _).1 (RingHom.mem_ker.2 h)
+    have hx : x.coeff 0 = 0 := mem_nonZeroDivisors_iff_left.1 hξ₀ _ <| by
+      rw [← mul_coeff_zero, hc 0 n.succ_pos]
+    obtain ⟨y, rfl⟩ : ∃ y, verschiebung y = x := ⟨_, verschiebung_mk_coeff_succ hx⟩
+    -- `ξ V(y) = V(F(ξ) y)`, so the first `n` coordinates of `F(ξ) y` vanish
+    have hy := ih (ξ := frobenius ξ) (x := y)
+      (by simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using pow_mem hξ₀ q) <|
+        RingHom.mem_ker.1 <| (mem_ker_truncate _).2 fun i hi ↦ by
+          rw [mul_comm, ← verschiebung_coeff_succ, verschiebung_mul_frobenius, mul_comm]
+          exact hc _ (Nat.succ_lt_succ hi)
+    refine RingHom.mem_ker.1 <| (mem_ker_truncate _).2 fun i hi ↦ ?_
+    cases i with
+    | zero => exact hx
+    | succ i =>
+      rw [verschiebung_coeff_succ]
+      exact (mem_ker_truncate _).1 (RingHom.mem_ker.2 hy) i (Nat.lt_of_succ_lt_succ hi)
+
 /-- When `π` vanishes and the `q`-power map is onto, the `π`-adic filtration on Witt vectors
 is the truncation filtration. No injectivity of the power map is needed. -/
 theorem pow_dvd_iff_truncate_eq_zero (hπ : algebraMap O A π = 0)
@@ -448,7 +491,7 @@ theorem pow_dvd_iff_truncate_eq_zero (hπ : algebraMap O A π = 0)
     algebraMap O (W A) π ^ n ∣ x ↔ truncate n x = 0 := by
   constructor
   · rintro ⟨y, rfl⟩
-    rw [← verschiebung_pow_frobenius_pow hπ, truncate_verschiebung_pow]
+    exact truncate_algebraMap_self_pow_mul hπ n y
   · rw [truncate_eq_zero_iff_exists_verschiebung_pow]
     rintro ⟨y, rfl⟩
     obtain ⟨z, rfl⟩ := (frobenius_surjective hπ hq).iterate n y

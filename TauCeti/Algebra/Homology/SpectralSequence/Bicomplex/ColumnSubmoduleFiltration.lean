@@ -147,6 +147,13 @@ theorem totalColumnFiltration_F_eq_bot_of_lt {s : ℤ} {n : ℕ} (hs : n < s) :
   | add x y _ _ hx hy => rw [hx, hy, add_zero]
   | ι s' t h hs' x => omega
 
+/-- No differential `d_{r'}`, `r' ≥ r`, leaves the position `(s, n)` when `n + 1 < s + r`: the
+condition of `CochainComplex.SubmoduleFiltration.pageToHomologyGr`. -/
+theorem totalColumnFiltration_F_inf_map_d_eq_bot {r s : ℤ} {n : ℕ} (h : n + 1 < s + r) :
+    K.totalColumnFiltration.F (s + r) (n + 1) ⊓
+      (K.totalColumnFiltration.F s n).map ((K.total (up ℕ)).d n (n + 1)).hom = ⊥ := by
+  rw [K.totalColumnFiltration_F_eq_bot_of_lt (by push_cast; omega), bot_inf_eq]
+
 /-- An element of `Fˢ` is congruent modulo `Fˢ⁺¹` to its component in the column `s`. -/
 theorem sub_ιTotal_πTotalProduct_totalToTotalProduct_mem {s t n : ℕ} (h : s + t = n)
     {x : (K.total (up ℕ)).X n} (hx : x ∈ K.totalColumnFiltration.F s n) :

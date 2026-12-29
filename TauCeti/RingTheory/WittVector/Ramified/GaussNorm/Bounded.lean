@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PowMul
 public import Mathlib.RingTheory.Localization.Away.Basic
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Data.Set.Restrict
 
 /-!
@@ -58,6 +59,8 @@ localization depends neither on `A⁺` nor on `ϖ`.
   perfect and `f` is power-multiplicative.
 * `TauCeti.RamifiedWittVector.boundedFrobenius_boundedVerschiebung`: `F (V x) = π x`. So the image
   of the Frobenius contains all multiples of `π`, for every `A`.
+* `TauCeti.RamifiedWittVector.exists_boundedTeichmuller_pow_mul_eq_mapBounded`: multiplication by a
+  power of `[ϖ]` makes a bounded vector integral if `f(ϖ) < 1`.
 * `TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`: the bounded vectors are
   `W(A⁺)[1 / [ϖ]]`.
 
@@ -511,6 +514,28 @@ theorem mapBounded_teichmuller (b : B) :
       boundedTeichmuller hf hO hπ (b : A) :=
   Subtype.ext (by simp)
 
+/-- **Small elements clear denominators.** Let `A⁺` be a subalgebra of `A` with
+`{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. If `f(ϖ) < 1`, then every bounded ramified Witt vector over `A` becomes a
+ramified Witt vector over `A⁺` after multiplication by a power of `[ϖ]`. -/
+theorem exists_boundedTeichmuller_pow_mul_eq_mapBounded (hB' : ∀ a, f a < 1 → a ∈ B) {ϖ : A}
+    (hϖ : f ϖ < 1) (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
+    ∃ (k : ℕ) (w : W B),
+      boundedTeichmuller hf hO hπ ϖ ^ k * x = mapBounded hf hO hπ hB w := by
+  obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
+  have h1 : f 1 ≤ 1 := by simpa using hO 1
+  have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
+  -- choose `k` with `M f(ϖ) ^ k < 1`; then all coordinates of `[ϖ] ^ k x` lie in `A⁺`
+  obtain ⟨k, hk⟩ := exists_mul_pow_lt M hϖ zero_lt_one
+  have hcoeff (n : ℕ) : f ((ϖ ^ k) ^ q ^ n * (x : W A).coeff n) < 1 := by
+    calc _ ≤ (f ϖ ^ k) ^ q ^ n * M ^ q ^ n := by
+          grw [map_mul_le_mul, map_pow_le_pow' h1, map_pow_le_pow' h1, hM n]
+      _ < 1 := by
+          rw [← mul_pow, mul_comm]
+          exact pow_lt_one₀ (by positivity) hk (pow_ne_zero n Nat.card_pos.ne')
+  refine ⟨k, mk fun n ↦ ⟨_, hB' _ (hcoeff n)⟩, Subtype.ext ?_⟩
+  ext n
+  simp [← map_pow, coeff_teichmuller_mul]
+
 /-- **The bounded ramified Witt vectors over `A` are `W(A⁺)[1 / [ϖ]]`**, for a subalgebra `A⁺` of
 `A` with `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}` and an element `ϖ ∈ A⁺` which is a unit of `A` with `f(ϖ) < 1`,
 for instance the ring of integral elements and a pseudouniformizer of a perfectoid Tate pair. -/
@@ -527,23 +552,8 @@ theorem isLocalizationAway_boundedSubalgebra (hB' : ∀ a, f a < 1 → a ∈ B) 
     ⟨0, by rw [mapBounded_injective hf hO hπ hB h]⟩
   · rw [hmap, mapBounded_teichmuller]
     exact hϖ.map _
-  · obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
-    have h1 : f 1 ≤ 1 := by simpa using hO 1
-    have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
-    -- choose `k` with `f(ϖ) ^ k M < 1`; then all coordinates of `[ϖ] ^ k x` lie in `A⁺`
-    obtain ⟨k, hk⟩ := exists_pow_lt_of_lt_one (inv_pos.2 (by positivity : 0 < M + 1)) hϖ1
-    have hlt : f (ϖ : A) ^ k * M < 1 := by
-      rw [← one_div, lt_div_iff₀ (by positivity)] at hk
-      exact (mul_le_mul_of_nonneg_left (by linarith) (by positivity)).trans_lt hk
-    have hcoeff (n : ℕ) : f (((ϖ : A) ^ k) ^ q ^ n * (x : W A).coeff n) < 1 := by
-      calc _ ≤ (f (ϖ : A) ^ k) ^ q ^ n * M ^ q ^ n := by
-            grw [map_mul_le_mul, map_pow_le_pow' h1, map_pow_le_pow' h1, hM n]
-        _ < 1 := by
-            rw [← mul_pow]
-            exact pow_lt_one₀ (by positivity) hlt (pow_ne_zero n Nat.card_pos.ne')
-    refine ⟨k, mk fun n ↦ ⟨_, hB' _ (hcoeff n)⟩, Subtype.ext ?_⟩
-    ext n
-    simp [hmap, ← map_pow, mul_comm (x : W A), coeff_teichmuller_mul]
+  · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hO hπ hB hB' hϖ1 x
+    exact ⟨k, w, by rw [hmap, hmap, mapBounded_teichmuller, mul_comm, hw]⟩
 
 end Localization
 

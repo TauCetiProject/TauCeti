@@ -27,16 +27,20 @@ counts the steps conjugate gradients take exactly:
   and only if `k < g` (`Matrix.IsCGIterate.energyNorm_sub_inv_mulVec_lt_iff`).
 
 So the method improves at every step until it reaches the solution, at step `g` and not
-before. For the first statement, the error of the `k`-th iterate is `p(A) e₀` with `p(0) = 1`
-and `deg p ≤ k`; if it vanishes, `p` annihilates `r₀ = −A e₀`, so it vanishes on the support of
-`μ` and has at least `g` roots. For the second, an iterate whose error does not decrease is also
+before. For the first statement, the residual of the `k`-th iterate is `p(A) r₀` with `p(0) = 1`
+and `deg p ≤ k`; if it vanishes, `p` annihilates `r₀`, so it vanishes on the support of `μ` and
+has at least `g` roots. For the second, an iterate whose error does not decrease is also
 the next iterate, so its residual lies in, and is orthogonal to, the next Krylov space; it is
 therefore `0`.
 
 ## Main results
 
-* `Matrix.IsCGIterate.energyNorm_sub_le_of_abs_eval_le`: a bound on a normalized residual polynomial
-  at the eigenvalues gives the same relative bound on the energy error.
+* `Matrix.PosDef.energyNorm_sub_inv_mulVec_sq`: for every `x`, `‖x − A⁻¹ b‖_A² = ∫ t⁻¹ dν` with the
+  scalar spectral measure `ν` of `A` at the residual `b − A x`.
+* `Matrix.IsCGIterate.energyNorm_sub_le_of_forall_mem_support`: a bound on a normalized residual
+  polynomial on the support of the scalar spectral measure of `A` at the initial error gives the
+  same relative bound on the energy error.
+* `Matrix.IsCGIterate.energyNorm_sub_le_of_abs_eval_le`: the same from a bound at all eigenvalues.
 * `Matrix.PosSemidef.energyNorm_aeval_mulVec_sq_eq_sum`: if the spectral measure of `A` at `e` is
   `∑ i ∈ s, w i • δ_(x i)`, then `‖p(A) e‖_A² = ∑ i ∈ s, w i * x i * p(x i)²`.
 * `Matrix.PosDef.isCGIterate_inv_mulVec_add_aeval_mulVec_iff`: the `k`-th error is `p(A) e₀` if
@@ -71,20 +75,31 @@ open scoped ComplexOrder NNReal
 
 namespace Matrix
 
+/-- A real polynomial of degree at most `k` with value one at zero bounds the relative energy error
+of conjugate gradients by its largest absolute value on the support of the scalar spectral measure
+of `A` at the initial error, that is, on the eigenvalues of `A` whose eigenspaces are not orthogonal
+to the initial error. -/
+theorem IsCGIterate.energyNorm_sub_le_of_forall_mem_support {ι : Type*} [Fintype ι]
+    [DecidableEq ι] {𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) {b x₀ x : ι → 𝕜}
+    {k : ℕ} (hx : IsCGIterate A b x₀ k x) {p : ℝ[X]} (hp : p.natDegree ≤ k)
+    (hp0 : p.eval 0 = 1) {M : ℝ}
+    (hM : ∀ t ∈ (hA.isHermitian.vectorSpectralMeasure (x₀ - A⁻¹ *ᵥ b)).support, |p.eval t| ≤ M) :
+    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
+  have hp' : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans hp
+  refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hp'
+    (by rw [eval_zero_map, hp0, map_one])).trans ?_
+  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
+  exact hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _ hM
+
 /-- A real polynomial of degree at most `k` with value one at zero bounds the relative
 energy error of conjugate gradients by its largest absolute value on the spectrum. -/
 theorem IsCGIterate.energyNorm_sub_le_of_abs_eval_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     {𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) {b x₀ x : ι → 𝕜} {k : ℕ}
     (hx : IsCGIterate A b x₀ k x) {p : ℝ[X]} (hp : p.natDegree ≤ k)
     (hp0 : p.eval 0 = 1) {M : ℝ} (hM : ∀ i, |p.eval (hA.isHermitian.eigenvalues i)| ≤ M) :
-    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
-  have hp' : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans hp
-  refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hp'
-    (by rw [eval_zero_map, hp0, map_one])).trans ?_
-  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
-  exact hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _
-    fun _ ht ↦ hA.isHermitian.support_vectorSpectralMeasure_subset
-      (s := {t | |p.eval t| ≤ M}) hM _ ht
+    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) :=
+  hx.energyNorm_sub_le_of_forall_mem_support hA hp hp0 fun _ ht ↦
+    hA.isHermitian.support_vectorSpectralMeasure_subset (s := {t | |p.eval t| ≤ M}) hM _ ht
 
 /-- **The energy norm for a finite spectral measure.** If the scalar spectral measure of the
 positive semidefinite matrix `A` at `e` is `∑ i ∈ s, w i • δ_(x i)`, then the squared energy
@@ -142,6 +157,24 @@ theorem PosDef.isCGIterate_inv_mulVec_add_aeval_mulVec_iff {ι 𝕜 : Type*} [Fi
     rw [← aeval_X_pow (R := ℝ) A, hX', star_neg, neg_dotProduct_neg,
       ← hA.isHermitian.pairing_vectorSpectralMeasure, this, RCLike.ofReal_zero]
 
+/-- For positive definite `A`, the squared energy norm of the error `x − A⁻¹ b` of any vector `x` is
+the integral of `t⁻¹` against the scalar spectral measure of `A` at the residual `b − A x`. -/
+theorem PosDef.energyNorm_sub_inv_mulVec_sq {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) (b x : ι → 𝕜) :
+    energyNorm A (x - A⁻¹ *ᵥ b) ^ 2 =
+      ∫ t, t⁻¹ ∂hA.isHermitian.vectorSpectralMeasure (b - A *ᵥ x) := by
+  -- the residual is `A e` for `e = A⁻¹ b − x`, so the integral is `∫ t² t⁻¹ dν = ∫ t dν = e* A e`
+  -- for the spectral measure `ν` at `e`
+  have hr : b - A *ᵥ x = aeval A (X : ℝ[X]) *ᵥ (A⁻¹ *ᵥ b - x) := by
+    rw [aeval_X, ← neg_sub x, mulVec_neg, mulVec_sub_nonsing_inv_mulVec hA.isUnit, neg_neg]
+  have h (t : ℝ) : ‖aeval (t : 𝕜) (X : ℝ[X])‖ ^ 2 • t⁻¹ = t ^ 1 := by
+    rw [aeval_X, RCLike.norm_ofReal, sq_abs, smul_eq_mul, sq, pow_one, mul_self_mul_inv]
+  rw [hr, hA.isHermitian.integral_vectorSpectralMeasure_aeval_mulVec, energyNorm_sub_rev,
+    hA.posSemidef.energyNorm_sq]
+  simp_rw [h]
+  rw [← RCLike.ofReal_re (K := 𝕜) (∫ t, t ^ 1 ∂_),
+    hA.isHermitian.integral_pow_vectorSpectralMeasure, pow_one]
+
 namespace IsCGIterate
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜}
@@ -153,15 +186,11 @@ the scalar spectral measure of `A` at the initial residual `b − A x₀`. -/
 theorem eq_inv_mulVec_iff (hA : A.PosDef) (hx : IsCGIterate A b x₀ k x) :
     x = A⁻¹ *ᵥ b ↔ (hA.isHermitian.vectorSpectralMeasure (b - A *ᵥ x₀)).support.ncard ≤ k := by
   refine ⟨fun h ↦ ?_, fun h ↦ hx.eq_of_finrank_le hA (by rwa [hA.isHermitian.finrank_krylov_card])⟩
-  obtain ⟨p, hpk, hp0, hpx⟩ := hx.exists_sub_inv_mulVec_eq_aeval_mulVec hA.isUnit
-  rw [h, sub_self] at hpx
-  -- `p(A) e₀ = 0`, so `p(A) r₀ = −A p(A) e₀ = 0`
-  have hcomm : Commute A (aeval A p) := by simpa using (commute_X p).map (aeval A)
-  have hpr : aeval A p *ᵥ (b - A *ᵥ x₀) = 0 := by
-    rw [← neg_neg (b - A *ᵥ x₀), ← mulVec_sub_nonsing_inv_mulVec hA.isUnit x₀ b, mulVec_neg,
-      mulVec_mulVec, ← hcomm.eq, ← mulVec_mulVec, ← hpx, mulVec_zero, neg_zero]
+  obtain ⟨p, hpk, hp0, hpx⟩ := exists_sub_mulVec_eq_aeval_mulVec hx.sub_mem_krylov
+  -- the residual of the solution vanishes, so `p(A) r₀ = 0`
+  rw [h, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA.isUnit), sub_self] at hpx
   exact (hA.isHermitian.ncard_support_vectorSpectralMeasure_le_natDegree _
-    (fun h0 ↦ by simp [h0] at hp0) hpr).trans hpk
+    (fun h0 ↦ by simp [h0] at hp0) hpx.symm).trans hpk
 
 /-- **Strict decrease of the error.** For positive definite `A`, the energy norm of the error of
 the `(k + 1)`-th conjugate gradient iterate is strictly smaller than that of the `k`-th if and

@@ -72,6 +72,8 @@ and the chain rule, invariant-subspace propagation, and regularity of the linear
 * `TauCeti.mem_timeDependentFlowDomain_of_forall_mem_uIcc_eq_zero` and
   `TauCeti.timeDependentFlowOf_eq_self_of_forall_mem_uIcc_eq_zero`: a point where the field vanishes
   between two times stays in the domain and is fixed by the time map between them.
+* `TauCeti.mem_timeDependentFlowDomain_symm_of_mem`: the reverse flow is defined at the
+  selected endpoint without any regularity assumption on the field.
 * `TauCeti.timeDependentFlowOf_trans_of_mem` and `TauCeti.timeDependentFlowOf_symm_of_mem`: the
   two-time composition and inverse laws wherever their terms are defined.
 * `TauCeti.timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq`: trajectories of two fields
@@ -297,6 +299,13 @@ theorem flowOf_timeDependentSuspensionField (h : ((s, t), x) ∈ timeDependentFl
     flowOf (timeDependentSuspensionField X) (t - s) (s, x) = (t, timeDependentFlowOf X s t x) :=
   Prod.ext (by rw [fst_flowOf_timeDependentSuspensionField h]; ring) (rfl)
 
+/-- If the flow from time `s` to time `t` is defined at `x`, the flow back to `s` is defined at
+its endpoint. Without uniqueness the reverse flow need not select the original solution. -/
+theorem mem_timeDependentFlowDomain_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    ((t, s), timeDependentFlowOf X s t x) ∈ timeDependentFlowDomain X := by
+  rw [mem_timeDependentFlowDomain, ← neg_sub, ← flowOf_timeDependentSuspensionField h]
+  exact neg_mem_flowDomain_flowOf (mem_timeDependentFlowDomain.mp h)
+
 /-- At every time `τ` of the maximal interval of the suspension through `(s, x)`, the flow from
 `(s, x)` is defined at time `s + τ`. -/
 theorem mem_timeDependentFlowDomain_of_mem_maximalIntegralCurveInterval {τ : ℝ}
@@ -468,11 +477,9 @@ the flow from `t` back to `s` is defined at its endpoint and returns it to `x`. 
 theorem timeDependentFlowOf_symm_of_mem (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     ((t, s), timeDependentFlowOf X s t x) ∈ timeDependentFlowDomain X ∧
       timeDependentFlowOf X t s (timeDependentFlowOf X s t x) = x := by
-  obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
-  have hγ (u : ℝ) (hu : u ∈ Ioo a b) := hasMFDerivAt_timeDependentFlowOf hX (hab u hu)
-  refine ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hγ ht hs, ?_⟩
-  rw [timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hX.contMDiffAt) hγ ht hs,
-    timeDependentFlowOf_self]
+  have hback := mem_timeDependentFlowDomain_symm_of_mem h
+  exact ⟨hback, (timeDependentFlowOf_trans_of_mem hX h hback).2.trans
+    (timeDependentFlowOf_self X s x)⟩
 
 /-- **Shifting time.** The flow of the shifted field `u ↦ X (u + θ)` from time `s` to time `t` is
 the flow of `X` from `s + θ` to `t + θ`. Outside the corresponding domains both sides return `x`. -/
