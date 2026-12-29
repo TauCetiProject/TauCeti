@@ -245,7 +245,8 @@ theorem exists_brownModel_cocycle_eq [Subsingleton kˣ] {Y : Type} [TopologicalS
         fun x ↦ (manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction x : ℤ),
       N.cocycle = D.barraudCorneaCocycle.toRowFinite :=
   D.isMorseSmale.exists_brownModel_cocycle_eq D.isMorse D.subset_closure_range_level D.evalMap_eq
-    D.level_ne D.representsFundamentalClasses (hp.of_homotopic ⟨D.evalMapHomotopy⟩) K
+    D.level_ne (D.representsFundamentalClasses.extendsToLatourCells D.isMorseSmale D.isMorse
+      D.level_ne D.subset_closure_range_level) (hp.of_homotopic ⟨D.evalMapHomotopy⟩) K
 
 /-- **Chains of the Latour cells of a DG Morse datum of a closed manifold**, when `p : M → Y` is a
 weak homotopy equivalence, with coefficients in a ring whose only unit is `1`. Some cell chain
