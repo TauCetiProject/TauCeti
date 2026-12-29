@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.Ordinary.Basic
 public import TauCeti.Algebra.Vertex.Conformal.SelfProduct
+import TauCeti.Algebra.BigOperators.Finprod
+import Mathlib.Tactic.Module
 
 /-!
 # Virasoro relations on weak modules of a vertex operator algebra
@@ -66,5 +68,31 @@ theorem lie_L_neg_one_ncoeff_field (B : A.WeakModule M) (a : V) (n : ℤ) :
   have hT : ((A.field A.conformalVector)[[0]]) a = A.translation a := by
     rw [← A.L_neg_one_eq_translation, A.L_def, neg_add_cancel]
   rw [L_def, neg_add_cancel, B.lie_ncoeff_zero_field, hT, B.ncoeff_field_translation]
+
+/-- The L(1) commutator with a mode of a homogeneous state in a weak module. -/
+theorem lie_L_one_ncoeff_field {p : ℤ} {u : V} (B : A.WeakModule M)
+    (hu : u ∈ A.grading p) (s : ℤ) :
+    ⁅B.L 1, (B.field u)[[s]]⁆ =
+      (B.field (A.L 1 u))[[s]] + ((2 * p - s - 2 : ℤ) : K) • (B.field u)[[s + 1]] := by
+  apply LinearMap.ext
+  intro x
+  simp only [B.L_def, one_add_one_eq_two, LieRing.of_associative_ring_bracket,
+    LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply]
+  rw [B.ncoeff_field_comp_apply_sub_eq_finsum,
+    TauCeti.finsum_eq_sum_range_of_forall_eq_zero (K := 3) (fun i hi ↦ by
+      have hchoose : Ring.choose (2 : ℤ) i = (Nat.choose 2 i : ℤ) := Ring.choose_natCast 2 i
+      rw [hchoose, Nat.choose_eq_zero_of_lt (show 2 < i from hi)]
+      simp)]
+  have hL (i : ℤ) : (A.field A.conformalVector)[[i]] = A.L (i - 1) := by
+    rw [A.L_def, sub_add_cancel]
+  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
+  simp only [hL]
+  have hc (i : ℕ) : Ring.choose (2 : ℤ) i = (Nat.choose 2 i : ℤ) :=
+    Ring.choose_natCast 2 i
+  norm_num [hc, A.L_neg_one_eq_translation, A.L_zero_apply hu,
+    B.ncoeff_field_translation, map_smul, Pi.smul_apply,
+    LinearMap.smul_apply, two_smul, add_comm (2 : ℤ) s, add_sub_assoc]
+  simp only [← Int.cast_smul_eq_zsmul K]
+  module
 
 end TauCeti.FormalVertexAxioms.WeakModule

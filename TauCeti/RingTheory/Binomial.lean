@@ -579,6 +579,12 @@ theorem choose_mul_add_one_eq (r : R) (k : ℕ) :
     Polynomial.smeval_C] at h
   simpa using h.symm
 
+/-- Multiplying a successor binomial coefficient by its index removes one factor. -/
+theorem succ_mul_choose_succ {S : Type*} [CommRing S] [BinomialRing S] (x : S) (d : ℕ) :
+    ((d : S) + 1) * _root_.Ring.choose x (d + 1) = (x - d) * _root_.Ring.choose x d := by
+  rw [add_one_mul_choose_add_one, mul_comm x, mul_comm (x - d)]
+  simpa only [sub_add_cancel] using choose_mul_add_one_eq (x - 1) d
+
 end WeightedPascal
 
 /-! ## The product recursion for multiset coefficients -/
