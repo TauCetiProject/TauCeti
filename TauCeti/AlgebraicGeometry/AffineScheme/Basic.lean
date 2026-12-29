@@ -160,10 +160,10 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
   bijective after inverting `b`.
 * `TauCeti.AlgebraicGeometry.commSq_SpecMap_ofHom`: a commutative square of commutative rings
   gives a commutative square of their spectra.
-* `TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq`: for a morphism `f : T' ⟶ T` of
-  `S`-schemes with `T'` affine and `T` quasi-affine, there is an affine `S`-scheme with global
-  sections isomorphic to `Γ(T', 𝒪) ⊗[Γ(T, 𝒪)] Γ(T', 𝒪)`, with two maps to `T'` that agree after
-  composing with `f` and induce the two tensor factor inclusions.
+* `TauCeti.AlgebraicGeometry.exists_affine_pair_comp_eq`: for morphisms `f : X ⟶ T` and
+  `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and `T` quasi-affine, there is an affine
+  `S`-scheme with global sections isomorphic to `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)`, with maps to `X` and
+  `Y` that agree after composing with `f` and `g` and induce the two tensor factor inclusions.
 -/
 
 public section
@@ -1195,46 +1195,46 @@ theorem Spec.bijective_awayMap_appTop_pullback_fst_ι {R : CommRingCat.{u}}
     congr(($(Scheme.Hom.comp_appTop i (Limits.pullback.fst p U.ι))).hom).symm).mpr this
 
 open TensorProduct in
-/-- For a morphism `f : T' ⟶ T` of `S`-schemes with `T'` affine and `T` quasi-affine, there is an
-affine `S`-scheme `Z` with two maps `g₁`, `g₂` to `T'` that agree after composing with `f`, and an
-isomorphism `κ` from its global sections to the tensor product `Γ(T', 𝒪) ⊗[Γ(T, 𝒪)] Γ(T', 𝒪)`
-under which `g₁` and `g₂` induce the two inclusions of the factors. So `Z` is the spectrum of this
-tensor product. -/
-theorem exists_affine_pair_comp_eq {S : Scheme.{u}} {T T' : Over S} (f : T' ⟶ T)
-    [T.left.IsQuasiAffine] [IsAffine T'.left] :
+/-- For morphisms `f : X ⟶ T` and `g : Y ⟶ T` of `S`-schemes with `X` and `Y` affine and `T`
+quasi-affine, there is an affine `S`-scheme `Z` with maps `p : Z ⟶ X` and `q : Z ⟶ Y` that agree
+after composing with `f` and `g`, and an isomorphism `κ` from its global sections to the tensor
+product `Γ(X, 𝒪) ⊗[Γ(T, 𝒪)] Γ(Y, 𝒪)` under which `p` and `q` induce the two inclusions of the
+factors. So `Z` is the spectrum of this tensor product. -/
+theorem exists_affine_pair_comp_eq {S : Scheme.{u}} {T X Y : Over S} (f : X ⟶ T) (g : Y ⟶ T)
+    [T.left.IsQuasiAffine] [IsAffine X.left] [IsAffine Y.left] :
     letI := f.left.appTop.hom.toAlgebra
-    ∃ (Z : Over S) (_ : IsAffine Z.left) (g₁ g₂ : Z ⟶ T')
-      (κ : Γ(Z.left, ⊤) ≃+* Γ(T'.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ(T'.left, ⊤)),
-      g₁ ≫ f = g₂ ≫ f ∧ (∀ a, κ (g₁.left.appTop a) = a ⊗ₜ 1) ∧
-        ∀ a, κ (g₂.left.appTop a) = 1 ⊗ₜ a := by
-  algebraize [f.left.appTop.hom]
+    letI := g.left.appTop.hom.toAlgebra
+    ∃ (Z : Over S) (_ : IsAffine Z.left) (p : Z ⟶ X) (q : Z ⟶ Y)
+      (κ : Γ(Z.left, ⊤) ≃+* Γ(X.left, ⊤) ⊗[Γ(T.left, ⊤)] Γ(Y.left, ⊤)),
+      p ≫ f = q ≫ g ∧ (∀ a, κ (p.left.appTop a) = a ⊗ₜ 1) ∧
+        ∀ b, κ (q.left.appTop b) = 1 ⊗ₜ b := by
+  algebraize [f.left.appTop.hom, g.left.appTop.hom]
   let A := Γ(T.left, ⊤)
-  let A' := Γ(T'.left, ⊤)
-  -- The test scheme `Z = Spec (A' ⊗[A] A')` over `S`, with the two maps `g₁`, `g₂ : Z ⟶ T'`
+  -- The test scheme `Z = Spec B` over `S`, for `B` the tensor product, with the maps `p` and `q`
   -- induced by the inclusions `χ₁`, `χ₂` of the two factors.
-  let B := CommRingCat.of (A' ⊗[A] A')
-  let χ₁ : A' ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom
-  let χ₂ : A' ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom
-  have hχ : f.left.appTop ≫ χ₁ = f.left.appTop ≫ χ₂ := by
-    ext a
-    exact (Algebra.TensorProduct.algebraMap_apply (R := A) (A := A') (B := A') a).symm.trans
-      (Algebra.TensorProduct.algebraMap_apply' a)
-  let ι (χ : A' ⟶ B) : Spec B ⟶ T'.left := Spec.map χ ≫ T'.left.isoSpec.inv
-  have hι_app (χ : A' ⟶ B) : (ι χ).appTop = χ ≫ (Scheme.ΓSpecIso B).inv := by
+  let B := CommRingCat.of (Γ(X.left, ⊤) ⊗[A] Γ(Y.left, ⊤))
+  let χ₁ : Γ(X.left, ⊤) ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeLeftRingHom
+  let χ₂ : Γ(Y.left, ⊤) ⟶ B := CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom
+  have hχ : f.left.appTop ≫ χ₁ = g.left.appTop ≫ χ₂ :=
+    (CommRingCat.isPushout_tensorProduct A Γ(X.left, ⊤) Γ(Y.left, ⊤)).w
+  let ι (W : Scheme.{u}) [IsAffine W] (χ : Γ(W, ⊤) ⟶ B) : Spec B ⟶ W := Spec.map χ ≫ W.isoSpec.inv
+  have hι_app (W : Scheme.{u}) [IsAffine W] (χ : Γ(W, ⊤) ⟶ B) :
+      (ι W χ).appTop = χ ≫ (Scheme.ΓSpecIso B).inv := by
     rw [Scheme.Hom.comp_appTop, Scheme.isoSpec_inv_appTop, Scheme.ΓSpecIso_inv_naturality]
-  have hι : ι χ₁ ≫ f.left = ι χ₂ ≫ f.left := ext_of_isQuasiAffine <| by
+  have hι : ι X.left χ₁ ≫ f.left = ι Y.left χ₂ ≫ g.left := ext_of_isQuasiAffine <| by
     simp only [Scheme.Hom.comp_appTop, hι_app, reassoc_of% hχ]
   let κ := (Scheme.ΓSpecIso B).commRingCatIsoToRingEquiv
-  have hκ (χ : A' ⟶ B) (a : A') : κ ((ι χ).appTop a) = χ a := by
+  have hκ (W : Scheme.{u}) [IsAffine W] (χ : Γ(W, ⊤) ⟶ B) (a : Γ(W, ⊤)) :
+      κ ((ι W χ).appTop a) = χ a := by
     rw [hι_app]
     exact (Scheme.ΓSpecIso B).inv_hom_id_apply (χ a)
-  let Z : Over S := Over.mk (ι χ₁ ≫ T'.hom)
+  let Z : Over S := Over.mk (ι X.left χ₁ ≫ X.hom)
   have : IsAffine Z.left := inferInstanceAs (IsAffine (Spec B))
-  let g₁ : Z ⟶ T' := Over.homMk (ι χ₁)
-  let g₂ : Z ⟶ T' := Over.homMk (ι χ₂) (by
+  let p : Z ⟶ X := Over.homMk (ι X.left χ₁)
+  let q : Z ⟶ Y := Over.homMk (ι Y.left χ₂) (by
     dsimp only [Z, Over.mk_hom]
-    rw [← Over.w f, reassoc_of% hι])
-  exact ⟨Z, this, g₁, g₂, κ, Over.OverMorphism.ext hι, hκ χ₁, hκ χ₂⟩
+    rw [← Over.w f, ← Over.w g, reassoc_of% hι])
+  exact ⟨Z, this, p, q, κ, Over.OverMorphism.ext hι, hκ X.left χ₁, hκ Y.left χ₂⟩
 
 end TauCeti.AlgebraicGeometry
 
