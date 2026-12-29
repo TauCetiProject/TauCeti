@@ -35,6 +35,9 @@ base equivalence (see `TauCeti.CategoryTheory.FiberedCategory.Fibered.Equivalenc
   an isofibration is replete, and the converse for full functors reflecting isomorphisms.
 * `CategoryTheory.Functor.IsIsofibration.of_obj_surjective`: full functors that reflect
   isomorphisms and are surjective on objects are isofibrations.
+* `CategoryTheory.Functor.IsIsofibration.chooseIsoLift`: a chosen lift of an isomorphism.
+* `CategoryTheory.Functor.IsIsofibration.of_isDiscrete`: functors to a discrete category are
+  isofibrations.
 * `CategoryTheory.Functor.IsIsofibration.obj_surjective` and
   `CategoryTheory.Functor.isIsofibration_and_isEquivalence_iff`: an equivalence that is an
   isofibration is strictly surjective, and these two properties are equivalent to being surjective,

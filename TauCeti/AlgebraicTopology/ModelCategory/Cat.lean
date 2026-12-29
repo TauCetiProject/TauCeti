@@ -272,16 +272,16 @@ variable {X Y : Cat.{v, u}} (p : X ⟶ Y) (U : A ⟶ X) (V : B ⟶ Y)
 
 /-- The base isomorphism that Rezk lifts through an isofibration. -/
 private noncomputable def rezkBaseIso (sq : CommSq U i p V) (b : B) :
-    p.toFunctor.obj (U.toFunctor.obj (i.toFunctor.inverseObj b)) ≅ V.toFunctor.obj b :=
-  eqToIso (Functor.congr_obj (congrArg Cat.Hom.toFunctor sq.w) (i.toFunctor.inverseObj b)) ≪≫
-    V.toFunctor.mapIso (i.toFunctor.inverseObjIso b)
+    p.toFunctor.obj (U.toFunctor.obj (i.toFunctor.strictInverseObj b)) ≅ V.toFunctor.obj b :=
+  eqToIso (Functor.congr_obj (congrArg Cat.Hom.toFunctor sq.w) (i.toFunctor.strictInverseObj b)) ≪≫
+    V.toFunctor.mapIso (i.toFunctor.strictInverseObjIso b)
 
 /-- Rezk's lifted object and isomorphism as a single dependent pair. -/
 private noncomputable def rezkLift (sq : CommSq U i p V) [p.toFunctor.IsIsofibration]
-    (b : B) : Σ x : X, U.toFunctor.obj (i.toFunctor.inverseObj b) ≅ x := by
+    (b : B) : Σ x : X, U.toFunctor.obj (i.toFunctor.strictInverseObj b) ≅ x := by
   classical
   exact if _h : ∃ a, i.toFunctor.obj a = b then
-      ⟨U.toFunctor.obj (i.toFunctor.inverseObj b), Iso.refl _⟩
+      ⟨U.toFunctor.obj (i.toFunctor.strictInverseObj b), Iso.refl _⟩
     else ⟨Functor.IsIsofibration.chooseIsoLiftObj p.toFunctor (rezkBaseIso i p U V sq b),
       Functor.IsIsofibration.chooseIsoLift p.toFunctor (rezkBaseIso i p U V sq b)⟩
 
@@ -292,7 +292,7 @@ private noncomputable abbrev rezkObj (sq : CommSq U i p V) [p.toFunctor.IsIsofib
 
 /-- Rezk's lifted isomorphism, the identity on the image of `i`. -/
 private noncomputable abbrev rezkIso (sq : CommSq U i p V) [p.toFunctor.IsIsofibration]
-    (b : B) : U.toFunctor.obj (i.toFunctor.inverseObj b) ≅ rezkObj i p U V sq b :=
+    (b : B) : U.toFunctor.obj (i.toFunctor.strictInverseObj b) ≅ rezkObj i p U V sq b :=
   (rezkLift i p U V sq b).2
 
 /-- Rezk's lifted object agrees with the top functor on the image. -/
@@ -301,7 +301,7 @@ private theorem rezkObj_inclusion (sq : CommSq U i p V) [p.toFunctor.IsIsofibrat
     rezkObj i p U V sq (i.toFunctor.obj a) = U.toFunctor.obj a := by
   unfold rezkObj rezkLift
   rw [dite_eq_left ⟨a, rfl⟩]
-  exact congrArg U.toFunctor.obj (i.toFunctor.inverseObj_inclusion hi a)
+  exact congrArg U.toFunctor.obj (i.toFunctor.strictInverseObj_obj hi a)
 
 /-- Rezk's lifted isomorphism lies over the base isomorphism. -/
 private theorem rezkIso_hom (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] (b : B) :
@@ -310,10 +310,11 @@ private theorem rezkIso_hom (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] (
   unfold rezkObj rezkIso rezkLift
   by_cases h : ∃ a, i.toFunctor.obj a = b
   · rw [dite_eq_left h]
-    have he := i.toFunctor.inverseObjIso_eq_eqToIso h
-    have hb : p.toFunctor.obj (U.toFunctor.obj (i.toFunctor.inverseObj b)) = V.toFunctor.obj b :=
-      (Functor.congr_obj (congrArg Cat.Hom.toFunctor sq.w) (i.toFunctor.inverseObj b)).trans
-        (congrArg V.toFunctor.obj (i.toFunctor.inverseObj_eq_of_exists h))
+    have he := i.toFunctor.strictInverseObjIso_eq_eqToIso h
+    have hb : p.toFunctor.obj (U.toFunctor.obj (i.toFunctor.strictInverseObj b)) =
+        V.toFunctor.obj b :=
+      (Functor.congr_obj (congrArg Cat.Hom.toFunctor sq.w) (i.toFunctor.strictInverseObj b)).trans
+        (congrArg V.toFunctor.obj (i.toFunctor.obj_strictInverseObj_of_exists h))
     have h' : (rezkBaseIso i p U V sq b).hom = eqToHom hb := by
       unfold rezkBaseIso
       rw [he]
@@ -341,7 +342,7 @@ variable {X Y : Cat.{v, u}} (p : X ⟶ Y) (U : A ⟶ X) (V : B ⟶ Y)
 /-- Rezk's lifted functor. -/
 private noncomputable def rezkLiftFunctor (sq : CommSq U i p V) [p.toFunctor.IsIsofibration] :
     B ⥤ X :=
-  (i.toFunctor.inverse ⋙ U.toFunctor).copyObj
+  (i.toFunctor.strictInverse ⋙ U.toFunctor).copyObj
     (rezkObj i p U V sq) (rezkIso i p U V sq)
 
 /-- Rezk's lifted functor makes the lower triangle commute strictly. -/
@@ -360,19 +361,19 @@ private theorem rezkLiftFunctor_comp (sq : CommSq U i p V) [p.toFunctor.IsIsofib
     (rezkIso i p U V sq b').hom
   have hβinv := IsHomLift.fac' p.toFunctor (rezkBaseIso i p U V sq b).symm.hom
     (rezkIso i p U V sq b).symm.hom
-  have hsq := Functor.congr_hom (congrArg Cat.Hom.toFunctor sq.w) ((i.toFunctor.inverse).map f)
-  have hc := i.toFunctor.map_inverse_map f
+  have hsq := Functor.congr_hom (congrArg Cat.Hom.toFunctor sq.w) (i.toFunctor.strictInverse.map f)
+  have hc := i.toFunctor.map_strictInverse_map f
   simp only [Cat.Hom.comp_map] at hsq
   rw [hc] at hsq
   dsimp only [rezkLiftFunctor]
   -- Expose Rezk's formula for the lifted map through `p`.
   change p.toFunctor.map ((rezkIso i p U V sq b).inv ≫
-    U.toFunctor.map ((i.toFunctor.inverse).map f) ≫ (rezkIso i p U V sq b').hom) = _
+    U.toFunctor.map (i.toFunctor.strictInverse.map f) ≫ (rezkIso i p U V sq b').hom) = _
   simp only [Iso.symm_hom] at hβinv
   simp only [Functor.map_comp]
   rw [hβinv]
   rw [hβ', hsq]
-  simp only [rezkBaseIso, eqToHom_refl, Category.comp_id, Functor.inverse_obj_apply,
+  simp only [rezkBaseIso, eqToHom_refl, Category.comp_id, Functor.strictInverse_obj,
     Cat.Hom.comp_toFunctor, Functor.comp_obj, Functor.map_comp, Category.assoc, Category.id_comp]
   cat_disch
 
@@ -385,14 +386,14 @@ private theorem rezkLiftFunctor_inclusion_comp (sq : CommSq U i p V)
   dsimp only [rezkLiftFunctor]
   -- Expose Rezk's formula on the image of `i`.
   change (rezkIso i p U V sq (i.toFunctor.obj a)).inv ≫
-    U.toFunctor.map ((i.toFunctor.inverse).map (i.toFunctor.map f)) ≫
+    U.toFunctor.map (i.toFunctor.strictInverse.map (i.toFunctor.map f)) ≫
       (rezkIso i p U V sq (i.toFunctor.obj a')).hom ≍ U.toFunctor.map f
   unfold rezkIso rezkObj rezkLift
   rw [dite_eq_left ⟨a, rfl⟩, dite_eq_left ⟨a', rfl⟩]
   dsimp only
   simp only [Iso.refl_inv, Iso.refl_hom, Category.id_comp]
-  have hKU : (i.toFunctor ⋙ i.toFunctor.inverse) ⋙ U.toFunctor = 𝟭 A ⋙ U.toFunctor :=
-    congrArg (fun k : A ⥤ A ↦ k ⋙ U.toFunctor) (i.toFunctor.inverse_comp_inclusion hi)
+  have hKU : (i.toFunctor ⋙ i.toFunctor.strictInverse) ⋙ U.toFunctor = 𝟭 A ⋙ U.toFunctor :=
+    congrArg (fun k : A ⥤ A ↦ k ⋙ U.toFunctor) (i.toFunctor.comp_strictInverse hi)
   simpa using Functor.hcongr_hom hKU f
 
 end
