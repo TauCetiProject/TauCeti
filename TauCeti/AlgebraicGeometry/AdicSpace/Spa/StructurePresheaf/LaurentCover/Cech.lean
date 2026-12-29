@@ -263,16 +263,16 @@ variable {A : Type v} [CommRing A] [UniformSpace A] [IsTopologicalRing A] [IsHub
 /-- Restricting to the largest open of `W` leaves the presheaf unchanged up to isomorphism. -/
 private noncomputable def laurentRestrictTopIso (F : (Set.Iic W)ᵒᵖ ⥤ C) :
     (prod.functor.obj (⊤ : Set.Iic W)).op ⋙ F ≅ F :=
-  Functor.isoWhiskerRight (NatIso.op isTerminalTop.prodLeftUnitor).symm F ≪≫
-    Functor.isoWhiskerRight (Functor.opId (Set.Iic W)) F ≪≫ Functor.leftUnitor F
+  -- The opposite of the identity composed with F is definitionally F.
+  (Functor.isoWhiskerRight (NatIso.op isTerminalTop.prodLeftUnitor) F).symm
 
 /-- Restriction to an intersection agrees with restriction first to `Y` and then to `Z`. -/
 private noncomputable def laurentRestrictInfIso (F : (Set.Iic W)ᵒᵖ ⥤ C) (Y Z : Set.Iic W) :
     (prod.functor.obj (Y ⊓ Z)).op ⋙ F ≅
       (prod.functor.obj Z).op ⋙ (prod.functor.obj Y).op ⋙ F := by
   rw [← CompleteLattice.prod_eq_inf]
-  exact Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp Y Z)).symm F ≪≫
-    Functor.isoWhiskerRight (Functor.opComp _ _) F ≪≫ Functor.associator _ _ _
+  -- Taking opposites preserves composition and functor composition associates by definition.
+  exact (Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp Y Z)) F).symm
 
 /-- **Laurent descent for presheaves.** Let `W` be rational, `U` a family of rational opens in
 `W`, and `F` a presheaf on the opens of `W` with values in an abelian category with products
@@ -315,10 +315,12 @@ theorem quasiIso_cechAugmentation_of_laurentSieve
             (inf_mem_spaRationalOpens hYr hZ))
       · refine (quasiIso_cechAugmentation_iff_of_iso U isTerminalTop _
           (laurentRestrictInfIso F Y Z)).1 (h (Y ⊓ Z) (inf_mem_spaRationalOpens hYr hZ) ?_)
-        rw [laurentSieve_apply, Finset.forall_mem_insert]
-        exact ⟨⟨b, inf_le_left.trans hYb⟩, (laurentSieve_apply _).1
-          ((laurentSieve Aplus R W).downward_closed hg
-            (homOfLE (inf_le_right (a := Y.val) (b := Z.val))))⟩
+        have hz := (laurentSieve Aplus R W).downward_closed hg
+          (homOfLE (inf_le_right (a := Y.val) (b := Z.val)))
+        have hy : (Y ⊓ Z).val ≤ laurentCoverOpen Aplus a b := inf_le_left.trans hYb
+        rw [Sieve.mem_iff_pullback_eq_top, laurentSieve_pullback] at hz ⊢
+        rw [laurentSieve_insert_of_le hy]
+        exact hz
     -- Compare U with the two-piece cover of a. Finite intersections of U remain rational.
     refine (quasiIso_cechAugmentation_iff_of_fin_two_of_quasiIso_prod isTerminalTop F (V a) U
       (fun _ x ↦ hs a (Finset.mem_insert_self ..) _
