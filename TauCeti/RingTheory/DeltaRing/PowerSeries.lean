@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Quotient
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.NumberTheory.Padics.CyclotomicPowerSeries
@@ -30,10 +29,11 @@ is again a Frobenius lift (`TauCeti.DeltaRing.IsFrobeniusLift.powerSeries`). For
 `k` perfect of characteristic `p` and `σ` the Witt-vector Frobenius, this is the Frobenius of the
 Breuil–Kisin ring `𝔖 = W(k)⟦u⟧`, with `φ(u) = u ^ p`.
 
-An endomorphism of `A⟦X⟧` is a Frobenius lift once it reduces to the `p`-th power map in
-`(A ⧸ p)⟦X⟧` (`TauCeti.DeltaRing.isFrobeniusLift_of_map_mk_eq_pow`), so the claim is the identity
-`(∑ bₙ Xⁿ) ^ p = ∑ bₙ ^ p X ^ (p n)` in characteristic `p` (Mathlib's
-`PowerSeries.map_frobenius_expand`).
+This is the case `g = X ^ p` of the congruence `f^σ(g) ≡ f ^ p` modulo `p`, which holds for every
+series `g ≡ X ^ p` that can be substituted (`PowerSeries.natCast_dvd_pow_sub_subst_map`); here
+`f^σ` applies `σ` to the coefficients of `f`. An endomorphism of `A⟦X⟧` is also a Frobenius lift
+once it reduces to the `p`-th power map in `(A ⧸ p)⟦X⟧`
+(`TauCeti.DeltaRing.isFrobeniusLift_of_map_mk_eq_pow`).
 
 This Frobenius lift is not surjective: `X` is not in its image
 (`PowerSeries.X_notMem_range_map_comp_expand`), so the Breuil–Kisin prism is not perfect.
@@ -125,24 +125,10 @@ variable [hp : Fact p.Prime]
 theorem IsFrobeniusLift.powerSeries {σ : A →+* A} (hσ : IsFrobeniusLift p σ) :
     IsFrobeniusLift p
       ((PowerSeries.map σ).comp (PowerSeries.expand p hp.out.ne_zero : A⟦X⟧ →ₐ[A] A⟦X⟧)) := by
-  by_cases hu : IsUnit (p : A)
-  · exact ⟨fun f ↦ (map_natCast (PowerSeries.C (R := A)) p ▸ hu.map PowerSeries.C).dvd⟩
-  have := CharP.quotient A p hu
-  set q := Ideal.Quotient.mk (Ideal.span {(p : A)})
-  have hq : q.comp σ = (_root_.frobenius _ p).comp q :=
-    RingHom.ext fun a ↦ by simpa [q, frobenius_def] using hσ.mk_eq a
-  -- Modulo `p`, `φ f` is `(f mod p) ^ p` by Mathlib's `PowerSeries.map_frobenius_expand`.
-  have hp₀ : p ≠ 0 := hp.out.ne_zero
-  refine isFrobeniusLift_of_map_mk_eq_pow fun f ↦ ?_
-  calc
-    PowerSeries.map q ((PowerSeries.map σ).comp (PowerSeries.expand p hp₀ : A⟦X⟧ →ₐ[A] A⟦X⟧) f) =
-        PowerSeries.map (_root_.frobenius _ p)
-          (PowerSeries.map q (PowerSeries.expand p hp₀ f)) := by
-      rw [← RingHom.comp_apply (PowerSeries.map (_root_.frobenius _ p)), ← PowerSeries.map_comp,
-        ← hq, PowerSeries.map_comp]
-      simp
-    _ = PowerSeries.map q f ^ p := by
-      rw [PowerSeries.map_expand, PowerSeries.map_frobenius_expand]
+  refine (isFrobeniusLift_iff _).mpr fun f ↦ ?_
+  simpa [← PowerSeries.expand_apply p hp.out.ne_zero, PowerSeries.map_expand, dvd_sub_comm] using
+    PowerSeries.natCast_dvd_pow_sub_subst_map p ((isFrobeniusLift_iff σ).mp hσ)
+      (PowerSeries.HasSubst.X_pow hp.out.ne_zero) (by simp) f
 
 /-- If `σ` is a Frobenius lift on `A`, then `f ↦ f^σ((1 + X) ^ p - 1)` is a Frobenius lift on
 `A⟦X⟧`. -/
@@ -150,10 +136,11 @@ theorem IsFrobeniusLift.frobeniusSubst {σ : A →+* A} (hσ : IsFrobeniusLift p
     IsFrobeniusLift p ((PowerSeries.frobeniusSubst A p : A⟦X⟧ →+* A⟦X⟧).comp
       (PowerSeries.map σ)) := by
   refine (isFrobeniusLift_iff _).mpr fun f ↦ ?_
-  -- Modulo `p`, substituting `(1 + X) ^ p - 1` is substituting `X ^ p`.
-  simpa [PowerSeries.map_expand] using
-    dvd_add (PowerSeries.natCast_dvd_frobeniusSubst_sub_expand p (PowerSeries.map σ f))
-      ((isFrobeniusLift_iff _).mp hσ.powerSeries f)
+  -- Modulo `p`, `(1 + X) ^ p - 1` is `X ^ p`.
+  have hX := PowerSeries.natCast_dvd_frobeniusSubst_sub_expand p (PowerSeries.X : A⟦X⟧)
+  simpa [PowerSeries.frobeniusSubst_apply, dvd_sub_comm] using
+    PowerSeries.natCast_dvd_pow_sub_subst_map p ((isFrobeniusLift_iff σ).mp hσ)
+      (PowerSeries.hasSubst_one_add_X_pow_sub_one p) (by simpa using hX) f
 
 /-- If `σ` is a Frobenius lift on a `ℤ_[p]`-algebra `O`, then the cyclotomic Frobenius
 `f ↦ f^σ((1 + X) ^ p - 1)` is a Frobenius lift on `O⟦X⟧`. -/
