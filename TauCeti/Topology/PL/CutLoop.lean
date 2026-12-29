@@ -15,10 +15,10 @@ import TauCeti.Topology.Path.Map
 /-!
 # Cutting a periodic PL curve near a set
 
-Use the inverse of `AddCircle.openPartialHomeomorphCoe` at a missed parameter to lift the
-closure of the set's parameter-circle preimage. The lift fits in the interior of a real
-interval that projects injectively to the circle. The curve map is continuous, hence
-closed by compactness of the circle and the Hausdorff hypothesis. The `Set.kernImage` of
+At a missed circle parameter, lift the closure of the set's parameter-circle preimage to the
+open period. Closedness keeps the lift away from both ends of the period. The lift fits in the
+interior of a real interval that projects injectively to the circle. The curve map is continuous,
+hence closed by compactness of the circle and the Hausdorff hypothesis. The `Set.kernImage` of
 the projected interior is an open neighborhood by `isClosedMap_iff_kernImage`.
 The real segment `Path.segment u v` supplies the affine parameter of the PL path, whose
 endpoints lie outside that neighborhood.
