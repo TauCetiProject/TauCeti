@@ -36,6 +36,13 @@ theorem hasDerivAt_exp_mul_ofReal (c : ℂ) (s : ℝ) :
   have h := ((hasDerivAt_id (s : ℂ)).const_mul c).cexp.comp_ofReal
   simpa [mul_comm] using h
 
+/-- The values of a complex exponential along a real parameter line determine its exponent. -/
+theorem eq_of_forall_exp_mul_ofReal_eq {a b : ℂ} (h : ∀ t : ℝ, exp (a * t) = exp (b * t)) :
+    a = b := by
+  have ha := hasDerivAt_exp_mul_ofReal a 0
+  rw [funext h] at ha
+  simpa using ha.unique (hasDerivAt_exp_mul_ofReal b 0)
+
 /-- Along the real line `exp(c * t)` has modulus `e^{(Re c) t}`. -/
 theorem norm_exp_mul_ofReal (c : ℂ) (t : ℝ) : ‖exp (c * t)‖ = Real.exp (c.re * t) := by
   rw [norm_exp, re_mul_ofReal]

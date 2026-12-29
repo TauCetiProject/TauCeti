@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.TriangularGroup
 import TauCeti.Analysis.Fourier.STFT.Moyal
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.HilbertBasis
-import TauCeti.Geometry.Lie.Exponential.OneParameter
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 import TauCeti.RepresentationTheory.Continuous.Unitary.Schur.Basic
 
 /-!
@@ -36,8 +36,6 @@ and the unitary operator of multiplication by `|ξ|^{is}` on the Fourier side ca
 
 * `TauCeti.triangularRep_eq_shift`: for `γ ≠ 0`, the time-frequency shifts are operators of
   `triangularRep γ ρ`.
-* `TauCeti.triangularRep_centralElement`: the central character `e^{iγb}`.
-* `TauCeti.triangularRep_eq_smul_triangularRep`: the dependence on `ρ`.
 * `TauCeti.exists_eq_smul_one_of_commute_triangularRep`: for `γ ≠ 0`, the operators commuting with
   the elements `τ = 0` are scalars.
 * `TauCeti.isTopologicallyIrreducible_triangularRep`: irreducibility for `γ ≠ 0`.
@@ -78,30 +76,6 @@ theorem triangularRep_eq_shift {γ : ℝ} (hγ : γ ≠ 0) (ρ x ω : ℝ) (f : 
   field_simp
   ring
 
-/-- **Central character**: the central element `(0, b, 0, 0)` acts in `triangularRep γ ρ` by the
-scalar `e^{iγb}`. -/
-@[simp]
-theorem triangularRep_centralElement (γ ρ b : ℝ) :
-    triangularRep γ ρ (centralElement b) = exp (γ * I * b) • 1 := by
-  ext1 f
-  refine Lp.ext ?_
-  filter_upwards [triangularRep_ae_eq γ ρ (centralElement b) f,
-    Lp.coeFn_smul (exp (γ * I * b)) f] with t h₁ h₂
-  rw [h₁, smul_apply, one_apply_eq_self, h₂]
-  simp [triangularCocycle_def]
-
-/-- The parameter `ρ` enters `triangularRep γ ρ` only through the factor `e^{iρτ}`. -/
-theorem triangularRep_eq_smul_triangularRep (γ ρ ρ' : ℝ) (g : TriangularGroup) :
-    triangularRep γ ρ' g = exp ((ρ' - ρ) * I * g.τ) • triangularRep γ ρ g := by
-  ext1 f
-  refine Lp.ext ?_
-  filter_upwards [triangularRep_ae_eq γ ρ' g f, triangularRep_ae_eq γ ρ g f,
-    Lp.coeFn_smul (exp ((ρ' - ρ) * I * g.τ)) (triangularRep γ ρ g f)] with t h₁ h₂ h₃
-  simp only [h₁, smul_apply, h₃, Pi.smul_apply, h₂, triangularAction_apply,
-    triangularCocycle_def, smul_eq_mul]
-  rw [← mul_assoc, ← exp_add]
-  exact congrArg (· * _) (congrArg cexp (by ring))
-
 /-- For `γ ≠ 0`, a bounded operator on `L²(ℝ)` that commutes with `triangularRep γ ρ g` for every
 `g` with `τ = 0` is a scalar multiple of the identity. -/
 theorem exists_eq_smul_one_of_commute_triangularRep {γ : ℝ} (hγ : γ ≠ 0) (ρ : ℝ) {T : H →L[ℂ] H}
@@ -121,23 +95,14 @@ theorem isTopologicallyIrreducible_triangularRep {γ : ℝ} (hγ : γ ≠ 0) (ρ
   (isUnitary_triangularRep γ ρ).isTopologicallyIrreducible_of_forall_exists_eq_smul_one
     fun _ hT ↦ exists_eq_smul_one_of_commute_triangularRep hγ ρ fun g _ ↦ hT g
 
-/-- Two complex exponents with the same exponential `t ↦ e^{a t}` on the real line are equal. -/
-private theorem eq_of_forall_cexp_mul_eq {a b : ℂ} (h : ∀ t : ℝ, cexp (a * t) = cexp (b * t)) :
-    a = b :=
-  eq_of_forall_exp_smul_eq fun t ↦ by
-    rw [← exp_eq_exp_ℂ, real_smul, real_smul, mul_comm _ a, mul_comm _ b]
-    exact h t
-
 /-- For `γ ≠ 0`, a nonzero bounded operator that intertwines `triangularRep γ ρ` with
 `triangularRep γ' ρ'` exists only when `γ = γ'` and `ρ = ρ'`. -/
 theorem eq_and_eq_of_contIntertwiningMap_triangularRep_ne_zero {γ ρ γ' ρ' : ℝ} (hγ : γ ≠ 0)
     {T : triangularRep γ ρ →ⁱL triangularRep γ' ρ'} (hT : T ≠ 0) : γ = γ' ∧ ρ = ρ' := by
-  obtain ⟨f, hf⟩ : ∃ f, T f ≠ 0 := by
-    by_contra! h
-    exact hT (DFunLike.ext _ _ h)
+  obtain ⟨f, hf⟩ : ∃ f, T f ≠ 0 := DFunLike.exists_ne hT
   -- the central characters agree
   obtain rfl : γ = γ' := by
-    have h : (γ : ℂ) * I = γ' * I := eq_of_forall_cexp_mul_eq fun b ↦ by
+    have h : (γ : ℂ) * I = γ' * I := eq_of_forall_exp_mul_ofReal_eq fun b ↦ by
       have hb := T.isIntertwining (centralElement b) f
       rw [triangularRep_centralElement, triangularRep_centralElement, smul_apply, smul_apply,
         one_apply_eq_self, one_apply_eq_self, map_smul] at hb
@@ -151,7 +116,7 @@ theorem eq_and_eq_of_contIntertwiningMap_triangularRep_ne_zero {γ ρ γ' ρ' : 
       rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.mul_def, T.isIntertwining', h]
   -- and the dilations give `e^{iρτ} = e^{iρ'τ}` for every `τ`
   have hcf (v : H) : T v = c • v := by simpa using congr($hc v)
-  have h : 0 = ((ρ' : ℂ) - ρ) * I := eq_of_forall_cexp_mul_eq fun τ ↦ by
+  have h : 0 = ((ρ' : ℂ) - ρ) * I := eq_of_forall_exp_mul_ofReal_eq fun τ ↦ by
     have hτ := T.isIntertwining (dilation τ) f
     rw [triangularRep_eq_smul_triangularRep γ ρ ρ', smul_apply, hcf, hcf, map_smul] at hτ
     have hne : c • triangularRep γ ρ (dilation τ) f ≠ 0 := by
@@ -167,13 +132,13 @@ are unitarily equivalent exactly when `γ = γ'` and `ρ = ρ'`. -/
 theorem exists_linearIsometryEquiv_triangularRep_iff {γ ρ γ' ρ' : ℝ} (hγ : γ ≠ 0) :
     (∃ U : H ≃ₗᵢ[ℂ] H, ∀ g v, U (triangularRep γ ρ g v) = triangularRep γ' ρ' g (U v)) ↔
       γ = γ' ∧ ρ = ρ' := by
-  refine ⟨fun ⟨U, hU⟩ ↦ ?_, ?_⟩
-  · let T : triangularRep γ ρ →ⁱL triangularRep γ' ρ' :=
-      { toContinuousLinearMap := U.toContinuousLinearEquiv
-        isIntertwining' g := ContinuousLinearMap.ext (hU g) }
-    refine eq_and_eq_of_contIntertwiningMap_triangularRep_ne_zero hγ (T := T) fun h ↦ ?_
-    exact (hermiteHilbertBasis ℂ).orthonormal.ne_zero 0 (U.map_eq_zero_iff.1 congr($h _))
+  rw [← ContRepresentation.unitarilyEquivalent_iff]
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨e⟩ := h.nonempty_equiv
+    refine eq_and_eq_of_contIntertwiningMap_triangularRep_ne_zero hγ
+      (T := e.toContIntertwiningMap) fun he ↦ ?_
+    exact (hermiteHilbertBasis ℂ).orthonormal.ne_zero 0 (e.map_eq_zero_iff.1 congr($he _))
   · rintro ⟨rfl, rfl⟩
-    exact ⟨.refl ℂ _, fun _ _ ↦ by simp⟩
+    exact .refl _
 
 end TauCeti
