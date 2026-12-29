@@ -53,6 +53,23 @@ open scoped Real Matrix
 
 namespace TauCeti
 
+/-- On the centered horocycle segment `|Re τ| ≤ 1/2` at nonnegative height, the height of
+`-τ⁻¹` is at least `Im τ / (1/4 + (Im τ)²)`. -/
+theorem im_div_quarter_add_sq_le_im_neg_inv {τ : ℂ} (hre : |τ.re| ≤ 1 / 2) (him : 0 ≤ τ.im) :
+    τ.im / (1 / 4 + τ.im ^ 2) ≤ (-τ⁻¹).im := by
+  simpa only [show ((1 : ℝ) / 2) ^ 2 = 1 / 4 by norm_num] using
+    div_sq_add_sq_le_im_neg_inv hre him
+
+/-- At positive height, the inverted weight factor `(τ ^ k)⁻¹` multiplies an upper bound on
+the norm of a vector by at most `(Im τ ^ k)⁻¹`. -/
+theorem norm_inv_pow_smul_le_of_norm_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {τ : ℂ} {k : ℕ} {v : E} {B : ℝ} (him : 0 < τ.im) (hB : ‖v‖ ≤ B) :
+    ‖(τ ^ k)⁻¹ • v‖ ≤ (τ.im ^ k)⁻¹ * B := by
+  have hpow : τ.im ^ k ≤ ‖τ‖ ^ k := pow_le_pow_left₀ him.le (im_le_norm τ) k
+  refine (norm_smul_le _ _).trans ?_
+  rw [norm_inv, norm_pow]
+  exact mul_le_mul (inv_anti₀ (pow_pos him _) hpow) hB (norm_nonneg _) (by positivity)
+
 /-- **Finiteness of the horocycle supremum.** If the components of `F` have shifted expansions
 `F τ i = ∑ₙ a i n exp(2πi(n + r i)τ)` on the horizontal line `Im τ = y₀`, then `‖F‖` is bounded
 on the horocycle segment `x + iy₀`, `|x| ≤ 1/2`. -/
@@ -159,21 +176,18 @@ theorem iSup_norm_apply_add_mul_I_le_of_eq_smul_mulVec {ι : Type*} [Fintype ι]
       ‖F (t + y₀ * I)‖ ≤ σ * (A * U + δ * M₀) := by
     have him : ((t : ℂ) + y₀ * I).im = y₀ := by simp
     have hz₁ : r₀ ≤ (-((t : ℂ) + y₀ * I)⁻¹).im := by
-      have h := div_sq_add_sq_le_im_neg_inv (w := t + y₀ * I) (c := 1 / 2)
+      simpa only [hr₀_def, him] using im_div_quarter_add_sq_le_im_neg_inv (τ := t + y₀ * I)
         (by simpa using abs_le.2 ht) (him.symm ▸ hy₀.le)
-      rwa [him, show ((1 : ℝ) / 2) ^ 2 = 1 / 4 by norm_num] at h
     have hz₂ : (-((t : ℂ) + y₀ * I)⁻¹).im ≤ y₀⁻¹ := by
       have h := im_neg_inv_le_inv_im (w := t + y₀ * I) (him.symm ▸ hy₀.le)
       rwa [him] at h
     have hz := norm_apply_le_mul_add_mul hr₀ hM₀ hU₀ ha hN
       (norm_le_iSup_norm_mul_exp fun i x ↦ hF i _ (by simpa using hy₀))
       hA hδ hU hz₁ hz₂ fun i ↦ hF i _ ((hy₀.trans hr₀).trans_le hz₁)
-    have hτ : y₀ ^ k ≤ ‖(t : ℂ) + y₀ * I‖ ^ k := by
-      gcongr
-      simpa [abs_of_pos hy₀] using Complex.abs_im_le_norm ((t : ℂ) + y₀ * I)
-    rw [hS t ht, norm_smul, norm_inv, norm_pow, hσ_def, mul_assoc]
-    exact mul_le_mul (inv_anti₀ (by positivity) hτ) ((hs _).trans (by gcongr))
-      (norm_nonneg _) (by positivity)
+    rw [hS t ht, hσ_def, mul_assoc]
+    simpa only [him] using
+      norm_inv_pow_smul_le_of_norm_le (τ := t + y₀ * I) (k := k) (him.symm ▸ hy₀)
+        ((hs _).trans (mul_le_mul_of_nonneg_left hz hs₀))
   -- `M₀ ≤ σ(A U + δ M₀)`, solved for `M₀`
   have hM₀le : M₀ ≤ σ * (A * U + δ * M₀) := ciSup_le fun t ↦ hpt t t.property
   have hden : 0 < 1 - σ * δ := by linarith

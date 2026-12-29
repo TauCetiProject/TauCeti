@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.QuasiPeriodic.Sampling
 public import TauCeti.NumberTheory.ModularForms.CertifiedComputation.HorocycleBound
-import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
@@ -253,24 +252,18 @@ theorem norm_one_sub_collocationMatrix_mulVec_rescaledCoeff_apply_le {y₀ s M �
   set τ : ℂ := j.centeredNode + y * I with hτ
   have him : τ.im = y := by simp [hτ]
   have hz : y / (1 / 4 + y ^ 2) ≤ (-τ⁻¹).im := by
-    have h := div_sq_add_sq_le_im_neg_inv (w := τ) (c := 1 / 2)
+    simpa only [him] using im_div_quarter_add_sq_le_im_neg_inv (τ := τ)
       (by simpa [hτ] using j.abs_centeredNode_le) (him.symm ▸ hy.le)
-    rwa [him, show ((1 : ℝ) / 2) ^ 2 = 1 / 4 by norm_num] at h
-  have hpow : ‖(τ ^ k)⁻¹‖ ≤ (y ^ k)⁻¹ := by
-    rw [norm_inv, norm_pow]
-    gcongr
-    simpa [him, abs_of_pos hy] using Complex.abs_im_le_norm τ
-  have hδ₂M : 0 ≤ M * δ₂ := (norm_nonneg _).trans
-    (htail hy₀' ((by positivity : 0 < y / (1 / 4 + y ^ 2)).trans_le hz) hz p.1 (hδ₂ p.1))
+  have hz₀ : 0 < (-τ⁻¹).im := (by positivity : 0 < y / (1 / 4 + y ^ 2)).trans_le hz
+  have hδ₂M : 0 ≤ M * δ₂ := (norm_nonneg _).trans (htail hy₀' hz₀ hz p.1 (hδ₂ p.1))
+  have hztail : ‖F (-τ⁻¹) - retainedPart r y (rescaledCoeff n₀ N a r y) (-τ⁻¹)‖ ≤ M * δ₂ :=
+    (pi_norm_le_iff_of_nonneg hδ₂M).2 fun i ↦ htail hy₀' hz₀ hz i (hδ₂ i)
   -- the tail at `-1/τ`, pulled back by the transformation law
   have hpull : ‖((τ ^ k)⁻¹ • (Sinv *ᵥ (F (-τ⁻¹) -
       retainedPart r y (rescaledCoeff n₀ N a r y) (-τ⁻¹)))) p.1‖ ≤ (y ^ k)⁻¹ * (s * (M * δ₂)) := by
-    rw [Pi.smul_apply, norm_smul]
-    refine mul_le_mul hpow (((norm_le_pi_norm _ _).trans (hs _)).trans ?_) (norm_nonneg _)
-      (by positivity)
-    gcongr
-    exact (pi_norm_le_iff_of_nonneg hδ₂M).2 fun i ↦
-      htail hy₀' ((by positivity : 0 < y / (1 / 4 + y ^ 2)).trans_le hz) hz i (hδ₂ i)
+    refine (norm_le_pi_norm _ _).trans ?_
+    simpa only [him] using norm_inv_pow_smul_le_of_norm_le (τ := τ) (k := k) (him.symm ▸ hy)
+      ((hs _).trans (mul_le_mul_of_nonneg_left hztail hs₀))
   calc _ ≤ (y ^ k)⁻¹ * (s * (M * δ₂)) + M * δ₁ :=
         norm_sub_le_of_le hpull (htail hy₀ (him.symm ▸ hy) him.ge p.1 hδ₁)
     _ = (δ₁ + (y ^ k)⁻¹ * s * δ₂) * M := by ring
