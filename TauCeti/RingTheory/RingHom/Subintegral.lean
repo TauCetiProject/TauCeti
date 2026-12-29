@@ -20,7 +20,16 @@ composition cases. For a subintegral map, `RingHom.IsSubintegral.comp_left_surje
 existence for fields and `RingHom.IsSubintegral.comp_left_injective` gives uniqueness for
 reduced rings.
 
+For a surjection with nil kernel, `RingHom.IsSubintegral.of_surjective_of_ker_le_nilradical`
+gives subintegrality. For a surjective subintegral map and a reduced target,
+`RingHom.IsSubintegral.comp_left_bijective_of_surjective` gives unique lifting.
+`Ideal.Quotient.isSubintegral_mk_nilradical` and
+`Ideal.Quotient.comp_left_bijective_mk_nilradical` give these results for the reduction of
+any commutative ring, with a reduced target for lifting.
+
 ## References
+
+* The Stacks Project, Tag 0EUR, for reduction in seminormalization.
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory II*, Lemma 1.4.5.
 * The Stacks Project, Tag 0CND.
@@ -53,6 +62,17 @@ theorem of_bijective (hf : Function.Bijective f) : f.IsSubintegral where
   residueFieldMap_bijective q :=
     (RingHom.surjectiveOnStalks_of_surjective hf.2).residueFieldMap_bijective _ q.asIdeal rfl
 
+/-- A surjective ring map with nil kernel is subintegral. -/
+theorem of_surjective_of_ker_le_nilradical (hf : Function.Surjective f)
+    (hker : RingHom.ker f ≤ nilradical R) : f.IsSubintegral where
+  isIntegral := RingHom.isIntegral_of_surjective (f := f) hf
+  comap_bijective := by
+    refine ⟨PrimeSpectrum.comap_injective_of_surjective f hf, Set.range_eq_univ.mp ?_⟩
+    rw [range_comap_of_surjective _ f hf]
+    exact (PrimeSpectrum.zeroLocus_eq_univ_iff _).mpr hker
+  residueFieldMap_bijective q :=
+    (RingHom.surjectiveOnStalks_of_surjective hf).residueFieldMap_bijective _ q.asIdeal rfl
+
 /-- A composite of subintegral maps is subintegral. -/
 theorem comp {g : S →+* T} (hg : g.IsSubintegral) (hf : f.IsSubintegral) :
     (g.comp f).IsSubintegral where
@@ -80,6 +100,34 @@ theorem comp_left_injective (hf : f.IsSubintegral) [IsReduced T] :
   have hs := (hf.residueFieldMap_bijective q).2
   exact ⟨⟨RingHom.isIntegral_of_surjective (f := _) hs⟩, fun x _ ↦ hs x⟩
 
+/-- Every map into a reduced ring lifts uniquely across a surjective subintegral map. -/
+theorem comp_left_bijective_of_surjective {U : Type*} [Ring U] [IsReduced U]
+    (hf : f.IsSubintegral) (hs : Function.Surjective f) :
+    Function.Bijective (fun l : S →+* U ↦ l.comp f) := by
+  refine ⟨fun _ _ h ↦ (RingHom.cancel_right hs).mp h, fun g ↦ ?_⟩
+  have hker : RingHom.ker f ≤ nilradical R := by
+    apply (PrimeSpectrum.zeroLocus_eq_univ_iff _).mp
+    rw [← range_comap_of_surjective _ f hs]
+    exact Set.range_eq_univ.mpr hf.comap_bijective.2
+  have hle : RingHom.ker f ≤ RingHom.ker g := fun a ha ↦
+    RingHom.mem_ker.mpr ((mem_nilradical.mp (hker ha)).map g).eq_zero
+  exact ⟨f.liftOfSurjective hs ⟨g, hle⟩, f.liftOfSurjective_comp hs ⟨g, hle⟩⟩
+
 end IsSubintegral
 
 end RingHom
+
+namespace Ideal.Quotient
+
+variable {R T : Type*} [CommRing R] [Ring T]
+
+/-- The quotient by the nilradical of a commutative ring is subintegral. -/
+theorem isSubintegral_mk_nilradical : (mk (nilradical R)).IsSubintegral :=
+  RingHom.IsSubintegral.of_surjective_of_ker_le_nilradical mk_surjective Ideal.mk_ker.le
+
+/-- Precomposition with the quotient by the nilradical is bijective for a reduced target. -/
+theorem comp_left_bijective_mk_nilradical [IsReduced T] :
+    Function.Bijective (fun l : R ⧸ nilradical R →+* T ↦ l.comp (mk (nilradical R))) :=
+  isSubintegral_mk_nilradical.comp_left_bijective_of_surjective mk_surjective
+
+end Ideal.Quotient
