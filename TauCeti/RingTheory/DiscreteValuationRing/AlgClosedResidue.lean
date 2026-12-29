@@ -417,11 +417,10 @@ theorem exists_units_div_map_eq_of_norm_eq {p f : ℕ} [CharP (ResidueField R) p
     (A := integralClosure R L) (x := Units.mk0 x hx₀)).2
       ((IntegralOrder.isIntegral_and_isIntegral_inv_iff_exists_norm_eq K).2 hx)
   obtain rfl : algebraMap (integralClosure R L) L y = x := congrArg Units.val hy
-  let φ' : integralClosure R L →+* integralClosure R L :=
-    (φ.comp (integralClosure R L).val.toRingHom).codRestrict (integralClosure R L)
-      fun s ↦ s.property.map_of_comp_eq σ φ (RingHom.ext hφ).symm
-  -- `φ'` is the restriction of `φ`, and the algebra map from the integral closure is the inclusion.
-  have hφ' (s) : algebraMap _ L (φ' s) = φ (algebraMap _ L s) := rfl
+  have hint (s) (hs : s ∈ integralClosure R L) : φ s ∈ integralClosure R L :=
+    hs.map_of_comp_eq σ φ (RingHom.ext hφ).symm
+  let φ' := φ.restrict _ _ hint
+  have hφ' (s) : algebraMap _ L (φ' s) = φ (algebraMap _ L s) := φ.coe_restrict_apply _ _ hint s
   have : CharP (ResidueField (integralClosure R L)) p :=
     charP_of_injective_algebraMap (algebraMap (ResidueField R) _).injective p
   obtain ⟨z, hz⟩ := IsLocalRing.exists_units_map_eq_mul (IsNoetherian.noetherian _) hf
