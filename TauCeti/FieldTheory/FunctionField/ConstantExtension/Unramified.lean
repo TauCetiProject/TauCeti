@@ -212,13 +212,11 @@ This is the exact-constant-field criterion used for Kummer extensions
 theorem isIntegrallyClosedIn_of_isTotallyRamified [Algebra.IsSeparable F F']
     (hex : IsIntegrallyClosedIn k F) {P' : Place k F'} (hP' : P'.IsTotallyRamified F) :
     IsIntegrallyClosedIn k F' := by
-  -- The degree is a ramification index, hence positive, so the extension is finite.
   have : FiniteDimensional F F' := Module.finite_of_finrank_pos
     ((Place.isTotallyRamified_iff F).1 hP' ▸ Place.ramificationIdx_pos F P')
   -- Adjoining a constant `c : F'` algebraic over `k` gives a finite separable constant extension
-  -- `E = F(c)` of `F`, so the restriction of the totally ramified place to `E` is unramified.
-  -- Multiplicativity of ramification indices and degrees then forces `E = F`, after which
-  -- exactness of `k` in `F` gives `c ∈ k`.
+  -- `E = F(c)` of `F`, in which the totally ramified place is unramified. Multiplicativity of
+  -- ramification indices and degrees forces `E = F`; exactness of `k` in `F` then gives `c ∈ k`.
   refine isIntegrallyClosedIn_iff_forall_isAlgebraic.2 fun c hc ↦ ?_
   have hci : IsIntegral k c := hc.isIntegral
   let K := k⟮c⟯
@@ -248,8 +246,7 @@ theorem isIntegrallyClosedIn_of_isTotallyRamified [Algebra.IsSeparable F F']
     (k := k) ((constantCompositum_eq_top_iff F K F' E).2 rfl) Q
   have hQ' : (P'.restrict k E).ramificationIdx F = 1 := by
     simpa only [Q, Place.ramificationIdx_def, Place.valuation_constantsEquiv] using hQ
-  have htower := Place.ramificationIdx_restrict_mul (k₁ := k) (F₀ := F)
-    (F₁ := E) P'
+  have htower := Place.ramificationIdx_restrict_mul (k₁ := k) (F₀ := F) (F₁ := E) P'
   have hle : Module.finrank F F' ≤ Module.finrank E F' := by
     calc
       Module.finrank F F' = Place.ramificationIdx F P' :=
@@ -263,8 +260,7 @@ theorem isIntegrallyClosedIn_of_isTotallyRamified [Algebra.IsSeparable F F']
     ⟨c, IntermediateField.mem_adjoin_simple_self k c⟩
   rw [hEbot, IntermediateField.mem_bot] at hcmem
   obtain ⟨a, rfl⟩ := hcmem
-  obtain ⟨b, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp
-    (isIntegral_algebraMap_iff.mp hci)
+  obtain ⟨b, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp (isIntegral_algebraMap_iff.mp hci)
   exact ⟨b, IsScalarTower.algebraMap_apply k F F' b⟩
 
 end Ramified
