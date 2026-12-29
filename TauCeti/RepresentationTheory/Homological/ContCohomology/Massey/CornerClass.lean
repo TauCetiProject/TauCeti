@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohomologyIso.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Dwyer
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.Product
 import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.MulAction.Discrete
@@ -106,10 +105,8 @@ private theorem toAdd_cornerFactorSet_mem_Z2 [NeZero n] :
       Z2 (upperUnitriangularGroup (Fin (n + 1)) R ⧸
         Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)) R := by
   refine mem_Z2_iff.2 ⟨continuous_of_discreteTopology, fun g h k ↦ ?_⟩
-  -- The multiplicative cocycle identity of the factor set, read additively.
-  have := congrArg Multiplicative.toAdd ((cornerFactorSet (R := R) (n := n)).isMulCocycle₂ g h k)
-  simp only [toAdd_mul, trivialMulDistribMulAction_smul] at this
-  simpa only [quotientCenter_smul] using this
+  rw [quotientCenter_smul]
+  exact toAdd_cornerFactorSet_cocycle g h k
 
 /-! ### The pulled-back corner class -/
 
@@ -187,16 +184,6 @@ theorem pullbackCornerExtensionClass_eq_H2pi (htriv : ∀ (g : Γ) (r : R), g �
   -- coerces to `β` by definition.
   rfl
 
-omit [ContinuousMul Γ] [ContinuousSMul Γ R] in
-/-- The value of a defining system is a continuous `2`-cocycle. -/
-theorem DefiningSystem.value_mem_Z2 [SeparatelyContinuousMul Γ] {χ : Fin n → Γ → R}
-    (htriv : ∀ (g : Γ) (r : R), g • r = r) (D : DefiningSystem Γ R n χ) : D.value ∈ Z2 Γ R := by
-  have hval : D.value = -fun x : Γ × Γ ↦
-      (cornerFactorSet (D.toQuotientLift x.1, D.toQuotientLift x.2)).toAdd :=
-    funext fun x ↦ D.value_eq_neg_toAdd_cornerFactorSet x.1 x.2
-  rw [hval]
-  exact neg_mem (toAdd_cornerFactorSet_comp_mem_Z2 htriv _ D.isOpen_ker_toQuotientLift)
-
 /-- **The value of a defining system is minus the pulled-back corner class** (Harpaz–Wittenberg,
 Proposition 2.2; Dwyer, Theorem 2.4, in the opposite sign convention). Let `R` be a discrete ring
 with trivial action. The class in `H²(Γ, R)` of the value of a defining system `D` is `-β*u`, for
@@ -233,9 +220,7 @@ theorem masseyContainsZero_iff_exists_pullbackCornerExtensionClass_eq_zero
         pullbackCornerExtensionClass htriv D.toQuotientLift D.isOpen_ker_toQuotientLift = 0 :=
     fun D ↦ by
       rw [← neg_eq_zero, ← D.H2pi_value_eq_neg_pullbackCornerExtensionClass htriv]
-      refine Iff.symm ((H2pi_eq_zero_iff (f := ⟨D.value, D.value_mem_Z2 htriv⟩)).trans
-        mem_B2_iff' |>.trans ?_)
-      simp only [htriv, eq_comm]
+      exact (D.H2pi_value_eq_zero_iff htriv).symm
   rw [masseyContainsZero_iff]
   refine ⟨fun ⟨D, hD⟩ ↦ ⟨_, (DefiningSystem.quotientLiftEquiv hn χ D).property.1,
     (DefiningSystem.quotientLiftEquiv hn χ D).property.2, ?_⟩, fun ⟨β, hβ, hχ, h0⟩ ↦

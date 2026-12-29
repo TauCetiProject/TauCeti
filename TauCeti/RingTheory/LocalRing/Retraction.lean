@@ -21,6 +21,8 @@ is the residue field of `R`, has residue field `k`.
 ## Main results
 
 * `AlgHom.isLocalHom_algebraMap`: the structure map `R → A` is local.
+* `AlgHom.mem_maximalIdeal_iff_apply_eq_zero`: over a field, the maximal ideal of `A` is the set of
+  zeros of the retraction.
 * `AlgHom.maximalIdeal_eq_map_sup_ker`: `𝔪_A = 𝔪_R A + ker g`, for local rings `R` and `A`.
 * `AlgHom.bijective_algebraMap_residueField_tensor`: the residue field of the closed fibre
   `k ⊗[R] A` is `k`.
@@ -39,6 +41,13 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 /-- The structure map of an algebra with a retraction is a local homomorphism. -/
 theorem isLocalHom_algebraMap (g : A →ₐ[R] R) : IsLocalHom (algebraMap R A) :=
   isLocalHom_of_leftInverse g fun r ↦ by simp
+
+/-- For a local algebra `A` over a field `k` with a retraction `g : A →ₐ[k] k`, the maximal ideal of
+`A` consists of the zeros of `g`. -/
+theorem mem_maximalIdeal_iff_apply_eq_zero {k : Type*} [Field k] [Algebra k A] [IsLocalRing A]
+    (g : A →ₐ[k] k) {a : A} : a ∈ maximalIdeal A ↔ g a = 0 := by
+  rw [← ker_eq_maximalIdeal (g : A →+* k) g.augmentation_surjective, RingHom.mem_ker,
+    RingHom.coe_coe]
 
 variable [IsLocalRing R] [IsLocalRing A]
 

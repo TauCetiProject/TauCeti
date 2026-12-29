@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.EilenbergSteenrod.Reduced
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
+public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Basic
 
 /-!
 # Singular homology as a homology pretheory
@@ -35,7 +36,10 @@ sequence `0 ⟶ Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A) ⟶ 0` is split exact if `A` 
 (`TopPair.singularHomologySplittingOfRetraction`), or if `Hₙ(X) ⟶ Hₙ(X, A)` has a section and
 `Hₙ₊₁(X) ⟶ Hₙ₊₁(X, A)` is an epimorphism (`TopPair.singularHomologySplittingOfSection`). They are
 stated for the maps `TopPair.singularHomologyπ`, and transported along the identification
-`TopPair.singularHomologyPretheoryHₚIso` of the relative groups.
+`TopPair.singularHomologyPretheoryHₚIso` of the relative groups. For the pair `A × (X, x₀)` and the
+projection to `A`, the first splitting identifies the homology of the pair with the classes of
+`A × X` which vanish in the homology of `A`
+(`TauCeti.bijOn_singularHomologyπ_ker_singularHomologyMap_fst`).
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
 -/
@@ -342,3 +346,52 @@ theorem singularHomologySplittingOfRetraction_s_naturality {P' : TopPair.{w}}
 end Splitting
 
 end TopPair
+
+namespace TauCeti
+
+open ContinuousMap
+
+variable (k : Type u) [Ring k] (A : Type u) [TopologicalSpace A] {X : Type u} [TopologicalSpace X]
+
+/-- The homology of `A × X` splits off that of `A`: for a point `x₀` of `X`, the map
+`Hₙ(A × X) ⟶ Hₙ(A × (X, x₀))` restricts to a bijection from the classes which vanish in `Hₙ(A)`. -/
+theorem bijOn_singularHomologyπ_ker_singularHomologyMap_fst (x₀ : X) (n : ℕ) :
+    Set.BijOn (α := ((singularChains k).obj (.of (A × X))).homology n)
+      (((TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)).singularHomologyπ
+        (ModuleCat.of k k) n)
+      (singularHomologyMap k n (.fst : C(A × X, A))).ker Set.univ := by
+  let Q := (TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)
+  -- the retraction of `A × X` onto `A × {x₀}` is the projection to `A` followed by the inverse of
+  -- the projection `A × {x₀} → A`. The spaces `Q.fst` and `Q.snd` of the pair are by definition
+  -- `A × X` and `A × {x₀}`, so its homology maps are maps `singularHomologyMap` of these products.
+  let s : C(A, A × ({x₀} : Set X)) := .prodMk (.id A) (.const A ⟨x₀, rfl⟩)
+  let r : Q.fst ⟶ Q.snd := TopCat.ofHom (s.comp .fst)
+  have hr : Q.map ≫ r = 𝟙 _ :=
+    TopCat.ext fun p ↦ Prod.ext rfl (Subsingleton.elim (α := ({x₀} : Set X)) _ _)
+  let σ := TopPair.singularHomologySplittingOfRetraction (ModuleCat.of k k) r hr n
+  have hσr (c) : σ.r c = singularHomologyMap k n (s.comp .fst) c :=
+    ConcreteCategory.congr_hom
+      (TopPair.singularHomologySplittingOfRetraction_r (ModuleCat.of k k) r hr n) c
+  have hs : (ContinuousMap.fst : C(A × ({x₀} : Set X), A)).comp (s.comp .fst) =
+      (.fst : C(A × X, A)) := by
+    ext1 p
+    rfl
+  -- a class `c` which vanishes in `Hₙ(A)` has `σ.r c = 0`, so it is its other component
+  have hσ (c) (hc : singularHomologyMap k n (.fst : C(A × X, A)) c = 0) :
+      σ.s (Q.singularHomologyπ (ModuleCat.of k k) n c) = c := by
+    have h₀ : σ.r c = 0 := (hσr c).trans
+      ((singularHomologyMap_comp s .fst c).trans ((congrArg _ hc).trans (map_zero _)))
+    have h : ((AlgebraicTopology.singularHomologyFunctor _ n).obj (ModuleCat.of k k)).map Q.map
+        (σ.r c) + σ.s (Q.singularHomologyπ (ModuleCat.of k k) n c) = c :=
+      ConcreteCategory.congr_hom σ.id c
+    rwa [h₀, map_zero, zero_add] at h
+  have hσ' (c) : singularHomologyMap k n (.fst : C(A × X, A)) c =
+      singularHomologyMap k n .fst (σ.r c) := by
+    refine Eq.trans ?_ (congrArg _ (hσr c).symm)
+    rw [← singularHomologyMap_comp, hs]
+  refine ⟨fun _ _ ↦ Set.mem_univ _, fun c hc c' hc' h ↦ ?_, fun e _ ↦
+    ⟨σ.s e, ?_, ConcreteCategory.congr_hom σ.s_g e⟩⟩
+  · exact (hσ c hc).symm.trans ((congrArg σ.s h).trans (hσ c' hc'))
+  · exact (hσ' _).trans ((congrArg _ (ConcreteCategory.congr_hom σ.s_r e)).trans (map_zero _))
+
+end TauCeti

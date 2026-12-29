@@ -30,7 +30,8 @@ Convergence in law of random càdlàg paths on the half-line, for the J1 topolog
 convergence of the finite-dimensional laws, the joint laws of the values at finitely many times.
 
 If `X i → Z` in law, then the finite-dimensional laws converge at all times at which `Z` is almost
-surely continuous (`MeasureTheory.TendstoInDistribution.cadlag_eval`); by
+surely continuous (`MeasureTheory.TendstoInDistribution.cadlag_eval`, and
+`MeasureTheory.TendstoInDistribution.cadlag_eval_apply` for the value at one time); by
 `TauCeti.Cadlag.countable_setOf_not_ae_continuousAt` these are all but countably many times. At a
 fixed jump time of `Z` they need not converge.
 
@@ -230,6 +231,16 @@ theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval [PseudoEMetricSpa
   simp only [continuousAt_pi, continuousAt_eval_iff]
   exact ae_all_iff.2 fun t ↦
     (ae_map_iff h.aemeasurable_limit (measurableSet_setOf_continuousAt _)).2 (hJ t t.property)
+
+/-- If random càdlàg paths `X i` converge in distribution to `Z`, then so do their values at any
+time at which `Z` is almost surely continuous. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_eval_apply [PseudoEMetricSpace E]
+    [BorelSpace E] {X : ∀ i, Ω i → Cadlag E} {Z : Ω' → Cadlag E}
+    (h : TendstoInDistribution X L Z μ μ') {t : ℝ≥0} (ht : ∀ᵐ ω ∂μ', ContinuousAt (Z ω) t) :
+    TendstoInDistribution (fun i ω ↦ X i ω t) L (fun ω ↦ Z ω t) μ μ' :=
+  h.comp_of_ae_continuousAt (fun _ ↦ (measurable_eval t).aemeasurable) <| by
+    simpa only [continuousAt_eval_iff] using
+      (ae_map_iff h.aemeasurable_limit (measurableSet_setOf_continuousAt t)).2 ht
 
 /-- **Convergence in law from tightness and finite-dimensional laws.** Random càdlàg paths `X i`
 whose laws are tight, and whose finite-dimensional laws at the times of a dense set `S` converge to

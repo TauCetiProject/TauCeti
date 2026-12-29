@@ -48,7 +48,9 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
 * `FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f e`: for an isomorphism `e : f^* E ≅ E'`, the
   isomorphism `f^* (det E) ≅ det E'`;
 * `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant f E hE`: for `f` landing in the locus where
-  `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`.
+  `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`;
+* `InvertibleSheaf.mem_essImage_pullback_iff_mem_essImage_pullback_toFiniteLocallyFree`: a line
+  bundle is the pullback of a line bundle if and only if it is the pullback of a vector bundle.
 
 ## References
 
@@ -308,6 +310,25 @@ theorem pullbackDetIsoDeterminant_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf 
   (rfl)
 
 end FiniteLocallyFreeSheaf
+
+namespace InvertibleSheaf
+
+variable {X Y : Scheme.{u}} {f : X ⟶ Y}
+
+/-- For any morphism `f : X ⟶ Y`, an invertible sheaf on `X` is the pullback of an invertible sheaf
+on `Y` as soon as it is the pullback of a finite locally free sheaf `F`, namely of the determinant
+of `F`. So a criterion for finite locally free sheaves to be pullbacks applies to line bundles. -/
+theorem mem_essImage_pullback_iff_mem_essImage_pullback_toFiniteLocallyFree
+    {L : InvertibleSheaf X} :
+    (pullback f).essImage L ↔
+      (FiniteLocallyFreeSheaf.pullback f).essImage ((toFiniteLocallyFree X).obj L) := by
+  constructor
+  · rintro ⟨N, ⟨e⟩⟩
+    exact ⟨_, ⟨pullbackToFiniteLocallyFreeIso f N ≪≫ (toFiniteLocallyFree X).mapIso e⟩⟩
+  · rintro ⟨F, ⟨e⟩⟩
+    exact ⟨F.det, ⟨FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f e ≪≫ detToFiniteLocallyFreeIso L⟩⟩
+
+end InvertibleSheaf
 
 end
 

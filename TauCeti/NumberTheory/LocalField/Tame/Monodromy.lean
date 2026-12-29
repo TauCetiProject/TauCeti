@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LocalField.Tame.Coordinate
 public import TauCeti.NumberTheory.LocalField.Tame.PadicCharacter
 public import TauCeti.RepresentationTheory.Continuous.FGContinuous
 public import TauCeti.RepresentationTheory.Transvection
@@ -34,7 +35,9 @@ The choice `e` is kept explicit; it exists by
 
 The additive character `σ ↦ c * e(t_ℓ(σ))` of inertia is `TauCeti.tameMonodromyCharacter`.
 Conjugation by an arithmetic Frobenius lift multiplies it by the order of the residue field
-(`TauCeti.toAdd_tameMonodromyCharacter_conj`).
+(`TauCeti.toAdd_tameMonodromyCharacter_conj`). When `e` is `ℤ_ℓ`-linear, the character is `c` times
+the tame coordinate `TauCeti.inertiaTameCoordinate`
+(`TauCeti.toAdd_tameMonodromyCharacter_toContinuousAddEquiv`).
 
 ## References
 
@@ -69,6 +72,15 @@ theorem toAdd_tameMonodromyCharacter (σ : inertiaSubgroup K) :
     (tameMonodromyCharacter K hℓ e c σ).toAdd =
       c * (e (inertiaPadicTameCharacter K hℓ σ).toAdd : ℚ_[ℓ]) :=
   (rfl)
+
+/-- For a continuous linear coordinate `T` on the Tate twist, the tame monodromy character is `c`
+times the tame coordinate of `T`. -/
+theorem toAdd_tameMonodromyCharacter_toContinuousAddEquiv
+    (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃L[ℤ_[ℓ]] ℤ_[ℓ]) (σ : inertiaSubgroup K) :
+    (tameMonodromyCharacter K hℓ T.toContinuousAddEquiv c σ).toAdd =
+      c * ((inertiaTameCoordinate K hℓ T.toLinearEquiv σ).toAdd : ℚ_[ℓ]) := by
+  rw [toAdd_tameMonodromyCharacter, toAdd_inertiaTameCoordinate,
+    ContinuousLinearEquiv.toContinuousAddEquiv_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- The tame monodromy character is continuous. -/
 @[fun_prop]

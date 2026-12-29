@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
+import TauCeti.RingTheory.Valuation.AddValuation
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
@@ -25,6 +26,8 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   irreducible element is `exp (-1)`.
 * `TauCeti.IsDiscreteValuationRing.valuation_algebraMap_zpow_of_irreducible`: the valuation of an
   integer power of an irreducible element.
+* `TauCeti.IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff`: the powers of the maximal
+  ideal of `R` in terms of the valuation.
 * `TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible`: an irreducible element
   is a uniformizer.
 * `TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal`: `R` is the ring of integers of
@@ -32,6 +35,9 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
 * `TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible`: a homomorphism of discrete
   valuation rings with an irreducible element in its image preserves the valuations of the fraction
   fields.
+* `Valuation.Integers.isDiscreteValuationRing_of_map_eq_one`: the ring of integers of a `ℤ`-valued
+  additive valuation which takes the value `1` on it is a discrete valuation ring, in which the
+  elements of valuation `1` are irreducible (`Valuation.Integers.irreducible_of_map_eq_one`).
 -/
 
 public section
@@ -54,6 +60,14 @@ for every integer `m`. -/
 theorem valuation_algebraMap_zpow_of_irreducible {π : R} (hπ : Irreducible π) (m : ℤ) :
     (maximalIdeal R).valuation K (algebraMap R K π ^ m) = WithZero.exp (-m) :=
   Valuation.map_zpow_of_eq_exp_neg_one _ (valuation_algebraMap_of_irreducible K hπ) m
+
+/-- An element of a discrete valuation ring has normalized valuation at most `exp (-n)` exactly when
+it lies in the `n`-th power of the maximal ideal. -/
+theorem valuation_algebraMap_le_exp_neg_iff {x : R} {n : ℕ} :
+    (maximalIdeal R).valuation K (algebraMap R K x) ≤ WithZero.exp (-(n : ℤ)) ↔
+      x ∈ IsLocalRing.maximalIdeal R ^ n := by
+  rw [HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_le_pow_iff_mem,
+    asIdeal_maximalIdeal]
 
 /-- An irreducible element of a discrete valuation ring is a uniformizer of the normalized discrete
 valuation of the fraction field. -/
@@ -101,3 +115,48 @@ theorem valuation_map_eq_of_irreducible {S : Type*} [CommRing S] [IsDomain S]
   rw [map_div₀, map_div₀, map_div₀, key, key]
 
 end TauCeti.IsDiscreteValuationRing
+
+namespace Valuation.Integers
+
+variable {R K : Type*} [CommRing R] [Field K] [Algebra R K] {v : AddValuation K (WithTop ℤ)} {ϖ : R}
+
+/-- If `R` is the ring of integers of an additive valuation with values in `ℤ`, every element of
+valuation `1` is irreducible. -/
+theorem irreducible_of_map_eq_one
+    (hR : (AddValuation.toValuation v).Integers R) (hϖ : v (algebraMap R K ϖ) = 1) :
+    Irreducible ϖ := by
+  have hunit {x : R} : IsUnit x ↔ v (algebraMap R K x) = 0 := by
+    rw [hR.isUnit_iff_valuation_eq_one, ← (AddValuation.toValuation v).map_one,
+      AddValuation.toValuation_eq_toValuation_iff, v.map_one]
+  refine ⟨fun h ↦ by simp [hunit, hϖ] at h, fun a b hab ↦ ?_⟩
+  have ha := hR.zero_le_map_algebraMap a
+  have hb := hR.zero_le_map_algebraMap b
+  rw [hab, _root_.map_mul, v.map_mul] at hϖ
+  rw [hunit, hunit]
+  generalize v (algebraMap R K a) = x at *
+  generalize v (algebraMap R K b) = y at *
+  induction x using WithTop.recTopCoe with
+  | top => simp at hϖ
+  | coe x =>
+    induction y using WithTop.recTopCoe with
+    | top => simp at hϖ
+    | coe y => norm_cast at *; omega
+
+/-- If the additive valuation `v` with values in `ℤ` takes the value `1` on its ring of integers
+`R`, then `R` is a discrete valuation ring. -/
+theorem isDiscreteValuationRing_of_map_eq_one [IsDomain R]
+    (hR : (AddValuation.toValuation v).Integers R) (hϖ : v (algebraMap R K ϖ) = 1) :
+    IsDiscreteValuationRing R := by
+  refine IsDiscreteValuationRing.ofHasUnitMulPowIrreducibleFactorization
+    ⟨ϖ, hR.irreducible_of_map_eq_one hϖ, fun {x} hx ↦ ?_⟩
+  have hx0 : algebraMap R K x ≠ 0 := (map_ne_zero_iff _ hR.hom_inj).mpr hx
+  obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (v.ne_top_iff.mpr hx0)
+  have hnn := hR.zero_le_map_algebraMap x
+  rw [← hn] at hnn
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (WithTop.coe_nonneg.mp hnn)
+  have hpow : v (algebraMap R K (ϖ ^ n)) = v (algebraMap R K x) := by
+    rw [_root_.map_pow, AddValuation.map_pow_of_map_eq_one hϖ, ← hn]
+  have hpow := (AddValuation.toValuation_eq_toValuation_iff v).mpr hpow
+  exact ⟨n, associated_of_dvd_dvd (hR.dvd_of_le hpow.ge) (hR.dvd_of_le hpow.le)⟩
+
+end Valuation.Integers

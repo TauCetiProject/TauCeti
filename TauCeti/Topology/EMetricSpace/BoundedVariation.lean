@@ -15,9 +15,12 @@ public import Mathlib.Topology.UnitInterval
 public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Order.Floor.Ring
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 import TauCeti.Order.Fin.Clamp
+import TauCeti.Topology.Order.LeftRightLim
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # Limits of total variation bounds
@@ -28,7 +31,8 @@ composition with an antitone map on an interval, proves stability of bounded var
 addition and subtraction when translations on both sides preserve the extended distance, shows
 that the variation is unchanged by postcomposition with a map that preserves the distances between
 the values of the function, bounds the variation of a nonnegative nondecreasing real function by
-the supremum of its norm, and computes the variation of constant extensions from closed
+the supremum of its norm, bounds by `2` the variation of the indicator of an order-connected set
+and of its complement, and computes the variation of constant extensions from closed
 intervals. Along a monotone grid, the distances between consecutive values of a function of
 bounded variation add up to at most its variation, so along a monotone sequence they form a
 summable series. A function of locally bounded variation with values in
@@ -56,6 +60,8 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
 * `eVariationOn.Icc_succ`, `eVariationOn.Icc_eq_sum_edist_succ` and
   `eVariationOn.univ_eq_tsum_edist_succ`: on a locally finite successor order, the variation is
   the sum of the distances between consecutive values.
+* `eVariationOn.tsum_inter_Icc_le`: the variations on the cells cut out by a monotone sequence add
+  up to at most the total variation.
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
 * `BoundedVariationOn.sum_dist_le`: along a monotone grid, the increment sizes of a function of
   bounded variation add up to at most its variation.
@@ -71,9 +77,14 @@ interval, a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)`
   the values of a function does not change its variation.
 * `MonotoneOn.eVariationOn_le_iSup_eNorm`: the variation of a nonnegative nondecreasing real
   function is at most the supremum of its norm.
+* `Set.OrdConnected.eVariationOn_indicator_one_le_two` and
+  `Set.OrdConnected.eVariationOn_indicator_compl_one_le_two`: the indicators of an
+  order-connected set and of its complement have variation at most `2` on every set.
 * `TauCeti.eVariationOn_sign_Icc`: the sign function has variation `2` on `[a, b]`, `a < 0 < b`.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `eVariationOn.rightLim_Icc_le`: the variation of `f.rightLim` on `[a, b]` is at most that of `f`,
+  if `f` is right-continuous at `b`.
 * `LocallyBoundedVariationOn.comp_min_const` and
   `LocallyBoundedVariationOn.boundedVariationOn_comp_min`: a function of locally bounded variation
   stopped at a point has locally bounded variation, and bounded variation if the order has a bottom
@@ -347,6 +358,50 @@ theorem MonotoneOn.eVariationOn_le_iSup_eNorm {α : Type*} [LinearOrder α] {f :
   rw [Real.eNorm_of_nonneg (h0 _ hp.2.1)]
   exact ENNReal.ofReal_le_ofReal (sub_le_self _ (h0 _ hp.1))
 
+namespace Set.OrdConnected
+
+variable {α : Type*} [LinearOrder α] {s : Set α}
+
+open OrderDual in
+/-- The indicator of an order-connected set has variation at most `2` on every set: it is
+nondecreasing to the left of any point of the set and nonincreasing to the right of it. -/
+theorem eVariationOn_indicator_one_le_two (hs : s.OrdConnected) (t : Set α) :
+    eVariationOn (s.indicator (1 : α → ℝ)) t ≤ 2 := by
+  obtain rfl | ⟨c, hc⟩ := s.eq_empty_or_nonempty
+  · rw [Set.indicator_empty, eVariationOn.constant_on (by simp)]
+    exact zero_le
+  have h₀ (x : α) : 0 ≤ s.indicator (1 : α → ℝ) x := Set.indicator_nonneg (fun _ _ ↦ zero_le_one) x
+  have h₁ (u : Set α) (g : α → α) : ⨆ x ∈ u, ‖s.indicator (1 : α → ℝ) (g x)‖ₑ ≤ 1 :=
+    iSup₂_le fun x _ ↦ by
+      rw [Real.eNorm_of_nonneg (h₀ _)]
+      exact ENNReal.ofReal_le_one.2 (Set.indicator_le_self' (fun _ _ ↦ zero_le_one) _)
+  have hmono {a b : α} (h : a ∈ s → b ∈ s) : s.indicator (1 : α → ℝ) a ≤ s.indicator 1 b := by
+    by_cases ha : a ∈ s
+    · rw [Set.indicator_of_mem ha, Set.indicator_of_mem (h ha)]
+      exact le_rfl
+    · exact (Set.indicator_of_notMem ha _).trans_le (h₀ b)
+  refine (eVariationOn.mono _ (subset_univ t)).trans ?_
+  rw [← Set.Iic_union_Ici (a := c), eVariationOn.union _ isGreatest_Iic isLeast_Ici,
+    ← one_add_one_eq_two, ← eVariationOn.comp_ofDual _ (Ici c)]
+  refine add_le_add ((MonotoneOn.eVariationOn_le_iSup_eNorm
+    (fun a _ b hb hab ↦ hmono fun ha ↦ hs.out ha hc ⟨hab, hb⟩) fun x _ ↦ h₀ x).trans (h₁ _ id))
+    ((MonotoneOn.eVariationOn_le_iSup_eNorm (fun a _ b hb hab ↦ hmono fun ha ↦ hs.out hc ha
+      ⟨hb, hab⟩) fun x _ ↦ h₀ _).trans (h₁ _ ofDual))
+
+/-- The indicator of the complement of an order-connected set has variation at most `2` on every
+set, since it differs from the indicator of the set by the isometry `y ↦ 1 - y`. -/
+theorem eVariationOn_indicator_compl_one_le_two (hs : s.OrdConnected) (t : Set α) :
+    eVariationOn (sᶜ.indicator (1 : α → ℝ)) t ≤ 2 := by
+  have h : sᶜ.indicator (1 : α → ℝ) = (fun y ↦ 1 - y) ∘ s.indicator 1 := by
+    ext x
+    rw [Set.indicator_compl, Pi.sub_apply, Pi.one_apply, Function.comp_apply]
+  rw [h, eVariationOn.comp_eq_of_edist_eq fun _ _ _ _ ↦ by
+    rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq, sub_sub_sub_cancel_left,
+      abs_sub_comm]]
+  exact hs.eVariationOn_indicator_one_le_two t
+
+end Set.OrdConnected
+
 namespace TauCeti
 
 /-- The sign function has variation `2` on every interval `[a, b]` with `a < 0 < b`. -/
@@ -385,6 +440,30 @@ outside the interval has bounded variation. -/
 end IccExtend
 
 end TauCeti
+
+open scoped Topology in
+/-- If `f` is right-continuous at `b`, then the variation of `f.rightLim` on `[a, b]` is at most the
+variation of `f`. Mathlib's `eVariationOn.eVariationOn_rightLim_le` is the bound on an open set, for
+which no continuity is needed. -/
+theorem eVariationOn.rightLim_Icc_le {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [EMetricSpace E] {f : α → E} {a b : α}
+    (hb : ContinuousWithinAt f (Ici b) b) :
+    eVariationOn f.rightLim (Icc a b) ≤ eVariationOn f (Icc a b) := by
+  rcases lt_or_ge b a with hab | hab
+  · simp [hab]
+  -- On `[a, b]`, the right limits of `f` are those of its constant extension from `[a, b]`.
+  have heq : EqOn f.rightLim (IccExtend hab (f ∘ Subtype.val)).rightLim (Icc a b) := by
+    intro x hx
+    obtain hxb | rfl := hx.2.lt_or_eq
+    · refine TauCeti.rightLim_eq_of_map_eq (map_congr ?_)
+        (IccExtend_of_mem hab (f ∘ Subtype.val) hx).symm
+      filter_upwards [Ioo_mem_nhdsGT hxb] with y hy
+      exact (IccExtend_of_mem hab (f ∘ Subtype.val) ⟨hx.1.trans hy.1.le, hy.2.le⟩).symm
+    · have hc := TauCeti.continuousWithinAt_IccExtend_Ici (f := f) hab
+        fun h ↦ (lt_irrefl _ h.2).elim
+      rw [hb.rightLim_eq, hc.rightLim_eq, IccExtend_of_mem hab _ hx, Function.comp_apply]
+  rw [eVariationOn.congr heq, ← TauCeti.eVariationOn_IccExtend f hab]
+  exact (eVariationOn.mono _ (subset_univ _)).trans (eVariationOn_rightLim_le isOpen_univ)
 
 section Stopping
 
@@ -603,6 +682,23 @@ theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → 
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le hw tendsto_const_nhds
     (fun n ↦ (hr n).symm ▸ mono f (hrp n))
     (fun n ↦ (mono f (hp n)).trans_eq (eq_iSup_finset f s))
+
+/-- The variations of `f` on the cells `s ∩ [u n, u (n + 1)]` cut out by a monotone sequence `u`
+add up to at most the variation of `f` on `s`. The points `u n` need not lie in `s`. -/
+theorem tsum_inter_Icc_le (f : α → E) (s : Set α) {u : ℕ → α} (hu : Monotone u) :
+    ∑' n, eVariationOn f (s ∩ Icc (u n) (u (n + 1))) ≤ eVariationOn f s := by
+  have hsum (n : ℕ) : ∑ i ∈ Finset.range n, eVariationOn f (s ∩ Icc (u i) (u (i + 1))) ≤
+      eVariationOn f (s ∩ Iic (u n)) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      have hle : ∀ x ∈ s ∩ Iic (u n), ∀ y ∈ s ∩ Icc (u n) (u (n + 1)), x ≤ y :=
+        fun x hx y hy ↦ hx.2.trans hy.2.1
+      refine (add_le_add_left ih _).trans ((add_le_union f hle).trans (mono f ?_))
+      exact union_subset (inter_subset_inter_right s (Iic_subset_Iic.mpr (hu n.le_succ)))
+        (inter_subset_inter_right s Icc_subset_Iic_self)
+  exact ENNReal.tsum_le_of_sum_range_le fun n ↦ (hsum n).trans (mono f inter_subset_left)
 
 section SuccOrder
 

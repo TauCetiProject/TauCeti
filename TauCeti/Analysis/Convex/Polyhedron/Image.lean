@@ -11,12 +11,12 @@ import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 /-!
 # Affine images of convex polyhedra
 
-The image of a convex polyhedron under an affine map into a finite-dimensional real topological
-vector space is again a convex polyhedron (`TauCeti.IsConvexPolyhedron.image`). In particular a
-projection of a convex polyhedron, such as the set of right-hand sides `r` for which a system
-`M *ᵥ x ≤ r` is feasible, is itself cut out by finitely many affine inequalities, so it is closed
-and no closure needs to be taken. For a general closed convex set this fails: the projection of
-the closed convex region `{(x, y) | 0 < x ∧ 1 ≤ x * y}` to the `x`-axis is the open half-line.
+The image of a convex polyhedron under an affine map into a finite-dimensional Hausdorff real
+topological vector space is again a convex polyhedron (`TauCeti.IsConvexPolyhedron.image`). In
+particular a projection of a convex polyhedron, such as the set of right-hand sides `r` for which a
+system `M *ᵥ x ≤ r` is feasible, is itself cut out by finitely many affine inequalities, so it is
+closed and no closure needs to be taken. For a general closed convex set this fails: the projection
+of the closed convex region `{(x, y) | 0 < x ∧ 1 ≤ x * y}` to the `x`-axis is the open half-line.
 
 For a finite-dimensional source the theorem follows from the Minkowski–Weyl theorem
 (`TauCeti.isConvexPolyhedron_iff_convexHull_add_hull`): an affine map `f` sends
@@ -30,7 +30,7 @@ space, hence the image of a finite-dimensional space.
 ## Main results
 
 * `TauCeti.IsConvexPolyhedron.image`: the image of a convex polyhedron under an affine map into a
-  finite-dimensional space is a convex polyhedron.
+  finite-dimensional Hausdorff space is a convex polyhedron.
 * `Matrix.isConvexPolyhedron_setOf_exists_mulVec_le`: the right-hand sides `r` for which
   `M *ᵥ x ≤ r` is feasible form a convex polyhedron.
 
@@ -81,9 +81,9 @@ variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
   [ContinuousSMul ℝ F] [T2Space F] [FiniteDimensional ℝ F]
 
 /-- **Affine images of convex polyhedra are convex polyhedra.** The image of a convex polyhedron
-under an affine map into a finite-dimensional real topological vector space is a convex
-polyhedron. In particular it is closed: a projection of a convex polyhedron is described exactly
-by finitely many affine inequalities, with no closure taken. -/
+under an affine map into a finite-dimensional Hausdorff real topological vector space is a convex
+polyhedron. In particular it is closed: a projection of a convex polyhedron is described exactly by
+finitely many affine inequalities, with no closure taken. -/
 theorem IsConvexPolyhedron.image {s : Set E} (hs : IsConvexPolyhedron s) (f : E →ᵃ[ℝ] F) :
     IsConvexPolyhedron (f '' s) := by
   obtain ⟨n, g, rfl⟩ := isConvexPolyhedron_iff.1 hs

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
-public import TauCeti.Combinatorics.SimpleGraph.RootedForest
+public import TauCeti.Combinatorics.Enumerative.RootedForest.Count
 public import TauCeti.RingTheory.PowerSeries.TreeFunction
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import TauCeti.Algebra.Algebra.NatCast
@@ -31,6 +31,10 @@ functions of these forests. For the tree function `T = ∑_{n ≥ 1} nⁿ⁻¹ X
 
 For `k = 1`, `T` is the exponential generating function of rooted trees.
 
+A rooted forest is equally a parent function `V → Option V` (`TauCeti.IsRootedForest`). The numbers
+`pₖ(n)` and `p(n)` of these are `TauCeti.forestCount k n` and `TauCeti.allForestCount n`, and both
+series are also stated with them.
+
 ## Main results
 
 * `PowerSeries.factorial_mul_coeff_treeFunction_pow`: `n! [Xⁿ] Tᵏ` is `k!` times the number of
@@ -40,13 +44,17 @@ For `k = 1`, `T` is the exponential generating function of rooted trees.
 * `PowerSeries.rescale_exp_subst_treeFunction_eq_egf`: `e^(uT)` counts all rooted forests, with a
   factor `u` for each root.
 * `PowerSeries.exp_subst_treeFunction_eq_egf`: `e^T` counts all rooted forests.
+* `PowerSeries.treeFunction_pow_eq`, `PowerSeries.exp_subst_treeFunction`: the statements on `Tᵏ`
+  and `e^T` for rooted forests as parent functions.
 
 ## Implementation notes
 
 The coefficients of `Tᵏ` come from Lagrange inversion
 (`PowerSeries.natCast_mul_coeff_treeFunction_pow`), and the forests with a given root set are
 counted by `SimpleGraph.mul_card_rootedForests_top`; the statement on `Tᵏ` compares the two. The
-statement on `e^(uT)` follows from it by summing over `k`.
+statement on `e^(uT)` follows from it by summing over `k`. The statements for parent functions
+follow because there are as many such parent functions as forests given by roots and edges
+(`TauCeti.forestCount_eq_sum_card_rootedForests`).
 
 ## References
 
@@ -144,6 +152,19 @@ theorem exp_subst_treeFunction_eq_egf :
     (exp A).subst (treeFunction A) = egf fun n ↦
       ∑ R : Finset (Fin n), (#((⊤ : SimpleGraph (Fin n)).rootedForests R) : A) := by
   simpa using rescale_exp_subst_treeFunction_eq_egf A 1
+
+/-- **The powers of the tree function count rooted forests**, as parent functions:
+`Tᵏ = k! ∑ₙ pₖ(n) Xⁿ / n!`, where `pₖ(n) = TauCeti.forestCount k n`. For `k = 1`, `T` is the
+exponential generating function of rooted trees. -/
+theorem treeFunction_pow_eq (k : ℕ) :
+    treeFunction A ^ k = (k ! : A⟦X⟧) * egf fun n ↦ (forestCount k n : A) := by
+  simp [treeFunction_pow_eq_factorial_mul_egf, forestCount_eq_sum_card_rootedForests]
+
+/-- **The exponential of the tree function counts all rooted forests**, as parent functions:
+`e^T = ∑ₙ p(n) Xⁿ / n!`, where `p(n) = TauCeti.allForestCount n`. -/
+theorem exp_subst_treeFunction :
+    (exp A).subst (treeFunction A) = egf fun n ↦ (allForestCount n : A) := by
+  simp [exp_subst_treeFunction_eq_egf, allForestCount_eq_sum_card_rootedForests]
 
 /-- The tree function is the exponential generating function of rooted trees: on `n` labels, a
 rooted tree is a spanning tree of the complete graph with one of its `n` vertices as root. -/

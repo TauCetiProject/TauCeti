@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Measure.Carleson.Area.Integral
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
@@ -24,13 +25,18 @@ condition on `‖F ·‖ₑ²`.
 
 ## Main results
 
+* `MeasureTheory.Measure.areaFunctional_of_nonpos`: `A_α(F) = 0` for `α ≤ 0`.
 * `MeasureTheory.Measure.areaFunctional_mono_ae`, `MeasureTheory.Measure.areaFunctional_congr_ae`:
   the area functional is monotone in `‖F ·‖ₑ`, and it depends on `‖F ·‖ₑ` only up to null sets.
+* `MeasureTheory.Measure.areaFunctional_eq_zero_of_disjoint`: if `‖F ·‖ₑ` vanishes a.e. outside a
+  set that does not meet `Γ_α(x)`, then `A_α(F)(x) = 0`.
 * `MeasureTheory.Measure.measurable_areaFunctional`: the area functional of every `F` is measurable,
   if `μ` is s-finite and the distance is measurable.
 * `MeasureTheory.Measure.lintegral_areaFunctional_sq`: the identity `T²₂ = L²(dμ dt / t)`,
   `∫⁻ x, A_α(F) x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure`, for `0 < α`, `μ` finite on
   balls, and `X` second countable with measurable open sets.
+* `MeasureTheory.Measure.eLpNorm_areaFunctional_two`: the same identity for the `L²(μ)` norm of
+  `A_α(F)`, under the same conditions.
 * `MeasureTheory.Measure.setLIntegral_enorm_sq_le_mul_setLIntegral_areaFunctional_sq`: under the
   same conditions, if `S` is measurable and every ball `B(y, α * t)` with `(y, t) ∈ S` and `0 < t`
   has measure at most `c` times that of its part in `T`, then the integral of `‖F ·‖ₑ²` over `S` is
@@ -84,6 +90,19 @@ theorem areaFunctional_zero {E' : Type*} [TopologicalSpace E'] [ESeminormedAddMo
   ext x
   simp [areaFunctional_def]
 
+/-- The area functional of aperture `α ≤ 0` is zero, since no point of positive height lies in a
+cone of such an aperture. -/
+@[simp]
+theorem areaFunctional_of_nonpos (μ : Measure X) {α : ℝ} (hα : α ≤ 0) (F : X × ℝ → E) :
+    μ.areaFunctional α F = 0 := by
+  ext x
+  have h : μ.upperHalfSpaceMeasure (coneAt α x) = 0 :=
+    measure_mono_null (fun p hp => not_lt.1 fun hp0 => (dist_nonneg.trans_lt
+      (mem_coneAt.1 hp)).not_ge (mul_nonpos_of_nonpos_of_nonneg hα hp0.le))
+      (upperHalfSpaceMeasure_snd_nonpos μ)
+  rw [areaFunctional_def, setLIntegral_measure_zero _ _ h, ENNReal.zero_rpow_of_pos (by norm_num),
+    Pi.zero_apply]
+
 /-- **Monotonicity of the area functional.** If `‖F ·‖ₑ ≤ ‖G ·‖ₑ` holds
 `μ.upperHalfSpaceMeasure`-almost everywhere, then `A_α(F) ≤ A_α(G)` holds everywhere. The values of
 `F` and `G` may lie in different spaces. -/
@@ -100,6 +119,19 @@ theorem areaFunctional_congr_ae {E' : Type*} [ENorm E'] {F : X × ℝ → E} {G 
     μ.areaFunctional α F = μ.areaFunctional α G :=
   (areaFunctional_mono_ae (h.mono fun _ hp => hp.le) α).antisymm
     (areaFunctional_mono_ae (h.mono fun _ hp => hp.ge) α)
+
+/-- If `‖F ·‖ₑ` vanishes `μ.upperHalfSpaceMeasure`-almost everywhere outside a set `S` that does not
+meet the cone `Γ_α(x)`, then the area functional `A_α(F)` vanishes at `x`. Neither `F` nor `S` nor
+the open subsets of `X` need to be measurable. -/
+theorem areaFunctional_eq_zero_of_disjoint {α : ℝ} {F : X × ℝ → E} {S : Set (X × ℝ)}
+    (hF : ∀ᵐ p ∂μ.upperHalfSpaceMeasure, p ∉ S → ‖F p‖ₑ = 0) {x : X}
+    (hx : Disjoint S (coneAt α x)) : μ.areaFunctional α F x = 0 := by
+  have h : ∫⁻ p in coneAt α x, ‖F p‖ₑ ^ 2 / μ (ball p.1 (α * p.2)) ∂μ.upperHalfSpaceMeasure ≤
+      ∫⁻ _ in coneAt α x, 0 ∂μ.upperHalfSpaceMeasure :=
+    setLIntegral_mono_ae aemeasurable_const (hF.mono fun p hp hpx => by
+      simp [hp fun hpS => hx.notMem_of_mem_left hpS hpx])
+  rw [areaFunctional_def, nonpos_iff_eq_zero.1 (h.trans_eq lintegral_zero),
+    ENNReal.zero_rpow_of_pos (by norm_num)]
 
 /-- **Measurability of the area functional.** Let `μ` be s-finite and let the distance be a
 measurable function on `X × X`, as it is when `X` is second countable and its open sets are
@@ -171,5 +203,20 @@ theorem lintegral_areaFunctional_sq [OpensMeasurableSpace X] [SecondCountableTop
     ∫⁻ x, μ.areaFunctional α F x ^ 2 ∂μ = ∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure := by
   simp_rw [areaFunctional_sq]
   exact lintegral_setLIntegral_coneAt_div_measure_ball hfin hα _
+
+/-- **The `L²` norm of the area functional.** Let `X` be second countable with measurable open sets,
+let `μ` be finite on balls, and let `0 < α`. Then, for every `F : X × ℝ → E`, the `L²(μ)` norm of
+`A_α(F)` is the square root of the integral of `‖F ·‖ₑ²` with respect to
+`μ.upperHalfSpaceMeasure`. -/
+theorem eLpNorm_areaFunctional_two [OpensMeasurableSpace X] [SecondCountableTopology X]
+    (hfin : ∀ (x : X) (r : ℝ), μ (ball x r) ≠ ∞) {α : ℝ} (hα : 0 < α) (F : X × ℝ → E) :
+    eLpNorm (μ.areaFunctional α F) 2 μ =
+      (∫⁻ p, ‖F p‖ₑ ^ 2 ∂μ.upperHalfSpaceMeasure) ^ (1 / 2 : ℝ) := by
+  have : IsLocallyFiniteMeasure μ :=
+    isLocallyFiniteMeasure_of_forall_measure_ball_ne_top one_pos fun x => hfin x 1
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
+    (measurable_areaFunctional measurable_dist α F).aestronglyMeasurable]
+  simp only [eNorm_eq_self, ENNReal.toReal_ofNat, ENNReal.rpow_two,
+    lintegral_areaFunctional_sq hfin hα F]
 
 end MeasureTheory.Measure
