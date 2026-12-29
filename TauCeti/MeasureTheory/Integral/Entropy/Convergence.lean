@@ -9,8 +9,6 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 
@@ -148,18 +146,8 @@ theorem tendsto_entropy_add_const {f : Ω → ℝ} (hf : AEStronglyMeasurable f 
     filter_upwards [Metric.ball_mem_nhds (0 : ℝ) one_pos] with a ha
     have ha : |a| < 1 := by simpa using ha
     exact hM.mono fun x hx ↦ (abs_add_le _ _).trans (add_le_add hx ha.le)
-  have hmeas (a : ℝ) : AEStronglyMeasurable (fun x ↦ f x + a) μ := hf.add_const a
-  have hlim (x : Ω) : Tendsto (fun a : ℝ ↦ f x + a) (𝓝 0) (𝓝 (f x)) :=
-    Continuous.tendsto' (by fun_prop) 0 _ (add_zero _)
-  simp_rw [entropy_def]
-  refine .sub ?_ (Real.continuous_mul_log.continuousAt.tendsto.comp ?_)
-  · exact tendsto_integral_filter_of_dominated_convergence
-      (fun _ ↦ ‖(M + 1) * Real.log (M + 1)‖ + 1)
-      (.of_forall fun a ↦ Real.continuous_mul_log.comp_aestronglyMeasurable (hmeas a))
-      (hbd.mono fun a ha ↦ ha.mono fun x hx ↦ Real.norm_mul_log_le_of_abs_le hx)
-      (integrable_const _)
-      (.of_forall fun x ↦ Real.continuous_mul_log.continuousAt.tendsto.comp (hlim x))
-  · exact tendsto_integral_filter_of_dominated_convergence (fun _ ↦ M + 1)
-      (.of_forall hmeas) hbd (integrable_const _) (.of_forall hlim)
+  exact tendsto_entropy_of_dominated (fun _ ↦ M + 1) (.of_forall fun a ↦ hf.add_const a) hbd
+    (integrable_const _) (integrable_const _)
+    (.of_forall fun x ↦ Continuous.tendsto' (by fun_prop) 0 _ (add_zero _))
 
 end MeasureTheory.Measure

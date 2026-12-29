@@ -137,9 +137,8 @@ theorem entropy_sq_le_of_forall_hasCompactSupport {m : ℕ∞} (hm : 1 ≤ m)
       (𝓝 (entropy μ (fun x ↦ f x ^ 2))) :=
     tendsto_entropy_of_dominated (fun x ↦ f x ^ 2)
       (.of_forall fun n ↦ ((hg n).1.continuous.pow 2).aestronglyMeasurable)
-      (.of_forall fun _ ↦ .of_forall fun _ ↦ sq_nonneg _)
       (.of_forall fun n ↦ .of_forall fun x ↦
-        sq_le_sq.2 (by simpa only [Real.norm_eq_abs] using hgnorm n x))
+        (abs_sq _).trans_le <| sq_le_sq.2 (by simpa only [Real.norm_eq_abs] using hgnorm n x))
       hf2 hf2log (.of_forall fun x ↦ (hgpt x).pow 2)
   exact le_of_tendsto_of_tendsto' hent (henergy.const_mul (2 * C))
     fun n ↦ h (g n) (hg n).1 (hg n).2
@@ -200,8 +199,8 @@ theorem LogSobolevInequality.apply_of_hasCompactSupport {μ : Measure E} [IsFini
   have hent := tendsto_entropy_of_dominated (μ := μ) (F := fun n x ↦ φ n x ^ 2)
     (f := fun x ↦ f x ^ 2) (fun _ ↦ (M + 1) ^ 2)
     (.of_forall fun n ↦ ((φ n).continuous.pow 2).aestronglyMeasurable)
-    (.of_forall fun _ ↦ .of_forall fun _ ↦ sq_nonneg _)
-    (.of_forall fun n ↦ .of_forall fun x ↦ sq_le_sq' (abs_le.1 (hφb n x)).1 (abs_le.1 (hφb n x)).2)
+    (.of_forall fun n ↦ .of_forall fun x ↦
+      (abs_sq _).trans_le (sq_le_sq' (abs_le.1 (hφb n x)).1 (abs_le.1 (hφb n x)).2))
     (integrable_const _) (integrable_const _) (.of_forall fun x ↦ (hφf x).pow 2)
   have henergy := tendsto_integral_filter_of_norm_le_const (μ := μ)
     (F := fun n x ↦ ‖fderiv ℝ (φ n) x‖ ^ 2)
