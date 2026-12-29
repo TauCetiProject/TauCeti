@@ -20,13 +20,13 @@ public section
 
 open Filter MeasureTheory Set
 
-namespace TauCeti.Real
+namespace AEMeasurable
 
 /-- The supremum of secant slopes from `x` to points in the open interval `(a x, b x)` is
-almost everywhere measurable when `f` is almost everywhere measurable, the endpoints vary
-continuously, and the interval lies to one side of `x`. -/
-theorem aemeasurable_iSup_slope_Ioo {μ : Measure ℝ} {f a b : ℝ → ℝ}
-    (hf : AEMeasurable f μ) (ha : Continuous a) (hb : Continuous b)
+almost everywhere measurable when `f` is almost everywhere measurable, `a` is upper
+semicontinuous, `b` is lower semicontinuous, and the interval lies to one side of `x`. -/
+theorem iSup_slope_Ioo {μ : Measure ℝ} {f a b : ℝ → ℝ}
+    (hf : AEMeasurable f μ) (ha : UpperSemicontinuous a) (hb : LowerSemicontinuous b)
     (hside : ∀ x, x ≤ a x ∨ b x ≤ x) :
     AEMeasurable (fun x ↦ ⨆ y ∈ Ioo (a x) (b x), (slope f x y : EReal)) μ := by
   have hlsc : LowerSemicontinuous (fun p : ℝ × ℝ ↦
@@ -38,8 +38,8 @@ theorem aemeasurable_iSup_slope_Ioo {μ : Measure ℝ} {f a b : ℝ → ℝ}
     simp only [mem_preimage, mem_Ioi, lt_iSup_iff] at hp
     obtain ⟨y, hy, hr⟩ := hp
     let s : Set (ℝ × ℝ) := {q | y ∈ Ioo (a q.1) (b q.1)}
-    have hs : IsOpen s := (isOpen_lt (ha.comp continuous_fst) continuous_const).inter
-      (isOpen_lt continuous_const (hb.comp continuous_fst))
+    have hs : IsOpen s := ((ha.comp continuous_fst).isOpen_preimage y).inter
+      ((hb.comp continuous_fst).isOpen_preimage y)
     have hcont : ContinuousOn (fun q : ℝ × ℝ ↦
         (((f y - q.2) / (y - q.1) : ℝ) : EReal)) s :=
       continuous_coe_real_ereal.comp_continuousOn <|
@@ -56,11 +56,12 @@ theorem aemeasurable_iSup_slope_Ioo {μ : Measure ℝ} {f a b : ℝ → ℝ}
 
 /-- For an almost everywhere measurable function, the limsup of secant slopes from `x` along a
 filter depending on `x` is almost everywhere measurable if the filter has a countable basis of open
-intervals with continuous endpoints, each lying to one side of `x`. -/
-theorem aemeasurable_limsup_slope {μ : Measure ℝ} {f : ℝ → ℝ}
-    (hf : AEMeasurable f μ) {l : ℝ → Filter ℝ} {a b : ℕ → ℝ → ℝ}
-    (h_basis : ∀ x, (l x).HasBasis (fun _ : ℕ ↦ True) (fun n ↦ Ioo (a n x) (b n x)))
-    (ha : ∀ n, Continuous (a n)) (hb : ∀ n, Continuous (b n))
+intervals with upper semicontinuous left endpoints and lower semicontinuous right endpoints,
+each interval lying to one side of `x`. -/
+theorem limsup_slope {ι : Type*} [Countable ι] {μ : Measure ℝ} {f : ℝ → ℝ}
+    (hf : AEMeasurable f μ) {l : ℝ → Filter ℝ} {a b : ι → ℝ → ℝ}
+    (h_basis : ∀ x, (l x).HasBasis (fun _ : ι ↦ True) (fun n ↦ Ioo (a n x) (b n x)))
+    (ha : ∀ n, UpperSemicontinuous (a n)) (hb : ∀ n, LowerSemicontinuous (b n))
     (hside : ∀ n x, x ≤ a n x ∨ b n x ≤ x) :
     AEMeasurable (fun x ↦ limsup (fun y ↦ (slope f x y : EReal)) (l x)) μ := by
   have h_eq (x : ℝ) : limsup (fun y ↦ (slope f x y : EReal)) (l x) =
@@ -68,6 +69,6 @@ theorem aemeasurable_limsup_slope {μ : Measure ℝ} {f : ℝ → ℝ}
     rw [(h_basis x).limsup_eq_iInf_iSup]
     simp only [iInf_true]
   simp_rw [h_eq]
-  exact AEMeasurable.iInf fun n ↦ aemeasurable_iSup_slope_Ioo hf (ha n) (hb n) (hside n)
+  exact AEMeasurable.iInf fun n ↦ hf.iSup_slope_Ioo (ha n) (hb n) (hside n)
 
-end TauCeti.Real
+end AEMeasurable
