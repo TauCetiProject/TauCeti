@@ -45,7 +45,8 @@ compares the homology sequences of these short exact sequences.
 * `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
   monomorphism.
 * `HomologicalComplex₂.ιTotal_total_d_of_rel`: the differential of a total complex on a summand,
-  for bicomplexes of any shape.
+  for bicomplexes of any shape, and `HomologicalComplex₂.ιTotal_total_d_down` for those of chain
+  complexes indexed by `ℤ`.
 * `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
@@ -141,6 +142,20 @@ lemma ιTotal_total_d_of_rel {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I�
           K.ιTotal c₁₂ i₁ i₂' i₁₂' ((c₁₂.π_eq_of_rel h₁ h₂).symm.trans h')) := by
   rw [total_d, Preadditive.comp_add, ι_D₁, ι_D₂, d₁_eq K c₁₂ h₁ i₂ i₁₂' h',
     d₂_eq K c₁₂ i₁ h₂ i₁₂' ((c₁₂.π_eq_of_rel h₁ h₂).symm.trans h')]
+
+/-- For a bicomplex of chain complexes indexed by `ℤ`, the differential of the total complex is
+`d₁ + (-1)^p d₂` on the summand of bidegree `(p, q)`. -/
+@[reassoc]
+lemma ιTotal_total_d_down (K : HomologicalComplex₂ C (ComplexShape.down ℤ) (ComplexShape.down ℤ))
+    [K.HasTotal (ComplexShape.down ℤ)] (p q n p' q' n' : ℤ) (h : p + q = n) (hp : p' + 1 = p)
+    (hq : q' + 1 = q) (hn : n' + 1 = n) :
+    K.ιTotal (ComplexShape.down ℤ) p q n h ≫ (K.total (ComplexShape.down ℤ)).d n n' =
+      (K.d p p').f q ≫ K.ιTotal (ComplexShape.down ℤ) p' q n' (by simp; omega) +
+        p.negOnePow • ((K.X p).d q q' ≫
+          K.ιTotal (ComplexShape.down ℤ) p q' n' (by simp; omega)) := by
+  rw [K.ιTotal_total_d_of_rel _ (ComplexShape.down_mk p p' hp) (ComplexShape.down_mk q q' hq) h
+    (by simp; omega)]
+  simp
 
 /-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
 instance hasTotal_down_nat [HasFiniteCoproducts C]

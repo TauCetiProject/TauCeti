@@ -30,6 +30,8 @@ positive positions. Moreover `T s` has degenerate values, so on the normalized c
 ## Main definitions
 
 * `TauCeti.CyclicObject.normalizedMixedComplex`: the normalized mixed complex.
+* `TauCeti.CyclicObject.normalizedMixedComplexXIso`: its terms are those of the normalized Moore
+  complex.
 * `TauCeti.CyclicObject.normalizedMixedComplexπ`: the projection of the mixed complex onto it.
 * `TauCeti.CyclicObject.normalizedMixedComplexDesc`: a morphism of mixed complexes which vanishes on
   the degeneracies factors through the projection.
@@ -37,8 +39,8 @@ positive positions. Moreover `T s` has degenerate values, so on the normalized c
 
 ## Main results
 
-* `TauCeti.CyclicObject.degeneraciesVanish_connesOperator_comp`: `B` descends to the quotient by the
-  degenerate chains.
+* `TauCeti.CyclicObject.degeneraciesVanish_cyclicNorm_extraDegeneracy_one_sub_cyclicOperator_comp`:
+  `B` descends to the quotient by the degenerate chains.
 * `TauCeti.CyclicObject.normalizedMixedComplex_B`: the operator `B` of the normalized mixed complex
   is `s N`.
 * `TauCeti.CyclicObject.quasiIso_normalizedMixedComplexπ`: the projection is a quasi-isomorphism.
@@ -95,7 +97,8 @@ private lemma extraDegeneracy_comp_one_sub_cyclicOperator_comp
 
 /-- **Connes' operator descends to the normalized quotient.** If a morphism `f` vanishes on the
 degeneracies, then so does its composite with `B = (1 - T) s N`. -/
-lemma degeneraciesVanish_connesOperator_comp {f : X.toSimplicial _⦋n + 1⦌ ⟶ T}
+lemma degeneraciesVanish_cyclicNorm_extraDegeneracy_one_sub_cyclicOperator_comp
+    {f : X.toSimplicial _⦋n + 1⦌ ⟶ T}
     (hf : DegeneraciesVanish (X := X.toSimplicial) f) :
     DegeneraciesVanish (X := X.toSimplicial) ((X.toPrecyclic.cyclicNorm n).asHom ≫
       X.extraDegeneracy n ≫ (1 - X.toPrecyclic.cyclicOperator (n + 1)).asHom ≫ f) := by
@@ -135,6 +138,20 @@ lemma normalizedRetract_r_f (n : ℕ) : X.normalizedRetract.r.f n =
     (normalizedMooreComplexRetract X.toSimplicial).r.f n :=
   (congrArg (· ≫ _) (X.hochschildComplexIso_hom_f n)).trans (Category.id_comp _)
 
+private lemma map_normalizedRetract_r_f (n : ℕ) :
+    (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).r.f n =
+      (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
+        X.normalizedRetract.r.f n ≫ (((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e
+          (embeddingDownNatDownInt_f n)).inv :=
+  extendMap_f _ e _
+
+private lemma map_normalizedRetract_i_f (n : ℕ) :
+    (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).i.f n =
+      (((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e
+        (embeddingDownNatDownInt_f n)).hom ≫ X.normalizedRetract.i.f n ≫
+          (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv :=
+  extendMap_f _ e _
+
 private lemma extendMap_normalizedRetract_comp_B (i j : ℤ) :
     (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).r.f i ≫
         (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A)).i.f i ≫
@@ -146,14 +163,11 @@ private lemma extendMap_normalizedRetract_comp_B (i j : ℤ) :
   · obtain ⟨n, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
     · obtain rfl : j = (n + 1 : ℕ) := hij.symm
       have h := (normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff _).2
-        (X.degeneraciesVanish_connesOperator_comp
+        (X.degeneraciesVanish_cyclicNorm_extraDegeneracy_one_sub_cyclicOperator_comp
           (degeneraciesVanish_normalizedMooreComplexRetract_r_f X.toSimplicial (n + 1)))
       rw [← normalizedRetract_r_f, ← normalizedRetract_i_f, ← normalizedRetract_r_f] at h
-      rw [mixedComplex_B, Retract.map_r, Retract.map_i]
-      dsimp only [ComplexShape.Embedding.extendFunctor]
-      rw [extendMap_f _ e (embeddingDownNatDownInt_f n),
-        extendMap_f _ e (embeddingDownNatDownInt_f n),
-        extendMap_f _ e (embeddingDownNatDownInt_f (n + 1))]
+      rw [mixedComplex_B, map_normalizedRetract_r_f, map_normalizedRetract_i_f,
+        map_normalizedRetract_r_f]
       simp only [Category.assoc, Iso.inv_hom_id_assoc]
       rw [reassoc_of% h]
     · exact (isZero_extend_embeddingDownNatDownInt_X _ hi).eq_of_src _ _
@@ -162,34 +176,37 @@ private lemma extendMap_normalizedRetract_comp_B (i j : ℤ) :
 /-- **The normalized mixed complex** of a cyclic object `X` of an abelian category: the normalized
 Moore complex of `X`, extended by zero to negative degrees, with the operator induced by Connes'
 operator `B` on the quotient by the degenerate chains. -/
--- The body is exposed so that the underlying complex is the extension of the Moore complex.
-@[expose, implicit_reducible]
 noncomputable def normalizedMixedComplex : MixedComplex A :=
   X.mixedComplex.ofRetract (X.normalizedRetract.map (ComplexShape.Embedding.extendFunctor e A))
     (by exact X.extendMap_normalizedRetract_comp_B)
 
+-- In this file, the terms of `X.normalizedMixedComplex` are identified with those of the extension
+-- of the Moore complex.
+attribute [local implicit_reducible] normalizedMixedComplex MixedComplex.ofRetract
+
 /-- The complex underlying the normalized mixed complex is the normalized Moore complex. -/
 lemma normalizedMixedComplex_complex : X.normalizedMixedComplex.complex =
-    ((normalizedMooreComplex A).obj X.toSimplicial).extend e := rfl
+    ((normalizedMooreComplex A).obj X.toSimplicial).extend e := (rfl)
+
+/-- In natural degrees, the terms of the normalized mixed complex are those of the normalized Moore
+complex. -/
+noncomputable def normalizedMixedComplexXIso (n : ℕ) : X.normalizedMixedComplex.complex.X n ≅
+    ((normalizedMooreComplex A).obj X.toSimplicial).X n :=
+  ((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e (embeddingDownNatDownInt_f n)
 
 /-- In natural degrees, the operator `B` of the normalized mixed complex is `s N`, on
 representatives in the normalized Moore complex. -/
 lemma normalizedMixedComplex_B (n : ℕ) :
     X.normalizedMixedComplex.B n (n + 1 : ℕ) =
-      (((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e
-        (embeddingDownNatDownInt_f n)).hom ≫
+      (X.normalizedMixedComplexXIso n).hom ≫
         (X.normalizedRetract.i.f n ≫ (X.toPrecyclic.cyclicNorm n).asHom ≫ X.extraDegeneracy n ≫
-          X.normalizedRetract.r.f (n + 1)) ≫
-          (((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e
-            (embeddingDownNatDownInt_f (n + 1))).inv := by
+          X.normalizedRetract.r.f (n + 1)) ≫ (X.normalizedMixedComplexXIso (n + 1)).inv := by
   have h := X.extraDegeneracy_comp_one_sub_cyclicOperator_comp
     (degeneraciesVanish_normalizedMooreComplexRetract_r_f X.toSimplicial (n + 1))
   rw [← normalizedRetract_r_f] at h
   refine (MixedComplex.ofRetract_B ..).trans ?_
-  rw [mixedComplex_B, Retract.map_r, Retract.map_i]
-  dsimp only [ComplexShape.Embedding.extendFunctor]
-  rw [extendMap_f _ e (embeddingDownNatDownInt_f n),
-    extendMap_f _ e (embeddingDownNatDownInt_f (n + 1))]
+  rw [mixedComplex_B, map_normalizedRetract_r_f, map_normalizedRetract_i_f,
+    normalizedMixedComplexXIso, normalizedMixedComplexXIso]
   simp only [Category.assoc, Iso.inv_hom_id_assoc]
   rw [reassoc_of% h]
 
@@ -197,11 +214,13 @@ lemma normalizedMixedComplex_B (n : ℕ) :
 noncomputable def normalizedMixedComplexπ : X.mixedComplex ⟶ X.normalizedMixedComplex :=
   X.mixedComplex.toOfRetract _ _
 
-/-- The chain map underlying the projection is that onto the normalized Moore complex, extended by
-zero to negative degrees. -/
+/-- In natural degrees, the projection onto the normalized mixed complex is that onto the normalized
+Moore complex. -/
 @[simp]
-lemma normalizedMixedComplexπ_hom :
-    X.normalizedMixedComplexπ.hom = extendMap X.normalizedRetract.r e := (rfl)
+lemma normalizedMixedComplexπ_hom_f (n : ℕ) : X.normalizedMixedComplexπ.hom.f n =
+    (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).hom ≫
+      X.normalizedRetract.r.f n ≫ (X.normalizedMixedComplexXIso n).inv :=
+  X.map_normalizedRetract_r_f n
 
 instance : Epi X.normalizedMixedComplexπ :=
   inferInstanceAs (Epi (X.mixedComplex.toOfRetract _ _))
@@ -211,14 +230,7 @@ lemma degeneraciesVanish_normalizedMixedComplexπ (n : ℕ) :
     DegeneraciesVanish (X := X.toSimplicial)
       ((X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv ≫
         X.normalizedMixedComplexπ.hom.f n) := by
-  have h : (X.toPrecyclic.hochschildComplex.extendXIso e (embeddingDownNatDownInt_f n)).inv ≫
-      (extendMap X.normalizedRetract.r e).f n = X.normalizedRetract.r.f n ≫
-        (((normalizedMooreComplex A).obj X.toSimplicial).extendXIso e
-          (embeddingDownNatDownInt_f n)).inv := by
-    rw [extendMap_f _ e (embeddingDownNatDownInt_f n), Iso.inv_hom_id_assoc]
-  rw [normalizedMixedComplexπ_hom]
-  refine Eq.mpr (congrArg _ h) ?_
-  rw [normalizedRetract_r_f]
+  rw [normalizedMixedComplexπ_hom_f, Iso.inv_hom_id_assoc, normalizedRetract_r_f]
   exact (degeneraciesVanish_normalizedMooreComplexRetract_r_f _ n).comp _
 
 section Desc
@@ -235,10 +247,7 @@ noncomputable def normalizedMixedComplexDesc : X.normalizedMixedComplex ⟶ M :=
     obtain ⟨n, rfl⟩ | hi := (le_or_gt 0 i).imp_left Int.eq_ofNat_of_zero_le
     · have h := (normalizedMooreComplexRetract_r_f_i_f_comp_eq_self_iff _).2 (hf n)
       rw [← normalizedRetract_r_f, ← normalizedRetract_i_f] at h
-      rw [Retract.map_r, Retract.map_i]
-      dsimp only [ComplexShape.Embedding.extendFunctor]
-      rw [comp_f, comp_f, extendMap_f _ e (embeddingDownNatDownInt_f n),
-        extendMap_f _ e (embeddingDownNatDownInt_f n)]
+      rw [comp_f, comp_f, map_normalizedRetract_r_f, map_normalizedRetract_i_f]
       simp only [Category.assoc, Iso.inv_hom_id_assoc]
       rw [h, Iso.hom_inv_id_assoc]
     · exact (X.isZero_mixedComplex_X_of_neg hi).eq_of_src _ _
@@ -305,7 +314,6 @@ noncomputable def normalizedMixedComplexHomotopyEquiv :
 @[simp]
 lemma normalizedMixedComplexHomotopyEquiv_hom :
     X.normalizedMixedComplexHomotopyEquiv.hom = X.normalizedMixedComplexπ.hom := by
-  rw [normalizedMixedComplexπ_hom]
   -- By definition, both maps are the extension of `hochschildComplexIso` followed by the projection
   -- onto the normalized Moore complex.
   exact (HomotopyEquiv.extend_hom ((HomotopyEquiv.ofIso X.hochschildComplexIso).trans

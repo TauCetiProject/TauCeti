@@ -60,9 +60,9 @@ instance hasTotal_singleRow : HasTotal K.singleRow c := by
     · exact (isZero_single_obj_X c 0 (K.X p) q hq).eq_of_src _ _
   · simpa using hm i
 
-/-- The only nonzero summand of degree `n` of the total complex of a single row is that of
-bidegree `(n, 0)`. -/
-lemma isIso_ιTotal_singleRow (n : I) : IsIso (K.singleRow.ιTotal c n 0 n (by simp)) :=
+/-- The inclusion of the summand of bidegree `(n, 0)` into the term of degree `n` of the total
+complex of a single row is an isomorphism, as all other summands vanish. -/
+instance isIso_ιTotal_singleRow (n : I) : IsIso (K.singleRow.ιTotal c n 0 n (by simp)) :=
   Cofan.IsColimit.isIso_inj_of_isInitial (K.singleRow.toGradedObject.isColimitCofanMapObj _ n)
     ⟨(n, 0), by simp⟩ fun ⟨⟨p, q⟩, hpq⟩ hne ↦ by
       have hq : q ≠ 0 := by
@@ -73,7 +73,6 @@ lemma isIso_ιTotal_singleRow (n : I) : IsIso (K.singleRow.ιTotal c n 0 n (by s
 /-- The total of a complex placed in row zero is canonically isomorphic to that complex. -/
 noncomputable def singleRowTotalIso : K.singleRow.total c ≅ K :=
   (Hom.isoOfComponents (fun n ↦
-      have := K.isIso_ιTotal_singleRow n
       (singleObjXSelf c 0 (K.X n)).symm ≪≫ asIso (K.singleRow.ιTotal c n 0 n _))
     fun n m hnm ↦ by
       -- The vertical differential of a single row vanishes, and the horizontal one is that of `K`.
