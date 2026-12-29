@@ -101,30 +101,36 @@ theorem lowerPoleDegree_apply_ne {i j : ι} (h : i ≠ j) (p : ι → ℕ →₀
 @[simp]
 theorem lowerPoleDegree_raisePoleDegree (j : ι) (p : ι → ℕ →₀ ℂ) :
     lowerPoleDegree j (raisePoleDegree j p) = p := by
-  ext i n
+  funext i
   by_cases h : i = j
   · subst i
-    simp
+    simpa [lowerPoleDegree, raisePoleDegree] using
+      Finsupp.comapDomain_mapDomain Nat.succ Nat.succ_injective (p j)
   · simp [h]
 
 @[simp]
 theorem lowerPoleDegree_principalPartConstant (j : ι) (t : ℂ) :
     lowerPoleDegree j (principalPartConstant j t) = 0 := by
-  ext i n
+  funext i
   by_cases h : i = j
   · subst i
-    simp [principalPartConstant_apply]
-  · simp [h, principalPartConstant_apply]
+    simp only [lowerPoleDegree, LinearMap.coe_piMap, Pi.map_apply, ite_eq_left,
+      Finsupp.lcomapDomain_apply, principalPartConstant_apply_same, Pi.zero_apply]
+    exact Finsupp.comapDomain_single_of_notMem_range (by simp) t Nat.succ_injective.injOn
+  · simp [h]
 
 /-- A principal part decomposes into the constant term of row `j` and the shifted-back
 output of `lowerPoleDegree j`. -/
 theorem raisePoleDegree_lowerPoleDegree_add (j : ι) (p : ι → ℕ →₀ ℂ) :
     raisePoleDegree j (lowerPoleDegree j p) + principalPartConstant j (p j 0) = p := by
-  ext i n
+  funext i
   by_cases h : i = j
   · subst i
-    cases n <;> simp [principalPartConstant_apply]
-  · simp [h, principalPartConstant_apply]
+    have herase : Finsupp.mapDomain Nat.succ
+        (Finsupp.comapDomain Nat.succ (p j) Nat.succ_injective.injOn) = (p j).erase 0 :=
+      Finsupp.mapDomain_comapDomain_nat_add_one (p j)
+    simp [raisePoleDegree, lowerPoleDegree, herase, Finsupp.erase_add_single]
+  · simp [h]
 
 /-- The kernel of the pole-degree lowering map consists of the constants in the chosen row. -/
 theorem ker_lowerPoleDegree (j : ι) :
@@ -154,8 +160,8 @@ variable [Fintype ι] {k : ℤ} {ρ : SL(2, ℤ) →* GeneralLinearGroup ι ℂ}
 theorem IsExponent.add_single_one (hη : IsExponent ρ η) (j : ι) :
     IsExponent ρ (η + Pi.single j 1) := by
   convert hη.add_intCast (Pi.single j 1) using 2
-  funext i
-  by_cases h : i = j <;> simp [h]
+  simpa only [Int.cast_one] using
+    Pi.single_op (fun _ ↦ Int.cast (R := ℂ)) (fun _ ↦ Int.cast_zero) j (1 : ℤ)
 
 variable (hη : IsExponent ρ η) (j : ι)
 
@@ -168,8 +174,8 @@ degree-one Laurent coefficient as its new constant term. -/
 theorem gaugePrincipalMap_add_single_one (F : vectorWeakForms k ρ) :
     P' F = raisePoleDegree j (P F) + principalPartConstant j (a₁ F) := by
   have hcast : (fun i ↦ (((Pi.single j 1 : ι → ℤ) i) : ℂ)) = Pi.single j 1 := by
-    funext i
-    by_cases h : i = j <;> simp [h]
+    simpa only [Int.cast_one] using
+      (Pi.single_op (fun _ ↦ Int.cast (R := ℂ)) (fun _ ↦ Int.cast_zero) j (1 : ℤ)).symm
   have hshift (i : ι) (n : ℕ) :
       P' F i n = gaugeCoeff η F i ((Pi.single j 1 : ι → ℤ) i - n) := by
     simpa only [coe_gaugePrincipalMap, hcast] using
@@ -318,22 +324,15 @@ theorem finiteDimensional_coker_gaugePrincipalMap_add_single_one_iff :
     exact Module.Finite.of_exact (exact_principalPartConstant_gaugeCokernelLower hη j)
       (gaugeCokernelLower_surjective hη j)
 
-/-- Finite dimensionality of both kernel and cokernel is equivalent across a
-one-entry exponent shift. -/
-theorem finiteDimensional_gaugePrincipalMap_add_single_one_iff :
-    (FiniteDimensional ℂ (ker P') ∧ FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P')) ↔
-      (FiniteDimensional ℂ (ker P) ∧ FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P)) :=
-  and_congr (finiteDimensional_ker_gaugePrincipalMap_add_single_one_iff hη j)
-    (finiteDimensional_coker_gaugePrincipalMap_add_single_one_iff hη j)
-
 /-- Increasing one exponent subtracts one from the index if the old kernel and
 cokernel are finite dimensional. -/
 theorem index_gaugePrincipalMap_add_single_one
     [FiniteDimensional ℂ (ker P)] [FiniteDimensional ℂ ((ι → ℕ →₀ ℂ) ⧸ range P)] :
     (P').index = (P).index - 1 := by
-  have ⟨hker, hcoker⟩ :=
-    (finiteDimensional_gaugePrincipalMap_add_single_one_iff (k := k) hη j).2
-      ⟨inferInstance, inferInstance⟩
+  have hker := (finiteDimensional_ker_gaugePrincipalMap_add_single_one_iff (k := k) hη j).2
+    inferInstance
+  have hcoker := (finiteDimensional_coker_gaugePrincipalMap_add_single_one_iff (k := k) hη j).2
+    inferInstance
   have : FiniteDimensional ℂ (ker (lowerPoleDegree j)) := by
     rw [ker_lowerPoleDegree]
     infer_instance
