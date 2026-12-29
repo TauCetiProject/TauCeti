@@ -28,7 +28,8 @@ are then images of monomials in the `t/s`, and pass through `σ`.
 * `TauCeti.Huber.PairOfDefinition.exists_continuous_addMonoidHom_completionLocMap_mul`: the
   extension of `σ` to the completed rational localizations.
 * `TauCeti.Huber.PairOfDefinition.exists_continuous_leftInverse_completionLocMap`: if `σ` is a
-  retraction of `f`, then its extension is a retraction of the base change of `f`.
+  retraction of `f`, then its extension is a retraction of the base change of `f`. In both, the
+  numerators over `B` are the images of the numerators over `A`.
 
 ## References
 
@@ -48,13 +49,11 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] {B : Type*} [CommRing B] 
   (S' : Type*) [CommRing S'] [Algebra B S'] [IsLocalization.Away s' S'] (hs : f s = s')
   (σ : B →+ A) (hσ : ∀ a b, σ (f a * b) = a * σ b)
 
-variable [IsTopologicalRing A] [IsTopologicalRing B] (hden : P.HasDenominatorPower T s S)
-  (hden' : P'.HasDenominatorPower T' s' S')
-
 /-- If `σ` is continuous, then so is its localization `G` for the localization topologies. The ring
 of definition of `B[1/f(s)]` is spanned by monomials in the fractions `t / f(s)`. These come from
 the ring of definition of `A[1/s]`, and hence pass through `G`. -/
-private theorem continuous_of_map_mul_eq [IsLocalization.Away (f s) S']
+private theorem continuous_of_map_mul_eq [SeparatelyContinuousMul A] [SeparatelyContinuousMul B]
+    [IsLocalization.Away (f s) S'] (hden : P.HasDenominatorPower T s S)
     (hden' : P'.HasDenominatorPower T' (f s) S') (hT : ∀ t ∈ T', ∃ a ∈ T, f a = t)
     (hσc : Continuous σ) (G : S' →+ S) (hG : ∀ b, G (algebraMap B S' b) = algebraMap A S (σ b))
     (hGf : ∀ x y, G (IsLocalization.Away.map S S' f s x * y) = x * G y) :
@@ -78,6 +77,9 @@ private theorem continuous_of_map_mul_eq [IsLocalization.Away (f s) S']
   rw [MonoidHom.coe_ofClass, hGf, hG, ← hab, mul_comm]
   exact P.locIdealImage_mul_locSubring_subset T s S n
     (Set.mul_mem_mul (P.algebraMap_mem_locIdealImage T s S ha) he)
+
+variable [IsTopologicalRing A] [IsTopologicalRing B] (hden : P.HasDenominatorPower T s S)
+  (hden' : P'.HasDenominatorPower T' s' S')
 
 include hσ in
 /-- **Linear maps extend to completed rational localizations.** Let `f : A → B` be a continuous
@@ -120,8 +122,9 @@ theorem exists_continuous_addMonoidHom_completionLocMap_mul (hf : ContinuousAt f
         AddMonoidHom.completion_coe, Completion.coe_mul]
 
 include hσ in
-/-- **Retractions extend to completed rational localizations**: if `σ` is a continuous
-retraction of `f`, linear over `A`, then `σ` extends to a continuous retraction of the base change
+/-- **Retractions extend to completed rational localizations.** Let `f : A → B` be a continuous ring
+homomorphism and `σ` a continuous retraction of `f`, linear over `A`. If the numerators `T'` are the
+images of the numerators `T`, then `σ` extends to a continuous retraction of the base change
 `A⟨T/s⟩ → B⟨T'/f(s)⟩` of `f` which is linear over `A⟨T/s⟩`. -/
 theorem exists_continuous_leftInverse_completionLocMap (hf : ContinuousAt f 0)
     (hT : ∀ t ∈ T, f t ∈ T') (hT' : ∀ t ∈ T', ∃ a ∈ T, f a = t) (hσc : Continuous σ)

@@ -175,9 +175,8 @@ private theorem exists_norm_sub_sum_monomial_lt (hA : Function.Surjective fun a 
 
 /-! ### The extension is perfectoid -/
 
-variable {p : ℕ} [Fact p.Prime] [CharP (ResidueField O) p]
+variable {p : ℕ} [CharP (ResidueField O) p]
 
-omit [Fact p.Prime] in
 /-- Multiplication by the residue characteristic `p` multiplies the norm by at most `c`. -/
 private theorem norm_natCast_mul_le (x : D) : ‖(p : D) * x‖ ≤ c * ‖x‖ := by
   obtain ⟨v, hv⟩ : π ∣ (p : O) := by
@@ -192,10 +191,10 @@ private theorem norm_natCast_mul_le (x : D) : ‖(p : D) * x‖ ≤ c * ‖x‖ 
 omit [CharP (ResidueField O) p] in
 /-- In the sum of the `p`-th powers of finitely many monomials with distinct exponents, no term is
 larger than the sum. -/
-private theorem norm_monomial_pow_le_norm_sum (S : Finset ℚ) (d : ℚ → A) {j : ℚ} (hj : j ∈ S) :
-    ‖m j (d j) ^ p‖ ≤ ‖∑ i ∈ S, m i (d i) ^ p‖ := by
+private theorem norm_monomial_pow_le_norm_sum (hp : p ≠ 0) (S : Finset ℚ) (d : ℚ → A) {j : ℚ}
+    (hj : j ∈ S) : ‖m j (d j) ^ p‖ ≤ ‖∑ i ∈ S, m i (d i) ^ p‖ := by
   classical
-  have hp : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)
+  have hp : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hp
   have h := norm_monomial_le_norm_sum hpow hπ hc hr hs (S := S.image ((p : ℚ) * ·))
     (fun i ↦ d (i / p) ^ p) (Finset.mem_image_of_mem _ hj)
   rw [Finset.sum_image (mul_right_injective₀ hp).injOn] at h
@@ -204,11 +203,11 @@ private theorem norm_monomial_pow_le_norm_sum (S : Finset ℚ) (d : ℚ → A) {
 /-- The norm of the `p`-th power of a finite sum of monomials is the `p`-th power of its norm. -/
 private theorem norm_sum_pow_prime (S : Finset ℚ) (d : ℚ → A) :
     ‖(∑ i ∈ S, m i (d i)) ^ p‖ = ‖∑ i ∈ S, m i (d i)‖ ^ p :=
-  have hp : p.Prime := Fact.out
+  have hp : p.Prime := CharP.char_is_prime (ResidueField O) p
   IsUltrametricDist.norm_sum_pow_prime_of_forall_le hp hc.2 (norm_natCast_mul_le hpow hπ hc hr hs) S
     _ fun i hi ↦ by
       rw [← norm_monomial_pow hpow hπ hc hr hs i (d i) hp.one_le]
-      exact norm_monomial_pow_le_norm_sum hpow hπ hc hr hs S d hi
+      exact norm_monomial_pow_le_norm_sum hpow hπ hc hr hs hp.ne_zero S d hi
 
 variable (p) in
 /-- The norm of a `p`-th power is the `p`-th power of the norm. By continuity it suffices to
@@ -221,14 +220,13 @@ private theorem norm_pow_prime (hA : Function.Surjective fun a : A ↦ a ^ q) (x
     exact ⟨_, norm_sum_pow_prime hpow hπ hc hr hs S d, (dist_eq_norm x _).trans_lt hx⟩
   exact hclosed.closure_eq.subset hmem
 
-omit [Fact p.Prime] [CharP (ResidueField O) p] in
+omit [CharP (ResidueField O) p] in
 /-- **The norm of `B_[r,s]⟨π ^ ℚ⟩` is power-multiplicative**, if every element of `A` is a `q`-th
 power. -/
 theorem isPowMul_norm_intervalRingRationalPowers (hA : Function.Surjective fun a : A ↦ a ^ q) :
     IsPowMul (‖·‖ : D → ℝ) := by
   obtain ⟨p, _⟩ := CharP.exists (ResidueField O)
-  have : Fact p.Prime := ⟨CharP.char_is_prime (ResidueField O) p⟩
-  exact .of_forall_map_pow (μ := normRingSeminorm D) (Nat.Prime.one_lt Fact.out)
+  exact .of_forall_map_pow (μ := normRingSeminorm D) (CharP.char_is_prime (ResidueField O) p).one_lt
     (norm_pow_prime hpow hπ hc hr hs p hA)
 
 private theorem norm_power_lt_one {j : ℚ} (hj : 0 < j) : ‖ϖ j‖ < 1 := by
@@ -249,7 +247,7 @@ instance isTateRing_intervalRingRationalPowers : IsTateRing D :=
 private theorem exists_norm_sub_pow_le (hA : Function.Surjective fun a : A ↦ a ^ q) {x : D}
     (hx : ‖x‖ ≤ 1) :
     ∃ y : D, ‖y‖ ≤ 1 ∧ ‖x - y ^ p‖ ≤ c := by
-  have hp : p.Prime := Fact.out
+  have hp : p.Prime := CharP.char_is_prime (ResidueField O) p
   -- a `q`-th root raised to the power `q / p` is a `p`-th root
   obtain ⟨k, hk⟩ : p ∣ q := ringChar.eq (ResidueField O) p ▸ ringChar_dvd_natCard (ResidueField O)
   have hAp (a : A) : ∃ e, e ^ p = a := by
@@ -276,13 +274,11 @@ private theorem exists_norm_sub_pow_le (hA : Function.Surjective fun a : A ↦ a
   rwa [norm_sub_rev]
 
 variable (p) in
-omit [Fact p.Prime] in
 /-- **The extension of `B_[r,s]` by all rational powers of `π` is perfectoid**, if every element
 of `A` is a `q`-th power, for instance if `A` is perfect. The pseudouniformizer is `π ^ (1 / p)`. -/
 theorem isPerfectoidTateRing_intervalRingRationalPowers
     (hA : Function.Surjective fun a : A ↦ a ^ q) : IsPerfectoidTateRing p D := by
   have hp : p.Prime := CharP.char_is_prime (ResidueField O) p
-  have : Fact p.Prime := ⟨hp⟩
   have hpm := isPowMul_norm_intervalRingRationalPowers hpow hπ hc hr hs hA
   have hϖ1 := norm_power_lt_one hpow hπ hc hr hs (j := 1 / p) (by simpa using hp.pos)
   have hϖ : IsPseudoUniformizer (ϖ (1 / p)) :=
@@ -314,20 +310,17 @@ theorem isPerfectoidTateRing_intervalRingRationalPowers
       hdvd _ (by simpa only [AddSubgroupClass.coe_sub, Subring.coe_pow] using hxy)⟩
 
 variable (p) in
-omit [Fact p.Prime] in
 /-- **`B_[r,s]` is sousperfectoid**, if every element of `A` is a `q`-th power, for instance if `A`
 is perfect: the coefficient of `π ^ 0` is a retraction of the perfectoid extension. -/
 theorem isSousperfectoid_intervalRing (hA : Function.Surjective fun a : A ↦ a ^ q) :
     IsSousperfectoid p B :=
   have := isPerfectoidTateRing_intervalRingRationalPowers hpow hπ hc hr hs p hA
-  PerfectoidFrame.isSousperfectoid
-    { Rt := D
-      ι := algebraMap B D
-      continuous_ι := (AddMonoidHomClass.isometry_of_norm (algebraMap B D)
-        (RationalPowersCompletion.norm_algebraMap _ _)).continuous
-      σ := (RationalPowersCompletion.coeff _ _ 0 : D →L[B] B)
-      continuous_σ := (RationalPowersCompletion.coeff _ _ 0).continuous
-      σ_mul := RationalPowersCompletion.coeff_algebraMap_mul _ _ 0
-      σ_ι := RationalPowersCompletion.coeff_zero_algebraMap _ _ }
+  .of_leftInverse (algebraMap B D)
+    (AddMonoidHomClass.isometry_of_norm (algebraMap B D)
+      (RationalPowersCompletion.norm_algebraMap _ _)).continuous
+    (RationalPowersCompletion.coeff _ _ 0 : D →L[B] B)
+    (RationalPowersCompletion.coeff _ _ 0).continuous
+    (RationalPowersCompletion.coeff_algebraMap_mul _ _ 0)
+    (RationalPowersCompletion.coeff_zero_algebraMap _ _)
 
 end TauCeti.RamifiedWittVector

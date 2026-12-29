@@ -263,7 +263,7 @@ The second hypothesis does real work rather than following from the first: `D` i
 `A₀` by exactly those fractions, so continuity of `f ∘ algebraMap` alone says nothing about the
 image of `D`. -/
 theorem continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure {B : Type*}
-    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [IsTopologicalRing A]
+    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S) (f : S →+* B)
@@ -283,7 +283,7 @@ The second hypothesis does real work rather than following from the first: `D` i
 `A₀` by exactly those fractions, so continuity of `f ∘ algebraMap` alone says nothing about the
 image of `D`. -/
 theorem continuous_of_continuous_algebraMap_of_isPowerBounded {B : Type*}
-    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [IsTopologicalRing A]
+    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [SeparatelyContinuousMul A]
     (P : PairOfDefinition A) (T : Finset A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S)
