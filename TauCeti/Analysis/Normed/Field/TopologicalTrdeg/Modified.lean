@@ -13,7 +13,6 @@ import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Field.Shrink
 import Mathlib.Analysis.AbsoluteValue.Equivalence
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.AlgClosure
 import TauCeti.Analysis.Normed.Field.TopologicalTrdeg.Basic
