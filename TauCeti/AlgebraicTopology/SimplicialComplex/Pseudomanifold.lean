@@ -36,7 +36,8 @@ def IsPseudomanifoldOfDim (K : PreAbstractSimplicialComplex ι) (d : ℕ) : Prop
   ∀ ⦃ρ : Finset ι⦄, ρ = ∅ ∨ ρ ∈ K → ρ.card = d →
     {τ | τ ∈ K ∧ ρ ⊆ τ ∧ τ.card = d + 1}.ncard = 2
 
-/-- The ridge condition unfolds to the count of the top-dimensional faces that contain a ridge. -/
+/-- The ridge condition unfolds to the count of the faces with `d + 1` vertices that contain a given
+face with `d` vertices, or the empty set if `d = 0`. -/
 theorem isPseudomanifoldOfDim_iff :
     IsPseudomanifoldOfDim K d ↔ ∀ ⦃ρ : Finset ι⦄, ρ = ∅ ∨ ρ ∈ K → ρ.card = d →
       {τ | τ ∈ K ∧ ρ ⊆ τ ∧ τ.card = d + 1}.ncard = 2 :=

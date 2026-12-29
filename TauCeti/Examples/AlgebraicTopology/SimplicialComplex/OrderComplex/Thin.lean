@@ -52,8 +52,8 @@ instance : DecidableLT CircleFace := decidableLTOfDecidableLE
 
 end CircleFace
 
-/-- The order complex of the face poset of the two-cell circle is a pure complex of dimension
-one. -/
+/-- The order complex of the face poset of the circle with two vertices and two edges is a pure
+complex of dimension one. -/
 theorem isPure_orderComplex_circleFace :
     IsPure (orderComplex CircleFace).toPreAbstractSimplicialComplex 1 := by
   refine isPure_iff.mpr fun σ hσ => ?_
@@ -64,8 +64,8 @@ theorem isPure_orderComplex_circleFace :
   obtain ⟨τ, hτ, h⟩ := key σ (mem_orderComplex_iff'.mp hσ)
   exact ⟨τ, mem_orderComplex_iff'.mpr hτ, h⟩
 
-/-- **The face poset of the two-cell circle is thin** once a least and a greatest element are
-adjoined. -/
+/-- **The face poset of the circle with two vertices and two edges is thin** once a least and a
+greatest element are adjoined. -/
 theorem isThin_withBot_withTop_circleFace : IsThin (WithBot (WithTop CircleFace)) := by
   rw [isThin_withBot_withTop_iff_of_isPure isPure_orderComplex_circleFace le_rfl]
   refine ⟨isThin_iff.mpr fun x y z hxy hyz => ?_, fun y hy _ => ?_, fun x hx _ => ?_⟩
@@ -84,8 +84,8 @@ theorem isThin_withBot_withTop_circleFace : IsThin (WithBot (WithTop CircleFace)
     ext
     simp
 
-/-- In the order complex of the face poset of the two-cell circle, which is a `4`-cycle, every
-vertex lies in exactly two edges. -/
+/-- In the order complex of the face poset of the circle with two vertices and two edges, which is a
+`4`-cycle, every vertex lies in exactly two edges. -/
 theorem isPseudomanifoldOfDim_orderComplex_circleFace :
     IsPseudomanifoldOfDim (orderComplex CircleFace).toPreAbstractSimplicialComplex 1 :=
   (isThin_withBot_withTop_iff_isPseudomanifoldOfDim isPure_orderComplex_circleFace).mp

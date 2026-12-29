@@ -13,6 +13,7 @@ import Mathlib.Data.Finset.Grade
 import Mathlib.Data.Finset.Interval
 import Mathlib.Order.Interval.Set.OrderIso
 import TauCeti.Order.Interval.Set.Card
+import TauCeti.Order.WithBotTop
 
 /-!
 # Thin posets
@@ -77,11 +78,8 @@ theorem isThin_iff_ncard_Ioo :
       omega
 
 private theorem IsThin.dual (h : IsThin Q) : IsThin Qᵒᵈ := fun x y z hxy hyz => by
-  have hIcc : Icc x z = OrderDual.toDual '' Icc (OrderDual.ofDual z) (OrderDual.ofDual x) := by
-    rw [OrderDual.toDual.image_eq_preimage_symm]
-    ext
-    simp
-  rw [hIcc, ncard_image_of_injective _ OrderDual.toDual.injective]
+  rw [← OrderDual.toDual_ofDual x, ← OrderDual.toDual_ofDual z, Icc_toDual,
+    ncard_preimage_of_injective_subset_range OrderDual.ofDual.injective (by simp)]
   exact h hyz.ofDual hxy.ofDual
 
 /-- A partial order is thin if and only if its order dual is. -/
@@ -128,9 +126,8 @@ theorem isThin_withBot_withTop_iff :
   · exact (htop x).symm.trans (h (hcov.mpr hxy) (hmax.mpr hy))
   · exact WithBotTop.ncard_Ioo_bot_top.symm.trans (h (hmin.mpr hx) (hmax.mpr hx'))
   · obtain ⟨p, rfl⟩ : ∃ p : P, y = ((p : WithTop P) : WithBot (WithTop P)) := by
-      obtain ⟨y', rfl⟩ := WithBot.ne_bot_iff_exists.mp (bot_le.trans_lt hxy.lt).ne'
-      obtain ⟨p, rfl⟩ := WithTop.ne_top_iff_exists.mp
-        (WithBot.coe_lt_coe.mp (hyz.lt.trans_le le_top)).ne
+      obtain ⟨p, rfl⟩ := WithBotTop.range_coe.symm.subset
+        ⟨bot_le.trans_lt hxy.lt, hyz.lt.trans_le le_top⟩
       exact ⟨p, rfl⟩
     induction x with
     | bot =>
@@ -169,12 +166,9 @@ there are two sets strictly between `s` and `u`. -/
 theorem isThin_finset (α : Type*) : IsThin (Finset α) := by
   classical
   intro s t u hst htu
-  have hs := (Finset.covBy_iff_card_sdiff_eq_one.mp hst)
-  have ht := (Finset.covBy_iff_card_sdiff_eq_one.mp htu)
-  have hsu := hs.1.trans ht.1
-  rw [← Finset.coe_Icc, ncard_coe_finset, Finset.card_Icc_finset hsu]
-  have h₁ := Finset.card_sdiff_add_card_eq_card hs.1
-  have h₂ := Finset.card_sdiff_add_card_eq_card ht.1
+  rw [← Finset.coe_Icc, ncard_coe_finset, Finset.card_Icc_finset (hst.le.trans htu.le)]
+  have hs := Nat.covBy_iff_add_one_eq.mp hst.card_finset
+  have ht := Nat.covBy_iff_add_one_eq.mp htu.card_finset
   rw [show u.card - s.card = 2 by omega]
   rfl
 

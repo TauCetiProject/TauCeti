@@ -8,7 +8,9 @@ module
 public import Mathlib.Order.Grade
 public import TauCeti.AlgebraicTopology.SimplicialComplex.OrderComplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Pure
+import TauCeti.Order.Chain.Maximal
 import TauCeti.Order.Chain.WithBotTop
+import TauCeti.Order.Grade
 import TauCeti.Order.Grade.MaxChain
 
 /-!
@@ -17,7 +19,7 @@ import TauCeti.Order.Grade.MaxChain
 The faces of the order complex of a preorder `P` are the nonempty finite chains of `P`. So for
 nonempty `P` it is pure of dimension `d` if and only if every maximal chain of `P` has `d + 1`
 elements. For a partial order this says that `P` with a new least and a new greatest element is
-graded.
+graded of rank `d + 2`.
 
 Purity also controls the ends of a partial order `P`: if an element covers a minimal element, then
 everything below it is minimal, and dually.
@@ -26,11 +28,13 @@ everything below it is minimal, and dually.
 
 * `TauCeti.AbstractSimplicialComplex.isPure_orderComplex_iff_forall_isMaxChain`: purity in terms of
   the maximal chains.
-* `PreAbstractSimplicialComplex.IsPure.exists_isMaxChain_superset`: if the order complex is pure of
-  dimension `d`, every chain lies in a maximal chain with `d + 1` elements.
+* `PreAbstractSimplicialComplex.IsPure.exists_isMaxChain_superset`: if the order complex of a
+  nonempty preorder is pure of dimension `d`, every chain lies in a maximal chain with `d + 1`
+  elements.
 * `TauCeti.AbstractSimplicialComplex.isPure_orderComplex_orderDual_iff`: purity for the dual order.
-* `TauCeti.AbstractSimplicialComplex.isPure_orderComplex_iff_exists_gradeMinOrder`: the order
-  complex is pure of dimension `d` if and only if `WithBot (WithTop P)` is graded of rank `d + 2`.
+* `TauCeti.AbstractSimplicialComplex.isPure_orderComplex_iff_exists_gradeMinOrder`: for a
+  nonempty partial order `P`, the order complex is pure of dimension `d` if and only if
+  `WithBot (WithTop P)` is graded of rank `d + 2`.
 * `PreAbstractSimplicialComplex.IsPure.isMin_of_lt_of_covBy`,
   `PreAbstractSimplicialComplex.IsPure.isMax_of_lt_of_covBy`: if the order complex is pure, all
   elements below a cover of a minimal element are minimal, and dually.
@@ -66,10 +70,11 @@ theorem isPure_orderComplex_iff_forall_isMaxChain [Nonempty P] :
         ⟨card_pos.mp (by omega), hC.isChain.mono hsC⟩)
       omega
     lift C to Finset P using hfin
-    obtain ⟨τ, hτ, hsub, hcard⟩ := h.exists_coface (σ := C)
-      (mem_orderComplex_iff.mpr ⟨coe_nonempty.mp (hC.nonempty_iff.mp ‹_›), hC.isChain⟩)
-    have hCτ : C = τ := coe_injective (hC.2 (mem_orderComplex_iff.mp hτ).2 (coe_subset.mpr hsub))
-    rw [Set.ncard_coe_finset, hCτ, hcard]
+    rw [Set.ncard_coe_finset]
+    exact h.card_eq_of_maximal
+      ⟨mem_orderComplex_iff.mpr ⟨coe_nonempty.mp (hC.nonempty_iff.mp ‹_›), hC.isChain⟩,
+        fun τ hτ hsub => coe_subset.mp
+          (hC.2 (mem_orderComplex_iff.mp hτ).2 (coe_subset.mpr hsub)).ge⟩
   · obtain ⟨hne, hchain⟩ := mem_orderComplex_iff.mp hσ
     obtain ⟨C, hC, hσC⟩ := hchain.exists_maxChain
     have hcard := h C hC
@@ -112,50 +117,27 @@ theorem isPure_orderComplex_iff_exists_gradeMinOrder [Nonempty P] :
         @grade ℕ (WithBot (WithTop P)) _ _ g.toGradeOrder ⊤ = d + 2 := by
   rw [isPure_orderComplex_iff_forall_isMaxChain, ← WithTop.forall_isMaxChain_ncard_eq_iff,
     ← WithBot.forall_isMaxChain_ncard_eq_iff]
-  have card_eq (g : GradeMinOrder ℕ (WithBot (WithTop P))) {D : Set (WithBot (WithTop P))}
-      (hD : IsMaxChain (· ≤ ·) D) :
-      D.ncard = @grade ℕ (WithBot (WithTop P)) _ _ g.toGradeOrder ⊤ + 1 :=
-    hD.ncard_eq_grade_add_one ⟨hD.top_mem, fun _ _ => le_top⟩
-  refine ⟨fun h => ?_, fun ⟨g, hg⟩ D hD => by rw [card_eq g hD, hg]⟩
-  obtain ⟨g⟩ := nonempty_gradeMinOrder_of_ncard_eq h
-  obtain ⟨D, hD, -⟩ :=
-    (IsChain.empty (α := WithBot (WithTop P)) (r := (· ≤ ·))).exists_maxChain
-  have := card_eq g hD
-  rw [h D hD] at this
-  exact ⟨g, by omega⟩
+  refine ⟨fun h => ?_, fun ⟨_, hg⟩ D hD => by
+    rw [hD.ncard_eq_grade_add_one (isGreatest_top_iff.mpr hD.top_mem), hg]⟩
+  have : WellFoundedGT (WithBot (WithTop P)) := wellFoundedGT_of_forall_isMaxChain_finite
+    fun D hD => Set.finite_of_ncard_ne_zero ((h D hD).trans_ne (Nat.succ_ne_zero _))
+  obtain ⟨g, hg⟩ := (forall_isMaxChain_ncard_eq_iff (d + 2)).mp h
+  exact ⟨g, hg ⊤ isMax_top⟩
 
 /-- In a poset with pure order complex, all elements below a cover of a minimal element are
 minimal. -/
 theorem _root_.PreAbstractSimplicialComplex.IsPure.isMin_of_lt_of_covBy
     (hP : IsPure (orderComplex P).toPreAbstractSimplicialComplex d) {w x y : P} (hx : IsMin x)
     (hxy : x ⋖ y) (hwy : w < y) : IsMin w := by
-  classical
   have : Nonempty P := ⟨x⟩
-  by_contra hw
-  obtain ⟨u, huw⟩ := not_isMin_iff.mp hw
-  -- In a maximal chain through `x` and `y`, replacing `x` by `u < w` gives too long a chain.
-  obtain ⟨C, hC, hsub, hcard⟩ := hP.exists_isMaxChain_superset (IsChain.pair hxy.le)
-  have hxC : x ∈ C := hsub (by simp)
-  have hyC : y ∈ C := hsub (by simp)
-  have hle : ∀ c ∈ C.erase x, y ≤ c := fun c hc => by
-    obtain ⟨hne, hcC⟩ := mem_erase.mp hc
-    have hxc : x < c := ((hC.isChain.total hxC hcC).elim id fun h => hx h).lt_of_ne' hne
-    exact (hC.isChain.total hcC hyC).elim
-      (fun h => (h.lt_or_eq.resolve_left fun hlt => hxy.2 hxc hlt).ge) id
-  have hwC : w ∉ C.erase x := fun h => (hwy.trans_le (hle w h)).false
-  have huC : u ∉ insert w (C.erase x) := by
-    rw [mem_insert]
-    rintro (rfl | h)
-    exacts [huw.false, ((huw.trans hwy).trans_le (hle u h)).false]
-  have hchain : IsChain (· ≤ ·) ((insert u (insert w (C.erase x)) : Finset P) : Set P) := by
-    rw [coe_insert, coe_insert]
-    refine ((hC.isChain.mono (coe_subset.mpr (erase_subset _ _))).insert fun c hc _ =>
-      .inl (hwy.le.trans (hle c hc))).insert fun c hc _ => .inl ?_
-    rcases hc with rfl | hc
-    exacts [huw.le, (huw.trans hwy).le.trans (hle c hc)]
-  have := hP.card_le (mem_orderComplex_iff.mpr ⟨insert_nonempty _ _, hchain⟩)
-  rw [card_insert_of_notMem huC, card_insert_of_notMem hwC, card_erase_of_mem hxC, hcard] at this
-  omega
+  -- Grade `P` by the sizes of its maximal chains; the minimal elements are those of grade zero.
+  obtain ⟨_⟩ := nonempty_gradeMinOrder_of_ncard_eq (isPure_orderComplex_iff_forall_isMaxChain.mp hP)
+  have hx0 : grade ℕ x = 0 := isMin_iff_eq_bot.mp (hx.grade ℕ)
+  have hy : grade ℕ y = grade ℕ x + 1 := hxy.grade_eq_add_one
+  have hw : grade ℕ w < grade ℕ y := grade_strictMono hwy
+  exact isMin_iff_forall_not_lt.mpr fun u huw => by
+    have := grade_strictMono (𝕆 := ℕ) huw
+    omega
 
 /-- In a poset with pure order complex, all elements above an element that a maximal element covers
 are maximal. -/

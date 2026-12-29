@@ -14,15 +14,15 @@ import TauCeti.Order.Chain.Maximal
 /-!
 # The ridge condition for order complexes
 
-The facets of the order complex of a partial order `P` are its finite maximal chains. Let `y` be an
-element of a finite maximal chain `C`. The faces that contain `C` without `y` and have as many
-elements as `C` correspond to the elements that can take the place of `y` in `C`. These are the
+The facets of the order complex of a nonempty partial order `P` are its finite maximal chains. Let
+`y` be an element of a finite maximal chain `C`. The faces that contain `C` without `y` and have as
+many elements as `C` correspond to the elements that can take the place of `y` in `C`. These are the
 elements above everything in `C` below `y` and below everything in `C` above `y`.
 
 If `P` is nonempty and its order complex is pure, then all facets have as many elements as `C`. So
 `C` without `y` is a ridge, or the empty set in dimension `0`, and the faces above are the facets
 that contain it. The ridge condition of a pseudomanifold then says that there are always exactly two
-elements that can take the place of `y`.
+elements that can take the place of `y`, one of which is `y` itself.
 
 ## Main results
 
@@ -44,9 +44,10 @@ namespace AbstractSimplicialComplex
 
 variable {P : Type*} [PartialOrder P] {d : ℕ}
 
-/-- Let `y` be an element of a finite maximal chain `C`. The faces of the order complex that contain
-`C.erase y` and have as many elements as `C` correspond to the elements that can take the place of
-`y`, namely those above everything in `C` below `y` and below everything in `C` above `y`. -/
+/-- Let `y` be an element of a finite maximal chain `C`. The number of faces of the order
+complex that contain `C.erase y` and have as many elements as `C` is the number of elements that can
+take the place of `y`, namely those above everything in `C` below `y` and below everything in `C`
+above `y`. -/
 theorem ncard_cofaces_erase_of_isMaxChain [DecidableEq P] {C : Finset P}
     (hC : IsMaxChain (· ≤ ·) (C : Set P)) {y : P} (hy : y ∈ C) :
     {τ | τ ∈ (orderComplex P).toPreAbstractSimplicialComplex ∧ C.erase y ⊆ τ ∧

@@ -9,6 +9,7 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.WithBotTop
 import Mathlib.Order.Interval.Set.WithBotTop
+import TauCeti.Order.WithBotTop
 
 /-!
 # Cardinalities of intervals
@@ -102,7 +103,6 @@ namespace WithBotTop
 /-- The elements strictly between the two adjoined ones are those of `α`. -/
 @[simp]
 theorem ncard_Ioo_bot_top [Preorder α] : (Ioo (⊥ : WithBotTop α) ⊤).ncard = Nat.card α := by
-  rw [← WithBot.coe_top, WithBot.ncard_Ioo_bot_coe, ← WithTop.range_coe, ← image_univ,
-    ncard_image_of_injective _ WithTop.coe_injective, ncard_univ]
+  rw [← range_coe, ncard_range_of_injective coe_injective]
 
 end WithBotTop

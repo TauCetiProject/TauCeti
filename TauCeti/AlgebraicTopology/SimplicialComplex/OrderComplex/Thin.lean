@@ -97,7 +97,9 @@ theorem isThin_withBot_withTop_iff_isPseudomanifoldOfDim [Nonempty P]
 `1 ≤ d`. Then `P` with a least and a greatest element adjoined is thin if and only if `P` is thin,
 every element of rank one covers exactly two minimal elements, and every element of corank one is
 covered by exactly two maximal elements. Here `y` has rank one when it is not minimal and every
-element below it is minimal, and `Set.Iio y` is then the set of elements covered by `y`. -/
+element below it is minimal, and `Set.Iio y` is then the set of elements covered by `y`. Dually, `x`
+has corank one when it is not maximal and every element above it is maximal, and `Set.Ioi x` is then
+the set of elements that cover `x`. -/
 theorem isThin_withBot_withTop_iff_of_isPure
     (hP : IsPure (orderComplex P).toPreAbstractSimplicialComplex d) (hd : 1 ≤ d) :
     IsThin (WithBot (WithTop P)) ↔ IsThin P ∧

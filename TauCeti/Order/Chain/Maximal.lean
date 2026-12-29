@@ -44,8 +44,9 @@ chains of an interval `[a, b]` are recognized by covers alone.
 * `IsChain.forall_lt_imp_lt_iff_of_covBy`, `IsChain.forall_gt_imp_gt_iff_of_covBy`: if `b` covers a
   member `a` of a chain, only `a` has to be compared to be above every member below `b`, and dually.
 * `IsChain.setOfPred_forall_lt_and_forall_gt_eq_Ioo` and its variants with `Set.Iio`, `Set.Ioi` and
-  `Set.univ`: the elements that can take the place of `b` in a chain form the interval between the
-  neighbours of `b`.
+  `Set.univ`: the elements above everything in a chain below `y` and below everything in it above
+  `y` form the interval between the neighbours of `y`, or a ray or the whole order if `y` is minimal
+  or maximal.
 * `IsMaxChain.insert_image_inclusion`: if `s ⋖ t`, adding `t` to a maximal chain of `Set.Iic s`
   gives a maximal chain of `Set.Iic t`.
 * `TauCeti.wellFoundedGT_of_forall_isMaxChain_finite`: `>` is well-founded if all maximal chains
@@ -96,7 +97,7 @@ theorem IsChain.forall_lt_imp_lt_iff_of_covBy (hC : IsChain (· ≤ ·) C) {b w 
     (hab : a ⋖ b) : (∀ c ∈ C, c < b → c < w) ↔ a < w := by
   refine ⟨fun h => h a ha hab.lt, fun h c hc hcb => lt_of_le_of_lt ?_ h⟩
   by_contra hca
-  exact hab.2 (((hC.total hc ha).resolve_left hca).lt_of_not_ge hca) hcb
+  exact hab.2 (hC.lt_of_not_ge hc ha hca) hcb
 
 /-- If `a` is covered by an element `b` of a chain, then an element lies below everything in the
 chain above `a` if and only if it lies below `b`. -/
@@ -104,7 +105,7 @@ theorem IsChain.forall_gt_imp_gt_iff_of_covBy (hC : IsChain (· ≤ ·) C) {b w 
     (hab : a ⋖ b) : (∀ c ∈ C, a < c → w < c) ↔ w < b := by
   refine ⟨fun h => h b hb hab.lt, fun h c hc hac => lt_of_lt_of_le h ?_⟩
   by_contra hbc
-  exact hab.2 hac (((hC.total hc hb).resolve_right hbc).lt_of_not_ge hbc)
+  exact hab.2 hac (hC.lt_of_not_ge hb hc hbc)
 
 /-- Let `x ⋖ y ⋖ z` with `x` and `z` in a chain. The elements above everything in the chain below
 `y` and below everything in the chain above `y` are those strictly between `x` and `z`. -/
