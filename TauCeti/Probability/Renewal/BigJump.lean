@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Analysis.CompletelyMonotone.Laplace.TailFunction
 import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
+import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Probability.Independence.DistinguishedSummand
@@ -44,10 +45,11 @@ and the first few sums may charge a window near `x` too much: this is why the st
 ## Implementation notes
 
 Conditioning on the gap that exceeds `γ x` leaves a sum of `n - 1` gaps. By the uniform window bound
-`MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`, its windows have mass of
-order `(1 + h) / a n` for a norming `a` with `n G(a n) → 1`. This gives `n G(γ x) (1 + h) / a n` for
-each probability, and the sum of `n ^ (ℓ + 1) / a n` over `n ≤ 1 / G(δ x)` is dominated by its last
-terms because `ℓ + 2 > 1 / α`. Potter's bound for `G` between `δ x` and `x` gives the power of `δ`.
+`MeasureTheory.Measure.exists_mul_measureReal_convolutionPower_Icc_le`, its windows have mass at
+most of order `(1 + h) / a n` for a norming `a` with `n G(a n) → 1`. This bounds each probability by
+a multiple of `n G(γ x) (1 + h) / a n`, and the sum of `n ^ (ℓ + 1) / a n` over `n ≤ 1 / G(δ x)` is
+dominated by its last terms because `ℓ + 2 > 1 / α`. Potter's bound for `G` between `δ x` and `x`
+gives the power of `δ`.
 
 ## References
 
@@ -65,8 +67,8 @@ namespace TauCeti.Probability
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ≥0} {α : ℝ}
 
 /-- **Windows of the convolution powers at the shifted norming.** If `a` is a norming with `a n > 0`
-for `n ≠ 0`, the convolution power `F^{∗n}` gives half-open windows of length `h` a mass of order
-`(1 + h) / a (n + 1)`, uniformly in the position of the window. -/
+for `n ≠ 0`, the convolution power `F^{∗n}` gives half-open windows of length `h` a mass at most
+of order `(1 + h) / a (n + 1)`, uniformly in the position of the window. -/
 private theorem exists_mul_measureReal_convolutionPower_Ioc_le (F : Measure ℝ≥0)
     [IsProbabilityMeasure F] (hα : α ∈ Ioo 0 1) (hF : IsRegularlyVarying (-α) (tailFn F))
     {a : ℕ → ℝ} (hpos : ∀ n, n ≠ 0 → 0 < a n)
@@ -146,7 +148,7 @@ private theorem measureReal_sum_mem_Ioc_and_exists_lt_le (hindep : iIndepFun X P
   ring
 
 /-- The sum of the bounds `n ^ (ℓ + 1) F((γ x, ∞)) / a n` over `n ≤ 1 / F((δ x, ∞))`. The exponent
-`η` depends on `α` only. -/
+`η` does not depend on `γ` or `ℓ`. -/
 private theorem exists_tailFn_mul_sum_div_le (F : Measure ℝ≥0) [IsFiniteMeasure F] (hα : 0 < α)
     (hF : IsRegularlyVarying (-α) (tailFn F)) {a : ℕ → ℝ} (hpos : ∀ n, n ≠ 0 → 0 < a n)
     (ha : Tendsto (fun n : ℕ ↦ n * tailFn F (a n)) atTop (𝓝 1)) :
@@ -164,7 +166,8 @@ private theorem exists_tailFn_mul_sum_div_le (F : Measure ℝ≥0) [IsFiniteMeas
   refine ⟨s * (⌊α⁻¹⌋₊ + 1) - 1, sub_pos.2 ((inv_lt_iff_one_lt_mul₀ hκ0).1 hs), fun γ hγ ℓ hℓ ↦ ?_⟩
   have hℓ' : (⌊α⁻¹⌋₊ : ℝ) ≤ ℓ + 1 := by exact_mod_cast hℓ
   obtain ⟨A, hA0, hA⟩ := exists_tailFn_mul_le_mul_tailFn F hF hγ
-  obtain ⟨B, hB0, hB⟩ := exists_inv_tailFn_mul_le F hF hsα one_pos
+  obtain ⟨B, hB0, hB⟩ := hF.exists_forall_inv_comp_mul_le_of_antitone hanti one_pos
+    (hsα.trans_eq (neg_neg α).symm)
   obtain ⟨K, hK0, hK⟩ := hF.exists_forall_sum_Icc_natFloor_inv_rpow_div_le hanti
     (neg_neg_of_pos hα) hpos one_ne_zero ha (β := ℓ + 1) (by rw [inv_neg, neg_neg]; linarith)
   refine ⟨A * K * B ^ (ℓ + 2), by positivity, fun δ hδ x hx ↦ ?_⟩
