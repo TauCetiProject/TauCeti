@@ -32,8 +32,6 @@ indexed by a sum of two blocks.
 * `Fin.comp_succ_succAbove_comp_predAbove`: when adjacent entries at `p.castSucc` and `p.succ`
   agree, deleting `p.succ` via `p.succ.succAbove` and pulling back along `p.predAbove` recovers the
   tuple.
-* `Fin.orderHom_induction`: an induction principle for monotone maps on `Fin (n + 1)`, by
-  factorization into maps `Fin.predAbove` followed by an order embedding.
 * `Fin.natAdd_succAbove_castAdd` and `Fin.natAdd_succAbove_natAdd`: skipping a point of the
   second block of `Fin (n + (m + 1))`, on either block.
 * `Fin.eq_succ_or_eq_castSucc_or_eq_succAbove`: every index of `Fin (n + 1)` is `i.succ`,
@@ -106,27 +104,6 @@ theorem comp_succ_succAbove_comp_predAbove {α : Type*} {n : ℕ} {f : Fin (n + 
   · subst hi
     simp [hf]
   · simp [Function.comp_apply, Fin.succ_succAbove_predAbove hi]
-
-/-- **Induction on monotone maps.** A property of the monotone maps `Fin (n + 1) →o α`, for all `n`,
-holds for every such map if it holds for the order embeddings and passes from `θ` to
-`θ ∘ i.predAbove`. -/
-@[elab_as_elim]
-theorem orderHom_induction {α : Type*} [PartialOrder α] {P : ∀ {n : ℕ}, (Fin (n + 1) →o α) → Prop}
-    (orderEmbedding : ∀ {n : ℕ} (φ : Fin (n + 1) ↪o α), P φ.toOrderHom)
-    (comp_predAbove : ∀ {n : ℕ} (i : Fin (n + 1)) (θ : Fin (n + 1) →o α), P θ →
-      P (θ.comp i.predAboveOrderHom)) {n : ℕ} (φ : Fin (n + 1) →o α) : P φ := by
-  induction n with
-  | zero => exact orderEmbedding (.ofStrictMono φ (Subsingleton.strictMono (α := Fin 1) φ))
-  | succ n ih =>
-    by_cases hφ : Function.Injective φ
-    · exact orderEmbedding (.ofStrictMono φ (φ.monotone.strictMono_of_injective hφ))
-    obtain ⟨i, hi⟩ : ∃ i : Fin (n + 1), φ i.castSucc = φ i.succ := by
-      simpa [orderHom_injective_iff] using hφ
-    -- Restricting `φ` to the indices different from `i.succ` loses nothing.
-    have h : φ = (φ.comp i.succ.succAboveOrderEmb.toOrderHom).comp i.predAboveOrderHom :=
-      OrderHom.ext _ _ (comp_succ_succAbove_comp_predAbove hi).symm
-    rw [h]
-    exact comp_predAbove i _ (ih _)
 
 /-- Skipping a point of the second block of `Fin (n + (m + 1))` fixes the first block. -/
 @[simp]

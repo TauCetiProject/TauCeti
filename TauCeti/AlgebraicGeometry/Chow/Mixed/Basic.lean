@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Simplicial.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Scheme.Basic
-import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Order.Fin.Induction
 
 /-!
 # Face-admissible cycles on products of a cube and a simplex

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Chow.Cubical.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Order.Fin.Induction
 
 /-!
 # Face-admissible cycles on algebraic simplices
