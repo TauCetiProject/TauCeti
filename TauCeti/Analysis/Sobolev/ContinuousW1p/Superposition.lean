@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.ContinuousW1p.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
-import TauCeti.Analysis.Calculus.ContinuousMap.Local
+import TauCeti.Analysis.Calculus.ContinuousMap.Parameter
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -46,6 +46,9 @@ a local `C^n` diffeomorphism `u ↦ φ ∘ u`. The transition maps between chart
   `TauCeti.ContinuousW1p.contDiffOn_superposition`: superposition with a `C^{n+1}` map is `C^n`.
 * `TauCeti.ContinuousW1p.prev_fderiv_superposition_apply`: its derivative at `u` is
   `h ↦ (x ↦ f'(u x) (h x))`.
+* `TauCeti.ContinuousW1p.contDiffAt_mkD_comp_prodMk`,
+  `TauCeti.ContinuousW1p.fderiv_mkD_comp_prodMk_apply`: the values `x ↦ f (a, u x)` of a map
+  depending on a parameter are as regular in `(a, u)` as `f`, and their derivative is pointwise.
 * `TauCeti.ContinuousW1p.contDiffAt_superposition_idProd`,
   `TauCeti.ContinuousW1p.coeFn_weakFDeriv_superposition_idProd`: smoothness and the chain rule for
   `u ↦ (x ↦ g (x, u x))`.
@@ -304,6 +307,62 @@ theorem superposition_continuousLinearMap (L : F →L[ℝ] G) (u : ContinuousW1p
     superposition L u = postcompL μ Ω p L u := by
   ext x
   rw [prev_superposition_apply fun _ ↦ L.contDiff.contDiffAt, prev_postcompL_apply]
+
+/-! ### Values of a map depending on a parameter -/
+
+section Parameter
+
+variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+omit [CompleteSpace G] in
+private theorem contDiffAt_mkD_comp_prodMk_nat (n : ℕ) {f : P × F → G} {a : P}
+    {u : ContinuousW1p μ Ω p F} (hf : ∀ x, ContDiffAt ℝ n f (a, prev _ u x)) :
+    ContDiffAt ℝ n (fun q : P × ContinuousW1p μ Ω p F ↦
+      ContinuousMap.mkD (fun x ↦ f (q.1, prev _ q.2 x)) 0) (a, u) := by
+  simp only [← prevL_apply] at hf ⊢
+  have hn : (n : ℕ∞ω) ≠ (∞ : ℕ∞ω) := by exact_mod_cast WithTop.coe_injective.ne (by simp)
+  exact (ContinuousMap.contDiffAt_mkD_comp_prodMk n
+    (isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn) (fun _ hy ↦ ContDiffAt.contDiffWithinAt hy)
+    hf 0).comp (a, u) (contDiffAt_fst.prodMk
+      ((prevL (closureToLp μ p ℝ (Ω := Ω) (F := F))).contDiff.contDiffAt.comp _ contDiffAt_snd))
+
+omit [CompleteSpace G] in
+/-- **The values of a map depending on a parameter** along an element, `(b, v) ↦ (x ↦ f (b, v x))`
+as a map to the continuous functions on the closure of `Ω`, are `C^n` at `(a, u)`, `n ≤ ∞`, if `f`
+is `C^n` at the pairs `(a, u x)`. No derivative of `f` is lost, since only the values of `v`
+enter. -/
+theorem contDiffAt_mkD_comp_prodMk (n : ℕ∞) {f : P × F → G} {a : P} {u : ContinuousW1p μ Ω p F}
+    (hf : ∀ x, ContDiffAt ℝ (n : ℕ∞ω) f (a, prev _ u x)) :
+    ContDiffAt ℝ (n : ℕ∞ω) (fun q : P × ContinuousW1p μ Ω p F ↦
+      ContinuousMap.mkD (fun x ↦ f (q.1, prev _ q.2 x)) 0) (a, u) := by
+  induction n using ENat.recTopCoe with
+  | top =>
+    rw [contDiffAt_infty]
+    exact fun m ↦ contDiffAt_mkD_comp_prodMk_nat m fun x ↦ (hf x).of_le (by simp)
+  | coe n => exact contDiffAt_mkD_comp_prodMk_nat n hf
+
+omit [CompleteSpace G] in
+/-- The derivative of `(b, v) ↦ (x ↦ f (b, v x))` at `(a, u)` in the direction `(b, ξ)` is
+`x ↦ f'(a, u x) (b, ξ x)`, if `f` is `C¹` at the pairs `(a, u x)`. -/
+theorem fderiv_mkD_comp_prodMk_apply {f : P × F → G} {a : P} {u : ContinuousW1p μ Ω p F}
+    (hf : ∀ x, ContDiffAt ℝ 1 f (a, prev _ u x)) (b : P) (ξ : ContinuousW1p μ Ω p F)
+    (x : closure (Ω : Set E)) :
+    fderiv ℝ (fun q : P × ContinuousW1p μ Ω p F ↦
+      ContinuousMap.mkD (fun x ↦ f (q.1, prev _ q.2 x)) 0) (a, u) (b, ξ) x =
+      fderiv ℝ f (a, prev _ u x) (b, prev _ ξ x) := by
+  simp only [← prevL_apply] at hf ⊢
+  have h₀ := ContinuousMap.hasFDerivAt_mkD_comp_prodMk
+    (isOpen_setOf_contDiffAt (𝕜 := ℝ) (n := 1) (f := f) (by decide))
+    (fun _ hy ↦ ContDiffAt.contDiffWithinAt hy) hf 0
+  have h₁ : HasFDerivAt (fun q : P × ContinuousW1p μ Ω p F ↦
+      (q.1, prevL (closureToLp μ p ℝ (Ω := Ω) (F := F)) q.2)) _ (a, u) :=
+    hasFDerivAt_fst.prodMk ((prevL _).hasFDerivAt.comp _ hasFDerivAt_snd)
+  have h := (h₀.comp (a, u) h₁).fderiv
+  simp only [Function.comp_def] at h
+  rw [h]
+  simp
+
+end Parameter
 
 /-! ### Superposition with a map depending on the point -/
 

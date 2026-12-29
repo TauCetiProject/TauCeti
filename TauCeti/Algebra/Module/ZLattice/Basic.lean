@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
+public import Mathlib.LinearAlgebra.Trace
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
 import TauCeti.Algebra.Module.ZLattice.BaseChange
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Op
 import TauCeti.LinearAlgebra.Basis.RestrictScalars
+import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.LinearAlgebra.Trace.Semilinear
+import TauCeti.LinearAlgebra.Trace.Basic
 
 /-!
 # Fundamental domains of integer spans
@@ -37,7 +41,8 @@ is a discrete subgroup of finite index in one (`IsZLattice.of_relIndex_ne_zero`)
 full lattice has finite index in every discrete subgroup containing it
 (`IsZLattice.relIndex_ne_zero_of_le`). At most `dim E` vectors whose integer span contains a full
 lattice are linearly independent (`IsZLattice.linearIndependent_of_le_span`), and a full lattice
-is finite only in the zero space (`IsZLattice.finite_iff_subsingleton`).
+is finite only in the zero space (`IsZLattice.finite_iff_subsingleton`) and zero only there
+(`IsZLattice.ne_bot`).
 
 For a finite index type `d`, the integer vectors `d → ℤ` are the standard lattice
 `ℤ^d ⊆ ℝ^d`, so sums over them can be read as sums over that lattice
@@ -80,6 +85,8 @@ For a finite index type `d`, the integer vectors `d → ℤ` are the standard la
   space over a normed field forces the space to be finite-dimensional.
 * `ZLattice.det_eq_intCast_det_restrict`: if a real linear map `f` maps a full lattice `L` into
   itself, `det f` is the integer determinant of its restriction to `L`.
+* `Submodule.intCast_trace_eq_of_forall_apply_eq`: a lattice endomorphism and its real-linear
+  extension have the same trace.
 * `ZLattice.discreteTopology_of_norm_sq_mem_int_mul`: a lattice whose squared norms are all
   multiples of a positive constant `c` by integers is discrete.
 * `IsZLattice.of_le`: a discrete subgroup containing a full lattice is a full lattice.
@@ -363,6 +370,35 @@ theorem det_eq_intCast_det_restrict {E : Type*} [NormedAddCommGroup E] [NormedSp
   conv_lhs => rw [← hg]
   rw [IsBaseChange.det_endHom, eq_intCast]
 
+end ZLattice
+
+namespace Submodule
+
+/-- An endomorphism of a full lattice has the same trace as a real-linear extension. -/
+theorem intCast_trace_eq_of_forall_apply_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
+    (f : E →ₗ[ℝ] E) (u : L →ₗ[ℤ] L) (h : ∀ x : L, f x = (u x : E)) :
+    (LinearMap.trace ℤ L u : ℝ) = LinearMap.trace ℝ E f := by
+  by_cases hE : FiniteDimensional ℝ E
+  · have := ZLattice.module_free ℝ L
+    have := ZLattice.module_finite ℝ L
+    let j : L →ₛₗ[algebraMap ℤ ℝ] E :=
+      L.subtype.toSemilinearMapOfCompHom fun r x => (algebraMap_smul ℝ r x).symm
+    have hj : ⇑j = L.subtype := LinearMap.coe_toSemilinearMapOfCompHom _ _
+    have hspan : span ℝ (Set.range j) = ⊤ := by
+      rw [hj, coe_subtype, Subtype.range_coe]
+      exact IsZLattice.span_top
+    symm
+    apply LinearMap.trace_eq_map_of_comp_eq (f := u) hspan (ZLattice.rank ℝ L)
+    simpa only [hj, subtype_apply] using h
+  · have hL : ¬Module.Finite ℤ L := fun _ => hE (ZLattice.finiteDimensional_of_isZLattice L)
+    simp [TauCeti.LinearMap.trace_eq_zero_of_not_finite hL,
+      TauCeti.LinearMap.trace_eq_zero_of_not_finite hE]
+
+end Submodule
+
+namespace ZLattice
+
 /-- A lattice whose squared norms are all multiples `c m` (`m : ℤ`) of a constant `c > 0` is
 discrete: a nonzero vector has squared norm at least `c`, hence norm at least `√c`. -/
 theorem discreteTopology_of_norm_sq_mem_int_mul {E : Type*} [NormedAddCommGroup E]
@@ -452,6 +488,13 @@ theorem _root_.IsZLattice.finite_iff_subsingleton {K : Type*} [NormedField K] [C
     exact Submodule.span_mono hL
   exact (Submodule.subsingleton_iff K).mp
     (subsingleton_iff_bot_eq_top.mp (le_antisymm hle bot_le).symm)
+
+/-- A full lattice in a nontrivial space is nonzero. -/
+theorem _root_.IsZLattice.ne_bot (K : Type*) [NormedField K] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace K E] [Nontrivial E] (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice K L] :
+    L ≠ ⊥ := by
+  rintro rfl
+  simpa using IsZLattice.span_top (K := K) (L := (⊥ : Submodule ℤ E))
 
 variable (K : Type*) [NormedField K] [LinearOrder K] [IsStrictOrderedRing K] [HasSolidNorm K]
   [FloorRing K] {E : Type u} [NormedAddCommGroup E] [NormedSpace K E] [FiniteDimensional K E]

@@ -58,7 +58,7 @@ theorem eNorm_fourierCoeff_trigInterpolant_sub_le {N : ℕ} [NeZero N] {u : AddC
     have hdn : 1 ≤ ‖d‖ := by simp [d, apply_ite]
     rw [← ofReal_norm, ← ofReal_norm, norm_div]
     exact ENNReal.ofReal_le_ofReal (div_le_self (norm_nonneg _) hdn)
-  have hsum := ((hasSum_discreteCoeff N hu hs k).sub
+  have hsum := ((hasSum_trigInterpCoeff_addCircle N hu hs k).sub
     (hasSum_ite_eq (0 : ℤ) (d * AddCircle.fourierCoeff u k))).div_const d
   rw [sub_div, mul_div_cancel_left₀ _ hd] at hsum
   rw [fourierCoeff_trigInterpolant, ite_eq_left hk, ← hsum.tsum_eq]

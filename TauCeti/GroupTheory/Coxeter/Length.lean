@@ -57,6 +57,8 @@ two systems. These facts feed the Poincaré polynomial in
 * `CoxeterSystem.exists_forall_isLeftDescent`: a finite Coxeter group has an element of which
   every simple reflection is a left descent.
 * `CoxeterSystem.induction_on_rightDescent`: induction on elements along right descents.
+* `CoxeterSystem.induction_on_simple_mul`: induction on elements along left multiplications by
+  simple reflections that increase the length.
 * `CoxeterSystem.length_apply_le_of_map_simple`: a homomorphism carrying simple reflections to
   simple reflections does not increase length.
 * `CoxeterSystem.wordProd_map`: a word for `CoxeterSystem.map` is the image of the word for the
@@ -251,7 +253,7 @@ theorem exists_forall_isLeftDescent [Finite W] : ∃ w : W, ∀ i, cs.IsLeftDesc
     omega
   · exact cs.isLeftDescent_iff.mpr h
 
-/-! ### Induction along right descents -/
+/-! ### Induction on the length -/
 
 /-- **Induction along right descents.** A property holding at the identity, and passing from
 `w * s i` to `w` whenever `i` is a right descent of `w`, holds at every element. The induction
@@ -266,6 +268,22 @@ theorem induction_on_rightDescent {P : W → Prop} (w : W) (one : P 1)
     · obtain ⟨i, hi⟩ := cs.exists_rightDescent_of_ne_one hw
       have hlen := cs.isRightDescent_iff.mp hi
       exact step w i hi (ih _ (by omega) _ rfl)
+
+/-- **Induction along length-increasing left multiplications.** A property holding at the identity,
+and passing from `w` to `s i * w` whenever this increases the length by one, holds at every
+element. -/
+@[elab_as_elim]
+theorem induction_on_simple_mul {P : W → Prop} (w : W) (one : P 1)
+    (simple_mul : ∀ i w, cs.length (cs.simple i * w) = cs.length w + 1 → P w →
+      P (cs.simple i * w)) : P w := by
+  rw [← inv_inv w]
+  induction w⁻¹ using cs.induction_on_rightDescent with
+  | one => rwa [inv_one]
+  | step w i hi ih =>
+    have h : cs.simple i * (w * cs.simple i)⁻¹ = w⁻¹ := by simp
+    rw [← h]
+    refine simple_mul i _ ?_ ih
+    rw [h, cs.length_inv, cs.length_inv, cs.isRightDescent_iff.mp hi]
 
 /-! ### A chosen reduced word -/
 

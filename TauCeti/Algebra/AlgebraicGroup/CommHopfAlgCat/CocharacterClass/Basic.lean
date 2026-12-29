@@ -7,13 +7,14 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 
 /-!
 # Cocharacter conjugacy classes
 
 The ground-ring points of an affine group act by conjugation on its homomorphisms from
-the multiplicative group. A homomorphism of target groups induces a map on cocharacter
-conjugacy classes.
+the multiplicative group. The values of a cocharacter fix it under this action. A homomorphism of
+target groups induces a map on cocharacter conjugacy classes.
 -/
 
 public section
@@ -23,6 +24,16 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
+
+/-- The value `ν(u)` of a cocharacter `ν` at a unit `u` centralizes it: `Ad(ν(u)) ∘ ν = ν`. -/
+@[simp]
+theorem Cocharacter.innerConjugationIso_pointsHom_comp {R : Type u} [CommRing R]
+    {G : CommHopfAlgCat.{u} R} (ν : G ⟶ CommHopfAlgCat.of R (LaurentPolynomial R)) (u : Rˣ) :
+    (G.innerConjugationIso (pointsHom R ν.hom u)).hom ≫ ν = ν := by
+  have h := ν.innerConjugationIso_hom_comp (WithConv.toConv (laurentEval (R := R) u))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  rw [pointsHom_apply, BialgHom.mapDomain_apply, h, ← Category.comp_id (Iso.hom _),
+    ← CommHopfAlgCat.smul_hom_def, CommHopfAlgCat.smul_hom_of_isCocomm, Category.comp_id]
 
 /-- Conjugacy classes of algebraic cocharacters under the ground-ring points of an
 affine group with coordinate Hopf algebra `G`. -/

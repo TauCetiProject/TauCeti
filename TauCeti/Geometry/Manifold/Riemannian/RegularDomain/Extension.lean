@@ -31,6 +31,11 @@ applies. For a metric we symmetrize the extension. Positivity persists on a neig
 of the closed domain, so `TauCeti.exists_contMDiffRiemannianMetric_inner_eq_of_locallyFinite`
 gives a global metric with the prescribed values.
 
+A manifold with boundary which is only diffeomorphic to a regular sublevel, such as `M` inside a
+manifold glued from `M` along its boundary, carries its metric to the sublevel along the
+diffeomorphism; the extension of the transported metric induces the original one
+(`TauCeti.exists_contMDiffRiemannianMetric_inner_mfderiv_eq_of_diffeomorph_scalarRegularSublevel`).
+
 ## References
 
 * G. P. Paternain, M. Salo, G. Uhlmann, *Geometric Inverse Problems, with Emphasis on Two
@@ -148,6 +153,8 @@ theorem exists_contMDiffRiemannianMetric_extension_of_forall_mem_atlas_halfSpace
 
 end RegularDomain
 
+section Sublevel
+
 variable {f : M → ℝ} {a : ℝ}
   (hf : ContMDiff I 𝓘(ℝ) ((k : ℕ∞ω) + 1) f)
   (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
@@ -191,5 +198,51 @@ theorem exists_contMDiffRiemannianMetric_extension_scalarRegularSublevel
   exact exists_contMDiffRiemannianMetric_extension_of_forall_mem_atlas_halfSpaceChart
     (forall_mem_atlas_scalarRegularSublevel hreg hn le_add_self hf)
     (isClosed_le hf.continuous continuous_const) le_rfl hn (k := k) g
+
+end Sublevel
+
+section Diffeomorph
+
+variable {f : M → ℝ} {a : ℝ} (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
+
+/-- **Extension along a diffeomorphism onto a regular sublevel.** Let `Φ` be a diffeomorphism from
+a manifold with boundary `X` onto the regular sublevel `{f ≤ a}` of a smooth function. Every `C^k`
+Riemannian metric `g` on `X` is induced by a `C^k` Riemannian metric `G` on the ambient manifold
+along the smooth embedding `x ↦ Φ x` of `X`: `G(dΦ v, dΦ w) = g(v, w)`. -/
+theorem exists_contMDiffRiemannianMetric_inner_mfderiv_eq_of_diffeomorph_scalarRegularSublevel
+    {X : Type*} [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X]
+    [IsManifold (𝓡∂ (n + 1)) 1 X] (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (Φ : letI := scalarRegularSublevelChartedSpace (hf.of_le (by simp)) hreg hn
+      X ≃ₘ^∞⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ {x | f x ≤ a})
+    (g : ContMDiffRiemannianMetric (𝓡∂ (n + 1)) k (EuclideanSpace ℝ (Fin (n + 1)))
+      (TangentSpace (𝓡∂ (n + 1)) : X → Type _)) :
+    ∃ G : ContMDiffRiemannianMetric I k E (TangentSpace I : M → Type _),
+      ∀ (x : X) (v w : TangentSpace (𝓡∂ (n + 1)) x),
+        G.inner (Φ x) (mfderiv (𝓡∂ (n + 1)) I (Subtype.val ∘ Φ) x v)
+          (mfderiv (𝓡∂ (n + 1)) I (Subtype.val ∘ Φ) x w) = g.inner x v w := by
+  let := scalarRegularSublevelChartedSpace (hf.of_le (by simp)) hreg hn
+  have := isManifold_scalarRegularSublevel hreg hn (m := ∞) (by simp) hf
+  have hk : (k : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast (le_top : k + 1 ≤ (⊤ : ℕ∞))
+  have hΦ := Φ.contMDiff.of_le hk
+  -- Transport `g` to the sublevel along `Φ⁻¹`, and extend the result to the ambient manifold.
+  let gD := g.pullback Φ.symm (Φ.symm.contMDiff.of_le hk)
+    fun y ↦ (Φ.symm.isInvertible_mfderiv (by simp) (x := y)).injective
+  obtain ⟨G, hG⟩ := exists_contMDiffRiemannianMetric_extension_scalarRegularSublevel
+    (hf.of_le hk) hreg hn gD
+  -- Pulling `gD` back along `Φ` recovers `g`, since `Φ⁻¹ ∘ Φ` is the identity.
+  have hinj (x : X) : Function.Injective (mfderiv (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) Φ x) :=
+    (Φ.isInvertible_mfderiv (by simp)).injective
+  have key : gD.pullback Φ hΦ hinj = g := by
+    have hid : (Φ.symm ∘ Φ : X → X) = id := funext Φ.symm_apply_apply
+    rw [← ContMDiffRiemannianMetric.pullback_comp]
+    simp only [hid, ContMDiffRiemannianMetric.pullback_id]
+  refine ⟨G, fun x v w ↦ ?_⟩
+  have hd := (contMDiff_subtypeVal_scalarRegularSublevel hreg hn (by simp) hf).mdifferentiable
+    (by simp) (Φ x)
+  rw [mfderiv_comp x hd (Φ.mdifferentiable (by simp) x), ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, hG, ← ContMDiffRiemannianMetric.pullback_inner gD Φ hΦ hinj,
+    key]
+
+end Diffeomorph
 
 end TauCeti

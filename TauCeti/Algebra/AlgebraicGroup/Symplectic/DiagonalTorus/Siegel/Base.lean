@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Base
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
 import TauCeti.Algebra.Group.Submonoid.Telescoping
 import TauCeti.Order.Fin.Adjacent

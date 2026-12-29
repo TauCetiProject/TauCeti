@@ -17,6 +17,7 @@ import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Topology.Algebra.Module.LocallyConvex
+import TauCeti.Analysis.Complex.ContinuousLog.Basic
 import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
@@ -171,12 +172,12 @@ private theorem div_exp_mem_slitPlane {X : Type*} {U : Set X} {L g : X → ℂ}
   rw [← hEq hz₀, Function.comp_apply, div_self (Complex.exp_ne_zero _)]
   exact Complex.one_mem_slitPlane
 
-/-- **The local upgrade.** A continuous branch `L` of `log ∘ g` on an open set is complex
-differentiable wherever `g` is, because near any point it coincides with an honest local branch of
-`log` composed with `g`. -/
-theorem differentiableAt_of_continuousOn_exp_comp {U : Set ℂ} (hU : IsOpen U)
-    {L g : ℂ → ℂ} (hL : ContinuousOn L U) (hEq : EqOn (Complex.exp ∘ L) g U)
-    (hg : DifferentiableOn ℂ g U) {z₀ : ℂ} (hz₀ : z₀ ∈ U) :
+/-- **The local upgrade.** A continuous branch `L` of `log ∘ g` on an open subset of a complex
+normed space is complex differentiable wherever `g` is, because near any point it coincides with an
+honest local branch of `log` composed with `g`. -/
+theorem differentiableAt_of_continuousOn_exp_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {U : Set E} (hU : IsOpen U) {L g : E → ℂ} (hL : ContinuousOn L U)
+    (hEq : EqOn (Complex.exp ∘ L) g U) (hg : DifferentiableOn ℂ g U) {z₀ : E} (hz₀ : z₀ ∈ U) :
     DifferentiableAt ℂ L z₀ :=
   ((differentiableAt_logBranch (div_exp_mem_slitPlane hEq hz₀)).comp z₀
     ((hg z₀ hz₀).differentiableAt (hU.mem_nhds hz₀))).congr_of_eventuallyEq
@@ -204,21 +205,9 @@ theorem _root_.IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_c
     (hgc : ContinuousOn g S) (hgd : DifferentiableOn ℂ g (interior S)) (hS₀ : 0 ∉ g '' S) :
     ∃ f : ℂ → ℂ, ContinuousOn f S ∧ DifferentiableOn ℂ f (interior S) ∧
       EqOn (Complex.exp ∘ f) g S := by
-  -- The continuous branch comes from Mathlib's lifting theorem on the space `S` itself.
-  have hsc : IsSimplyConnected (univ : Set S) := by
-    rwa [← Topology.IsEmbedding.subtypeVal.isSimplyConnected_image, image_univ,
-      Subtype.range_coe]
-  obtain ⟨L, hLc, hLeq⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ
-    (g := g ∘ Subtype.val) (hgc.comp_continuous continuous_subtypeVal Subtype.prop).continuousOn
-    (by rintro ⟨x, -, hx⟩; exact hS₀ ⟨x, x.property, hx⟩)
-  -- Extend the branch on `S` by `0` outside it.
-  set f : ℂ → ℂ := Function.extend Subtype.val L fun _ ↦ 0
-  have hfc : ContinuousOn f S := by
-    rw [continuousOn_iff_continuous_domRestrict, domRestrict_eq,
-      Function.extend_comp Subtype.val_injective]
-    exact continuousOn_univ.1 hLc
-  have hfeq : EqOn (Complex.exp ∘ f) g S := fun z hz ↦ by
-    simpa [f, Function.extend_val_apply hz] using hLeq (mem_univ ⟨z, hz⟩)
+  obtain ⟨f, hfc, hf⟩ := hasContinuousLogOn_iff.1
+    (hSc.hasContinuousLogOn hgc fun z hz h ↦ hS₀ ⟨z, hz, h⟩)
+  have hfeq : EqOn (Complex.exp ∘ f) g S := hf
   exact ⟨f, hfc, fun z hz ↦ (differentiableAt_of_continuousOn_exp_comp isOpen_interior
     (hfc.mono interior_subset) (hfeq.mono interior_subset) hgd hz).differentiableWithinAt, hfeq⟩
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 import TauCeti.Data.Fin.Cast
-import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Identity
+import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Identity.Basic
 
 /-!
 # The box tensor product of type `DA` bimodules over the idempotents

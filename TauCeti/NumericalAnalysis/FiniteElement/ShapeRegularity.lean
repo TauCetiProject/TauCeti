@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FiniteElement.Cell
+public import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 
 /-!
@@ -17,17 +18,24 @@ import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 
 Let `M` be a simplicial mesh of dimension `d ≥ 1` whose cells satisfy `h_K ≤ σ ρ_K`, where `h_K`
 is the diameter of the cell `K` and `ρ_K` the diameter of its inscribed ball. This file proves
-the two local finiteness properties of such a mesh that turn estimates on single cells and on
+the local finiteness properties of such a mesh that turn estimates on single cells and on
 patches of cells into global estimates.
 
 * **Bounded overlap** (`TauCeti.SimplicialMesh.ncard_cells_meeting_le`): every point lies in at
   most `⌊(1 + 2σ) ^ d⌋₊` closed cells. The bound depends only on `d` and `σ`, not on the mesh.
+* **Bounded patches** (`TauCeti.SimplicialMesh.ncard_cells_inter_nonempty_le`): every closed cell
+  meets at most `(d + 1) ⌊(1 + 2σ) ^ d⌋₊` closed cells. Hence bounds on each cell by a sum over the
+  cells meeting it give a bound of the `ℓʳ` sums over the mesh
+  (`TauCeti.SimplicialMesh.sum_rpow_le_of_le_sum_inter_nonempty`).
 * **Neighbouring cells** (`TauCeti.SimplicialMesh.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty`):
   if `d ≥ 2` and the mesh has connected stars, any two cells that meet have comparable diameters,
   `h_K ≤ σ ^ (⌊(1 + 2σ) ^ d⌋₊ - 1) h_{K'}`. Two cells sharing a facet share an edge when
   `d ≥ 2`, and every edge of `K` is at least `ρ_K` long, so `h_K ≤ σ h_{K'}`
   (`TauCeti.SimplicialMesh.SharesFacet.cellDiam_le_mul_cellDiam`); a path of cells through a
   common point visits each cell of its star at most once, which bounds its length by the overlap.
+  For estimates whose constants are fixed before the mesh,
+  `TauCeti.SimplicialMesh.exists_cellDiam_le_mul_cellDiam_of_inter_nonempty` states the comparison
+  with one constant `κ ≥ 1` depending only on `d` and `σ`.
 
 In dimension one the comparison of neighbouring cells fails: every mesh of intervals satisfies
 `h_K = ρ_K`, while the adjacent cells `[0, 1]` and `[1, 1 + ε]` have diameters in ratio `1 / ε`.
@@ -76,6 +84,69 @@ theorem ncard_cells_meeting_le (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cel
     (fun i _ j _ hij ↦ M.disjoint_interior_closedInterior hij)
   rw [finrank_euclideanSpace_fin, ← ncard_eq_toFinset_card'] at h
   exact Nat.le_floor h
+
+/-- **Patches are bounded.** If every cell of a mesh of dimension `d ≥ 1` satisfies `h_K ≤ σ ρ_K`,
+then every closed cell meets at most `(d + 1) ⌊(1 + 2σ) ^ d⌋₊` closed cells, itself included: by
+conformity a cell meeting it contains one of its `d + 1` vertices. -/
+theorem ncard_cells_inter_nonempty_le
+    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) (i : Fin M.numCells) :
+    {j | ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty}.ncard ≤
+      (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ := by
+  have hsub : {j | ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty} ⊆
+      ⋃ a : Fin (d + 1), {j | (M.cell i).points a ∈ (M.cell j).closedInterior} := by
+    intro j hj
+    rw [mem_ofPred_eq, M.conforming, convexHull_nonempty_iff] at hj
+    obtain ⟨_, ⟨a, rfl⟩, b, hb⟩ := hj
+    exact mem_iUnion.2 ⟨a, hb ▸ (M.cell j).point_mem_closedInterior b⟩
+  calc _ ≤ (⋃ a : Fin (d + 1), {j | (M.cell i).points a ∈ (M.cell j).closedInterior}).ncard :=
+        ncard_le_ncard hsub
+    _ ≤ ∑ a : Fin (d + 1), {j | (M.cell i).points a ∈ (M.cell j).closedInterior}.ncard := by
+        exact ncard_iUnion_le_of_fintype _
+    _ ≤ ∑ _a : Fin (d + 1), ⌊(1 + 2 * σ) ^ d⌋₊ :=
+        Finset.sum_le_sum fun a _ ↦ M.ncard_cells_meeting_le hσ _
+    _ = _ := by simp
+
+open scoped Classical in
+/-- **From patches to the whole mesh.** Let every cell of a mesh of dimension `d ≥ 1` satisfy
+`h_K ≤ σ ρ_K`, let `1 ≤ r`, and let `x, y ≥ 0` be families indexed by the cells. If each `x_K` is at
+most `C` times the sum of the `y_{K'}` over the cells `K'` meeting `K`, then
+`∑_K x_K ^ r ≤ C ^ r N ^ (r - 1) N ∑_K y_K ^ r`, where `N = (d + 1) ⌊(1 + 2σ) ^ d⌋₊` bounds the
+number of cells meeting a cell. -/
+theorem sum_rpow_le_of_le_sum_inter_nonempty
+    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) {C : ℝ} {x y : Fin M.numCells → ℝ}
+    (hx : ∀ i, 0 ≤ x i) (hy : ∀ j, 0 ≤ y j) {r : ℝ} (hr : 1 ≤ r)
+    (h : ∀ i, x i ≤ C * ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
+      y j) :
+    ∑ i, x i ^ r ≤ C ^ r * ((((d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ : ℕ) : ℝ) ^ (r - 1) *
+      ((d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ : ℕ)) * ∑ j, y j ^ r := by
+  have hr₀ : r ≠ 0 := by linarith
+  have hsum (i : Fin M.numCells) : 0 ≤ ∑ j with
+      ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, y j :=
+    Finset.sum_nonneg fun j _ ↦ hy j
+  obtain hC | hC := lt_or_ge C 0
+  · -- For negative `C` both families vanish, since every cell meets itself.
+    have hs (i : Fin M.numCells) := le_antisymm
+      (nonpos_of_mul_nonneg_right ((hx i).trans (h i)) hC) (hsum i)
+    have hx₀ (i : Fin M.numCells) : x i = 0 :=
+      le_antisymm ((h i).trans_eq (by rw [hs i, mul_zero])) (hx i)
+    have hy₀ (i : Fin M.numCells) : y i = 0 :=
+      (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hy j).1 (hs i) i (Finset.mem_filter.2
+        ⟨Finset.mem_univ _, M.nonempty_closedInterior_inter_self i⟩)
+    simp [hx₀, hy₀, Real.zero_rpow hr₀]
+  have hcard (i : Fin M.numCells) : (Finset.univ.filter fun j ↦
+      ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty).card ≤
+        (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ := by
+    simpa [← ncard_coe_finset] using M.ncard_cells_inter_nonempty_le hσ i
+  rw [mul_assoc]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (Real.sum_rpow_sum_filter_le
+    (s := Finset.univ) (t := Finset.univ)
+    (fun i j ↦ ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty)
+    (fun i _ ↦ hcard i) (fun j _ ↦ by simpa only [inter_comm] using hcard j)
+    (fun j _ ↦ hy j) hr) (Real.rpow_nonneg hC r))
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [← Real.mul_rpow hC (hsum i)]
+  exact Real.rpow_le_rpow (hx i) (h i) (by linarith)
 
 /-- In a mesh of dimension `d ≥ 2`, if the cell `i` satisfies `h_K ≤ σ ρ_K` and shares a facet with
 the cell `j`, then `h_{K_i} ≤ σ h_{K_j}`. -/
@@ -130,5 +201,21 @@ theorem cellDiam_le_pow_mul_cellDiam_of_inter_nonempty (hd : 2 ≤ d)
       exacts [h.cellDiam_le_mul_cellDiam hd (hσ a),
         h.symm.cellDiam_le_mul_cellDiam hd (hσ a)]) p
   exact hstep.trans (by gcongr; exact Simplex.cellDiam_nonneg _)
+
+/-- **Neighbouring cells, uniformly.** For every `d ≥ 1` and `σ` there is `κ ≥ 1` such that on every
+mesh of dimension `d` with connected stars whose cells satisfy `h_K ≤ σ ρ_K`, two cells that meet
+have `h_{K_i} ≤ κ h_{K_j}`, provided that `d ≥ 2` or the two cells are the same. The second case
+lets estimates that involve only one cell in dimension one use the same constant. -/
+theorem exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (σ : ℝ) :
+    ∃ κ : ℝ, 1 ≤ κ ∧ ∀ M : SimplicialMesh d,
+      (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) → M.HasConnectedStars →
+      ∀ {i j : Fin M.numCells}, i = j ∨ 2 ≤ d →
+        ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty →
+        (M.cell i).cellDiam ≤ κ * (M.cell j).cellDiam := by
+  refine ⟨max (σ ^ (⌊(1 + 2 * σ) ^ d⌋₊ - 1)) 1, le_max_right _ _, fun M hσ hM i j h hij ↦ ?_⟩
+  obtain rfl | hd := h
+  · exact le_mul_of_one_le_left (M.cell i).cellDiam_nonneg (le_max_right _ _)
+  · exact (M.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty hd hσ hM hij).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) (M.cell j).cellDiam_nonneg)
 
 end TauCeti.SimplicialMesh

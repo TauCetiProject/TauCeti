@@ -15,6 +15,7 @@ import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Resolvent.Companion
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
+import TauCeti.MeasureTheory.Integral.Bochner.ToComplex
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Distributions.MarchenkoPastur.Spike
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -649,9 +650,8 @@ private theorem ae_tendsto_iSup_eigenvalues_and_norm_sq_apply_zero_sampleCovaria
   have hf : Measurable f := hiso.continuous.measurable
   have hfn (z : 𝕜) : ‖f z‖ = ‖z‖ := hiso.norm_map_of_map_zero (map_zero f) z
   have hfr (r : ℝ) : f (r : 𝕜) = r := f.toAlgHom.commutes r
-  have hvar' : ∫ z, ‖z‖ ^ 2 ∂ν.map f = 1 := by
-    rw [integral_map hf.aemeasurable (by fun_prop)]
-    simpa only [hfn] using hvar
+  have hvar' : ∫ z, ‖z‖ ^ 2 ∂ν.map f = 1 :=
+    (integral_comp_norm_map_toComplexStarAlgHom ν (· ^ 2)).trans hvar
   have hsub' (ij : ℕ × ℕ) : IsSubgaussianVector (x ij) K P :=
     isSubgaussianVector_iff_hasSubgaussianMGF_re_star_mul.2 fun u ↦
       HasSubgaussianMGF.of_map (X := fun z ↦ RCLike.re (star u * z)) (hx ij).aemeasurable

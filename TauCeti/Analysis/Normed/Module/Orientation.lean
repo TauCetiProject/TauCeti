@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.Orientation.Basic
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
 import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 import TauCeti.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.Orientation.Basis
 
@@ -273,18 +273,9 @@ theorem TauCeti.eventually_exists_basis_orientation_eq_and_pos {V W : Type*}
     rw [LinearMap.range_eq_top.2 hL, finrank_top] at h₂
     omega
   -- Vectors of the kernels converging to a basis of the limiting kernel, and their opposites.
-  set b₀ := Module.finBasisOfFinrankEq ℝ _ hLk
-  obtain ⟨v, hv, hvker⟩ := TauCeti.exists_tendsto_and_eventually_apply_eq_zero hC hL
-    (LinearMap.mem_ker.1 (b₀ 0).property)
-  set b₀' := b₀.map (LinearEquiv.neg ℝ)
-  have hv₁ : Tendsto (fun n (_ : Fin 1) ↦ v n) l (𝓝 fun i ↦ (b₀ i : V)) :=
-    tendsto_pi_nhds.2 fun i ↦ by rw [Subsingleton.elim i 0]; exact hv
-  have hv₂ : Tendsto (fun n (_ : Fin 1) ↦ -v n) l (𝓝 fun i ↦ (b₀' i : V)) :=
-    tendsto_pi_nhds.2 fun i ↦ by
-      rw [Subsingleton.elim i 0, Basis.map_apply, LinearEquiv.neg_apply, Submodule.coe_neg]
-      exact hv.neg
-  filter_upwards [hD b₀ hv₁, hD b₀' hv₂, hvker, hv.eventually_ne fun h0 ↦ b₀.ne_zero 0
-    (Subtype.ext h0)] with n hD₁ hD₂ hker hne hCn
+  obtain ⟨b₀, b₀', v, hv₁, hv₂, hv⟩ :=
+    ContinuousLinearMap.exists_basis_tendsto_mem_ker_of_surjective hC hL hLk
+  filter_upwards [hD b₀ hv₁, hD b₀' hv₂, hv] with n hD₁ hD₂ ⟨hker, hne⟩ hCn
   -- The basis made of `v n`, and the opposite one: one of them is positive.
   set bv : Basis (Fin 1) ℝ (LinearMap.ker (C n).toLinearMap) :=
     basisOfLinearIndependentOfCardEqFinrank

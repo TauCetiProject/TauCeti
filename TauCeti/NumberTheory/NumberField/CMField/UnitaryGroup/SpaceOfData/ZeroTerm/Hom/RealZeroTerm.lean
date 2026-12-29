@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Stages
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.PrescribedSlices
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.RealZeroTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
-import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -20,7 +19,9 @@ Let `D` be a base-adapted isotropic splitting of a framed hermitian space `V` ov
 term** of `D` on `Hom(V, T)` (`TauCeti.IsotropicSplitting.realZeroTerm`) is the value at `0` in
 the real mixed model (`TauCeti.IsotropicSplitting.IsAdapted.mixedModel`) of the splitting of
 `Hom(V, T)` over `Hom(V₀, T)` induced by `D`: a continuous linear map from the Fock space of the
-real coordinates of `Hom(V, T)` to that of `Hom(V₀, T)`. On real insertions `v ⊗ f` the zero term
+real coordinates of `Hom(V, T)` to that of `Hom(V₀, T)`. It is the real zero term
+`TauCeti.IsotropicSplitting.IsAdapted.realZeroTerm` of a splitting adapted at `1`, at
+`TauCeti.IsotropicSplitting.isAdapted_homSource`. On real insertions `v ⊗ f` the zero term
 `ev` of the induced splitting is `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`, with `v[0]` the real zero term
 of `v` and `pr_∞` the real projection (`TauCeti.WeilData.projReal`). When
 hyperbolic planes are removed from an identity between theta integrals of two spaces of maps, the
@@ -93,32 +94,23 @@ right-invariant probability measure `μ`. -/
 def realZeroTerm :
     Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)) →L[ℂ]
       Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s₀)) :=
-  ((isAdapted_homSource D T hD).mixedModel W h₄ h₇
-    ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀)
-    (by
-      rw [slice_zero]
-      exact (D.homSource T).zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀
-        h_ne)).slice 0
+  (isAdapted_homSource D T hD).realZeroTerm W h₄ h₇ μ hθ h_ne hθ₀
 
 /-- The real zero term is the value at `0` in the real mixed model of the induced splitting. -/
 theorem realZeroTerm_def :
     realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ =
       ((isAdapted_homSource D T hD).mixedModel W h₄ h₇
         ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀)
-        (by
-          rw [slice_zero]
-          exact (D.homSource T).zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀
-            h_ne)).slice 0 :=
-  (rfl)
+        ((D.homSource T).slice_zero_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne)).slice 0 :=
+  (isAdapted_homSource D T hD).realZeroTerm_def W h₄ h₇ μ hθ h_ne hθ₀
 
 /-- **The real zero term keeps finite moments**: the real zero term of a Fock vector with finite
 moments has finite moments. -/
 theorem hasFiniteMoments_realZeroTerm
     {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))}
     (hv : Fock.HasFiniteMoments v) :
-    Fock.HasFiniteMoments (realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ v) := by
-  rw [realZeroTerm_def]
-  exact Fock.MixedModel.hasFiniteMoments_slice _ 0 hv
+    Fock.HasFiniteMoments (realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ v) :=
+  (isAdapted_homSource D T hD).hasFiniteMoments_realZeroTerm W h₄ h₇ μ hθ h_ne hθ₀ hv
 
 /-- **The zero term on real insertions**: the zero term `ev` of the splitting of `Hom(V, T)`
 induced by `D` satisfies `ev(v ⊗ f) = v[0] ⊗ ev(pr_∞ f)`, where `v[0]` is the real zero term of `v`
@@ -128,22 +120,14 @@ theorem zeroTerm_homSource_realIntegrated
     (f : W.spaceOfData (pairSigns s' s)) :
     (D.homSource T).zeroTerm W μ θ θ₀ (W.realIntegrated _ v f) =
       W.realIntegrated _ (realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ v)
-        ((D.homSource T).zeroTerm W μ θ θ₀ (W.projReal _ f)) := by
-  have h := (isAdapted_homSource D T hD).apply_zero_dataWeilRep_realIntegrated W h₄ h₇
-    ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀)
-    (by
-      rw [slice_zero]
-      exact (D.homSource T).zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne) v f
-  rw [map_one, one_apply_eq_self, one_apply_eq_self] at h
-  rw [← slice_zero, realZeroTerm_def]
-  exact h
+        ((D.homSource T).zeroTerm W μ θ θ₀ (W.projReal _ f)) :=
+  (isAdapted_homSource D T hD).zeroTerm_realIntegrated W h₄ h₇ μ hθ h_ne hθ₀ v f
 
 /-- **The real zero term fixes the vacuum.** -/
 @[simp]
 theorem realZeroTerm_vacuum :
-    realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ ReproducingModel.vacuum = ReproducingModel.vacuum := by
-  rw [realZeroTerm_def, Fock.MixedModel.slice_vacuum, dotProduct_zero, neg_zero, Complex.exp_zero,
-    one_smul]
+    realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ ReproducingModel.vacuum = ReproducingModel.vacuum :=
+  (isAdapted_homSource D T hD).realZeroTerm_vacuum W h₄ h₇ μ hθ h_ne hθ₀
 
 /-- **The real zero term depends only on `ι` and the span of `k`**: if a base-adapted splitting
 `D'` of `V` over `V₀` has the core embedding of `D` and `k'ᴴ J k = 0`, it has the real zero term of
@@ -196,23 +180,8 @@ moments of `Hom(V₀, T)` is the real zero term along `D` of a Fock vector of fi
 theorem exists_hasFiniteMoments_realZeroTerm_eq
     {v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s₀))}
     (hv : Fock.HasFiniteMoments v) :
-    ∃ w, Fock.HasFiniteMoments w ∧ realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ w = v := by
-  obtain ⟨τ, hτ, hτ_supp, hτ_int⟩ :=
-    exists_contDiff_hasCompactSupport_integral_eq_one (Fock.measure (InfinitePlace E × (n' × p)))
-  have hT0 : (D.swap.homSource T).slice W μ θ θ₀ 0 ≠ 0 := by
-    rw [slice_zero]
-    exact (D.swap.homSource T).zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne
-  have hT'0 : (D.swap.swap.homSource T).slice W μ θ θ₀ 0 ≠ 0 := by
-    rw [swap_swap, slice_zero]
-    exact (D.homSource T).zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne
-  obtain ⟨w, hw, h0, -⟩ := hD.swap.exists_hasFiniteMoments_homSource_mixedModel_slice_eq W h₄ h₇
-    T μ hθ hθ₀ hT0 hT'0 hτ hτ_supp hτ_int hv
-  have h1 : realZeroTerm W h₄ h₇ hD.swap.swap T μ hθ h_ne hθ₀ w = v := by
-    rw [realZeroTerm_def]
-    exact h0
-  rw [realZeroTerm_eq_of_ι_eq W h₄ h₇ hD T μ hθ h_ne hθ₀ hD.swap.swap (by rw [swap_swap])
-    (by rw [swap_swap]; exact D.gram_kk) μ] at h1
-  exact ⟨w, hw, h1⟩
+    ∃ w, Fock.HasFiniteMoments w ∧ realZeroTerm W h₄ h₇ hD T μ hθ h_ne hθ₀ w = v :=
+  (isAdapted_homSource D T hD).exists_hasFiniteMoments_realZeroTerm_eq W h₄ h₇ μ hθ h_ne hθ₀ hv
 
 section SplitOff
 

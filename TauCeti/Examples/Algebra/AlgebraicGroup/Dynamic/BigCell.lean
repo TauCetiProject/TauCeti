@@ -29,13 +29,13 @@ public section
 open Matrix WithConv
 open TauCeti.Cocharacter
 
-universe u
+universe u v
 
 namespace TauCeti.Examples
 
 section Central
 
-variable {R H : Type u} {A : Type*} [CommRing R] [CommRing H] [CommRing A]
+variable {R : Type v} {H : Type u} {A : Type*} [CommRing R] [CommRing H] [CommRing A]
   [HopfAlgebra R H] [Algebra R A]
 
 /-- A central cocharacter has trivial dynamic unipotent subgroup and full opposite parabolic. -/
@@ -59,30 +59,12 @@ theorem unipotent_eq_bot_and_parabolic_oppositeCocharacter_eq_top_of_forall_comm
 example (l : H →ₐc[R] LaurentPolynomial R)
     (h : ∀ g : WithConv (H →ₐ[R] LaurentPolynomial H), Commute (genericPoint H l) g) :
     Function.Bijective l.bigCellCoordinateMap := by
-  -- The universal point lies in the opposite parabolic, which is therefore defined by zero.
-  have hJ : ∀ x ∈ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal,
-      AlgHom.id R H x = 0 := by
-    have hid : toConv (AlgHom.id R H) ∈ parabolic H l.oppositeCocharacter := by
-      rw [(unipotent_eq_bot_and_parabolic_oppositeCocharacter_eq_top_of_forall_commute l h).2]
-      trivial
-    rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-      CommHopfAlgCat.mem_quotientPointsSubgroup_iff] at hid
-    exact hid
-  have hI : ∀ x ∈ l.unipotentDefiningHopfIdeal.toIdeal,
-      ((Algebra.ofId R H).comp (Bialgebra.counitAlgHom R H)) x = 0 := fun x hx ↦ by
-    simp [l.unipotentDefiningHopfIdeal.counit_eq_zero hx]
-  -- The factorization `g = 1 * g` of the universal point gives an inverse.
-  let f := Algebra.TensorProduct.lift (Ideal.Quotient.liftₐ _ _ hI) (Ideal.Quotient.liftₐ _ _ hJ)
-    fun _ _ ↦ Commute.all _ _
-  have hf : f.comp l.bigCellCoordinateMap = AlgHom.id R H := by
-    have hu : (f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R _) =
-        (Algebra.ofId R H).comp (Bialgebra.counitAlgHom R H) := by
-      rw [Algebra.TensorProduct.lift_comp_includeLeft, Ideal.Quotient.liftₐ_comp]
-    have hp : (f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _) =
-        AlgHom.id R H := by ext; simp [f]
-    apply toConv_injective
-    rw [BialgHom.toConv_comp_bigCellCoordinateMap, hu, hp]
-    exact one_mul _
+  -- The universal point lies in the opposite parabolic, so `g = 1 * g` factors through the cell.
+  have hid : toConv (AlgHom.id R H) ∈ parabolic H l.oppositeCocharacter := by
+    rw [(unipotent_eq_bot_and_parabolic_oppositeCocharacter_eq_top_of_forall_commute l h).2]
+    trivial
+  obtain ⟨f, hf⟩ := l.exists_comp_bigCellCoordinateMap_eq_iff.mpr
+    ⟨1, one_mem _, _, hid, one_mul _⟩
   have hf' : l.bigCellCoordinateMap.comp f = AlgHom.id R _ :=
     l.comp_bigCellCoordinateMap_injective _ (by
       simp only [AlgHom.comp_assoc, hf, AlgHom.comp_id, AlgHom.id_comp])
@@ -115,11 +97,8 @@ private theorem sl2Coroot_comp_coordinateMap :
 private theorem sl2OppositeCoroot_comp_coordinateMap :
     (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
       GeneralLinear.weightCocharacter (R := R) ![-1, 1] := by
-  have h : (sl2Coroot R).oppositeCocharacter.comp (SpecialLinear.coordinateMap R 2).hom =
-      ((sl2Coroot R).comp (SpecialLinear.coordinateMap R 2).hom).oppositeCocharacter := by
-    simp only [BialgHom.oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, BialgHom.comp_assoc]
-  rw [h, sl2Coroot_comp_coordinateMap, ← BialgHom.powCocharacter_neg_one,
-    GeneralLinear.powCocharacter_weightCocharacter]
+  rw [← BialgHom.oppositeCocharacter_comp, sl2Coroot_comp_coordinateMap,
+    ← BialgHom.powCocharacter_neg_one, GeneralLinear.powCocharacter_weightCocharacter]
   congr 1
   funext i
   fin_cases i <;> norm_num
@@ -204,17 +183,9 @@ example (k : Type u) [Field k] :
   -- The entry `d` is invertible on the cell, since the universal point of the cell is a product.
   have hunit : IsUnit (ι d) := by
     have h := (exists_unipotent_mul_parabolic_oppositeCocharacter_eq_iff_isUnit_lowerRight
-      (R := k) (toConv ι)).mp ⟨_, ?_, _, ?_, (BialgHom.toConv_comp_bigCellCoordinateMap
-        (SpecialLinear.simpleCorootCocharacter 1 k 0) (AlgHom.id k _)).symm⟩
-    · rwa [SpecialLinear.coe_pointsMulEquiv_apply] at h
-    · rw [← BialgHom.quotientPointsSubgroup_unipotentDefiningHopfIdeal,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)]
-    · rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal,
-        CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-      intro x hx
-      simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hx)]
+      (R := k) (toConv ι)).mp ((BialgHom.exists_comp_bigCellCoordinateMap_eq_iff _).mp
+        ⟨AlgHom.id k _, AlgHom.id_comp _⟩)
+    rwa [SpecialLinear.coe_pointsMulEquiv_apply] at h
   obtain ⟨a, ha⟩ := hunit.exists_right_inv
   refine ⟨a, ha, ?_⟩
   rintro ⟨h, rfl⟩

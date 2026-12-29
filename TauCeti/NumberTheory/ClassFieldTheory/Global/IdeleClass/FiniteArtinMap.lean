@@ -173,6 +173,25 @@ theorem map_finiteIdeleArtinMap_unitEmbedding_eq_one_iff {M : Type*} [CommMonoid
     rw [← orderOf_dvd_iff_pow_eq_one, orderOf_eq_prime hε2 hε, even_iff_two_dvd]
   · simp [h0]
 
+/-- **The Artin symbol of a full idele through finite ideles.** The finite part of an idele `y` is
+the product of a principal finite idele and a finite idele `a` such that the absolute global Artin
+symbol of `y` is the inverse of the global Artin symbol of `a`. The inverse appears because
+`finiteIdeleArtinMap` is in the geometric normalization. -/
+theorem exists_toFiniteIdele_eq_and_absoluteGlobalArtinMap_eq (y : IdeleGroup (𝓞 K) K) :
+    ∃ (z : Kˣ) (a : (FiniteAdeleRing (𝓞 K) K)ˣ),
+      IdeleGroup.toFiniteIdele (𝓞 K) K y = FiniteAdeleRing.unitEmbedding (𝓞 K) K z * a ∧
+        absoluteGlobalArtinMap K y = (finiteIdeleArtinMap K a)⁻¹ := by
+  obtain ⟨z, d, a, hd, hdf, rfl⟩ :=
+    IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
+  -- The principal factor and the identity-component factor have trivial Artin symbol.
+  have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
+    absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
+      Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
+        QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
+  have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
+    (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
+  exact ⟨z, a, by simp [hdf], by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+
 variable (K) in
 /-- **The global Artin map has the same image on finite ideles as on `C_K`.** Modulo `Kˣ` and
 the identity component of the ideles, which the absolute global Artin map does not see, every
@@ -185,16 +204,8 @@ theorem range_finiteIdeleArtinMap :
     exact ⟨_, (map_inv _ _).trans (finiteIdeleArtinMap_apply K a).symm⟩
   · rintro _ ⟨c, rfl⟩
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective c
-    obtain ⟨z, d, a, hd, -, rfl⟩ :=
-      IdeleGroup.exists_mem_connectedComponentOfOne_and_unitEmbedding_mul_mul_ofFiniteIdele_eq y
-    -- The principal factor and the identity-component factor have trivial Artin symbol.
-    have hd' : absoluteGlobalArtinMap K (d : IdeleClassGroup (𝓞 K) K) = 1 :=
-      absoluteGlobalArtinMap_eq_one_of_mem_connectedComponent K <|
-        Subgroup.map_connectedComponentOfOne_le (f := QuotientGroup.mk' _)
-          QuotientGroup.continuous_mk ⟨d, hd, rfl⟩
-    have hz : (IdeleGroup.unitEmbedding (𝓞 K) K z : IdeleClassGroup (𝓞 K) K) = 1 :=
-      (QuotientGroup.eq_one_iff _).mpr ⟨z, rfl⟩
-    exact ⟨a⁻¹, by simp [finiteIdeleArtinMap_apply, hz, hd']⟩
+    obtain ⟨-, a, -, ha⟩ := exists_toFiniteIdele_eq_and_absoluteGlobalArtinMap_eq y
+    exact ⟨a⁻¹, (map_inv _ a).trans ha.symm⟩
 
 variable (K) in
 /-- **The finite-idele Artin map has dense image in `G_K^ab`.** -/

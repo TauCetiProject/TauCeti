@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.SpecialFunctions.Gamma.RateFamily
 
 /-!
 # Real-line integrals for the upper incomplete Gamma function
@@ -36,36 +36,6 @@ open MeasureTheory Set
 
 namespace Complex
 
-/-- For `Re p > 0` and `Re z > 0`, `(t, v) ↦ t^{p−1} e^{−zt} e^{−(1 + t)v}` is integrable on
-`(0, ∞) × (0, ∞)`. -/
-private theorem integrable_cpow_mul_exp_neg_mul_mul_exp_neg_one_add_mul {p z : ℂ} (hp : 0 < p.re)
-    (hz : 0 < z.re) :
-    Integrable (Function.uncurry fun t v : ℝ =>
-        (t : ℂ) ^ (p - 1) * cexp (-(z * t)) * cexp (-((1 + t) * v)))
-      ((volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioi (0 : ℝ)))) := by
-  -- dominate by the product `‖t^{p−1} e^{−zt}‖ e^{−v}`
-  have hg := ((integrableOn_cpow_mul_exp_neg_mul_Ioi hp hz).norm).mul_prod
-    (integrableOn_exp_neg_Ioi 0)
-  rw [Measure.prod_restrict] at hg ⊢
-  refine hg.mono' ?_ (ae_restrict_of_forall_mem (measurableSet_Ioi.prod measurableSet_Ioi)
-    fun x hx => ?_)
-  · refine ContinuousOn.aestronglyMeasurable (fun x hx => ?_)
-      (measurableSet_Ioi.prod measurableSet_Ioi)
-    have hx1 : ((x.1 : ℝ) : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.2 hx.1
-    refine ContinuousAt.continuousWithinAt ?_
-    refine ContinuousAt.mul (ContinuousAt.mul ?_ (by fun_prop)) (by fun_prop)
-    exact (continuous_ofReal.continuousAt.comp continuous_fst.continuousAt).cpow
-      continuousAt_const hx1
-  · obtain ⟨ht, hv⟩ := hx
-    simp only [mem_Ioi] at ht hv
-    simp only [Function.uncurry, norm_mul]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [norm_exp]
-    refine Real.exp_le_exp.2 ?_
-    simp only [neg_re, mul_re, add_re, one_re, ofReal_re, add_im, one_im, ofReal_im,
-      add_zero, mul_zero, sub_zero]
-    nlinarith
-
 /-- **DLMF 8.6.4** on the right half-plane: for `Re a < 1` and `Re z > 0`,
 `Γ(a, z) = e^{−z} Γ(1 − a)⁻¹ ∫₀^∞ t^{−a} e^{−zt}/(1 + t) dt`. -/
 theorem upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral {a z : ℂ} (ha : a.re < 1)
@@ -80,38 +50,36 @@ theorem upperIncompleteGamma_eq_exp_neg_div_Gamma_mul_integral {a z : ℂ} (ha :
     rw [sub_re, one_re] at ha
     linarith
   rw [sub_sub_cancel, neg_sub]
-  set F : ℝ → ℝ → ℂ := fun t v => (t : ℂ) ^ (p - 1) * cexp (-(z * t)) * cexp (-((1 + t) * v))
-    with hF
   have hinv (t : ℝ) (ht : 0 ≤ t) :
       ∫ v in Ioi (0 : ℝ), cexp (-((1 + t) * v)) = (1 + (t : ℂ))⁻¹ := by
     have h := integral_exp_mul_complex_Ioi (a := -(1 + (t : ℂ))) (by simp; linarith) 0
     simp only [ofReal_zero, mul_zero, Complex.exp_zero, neg_mul] at h
     rw [h, neg_div, div_neg, neg_neg, one_div]
-  -- the inner integral in `t` is the Gamma integral with rate `z + v`
-  have hinner (v : ℝ) (hv : 0 < v) :
-      ∫ t in Ioi (0 : ℝ), F t v = cexp (-(v : ℂ)) * (Gamma p * (z + v) ^ (-p)) := by
-    have hzv : 0 < (z + v).re := by simp only [add_re, ofReal_re]; linarith
-    rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hp hzv, ← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
-    simp only [hF]
-    rw [mul_assoc, ← Complex.exp_add, mul_left_comm, ← Complex.exp_add]
-    congr 2
-    ring
+  have hint : IntegrableOn (fun v : ℝ => ‖cexp (-(v : ℂ))‖ * (z + v).re ^ (-p.re))
+      (Ioi 0) := by
+    refine ((integrableOn_exp_neg_Ioi 0).mul_const (z.re ^ (-p.re))).mono' (by fun_prop)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun v hv => ?_)
+    have hv' : 0 < v := hv
+    simp only [norm_exp, neg_re, ofReal_re, add_re, Real.norm_eq_abs]
+    rw [abs_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left
+      (Real.rpow_le_rpow_of_nonpos hz (le_add_of_nonneg_right hv'.le) (neg_nonpos.mpr hp.le))
+      (Real.exp_pos _).le
   have key : ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (p - 1) * cexp (-(z * t)) / (1 + t) =
-      Gamma p * ∫ v in Ioi (0 : ℝ), (z + v) ^ (-p) * cexp (-(v : ℂ)) :=
-    calc ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (p - 1) * cexp (-(z * t)) / (1 + t)
-        = ∫ t in Ioi (0 : ℝ), ∫ v in Ioi (0 : ℝ), F t v := by
-          refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-          simp only [hF]
-          rw [integral_const_mul, hinv t (le_of_lt ht), div_eq_mul_inv]
-      _ = ∫ v in Ioi (0 : ℝ), ∫ t in Ioi (0 : ℝ), F t v := integral_integral_swap
-            (integrable_cpow_mul_exp_neg_mul_mul_exp_neg_one_add_mul hp hz)
-      _ = ∫ v in Ioi (0 : ℝ), Gamma p * ((z + v) ^ (-p) * cexp (-(v : ℂ))) := by
-          refine setIntegral_congr_fun measurableSet_Ioi fun v hv => ?_
-          rw [hinner v hv]
-          ring
-      _ = Gamma p * ∫ v in Ioi (0 : ℝ), (z + v) ^ (-p) * cexp (-(v : ℂ)) :=
-          integral_const_mul _ _
+      Gamma p * ∫ v in Ioi (0 : ℝ), (z + v) ^ (-p) * cexp (-(v : ℂ)) := by
+    have h := TauCeti.integral_cpow_mul_integral_mul_exp_neg_mul_Ioi
+      (g := fun v : ℝ => cexp (-(v : ℂ))) (r := fun v : ℝ => z + v) hp (by fun_prop)
+      (ae_restrict_of_forall_mem measurableSet_Ioi fun v hv => by
+        simpa using add_pos hz (show 0 < v from hv)) hint
+    simp only [mul_comm (cexp _) (_ ^ (-p))] at h
+    rw [← h]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+    rw [div_eq_mul_inv, mul_assoc, ← hinv t (le_of_lt ht), ← integral_const_mul]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioi fun v _ => ?_
+    rw [← Complex.exp_add, ← Complex.exp_add]
+    congr 1
+    ring
   rw [upperIncompleteGamma_def, sub_sub_cancel_left, key]
   field_simp [Gamma_ne_zero_of_re_pos hp]
 

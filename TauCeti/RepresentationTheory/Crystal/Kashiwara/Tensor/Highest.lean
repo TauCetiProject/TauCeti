@@ -45,7 +45,7 @@ theorem tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing (hc : c.IsSeminormal)
       c.e i x.1 = none ∧ d.ε i x.2 ≤ (D.pairing (c.wt x.1) (D.coroot i) : WithBot ℤ) := by
   rw [← Prod.mk.eta (p := x), tensor_e_eq_none_iff hc hd]
   refine and_congr_right fun h => ?_
-  rw [c.φ_eq_ε_add, (hc.e_eq_none_iff i _).1 h, zero_add]
+  rw [hc.isUpperSeminormal.φ_eq_pairing_of_e_eq_none h]
 
 /-- For seminormal crystals, `fᵢ (b₁ ⊗ b₂) = 0` exactly when `fᵢ b₂ = 0` and
 `φᵢ b₁ ≤ -⟨wt b₂, hᵢ⟩`. -/

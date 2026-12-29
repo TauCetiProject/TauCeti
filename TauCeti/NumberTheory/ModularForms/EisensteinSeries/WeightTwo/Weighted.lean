@@ -109,7 +109,8 @@ how `G₂^W` is compared with series built from Mathlib's `EisensteinSeries.G2`.
 ## References
 
 * [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §4.6, where
-  the weight-two Eisenstein series of level `N` are constructed by Hecke's trick instead.
+  the weight-two Eisenstein series of level `N` are also built from the values of `℘` at the
+  `N`-division points.
 * The locally uniform convergence follows Mathlib's
   `EisensteinSeries.eisensteinSeries_tendstoLocallyUniformly` (Chris Birkbeck and David Loeffler),
   with the summands bounded by Mathlib's `PeriodPair.weierstrassP_bound`.

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.GroupTheory.Perm.Inversion
 
@@ -14,7 +14,8 @@ import TauCeti.GroupTheory.Perm.Inversion
 
 Every reversed pair in a string contributes `-1` to its Gram determinant. An odd string also
 has a middle line of norm `-N`. Thus only this line can obstruct unimodularity after changing
-coefficients, for example upon reduction at a prime.
+coefficients, for example upon reduction at a prime. The same criterion holds for a matrix with a
+grading (`Matrix.Grading.isUnit_gram_iff`).
 -/
 
 public section
@@ -68,3 +69,13 @@ theorem isUnit_det_gradedGram_iff {X R : Type*} [Fintype X] [DecidableEq X] [Com
   rcases Nat.mod_two_eq_zero_or_one s with h | h <;> simp [h]
 
 end TauCeti
+
+/-- A matrix with a grading by `(X, m, N, c)` is invertible exactly when the string has even length
+or `N` is a unit. -/
+theorem Matrix.Grading.isUnit_gram_iff {ι X R : Type*} [Fintype ι] [DecidableEq ι]
+    [DecidableEq X] [CommRing R] {J : Matrix ι ι R} {m : ℕ} {N c : R} (Y : J.Grading X m N c) :
+    IsUnit J ↔ Even m ∨ IsUnit N := by
+  have : Finite X := .of_injective _ (Y.indexEquiv.symm.injective.comp Sum.inl_injective)
+  have := Fintype.ofFinite X
+  rw [Matrix.isUnit_iff_isUnit_det, ← TauCeti.isUnit_det_gradedGram_iff (X := X),
+    ← Y.submatrix_gram, Matrix.det_submatrix_equiv_self]

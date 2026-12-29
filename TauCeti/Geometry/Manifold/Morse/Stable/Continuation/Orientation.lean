@@ -358,7 +358,9 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenPairSign_smul 
               h₁ hf₀ p r (fun _ ↦ Ioo_subset_Iio_self.trans hdense₀)
               (fun _ ↦ Ioo_subset_Ioi_self.trans hdense₁)).isOpen_compl)
             (by rw [Subtype.range_coe, Subtype.range_coe])
-            (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hind)
+            (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁
+              (fun _ ↦ Ioo_subset_Iio_self.trans hdense₀)
+              (fun _ ↦ Ioo_subset_Ioi_self.trans hdense₁))
             rfl z).val =
           hX₀.sourceBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r
               (a, (h₀.morseBrokenTrajectorySpaceEquivSlice hf₀ (Ioo_subset_Iio_self.trans hdense₀)
@@ -379,7 +381,9 @@ theorem exists_homologicalOrientation_coe_boundary_apply_eq_brokenPairSign_smul 
               h₁ hf₀ p r (fun _ ↦ Ioo_subset_Iio_self.trans hdense₀)
               (fun _ ↦ Ioo_subset_Ioi_self.trans hdense₁)).isOpen_compl)
             (by rw [Subtype.range_coe, Subtype.range_coe])
-            (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hind)
+            (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁
+              (fun _ ↦ Ioo_subset_Iio_self.trans hdense₀)
+              (fun _ ↦ Ioo_subset_Ioi_self.trans hdense₁))
             rfl z).val =
           -(hX₀.targetBrokenPairSign hX₁ 𝔬₀ 𝔬₁ p r
               (b, (v.val.1.val.1 : M), (h₁.morseBrokenTrajectorySpaceEquivSlice hf₁

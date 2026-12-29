@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.Distribution.ContDiffMapSupportedIn
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
-public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
+public import TauCeti.Analysis.Sobolev.BesselPotential.FourierWeight
 public import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 public import TauCeti.Analysis.Sobolev.BesselPotential.Operator
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.ZeroAtInftyRepresentative
 import TauCeti.Analysis.Calculus.ContDiff.OperatorFamily
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
@@ -68,7 +68,7 @@ noncomputable section
 
 open MeasureTheory Module Set TemperedDistribution Filter TopologicalSpace
 open scoped SchwartzMap BesselPotentialSpace ZeroAtInfty Distributions BoundedContinuousFunction
-open scoped ContDiff NNReal
+open scoped ContDiff FourierTransform NNReal
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℂ F]
@@ -141,6 +141,20 @@ variable {hs : finrank ℝ E < 2 * s}
 theorem coeFn_inclusionLp_ae_eq_toZeroAtInfty (h0 : 0 ≤ s) (u : H^{s}(E, F)) :
     inclusionLp h0 u =ᵐ[volume] toZeroAtInfty hs u :=
   coeFn_inclusionLp_ae_eq_toZeroAtInftyₗ h0 hs u
+
+/-- The continuous representative above the embedding threshold is given everywhere by the
+inverse Fourier integral of the weighted-space representative. -/
+theorem toZeroAtInfty_eq_fourierInv_fourierFun (hs : Module.finrank ℝ E < 2 * s)
+    (u : H^{s}(E, F)) : ⇑(toZeroAtInfty hs u) = 𝓕⁻ u.fourierFun := by
+  have h0 := nonneg_of_finrank_lt_two_mul hs
+  have h₁ := integrable_fourierFun hs u
+  have h₂ := (Lp.memLp _).ae_eq (coeFn_fourier_inclusionLp h0 u)
+  refine (Continuous.ae_eq_iff_eq volume (toZeroAtInfty hs u).continuous
+    h₁.continuous_fourierInv).mp ?_
+  refine (coeFn_inclusionLp_ae_eq_toZeroAtInfty h0 u).symm.trans ?_
+  have heq : h₂.toLp _ = 𝓕 (inclusionLp h0 u) :=
+    Lp.ext (h₂.coeFn_toLp.trans (coeFn_fourier_inclusionLp h0 u).symm)
+  simpa only [heq, FourierTransform.fourierInv_fourier_eq] using h₁.coeFn_fourierInv_toLp h₂
 
 /-- The Sobolev embedding of `u ∈ H^s` is the only function in `C₀` representing the `L²`
 function `u`. -/

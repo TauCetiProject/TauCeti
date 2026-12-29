@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.CoordinateHom
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -42,6 +43,10 @@ variable-rank form of `TauCeti.FiniteRankBundleCore.constIso`.
 * `FiniteRankAtlas.continuousOn_chartCLM_apply`: the chart coordinates vary continuously over the
   chart domain.
 * `FiniteRankAtlas.continuousAt_mk_iff`: continuity into the total space, read in a chart.
+* `FiniteRankAtlas.continuousAt_chartCLM_comp_iff`, `FiniteRankAtlas.continuousAt_inverse_comp`:
+  continuity of frames, read in a chart, and of the transition between two frames.
+* `FiniteRankAtlas.isOpen_setOf_isInvertible`: a continuous family of operators into the fibres is
+  invertible over an open set.
 * `FiniteRankAtlas.continuous_totalSpaceMap_iff`: the local matrix criterion for bundle maps, and
   `FiniteRankAtlas.Hom.exists_continuousAt_chartCLM_comp`, its form for atlas morphisms.
 * `FiniteRankAtlas.isOpen_setOf_bijective_fiberMap`: the points where a morphism is bijective on the
@@ -133,12 +138,20 @@ theorem chartSymmCLM_of_rank_eq {z x : X} (h : A.rank x = A.rank z) :
   exact (congrArg _ ((A.stratumFiberEquiv h).apply_symm_apply _)).trans
     (Trivialization.continuousLinearMapAt_symmL _ hmem v)
 
+/-- Over the chart domain, the chart coordinates `A.chartCLM z x` are invertible. -/
+theorem isInvertible_chartCLM {z x : X} (hx : x ∈ A.chartBaseSet z) :
+    (A.chartCLM z x).IsInvertible :=
+  .of_inverse (chartCLM_comp_chartSymmCLM hx) (chartSymmCLM_comp_chartCLM hx)
+
+/-- Over the chart domain, the inverse chart coordinates `A.chartSymmCLM z x` are invertible. -/
+theorem isInvertible_chartSymmCLM {z x : X} (hx : x ∈ A.chartBaseSet z) :
+    (A.chartSymmCLM z x).IsInvertible :=
+  .of_inverse (chartSymmCLM_comp_chartCLM hx) (chartCLM_comp_chartSymmCLM hx)
+
 /-- Over the chart domain, the chart coordinates are bijective on the fibre. -/
 theorem bijective_chartCLM {z x : X} (hx : x ∈ A.chartBaseSet z) :
     Function.Bijective (A.chartCLM z x) :=
-  Function.bijective_iff_has_inverse.2 ⟨A.chartSymmCLM z x,
-    DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hx),
-    DFunLike.congr_fun (chartCLM_comp_chartSymmCLM hx)⟩
+  (isInvertible_chartCLM hx).bijective
 
 /-! ### Continuity in charts -/
 
@@ -201,6 +214,14 @@ theorem continuousOn_mk_chartSymmCLM (z : X) :
 
 variable {Y : Type w} [TopologicalSpace Y]
 
+/-- The vector with constant coordinates `v` in the chart centred at `z` is a continuous section
+over the chart domain. -/
+theorem continuousOn_mk_chartSymmCLM_const (z : X) (v : Fin (A.rank z) → 𝕜) :
+    ContinuousOn (fun x ↦ (⟨x, A.chartSymmCLM z x v⟩ : TotalSpace Unit A.Fiber))
+      (A.chartBaseSet z) :=
+  (A.continuousOn_mk_chartSymmCLM z).comp (f := fun x ↦ (x, v)) (by fun_prop)
+    fun _ hx ↦ ⟨hx, Set.mem_univ _⟩
+
 /-- **Continuity in a chart.** A map into the reconstructed total space of `A` is continuous at
 `y₀` exactly when its base map is, and its coordinates in the chart of `A` centred at the base
 point over `y₀` are. -/
@@ -215,6 +236,70 @@ theorem continuousAt_mk_iff {b : Y → X} {s : ∀ y, A.Fiber (b y)} {y₀ : Y} 
     (prod_mem_nhds hU univ_mem)).comp_of_eq (hb.prodMk hc) rfl).congr ?_
   filter_upwards [hb.preimage_mem_nhds hU] with y hy
   exact congrArg (TotalSpace.mk (b y)) (DFunLike.congr_fun (chartSymmCLM_comp_chartCLM hy) (s y))
+
+section Frames
+
+variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] {b : Y → X} {y₀ : Y}
+
+/-- Let `b : Y → X` be continuous at `y₀`. A family of operators from a finite-dimensional
+coordinate space to the fibres of `A` over `b y` is continuous at `y₀` in the chart of `A` centred
+at `b y₀` exactly when it sends the basis vectors to maps into the total space that are continuous
+at `y₀`. -/
+theorem continuousAt_chartCLM_comp_iff [Finite ι] (hb : ContinuousAt b y₀)
+    {φ : ∀ y, (ι → 𝕜) →L[𝕜] A.Fiber (b y)} :
+    ContinuousAt (fun y ↦ (A.chartCLM (b y₀) (b y)).comp (φ y)) y₀ ↔
+      ∀ i, ContinuousAt
+        (fun y ↦ (⟨b y, φ y (Pi.single i 1)⟩ : TotalSpace Unit A.Fiber)) y₀ :=
+  TauCeti.continuousAt_pi_clm_iff_apply_single_one.trans <| forall_congr' fun _ ↦
+    ((and_iff_right hb).symm.trans continuousAt_mk_iff.symm)
+
+/-- **Continuity of transitions.** Let `φ y` and `ψ y` be operators from coordinate spaces, that of
+`φ` being finite-dimensional, to the fibres of `A` over `b y` that send the basis vectors to maps
+into the total space continuous at `y₀`. If `ψ y₀` is invertible, then the operators `(ψ y)⁻¹ ∘ φ y`
+between coordinate spaces are continuous at `y₀`. -/
+theorem continuousAt_inverse_comp [Finite ι]
+    {φ : ∀ y, (ι → 𝕜) →L[𝕜] A.Fiber (b y)} {ψ : ∀ y, (κ → 𝕜) →L[𝕜] A.Fiber (b y)}
+    (hφ : ∀ i, ContinuousAt
+      (fun y ↦ (⟨b y, φ y (Pi.single i 1)⟩ : TotalSpace Unit A.Fiber)) y₀)
+    (hψ : ∀ j, ContinuousAt
+      (fun y ↦ (⟨b y, ψ y (Pi.single j 1)⟩ : TotalSpace Unit A.Fiber)) y₀)
+    (h₀ : (ψ y₀).IsInvertible) : ContinuousAt (fun y ↦ (ψ y).inverse.comp (φ y)) y₀ := by
+  obtain _ | ⟨⟨j⟩⟩ := isEmpty_or_nonempty κ
+  · exact (continuous_of_const fun _ _ ↦ Subsingleton.elim _ _).continuousAt
+  have hb : ContinuousAt b y₀ := (continuousAt_mk_iff.1 (hψ j)).1
+  have hU : A.chartBaseSet (b y₀) ∈ 𝓝 (b y₀) :=
+    (A.isOpen_chartBaseSet _).mem_nhds (A.mem_chartBaseSet_self _)
+  have := h₀.finite_of_pi
+  have hψ₀ := (isInvertible_chartCLM (A.mem_chartBaseSet_self (b y₀))).comp h₀
+  have hψ' := ((continuousAt_chartCLM_comp_iff hb).2 hψ).pi_clm_inverse hψ₀.bijective
+  have := Fintype.ofFinite ι
+  have := Fintype.ofFinite κ
+  refine (hψ'.clm_comp ((continuousAt_chartCLM_comp_iff hb).2 hφ)).congr ?_
+  filter_upwards [hb.preimage_mem_nhds hU] with y hy
+  exact (isInvertible_chartCLM hy).inverse_comp_comp_comp _ _
+
+/-- Let `φ` be a family of operators from a coordinate space to the fibres of a bundle that sends
+the basis vectors to continuous sections. The points over which `φ` is invertible form an open
+set. -/
+theorem isOpen_setOf_isInvertible {φ : ∀ x, (ι → 𝕜) →L[𝕜] A.Fiber x}
+    (hφ : ∀ i, Continuous (fun x ↦ (⟨x, φ x (Pi.single i 1)⟩ : TotalSpace Unit A.Fiber))) :
+    IsOpen {x | (φ x).IsInvertible} := by
+  refine isOpen_iff_mem_nhds.2 fun x₀ h₀ ↦ ?_
+  have := h₀.finite_of_pi
+  have := Fintype.ofFinite ι
+  -- Read `φ` in the chart at `x₀`, as a family `T` of operators between coordinate spaces.
+  let T (x : X) := (A.chartCLM x₀ x).comp (φ x)
+  have hT₀ : (T x₀).IsInvertible := (isInvertible_chartCLM (A.mem_chartBaseSet_self x₀)).comp h₀
+  have hT : ContinuousAt T x₀ := (continuousAt_chartCLM_comp_iff (b := id) continuousAt_id).2
+    fun i ↦ (hφ i).continuousAt
+  have hev : ∀ᶠ x in 𝓝 x₀, (T x).IsInvertible :=
+    hT.eventually_isInvertible_pi_clm hT₀.bijective
+  filter_upwards [hev, (A.isOpen_chartBaseSet x₀).mem_nhds (A.mem_chartBaseSet_self x₀)]
+    with x hx hxU
+  exact ((ContinuousLinearMap.isInvertible_comp_iff_of_injective_left
+    (bijective_chartCLM hxU).injective).1 hx).1
+
+end Frames
 
 variable {D : FiniteRankAtlas 𝕜 X}
 
@@ -231,12 +316,10 @@ theorem continuous_totalSpaceMap_iff {φ : ∀ x, A.Fiber x →L[𝕜] D.Fiber x
       (A.isOpen_chartBaseSet z).mem_nhds (A.mem_chartBaseSet_self z)
     refine ⟨fun x ↦ (D.chartCLM z x).comp ((φ x).comp (A.chartSymmCLM z x)), ?_, ?_⟩
     · classical
-      refine TauCeti.continuousAt_pi_clm_iff_apply_single_one.2 fun k ↦ ?_
-      have hσ : ContinuousAt (fun x ↦
-          (⟨x, A.chartSymmCLM z x (Pi.single k 1)⟩ : TotalSpace Unit A.Fiber)) z :=
-        ((A.continuousOn_mk_chartSymmCLM z).continuousAt (prod_mem_nhds hU univ_mem)).comp_of_eq
-          (continuousAt_id.prodMk continuousAt_const) rfl
-      exact (continuousAt_mk_iff.1 (hφ.continuousAt.comp hσ)).2
+      refine (continuousAt_chartCLM_comp_iff continuousAt_id).2 fun k ↦ ?_
+      exact hφ.continuousAt.comp (f := fun x ↦
+        (⟨x, A.chartSymmCLM z x (Pi.single k 1)⟩ : TotalSpace Unit A.Fiber)) <|
+        (A.continuousOn_mk_chartSymmCLM_const z _).continuousAt hU
     · filter_upwards [hU] with x hx
       rw [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_assoc,
         chartSymmCLM_comp_chartCLM hx, ContinuousLinearMap.comp_id]
@@ -385,5 +468,17 @@ original atlas at the image points. -/
         (f.restrictPreimage {y | A.rank y = A.rank (f z)}) ⟨z, rfl⟩ ⟨x, h⟩ ⟨x, h⟩)
   · -- Both sides vanish, as for `chartCLM_pullback`.
     exact (chartSymmCLM_of_rank_ne (A := A.pullback f) h).trans (chartSymmCLM_of_rank_ne h).symm
+
+/-- The vector with constant coordinates `v` in the chart of `A` at `z` is a continuous section of
+the pullback of `A` along `f`, over the points that `f` maps to the chart domain. -/
+theorem continuousOn_mk_pullback_chartSymmCLM_const (A : FiniteRankAtlas 𝕜 Y) (f : C(X, Y)) (z : Y)
+    (v : Fin (A.rank z) → 𝕜) :
+    ContinuousOn (fun x ↦ (⟨x, A.chartSymmCLM z (f x) v⟩ : TotalSpace Unit (A.pullback f).Fiber))
+      (f ⁻¹' A.chartBaseSet z) := by
+  rw [continuousOn_iff_continuous_domRestrict]
+  refine (A.continuous_mk_pullback_iff f continuous_subtypeVal fun x ↦
+    A.chartSymmCLM z (f x.val) v).2 ?_
+  exact (A.continuousOn_mk_chartSymmCLM_const z v).comp_continuous
+    (f := fun x : f ⁻¹' A.chartBaseSet z ↦ f x.val) (by fun_prop) fun x ↦ x.property
 
 end TauCeti.FiniteRankAtlas

@@ -15,8 +15,9 @@ import TauCeti.RingTheory.Unramified.DualNumber
 /-!
 # Formal unramifiedness detected by tangent vectors
 
-For a morphism locally of finite type over an algebraically closed field, injectivity on
-the dual-number lifts of each rational point implies formal unramifiedness. On affine
+For a morphism whose source is locally of finite type over an algebraically closed field,
+it suffices that every dual-number point with constant image is itself constant.
+Injectivity on dual-number lifts of each rational point implies this condition. On affine
 charts the relative dual-number criterion shows that the module of differentials vanishes.
 -/
 
@@ -33,12 +34,12 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {X Y : Scheme.{u}} (f : X ⟶ Y)
   (π : Y ⟶ Spec (.of k)) [LocallyOfFiniteType (f ≫ π)]
 
 /-- A morphism whose source is locally of finite type over an algebraically closed field is
-formally unramified if its map on dual-number lifts of every rational point is injective. -/
-theorem FormallyUnramified.of_injective_tangent
-    (h : ∀ x y : (tangentTest k k).left ⟶ X,
-      x ≫ f ≫ π = (tangentTest k k).hom → y ≫ f ≫ π = (tangentTest k k).hom →
-      (tangentTestReduction k k).left ≫ x = (tangentTestReduction k k).left ≫ y →
-      x ≫ f = y ≫ f → x = y) : FormallyUnramified f := by
+formally unramified if a dual-number point mapping to a constant point is itself constant. -/
+theorem FormallyUnramified.of_constant_tangent
+    (h : ∀ x : (tangentTest k k).left ⟶ X,
+      x ≫ f ≫ π = (tangentTest k k).hom →
+      x ≫ f = (tangentTest k k).hom ≫ (tangentTestReduction k k).left ≫ x ≫ f →
+      x = (tangentTest k k).hom ≫ (tangentTestReduction k k).left ≫ x) : FormallyUnramified f := by
   rw [formallyUnramified_iff]
   intro U hU V hV e
   let : Algebra k Γ(Y, U) := π.sectionsAlgebra U
@@ -53,8 +54,8 @@ theorem FormallyUnramified.of_injective_tangent
   have : Algebra.FiniteType k Γ(X, V) := by
     rw [← RingHom.finiteType_algebraMap, Scheme.Hom.algebraMap_sections]
     exact (f ≫ π).finiteType_ΓSpecIso_inv_comp_appLE hV
-  apply Algebra.FormallyUnramified.of_injective_tangent (k := k)
-  intro a b hred hab
+  apply Algebra.FormallyUnramified.of_constant_tangent (k := k)
+  intro a ha
   let lift (c : Γ(X, V) →ₐ[k] DualNumber k) : (tangentTest k k).left ⟶ X :=
     Spec.map (CommRingCat.ofHom c.toRingHom) ≫ hV.fromSpec
   have lift_over (c : Γ(X, V) →ₐ[k] DualNumber k) :
@@ -71,21 +72,38 @@ theorem FormallyUnramified.of_injective_tangent
     rw [Category.assoc, ← hU.SpecMap_appLE_fromSpec f hV e, ← Spec.map_comp_assoc]
     simp only [AlgHom.comp_toRingHom, AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom,
       RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
-  have lift_red (c : Γ(X, V) →ₐ[k] DualNumber k) :
-      (tangentTestReduction k k).left ≫ lift c =
-        Spec.map (CommRingCat.ofHom (((TrivSqZeroExt.fstHom k k k).comp c).toRingHom)) ≫
-          hV.fromSpec := by
-    dsimp only [lift]
-    rw [tangentTestReduction_left, ← Spec.map_comp_assoc]
-    simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, CommRingCat.ofHom_comp]
-  have hlift_red : (tangentTestReduction k k).left ≫ lift a =
-      (tangentTestReduction k k).left ≫ lift b := by
-    rw [lift_red, lift_red, hred]
-  have heq : lift a = lift b := h _ _ (lift_over a) (lift_over b) hlift_red (by
-    rw [comp_lift, comp_lift]
+  let b := (Algebra.ofId k (DualNumber k)).comp ((TrivSqZeroExt.fstHom k k k).comp a)
+  have hb : (tangentTest k k).hom ≫ (tangentTestReduction k k).left ≫ lift a = lift b := by
+    dsimp only [lift, b, tangentTest, Over.mk_hom]
+    rw [tangentTestReduction_left, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc]
+    simp only [AlgHom.comp_toRingHom, AlgHom.toRingHom_eq_coe, CommRingCat.ofHom_comp,
+      Category.assoc, Algebra.toRingHom_ofId]
+  have heq : lift a = lift b := (h _ (lift_over a) (by
+    have hb' := congrArg (· ≫ f) hb
+    simp only [Category.assoc] at hb'
+    rw [hb', comp_lift, comp_lift]
     exact congrArg (fun c : Γ(Y, U) →ₐ[k] DualNumber k ↦
-      Spec.map (CommRingCat.ofHom c.toRingHom) ≫ hU.fromSpec) hab)
+      Spec.map (CommRingCat.ofHom c.toRingHom) ≫ hU.fromSpec) ha)).trans hb
   have hmaps := Spec.map_injective ((cancel_mono hV.fromSpec).mp heq)
   exact AlgHom.ext fun x ↦ congrArg (fun c : Γ(X, V) ⟶ .of (DualNumber k) ↦ c x) hmaps
+
+/-- A morphism whose source is locally of finite type over an algebraically closed field is
+formally unramified if its map on dual-number lifts of every rational point is injective. -/
+theorem FormallyUnramified.of_injective_tangent
+    (h : ∀ x y : (tangentTest k k).left ⟶ X,
+      x ≫ f ≫ π = (tangentTest k k).hom → y ≫ f ≫ π = (tangentTest k k).hom →
+      (tangentTestReduction k k).left ≫ x = (tangentTestReduction k k).left ≫ y →
+      x ≫ f = y ≫ f → x = y) : FormallyUnramified f := by
+  apply FormallyUnramified.of_constant_tangent f π
+  intro x hx heq
+  have hred : (tangentTestReduction k k).left ≫ (tangentTest k k).hom = 𝟙 (Spec (.of k)) :=
+    Over.w (tangentTestReduction k k)
+  exact h _ _ hx (by simp only [Category.assoc, hx, hred, Category.comp_id])
+    (by
+      rw [← Category.assoc, hred]
+      -- The reduction has source `Over.mk (𝟙 _)`, whose underlying scheme is `Spec k`.
+      exact (Category.id_comp
+        (show Spec (.of k) ⟶ X from (tangentTestReduction k k).left ≫ x)).symm)
+    (by simpa only [Category.assoc] using heq)
 
 end AlgebraicGeometry

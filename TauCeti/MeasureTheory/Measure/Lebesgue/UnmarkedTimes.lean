@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Order.DiscreteOrder
 public import TauCeti.Order.MarkedFlag
 public import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 
@@ -172,5 +173,30 @@ theorem UniformSublevelBounds.exists_sublevel_bound_of_sup (h : UniformSublevelB
     F i t * F j t < F i t * α := mul_lt_mul_of_pos_left hs (hd.trans_le hfi.1)
     _ ≤ ρ * α := mul_le_mul_of_nonneg_right hfi.2 hα.le
     _ ≤ δ := by rwa [mul_comm]
+
+/-- Suppose that every function in a family with uniform sublevel bounds reaches `ρ`
+somewhere in the interval. For a suitable `δ`, the times when some value is below `δ`
+and all values avoid the gap `[δ, ρ]` occupy at most a fraction `ε` of the interval. The choice of
+`δ` is independent of the interval and of the size of the family. -/
+theorem UniformSublevelBounds.exists_gap_bound (h : UniformSublevelBounds P)
+    (hε : 0 < ε) (hρ : 0 < ρ) :
+    ∃ δ ∈ Ioo 0 ρ, ∀ {J : Type*} (F : J → ℝ → ℝ), (∀ i, P (F i)) →
+      ∀ {a b : ℝ}, a < b → (∀ i, ∃ t ∈ Icc a b, ρ ≤ F i t) →
+      volume {t ∈ Icc a b | (∃ i, F i t < δ) ∧ ∀ i, F i t ≤ ρ → F i t < δ} ≤
+        ENNReal.ofReal (ε * (b - a)) := by
+  obtain ⟨δ, hδ, bound⟩ := h.exists_unmarked_bound 1 hε hρ
+  refine ⟨δ, hδ, ?_⟩
+  intro J F hf a b hab hreach
+  let : PartialOrder J := ⊥
+  have hk : (univ : Set J).chainHeight (· ≤ ·) ≤ ↑(1 : ℕ) := by
+    simpa using chainHeight_le_card_of_strictMonoOn (s := {()}) (univ : Set J) (fun _ ↦ ())
+      (fun _ _ _ _ h ↦ (h.ne (bot_le_iff_eq.mp h.le)).elim) (fun _ _ ↦ by simp)
+  have hb := bound univ F hk (fun i _ ↦ hf i) hab (fun i _ ↦ hreach i)
+  refine (measure_mono ?_).trans hb
+  rintro t ⟨ht, ⟨j, hj⟩, hs⟩
+  refine ⟨ht, ?_⟩
+  intro hmark
+  exact hj.not_ge (hmark.le_of_extension hδ.2.le (mem_univ j)
+    fun _ i _ hi _ ↦ ((hs i hi.2).not_ge hi.1).elim)
 
 end TauCeti
