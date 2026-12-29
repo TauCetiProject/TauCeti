@@ -8,11 +8,12 @@ module
 public import TauCeti.Probability.StationaryProcess.SpectralMeasure
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.Analysis.Fourier.Multiplier.Measure
-import TauCeti.Analysis.Fourier.PeriodicSinc
 import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -74,6 +75,11 @@ theorem periodogram_def (X : ℝ → E) (T ξ : ℝ) :
 
 @[simp] theorem periodogram_zero (X : ℝ → E) (ξ : ℝ) : periodogram X 0 ξ = 0 := by
   simp [periodogram_def]
+
+/-- In an incomplete space the periodogram is zero, since the Bochner integral is. -/
+theorem periodogram_eq_zero_of_not_completeSpace (hE : ¬CompleteSpace E) (X : ℝ → E) (T ξ : ℝ) :
+    periodogram X T ξ = 0 := by
+  simp [periodogram_def, _root_.intervalIntegral.integral_of_not_completeSpace hE]
 
 /-- The periodogram is nonnegative for nonnegative observation times. -/
 theorem periodogram_nonneg (X : ℝ → E) {T : ℝ} (hT : 0 ≤ T) (ξ : ℝ) :

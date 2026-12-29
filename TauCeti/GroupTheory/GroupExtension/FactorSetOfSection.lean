@@ -68,6 +68,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
 * `GroupExtension.Section.inl_mul_section_mul_inl_mul_section`: the multiplication of an
   extension with an arbitrary kernel in the coordinates `inl m * σ g` of a section, twisted by
   conjugation by the section and by its factor set.
+* `GroupExtension.Section.conjAct_mul_conjAct`: conjugation by a section is multiplicative up to
+  conjugation by its factor set.
 * `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`: the extension is equivalent to the
   twisted product built from its factor set, and `TauCeti.GroupExtension.exists_factorSet` is the
   resulting existence statement for an arbitrary extension with abelian kernel.
@@ -114,10 +116,8 @@ theorem conjAct_inl (m : M) : S.conjAct (S.inl m) = 1 := by
 quotient. -/
 theorem conjAct_eq_of_rightHom_eq {e e' : E} (h : S.rightHom e = S.rightHom e') :
     S.conjAct e = S.conjAct e' := by
-  obtain ⟨m, hm⟩ : e * e'⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-  have he : e = S.inl m * e' := by rw [hm, inv_mul_cancel_right]
-  rw [he, map_mul, conjAct_inl, one_mul]
+  obtain ⟨m, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq h
+  rw [map_mul, conjAct_inl, one_mul]
 
 /-- **The action of `G` on an abelian kernel.** Conjugation in `E` descends along the projection
 to `G` because it is trivial on the kernel, so any section presents it as a homomorphism
@@ -239,6 +239,17 @@ theorem _root_.GroupExtension.Section.factorSetFun_mul (σ : S.Section) (g h j :
   apply S.inl_injective
   simp only [map_mul, GroupExtension.inl_conjAct_comm, inl_factorSetFun]
   simp [mul_assoc]
+
+/-- **Conjugation by a section is multiplicative up to an inner automorphism**, namely conjugation
+by the section factor. No abelian-kernel hypothesis is required. -/
+theorem _root_.GroupExtension.Section.conjAct_mul_conjAct (σ : S.Section) (g h : G) :
+    S.conjAct (σ g) * S.conjAct (σ h) =
+      MulAut.conj (factorSetFun σ (g, h)) * S.conjAct (σ (g * h)) := by
+  ext m
+  apply S.inl_injective
+  simp only [MulAut.mul_apply, GroupExtension.inl_conjAct_comm, MulAut.conj_apply, map_mul, map_inv,
+    inl_factorSetFun]
+  group
 
 /-- For a central extension the section factors satisfy the cocycle law of the trivial action:
 `α(g, h) α(gh, j) = α(h, j) α(g, hj)`. -/

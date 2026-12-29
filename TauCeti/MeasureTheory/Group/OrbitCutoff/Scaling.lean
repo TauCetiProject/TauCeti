@@ -25,6 +25,8 @@ namespace MeasureTheory
 variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X]
 
 /-- Rescaling an orbit cutoff inversely to the acting measure preserves its normalization. -/
+@[to_additive IsAddOrbitCutoff.inv_smul /-- Rescaling an additive orbit cutoff inversely to the
+acting measure preserves its normalization. -/]
 theorem IsOrbitCutoff.inv_smul [SMul H X] {ν : Measure H} {β : X → ℝ≥0∞}
     (hβ : IsOrbitCutoff ν β) (c : ℝ≥0∞ˣ) :
     IsOrbitCutoff ((c : ℝ≥0∞) • ν) ((↑c⁻¹ : ℝ≥0∞) • β) := by

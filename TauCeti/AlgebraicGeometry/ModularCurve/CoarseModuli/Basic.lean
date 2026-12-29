@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 
 /-!
 # Coarse moduli schemes of moduli problems on elliptic curves
@@ -27,6 +28,9 @@ classes of elliptic curves with level structure over that field.
   a morphism of moduli problems. It is compatible with identities and composition, so an isomorphism
   of moduli problems induces an isomorphism (`CoarseModuliData.mapIso`). In particular two coarse
   moduli schemes for the same problem are isomorphic, compatibly with the classifying morphisms.
+* `TauCeti.AlgebraicGeometry.CoarseModuliData.mapAut`: the action of the automorphisms of a moduli
+  problem on its coarse moduli scheme. This is an action over `B`
+  (`CoarseModuliData.mapAutOver`).
 * `TauCeti.AlgebraicGeometry.CoarseModuliData.IsZariskiLocal`: the universal property holds over
   every open subscheme of the coarse moduli scheme.
 
@@ -94,6 +98,16 @@ theorem hom_ext {Z : Scheme.{u}} {φ ψ : C.M ⟶ Z}
   (C.universal Z (fun X α ↦ C.classify X α ≫ ψ) fun f α ↦ by
     rw [C.classify_natural, Category.assoc]).unique h fun _ _ ↦ rfl
 
+/-- Functions on a coarse moduli scheme are determined by their pullbacks along the classifying
+morphisms. -/
+theorem function_ext {x y : Γ(C.M, ⊤)}
+    (h : ∀ X α, (C.classify X α).appTop x = (C.classify X α).appTop y) : x = y := by
+  -- a function is a morphism to the affine line over `ℤ`
+  have h' := C.hom_ext (φ := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ x)
+    (ψ := (AffineSpace.toSpecMvPolyIntEquiv PUnit).symm fun _ ↦ y) fun X α ↦ by
+      simp only [AffineSpace.comp_toSpecMvPolyIntEquiv_symm, Function.comp_def, h]
+  exact Function.const_injective ((AffineSpace.toSpecMvPolyIntEquiv PUnit).symm.injective h')
+
 section Desc
 
 variable {Z : Scheme.{u}} (g : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ Z))
@@ -150,6 +164,40 @@ theorem mapIso_hom (e : P ≅ P') : (C.mapIso C' e).hom = C.map C' e.hom := (rfl
 /-- The inverse of `mapIso e` is induced by `e.inv`. -/
 @[simp]
 theorem mapIso_inv (e : P ≅ P') : (C.mapIso C' e).inv = C'.map C e.inv := (rfl)
+
+/-- Automorphisms of a moduli problem act on its coarse moduli scheme by functoriality. An action
+`ρ : H →* Aut 𝒫` of a group on `𝒫` thus induces the action `C.mapAut.comp ρ` on `C.M`. -/
+noncomputable def mapAut : Aut P →* Aut C.M where
+  toFun σ := .of (C.mapIso C σ.asIso)
+  map_one' := by ext1; ext1; simp
+  map_mul' σ τ := by ext1; ext1; simp
+
+/-- The automorphism `mapAut σ` of the coarse moduli scheme is the one induced by `σ`. -/
+@[simp]
+theorem mapAut_apply_asIso (σ : Aut P) : (C.mapAut σ).asIso = C.mapIso C σ.asIso := (rfl)
+
+/-- The action `mapAut` of the automorphisms of a moduli problem on its coarse moduli scheme, as an
+action by automorphisms over `B`. -/
+noncomputable def mapAutOver : Aut P →* Aut (Over.mk C.structureMap) where
+  toFun σ := .of (Over.isoMk (C.mapIso C σ.asIso))
+  map_one' := by ext1; ext1; ext1; simp
+  map_mul' σ τ := by ext1; ext1; ext1; simp
+
+/-- The morphism underlying the automorphism `mapAutOver σ` is the one induced by `σ`. -/
+@[simp]
+theorem mapAutOver_apply_asIso_hom_left (σ : Aut P) :
+    (C.mapAutOver σ).asIso.hom.left = C.map C σ.asIso.hom := (rfl)
+
+/-- The morphism underlying the inverse of `mapAutOver σ` is the one induced by the inverse of
+`σ`. -/
+@[simp]
+theorem mapAutOver_apply_asIso_inv_left (σ : Aut P) :
+    (C.mapAutOver σ).asIso.inv.left = C.map C σ.asIso.inv := (rfl)
+
+/-- Forgetting the structure morphism to `B` takes `mapAutOver` to `mapAut`. -/
+@[simp]
+theorem forget_mapAut_comp_mapAutOver :
+    ((Over.forget B).mapAut (Over.mk C.structureMap)).comp C.mapAutOver = C.mapAut := (rfl)
 
 /-- Coarse moduli data are **Zariski-local** if the universal property holds over every open
 subscheme `i : O ⟶ C.M`. Consider the elliptic curves with level structure whose classifying

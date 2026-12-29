@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -61,12 +62,14 @@ derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
   `w ↦ exp (-(z + w)² / 2)` are the cases `a = -c²`, `b = t` and `a = -1/2`, `b = -z`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq_div_two`: the complex derivative of `w ↦ exp (z w - w²/2)`,
   the generating function of the probabilists' Hermite polynomials.
+* `Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq`: the Fréchet derivative of the
+  modulated Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` on a real inner product space.
 -/
 
 public section
 
 open Asymptotics Filter
-open scoped Nat Topology
+open scoped Nat Topology InnerProductSpace
 
 namespace TauCeti
 
@@ -357,5 +360,24 @@ theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
     HasDerivAt (fun w : ℂ => cexp (z * w - w ^ 2 / 2)) (cexp (z * w - w ^ 2 / 2) * (z - w)) w :=
   (((hasDerivAt_id' w).const_mul z).sub ((hasDerivAt_pow 2 w).div_const 2)).cexp.congr_deriv
     (by norm_num)
+
+/-- The Fréchet derivative of the modulated Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` on a
+real inner product space, for complex `κ` and `β`: in the direction `v` it multiplies the
+factor by `κ ⟪z, v⟫ + 2β ⟪x - y, v⟫`. -/
+theorem hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] (κ β : ℂ) (y z x : V) :
+    HasFDerivAt (fun w ↦ cexp (κ * ⟪w, z⟫_ℝ + β * ‖w - y‖ ^ 2))
+      (cexp (κ * ⟪x, z⟫_ℝ + β * ‖x - y‖ ^ 2) •
+        (κ • ofRealCLM.comp (innerSL ℝ z) +
+          (2 * β) • ofRealCLM.comp (innerSL ℝ (x - y)))) x := by
+  have h1 : HasFDerivAt (fun x : V ↦ ⟪x, z⟫_ℝ) (innerSL ℝ z) x := by
+    simpa [real_inner_comm] using (innerSL ℝ z).hasFDerivAt
+  have h2 := ofRealCLM.hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const y).norm_sq
+  convert (((ofRealCLM.hasFDerivAt.comp x h1).const_mul κ).add (h2.const_mul β)).cexp using 1
+  · ext w
+    simp
+  · ext v
+    simp [real_inner_comm]
+    ring
 
 end Complex

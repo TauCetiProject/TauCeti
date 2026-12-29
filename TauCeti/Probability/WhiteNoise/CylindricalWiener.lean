@@ -152,6 +152,14 @@ theorem cylindricalWiener_sub_ae_eq (hW : IsIsonormal W P) (t₀ : ℝ) {r r' : 
     (timeTensor ν (t₀ + r) (t₀ + r') φ)] with ω hω
   simp [hω]
 
+/-- The increment of the martingale measure over `(r, r']` is the noise tested against
+`1_{(t₀ + r, t₀ + r']} ⊗ 1_A`. -/
+theorem martingaleMeasure_sub_ae_eq (hW : IsIsonormal W P) (t₀ : ℝ) {r r' : ℝ≥0} (h : r ≤ r')
+    {A : Set E} (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
+    martingaleMeasure W t₀ r' hA hνA - martingaleMeasure W t₀ r hA hνA =ᵐ[P]
+      W (timeTensor ν (t₀ + r) (t₀ + r') (indicatorConstLp 2 hA hνA 1)) := by
+  simpa only [martingaleMeasure_eq_cylindricalWiener] using hW.cylindricalWiener_sub_ae_eq t₀ h _
+
 /-- **Almost sure additivity of the martingale measure**: `M_r(A ∪ B) = M_r(A) + M_r(B)` almost
 surely for disjoint `A` and `B`. The null set depends on `A` and `B`. -/
 theorem martingaleMeasure_union (hW : IsIsonormal W P) (t₀ : ℝ) (r : ℝ≥0) {A B : Set E}

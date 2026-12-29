@@ -13,8 +13,8 @@ public import TauCeti.RingTheory.PowerSeries.ScaledIntegral
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Algebraic.Integral
-import Mathlib.RingTheory.Localization.Integral
 import TauCeti.Algebra.Polynomial.Coeff.Basic
+import TauCeti.FieldTheory.Separable.FractionRing.Basic
 import TauCeti.RingTheory.Algebraic.Denominator
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.LaurentSeries.Basic
@@ -95,32 +95,10 @@ separable over `K(X)` produces a bivariate polynomial `P ∈ K[X][Y]` annihilati
 theorem exists_aeval_eq_zero_aeval_derivative_ne_zero_of_isSeparable {K : Type*} [Field K]
     (f : K⟦X⟧) (hf : IsSeparable K⟮X⟯ (f : K⸨X⸩)) :
     ∃ P : K[X][X], Polynomial.aeval f P = 0 ∧ Polynomial.aeval f P.derivative ≠ 0 := by
-  set Q := minpoly K⟮X⟯ (f : K⸨X⸩)
-  have hQd_ne : Polynomial.aeval (f : K⸨X⸩) Q.derivative ≠ 0 :=
-    hf.aeval_derivative_ne_zero (minpoly.aeval K⟮X⟯ (f : K⸨X⸩))
-  set P := IsLocalization.integerNormalization (nonZeroDivisors K[X]) Q
-  obtain ⟨D, hD_mem, hmap⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors K[X]) Q
-  have hD_ne : D ≠ 0 := nonZeroDivisors.ne_zero hD_mem
-  have hmap' : P.map (algebraMap K[X] K⟮X⟯) = Polynomial.C (algebraMap K[X] K⟮X⟯ D) * Q := by
-    rw [hmap, Algebra.smul_def, Polynomial.algebraMap_apply]
-  have haeval (A : K[X][X]) (B : K⟮X⟯[X])
-      (hAB : A.map (algebraMap K[X] K⟮X⟯) = Polynomial.C (algebraMap K[X] K⟮X⟯ D) * B) :
-      ((Polynomial.aeval f A : K⟦X⟧) : K⸨X⸩) =
-        algebraMap K[X] K⸨X⸩ D * Polynomial.aeval (f : K⸨X⸩) B := by
-    rw [coe_aeval_polynomial_powerSeries, Polynomial.aeval_def,
-      IsScalarTower.algebraMap_eq K[X] K⟮X⟯ K⸨X⸩, ← Polynomial.eval₂_map, hAB,
-      Polynomial.eval₂_mul, Polynomial.eval₂_C, RingHom.comp_apply,
-      ← IsScalarTower.algebraMap_apply, ← Polynomial.aeval_def]
-  refine ⟨P, ?_, fun h ↦ hQd_ne ?_⟩
-  · apply HahnSeries.ofPowerSeries_injective (Γ := ℤ)
-    rw [haeval P Q hmap', minpoly.aeval, mul_zero, map_zero]
-  · have h' := congrArg (HahnSeries.ofPowerSeries ℤ K) h
-    have hmap_deriv : P.derivative.map (algebraMap K[X] K⟮X⟯) =
-        Polynomial.C (algebraMap K[X] K⟮X⟯ D) * Q.derivative := by
-      rw [← Polynomial.derivative_map, hmap', Polynomial.derivative_C_mul]
-    rw [haeval P.derivative Q.derivative hmap_deriv, map_zero, mul_eq_zero] at h'
-    exact h'.resolve_left fun hD0 ↦ hD_ne <|
-      (injective_iff_map_eq_zero _).mp (FaithfulSMul.algebraMap_injective K[X] K⸨X⸩) D hD0
+  obtain ⟨P, hP, hP'⟩ := hf.exists_aeval_eq_zero_aeval_derivative_ne_zero K[X]
+  refine ⟨P, HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_, fun h ↦ hP' ?_⟩
+  · rw [coe_aeval_polynomial_powerSeries, hP, map_zero]
+  · rw [← coe_aeval_polynomial_powerSeries, h, map_zero]
 
 /-- In characteristic zero, every series `f ∈ K⟦X⟧` algebraic over `K(X)` is separable over it, so
 some `P ∈ K[X][Y]` annihilates `f` and has nonzero `Y`-derivative at `f`. -/

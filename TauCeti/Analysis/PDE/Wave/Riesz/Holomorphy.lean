@@ -184,7 +184,7 @@ theorem differentiable_integral_rieszFunction_mul_of_disjoint (hφ : Continuous 
 
 /-- At every zero of the Riesz constant, any entire continuation of the future Riesz
 pairing annihilates test functions supported away from the future light cone. -/
-theorem rieszPairing_eq_zero_of_disjoint (hφ : Continuous φ) (hc : HasCompactSupport φ)
+theorem eq_zero_of_rieszConst_eq_zero_of_disjoint (hφ : Continuous φ) (hc : HasCompactSupport φ)
     (hcone : ∀ p : ℝ × E, ‖p.2‖ = p.1 → p ∉ tsupport φ)
     {F : ℂ → ℂ} (hF : Differentiable ℂ F)
     (heq : ∀ z : ℂ, (finrank ℝ E : ℝ) - 1 < z.re → F z = ∫ p, rieszFunction z p * φ p ∂ν)
@@ -216,6 +216,6 @@ theorem exists_entire_rieszPairing_two_eq_zero (hodd : Odd (finrank ℝ E))
     rw [he]
     push_cast
     ring
-  exact rieszPairing_eq_zero_of_disjoint (ν := ν) hφ hc hcone hd (fun _ _ ↦ rfl) hzero
+  exact eq_zero_of_rieszConst_eq_zero_of_disjoint (ν := ν) hφ hc hcone hd (fun _ _ ↦ rfl) hzero
 
 end TauCeti.Minkowski

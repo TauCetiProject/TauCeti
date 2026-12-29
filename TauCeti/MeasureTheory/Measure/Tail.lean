@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.Algebra.Order.Field.GeomSum
 
@@ -18,6 +19,8 @@ import Mathlib.Algebra.Order.Field.GeomSum
 * `TauCeti.measureReal_le_and_le_le_of_le_mul_pow`: if the point masses of a variable with values in
   `ℕ` are at most `C ρ ^ t` for `k ≤ t ≤ m`, then the event that it lies between `k` and `m` has
   measure at most `C ρ ^ k / (1 - ρ)`.
+* `TauCeti.ofReal_mul_measure_inter_le_norm_le`: comparison of the weighted measures of two
+  superlevel sets of a norm at comparable thresholds.
 -/
 
 public section
@@ -66,4 +69,20 @@ theorem measureReal_le_and_le_le_of_le_mul_pow {X : Ω → ℕ} {k m : ℕ} {C �
         exact mul_le_mul_of_nonneg_left (geom_sum_Ico_le_of_lt_one hρ0 hρ) hC
     _ = _ := (mul_div_assoc _ _ _).symm
 
+/-- **Superlevel sets of a norm at comparable thresholds.** If `a' < a ≤ b` and `0 < c`, then
+`a μ(s ∩ {c a ≤ ‖f‖}) ≤ b μ(s ∩ {c a' < ‖f‖})`, with the numbers read in `ℝ≥0∞`. No measurability is
+needed, and the numbers `a`, `a'` and `b` can have any sign. -/
+theorem ofReal_mul_measure_inter_le_norm_le {F : Type*} [SeminormedAddCommGroup F] {s : Set Ω}
+    {f : Ω → F} {a a' b c : ℝ} (hc : 0 < c) (haa' : a' < a) (hab : a ≤ b) :
+    ENNReal.ofReal a * μ (s ∩ {ω | c * a ≤ ‖f ω‖}) ≤
+      ENNReal.ofReal b * μ (s ∩ {ω | ENNReal.ofReal (c * a') < ‖f ω‖ₑ}) := by
+  rcases le_or_gt a 0 with ha | ha
+  · simp [ENNReal.ofReal_of_nonpos ha]
+  gcongr with ω
+  intro hω
+  rw [← ofReal_norm]
+  exact (ENNReal.ofReal_lt_ofReal_iff ((mul_pos hc ha).trans_le hω)).2
+    ((mul_lt_mul_of_pos_left haa' hc).trans_le hω)
+
 end TauCeti
+

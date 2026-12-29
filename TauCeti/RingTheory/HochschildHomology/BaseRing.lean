@@ -174,12 +174,8 @@ theorem hochschildHomologyBaseRingZeroIso_hom_homologyπ
 
 /-- The Hochschild homology of the base ring vanishes in every positive degree. -/
 theorem isZero_hochschildHomology_baseRing_succ (n : ℕ) :
-    Limits.IsZero (hochschildHomology k k k (n + 1)) := by
-  have hd (p : ℕ) : ((hochschildChainComplex k k k).d (p + 1) p).hom = hochschildBoundary k k k p :=
-    congrArg ModuleCat.Hom.hom (hochschildChainComplex_d k k k p)
-  rw [← HomologicalComplex.exactAt_iff_isZero_homology,
-    (hochschildChainComplex k k k).exactAt_iff_range_eq_ker (ChainComplex.prev ℕ (n + 1))
-      (ChainComplex.next_nat_succ n), hd, hd]
-  exact range_hochschildBoundary_baseRing_succ_eq_ker n
+    Limits.IsZero (hochschildHomology k k k (n + 1)) :=
+  isZero_hochschildHomology_succ_of_exact
+    (LinearMap.exact_iff.2 (range_hochschildBoundary_baseRing_succ_eq_ker n).symm)
 
 end TauCeti

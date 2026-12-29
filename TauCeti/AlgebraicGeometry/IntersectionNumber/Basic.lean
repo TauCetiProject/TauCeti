@@ -17,6 +17,8 @@ import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.IdealSheaf.Rank
 import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # Intersection numbers of line bundles with curves
@@ -90,6 +92,10 @@ off-diagonal entries of the intersection matrix.
   zero with an empty scheme;
 * `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf`: `(-D · C) = -dim_k Γ(D ∩ C)` for an
   effective Cartier divisor `D` meeting a proper curve `C` properly;
+* `LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale`: over a
+  separably closed field, `(-D · C)` is minus the number of points of `D ∩ C` for an effective
+  Cartier divisor `D` meeting `C` properly, when `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)` are
+  finite-dimensional and `D ∩ C` is quasi-compact and étale over the field;
 * `LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum`: `(D · C)` is the sum
   over `y : C` of `[κ(y) : k] · ℓ(𝒪_{C,y} ⧸ I_{ι(y)}𝒪_{C,y})`;
 * `LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_isClosedImmersion`:
@@ -222,6 +228,28 @@ theorem intersectionNumber_eq_zero_of_isEmpty [IsEmpty C] (a : LineBundleClass X
   obtain ⟨L, rfl⟩ := mk_surjective a
   rw [intersectionNumber_mk, InvertibleSheaf.eulerDegree_eq_finrank_sub]
   simp only [Module.finrank_zero_of_subsingleton, Nat.cast_zero, sub_self]
+
+/-- **Intersecting with an étale divisor.** Let `k` be separably closed, `D` an effective Cartier
+divisor on `X` with ideal sheaf `I = 𝒪_X(-D)` and `C` a scheme over `k` mapping to `X` by `ι`, with
+finite-dimensional `H⁰(C, 𝒪_C)` and `H¹(C, 𝒪_C)`, on which the inverse image `D ∩ C` of `D` is an
+effective Cartier divisor. If `D ∩ C` is quasi-compact and étale over `k`, then `(-D · C)` is minus
+the number of points of `C` over `D`. -/
+theorem intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale [IsSepClosed k]
+    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 0)]
+    [FiniteDimensional k (Cohomology (InvertibleSheaf.trivial C).obj 1)]
+    {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) (hI' : (I.comap ι).IsEffectiveCartier)
+    [QuasiCompact ((I.comap ι).subschemeι ≫ C ↘ Spec (.of k))]
+    [Etale ((I.comap ι).subschemeι ≫ C ↘ Spec (.of k))] :
+    intersectionNumber k ι (mk hI.toInvertibleSheaf) =
+      -(Nat.card (ι ⁻¹' (I.support : Set X)) : ℤ) := by
+  -- An étale scheme over a field is locally quasi-finite, hence finite if it is quasi-compact.
+  have : IsFinite ((I.comap ι).subschemeι ≫ C ↘ Spec (.of k)) := .of_locallyQuasiFinite _
+  have hcard : Nat.card (I.comap ι).subscheme = Nat.card (ι ⁻¹' (I.support : Set X)) := by
+    rw [← Nat.card_range_of_injective (I.comap ι).subschemeι.isEmbedding.injective]
+    simp
+  rw [intersectionNumber_def, hI.pullback_mk_toInvertibleSheaf hI', eulerDegree_mk,
+    hI'.eulerDegree_toInvertibleSheaf k _ default,
+    ← Scheme.Hom.natCard_source_eq_finrank_of_etale, hcard]
 
 section Effective
 

@@ -31,8 +31,8 @@ along a subsequence, the ends converge to such a chain, with sphere bubbles allo
   half-cylinders, escaping along the end and drifting apart, at which the energy concentrates,
   while every window far out along the end and away from all heights carries little energy;
 * the translated ends `z ↦ u_(φ n)(φ'_q(z + (σ i n, 0)))` converge, off the translates of a finite
-  set of bubbling points of the strip, to a level `v i`, a Floer cylinder of `H'_q(t) dt` and
-  `J_q(t)` of finite energy;
+  set of bubbling points of the strip, to a level `v i`, a `C³` Floer cylinder of `H'_q(t) dt` and
+  `J_q(t)` on the whole plane, of finite energy;
 * the levels run between orbits `γ 0, γ 1, …, γ m = x₁` of `H'_q`, the level `v i` from `γ i` to
   `γ (i + 1)`, and the chain starts at the end orbit of the limit on `S`: if, along a further
   subsequence, the `uₖ` converge at `t = 0` far out along the end to a map `v` whose loops along
@@ -133,7 +133,7 @@ and there are one-periodic orbits `γ 0, γ 1, …, γ m = x₁` of `H'_q`, fini
 `ℝ × [0, 1)` with `#(Z i) * κ ≤ E₀`, and levels `v i` of period one in `t` such that, writing
 `G i` for the complement of the translates `Z i + (0, n)`:
 
-* `v i` is `C¹` on `G i` and solves there the Floer equation of `H'_q(t) dt` and `J_q(t)`;
+* `v i` is `C³` and solves the Floer equation of `H'_q(t) dt` and `J_q(t)` on the whole plane;
 * the translated ends `z ↦ u_(φ n)(φ'_q(z + (σ i n, 0)))` converge to `v i` on `G i`, locally
   uniformly after applying `e`;
 * the energy density of `v i` is integrable over the strip, with energy at most `E₀`;
@@ -189,13 +189,11 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (σ i n, 0)))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -217,6 +215,7 @@ theorem exists_pos_forall_exists_strictMono_levels_positiveEndChart (hω : ω.Is
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T₀ K J u E₀ hKH hJe hu hfl hE0 hE x₁ hx₁ hux₁ ↦ ?_⟩
   -- The readings are Floer half-cylinders of the end data beyond `max T₀ 2 + 1`, smooth for
   -- `s > 0`, with energy at most `E₀` there.
@@ -370,8 +369,8 @@ drifting apart, such that every window `(σ i n, σ i n + ℓ)` of the readings
 for some `D`, every window `(s, s + ℓ)` with `s ≥ T + 1 + D` and `s` more than `D` from every
 height carries energy less than `δ`. There are moreover one-periodic orbits
 `γ 0, γ 1, …, γ m = x₁` of `H'_q`, finite sets `Z i` of the strip with `#(Z i) * κ ≤ E₀`, and levels
-`v i`, `C¹` Floer cylinders of `H'_q(t) dt` and `J_q(t)` off the translates of `Z i` of energy at
-most `E₀`, running from `γ i` to `γ (i + 1)`, to which the translated readings
+`v i`, `C³` Floer cylinders of `H'_q(t) dt` and `J_q(t)` on the whole plane of energy at most
+`E₀`, running from `γ i` to `γ (i + 1)`, to which the translated readings
 `z ↦ u_(φ (ψ n))(A_(φ (ψ n))(φ'_q(z + (σ i n, 0))))` converge off the translates of `Z i`, locally
 uniformly after applying `e`. The chain starts at the end orbit of the limit of the readings: along
 every further subsequence `χ`, if the readings converge at `t = 0`, far out along the end, to a map
@@ -431,14 +430,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w)
                 (positiveEndChart q (z + (σ i n, 0))))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -460,6 +457,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_realChart_add_mul_posi
     hω.exists_pos_forall_exists_strictMono_levels_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
     ?_⟩
   -- The readings through `Aₖ ∘ φ'_q` are Floer half-cylinders of the end data beyond `T + 1`,
@@ -491,7 +489,7 @@ points of its levels: writing `Z i` for the bubbling points of the level `v i` a
 `wₙ(z) = u_(φ (ψ n))(A_(φ (ψ n))(φ'_q(z + (σ i n, 0))))` for the translated readings,
 
 * every point `z ∈ Z i` carries a mass `μ i z ≥ κ`: for small `ε > 0` the energies of `wₙ` over
-  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the punctured disc, and
+  `B_ε(z)` converge to `μ i z` plus the energy of `v i` over the disc, and
   `∫_{ℝ × [0, 1)} ρ(v i) + ∑ μ i z ≤ E₀`;
 * every point `z = (s, t) ∈ Z i` carries a bubble tree of mass `μ i z` along `wₙ`, for the smooth
   structure `J_q(t)` frozen at `z`, with a mass gap `η > 0` (`TauCeti.SmoothTwoForm.IsBubbleTree`).
@@ -552,14 +550,12 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realC
           (∀ j, γ j ∈ periodicSolutions
             (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1) ∧
           (∀ i, (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-            ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+            ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
             TendstoLocallyUniformlyOn
               (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (realChart (fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w)
                 (positiveEndChart q (z + (σ i n, 0))))) (e ∘ v i)
               atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-            (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-              IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
+            (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq y.2 (v i y))
                 (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (v i) y).toLinearMap) ∧
             IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
@@ -569,7 +565,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realC
                 ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
                   (fun w ↦ u (φ (ψ n)) (realChart (fun w ↦ c (φ (ψ n)) + a (φ (ψ n)) * w)
                     (positiveEndChart q (w + (σ i n, 0))))) y) atTop
-              (𝓝 (μ i z + ∫ y in Metric.ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+              (𝓝 (μ i z + ∫ y in Metric.ball z ε, ω.floerEnergyDensity (fun _ _ ↦ 0)
                 (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y))) ∧
             (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
               (fun w ↦ positiveEndHamiltonian H q w.2) (v i) y) + ∑ z ∈ Z i, μ i z ≤ E₀ ∧
@@ -593,6 +589,7 @@ theorem exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_realC
     hω.exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi
       (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH) hJq hJqp
       hJq₀ he he_inj hde hJqt hnd
+  replace hlevels := hlevels hδ le_rfl le_rfl
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun T c a K U u J E₀ ha hKH hJe hU hUq hu hfl hE0 hE x₁ hx₁ hux₁ ↦
     ?_⟩
   -- The readings through `Aₖ ∘ φ'_q` are Floer half-cylinders of the end data beyond `T + 1`,

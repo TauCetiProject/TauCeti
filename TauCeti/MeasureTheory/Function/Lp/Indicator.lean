@@ -99,6 +99,9 @@ supporting sets.
   norm (`0 < p < ∞`) of, a sum of indicator classes of pairwise disjoint sets, with the `L¹` case
   `TauCeti.norm_sum_indicatorConstLp_one`;
   `TauCeti.norm_sum_indicatorConstLp_le` bounds the `Lᵖ` norm of such a sum.
+* `TauCeti.eNorm_sum_indicatorConstLp_of_forall_measure_eq`: for pairwise disjoint sets of one
+  common measure `m` and `0 < p < ∞`, the extended `Lᵖ` norm of such a sum is `m ^ (1 / p)` times
+  the `ℓᵖ` norm of the constants.
 * `TauCeti.eNorm_sum_indicatorConstLp_eq_eLpNorm`,
   `TauCeti.eLpNorm_mul_eNorm_sum_indicatorConstLp`: for every
   exponent, the extended norm of a sum of indicator classes of pairwise disjoint sets is the `Lᵖ`
@@ -479,6 +482,21 @@ theorem eNorm_sum_indicatorConstLp (hp₀ : p ≠ 0) (hp : p ≠ ∞) (hs : ∀ 
       (∑ i, μ (s i) * ‖c i‖ₑ ^ p.toReal) ^ (1 / p.toReal) := by
   rw [eNorm_sum_indicatorConstLp_eq_eLpNorm hs hμs hd, eLpNorm_sum_indicator_const hp₀ hp hs hd,
     one_div]
+
+/-- For `0 < p < ∞`, the extended `Lᵖ` norm of a sum of indicator classes of pairwise disjoint sets
+of one common finite measure `m` is `m ^ (1 / p)` times the `ℓᵖ` norm of the constants. -/
+theorem eNorm_sum_indicatorConstLp_of_forall_measure_eq (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+    (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint s)) {m : ℝ≥0∞} (hm : ∀ i, μ (s i) = m) (c : ι → E) :
+    ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ₑ =
+      m ^ (1 / p.toReal) * ENNReal.ofReal ‖WithLp.toLp p c‖ := by
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  rw [eNorm_sum_indicatorConstLp hp₀ hp hs hμs hd]
+  simp only [hm, ← Finset.mul_sum]
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), PiLp.norm_eq_sum hp',
+    ← ENNReal.ofReal_rpow_of_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) (by positivity),
+    ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity]
+  simp only [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp'.le]
 
 /-- The `L¹` norm of a sum of indicator classes of pairwise disjoint sets of finite measure is the
 sum of the norms of the constants, weighted by the measures of the sets. -/

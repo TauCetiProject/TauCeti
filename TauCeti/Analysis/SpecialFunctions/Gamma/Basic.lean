@@ -63,6 +63,7 @@ These bounds control the growth of hypergeometric coefficients.
   integers.
 * `Real.measurable_Gamma` — `Real.Gamma` is measurable.
 * `Real.continuous_inv_Gamma` — `s ↦ (Real.Gamma s)⁻¹` is continuous.
+* `Complex.differentiable_const_cpow_mul_inv_Gamma` — `s ↦ a ^ s Γ(s)⁻¹` is entire.
 * `TauCeti.continuous_Gamma_sum_div_prod` — the finite Gamma quotient is jointly continuous on
   positive parameters.
 * `Real.exists_abs_inv_Gamma_le` — `(Real.Gamma s)⁻¹` is bounded on `[a, ∞)`.
@@ -403,6 +404,20 @@ theorem ne_neg_natCast_of_re_pos {b : ℂ} (hb : 0 < b.re) (n : ℕ) :
   simp only [neg_re, natCast_re] at heq
   linarith [n.cast_nonneg (α := ℝ)]
 
+/-- The function `s ↦ a ^ s Γ(s)⁻¹` is entire, since `1 / Γ` is. For `a = 0` it vanishes
+identically: `0 ^ s = 0` for `s ≠ 0`, and `Γ(0)⁻¹ = 0`. -/
+theorem differentiable_const_cpow_mul_inv_Gamma (a : ℂ) :
+    Differentiable ℂ fun s : ℂ ↦ a ^ s * (Gamma s)⁻¹ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have h0 : (fun s : ℂ ↦ (0 : ℂ) ^ s * (Gamma s)⁻¹) = 0 := by
+      funext s
+      rcases eq_or_ne s 0 with rfl | hs
+      · simp [Gamma_zero]
+      · simp [zero_cpow hs]
+    rw [h0]
+    exact differentiable_const 0
+  · exact (differentiable_id.const_cpow (Or.inl ha)).mul differentiable_one_div_Gamma
+
 /-- The points near a complex number off `−ℕ` are off `−ℕ`: the poles of `Γ` are isolated. -/
 theorem eventually_ne_neg_natCast {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     ∀ᶠ w in 𝓝 s, ∀ m : ℕ, w ≠ -(m : ℂ) := by
@@ -441,6 +456,20 @@ theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) (n : ℕ) :
     rw [ih, one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (s + n), ascPochhammer_succ_eval,
       Nat.cast_succ, ← add_assoc]
     ring
+
+/-- `Γ(c) = Γ(c + n) / (c)ₙ` for every `c`: at a pole `c = -k` of `Γ` the left side is `0`, and so
+is `Γ(c + n)` for `n ≤ k` and `(c)ₙ` for `n > k`. -/
+theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
+    Gamma c = Gamma (c + n) / (ascPochhammer ℂ n).eval c := by
+  apply inv_injective
+  rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, inv_div, div_eq_mul_inv]
+
+/-- The downward Gamma recurrence `Γ(c) = (c - n)ₙ Γ(c - n)` holds whenever `(c - n)ₙ ≠ 0`,
+including at the poles of `Γ(c)`. -/
+theorem Gamma_eq_ascPochhammer_mul_Gamma_sub {c : ℂ} {n : ℕ}
+    (hc : (ascPochhammer ℂ n).eval (c - n) ≠ 0) :
+    Gamma c = (ascPochhammer ℂ n).eval (c - n) * Gamma (c - n) := by
+  rw [Gamma_eq_Gamma_add_div_ascPochhammer n (c - n), sub_add_cancel, mul_div_cancel₀ _ hc]
 
 /-- The ratio `(−s)ₖ / Γ(s + 1) = (−1)ᵏ / Γ(s − k + 1)` holds even at poles of Gamma. -/
 theorem ascPochhammer_eval_neg_div_Gamma (s : ℂ) (k : ℕ) :
@@ -951,6 +980,12 @@ theorem isEquivalent_factorial_div_ascPochhammer_eval_succ {s : ℂ} (hs : ∀ m
 end Complex
 
 namespace Complex
+
+open scoped Nat in
+/-- `Γ(2ℓ + 2) = (2ℓ + 1)!` for every natural number `ℓ`. -/
+theorem Gamma_two_mul_natCast_add_two (ℓ : ℕ) :
+    Gamma (2 * (ℓ : ℂ) + 2) = ((2 * ℓ + 1)! : ℂ) := by
+  rw [show 2 * (ℓ : ℂ) + 2 = ((2 * ℓ + 1 : ℕ) : ℂ) + 1 by push_cast; ring, Gamma_nat_eq_factorial]
 
 /-- Gamma is analytic away from the nonpositive integers. -/
 @[fun_prop]

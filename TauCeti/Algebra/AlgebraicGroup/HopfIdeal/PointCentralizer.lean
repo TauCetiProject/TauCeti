@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.FixedPoint
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import Mathlib.GroupTheory.Subgroup.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Conjugation
+import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # The centralizer of a set of rational points
@@ -27,6 +31,11 @@ finite type.
 For the image `S` of a homomorphism `σ : Γ → G(R)` these are the group `S_σ` of the elements that
 commute with `σ`, and its Lie algebra `H⁰(Γ, Ad σ)`.
 
+Let `L → G` be a homomorphism of affine groups over a field `k`. If a set `T` of elements of `L(k)`
+separates the functions on `L`, then the centralizer of `L → G` is the centralizer of the image of
+`T`. For `T = L(k)` this applies if `k` is algebraically closed and `L` is reduced and of finite
+type.
+
 ## Main definitions
 
 * `TauCeti.HopfIdeal.pointCentralizer`: the Hopf ideal of the centralizer of `S`.
@@ -39,8 +48,14 @@ commute with `σ`, and its Lie algebra `H⁰(Γ, Ad σ)`.
   of `S`.
 * `TauCeti.HopfIdeal.baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff`: the
   points of the centralizer in `G_K` of an element of `G(K)`, described in `G`.
+* `TauCeti.HopfIdeal.quotientPointsSubgroup_sup_pointCentralizer`: the `R`-points of the centralizer
+  of `S` in a closed subgroup `N` are the elements of `N(R)` that centralize `S`.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff`: its Lie algebra is the space of the
   vectors fixed by the adjoint action of `S`.
+* `BialgHom.pointCentralizer_image_mapDomain`: over a field `k`, the centralizer of `L → G` is the
+  centralizer of the image of any subset of `L(k)` that separates the functions on `L`.
+* `BialgHom.pointCentralizer_range_mapDomain`: over an algebraically closed field `k`, the
+  centralizer of `L → G` is the centralizer of the image of `L(k)`, for `L` reduced of finite type.
 
 ## References
 
@@ -113,6 +128,16 @@ theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff
     Subgroup.mem_centralizer_singleton_iff, h, Commute.symm_iff]
   exact commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := K)).injective
 
+/-- Let `N` be the closed subgroup defined by `I`. The base-valued points of the centralizer of `S`
+in `N` are the elements of `N(R)` that centralize `S`. -/
+theorem quotientPointsSubgroup_sup_pointCentralizer {H : _root_.CommHopfAlgCat.{v} R}
+    (I : HopfIdeal R H) (S : Set (WithConv (H →ₐ[R] R))) :
+    CommHopfAlgCat.quotientPointsSubgroup H (I ⊔ pointCentralizer S) (CommAlgCat.of R R) =
+      CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R R) ⊓ Subgroup.centralizer S := by
+  rw [CommHopfAlgCat.quotientPointsSubgroup_sup]
+  -- The lemma is about `CommHopfAlgCat.of R H`, which is `H` by eta for structures.
+  exact congrArg (_ ⊓ ·) (quotientPointsSubgroup_pointCentralizer S)
+
 /-- **The Lie algebra of the centralizer.** It consists of the tangent vectors that the adjoint
 action of each element of `S` fixes. -/
 theorem mem_lieSubalgebra_pointCentralizer_iff (S : Set (WithConv (H →ₐ[R] R)))
@@ -124,3 +149,63 @@ theorem mem_lieSubalgebra_pointCentralizer_iff (S : Set (WithConv (H →ₐ[R] R
     Derivation.adjointRepresentation_apply, Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
 
 end TauCeti.HopfIdeal
+
+namespace BialgHom
+
+open TauCeti TauCeti.HopfIdeal
+
+variable {k H C : Type*} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [CommRing C]
+  [Bialgebra k C]
+
+/-- **The centralizer is determined by a separating set of rational points.** Let `L → G` be a
+homomorphism of affine groups over a field `k`, and let `T ⊆ L(k)` be a set of points such that a
+function on `L` that vanishes at each point of `T` is zero. Then the centralizer in `G` of the image
+of `T` is the centralizer of `L → G`, as a closed subgroup scheme. -/
+theorem pointCentralizer_image_mapDomain (π : H →ₐc[k] C) {T : Set (WithConv (C →ₐ[k] k))}
+    (hT : ∀ c, (∀ t ∈ T, t.ofConv c = 0) → c = 0) :
+    pointCentralizer (BialgHom.mapDomain (A := k) π '' T) = BialgHom.centralizerHopfIdeal π := by
+  refine eq_of_forall_quotientPointsSubgroup_eq (H := .of k H) fun A ↦ ?_
+  ext g
+  rw [mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_image,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe]
+  have hmap (t : WithConv (C →ₐ[k] k)) :
+      AlgHom.mapValue (Algebra.ofId k A) (BialgHom.mapDomain π t) =
+        BialgHom.mapDomain π (toConv ((Algebra.ofId k A).comp t.ofConv)) := by
+    rw [← BialgHom.mapDomain_mapValue_apply, AlgHom.mapValue_apply]
+  simp only [hmap]
+  refine ⟨fun h ↦ ?_, fun h t _ ↦ ?_⟩
+  · -- The conjugation defect of `g` lies in `A ⊗ C`, and it vanishes at each point of `T`.
+    refine (BialgHom.centralizerHopfIdeal_le_ker_iff_map_centralizerDefect_eq_zero π _).2 fun x ↦
+      tensor_eq_zero_of_forall_tensorComponent_eq_zero
+        (fun t : T ↦ t.val.ofConv.toLinearMap) (fun c hc ↦ hT c fun t ht ↦ hc ⟨t, ht⟩) _ ?_
+    rintro ⟨t, htT⟩
+    let ψ := Algebra.TensorProduct.productMap (.id k A) ((Algebra.ofId k A).comp t.ofConv)
+    have hψ : LinearMap.tensorComponent t.ofConv.toLinearMap = ψ.toLinearMap := by
+      ext a c
+      simp [ψ, Algebra.ofId_apply, Algebra.smul_def, mul_comm]
+    have ht := (commute_iff_eq _ _).1 (h htT)
+    rw [← eq_mul_inv_iff_mul_eq] at ht
+    refine (LinearMap.congr_fun hψ _).trans
+      ((BialgHom.apply_map_centralizerDefect π g ψ x).trans ?_)
+    rw [Algebra.TensorProduct.productMap_left, Algebra.TensorProduct.productMap_right,
+      AlgHom.mapValue_id, MonoidHom.id_apply, sub_eq_zero]
+    exact congrArg (fun p : WithConv (H →ₐ[k] A) ↦ p.ofConv x) ht.symm
+  · have := BialgHom.commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker π h (.id k A)
+      (toConv ((Algebra.ofId k A).comp t.ofConv))
+    rw [AlgHom.mapValue_id, MonoidHom.id_apply] at this
+    exact this.symm
+
+/-- **The centralizer of a reduced group is the centralizer of its rational points.** Let `L → G` be
+a homomorphism of affine groups over an algebraically closed field `k`, with `L` reduced and of
+finite type. Then the centralizer in `G` of the image of `L(k)` is the centralizer of `L → G`, as a
+closed subgroup scheme. -/
+theorem pointCentralizer_range_mapDomain [IsAlgClosed k] [Algebra.FiniteType k C] [IsReduced C]
+    (π : H →ₐc[k] C) :
+    pointCentralizer (Set.range (BialgHom.mapDomain (A := k) π)) =
+      BialgHom.centralizerHopfIdeal π := by
+  rw [← Set.image_univ]
+  exact pointCentralizer_image_mapDomain π fun c hc ↦
+    eq_of_forall_algHom_apply_eq (k := k) (K := k) fun t ↦
+      (hc (toConv t) (Set.mem_univ _)).trans (map_zero t).symm
+
+end BialgHom

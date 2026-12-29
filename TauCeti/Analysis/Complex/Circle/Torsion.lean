@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Circle.Basic
 public import Mathlib.Algebra.GCDMonoid.Finset
 public import Mathlib.Algebra.GCDMonoid.Nat
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -57,6 +58,11 @@ shows that the torus criterion for compact connected Lie groups
 For `n = 2` the argument compares the subgroup `{±1}ᶥ` of elements of order dividing `2` with the
 finite group `{±1}ʳ`.
 
+A nontrivial free abelian group has a circle-valued character of infinite order
+(`AddChar.exists_not_isOfFinOrder`): send a basis vector to a point of infinite order of the circle.
+For a lattice in a real vector space, such a character is the holonomy of a flat unitary line no
+positive power of which is trivial.
+
 ## Main results
 
 * `Circle.isOfFinOrder_exp_iff`: `exp (i θ)` has finite order exactly when `θ / π` is rational.
@@ -68,6 +74,8 @@ finite group `{±1}ʳ`.
   are dense.
 * `Circle.finite_setOf_pow_eq_one`, `Circle.finite_setOf_pow_eq_one_pi`: for `n ≠ 0` the
   `n`-torsion of the circle, and of a finite product of circles, is finite.
+* `AddChar.exists_not_isOfFinOrder`: a nontrivial free abelian group has a circle-valued character
+  of infinite order.
 * `Circle.instFiniteMonoidHom`: a finite type with multiplication and one has finitely many
   circle-valued homomorphisms.
 * `Circle.infinite_setOf_pow_eq_one_pi`: for `n ≥ 2` the `n`-torsion of an infinite product of
@@ -194,3 +202,23 @@ theorem natCard_closure (s : Finset Circle) :
     exact ⟨x, hx, orderOf_eq_zero hx'⟩
 
 end Circle
+
+/-- **Circle-valued characters of infinite order.** A nontrivial free abelian group has a
+circle-valued character no positive power of which is trivial. -/
+theorem AddChar.exists_not_isOfFinOrder {A : Type*} [AddCommGroup A] [Module.Free ℤ A]
+    [Nontrivial A] : ∃ ψ : AddChar A Circle, ¬IsOfFinOrder ψ := by
+  let b := Module.Free.chooseBasis ℤ A
+  have : Nonempty (Module.Free.ChooseBasisIndex ℤ A) := b.index_nonempty
+  let i := Classical.arbitrary (Module.Free.ChooseBasisIndex ℤ A)
+  obtain ⟨c, hc⟩ := Circle.exists_not_isOfFinOrder
+  -- Raise a point `c` of infinite order to the `i`-th coordinate, so that `b i` is sent to `c`
+  -- and the other basis vectors to `1`.
+  let ψ : AddChar A Circle :=
+    { toFun γ := c ^ b.repr γ i
+      map_zero_eq_one' := by simp
+      map_add_eq_mul' γ γ' := by simp [zpow_add] }
+  refine ⟨ψ, fun h ↦ hc ?_⟩
+  obtain ⟨n, hn, hψ⟩ := isOfFinOrder_iff_pow_eq_one.1 h
+  have hi : ψ (b i) = c := (congrArg (c ^ ·) (by simp)).trans (zpow_one c)
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n, hn, ?_⟩
+  rw [← hi, ← pow_apply, hψ, one_apply]

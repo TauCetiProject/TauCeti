@@ -32,6 +32,8 @@ densities in this sense, with the reference family `T` named explicitly.
   infinite reference family.
 * `hasDensity_iff_of_finite_symmDiff`: finite changes to either counted set preserve
   relative density in an infinite reference family.
+* `hasDensity_of_tendsto_count_div`: a relative density is the ratio of the constants in
+  asymptotics for the two counts.
 * `hasDensity_ofNat_iff`: natural cutoffs suffice for a natural-valued height.
 * `hasDensity_iff_tendsto_ratioLT`: the inclusive and the strict cutoffs give the same
   densities.
@@ -401,6 +403,18 @@ theorem hasDensity_iff_tendsto_ratioLT :
       tendsto_atTop_mono (fun X ↦ by dsimp only [id]; linarith [hδ₀ X]) tendsto_id
     refine (h.comp this).congr fun X ↦ ?_
     simp [ratio_apply, ratioLT_apply, (hδ X _).2]
+
+/-- **Densities from count asymptotics.** If the counts of `S ∩ T` and of `T`, divided by a
+common normalisation `g`, tend to `a` and to `b ≠ 0`, then `S` has relative density `a / b` in
+`T`. Typically `g X = X ^ κ` and the counts are asymptotic to `a X ^ κ` and `b X ^ κ`. -/
+theorem hasDensity_of_tendsto_count_div {g : ℝ → ℝ} {a b : ℝ}
+    (hS : Tendsto (fun X ↦ (F.count (S ∩ T) X : ℝ) / g X) atTop (𝓝 a))
+    (hT : Tendsto (fun X ↦ (F.count T X : ℝ) / g X) atTop (𝓝 b)) (hb : b ≠ 0) :
+    F.HasDensity S T (a / b) := by
+  refine (hS.div hT hb).congr' ?_
+  filter_upwards [hT.eventually_ne hb] with X hX
+  have hg : g X ≠ 0 := fun h ↦ hX (by rw [h, div_zero])
+  rw [Pi.div_apply, ratio_apply, div_div_div_cancel_right₀ hg]
 
 /-- For a natural-valued height, testing the inclusive proportions at natural cutoffs suffices
 to determine the relative density. -/

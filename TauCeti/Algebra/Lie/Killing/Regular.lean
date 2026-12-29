@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Killing
 public import TauCeti.Algebra.Lie.AdjointAction.Regular
+import TauCeti.Algebra.Lie.Coadjoint.Parity
 import Mathlib.Algebra.Lie.Weights.Killing
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Submodule.Finrank
@@ -37,6 +38,13 @@ dimension is `rank K L`. In particular every element that is regular in Mathlib'
 centralizer-regular. The converse fails: a nonzero nilpotent element of `sl₂` is
 centralizer-regular, but its Engel subalgebra is all of `sl₂`.
 
+The Killing form is invariant, so every centralizer has the dimension of `L` modulo two and `[L, x]`
+has even dimension (`LieAlgebra.even_finrank_range_ad`); in particular `dim L - rank K L` is even
+(`LieAlgebra.even_finrank_sub_rank`). Hence the centralizer of an element that is not
+centralizer-regular has dimension at least `rank K L + 2`
+(`LieAlgebra.rank_add_two_le_finrank_ker_ad_of_not_isCentralizerRegular`): the dimension
+`rank K L + 1` never occurs. A subregular nilpotent element is one attaining `rank K L + 2`.
+
 ## Main results
 
 * `LieAlgebra.IsRegular.ker_ad_eq_toSubmodule_engel`: the centralizer of a regular element is its
@@ -50,6 +58,10 @@ centralizer-regular, but its Engel subalgebra is all of `sl₂`.
   `[L, x]` has dimension `dim L - rank K L`.
 * `LieAlgebra.IsRegular.isCentralizerRegular`: regularity in Mathlib's sense implies
   centralizer-regularity.
+* `LieAlgebra.even_finrank_range_ad`, `LieAlgebra.even_finrank_sub_rank`: `[L, x]` and
+  `dim L - rank K L` have even dimension.
+* `LieAlgebra.rank_add_two_le_finrank_ker_ad_of_not_isCentralizerRegular`: a centralizer that is
+  not of minimal dimension has dimension at least `rank K L + 2`.
 
 ## References
 
@@ -113,5 +125,31 @@ theorem isCentralizerRegular_iff_finrank_range_ad_add_rank_eq {x : L} :
 /-- **Regularity in Mathlib's sense implies centralizer-regularity.** -/
 theorem IsRegular.isCentralizerRegular {x : L} (hx : IsRegular K x) : IsCentralizerRegular K x :=
   isCentralizerRegular_iff_finrank_ker_ad_eq_rank.mpr hx.finrank_ker_ad_eq_rank
+
+omit [Infinite K] [FiniteDimensional K L] in
+/-- **`[L, x]` has even dimension.** In a Lie algebra with nondegenerate Killing form over a field,
+the image of `ad x` has even dimension for every `x`; equivalently every centralizer `ker (ad x)`
+has the dimension of `L` modulo two. -/
+theorem even_finrank_range_ad (x : L) : Even (finrank K (range (ad K L x))) :=
+  even_finrank_range_ad_of_lieInvariant (LieModule.traceForm_lieInvariant K L L)
+    (IsKilling.killingForm_nondegenerate K L).1 x
+
+/-- **`dim L - rank K L` is even.** For a finite-dimensional Lie algebra with nondegenerate
+Killing form over an infinite field, `dim L - rank K L` is the dimension of `[L, x]` for a regular
+`x`, hence even. -/
+theorem even_finrank_sub_rank : Even (finrank K L - rank K L) := by
+  obtain ⟨y, hy⟩ := exists_isCentralizerRegular K L
+  rw [← isCentralizerRegular_iff_finrank_range_ad_add_rank_eq.mp hy, Nat.add_sub_cancel]
+  exact even_finrank_range_ad y
+
+/-- **Nonregular centralizers have dimension at least `rank K L + 2`.** In a finite-dimensional
+Lie algebra with nondegenerate Killing form over an infinite field, an element that is not
+centralizer-regular has a centralizer of dimension at least `rank K L + 2`. -/
+theorem rank_add_two_le_finrank_ker_ad_of_not_isCentralizerRegular {x : L}
+    (hx : ¬ IsCentralizerRegular K x) : rank K L + 2 ≤ finrank K (ker (ad K L x)) := by
+  obtain ⟨y, hy, hy'⟩ := exists_isRegular_and_isCentralizerRegular K L
+  rw [← hy.finrank_ker_ad_eq_rank]
+  exact hy'.finrank_ker_ad_add_two_le_of_lieInvariant (LieModule.traceForm_lieInvariant K L L)
+    (IsKilling.killingForm_nondegenerate K L).1 hx
 
 end LieAlgebra

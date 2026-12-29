@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Cohomology.Leray
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
@@ -17,7 +17,7 @@ Let `g : Y ⟶ X` be a morphism of schemes, `N` a sheaf of modules on `Y` and `�
 morphism of sheaves of modules on `X`, with transpose `α♭ : g^* M ⟶ N`. Pulling back
 cohomology along `g` and applying `α♭` is the map `Hⁿ(X, M) ⟶ Hⁿ(X, g_* N)` induced by `α`
 followed by the edge map `Hⁿ(X, g_* N) ⟶ Hⁿ(Y, N)` of the Leray spectral sequence of the
-underlying abelian sheaf of `N`
+underlying abelian sheaf of `N`, `AlgebraicGeometry.Scheme.Hom.lerayEdge`
 (`AlgebraicGeometry.Scheme.Hom.cohomologyMap_homEquiv_symm_cohomologyPullback`). Indeed, the
 comparison `g⁻¹ M ⟶ g^* M` between the abelian inverse image and the module pullback
 (`AlgebraicGeometry.Scheme.Hom.toSheafPullbackComparison`) is the transpose of the unit
@@ -70,11 +70,7 @@ theorem cohomologyMap_homEquiv_symm_cohomologyPullback {M : X.Modules} {N : Y.Mo
     (α : M ⟶ (Scheme.Modules.pushforward g).obj N) (n : ℕ) (x : Cohomology M n) :
     cohomologyMap (((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv M N).symm α) n
         (g.cohomologyPullback M n x) =
-      CategoryTheory.Sheaf.H.lerayEdge
-        ((Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
-          (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y))
-        ((Opens.map g.base).sheafPullbackConstantSheafIso AddCommGrpCat.{u} _ _ _).inv
-        ((toSheaf Y).obj N) n (cohomologyMap α n x) := by
+      g.lerayEdge N n (cohomologyMap α n x) := by
   let adj := (Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
     (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
   let adjM := Scheme.Modules.pullbackPushforwardAdjunction g
@@ -99,7 +95,7 @@ theorem cohomologyMap_homEquiv_symm_cohomologyPullback {M : X.Modules} {N : Y.Mo
       (AddCommGrpCat.of (ULift ℤ))).inv
     ((toSheaf X).map α) x
   rw [← key', CategoryTheory.Sheaf.H.map_comp_apply] at h
-  rw [cohomologyPullback_apply, cohomologyMap_eq, cohomologyMap_eq]
+  rw [cohomologyPullback_apply, cohomologyMap_eq, cohomologyMap_eq, lerayEdge_eq]
   exact h
 
 /-- **Pullback on first cohomology is injective when `M ≅ g_* N`.** If some `α : M ⟶ g_* N` is an
@@ -113,11 +109,7 @@ theorem cohomologyPullback_one_injective {M : X.Modules} {N : Y.Modules}
   have h := congrArg
     (cohomologyMap (((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv M N).symm α) 1) hxy
   simp only [cohomologyMap_homEquiv_symm_cohomologyPullback] at h
-  -- `α` is an isomorphism, so it induces an injective map on cohomology.
-  have hα : Function.Injective (cohomologyMap α 1) := by
-    rw [cohomologyMap_eq]
-    exact (CategoryTheory.Sheaf.H.map_bijective_of_isIso ((toSheaf X).map α) 1).injective
-  exact hα (CategoryTheory.Sheaf.H.lerayEdge_one_injective _ _ _ h)
+  exact lerayEdge_comp_cohomologyMap_one_injective α h
 
 /-- **Pullback is injective on the first cohomology of the structure sheaf when `𝒪_X ≅ g_* 𝒪_Y`.**
 If `g : Y ⟶ X` induces isomorphisms `Γ(X, U) ≅ Γ(Y, g ⁻¹ U)` on functions over every open, then

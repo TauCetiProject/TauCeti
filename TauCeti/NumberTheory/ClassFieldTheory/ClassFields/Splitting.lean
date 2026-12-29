@@ -36,6 +36,9 @@ nonzero prime ideals.
   prime splits completely in every subfield of the Hilbert class field.
 * `TauCeti.ClassFieldTheory.ncard_primesOver_narrowHilbertClassField_eq_finrank_iff`: the
   analogous criterion with a totally positive generator.
+* `TauCeti.ClassFieldTheory.mem_frobeniusPrimeSet_rayClassField_iff`: a prime away from `𝔪` has
+  Artin class `[σ]` in the ray class field of `𝔪` exactly when `σ` is the Artin image of its ray
+  class.
 * `TauCeti.ClassFieldTheory.mem_frobeniusPrimeSet_narrowHilbertClassField_iff`: a prime has
   Artin class `[σ]` in the narrow Hilbert class field exactly when `σ` is the Artin image of its
   narrow class.
@@ -124,6 +127,21 @@ theorem ncard_primesOver_narrowHilbertClassField_eq_finrank_iff (K : Type) [Fiel
     ncard_primesOver_rayClassField_eq_finrank_iff (narrowModulus K) J
 
 open _root_.NumberField.Chebotarev in
+/-- **The Frobenius fibres of the ray class field are the ray classes.** A prime of `𝓞 K` away from
+`𝔪` has Artin class `[σ]` in the ray class field of `𝔪` exactly when `σ` is the Artin image of its
+ray class. -/
+theorem mem_frobeniusPrimeSet_rayClassField_iff {𝔪 : Modulus K} {v : HeightOneSpectrum (𝓞 K)}
+    (hv : v.asIdeal ∈ integralIdealsPrimeTo 𝔪) {σ : Gal(rayClassField 𝔪/K)} :
+    v ∈ frobeniusPrimeSet K (rayClassField 𝔪) (ConjClasses.mk σ) ↔
+      rayClassArtinEquiv 𝔪 (idealClass 𝔪 ⟨v.asIdeal, hv⟩) = σ := by
+  let J : integralIdealsPrimeTo 𝔪 := ⟨v.asIdeal, hv⟩
+  obtain ⟨Q, hQ, hQv⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 (rayClassField 𝔪))))
+  refine mem_frobeniusPrimeSet_mk_iff_eq_of_isArithFrobAt (fun Q' _ _ ↦
+    (isAdmissibleModulus_rayClassField 𝔪).isUnramifiedAt_of_integralIdealsPrimeTo J Q') Q ?_
+  rw [rayClassArtinEquiv_apply]
+  exact isArithFrobAt_rayClassArtinMap_idealClass _ J Q
+
+open _root_.NumberField.Chebotarev in
 /-- **The Frobenius fibres of the narrow Hilbert class field are the narrow classes.** A prime `v`
 of `𝓞 K` has Artin class `[σ]` in the narrow Hilbert class field exactly when `σ` is the Artin
 image of the narrow class of `v`. Every prime is unramified there, so every prime lies in exactly
@@ -133,9 +151,6 @@ theorem mem_frobeniusPrimeSet_narrowHilbertClassField_iff {v : HeightOneSpectrum
     v ∈ frobeniusPrimeSet K (narrowHilbertClassField K) (ConjClasses.mk σ) ↔
       narrowHilbertClassArtinEquiv K
         (NarrowClassGroup.mk0 ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩) = σ := by
-  set σ' := narrowHilbertClassArtinEquiv K
-    (NarrowClassGroup.mk0 ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩)
-  -- `v` is unramified in the narrow Hilbert class field, with Frobenius `σ'`.
   have hur : ∀ (Q : Ideal (𝓞 (narrowHilbertClassField K))) [Q.IsPrime] [Q.LiesOver v.asIdeal],
       Algebra.IsUnramifiedAt (𝓞 K) Q := fun Q _ _ ↦
     isUnramifiedAt_narrowHilbertClassField K
@@ -143,16 +158,8 @@ theorem mem_frobeniusPrimeSet_narrowHilbertClassField_iff {v : HeightOneSpectrum
   let Q : v.asIdeal.primesOver (𝓞 (narrowHilbertClassField K)) := Classical.choice inferInstance
   have : Q.val.IsPrime := Q.property.1
   have : Q.val.LiesOver v.asIdeal := Q.property.2
-  have hσ' : v ∈ frobeniusPrimeSet K (narrowHilbertClassField K) (ConjClasses.mk σ') :=
-    mem_frobeniusPrimeSet_mk_of_isArithFrobAt hur Q.val
-      (isArithFrobAt_narrowHilbertClassArtinEquiv_mk0 _ Q.val)
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ hσ'⟩
-  have hc : IsConj σ' σ := ConjClasses.mk_eq_mk_iff_isConj.mp <| by
-    by_contra hne
-    exact Set.disjoint_left.mp (disjoint_frobeniusPrimeSet hne) hσ' h
-  -- Conjugate elements of the Galois group, which is the narrow class group, are equal.
-  exact (narrowHilbertClassArtinEquiv K).symm.injective
-    (isConj_iff_eq.mp ((narrowHilbertClassArtinEquiv K).symm.toMonoidHom.map_isConj hc))
+  exact mem_frobeniusPrimeSet_mk_iff_eq_of_isArithFrobAt hur Q.val
+    (isArithFrobAt_narrowHilbertClassArtinEquiv_mk0 _ Q.val)
 
 end TauCeti.ClassFieldTheory
 

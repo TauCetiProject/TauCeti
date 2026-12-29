@@ -13,12 +13,13 @@ import Mathlib.Data.Finsupp.Order
 
 For `n : α →₀ ℕ` and a variable `i`, the pairs `(a, b)` in the antidiagonal of `n + single i 1`
 with `b i ≠ 0` are exactly the pairs `(a, b' + single i 1)` with `(a, b')` in the antidiagonal of
-`n`. Weighting by the exponent `b i` therefore reindexes a sum (or product) over the larger
-antidiagonal as one over the smaller antidiagonal
+`n`. A sum (or product) over the larger antidiagonal whose terms with `b i = 0` are trivial is
+therefore one over the smaller antidiagonal (`Finsupp.sum_antidiagonal_add_single_snd`,
+`Finsupp.prod_antidiagonal_add_single_snd`), for instance after weighting by the exponent `b i`
 (`Finsupp.sum_antidiagonal_add_single_nsmul_snd`, `Finsupp.prod_antidiagonal_add_single_pow_snd`),
-and symmetrically for the first component. This is the bookkeeping behind the product rule for
-partial derivatives of formal power series, where differentiating `x^a x^b` in the variable `i`
-produces the factors `a i` and `b i`.
+and symmetrically for the first component. The weighted form is the bookkeeping behind the product
+rule for partial derivatives of formal power series, where differentiating `x^a x^b` in the variable
+`i` produces the factors `a i` and `b i`.
 
 The antidiagonal of the indicator `∑ i ∈ s, single i 1` of a finite set `s` consists of the pairs
 of indicators of a subset `t ⊆ s` and of its complement `s \ t`
@@ -38,6 +39,43 @@ namespace Finsupp
 
 variable {α M : Type*} [DecidableEq α] [CommMonoid M]
 
+/-- If `f a b = 1` whenever `b i = 0`, the product of `f` over the antidiagonal of
+`n + single i 1` is a product over the antidiagonal of `n`. -/
+@[to_additive /-- If `f a b = 0` whenever `b i = 0`, the sum of `f` over the antidiagonal of
+`n + single i 1` is a sum over the antidiagonal of `n`. -/]
+theorem prod_antidiagonal_add_single_snd (n : α →₀ ℕ) (i : α) (f : (α →₀ ℕ) → (α →₀ ℕ) → M)
+    (hf : ∀ a b, b i = 0 → f a b = 1) :
+    ∏ p ∈ antidiagonal (n + single i 1), f p.1 p.2 =
+      ∏ p ∈ antidiagonal n, f p.1 (p.2 + single i 1) := by
+  symm
+  refine prod_bij_ne_one (fun p _ _ => (p.1, p.2 + single i 1)) ?_ ?_ ?_ fun _ _ _ => rfl
+  · rintro ⟨a, b⟩ h -
+    rw [mem_antidiagonal] at h ⊢
+    rw [← h, add_assoc]
+  · rintro ⟨a, b⟩ - - ⟨c, d⟩ - - h
+    simpa using h
+  · rintro ⟨a, b⟩ h hne
+    have hb : single i 1 ≤ b :=
+      single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr fun hb => hne (hf a b hb))
+    refine ⟨(a, b - single i 1), ?_, ?_, ?_⟩
+    · rw [mem_antidiagonal] at h ⊢
+      rw [← add_tsub_assoc_of_le hb, h, add_tsub_cancel_right]
+    · simpa [tsub_add_cancel_of_le hb] using hne
+    · simp [tsub_add_cancel_of_le hb]
+
+/-- If `f a b = 1` whenever `a i = 0`, the product of `f` over the antidiagonal of
+`n + single i 1` is a product over the antidiagonal of `n`. -/
+@[to_additive /-- If `f a b = 0` whenever `a i = 0`, the sum of `f` over the antidiagonal of
+`n + single i 1` is a sum over the antidiagonal of `n`. -/]
+theorem prod_antidiagonal_add_single_fst (n : α →₀ ℕ) (i : α) (f : (α →₀ ℕ) → (α →₀ ℕ) → M)
+    (hf : ∀ a b, a i = 0 → f a b = 1) :
+    ∏ p ∈ antidiagonal (n + single i 1), f p.1 p.2 =
+      ∏ p ∈ antidiagonal n, f (p.1 + single i 1) p.2 := by
+  have h₁ := prod_antidiagonal_swap (n + single i 1) f
+  have h₂ := prod_antidiagonal_swap n fun a b => f (a + single i 1) b
+  exact h₁.trans ((prod_antidiagonal_add_single_snd n i (fun a b => f b a)
+    fun a b => hf b a).trans h₂.symm)
+
 /-- A product over the antidiagonal of `n + single i 1`, with the factor at `(a, b)` raised to the
 power `b i`, is a product over the antidiagonal of `n`. -/
 @[to_additive /-- A sum over the antidiagonal of `n + single i 1`, with the term at `(a, b)`
@@ -46,23 +84,8 @@ theorem prod_antidiagonal_add_single_pow_snd (n : α →₀ ℕ) (i : α)
     (f : (α →₀ ℕ) → (α →₀ ℕ) → M) :
     ∏ p ∈ antidiagonal (n + single i 1), f p.1 p.2 ^ p.2 i =
       ∏ p ∈ antidiagonal n, f p.1 (p.2 + single i 1) ^ (p.2 i + 1) := by
-  symm
-  refine prod_bij_ne_one (fun p _ _ => (p.1, p.2 + single i 1)) ?_ ?_ ?_ ?_
-  · rintro ⟨a, b⟩ h -
-    rw [mem_antidiagonal] at h ⊢
-    rw [← h, add_assoc]
-  · rintro ⟨a, b⟩ - - ⟨c, d⟩ - - h
-    simpa using h
-  · rintro ⟨a, b⟩ h hne
-    have hbi : 1 ≤ b i := Nat.one_le_iff_ne_zero.mpr fun hb => hne (by simp [hb])
-    have hb : single i 1 ≤ b := single_le_iff.mpr hbi
-    refine ⟨(a, b - single i 1), ?_, ?_, ?_⟩
-    · rw [mem_antidiagonal] at h ⊢
-      rw [← add_tsub_assoc_of_le hb, h, add_tsub_cancel_right]
-    · simpa [tsub_add_cancel_of_le hb, Nat.sub_add_cancel hbi] using hne
-    · simp [tsub_add_cancel_of_le hb]
-  · rintro ⟨a, b⟩ - -
-    simp
+  simpa using prod_antidiagonal_add_single_snd n i (fun a b => f a b ^ b i)
+    fun a b hb => by rw [hb, pow_zero]
 
 /-- A product over the antidiagonal of `n + single i 1`, with the factor at `(a, b)` raised to the
 power `a i`, is a product over the antidiagonal of `n`. -/
@@ -72,9 +95,8 @@ theorem prod_antidiagonal_add_single_pow_fst (n : α →₀ ℕ) (i : α)
     (f : (α →₀ ℕ) → (α →₀ ℕ) → M) :
     ∏ p ∈ antidiagonal (n + single i 1), f p.1 p.2 ^ p.1 i =
       ∏ p ∈ antidiagonal n, f (p.1 + single i 1) p.2 ^ (p.1 i + 1) := by
-  have h₁ := prod_antidiagonal_swap (n + single i 1) fun a b => f a b ^ a i
-  have h₂ := prod_antidiagonal_swap n fun a b => f (a + single i 1) b ^ (a i + 1)
-  exact h₁.trans ((prod_antidiagonal_add_single_pow_snd n i fun a b => f b a).trans h₂.symm)
+  simpa using prod_antidiagonal_add_single_fst n i (fun a b => f a b ^ a i)
+    fun a b ha => by rw [ha, pow_zero]
 
 /-- A product over the antidiagonal of the indicator `∑ i ∈ s, single i 1` of a finite set `s` is a
 product over the subsets `t ⊆ s`, the factor at `t` being the one at the indicators of `t` and of

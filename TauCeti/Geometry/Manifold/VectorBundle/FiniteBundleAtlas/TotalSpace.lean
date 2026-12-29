@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
+public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+import Mathlib.Geometry.Manifold.VectorBundle.MDifferentiable
 import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 
@@ -34,6 +36,10 @@ the part of the total space of `V` over the domain of chart `i` by `E × F`: the
 
 ## Main results
 
+* `TauCeti.FiniteBundleAtlas.injOn_totalSpaceChart`: a bundle chart is injective over the chart
+  image.
+* `TauCeti.FiniteBundleAtlas.chartTangentHom_mfderiv_mk`: in a bundle chart, the differential of a
+  section whose reading has the derivative `D` is `(id, D)`.
 * `TauCeti.FiniteBundleAtlas.totalSpaceChart_eq_chartAt_symm`: over the chart image, a bundle chart
   is the inverse of a chart of the total space.
 * `TauCeti.FiniteBundleAtlas.totalSpaceChart_transition_coordChangeL`: the change of bundle chart.
@@ -45,8 +51,10 @@ the part of the total space of `V` over the domain of chart `i` by `E × F`: the
   sections back to the sections, and are continuous and `C^n`, over the part of the chart target
   over which the bundle is trivialized.
 * `TauCeti.FiniteBundleAtlas.extend_chartAt_mk_chart_symm`,
-  `TauCeti.FiniteBundleAtlas.mk_mem_chartAt_source`: a section read in the chart of the total space
-  over chart `i`, and the vectors in the source of that chart.
+  `TauCeti.FiniteBundleAtlas.extend_chartAt_comp_mk_comp_extend_symm`,
+  `TauCeti.FiniteBundleAtlas.mk_mem_chartAt_source`,
+  `TauCeti.FiniteBundleAtlas.mk_extend_symm_mem_chartAt_source`: a section read in the chart of the
+  total space over chart `i`, and the vectors in the source of that chart.
 -/
 
 public section
@@ -90,6 +98,17 @@ as `p.2`. -/
 theorem triv_totalSpaceChart {i : Fin A.n} {p : E × F} (hp : p.1 ∈ A.image i) :
     A.triv i (A.totalSpaceChart i p) = ((A.chart i).symm p.1, p.2) :=
   (A.triv i).apply_mk_symm (A.dom_subset_baseSet i (A.symm_mem_dom hp)) p.2
+
+/-- A bundle chart is injective over the chart image. -/
+theorem injOn_totalSpaceChart (i : Fin A.n) :
+    InjOn (A.totalSpaceChart i) ((A.image i : Set E) ×ˢ univ) := by
+  rintro ⟨z, w⟩ ⟨hz, -⟩ ⟨z', w'⟩ ⟨hz', -⟩ h
+  have h' := congrArg (A.triv i) h
+  rw [A.triv_totalSpaceChart hz, A.triv_totalSpaceChart hz', Prod.mk.injEq] at h'
+  have ht := (A.image_subset_target_inter_preimage_baseSet i hz).1
+  have ht' := (A.image_subset_target_inter_preimage_baseSet i hz').1
+  rw [Prod.mk.injEq]
+  exact ⟨(A.chart i).symm.injOn ht ht' h'.1, h'.2⟩
 
 /-- Over the chart image, the bundle chart `i` is the inverse of the chart of the total space at
 the zero vector over the centre of chart `i`. -/
@@ -185,6 +204,69 @@ theorem extend_chartAt_mk_chart_symm (s : ∀ x, V x) (i : Fin A.n) {y : E}
   · simp only [FiberBundle.chartedSpace_chartAt, mfld_simps]
     rw [h₁, (A.chart i).right_inv hy]
   · simp only [FiberBundle.chartedSpace_chartAt, A.coord_def, mfld_simps]
+
+omit [NormedSpace ℝ F] in
+/-- Over the image of chart `i`, the values of a section lie in the source of the chart of the total
+space at the zero vector over the centre of chart `i`. -/
+theorem mk_extend_symm_mem_chartAt_source {i : Fin A.n} {y : E} (hy : y ∈ A.image i)
+    (s : ∀ x, V x) : TotalSpace.mk' F (((A.chart i).extend 𝓘(ℝ, E)).symm y)
+      (s (((A.chart i).extend 𝓘(ℝ, E)).symm y)) ∈
+        (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).source := by
+  obtain ⟨hyt, hyb⟩ := A.image_subset_target_inter_preimage_baseSet i hy
+  simp only [mfld_simps]
+  exact A.mk_mem_chartAt_source i ((A.chart i).map_target hyt) hyb _
+
+/-- Over the image of chart `i`, a section `s`, as a map to the total space, reads as
+`y ↦ (y, A.coord i s y)` in the extended chart `i` and the extended chart of the total space at the
+zero vector over the centre of chart `i`. -/
+theorem extend_chartAt_comp_mk_comp_extend_symm {i : Fin A.n} {y : E} (hy : y ∈ A.image i)
+    (s : ∀ x, V x) :
+    ((chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).extend
+      (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∘ (fun x ↦ TotalSpace.mk' F x (s x)) ∘
+        ((A.chart i).extend 𝓘(ℝ, E)).symm) y = (y, A.coord i s y) := by
+  obtain ⟨hyt, hyb⟩ := A.image_subset_target_inter_preimage_baseSet i hy
+  simpa only [Function.comp_apply, OpenPartialHomeomorph.extend_coe_symm,
+    modelWithCornersSelf_coe_symm, id_eq] using A.extend_chartAt_mk_chart_symm s i hyt hyb
+
+/-- **The differential of a section in a bundle chart.** In chart `i`, the differential of a section
+`s`, as a map to the total space, at the point with coordinate `y`, where its reading has the
+derivative `D`, is `(id, D)`. In particular the section is differentiable at that point. -/
+theorem chartTangentHom_mfderiv_mk [IsManifold 𝓘(ℝ, E) 1 M] {V : M → Type*}
+    [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+    [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] (A : FiniteBundleAtlas E M F V) {i : Fin A.n} {y : E}
+    (hy : y ∈ A.image i) {s : ∀ x, V x} {D : E →L[ℝ] F} (hD : HasFDerivAt (A.coord i s) D y) :
+    chartTangentHom 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (A.chart i)
+      (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V))
+        (fun x ↦ TotalSpace.mk' F x (s x))
+        (fun x ↦ mfderiv 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) x) y =
+          (ContinuousLinearMap.id ℝ E).prod D := by
+  have : IsManifold (𝓘(ℝ, E).prod 𝓘(ℝ, F)) 1 (TotalSpace F V) :=
+    Bundle.TotalSpace.isManifold (IB := 𝓘(ℝ, E)) F V
+  have hyt' : y ∈ ((A.chart i).extend 𝓘(ℝ, E)).target := by
+    simpa only [mfld_simps] using (A.image_subset_target_inter_preimage_baseSet i hy).1
+  have hex : ((A.chart i).extend 𝓘(ℝ, E)).symm y = (A.chart i).symm y := by
+    simp only [mfld_simps]
+  -- The section is differentiable at the point: near it, its reading in the trivialization of
+  -- chart `i` is the reading `A.coord i s` composed with the chart.
+  have hx := A.symm_mem_dom hy
+  have hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x))
+      ((A.chart i).symm y) := by
+    refine ((A.triv i).mdifferentiableAt_section_iff 𝓘(ℝ, E) s (A.dom_subset_baseSet i hx)).2 ?_
+    have hc : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (A.coord i s ∘ A.chart i) ((A.chart i).symm y) :=
+      hD.differentiableAt.mdifferentiableAt.comp_of_eq _
+        (mdifferentiableAt_atlas (chart_mem_atlas E (A.center i))
+          (A.dom_subset_chart_source i hx))
+        ((A.chart i).right_inv (A.image_subset_target_inter_preimage_baseSet i hy).1)
+    refine hc.congr_of_eventuallyEq ?_
+    filter_upwards [(A.isOpen_dom i).mem_nhds hx] with z hz using (A.coord_chart s hz).symm
+  rw [chartTangentHom_mfderiv (IsManifold.chart_mem_maximalAtlas (A.center i))
+    (IsManifold.chart_mem_maximalAtlas (⟨A.center i, 0⟩ : TotalSpace F V))
+    (mem_interior_iff_mem_nhds.2 (((A.chart i).isOpen_extend_target (I := 𝓘(ℝ, E))).mem_nhds hyt'))
+    (A.mk_extend_symm_mem_chartAt_source hy s) (hex ▸ hs)]
+  refine (HasFDerivAt.congr_of_eventuallyEq ((hasFDerivAt_id y).prodMk hD) ?_).fderiv
+  filter_upwards [(A.image i).isOpen.mem_nhds hy] with z hz
+  exact A.extend_chartAt_comp_mk_comp_extend_symm hz s
 
 end ExtendedChart
 

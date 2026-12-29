@@ -58,8 +58,12 @@ measure `Z` and the stochastic integrals `∫ g dZ` of the classical spectral re
 * `MeasureTheory.Measure.eq_spectralMeasure` and
   `TauCeti.IsInnerStationary.autocov_eq_integral_iff_eq_spectralMeasure`: it is the only finite
   measure doing so.
+* `TauCeti.map_spectralMeasure_of_autocov_eq_charFun`: the measure representing the autocovariance
+  in angular frequency is the image of the spectral measure under `ξ ↦ 2πξ`.
 * `TauCeti.IsInnerStationary.spectralMeasure_real_univ`: its total mass is `‖X 0‖²`.
-* `TauCeti.spectralMeasure_exp_smul`: the tone `exp (2πiνt) • z` has spectral measure `‖z‖² δ_ν`.
+* `TauCeti.spectralMeasure_exp_smul`: the tone `exp (2πiνt) • z` has spectral measure `‖z‖² δ_ν`,
+  and `TauCeti.IsInnerStationary.spectralMeasure_eq_smul_dirac_iff`: among the stationary families
+  continuous at `0`, only the tones do.
 * `MeasureTheory.Measure.spectralMeasure_expLp`: the exponentials in `L²(μ)` have spectral
   measure `μ`, so every finite measure is a spectral measure.
 * `TauCeti.IsInnerStationary.spectralIsometry_expLp`,
@@ -169,6 +173,22 @@ theorem _root_.MeasureTheory.Measure.eq_spectralMeasure (μ : Measure ℝ) [IsFi
   refine eq_bochnerMeasure μ fun v => ?_
   simp_rw [hrep, ← fourierAtom_neg_real, neg_neg]
 
+/-- **Change to angular frequency.** If a finite measure `σ` represents the autocovariance in
+angular frequency, `autocov X t = ∫ exp (itω) dσ(ω)`, then `σ` is the image of the spectral measure
+under `ξ ↦ 2πξ`; no hypothesis on `X` is needed. -/
+theorem map_spectralMeasure_of_autocov_eq_charFun {σ : Measure ℝ} [IsFiniteMeasure σ]
+    (hσ : ∀ t, autocov X t = charFun σ t) : (spectralMeasure X).map (2 * π * ·) = σ := by
+  have h : σ.map ((2 * π)⁻¹ * ·) = spectralMeasure X := by
+    refine Measure.eq_spectralMeasure _ fun τ => ?_
+    have hτ : charFun (σ.map ((2 * π)⁻¹ * ·)) (2 * π * τ) = autocov X τ := by
+      rw [charFun_map_mul, inv_mul_cancel_left₀ two_pi_pos.ne', hσ]
+    rw [← hτ, charFun_apply_real]
+    congr! 3 with ξ
+    push_cast
+    ring
+  rw [← h, Measure.map_map (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, mul_inv_cancel_left₀ two_pi_pos.ne', Measure.map_id']
+
 /-- **The spectral measure represents the autocovariance**: for a stationary family continuous
 at `0`, `autocov X τ = ∫ exp (2πiτξ) dμ(ξ)` with `μ` the spectral measure. -/
 theorem IsInnerStationary.autocov_eq_integral_spectralMeasure (hX : IsInnerStationary ℂ X)
@@ -274,6 +294,31 @@ theorem IsInnerStationary.charFun_spectralMeasure (hX : IsInnerStationary ℂ X)
     hX.inner_expLp_spectralMeasure hc 0 τ
 
 end Seminormed
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] {X : ℝ → E}
+
+/-- **Only tones have a point mass as spectral measure.** A stationary family continuous at `0` has
+the spectral measure `‖X 0‖² δ_ν` exactly when it is the tone `X t = exp (2πiνt) • X 0`. -/
+theorem IsInnerStationary.spectralMeasure_eq_smul_dirac_iff (hX : IsInnerStationary ℂ X)
+    (hc : ContinuousAt X 0) (ν : ℝ) :
+    spectralMeasure X = ENNReal.ofReal (‖X 0‖ ^ 2) • Measure.dirac ν ↔
+      ∀ t : ℝ, X t = Complex.exp (2 * π * ν * t * I) • X 0 := by
+  refine ⟨fun h t => ?_, fun h =>
+    (congrArg spectralMeasure (funext h)).trans (spectralMeasure_exp_smul ν (X 0))⟩
+  have hinner : ⟪X 0, X t⟫_ℂ = ‖X 0‖ ^ 2 * Complex.exp (2 * π * ν * t * I) := by
+    rw [← autocov_def, hX.autocov_eq_integral_spectralMeasure hc, h, integral_smul_measure,
+      integral_dirac, ENNReal.toReal_ofReal (by positivity), real_smul, ofReal_pow]
+  have hnorm : ‖Complex.exp (2 * π * ν * t * I)‖ = 1 := by
+    simpa using norm_exp_ofReal_mul_I (2 * π * ν * t)
+  -- `exp (2πiνt) • X 0` and `X t` have the same norm, and their inner product is its square.
+  refine (eq_of_norm_le_re_inner_eq_norm_sq (𝕜 := ℂ) ?_ ?_).symm
+  · rw [norm_smul, hnorm, one_mul, hX.norm_apply_eq t]
+  · rw [inner_smul_left, hinner, hX.norm_apply_eq t, mul_left_comm, conj_mul', hnorm]
+    simp [← ofReal_pow]
+
+end Normed
 
 section Isometry
 

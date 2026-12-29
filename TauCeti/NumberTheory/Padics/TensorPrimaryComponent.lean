@@ -12,7 +12,8 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.GroupTheory.OrderOfElement.PPart
-import TauCeti.Algebra.Group.Primary.Basic
+public import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -46,9 +47,8 @@ of its localization at `p`.
 * `TauCeti.AddCommGroup.padicIntTensorEquivPrimaryComponent`: the inverse as a linear
   equivalence for groups of finite exponent, natural in the group. In multiplicative notation,
   the underlying element of the image of `1 ⊗ x` is `TauCeti.pPart p x`.
-* `AddMonoidHom.primaryComponent`: the induced linear map on primary components.
-* `TauCeti.AddCommGroup.tmul_eq_zero_of_nsmul_eq_zero`: an element killed by an integer prime to
-  `p` vanishes in `ℤ_p ⊗[ℤ] A`.
+* `AddMonoidHom.primaryComponentLinearMap`: the map `AddMonoidHom.primaryComponent` on primary
+  components, as a `ℤ_p`-linear map.
 * `TauCeti.AddCommGroup.tmul_eq_one_tmul_appr`: on an element killed by `p ^ N`, a `p`-adic
   scalar acts through its truncation modulo `p ^ N`.
 
@@ -82,15 +82,6 @@ private theorem exists_idempotent_data (hA : AddMonoid.ExponentExists A) :
   refine ⟨N, m, v * m, hm, fun x ↦ hd ▸ AddMonoid.exponent_nsmul_eq_zero x, ⟨-u, ?_⟩,
     dvd_mul_left _ _⟩
   linear_combination huv
-
-/-- An element killed by a natural number prime to `p` vanishes after scalar extension to
-`ℤ_p`, because that number is a unit of `ℤ_p`. -/
-theorem tmul_eq_zero_of_nsmul_eq_zero {m : ℕ} (hm : ¬p ∣ m) {y : A} (hy : m • y = 0)
-    (a : ℤ_[p]) : a ⊗ₜ[ℤ] y = 0 := by
-  obtain ⟨u, hu⟩ := PadicInt.isUnit_natCast_iff.mpr hm
-  have ha : a = (m : ℤ) • (a * ↑u⁻¹) := by
-    rw [zsmul_eq_mul, Int.cast_natCast, ← hu, mul_left_comm, Units.mul_inv, mul_one]
-  rw [ha, smul_tmul, natCast_zsmul, hy, tmul_zero]
 
 /-- On an element killed by `p ^ N`, a `p`-adic scalar acts through its truncation modulo
 `p ^ N`. -/
@@ -187,7 +178,7 @@ private theorem exists_mem_primaryComponent_one_tmul_eq (t : ℤ_[p] ⊗[ℤ] A)
       ⟨N, by rwa [← natCast_zsmul, Nat.cast_pow]⟩) _, ?_⟩
     -- The prime-to-`p` part `x - c • x` is killed by `m`, a unit of `ℤ_p`.
     have hrest : a ⊗ₜ[ℤ] (x - c • x) = 0 := by
-      refine tmul_eq_zero_of_nsmul_eq_zero hm ?_ a
+      refine tmul_eq_zero_of_nsmul_eq_zero (PadicInt.isUnit_natCast_iff.mpr hm) ?_ a
       obtain ⟨j, hj⟩ := hc
       have hA' : ((p : ℤ) ^ N * m) • x = 0 := by exact_mod_cast hA x
       have hc' : c = (p : ℤ) ^ N * j + 1 := by linear_combination hj
@@ -312,7 +303,8 @@ theorem coe_primaryComponentProj_ofMul (x : G) :
     rw [← ofMul_pow, ofMul_eq_zero, ← orderOf_pPart, pow_orderOf_eq_one]
   have hfree : (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (pFreePart p x) = 0 := by
     have hx := ne_zero_of_dvd_ne_zero (NeZero.ne _) (Monoid.order_dvd_exponent x)
-    apply tmul_eq_zero_of_nsmul_eq_zero (not_dvd_orderOf_pFreePart hp.out hx)
+    apply tmul_eq_zero_of_nsmul_eq_zero
+      (PadicInt.isUnit_natCast_iff.mpr (not_dvd_orderOf_pFreePart hp.out hx))
     rw [← ofMul_pow, pow_orderOf_eq_one, ofMul_one]
   have heq : (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul x =
       (1 : ℤ_[p]) ⊗ₜ[ℤ] Additive.ofMul (pPart p x) := by
@@ -335,30 +327,36 @@ namespace AddMonoidHom
 variable (p) in
 /-- Restriction of an additive homomorphism to the p-primary components, as a linear map
 over the p-adic integers. -/
-def primaryComponent (f : A →+ B) :
+def primaryComponentLinearMap (f : A →+ B) :
     AddCommGroup.primaryComponent A p →ₗ[ℤ_[p]] AddCommGroup.primaryComponent B p :=
-  let g := (f.domRestrict (AddCommGroup.primaryComponent A p)).codRestrict
-    (AddCommGroup.primaryComponent B p) fun x ↦ f.map_primaryComponent_le p ⟨x, x.property, rfl⟩
-  { g with
+  { f.primaryComponent p with
     map_smul' := fun a x ↦ by
       obtain ⟨n, hn⟩ := AddCommGroup.primaryComponent.isAddPGroup A p x
-      exact PadicInt.map_smul_of_pow_smul_eq_zero g a (n := n)
+      exact PadicInt.map_smul_of_pow_smul_eq_zero (f.primaryComponent p) a (n := n)
         (by simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul] using hn) }
 
 @[simp]
-theorem coe_primaryComponent_apply (f : A →+ B) (x : AddCommGroup.primaryComponent A p) :
-    (f.primaryComponent p x : B) = f x :=
+theorem coe_primaryComponentLinearMap_apply (f : A →+ B)
+    (x : AddCommGroup.primaryComponent A p) : (f.primaryComponentLinearMap p x : B) = f x :=
+  f.coe_primaryComponent_apply p x
+
+/-- The additive map underlying `AddMonoidHom.primaryComponentLinearMap` is
+`AddMonoidHom.primaryComponent`. -/
+@[simp]
+theorem toAddMonoidHom_primaryComponentLinearMap (f : A →+ B) :
+    (f.primaryComponentLinearMap p).toAddMonoidHom = f.primaryComponent p :=
   (rfl)
 
 @[simp]
-theorem primaryComponent_id :
-    (AddMonoidHom.id A).primaryComponent p = LinearMap.id := by
+theorem primaryComponentLinearMap_id :
+    (AddMonoidHom.id A).primaryComponentLinearMap p = LinearMap.id := by
   ext x
   simp
 
 @[simp]
-theorem primaryComponent_comp (g : B →+ C) (f : A →+ B) :
-    (g.comp f).primaryComponent p = (g.primaryComponent p).comp (f.primaryComponent p) := by
+theorem primaryComponentLinearMap_comp (g : B →+ C) (f : A →+ B) :
+    (g.comp f).primaryComponentLinearMap p =
+      (g.primaryComponentLinearMap p).comp (f.primaryComponentLinearMap p) := by
   ext x
   simp
 
@@ -371,7 +369,7 @@ and norm on finite class groups. -/
 theorem _root_.AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange (f : A →+ B)
     (t : ℤ_[p] ⊗[ℤ] A) :
     padicIntTensorEquivPrimaryComponent p B (f.toIntLinearMap.baseChange ℤ_[p] t) =
-      f.primaryComponent p (padicIntTensorEquivPrimaryComponent p A t) := by
+      f.primaryComponentLinearMap p (padicIntTensorEquivPrimaryComponent p A t) := by
   obtain ⟨x, rfl⟩ := (padicIntTensorEquivPrimaryComponent p A).symm.surjective t
   rw [LinearEquiv.apply_symm_apply, ← LinearEquiv.eq_symm_apply]
   simp
@@ -379,8 +377,9 @@ theorem _root_.AddMonoidHom.padicIntTensorEquivPrimaryComponent_baseChange (f : 
 /-- Restriction commutes with primary projection, even if the homomorphism changes
 the order of the element. -/
 @[simp]
-theorem _root_.AddMonoidHom.primaryComponent_apply_proj (f : A →+ B) (x : A) :
-    f.primaryComponent p (primaryComponentProj p A x) = primaryComponentProj p B (f x) := by
+theorem _root_.AddMonoidHom.primaryComponentLinearMap_apply_proj (f : A →+ B) (x : A) :
+    f.primaryComponentLinearMap p (primaryComponentProj p A x) =
+      primaryComponentProj p B (f x) := by
   simpa using (f.padicIntTensorEquivPrimaryComponent_baseChange ((1 : ℤ_[p]) ⊗ₜ[ℤ] x)).symm
 
 end TauCeti.AddCommGroup

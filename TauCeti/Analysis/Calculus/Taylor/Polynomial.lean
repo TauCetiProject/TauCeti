@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.Taylor
 public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
+import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Topology.Instances.RealVectorSpace
+import TauCeti.Analysis.Calculus.Taylor.Integral
 
 /-!
 # Multivariate Taylor polynomials
@@ -29,6 +32,11 @@ and records its basic properties:
   weighted by the `m`th power of the distance from `x`, times `‖x - y‖ / m!`;
 * for a `C^m` function on an open set, the Taylor polynomial is jointly continuous in its centre and
   in the point at which it is evaluated;
+* the Taylor polynomial is linear in the function and depends only on its germ at the centre, and
+  away from the centre it grows at most like the next power of the distance; so the remainder
+  `u - w T^m_y u` after Taylor subtraction with a bounded cutoff `w` equal to one near `y` is
+  `O(‖x - y‖ ^ (m + 1))` everywhere;
+* the Taylor polynomial commutes with composition on the right by a continuous linear map;
 * the Taylor polynomial of degree two is written in terms of `fderiv`, and the Taylor polynomials of
   a function of a real variable are Mathlib's `taylorWithinEval`;
 * the second-order remainder of a `C²` function, written in terms of `fderiv`, is jointly continuous
@@ -45,6 +53,12 @@ integral remainder is the starting point of the Sobolev representation formula f
 ## Main declarations
 
 * `TauCeti.taylorPolynomial`: the Taylor polynomial of degree `m` of `u` centred at `y`.
+* `TauCeti.taylorPolynomial_add`, `TauCeti.taylorPolynomial_const_smul`,
+  `Filter.EventuallyEq.taylorPolynomial_eq`: linearity, and dependence on the germ only.
+* `TauCeti.taylorPolynomial_comp_continuousLinearMap`: composition with a continuous linear map.
+* `TauCeti.norm_taylorPolynomial_le_of_le_norm`: the growth bound away from the centre.
+* `TauCeti.exists_norm_sub_smul_taylorPolynomial_le`: the bound for Taylor subtraction with a
+  cutoff.
 * `TauCeti.sub_taylorPolynomial_eq_integral`: the integral form of the remainder.
 * `TauCeti.sub_taylorPolynomial_eq_integral_rev`: the reversed integral form of the remainder.
 * `TauCeti.eNorm_sub_taylorPolynomial_le_lintegral`: the pointwise norm bound for the remainder.
@@ -70,7 +84,7 @@ public section
 
 noncomputable section
 
-open scoped Nat ENNReal
+open scoped Nat ENNReal Topology
 open MeasureTheory Set
 
 namespace TauCeti
@@ -110,6 +124,123 @@ theorem taylorPolynomial_self (m : ℕ) (u : E → F) (y : E) : taylorPolynomial
   | succ m ih =>
     rw [taylorPolynomial_succ, ih, sub_self,
       (iteratedFDeriv ℝ (m + 1) u y).map_coord_zero 0 rfl, smul_zero, add_zero]
+
+/-- The Taylor polynomial depends only on the germ of the function at the centre. -/
+theorem _root_.Filter.EventuallyEq.taylorPolynomial_eq {m : ℕ} {u v : E → F} {y : E}
+    (h : u =ᶠ[𝓝 y] v) : taylorPolynomial m u y = taylorPolynomial m v y := by
+  ext x
+  simp only [taylorPolynomial_apply, (h.iteratedFDeriv ℝ _).eq_of_nhds]
+
+/-- The Taylor polynomial of the zero function is zero. -/
+@[simp]
+theorem taylorPolynomial_zero_right (m : ℕ) (y : E) :
+    taylorPolynomial m (0 : E → F) y = 0 := by
+  ext x
+  simp [taylorPolynomial_apply]
+
+/-- The Taylor polynomial is additive in the function. -/
+theorem taylorPolynomial_add {m : ℕ} {u v : E → F} {y : E} (hu : ContDiffAt ℝ m u y)
+    (hv : ContDiffAt ℝ m v y) :
+    taylorPolynomial m (u + v) y = taylorPolynomial m u y + taylorPolynomial m v y := by
+  ext x
+  simp only [taylorPolynomial_apply, Pi.add_apply, ← Finset.sum_add_distrib, ← smul_add]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hjm : (j : WithTop ℕ∞) ≤ m := mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  rw [iteratedFDeriv_add_apply (hu.of_le hjm) (hv.of_le hjm),
+    add_apply]
+
+/-- The Taylor polynomial commutes with multiplying the function by a constant. -/
+theorem taylorPolynomial_const_smul {R : Type*} [DistribSMul R F] [ContinuousConstSMul R F]
+    {m : ℕ} {u : E → F} {y : E} (c : R) (hu : ContDiffAt ℝ m u y) :
+    taylorPolynomial m (c • u) y = c • taylorPolynomial m u y := by
+  -- A continuous additive action commutes with real scalars.
+  have : SMulCommClass ℝ R F := ⟨fun t c' x ↦
+    (map_real_smul (DistribSMul.toAddMonoidHom F c') (continuous_const_smul c') t x).symm⟩
+  ext x
+  simp only [taylorPolynomial_apply, Pi.smul_apply, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  have hjm : (j : WithTop ℕ∞) ≤ m := mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  rw [iteratedFDeriv_const_smul_apply (hu.of_le hjm), smul_apply,
+    smul_comm ((j ! : ℝ)⁻¹) c]
+
+/-- The Taylor polynomial of `g ∘ L`, for a continuous linear map `L` and a function `g` that is
+`C^m` at `L y`, is the Taylor polynomial of `g` centred at `L y`, evaluated at `L x`. -/
+theorem taylorPolynomial_comp_continuousLinearMap {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {m : ℕ} {g : E' → F} (L : E →L[ℝ] E') {y : E}
+    (hg : ContDiffAt ℝ m g (L y)) (x : E) :
+    taylorPolynomial m (g ∘ L) y x = taylorPolynomial m g (L y) (L x) := by
+  obtain ⟨u, hu, hyu, hgu⟩ := hg.contDiffOn' le_rfl (by simp)
+  rw [insert_eq_of_mem (mem_univ _), univ_inter] at hgu
+  have hu' : IsOpen (L ⁻¹' u) := hu.preimage L.continuous
+  simp only [taylorPolynomial_apply]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [← iteratedFDerivWithin_of_isOpen k hu' hyu, ← iteratedFDerivWithin_of_isOpen k hu hyu,
+    L.iteratedFDerivWithin_comp_right hgu hu.uniqueDiffOn hu'.uniqueDiffOn hyu
+      (mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))]
+  simp [map_sub]
+
+/-- Away from its centre `y`, the Taylor polynomial of degree `m` grows at most like
+`‖x - y‖ ^ (m + 1)`: if the derivatives of `u` of order at most `m` are bounded by `M` at `y`, then
+its norm is at most `(m + 1) M (r⁻¹ ‖x - y‖) ^ (m + 1)` outside the ball of radius `r ≤ 1`. -/
+theorem norm_taylorPolynomial_le_of_le_norm {m : ℕ} {u : E → F} {y x : E} {M r : ℝ}
+    (hM : ∀ j ≤ m, ‖iteratedFDeriv ℝ j u y‖ ≤ M) (hr : 0 < r) (hr1 : r ≤ 1) (hx : r ≤ ‖x - y‖) :
+    ‖taylorPolynomial m u y x‖ ≤ (m + 1) * M * (r⁻¹ * ‖x - y‖) ^ (m + 1) := by
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 m.zero_le)
+  have h1 : 1 ≤ r⁻¹ * ‖x - y‖ := by rwa [inv_mul_eq_div, one_le_div hr]
+  have h2 : ‖x - y‖ ≤ r⁻¹ * ‖x - y‖ :=
+    le_mul_of_one_le_left (norm_nonneg _) ((one_le_inv₀ hr).2 hr1)
+  rw [taylorPolynomial_apply]
+  calc _ ≤ ∑ _j ∈ Finset.range (m + 1), M * (r⁻¹ * ‖x - y‖) ^ (m + 1) := by
+        refine norm_sum_le_of_le _ fun j hj ↦ ?_
+        have hjk : j ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+        have hfac : ‖((j ! : ℝ))⁻¹‖ ≤ 1 := by
+          rw [norm_inv, Real.norm_natCast]
+          exact inv_le_one_of_one_le₀ (mod_cast j.factorial_pos)
+        have hterm : ‖iteratedFDeriv ℝ j u y fun _ ↦ x - y‖ ≤ M * (r⁻¹ * ‖x - y‖) ^ (m + 1) :=
+          calc _ ≤ ‖iteratedFDeriv ℝ j u y‖ * ‖x - y‖ ^ j := by
+                simpa using (iteratedFDeriv ℝ j u y).le_opNorm fun _ ↦ x - y
+            _ ≤ M * (r⁻¹ * ‖x - y‖) ^ j := by gcongr; exact hM j hjk
+            _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ h1 (by lia)) hM0
+        rw [norm_smul]
+        exact (mul_le_of_le_one_left (norm_nonneg _) hfac).trans hterm
+    _ = _ := by simp [mul_assoc]
+
+/-- **Taylor subtraction with a cutoff.** Let `w` be bounded and equal to one near `a`. The
+remainder `u - w T^k_a u` of a function `u` of class `C^(k + 1)`, whose derivatives of order at most
+`k + 1` are bounded by `M`, is at most `C M ‖x - a‖ ^ (k + 1)` for all `x`, with `C` independent
+of `u`. -/
+theorem exists_norm_sub_smul_taylorPolynomial_le {w : E → ℝ} {a : E} {W : ℝ}
+    (hW : ∀ x, |w x| ≤ W) (hw : ∀ᶠ x in 𝓝 a, w x = 1) (k : ℕ) :
+    ∃ C, 0 ≤ C ∧ ∀ (u : E → F) (M : ℝ), ContDiff ℝ (k + 1) u →
+      (∀ j ≤ k + 1, ∀ x, ‖iteratedFDeriv ℝ j u x‖ ≤ M) →
+      ∀ x, ‖u x - w x • taylorPolynomial k u a x‖ ≤ C * M * ‖x - a‖ ^ (k + 1) := by
+  obtain ⟨r₀, hr₀, hball⟩ := Metric.eventually_nhds_iff_ball.1 hw
+  set r := min r₀ 1
+  have hr : 0 < r := lt_min hr₀ one_pos
+  have hW0 : 0 ≤ W := (abs_nonneg _).trans (hW a)
+  refine ⟨1 + (1 + W) * ((k + 1) * r⁻¹ ^ (k + 1)), by positivity, fun u M hu hM x ↦ ?_⟩
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (Nat.zero_le _) a)
+  have hrem : ‖u x - taylorPolynomial k u a x‖ ≤ M * ‖x - a‖ ^ (k + 1) := by
+    have h := norm_map_add_sub_sum_iteratedFDeriv_le (n := k) (y := x - a)
+      (fun t _ ↦ hu.contDiffAt) (fun t _ ↦ hM (k + 1) le_rfl (a + t • (x - a)))
+    rw [add_sub_cancel, ← taylorPolynomial_apply] at h
+    exact h.trans (div_le_self (by positivity) (mod_cast (k + 1).factorial_pos))
+  have hcut : ‖(1 - w x) • taylorPolynomial k u a x‖ ≤
+      (1 + W) * ((k + 1) * r⁻¹ ^ (k + 1)) * M * ‖x - a‖ ^ (k + 1) := by
+    rcases lt_or_ge ‖x - a‖ r with hx | hx
+    · rw [hball x (mem_ball_iff_norm.2 (hx.trans_le (min_le_left _ _))), sub_self,
+        zero_smul, norm_zero]
+      positivity
+    · have hwx : ‖1 - w x‖ ≤ 1 + W := (norm_sub_le _ _).trans (by simpa using hW x)
+      calc _ ≤ (1 + W) * ((k + 1) * M * (r⁻¹ * ‖x - a‖) ^ (k + 1)) := by
+            rw [norm_smul]
+            gcongr
+            exact norm_taylorPolynomial_le_of_le_norm (fun j hj ↦ hM j (by lia) a) hr
+              (min_le_right _ _) hx
+        _ = _ := by rw [mul_pow]; ring
+  calc _ = ‖(u x - taylorPolynomial k u a x) + (1 - w x) • taylorPolynomial k u a x‖ := by
+        congr 1; module
+    _ ≤ _ := (norm_add_le_of_le hrem hcut).trans_eq (by ring)
 
 /-- The Taylor polynomial of degree two, in terms of `fderiv`. -/
 theorem taylorPolynomial_two (u : E → F) (y x : E) :

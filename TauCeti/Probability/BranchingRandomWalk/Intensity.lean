@@ -183,7 +183,7 @@ theorem intensity_population_one [IsProbabilityMeasure L] :
     rw [fieldLaw_map_eval]
     exact AEMeasurable.tsum (aemeasurable_elim_slot hg.aemeasurable)
   have h (ω : Environment) : population 1 ω s = ∑' i, (ω [] i).elim 0 g := by
-    rw [population_one, Measure.sum_apply _ hs]
+    rw [population_one, childMeasure_def, Measure.sum_apply _ hs]
     congr 1 with i
     cases ω [] i <;> simp [g, Measure.dirac_apply' _ hs]
   have hmap := lintegral_map' hF

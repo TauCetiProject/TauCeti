@@ -45,7 +45,9 @@ Evaluating the reversal of `p` at `0` gives the leading coefficient of `p`, whic
 when `p` is, and at a nonzero point `w` of a field it gives `w ^ d p(w⁻¹)`, where `d` is the
 degree of `p`: the reversal is `p` read in the reciprocal coordinate. Conversely, if
 `q.eval c = c ^ d * p.eval c⁻¹` for infinitely many nonzero `c`, then `p` has degree at most `d`
-(`Polynomial.natDegree_le_of_eval_eq_pow_mul_eval_inv`).
+(`Polynomial.natDegree_le_of_eval_eq_pow_mul_eval_inv`). At a nonzero point `s` of a division
+semiring, the quotient of two polynomials of degree at most `N` at `s⁻¹` is the quotient of their
+reflections at `N` at `s` (`Polynomial.eval_inv_div_eval_inv`).
 
 The file also records how reversal interacts with products of monic polynomials and with the
 binomials `X ^ n - C a`, which together compute the reverse of a characteristic polynomial that
@@ -653,6 +655,15 @@ theorem eval_reverse_of_ne_zero [Field R] (p : R[X]) {w : R} (hw : w ≠ 0) :
   have h := eval₂_reverse_mul_pow (RingHom.id R) w⁻¹ p
   rw [invOf_eq_inv, inv_inv, eval₂_id, eval₂_id, inv_pow] at h
   rw [← h, mul_comm, inv_mul_cancel_right₀ (pow_ne_zero _ hw)]
+
+/-- At a nonzero point `s`, the quotient of two polynomials of degree at most `N` at `s⁻¹` is the
+quotient of their reflections at `N` at `s`: the quotient read in the reciprocal coordinate. -/
+theorem eval_inv_div_eval_inv [DivisionSemiring R] {p q : R[X]} {N : ℕ} (hp : p.natDegree ≤ N)
+    (hq : q.natDegree ≤ N) {s : R} (hs : s ≠ 0) :
+    p.eval s⁻¹ / q.eval s⁻¹ = (p.reflect N).eval s / (q.reflect N).eval s := by
+  have h (r : R[X]) (hr : r.natDegree ≤ N) : r.eval s⁻¹ = (r.reflect N).eval s * s⁻¹ ^ N := by
+    simpa [eval₂_id] using (r.eval₂_inv_reflect_mul_pow (RingHom.id R) (inv_ne_zero hs) hr).symm
+  rw [h p hp, h q hq, mul_div_mul_right _ _ (pow_ne_zero N (inv_ne_zero hs))]
 
 /-- If `q.eval c = c ^ d * p.eval c⁻¹` for every nonzero `c` in an infinite set `S`, then `p` has
 degree at most `d`. Otherwise the reverse of `p` would be `X ^ (p.natDegree - d) * q`, which
