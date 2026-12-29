@@ -19,6 +19,7 @@ import TauCeti.Analysis.Normed.Operator.Dense.Range
 import TauCeti.Data.ENNReal.Mul
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Synthesis
+import TauCeti.MeasureTheory.Function.SimpleFunc.Norm
 import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.Probability.RandomSums.Norm.Orthogonal
 import TauCeti.Probability.RandomSums.Norm.Symmetric
@@ -40,6 +41,10 @@ hence the projections onto random sums with independent Gaussian, sign or phase 
 * For independent standard Gaussian coordinates `a i`, the projection
   `F ↦ ∑ i, a i ⊗ ∫ conj (a i) • F` of `L²(μ; E)` has norm at most `τ`
   (`MeasureTheory.Measure.IsStandardGaussianLaw.enorm_finiteBiorthogonalProjection_le_tau`).
+* More generally, let the coordinates be independent with a common centered law of second absolute
+  moment one. If `c` times the norm of each of their sums is at most that of the Gaussian sum with
+  the same vectors, then `c` times the norm of the projection is at most `τ`
+  (`MeasureTheory.Measure.IsStandardGaussianLaw.mul_enorm_finiteBiorthogonalProjection_le_tau`).
 * For independent coordinates with a common unit law, such as random signs over `ℝ` or uniform
   phases over `ℂ`, the norm of this projection times the first absolute moment of a standard
   Gaussian is at most `τ`
@@ -102,16 +107,14 @@ private theorem IsStandardGaussianLaw.lawNorm_le_of_forall_dual_simpleFunc
 /-- A crude bound for the coefficients, which depends on the number of coordinates. It controls the
 error when a function is approximated in `L²`. -/
 private theorem IsStandardGaussianLaw.lawNorm_integral_conj_smul_le_sum_mul [NormedSpace ℝ E]
-    (hg : IsStandardGaussianLaw g) {f : ι → Ω → 𝕜} (hf : ∀ i, MemLp (f i) 2 μ) (F : Ω → E) :
+    (hg : IsStandardGaussianLaw g) (f : ι → Ω → 𝕜) (F : Ω → E) :
     lawNorm g 2 (fun i ↦ ∫ ω, conj (f i ω) • F ω ∂μ) ≤
       (∑ i, eLpNorm (f i) 2 μ) * eLpNorm F 2 μ := by
   have := hg.isProbabilityMeasure
   refine (lawNorm_le_eLpNorm_mul_sum_eNorm one_le_two _).trans ?_
   rw [hg.eLpNorm_id_two, one_mul, Finset.sum_mul]
-  refine Finset.sum_le_sum fun i _ ↦
-    (TauCeti.enorm_integral_smul_le (p := 2) (q := 2)).trans (mul_le_mul' (le_of_eq ?_) le_rfl)
-  exact eLpNorm_congr_norm_ae (hf i).star.aestronglyMeasurable (hf i).aestronglyMeasurable
-    (.of_forall fun ω ↦ RCLike.norm_conj _)
+  exact Finset.sum_le_sum fun i _ ↦ (TauCeti.enorm_integral_smul_le (p := 2) (q := 2)).trans
+    (mul_le_mul' (eLpNorm_conj (f i) 2 μ).le le_rfl)
 
 /-- **Gaussian type two bounds the coefficients of a vector-valued function.** Suppose synthesis
 with the scalar functions `f i` maps `ℓ²` to `L²(μ)` with norm at most `A`; for an orthonormal
@@ -137,14 +140,8 @@ theorem IsStandardGaussianLaw.lawNorm_integral_conj_smul_le [NormedSpace ℝ E] 
     simp only [hφ]
     exact ofReal_norm_toLp_integral_conj_mul_le h (φ.comp_memLp' hH)
   rcases eq_or_ne (tau E g 2 2 * A) ∞ with htop | htop
-  · rcases eq_or_ne (eLpNorm F 2 μ) 0 with h0 | h0
-    · have hF0 := (eLpNorm_eq_zero_iff two_ne_zero).1 h0
-      have hzero : (fun i ↦ ∫ ω, conj (f i ω) • F ω ∂μ) = 0 := by
-        funext i
-        exact integral_eq_zero_of_ae (hF0.mono fun ω hω ↦ by simp [hω])
-      simp [hzero]
-    · rw [htop, ENNReal.top_mul h0]
-      exact le_top
+  · rw [htop]
+    exact (hg.lawNorm_integral_conj_smul_le_sum_mul f F).trans (mul_le_mul' le_top le_rfl)
   -- Approximate `F` by simple functions; the coefficients converge by Hölder's inequality.
   set S := ∑ i, eLpNorm (f i) 2 μ
   have hS : S ≠ ∞ := ENNReal.sum_ne_top.2 fun i _ ↦ (hf i).eLpNorm_ne_top
@@ -162,7 +159,7 @@ theorem IsStandardGaussianLaw.lawNorm_integral_conj_smul_le [NormedSpace ℝ E] 
     rw [sub_sub_cancel] at h
     exact h.trans (add_le_add le_rfl hFH.le)
   have herr : lawNorm g 2 (fun i ↦ ∫ ω, conj (f i ω) • (F - ⇑H) ω ∂μ) ≤ S * ENNReal.ofReal ε :=
-    (hg.lawNorm_integral_conj_smul_le_sum_mul hf _).trans (mul_le_mul' le_rfl hFH.le)
+    (hg.lawNorm_integral_conj_smul_le_sum_mul f _).trans (mul_le_mul' le_rfl hFH.le)
   rw [hsplit]
   calc
     _ ≤ tau E g 2 2 * A * eLpNorm H 2 μ + S * ENNReal.ofReal ε :=
@@ -174,14 +171,31 @@ section Projection
 
 variable [NormedSpace ℝ E] [CompleteSpace E] {a : ι → Lp 𝕜 2 μ}
 
-/-- For independent coordinates with a centered law `ν` of second absolute moment one, a lower
-bound `c * lawNorm ν 2 x ≤ lawNorm g 2 x` turns the coefficient estimate into a bound for the
-projection onto the coefficient sums. -/
-private theorem mul_enorm_finiteBiorthogonalProjection_le_tau (hg : IsStandardGaussianLaw g)
-    [IsProbabilityMeasure ν] (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
+/-- Without coordinates the projection is zero. This case is separate because then the law of the
+coordinates need not be a probability measure. -/
+private theorem enorm_finiteBiorthogonalProjection_of_isEmpty [IsEmpty ι] :
+    ‖TauCeti.finiteBiorthogonalProjection a a (E := E)‖ₑ = 0 := by
+  have h : TauCeti.finiteBiorthogonalProjection a a (E := E) = 0 := by
+    ext1 F
+    simp [TauCeti.finiteBiorthogonalProjection_apply]
+  rw [h, ← ofReal_norm, norm_zero, ENNReal.ofReal_zero]
+
+/-- **Gaussian type two bounds the projection onto sums dominated by Gaussian sums.** Let the
+coordinates `a i` be independent with a common centered law `ν` of second absolute moment one. If
+`c` times the `L²` norm of every sum with coefficients of law `ν` is at most that of the Gaussian
+sum with the same vectors, then `c` times the norm of the projection
+`F ↦ ∑ i, a i ⊗ ∫ conj (a i) • F` of `L²(μ; E)` is at most the Gaussian type-two constant of
+`E`. -/
+theorem IsStandardGaussianLaw.mul_enorm_finiteBiorthogonalProjection_le_tau
+    (hg : IsStandardGaussianLaw g) (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (ha : ∀ i, HasLaw (a i) ν μ) {c : ℝ≥0∞}
     (hc : ∀ x : ι → E, c * lawNorm ν 2 x ≤ lawNorm g 2 x) :
     c * ‖TauCeti.finiteBiorthogonalProjection a a (E := E)‖ₑ ≤ tau E g 2 2 := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · rw [enorm_finiteBiorthogonalProjection_of_isEmpty, mul_zero]
+    exact zero_le
+  have : IsProbabilityMeasure ν := (ha i).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure
   have hsyn (b : EuclideanSpace 𝕜 ι) :
       eLpNorm (fun ω ↦ ∑ i, a i ω * b i) 2 μ ≤ (1 : ℝ≥0) * ENNReal.ofReal ‖b‖ := by
     have h := hi.eLpNorm_sum_smul_eq_lawNorm ha 2 b.ofLp
@@ -209,7 +223,7 @@ theorem IsStandardGaussianLaw.enorm_finiteBiorthogonalProjection_le_tau
     (ha : ∀ i, HasLaw (a i) g μ) :
     ‖TauCeti.finiteBiorthogonalProjection a a (E := E)‖ₑ ≤ tau E g 2 2 := by
   have := hg.isProbabilityMeasure
-  simpa only [one_mul] using mul_enorm_finiteBiorthogonalProjection_le_tau (c := 1) hg
+  simpa only [one_mul] using hg.mul_enorm_finiteBiorthogonalProjection_le_tau (c := 1)
     hg.integral_id hg.integral_norm_sq hi ha fun x ↦ (one_mul _).le
 
 /-- **Gaussian type two bounds the projection onto sums with unit coordinates.** For independent
@@ -217,11 +231,15 @@ coordinates `a i` with a common unit law, such as random signs over `ℝ` or uni
 the norm of the projection `F ↦ ∑ i, a i ⊗ ∫ conj (a i) • F` of `L²(μ; E)`, multiplied by the first
 absolute moment of a standard Gaussian, is at most the Gaussian type-two constant of `E`. -/
 theorem IsUnitLaw.eLpNorm_one_mul_enorm_finiteBiorthogonalProjection_le_tau
-    [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) (hg : IsStandardGaussianLaw g)
+    (hν : IsUnitLaw ν) (hg : IsStandardGaussianLaw g)
     (hi : iIndepFun (fun i ↦ ⇑(a i)) μ) (ha : ∀ i, HasLaw (a i) ν μ) :
     eLpNorm id 1 g * ‖TauCeti.finiteBiorthogonalProjection a a (E := E)‖ₑ ≤ tau E g 2 2 := by
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · rw [enorm_finiteBiorthogonalProjection_of_isEmpty, mul_zero]
+    exact zero_le
+  have : IsProbabilityMeasure ν := (ha i).isProbabilityMeasure_iff.1 hi.isProbabilityMeasure
   have := hg.isProbabilityMeasure
-  refine mul_enorm_finiteBiorthogonalProjection_le_tau hg hν.integral_id hν.integral_norm_sq hi ha
+  refine hg.mul_enorm_finiteBiorthogonalProjection_le_tau hν.integral_id hν.integral_norm_sq hi ha
     fun x ↦ ?_
   -- The comparison is stated for the Borel σ-algebra `RCLike.measurableSpace`.
   obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq

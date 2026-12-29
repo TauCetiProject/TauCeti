@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
+public import TauCeti.MeasureTheory.Function.SimpleFunc.Norm
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Lp.Weak.Basic
 import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -74,17 +73,6 @@ theorem eq_zero_of_eLpNorm_sum_smul_eq_zero {p B : ℝ≥0∞} {f : ι → Ω �
   simp only [map_sum, map_smul, smul_eq_mul] at hφ
   have ha : a = 0 := by simpa [hB] using (h a).trans hφ
   simpa [a] using congrArg (fun v : EuclideanSpace 𝕜 ι ↦ v i) ha
-
-/-- The `L²` seminorm of a square-integrable simple function after a continuous linear map `L` is
-the `ℓ²` norm of the images under `L` of its values, weighted by square roots of fibre masses. The
-weighted values do not depend on `L`. -/
-theorem SimpleFunc.eLpNorm_two_comp_eq {F : Type*} [NormedSpace ℝ E] [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (H : SimpleFunc Ω E) (hH : MemLp H 2 μ) (L : E →L[ℝ] F) :
-    eLpNorm (fun ω ↦ L (H ω)) 2 μ =
-      ENNReal.ofReal ‖WithLp.toLp 2 (fun c : H.range ↦ L (√(μ.real (H ⁻¹' {c.val})) • c.val))‖ := by
-  have he := (L.comp_memLp' hH).eLpNorm_two_eq_ofReal_sqrt_integral
-  simp only [Function.comp_def] at he
-  rw [he, H.integral_norm_sq_comp_eq_sum hH L, PiLp.norm_eq_of_L2]
 
 /-- The `L²` seminorm of synthesis with simple coefficients is the `ℓ²` norm of the
 row combinations weighted by square roots of fibre masses. The rows depend only on
@@ -153,14 +141,8 @@ theorem ofReal_norm_toLp_integral_conj_mul_le {p q : ℝ≥0∞} [p.HolderConjug
       _ ≤ eLpNorm (fun ω ↦ conj (∑ i, f i ω * a i)) p μ * eLpNorm u q μ :=
         TauCeti.enorm_integral_smul_le
       _ ≤ _ := by
-        have hm : AEStronglyMeasurable (fun ω ↦ ∑ i, f i ω * a i) μ :=
-          Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hf i).aestronglyMeasurable.mul_const _
-        have hs : eLpNorm (fun ω ↦ conj (∑ i, f i ω * a i)) p μ =
-            eLpNorm (fun ω ↦ ∑ i, f i ω * a i) p μ :=
-          eLpNorm_congr_norm_ae (RCLike.continuous_conj.comp_aestronglyMeasurable hm) hm
-            (.of_forall fun ω ↦ RCLike.norm_conj _)
-        rw [hs, mul_right_comm]
-        exact mul_le_mul' (h a) le_rfl
+        rw [mul_right_comm]
+        exact mul_le_mul' ((eLpNorm_conj _ p μ).trans_le (h a)) le_rfl
   rcases eq_or_ne (ENNReal.ofReal ‖a‖) 0 with h0 | h0
   · exact h0.trans_le zero_le
   · exact (ENNReal.mul_le_mul_iff_left h0 ENNReal.ofReal_ne_top).1 hle
