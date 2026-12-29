@@ -12,7 +12,7 @@ import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.Tactic.FieldSimp
-import TauCeti.RingTheory.Henselian.Basic
+import TauCeti.RingTheory.Jacobson.Polynomial
 import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.Polynomial.Basic
 
@@ -38,6 +38,8 @@ integral.
 * `Valuation.IsHenselConfiguration.existsUnique_isRoot`: over a henselian ring of integers, a
   polynomial in Hensel configuration at `a` has a unique root `b` with
   `v (b - a) ≤ v (f a / f' a)`.
+* `Valuation.IsHenselConfiguration.eq_of_isRoot`: over any valued field, `f` has at most one root
+  `b` with `v (b - a) ≤ v (f a / f' a)`.
 * `Valuation.IsHenselConfiguration.valuation_sub_eq`: every such root satisfies
   `v (b - a) = v (f a / f' a)`, over any valued field.
 
@@ -63,7 +65,7 @@ def IsHenselConfiguration (v : Valuation K Γ₀) (f : K[X]) (a : K) : Prop :=
   f.derivative.eval a ≠ 0 ∧ (f.eval a = 0 ∨ ∀ i, 2 ≤ i →
     v ((hasseDeriv i f).eval a) * v (f.eval a / f.derivative.eval a) ^ i < v (f.eval a))
 
-variable {v : Valuation K Γ₀} {f : K[X]} {a b : K}
+variable {v : Valuation K Γ₀} {f : K[X]} {a b c : K}
 
 /-- Unfolding lemma for `Valuation.IsHenselConfiguration`. -/
 theorem isHenselConfiguration_def :
@@ -194,32 +196,57 @@ theorem valuation_sub_eq (h : v.IsHenselConfiguration f a) (hb : f.IsRoot b)
   have hzu : IsUnit z := (residue_ne_zero_iff_isUnit z).1 fun h0 ↦ by simp [h0] at hz
   rw [add_sub_cancel_right, map_mul, hv.one_of_isUnit hzu, mul_one]
 
+/-- **Uniqueness of the nearby root.** If `f, a` is in Hensel configuration, then `f` has at most
+one root `b` with `v (b - a) ≤ v (f a / f' a)`. The ring of integers of `v` need not be henselian;
+when it is, such a root exists by `Valuation.IsHenselConfiguration.existsUnique_isRoot`. -/
+theorem eq_of_isRoot (h : v.IsHenselConfiguration f a) (hb : f.IsRoot b) (hc : f.IsRoot c)
+    (hba : v (b - a) ≤ v (f.eval a / f.derivative.eval a))
+    (hca : v (c - a) ≤ v (f.eval a / f.derivative.eval a)) : b = c := by
+  by_cases hfa : f.eval a = 0
+  · have hba' : b = a := by simpa [hfa, sub_eq_zero] using hba
+    have hca' : c = a := by simpa [hfa, sub_eq_zero] using hca
+    rw [hba', hca']
+  have hv := valuationSubring.integers v
+  obtain ⟨g, hg, hgf⟩ := h.exists_rescaled hv hfa
+  obtain ⟨z, hbz⟩ := hv.exists_eq_mul_of_le hba
+  obtain ⟨w, hcw⟩ := hv.exists_eq_mul_of_le hca
+  obtain rfl := sub_eq_iff_eq_add.1 hbz
+  obtain rfl := sub_eq_iff_eq_add.1 hcw
+  have hz := (hgf z).2 hb
+  have hw := (hgf w).2 hc
+  -- Both `z` and `w` reduce to the simple root `-1` of `1 + Y`, so they coincide.
+  have hres {y} (hy : g.IsRoot y) : 1 + residue _ y = 0 := by
+    simpa [hg, hy.eq_zero] using eval_map_apply (residue _) y (p := g)
+  have hzw : z - w ∈ maximalIdeal v.valuationSubring := by
+    rw [← residue_eq_zero_iff, _root_.map_sub, sub_eq_zero]
+    exact add_left_cancel ((hres hz).trans (hres hw).symm)
+  have hder : IsUnit (g.derivative.eval w) := by
+    rw [← residue_ne_zero_iff_isUnit]
+    simp [← eval_map_apply, ← derivative_map, hg]
+  have hzw' : z - w = 0 := by
+    simpa [hz.eq_zero, hw.eq_zero] using g.eval_sub_eval_mem_iff_sub_mem (K := ⊥)
+      ((ringJacobson_eq_maximalIdeal v.valuationSubring).ge hzw) hder
+  rw [sub_eq_zero.1 hzw']
+
 /-- **Hensel configurations have roots in henselian fields.** Suppose that the ring of integers of
 `v` is henselian. If `f, a` is in Hensel configuration, then `f` has a unique root `b` with
 `v (b - a) ≤ v (f a / f' a)`. In fact `v (b - a) = v (f a / f' a)`, by
-`Valuation.IsHenselConfiguration.valuation_sub_eq`. -/
+`Valuation.IsHenselConfiguration.valuation_sub_eq`. Uniqueness holds over any valued field, by
+`Valuation.IsHenselConfiguration.eq_of_isRoot`. -/
 theorem existsUnique_isRoot [HenselianLocalRing O] (hv : v.Integers O)
     (h : v.IsHenselConfiguration f a) :
     ∃! b, f.IsRoot b ∧ v (b - a) ≤ v (f.eval a / f.derivative.eval a) := by
+  refine existsUnique_of_exists_of_unique ?_ fun b c hb hc ↦ h.eq_of_isRoot hb.1 hc.1 hb.2 hc.2
   by_cases hfa : f.eval a = 0
-  · exact ⟨a, by simp [hfa], fun b hb ↦ by simpa [hfa, sub_eq_zero] using hb.2⟩
+  · exact ⟨a, by simp [hfa]⟩
   obtain ⟨g, hg, hgf⟩ := h.exists_rescaled hv hfa
-  have hres (z : O) : residue O (g.eval z) = 1 + residue O z := by
-    simp [← eval_map_apply, hg]
-  have hder : IsUnit (g.derivative.eval (-1)) := by
-    rw [← residue_ne_zero_iff_isUnit]
-    simp [← eval_map_apply, ← derivative_map, hg]
-  -- The roots of `f` near `a` correspond to the integral roots of `g`, which all reduce to `-1`.
-  obtain ⟨z, ⟨hz, -⟩, hz_unique⟩ := existsUnique_isRoot_sub_mem (J := maximalIdeal O) g (a₀ := -1)
-    ((residue_eq_zero_iff _).1 (by simp [hres])) (hder.map _)
-  refine ⟨_, ⟨(hgf z).1 hz, ?_⟩, fun b ⟨hb, hba⟩ ↦ ?_⟩
-  · rw [add_sub_cancel_right, map_mul]
-    exact mul_le_of_le_one_right' (hv.map_le_one z)
-  · obtain ⟨w, hbw⟩ := hv.exists_eq_mul_of_le hba
-    obtain rfl := sub_eq_iff_eq_add.1 hbw
-    have hw := (hgf w).2 hb
-    rw [hz_unique w ⟨hw, (residue_eq_zero_iff _).1
-      (by simpa [hw.eq_zero, add_comm] using (hres w).symm)⟩]
+  -- Lift the simple residue root `-1` of `1 + Y` to an integral root of `g`.
+  obtain ⟨z, hz, -⟩ := HenselianLocalRing.exists_isRoot (f := g) (a₀ := -1)
+    (by rw [← residue_eq_zero_iff]; simp [← eval_map_apply, hg])
+    (by rw [← residue_ne_zero_iff_isUnit]; simp [← eval_map_apply, ← derivative_map, hg])
+  refine ⟨_, (hgf z).1 hz, ?_⟩
+  rw [add_sub_cancel_right, map_mul]
+  exact mul_le_of_le_one_right' (hv.map_le_one z)
 
 end IsHenselConfiguration
 
