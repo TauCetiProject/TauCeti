@@ -54,7 +54,9 @@ take their familiar Hermitian form, because inversion conjugates character value
   function `θ` on a subgroup `N`.
 * `TauCeti.characterTable`: the character table of `G`.
 * `TauCeti.basisIrreducibleCharacter`: its rows, as a basis of the class functions, so that
-  `TauCeti.linearIndependent_irreducibleCharacter` holds in `G → k`.
+  `TauCeti.linearIndependent_irreducibleCharacter` holds in `G → k` and every class function is a
+  unique combination of the irreducible characters
+  (`TauCeti.ClassFunction.existsUnique_eq_sum_mul_irreducibleCharacters`).
 
 ## Main results
 
@@ -282,6 +284,13 @@ noncomputable def irreducibleCharacter (i : Fin (Nat.card (ConjClasses G))) : G 
 theorem coe_finEquivIrreducibleCharacters_apply (i : Fin (Nat.card (ConjClasses G))) :
     (finEquivIrreducibleCharacters k G i : G → k) = irreducibleCharacter k i :=
   (rfl)
+
+/-- The irreducible character at the position of `χ` in the chosen enumeration is `χ`. -/
+@[simp]
+theorem irreducibleCharacter_finEquivIrreducibleCharacters_symm_apply
+    (χ : irreducibleCharacters k G) :
+    irreducibleCharacter k ((finEquivIrreducibleCharacters k G).symm χ) = χ :=
+  congrArg Subtype.val ((finEquivIrreducibleCharacters k G).apply_symm_apply χ)
 
 /-- Every enumerated character is an irreducible character. -/
 @[simp]
@@ -526,6 +535,22 @@ theorem linearIndependent_irreducibleCharacter :
     simp
   rw [h]
   exact (basisIrreducibleCharacter k G).linearIndependent.map' _ (Submodule.ker_subtype _)
+
+/-- **Every class function is a unique combination of the irreducible characters.** This is the
+basis `TauCeti.basisIrreducibleCharacter`, indexed by the set of irreducible characters instead of
+an enumeration of it. -/
+theorem ClassFunction.existsUnique_eq_sum_mul_irreducibleCharacters
+    [Fintype (irreducibleCharacters k G)] (f : ClassFunction k G) :
+    ∃! a : irreducibleCharacters k G → k,
+      ∀ g, f.val g = ∑ χ : irreducibleCharacters k G, a χ * (χ : G → k) g := by
+  let b := (basisIrreducibleCharacter k G).reindex (finEquivIrreducibleCharacters k G)
+  -- The condition on `a` says that `a` is the coordinate vector of `f` in the basis `b`.
+  have key (a : irreducibleCharacters k G → k) :
+      (∀ g, f.val g = ∑ χ : irreducibleCharacters k G, a χ * (χ : G → k) g) ↔
+        a = b.equivFun f := by
+    rw [← LinearEquiv.symm_apply_eq, Basis.equivFun_symm_apply, Subtype.ext_iff, funext_iff]
+    simp [b, eq_comm]
+  simp only [key, existsUnique_eq]
 
 end Table
 

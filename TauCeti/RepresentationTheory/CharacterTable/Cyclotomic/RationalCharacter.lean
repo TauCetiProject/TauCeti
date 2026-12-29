@@ -203,37 +203,21 @@ theorem existsUnique_eq_sum_mul_rationalCharacter {f : G → k}
   have := Fintype.ofFinite (irreducibleCharacters k G)
   have : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.2 Nat.card_pos.ne')
   -- Expand `f` in the irreducible characters.
-  obtain ⟨a, ha⟩ : ∃ a : irreducibleCharacters k G → k,
-      ∀ g, f g = ∑ χ : irreducibleCharacters k G, a χ * (χ : G → k) g := by
-    let b := (basisIrreducibleCharacter k G).reindex (finEquivIrreducibleCharacters k G)
-    let F : ClassFunction k G := ⟨f, ClassFunction.mem_iff.2 fun g h ↦
-      hf _ _ (isConj_iff.2 ⟨h, rfl⟩ : IsConj g _).symm.divisionSetoid⟩
-    have hb (χ : irreducibleCharacters k G) (g : G) : (b χ).val g = (χ : G → k) g := by
-      rw [Basis.reindex_apply, basisIrreducibleCharacter_apply,
-        ← coe_finEquivIrreducibleCharacters_apply, Equiv.apply_symm_apply]
-    refine ⟨b.repr F, fun g ↦ ?_⟩
-    have h := congrFun (congrArg Subtype.val (b.sum_repr F)) g
-    simp only [Submodule.coe_sum, Submodule.coe_smul, Finset.sum_apply, Pi.smul_apply,
-      smul_eq_mul, hb] at h
-    exact h.symm
+  obtain ⟨a, ha, huniq⟩ := ClassFunction.existsUnique_eq_sum_mul_irreducibleCharacters
+    (⟨f, ClassFunction.mem_iff.2 fun g h ↦
+      hf _ _ (isConj_iff.2 ⟨h, rfl⟩ : IsConj g _).symm.divisionSetoid⟩ : ClassFunction k G)
   -- The coefficients are constant on orbits, since the expansion is unique.
   have hac (χ ψ : irreducibleCharacters k G) (h : galoisConjSetoid k G χ ψ) : a χ = a ψ := by
     obtain ⟨n, hn, h⟩ := galoisConjSetoid_iff.1 h
     obtain rfl : powEquivIrreducibleCharacters hn χ = ψ :=
       Subtype.ext <| funext fun g ↦ by rw [powEquivIrreducibleCharacters_apply, h]
-    have hsum : ∑ χ, a χ • (χ : G → k) =
-        ∑ χ, a ((powEquivIrreducibleCharacters hn).symm χ) • (χ : G → k) := by
-      funext g
-      have hg := hf g (g ^ n) (divisionSetoid_pow g
-        (hn.coprime_dvd_right (Monoid.order_dvd_exponent g)))
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-      rw [← ha, hg, ha]
+    have ha' : a ∘ (powEquivIrreducibleCharacters hn).symm = a := huniq _ fun g ↦ by
+      refine (hf g (g ^ n) (divisionSetoid_pow g
+        (hn.coprime_dvd_right (Monoid.order_dvd_exponent g)))).trans ((ha (g ^ n)).trans ?_)
       exact Fintype.sum_equiv (powEquivIrreducibleCharacters hn) _ _ fun χ ↦ by simp
-    have hli : LinearIndependent k ((↑) : irreducibleCharacters k G → G → k) :=
-      linearIndependent_irreducibleCharacter.linearIndepOn_id' range_irreducibleCharacter
-    have := Fintype.linearIndependent_iffₛ.1 hli _ _ hsum (powEquivIrreducibleCharacters hn χ)
-    simpa using this.symm
-  exact ⟨Quotient.lift a hac, fun g ↦ by rw [ha, sum_mul_rationalCharacter]; rfl⟩
+    simpa using congrFun ha' (powEquivIrreducibleCharacters hn χ)
+  exact ⟨Quotient.lift a hac, fun g ↦
+    (ha g).trans (sum_mul_rationalCharacter (Quotient.lift a hac) g).symm⟩
 
 /-- The rows of the rational character table, read in the coefficient field, are a basis of the
 functions on the divisions. -/

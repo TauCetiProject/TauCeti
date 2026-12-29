@@ -34,9 +34,9 @@ The relation is also called rational conjugacy, and the divisions are also calle
   order, lie in one division exactly when `⟨x⟩` and `⟨y⟩` are conjugate subgroups.
 * `TauCeti.orderOf_eq_of_divisionSetoid`, `TauCeti.card_carrier_mk_eq_of_divisionSetoid`: the order
   of an element and the size of its conjugacy class are constant on divisions.
-* `TauCeti.natCard_division_le`, `TauCeti.natCard_division_eq_natCard_conjClasses_iff`: a finite
-  group has at most as many divisions as conjugacy classes, with equality exactly for rational
-  groups.
+* `TauCeti.natCard_division_le_natCard_conjClasses`,
+  `TauCeti.natCard_division_eq_natCard_conjClasses_iff`: a finite group has at most as many
+  divisions as conjugacy classes, with equality exactly for rational groups.
 
 ## References
 
@@ -150,7 +150,7 @@ theorem _root_.ConjClasses.toDivision_surjective :
   Quotient.ind fun x ↦ ⟨ConjClasses.mk x, ConjClasses.toDivision_mk x⟩
 
 /-- A group is rational exactly when each of its divisions is a single conjugacy class. -/
-theorem isRationalGroup_iff_injective_toDivision :
+theorem isRationalGroup_iff_toDivision_injective :
     IsRationalGroup G ↔
       Function.Injective (ConjClasses.toDivision : ConjClasses G → Division G) := by
   refine ⟨fun h ↦ ConjClasses.forall_isConj.2 fun x ↦ ConjClasses.forall_isConj.2 fun y hxy ↦ ?_,
@@ -161,13 +161,14 @@ theorem isRationalGroup_iff_injective_toDivision :
 
 variable (G) in
 /-- **A finite group has at most as many divisions as conjugacy classes.** -/
-theorem natCard_division_le [Finite G] : Nat.card (Division G) ≤ Nat.card (ConjClasses G) :=
+theorem natCard_division_le_natCard_conjClasses [Finite G] :
+    Nat.card (Division G) ≤ Nat.card (ConjClasses G) :=
   Nat.card_le_card_of_surjective _ (ConjClasses.toDivision_surjective G)
 
 /-- **A finite group has as many divisions as conjugacy classes exactly when it is rational.** -/
 theorem natCard_division_eq_natCard_conjClasses_iff [Finite G] :
     Nat.card (Division G) = Nat.card (ConjClasses G) ↔ IsRationalGroup G := by
-  rw [isRationalGroup_iff_injective_toDivision]
+  rw [isRationalGroup_iff_toDivision_injective]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · exact ((Nat.bijective_iff_surjective_and_card _).2
       ⟨ConjClasses.toDivision_surjective G, h.symm⟩).injective
