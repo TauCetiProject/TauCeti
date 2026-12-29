@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.MeanInequalities.DyadicCondensation
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Module.TypeCotype.Length
@@ -107,17 +108,10 @@ private theorem mem_dyadicBlock_iff {k : ℕ} {i : Fin n} :
     i ∈ dyadicBlock n k ↔ 2 ^ k ≤ (i : ℕ) + 1 ∧ (i : ℕ) + 1 < 2 ^ (k + 1) :=
   Nat.log_eq_iff (.inr ⟨one_lt_two, Nat.succ_ne_zero _⟩)
 
-/-- The index range `[2 ^ k - 1, 2 ^ (k + 1) - 1)` of the `k`-th dyadic block has `2 ^ k`
-elements. -/
-private theorem card_Ico_two_pow (k : ℕ) : (Ico (2 ^ k - 1) (2 ^ (k + 1) - 1)).card = 2 ^ k := by
-  rw [Nat.card_Ico, pow_succ]
-  have := Nat.one_le_two_pow (n := k)
-  omega
-
 /-- The `k`-th dyadic block has at most `2 ^ k` indices. -/
 private theorem card_filter_dyadicBlock_le (k : ℕ) :
     (univ.filter fun i : Fin n ↦ i ∈ dyadicBlock n k).card ≤ 2 ^ k := by
-  refine card_Ico_two_pow k ▸ card_le_card_of_injOn Fin.val (fun i hi ↦ ?_)
+  refine Nat.card_Ico_two_pow_sub_one k ▸ card_le_card_of_injOn Fin.val (fun i hi ↦ ?_)
     Fin.val_injective.injOn
   have hi' := mem_dyadicBlock_iff.mp (mem_filter.mp hi).2
   simp only [coe_Ico, Set.mem_Ico]
@@ -309,7 +303,7 @@ private theorem two_pow_mul_normSeq_sq_le (hν : MemLp id s ν) (hs : 1 ≤ s)
   calc
     (2 : ℝ≥0∞) ^ j * a (2 ^ (j + 1) - 1) ^ (2 : ℝ) =
         ∑ _i ∈ Ico (2 ^ j - 1) (2 ^ (j + 1) - 1), a (2 ^ (j + 1) - 1) ^ (2 : ℝ) := by
-      rw [sum_const, card_Ico_two_pow, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+      rw [sum_const, Nat.card_Ico_two_pow_sub_one, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
     _ ≤ ∑ i ∈ Ico (2 ^ j - 1) (2 ^ (j + 1) - 1), g i := by
       refine sum_le_sum fun i hi ↦ ?_
       rw [mem_Ico] at hi
