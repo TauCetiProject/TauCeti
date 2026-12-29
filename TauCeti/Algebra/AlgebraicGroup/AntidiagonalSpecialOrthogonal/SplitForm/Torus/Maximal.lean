@@ -104,8 +104,9 @@ theorem exists_eq_diagonal_torusCharacter_of_isDiag {A : Type w} [CommRing A] [A
         ⟨⟨i.rev, hlt⟩, Fin.ext rfl⟩
       have hinv : d i.rev = (d i)⁻¹ := eq_inv_of_mul_eq_one_right (hpair i)
       have hs : s (ULift.up k) = d i.rev := congrArg d hk
-      rw [← Fin.rev_rev i, ← hk, torusCharacter_diagonalTorusWeight_rev_castLE, hs, hinv, inv_inv,
-        hk, Fin.rev_rev]
+      have h := torusCharacter_diagonalTorusWeight_rev_castLE l s k
+      rw [hk, Fin.rev_rev] at h
+      rw [h, hs, hinv, inv_inv]
   refine ⟨s, congrArg _ (funext fun i ↦ ?_)⟩
   by_cases hi : i = i.rev
   · -- The middle entry: both diagonal matrices have determinant one.
@@ -185,17 +186,6 @@ section Even
 
 variable (n : ℕ) [NeZero n]
 
-/-- The matrix of a point of `SO(q_{2n})` has determinant one and preserves `q_{2n}`. -/
-theorem pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup {A : Type w} [CommRing A]
-    [Algebra R A]
-    (p : WithConv (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n →ₐ[R] A)) :
-    (QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
-        (CommHopfAlgCat.quotientPointsHom _ (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n)
-          (CommAlgCat.of R A) p) : GL (Fin (2 * n)) A) ∈
-      QuadraticOrthogonal.detKernelPointsSubgroup R (2 * n) (splitForm R (2 * n)) A := by
-  rw [← SplitFormUpperTriangular.pointsMulEquiv_mapPointsFunctor_evenRestriction]
-  exact SplitFormUpperTriangular.pointsMulEquiv_mapPointsFunctor_evenRestriction_mem R n p
-
 /-- **The points of the diagonal torus of `SO(q_{2n})`** are the points with a diagonal matrix, over
 every commutative ring. -/
 theorem mem_range_splitEvenDiagonalTorusPoints_iff_isDiag {A : Type w} [CommRing A] [Algebra R A]
@@ -212,7 +202,8 @@ theorem mem_range_splitEvenDiagonalTorusPoints_iff_isDiag {A : Type w} [CommRing
     exact isDiag_diagonal _
   · intro hp
     obtain ⟨s, hs⟩ := exists_eq_diagonal_torusCharacter_of_isDiag R (2 * n)
-      (pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup R n p) hp
+      (SplitFormUpperTriangular.pointsMulEquiv_quotientPointsHom_mem_detKernelPointsSubgroup R n p)
+      hp
     obtain ⟨t, rfl⟩ := (SplitTorus.pointsMulEquiv (R := R) (A := A)).surjective s
     refine ⟨t, CommHopfAlgCat.quotientPointsHom_injective _ _ _
       ((QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A).injective

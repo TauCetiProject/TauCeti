@@ -182,21 +182,22 @@ theorem splitForm_single (j : Fin l) (b : R) :
   · simp
 
 /-- **A diagonal matrix preserving `q_l` has mutually inverse entries in mirror-image positions**
-`i` and `i'`. For the middle index `i = i'` this says that the square of the entry is one. -/
+`i` and `i.rev`. For the middle index `i = i.rev` this says that the square of the entry is one. -/
 theorem mul_rev_eq_one_of_splitForm_diagonal_mulVec {d : Fin l → R}
     (hd : ∀ x, splitForm R l (diagonal d *ᵥ x) = splitForm R l x) (i : Fin l) :
     d i * d i.rev = 1 := by
   by_cases hi : i = i.rev
   · have h := hd (Pi.single i 1)
-    rwa [diagonal_mulVec_single, splitForm_single, splitForm_single, ite_eq_left hi,
-      ite_eq_left hi, mul_one, mul_one, congrArg (d i * d ·) hi] at h
+    rw [← hi]
+    simpa [diagonal_mulVec_single, splitForm_single, ite_eq_left hi] using h
   · have hpol : QuadraticMap.polar (splitForm R l) (diagonal d *ᵥ Pi.single i.rev 1)
         (diagonal d *ᵥ Pi.single i 1) =
         QuadraticMap.polar (splitForm R l) (Pi.single i.rev 1) (Pi.single i 1) := by
       simp only [QuadraticMap.polar, ← mulVec_add, hd]
     rw [diagonal_mulVec_single, diagonal_mulVec_single, polar_splitForm_single,
       polar_splitForm_single, ite_eq_right hi, ite_eq_right hi] at hpol
-    simpa only [Pi.single_eq_same, mul_one, mul_comm] using hpol
+    rw [mul_comm]
+    simpa using hpol
 
 end Single
 
