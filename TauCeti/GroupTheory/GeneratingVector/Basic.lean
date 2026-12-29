@@ -234,6 +234,18 @@ theorem map_b (e : G ≃* H) (v : GenVector G σ) (i : Fin σ.h) : (v.map e).b i
 @[simp]
 theorem map_c (e : G ≃* H) (v : GenVector G σ) (j : Fin σ.r) : (v.map e).c j = e (v.c j) := (rfl)
 
+/-- The handle entries of `v.map e` are the images under `e` of those of `v`. -/
+theorem map_a_eq_comp (e : G ≃* H) (v : GenVector G σ) : (v.map e).a = (e : G →* H) ∘ v.a :=
+  funext (map_a e v)
+
+/-- The handle entries of `v.map e` are the images under `e` of those of `v`. -/
+theorem map_b_eq_comp (e : G ≃* H) (v : GenVector G σ) : (v.map e).b = (e : G →* H) ∘ v.b :=
+  funext (map_b e v)
+
+/-- The branch entries of `v.map e` are the images under `e` of those of `v`. -/
+theorem map_c_eq_comp (e : G ≃* H) (v : GenVector G σ) : (v.map e).c = (e : G →* H) ∘ v.c :=
+  funext (map_c e v)
+
 @[simp]
 theorem map_refl (v : GenVector G σ) : v.map (MulEquiv.refl G) = v := by
   ext <;> simp
@@ -300,6 +312,18 @@ theorem smul_b (g : G) (v : GenVector G σ) (i : Fin σ.h) : (g • v).b i = g *
 @[simp]
 theorem smul_c (g : G) (v : GenVector G σ) (j : Fin σ.r) : (g • v).c j = g * v.c j * g⁻¹ :=
   (rfl)
+
+/-- The handle entries of `g • v` are those of `v` conjugated by `g`. -/
+theorem smul_a_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).a = MulAut.conj g • v.a :=
+  funext fun _ ↦ by simp [MulAut.conj_apply]
+
+/-- The handle entries of `g • v` are those of `v` conjugated by `g`. -/
+theorem smul_b_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).b = MulAut.conj g • v.b :=
+  funext fun _ ↦ by simp [MulAut.conj_apply]
+
+/-- The branch entries of `g • v` are those of `v` conjugated by `g`. -/
+theorem smul_c_eq_conj_smul (g : G) (v : GenVector G σ) : (g • v).c = MulAut.conj g • v.c :=
+  funext fun _ ↦ by simp [MulAut.conj_apply]
 
 /-- Simultaneous conjugation does not change the conjugacy class of a branch entry. -/
 theorem conjClassesMk_smul_c (g : G) (v : GenVector G σ) (j : Fin σ.r) :
