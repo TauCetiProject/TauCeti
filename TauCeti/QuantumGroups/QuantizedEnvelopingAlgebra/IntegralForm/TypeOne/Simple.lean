@@ -43,6 +43,10 @@ from `Δ(λ)` to the dual Weyl module is not proved here either.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.existsUnique_linearEquiv_simpleModule`:
   a simple type-1 module with a highest-weight vector `m` of dominant weight `λ` is isomorphic to
   `L(λ)`, by exactly one isomorphism that maps `m` to the image of `1 ⊗ v_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsHighestWeightVector.primitiveVectors_le_span` and
+  `TauCeti.QuantizedEnvelopingAlgebra.primitiveVectors_simpleModule_le_span`: every primitive vector
+  of a simple type-1 module with a highest-weight vector `a` is a multiple of `a`; the case of
+  `L(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.nonempty_simpleModule_linearEquiv_iff`: `L(λ) ≅ L(μ)` if and
   only if `λ = μ`, for `λ` dominant.
 * `TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat.simple_simpleObject`: a finite-dimensional
@@ -232,6 +236,47 @@ theorem IsHighestWeightVector.existsUnique_linearEquiv_simpleModule {M : Type*} 
   have := isSimpleModule_simpleModule k hlam
   hm.existsUnique_linearEquiv (isHighestWeightVector_simpleModuleHighestVector k hlam) h
     satisfiesWeightLaws_simpleModule
+
+/-- If a highest-weight vector `a` of weight `λ` generates the type-1 module `M`, the primitive
+vectors of weight `λ` are the multiples of `a`. -/
+theorem IsHighestWeightVector.primitiveVectors_eq_span {M : Type*} [AddCommGroup M] [Module k M]
+    [Module (IntegralFormBaseChange D k) M] [IsScalarTower k (IntegralFormBaseChange D k) M]
+    {G : InternalGrading k M X} {a : M} (ha : IsHighestWeightVector D G.piece lam a)
+    (h : SatisfiesWeightLaws D M G.piece)
+    (hgen : Submodule.span (IntegralFormBaseChange D k) {a} = ⊤) :
+    primitiveVectors D G lam = Submodule.span k {a} := by
+  refine le_antisymm (fun m hm => ?_) ((Submodule.span_singleton_le_iff_mem _ _).2
+    (mem_primitiveVectors.2 ⟨ha.mem, ha.dividedE_succ_smul⟩))
+  rw [← ha.piece_eq_span h hgen]
+  exact (mem_primitiveVectors.1 hm).1
+
+/-- **Every primitive vector of a simple type-1 module** with a highest-weight vector `a` is a
+multiple of `a`. -/
+theorem IsHighestWeightVector.primitiveVectors_le_span {M : Type*} [AddCommGroup M] [Module k M]
+    [Module (IntegralFormBaseChange D k) M] [IsScalarTower k (IntegralFormBaseChange D k) M]
+    [IsSimpleModule (IntegralFormBaseChange D k) M] {G : InternalGrading k M X} {a : M}
+    (ha : IsHighestWeightVector D G.piece lam a) (h : SatisfiesWeightLaws D M G.piece) (mu : X) :
+    primitiveVectors D G mu ≤ Submodule.span k {a} := by
+  intro m hm
+  obtain rfl | hm0 := eq_or_ne m 0
+  · exact zero_mem _
+  have hm' : IsHighestWeightVector D G.piece mu m :=
+    ⟨(mem_primitiveVectors.1 hm).1, (mem_primitiveVectors.1 hm).2, hm0⟩
+  rwa [← ha.primitiveVectors_eq_span h ha.span_eq_top,
+    ha.weight_unique hm' h ha.span_eq_top hm'.span_eq_top]
+
+variable (k) in
+/-- **Every primitive vector of `L(λ)`** is a multiple of the image of `1 ⊗ v_λ`. For `λ` not
+dominant, `L(λ) = 0`. -/
+theorem primitiveVectors_simpleModule_le_span (lam mu : X) :
+    primitiveVectors D (simpleModuleGrading D k lam) mu ≤
+      Submodule.span k {simpleModuleHighestVector D k lam} := by
+  by_cases hlam : D.IsDominant lam
+  · have := isSimpleModule_simpleModule k hlam
+    exact (isHighestWeightVector_simpleModuleHighestVector k hlam).primitiveVectors_le_span
+      satisfiesWeightLaws_simpleModule mu
+  · have := subsingleton_simpleModule_of_not_isDominant (k := k) hlam
+    exact fun m _ => Subsingleton.elim 0 m ▸ zero_mem _
 
 omit [DecidableEq X] in
 variable (k) in

@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
-import Mathlib.Algebra.Order.Group.Cone
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Maximal
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Spanning
 import TauCeti.RingTheory.Jacobson.Module.Largest
 import TauCeti.RingTheory.SimpleModule.Prod
@@ -356,27 +356,17 @@ finite-dimensional module the hypothesis holds by `InternalGrading.finite_piece_
 theorem SatisfiesWeightLaws.exists_isHighestWeightVector [Nontrivial M]
     (h : SatisfiesWeightLaws D M G.piece) (hfin : {μ | G.piece μ ≠ ⊥}.Finite) :
     ∃ lam m, IsHighestWeightVector D G.piece lam m := by
-  let _ : PartialOrder X :=
-    .ofAddSubmonoid (M := AddSubmonoid.closure (Set.range D.root)) fun _ hx hnx =>
-      D.eq_zero_of_mem_closure_of_neg_mem hx hnx
   have hne : {μ | G.piece μ ≠ ⊥}.Nonempty := by
     by_contra hemp
     have hbot : (⨆ μ, G.piece μ) = ⊥ :=
       iSup_eq_bot.mpr fun μ => by_contra fun hμ => hemp ⟨μ, hμ⟩
     rw [G.isInternal.submodule_iSup_eq_top] at hbot
     exact top_ne_bot hbot
-  obtain ⟨lam, hlam⟩ := hfin.exists_maximal hne
-  -- No weight is higher than `λ`.
-  have hmax (i : ι) (r : ℕ) : G.piece (lam + (r + 1) • D.root i) = ⊥ := by
-    by_contra hμ
-    have h1 := PartialOrder.ofAddSubmonoid_le_iff.mp (hlam.2 hμ
-      (PartialOrder.ofAddSubmonoid_le_iff.mpr (by
-        rw [add_sub_cancel_left]; exact D.nsmul_root_mem_closure i _)))
-    exact D.add_succ_nsmul_root_ne_zero h1 i r (by abel)
-  obtain ⟨m, hm, hm0⟩ := (Submodule.ne_bot_iff _).mp hlam.1
+  obtain ⟨lam, hlam, hmax⟩ := D.exists_mem_forall_add_succ_nsmul_root_notMem hfin hne
+  obtain ⟨m, hm, hm0⟩ := (Submodule.ne_bot_iff _).mp hlam
   refine ⟨lam, m, hm, fun i r => ?_, hm0⟩
   have := h.dividedE_smul_mem hm i (r + 1)
-  rwa [hmax, Submodule.mem_bot] at this
+  rwa [not_not.1 (hmax i r), Submodule.mem_bot] at this
 
 end Generated
 

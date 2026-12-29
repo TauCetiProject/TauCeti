@@ -6,18 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct.Grading
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
-# Contraction of the first factor of a tensor product of modules
+# Contraction of one factor of a tensor product of modules
 
 Let `A` be a bialgebra over a commutative semiring `R`, and let `M` and `N` be `A`-modules. A linear
 functional `ξ` on `M` gives the `R`-linear map `M ⊗ N → N`, `m ⊗ n ↦ ξ(m) n`. This file defines it
-on the module `BialgebraModule.Tensor R A M N` and describes it on composites. The map is not
-`A`-linear in general.
+on the module `BialgebraModule.Tensor R A M N` and describes it on composites. It also defines the
+contraction `m ⊗ n ↦ η(n) m` of the second factor with a functional `η` on `N`, which is
+`LinearMap.tensorComponent` on the native tensor product. The two maps are not `A`-linear in
+general.
 
 ## Main definitions
 
 * `TauCeti.BialgebraModule.contractFst`: the map `m ⊗ n ↦ ξ(m) n`.
+* `TauCeti.BialgebraModule.contractSnd`: the map `m ⊗ n ↦ η(n) m`.
 
 ## Main results
 
@@ -27,6 +32,10 @@ on the module `BialgebraModule.Tensor R A M N` and describes it on composites. T
   contraction of `(φ ⊗ id)(x) ∈ M ⊗ (V ⊗ N)` is the image of `x` under `(contraction ∘ φ) ⊗ id`.
 * `TauCeti.BialgebraModule.contractFst_mem_piece`: if `ξ` vanishes outside degree `p`, the
   contraction maps `(M ⊗ N)_(p + q)` to `N_q`.
+* `TauCeti.BialgebraModule.eq_of_forall_contractSnd_eq`: if `N` is projective over `R`, the
+  contractions of the second factor separate the points of `M ⊗ N`.
+* `TauCeti.BialgebraModule.apply_contractSnd`: contracting one factor and then the other gives the
+  same scalar in both orders.
 -/
 
 public section
@@ -74,6 +83,14 @@ theorem contractFst_tensorMap (ξ : Module.Dual R V) (f : M →ₗ[A] V) (g : N 
   | htmul m n => simp [LinearMap.map_smul_of_tower]
   | hadd x y hx hy => simp only [map_add, hx, hy]
 
+/-- The contraction of the first factor of `(M ⊗ V) ⊗ N`, after reassociation, contracts `M ⊗ V`. -/
+@[simp]
+theorem contractFst_assoc_tmul (ξ : Module.Dual R M) (y : Tensor R A M V) (n : N) :
+    contractFst A ξ (assoc R A M V N (tmul R A y n)) = tmul R A (contractFst A ξ y) n := by
+  induction y using Tensor.inductionOn with
+  | htmul m v => simp [smul_tmul']
+  | hadd y z hy hz => simp only [map_add, add_tmul, hy, hz]
+
 /-- **Two steps**: let `φ : B → M ⊗ V` be a linear map and `x ∈ B ⊗ N`. The `V ⊗ N`-valued
 contraction of `(φ ⊗ id)(x)` is the image of `x` under `(contraction ∘ φ) ⊗ id`. -/
 theorem contractFst_assoc_rTensor (ξ : Module.Dual R M) (φ : B →ₗ[R] Tensor R A M V)
@@ -82,13 +99,42 @@ theorem contractFst_assoc_rTensor (ξ : Module.Dual R M) (φ : B →ₗ[R] Tenso
         (φ.rTensor N (tensorEquiv R A B N x)))) =
       (tensorEquiv R A V N).symm ((contractFst A ξ ∘ₗ φ).rTensor N (tensorEquiv R A B N x)) := by
   induction x using Tensor.inductionOn with
-  | htmul b n =>
-    simp only [tensorEquiv_tmul, LinearMap.rTensor_tmul, tensorEquiv_symm_tmul,
-      LinearMap.comp_apply]
-    induction φ b using Tensor.inductionOn with
-    | htmul m v => simp [smul_tmul']
-    | hadd y z hy hz => simp only [map_add, add_tmul, hy, hz]
+  | htmul b n => simp
   | hadd x y hx hy => simp only [map_add, hx, hy]
+
+/-! ### The second factor -/
+
+/-- The contraction `M ⊗ N → M`, `m ⊗ n ↦ η(n) m`, of the second factor with a functional `η`. -/
+noncomputable def contractSnd (η : Module.Dual R N) : Tensor R A M N →ₗ[R] M :=
+  LinearMap.tensorComponent η ∘ₗ (tensorEquiv R A M N).toLinearMap
+
+/-- On the native tensor product, the contraction of the second factor is
+`LinearMap.tensorComponent`. -/
+theorem contractSnd_apply (η : Module.Dual R N) (x : Tensor R A M N) :
+    contractSnd A η x = LinearMap.tensorComponent η (tensorEquiv R A M N x) := (rfl)
+
+/-- The contraction of the second factor of a pure tensor. -/
+@[simp]
+theorem contractSnd_tmul (η : Module.Dual R N) (m : M) (n : N) :
+    contractSnd A η (tmul R A m n) = η n • m := by
+  simp [contractSnd_apply]
+
+/-- The contraction of the second factor of the image of a tensor under two intertwiners. -/
+theorem contractSnd_tensorMap (η : Module.Dual R P) (f : M →ₗ[A] V) (g : N →ₗ[A] P)
+    (x : Tensor R A M N) : contractSnd A η (tensorMap R A f g x) =
+      f (contractSnd A (η ∘ₗ g.restrictScalars R) x) := by
+  simp [contractSnd_apply]
+
+/-- **The contractions of the second factor separate points** if `N` is projective over `R`. -/
+theorem eq_of_forall_contractSnd_eq [Module.Projective R N] {x y : Tensor R A M N}
+    (h : ∀ η : Module.Dual R N, contractSnd A η x = contractSnd A η y) : x = y :=
+  (tensorEquiv R A M N).injective (TensorProduct.tensor_eq_of_forall_tensorComponent_eq h)
+
+/-- Contracting the second factor with `η` and then applying `ξ` is contracting the first factor
+with `ξ` and then applying `η`. -/
+theorem apply_contractSnd (ξ : Module.Dual R M) (η : Module.Dual R N) (x : Tensor R A M N) :
+    ξ (contractSnd A η x) = η (contractFst A ξ x) :=
+  LinearMap.congr_fun (LinearMap.comp_tensorComponent ξ η) (tensorEquiv R A M N x)
 
 end Basic
 
