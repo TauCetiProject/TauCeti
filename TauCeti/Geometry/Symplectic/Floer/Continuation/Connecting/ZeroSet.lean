@@ -30,9 +30,10 @@ is strictly differentiable at `0`, with derivative the linearized operator `D_w`
 The orbits need not be nondegenerate. Connecting trajectories are the case of data that do not
 depend on `s`.
 
-The section is the Floer operator of data truncated outside a neighbourhood of the values of `w`,
-which are bounded with their derivatives, uniformly on the cylinder. Its small zeros solve the
-original Floer equation almost everywhere, and such weak solutions are Floer cylinders
+The section is the Floer operator of data truncated outside a neighbourhood of the values of `w`
+(`TauCeti.SymplecticForm.exists_floerData_eventually_eq_and_bounds`), which are bounded with their
+derivatives, uniformly on the cylinder. Its small zeros solve the original Floer equation almost
+everywhere, and such weak solutions are Floer cylinders
 (`TauCeti.SymplecticForm.add_continuousValue_mem_connectingCylinderSet_iff_ae_floer`).
 
 ## References
@@ -60,9 +61,11 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- **Truncation of cylindrical Floer data near a compact set.** Smooth data `(J, 0, H)` of period
 one in `t` and cylindrical near the ends agree near a compact set `B₀` with data `(J', 0, H')` for
-which `J'`, the zeroth-order term of the Floer operator and their derivatives are bounded, and the
-derivatives Lipschitz, uniformly on the cylinder. -/
-private theorem exists_floerData_eventually_eq_and_bounds
+which `J'` and the derivatives of `J'` and of the zeroth-order term of the Floer operator are
+bounded, and the derivatives Lipschitz, uniformly on the cylinder. The new data at a point of the
+cylinder only depend on the old data at that point, so they are again periodic, and independent of
+`s` near the ends. -/
+theorem exists_floerData_eventually_eq_and_bounds
     (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : ∀ s t, H (s, t + 1) = H (s, t))
     (hJ : ContDiff ℝ (⊤ : ℕ∞)
@@ -72,6 +75,7 @@ private theorem exists_floerData_eventually_eq_and_bounds
       ContDiff ℝ 3 (uncurry H') ∧
       (∀ᶠ y in 𝓝ˢ B₀, ∀ z, J' z =ᶠ[𝓝 y] (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) ∧
         H' z =ᶠ[𝓝 y] H z) ∧
+      (∀ z z', J z = J z' → H z = H z' → J' z = J' z' ∧ H' z = H' z') ∧
       ∃ A : ℝ≥0, (∀ z y, ‖J' z y‖ ≤ A) ∧ (∀ z y, ‖fderiv ℝ (J' z) y‖ ≤ A) ∧
         (∀ z, LipschitzWith A (fderiv ℝ (J' z))) ∧
         (∀ z y, ‖fderiv ℝ (ω.floerZerothOrder J' (fun _ _ ↦ 0) H' z) y‖ ≤ A) ∧
@@ -87,7 +91,8 @@ private theorem exists_floerData_eventually_eq_and_bounds
   exact ⟨fun z y ↦ χ y • (J z y).toLinearMap.toContinuousLinearMap, fun z y ↦ χ y * H z y,
     (hχs (n := 2)).smul (hJ.of_le (by simp)), (hχs (n := 3)).mul (hH.of_le (by simp)),
     hχ1.eventually_nhdsSet.mono fun y hy z ↦
-      ⟨hy.mono fun y hy ↦ by simp [hy], hy.mono fun y hy ↦ by simp [hy]⟩, A, hbd⟩
+      ⟨hy.mono fun y hy ↦ by simp [hy], hy.mono fun y hy ↦ by simp [hy]⟩,
+    fun z z' hJz hHz ↦ ⟨by simp only [hJz], by simp only [hHz]⟩, A, hbd⟩
 
 variable (hq : 2 < q) (hqt : q ≠ ∞)
   (hcyl : IsCylindricalNearEnds J (fun _ _ ↦ 0) H Jm Jp Hm Hp R u₀)
@@ -118,7 +123,7 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
         ω.connectingCylinderSet J (fun _ _ ↦ 0) H B xm xp := by
   obtain ⟨⟨E, hwE⟩, -, -⟩ := mem_connectingCylinderSet.1 hw
   -- Truncate the data outside a neighbourhood of `B₀`.
-  obtain ⟨J', H', hJ', hH', hev, A, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
+  obtain ⟨J', H', hJ', hH', hev, -, A, hJC, hJ'K, hJ'L, hG'K, hG'L⟩ :=
     exists_floerData_eventually_eq_and_bounds (ω := ω) hcyl hH hHper hJ hJper hB₀
   have hJd (z : ℝ × ℝ) (y : V) : HasFDerivAt (J' z) (fderiv ℝ (J' z) y) y :=
     ((hJ'.comp (contDiff_const.prodMk contDiff_id)).differentiable two_ne_zero y).hasFDerivAt
@@ -137,10 +142,8 @@ theorem exists_hasStrictFDerivAt_eventually_eq_zero_iff_of_mem_connectingCylinde
     (μ := stripMeasure)
   have hww (z : ℝ × ℝ) := hev.self_of_nhdsSet _ (hwB₀ z) z
   refine ⟨ω.floerSection (continuousValue q) J' (fun _ _ ↦ 0) H' w, floerSection_zero .., ?_, ?_⟩
-  · have hcoeff : ω.floerJetCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) H w = ω.floerJetCoeff J' (fun _ _ ↦ 0) H' w := funext fun z ↦
-      ω.floerJetCoeff_congr_data_of_eventuallyEq w (hww z).1.symm .rfl (hww z).2.symm
-    rw [floerSobolevOperator_def, hcoeff, ← floerSobolevOperator_def]
+  · rw [ω.floerSobolevOperator_congr_data_of_eventuallyEq q w (fun z ↦ (hww z).1.symm)
+      (fun _ ↦ .rfl) fun z ↦ (hww z).2.symm]
     exact hasStrictFDerivAt_floerSection_zero hq hqt hJc hGc hJ'c hG'c hwm hwM hJC hJd hJ'K
       (LipschitzWith.uniformEquicontinuous _ A hJ'L) hGd hG'K
       (LipschitzWith.uniformEquicontinuous _ A hG'L) (fun z ↦ (hX z _).1) fun z ↦ (hX z _).2

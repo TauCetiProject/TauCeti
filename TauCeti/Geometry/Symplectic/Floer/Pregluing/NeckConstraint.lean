@@ -25,7 +25,8 @@ For points `zu`, `zv` and functionals `lu`, `lv` on `V`, the **neck constraints*
 are the two numbers `lu (ξ (zu - (R, 0)))` and `lv (ξ (zv + (R, 0)))`
 (`TauCeti.CylinderSobolev.neckConstraint`). They vanish exactly when `w_R + ξ` meets the
 hyperplanes `lu = lu (u zu)` and `lv = lv (v zv)` where `w_R` does
-(`TauCeti.CylinderSobolev.neckConstraint_eq_zero_iff`).
+(`TauCeti.CylinderSobolev.neckConstraint_eq_zero_iff`). Each of them is the condition
+`TauCeti.CylinderSobolev.pointConstraint` at one point of the plane.
 
 * **Approximate kernel.** If `ζ` lies in the kernel of `D_u`, then `D_{w_R}` of its translate
   `ζ(· + R, ·)` tends to zero as `R → ∞`, and likewise for the kernel of `D_v` and the translates by
@@ -62,6 +63,25 @@ namespace CylinderSobolev
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
   {q : ℝ≥0∞} [Fact (1 ≤ q)]
 
+/-- The linear condition `ξ ↦ l (ξ z)` on `W^{1,q}(ℝ × S¹, V)`, for a point `z` of the plane and a
+functional `l` on `V`, read through the continuous representative. -/
+noncomputable def pointConstraint (q : ℝ≥0∞) [Fact (1 ≤ q)] (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) :
+    W1p V q →L[ℝ] ℝ :=
+  (l.comp (BoundedContinuousFunction.evalCLM ℝ z)).comp (continuousValue q)
+
+/-- The condition at `z` reads the continuous representative at `z`. -/
+@[simp]
+theorem pointConstraint_apply (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) (ξ : W1p V q) :
+    pointConstraint q z l ξ = l (continuousValue q ξ z) :=
+  (rfl)
+
+/-- The conditions at the points of the plane are bounded independently of the point. -/
+theorem norm_pointConstraint_le (z : ℝ × ℝ) (l : V →L[ℝ] ℝ) :
+    ‖pointConstraint q z l‖ ≤ ‖l‖ * ‖continuousValue (V := V) q‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_
+  rw [mul_assoc]
+  exact l.le_opNorm_of_le (norm_continuousValue_apply_le_of_norm_le le_rfl z)
+
 /-- **The neck constraints.** For points `zu`, `zv` of the plane, functionals `lu`, `lv` on `V` and
 a gluing parameter `R`, the pair of linear conditions
 `ξ ↦ (lu (ξ (zu - (R, 0))), lv (ξ (zv + (R, 0))))` on `W^{1,q}(ℝ × S¹, V)`, read through the
@@ -69,8 +89,7 @@ continuous representative: one at the place where a pre-glued map runs through `
 it runs through `v zv`. -/
 noncomputable def neckConstraint (q : ℝ≥0∞) [Fact (1 ≤ q)] (zu zv : ℝ × ℝ)
     (lu lv : V →L[ℝ] ℝ) (R : ℝ) : W1p V q →L[ℝ] ℝ × ℝ :=
-  ((lu.comp (BoundedContinuousFunction.evalCLM ℝ (zu - (R, 0)))).prod
-    (lv.comp (BoundedContinuousFunction.evalCLM ℝ (zv + (R, 0))))).comp (continuousValue q)
+  (pointConstraint q (zu - (R, 0)) lu).prod (pointConstraint q (zv + (R, 0)) lv)
 
 /-- The neck constraints read the continuous representative at `zu - (R, 0)` and `zv + (R, 0)`. -/
 @[simp]
@@ -97,13 +116,8 @@ theorem neckConstraint_eq_zero_iff {x : ℝ → V} {u v : ℝ × ℝ → V} {zu 
 /-- The neck constraints are bounded independently of the gluing parameter. -/
 theorem norm_neckConstraint_le (zu zv : ℝ × ℝ) (lu lv : V →L[ℝ] ℝ) (R : ℝ) :
     ‖neckConstraint q zu zv lu lv R‖ ≤ max ‖lu‖ ‖lv‖ * ‖continuousValue (V := V) q‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun ξ ↦ ?_
-  have h (l : V →L[ℝ] ℝ) (z : ℝ × ℝ) :
-      ‖l (continuousValue q ξ z)‖ ≤ ‖l‖ * ‖continuousValue (V := V) q‖ * ‖ξ‖ := by
-    rw [mul_assoc]
-    exact l.le_opNorm_of_le (norm_continuousValue_apply_le_of_norm_le le_rfl z)
-  rw [neckConstraint_apply, Prod.norm_def]
-  refine max_le ((h lu _).trans ?_) ((h lv _).trans ?_)
+  rw [neckConstraint, ContinuousLinearMap.opNorm_prod, Prod.norm_def]
+  refine max_le ((norm_pointConstraint_le _ lu).trans ?_) ((norm_pointConstraint_le _ lv).trans ?_)
   · gcongr
     exact le_max_left _ _
   · gcongr

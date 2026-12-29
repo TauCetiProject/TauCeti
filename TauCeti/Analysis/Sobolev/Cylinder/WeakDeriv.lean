@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Periodization
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
+import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 
 /-!
 # Weak derivatives of the elements of `W^{1,p}` of the cylinder
@@ -56,6 +57,9 @@ jet are the weak derivatives of that representative on the whole plane, in the s
   By injectivity, an operator on `W^{1,p}` with closed range and a finite-dimensional kernel
   controls the norm together with the supremum of the continuous representative
   (`CylinderSobolev.exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_range`).
+* **Limits of bounded families.** A `C²` map to which the `C¹` representatives of a bounded family
+  in `W^{1,p}` converge pointwise, with their derivatives, represents an element of `W^{1,p}` with
+  the same bound (`TauCeti.CylinderSobolev.exists_norm_le_continuousValue_eq_of_tendsto`).
 
 The nonlinear Floer section of a map of the cylinder is formed on increments in `W^{1,p}`, `p > 2`;
 this file is the passage from such increments to the weak solutions of Cauchy–Riemann equations on
@@ -338,6 +342,39 @@ theorem exists_forall_norm_le_mul_norm_add_norm_continuousValue_of_isClosed_rang
   refine ContinuousLinearMap.exists_norm_le_mul_norm_add_norm_of_compact_estimate _ hP hC ?_
   rw [LinearMap.ker_eq_bot.2 (continuousValue_injective hp hpt)]
   exact disjoint_bot_right
+
+/-- **Balls of `W^{1,p}` are closed under pointwise convergence of first jets.** For
+`2 < p < ∞`, let `x_i ∈ W^{1,p}(ℝ × S¹, V)` have norm eventually at most `r` and `C¹` continuous
+representatives, which converge pointwise, with their derivatives, to a `C²` map `f` and its
+derivative. Then `f` is the continuous representative of an element of `W^{1,p}(ℝ × S¹, V)` of norm
+at most `r`. -/
+theorem exists_norm_le_continuousValue_eq_of_tendsto (hp : 2 < p) (hpt : p ≠ ∞) {ι : Type*}
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {x : ι → W1p V p} {r : ℝ}
+    (hr : ∀ᶠ i in l, ‖x i‖ ≤ r) (hx : ∀ i, ContDiff ℝ 1 (continuousValue p (x i))) {f : ℝ × ℝ → V}
+    (hf : ContDiff ℝ 2 f) (hlim : ∀ z, Tendsto (fun i ↦ continuousValue p (x i) z) l (𝓝 (f z)))
+    (hdlim : ∀ z, Tendsto (fun i ↦ fderiv ℝ (continuousValue p (x i)) z) l (𝓝 (fderiv ℝ f z))) :
+    ∃ y : W1p V p, ‖y‖ ≤ r ∧ ⇑(continuousValue p y) = f := by
+  have hper (s t : ℝ) : f (s, t + 1) = f (s, t) :=
+    tendsto_nhds_unique (hlim _) (by simpa only [continuousValue_add_one hp hpt] using hlim (s, t))
+  have hr0 : 0 ≤ r := hr.exists.elim fun _ hi ↦ (norm_nonneg _).trans hi
+  -- Fatou's lemma for the jets.
+  have hle : eLpNorm (jet f) p stripMeasure ≤ ENNReal.ofReal r := by
+    refine Lp.eLpNorm_le_of_ae_tendsto (u := l) (f := fun i ↦ jet (continuousValue p (x i)))
+      (hr.mono fun i hi ↦ ?_) (fun i ↦ (StripSobolev.continuous_jet (hx i)).aestronglyMeasurable)
+      (StripSobolev.continuous_jet (hf.of_le one_le_two)).aestronglyMeasurable
+      (.of_forall fun z ↦ ?_)
+    · rw [← eLpNorm_congr_ae (ae_eq_jet_continuousValue hp hpt (x i) (hx i))]
+      refine (ENNReal.le_ofReal_iff_toReal_le (Lp.eLpNorm_ne_top _) hr0).2 ?_
+      rwa [← Lp.norm_def]
+    · simp only [jet_apply]
+      have h (e : ℝ × ℝ) := ((ContinuousLinearMap.apply ℝ V e).continuous.tendsto _).comp (hdlim z)
+      exact (hlim z).prodMk_nhds ((h (1, 0)).prodMk_nhds (h (0, 1)))
+  have hj : MemLp (jet f) p stripMeasure :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_two.trans hp).ne').2 (hle.trans_lt ENNReal.ofReal_lt_top)
+  refine ⟨⟨_, toLp_jet_mem_W1p hpt hf hper hj⟩, ?_,
+    coe_continuousValue_eq_of_ae_eq_jet hp hpt hf.continuous hper _ hj.coeFn_toLp⟩
+  rw [← Submodule.norm_coe, Lp.norm_toLp]
+  exact ENNReal.toReal_le_of_le_ofReal hr0 hle
 
 end Plane
 
