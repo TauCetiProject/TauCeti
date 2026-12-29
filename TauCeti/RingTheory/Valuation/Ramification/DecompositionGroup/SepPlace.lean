@@ -103,12 +103,18 @@ private noncomputable abbrev algebraResidueField :
     Algebra (ResidueField O) (ResidueField w.place) :=
   (w.residueEmbedding.comp (algebraMap (ResidueField O) _)).toAlgebra
 
+private theorem algebraMap_algebraResidueField (x : ResidueField O) :
+    letI := w.algebraResidueField
+    algebraMap (ResidueField O) (ResidueField w.place) x =
+      w.residueEmbedding (algebraMap (ResidueField O) _ x) :=
+  rfl
+
 /-- The residue embedding as a map of algebras over the residue field of `O`. -/
 private noncomputable def residueEmbeddingₐ :
     letI := w.algebraResidueField
     SeparableClosure (ResidueField O) →ₐ[ResidueField O] ResidueField w.place :=
   letI := w.algebraResidueField
-  { w.residueEmbedding with commutes' := fun _ ↦ rfl }
+  { w.residueEmbedding with commutes' := fun x ↦ (w.algebraMap_algebraResidueField x).symm }
 
 private theorem residueEmbeddingₐ_apply (x : SeparableClosure (ResidueField O)) :
     w.residueEmbeddingₐ x = w.residueEmbedding x :=
@@ -128,8 +134,8 @@ private noncomputable def residueAut :
   letI := w.algebraResidueField
   haveI : SMulCommClass (w.place.decompositionSubgroup K) (ResidueField O)
       (ResidueField w.place) := ⟨fun d x y ↦ by
-    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
-    exact congrArg (· * _) (w.smul_algebraMap d x)⟩
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul', algebraMap_algebraResidueField,
+      smul_algebraMap]⟩
   MulSemiringAction.toAlgAut _ _ _
 
 private theorem residueAut_apply (d : w.place.decompositionSubgroup K) (x : ResidueField w.place) :
@@ -194,7 +200,7 @@ private theorem smul_eq_self_of_forall_smul_residueEmbedding {d : w.place.decomp
   let _ : Algebra (SeparableClosure (ResidueField O)) (ResidueField w.place) :=
     w.residueEmbedding.toAlgebra
   have : IsScalarTower (ResidueField O) (SeparableClosure (ResidueField O))
-    (ResidueField w.place) := .of_algebraMap_eq fun _ ↦ rfl
+    (ResidueField w.place) := .of_algebraMap_eq w.algebraMap_algebraResidueField
   have : Algebra.IsAlgebraic (SeparableClosure (ResidueField O)) (ResidueField w.place) :=
     Algebra.IsAlgebraic.tower_top (K := ResidueField O) _
   let f : ResidueField w.place →ₐ[SeparableClosure (ResidueField O)] ResidueField w.place :=

@@ -60,11 +60,14 @@ omit [IsDiscreteValuationRing O] in
 /-- Inertia acts trivially on the roots of unity of invertible order. -/
 theorem smul_kummerCoeff_eq_self_of_mem_inertiaGroup {n : ℕ} (hn : IsUnit (n : B))
     {σ : AbsoluteGaloisGroup K} (hσ : σ ∈ B.inertiaGroup (AbsoluteGaloisGroup K))
-    (ζ : KummerCoeff K n) : σ • ζ = ζ :=
-  Additive.toMul.injective <| Subtype.ext <| Units.ext <|
-    smul_eq_of_mem_inertiaGroup_of_pow_eq_one (AbsoluteGaloisGroup K) B hσ
-      (by simpa using (B.valuation_eq_one_iff (n : B)).1 hn)
-      ((mem_rootsOfUnity' n _).1 ζ.toMul.property)
+    (ζ : KummerCoeff K n) : σ • ζ = ζ := by
+  refine KummerCoeff.ext ?_
+  simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, AlgEquiv.smul_units_def, Units.coe_map,
+    MonoidHom.coe_ofClass]
+  rw [← AlgEquiv.smul_def]
+  exact smul_eq_of_mem_inertiaGroup_of_pow_eq_one (AbsoluteGaloisGroup K) B hσ
+    (by simpa using (B.valuation_eq_one_iff (n : B)).1 hn)
+    ((mem_rootsOfUnity' n _).1 ζ.toMul.property)
 
 section TameCharacter
 

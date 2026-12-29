@@ -110,7 +110,8 @@ theorem map_inertiaGroup_restrictNormalHom (M : IntermediateField K L) [Normal K
   let D := integralClosure O L
   let _ : Algebra C D := (M.val.restrictScalars O).mapIntegralClosure.toAlgebra
   -- by definition, `C → D` is the inclusion
-  have : IsScalarTower C D L := .of_algebraMap_eq fun _ ↦ rfl
+  have hCD (c : C) : ((algebraMap C D c : D) : L) = algebraMap M L c := rfl
+  have : IsScalarTower C D L := .of_algebraMap_eq fun c ↦ (hCD c).symm
   obtain ⟨Q, hQ⟩ : ∃ Q : Ideal (integralClosure O L), B.IsCenteredAt Q :=
     ⟨_, isCenteredAt_extensionEquivMaximalSpectrum ⟨B, rfl⟩⟩
   have := hQ.isPrime
@@ -119,14 +120,17 @@ theorem map_inertiaGroup_restrictNormalHom (M : IntermediateField K L) [Normal K
   have : Algebra.IsInvariant C D M.fixingSubgroup := ⟨fun x hx ↦ by
     have hxM : (x : L) ∈ M := by
       rw [← InfiniteGalois.fixedField_fixingSubgroup M]
-      exact fun σ ↦ congrArg Subtype.val (hx σ)
+      exact fun σ ↦ by rw [← integralClosure.coe_smul, hx σ]
     exact ⟨⟨⟨x, hxM⟩, (isIntegral_algHom_iff (M.val.restrictScalars O) M.val.injective).1
-      x.property⟩, Subtype.ext rfl⟩⟩
+      x.property⟩, Subtype.ext (hCD _)⟩⟩
   have : Q.LiesOver (Q.under C) := ⟨rfl⟩
   rw [← hQ.inertia_eq_inertiaGroup, ← hQC.inertia_eq_inertiaGroup]
   exact Ideal.map_inertia_of_surjective_of_profinite _ M.fixingSubgroup _ Q
     (AlgEquiv.restrictNormalHom_surjective L) M.restrictNormalHom_ker.ge fun σ c ↦
-      Subtype.ext (AlgEquiv.restrictNormalHom_apply M σ c)
+      Subtype.ext <| by
+        rw [hCD, integralClosure.coe_smul, integralClosure.coe_smul, hCD, AlgEquiv.smul_def,
+          AlgEquiv.smul_def, IntermediateField.algebraMap_apply, AlgEquiv.restrictNormalHom_apply,
+          IntermediateField.algebraMap_apply]
 
 /-- The value of an integral element of a finite Galois subextension that is fixed by inertia is
 the value of an element of `K`. -/
@@ -154,7 +158,7 @@ private theorem exists_valuation_algebraMap_eq_of_isIntegral [IsDiscreteValuatio
     rw [hQM.inertia_eq_inertiaGroup, ← map_inertiaGroup_restrictNormalHom,
       Subgroup.map_le_iff_le_comap]
     refine fun σ hσ ↦ MulAction.mem_stabilizer_iff.2 (Subtype.ext (Subtype.ext ?_))
-    exact (AlgEquiv.restrictNormalHom_apply M.toIntermediateField σ c).trans (hx σ hσ)
+    rw [integralClosure.coe_smul, AlgEquiv.smul_def, AlgEquiv.restrictNormalHom_apply, hx σ hσ]
   have : IsNoetherian O C := IsIntegralClosure.isNoetherian O K M C
   have hS : IsNoetherian O S := isNoetherian_of_injective S.val.toLinearMap Subtype.val_injective
   have : IsNoetherianRing S := isNoetherian_of_tower O hS
@@ -172,9 +176,10 @@ private theorem exists_valuation_algebraMap_eq_of_isIntegral [IsDiscreteValuatio
   obtain ⟨t, ht⟩ := IsDiscreteValuationRing.exists_irreducible O
   have : (Q.under S).LiesOver (Ideal.span {t}) :=
     ⟨by rw [← ht.maximalIdeal_eq, (hQ.liesOver_maximalIdeal hB).over, Ideal.under_under]⟩
-  let s : S := ⟨c, fun h ↦ h.property⟩
-  have hs : s ≠ 0 := fun h ↦ hx0 <|
-    congrArg (algebraMap M L) (congrArg Subtype.val (congrArg Subtype.val h))
+  let s : S := ⟨c, fun h ↦ by
+    rw [Subgroup.smul_def]; exact MulAction.mem_stabilizer_iff.1 h.property⟩
+  have hs : s ≠ 0 := fun h ↦ hx0 <| by
+    simpa [s, c] using congrArg (fun z : S ↦ (((z : C) : M) : L)) h
   obtain ⟨k, hk⟩ := (hQ.under (B := S)).exists_valuation_algebraMap_eq_pow hunr t hs
   refine ⟨t ^ k, ?_⟩
   rw [map_pow, map_pow]
@@ -195,7 +200,7 @@ theorem exists_valuation_algebraMap_eq_of_forall_mem_inertiaGroup [IsDiscreteVal
   have ho' : algebraMap K L o ≠ 0 := by simpa using ho
   rw [Algebra.smul_def, IsScalarTower.algebraMap_apply O K L] at hox
   obtain ⟨y, hy⟩ := exists_valuation_algebraMap_eq_of_isIntegral hB
-    (fun σ hσ ↦ by rw [map_mul, hx σ hσ]; exact congrArg (· * x) (σ.commutes _)) hox
+    (fun σ hσ ↦ by rw [map_mul, hx σ hσ, σ.commutes]) hox
     (mul_ne_zero ho' hx0)
   refine ⟨y / o, ?_⟩
   rw [map_div₀, map_div₀, hy, map_mul]
@@ -279,14 +284,17 @@ theorem exists_decompositionSubgroup_smul_eq
   -- transport `τ` to the residue ring of the centre
   obtain ⟨g, hg⟩ := Ideal.Quotient.stabilizerHom_surjective_of_profinite (G := Gal(L/K))
     (maximalIdeal O) Q (.ofCommutes ((e.trans τ.toRingEquiv).trans e.symm) fun x ↦ by
-      rw [RingEquiv.trans_apply, RingEquiv.symm_apply_eq, RingEquiv.trans_apply, he']
+      rw [RingEquiv.trans_apply, RingEquiv.symm_apply_eq, RingEquiv.trans_apply, he',
+        AlgEquiv.coe_toRingEquiv]
+      -- by definition, the residue field of `O` is its quotient by the maximal ideal
       exact τ.commutes _)
   refine ⟨⟨g, hQ.stabilizer_eq.ge g.property⟩, fun x ↦ ?_⟩
   obtain ⟨x, rfl⟩ := e.surjective x
   obtain ⟨d, rfl⟩ := Ideal.Quotient.mk_surjective x
   have h : e (Ideal.Quotient.mk Q (g • d)) = τ (e (Ideal.Quotient.mk Q d)) := by
-    rw [← Ideal.Quotient.stabilizerHom_apply Q (maximalIdeal O) Gal(L/K), hg]
-    exact e.apply_symm_apply _
+    rw [← Ideal.Quotient.stabilizerHom_apply Q (maximalIdeal O) Gal(L/K), hg,
+      AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, RingEquiv.trans_apply,
+      RingEquiv.apply_symm_apply, AlgEquiv.coe_toRingEquiv]
   rw [← h, he, he, ← IsLocalRing.ResidueField.residue_smul]
   -- both sides are the residue of `g d`
   refine congrArg _ (Subtype.ext ?_)

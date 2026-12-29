@@ -142,12 +142,10 @@ theorem edgeResidue_eq_iff {z : H2 G P} {x : H1 (G ⧸ N) (FixedPoints.addSubgro
       hochschildSerreEdge G P N ⟨z, AddMonoidHom.mem_ker.2 (Subsingleton.elim _ _)⟩ =
         explicitCoeff1 (G ⧸ N) _ (resCupInvariants N μ hμ hequiv y)
           (continuous_resCupInvariants N μ hμ hequiv y) x := by
-  refine (AddEquiv.symm_apply_eq _).trans (Eq.congr_right ?_)
-  induction x using QuotientAddGroup.induction_on with | _ c => ?_
-  refine (explicitCoeff1Equiv_mk ..).trans ((explicitCoeff1_mk ..).trans ?_).symm
-  -- both sides are the class of the composite of `c` with `resCupInvariants`; the coefficient maps
-  -- agree by definition, as `AddEquiv.ofBijective` does not change the underlying function
-  rfl
+  have : DiscreteTopology (FixedPoints.addSubgroup N A) :=
+    .of_continuous_injective (continuous_resCupInvariants N μ hμ hequiv y) hy.injective
+  exact (AddEquiv.symm_apply_eq _).trans
+    (Eq.congr_right (explicitCoeff1Equiv_ofBijective_apply _ _ hy x))
 
 /-- **The residue of a product with `y`**: `∂_y (y ⌣ inf x) = x`. -/
 @[simp]

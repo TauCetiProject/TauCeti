@@ -127,14 +127,16 @@ theorem kummerCoeffResidueEquiv_smul (d : w.place.decompositionSubgroup K) (ζ :
     w.kummerCoeffResidueEquiv hn (d • ζ) =
       w.galoisResidueHom d • w.kummerCoeffResidueEquiv hn ζ := by
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
-  refine Additive.toMul.injective (Subtype.ext (Units.ext (w.residueEmbedding.injective ?_)))
+  refine KummerCoeff.ext (w.residueEmbedding.injective ?_)
   rw [residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _)]
-  refine Eq.trans ?_ (w.residueEmbedding_galoisResidueHom d _).symm
-  rw [residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _),
+  simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, AlgEquiv.smul_units_def, Units.coe_map,
+    MonoidHom.coe_ofClass]
+  rw [residueEmbedding_galoisResidueHom,
+    residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _),
     ← ResidueField.residue_smul]
   refine congrArg _ (Subtype.ext ?_)
-  simp only [coe_decompositionSubgroup_smul, Subgroup.smul_def, Additive.toMul_smul,
-    rootsOfUnity.coe_smul, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
+  simp only [coe_decompositionSubgroup_smul, Subgroup.smul_def, AlgEquiv.smul_units_def,
+    Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- **The Kummer cocycle of a unit reduces to the Kummer cocycle of its residue.** For a unit `u` of
 `O` and an `n`-th root `α` of its residue class in the separable closure of the residue field, there
@@ -173,8 +175,8 @@ theorem exists_kummerCoeffResidueEquiv_kummerCocycle (u : O.unitGroup)
       rw [Units.val_pow_eq_pow_val, hβx, ← SubmonoidClass.coe_pow, hx, Units.coe_map,
         RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, ← coe_unitGroupMulEquiv_apply])
   have : NeZero n := ⟨by rintro rfl; simp at hn⟩
-  refine ⟨β, hβ, fun d ↦ Additive.toMul.injective (Subtype.ext (Units.ext
-    (mul_right_cancel₀ α.ne_zero (w.residueEmbedding.injective ?_))))⟩
+  refine ⟨β, hβ, fun d ↦ KummerCoeff.ext
+    (mul_right_cancel₀ α.ne_zero (w.residueEmbedding.injective ?_))⟩
   -- both sides are the residue class of `d β`
   rw [coe_toMul_kummerCocycle_mul, residueEmbedding_galoisResidueHom, map_mul,
     residueEmbedding_kummerCoeffResidueEquiv w hn _ (w.place.coe_kummerCoeff_mem _), ← hxα,
