@@ -36,7 +36,7 @@ category, this turns a natural isomorphism `F ≅ G` into an isomorphism between
   edge of its nerve homotopy.
 * `TauCeti.nerveFunctorCategoryToIhom_evalAt`: evaluation at a vertex is the nerve of
   evaluation at the corresponding object.
-* `CategoryTheory.NatTrans.evalAt_app_nerveFunctorCategoryToIhom_app_mk₁`:
+* `CategoryTheory.NatTrans.evalAt_app_yonedaEquiv_curry_nerveHomotopy_h`:
     evaluation at an object gives
   the edge of the corresponding component.
 -/
@@ -167,21 +167,20 @@ lemma nerveFunctorCategoryToIhom_evalAt (x : C) :
 
 /-- At each object, the image of the edge of a natural transformation evaluates to the edge
 of its component. -/
-lemma _root_.CategoryTheory.NatTrans.evalAt_app_nerveFunctorCategoryToIhom_app_mk₁
+@[simp]
+lemma _root_.CategoryTheory.NatTrans.evalAt_app_yonedaEquiv_curry_nerveHomotopy_h
     {F G : C ⥤ D} (η : F ⟶ G) (x : C) :
     (evalAt (nerveEquiv.symm x) (nerve D)).app _
-      ((nerveFunctorCategoryToIhom C D).app (Opposite.op ⦋1⦌) (ComposableArrows.mk₁ η)) =
+      (SSet.yonedaEquiv (MonoidalClosed.curry η.nerveHomotopy.h)) =
         (nerve.edgeMk (η.app x)).edge := by
+  rw [← ihomEdgeEquiv_symm_apply_edge, ← η.nerveFunctorCategoryToIhom_app_mk₁]
   let n := Opposite.op ⦋1⦌
   let f := nerveFunctorCategoryToIhom C D
   let g := evalAt (K := nerve C) (nerveEquiv.symm x) (nerve D)
   let a := ComposableArrows.mk₁ η
   have heval := congrArg (fun (k : nerve (C ⥤ D) ⟶ nerve D) ↦ k.app n a)
     (nerveFunctorCategoryToIhom_evalAt (D := D) x)
-  have hmap := nerveMapMax_app ((evaluation C D).obj x) (n := n) a
-  rw [nerve.edgeMk_edge]
-  -- The map of evaluation at x is definitionally the component at x.
   exact (NatTrans.comp_app_apply f g n a).symm.trans (heval.trans
-    (hmap.trans (((evaluation C D).obj x).mapComposableArrows_obj_mk₁ η)))
+    (nerve.edgeMk_map_nerveMapMax_edge ((evaluation C D).obj x) η))
 
 end TauCeti
