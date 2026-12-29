@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Quasiregular.Opens
-import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Examples
+import TauCeti.Analysis.Quasiregular.Beltrami
 import TauCeti.Geometry.Manifold.Quasiregular.ContMDiff
+import TauCeti.Geometry.Manifold.Quasiregular.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.LinearDistortion
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
@@ -22,7 +23,7 @@ differential `[[1, 0], [x², 1]]`, whose oriented Jacobian is `1` and whose oute
 
     K_O(f|_{|x| < R}) = ((R² + √(R⁴ + 4)) / 2)²,     K_O(f) = ∞
 
-(`TauCeti.QuasiregularOpensExamples.outerDistortion_strip`,
+(`TauCeti.QuasiregularOpensExamples.outerDistortion_shear_restrict_strip`,
 `TauCeti.QuasiregularOpensExamples.outerDistortion_shear`): the shear is quasiregular near every
 point, but not quasiregular. The constant in the local criterion
 `TauCeti.isKQuasiregularMap_iff_forall_exists_opens` therefore has to be uniform.
@@ -107,12 +108,16 @@ theorem contMDiff_shear : ContMDiff 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) 1 shear 
 variable (o : Orientation ℝ 𝔼² (Fin 2)) (hn : Fintype.card (Fin 2) = finrank ℝ 𝔼²)
 
 /-- The pointwise outer distortion of the shear, as a function of the first coordinate. -/
-def distortion (x : ℝ) : ℝ := ((x ^ 2 + √(x ^ 4 + 4)) / 2) ^ 2
+def shearOuterDistortion (x : ℝ) : ℝ := ((x ^ 2 + √(x ^ 4 + 4)) / 2) ^ 2
 
-private theorem distortion_eq (x : ℝ) :
-    distortion x = (2 + (x ^ 2) ^ 2 + |x ^ 2| * √((x ^ 2) ^ 2 + 4)) / 2 := by
+theorem shearOuterDistortion_def (x : ℝ) :
+    shearOuterDistortion x = ((x ^ 2 + √(x ^ 4 + 4)) / 2) ^ 2 :=
+  (rfl)
+
+private theorem shearOuterDistortion_eq (x : ℝ) :
+    shearOuterDistortion x = (2 + (x ^ 2) ^ 2 + |x ^ 2| * √((x ^ 2) ^ 2 + 4)) / 2 := by
   have h : √(x ^ 4 + 4) ^ 2 = x ^ 4 + 4 := Real.sq_sqrt (by positivity)
-  rw [distortion, abs_of_nonneg (sq_nonneg x), show (x ^ 2) ^ 2 = x ^ 4 by ring]
+  rw [shearOuterDistortion, abs_of_nonneg (sq_nonneg x), show (x ^ 2) ^ 2 = x ^ 4 by ring]
   linear_combination h / 4
 
 /-- At `(x, y)`, the differential of the shear has outer distortion `((x² + √(x⁴ + 4)) / 2)²`. -/
@@ -121,11 +126,13 @@ theorem outerDistortion_mfderiv_shear (p : 𝔼²) :
     letI := (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).fact_finrank_tangentSpace (shear p)
     ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).orientationAt p).outerDistortion
       ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).orientationAt (shear p))
-      (mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) shear p).toLinearMap = ENNReal.ofReal (distortion (p 0)) := by
+      (mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) shear p).toLinearMap =
+        ENNReal.ofReal (shearOuterDistortion (p 0)) := by
   have : Fact (finrank ℝ 𝔼² = 2) := ⟨by simp⟩
   have hD : mfderiv 𝓘(ℝ, 𝔼²) 𝓘(ℝ, 𝔼²) shear p = shearDeriv p :=
     (hasFDerivAt_shear p).hasMFDerivAt.mfderiv
-  rw [hD, distortion_eq, ← LinearDistortionExamples.outerDistortion_shear o swappedBasis (p 0 ^ 2)]
+  rw [hD, shearOuterDistortion_eq,
+    ← LinearDistortionExamples.outerDistortion_shear o swappedBasis (p 0 ^ 2)]
   exact Manifold.Orientation.outerDistortion_orientationAt_model o o hn hn p (shear p) _
 
 /-- The outer distortion of the shear on an open set is the least bound of its pointwise outer
@@ -133,63 +140,65 @@ distortion there. -/
 theorem outerDistortion_shear_restrict_le_iff (U : Opens 𝔼²) {C : ℝ≥0∞} :
     ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict U).outerDistortion
         (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : U → 𝔼²)) ≤ C ↔
-      1 ≤ C ∧ ∀ p ∈ U, ENNReal.ofReal (distortion (p 0)) ≤ C := by
+      1 ≤ C ∧ ∀ p ∈ U, ENNReal.ofReal (shearOuterDistortion (p 0)) ≤ C := by
   have : IsContinuousRiemannianBundle 𝔼² (fun x : 𝔼² ↦ TangentSpace 𝓘(ℝ, 𝔼²) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, 𝔼²)) (n := 1)
   rw [contMDiff_shear.contMDiffOn.outerDistortion_comp_subtypeVal_le_iff]
   simp only [outerDistortion_mfderiv_shear]
 
-private theorem continuous_distortion : Continuous distortion := by
-  unfold distortion
+private theorem continuous_shearOuterDistortion : Continuous shearOuterDistortion := by
+  unfold shearOuterDistortion
   fun_prop
 
-private theorem distortion_mono {x y : ℝ} (h : |x| ≤ |y|) : distortion x ≤ distortion y := by
+private theorem shearOuterDistortion_mono {x y : ℝ} (h : |x| ≤ |y|) :
+    shearOuterDistortion x ≤ shearOuterDistortion y := by
   have h2 : x ^ 2 ≤ y ^ 2 := sq_le_sq.2 h
   have h4 : x ^ 4 ≤ y ^ 4 := by
     simpa [← pow_mul] using pow_le_pow_left₀ (sq_nonneg x) h2 2
-  unfold distortion
+  unfold shearOuterDistortion
   gcongr
 
-private theorem one_le_distortion (x : ℝ) : 1 ≤ distortion x := by
-  refine le_trans (le_of_eq ?_) (distortion_mono (x := 0) (by simp))
-  rw [distortion, show ((0 : ℝ) ^ 4 + 4) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
+private theorem one_le_shearOuterDistortion (x : ℝ) : 1 ≤ shearOuterDistortion x := by
+  refine le_trans (le_of_eq ?_) (shearOuterDistortion_mono (x := 0) (by simp))
+  rw [shearOuterDistortion, show ((0 : ℝ) ^ 4 + 4) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
   norm_num
 
-private theorem pow_four_le_distortion (x : ℝ) : x ^ 4 ≤ distortion x := by
+private theorem pow_four_le_shearOuterDistortion (x : ℝ) : x ^ 4 ≤ shearOuterDistortion x := by
   have h : x ^ 2 ≤ √(x ^ 4 + 4) := Real.le_sqrt_of_sq_le (by nlinarith)
   calc x ^ 4 = (x ^ 2) ^ 2 := by ring
-    _ ≤ distortion x := pow_le_pow_left₀ (sq_nonneg x) (by linarith) 2
+    _ ≤ shearOuterDistortion x := pow_le_pow_left₀ (sq_nonneg x) (by linarith) 2
 
 /-- **The outer distortion of the shear on a strip.** On `{|x| < R}`, `R > 0`, the shear
 `(x, y) ↦ (x, y + x³/3)` has outer distortion `((R² + √(R⁴ + 4)) / 2)²`. The value is not attained
 in the strip. -/
-theorem outerDistortion_strip {R : ℝ} (hR : 0 < R) :
+theorem outerDistortion_shear_restrict_strip {R : ℝ} (hR : 0 < R) :
     ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict (strip R)).outerDistortion
         (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : strip R → 𝔼²)) =
       ENNReal.ofReal (((R ^ 2 + √(R ^ 4 + 4)) / 2) ^ 2) := by
-  change _ = ENNReal.ofReal (distortion R)
+  rw [← shearOuterDistortion_def]
   refine eq_of_forall_ge_iff fun C ↦ ?_
   rw [outerDistortion_shear_restrict_le_iff]
   refine ⟨fun ⟨_, h⟩ ↦ ?_, fun h ↦ ⟨?_, fun p hp ↦ ?_⟩⟩
   · -- The bound extends to `x = R` by continuity.
     refine le_of_tendsto (x := 𝓝[<] R) (((ENNReal.continuous_ofReal.comp
-      continuous_distortion).tendsto R).mono_left nhdsWithin_le_nhds) ?_
+      continuous_shearOuterDistortion).tendsto R).mono_left nhdsWithin_le_nhds) ?_
     filter_upwards [Ioo_mem_nhdsLT hR] with x hx
     have hp : !₂[x, 0] ∈ strip R := by simpa [abs_of_pos hx.1] using hx.2
     simpa using h _ hp
-  · exact (ENNReal.one_le_ofReal.2 (one_le_distortion R)).trans h
-  · exact (ENNReal.ofReal_le_ofReal (distortion_mono
+  · exact (ENNReal.one_le_ofReal.2 (one_le_shearOuterDistortion R)).trans h
+  · exact (ENNReal.ofReal_le_ofReal (shearOuterDistortion_mono
       ((mem_strip.1 hp).le.trans (le_abs_self R)))).trans h
 
 /-- The shear is quasiregular on every strip `{|x| < R}`. -/
-theorem isQuasiregularMap_strip (R : ℝ) :
+theorem isQuasiregularMap_shear_restrict_strip (R : ℝ) :
     IsQuasiregularMap ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict (strip R))
       (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : strip R → 𝔼²)) := by
   refine isQuasiregularMap_iff_outerDistortion_lt_top.2 (lt_of_le_of_lt
     ((outerDistortion_shear_restrict_le_iff o hn _).2 ⟨?_, fun p hp ↦ ?_⟩)
-      (ENNReal.ofReal_lt_top (r := distortion R)))
-  · exact ENNReal.one_le_ofReal.2 (one_le_distortion R)
-  · exact ENNReal.ofReal_le_ofReal (distortion_mono ((mem_strip.1 hp).le.trans (le_abs_self R)))
+      (ENNReal.ofReal_lt_top (r := shearOuterDistortion R)))
+  · exact ENNReal.one_le_ofReal.2 (one_le_shearOuterDistortion R)
+  · exact ENNReal.ofReal_le_ofReal (shearOuterDistortion_mono
+      ((mem_strip.1 hp).le.trans (le_abs_self R)))
 
 /-- The outer distortion of the shear on the whole plane is infinite. -/
 theorem outerDistortion_shear :
@@ -200,12 +209,12 @@ theorem outerDistortion_shear :
     (Manifold.Orientation.outerDistortion_comp_subtypeVal_le ⊤)).2 !₂[r + 1, 0]
       (Opens.mem_top _))
   rw [← ENNReal.ofReal_coe_nnreal]
-  refine ENNReal.ofReal_le_ofReal (le_trans ?_ (pow_four_le_distortion _))
+  refine ENNReal.ofReal_le_ofReal (le_trans ?_ (pow_four_le_shearOuterDistortion _))
   have hr : (1 : ℝ) ≤ r + 1 := by simp
   simpa using (le_add_of_nonneg_right zero_le_one).trans (le_self_pow₀ hr four_ne_zero)
 
 /-- **The shear is not quasiregular**, although it is quasiregular near every point
-(`TauCeti.QuasiregularOpensExamples.exists_opens_isQuasiregularMap`). -/
+(`TauCeti.QuasiregularOpensExamples.exists_opens_isQuasiregularMap_shear_restrict`). -/
 theorem not_isQuasiregularMap_shear :
     ¬ IsQuasiregularMap (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn)
       (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) shear := by
@@ -213,11 +222,11 @@ theorem not_isQuasiregularMap_shear :
   exact lt_irrefl _
 
 /-- Every point of the plane has an open neighbourhood on which the shear is quasiregular. -/
-theorem exists_opens_isQuasiregularMap (p : 𝔼²) :
+theorem exists_opens_isQuasiregularMap_shear_restrict (p : 𝔼²) :
     ∃ U : Opens 𝔼², p ∈ U ∧
       IsQuasiregularMap ((Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn).restrict U)
         (Manifold.Orientation.model (I := 𝓘(ℝ, 𝔼²)) o hn) (shear ∘ ((↑) : U → 𝔼²)) :=
-  ⟨strip (|p 0| + 1), by simp, isQuasiregularMap_strip o hn _⟩
+  ⟨strip (|p 0| + 1), by simp, isQuasiregularMap_shear_restrict_strip o hn _⟩
 
 end Shear
 
@@ -232,13 +241,8 @@ def rightHalfPlane : Opens ℂ := ⟨{z | 0 < z.re}, isOpen_lt continuous_const 
 theorem mem_rightHalfPlane {z : ℂ} : z ∈ rightHalfPlane ↔ 0 < z.re := Iff.rfl
 
 /-- The map `z ↦ z²` is injective on `{Re z > 0}`. -/
-theorem injOn_sq_rightHalfPlane : Set.InjOn (fun z : ℂ ↦ z ^ 2) rightHalfPlane := by
-  intro z hz w hw h
-  refine (sq_eq_sq_iff_eq_or_eq_neg.1 h).resolve_right fun hzw ↦ ?_
-  have hz' : 0 < z.re := hz
-  have hw' : 0 < w.re := hw
-  rw [hzw, Complex.neg_re] at hz'
-  linarith
+theorem injOn_sq_rightHalfPlane : Set.InjOn (fun z : ℂ ↦ z ^ 2) rightHalfPlane :=
+  Set.LeftInvOn.injOn (f₁' := fun w : ℂ ↦ w ^ (2⁻¹ : ℂ)) fun _ hz ↦ Complex.sq_cpow_two_inv hz
 
 /-- The map `z ↦ z²` is `1`-quasiregular on `{Re z > 0}`, for either orientation of `ℂ` used on
 both sides. -/
@@ -247,24 +251,10 @@ theorem isKQuasiregularMap_sq_rightHalfPlane (o : Orientation ℝ ℂ (Fin 2))
     IsKQuasiregularMap ((Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o hn).restrict rightHalfPlane)
       (Manifold.Orientation.model (I := 𝓘(ℝ, ℂ)) o hn) 1
       ((fun z : ℂ ↦ z ^ 2) ∘ ((↑) : rightHalfPlane → ℂ)) := by
-  have : IsContinuousRiemannianBundle ℂ (fun x : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, ℂ)) (n := 1)
-  have hf : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 fun z : ℂ ↦ z ^ 2 :=
-    contMDiff_iff_contDiff.2 (contDiff_id.pow 2)
-  rw [isKQuasiregularMap_iff_outerDistortion_le_ofReal,
-    hf.contMDiffOn.outerDistortion_comp_subtypeVal_le_iff, ENNReal.one_le_ofReal]
-  refine ⟨le_rfl, fun z _ ↦ ?_⟩
-  -- The differential at `z` is multiplication by `2 z`.
-  have hD : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun z : ℂ ↦ z ^ 2) z = wirtingerPartsCLM (2 * z) 0 := by
-    refine HasMFDerivAt.mfderiv (HasFDerivAt.hasMFDerivAt ?_)
-    refine ((hasDerivAt_pow 2 z).hasFDerivAt.restrictScalars ℝ).congr_fderiv ?_
-    ext; simp
-  have := Complex.finrank_real_complex_fact
-  rw [hD]
-  refine (Manifold.Orientation.outerDistortion_orientationAt_model
-    o o hn hn z (z ^ 2) _).trans_le ?_
-  simpa using (Orientation.outerDistortion_wirtingerPartsCLM_le_iff o zero_lt_one (2 * z) 0).2
-    (by simp)
+  -- The square is holomorphic, so its Beltrami coefficient vanishes.
+  have h := isQuasiregularOn_of_forall_norm_conjWirtingerDeriv_le (f := fun z : ℂ ↦ z ^ 2)
+    (Ω := rightHalfPlane) le_rfl zero_lt_one (contDiff_id.pow 2).contDiffOn fun z _ ↦ by simp
+  exact (isKQuasiregularMap_opens_iff o hn).2 (by simpa using h)
 
 end Square
 
