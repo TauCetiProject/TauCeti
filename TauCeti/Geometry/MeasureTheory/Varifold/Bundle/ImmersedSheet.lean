@@ -119,11 +119,9 @@ variable [IsManifold J 1 N]
 
 /-- The lift is continuous for a `C¹` immersion. -/
 theorem continuous_immersionLift [IsManifold I 1 M]
-    [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
     (hf : ∀ x, Injective (mfderiv I J f x)) (hC : ContMDiff I J 1 f) :
     Continuous fun x ↦ immersionLift I J (hf x) :=
-  have : IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
   (hC.starProjection_range_mfderiv (n := 0) (by norm_num) hf).continuous.subtype_mk _
 
 /-- If a field `W` along `f` agrees near `x` with an ambient field `X`, the tangential divergence
@@ -205,7 +203,7 @@ pushforward on the base. -/
 /-- A proper `C¹` immersion sends a source measure finite on compact sets to an immersed-sheet
 measure finite on compact sets. -/
 theorem isFiniteMeasureOnCompacts_immersionMeasure [OpensMeasurableSpace M] [T2Space N]
-    [IsManifold I 1 M] [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+    [IsManifold I 1 M] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
     (hf : ∀ x, Injective (mfderiv I J f x)) (hC : ContMDiff I J 1 f) (hproper : IsProperMap f)
     (μ : Measure M) [IsFiniteMeasureOnCompacts μ] (m : ℕ) :
     IsFiniteMeasureOnCompacts (immersionMeasure I J hf μ m) := by
@@ -292,8 +290,6 @@ theorem hasDerivAt_relativeVolume_pullback_firstVariation_immersionMeasure
       (firstVariation J (immersionMeasure I J (hi t₀) μ m) X) t₀ := by
   intro g₀ μ
   have hC : ContMDiff I J 1 (Φ t₀) := hΦ.curry_right.of_le (hn.trans le_self_add)
-  have : IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := J) (n := 1)
   have hlift := continuous_immersionLift I J (hi t₀) hC
   have hdiv := (continuous_tangentialDivergence J hX).comp hlift
   have hmeasure :

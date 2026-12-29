@@ -39,12 +39,13 @@ is the notion for subsets of Euclidean space:
   image under the differential of the chart is, almost everywhere, the field of approximate tangent
   planes of the image of `S` (`TauCeti.Manifold.isTangentPlaneField_iff_chart`).
 
-A rectifiable set is covered by countably many of its immersed pieces, up to a null set
-(`TauCeti.Manifold.exists_immersed_cover`). Therefore two tangent plane fields of rectifiable sets
-agree almost everywhere on their intersection
-(`TauCeti.Manifold.IsTangentPlaneField.ae_eq_of_mem_inter`). The notion depends on `S` only up to
-null sets (`TauCeti.Manifold.IsTangentPlaneField.mono_ae`) and can be checked on the sets of a
-countable union (`TauCeti.Manifold.isTangentPlaneField_iUnion_iff`).
+If `M` is second countable, a rectifiable null-measurable set is covered by countably many of its
+immersed pieces, up to a null set (`TauCeti.Manifold.exists_immersed_cover`). Therefore tangent
+plane fields of two null-measurable sets, one of them rectifiable, agree almost everywhere on the
+intersection of the sets (`TauCeti.Manifold.IsTangentPlaneField.ae_eq_of_mem_inter`). The notion
+depends on `S` only up to null sets (`TauCeti.Manifold.IsTangentPlaneField.mono_ae`) and, for
+null-measurable sets, can be checked on the sets of a countable union
+(`TauCeti.Manifold.isTangentPlaneField_iUnion_iff`).
 
 ## References
 
@@ -374,8 +375,9 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] 
 
 namespace IsTangentPlaneField
 
-/-- **Almost everywhere uniqueness of tangent planes.** Tangent plane fields of two sets agree at
-almost every point of their intersection, as soon as one of the sets is rectifiable. -/
+/-- **Almost everywhere uniqueness of tangent planes.** Tangent plane fields of two null-measurable
+sets agree at almost every point of the intersection of the sets, as soon as one of the sets is
+rectifiable. -/
 theorem ae_eq_of_mem_inter (hT₁ : IsTangentPlaneField I k S₁ T₁)
     (hT₂ : IsTangentPlaneField I k S₂ T₂) (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hS₂m : NullMeasurableSet S₂ μHE[k]) :
@@ -389,13 +391,14 @@ theorem ae_eq_of_mem_inter (hT₁ : IsTangentPlaneField I k S₁ T₁)
     mem_iUnion.1 (by_contra fun h ↦ hx ⟨⟨hx₁, hx₂⟩, h⟩)
   exact (h₁ i u hu rfl).trans (h₂ i u hu rfl).symm
 
-/-- Two tangent plane fields of a rectifiable set agree almost everywhere on it. -/
+/-- Two tangent plane fields of a rectifiable null-measurable set agree almost everywhere on it. -/
 theorem ae_eq (hT₁ : IsTangentPlaneField I k S T₁) (hT₂ : IsTangentPlaneField I k S T₂)
     (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k]) :
     ∀ᵐ x ∂μHE[k], x ∈ S → T₁ x = T₂ x :=
   (hT₁.ae_eq_of_mem_inter hT₂ hS hSm hSm).mono fun _ h hx ↦ h hx hx
 
-/-- Almost everywhere on `S`, a tangent plane field takes `k`-dimensional values. -/
+/-- Almost everywhere on a rectifiable null-measurable set `S`, a tangent plane field of `S` takes
+`k`-dimensional values. -/
 theorem ae_finrank_eq (hT : IsTangentPlaneField I k S T) (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) : ∀ᵐ x ∂μHE[k], x ∈ S → finrank ℝ (T x) = k := by
   obtain ⟨ι, _, U, f, hU, hf, hfU, hnull⟩ := exists_immersed_cover I hS hSm

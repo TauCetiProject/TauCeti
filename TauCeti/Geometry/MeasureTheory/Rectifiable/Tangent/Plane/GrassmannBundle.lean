@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Manifold
 public import TauCeti.Topology.VectorBundle.GrassmannBundle.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.ExtChartAt.Euclidean.Cover
 import TauCeti.Geometry.Manifold.Riemannian.Basic

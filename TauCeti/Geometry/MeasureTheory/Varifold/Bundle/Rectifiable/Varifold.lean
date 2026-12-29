@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.GrassmannBundle
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
-import TauCeti.MeasureTheory.Measure.Restrict.Indicator
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -82,9 +81,11 @@ theorem rectifiableVarifold_eq_zero_of_null (hS : μHE[k] S = 0) :
 
 /-! ### Linearity in the multiplicity
 
-For a fixed set `S`, which need not be rectifiable, `v(S, θ)` is linear in `θ`. -/
+For a fixed set `S`, which need not be rectifiable, `v(S, θ)` is linear in `θ`, as long as the
+multiplicities are almost everywhere measurable on `S`. -/
 
-/-- The varifold `v(S, θ)` is additive in the multiplicity. -/
+/-- The varifold `v(S, θ)` is additive in the multiplicity, if the first summand is almost
+everywhere measurable on `S`. -/
 theorem rectifiableVarifold_add_left (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S)) :
     rectifiableVarifold I k S (θ₁ + θ₂) =
       rectifiableVarifold I k S θ₁ + rectifiableVarifold I k S θ₂ := by
@@ -101,8 +102,8 @@ theorem rectifiableVarifold_smul {c : ℝ≥0∞} (hc : c ≠ ∞) :
   · rw [withDensity_smul' _ _ hc, Measure.map_smul _ h.choose_spec.1.aemeasurable]
   · rw [smul_zero]
 
-/-- Scaling an almost everywhere measurable multiplicity by any `c`, finite or not, scales the
-varifold. -/
+/-- Scaling a multiplicity that is almost everywhere measurable on `S` by any `c`, finite or not,
+scales the varifold. -/
 theorem rectifiableVarifold_smul_of_aemeasurable (hθ : AEMeasurable θ (μHE[k].restrict S))
     (c : ℝ≥0∞) : rectifiableVarifold I k S (c • θ) = c • rectifiableVarifold I k S θ := by
   simp only [rectifiableVarifold]
@@ -111,13 +112,17 @@ theorem rectifiableVarifold_smul_of_aemeasurable (hθ : AEMeasurable θ (μHE[k]
       withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.map_smul _ h.choose_spec.1.aemeasurable]
   · rw [smul_zero]
 
-/-! ### Independence of the tangent plane field, and the weight -/
+/-! ### Independence of the tangent plane field, and the weight
+
+From here on `M` is second countable and without boundary, and the sets `S` are countably
+`k`-rectifiable and null-measurable. -/
 
 variable [IsRiemannianManifold I M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
   [SecondCountableTopology M] [I.Boundaryless]
 
 /-- **Independence of the tangent plane field.** The varifold `v(S, θ)` is the image of `θ μHE[k]⌞S`
-under `x ↦ (x, P x)` for every measurable tangent plane field `P` of `S`. -/
+under `x ↦ (x, P x)` for every measurable tangent plane field `P` of a countably `k`-rectifiable
+null-measurable set `S`. -/
 theorem rectifiableVarifold_eq_map (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k])
     {P : ∀ x : M, Euclidean.grassmannian ℝ (TangentSpace I x) k}
@@ -160,7 +165,7 @@ private theorem rectifiableVarifold_cases (hS : CountablyRectifiable k S)
     let P : Submodule ℝ E := T x
     exact (hx hxS).symm.trans_le P.finrank_le
 
-/-- The weight of `v(S, θ)` is `θ μHE[k]⌞S`. -/
+/-- The weight of `v(S, θ)` is `θ μHE[k]⌞S`, for a countably `k`-rectifiable null-measurable `S`. -/
 theorem weight_rectifiableVarifold (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) :
     weight (rectifiableVarifold I k S θ) = (μHE[k].restrict S).withDensity θ := by
@@ -171,15 +176,16 @@ theorem weight_rectifiableVarifold (hS : CountablyRectifiable k S)
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k S θ), h0]
     simp
 
-/-- The mass of `v(S, θ)` is the integral of `θ` over `S`. -/
+/-- The mass of `v(S, θ)` is the integral of `θ` over `S`, for a countably `k`-rectifiable
+null-measurable `S`. -/
 theorem rectifiableVarifold_univ (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) :
     rectifiableVarifold I k S θ univ = ∫⁻ x in S, θ x ∂μHE[k] := by
   rw [← weight_univ, weight_rectifiableVarifold hS hSm, withDensity_apply _ .univ,
     Measure.restrict_univ]
 
-/-- The varifold `v(S, θ)` is finite on compact sets exactly when `θ` is integrable on the
-intersection of `S` with every compact set. -/
+/-- For a countably `k`-rectifiable null-measurable `S`, the varifold `v(S, θ)` is finite on compact
+sets exactly when `θ` has finite integral over the intersection of `S` with every compact set. -/
 theorem isFiniteMeasureOnCompacts_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) :
     IsFiniteMeasureOnCompacts (rectifiableVarifold I k S θ) ↔
@@ -194,7 +200,8 @@ theorem isFiniteMeasureOnCompacts_rectifiableVarifold_iff (hS : CountablyRectifi
   rw [← weight_apply hK'.measurableSet, hw hK']
   exact (h _ hK').lt_top
 
-/-- A multiplicity whose varifold is finite on compact sets is finite almost everywhere. -/
+/-- Let `S` be countably `k`-rectifiable and null-measurable. If `θ` is almost everywhere measurable
+on `S` and `v(S, θ)` is finite on compact sets, then `θ` is finite at almost every point of `S`. -/
 theorem ae_lt_top_of_isFiniteMeasureOnCompacts (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict S))
     [IsFiniteMeasureOnCompacts (rectifiableVarifold I k S θ)] :
@@ -204,7 +211,8 @@ theorem ae_lt_top_of_isFiniteMeasureOnCompacts (hS : CountablyRectifiable k S)
   have h := isSigmaCompact_univ.ae_restrict_inter_lt_top hθ fun K hK _ ↦ hfin K hK
   rwa [inter_univ, ae_restrict_iff'₀ hSm] at h
 
-/-- **Characterisation of `v(S, θ)`.** Let `T` be a tangent plane field of `S`. A varifold `V` is
+/-- **Characterisation of `v(S, θ)`.** Let `T` be a tangent plane field of a countably
+`k`-rectifiable null-measurable set `S`. A varifold `V` is
 `v(S, θ)` exactly when it has the weight of `v(S, θ)` and the plane of `V`-almost every point of the
 Grassmann bundle is the plane of `T` at its base point. -/
 theorem eq_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
@@ -246,7 +254,8 @@ theorem eq_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
     refine ⟨fun _ ↦ ⟨by rw [hV, h0]; simp, .of_forall fun p ↦ hE.elim p⟩, fun _ ↦ ?_⟩
     rw [hV, Measure.eq_zero_of_isEmpty (rectifiableVarifold I k S θ)]
 
-/-- The planes of `v(S, θ)` are almost everywhere those of any tangent plane field of `S`. -/
+/-- The planes of `v(S, θ)` are almost everywhere those of any tangent plane field of `S`, for a
+countably `k`-rectifiable null-measurable `S`. -/
 theorem ae_range_eq_rectifiableVarifold (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) {T : ∀ x : M, Submodule ℝ (TangentSpace I x)}
     (hT : Manifold.IsTangentPlaneField I k S T) :
@@ -254,9 +263,10 @@ theorem ae_range_eq_rectifiableVarifold (hS : CountablyRectifiable k S)
   ((eq_rectifiableVarifold_iff hS hSm hT).1 rfl).2
 
 /-- **The planes of `v(S, θ)` in a chart.** Let `e` be a `C¹` chart of `M` with values in a
-Euclidean space `V`, and let `T'` be a field of approximate tangent planes of the part of `e(S)`
-in the chart. Almost everywhere over the domain of `e`, the differential of `e` maps the planes of
-`v(S, θ)` onto those of `T'`. -/
+Euclidean space `V`, let `S` be countably `k`-rectifiable and null-measurable, and let `T'` be a
+field of approximate tangent planes of the image under `e` of the part of `S` in the chart. Almost
+everywhere over the domain of `e`, the differential of `e` maps the planes of `v(S, θ)` onto those
+of `T'`. -/
 theorem ae_map_mfderiv_range_rectifiableVarifold {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
     {e : OpenPartialHomeomorph M V} (he : ContMDiffOn I 𝓘(ℝ, V) 1 e e.source)
@@ -293,7 +303,8 @@ theorem ae_map_mfderiv_range_rectifiableVarifold {V : Type*} [NormedAddCommGroup
 
 /-! ### Almost everywhere uniqueness -/
 
-/-- The varifold of a subset is that of the larger set with the multiplicity extended by zero. -/
+/-- The varifold of a null-measurable subset of a countably `k`-rectifiable null-measurable set is
+that of the larger set with the multiplicity extended by zero. -/
 theorem rectifiableVarifold_eq_indicator (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (hS₁m : NullMeasurableSet S₁ μHE[k]) (h : S₁ ⊆ S) :
     rectifiableVarifold I k S₁ θ = rectifiableVarifold I k S (S₁.indicator θ) := by
@@ -316,8 +327,8 @@ private theorem weight_eq_iff_of_same (hS : CountablyRectifiable k S)
   rw [weight_rectifiableVarifold hS hSm, weight_rectifiableVarifold hS hSm,
     withDensity_eq_iff_of_sigmaFinite hθ₁ hθ₂, EventuallyEq, ae_restrict_iff'₀ hSm]
 
-/-- A varifold of the form `v(S, θ)` is determined by its weight: `v(S₁, θ₁) = v(S₂, θ₂)` as soon as
-the two have the same weight. -/
+/-- A varifold `v(S, θ)` of a countably `k`-rectifiable null-measurable set is determined by its
+weight: `v(S₁, θ₁) = v(S₂, θ₂)` as soon as the two have the same weight. -/
 theorem rectifiableVarifold_eq_of_weight_eq (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hS₂ : CountablyRectifiable k S₂)
     (hS₂m : NullMeasurableSet S₂ μHE[k])
@@ -333,9 +344,10 @@ theorem rectifiableVarifold_eq_of_weight_eq (hS₁ : CountablyRectifiable k S₁
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k _ (S₁.indicator θ₁)),
       Measure.eq_zero_of_isEmpty (rectifiableVarifold I k _ (S₂.indicator θ₂))]
 
-/-- **Almost everywhere uniqueness of the set and the multiplicity.** Two varifolds `v(S₁, θ₁)` and
-`v(S₂, θ₂)` are equal exactly when the multiplicities, extended by zero off `S₁` and off `S₂`, agree
-almost everywhere. In particular `v(S, θ)` depends on `S` and `θ` only up to null sets. -/
+/-- **Almost everywhere uniqueness of the set and the multiplicity.** Let `S₁` and `S₂` be countably
+`k`-rectifiable and null-measurable, and let `θ₁` and `θ₂` be almost everywhere measurable on them.
+Then `v(S₁, θ₁)` and `v(S₂, θ₂)` are equal exactly when the multiplicities, extended by zero off
+`S₁` and off `S₂`, agree almost everywhere. -/
 theorem rectifiableVarifold_eq_iff (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
     (hS₂ : CountablyRectifiable k S₂) (hS₂m : NullMeasurableSet S₂ μHE[k])
@@ -356,21 +368,26 @@ theorem rectifiableVarifold_eq_iff (hS₁ : CountablyRectifiable k S₁)
   · exact h hx
   · rw [indicator_of_notMem fun h ↦ hx (.inl h), indicator_of_notMem fun h ↦ hx (.inr h)]
 
-/-- If `S₁` and `S₂` differ by a null set and `θ₁ = θ₂` almost everywhere on `S₁ ∩ S₂`, then
-`v(S₁, θ₁) = v(S₂, θ₂)`. -/
+/-- If `S₁` is countably `k`-rectifiable and null-measurable, `S₂` differs from it by a null set and
+`θ₁ = θ₂` almost everywhere on `S₁ ∩ S₂`, then `v(S₁, θ₁) = v(S₂, θ₂)`. The multiplicities need not
+be measurable. -/
 theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
-    (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
-    (hS : S₁ =ᵐ[μHE[k]] S₂) (hθ : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → θ₁ x = θ₂ x) :
+    (hS₁m : NullMeasurableSet S₁ μHE[k]) (hS : S₁ =ᵐ[μHE[k]] S₂)
+    (hθ : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → θ₁ x = θ₂ x) :
     rectifiableVarifold I k S₁ θ₁ = rectifiableVarifold I k S₂ θ₂ := by
-  have h := indicator_ae_eq_indicator hS hθ
-  have hS₂m := hS₁m.congr hS
-  have hθ₂ : AEMeasurable θ₂ (μHE[k].restrict S₂) :=
-    (aemeasurable_indicator_iff₀ hS₂m).1 (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).congr h)
-  exact (rectifiableVarifold_eq_iff hS₁ hS₁m hθ₁ (hS₁.congr hS) hS₂m hθ₂).2 h
+  have hθ' : θ₁ =ᵐ[μHE[k].restrict S₁] θ₂ := (ae_restrict_iff'₀ hS₁m).2 <| by
+    filter_upwards [hθ, hS.mem_iff] with x hx hxS hx₁ using hx ⟨hx₁, hxS.1 hx₁⟩
+  rcases rectifiableVarifold_cases I hS₁ hS₁m with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
+  · rw [rectifiableVarifold_eq_map hS₁ hS₁m hPm hP, rectifiableVarifold_eq_map (hS₁.congr hS)
+      (hS₁m.congr hS) hPm (hP.mono_ae hS.symm.le), ← Measure.restrict_congr_set hS,
+      withDensity_congr_ae hθ']
+  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k S₁ θ₁), Measure.eq_zero_of_isEmpty
+      (rectifiableVarifold I k S₂ θ₂)]
 
 /-! ### Restriction and sums -/
 
-/-- **Restriction law**: `v(S, θ)⌞A = v(S ∩ A, θ)` for a measurable set `A`. -/
+/-- **Restriction law**: `v(S, θ)⌞A = v(S ∩ A, θ)` for a countably `k`-rectifiable null-measurable
+set `S` and a measurable set `A`. -/
 theorem restrict_rectifiableVarifold (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (hA : MeasurableSet A) :
     (rectifiableVarifold I k S θ).restrict (proj ⁻¹' A) = rectifiableVarifold I k (S ∩ A) θ := by
@@ -386,7 +403,8 @@ theorem restrict_rectifiableVarifold (hS : CountablyRectifiable k S)
       (rectifiableVarifold I k (S ∩ A) θ), Measure.restrict_zero]
 
 /-- **Sum law**: `v(S₁, θ₁) + v(S₂, θ₂) = v(S₁ ∪ S₂, θ₁ + θ₂)`, where the multiplicities are
-extended by zero off `S₁` and off `S₂`. -/
+extended by zero off `S₁` and off `S₂`. The sets are countably `k`-rectifiable and null-measurable,
+and `θ₁` is almost everywhere measurable on `S₁`. -/
 theorem rectifiableVarifold_add_rectifiableVarifold (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
     (hS₂ : CountablyRectifiable k S₂) (hS₂m : NullMeasurableSet S₂ μHE[k]) :
@@ -398,18 +416,20 @@ theorem rectifiableVarifold_add_rectifiableVarifold (hS₁ : CountablyRectifiabl
     ← rectifiableVarifold_eq_indicator hS hSm hS₁m subset_union_left,
     ← rectifiableVarifold_eq_indicator hS hSm hS₂m subset_union_right]
 
-/-- If `S₁ ∩ S₂` is a null set then `v(S₁ ∪ S₂, θ) = v(S₁, θ) + v(S₂, θ)`. -/
+/-- If `S₁` and `S₂` are countably `k`-rectifiable and null-measurable and `S₁ ∩ S₂` is a null set,
+then `v(S₁ ∪ S₂, θ) = v(S₁, θ) + v(S₂, θ)`. The multiplicity need not be measurable. -/
 theorem rectifiableVarifold_union (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hS₂ : CountablyRectifiable k S₂)
-    (hS₂m : NullMeasurableSet S₂ μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict (S₁ ∪ S₂)))
-    (h : μHE[k] (S₁ ∩ S₂) = 0) :
+    (hS₂m : NullMeasurableSet S₂ μHE[k]) (h : μHE[k] (S₁ ∩ S₂) = 0) :
     rectifiableVarifold I k (S₁ ∪ S₂) θ =
       rectifiableVarifold I k S₁ θ + rectifiableVarifold I k S₂ θ := by
-  have hθ₁ : AEMeasurable θ (μHE[k].restrict S₁) :=
-    hθ.mono_measure (Measure.restrict_mono_set _ subset_union_left)
-  rw [rectifiableVarifold_add_rectifiableVarifold hS₁ hS₁m hθ₁ hS₂ hS₂m]
-  refine rectifiableVarifold_congr (hS₁.union hS₂) (hS₁m.union hS₂m) hθ .rfl ?_
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx hxS
-  rw [← indicator_of_mem hxS.1 θ, indicator_union_of_notMem_inter hx, Pi.add_apply]
+  rcases rectifiableVarifold_cases I (hS₁.union hS₂) (hS₁m.union hS₂m) with
+    ⟨P, hPm, hP⟩ | ⟨hE, -⟩
+  · rw [rectifiableVarifold_eq_map (hS₁.union hS₂) (hS₁m.union hS₂m) hPm hP,
+      rectifiableVarifold_eq_map hS₁ hS₁m hPm (hP.mono subset_union_left),
+      rectifiableVarifold_eq_map hS₂ hS₂m hPm (hP.mono subset_union_right),
+      Measure.restrict_union₀ h hS₂m, withDensity_add_measure, Measure.map_add _ _ hPm]
+  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold I k (S₁ ∪ S₂) θ),
+      Measure.eq_zero_of_isEmpty (_ + _)]
 
 end TauCeti.grassmannBundle

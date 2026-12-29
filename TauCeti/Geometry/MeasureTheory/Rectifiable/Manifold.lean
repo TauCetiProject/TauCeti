@@ -16,7 +16,6 @@ import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
 import TauCeti.Geometry.MeasureTheory.Rectifiable.ImmersedCover
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.LusinN.Hausdorff
 import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 
@@ -31,8 +30,7 @@ Let `M` be a second countable Riemannian manifold without boundary, with its Rie
   `TauCeti.CountablyRectifiable.exists_immersed_cover`, and the general case follows in charts.
 * Conversely the image in `M` of a measurable subset of a `k`-dimensional manifold, under a map that
   is differentiable at its points, is countably `k`-rectifiable
-  (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`). So is the range of a
-  differentiable map.
+  (`TauCeti.Manifold.countablyRectifiable_image_of_mdifferentiableAt`).
 
 ## References
 
@@ -124,12 +122,5 @@ theorem countablyRectifiable_image_of_mdifferentiableAt [MeasurableSpace N] [Bor
   exact .iUnion fun i ↦ .iUnion fun j ↦ (CountablyRectifiable.of_hasFDerivWithinAt
     fun u hu ↦ (hd i j u hu).hasFDerivAt.hasFDerivWithinAt).image_of_locallyLipschitzOn
       (((he j).locallyLipschitzOn_of_isOpen (e j).open_target).mono (hsub i j))
-
-/-- The range of a differentiable map from a second countable manifold of dimension `k` to `M` is
-countably `k`-rectifiable. -/
-theorem countablyRectifiable_range_of_mdifferentiable {f : N → M} (hk : finrank ℝ F = k)
-    (hf : MDifferentiable J I f) : CountablyRectifiable k (range f) := by
-  borelize N
-  exact image_univ ▸ countablyRectifiable_image_of_mdifferentiableAt hk .univ fun y _ ↦ hf y
 
 end TauCeti.Manifold

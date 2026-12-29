@@ -208,7 +208,7 @@ theorem rectifiableVarifold_union_span_singleton {W : Opens E} {u v : E} (hu : u
     simpa [finrank_span_singleton hw] using (ℝ ∙ w).countablyRectifiable
   have hm (w : E) : NullMeasurableSet ((ℝ ∙ w : Submodule ℝ E) : Set E) μHE[1] :=
     (Submodule.isClosed_of_finiteDimensional _).measurableSet.nullMeasurableSet
-  refine rectifiableVarifold_union (hr hu) (hm u) (hr hv) (hm v) aemeasurable_const ?_
+  refine rectifiableVarifold_union (hr hu) (hm u) (hr hv) (hm v) ?_
   have hinter : ((ℝ ∙ u : Submodule ℝ E) ∩ (ℝ ∙ v : Submodule ℝ E) : Set E) = {0} := by
     have hdisj : Disjoint (ℝ ∙ u) (ℝ ∙ v) := by
       refine Submodule.disjoint_span_singleton_of_notMem fun hmem ↦ huv ?_

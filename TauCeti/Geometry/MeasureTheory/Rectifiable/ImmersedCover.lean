@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Rademacher
 import TauCeti.MeasureTheory.Function.LusinN.Hausdorff

@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Rectifiable.Immersion
+public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Rectifiable.IsRectifiable
 import TauCeti.Geometry.Euclidean.Volume.Measure
 
 /-!
 # Checks for rectifiable and integral varifolds on a Riemannian manifold
 
-For `k ≥ 1` countable sets have zero varifold and Dirac varifolds are not rectifiable. The varifold
-`v(S, 1/2)` is rectifiable and not integral, unless `S` is a null set. For `k = dim M` the varifold
-of the identity of `M`, for the Riemannian volume, is `v(M, 1)`.
+For `k ≥ 1` countable sets have zero varifold and Dirac varifolds are not rectifiable. For a
+countably `k`-rectifiable null-measurable `S` the varifold `v(S, 1/2)` is rectifiable, and it is not
+integral unless `S` is a null set.
 -/
 
 open Bundle Function MeasureTheory Measure Module Set TauCeti TauCeti.grassmannBundle
@@ -46,7 +46,8 @@ theorem not_isRectifiable_dirac (hk : k ≠ 0)
     ((countable_singleton (proj p)).euclideanHausdorffMeasure_eq_zero hk)
   simp [weight_dirac] at h0
 
-/-- **The varifold `v(S, 1/2)` is rectifiable and not integral**, unless `S` is a null set. -/
+/-- **The varifold `v(S, 1/2)` is rectifiable and not integral**, for a countably `k`-rectifiable
+null-measurable `S` that is not a null set. -/
 theorem isRectifiable_and_not_isIntegerRectifiable_inv_two (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (h0 : (μHE[k] : Measure M) S ≠ 0) :
     IsRectifiable (rectifiableVarifold I k S fun _ ↦ 2⁻¹) ∧
@@ -58,15 +59,5 @@ theorem isRectifiable_and_not_isIntegerRectifiable_inv_two (hS : CountablyRectif
   have hn' : (1 : ℝ≥0∞) = 2 * n := by simp [← hn, ENNReal.mul_inv_cancel]
   have h2 : 1 = 2 * n := by exact_mod_cast hn'
   omega
-
-/-- **The whole manifold.** The varifold of the identity of `M`, for the Riemannian volume, is
-`v(M, 1)`, whose planes are the tangent spaces of `M`. -/
-theorem immersionMeasure_id_eq_rectifiableVarifold
-    (hi : ∀ x : M, Injective (mfderiv I I (id : M → M) x)) :
-    immersionMeasure I I hi (riemannianVolume I M) 1 =
-      rectifiableVarifold I (finrank ℝ E) univ 1 := by
-  rw [immersionMeasure_riemannianVolume_eq_rectifiableVarifold_of_injective hi contMDiff_id
-    (fun x v w ↦ by rw [mfderiv_id, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply]) 1
-    injective_id, range_id, Nat.cast_one, Pi.one_def]
 
 end TauCeti.Examples.RiemannianVarifoldRectifiable

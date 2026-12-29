@@ -19,9 +19,9 @@ import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 # Differentiable images of measurable sets on manifolds
 
 Let `f : N → M` be a map between second countable manifolds without boundary that is differentiable
-at the points of a measurable set `A`. Countably many charts of `N` and `M` with values in Euclidean
-spaces cut `f(A)` into countably many images of measurable subsets of a Euclidean space, under maps
-to a Euclidean space that are differentiable at their points
+at the points of a measurable set `A`. Then `f(A)` is the union of countably many sets, each carried
+by a `C¹` local parametrization of `M` from the image of a measurable subset of a Euclidean space
+under a map to a Euclidean space that is differentiable at its points
 (`TauCeti.Manifold.exists_image_eq_iUnion_symm_image`). If the differential of `f` is injective at
 the points of `A`, then `f(A)` is measurable
 (`TauCeti.Manifold.measurableSet_image_of_injective_mfderiv`); `f` need not be injective.
@@ -44,11 +44,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] {f : N → M} {A : Set N}
 
 /-- **Images in Euclidean charts.** Let `f : N → M` be differentiable at the points of a measurable
-set `A`. There are countably many `C¹` charts `e j` of `M` with values in a Euclidean space,
-measurable subsets `U i j` of a Euclidean space, and maps `h i j` between the two Euclidean spaces,
-namely `f` read in charts, that are differentiable at the points of `U i j`, such that `f(A)` is the
-union of the sets `(e j)⁻¹ (h i j (U i j))`. The derivatives of the `h i j` are injective when those
-of `f` are. -/
+set `A`. There are countably many open partial homeomorphisms `e j` from `M` to a Euclidean space
+with `C¹` inverses, measurable subsets `U i j` of a Euclidean space, and maps `h i j` between the two
+Euclidean spaces that are differentiable at the points of `U i j`, such that `h i j` maps `U i j` to
+the target of `e j` and `f(A)` is the union of the sets `(e j)⁻¹ (h i j (U i j))`. If the
+differential of `f` is injective at every point of `A`, then the derivative of each `h i j` is
+injective at every point of `U i j`. -/
 theorem exists_image_eq_iUnion_symm_image (hA : MeasurableSet A)
     (hf : ∀ y ∈ A, MDifferentiableAt J I f y) :
     ∃ (s : Set N) (t : Set M)

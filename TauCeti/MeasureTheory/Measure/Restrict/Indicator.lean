@@ -8,11 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
 
 /-!
-# Functions on a set, extended by zero, up to null sets
+# Normalised data of a function on a set
 
-This file compares pairs of a set `s` and a function `f` on it by the indicators `s.indicator f`.
-Changing `s` and `f` on null sets does not change the indicator almost everywhere
-(`MeasureTheory.indicator_ae_eq_indicator`). If `s` is null-measurable and `f` is almost everywhere
+A pair of a set `s` and a function `f` on it is compared with other pairs through the indicator
+`s.indicator f`, the extension of `f` by zero. If `s` is null-measurable and `f` is almost everywhere
 measurable on `s`, then up to a null set the indicator is that of a measurable set and a measurable
 function without zeros on it (`AEMeasurable.exists_measurable_indicator_ae_eq`).
 -/
@@ -21,16 +20,7 @@ public section
 
 open MeasureTheory Set
 
-variable {α β : Type*} [MeasurableSpace α] {μ : Measure α} [Zero β] {s t : Set α} {f g : α → β}
-
-/-- If `s` and `t` differ by a null set and `f = g` almost everywhere on `s ∩ t`, then `f` extended
-by zero off `s` and `g` extended by zero off `t` agree almost everywhere. -/
-theorem MeasureTheory.indicator_ae_eq_indicator (hst : s =ᵐ[μ] t)
-    (hfg : ∀ᵐ x ∂μ, x ∈ s ∩ t → f x = g x) : s.indicator f =ᵐ[μ] t.indicator g := by
-  filter_upwards [hst.mem_iff, hfg] with x hx hxfg
-  by_cases h : x ∈ s
-  · rw [indicator_of_mem h, indicator_of_mem (hx.1 h), hxfg ⟨h, hx.1 h⟩]
-  · rw [indicator_of_notMem h, indicator_of_notMem fun h' ↦ h (hx.2 h')]
+variable {α β : Type*} [MeasurableSpace α] {μ : Measure α} [Zero β] {s : Set α} {f : α → β}
 
 /-- **Normalised data of a function on a set.** Let `f` be almost everywhere measurable on a
 null-measurable set `s`, with values in a measurable set `B` almost everywhere on `s`. Up to a null
