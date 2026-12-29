@@ -62,7 +62,8 @@ logarithmic in the plane and a power of the norm otherwise.
   and pointwise divergence free.
 * `ContDiff.integral_fderiv_apply_divergenceKernel_sub`: `div G(· - x) = δₓ` for any pole `x`.
 * `TauCeti.fderiv_divergenceKernel_apply`: away from the origin, the derivative of the kernel is
-  `DG(x) v = (d μ(B(0, 1)))⁻¹ (‖x‖ ^ (-d) v - d ‖x‖ ^ (-d - 2) ⟪x, v⟫ x)`. It is of size
+  `DG(x) v = (d μ(B(0, 1)))⁻¹ (‖x‖ ^ (-d) v - d ‖x‖ ^ (-d - 2) ⟪x, v⟫ x)`. It is symmetric
+  (`TauCeti.inner_fderiv_divergenceKernel_comm`), of size
   `‖x‖ ^ (-d)` (`TauCeti.norm_fderiv_divergenceKernel_le`, and
   `TauCeti.mul_norm_le_norm_fderiv_divergenceKernel_apply` from below for `d ≥ 2`) and varies by
   `O(‖a - b‖ ‖b‖ ^ (-d - 1))` between `a` and `b` when `2 ‖a - b‖ ≤ ‖b‖`
@@ -213,6 +214,30 @@ theorem _root_.MeasureTheory.Measure.fderiv_divergenceKernel_zero :
     have hd' : (0 : ℝ) < finrank ℝ E := by exact_mod_cast hd
     rw [← norm_eq_zero, ← norm_iteratedFDeriv_one, iteratedFDeriv_at_zero_eq_zero_of_homogeneous
       (fun r hr ↦ μ.divergenceKernel_smul_of_pos hr) (by push_cast; linarith), norm_zero]
+
+/-- In dimension one the divergence kernel is constant on both sides of the origin, so its
+derivative vanishes. -/
+theorem fderiv_divergenceKernel_of_finrank_eq_one (hd : finrank ℝ E = 1) (x : E) :
+    fderiv ℝ (divergenceKernel μ) x = 0 := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · exact μ.fderiv_divergenceKernel_zero
+  ext v
+  obtain ⟨c, rfl⟩ := exists_smul_eq_of_finrank_eq_one hd hx v
+  have h : ((1 : ℕ) : ℝ) * ‖x‖ ^ (-((1 : ℕ) : ℝ) - 2) * ‖x‖ ^ 2 = ‖x‖ ^ (-((1 : ℕ) : ℝ)) := by
+    rw [Nat.cast_one, one_mul, ← Real.rpow_natCast, ← Real.rpow_add (norm_pos_iff.2 hx)]
+    norm_num
+  rw [map_smul, fderiv_divergenceKernel_apply hx, hd, real_inner_self_eq_norm_sq, h]
+  simp
+
+/-- **The derivative of the divergence kernel is symmetric**, as the Hessian of the fundamental
+solution: `⟪DG(x) v, w⟫ = ⟪DG(x) w, v⟫` at every point `x`. -/
+theorem inner_fderiv_divergenceKernel_comm (x v w : E) :
+    ⟪fderiv ℝ (divergenceKernel μ) x v, w⟫_ℝ = ⟪fderiv ℝ (divergenceKernel μ) x w, v⟫_ℝ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  simp only [fderiv_divergenceKernel_apply hx, real_inner_smul_left, inner_sub_left,
+    real_inner_comm v w]
+  ring
 
 variable (μ) in
 /-- **The divergence kernel is divergence free off the origin**: the trace of its derivative
