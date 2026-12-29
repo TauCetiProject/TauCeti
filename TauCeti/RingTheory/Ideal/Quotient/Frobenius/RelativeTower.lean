@@ -77,21 +77,27 @@ theorem tensor_pow (b : B) (c : R) (k : ℕ) :
     tensor R B p n b c ^ k = tensor R B p n (b ^ k) (c ^ k) := by
   simp only [tensor_eq_smul_mk, map_pow, smul_pow]
 
+/-- The inverse Frobenius twist is bijective as a ring homomorphism. -/
+private theorem iterateFrobeniusEquiv_symm_bijective :
+    Function.Bijective ((iterateFrobeniusEquiv R p n).symm : R →+* R) := by
+  rw [RingHom.coe_coe]
+  exact (iterateFrobeniusEquiv R p n).symm.bijective
+
 /-- Every stage element is a pure tensor with scalar factor one. -/
 @[elab_as_elim]
 theorem tensor_induction_on {motive : Stage R B p n → Prop} (x : Stage R B p n)
     (h : ∀ b : B, motive (tensor R B p n b 1)) : motive x := by
   obtain ⟨b, rfl⟩ := (AlgebraTwist.mk_bijective B
     (φ := ((iterateFrobeniusEquiv R p n).symm : R →+* R))
-    (iterateFrobeniusEquiv R p n).symm.bijective).surjective x
+    (iterateFrobeniusEquiv_symm_bijective R p n)).surjective x
   simpa only [tensor_eq_smul_mk, one_smul] using h b
 
 /-- The change of twist in the opposite direction, acting by Frobenius on scalars. -/
 def stageSuccEquiv : Stage R B p (n + 1) ≃+* Stage R B p n :=
   (AlgebraTwist.untwistEquiv B (φ := ((iterateFrobeniusEquiv R p (n + 1)).symm : R →+* R))
-    (iterateFrobeniusEquiv R p (n + 1)).symm.bijective).trans
+    (iterateFrobeniusEquiv_symm_bijective R p (n + 1))).trans
     (AlgebraTwist.untwistEquiv B (φ := ((iterateFrobeniusEquiv R p n).symm : R →+* R))
-      (iterateFrobeniusEquiv R p n).symm.bijective).symm
+      (iterateFrobeniusEquiv_symm_bijective R p n)).symm
 
 /-- The stage equivalence fixes the tautological generators. -/
 @[simp]
@@ -99,14 +105,8 @@ theorem stageSuccEquiv_mk (b : B) :
     stageSuccEquiv R B p n
       (AlgebraTwist.mk ((iterateFrobeniusEquiv R p (n + 1)).symm : R →+* R) B b) =
       AlgebraTwist.mk ((iterateFrobeniusEquiv R p n).symm : R →+* R) B b := by
-  rw [stageSuccEquiv, RingEquiv.trans_apply]
-  refine Eq.trans (congrArg (AlgebraTwist.untwistEquiv B
-    (φ := ((iterateFrobeniusEquiv R p n).symm : R →+* R))
-    (iterateFrobeniusEquiv R p n).symm.bijective).symm
-    (AlgebraTwist.untwistEquiv_mk B (φ := ((iterateFrobeniusEquiv R p (n + 1)).symm : R →+* R))
-      (iterateFrobeniusEquiv R p (n + 1)).symm.bijective b)) ?_
-  exact AlgebraTwist.untwistEquiv_symm_apply B (φ := ((iterateFrobeniusEquiv R p n).symm : R →+* R))
-    (iterateFrobeniusEquiv R p n).symm.bijective b
+  rw [stageSuccEquiv, RingEquiv.trans_apply, AlgebraTwist.untwistEquiv_mk,
+    AlgebraTwist.untwistEquiv_symm_apply]
 
 /-- The change of twist acts by Frobenius on the scalar factor. -/
 @[simp]
