@@ -36,8 +36,8 @@ last column. By a change of variables, `M(B) D` for `B = (-∞, t]` and the dila
 
 ## Main definitions
 
-* `TauCeti.Probability.halfLineLeft`, `TauCeti.Probability.halfLineRight`: the two-column factors
-  `L` and `R` of the perturbation.
+* `TauCeti.Probability.halfLinePerturbationLeft`, `TauCeti.Probability.halfLinePerturbationRight`:
+  the two-column factors `L` and `R` of the perturbation.
 
 ## Main results
 
@@ -228,7 +228,7 @@ private theorem skewGram_mul_ladderMatrix_eq (hc : 0 < c) (B : Set ℝ) :
 
 /-- The left factor of the perturbation. Its columns are `-½ ∫_{-∞}^τ φᵢ` and
 `c √m (∫_τ^∞ φᵢ(x) ∫ₓ^∞ φ₂ₘ dx - ½ ∫_τ^∞ φᵢ ∫ φ₂ₘ)`. -/
-def halfLineLeft (c τ : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin 2) ℝ :=
+def halfLinePerturbationLeft (c τ : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin 2) ℝ :=
   of fun i ↦ ![-(∫ x in Iic τ, dilatedHermiteFunction c i x) / 2,
     c * √m * (⟪tailTranslate (dilatedHermiteFunction c i) τ,
       tailTranslate (fun x ↦ ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y) τ⟫ -
@@ -236,39 +236,41 @@ def halfLineLeft (c τ : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin 2) ℝ :=
 
 /-- The first column of the left factor. -/
 @[simp]
-theorem halfLineLeft_apply_zero (c τ : ℝ) (m : ℕ) (i : Fin (2 * m)) :
-    halfLineLeft c τ m i 0 = -(∫ x in Iic τ, dilatedHermiteFunction c i x) / 2 := (rfl)
+theorem halfLinePerturbationLeft_apply_zero (c τ : ℝ) (m : ℕ) (i : Fin (2 * m)) :
+    halfLinePerturbationLeft c τ m i 0 = -(∫ x in Iic τ, dilatedHermiteFunction c i x) / 2 := (rfl)
 
 /-- The second column of the left factor. -/
 @[simp]
-theorem halfLineLeft_apply_one (c τ : ℝ) (m : ℕ) (i : Fin (2 * m)) : halfLineLeft c τ m i 1 = c *
-    √m * (⟪tailTranslate (dilatedHermiteFunction c i) τ, tailTranslate (fun x ↦ ∫ y in Ioi x,
-    dilatedHermiteFunction c (2 * m) y) τ⟫ - (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 *
-    ∫ x in Ioi τ, dilatedHermiteFunction c i x) := (rfl)
+theorem halfLinePerturbationLeft_apply_one (c τ : ℝ) (m : ℕ) (i : Fin (2 * m)) :
+    halfLinePerturbationLeft c τ m i 1 = c * √m * (⟪tailTranslate (dilatedHermiteFunction c i) τ,
+      tailTranslate (fun x ↦ ∫ y in Ioi x, dilatedHermiteFunction c (2 * m) y) τ⟫ -
+        (∫ x, dilatedHermiteFunction c (2 * m) x) / 2 *
+          ∫ x in Ioi τ, dilatedHermiteFunction c i x) := (rfl)
 
 /-- The right factor of the perturbation. Its columns are the values `φₖ(τ)`, corrected by
 `-c √m ∫_τ^∞ φ₂ₘ` in the last row, and the last basis vector. -/
-def halfLineRight (c τ : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin 2) ℝ :=
+def halfLinePerturbationRight (c τ : ℝ) (m : ℕ) : Matrix (Fin (2 * m)) (Fin 2) ℝ :=
   of fun k ↦ ![dilatedHermiteFunction c k τ - if (k : ℕ) + 1 = 2 * m then
     c * √m * ∫ x in Ioi τ, dilatedHermiteFunction c (2 * m) x else 0,
       if (k : ℕ) + 1 = 2 * m then 1 else 0]
 
 /-- The first column of the right factor. -/
 @[simp]
-theorem halfLineRight_apply_zero (c τ : ℝ) (m : ℕ) (k : Fin (2 * m)) : halfLineRight c τ m k 0 =
-    dilatedHermiteFunction c k τ - if (k : ℕ) + 1 = 2 * m then
+theorem halfLinePerturbationRight_apply_zero (c τ : ℝ) (m : ℕ) (k : Fin (2 * m)) :
+    halfLinePerturbationRight c τ m k 0 = dilatedHermiteFunction c k τ - if (k : ℕ) + 1 = 2 * m then
       c * √m * ∫ x in Ioi τ, dilatedHermiteFunction c (2 * m) x else 0 := (rfl)
 
 /-- The second column of the right factor. -/
 @[simp]
-theorem halfLineRight_apply_one (c τ : ℝ) (m : ℕ) (k : Fin (2 * m)) :
-    halfLineRight c τ m k 1 = if (k : ℕ) + 1 = 2 * m then 1 else 0 := (rfl)
+theorem halfLinePerturbationRight_apply_one (c τ : ℝ) (m : ℕ) (k : Fin (2 * m)) :
+    halfLinePerturbationRight c τ m k 1 = if (k : ℕ) + 1 = 2 * m then 1 else 0 := (rfl)
 
 /-- For the half-line `(-∞, τ]`, the product of the skew Gram matrix with the matrix of the
 derivative is `1 - G + L Rᵀ`. -/
 private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
     1 - gram ℝ (fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) τ) +
-      halfLineLeft c τ m * (halfLineRight c τ m)ᵀ = skewGram c m (Iic τ) * ladderMatrix c m := by
+      halfLinePerturbationLeft c τ m * (halfLinePerturbationRight c τ m)ᵀ =
+        skewGram c m (Iic τ) * ladderMatrix c m := by
   have hi := integrable_dilatedHermiteFunction c
   have hs := superexponentialDecay_dilatedHermiteFunction c
   have hinner (i : ℕ) {g : ℝ → ℝ} (hg : SuperexponentialDecay g) :
@@ -297,9 +299,10 @@ private theorem one_sub_gram_add_eq (hc : 0 < c) (τ : ℝ) :
   rw [setIntegral_Iic_sum_mul_ladderMatrix, h1, h2] at h4
   -- The entries of the matrices.
   simp only [h4, Matrix.add_apply, Matrix.sub_apply, Matrix.one_apply, gram_apply, Matrix.mul_apply,
-    transpose_apply, Fin.sum_univ_two, halfLineLeft_apply_zero, halfLineLeft_apply_one,
-    halfLineRight_apply_zero, halfLineRight_apply_one, hinner i (hs k),
-    hinner i (hs (2 * m)).integral_Ioi, integral_Iic_dilatedHermiteFunction, lastCoeff]
+    transpose_apply, Fin.sum_univ_two, halfLinePerturbationLeft_apply_zero,
+    halfLinePerturbationLeft_apply_one, halfLinePerturbationRight_apply_zero,
+    halfLinePerturbationRight_apply_one, hinner i (hs k), hinner i (hs (2 * m)).integral_Ioi,
+    integral_Iic_dilatedHermiteFunction, lastCoeff]
   split_ifs <;> ring
 
 /-! ### The largest particle -/
@@ -349,7 +352,7 @@ event at `β = 2`. -/
 theorem sq_measureReal_hermiteBetaEnsemble_one_forall_le (hc : 0 < c) {t : ℝ} (h : √m * t = c * τ) :
     (hermiteBetaEnsemble 1 (2 * m)).real {x | ∀ i, x i ≤ t} ^ 2 =
       (1 - gram ℝ (fun i : Fin (2 * m) ↦ tailTranslate (dilatedHermiteFunction c i) τ) +
-        halfLineLeft c τ m * (halfLineRight c τ m)ᵀ).det := by
+        halfLinePerturbationLeft c τ m * (halfLinePerturbationRight c τ m)ᵀ).det := by
   have := isProbabilityMeasure_hermiteBetaEnsemble one_pos (2 * m)
   rcases eq_or_ne m 0 with rfl | hm
   · simp

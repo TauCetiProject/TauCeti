@@ -46,14 +46,11 @@ As a limit of distribution functions, `F₁` is nondecreasing, so its logarithmi
 
 ## Main definitions
 
-* `TauCeti.tracyWidomOne`: the GOE Tracy–Widom distribution function `F₁`.
 * `TauCeti.tracyWidomOneMeasure`: the GOE Tracy–Widom law, the probability measure on `ℝ` with
   distribution function `F₁`.
 
 ## Main results
 
-* `TauCeti.tracyWidomOne_sq`, `TauCeti.tracyWidomOne_eq_exp`: `F₁² = F₂ exp(-∫ₛ^∞ q)`, and the
-  representation `F₁(s) = exp(-½ ∫ₛ^∞ (q(x) + (x - s) q(x)²) dx)`.
 * `tendsto_measureReal_goeMeasure_forall_mul_sub_orderedEigenvalues_le_tracyWidomOne`: the
   Tracy–Widom limit for the GOE measure (this and the next three are in `TauCeti.Probability`).
 * `tendsto_measureReal_mul_iSup_eigenvalues_gaussianEnsemble_sub_le_tracyWidomOne`: the limit for
@@ -82,72 +79,6 @@ open scoped Topology
 
 variable {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
   {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
-
-namespace TauCeti
-
-/-! ### The distribution function `F₁` -/
-
-/-- The **GOE Tracy–Widom distribution function** `F₁(s) = √F₂(s) exp(-½ ∫ₛ^∞ q(x) dx)`, where `F₂`
-is the GUE Tracy–Widom distribution function and `q` is the Hastings–McLeod solution of the
-Painlevé II equation (Anderson–Guionnet–Zeitouni, (3.1.13)). -/
-def tracyWidomOne (s : ℝ) : ℝ :=
-  √(tracyWidomTwo s) * Real.exp (-(1 / 2) * ∫ x in Ioi s, hastingsMcLeod x)
-
-/-- The defining formula of `tracyWidomOne`. -/
-theorem tracyWidomOne_def (s : ℝ) : tracyWidomOne s =
-    √(tracyWidomTwo s) * Real.exp (-(1 / 2) * ∫ x in Ioi s, hastingsMcLeod x) := (rfl)
-
-/-- `F₁(s)² = F₂(s) exp(-∫ₛ^∞ q(x) dx)`. -/
-theorem tracyWidomOne_sq (s : ℝ) :
-    tracyWidomOne s ^ 2 = tracyWidomTwo s * Real.exp (-∫ x in Ioi s, hastingsMcLeod x) := by
-  rw [tracyWidomOne, mul_pow, Real.sq_sqrt (tracyWidomTwo_pos s).le, ← Real.exp_natCast_mul]
-  simp
-
-/-- **The Painlevé II representation of `F₁`** (Tracy–Widom): `F₁` is the exponential of
-`-½ ∫ₛ^∞ (q(x) + (x - s) q(x)²) dx`, for the Hastings–McLeod solution `q`. -/
-theorem tracyWidomOne_eq_exp (s : ℝ) : tracyWidomOne s = Real.exp
-    (-(1 / 2) * ∫ x in Ioi s, (hastingsMcLeod x + (x - s) * hastingsMcLeod x ^ 2)) := by
-  rw [integral_add (superexponentialDecay_hastingsMcLeod.integrableOn_Ioi s)
-    (integrableOn_sub_mul_hastingsMcLeod_sq s), tracyWidomOne, tracyWidomTwo_eq_exp,
-    Real.sqrt_eq_rpow, ← Real.exp_mul, ← Real.exp_add]
-  congr 1
-  ring
-
-/-- The GOE Tracy–Widom distribution function is everywhere positive. -/
-theorem tracyWidomOne_pos (s : ℝ) : 0 < tracyWidomOne s :=
-  mul_pos (Real.sqrt_pos.2 (tracyWidomTwo_pos s)) (Real.exp_pos _)
-
-/-- The logarithmic derivative of `F₁` is `½ (∫ₛ^∞ q(x)² dx + q(s))`. -/
-theorem hasDerivAt_log_tracyWidomOne (s : ℝ) : HasDerivAt (fun s ↦ Real.log (tracyWidomOne s))
-    ((airyResolventDiag s + hastingsMcLeod s) / 2) s := by
-  have h : (fun s ↦ Real.log (tracyWidomOne s)) = fun s ↦
-      Real.log (tracyWidomTwo s) / 2 + -(1 / 2) * ∫ x in Ioi s, hastingsMcLeod x := by
-    funext s
-    rw [tracyWidomOne, Real.log_mul (Real.sqrt_pos.2 (tracyWidomTwo_pos s)).ne'
-      (Real.exp_pos _).ne', Real.log_exp, Real.log_sqrt (tracyWidomTwo_pos s).le]
-  rw [h]
-  exact (((hasDerivAt_log_tracyWidomTwo s).div_const 2).add
-    ((hasDerivAt_integral_hastingsMcLeod s).const_mul _)).congr_deriv (by ring)
-
-/-- The GOE Tracy–Widom distribution function has the density
-`F₁'(s) = ½ F₁(s) (∫ₛ^∞ q(x)² dx + q(s))`. -/
-theorem hasDerivAt_tracyWidomOne (s : ℝ) : HasDerivAt tracyWidomOne
-    (tracyWidomOne s * (((∫ x in Ioi s, hastingsMcLeod x ^ 2) + hastingsMcLeod s) / 2)) s := by
-  simpa only [Real.exp_log (tracyWidomOne_pos _), airyResolventDiag_eq_integral] using
-    (hasDerivAt_log_tracyWidomOne s).exp
-
-/-- The GOE Tracy–Widom distribution function is continuous. -/
-theorem continuous_tracyWidomOne : Continuous tracyWidomOne :=
-  continuous_iff_continuousAt.2 fun s ↦ (hasDerivAt_tracyWidomOne s).continuousAt
-
-/-- `F₁(s) → 1` as `s → ∞`. -/
-theorem tendsto_tracyWidomOne_atTop : Tendsto tracyWidomOne atTop (𝓝 1) := by
-  have h := tendsto_tracyWidomTwo_atTop.sqrt.mul ((Real.continuous_exp.tendsto _).comp
-    (superexponentialDecay_hastingsMcLeod.integral_Ioi.tendsto_zero.const_mul (-(1 / 2))))
-  simp only [Function.comp_def, ← tracyWidomOne_def] at h
-  simpa using h
-
-end TauCeti
 
 namespace TauCeti.Probability
 
@@ -320,36 +251,28 @@ theorem tracyWidomOne_le_mul_exp {a s : ℝ} (hs : s ≤ a) :
   have hr (x : ℝ) : 0 < r x := airyResolventDiag_pos x
   have hanti : Antitone r :=
     antitone_of_hasDerivAt_nonpos hasDerivAt_airyResolventDiag fun s ↦ neg_nonpos.2 (sq_nonneg _)
-  -- `1 / r(x) - x + (4 / r(a)) log F₁(x)` is nondecreasing on `(-∞, a]`.
-  let g : ℝ → ℝ := fun x ↦ (r x)⁻¹ - x + 4 / r a * Real.log (tracyWidomOne x)
-  have hg (x : ℝ) : HasDerivAt g (hastingsMcLeod x ^ 2 / r x ^ 2 - 1 +
-      4 / r a * ((r x + hastingsMcLeod x) / 2)) x :=
-    ((((hasDerivAt_airyResolventDiag x).inv (hr x).ne').sub (hasDerivAt_id x)).add
-      ((hasDerivAt_log_tracyWidomOne x).const_mul _)).congr_deriv (by ring)
-  have hmono : MonotoneOn g (Iic a) := by
-    refine monotoneOn_of_hasDerivAt_nonneg (convex_Iic a) (fun x _ ↦ hg x) fun x hx ↦ ?_
-    rw [interior_Iic] at hx
-    -- The derivative is at least `((r + q) / r)² ≥ 0`, since `0 ≤ r + q` and `r(a) ≤ r(x)`.
-    have h1 : 2 * (r x + hastingsMcLeod x) / r x ≤ 2 * (r x + hastingsMcLeod x) / r a :=
-      div_le_div_of_nonneg_left (mul_nonneg zero_le_two
-        (airyResolventDiag_add_hastingsMcLeod_nonneg x)) (hr a) (hanti hx.le)
-    have h2 : hastingsMcLeod x ^ 2 / r x ^ 2 - 1 + 2 * (r x + hastingsMcLeod x) / r x =
-        ((r x + hastingsMcLeod x) / r x) ^ 2 := by
-      have := (hr x).ne'
-      field_simp
-      ring
-    rw [show 4 / r a * ((r x + hastingsMcLeod x) / 2) = 2 * (r x + hastingsMcLeod x) / r a by ring]
-    linarith [sq_nonneg ((r x + hastingsMcLeod x) / r x)]
-  have h := hmono hs self_mem_Iic hs
-  simp only [g] at h
+  -- `r(a) (1 / r(x) - x) / 4 + log F₁(x)` is nondecreasing on `(-∞, a]`: its derivative is
+  -- nonnegative, since `0 ≤ r + q` and `r(a) ≤ r(x)`.
+  have hg (x : ℝ) : HasDerivAt (fun x ↦ r a / 4 * ((r x)⁻¹ - x) + Real.log (tracyWidomOne x))
+      (r a / 4 * (hastingsMcLeod x ^ 2 / r x ^ 2 - 1) + (r x + hastingsMcLeod x) / 2) x :=
+    ((((hasDerivAt_airyResolventDiag x).fun_inv (hr x).ne').fun_sub (hasDerivAt_id' x)).const_mul
+      _).fun_add (hasDerivAt_log_tracyWidomOne x) |>.congr_deriv (by ring)
+  have hg0 (x : ℝ) (hx : x ≤ a) :
+      0 ≤ r a / 4 * (hastingsMcLeod x ^ 2 / r x ^ 2 - 1) + (r x + hastingsMcLeod x) / 2 := by
+    have h1 := airyResolventDiag_add_hastingsMcLeod_nonneg x
+    calc
+      0 ≤ r a / 4 * ((r x + hastingsMcLeod x) / r x) ^ 2 +
+          (r x + hastingsMcLeod x) / 2 * (1 - r a / r x) :=
+        add_nonneg (mul_nonneg (by linarith [hr a]) (sq_nonneg _)) (mul_nonneg (by linarith)
+          (sub_nonneg.2 ((div_le_one (hr x)).2 (hanti hx))))
+      _ = _ := by
+        field_simp [(hr x).ne']
+        ring
+  have h := monotoneOn_of_hasDerivAt_nonneg (convex_Iic a) (fun x _ ↦ hg x)
+    (fun x hx ↦ hg0 x (interior_subset hx)) hs self_mem_Iic hs
   rw [← Real.log_le_log_iff (tracyWidomOne_pos s) (mul_pos (tracyWidomOne_pos a) (Real.exp_pos _)),
     Real.log_mul (tracyWidomOne_pos a).ne' (Real.exp_pos _).ne', Real.log_exp]
-  have h4 := mul_le_mul_of_nonneg_left h (by linarith [hr a] : 0 ≤ r a / 4)
-  have h5 (x L : ℝ) : r a / 4 * (x + 4 / r a * L) = r a * x / 4 + L := by
-    have := (hr a).ne'
-    field_simp
-  rw [h5, h5, mul_sub _ (r a)⁻¹, mul_inv_cancel₀ (hr a).ne', mul_sub] at h4
-  linarith [mul_pos (hr a) (inv_pos.2 (hr s))]
+  linarith [mul_inv_cancel₀ (hr a).ne', mul_pos (hr a) (inv_pos.2 (hr s))]
 
 /-- **The GOE Tracy–Widom distribution function tends to `0` at `-∞`.** -/
 theorem tendsto_tracyWidomOne_atBot : Tendsto tracyWidomOne atBot (𝓝 0) := by
