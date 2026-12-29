@@ -9,7 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Length
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Copower
 import TauCeti.Algebra.Category.ModuleCat.Copower
-import TauCeti.CategoryTheory.Abelian.AdditiveClosure
+import TauCeti.CategoryTheory.Abelian.Fitting
+import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Semiperfect
 
 /-!
 # Copower flags on finite-length modules
@@ -43,14 +44,15 @@ theorem hasCopowerFlag_iff_of_isFiniteLength {R I : Type*} [Ring R]
   refine ⟨fun h ↦ ?_, E.hasFiniteFlag_le_hasCopowerFlag Θ M⟩
   obtain ⟨n, ⟨F⟩⟩ := (E.prop_hasFiniteFlag_iff _ _).mp h
   refine F.hasFiniteFlag_of_factors fun j ↦ ?_
-  obtain ⟨i, J, ⟨r⟩⟩ := ObjectProperty.retractsOfCopowers_iff.mp (F.factor j)
+  obtain ⟨i, J, ⟨r⟩⟩ := retractsOfCopowers_iff.mp (F.factor j)
   have := (F.isDeflation j).epi
   have hstep := hM.of_injective
     ((ModuleCat.mono_iff_injective (F.filtration.ι.app j.succ)).mp inferInstance)
   have hpiece := hstep.of_surjective ((ModuleCat.epi_iff_surjective (F.π j)).mp inferInstance)
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hpiece
-  obtain ⟨m, ⟨e⟩⟩ := ((hΘ i).additiveClosure_iff_exists_iso_biproduct
-    (ModuleCat.length_ne_top (F.piece j))).mp r.additiveClosure_of_finite
+  have := isSemiperfectRing_end_of_length_ne_top (ModuleCat.length_ne_top (F.piece j))
+  obtain ⟨m, ⟨e⟩⟩ := (hΘ i).additiveClosure_iff_exists_iso_biproduct.mp
+    r.additiveClosure_of_finite
   exact (E.hasFiniteFlag _).prop_of_iso e.symm
     ((E.hasFiniteFlag _).prop_of_isColimit_cofan (biproduct.isColimit _)
       fun _ ↦ hasFiniteFlag.of_label E Θ i)

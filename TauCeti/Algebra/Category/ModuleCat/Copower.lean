@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
 
-import Mathlib.Algebra.Category.ModuleCat.Products
-import Mathlib.Algebra.DirectSum.Finsupp
+import TauCeti.Algebra.Category.ModuleCat.Products
 import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
@@ -34,8 +33,7 @@ theorem CategoryTheory.Retract.additiveClosure_of_finite {R : Type u} [Ring R]
     (h : Retract X (∐ fun _ : ι ↦ M)) : additiveClosure M X := by
   classical
   let e : (∐ fun _ : ι ↦ M) ≅ ModuleCat.of R (ι →₀ M) :=
-    ModuleCat.coprodIsoDirectSum (fun _ : ι ↦ M) ≪≫
-      (finsuppLEquivDirectSum R M ι).symm.toModuleIso
+    (ModuleCat.coprodLinearEquivFinsupp M ι).toModuleIso
   let h' := h.trans e.retract
   obtain ⟨s, hs⟩ := h'.i.hom.exists_finset_support_subset
   let p := Finsupp.supported M R (s : Set ι)

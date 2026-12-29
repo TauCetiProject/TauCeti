@@ -18,20 +18,18 @@ A functor only needs to preserve these particular coproducts to transport the pr
 
 public section
 
-open CategoryTheory.Limits
-
-namespace CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 universe w
 
 variable {C D I : Type*} [Category* C] [Category* D] [HasCoproducts.{w} C]
 
-namespace ObjectProperty
+namespace TauCeti
 
 /-- Retracts of coproducts of copies of one member of `Θ`. The index `i` is fixed
 within each coproduct, whose indexing type can be any type in universe `w`. -/
 abbrev retractsOfCopowers (Θ : I → C) : ObjectProperty C :=
-  (ofObj fun p : I × Type w ↦ ∐ fun _ : p.2 ↦ Θ p.1).retractClosure
+  (ObjectProperty.ofObj fun p : I × Type w ↦ ∐ fun _ : p.2 ↦ Θ p.1).retractClosure
 
 /-- Membership amounts to choosing a label, an index type and a retraction. -/
 theorem retractsOfCopowers_iff {Θ : I → C} {X : C} :
@@ -45,22 +43,21 @@ theorem retractsOfCopowers_iff {Θ : I → C} {X : C} :
 
 /-- The original family, up to isomorphism, is contained in the retracts of its copowers. -/
 theorem isoClosure_ofObj_le_retractsOfCopowers (Θ : I → C) :
-    (ofObj Θ).isoClosure ≤ retractsOfCopowers.{w} Θ := by
-  rw [isoClosure_le_iff, ofObj_le_iff]
+    (ObjectProperty.ofObj Θ).isoClosure ≤ retractsOfCopowers.{w} Θ := by
+  rw [ObjectProperty.isoClosure_le_iff, ObjectProperty.ofObj_le_iff]
   exact fun i ↦ retractsOfCopowers_iff.mpr
     ⟨i, PUnit, ⟨(coproductUniqueIso (fun _ : PUnit.{w + 1} ↦ Θ i)).symm.retract⟩⟩
 
-end ObjectProperty
+end TauCeti
+
+open TauCeti
 
 /-- A functor preserving the copowers of each member of a family carries their
 retracts to retracts of copowers of the image family. -/
-theorem Functor.retractsOfCopowers_le_inverseImage [HasCoproducts.{w} D] (F : C ⥤ D)
+theorem CategoryTheory.Functor.retractsOfCopowers_le_inverseImage [HasCoproducts.{w} D] (F : C ⥤ D)
     (Θ : I → C) [∀ (i : I) (J : Type w), PreservesColimit (Discrete.functor fun _ : J ↦ Θ i) F] :
-    ObjectProperty.retractsOfCopowers.{w} Θ ≤
-      (ObjectProperty.retractsOfCopowers.{w} (F.obj ∘ Θ)).inverseImage F := by
+    retractsOfCopowers.{w} Θ ≤ (retractsOfCopowers.{w} (F.obj ∘ Θ)).inverseImage F := by
   intro X hX
-  obtain ⟨i, J, ⟨r⟩⟩ := ObjectProperty.retractsOfCopowers_iff.mp hX
-  exact ObjectProperty.retractsOfCopowers_iff.mpr
+  obtain ⟨i, J, ⟨r⟩⟩ := retractsOfCopowers_iff.mp hX
+  exact retractsOfCopowers_iff.mpr
     ⟨i, J, ⟨(r.map F).trans (PreservesCoproduct.iso F (fun _ : J ↦ Θ i)).retract⟩⟩
-
-end CategoryTheory

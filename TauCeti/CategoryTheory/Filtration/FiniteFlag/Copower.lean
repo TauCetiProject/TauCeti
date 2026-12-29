@@ -41,18 +41,19 @@ variable {C I : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinar
 /-- The class `𝓕_Add(Θ)` of objects with a finite flag by retracts of copowers of
 members of `Θ`. Copowers are indexed by types in universe `w`. -/
 abbrev hasCopowerFlag (E : ExactStructure C) (Θ : I → C) : ObjectProperty C :=
-  E.hasFiniteFlag (ObjectProperty.retractsOfCopowers.{w} Θ)
+  E.hasFiniteFlag (retractsOfCopowers.{w} Θ)
 
 /-- Every ordinary flag by members of `Θ` is a flag by summands of copowers. -/
 theorem hasFiniteFlag_le_hasCopowerFlag (E : ExactStructure C) (Θ : I → C) :
     E.hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure ≤ E.hasCopowerFlag.{w} Θ :=
-  E.hasFiniteFlag_monotone (ObjectProperty.isoClosure_ofObj_le_retractsOfCopowers Θ)
+  E.hasFiniteFlag_monotone (isoClosure_ofObj_le_retractsOfCopowers Θ)
 
-/-- A retract of any copower of a member of the family admits a one-step flag. -/
+/-- A retract of any copower of a member of the family admits a copower flag.
+For the one-step construction, see `FiniteFlag.single`. -/
 theorem hasCopowerFlag_of_retract (E : ExactStructure C) {Θ : I → C} (i : I)
     {X : C} {J : Type w} (r : Retract X (∐ fun _ : J ↦ Θ i)) :
     E.hasCopowerFlag.{w} Θ X :=
-  E.le_hasFiniteFlag _ _ (ObjectProperty.retractsOfCopowers_iff.mpr ⟨i, J, ⟨r⟩⟩)
+  E.le_hasFiniteFlag _ _ (retractsOfCopowers_iff.mpr ⟨i, J, ⟨r⟩⟩)
 
 /-- An exact functor need only preserve the copowers of the members of `Θ` to transport
 flags by retracts of these copowers. -/
