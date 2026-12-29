@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.RandomField.Excursion.Bulinskaya
+import TauCeti.Probability.RandomPolynomial.PowerSeries
 
 /-!
 # Almost sure simplicity of the zeros of a Gaussian random power series
@@ -94,11 +95,8 @@ theorem ae_deriv_randomPowerSeries_ne_zero_of_variance_one
     (ha : ∀ k, HasLaw (a k) (gaussianReal 0 1) P) (hind : iIndepFun a P) (u : ℝ) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, |t| < 1 → ∑' k, a k ω * t ^ k = u →
       deriv (fun x ↦ ∑' k, a k ω * x ^ k) t ≠ 0 := by
-  have hc (r : ℝ≥0) (hr : (r : ℝ≥0∞) < 1) :
-      Summable fun k ↦ ((1 : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
-    have hr' : (r : ℝ) ^ 2 < 1 := pow_lt_one₀ r.coe_nonneg (by exact_mod_cast hr) two_ne_zero
-    simpa [pow_mul] using summable_geometric_of_lt_one (sq_nonneg (r : ℝ)) hr'
-  filter_upwards [ae_deriv_randomPowerSeries_ne_zero ha hind hc u] with ω hω t ht
+  filter_upwards [ae_deriv_randomPowerSeries_ne_zero (R := 1) ha hind
+    (fun _ hr ↦ summable_one_mul_pow_two_mul (by simpa using hr)) u] with ω hω t ht
   exact hω t (ENNReal.ofReal_lt_one.2 ht) ⟨0, by simp⟩
 
 open scoped Nat in
@@ -109,10 +107,8 @@ theorem ae_deriv_randomPowerSeries_ne_zero_of_variance_inv_factorial
     (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (k ! : ℝ≥0)⁻¹) P) (hind : iIndepFun a P) (u : ℝ) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, ∑' k, a k ω * t ^ k = u →
       deriv (fun x ↦ ∑' k, a k ω * x ^ k) t ≠ 0 := by
-  have hc (r : ℝ≥0) (_ : (r : ℝ≥0∞) < ⊤) :
-      Summable fun k ↦ (((k ! : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * (r : ℝ) ^ (2 * k) := by
-    simpa [pow_mul, div_eq_inv_mul] using Real.summable_pow_div_factorial ((r : ℝ) ^ 2)
-  filter_upwards [ae_deriv_randomPowerSeries_ne_zero ha hind hc u] with ω hω t
+  filter_upwards [ae_deriv_randomPowerSeries_ne_zero ha hind
+    (fun r _ ↦ summable_inv_factorial_mul_pow_two_mul r) u] with ω hω t
   exact hω t ENNReal.ofReal_lt_top ⟨0, by simp⟩
 
 end TauCeti.Probability
