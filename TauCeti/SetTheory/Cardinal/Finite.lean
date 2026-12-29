@@ -71,6 +71,8 @@ ring.
 
 * `TauCeti.natCard_fun_le`: `Nat.card (α → β) ≤ Nat.card β ^ Nat.card α` for arbitrary types,
   extending Mathlib's `Nat.card_fun` beyond a finite domain.
+* `TauCeti.natCard_eq_two_iff_forall_eq_or_eq`: a type with two distinct elements `a ≠ b` has
+  cardinality two if and only if every element is `a` or `b`.
 * `TauCeti.natCard_apply_eq`: for a finite type `ι` and `i : ι`, the functions `w : ι → k` with a
   prescribed value `w i = x` number `Nat.card k ^ (Fintype.card ι - 1)`, for arbitrary `k`.
 * `TauCeti.sum_natCard_and_of_existsUnique`: sorting the elements with `P a` by the unique index
@@ -240,6 +242,15 @@ theorem card_subtype_of_forall_eq {α : Type*} {a : α} (ha : ∀ b, b = a) (P :
 end Nat
 
 namespace TauCeti
+
+/-- A type with two distinct elements `a ≠ b` has cardinality two if and only if every element is
+`a` or `b`. -/
+theorem natCard_eq_two_iff_forall_eq_or_eq {α : Type*} {a b : α} (hab : a ≠ b) :
+    Nat.card α = 2 ↔ ∀ d : α, d = a ∨ d = b := by
+  rw [Nat.card_eq_two_iff' a]
+  exact ⟨fun ⟨_, _, huniq⟩ d ↦ (eq_or_ne d a).imp_right fun hda ↦
+    (huniq d hda).trans (huniq b hab.symm).symm,
+    fun h ↦ ⟨b, hab.symm, fun y hy ↦ (h y).resolve_left hy⟩⟩
 
 /-- The function-space cardinality is bounded by the codomain cardinality raised to the
 cardinality of the domain, even when the domain is infinite. In that case the exponent is zero

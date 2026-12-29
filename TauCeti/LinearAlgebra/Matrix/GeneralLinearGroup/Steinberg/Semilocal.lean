@@ -8,13 +8,13 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.GeneratorMap
 public import TauCeti.RingTheory.Jacobson.Semilocal
 
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Radical
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Relations
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DivisionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Pi
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.RingTheory.Spectrum.Maximal.Units
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Steinberg symbols generate `K₂` of a semilocal ring
@@ -155,8 +155,8 @@ private theorem dennisSteinSymbol_mem_symbolSubgroup {a q : R} (hq : q ∈ Ring.
   -- a residue field with two elements consists of `0` and `1`
   have two {m : Ideal R} (hm : m.IsMaximal) (h : Nat.card (R ⧸ m) = 2) (x : R) :
       Ideal.Quotient.mk m x = 0 ∨ Ideal.Quotient.mk m x = 1 := by
-    let := Ideal.Quotient.field m
-    exact natCard_eq_two_iff_forall_eq_zero_or_eq_one.1 h _
+    have := Ideal.Quotient.nontrivial_iff.2 hm.ne_top
+    exact (natCard_eq_two_iff_forall_eq_or_eq (zero_ne_one (α := R ⧸ m))).1 h _
   have haq : a * q ∈ Ring.jacobson R := Ideal.mul_mem_left _ a hq
   have hsq : a * a ∈ symbolEntries q := by
     intro hu'

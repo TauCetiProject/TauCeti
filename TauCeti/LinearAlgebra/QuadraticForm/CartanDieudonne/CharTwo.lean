@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import Mathlib.Algebra.CharP.CharAndCard
 import TauCeti.Algebra.CharP.Two
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.Basic
@@ -18,6 +17,7 @@ import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Dieudonné's theorem: orthogonal transvections in characteristic two
@@ -295,7 +295,8 @@ private theorem exists_good [CharP K 2] [FiniteDimensional K V]
     (by simpa using hcand 0) hxf (by rw [(hK _).resolve_left hfx, (hK _).resolve_left hfy])
   have hSle := hS.two_mul_finrank_le_finrank
     (eq_bot_mono Q.radical_le_ker_polarBilin (LinearMap.BilinForm.Nondegenerate.ker_eq_bot hB))
-  exact hexc ⟨natCard_eq_two_iff_forall_eq_zero_or_eq_one.mpr hK, by omega, S, hS, hS2⟩
+  exact hexc ⟨(natCard_eq_two_iff_forall_eq_or_eq (zero_ne_one (α := K))).mpr hK, by omega,
+    S, hS, hS2⟩
 
 omit [AddCommGroup V] [Module K V] in
 private theorem polarBilin_apply_eq_one_of_polar_eq_one {M : Type*} [AddCommGroup M] [Module K M]
@@ -382,7 +383,7 @@ omit [AddCommGroup V] [Module K V] in
 /-- Over the field with two elements, the binary form `(p + q)² + q p` is anisotropic. -/
 private theorem eq_zero_and_eq_zero_of_natCard_eq_two (hcard : Nat.card K = 2) {p q : K}
     (h : (p + q) * (p + q) + q * p = 0) : p = 0 ∧ q = 0 := by
-  have hK := natCard_eq_two_iff_forall_eq_zero_or_eq_one.mp hcard
+  have hK := (natCard_eq_two_iff_forall_eq_or_eq (zero_ne_one (α := K))).mp hcard
   have h11 : (1 : K) + 1 = 0 := CharTwo.add_self_eq_zero 1
   rcases hK p with rfl | rfl <;> rcases hK q with rfl | rfl
   · exact ⟨rfl, rfl⟩
@@ -531,7 +532,8 @@ private theorem exists_frame_not_exc_of_exc
     (fun i j ↦ by
       fin_cases i <;> fin_cases j <;> simp [polar_self_eq_zero_of_charTwo Q, hfs₁',
         hfs₂', polar_comm (⇑Q) s₁' f, polar_comm (⇑Q) s₂' f, polar_comm (⇑Q) s₂' s₁', hs₁'s₂'])
-    (by simpa using (natCard_eq_two_iff_forall_eq_zero_or_eq_one.mp hcard _).resolve_left he)
+    (by simpa using
+      ((natCard_eq_two_iff_forall_eq_or_eq (zero_ne_one (α := K))).mp hcard _).resolve_left he)
     hQs₁ hQs₂ hQs₁' hQs₂'
 
 omit [CharP K 2] in

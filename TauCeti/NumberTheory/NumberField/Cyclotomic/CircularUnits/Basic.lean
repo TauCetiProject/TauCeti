@@ -8,8 +8,8 @@ module
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
+import TauCeti.Algebra.Group.Units.Subgroup
 import TauCeti.Algebra.GroupWithZero.Basic
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Data.Int.LinearCongruence
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Units.Basic
