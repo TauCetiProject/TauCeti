@@ -12,7 +12,9 @@ public import Mathlib.RingTheory.Invariant.Defs
 import Mathlib.RingTheory.Etale.Descent
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.Translation
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ConjClasses
+import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.RingTheory.Smooth.SeparablePoint
 
 /-!
@@ -103,6 +105,14 @@ theorem transporterIdeal_le_ker_iff_mul_mul_inv_eq {g g' : WithConv (H →ₐ[R]
       x * AlgHom.mapValue (Algebra.ofId R A) g * x⁻¹ = AlgHom.mapValue (Algebra.ofId R A) g' := by
   rw [transporterIdeal_le_ker_iff, mul_inv_eq_iff_eq_mul]
 
+/-- If `g` and `g'` are conjugate over some nonzero `R`-algebra, the transporter is nonempty. -/
+theorem transporterIdeal_ne_top [Nontrivial A] {g g' : WithConv (H →ₐ[R] R)}
+    (h : IsConj (AlgHom.mapValue (Algebra.ofId R A) g) (AlgHom.mapValue (Algebra.ofId R A) g')) :
+    transporterIdeal g g' ≠ ⊤ := by
+  obtain ⟨x, hx⟩ := isConj_iff.1 h
+  exact fun ht ↦ RingHom.ker_ne_top (x.ofConv : H →+* A)
+    (top_le_iff.1 (ht ▸ transporterIdeal_le_ker_iff_mul_mul_inv_eq.2 hx))
+
 /-- Left translation by `y` carries the transporter from `g` to `y⁻¹ * g' * y` onto the transporter
 from `g` to `g'`. -/
 theorem map_leftTranslationAlgEquiv_transporterIdeal (y g g' : WithConv (H →ₐ[R] R)) :
@@ -135,20 +145,16 @@ theorem map_includeRight_transporterIdeal {K : Type w} [CommRing K] [Algebra R K
     (transporterIdeal g g').map
         (Algebra.TensorProduct.includeRightRingHom : H →+* K ⊗[R] H) =
       transporterIdeal (AlgHom.pointsBaseChange K g) (AlgHom.pointsBaseChange K g') := by
-  refine le_antisymm ?_ ?_
-  · rw [transporterIdeal, Ideal.map_span, Ideal.span_le, ← Set.range_comp, Set.range_subset_iff]
-    refine fun h ↦ Ideal.subset_span ⟨1 ⊗ₜ h, ?_⟩
-    simp [TensorProduct.tmul_sub]
-  · rw [transporterIdeal, Ideal.span_le, Set.range_subset_iff]
-    intro t
-    induction t with
-    | add s t hs ht => simpa [add_sub_add_comm] using Ideal.add_mem _ hs ht
-    | tmul s h =>
-      have := Ideal.mul_mem_left _ (s ⊗ₜ[R] 1) (Ideal.mem_map_of_mem
-        (Algebra.TensorProduct.includeRightRingHom : H →+* K ⊗[R] H)
-        (show rightTranslationAlgHom g h - leftTranslationAlgEquiv g' h ∈ transporterIdeal g g' from
-          Ideal.subset_span ⟨h, rfl⟩))
-      simpa [TensorProduct.tmul_sub, mul_sub] using this
+  have h := AlgHom.span_range_sub_eq_of_adjoin_eq_top
+    (rightTranslationAlgHom (AlgHom.pointsBaseChange K g))
+    (leftTranslationAlgEquiv (AlgHom.pointsBaseChange K g')).toAlgHom
+    (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := K) Set.univ
+      (Algebra.adjoin_univ R H))
+  rw [transporterIdeal, transporterIdeal, Ideal.map_span, ← Set.range_comp]
+  refine Eq.trans ?_ h.symm
+  rw [Set.image_univ, ← Set.range_comp]
+  refine congrArg (fun f ↦ Ideal.span (Set.range f)) (funext fun x ↦ ?_)
+  simp [TensorProduct.tmul_sub]
 
 /-- If `y` conjugates `g` to `g'`, left translation by `y` is an isomorphism from the centralizer of
 `g` to the transporter from `g` to `g'`. This is the isomorphism of coordinate rings. -/
@@ -174,7 +180,6 @@ end CommRing
 section Field
 
 variable {K : Type u} {H : Type v} [Field K] [CommRing H] [_root_.HopfAlgebra K H]
-  {g g' : WithConv (H →ₐ[K] K)}
 
 /-- **The transporter is smooth if the centralizer is.** If the centralizer of `g` is smooth over
 the field `K`, so is the transporter from `g` to `g'`, which may be empty. -/
@@ -204,14 +209,6 @@ theorem smooth_quotient_transporterIdeal (g g' : WithConv (H →ₐ[K] K))
       (quotientTransporterIdealEquiv hy).symm.trans <|
       (Ideal.quotientEquivAlgOfEq A (map_includeRight_transporterIdeal g g').symm).trans e₂.symm)
   exact .of_smooth_tensorProduct_of_faithfullyFlat A
-
-/-- If `g` and `g'` are conjugate over some nonzero `K`-algebra, the transporter is nonempty. -/
-theorem transporterIdeal_ne_top {A : Type w} [CommRing A] [Nontrivial A] [Algebra K A]
-    (h : IsConj (AlgHom.mapValue (Algebra.ofId K A) g) (AlgHom.mapValue (Algebra.ofId K A) g')) :
-    transporterIdeal g g' ≠ ⊤ := by
-  obtain ⟨x, hx⟩ := isConj_iff.1 h
-  exact fun ht ↦ RingHom.ker_ne_top (x.ofConv : H →+* A)
-    (top_le_iff.1 (ht ▸ transporterIdeal_le_ker_iff_mul_mul_inv_eq.2 hx))
 
 end Field
 
@@ -263,27 +260,24 @@ theorem isConj_of_forall_exists_eq_inv_mul_mapValue {R : Type u} {H : Type v} [C
   have : DiscreteTopology Gal(L/R) := ⟨rfl⟩
   have : ContinuousSMul Gal(L/R) (GaloisPoints R H L) := ⟨continuous_of_discreteTopology⟩
   let i := GaloisPoints.map L (HopfIdeal.mkPointCentralizer {g})
+  have hc : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
+      (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).comp
+        (GaloisPoints.equiv _ _ L).toMonoidHom = (GaloisPoints.equiv R H L).toMonoidHom.comp
+          (BialgHom.mapDomain (HopfIdeal.mkPointCentralizer {g})) :=
+    MonoidHom.ext (GaloisPoints.map_equiv _)
   have hi : Function.Injective i := by
-    refine fun x y hxy ↦ (GaloisPoints.equiv _ _ L).symm.injective <|
-      HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L <|
-        (GaloisPoints.equiv R H L).injective ?_
-    rw [← GaloisPoints.map_equiv, ← GaloisPoints.map_equiv, MulEquiv.apply_symm_apply,
-      MulEquiv.apply_symm_apply, hxy]
+    have h := (GaloisPoints.equiv R H L).injective.comp
+      (HopfIdeal.mapDomain_mkPointCentralizer_injective {g} L)
+    rw [← MulEquiv.coe_toMonoidHom, ← MonoidHom.coe_comp, ← hc, MonoidHom.coe_comp] at h
+    exact h.of_comp_right (GaloisPoints.equiv _ _ L).surjective
   have hrange : (i : GaloisPoints R (CommHopfAlgCat.quotient (.of R H)
       (HopfIdeal.pointCentralizer {g})) L →* GaloisPoints R H L).range =
       Subgroup.centralizer {GaloisPoints.ofRational R H L g} := by
-    ext z
-    obtain ⟨z, rfl⟩ := (GaloisPoints.equiv R H L).surjective z
-    rw [Subgroup.mem_centralizer_singleton_iff, GaloisPoints.ofRational_apply,
-      commute_map_iff (GaloisPoints.equiv R H L).injective,
-      ← Subgroup.mem_centralizer_singleton_iff,
-      ← HopfIdeal.range_mapDomain_mkPointCentralizer_singleton]
-    constructor
-    · rintro ⟨t, ht⟩
-      obtain ⟨t, rfl⟩ := (GaloisPoints.equiv _ _ L).surjective t
-      exact ⟨t, (GaloisPoints.equiv R H L).injective ((GaloisPoints.map_equiv _ _).symm.trans ht)⟩
-    · rintro ⟨t, rfl⟩
-      exact ⟨GaloisPoints.equiv _ _ L t, GaloisPoints.map_equiv _ _⟩
+    rw [← MonoidHom.range_comp_of_surjective _ (GaloisPoints.equiv _ _ L).toMonoidHom
+        (GaloisPoints.equiv _ _ L).surjective, hc,
+      MonoidHom.range_comp, HopfIdeal.range_mapDomain_mkPointCentralizer_singleton,
+      MulEquiv.toMonoidHom_eq_coe, MulEquiv.map_centralizer, Set.image_singleton,
+      GaloisPoints.ofRational_apply]
   have hone (z : NonabelianH1 Gal(L/R) (GaloisPoints R
       (CommHopfAlgCat.quotient (.of R H) (HopfIdeal.pointCentralizer {g})) L)) : z = 1 := by
     induction z using NonabelianH1.induction_on with | mk c =>

@@ -149,8 +149,9 @@ theorem relativeInvariant_eq_mk (hx : IsConj (mapValue (Algebra.ofId R A) g) x)
     relativeInvariant x hx = .mk (mapValue σ) t := by
   rw [relativeInvariant, coe_relativeInvariantEquiv_mk hy ht]
 
--- Not a `simp` lemma: `simp` unfolds the abbreviation `mkPointCentralizer` in the left-hand side.
-/-- The relative invariant maps to the class of `b`. -/
+/-- The relative invariant maps to the class of `b`. This is a `simp↓` lemma so that it fires before
+`simp` rewrites the abbreviation `mkPointCentralizer` in the left-hand side. -/
+@[simp↓]
 theorem mapDomain_relativeInvariant (hx : IsConj (mapValue (Algebra.ofId R A) g) x) :
     TwistedConjClasses.mapDomain σ (mkPointCentralizer {g}) (relativeInvariant x hx) =
       .mk (mapValue σ) b := by

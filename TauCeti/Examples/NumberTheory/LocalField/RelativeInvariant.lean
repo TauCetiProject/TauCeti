@@ -52,8 +52,7 @@ example {n : ℕ} {t : Fin n → Eˣ} (ht : Function.Injective t)
     {x : WithConv (GeneralLinear.coordinateHopfAlgebra E n →ₐ[E] Breve E)}
     (hx : IsConj
       (AlgHom.mapValue (Algebra.ofId E (AlgebraicClosure (Breve E)))
-        ((GeneralLinear.pointsMulEquiv n).symm (Matrix.GeneralLinearGroup.diagonal t)))
+        (GeneralLinear.diagonalPoint t))
       (AlgHom.mapValue (IsScalarTower.toAlgHom E (Breve E) (AlgebraicClosure (Breve E))) x)) :
-    IsConj (AlgHom.mapValue (Algebra.ofId E (Breve E))
-      ((GeneralLinear.pointsMulEquiv n).symm (Matrix.GeneralLinearGroup.diagonal t))) x :=
+    IsConj (AlgHom.mapValue (Algebra.ofId E (Breve E)) (GeneralLinear.diagonalPoint t)) x :=
   ((GeneralLinear.isStronglyRegular_diagonal ht).isConj_mapValue_breve_iff _).1 hx
