@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.AlgebraicGeometry.Birational.Iterate
 public import TauCeti.AlgebraicGeometry.Birational.MixedDegree
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Dynamical degrees of rational maps
@@ -118,17 +119,7 @@ private theorem tendsto_pow_mul_rpow_one_div {c v : ℝ} (hc : 0 ≤ c) (hv : v 
   rw [mul_one] at h
   refine h.congr' ?_
   filter_upwards [eventually_ne_atTop 0] with n hn
-  -- the power of a product with one nonnegative factor is the product of the powers
-  have hmul : (c ^ n * v) ^ (1 / n : ℝ) = (c ^ n) ^ (1 / n : ℝ) * v ^ (1 / n : ℝ) := by
-    obtain rfl | hc' := hc.eq_or_lt
-    · rw [zero_pow hn, zero_mul, Real.zero_rpow (one_div_ne_zero (Nat.cast_ne_zero.mpr hn)),
-        zero_mul]
-    obtain hv' | hv' := hv.lt_or_gt
-    · have hcn := pow_pos hc' n
-      rw [Real.rpow_def_of_neg (mul_neg_of_pos_of_neg hcn hv'), Real.rpow_def_of_pos hcn,
-        Real.rpow_def_of_neg hv', Real.log_mul hcn.ne' hv, add_mul, Real.exp_add, mul_assoc]
-    · exact Real.mul_rpow (pow_nonneg hc n) hv'.le
-  rw [hmul, one_div, Real.pow_rpow_inv_natCast hc hn]
+  rw [Real.mul_rpow_of_nonneg_left (pow_nonneg hc n), one_div, Real.pow_rpow_inv_natCast hc hn]
 
 section Identity
 

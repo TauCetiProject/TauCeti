@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IntersectionNumber.Numerical.Mixed
 import TauCeti.AlgebraicGeometry.Birational.Graph.Degree
 import TauCeti.AlgebraicGeometry.Birational.Graph.Map
 import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
 
 /-!
 # Mixed degrees of rational maps
@@ -31,9 +32,9 @@ in the `ηⱼ`, and `RationalMap.mixedDegree K f ω η p q` is its value with al
 * `AlgebraicGeometry.Scheme.RationalMap.mixedDegreeForm` and
   `AlgebraicGeometry.Scheme.RationalMap.mixedDegree`: the definitions.
 * `mixedDegreeForm_comp_equiv`: symmetry within each group; multilinearity is part of the type.
-* `mixedDegreeForm_congr`, `mixedDegree_congr`: for `X` and `Y` proper over `K` and `f` over `K`,
-  the mixed degrees depend only on the classes in `Pic(X) ⊗ ℝ` and `Pic(Y) ⊗ ℝ`, if there are at
-  least `dim X` of them.
+* `mixedDegreeForm_congr`, `mixedDegree_congr`: for `X` and `Y` proper over `K`, `X` reduced and
+  irreducible, and `f` over `K`, the mixed degrees depend only on the classes in `Pic(X) ⊗ ℝ` and
+  `Pic(Y) ⊗ ℝ`, if there are at least `dim X` of them.
 * `exists_intCast_eq_mixedDegree_single`: mixed degrees with respect to line bundles are integers.
 * `formalMixedIntersectionForm_eq_topologicalDegree_mul_mixedDegreeForm`: model independence. If
   `q_1 : W ⟶ X` is dominant of degree `e` and `q_2 = f ∘ q_1`, the number computed on `W` is `e`
@@ -68,8 +69,9 @@ variable {ι ι' κ κ' : Type*} [Fintype ι] [Fintype ι'] [Fintype κ] [Fintyp
   (K : Type u) [Field K] {X Y : Scheme.{u}} [X.Over (Spec (.of K))]
 
 /-- The graph of a rational map `f : X ⤏ Y` as a scheme over `K`, through its first projection. This
-is not an instance. If `f` is a `K`-rational map the second projection gives the same structure
-(`AlgebraicGeometry.Scheme.RationalMap.graphFst_comp_eq_graphSnd_comp`). -/
+is not an instance. If `X` is reduced and `f` is a `K`-rational map, the second projection gives the
+same structure (`AlgebraicGeometry.Scheme.RationalMap.graphFst_comp_eq_graphSnd_comp`). For
+nonreduced `X` this can fail, since the graph can depend on the chosen representative of `f`. -/
 abbrev graphOver (f : X ⤏ Y) : (graph f).Over (Spec (.of K)) :=
   ⟨graphFst f ≫ X ↘ Spec (.of K)⟩
 
@@ -178,7 +180,7 @@ theorem isProper_graphFst_comp_over : IsProper (graphFst f ≫ X ↘ Spec (.of K
 variable [IrreducibleSpace X]
 
 /-- **The mixed degree depends only on the real classes**, for a `K`-rational map between proper
-schemes over `K` and at least `dim X` classes. -/
+schemes over `K`, with `X` reduced and irreducible, and at least `dim X` classes. -/
 theorem mixedDegreeForm_congr
     (hX : topologicalKrullDim X ≤ (Fintype.card ι + Fintype.card κ : ℕ))
     {ω ω' : ι → LineBundleClass X →₀ ℝ} {η η' : κ → LineBundleClass Y →₀ ℝ}
@@ -193,7 +195,8 @@ theorem mixedDegreeForm_congr
   rwa [topologicalKrullDim_graph f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))]
 
 /-- `deg(f; ω^p | η^q)` depends only on the classes of `ω` and `η` in `Pic(X) ⊗ ℝ` and
-`Pic(Y) ⊗ ℝ`, if `dim X ≤ p + q`. -/
+`Pic(Y) ⊗ ℝ`, if `X` and `Y` are proper over `K`, `X` is reduced and irreducible, `f` is
+`K`-rational and `dim X ≤ p + q`. -/
 theorem mixedDegree_congr {p q : ℕ} (hX : topologicalKrullDim X ≤ (p + q : ℕ))
     {ω ω' : LineBundleClass X →₀ ℝ} {η η' : LineBundleClass Y →₀ ℝ}
     (hω : X.formalToRealPicard ω = X.formalToRealPicard ω')
@@ -201,7 +204,8 @@ theorem mixedDegree_congr {p q : ℕ} (hX : topologicalKrullDim X ≤ (p + q : �
     mixedDegree K f ω η p q = mixedDegree K f ω' η' p q :=
   mixedDegreeForm_congr K f (by simpa only [Fintype.card_fin] using hX) (fun _ ↦ hω) fun _ ↦ hη
 
-/-- The mixed degree with respect to more classes than the dimension of `X` is zero. -/
+/-- The mixed degree with respect to more classes than the dimension of `X` is zero, for a
+`K`-rational map between proper schemes over `K` with `X` reduced and irreducible. -/
 theorem mixedDegreeForm_eq_zero_of_lt
     (hX : topologicalKrullDim X < (Fintype.card ι + Fintype.card κ : ℕ))
     (ω : ι → LineBundleClass X →₀ ℝ) (η : κ → LineBundleClass Y →₀ ℝ) :
@@ -244,7 +248,7 @@ theorem formalMixedIntersectionForm_eq_topologicalDegree_mul_mixedDegreeForm {W 
   have := isModification_graphFst f (X ↘ Spec (.of K)) (Y ↘ Spec (.of K))
   -- `(q₁, q₂)` factors through a dominant morphism to the graph, of the same degree as `q₁`
   obtain ⟨e, rfl, rfl⟩ := exists_hom_graph_of_toRationalMap_eq_comp f q₁ q₂ h
-  have : IsDominant e := IsModification.isDominant_of_comp e (graphFst f)
+  have : IsDominant e := IsModification.isDominant_of_isDominant_comp (graphFst f) e
   have : e.IsOver (Spec (.of K)) := by
     refine ⟨?_⟩
     rw [← comp_over (graphFst f) (Spec (.of K)), ← Category.assoc]
