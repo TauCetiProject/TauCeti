@@ -54,8 +54,8 @@ So a complemented submodule of full rank is the whole module
 * `IsCompl.pi`: the products of the members of a family of complementary pairs are complementary.
 * `Submodule.finite_free_of_isCompl`: a direct summand of a finite flat module over a local ring
   is finite free.
-* `Submodule.finrank_add_finrank_of_isCompl`: over a local ring, the ranks of complementary
-  submodules of a finite flat module add up to the rank of the module.
+* `Submodule.finrank_add_eq_of_isCompl_of_isLocalRing`: over a local ring, the ranks of
+  complementary submodules of a finite flat module add up to the rank of the module.
 * `Submodule.eq_top_of_isCompl_of_finrank_eq`: over a local ring, a complemented submodule of a
   finite flat module with the module's rank is the whole module.
 * `Submodule.finrank_lt_of_isCompl_of_ne_bot`: over a domain satisfying rank-nullity, a nonzero
@@ -176,7 +176,7 @@ theorem finite_free_of_isCompl {R M : Type*} [CommRing R] [IsLocalRing R]
 
 /-- Over a local ring, the ranks of complementary submodules of a finite flat module add up to the
 rank of the module. -/
-theorem finrank_add_finrank_of_isCompl {R M : Type*} [CommRing R] [IsLocalRing R]
+theorem finrank_add_eq_of_isCompl_of_isLocalRing {R M : Type*} [CommRing R] [IsLocalRing R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M]
     {T T' : Submodule R M} (h : IsCompl T T') :
     Module.finrank R T + Module.finrank R T' = Module.finrank R M := by
@@ -195,7 +195,7 @@ theorem eq_top_of_isCompl_of_finrank_eq {R M : Type*} [CommRing R] [IsLocalRing 
   -- The complement `T'` is finite free of rank zero.
   obtain ⟨_, _⟩ := T'.finite_free_of_isCompl hcompl.symm
   have hT' : Module.finrank R T' = 0 := by
-    have := finrank_add_finrank_of_isCompl hcompl
+    have := finrank_add_eq_of_isCompl_of_isLocalRing hcompl
     omega
   rw [Module.finrank_eq_zero_iff_of_free] at hT'
   exact eq_top_of_isCompl_bot (T'.eq_bot_of_subsingleton ▸ hcompl)

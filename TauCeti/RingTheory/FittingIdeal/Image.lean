@@ -320,11 +320,11 @@ theorem minorsIdeal_range_eq_bot_iff_isComplemented_ker (π : R →+* K) [IsLoca
     have hC' : finrank R C = (M.map π).rank := by
       rw [(M.mulVecLin.kerComplementEquivRange hC.symm).finrank_eq, finrank_eq_card_basis b,
         Fintype.card_fin]
-    have := Submodule.finrank_add_finrank_of_isCompl hC
+    have := Submodule.finrank_add_eq_of_isCompl_of_isLocalRing hC
     omega
   · rintro ⟨⟨C, hC⟩, hfin⟩
     obtain ⟨_, _⟩ := C.finite_free_of_isCompl hC.symm
-    have := Submodule.finrank_add_finrank_of_isCompl hC
+    have := Submodule.finrank_add_eq_of_isCompl_of_isLocalRing hC
     -- The image of `M` is the image of the complement `C` of its kernel, free of rank `r`.
     have hrange : (⊤ : Submodule R C).map (M.mulVecLin ∘ₗ C.subtype) = range M.mulVecLin := by
       rw [Submodule.map_comp, Submodule.map_subtype_top,
@@ -348,8 +348,8 @@ theorem minorsIdeal_range_pow_eq_bot_of_pow_card_eq_zero [DecidableEq n] (π : R
   set ρ := IsLocalRing.residue R
   have hπ (l : ℕ) : N.map π ^ l = (N.map ρ ^ l).map (IsLocalRing.ResidueField.lift π) := by
     rw [← RingHom.mapMatrix_apply (IsLocalRing.ResidueField.lift π), map_pow,
-      RingHom.mapMatrix_apply, Matrix.map_map]
-    rfl
+      RingHom.mapMatrix_apply, Matrix.map_map, ← RingHom.coe_comp,
+      IsLocalRing.ResidueField.lift_comp_residue]
   rw [hπ, rank_map]
   replace hreg : N.map ρ ^ (d - 1) ≠ 0 := fun h ↦
     hreg (by rw [hπ, h, Matrix.map_zero _ (map_zero _)])
@@ -390,6 +390,6 @@ theorem minorsIdeal_range_pow_eq_bot_of_pow_card_eq_zero [DecidableEq n] (π : R
       exact hli.comp (fun i : Fin (d - j) ↦ (⟨j + i, by omega⟩ : Fin d)) fun a b h ↦
         Fin.ext (by simpa using congrArg Fin.val h)
     simpa using hu.fintype_card_le_finrank
-  exact Submodule.minorsIdeal_eq_bot_of_le_span_range hrange (by simp; omega)
+  exact Submodule.minorsIdeal_eq_bot_of_le_span_range hrange (by rw [Nat.card_fin]; omega)
 
 end Matrix
