@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
-import TauCeti.LinearAlgebra.Graded.ListProd
 import TauCeti.LinearAlgebra.LinearIndependent.FiniteSums
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.LinearAlgebra.Span.Independent
@@ -177,9 +176,14 @@ theorem wordLattice_inf_eq_span [AddCommMonoid X] (hP : iSupIndep P)
     (hF : ∀ k, (F k).IsHomogeneous P P (α k)) (hv : v ∈ P μ₀) (μ : X) :
     wordLattice O F v ⊓ (P μ).restrictScalars O =
       Submodule.span O ((fun w : List κ => (w.map F).prod v) '' {w | μ₀ + (w.map α).sum = μ}) := by
+  have := AddSubmonoidClass.nsmulMemClass (S := Submodule K V)
+  have hw (w : List κ) : (w.map F).prod.IsHomogeneous P P (w.map α).sum :=
+    LinearMap.mem_homogeneousSubmodule.1 (SetLike.list_prod_map_mem_graded
+      (A := LinearMap.homogeneousSubmodule (S := ℕ) P P) w α F
+        fun k _ => LinearMap.mem_homogeneousSubmodule.2 (hF k))
   rw [wordLattice_def]
   exact ((Submodule.iSupIndep_restrictScalars_iff O).2 hP).span_range_inf_eq
-    (fun _ => (LinearMap.IsHomogeneous.list_prod_map fun k _ => hF k).map_mem hv) μ
+    (fun w => (hw w).map_mem hv) μ
 
 variable {S : Type*} [Semiring S] [CharZero S] [AddCommMonoid X] [IsLeftCancelAdd X]
   [Module S X] (hP : iSupIndep P) (hα : LinearIndependent S α)

@@ -209,6 +209,7 @@ theorem span_crystalClasses :
   exact span_wordResidueClasses (crystalLattice_def ..)
 
 /-- For `λ` dominant, the class of `u_λ` lies in `B(λ)`. -/
+@[simp]
 theorem mk_highestVector_mem_crystalClasses (hlam : D.IsDominant lam) :
     Submodule.Quotient.mk ⟨_, highestVector_mem_crystalLattice hq⟩ ∈ crystalClasses D hq O lam := by
   rw [crystalClasses_def]

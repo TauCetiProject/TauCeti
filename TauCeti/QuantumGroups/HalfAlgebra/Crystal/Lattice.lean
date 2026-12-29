@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Crystal.Grading
 public import TauCeti.RepresentationTheory.Crystal.Basis.ResidueClass
-import TauCeti.QuantumGroups.HalfAlgebra.PieceIndependence
 
 /-!
 # Kashiwara's lattice `L(∞)` of the half algebra and the set `B(∞)`
@@ -122,7 +121,8 @@ is a finitely generated `O`-module. -/
 theorem fg_halfCrystalLattice_inf_halfGradedPiece (ν : I →₀ ℕ) :
     (halfCrystalLattice χ hχ ht hgen O ⊓ (halfGradedPiece χ hχ ν).restrictScalars O).FG := by
   rw [halfCrystalLattice_def]
-  exact fg_wordLattice_inf (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+  exact fg_wordLattice_inf (F := 𝐟)
+    (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
     (Finsupp.linearIndependent_single_one ℕ I)
     (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ)) ν
@@ -132,7 +132,8 @@ theorem halfCrystalLattice_inf_halfGradedPiece_zero :
     halfCrystalLattice χ hχ ht hgen O ⊓ (halfGradedPiece χ hχ 0).restrictScalars O =
       Submodule.span O {1} := by
   rw [halfCrystalLattice_def]
-  exact wordLattice_inf_eq_span_singleton (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+  exact wordLattice_inf_eq_span_singleton (F := 𝐟)
+    (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
     (Finsupp.linearIndependent_single_one ℕ I)
     (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ))
@@ -142,7 +143,8 @@ theorem free_halfCrystalLattice [IsDomain O] [ValuationRing O] [FaithfulSMul O K
     Module.Free O (halfCrystalLattice χ hχ ht hgen O) := by
   have : Module.IsTorsionFree O (Half χ hχ) := .trans_faithfulSMul O K _
   rw [halfCrystalLattice_def]
-  exact free_wordLattice (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+  exact free_wordLattice (F := 𝐟)
+    (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
     (Finsupp.linearIndependent_single_one ℕ I)
     (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ))
@@ -187,11 +189,13 @@ theorem span_halfCrystalClasses :
   exact span_wordResidueClasses (halfCrystalLattice_def ..)
 
 /-- The class of `1` lies in `B(∞)`. -/
+@[simp]
 theorem mk_one_mem_halfCrystalClasses :
     Submodule.Quotient.mk ⟨1, one_mem_halfCrystalLattice ht hgen⟩ ∈
       halfCrystalClasses χ hχ ht hgen O := by
   rw [halfCrystalClasses_def]
-  exact mk_self_mem_wordResidueClasses (F := 𝐟) (iSupIndep_halfGradedPiece χ hχ)
+  exact mk_self_mem_wordResidueClasses (F := 𝐟)
+    (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
     (Finsupp.linearIndependent_single_one ℕ I)
     (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
     (SetLike.one_mem_graded (halfGradedPiece χ hχ)) one_ne_zero (halfCrystalLattice_def ..)
