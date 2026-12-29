@@ -16,11 +16,14 @@ Let `𝒜` be an implicit atlas and let `I ⊆ J` be finite sets of indices. At 
 the regular locus of `X_I`, the coordinate change of a class `o` of
 `H_r(E_(J ∖ I), E_(J ∖ I) ∖ 0; ℤ)` is the map `c ↦ o × c` from the local homology of `X_I` at
 `ψ_IJ x` to that of `X_J` at `x` (`TauCeti.ImplicitAtlas.localHomologyCoordinateChange`). For
-orientations `o` these maps are the transition isomorphisms of the virtual orientation sheaf `o_X`
-(Pardon, Definition 4.1.3). This file proves their **cocycle condition**
-(`TauCeti.ImplicitAtlas.localHomologyCoordinateChange_comp`): for `I ⊆ J ⊆ K` and `x ∈ Z_IK`, the
-coordinate change from `X_I` to `X_J` at `ψ_JK x` with class `o`, followed by the one from `X_J` to
-`X_K` at `x` with class `o'`, is the one from `X_I` to `X_K` at `x` with class `o' × o`.
+orientations `o` these maps are the ingredients of the transitions between the orientation lines
+from which the virtual orientation sheaf `o_X` is glued (Pardon, Definition 4.1.3): the transitions
+combine them with the dual lines `o(E_I)^∨` so that `o` cancels
+(`TauCeti.Topology.ImplicitAtlas.LocallyOrientable.Transition`). This file proves the **cocycle
+condition** of the coordinate changes (`TauCeti.ImplicitAtlas.localHomologyCoordinateChange_comp`):
+for `I ⊆ J ⊆ K` and `x ∈ Z_IK`, the coordinate change from `X_I` to `X_J` at `ψ_JK x` with class
+`o`, followed by the one from `X_J` to `X_K` at `x` with class `o'`, is the one from `X_I` to `X_K`
+at `x` with class `o' × o`.
 
 * **Normal classes.** The class `o' × o` lives in the local homology of
   `E_(K ∖ I) ≃ E_(K ∖ J) × E_(J ∖ I)` (`ContinuousLinearEquiv.piFinsetSdiff`); it is

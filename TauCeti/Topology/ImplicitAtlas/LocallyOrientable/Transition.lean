@@ -31,7 +31,10 @@ at `x` to the line at `y` which takes `ℓ : o(E_I) → o_x(X_I)` to the homomor
 normal classes `TauCeti.localHomologySdiffCross`; on the right `ℓ o` is first moved from `x` to the
 lift `ψ_IJ y` by the lift transport and then multiplied by `o'` through the coordinate change
 `TauCeti.ImplicitAtlas.localHomologyCoordinateChange`. Since `o'` occurs on both sides, the
-transition does not depend on an orientation of `E_(J ∖ I)`.
+transition does not depend on an orientation of `E_(J ∖ I)`. The lift transport, however, is the
+orientation transport along a chosen element of `Γ_I`, and in a general atlas the transition may
+change sign with that element, so it is not canonical; in a locally orientable atlas, in the degree
+`n = d + dim E_I`, it does not depend on the element.
 
 In a locally orientable atlas the transitions have two further properties:
 
@@ -124,7 +127,11 @@ variable {A : Type} [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [
 the same point of `X`, with `x` regular. The transition is the isomorphism from the line of `x` to
 the line of `y` which takes `ℓ` to the homomorphism with the value `o' × ℓ o` at `o' × o`
 (`TauCeti.ImplicitAtlas.orientationLineTransition_apply`). It is defined through a choice of an
-orientation `o'` of `E_(J ∖ I)`, on which it does not depend. -/
+orientation `o'` of `E_(J ∖ I)`, on which it does not depend. It also moves `ℓ o` from `x` to the
+lift `ψ_IJ y` by the lift transport `TauCeti.ImplicitAtlas.liftTransport`, which is taken along a
+chosen element of `Γ_I`. In general the transition may depend on that element; in a locally
+orientable atlas, in the degree `n = d + dim E_I`, it does not
+(`TauCeti.ImplicitAtlas.IsLocallyOrientable.liftTransport_eq_orientationTransport`). -/
 def orientationLineTransition (hIJ : I ⊆ J) {x : kuranishiZeroSet 𝒜.kuranishi ∅ I}
     {y : kuranishiZeroSet 𝒜.kuranishi ∅ J} (hx : x.val ∈ 𝒜.regLocus I)
     (h : 𝒜.footprintMap (Finset.empty_subset I) x = 𝒜.footprintMap (Finset.empty_subset J) y)
