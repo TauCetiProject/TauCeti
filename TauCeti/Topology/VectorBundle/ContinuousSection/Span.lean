@@ -5,16 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Separation.CompletelyRegular
+public import TauCeti.Topology.VectorBundle.BundleMap
 public import TauCeti.Topology.VectorBundle.ContinuousSection
-public import TauCeti.Topology.VectorBundle.Extension
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Finitely many continuous sections spanning every fibre
 
-Over a normal paracompact base in which points are closed, for instance a compact Hausdorff space,
-every vector of a fibre of a real or complex vector bundle of finite rank is the value of a
-continuous section (`TauCeti.ContinuousSection.exists_apply_eq`): this is the Tietze extension of
-sections from the closed set `{x}` (`TauCeti.exists_continuous_section_extension`).
+Over a completely regular base, for instance a compact Hausdorff space, every continuous section
+defined near a point `x` agrees near `x` with a continuous section on the whole base, by
+multiplication with a function supported near `x`
+(`TauCeti.ContinuousSection.exists_eventually_apply_eq`). So every vector of a fibre is the value of
+a continuous section (`TauCeti.ContinuousSection.exists_apply_eq`), and a bundle map which carries
+continuous sections to continuous sections is continuous in charts
+(`TauCeti.isContinuousBundleMap_of_forall_continuousSection`).
 
 Over a compact Hausdorff base the continuous sections form a Banach space for the sup norm, and
 every vector of a fibre is also the value of a section in any dense submodule `S` of it, for
@@ -31,7 +36,11 @@ sections whose values fill every fibre
 
 ## Main results
 
+* `TauCeti.ContinuousSection.exists_eventually_apply_eq`: every germ of a continuous section extends
+  to a continuous section.
 * `TauCeti.ContinuousSection.exists_apply_eq`: every vector is the value of a continuous section.
+* `TauCeti.isContinuousBundleMap_of_forall_continuousSection`: continuity of a bundle map is
+  detected by its action on continuous sections.
 * `TauCeti.ContinuousSection.exists_mem_apply_eq_of_dense`: every vector is the value of a section
   in a given dense submodule.
 * `TauCeti.ContinuousSection.exists_finite_span_apply_eq_top`: finitely many sections of a
@@ -57,24 +66,68 @@ namespace ContinuousSection
 
 section Extension
 
-universe u w
-
-variable {𝕜 : Type*} {B : Type u} {F : Type w} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
-  [TopologicalSpace B] [NormalSpace B] [ParacompactSpace B] [T1Space B] [NormedAddCommGroup F]
-  [NormedSpace 𝕜 F] [TietzeExtension.{u, w} F] {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
-  [VectorBundle 𝕜 F E]
+variable {𝕜 B F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+  [TopologicalSpace B] [CompletelyRegularSpace B] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
 
 variable (𝕜) in
-/-- **Every vector is the value of a continuous section.** Over a normal paracompact base in which
-points are closed, for a model fibre with the Tietze extension property (for instance a
-finite-dimensional real or complex normed space), every vector `v` of the fibre over `x` is the
-value at `x` of a continuous section. -/
+/-- **Every germ of a continuous section extends.** Over a completely regular base, a section which
+is continuous on a neighbourhood of `x₀` agrees near `x₀` with a continuous section, its product
+with a function which is `1` near `x₀` and is supported in the neighbourhood. -/
+theorem exists_eventually_apply_eq {x₀ : B} {U : Set B} (hU : U ∈ 𝓝 x₀) {σ : ∀ x, E x}
+    (hσ : ContinuousOn (fun x ↦ TotalSpace.mk' F x (σ x)) U) :
+    ∃ s : ContinuousSection 𝕜 F E, ∀ᶠ x in 𝓝 x₀, s x = σ x := by
+  obtain ⟨C, hC, hCclosed, hCU⟩ := exists_mem_nhds_isClosed_subset (interior_mem_nhds.2 hU)
+  obtain ⟨f, hf, hf₀, hfC⟩ := CompletelyRegularSpace.completely_regular x₀ (interior C)ᶜ
+    isOpen_interior.isClosed_compl (by simpa using mem_interior_iff_mem_nhds.2 hC)
+  -- The function `χ = min 1 (2 (1 - f))` is `1` where `f ≤ 1 / 2`, and is `0` off `C`.
+  let χ : B → ℝ := fun x ↦ min 1 (2 * (1 - f x))
+  have hχ : Continuous fun x ↦ algebraMap ℝ 𝕜 (χ x) := by fun_prop
+  have hsupp : tsupport (fun x ↦ algebraMap ℝ 𝕜 (χ x)) ⊆ interior U :=
+    (closure_minimal (fun x hx ↦ by
+      by_contra hxC
+      exact hx (by simp [χ, hfC fun h ↦ hxC (interior_subset h)])) hCclosed).trans hCU
+  refine ⟨mk 𝕜 (fun x ↦ algebraMap ℝ 𝕜 (χ x) • σ x)
+    ((hσ.mono interior_subset).smul_section_of_tsupport hχ isOpen_interior hsupp), ?_⟩
+  have hlt : ∀ᶠ x in 𝓝 x₀, (f x : ℝ) < 1 / 2 :=
+    (continuous_subtypeVal.comp hf).continuousAt.eventually_lt continuousAt_const (by simp [hf₀])
+  filter_upwards [hlt] with x hx
+  have : χ x = 1 := min_eq_left (by linarith)
+  simp [this]
+
+variable (𝕜) in
+/-- **Every vector is the value of a continuous section.** Over a completely regular base, for
+instance a compact Hausdorff space, every vector `v` of the fibre over `x` is the value at `x` of a
+continuous section. -/
 theorem exists_apply_eq {x : B} (v : E x) : ∃ s : ContinuousSection 𝕜 F E, s x = v := by
-  classical
-  obtain ⟨τ, hτ, hτx⟩ := exists_continuous_section_extension (F := F) 𝕜 isClosed_singleton
-    (σ := fun y ↦ if h : y = x then h ▸ v else 0) (continuousOn_singleton _ _)
-  exact ⟨mk 𝕜 τ hτ, by simpa using hτx x rfl⟩
+  have hx := FiberBundle.mem_baseSet_trivializationAt' (F := F) (E := E) x
+  obtain ⟨s, hs⟩ := exists_eventually_apply_eq 𝕜
+    ((trivializationAt F E x).open_baseSet.mem_nhds hx)
+    ((trivializationAt F E x).continuousOn_mk_symmL (𝕜 := 𝕜)
+      ((trivializationAt F E x).continuousLinearMapAt 𝕜 x v))
+  exact ⟨s, hs.self_of_nhds.trans
+    ((trivializationAt F E x).symmL_continuousLinearMapAt hx v)⟩
+
+/-- **Continuity of a bundle map is detected by continuous sections.** Over a completely regular
+base, a bundle map `A y : E (ψ y) →L[𝕜] E' y` covering a continuous map `ψ` is continuous in charts
+as soon as it carries every continuous section `s` of `E` to a continuous section
+`y ↦ A y (s (ψ y))`. For a finite-dimensional model fibre the converse is
+`TauCeti.IsContinuousBundleMap.continuous_section`. -/
+theorem _root_.TauCeti.isContinuousBundleMap_of_forall_continuousSection {N F' : Type*}
+    [TopologicalSpace N] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] {E' : N → Type*}
+    [TopologicalSpace (TotalSpace F' E')] [∀ y, NormedAddCommGroup (E' y)]
+    [∀ y, NormedSpace 𝕜 (E' y)] [FiberBundle F' E'] [VectorBundle 𝕜 F' E'] {ψ : N → B}
+    (hψ : Continuous ψ) {A : ∀ y, E (ψ y) →L[𝕜] E' y}
+    (hA : ∀ s : ContinuousSection 𝕜 F E, Continuous fun y ↦ TotalSpace.mk' F' y (A y (s (ψ y)))) :
+    IsContinuousBundleMap 𝕜 F F' ψ A := by
+  refine isContinuousBundleMap_iff.2 fun e _ e' _ v y₀ hy₀ ↦ ContinuousAt.continuousWithinAt ?_
+  -- Near `ψ y₀`, the section with constant coordinates `v` is a global continuous section `s`.
+  obtain ⟨s, hs⟩ := exists_eventually_apply_eq 𝕜 (e.open_baseSet.mem_nhds hy₀.1)
+    (e.continuousOn_mk_symmL (𝕜 := 𝕜) v)
+  refine ((e'.continuousAt_section_iff hy₀.2).1 (hA s).continuousAt).congr ?_
+  filter_upwards [hψ.continuousAt.eventually hs, e'.open_baseSet.mem_nhds hy₀.2] with y hy hy'
+  simp [e'.continuousLinearMapAt_apply_of_mem 𝕜 hy', hy]
 
 end Extension
 
