@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 public import Mathlib.Algebra.Ring.Int.Defs
 import Mathlib.Data.Nat.Cast.Basic
-import Mathlib.Data.Finset.Preimage
 
 /-!
 # Restricting staircase layers to an ordered face
