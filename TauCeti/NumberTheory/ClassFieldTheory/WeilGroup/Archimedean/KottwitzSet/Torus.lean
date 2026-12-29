@@ -384,7 +384,7 @@ end WeilGroupReal
 
 namespace WeilGroupComplex
 
-variable {H : Type*} [CommRing H] [HopfAlgebra ℂ H] [Coalgebra.IsCocomm ℂ H]
+variable {H : Type*} [CommSemiring H] [HopfAlgebra ℂ H] [Coalgebra.IsCocomm ℂ H]
   (hsplit : SplitsOver ℂ ℂ H)
 
 /-- **Kottwitz's isomorphism for a complex torus.** Let `T = Spec H` be a commutative affine group
@@ -409,7 +409,7 @@ theorem torusKottwitzMulEquiv_symm_newtonCocharacter (x : KottwitzSet H) :
 
 /-- **Naturality of Kottwitz's isomorphism.** For a morphism `φ : H →ₐc[ℂ] H'` of coordinate rings,
 the isomorphisms carry the map `B(ℂ, Spec H') → B(ℂ, Spec H)` to the map on cocharacters. -/
-theorem torusKottwitzMulEquiv_map {H' : Type*} [CommRing H'] [HopfAlgebra ℂ H']
+theorem torusKottwitzMulEquiv_map {H' : Type*} [CommSemiring H'] [HopfAlgebra ℂ H']
     [Coalgebra.IsCocomm ℂ H'] (hsplit' : SplitsOver ℂ ℂ H') (φ : H →ₐc[ℂ] H')
     (x : KottwitzSet H') :
     torusKottwitzMulEquiv hsplit (x.map φ) =

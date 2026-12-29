@@ -64,8 +64,10 @@ private theorem cocharacterAut_conjAe_apply (l : CocharacterGroup ℝ ℂ H)
 /-- Complex conjugation acts on the cocharacters as an involution. -/
 @[simp]
 theorem cocharacterAut_conjAe_conjAe (l : CocharacterGroup ℝ ℂ H) :
-    cocharacterAut H conjAe (cocharacterAut H conjAe l) = l :=
-  isPeriodicPt_cocharacterAut (σ := conjAe) (n := 2) (fun χ ↦ conjAe_smul_smul χ) l
+    cocharacterAut H conjAe (cocharacterAut H conjAe l) = l := by
+  simpa [Function.IsPeriodicPt, Function.IsFixedPt] using
+    isPeriodicPt_cocharacterAut (σ := conjAe) (n := 2)
+      (by simp [Function.IsPeriodicPt, Function.IsFixedPt, conjAe_smul_smul]) l
 
 private theorem splitPoints_mapValue_conjAe (b : WithConv (H →ₐ[ℝ] ℂ))
     (χ : CharacterGroup ℝ ℂ H) :

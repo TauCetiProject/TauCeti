@@ -25,6 +25,8 @@ As conjugation is trivial, the Newton point `ν` is fixed by `Gal(L/k)`.
 
 * `TauCeti.AlgebraicCocycle.instCommGroup`, `TauCeti.AlgebraicH1.instCommGroup`: the group
   structures on algebraic 1-cocycles and on their classes.
+* `TauCeti.AlgebraicCocycle.toCrossedCocycleHom`: the underlying 1-cocycle of `W` in `T(L)` as a
+  homomorphism.
 * `TauCeti.AlgebraicH1.mkHom`: the projection to classes as a homomorphism.
 * `TauCeti.AlgebraicCocycle.mapHom`, `TauCeti.AlgebraicH1.mapHom`: functoriality in `T`.
 * `TauCeti.AlgebraicH1.newtonPointHom`: the Newton point of a class, as a homomorphism to the
@@ -119,6 +121,58 @@ noncomputable instance instCommGroup : CommGroup (AlgebraicCocycle S H) where
   mul_one _ := AlgebraicCocycle.ext (by simp) (by simp)
   inv_mul_cancel _ := AlgebraicCocycle.ext (by simp) (by simp)
   mul_comm _ _ := AlgebraicCocycle.ext (by simp [mul_comm]) (mul_comm ..)
+
+variable (S H) in
+/-- The underlying 1-cocycle of `W` in `T(L)`, as a homomorphism. -/
+def toCrossedCocycleHom : AlgebraicCocycle S H →* CrossedCocycle
+    ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp S.rightHom) where
+  toFun := toCrossedCocycle
+  map_one' := toCrossedCocycle_one
+  map_mul' := toCrossedCocycle_mul
+
+@[simp]
+theorem toCrossedCocycleHom_apply (b : AlgebraicCocycle S H) :
+    toCrossedCocycleHom S H b = b.toCrossedCocycle :=
+  (rfl)
+
+@[simp]
+theorem toCrossedCocycle_div (b b' : AlgebraicCocycle S H) :
+    (b / b').toCrossedCocycle = b.toCrossedCocycle / b'.toCrossedCocycle :=
+  map_div (toCrossedCocycleHom S H) b b'
+
+@[simp]
+theorem toCrossedCocycle_pow (b : AlgebraicCocycle S H) (n : ℕ) :
+    (b ^ n).toCrossedCocycle = b.toCrossedCocycle ^ n :=
+  map_pow (toCrossedCocycleHom S H) b n
+
+@[simp]
+theorem toCrossedCocycle_zpow (b : AlgebraicCocycle S H) (n : ℤ) :
+    (b ^ n).toCrossedCocycle = b.toCrossedCocycle ^ n :=
+  map_zpow (toCrossedCocycleHom S H) b n
+
+@[simp]
+theorem newtonPoint_div (b b' : AlgebraicCocycle S H) :
+    (b / b').newtonPoint =
+      (toConv b.newtonPoint * toConv b'.newtonPoint.oppositeCocharacter).ofConv := by
+  rw [div_eq_mul_inv, newtonPoint_mul, newtonPoint_inv]
+
+@[simp]
+theorem newtonPoint_pow (b : AlgebraicCocycle S H) (n : ℕ) :
+    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
+  apply WithConv.toConv_injective
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, newtonPoint_mul, toConv_ofConv, ih, BialgHom.toConv_powCocharacter,
+      BialgHom.toConv_powCocharacter, pow_succ]
+
+@[simp]
+theorem newtonPoint_zpow (b : AlgebraicCocycle S H) (n : ℤ) :
+    (b ^ n).newtonPoint = b.newtonPoint.powCocharacter n := by
+  obtain ⟨n, rfl | rfl⟩ := n.eq_nat_or_neg
+  · rw [zpow_natCast, newtonPoint_pow]
+  · rw [zpow_neg, zpow_natCast, newtonPoint_inv, newtonPoint_pow, ← BialgHom.powCocharacter_neg_one,
+      BialgHom.powCocharacter_powCocharacter, mul_neg_one]
 
 /-- For a point `g` of a commutative group, `(g • b) * b' = g • (b * b')`. -/
 instance instIsScalarTower :

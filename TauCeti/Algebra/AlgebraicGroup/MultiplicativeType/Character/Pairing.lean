@@ -41,7 +41,7 @@ weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing o
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom`: the element of `Hom(X, ℤ)` attached to `l`.
 
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHomEquiv`: the bijection for groups which split over
-  `L`.
+  `L`, if `L` has no zero divisors and `L ⊗[k] H` is torsion-free.
 
 ## Main results
 
@@ -55,7 +55,8 @@ weight `χ` gives a vector of `K ⊗[k] V` whose weight for `l` is the pairing o
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_convMul`: powers, the opposite and products.
 * `TauCeti.MultiplicativeType.cocharacterOfBialgHom_injective`,
   `TauCeti.MultiplicativeType.cocharacterOfBialgHom_surjective`: injectivity and surjectivity for
-  groups which split over `L`.
+  groups which split over `L`; surjectivity also needs that `L` has no zero divisors and that
+  `L ⊗[k] H` is torsion-free.
 -/
 
 public section
@@ -270,8 +271,8 @@ theorem cocharacterOfBialgHomEquiv_symm_cocharacterOfBialgHom (hsplit : SplitsOv
     (cocharacterOfBialgHomEquiv K hsplit).symm (cocharacterOfBialgHom L l) = l := by
   rw [← cocharacterOfBialgHomEquiv_apply hsplit, Equiv.symm_apply_apply]
 
-/-- For a commutative group `Spec H` which splits over `L`, the homomorphism from the morphisms
-`𝔾ₘ → Spec H` to `Hom(X, ℤ)` is bijective. -/
+/-- If `L` has no zero divisors, `L ⊗[k] H` is torsion-free and the commutative group `Spec H`
+splits over `L`, the homomorphism from the morphisms `𝔾ₘ → Spec H` to `Hom(X, ℤ)` is bijective. -/
 theorem cocharacterOfBialgHomMonoidHom_bijective [Coalgebra.IsCocomm k H]
     (hsplit : SplitsOver k L H) :
     Function.Bijective (cocharacterOfBialgHomMonoidHom k L K H) := by

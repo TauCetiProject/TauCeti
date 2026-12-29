@@ -32,8 +32,9 @@ Newton point.
 * `TauCeti.AlgebraicH1.cocharacterAut_newtonCocharacter`: invariance under `Gal(L/k)`.
 * `TauCeti.AlgebraicH1.ker_newtonCocharacter`: if `T` splits over `L` and `Gal(L/k)` is discrete,
   the classes with trivial Newton point are those from `H¹(Gal(L/k), T(L))`.
-* `TauCeti.AlgebraicH1.newtonCocharacter_bijective`: if `T` splits over `L` and `Gal(L/k)` is
-  trivial, a class is the same as an element of `Hom(X, ℤ)`.
+* `TauCeti.AlgebraicH1.newtonCocharacter_bijective`: if `L` has no zero divisors, `L ⊗[k] H` is
+  torsion-free, `T` splits over `L` and `Gal(L/k)` is trivial, a class is the same as an element of
+  `Hom(X, ℤ)`.
 * `TauCeti.AlgebraicH1.ofNonabelianH1_bijective_of_cocharacterAut_eq_neg`: if `T` splits over `L`,
   `Gal(L/k)` is discrete and one of its elements acts on `Hom(X, ℤ)` by `-1`, every class comes from
   `H¹(Gal(L/k), T(L))`.
@@ -98,8 +99,9 @@ theorem newtonCocharacter_eq_one_of_cocharacterAut_eq_neg {σ : L ≃ₐ[k] L}
   rw [hneg, AddEquiv.neg_apply, neg_eq_iff_add_eq_zero, ← two_zsmul] at h
   exact (smul_eq_zero.mp h).resolve_left two_ne_zero
 
-/-- If `Spec H` splits over `L` and `Gal(L/k)` is trivial, for instance if `L = k`, a class is the
-same as its Newton point, and every homomorphism `X → ℤ` is a Newton point. -/
+/-- Let `L` have no zero divisors and let `L ⊗[k] H` be torsion-free over `L`, for instance let `L`
+be a field. If `Spec H` splits over `L` and `Gal(L/k)` is trivial, for instance if `L = k`, a class
+is the same as its Newton point, and every homomorphism `X → ℤ` is a Newton point. -/
 theorem newtonCocharacter_bijective [NoZeroDivisors L] [Module.IsTorsionFree L (L ⊗[k] H)]
     [Subsingleton (L ≃ₐ[k] L)] (hsplit : SplitsOver k L H) :
     Function.Bijective (newtonCocharacter S H) := by
