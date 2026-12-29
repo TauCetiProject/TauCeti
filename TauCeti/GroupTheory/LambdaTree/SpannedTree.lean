@@ -17,8 +17,10 @@ Let `δ` be a pseudometric on a type `I` with values in a linearly ordered abeli
 let `i₀ : I`. The Gromov product of `x` and `y` based at `i₀` is
 `(x · y) = (δ i₀ x + δ i₀ y - δ x y) / 2`. Suppose that `δ` is `0`-hyperbolic with respect to
 `i₀`, that is `min ((x · y), (y · z)) ≤ (x · z)` for all `x`, `y`, `z`. Attach to each `x : I` a
-segment of length `δ i₀ x`, whose points are the pairs `(x, a)` with `0 ≤ a ≤ δ i₀ x`, and glue the
-segments of `x` and `y` along their initial parts of length `(x · y)`. The distance
+segment of length `δ i₀ x`, whose points are the pairs `(x, a)` with `0 ≤ a ≤ δ i₀ x`, and glue
+`(x, a)` to `(y, a)` whenever `a ≤ (x · y)`. If `(x · y)` lies in `Λ`, the common part of the
+segments of `x` and `y` is an initial segment of length `(x · y)`; otherwise neither segment has a
+point at distance `(x · y)` from its origin. The distance
 
 `d (x, a) (y, b) = a + b - 2 min (a, b, (x · y))`
 
@@ -322,8 +324,10 @@ private theorem exists_isSegment_mk_self (x : I) (s t : Icc (0 : Λ) (δ i₀ x)
       ⟨s.property.1.trans hr.1, hr.2.trans t.property.2⟩
       ⟨s.property.1.trans hr'.1, hr'.2.trans t.property.2⟩, rfl⟩⟩
 
-/-- The classes of `(x, s)` and `(y, t)`, both beyond the branch point of the segments of `x` and
-`y`, are joined by a segment, which goes down to the branch point and up again. -/
+/-- The classes of `(x, s)` and `(y, t)` with `(x · y) < s` and `(x · y) < t` are joined by a
+segment. It goes down the ray of `x` through the pairs `(x, a)` with `(x · y) ≤ a`, then up the ray
+of `y` through the pairs `(y, b)` with `(x · y) < b`. All these conditions are stated for the double
+of `(x · y)`, since `(x · y)` need not lie in `Λ`. -/
 private theorem exists_isSegment_mk_of_lt {x y : I} {s : Icc (0 : Λ) (δ i₀ x)}
     {t : Icc (0 : Λ) (δ i₀ y)} (hDs : δ i₀ x + δ i₀ y - δ x y < 2 • (s : Λ))
     (hDt : δ i₀ x + δ i₀ y - δ x y < 2 • (t : Λ)) :
@@ -340,9 +344,9 @@ private theorem exists_isSegment_mk_of_lt {x y : I} {s : Icc (0 : Λ) (δ i₀ x
     if D ≤ 2 • ((s : Λ) - r) then ray x (s - r) else ray y (r - s + D)
   refine ⟨_, isSegment_iff.2 ⟨φ, ?_, ?_, isometricOn_iff _ |>.2 ?_, rfl⟩⟩
   · simp [φ, two_nsmul, hDs.le, ray_of_mem x s.property]
-  · have hbranch : ¬D ≤ 2 • ((s : Λ) - (s + t - D)) := by rw [two_nsmul]; grind
+  · have hswitch : ¬D ≤ 2 • ((s : Λ) - (s + t - D)) := by rw [two_nsmul]; grind
     have hend : (s : Λ) + t - D - s + D = t := by grind
-    simp only [φ, hdist, hbranch, hend, ite_false, ray_of_mem y t.property]
+    simp only [φ, hdist, hswitch, hend, ite_false, ray_of_mem y t.property]
   · rw [hdist]
     intro a ha b hb
     wlog hab : a ≤ b generalizing a b

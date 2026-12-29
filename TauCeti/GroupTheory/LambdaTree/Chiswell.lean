@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Order.Hom.GroupNorm
 public import TauCeti.GroupTheory.LambdaTree.Action
 public import TauCeti.GroupTheory.LambdaTree.SpannedTree
 
@@ -24,13 +25,15 @@ with the distance
 
 One thinks of the class of `(g, a)` as the point at distance `a` from the base point on a segment
 of length `l g` from the base point to its translate by `g`; the segments attached to `g` and `f`
-are glued along their initial parts of length `c(g, f)`. All pairs `(g, 0)` give the same point,
-the *root* (`ChiswellTree.root l`), the distance from the root to the class of `(g, a)` is `a`, and
-each `a ↦ (g, a)` is an isometric embedding of `[0, l g]`.
+are glued at the pairs `(g, a)` and `(f, a)` with `a ≤ c(g, f)`, which form an initial segment of
+length `c(g, f)` when `c(g, f)` lies in `Λ`. All pairs `(g, 0)` give the same point, the *root*
+(`ChiswellTree.root l`), the distance from the root to the class of `(g, a)` is `a`, and each
+`a ↦ (g, a)` is an isometric embedding of `[0, l g]`.
 
 This is the construction of `PseudoMetric.SpannedTree` for the pseudometric `(g, f) ↦ l (g⁻¹ * f)`
-on `G` and the point `1`, whose Gromov products are those of `l`. The metric properties below come
-from there; the action of `G` and the embeddings into `Λ`-trees are specific to length functions.
+on `G` (`GroupSeminormClass.toPseudoMetric l`) and the point `1`, whose Gromov products are those of
+`l`. The metric properties below come from there; the action of `G` and the embeddings into
+`Λ`-trees are specific to length functions.
 
 Neither the carrier, the geodesic `Λ`-metric (`TauCeti.LyndonLength.isGeodesic_chiswellMetric`), nor
 the isometric `G`-action (`TauCeti.LyndonLength.isIsometricAction_chiswellMetric`) requires axiom
@@ -100,7 +103,7 @@ public section
 
 namespace TauCeti.LyndonLength
 
-open Set LambdaMetric
+open Set LambdaMetric GroupSeminormClass
 
 universe u v
 
@@ -110,9 +113,9 @@ variable {G : Type u} {Λ : Type v} [Group G] [AddCommGroup Λ] [LinearOrder Λ]
 /-- The pseudometric of `l` is `0`-hyperbolic with respect to `1`, because the Gromov products of
 `l` are `0`-hyperbolic. -/
 private theorem min_toPseudoMetric_le (g f h : G) :
-    min (l.toPseudoMetric 1 g + l.toPseudoMetric 1 f - l.toPseudoMetric g f)
-        (l.toPseudoMetric 1 f + l.toPseudoMetric 1 h - l.toPseudoMetric f h) ≤
-      l.toPseudoMetric 1 g + l.toPseudoMetric 1 h - l.toPseudoMetric g h := by
+    min (toPseudoMetric l 1 g + toPseudoMetric l 1 f - toPseudoMetric l g f)
+        (toPseudoMetric l 1 f + toPseudoMetric l 1 h - toPseudoMetric l f h) ≤
+      toPseudoMetric l 1 g + toPseudoMetric l 1 h - toPseudoMetric l g h := by
   simpa using l.min_map_add_map_sub_map_le g f h
 
 /-- Chiswell's tree of a Lyndon length function `l : G → Λ`: the quotient of the set of pairs
@@ -122,7 +125,7 @@ and the point `1` (`PseudoMetric.SpannedTree`). With `TauCeti.LyndonLength.chisw
 `Λ`-metric space, and a `Λ`-tree when the Gromov products of `l` lie in `Λ`
 (`TauCeti.LyndonLength.isTree_chiswellMetric`). -/
 def ChiswellTree : Type _ :=
-  l.toPseudoMetric.SpannedTree 1
+  (toPseudoMetric l).SpannedTree 1
 
 namespace ChiswellTree
 
@@ -207,7 +210,7 @@ open ChiswellTree
 is `a + b - 2 min (a, b, c(g, f))`, where `c` is the Gromov product
 (`TauCeti.LyndonLength.chiswellMetric_mk_mk`). -/
 def chiswellMetric : LambdaMetric Λ l.ChiswellTree :=
-  l.toPseudoMetric.spannedMetric l.min_toPseudoMetric_le
+  (toPseudoMetric l).spannedMetric l.min_toPseudoMetric_le
 
 /-- The distance between the classes of `(g, a)` and `(f, b)` in Chiswell's tree is
 `a + b - 2 min (a, b, c(g, f))`; here twice the minimum is written out in `Λ`. -/
@@ -231,9 +234,10 @@ theorem chiswellMetric_mk_mk_of_coe_eq {g f : G} (a : Icc (0 : Λ) (l g)) (b : I
 @[simp]
 theorem chiswellMetric_root_mk (g : G) (a : Icc (0 : Λ) (l g)) :
     l.chiswellMetric (root l) (ChiswellTree.mk g a) = a := by
-  have := a.property.1
-  simp only [root, chiswellMetric_mk_mk, map_one_eq_zero, inv_one, one_mul, two_nsmul]
-  grind
+  have hroot : root l = PseudoMetric.SpannedTree.tip (toPseudoMetric l) 1 1 :=
+    PseudoMetric.SpannedTree.mk_zero ..
+  rw [hroot]
+  exact PseudoMetric.spannedMetric_tip_base_mk l.min_toPseudoMetric_le g _
 
 /-- Along the pairs `(g, a)` with `g` fixed, the distance in Chiswell's tree is `|a - b|`. -/
 @[simp]
@@ -294,7 +298,8 @@ private theorem eq_of_forall_chiswellMetric_vertex {x y : l.ChiswellTree}
   grind
 
 /-- Left multiplication by `k : G` on the class of `(g, a)`: along the triangle `1, k, k * g`, the
-first `c(k⁻¹, g)` of `[k, k * g]` folds onto `[k, 1]` and the remainder runs along `[1, k * g]`. -/
+part `2 • a ≤ l k + l g - l (k * g)` of `[k, k * g]`, that is `a ≤ c(k⁻¹, g)`, folds onto `[k, 1]`,
+and the remainder runs along `[1, k * g]`. -/
 private def smulMk (k g : G) (a : Icc (0 : Λ) (l g)) : l.ChiswellTree :=
   if h : 2 • (a : Λ) ≤ l k + l g - l (k * g) then
     ChiswellTree.mk k ⟨l k - a, sub_mem_Icc_of_two_nsmul_le l h⟩
@@ -387,16 +392,18 @@ instance instMulAction : MulAction G l.ChiswellTree where
     rw [chiswellMetric_vertex_smul, chiswellMetric_vertex_smul, chiswellMetric_vertex_smul,
       mul_inv_rev, mul_assoc]
 
-/-- Left multiplication by `k : G` on the class of `(g, a)` in the initial branch
-`2 • a ≤ l k + l g - l (k * g)`, which folds onto `[0, l k]` toward `k`. -/
+/-- Left multiplication by `k : G` on the class of `(g, a)` when
+`2 • a ≤ l k + l g - l (k * g)`, that is `a ≤ c(k⁻¹, g)`: the result is on the segment of `k`, at
+distance `l k - a` from the root. -/
 @[simp]
 theorem smul_mk_of_two_nsmul_le {k g : G} {a : Icc (0 : Λ) (l g)}
     (h : 2 • (a : Λ) ≤ l k + l g - l (k * g)) :
     k • mk g a = mk k ⟨l k - (a : Λ), by exact sub_mem_Icc_of_two_nsmul_le l h⟩ := by
   rw [smul_mk, smulMk, dite_eq_left h]
 
-/-- Left multiplication by `k : G` on the class of `(g, a)` beyond the branch point,
-`l k + l g - l (k * g) < 2 • a`, which runs along `[0, l (k * g)]` toward `k * g`. -/
+/-- Left multiplication by `k : G` on the class of `(g, a)` when
+`l k + l g - l (k * g) < 2 • a`, that is `c(k⁻¹, g) < a`: the result is on the segment of `k * g`,
+at distance `a + l (k * g) - l g` from the root. -/
 @[simp]
 theorem smul_mk_of_lt {k g : G} {a : Icc (0 : Λ) (l g)}
     (h : l k + l g - l (k * g) < 2 • (a : Λ)) :
