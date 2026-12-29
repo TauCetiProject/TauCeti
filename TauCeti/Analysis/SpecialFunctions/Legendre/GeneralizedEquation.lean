@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inverse
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch

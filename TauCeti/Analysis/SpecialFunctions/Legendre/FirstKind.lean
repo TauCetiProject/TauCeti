@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Basic
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
