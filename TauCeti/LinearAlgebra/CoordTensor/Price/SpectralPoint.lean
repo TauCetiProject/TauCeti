@@ -34,7 +34,8 @@ at every party and both diagonal entries `1`. This file proves the normalisation
   of the asymptotic spectrum of restriction (`TauCeti.IsPrice.exists_mem_asymptoticSpectrum`). If
   `δ = 0`, every spectral point will do. If `δ > 0`, take `F T = 2 ^ (H T / δ)` on nonzero tensors
   and `F T = 0` at zero tensors. `F` is monotone and multiplicative, and `F ⟨n⟩ = n` by the value of
-  labels. The sum constant `c` of `H`, which also bounds direct sums (`TauCeti.IsPrice.apply_add_le`), gives
+  labels. The sum constant `c` of `H`, which also bounds direct sums
+  (`TauCeti.IsPrice.apply_add_le`), gives
   `F (T + U) ≤ 2 ^ (c / δ) · max (F T) (F U)`, and additivity up to a constant factor suffices for
   a spectral point of a Strassen preorder
   (`TauCeti.IsStrassenPreorder.mem_asymptoticSpectrum_of_map_add_le_mul_max`).
