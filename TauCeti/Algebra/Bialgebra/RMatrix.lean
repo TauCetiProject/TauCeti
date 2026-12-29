@@ -36,6 +36,8 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix.map`: the image `(f ⊗ f) R` of an R-matrix under a surjective bialgebra
   morphism `f`, in particular under a bialgebra equivalence.
 * `TauCeti.RMatrix.monodromy`: the unit `R₂₁ R` of `H ⊗[k] H`.
+* `TauCeti.RMatrix.reverse`: the reversed R-matrix `R₂₁⁻¹`.
+* `TauCeti.RMatrix.IsTriangular`: the triangular R-matrices, those with `R₂₁ R = 1`.
 * `TauCeti.RMatrix.ofIsCocomm`: the R-matrix `1` of a cocommutative bialgebra.
 
 ## Main statements
@@ -50,11 +52,13 @@ The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these leg
 * `TauCeti.RMatrix.yang_baxter`: the Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂`.
 * `TauCeti.RMatrix.yang_baxter_comm_inv`: its form `R₂₁⁻¹ R₁₃ R₂₃ = R₂₃ R₁₃ R₂₁⁻¹`.
 * `TauCeti.RMatrix.monodromy_mul_comul`: `R₂₁ R` commutes with every `Δ(h)`.
+* `TauCeti.RMatrix.monodromy_reverse`: the monodromy of `R₂₁⁻¹` is `(R₂₁ R)⁻¹`.
+* `TauCeti.RMatrix.isTriangular_iff_reverse_eq`: `R` is triangular exactly when `R₂₁⁻¹ = R`.
 
 ## References
 
 * P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
-  Monographs 205, AMS, 2015, Definition 8.3.1.
+  Monographs 205, AMS, 2015, Section 8.3.
 * C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer, 1995, Chapter VIII.
 -/
 
@@ -293,6 +297,86 @@ theorem monodromy_mul_comul (r : RMatrix k H) (h : H) :
   rw [map_mul, map_mul, AlgEquiv.symm_apply_apply, Algebra.TensorProduct.comm_symm] at hc
   rw [coe_monodromy, mul_assoc, ← r.comm_comul_mul, ← mul_assoc, ← hc, mul_assoc]
 
+section Reverse
+
+/-! ### The reversed R-matrix and triangular R-matrices -/
+
+/-- The reversed R-matrix `R₂₁⁻¹` of an R-matrix `R`, where `R₂₁` is `R` with its two legs
+exchanged. Its braiding on modules is the inverse of the braiding of `R` with the two factors
+exchanged. -/
+def reverse (r : RMatrix k H) : RMatrix k H where
+  R := Units.map (Algebra.TensorProduct.comm k H H : H ⊗[k] H →* H ⊗[k] H) r.R⁻¹
+  comm_comul_mul h := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass]
+    -- Apply the flip to `R⁻¹ Δᵒᵖ(h) = Δ(h) R⁻¹`.
+    have hinv : (↑r.R⁻¹ : H ⊗[k] H) * Algebra.TensorProduct.comm k H H
+        (Bialgebra.comulAlgHom k H h) = Bialgebra.comulAlgHom k H h * ↑r.R⁻¹ := by
+      rw [Units.inv_mul_eq_iff_eq_mul, ← mul_assoc, ← r.comm_comul_mul, mul_assoc, Units.mul_inv,
+        mul_one]
+    have hc := congrArg (Algebra.TensorProduct.comm k H H) hinv
+    rwa [map_mul, map_mul, comm_comm, eq_comm] at hc
+  comul_left := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, ← comm_comp_map_apply, r.comul_right_inv, map_mul,
+      comm_comp_map_apply, comm_comp_map_apply]
+  comul_right := by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, ← comm_comp_map_apply, r.comul_left_inv, map_mul,
+      comm_comp_map_apply, comm_comp_map_apply]
+
+/-- The reversed R-matrix is `R₂₁⁻¹`. -/
+@[simp]
+theorem coe_reverse_R (r : RMatrix k H) :
+    (r.reverse.R : H ⊗[k] H) = Algebra.TensorProduct.comm k H H ↑r.R⁻¹ :=
+  (rfl)
+
+/-- The inverse of the reversed R-matrix is `R₂₁`. -/
+@[simp]
+theorem coe_reverse_R_inv (r : RMatrix k H) :
+    (↑r.reverse.R⁻¹ : H ⊗[k] H) = Algebra.TensorProduct.comm k H H r.R := by
+  rw [reverse, Units.coe_map_inv, MonoidHom.coe_ofClass, inv_inv]
+
+/-- Reversing an R-matrix twice gives it back. -/
+@[simp]
+theorem reverse_reverse (r : RMatrix k H) : r.reverse.reverse = r := by
+  ext1
+  ext1
+  rw [coe_reverse_R, coe_reverse_R_inv, comm_comm]
+
+/-- Reversal is injective on R-matrices. -/
+theorem reverse_injective : Function.Injective (reverse : RMatrix k H → RMatrix k H) :=
+  Function.LeftInverse.injective reverse_reverse
+
+/-- The monodromy of the reversed R-matrix is the inverse of the monodromy. -/
+@[simp]
+theorem monodromy_reverse (r : RMatrix k H) : r.reverse.monodromy = r.monodromy⁻¹ := by
+  ext1
+  rw [coe_monodromy, coe_monodromy_inv, coe_reverse_R, comm_comm]
+
+/-- An R-matrix `R` is triangular if `R₂₁ R = 1`, that is, if its monodromy is trivial. Its braiding
+on modules is then symmetric. -/
+def IsTriangular (r : RMatrix k H) : Prop :=
+  r.monodromy = 1
+
+/-- The defining identity of a triangular R-matrix: `R₂₁ R = 1`. -/
+theorem isTriangular_iff (r : RMatrix k H) :
+    r.IsTriangular ↔ Algebra.TensorProduct.comm k H H r.R * r.R = 1 := by
+  rw [IsTriangular, Units.ext_iff, coe_monodromy, Units.val_one]
+
+/-- An R-matrix `R` is triangular exactly when `R₂₁ = R⁻¹`. -/
+theorem isTriangular_iff_comm_R_eq_inv (r : RMatrix k H) :
+    r.IsTriangular ↔ Algebra.TensorProduct.comm k H H r.R = ↑r.R⁻¹ := by
+  rw [isTriangular_iff, Units.mul_eq_one_iff_eq_inv]
+
+/-- An R-matrix is triangular exactly when it is its own reverse. -/
+theorem isTriangular_iff_reverse_eq (r : RMatrix k H) : r.IsTriangular ↔ r.reverse = r := by
+  rw [isTriangular_iff_comm_R_eq_inv, RMatrix.ext_iff, Units.ext_iff, coe_reverse_R]
+  exact ⟨fun h => by rw [← h, comm_comm], fun h => by rw [← h, comm_comm]⟩
+
+/-- The reverse of a triangular R-matrix is triangular. -/
+theorem IsTriangular.reverse {r : RMatrix k H} (hr : r.IsTriangular) : r.reverse.IsTriangular := by
+  rw [IsTriangular, monodromy_reverse, hr, inv_one]
+
+end Reverse
+
 variable (k H) in
 /-- For a cocommutative bialgebra, `1` is an R-matrix. -/
 def ofIsCocomm [Coalgebra.IsCocomm k H] : RMatrix k H where
@@ -312,6 +396,10 @@ theorem ofIsCocomm_R [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).R = 1 :=
 @[simp]
 theorem monodromy_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).monodromy = 1 := by
   simp [monodromy]
+
+/-- The R-matrix `1` of a cocommutative bialgebra is triangular. -/
+theorem isTriangular_ofIsCocomm [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).IsTriangular := by
+  rw [IsTriangular, monodromy_ofIsCocomm]
 
 section Map
 

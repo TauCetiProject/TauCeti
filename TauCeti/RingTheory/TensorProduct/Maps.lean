@@ -493,6 +493,12 @@ section MapInclude
 variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   [Semiring C] [Algebra R C]
 
+/-- Flipping the factors twice is the identity. -/
+@[simp]
+theorem comm_comm (x : A ⊗[R] B) :
+    Algebra.TensorProduct.comm R B A (Algebra.TensorProduct.comm R A B x) = x := by
+  rw [← comm_symm, AlgEquiv.symm_apply_apply]
+
 /-- The flip of the first two factors after `includeLeft ⊗ id` is `includeRight ⊗ id`. -/
 theorem map_comm_comp_map_includeLeft :
     (map (Algebra.TensorProduct.comm R A B).toAlgHom (AlgHom.id R C)).comp
