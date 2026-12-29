@@ -32,7 +32,7 @@ natural parameter `(t - m) / v` for every observation `t : ℝ`.
 For unknown mean and variance, an independent sample `x : ι → ℝ` of size `n = Fintype.card ι`
 with base Lebesgue measure and canonical statistic `(T(x), S(x)) = (∑ i, x i, ∑ i, x i ^ 2)`
 (packaged in `WithLp 2 (ℝ × ℝ)`) forms a regular natural exponential family. For `Nonempty ι`,
-it is minimal with open natural parameter space `{p | (WithLp.ofLp p).2 < 0}` and log partition
+it is minimal with open natural parameter space `{p | p.snd < 0}` and log partition
 function `p ↦ n * (log (π / -η₂) / 2 - η₁ ^ 2 / (4 * η₂))`. At natural parameter `p = (η₁, η₂)`
 with `η₂ < 0`, the tilted law is the product of `N(-η₁ / (2 * η₂), -(2 * η₂)⁻¹)`, and conversely
 the parameter `(m / v, -(2 * v)⁻¹)` realizes `N(m, v)^ι` for any `v > 0`. An observation
@@ -49,7 +49,7 @@ maximizer is then unique.
   `TauCeti.isMaxOn_logLikelihood_gaussianReal_iff`: the known-variance Gaussian family.
 * `TauCeti.naturalParameterSpace_volume_prodMk_sq`, `TauCeti.logPartition_volume_prodMk_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq`,
-  `TauCeti.exponentialFamilyMeasure_volume_prodMk_sq_gaussianParam`,
+  `TauCeti.gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.integral_exponentialFamilyMeasure_volume_prodMk_sq`,
   `TauCeti.isMinimalExponentialFamily_volume_prodMk_sq`: single-observation two-parameter
   Gaussian family with statistic `x ↦ WithLp.toLp 2 (x, x ^ 2)`.
@@ -59,7 +59,7 @@ maximizer is then unique.
   `TauCeti.isOpen_naturalParameterSpace_volume_sum_prodMk_sum_sq`,
   `TauCeti.logPartition_volume_sum_prodMk_sum_sq`,
   `TauCeti.exponentialFamilyMeasure_volume_sum_prodMk_sum_sq`,
-  `TauCeti.exponentialFamilyMeasure_volume_sum_prodMk_sum_sq_gaussianParam`,
+  `TauCeti.pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq`,
   `TauCeti.integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq`: finite-sample
   two-parameter Gaussian family with statistic `(∑ i, x i, ∑ i, x i ^ 2)`.
 * `TauCeti.isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff`,
@@ -159,26 +159,25 @@ section SingleObservation
 /-- Completing the square for the Gaussian exponential weight `exp (η₁ x + η₂ x²)` when
 `η₂ ≠ 0`. -/
 private theorem exp_inner_toLp_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
-    (h : (WithLp.ofLp p).2 ≠ 0) (x : ℝ) :
+    (h : p.snd ≠ 0) (x : ℝ) :
     exp ⟪p, WithLp.toLp 2 (x, x ^ 2)⟫ =
-      exp (-(WithLp.ofLp p).1 ^ 2 / (4 * (WithLp.ofLp p).2)) *
-        exp (-(-(WithLp.ofLp p).2) *
-          (x + (WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)) ^ 2) := by
+      exp (-p.fst ^ 2 / (4 * p.snd)) *
+        exp (-(-p.snd) * (x + p.fst / (2 * p.snd)) ^ 2) := by
   rw [WithLp.prod_inner_apply, ← exp_add]
   congr 1
-  simp only [Real.inner_apply]
+  simp only [Real.inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd]
   field_simp
   ring
 
 /-- The natural parameter space of a single real observation with Lebesgue base measure and
-canonical statistic `(x, x²)` is the open lower half-plane `{p | p.2 < 0}`. -/
+canonical statistic `(x, x²)` is the open lower half-plane `{p | p.snd < 0}`. -/
 @[simp]
 theorem naturalParameterSpace_volume_prodMk_sq :
     naturalParameterSpace (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) =
-      {p | (WithLp.ofLp p).2 < 0} := by
+      {p | p.snd < 0} := by
   ext p
-  set η₁ := (WithLp.ofLp p).1
-  set η₂ := (WithLp.ofLp p).2
+  set η₁ := p.fst
+  set η₂ := p.snd
   simp only [mem_naturalParameterSpace, mem_ofPred_eq]
   constructor
   · intro hint
@@ -204,13 +203,14 @@ theorem naturalParameterSpace_volume_prodMk_sq :
 
 /-- The log partition function of a single observation with Lebesgue base measure and statistic
 `(x, x²)` at a natural parameter `p = (η₁, η₂)` with `η₂ < 0`. -/
-theorem logPartition_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)} (hp : (WithLp.ofLp p).2 < 0) :
+@[simp]
+theorem logPartition_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)} (hp : p.snd < 0) :
     logPartition (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p =
-      log (π / -(WithLp.ofLp p).2) / 2 - (WithLp.ofLp p).1 ^ 2 / (4 * (WithLp.ofLp p).2) := by
+      log (π / -p.snd) / 2 - p.fst ^ 2 / (4 * p.snd) := by
   rw [logPartition_def]
   simp_rw [exp_inner_toLp_prodMk_sq hp.ne]
-  rw [integral_const_mul, integral_add_right_eq_self (fun x ↦ exp (-(-(WithLp.ofLp p).2) * x ^ 2)),
-    integral_gaussian (-(WithLp.ofLp p).2),
+  rw [integral_const_mul, integral_add_right_eq_self (fun x ↦ exp (-(-p.snd) * x ^ 2)),
+    integral_gaussian (-p.snd),
     log_mul (exp_pos _).ne' (sqrt_pos.mpr (div_pos pi_pos (neg_pos.mpr hp))).ne',
     log_exp, log_sqrt (div_pos pi_pos (neg_pos.mpr hp)).le]
   ring
@@ -218,12 +218,11 @@ theorem logPartition_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)} (hp : (WithLp.
 /-- At `p = (η₁, η₂)` with `η₂ < 0`, tilting Lebesgue measure by `η₁ x + η₂ x²` produces the
 Gaussian law `N(-η₁ / (2 η₂), -(2 η₂)⁻¹)`. -/
 theorem exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
-    (hp : (WithLp.ofLp p).2 < 0) :
+    (hp : p.snd < 0) :
     exponentialFamilyMeasure (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p =
-      gaussianReal (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2))
-        (-(2 * (WithLp.ofLp p).2))⁻¹.toNNReal := by
-  set η₁ := (WithLp.ofLp p).1
-  set η₂ := (WithLp.ofLp p).2
+      gaussianReal (-p.fst / (2 * p.snd)) (-(2 * p.snd))⁻¹.toNNReal := by
+  set η₁ := p.fst
+  set η₂ := p.snd
   have hint : Integrable (fun x : ℝ ↦ exp (η₂ * x ^ 2)) volume := by
     simpa [neg_mul] using integrable_exp_neg_mul_sq (neg_pos.mpr hp)
   have hinner : (fun x : ℝ ↦ ⟪p, WithLp.toLp 2 (x, x ^ 2)⟫) =
@@ -237,36 +236,37 @@ theorem exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
   have _ : η₂ ≠ 0 := hp.ne
   field_simp
 
-/-- For any mean `m` and positive variance `v`, the natural parameter `(m / v, -(2 * v)⁻¹)`
-recovers `gaussianReal m v` in the two-parameter Gaussian exponential family. -/
-theorem exponentialFamilyMeasure_volume_prodMk_sq_gaussianParam (m : ℝ) {v : ℝ≥0} (hv : 0 < v) :
-    exponentialFamilyMeasure (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))
-        (WithLp.toLp 2 (m / v, -(2 * (v : ℝ))⁻¹)) =
-      gaussianReal m v := by
+/-- For any mean `m` and positive variance `v`, `gaussianReal m v` is realized in the
+two-parameter Gaussian exponential family at the natural parameter `(m / v, -(2 * v)⁻¹)`. -/
+theorem gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq (m : ℝ) {v : ℝ≥0} (hv : 0 < v) :
+    gaussianReal m v =
+      exponentialFamilyMeasure (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))
+        (WithLp.toLp 2 (m / v, -(2 * (v : ℝ))⁻¹)) := by
   have _ : (0 : ℝ) < v := by exact_mod_cast hv
-  have hp : (WithLp.ofLp (WithLp.toLp 2 (m / (v : ℝ), -(2 * (v : ℝ))⁻¹))).2 < 0 :=
+  have hp : (WithLp.toLp 2 (m / (v : ℝ), -(2 * (v : ℝ))⁻¹)).snd < 0 :=
     neg_lt_zero.mpr (by positivity)
   rw [exponentialFamilyMeasure_volume_prodMk_sq hp]
   congr 1
-  · field_simp
+  · simp only [WithLp.toLp_fst, WithLp.toLp_snd]
+    field_simp
   · apply NNReal.coe_injective
+    simp only [WithLp.toLp_snd]
     have hval : (-(2 * -(2 * (v : ℝ))⁻¹))⁻¹ = v := by field_simp
     rw [Real.coe_toNNReal _ (hval.symm ▸ v.coe_nonneg), hval]
 
 /-- The mean map of the single-observation two-parameter Gaussian exponential family at
 `p = (η₁, η₂)` with `η₂ < 0`. -/
 theorem integral_exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ × ℝ)}
-    (hp : (WithLp.ofLp p).2 < 0) :
+    (hp : p.snd < 0) :
     ∫ x : ℝ, WithLp.toLp 2 (x, x ^ 2)
         ∂exponentialFamilyMeasure (volume : Measure ℝ)
           (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p =
       WithLp.toLp 2
-        (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2),
-          (-(2 * (WithLp.ofLp p).2))⁻¹ +
-            ((WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)) ^ 2) := by
+        (-p.fst / (2 * p.snd),
+          (-(2 * p.snd))⁻¹ + (p.fst / (2 * p.snd)) ^ 2) := by
   rw [exponentialFamilyMeasure_volume_prodMk_sq hp]
-  set m := -(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)
-  set v := (-(2 * (WithLp.ofLp p).2))⁻¹.toNNReal
+  set m := -p.fst / (2 * p.snd)
+  set v := (-(2 * p.snd))⁻¹.toNNReal
   have hT : Integrable (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) (gaussianReal m v) :=
     Integrable.of_fst_of_snd_prodLp
       ⟨(memLp_id_gaussianReal 1).integrable le_rfl, (memLp_id_gaussianReal 2).integrable_sq⟩
@@ -319,7 +319,7 @@ theorem isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff :
   · intro h
     by_contra! hempty
     have hne : WithLp.toLp 2 ((1 : ℝ), (0 : ℝ)) ≠ 0 := fun h0 ↦ by
-      have := congrArg (fun z ↦ (WithLp.ofLp z).1) h0
+      have := congrArg WithLp.fst h0
       simp at this
     exact isMinimalExponentialFamily_iff.mp h _ hne 0 (ae_of_all _ fun x ↦ by simp)
   · intro _
@@ -331,37 +331,36 @@ theorem isMinimalExponentialFamily_volume_sum_prodMk_sum_sq_iff :
 /-- Tilting Lebesgue measure on `ι → ℝ` by `η₁ ∑ xᵢ + η₂ ∑ xᵢ²` with `η₂ < 0` produces the i.i.d.
 Gaussian product law `N(-η₁ / (2 η₂), -(2 η₂)⁻¹)^ι`. -/
 theorem exponentialFamilyMeasure_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
-    (hp : (WithLp.ofLp p).2 < 0) :
+    (hp : p.snd < 0) :
     exponentialFamilyMeasure (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) p =
       Measure.pi fun _ : ι ↦
-        gaussianReal (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2))
-          (-(2 * (WithLp.ofLp p).2))⁻¹.toNNReal := by
+        gaussianReal (-p.fst / (2 * p.snd)) (-(2 * p.snd))⁻¹.toNNReal := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
   rw [exponentialFamilyMeasure_pi_sum (fun _ : ι ↦ (volume : Measure ℝ))
     (fun _ x ↦ WithLp.toLp 2 (x, x ^ 2))]
   simp only [exponentialFamilyMeasure_volume_prodMk_sq hp]
 
-/-- For any mean `m` and positive variance `v`, the natural parameter `(m / v, -(2 * v)⁻¹)`
-recovers the i.i.d. Gaussian sample law `N(m, v)^ι`. -/
-theorem exponentialFamilyMeasure_volume_sum_prodMk_sum_sq_gaussianParam (m : ℝ) {v : ℝ≥0}
+/-- For any mean `m` and positive variance `v`, the i.i.d. Gaussian sample law `N(m, v)^ι` is
+realized in the two-parameter Gaussian exponential family at `(m / v, -(2 * v)⁻¹)`. -/
+theorem pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq (m : ℝ) {v : ℝ≥0}
     (hv : 0 < v) :
-    exponentialFamilyMeasure (volume : Measure (ι → ℝ))
+    (Measure.pi fun _ : ι ↦ gaussianReal m v) =
+      exponentialFamilyMeasure (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))
-        (WithLp.toLp 2 (m / v, -(2 * (v : ℝ))⁻¹)) =
-      Measure.pi fun _ : ι ↦ gaussianReal m v := by
+        (WithLp.toLp 2 (m / v, -(2 * (v : ℝ))⁻¹)) := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
   rw [exponentialFamilyMeasure_pi_sum (fun _ : ι ↦ (volume : Measure ℝ))
     (fun _ x ↦ WithLp.toLp 2 (x, x ^ 2))]
-  simp only [exponentialFamilyMeasure_volume_prodMk_sq_gaussianParam m hv]
+  simp only [gaussianReal_eq_exponentialFamilyMeasure_volume_prodMk_sq m hv]
 
 /-- For a nonempty sample index `ι`, the natural parameter space of the two-parameter Gaussian
-family is the open lower half-plane `{p | p.2 < 0}`. -/
+family is the open lower half-plane `{p | p.snd < 0}`. -/
 @[simp]
 theorem naturalParameterSpace_volume_sum_prodMk_sum_sq [Nonempty ι] :
     naturalParameterSpace (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) =
-      {p | (WithLp.ofLp p).2 < 0} := by
+      {p | p.snd < 0} := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
   rw [naturalParameterSpace_pi_sum (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)),
     naturalParameterSpace_volume_prodMk_sq]
@@ -384,16 +383,16 @@ theorem isOpen_naturalParameterSpace_volume_sum_prodMk_sum_sq :
   · rw [naturalParameterSpace_volume_sum_prodMk_sum_sq_of_isEmpty]
     exact isOpen_univ
   · rw [naturalParameterSpace_volume_sum_prodMk_sum_sq]
-    exact isOpen_lt (continuous_snd.comp (WithLp.prod_continuous_ofLp 2 ℝ ℝ)) continuous_const
+    exact isOpen_lt (WithLp.continuous_snd 2 ℝ ℝ) continuous_const
 
 /-- The log partition function of the two-parameter Gaussian family for a sample of size
 `n = Fintype.card ι` at `p = (η₁, η₂)` with `η₂ < 0`. -/
+@[simp]
 theorem logPartition_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
-    (hp : (WithLp.ofLp p).2 < 0) :
+    (hp : p.snd < 0) :
     logPartition (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) p =
-      Fintype.card ι * (log (π / -(WithLp.ofLp p).2) / 2 -
-        (WithLp.ofLp p).1 ^ 2 / (4 * (WithLp.ofLp p).2)) := by
+      Fintype.card ι * (log (π / -p.snd) / 2 - p.fst ^ 2 / (4 * p.snd)) := by
   simp_rw [volume_pi, prod_mk_sum, WithLp.toLp_sum]
   rw [logPartition_pi_sum (volume : Measure ℝ) (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)),
     logPartition_volume_prodMk_sq hp]
@@ -401,14 +400,13 @@ theorem logPartition_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
 /-- The mean map of the two-parameter Gaussian exponential family for a sample of size
 `n = Fintype.card ι` at `p = (η₁, η₂)` with `η₂ < 0`. -/
 theorem integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq {p : WithLp 2 (ℝ × ℝ)}
-    (hp : (WithLp.ofLp p).2 < 0) :
+    (hp : p.snd < 0) :
     ∫ x : ι → ℝ, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
         ∂exponentialFamilyMeasure (volume : Measure (ι → ℝ))
           (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) p =
       WithLp.toLp 2
-        (Fintype.card ι * (-(WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)),
-          Fintype.card ι * ((-(2 * (WithLp.ofLp p).2))⁻¹ +
-            ((WithLp.ofLp p).1 / (2 * (WithLp.ofLp p).2)) ^ 2)) := by
+        (Fintype.card ι * (-p.fst / (2 * p.snd)),
+          Fintype.card ι * ((-(2 * p.snd))⁻¹ + (p.fst / (2 * p.snd)) ^ 2)) := by
   have hT : Integrable (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))
       (exponentialFamilyMeasure (volume : Measure ℝ)
         (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) p) := by
@@ -429,16 +427,15 @@ likelihood of `q = (t, s)` on the natural parameter space if and only if `t ^ 2 
 `p = (n * t / (n * s - t ^ 2), -n ^ 2 / (2 * (n * s - t ^ 2)))`, corresponding to mean `t / n`
 and variance `s / n - (t / n) ^ 2`. -/
 theorem isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff [Nonempty ι] {p q : WithLp 2 (ℝ × ℝ)}
-    (hp : (WithLp.ofLp p).2 < 0) :
+    (hp : p.snd < 0) :
     IsMaxOn (fun ζ ↦ ⟪ζ, q⟫ - logPartition (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) ζ)
-        {ζ | (WithLp.ofLp ζ).2 < 0} p ↔
-      (WithLp.ofLp q).1 ^ 2 < (Fintype.card ι : ℝ) * (WithLp.ofLp q).2 ∧
+        {ζ | ζ.snd < 0} p ↔
+      q.fst ^ 2 < (Fintype.card ι : ℝ) * q.snd ∧
         p = WithLp.toLp 2
-          ((Fintype.card ι : ℝ) * (WithLp.ofLp q).1 /
-            ((Fintype.card ι : ℝ) * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2),
+          ((Fintype.card ι : ℝ) * q.fst / ((Fintype.card ι : ℝ) * q.snd - q.fst ^ 2),
           -((Fintype.card ι : ℝ) ^ 2) /
-            (2 * ((Fintype.card ι : ℝ) * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2))) := by
+            (2 * ((Fintype.card ι : ℝ) * q.snd - q.fst ^ 2))) := by
   have hint : p ∈ interior (naturalParameterSpace (volume : Measure (ι → ℝ))
       (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))) := by
     rw [isOpen_naturalParameterSpace_volume_sum_prodMk_sum_sq.interior_eq,
@@ -449,27 +446,28 @@ theorem isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff [Nonempty ι] {p q : 
     integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq hp] at he
   rw [he]
   set n : ℝ := (Fintype.card ι : ℝ)
-  set η₁ := (WithLp.ofLp p).1
-  set η₂ := (WithLp.ofLp p).2
+  set η₁ := p.fst
+  set η₂ := p.snd
   have hn : 0 < n := Nat.cast_pos.mpr (Fintype.card_pos (α := ι))
   have _ : 0 < -(2 * η₂) := by linarith
   have hne : η₂ ≠ 0 := hp.ne
-  rw [← (WithLp.ofLp_injective (p := 2) (V := ℝ × ℝ)).eq_iff, WithLp.ofLp_toLp,
-    Prod.ext_iff]
+  rw [← (WithLp.ofLp_injective (p := 2) (V := ℝ × ℝ)).eq_iff, WithLp.ofLp_toLp, Prod.ext_iff]
+  simp only [WithLp.ofLp_fst, WithLp.ofLp_snd]
   constructor
   · rintro ⟨ht, hs⟩
-    have hD : n * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2 = n ^ 2 / -(2 * η₂) := by
+    have hD : n * q.snd - q.fst ^ 2 = n ^ 2 / -(2 * η₂) := by
       rw [← ht, ← hs]; field_simp; ring
     refine ⟨sub_pos.mp (by rw [hD]; positivity), ?_⟩
     apply WithLp.ofLp_injective
     rw [WithLp.ofLp_toLp, Prod.ext_iff]
+    simp only [WithLp.ofLp_fst, WithLp.ofLp_snd]
     exact ⟨by rw [hD, ← ht]; field_simp; ring, by rw [hD]; field_simp; ring⟩
   · rintro ⟨hD, hp_eq⟩
-    have _ : 0 < n * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2 := sub_pos.mpr hD
-    have hη₁ : η₁ = n * (WithLp.ofLp q).1 / (n * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2) := by
-      simpa only [η₁] using congrArg (fun z ↦ (WithLp.ofLp z).1) hp_eq
-    have hη₂ : η₂ = -n ^ 2 / (2 * (n * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2)) := by
-      simpa only [η₂] using congrArg (fun z ↦ (WithLp.ofLp z).2) hp_eq
+    have _ : 0 < n * q.snd - q.fst ^ 2 := sub_pos.mpr hD
+    have hη₁ : η₁ = n * q.fst / (n * q.snd - q.fst ^ 2) := by
+      simpa only [η₁, WithLp.toLp_fst] using congrArg WithLp.fst hp_eq
+    have hη₂ : η₂ = -n ^ 2 / (2 * (n * q.snd - q.fst ^ 2)) := by
+      simpa only [η₂, WithLp.toLp_snd] using congrArg WithLp.snd hp_eq
     exact ⟨by rw [hη₁, hη₂]; field_simp, by rw [hη₁, hη₂]; field_simp; ring⟩
 
 /-- The interior of the convex hull of the support of the pushed-forward Lebesgue measure under
@@ -478,7 +476,7 @@ sample variance; empty when `ι` is empty). -/
 theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
     interior (convexHull ℝ ((volume : Measure (ι → ℝ)).map
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))).support) =
-      {q | (WithLp.ofLp q).1 ^ 2 < (Fintype.card ι : ℝ) * (WithLp.ofLp q).2} := by
+      {q | q.fst ^ 2 < (Fintype.card ι : ℝ) * q.snd} := by
   rcases isEmpty_or_nonempty ι with _ | _
   · have hmap : ((volume : Measure (ι → ℝ)).map
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))) = Measure.dirac 0 := by
@@ -509,12 +507,12 @@ theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
   · intro hlt
     set n : ℝ := (Fintype.card ι : ℝ)
     have _ : 0 < n := Nat.cast_pos.mpr (Fintype.card_pos (α := ι))
-    have _ : 0 < n * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2 := sub_pos.mpr hlt
+    have _ : 0 < n * q.snd - q.fst ^ 2 := sub_pos.mpr hlt
     let p := WithLp.toLp 2
-      (n * (WithLp.ofLp q).1 / (n * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2),
-        -n ^ 2 / (2 * (n * (WithLp.ofLp q).2 - (WithLp.ofLp q).1 ^ 2)))
-    have hp : (WithLp.ofLp p).2 < 0 := by
-      simp only [p, neg_div]
+      (n * q.fst / (n * q.snd - q.fst ^ 2),
+        -n ^ 2 / (2 * (n * q.snd - q.fst ^ 2)))
+    have hp : p.snd < 0 := by
+      simp only [p, WithLp.toLp_snd, neg_div]
       exact neg_lt_zero.mpr (by positivity)
     exact ⟨p, hp, (isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff hp).mpr ⟨hlt, rfl⟩⟩
 
@@ -523,7 +521,7 @@ parabola `x ↦ (x, x²)` is the open region `{(t, s) | t ^ 2 < s}` above the pa
 theorem interior_convexHull_support_map_volume_prodMk_sq :
     interior (convexHull ℝ ((volume : Measure ℝ).map
         (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))).support) =
-      {q | (WithLp.ofLp q).1 ^ 2 < (WithLp.ofLp q).2} := by
+      {q | q.fst ^ 2 < q.snd} := by
   have hmap : ((volume : Measure (Unit → ℝ)).map
       (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))) =
       (volume : Measure ℝ).map (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) := by

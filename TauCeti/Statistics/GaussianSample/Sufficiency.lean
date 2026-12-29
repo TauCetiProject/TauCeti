@@ -26,7 +26,7 @@ two-parameter Gaussian family (both with positive variance and with all nonnegat
 
 Positive-variance laws belong to the two-parameter Gaussian natural exponential family of
 `TauCeti.Statistics.ExponentialFamily.Gaussian`, which gives sufficiency and completeness on the
-open half-plane `{p | (WithLp.ofLp p).2 < 0}`. For samples of size at least two, positive-variance
+open half-plane `{p | p.snd < 0}`. For samples of size at least two, positive-variance
 laws assign probability zero to the boundary `(∑ i, x i) ^ 2 = n * ∑ i, x i ^ 2` where the
 residual sum of squares vanishes
 (`TauCeti.measure_pi_gaussianReal_sq_sum_eq_card_mul_sum_sq_eq_zero`), so overriding the
@@ -74,12 +74,12 @@ private theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivi
     (volume : Measure (ι → ℝ)).isSufficientStatistic_exponentialFamilyMeasure hT
       (fun θ ↦ WithLp.toLp 2 (θ.1 / θ.2, -(2 * (θ.2 : ℝ))⁻¹))
       fun θ ↦
-        (exponentialFamilyMeasure_volume_sum_prodMk_sum_sq_gaussianParam θ.1 θ.2.property).symm
+        pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq θ.1 θ.2.property
   obtain ⟨_, K₀, hK₀, hdis₀⟩ := isSufficientStatistic_def.mp hsuf_pos
   let B : Set (WithLp 2 (ℝ × ℝ)) :=
-    {q | (WithLp.ofLp q).1 ^ 2 = (Fintype.card ι : ℝ) * (WithLp.ofLp q).2}
+    {q | q.fst ^ 2 = (Fintype.card ι : ℝ) * q.snd}
   have hB : MeasurableSet B := measurableSet_eq_fun (by fun_prop) (by fun_prop)
-  let d : WithLp 2 (ℝ × ℝ) → ι → ℝ := fun q _ ↦ (WithLp.ofLp q).1 / Fintype.card ι
+  let d : WithLp 2 (ℝ × ℝ) → ι → ℝ := fun q _ ↦ q.fst / Fintype.card ι
   have hd : Measurable d := by fun_prop
   let K : Kernel (WithLp 2 (ℝ × ℝ)) (ι → ℝ) := Kernel.piecewise hB (Kernel.deterministic d hd) K₀
   refine isSufficientStatistic_def.mpr ⟨hT, K, inferInstance, fun θ ↦ ?_⟩
@@ -115,10 +115,10 @@ theorem isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal {Θ : Type*} (m 
   rcases subsingleton_or_nontrivial ι with _ | _
   · have hT : Measurable fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) := by fun_prop
     refine (isSufficientStatistic_id _).comp_of_ae_leftInverse hT
-      (d := fun q _ ↦ (WithLp.ofLp q).1) (by fun_prop)
+      (d := fun q _ ↦ q.fst) (by fun_prop)
       fun _ ↦ ae_of_all _ fun x ↦ by
         ext i
-        simp only [Function.comp_apply, WithLp.ofLp_toLp]
+        simp only [Function.comp_apply, WithLp.toLp_fst]
         exact Fintype.sum_subsingleton _ i
   · exact isSufficientStatistic_sum_prodMk_sum_sq_pi_gaussianReal_nontrivial m v
 
@@ -133,7 +133,7 @@ theorem isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal_of_var_pos :
   rcases isEmpty_or_nonempty ι with _ | _
   · simpa only [Measure.pi_of_empty _ (0 : ι → ℝ), integral_dirac, ae_dirac_eq,
       Filter.eventually_pure] using (hzero θ).2
-  have hU : {p : WithLp 2 (ℝ × ℝ) | (WithLp.ofLp p).2 < 0} ⊆
+  have hU : {p : WithLp 2 (ℝ × ℝ) | p.snd < 0} ⊆
       naturalParameterSpace (volume : Measure (ι → ℝ))
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) := by
     rw [naturalParameterSpace_volume_sum_prodMk_sum_sq]
@@ -142,19 +142,19 @@ theorem isCompleteStatistic_sum_prodMk_sum_sq_pi_gaussianReal_of_var_pos :
   have hc := isCompleteStatistic_exponentialFamilyMeasure
     (ν := (volume : Measure (ι → ℝ)))
     (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))
-    {p | (WithLp.ofLp p).2 < 0} (fun hne ↦ by rwa [hUopen.interior_eq]) hU
-  have hparam : (WithLp.ofLp (WithLp.toLp 2 (θ.1 / (θ.2 : ℝ), -(2 * (θ.2 : ℝ))⁻¹))).2 < 0 := by
+    {p | p.snd < 0} (fun hne ↦ by rwa [hUopen.interior_eq]) hU
+  have hparam : (WithLp.toLp 2 (θ.1 / (θ.2 : ℝ), -(2 * (θ.2 : ℝ))⁻¹)).snd < 0 := by
     have hv : (0 : ℝ) < θ.2 := by exact_mod_cast θ.2.property
     exact neg_lt_zero.mpr (by positivity)
-  rw [← exponentialFamilyMeasure_volume_sum_prodMk_sum_sq_gaussianParam θ.1 θ.2.property]
+  rw [pi_gaussianReal_eq_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq θ.1 θ.2.property]
   refine (isCompleteStatistic_iff.mp hc) g hg ?_ ⟨_, hparam⟩
   intro p
-  have hp : (WithLp.ofLp p.val).2 < 0 := p.property
+  have hp : p.val.snd < 0 := p.property
   rw [exponentialFamilyMeasure_volume_sum_prodMk_sum_sq hp]
-  have hv : 0 < (-(2 * (WithLp.ofLp p.val).2))⁻¹.toNNReal := by
+  have hv : 0 < (-(2 * p.val.snd))⁻¹.toNNReal := by
     rw [Real.toNNReal_pos]
     exact inv_pos.mpr (by linarith)
-  exact hzero (-(WithLp.ofLp p.val).1 / (2 * (WithLp.ofLp p.val).2), ⟨_, hv⟩)
+  exact hzero (-p.val.fst / (2 * p.val.snd), ⟨_, hv⟩)
 
 /-- The canonical statistic `(∑ i, x i, ∑ i, x i ^ 2)` is complete for the full two-parameter
 Gaussian sample family `ℝ × ℝ≥0` (including zero variance). -/
