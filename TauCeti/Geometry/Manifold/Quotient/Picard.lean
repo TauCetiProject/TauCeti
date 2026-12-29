@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Quotient.AssociatedBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteRank.Picard
+public import TauCeti.GroupTheory.IntUnitsCharacter
 public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.Topology.Covering.Quotient
 public import Mathlib.GroupTheory.OrderOfElement
@@ -505,5 +506,88 @@ theorem orderOf_characterPicardHom_eq_of_compactSpace_base [CompactSpace X] [Con
   hp.orderOf_characterPicardHom_eq hpd hn χ
 
 end ComplexCompact
+
+/-! ### The line of a character of the group of signs -/
+
+section SignCharacter
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] {HB : Type*} [TopologicalSpace HB]
+  (IB : ModelWithCorners 𝕜 EB HB) (n : ℕ∞ω)
+  {E X : Type*} [TopologicalSpace E] [TopologicalSpace X] [ChartedSpace HB X]
+  [MulAction ℤˣ E] {p : E → X} (hp : IsQuotientCoveringMap p ℤˣ)
+
+/-- **The line of a sign character squares to the trivial line.** A character `χ : ℤˣ →* 𝕜ˣ` of
+the deck group of a marked double cover satisfies `χ * χ = 1`, so the tensor multiplicativity of
+character lines and the trivial-character comparison identify `L_χ ⊗ L_χ` with the monoidal unit
+of `ContMDiffFiniteRankBundleCore IB n X`. -/
+noncomputable def signCharacterSquareIso (χ : ℤˣ →* 𝕜ˣ) :
+    hp.characterContMDiffCore IB n χ ⊗ hp.characterContMDiffCore IB n χ ≅
+      𝟙_ (ContMDiffFiniteRankBundleCore IB n X) :=
+  hp.characterContMDiffCoreMulIso IB n χ χ ≪≫
+    hp.characterContMDiffCoreCongr IB n (MonoidHom.signCharacter_mul_self χ) ≪≫
+      hp.characterContMDiffCoreOneIso IB n
+
+@[simp] theorem fiberMap_signCharacterSquareIso_hom (χ : ℤˣ →* 𝕜ˣ) (y : X)
+    (v : (hp.characterFiniteRankCore χ ⊗ hp.characterFiniteRankCore χ).core.Fiber y)
+    (i : Fin 1) :
+    (hp.signCharacterSquareIso IB n χ).hom.toHom.fiberMap y v i =
+      v (finProdFinEquiv ((0 : Fin 1), (0 : Fin 1))) := by
+  let m := hp.characterContMDiffCoreMulIso IB n χ χ
+  let c := hp.characterContMDiffCoreCongr IB n (MonoidHom.signCharacter_mul_self χ)
+  let t := hp.characterContMDiffCoreOneIso IB n
+  have hm : m.hom.toHom.fiberMap y = (hp.characterMulFiberEquiv χ χ).toContinuousLinearMap :=
+    (congrArg (fun f ↦ f.fiberMap y) (hp.characterContMDiffCoreMulIso_hom_toHom IB n χ χ)).trans
+      (hp.fiberMap_characterFiniteRankCoreMulIso_hom χ χ y)
+  have ht : t.hom.toHom.fiberMap y = ContinuousLinearMap.id 𝕜 _ :=
+    (congrArg (fun f ↦ f.fiberMap y) (hp.characterContMDiffCoreOneIso_hom_toHom IB n)).trans
+      (hp.fiberMap_characterFiniteRankCoreOneIso_hom y)
+  have hc : c.hom.toHom = eqToHom (congrArg ContMDiffFiniteRankBundleCore.toCore
+      (congrArg (hp.characterContMDiffCore IB n) (MonoidHom.signCharacter_mul_self χ))) := by
+    rw [show c = eqToIso (congrArg (hp.characterContMDiffCore IB n)
+        (MonoidHom.signCharacter_mul_self χ)) from
+      hp.characterContMDiffCoreCongr_def IB n (MonoidHom.signCharacter_mul_self χ),
+      eqToIso.hom, ContMDiffFiniteRankBundleCore.eqToHom_toHom]
+  have h₁ := (congrArg (fun f ↦ f.fiberMap y)
+    (ContMDiffFiniteRankBundleCore.comp_toHom m.hom (c.hom ≫ t.hom))).trans
+      (FiniteRankBundleCore.fiberMap_comp _ _ y)
+  have h₂ := (congrArg (fun f ↦ f.fiberMap y)
+    (ContMDiffFiniteRankBundleCore.comp_toHom c.hom t.hom)).trans
+      (FiniteRankBundleCore.fiberMap_comp _ _ y)
+  -- Unfold the composite isomorphism to its three defining factors.
+  change (m.hom ≫ c.hom ≫ t.hom).toHom.fiberMap y v i = _
+  refine (congrFun (DFunLike.congr_fun h₁ v) i).trans ?_
+  refine (congrFun (DFunLike.congr_fun h₂ (m.hom.toHom.fiberMap y v)) i).trans ?_
+  have ht' : ∀ w, t.hom.toHom.fiberMap y w = w := fun w ↦ by rw [ht]; rfl
+  refine (congrFun (ht' _) i).trans ?_
+  rw [hc]
+  simp only [hm]
+  refine (FiniteRankBundleCore.fiberMap_eqToHom_apply
+    (congrArg ContMDiffFiniteRankBundleCore.toCore
+      (congrArg (hp.characterContMDiffCore IB n) (MonoidHom.signCharacter_mul_self χ)))
+    y _ i).trans ?_
+  exact congrArg v (Subsingleton.elim (α := Fin 1) _ _)
+
+section ComplexCompact
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℂ EM] {HM : Type*}
+  [TopologicalSpace HM] {I : ModelWithCorners ℂ EM HM} [I.Boundaryless]
+  {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℂ EB'] {HB' : Type*}
+  [TopologicalSpace HB'] {IB' : ModelWithCorners ℂ EB' HB'} {n' : ℕ∞ω}
+  {E' X' : Type*} [TopologicalSpace E'] [ChartedSpace HM E'] [IsManifold I 1 E']
+  [TopologicalSpace X'] [ChartedSpace HB' X'] [MulAction ℤˣ E'] {p' : E' → X'}
+
+/-- **A nontrivial sign character has exact holomorphic Picard order two.** On a compact connected
+boundaryless complex double cover, differentiability of the covering map is all the regularity the
+statement needs; compactness and connectedness are used only here. -/
+theorem orderOf_signCharacterPicardHom (hp : IsQuotientCoveringMap p' ℤˣ)
+    (hpd : MDifferentiable I IB' p') (hn : n' ≠ 0) [CompactSpace E'] [ConnectedSpace E']
+    {χ : ℤˣ →* ℂˣ} (hχ : χ ≠ 1) :
+    orderOf (hp.characterPicardHom IB' n' χ) = 2 :=
+  (hp.orderOf_characterPicardHom_eq hpd hn χ).trans (MonoidHom.orderOf_signCharacter hχ)
+
+end ComplexCompact
+
+end SignCharacter
 
 end IsQuotientCoveringMap

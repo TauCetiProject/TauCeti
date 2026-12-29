@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Topology.Covering.Quotient
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+public import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
 # Quotient coverings by local diffeomorphisms
@@ -77,3 +78,43 @@ theorem exists_contMDiff_comp_eq (hq : IsQuotientCoveringMap q G)
     exact hinv g y).exists
 
 end IsQuotientCoveringMap
+
+namespace IsLocalDiffeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {G : Type*} [Group G] [MulAction G M] {q : M → N} {n : ℕ∞ω}
+
+/-- **The inverse quotient differentials intertwine a deck differential.** This is the chain rule
+for `q ∘ (g • ·) = q`, with the differential of the quotient covering inverted in the correct
+direction: a tangent vector downstairs is lifted at `x` and at `g • x` compatibly. -/
+theorem mfderiv_smul_mfderivToContinuousLinearEquiv_symm
+    (hq : IsLocalDiffeomorph I I' n q) (hp : IsQuotientCoveringMap q G) (hn : n ≠ 0)
+    (g : G) (x : M) (v : E') :
+    mfderiv I I (g • ·) x (((hq x).mfderivToContinuousLinearEquiv hn).symm v) =
+      ((hq (g • x)).mfderivToContinuousLinearEquiv hn).symm v := by
+  let := hp.contMDiffConstSMul hq
+  have hchain : (mfderiv I I' q (g • x)).comp (mfderiv I I (g • ·) x) = mfderiv I I' q x := by
+    rw [← mfderiv_comp x (hq.contMDiff.mdifferentiable hn (g • x))
+      ((contMDiff_const_smul (I := I) (n := n) g).mdifferentiable hn x)]
+    have hcomp : q ∘ (g • ·) = q := funext fun _ ↦ hp.map_smul g
+    rw [hcomp]
+  let A : E ≃L[𝕜] E' := (hq (g • x)).mfderivToContinuousLinearEquiv hn
+  let w : E := ((hq x).mfderivToContinuousLinearEquiv hn).symm v
+  let d : E →L[𝕜] E := mfderiv I I (g • ·) x
+  let D : E →L[𝕜] E' := mfderiv I I' q (g • x)
+  let C : E →L[𝕜] E' := mfderiv I I' q x
+  have he : A.toContinuousLinearMap = D :=
+    (hq (g • x)).mfderivToContinuousLinearEquiv_coe hn
+  have h₁ : A (d w) = C w :=
+    (DFunLike.congr_fun he (d w)).trans (DFunLike.congr_fun hchain w)
+  have h₂ : C w = v :=
+    (hq x).mfderiv_mfderivToContinuousLinearEquiv_symm_apply hn v
+  -- Unfold the local abbreviations `d` and `A` only.
+  change d w = A.symm v
+  exact A.injective (h₁.trans (h₂.trans (A.apply_symm_apply v).symm))
+
+end IsLocalDiffeomorph
