@@ -761,10 +761,12 @@ theorem derivative_mem_saturation_span_adjoin {M : Submonoid (Polynomial R)} {s 
       (Algebra.adjoin_univ R (Polynomial R))
     rw [← Subalgebra.coe_restrictScalars R, hBR, Derivation.mapsTo_adjoin_iff, ← hBR]
     rintro _ (⟨q, -, rfl⟩ | hg)
-    · change c • d⁄dX _ ∈ B
-      rw [derivative_algebraMap_polynomial]
+    · simp only [smul_apply, Derivation.restrictScalars_apply, SetLike.mem_coe,
+        Subalgebra.mem_restrictScalars, derivative_algebraMap_polynomial]
       exact B.smul_mem (B.algebraMap_mem _) c
-    · exact hs _ hg
+    · simp only [smul_apply, Derivation.restrictScalars_apply, SetLike.mem_coe,
+        Subalgebra.mem_restrictScalars]
+      exact hs _ hg
   induction hy using Submodule.span_induction with
   | mem y hy => exact ht y hy
   | zero => rw [map_zero]; exact Submodule.zero_mem _

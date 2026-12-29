@@ -96,7 +96,7 @@ private theorem subst_iterate_derivative_mem_saturation {f g : K⟦X⟧} {n : �
       (fun q ↦ ⟨⟨_, haeval q⟩, ?_⟩) ?_ hy
     · refine (congrFun (coe_substAlgHom hs) _).trans ?_
       rw [Algebra.algebraMap_eq_smul_one, subst_polynomial_smul hs, subst_one, mul_one]
-      rfl
+      exact (Subalgebra.algebraMap_apply A ⟨_, haeval q⟩).symm
     · rintro _ ⟨i, rfl⟩
       exact Submodule.subset_span ⟨i, (congrFun (coe_substAlgHom hs) _).symm⟩
   obtain ⟨a, ha0, ha⟩ := exists_smul_iterate_derivative_mem_span hp hpf j

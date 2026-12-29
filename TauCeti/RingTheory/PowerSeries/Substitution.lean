@@ -373,9 +373,9 @@ theorem map_subst' (φ : R →+* S) {a : R⟦X⟧}
 
 /-- Substitution is semilinear for the action of polynomials through
 `PowerSeries.algebraPolynomial`: `(p • f) (a) = p (a) * f (a)`. -/
-theorem subst_polynomial_smul {T τ : Type*} [CommRing T] [Algebra R T] [Algebra S T]
-    [IsScalarTower R S T] {a : MvPowerSeries τ T} (ha : HasSubst a) (p : Polynomial R)
-    (f : S⟦X⟧) :
+theorem subst_polynomial_smul {R S T τ : Type*} [CommSemiring R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T] {a : MvPowerSeries τ T}
+    (ha : HasSubst a) (p : Polynomial R) (f : S⟦X⟧) :
     (p • f).subst a = Polynomial.aeval a p * f.subst a := by
   rw [Algebra.smul_def, subst_mul ha, algebraMap_apply', ← Polynomial.polynomial_map_coe,
     subst_coe ha, Polynomial.aeval_map_algebraMap]
