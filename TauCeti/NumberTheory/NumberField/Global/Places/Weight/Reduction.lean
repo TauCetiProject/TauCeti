@@ -71,8 +71,10 @@ noncomputable def weightResidue : globalWeight K →+ (Place K →₀ AddCircle 
 /-- Inclusion of the integral families loses no information. -/
 theorem integralWeight_injective : Function.Injective (integralWeight K) := by
   intro x y h
-  exact Subtype.ext (mapRange_injective (Int.castAddHom ℚ) (map_zero _)
-    Int.cast_injective (congrArg Subtype.val h))
+  have hv := congrArg Subtype.val h
+  simp only [integralWeight, AddMonoidHom.codRestrict_apply, AddMonoidHom.comp_apply,
+    AddSubgroup.subtype_apply, mapRange.addMonoidHom_apply] at hv
+  exact Subtype.ext (mapRange_injective (Int.castAddHom ℚ) (map_zero _) Int.cast_injective hv)
 
 /-- The weights with zero residues are exactly the integral families of degree zero. -/
 theorem exact_integralWeight_weightResidue :
@@ -83,6 +85,8 @@ theorem exact_integralWeight_weightResidue :
     have h : Function.Exact (Int.castAddHom ℚ)
         (QuotientAddGroup.mk' (AddSubgroup.zmultiples (1 : ℚ))) := by
       rw [AddMonoidHom.exact_iff, QuotientAddGroup.ker_mk', Int.range_castAddHom]
+    rw [weightResidue, AddMonoidHom.comp_apply, AddSubgroup.subtype_apply,
+      mapRange.addMonoidHom_apply]
     exact Finsupp.exact_mapRange (map_zero _) (map_zero _) h x.val
   rw [hx]
   constructor
