@@ -25,6 +25,9 @@ gives the forward implication. If a height-one prime is comparable with every pr
 `TauCeti.PrimeSpectrum.basicOpen_eq_singleton_bot_of_height_eq_one` shows that the principal
 open of each of its nonzero elements is the singleton generic point.
 
+The generic point of a nonfield domain is not closed
+(`TauCeti.PrimeSpectrum.not_isClosed_singleton_bot`).
+
 The generic point of a domain which embeds in a field of finite type over it is open
 (`TauCeti.PrimeSpectrum.isOpen_singleton_bot_of_finiteType`), by generic freeness. So a homomorphism
 of finite type from a ring `R` to a field gives a locally closed point of `Spec R`
@@ -44,6 +47,11 @@ open PrimeSpectrum
 namespace TauCeti.PrimeSpectrum
 
 variable {R : Type*} [CommRing R] [IsDomain R]
+
+/-- The generic point of the spectrum of a domain which is not a field is not closed. -/
+theorem not_isClosed_singleton_bot (hR : ¬ IsField R) :
+    ¬ IsClosed ({⊥} : Set (PrimeSpectrum R)) := fun h ↦
+  Ring.ne_bot_of_isMaximal_of_not_isField ((isClosed_singleton_iff_isMaximal _).1 h) hR asIdeal_bot
 
 /-- Openness of the generic point in a nonfield domain implies the existence of
 a height-one prime, without any comparability hypothesis. -/
