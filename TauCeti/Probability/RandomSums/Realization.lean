@@ -9,6 +9,7 @@ public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.RandomSums.MomentBound.Basic
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.Probability.IdentDistribIndep
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Realizations of finite coefficient norms
@@ -16,7 +17,9 @@ import Mathlib.Probability.IdentDistribIndep
 The product-law norm `MeasureTheory.Measure.lawNorm` can be evaluated on any independent
 realization of the coefficient law. The identity
 `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_eq_lawNorm` transfers finite coefficient
-estimates to random sums on an arbitrary underlying probability space.
+estimates to random sums on an arbitrary underlying probability space. For a real exponent
+`0 ≤ q`, `ProbabilityTheory.iIndepFun.lintegral_enorm_sum_smul_rpow_eq_lawNorm_rpow` states it for
+the `q`-th moment of the sum.
 More generally, `ProbabilityTheory.iIndepFun.eLpNorm_finsetSum_smul_eq_of_identDistrib`
 compares two realizations even when the marginal laws vary with the index.
 
@@ -80,6 +83,25 @@ theorem eLpNorm_sum_smul_eq_lawNorm
   rw [Measure.lawNorm_def, ← hlaw.map_eq]
   exact (eLpNorm_map_measure
     (by simpa only [hlaw.map_eq] using hm.aestronglyMeasurable) hlaw.aemeasurable).symm
+
+/-- For `0 ≤ q`, the `q`-th moment of a sum with independent coefficients of law `ν` is the `q`-th
+power of the product-law coefficient norm. No moment assumption on the coefficients is needed. -/
+theorem lintegral_enorm_sum_smul_rpow_eq_lawNorm_rpow
+    {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [Fintype ι]
+    [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {P : Measure Ω} {ν : Measure 𝕜} {a : ι → Ω → 𝕜}
+    (hi : iIndepFun a P) (ha : ∀ i, HasLaw (a i) ν P) {q : ℝ} (hq : 0 ≤ q) (x : ι → E) :
+    ∫⁻ ω, ‖∑ i, a i ω • x i‖ₑ ^ q ∂P = ν.lawNorm (.ofReal q) x ^ q := by
+  rcases hq.eq_or_lt with rfl | hq
+  · have := hi.isProbabilityMeasure
+    simp
+  have hm : AEStronglyMeasurable (fun ω ↦ ∑ i, a i ω • x i) P :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (ha i).aemeasurable.aestronglyMeasurable.smul_const (x i)
+  have h := lintegral_rpow_enorm_eq_eLpNorm_rpow (p := .ofReal q) (by simpa using hq)
+    ENNReal.ofReal_ne_top hm
+  rwa [ENNReal.toReal_ofReal hq.le, hi.eLpNorm_sum_smul_eq_lawNorm ha] at h
 
 /-- The extended norm of a finite sum of elementary tensors with independent scalar
 coordinates of common law `g` is the product-law norm of the restricted tuple. -/

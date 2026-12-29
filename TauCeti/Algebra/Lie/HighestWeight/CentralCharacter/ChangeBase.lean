@@ -24,9 +24,10 @@ then gives the equality at every weight.
 
 ## References
 
-* A. W. Knapp and P. E. Trapa, *Representations of Semisimple Groups*, Lecture 5, p. 51,
-  Harish-Chandra's theorem on independence from the positive system. Here the comparison
-  is over a field of characteristic zero with a split Cartan subalgebra.
+* A. W. Knapp and P. E. Trapa, *Representations of Semisimple Lie Groups*, in
+  *Representation Theory of Lie Groups*, IAS/Park City Mathematics Series 8, Lecture 5,
+  p. 55, Theorem (Harish-Chandra), DOI 10.1090/pcms/008/02. Here we prove independence
+  of the positive system over a field of characteristic zero with a split Cartan subalgebra.
 -/
 
 public section

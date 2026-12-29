@@ -12,8 +12,8 @@ public import TauCeti.Algebra.Lie.Reductive.Enveloping.Center
 # The Harish-Chandra isomorphism of a reductive Lie algebra
 
 Let `L` be a finite-dimensional reductive Lie algebra over a field `K` of characteristic zero. Its
-derived ideal `[L, L]` has non-degenerate Killing form (`TauCeti.isKilling_derivedSeries`); fix a
-Cartan subalgebra `H` of `[L, L]` and a base `b` of its root system. The centre of `U(L)` is
+derived ideal `[L, L]` has non-degenerate Killing form (`TauCeti.isKilling_derivedSeries`). Fix a
+split Cartan subalgebra `H` of `[L, L]` and a base `b` of its root system. The centre of `U(L)` is
 `Sym(z(L)) ⊗ Z(U([L, L]))` (`TauCeti.UniversalEnvelopingAlgebra.reductiveCenterEquiv`), and
 tensoring the Harish-Chandra isomorphisms of the derived ideal with the identity of `Sym(z(L))`
 gives, for `K` algebraically closed, the Harish-Chandra isomorphisms of `L`,
@@ -27,13 +27,14 @@ does not move the `Sym(z(L))` factor
 
 For an arbitrary central weight `ζ ∈ z(L)^*` and `λ ∈ H^*`, the character
 `TauCeti.reductiveCentralCharacter b ζ λ` of `Z(U(L))` is evaluation at `ζ` on `Sym(z(L))` and the
-central character `χ_λ` of the Verma module `M(λ)` of `[L, L]` on `Z(U([L, L]))`. It is evaluation
-at `(ζ, λ)` after the Harish-Chandra isomorphism
+central character `χ_λ` of the Verma module `M(λ)` of `[L, L]` on `Z(U([L, L]))`. For `K`
+algebraically closed it is evaluation at `(ζ, λ)` after the Harish-Chandra isomorphism
 (`TauCeti.reductiveCentralCharacter_eq_lift_reductiveHarishChandraIso`), or at `(ζ, λ + ρ)` after
 the linear one (`TauCeti.reductiveCentralCharacter_sub_eq_lift_reductiveHarishChandraLinearIso`).
-Two of these characters agree exactly when the central weights agree and the `H`-weights lie in one
-dot orbit (`TauCeti.reductiveCentralCharacter_eq_iff`). The input is the Harish-Chandra theorem of
-the derived ideal; no Killing hypothesis on `L` is used.
+For `K` algebraically closed and a fixed base, two of these characters agree exactly when the
+central weights agree and the `H`-weights lie in one dot orbit
+(`TauCeti.reductiveCentralCharacter_eq_iff`). This uses the Harish-Chandra theorem for the
+derived ideal.
 
 This follows `CentralCharacter/Product.lean`: each construction here is its counterpart there
 (`TauCeti.productCentralCharacter`, `TauCeti.productHarishChandraIso`,
@@ -55,8 +56,10 @@ from those of the product.
   Harish-Chandra image `p`.
 * `TauCeti.map_val_reductiveHarishChandraIso_apply`: followed by the inclusion of the invariants,
   the Harish-Chandra isomorphism is `id ⊗ hcProjection` of the centre comparison.
-* `TauCeti.reductiveCentralCharacter_eq_iff`: Harish-Chandra's theorem on central characters for a
-  reductive Lie algebra.
+* `TauCeti.reductiveCentralCharacter_eq_iff_productCentralCharacter_eq` reduces equality of central
+  characters for two bases to equality for `z(L) × [L, L]` over the original field.
+* `TauCeti.reductiveCentralCharacter_eq_iff` gives the dot-orbit criterion for a fixed base over
+  an algebraically closed field.
 
 ## References
 

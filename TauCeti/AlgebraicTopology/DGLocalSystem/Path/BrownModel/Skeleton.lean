@@ -119,25 +119,14 @@ every relative cycle `(u, w)`, with `D u = 0` and `Ψ u = ∂ w`, is a relative 
 theorem exists_coefficientDifferential_eq_and_fibrationComparison_add_eq_of_forall_exists
     {C : Set B} [CWComplex C] (M : BrownModel B b H R P ind) (p : C(E, B))
     (hind : ∀ x, 0 ≤ ind x) (hC : range (MooreReplacement.endpoint p) ⊆ C)
-    (hgr : ∀ q : ℤ, 0 ≤ q →
-      ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
-      ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (MooreReplacement.endpoint p) q),
-      M.cocycle.coefficientDifferential (cubicalChainModule_isDGRightModule
-          (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) u ∈
-        rowFiniteIndexFiltration (R := R) ind (q - 1) →
-      M.fibrationComparison p u - cubicalChainModuleDifferential (MooreReplacement p) H R w ∈
-        cubicalChainModuleSupportedIn H R
-          (preimageSkeleton C (MooreReplacement.endpoint p) (q - 1)) →
-      ∃ u' ∈ rowFiniteIndexFiltration (R := R) ind q,
-      ∃ w' ∈ cubicalChainModuleSupportedIn H R
-          (preimageSkeleton C (MooreReplacement.endpoint p) q),
-        M.cocycle.coefficientDifferential (cubicalChainModule_isDGRightModule
-            (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) u' - u ∈
-          rowFiniteIndexFiltration (R := R) ind (q - 1) ∧
-        M.fibrationComparison p u' + cubicalChainModuleDifferential (MooreReplacement p) H R w' -
-            w ∈
-          cubicalChainModuleSupportedIn H R
-            (preimageSkeleton C (MooreReplacement.endpoint p) (q - 1)))
+    (hgr : ∀ q : ℤ, 0 ≤ q → IsRelativeQuasiIso (M.fibrationComparison p)
+      (M.cocycle.coefficientDifferential (cubicalChainModule_isDGRightModule
+        (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R))
+      (cubicalChainModuleDifferential (MooreReplacement p) H R)
+      (rowFiniteIndexFiltration ind (q - 1)) (rowFiniteIndexFiltration ind q)
+      (cubicalChainModuleSupportedIn H R
+        (preimageSkeleton C (MooreReplacement.endpoint p) (q - 1)))
+      (cubicalChainModuleSupportedIn H R (preimageSkeleton C (MooreReplacement.endpoint p) q)))
     {u : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R}
     {w : cubicalChainModule (MooreReplacement p) H R}
     (hu : M.cocycle.coefficientDifferential (cubicalChainModule_isDGRightModule
