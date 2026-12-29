@@ -51,35 +51,6 @@ namespace TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ}
 
-/-- The Laplace transform of the squared distance from `-c` of a centred Gaussian vector with
-covariance `k` times the identity:
-`E exp(-λ ∑ᵢ (cᵢ + ξᵢ)²) = (1 + 2λk)^{-d/2} exp(-λ ∑ᵢ cᵢ² / (1 + 2λk))`. -/
-private theorem lintegral_exp_neg_mul_sum_add_sq_pi_gaussianReal [Fintype ι] (c : ι → ℝ)
-    (k : ℝ≥0) {lam : ℝ} (hlam : 0 ≤ lam) :
-    ∫⁻ z, ENNReal.ofReal (Real.exp (-(lam * ∑ i, (c i + z i) ^ 2)))
-        ∂Measure.pi (fun _ : ι ↦ gaussianReal 0 k) =
-      ENNReal.ofReal ((1 + 2 * lam * k) ^ (-((Fintype.card ι : ℝ) / 2)) *
-        Real.exp (-(lam / (1 + 2 * lam * k) * ∑ i, c i ^ 2))) := by
-  have hmap : (Measure.pi fun _ : ι ↦ gaussianReal 0 k).map (fun z i ↦ c i + z i) =
-      Measure.pi fun i ↦ gaussianReal (c i) k := by
-    rw [Measure.pi_map_pi fun i ↦ by fun_prop]
-    simp [gaussianReal_map_const_add]
-  have hshift := lintegral_map (μ := Measure.pi fun _ : ι ↦ gaussianReal 0 k)
-    (f := fun y : ι → ℝ ↦ ENNReal.ofReal (Real.exp (-lam * ∑ i, y i ^ 2))) (by fun_prop)
-    (g := fun z i ↦ c i + z i) (by fun_prop)
-  rw [hmap] at hshift
-  have hint : Integrable (fun y : ι → ℝ ↦ Real.exp (-lam * ∑ i, y i ^ 2))
-      (Measure.pi fun i ↦ gaussianReal (c i) k) := by
-    refine Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1
-      (ae_of_all _ fun y ↦ ?_)
-    rw [Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_le_one_iff]
-    exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hlam) (by positivity)
-  simp_rw [← neg_mul]
-  rw [← hshift, ← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ by positivity),
-    integral_exp_mul_sum_sq_pi_gaussianReal_noncentral c k (by nlinarith [k.coe_nonneg])]
-  have h1 : 1 - 2 * -lam * (k : ℝ) = 1 + 2 * lam * k := by ring
-  rw [h1, neg_mul, neg_mul, neg_div, mul_div_right_comm]
-
 /-- The squared Bessel transition of the squared norm of a vector pre-Brownian motion started
 at `x` that is measurable at every time: for `a ≤ b`, `λ ≥ 0` and a measurable functional
 `G ≥ 0` of the path of `Z_h = ∑ᵢ (xᵢ + Wᵢ(h))²` on `[0, a]`,
@@ -117,7 +88,7 @@ private theorem IsPreBrownianVector.lintegral_mul_exp_neg_mul_sum_sq [Fintype ι
   have hFH (y : ι → Set.Iic a → ℝ) : ∫⁻ z, F (y, z) ∂P.map Δ = H y := by
     simp only [F, H]
     rw [hΔ.map_eq, lintegral_const_mul _ (by fun_prop),
-      lintegral_exp_neg_mul_sum_add_sq_pi_gaussianReal _ _ hlam, hk,
+      lintegral_exp_neg_mul_sum_add_sq_pi_gaussianReal _ _ (by positivity), hk,
       ENNReal.ofReal_mul (Real.rpow_nonneg (by nlinarith [NNReal.coe_le_coe.2 hab]) _)]
     ring
   calc _ = ∫⁻ ω, F (Y ω, Δ ω) ∂P := lintegral_congr fun ω ↦ by
