@@ -28,8 +28,8 @@ lift. Unqualified names below are in
   of diffeomorphisms preserve `λ` (`Diffeomorph.mpullback_cotangent_liouvilleForm`), so the
   translation is the cotangent lift of no diffeomorphism of the circle
   (`cotangent_ne_vectorBundleTranslateDiffeomorph_timeForm`). By
-  `IsLocalDiffeomorph.cotangent_ne_vectorBundleTranslateDiffeomorph` it is not even the cotangent
-  map of a local diffeomorphism of the circle.
+  `TauCeti.CotangentBundle.cotangentMap_ne_vectorBundleTranslateDiffeomorph` it is not even the
+  cotangent map of any map from the circle to itself.
 
 ## References
 
