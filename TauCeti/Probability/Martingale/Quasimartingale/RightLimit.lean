@@ -9,7 +9,7 @@ public import TauCeti.Probability.Martingale.Quasimartingale.Basic
 public import TauCeti.Probability.Process.RightLimit
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CountableDiscontinuity
 import TauCeti.Probability.Martingale.Quasimartingale
-import TauCeti.Probability.Martingale.Quasimartingale.Rao
+import TauCeti.Probability.Martingale.Quasimartingale.Indicator
 import TauCeti.Probability.Martingale.Quasimartingale.StoppedValue
 import TauCeti.Topology.Order.LeftRight
 
@@ -18,10 +18,9 @@ import TauCeti.Topology.Order.LeftRight
 
 Let `X` be a real quasimartingale for a finite measure, indexed by a linear order with a least
 element. The paths of `X` need not have any regularity, but along a countable set `T` of times
-almost every path has limits from the right and from the left at all times simultaneously. Up to a
-fixed time `d`, this is the regularity of the paths of submartingales, because `X` stopped at `d` is
-a difference of two supermartingales by Rao's decomposition. Countably many times `d` are enough to
-reach all times: those of `T`, and the least upper bound of `T` if there is one.
+almost every path has limits from the right and from the left at all times simultaneously. This is
+the regularity of the paths of a real process whose strategies holding one unit or nothing have
+bounded mean gains, a bound which every real quasimartingale satisfies.
 
 Suppose now that `T` accumulates at `t` from the right, unless `t` is isolated on the right; this
 holds for all `t` if `T` is dense. The variable `X s` tends in probability to the right limit of `X`
@@ -76,58 +75,31 @@ namespace IsQuasimartingale
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   {𝓕 : Filtration ι mΩ} {X : ι → Ω → ℝ} {P : Measure Ω} {T : Set ι}
 
-variable [TopologicalSpace ι] [OrderTopology ι] [IsFiniteMeasure P]
+variable [TopologicalSpace ι] [IsFiniteMeasure P]
 
-/-- Almost every path of a real quasimartingale has limits along a countable set of times, from the
-right at all times before a horizon `d` and from the left at all times up to `d`. -/
-private theorem ae_exists_tendsto_of_le (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) (d : ι) :
-    ∀ᵐ ω ∂P, (∀ t < d, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y)) ∧
-      ∀ t ≤ d, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y) := by
-  -- up to time `d`, `X` is a difference of supermartingales
-  obtain ⟨U, V, hU, hV, -, -, hUV⟩ := hX.exists_supermartingale_sub d
-  have hbot : T ⊆ Ici ⊥ := fun _ _ ↦ bot_le
-  filter_upwards [hU.neg.ae_mem_regularitySet hT hbot d, hV.neg.ae_mem_regularitySet hT hbot d,
-    (ae_ball_iff hT).2 fun s _ ↦ hUV s] with ω hωU hωV hω
-  have hlim {S : Set ι} {t : ι} (hS : ∀ᶠ s in 𝓝[T ∩ S] t, s ≤ d)
-      (hu : ∃ y, Tendsto ((-U) · ω) (𝓝[T ∩ S] t) (𝓝 y))
-      (hv : ∃ y, Tendsto ((-V) · ω) (𝓝[T ∩ S] t) (𝓝 y)) :
-      ∃ y, Tendsto (X · ω) (𝓝[T ∩ S] t) (𝓝 y) := by
-    obtain ⟨u, hu⟩ := hu
-    obtain ⟨v, hv⟩ := hv
-    refine ⟨v - u, (hv.sub hu).congr' ?_⟩
-    filter_upwards [self_mem_nhdsWithin, hS] with s hs hsd
-    have := hω s hs.1
-    rw [min_eq_left hsd] at this
-    simp only [this, Pi.neg_apply, Pi.sub_apply]
-    ring
-  refine ⟨fun t htd ↦ hlim ?_ ?_ ?_, fun t htd ↦ hlim ?_ ?_ ?_⟩
-  · exact mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds htd)
-  · exact (isRegularityFamily_regularitySet T _).exists_tendsto_nhdsGT htd hωU
-  · exact (isRegularityFamily_regularitySet T _).exists_tendsto_nhdsGT htd hωV
-  · exact eventually_nhdsWithin_of_forall fun s hs ↦ hs.2.le.trans htd
-  · exact (isRegularityFamily_regularitySet T _).exists_tendsto_nhdsLT htd hωU
-  · exact (isRegularityFamily_regularitySet T _).exists_tendsto_nhdsLT htd hωV
+section OrderClosedTopology
+
+variable [OrderClosedTopology ι]
 
 /-- **Right limits of a real quasimartingale.** Along a countable set of times, almost every path of
 a real quasimartingale has a limit from the right at all times simultaneously. -/
 theorem ae_forall_exists_tendsto_nhdsGT (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
-    ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y) := by
-  filter_upwards [(ae_ball_iff hT).2 fun d _ ↦ hX.ae_exists_tendsto_of_le hT d] with ω hω t
-  rcases (T ∩ Ioi t).eq_empty_or_nonempty with ht | ⟨d, hd, htd⟩
-  · simp [ht]
-  · exact (hω d hd).1 t htd
+    ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y) :=
+  hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsGT hX.integrable
+    (fun _ t _ ↦ (hX.exists_integral_sum_indicator_sub_le t).imp
+      fun _ hC n s A hs _ hst hA ↦ hC n s A hs hst hA) hT
 
 /-- **Left limits of a real quasimartingale.** Along a countable set of times, almost every path of
 a real quasimartingale has a limit from the left at all times simultaneously. -/
 theorem ae_forall_exists_tendsto_nhdsLT (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
-    ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y) := by
-  obtain ⟨D, -, hD, hTD⟩ := hT.exists_countable_superset_isCofinalFor_closure
-  filter_upwards [(ae_ball_iff hD).2 fun d _ ↦ hX.ae_exists_tendsto_of_le hT d] with ω hω t
-  rcases eq_or_neBot (𝓝[T ∩ Iio t] t) with ht | ht
-  · simp [ht]
-  · obtain ⟨d, hd, htd⟩ :=
-      hTD (closure_mono inter_subset_left (mem_closure_iff_nhdsWithin_neBot.2 ht))
-    exact (hω d hd).2 t htd
+    ∀ᵐ ω ∂P, ∀ t, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio t] t) (𝓝 y) :=
+  hX.stronglyAdapted.ae_forall_exists_tendsto_nhdsLT hX.integrable
+    (fun _ t _ ↦ (hX.exists_integral_sum_indicator_sub_le t).imp
+      fun _ hC n s A hs _ hst hA ↦ hC n s A hs hst hA) hT
+
+end OrderClosedTopology
+
+variable [OrderTopology ι]
 
 /-- The right limits of a real quasimartingale along a countable set of times are integrable. -/
 theorem integrable_rightLimWithin (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) (t : ι) :

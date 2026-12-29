@@ -178,13 +178,14 @@ A process can have right limits along every countable set of times, with an exce
 depends on the set, and have no right limits along the set of all times. In measure this makes no
 difference. -/
 
-variable [EMetricSpace E] [IsFiniteMeasure μ] {t : ι}
+variable [IsFiniteMeasure μ] {t : ι}
 
 /-- Suppose that along every countable set of times almost every path of `X` has a limit from the
 right at `t`. Then `X s` tends in measure, as `s` decreases to `t` through all times, to the right
 limit of `X` at `t` along any countable set `T` which accumulates at `t` from the right, unless `t`
 is isolated on the right. A countable dense set has this property at every `t`. -/
-theorem tendstoInMeasure_nhdsGT_rightLimWithin (hX : ∀ s, AEStronglyMeasurable (X s) μ)
+theorem tendstoInMeasure_nhdsGT_rightLimWithin [PseudoEMetricSpace E]
+    (hX : ∀ s, AEStronglyMeasurable (X s) μ)
     (h : ∀ S : Set ι, S.Countable → ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y))
     (hT : T.Countable) (hTt : (𝓝[>] t).NeBot → (𝓝[T ∩ Ioi t] t).NeBot) :
     TendstoInMeasure μ X (𝓝[>] t) fun ω ↦ Function.rightLimWithin (X · ω) T t := by
@@ -196,15 +197,22 @@ theorem tendstoInMeasure_nhdsGT_rightLimWithin (hX : ∀ s, AEStronglyMeasurable
     simpa only [nhdsWithin_inter', inter_comm S, nhdsWithin, inf_assoc, inf_principal] using h S hS
   have := hT.isCountablyGenerated_nhdsWithin_inter_Ioi t
   have := hTt ht
-  refine hg.congr_right ?_
-  filter_upwards [(hg.mono (nhdsWithin_mono t inter_subset_right)).ae_tendsto_of_ae_exists_tendsto
-    (h T hT)] with ω hω using hω.rightLimWithin_eq.symm
+  -- the limit in measure `g` and the right limit are almost surely at distance zero
+  have hdist : ∀ᵐ ω ∂μ, edist (g ω) (Function.rightLimWithin (X · ω) T t) = 0 := by
+    filter_upwards [(hg.mono (nhdsWithin_mono t inter_subset_right)).ae_tendsto_of_ae_exists_tendsto
+      (h T hT)] with ω hω
+    exact (tendsto_nhds_unique_inseparable hω
+      (tendsto_rightLimWithin_of_tendsto ⟨_, hω⟩)).edist_eq_zero
+  refine fun ε hε ↦ (hg ε hε).congr fun s ↦ measure_congr (eventuallyEqSet_iff.2 ?_)
+  filter_upwards [hdist] with ω hω
+  simp only [edist_congr_left hω]
 
 /-- Suppose that along every countable set of times almost every path of `X` has a limit from the
 right at `t`. Let `T` be a countable set which accumulates at `t` from the right, unless `t` is
 isolated on the right; a countable dense set has this property at every `t`. The right limit of `X`
 at `t` along `T` is almost surely `X t` if and only if `X` is right-continuous in measure at `t`. -/
-theorem rightLimWithin_ae_eq_iff_tendstoInMeasure (hX : ∀ s, AEStronglyMeasurable (X s) μ)
+theorem rightLimWithin_ae_eq_iff_tendstoInMeasure [EMetricSpace E]
+    (hX : ∀ s, AEStronglyMeasurable (X s) μ)
     (h : ∀ S : Set ι, S.Countable → ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[S ∩ Ioi t] t) (𝓝 y))
     (hT : T.Countable) (hTt : (𝓝[>] t).NeBot → (𝓝[T ∩ Ioi t] t).NeBot) :
     (fun ω ↦ Function.rightLimWithin (X · ω) T t) =ᵐ[μ] X t ↔
