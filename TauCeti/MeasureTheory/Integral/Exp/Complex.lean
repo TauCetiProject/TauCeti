@@ -10,8 +10,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
+import TauCeti.Basic.Complex.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
@@ -202,6 +204,44 @@ section HalfLine
 
 open Complex
 open scoped Real
+
+/-- The Laplace kernel with weight `1/(t² + 1)` is dominated by that weight for `Re z ≥ 0`. -/
+theorem norm_exp_neg_mul_div_sq_add_one_le {z : ℂ} (hz : 0 ≤ z.re) {t : ℝ} (ht : 0 ≤ t) :
+    ‖cexp (-(z * t)) / (t ^ 2 + 1)‖ ≤ (1 + t ^ 2)⁻¹ := by
+  rw [norm_div, norm_ofReal_sq_add_one, div_eq_mul_inv]
+  exact mul_le_of_le_one_left (by positivity)
+    (by simpa only [neg_mul] using Complex.norm_exp_neg_mul_ofReal_le_one hz ht)
+
+/-- The Laplace kernel with weight `1/(t² + 1)` is continuous on the real line. -/
+theorem continuous_exp_neg_mul_div_sq_add_one (z : ℂ) :
+    Continuous fun t : ℝ ↦ cexp (-(z * t)) / (t ^ 2 + 1) :=
+  Continuous.div (by fun_prop) (by fun_prop)
+    fun t ↦ (add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)
+
+/-- `t ↦ e^{−zt}/(t² + 1)` is integrable on `(0, ∞)` for `Re z ≥ 0`. -/
+theorem integrableOn_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) :=
+  integrable_inv_one_add_sq.integrableOn.mono'
+    (continuous_exp_neg_mul_div_sq_add_one z).aestronglyMeasurable
+    ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦
+      norm_exp_neg_mul_div_sq_add_one_le hz (le_of_lt ht))
+
+/-- `t ↦ t e^{−zt}/(t² + 1)` is integrable on `(0, ∞)` for `Re z > 0`. -/
+theorem integrableOn_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 < z.re) :
+    IntegrableOn (fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) := by
+  have hcont : Continuous fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1) := by
+    simpa only [mul_div_assoc] using
+      continuous_ofReal.fun_mul (continuous_exp_neg_mul_div_sq_add_one z)
+  have h := integrableOn_exp_mul_complex_Ioi (a := -z) (by simpa using hz) 0
+  refine h.integrable.mono hcont.aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
+  have hle : |t| / (1 + t ^ 2) ≤ 1 :=
+    div_le_one_of_le₀ (by nlinarith [sq_abs t, sq_nonneg (|t| - 1)]) (by positivity)
+  calc ‖t * cexp (-(z * t)) / (t ^ 2 + 1)‖
+      = |t| / (1 + t ^ 2) * ‖cexp (-(z * t))‖ := by
+        rw [norm_div, norm_mul, norm_ofReal_sq_add_one, norm_real, Real.norm_eq_abs,
+          mul_div_right_comm]
+    _ ≤ ‖cexp (-(z * t))‖ := mul_le_of_le_one_left (norm_nonneg _) hle
+    _ = ‖cexp (-z * t)‖ := by rw [neg_mul]
 
 /-- For real `x` and a weight `a` positive on `(0, ∞)`, the integral of
 `a(t) exp(-xt) / (t² + 1)` over that half-line has positive real part whenever integrable. -/
