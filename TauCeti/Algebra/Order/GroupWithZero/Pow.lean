@@ -185,9 +185,9 @@ theorem le_one_sup_of_pow_le_pow_mul {M₀ : Type*} [MonoidWithZero M₀] [Linea
       _ ≤ x ^ m := pow_le_pow_right₀ hx.le hnm
       _ ≤ x ^ n * K := h
 
-/-- In a linearly ordered commutative monoid with zero, let `0 ≤ c ≤ 1`, `0 ≤ κ`, `0 ≤ s` and let
-`m` and `n` be nonzero. If `s ^ (n * (n - 1))` is at least `κ * c ^ m`, and `c ≤ κ ^ (n + 1)`, then
-`c ^ m * s ≤ κ * s ^ n`. -/
+/-- In a linearly ordered commutative monoid with zero with strict multiplication by positive
+elements, let `0 ≤ c ≤ 1`, `0 ≤ κ`, `0 ≤ s` and let `m` and `n` be nonzero. If `s ^ (n * (n - 1))`
+is at least `κ * c ^ m`, and `c ≤ κ ^ (n + 1)`, then `c ^ m * s ≤ κ * s ^ n`. -/
 theorem pow_mul_le_mul_pow_of_mul_pow_le {M₀ : Type*} [CommMonoidWithZero M₀] [LinearOrder M₀]
     [PosMulStrictMono M₀] {c κ s : M₀} {m n : ℕ} (hc : 0 ≤ c) (hc1 : c ≤ 1)
     (hκ : 0 ≤ κ) (hs : 0 ≤ s) (hm : m ≠ 0) (hn : n ≠ 0) (hcκ : c ≤ κ ^ (n + 1))
