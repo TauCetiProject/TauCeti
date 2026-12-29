@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-public import TauCeti.MeasureTheory.Integral.EReal.LogLikelihoodRatio
+public import TauCeti.MeasureTheory.Integral.EReal.Log.LikelihoodRatio
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # The Kullback–Leibler divergence as an extended integral

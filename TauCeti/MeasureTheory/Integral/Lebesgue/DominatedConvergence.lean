@@ -8,17 +8,20 @@ module
 public import Mathlib.Analysis.Normed.Operator.NNNorm
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # Consequences of dominated convergence for Lebesgue integrals
 
 This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals of `g n` and
 `h n` tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for almost everywhere
-measurable functions. It has a form for integrals over sets: the integrals of a function of finite
-integral over measurable sets `s n` have limit superior at most its integral over `limsup s n`, the
-set of points lying in infinitely many `s n`. Another form of the reverse Fatou lemma bounds the
-integrals of products `w j * d j ^ m`, for a convergent weight `w j` and factors `d j` which are
-eventually below every number above `ρ`.
+measurable functions. The latter and Fatou's lemma are also stated for the positive parts of
+extended-real functions. The reverse Fatou lemma has a form for integrals over sets: the integrals
+of a function of finite integral over measurable sets `s n` have limit superior at most its integral
+over `limsup s n`, the set of points lying in infinitely many `s n`. Another form of the reverse
+Fatou lemma bounds the integrals of products `w j * d j ^ m`, for a convergent weight `w j` and
+factors `d j` which are eventually below every number above `ρ`.
 
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
@@ -49,6 +52,8 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
   preserves `L¹` convergence.
 * `TauCeti.limsup_lintegral_le'`: the reverse Fatou lemma for almost everywhere measurable
   functions.
+* `TauCeti.limsup_lintegral_toENNReal_le`, `TauCeti.lintegral_toENNReal_liminf_le`: the reverse
+  Fatou lemma and Fatou's lemma for the positive parts of extended-real functions.
 * `TauCeti.limsup_setLIntegral_le`: `limsup ∫⁻_{s n} f ≤ ∫⁻_{limsup s n} f` when the `s n` lie
   in a set over which `f` has finite integral.
 * `TauCeti.limsup_lintegral_mul_pow_le`: `limsup ∫⁻ w j * d j ^ m ≤ ∫⁻ w₀ * ρ ^ m` for dominated
@@ -247,6 +252,35 @@ theorem limsup_lintegral_le' {f : ℕ → α → ℝ≥0∞} (g : α → ℝ≥0
         (fun n ↦ (hf n).ae_eq_mk.symm.trans_le (h_bound n)) h_fin
     _ = ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ :=
       lintegral_congr_ae (hmk.mono fun x hx ↦ by simp only [hx])
+
+/-- **The reverse Fatou lemma for positive parts.** If the almost everywhere measurable functions
+`f n : α → EReal` are bounded above by one function whose positive part has finite integral, then
+the limit superior of the integrals of their positive parts is at most the integral of the positive
+part of their limit superior. -/
+theorem limsup_lintegral_toENNReal_le {f : ℕ → α → EReal} {g : α → EReal}
+    (hf : ∀ n, AEMeasurable (f n) μ) (hfg : ∀ n, f n ≤ᵐ[μ] g)
+    (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
+    limsup (fun n ↦ ∫⁻ x, (f n x).toENNReal ∂μ) atTop ≤
+      ∫⁻ x, (limsup (fun n ↦ f n x) atTop).toENNReal ∂μ := by
+  refine (limsup_lintegral_le' (fun x ↦ (g x).toENNReal) (fun n ↦ (hf n).ereal_toENNReal)
+    (fun n ↦ (hfg n).mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx) hg).trans_eq
+    (lintegral_congr fun x ↦ ?_)
+  exact (Monotone.map_limsup_of_continuousAt (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h) _
+    EReal.continuous_toENNReal.continuousAt).symm
+
+/-- **Fatou's lemma for positive parts.** For almost everywhere measurable functions
+`f i : α → EReal` and a countably generated filter, the integral of the positive part of their limit
+inferior is at most the limit inferior of the integrals of their positive parts. -/
+theorem lintegral_toENNReal_liminf_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
+    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) :
+    ∫⁻ x, (liminf (fun i ↦ f i x) u).toENNReal ∂μ ≤
+      liminf (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) u := by
+  rcases u.eq_or_neBot with rfl | _
+  · simp
+  refine (lintegral_congr fun x ↦ ?_).trans_le
+    (lintegral_liminf_le' fun i ↦ (hf i).ereal_toENNReal)
+  exact Monotone.map_liminf_of_continuousAt (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h) _
+    EReal.continuous_toENNReal.continuousAt
 
 /-- **The reverse Fatou lemma for integrals over sets.** Let the sets `s n` be measurable and
 contained in a set `t` over which `f` is almost everywhere measurable with finite integral. Then

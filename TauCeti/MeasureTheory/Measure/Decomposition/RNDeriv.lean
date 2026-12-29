@@ -76,8 +76,10 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
   `c • μ ≤ ν`.
 * `MeasureTheory.Measure.exists_eq_withDensity_of_le_smul`: `μ ≤ M • ν` is `f ν` for a measurable
   `f` with values in `[0, M]`.
-* `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos`: `μ ≪ ν` if and only if
-  `0 < dν/dμ` holds `μ`-almost everywhere.
+* `MeasureTheory.Measure.absolutelyContinuous_of_ae_rnDeriv_pos`: for arbitrary measures, `μ ≪ ν`
+  if `0 < dν/dμ` holds `μ`-almost everywhere;
+  `MeasureTheory.Measure.absolutelyContinuous_iff_ae_rnDeriv_pos` is the equivalence, for σ-finite
+  `μ` and `ν` with a Lebesgue decomposition with respect to `μ`.
 * `MeasureTheory.Measure.measure_le_mul_add_measure_lt_rnDeriv`,
   `MeasureTheory.Measure.measureReal_le_mul_add_measureReal_lt_rnDeriv`: for `μ ≪ ν`,
   `μ(A) ≤ C ν(A) + μ{dμ/dν > C}`.
@@ -218,16 +220,21 @@ theorem exists_eq_withDensity_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {
   rw [min_eq_left (ENNReal.toReal_le_of_le_ofReal hM hx),
     ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx)]
 
+/-- If the reverse density `dν/dμ` is positive `μ`-almost everywhere, then `μ` is absolutely
+continuous with respect to `ν`. This holds for arbitrary measures, since
+`μ ≪ μ.withDensity (dν/dμ) ≤ ν`. -/
+theorem absolutelyContinuous_of_ae_rnDeriv_pos {μ ν : Measure α}
+    (h : ∀ᵐ x ∂μ, 0 < ν.rnDeriv μ x) : μ ≪ ν :=
+  (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable
+    (h.mono fun _ hx ↦ hx.ne')).trans (withDensity_rnDeriv_le ν μ).absolutelyContinuous
+
 /-- A measure `μ` is absolutely continuous with respect to `ν` exactly when the reverse density
 `dν/dμ` is positive `μ`-almost everywhere. The forward direction is
-`MeasureTheory.Measure.rnDeriv_pos'`; the converse holds for arbitrary measures, since
-`μ ≪ μ.withDensity (dν/dμ) ≤ ν`. -/
+`MeasureTheory.Measure.rnDeriv_pos'`; the converse holds for arbitrary measures
+(`MeasureTheory.Measure.absolutelyContinuous_of_ae_rnDeriv_pos`). -/
 theorem absolutelyContinuous_iff_ae_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition ν μ]
-    [SigmaFinite μ] : μ ≪ ν ↔ ∀ᵐ x ∂μ, 0 < ν.rnDeriv μ x := by
-  refine ⟨rnDeriv_pos', fun h ↦ ?_⟩
-  refine (withDensity_absolutelyContinuous' (ν.measurable_rnDeriv μ).aemeasurable ?_).trans
-    (withDensity_rnDeriv_le ν μ).absolutelyContinuous
-  filter_upwards [h] with x hx using hx.ne'
+    [SigmaFinite μ] : μ ≪ ν ↔ ∀ᵐ x ∂μ, 0 < ν.rnDeriv μ x :=
+  ⟨rnDeriv_pos', absolutelyContinuous_of_ae_rnDeriv_pos⟩
 
 /-- For `ν ≪ κ`, a property that holds `ν`-almost everywhere holds at `κ`-almost every point where
 the density `dν/dκ` does not vanish. -/
