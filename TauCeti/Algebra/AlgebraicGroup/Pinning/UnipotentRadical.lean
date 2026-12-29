@@ -176,8 +176,9 @@ theorem IsPositiveRoot.not_neg
   intro hα'
   obtain ⟨x, hx, hx₀⟩ := hα.exists_mem_ne_zero
   obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hα.ne_zero hx hx₀
-  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 :=
-    Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
+  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    simpa only [ofAdd_zero] using
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
   have hU := LieSubalgebra.lie_mem _
     (hα.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hx)
     (hα'.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hy)

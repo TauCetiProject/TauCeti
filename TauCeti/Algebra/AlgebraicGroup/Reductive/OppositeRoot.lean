@@ -203,8 +203,9 @@ private theorem lie_lie_ne_zero_of_isAlgClosed [IsAlgClosed k]
   have := hH.hasCentralRadical_dual_cotangentSpace
   intro h0
   have hn := isNilpotent_ad_lie_of_lie_lie_eq_zero (K := k) h0
-  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 :=
-    Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
+  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    simpa only [ofAdd_zero] using
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
   -- `⁅x, y⁆` is `ad`-nilpotent and `ad`-semisimple, so it is central.
   have hz := Module.End.eq_zero_of_isNilpotent_isSemisimple hn
     (T.isSemisimple_ad_of_mem_adjointWeightSpace_one hH h₁)
@@ -251,8 +252,9 @@ theorem exists_isSl2Triple_of_mem_adjointWeightSpace
       ∃ y ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (-α)),
         IsSl2Triple h x y := by
   obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hα hx hx₀
-  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 :=
-    Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
+  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
+    simpa only [ofAdd_zero] using
+      Derivation.lie_mem_adjointWeightSpace_ofAdd (add_neg_cancel α) hx hy
   obtain ⟨c, hc⟩ := T.exists_forall_lie_eq_smul hH h₁
   have hcα : c α ≠ 0 := fun h ↦ T.lie_lie_ne_zero hH hx hy hxy <| by
     rw [← lie_skew, hc α x hx, h, zero_smul, neg_zero]
