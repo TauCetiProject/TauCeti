@@ -27,7 +27,8 @@ Jacobian of the congruence `U ↦ S ^ (1/2) * U * S ^ (1/2)`.
 
 ## Main definition
 
-* `TauCeti.SelfAdjointMatrix.detBetaMeasure`: the unnormalized matrix Beta law on `0 < U < 1`.
+* `TauCeti.SelfAdjointMatrix.detBetaMeasure`: the unnormalized matrix Beta law. It is carried by the
+  matrices with `0 < U < 1` (`TauCeti.SelfAdjointMatrix.ae_posDef_and_one_sub_detBetaMeasure`).
 
 ## Main result
 
@@ -120,8 +121,7 @@ def detBetaMeasure (a b : ℝ) : Measure (selfAdjoint.submodule ℝ (Matrix (Fin
         RCLike.re (1 - U : Matrix (Fin m) (Fin m) 𝕜).det ^ (b - dimDivRank 𝕜 m))
 
 /-- The defining formula of `detBetaMeasure`. -/
-theorem detBetaMeasure_def (a b : ℝ) :
-    detBetaMeasure 𝕜 m a b =
+theorem detBetaMeasure_def (a b : ℝ) : detBetaMeasure 𝕜 m a b =
       ((coordVolume 𝕜 m).restrict {U | (U : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧
         (1 - U : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity fun U ↦
           ENNReal.ofReal (RCLike.re (U : Matrix (Fin m) (Fin m) 𝕜).det ^ (a - dimDivRank 𝕜 m) *
@@ -132,6 +132,14 @@ theorem detBetaMeasure_def (a b : ℝ) :
 instance sigmaFinite_detBetaMeasure (a b : ℝ) : SigmaFinite (detBetaMeasure 𝕜 m a b) := by
   rw [detBetaMeasure_def]
   infer_instance
+
+/-- The measure `detBetaMeasure 𝕜 m a b` is carried by the matrices `U` with `0 < U < 1`. -/
+theorem ae_posDef_and_one_sub_detBetaMeasure (a b : ℝ) :
+    ∀ᵐ U : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂detBetaMeasure 𝕜 m a b,
+      (U : Matrix (Fin m) (Fin m) 𝕜).PosDef ∧ (1 - U : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
+  rw [detBetaMeasure_def]
+  exact (withDensity_absolutelyContinuous _ _).ae_le
+    (ae_restrict_mem measurableSet_setOf_posDef_and_one_sub_selfAdjoint)
 
 @[fun_prop] private theorem measurable_coneDensity (a : ℝ) :
     Measurable (coneDensity a : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) → ℝ≥0∞) :=

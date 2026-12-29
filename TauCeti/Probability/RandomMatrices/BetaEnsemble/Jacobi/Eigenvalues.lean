@@ -65,8 +65,7 @@ private theorem indicator_det_rpow_mul_det_one_sub_rpow_eq_prod (a b : ℝ)
     fun σ x ↦ Equiv.prod_comp σ fun i ↦ jacobiOneBodyWeight a b (x i)]
   have hlt : (1 - U : Matrix (Fin n) (Fin n) 𝕜).PosDef ↔ ∀ i, hU.eigenvalues i < 1 := by
     simpa only [one_smul, one_mul] using hU.posDef_one_sub_smul_iff 1
-  have hdet : (1 - U : Matrix (Fin n) (Fin n) 𝕜).det =
-      ((∏ i, (1 - hU.eigenvalues i) : ℝ) : 𝕜) := by
+  have hdet : (1 - U : Matrix (Fin n) (Fin n) 𝕜).det = ((∏ i, (1 - hU.eigenvalues i) : ℝ) : 𝕜) := by
     simpa using hU.det_one_sub_smul 1
   classical
   simp only [jacobiOneBodyWeight_def, indicator_apply, Fintype.prod_ite_zero, mem_ofPred_eq,

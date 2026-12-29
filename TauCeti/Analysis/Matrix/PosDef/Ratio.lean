@@ -81,8 +81,7 @@ theorem _root_.Matrix.PosDef.posDef_betaRatio {A B : selfAdjoint.submodule ℝ (
 /-- Exchanging the two matrices replaces the ratio `U` by `1 - U`. With
 `Matrix.PosDef.posDef_betaRatio` this gives `U < 1` for positive definite `A` and `B`. -/
 theorem _root_.Matrix.PosDef.one_sub_coe_betaRatio {A B : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)}
-    (hAB : (A + B : Matrix ι ι 𝕜).PosDef) :
-    (1 - betaRatio A B : Matrix ι ι 𝕜) = betaRatio B A := by
+    (hAB : (A + B : Matrix ι ι 𝕜).PosDef) : (1 - betaRatio A B : Matrix ι ι 𝕜) = betaRatio B A := by
   rw [coe_betaRatio, coe_betaRatio, add_comm (B : Matrix ι ι 𝕜), sub_eq_iff_eq_add',
     ← Matrix.add_mul, ← Matrix.mul_add]
   exact ((hAB.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff _).2 rfl).symm

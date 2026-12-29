@@ -73,8 +73,7 @@ ensemble at `β = 1` with parameters `(m₁ - p - 1) / 2` and `(m₂ - p - 1) / 
 decreasing chamber, and the orthogonal frame `V` is independent of `λ` with Haar probability law. -/
 theorem hasLaw_betaRatio_rowGram_ginibreReal (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
     (hX : HasLaw X (ginibreReal p m₁) P) (hY : HasLaw Y (ginibreReal p m₂) P)
-    (hXY : IndepFun X Y P) :
-    HasLaw (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
+    (hXY : IndepFun X Y P) : HasLaw (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
       ((((p ! : ℝ≥0∞) • (jacobiBetaEnsemble 1 ((m₁ - p - 1) / 2) ((m₂ - p - 1) / 2) p).restrict
         {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin p) ℝ))).map
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1)) P := by
@@ -138,8 +137,7 @@ same statistic of the Jacobi ensemble at `β = 1` with parameters `(m₁ - p - 1
 theorem hasLaw_comp_orderedEigenvalues_betaRatio_rowGram_ginibreReal (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
     (hX : HasLaw X (ginibreReal p m₁) P) (hY : HasLaw Y (ginibreReal p m₂) P)
     (hXY : IndepFun X Y P) {E : Type*} [MeasurableSpace E] {F : (Fin p → ℝ) → E}
-    (hF : Measurable F)
-    (hFσ : ∀ (σ : Equiv.Perm (Fin p)) (x : Fin p → ℝ), F (x ∘ σ) = F x) :
+    (hF : Measurable F) (hFσ : ∀ (σ : Equiv.Perm (Fin p)) (x : Fin p → ℝ), F (x ∘ σ) = F x) :
     HasLaw (fun ω ↦ F (orderedEigenvalues (betaRatio (rowGram (X ω)) (rowGram (Y ω)))))
       ((jacobiBetaEnsemble 1 ((m₁ - p - 1) / 2) ((m₂ - p - 1) / 2) p).map F) P :=
   HasLaw.fun_comp
@@ -182,8 +180,7 @@ on the strictly decreasing chamber, and the unitary frame `V` is independent of 
 probability law. -/
 theorem hasLaw_betaRatio_rowGram_ginibreComplex (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
     (hX : HasLaw X (ginibreComplex p m₁) P) (hY : HasLaw Y (ginibreComplex p m₂) P)
-    (hXY : IndepFun X Y P) :
-    HasLaw (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
+    (hXY : IndepFun X Y P) : HasLaw (fun ω ↦ betaRatio (rowGram (X ω)) (rowGram (Y ω)))
       ((((p ! : ℝ≥0∞) • (jacobiBetaEnsemble 2 (m₁ - p) (m₂ - p) p).restrict
         {x | StrictAnti x}).prod (haarProb (unitaryGroup (Fin p) ℂ))).map
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1)) P := by
@@ -242,8 +239,7 @@ same statistic of the Jacobi ensemble at `β = 2` with parameters `m₁ - p` and
 theorem hasLaw_comp_orderedEigenvalues_betaRatio_rowGram_ginibreComplex (h₁ : p ≤ m₁) (h₂ : p ≤ m₂)
     (hX : HasLaw X (ginibreComplex p m₁) P) (hY : HasLaw Y (ginibreComplex p m₂) P)
     (hXY : IndepFun X Y P) {E : Type*} [MeasurableSpace E] {F : (Fin p → ℝ) → E}
-    (hF : Measurable F)
-    (hFσ : ∀ (σ : Equiv.Perm (Fin p)) (x : Fin p → ℝ), F (x ∘ σ) = F x) :
+    (hF : Measurable F) (hFσ : ∀ (σ : Equiv.Perm (Fin p)) (x : Fin p → ℝ), F (x ∘ σ) = F x) :
     HasLaw (fun ω ↦ F (orderedEigenvalues (betaRatio (rowGram (X ω)) (rowGram (Y ω)))))
       ((jacobiBetaEnsemble 2 (m₁ - p) (m₂ - p) p).map F) P :=
   HasLaw.fun_comp

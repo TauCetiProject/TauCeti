@@ -302,8 +302,7 @@ theorem map_orderedEigenvalues_map_selfAdjointConj_diagonal {M : Measure (Fin n 
 tuples, and let `U` be an independent unitary frame with Haar probability law. Then the ordered
 eigenvalues of `U diag(d) U⋆` have the same law as `d`. -/
 theorem map_orderedEigenvalues_map_selfAdjointConj_diagonal_smul_restrict (c : ℝ≥0∞)
-    (M : Measure (Fin n → ℝ)) :
-    ((((c • M.restrict chamber).prod (haarProb Frames)).map fun p ↦
+    (M : Measure (Fin n → ℝ)) : ((((c • M.restrict chamber).prod (haarProb Frames)).map fun p ↦
       selfAdjointConj p.2 (selfAdjointDiagonal p.1)).map orderedEigenvalues) =
         c • M.restrict chamber :=
   map_orderedEigenvalues_map_selfAdjointConj_diagonal <|

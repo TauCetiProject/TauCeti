@@ -119,9 +119,7 @@ theorem coe_wishartGram (X : ι → EuclideanSpace ℝ (Fin p)) :
 /-- The Gram sum of the columns of a real matrix `X` is `X Xᵀ`, the Gram matrix of its rows. -/
 theorem _root_.Matrix.wishartGram_columns_eq_rowGram (X : Matrix (Fin p) ι ℝ) :
     (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) = X.rowGram :=
-  Subtype.ext <| by
-    ext i j
-    simp [Matrix.mul_apply, Matrix.vecMulVec_apply]
+  Subtype.ext <| Matrix.ext fun i j ↦ by simp [Matrix.mul_apply, Matrix.vecMulVec_apply]
 
 /-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
 theorem _root_.Matrix.coe_wishartGram_columns (X : Matrix (Fin p) ι ℝ) :

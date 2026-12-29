@@ -205,11 +205,11 @@ theorem rnDeriv_ginibreComplex (m n : ℕ) :
 theorem ginibreComplex_eq_smul_withDensity_exp (m n : ℕ) :
     ginibreComplex m n = ENNReal.ofReal ((Real.pi ^ (m * n))⁻¹) •
       volume.withDensity fun X : Matrix (Fin m) (Fin n) ℂ ↦
-        ENNReal.ofReal (Real.exp (-(1 * RCLike.re (X * Xᴴ).trace))) := by
+        ENNReal.ofReal (Real.exp (-(X * Xᴴ).trace.re)) := by
   rw [ginibreComplex_eq_withDensity, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
   refine congrArg _ (funext fun X ↦ ?_)
   rw [ginibreComplexPDF_eq_exp_neg_trace, Pi.smul_apply, smul_eq_mul,
-    ← ENNReal.ofReal_mul (by positivity), one_mul, div_eq_inv_mul, RCLike.re_eq_complex_re]
+    ← ENNReal.ofReal_mul (by positivity), div_eq_inv_mul]
 
 end TauCeti.Probability
 

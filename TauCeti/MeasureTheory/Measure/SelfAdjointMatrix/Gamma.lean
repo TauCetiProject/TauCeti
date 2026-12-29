@@ -17,7 +17,8 @@ their density with respect to the coordinate measure. They are not normalized.
 
 ## Main definition
 
-* `TauCeti.SelfAdjointMatrix.detExpMeasure`: the measure `(det A) ^ a * exp (-θ tr A) d_* A`.
+* `TauCeti.SelfAdjointMatrix.detExpMeasure`: the measure `(det A) ^ a * exp (-θ tr A) d_* A`. It is
+  carried by the positive definite matrices (`TauCeti.SelfAdjointMatrix.ae_posDef_detExpMeasure`).
 
 ## References
 
@@ -48,8 +49,7 @@ def detExpMeasure (a θ : ℝ) : Measure (selfAdjoint.submodule ℝ (Matrix (Fin
       Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace)))
 
 /-- The defining formula of `detExpMeasure`. -/
-theorem detExpMeasure_def (a θ : ℝ) :
-    detExpMeasure 𝕜 m a θ = (invMeasure 𝕜 m).withDensity fun A ↦
+theorem detExpMeasure_def (a θ : ℝ) : detExpMeasure 𝕜 m a θ = (invMeasure 𝕜 m).withDensity fun A ↦
       ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^ a *
         Real.exp (-(θ * RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).trace))) :=
   (rfl)
@@ -59,10 +59,16 @@ instance sigmaFinite_detExpMeasure (a θ : ℝ) : SigmaFinite (detExpMeasure �
   rw [detExpMeasure_def]
   infer_instance
 
+/-- The measure `detExpMeasure 𝕜 m a θ` is carried by the cone of positive definite matrices. -/
+theorem ae_posDef_detExpMeasure (a θ : ℝ) :
+    ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂detExpMeasure 𝕜 m a θ,
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
+  rw [detExpMeasure_def]
+  exact (withDensity_absolutelyContinuous _ _).ae_le ae_posDef_invMeasure
+
 /-- The measure `detExpMeasure 𝕜 m a θ` has the density `(det A) ^ (a - h) * exp (-θ tr A)` with
 respect to the coordinate measure on the cone, where `h = dimDivRank 𝕜 m`. -/
-theorem detExpMeasure_eq_withDensity_coordVolume (a θ : ℝ) :
-    detExpMeasure 𝕜 m a θ =
+theorem detExpMeasure_eq_withDensity_coordVolume (a θ : ℝ) : detExpMeasure 𝕜 m a θ =
       ((coordVolume 𝕜 m).restrict {A | (A : Matrix (Fin m) (Fin m) 𝕜).PosDef}).withDensity
         fun A ↦ ENNReal.ofReal (RCLike.re (A : Matrix (Fin m) (Fin m) 𝕜).det ^
           (a - dimDivRank 𝕜 m) *

@@ -143,8 +143,7 @@ theorem jacobiBetaPartition_pos (hβ : 0 ≤ β) (ha : -1 < a) (hb : -1 < b) (n 
 the partition function at `β = 1` with parameters `(ν₁ - p - 1) / 2` and `(ν₂ - p - 1) / 2` is
 `∏_{j<p} Γ((ν₁ - j) / 2) Γ((ν₂ - j) / 2) Γ(1 + (j + 1) / 2) / (Γ((ν₁ + ν₂ - j) / 2) Γ(3 / 2))`. -/
 theorem jacobiBetaPartition_beta_one_eq_prod_Gamma {p : ℕ} {ν₁ ν₂ : ℝ} (h₁ : (p : ℝ) - 1 < ν₁)
-    (h₂ : (p : ℝ) - 1 < ν₂) :
-    jacobiBetaPartition 1 ((ν₁ - p - 1) / 2) ((ν₂ - p - 1) / 2) p =
+    (h₂ : (p : ℝ) - 1 < ν₂) : jacobiBetaPartition 1 ((ν₁ - p - 1) / 2) ((ν₂ - p - 1) / 2) p =
       ∏ j ∈ Finset.range p, Real.Gamma ((ν₁ - j) / 2) * Real.Gamma ((ν₂ - j) / 2) *
         Real.Gamma (1 + (j + 1) / 2) / (Real.Gamma ((ν₁ + ν₂ - j) / 2) * Real.Gamma (3 / 2)) := by
   rw [jacobiBetaPartition_eq_prod_Gamma zero_le_one (by linarith) (by linarith)]
@@ -163,8 +162,7 @@ theorem jacobiBetaPartition_beta_one_eq_prod_Gamma {p : ℕ} {ν₁ ν₂ : ℝ}
 `p ≤ ν₁, ν₂` the partition function at `β = 2` with parameters `ν₁ - p` and `ν₂ - p` is
 `∏_{j<p} (ν₁ - p + j)! (ν₂ - p + j)! (j + 1)! / (ν₁ + ν₂ - p + j)!`. -/
 theorem jacobiBetaPartition_beta_two_eq_prod_factorial {p ν₁ ν₂ : ℕ} (h₁ : p ≤ ν₁) (h₂ : p ≤ ν₂) :
-    jacobiBetaPartition 2 (ν₁ - p) (ν₂ - p) p =
-      ∏ j ∈ Finset.range p,
+    jacobiBetaPartition 2 (ν₁ - p) (ν₂ - p) p = ∏ j ∈ Finset.range p,
         ((ν₁ - p + j) ! * (ν₂ - p + j) ! * (j + 1) ! / (ν₁ + ν₂ - p + j) ! : ℝ) := by
   have h₁' : (p : ℝ) ≤ ν₁ := by exact_mod_cast h₁
   have h₂' : (p : ℝ) ≤ ν₂ := by exact_mod_cast h₂

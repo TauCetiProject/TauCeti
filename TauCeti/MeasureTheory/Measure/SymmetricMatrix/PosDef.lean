@@ -15,7 +15,7 @@ import Mathlib.Algebra.Order.Star.Real
 # Topology of the positive-definite cone of real symmetric matrices
 
 On the symmetric subspace, positive definiteness cuts out an open subset by
-`Matrix.isOpen_setOfPred_posDef_selfAdjoint`.
+`Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule`.
 
 The Wishart densities are supported on this cone, which is measurable by
 `Matrix.measurableSet_setOf_posDef_selfAdjoint`.
@@ -30,7 +30,6 @@ positive-definite cone.
 ## Main declarations
 
 * `TauCeti.PosDefMatrix` — the positive-definite cone in the space of real symmetric matrices.
-* `TauCeti.isOpen_posDefMatrix` — the positive-definite cone is open in the symmetric subspace.
 * `TauCeti.closure_posDefMatrix` — its closure is the positive-semidefinite cone.
 -/
 
@@ -46,14 +45,6 @@ namespace TauCeti
 abbrev PosDefMatrix (p : ℕ) :=
   {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) //
     (A : Matrix (Fin p) (Fin p) ℝ).PosDef}
-
-/-- The positive-definite cone is open in the real submodule of symmetric matrices. -/
-theorem isOpen_posDefMatrix (p : ℕ) :
-    IsOpen {A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) |
-      (A : Matrix (Fin p) (Fin p) ℝ).PosDef} := by
-  -- The selfAdjoint subgroup and its real submodule have definitionally equal carriers
-  -- and induced topologies, so the openness theorem applies to this subtype.
-  exact Matrix.isOpen_setOfPred_posDef_selfAdjoint
 
 open Filter Set
 open scoped Topology in

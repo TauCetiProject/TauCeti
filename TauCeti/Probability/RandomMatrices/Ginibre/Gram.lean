@@ -74,6 +74,7 @@ theorem exists_map_rowGram_ginibreComplex_eq_smul_detExpMeasure (hmn : m ≤ n) 
     ∃ c : ℝ≥0∞, c ≠ ∞ ∧ (ginibreComplex m n).map rowGram = c • detExpMeasure ℂ m n 1 := by
   obtain ⟨c, hc, h⟩ := exists_map_rowGram_withDensity_exp_eq_smul_detExpMeasure (𝕜 := ℂ)
     (κ := Fin n) (by simpa using hmn) 1
+  simp only [one_mul, RCLike.re_eq_complex_re] at h
   refine ⟨ENNReal.ofReal ((Real.pi ^ (m * n))⁻¹) * c,
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top hc, ?_⟩
   rw [ginibreComplex_eq_smul_withDensity_exp, Measure.map_smul _ measurable_rowGram.aemeasurable, h,

@@ -209,13 +209,11 @@ theorem ae_posDef_invMeasure :
 
 /-- The invariant measure is not zero. -/
 instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
-  have hP : IsOpen {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
-      (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} := Matrix.isOpen_setOfPred_posDef_selfAdjoint
-  refine ⟨fun h ↦ (hP.measure_pos (coordVolume 𝕜 m)
-    ⟨⟨1, IsSelfAdjoint.one _⟩, Matrix.PosDef.one⟩).ne' (Measure.restrict_eq_zero.1 ?_)⟩
+  refine ⟨fun h ↦ (Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule.measure_pos
+    (coordVolume 𝕜 m) ⟨⟨1, .one _⟩, Matrix.PosDef.one⟩).ne' (Measure.restrict_eq_zero.1 ?_)⟩
   rw [← Measure.absolutelyContinuous_zero_iff, ← h, invMeasure_def]
   refine withDensity_absolutelyContinuous' (by fun_prop) ?_
-  filter_upwards [ae_restrict_mem hP.measurableSet] with X hX
+  filter_upwards [ae_restrict_mem Matrix.measurableSet_setOf_posDef_selfAdjoint] with X hX
   exact (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
     (RCLike.pos_iff.1 (Matrix.PosDef.det_pos hX)).1 _)).ne'
 

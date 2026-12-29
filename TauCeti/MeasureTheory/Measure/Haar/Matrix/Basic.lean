@@ -57,8 +57,7 @@ theorem lintegral_comp_matrix_mul_mul {ι κ : Type*} [Fintype ι] [DecidableEq 
     [DecidableEq κ] {P : Matrix ι ι 𝕜} {Q : Matrix κ κ 𝕜} (hP : P.det ≠ 0)
     (hQ : Q.det ≠ 0) (g : (ι → κ → 𝕜) → ENNReal) :
     ∫⁻ A : ι → κ → 𝕜, g (of.symm (P * of A * Q)) =
-      ENNReal.ofReal
-        ((‖P.det‖ ^ (finrank ℝ 𝕜 * card κ) * ‖Q.det‖ ^ (finrank ℝ 𝕜 * card ι))⁻¹) *
+      ENNReal.ofReal ((‖P.det‖ ^ (finrank ℝ 𝕜 * card κ) * ‖Q.det‖ ^ (finrank ℝ 𝕜 * card ι))⁻¹) *
         ∫⁻ A : ι → κ → 𝕜, g A := by
   let e : (ι × κ → 𝕜) ≃ₗ[𝕜] (ι → κ → 𝕜) := LinearEquiv.curry 𝕜 𝕜 ι κ
   let f : (ι → κ → 𝕜) →ₗ[𝕜] (ι → κ → 𝕜) :=
@@ -68,8 +67,7 @@ theorem lintegral_comp_matrix_mul_mul {ι κ : Type*} [Fintype ι] [DecidableEq 
       LinearEquiv.coe_curry, LinearEquiv.coe_curry_symm, Matrix.toLin'_apply', mulVecLin_apply]
     -- `Matrix.kronecker_mulVec_uncurry` reads a matrix as the function of its entries.
     have h := congrArg Function.curry (Matrix.kronecker_mulVec_uncurry P (of A) Qᵀ)
-    rw [transpose_transpose] at h
-    exact h
+    rwa [transpose_transpose] at h
   have h_det : |LinearMap.det (f.restrictScalars ℝ)| =
       ‖P.det‖ ^ (finrank ℝ 𝕜 * card κ) * ‖Q.det‖ ^ (finrank ℝ 𝕜 * card ι) := by
     rw [LinearMap.det_restrictScalars, LinearMap.det_conj, Matrix.toLin'_apply',
