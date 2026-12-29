@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.CompareExp
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Sectorial asymptotic expansions and flat exponentials
@@ -221,21 +221,9 @@ theorem isLittleO_pow_mul_cexp_neg_smul_logSubsectorFilter [NormedAddCommGroup E
 `r > 0`, in the coordinate `z = exp ζ`. -/
 theorem isBigO_exp_neg_mul_exp_logSubsectorFilter {r : ℝ} (hr : 0 < r) {A : ℝ} (hA : 0 < A)
     (φ₁ φ₂ : ℝ) (N : ℕ) : (fun ζ : ℂ ↦ Real.exp (-A * Real.exp (-r * ζ.re)))
-      =O[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (N * ζ) := by
-  -- compare `exp (-A u)` with `u ^ (-M)` for `u = |z| ^ (-r)` and `M r ≥ N`
-  obtain ⟨M, hM⟩ := exists_nat_ge (N / r)
-  have hMr : (N : ℝ) ≤ M * r := (div_le_iff₀ hr).1 hM
-  have hu : Tendsto (fun ζ : ℂ ↦ Real.exp (-r * ζ.re)) (logSubsectorFilter φ₁ φ₂) atTop :=
-    Real.tendsto_exp_atTop.comp
-      ((tendsto_re_logSubsectorFilter φ₁ φ₂).const_mul_atBot_of_neg (by linarith))
-  have h := ((isLittleO_pow_exp_pos_mul_atTop M hA).comp_tendsto hu).bound one_pos
-  refine .of_bound' ?_
-  filter_upwards [h, (tendsto_re_logSubsectorFilter φ₁ φ₂).eventually_le_atBot 0] with ζ hζ hre
-  simp only [Function.comp_apply, one_mul, Real.norm_eq_abs, Real.abs_exp,
-    ← Real.exp_natCast_mul, Real.exp_le_exp] at hζ
-  rw [Real.norm_eq_abs, Real.abs_exp, norm_exp, Real.exp_le_exp,
-    show (N * ζ).re = N * ζ.re by simp]
-  nlinarith [mul_nonneg (sub_nonneg.2 hMr) (neg_nonneg.2 hre)]
+      =O[logSubsectorFilter φ₁ φ₂] fun ζ ↦ cexp (N * ζ) :=
+  .of_bound _ (.of_forall fun ζ ↦ by
+    simpa [norm_exp] using exp_neg_mul_le_factorial_rpow_mul (one_div_pos.2 hr) hA N ζ.re)
 
 /-- For real `r`, `exp (-r ζ)` is the positive real `exp (-r re ζ)` times the unimodular
 `exp (-i r im ζ)`: `a exp (-r ζ) = exp (-r re ζ) (a exp (-i r im ζ))`. -/
