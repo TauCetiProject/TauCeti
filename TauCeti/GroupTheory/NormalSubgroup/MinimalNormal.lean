@@ -59,7 +59,7 @@ in `N`.
   exponent `p`.
 * `Subgroup.IsMinimalNormal.le_centralizer_of_isNilpotent`: a nilpotent normal subgroup centralizes
   every minimal normal subgroup.
-* `Subgroup.IsMinimalNormal.natCard_eq_index_of_isCoatom_of_not_le`: the order of a nilpotent
+* `Subgroup.IsMinimalNormal.natCard_eq_index_of_isCoatom_of_not_le`: the order of a solvable
   minimal normal subgroup is the index of every maximal subgroup that does not contain it.
 * `Subgroup.IsMinimalNormal.isMulCommutative`: a solvable minimal normal subgroup is commutative.
 * `Subgroup.exists_isPGroup_le_le_normalizer`: a nontrivial finite solvable subgroup normalizes a
@@ -268,18 +268,19 @@ theorem le_centralizer_of_isNilpotent {K : Subgroup G} [K.Normal] [Group.IsNilpo
   obtain ⟨z, hz, rfl⟩ := mem_map.mp (hle hy)
   simpa using congr(($(mem_center_iff.mp hz ⟨x, hx⟩) : G)).symm
 
-/-- A maximal subgroup complements every nilpotent minimal normal subgroup that it does not contain,
+/-- A maximal subgroup complements every solvable minimal normal subgroup that it does not contain,
 so its index is the order of that subgroup. -/
-theorem natCard_eq_index_of_isCoatom_of_not_le [Group.IsNilpotent N] (hN : N.IsMinimalNormal)
+theorem natCard_eq_index_of_isCoatom_of_not_le [Group.IsSolvable N] (hN : N.IsMinimalNormal)
     {M : Subgroup G} (hM : IsCoatom M) (hNM : ¬ N ≤ M) : Nat.card N = M.index := by
   have := hN.normal
+  have := hN.isMulCommutative
   -- `N` is commutative, so `N ⊓ M` is normalized by `N` and by `M`.
   have hbot : N ⊓ M = ⊥ := by
     refine (hN.eq_bot_or_eq ⟨fun x hx g ↦ ?_⟩ inf_le_left).resolve_right
       fun h ↦ hNM (inf_eq_left.mp h)
     obtain ⟨m, hm, y, hy, rfl⟩ := mem_sup_of_normal_right.mp
       ((hM.not_le_iff_codisjoint.mp hNM).eq_top ▸ mem_top g)
-    have hcomm := mem_centralizer_iff.mp (hN.le_centralizer_of_isNilpotent hy) _ (mem_inf.mp hx).1
+    have hcomm := setLike_mul_comm (mem_inf.mp hx).1 hy
     rw [mul_inv_rev, show m * y * x * (y⁻¹ * m⁻¹) = m * x * m⁻¹ by
       rw [mul_assoc m y x, ← hcomm]; group]
     exact mem_inf.mpr ⟨hN.normal.conj_mem x (mem_inf.mp hx).1 m,
