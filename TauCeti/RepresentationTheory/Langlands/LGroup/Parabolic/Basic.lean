@@ -68,11 +68,11 @@ The following results assume that a Borel subgroup of `G` is its own normalizer 
 
 * `TauCeti.Langlands.LGroup.isParabolic_semidirectSubgroup`: the subgroup `Q(k) ⋊ W` is parabolic
   for a stable parabolic subgroup `Q` of `G`.
-* `TauCeti.Langlands.LGroup.isParabolic_normalizer_iff`: a parabolic subgroup of `G` is the
-  intersection of `G` with a parabolic subgroup of the L-group exactly when `W` preserves its
-  conjugacy class.
-* `TauCeti.Langlands.LGroup.isParabolic_normalizer_iff_isStable`: for a parabolic subgroup of `G`
-  containing a stable Borel subgroup, this means that it is stable.
+* `TauCeti.Langlands.LGroup.isParabolic_normalizer_iff`: for a parabolic subgroup `Q` of `G`,
+  the normalizer of `Q(k)` in the L-group is parabolic exactly when `W` preserves the conjugacy
+  class of `Q`.
+* `TauCeti.Langlands.LGroup.isParabolic_normalizer_iff_isStable`: if `Q` contains a stable Borel
+  subgroup, the normalizer of `Q(k)` in the L-group is parabolic exactly when `Q` is stable.
 * `TauCeti.Langlands.LGroup.IsParabolic.existsUnique_conj_inl_smul_eq`: every parabolic subgroup of
   the L-group is conjugate under `G(k)` to exactly one standard parabolic subgroup.
 * `TauCeti.Langlands.LGroup.conj_inl_smul_semidirectSubgroup_eq_iff`: an element of `G(k)`
@@ -228,12 +228,12 @@ theorem isParabolic_semidirectSubgroup (hQ : IsParabolicOverAlgClosed k H Q) (hQ
     ⟨hQσ.map_rightHom_semidirectSubgroup k, Q, hQ, hQσ.comap_inl_semidirectSubgroup k⟩
 
 /-- Suppose that some Borel subgroup of `G` is its own normalizer on rational points. If `Q` is a
-stable parabolic subgroup of `G`, then `Q(k) ⋊ W` consists of the elements of the L-group whose
-action on `G` preserves `Q`. -/
-theorem mem_semidirectSubgroup_iff_conjAut_smul_eq (hQ : IsParabolicOverAlgClosed k H Q)
-    (hQσ : Q.IsStable σ) (x : LGroup σ k) :
+stable closed subgroup of `G` containing a Borel subgroup `C`, for example a stable parabolic
+subgroup, then `Q(k) ⋊ W` consists of the elements of the L-group whose action on `G` preserves
+`Q`. -/
+theorem mem_semidirectSubgroup_iff_conjAut_smul_eq {C : HopfIdeal k H.obj}
+    (hC : IsBorelOverAlgClosed k H C) (hQC : Q ≤ C) (hQσ : Q.IsStable σ) (x : LGroup σ k) :
     x ∈ hQσ.semidirectSubgroup k ↔ conjAut σ x • Q = Q := by
-  obtain ⟨C, hC, hQC⟩ := hQ.exists_le_isBorelOverAlgClosed
   rw [conjAut_smul, isStable_iff_forall_smul_eq.mp hQσ, hB.conjugate_eq_self_iff_of_le hN hC hQC,
     IsStable.mem_semidirectSubgroup]
 

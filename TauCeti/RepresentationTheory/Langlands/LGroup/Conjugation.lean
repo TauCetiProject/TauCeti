@@ -60,6 +60,7 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v
 def conjAut : LGroup σ k →* Aut H :=
   SemidirectProduct.lift H.innerAut σ fun w ↦ by
     ext g : 1
+    simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
     exact eq_mul_inv_of_mul_eq (innerAut_pointsAction σ w g)
 
 /-- The automorphism of `(g, w)` is the inner automorphism of `g` composed with the one of `w`. -/
@@ -94,15 +95,6 @@ theorem mul_inl_mul_inv_eq (x : LGroup σ k) (g : WithConv (H →ₐ[k] k)) :
       _root_.CommHopfAlgCat.comp_apply]
   rw [h, pointsAction_innerAut, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
 
-/-- Let `I` cut out the closed subgroup `P` of `G`. Then `x⁻¹ g x` lies in `P(k)` exactly when `g`
-lies in the points of `x P x⁻¹`, the closed subgroup cut out by `conjAut σ x • I`. -/
-theorem symm_mem_quotientPointsSubgroup_iff (x : LGroup σ k) (I : HopfIdeal k H)
-    (g : WithConv (H →ₐ[k] k)) :
-    (pointsAction (conjAut σ) k x).symm g ∈ quotientPointsSubgroup H I (CommAlgCat.of k k) ↔
-      g ∈ quotientPointsSubgroup H (conjAut σ x • I) (CommAlgCat.of k k) := by
-  rw [← HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff (conjAut σ) x I k,
-    MulEquiv.apply_symm_apply]
-
 /-- If a subgroup `P` of the L-group meets `G(k)` in the points of the closed subgroup cut out by
 `I`, then `x P x⁻¹` meets `G(k)` in the points of the closed subgroup cut out by
 `conjAut σ x • I`. -/
@@ -110,12 +102,9 @@ theorem comap_inl_conj_smul {P : Subgroup (LGroup σ k)} {I : HopfIdeal k H}
     (hPI : P.comap inl = quotientPointsSubgroup H I (CommAlgCat.of k k)) (x : LGroup σ k) :
     (MulAut.conj x • P).comap inl =
       quotientPointsSubgroup H (conjAut σ x • I) (CommAlgCat.of k k) := by
-  ext g
-  obtain ⟨g, rfl⟩ := (pointsAction (conjAut σ) k x).surjective g
-  refine Iff.trans ?_ ((SetLike.ext_iff.mp hPI g).trans
-    (HopfIdeal.pointsAction_mem_quotientPointsSubgroup_smul_iff (conjAut σ) x I k g).symm)
-  rw [Subgroup.mem_comap, ← mul_inl_mul_inv_eq, ← MulAut.conj_apply, ← MulAut.smul_def,
-    Subgroup.smul_mem_pointwise_smul_iff, Subgroup.mem_comap]
+  rw [SemidirectProduct.comap_inl_conj_smul, hPI,
+    HopfIdeal.pointsAction_smul_quotientPointsSubgroup, conjAut_smul,
+    quotientPointsSubgroup_conjugate, Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply]
 
 variable {σ} in
 /-- An element of the L-group that preserves a closed subgroup `P` of `G` normalizes `P(k)`. -/
@@ -132,7 +121,8 @@ theorem mem_normalizer_map_inl_of_smul_eq {I : HopfIdeal k H} {x : LGroup σ k}
       (conjAut σ) x I k g).mpr hg
   · rintro ⟨g, hg, hgy⟩
     refine ⟨(pointsAction (conjAut σ) k x).symm g,
-      (symm_mem_quotientPointsSubgroup_iff σ x I g).mpr (h.symm ▸ hg), ?_⟩
+      (HopfIdeal.pointsAction_symm_mem_quotientPointsSubgroup_iff (conjAut σ) x I k g).mpr
+        (h.symm ▸ hg), ?_⟩
     rw [← mul_right_inj x, ← mul_left_inj x⁻¹, mul_inl_mul_inv_eq, MulEquiv.apply_symm_apply, hgy]
 
 end Conjugation
@@ -159,7 +149,8 @@ theorem mem_normalizer_map_inl_iff [IsAlgClosed k] (I : HopfIdeal k H)
     refine HopfIdeal.le_of_quotientPointsSubgroup_le (K := k) fun g hg ↦ ?_
     have h := Subgroup.mem_normalizer_iff.mp hy (inl ((pointsAction (conjAut σ) k y).symm g))
     rw [mul_inl_mul_inv_eq, MulEquiv.apply_symm_apply, Subgroup.mem_map_iff_mem inl_injective,
-      Subgroup.mem_map_iff_mem inl_injective, symm_mem_quotientPointsSubgroup_iff] at h
+      Subgroup.mem_map_iff_mem inl_injective,
+      HopfIdeal.pointsAction_symm_mem_quotientPointsSubgroup_iff] at h
     exact h.mpr hg
   refine ⟨fun hx ↦ le_antisymm (key hx) ?_, mem_normalizer_map_inl_of_smul_eq⟩
   rw [← HopfIdeal.aut_smul_le_aut_smul_iff (conjAut σ x)⁻¹, inv_smul_smul, ← map_inv]

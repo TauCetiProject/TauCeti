@@ -191,9 +191,12 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} [Algebra.Finit
 the ambient group is parabolic. -/
 theorem IsParabolicOverAlgClosed.aut_smul {I : HopfIdeal k H}
     (hI : IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I) (e : Aut H) :
-    IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) (e • I) :=
-  hI.comapOfIso (H := FiniteTypeCommHopfAlgCat.of k H) (L := FiniteTypeCommHopfAlgCat.of k H)
-    ((finiteTypeCommHopfAlgProperty k).isoMk e.asIso.symm)
+    IsParabolicOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) (e • I) := by
+  rw [aut_smul_eq_comapOfSurjective]
+  simpa only [FiniteTypeCommHopfAlgCat.toBialgHom, ObjectProperty.isoMk_hom,
+    ObjectProperty.homMk_hom, Iso.symm_hom] using
+    hI.comapOfIso (H := FiniteTypeCommHopfAlgCat.of k H) (L := FiniteTypeCommHopfAlgCat.of k H)
+      ((finiteTypeCommHopfAlgProperty k).isoMk e.asIso.symm)
 
 /-- The algebraically closed parabolic property is invariant under automorphisms of the ambient
 group.
