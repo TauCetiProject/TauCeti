@@ -23,8 +23,8 @@ at the points is an isomorphism on the kernel, so that `S` is regular and rigid 
 points. This file shows that there are only countably many such images, of all genera and homology
 classes together (`TauCeti.countable_setOf_embeddedCurveIncidenceSign_ne_zero`). It applies the
 countability of isolated compact submanifolds
-(`TauCeti.SmoothEmbedding.countable_of_forall_eventually_range_subset`) to the isolation of such an
-image `S` among the embedded curves containing a map close to the parametrization of `S`
+(`TauCeti.SmoothEmbedding.countable_of_forall_eventually_eq_of_range_subset`) to the isolation of
+such an image `S` among the embedded curves containing a map close to the parametrization of `S`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.eventually_range_eq_of_range_subset`). Neither a bound on
 the area nor a compactness theorem is used.
 
@@ -85,8 +85,8 @@ theorem countable_setOf_embeddedCurveIncidenceSign_ne_zero (y : P → X) :
     exact ⟨C, x, hCS, hx, h ▸ S.property⟩
   choose C x hCS hx h using hC
   have (S : _) : IsManifold 𝓘(ℝ, ℂ) ∞ (C S).carrier := .restrictScalars ℝ (C S).isManifold
-  refine countable_coe_iff.1 (SmoothEmbedding.countable_of_forall_eventually_range_subset (m := 1)
-    (fun S ↦ (C S).toSmoothEmbedding) fun S ↦ ?_)
+  refine countable_coe_iff.1 (SmoothEmbedding.countable_of_forall_eventually_eq_of_range_subset
+    (m := 1) (fun S ↦ (C S).toSmoothEmbedding) fun S ↦ ?_)
   filter_upwards
     [(C S).eventually_range_eq_of_range_subset_of_incidenceSign_ne_zero le_rfl hE (h S)]
     with w hw T hwT hfix

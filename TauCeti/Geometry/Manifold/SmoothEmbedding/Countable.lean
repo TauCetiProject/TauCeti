@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.SecondCountable
-import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
 import TauCeti.Topology.Sequences.Countable
 import TauCeti.Topology.Sets.Opens
@@ -22,7 +21,7 @@ manifold `X`. The sources `M i` need not be diffeomorphic to each other. Suppose
 isolated in the following sense: for every `w : M i → X` close enough to `f i` in the weak Whitney
 `C^m` topology, if `w` maps into the image of some `f j` and fixes the points of the image of `f i`
 which lie on that of `f j`, then `j = i`. Then the family is countable
-(`TauCeti.SmoothEmbedding.countable_of_forall_eventually_range_subset`).
+(`TauCeti.SmoothEmbedding.countable_of_forall_eventually_eq_of_range_subset`).
 
 The proof needs neither a classification of the sources nor a topology on the set of submanifolds.
 Restrict to the members inside a compact set `K`, and choose a smooth map `Φ` of `X` into a
@@ -87,47 +86,25 @@ variable {E E' H H' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ∞ X] [T2Space X]
   [SecondCountableTopology X]
 
-/-- A smooth map `Φ` on the ambient manifold can be changed, away from a compact embedded
-submanifold, to one which collapses a neighbourhood of the submanifold onto its image. -/
-private theorem exists_contMDiffMap_eqOn_range_forall_mem_image {N V : Type*} [TopologicalSpace N]
-    [ChartedSpace H' N] [IsManifold I' ∞ N] [CompactSpace N] [Nonempty N] [NormedAddCommGroup V]
-    [NormedSpace ℝ V] (f : SmoothEmbedding I' I ∞ N X) {Φ : X → V}
-    (hΦ : ContMDiff I 𝓘(ℝ, V) ∞ Φ) :
-    ∃ (ρ : C^∞⟮I, X; 𝓘(ℝ, V), V⟯) (U : Set X), IsOpen U ∧ range f ⊆ U ∧
-      (∀ x ∈ U, ρ x ∈ Φ '' range f) ∧ ∀ y, ρ (f y) = Φ (f y) := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace X := ChartedSpace.locallyCompactSpace H X
-  obtain ⟨W, hW, hfW, -, r, hr, hrf⟩ := f.exists_contMDiffOn_retraction isOpen_univ (subset_univ _)
-  -- Extend `Φ ∘ f ∘ r` from a compact neighbourhood of the submanifold inside `W`.
-  obtain ⟨L, hL, hfL, hLW⟩ :=
-    exists_compact_between (isCompact_range f.contMDiff.continuous) hW hfW
-  obtain ⟨ρ, hρ, -⟩ := hL.isClosed.exists_contMDiffMap_eqOn (I := I) (n := (⊤ : ℕ∞))
-    (g := Φ ∘ f ∘ r) isOpen_univ (subset_univ L) fun x hx ↦
-      ⟨W, hW.mem_nhds (hLW hx), Φ ∘ f ∘ r,
-        hΦ.comp_contMDiffOn (f.contMDiff.comp_contMDiffOn hr), fun _ _ ↦ rfl⟩
-  refine ⟨ρ, interior L, isOpen_interior, hfL, fun x hx ↦ ?_, fun y ↦ ?_⟩
-  · rw [hρ (interior_subset hx)]
-    exact mem_image_of_mem Φ (mem_range_self (r x))
-  · rw [hρ (interior_subset (hfL (mem_range_self y)))]
-    simp only [comp_apply, hrf]
-
 /-- A compact submanifold `S`, relative to a smooth map `Φ` on the ambient manifold, is recorded by
 a `C^m` map `ρ` agreeing with `Φ` on `S` and a finite set of basic open sets whose union contains
 `S` and is mapped into `Φ(S)` by `ρ`. -/
 private theorem exists_contMDiffMap_finset_opens {𝓑 : Set (Opens X)} (h𝓑 : Opens.IsBasis 𝓑)
     {N V : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N] [CompactSpace N]
-    [Nonempty N] [NormedAddCommGroup V] [NormedSpace ℝ V] {m : ℕ∞ω} [ENat.LEInfty m]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {m : ℕ∞ω} [ENat.LEInfty m]
     (f : SmoothEmbedding I' I ∞ N X) {Φ : X → V} (hΦ : ContMDiff I 𝓘(ℝ, V) ∞ Φ) :
     ∃ (ρ : C^m⟮I, X; 𝓘(ℝ, V), V⟯) (B : Finset 𝓑), range f ⊆ (B.sup Subtype.val : Opens X) ∧
       (∀ x ∈ B.sup Subtype.val, ρ x ∈ Φ '' range f) ∧ ∀ y, ρ (f y) = Φ (f y) := by
   classical
-  obtain ⟨ρ, U, hU, hfU, hρU, hρf⟩ := f.exists_contMDiffMap_eqOn_range_forall_mem_image hΦ
-  obtain ⟨s, hs, hfs, hsU⟩ := h𝓑.exists_finset_sup_le_of_isCompact
-    (isCompact_range f.contMDiff.continuous) (U := ⟨U, hU⟩) hfU
+  have hf : IsCompact (range f) := isCompact_range f.contMDiff.continuous
+  obtain ⟨ρ, U, hU, hfU, hρf, hρU⟩ :=
+    f.exists_contMDiffMap_eqOn_range_forall_mem_image hf.isClosed hΦ
+  obtain ⟨s, hs, hfs, hsU⟩ := h𝓑.exists_finset_sup_le_of_isCompact hf (U := ⟨U, hU⟩) hfU
   have hsup : (s.subtype (· ∈ 𝓑)).sup Subtype.val = s.sup _root_.id := by
     conv_rhs => rw [← Finset.subtype_map_of_mem hs, Finset.sup_map]
-    rfl
-  refine ⟨⟨ρ, ρ.contMDiff.of_le ENat.LEInfty.out⟩, s.subtype (· ∈ 𝓑), ?_, fun x hx ↦ ?_, hρf⟩
+    simp only [Function.id_comp, Function.Embedding.coe_subtype]
+  refine ⟨⟨ρ, ρ.contMDiff.of_le ENat.LEInfty.out⟩, s.subtype (· ∈ 𝓑), ?_, fun x hx ↦ ?_,
+    fun y ↦ hρf (mem_range_self y)⟩
   · rwa [hsup]
   · exact hρU x (hsU (hsup ▸ hx))
 
@@ -194,7 +171,7 @@ manifold, and let `m ≤ ∞`. Suppose that for each `i` every `C^m` map `w : M 
 `f i` in the weak Whitney topology has the following property: if `w` maps into the image of a
 member `f j` of the family, and fixes the points of the image of `f i` which lie on that of `f j`,
 then `j = i`. Then the family is countable. The sources `M i` need not be diffeomorphic. -/
-theorem countable_of_forall_eventually_range_subset (f : ∀ i, SmoothEmbedding I' I ∞ (M i) X)
+theorem countable_of_forall_eventually_eq_of_range_subset (f : ∀ i, SmoothEmbedding I' I ∞ (M i) X)
     (h : ∀ i, ∀ᶠ w : C^m⟮I', M i; I, X⟯ in 𝓝 ⟨f i, (f i).contMDiff.of_le ENat.LEInfty.out⟩,
       ∀ j, range w ⊆ range (f j) → (∀ y, f i y ∈ range (f j) → w y = f i y) → j = i) :
     Countable ι := by

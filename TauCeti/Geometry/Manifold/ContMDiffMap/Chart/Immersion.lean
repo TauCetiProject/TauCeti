@@ -50,8 +50,8 @@ theorem isOpen_setOf_injective_mfderiv (hn : 1 ≤ n) :
   have : IsManifold I 1 M := IsManifold.of_le hn
   have : IsManifold J 1 N := IsManifold.of_le hn
   exact isOpen_setOf_of_forall_fderivWithin_mem_iff hn ContinuousLinearMap.isOpen_injective
-    fun g _ _ _ hy hgy ↦
-      g.contMDiff.continuous.continuousAt.injective_fderivWithin_extChartAt_comp_iff hy hgy
+    fun g _ _ _ hy hgy ↦ ContinuousAt.injective_fderivWithin_extChartAt_comp_extChartAt_symm_iff
+      g.contMDiff.continuous.continuousAt hy hgy
 
 /-- For `C^n` maps with `1 ≤ n` and locally compact source model space, the maps with injective
 differential at every point of a compact set form an open set for the weak Whitney topology. -/

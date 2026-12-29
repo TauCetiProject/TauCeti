@@ -16,7 +16,7 @@ import TauCeti.Topology.VectorBundle.Coordinates
 The differential of a map between `C¹` manifolds is injective at a point exactly when the
 derivative of its coordinate expression, in any preferred charts around the point and its image,
 is injective: the tangent coordinate changes relating the two are invertible
-(`ContinuousAt.injective_fderivWithin_extChartAt_comp_iff`).
+(`ContinuousAt.injective_fderivWithin_extChartAt_comp_extChartAt_symm_iff`).
 -/
 
 public section
@@ -35,7 +35,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 /-- The coordinate expression of a map between manifolds in arbitrary preferred charts at `β` and
 `α` has injective derivative within the model range at the chart image of `x` exactly when the
 map has injective manifold derivative at `x`. -/
-theorem ContinuousAt.injective_fderivWithin_extChartAt_comp_iff
+theorem ContinuousAt.injective_fderivWithin_extChartAt_comp_extChartAt_symm_iff
     {f : M → M'} {x : M} (hc : ContinuousAt f x) {β : M} {α : M'}
     (hx : x ∈ (extChartAt I β).source) (hfx : f x ∈ (extChartAt I' α).source) :
     Injective (fderivWithin 𝕜 (extChartAt I' α ∘ f ∘ (extChartAt I β).symm) (range I)

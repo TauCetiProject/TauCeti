@@ -204,23 +204,6 @@ theorem eventually_range_eq_of_isPseudoholomorphic_of_incidenceSign_ne_zero
     SmoothEmbedding.eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero
       C.toSmoothEmbedding J _ _ _ _ h (hν.of_le (by simp)) hν0 hx
 
-/-- **An embedded curve with nonzero incidence sign is isolated among embedded curves.** If the
-incidence sign of `u : Σ → X` at the points `x i` is nonzero, `u' : Σ' → X` is an embedded
-pseudoholomorphic curve through the points `u (x i)`, and `u' ∘ ψ` is close enough to `u` in the
-weak Whitney topology on `C^m` maps, `1 ≤ m ≤ ∞`, for a `C^m` diffeomorphism `ψ : Σ → Σ'`, then `u'`
-has the same image as `u`. -/
-theorem eventually_range_eq_of_comp_diffeomorph_of_incidenceSign_ne_zero
-    (hE : finrank ℝ E = 4) (h : C.incidenceSign hE x ≠ 0) :
-    ∀ᶠ w : C^m⟮𝓘(ℝ, ℂ), C.carrier; I, X⟯ in
-        𝓝 ⟨C.toSmoothEmbedding, C.toSmoothEmbedding.contMDiff.of_le ENat.LEInfty.out⟩,
-      ∀ (C' : EmbeddedPseudoholomorphicCurve J)
-        (ψ : C.carrier ≃ₘ^m⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ C'.carrier), ⇑w = C'.toFun ∘ ψ →
-        (∀ i, C.toFun (x i) ∈ range C'.toFun) → range C'.toFun = range C.toFun := by
-  rw [incidenceSign_def] at h
-  exact C.eventually_range_eq_of_comp_diffeomorph hm fun _ hν hν0 hx ↦
-    SmoothEmbedding.eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero
-      C.toSmoothEmbedding J _ _ _ _ h (hν.of_le (by simp)) hν0 hx
-
 /-- **An embedded curve with nonzero incidence sign is isolated among curves containing nearby
 maps.** If the incidence sign of `u : Σ → X` at the points `x i` is nonzero and `1 ≤ m ≤ ∞`, and a
 `C^m` map `w : Σ → X`, close enough to `u` in the weak Whitney topology on `C^m` maps, passes
@@ -236,5 +219,22 @@ theorem eventually_range_eq_of_range_subset_of_incidenceSign_ne_zero
   exact C.eventually_range_eq_of_range_subset hm fun _ hν hν0 hx ↦
     SmoothEmbedding.eq_zero_of_normalCauchyRiemannOperator_eq_zero_of_normalIncidenceSign_ne_zero
       C.toSmoothEmbedding J _ _ _ _ h (hν.of_le (by simp)) hν0 hx
+
+/-- **An embedded curve with nonzero incidence sign is isolated among embedded curves.** If the
+incidence sign of `u : Σ → X` at the points `x i` is nonzero, `u' : Σ' → X` is an embedded
+pseudoholomorphic curve through the points `u (x i)`, and `u' ∘ ψ` is close enough to `u` in the
+weak Whitney topology on `C^m` maps, `1 ≤ m ≤ ∞`, for a `C^m` diffeomorphism `ψ : Σ → Σ'`, then `u'`
+has the same image as `u`. -/
+theorem eventually_range_eq_of_comp_diffeomorph_of_incidenceSign_ne_zero
+    (hE : finrank ℝ E = 4) (h : C.incidenceSign hE x ≠ 0) :
+    ∀ᶠ w : C^m⟮𝓘(ℝ, ℂ), C.carrier; I, X⟯ in
+        𝓝 ⟨C.toSmoothEmbedding, C.toSmoothEmbedding.contMDiff.of_le ENat.LEInfty.out⟩,
+      ∀ (C' : EmbeddedPseudoholomorphicCurve J)
+        (ψ : C.carrier ≃ₘ^m⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ C'.carrier), ⇑w = C'.toFun ∘ ψ →
+        (∀ i, C.toFun (x i) ∈ range C'.toFun) → range C'.toFun = range C.toFun := by
+  filter_upwards [C.eventually_range_eq_of_range_subset_of_incidenceSign_ne_zero hm hE h]
+    with w hw C' ψ hψ hx
+  have hr : range w = range C'.toFun := by rw [hψ]; exact ψ.surjective.range_comp _
+  exact hw C' hr.subset (hr ▸ hx)
 
 end TauCeti.EmbeddedPseudoholomorphicCurve

@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.UnitDisc
@@ -45,9 +42,6 @@ is finite.
   pseudoholomorphic curve, embedded or not, meets an embedded one finitely often or lies in it.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq`: the images of two
   embedded pseudoholomorphic curves meet in a finite set or are equal.
-* `TauCeti.EmbeddedPseudoholomorphicCurve.mapsTo_range_mfderiv_of_range_subset`: a `C¹` map from a
-  surface into the image of an embedded curve has `J`-invariant tangent planes where it is
-  immersive.
 * `TauCeti.EmbeddedPseudoholomorphicCurve.finite_preimage_range_of_isCompact`: a pseudoholomorphic
   disc meeting an embedded curve in a compact set of parameters meets it in a finite set.
 * `TauCeti.IsEmbeddedPseudoholomorphicImage.finite_inter_or_eq`,
@@ -102,32 +96,6 @@ theorem EmbeddedPseudoholomorphicCurve.finite_inter_range_or_range_eq
   rcases h C' C with h₂ | h₂
   · exact .inl (by simpa only [image_preimage_eq_range_inter] using h₂.image C.toFun)
   · exact .inr (h₂.antisymm h₁)
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- **Immersed surfaces in an embedded curve have invariant tangent planes.** If a `C¹` map `w` from
-a surface takes its values in the image of an embedded pseudoholomorphic curve and has injective
-differential at `y`, then the image of that differential is invariant under `J`: it is the tangent
-plane of the curve. -/
-theorem EmbeddedPseudoholomorphicCurve.mapsTo_range_mfderiv_of_range_subset
-    (C : EmbeddedPseudoholomorphicCurve J) {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S]
-    {w : S → X} (hw : ContMDiff 𝓘(ℝ, ℂ) I 1 w) (hwC : range w ⊆ range C.toFun) {y : S}
-    (hinj : Function.Injective (mfderiv 𝓘(ℝ, ℂ) I w y)) :
-    MapsTo (J (w y)) (range (mfderiv 𝓘(ℝ, ℂ) I w y)) (range (mfderiv 𝓘(ℝ, ℂ) I w y)) := by
-  -- Factor `w` through the curve, by a differentiable map `ψ` of surfaces.
-  choose ψ hψ using range_subset_iff.1 hwC
-  obtain rfl : C.toFun ∘ ψ = w := funext hψ
-  have hcomp := mfderiv_comp y (C.isImmersion.contMDiff.mdifferentiableAt one_ne_zero)
-    ((C.isSmoothEmbedding.contMDiff_iff_comp.2 hw).mdifferentiableAt one_ne_zero)
-  -- The differential of `ψ` is an injective endomorphism of the plane, hence surjective.
-  have hsurj : Function.Surjective (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ψ y) := by
-    rw [hcomp] at hinj
-    exact ((isInvertible_mfderiv_iff_injective rfl).2 (Function.Injective.of_comp hinj)).surjective
-  have hrange : range (mfderiv 𝓘(ℝ, ℂ) I (C.toFun ∘ ψ) y) =
-      range (mfderiv 𝓘(ℝ, ℂ) I C.toFun (ψ y)) := by
-    rw [hcomp]
-    exact hsurj.range_comp _
-  rw [hrange]
-  exact (C.isPseudoholomorphic.isPseudoholomorphicAt (ψ y)).mapsTo_range_mfderiv
 
 /-- **Pseudoholomorphic discs meet an embedded curve finitely often.** Let `σ : 𝔻 → X` be the
 restriction of a map `u : ℂ → X` which is `C¹` and `J`-holomorphic on the open unit disc. If `σ`
