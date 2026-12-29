@@ -31,8 +31,6 @@ of `F`, of the lifted sums `∑_{x ∈ E} ψ_t(Tr_{E/F} f(x))`.
   `{x ∈ E : Tr_{E/F}(f(x)) = b}` has at most `q ^ n + 2 (2 q m + m + 1) √(q ^ n)` points.
 * `Polynomial.abs_card_filter_trace_eval_eq_sub_le`: each fiber differs from `q ^ n` by at most
   `2 (q - 1) (2 q m + m + 1) √(q ^ n)`.
-* `Polynomial.card_filter_pow_sub_eq_eval_eq_mul_card_filter_trace`: the point count of
-  `y ^ q - y = f(x)` is `q` times the size of the fiber over `0`.
 * `Polynomial.abs_card_filter_pow_sub_eq_eval_sub_le`: the point count of `y ^ q - y = f(x)`
   over every finite extension `E` of `F`.
 
@@ -43,8 +41,9 @@ The upper bound is `Polynomial.mul_card_filter_trace_eval_eq_le` with the parame
 `t · #{x : Tr(f(x)) = b} ≤ q ^ n (t + 2 q m + m + 1)`. The `q` fibers partition `E`, which has
 `q ^ (n + 1)` elements, so the upper bounds for the other `q - 1` fibers give the lower bound.
 Finally, `y ^ q - y = c` has `q` solutions if `Tr_{E/F}(c) = 0` and none otherwise
-(`TauCeti.FiniteField.natCard_pow_card_sub_eq`), so the point count is `q` times the size of the
-fiber over `0`. When `q ^ n < 4`, the trivial bound `#E ≤ 3 q` already gives the fiber bound.
+(`TauCeti.FiniteField.card_filter_pow_sub_eq_mul_card_filter_trace`), so the point count is `q`
+times the size of the fiber over `0`. When `q ^ n < 4`, the trivial bound `#E ≤ 3 q` already
+gives the fiber bound.
 
 ## References
 
@@ -52,7 +51,7 @@ fiber over `0`. When `q ^ n < 4`, the trivial bound `#E ≤ 3 q` already gives t
   Acta Arith. 17 (1970), 231–247.
 * W. M. Schmidt, *Zur Methode von Stepanov*, Acta Arith. 24 (1973), 347–367.
 * W. M. Schmidt, *Equations over Finite Fields: An Elementary Approach*, Lecture Notes in
-  Mathematics 536, Springer (1976), Chapter II.
+  Mathematics 536, Springer (1976), Chapter I.
 -/
 
 public section
@@ -152,9 +151,7 @@ theorem card_filter_trace_eval_eq_le [DecidableEq F] (f : E[X]) (b : F) {n : ℕ
     rw [h, Nat.coprime_zero_right] at hcop
     omega
   have hE : Nat.card E = Nat.card F * Nat.card F ^ n := by
-    let := Fintype.ofFinite F
-    simpa only [Nat.card_eq_fintype_card, hn, pow_succ'] using
-      (Module.card_eq_pow_finrank (K := F) (V := E))
+    rw [Module.natCard_eq_pow_finrank (K := F), hn, pow_succ']
   by_cases hK : 4 ≤ Nat.card F ^ n
   swap
   · -- For `q ^ n ≤ 3` the trivial bound `#{x | Tr(f(x)) = b} ≤ #E ≤ 3 q` suffices.
@@ -202,12 +199,12 @@ theorem abs_card_filter_trace_eval_eq_sub_le [DecidableEq F] (f : E[X]) (b : F) 
   have hq : 1 < Nat.card F := Finite.one_lt_card
   have hup (b' : F) := card_filter_trace_eval_eq_le F f b' hn hcop
   -- The `q` fibers partition `E`, which has `q ^ (n + 1)` elements.
-  have hfib : Nat.card F ^ (n + 1) = #{x | Algebra.trace F E (f.eval x) = b} +
+  have hfib : Nat.card E = #{x | Algebra.trace F E (f.eval x) = b} +
       ∑ b' ∈ univ.erase b, #{x | Algebra.trace F E (f.eval x) = b'} := by
     rw [add_sum_erase univ (fun b' ↦ #{x | Algebra.trace F E (f.eval x) = b'}) (mem_univ b),
-      ← hn, Nat.card_eq_fintype_card, ← Module.card_eq_pow_finrank (K := F) (V := E),
-      ← card_univ]
+      Nat.card_eq_fintype_card, ← card_univ]
     exact card_eq_sum_card_fiberwise fun _ _ ↦ mem_coe.2 (mem_univ _)
+  rw [Module.natCard_eq_pow_finrank (K := F), hn] at hfib
   -- The other `q - 1` fibers satisfy the upper bound.
   have hrest : ∑ b' ∈ univ.erase b, (#{x | Algebra.trace F E (f.eval x) = b'} : ℝ) ≤
       (Nat.card F - 1) * ((Nat.card F : ℝ) ^ n + 2 * (2 * Nat.card F * f.natDegree +
@@ -231,22 +228,6 @@ theorem abs_card_filter_trace_eval_eq_sub_le [DecidableEq F] (f : E[X]) (b : F) 
   rw [abs_le]
   constructor <;> nlinarith
 
-/-- The point count of `y ^ q - y = f(x)` over `E` is `q` times the number of `x ∈ E` with
-`Tr_{E/F}(f(x)) = 0`. -/
-theorem card_filter_pow_sub_eq_eval_eq_mul_card_filter_trace [DecidableEq F] [DecidableEq E]
-    (f : E[X]) :
-    #{z : E × E | z.2 ^ Nat.card F - z.2 = f.eval z.1} =
-      Nat.card F * #{x | Algebra.trace F E (f.eval x) = 0} := by
-  classical
-  have : Finite F := .of_injective _ (algebraMap F E).injective
-  let := Fintype.ofFinite F
-  rw [card_filter, Fintype.sum_prod_type, card_filter, mul_sum]
-  refine sum_congr rfl fun x _ ↦ ?_
-  dsimp only
-  rw [← card_filter, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
-    Nat.card_eq_fintype_card (α := F), TauCeti.FiniteField.natCard_pow_card_sub_eq]
-  split_ifs <;> simp
-
 /-- **Stepanov's bound for Artin–Schreier curves.** Let `F` be a field with `q` elements, let
 `E` be a finite extension of `F` with `Q` elements, and let `f` over `E` have degree `m`
 coprime to `q`. The number of pairs `(x, y) ∈ E²` with `y ^ q - y = f(x)` differs from `Q` by
@@ -259,16 +240,18 @@ theorem abs_card_filter_pow_sub_eq_eval_sub_le [DecidableEq E] (f : E[X])
   classical
   have : Finite F := .of_injective _ (algebraMap F E).injective
   -- Write `[E : F] = n + 1`, so that `#E = q K` with `K = q ^ n`.
-  have hcard : Nat.card E = Nat.card F ^ Module.finrank F E := by
-    let := Fintype.ofFinite F
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-    exact Module.card_eq_pow_finrank
+  have hcard := Module.natCard_eq_pow_finrank (K := F) (V := E)
   obtain ⟨n, hn⟩ : ∃ n, Module.finrank F E = n + 1 := by
     refine Nat.exists_eq_add_one.2 (Nat.pos_of_ne_zero fun h ↦ ?_)
     rw [h, pow_zero] at hcard
     exact Finite.one_lt_card.ne' hcard
   rw [hn, pow_succ'] at hcard
-  rw [card_filter_pow_sub_eq_eval_eq_mul_card_filter_trace]
+  -- The point count is `q` times the size of the trace fiber over `0`.
+  let := Fintype.ofFinite F
+  have hAS := TauCeti.FiniteField.card_filter_pow_sub_eq_mul_card_filter_trace (F := F)
+    fun x ↦ f.eval x
+  simp only [← Nat.card_eq_fintype_card] at hAS
+  rw [hAS]
   have hfib := abs_card_filter_trace_eval_eq_sub_le F f 0 hn hcop
   have hq1 : 1 < Nat.card F := Finite.one_lt_card
   generalize #{x | Algebra.trace F E (f.eval x) = 0} = N at *
