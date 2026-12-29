@@ -1,0 +1,54 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
+public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
+
+/-!
+# Simple classes indexed by labelled covers
+
+The simple representatives of a family of labelled projective covers give the
+simple-class basis of the Grothendieck group of finitely generated left modules.
+This indexes Jordan–Hölder coordinates by the same labels as the projective covers.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti.LabelledCovers
+
+universe u w
+
+variable {R : Type u} [Ring R] [IsArtinianRing R] {I : Type w} (D : LabelledCovers.{u, u} R I)
+
+/-- The simple-class basis of the given labelling, obtained from
+`TauCeti.simpleClassBasis` by completeness and distinctness. -/
+noncomputable def simpleClassBasis :
+    Module.Basis I ℤ (ExactK0 (finiteModulesExactStructure R)) := by
+  refine TauCeti.simpleClassBasis (fun i ↦ FGModuleCat.of R (D.L i)) ?_ ?_
+  · exact fun i j hij ↦ ⟨fun e ↦ hij (D.distinct i j ⟨e.toModuleIso⟩)⟩
+  · rw [isExhaustiveSimpleFamily_iff]
+    intro M hM
+    obtain ⟨i, ⟨e⟩⟩ := D.complete (ModuleCat.of R M)
+    exact ⟨i, ⟨e.toLinearEquiv⟩⟩
+
+/-- Each basis vector is the class of its labelled simple. -/
+@[simp]
+theorem simpleClassBasis_apply (i : I) :
+    D.simpleClassBasis i = ExactK0.of (FGModuleCat.of R (D.L i)) := by
+  rw [simpleClassBasis]
+  exact TauCeti.simpleClassBasis_apply _ _ _ i
+
+/-- The coordinate at `i` counts the composition factors isomorphic to `D.L i`. -/
+@[simp]
+theorem simpleClassBasis_repr_apply (x : ExactK0 (finiteModulesExactStructure R)) (i : I) :
+    D.simpleClassBasis.repr x i = jordanHolderCoordinate R (D.L i) x := by
+  rw [simpleClassBasis]
+  exact TauCeti.simpleClassBasis_repr_apply _ _ _ x i
+
+end TauCeti.LabelledCovers

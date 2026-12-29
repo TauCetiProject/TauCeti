@@ -16,6 +16,8 @@ When every object is filtered by a family with linearly independent classes, the
 classes form an integral basis. The coordinates of an object in this basis are exactly
 its flag multiplicities. More generally, to read the coordinates of one filtered
 object in a given basis we only need the basis vectors to be the prescribed classes.
+For a full abelian subcategory, `Module.Basis.repr_eq_card_of_isLabeling_ι` also
+counts the labels of a flag in the ambient category.
 -/
 
 public section
@@ -76,6 +78,30 @@ theorem _root_.Module.Basis.repr_of_hasFiniteFlag (b : Module.Basis ι ℤ (Exac
     simp only [a, ← hb, b.repr_self, Finsupp.single_eq_of_ne hj.symm]
   have diag : a.obj (Θ i) = 1 := by simp only [a, ← hb, b.repr_self, Finsupp.single_eq_same]
   exact (hX.obj_eq_nsmul_multiplicities a i off).trans (by rw [diag, nsmul_eq_mul, mul_one])
+
+/-- Coordinates in a full abelian subcategory can be read from a flag in the ambient
+category. Each piece lifts with its original label, so no independence assumption on
+the images of the basis vectors in the ambient Grothendieck group is needed. -/
+theorem _root_.Module.Basis.repr_eq_card_of_isLabeling_ι [DecidableEq ι]
+    {A : Type*} [Category* A] [Abelian A] {Q : ObjectProperty A}
+    [Q.IsClosedUnderKernels] [Q.IsClosedUnderCokernels] [Q.IsClosedUnderFiniteProducts]
+    [EssentiallySmall.{w} Q.FullSubcategory]
+    {E : ExactStructure Q.FullSubcategory} {Θ : ι → Q.FullSubcategory} {X : Q.FullSubcategory}
+    (b : Module.Basis ι ℤ (ExactK0 E)) (hE : E = abelian Q.FullSubcategory)
+    (hb : ∀ i, b i = of (Θ i))
+    {P : ObjectProperty A} {n : ℕ} {F : FiniteFlag (abelian A) P X.obj n} {l : Fin n → ι}
+    (hl : F.IsLabeling (fun i ↦ (Θ i).obj) l) (i : ι) :
+    b.repr (of X) i = ((Finset.univ.filter fun k ↦ l k = i).card : ℤ) := by
+  subst E
+  have e := (FiniteFlag.isLabeling_iff ..).mp hl
+  obtain ⟨G, hG⟩ := F.exists_inverseImage_ι fun k ↦
+    Q.prop_of_iso (e k).some.symm (Θ (l k)).property
+  have hl' : G.IsLabeling Θ l := (FiniteFlag.isLabeling_iff ..).mpr fun k ↦
+    ⟨Q.isoMk (eqToIso (hG k) ≪≫ (e k).some)⟩
+  have hs := b.linearIndependent.restrict_scalars' ℕ
+  rw [funext hb] at hs
+  rw [b.repr_of_hasFiniteFlag hb hl'.hasFiniteFlag,
+    hl'.hasFiniteFlag.multiplicities_apply_eq_card hs hl']
 
 /-- The basis from the filtration reads off every multiplicity. -/
 @[simp]
