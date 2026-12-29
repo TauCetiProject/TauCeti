@@ -9,6 +9,12 @@ public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
+import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Expansion
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Mellin
@@ -18,6 +24,7 @@ import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Diagonal.Regularized
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.OfReal
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # The incomplete Gamma functions near the transition point
@@ -73,9 +80,6 @@ it is the scaled integral of `t^a e^{−t}` and of `t^{−a} e^t` from `a` to `a
 private def phaseIntegral (c a y : ℝ) : ℝ :=
   ∫ s in (0 : ℝ)..y, Real.exp (c * a * (√(2 / a) * s - Real.log (1 + √(2 / a) * s)))
 
-private theorem sqrt_two_mul_eq {a : ℝ} (ha : 0 < a) : √(2 * a) = a * √(2 / a) := by
-  rw [(by field_simp : 2 * a = a ^ 2 * (2 / a)), Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha.le]
-
 private theorem sqrt_two_mul_mul_phaseIntegral (c : ℝ) {a : ℝ} (ha : 0 < a) (y : ℝ) :
     √(2 * a) * phaseIntegral c a y =
       ∫ t in a..(a + √(2 * a) * y), Real.exp (c * (t - a - a * Real.log (t / a))) := by
@@ -86,7 +90,7 @@ private theorem sqrt_two_mul_mul_phaseIntegral (c : ℝ) {a : ℝ} (ha : 0 < a) 
   congr 1
   refine intervalIntegral.integral_congr fun s _ => ?_
   have h1 : (a + a * √(2 / a) * s) / a = 1 + √(2 / a) * s := by field_simp
-  simp only [sqrt_two_mul_eq ha, h1]
+  simp only [Real.sqrt_mul_eq_mul_sqrt_div 2 ha.le, h1]
   ring_nf
 
 /-- The two-term approximation of `phaseIntegral`, in closed form. -/
@@ -166,11 +170,8 @@ private theorem isBigO_phaseIntegral_sub {c : ℝ} (hc : c ≠ 0) (Y : ℝ) :
 
 /-- A continuous function of `y` alone is bounded for `y` in a bounded interval. -/
 private theorem isBigO_one_comp_snd {g : ℝ → ℝ} (hg : Continuous g) (Y : ℝ) :
-    (fun q : ℝ × ℝ => g q.2) =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun _ => (1 : ℝ) := by
-  obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (hg.continuousOn (s := Icc (-Y) Y))
-  refine IsBigO.of_bound C ?_
-  rw [eventually_prod_principal_iff]
-  exact Eventually.of_forall fun a y hy => by simpa using hC y hy
+    (fun q : ℝ × ℝ => g q.2) =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun _ => (1 : ℝ) :=
+  (hg.continuousOn.isBigO_principal isCompact_Icc (c := (1 : ℝ)) (by norm_num)).comp_snd atTop
 
 private theorem isBigO_phaseIntegral_one {c : ℝ} (hc : c ≠ 0) (Y : ℝ) :
     (fun q : ℝ × ℝ => phaseIntegral c q.1 q.2) =O[atTop ×ˢ 𝓟 (Icc (-Y) Y)] fun _ => (1 : ℝ) := by
@@ -244,11 +245,10 @@ private theorem regularizedGamma_add_one_eq_add_phaseIntegral {a y : ℝ} (ha : 
   set x := a + √(2 * a) * y with hxdef
   have hpos {t : ℝ} (ht : t ∈ uIcc a x) : 0 < t := lt_of_lt_of_le (lt_min ha hx) ht.1
   have hFTC : ∫ t in a..x, t ^ (a + 1 - 1) * Real.exp (-t) / Real.Gamma (a + 1) =
-      regularizedGamma (a + 1) x - regularizedGamma (a + 1) a := by
-    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t ht => hasDerivAt_regularizedGamma (by linarith) (hpos ht)) ?_
-    refine ContinuousOn.intervalIntegrable (((ContinuousOn.rpow_const continuousOn_id fun t ht =>
-      Or.inl (hpos ht).ne').mul (by fun_prop)).div_const _)
+      regularizedGamma (a + 1) x - regularizedGamma (a + 1) a :=
+    intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun t ht => hasDerivAt_regularizedGamma (by linarith) (hpos ht))
+      ((intervalIntegrable_rpow_mul_exp_neg (p := a + 1 - 1) (by linarith) a x).div_const _)
   have hcongr : ∫ t in a..x, t ^ (a + 1 - 1) * Real.exp (-t) / Real.Gamma (a + 1) =
       a ^ a * Real.exp (-a) / Real.Gamma (a + 1) *
         ∫ t in a..x, Real.exp (-1 * (t - a - a * Real.log (t / a))) := by
@@ -329,29 +329,24 @@ theorem _root_.Complex.regularizedGamma_transition_isBigO (Y : ℝ) :
 /-- The direction `e^{−2πi/3}` of the ray of integration. -/
 private def rayDir : ℂ := cexp ((-(2 * π / 3) : ℝ) * I)
 
+private theorem rayDir_eq : rayDir = cexp (-(2 * π * I / 3)) := by
+  rw [rayDir]
+  push_cast
+  ring_nf
+
 private theorem norm_rayDir : ‖rayDir‖ = 1 := norm_exp_ofReal_mul_I _
 
 private theorem rayDir_re : rayDir.re = -1 / 2 := by
-  rw [rayDir, exp_ofReal_mul_I_re, Real.cos_neg, (by ring : 2 * π / 3 = π - π / 3), Real.cos_pi_sub,
-    Real.cos_pi_div_three]
-  norm_num
+  simp [rayDir_eq, exp_neg_two_pi_mul_I_div_three]
 
 private theorem rayDir_im_neg : rayDir.im < 0 := by
-  rw [rayDir, exp_ofReal_mul_I_im, Real.sin_neg, neg_lt_zero]
-  exact Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
+  simp [rayDir_eq, exp_neg_two_pi_mul_I_div_three]
 
 private theorem rayDir_pow_three : rayDir ^ 3 = 1 := by
-  rw [rayDir, ← exp_natCast_mul, exp_eq_one_iff]
-  exact ⟨-1, by push_cast; ring⟩
-
-private theorem rayDir_im_sq : rayDir.im ^ 2 = 3 / 4 := by
-  have h := sq_norm_sub_sq_re rayDir
-  rw [norm_rayDir, rayDir_re] at h
-  linarith
+  rw [rayDir_eq, exp_neg_two_pi_mul_I_div_three_pow_three]
 
 private theorem rayDir_sq_re : (rayDir ^ 2).re = -1 / 2 := by
-  rw [sq, mul_re, ← sq, ← sq, rayDir_re, rayDir_im_sq]
-  norm_num
+  simp [rayDir_eq, exp_neg_two_pi_mul_I_div_three_sq, exp_two_pi_mul_I_div_three]
 
 /-- The scaled integral of `e^{a (t − log(1 + t))}` along the ray `arg t = −2π/3`. -/
 private def rayIntegral (a : ℝ) : ℂ :=
@@ -363,7 +358,7 @@ private theorem upperIncompleteGammaLog_one_sub_log_add_pi_mul_I {a : ℝ} (ha :
     upperIncompleteGammaLog (1 - a) (Real.log a + π * I) =
       cexp ((1 - a) * (Real.log a + π * I) + a) * ((√a)⁻¹ : ℝ) * rayIntegral a := by
   have hw : cexp (Real.log a + π * I) = -a := by
-    rw [exp_add, exp_pi_mul_I, ← ofReal_exp, Real.exp_log ha, mul_neg_one]
+    rw [exp_add_pi_mul_I, exp_ofReal_log ha]
   have hπ := Real.pi_pos
   rw [upperIncompleteGammaLog_eq_exp_mul_rayLaplace (θ := -(2 * π / 3)) (1 - a)
     (by rw [abs_neg, abs_of_pos (by positivity)]; linarith)
@@ -378,12 +373,9 @@ private theorem upperIncompleteGammaLog_one_sub_log_add_pi_mul_I {a : ℝ} (ha :
     (fun r : ℝ => cexp (a * (r * rayDir - log (1 + r * rayDir)))) 0 hs
   rw [mul_zero] at h
   rw [h, real_smul, ← mul_assoc, ← ofReal_mul, mul_inv_cancel₀ hs.ne', ofReal_one, one_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => ?_
-  have hne : (1 : ℂ) + r * rayDir ≠ 0 := by
-    intro h0
-    have := congrArg im h0
-    simp only [add_im, one_im, im_ofReal_mul, zero_add, zero_im] at this
-    exact (mul_neg_of_pos_of_neg hr rayDir_im_neg).ne this
+  refine setIntegral_congr_fun measurableSet_Ioi fun r _ => ?_
+  have hne : (1 : ℂ) + r * rayDir ≠ 0 :=
+    slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane rayDir_im_neg.ne r)
   simp only [smul_eq_mul]
   rw [cpow_def_of_ne_zero hne, ← exp_add]
   ring_nf
@@ -392,9 +384,8 @@ private theorem upperIncompleteGammaLog_one_sub_log_add_pi_mul_I {a : ℝ} (ha :
 private theorem norm_cexp_rayDir_le {a u : ℝ} (ha : 0 ≤ a) (hu : 1 / 8 ≤ u) :
     ‖cexp (a * (u * rayDir - log (1 + u * rayDir)))‖ ≤ Real.exp (-(a * u / 32)) := by
   have hsq : ‖1 + u * rayDir‖ ^ 2 = 1 - u + u ^ 2 := by
-    rw [← normSq_eq_norm_sq, normSq_apply]
-    simp only [add_re, one_re, add_im, one_im, re_ofReal_mul, im_ofReal_mul, rayDir_re]
-    linear_combination u ^ 2 * rayDir_im_sq
+    rw [norm_one_add_ofReal_mul_sq, rayDir_re, norm_rayDir]
+    ring
   have hpos : 0 < 1 - u + u ^ 2 := by nlinarith [sq_nonneg (u - 1 / 2)]
   have hlog : -(15 / 16 * u) ≤ 2 * Real.log ‖1 + u * rayDir‖ := by
     have h2 : 2 * Real.log ‖1 + u * rayDir‖ = Real.log (‖1 + u * rayDir‖ ^ 2) := by
@@ -418,10 +409,8 @@ private theorem integrableOn_rayWeight : IntegrableOn rayWeight (Ioi 0) := by
       |>.congr_fun (fun s _ => ?_) measurableSet_Ioi
     ring_nf
   have h2 (k : ℕ) : IntegrableOn (fun s : ℝ => s ^ k * Real.exp (-(s / 32))) (Ioi 0) := by
-    refine (integrableOn_rpow_mul_exp_neg_mul_rpow (s := k) (p := 1) (b := 1 / 32)
-      (by linarith [k.cast_nonneg (α := ℝ)]) one_pos (by norm_num)).congr_fun
+    refine (integrableOn_pow_mul_exp_neg_mul_Ioi k (b := 1 / 32) (by norm_num)).congr_fun
       (fun s _ => ?_) measurableSet_Ioi
-    simp only [Real.rpow_natCast, Real.rpow_one]
     ring_nf
   refine ((((h1 2).add (h1 4)).add (h1 6)).add (((h2 2).add (h2 4)).add (h2 6))).congr_fun
     (fun s _ => ?_) measurableSet_Ioi
@@ -444,7 +433,7 @@ private theorem norm_cexp_rayDir_sub_le_of_le {a s u : ℝ} (ha : 0 < a) (hs : 0
       a⁻¹ * (s ^ 4 + s ^ 6) * Real.exp (-(s ^ 2 / 8)) := by
   have hu0 : 0 < u := hu ▸ by positivity
   have hu2 : u ^ 2 = s ^ 2 * a⁻¹ := by
-    rw [hu, mul_pow, inv_pow, Real.sq_sqrt ha.le, mul_comm]
+    rw [hu, Real.inv_sqrt_mul_sq ha.le, div_eq_mul_inv]
   have hau : a * u ^ 2 = s ^ 2 := by rw [hu2]; field_simp
   have hau3 : a * u ^ 3 = (√a)⁻¹ * s ^ 3 := by
     rw [pow_succ, ← mul_assoc, hau, hu]
@@ -541,11 +530,9 @@ private theorem integral_cexp_rayDir :
   have h3 := rayDir_pow_three
   have hne : rayDir ≠ 0 := exp_ne_zero _
   have hsq : ((√(2 * π) : ℝ) : ℂ) ^ 2 = 2 * π := by
-    rw [← ofReal_pow, Real.sq_sqrt (by positivity)]
-    push_cast
-    rfl
-  have hhalf : (√(2 * π) : ℝ) = 2 * √(π / 2) := by
-    rw [(by ring : 2 * π = 2 ^ 2 * (π / 2)), Real.sqrt_mul (by positivity), Real.sqrt_sq two_pos.le]
+    exact_mod_cast sq_ofReal_sqrt Real.two_pi_pos.le
+  have hhalf : √(2 * π) = 2 * √(π / 2) := by
+    rw [mul_comm, Real.sqrt_mul_eq_mul_sqrt_div π two_pos.le]
   -- `π / b` is the square of `u = -i e^{−4πi/3} √(2π)`, which lies in the right half-plane
   have hu : (π : ℂ) / (-(rayDir ^ 2) / 2) = (-(I * rayDir ^ 2 * (√(2 * π) : ℝ))) ^ 2 := by
     rw [neg_sq, mul_pow, mul_pow, I_sq, hsq]
@@ -649,9 +636,7 @@ private theorem upperIncompleteGammaLog_transition_eq {a y : ℝ} (ha : 0 < a)
       HasDerivAt (fun t : ℝ => upperIncompleteGammaLog (1 - a) (Real.log t + π * I))
         (cexp (-(π * I * a)) * (Real.exp (t - a * Real.log t) : ℝ)) t := by
     have ht0 := hpos ht
-    have hcexp : cexp (Real.log t) = t := by rw [← ofReal_exp, Real.exp_log ht0]
-    have hw : cexp (Real.log t + π * I) = -t := by
-      rw [exp_add, exp_pi_mul_I, hcexp, mul_neg_one]
+    have hw : cexp (Real.log t + π * I) = -t := by rw [exp_add_pi_mul_I, exp_ofReal_log ht0]
     refine ((hasDerivAt_upperIncompleteGammaLog (1 - a) (Real.log t + π * I)).comp t
       ((Real.hasDerivAt_log ht0.ne').ofReal_comp.add_const (π * I))).congr_deriv ?_
     have he : (1 - a) * (Real.log t + π * I) - -(t : ℂ) =
@@ -659,7 +644,7 @@ private theorem upperIncompleteGammaLog_transition_eq {a y : ℝ} (ha : 0 < a)
       push_cast
       ring
     have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht0.ne'
-    rw [hw, he, exp_add _ (π * I), exp_pi_mul_I, exp_add _ (Real.log t : ℂ), hcexp, exp_add,
+    rw [hw, he, exp_add_pi_mul_I, exp_add _ (Real.log t : ℂ), exp_ofReal_log ht0, exp_add,
       ofReal_inv, ofReal_exp]
     field_simp
   have hcont : ContinuousOn
@@ -694,37 +679,31 @@ private theorem cpow_mul_tricomiIncompleteGamma_transition_eq {a y : ℝ} (ha : 
         (√2 * phaseIntegral 1 a y - rayIntegral a)) - cexp (π * I * a) := by
   have hV := upperIncompleteGammaLog_transition_eq ha hx
   set x := a + √(2 * a) * y
-  have hcexp {t : ℝ} (ht : 0 < t) : cexp (Real.log t) = t := by
-    rw [← ofReal_exp, Real.exp_log ht]
   have hD := upperIncompleteGammaLog_div_Gamma (1 - a) (Real.log x + π * I)
   have hpow : cexp ((1 - a) * (Real.log x + π * I)) = -((x : ℂ) ^ (1 - (a : ℂ)) *
       cexp (-(π * I * a))) := by
     have he : (1 - a) * (Real.log x + π * I) =
         Real.log x * (1 - (a : ℂ)) + -(π * I * a) + π * I := by ring
-    rw [he, exp_add _ (π * I), exp_pi_mul_I, exp_add, cpow_def_of_ne_zero (ofReal_ne_zero.2 hx.ne'),
+    rw [he, exp_add_pi_mul_I, exp_add, cpow_def_of_ne_zero (ofReal_ne_zero.2 hx.ne'),
       ← ofReal_log hx.le]
-    ring
   have hbase : cexp ((1 - a) * (Real.log a + π * I) + a) =
       -(a * (Real.exp (a - a * Real.log a) : ℝ) * cexp (-(π * I * a))) := by
     have he : (1 - a) * (Real.log a + π * I) + a =
         Real.log a + ((a - a * Real.log a : ℝ) : ℂ) + -(π * I * a) + π * I := by
       push_cast
       ring
-    rw [he, exp_add _ (π * I), exp_pi_mul_I, exp_add, exp_add, hcexp ha, ofReal_exp]
-    ring
+    rw [he, exp_add_pi_mul_I, exp_add, exp_add, exp_ofReal_log ha, ofReal_exp]
   have hS : a ^ (1 / 2 - a) * Real.exp a = √a * Real.exp (a - a * Real.log a) := by
     rw [Real.rpow_sub ha, ← Real.sqrt_eq_rpow, Real.exp_sub, Real.rpow_def_of_pos ha,
       mul_comm (Real.log a)]
     ring
   have ha2 : (a : ℂ) * ((√a)⁻¹ : ℝ) = (√a : ℝ) := by
     rw [← ofReal_mul, ← div_eq_mul_inv, Real.div_sqrt]
-  have hee : cexp (-(π * I * a)) * cexp (π * I * a) = 1 := by
-    rw [← exp_add, neg_add_cancel, exp_zero]
+  have hee := exp_neg_mul_exp (π * I * a)
   rw [div_eq_mul_inv, inv_Gamma_one_sub ha, hV, upperIncompleteGammaLog_one_sub_log_add_pi_mul_I ha,
-    hbase, hpow, exp_add, exp_pi_mul_I, hcexp hx, Real.sqrt_mul zero_le_two] at hD
+    hbase, hpow, exp_add_pi_mul_I, exp_ofReal_log hx, Real.sqrt_mul zero_le_two] at hD
   rw [hS]
   push_cast at hD ha2 ⊢
-  rw [mul_neg_one] at hD
   generalize cexp (π * I * a) = e at hee ⊢
   generalize cexp (-(π * I * a)) = e' at hee hD
   generalize cexp (a - a * (Real.log a : ℂ)) = K at hD ⊢
@@ -763,15 +742,16 @@ theorem _root_.Complex.tricomiIncompleteGamma_transition_isBigO (Y : ℝ) :
   refine (hsin.mul (((h1.congr_right fun _ => mul_one _).add h2).sub h3)).congr' ?_
     (Eventually.of_forall fun _ => one_mul _)
   filter_upwards [eventually_transition_pos Y] with q ⟨ha, hx⟩
-  have hsa : (√q.1 : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 ha).ne'
-  have hsπ : (√π : ℂ) ^ 2 = π := by rw [← ofReal_pow, Real.sq_sqrt Real.pi_pos.le]
-  have hs2 : (√2 : ℂ) ^ 2 = 2 := by rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
+  have hsa : (√q.1 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero ha
+  have hsπ : (√π : ℂ) ^ 2 = π := sq_ofReal_sqrt Real.pi_pos.le
+  have hs2 : (√2 : ℂ) ^ 2 = 2 := sq_ofReal_sqrt_two
   have hexp : cexp (π * I * q.1) = Real.cos (π * q.1) + Real.sin (π * q.1) * I := by
     rw [ofReal_cos, ofReal_sin, ← exp_mul_I]
     push_cast
     ring_nf
   have hee : (Real.exp (-q.2 ^ 2) : ℂ) * Real.exp (q.2 ^ 2) = 1 := by
-    rw [← ofReal_mul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, ofReal_one]
+    push_cast
+    exact exp_neg_mul_exp _
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   simp only [Function.comp_apply]
   rw [cpow_mul_tricomiIncompleteGamma_transition_eq ha hx, hexp, dawson_ofReal,

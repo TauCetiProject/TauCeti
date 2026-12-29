@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
 
 /-!
@@ -182,8 +183,6 @@ theorem abs_exp_mul_sub_log_one_add_sub_le (c : ℝ) {a s : ℝ} (hs : 32 * s ^ 
 /-- To the left of the saddle point the integrand is dominated by the Gaussian. -/
 private theorem exp_mul_log_sub_le {a s : ℝ} (ha : 0 < a) (hs : -√(a / 2) < s) (hs0 : s ≤ 0) :
     exp (a * log (1 + s * √(2 / a)) - s * √(2 * a)) ≤ exp (-s ^ 2) := by
-  have hmul : √(2 * a) = a * √(2 / a) := by
-    rw [(by field_simp : 2 * a = a ^ 2 * (2 / a)), sqrt_mul (sq_nonneg a), sqrt_sq ha.le]
   have hx1 : -1 < s * √(2 / a) := by
     have h : √(a / 2) * √(2 / a) = 1 := by
       rw [← sqrt_mul (by positivity), div_mul_div_comm, mul_comm a, div_self (by positivity),
@@ -200,7 +199,7 @@ private theorem exp_mul_log_sub_le {a s : ℝ} (ha : 0 < a) (hs : -√(a / 2) < 
     linarith
   have h := mul_le_mul_of_nonneg_left hlog ha.le
   have h2 : a * (s * √(2 / a) - (s * √(2 / a)) ^ 2 / 2) = s * √(2 * a) - s ^ 2 := by
-    rw [hmul, mul_pow, sq_sqrt (by positivity)]
+    rw [sqrt_mul_eq_mul_sqrt_div 2 ha.le, mul_pow, sq_sqrt (by positivity)]
     field_simp
   exact exp_le_exp.2 (by linarith)
 
@@ -216,7 +215,7 @@ private theorem abs_exp_mul_log_sub_gaussian_le_of_lt {a s : ℝ} (ha : 0 < a) (
     linarith
   have hcub : |2 * √2 / 3 * s ^ 3 / √a| ≤ 1 / 2 + s ^ 6 * a⁻¹ := by
     have h3 : (2 * √2 / 3 * s ^ 3 / √a) ^ 2 = 8 / 9 * (s ^ 6 * a⁻¹) := by
-      rw [div_pow, mul_pow, div_pow, mul_pow, sq_sqrt zero_le_two, sq_sqrt ha.le]
+      rw [div_sqrt_sq ha.le, mul_pow, div_pow, mul_pow, sq_sqrt zero_le_two]
       ring
     refine abs_le_of_sq_le_sq ?_ (by positivity)
     rw [h3]
@@ -256,8 +255,7 @@ theorem exists_abs_exp_mul_log_sub_gaussian_le :
     have h := abs_exp_mul_sub_log_one_add_sub_le (-1) hsmall
     have hphase : a * log (1 + s * √(2 / a)) - s * √(2 * a) =
         -1 * a * (√(2 / a) * s - log (1 + √(2 / a) * s)) := by
-      rw [(by field_simp : 2 * a = a ^ 2 * (2 / a)), sqrt_mul (sq_nonneg a), sqrt_sq ha.le,
-        mul_comm s √(2 / a)]
+      rw [sqrt_mul_eq_mul_sqrt_div 2 ha.le, mul_comm s √(2 / a)]
       ring
     have hgauss : exp (-1 * s ^ 2) * (1 - -1 * (2 * √2 / 3) * s ^ 3 / √a) =
         exp (-s ^ 2) * (1 + 2 * √2 / 3 * s ^ 3 / √a) := by ring_nf
