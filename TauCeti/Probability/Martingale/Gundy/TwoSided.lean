@@ -567,7 +567,7 @@ private theorem tsum_lintegral_crossingJump_le (hf : Martingale f ℱ μ) (n : �
         exact hf.martingaleOnCover.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i)
           (fun i ↦ by omega) (fun i ↦ hC _) fun i j hij ↦ by
             have hij' : n - (i : ℤ) ≠ n - j := by omega
-            exact pairwise_disjoint_firstCrossingSet _ _ hij'
+            exact Disjoint.aedisjoint (pairwise_disjoint_firstCrossingSet _ _ hij')
 
 /-- Markov's inequality for the compensator rests on `‖Aₙ‖₁ ≤ 2‖fₙ‖₁`. -/
 private theorem lintegral_compensator_le (hf : Martingale f ℱ μ) (n : ℤ) :
@@ -654,7 +654,7 @@ private theorem lintegral_tsum_stopSet_le (hf : Martingale f ℱ μ) (n : ℤ) :
     (ℱ.le _ _ (hS i))]
   simp_rw [lintegral_indicator (ℱ.le _ _ (hS _))]
   exact hf.martingaleOnCover.tsum_setLIntegral_eNorm_le (fun i : ℕ ↦ n - i) (fun i ↦ by omega)
-    hS (disjoint_disjointed _)
+    hS (Pairwise.aedisjoint (disjoint_disjointed _))
 
 private theorem integrable_badPart (hf : Martingale f ℱ μ) {u : Ω → E}
     (hu : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atBot (𝓝 (u ω))) (n : ℤ) :
