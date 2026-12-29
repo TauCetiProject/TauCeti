@@ -67,10 +67,8 @@ theorem jump_turingReducible (hG : G.IsOneGeneric) :
   let init (n : ℕ) : List Bool := (List.range n).map fun z => decide (z ∈ G)
   have hinit : ComputableIn {O} init := by
     have hbit : ComputableIn {O} fun z => decide (z ∈ G) :=
-      ((Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp <|
-        (G.turingReducible_iff_computableIn_indicator O).1
-          (oracle_turingReducible_turingJoin_left _ _)).of_eq fun z => by
-            by_cases hz : z ∈ G <;> simp [hz]
+      (G.turingReducible_iff_computableIn_decide_mem O).1
+        (oracle_turingReducible_turingJoin_left _ _)
     exact (ComputableIn₂.list_range_map (f := fun (_ : ℕ) z => decide (z ∈ G))
       (hbit.comp ComputableIn.snd)).comp (ComputableIn.id.pair ComputableIn.id)
   -- `∅′` decides the two c.e. halting predicates for finite strings
@@ -101,12 +99,9 @@ theorem jump_turingReducible (hG : G.IsOneGeneric) :
       obtain ⟨k, hk⟩ := (Nat.find_spec (hex e)).resolve_right (not_not.2 he)
       obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hk
       exact mem_jump.2 <| Part.dom_iff_mem.2 ⟨_, Code.mem_eval_oracle_of_evaln_bitAnswers hext hd⟩
-  refine (G.jump.turingReducible_iff_computableIn_indicator O).2 ?_
-  refine (Primrec.dom_bool Bool.toNat).computableIn.comp ((hdec Code.rePred_hasConvergentExt).comp
-    (ComputableIn.id.pair (ComputableIn.find hP hex))) |>.of_eq fun e => ?_
-  by_cases he : e ∈ G.jump
-  · simp [indicator_of_mem he, (hiff e).1 he]
-  · simp [indicator_of_notMem he, mt (hiff e).2 he]
+  exact (G.jump.turingReducible_iff_computableIn_decide_mem O).2 <|
+    ((hdec Code.rePred_hasConvergentExt).comp
+      (ComputableIn.id.pair (ComputableIn.find hP hex))).of_eq fun e => by simp [hiff]
 
 /-- **The jump of a `1`-generic set.** If `G` is `1`-generic, then `G′` is Turing equivalent to
 `G ⊕ ∅′`. -/

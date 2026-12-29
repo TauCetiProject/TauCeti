@@ -39,6 +39,8 @@ integrability in place of finite dimensionality, as in Bao and Wang. Lusztig and
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.tower_top`: change of the ring `A`. A based
   module over `ℤ[v, v⁻¹]` is one over `ℚ[v, v⁻¹]`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.mono_index`: restriction to fewer simple roots.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBasedModule.isCrystalBasis_univ`: the crystal basis of a
+  module that is based for all simple roots, with operators indexed by the simple roots.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.eq_of_sub_mem_smul_integers_infty`: over
   `k(v)`, for `ψ` semilinear for `v ↦ v⁻¹` and a ring `A` of Laurent polynomials, the vector `b j`
   is the only `ψ`-invariant vector of the `A`-span of `b` that is congruent to `b j` modulo `v⁻¹`
@@ -99,6 +101,17 @@ theorem mono_index (h : IsBasedModule hM hgen A O ψ b) {J' : Set ι} (hJ : J' �
   __ := h.toIsBarBasis
   -- `Set.inclusion hJ i` is the same simple root as `i`, by definition.
   isCrystalBasis := h.isCrystalBasis.comp_index (Set.inclusion hJ)
+
+/-- The crystal basis of a module that is based for all simple roots, for generic `q`, with
+operators indexed by the simple roots. -/
+theorem isCrystalBasis_univ (hM : IsIntegrable D q M) (hq : IsGenericQuantumParameter q)
+    (h : IsBasedModule (hM.isIntegrableAlong Set.univ) (fun i _ => hq.pow (D.symmetrizer_pos i))
+      A O ψ b) :
+    IsCrystalBasis
+      (fun i => lusztigF D q M i (hM.isIntegrableAlong {i}) (hq.pow (D.symmetrizer_pos i)))
+      (fun i => lusztigE D q M i (hM.isIntegrableAlong {i}) (hq.pow (D.symmetrizer_pos i)))
+      (weightSpace D q M) (span O (Set.range b)) (Set.range b) :=
+  h.isCrystalBasis.comp_index fun i => ⟨i, Set.mem_univ i⟩
 
 /-- **Change of rings.** The semiring `A` can be replaced by an `A`-algebra between `A` and `K`. For
 example, a based module over `ℤ[v, v⁻¹]` is one over `ℚ[v, v⁻¹]`. -/

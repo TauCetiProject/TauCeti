@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
+public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.DirectLimit
 public import TauCeti.RingTheory.Huber.DirectLimit
 public import TauCeti.RingTheory.Huber.Continuous.OfCofinal
 public import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
+
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Completion.Homeomorph
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The adic spectrum of a directed colimit of Huber pairs
@@ -60,12 +64,18 @@ input.
   `TauCeti.ValuationSpectrum.range_pi_spaComap`,
   `TauCeti.ValuationSpectrum.spaDirectLimitHomeomorph`: `Spa(L, L⁺)` is homeomorphic to the
   inverse limit of the `Spa(Aᵢ, Aᵢ⁺)`.
+* `TauCeti.ValuationSpectrum.spaCompletedDirectLimitHomeomorph`: under the hypotheses of
+  `spaDirectLimitHomeomorph`, for a Huber ring with a compatible uniform structure, the same
+  comparison holds after taking the integral closure of the plus ring and completing the pair.
 * `TauCeti.ValuationSpectrum.spaTateDirectLimitHomeomorph`: the same for a colimit of Tate pairs
   with the `ϖ'`-adic topology.
 * `TauCeti.ValuationSpectrum.exists_spaComap_preimage_rationalSubset`: rational subsets of
   `Spa(L, L⁺)` come from a finite stage.
 
 ## References
+
+* P. Scholze, J. Weinstein, *Moduli of p-divisible groups*, §2.4, Proposition 2.4.2.
+* T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Proposition 7.48.
 
 * K. S. Kedlaya, R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   §2.6, Remark 2.6.3.
@@ -248,6 +258,59 @@ theorem spaComap_spaDirectLimitHomeomorph_symm_apply
     hLplus, Homeomorph.apply_symm_apply]
 
 end Spa
+
+section Completion
+
+open Huber UniformSpace
+
+variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
+  {ψ : ∀ i, A i →+* R} (Aplus : ∀ i, Subring (A i)) (Rplus : Subring R)
+  (hψc : ∀ i, Continuous (ψ i)) (hψplus : ∀ i, ∀ a ∈ Aplus i, ψ i a ∈ Rplus)
+  [IsDirectedOrder ι] (hψt : ∀ i j (h : i ≤ j) a, ψ j (t i j h a) = ψ i a)
+  (hcover : ∀ x : R, ∃ i a, ψ i a = x) [∀ i, ContinuousConstSMul (A i)ᵐᵒᵖ (A i)]
+  (ht : ∀ i j (h : i ≤ j), Continuous (t i j h))
+  (htplus : ∀ i j (h : i ≤ j), ∀ a ∈ Aplus i, t i j h a ∈ Aplus j)
+  [DirectedSystem A fun i j h ↦ t i j h]
+  (hker : ∀ i (a b : A i), ψ i a = ψ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
+  (P : Huber.PairOfDefinition R)
+  (hP : ∀ a ∈ P.idealOfDefinition, ∃ i, ∃ y : A i, IsTopologicallyNilpotent y ∧ ψ i y = a)
+  (hRplus : ∀ x ∈ Rplus, ∃ i, ∃ a ∈ Aplus i, ψ i a = x)
+
+/-- **The adic spectrum of a completed directed colimit.** Under the hypotheses of
+`spaDirectLimitHomeomorph`, let the colimit `R` be a Huber ring with a compatible uniform structure.
+Let `Rplus` be the union of the images of the stage plus rings. Give the completion the closure
+of the image of the integral closure of `Rplus` in `R` as plus ring. Restriction to the stages
+identifies its adic spectrum with the space of compatible families of points. -/
+noncomputable def spaCompletedDirectLimitHomeomorph :
+    spa (completionPlus (integralClosure Rplus R).toSubring) ≃ₜ
+      {w : ∀ i, spa (Aplus i) | ∀ i j (h : i ≤ j),
+        spaComap (t i j h) (ht i j h) (Aplus i) (Aplus j) (htplus i j h) (w j) = w i} :=
+  letI : IsHuberRing R := ⟨⟨P⟩⟩
+  (spaCompletionHomeomorph _).trans ((Homeomorph.setCongr (spa_integralClosure Rplus)).trans
+    (spaDirectLimitHomeomorph Aplus Rplus hψc hψplus hψt hcover ht htplus hker P hP hRplus))
+
+/-- The valuation at stage `i` is the pullback along `Aᵢ → R → R̂`. -/
+@[simp]
+theorem spaCompletedDirectLimitHomeomorph_apply_coe
+    (v : spa (completionPlus (integralClosure Rplus R).toSubring)) (i : ι) :
+    ((spaCompletedDirectLimitHomeomorph Aplus Rplus hψc hψplus hψt hcover ht htplus hker P hP
+      hRplus v : ∀ i, spa (Aplus i)) i).val = comap (Completion.coeRingHom.comp (ψ i)) v.val := by
+  simp only [spaCompletedDirectLimitHomeomorph, Homeomorph.trans_apply,
+    spaDirectLimitHomeomorph_apply_coe, spaComap_val, Homeomorph.setCongr_apply,
+    spaCompletionHomeomorph_apply, comap_comap]
+
+/-- Restricting the valuation glued from a compatible family to stage `i` recovers its valuation. -/
+@[simp]
+theorem comap_spaCompletedDirectLimitHomeomorph_symm_apply
+    (w : {w : ∀ i, spa (Aplus i) | ∀ i j (h : i ≤ j),
+      spaComap (t i j h) (ht i j h) (Aplus i) (Aplus j) (htplus i j h) (w j) = w i}) (i : ι) :
+    comap (Completion.coeRingHom.comp (ψ i))
+      ((spaCompletedDirectLimitHomeomorph Aplus Rplus hψc hψplus hψt hcover ht htplus hker P hP
+        hRplus).symm w).val = ((w : ∀ i, spa (Aplus i)) i).val := by
+  rw [← spaCompletedDirectLimitHomeomorph_apply_coe Aplus Rplus hψc hψplus hψt hcover ht htplus
+    hker P hP hRplus, Homeomorph.apply_symm_apply]
+
+end Completion
 
 section Tate
 
