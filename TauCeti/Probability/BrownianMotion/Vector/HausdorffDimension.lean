@@ -63,6 +63,12 @@ inside each member of a countable basis gives a single null set outside which al
 times have an image of dimension `min 2 d`. The interior cannot be replaced by density: the image
 of a countable set is countable, of dimension `0`.
 
+*Sets of times with nonempty interior.* Such a set has dimension `1` and contains a member of any
+basis of the topology of `ℝ≥0`. Applying the lower bound to one compact set with nonempty interior
+inside each member of a countable basis gives a single null set outside which all these sets of
+times have an image of dimension `min 2 d`. The interior cannot be replaced by density: the image
+of a countable set is countable, of dimension `0`.
+
 ## Main results
 
 * `TauCeti.Probability.IsBrownian.ae_forall_dimH_image_le`: almost surely, for every `A ⊆ ℝ≥0`,
