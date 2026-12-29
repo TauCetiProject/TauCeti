@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.CoveringNumbers
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
 import Mathlib.Order.Interval.Set.Card
+import TauCeti.Algebra.Order.Floor.Abs
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Data.Set.Card
 
@@ -487,14 +488,10 @@ private theorem encard_gridIndex_image_closedBall_le [Fintype ι] {ε : ℝ≥0}
     rintro _ ⟨x, hx, rfl⟩ i _
     have hi : |x i - c i| ≤ ε := by
       simpa [Real.dist_eq] using (dist_le_pi_dist x c i).trans (mem_closedBall.1 hx)
-    rw [abs_le] at hi
-    refine ⟨?_, ?_⟩
-    · rw [← Int.floor_sub_one]
-      exact Int.floor_le_floor (by
-        rw [div_sub_one hε'.ne', div_le_div_iff_of_pos_right hε']; linarith)
-    · rw [← Int.floor_add_one]
-      exact Int.floor_le_floor (by
-        rw [div_add_one hε'.ne', div_le_div_iff_of_pos_right hε']; linarith)
+    have h := abs_le.1 (Int.abs_floor_sub_floor_le_one (a := c i / (ε : ℝ)) (b := x i / (ε : ℝ))
+      (by rw [← sub_div, abs_div, abs_of_pos hε']; exact (div_le_one hε').2 hi))
+    dsimp only
+    exact ⟨by omega, by omega⟩
   refine (encard_le_encard hsub).trans_eq ?_
   rw [Set.encard_pi_eq_prod_encard]
   have hcard (i : ι) : (I i).encard = 3 := by
