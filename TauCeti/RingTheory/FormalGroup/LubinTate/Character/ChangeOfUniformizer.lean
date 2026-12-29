@@ -55,18 +55,19 @@ variable {O A : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] [Co
 private theorem map_subst_act_eq (hπ : Irreducible π) (hϖ : Irreducible ϖ)
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) (f : PowerSeries O))
     (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) (g : PowerSeries O))
-    {θ : FormalGroupHom ((hf.formalGroup hπ).map (algebraMap O A))
-      ((hg.formalGroup hϖ).map (algebraMap O A))}
-    (hθ : ∀ a : O, θ.comp (((hf.formalModule hπ).act a).map (algebraMap O A)) =
-      (((hg.formalModule hϖ).act a).map (algebraMap O A)).comp θ) {φ : A →+* A} {v : O}
+    (θ : FormalModule.Hom ((hf.formalModule hπ).map (Algebra.ofId O A))
+      ((hg.formalModule hϖ).map (Algebra.ofId O A))) {φ : A →+* A} {v : O}
     (hθφ : θ.toPowerSeries.map φ = θ.toPowerSeries.subst
       (((hf.formalModule hπ).act v).toPowerSeries.map (algebraMap O A))) (b : O) :
     (θ.toPowerSeries.map φ).subst
         (((hf.formalModule hπ).act b).toPowerSeries.map (algebraMap O A)) =
       (((hg.formalModule hϖ).act (v * b)).toPowerSeries.map (algebraMap O A)).subst
         θ.toPowerSeries := by
-  simp only [hθφ, ← FormalGroupHom.map_toPowerSeries, ← FormalGroupHom.comp_toPowerSeries]
-  rw [FormalGroupHom.comp_assoc, ← FormalGroupHom.map_comp, ← FormalModule.act_mul, hθ]
+  have h := θ.comp_act_toPowerSeries (v * b)
+  have hs (a : O) := (((hf.formalModule hπ).map (Algebra.ofId O A)).act a).hasSubst
+  rw [FormalModule.act_mul_toPowerSeries, ← PowerSeries.subst_comp_subst_apply (hs v) (hs b)] at h
+  simpa only [hθφ, FormalModule.map_act, FormalGroupHom.map_toPowerSeries,
+    Algebra.toRingHom_ofId] using h
 
 variable [IsAdicComplete (maximalIdeal O) O] [IsDomain A] [IsDiscreteValuationRing A]
   [IsAdicComplete (maximalIdeal A) A] {B K : Type*} [CommRing B] [IsDomain B] [Algebra O B]
@@ -140,7 +141,9 @@ theorem character_eq_mul_character (hπ : Irreducible π)
     hg.isLubinTateSeries hπ hϖ hA hφ hv hw
   have hθ₀ := θ.toHom.zero_constantCoeff
   have hkey {ψ : A →ₐ[O] A} {c : O} (h : ψ w = algebraMap O A c * w) :=
-    map_subst_act_eq hπ hϖ hf.isLubinTateSeries hg.isLubinTateSeries hθa (hθψ ψ c h)
+    map_subst_act_eq hπ hϖ hf.isLubinTateSeries hg.isLubinTateSeries
+      ⟨θ.toHom, fun a ↦ by simpa only [FormalModule.map_act, Algebra.toRingHom_ofId] using hθa a⟩
+      (hθψ ψ c h)
   have hθfg : ((g.map (algebraMap O A) : A[X]) : PowerSeries A).subst θ.toHom.toPowerSeries =
       (θ.toHom.toPowerSeries.map (φ : A →+* A)).subst
         ((f.map (algebraMap O A) : A[X]) : PowerSeries A) := by

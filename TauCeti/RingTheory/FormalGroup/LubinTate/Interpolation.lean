@@ -726,11 +726,9 @@ theorem exists_lubinTate_interpolation (hπ : Irreducible π)
       linear_combination π * y * (hu k).mul_val_inv⟩) fun _ ↦ rfl
   rw [defect, MvPowerSeries.map_id, RingHom.id_apply, sub_eq_zero] at hH
   have hg₀ := hg.constantCoeff_eq_zero
-  -- `π - πʳ = π (1 - πʳ⁻¹)` is a nonzero element of `O` for `r ≥ 2`
-  have hne (r : ℕ) (hr : 2 ≤ r) : π - π ^ r ≠ 0 := by
-    obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le' hr
-    rw [show π - π ^ (s + 2) = π * (1 - π ^ (s + 1)) by ring]
-    exact mul_ne_zero hπ.ne_zero (hu s).ne_zero
+  -- `π - πʳ` is a nonzero element of `O` for `r ≥ 2`, since `πʳ` is not irreducible
+  have hne (r : ℕ) (hr : 2 ≤ r) : π - π ^ r ≠ 0 :=
+    sub_ne_zero.mpr fun h ↦ not_irreducible_pow (n := r) (by omega) (h ▸ hπ)
   refine ⟨H, ⟨hH₀, hH₁, hH⟩, fun H₁ h₀ h₁ h ↦ ?_, fun H' h₀ h₁ h ↦ ?_⟩
   · exact eq_of_lubinTate_functional_equation
       (fun r hr ↦ IsLeftCancelMulZero.mul_left_cancel_of_ne_zero (hne r hr))

@@ -120,14 +120,12 @@ private theorem existsUnique_isSemilinearLubinTateInterpolant_map
 omit [IsDiscreteValuationRing A] in
 /-- A homomorphism `θ : F_f → F_g` of formal `O`-modules over `A` satisfies `θ^ψ = θ ∘ [c]_f` for an
 `O`-algebra endomorphism `ψ` of `A` which multiplies the linear coefficient of `θ` by `c ∈ O`. -/
-private theorem map_eq_subst_act_of_comp_act_eq
+private theorem map_eq_subst_act_of_map_coeff_one_eq
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries ϖ (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
     (hϖ : Irreducible ϖ) (hA : Irreducible (algebraMap O A ϖ))
-    {θ : FormalGroupHom ((hf.formalGroup hπ).map (algebraMap O A))
-      ((hg.formalGroup hϖ).map (algebraMap O A))}
-    (hθ : ∀ a : O, θ.comp (((hf.formalModule hπ).act a).map (algebraMap O A)) =
-      (((hg.formalModule hϖ).act a).map (algebraMap O A)).comp θ) {ψ : A →ₐ[O] A} {c : O}
+    (θ : FormalModule.Hom ((hf.formalModule hπ).map (Algebra.ofId O A))
+      ((hg.formalModule hϖ).map (Algebra.ofId O A))) {ψ : A →ₐ[O] A} {c : O}
     (hc : ψ (PowerSeries.coeff 1 θ.toPowerSeries) =
       algebraMap O A c * PowerSeries.coeff 1 θ.toPowerSeries) :
     θ.toPowerSeries.map (ψ : A →+* A) = θ.toPowerSeries.subst
@@ -135,47 +133,43 @@ private theorem map_eq_subst_act_of_comp_act_eq
   -- both sides solve the linear interpolation problem `g(H) = H([ϖ]_f)`
   have hsol {H : PowerSeries A} (h₀ : PowerSeries.constantCoeff H = 0)
       (h₁ : PowerSeries.coeff 1 H = algebraMap O A c * PowerSeries.coeff 1 θ.toPowerSeries)
-      (h : (g.map (algebraMap O A)).subst H =
-        H.subst (((hf.formalModule hπ).act ϖ).toPowerSeries.map (algebraMap O A))) :=
+      (h : H.subst (((hf.formalModule hπ).act ϖ).toPowerSeries.map (algebraMap O A)) =
+        (g.map (algebraMap O A)).subst H) :=
     isSemilinearLubinTateInterpolant_id_iff.mp <|
-      isSemilinearLubinTateInterpolant_unit_iff.mpr ⟨h₀, h₁, by simpa using h⟩
-  have hϖθ := congrArg FormalGroupHom.toPowerSeries (hθ ϖ)
-  simp only [FormalGroupHom.comp_toPowerSeries, FormalGroupHom.map_toPowerSeries,
-    formalModule_act_uniformizer] at hϖθ
-  have hP₀ := (((hf.formalModule hπ).act ϖ).map (algebraMap O A)).zero_constantCoeff
-  rw [FormalGroupHom.map_toPowerSeries] at hP₀
+      isSemilinearLubinTateInterpolant_unit_iff.mpr ⟨h₀, h₁, by simpa using h.symm⟩
+  let θc := θ.comp (((hf.formalModule hπ).map (Algebra.ofId O A)).actHom c)
+  have hθc : θc.toPowerSeries = θ.toPowerSeries.subst
+      (((hf.formalModule hπ).act c).toPowerSeries.map (algebraMap O A)) := by
+    rw [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries,
+      FormalModule.actHom_toFormalGroupHom, FormalModule.map_act, FormalGroupHom.map_toPowerSeries]
+    simp only [Algebra.toRingHom_ofId]
+  have hϖθ := θ.comp_act_toPowerSeries ϖ
+  have hϖθc := θc.comp_act_toPowerSeries ϖ
+  have hP₀ := (((hf.formalModule hπ).map (Algebra.ofId O A)).act ϖ).zero_constantCoeff
+  simp only [FormalModule.map_act, FormalGroupHom.map_toPowerSeries, Algebra.toRingHom_ofId,
+    formalModule_act_uniformizer] at hϖθ hϖθc hP₀
   have h₁ := hsol (H := θ.toPowerSeries.map (ψ : A →+* A))
     (by rw [PowerSeries.constantCoeff_map, θ.zero_constantCoeff, map_zero])
     (by rw [PowerSeries.coeff_map, AlgHom.coe_toRingHom, hc]) <| by
       have h := congrArg (PowerSeries.map (ψ : A →+* A)) hϖθ
       rw [PowerSeries.map_subst' _ (.of_constantCoeff_zero' hP₀),
         PowerSeries.map_subst' _ θ.hasSubst] at h
-      simpa only [PowerSeries.map_map_algebraMap] using h.symm
-  have h₂ := hsol (θ.comp (((hf.formalModule hπ).act c).map (algebraMap O A))).zero_constantCoeff
-    (by rw [FormalGroupHom.coeff_one_comp, FormalGroupHom.map_toPowerSeries, PowerSeries.coeff_map,
-      FormalModule.coeff_one_act, Algebra.algebraMap_self_apply, mul_comm]) <| by
-      have h : (((hg.formalModule hϖ).act ϖ).map (algebraMap O A)).comp
-            (θ.comp (((hf.formalModule hπ).act c).map (algebraMap O A))) =
-          (θ.comp (((hf.formalModule hπ).act c).map (algebraMap O A))).comp
-            (((hf.formalModule hπ).act ϖ).map (algebraMap O A)) := by
-        rw [← FormalGroupHom.comp_assoc, ← hθ, FormalGroupHom.comp_assoc,
-          FormalGroupHom.comp_assoc, ← FormalGroupHom.map_comp, ← FormalGroupHom.map_comp,
-          FormalModule.act_comp_act_comm]
-      simpa only [FormalGroupHom.comp_toPowerSeries, FormalGroupHom.map_toPowerSeries,
-        formalModule_act_uniformizer] using congrArg FormalGroupHom.toPowerSeries h
-  rw [FormalGroupHom.comp_toPowerSeries, FormalGroupHom.map_toPowerSeries] at h₂
-  -- `ϖ - ϖ ^ r = ϖ (1 - ϖ ^ (r - 1))` is a nonzero element of `A` for `r ≥ 2`
-  refine eq_of_lubinTate_functional_equation (σ := Unit) (f := g.map (algebraMap O A))
-    (π := algebraMap O A ϖ) (fun r hr ↦ ?_) (by rw [PowerSeries.coeff_map, hg.coeff_one]) hP₀
+      simpa only [PowerSeries.map_map_algebraMap] using h
+  have h₂ := hsol θc.zero_constantCoeff
+    (by rw [FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.coeff_one_comp,
+      FormalModule.actHom_toFormalGroupHom, FormalModule.coeff_one_act, mul_comm]) hϖθc
+  rw [← hθc]
+  -- `ϖ - ϖ ^ r` is a nonzero element of `A` for `r ≥ 2`, since `ϖ ^ r` is not irreducible
+  exact eq_of_lubinTate_functional_equation (σ := Unit) (f := g.map (algebraMap O A))
+    (π := algebraMap O A ϖ)
+    (fun r hr ↦ IsLeftCancelMulZero.mul_left_cancel_of_ne_zero <| sub_ne_zero.mpr fun h ↦
+      not_irreducible_pow (n := r) (by omega) (h ▸ hA))
+    (by rw [PowerSeries.coeff_map, hg.coeff_one]) hP₀
     (by rw [PowerSeries.coeff_map, FormalModule.coeff_one_act, Algebra.algebraMap_self_apply])
     h₁.constantCoeff_eq_zero h₂.constantCoeff_eq_zero
     (fun i ↦ (h₁.coeff_single i).trans (h₂.coeff_single i).symm)
     (by simpa only [PowerSeries.toMvPowerSeries_eq_subst] using h₁.subst_eq)
     (by simpa only [PowerSeries.toMvPowerSeries_eq_subst] using h₂.subst_eq)
-  refine IsLeftCancelMulZero.mul_left_cancel_of_ne_zero fun h ↦ hA.not_isUnit ?_
-  obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le' hr
-  refine IsUnit.of_mul_eq_one (algebraMap O A ϖ ^ s) (mul_left_cancel₀ hA.ne_zero ?_)
-  linear_combination -h
 
 /-- **Lubin–Tate modules of different uniformizers are isomorphic over the completed maximal
 unramified extension** (LT65, §2, Lemma 2). Let `π` and `ϖ = v π` be uniformizers of `O`, with `v`
@@ -244,7 +238,9 @@ theorem exists_formalGroupIso_map_eq_subst_act [IsAdicComplete (maximalIdeal A) 
   refine ⟨θ'.toIso (hθ₁ ▸ w.isUnit), ?_⟩
   rw [FormalGroupHom.toIso_toHom]
   exact ⟨hact, hθ₁, fun ψ c hc ↦
-    hf.map_eq_subst_act_of_comp_act_eq hg hπ hϖ hϖA hact (by rwa [hθ₁])⟩
+    hf.map_eq_subst_act_of_map_coeff_one_eq hg hπ hϖ hϖA
+      ⟨θ', fun a ↦ by simpa only [FormalModule.map_act, Algebra.toRingHom_ofId] using hact a⟩
+      (by rwa [hθ₁])⟩
 
 end IsLubinTateSeries
 
