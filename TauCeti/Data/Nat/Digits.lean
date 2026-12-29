@@ -10,6 +10,7 @@ public import Mathlib.Data.Nat.Digits.Defs
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Fintype.Fin
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.List.Prime
 import Mathlib.Data.Nat.Digits.Lemmas
@@ -61,6 +62,8 @@ how a table of `n` fields is packed in one natural number and read again.
   `j + b * y`.
 * `Nat.sum_digits_add_mul`: the digit sum of `j + b * y` is `j` plus the digit sum of `y`.
 * `Nat.sum_digits_of_lt`: a digit `j < b` is its own digit sum.
+* `Nat.sum_digits_add_pow_mul`: for `r < b ^ t`, the digit sum of `r + b ^ t * q` is the digit
+  sum of `r` plus that of `q`.
 * `Nat.length_digits_le_add_length_digits_div_pow`: dividing by `b ^ h` removes at most `h`
   base-`b` digits.
 * `Nat.prod_map_digits_add_mul`: `∏ g(dᵢ)` over the digits of `j + b * y` is `g j` times the
@@ -69,12 +72,17 @@ how a table of `n` fields is packed in one natural number and read again.
   the base-`p` digits of `n`.
 * `Nat.sub_one_mul_sum_div_pow_succ_eq_sub_sum_digits`: Legendre's identity
   `(b - 1) ∑_{i < f} ⌊a / b ^ (i + 1)⌋ = a - s(a)` for `a < b ^ f`, summed over a fixed range.
+* `Nat.monotone_sub_sum_digits`: `n - s(n)` is monotone in `n`.
 * `Nat.pow_mul_mod_pow_add_sub_one`: `b ^ i * a % (b ^ (i + k) - 1)` is the cyclic shift
   `a / b ^ k + b ^ i * (a % b ^ k)` of the digits of `a < b ^ (i + k) - 1`.
 * `Nat.sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits`: the sum of the cyclic shifts,
   `(b - 1) ∑_{i < f} (b ^ i * a % (b ^ f - 1)) = (b ^ f - 1) s(a)` for `a < b ^ f - 1`.
 * `Nat.sub_one_mul_sum_pow_mul_mod_eq_mul_sum_digits_div_mul`: for `m ∣ b ^ f - 1` and `t < m`,
   `(b - 1) ∑_{i < f} (b ^ i * t % m) = m s((b ^ f - 1) / m * t)`.
+
+`Nat.sum_digits_add_pow_mul` and `Nat.monotone_sub_sum_digits` state facts used in
+`POLY/Irreducibility/Coleman.lean` of B. Braams, `lean-POLY`
+(<https://github.com/bjbraams/lean-POLY>).
 
 ## References
 
@@ -141,6 +149,21 @@ theorem sum_digits_add_mul {b j : ℕ} (hj : j < b) (y : ℕ) :
 theorem sum_digits_of_lt {b j : ℕ} (hj : j < b) : (digits b j).sum = j := by
   simpa using sum_digits_add_mul hj 0
 
+/-- The digit sum of `r + b ^ t * q`, for `r < b ^ t`, is the digit sum of `r` plus that of
+`q`. When `1 < b` and `0 < q`, the base-`b` digits of `r + b ^ t * q` are those of `r`,
+padded to length `t`, followed by those of `q`. -/
+theorem sum_digits_add_pow_mul {b t r : ℕ} (hr : r < b ^ t) (q : ℕ) :
+    (digits b (r + b ^ t * q)).sum = (digits b r).sum + (digits b q).sum := by
+  rcases le_or_gt b 1 with hb | hb
+  · have h : b ^ t ≤ 1 := by simpa using Nat.pow_le_pow_left hb t
+    rw [show r = 0 by omega, show b ^ t = 1 by omega]
+    simp
+  rcases eq_zero_or_pos q with rfl | hq
+  · simp
+  have h := digits_append_zeroes_append_digits (n := r) (k := t - (digits b r).length) hb hq
+  rw [Nat.add_sub_of_le ((digits_length_le_iff hb r).2 hr)] at h
+  simp [← h]
+
 /-- Dividing by `b ^ h` removes at most `h` base-`b` digits:
 `(digits b n).length ≤ h + (digits b (n / b ^ h)).length`. -/
 theorem length_digits_le_add_length_digits_div_pow {b : ℕ} (hb : 1 < b) (n h : ℕ) :
@@ -193,6 +216,21 @@ theorem sub_one_mul_sum_div_pow_succ_eq_sub_sum_digits {b f a : ℕ} (ha : a < b
   rw [mem_range, not_lt] at hj
   exact div_eq_of_lt <| (lt_pow_succ_log_self hb a).trans_le <|
     Nat.pow_le_pow_right (by omega) (by omega)
+
+/-- The quantity `n - s(n)`, where `s(n)` is the base-`b` digit sum of `n`, is monotone in `n`.
+For a prime `b = p` it is `(p - 1) v_p(n!)` (`Nat.Prime.sub_one_mul_multiplicity_factorial`), and
+for `b ≤ 1` it is identically zero. -/
+theorem monotone_sub_sum_digits (b : ℕ) : Monotone fun n ↦ n - (digits b n).sum := by
+  intro x y hxy
+  rcases lt_or_ge 1 b with hb | hb
+  · have key (n : ℕ) (hn : n ≤ y) :
+        (b - 1) * ∑ i ∈ Finset.range y, n / b ^ (i + 1) = n - (digits b n).sum :=
+      sub_one_mul_sum_div_pow_succ_eq_sub_sum_digits (hn.trans_lt (Nat.lt_pow_self hb))
+    simp only [← key x hxy, ← key y le_rfl]
+    exact Nat.mul_le_mul_left _ (Finset.sum_le_sum fun i _ ↦ Nat.div_le_div_right hxy)
+  · have hs (n : ℕ) : n - (digits b n).sum = 0 := by
+      rw [← sub_one_mul_sum_log_div_pow_eq_sub_sum_digits, Nat.sub_eq_zero_of_le hb, zero_mul]
+    simp [hs]
 
 /-- **Multiplication by `b ^ i` shifts digits cyclically modulo `b ^ (i + k) - 1`.** For
 `a < b ^ (i + k) - 1`, `b ^ i * a % (b ^ (i + k) - 1) = a / b ^ k + b ^ i * (a % b ^ k)`: the top

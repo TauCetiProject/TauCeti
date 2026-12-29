@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Product
+import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ProjectionMorphism
 
 /-!
@@ -37,6 +38,9 @@ the quotient map to the pullback unit. Thus every section of `i^* E` lifts if
 `H¹(X, E ⊗ I) = 0`. Conversely, if every global function on `V(I)` extends to `X`, then
 `H¹(X, I) → H¹(X, 𝒪)` is injective
 (`Scheme.IdealSheafData.eq_zero_of_cohomologyMap_sheafι_eq_zero`).
+If `E ⊗ I ⟶ E` is a monomorphism and every global section of `i^* E` lifts to `E`, then
+`H¹(X, E ⊗ I) → H¹(X, E)` is injective
+(`Scheme.IdealSheafData.cohomologyMap_tensorSheafι_one_injective`).
 
 ## References
 
@@ -97,15 +101,10 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules in
 theorem eq_zero_of_cohomologyMap_sheafι_eq_zero (hI : Function.Surjective I.subschemeι.appTop)
     {c : Cohomology I.sheaf 1} (hc : cohomologyMap I.sheafι 1 c = 0) : c = 0 := by
   have hS := I.shortExact_toPushforwardSubscheme
-  obtain ⟨z, rfl⟩ := (exact_cohomologyδ_cohomologyMap hS 0 1 rfl c).1 hc
   have hsurj : Function.Surjective (Scheme.Modules.Hom.app I.toPushforwardSubscheme ⊤) := fun z ↦ by
     obtain ⟨a, ha⟩ := hI z
     exact ⟨a, (I.toPushforwardSubscheme_app a).trans ha⟩
-  obtain ⟨a, ha⟩ := hsurj (cohomologyZeroEquiv _ z)
-  refine (exact_cohomologyMap_cohomologyδ hS 0 1 rfl z).2 ⟨(cohomologyZeroEquiv _).symm a, ?_⟩
-  apply (cohomologyZeroEquiv _).injective
-  rw [cohomologyZeroEquiv_cohomologyMap, AddEquiv.apply_symm_apply]
-  exact ha
+  exact (injective_iff_map_eq_zero _).mp (hS.exact.cohomologyMap_f_one_injective hsurj) c hc
 
 /-- The canonical map from `M ⊗ ι_* 𝒪_{V(I)}` to `ι_* (ι^* M)`, given by the projection
 morphism and the right unitor. -/
@@ -212,6 +211,25 @@ theorem surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
 end
 
 open TauCeti.AlgebraicGeometry.Scheme.Modules
+
+/-- Let `f : Y ⟶ X` be a closed immersion with ideal `J` such that `E ⊗ J ⟶ E` is a monomorphism. If
+every global section of `f^* E` lifts to `E`, then `H¹(X, E ⊗ J) → H¹(X, E)` is injective. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.cohomologyMap_tensorSheafι_one_injective
+    {Y : Scheme.{u}} (f : Y ⟶ X) [IsClosedImmersion f] (E : X.Modules)
+    [Mono (f.ker.tensorSheafι E)] (h : Function.Surjective (f.pullbackSections E ⊤)) :
+    Function.Injective (cohomologyMap (f.ker.tensorSheafι E) 1) :=
+  -- Sections over `⊤` of a pushforward are sections over the preimage of `⊤` by definition.
+  (f.exact_tensorSheafι_unit_app E).cohomologyMap_f_one_injective
+    fun z ↦ (h z).imp fun s hs ↦ (f.pullbackSections_apply E ⊤ s).symm.trans hs
+
+/-- If `E ⊗ I ⟶ E` is a monomorphism and every global section of the restriction of `E` to `V(I)`
+lifts to a global section of `E`, then `H¹(X, E ⊗ I) → H¹(X, E)` is injective. -/
+theorem cohomologyMap_tensorSheafι_one_injective (E : X.Modules) [Mono (I.tensorSheafι E)]
+    (h : Function.Surjective (I.subschemeι.pullbackSections E ⊤)) :
+    Function.Injective (cohomologyMap (I.tensorSheafι E) 1) := by
+  have hinj := @Scheme.Hom.cohomologyMap_tensorSheafι_one_injective X _ I.subschemeι _ E
+  rw [I.ker_subschemeι] at hinj
+  exact hinj h
 
 variable (k : Type u) [CommRing k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   (I : X.IdealSheafData)

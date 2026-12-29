@@ -110,14 +110,15 @@ theorem contMDiff_infty_geodesicSpray [IsManifold I ∞ M]
 /-- **The base curve of an integral curve of the geodesic spray is a geodesic.** The integral
 curve equation supplies `C²` regularity within any parameter set with unique derivatives;
 no regularity of the projection needs to be assumed separately. -/
-theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [IsManifold I 3 M]
-    [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [IsManifold I 2 M]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     {z : ℝ → TangentBundle I M} {s : Set ℝ}
     (hs : UniqueDiffOn ℝ s) (hz : IsMIntegralCurveOn z (leviCivitaConnection I M).geodesicSpray s) :
     IsGeodesicCurveOn I (fun t ↦ (z t).proj) s := by
   exact isGeodesicCurveOn_iff_isGeodesicOn.2
     (isGeodesicOn_proj_of_continuousAt_geodesicSpray (leviCivitaConnection I M) hs hz
-      fun _ _ ↦ (contMDiff_one_geodesicSpray (I := I) (M := M)).continuous.continuousAt)
+      fun _ _ ↦ (contMDiff_geodesicSpray (I := I) (M := M) (n := 0) (m := 2) (k := 1)
+        (by norm_num) (by norm_num)).continuous.continuousAt)
 
 /-! ### Regularity of geodesics -/
 
@@ -246,8 +247,8 @@ namespace IsMIntegralCurveOn
 
 open TauCeti.Manifold
 
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The projection of an integral curve of the geodesic spray on a parameter set with unique
 derivatives is the geodesic whose initial data are encoded by its value at zero. -/

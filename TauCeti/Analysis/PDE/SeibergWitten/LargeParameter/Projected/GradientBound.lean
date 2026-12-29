@@ -35,9 +35,8 @@ with `C'` independent of `r` and of the solution. The maximum-principle argument
 takes as hypotheses bounds on the remainders `𝔞`, `𝔟` and their first derivatives, and bounds on
 the curvature of the connections of the two components and on its divergence. This file derives
 all of these for the projected system of the vector equation, so that the gradient bound holds
-for its solutions (`
-innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le_of_roughLaplacian_add_eq_zero
-`, in the namespace `TauCeti.SeibergWitten`).
+for its solutions
+(`TauCeti.SeibergWitten.innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero`).
 The hypotheses that remain concern the connection `∇` of the whole spinor bundle, the field `P`
 and the forcing `ρ`, besides Taubes's coarse bounds `|φ|² + |β|² ≤ 1 + C / r` and
 `|β|² ≤ (C / r) w₊ + C / r²`
@@ -70,13 +69,13 @@ curvature is that of the canonical connection plus the curvature of `a` acting b
 the curvature of `a` and on its divergence, which the curvature equation controls through
 `d_∇^* F = 2 d_∇^* F⁺`
 (`CovariantDerivative.IsMetricCompatible.sum_derivCurvatureTensor_eq_two_smul_sum_hom_hom`), are
-not derived here.
+not derived here;
+`TauCeti.SeibergWitten.exists_forall_innerCovariantDerivative_add_mul_le_of_diracOperator_eq_zero`
+derives them for the solutions of the Dirac and curvature equations.
 
 ## Main results
 
-* `
-innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le_of_roughLaplacian_add_eq_zero
-`:
+* `TauCeti.SeibergWitten.innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero`:
   Taubes's gradient bound `|∇ᴾφ|² + r |∇ᴾβ|² ≤ C' r w₊ + C'` for the components of a solution of
   the vector equation.
 
@@ -345,8 +344,7 @@ for the projected connection `∇ᴾ` and the Hilbert–Schmidt norms,
 
 everywhere, with `C' = 150 (1 + c' + 4 n² (1 + c') (1 + (1 + C)²) + C)⁵`,
 `c' = 100 (n + 1) (1 + C) (1 + 6 c)³` and `n = dim M`, independent of `r` and of the solution. -/
-theorem
-innerCovariantDerivative_self_add_mul_innerCovariantDerivative_self_le_of_roughLaplacian_add_eq_zero
+theorem innerCovariantDerivative_add_mul_le_of_roughLaplacian_add_eq_zero
     [CompactSpace M] [I.Boundaryless] (hcov : cov.IsMetricCompatible)
     (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))

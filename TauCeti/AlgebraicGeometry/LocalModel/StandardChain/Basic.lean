@@ -83,6 +83,8 @@ of the chain, and that a chain of period one gives the Grassmannian of `O^h`
 * `TauCeti.AlgebraicGeometry.existsUnique_mem_standardChainStep`,
   `TauCeti.AlgebraicGeometry.exists_forall_mem_standardChainStep_iff_eq`: every basis vector is
   rescaled by exactly one transition of the period.
+* `TauCeti.AlgebraicGeometry.mem_standardChainStep_id_iff`: the `i`th transition of the complete
+  chain rescales only the basis vector `i`.
 * `TauCeti.AlgebraicGeometry.rev_mem_standardChainStep_iff`,
   `TauCeti.AlgebraicGeometry.rev_mem_standardChainStep_iff_of_apply_sub_eq_neg`: the basis vectors
   rescaled by the transitions of the dual chain, and the case of a self-dual chain.
@@ -206,6 +208,14 @@ theorem exists_forall_mem_standardChainStep_iff_eq [NeZero r] {a : Fin r → Fin
     (ha : StrictMono a) : ∃ s : Fin h → Fin r, ∀ i k, k ∈ standardChainStep a i ↔ i = s k := by
   choose s hs using existsUnique_mem_standardChainStep ha
   exact ⟨s, fun i k ↦ ⟨(hs k).2 i, fun h ↦ h ▸ (hs k).1⟩⟩
+
+/-- The `i`th transition of the complete chain, with all the lattices `Λ_0, …, Λ_{h-1}`, rescales
+only the basis vector `i`. -/
+@[simp]
+theorem mem_standardChainStep_id_iff {i k : Fin h} : k ∈ standardChainStep id i ↔ k = i := by
+  have : NeZero h := i.neZero
+  exact ⟨fun hk ↦ (existsUnique_mem_standardChainStep strictMono_id k).unique
+    (apply_mem_standardChainStep id k) hk, fun hk ↦ hk ▸ apply_mem_standardChainStep id k⟩
 
 /-- Reflecting `k ↦ h - 1 - k` reverses the half-open cyclic interval from `x` to `y` into the one
 from `-y` to `-x`. -/

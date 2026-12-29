@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialObject.HomologyCross
 public import TauCeti.RingTheory.HochschildHomology.Shuffle
-import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Basic
 
 /-!
 # The external product on Hochschild homology

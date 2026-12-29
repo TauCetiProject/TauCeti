@@ -77,8 +77,6 @@ when their difference is the Hochschild boundary of a chain
 * `TauCeti.hochschildChainsZeroEquiv_hochschildBoundary_zero`: `b(m ⊗ a) = m a - a m` in degree one.
 * `TauCeti.hochschildBoundary_hochschildBoundary`,
   `TauCeti.hochschildBoundary_comp_hochschildBoundary`: `b ∘ b = 0`.
-* `TauCeti.range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero`: the boundaries of degree
-  zero form the submodule `[A, M]` of `M`.
 * `TauCeti.hochschildBoundary_zero_eq_zero`: for a symmetric bimodule, such as a commutative
   algebra with coefficients in itself, the boundary out of degree one vanishes.
 * `TauCeti.hochschildHomologyZeroMk_surjective`, `TauCeti.ker_hochschildHomologyZeroMk`: every class
@@ -617,27 +615,14 @@ theorem hochschildChainsZeroEquiv_hochschildBoundary_zero (m : M) (x : A) :
       op x • m - x • m := by
   simp [hochschildBoundary_tmul_tprod, sub_eq_add_neg]
 
-/-- The boundaries of degree zero are the elements of the submodule `[A, M]` spanned by the
-commutators `m a - a m`. -/
-theorem range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero :
-    LinearMap.range ((hochschildChainsZeroEquiv k A M).toLinearMap ∘ₗ hochschildBoundary k A M 0) =
-      bimoduleCommutator k A M := by
-  refine le_antisymm ?_ (bimoduleCommutator_le_iff.2 fun a m ↦
-    ⟨m ⊗ₜ tprod k fun _ ↦ a, hochschildChainsZeroEquiv_hochschildBoundary_zero k A M m a⟩)
-  rw [← (bimoduleCommutator k A M).ker_mkQ, LinearMap.range_le_ker_iff]
-  refine hochschildChains_hom_ext fun m a ↦ ?_
-  have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)
-  rw [ha]
-  simp [hochschildChainsZeroEquiv_hochschildBoundary_zero, mk_op_smul_eq_mk_smul]
-
 /-- For a symmetric bimodule, one whose right action agrees with its left action, the Hochschild
 boundary out of degree one vanishes: `b(m ⊗ a) = m a - a m = 0`. This applies to a commutative
 algebra with coefficients in itself. -/
 theorem hochschildBoundary_zero_eq_zero [IsCentralScalar A M] : hochschildBoundary k A M 0 = 0 := by
-  have h := range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero k A M
-  rw [bimoduleCommutator_eq_bot, LinearMap.range_eq_bot] at h
-  exact LinearMap.ext fun x ↦ (hochschildChainsZeroEquiv k A M).map_eq_zero_iff.1
-    (LinearMap.congr_fun h x)
+  refine hochschildChains_hom_ext fun m a ↦ (hochschildChainsZeroEquiv k A M).injective ?_
+  have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)
+  rw [ha, hochschildChainsZeroEquiv_hochschildBoundary_zero, op_smul_eq_smul, sub_self,
+    LinearMap.zero_apply, map_zero]
 
 section HomologyZero
 
@@ -689,8 +674,17 @@ variable (k A M) in
 @[simp]
 theorem ker_hochschildHomologyZeroMk :
     LinearMap.ker (hochschildHomologyZeroMk k A M) = bimoduleCommutator k A M := by
+  have hb : LinearMap.range ((hochschildChainsZeroEquiv k A M).toLinearMap ∘ₗ
+      hochschildBoundary k A M 0) = bimoduleCommutator k A M := by
+    refine le_antisymm ?_ (bimoduleCommutator_le_iff.2 fun a m ↦
+      ⟨m ⊗ₜ tprod k fun _ ↦ a, hochschildChainsZeroEquiv_hochschildBoundary_zero k A M m a⟩)
+    rw [← (bimoduleCommutator k A M).ker_mkQ, LinearMap.range_le_ker_iff]
+    refine hochschildChains_hom_ext fun m a ↦ ?_
+    have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)
+    rw [ha]
+    simp [hochschildChainsZeroEquiv_hochschildBoundary_zero, mk_op_smul_eq_mk_smul]
   ext m
-  rw [← range_hochschildChainsZeroEquiv_comp_hochschildBoundary_zero, LinearMap.mem_range]
+  rw [← hb, LinearMap.mem_range]
   refine ((hochschildChainComplex k A M).moduleCatHomologyClass_eq_zero_iff _ _ _
     (ChainComplex.prev ℕ 0) m).trans ?_
   rw [hochschildChainComplex_d]
