@@ -15,7 +15,9 @@ For a valuation subring of a field with separately continuous addition,
 `isLocalSpace_spa_of_nonempty` proves locality when the adic spectrum is nonempty.
 For a Huber field with nontrivial topology and a valuation ring of integral elements,
 `isLocalSpace_spa_of_forall_mem_or_inv_mem` gives a common specialization of all points.
-For a local subring of power-bounded elements in a commutative ring with separately
+For a local subring, `isLocalSpace_reductionSpectrum_of_nonempty` proves locality whenever
+the reduction spectrum is nonempty. For a local subring of power-bounded elements
+in a commutative ring with separately
 continuous addition and multiplication and nontrivial topology,
 `isLocalSpace_reductionSpectrum` gives locality of the reduction spectrum.
 
@@ -30,15 +32,22 @@ open Topology IsLocalRing
 
 namespace TauCeti.ValuationSpectrum
 
+/-- The nonempty reduction spectrum of a local subring is local. -/
+theorem isLocalSpace_reductionSpectrum_of_nonempty {A : Type*} [CommRing A] [TopologicalSpace A]
+    {Aplus : Subring A} [IsLocalRing Aplus] (hne : (reductionSpectrum Aplus).Nonempty) :
+    IsLocalSpace (reductionSpectrum Aplus) := by
+  obtain ⟨x, hx⟩ := hne
+  have hc := (specializes_closedPoint x).mem_closed (isClosed_reductionSpectrum Aplus) hx
+  exact (isLocalSpace_iff _).mpr ⟨⟨closedPoint Aplus, hc⟩, fun y ↦
+    IsInducing.subtypeVal.specializes_iff.mp (specializes_closedPoint y.val)⟩
+
 /-- A local subring of power-bounded elements gives a local reduction spectrum. -/
 theorem isLocalSpace_reductionSpectrum {A : Type*} [CommRing A] [TopologicalSpace A]
     [SeparatelyContinuousAdd A] [SeparatelyContinuousMul A] [NontrivialTopology A]
     {Aplus : Subring A}
     (h : ∀ x ∈ Aplus, Huber.IsPowerBounded x) [IsLocalRing Aplus] :
-    IsLocalSpace (reductionSpectrum Aplus) := by
-  have hc := closedPoint_mem_reductionSpectrum h
-  exact (isLocalSpace_iff _).mpr ⟨⟨closedPoint Aplus, hc⟩, fun x ↦
-    IsInducing.subtypeVal.specializes_iff.mp (specializes_closedPoint x.val)⟩
+    IsLocalSpace (reductionSpectrum Aplus) :=
+  isLocalSpace_reductionSpectrum_of_nonempty ⟨_, closedPoint_mem_reductionSpectrum h⟩
 
 variable {K : Type*} [Field K] [TopologicalSpace K]
 
@@ -49,14 +58,13 @@ theorem isLocalSpace_spa_of_nonempty [SeparatelyContinuousAdd K] {Kplus : Subrin
     IsLocalSpace (spa Kplus) := by
   let : IsLocalRing Kplus := (⟨Kplus, hK⟩ : ValuationSubring K).isLocalRing
   obtain ⟨x⟩ := Set.nonempty_coe_sort.mpr hne
-  have hc := (specializes_closedPoint (specialization x).val).mem_closed
-    (isClosed_reductionSpectrum Kplus) (specialization x).property
-  have hp (y : spa Kplus) : specialization y ⤳ ⟨closedPoint Kplus, hc⟩ :=
-    IsInducing.subtypeVal.specializes_iff.mp (specializes_closedPoint (specialization y).val)
+  have hl := isLocalSpace_reductionSpectrum_of_nonempty (Aplus := Kplus)
+    ⟨_, (specialization x).property⟩
+  obtain ⟨p, hp⟩ := (isLocalSpace_iff _).mp hl
   have hlift := specializingMap_specialization Kplus
-  obtain ⟨z, _, hz⟩ := hlift (hp x)
+  obtain ⟨z, _, hz⟩ := hlift (hp (specialization x))
   refine (isLocalSpace_iff _).mpr ⟨z, fun y ↦ ?_⟩
-  obtain ⟨w, hy, hw⟩ := hlift (hp y)
+  obtain ⟨w, hy, hw⟩ := hlift (hp (specialization y))
   exact (specialization_injective_of_forall_mem_or_inv_mem hK (hw.trans hz.symm)) ▸ hy
 
 variable [IsTopologicalRing K] [Huber.IsHuberRing K] [NontrivialTopology K]
