@@ -41,7 +41,7 @@ orientations at the only point `x` of its fibre carries the local orientation of
 that of `N` at `f x` (`TauCeti.Manifold.Orientation.`
 `localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt`). Out of a product, with
 the product orientation, it carries the product of the local orientations of the factors to the
-Koszul sign times the local orientation of the target (`TauCeti.Manifold.Orientation.`
+local orientation of the target (`TauCeti.Manifold.Orientation.`
 `localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt`).
 Reading the preferred
 charts at `x` and `f x` in the Euclidean model `ℝⁿ⁺¹` along linear equivalences matching the
@@ -100,7 +100,7 @@ disc.
   orientations at the only point of its fibre carries local orientation to local orientation.
 * `TauCeti.Manifold.Orientation.`
   `localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt`: the same out of a
-  product, for the product of the local orientations, up to the Koszul sign.
+  product, for the product of the local orientations.
 * `TauCeti.Manifold.Orientation.degree_toHomologicalOrientation`: the degree of a proper map onto
   a preconnected manifold is the signed count of preimages of any regular value.
 * `TauCeti.Manifold.Orientation.mapFundamentalClass_eq_degreeAtRegularValue_smul`: for a map
@@ -451,14 +451,12 @@ variable {M₁ M₂ N E₁ E₂ F H₁ H₂ H' : Type}
   {m k : ℕ}
 
 /-- **Orientation-preserving maps out of a product carry the product of the local orientations
-to the local orientation, up to the Koszul sign.** Let `o₁` and `o₂` orient an `(m + 1)`-manifold
+to the local orientation.** Let `o₁` and `o₂` orient an `(m + 1)`-manifold
 `M₁` and a `(k + 1)`-manifold `M₂`. If `f : M₁ × M₂ → N` preserves the orientations at `(x₁, x₂)`
 for the product orientation `o₁.prod o₂`, and `(x₁, x₂)` is the only point sent to
 `y = f (x₁, x₂)`, then `f` carries the product of the homological orientations of `o₁` and `o₂` at
 `(x₁, x₂)`, the restricted local cross product of their local orientations
-(`TauCeti.HomologicalOrientation.coe_prod_apply`), to `(-1) ^ ((m + 1) (k + 1))` times the local
-orientation of `N` at `y`: the product orientation lists the tangent directions of `M₁` first,
-the local cross product its homology degrees. -/
+(`TauCeti.HomologicalOrientation.coe_prod_apply`), to the local orientation of `N` at `y`. -/
 theorem localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservingAt
     (h₁ : finrank ℝ E₁ = m + 1) (h₂ : finrank ℝ E₂ = k + 1) (hF : finrank ℝ F = m + 1 + k + 1)
     (o₁ : Manifold.Orientation I₁ M₁ (Fin (m + 1)))
@@ -468,12 +466,12 @@ theorem localHomologyMap_prod_toHomologicalOrientation_of_isOrientationPreservin
     (hf : IsOrientationPreservingAt (o₁.prod o₂) o' f (x₁, x₂)) :
     localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) f h (m + 1 + (k + 1))
         ((o₁.toHomologicalOrientation h₁).prod h₁ (o₂.toHomologicalOrientation h₂) (x₁, x₂)).val =
-      ((-1 : ℤ) ^ ((m + 1) * (k + 1))) • (o'.toHomologicalOrientation hF y).val := by
+      (o'.toHomologicalOrientation hF y).val := by
   have h₁₂ : finrank ℝ (E₁ × E₂) = m + 1 + k + 1 := by rw [finrank_prod, h₁, h₂]; omega
-  rw [coe_prod_toHomologicalOrientation_apply h₁ h₂ o₁ o₂ (x₁, x₂), map_zsmul]
+  rw [← toHomologicalOrientation_prod h₁ h₂ h₁₂ o₁ o₂]
   -- The degree `m + 1 + (k + 1)` is `m + 1 + k + 1` only by unfolding the addition.
-  exact congrArg _ (localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt h₁₂ hF
-    (o₁.prod o₂) o' f hxy h hf)
+  exact localHomologyMap_toHomologicalOrientation_of_isOrientationPreservingAt h₁₂ hF
+    (o₁.prod o₂) o' f hxy h hf
 
 end Product
 

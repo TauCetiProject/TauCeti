@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Order.BigOperators.Majorization
+public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Process.EmpiricalMeasure
-public import TauCeti.Probability.StochasticOrder.Convex
+public import TauCeti.Probability.StochasticOrder.Lorenz
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
+import TauCeti.Statistics.Samples.EmpiricalCdf
 
 /-!
-# The convex order of empirical laws and majorization
+# The convex and Lorenz orders of empirical laws and majorization
 
 The empirical law of a finite family `x : κ → ℝ` is the measure `(card κ)⁻¹ ∑ᵢ δ_{x i}`
 (`TauCeti.Probability.empiricalFiniteMeasure`). For nonempty `κ` it is the uniform probability
@@ -30,16 +32,31 @@ real vectors through their empirical laws. For instance its stop-loss characteri
 `TauCeti.convexOrderLE_iff_stopLoss`, which is stated for probability measures, applies to vectors
 indexed by a nonempty type.
 
+For vectors with the same positive total, majorization is also the Lorenz order of the empirical
+laws (`TauCeti.majorizes_iff_lorenzOrderLE`): `x ≺ y` exactly when incomes `y` are distributed more
+unequally than incomes `x`. The Lorenz order ignores scale, so for arbitrary positive totals it is
+majorization of the vectors of shares `x i / ∑ j, x j`. The Lorenz curve of the empirical law of `n`
+numbers is the classical discrete one: it is piecewise linear, and at `k / n` it is the share of the
+total held by the `k` smallest numbers.
+
 ## Main results
 
 * `TauCeti.convexOrderLE_empiricalFiniteMeasure_iff`: the convex order between empirical laws
   compares averages of convex functions.
 * `TauCeti.majorizes_iff_convexOrderLE`: majorization is the convex order of the empirical laws.
+* `TauCeti.majorizes_iff_lorenzOrderLE`: for vectors with the same positive total, majorization is
+  the Lorenz order of the empirical laws.
+* `TauCeti.lorenzOrderLE_empiricalFiniteMeasure_iff`: the Lorenz order of empirical laws is
+  majorization of the vectors of shares.
+* `TauCeti.lorenzCurve_empiricalFiniteMeasure_div` and
+  `TauCeti.lorenzCurve_empiricalFiniteMeasure_eq_add_div`: the Lorenz curve of an empirical law at
+  the points `k / n` and between them.
 
 ## References
 
 * A. W. Marshall, I. Olkin and B. C. Arnold, *Inequalities: Theory of Majorization and Its
-  Applications*, 2nd ed., Springer, 2011, 4.B.1, p. 156, and 4.B.3–4.B.4, p. 158.
+  Applications*, 2nd ed., Springer, 2011, 4.B.1, p. 156, 4.B.3–4.B.4, p. 158, and § 17.C,
+  pp. 713–718.
 * M. Shaked and J. G. Shanthikumar, *Stochastic Orders*, Springer, 2007, (3.A.1), p. 109.
 -/
 
@@ -73,5 +90,66 @@ theorem majorizes_iff_convexOrderLE (x y : ι → ℝ) :
   · simp
   · have hcard : 0 < (Fintype.card ι : ℝ)⁻¹ := by positivity
     exact forall₂_congr fun φ _ ↦ (mul_le_mul_iff_of_pos_left hcard).symm
+
+/-! ### The Lorenz order of empirical laws -/
+
+/-- **Majorization is the Lorenz order of the empirical laws.** Let `x` and `y` be real vectors
+with the same positive total. Then `x` is majorized by `y` exactly when the Lorenz curve of the
+empirical law of `y` lies below that of `x` (Marshall–Olkin–Arnold, § 17.C, p. 718). -/
+theorem majorizes_iff_lorenzOrderLE (x y : ι → ℝ) (hsum : ∑ i, x i = ∑ i, y i)
+    (hpos : 0 < ∑ i, y i) :
+    Majorizes x y ↔
+      LorenzOrderLE (empiricalFiniteMeasure x : Measure ℝ)
+        (empiricalFiniteMeasure y : Measure ℝ) := by
+  have : Nonempty ι := univ_nonempty_iff.1 (nonempty_of_sum_ne_zero hpos.ne')
+  rw [majorizes_iff_convexOrderLE, lorenzOrderLE_iff_convexOrderLE_of_integral_eq] <;>
+    simp only [integral_empiricalFiniteMeasure_of_measurableSingletonClass, hsum, smul_eq_mul]
+  positivity
+
+/-- **The Lorenz order of empirical laws.** For real vectors with positive totals, the Lorenz order
+of the empirical laws is majorization of the vectors of shares `x i / ∑ j, x j`. -/
+theorem lorenzOrderLE_empiricalFiniteMeasure_iff (x y : ι → ℝ) (hx : 0 < ∑ i, x i)
+    (hy : 0 < ∑ i, y i) :
+    LorenzOrderLE (empiricalFiniteMeasure x : Measure ℝ) (empiricalFiniteMeasure y : Measure ℝ) ↔
+      Majorizes (fun i ↦ x i / ∑ j, x j) fun i ↦ y i / ∑ j, y j := by
+  have : Nonempty ι := univ_nonempty_iff.1 (nonempty_of_sum_ne_zero hy.ne')
+  have hmap (z : ι → ℝ) : (empiricalFiniteMeasure (fun i ↦ z i / ∑ j, z j) : Measure ℝ) =
+      (empiricalFiniteMeasure z : Measure ℝ).map ((∑ j, z j)⁻¹ * ·) := by
+    rw [← FiniteMeasure.toMeasure_map, map_empiricalFiniteMeasure (by fun_prop)]
+    simp only [Function.comp_def, div_eq_inv_mul]
+  have hone {z : ι → ℝ} (hz : 0 < ∑ i, z i) : ∑ i, z i / ∑ j, z j = 1 := by
+    rw [← sum_div, div_self hz.ne']
+  rw [majorizes_iff_lorenzOrderLE _ _ ((hone hx).trans (hone hy).symm) ((hone hy).symm ▸ one_pos),
+    hmap, hmap, lorenzOrderLE_map_const_mul_left (inv_pos.2 hx),
+    lorenzOrderLE_map_const_mul_right (inv_pos.2 hy)]
+
+/-- **The discrete Lorenz curve** (Marshall–Olkin–Arnold, 17.C.1). At `k / n` the Lorenz curve of
+the empirical law of `x : Fin n → ℝ` is the share of the total held by the `k` smallest entries. For
+`k ≥ n` both sides are the share of all entries. -/
+theorem lorenzCurve_empiricalFiniteMeasure_div {n : ℕ} (x : Fin n → ℝ) (k : ℕ) :
+    lorenzCurve (empiricalFiniteMeasure x : Measure ℝ) (k / n) =
+      (∑ i : Fin n with i.val < k, orderStatistic i x) / ∑ i, x i := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn.ne'
+  simp only [lorenzCurve_def, ← sampleQuantile_eq_quantile]
+  rw [setIntegral_sampleQuantile_div,
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul, Fintype.card_fin]
+  field_simp
+
+/-- **The Lorenz curve of an empirical law is piecewise linear.** For `x : Fin n → ℝ` it
+interpolates linearly between the values at the points `k / n`, which
+`TauCeti.lorenzCurve_empiricalFiniteMeasure_div` computes. On `[k / n, (k + 1) / n]` its slope is
+`n` times the share of the order statistic of `x` in position `k`, counted from `0`. -/
+theorem lorenzCurve_empiricalFiniteMeasure_eq_add_div {n : ℕ} (x : Fin n → ℝ) (k : Fin n) {u : ℝ}
+    (hu : u ∈ Set.Icc ((k : ℝ) / n) ((k + 1 : ℝ) / n)) :
+    lorenzCurve (empiricalFiniteMeasure x : Measure ℝ) u =
+      ((∑ i with i < k, orderStatistic i x) + (n * u - k) * orderStatistic k x) / ∑ i, x i := by
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.pos.ne'
+  simp only [lorenzCurve_def, ← sampleQuantile_eq_quantile]
+  rw [setIntegral_sampleQuantile_eq_add x k hu, setIntegral_sampleQuantile_div,
+    integral_empiricalFiniteMeasure_of_measurableSingletonClass, smul_eq_mul, Fintype.card_fin]
+  simp only [Fin.lt_def]
+  field_simp
 
 end TauCeti

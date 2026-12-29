@@ -48,6 +48,8 @@ Along a ring isomorphism `φ : R ≃+* R'` the base change morphism is an isomor
 * `WeierstrassCurve.exists_iso_hom_comp_projModelBaseChange_eq`: a morphism of projective models
   which is a base change along `Spec f` and preserves the zero sections is a pointed isomorphism
   over `Spec R'` followed by the base change morphism.
+* `WeierstrassCurve.exists_iso_projModel_map_of_isPullback`: a base change along `Spec f` of a
+  scheme isomorphic to `projModel W` is isomorphic to `projModel (W.map f)`.
 * `WeierstrassCurve.comp_projModelBaseChange_eq_iff`: cancelling `projModelBaseChange` on morphisms
   that agree over `Spec R'`.
 * `WeierstrassCurve.projModelZero_projModelBaseChange`: the base change morphism carries the zero
@@ -334,6 +336,21 @@ theorem exists_iso_hom_comp_projModelBaseChange_eq {V : WeierstrassCurve R'}
   have hF' := hF.isoIsPullback_hom_fst _ _ hB
   exact ⟨hF.isoIsPullback _ _ hB, he, hF',
     hB.hom_ext (by simp [hF', h0, projModelZero_projModelBaseChange]) (by simp [he])⟩
+
+variable {W f} in
+/-- **Base change of a projective model up to isomorphism.** If `a : X ⟶ Y` exhibits `X` as the
+base change along `Spec f` of a scheme `Y` isomorphic over `Spec R` to `projModel W`, then `X` is
+isomorphic over `Spec R'` to `projModel (W.map f)`, compatibly with `a` and the base change
+morphism. -/
+theorem exists_iso_projModel_map_of_isPullback {X Y : Scheme.{u}} {π : X ⟶ Spec (.of R')}
+    {fY : Y ⟶ Spec (.of R)} {a : X ⟶ Y} (H : IsPullback a π fY (Spec.map (CommRingCat.ofHom f)))
+    (e : Y ≅ W.projModel) (he : e.hom ≫ W.projModelOver = fY) :
+    ∃ e' : X ≅ (W.map f).projModel, e'.hom ≫ (W.map f).projModelOver = π ∧
+      e'.hom ≫ W.projModelBaseChange f = a ≫ e.hom := by
+  have hB := W.isPullback_projModelBaseChange f
+  have HW : IsPullback (a ≫ e.hom) π W.projModelOver (Spec.map (CommRingCat.ofHom f)) :=
+    H.of_iso (.refl _) e (.refl _) (.refl _) (by simp) (by simp) (by simp [he]) (by simp)
+  exact ⟨HW.isoIsPullback _ _ hB, HW.isoIsPullback_hom_snd _ _ hB, HW.isoIsPullback_hom_fst _ _ hB⟩
 
 /-! ### Points -/
 
