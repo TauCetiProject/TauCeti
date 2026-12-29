@@ -81,7 +81,7 @@ private theorem one_le_exp_one_mul_two_add_div {S : ℝ} (hS : 0 ≤ S) (L₁ : 
 
 /-- Yu's bound for the first factor `Δ(x; L₋₁ + 1, λ₀ + 1, τ₀)` of `Λ₀`, at a rational point
 `x` with `|x| ≤ S + L₋₁`. -/
-theorem abs_eval_hasseDeriv_multichoose_X_add_one_pow_le {L₁ L₀ l₀ : ℕ} (hl₀ : l₀ ≤ L₀)
+theorem abs_ratCast_eval_hasseDeriv_multichoose_X_add_one_pow_le {L₁ L₀ l₀ : ℕ} (hl₀ : l₀ ≤ L₀)
     {S : ℝ} (hS : 0 ≤ S) {x : ℚ} (hx : |(x : ℝ)| ≤ S + L₁) (τ₀ : ℕ) :
     |(((hasseDeriv τ₀ (Ring.multichoose (X + 1 : ℚ[X]) (L₁ + 1) ^ (l₀ + 1))).eval x : ℚ) : ℝ)| ≤
       (Real.exp 1 * (2 + S / (L₁ + 1))) ^ ((L₁ + 1) * (L₀ + 1)) := by
@@ -177,7 +177,7 @@ private theorem exists_intCast_eq_lcmUpto_pow_mul_and_abs_le (b : Option ι → 
     simp only [Rat.cast_mul, Rat.cast_pow, Int.cast_natCast, Rat.cast_natCast, abs_mul, abs_pow,
       Nat.abs_cast]
     exact mul_le_mul (pow_le_pow_left₀ (Nat.cast_nonneg _) hΘ _)
-      (abs_eval_hasseDeriv_multichoose_X_add_one_pow_le hl₀ (Nat.cast_nonneg S)
+      (abs_ratCast_eval_hasseDeriv_multichoose_X_add_one_pow_le hl₀ (Nat.cast_nonneg S)
         (by rw [Rat.cast_natCast, Nat.abs_cast]; exact_mod_cast Nat.add_le_add hs hl₁) _)
       (abs_nonneg _)
       (pow_nonneg ((Nat.cast_nonneg _).trans hΘ) _)

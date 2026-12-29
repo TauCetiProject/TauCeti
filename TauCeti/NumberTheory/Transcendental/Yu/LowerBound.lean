@@ -84,7 +84,7 @@ private theorem abs_auxiliary_factor_le (b : Option ι → ℤ) {L : Option ι �
   rw [Rat.cast_mul, Rat.cast_prod, abs_mul, abs_prod]
   refine mul_le_mul ?_ ?_ (prod_nonneg fun _ _ ↦ abs_nonneg _) (by positivity)
   · -- Baker's bound for the divided derivative at the point `s / q ^ (J + 1) + m`.
-    refine abs_eval_hasseDeriv_multichoose_X_add_one_pow_le he (by positivity) ?_ τ₀
+    refine abs_ratCast_eval_hasseDeriv_multichoose_X_add_one_pow_le he (by positivity) ?_ τ₀
     push_cast
     rw [abs_of_nonneg (by positivity)]
     gcongr
