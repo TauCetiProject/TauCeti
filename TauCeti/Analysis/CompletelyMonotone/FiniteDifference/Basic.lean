@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import TauCeti.Algebra.Group.ForwardDiff.List
 public import TauCeti.Analysis.CompletelyMonotone.Reparametrization
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 
 /-!
 # Complete monotonicity in the finite-difference sense
@@ -58,6 +59,9 @@ argument.
   half-line of a differentiable finite-difference completely monotone function is again one.
 * `TauCeti.IsDifferenceCompletelyMonotone.isCompletelyMonotone`: a `C^∞` function that is
   completely monotone in the finite-difference sense is completely monotone.
+* `TauCeti.isCompletelyMonotoneOnIoi_iteratedDeriv_succ_of_neg_fwdDiff`: for `f` smooth on the open
+  half-line, if the alternating `m`-th derivatives of all the differences `f - f (· + a)`, `a > 0`,
+  are completely monotone there, then so is the alternating `(m + 1)`-st derivative of `f`.
 * `TauCeti.IsCompletelyMonotone.sub_comp_add_const`: if `f` is completely monotone and `0 ≤ a`
   then so is `t ↦ f t - f (t + a)`.
 * `TauCeti.isCompletelyMonotone_iff_isDifferenceCompletelyMonotone`: the two notions agree on
@@ -378,6 +382,37 @@ theorem isCompletelyMonotone (hf : IsDifferenceCompletelyMonotone f)
   ⟨hs, fun n _t ht => hf.neg_one_pow_mul_iteratedDerivWithin_nonneg hs n ht⟩
 
 end IsDifferenceCompletelyMonotone
+
+/-- If `f` is smooth on `(0, ∞)` and for every step `a > 0` the function
+`t ↦ (-1) ^ m (f - f (· + a))⁽ᵐ⁾ t` is completely monotone on `(0, ∞)`, then so is
+`(-1) ^ (m + 1) f⁽ᵐ⁺¹⁾`. -/
+theorem isCompletelyMonotoneOnIoi_iteratedDeriv_succ_of_neg_fwdDiff {m : ℕ}
+    (hf : ContDiffOn ℝ ∞ f (Ioi 0))
+    (h : ∀ a, 0 < a →
+      IsCompletelyMonotoneOnIoi fun t ↦ (-1) ^ m * iteratedDeriv m (fun u ↦ -fwdDiff a f u) t) :
+    IsCompletelyMonotoneOnIoi fun t ↦ (-1) ^ (m + 1) * iteratedDeriv (m + 1) f t := by
+  have hat (k : ℕ) {t : ℝ} (ht : 0 < t) : ContDiffAt ℝ k f t :=
+    (hf.contDiffAt (Ioi_mem_nhds ht)).of_le (by exact_mod_cast le_top)
+  have hsmooth : ContDiffOn ℝ ∞ (iteratedDeriv (m + 1) f) (Ioi 0) :=
+    ContDiffOn.iteratedDeriv_of_isOpen (m := ∞) (n := m + 1) hf isOpen_Ioi
+  refine ⟨contDiffOn_const.mul hsmooth, fun n t ht ↦ ?_⟩
+  -- the derivative of order `n + m` with the sign `(-1) ^ (n + m)` is antitone
+  have hanti : AntitoneOn (fun t ↦ (-1) ^ (n + m) * iteratedDeriv (n + m) f t) (Ioi 0) := by
+    intro s hs u hu hsu
+    rcases hsu.eq_or_lt with rfl | hsu
+    · exact le_rfl
+    have hsign := (h (u - s) (sub_pos.2 hsu)).neg_one_pow_mul_iteratedDeriv_nonneg n hs
+    have hshift : ContDiffAt ℝ (n + m : ℕ) (fun v ↦ f (v + (u - s))) s :=
+      ContDiffAt.comp s (by simpa using hat (n + m) hu) (by fun_prop)
+    simp only [fwdDiff, neg_sub] at hsign
+    rw [iteratedDeriv_const_mul_field, iteratedDeriv_iteratedDeriv,
+      iteratedDeriv_fun_sub (hat _ hs) hshift, iteratedDeriv_comp_add_const] at hsign
+    simp only [add_sub_cancel] at hsign ⊢
+    linear_combination hsign
+  have hd := hanti.derivWithin_nonpos (x := t)
+  rw [derivWithin_of_isOpen isOpen_Ioi ht, deriv_const_mul_field, ← iteratedDeriv_succ] at hd
+  rw [iteratedDeriv_const_mul_field, iteratedDeriv_iteratedDeriv]
+  linear_combination hd
 
 /-! ## From derivatives to differences -/
 

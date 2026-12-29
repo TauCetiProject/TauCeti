@@ -283,6 +283,14 @@ theorem gaussHypergeometric_eq_ordinaryHypergeometric (a b : ℂ) {c z : ℂ}
   rw [gaussHypergeometric_def, regularizedGaussHypergeometric_eq_regularizedGaussHGFun a b c hz,
     Gamma_mul_regularizedGaussHGFun hc]
 
+/-- For admissible lower parameters the principal branch agrees with the Gauss series
+in a neighbourhood of each point of the open unit disk. -/
+theorem gaussHypergeometric_eventuallyEq_ordinaryHypergeometric_of_norm_lt_one (a b : ℂ) {c z : ℂ}
+    (hc : ∀ k : ℕ, c ≠ -k) (hz : ‖z‖ < 1) :
+    gaussHypergeometric a b c =ᶠ[𝓝 z] ₂F₁ a b c :=
+  (continuous_norm.continuousAt.eventually (gt_mem_nhds hz)).mono fun _ hw =>
+    gaussHypergeometric_eq_ordinaryHypergeometric a b hc hw
+
 /-- `F(a, b; c; 0) = 1` when `c ∉ {0, -1, -2, …}`. -/
 @[simp] theorem gaussHypergeometric_zero (a b : ℂ) {c : ℂ} (hc : ∀ k : ℕ, c ≠ -k) :
     gaussHypergeometric a b c 0 = 1 := by
@@ -299,6 +307,18 @@ theorem analyticAt_regularizedGaussHypergeometric {x : ℂ × ℂ × ℂ × ℂ}
     isOpen_slitPlane.preimage (by fun_prop)
   filter_upwards [hU.mem_nhds hx] with y hy
   exact (isEulerContinuation_eulerContinuation.regularizedGaussHypergeometric_eq hy).symm
+
+/-- For fixed `z`, the regularized Gauss function is differentiable along any differentiable
+variation of its three parameters, including when `z` is outside the cut plane. -/
+theorem _root_.Differentiable.regularizedGaussHypergeometric
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f g h : E → ℂ}
+    (hf : Differentiable ℂ f) (hg : Differentiable ℂ g) (hh : Differentiable ℂ h) (z : ℂ) :
+    Differentiable ℂ fun s => regularizedGaussHypergeometric (f s) (g s) (h s) z := by
+  by_cases hz : 1 - z ∈ slitPlane
+  · exact fun s => (analyticAt_regularizedGaussHypergeometric (x := (f s, g s, h s, z))
+      hz).differentiableAt.comp (f := fun s => (f s, g s, h s, z)) s (by fun_prop)
+  · simp only [regularizedGaussHypergeometric_of_one_sub_notMem_slitPlane hz]
+    fun_prop
 
 /-- **Joint holomorphy** on `ℂ³` times the cut plane. -/
 theorem differentiableOn_regularizedGaussHypergeometric :

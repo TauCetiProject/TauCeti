@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Chart
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Generator
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 
 /-!
 # The invariant differential line of an elliptic curve
@@ -44,13 +45,19 @@ restriction of `ω_{E/S}` to the base of `c` (`EllipticCurveGeom.chartDifferenti
   differential line `ω_{E/S}` of an elliptic curve.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.chartDifferential`: the free generator `ω_c` of
   `ω_{E/S}` over the base of a chart `c`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.globalChartDifferential`: the global section of
+  `ω_{E/S}` given by a chart over all of `S`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonempty_toDescentData_invariantDifferentialLine_iso`
   (on the chart bases, the descent datum of `ω_{E/S}` is the twist of that of `𝒪_S`).
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonvanishingLocus_chartDifferential`: the
+  differential `ω_c` vanishes nowhere.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.bigSectionsRestrictLE_chartDifferential`: the
   transition formula `ω_{c₁} = u ω_{c₂}`.
+* `EllipticCurveGeom.pullbackSectionsLE_baseMap_globalChartDifferential`: the global section given
+  by a chart `c` over all of `S` restricts to `ω_c`.
 
 ## References
 
@@ -167,6 +174,15 @@ theorem isIso_unitHomEquivTop_symm_chartDifferential
   rw [chartDifferential_def]
   exact UnitCocycle.isIso_unitHomEquivTop_symm_generator _ c
 
+/-- The invariant differential of a chart vanishes nowhere. -/
+@[simp]
+theorem nonvanishingLocus_chartDifferential
+    (c : PointedWeierstrassChart E.structureMap E.zero) :
+    ((Scheme.Modules.pullback c.baseMap).obj E.invariantDifferentialLine.obj).nonvanishingLocus
+      (E.chartDifferential c) = ⊤ :=
+  Scheme.Modules.isIso_unitHomEquivTop_symm_iff_nonvanishingLocus_eq_top.mp
+    (E.isIso_unitHomEquivTop_symm_chartDifferential c)
+
 /-- **The invariant differentials of two charts.** Over a scheme `Y` with maps `f₁` and `f₂` to the
 bases of `c₁` and `c₂` agreeing over `S`, the restrictions of the invariant differentials satisfy
 `ω_{c₁} = u ω_{c₂}` for the unit `u` of the change of variables between the charts over `Y`. -/
@@ -181,6 +197,62 @@ theorem bigSectionsRestrictLE_chartDifferential
   rw [chartDifferential_def, chartDifferential_def]
   exact (UnitCocycle.bigSectionsRestrictLE_generator _ f₁ f₂ h₁ h₂).trans
     (congrArg (· • _) (PointedWeierstrassChart.differentialCocycle_val id f₁ f₂ _))
+
+/-! ### The differential of a chart over the whole base -/
+
+open PointedWeierstrassChart Scheme.Modules
+
+/-- The invariant differential of a chart `c` of `E/S` over all of `S`, as a global section of
+`ω_{E/S}`. The section `j` of the inclusion of the base of `c` records that `c` is a chart over all
+of `S`. -/
+noncomputable def globalChartDifferential (c : PointedWeierstrassChart E.structureMap E.zero)
+    (j : S ⟶ c.base) (hj : j ≫ c.baseMap = 𝟙 S) : Γ(E.invariantDifferentialLine.obj, ⊤) :=
+  ((pullbackId S).app E.invariantDifferentialLine.obj).hom.app ⊤
+    (bigSectionsRestrictLE _ j hj ⊤ ⊤ j.preimage_top.ge (E.chartDifferential c))
+
+/-- The global section given by a chart `c` over all of `S` is the restriction of `ω_c` along the
+section `j`, read as a section of `ω_{E/S}` through `(𝟙 S)^* ω_{E/S} ≅ ω_{E/S}`. -/
+theorem globalChartDifferential_def (c : PointedWeierstrassChart E.structureMap E.zero)
+    (j : S ⟶ c.base) (hj : j ≫ c.baseMap = 𝟙 S) :
+    E.globalChartDifferential c j hj =
+      ((pullbackId S).app E.invariantDifferentialLine.obj).hom.app ⊤
+        (bigSectionsRestrictLE _ j hj ⊤ ⊤ j.preimage_top.ge (E.chartDifferential c)) :=
+  (rfl)
+
+/-- The restriction to the base of `c` of the global section of `ω_{E/S}` given by `c` is the
+invariant differential of `c`. -/
+theorem pullbackSectionsLE_baseMap_globalChartDifferential
+    (c : PointedWeierstrassChart E.structureMap E.zero) (j : S ⟶ c.base)
+    (hj : j ≫ c.baseMap = 𝟙 S) :
+    c.baseMap.pullbackSectionsLE _ ⊤ ⊤ c.baseMap.preimage_top.ge
+        (E.globalChartDifferential c j hj) = E.chartDifferential c := by
+  have h : c.baseMap ≫ j = 𝟙 c.base := by
+    rw [← cancel_mono c.baseMap, Category.assoc, hj, Category.comp_id, Category.id_comp]
+  rw [globalChartDifferential, Iso.app_hom, pullbackSectionsLE_pullbackId_hom_app,
+    bigSectionsRestrictLE_comp, bigSectionsRestrictLE_congr _ h, bigSectionsRestrictLE_id]
+  simp
+
+/-- The global section of `ω_{E/S}` given by a chart over all of `S` vanishes nowhere. -/
+@[simp]
+theorem nonvanishingLocus_globalChartDifferential
+    (c : PointedWeierstrassChart E.structureMap E.zero) (j : S ⟶ c.base)
+    (hj : j ≫ c.baseMap = 𝟙 S) :
+    E.invariantDifferentialLine.obj.nonvanishingLocus (E.globalChartDifferential c j hj) = ⊤ := by
+  rw [globalChartDifferential, ← isIso_unitHomEquivTop_symm_iff_nonvanishingLocus_eq_top]
+  exact isIso_unitHomEquivTop_symm_app _ _ (isIso_unitHomEquivTop_symm_bigSectionsRestrictLE j hj _
+    (E.isIso_unitHomEquivTop_symm_chartDifferential c))
+
+/-- **Comparison of two charts over the whole base**: `ω_{c₁} = u ω_{c₂}`, for the scaling factor
+`u` of the change of variables between the charts. -/
+theorem globalChartDifferential_eq_smul (c₁ c₂ : PointedWeierstrassChart E.structureMap E.zero)
+    (j₁ : S ⟶ c₁.base) (j₂ : S ⟶ c₂.base) (h₁ : j₁ ≫ c₁.baseMap = 𝟙 S)
+    (h₂ : j₂ ≫ c₂.baseMap = 𝟙 S) :
+    E.globalChartDifferential c₁ j₁ h₁ =
+      ((variableChange c₁ c₂ (h₁.trans h₂.symm)).u : Γ(S, ⊤)) •
+        E.globalChartDifferential c₂ j₂ h₂ := by
+  rw [globalChartDifferential, E.bigSectionsRestrictLE_chartDifferential j₁ j₂ h₁ h₂,
+    globalChartDifferential]
+  exact Scheme.Modules.Hom.app_smul _ _ _
 
 end EllipticCurveGeom
 

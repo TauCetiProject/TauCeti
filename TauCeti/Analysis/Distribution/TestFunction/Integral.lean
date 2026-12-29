@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TestFunction
+public import Mathlib.Analysis.Normed.Module.Alternating.Uncurry.Fin
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -63,6 +64,8 @@ variations. These integrals determine Banach-valued test functions on any real n
 * `TestFunction.norm_integral_le_measureReal_mul_norm`: the sup-norm estimate above.
 * `TestFunction.integrable_subtype`: a test function on `Ω` is integrable against every measure
   on `Ω` that is finite on compact sets.
+* `TestFunction.integrable_alternatizeUncurryFin_fderiv_smulRight`: alternating `a ↦ Dφ(a) • g`
+  gives an integrable field for `g` a locally integrable field of alternating forms.
 * `TestFunction.measureReal_le_integral`: such a measure gives a set at most the integral of a
   nonnegative test function that is at least one on it.
 * `TestFunction.integrable_bilin_subtype`: `x ↦ B (φ x) (g x)` is integrable for `g` locally
@@ -220,6 +223,24 @@ theorem integrable_fderiv_apply [OpensMeasurableSpace E] {μ : Measure E}
     ContinuousLinearMap.flip_apply, ContinuousLinearMap.apply_apply] using
     (fderivCLM ℝ n 0 φ).integrable_bilin (ContinuousLinearMap.apply ℝ F).flip hw
 
+open scoped ContDiff in
+/-- Alternating `a ↦ Dφ(a) • g` for a scalar test function `φ` and a field `g` of continuous
+alternating forms locally integrable on `Ω` gives an integrable field of alternating forms. This is
+the integrand of the weak exterior derivative tested against `φ`. -/
+theorem integrable_alternatizeUncurryFin_fderiv_smulRight [OpensMeasurableSpace E]
+    {μ : Measure E} (φ : 𝓓^{n}(Ω, ℝ)) (hn : 1 ≤ n) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℝ G] {m : ℕ} {g : E → E [⋀^Fin m]→L[ℝ] G} (hg : LocallyIntegrableOn g Ω μ) :
+    Integrable (fun x ↦ ContinuousAlternatingMap.alternatizeUncurryFin
+      ((fderiv ℝ (φ : E → ℝ) x).smulRight (g x))) μ := by
+  -- Cache the operator-space instances to keep typeclass synthesis shallow.
+  let : NormedAddCommGroup (E →L[ℝ] E [⋀^Fin m]→L[ℝ] G) := inferInstance
+  let : NormedSpace ℝ (E →L[ℝ] E [⋀^Fin m]→L[ℝ] G) := inferInstance
+  have hA : Integrable (fun x ↦ (fderiv ℝ (φ : E → ℝ) x).smulRight (g x)) μ := by
+    simpa [fderivCLM_apply_of_le (𝕜 := ℝ) (k := 0) φ (by simpa using hn)] using
+      (fderivCLM ℝ n 0 φ).integrable_bilin (𝕜 := ℝ)
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E [⋀^Fin m]→L[ℝ] G)) hg
+  exact (ContinuousAlternatingMap.alternatizeUncurryFinCLM ℝ E G).integrable_comp hA
+
 /-- A measure on the subspace `Ω` that is finite on compact sets gives the preimage of `K` at most
 the integral of a nonnegative test function that is at least one on `K`. -/
 theorem measureReal_le_integral [OpensMeasurableSpace E] {ψ : 𝓓^{n}(Ω, ℝ)} (ν : Measure Ω)
@@ -238,6 +259,21 @@ theorem integrable_bilin_subtype [OpensMeasurableSpace E] {𝕜 F₂ F₃ : Type
   exact (hg.locallyIntegrableOn Set.univ).integrable_clm_apply_of_hasCompactSupport
     (A := B ∘ f) (B.continuous.comp f.continuous).continuousOn
     (f.hasCompactSupport.comp_left (map_zero B)) (Set.subset_univ _)
+
+/-- Testing a Banach-valued function, locally integrable on a set containing the support of the test
+function, after subtracting a constant subtracts the constant scaled by the integral of the test
+function. -/
+theorem integral_smul_sub_const [OpensMeasurableSpace E] [CompleteSpace F] {μ : Measure E}
+    [IsFiniteMeasureOnCompacts μ] (ψ : 𝓓^{n}(Ω, ℝ)) {f : E → F} {s : Set E}
+    (hf : LocallyIntegrableOn f s μ) (hψ : tsupport ψ ⊆ s) (c : F) :
+    ∫ y, ψ y • (f y - c) ∂μ = (∫ y, ψ y • f y ∂μ) - (∫ y, ψ y ∂μ) • c := by
+  have hcont := ψ.contDiff.continuous
+  have hint : Integrable (fun y ↦ ψ y • f y) μ :=
+    hf.integrable_smul_left_of_hasCompactSupport hcont.continuousOn
+      ψ.hasCompactSupport hψ
+  simp only [smul_sub]
+  rw [integral_sub hint ((hcont.integrable_of_hasCompactSupport ψ.hasCompactSupport).smul_const c),
+    integral_smul_const]
 
 /-- Integrating against a test function on `Ω` only sees the integrand on `Ω`: if `g₁ = g₂` on `Ω`,
 then `∫ φ • g₁ ∂μ = ∫ φ • g₂ ∂μ`. -/

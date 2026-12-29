@@ -154,7 +154,7 @@ theorem tendsto_of_mem_morseSourceBrokenDegreeOneSet
   obtain ⟨a, y, z⟩ := x
   obtain ⟨hpa, -, hy, hz⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
   dsimp only at hpa hy hz ⊢
-  have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
+  have hpa' : (p : M) ≠ a := ne_of_manifoldMorseIndex_eq_add_one hpa
   obtain ⟨hy₁, hy₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hy
   have hyI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hy₁, hy₂⟩
   set l := 𝓝[hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q]
@@ -197,7 +197,7 @@ theorem tendsto_of_mem_morseTargetBrokenDegreeOneSet
   obtain ⟨b, z, y⟩ := x
   obtain ⟨-, hbq, hz, hy⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx
   dsimp only at hbq hz hy ⊢
-  have hbq' : (b : M) ≠ q := fun hbq' ↦ by rw [hbq'] at hbq; omega
+  have hbq' : (b : M) ≠ q := ne_of_manifoldMorseIndex_eq_add_one hbq
   obtain ⟨hy₁, hy₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hy
   have hyI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbq' ⟨hy₁, hy₂⟩
   set l := 𝓝[hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q]
@@ -254,10 +254,10 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseSourceBrokenDegreeOneSet
   obtain ⟨a, y, z⟩ := x
   obtain ⟨hpa, hqa, hy, hz⟩ := (mem_morseSourceBrokenDegreeOneSet hX₀).1 hx
   dsimp only at hpa hqa hy hz hy₀ hev ⊢
-  have hpa' : (p : M) ≠ a := fun hpa' ↦ by rw [hpa'] at hpa; omega
+  have hpa' : (p : M) ≠ a := ne_of_manifoldMorseIndex_eq_add_one hpa
   obtain ⟨hy₁, hy₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hy
   have hyI := hX₀.mem_Ioo_of_mem_unstableSet_inter_stableSet hpa' ⟨hy₁, hy₂⟩
-  obtain ⟨ha₁, ha₁c⟩ := hX₀.mapsTo_levelPoint hpa' (hgap₀ a a.property (hyI.1.trans hyI.2)) hc₀
+  obtain ⟨ha₁, ha₁c⟩ := hX₀.mapsTo_levelPoint (hgap₀ a a.property (hyI.1.trans hyI.2)) hc₀
     ⟨hy₁, hy₂⟩
   have hφp := 𝔬₀.coord_mfderiv_chart p
   have hφa := 𝔬₀.coord_mfderiv_chart a
@@ -330,10 +330,10 @@ theorem eventually_eventually_mul_lt_iff_of_mem_morseTargetBrokenDegreeOneSet
   obtain ⟨b, z, y⟩ := x
   obtain ⟨hpb, hbq, hz, hy⟩ := (mem_morseTargetBrokenDegreeOneSet hX₁).1 hx
   dsimp only at hpb hbq hz hy hy₀ hev ⊢
-  have hbq' : (b : M) ≠ q := fun hbq' ↦ by rw [hbq'] at hbq; omega
+  have hbq' : (b : M) ≠ q := ne_of_manifoldMorseIndex_eq_add_one hbq
   obtain ⟨hy₁, hy₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hy
   have hyI := hX₁.mem_Ioo_of_mem_unstableSet_inter_stableSet hbq' ⟨hy₁, hy₂⟩
-  obtain ⟨ha₂, ha₂c⟩ := hX₁.mapsTo_levelPoint hbq' hc₁ (hgap₁ b b.property (hyI.1.trans hyI.2))
+  obtain ⟨ha₂, ha₂c⟩ := hX₁.mapsTo_levelPoint hc₁ (hgap₁ b b.property (hyI.1.trans hyI.2))
     ⟨hy₁, hy₂⟩
   have hφp := 𝔬₀.coord_mfderiv_chart p
   have hφb := 𝔬₁.coord_mfderiv_chart b

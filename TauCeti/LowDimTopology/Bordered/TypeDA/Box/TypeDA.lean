@@ -8,17 +8,25 @@ module
 public import TauCeti.LowDimTopology.Bordered.TypeA.Associativity
 import TauCeti.Data.Fin.Crossing
 import TauCeti.LinearAlgebra.Pi.Prod
+import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Level
+import TauCeti.LowDimTopology.Bordered.TypeDA.Box.Bounded
 
 /-!
 # The box tensor product of two type `DA` bimodules
 
-Gluing two bordered three-manifolds, each with two boundary components, along one boundary
-component gives a bordered three-manifold with two boundary components, and its type `DA`
-bimodule is the box tensor product of theirs over the idempotents of the algebra of the glued
-boundary. This file constructs the box tensor product `P ⊠ Q` over `R` of type `DA` bimodules
-`P = ^B P_A` and `Q = ^A Q_C` (`TauCeti.TypeDAStructure`) over ungraded differential algebras and a
-ring of characteristic two, when the operations of `P` vanish from some arity on, and proves its
-associativity with differential right `B`-modules and with type `D` structures.
+Gluing two bordered three-manifolds, each with two boundary components, along one boundary component
+gives a bordered three-manifold with two boundary components, and its type `DA` bimodule is the box
+tensor product of theirs over the idempotents of the algebra of the glued boundary. This file
+constructs the box tensor product `P ⊠ Q` over `R` of type `DA` bimodules `P = ^B P_A` and
+`Q = ^A Q_C` (`TauCeti.TypeDAStructure`) over ungraded differential algebras and a ring of
+characteristic two, and proves its associativity with differential right `B`-modules and with type
+`D` structures.
+
+One of the two bimodules has to be bounded: either `Q` is left bounded
+(`TauCeti.TypeDAStructure.IsLeftBounded`), with no condition on `P`, or the operations of `P` vanish
+from some arity on, with no condition on `Q`. In the first case the operations of `P ⊠ Q` are finite
+sums one arity at a time: for each number `n` of inputs, the iterated operations of `Q` on
+`c₁, …, cₙ` vanish from some length on.
 
 As for `P ⊠ N` in `TauCeti.LowDimTopology.Bordered.TypeDA.Basic`, the tensor product in `P ⊠ Q` is
 taken over `R` on all the generator pairs `y ⊗ z`: the elementary tensors whose idempotents over `A`
@@ -34,8 +42,9 @@ on `y`. In coefficient matrices, the entry of `δ_n(c₁, …, cₙ)` from `(y, 
 sum, over the cuts `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` and the paths `z = w₀ → w₁ → ⋯ → w_k = z'` of
 generators of `Q`, of the entry from `y` to `y'` of `δ_k` of `P` on the entries from `wₜ` to `wₜ₊₁`
 of the coefficient matrices of `Q` on the blocks between `xₜ` and `xₜ₊₁`
-(`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`). The cuts are the paths along the block matrix
-`TauCeti.TypeDAStructure.blockMatrix` of `Q`.
+(`TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDACoeff_eq_sum`, and
+`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum` for a bounded `P`). The cuts are the paths along the
+block matrix `TauCeti.TypeDAStructure.blockMatrix` of `Q`.
 
 The construction goes through the type `A` modules of
 `TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`, with no bookkeeping of cuts. For a differential
@@ -56,8 +65,8 @@ of `Q` over the module `TauCeti.TypeDAStructure.boxModule` of `P`) lives on the 
 If the coefficients of `Q` never lower a level `ℓ` on its generators, neither do the operations of
 `(B ⊠ P) ⊠ Q` (`TauCeti.TypeDAStructure.typeABoxAct_apply_eq_zero_of_lt` and
 `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_of_restrict`, in
-`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`). Read at the unit rows, `P ⊠ Q` never lowers
-the level either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and between two
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Level`). Read at the unit rows, `P ⊠ Q` never
+lowers the level either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and between two
 generators its coefficients only see the generators of `Q` whose levels lie in between
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`).
 
@@ -68,15 +77,19 @@ If `Q` is compatible with right idempotents `idemC` of `C`
 which preserve `idemC`; and the last input `cₙ` lies in one block, which the empty blocks after it
 connect to the target `z'`, so `cₙ` only enters through `cₙ * ιC (idemC z')`.
 
-If the operations of `Q` vanish from some arity on as well, so do those of `P ⊠ Q`
+If the operations of `P` and of `Q` vanish from some arity on, so do those of `P ⊠ Q`
 (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`), so that it can be paired again. For a
 type `D` structure `N` over `C`, bounded or not, the box tensor differential of `M ⊠ (P ⊠ Q)` with
 `N` is that of `(M ⊠ P) ⊠ Q` with `N`
-(`TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA`). When `N` is bounded or the
-operations of `Q` vanish from some arity on, the type `D` structures `(P ⊠ Q) ⊠ N` and
-`P ⊠ (Q ⊠ N)` therefore have the same coefficients (`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`):
-both are read off the box tensor differential of `B` with them, which is the box tensor differential
-of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
+(`TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA`). The type `D` structures
+`(P ⊠ Q) ⊠ N` and `P ⊠ (Q ⊠ N)` therefore have the same coefficients
+(`TauCeti.TypeDAStructure.boxCoeff_boxTypeDA`): both are read off the box tensor differential of `B`
+with them, which is the box tensor differential of `(B ⊠ P) ⊠ Q` with `N` by the associativities
+with type `A` modules. The hypotheses are one-sided, one for each pair of factors: `Q` is left
+bounded or the operations of `P` vanish from some arity on; `N` is bounded or the operations of `P`
+vanish from some arity on; and `N` is bounded or the operations of `Q` vanish from some arity on.
+They make all four box tensor products defined. In particular no bound on the operations of `P` and
+`Q` is needed when `Q` is left bounded and `N` is bounded.
 
 ## Main definitions
 
@@ -85,14 +98,22 @@ of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
 
 ## Main results
 
-* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`: the coefficients of `P ⊠ Q` as sums over cuts
-  and paths.
+* `TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDACoeff_eq_sum` and
+  `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`: the coefficients of `P ⊠ Q` as sums over cuts and
+  paths, under either hypothesis and for a bounded `P`.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_stasheff`: the structure relations of `P ⊠ Q`.
+* `TauCeti.TypeDAStructure.toTypeD_boxTypeDA`: the type `D` structure underlying `P ⊠ Q` is
+  `P ⊠ Q.toTypeD`.
+* `TauCeti.TypeDAStructure.IsLeftBounded.boxTypeDA` and
+  `TauCeti.TypeDAStructure.isLeftBounded_boxTypeDA_or`: `P ⊠ Q` is left bounded when `P` and `Q`
+  are, and the form for one-sided boundedness conditions.
 * `TauCeti.TypeDAStructure.typeABoxAct_boxModule_apply` and
   `TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`: associativity
   `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)` with differential modules.
-* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`: the operations of `P ⊠ Q` vanish
-  from some arity on when those of `P` and `Q` do.
+* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt` and
+  `TauCeti.TypeDAStructure.or_exists_forall_ge_boxTypeDA_coeff_eq_zero`: the operations of `P ⊠ Q`
+  vanish from some arity on when those of `P` and `Q` do, and the form for one-sided boundedness
+  conditions.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt` and
   `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`: `P ⊠ Q` does not lower a
   level that `Q` does not lower, and its coefficients on an interval of levels of `Q`.
@@ -164,11 +185,16 @@ private theorem ite_matrixAct_boxModule_apply (hM : IsUngradedDGRightModule dB d
 
 omit [DecidableEq Y] in
 /-- The operations of `(M ⊠ P) ⊠ Q` as sums over the cuts `x` of the inputs into blocks and the
-paths `w` of generators of `Q`: only the empty cut, when `n = 0`, along a constant path, carries
-the differential of `M`. -/
-private theorem typeABoxAct_boxModule_apply_eq_sum (hM : IsUngradedDGRightModule dB dM) {K : ℕ}
-    (hK : ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (ψ : Z → Y → M) (z' : Z)
-    (y' : Y) :
+paths `w` of generators of `Q`, wherever they are sums over the cuts into fewer than `K + 1` blocks
+of the operations of `M ⊠ P`: only the empty cut, when `n = 0`, along a constant path, carries the
+differential of `M`. -/
+private theorem typeABoxAct_boxModule_apply_of_eq_sum (hM : IsUngradedDGRightModule dB dM)
+    {K n : ℕ} {c : Fin n → C} {ψ : Z → Y → M}
+    (h : Q.typeABoxAct (P.boxModule hM) n c ψ =
+      ∑ k ∈ range (K + 1), ∑ x : Fin (k + 1) → Fin (n + 1),
+        if x 0 = 0 ∧ x (Fin.last k) = Fin.last n then
+          ((P.boxModule hM).matrix Z).act k
+            (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)) ψ else 0) (z' : Z) (y' : Y) :
     Q.typeABoxAct (P.boxModule hM) n c ψ z' y' =
       (if n = 0 then dM (ψ z' y') else 0) +
         ∑ k ∈ range (K + 1), ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z,
@@ -176,7 +202,7 @@ private theorem typeABoxAct_boxModule_apply_eq_sum (hM : IsUngradedDGRightModule
             ∑ y, op (P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)
               (w t.castSucc) (w t.succ)) y y') • ψ (w 0) y
           else 0 := by
-  rw [Q.typeABoxAct_apply (P.boxModule hM) (P.boxModule_act_eq_zero_of_le hM hK)]
+  rw [h]
   simp only [Finset.sum_apply, P.ite_matrixAct_boxModule_apply Q hM, Finset.sum_add_distrib]
   congr 1
   rw [Finset.sum_eq_single 0 (fun k _ hk => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
@@ -187,6 +213,25 @@ private theorem typeABoxAct_boxModule_apply_eq_sum (hM : IsUngradedDGRightModule
       ite_eq_right fun h => hw (funext fun t => by rw [Fin.fin_one_eq_zero t]; exact h.2.2)]
   have hlast : (0 : Fin (n + 1)) = Fin.last n ↔ n = 0 := by simp [Fin.ext_iff, eq_comm]
   by_cases hn : n = 0 <;> simp [hn, hlast]
+
+omit [DecidableEq Y] in
+/-- One-sided boundedness makes the operations of `(M ⊠ P) ⊠ Q` finite sums over cuts and paths: for
+each number `n` of inputs, they are the sums over the cuts into at most `K` blocks, for every large
+`K`. -/
+private theorem exists_forall_ge_typeABoxAct_boxModule_apply
+    (hM : IsUngradedDGRightModule dB dM)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) :
+    ∃ K₀, ∀ K, K₀ ≤ K → ∀ (c : Fin n → C) (ψ : Z → Y → M) (z' : Z) (y' : Y),
+      Q.typeABoxAct (P.boxModule hM) n c ψ z' y' =
+        (if n = 0 then dM (ψ z' y') else 0) +
+          ∑ k ∈ range (K + 1), ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z,
+            if x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w (Fin.last k) = z' then
+              ∑ y, op (P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)
+                (w t.castSucc) (w t.succ)) y y') • ψ (w 0) y
+            else 0 :=
+  let ⟨K₀, hK₀⟩ := Q.exists_forall_ge_typeABoxAct_apply (P.boxModule hM)
+    (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero hM)) n
+  ⟨K₀, fun K hK c ψ => P.typeABoxAct_boxModule_apply_of_eq_sum Q hM (hK₀ (K + 1) (by omega) c ψ)⟩
 
 end Module
 
@@ -208,14 +253,14 @@ private noncomputable def unitRowMatrix :
     simp
 
 /-- The **coefficient matrices of the box tensor product** `P ⊠ Q` of two type `DA` bimodules
-`^B P_A` and `^A Q_C`, on the generators `y ⊗ z` written `(y, z)`: the entry of
-`δ_n(c₁, …, cₙ)` from `(y, z)` to `(y', z')` is the `(z', y')` component of the operation
-`m_{n+1}(·, c₁, …, cₙ)` of the type `A` module `(B ⊠ P) ⊠ Q` at the unit row at `(y, z)`, the row
-vector supported at `(y, z)` with value `1` (`TauCeti.TypeDAStructure.boxTypeDACoeff_apply`). When
-the operations of `P` vanish from some arity on it is the sum, over the cuts of `c₁, …, cₙ` into
-consecutive, possibly empty, blocks and the paths of generators of `Q` along them, of the
-operations of `P` on the coefficients of `Q` on the blocks
-(`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`); otherwise it is a junk value. -/
+`^B P_A` and `^A Q_C`, on the generators `y ⊗ z` written `(y, z)`: the entry of `δ_n(c₁, …, cₙ)`
+from `(y, z)` to `(y', z')` is the `(z', y')` component of the operation `m_{n+1}(·, c₁, …, cₙ)` of
+the type `A` module `(B ⊠ P) ⊠ Q` at the unit row at `(y, z)`, the row vector supported at `(y, z)`
+with value `1` (`TauCeti.TypeDAStructure.boxTypeDACoeff_apply`). When `Q` is left bounded or the
+operations of `P` vanish from some arity on it is the sum, over the cuts of `c₁, …, cₙ` into
+consecutive, possibly empty, blocks and the paths of generators of `Q` along them, of the operations
+of `P` on the coefficients of `Q` on the blocks
+(`TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDACoeff_eq_sum`); otherwise it is a junk value. -/
 noncomputable def boxTypeDACoeff (hdB : IsUngradedDGAlgebra dB) (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => C) (Matrix (Y × Z) (Y × Z) B) :=
   unitRowMatrix.compMultilinearMap (Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule) n)
@@ -230,13 +275,64 @@ theorem boxTypeDACoeff_apply (hdB : IsUngradedDGAlgebra dB) (n : ℕ) (c : Fin n
         (fun z y => Pi.single (M := fun _ : Y × Z => B) p 1 (y, z)) q.2 q.1 :=
   (rfl)
 
-/-- **The coefficients of `P ⊠ Q` as sums over cuts and paths.** If the operations of `P` vanish
-from arity `K` on, the entry of `δ_n(c₁, …, cₙ)` of `P ⊠ Q` from `(y, z)` to `(y', z')` is the sum,
+/-- The sum formula for the coefficients of `P ⊠ Q`, from that for the operations of `(B ⊠ P) ⊠ Q`
+on the unit rows. -/
+private theorem boxTypeDACoeff_eq_sum_of_typeABoxAct (hdB : IsUngradedDGAlgebra dB) {K n : ℕ}
+    {c : Fin n → C} {p q : Y × Z}
+    (h : Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule) n c
+        (fun z y => Pi.single (M := fun _ : Y × Z => B) p 1 (y, z)) q.2 q.1 =
+      (if n = 0 then dB (Pi.single (M := fun _ : Y × Z => B) p 1 (q.1, q.2)) else 0) +
+        ∑ k ∈ range (K + 1), ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z,
+          if x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w (Fin.last k) = q.2 then
+            ∑ y, op (P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ)
+              (w t.castSucc) (w t.succ)) y q.1) •
+                Pi.single (M := fun _ : Y × Z => B) p 1 (y, w 0)
+          else 0) :
+    P.boxTypeDACoeff Q hdB n c p q =
+      ∑ k ∈ range (K + 1), ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z,
+        if x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w 0 = p.2 ∧ w (Fin.last k) = q.2 then
+          P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ))
+            p.1 q.1
+        else 0 := by
+  rw [P.boxTypeDACoeff_apply Q hdB, h]
+  -- The unit row has no differential.
+  simp only [Prod.mk.eta, Pi.single_apply, apply_ite dB, hdB.map_one, map_zero, ite_self,
+    zero_add]
+  refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ =>
+    Finset.sum_congr rfl fun w _ => ?_
+  by_cases hw : w 0 = p.2
+  · simp only [hw, Prod.ext_iff, and_true, smul_ite, smul_zero, Finset.sum_ite_eq',
+      Finset.mem_univ, ite_true, op_smul_eq_mul, one_mul, true_and]
+  · simp only [Prod.ext_iff, hw, and_false, ite_false, smul_zero, Finset.sum_const_zero, ite_self,
+      false_and]
+
+/-- **The coefficients of `P ⊠ Q` as finite sums over cuts and paths.** If `Q` is left bounded or
+the operations of `P` vanish from some arity on, then for each `n` there is a `K₀` such that, for
+every `K ≥ K₀`, the entry of `δ_n(c₁, …, cₙ)` of `P ⊠ Q` from `(y, z)` to `(y', z')` is the sum,
 over the lengths `k < K`, the paths `0 = x₀ → x₁ → ⋯ → x_k = n` and the paths
 `z = w₀ → w₁ → ⋯ → w_k = z'` of generators of `Q`, of the entry from `y` to `y'` of the operation
-`δ_k` of `P` on the entries from `wₜ` to `wₜ₊₁` of the block matrix of `Q` from `xₜ` to `xₜ₊₁`.
-Only the nondecreasing paths `x`, which cut `c₁, …, cₙ` into the blocks between consecutive `xₜ`,
-contribute. -/
+`δ_k` of `P` on the entries from `wₜ` to `wₜ₊₁` of the block matrix of `Q` from `xₜ` to `xₜ₊₁`. Only
+the nondecreasing paths `x`, which cut `c₁, …, cₙ` into the blocks between consecutive `xₜ`,
+contribute. When the operations of `P` vanish from arity `K` on, this holds for that `K` and all `n`
+(`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_sum`). -/
+theorem exists_forall_ge_boxTypeDACoeff_eq_sum (hdB : IsUngradedDGAlgebra dB)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) :
+    ∃ K₀, ∀ K, K₀ ≤ K → ∀ (c : Fin n → C) (p q : Y × Z), P.boxTypeDACoeff Q hdB n c p q =
+        ∑ k ∈ range K, ∑ x : Fin (k + 1) → Fin (n + 1), ∑ w : Fin (k + 1) → Z,
+          if x 0 = 0 ∧ x (Fin.last k) = Fin.last n ∧ w 0 = p.2 ∧ w (Fin.last k) = q.2 then
+            P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ))
+              p.1 q.1
+          else 0 := by
+  obtain ⟨K₀, hK₀⟩ :=
+    P.exists_forall_ge_typeABoxAct_boxModule_apply Q hdB.isUngradedDGRightModule hP n
+  refine ⟨K₀ + 1, fun K hK c p q => ?_⟩
+  obtain ⟨K, rfl⟩ := Nat.exists_eq_add_of_lt (Nat.lt_of_succ_le hK)
+  exact P.boxTypeDACoeff_eq_sum_of_typeABoxAct Q hdB (hK₀ _ (by omega) c _ q.2 q.1)
+
+/-- **The coefficients of `P ⊠ Q` as sums over cuts and paths, for a bounded `P`.** If the
+operations of `P` vanish from arity `K` on, the formula of
+`TauCeti.TypeDAStructure.exists_forall_ge_boxTypeDACoeff_eq_sum` holds for that `K` and every
+number `n` of inputs. -/
 theorem boxTypeDACoeff_eq_sum (hdB : IsUngradedDGAlgebra dB) {K : ℕ}
     (hK : ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (p q : Y × Z) :
     P.boxTypeDACoeff Q hdB n c p q =
@@ -245,19 +341,10 @@ theorem boxTypeDACoeff_eq_sum (hdB : IsUngradedDGAlgebra dB) {K : ℕ}
           P.coeff k (fun t => Q.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ))
             p.1 q.1
         else 0 := by
-  rw [P.boxTypeDACoeff_apply Q hdB, P.typeABoxAct_boxModule_apply_eq_sum Q _ hK,
-    Finset.sum_range_succ]
-  -- The unit row has no differential, and the operations of length `K` vanish.
-  simp only [Prod.mk.eta, Pi.single_apply, apply_ite dB, hdB.map_one, map_zero, ite_self,
-    zero_add]
-  refine (add_eq_left.mpr (Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero fun w _ => by
-    simp [hK K le_rfl])).trans (Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ =>
-      Finset.sum_congr rfl fun w _ => ?_)
-  by_cases hw : w 0 = p.2
-  · simp only [hw, Prod.ext_iff, and_true, smul_ite, smul_zero, Finset.sum_ite_eq',
-      Finset.mem_univ, ite_true, op_smul_eq_mul, one_mul, true_and]
-  · simp only [Prod.ext_iff, hw, and_false, ite_false, smul_zero, Finset.sum_const_zero, ite_self,
-      false_and]
+  obtain ⟨K₀, hK₀⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB (.inr ⟨K, hK⟩) n
+  rw [hK₀ (K + K₀) (Nat.le_add_left _ _)]
+  -- The operations of length at least `K` vanish.
+  exact Finset.eventually_constant_sum (fun k hk => by simp [hK k hk]) (Nat.le_add_right _ _)
 
 /-- A coefficient matrix of `P ⊠ Q` only depends on the length and the entries of its tuple of
 inputs. -/
@@ -276,19 +363,22 @@ variable {M : Type*} [AddCommGroup M] [Module R M] [Module Bᵐᵒᵖ M] [SMulCo
   [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
 
 /-- **Associativity `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)`, on row vectors.** For a differential right
-`B`-module `(M, dM)` and type `DA` bimodules `^B P_A` and `^A Q_C`, the operations of `P` vanishing
-from some arity on, the operation `m_{n+1}(·, c₁, …, cₙ)` of the type `A` module `(M ⊠ P) ⊠ Q` is
-that of `M ⊠ (P ⊠ Q)`: the differential of `M` when `n = 0`, plus the right action of the
-coefficient matrix `δ_n(c₁, …, cₙ)` of `P ⊠ Q`, on a row vector `ψ` standing for
+`B`-module `(M, dM)` and type `DA` bimodules `^B P_A` and `^A Q_C`, with `Q` left bounded or the
+operations of `P` vanishing from some arity on, the operation `m_{n+1}(·, c₁, …, cₙ)` of the type
+`A` module `(M ⊠ P) ⊠ Q` is that of `M ⊠ (P ⊠ Q)`: the differential of `M` when `n = 0`, plus the
+right action of the coefficient matrix `δ_n(c₁, …, cₙ)` of `P ⊠ Q`, on a row vector `ψ` standing for
 `∑ ψ z y ⊗ y ⊗ z`. -/
 theorem typeABoxAct_boxModule_apply (hdB : IsUngradedDGAlgebra dB)
-    (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
+    (hM : IsUngradedDGRightModule dB dM)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
     (c : Fin n → C) (ψ : Z → Y → M) (z' : Z) (y' : Y) :
     Q.typeABoxAct (P.boxModule hM) n c ψ z' y' =
       (if n = 0 then dM (ψ z' y') else 0) +
         continuationMap R M (P.boxTypeDACoeff Q hdB n c) (fun p => ψ p.2 p.1) (y', z') := by
-  obtain ⟨K, hK⟩ := hP
-  rw [P.typeABoxAct_boxModule_apply_eq_sum Q hM hK]
+  obtain ⟨K₁, hK₁⟩ := P.exists_forall_ge_typeABoxAct_boxModule_apply Q hM hP n
+  obtain ⟨K₂, hK₂⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP n
+  let K := K₁ + K₂
+  rw [hK₁ K (Nat.le_add_right _ _)]
   congr 1
   -- The coefficient matrix is the sum, over the cuts and the paths, of matrices with one entry
   -- for each pair of generators of `P`, whose right actions are the terms on the left.
@@ -300,7 +390,7 @@ theorem typeABoxAct_boxModule_apply (hdB : IsUngradedDGAlgebra dB)
               (w t.succ)) p.1 q.1
           else 0 := by
     ext p q
-    rw [P.boxTypeDACoeff_eq_sum Q hdB (K := K + 1) (fun k hk => hK k (by omega))]
+    rw [hK₂ (K + 1) (by omega)]
     simp only [Matrix.sum_apply, Matrix.of_apply]
   rw [hmat]
   simp only [continuationMap_sum, LinearMap.sum_apply, Finset.sum_apply]
@@ -329,7 +419,8 @@ section Relations
 composite terms of the structure relation of `P ⊠ Q` and, from `m₁` acting last, the differential
 of its coefficient matrix. -/
 private theorem ungradedStasheffComp_typeABoxAct_single_apply (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (p₀ q₀ : Y × Z) :
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C)
+    (p₀ q₀ : Y × Z) :
     ungradedStasheffComp (Q.typeABoxAct (P.boxModule hdB.isUngradedDGRightModule)) n c
         (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z)) q₀.2 q₀.1 =
       (typeDAComp (P.boxTypeDACoeff Q hdB) n c + (P.boxTypeDACoeff Q hdB n c).map dB) p₀ q₀ := by
@@ -359,19 +450,19 @@ private theorem ungradedStasheffComp_typeABoxAct_single_apply (hdB : IsUngradedD
   exact congrArg dB (congrFun (congrFun (P.boxTypeDACoeff_congr Q hdB (Fin.val_last n)
     fun l => congrArg c (Fin.ext rfl)) p₀) q₀)
 
-/-- **The structure relations of `P ⊠ Q`.** If `dB` is a differential and the operations of `P`
-vanish from some arity on, over a ring of characteristic two, the coefficient matrices of `P ⊠ Q`
-satisfy the type `DA` structure relations over `(B, dB)` and `(C, dC)`. They are the `A∞`
-relations of the type `A` module `(B ⊠ P) ⊠ Q` on the unit rows. -/
+/-- **The structure relations of `P ⊠ Q`.** If `dB` is a differential and `Q` is left bounded or the
+operations of `P` vanish from some arity on, over a ring of characteristic two, the coefficient
+matrices of `P ⊠ Q` satisfy the type `DA` structure relations over `(B, dB)` and `(C, dC)`. They are
+the `A∞` relations of the type `A` module `(B ⊠ P) ⊠ Q` on the unit rows. -/
 theorem boxTypeDACoeff_stasheff (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) :
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) :
     typeDAComp (P.boxTypeDACoeff Q hdB) n c + (P.boxTypeDACoeff Q hdB n c).map dB +
         ungradedStasheffDiff (P.boxTypeDACoeff Q hdB) dC n c +
       ungradedStasheffMul (P.boxTypeDACoeff Q hdB) n c = 0 := by
   have hB := hdB.isUngradedDGRightModule
   ext p₀ q₀
   have h := congrFun (congrFun ((Q.typeABoxModule (P.boxModule hB)
-    (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hB hP))).stasheff n c
+    (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero hB))).stasheff n c
     (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z))) q₀.2) q₀.1
   simp only [typeABoxModule_act, Pi.add_apply, Pi.zero_apply] at h
   -- The differential and product terms only involve the operations on the unit row.
@@ -402,31 +493,33 @@ section Bimodule
 /-- The coefficients of `P ⊠ Q` from `(y, z)` lie in the summand of the idempotent of `y` on the
 left. -/
 theorem idem_mul_boxTypeDACoeff (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (p q : Y × Z) :
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (p q : Y × Z) :
     ιB (P.idem p.1) * P.boxTypeDACoeff Q hdB n c p q = P.boxTypeDACoeff Q hdB n c p q := by
-  obtain ⟨K, hK⟩ := hP
-  simp only [P.boxTypeDACoeff_eq_sum Q hdB hK, Finset.mul_sum, mul_ite, mul_zero,
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP n
+  simp only [hK K le_rfl, Finset.mul_sum, mul_ite, mul_zero,
     P.idem_mul_coeff]
 
 /-- The coefficients of `P ⊠ Q` to `(y', z')` lie in the summand of the idempotent of `y'` on the
 right. -/
 theorem boxTypeDACoeff_mul_idem (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (p q : Y × Z) :
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ) (c : Fin n → C) (p q : Y × Z) :
     P.boxTypeDACoeff Q hdB n c p q * ιB (P.idem q.1) = P.boxTypeDACoeff Q hdB n c p q := by
-  obtain ⟨K, hK⟩ := hP
-  simp only [P.boxTypeDACoeff_eq_sum Q hdB hK, Finset.sum_mul, ite_mul, zero_mul,
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP n
+  simp only [hK K le_rfl, Finset.sum_mul, ite_mul, zero_mul,
     P.coeff_mul_idem]
 
-/-- **The box tensor product `P ⊠ Q` of two type `DA` bimodules** `^B P_A` and `^A Q_C`, a type
-`DA` bimodule `^B (P ⊠ Q)_C` on the generators `y ⊗ z`, written `(y, z)`, with the idempotent of `y`
-and the coefficient matrices `TauCeti.TypeDAStructure.boxTypeDACoeff`:
-`δ¹(y ⊗ z, c₁, …, cₙ)` feeds the outputs of the operations of `Q` on consecutive, possibly empty,
-blocks of `c₁, …, cₙ` to the operations of `P`. It is defined when `dB` is a differential and the
-operations of `P` vanish from some arity on, over a ring of characteristic two. The tensor product
-is taken over `R` on all the generator pairs, including those whose idempotents over `A` do not
-match, which vanish in the box tensor product over the idempotents. -/
+/-- **The box tensor product `P ⊠ Q` of two type `DA` bimodules** `^B P_A` and `^A Q_C`, a type `DA`
+bimodule `^B (P ⊠ Q)_C` on the generators `y ⊗ z`, written `(y, z)`, with the idempotent of `y` and
+the coefficient matrices `TauCeti.TypeDAStructure.boxTypeDACoeff`: `δ¹(y ⊗ z, c₁, …, cₙ)` feeds the
+outputs of the operations of `Q` on consecutive, possibly empty, blocks of `c₁, …, cₙ` to the
+operations of `P`. It is defined when `dB` is a differential and either `Q` is left bounded, with no
+condition on `P`, or the operations of `P` vanish from some arity on, with no condition on `Q`, over
+a ring of characteristic two. The tensor product is taken over `R` on all the generator pairs,
+including those whose idempotents over `A` do not match, which vanish in the box tensor product over
+the idempotents. -/
 noncomputable def boxTypeDA (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) : TypeDAStructure dC dB ιB (Y × Z) where
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    TypeDAStructure dC dB ιB (Y × Z) where
   idem p := P.idem p.1
   coeff := P.boxTypeDACoeff Q hdB
   idem_mul_coeff := P.idem_mul_boxTypeDACoeff Q hdB hP
@@ -434,14 +527,54 @@ noncomputable def boxTypeDA (hdB : IsUngradedDGAlgebra dB)
   stasheff := P.boxTypeDACoeff_stasheff Q hdB hP
 
 @[simp]
-theorem boxTypeDA_idem (hdB : IsUngradedDGAlgebra dB) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    (p : Y × Z) : (P.boxTypeDA Q hdB hP).idem p = P.idem p.1 :=
+theorem boxTypeDA_idem (hdB : IsUngradedDGAlgebra dB)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (p : Y × Z) :
+    (P.boxTypeDA Q hdB hP).idem p = P.idem p.1 :=
   (rfl)
 
 @[simp]
-theorem boxTypeDA_coeff (hdB : IsUngradedDGAlgebra dB) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+theorem boxTypeDA_coeff (hdB : IsUngradedDGAlgebra dB)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     (P.boxTypeDA Q hdB hP).coeff = P.boxTypeDACoeff Q hdB :=
   (rfl)
+
+/-- **The type `D` structure underlying `P ⊠ Q`** is the box tensor product of `P` with the type `D`
+structure underlying `Q`: with no input over `C`, every block of a cut is empty. -/
+@[simp]
+theorem toTypeD_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTypeDA Q hdB hP).toTypeD =
+      P.boxTypeD Q.toTypeD hdB (hP.imp_left Q.isLeftBounded_iff.mp) := by
+  refine TypeDStructure.ext (by ext; simp) (Matrix.ext fun p q => ?_)
+  obtain ⟨K, hK⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP 0
+  obtain ⟨J, hJ⟩ := P.exists_forall_ge_pathCoeff_eq_zero Q.toTypeD.coeff
+    (hP.imp_left fun hQ => Q.toTypeD.isBounded_iff_isNilpotent.mp (Q.isLeftBounded_iff.mp hQ))
+  rw [toTypeD_coeff, boxTypeDA_coeff, boxTypeD_coeff, hK (K + J) (Nat.le_add_right _ _),
+    P.boxCoeff_eq_sum_pathCoeff Q.toTypeD fun len hlen => hJ len (le_of_add_le_right hlen)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [pathCoeff_apply, Matrix.sum_apply, Finset.sum_filter,
+    Fintype.sum_eq_single (fun _ => 0) fun x hx =>
+      absurd (funext fun t => Subsingleton.elim (α := Fin 1) (x t) 0) hx]
+  refine Finset.sum_congr rfl fun w _ => if_congr (by simp) ?_ rfl
+  exact congrArg (fun F : Fin k → A => P.coeff k F p.1 q.1) (funext fun t =>
+    congrFun (congrFun (Q.blockMatrix_self Fin.elim0 0) _) _)
+
+variable {P Q} in
+/-- **`P ⊠ Q` is left bounded** when `P` and `Q` are. -/
+theorem IsLeftBounded.boxTypeDA (hP : P.IsLeftBounded) (hQ : Q.IsLeftBounded)
+    (hdB : IsUngradedDGAlgebra dB) : (P.boxTypeDA Q hdB (.inl hQ)).IsLeftBounded := by
+  rw [isLeftBounded_iff, toTypeD_boxTypeDA]
+  exact hP.isBounded_boxTypeD (Q.isLeftBounded_iff.mp hQ) hdB
+
+variable {P Q} in
+/-- **One-sided boundedness passes to `P ⊠ Q`.** If each of `P` and `Q` is left bounded unless a
+condition `p` holds, then so is `P ⊠ Q`. When `P ⊠ Q` is the second factor of a box tensor product,
+`p` says that the operations of the first factor vanish from some arity on. -/
+theorem isLeftBounded_boxTypeDA_or {p : Prop} (hP : P.IsLeftBounded ∨ p)
+    (hQ : Q.IsLeftBounded ∨ p) (hdB : IsUngradedDGAlgebra dB)
+    (h : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (P.boxTypeDA Q hdB h).IsLeftBounded ∨ p :=
+  (and_or_right.mpr ⟨hP, hQ⟩).imp_left fun hb => hb.1.boxTypeDA hb.2 hdB
 
 /-- **The operations of `P ⊠ Q` vanish from some arity on when those of `P` and `Q` do.** If the
 operations of `P` vanish from arity `K` on and those of `Q` from arity `L` on, those of `P ⊠ Q`
@@ -466,12 +599,23 @@ theorem boxTypeDACoeff_eq_zero_of_mul_lt (hdB : IsUngradedDGAlgebra dB) {K L : �
 /-- The operations of `P ⊠ Q` vanish from some arity on when those of `P` and `Q` do, so that
 `P ⊠ Q` can be paired again. -/
 theorem exists_forall_ge_boxTypeDA_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB)
+    (h : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
-    ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB hP).coeff k = 0 :=
+    ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB h).coeff k = 0 :=
   let ⟨K, hK⟩ := hP
   let ⟨L, hL⟩ := hQ
   ⟨K * L + 1, fun k hk => by
     rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
+
+/-- If the conditions that the operations of `P` and of `Q` vanish from some arity on both have the
+alternative `p`, so does that for `P ⊠ Q`. When `P ⊠ Q` is the first factor of a box tensor product,
+`p` says that the second factor is bounded. -/
+theorem or_exists_forall_ge_boxTypeDA_coeff_eq_zero {p : Prop} (hdB : IsUngradedDGAlgebra dB)
+    (h : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP : p ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQ : p ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) :
+    p ∨ ∃ K, ∀ k, K ≤ k → (P.boxTypeDA Q hdB h).coeff k = 0 :=
+  (or_and_left.mpr ⟨hP, hQ⟩).imp_right fun hb =>
+    P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB h hb.1 hb.2
 
 /-! ### Box tensor products with a bimodule whose operations do not lower a level -/
 
@@ -484,14 +628,16 @@ variable {α : Type*} [LinearOrder α] (ℓ : V → α)
   (hD : ∀ n c v v', ℓ v' < ℓ v → D.coeff n c v v' = 0)
 include hD
 
-/-- **`P ⊠ D` does not lower a level that `D` does not lower.** If the coefficients of `D` vanish
-from generators of higher level `ℓ` to generators of lower level, so do those of `P ⊠ D`, from
-`(y, v)` to `(y', v')` with `ℓ v' < ℓ v`. -/
-theorem boxTypeDACoeff_eq_zero_of_lt (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
-    (c : Fin n → C) {p q : Y × V} (h : ℓ q.2 < ℓ p.2) : P.boxTypeDACoeff D hdB n c p q = 0 := by
-  obtain ⟨K, hK⟩ := hP
+/-- **`P ⊠ D` does not lower a level that `D` does not lower.** Let `D` be left bounded or the
+operations of `P` vanish from some arity on. If the coefficients of `D` vanish from generators of
+higher level `ℓ` to generators of lower level, so do those of `P ⊠ D`, from `(y, v)` to `(y', v')`
+with `ℓ v' < ℓ v`. -/
+theorem boxTypeDACoeff_eq_zero_of_lt (hP : D.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (n : ℕ) (c : Fin n → C) {p q : Y × V} (h : ℓ q.2 < ℓ p.2) :
+    P.boxTypeDACoeff D hdB n c p q = 0 := by
   rw [boxTypeDACoeff_apply, D.typeABoxAct_apply_eq_zero_of_lt _ ℓ hD
-    (P.boxModule_act_eq_zero_of_le _ hK) n c _ q.2 fun z hz => ?_, Pi.zero_apply]
+    (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero _)) n c _ q.2 fun z hz => ?_,
+    Pi.zero_apply]
   -- The unit row at `p` is supported only at `p.2`.
   obtain ⟨y', hy'⟩ := Function.ne_iff.1 hz
   obtain rfl : (y', z) = p := by
@@ -499,21 +645,25 @@ theorem boxTypeDACoeff_eq_zero_of_lt (hP : ∃ K, ∀ k, K ≤ k → P.coeff k =
     exact hy' (Pi.single_eq_of_ne hp _)
   exact h
 
-/-- **`P ⊠ D` on an interval of levels.** Let `e : W → V` be injective, with the coefficients of a
-type `DA` bimodule `D'` on `W` those of `D` between the images of `e`, and let `u` and `u'` be
+/-- **`P ⊠ D` on an interval of levels.** Let `D` and `D'` be type `DA` bimodules, each left bounded
+unless the operations of `P` vanish from some arity on. Let `e : W → V` be injective, with the
+coefficients of `D'` on `W` those of `D` between the images of `e`, and let `u` and `u'` be
 generators of `D'` such that every generator of `D` whose level lies between those of `e u` and
 `e u'` is in the image of `e`. Then the coefficient of `P ⊠ D` from `(y, e u)` to `(y', e u')` is
 that of `P ⊠ D'` from `(y, u)` to `(y', u')`: the paths of generators of `D` along which the level
 weakly increases stay in the image of `e`, and the others contribute nothing. -/
-theorem boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
-    {e : W → V} (he : Function.Injective e) {D' : TypeDAStructure dC dA ιA W}
+theorem boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict {D' : TypeDAStructure dC dA ιA W}
+    (hP : D.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP' : D'.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    {e : W → V} (he : Function.Injective e)
     (hDD' : ∀ n c u u', D.coeff n c (e u) (e u') = D'.coeff n c u u') (n : ℕ) (c : Fin n → C)
     (y y' : Y) (u u' : W) (hconv : ∀ v, ℓ (e u) ≤ ℓ v → ℓ v ≤ ℓ (e u') → v ∈ Set.range e) :
     P.boxTypeDACoeff D hdB n c (y, e u) (y', e u') =
       P.boxTypeDACoeff D' hdB n c (y, u) (y', u') := by
-  obtain ⟨K, hK⟩ := hP
   rw [boxTypeDACoeff_apply, boxTypeDACoeff_apply, D.typeABoxAct_apply_eq_of_restrict _ ℓ hD
-    (P.boxModule_act_eq_zero_of_le _ hK) he hDD' n c _ u' fun z v hz h₀ h₁ => ?_]
+    (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero _))
+    (hP'.imp_right (P.exists_forall_ge_boxModule_act_eq_zero _)) he hDD' n c _ u'
+      fun z v hz h₀ h₁ => ?_]
   · -- The unit row at `(y, e u)` restricts along `e` to the unit row at `(y, u)`.
     have hφ : (fun z y'' => Pi.single (M := fun _ : Y × V => B) (y, e u) 1 (y'', z)) ∘ e =
         fun z y'' => Pi.single (M := fun _ : Y × W => B) (y, u) 1 (y'', z) := by
@@ -590,11 +740,12 @@ variable {Q} in
 idempotents `idemC`, so is `P ⊠ Q`, with the right idempotent `idemC z` at the generator
 `(y, z)`. -/
 theorem IsRightIdemCompatible.boxTypeDA (hQ : Q.IsRightIdemCompatible ιC idemC)
-    (hdB : IsUngradedDGAlgebra dB) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (hdB : IsUngradedDGAlgebra dB)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
     (P.boxTypeDA Q hdB hP).IsRightIdemCompatible ιC fun p => idemC p.2 where
   coeff_zero_eq_zero c p q hpq := by
-    obtain ⟨K, hK⟩ := hP
-    rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_sum Q hdB hK]
+    obtain ⟨K, hK⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP 0
+    rw [boxTypeDA_coeff, hK K le_rfl]
     refine Finset.sum_eq_zero fun k _ => Finset.sum_eq_zero fun x _ => Finset.sum_eq_zero
       fun w _ => ite_eq_right_iff.mpr fun hx => ?_
     -- Some step of the path of generators changes the right idempotent; its block is empty.
@@ -605,8 +756,8 @@ theorem IsRightIdemCompatible.boxTypeDA (hQ : Q.IsRightIdemCompatible ιC idemC)
     rw [(P.coeff k).map_coord_zero t (by rw [hxt, Q.blockMatrix_self_apply_eq_zero hQ c _ ht]),
       Matrix.zero_apply]
   coeff_update_last_mul n c p q := by
-    obtain ⟨K, hK⟩ := hP
-    rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_sum Q hdB hK, P.boxTypeDACoeff_eq_sum Q hdB hK]
+    obtain ⟨K, hK⟩ := P.exists_forall_ge_boxTypeDACoeff_eq_sum Q hdB hP (n + 1)
+    rw [boxTypeDA_coeff, hK K le_rfl, hK K le_rfl]
     refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl
       fun w _ => ?_
     split_ifs with hx
@@ -619,15 +770,16 @@ variable {M : Type*} [AddCommGroup M] [Module R M] [Module Bᵐᵒᵖ M] [SMulCo
   [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
 
 /-- **Associativity of the box tensor product**, `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)`, for a differential
-right `B`-module `M` and type `DA` bimodules `^B P_A` and `^A Q_C`, the operations of `P` vanishing
-from some arity on: the operations of the type `A` module `(M ⊠ P) ⊠ Q` are those of
-`M ⊠ (P ⊠ Q)`, under the identification of the row vectors `Z → Y → M` with the row vectors
-`Y × Z → M`. -/
+right `B`-module `M` and type `DA` bimodules `^B P_A` and `^A Q_C`, with `Q` left bounded or the
+operations of `P` vanishing from some arity on: the operations of the type `A` module `(M ⊠ P) ⊠ Q`
+are those of `M ⊠ (P ⊠ Q)`, under the identification of the row vectors `Z → Y → M` with the row
+vectors `Y × Z → M`. -/
 theorem typeABoxModule_boxModule_act_apply (hdB : IsUngradedDGAlgebra dB)
-    (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
+    (hM : IsUngradedDGRightModule dB dM)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
     (c : Fin n → C) (ψ : Z → Y → M) (z : Z) (y : Y) :
     (Q.typeABoxModule (P.boxModule hM)
-        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP))).act n c ψ z y =
+        (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero hM))).act n c ψ z y =
       ((P.boxTypeDA Q hdB hP).boxModule hM).act n c (fun p => ψ p.2 p.1) (y, z) := by
   rw [typeABoxModule_act, P.typeABoxAct_boxModule_apply Q hdB hM hP, boxModule_act_apply,
     Pi.add_apply, boxTypeDA_coeff]
@@ -644,18 +796,20 @@ variable {U : Type*} {ιC : U → C} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dC ιC X) {M : Type*} [AddCommGroup M] [Module R M] [Module Bᵐᵒᵖ M]
   [SMulCommClass R Bᵐᵒᵖ M] [IsScalarTower R Bᵐᵒᵖ M] {dM : M →ₗ[R] M}
 
-/-- **Associativity `(M ⊠ (P ⊠ Q)) ⊠ N = ((M ⊠ P) ⊠ Q) ⊠ N`.** For a differential right
-`B`-module `M`, type `DA` bimodules `^B P_A` and `^A Q_C`, the operations of `P` vanishing from some
-arity on, and a type `D` structure `N` over `C`, the box tensor differential of the type `A` module
-`M ⊠ (P ⊠ Q)` with `N` is that of `(M ⊠ P) ⊠ Q` with `N`, under the identification of the row
-vectors `X → Y × Z → M` with the row vectors `X → Z → Y → M`. The operations of the two matrix
-modules along `δ` correspond under this identification, so their sums do too, finite or not. -/
+/-- **Associativity `(M ⊠ (P ⊠ Q)) ⊠ N = ((M ⊠ P) ⊠ Q) ⊠ N`.** For a differential right `B`-module
+`M`, type `DA` bimodules `^B P_A` and `^A Q_C`, with `Q` left bounded or the operations of `P`
+vanishing from some arity on, and a type `D` structure `N` over `C`, the box tensor differential of
+the type `A` module `M ⊠ (P ⊠ Q)` with `N` is that of `(M ⊠ P) ⊠ Q` with `N`, under the
+identification of the row vectors `X → Y × Z → M` with the row vectors `X → Z → Y → M`. The
+operations of the two matrix modules along `δ` correspond under this identification, so their sums
+do too, finite or not. -/
 theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
-    (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hM : IsUngradedDGRightModule dB dM)
+    (hP : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (φ : X → Y × Z → M) (x : X) (y : Y) (z : Z) :
     N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) φ x (y, z) =
       N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
-        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP)))
+        (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero hM)))
           (fun u z y => φ u (y, z)) x z y := by
   -- The identification of the row vectors, `ψ ↦ fun u (y, z) => ψ u z y`; `he` and `he'` unfold
   -- it and its inverse.
@@ -668,7 +822,7 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     simp [e]
   have hact (n : ℕ) : ((P.boxTypeDA Q hdB hP).boxModule hM).matrixAct X n (fun _ => N.coeff) =
       LinearEquiv.arrowCongr e e ((Q.typeABoxModule (P.boxModule hM)
-        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP))).matrixAct X n
+        (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero hM))).matrixAct X n
           fun _ => N.coeff) := by
     refine LinearMap.ext fun ψ => funext fun u => funext fun p => ?_
     rw [LinearEquiv.arrowCongr_apply, he, he', UngradedAInfinityRightModule.matrixAct_apply,
@@ -680,33 +834,36 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     · simp only [Pi.zero_apply]
   have key : N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) =
       LinearEquiv.arrowCongr e e (N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
-        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP)))) := by
+        (hP.imp_right (P.exists_forall_ge_boxModule_act_eq_zero hM)))) := by
     simp only [TypeDStructure.typeABoxDifferential_def]
     exact UngradedAInfinityRightModule.twistedDifferential_eq_arrowCongr _ _ e
       (by simpa only [UngradedAInfinityRightModule.matrix_act] using hact)
   rw [key, LinearEquiv.arrowCongr_apply, he, he']
 
-/-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** For type `DA` bimodules `^B P_A` and `^A Q_C`
-and a type `D` structure `N` over `C`, the operations of `P` vanishing from some arity on, and `N`
-bounded or the operations of `Q` vanishing from some arity on, the coefficient of the type `D`
-structure `(P ⊠ Q) ⊠ N` from `(y ⊗ z) ⊗ x` to `(y' ⊗ z') ⊗ x'` is that of `P ⊠ (Q ⊠ N)` from
-`y ⊗ (z ⊗ x)` to `y' ⊗ (z' ⊗ x')`. Both are read on the unit rows of the box tensor differential
-of `B` with them, which is that of the type `A` module `(B ⊠ P) ⊠ Q` with `N`. -/
+/-- **Associativity `(P ⊠ Q) ⊠ N = P ⊠ (Q ⊠ N)`.** Let `^B P_A` and `^A Q_C` be type `DA`
+bimodules and `N` a type `D` structure over `C`. Suppose that each pair of factors satisfies a
+one-sided boundedness condition: `Q` is left bounded or the operations of `P` vanish from some arity
+on; `N` is bounded or the operations of `P` vanish from some arity on; and `N` is bounded or the
+operations of `Q` vanish from some arity on. Then the coefficient of the type `D` structure
+`(P ⊠ Q) ⊠ N` from `(y ⊗ z) ⊗ x` to `(y' ⊗ z') ⊗ x'` is that of `P ⊠ (Q ⊠ N)` from `y ⊗ (z ⊗ x)` to
+`y' ⊗ (z' ⊗ x')`. -/
 theorem boxCoeff_boxTypeDA (hdA : IsUngradedDGAlgebra dA) (hdB : IsUngradedDGAlgebra dB)
-    (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0)
-    (y y' : Y) (z z' : Z) (x x' : X) :
-    (P.boxTypeDA Q hdB hP).boxCoeff N ((y, z), x) ((y', z'), x') =
+    (hPQ : Q.IsLeftBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hPN : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hQN : N.IsBounded ∨ ∃ L, ∀ l, L ≤ l → Q.coeff l = 0) (y y' : Y) (z z' : Z) (x x' : X) :
+    (P.boxTypeDA Q hdB hPQ).boxCoeff N ((y, z), x) ((y', z'), x') =
       P.boxCoeff (Q.boxTypeD N hdA hQN) (y, (z, x)) (y', (z', x')) := by
   have hB := hdB.isUngradedDGRightModule
   -- Both coefficients are read off the box tensor differential of `B` on the unit rows.
-  have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB hP).typeABoxDifferential_boxModule_single
-    N hdB (hQN.imp_right (P.exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hP)) ((y, z), x)) x')
-    (y', z')
+  have h₁ := congrFun (congrFun ((P.boxTypeDA Q hdB hPQ).typeABoxDifferential_boxModule_single
+    N hdB (P.or_exists_forall_ge_boxTypeDA_coeff_eq_zero Q hdB hPQ hPN hQN) ((y, z), x)) x')
+      (y', z')
   have h₂ := congrFun (congrFun (P.typeABoxDifferential_boxModule_single
-    (Q.boxTypeD N hdA hQN) hdB (Or.inr hP) (y, (z, x))) (z', x')) y'
-  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hP,
-    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA
-      (P.exists_forall_ge_boxModule_act_eq_zero hB hP) hQN]
+    (Q.boxTypeD N hdA hQN) hdB (isBounded_boxTypeD_or hPQ hPN hdA hQN) (y, (z, x))) (z', x')) y'
+  have hPM := P.exists_forall_ge_boxModule_act_eq_zero hB
+  rw [← h₁, ← h₂, P.typeABoxDifferential_boxModule_boxTypeDA Q N hdB hB hPQ,
+    Q.typeABoxDifferential_typeABoxModule N (P.boxModule hB) hdA (hPQ.imp_right hPM)
+      (hPN.imp_right hPM) hQN]
   -- The two unit rows agree once the generators are regrouped.
   have he : (fun (q : Z × X) (u : Y) =>
       Pi.single (M := fun _ : (Y × Z) × X => B) ((y, z), x) 1 ((u, q.1), q.2)) =

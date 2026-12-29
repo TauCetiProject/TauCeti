@@ -35,7 +35,7 @@ norms tending to zero.
   the class of its jet is an element of `W^{1,p}_0(S)`
   (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal`), whose norm, the `Lᵖ`
   norm of the jet, tends to zero, so it is eventually at most any given `δ > 0`
-  (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
+  (`Filter.Eventually.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
 * **The pairs of pants are weak solutions near `w_{R_k}`.** Each `w_k` is a classical solution, so
   `w_{R_k} + ξ_k` solves the Floer equation in the orthonormal frame
   (`TauCeti.SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero`).

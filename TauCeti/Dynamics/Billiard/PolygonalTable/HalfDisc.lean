@@ -31,6 +31,8 @@ closure of the interior.
 ## Main definitions
 
 * `TauCeti.PolygonalTable.sideHeight`: the signed distance from the line through a side.
+* `TauCeti.PolygonalTable.IsHalfDisc`: the table is a half-disc in a given disc about a point of a
+  side, and it meets the line through the side there only in the relative interior of the side.
 
 ## Main results
 
@@ -40,6 +42,8 @@ closure of the interior.
   interior of a side, the frontier of the table lies in that side.
 * `TauCeti.PolygonalTable.exists_halfDisc`: near a point of the relative interior of a side, the
   table is a half-disc.
+* `TauCeti.PolygonalTable.exists_isHalfDisc`: in a smaller disc, the points on the line through the
+  side are moreover points of its relative interior.
 
 ## References
 
@@ -239,6 +243,41 @@ theorem exists_halfDisc {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
   · refine ⟨r, hr, -1, Or.inr rfl, halfDisc_of_subset (Or.inr rfl) h₂ ?_⟩
     simpa using h₁
   · exact (hball_compl ⟨h₁, h₂⟩).elim
+
+/-- The table is a half-disc in the disc of radius `r` about the point `a` of the side `s`: it
+consists of the points of the disc on one side of the line through `s`, the one given by the sign of
+`ε`, and the points of the disc on that line are points of the relative interior of `s`. -/
+structure IsHalfDisc (s : T.Side) (a : ℂ) (r ε : ℝ) : Prop where
+  /-- In the disc, the interior of the table is the open half-disc. -/
+  mem_interior_iff {z : ℂ} (hz : z ∈ ball a r) :
+    z ∈ interior T.carrier ↔ 0 < ε * sideHeight s a z
+  /-- In the disc, the table is the closed half-disc. -/
+  mem_carrier_iff {z : ℂ} (hz : z ∈ ball a r) : z ∈ T.carrier ↔ 0 ≤ ε * sideHeight s a z
+  /-- In the disc, the points of the line through the side are in its relative interior. -/
+  mem_sideInterior {z : ℂ} (hz : z ∈ ball a r) (h : ε * sideHeight s a z = 0) :
+    z ∈ T.sideInterior s
+
+/-- **About a point of the relative interior of a side the table is a half-disc**, for some radius
+`r > 0` and some sign `ε = ±1`, and in this disc the line through the side stays in the relative
+interior of the side. -/
+theorem exists_isHalfDisc {s : T.Side} {a : ℂ} (ha : a ∈ T.sideInterior s) :
+    ∃ r > 0, ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧ IsHalfDisc s a r ε := by
+  obtain ⟨r₁, hr₁, ε, hε, h₁⟩ := T.exists_halfDisc ha
+  obtain ⟨r₂, hr₂, h₂⟩ := exists_ball_inter_frontier_subset_side ha
+  obtain ⟨r₃, hr₃, h₃⟩ := Metric.mem_nhds_iff.1 <|
+    T.finite_vertexSet.isClosed.isOpen_compl.mem_nhds
+      (Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) ha)
+  have hb₁ : ball a (min r₁ (min r₂ r₃)) ⊆ ball a r₁ := ball_subset_ball (min_le_left _ _)
+  have hb₂ : ball a (min r₁ (min r₂ r₃)) ⊆ ball a r₂ :=
+    ball_subset_ball ((min_le_right _ _).trans (min_le_left _ _))
+  have hb₃ : ball a (min r₁ (min r₂ r₃)) ⊆ ball a r₃ :=
+    ball_subset_ball ((min_le_right _ _).trans (min_le_right _ _))
+  refine ⟨min r₁ (min r₂ r₃), lt_min hr₁ (lt_min hr₂ hr₃), ε, hε,
+    fun hz => (h₁ _ (hb₁ hz)).1, fun hz => (h₁ _ (hb₁ hz)).2, fun {z} hz h0 => ?_⟩
+  have hzT : z ∈ T.carrier := (h₁ z (hb₁ hz)).2.2 h0.ge
+  have hzi : z ∉ interior T.carrier := fun hi => ((h₁ z (hb₁ hz)).1.1 hi).ne' h0
+  rw [sideInterior_eq_side_sdiff_vertexSet]
+  exact ⟨h₂ ⟨hb₂ hz, subset_closure hzT, hzi⟩, h₃ (hb₃ hz)⟩
 
 end PolygonalTable
 

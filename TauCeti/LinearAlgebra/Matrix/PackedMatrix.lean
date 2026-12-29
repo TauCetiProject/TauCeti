@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Data.Nat.Bit.Field
+public import TauCeti.Data.Nat.Bit.Pack
 public import TauCeti.Data.Nat.SumRange
 import TauCeti.Data.Nat.Digits
 
@@ -44,7 +45,7 @@ The definitions that the kernel evaluates apply the binary operations of `ℕ` t
 representations in one step, where notation has to be unfolded first. A product of two matrices of
 size `133` modulo `5` takes the kernel about a second in this form, and several times as long with
 the notation of `ℕ` and sums over lists. Reasoning does not see these forms: the lemmas
-`TauCeti.PackedMatrix.pack_eq_sum`, `TauCeti.PackedMatrix.row_def`,
+`TauCeti.PackedMatrix.pack_def`, `TauCeti.PackedMatrix.pack_eq_sum`, `TauCeti.PackedMatrix.row_def`,
 `TauCeti.PackedMatrix.entry_def`, `TauCeti.PackedMatrix.mul_def` and
 `TauCeti.PackedMatrix.one_def` restate them with sums over `Finset.range n` and `Nat.bitField`.
 
@@ -112,13 +113,20 @@ number with `f i k % m` in the bits `width m n * k` to `width m n * k + width m 
 and the rows are placed one after the other, row `i` in the bits from `width m n * n * i` on.
 This describes the case `m ≠ 0`: for `m = 0` the values are not reduced, and a value that does not
 fit in its field of one bit carries into the next fields. The operations of `ℕ` are applied
-without notation, which costs the kernel fewer reduction steps; `pack_eq_sum` is the form to
-reason with. -/
+without notation, which costs the kernel fewer reduction steps; `pack_def` and `pack_eq_sum` are
+the forms to reason with. -/
 @[expose]
 def pack (m n : ℕ) (f : ℕ → ℕ → ℕ) : ℕ :=
-  Nat.sumRange (fun i ↦ Nat.mul
-    (Nat.sumRange (fun k ↦ Nat.mul (Nat.mod (f i k) m) (Nat.pow 2 (Nat.mul (width m n) k))) n)
-    (Nat.pow 2 (Nat.mul (Nat.mul (width m n) n) i))) n
+  Nat.packRow (Nat.mul (width m n) n) (fun i ↦
+    Nat.packRow (width m n) (fun k ↦ Nat.mod (f i k) m) n) n
+
+/-- The packed number of a table is the row (`Nat.packRow`) of its packed rows. -/
+protected theorem pack_def (m n : ℕ) (f : ℕ → ℕ → ℕ) :
+    pack m n f = Nat.packRow (width m n * n) (fun i ↦
+      Nat.packRow (width m n) (fun k ↦ f i k % m) n) n :=
+  -- `pack` applies the functions `Nat.mul` and `Nat.mod` themselves, which are the operations `*`
+  -- and `%` of `ℕ` by unfolding the instances.
+  (rfl)
 
 /-- The packed number of a table, as the value of the word of its rows in base
 `2 ^ (width m n * n)`, each row the value of the word of its reduced entries in base
@@ -126,12 +134,7 @@ def pack (m n : ℕ) (f : ℕ → ℕ → ℕ) : ℕ :=
 theorem pack_eq_sum (m n : ℕ) (f : ℕ → ℕ → ℕ) :
     pack m n f = ∑ i ∈ Finset.range n,
       (∑ k ∈ Finset.range n, f i k % m * (2 ^ width m n) ^ k) * (2 ^ (width m n * n)) ^ i := by
-  -- `pack` applies the functions `Nat.mul`, `Nat.mod` and `Nat.pow` themselves, which are the
-  -- operations `*`, `%` and `^` of `ℕ` by unfolding the instances. No lemma rewrites `Nat.mod a b`
-  -- to `a % b`, so `change` restates the definition in notation, for the rewriting below.
-  change Nat.sumRange (fun i ↦
-    Nat.sumRange (fun k ↦ f i k % m * 2 ^ (width m n * k)) n * 2 ^ (width m n * n * i)) n = _
-  simp only [Nat.sumRange_eq_sum_range, pow_mul]
+  simp only [PackedMatrix.pack_def, Nat.packRow_eq_sum]
 
 /-- The packed number depends only on the values `f i k` modulo `m` for `i, k < n`. -/
 theorem pack_congr {f g : ℕ → ℕ → ℕ} (h : ∀ i < n, ∀ k < n, f i k % m = g i k % m) :
@@ -236,10 +239,8 @@ base `2 ^ width m n`, and the rows from `n` on are zero. -/
 theorem row_ofFn (f : ℕ → ℕ → ℕ) (i : ℕ) :
     (ofFn m n f).row i =
       if i < n then ∑ k ∈ Finset.range n, f i k % m * (2 ^ width m n) ^ k else 0 := by
-  rw [row_def, Nat.bitField, pow_mul, toNat_ofFn, pack_eq_sum, Nat.sum_range_mul_pow_div_pow_mod]
-  intro j _
-  rw [pow_mul]
-  exact Nat.sum_range_mul_pow_lt fun k _ ↦
+  rw [row_def, toNat_ofFn, PackedMatrix.pack_def, Nat.bitField_packRow, Nat.packRow_eq_sum]
+  exact fun j _ ↦ Nat.packRow_lt fun k _ ↦
     lt_two_pow_width (by omega) (Nat.mod_lt _ (NeZero.pos m))
 
 /-- **The entries of `ofFn m n f`** are the values of `f` reduced modulo `m`, and zero outside the
@@ -247,9 +248,9 @@ square. -/
 @[simp]
 theorem entry_ofFn (f : ℕ → ℕ → ℕ) (i k : ℕ) :
     (ofFn m n f).entry i k = if i < n ∧ k < n then f i k % m else 0 := by
-  rw [entry_def, Nat.bitField, pow_mul, row_ofFn]
+  rw [entry_def, row_ofFn]
   by_cases hi : i < n
-  · rw [ite_eq_left hi, Nat.sum_range_mul_pow_div_pow_mod fun k _ ↦
+  · rw [ite_eq_left hi, ← Nat.packRow_eq_sum, Nat.bitField_packRow fun k _ ↦
       lt_two_pow_width (by omega) (Nat.mod_lt _ (NeZero.pos m))]
     simp [hi]
   · simp [hi]
