@@ -99,6 +99,16 @@ def exactPairing (h : IsSignedCup s R) : ExactPairing X X where
 @[simp] theorem exactPairing_evaluation (h : IsSignedCup s R) :
     @ExactPairing.evaluation C _ _ X X h.exactPairing = (s : ℤ) • dagger R := (rfl)
 
+/-- The comparison of the self-pairing of a signed cup with the chosen duality
+recovers the cup on transporting the second leg of the coevaluation. -/
+@[reassoc (attr := simp)]
+theorem coevaluation_comp_whiskerLeft_rightDualIso_inv [HasRightDual X]
+    (h : IsSignedCup s R) :
+    η_ X Xᘁ ≫ X ◁ (rightDualIso h.exactPairing HasRightDual.exact).inv = R := by
+  rw [ExactPairing.rightDualIso_inv, ← ExactPairing.rightDualIso_hom,
+    ExactPairing.coevaluation_comp_whiskerLeft_rightDualIso_hom,
+    h.exactPairing_coevaluation]
+
 omit [DaggerMonoidalCategory C] [DaggerPreadditive C] in
 /-- For an existing self-pairing with cup `R`, the sign is `s` exactly when its evaluation
 is the signed adjoint of `R`. -/
