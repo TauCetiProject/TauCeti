@@ -14,9 +14,10 @@ public import TauCeti.RepresentationTheory.WeightSpace
 # Cyclotomic eigenspaces before projection to a label
 
 For a representation on `V` over `ℚ_p`, a vector of degree `m` in `ℂ_p ⊗[ℚ_p] V` transforms
-by the `m`-th power of the cyclotomic character under every group element. If `V` also has
-a coefficient field, this condition is imposed before projection to a coefficient embedding.
-An individual factor of the tensor product need not be stable under the group.
+by the `m`-th power of the cyclotomic character under every element of `Γ`. For instance, if
+`Γ` acts on `v` by the cyclotomic character, then `1 ⊗ₜ[ℚ_[p]] v` belongs to degree `1`.
+If `V` also has a coefficient field, this condition is imposed before projection to a coefficient
+embedding. An individual factor of the tensor product need not be stable under the action.
 
 We use the convention of Buzzard–Gee, §2.4. The cyclotomic character has Hodge–Tate
 weight `+1`. Degree `m` corresponds to invariants after twisting by `−m` and to filtration
@@ -58,7 +59,7 @@ theorem cyclotomicWeightSpace_def (m : ℤ) :
   (rfl)
 
 variable {j ρ} in
-/-- A vector of degree `m` transforms under every group element by the scalar of `ℂ_p(m)`. -/
+/-- A vector of degree `m` transforms under every element of `Γ` by the scalar of `ℂ_p(m)`. -/
 @[simp]
 theorem mem_cyclotomicWeightSpace {m : ℤ} {x : ℂ_[p] ⊗[ℚ_[p]] V} :
     x ∈ cyclotomicWeightSpace j ρ m ↔ ∀ g,
@@ -81,8 +82,8 @@ theorem mem_cyclotomicWeightSpace {m : ℤ} {x : ℂ_[p] ⊗[ℚ_[p]] V} :
       MulAction.compHom_smul_def j]
   rw [he]
 
-/-- The cyclotomic eigenspace for the full group of degree `m` consists of Hodge–Tate vectors of
-index `−m` in the convention for the condition near the identity. -/
+/-- A vector in the cyclotomic eigenspace of degree `m` satisfies the Hodge–Tate condition
+of index `−m` near the identity, since it satisfies the equation on all of `Γ`. -/
 theorem cyclotomicWeightSpace_le_hodgeTateVectors (m : ℤ) :
     cyclotomicWeightSpace j ρ m ≤ (hodgeTateVectors j ρ (-m)).restrictScalars ℚ_[p] := by
   intro x hx

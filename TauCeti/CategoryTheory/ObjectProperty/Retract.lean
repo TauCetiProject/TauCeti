@@ -51,6 +51,8 @@ retracts of the objects `P.obj X`.
   essential image contains every object.
 * `CategoryTheory.Functor.prop_retractClosure_essImage_iff`: an object is in the retract closure of
   the essential image of `P` exactly when it is a retract of an object `P.obj X`.
+* `CategoryTheory.Functor.retractClosure_essImage_eq_top`: for an essentially surjective functor,
+  the retract closure of the essential image contains every object.
 -/
 
 public section
@@ -156,5 +158,11 @@ theorem prop_retractClosure_essImage_iff {C D : Type*} [Category* C] [Category* 
   refine ⟨?_, fun ⟨X, ⟨r⟩⟩ ↦ ObjectProperty.prop_retractClosure (P.obj_mem_essImage X) r⟩
   rintro ⟨_, ⟨X, ⟨i⟩⟩, ⟨r⟩⟩
   exact ⟨X, ⟨r.trans i.symm.retract⟩⟩
+
+/-- If `F` is essentially surjective, every object is in the retract closure of its essential
+image. -/
+theorem retractClosure_essImage_eq_top {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D)
+    [F.EssSurj] : F.essImage.retractClosure = ⊤ := by
+  rw [F.essSurj_iff_essImage_eq_top.1 inferInstance, ObjectProperty.retractClosure_top]
 
 end CategoryTheory.Functor

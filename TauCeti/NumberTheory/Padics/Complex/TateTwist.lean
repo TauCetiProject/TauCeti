@@ -211,6 +211,34 @@ private theorem one_le_mul_norm_one_sub (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] Padic
   have h := PadicAlgCl.norm_normalizedTrace_le h_mem
   rwa [h_trace, norm_one] at h
 
+/-- A lower bound for the distance of Galois differences from one on `L` holds on its closure
+in `ℂ_p`. -/
+private theorem one_le_mul_norm_one_sub_of_mem_closure
+    {L : IntermediateField ℚ_[p] (PadicAlgCl p)} {C : ℝ}
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)
+    (hC : ∀ w ∈ L, 1 ≤ C * ‖1 - (σ w - w)‖) {z : ℂ_[p]}
+    (hz : z ∈ closure (Set.range fun w : L ↦ ((w : PadicAlgCl p) : ℂ_[p]))) :
+    1 ≤ C * ‖1 - (σ • z - z)‖ := by
+  exact closure_minimal (t := {x : ℂ_[p] | 1 ≤ C * ‖1 - (σ • x - x)‖})
+    (Set.range_subset_iff.mpr fun w ↦ by
+      simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub]
+        using hC w w.property)
+    (isClosed_le continuous_const (by fun_prop)) hz
+
+/-- On the fixed field of the cyclotomic kernel, a Galois difference cannot equal one. -/
+theorem smul_sub_ne_one_of_forall_smul_eq_ratPadic
+    (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) {z : ℂ_[p]}
+    (hz : ∀ τ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p,
+      cyclotomicCharacter (PadicAlgCl p) p τ.toRingEquiv = 1 → τ • z = z) :
+    σ • z - z ≠ 1 := by
+  intro h
+  have hz' := mem_closure_of_forall_smul_eq (E := ⊥) (x := z) fun τ _ ↦ hz τ
+  rw [bot_sup_eq] at hz'
+  have hb := one_le_mul_norm_one_sub_of_mem_closure σ
+    (fun _ hw ↦ one_le_mul_norm_one_sub σ hw) hz'
+  rw [h, sub_self, norm_zero, mul_zero] at hb
+  exact one_pos.not_ge hb
+
 /-- Suppose that the cyclotomic character is surjective on `G_E`. Then every `w ∈ E(μ_{p^∞})` is
 fixed by some `γ ∈ G_E` with `χ(γ) ^ i ≠ 1`, for `i ≠ 0`: if `w ∈ E(μ_{p^N})`, take
 `χ(γ) = 1 + p ^ (N + 1)`, which is not a root of unity. -/
@@ -271,13 +299,7 @@ private theorem one_le_mul_norm_one_sub_mul {C : ℝ}
       y * w := by
     rw [algEquiv_smul_mul, algEquiv_smul_mul, hσc, hγy, algEquiv_smul_coe, hγw]
     field_simp
-  -- The estimate `hC` for `γ` extends to the closure of `E(μ_{p^∞})`.
-  have h := closure_minimal (t := {z : ℂ_[p] | 1 ≤ C * ‖1 - (γ • z - z)‖})
-    (Set.range_subset_iff.mpr fun v ↦ by
-      simpa [Set.mem_ofPred_eq, algEquiv_smul_coe, ← coe_one, ← coe_sub]
-        using hC γ hγE v v.property)
-    (isClosed_le continuous_const (by fun_prop)) hz
-  rwa [Set.mem_ofPred_eq, h_diff] at h
+  simpa only [h_diff] using one_le_mul_norm_one_sub_of_mem_closure γ (hC γ hγE) hz
 
 /-- **Tate's vanishing criterion.** Let `E` be an intermediate field of `PadicAlgCl p / ℚ_p` such
 that the cyclotomic character is surjective on `G_E` and `1 ≤ C ‖1 - (σ w - w)‖` for all `σ ∈ G_E`

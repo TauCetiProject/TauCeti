@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Semigroups.Orbit.LongTime
-public import TauCeti.Probability.MarkovDiffusion.Semigroup
+public import TauCeti.Probability.MarkovDiffusion.Conservative
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SemiboundedForm.Kernel
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.L2Space
@@ -161,10 +161,11 @@ probability measure) and whose semigroup is conservative, `P_t 1 = 1`, the semig
 the mean: `P_t u → ∫ u dμ` in `L²(μ)` as `t → ∞` for every `u ∈ L²(μ)`
 [BGL, Proposition 3.1.13]. -/
 theorem Ergodic.tendsto_semigroup_const [IsFiniteMeasure T.μ] (hT : T.Ergodic)
-    (h1 : ∀ t : ℝ≥0, T.semigroup t (Lp.const 2 T.μ (1 : ℝ)) = Lp.const 2 T.μ (1 : ℝ))
+    (hcons : T.Conservative)
     (u : Lp ℝ 2 T.μ) :
     Tendsto (fun t ↦ T.semigroup t u) atTop (𝓝 (Lp.const 2 T.μ (∫ x, u x ∂T.μ))) := by
   have := T.isProbabilityMeasure_of_isFiniteMeasure ‹_›
+  have h1 := conservative_iff_semigroup_const_one.1 hcons
   -- The limit `g` of `P_t u` is invariant, and `u - g` is orthogonal to the invariant function `1`.
   have h1K : Lp.const 2 T.μ (1 : ℝ) ∈ T.semigroup.toStronglyContinuousSemigroup.fixedSubmodule :=
     by simpa using h1
