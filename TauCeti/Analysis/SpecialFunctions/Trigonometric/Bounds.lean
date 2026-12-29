@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -47,6 +48,8 @@ If `cos (2πr) < cos (2πx)` with `r ≥ 0`, then `x` lies within `r` of an inte
 (`TauCeti.exists_abs_sub_int_lt_of_cos_lt`). For `1 ≤ x ≤ N - 1`, in particular for the discrete
 frequencies `x = 1, …, N - 1`, the sine of `π x / (2N)` lies between `sin (π / (2N))` and
 `cos (π / (2N))` (`TauCeti.sin_pi_mul_div_two_mul_mem_Icc`).
+For `0 < φ < π / 2`, `TauCeti.exists_nat_mul_ge_pi` bounds the first multiple of `φ` at or above
+`π` and gives positivity of the sine at the preceding positive multiples.
 
 For angles `α, β > 0` and `γ ≥ 0` with
 `α + β + γ < π`, the quotient `(cos α cos β + cos γ) / (sin α sin β)` is greater than `1`; by the
@@ -515,6 +518,19 @@ theorem exists_cosine_rule_parameter {α β γ : ℝ} (hα : 0 < α) (hβ : 0 < 
   refine ⟨cosh d, exp d, hK, Real.one_lt_exp_iff.2 hd, ?_⟩
   rw [cosh_eq, exp_neg]
   field_simp
+
+
+/-- For `0 < φ < π / 2`, the least natural index `l` with `π ≤ l * φ` satisfies `3 ≤ l` and
+`l * φ < π + φ`. Also, `0 < sin (k * φ)` for every `0 < k < l`. -/
+theorem exists_nat_mul_ge_pi {φ : ℝ} (hφ₀ : 0 < φ) (hφ : φ < Real.pi / 2) :
+    ∃ l : ℕ, 3 ≤ l ∧ Real.pi ≤ l * φ ∧ (l * φ < Real.pi + φ) ∧
+      ∀ k : ℕ, 0 < k → k < l → 0 < Real.sin (k * φ) := by
+  refine ⟨⌈Real.pi / φ⌉₊, Nat.lt_ceil.2 ?_, le_ceil_div_mul hφ₀,
+    ceil_div_mul_lt_add Real.pi_pos.le hφ₀, fun k hk hkl ↦
+      Real.sin_pos_of_pos_of_lt_pi (by positivity) ((lt_div_iff₀ hφ₀).1 (Nat.lt_ceil.1 hkl))⟩
+  rw [lt_div_iff₀ hφ₀]
+  push_cast
+  linarith
 
 end TauCeti
 

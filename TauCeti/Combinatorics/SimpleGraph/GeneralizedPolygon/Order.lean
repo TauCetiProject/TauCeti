@@ -29,6 +29,8 @@ of a vertex depends only on its colour.
 * `SimpleGraph.IsGeneralizedPolygon.degree_eq_of_dist_eq`: opposite vertices have the same degree.
 * `SimpleGraph.IsGeneralizedPolygon.degree_eq_of_adj_of_adj`: two neighbours of a vertex of degree
   at least `3` have the same degree.
+* `SimpleGraph.IsGeneralizedPolygon.eq_of_hasOrder_of_odd`: an order `(s, t)` of a generalized
+  `m`-gon with `m` odd has `s = t`.
 * `SimpleGraph.IsGeneralizedPolygon.exists_hasOrder`: a thick generalized `m`-gon has an order
   `(s, t)`, with `s = t` when `m` is odd.
 
@@ -145,6 +147,18 @@ theorem degree_eq_of_adj_of_adj (hP : G.IsGeneralizedPolygon m) [Fintype (G.neig
   rw [← card_neighborSet_eq_degree, ← card_neighborSet_eq_degree,
     Fintype.card_congr (e.symm.trans e')]
 
+/-- An order `(s, t)` of a generalized `m`-gon with `m` odd has `s = t`: opposite vertices have the
+same degree and different colours. -/
+theorem eq_of_hasOrder_of_odd [G.LocallyFinite] (hP : G.IsGeneralizedPolygon m)
+    {c : G.Coloring Bool} {s t : ℕ} (hc : G.HasOrder c s t) (hm : Odd m) : s = t := by
+  obtain ⟨x⟩ := hP.connected.nonempty
+  obtain ⟨y, hy⟩ := hP.exists_dist_eq x
+  have hxy : c x ≠ c y := fun h ↦ Nat.not_even_iff_odd.2 hm <| by
+    rw [← hy, c.even_dist_iff (hP.connected.preconnected x y), h]
+  have h := hP.degree_eq_of_dist_eq hy
+  rw [hasOrder_iff.1 hc, hasOrder_iff.1 hc, Bool.eq_not.2 hxy.symm] at h
+  cases hx : c x <;> simp_all
+
 /-- **Thick generalized polygons have an order.** For each colouring, a thick generalized `m`-gon
 has an order `(s, t)`, with `s = t` when `m` is odd. -/
 theorem exists_hasOrder [G.LocallyFinite] (hP : G.IsGeneralizedPolygon m) (hT : G.IsThick)
@@ -165,19 +179,13 @@ theorem exists_hasOrder [G.LocallyFinite] (hP : G.IsGeneralizedPolygon m) (hT : 
     | tail _ huv ih =>
       refine ⟨ih.2 _ huv, fun w hw ↦ ?_⟩
       rw [hP.degree_eq_of_adj_of_adj (hT _) hw huv.symm, ih.1, hcol hw huv.symm]
-  refine ⟨g true - 1, g false - 1, hasOrder_iff.2 fun v ↦ ?_, fun hm ↦ ?_⟩
-  · have h1 := (hdeg v).1
+  have hc : G.HasOrder c (g true - 1) (g false - 1) := hasOrder_iff.2 fun v ↦ by
+    have h1 := (hdeg v).1
     have h3 := hT v
     have h : G.degree v = g (c v) - 1 + 1 := by omega
     rw [h]
     cases c v <;> simp
-  · -- Opposite vertices have the same degree, and different colours when `m` is odd.
-    obtain ⟨z, hz⟩ := hP.exists_dist_eq x
-    have hxz : c x ≠ c z := fun h ↦ Nat.not_even_iff_odd.2 hm <| by
-      rw [← hz, c.even_dist_iff (hP.connected.preconnected x z), h]
-    have h := hP.degree_eq_of_dist_eq hz
-    rw [(hdeg x).1, (hdeg z).1, Bool.eq_not.2 hxz.symm] at h
-    cases hx : c x <;> simp only [hx, Bool.not_true, Bool.not_false] at h <;> rw [h]
+  exact ⟨_, _, hc, hP.eq_of_hasOrder_of_odd hc⟩
 
 end IsGeneralizedPolygon
 

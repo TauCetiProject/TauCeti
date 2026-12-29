@@ -116,7 +116,6 @@ theorem exists_integralTopForm_wedge_mpullback_snd_eq_of_notMem_range
   refine ⟨ζ, _, hv, fun φ hφ ↦ ?_⟩
   have hX := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod (p := p) hY o
     hE
-  rw [even_two.neg_one_pow, one_zsmul] at hX
   exact (integralTopForm_wedge_mpullback_snd_eq_singularCupPairing hE o hφ hζ).trans
     (congrArg (fun z ↦ (((TopCat.of (AddCircle p × Y)).singularCupPairing ℤ (p := 2) (q := 2)
       (n := 4) rfl z u (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd

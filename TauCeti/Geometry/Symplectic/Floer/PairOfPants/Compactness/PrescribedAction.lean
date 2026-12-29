@@ -12,7 +12,10 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Convergence
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
 
 /-!
 # Limits of Floer pairs of pants with prescribed actions at the ends
@@ -49,6 +52,11 @@ with `s → ∞` at the puncture.
   the target set and the energy bound.
 * `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPairsOfPants`: Floer pairs of pants are as regular
   as the data.
+* `TauCeti.SymplecticForm.floerPairsOfPants_pairOfPantsPerturbation_subset`: the energy bound for
+  the pair-of-pants perturbation of bounded Hamiltonians.
+* In the same namespace,
+  `integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPants`: the energy of a
+  Floer pair of pants is the sum of the `a_r` minus the integrated curvature.
 * In the same namespace,
   `exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants`: along an end `r`
   with nondegenerate orbits a Floer pair of pants converges to an orbit of action `a_r`.
@@ -251,6 +259,101 @@ theorem contDiffOn_of_mem_floerPairsOfPants {ℓ : ℕ∞}
     (isOpen_thricePuncturedSphereReal.prod isOpen_univ) hJ hKs hKt (fun _ hz ↦ ⟨hz, mem_univ _⟩)
     (contDiffOn_one_of_mem_floerPairsOfPants hu) fun _ ↦
       isComplexLinearMap_of_mem_floerPairsOfPants hu
+
+/-- **The energy bound for the pair-of-pants perturbation.** Let `K` be the pair-of-pants
+perturbation (`TauCeti.Floer.pairOfPantsPerturbation`) of `C³` `1`-periodic Hamiltonians with
+`|H_q| ≤ b_q`, and let the `C²` structures `J(z, x)` be tamed by `ω` for `x ∈ B`. Then every Floer
+pair of pants in `B` with finite energy and actions `a_q` at the ends has energy at most
+`∑ q, a_q + ∑ q, b_q`. The `a_q` are read in the positive end charts, so that `a_∞` is minus the
+action of the output orbit. -/
+theorem floerPairsOfPants_pairOfPantsPerturbation_subset (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {b : Puncture → ℝ}
+    (hb : ∀ q t x, |H q t x| ≤ b q)
+    (hJ : ContDiffOn ℝ 2
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x)) (E' : ℝ) :
+    ω.floerPairsOfPants (pairOfPantsPerturbation H) J H B E' a ⊆
+      ω.floerPairsOfPants (pairOfPantsPerturbation H) J H B (∑ q, a q + ∑ q, b q) a := by
+  intro u hu
+  have hK (v : ℂ) := contDiffOn_uncurry_pairOfPantsPerturbation hH hHs v
+  have hus := contDiffOn_of_mem_floerPairsOfPants (ℓ := 2) (hK 1) (hK Complex.I) hJ hu
+  refine mem_floerPairsOfPants.2 ⟨contDiffOn_one_of_mem_floerPairsOfPants hu,
+    mapsTo_of_mem_floerPairsOfPants hu, fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu, ?_,
+    tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
+  -- Read in the end charts, the actions of the loops of `u` along the end `q` tend to `±a_q`.
+  have h := ω.lintegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) hb hus
+    (fun z hz ↦ hJt z hz _ (mapsTo_of_mem_floerPairsOfPants hu hz))
+    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) (a := fun q ↦ q.endSign * a q)
+    fun q ↦ ?_
+  · have hS : {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
+        Complex.equivRealProdCLM.symm z ≠ 1} = thricePuncturedSphereReal :=
+      ext fun _ ↦ mem_thricePuncturedSphereReal_iff.symm
+    simpa only [hS, ← mul_assoc, endSign_mul_self, one_mul] using h
+  refine ((tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu q).const_mul q.endSign).congr
+    fun s ↦ ?_
+  rw [hamiltonianAction_positiveEndHamiltonian (hH q)
+    (fun t ↦ by simp only [comp_apply, positiveEndChart_add_one]), ← mul_assoc, endSign_mul_self,
+    one_mul]
+  simp only [comp_apply, positiveEndChart_mk, ← mul_assoc, endSign_mul_self, one_mul, endChart_mk]
+
+/-- **The energy identity for Floer pairs of pants with prescribed actions.** Let the perturbation
+be of class `C³` and `J(z, x)` of class `C²` on `S × V`, with `J(z, x)` tamed by `ω` for `x ∈ B`,
+and let `K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians
+`H_q`. The energy density of a Floer pair of pants `u` in `B` whose loops have actions tending to
+`a_r` along the ends is integrable, and the energy of `u` is `∑ r, a_r - ∫ R_K(u)`. So it is
+determined by the actions up to the integrated curvature, whatever the bound `E` is. -/
+theorem integrableOn_and_setIntegral_floerEnergyDensity_eq_of_mem_floerPairsOfPants
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x ∈ B, ω.Tames (J z x))
+    (hKs : ContDiffOn ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ 3 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ 2
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a) :
+    IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal ∧
+    ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
+      ∑ r, a r - ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
+  have hu₂ : ContDiffOn ℝ 2 u thricePuncturedSphereReal := contDiffOn_of_mem_floerPairsOfPants
+    (ℓ := 2) (hKs.of_le (by norm_num)) (hKt.of_le (by norm_num)) hJ hu
+  have hHs (q : Puncture) : ContDiff ℝ 1 (uncurry (H q)) :=
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q) (hKs.of_le (by norm_num))
+      (hKt.of_le (by norm_num))
+  have hK := contDiffAt_uncurry_perturbation (n := 1) (hKs.of_le (by norm_num))
+    (hKt.of_le (by norm_num))
+  have he (z) (hz : z ∈ thricePuncturedSphereReal) := ω.floerEnergyDensity_nonneg
+    (hJt z hz _ (mapsTo_of_mem_floerPairsOfPants hu hz))
+    (isComplexLinearMap_of_mem_floerPairsOfPants hu hz)
+  have hR := ω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm hK hKH hH hHs
+    hu₂.continuousOn
+  -- In the end charts `φ_q` the actions tend to `± a_q`.
+  have hA (q : Puncture) : Tendsto (fun σ ↦ ω.hamiltonianAction (H q)
+      (fun t ↦ u (endChart q (q.endSign * σ, t)))) atTop (𝓝 (q.endSign * a q)) := by
+    refine ((tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu q).const_mul _).congr fun s ↦ ?_
+    rw [comp_endChart_eq_comp_positiveEndChart, hamiltonianAction_positiveEndHamiltonian (hH q)
+      fun t ↦ by simp only [comp_apply, positiveEndChart_add_one], ← mul_assoc, endSign_mul_self,
+      one_mul]
+    rfl
+  have hS := Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal
+  rw [IntegrableOn, hS] at hR ⊢
+  have hE := integrable_floerEnergyDensity_of_eq_smul_endAngularForm ω hK hKH hH
+    (fun q ↦ (hHs q).continuous) hu₂ he hR hA
+  refine ⟨hE, ?_⟩
+  rw [integral_floerEnergyDensity_eq_sum_hamiltonianAction_of_eq_smul_endAngularForm ω hK hKH hH
+    (fun q ↦ (hHs q).continuous) hu₂ hE hR hA]
+  simp only [endSign_mul_endSign_mul]
 
 /-- **The actions on an end of a Floer pair of pants.** Let `K` be equal to `H_r(t) dt` beyond `T₀`
 on the end `r`, for a `1`-periodic `C¹` Hamiltonian `H_r`, and suppose that beyond `T₀` the
