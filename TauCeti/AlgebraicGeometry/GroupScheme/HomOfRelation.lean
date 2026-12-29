@@ -12,8 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 import Mathlib.CategoryTheory.Sites.Over
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
-import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
-import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Torsor
+import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.BaseChange
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Sites.HomOfRelation
 
@@ -29,10 +28,13 @@ whenever `R x y`, as soon as every member of an fpqc cover of `A` is related to 
 
 ## Main results
 
-* `TauCeti.GroupScheme.exists_zariskiCover_with_agreeing_reductions`: local lifts of a prescribed
-  map of reductions into a smooth scheme.
-* `TauCeti.GroupScheme.exists_isMonHom_of_kills_reduction_kernel`: Drinfeld lifting for a
-  homomorphism that kills points with trivial reduction.
+* `TauCeti.GroupScheme.exists_isMonHom_of_forall_pullback_map_eq_one_imp_comp_eq_one`:
+  Drinfeld lifting when the maps on affine opens of the lifting target are formally smooth.
+
+## References
+
+* *Serre–Tate local moduli*, in *Surfaces Algébriques*, LNM 868 (1981), §1,
+  for Drinfeld lifting along a nilpotent closed immersion with smooth lifting target.
 
 ## Provenance
 
@@ -86,59 +88,16 @@ theorem exists_isMonHom_of_rel (f : W ⟶ B) [IsMonHom f]
 
 open TauCeti.AlgebraicGeometry
 
-/-- A morphism of reductions along a nilpotent closed immersion lifts into a smooth scheme on
-members of a Zariski cover of its source. -/
-theorem exists_zariskiCover_with_agreeing_reductions {S₀ : Scheme.{u}} (i : S₀ ⟶ S)
-    [IsClosedImmersion i] (hi : IsNilpotent i.ker) {A W : Over S} [Smooth W.hom]
-    (e : (Over.pullback i).obj A ⟶ (Over.pullback i).obj W) :
-    ∃ (P : Presieve A.left), P ∈ Scheme.zariskiPrecoverage A.left ∧
-      ∀ (T : Scheme.{u}) (g : T ⟶ A.left), P g →
-        ∃ x : Over.mk (g ≫ A.hom) ⟶ W,
-          (Over.pullback i).map x = (Over.pullback i).map (Over.homMk g) ≫ e := by
-  let j := pullback.fst A.hom i
-  let a := e.left ≫ pullback.fst W.hom i
-  have ha : a ≫ W.hom = j ≫ A.hom := by
-    dsimp only [a, j]
-    rw [Category.assoc, pullback.condition, pullback.condition]
-    exact Over.w_assoc e i
-  have hj : IsNilpotent j.ker :=
-    Scheme.IdealSheafData.isNilpotent_ker_of_isPullback i (IsPullback.of_hasPullback A.hom i) hi
-  -- Lift the point on the base change locally along its projection to `A`.
-  choose U hU hL using fun t ↦ exists_thickeningLift_restrict (i := j) (a := a) (f := W.hom)
-    hj A.hom ha t
-  let cover : A.left.OpenCover := A.left.openCoverOfIsOpenCover U
-    (TopologicalSpace.IsOpenCover.mk (top_le_iff.mp fun t _ ↦
-      TopologicalSpace.Opens.mem_iSup.mpr ⟨t, hU t⟩))
-  refine ⟨Presieve.ofArrows (fun t : A.left ↦ (U t : Scheme)) (fun t ↦ (U t).ι),
-    cover.mem₀, ?_⟩
-  rintro _ _ ⟨t⟩
-  obtain ⟨l⟩ := hL t
-  let y : Over.mk ((U t).ι ≫ A.hom) ⟶ A := Over.homMk (U t).ι
-  let x : Over.mk ((U t).ι ≫ A.hom) ⟶ W := Over.homMk l.hom l.hom_comp
-  refine ⟨x, show (Over.pullback i).map x = (Over.pullback i).map y ≫ e from ?_⟩
-  let r := ((Over.pullback i).map y).left
-  let jU := pullback.fst ((U t).ι ≫ A.hom) i
-  have hr : jU ≫ (U t).ι = r ≫ j := by
-    simp only [r, j, jU, Over.pullback_map_left, pullback.lift_fst, y, Over.mk_hom, Over.homMk_left]
-  let z := (isPullback_morphismRestrict j (U t)).lift jU r hr
-  have hz₁ : z ≫ (j ∣_ U t) = jU := IsPullback.lift_fst _ _ _ _
-  have hz₂ : z ≫ (j ⁻¹ᵁ U t).ι = r := IsPullback.lift_snd _ _ _ _
-  have hl : (j ∣_ U t) ≫ l.hom = (j ⁻¹ᵁ U t).ι ≫ a := l.comp_hom
-  apply Over.hom_ext_of_isPullback (G := W) (IsPullback.of_hasPullback W.hom i)
-  calc
-    ((Over.pullback i).map x).left ≫ pullback.fst W.hom i = jU ≫ l.hom := by
-      simp only [Over.pullback_map_left, pullback.lift_fst, x, Over.mk_hom, Over.homMk_left, jU]
-    _ = r ≫ a := by rw [← hz₁, Category.assoc, hl, ← Category.assoc, hz₂]
-    _ = (((Over.pullback i).map y) ≫ e).left ≫ pullback.fst W.hom i := by
-      simp only [r, a, Over.comp_left, Category.assoc]
-
 /-- **Drinfeld lifting.** Let `e` be a homomorphism from the reduction of `A` to the reduction
-of a smooth group scheme `W` along a nilpotent closed immersion. A homomorphism `f` out of `W`
-that kills points with trivial reduction descends to a homomorphism `F` out of `A`. Its reduction
-is the composite of `e` and the reduction of `f`. If the reduction of a point of `W` equals the
-image under `e` of the reduction of a point of `A`, then `F` and `f` agree on these points. -/
-theorem exists_isMonHom_of_kills_reduction_kernel {S₀ : Scheme.{u}} (i : S₀ ⟶ S)
-    [IsClosedImmersion i] (hi : IsNilpotent i.ker) [Smooth W.hom]
+of a group scheme `W` along a nilpotent closed immersion. If `W ⟶ S` induces formally
+smooth maps on affine opens, a homomorphism `f` out of `W` that kills points with trivial reduction
+descends to a homomorphism `F` out of `A`. Its reduction is the composite of `e` and the reduction
+of `f`. If the reduction of a point of `W` equals the image under `e` of the reduction of a point of
+`A`, then `F` and `f` agree on these points. -/
+theorem exists_isMonHom_of_forall_pullback_map_eq_one_imp_comp_eq_one
+    {S₀ : Scheme.{u}} (i : S₀ ⟶ S) [IsClosedImmersion i] (hi : IsNilpotent i.ker)
+    (hW : ∀ (U : S.Opens) (V : W.left.Opens), IsAffineOpen U → IsAffineOpen V →
+      ∀ hUV : V ≤ W.hom ⁻¹ᵁ U, (W.hom.appLE U V hUV).hom.FormallySmooth)
     (e : (Over.pullback i).obj A ⟶ (Over.pullback i).obj W) [IsMonHom e]
     (f : W ⟶ B) [IsMonHom f]
     (hf : ∀ {T : Over S} (x : T ⟶ W), (Over.pullback i).map x = 1 → x ≫ f = 1) :
@@ -148,7 +107,8 @@ theorem exists_isMonHom_of_kills_reduction_kernel {S₀ : Scheme.{u}} (i : S₀ 
         (Over.pullback i).map x = (Over.pullback i).map y ≫ e → y ≫ F = x ≫ f := by
   let R {T : Over S} (x : T ⟶ W) (y : T ⟶ A) :=
     (Over.pullback i).map x = (Over.pullback i).map y ≫ e
-  obtain ⟨P, hP, htotal⟩ := exists_zariskiCover_with_agreeing_reductions i hi e
+  obtain ⟨P, hP, htotal⟩ :=
+    exists_mem_zariskiPrecoverage_forall_exists_pullback_map_eq i hi hW e
   have hnat {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (b : T' ⟶ T) (h : R x y) :
       R (b ≫ x) (b ≫ y) := by
     dsimp only [R] at h ⊢
@@ -181,5 +141,18 @@ theorem exists_isMonHom_of_kills_reduction_kernel {S₀ : Scheme.{u}} (i : S₀ 
   rw [adj.homEquiv_naturality_right_symm]
   rw [Adjunction.homEquiv_counit]
   exact (adj.counit.naturality F).trans hagree
+
+/-- The smooth case of Drinfeld lifting along a nilpotent closed immersion. -/
+theorem exists_isMonHom_of_forall_pullback_map_eq_one_imp_comp_eq_one_of_smooth
+    {S₀ : Scheme.{u}} (i : S₀ ⟶ S) [IsClosedImmersion i] (hi : IsNilpotent i.ker)
+    [Smooth W.hom] (e : (Over.pullback i).obj A ⟶ (Over.pullback i).obj W) [IsMonHom e]
+    (f : W ⟶ B) [IsMonHom f]
+    (hf : ∀ {T : Over S} (x : T ⟶ W), (Over.pullback i).map x = 1 → x ≫ f = 1) :
+    ∃ F : A ⟶ B, IsMonHom F ∧
+      (Over.pullback i).map F = e ≫ (Over.pullback i).map f ∧
+      ∀ (T : Over S) (x : T ⟶ W) (y : T ⟶ A),
+        (Over.pullback i).map x = (Over.pullback i).map y ≫ e → y ≫ F = x ≫ f :=
+  exists_isMonHom_of_forall_pullback_map_eq_one_imp_comp_eq_one i hi
+    (fun _ _ hU hV hUV ↦ (W.hom.smooth_appLE hU hV hUV).formallySmooth) e f hf
 
 end TauCeti.GroupScheme
