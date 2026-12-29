@@ -467,7 +467,7 @@ theorem twistedConjClassesNormMulEquivCoinvariants_mapDomain {H' : Type u} [Comm
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, ← BialgHom.galoisNorm_mapDomain,
     twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm,
     twistedConjClassesNormMulEquivCoinvariants_mk_galoisNorm, toAdd_ofAdd, Coinvariants.map_mk,
-    toAdd_cocharacterOfPoint_mapDomain hsplit hsplit', cocharacterIntertwiningMap_apply]
+    toAdd_cocharacterOfPoint_mapDomain hsplit hsplit', BialgHom.cocharacterIntertwiningMap_apply]
 
 end Classes
 

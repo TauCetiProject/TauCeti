@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Torsion
-public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
@@ -39,8 +38,6 @@ geometrically connected affine group of finite type.
 * `TauCeti.GroupLike.instFGOfFiniteType`: the group-like elements of a finite-type commutative
   Hopf algebra over a field form a finitely generated group. Through Mathlib's
   `AddMonoid.FG.to_moduleFinite_int`, their additive form is a finite `ℤ`-module.
-* `TauCeti.MultiplicativeType.instFGCharacterGroup`: the same for the characters over an extension
-  of the base field.
 * `TauCeti.GroupLike.free_additive_of_isReduced_of_connectedSpace`: the characters of a reduced
   finite-type commutative Hopf algebra with connected spectrum form a free abelian group.
 * `TauCeti.CommHopfAlgCat.free_additive_groupLike`,
@@ -81,12 +78,6 @@ instance instFGOfFiniteType : Group.FG (_root_.GroupLike k H) := by
       (_root_.CommHopfAlgCat.ofHom (MonoidAlgebra.liftGroupLikeBialgHom (R := k) (A := H)))
       (liftGroupLikeBialgHom_injective k H)
   exact MonoidAlgebra.finiteType_iff_fg.1 this
-
-/-- **The characters over an extension are finitely generated.** The characters over an extension
-`L` of `k` of an affine group of finite type over `k` form a finitely generated group. -/
-instance _root_.TauCeti.MultiplicativeType.instFGCharacterGroup (L : Type u) [Field L]
-    [Algebra k L] : Group.FG (MultiplicativeType.CharacterGroup k L H) :=
-  instFGOfFiniteType (L ⊗[k] H)
 
 /-- **Characters form a lattice.** The characters of a reduced finite-type commutative Hopf
 algebra over a field with connected spectrum form a free abelian group, of finite rank by

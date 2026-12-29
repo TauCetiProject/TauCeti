@@ -14,13 +14,14 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.FieldTheory.Galois.Trace
 
 /-!
-# The norm on the points of a commutative affine group
+# The norm on the points of a commutative affine monoid
 
-Let `T = Spec H` be a commutative affine group over a commutative semiring `R`, and let `L / K` be a
-finite Galois extension of fields over `R`. The product of the conjugates of a point `t ∈ T(L)`
-under `Gal(L/K)` is invariant under `Gal(L/K)`, so it comes from a unique point of `T(K)`, the norm
-of `t`. This file defines the norm `T(L) → T(K)` as a homomorphism and proves its functoriality. For
-the multiplicative group it is the norm `Lˣ → Kˣ` of fields.
+Let `T = Spec H` be a commutative affine monoid over a commutative semiring `R`, for instance a
+commutative affine group, and let `L / K` be a finite Galois extension of fields over `R`. The
+product of the conjugates of a point `t ∈ T(L)` under `Gal(L/K)` is invariant under `Gal(L/K)`, so it
+comes from a unique point of `T(K)`, the norm of `t`. This file defines the norm `T(L) → T(K)` as a
+homomorphism and proves its functoriality. For the multiplicative group it is the norm `Lˣ → Kˣ` of
+fields.
 
 ## Main definitions
 
@@ -34,7 +35,7 @@ the multiplicative group it is the norm `Lˣ → Kˣ` of fields.
 * `AlgEquiv.galoisNorm_mapValue_algEquiv`, `AlgEquiv.galoisNorm_mapValue_gal`: compatibility with
   isomorphisms of extensions, and invariance under `Gal(L/K)`.
 * `WithConv.galoisNorm_galoisNorm`: transitivity in a tower of fields.
-* `BialgHom.galoisNorm_mapDomain`: naturality in the group.
+* `BialgHom.galoisNorm_mapDomain`: naturality in `T`.
 -/
 
 public section
@@ -43,39 +44,44 @@ open WithConv
 
 namespace AlgHom
 
-variable {R H : Type*} [CommSemiring R] [Semiring H] [_root_.HopfAlgebra R H]
+variable {R H : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
   (K : Type*) {L : Type*} [Field K] [Field L] [Algebra R K] [Algebra R L] [Algebra K L]
   [IsScalarTower R K L]
+
+/-- The points with values in `K` are the points with values in `L` that come from `K`. -/
+private theorem bijective_mrangeRestrict_mapValue :
+    Function.Bijective (mapValue (H := H) (IsScalarTower.toAlgHom R K L)).mrangeRestrict :=
+  ⟨(MonoidHom.injective_codRestrict _ _ _).2 (mapValue_injective (algebraMap K L).injective),
+    MonoidHom.mrangeRestrict_surjective _⟩
 
 variable [Coalgebra.IsCocomm R H] [FiniteDimensional K L] [IsGalois K L]
 
 /-- The product of the Galois conjugates of a point comes from a point with values in `K`. -/
-private theorem prod_mapValue_mem_range (t : WithConv (H →ₐ[R] L)) :
+private theorem prod_mapValue_mem_mrange (t : WithConv (H →ₐ[R] L)) :
     ∏ γ : Gal(L/K), mapValue ((γ : L →ₐ[K] L).restrictScalars R) t ∈
-      (mapValue (H := H) (IsScalarTower.toAlgHom R K L)).range := by
-  refine MonoidHom.mem_range.2 <| MonoidHom.mem_mrange.1 <|
-    (mem_mrange_mapValue_toAlgHom_iff K).2 fun δ ↦ ?_
+      MonoidHom.mrange (mapValue (H := H) (IsScalarTower.toAlgHom R K L)) := by
+  refine (mem_mrange_mapValue_toAlgHom_iff K).2 fun δ ↦ ?_
   rw [map_prod]
   refine Fintype.prod_equiv (Equiv.mulLeft δ) _ _ fun γ ↦ ?_
   rw [mapValue_mapValue]
   exact congrArg (mapValue · t) (AlgHom.ext fun x ↦ by simp)
 
-/-- **The norm on the points of a commutative affine group.** For a commutative affine group
-`T = Spec H` and a finite Galois extension `L / K`, the norm `T(L) → T(K)` sends `t` to the product
-of its conjugates under `Gal(L/K)`; see `AlgHom.mapValue_galoisNorm`. -/
+/-- **The norm on the points of a commutative affine monoid.** For a commutative affine monoid
+`T = Spec H`, for instance a commutative affine group, and a finite Galois extension `L / K`, the
+norm `T(L) → T(K)` sends `t` to the product of its conjugates under `Gal(L/K)`; see
+`AlgHom.mapValue_galoisNorm`. -/
 noncomputable def galoisNorm : WithConv (H →ₐ[R] L) →* WithConv (H →ₐ[R] K) :=
-  (MonoidHom.ofInjective (f := mapValue (H := H) (IsScalarTower.toAlgHom R K L))
-      (mapValue_injective (algebraMap K L).injective)).symm.toMonoidHom.comp
+  (MulEquiv.ofBijective _ (bijective_mrangeRestrict_mapValue (H := H) K)).symm.toMonoidHom.comp
     ((∏ γ : Gal(L/K), mapValue (H := H) ((γ : L →ₐ[K] L).restrictScalars R)).codRestrict _
-      fun t ↦ by rw [_root_.prod_apply]; exact prod_mapValue_mem_range K t)
+      fun t ↦ by rw [_root_.prod_apply]; exact prod_mapValue_mem_mrange K t)
 
 /-- In `T(L)`, the norm of `t` is the product of the conjugates of `t`. -/
 theorem mapValue_galoisNorm (t : WithConv (H →ₐ[R] L)) :
     mapValue (IsScalarTower.toAlgHom R K L) (galoisNorm K t) =
       ∏ γ : Gal(L/K), mapValue ((γ : L →ₐ[K] L).restrictScalars R) t := by
-  rw [galoisNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MonoidHom.apply_ofInjective_symm (f := mapValue (H := H) (IsScalarTower.toAlgHom R K L)),
-    MonoidHom.codRestrict_apply, Subtype.coe_mk, _root_.prod_apply]
+  rw [galoisNorm, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← MonoidHom.coe_mrangeRestrict,
+    MulEquiv.ofBijective_apply_symm_apply, MonoidHom.codRestrict_apply, Subtype.coe_mk,
+    _root_.prod_apply]
 
 variable {K}
 
@@ -159,10 +165,10 @@ theorem _root_.WithConv.galoisNorm_galoisNorm {M : Type*} [Field M] [Algebra R M
   rw [mapValue_mapValue]
   exact congrArg (mapValue · t) (AlgHom.ext fun x ↦ by simp)
 
-/-- **Naturality in the group.** For a morphism `φ : H →ₐc[R] H'` of coordinate rings, that is, a
-homomorphism of groups from `Spec H'` to `Spec H`, the norm of the image of a point is the image of
+/-- **Naturality in `T`.** For a morphism `φ : H →ₐc[R] H'` of coordinate rings, that is, a
+homomorphism of monoids from `Spec H'` to `Spec H`, the norm of the image of a point is the image of
 its norm. -/
-theorem _root_.BialgHom.galoisNorm_mapDomain {H' : Type*} [Semiring H'] [_root_.HopfAlgebra R H']
+theorem _root_.BialgHom.galoisNorm_mapDomain {H' : Type*} [Semiring H'] [Bialgebra R H']
     [Coalgebra.IsCocomm R H'] (φ : H →ₐc[R] H') (t : WithConv (H' →ₐ[R] L)) :
     galoisNorm K (BialgHom.mapDomain φ t) = BialgHom.mapDomain φ (galoisNorm K t) := by
   refine mapValue_injective (φ := IsScalarTower.toAlgHom R K L) (algebraMap K L).injective ?_

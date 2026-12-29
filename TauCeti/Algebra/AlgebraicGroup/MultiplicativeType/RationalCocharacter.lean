@@ -103,8 +103,8 @@ variable {k L H}
 
 /-- The image `σ λ` of a cocharacter `λ` pairs with a character `χ` as `λ` does with `σ⁻¹ χ`. -/
 @[simp]
-theorem cocharacterRepresentation_apply_ofMul (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H)
-    (χ : CharacterGroup k L H) :
+theorem _root_.AlgEquiv.cocharacterRepresentation_apply_ofMul (σ : L ≃ₐ[k] L)
+    (l : CocharacterGroup k L H) (χ : CharacterGroup k L H) :
     cocharacterRepresentation k L H σ l (.ofMul χ) = l (.ofMul (σ⁻¹ • χ)) := by
   rw [cocharacterRepresentation_def, dual_apply, Module.Dual.transpose_apply,
     LinearMap.comp_apply, ofMulDistribMulAction_apply_apply, toMul_ofMul]
@@ -185,7 +185,7 @@ theorem isPeriodicPt_cocharacterAut {σ : L ≃ₐ[k] L} {n : ℕ}
 theorem cocharacterAut_apply (σ : L ≃ₐ[k] L) (l : CocharacterGroup k L H) :
     cocharacterAut H σ l = cocharacterRepresentation k L H σ l :=
   LinearMap.ext fun x ↦ by
-    rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, cocharacterRepresentation_apply_ofMul]
+    rw [← ofMul_toMul x, cocharacterAut_apply_ofMul, AlgEquiv.cocharacterRepresentation_apply_ofMul]
 
 /-- The action of `σ` on rational cocharacters is the scalar extension of its action on
 cocharacters. -/
@@ -233,8 +233,8 @@ noncomputable def cocharacterIntertwiningMap {H' : Type*} [CommSemiring H'] [Hop
     rw [← cocharacterAut_apply, cocharacterMap_cocharacterAut, cocharacterAut_apply]
 
 @[simp]
-theorem cocharacterIntertwiningMap_apply {H' : Type*} [CommSemiring H'] [HopfAlgebra k H']
-    (φ : H →ₐc[k] H') (l : CocharacterGroup k L H') :
+theorem _root_.BialgHom.cocharacterIntertwiningMap_apply {H' : Type*} [CommSemiring H']
+    [HopfAlgebra k H'] (φ : H →ₐc[k] H') (l : CocharacterGroup k L H') :
     cocharacterIntertwiningMap L φ l = cocharacterMap L φ l :=
   (rfl)
 
@@ -244,20 +244,21 @@ variable (k L H) in
 theorem cocharacterIntertwiningMap_id :
     cocharacterIntertwiningMap L (BialgHom.id k H) = .id (cocharacterRepresentation k L H) :=
   DFunLike.ext _ _ fun l ↦ by
-    rw [cocharacterIntertwiningMap_apply, cocharacterMap_id, LinearMap.id_apply,
+    rw [BialgHom.cocharacterIntertwiningMap_apply, cocharacterMap_id, LinearMap.id_apply,
       IntertwiningMap.id_apply]
 
 /-- The map on cocharacters induced by a composite of morphisms of coordinate rings is the composite
 of the induced maps, in the opposite order. -/
 @[simp]
-theorem cocharacterIntertwiningMap_comp {H' H'' : Type*} [CommSemiring H'] [HopfAlgebra k H']
-    [CommSemiring H''] [HopfAlgebra k H''] (ψ : H' →ₐc[k] H'') (φ : H →ₐc[k] H') :
+theorem _root_.BialgHom.cocharacterIntertwiningMap_comp {H' H'' : Type*} [CommSemiring H']
+    [HopfAlgebra k H'] [CommSemiring H''] [HopfAlgebra k H''] (ψ : H' →ₐc[k] H'')
+    (φ : H →ₐc[k] H') :
     cocharacterIntertwiningMap L (ψ.comp φ) =
       (cocharacterIntertwiningMap L φ).comp (cocharacterIntertwiningMap L ψ) :=
   DFunLike.ext _ _ fun l ↦ by
-    rw [cocharacterIntertwiningMap_apply, cocharacterMap_comp, LinearMap.comp_apply,
-      IntertwiningMap.comp_apply, cocharacterIntertwiningMap_apply,
-      cocharacterIntertwiningMap_apply]
+    rw [BialgHom.cocharacterIntertwiningMap_apply, cocharacterMap_comp, LinearMap.comp_apply,
+      IntertwiningMap.comp_apply, BialgHom.cocharacterIntertwiningMap_apply,
+      BialgHom.cocharacterIntertwiningMap_apply]
 
 /-- The map on the coinvariants of `σ` on cocharacters induced by a morphism `φ : H →ₐc[k] H'` of
 coordinate rings, that is, by a morphism of affine groups from `Spec H'` to `Spec H`. -/

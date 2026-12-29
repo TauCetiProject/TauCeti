@@ -54,13 +54,11 @@ theorem _root_.IntermediateField.norm_bot_surjective_iff {K L : Type*} [Field K]
     [Algebra K L] :
     Function.Surjective (Algebra.norm (⊥ : IntermediateField K L) :
       L → (⊥ : IntermediateField K L)) ↔ Function.Surjective (Algebra.norm K : L → K) := by
-  let e := IntermediateField.botEquiv K L
-  have h : (Algebra.norm K : L → K) = e ∘ Algebra.norm (⊥ : IntermediateField K L) :=
-    funext fun x ↦ (Algebra.norm_eq_of_ringEquiv e.toRingEquiv (RingHom.ext fun y ↦ by
-      have hy : algebraMap K (⊥ : IntermediateField K L) (e y) = y :=
-        (IntermediateField.botEquiv_symm _).symm.trans (e.symm_apply_apply y)
-      rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply K (⊥ : IntermediateField K L) L]
-      exact congrArg _ hy) x).symm
+  have h : (Algebra.norm K : L → K) =
+      IntermediateField.botEquiv K L ∘ Algebra.norm (⊥ : IntermediateField K L) :=
+    -- The algebra map from `⊥` to `K` is by definition `botEquiv`.
+    funext fun x ↦ (Algebra.norm_eq_of_ringEquiv (IntermediateField.botEquiv K L).toRingEquiv
+      (IsScalarTower.algebraMap_eq (⊥ : IntermediateField K L) K L).symm x).symm
   rw [h, EquivLike.comp_surjective]
 
 /-- **Norm groups under compatible ring isomorphisms.** If ring isomorphisms `e₁ : K₁ ≃+* K₂` and
