@@ -183,10 +183,10 @@ theorem exists_forall_eq_of_isSimpleModule [IsSimpleModule (IntegralFormBaseChan
       (Submodule.eq_bot_iff _).mp h m (mem_toralDegreeSubmodule_of_mem hf hm)
   by_cases h : ∃ μ, toralWeightSpace D R M μ ≠ ⊥
   · obtain ⟨μ, hμ⟩ := h
-    refine ⟨f μ, fun ν hν => by_contra fun hne => ?_⟩
-    have hd := (iSupIndep_toralDegreeSubmodule (R := R) (M := M) hf).pairwiseDisjoint hne
-    rw [Function.onFun, htop hν, htop hμ, disjoint_self] at hd
-    exact top_ne_bot hd
+    have hne {ν : X} (hν : toralWeightSpace D R M ν ≠ ⊥) :
+        toralDegreeSubmodule R M f hf (f ν) ≠ ⊥ := htop hν ▸ top_ne_bot
+    exact ⟨f μ, fun ν hν => (iSupIndep_toralDegreeSubmodule (R := R) (M := M) hf).injOn (hne hν)
+      (hne hμ) ((htop hν).trans (htop hμ).symm)⟩
   · exact ⟨0, fun μ hμ => (h ⟨μ, hμ⟩).elim⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra

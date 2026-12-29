@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.ChangeOfDatum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Simple
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.ChangeOfDatum
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.ChangeOfDatum
 
 /-!
 # Change of root datum on `Δ(λ)` and `L(λ)`
@@ -19,8 +19,8 @@ finite type, over every field `k` and for every `q ∈ kˣ`. The map `φ^*` need
 surjective, and `λ` need not be dominant: `λ` is dominant if and only if `φ^* λ` is, and the modules
 are zero for the other `λ`.
 
-For `L(λ)`, the restriction of `L(λ)` is a simple quotient of the restriction `Δ(φ^* λ)` of `Δ(λ)`,
-and `Δ(φ^* λ)` has only one simple quotient.
+For `L(λ)`, let `λ` be dominant. Then the restriction of `L(λ)` is a simple quotient of the
+restriction `Δ(φ^* λ)` of `Δ(λ)`, and `Δ(φ^* λ)` has only one simple quotient.
 
 ## Main definitions
 
@@ -58,31 +58,28 @@ variable {ι X Y X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup 
 
 /-! ### The modules `Δ(λ)` -/
 
-private theorem bijective_baseChange_weylLatticeWeightMapHom : Function.Bijective
-    ((weylLatticeWeightMapHom (FractionRing ℤ[T;T⁻¹]) φ lam).baseChange k) := by
-  by_cases hlam : D'.IsDominant lam
-  · exact ((LinearEquiv.ofBijective _ (weylLatticeWeightMapHom_bijective φ hlam)).baseChange
-      ℤ[T;T⁻¹] k _ _).bijective
-  · have : Subsingleton (weylModule D' k lam) := subsingleton_weylModule_of_not_isDominant hlam
-    have : Subsingleton (weylModule D k (φ.weightMap lam)) :=
-      subsingleton_weylModule_of_not_isDominant (mt φ.isDominant_weightMap_iff.mp hlam)
-    exact ⟨Function.injective_of_subsingleton _, fun m => ⟨0, Subsingleton.elim _ _⟩⟩
-
 /-- **`Δ(φ^* λ)` is the restriction of `Δ(λ)`** along `U_k(D) → U_k(D')`, by `1 ⊗ v_(φ^* λ) ↦
 1 ⊗ v_λ`. The weight `λ` need not be dominant. -/
 noncomputable def weylModuleWeightMapEquiv :
     weylModule D k (φ.weightMap lam) ≃ₗ[k] weylModule D' k lam :=
-  LinearEquiv.ofBijective _ (bijective_baseChange_weylLatticeWeightMapHom k φ lam)
+  (LinearEquiv.ofBijective _ (weylLatticeWeightMapHom_bijective φ)).baseChange ℤ[T;T⁻¹] k _ _
 
 variable {k lam}
+
+/-- The isomorphism `Δ(φ^* λ) ≃ Δ(λ)` is the scalar extension of the map `V_A(φ^* λ) → V_A(λ)`. -/
+@[simp]
+theorem weylModuleWeightMapEquiv_tmul (r : k)
+    (w : weylLattice D (FractionRing ℤ[T;T⁻¹]) (φ.weightMap lam)) :
+    weylModuleWeightMapEquiv k φ lam (r ⊗ₜ[ℤ[T;T⁻¹]] w) =
+      r ⊗ₜ[ℤ[T;T⁻¹]] weylLatticeWeightMapHom (FractionRing ℤ[T;T⁻¹]) φ lam w := by
+  rw [weylModuleWeightMapEquiv, LinearEquiv.baseChange_tmul, LinearEquiv.ofBijective_apply]
 
 /-- The isomorphism `Δ(φ^* λ) ≃ Δ(λ)` maps the generator to the generator. -/
 @[simp]
 theorem weylModuleWeightMapEquiv_highestVector :
     weylModuleWeightMapEquiv k φ lam (weylModuleHighestVector D k (φ.weightMap lam)) =
       weylModuleHighestVector D' k lam := by
-  rw [weylModuleHighestVector_def, weylModuleHighestVector_def, weylModuleWeightMapEquiv,
-    LinearEquiv.ofBijective_apply, LinearMap.baseChange_tmul,
+  rw [weylModuleHighestVector_def, weylModuleHighestVector_def, weylModuleWeightMapEquiv_tmul,
     weylLatticeWeightMapHom_highestVector]
 
 /-- The isomorphism `Δ(φ^* λ) ≃ Δ(λ)` carries the action of `x ∈ U_k(D)` to the action of its image
@@ -98,9 +95,9 @@ theorem weylModuleWeightMapEquiv_smul (x : IntegralFormBaseChange D k)
     induction m using TensorProduct.inductionOn with
     | add m n hm hn => simp only [smul_add, map_add, hm, hn]
     | tmul s w =>
-      simp only [weylModuleWeightMapEquiv, LinearEquiv.ofBijective_apply]
-      rw [CentralBaseChange.tmul_smul_tmul, LinearMap.baseChange_tmul, LinearMap.baseChange_tmul,
-        weylLatticeWeightMapHom_smul, specializedFormMap_tmul, CentralBaseChange.tmul_smul_tmul]
+      rw [CentralBaseChange.tmul_smul_tmul, weylModuleWeightMapEquiv_tmul,
+        weylModuleWeightMapEquiv_tmul, weylLatticeWeightMapHom_smul, specializedFormMap_tmul,
+        CentralBaseChange.tmul_smul_tmul]
 
 /-! ### The modules `L(λ)` -/
 
@@ -155,8 +152,10 @@ noncomputable def simpleModuleWeightMapEquiv :
 @[simp]
 theorem simpleModuleWeightMapEquiv_mk (m : weylModule D k (φ.weightMap lam)) :
     simpleModuleWeightMapEquiv k φ lam (Submodule.Quotient.mk m) =
-      Submodule.Quotient.mk (weylModuleWeightMapEquiv k φ lam m) :=
-  (rfl)
+      Submodule.Quotient.mk (weylModuleWeightMapEquiv k φ lam m) := by
+  simp only [simpleModuleWeightMapEquiv, LinearEquiv.trans_apply,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.Quotient.equiv_apply,
+    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, Submodule.Quotient.restrictScalarsEquiv_mk]
 
 /-- The isomorphism `L(φ^* λ) ≃ L(λ)` maps the generator to the generator. -/
 @[simp]

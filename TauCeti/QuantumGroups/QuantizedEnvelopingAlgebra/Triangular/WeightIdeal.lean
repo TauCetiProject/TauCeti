@@ -40,6 +40,8 @@ follows that `I_μ` is compatible with morphisms of Cartan data.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_mem_weightLeftIdeal_iff`: for a morphism `φ : D → D'` of
   Cartan data and a weight `μ` of `D'`, the image of `u` lies in `I_μ` if and only if `u` lies in
   the left ideal of the weight `φ^* μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_sub_map_mem_weightLeftIdeal`: every element of
+  `U_q(D')` is congruent to the image of an element of `U_q(D)` modulo `I_μ`.
 
 ## References
 
@@ -309,6 +311,56 @@ theorem map_mem_weightLeftIdeal_iff (φ : CartanDatum.Hom D D') (hq : q ≠ 0) {
     (TensorProduct.congr (halfEquiv φ q).toLinearEquiv (halfEquiv φ q).toLinearEquiv).injective
   rw [mem_weightLeftIdeal_iff hq, mem_weightLeftIdeal_iff hq, weightCoordinates_map,
     map_eq_zero_iff _ hinj]
+
+/-- For a morphism `φ : D → D'` of Cartan data and a weight `μ` of `D'`, every element of `U_q(D')`
+is congruent to the image of an element of `U_q(D)` modulo the left ideal of `μ`. This holds for
+every `q`, including `q = 0`. -/
+theorem exists_sub_map_mem_weightLeftIdeal (φ : CartanDatum.Hom D D') (μ : X')
+    (u' : QuantizedEnvelopingAlgebra D' q) : ∃ u, u' - map φ q u ∈ weightLeftIdeal D' q μ := by
+  -- The elements with this property for every weight are stable under right multiplication.
+  suffices h : ∀ a, (∀ ν, ∃ u, a - map φ q u ∈ weightLeftIdeal D' q ν) →
+      ∀ ν, ∃ u, a * u' - map φ q u ∈ weightLeftIdeal D' q ν by
+    simpa using h 1 (fun ν => ⟨1, by simp⟩) μ
+  have step {β : X'} {x : QuantizedEnvelopingAlgebra D q}
+      (hx : ∀ y, k D' q y * map φ q x = q ^ D'.pairing β y • (map φ q x * k D' q y))
+      {a : QuantizedEnvelopingAlgebra D' q}
+      (ha : ∀ ν, ∃ u, a - map φ q u ∈ weightLeftIdeal D' q ν) (ν : X') :
+      ∃ u, a * map φ q x - map φ q u ∈ weightLeftIdeal D' q ν := by
+    obtain ⟨u, hu⟩ := ha (ν + β)
+    exact ⟨u * x, by simpa only [map_mul, sub_mul] using mul_mem_weightLeftIdeal hx hu⟩
+  induction u' using QuantizedEnvelopingAlgebra.induction with
+  | algebraMap' c =>
+    intro a ha ν
+    obtain ⟨u, hu⟩ := ha ν
+    refine ⟨c • u, ?_⟩
+    rw [← Algebra.commutes, ← Algebra.smul_def, map_smul, ← smul_sub]
+    exact Submodule.smul_of_tower_mem _ c hu
+  | e i =>
+    intro a ha
+    simpa only [map_e] using step (β := D'.root i) (x := e D q i) (by simp [k_mul_e]) ha
+  | f i =>
+    intro a ha
+    simpa only [map_f] using step (β := -D'.root i) (x := f D q i) (by simp [k_mul_f]) ha
+  | k y =>
+    intro a ha ν
+    obtain ⟨u, hu⟩ := ha ν
+    refine ⟨(q ^ D'.pairing ν y) • u, ?_⟩
+    have h : a * k D' q y - map φ q ((q ^ D'.pairing ν y) • u) =
+        a • (k D' q y - algebraMap K _ (q ^ D'.pairing ν y)) +
+          (q ^ D'.pairing ν y) • (a - map φ q u) := by
+      rw [smul_eq_mul, mul_sub, ← Algebra.commutes, ← Algebra.smul_def, map_smul, smul_sub,
+        sub_add_sub_cancel]
+    rw [h]
+    exact add_mem (Submodule.smul_mem _ a (k_sub_algebraMap_mem_weightLeftIdeal D' q ν y))
+      (Submodule.smul_of_tower_mem _ _ hu)
+  | add x y hx hy =>
+    intro a ha ν
+    obtain ⟨u, hu⟩ := hx a ha ν
+    obtain ⟨w, hw⟩ := hy a ha ν
+    exact ⟨u + w, by simpa only [mul_add, map_add, add_sub_add_comm] using add_mem hu hw⟩
+  | mul x y hx hy =>
+    intro a ha
+    simpa only [mul_assoc] using hy _ (hx a ha)
 
 end Functoriality
 

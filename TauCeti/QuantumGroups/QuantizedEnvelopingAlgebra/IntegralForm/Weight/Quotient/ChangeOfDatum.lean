@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Functoriality
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.WeightMap
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Degree
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.BaseChange
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.Generic
 
@@ -46,6 +49,8 @@ surjectivity.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_smul_eq_zero_of_injOn_weightMap`: if moreover `P` has a
   weight grading and `φ^*` is injective on its support, the set of `μ` with `P_μ ≠ 0`, then the
   kernel of `π` is stable under `U_R(D')`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsWeightGrading.isSimpleModule_iff_of_specializedFormMap`: a
+  `U_R(D')`-module with a weight grading is simple if and only if its restriction to `U_R(D)` is.
 
 ## References
 
@@ -296,6 +301,56 @@ theorem map_smul_eq_zero_of_injOn_weightMap [DecidableEq X'] {G : InternalGradin
   have h := integralFormWeightIdeal_le_ker_toSpanSingleton_iff.mpr (hG.piece_le μ (hx μ)) hu
   rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul, sub_eq_zero] at h
   rw [h, hπ, h0 μ hμ, smul_zero]
+
+/-- **A `U_R(D')`-module with a weight grading is simple if and only if its restriction to `U_R(D)`
+is simple**, for every morphism `φ : D → D'` of Cartan data and every commutative
+`ℤ[v, v⁻¹]`-algebra `R`. The hypothesis `hφ` says that `e` identifies `M` with the restriction of
+`P`. The weights of a simple module lie in one coset of the root lattice, and the transpose `φ^*` is
+injective on each coset, although it need not be injective. -/
+theorem IsWeightGrading.isSimpleModule_iff_of_specializedFormMap [DecidableEq X']
+    {G : InternalGrading R P X'} (hG : IsWeightGrading D' G) (φ : CartanDatum.Hom D D')
+    (e : M ≃ₗ[R] P) (hφ : ∀ u m, e (u • m) = specializedFormMap R φ u • e m) :
+    IsSimpleModule (IntegralFormBaseChange D R) M ↔
+      IsSimpleModule (IntegralFormBaseChange D' R) P := by
+  constructor <;> intro h
+  · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D R) M
+    have := e.symm.toEquiv.nontrivial
+    let g : M →ₛₗ[(specializedFormMap R φ).toRingHom] P := { e with map_smul' := hφ }
+    have hg (N : Submodule (IntegralFormBaseChange D' R) P) (p : P) :
+        e.symm p ∈ N.comap g ↔ p ∈ N := by
+      have hp : g (e.symm p) = p := e.apply_symm_apply p
+      rw [Submodule.mem_comap, hp]
+    refine (isSimpleModule_iff _ _).mpr ⟨fun N => ?_⟩
+    refine (eq_bot_or_eq_top (N.comap g)).imp (fun h => ?_) fun h => ?_
+    · refine (Submodule.eq_bot_iff _).mpr fun p hp => ?_
+      have hp' := (hg N p).mpr hp
+      rwa [h, Submodule.mem_bot, LinearEquiv.map_eq_zero_iff] at hp'
+    · exact (Submodule.eq_top_iff').mpr fun p => (hg N p).mp (h ▸ Submodule.mem_top)
+  · have := IsSimpleModule.nontrivial (IntegralFormBaseChange D' R) P
+    have := e.toEquiv.nontrivial
+    refine (isSimpleModule_iff _ _).mpr ⟨fun N => ?_⟩
+    obtain ⟨c, hc⟩ := exists_forall_eq_of_isSimpleModule (R := R) (M := P) D'.rootCoset_root
+    -- The image `N'` of `N` in `P` is the kernel of `P ≃ M → M ⧸ N`, so it is stable under
+    -- `U_R(D')`.
+    let π : P →ₗ[R] M ⧸ N := N.mkQ.restrictScalars R ∘ₗ e.symm.toLinearMap
+    have hπ (u : IntegralFormBaseChange D R) (p : P) :
+        π (specializedFormMap R φ u • p) = u • π p := by
+      have hu : e.symm (specializedFormMap R φ u • p) = u • e.symm p := by
+        rw [LinearEquiv.symm_apply_eq, hφ, LinearEquiv.apply_symm_apply]
+      simp [π, hu]
+    let N' : Submodule (IntegralFormBaseChange D' R) P :=
+      { LinearMap.ker π with
+        smul_mem' := fun u p hp => map_smul_eq_zero_of_injOn_weightMap hG
+          ((φ.injOn_weightMap_rootCoset c).mono fun μ hμ =>
+            hc μ (ne_bot_of_le_ne_bot hμ (hG.piece_le μ))) hπ u hp }
+    have hN' (m : M) : e m ∈ N' ↔ m ∈ N := by
+      -- By definition, `p ∈ N'` means `π p = 0`.
+      change π (e m) = 0 ↔ m ∈ N
+      simp [π]
+    refine (eq_bot_or_eq_top N').imp (fun h => ?_) fun h => ?_
+    · refine (Submodule.eq_bot_iff _).mpr fun m hm => ?_
+      simpa [h] using (hN' m).mpr hm
+    · exact (Submodule.eq_top_iff').mpr fun m => (hN' m).mp (h ▸ Submodule.mem_top)
 
 end Module
 
