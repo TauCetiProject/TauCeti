@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ExternalTensor
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Free.ExternalTensor
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Finite free comodules
@@ -18,12 +20,14 @@ public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
 Let `C` be a finite projective coalgebra over `R`. The free `C`-comodule on a finite `R`-module `K`
 is finite over `R`, so it is an object `TauCeti.FGComoduleCat.free R C K` of the category of finite
 comodules. Morphisms from it to a finite comodule `V` are the linear maps from `K` to `V`. Every
-finite comodule is a quotient of the free comodule on some `R^n`. A surjection onto the free
-comodule on a projective module `K` splits.
+finite comodule is a quotient of the free comodule on some `R^n`, and of a finite direct sum of
+copies of the free comodule on `R`. A surjection onto the free comodule on a projective module `K`
+splits.
 
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.free`: the free comodule on a finite module, as a finite comodule.
+* `TauCeti.FGComoduleCat.freeOne`: the free comodule of rank one.
 * `TauCeti.FGComoduleCat.freeHomEquiv`: the universal property of the free comodule.
 * `TauCeti.FGComoduleCat.freeCongr`: linearly equivalent modules have isomorphic free comodules.
 * `TauCeti.FGComoduleCat.externalTensorFreeIso`: the external tensor product of free comodules is
@@ -33,18 +37,20 @@ comodule on a projective module `K` splits.
 ## Main results
 
 * `TauCeti.FGComoduleCat.exists_free_surjective`: every finite comodule is a quotient of a free one.
+* `TauCeti.FGComoduleCat.exists_biproduct_freeOne_surjective`: covers by finite direct sums of
+  copies of the free comodule of rank one.
 * `TauCeti.FGComoduleCat.exists_comp_eq_of_free`: the lifting property of free comodules on
   projective modules, and `TauCeti.FGComoduleCat.nonempty_retract_free_of_surjective`, the splitting
   of surjections onto them.
 
 ## References
 
-* M. Sweedler, *Hopf Algebras*, Chapter 2.
+* M. Sweedler, *Hopf Algebras*, Chapter 2, comodules and modules over the dual algebra.
 -/
 
 public noncomputable section
 
-open CategoryTheory
+open CategoryTheory Limits
 open scoped TensorProduct
 
 namespace TauCeti.FGComoduleCat
@@ -68,6 +74,12 @@ between the underlying modules can be compared. -/
 /-- The comodule underlying `free R C K` is the free comodule `Comodule.free`. -/
 theorem free_def : free R C K = of (R := R) (C := C) (WithConv (Module.Dual R C) ⊗[R] K) :=
   (rfl)
+
+/-- The free comodule of rank one over a finite projective coalgebra `C`, as an object of
+`FGComoduleCat`. It is the free comodule on the module `R`, and its underlying module is isomorphic
+to the dual of `C`. -/
+abbrev freeOne : FGComoduleCat.{u, v, max u v} R C :=
+  free R C R
 
 /-- The free comodule on a finite projective module is projective over `R`. -/
 theorem isProjective_free [Module.Projective R K] : isProjective R C (free R C K) :=
@@ -186,6 +198,24 @@ theorem nonempty_retract_free_of_surjective [Module.Projective R K]
   exact ⟨⟨g, p, hg⟩⟩
 
 end CommSemiring
+
+/-- Every finitely generated comodule over a finite projective coalgebra is a quotient of a finite
+direct sum of copies of the free comodule of rank one. -/
+theorem exists_biproduct_freeOne_surjective {R : Type u} [CommRing R] {C : Type v}
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Finite R C] [Module.Projective R C]
+    (V : FGComoduleCat.{u, v, max u v} R C) :
+    ∃ (n : ℕ) (p : (⨁ fun _ : Fin n ↦ freeOne R C) ⟶ V), Function.Surjective p := by
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := R) (M := V)
+  let g (i : Fin n) : freeOne R C ⟶ V := freeHomEquiv.symm (LinearMap.toSpanSingleton R V (s i))
+  have hg (i : Fin n) :
+      biproduct.desc g (freeHomEquiv (biproduct.ι (fun _ ↦ freeOne R C) i) 1) = s i := by
+    have h := LinearMap.congr_fun
+      (freeHomEquiv_comp (biproduct.ι (fun _ ↦ freeOne R C) i) (biproduct.desc g)) 1
+    rw [biproduct.ι_desc, LinearEquiv.apply_symm_apply, LinearMap.toSpanSingleton_apply,
+      one_smul] at h
+    exact h.symm
+  exact ⟨n, biproduct.desc g, (biproduct.desc g).hom.toLinearMap.surjective_of_span_range_eq_top hs
+    fun i ↦ ⟨_, hg i⟩⟩
 
 section ExternalTensor
 
