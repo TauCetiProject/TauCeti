@@ -46,6 +46,8 @@ the splitting class, formed with the evaluation pairing `Hom_pt(C, A) × C → A
 * `TauCeti.ContCohomology.DiscreteShortExact.splittingCocycle`: the cocycle `g ↦ g • s -ᵥ s`.
 * `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass`: its class in
   `H¹(G, Hom_pt(C, A))`.
+* `TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`: the splitting class
+  in `H¹(G, InternalHom G C A)` for finitely generated `C`.
 
 ## Main statements
 
@@ -354,6 +356,38 @@ theorem explicitDelta0_eq_explicitCup10_explicitSplittingClass [Nonempty S.AddSe
     fun g => ?_).trans (explicitCup10_mk G _ C A _ _ _
       ⟨S.splittingCocycle s, S.splittingCocycle_mem_Z1 s⟩ c).symm
   simp [c.property g, c.property g⁻¹]
+
+/-- **The explicit splitting class in `H¹(G, InternalHom G C A)`**, for finitely generated `C`:
+the image of `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass` under the
+identification `Hom_pt(C, A) ≅ InternalHom G C A`. -/
+noncomputable def explicitDiscreteSplittingClass [AddMonoid.FG C] [Nonempty S.AddSection] :
+    H1 G (InternalHom G C A) :=
+  explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
+    (PointwiseHom.internalHomHomeomorph.continuous.congr
+      (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
+    (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
+      (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
+    PointwiseHom.toInternalHom_smul S.explicitSplittingClass
+
+/-- The discrete splitting class is the image of `explicitSplittingClass` under
+`PointwiseHom.toInternalHom`. -/
+theorem explicitDiscreteSplittingClass_def [AddMonoid.FG C] [Nonempty S.AddSection] :
+    S.explicitDiscreteSplittingClass =
+      explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
+        (PointwiseHom.internalHomHomeomorph.continuous.congr
+          (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
+        (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
+          (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
+        PointwiseHom.toInternalHom_smul S.explicitSplittingClass :=
+  (rfl)
+
+/-- **The explicit discrete splitting class vanishes exactly when the sequence has an equivariant
+additive section.** -/
+theorem explicitDiscreteSplittingClass_eq_zero_iff [AddMonoid.FG C] [Nonempty S.AddSection] :
+    S.explicitDiscreteSplittingClass = 0 ↔
+      ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
+  rw [explicitDiscreteSplittingClass_def, map_eq_zero_iff _ (AddEquiv.injective _),
+    S.explicitSplittingClass_eq_zero_iff]
 
 end Topology
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.ZMod
 
 import Mathlib.GroupTheory.FiniteAbelian.Duality
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.ModN
 import TauCeti.Algebra.Group.Torsion

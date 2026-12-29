@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.BoundaryRetraction
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Massey.CornerClass
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SplittingTorsor.ExplicitDelta1
-import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.Topology.Algebra.Group.DiscreteCoordinates
 
 /-!
@@ -75,7 +74,7 @@ open UpperUnitriangularGroup Matrix
 
 section TwistedModules
 
-variable {Γ : Type*} [Group Γ] {R : Type*} [Ring R] {n r s : ℕ}
+variable {Γ : Type*} [Monoid Γ] {R : Type*} [Ring R] {n r s : ℕ}
 
 /-- The two-boundary subgroup `P_(r,s)` with `r + s < n`, written additively and carrying the
 conjugation action of `Γ` through a homomorphism `β : Γ → Uₙ₊₁(R)/Z`. -/
@@ -211,6 +210,8 @@ theorem TwoBoundaryQuotientModule.ofQuotient_inv
     (TwoBoundaryQuotientModule.ofQuotient (hrs := hrs) (β := β) x⁻¹) =
       -TwoBoundaryQuotientModule.ofQuotient x := rfl
 
+/-- Additive equivalence from the additive view of the two-boundary subgroup `P_(r,s)` to
+`TwoBoundaryModule hrs β`. -/
 @[expose] noncomputable def twoBoundaryModuleAddEquiv :
     Additive (twoBoundarySubgroup (R := R) n r s) ≃+ TwoBoundaryModule hrs β where
   toFun x := TwoBoundaryModule.ofSubgroup (Additive.toMul x)
@@ -219,6 +220,8 @@ theorem TwoBoundaryQuotientModule.ofQuotient_inv
   right_inv _ := rfl
   map_add' _ _ := rfl
 
+/-- Additive equivalence from `TwoBoundaryQuotientModule hrs β` to the additive view of the
+quotient `P_(r,s)/Z`. -/
 @[expose] noncomputable def twoBoundaryQuotientModuleAddEquiv :
     TwoBoundaryQuotientModule hrs β ≃+
       Additive (twoBoundarySubgroup (R := R) n r s ⧸
@@ -303,7 +306,9 @@ theorem nsmul_twoBoundaryQuotientModule_eq_zero {m : ℕ} (hm : ∀ x : R, m •
 
 section ContinuousAction
 
-variable [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+  (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
+    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
 
 /-- If `ker β` is open, the conjugation action of `Γ` on `TwoBoundaryModule` is continuous for
 the discrete topology. -/
@@ -516,7 +521,10 @@ end Sequence
 
 section Restriction
 
-variable [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R]
+variable {Γ : Type*} [Group Γ]
+  (β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
+    Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R))
+  [TopologicalSpace R] [DiscreteTopology R] [DistribMulAction Γ R]
   (htriv : ∀ (g : Γ) (t : R), g • t = t) (H : Subgroup Γ)
 
 /-- Restricting the action on `TwoBoundaryModule` to a subgroup `H ≤ Γ` identifies with the
@@ -716,7 +724,7 @@ section Lifting
 
 /-- Recover the boundary retraction `P →* Multiplicative (ZMod m)` and its equivariance from an
 equivariant additive section of `twoBoundaryShortExact`. -/
-private theorem exists_retraction_of_equivariantSection {Γ : Type*} [Group Γ] {m n r s : ℕ}
+private theorem exists_retraction_of_equivariantSection {Γ : Type*} [Monoid Γ] {m n r s : ℕ}
     (hrs' : r + s < n)
     [DistribMulAction Γ (ZMod m)]
     (htriv : ∀ (g : Γ) (t : ZMod m), g • t = t)
@@ -744,7 +752,7 @@ private theorem exists_retraction_of_equivariantSection {Γ : Type*} [Group Γ] 
   let ret : TwoBoundaryModule hrs' β →+ ZMod m :=
     d.codLift S.incl S.incl_injective fun b ↦ (S.exact _).1 (by
       simp only [d, sub_apply, AddMonoidHom.id_apply, AddMonoidHom.comp_apply, map_sub]
-      rw [show s₀.toAddMonoidHom (S.proj b) = s₀ (S.proj b) from rfl, s₀.proj_apply, sub_self])
+      rw [DiscreteShortExact.AddSection.coe_toAddMonoidHom, s₀.proj_apply, sub_self])
   have hincl (b : TwoBoundaryModule hrs' β) : S.incl (ret b) = b - s₀ (S.proj b) :=
     AddMonoidHom.comp_codLift_apply d S.incl S.incl_injective _ b
   let f : twoBoundarySubgroup (R := ZMod m) n r s →* Multiplicative (ZMod m) :=
@@ -812,11 +820,11 @@ theorem exists_lift_of_explicitSplittingClass_eq_zero {m n r s : ℕ}
     (by omega : r < n) (by omega : s < n) (by omega : n ≤ r + s + 1) hu hv β hrange
   exact ⟨ρ', hker ▸ hβ, hρ'comp⟩
 
-omit [TopologicalSpace Γ] [IsTopologicalGroup Γ] in
 /-- Multiplication identity combining a twisted boundary cochain lift `cHat` and the corner-zero
 section `α̂ = cornerSection ∘ β`: the defect of `g ↦ cHat g * α̂ g` is the sum of the boundary
 connecting cocycle and the corner factor set. -/
-private theorem mul_twoBoundaryLift_eq {R : Type} [Ring R] {n r s : ℕ} [NeZero n]
+private theorem mul_twoBoundaryLift_eq {Γ : Type*} [Monoid Γ] {R : Type} [Ring R] {n r s : ℕ}
+    [NeZero n]
     (hrs : r + s < n)
     {β : Γ →* upperUnitriangularGroup (Fin (n + 1)) R ⧸
       Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) R)}

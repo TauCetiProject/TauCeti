@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
 
 /-!

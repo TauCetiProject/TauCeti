@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.ZMod
-public import TauCeti.Data.ZMod.TrivialAction
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialFp.Explicit
 
 /-!
-# Explicit degree-two `𝔽_n`-cohomology of the absolute Galois group
+# Explicit degree-two `ZMod n`-cohomology of the absolute Galois group
 
 For an arbitrary field `K` and any `n : ℕ`, this file identifies the continuous cohomology group
-`TauCeti.ContCohomology.cohomFp n (Field.absoluteGaloisGroup K) 2` with the explicit
+`TauCeti.cohomFp n (Field.absoluteGaloisGroup K) 2` with the explicit
 inhomogeneous group `TauCeti.ContCohomology.H2 (AbsoluteGaloisGroup K) (ZMod n)` (with trivial
 action) along `TauCeti.absoluteGaloisGroupRestrictEquiv K`.
 

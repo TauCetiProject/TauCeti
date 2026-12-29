@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Duality.Basic
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SplittingTorsor.Basic
-import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 
 /-!
@@ -24,18 +22,13 @@ product with `[γ]` formed with the evaluation pairing `Hom_pt(C, A) × C → A`
 δ¹ x = [γ] ⌣ x.
 ```
 
-When `C` is finitely generated, the pointwise topology on `Hom_pt(C, A)` is discrete, so `[γ]`
-transports to a class in `H¹(G, InternalHom G C A)`
-(`TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`). When `C` is finite,
-`δ¹ x` is `TauCeti.ContCohomology.explicitDualityPairing11` evaluated at this class and `x`. When
-moreover `A` is killed by a prime `p` and Tate's degree-one duality map `dualityMap1 G C A` is
-surjective, a nonzero splitting class forces `δ¹` to be surjective
+When `C` is finite,
+`δ¹ x` is `TauCeti.ContCohomology.explicitDualityPairing11` evaluated at the discrete splitting
+class `TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass` (defined in
+`SplittingTorsor/Basic.lean`) and `x`. When moreover `A` is killed by a prime `p` and Tate's
+degree-one duality map `dualityMap1 G C A` is surjective, a nonzero splitting class forces `δ¹` to
+be surjective
 (`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1_surjective_of_surjective_dualityMap1`).
-
-## Main definitions
-
-* `TauCeti.ContCohomology.DiscreteShortExact.explicitDiscreteSplittingClass`: the splitting class
-  in `H¹(G, InternalHom G C A)` for finitely generated `C`.
 
 ## Main statements
 
@@ -60,51 +53,6 @@ universe uG uA uB uC uN
 
 namespace DiscreteShortExact
 
-section DiscreteSplitting
-
-variable {G : Type uG} [Group G] [TopologicalSpace G] [ContinuousInv G]
-  {A : Type uA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
-  [ContinuousSMul G A]
-  {B : Type uB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
-  [ContinuousSMul G B]
-  {C : Type uC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
-  [ContinuousSMul G C]
-  (S : DiscreteShortExact G A B C)
-
-/-- **The explicit splitting class in `H¹(G, InternalHom G C A)`**, for finitely generated `C`:
-the image of `TauCeti.ContCohomology.DiscreteShortExact.explicitSplittingClass` under the
-identification `Hom_pt(C, A) ≅ InternalHom G C A`. -/
-noncomputable def explicitDiscreteSplittingClass [AddMonoid.FG C] [Nonempty S.AddSection] :
-    H1 G (InternalHom G C A) :=
-  explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
-    (PointwiseHom.internalHomHomeomorph.continuous.congr
-      (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
-    (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
-      (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
-    PointwiseHom.toInternalHom_smul S.explicitSplittingClass
-
-/-- The discrete splitting class is the image of `explicitSplittingClass` under
-`PointwiseHom.toInternalHom`. -/
-theorem explicitDiscreteSplittingClass_def [AddMonoid.FG C] [Nonempty S.AddSection] :
-    S.explicitDiscreteSplittingClass =
-      explicitCoeff1Equiv G (PointwiseHom G C A) PointwiseHom.toInternalHom
-        (PointwiseHom.internalHomHomeomorph.continuous.congr
-          (fun f ↦ PointwiseHom.internalHomHomeomorph_apply f))
-        (PointwiseHom.internalHomHomeomorph.symm.continuous.congr
-          (fun f ↦ PointwiseHom.internalHomHomeomorph_symm_apply f))
-        PointwiseHom.toInternalHom_smul S.explicitSplittingClass :=
-  (rfl)
-
-/-- **The explicit discrete splitting class vanishes exactly when the sequence has an equivariant
-additive section.** -/
-theorem explicitDiscreteSplittingClass_eq_zero_iff [AddMonoid.FG C] [Nonempty S.AddSection] :
-    S.explicitDiscreteSplittingClass = 0 ↔
-      ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
-  rw [explicitDiscreteSplittingClass_def, map_eq_zero_iff _ (AddEquiv.injective _),
-    S.explicitSplittingClass_eq_zero_iff]
-
-end DiscreteSplitting
-
 section CupFormula
 
 variable {G : Type uG} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -120,7 +68,7 @@ omit [IsTopologicalGroup G] [ContinuousSMul G A] [ContinuousSMul G B] [Continuou
 /-- **The connecting map `δ¹` at the cochain level** for an additive section `s` and a continuous
 `1`-cocycle `f`: on inhomogeneous representatives, `S.incl (evalPairing (γ(g)) (g • f(h)))` equals
 `g • s(f(h)) - s(f(gh)) + s(f(g))`. -/
-theorem incl_evalPairing_splittingCocycle_apply [Nonempty S.AddSection]
+theorem incl_evalPairing_splittingCocycle_apply
     (s : S.AddSection) (f : Z1 G C) (g h : G) :
     S.incl (PointwiseHom.evalPairing (S.splittingCocycle s g) (g • (f : G → C) h)) =
       g • s ((f : G → C) h) - s ((f : G → C) (g * h)) + s ((f : G → C) g) := by
