@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Pin.Action
-import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 
 /-!
 # The Spin action on the special orthogonal group
 
-The determinant of the twisted-conjugation action records the parity of a Lipschitz element on a
-finite free module. Thus the conjugation action of an even element has determinant one. Outside
-the finite-free case, Mathlib defines the determinant to be one, so the codomain restriction
-remains canonical.
+The conjugation action of an even Lipschitz element on the vectors has determinant one, so the Spin
+action takes values in the special orthogonal group. On a finite free module the converse holds: the
+determinant of the twisted-conjugation action records the parity of a Lipschitz element. Outside the
+finite-free case, Mathlib defines the determinant to be one, so the codomain restriction remains
+canonical.
 
 ## Main definitions and results
 
@@ -145,46 +146,18 @@ private theorem involute_eq_det_smul_of_mem_lipschitz [Module.Free R M] [Module.
       exact involute_mul_lipschitzDet Q hx' hy' (by simpa only using ihx)
         (by simpa only using ihy)
 
-private theorem det_lipschitzToOrthogonal_eq_one_of_mem_even_of_finite_free
-    [Module.Free R M] [Module.Finite R M]
-    (Q : QuadraticForm R M) (x : lipschitzGroup Q)
-    (hx : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q) :
-    QuadraticMap.orthogonalDet Q (lipschitzToOrthogonal Q x) = 1 := by
-  have hinv := involute_eq_det_smul_of_mem_lipschitz Q x.property
-  have hxe : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ evenOdd Q 0 := by
-    rwa [← even_toSubmodule Q]
-  rw [involute_eq_of_mem_even hxe] at hinv
-  have hs : algebraMap R (CliffordAlgebra Q) (lipschitzDet Q x : R) = 1 := by
-    apply (x : (CliffordAlgebra Q)ˣ).isUnit.mul_right_cancel
-    simpa using hinv.symm
-  have hd : lipschitzDet Q x = 1 := by
-    apply Units.ext
-    exact algebraMap_injective Q (hs.trans (map_one _).symm)
-  simpa [lipschitzDet, QuadraticMap.orthogonalDet_apply] using hd
-
 /-- An even Lipschitz element acts with determinant one. Outside the finite-free case,
 Mathlib's determinant convention makes this automatic. -/
 theorem det_lipschitzToOrthogonal_eq_one_of_mem_even
     (Q : QuadraticForm R M) (x : lipschitzGroup Q)
     (hx : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q) :
     QuadraticMap.orthogonalDet Q (lipschitzToOrthogonal Q x) = 1 := by
-  classical
   rw [QuadraticMap.orthogonalDet_apply]
   apply Units.ext
-  rw [LinearEquiv.coe_det]
-  -- Compare the underlying scalars before splitting on the determinant convention.
-  change LinearMap.det
-    ((lipschitzToOrthogonal Q x : M ≃ₗ[R] M) : M →ₗ[R] M) = 1
-  refine LinearMap.det_cases
-    (P := fun a : R ↦ a = 1)
-    ((lipschitzToOrthogonal Q x : M ≃ₗ[R] M) : M →ₗ[R] M) ?_ rfl
-  · intro _ b
-    let _ := Module.Free.of_basis b
-    let _ := Module.Finite.of_basis b
-    rw [LinearMap.det_toMatrix]
-    simpa [QuadraticMap.orthogonalDet_apply, LinearEquiv.coe_det] using
-      congrArg Units.val
-        (det_lipschitzToOrthogonal_eq_one_of_mem_even_of_finite_free Q x hx)
+  rw [LinearEquiv.coe_det, Units.val_one]
+  exact det_eq_one_of_mem_even_of_forall_ι_eq_conj hx fun m ↦ by
+    rw [LinearEquiv.coe_toLinearMap, coe_lipschitzToOrthogonal_apply,
+      ι_lipschitzVectorAction_apply, involute_eq_of_mem_even hx]
 
 /-- A finite-free Lipschitz element whose orthogonal action has determinant one is even. -/
 theorem mem_even_of_det_lipschitzToOrthogonal_eq_one [Module.Free R M] [Module.Finite R M]
@@ -207,41 +180,14 @@ theorem mem_even_of_det_lipschitzToOrthogonal_eq_one [Module.Free R M] [Module.F
   rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
   exact involute_eq_self_iff.mp hinv
 
-private theorem det_spinToOrthogonal_eq_one_of_finite_free
-    [Module.Free R M] [Module.Finite R M] (Q : QuadraticForm R M) (x : spinGroup Q) :
-    LinearEquiv.det
-        (((spinToOrthogonal Q x : QuadraticMap.orthogonalGroup Q) : M ≃ₗ[R] M)) = 1 := by
-  let l : lipschitzGroup Q := pinToLipschitz Q (spinToPin Q x)
-  have hlcoe : ((l : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) = (x : CliffordAlgebra Q) := by
-    -- Expose both subgroup inclusions as values in the ambient Clifford algebra.
-    change (((pinToLipschitz Q (spinToPin Q x) : (CliffordAlgebra Q)ˣ) :
-      CliffordAlgebra Q)) = _
-    rw [coe_pinToLipschitz_apply, coe_spinToPin_apply]
-  have h := det_lipschitzToOrthogonal_eq_one_of_mem_even_of_finite_free Q l (by
-    rw [hlcoe]
-    exact spinGroup.mem_even x.property)
-  rw [QuadraticMap.orthogonalDet_apply, ← pinToOrthogonal_eq_lipschitzToOrthogonal,
-    pinToOrthogonal_spinToPin] at h
-  exact h
-
 private theorem det_spinToOrthogonal_eq_one (Q : QuadraticForm R M) (x : spinGroup Q) :
     LinearEquiv.det
         (((spinToOrthogonal Q x : QuadraticMap.orthogonalGroup Q) : M ≃ₗ[R] M)) = 1 := by
-  classical
-  apply Units.ext
-  rw [LinearEquiv.coe_det]
-  -- Compare the underlying scalars before splitting on the determinant convention.
-  change LinearMap.det
-    (((spinToOrthogonal Q x : QuadraticMap.orthogonalGroup Q) : M ≃ₗ[R] M) : M →ₗ[R] M) = 1
-  refine LinearMap.det_cases
-    (P := fun a : R ↦ a = 1)
-    ((((spinToOrthogonal Q x : QuadraticMap.orthogonalGroup Q) : M ≃ₗ[R] M) : M →ₗ[R] M)) ?_ rfl
-  · intro _ b
-    let _ := Module.Free.of_basis b
-    let _ := Module.Finite.of_basis b
-    rw [LinearMap.det_toMatrix]
-    simpa [LinearEquiv.coe_det] using
-      congrArg Units.val (det_spinToOrthogonal_eq_one_of_finite_free Q x)
+  have h := det_lipschitzToOrthogonal_eq_one_of_mem_even Q (pinToLipschitz Q (spinToPin Q x)) (by
+    rw [coe_pinToLipschitz_apply, coe_spinToPin_apply]
+    exact spinGroup.mem_even x.property)
+  rwa [QuadraticMap.orthogonalDet_apply, ← pinToOrthogonal_eq_lipschitzToOrthogonal,
+    pinToOrthogonal_spinToPin] at h
 
 /-- A finite-free Pin element whose orthogonal action has determinant one is even. -/
 theorem mem_even_of_det_pinToOrthogonal_eq_one [Module.Free R M] [Module.Finite R M]
