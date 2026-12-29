@@ -50,10 +50,10 @@ every `Y`, and the weighted law is the zero measure.
 
 ## Implementation notes
 
-In the forms with test functions on `ℝ` and `ℕ`, `Y` is not assumed measurable, and the measure on
-its space is not assumed finite: both follow from the identity. If `f(Y)` were not integrable for a
-bounded `f`, then the integrals of `f(Y)` and `f(Y) + 1` would both be `0` by convention, and the
-identity for `f` and for `f + 1` would give `μ = 0`.
+In the forms with test functions on `ℝ` and `ℕ`, `Y` is not assumed almost everywhere measurable,
+and the measure on its space is not assumed finite: both follow from the identity. If `f(Y)` were
+not integrable for a bounded `f`, then the integrals of `f(Y)` and `f(Y) + 1` would both be `0` by
+convention, and the identity for `f` and for `f + 1` would give `μ = 0`.
 
 ## References
 
@@ -255,7 +255,7 @@ theorem hasLaw_weighted_natCast_iff_forall_bounded (hμ : ∫ ω, (W ω : ℝ) �
 
 /-- The size-biased law of a count, pointwise. Let the count `W` have mean `λ ≠ 0`. Then
 `Y` has the law of `W` weighted by the count exactly when `λ P(Y = k) = k P(W = k)` for every `k`.
-Here `Y` is assumed measurable, on a space of finite measure. -/
+Here `Y` is assumed almost everywhere measurable, on a space of finite measure. -/
 theorem hasLaw_weighted_natCast_iff_forall_singleton [IsFiniteMeasure P']
     (hμ : ∫ ω, (W ω : ℝ) ∂P ≠ 0) (hY : AEMeasurable Y P') :
     HasLaw Y ((P.map W).weighted fun k ↦ (k : ℝ≥0)) P' ↔
