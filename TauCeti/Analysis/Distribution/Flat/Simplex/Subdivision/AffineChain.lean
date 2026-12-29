@@ -176,16 +176,8 @@ theorem coordinateCurrent_map {l : ℕ} (v : V[m, l]) (c : C[k, m]) :
 theorem coordinateCurrent_simplex (k : ℕ) : coordinateCurrent k k (simplex k) =
     (simplexCurrent k ⊤ : Cur[k, k]) := by
   rw [simplex_def, coordinateCurrent_single, one_zsmul, vertexCurrent_def,
-    coordinateAffineMap_single, ContinuousAffineMap.coe_id]
-  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one
-    (Ω := (⊤ : Opens (D[k]))) (n := ⊤) (isCompact_dsupport_simplexCurrent k) (by simp)
-  rw [lipschitzPushforward_eq_comp_cutoffPullbackCLM (isNormal_simplexCurrent k ⊤) hχ contDiffOn_id]
-  ext η
-  rw [ContinuousLinearMap.comp_apply]
-  apply map_eq_map_of_eventuallyEq
-  filter_upwards [hχ] with t ht
-  simp only [cutoffPullbackCLM_apply, id_eq, fderiv_id, ht, one_smul]
-  ext v
-  simp [ContinuousAlternatingMap.compContinuousLinearMap_apply]
+    coordinateAffineMap_single, ContinuousAffineMap.coe_id,
+    lipschitzPushforward_id (isNormal_simplexCurrent k ⊤) (isCompact_dsupport_simplexCurrent k)
+      (by simp)]
 
 end TauCeti.AffineChain

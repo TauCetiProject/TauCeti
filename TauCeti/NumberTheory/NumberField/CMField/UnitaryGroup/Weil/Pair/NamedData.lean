@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.WeilAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.GeneralLinearGroup
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PairAction
 
 /-!
 # Finite points of the pair acting on named data
@@ -123,16 +124,9 @@ theorem pairWeilRep_ofFinite_realIntegrated_schrodingerOp_of_mem_supportedOn
             ⟨fun x ↦ Ψ ((adelicUnitaryGroup.finitePart E (pairSigns s' s)
                 (onHom E s s' (ofFinite E s k, ofFinite E s' k')))⁻¹ • x),
               W.mem_range_schrodingerCombination hc (hΨ.comp_subgroup_smul _)⟩ f) := by
-  have hω : W.dataWeilRep (pairSigns s' s) h₄ h₇ (onHom E s s' (ofFinite E s k, ofFinite E s' k')) =
-      W.dataWeilRep (pairSigns s' s) h₄ h₇ (ofFinite E (pairSigns s' s)
-        (adelicUnitaryGroup.finitePart E (pairSigns s' s)
-          (onHom E s s' (ofFinite E s k, ofFinite E s' k')))) := by
-    rw [ofFinite_finitePart_onHom_ofFinite]
-  rw [pairWeilRep_ofFinite_realIntegrated, pairWeilRep_apply, hω,
-    W.dataWeilRep_ofFinite_schrodingerOp h₄ h₇ hc hΨ
-      (finitePart_onHom_mem_supportedOn (by rwa [finitePart_ofFinite])
-        (by rwa [finitePart_ofFinite]))]
-  simp only [map_smul, smul_smul]
+  rw [pairWeilRep_ofFinite_realIntegrated,
+    W.pairWeilRep_ofFinite_schrodingerOp a b h₄ h₇ hc hΨ hk hk', map_smul,
+    det_cutGL_finitePart_onHom_ofFinite]
 
 end WeilData
 

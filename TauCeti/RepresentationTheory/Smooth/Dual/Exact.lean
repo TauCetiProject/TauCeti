@@ -21,6 +21,9 @@ left-adjoint finite-colimit interface. Cofinal compact-open averaging supplies t
 monomorphism condition in the opposite category. `Smooth.Dual.LeftExact` separately treats
 unbundled right exact pairs whose original representations need not be smooth.
 
+Exactness and the adjunction show that the smooth dual of a projective object is injective
+(`TauCeti.SmoothRep.injective_smoothDualObj`).
+
 ## References
 
 * J. Bernstein, *Representations of p-adic groups*, Chapter I, §2.2, Lemma 5.
@@ -88,5 +91,15 @@ theorem preservesFiniteLimits_smoothDualFunctor (hG : HasCofinalUnitProOrder k G
     Limits.PreservesFiniteLimits (smoothDualFunctor.{w} k G) :=
   have := preservesHomology_smoothDualFunctor.{w} hG
   (smoothDualFunctor.{w} k G).preservesFiniteLimits_of_preservesHomology
+
+
+/-- Over a field, the smooth dual of a projective object is injective when compact open subgroups of
+invertible pro-order are cofinal. -/
+theorem injective_smoothDualObj (hG : HasCofinalUnitProOrder k G) (P : SmoothRep.{max u w} k G)
+    [CategoryTheory.Projective P] : CategoryTheory.Injective (smoothDualObj.{w} P) := by
+  have := preservesHomology_smoothDualFunctor.{w} hG
+  have h : CategoryTheory.Injective ((smoothDualFunctor.{w} k G).leftOp.obj (.op P)) :=
+    Injective.injective_of_adjoint (smoothDualAdjunction.{w} k G) (.op P)
+  simpa only [Functor.leftOp_obj, Opposite.unop_op] using h
 
 end TauCeti.SmoothRep

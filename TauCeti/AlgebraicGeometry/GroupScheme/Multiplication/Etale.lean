@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Unramified
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FormallySmooth.Lift.Sheaf
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.CategoryTheory.Comma.Over
@@ -23,7 +22,8 @@ local lift is the unique integer root of the discrepancy in the reduction kernel
 
 * [Stacks Project, Lemma 39.9.9](https://stacks.math.columbia.edu/tag/0BFH), the special case of
   nonzero abelian varieties over a field.
-* [Stacks Project, Tag 02HM](https://stacks.math.columbia.edu/tag/02HM), the infinitesimal criterion.
+* [Stacks Project, Tag 02HM](https://stacks.math.columbia.edu/tag/02HM), the infinitesimal
+  criterion.
 -/
 
 public section
@@ -80,11 +80,7 @@ theorem etale_zpow_id_left_of_isUnit {S : Scheme.{u}} (G : Over S) [CommGrpObj G
     Etale (𝟙 G ^ n).left := by
   have := formallyEtale_zpow_id_left_of_formallySmooth_appLE_of_isUnit G
     (fun _ _ hW hV e ↦ (G.hom.smooth_appLE hW hV e).formallySmooth) hn
-  have : LocallyOfFinitePresentation ((𝟙 G ^ n).left ≫ G.hom) := by
-    rw [Over.w]
-    infer_instance
-  have := locallyOfFinitePresentation_of_comp (𝟙 G ^ n).left G.hom
-  exact etale_of_formallyEtale _
+  exact etale_left_of_formallyEtale _
 
 /-- Multiplication by an integer nonzero in the ground field of a smooth commutative group
 scheme is étale. -/

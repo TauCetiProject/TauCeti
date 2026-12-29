@@ -33,9 +33,10 @@ which every `T_{v,j}` acts by `p (v, j)` (`TauCeti.splitHeckeEigenPart`).
 * `TauCeti.iSupIndep_splitHeckeEigenPart`, `TauCeti.finite_setOf_splitHeckeEigenPart_ne_bot`:
   over a domain, on a torsion-free level space the eigenparts are independent, and only finitely
   many are nonzero if the level space is moreover noetherian.
-* `TauCeti.iSup_splitHeckeEigenPart_eq_top`: over an algebraically closed field, the eigenparts
-  span a finite-dimensional level space of a representation preserving a sesquilinear form
-  anisotropic on it.
+* `TauCeti.iSup_inf_splitHeckeEigenPart_eq`, `TauCeti.iSup_splitHeckeEigenPart_eq_top`: over an
+  algebraically closed field, the eigenparts decompose any finite-dimensional Hecke-stable
+  subspace (in particular, the whole level space) of a representation preserving a sesquilinear
+  form anisotropic on it.
 * `TauCeti.exists_heckeAlgebraAwayFromLevel_apply_splitHeckeEigenPart_eq_ite`: an element of the
   Hecke algebra that is the identity on the eigenpart of `q` and zero on the eigenpart of every
   `d ∈ F` with `d ≠ q`.
@@ -220,11 +221,37 @@ theorem commute_splitHeckeAwayFromLevel_val (x y : HeightOneSpectrum (𝓞 E) ×
     Commute ((splitHeckeAwayFromLevel H ρ x).val k) ((splitHeckeAwayFromLevel H ρ y).val k) :=
   congrFun (congrArg Subtype.val (commute_splitHeckeAwayFromLevel H ρ x y).eq) k
 
+/-- For any `G_f`-invariant pairing `B` between two representations in the family, the split Hecke
+operator at `(v, r)` is adjoint to the one at `(v.conjPlace, r)` on the level spaces. -/
+theorem splitHeckeAwayFromLevel_adjoint {Z : Type*} [AddCommMonoid Z] [Module R Z]
+    {τ : R →+* R} {k k' : κ} (B : V k →ₛₗ[τ] V k' →ₗ[R] Z)
+    (hB : ∀ g x y, B (ρ k g x) (ρ k' g y) = B x y)
+    (x : HeightOneSpectrum (𝓞 E) × ℕ)
+    (y : invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype))
+    (z : invariants ((ρ k').comp (residueLevel E (Fin n) w H).subtype)) :
+    B ((splitHeckeAwayFromLevel H ρ x).val k y) z =
+      B y ((splitHeckeAwayFromLevel H ρ (x.1.conjPlace, x.2)).val k' z) := by
+  by_cases hv : IsSplitOffLevel w x.1
+  · simpa [coe_splitHeckeAwayFromLevel_apply hv,
+      coe_splitHeckeAwayFromLevel_apply hv.conjPlace] using
+      splitHeckeOperator_adjoint hv.conjPlace_ne B x.2
+        (hv.mem_splitSphericalVectors y.property)
+        (hv.mem_splitSphericalVectors z.property) fun g ↦ hB _
+  · simp [splitHeckeAwayFromLevel_eq_zero_of_not_isSplitOffLevel hv,
+      splitHeckeAwayFromLevel_eq_zero_of_not_isSplitOffLevel (v := x.1.conjPlace)
+        (isSplitOffLevel_conjPlace_iff.not.mpr hv)]
+
 /-- The **eigenpart** of an eigensystem `p` on the `k`-th level space: the vectors on which every
 `T_x` acts by the scalar `p x`. -/
 noncomputable def splitHeckeEigenPart (k : κ) (p : HeightOneSpectrum (𝓞 E) × ℕ → R) :
     Submodule R (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype)) :=
   ⨅ x, ((splitHeckeAwayFromLevel H ρ x).val k).eigenspace (p x)
+
+/-- The eigenpart of `p` is the joint eigenspace of the split Hecke operators away from the level
+with eigenvalue function `p`. -/
+theorem splitHeckeEigenPart_eq_iInf_eigenspace (k : κ) (p : HeightOneSpectrum (𝓞 E) × ℕ → R) :
+    splitHeckeEigenPart H ρ k p = ⨅ x, ((splitHeckeAwayFromLevel H ρ x).val k).eigenspace (p x) :=
+  (rfl)
 
 variable {H ρ} in
 /-- A vector lies in the eigenpart of `p` exactly when every `T_x` multiplies it by `p x`. -/
@@ -253,6 +280,27 @@ section Field
 variable {𝕜 : Type*} [Field 𝕜] {V : κ → Type*} [∀ k, AddCommGroup (V k)] [∀ k, Module 𝕜 (V k)]
   (ρ : ∀ k, Representation 𝕜 (finiteAdelicUnitaryGroup E (Fin n)) (V k))
 
+/-- **The eigenparts decompose** any finite-dimensional Hecke-stable subspace `p` of the level
+space over an algebraically closed field if `ρ k` preserves a sesquilinear form `B` that is
+anisotropic on `p`. -/
+theorem iSup_inf_splitHeckeEigenPart_eq [StarRing 𝕜] [IsAlgClosed 𝕜] (k : κ)
+    (p : Submodule 𝕜 (invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype)))
+    [FiniteDimensional 𝕜 p]
+    (hp : ∀ x, ∀ y ∈ p, (splitHeckeAwayFromLevel H ρ x).val k y ∈ p)
+    (B : V k →ₗ⋆[𝕜] V k →ₗ[𝕜] 𝕜)
+    (hB : ∀ y ∈ p, B y y = 0 → y = 0)
+    (hρ : ∀ g x y, B (ρ k g x) (ρ k g y) = B x y) :
+    ⨆ χ, p ⊓ splitHeckeEigenPart H ρ k χ = p := by
+  let L := invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype)
+  exact iSup_inf_iInf_eigenspace_of_adjoint_of_invariant
+    (B := (B.comp L.subtype).compl₂ L.subtype)
+    (fun x ↦ (splitHeckeAwayFromLevel H ρ x).val k)
+    (fun x ↦ (splitHeckeAwayFromLevel H ρ (x.1.conjPlace, x.2)).val k) p
+    hp (fun x ↦ hp (x.1.conjPlace, x.2)) hB
+    (fun x y _ z _ ↦ splitHeckeAwayFromLevel_adjoint H ρ B hρ x y z)
+    (fun x y z _ ↦ LinearMap.congr_fun (commute_splitHeckeAwayFromLevel_val H ρ x y k).eq z)
+    (fun x z _ ↦ LinearMap.congr_fun (commute_splitHeckeAwayFromLevel_val H ρ x _ k).eq z)
+
 /-- **The eigenparts span** a finite-dimensional level space over an algebraically closed field if
 `ρ` preserves a sesquilinear form `B` that is anisotropic on it. -/
 theorem iSup_splitHeckeEigenPart_eq_top [StarRing 𝕜] [IsAlgClosed 𝕜] (k : κ)
@@ -261,20 +309,8 @@ theorem iSup_splitHeckeEigenPart_eq_top [StarRing 𝕜] [IsAlgClosed 𝕜] (k : 
     (hB : ∀ y ∈ invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype), B y y = 0 → y = 0)
     (hρ : ∀ g x y, B (ρ k g x) (ρ k g y) = B x y) :
     ⨆ p, splitHeckeEigenPart H ρ k p = ⊤ := by
-  let L := invariants ((ρ k).comp (residueLevel E (Fin n) w H).subtype)
-  let T (x : HeightOneSpectrum (𝓞 E) × ℕ) := (splitHeckeAwayFromLevel H ρ x).val k
-  refine iSup_iInf_eigenspace_eq_top_of_adjoint (B := (B.comp L.subtype).compl₂ L.subtype) T
-    (fun x ↦ T (x.1.conjPlace, x.2)) ?_ (fun ⟨v, j⟩ y z ↦ ?_)
-    (fun x y _ ↦ commute_splitHeckeAwayFromLevel_val H ρ x y k)
-    (fun _ ↦ commute_splitHeckeAwayFromLevel_val H ρ _ _ k)
-  · exact fun y hy ↦ Subtype.ext (hB y y.property hy)
-  by_cases hv : IsSplitOffLevel w v
-  · simpa [T, coe_splitHeckeAwayFromLevel_apply hv,
-      coe_splitHeckeAwayFromLevel_apply hv.conjPlace] using
-      splitHeckeOperator_adjoint hv.conjPlace_ne B j (hv.mem_splitSphericalVectors y.property)
-        (hv.mem_splitSphericalVectors z.property) fun g ↦ hρ _
-  · simp [T, hv, splitHeckeAwayFromLevel_eq_zero_of_not_isSplitOffLevel (v := v.conjPlace)
-      (isSplitOffLevel_conjPlace_iff.not.mpr hv)]
+  simpa using iSup_inf_splitHeckeEigenPart_eq H ρ k ⊤ (fun _ _ _ ↦ trivial) B
+    (fun y _ hy ↦ Subtype.ext (hB y y.property hy)) hρ
 
 open scoped Classical in
 /-- **A Hecke element separating an eigenpart.** For an eigensystem `q` and a finite set `F` of

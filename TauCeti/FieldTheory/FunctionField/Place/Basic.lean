@@ -444,12 +444,11 @@ theorem ord_eq_zero_of_valuation_sub_algebraMap_lt_one {f : F} (c : kˣ)
 /-- A place of `F / k` is trivial on a subfield `R` precisely when its valuation ring contains the
 image of `R`. -/
 theorem isTrivialOn_iff_integers_comap_eq_top {R : Type*} [Field R] [Algebra R F] :
-    P.valuation.IsTrivialOn R ↔ P.integers.comap (algebraMap R F) = ⊤ :=
-  ⟨fun h ↦ ValuationSubring.ext _ _ fun f ↦
-      ⟨fun _ ↦ trivial, fun _ ↦ P.mem_integers_iff.mpr <| by
-        have := h; exact Valuation.IsTrivialOn.valuation_algebraMap_le_one P.valuation f⟩,
-    fun h ↦ .of_le_one P.valuation fun x ↦
-      P.mem_integers_iff.mp (ValuationSubring.mem_comap.mp (h.symm ▸ ValuationSubring.mem_top x))⟩
+    P.valuation.IsTrivialOn R ↔ P.integers.comap (algebraMap R F) = ⊤ := by
+  rw [Valuation.isTrivialOn_iff_forall_valuation_algebraMap_le_one, _root_.eq_top_iff]
+  simp only [← P.mem_integers_iff]
+  exact ⟨fun h x _ ↦ ValuationSubring.mem_comap.mpr (h x),
+    fun h x ↦ ValuationSubring.mem_comap.mp (h (ValuationSubring.mem_top x))⟩
 
 end Constants
 

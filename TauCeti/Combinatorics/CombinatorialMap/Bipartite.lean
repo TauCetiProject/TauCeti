@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import TauCeti.Combinatorics.CombinatorialMap.Mirror
+public import TauCeti.Combinatorics.CombinatorialMap.Relabelling
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Data.ZMod.Two
 import TauCeti.Dynamics.PeriodicPts.Basic
@@ -55,6 +56,9 @@ and the sum along the boundary of a face is the degree of the face modulo `2`.
 * `TauCeti.CombinatorialMap.isBipartite_mirror_iff`,
   `TauCeti.CombinatorialMap.isQuadrangulation_mirror_iff`: the mirror image of a map is bipartite,
   or a quadrangulation, if and only if the map is.
+* `TauCeti.CombinatorialMap.isBipartite_transport_iff`,
+  `TauCeti.CombinatorialMap.isQuadrangulation_transport_iff`: transport along a bijection of the
+  darts preserves being bipartite, or a quadrangulation.
 
 ## References
 
@@ -191,6 +195,19 @@ theorem isBipartite_mirror_iff : M.mirror.IsBipartite ↔ M.IsBipartite := by
   -- A colouring is constant along `σ⁻¹` iff it is constant along `σ`.
   exact M.σ.symm.forall_congr fun d ↦ by simp [eq_comm]
 
+variable (M) in
+/-- The transport of a map along a bijection of the darts is bipartite iff the map is. -/
+@[simp]
+theorem isBipartite_transport_iff {D' : Type*} (e : D ≃ D') :
+    (M.transport e).IsBipartite ↔ M.IsBipartite := by
+  rw [isBipartite_iff_exists_dart_coloring, isBipartite_iff_exists_dart_coloring]
+  refine ⟨fun ⟨c, hσ, hα⟩ ↦ ⟨c ∘ e, fun d ↦ ?_, fun d ↦ ?_⟩,
+    fun ⟨c, hσ, hα⟩ ↦ ⟨c ∘ e.symm, fun d ↦ ?_, fun d ↦ ?_⟩⟩
+  · simpa [transport_σ, Equiv.permCongr_apply] using hσ (e d)
+  · simpa [transport_α, Equiv.permCongr_apply] using hα (e d)
+  · simpa [transport_σ, Equiv.permCongr_apply] using hσ (e.symm d)
+  · simpa [transport_α, Equiv.permCongr_apply] using hα (e.symm d)
+
 /-! ### Quadrangulations -/
 
 variable (M) in
@@ -229,6 +246,14 @@ variable (M) in
 theorem isQuadrangulation_mirror_iff : M.mirror.IsQuadrangulation ↔ M.IsQuadrangulation := by
   simp only [isQuadrangulation_iff, faceDegree_mirror]
   exact M.α.forall_congr_right (q := fun d ↦ M.faceDegree d = 4)
+
+variable (M) in
+/-- The transport of a map along a bijection of the darts is a quadrangulation iff the map is. -/
+@[simp]
+theorem isQuadrangulation_transport_iff {D' : Type*} (e : D ≃ D') :
+    (M.transport e).IsQuadrangulation ↔ M.IsQuadrangulation := by
+  simp only [isQuadrangulation_iff, faceDegree_transport]
+  exact Iff.symm (Equiv.forall_congr_left e)
 
 /-- A quadrangulation has twice as many edges as faces. If there are infinitely many darts, then
 both counts are `0`. -/

@@ -32,11 +32,15 @@ Weyl group of the corresponding coordinate root datum with the same permutation 
 * `TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply` and
   `TauCeti.coe_permutationGL_mul_diagGL_inv_mul_mul_apply_self`: entry and diagonal formulas for
   conjugation by `permutationGL σ * GeneralLinearGroup.diagonal t`.
+* `TauCeti.coe_diagGL_mul_permutationGL_mul_mul_inv_apply`: the entry formula for conjugation of an
+  arbitrary square matrix by `GeneralLinearGroup.diagonal d * permutationGL σ`.
 * `TauCeti.permutationGL_mul_mul_inv`: conjugation by a permutation matrix is reindexing along
   the permutation, `Equiv.reindexGL`.
 * `TauCeti.permutationGL_swap_inv`, `TauCeti.permutationGL_swap_mul_self`, and
   `TauCeti.permutationGL_swap_self`: the permutation matrix of a transposition is its own inverse,
   squares to `1`, and equals `1` when both indices coincide.
+* `TauCeti.permutationGL_swap_mul_diagGL_mul_permutationGL_swap`: in size two, conjugation by the
+  swap exchanges the two diagonal entries.
 * `TauCeti.map_permutationGL`: a ring homomorphism maps permutation matrices to permutation
   matrices.
 * `TauCeti.doubleCoset_diagGL_comp_perm`: permuting the diagonal entries of a diagonal matrix
@@ -121,6 +125,24 @@ theorem coe_permutationGL_inv_mul_mul_permutationGL_apply {ι : Type*} [Fintype 
         Matrix ι ι k) i j = (g : Matrix ι ι k) (σ i) (σ j) := by
   rw [coe_mul_permutationGL_apply, ← map_inv, Units.val_mul, permutationGL_coe, inv_inv,
     Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul, Matrix.submatrix_apply, id]
+
+/-- Conjugating an arbitrary square matrix by the monomial matrix
+`GeneralLinearGroup.diagonal d * permutationGL σ` permutes and rescales its entries by
+`(i, j) ↦ d i * x (σ⁻¹ i) (σ⁻¹ j) * (d j)⁻¹`. -/
+theorem coe_diagGL_mul_permutationGL_mul_mul_inv_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (d : ι → kˣ) (σ : Equiv.Perm ι) (x : Matrix ι ι k) (i j : ι) :
+    ((GeneralLinearGroup.diagonal d * permutationGL (k := k) σ : GL ι k).val * x *
+        (GeneralLinearGroup.diagonal d * permutationGL (k := k) σ)⁻¹.val) i j =
+      (d i : k) * x (σ⁻¹ i) (σ⁻¹ j) * ((d j)⁻¹ : kˣ) := by
+  have h : (GeneralLinearGroup.diagonal d * permutationGL (k := k) σ).val * x *
+      (GeneralLinearGroup.diagonal d * permutationGL (k := k) σ)⁻¹.val =
+      (GeneralLinearGroup.diagonal d).val * ((permutationGL (k := k) σ).val * x *
+        (permutationGL (k := k) σ)⁻¹.val) * (GeneralLinearGroup.diagonal d)⁻¹.val := by
+    simp only [_root_.mul_inv_rev, Units.val_mul, mul_assoc]
+  rw [h, coe_diagGL_mul_mul_inv_apply, ← map_inv, permutationGL_coe, permutationGL_coe,
+    Equiv.Perm.permMatrix, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
+    PEquiv.mul_toMatrix_toPEquiv]
+  simp [Equiv.Perm.inv_def]
 
 /-- Conjugating `g : GL ι k` by `permutationGL σ * GeneralLinearGroup.diagonal t` rescales and
 permutes its entries by
@@ -220,6 +242,17 @@ theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n �
     permutationGL (k := k) σ * GeneralLinearGroup.diagonal t * (permutationGL (k := k) σ)⁻¹ =
       GeneralLinearGroup.diagonal (fun i ↦ t (σ⁻¹ i)) := by
   rw [permutationGL_mul_diagGL, mul_inv_cancel_right]
+
+/-- Conjugating a diagonal matrix of size two by the permutation matrix of the swap exchanges its
+two entries. -/
+@[simp]
+theorem permutationGL_swap_mul_diagGL_mul_permutationGL_swap (a b : kˣ) :
+    permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) * GeneralLinearGroup.diagonal ![a, b] *
+        permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) =
+      GeneralLinearGroup.diagonal ![b, a] := by
+  have h := permutationGL_mul_diagGL_mul_inv (Equiv.swap (0 : Fin 2) 1) ![a, b]
+  rw [permutationGL_swap_inv, Equiv.swap_inv] at h
+  exact h.trans (congrArg _ (Matrix.cons_cons_comp_swap_zero_one a b ![]))
 
 /-- **Uniqueness of the monomial factorization** over a nontrivial semiring: the diagonal and
 permutation factors of `GeneralLinearGroup.diagonal d * permutationGL σ` are determined by the

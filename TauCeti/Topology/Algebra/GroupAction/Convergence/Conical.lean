@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Topology.DiscreteSubset
 
 /-!
 # Conical points of group actions
@@ -28,7 +29,11 @@ every action.
 * `TauCeti.IsConicalPoint.map`: bijective continuous equivariant maps preserve conical points; in
   particular the set of conical points grows with the group.
 * `TauCeti.isConicalPoint_smul_iff`: the set of conical points is invariant.
-* `TauCeti.isConicalPoint_of_card_eq_two`: on a space with two points, both points are conical.
+* `TauCeti.isConicalPoint_of_card_eq_two`: one injective map makes both points of a
+  two-point space conical.
+* `TauCeti.isConicalPoint_iff_card_eq_two_of_finite_orbits`: for a nonempty family of injections
+  on a T1 space with finite orbits away from `p`, the point `p` is conical exactly when the space
+  has two points.
 * `TauCeti.tendsto_cofinite_of_forall_ne_tendsto_smul`: on a T1 space with at least three points, a
   family of group elements moving all points but one towards a single point leaves every finite
   subset of the group.
@@ -84,12 +89,35 @@ theorem isConicalPoint_congr [SMul G Y] [SMul H Z] {φ : G → H} (hφ : Surject
   exact e.symm_apply_apply p ▸ h.map (f.inverse' e.symm (rightInverse_surjInv hφ) e.left_inv
     e.right_inv) e.symm.continuous e.symm.bijective
 
-/-- On a space with exactly two points, every point is conical, for every action of a monoid. -/
-theorem isConicalPoint_of_card_eq_two [Monoid G] [MulAction G Y] (hY : Nat.card Y = 2) (p : Y) :
-    IsConicalPoint G p := by
+/-- If some element acts injectively on a two-point space, every point is conical.
+For a monoid action the identity acts injectively. -/
+theorem isConicalPoint_of_card_eq_two [SMul G Y] (g : G) (hg : Injective (g • · : Y → Y))
+    (hY : Nat.card Y = 2) (p : Y) : IsConicalPoint G p := by
   obtain ⟨q, hq, hpq⟩ := (Nat.card_eq_two_iff' p).1 hY
-  refine ⟨fun _ ↦ 1, p, q, hq.symm, by simpa using tendsto_const_nhds, fun y hy ↦ ?_⟩
-  simpa [hpq y hy] using tendsto_const_nhds
+  refine ⟨fun _ ↦ g, g • p, g • q, hg.ne hq.symm, tendsto_const_nhds, fun y hy ↦ ?_⟩
+  rw [hpq y hy]
+  exact tendsto_const_nhds
+
+/-- Let `G` be a nonempty family of injective maps on a T1 space `Y`. If every point other
+than `p` has finite orbit, then `p` is conical if and only if `Y` has exactly two points. -/
+theorem isConicalPoint_iff_card_eq_two_of_finite_orbits [Nonempty G] [SMul G Y]
+    [IsLeftCancelSMul G Y] [T1Space Y] {p : Y}
+    (hfin : ∀ y ≠ p, (MulAction.orbit G y).Finite) :
+    IsConicalPoint G p ↔ Nat.card Y = 2 := by
+  constructor
+  case mpr =>
+    intro hY
+    obtain ⟨g⟩ := ‹Nonempty G›
+    exact isConicalPoint_of_card_eq_two g (IsSMulRegular.all g) hY p
+  rintro ⟨γ, a, b, hab, -, hb⟩
+  have h : ∀ y ≠ p, ∀ᶠ n in atTop, γ n • y = b := fun y hy ↦
+    ((hb y hy).eventually ((hfin y hy).eventually_mem_imp_specializes b)).mono fun n hn ↦
+      (hn (MulAction.mem_orbit y (γ n))).eq
+  have : Nontrivial Y := ⟨a, b, hab⟩
+  obtain ⟨q, hq⟩ := exists_ne p
+  refine (Nat.card_eq_two_iff' p).mpr ⟨q, hq, fun y hy ↦ ?_⟩
+  obtain ⟨n, hn, hn'⟩ := ((h y hy).and (h q hq)).exists
+  exact IsLeftCancelSMul.left_cancel (γ n) y q (hn.trans hn'.symm)
 
 variable [Group G] [MulAction G Y] {p : Y}
 
