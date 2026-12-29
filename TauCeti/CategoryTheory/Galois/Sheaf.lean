@@ -254,11 +254,22 @@ theorem isSheaf_homPresheaf (X : Action (Type u) G) :
       exact ⟨p, (toAction_map_hom_apply (pullback.fst f k) p).trans hp,
         (toAction_map_hom_apply (pullback.snd f k) p).trans hp'⟩) X
 
+/-- Evaluation at a point of a finite continuous set. -/
+private def evalAt (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G)
+    (s : (point G).fiber.obj S) : ((homPresheaf G).obj X).obj (op S) ⟶ X.V :=
+  TypeCat.ofHom fun φ ↦ homPresheafObjEquiv X S φ s
+
+/-- Evaluation at a point is compatible with restriction. -/
+private theorem evalStalk_compatible (X : Action (Type u) G)
+    ⦃S T : ContAction FintypeCat.{u} G⦄ (f : S ⟶ T) (s : (point G).fiber.obj S) :
+    ((homPresheaf G).obj X).map f.op ≫ evalAt X S s = evalAt X T ((point G).fiber.map f s) := by
+  ext φ
+  exact homPresheafObjEquiv_map X f φ s
+
 /-- Evaluation of germs of `G`-maps into `X` at the point. -/
 noncomputable def evalStalk (X : Action (Type u) G) :
     ((stalk G).obj ((homPresheaf G).obj X)).V ⟶ X.V :=
-  (point G).presheafFiberDesc
-    (fun S s ↦ TypeCat.ofHom fun φ ↦ homPresheafObjEquiv X S φ s) (fun _ _ _ _ ↦ rfl)
+  (point G).presheafFiberDesc (evalAt X) (evalStalk_compatible X)
 
 /-- Evaluating the germ at `s` of a `G`-map `φ` gives `φ s`. -/
 @[simp]
@@ -266,8 +277,7 @@ theorem evalStalk_germ (X : Action (Type u) G) (S : ContAction FintypeCat.{u} G)
     (s : (fiberFunctor G).obj S) (φ : ((homPresheaf G).obj X).obj (op S)) :
     evalStalk X (germ _ S s φ) = homPresheafObjEquiv X S φ s :=
   ConcreteCategory.congr_hom ((point G).toPresheafFiber_presheafFiberDesc
-    (P := (homPresheaf G).obj X)
-    (fun S s ↦ TypeCat.ofHom fun φ ↦ homPresheafObjEquiv X S φ s) (fun _ _ _ _ ↦ rfl) S s) φ
+    (P := (homPresheaf G).obj X) (evalAt X) (evalStalk_compatible X) S s) φ
 
 /-- Evaluation of germs is `G`-equivariant. -/
 theorem evalStalk_smul (X : Action (Type u) G) (g : G)
@@ -314,11 +324,34 @@ noncomputable def germNatTrans :
     { app S := TypeCat.ofHom fun z ↦ (homPresheafObjEquiv _ S.unop).symm (germHom G P S.unop z)
       naturality S T f := by
         ext z
-        exact homPresheafObj_ext fun s ↦ germ_map P f.unop s z }
+        let X := (stalk G).obj P
+        let e := homPresheafObjEquiv X T.unop
+        let a := (homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)
+        -- Expose the composite functor and the inverse section map by definition.
+        change e.symm (germHom G P T.unop (P.map f z)) = ((homPresheaf G).obj X).map f a
+        apply e.injective
+        rw [Equiv.apply_symm_apply]
+        refine MulActionHom.ext fun s ↦ ?_
+        refine (germ_map P f.unop s z).trans ?_
+        refine (congrArg (fun h ↦ h ((fiberFunctor G).map f.unop s))
+          ((homPresheafObjEquiv X S.unop).apply_symm_apply (germHom G P S.unop z))).symm.trans ?_
+        exact (homPresheafObjEquiv_map X f.unop a s).symm }
   naturality P Q f := by
     ext S z
-    exact homPresheafObj_ext fun s ↦
-      ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm
+    let X := (stalk G).obj P
+    let Y := (stalk G).obj Q
+    let e := homPresheafObjEquiv Y S.unop
+    let a := (homPresheafObjEquiv X S.unop).symm (germHom G P S.unop z)
+    -- The composite functor acts by the stalk map before postcomposition.
+    change e.symm (germHom G Q S.unop (f.app S z)) =
+      ((homPresheaf G).map ((stalk G).map f)).app S a
+    apply e.injective
+    rw [Equiv.apply_symm_apply]
+    refine MulActionHom.ext fun s ↦ ?_
+    refine ((point G).toPresheafFiber_naturality_apply f S.unop s z).symm.trans ?_
+    refine (congrArg (fun h ↦ ((stalk G).map f).hom (h s))
+      ((homPresheafObjEquiv X S.unop).apply_symm_apply (germHom G P S.unop z))).symm.trans ?_
+    exact (homPresheafObjEquiv_map_app ((stalk G).map f) S.unop a s).symm
 
 variable {G}
 
@@ -327,7 +360,7 @@ germ of the section there. -/
 theorem homPresheafObjEquiv_germNatTrans_app_app (P : (ContAction FintypeCat.{u} G)ᵒᵖ ⥤ Type u)
     (S : (ContAction FintypeCat.{u} G)ᵒᵖ) (z : P.obj S) :
     homPresheafObjEquiv _ S.unop (((germNatTrans G).app P).app S z) = germHom G P S.unop z :=
-  (rfl)
+  Equiv.apply_symm_apply _ _
 
 /-- Sections of a sheaf are determined by their germs. -/
 theorem germ_ext (P : Sheaf (jointlySurjectiveTopology G) (Type u))
@@ -447,7 +480,8 @@ instance instIsIsoSheafEquivUnit : IsIso (sheafEquivUnit G) := by
       (isIso_iff_bijective _).2 ⟨fun z₁ z₂ h ↦ germ_ext P fun s ↦ by
         have := congr(homPresheafObjEquiv _ _ $h s)
         rwa [homPresheafObjEquiv_germNatTrans_app_app, homPresheafObjEquiv_germNatTrans_app_app,
-          germHom_apply, germHom_apply] at this, germHom_surjective P S.unop⟩
+          germHom_apply, germHom_apply] at this,
+        (homPresheafObjEquiv _ S.unop).symm.surjective.comp (germHom_surjective P S.unop)⟩
     have : IsIso ((germNatTrans G).app P.obj) := NatIso.isIso_of_isIso_app _
     have : IsIso ((ObjectProperty.ι _).map ((sheafEquivUnit G).app P)) := by
       rw [ObjectProperty.ι_map, sheafEquivUnit_app_hom]

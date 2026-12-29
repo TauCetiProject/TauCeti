@@ -16,7 +16,9 @@ public import TauCeti.RepresentationTheory.ToAction
 # Sheaves of equivariant functions into a representation
 
 For a functor `F` to `G`-sets, sections on `S` are the invariants of `ρ.funLeft (F.obj S).V`.
-The forgetful isomorphism identifies them with equivariant maps into `ρ.toAction`.
+The finite continuous site uses `F = ContAction.toAction G` and the smooth site uses
+`F = (Action.isSmooth G).ι`. The forgetful isomorphism identifies them with
+equivariant maps into `ρ.toAction`.
 Descent for those maps therefore gives descent for the modules of sections.
 
 ## Main declarations
@@ -92,13 +94,13 @@ noncomputable def modulePresheafCompForgetIso :
     modulePresheaf F ρ ⋙ forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u} ⋙
       CategoryTheory.forget AddCommGrpCat.{u} ≅ (homPresheaf F).obj ρ.toAction :=
   -- The action on M in ρ.toAction is MulAction.compHom M ρ, so g acts by ρ g.
-  -- The let below records the underlying type through ToType. Both directions and
-  -- restriction keep the same function, which gives the inverse laws and naturality.
+  -- Both directions and restriction keep the same function.
   NatIso.ofComponents (fun S ↦ Equiv.toIso
-    { toFun φ := (⟨φ.val, (Representation.mem_invariants_funLeft_iff ρ).1 φ.property⟩ :
-        (F.obj S.unop).V →[G] ρ.toAction.V)
+    { toFun φ := Hom.ofMulActionHom
+        (⟨φ.val, (Representation.mem_invariants_funLeft_iff ρ).1 φ.property⟩ :
+          (F.obj S.unop).V →[G] ρ.toAction.V)
       invFun φ :=
-        let ψ : (F.obj S.unop).V →[G] ρ.toAction.V := φ
+        let ψ : (F.obj S.unop).V →[G] ρ.toAction.V := φ.toMulActionHom
         ⟨ψ, (Representation.mem_invariants_funLeft_iff ρ).2 ψ.map_smul'⟩
       left_inv _ := rfl
       right_inv _ := rfl }) fun _ ↦ rfl
@@ -109,8 +111,10 @@ noncomputable def modulePresheafCompForgetIso :
 theorem homPresheafObjEquiv_modulePresheafCompForgetIso (S : C)
     (φ : (modulePresheaf F ρ).obj (op S)) (s : (F.obj S).V) :
     homPresheafObjEquiv F ρ.toAction S ((modulePresheafCompForgetIso F ρ).hom.app (op S) φ) s =
-      (modulePresheafObjEquiv F ρ S φ).val s :=
-  (rfl)
+      (modulePresheafObjEquiv F ρ S φ).val s := by
+  rw [homPresheafObjEquiv_apply]
+  -- The comparison uses ofMulActionHom on the same underlying function.
+  exact Hom.ofMulActionHom_hom_apply _ s
 
 variable {J : GrothendieckTopology C}
 

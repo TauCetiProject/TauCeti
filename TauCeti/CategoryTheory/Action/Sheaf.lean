@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Sheaf
+public import Mathlib.CategoryTheory.RestrictedYoneda
 public import TauCeti.CategoryTheory.Action.Basic
 import TauCeti.CategoryTheory.Sites.JointlySurjective
 
@@ -13,9 +14,10 @@ import TauCeti.CategoryTheory.Sites.JointlySurjective
 # Presheaves of equivariant maps
 
 A functor `F` from a category to `G`-sets gives a presheaf of maps to each `G`-set.
-Restriction is precomposition with `F.map`. If covering sieves are jointly surjective on
-underlying sets and pairs of points with equal images lift to pullbacks, compatible maps
-glue uniquely. Equivariance of the glued map can be checked on the cover.
+The finite continuous site uses `F = ContAction.toAction G` and the smooth site uses
+`F = (Action.isSmooth G).ι`. Restriction is precomposition with `F.map`. If covering sieves are
+jointly surjective on underlying sets and pairs of points with equal images lift to pullbacks,
+compatible maps glue uniquely. Equivariance of the glued map can be checked on the cover.
 
 ## Main declarations
 
@@ -31,41 +33,38 @@ universe u
 
 namespace Action
 
-variable {C : Type*} [Category* C] {G : Type u} [Group G] (F : C ⥤ Action (Type u) G)
+variable {C : Type*} [Category* C] {G : Type*} [Monoid G] (F : C ⥤ Action (Type u) G)
 
 /-- The presheaf of equivariant maps to a `G`-set, functorial in the target. -/
 -- The finite-site stalk construction uses the section type by reduction.
 @[expose]
-def homPresheaf : Action (Type u) G ⥤ Cᵒᵖ ⥤ Type u where
-  obj X :=
-    { obj S := (F.obj S.unop).V →[G] X.V
-      map f := TypeCat.ofHom fun φ ↦ φ.comp (F.map f.unop).toMulActionHom
-      map_id S := by
-        rw [unop_id, F.map_id]
-        -- Precomposition by the identity computes to the original function.
-        rfl
-      map_comp f k := by
-        rw [unop_comp, F.map_comp]
-        -- Both composites evaluate at the same point by definition.
-        rfl }
-  map f := { app S := TypeCat.ofHom fun φ ↦ f.toMulActionHom.comp φ }
-  map_id _ := rfl
-  map_comp _ _ := rfl
+def homPresheaf : Action (Type u) G ⥤ Cᵒᵖ ⥤ Type u :=
+  Presheaf.restrictedYoneda F
 
 /-- A section of `(homPresheaf F).obj X` over `S` is a `G`-map from `S` to `X`. -/
--- The finite-site germ map uses the inverse equivalence by reduction.
+-- The finite-site germ map uses the inverse equivalence on sections.
 @[expose]
 def homPresheafObjEquiv (X : Action (Type u) G) (S : C) :
     ((homPresheaf F).obj X).obj (op S) ≃ ((F.obj S).V →[G] X.V) :=
-  Equiv.refl _
+  Action.homEquivMulActionHom
+
+/-- A section evaluates by applying the underlying map of the action morphism. -/
+-- Keep this explicit so simp can use the restriction and postcomposition laws first.
+theorem homPresheafObjEquiv_apply (X : Action (Type u) G) (S : C)
+    (φ : ((homPresheaf F).obj X).obj (op S)) (s : (F.obj S).V) :
+    homPresheafObjEquiv F X S φ s = φ.hom s :=
+  (congrArg (fun ψ : (F.obj S).V →[G] X.V ↦ ψ s) (homEquivMulActionHom_apply φ)).trans
+    (Hom.toMulActionHom_apply φ s)
 
 /-- Restriction of `G`-maps is precomposition. -/
 @[simp]
 theorem homPresheafObjEquiv_map (X : Action (Type u) G) {S T : C}
     (f : T ⟶ S) (φ : ((homPresheaf F).obj X).obj (op S)) (t : (F.obj T).V) :
     homPresheafObjEquiv F X T (((homPresheaf F).obj X).map f.op φ) t =
-      homPresheafObjEquiv F X S φ ((F.map f).hom t) :=
-  (rfl)
+      homPresheafObjEquiv F X S φ ((F.map f).hom t) := by
+  rw [homPresheafObjEquiv_apply, homPresheafObjEquiv_apply]
+  -- Restricted Yoneda acts by composition of action morphisms.
+  exact types_comp_apply _ _ _
 
 /-- A morphism of `G`-sets acts on `G`-maps into its source by postcomposition. -/
 @[simp]
@@ -73,8 +72,10 @@ theorem homPresheafObjEquiv_map_app {X Y : Action (Type u) G} (f : X ⟶ Y)
     (S : C) (φ : ((homPresheaf F).obj X).obj (op S))
     (s : (F.obj S).V) :
     homPresheafObjEquiv F Y S (((homPresheaf F).map f).app (op S) φ) s =
-      f.hom (homPresheafObjEquiv F X S φ s) :=
-  (rfl)
+      f.hom (homPresheafObjEquiv F X S φ s) := by
+  rw [homPresheafObjEquiv_apply, homPresheafObjEquiv_apply]
+  -- Restricted Yoneda acts by composition of action morphisms.
+  exact types_comp_apply _ _ _
 
 /-- Sections of `(homPresheaf F).obj X` are determined by their values. -/
 theorem homPresheafObj_ext {X : Action (Type u) G} {S : C}

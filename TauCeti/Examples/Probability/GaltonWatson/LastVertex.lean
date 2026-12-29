@@ -7,6 +7,7 @@ module
 
 import TauCeti.Combinatorics.Tree.Plane.Interpolated.Height
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
+import TauCeti.Examples.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.LastVertex
 import TauCeti.Topology.UnitInterval.Half
 
@@ -36,6 +37,8 @@ open scoped ENNReal Topology
 namespace TauCeti.Examples.GaltonWatsonLastVertex
 
 open ConditionedOffspring
+open GaltonWatsonLocalLimit
+  (offspringMean_geometricMeasure_half offspringSpan_geometricMeasure_half)
 
 /-! ### The endpoint convention -/
 
