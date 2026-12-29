@@ -23,37 +23,9 @@ vanishes exactly when the sum over the paths between any two indices of every mu
 * `Matrix.map_ι_pow_apply`: the entries of the powers as sums over paths.
 * `Matrix.sum_path_multilinearMap_eq_zero_of_map_ι_pow_eq_zero`: if the `n`-th power vanishes, so
   do the sums over paths of every multilinear map in `n` variables.
-* `Fintype.sum_arrow_prod_filter`: a sum over the paths of pairs between two pairs is the iterated
-  sum over the paths of first components and the paths of second components.
 -/
 
 public section
-
-namespace Fintype
-
-/-- **Paths of pairs are pairs of paths.** A family `r : ι → X × Y` with prescribed values `p` at
-`i` and `q` at `j` is a family `u : ι → X` with values `p.1` and `q.1` there together with a family
-`v : ι → Y` with values `p.2` and `q.2`. For `ι = Fin (n + 1)`, `i = 0` and `j = Fin.last n`, this
-splits a sum over the paths of pairs from `p` to `q` into sums over paths in each factor. -/
-theorem sum_arrow_prod_filter {ι X Y M : Type*} [Fintype ι] [DecidableEq ι] [Fintype X]
-    [DecidableEq X] [Fintype Y] [DecidableEq Y] [AddCommMonoid M] (i j : ι) (p q : X × Y)
-    (g : (ι → X × Y) → M) :
-    ∑ r : ι → X × Y with r i = p ∧ r j = q, g r =
-      ∑ u : ι → X with u i = p.1 ∧ u j = q.1,
-        ∑ v : ι → Y with v i = p.2 ∧ v j = q.2, g fun t => (u t, v t) := by
-  rw [Finset.sum_filter,
-    ← (Equiv.arrowProdEquivProdArrow ι (fun _ => X) (fun _ => Y)).symm.sum_comp,
-    Fintype.sum_prod_type, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [Finset.sum_filter]
-  split_ifs with hu
-  · refine Finset.sum_congr rfl fun v _ => if_congr ?_ rfl rfl
-    simp [Prod.ext_iff, hu.1, hu.2]
-  · refine Finset.sum_eq_zero fun v _ => ite_eq_right fun hr => absurd ?_ hu
-    simp only [Equiv.arrowProdEquivProdArrow_symm_apply, Prod.ext_iff] at hr
-    exact ⟨hr.1.1, hr.2.1⟩
-
-end Fintype
 
 namespace Matrix
 

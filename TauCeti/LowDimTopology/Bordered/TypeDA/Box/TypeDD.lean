@@ -9,6 +9,7 @@ public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
 public import TauCeti.LowDimTopology.Bordered.TypeDD
+import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
