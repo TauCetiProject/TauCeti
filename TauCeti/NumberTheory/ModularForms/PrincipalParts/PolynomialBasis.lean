@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.LinearAlgebra.LinearIndependent.Polynomial
-public import TauCeti.NumberTheory.ModularForms.VectorValued.WeakForm
+public import TauCeti.NumberTheory.ModularForms.PrincipalParts.PolynomialAction
 import TauCeti.RingTheory.HahnSeries.Multiplication
 
 /-!
