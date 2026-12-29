@@ -12,6 +12,8 @@ import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Connected
+import TauCeti.Analysis.Normed.Operator.Holder
+import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.Geometry.Manifold.PartitionOfUnity.LocallyConstant
 import TauCeti.LinearAlgebra.Prod.Ker
 import TauCeti.LinearAlgebra.Submodule.Quotient
@@ -45,19 +47,25 @@ the linearization of the evaluation of maps at marked points.
   set, finitely many of its elements suffice
   (`TauCeti.ConformalSobolev.exists_fin_range_prod_pointEval_sup_span_range_prod_bot_eq`). The
   hypothesis on `T` is what unique continuation gives when `D` is a real Cauchy–Riemann operator.
+* **Dependence on the point.** Near every point of `U` the elements of `W^{1,p}_0(U, V)` satisfy a
+  Hölder estimate that is uniform on bounded sets
+  (`TauCeti.ConformalSobolev.exists_forall_mem_ball_dist_continuousValue_le`), so the evaluation at
+  a point of `U` depends continuously on the point in the operator norm
+  (`TauCeti.ConformalSobolev.continuousOn_evalCLM_comp_continuousValue`).
 
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
-  Colloquium Publications 52, 2012, Section 3.4 (evaluation maps).
+  Colloquium Publications 52, 2012, Section 3.4 (evaluation maps) and Appendix B.1 (Morrey's
+  inequality).
 -/
 
 public section
 
 noncomputable section
 
-open Function MeasureTheory Set
-open scoped ENNReal Manifold
+open Function MeasureTheory Metric Module Set
+open scoped BoundedContinuousFunction ENNReal NNReal Manifold
 
 namespace TauCeti.ConformalSobolev
 
@@ -231,5 +239,80 @@ theorem exists_fin_range_prod_pointEval_sup_span_range_prod_bot_eq (hρ : HasBou
   exact ⟨n, d, hds, LinearMap.range_prod_sup_prod_bot_eq_iff.2 hd⟩
 
 end Operator
+
+/-! ### Dependence on the point -/
+
+/-- **A local Hölder estimate.** For `2 < p < ∞` every point `z₀` of `U` has a ball about it on
+which the continuous representatives of the elements `ξ` of `W^{1,p}_0(U, V)` are Hölder continuous
+with exponent `1 - 2 / p` and constant `C ‖ξ‖`, where `C` does not depend on `ξ`. -/
+theorem exists_forall_mem_ball_dist_continuousValue_le (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (hpt : p ≠ ∞) {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ U) :
+    ∃ r > 0, ∃ C : ℝ≥0, ∀ (ξ : W1p V U ρ p), ∀ z ∈ ball z₀ r, ∀ w ∈ ball z₀ r,
+      dist (continuousValue p hρ ξ z) (continuousValue p hρ ξ w) ≤
+        C * ‖ξ‖ * dist z w ^ (1 - 2 / p.toReal) := by
+  lift p to ℝ≥0 using hpt
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hn : finrank ℝ (ℝ × ℝ) = 2 := by simp
+  have hp' : (finrank ℝ (ℝ × ℝ) : ℝ≥0) < p := by rw [hn]; exact_mod_cast hp
+  -- On a compact ball in `U` the weight is bounded above and below.
+  obtain ⟨R, hR, hRU⟩ := nhds_basis_closedBall.mem_iff.1 (hρ.isWeight.isOpen.mem_nhds hz₀)
+  obtain ⟨a, b, ha, hab⟩ :=
+    hρ.isWeight.exists_pos_forall_le_and_le (isCompact_closedBall z₀ R) hRU
+  -- Morrey's inequality on the ball about the midpoint, with a constant depending only on `p`.
+  obtain ⟨A, hA⟩ : ∃ A : ℝ, ∀ {ξ : ℝ × ℝ → V} {z w : ℝ × ℝ} {N : ℝ≥0}, ContDiff ℝ 1 ξ →
+      eLpNorm (fderiv ℝ ξ) p (volume.restrict (ball (midpoint ℝ z w) ‖z - w‖)) ≤ N →
+        dist (ξ z) (ξ w) ≤ A * N * dist z w ^ (1 - finrank ℝ (ℝ × ℝ) / (p : ℝ)) :=
+    ⟨_, fun hξ hN ↦ dist_le_of_contDiffOn_ball_midpoint_of_finrank_lt hξ.contDiffOn hp' hN⟩
+  set D : ℝ≥0∞ := ENNReal.ofReal (2 * √b) * ENNReal.ofReal a⁻¹ ^ (1 / (p : ℝ≥0∞)).toReal
+  have hD : D ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top)
+  refine ⟨R / 3, by positivity, A.toNNReal * D.toNNReal, fun ξ z hz w hw ↦ ?_⟩
+  induction ξ using W1p_induction p hρ.isWeight with
+  | hP =>
+    refine isClosed_le ?_ (by fun_prop)
+    exact (((BoundedContinuousFunction.evalCLM ℝ z).comp (continuousValue p hρ)).continuous).dist
+      ((BoundedContinuousFunction.evalCLM ℝ w).comp (continuousValue p hρ)).continuous
+  | h ξ =>
+    have hξ : ContDiff ℝ 1 (ξ : ℝ × ℝ → V) :=
+      (mem_testSection_iff.1 ξ.property).1.of_le one_le_two
+    have hzw : ‖z - w‖ < 2 * (R / 3) := by
+      rw [← dist_eq_norm]
+      linarith [dist_triangle_right z w z₀, mem_ball.1 hz, mem_ball.1 hw]
+    have hsub : ball (midpoint ℝ z w) ‖z - w‖ ⊆ closedBall z₀ R := fun y hy ↦ by
+      have hm := (convex_ball z₀ (R / 3)).midpoint_mem hz hw
+      rw [mem_closedBall]
+      linarith [dist_triangle y (midpoint ℝ z w) z₀, mem_ball.1 hy, mem_ball.1 hm]
+    have hj := (memLp_orthonormalJet hρ.isWeight ξ.property (p : ℝ≥0∞)).eLpNorm_ne_top
+    have hN : eLpNorm (fderiv ℝ (ξ : ℝ × ℝ → V)) p
+        (volume.restrict (ball (midpoint ℝ z w) ‖z - w‖)) ≤
+          ((D * eLpNorm (orthonormalJet ρ (ξ : ℝ × ℝ → V)) p (areaMeasure U ρ)).toNNReal :
+            ℝ≥0∞) := by
+      rw [ENNReal.coe_toNNReal (ENNReal.mul_ne_top hD hj), mul_assoc]
+      exact eLpNorm_fderiv_volume_restrict_le_mul_eLpNorm_orthonormalJet hρ.isWeight hξ.contDiffOn
+        measurableSet_ball (hsub.trans hRU) ha (fun y hy ↦ hab y (hsub hy)) ENNReal.coe_ne_top
+    rw [coe_continuousValue_toW1p hρ hp ENNReal.coe_ne_top, norm_toW1p]
+    refine (hA hξ hN).trans ?_
+    rw [hn, ENNReal.toNNReal_mul]
+    push_cast
+    rw [ENNReal.coe_toReal, ← mul_assoc]
+    gcongr
+    exact Real.le_coe_toNNReal A
+
+/-- **Evaluation at a point is norm-continuous in the point.** For `2 < p < ∞`, the evaluations
+`ξ ↦ ξ z` of the continuous representatives of the elements of `W^{1,p}_0(U, V)`, as bounded linear
+maps to `V`, depend continuously on `z ∈ U` in the operator norm. -/
+theorem continuousOn_evalCLM_comp_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (hpt : p ≠ ∞) :
+    ContinuousOn (fun z : ℝ × ℝ ↦
+      (BoundedContinuousFunction.evalCLM ℝ z : (ℝ × ℝ →ᵇ V) →L[ℝ] V).comp (continuousValue p hρ))
+      U := fun z₀ hz₀ ↦ by
+  obtain ⟨r, hr, C, hC⟩ := exists_forall_mem_ball_dist_continuousValue_le (V := V) hρ hp hpt hz₀
+  have h2 : 2 < p.toReal := by simpa using (ENNReal.toReal_lt_toReal (by simp) hpt).2 hp
+  have hα : 0 < 1 - 2 / p.toReal := sub_pos.2 ((div_lt_one (by linarith)).2 h2)
+  refine (((HolderOnWith.of_dist_clm_apply_le (C := C) (α := (1 - 2 / p.toReal).toNNReal)
+    fun z hz w hw ξ ↦ ?_).continuousOn (Real.toNNReal_pos.2 hα)).continuousAt
+      (ball_mem_nhds z₀ hr)).continuousWithinAt
+  simpa only [ContinuousLinearMap.comp_apply, BoundedContinuousFunction.evalCLM_apply,
+    Real.coe_toNNReal _ hα.le] using hC ξ z hz w hw
 
 end TauCeti.ConformalSobolev

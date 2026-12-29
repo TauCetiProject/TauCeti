@@ -159,11 +159,8 @@ point of `𝒴 = D(p) ∩ D([ϖ])` vanishes on `p`. -/
 theorem isUnit_natCast_p_spaY {P : PairOfDefinition (WittVector p R)} {ϖ : R}
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (V : Opens (spaY p ϖ)) :
     IsUnit (p : ((spaYPresheaf P ϖ).obj (op V)).obj) := by
-  have := hI.isLinearTopology
-  have hb ⦃a : WittVector p R⦄ (_ : a ∈ (⊤ : Subring (WittVector p R))) : IsPowerBounded a :=
-    isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)
   rw [spaYPresheaf_obj, presentationLimitPresheaf_obj]
-  refine (isUnit_natCast_presentationLimit_iff le_top hb p).mpr ?_
+  refine (isUnit_natCast_presentationLimit_iff le_top (fun a _ ↦ hI.isPowerBounded a) p).mpr ?_
   rintro _ ⟨y, -, rfl⟩
   rw [spaYInclusion_apply_val]
   exact ((mem_spaY_iff p ϖ _).mp y.property).right.left
@@ -196,7 +193,8 @@ theorem frobeniusTopHom_comp_quotientTopHom :
 theorem functor_obj_map_frobeniusTopHom_le (V : Opens (spaY p ϖ)) :
     (isOpenEmbedding_spaYInclusion p ϖ).functor.obj
         ((Opens.map (frobeniusTopHom hI)).obj V) ≤
-      (Opens.map (spaComapTopHom frobenius (TauCeti.WittVector.continuous_frobenius hI)
+      (Opens.map (spaComapTopHom frobenius
+        (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
         (fun _ _ ↦ Subring.mem_top _))).obj
         ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V) := by
   rintro _ ⟨v, hv, rfl⟩
@@ -209,7 +207,8 @@ theorem functor_obj_map_frobeniusTopHom_le (V : Opens (spaY p ϖ)) :
 theorem functor_obj_map_frobeniusTopHom (V : Opens (spaY p ϖ)) :
     (isOpenEmbedding_spaYInclusion p ϖ).functor.obj
         ((Opens.map (frobeniusTopHom hI)).obj V) =
-      (Opens.map (spaComapTopHom frobenius (TauCeti.WittVector.continuous_frobenius hI)
+      (Opens.map (spaComapTopHom frobenius
+        (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
         (fun _ _ ↦ Subring.mem_top _))).obj
         ((isOpenEmbedding_spaYInclusion p ϖ).functor.obj V) := by
   refine le_antisymm (functor_obj_map_frobeniusTopHom_le hI V) ?_
@@ -236,7 +235,8 @@ the pair `(𝕎 R, 𝕎 R)`, where `φ` acts on points by `v ↦ v ∘ φ`. -/
 abbrev presentationLimitPresheafFrobeniusIso :=
   presentationLimitPresheafIsoPushforward (P := P) (P' := P)
     (Aplus := (⊤ : Subring (WittVector p R))) (Bplus := ⊤) frobenius
-    (TauCeti.WittVector.continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
+    (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
+    (fun _ _ ↦ Subring.mem_top _)
     ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R)
     (TauCeti.WittVector.continuous_frobeniusEquiv_symm hI)
     (fun a ↦ (frobeniusEquiv p R).symm_apply_apply a)
@@ -251,16 +251,14 @@ No sheaf condition on `Spa(𝕎 R, 𝕎 R)` is needed. -/
 abbrev presentationLimitPreAdicSpaceFrobeniusIso :=
   presentationLimitPreAdicSpaceComapIso (P := P) (P' := P)
     (Aplus := (⊤ : Subring (WittVector p R))) (Bplus := ⊤) frobenius
-    (TauCeti.WittVector.continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
+    (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))
+    (fun _ _ ↦ Subring.mem_top _)
     ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R)
     (TauCeti.WittVector.continuous_frobeniusEquiv_symm hI)
     (fun a ↦ (frobeniusEquiv p R).symm_apply_apply a)
     (fun b ↦ (frobeniusEquiv p R).apply_symm_apply b) (fun _ _ ↦ Subring.mem_top _)
     -- every element of the `(p, [ϖ])`-adic ring `𝕎 R` is power-bounded
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _))
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) le_top le_top
+    (fun a _ ↦ hI.isPowerBounded a) (fun a _ ↦ hI.isPowerBounded a) le_top le_top
 
 /-- **Frobenius acting on `𝒪_𝒴`**: the morphism `𝒪_𝒴 → φ_* 𝒪_𝒴` whose component on an open
 `V ⊆ 𝒴` is the map `𝒪(V) → 𝒪(φ⁻¹V)` induced by the Witt-vector Frobenius `φ`, an automorphism of

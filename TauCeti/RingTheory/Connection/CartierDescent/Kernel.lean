@@ -25,7 +25,8 @@ that `Ω[A⁄R]` has a basis of exact differentials `d (s i)` and that the `s i`
 
 * `TauCeti.liftBaseChange_injective_of_apply_eq_zero`: an injective `A'`-linear map into the common
   kernel of Leibniz operators for the coordinate derivations has injective `A`-linear extension.
-* `TauCeti.ModuleConnection.canonical_eq_zero_iff_mem_range` and `TauCeti.tensorProduct_mk_one_injective`:
+* `TauCeti.ModuleConnection.canonical_eq_zero_iff_mem_range` and
+  `TauCeti.tensorProduct_mk_one_injective`:
   for any `A'`-module `N`, the map `n ↦ 1 ⊗ n` identifies `N` with the horizontal sections of the
   canonical connection on `A ⊗[A'] N`.
 * `TauCeti.kaehlerD_eq_zero_iff_mem_frobeniusImage`: `da = 0` if and only if `a ∈ A'`.
@@ -185,7 +186,8 @@ theorem liftBaseChange_injective_of_apply_eq_zero {M : Type*} [AddCommGroup M] [
     refine eq_zero_of_sum_pow_smul_eq_zero (x := s i) (w := fun k ↦ f.liftBaseChange A (w k))
       (hE i) (by simp [hD]) isUnit_natCast (fun k ↦ ?_)
       (by simpa [-LinearMap.liftBaseChange_tmul] using hz) k (mem_range.1 hk)
-    rw [← hcomm, evalDerivation_eq_zero_of_mem_coordinateRange hD (by simpa using hi) (hw k), map_zero]
+    rw [← hcomm, evalDerivation_eq_zero_of_mem_coordinateRange hD (by simpa using hi) (hw k),
+      map_zero]
 
 /-- An element of `A ⊗ N` killed by every `D i ⊗ 1` has the form `1 ⊗ n`. -/
 private theorem exists_one_tmul_eq (hs : Algebra.adjoin (frobeniusImage R A p) (Set.range s) = ⊤)
@@ -296,7 +298,8 @@ include hb hs
 variable (N : Type*) [AddCommGroup N] [Module (frobeniusImage R A p) N]
 
 /-- The horizontal sections of the canonical connection over the Frobenius image are
-precisely the tensors `1 ⊗ n`, when the coordinates generate and their differentials form a basis. -/
+precisely the tensors `1 ⊗ n`, when the coordinates generate and their differentials
+form a basis. -/
 theorem ModuleConnection.canonical_eq_zero_iff_mem_range {z : A ⊗[frobeniusImage R A p] N} :
     canonical (KaehlerDifferential.D R A) (fun k : frobeniusImage R A p ↦
       apply_eq_zero_of_mem_frobeniusImage p (CharP.cast_eq_zero A p) _ k.property) N z = 0 ↔

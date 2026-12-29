@@ -224,10 +224,11 @@ def EulerClassBounded
     IsEmbedding f → eulerChar S ≤ 0 →
       |o.evalFundamentalClass finrank_euclideanSpace_fin (ModuleCat.of ℤ ℤ) f e| ≤ -eulerChar S
 
-/-- The Euler class inequality is **sharp** for an integral class `e ∈ H²(X; ℤ)` when `e`
-satisfies it and some closed connected oriented surface `S` with `χ(S) < 0` embeds in `X` by an
-`f` with `|⟨e, f_*[S]⟩| = -χ(S)`. On a closed hyperbolic `3`-manifold this says that `e` has
-dual Thurston norm exactly one. -/
+/-- The Euler class inequality is **sharp** for an integral class `e ∈ H²(X; ℤ)` when `e` satisfies
+it and some closed connected oriented surface `S` with `χ(S) < 0` embeds in `X` by an `f` with
+`|⟨e, f_*[S]⟩| = -χ(S)`. On a closed hyperbolic `3`-manifold this says that `e` has dual Thurston
+norm exactly one. The Thurston norm is not defined here, and this equivalence is not proved: the
+definition is the condition on surfaces. -/
 def EulerClassNormOne
     (e : (TopCat.of X).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ ℤ) 2) :
     Prop :=

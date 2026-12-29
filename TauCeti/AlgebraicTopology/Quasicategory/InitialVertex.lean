@@ -31,7 +31,8 @@ projection `X_{x/} ⟶ X` from the coslice under `x` is a trivial fibration
 (`SSet.isInitialVertex_iff_rlp_monomorphisms_π`): it is the opposite of the projection from the
 slice of `Xᵒᵖ` over `x`, which is a trivial fibration exactly when `x` is terminal in `Xᵒᵖ`.
 It follows that the inclusion of an initial vertex is left anodyne
-(`SSet.IsInitialVertex.leftAnodyneExtensions_const`).
+(`SSet.IsInitialVertex.leftAnodyneExtensions_const`), and dually the inclusion of a terminal vertex
+is right anodyne (`SSet.IsTerminalVertex.rightAnodyneExtensions_const`).
 
 Through the identification of the edges and `2`-simplices of `Xᵒᵖ` with those of `X`
 (`SSet.Edge.opEquiv`, `SSet.Edge.CompStruct.opEquiv`), the properties of terminal vertices give
@@ -232,6 +233,17 @@ theorem IsInitialVertex.leftAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsI
   refine ⟨⟨⟨join.inr _ _ ≫ w'.lift, ?_, by rw [Category.assoc, w'.fac_right, reassoc_of% hθ]⟩⟩⟩
   rw [← join.inr_map_assoc, w'.fac_left, ← Category.assoc,
     stdSimplex.isTerminalObj₀.hom_ext (_ ≫ _) (𝟙 _), Category.id_comp]
+
+/-- The inclusion of a terminal vertex is right anodyne. -/
+theorem IsTerminalVertex.rightAnodyneExtensions_const {x : X _⦋0⦌} (hx : X.IsTerminalVertex x) :
+    rightAnodyneExtensions (const x : Δ[0] ⟶ X) := by
+  -- The opposite of the inclusion of `x` is the inclusion of the initial vertex `x` of `Xᵒᵖ`.
+  have e : opFunctor.map (const x : Δ[0] ⟶ X) =
+      (stdSimplex.opIso ⦋0⦌).hom ≫ const (X.opObjEquiv.symm x) := by
+    rw [opFunctor_map_const, comp_const]
+  rw [← leftAnodyneExtensions_opFunctor_map_iff, e,
+    MorphismProperty.cancel_left_of_respectsIso leftAnodyneExtensions]
+  exact ((isInitialVertex_op_iff x).2 hx).leftAnodyneExtensions_const
 
 /-- A simplicial set with an initial vertex is weakly contractible. -/
 lemma IsInitialVertex.isWeaklyContractible {x : X _⦋0⦌} (hx : X.IsInitialVertex x) :
