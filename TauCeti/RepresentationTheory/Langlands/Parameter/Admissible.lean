@@ -25,6 +25,15 @@ parameter, by `TauCeti.Langlands.Parameter.finite_range_inertia`. So the two not
   parameters with auxiliary group `SL₂` that satisfy the finiteness condition on `I`.
 * `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv`: for a nonarchimedean local field
   and `K = ℂ`, every Langlands parameter with auxiliary group `SL₂` is admissible.
+* `TauCeti.Langlands.ParameterClass.inertiaAdmissibleParameterEquiv`: the induced equivalence of the
+  classes up to conjugation by `G(ℂ)`.
+
+## Main results
+
+* `TauCeti.Langlands.Parameter.coe_admissibleParameterEquiv_symm_smul` and
+  `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv_smul`: these equivalences are
+  compatible with conjugation. The point `h` of `G` acts on admissible parameters as the element
+  `(h, 1)` of the kernel of the projection of the L-group to `W`.
 -/
 
 public section
@@ -34,9 +43,11 @@ noncomputable section
 open CategoryTheory SemidirectProduct TauCeti.ClassFieldTheory
 open scoped MatrixGroups
 
-namespace TauCeti.Langlands.Parameter
+namespace TauCeti.Langlands
 
 universe u
+
+namespace Parameter
 
 section Admissible
 
@@ -84,6 +95,20 @@ theorem coe_admissibleParameterEquiv_symm_apply (I : Subgroup W)
       ψ (x.1, SpecialLinear.pointsMulEquiv (R := K) (A := K) 2 x.2) :=
   sl2Equiv_symm_apply _ x
 
+/-- The equivalence with admissible parameters is compatible with conjugation: an element `(h, 1)`
+of the kernel of the projection of the L-group to `W` acts on the underlying Langlands parameter as
+the point `h` of `G`. -/
+@[simp]
+theorem coe_admissibleParameterEquiv_symm_smul [DiscreteTopology Q] [IsTopologicalGroup W]
+    (I : Subgroup W) (x : (rightHom : LGroup (ρ.comp (η : W →* Q)) K →* W).ker)
+    (ψ : AdmissibleParameter (ρ.comp (η : W →* Q)) I) :
+    ((admissibleParameterEquiv I).symm (x • ψ)).val =
+      x.val.left • ((admissibleParameterEquiv I).symm ψ).val := by
+  have hx : inl x.val.left = x.val := SemidirectProduct.ext rfl x.property.symm
+  refine ext fun y ↦ ?_
+  rw [coe_admissibleParameterEquiv_symm_apply, AdmissibleParameter.smul_apply, smul_apply,
+    coe_admissibleParameterEquiv_symm_apply, hx]
+
 end Admissible
 
 section Inertia
@@ -118,6 +143,73 @@ theorem inertiaAdmissibleParameterEquiv_symm_apply
       ψ (x.1, SpecialLinear.pointsMulEquiv (R := ℂ) (A := ℂ) 2 x.2) :=
   coe_admissibleParameterEquiv_symm_apply _ ψ x
 
+/-- The equivalence with admissible parameters takes conjugation by the point `h` of `G` to
+conjugation by the element `(h, 1)` of the L-group. -/
+@[simp]
+theorem inertiaAdmissibleParameterEquiv_smul [DiscreteTopology Q] (h : WithConv (H →ₐ[ℂ] ℂ))
+    (φ : Parameter ρ η (SpecialLinear.coordinateHopfAlgebra ℂ 2)) :
+    inertiaAdmissibleParameterEquiv (h • φ) =
+      (⟨inl h, by simp⟩ :
+        (rightHom : LGroup (ρ.comp (η : WeilGroup F →* Q)) ℂ →* WeilGroup F).ker) •
+          inertiaAdmissibleParameterEquiv φ :=
+  AdmissibleParameter.ext fun x ↦ by
+    rw [inertiaAdmissibleParameterEquiv_apply, AdmissibleParameter.smul_apply,
+      inertiaAdmissibleParameterEquiv_apply]
+    exact smul_apply h φ _
+
+/-- The inverse of `inertiaAdmissibleParameterEquiv` takes conjugation by an element `(h, 1)` of the
+kernel of the projection of the L-group to the Weil group to conjugation by the point `h` of `G`. -/
+@[simp]
+theorem inertiaAdmissibleParameterEquiv_symm_smul [DiscreteTopology Q]
+    (x : (rightHom : LGroup (ρ.comp (η : WeilGroup F →* Q)) ℂ →* WeilGroup F).ker)
+    (ψ : AdmissibleParameter (ρ.comp (η : WeilGroup F →* Q)) (inertiaToWeil F).range) :
+    inertiaAdmissibleParameterEquiv.symm (x • ψ) =
+      x.val.left • inertiaAdmissibleParameterEquiv.symm ψ :=
+  coe_admissibleParameterEquiv_symm_smul _ x ψ
+
 end Inertia
 
-end TauCeti.Langlands.Parameter
+end Parameter
+
+namespace ParameterClass
+
+variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+  {H : _root_.CommHopfAlgCat.{0} ℂ} [Algebra.FiniteType ℂ H]
+  {Q : Type*} [Group Q] [TopologicalSpace Q] [DiscreteTopology Q]
+  {ρ : Q →* Aut H} [Finite ρ.range] {η : WeilGroup F →ₜ* Q}
+
+/-- **Classes of complex Langlands parameters are classes of admissible parameters.** For a
+nonarchimedean local field, the classes of Langlands parameters with auxiliary group `SL₂` up to
+conjugation by `G(ℂ)` are the classes of admissible parameters relative to the inertia group up to
+conjugation by the kernel of the projection of the L-group to the Weil group. -/
+def inertiaAdmissibleParameterEquiv :
+    ParameterClass ρ η (SpecialLinear.coordinateHopfAlgebra ℂ 2) ≃
+      MulAction.orbitRel.Quotient
+        (rightHom : LGroup (ρ.comp (η : WeilGroup F →* Q)) ℂ →* WeilGroup F).ker
+        (AdmissibleParameter (ρ.comp (η : WeilGroup F →* Q)) (inertiaToWeil F).range) :=
+  MulAction.orbitRelQuotientEquivOfIff Parameter.inertiaAdmissibleParameterEquiv
+    (fun φ φ' ↦ ⟨fun ⟨x, hx⟩ ↦ ⟨x.val.left, by
+        rw [← Parameter.inertiaAdmissibleParameterEquiv.symm_apply_apply φ', ← hx,
+          Parameter.inertiaAdmissibleParameterEquiv_symm_smul, Equiv.symm_apply_apply]⟩,
+      fun ⟨h, hh⟩ ↦
+        ⟨_, (Parameter.inertiaAdmissibleParameterEquiv_smul h φ).symm.trans (congrArg _ hh)⟩⟩)
+    fun ψ ↦ ⟨Parameter.inertiaAdmissibleParameterEquiv.symm ψ, 1, by
+      rw [one_smul, Equiv.apply_symm_apply]⟩
+
+@[simp]
+theorem inertiaAdmissibleParameterEquiv_mk
+    (φ : Parameter ρ η (SpecialLinear.coordinateHopfAlgebra ℂ 2)) :
+    inertiaAdmissibleParameterEquiv (Quotient.mk _ φ) =
+      Quotient.mk _ (Parameter.inertiaAdmissibleParameterEquiv φ) :=
+  MulAction.orbitRelQuotientEquivOfIff_mk _ _ _ φ
+
+@[simp]
+theorem inertiaAdmissibleParameterEquiv_symm_mk
+    (ψ : AdmissibleParameter (ρ.comp (η : WeilGroup F →* Q)) (inertiaToWeil F).range) :
+    inertiaAdmissibleParameterEquiv.symm (Quotient.mk _ ψ) =
+      Quotient.mk _ (Parameter.inertiaAdmissibleParameterEquiv.symm ψ) := by
+  rw [Equiv.symm_apply_eq, inertiaAdmissibleParameterEquiv_mk, Equiv.apply_symm_apply]
+
+end ParameterClass
+
+end TauCeti.Langlands

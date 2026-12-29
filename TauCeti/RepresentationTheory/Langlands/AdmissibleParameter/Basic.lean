@@ -200,10 +200,7 @@ instance : SMul (rightHom : LGroup σ k →* W).ker (AdmissibleParameter σ I) w
         obtain ⟨g, hg⟩ := (range_inl_eq_ker_rightHom (φ := pointsAction σ k)).ge x.property
         obtain ⟨f, hf⟩ := φ.exists_algebraic
         refine ⟨g • f, fun s ↦ ?_⟩
-        have h := CommHopfAlgCat.Hom.mapDomain_smul_apply f g (CommAlgCat.of k k)
-          ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm s)
-        rw [HopfAlgebra.extendPoint_self] at h
-        rw [h, map_mul, map_mul, map_inv, ← hf, hg]
+        rw [CommHopfAlgCat.Hom.mapDomain_smul_apply_self, map_mul, map_mul, map_inv, ← hf, hg]
         exact MulAut.conj_apply _ _ }
 
 @[simp]

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Semisimple
@@ -217,18 +218,6 @@ theorem algebraicHom_ofCommute [IsAlgClosed K] [Algebra.FiniteType K S] [IsReduc
 
 /-! ### Conjugation -/
 
-omit [TopologicalSpace K] in
-/-- The conjugate of a homomorphism `S → G` by a point `h` of `G` conjugates the values on
-`K`-points by `h`. -/
--- `HopfAlgebra.points` at `CommAlgCat.of K K` is the group `G(K)` by definition. The action on
--- homomorphisms `S → G` and its evaluation are stated for that spelling.
-private theorem mapDomain_smul_hom (s : H ⟶ S)
-    (h : HopfAlgebra.points (R := K) (H := H) (CommAlgCat.of K K)) (g : WithConv (S →ₐ[K] K)) :
-    BialgHom.mapDomain (h • s).hom g = (h : WithConv (H →ₐ[K] K)) * BialgHom.mapDomain s.hom g *
-      (h : WithConv (H →ₐ[K] K))⁻¹ := by
-  have hg := _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply s h (CommAlgCat.of K K) g
-  rwa [HopfAlgebra.extendPoint_self] at hg
-
 /-- Conjugation of a parameter by a point of `G`. -/
 instance : SMul (WithConv (H →ₐ[K] K)) (Parameter ρ η S) where
   smul h φ :=
@@ -243,7 +232,8 @@ instance : SMul (WithConv (H →ₐ[K] K)) (Parameter ρ η S) where
         -- by definition.
         let h' : HopfAlgebra.points (R := K) (H := H) (CommAlgCat.of K K) := h
         ⟨h' • φ.algebraicHom, fun g ↦ by
-          rw [apply_one_left, ← map_inv, ← map_mul, ← map_mul, mapDomain_smul_hom]⟩ }
+          rw [apply_one_left, ← map_inv, ← map_mul, ← map_mul,
+            _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply_self]⟩ }
 
 /-- Conjugation of a parameter by `h` conjugates its values by `(h, 1)`. -/
 @[simp]
@@ -261,7 +251,8 @@ theorem algebraicHom_smul [IsAlgClosed K] [Algebra.FiniteType K S] [IsReduced S]
     (h : HopfAlgebra.points (R := K) (H := H) (CommAlgCat.of K K)) (φ : Parameter ρ η S) :
     Parameter.algebraicHom ((h : WithConv (H →ₐ[K] K)) • φ) = h • φ.algebraicHom :=
   (eq_algebraicHom _ fun g ↦ by
-    rw [smul_apply, apply_one_left, ← map_inv, ← map_mul, ← map_mul, mapDomain_smul_hom]).symm
+    rw [smul_apply, apply_one_left, ← map_inv, ← map_mul, ← map_mul,
+      _root_.CommHopfAlgCat.Hom.mapDomain_smul_apply_self]).symm
 
 end Topological
 

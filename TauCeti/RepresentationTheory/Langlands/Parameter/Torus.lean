@@ -112,6 +112,7 @@ theorem weilCocycleEquiv_symm_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSe
   exact c.val.toSplitting_apply x.1
 
 /-- Conjugation of parameters is gauge of crossed cocycles of `W`. -/
+@[simp]
 theorem coe_weilCocycleEquiv_smul [DiscreteTopology Q] [IsTopologicalGroup W]
     [IsTopologicalSemiring K] (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g)
     (h : WithConv (H →ₐ[K] K)) (φ : Parameter ρ η S) :
