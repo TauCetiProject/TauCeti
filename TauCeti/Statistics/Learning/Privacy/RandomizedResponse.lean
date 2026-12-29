@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.GiryMonad
@@ -33,6 +34,7 @@ the unbiased estimate `∑ Z_i / (n ρ_ε)` of the mean of `P`. Clipping to `[-1
 
 ## Main results
 
+* `TauCeti.rrRate_eq_tanh_half` identifies the rate `ρ_ε` with `tanh(ε / 2)`.
 * `TauCeti.isLocallyPrivate_randomizedResponse`: for `ε ≥ 0`, randomized response is `ε`-locally
   private on `[-1, 1]`.
 * `TauCeti.integral_id_randomizedResponse`: for `x ∈ [-1, 1]` the release has mean `ρ_ε x`.
@@ -80,28 +82,32 @@ def rrRate (ε : ℝ) : ℝ := (Real.exp ε - 1) / (Real.exp ε + 1)
 /-- The defining formula of `rrRate`. -/
 theorem rrRate_def (ε : ℝ) : rrRate ε = (Real.exp ε - 1) / (Real.exp ε + 1) := (rfl)
 
+/-- The randomized-response rate is the hyperbolic tangent of half the privacy parameter. -/
+theorem rrRate_eq_tanh_half (ε : ℝ) : rrRate ε = Real.tanh (ε / 2) := by
+  rw [rrRate_def, Real.tanh_half]
+
 /-- The randomized-response rate vanishes at `ε = 0`. -/
 @[simp]
 theorem rrRate_zero : rrRate 0 = 0 := by simp [rrRate_def]
 
 /-- The randomized-response rate lies strictly between `-1` and `1`. -/
 theorem abs_rrRate_lt_one (ε : ℝ) : |rrRate ε| < 1 := by
-  rw [rrRate_def, ← Real.tanh_half]
+  rw [rrRate_eq_tanh_half]
   exact Real.abs_tanh_lt_one _
 
 /-- The randomized-response rate is positive for positive `ε`. -/
 theorem rrRate_pos {ε : ℝ} (hε : 0 < ε) : 0 < rrRate ε := by
-  rw [rrRate_def, ← Real.tanh_half, Real.tanh_pos_iff]
+  rw [rrRate_eq_tanh_half, Real.tanh_pos_iff]
   positivity
 
 /-- The randomized-response rate is nonnegative for nonnegative `ε`. -/
 theorem rrRate_nonneg {ε : ℝ} (hε : 0 ≤ ε) : 0 ≤ rrRate ε := by
-  rw [rrRate_def, ← Real.tanh_half, Real.tanh_nonneg_iff]
+  rw [rrRate_eq_tanh_half, Real.tanh_nonneg_iff]
   positivity
 
 /-- The randomized-response rate vanishes only at `ε = 0`. -/
 theorem rrRate_ne_zero {ε : ℝ} (hε : ε ≠ 0) : rrRate ε ≠ 0 := by
-  rw [rrRate_def, ← Real.tanh_half, ← Real.tanh_zero, Ne, Real.tanh_injective.eq_iff]
+  rw [rrRate_eq_tanh_half, ← Real.tanh_zero, Ne, Real.tanh_injective.eq_iff]
   exact div_ne_zero hε two_ne_zero
 
 /-- `1 + ρ_ε = e^ε (1 - ρ_ε)`: the two release probabilities of randomized response at the inputs
@@ -128,13 +134,13 @@ theorem randomizedResponse_def (ε x : ℝ) :
 
 /-- The mass assigned to `1`, including truncation for out-of-range inputs. -/
 @[simp]
-theorem randomizedResponse_apply_one (ε x : ℝ) :
+theorem randomizedResponse_apply_singleton_one (ε x : ℝ) :
     randomizedResponse ε x {1} = ENNReal.ofReal ((1 + rrRate ε * x) / 2) := by
   norm_num [randomizedResponse_def, Measure.dirac_apply]
 
 /-- The mass assigned to `-1`, including truncation for out-of-range inputs. -/
 @[simp]
-theorem randomizedResponse_apply_neg_one (ε x : ℝ) :
+theorem randomizedResponse_apply_singleton_neg_one (ε x : ℝ) :
     randomizedResponse ε x {-1} = ENNReal.ofReal ((1 - rrRate ε * x) / 2) := by
   norm_num [randomizedResponse_def, Measure.dirac_apply]
 
@@ -364,8 +370,9 @@ theorem integral_sq_clipUnit_sub_le [Nonempty ι] [IsProbabilityMeasure P] (hε 
   have hscaled := hmean.mul_const (rrRate ε)⁻¹
   simp only [← div_eq_mul_inv] at hscaled
   have hint : Integrable (fun z : ι → ℝ ↦ (clipUnit (finiteMean ℝ z / rrRate ε) - m) ^ 2)
-      (Measure.pi fun _ : ι ↦ randomizedResponse ε m) :=
-    ((hscaled.max_min zero_le_one).sub (memLp_const m)).integrable_sq
+      (Measure.pi fun _ : ι ↦ randomizedResponse ε m) := by
+    simpa only [clipUnit_def, Pi.sub_apply] using
+      ((hscaled.max_min zero_le_one).sub (memLp_const m)).integrable_sq
   have hT := hscaled.sub (memLp_const m)
   refine le_min ?_ ((integral_mono hint hT.integrable_sq fun z ↦ hle _).trans hmse)
   simpa using integral_mono hint (integrable_const 4) fun z ↦ h4 _
