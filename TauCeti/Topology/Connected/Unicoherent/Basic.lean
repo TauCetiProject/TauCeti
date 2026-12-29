@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.Homeomorph.Defs
+public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Connected.Basic
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.Topology.Connected.TotallyDisconnected
@@ -42,6 +43,8 @@ Jordan curve theorem.
   continuous translations is enough.
 * `TauCeti.UnicoherentSpace.of_forall_exists_continuousOn_eq_add_of_locallyConnectedSpace`: on a
   locally connected space the criterion needs no continuity of the translations.
+* `TauCeti.UnicoherentSpace.of_forall_exists_continuousOn_eq_add_of_normalSpace`: nor does it on a
+  normal space.
 
 ## Implementation notes
 
@@ -170,7 +173,8 @@ private theorem of_forall_exists_continuousOn_eq_add_aux {A : Type*} [Add A] [Is
 left-cancellative addition that is continuous in each variable, for example a discrete group or `ℚ`.
 A connected space is unicoherent if, for every two open sets `U` and `V` covering it, every function
 `g` to `A` that is continuous on `U ∩ V` satisfies `b = a + g` on `U ∩ V` for some `a` continuous on
-`U` and `b` continuous on `V`. -/
+`U` and `b` continuous on `V`. The continuity of the addition cannot be dropped for all spaces, see
+`TauCeti.Topology.Connected.Unicoherent.CocycleCounterexample`. -/
 theorem of_forall_exists_continuousOn_eq_add {A : Type*} [Add A] [IsLeftCancelAdd A]
     [TopologicalSpace A] [SeparatelyContinuousAdd A] [TotallyDisconnectedSpace A] [Nontrivial A]
     [ConnectedSpace X]
@@ -194,6 +198,48 @@ theorem of_forall_exists_continuousOn_eq_add_of_locallyConnectedSpace {A : Type*
   of_forall_exists_continuousOn_eq_add_aux (fun _ hU _ ha m _ hx ↦
     (continuousAt_const.congr <| (ha.eventually_eq_of_locallyConnectedSpace (hU.mem_nhds hx)).mono
       fun _ hy ↦ congrArg (· + m) hy.symm).continuousWithinAt) H
+
+/-- **Cocycle criterion for normal spaces.** For a normal space `X`, the criterion
+`UnicoherentSpace.of_forall_exists_continuousOn_eq_add` needs no continuity of the addition of `A`:
+two closed sets `s` and `t` covering `X` whose intersection is not connected lie in open sets `U`
+and `V` whose intersection is the union of two disjoint open sets, both meeting `s ∩ t`. If `s` and
+`t` are connected, then `a` is constant on `s` and `b` is constant on `t`. -/
+theorem of_forall_exists_continuousOn_eq_add_of_normalSpace {A : Type*} [Add A] [IsLeftCancelAdd A]
+    [TopologicalSpace A] [TotallyDisconnectedSpace A] [Nontrivial A] [ConnectedSpace X]
+    [NormalSpace X]
+    (H : ∀ U V : Set X, IsOpen U → IsOpen V → U ∪ V = univ → ∀ g : X → A,
+      ContinuousOn g (U ∩ V) → ∃ a b : X → A, ContinuousOn a U ∧ ContinuousOn b V ∧
+        ∀ x ∈ U ∩ V, b x = a x + g x) :
+    UnicoherentSpace X := by
+  classical
+  obtain ⟨k, l, hkl⟩ := exists_pair_ne A
+  refine of_forall_not_disjoint fun s t c d hsc htc hs ht hst hc hd hcd hu ⟨p, hp⟩ ⟨q, hq⟩ ↦ ?_
+  obtain ⟨M, N, hM, hN, hcM, hdN, hMN⟩ := normal_separation hc hd hcd
+  have hr : s ∩ t ⊆ M ∪ N := hu.ge.trans (union_subset_union hcM hdN)
+  -- The open sets `s ∪ M ∪ N` and `t ∪ M ∪ N` cover the space and meet in `M ∪ N`.
+  have hsU : s ⊆ (t \ (M ∪ N))ᶜ := fun x hx hxt ↦ hxt.2 (hr ⟨hx, hxt.1⟩)
+  have htV : t ⊆ (s \ (M ∪ N))ᶜ := fun x hx hxs ↦ hxs.2 (hr ⟨hxs.1, hx⟩)
+  have hUV : (t \ (M ∪ N))ᶜ ∩ (s \ (M ∪ N))ᶜ ⊆ M ∪ N := fun x hx ↦ by_contra fun hxn ↦
+    (hst.ge (mem_univ x)).elim (fun h ↦ hx.2 ⟨h, hxn⟩) fun h ↦ hx.1 ⟨h, hxn⟩
+  have hg : ContinuousOn (M.piecewise (fun _ ↦ k) fun _ ↦ l) (M ∪ N) :=
+    (continuousOn_const.congr fun x hx ↦ piecewise_eq_of_mem _ _ _ hx).union_of_isOpen
+      (continuousOn_const.congr fun x hx ↦ piecewise_eq_of_notMem _ _ _
+        (hMN.notMem_of_mem_right hx)) hM hN
+  obtain ⟨a, b, ha, hb, hab⟩ := H _ _ (htc.sdiff (hM.union hN)).isOpen_compl
+    (hsc.sdiff (hM.union hN)).isOpen_compl
+    (univ_subset_iff.1 (hst.ge.trans (union_subset_union hsU htV))) _ (hg.mono hUV)
+  have hpst : p ∈ s ∩ t := hu ▸ Or.inl hp
+  have hqst : q ∈ s ∩ t := hu ▸ Or.inr hq
+  -- So `a` is constant on `s` and `b` is constant on `t`.
+  have hapq : a p = a q := (hs.image a (ha.mono hsU)).subsingleton
+    (mem_image_of_mem a hpst.1) (mem_image_of_mem a hqst.1)
+  have hbpq : b p = b q := (ht.image b (hb.mono htV)).subsingleton
+    (mem_image_of_mem b hpst.2) (mem_image_of_mem b hqst.2)
+  have hp' := hab p ⟨hsU hpst.1, htV hpst.2⟩
+  have hq' := hab q ⟨hsU hqst.1, htV hqst.2⟩
+  rw [piecewise_eq_of_mem _ _ _ (hcM hp)] at hp'
+  rw [piecewise_eq_of_notMem _ _ _ (hMN.notMem_of_mem_right (hdN hq)), ← hapq, ← hbpq] at hq'
+  exact hkl (add_left_cancel (hp'.symm.trans hq'))
 
 end UnicoherentSpace
 
