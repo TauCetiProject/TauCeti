@@ -272,18 +272,6 @@ private theorem hyperplaneReflectionAlong_mem_closedBall_inter (hv : ℓ v = 1) 
     _ = (1 + 4 * ‖ℓ‖ * ‖v‖) * ‖y - x₀‖ := by ring
     _ ≤ (1 + 4 * ‖ℓ‖ * ‖v‖) * r := by gcongr; exact mem_closedBall_iff_norm.mp hy
 
-/-- Below the hyperplane `ℓ = c`, and on it when `h` keeps it, the reflected extension of `h` is
-the conjugate of `h` by the reflection. -/
-private theorem reflectedExtension_of_le' {h : E → E} {y : E} (hy : ℓ y ≤ c)
-    (hbd : ℓ y = c → ℓ (h y) = c) :
-    reflectedExtension ℓ v c ℓ v c h y =
-      hyperplaneReflectionAlong ℓ v c (h (hyperplaneReflectionAlong ℓ v c y)) := by
-  by_cases hc : c ≤ ℓ y
-  · have hyc : ℓ y = c := le_antisymm hy hc
-    rw [reflectedExtension_of_le hc, hyperplaneReflectionAlong_of_eq hyc,
-      hyperplaneReflectionAlong_of_eq (hbd hyc)]
-  · exact reflectedExtension_of_not_le hc
-
 /-- Let `h` be continuous on `D = closedBall x₀ (κ * r) ∩ S` and keep the hyperplane `ℓ = c`, where
 `S = {y | c ≤ ℓ y}`, `x₀ ∈ S`, `0 ≤ r` and `κ = 1 + 4 * ‖ℓ‖ * ‖v‖`. Its reflected extension is
 continuous on `closedBall x₀ r`. -/
@@ -319,7 +307,7 @@ private theorem dist_reflectedExtension_le (hv : ℓ v = 1) {x₀ : E} (hx₀ : 
       (h (hyperplaneReflectionAlong ℓ v c y)) (hyperplaneReflectionAlong ℓ v c y)
     rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong hv, ← dist_eq_norm,
       ← dist_eq_norm] at hlip
-    rw [reflectedExtension_of_le' (le_of_not_ge hc) fun hyc => absurd hyc.ge hc]
+    rw [reflectedExtension_of_not_le hc]
     refine hlip.trans ?_
     refine (mul_le_mul_of_nonneg_left (hdist _ (hyperplaneReflectionAlong_mem_closedBall_inter hv
       hx₀ hy (le_of_not_ge hc))) (by positivity)).trans
@@ -360,7 +348,7 @@ theorem _root_.ContinuousOn.surjOn_closedBall_inter_setOf_le_of_dist_le [FiniteD
     nlinarith
   · -- Below the hyperplane, `p` is the reflection of a point of `S`, so it lies on the
     -- hyperplane, where the reflection is the identity.
-    rw [reflectedExtension_of_le' (le_of_not_ge hc) fun hyc => absurd hyc.ge hc] at hpy
+    rw [reflectedExtension_of_not_le hc] at hpy
     have hpc : ℓ (h (hyperplaneReflectionAlong ℓ v c y)) = c := by
       have : ℓ p = 2 * c - ℓ (h (hyperplaneReflectionAlong ℓ v c y)) := by
         rw [← hpy, apply_hyperplaneReflectionAlong hv]

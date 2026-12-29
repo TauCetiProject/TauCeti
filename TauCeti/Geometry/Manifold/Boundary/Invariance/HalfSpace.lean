@@ -73,48 +73,6 @@ private theorem mapsTo_setOfPred_le_of_continuousOn (hW : ∀ y ∈ W, W ∈ �
     interior_subset (hint z hz.1 hz.2)
   rwa [(isClosed_le continuous_const ℓ'.continuous).closure_eq] at this
 
-variable {O : Set E} {e : E} {e' : F}
-
-/-- On the side `ℓ < c`, the reflected extension takes values strictly on the side `ℓ' < c'`. -/
-private theorem apply_reflectedExtension_lt (he : ℓ e = 1) (he' : ℓ' e' = 1)
-    (hside : ∀ z ∈ W, c < ℓ z ↔ c' < ℓ' (h z)) {z : E}
-    (hzW : hyperplaneReflectionAlong ℓ e c z ∈ W)
-    (hz : ¬c ≤ ℓ z) : ℓ' (reflectedExtension ℓ e c ℓ' e' c' h z) < c' := by
-  have hlt : c < ℓ (hyperplaneReflectionAlong ℓ e c z) := by
-    rw [apply_hyperplaneReflectionAlong he]; linarith
-  have := (hside _ hzW).mp hlt
-  rw [reflectedExtension_of_not_le hz, apply_hyperplaneReflectionAlong he']
-  linarith
-
-/-- The reflected extension of a map injective on `W`, which keeps the hyperplanes and the open
-half-spaces, is injective on `O`. -/
-private theorem injOn_reflectedExtension (he : ℓ e = 1) (he' : ℓ' e' = 1) (hinj : InjOn h W)
-    (hmaps : MapsTo h W {z | c' ≤ ℓ' z}) (hOW : ∀ z ∈ O, c ≤ ℓ z → z ∈ W)
-    (hρW : ∀ z ∈ O, ℓ z ≤ c → hyperplaneReflectionAlong ℓ e c z ∈ W)
-    (hside : ∀ z ∈ W, c < ℓ z ↔ c' < ℓ' (h z)) :
-    InjOn (reflectedExtension ℓ e c ℓ' e' c' h) O := by
-  intro z₁ hz₁ z₂ hz₂ hg
-  by_cases h₁ : c ≤ ℓ z₁ <;> by_cases h₂ : c ≤ ℓ z₂
-  · rw [reflectedExtension_of_le h₁, reflectedExtension_of_le h₂] at hg
-    exact hinj (hOW z₁ hz₁ h₁) (hOW z₂ hz₂ h₂) hg
-  · -- One value lies in the half-space `c' ≤ ℓ'`, the other strictly outside.
-    have := apply_reflectedExtension_lt he he' hside (hρW z₂ hz₂ (le_of_not_ge h₂)) h₂
-    have h₁' : c' ≤ ℓ' (h z₁) := hmaps (hOW z₁ hz₁ h₁)
-    rw [← hg, reflectedExtension_of_le h₁] at this
-    linarith
-  · have := apply_reflectedExtension_lt he he' hside (hρW z₁ hz₁ (le_of_not_ge h₁)) h₁
-    have h₂' : c' ≤ ℓ' (h z₂) := hmaps (hOW z₂ hz₂ h₂)
-    rw [hg, reflectedExtension_of_le h₂] at this
-    linarith
-  · rw [reflectedExtension_of_not_le h₁, reflectedExtension_of_not_le h₂] at hg
-    have := congrArg (hyperplaneReflectionAlong ℓ' e' c') hg
-    rw [hyperplaneReflectionAlong_hyperplaneReflectionAlong he',
-      hyperplaneReflectionAlong_hyperplaneReflectionAlong he'] at this
-    have := congrArg (hyperplaneReflectionAlong ℓ e c) (hinj (hρW z₁ hz₁ (le_of_not_ge h₁))
-      (hρW z₂ hz₂ (le_of_not_ge h₂)) this)
-    rwa [hyperplaneReflectionAlong_hyperplaneReflectionAlong he,
-      hyperplaneReflectionAlong_hyperplaneReflectionAlong he] at this
-
 variable [FiniteDimensional ℝ F]
 
 /-- **Invariance of domain in closed half-spaces.** Let `R = {y | c ≤ ℓ y}` and
@@ -168,7 +126,7 @@ theorem image_mem_nhdsWithin_setOfPred_le_of_continuousOn_of_injOn
   rintro _ ⟨⟨z, hz, rfl⟩, hzR'⟩
   by_cases hzc : c ≤ ℓ z
   · exact ⟨z, hOW z hz hzc, (reflectedExtension_of_le hzc).symm⟩
-  · exact absurd hzR' (not_le.mpr (apply_reflectedExtension_lt he he' (fun z hz => hside hz)
-      (hρW z hz (le_of_not_ge hzc)) hzc))
+  · exact absurd hzR' (not_le.mpr (apply_reflectedExtension_lt he he' hzc
+      (hside (hρW z hz (le_of_not_ge hzc))).mp))
 
 end TauCeti
