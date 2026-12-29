@@ -20,8 +20,8 @@ Proposition 35.9.3 (03DW) for the Zariski, étale and fppf topologies:
 `Hⁿ(S_Zar, F) ≃+ Hⁿ(S_ét, F^a) ≃+ Hⁿ(S_fppf, F^a)`,
 
 where the Zariski term is `TauCeti.AlgebraicGeometry.Scheme.Modules.Cohomology F n`, the étale term
-is the cohomology of the étale sheaf `F^a` with coefficients in `AddCommGrpCat.{u}`, and the fppf term is
-`AlgebraicGeometry.Scheme.fppfCohomology` of `S` over itself, with coefficients in
+is the cohomology of the étale sheaf `F^a` with coefficients in `AddCommGrpCat.{u}`, and the fppf
+term is `AlgebraicGeometry.Scheme.fppfCohomology` of `S` over itself, with coefficients in
 `AddCommGrpCat.{u + 1}`.
 
 The first isomorphism is `AlgebraicGeometry.Scheme.Modules.cohomologyEquivEtale`. The second
@@ -122,6 +122,7 @@ theorem quasiCoherent_topology_comparison (F : S.Modules) [F.IsQuasicoherent] (n
     (congrArg Function.Bijective (funext fun x ↦ ?_)).mp (etaleCohomologyEquivFppf F n).bijective⟩
   refine (AddEquiv.eq_symm_apply _).2 ?_
   rw [etaleCohomologyEquivFppf_apply, equivH_etaleLiftCohomologyEquivFppf]
+  -- the composite homomorphism evaluates to the composite of the functions
   rfl
 
 end AlgebraicGeometry.Scheme.Modules
