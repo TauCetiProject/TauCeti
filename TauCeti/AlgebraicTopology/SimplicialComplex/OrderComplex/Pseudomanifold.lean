@@ -14,18 +14,24 @@ import TauCeti.Order.Chain.Maximal
 /-!
 # The ridge condition for order complexes
 
-The facets of the order complex of a partial order `P` are its finite maximal chains. Removing an
-element `y` from a maximal chain `C` gives a ridge, and the facets that contain this ridge
-correspond to the elements that can take the place of `y` in `C`. These are the elements above
-everything in `C` below `y` and below everything in `C` above `y`. So the ridge condition of a
-pseudomanifold says that there are always exactly two such elements.
+The facets of the order complex of a partial order `P` are its finite maximal chains. Let `y` be an
+element of a finite maximal chain `C`. The faces that contain `C` without `y` and have as many
+elements as `C` correspond to the elements that can take the place of `y` in `C`. These are the
+elements above everything in `C` below `y` and below everything in `C` above `y`.
+
+If `P` is nonempty and its order complex is pure, then all facets have as many elements as `C`. So
+`C` without `y` is a ridge, or the empty set in dimension `0`, and the faces above are the facets
+that contain it. The ridge condition of a pseudomanifold then says that there are always exactly two
+elements that can take the place of `y`.
 
 ## Main results
 
-* `TauCeti.AbstractSimplicialComplex.ncard_cofaces_erase_of_isMaxChain`: the number of facets that
-  contain a finite maximal chain with one element removed.
+* `TauCeti.AbstractSimplicialComplex.ncard_cofaces_erase_of_isMaxChain`: the number of faces that
+  contain a finite maximal chain `C` with one element removed and have as many elements as `C`.
+  Purity is not assumed.
 * `TauCeti.AbstractSimplicialComplex.isPseudomanifoldOfDim_orderComplex_iff_forall_isMaxChain`: the
-  ridge condition of a pure order complex in terms of the maximal chains.
+  ridge condition of the order complex of a nonempty partial order, if it is pure, in terms of the
+  maximal chains.
 -/
 
 public section
