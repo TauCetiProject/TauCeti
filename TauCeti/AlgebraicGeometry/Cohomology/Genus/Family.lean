@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.FirstCohomology
 import TauCeti.AlgebraicGeometry.Descent.QuasiCompact
 
 /-!
@@ -26,6 +27,8 @@ with finite-dimensional `H¹(X, 𝒪_X)` has genus `g` over `Spec k` exactly whe
 `X.genus k = dim_k H¹(X, 𝒪_X)` is `g` (`AlgebraicGeometry.Scheme.hasGenus_iff_genus_eq`); in
 particular a proper scheme over `k` has genus `X.genus k`
 (`AlgebraicGeometry.Scheme.hasGenus_genus`).
+A contraction `c : C ⟶ D` with `R¹ c_* 𝒪_C = 0` preserves the genus, if the formation of the first
+direct images of `𝒪_D` and of `𝒪_C` on `S` commutes with every base change (`hasGenus_comp_iff`).
 
 For a proper flat morphism to a locally Noetherian scheme whose fibres have `H²(X_s, 𝒪) = 0` and
 `dim_{κ(s)} H⁰(X_s, 𝒪) = 1`, the following are equivalent:
@@ -124,6 +127,18 @@ instance isStableUnderBaseChange (g : ℕ) : MorphismProperty.IsStableUnderBaseC
   ⟨fun H h ↦ h.of_isPullback H⟩
 
 end HasGenus
+
+/-- **The genus along a composite.** Let `c : C ⟶ D` be an isomorphism on functions over every open
+of `D` with `R¹ c_* 𝒪_C = 0`. If the formation of `R¹ p_* 𝒪_D` and of `R¹ (c ≫ p)_* 𝒪_C` commutes
+with every base change `S' ⟶ S`, then `c ≫ p` has genus `g` exactly when `p : D ⟶ S` does. -/
+theorem hasGenus_comp_iff {C D S : Scheme.{u}} (c : C ⟶ D) (hf : ∀ U, IsIso (c.app U))
+    (hc : IsZero ((c.higherDirectImage 1).obj (InvertibleSheaf.trivial C).obj)) (p : D ⟶ S)
+    (hp : p.HigherDirectImageCommutesWithBaseChange (InvertibleSheaf.trivial D).obj 1)
+    (hcp : (c ≫ p).HigherDirectImageCommutesWithBaseChange (InvertibleSheaf.trivial C).obj 1)
+    (g : ℕ) : (c ≫ p).HasGenus g ↔ p.HasGenus g :=
+  let e := c.higherDirectImageOneTrivialCompIso hf hc p
+  ⟨fun h ↦ ⟨(isVectorBundleOfRank S g).prop_of_iso e h.isVectorBundleOfRank, hp⟩,
+    fun h ↦ ⟨(isVectorBundleOfRank S g).prop_of_iso e.symm h.isVectorBundleOfRank, hcp⟩⟩
 
 /-- **The genus over a field.** Let `X` be a quasi-compact quasi-separated scheme over a field `k`
 with finite-dimensional `H¹(X, 𝒪_X)`, for instance a proper one. Then `X` has genus `g` over
