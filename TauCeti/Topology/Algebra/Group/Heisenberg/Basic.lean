@@ -112,6 +112,7 @@ theorem continuous_iff {X : Type*} [TopologicalSpace X] {f : X → HeisenbergGro
       simp only [Function.comp_apply, homeomorphProd_apply])
 
 /-- The projection of the Heisenberg group to its first two coordinates is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_projXY [Ring R] :
     Continuous (projXY : HeisenbergGroup R →* Multiplicative (R × R)) := by
   simpa only [funext projXY_apply, Function.comp_def] using

@@ -53,18 +53,19 @@ theorem exists_isLocallyConstant_eq_add_sub_of_symm [AddCommGroup D] [IsDivisibl
     obtain ⟨v, hv⟩ := QuotientGroup.mk_out_eq_mul V.toSubgroup y
     simp only [f, hu, hv, hV x y u u.property v v.property]
   let _ : SMul Q D := ⟨fun _ d ↦ d⟩
+  have htriv (q : Q) (d : D) : q • d = d := rfl
   have hfcoc : groupCohomology.IsCocycle₂ f := fun x y z ↦ by
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
     obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective z
-    -- The trivial action of `Q` was introduced above as `fun _ d ↦ d`, and `mk` is multiplicative.
-    change f (((x * y : A) : Q), z) + f (x, y) = f (y, z) + f (x, ((y * z : A) : Q))
-    rw [hf, hf, hf, hf, add_comm, hcoc, add_comm]
-  obtain ⟨φ, hφ⟩ := isCoboundary₂_of_isCocycle₂_of_symm (fun _ _ ↦ rfl) hfcoc
+    rw [htriv, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, hf, hf, hf, hf, add_comm, hcoc,
+      add_comm]
+  obtain ⟨φ, hφ⟩ := isCoboundary₂_of_isCocycle₂_of_symm htriv hfcoc
     fun x y ↦ hsymm x.out y.out
   refine ⟨φ ∘ (↑), (IsLocallyConstant.of_discrete φ).comp_continuous QuotientGroup.continuous_mk,
     fun x y ↦ ?_⟩
-  have h : φ y - φ (x * y) + φ x = f (x, y) := hφ x y
+  have h := hφ x y
+  rw [htriv] at h
   rw [← hf, ← h, Function.comp_apply, Function.comp_apply, Function.comp_apply,
     QuotientGroup.mk_mul]
   abel

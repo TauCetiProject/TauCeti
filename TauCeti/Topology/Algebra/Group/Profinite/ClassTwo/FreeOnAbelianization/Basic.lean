@@ -12,15 +12,14 @@ public import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.Separation.Connected
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.GroupExtension.Of.Alternating
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
-import TauCeti.Topology.Algebra.Group.LocallyConstant
 import TauCeti.Topology.Algebra.Group.LocallyConstant.AlternatingPairing
 import TauCeti.Topology.Algebra.Group.LocallyConstant.SymmetricCocycle
+import TauCeti.Topology.Algebra.Group.LocallyConstant.Transgression
 import TauCeti.Topology.Algebra.Group.OpenKerHom.Character
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
-import TauCeti.Topology.Algebra.Group.Profinite.Section
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
-import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
 /-!
 # Groups free on their abelianization
@@ -126,58 +125,6 @@ theorem _root_.ContinuousMulEquiv.isFreeOnAbelianization_iff (e : G ≃ₜ* H) :
 
 end Congr
 
-section Transgression
-
-variable {G D : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- **Transgression of a character of a central subgroup, on cochains.** Let `N` be a closed central
-subgroup of a profinite group `G` and `χ` a character of `N` with open kernel. Then `χ` extends to a
-locally constant `β : G → D` with `β (g * n) = β g + χ n`, and the coboundary of `β` descends to a
-locally constant `2`-cocycle `c` on `G ⧸ N`. In the terms of
-`TauCeti.ContCohomology.IsTransgressionLift`, `β` is a transgression lift of `χ` and `c` represents
-its transgression, for trivial discrete coefficients written without a topology on `D`. -/
-theorem exists_isLocallyConstant_eq_add_sub_of_le_center [CompactSpace G]
-    [TotallyDisconnectedSpace G] [AddCommGroup D] {N : Subgroup G} [N.Normal]
-    (hN : IsClosed (N : Set G)) (hNc : N ≤ Subgroup.center G) {χ : N →* Multiplicative D}
-    (hχ : IsOpen (χ.ker : Set N)) :
-    ∃ (β : G → D) (c : G ⧸ N → G ⧸ N → D), IsLocallyConstant β ∧
-      IsLocallyConstant (Function.uncurry c) ∧
-      (∀ x y z, c x y + c (x * y) z = c x (y * z) + c y z) ∧
-      (∀ (g : G) (n : N), β (g * n) = β g + (χ n).toAdd) ∧
-      ∀ g h : G, c g h = β g + β h - β (g * h) := by
-  obtain ⟨w, -, hw, -, -, hwmul, -, -⟩ := exists_continuous_leftCosetFactorization N hN
-  let β : G → D := fun g ↦ (χ (w g)).toAdd
-  have hβ : IsLocallyConstant β :=
-    ((χ.isLocallyConstant_of_isOpen_ker hχ).comp_continuous hw).comp Multiplicative.toAdd
-  have hβmul (g : G) (n : N) : β (g * n) = β g + (χ n).toAdd := by
-    simp only [β, hwmul, map_mul, toAdd_mul]
-  let c : G ⧸ N → G ⧸ N → D := fun x y ↦ β x.out + β y.out - β (x.out * y.out)
-  have hc (g h : G) : c g h = β g + β h - β (g * h) := by
-    obtain ⟨m, hm⟩ := QuotientGroup.mk_out_eq_mul N g
-    obtain ⟨n, hn⟩ := QuotientGroup.mk_out_eq_mul N h
-    have hmn : g * m * (h * n) = g * h * (m * n : N) := by
-      rw [Subgroup.coe_mul, mul_assoc, ← mul_assoc (m : G),
-        ← Subgroup.mem_center_iff.1 (hNc m.property) h]
-      simp only [mul_assoc]
-    simp only [c, hm, hn, hmn, hβmul, map_mul, toAdd_mul]
-    abel
-  have hcomp : IsLocallyConstant fun p : G × G ↦ β p.1 + β p.2 - β (p.1 * p.2) :=
-    ((hβ.comp_continuous continuous_fst).add (hβ.comp_continuous continuous_snd)).sub
-      (hβ.comp_continuous continuous_mul)
-  refine ⟨β, c, hβ, fun s ↦ ?_, fun x y z ↦ ?_, hβmul, hc⟩
-  · have hq := (QuotientGroup.isOpenQuotientMap_mk (N := N)).prodMap
-      (QuotientGroup.isOpenQuotientMap_mk (N := N))
-    rw [← hq.isQuotientMap.isOpen_preimage, ← Set.preimage_comp]
-    convert hcomp s using 2
-    exact funext fun p ↦ hc p.1 p.2
-  · obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective x
-    obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective y
-    obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective z
-    simp only [← QuotientGroup.mk_mul, hc, mul_assoc]
-    abel
-
-end Transgression
-
 section Rigidity
 
 variable {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁] [IsTopologicalGroup G₁]
@@ -277,7 +224,7 @@ induces a bijection on topological abelianizations, then `φ` is bijective.
 
 It is then an isomorphism of topological groups, `ContinuousMulEquiv.ofBijectiveOfCompact`. In the
 source `G₁` is also assumed free on its abelianization, which is not needed. The assumption on `G₂`
-cannot be dropped: see `TauCeti.HeisenbergGroup.bijective_topologicalAbelianization_map_projXY`. -/
+cannot be dropped: see `TauCeti.HeisenbergGroup.topologicalAbelianization_map_projXY_bijective`. -/
 theorem bijective_of_isFreeOnAbelianization [CompactSpace G₁] [TotallyDisconnectedSpace G₁]
     [T2Space G₂] (h₁ : commutator G₁ ≤ Subgroup.center G₁) (h₂ : commutator G₂ ≤ Subgroup.center G₂)
     (hf₂ : IsFreeOnAbelianization G₂) (φ : G₁ →ₜ* G₂)
