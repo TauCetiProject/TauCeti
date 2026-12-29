@@ -13,6 +13,7 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Data.Nat.Factorial.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Determinant.LinearFactors
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # The Gessel–Viennot determinant of Catalan numbers
@@ -37,7 +38,7 @@ with `p_j (X) = (X + j + 2) ⋯ (X + n) · (X + 1/2) ⋯ (X + j - 1/2)`. After t
 out of the rows and columns, the determinant of `p_j (α i)` is evaluated by
 `Matrix.det_prod_add_mul_prod_add`, and the remaining constants simplify to the factorials
 (`Nat.cast_centralBinom_eq_prod_range_add_mul_factorial_div`,
-`Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial` and
+`TauCeti.ascPochhammer_eval_three_halves_mul_four_pow_mul_factorial` and
 `Nat.prod_range_factorial_mul_prod_range_add_factorial`).
 
 ## References
@@ -74,8 +75,8 @@ private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
       ∏ i ∈ range n, ((i + n).factorial : K) := by
   -- `(m + 1/2) (m - 1/2) ⋯ (3/2)` is `(3/2) (5/2) ⋯ (m + 1/2)` in reverse order.
   have hrev (m : ℕ) : ∏ k ∈ range m, ((m : K) + 1 - ((k : K) + 1 / 2)) =
-      ∏ k ∈ range m, ((k : K) + 3 / 2) := by
-    rw [← prod_range_reflect (fun k => (k : K) + 3 / 2)]
+      ∏ k ∈ range m, (3 / 2 + (k : K)) := by
+    rw [← prod_range_reflect (fun k => 3 / 2 + (k : K))]
     refine prod_congr rfl fun k hk => ?_
     rw [Nat.cast_sub (by grind), Nat.cast_sub (by grind)]
     push_cast
@@ -83,11 +84,13 @@ private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
   -- Multiply both sides by `∏_{i < n} i!`: the left side becomes `∏_{i < n} (2i + 1)! (2i)!`.
   have hfac : ∏ i ∈ range n, (i.factorial : K) ≠ 0 :=
     prod_ne_zero_iff.mpr fun i _ => Nat.cast_ne_zero.mpr i.factorial_ne_zero
-  have hpair : ∏ i ∈ range n, ((4 : K) ^ i * (∏ k ∈ range i, ((k : K) + 3 / 2)) *
+  have hpair : ∏ i ∈ range n, ((4 : K) ^ i * (∏ k ∈ range i, (3 / 2 + (k : K))) *
       i.factorial * (2 * i).factorial) =
         ∏ i ∈ range n, (((2 * i).factorial : K) * (2 * i + 1).factorial) :=
     prod_congr rfl fun i _ => by
-      rw [Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial, mul_comm]
+      have h := ascPochhammer_eval_three_halves_mul_four_pow_mul_factorial (K := K) i
+      rw [ascPochhammer_eval_eq_prod_range] at h
+      linear_combination ((2 * i).factorial : K) * h
   have hsf := congrArg (Nat.cast : ℕ → K) (Nat.prod_range_factorial_mul_prod_range_add_factorial n)
   push_cast at hsf
   apply mul_left_cancel₀ hfac

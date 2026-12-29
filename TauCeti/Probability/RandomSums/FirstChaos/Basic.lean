@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Operator.RangeClosure
 public import TauCeti.MeasureTheory.Function.Lp.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.LinearAlgebra.Finsupp.LSum
+import TauCeti.Analysis.Normed.Group.Submodule
 
 /-!
 # Completed spaces of coefficient sums
@@ -108,7 +109,22 @@ def chaosTerm (a : ι → Lp 𝕜 p μ) (i : ι) : E →L[𝕜] firstChaos a E :
     (chaosTerm a i x : Lp E p μ) = (toSpanSingleton 𝕜 x).compLp (a i) := by
   simp only [chaosTerm, coe_codRestrict_apply, flip_apply, compLpL₂_apply_apply, lsmul_flip_apply]
 
+/-- The extended norm of a finite coefficient sum is the moment norm of its pointwise sum. -/
+theorem eNorm_sum_chaosTerm (a : ι → Lp 𝕜 p μ) (t : Finset ι) (f : ι → E) :
+    ‖∑ i ∈ t, chaosTerm a i (f i)‖ₑ = eLpNorm (fun ω ↦ ∑ i ∈ t, a i ω • f i) p μ := by
+  rw [← Submodule.eNorm_coe, Submodule.coe_sum]
+  simp only [coe_chaosTerm, Lp.eNorm_def,
+    eLpNorm_congr_ae (Lp.coeFn_sum_toSpanSingleton_compLp t a f)]
+
 namespace firstChaos
+
+/-- An expansion in elementary tensors converges in the ambient space exactly when it
+converges in the closed span. -/
+theorem hasSum_coe_iff (a : ι → Lp 𝕜 p μ) (x : ι → E) (F : firstChaos a E) :
+    HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)) (F : Lp E p μ) ↔
+      HasSum (fun i ↦ chaosTerm a i (x i)) F := by
+  rw [← Topology.IsInducing.subtypeVal.hasSum_iff (g := AddSubmonoidClass.subtype (firstChaos a E))]
+  simp [Function.comp_def]
 
 /-- Finite synthesis in the completed coefficient space. The source needs no norm. -/
 def synthesis (a : ι → Lp 𝕜 p μ) : (ι →₀ E) →ₗ[𝕜] firstChaos a E :=
@@ -125,10 +141,28 @@ def synthesis (a : ι → Lp 𝕜 p μ) : (ι →₀ E) →ₗ[𝕜] firstChaos 
   apply Subtype.ext
   simp
 
+/-- Finite synthesis is the linear map summing the elementary coefficient maps. -/
+theorem synthesis_eq_lsum (a : ι → Lp 𝕜 p μ) :
+    synthesis a (E := E) = Finsupp.lsum 𝕜 fun i ↦ (chaosTerm a i).toLinearMap :=
+  Finsupp.lhom_ext fun i x ↦ by simp
+
 /-- Finite coefficient sums are dense in the coefficient space. -/
 theorem denseRange_synthesis (a : ι → Lp 𝕜 p μ) :
     DenseRange (synthesis a : (ι →₀ E) → firstChaos a E) :=
   (ambientSynthesis a (E := E)).denseRange_toRangeClosure
+
+/-- A closed property of elements of the coefficient space holds everywhere if it holds
+at zero and on elementary tensors and is preserved by addition. -/
+@[elab_as_elim]
+theorem induction_on {a : ι → Lp 𝕜 p μ} {motive : firstChaos a E → Prop} (f : firstChaos a E)
+    (zero : motive 0) (add : ∀ f g, motive f → motive g → motive (f + g))
+    (term : ∀ i x, motive (chaosTerm a i x)) (closed : IsClosed {g | motive g}) :
+    motive f := by
+  refine (denseRange_synthesis a).induction_on f closed fun c ↦ ?_
+  induction c using Finsupp.induction_linear with
+  | zero => rwa [map_zero]
+  | add c d hc hd => rw [map_add]; exact add _ _ hc hd
+  | single i x => rw [synthesis_single]; exact term i x
 
 /-- Continuous linear maps on a coefficient space are determined by elementary tensors. -/
 @[ext] theorem continuousLinearMap_ext {F : Type*} [AddCommMonoid F] [Module 𝕜 F]

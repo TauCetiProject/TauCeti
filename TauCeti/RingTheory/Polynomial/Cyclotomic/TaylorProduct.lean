@@ -63,6 +63,8 @@ finitely many coefficients have weight less than `N`.
 
 * `TauCeti.TaylorProduct R`: the universal Taylor product `∏_{m ≥ 1} A_m(R)⟦u⟧`.
 * `TauCeti.TaylorProduct.coord m k j`: the reduced coordinate `γ_{m,k+1,j}`, an `R`-linear map.
+* `TauCeti.TaylorProduct.constants R r`: the collection with the constant component `r m` in order
+  `m`, as a ring homomorphism in `r`.
 * `TauCeti.TaylorProduct.map f`: the ring homomorphism induced by a coefficient map `f : R →+* S`.
 * `TauCeti.TaylorProduct.weightIdeal R N`: the weighted Taylor filtration `P_{R,N}`.
 * `TauCeti.TaylorProduct.jetIndex N`, `TauCeti.TaylorProduct.jet N`: the index set and the vector
@@ -77,7 +79,8 @@ finitely many coefficients have weight less than `N`.
   `TauCeti.TaylorProduct.jet_apply`: the definitions unfolded.
 * `TauCeti.TaylorProduct.coord_eq_coeff_modByMonic`: the reduced coordinates of the class of `g`
   are the coefficients of the remainder `g %ₘ Φ_m`.
-* `TauCeti.TaylorProduct.ext_coord`: coefficient extensionality.
+* `TauCeti.TaylorProduct.ext_coord`, `TauCeti.TaylorProduct.exists_coord_eq`: a collection is
+  determined by its reduced coordinates, and they can be prescribed.
 * `TauCeti.TaylorProduct.coord_eq_zero_of_totient_le`,
   `TauCeti.TaylorProduct.coeff_eq_zero_iff_coord_eq_zero`: reduced coordinates beyond `φ(m)`
   vanish, and the others detect each coefficient.
@@ -87,6 +90,9 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.coord_map`, `TauCeti.TaylorProduct.map_algebraMap`,
   `TauCeti.TaylorProduct.map_id`, `TauCeti.TaylorProduct.map_comp`,
   `TauCeti.TaylorProduct.map_map`: coefficient naturality and functoriality.
+* `TauCeti.TaylorProduct.coord_constants_mul`, `TauCeti.TaylorProduct.map_constants`,
+  `TauCeti.TaylorProduct.constants_injective`: multiplication by a collection of constants, and its
+  behaviour under coefficient change; the constants are determined by the collection.
 * `TauCeti.TaylorProduct.map_apply_inj`: an injective coefficient change is injective on each
   component.
 * `TauCeti.TaylorProduct.mem_weightIdeal_iff_coeff_eq_zero`,
@@ -200,13 +206,6 @@ theorem coord_one (m : ℕ+) (k j : ℕ) :
   · simp [coord_apply, IsAdjoinRootMonic.coeff_one, Pi.single_apply]
   · simp [coord_apply, hk]
 
-/-- The constant collection `r` has `γ_{m,1,0} = r` in every order `m`, and its other reduced
-coordinates vanish. -/
-@[simp]
-theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
-    coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
-  split_ifs with h <;> simp [Algebra.algebraMap_eq_smul_one, h]
-
 /-- The collection whose only nonzero component is the monomial `a u ^ k` in order `m` has the
 reduced coordinates of `a` at `u ^ k` in order `m`, and its other reduced coordinates vanish. -/
 theorem coord_single_monomial (m : ℕ+) (k : ℕ) (a : AdjoinRoot (cyclotomic (m : ℕ) R)) (m' : ℕ+)
@@ -220,6 +219,63 @@ theorem coord_single_monomial (m : ℕ+) (k : ℕ) (a : AdjoinRoot (cyclotomic (
   · rw [Pi.single_eq_same, PowerSeries.coeff_monomial]
     split_ifs with h <;> simp_all
   · simp [hm]
+
+/-- **Prescribed coordinates.** Any reduced coordinates `γ_{m,k+1,j}`, `j < φ(m)`, are those of a
+universal Taylor collection. It is unique by `TauCeti.TaylorProduct.ext_coord`. -/
+theorem exists_coord_eq (c : ℕ+ → ℕ → ℕ → R) :
+    ∃ x : TaylorProduct R, ∀ (m : ℕ+) (k j : ℕ), j < φ m → coord m k j x = c m k j := by
+  nontriviality R
+  refine ⟨fun m ↦ PowerSeries.mk fun k ↦
+    (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).basis.equivFun.symm
+      fun j ↦ c m k j, fun m k j hj ↦ ?_⟩
+  rw [← Polynomial.natDegree_cyclotomic (m : ℕ) R] at hj
+  rw [coord_apply, PowerSeries.coeff_mk, IsAdjoinRootMonic.coeff_apply_lt _ _ _ hj,
+    ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+
+section Constants
+
+variable (R) in
+/-- The collections of constants: the component of order `m` of `constants R r` is the constant
+`r m`. The constants may depend on the order; `algebraMap R (TaylorProduct R) r` is the collection
+with the same constant `r` in all orders. -/
+noncomputable def constants : (ℕ+ → R) →+* TaylorProduct R :=
+  RingHom.pi fun m ↦ (algebraMap R _).comp (Pi.evalRingHom _ m)
+
+@[simp]
+theorem constants_apply (r : ℕ+ → R) (m : ℕ+) : constants R r m = algebraMap R _ (r m) :=
+  (rfl)
+
+@[simp]
+theorem constants_const (r : R) : constants R (fun _ ↦ r) = algebraMap R _ r :=
+  (rfl)
+
+/-- Multiplication by a collection of constants multiplies the reduced coordinates of order `m` by
+the constant of order `m`. -/
+@[simp]
+theorem coord_constants_mul (r : ℕ+ → R) (x : TaylorProduct R) (m : ℕ+) (k j : ℕ) :
+    coord m k j (constants R r * x) = r m * coord m k j x := by
+  simp [coord_apply, ← Algebra.smul_def]
+
+/-- A collection of constants has `γ_{m,1,0} = r m` in order `m`, and its other reduced coordinates
+vanish. -/
+@[simp]
+theorem coord_constants (r : ℕ+ → R) (m : ℕ+) (k j : ℕ) :
+    coord m k j (constants R r) = if k = 0 ∧ j = 0 then r m else 0 := by
+  simpa using coord_constants_mul r 1 m k j
+
+/-- The constant collection `r` has `γ_{m,1,0} = r` in every order `m`, and its other reduced
+coordinates vanish. -/
+@[simp]
+theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
+    coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
+  rw [← constants_const, coord_constants]
+
+variable (R) in
+/-- A collection of constants determines the constants. -/
+theorem constants_injective : Function.Injective (constants R) := fun r s h ↦
+  funext fun m ↦ by simpa using congr(coord m 0 0 $h)
+
+end Constants
 
 section Map
 
@@ -251,13 +307,17 @@ theorem coord_map (f : R →+* S) (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
   rw [← Polynomial.coeff_map, Polynomial.map_modByMonic f (cyclotomic.monic _ R),
     Polynomial.map_cyclotomic]
 
+/-- Extension of coefficients applies the coefficient map to the constants of a collection. -/
+@[simp]
+theorem map_constants (f : R →+* S) (r : ℕ+ → R) :
+    map f (constants R r) = constants S (f ∘ r) :=
+  ext_coord fun m k j _ ↦ by simp [apply_ite f]
+
 /-- Extension of coefficients carries constant collections to constant collections. -/
 @[simp]
 theorem map_algebraMap (f : R →+* S) (r : R) :
-    map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) :=
-  ext_coord fun m k j _ ↦ by
-    rw [coord_map, coord_algebraMap, coord_algebraMap]
-    split_ifs <;> simp
+    map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) := by
+  rw [← constants_const, map_constants, ← constants_const, Function.comp_def]
 
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=
@@ -429,22 +489,11 @@ coordinates, and zero coordinates off the jet. -/
 theorem jet_surjective (N : ℕ) : Function.Surjective (jet (R := R) N) := by
   classical
   intro v
-  rcases subsingleton_or_nontrivial R with hR | hR
-  · exact ⟨0, Subsingleton.elim _ _⟩
-  -- The prescribed coordinate `γ_{m,k+1,j}`, zero off the jet coordinates.
-  let c (m : ℕ+) (k j : ℕ) : R := if h : (m, k, j) ∈ jetIndex N then v ⟨_, h⟩ else 0
-  refine ⟨fun m ↦ PowerSeries.mk fun k ↦
-    (AdjoinRoot.isAdjoinRootMonic _ (cyclotomic.monic (m : ℕ) R)).basis.equivFun.symm
-      fun j ↦ c m k j, ?_⟩
-  funext ⟨⟨m, k, j⟩, hi⟩
-  have hj : j < (cyclotomic (m : ℕ) R).natDegree := by
-    rw [Polynomial.natDegree_cyclotomic]
-    exact (mem_jetIndex.1 hi).2
-  rw [jet_apply, coord_apply]
-  dsimp only
-  rw [PowerSeries.coeff_mk, IsAdjoinRootMonic.coeff_apply_lt _ _ _ hj,
-    ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
-  exact dite_eq_left hi
+  obtain ⟨x, hx⟩ := exists_coord_eq fun (m : ℕ+) (k j : ℕ) ↦
+    if h : (m, k, j) ∈ jetIndex N then v ⟨_, h⟩ else 0
+  refine ⟨x, funext fun i ↦ ?_⟩
+  rw [jet_apply, hx _ _ _ (mem_jetIndex.1 i.property).2]
+  exact dite_eq_left i.property
 
 /-- If `r` divides the reduced coordinates of weight `m (k + 1) < N` of a collection, the collection
 is `r` times another one modulo `P_{R,N}`. -/

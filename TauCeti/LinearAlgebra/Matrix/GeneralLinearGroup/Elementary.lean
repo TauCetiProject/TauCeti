@@ -120,6 +120,9 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
 * `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_mul`,
   `TauCeti.fromBlocksGL_inv_mem_elementarySubgroup`: Whitehead's factorization of `u ⊕ u⁻¹`
   into six block unipotent matrices, and Whitehead's lemma `u ⊕ u⁻¹ ∈ E`.
+* `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_sub_one_mul`: the factorization of `u ⊕ u⁻¹` into
+  block unipotent matrices with off-diagonal blocks `u - 1`, `u⁻¹ - 1` and `1 - u`, the second of
+  them conjugated by an elementary matrix.
 * `TauCeti.map_commutator_le_elementarySubgroup`: the stabilized commutator subgroup is elementary.
 * `TauCeti.fromBlocksGL_conj_mem_elementarySubgroup`: the stabilization of a conjugate of an
   elementary matrix is elementary.
@@ -987,6 +990,16 @@ theorem fromBlocksGL_inv_eq_upperBlockGL_mul (u : GL m A) :
       upperBlockGL (u : Matrix m m A) * upperBlockGL (-1) * lowerBlockGL 1 * upperBlockGL (-1) :=
   Units.ext (by simp [fromBlocks_multiply])
 
+/-- For an invertible matrix `u`, the block diagonal matrix `u ⊕ u⁻¹` is
+`U(u - 1) · L(1) U(u⁻¹ - 1) L(1)⁻¹ · L(1 - u)`. The off-diagonal blocks `u - 1`, `u⁻¹ - 1` and
+`1 - u` vanish modulo every ideal modulo which `u` is the identity. -/
+theorem fromBlocksGL_inv_eq_upperBlockGL_sub_one_mul (u : GL m A) :
+    fromBlocksGL (u, u⁻¹) = upperBlockGL ((u : Matrix m m A) - 1) *
+      (lowerBlockGL 1 * upperBlockGL ((↑u⁻¹ : Matrix m m A) - 1) * (lowerBlockGL 1)⁻¹) *
+        lowerBlockGL (1 - (u : Matrix m m A)) :=
+  Units.ext (by simp [fromBlocks_multiply, sub_eq_add_neg, add_mul, mul_add, add_assoc, add_comm,
+    add_left_comm])
+
 /-- **Whitehead's lemma.** For an invertible matrix `u`, the block diagonal matrix `u ⊕ u⁻¹` is
 elementary, by the factorization `TauCeti.fromBlocksGL_inv_eq_upperBlockGL_mul` into block
 unipotent matrices. -/
@@ -1025,13 +1038,9 @@ stabilized conjugate `g e g⁻¹ ⊕ 1` is elementary, being `(g ⊕ g⁻¹) (e 
 theorem fromBlocksGL_conj_mem_elementarySubgroup (g : GL m A) {e : GL m A}
     (he : e ∈ elementarySubgroup m A) :
     fromBlocksGL (g * e * g⁻¹, 1) ∈ elementarySubgroup (m ⊕ m) A := by
-  have h : fromBlocksGL (g * e * g⁻¹, 1) =
-      fromBlocksGL (g, g⁻¹) * fromBlocksGL (e, 1) * (fromBlocksGL (g, g⁻¹))⁻¹ := by
-    rw [← map_inv, ← map_mul, ← map_mul]
-    simp
   have he' : fromBlocksGL (e, 1) ∈ elementarySubgroup (m ⊕ m) A :=
     map_elementarySubgroup_le_elementarySubgroup ⟨e, he, rfl⟩
-  rw [h]
+  rw [fromBlocksGL_conj_one g e g⁻¹]
   exact mul_mem (mul_mem (fromBlocksGL_inv_mem_elementarySubgroup g) he')
     (inv_mem (fromBlocksGL_inv_mem_elementarySubgroup g))
 

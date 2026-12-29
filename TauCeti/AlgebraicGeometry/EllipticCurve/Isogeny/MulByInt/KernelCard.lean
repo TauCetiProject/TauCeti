@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.PrimeKernel
 -- Proof-only: rationality of torsion over an algebraically closed base.
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Torsion.AlgClosed
+-- Proof-only: `deg [n] = n ²`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Degree
 -- Proof-only: `sepDeg [n] = n ²` for `n` invertible in the base field.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Separability
 
@@ -51,6 +53,7 @@ closure of the pulled-back field, so that is where the torsion difference lives.
   rather than `(ℓ : ℤ).natAbs ^ 2`.
 * `WeierstrassCurve.finite_torsionBy`: finiteness of `E[n]` for nonzero `n`, read on
   `W.toAffine.Point` itself rather than on the trivial base change `W⁄K`.
+* `WeierstrassCurve.natCard_torsionBy_le_natAbs_sq`: `#E[n] ≤ n ²` for nonzero `n`, over any field.
 
 Of the three steps of the argument sketched above, the torsion difference is public: it holds
 over any extension, with no rationality, and bounds the separable degree of `[n]` by the geometric
@@ -217,6 +220,14 @@ theorem finite_torsionBy [DecidableEq K] {n : ℤ} (hn : n ≠ 0) :
     Finite (AddSubgroup.torsionBy W.toAffine.Point n) := by
   have h := W.toAffine.finite_torsionBy hn
   rwa [Affine.baseChange_self] at h
+
+/-- **An elliptic curve has at most `n²` points of order dividing `n`**, for nonzero `n`, over any
+field. -/
+theorem natCard_torsionBy_le_natAbs_sq [DecidableEq K] {n : ℤ} (hn : n ≠ 0) :
+    Nat.card (AddSubgroup.torsionBy W.toAffine.Point n) ≤ n.natAbs ^ 2 := by
+  have h := (TauCeti.Isogeny.mulByIntIsogenyOfNeZero W.toAffine hn).card_ker_le_degree
+  rwa [TauCeti.Isogeny.ker_mulByIntIsogeny_eq_torsionBy, Affine.baseChange_self,
+    TauCeti.Isogeny.degree_mulByIntIsogenyOfNeZero] at h
 
 end WeierstrassCurve
 

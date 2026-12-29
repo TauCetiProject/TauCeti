@@ -127,11 +127,9 @@ every `α (X i)` has total degree at most one. -/
 def affineSubgroup : Subgroup (MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R) where
   carrier := {α | ∀ i, (α (X i)).totalDegree ≤ 1}
   one_mem' i := TauCeti.totalDegree_X_le i
-  mul_mem' {α β} hα hβ i := by
-    have h : (α * β) (X i) = aeval (fun j ↦ α (X j)) (β (X i)) :=
-      DFunLike.congr_fun (aeval_unique (α : MvPolynomial σ R →ₐ[R] MvPolynomial σ R)) _
-    rw [h]
-    exact (totalDegree_aeval_le (D := 1) _ fun j _ ↦ hα j).trans (by simpa using hβ i)
+  mul_mem' {α β} hα hβ i :=
+    (totalDegree_algHom_apply_le (D := 1) α.toAlgHom (β (X i)) fun j _ ↦ hα j).trans <| by
+      simpa using hβ i
   inv_mem' {α} hα i := by
     -- `α⁻¹` is the inverse of a linear automorphism followed by a translation.
     let t : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.Measure.AE
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.Energy
@@ -15,6 +16,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # The Cauchy–Riemann section of a map between almost complex manifolds
@@ -35,7 +37,9 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
   vanishes exactly when `u` is pseudoholomorphic there in the sense of
   `TauCeti.IsPseudoholomorphicAt` (`TauCeti.cauchyRiemannSection_eq_zero_iff`), and a
   differentiable map is pseudoholomorphic exactly when its Cauchy–Riemann section vanishes
-  everywhere (`TauCeti.isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero`).
+  everywhere (`TauCeti.isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero`). For a map of
+  class `C¹` it is enough that it vanishes almost everywhere
+  (`TauCeti.isPseudoholomorphic_iff_ae_cauchyRiemannSection_eq_zero`).
   Differentiability cannot be dropped: Mathlib's `mfderiv` is `0` where `u` is not
   differentiable, so there `∂bar_J u` is `0` as well
   (`TauCeti.cauchyRiemannSection_eq_zero_of_not_mdifferentiableAt`).
@@ -90,6 +94,7 @@ convention of McDuff–Salamon; the operator `du + J ∘ du ∘ j` used by Wendl
 
 public section
 
+open Bundle Filter
 open scoped Manifold ContDiff Topology
 
 noncomputable section
@@ -226,6 +231,38 @@ theorem isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero (hu : MDiffe
     IsPseudoholomorphic j J u ↔ ∀ x, cauchyRiemannSection j J u x = 0 := by
   rw [isPseudoholomorphic_iff]
   exact forall_congr' fun x ↦ (cauchyRiemannSection_eq_zero_iff (hu x)).symm
+
+/-- **The Cauchy–Riemann equation almost everywhere.** A map of class `C¹` is pseudoholomorphic
+exactly when its Cauchy–Riemann section vanishes almost everywhere. -/
+theorem isPseudoholomorphic_iff_ae_cauchyRiemannSection_eq_zero [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (hu : ContMDiff I I' 1 u) :
+    IsPseudoholomorphic j J u ↔ ∀ᶠ x in Manifold.ae I M, cauchyRiemannSection j J u x = 0 := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have : IsManifold I' 1 M' := .of_le (n := ∞) (by simp)
+  have hd := hu.mdifferentiable one_ne_zero
+  refine ⟨fun h ↦ .of_forall ((isPseudoholomorphic_iff_forall_cauchyRiemannSection_eq_zero hd).1 h),
+    fun h ↦ isPseudoholomorphic_iff.2 fun x ↦
+      isPseudoholomorphicAt_iff_mfderiv.2 ⟨hd x, fun v ↦ ?_⟩⟩
+  -- Both sides of `du (j v) = J (du v)` are continuous in the tangent vector `v`, as sections of
+  -- the pullback of `TM'` to `TM`.
+  have hT := hu.continuous_tangentMap le_rfl
+  let g : C(TangentBundle I M, M') :=
+    ⟨fun p ↦ u p.proj, hu.continuous.comp (FiberBundle.continuous_proj E (TangentSpace I))⟩
+  have ha : Continuous fun p ↦ TotalSpace.mk' E' (E := g *ᵖ (TangentSpace I' : M' → Type _)) p
+      (mfderiv I I' u p.proj (j p.proj p.snd)) :=
+    (inducing_pullbackTotalSpaceEmbedding E' _ g).continuous_iff.2 (continuous_id.prodMk
+      (hT.comp (j.contMDiff_apply (V := fun p : TangentBundle I M ↦ p.snd)
+        (contMDiff_id (n := 0))).continuous))
+  have hb : Continuous fun p ↦ TotalSpace.mk' E' (E := g *ᵖ (TangentSpace I' : M' → Type _)) p
+      (J (u p.proj) (mfderiv I I' u p.proj p.snd)) :=
+    (inducing_pullbackTotalSpaceEmbedding E' _ g).continuous_iff.2 (continuous_id.prodMk
+      ((J.contMDiff_apply (V := fun p : TangentBundle I' M' ↦ p.snd)
+        (contMDiff_id (n := 0))).continuous.comp hT))
+  -- They agree over a dense set of base points.
+  refine (ha.continuousAt (x := ⟨x, v⟩)).section_eq_of_frequently_eq hb.continuousAt
+    ((mem_closure_iff_frequently.1 (((Manifold.dense_of_mem_ae h).preimage
+      (FiberBundle.isOpenMap_proj E (TangentSpace I : M → Type _))) ⟨x, v⟩)).mono fun p hp ↦ ?_)
+  exact ((cauchyRiemannSection_eq_zero_iff (hd p.proj)).1 hp).mfderiv_apply_commute _
 
 /-- Reversing both almost complex structures does not change the Cauchy–Riemann section. -/
 @[simp]

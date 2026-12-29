@@ -46,6 +46,8 @@ paths converge as soon as those of the stopped paths do, for arbitrarily large `
 * `Filter.Frequently.cadlag_tendstoInDistribution_of_restrictUnit` and
   `AEMeasurable.cadlag_tendstoInDistribution_iff_restrictUnit`: the same statements for random
   paths, which may be defined on different probability spaces.
+* `MeasureTheory.TendstoInDistribution.cadlag_restrictUnit`: convergence in distribution of random
+  paths passes to the restrictions to `[0, t]`, if the limit is almost surely continuous at `t`.
 
 ## References
 
@@ -154,6 +156,17 @@ theorem _root_.Filter.Frequently.cadlag_tendstoInDistribution_of_restrictUnit
       (fun _ ↦ (measurable_restrictUnit t).aemeasurable)
       (measurable_restrictUnit t).aemeasurable).1⟩
 
+/-- If random càdlàg paths converge in distribution for the J1 topology, so do their rescaled
+restrictions to `[0, t]`, provided that the limit is almost surely continuous at `t`. For `t = 0`
+this always holds, and the restrictions are the constant paths at the initial values. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.cadlag_restrictUnit
+    (h : TendstoInDistribution X L Z μ μ') {t : ℝ≥0} (ht : ∀ᵐ ω ∂μ', ContinuousAt (Z ω) t) :
+    TendstoInDistribution (fun i ω ↦ restrictUnit t (X i ω)) L (fun ω ↦ restrictUnit t (Z ω))
+      μ μ' :=
+  h.comp_of_ae_continuousAt (fun _ ↦ (measurable_restrictUnit t).aemeasurable) <|
+    ((ae_map_iff h.aemeasurable_limit (measurableSet_setOf_continuousAt t)).2 ht).mono
+      fun _ ↦ continuousAt_restrictUnit
+
 /-- **Convergence in distribution through restrictions** (Billingsley, Theorem 16.7). If `Z` is
 almost everywhere measurable, then random càdlàg paths `X i` converge in distribution to `Z` exactly
 when, for every time `t > 0` at which `Z` is almost surely continuous, their rescaled restrictions
@@ -162,17 +175,12 @@ theorem _root_.AEMeasurable.cadlag_tendstoInDistribution_iff_restrictUnit
     (hZ : AEMeasurable Z μ') :
     TendstoInDistribution X L Z μ μ' ↔ ∀ t, 0 < t → (∀ᵐ ω ∂μ', ContinuousAt (Z ω) t) →
       TendstoInDistribution (fun i ↦ restrictUnit t ∘ X i) L (restrictUnit t ∘ Z) μ μ' := by
-  have hae (t : ℝ≥0) : (∀ᵐ x : Cadlag E ∂μ'.map Z, ContinuousAt x t) ↔
-      ∀ᵐ ω ∂μ', ContinuousAt (Z ω) t := ae_map_iff hZ (measurableSet_setOf_continuousAt t)
-  refine ⟨fun h t ht0 ht ↦ ?_, fun h ↦ ?_⟩
-  · refine (tendstoInDistribution_comp_iff_tendsto_map h.forall_aemeasurable hZ
-      (fun _ ↦ (measurable_restrictUnit t).aemeasurable)
-      (measurable_restrictUnit t).aemeasurable).2 ?_
-    exact tendsto_iff_tendsto_map_restrictUnit.1 h.tendsto t ht0 (by simpa using (hae t).2 ht)
-  · refine Filter.Frequently.cadlag_tendstoInDistribution_of_restrictUnit
-      (frequently_atTop.2 fun T ↦ ?_)
-    obtain ⟨t, ht, hTt⟩ := (dense_setOf_ae_continuousAt (μ'.map Z)).exists_gt T
-    exact ⟨t, hTt.le, h t (pos_of_gt hTt) ((hae t).1 ht)⟩
+  refine ⟨fun h t _ ht ↦ h.cadlag_restrictUnit ht, fun h ↦ ?_⟩
+  refine Filter.Frequently.cadlag_tendstoInDistribution_of_restrictUnit
+    (frequently_atTop.2 fun T ↦ ?_)
+  obtain ⟨t, ht, hTt⟩ := (dense_setOf_ae_continuousAt (μ'.map Z)).exists_gt T
+  exact ⟨t, hTt.le, h t (pos_of_gt hTt)
+    ((ae_map_iff hZ (measurableSet_setOf_continuousAt t)).1 ht)⟩
 
 end RandomPaths
 

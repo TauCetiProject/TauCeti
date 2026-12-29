@@ -89,6 +89,8 @@ of `u`.
   every element some positive power of which it contains.
 * `Subring.mem_of_pow_sub_mem_of_isIntegrallyClosedIn`: it also contains every `a` with
   `a ^ n - a` in it for some `n > 1`.
+* `IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero` gives a divisibility criterion for
+  integral closedness using nonzerodivisor denominators.
 * `IsIntegrallyClosed.dvd_of_eval_scaleRoots_eq_zero`: in an integrally closed domain, if `a / b`
   is a root of a monic polynomial `p`, in the form `(p.scaleRoots b)(a) = 0`, then `b ∣ a`.
 * `TauCeti.exists_eq_mul_of_pow_eq_mul_pow`: in an integrally closed domain, an `e`-th root `b`
@@ -418,6 +420,23 @@ theorem Function.LeftInverse.isIntegrallyClosed {R A : Type*} [CommRing R] [Comm
     (h : Function.LeftInverse π i) : IsIntegrallyClosed R :=
   h.isIntegrallyClosed_of_nonZeroDivisors_le
     (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective i h.injective)
+
+open Polynomial in
+/-- A commutative ring is integrally closed if, for each monic polynomial and each
+nonzerodivisor denominator, the cleared equation forces divisibility of the numerator. -/
+theorem IsIntegrallyClosed.of_dvd_of_eval_scaleRoots_eq_zero {R : Type*} [CommRing R]
+    (hd : ∀ {p : R[X]}, p.Monic → ∀ {a b : R}, b ∈ nonZeroDivisors R →
+      (p.scaleRoots b).eval a = 0 → b ∣ a) : IsIntegrallyClosed R := by
+  refine (isIntegrallyClosed_iff (FractionRing R)).mpr fun {z} ⟨p, hp, hz⟩ ↦ ?_
+  obtain ⟨⟨a, b⟩, hzb⟩ := IsLocalization.surj (nonZeroDivisors R) z
+  dsimp only at hzb
+  have h : (p.scaleRoots b.val).eval a = 0 := by
+    apply IsFractionRing.injective R (FractionRing R)
+    rw [← eval₂_at_apply, map_zero, ← hzb, mul_comm]
+    exact scaleRoots_eval₂_eq_zero _ hz
+  obtain ⟨c, hc⟩ := hd hp b.property h
+  refine ⟨c, (IsLocalization.map_units (FractionRing R) b).mul_right_cancel ?_⟩
+  rw [hzb, ← map_mul, mul_comm, ← hc]
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsIntegrallyClosed R]
 

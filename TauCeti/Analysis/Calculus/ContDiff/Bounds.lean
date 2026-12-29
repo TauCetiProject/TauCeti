@@ -112,6 +112,8 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContDiff.norm_iteratedFDeriv_sq_sub_self_le_two_pow`: the resulting bound for `f ^ 2 - f`.
 * `ContDiffAt.norm_iteratedFDeriv_smul_const_le`: the order-`k` derivative of `y ↦ f y • v` is at
   most that of `f` times `‖v‖`.
+* `ContDiffWithinAt.norm_iteratedFDerivWithin_smul_const`: the exact norm formula for a
+  scalar function times a fixed vector on a set of unique differentiability.
 * `ContDiffAt.norm_iteratedFDeriv_smul_const`: for `𝕜`-valued `f`, it equals that of `f` times
   `‖v‖`.
 * `ContDiff.norm_iteratedFDeriv_comp_const_smul_le`: rescaling the variable by `c` with
@@ -145,9 +147,10 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   a compact set `K` turns derivative bounds `‖Dʲ f x‖ ≤ Dʲ` at points with `f x ∈ K` into bounds
   `(A D)ʲ`, with one constant `A` for all of `K`;
   `IsCompact.exists_norm_iteratedDeriv_comp_le_mul_pow` is the same for curves.
-* `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact`: if `f` has bounded derivatives of
-  orders `1, …, m` and values in a compact subset of an open set on which `g` is `C^m`, then
-  `g ∘ f` has bounded derivatives of order at most `m`.
+* `IsCompact.exists_bound_iteratedFDeriv_comp`: if `g` is `C^m` on an open set containing a
+  compact set `K`, one constant bounds the derivatives of order at most `m` of `g ∘ f` at `x`, for
+  all `f` which are `C^m` at `x` with `f x ∈ K` and derivatives of orders `1, …, m` at `x` bounded
+  by `C`.
 * `ContDiff.exists_forall_norm_iteratedFDeriv_le_mul_pow_of_eq_pow_smul`: a function
   `h^n • Q (p, h)` with `Q` of class `C^k` has derivatives in `p` through order `k` bounded by
   `C |h|^n`, uniformly for `p` in a compact set and `h` in a bounded interval.
@@ -707,14 +710,25 @@ theorem ContDiffAt.norm_iteratedFDeriv_smul_const_le {A : Type*} [NormedRing A]
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg v) fun z ↦ ?_
   simpa [mul_comm] using norm_smul_le z v
 
+/-- On a set of unique differentiability, multiplying a scalar function by a fixed vector
+scales the norm of its order-`k` derivative within the set by the norm of the vector. -/
+theorem ContDiffWithinAt.norm_iteratedFDerivWithin_smul_const {f : E → 𝕜} {k : ℕ}
+    {s : Set E} {x : E} (hf : ContDiffWithinAt 𝕜 k f s x) (hs : UniqueDiffOn 𝕜 s)
+    (hx : x ∈ s) (v : F) :
+    ‖iteratedFDerivWithin 𝕜 k (fun y ↦ f y • v) s x‖ =
+      ‖iteratedFDerivWithin 𝕜 k f s x‖ * ‖v‖ := by
+  rw [iteratedFDerivWithin_smul_const_apply hf hs hx,
+    ← ContinuousMultilinearMap.norm_smulRight]
+  -- `ContinuousMultilinearMap.smulRight` is this composition by definition.
+  rfl
+
 /-- The order-`k` derivative of `y ↦ f y • v` at `x`, for a `𝕜`-valued `f` that is `C^k` at `x`
 and a fixed vector `v`, has norm that of `f` times `‖v‖`. -/
 theorem ContDiffAt.norm_iteratedFDeriv_smul_const {f : E → 𝕜} {k : ℕ} {x : E}
     (hf : ContDiffAt 𝕜 k f x) (v : F) :
     ‖iteratedFDeriv 𝕜 k (fun y ↦ f y • v) x‖ = ‖iteratedFDeriv 𝕜 k f x‖ * ‖v‖ := by
-  rw [iteratedFDeriv_smul_const_apply hf, ← ContinuousMultilinearMap.norm_smulRight]
-  -- `ContinuousMultilinearMap.smulRight` is this composition by definition.
-  rfl
+  simpa only [iteratedFDerivWithin_univ] using
+    hf.contDiffWithinAt.norm_iteratedFDerivWithin_smul_const uniqueDiffOn_univ (mem_univ x) v
 
 open Asymptotics in
 /-- **Asymptotic bounds on the derivatives of a bilinear expression.** Along any filter, if the
@@ -935,27 +949,27 @@ theorem _root_.IsCompact.exists_norm_iteratedDeriv_comp_le_mul_pow {g : F → G}
   exact hA σ t hσK hσ D (fun i hi₁ hi ↦ by
     rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]; exact hD i hi₁ hi) j hj₁ hj
 
-/-- If `f` is `C^m` with derivatives of orders `1, …, m` bounded by `C`, and its values lie in a
-compact subset `K` of an open set `U` on which `g` is `C^m`, then the derivatives of `g ∘ f` of
-order `≤ m` are bounded. -/
-theorem exists_bound_iteratedFDeriv_comp_of_isCompact {g : F → G} {f : E → F} {m : ℕ}
-    {U K : Set F} (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U)
-    (hf : ContDiff 𝕜 m f) (hfK : ∀ x, f x ∈ K) {C : ℝ}
-    (hC : ∀ i, 1 ≤ i → i ≤ m → ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) :
-    ∃ C', ∀ i ≤ m, ∀ x, ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ C' := by
-  obtain ⟨A, hA₁, hA⟩ := hK.exists_norm_iteratedFDeriv_comp_le_mul_pow (E := E) hU hKU hg
-  obtain ⟨B, -, hB⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
+/-- **Composition bounds over a compact set, uniform in the inner map.** Let `g` be `C^m` on an
+open set `U` containing a compact set `K`. For every `C` there is one constant that bounds the
+derivatives of order `≤ m` of `g ∘ f` at `x`, for every normed space `E`, every `f : E → F` and
+every point `x` at which `f` is `C^m`, has its value in `K` and has derivatives of orders
+`1, …, m` bounded by `C`. The constant depends on `g`, `K`, `m` and `C` only. -/
+theorem _root_.IsCompact.exists_bound_iteratedFDeriv_comp {g : F → G} {m : ℕ} {U K : Set F}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U) (C : ℝ) :
+    ∃ C', ∀ {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : E → F} {x : E},
+      f x ∈ K → ContDiffAt 𝕜 m f x →
+      (∀ i, 1 ≤ i → i ≤ m → ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) →
+      ∀ i ≤ m, ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ C' := by
+  obtain ⟨B, hB₀, hB⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
   have hD : 1 ≤ max 1 C := le_max_left _ _
-  refine ⟨max B ((A * max 1 C) ^ m), fun i hi x ↦ ?_⟩
-  rcases Nat.eq_zero_or_pos i with rfl | hi₁
-  · have h := hB 0 (Nat.zero_le m) (f x) (hfK x)
-    rw [norm_iteratedFDeriv_zero] at h ⊢
-    exact h.trans (le_max_left _ _)
-  calc ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ (A * max 1 C) ^ i :=
-        hA f x (hfK x) hf.contDiffAt (max 1 C) (fun j hj₁ hj ↦ (hC j hj₁ hj x).trans
-          ((le_max_right 1 C).trans (le_self_pow₀ hD (by omega)))) i hi₁ hi
-    _ ≤ (A * max 1 C) ^ m := pow_le_pow_right₀ (one_le_mul_of_one_le_of_one_le hA₁ hD) hi
-    _ ≤ max B ((A * max 1 C) ^ m) := le_max_right _ _
+  refine ⟨m.factorial * B * max 1 C ^ m, fun {E} _ _ {f x} hx hf hC i hi ↦ ?_⟩
+  calc ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ i.factorial * B * max 1 C ^ i :=
+        norm_iteratedFDeriv_comp_le_of_contDiffAt
+          ((hg.contDiffAt (hU.mem_nhds (hKU hx))).of_le (by exact_mod_cast hi))
+          (hf.of_le (by exact_mod_cast hi)) (fun j hj ↦ hB j (hj.trans hi) (f x) hx)
+          fun j hj₁ hj ↦ (hC j hj₁ (hj.trans hi)).trans
+            ((le_max_right 1 C).trans (le_self_pow₀ hD (by omega)))
+    _ ≤ m.factorial * B * max 1 C ^ m := by gcongr
 
 /-- On a compact set `K`, the derivatives of order at most `n` of finitely many `C^n` maps
 `f i`, `i ∈ s`, are bounded by a single nonnegative constant. -/

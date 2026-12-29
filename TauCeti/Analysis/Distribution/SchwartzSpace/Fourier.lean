@@ -13,6 +13,7 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.SchwartzSpace.SingularWeight
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
@@ -70,6 +71,12 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 
 Inverse transforms of compactly supported Schwartz frequency data are dense in Bochner `Lᵖ`
 at every finite exponent at least one, providing test inputs for sharp frequency cutoffs.
+
+For an arbitrary Schwartz multiplier, `SchwartzMap.dyadicPiece` takes the inverse transform
+after dilation by `2 ^ n` and amplitude scaling by `2 ^ (-n * α)`. Its absolute moment of order
+`β` scales by `2 ^ (n * (β - α))`. In particular, for `0 ≤ β < α` these moments are summable.
+This controls weighted kernel norms when reconstructing a low-frequency multiplier from
+dilates of one annular piece.
 
 ## Main declarations
 
@@ -888,6 +895,61 @@ theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductS
     [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
     𝓕 (f.dilate hc) y = |c ^ Module.finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
   rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
+
+section DyadicPiece
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The inverse Fourier transform of a Schwartz multiplier dilated by `2 ^ n`
+and weighted by `(2 ^ n) ^ (-α)`. No support condition is imposed on the multiplier. -/
+noncomputable def dyadicPiece (α : ℝ) (k : 𝓢(E, F)) (n : ℕ) : 𝓢(E, F) :=
+  (((2 : ℝ) ^ n) ^ (-α) : ℝ) •
+    (𝓕⁻ (k.dilate (show (2 : ℝ) ^ n ≠ 0 from by positivity)))
+
+/-- Formula for the kernel of the amplitude-weighted dilation. -/
+theorem dyadicPiece_def (α : ℝ) (k : 𝓢(E, F)) (n : ℕ) :
+    dyadicPiece α k n = (((2 : ℝ) ^ n) ^ (-α) : ℝ) •
+      (𝓕⁻ (k.dilate (show (2 : ℝ) ^ n ≠ 0 from by positivity))) := (rfl)
+
+/-- Fourier transformation recovers the amplitude-weighted dilation of the multiplier. -/
+@[simp]
+theorem fourier_dyadicPiece [CompleteSpace F] (α : ℝ) (k : 𝓢(E, F)) (n : ℕ) (ξ : E) :
+    𝓕 (dyadicPiece α k n : E → F) ξ = (((2 : ℝ) ^ n) ^ (-α) : ℝ) • k (((2 : ℝ) ^ n) • ξ) := by
+  rw [← SchwartzMap.fourier_coe, dyadicPiece_def, FourierTransform.fourier_smul,
+    fourier_fourierInv_eq, smul_apply, SchwartzMap.dilate_apply]
+
+/-- Scaling law for the totalized integral, valid for all real orders. If the integrand
+is not integrable the integral is zero by convention. For genuine finite moments see
+`summable_moment_dyadicPiece`. -/
+theorem integral_moment_dyadicPiece (α β : ℝ) (k : 𝓢(E, F)) (n : ℕ) :
+    (∫ x, ‖x‖ ^ β * ‖dyadicPiece α k n x‖) =
+      ((2 : ℝ) ^ (β - α)) ^ n * ∫ x, ‖x‖ ^ β * ‖𝓕⁻ k x‖ := by
+  have hd : 0 < (2 : ℝ) ^ n := by positivity
+  simp only [dyadicPiece_def, smul_apply, norm_smul, Real.norm_of_nonneg
+    (Real.rpow_nonneg hd.le (-α)), SchwartzMap.fourierInv_coe, SchwartzMap.coe_dilate]
+  simp_rw [mul_left_comm (‖_‖ ^ β) (((2 : ℝ) ^ n) ^ (-α))]
+  rw [integral_const_mul, TauCeti.integral_norm_rpow_mul_norm_fourierInv_comp_smul _ _ hd.ne',
+    abs_of_pos hd, ← mul_assoc, ← Real.rpow_add hd,
+    neg_add_eq_sub, ← Real.rpow_pow_comm (by norm_num : (0 : ℝ) ≤ 2)]
+
+/-- When `β < α`, the absolute `β`-moments of the kernels are finite and summable for
+`β > -dim E`. The nonnegative case includes the zeroth moment in dimension zero. -/
+theorem summable_moment_dyadicPiece {α β : ℝ}
+    (hβ : 0 ≤ β ∨ -(Module.finrank ℝ E : ℝ) < β) (h : β < α) (k : 𝓢(E, F)) :
+    (∀ n, Integrable (fun x ↦ ‖x‖ ^ β * ‖dyadicPiece α k n x‖)) ∧
+    Summable fun n ↦ ∫ x, ‖x‖ ^ β * ‖dyadicPiece α k n x‖ := by
+  refine ⟨fun n ↦ ?_, ?_⟩
+  · rcases hβ with hβ | hβ
+    · exact (dyadicPiece α k n).integrable_norm_rpow_mul_norm hβ
+    · simpa only [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] using
+        ((dyadicPiece α k n).integrable_norm_rpow_smul_of_neg_finrank_lt volume hβ).norm
+  simp_rw [integral_moment_dyadicPiece]
+  exact (summable_geometric_of_lt_one (by positivity)
+    (Real.rpow_lt_one_of_one_lt_of_neg one_lt_two (sub_neg.mpr h))).mul_right _
+
+end DyadicPiece
 
 end SchwartzMap
 

@@ -30,10 +30,13 @@ are the positive-degree counterparts of `explicitRes0_eq_explicitMap0` and
 to a subgroup `T` of `S` gives zero exactly when restricting it to the image of `T` in `G` does
 (`Subgroup.explicitRes1_explicitRes1_eq_zero_iff`). If `φ : H → G` maps a subgroup `T` into a
 subgroup `S`, pullback along `φ` sends classes restricting to zero on `S` to classes restricting
-to zero on `T` (`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le`). Pullback
+to zero on `T` (`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le`), and for a
+bijective coefficient map the pullback restricts to zero on `T` exactly when the class restricts to
+zero on `φ(T)` (`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_iff`). Pullback
 along an isomorphism onto a subgroup `S` followed by its inclusion, with a continuous bijective
 coefficient map, vanishes exactly when restriction to `S` does
-(`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`).
+(`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`); in degree two the same holds for a topological
+isomorphism of coefficients (`explicitMap2_eq_zero_iff_explicitRes2_eq_zero`).
 For trivial actions, `H1EquivOfSmulEqSelf_explicitMap1` describes the pullback on characters: the
 character `χ : G → M` goes to `f ∘ χ ∘ φ : H → N`.
 On `H²`, restriction to `S` followed by pullback along the inclusion `T ≤ S` is restriction to `T`
@@ -691,22 +694,6 @@ theorem explicitRes1_comp (S : Subgroup G) (T : Subgroup S) :
     (ContinuousMonoidHom.id_subgroupSubtype_smul M T) (fun _ _ => rfl)).symm
 
 variable {G M} in
-/-- **Restriction in two steps detects vanishing on the image.** For a subgroup `S` of `G` and a
-subgroup `T` of `S`, a class of `H¹(G, M)` restricts to zero on `T` through `S` exactly when it
-restricts to zero on the image of `T` in `G`. -/
-theorem _root_.Subgroup.explicitRes1_explicitRes1_eq_zero_iff (S : Subgroup G) (T : Subgroup S)
-    (x : H1 G M) :
-    explicitRes1 S M T (explicitRes1 G M S x) = 0 ↔ explicitRes1 G M (T.map S.subtype) x = 0 := by
-  induction x using QuotientAddGroup.induction_on with
-  | H z =>
-    simp only [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff, groupCohomology.IsCoboundary₁,
-      cocyclesMap1_apply, AddMonoidHom.id_apply, TauCeti.ContinuousMonoidHom.subgroupSubtype_apply,
-      Subgroup.mk_smul, Subtype.forall, Subgroup.mem_map, Subgroup.coe_subtype,
-      forall_exists_index, and_imp]
-    exact exists_congr fun m ↦ ⟨fun h a b hb hT hba ↦ by subst hba; exact h b hb hT,
-      fun h a ha hT ↦ h a a ha hT rfl⟩
-
-variable {G M} in
 /-- **Pullback preserves vanishing on compatible subgroups.** If `φ : H → G` maps a subgroup `T`
 of `H` into a subgroup `S` of `G`, then pulling back along a compatible pair `(φ, f)` a class of
 `H¹(G, M)` whose restriction to `S` vanishes gives a class whose restriction to `T` vanishes. For
@@ -728,6 +715,44 @@ theorem _root_.ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_of_map_le
     (ContinuousMonoidHom.id_subgroupSubtype_smul N T) (ContinuousMonoidHom.subgroupSubtype S)
     (AddMonoidHom.id M) continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M S) φT f hf
     (fun t ↦ hequiv t) rfl rfl, ← explicitRes1_eq_explicitMap1, hc, map_zero]
+
+variable {G M} in
+/-- **Vanishing of a pullback on a subgroup is vanishing on its image.** Let `φ : H → G` be a
+continuous homomorphism, `f : M → N` a continuous bijection of coefficient modules compatible with
+`φ`, and `T` a subgroup of `H`. The pullback along `(φ, f)` of a class of `H¹(G, M)` restricts to
+zero on `T` exactly when the class restricts to zero on `φ(T)`. The map `φ` need not be
+injective. -/
+theorem _root_.ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_iff
+    {H : Type uH} [Group H] [TopologicalSpace H]
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+    [DistribMulAction H N] [ContinuousSMul H N] (φ : H →ₜ* G) {f : M →+ N}
+    (hf : Function.Bijective f) (hcont : Continuous f)
+    (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (T : Subgroup H) {c : H1 G M} :
+    explicitRes1 H N T (explicitMap1 G M H N φ f hcont hequiv c) = 0 ↔
+      explicitRes1 G M (T.map (φ : H →* G)) c = 0 := by
+  refine ⟨fun hc ↦ ?_, φ.explicitRes1_explicitMap1_eq_zero_of_map_le f hcont hequiv le_rfl⟩
+  induction c using QuotientAddGroup.induction_on with
+  | H z =>
+    rw [explicitMap1_mk, explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hc
+    rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff]
+    -- A coboundary of `N` on `T` comes from one of `M` on `φ(T)`, since `f` is bijective.
+    obtain ⟨n, hn⟩ := hc
+    obtain ⟨m, rfl⟩ := hf.2 n
+    refine ⟨m, ?_⟩
+    rintro ⟨_, h, hh, rfl⟩
+    apply hf.1
+    simpa [cocyclesMap1_apply, Subgroup.smul_def, hequiv] using hn ⟨h, hh⟩
+
+variable {G M} in
+/-- **Restriction in two steps detects vanishing on the image.** For a subgroup `S` of `G` and a
+subgroup `T` of `S`, a class of `H¹(G, M)` restricts to zero on `T` through `S` exactly when it
+restricts to zero on the image of `T` in `G`. -/
+theorem _root_.Subgroup.explicitRes1_explicitRes1_eq_zero_iff (S : Subgroup G) (T : Subgroup S)
+    (x : H1 G M) :
+    explicitRes1 S M T (explicitRes1 G M S x) = 0 ↔ explicitRes1 G M (T.map S.subtype) x = 0 := by
+  rw [explicitRes1_eq_explicitMap1 G M S, ← ContinuousMonoidHom.coe_subgroupSubtype S]
+  exact (ContinuousMonoidHom.subgroupSubtype S).explicitRes1_explicitMap1_eq_zero_iff
+    Function.bijective_id continuous_id _ T
 
 variable {G M} in
 /-- **Pullback along an isomorphism onto a subgroup detects restriction to that subgroup.** If
@@ -791,6 +816,34 @@ theorem explicitRes2_eq_explicitMap2 (S : Subgroup G) [ContinuousMul G] [Continu
       explicitMap2 G M S M (ContinuousMonoidHom.subgroupSubtype S) (AddMonoidHom.id M)
         continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M S) := by
   rfl
+
+variable {G M} in
+/-- **Pullback along an isomorphism onto a subgroup detects restriction to that subgroup**, in
+degree two. If `φ : H → G` is a continuous isomorphism `e : H ≃ₜ* S` onto a subgroup `S` of `G`
+followed by the inclusion, and `f : M ≃ N` is a compatible topological isomorphism of coefficient
+modules, then a class of `H²(G, M)` pulls back to zero along `(φ, f)` exactly when its restriction
+to `S` vanishes. -/
+theorem explicitMap2_eq_zero_iff_explicitRes2_eq_zero [ContinuousMul G]
+    {H : Type uH} [Group H] [TopologicalSpace H] [ContinuousMul H]
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction H N] [ContinuousSMul H N]
+    {S : Subgroup G} [ContinuousMul S] (e : H ≃ₜ* S) {φ : H →ₜ* G}
+    (hφ : φ = (ContinuousMonoidHom.subgroupSubtype S).comp e.toContinuousMonoidHom) (f : M ≃+ N)
+    (hf : Continuous f) (hf' : Continuous f.symm)
+    (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) {c : H2 G M} :
+    explicitMap2 G M H N φ (f : M →+ N) hf hequiv c = 0 ↔ explicitRes2 G M S c = 0 := by
+  subst hφ
+  -- the inclusion of `S` sends `e h` to its underlying element, which acts on `M` as `e h` does
+  have hequiv' (h : H) (m : M) : f (e h • m) = h • f m := hequiv h m
+  have hcomp := DFunLike.congr_fun (explicitMap2_comp G M S M
+    (ContinuousMonoidHom.subgroupSubtype S) (.id M) continuous_id
+    (ContinuousMonoidHom.id_subgroupSubtype_smul M S) H N e.toContinuousMonoidHom
+    f.toAddMonoidHom hf hequiv') c
+  simp only [AddMonoidHom.comp_id, AddMonoidHom.comp_apply, AddEquiv.toAddMonoidHom_eq_coe] at hcomp
+  rw [explicitRes2_eq_explicitMap2,
+    ← (explicitMap2Equiv S M H N e f hf hf' hequiv').map_eq_zero_iff, explicitMap2Equiv_apply]
+  simp only [AddEquiv.toAddMonoidHom_eq_coe]
+  rw [hcomp]
 
 /-- Restricting explicit `H²` first to `S` and then to a subgroup `T` of `S` is restriction
 along the composite inclusion. -/

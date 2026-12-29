@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convolution
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
@@ -318,6 +319,28 @@ theorem volterra_weaklySingular_existsUnique_solution (hα : α < 1) {K : ℝ �
     (ContinuousOn.smul (f := Function.uncurry K) hK continuousOn_const) hg
   simpa only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
     ← mul_assoc] using h
+
+/-- Adding a weakly singular integral with continuous factor `F` to `g` preserves
+the variation bound `O(x^(1-α))` from the initial value on `[0,T]`. -/
+theorem volterra_weaklySingular_exists_norm_sub_zero_le_rpow (hα : α < 1) {F : ℝ → ℝ → E}
+    (hF : ContinuousOn (Function.uncurry F) (volterraTriangle T)) {g y : ℝ → E} {G : ℝ}
+    (hg : ∀ x ∈ Icc 0 T, ‖g x - g 0‖ ≤ G * x ^ (1 - α))
+    (heq : ∀ x ∈ Icc 0 T, y x = g x + ∫ s in 0..x, (x - s) ^ (-α) • F x s) :
+    ∃ C : ℝ, ∀ x ∈ Icc 0 T, ‖y x - y 0‖ ≤ C * x ^ (1 - α) := by
+  obtain ⟨P, hP⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn hF
+  refine ⟨G + P / (1 - α), fun x hx ↦ ?_⟩
+  have hzero : y 0 = g 0 := by simpa using heq 0 (left_mem_Icc.mpr (hx.1.trans hx.2))
+  rw [heq x hx, hzero, add_sub_right_comm, add_mul]
+  refine (norm_add_le _ _).trans (add_le_add (hg x hx) ?_)
+  refine (TauCeti.intervalIntegral.norm_integral_le_of_norm_le_mul_sub_rpow_left
+    (K := P) (u := -α) (by linarith) hx.1 ?_).trans_eq ?_
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
+    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.mpr hs.2) _), mul_comm P]
+    exact mul_le_mul_of_nonneg_left (hP (x, s)
+      (mem_volterraTriangle.mpr ⟨hs.1.le, hs.2, hx.2⟩))
+      (Real.rpow_nonneg (sub_nonneg.mpr hs.2) _)
+  · rw [sub_zero, neg_add_eq_sub]
+    ring
 
 /-! ### The resolvent kernel -/
 

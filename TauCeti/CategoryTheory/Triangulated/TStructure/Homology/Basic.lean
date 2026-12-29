@@ -344,6 +344,17 @@ lemma homologyZeroHomEquivOfIsGE_symm_apply_hom_fromHomologyZero {A : t.heart.Fu
     ((t.homologyZeroHomEquivOfIsGE A Y).symm f).hom ≫ t.fromHomologyZero Y = f :=
   (t.homologyZeroHomEquivOfIsGE A Y).apply_symm_apply f
 
+/-- A map from a nonpositive object to a nonnegative one factors through its map on
+zeroth cohomology. Use this explicitly since simp expands `homologyZero_map_hom` first. -/
+@[reassoc]
+lemma toHomologyZero_map_fromHomologyZero {X Y : C} (f : X ⟶ Y)
+    [t.IsLE X 0] [t.IsGE Y 0] :
+    t.toHomologyZero X ≫ (t.homologyZero.map f).hom ≫ t.fromHomologyZero Y = f := by
+  have hg : t.liftTruncLE f 0 ≫ (t.truncLEι 0).app Y = f := t.liftTruncLE_ι f 0
+  rw [← hg, Functor.map_comp, ObjectProperty.FullSubcategory.comp_hom, Category.assoc,
+    t.fromHomologyZero_naturality, ← t.toHomologyZero_naturality_assoc,
+    t.toHomologyZero_fromHomologyZero_assoc]
+
 end IsGE
 
 section Homological

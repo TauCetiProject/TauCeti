@@ -56,6 +56,8 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
   gradients, including at different points.
 * `TauCeti.gradient_add`: additivity of the gradient at a point of differentiability.
+* `TauCeti.gradient_sum`: the gradient of a finite sum is the sum of the gradients at a point where
+  all summands are differentiable.
 * `TauCeti.gradient_add_const` and `TauCeti.gradient_const_add`: adding a constant does not change
   the gradient.
 * `TauCeti.hasGradientAt_inner_const_left` and `TauCeti.gradient_inner_const_left`: the functional
@@ -183,6 +185,13 @@ theorem gradient_add (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt �
     ∇ (f + g) x = ∇ f x + ∇ g x := by
   apply (toDual 𝕜 F).injective
   simp only [toDual_gradient, map_add, fderiv_add hf hg]
+
+/-- The gradient of a finite sum is the sum of the gradients wherever all summands are
+differentiable. -/
+theorem gradient_sum {ι : Type*} {s : Finset ι} {f : ι → F → 𝕜}
+    (hf : ∀ i ∈ s, DifferentiableAt 𝕜 (f i) x) :
+    ∇ (∑ i ∈ s, f i) x = ∑ i ∈ s, ∇ (f i) x := by
+  simp only [gradient, fderiv_sum hf, map_sum]
 
 /-- Adding a constant to a function does not change its gradient. -/
 @[simp]

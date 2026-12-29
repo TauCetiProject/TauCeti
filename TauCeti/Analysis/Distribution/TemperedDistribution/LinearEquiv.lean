@@ -206,9 +206,8 @@ theorem compCLMOfContinuousLinearEquiv_delta (e : E ≃L[ℝ] E) (x : E) :
     compCLMOfContinuousLinearEquiv ℂ e (delta (e x)) =
       ((|LinearMap.det (e : E →ₗ[ℝ] E)|⁻¹ : ℝ) : ℂ) • delta x := by
   rw [compCLMOfContinuousLinearEquiv, ← ContinuousLinearEquiv.coe_toEquiv, compCLM_delta,
-    ContinuousLinearEquiv.coe_toEquiv, e.fderiv, ContinuousLinearMap.det]
-  -- The linear map underlying `e` as a continuous linear map is the one underlying `e`.
-  rfl
+    ContinuousLinearEquiv.coe_toEquiv, e.fderiv, ContinuousLinearMap.det,
+    ContinuousLinearEquiv.toLinearMap_toContinuousLinearMap]
 
 /-- **The chain rule for a linear change of variables.** The derivative of `e^* T` in the
 direction `v` is the pullback of the derivative of `T` in the direction `e v`:

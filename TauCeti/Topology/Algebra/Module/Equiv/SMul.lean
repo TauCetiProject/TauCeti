@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -24,9 +23,7 @@ equivalence of a group element `g` is `g • id`, and its inverse is `g⁻¹ •
 acting as `smulLeft` requires; pointwise, the inverse acts as `g⁻¹`
 (`ContinuousLinearEquiv.smulLeft_symm_apply`). More generally, the inverse of any continuous linear
 equivalence acting as `x ↦ c • x` acts as `x ↦ c⁻¹ • x`
-(`ContinuousLinearEquiv.symm_apply_of_eq_smul`). Over a commutative ring acting on a free module,
-the scalar equivalence of a unit `u` has determinant `u ^ rank`
-(`ContinuousLinearEquiv.det_coe_smulLeft`).
+(`ContinuousLinearEquiv.symm_apply_of_eq_smul`).
 
 For the plain linear equivalence `LinearEquiv.smulOfUnit a` of a unit `a` of a topological ring
 acting continuously on `M`, the inverse evaluated at a fixed vector depends continuously on `a`
@@ -105,21 +102,6 @@ theorem coe_smulLeft_symm (g : G) :
       g⁻¹ • ContinuousLinearMap.id R M := by
   ext v
   rw [_root_.smul_apply, ContinuousLinearMap.id_apply, coe_coe, smulLeft_symm_apply]
-
-end ContinuousLinearEquiv
-
-namespace ContinuousLinearEquiv
-
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
-  [TopologicalSpace M] [ContinuousConstSMul R M]
-
-/-- The scalar equivalence `smulLeft u` of a unit `u` of a commutative ring acting on a free
-module has determinant `u ^ rank`. -/
-theorem det_coe_smulLeft (u : Rˣ) :
-    LinearMap.det ((smulLeft u : M ≃L[R] M) : M →ₗ[R] M) = (u : R) ^ Module.finrank R M := by
-  have h : ((smulLeft u : M ≃L[R] M) : M →ₗ[R] M) = (u : R) • LinearMap.id :=
-    LinearMap.ext fun v ↦ by simp [Units.smul_def]
-  rw [h, LinearMap.det_smul, LinearMap.det_id, mul_one]
 
 end ContinuousLinearEquiv
 

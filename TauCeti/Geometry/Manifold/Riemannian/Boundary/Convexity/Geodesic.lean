@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Hessian
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ExitTime
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ExitTime.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
 
