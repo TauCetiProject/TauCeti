@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Deterministic

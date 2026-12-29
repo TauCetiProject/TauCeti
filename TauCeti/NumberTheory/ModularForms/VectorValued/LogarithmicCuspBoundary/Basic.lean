@@ -10,7 +10,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Topology.Algebra.Polynomial

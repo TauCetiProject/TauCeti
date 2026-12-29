@@ -24,6 +24,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 
 ## Main results
 
+* `TauCeti.pow_mul_mem_filtration`: if left multiplication by `x` sends `F k` into `F (k + 1)`,
+  then left multiplication by `x ^ i` sends `F k` into `F (k + i)`.
 * `TauCeti.pow_eq_pow_of_modEq_of_pow_add_eq`: if `a ^ (i + q) = a ^ i`, then `a ^ m = a ^ n`
   whenever `m, n ≥ i` and `m ≡ n [MOD q]`.
 * `TauCeti.pow_eq_pow_of_pow_succ_eq_pow`: if `a ^ (n + 1) = a ^ n` then `a ^ k = a ^ n` for all
@@ -80,6 +82,17 @@ public section
 namespace TauCeti
 
 variable {M : Type*} [Monoid M] {a : M} {q : ℕ}
+
+/-- If left multiplication by `x` advances one step in a sequence of sets, then left
+multiplication by `x ^ i` advances `i` steps. -/
+theorem pow_mul_mem_filtration {F : ℕ → Set M} {x : M}
+    (hx : ∀ k, ∀ y ∈ F k, x * y ∈ F (k + 1)) (i : ℕ) {k : ℕ} {y : M} (hy : y ∈ F k) :
+    x ^ i * y ∈ F (k + i) := by
+  induction i with
+  | zero => simpa only [pow_zero, one_mul, add_zero]
+  | succ i hi =>
+    rw [pow_succ', mul_assoc]
+    exact hx _ _ hi
 
 /-- If `a ^ (i + q) = a ^ i`, then the powers of `a` with exponent at least `i` repeat with
 period `q`: two of them with exponents congruent modulo `q` are equal. The case `i = 0` is

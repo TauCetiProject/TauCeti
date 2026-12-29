@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Lie.RealReductive.SpecialLinear
 import Mathlib.NumberTheory.ModularForms.ArithmeticSubgroups
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 import TauCeti.Geometry.Lie.RealReductive.Quotient
 import TauCeti.Geometry.Lie.Subgroup.Countable.Basic
 

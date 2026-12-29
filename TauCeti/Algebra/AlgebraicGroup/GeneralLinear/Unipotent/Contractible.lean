@@ -6,9 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.OneParameter
-public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+public import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 public import Mathlib.Topology.Instances.Matrix
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 
 /-!
 # Contractibility of unipotent algebraic matrix groups
@@ -54,14 +54,7 @@ theorem contractibleSpace_hopfIdealPointsSubgroup
   refine Subgroup.contractibleSpace_of_expSMulHom_log_mem
     (hopfIdealPointsSubgroup n I K) (n := n) ?_ ?_
   · intro g hg
-    have hc : ((g : Matrix (Fin n) (Fin n) K) - 1).charpoly = Polynomial.X ^ n := by
-      simpa only [Fintype.card_fin] using sub_eq_zero.mp
-        (isNilpotent_iff_eq_zero.mp
-          (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent (hu g hg)))
-    have heval := congrArg
-      (Polynomial.aeval ((g : Matrix (Fin n) (Fin n) K) - 1)) hc
-    rw [Matrix.aeval_self_charpoly, Polynomial.aeval_X_pow] at heval
-    exact heval.symm
+    simpa only [Fintype.card_fin] using Matrix.pow_card_eq_zero_of_isNilpotent (hu g hg)
   · intro g t
     have h := expSMulHom_log_mem_hopfIdealPointsSubgroup n I g
       (hu g g.property) g.property (algebraMap ℝ K t)

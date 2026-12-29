@@ -13,7 +13,7 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Analysis.Complex.VerticalStrip.AtImInfty
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.Modular
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 
 /-!
 # Growth bounds on the upper half-plane

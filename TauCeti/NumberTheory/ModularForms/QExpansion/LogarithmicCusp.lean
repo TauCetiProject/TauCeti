@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Algebra.Exponential
-import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodStrip
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology

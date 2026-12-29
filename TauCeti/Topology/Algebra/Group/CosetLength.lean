@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Group.WordLength
+public import TauCeti.Topology.Algebra.Group.Word.Length
 import TauCeti.GroupTheory.Schreier.WordLength
 import Mathlib.Topology.Algebra.Group.Subgroup
 
