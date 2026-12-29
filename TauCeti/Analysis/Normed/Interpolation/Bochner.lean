@@ -13,12 +13,12 @@ public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Measurable
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Integral.Disjoint
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
-import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # The Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))`
@@ -363,18 +363,26 @@ theorem bochnerCouple_embed₁_apply (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ
     (C.bochnerCouple p₀ p₁ μ).embed₁ g = L1AddLinfty.ofLp (C.sndToSum.compLp (g : Lp X₁ p₁ μ)) :=
   (rfl)
 
+/-- A class of `L^{p₀}(μ; X₀)` and a class of `L^{p₁}(μ; X₁)`, with values taken in `X₀ + X₁`, are
+the same element of `L¹ + L^∞` exactly when their values agree almost everywhere in the ambient
+space of the fibre couple. -/
+theorem ofLp_fstToSum_compLp_eq_ofLp_sndToSum_compLp_iff (f : Lp X₀ p₀ μ) (g : Lp X₁ p₁ μ) :
+    (L1AddLinfty.ofLp (C.fstToSum.compLp f) : L1AddLinfty 𝕜 C.SumSpace μ) =
+        L1AddLinfty.ofLp (C.sndToSum.compLp g) ↔
+      ∀ᵐ a ∂μ, C.embed₀ (f a) = C.embed₁ (g a) := by
+  rw [L1AddLinfty.ofLp_eq_ofLp_iff]
+  refine Filter.eventually_congr ?_
+  filter_upwards [C.fstToSum.coeFn_compLp f, C.sndToSum.coeFn_compLp g] with a h₀ h₁
+  rw [h₀, h₁, fstToSum_eq_sndToSum_iff]
+
 /-- Two functions of the Bochner couple have the same image in `L¹ + L^∞` exactly when their
 values agree almost everywhere in the ambient space of the fibre couple. -/
 theorem bochnerCouple_embed₀_eq_embed₁_iff (f : Lp X₀ p₀ μ)
     (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ) :
     (C.bochnerCouple p₀ p₁ μ).embed₀ f = (C.bochnerCouple p₀ p₁ μ).embed₁ g ↔
       ∀ᵐ a ∂μ, C.embed₀ (f a) = C.embed₁ ((g : Lp X₁ p₁ μ) a) := by
-  rw [bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply, L1AddLinfty.ofLp_eq_ofLp_iff]
-  refine Filter.eventually_congr ?_
-  filter_upwards [C.fstToSum.coeFn_compLp f, C.sndToSum.coeFn_compLp (g : Lp X₁ p₁ μ)]
-    with a h₀ h₁
-  rw [h₀, h₁, ← C.sumSpaceEmbed_injective.eq_iff, sumSpaceEmbed_fstToSum,
-    sumSpaceEmbed_sndToSum]
+  rw [bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
+    ofLp_fstToSum_compLp_eq_ofLp_sndToSum_compLp_iff]
 
 /-- A pair of functions lies in the intersection of the Bochner couple exactly when their values
 agree almost everywhere in the ambient space of the fibre couple. -/
@@ -570,19 +578,13 @@ theorem fstToSum_setAverageLp_interFst {s : Set α} (hμs : μ s ≠ ∞)
       C.sndToSum (((Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top).comp
         (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL) ((C.bochnerCouple p₀ p₁ μ).interSnd x)) := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
-  have h₀ := (C.fstToSum.restrictScalars ℝ).average_comp_comm
-    (((Lp.memLp ((C.bochnerCouple p₀ p₁ μ).interFst x)).restrict s).integrable Fact.out)
-  have h₁ := (C.sndToSum.restrictScalars ℝ).average_comp_comm
-    (((Lp.memLp ((C.bochnerCouple p₀ p₁ μ).interSnd x : Lp X₁ p₁ μ)).restrict s).integrable
-      Fact.out)
-  simp only [ContinuousLinearMap.coe_restrictScalars'] at h₀ h₁
   rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Set.setAverageLp_apply,
-    Set.setAverageLp_apply, ← h₀, ← h₁]
-  refine average_congr ?_
-  filter_upwards [ae_restrict_of_ae ((C.mem_bochnerCouple_inter_iff).1 x.property)] with a ha
-  refine C.sumSpaceEmbed_injective ?_
-  simpa only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, interFst_apply, interSnd_apply]
-    using ha
+    Set.setAverageLp_apply, average_eq', average_eq', fstToSum_eq_sndToSum_iff]
+  refine C.embed₀_integral_eq_embed₁_integral
+    (((Lp.memLp _).restrict s).integrable Fact.out).to_average
+    (((Lp.memLp _).restrict s).integrable Fact.out).to_average
+    (Measure.ae_smul_measure (ae_restrict_of_ae ?_) _)
+  simpa only [interFst_apply, interSnd_apply] using C.mem_bochnerCouple_inter_iff.1 x.property
 
 variable (p₀ p₁) in
 /-- Averaging over a set `s` of finite measure, `f ↦ ⨍_s f`, as a map from the sum of the Bochner
@@ -681,12 +683,9 @@ def bochnerSetIntegral {A : Set α} (hμA : μ A ≠ ∞) :
     have hx := (C.mem_bochnerCouple_inter_iff).1 hfg
     simp only [ContinuousLinearMap.comp_apply, Set.setIntegralLp_apply,
       Submodule.subtypeL_apply, interFst_apply, interSnd_apply] at hx ⊢
-    rw [← (C.fstToSum).integral_comp_comm ((Lp.memLp f).restrict A |>.integrable Fact.out),
-      ← (C.sndToSum).integral_comp_comm
-        ((Lp.memLp (g : Lp X₁ p₁ μ)).restrict A |>.integrable Fact.out)]
-    refine integral_congr_ae (ae_restrict_of_ae ?_)
-    filter_upwards [hx] with a ha
-    exact C.sumSpaceEmbed_injective (by simpa using ha)
+    exact C.fstToSum_eq_sndToSum_iff.2 (C.embed₀_integral_eq_embed₁_integral
+      (((Lp.memLp f).restrict A).integrable Fact.out)
+      (((Lp.memLp (g : Lp X₁ p₁ μ)).restrict A).integrable Fact.out) (ae_restrict_of_ae hx))
 
 variable {p₀ p₁}
 

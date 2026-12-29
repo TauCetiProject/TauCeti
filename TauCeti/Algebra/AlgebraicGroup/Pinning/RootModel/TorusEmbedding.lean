@@ -59,6 +59,7 @@ def torusPoints : (Multiplicative X →* Rˣ) →* WithConv (H →ₐ[k] R) :=
   T.coordinateMap.hom.mapDomain.comp M.torusPointsMulEquiv.toMonoidHom
 
 /-- Evaluate a point of the split maximal torus on a coordinate function of the group. -/
+@[simp]
 theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
   rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
@@ -74,11 +75,10 @@ theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ)
   simp only [torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   rw [← BialgHom.mapDomain_mapValue_apply]
   apply congrArg
-  apply DiagonalizableGroup.pointsMulEquiv.injective
-  rw [DiagonalizableGroup.pointsMulEquiv_mapValue]
-  refine MonoidHom.ext fun x ↦ ?_
-  exact (congrArg (Units.map f.toMonoidHom) (M.pointsMulEquiv_torusPointsMulEquiv t x.toAdd)).trans
-    (M.pointsMulEquiv_torusPointsMulEquiv ((Units.map f.toMonoidHom).comp t) x.toAdd).symm
+  rw [AlgHom.mapValue_apply]
+  -- In split coordinates the character is t precomposed with the inverse lattice map.
+  exact congrArg WithConv.toConv (DiagonalizableGroup.comp_point f
+    (t.comp (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv).symm.toMonoidHom))
 
 /-- The cocharacter as a homomorphism to the ambient group on points. -/
 def cocharacterPoints (y : Y) : Rˣ →* WithConv (H →ₐ[k] R) :=

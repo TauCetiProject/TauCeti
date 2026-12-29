@@ -22,7 +22,7 @@ For a trivial based action, `trivialLift` supplies the identity lift.
 A lift preserves the Borel, the torus and the chosen simple root vectors.
 It suffices to check the torus formula at the universal point because every
 point is obtained by a change of coefficients. The action of `q` on points
-and on root vectors uses the coordinate automorphism of `q⁻¹`.
+and on root vectors uses the inverse of the coordinate automorphism of `q`.
 This explains the inverse in `dualCotangentMap_simpleRootVector`.
 
 ## References
@@ -69,11 +69,14 @@ structure PinnedAction (M : p.torus.RootModel p.borel b) (a : Q →* b.basedAut)
       M.torusPoints ((P.weightRepresentation b.basedAut.subtype).toMulAut.dualAction _ (a q) t)
   /-- Every automorphism preserves the chosen Borel subgroup. -/
   coordinate_mem_borel_iff : ∀ q f,
-    (coordinate q).asIso.hom.hom f ∈ p.borel.toIdeal ↔ f ∈ p.borel.toIdeal
+    (coordinate q).asIso.hom.hom f ∈ p.borel ↔ f ∈ p.borel
   /-- Each simple root vector is carried to the one indexed by the transformed root. -/
   dualCotangentMap_simpleRootVector : ∀ q i,
-    Derivation.dualCotangentMap ((coordinate q)⁻¹).asIso.hom.hom (M.simpleRootVector i) =
+    Derivation.dualCotangentMap (coordinate q).asIso.inv.hom (M.simpleRootVector i) =
       M.simpleRootVector (b.basedAutSupportPerm (a q) i)
+
+attribute [simp] PinnedAction.coordinate_mem_borel_iff
+  PinnedAction.dualCotangentMap_simpleRootVector
 
 variable {M} in
 /-- The torus embedding is equivariant on points in any algebra. -/
@@ -86,10 +89,9 @@ theorem PinnedAction.pointsAction_torusPoints {a : Q →* b.basedAut}
         ((P.weightRepresentation b.basedAut.subtype).toMulAut.dualAction Rˣ (a q) t) := by
   let z := (MonoidAlgebra.of k (Multiplicative X)).toHomUnits
   let f := DiagonalizableGroup.point (R := k) t
-  have hz : (Units.map f.toMonoidHom).comp z = t := by
-    refine MonoidHom.ext fun x ↦ Units.ext ?_
-    rw [MonoidHom.comp_apply, Units.coe_map, MonoidHom.coe_toHomUnits, MonoidAlgebra.of_apply]
-    exact DiagonalizableGroup.point_single_one t x
+  -- Evaluating the universal character at the point of t reads off its character.
+  have hz : (Units.map f.toMonoidHom).comp z = t :=
+    DiagonalizableGroup.charOfPoint_point (R := k) t
   have h := congrArg f.mapValue (L.pointsAction_torusPoints_universal q)
   rw [CommHopfAlgCat.mapValue_pointsAction, M.mapValue_torusPoints,
     M.mapValue_torusPoints, hz] at h
@@ -98,7 +100,8 @@ theorem PinnedAction.pointsAction_torusPoints {a : Q →* b.basedAut}
     MonoidHom.comp_apply]
 
 /-- Lift a trivial based action by the identity in every component.
-For a split dual group use `RootPairing.Base.dualGaloisAction_one`. -/
+If the original based action is trivial, as for a split original group,
+use `RootPairing.Base.dualGaloisAction_one` to obtain the trivial dual action. -/
 def trivialLift
     {a : Q →* b.basedAut} (ha : a = 1) : M.PinnedAction a where
   coordinate := 1
@@ -107,9 +110,11 @@ def trivialLift
     dsimp only
     rw [CommHopfAlgCat.pointsAction_one, one_apply, MulAut.one_apply, one_apply, map_one,
       MulAut.one_apply]
-  coordinate_mem_borel_iff _ _ := Iff.rfl
+  coordinate_mem_borel_iff _ _ := by
+    simp only [one_apply, CategoryTheory.Aut.one_asIso, CategoryTheory.Iso.refl_hom,
+      CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]
   dualCotangentMap_simpleRootVector q i := by
-    rw [one_apply, inv_one, CategoryTheory.Aut.one_asIso, CategoryTheory.Iso.refl_hom,
+    rw [one_apply, CategoryTheory.Aut.one_asIso, CategoryTheory.Iso.refl_inv,
       CommHopfAlgCat.hom_id_eq_bialgHom_id, Derivation.dualCotangentMap_id]
     simp [ha]
 
