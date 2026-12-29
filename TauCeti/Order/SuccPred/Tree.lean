@@ -16,6 +16,9 @@ A rooted tree is the disjoint sum of its immediate subtrees with one new least e
 `RootedTree.nonempty_orderIso_withBotSigma_iff` characterizes all such presentations,
 including the case of a root without children. This makes it possible to classify finite
 rooted trees recursively by matching their immediate subtrees.
+
+The recursive classification uses `TauCeti.finiteRootedTreeSetoid`, which relates two finite
+rooted trees in universe 0 exactly when their ancestry orders are isomorphic.
 -/
 
 public section
