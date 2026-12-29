@@ -54,6 +54,16 @@ theorem actionObj_eq (L : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
     L ⊙ₗ E = (InvertibleSheaf.toFiniteLocallyFree X).obj L ⊗ E :=
   (rfl)
 
+/-- A morphism of line bundles acts on a finite locally free sheaf by tensoring on the left. -/
+theorem actionHomLeft_eq {L M : InvertibleSheaf X} (f : L ⟶ M) (E : FiniteLocallyFreeSheaf X) :
+    f ⊵ₗ E = (InvertibleSheaf.toFiniteLocallyFree X).map f ▷ E :=
+  (rfl)
+
+/-- A line bundle acts on a morphism of finite locally free sheaves by tensoring. -/
+theorem actionHomRight_eq (L : InvertibleSheaf X) {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
+    L ⊴ₗ φ = (InvertibleSheaf.toFiniteLocallyFree X).obj L ◁ φ :=
+  (rfl)
+
 /-- The associativity isomorphism of the action is the associator of the tensor product. -/
 theorem actionAssocIso_eq (L M : InvertibleSheaf X) (E : FiniteLocallyFreeSheaf X) :
     αₗ L M E = α_ ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
@@ -191,8 +201,9 @@ theorem actionObjIsoTwist_inv_hom_hom (L : InvertibleSheaf X) (E : FixedRank X r
       eqToHom (twist_obj_obj E L) ≫ (β_ L.obj E.obj.obj).inv :=
   (rfl)
 
-/-- Tensoring a vector bundle of rank `r` with a line bundle `L` changes its degree by
-`r · deg L`. -/
+/-- On a scheme `X` proper over a field `k` and of dimension at most one, tensoring a vector bundle
+of rank `r` with a line bundle `L` changes its degree by `r · deg L`, where `deg L` is
+`L.eulerDegree k`. -/
 theorem vectorBundleDegree_actionObj (k : Type u) [Field k] [X.Over (Spec (.of k))]
     [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (L : InvertibleSheaf X)
     (E : FixedRank X r) :

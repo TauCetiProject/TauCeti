@@ -19,15 +19,17 @@ those of `E` tensored with `L_S`, and the Frobenius isomorphism uses the canonic
 `(Frob_S × id_X)^* L_S ≅ L_S`, which exists because `L` does not depend on `S`. This file proves
 that `L ↦ L_S ⊗ E` is an action of the monoidal category of line bundles on `X`.
 
-The isomorphisms `L ⊙ₗ -` are the central translations of the stack of shtukas for `GL_n`: a line
-bundle on `X` is a `𝔾_m`-bundle, and `𝔾_m` is the centre of `GL_n`.
+A line bundle on `X` is a `𝔾_m`-bundle, and `𝔾_m` is the centre of `GL_n`. On the category of
+shtukas over a fixed `S`, the autoequivalences `L ⊙ₗ -` are the central translations of the stack of
+shtukas for `GL_n`. Their compatibility with base change in `S` is not treated here.
 
 ## Main declarations
 
 * `InvertibleSheaf.pullbackSnd`: the functor `L ↦ L_S`, valued in finite locally free sheaves.
-* `InvertibleSheaf.pullbackSndFrobeniusIso`: the isomorphism `(Frob_S × id_X)^* L_S ≅ L_S`, an
-  isomorphism of monoidal functors.
-* `InvertibleSheaf.frobeniusTensorIso`: the tensor product of `(Frob_S × id_X)^* A ≅ B` with `L`.
+* `InvertibleSheaf.pullbackSndCompIso`: the isomorphism `g^* L_T ≅ L_S` for a morphism
+  `g : S × X ⟶ T × X` over `X`, an isomorphism of monoidal functors. For `g = Frob_S × id_X` it is
+  `(Frob_S × id_X)^* L_S ≅ L_S`.
+* `InvertibleSheaf.pullbackSndTensorIso`: the tensor product of `g^* A ≅ B` with `L`.
 * The instance `MonoidalLeftAction (InvertibleSheaf X) (GlobalShtuka ha c n x)`, with component
   lemmas `GlobalShtuka.actionObj_chain`, `GlobalShtuka.actionObj_frobeniusIso` and others.
 
@@ -54,126 +56,139 @@ open FiniteLocallyFreeSheaf (FixedRank)
 
 noncomputable section
 
-variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
-  {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S : Over (Spec (.of k))}
-  {I : Type w} [Fintype I] {m : ℕ}
+variable {X : Scheme.{u}}
 
 namespace InvertibleSheaf
+
+/-! In this section `X` and `S` are schemes over an arbitrary base scheme `Z`, and `S × X` is their
+fibre product over `Z`. -/
+
+variable {Z : Scheme.{u}} {f : X ⟶ Z} {S : Over Z}
 
 variable (f S) in
 /-- The pullback `L_S` of a line bundle `L` on `X` to `S × X`, as a finite locally free sheaf. -/
 abbrev pullbackSnd : InvertibleSheaf X ⥤ FiniteLocallyFreeSheaf (Limits.pullback S.hom f) :=
   pullback (pullback.snd S.hom f) ⋙ toFiniteLocallyFree _
 
-variable (f S) in
-/-- The canonical isomorphism `(Frob_S × id_X)^* L_S ≅ L_S` for line bundles `L` on `X`. -/
-def pullbackSndFrobeniusIso (ha : Nat.card k = p ^ a) :
-    pullbackSnd f S ⋙ FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) ≅ pullbackSnd f S :=
-  Functor.associator _ _ _ ≪≫
-    Functor.isoWhiskerLeft (pullback (pullback.snd S.hom f))
-      (toFiniteLocallyFreeCompPullbackIso _) ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (pullbackCompIsoOfEq
-      (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha)) (toFiniteLocallyFree _)
+section Comparison
 
-instance isMonoidal_pullbackSndFrobeniusIso_hom (ha : Nat.card k = p ^ a) :
-    NatTrans.IsMonoidal (pullbackSndFrobeniusIso f S ha).hom := by
-  simp only [pullbackSndFrobeniusIso, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
+variable {T : Over Z} {g : Limits.pullback S.hom f ⟶ Limits.pullback T.hom f}
+  (w : g ≫ pullback.snd T.hom f = pullback.snd S.hom f)
+
+/-- For a morphism `g : S × X ⟶ T × X` over `X`, the canonical isomorphism `g^* L_T ≅ L_S` for line
+bundles `L` on `X`. -/
+def pullbackSndCompIso :
+    pullbackSnd f T ⋙ FiniteLocallyFreeSheaf.pullback g ≅ pullbackSnd f S :=
+  Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft (pullback (pullback.snd T.hom f))
+      (toFiniteLocallyFreeCompPullbackIso g) ≪≫
+    (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (pullbackCompIsoOfEq w) (toFiniteLocallyFree _)
+
+/-- At a line bundle `L`, the isomorphism `pullbackSndCompIso` is the comparison
+`(g ≫ pr_X)^* L ≅ pr_X^* L` of line bundles, on the underlying finite locally free sheaves. -/
+@[simp]
+theorem pullbackSndCompIso_hom_app (L : InvertibleSheaf X) :
+    (pullbackSndCompIso w).hom.app L =
+      (pullbackToFiniteLocallyFreeIso g ((pullback (pullback.snd T.hom f)).obj L)).hom ≫
+        (toFiniteLocallyFree _).map ((pullbackCompIsoOfEq w).hom.app L) := by
+  simp [pullbackSndCompIso]
+
+/-- The inverse of `pullbackSndCompIso` at a line bundle. -/
+@[simp]
+theorem pullbackSndCompIso_inv_app (L : InvertibleSheaf X) :
+    (pullbackSndCompIso w).inv.app L =
+      (toFiniteLocallyFree _).map ((pullbackCompIsoOfEq w).inv.app L) ≫
+        (pullbackToFiniteLocallyFreeIso g ((pullback (pullback.snd T.hom f)).obj L)).inv := by
+  simp [pullbackSndCompIso]
+
+instance isMonoidal_pullbackSndCompIso_hom : NatTrans.IsMonoidal (pullbackSndCompIso w).hom := by
+  simp only [pullbackSndCompIso, Iso.trans_hom, Functor.isoWhiskerLeft_hom,
     Functor.isoWhiskerRight_hom, Iso.symm_hom]
   infer_instance
 
-section FrobeniusTensor
+variable {A A' : FiniteLocallyFreeSheaf (Limits.pullback T.hom f)}
+  {B B' : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
 
-variable {ha : Nat.card k = p ^ a} {A A' B B' : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
+/-- Tensor an isomorphism `φ : g^* A ≅ B`, for a morphism `g : S × X ⟶ T × X` over `X`, with a line
+bundle `L` on `X`: since `g^* L_T ≅ L_S`, this is an isomorphism `g^* (L_T ⊗ A) ≅ L_S ⊗ B`. -/
+def pullbackSndTensorIso (L : InvertibleSheaf X)
+    (φ : (FiniteLocallyFreeSheaf.pullback g).obj A ≅ B) :
+    (FiniteLocallyFreeSheaf.pullback g).obj ((pullbackSnd f T).obj L ⊗ A) ≅
+      (pullbackSnd f S).obj L ⊗ B :=
+  (Functor.Monoidal.μIso _ _ _).symm ≪≫ tensorIso ((pullbackSndCompIso w).app L) φ
 
-/-- Tensor an isomorphism `φ : (Frob_S × id_X)^* A ≅ B` with a line bundle `L` on `X`: since
-`(Frob_S × id_X)^* L_S ≅ L_S`, this is an isomorphism `(Frob_S × id_X)^* (L_S ⊗ A) ≅ L_S ⊗ B`. -/
-def frobeniusTensorIso (L : InvertibleSheaf X)
-    (φ : (FiniteLocallyFreeSheaf.pullback
-      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj A ≅ B) :
-    (FiniteLocallyFreeSheaf.pullback
-      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj
-        ((pullbackSnd f S).obj L ⊗ A) ≅ (pullbackSnd f S).obj L ⊗ B :=
-  (Functor.Monoidal.μIso _ _ _).symm ≪≫ tensorIso ((pullbackSndFrobeniusIso f S ha).app L) φ
+variable (φ : (FiniteLocallyFreeSheaf.pullback g).obj A ≅ B)
+  (ψ : (FiniteLocallyFreeSheaf.pullback g).obj A' ≅ B')
 
-variable (φ : (FiniteLocallyFreeSheaf.pullback
-      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj A ≅ B)
-  (ψ : (FiniteLocallyFreeSheaf.pullback
-      (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj A' ≅ B')
-
-/-- The isomorphism `frobeniusTensorIso L φ` is the tensor comparison of `(Frob_S × id_X)^*`,
-followed by the tensor product of `(Frob_S × id_X)^* L_S ≅ L_S` with `φ`. -/
-theorem frobeniusTensorIso_hom (L : InvertibleSheaf X) :
-    (frobeniusTensorIso L φ).hom = δ (FiniteLocallyFreeSheaf.pullback _) _ A ≫
-      ((pullbackSndFrobeniusIso f S ha).hom.app L ⊗ₘ φ.hom) :=
+/-- The isomorphism `pullbackSndTensorIso w L φ` is the tensor comparison of `g^*`, followed by the
+tensor product of `g^* L_T ≅ L_S` with `φ`. -/
+@[simp]
+theorem pullbackSndTensorIso_hom (L : InvertibleSheaf X) :
+    (pullbackSndTensorIso w L φ).hom = δ (FiniteLocallyFreeSheaf.pullback g) _ A ≫
+      ((pullbackSndCompIso w).hom.app L ⊗ₘ φ.hom) :=
   (rfl)
 
-/-- The inverse of `frobeniusTensorIso L φ` in terms of the tensor comparison of
-`(Frob_S × id_X)^*`. -/
-theorem frobeniusTensorIso_inv (L : InvertibleSheaf X) :
-    (frobeniusTensorIso L φ).inv = ((pullbackSndFrobeniusIso f S ha).inv.app L ⊗ₘ φ.inv) ≫
-      μ (FiniteLocallyFreeSheaf.pullback _) _ A :=
+/-- The inverse of `pullbackSndTensorIso w L φ` in terms of the tensor comparison of `g^*`. -/
+@[simp]
+theorem pullbackSndTensorIso_inv (L : InvertibleSheaf X) :
+    (pullbackSndTensorIso w L φ).inv = ((pullbackSndCompIso w).inv.app L ⊗ₘ φ.inv) ≫
+      μ (FiniteLocallyFreeSheaf.pullback g) _ A :=
   (rfl)
 
-private theorem frobeniusTensorIso_hom_eq (L : InvertibleSheaf X) :
-    (frobeniusTensorIso L φ).hom = Functor.tensorObjHom
-      (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)) (𝟭 _)
-      ((pullbackSndFrobeniusIso f S ha).hom.app L) φ.hom := by
-  rw [Functor.tensorObjHom_def, frobeniusTensorIso_hom]
+private theorem pullbackSndTensorIso_hom_eq (L : InvertibleSheaf X) :
+    (pullbackSndTensorIso w L φ).hom = Functor.tensorObjHom (FiniteLocallyFreeSheaf.pullback g)
+      (𝟭 _) ((pullbackSndCompIso w).hom.app L) φ.hom := by
+  rw [Functor.tensorObjHom_def, pullbackSndTensorIso_hom]
   -- The tensor comparisons of the identity functor are identities.
   exact congr(_ ≫ $((Category.comp_id _).symm))
 
-/-- The isomorphism `frobeniusTensorIso` is natural in the line bundle. -/
+/-- The isomorphism `pullbackSndTensorIso` is natural in the line bundle. -/
 @[reassoc]
-theorem frobeniusTensorIso_hom_naturality_left {L M : InvertibleSheaf X} (u : L ⟶ M) :
-    (frobeniusTensorIso L φ).hom ≫ (pullbackSnd f S).map u ▷ B =
-      (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
-          ((pullbackSnd f S).map u ▷ A) ≫ (frobeniusTensorIso M φ).hom := by
-  rw [frobeniusTensorIso_hom_eq, frobeniusTensorIso_hom_eq]
-  exact Functor.tensorObjHom_id_app_comp_whiskerRight
-    (pullbackSndFrobeniusIso f S ha).hom φ.hom u
+theorem pullbackSndTensorIso_hom_naturality_left {L M : InvertibleSheaf X} (u : L ⟶ M) :
+    (pullbackSndTensorIso w L φ).hom ≫ (pullbackSnd f S).map u ▷ B =
+      (FiniteLocallyFreeSheaf.pullback g).map ((pullbackSnd f T).map u ▷ A) ≫
+        (pullbackSndTensorIso w M φ).hom := by
+  rw [pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq]
+  exact Functor.tensorObjHom_id_app_comp_whiskerRight (pullbackSndCompIso w).hom φ.hom u
 
-/-- The isomorphism `frobeniusTensorIso` is natural in `φ`. -/
+/-- The isomorphism `pullbackSndTensorIso` is natural in `φ`. -/
 @[reassoc]
-theorem frobeniusTensorIso_hom_naturality_right (L : InvertibleSheaf X) (g : A ⟶ A') (g' : B ⟶ B')
-    (h : φ.hom ≫ g' = (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map g ≫ ψ.hom) :
-    (frobeniusTensorIso L φ).hom ≫ (pullbackSnd f S).obj L ◁ g' =
-      (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
-          ((pullbackSnd f S).obj L ◁ g) ≫ (frobeniusTensorIso L ψ).hom := by
-  rw [frobeniusTensorIso_hom_eq, frobeniusTensorIso_hom_eq]
+theorem pullbackSndTensorIso_hom_naturality_right (L : InvertibleSheaf X) (a : A ⟶ A')
+    (b : B ⟶ B') (h : φ.hom ≫ b = (FiniteLocallyFreeSheaf.pullback g).map a ≫ ψ.hom) :
+    (pullbackSndTensorIso w L φ).hom ≫ (pullbackSnd f S).obj L ◁ b =
+      (FiniteLocallyFreeSheaf.pullback g).map ((pullbackSnd f T).obj L ◁ a) ≫
+        (pullbackSndTensorIso w L ψ).hom := by
+  rw [pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq]
   exact Functor.tensorObjHom_comp_map_whiskerLeft (G := 𝟭 _) _ h
 
 /-- Tensoring `φ` with `L ⊗ M` is tensoring it with `M` and then with `L`. -/
-theorem frobeniusTensorIso_tensor (L M : InvertibleSheaf X) :
-    (frobeniusTensorIso (L ⊗ M) φ).hom ≫ δ (pullbackSnd f S) L M ▷ B ≫ (α_ _ _ B).hom =
-      (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
-          (δ (pullbackSnd f S) L M ▷ A ≫ (α_ _ _ A).hom) ≫
-        (frobeniusTensorIso L (frobeniusTensorIso M φ)).hom := by
-  rw [frobeniusTensorIso_hom_eq, frobeniusTensorIso_hom_eq, frobeniusTensorIso_hom_eq]
-  exact Functor.tensorObjHom_id_app_tensor (pullbackSndFrobeniusIso f S ha).hom φ.hom L M
+theorem pullbackSndTensorIso_tensor (L M : InvertibleSheaf X) :
+    (pullbackSndTensorIso w (L ⊗ M) φ).hom ≫
+        δ (pullbackSnd f S) L M ▷ B ≫ (α_ _ _ B).hom =
+      (FiniteLocallyFreeSheaf.pullback g).map (δ (pullbackSnd f T) L M ▷ A ≫ (α_ _ _ A).hom) ≫
+        (pullbackSndTensorIso w L (pullbackSndTensorIso w M φ)).hom := by
+  rw [pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq, pullbackSndTensorIso_hom_eq]
+  exact Functor.tensorObjHom_id_app_tensor (pullbackSndCompIso w).hom φ.hom L M
 
 /-- Tensoring `φ` with the trivial line bundle does nothing. -/
-theorem frobeniusTensorIso_unit :
-    (frobeniusTensorIso (𝟙_ (InvertibleSheaf X)) φ).hom ≫ η (pullbackSnd f S) ▷ B ≫ (λ_ B).hom =
-      (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
-          (η (pullbackSnd f S) ▷ A ≫ (λ_ A).hom) ≫ φ.hom := by
-  rw [frobeniusTensorIso_hom_eq]
-  exact Functor.tensorObjHom_id_app_unit (pullbackSndFrobeniusIso f S ha).hom φ.hom
+theorem pullbackSndTensorIso_unit :
+    (pullbackSndTensorIso w (𝟙_ (InvertibleSheaf X)) φ).hom ≫
+        η (pullbackSnd f S) ▷ B ≫ (λ_ B).hom =
+      (FiniteLocallyFreeSheaf.pullback g).map (η (pullbackSnd f T) ▷ A ≫ (λ_ A).hom) ≫
+        φ.hom := by
+  rw [pullbackSndTensorIso_hom_eq]
+  exact Functor.tensorObjHom_id_app_unit (pullbackSndCompIso w).hom φ.hom
 
-end FrobeniusTensor
+end Comparison
 
 end InvertibleSheaf
 
 namespace GlobalShtuka
 
-variable {ha : Nat.card k = p ^ a} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
+variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
+  {f : X ⟶ Spec (.of k)} {S : Over (Spec (.of k))} {I : Type w} [Fintype I] {m : ℕ}
+  {ha : Nat.card k = p ^ a} {c : I → Fin m} {n : ℕ} {x : I → (S ⟶ Over.mk f)}
 
 /-- The action of line bundles on `X` on chains of modifications on `S × X`, through their pullbacks
 to `S × X`. -/
@@ -226,74 +241,42 @@ private theorem chainAction_actionUnitIso_inv_app (C : ModificationChain n (legs
   -- The two sides differ by an identity morphism and by unfolding `pullbackSnd`.
   exact congr(_ ≫ $((Category.id_comp _).symm) ▷ _)
 
-/-- The global shtuka `L ⊗ E`, for a line bundle `L` on `X`. It is the value `L ⊙ₗ E` of the action
-of line bundles on global shtukas, which should be used instead. -/
-@[expose]
-def tensorLineBundle (L : InvertibleSheaf X) (E : GlobalShtuka ha c n x) : GlobalShtuka ha c n x :=
-  letI := chainAction (c := c) (n := n) (x := x)
-  mk (L ⊙ₗ E.chain) (L.frobeniusTensorIso E.frobeniusIso)
-
-private theorem tensorLineBundle_frobeniusIso (L : InvertibleSheaf X)
+/-- `mk_frobeniusIso` for the shtuka `L ⊙ₗ E`. The type of its Frobenius isomorphism is that of
+`pullbackSndTensorIso` only by the definition of the action on chains, so that `mk_frobeniusIso`
+itself does not rewrite. -/
+private theorem mk_pullbackSndTensorIso_frobeniusIso (L : InvertibleSheaf X)
     (E : GlobalShtuka ha c n x) :
-    (tensorLineBundle L E).frobeniusIso = L.frobeniusTensorIso E.frobeniusIso :=
+    letI := chainAction (c := c) (n := n) (x := x)
+    (mk (ha := ha) (L ⊙ₗ E.chain) (L.pullbackSndTensorIso
+      (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha)
+        E.frobeniusIso)).frobeniusIso = L.pullbackSndTensorIso
+      (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) E.frobeniusIso :=
   mk_frobeniusIso _ _
 
-private theorem frobenius_comm {L M : InvertibleSheaf X} {E F : GlobalShtuka ha c n x}
-    (φ : (tensorLineBundle L E).chain ⟶ (tensorLineBundle M F).chain)
-    (h : (L.frobeniusTensorIso E.frobeniusIso).hom ≫ φ.app (Fin.last m) =
-      (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (φ.app 0) ≫
-        (M.frobeniusTensorIso F.frobeniusIso).hom) :
-    (tensorLineBundle L E).frobeniusIso.hom ≫ φ.app (Fin.last m) =
-      (FiniteLocallyFreeSheaf.pullback
-        (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (φ.app 0) ≫
-        (tensorLineBundle M F).frobeniusIso.hom := by
-  rw [tensorLineBundle_frobeniusIso, tensorLineBundle_frobeniusIso]
-  exact h
-
-/-- Line bundles on `X` act on global shtukas by tensoring all bundles with the pullback to
-`S × X`. -/
-instance : MonoidalLeftAction (InvertibleSheaf X) (GlobalShtuka ha c n x) :=
+/-- The data of the action of line bundles on `X` on global shtukas: all bundles are tensored with
+the pullback to `S × X`. The Frobenius isomorphism of `L ⊙ₗ E` is that of `E`, tensored with the
+canonical isomorphism `(Frob_S × id_X)^* L_S ≅ L_S`. -/
+instance : MonoidalLeftActionStruct (InvertibleSheaf X) (GlobalShtuka ha c n x) :=
   letI := chainAction (c := c) (n := n) (x := x)
-  { actionObj := tensorLineBundle
+  { actionObj L E := mk (L ⊙ₗ E.chain) (L.pullbackSndTensorIso
+      (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) E.frobeniusIso)
     -- The proofs are `by` blocks because they use private lemmas and this body is exposed.
     actionHomLeft u E := homMk (u ⊵ₗ E.chain) (by
-      exact frobenius_comm _
-        (InvertibleSheaf.frobeniusTensorIso_hom_naturality_left E.frobeniusIso u))
+      rw [mk_pullbackSndTensorIso_frobeniusIso, mk_pullbackSndTensorIso_frobeniusIso]
+      exact InvertibleSheaf.pullbackSndTensorIso_hom_naturality_left _ E.frobeniusIso u)
     actionHomRight L E F φ := homMk (L ⊴ₗ φ.hom.hom) (by
-      exact frobenius_comm _
-        (InvertibleSheaf.frobeniusTensorIso_hom_naturality_right E.frobeniusIso F.frobeniusIso
-          L _ _ (frobeniusIso_hom_app_last φ)))
+      rw [mk_pullbackSndTensorIso_frobeniusIso, mk_pullbackSndTensorIso_frobeniusIso]
+      exact InvertibleSheaf.pullbackSndTensorIso_hom_naturality_right _ E.frobeniusIso
+        F.frobeniusIso L _ _ (frobeniusIso_hom_app_last φ))
     actionAssocIso L M E := isoMk (αₗ L M E.chain) (by
-      refine frobenius_comm (L := L ⊗ M) (M := L) (F := tensorLineBundle M E) _ ?_
-      rw [tensorLineBundle_frobeniusIso, chainAction_actionAssocIso_hom_app,
+      rw [mk_pullbackSndTensorIso_frobeniusIso (L ⊗ M), mk_pullbackSndTensorIso_frobeniusIso L,
+        mk_pullbackSndTensorIso_frobeniusIso M, chainAction_actionAssocIso_hom_app,
         chainAction_actionAssocIso_hom_app]
-      exact InvertibleSheaf.frobeniusTensorIso_tensor E.frobeniusIso L M)
+      exact InvertibleSheaf.pullbackSndTensorIso_tensor _ E.frobeniusIso L M)
     actionUnitIso E := isoMk (λₗ E.chain) (by
       rw [chainAction_actionUnitIso_hom_app, chainAction_actionUnitIso_hom_app,
-        tensorLineBundle_frobeniusIso]
-      exact InvertibleSheaf.frobeniusTensorIso_unit E.frobeniusIso)
-    actionHom_def _ _ := rfl
-    actionHomRight_id L E := (forget ha c n x).map_injective (actionHomRight_id L E.chain)
-    id_actionHomLeft L E := (forget ha c n x).map_injective (id_actionHomLeft L E.chain)
-    actionHom_comp u v φ ψ := (forget ha c n x).map_injective <| by
-      have h := actionHom_comp u v φ.hom.hom ψ.hom.hom
-      simp only [actionHom_def] at h
-      exact h
-    actionAssocIso_hom_naturality u v φ := (forget ha c n x).map_injective <| by
-      have h := actionAssocIso_hom_naturality u v φ.hom.hom
-      simp only [actionHom_def] at h
-      exact h
-    actionUnitIso_hom_naturality φ := (forget ha c n x).map_injective
-      (actionUnitIso_hom_naturality φ.hom.hom)
-    whiskerLeft_actionHomLeft L _ _ u E := (forget ha c n x).map_injective
-      (whiskerLeft_actionHomLeft L u E.chain)
-    whiskerRight_actionHomLeft L u E := (forget ha c n x).map_injective
-      (whiskerRight_actionHomLeft L u E.chain)
-    associator_actionHom L M N E := (forget ha c n x).map_injective
-      (associator_actionHom L M N E.chain)
-    leftUnitor_actionHom L E := (forget ha c n x).map_injective (leftUnitor_actionHom L E.chain)
-    rightUnitor_actionHom L E := (forget ha c n x).map_injective (rightUnitor_actionHom L E.chain) }
+        mk_pullbackSndTensorIso_frobeniusIso]
+      exact InvertibleSheaf.pullbackSndTensorIso_unit _ E.frobeniusIso) }
 
 /-- The chain of `L ⊙ₗ E` is the chain of `E`, tensored with the pullback of `L` to `S × X`. -/
 @[simp]
@@ -305,20 +288,43 @@ theorem actionObj_chain (L : InvertibleSheaf X) (E : GlobalShtuka ha c n x) :
 `(Frob_S × id_X)^* L_S ≅ L_S`. -/
 @[simp]
 theorem actionObj_frobeniusIso (L : InvertibleSheaf X) (E : GlobalShtuka ha c n x) :
-    (L ⊙ₗ E).frobeniusIso = L.frobeniusTensorIso E.frobeniusIso :=
-  tensorLineBundle_frobeniusIso L E
+    (L ⊙ₗ E).frobeniusIso = L.pullbackSndTensorIso
+      (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) E.frobeniusIso :=
+  mk_frobeniusIso _ _
 
 /-- A morphism of line bundles acts on the chain of a global shtuka through its pullback. -/
 @[simp]
 theorem actionHomLeft_hom_hom {L M : InvertibleSheaf X} (u : L ⟶ M) (E : GlobalShtuka ha c n x) :
     (u ⊵ₗ E).hom.hom = (InvertibleSheaf.pullback (pullback.snd S.hom f)).map u ⊵ₗ E.chain :=
-  (rfl)
+  homMk_hom_hom _ _
 
 /-- A line bundle acts on a morphism of global shtukas through its action on chains. -/
 @[simp]
 theorem actionHomRight_hom_hom (L : InvertibleSheaf X) {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
     (L ⊴ₗ φ).hom.hom = (InvertibleSheaf.pullback (pullback.snd S.hom f)).obj L ⊴ₗ φ.hom.hom :=
-  (rfl)
+  homMk_hom_hom _ _
+
+/-- The associativity isomorphism of the action on shtukas is that of the action on chains. -/
+private theorem actionAssocIso_hom_hom_hom (L M : InvertibleSheaf X) (E : GlobalShtuka ha c n x) :
+    letI := chainAction (c := c) (n := n) (x := x)
+    (αₗ L M E).hom.hom.hom = (αₗ L M E.chain).hom :=
+  isoMk_hom_hom_hom _ _
+
+private theorem actionAssocIso_inv_hom_hom (L M : InvertibleSheaf X) (E : GlobalShtuka ha c n x) :
+    letI := chainAction (c := c) (n := n) (x := x)
+    (αₗ L M E).inv.hom.hom = (αₗ L M E.chain).inv :=
+  isoMk_inv_hom_hom _ _
+
+/-- The unit isomorphism of the action on shtukas is that of the action on chains. -/
+private theorem actionUnitIso_hom_hom_hom (E : GlobalShtuka ha c n x) :
+    letI := chainAction (c := c) (n := n) (x := x)
+    (λₗ[InvertibleSheaf X] E).hom.hom.hom = (λₗ[InvertibleSheaf X] E.chain).hom :=
+  isoMk_hom_hom_hom _ _
+
+private theorem actionUnitIso_inv_hom_hom (E : GlobalShtuka ha c n x) :
+    letI := chainAction (c := c) (n := n) (x := x)
+    (λₗ[InvertibleSheaf X] E).inv.hom.hom = (λₗ[InvertibleSheaf X] E.chain).inv :=
+  isoMk_inv_hom_hom _ _
 
 /-- On every bundle, the associativity isomorphism of the action is the tensor comparison of the
 pullback of line bundles to `S × X`, followed by the associator. -/
@@ -328,7 +334,8 @@ theorem actionAssocIso_hom_hom_hom_app (L M : InvertibleSheaf X) (E : GlobalShtu
     (αₗ L M E).hom.hom.hom.app j = δ (InvertibleSheaf.pullbackSnd f S) L M ▷
       (E.chain.bundle j).obj ≫ (α_ ((InvertibleSheaf.pullbackSnd f S).obj L)
         ((InvertibleSheaf.pullbackSnd f S).obj M) (E.chain.bundle j).obj).hom :=
-  chainAction_actionAssocIso_hom_app L M E.chain j
+  (congrArg (ModificationChain.Hom.app · j) (actionAssocIso_hom_hom_hom L M E)).trans
+    (chainAction_actionAssocIso_hom_app L M E.chain j)
 
 /-- The inverse of the associativity isomorphism of the action, on every bundle. -/
 @[simp]
@@ -337,7 +344,8 @@ theorem actionAssocIso_inv_hom_hom_app (L M : InvertibleSheaf X) (E : GlobalShtu
     (αₗ L M E).inv.hom.hom.app j = (α_ ((InvertibleSheaf.pullbackSnd f S).obj L)
       ((InvertibleSheaf.pullbackSnd f S).obj M) (E.chain.bundle j).obj).inv ≫
         μ (InvertibleSheaf.pullbackSnd f S) L M ▷ (E.chain.bundle j).obj :=
-  chainAction_actionAssocIso_inv_app L M E.chain j
+  (congrArg (ModificationChain.Hom.app · j) (actionAssocIso_inv_hom_hom L M E)).trans
+    (chainAction_actionAssocIso_inv_app L M E.chain j)
 
 /-- On every bundle, the unit isomorphism of the action is the unit comparison of the pullback of
 line bundles to `S × X`, followed by the left unitor. -/
@@ -346,7 +354,8 @@ theorem actionUnitIso_hom_hom_hom_app (E : GlobalShtuka ha c n x) (j : Fin (m + 
     (λₗ[InvertibleSheaf X] E).hom.hom.hom.app j =
       η (InvertibleSheaf.pullbackSnd f S) ▷ (E.chain.bundle j).obj ≫
         (λ_ (E.chain.bundle j).obj).hom :=
-  chainAction_actionUnitIso_hom_app E.chain j
+  (congrArg (ModificationChain.Hom.app · j) (actionUnitIso_hom_hom_hom E)).trans
+    (chainAction_actionUnitIso_hom_app E.chain j)
 
 /-- The inverse of the unit isomorphism of the action, on every bundle. -/
 @[simp]
@@ -354,7 +363,62 @@ theorem actionUnitIso_inv_hom_hom_app (E : GlobalShtuka ha c n x) (j : Fin (m + 
     (λₗ[InvertibleSheaf X] E).inv.hom.hom.app j =
       (λ_ (E.chain.bundle j).obj).inv ≫
         ε (InvertibleSheaf.pullbackSnd f S) ▷ (E.chain.bundle j).obj :=
-  chainAction_actionUnitIso_inv_app E.chain j
+  (congrArg (ModificationChain.Hom.app · j) (actionUnitIso_inv_hom_hom E)).trans
+    (chainAction_actionUnitIso_inv_app E.chain j)
+
+/-- Morphisms act on shtukas as on the underlying chains. -/
+private theorem actionHom_hom_hom {L M : InvertibleSheaf X} (u : L ⟶ M)
+    {E F : GlobalShtuka ha c n x} (φ : E ⟶ F) :
+    letI := chainAction (c := c) (n := n) (x := x)
+    (u ⊙ₗₘ φ).hom.hom = u ⊙ₗₘ φ.hom.hom :=
+  congrArg₂ (· ≫ ·) (actionHomLeft_hom_hom u E) (actionHomRight_hom_hom M φ)
+
+/-- Line bundles on `X` act on global shtukas by tensoring. On the underlying chains, the axioms are
+those of the action on chains. -/
+instance : MonoidalLeftAction (InvertibleSheaf X) (GlobalShtuka ha c n x) :=
+  letI := chainAction (c := c) (n := n) (x := x)
+  { actionHom_def _ _ := rfl
+    -- In each `exact`, the chain of `L ⊙ₗ E` is `L ⊙ₗ E.chain` by definition (`actionObj_chain`).
+    actionHomRight_id L E := (forget ha c n x).map_injective <| by
+      simp only [forget_map, actionHomRight_hom_hom]
+      exact actionHomRight_id L E.chain
+    id_actionHomLeft L E := (forget ha c n x).map_injective <| by
+      simp only [forget_map, actionHomLeft_hom_hom]
+      exact id_actionHomLeft L E.chain
+    actionHom_comp u v φ ψ := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHom_hom_hom]
+      exact actionHom_comp u v φ.hom.hom ψ.hom.hom
+    actionAssocIso_hom_naturality u v φ := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHom_hom_hom, actionAssocIso_hom_hom_hom]
+      exact actionAssocIso_hom_naturality u v φ.hom.hom
+    actionUnitIso_hom_naturality φ := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHomRight_hom_hom, actionUnitIso_hom_hom_hom]
+      exact actionUnitIso_hom_naturality φ.hom.hom
+    whiskerLeft_actionHomLeft L _ _ u E := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHomLeft_hom_hom, actionHomRight_hom_hom, actionAssocIso_hom_hom_hom,
+        actionAssocIso_inv_hom_hom]
+      exact whiskerLeft_actionHomLeft L u E.chain
+    whiskerRight_actionHomLeft L u E := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHomLeft_hom_hom, actionAssocIso_hom_hom_hom, actionAssocIso_inv_hom_hom]
+      exact whiskerRight_actionHomLeft L u E.chain
+    associator_actionHom L M N E := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHomLeft_hom_hom, actionHomRight_hom_hom, actionAssocIso_hom_hom_hom]
+      exact associator_actionHom L M N E.chain
+    leftUnitor_actionHom L E := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHomLeft_hom_hom, actionAssocIso_hom_hom_hom, actionUnitIso_hom_hom_hom]
+      exact leftUnitor_actionHom L E.chain
+    rightUnitor_actionHom L E := (forget ha c n x).map_injective <| by
+      simp only [forget_map, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+        actionHomLeft_hom_hom, actionHomRight_hom_hom, actionAssocIso_hom_hom_hom,
+        actionUnitIso_hom_hom_hom]
+      exact rightUnitor_actionHom L E.chain }
 
 end GlobalShtuka
 

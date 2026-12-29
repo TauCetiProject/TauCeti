@@ -22,7 +22,8 @@ Pullback along a composite is naturally isomorphic to successive pullback, and
 the structure sheaf is the structure sheaf. Pullback along a flat surjective morphism is faithful
 (`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`).
 Comparison around a commutative square gives the data needed for base-change naturality
-of the vector-bundle equivalence. All these comparisons are isomorphisms of monoidal functors
+of the vector-bundle equivalence. The comparisons for the identity, for a composite, along a
+commutative triangle and around a commutative square are isomorphisms of monoidal functors
 (`isMonoidal_pullbackId_hom`, `isMonoidal_pullbackComp_hom`, `isMonoidal_pullbackCompIsoOfEq_hom`
 and `isMonoidal_pullbackCompIsoOfCommSq_hom`). They are compatible with the identifications of the
 pullbacks of a free sheaf with free sheaves (`pullbackIsoIdOfEq_hom_app_free`,
@@ -790,9 +791,9 @@ instance isMonoidal_pullbackCompIsoOfEq_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X �
 
 /-- The comparison around a commutative square is an isomorphism of monoidal functors. -/
 instance isMonoidal_pullbackCompIsoOfCommSq_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
-    (sq : CommSq t l r b) : NatTrans.IsMonoidal (pullbackCompIsoOfCommSq sq).hom :=
-  inferInstanceAs (NatTrans.IsMonoidal
-    ((pullbackCompIsoOfEq sq.w).hom ≫ (pullbackComp l b).inv))
+    (sq : CommSq t l r b) : NatTrans.IsMonoidal (pullbackCompIsoOfCommSq sq).hom := by
+  rw [pullbackCompIsoOfCommSq_eq, Iso.trans_hom, Iso.symm_hom]
+  infer_instance
 
 end FiniteLocallyFreeSheaf
 

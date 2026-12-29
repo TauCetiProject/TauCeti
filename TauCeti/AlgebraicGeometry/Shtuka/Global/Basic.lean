@@ -203,17 +203,12 @@ theorem frobeniusIsoOfEq_hom_naturality {E F : GlobalShtuka ha c n x} (φ : E �
 end FrobeniusIsoOfEq
 
 /-- A morphism of chains that commutes with the Frobenius isomorphisms is a morphism of shtukas. -/
--- The bodies of `homMk` and `isoMk` are exposed so that equalities between composites of such
--- morphisms, as in the coherence axioms of the action of line bundles, are equalities of the
--- underlying morphisms of chains by definition.
-@[expose]
 def homMk {E F : GlobalShtuka ha c n x} (φ : E.chain ⟶ F.chain)
     (h : E.frobeniusIso.hom ≫ φ.app (Fin.last m) =
       (FiniteLocallyFreeSheaf.pullback
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (φ.app 0) ≫
         F.frobeniusIso.hom) : E ⟶ F :=
-  -- The proof unfolds `frobeniusIso`, whose body is not exposed, hence the `by` block.
-  ObjectProperty.homMk ⟨φ, by exact h.symm⟩
+  ObjectProperty.homMk ⟨φ, h.symm⟩
 
 @[simp]
 theorem homMk_hom_hom {E F : GlobalShtuka ha c n x} (φ : E.chain ⟶ F.chain) (h) :
@@ -221,13 +216,12 @@ theorem homMk_hom_hom {E F : GlobalShtuka ha c n x} (φ : E.chain ⟶ F.chain) (
 
 /-- An isomorphism of chains that commutes with the Frobenius isomorphisms is an isomorphism of
 shtukas. -/
-@[expose]
 def isoMk {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain)
     (h : E.frobeniusIso.hom ≫ e.hom.app (Fin.last m) =
       (FiniteLocallyFreeSheaf.pullback
         (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map (e.hom.app 0) ≫
         F.frobeniusIso.hom) : E ≅ F :=
-  Inserter.IsoInserter.isoMk e (by exact h.symm)
+  Inserter.IsoInserter.isoMk e h.symm
 
 @[simp]
 theorem isoMk_hom_hom_hom {E F : GlobalShtuka ha c n x} (e : E.chain ≅ F.chain) (h) :

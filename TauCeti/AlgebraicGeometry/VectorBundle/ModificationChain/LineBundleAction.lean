@@ -53,18 +53,22 @@ instance : MonoidalLeftAction (InvertibleSheaf X) (ModificationChain n U) where
       tensorOpenIso ((InvertibleSheaf.toFiniteLocallyFree X).obj L) (C.modification j) }
   actionHomLeft f C := {
     app j := f ⊵ₗ (C.bundle j).obj
-    comm _ := (map_whiskerRight_comp_tensorOpenHom _ _).symm }
+    comm _ := by
+      rw [tensorOpenIso_hom, tensorOpenIso_hom, actionHomLeft_eq, actionHomLeft_eq]
+      exact (map_whiskerRight_comp_tensorOpenHom _ _).symm }
   actionHomRight L C D φ := {
     app j := L ⊴ₗ φ.app j
     comm j := by
       have h := congrArg (tensorOpenHom ((InvertibleSheaf.toFiniteLocallyFree X).obj L)) (φ.comm j)
       rw [tensorOpenHom_comp, tensorOpenHom_comp, tensorOpenHom_map, tensorOpenHom_map] at h
+      rw [tensorOpenIso_hom, tensorOpenIso_hom, actionHomRight_eq, actionHomRight_eq]
       exact h }
   actionAssocIso L M C := isoMk (fun j ↦ αₗ L M (C.bundle j).obj) fun j ↦ by
-    rw [actionAssocIso_eq, actionAssocIso_eq]
+    rw [actionAssocIso_eq, actionAssocIso_eq, tensorOpenIso_hom, tensorOpenIso_hom,
+      tensorOpenIso_hom]
     exact tensorOpenHom_tensor _ _ _
   actionUnitIso C := isoMk (fun j ↦ λₗ (C.bundle j).obj) fun j ↦ by
-    rw [actionUnitIso_eq, actionUnitIso_eq]
+    rw [actionUnitIso_eq, actionUnitIso_eq, tensorOpenIso_hom]
     exact tensorOpenHom_unit _
   -- On every bundle these are the axioms of the action on finite locally free sheaves.
   actionHom_def _ _ := rfl
@@ -141,8 +145,12 @@ section Functoriality
 def restrictActionIso (h : ∀ j, V j ≤ U j) (L : InvertibleSheaf X) :
     actionLeft (ModificationChain n U) L ⋙ restrict h ≅
       restrict h ⋙ actionLeft (ModificationChain n V) L :=
-  NatIso.ofComponents (fun C ↦ isoOfModificationEq _ _ _
-    fun j ↦ restrictOpenHom_tensorOpenHom (h j) _ _)
+  NatIso.ofComponents (fun C ↦ isoOfModificationEq _ _ _ fun j ↦ by
+    have := restrictOpenHom_tensorOpenHom (h j) ((InvertibleSheaf.toFiniteLocallyFree X).obj L)
+      (C.modification j).hom
+    rw [← tensorOpenIso_hom] at this
+    -- The bundles and modifications of both chains are those of `this`, by definition.
+    exact this.trans (tensorOpenIso_hom _ (((restrict h).obj C).modification j)).symm)
 
 /-- The comparison `restrictActionIso` is the identity on every bundle. -/
 @[simp]
@@ -158,20 +166,23 @@ lemma restrictActionIso_inv_app_app (h : ∀ j, V j ≤ U j) (L : InvertibleShea
     ((restrictActionIso h L).inv.app C).app j = 𝟙 (L ⊙ₗ C.bundle j).obj :=
   (rfl)
 
-/-- `pullbackOpenHom_tensorOpenHom` for tensoring with a line bundle, with the pullback of the line
-bundle taken as a line bundle. -/
-private lemma pullbackOpenHom_tensorOpenHom_lineBundle (g : Y ⟶ X) {U : X.Opens} {W : Y.Opens}
+/-- `pullbackOpenHom_tensorOpenHom` for tensoring an isomorphism `e` with a line bundle, with the
+pullback of the line bundle taken as a line bundle. The isomorphism `e'` is the pullback of `e`. -/
+private lemma pullbackOpenHom_tensorOpenIso_lineBundle (g : Y ⟶ X) {U : X.Opens} {W : Y.Opens}
     (h : W ≤ g ⁻¹ᵁ U) (L : InvertibleSheaf X) {E F : FiniteLocallyFreeSheaf X}
-    (f : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ⟶
-      (FiniteLocallyFreeSheaf.pullback (ι U)).obj F) :
-    pullbackOpenHom g h (tensorOpenHom ((InvertibleSheaf.toFiniteLocallyFree X).obj L) f) ≫
+    (e : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ≅
+      (FiniteLocallyFreeSheaf.pullback (ι U)).obj F)
+    (e' : (FiniteLocallyFreeSheaf.pullback (ι W)).obj ((FiniteLocallyFreeSheaf.pullback g).obj E) ≅
+      (FiniteLocallyFreeSheaf.pullback (ι W)).obj ((FiniteLocallyFreeSheaf.pullback g).obj F))
+    (he : e'.hom = pullbackOpenHom g h e.hom) :
+    pullbackOpenHom g h (tensorOpenIso ((InvertibleSheaf.toFiniteLocallyFree X).obj L) e).hom ≫
         (FiniteLocallyFreeSheaf.pullback (ι W)).map (pullbackLineBundleTensorIso g L F).hom =
       (FiniteLocallyFreeSheaf.pullback (ι W)).map (pullbackLineBundleTensorIso g L E).hom ≫
-        tensorOpenHom ((InvertibleSheaf.toFiniteLocallyFree Y).obj
-          ((InvertibleSheaf.pullback g).obj L)) (pullbackOpenHom g h f) := by
-  rw [pullbackLineBundleTensorIso_hom, pullbackLineBundleTensorIso_hom, Functor.map_comp,
-    Functor.map_comp, Category.assoc, pullbackOpenHom_tensorOpenHom_assoc,
-    map_whiskerRight_comp_tensorOpenHom]
+        (tensorOpenIso ((InvertibleSheaf.toFiniteLocallyFree Y).obj
+          ((InvertibleSheaf.pullback g).obj L)) e').hom := by
+  rw [tensorOpenIso_hom, tensorOpenIso_hom, he, pullbackLineBundleTensorIso_hom,
+    pullbackLineBundleTensorIso_hom, Functor.map_comp, Functor.map_comp, Category.assoc,
+    pullbackOpenHom_tensorOpenHom_assoc, map_whiskerRight_comp_tensorOpenHom]
 
 /-- Pullback along `g` takes tensoring with `L` to tensoring with `g^* L`. -/
 def pullbackActionIso (g : Y ⟶ X) {W : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
@@ -181,7 +192,8 @@ def pullbackActionIso (g : Y ⟶ X) {W : Fin k → Y.Opens} (h : ∀ j, W j ≤ 
   NatIso.ofComponents (fun C ↦ isoMk
       (fun j ↦ pullbackLineBundleTensorIso g L (C.bundle j).obj) fun j ↦
       -- The bundles and modifications of both chains are those of the lemma, by definition.
-      pullbackOpenHom_tensorOpenHom_lineBundle g (h j) L (C.modification j).hom)
+      pullbackOpenHom_tensorOpenIso_lineBundle g (h j) L (C.modification j) _
+        (pullback_obj_modification_hom g h C j))
     fun φ ↦ hom_ext fun j ↦ pullbackLineBundleTensorIso_hom_naturality_right g L (φ.app j)
 
 /-- The comparison `pullbackActionIso` is `pullbackLineBundleTensorIso` on every bundle. -/

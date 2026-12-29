@@ -24,8 +24,8 @@ arbitrary morphisms, `F` need only be oplax monoidal and `G` lax monoidal for th
 
 If `s` runs through the components of a monoidal natural transformation `θ : H ⋙ F ⟶ K ⋙ G`, then
 `f ↦ tensorObjHom F G (θ.app X) f` is compatible with tensor products and the unit in `X`
-(`tensorObjHom_app_tensor` and `tensorObjHom_app_unit`). The last section states this for an
-endofunctor `F` and `θ : H ⋙ F ⟶ H`.
+(`tensorObjHom_app_tensor` and `tensorObjHom_app_unit`). The last section states this for the
+identity functor in place of `G`, where `θ : H ⋙ F ⟶ K`.
 -/
 
 public section
@@ -222,40 +222,40 @@ theorem tensorObjHom_app_unit {A : C} {A' : D} (f : F.obj A ⟶ G.obj A') :
 
 end NatTrans
 
-section Endofunctor
+section Id
 
-/-! For an endofunctor `F` and a natural transformation `θ : H ⋙ F ⟶ H`, a morphism
-`f : F A ⟶ A'` can be tensored with every `θ_X : F (H X) ⟶ H X`. The lemmas of this section are the
-previous ones for the identity functor in place of `G`. -/
+/-! For the identity functor in place of `G`, a natural transformation `θ : H ⋙ F ⟶ K` and a
+morphism `f : F A ⟶ A'` have tensor products `F (H X ⊗ A) ⟶ K X ⊗ A'`. The lemmas of this section
+are the previous ones in this case. -/
 
-variable {B : Type*} [Category* B] {H : B ⥤ C} {F : C ⥤ C} (θ : H ⋙ F ⟶ H) {A A' : C}
-  (f : F.obj A ⟶ A')
+variable {B : Type*} [Category* B] {H : B ⥤ C} {F : C ⥤ D} {K : B ⥤ D} (θ : H ⋙ F ⟶ K) {A : C}
+  {A' : D} (f : F.obj A ⟶ A')
 
-/-- Tensoring `f : F A ⟶ A'` with `θ_X : F (H X) ⟶ H X` is natural in `X`. -/
+/-- Tensoring `f : F A ⟶ A'` with `θ_X : F (H X) ⟶ K X` is natural in `X`. -/
 theorem tensorObjHom_id_app_comp_whiskerRight [F.OplaxMonoidal] {X Y : B} (u : X ⟶ Y) :
-    tensorObjHom F (𝟭 C) (θ.app X) f ≫ H.map u ▷ A' =
-      F.map (H.map u ▷ A) ≫ tensorObjHom F (𝟭 C) (θ.app Y) f :=
-  -- `H ⋙ 𝟭 C` is `H`, by definition.
-  tensorObjHom_app_comp_map_whiskerRight (G := 𝟭 C) (K := H) θ u f
+    tensorObjHom F (𝟭 D) (θ.app X) f ≫ K.map u ▷ A' =
+      F.map (H.map u ▷ A) ≫ tensorObjHom F (𝟭 D) (θ.app Y) f :=
+  -- `K ⋙ 𝟭 D` is `K`, by definition.
+  tensorObjHom_app_comp_map_whiskerRight (G := 𝟭 D) (K := K) θ u f
 
-variable [MonoidalCategory B] [H.Monoidal] [F.Monoidal] [NatTrans.IsMonoidal θ]
+variable [MonoidalCategory B] [H.Monoidal] [K.Monoidal] [F.Monoidal] [NatTrans.IsMonoidal θ]
 
 /-- Tensoring `f : F A ⟶ A'` with `θ` at `X ⊗ Y` is tensoring it with `θ` at `Y` and then at
 `X`. -/
 theorem tensorObjHom_id_app_tensor (X Y : B) :
-    tensorObjHom F (𝟭 C) (θ.app (X ⊗ Y)) f ≫ δ H X Y ▷ A' ≫ (α_ _ _ A').hom =
+    tensorObjHom F (𝟭 D) (θ.app (X ⊗ Y)) f ≫ δ K X Y ▷ A' ≫ (α_ _ _ A').hom =
       F.map (δ H X Y ▷ A ≫ (α_ _ _ A).hom) ≫
-        tensorObjHom F (𝟭 C) (θ.app X) (tensorObjHom F (𝟭 C) (θ.app Y) f) := by
-  have := tensorObjHom_app_tensor (G := 𝟭 C) (K := H) (θ ≫ H.rightUnitor.inv) X Y f
+        tensorObjHom F (𝟭 D) (θ.app X) (tensorObjHom F (𝟭 D) (θ.app Y) f) := by
+  have := tensorObjHom_app_tensor (G := 𝟭 D) (K := K) (θ ≫ K.rightUnitor.inv) X Y f
   simpa using this
 
 /-- Tensoring `f : F A ⟶ A'` with `θ` at the unit does nothing. -/
 theorem tensorObjHom_id_app_unit :
-    tensorObjHom F (𝟭 C) (θ.app (𝟙_ B)) f ≫ η H ▷ A' ≫ (λ_ A').hom =
+    tensorObjHom F (𝟭 D) (θ.app (𝟙_ B)) f ≫ η K ▷ A' ≫ (λ_ A').hom =
       F.map (η H ▷ A ≫ (λ_ A).hom) ≫ f := by
-  have := tensorObjHom_app_unit (G := 𝟭 C) (K := H) (θ ≫ H.rightUnitor.inv) f
+  have := tensorObjHom_app_unit (G := 𝟭 D) (K := K) (θ ≫ K.rightUnitor.inv) f
   simpa using this
 
-end Endofunctor
+end Id
 
 end CategoryTheory.Functor

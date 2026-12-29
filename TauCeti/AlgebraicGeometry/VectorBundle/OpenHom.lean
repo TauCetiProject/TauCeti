@@ -476,7 +476,6 @@ lemma tensorOpenHom_inv (K : FiniteLocallyFreeSheaf X)
   rw [← tensorOpenHom_comp, IsIso.hom_inv_id, tensorOpenHom_id]
 
 /-- Tensor an isomorphism `E|_U ≅ F|_U` on an open with a finite locally free sheaf `K` on `X`. -/
-@[expose, simps]
 def tensorOpenIso (K : FiniteLocallyFreeSheaf X)
     (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
     (pullback (ι U)).obj (K ⊗ E) ≅ (pullback (ι U)).obj (K ⊗ F) where
@@ -484,6 +483,18 @@ def tensorOpenIso (K : FiniteLocallyFreeSheaf X)
   inv := tensorOpenHom K e.inv
   hom_inv_id := by rw [← tensorOpenHom_comp, Iso.hom_inv_id, tensorOpenHom_id]
   inv_hom_id := by rw [← tensorOpenHom_comp, Iso.inv_hom_id, tensorOpenHom_id]
+
+@[simp]
+lemma tensorOpenIso_hom (K : FiniteLocallyFreeSheaf X)
+    (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
+    (tensorOpenIso K e).hom = tensorOpenHom K e.hom :=
+  (rfl)
+
+@[simp]
+lemma tensorOpenIso_inv (K : FiniteLocallyFreeSheaf X)
+    (e : (pullback (ι U)).obj E ≅ (pullback (ι U)).obj F) :
+    (tensorOpenIso K e).inv = tensorOpenHom K e.inv :=
+  (rfl)
 
 /-- `tensorOpenHom` is natural in the sheaf one tensors with. -/
 @[reassoc]
