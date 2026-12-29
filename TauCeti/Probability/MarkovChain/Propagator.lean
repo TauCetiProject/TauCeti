@@ -406,16 +406,15 @@ theorem propagator_mulVec_one {s t : ℝ} (hQ : ContinuousOn Q (uIcc s t))
     (hq : ∀ r ∈ uIcc s t, Q r *ᵥ 1 = 0) : propagator Q s t *ᵥ 1 = 1 := by
   obtain ⟨Q', hQ', hQQ'⟩ := exists_continuous_eqOn inf_le_sup hQ
   rw [propagator_congr (hQQ'.mono (uIcc_subset_uIcc left_mem_uIcc right_mem_uIcc))]
-  funext i
-  -- `u ↦ (P(s, u) *ᵥ 1) i` has derivative `(P(s, u) *ᵥ (Q u *ᵥ 1)) i`, which vanishes between
-  -- `s` and `t`, so it is constant there.
-  have hderiv (u : ℝ) : HasDerivAt (fun u ↦ (propagator Q' s u *ᵥ 1) i)
-      (((propagator Q' s u * Q' u) *ᵥ 1) i) u := by
-    simp only [mulVec_apply_eq_sum, Pi.one_apply, mul_one]
-    exact HasDerivAt.fun_sum fun j _ ↦ hasDerivAt_propagator_right_apply hQ' s u i j
-  have hzero (u : ℝ) (hu : u ∈ uIcc s t) : ((propagator Q' s u * Q' u) *ᵥ 1) i = 0 := by
-    rw [← mulVec_mulVec, ← hQQ' hu, hq u hu, mulVec_zero, Pi.zero_apply]
-  have hconst := constant_of_has_deriv_right_zero (f := fun u ↦ (propagator Q' s u *ᵥ 1) i)
+  -- `u ↦ P(s, u) *ᵥ 1` has derivative `P(s, u) *ᵥ (Q u *ᵥ 1)`, which vanishes between `s` and
+  -- `t`, so it is constant there.
+  have hderiv (u : ℝ) : HasDerivAt (fun u ↦ propagator Q' s u *ᵥ 1)
+      ((propagator Q' s u * Q' u) *ᵥ 1) u := by
+    simpa only [mulVec_zero, add_zero] using Matrix.hasDerivAt_mulVec_of_entries
+      (fun i j ↦ hasDerivAt_propagator_right_apply hQ' s u i j) (hasDerivAt_const u (1 : S → ℝ))
+  have hzero (u : ℝ) (hu : u ∈ uIcc s t) : (propagator Q' s u * Q' u) *ᵥ 1 = 0 := by
+    rw [← mulVec_mulVec, ← hQQ' hu, hq u hu, mulVec_zero]
+  have hconst := constant_of_has_deriv_right_zero (f := fun u ↦ propagator Q' s u *ᵥ 1)
     (a := s ⊓ t) (b := s ⊔ t) (fun u _ ↦ (hderiv u).continuousAt.continuousWithinAt)
     (fun u hu ↦ by simpa only [hzero u (Ico_subset_Icc_self hu)] using
       (hderiv u).hasDerivWithinAt)
