@@ -9,10 +9,8 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonom
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 public import TauCeti.GroupTheory.SurfaceGroup.Basic
 public import TauCeti.RepresentationTheory.SU2.Adjoint
-public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Connected
-import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
 
 /-!
 # Flat `SO(3)`-bundles of class `w₂ ≠ 0` over a surface are isomorphic
@@ -23,15 +21,10 @@ closed orientable surface of genus `g`. A representation `ρ : π₁(B, b₀) �
 two such representations have isomorphic flat bundles
 (`TauCeti.GaugeModuli.exists_diffeomorph_flatBundleCore_of_not_exists_lift`).
 
-The representations that do not lift are those whose holonomy tuple
-(`TauCeti.SurfaceGroup.holonomyTuple`) lies in `TauCeti.relationSetSO3 (-1) g`
-(`TauCeti.holonomyTuple_mem_relationSetSO3_neg_one_iff`), and the homomorphism depends continuously
-on the tuple (`TauCeti.GaugeModuli.isOpenEmbedding_relationSetSO3ToHom_neg_one`). These tuples form
-a preconnected set (`TauCeti.GaugeModuli.isPreconnected_relationSetSO3_neg_one`). So the
-representations form a preconnected set for the topology of pointwise convergence
-(`TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`), and representations in a preconnected
-set have isomorphic flat bundles (`IsPreconnected.exists_diffeomorph_flatBundleCore`). No
-classification of principal bundles by characteristic classes is used.
+The representations that do not lift form a preconnected set for the topology of pointwise
+convergence (`TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`), and representations in a
+preconnected set have isomorphic flat bundles (`IsPreconnected.exists_diffeomorph_flatBundleCore`).
+No classification of principal bundles by characteristic classes is used.
 
 Consequently, if a principal `SO(3)`-bundle `P` is isomorphic to the flat bundle of one
 representation which does not lift, then every representation which does not lift is, up to
@@ -44,10 +37,8 @@ made with `open scoped Matrix.Norms.L2Operator` and the local instance
 
 ## Main results
 
-* `TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`: the homomorphisms from a closed
-  orientable surface group to `SO(3)` which do not lift to `SU(2)` form a preconnected set.
-* `TauCeti.GaugeModuli.exists_diffeomorph_flatBundleCore_of_not_exists_lift`: their flat bundles are
-  all isomorphic.
+* `TauCeti.GaugeModuli.exists_diffeomorph_flatBundleCore_of_not_exists_lift`: the flat bundles of
+  the representations which do not lift to `SU(2)` are all isomorphic.
 * `TauCeti.GaugeModuli.conjugacyClass_mem_representationLocus_of_not_exists_lift`: if one of them is
   the holonomy of a flat connection on `P`, all of them are.
 
@@ -64,7 +55,7 @@ made with `open scoped Matrix.Norms.L2Operator` and the local instance
 public section
 
 open Bundle Function Set
-open scoped ContDiff Manifold Matrix.Norms.L2Operator TauCeti.PointwiseTopology
+open scoped ContDiff Manifold Matrix.Norms.L2Operator
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
@@ -76,26 +67,6 @@ local notation "SO3" => Matrix.specialOrthogonalGroup (Fin 3) ℝ
 local notation "I₃" => Matrix.specialUnitaryGroup.model (Fin 3) ℝ
 
 variable {g : ℕ}
-
-/-! ### Representations which do not lift to `SU(2)` -/
-
-/-- **The representations of class `w₂ ≠ 0` form a preconnected set.** Let `Γ` be isomorphic to the
-fundamental group of the closed orientable surface of genus `g`. The homomorphisms `Γ →* SO(3)`
-which do not lift through the double cover `SU(2) → SO(3)` form a preconnected set for the topology
-of pointwise convergence. -/
-theorem isPreconnected_setOf_not_exists_lift {Γ : Type*} [Group Γ]
-    (e : SurfaceGroup.Orientable g 0 ≃* Γ) :
-    IsPreconnected {ρ : Γ →* SO3 | ¬∃ ρ' : Γ →* SU2, SU2.toSO3.comp ρ' = ρ} := by
-  convert isPreconnected_range (isOpenEmbedding_relationSetSO3ToHom_neg_one e).continuous using 1
-  ext ρ
-  rw [mem_ofPred_eq, ← holonomyTuple_mem_relationSetSO3_neg_one_iff e]
-  constructor
-  · exact fun h ↦ ⟨⟨_, h⟩, relationSetSO3ToHom_holonomyTuple e h⟩
-  · rintro ⟨y, rfl⟩
-    rw [holonomyTuple_relationSetSO3ToHom]
-    exact y.property
-
-/-! ### Their flat bundles -/
 
 variable {B : Type*} {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}

@@ -103,9 +103,7 @@ theorem TauCeti.dense_setOf_not_commute {G : Type*} [Group G] [TopologicalSpace 
   rintro W hW ⟨⟨a, b⟩, hab⟩
   obtain ⟨U, V, hU, hV, haU, hbV, hUV⟩ := isOpen_prod_iff.1 hW a b hab
   obtain ⟨b', hb'V, hb'⟩ := (Subgroup.dense_compl_of_ne_top hG).inter_open_nonempty V hV ⟨b, hbV⟩
-  have hcent : Dense (Subgroup.centralizer {b'} : Set G)ᶜ := by
-    refine Subgroup.dense_compl_of_ne_top fun h ↦ hb' ?_
-    refine Subgroup.mem_center_iff.2 fun c ↦ ?_
-    exact (Subgroup.mem_centralizer_singleton_iff.1 (h ▸ Subgroup.mem_top c))
+  have hcent : Dense (Subgroup.centralizer {b'} : Set G)ᶜ := Subgroup.dense_compl_of_ne_top fun h ↦
+    hb' (Subgroup.centralizer_eq_top_iff_subset.1 h (Set.mem_singleton b'))
   obtain ⟨a', ha'U, ha'⟩ := hcent.inter_open_nonempty U hU ⟨a, haU⟩
   exact ⟨(a', b'), hUV ⟨ha'U, hb'V⟩, fun h ↦ ha' (Subgroup.mem_centralizer_singleton_iff.2 h)⟩

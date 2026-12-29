@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Basic
+public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.GenusOne
 import TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.Manifold
 import TauCeti.RepresentationTheory.SU2.Commutator
@@ -23,6 +24,14 @@ connected for `g ≥ 1` (`TauCeti.GaugeModuli.isConnected_relationSet_two_neg_on
 holonomies with `w₂ ≠ 0`, is therefore connected as well
 (`TauCeti.GaugeModuli.isConnected_relationSetSO3_neg_one`), and the quotients of both sets by
 simultaneous conjugation are preconnected.
+
+The homomorphisms from a closed orientable surface group to `SO(3)` which do not lift to `SU(2)` are
+those whose holonomy tuple (`TauCeti.SurfaceGroup.holonomyTuple`) lies in
+`TauCeti.relationSetSO3 (-1) g` (`TauCeti.holonomyTuple_mem_relationSetSO3_neg_one_iff`), and the
+homomorphism depends continuously on the tuple
+(`TauCeti.GaugeModuli.isOpenEmbedding_relationSetSO3ToHom_neg_one`). So these homomorphisms form a
+preconnected set for the topology of pointwise convergence
+(`TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`).
 
 **Proof.** The proof is by induction on `g`. For `g = 1` the relation set is a single conjugation
 orbit of the connected group `SU(2)`
@@ -53,6 +62,8 @@ the commutator product of genus `g ≥ 1`, and consider the solutions `(x, a, b)
 * `TauCeti.GaugeModuli.isPreconnected_relationSetSO3_neg_one`,
   `TauCeti.GaugeModuli.isConnected_relationSetSO3_neg_one`: connectedness of the `SO(3)` relation
   set of class `w₂ ≠ 0`.
+* `TauCeti.GaugeModuli.isPreconnected_setOf_not_exists_lift`: the homomorphisms from a closed
+  orientable surface group to `SO(3)` which do not lift to `SU(2)` form a preconnected set.
 * `TauCeti.GaugeModuli.instPreconnectedSpaceRelationModuliTwoNegOne`,
   `TauCeti.GaugeModuli.instPreconnectedSpaceRelationModuliSO3NegOne`: the moduli spaces are
   preconnected.
@@ -70,7 +81,7 @@ the commutator product of genus `g ≥ 1`, and consider the solutions `(x, a, b)
 public section
 
 open Filter Matrix Set Topology
-open scoped commutatorElement
+open scoped commutatorElement TauCeti.PointwiseTopology
 
 namespace TauCeti
 
@@ -211,6 +222,23 @@ theorem isConnected_relationSetSO3_neg_one (hg : 1 ≤ g) : IsConnected (relatio
 instance instPreconnectedSpaceRelationSetSO3NegOne (g : ℕ) :
     PreconnectedSpace (relationSetSO3 (-1) g) :=
   isPreconnected_iff_preconnectedSpace.1 (isPreconnected_relationSetSO3_neg_one g)
+
+/-- **The representations of class `w₂ ≠ 0` form a preconnected set.** Let `Γ` be isomorphic to the
+fundamental group of the closed orientable surface of genus `g`. The homomorphisms `Γ →* SO(3)`
+which do not lift through the double cover `SU(2) → SO(3)` form a preconnected set for the topology
+of pointwise convergence. -/
+theorem isPreconnected_setOf_not_exists_lift {Γ : Type*} [Group Γ]
+    (e : SurfaceGroup.Orientable g 0 ≃* Γ) :
+    IsPreconnected {ρ : Γ →* specialOrthogonalGroup (Fin 3) ℝ |
+      ¬∃ ρ' : Γ →* SU2, SU2.toSO3.comp ρ' = ρ} := by
+  convert isPreconnected_range (isOpenEmbedding_relationSetSO3ToHom_neg_one e).continuous using 1
+  ext ρ
+  rw [mem_ofPred_eq, ← holonomyTuple_mem_relationSetSO3_neg_one_iff e]
+  constructor
+  · exact fun h ↦ ⟨⟨_, h⟩, relationSetSO3ToHom_holonomyTuple e h⟩
+  · rintro ⟨y, rfl⟩
+    rw [holonomyTuple_relationSetSO3ToHom]
+    exact y.property
 
 /-- **The `SO(3)` holonomy model of class `w₂ ≠ 0` is preconnected.** It is empty in genus `0`. -/
 instance instPreconnectedSpaceRelationModuliSO3NegOne (g : ℕ) :
