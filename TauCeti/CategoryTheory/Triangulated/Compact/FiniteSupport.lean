@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteSupport
 public import TauCeti.CategoryTheory.Triangulated.Compact.Factorization
 
 /-!
@@ -18,16 +19,8 @@ then every compact object of `C` is of this kind.
 For the stratification of `Bun_G` by Harder–Narasimhan strata, this is the step which shows that a
 compact object has only finitely many nonzero restrictions.
 
-## Main definitions
+## Main result
 
-* `CategoryTheory.ObjectProperty.finiteSupport`: the objects on which only finitely many functors
-  of a family are nonzero.
-
-## Main results
-
-* `CategoryTheory.ObjectProperty.triangEnvelope_le_finiteSupport_iff`: for triangulated functors, a
-  thick closure consists of objects with finite support if and only if its generators have finite
-  support.
 * `CategoryTheory.ObjectProperty.finiteSupport_of_isCompactForCoproducts`: let `F` consist of
   triangulated functors. A compact object in the localizing closure of a class of compact objects
   with finite support has finite support.
@@ -46,32 +39,6 @@ open Limits Pretriangulated ZeroObject
 
 universe v u
 
-section Basic
-
-variable {ι C : Type*} [Category* C] {D : ι → Type*} [∀ i, Category* (D i)]
-
-/-- The objects `X` such that `(F i).obj X` is nonzero for only finitely many `i`. -/
-def finiteSupport (F : ∀ i, C ⥤ D i) : ObjectProperty C :=
-  fun X ↦ {i | ¬ IsZero ((F i).obj X)}.Finite
-
-/-- Membership in `finiteSupport F`. -/
-lemma finiteSupport_iff (F : ∀ i, C ⥤ D i) (X : C) :
-    finiteSupport F X ↔ {i | ¬ IsZero ((F i).obj X)}.Finite := Iff.rfl
-
-/-- If `(F i).obj X` is zero whenever `(F i).obj Y` is, then `X` has finite support if `Y` has. -/
-lemma finiteSupport_of_forall_isZero {F : ∀ i, C ⥤ D i} {X Y : C} (hY : finiteSupport F Y)
-    (h : ∀ i, IsZero ((F i).obj Y) → IsZero ((F i).obj X)) : finiteSupport F X :=
-  hY.subset fun i hi ↦ mt (h i) hi
-
-/-- Objects with finite support are closed under retracts. -/
-instance (F : ∀ i, C ⥤ D i) :
-    (finiteSupport F).IsStableUnderRetracts where
-  of_retract r hY := finiteSupport_of_forall_isZero hY fun i hi ↦ by
-    let := hi.hasZeroMorphisms
-    exact IsZero.of_mono (r.map (F i)).i hi
-
-end Basic
-
 variable {ι : Type*} {C : Type u} [Category.{v} C] [HasZeroObject C] [Preadditive C]
   [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
   {D : ι → Type*} [∀ i, Category* (D i)] [∀ i, HasZeroObject (D i)] [∀ i, Preadditive (D i)]
@@ -79,38 +46,33 @@ variable {ι : Type*} {C : Type u} [Category.{v} C] [HasZeroObject C] [Preadditi
   [∀ i, Pretriangulated (D i)]
   (F : ∀ i, C ⥤ D i) [∀ i, (F i).CommShift ℤ] [∀ i, (F i).IsTriangulated]
 
-/-- For triangulated functors, the objects with finite support form a triangulated subcategory. -/
+/-- For triangulated functors, the objects with finite support form a triangulated subcategory.
+Thus `triangEnvelope_le_iff` tests finite support on generators of a thick subcategory. -/
 instance : (finiteSupport F).IsTriangulated where
   exists_zero := ⟨0, isZero_zero C, by
     simp [finiteSupport_iff, (F _).map_isZero (isZero_zero C)]⟩
   isStableUnderShiftBy n :=
     { le_shift := fun X hX ↦ finiteSupport_of_forall_isZero hX fun i hi ↦
         ((shiftFunctor (D i) n).map_isZero hi).of_iso (((F i).commShiftIso n).app X) }
-  toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ (h₁.union h₃).subset fun i hi ↦ by
+  toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ by
+    rw [finiteSupport_iff] at h₁ h₃ ⊢
+    refine (h₁.union h₃).subset fun i hi ↦ ?_
     by_contra h
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_not] at h
     exact hi (Triangle.isZero₂_of_isZero₁₃ _ ((F i).map_distinguished T hT) h.1 h.2)
 
 variable {F}
 
-/-- The thick closure of `P` consists of objects with finite support if and only if the objects of
-`P` have finite support. -/
-lemma triangEnvelope_le_finiteSupport_iff {P : ObjectProperty C} :
-    P.triangEnvelope ≤ finiteSupport F ↔ P ≤ finiteSupport F :=
-  P.triangEnvelope_le_iff
-
 /-- **Finite support of compact objects.** Let `P` consist of compact objects with finite support.
 Then every compact object in the localizing closure of `P` has finite support. -/
-theorem finiteSupport_of_isCompactForCoproducts [IsTriangulated C] [HasCoproductsOfShape ℕ C]
+theorem finiteSupport_of_isCompactForCoproducts
     {P : ObjectProperty C} (hP : P ≤ TauCeti.IsCompactForCoproducts) (hF : P ≤ finiteSupport F)
     {X : C} (hX : TauCeti.IsCompactForCoproducts X) (h : P.localizingClosure X) :
     finiteSupport F X := by
   let Q : ObjectProperty C := finiteSupport F ⊓ TauCeti.IsCompactForCoproducts
-  have : Q.Nonempty := by
-    obtain ⟨Z, hZ, hF⟩ := (finiteSupport F).exists_prop_of_containsZero
-    exact nonempty_of_prop ⟨hF, TauCeti.isCompactForCoproducts_of_isZero hZ⟩
-  have hQ : Q ≤ TauCeti.IsCompactForCoproducts := inf_le_right
-  exact triangEnvelope_le_finiteSupport_iff.2 inf_le_left X
-    ((localizingClosure_iff_triangEnvelope hQ hX).1 (monotone_localizingClosure (le_inf hF hP) X h))
+  have hQ : ∀ Y, Q Y → TauCeti.IsCompactForCoproducts Y := fun _ hY ↦ hY.2
+  exact (retractClosure_le_iff Q (finiteSupport F)).2 inf_le_left X
+    (prop_retractClosure_of_prop_localizingClosure hQ
+      (monotone_localizingClosure (le_inf hF hP) X h) hX)
 
 end CategoryTheory.ObjectProperty
