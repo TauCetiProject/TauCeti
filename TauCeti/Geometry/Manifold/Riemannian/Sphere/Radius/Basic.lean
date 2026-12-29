@@ -39,8 +39,8 @@ multiplies its sectional curvature by `c⁻¹`, so `Sⁿ(r)` has constant sectio
 * `TauCeti.scalarCurvature_sphereRoundMetricOfRadius`: the round `n`-sphere of radius `r` has
   scalar curvature `n (n - 1) / r²`.
 * `TauCeti.ricciTensor_sphereRoundMetricOfRadius`: it is Einstein with constant `(n - 1) / r²`.
-* `TauCeti.ricciTensor_sphereRoundMetricOfRadius_two_one`: on the unit two-sphere, a unit tangent
-  vector has Ricci curvature `1`.
+* `TauCeti.ricciTensor_sphereRoundMetricOfRadius_one_self_eq_one_of_norm_eq_one`: on the unit
+  two-sphere, a unit tangent vector has Ricci curvature `1`.
 * `TauCeti.hasPositiveScalarCurvature_sphereRoundMetricOfRadius_iff`: the round `n`-sphere of
   radius `r` has positive scalar curvature if and only if `2 ≤ n`.
 
@@ -168,7 +168,7 @@ theorem ricciTensor_sphereRoundMetricOfRadius (hr : 0 < r) (p : sphere (0 : E) 1
   rw [div_eq_mul_inv]
 
 /-- On the unit two-sphere, a unit tangent vector has Ricci curvature `1`. -/
-theorem ricciTensor_sphereRoundMetricOfRadius_two_one
+theorem ricciTensor_sphereRoundMetricOfRadius_one_self_eq_one_of_norm_eq_one
     [Fact (finrank ℝ E = 2 + 1)] (p : sphere (0 : E) 1)
     (v : TangentSpace (𝓡 2) p) (hv : ‖v‖ = 1) :
     (sphereRoundMetricOfRadius (E := E) (n := 2) (1 : ℝ) one_pos).ricciTensor p v v = 1 := by

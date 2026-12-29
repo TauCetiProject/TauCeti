@@ -23,8 +23,8 @@ dimension one.
   radius `r > 0` has positive Ricci curvature exactly when `n ≠ 1`.
 * `TauCeti.hasPositiveRicciCurvature_sphereRoundMetricOfRadius`: the round sphere of radius `r`
   has positive Ricci curvature when `2 ≤ n`.
-* `TauCeti.not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_one`: the round circle does
-  not have positive Ricci curvature.
+* `TauCeti.not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_of_eq_one`: the round circle
+  does not have positive Ricci curvature.
 
 ## References
 
@@ -87,11 +87,11 @@ theorem hasPositiveRicciCurvature_sphereRoundMetricOfRadius (hr : 0 < r) (hn : 2
   (hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff hr).2 (by omega)
 
 /-- The round circle of radius `r > 0` does not have positive Ricci curvature. -/
-theorem not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_one (hr : 0 < r)
-    [Fact (finrank ℝ E = 1 + 1)] :
-    ¬ (sphereRoundMetricOfRadius (E := E) (n := 1) r hr).HasPositiveRicciCurvature :=
-  by
-    rw [hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff]
-    simp
+theorem not_hasPositiveRicciCurvature_sphereRoundMetricOfRadius_of_eq_one (hr : 0 < r)
+    (hn : n = 1) :
+    ¬ (sphereRoundMetricOfRadius (E := E) (n := n) r hr).HasPositiveRicciCurvature := by
+  subst hn
+  rw [hasPositiveRicciCurvature_sphereRoundMetricOfRadius_iff]
+  simp
 
 end TauCeti
