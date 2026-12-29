@@ -12,6 +12,7 @@ import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.Separable.Comp
 import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import TauCeti.RingTheory.Trace.CharP
 
@@ -103,7 +104,8 @@ theorem isCyclic_tfae [FiniteDimensional K L] (h : finrank K L = p) :
     rw [← sub_add_cancel y (algebraMap K L w), ← hc]
     exact add_mem (algebraMap_mem _ _) (algebraMap_mem _ _)
   tfae_have 2 → 1
-  | ⟨a, _, _⟩ => ⟨.of_separable_splitting_field (separable_X_pow_sub_X_sub_C p a),
+  | ⟨a, _, _⟩ => ⟨.of_separable_splitting_field
+      (separable_X_pow_sub_X_sub_C (CharP.cast_eq_zero K p) a),
       isCyclic_aut_of_prime_finrank (h ▸ hp)⟩
   tfae_finish
 

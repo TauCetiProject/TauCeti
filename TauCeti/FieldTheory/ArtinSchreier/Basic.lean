@@ -13,6 +13,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.FieldTheory.Minpoly.DegreeBound
 import TauCeti.FieldTheory.Normal.FixedField
+import TauCeti.FieldTheory.Separable.Comp
 
 /-!
 # Artin–Schreier extensions
@@ -22,7 +23,7 @@ automorphisms translate the root by elements of the prime field. If `u` is not o
 form `w ^ p - w` in the base field, the extension has degree `p` and its Galois group
 is the additive group of `ZMod p`. Moreover `X ^ p - X - u` is irreducible exactly when `u` is
 not of this form. Since `X ^ p - X - u` is separable
-(`TauCeti.ArtinSchreier.separable_X_pow_sub_X_sub_C`), a root in a normal extension that is fixed
+(`Polynomial.separable_X_pow_sub_X_sub_C`), a root in a normal extension that is fixed
 by every automorphism lies in the base field
 (`TauCeti.ArtinSchreier.mem_range_algebraMap_of_fixed`).
 This supplies the field-theoretic input for the ramification theory of Artin–Schreier covers.
@@ -50,12 +51,6 @@ theorem exists_zmod_eq_of_pow_eq_self {K : Type*} [Field K] {p : ℕ} [Fact p.Pr
   have hm := (Subfield.mem_bot_iff_pow_eq_self (p := p) (x := r)).2 hr
   rw [← ZMod.fieldRange_castHom_eq_bot p, RingHom.mem_fieldRange] at hm
   rwa [Subsingleton.elim (ZMod.castHom (m := p) dvd_rfl K) f] at hm
-
-/-- An Artin–Schreier polynomial `X ^ p - X - u` in characteristic `p` is separable. -/
-theorem separable_X_pow_sub_X_sub_C {R : Type*} [CommRing R] (p : ℕ) [CharP R p] (u : R) :
-    (X ^ p - X - C u).Separable := by
-  simpa [sub_eq_add_neg] using
-    separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : R) (-1) (-u) dvd_rfl (by simp)
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 variable {p : ℕ} [Fact p.Prime]
@@ -165,7 +160,8 @@ fixed by every automorphism of `L` over `K` lies in `K`: the polynomial is separ
 theorem mem_range_algebraMap_of_fixed [Normal K L] (hfix : ∀ σ : Gal(L/K), σ y = y) :
     y ∈ Set.range (algebraMap K L) := by
   refine mem_range_algebraMap_of_isSeparable_of_fixed ?_ hfix
-  exact (separable_X_pow_sub_X_sub_C p u).of_dvd (minpoly.dvd K _ (by simp [hy]))
+  exact (separable_X_pow_sub_X_sub_C (CharP.cast_eq_zero K p) u).of_dvd
+    (minpoly.dvd K _ (by simp [hy]))
 
 variable (hgen : K⟮y⟯ = ⊤)
 include hgen
@@ -215,7 +211,7 @@ theorem isGalois : IsGalois K L := by
   rcases CharP.char_is_prime_or_zero K p with hp | hp
   · have := Fact.mk hp
     let := isSplittingField hy hgen
-    exact .of_separable_splitting_field (separable_X_pow_sub_X_sub_C p u)
+    exact .of_separable_splitting_field (separable_X_pow_sub_X_sub_C (CharP.cast_eq_zero K p) u)
   · exact IsGalois.of_algEquiv (E := K) (AlgEquiv.ofBijective (Algebra.ofId K L)
       ⟨(algebraMap K L).injective, algebraMap_surjective_of_eq_zero hy hgen hp⟩)
 

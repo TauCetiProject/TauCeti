@@ -45,9 +45,9 @@ theorem not_isCyclic_of_sq_eq_of_neg {K L M : Type*} [Field K] [LinearOrder K]
     rintro ⟨r, rfl⟩
     rw [← map_pow, (algebraMap K L).injective.eq_iff] at hx
     exact (sq_nonneg r).not_gt (hx ▸ hd)
-  obtain ⟨v, u, rfl⟩ :=
-    Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul K L hxK b
-  rw [Algebra.IsQuadraticExtension.norm_algebraMap_add_algebraMap_mul_of_sq_eq hxK hx] at hb
+  obtain ⟨u, v, huv⟩ := (mem_normGroup_iff_exists_sq_sub_mul_sq L hxK hx (-1)).1
+    (mem_normGroup_of_norm_eq (x := b) (by simpa using hb))
+  rw [Units.val_neg, Units.val_one] at huv
   nlinarith [sq_nonneg u, mul_nonneg (sq_nonneg v) (neg_nonneg.2 hd.le)]
 
 /-- `ℚ(i)` is not contained in a cyclic quartic extension of `ℚ`. -/

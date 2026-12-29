@@ -449,9 +449,8 @@ theorem exists_isCyclic_finrank_eq_pow_succ_iff_exists_norm_eq {p : ℕ} [Fact p
   have : Fact (Irreducible f) := ⟨irreducible_X_pow_sub_C_of_prime hp
     (pow_ne_of_apply_eq_pow_mul hζ hn h hb c.ne_zero hc)⟩
   have hroot : AdjoinRoot.root f ^ p = AdjoinRoot.of f c := AdjoinRoot.root_X_pow_sub_C_pow p _
-  have hM : finrank L (AdjoinRoot f) = p := by
-    rw [(AdjoinRoot.powerBasis (Fact.out : Irreducible f).ne_zero).finrank,
-      AdjoinRoot.powerBasis_dim, natDegree_X_pow_sub_C]
+  have hM : finrank L (AdjoinRoot f) = p :=
+    finrank_quotient_span_eq_natDegree.trans (natDegree_X_pow_sub_C _)
   have hKM : finrank K (AdjoinRoot f) = p ^ (n + 1) := by
     rw [← finrank_mul_finrank K L, h, hM, pow_succ]
   have hroot0 : AdjoinRoot.root f ≠ 0 := root_X_pow_sub_C_ne_zero hp.one_lt _

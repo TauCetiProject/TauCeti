@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Semiconjugate endomorphisms and automorphisms of `AdjoinRoot`
@@ -222,19 +223,15 @@ theorem exists_algEquiv_semiconj_of_eval₂_eq_zero {E L : Type*} [CommRing E] [
   let g : L[X] := f.map (σ : L →+* L)
   have hg : Fact (Irreducible g) :=
     ⟨(MulEquiv.irreducible_iff (Polynomial.mapEquiv (σ : L ≃+* L))).2 hf.out⟩
-  -- `L[X] / (g) → L[X] / (f)`, `X ↦ z`, is an injective `L`-linear map between spaces of the same
-  -- finite dimension.
+  -- `L[X] / (g) → L[X] / (f)`, `X ↦ z`, is an `L`-algebra homomorphism between fields of the same
+  -- finite degree over `L`, so it is bijective.
   let ψ : AdjoinRoot g →ₐ[L] AdjoinRoot f :=
     liftAlgHom g (Algebra.ofId L _) z (by simpa [g, eval₂_map] using hz)
-  have : FiniteDimensional L (AdjoinRoot f) := (powerBasis hf.out.ne_zero).finite
   have : FiniteDimensional L (AdjoinRoot g) := (powerBasis hg.out.ne_zero).finite
-  have hdim : Module.finrank L (AdjoinRoot g) = Module.finrank L (AdjoinRoot f) := by
-    rw [(powerBasis hg.out.ne_zero).finrank, (powerBasis hf.out.ne_zero).finrank, powerBasis_dim,
-      powerBasis_dim, natDegree_map]
-  have hψ : Function.Bijective ψ := ⟨ψ.injective,
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim (f := ψ.toLinearMap)).1
-      ψ.injective⟩
-  refine ⟨(mapAlgEquiv σ f g (.refl _)).trans ((AlgEquiv.ofBijective ψ hψ).restrictScalars E),
+  have hdim : Module.finrank L (AdjoinRoot g) = Module.finrank L (AdjoinRoot f) :=
+    finrank_quotient_span_eq_natDegree.trans <|
+      (natDegree_map _).trans finrank_quotient_span_eq_natDegree.symm
+  refine ⟨(mapAlgEquiv σ f g (.refl _)).trans ((ψ.algEquivOfFinrankEq hdim).restrictScalars E),
     fun x ↦ ?_, ?_⟩
   · simp [ψ, AdjoinRoot.algebraMap_eq]
   · simp [ψ]
