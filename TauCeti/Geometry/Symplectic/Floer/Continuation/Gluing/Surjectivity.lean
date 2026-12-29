@@ -41,7 +41,8 @@ surjectivity of the gluing map, as `TauCeti.Geometry.Symplectic.Floer.Gluing.Sur
 trajectories.
 
 * **`C¹` convergence.** The convergence is locally uniform, and the derivatives converge too
-  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet`): on
+  (`TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_comp_sub_of_mem_connectingCylinderSet`
+  and `TauCeti.SymplecticForm.tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet`): on
   compact sets the translates eventually solve the equation of the negative end.
 * **The a priori estimate.** The orbits being nondegenerate, the `w_k` are exponentially close to
   `x` in the neck and to `x₀` and `x₁` beyond the pieces. So the differences
@@ -118,8 +119,10 @@ private theorem tendstoLocallyUniformly_comp_sub_of_broken
         (fun k z ↦ fderiv ℝ (fun z ↦ w k (z - (R k, 0))) (z + (R k, 0))) (fderiv ℝ v) l := by
   have hsub (k : ι) (z : ℝ × ℝ) : z - (R k, 0) - (R k, 0) = z - (2 * R k, 0) := by
     ext <;> simp; ring
-  obtain ⟨hdwu, hdwv⟩ := tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet hcyl hH hJ
-    hHper hB hJt hx₀ hx₁ (a := fun k ↦ 2 * R k) hw (hR.const_mul_atTop two_pos) hwu hwv
+  have hdwu := tendstoLocallyUniformly_fderiv_comp_sub_of_mem_connectingCylinderSet hcyl hH hJ
+    hHper hB hJt hx₀ hx₁ (a := fun k ↦ 2 * R k) hw (hR.const_mul_atTop two_pos) hwu
+  have hdwv := tendstoLocallyUniformly_fderiv_of_mem_connectingCylinderSet hcyl hH hJ hHper hB hJt
+    hx₀ hx₁ hw hwv
   simp only [fderiv_comp_sub, hsub, add_sub_cancel_right]
   refine ⟨tendstoLocallyUniformly_comp_sub_of_mem_connectingCylinderSet hcyl hH hJ hHper hB hJt hx₀
     hx₁ hw hwu, hdwu, ?_, hdwv⟩
