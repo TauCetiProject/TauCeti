@@ -16,6 +16,11 @@ For a functor `F` preserving the kernel of `f`, the value of `F` on `kernel f` i
 dually for cokernels. If `F` sends a short complex `S` to a short exact one in a balanced
 preadditive category, then `F` sends the comparison map `S.X₁ ⟶ kernel S.g` to an isomorphism.
 
+In preadditive categories the coequalizer of `f` and `g` is the cokernel of `f - g`, so an additive
+functor that preserves this cokernel preserves the coequalizer. This refines Mathlib's
+`CategoryTheory.Functor.preservesCoequalizer_of_preservesCokernels`, which assumes that the functor
+preserves all cokernels; the proof follows the same reduction to the cokernel of `f - g`.
+
 ## Main results
 
 * `CategoryTheory.Functor.mapParallelPairZeroIso`: a functor preserving zero morphisms
@@ -26,6 +31,8 @@ preadditive category, then `F` sends the comparison map `S.X₁ ⟶ kernel S.g` 
   `F.map f` is an epimorphism.
 * `CategoryTheory.Functor.isIso_map_kernelLift_of_shortExact`: `F.map (kernel.lift S.g S.f _)`
   is an isomorphism if `S.map F` is short exact.
+* `CategoryTheory.Functor.preservesColimit_parallelPair_of_sub`: an additive functor that preserves
+  the cokernel of `f - g` preserves the coequalizer of `f` and `g`.
 -/
 
 public section
@@ -34,11 +41,11 @@ open CategoryTheory Limits
 
 namespace CategoryTheory.Functor
 
-variable {C D : Type*} [Category* C] [Category* D] [HasZeroMorphisms C]
+variable {C D : Type*} [Category* C] [Category* D]
 
 section HasZeroMorphisms
 
-variable [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+variable [HasZeroMorphisms C] [HasZeroMorphisms D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
 
 /-- A zero-preserving functor takes the parallel pair `(f, 0)` to `(F.map f, 0)`. -/
 def mapParallelPairZeroIso {X Y : C} (f : X ⟶ Y) :
@@ -83,7 +90,9 @@ lemma isZero_obj_cokernel_of_epi_map {X Y : C} (f : X ⟶ Y) [HasCokernel f]
 
 end HasZeroMorphisms
 
-variable [Preadditive D] [Balanced D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
+section Balanced
+
+variable [HasZeroMorphisms C] [Preadditive D] [Balanced D] (F : C ⥤ D) [F.PreservesZeroMorphisms]
 
 /-- If `F` preserves the kernel of `S.g` and sends the short complex `S` to a short exact one in a
 balanced preadditive category, then `F` sends the comparison map `S.X₁ ⟶ kernel S.g` to an
@@ -104,5 +113,28 @@ lemma isIso_map_kernelLift_of_shortExact {S : ShortComplex C} [HasKernel S.g]
     rw [map_lift_kernelComparison S.g F S.zero]
     exact this
   exact IsIso.of_isIso_comp_right _ (kernelComparison S.g F)
+
+end Balanced
+
+section Preadditive
+
+variable [Preadditive C] [Preadditive D] (F : C ⥤ D) [F.Additive]
+
+/-- An additive functor that preserves the cokernel of `f - g` preserves the coequalizer of `f` and
+`g`. -/
+theorem preservesColimit_parallelPair_of_sub {X Y : C} (f g : X ⟶ Y)
+    [PreservesColimit (parallelPair (f - g) 0) F] : PreservesColimit (parallelPair f g) F where
+  preserves {c : Cofork f g} hc := by
+    have hc' : IsColimit (Cofork.ofπ c.π c.condition) := hc.ofIsoColimit (Cofork.isoCoforkOfπ c)
+    have hF := CokernelCofork.mapIsColimit _ (Preadditive.isColimitCokernelCoforkOfCofork hc') F
+    refine (preservesColimit_of_preserves_colimit_cocone hc'
+      ((isColimitMapCoconeCoforkEquiv F c.condition).symm
+        (Cofork.IsColimit.mk' _ fun s ↦ ?_))).preserves hc
+    have hs : F.map (f - g) ≫ s.π = 0 := by
+      rw [F.map_sub, Preadditive.sub_comp, s.condition, sub_self]
+    obtain ⟨l, hl⟩ := CokernelCofork.IsColimit.desc' hF s.π hs
+    exact ⟨l, hl, fun {m} hm ↦ Cofork.IsColimit.hom_ext hF (hm.trans hl.symm)⟩
+
+end Preadditive
 
 end CategoryTheory.Functor

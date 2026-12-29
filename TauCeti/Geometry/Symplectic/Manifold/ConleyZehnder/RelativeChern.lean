@@ -48,8 +48,8 @@ ends. They differ from `χᵢ` by loops `kᵢ` of unitary automorphisms of `G`,
 `det_ℂ kᵢ / |det_ℂ kᵢ|` through `Circle.exp`, so that `θᵢ 1 - θᵢ 0` is `2π` times the winding
 number of `det_ℂ kᵢ`.
 
-* **The Conley–Zehnder indices.** Read in `χ'ᵢ`, the index of `Φᵢ` gains twice the Maslov index of
-  the loop `kᵢ⁻¹`, which is minus the winding number of `det_ℂ kᵢ⁻¹`: in the convention of
+* **The Conley–Zehnder indices.** Read in `χ'ᵢ`, the index of `Φᵢ` changes by minus twice the
+  Maslov index of the loop `kᵢ⁻¹`, which is the winding number of `det_ℂ kᵢ⁻¹`: in the convention of
   `TauCeti.SymplecticForm.conleyZehnderIndex`, `2π CZ^χ'(Φᵢ) = 2π CZ^χ(Φᵢ) + 2 (θᵢ 1 - θᵢ 0)`
   (`TauCeti.SmoothTwoForm.frameConleyZehnderIndex_mul_two_pi_eq_of_complex`).
 * **The relative first Chern number.** The transition between the complex frames along the end

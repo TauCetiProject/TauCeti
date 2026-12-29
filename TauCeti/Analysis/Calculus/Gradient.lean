@@ -16,6 +16,8 @@ public import TauCeti.Topology.MetricSpace.Holder
 -- bounds and the `Lᵖ` postcomposition bounds are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
+-- Private: the inner product of a projection with a vector of the subspace is used in one proof.
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -49,9 +51,13 @@ chain rule for the gradient of a real profile composed with a real function.
 ## Main declarations
 
 * `TauCeti.norm_gradient_eq_norm_fderiv`: `‖∇ f x‖ = ‖fderiv 𝕜 f x‖`.
+* `Submodule.norm_fderiv_apply_le_of_mem`: the absolute derivative along a projected
+  vector is bounded by the product of its length and the norm of the projected gradient.
 * `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
   gradients, including at different points.
 * `TauCeti.gradient_add`: additivity of the gradient at a point of differentiability.
+* `TauCeti.gradient_sum`: the gradient of a finite sum is the sum of the gradients at a point where
+  all summands are differentiable.
 * `TauCeti.gradient_add_const` and `TauCeti.gradient_const_add`: adding a constant does not change
   the gradient.
 * `TauCeti.hasGradientAt_inner_const_left` and `TauCeti.gradient_inner_const_left`: the functional
@@ -116,6 +122,9 @@ chain rule for the gradient of a real profile composed with a real function.
 * `TauCeti.isSymmetric_of_hasFDerivAt_gradient`: over `ℝ`, the derivative of the gradient (the
   Hessian as an endomorphism of `E`) is a symmetric operator wherever it exists, provided the
   function is differentiable nearby.
+* `DifferentiableAt.inner_gradient_inner_gradient_eq`: over `ℝ`, wherever `∇ u` is differentiable
+  at `x`, `⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ = ‖∇ u x‖ ^ 2 +`
+  `⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2`.
 * `IsOpen.exists_gradient_eq_and_eq_of_fderiv_gradient_eq_smul_id`: over `ℝ`, a function whose
   Hessian is `σ id` on a connected open set is `(σ / 2) ‖x‖² + ⟪c, x⟫ + β` there.
 * `TauCeti.isLocalMax_sub_inner_of_forall_le` and `TauCeti.eq_gradient_of_forall_le`: over `ℝ`,
@@ -176,6 +185,13 @@ theorem gradient_add (hf : DifferentiableAt 𝕜 f x) (hg : DifferentiableAt �
     ∇ (f + g) x = ∇ f x + ∇ g x := by
   apply (toDual 𝕜 F).injective
   simp only [toDual_gradient, map_add, fderiv_add hf hg]
+
+/-- The gradient of a finite sum is the sum of the gradients wherever all summands are
+differentiable. -/
+theorem gradient_sum {ι : Type*} {s : Finset ι} {f : ι → F → 𝕜}
+    (hf : ∀ i ∈ s, DifferentiableAt 𝕜 (f i) x) :
+    ∇ (∑ i ∈ s, f i) x = ∑ i ∈ s, ∇ (f i) x := by
+  simp only [gradient, fderiv_sum hf, map_sum]
 
 /-- Adding a constant to a function does not change its gradient. -/
 @[simp]
@@ -643,6 +659,28 @@ theorem _root_.ContDiffAt.fderiv_gradient_apply {E : Type*} [NormedAddCommGroup 
       ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero)]
   exact hu.isSymmSndFDerivAt (by norm_num) e v
 
+/-- **The pointwise Rellich identity.** Wherever `∇ u` is differentiable at `x`,
+`⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ = ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2`,
+by symmetry of the Hessian (`TauCeti.isSymmetric_of_hasFDerivAt_gradient`). -/
+theorem _root_.DifferentiableAt.inner_gradient_inner_gradient_eq {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} {x : E}
+    (hd : DifferentiableAt ℝ (∇ u) x) :
+    ⟪∇ u x, ∇ (fun y ↦ ⟪y, ∇ u y⟫_ℝ) x⟫_ℝ =
+      ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2 := by
+  have hw : HasFDerivAt (fun y ↦ ‖∇ u y‖ ^ 2) _ x := hd.hasFDerivAt.norm_sq
+  by_cases h0 : ∇ u x = 0
+  · simp [h0, inner_gradient_right, hw.fderiv]
+  have hdiff : ∀ᶠ y in 𝓝 x, DifferentiableAt ℝ u y := by
+    filter_upwards [hd.continuousAt.eventually (eventually_ne_nhds h0)] with y hy
+    exact by_contra fun h ↦ hy (gradient_eq_zero_iff.2 (fderiv_zero_of_not_differentiableAt h))
+  have hP : HasFDerivAt (fun y ↦ ⟪y, ∇ u y⟫_ℝ) _ x :=
+    (hasFDerivAt_id x).inner ℝ hd.hasFDerivAt
+  have hsym : ⟪fderiv ℝ (∇ u) x (∇ u x), x⟫_ℝ = ⟪∇ u x, fderiv ℝ (∇ u) x x⟫_ℝ :=
+    isSymmetric_of_hasFDerivAt_gradient hdiff hd.hasFDerivAt (∇ u x) x
+  rw [inner_gradient_right, inner_gradient_right, hP.fderiv, hw.fderiv]
+  simp [-inner_gradient_left, fderivInnerCLM_apply]
+  linarith [hsym, real_inner_comm x (fderiv ℝ (∇ u) x (∇ u x))]
+
 /-- Over `ℝ`, a function decreases along its negative gradient at the rate `‖∇ f x‖ ^ 2`:
 `fderiv ℝ f x (-∇ f x) = -‖∇ f x‖ ^ 2`. No differentiability assumption is needed. -/
 theorem fderiv_apply_neg_gradient {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -793,3 +831,18 @@ theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] 
     _ = MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := one_mul _
 
 end TauCeti
+
+namespace Submodule
+
+open scoped Gradient InnerProductSpace
+
+/-- The derivative in a direction belonging to a subspace is bounded by the norm of the
+projected gradient times the norm of the direction. -/
+theorem norm_fderiv_apply_le_of_mem {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] (S : Submodule 𝕜 E) [S.HasOrthogonalProjection]
+    (f : E → 𝕜) (x : E) {w : E} (hw : w ∈ S) :
+    ‖fderiv 𝕜 f x w‖ ≤ ‖S.starProjection (∇ f x)‖ * ‖w‖ := by
+  rw [← inner_gradient_left, ← inner_starProjection_left_of_mem hw (∇ f x)]
+  exact norm_inner_le_norm _ _
+
+end Submodule

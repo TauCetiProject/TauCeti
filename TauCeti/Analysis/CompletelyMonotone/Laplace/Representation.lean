@@ -25,6 +25,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 -- Non-public: finitely many finite measures are tight, for the early terms of a sequence.
 import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Laplace representations for completely monotone functions
@@ -54,6 +55,8 @@ on `[0, ∞)`, and its possibly infinite-measure counterpart on `(0, ∞)`.
 * `TauCeti.isContinuousCompletelyMonotoneOnIoi_laplaceTransform`,
   `TauCeti.isCompletelyMonotone_laplaceTransform_of_moments`: the easy direction of the
   representation theorem, in the closed-half-line and all-moments forms.
+* `TauCeti.isContinuousCompletelyMonotoneOnIoi_integral_exp_neg_mul`: the same for a mixture of
+  decaying exponentials with a random rate on any finite measure space.
 * `TauCeti.Measure.ext_of_forall_laplaceTransform_natCast_eq`: finite measures are determined
   by their Laplace transforms at the natural numbers.
 
@@ -125,6 +128,14 @@ lemma laplaceTransform_nonneg (μ : Measure ℝ≥0) (t : ℝ) :
   rw [laplaceTransform_eq_mgf]
   exact mgf_nonneg
 
+/-- The Laplace transform does not increase to the right of a parameter at which the exponential
+kernel is integrable. -/
+lemma laplaceTransform_anti {μ : Measure ℝ≥0} {s t : ℝ}
+    (hs : Integrable (fun p : ℝ≥0 => Real.exp (-(s * (p : ℝ)))) μ) (hst : s ≤ t) :
+    laplaceTransform μ t ≤ laplaceTransform μ s :=
+  integral_mono_of_nonneg (.of_forall fun _ => (Real.exp_pos _).le) hs
+    (.of_forall fun p => by simpa only [neg_mul] using p.exp_neg_mul_antitone hst)
+
 /-- Additivity of the Laplace transform in the measure, wherever the kernel is integrable
 against both summands. -/
 lemma laplaceTransform_add_measure (μ ν : Measure ℝ≥0) {t : ℝ}
@@ -177,6 +188,19 @@ private lemma lintegral_ofReal_one_sub_exp_neg_mul (μ : Measure ℝ≥0) [IsFin
   rw [← ofReal_integral_eq_lintegral_ofReal hint hnonneg,
     integral_sub (integrable_const (1 : ℝ)) hexp, ← laplaceTransform_apply]
   simp
+
+/-- At a positive parameter the Laplace transform is strictly less than the total mass if the
+finite measure gives positive mass to the complement of zero. -/
+lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_measureReal_univ
+    (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ} (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
+    laplaceTransform μ t < μ.real univ := by
+  have hpos : μ (Ioi (0 : ℝ≥0)) ≠ 0 := by
+    rw [← bot_eq_zero (α := ℝ≥0), Ioi_bot, bot_eq_zero]
+    exact hμ.ne'
+  rw [laplaceTransform_eq_mgf, ← Pi.neg_def ((↑) : ℝ≥0 → ℝ), mgf_neg]
+  exact mgf_lt_measureReal_univ_of_nonneg_of_neg
+    (ae_of_all _ fun p ↦ p.coe_nonneg)
+    (by simpa only [Ioi, NNReal.coe_pos] using hpos) (neg_neg_of_pos ht)
 
 /-- **A Markov tail bound through the Laplace transform.** For a finite measure on `ℝ≥0` and
 positive parameters `x` and `R`, the mass outside the closed ball of radius `R` is at most the
@@ -547,6 +571,19 @@ theorem isContinuousCompletelyMonotoneOnIoi_laplaceTransform
   isContinuousCompletelyMonotoneOnIoi_iff.mpr
     ⟨continuousOn_Ici_laplaceTransform μ,
       isCompletelyMonotoneOnIoi_laplaceTransform μ fun _ ht => integrable_exp_neg_mul μ ht.le⟩
+
+/-- A mixture of the exponentials `t ↦ exp (-(t * r))` with a nonnegative random rate `r` is
+completely monotone on the closed half-line: it is the Laplace transform of the law of `r`. -/
+theorem isContinuousCompletelyMonotoneOnIoi_integral_exp_neg_mul {α : Type*}
+    {mα : MeasurableSpace α} {μ : Measure α} [IsFiniteMeasure μ] {r : α → ℝ}
+    (hr : AEMeasurable r μ) (h0 : 0 ≤ᵐ[μ] r) :
+    IsContinuousCompletelyMonotoneOnIoi fun t ↦ ∫ x, Real.exp (-(t * r x)) ∂μ := by
+  refine (isContinuousCompletelyMonotoneOnIoi_laplaceTransform
+    (μ.map fun x ↦ (r x).toNNReal)).congr fun t _ ↦ ?_
+  rw [laplaceTransform_apply, integral_map hr.real_toNNReal
+    (by fun_prop : Continuous fun y : ℝ≥0 ↦ Real.exp (-(t * (y : ℝ)))).aestronglyMeasurable]
+  refine integral_congr_ae (h0.mono fun x hx ↦ ?_)
+  simp only [Real.coe_toNNReal _ hx]
 
 /-- Strong easy direction: with all moments finite, the Laplace transform satisfies the existing
 `IsCompletelyMonotone` predicate using derivatives within `[0, ∞)`. -/

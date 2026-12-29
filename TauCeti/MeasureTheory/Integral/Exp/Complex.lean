@@ -10,12 +10,14 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.ExpDecay
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Basic.Complex.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Measure.ResolventTransform.Basic
 
 /-!
 # Integrability, interval and half-line integrals with a complex exponential kernel
@@ -36,6 +38,8 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
   `σ < Re s`.
 * `TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp`: the exponential bound and
   `σ < Re s` give the bound `M e^{-(Re s - σ)c} / (Re s - σ)` on the integral over `(c, ∞)`.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_of_isBigO_exp`: the integrand is integrable on
+  `[a, ∞)` when `f` is locally integrable there, `f(t) = O(e^{ct})` at infinity, and `c < Re s`.
 * `TauCeti.intervalIntegrable_cexp_neg_mul_smul_iff`: multiplying by `t ↦ exp (-s * t)` preserves
   `IntervalIntegrable` for vector-valued functions and arbitrary measures.
 * `TauCeti.intervalIntegrable_of_integrableOn_cexp_neg_mul_smul_Ioi`: integrability of
@@ -146,6 +150,19 @@ theorem norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp {f : ℝ → E} {s
     (hb.mono fun _ ht => norm_cexp_neg_mul_smul_le_mul_exp ht)).trans_eq ?_
   rw [integral_const_mul, integral_exp_mul_Ioi hσs, neg_div_neg_eq, mul_div_assoc]
 
+/-- If `f` is locally integrable on `[a, ∞)` and `f(t) = O(e^{ct})` as `t → ∞`, then the Laplace
+integrand `t ↦ e^{-st} f(t)` is integrable on `[a, ∞)` for every `s` with `c < Re s`. This is the
+complex-rate form of Mathlib's `integrableOn_exp_neg_smul_of_isBigO_exp`. -/
+theorem integrableOn_cexp_neg_mul_smul_of_isBigO_exp {f : ℝ → E} {a c : ℝ}
+    (hf : LocallyIntegrableOn f (Ici a))
+    (ho : f =O[Filter.atTop] fun t ↦ Real.exp (c * t)) {s : ℂ} (hs : c < s.re) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ici a) := by
+  refine (integrableOn_exp_neg_smul_of_isBigO_exp hf ho hs).norm.mono'
+    ((by fun_prop : Continuous fun t : ℝ ↦ cexp (-s * t)).aestronglyMeasurable.smul
+      hf.aestronglyMeasurable) (ae_of_all _ fun t ↦ ?_)
+  rw [norm_smul, norm_smul, Complex.norm_exp, re_mul_ofReal, neg_re,
+    Real.norm_of_nonneg (Real.exp_pos _).le]
+
 end ExponentialGrowth
 
 /-- Multiplying by the scalar exponential `t ↦ exp (-s * t)` preserves `IntervalIntegrable` for
@@ -229,19 +246,9 @@ theorem integrableOn_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) :
 /-- `t ↦ t e^{−zt}/(t² + 1)` is integrable on `(0, ∞)` for `Re z > 0`. -/
 theorem integrableOn_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 < z.re) :
     IntegrableOn (fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1)) (Ioi 0) := by
-  have hcont : Continuous fun t : ℝ ↦ t * cexp (-(z * t)) / (t ^ 2 + 1) := by
-    simpa only [mul_div_assoc] using
-      continuous_ofReal.fun_mul (continuous_exp_neg_mul_div_sq_add_one z)
   have h := integrableOn_exp_mul_complex_Ioi (a := -z) (by simpa using hz) 0
-  refine h.integrable.mono hcont.aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
-  have hle : |t| / (1 + t ^ 2) ≤ 1 :=
-    div_le_one_of_le₀ (by nlinarith [sq_abs t, sq_nonneg (|t| - 1)]) (by positivity)
-  calc ‖t * cexp (-(z * t)) / (t ^ 2 + 1)‖
-      = |t| / (1 + t ^ 2) * ‖cexp (-(z * t))‖ := by
-        rw [norm_div, norm_mul, norm_ofReal_sq_add_one, norm_real, Real.norm_eq_abs,
-          mul_div_right_comm]
-    _ ≤ ‖cexp (-(z * t))‖ := mul_le_of_le_one_left (norm_nonneg _) hle
-    _ = ‖cexp (-z * t)‖ := by rw [neg_mul]
+  simpa only [IntegrableOn, div_mul_eq_mul_div, neg_mul, add_comm (1 : ℂ)] using
+    integrable_div_one_add_sq_mul h.integrable
 
 /-- For real `x` and a weight `a` positive on `(0, ∞)`, the integral of
 `a(t) exp(-xt) / (t² + 1)` over that half-line has positive real part whenever integrable. -/

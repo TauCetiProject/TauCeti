@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.SimplicialComplex.Carrier
 import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Intrinsic.Closure
 import TauCeti.Analysis.Normed.Affine.Frontier
 
 /-!
@@ -81,12 +82,8 @@ theorem convexHull_subset_frontier_space_of_mem_intrinsicInterior
     refine ⟨subset_closure (convexHull_subset_space hs (intrinsicInterior_subset hy)), ?_⟩
     exact fun h ↦ disjoint_left.mp disjoint_interior_frontier
       (intrinsicInterior_subset_interior_space hK hs hy h hx) hxf
-  intro y hy
-  have hseg := (convex_convexHull ℝ (s : Set E))
-    |>.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx
-      (subset_intrinsicClosure hy)
-  exact isClosed_frontier.closure_subset_iff.mpr (hseg.trans hrel)
-    (segment_subset_closure_openSegment (right_mem_segment ℝ x y))
+  exact ((convex_convexHull ℝ (s : Set E)).subset_closure_intrinsicInterior ⟨x, hx⟩).trans
+    (closure_minimal hrel isClosed_frontier)
 
 variable [FiniteDimensional ℝ E]
 

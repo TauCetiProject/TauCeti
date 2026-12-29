@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.VerticalStrip.Basic
 import TauCeti.Analysis.Complex.VerticalStrip.Gaussian
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!
 # Complex interpolation of Bessel-potential spaces of different orders
@@ -463,7 +464,7 @@ private theorem exists_besselPotentialSpace_complexMethod_map_aux {p₀ p₁ : �
     (continuous_boundaryOp_apply hp₀ hp₀_top a₀ b₀ κ 0 θ) ⟨K, hK₀⟩
   set B₁ := ZeroAtInftyContinuousMap.compLeftFamily T₁
     (continuous_boundaryOp_apply hp₁ hp₁_top a₁ b₁ κ 1 θ) ⟨K, hK₁⟩
-  obtain ⟨T, -, hT⟩ := ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces hθ
+  obtain ⟨T, -, hT⟩ := ComplexMethodSpace.exists_map_of_forall_elementaryStripTraces (θ := θ)
     (besselPotential E F ((1 - θ) * (a₀ - b₀) + θ * (a₁ - b₁))) hK fun G hG ↦ by
       obtain ⟨Ψ, g, hΨ, h₀, h₁, hθG⟩ :=
         exists_isBoundedStripFunction_of_mem_elementaryStripTraces hp₀ hp₀_top hp₁ hp₁_top hθ
@@ -746,9 +747,8 @@ theorem MemSobolev.map_of_forall_intCast (hp : 1 < p) (hp_top : p ≠ ∞) (hq :
   have hθ' : Int.fract s ∈ Ioo (0 : ℝ) 1 :=
     ⟨(Int.fract_nonneg s).lt_of_ne' hs, Int.fract_lt_one s⟩
   have hr (r : ℝ≥0∞) :
-      r⁻¹ = ENNReal.ofReal (1 - Int.fract s) * r⁻¹ + ENNReal.ofReal (Int.fract s) * r⁻¹ := by
-    rw [← add_mul, ← ENNReal.ofReal_add (by linarith [hθ'.2]) hθ'.1.le, sub_add_cancel,
-      ENNReal.ofReal_one, one_mul]
+      r⁻¹ = ENNReal.ofReal (1 - Int.fract s) * r⁻¹ + ENNReal.ofReal (Int.fract s) * r⁻¹ :=
+    (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ') _).symm
   rw [hθ] at hu ⊢
   exact map_of_memSobolev_of_memSobolev hp hp_top hp hp_top hq hq_top hq hq_top hθ' (hr p) (hr q)
     A (hA _ h₀) (hA _ (Int.natAbs_floor_add_one_le_natCeil_abs hs)) hu
@@ -773,9 +773,8 @@ theorem exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (hp : 1 <
     (ht : t = (1 - θ) * r + θ * s) :
     ∃ C : ℝ, ∀ u : H^{s, p}(E, F),
       ‖inclusion hts u‖ ≤ C * ‖inclusion (hrt.trans hts) u‖ ^ (1 - θ) * ‖u‖ ^ θ := by
-  have hpθ : p⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * p⁻¹ := by
-    rw [← add_mul, ← ENNReal.ofReal_add (by linarith [hθ.2]) hθ.1.le, sub_add_cancel,
-      ENNReal.ofReal_one, one_mul]
+  have hpθ : p⁻¹ = ENNReal.ofReal (1 - θ) * p⁻¹ + ENNReal.ofReal θ * p⁻¹ :=
+    (ofReal_one_sub_mul_add_ofReal_mul (Ioo_subset_Icc_self hθ) _).symm
   let C := besselPotentialSpace E F r p s p
   let e : C.ComplexMethodSpace θ ≃L[ℂ] H^{(1 - θ) * r + θ * s, p}(E, F) :=
     besselPotentialSpaceComplexMethodContinuousLinearEquiv E F r s p p hp hp_top hp hp_top hθ hpθ
@@ -793,7 +792,7 @@ theorem exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (hp : 1 <
         e.toContinuousLinearMap.le_opNorm _
     _ ≤ ‖e.toContinuousLinearMap‖ * (‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ) := by
         gcongr
-        exact ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow ⟨hθ.1.le, hθ.2.le⟩ x
+        exact ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow θ x
     _ = _ := by rw [interFst_apply, interSnd_apply, mul_assoc]
 
 end BesselPotentialSpace

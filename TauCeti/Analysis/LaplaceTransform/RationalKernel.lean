@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.Basic.Complex.Basic
+import TauCeti.Basic.Complex.OfRealSub
 
 /-!
 # Laplace integrals of rational kernels
@@ -50,16 +51,37 @@ theorem continuous_exp_neg_mul_one_sub_sq_div_sq_add_one_sq (z : ℂ) :
   Continuous.mul (by fun_prop) (Continuous.div (by fun_prop) (by fun_prop)
     fun t ↦ pow_ne_zero 2 ((add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)))
 
+/-- Split the Laplace transform of `1/(t − i)` into the transforms of
+`t/(t² + 1)` and `1/(t² + 1)` on the open right half-plane. -/
+theorem integral_exp_neg_mul_smul_inv_sub_I_eq {z : ℂ} (hz : 0 < z.re) :
+    (∫ t in Ioi (0 : ℝ), cexp (-z * t) • ((t : ℂ) - I)⁻¹) =
+      (∫ t in Ioi (0 : ℝ), t * cexp (-(z * t)) / (t ^ 2 + 1)) +
+      I * ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1) := by
+  rw [← integral_const_mul,
+    ← integral_add (integrableOn_mul_exp_neg_mul_div_sq_add_one hz)
+      ((integrableOn_exp_neg_mul_div_sq_add_one hz.le).const_mul I)]
+  congr 1 with t
+  have h1 := Complex.ofReal_sub_ne_zero_of_im_ne_zero (z := I) (by simp) t
+  have h2 : (t : ℂ) ^ 2 + 1 ≠ 0 := (add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)
+  rw [smul_eq_mul, neg_mul]
+  field_simp
+  linear_combination I_sq
+
+/-- The derivative of `t/(t² + 1)` weighted by `exp(-zt)` is integrable on the positive
+half-line even when `Re z = 0`. -/
+theorem integrableOn_exp_neg_mul_one_sub_sq_div_sq_add_one_sq {z : ℂ} (hz : 0 ≤ z.re) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2)) (Ioi 0) :=
+  integrable_inv_one_add_sq.integrableOn.mono'
+    (continuous_exp_neg_mul_one_sub_sq_div_sq_add_one_sq z).aestronglyMeasurable
+    ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦
+      norm_exp_neg_mul_one_sub_sq_div_sq_add_one_sq_le hz (le_of_lt ht))
+
 /-- One integration by parts:
 `∫₀ᵀ t e^{−zt}/(t² + 1) dt → z⁻¹ ∫₀^∞ e^{−zt} (1 − t²)/(t² + 1)² dt` for `Re z ≥ 0`, `z ≠ 0`. -/
 theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.re) (hz0 : z ≠ 0) :
     Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, t * cexp (-(z * t)) / (t ^ 2 + 1)) atTop
       (𝓝 (z⁻¹ * ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2))) := by
-  have hcont := continuous_exp_neg_mul_one_sub_sq_div_sq_add_one_sq z
-  have hint : IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2))
-      (Ioi 0) := integrable_inv_one_add_sq.integrableOn.mono' hcont.aestronglyMeasurable
-    ((ae_restrict_mem measurableSet_Ioi).mono fun _ ht ↦
-      norm_exp_neg_mul_one_sub_sq_div_sq_add_one_sq_le hz (le_of_lt ht))
+  have hint := integrableOn_exp_neg_mul_one_sub_sq_div_sq_add_one_sq hz
   have hparts (T : ℝ) (hT : 0 ≤ T) : ∫ t in (0 : ℝ)..T, t * cexp (-(z * t)) / (t ^ 2 + 1) =
       z⁻¹ * (∫ t in (0 : ℝ)..T, cexp (-(z * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2)) -
         z⁻¹ * (cexp (-(z * T)) / (T ^ 2 + 1) * T) := by

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.Localization.Defs
+import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.LinearAlgebra.Finsupp.Supported
@@ -19,6 +21,8 @@ generated module on whose range no nonzero functional of `P` vanishes: the dual 
 has only finitely many members. Over a commutative ring it is enough that the cokernel of the map
 is torsion. In particular a projective submodule `N` of a finitely generated module `M` is finitely
 generated if `M ⧸ N` is torsion, although `M ⧸ N` need not be finitely presented a priori.
+Likewise a projective `R`-submodule of a module over a localization `K` of `R` is finitely generated
+if its `K`-span is.
 
 ## Main results
 
@@ -27,6 +31,8 @@ generated if `M ⧸ N` is torsion, although `M ⧸ N` need not be finitely prese
   cokernel.
 * `Module.Finite.of_projective_submodule_of_isTorsion_quotient`: a projective submodule of a
   finitely generated module with torsion quotient is finitely generated.
+* `Submodule.finite_of_projective_of_fg_span`: a projective `R`-submodule of a module over a
+  localization `K` of `R` is finitely generated if its `K`-span is.
 -/
 
 public section
@@ -82,3 +88,37 @@ theorem of_projective_submodule_of_isTorsion_quotient {R M : Type*} [CommRing R]
   simp [φ]
 
 end Module.Finite
+
+/-- Let `K` be a localization of a commutative ring `R`, for example the fraction field of a domain,
+and let `N` be an `R`-submodule of a `K`-module. If `N` is projective over `R` and its `K`-span is
+finitely generated, then `N` is finitely generated over `R`. The elements that are inverted may be
+zero divisors, since they act injectively on `N`. -/
+theorem Submodule.finite_of_projective_of_fg_span {R K V : Type*} [CommRing R] [CommRing K]
+    [Algebra R K] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
+    (N : Submodule R V) [Module.Projective R N] (S : Submonoid R) [IsLocalization S K]
+    (h : (span K (N : Set V)).FG) : Module.Finite R N := by
+  obtain ⟨s, hsN, hs⟩ := (fg_span_iff_fg_span_finset_subset _).mp h
+  have hle : span R (s : Set V) ≤ N := span_le.mpr hsN
+  have := Module.Finite.span_finset R s
+  -- It suffices that a functional `φ` that vanishes on the `R`-span of `s` is zero.
+  refine .of_projective_of_forall_comp_eq_zero (inclusion hle) fun φ hφ ↦ ?_
+  -- The values of `φ` kill `N`: some `t ∈ S` multiplies `x` into the span of `s`.
+  have hkill (x y : N) : φ x • y = 0 := by
+    obtain ⟨t, ht⟩ := multiple_mem_span_of_mem_localization_span S K (s : Set V) x
+      (hs ▸ subset_span x.property)
+    have hinc : (t : R) • x = inclusion hle ⟨t • (x : V), ht⟩ := Subtype.ext <| by
+      rw [coe_inclusion, coe_smul]
+      exact (Submonoid.smul_def t (x : V)).symm
+    have hφt : (t : R) • φ x = 0 := by
+      rw [← map_smul, hinc, ← LinearMap.comp_apply, hφ, LinearMap.zero_apply]
+    refine Subtype.ext ((IsLocalization.map_units K t).smul_left_cancel.mp ?_)
+    rw [algebraMap_smul, algebraMap_smul, ← coe_smul, ← coe_smul, smul_smul, ← smul_eq_mul, hφt,
+      zero_smul, smul_zero]
+  -- Hence `φ` is zero, by an expansion of `x` in a dual basis of `N`.
+  obtain ⟨σ, hσ⟩ := (Module.projective_def' (R := R) (P := N)).mp ‹_›
+  ext x
+  have hx : Finsupp.linearCombination R id (σ x) = x := LinearMap.congr_fun hσ x
+  rw [LinearMap.zero_apply, ← hx, Finsupp.linearCombination_apply, map_finsuppSum]
+  refine Finset.sum_eq_zero fun y _ ↦ ?_
+  have hy : φ y • σ x = 0 := by rw [← map_smul, hkill, map_zero]
+  simpa [mul_comm] using DFunLike.congr_fun hy y

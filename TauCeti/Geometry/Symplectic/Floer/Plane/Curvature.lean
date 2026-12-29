@@ -94,8 +94,11 @@ discs into the energy of a whole PSS plane.
 
 * `TauCeti.Floer.PSSPlane.perturbationPullback_realChart_cylindricalEndLift_of_le`: a
   perturbation that is `H(t) dt` on the part `ε s ≥ T₀` of the end pulls back there along the end
-  lift in real coordinates to `H(t) dt`. Its consequences for the Floer equation and the energy on
-  the end are in `TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift`.
+  lift in real coordinates to `H(t) dt`. Its `ds` and `dt` components are
+  `perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le` and
+  `perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le`, in the same
+  namespace. Its consequences for the Floer equation and the energy on the end are in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent`: the curvature in end
   coordinates is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`: it vanishes outside
@@ -109,6 +112,8 @@ discs into the energy of a whole PSS plane.
   curvature vanishes beyond the collar.
 * `TauCeti.SmoothTwoForm.setIntegral_hamiltonianCurvature_pssPlanePerturbation_closedBall`: for
   `R ≥ 2` the integral of the curvature over the disc `D_R` is its integral over the plane.
+* `TauCeti.SmoothTwoForm.det_mul_hamiltonianCurvature_realChart`: the curvature times the Jacobian
+  of the end lift is `ε β'(ε s - 1) H(t)`.
 * `TauCeti.SmoothTwoForm.integrable_hamiltonianCurvature_pssPlanePerturbation`: along a continuous
   map the curvature is integrable over the plane.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`: the
@@ -200,6 +205,38 @@ theorem perturbationPullback_realChart_cylindricalEndLift_of_le {X : Type*} (p :
     congrFun (p.apply_im_endCoord_cylindricalEndLift hH _) x]
   simp [mul_comm]
 
+/-- On the part `ε s ≥ T₀` of the end, where `K = H(t) dt`, the pullback of `K` along the end lift
+in real coordinates has vanishing `ds` component. -/
+theorem perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le {X : Type*}
+    (p : PSSPlane) {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : ℝ → X → ℝ} {T₀ : ℝ}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) :
+    perturbationPullback (realChart p.cylindricalEndLift)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineReal ζ =
+      fun _ ↦ 0 := by
+  funext x
+  rw [perturbationPullback_realChart _ (p.hasDerivAt_cylindricalEndLift _),
+    hKH _ x (p.cylindricalEndLift_ne_zero _) (by simpa using hζ), smul_apply,
+    ← deriv_cylindricalEndLift, endAngularForm_cylindricalEndLift]
+  simp
+
+/-- On the part `ε s ≥ T₀` of the end, where `K = H(t) dt`, the pullback of `K` along the end lift
+in real coordinates has `dt` component `H(t)`. -/
+theorem perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le {X : Type*}
+    (p : PSSPlane) {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : ℝ → X → ℝ} {T₀ : ℝ}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w)
+    (hH : Periodic H 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) :
+    perturbationPullback (realChart p.cylindricalEndLift)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag ζ =
+      H ζ.2 := by
+  funext x
+  rw [p.perturbationPullback_realChart_cylindricalEndLift_of_le hKH hH hζ]
+  simp [stdComplexLineImag_eq]
+
 /-- The end lift preserves orientation in real coordinates: its Jacobian determinant is
 positive. -/
 theorem det_fderiv_realChart_cylindricalEndLift_pos (p : PSSPlane) (z : ℝ × ℝ) :
@@ -271,6 +308,21 @@ theorem tendstoUniformly_comp_realChart_positive (p : PSSPlane) {X : Type*} [Uni
       (fun t ↦ g (p.endSign * t)) atTop := by
   simpa only [comp_def, ← p.realChart_positive_cylindricalEndLift_eq] using
     h.comp fun t ↦ p.endSign * t
+
+/-- The end lift of the negative plane at `(-s, -t)` is that of the positive plane at `(s, t)`. -/
+theorem realChart_negative_cylindricalEndLift_neg (s t : ℝ) :
+    realChart negative.cylindricalEndLift (-s, -t) =
+      realChart positive.cylindricalEndLift (s, t) := by
+  simp [realChart_apply, cylindricalEndLift_negative, ← map_neg]
+
+/-- A function on the plane which is `g(t)` at the image of `(s, t)` under the end lift of the
+negative plane for `s ≤ -T₀` is `g(-t)` at the image of `(s, t)` under that of the positive plane
+for `s ≥ T₀`. -/
+theorem apply_realChart_positive_cylindricalEndLift_eq_of_negative {X : Type*} {f : ℝ × ℝ → X}
+    {g : ℝ → X} {T₀ : ℝ}
+    (hfg : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T₀ → f (realChart negative.cylindricalEndLift ζ) = g ζ.2)
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) : f (realChart positive.cylindricalEndLift ζ) = g (-ζ.2) := by
+  rw [← hfg (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]
 
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
 @[simp]
@@ -902,9 +954,10 @@ private theorem intervalIntegral_realChart {X : Type*} {H : ℝ → X → ℝ} (
   simp only [realChart_apply, Complex.equivRealProdCLM_symm_apply]
   exact hper.intervalIntegral_neg_div_two_eq
 
-/-- In end coordinates, the curvature of the perturbation along `u`, times the Jacobian of the end
-lift, is `ε β'(ε s - 1) H(t)`. -/
-private theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
+/-- **The curvature pulled back along the end lift.** The curvature of the perturbation of a PSS
+plane at the image of `(s, t)`, times the Jacobian of the end lift there, is `ε β'(ε s - 1) H(t)`,
+for the sign `ε` of the end and the cutoff `β`. -/
+theorem det_mul_hamiltonianCurvature_realChart (ω : SmoothTwoForm I M) (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) (w : ℝ × ℝ) (x : M) :
     (fderiv ℝ (realChart p.cylindricalEndLift) w).det * ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)

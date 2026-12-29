@@ -12,7 +12,12 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 # Entropy after one kernel step
 
 The entropy of the joint law of a countable state and an outcome sampled by a Markov kernel
-is the state entropy plus the average entropy of the kernel.
+is the state entropy plus the average entropy of the kernel. Forgetting the state, the entropy of
+a countable label under the mixture `κ ∘ₘ μ` is at most the state entropy plus its average
+entropy under the kernel; together
+with concavity (`TauCeti.lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp`)
+this pins the entropy of a mixture between the average entropy of its components and that average
+plus the entropy of the mixing law.
 -/
 
 public section
@@ -58,5 +63,29 @@ theorem countablePartitionEntropy_id_compProd [Countable α] [Countable β]
   simp only [measureReal_def, preimage_id]
   rw [cond_apply (measurable_fst (measurableSet_singleton _)), hm, hset, hmass,
     ← mul_assoc, ENNReal.inv_mul_cancel hx (measure_ne_top _ _), one_mul]
+
+/-- **Entropy of a mixture.** The entropy of a measurable countable label `ξ` under the mixture
+`κ ∘ₘ μ` of the laws `κ x` is at most the entropy of the mixing law `μ` plus the average entropy
+of `ξ` under the kernel. -/
+theorem countablePartitionEntropy_comp_le_add_lintegral [Countable α] {X ι : Type*}
+    [MeasurableSpace X] [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι]
+    (μ : Measure α) [IsZeroOrProbabilityMeasure μ] (κ : Kernel α X) [IsMarkovKernel κ]
+    {ξ : X → ι} (hξ : Measurable ξ) :
+    countablePartitionEntropy (κ ∘ₘ μ) ξ ≤
+      countablePartitionEntropy μ id + ∫⁻ x, countablePartitionEntropy (κ x) ξ ∂μ := by
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure μ
+  · simp
+  -- Push everything forward to the countable label space `ι`.
+  have hmap (ν : Measure X) :
+      countablePartitionEntropy ν ξ = countablePartitionEntropy (ν.map ξ) id :=
+    countablePartitionEntropy_comp_of_measurePreserving (a := id) ⟨hξ, rfl⟩ measurable_id
+  have := Kernel.IsMarkovKernel.map κ hξ
+  -- The mixture is then the second marginal of `μ ⊗ₘ κ.map ξ`, a coarsening of the pair.
+  have hsnd : MeasurePreserving (Prod.snd : α × ι → ι) (μ ⊗ₘ κ.map ξ) (κ.map ξ ∘ₘ μ) :=
+    ⟨measurable_snd, Measure.snd_compProd μ _⟩
+  simp_rw [hmap, Measure.map_comp _ _ hξ, ← Kernel.map_apply κ hξ]
+  rw [← countablePartitionEntropy_comp_of_measurePreserving hsnd measurable_id,
+    ← countablePartitionEntropy_id_compProd]
+  exact countablePartitionEntropy_comp_le id Prod.snd
 
 end TauCeti

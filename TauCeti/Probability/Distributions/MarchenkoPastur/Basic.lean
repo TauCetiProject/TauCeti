@@ -14,7 +14,8 @@ import TauCeti.MeasureTheory.Measure.Dirac
 # The Marchenko–Pastur law
 
 For an aspect ratio `y ≥ 0`, the Marchenko–Pastur law `MP_y` is the limiting empirical spectral
-law of sample covariance matrices `X Xᴴ / n` of size `p × p` with `p / n → y`. For `y > 0`, with
+law of sample covariance matrices `X Xᴴ / n` of size `p × p` with `p / n → y`, where `X` has i.i.d.
+entries of mean `0` and variance `1`. For `y > 0`, with
 edges `a = (1 - √y)²` and `b = (1 + √y)²`, it has an atom of mass `(1 - 1/y)₊` at `0` and the
 density `√((b - x)(x - a)) / (2π y x)` on `(a, b)`; at `y = 0` it is the point mass `δ₁`.
 

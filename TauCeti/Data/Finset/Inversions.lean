@@ -81,9 +81,10 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   letters reversed, preserves the number of inversions.
 * `Finset.card_univ_inversions_comp_rev_add_card_univ_inversions`: the numbers of inversions of a
   word of length `n` with distinct letters and of its reversal add up to `n.choose 2`.
-* `Finset.card_univ_inversions_toDual_comp`, `Finset.card_univ_inversions_comp_rev`: the complement
-  `OrderDual.toDual ∘ w` and the reversal `w ∘ Fin.rev` of a word `w` of length `n` with distinct
-  letters each have `n.choose 2` minus the number of inversions of `w`.
+* `Finset.card_univ_inversions_toDual_comp`: comparing the values of an injective map on a finite
+  linear order with `N` elements in the reversed order turns `m` inversions into `N.choose 2 - m`.
+* `Finset.card_univ_inversions_comp_rev`: the reversal `w ∘ Fin.rev` of a word `w` of length `n`
+  with distinct letters has `n.choose 2` minus the number of inversions of `w`.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
@@ -257,6 +258,19 @@ theorem card_inversions_comp_swap_add_one {f : α → β} {s : Finset α} {i j :
   rw [hset, card_insert_of_notMem (mk_notMem_map_inversions_swap hij.lt), card_map]
   rfl
 
+/-- Exchanging adjacent unequal entries flips the inversion sign, even with repeated
+values elsewhere in the word. -/
+theorem neg_one_pow_card_inversions_comp_swap {R : Type*} [Monoid R] [HasDistribNeg R]
+    {f : α → β} {s : Finset α} {i j : α} (hij : i ⋖ j) (hi : i ∈ s) (hj : j ∈ s)
+    (h : f i ≠ f j) :
+    (-1 : R) ^ #(s.inversions (f ∘ Equiv.swap i j)) = -((-1) ^ #(s.inversions f)) := by
+  rcases h.lt_or_gt with hlt | hgt
+  · have hcard := card_inversions_comp_swap_add_one (f := f ∘ Equiv.swap i j) hij hi hj
+      (by simpa using hlt)
+    simp only [comp_def, Equiv.swap_apply_self] at hcard
+    simp only [comp_def, ← hcard, pow_succ, mul_neg_one]
+  · rw [← card_inversions_comp_swap_add_one hij hi hj hgt, pow_succ, mul_neg_one, neg_neg]
+
 /-- Swapping adjacent indices in a sum over ordered pairs replaces only their mutual term. -/
 theorem sum_lt_comp_swap [Fintype α] {M : Type*} [AddCommGroup M]
     (f : α → α → M) {i j : α} (hij : i ⋖ j) :
@@ -420,6 +434,32 @@ section Tuple
 
 variable {n : ℕ}
 
+/-- The inversions in a concatenation consist of the inversions within each word and
+one cross inversion for each pair of a first-word letter and a smaller second-word letter. -/
+theorem card_univ_inversions_append {m : ℕ} (u : Fin m → β) (v : Fin n → β) :
+    #(univ.inversions (Fin.append u v)) = #(univ.inversions u) +
+      (∑ i, #{j | v j < u i}) + #(univ.inversions v) := by
+  have split {r : ℕ} (w : Fin r → β) :
+      #(univ.inversions w) = ∑ i, ∑ j, if i < j ∧ w j < w i then 1 else 0 := by
+    simpa only [card_eq_sum_ones] using sum_univ_inversions w fun _ _ ↦ (1 : ℕ)
+  have h (i : Fin m) (j : Fin n) : Fin.castAdd n i < Fin.natAdd m j := by
+    simp [Fin.lt_def]
+    omega
+  simp [split, Fin.sum_univ_add, h, fun i j ↦ (h i j).not_gt, sum_add_distrib,
+    -sum_boole, card_filter, add_assoc, (Fin.strictMono_castAdd n).lt_iff_lt]
+
+/-- Appending a common tail preserves the difference of inversion counts of words
+with the same multiset of letters. -/
+theorem card_univ_inversions_append_add_eq_of_map_eq {m : ℕ} {u v : Fin m → β}
+    (a : Fin n → β) (h : univ.val.map u = univ.val.map v) :
+    #(univ.inversions (Fin.append u a)) + #(univ.inversions v) =
+      #(univ.inversions (Fin.append v a)) + #(univ.inversions u) := by
+  have cross : (∑ i, #{j | a j < u i}) = ∑ i, #{j | a j < v i} := by
+    simpa only [Multiset.map_map, sum_map_val, Function.comp_apply] using
+      congrArg (fun s : Multiset β ↦ (s.map fun x ↦ #{j | a j < x}).sum) h
+  rw [card_univ_inversions_append, card_univ_inversions_append, cross]
+  ac_rfl
+
 /-- Deleting the entry at `k` of a tuple `b` splits a product over the inversions of `b` into the
 product over the inversions of the remaining entries and the factors at the inversions `(k, j)`
 and `(i, k)`. -/
@@ -515,15 +555,15 @@ theorem card_univ_inversions_comp_comp_rev {g : β → γ} (hg : StrictAnti g) (
   card_equiv ((Equiv.prodComm _ _).trans (Fin.revPerm.prodCongr Fin.revPerm)) fun p ↦ by
     simp [hg.lt_iff_gt]
 
-/-- The **complement** of a word `w` of length `n` with distinct letters, that is, the word `w`
-compared in the reversed order of the letters, has `n.choose 2 - inv(w)` inversions, where `inv(w)`
-is the number of inversions of `w`. -/
-theorem card_univ_inversions_toDual_comp {w : Fin n → β} (hw : Injective w) :
-    #(univ.inversions (OrderDual.toDual ∘ w)) = n.choose 2 - #(univ.inversions w) := by
-  have h := card_inversions_comp_strictAnti_add_card_inversions hw
+/-- **Reversing the order of the values of an injective map complements its inversions**: on a
+finite linear order with `N` elements, an injective map with `m` inversions has `N.choose 2 - m`
+inversions when its values are compared in the reversed order. For a word of length `n` with
+distinct letters this is the inversion count of its **complement**. -/
+theorem card_univ_inversions_toDual_comp [Fintype α] {f : α → β} (hf : Injective f) :
+    #(univ.inversions (OrderDual.toDual ∘ f)) =
+      (Fintype.card α).choose 2 - #(univ.inversions f) :=
+  Nat.eq_sub_of_add_eq <| card_inversions_comp_strictAnti_add_card_inversions hf
     (g := OrderDual.toDual) strictMono_id.dual_right univ
-  rw [card_fin] at h
-  exact Nat.eq_sub_of_add_eq h
 
 /-- The numbers of inversions of a word of length `n` with distinct letters and of its reversal
 `w ∘ Fin.rev` add up to `n.choose 2`. -/

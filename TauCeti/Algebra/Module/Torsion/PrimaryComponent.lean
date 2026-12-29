@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.RingTheory.Ideal.Colon
 
 /-!
 # Primary components of modules
@@ -28,7 +29,7 @@ Galois extension of `p`-adic fields — have a `p`-power torsion that must be co
 `ℤ_p[G]`-modules (NSW (7.4.1)). An extension by a module without `p`-power torsion does not change
 the `p`-power torsion.
 
-For a prime `p`, let `Z → M → N → P` be exact, with `Z` and `P` free of `p`-power torsion and
+Let `Z → M → N → P` be exact, with `Z` and `P` free of `p`-power torsion and
 `Z` and `M` torsion. Then `M → N` is a bijection of `p`-power torsion.
 This compares the `p`-primary components of the cohomology of a finite group, which is killed by
 the order of the group, along long exact sequences.
@@ -56,10 +57,10 @@ independence is Mathlib's `Ideal.iSupIndep_primaryComponent`.
 * `TauCeti.mapsTo_pPowerTorsion`: a linear map sends `p`-power torsion into `p`-power torsion;
 * `TauCeti.map_pPowerTorsion_of_exact`: in an exact sequence `0 → M → N → P` with `P` free of
   `p`-power torsion, the `p`-power torsion of `N` is that of `M`;
-* `TauCeti.injOn_pPowerTorsion_of_exact`, `TauCeti.surjOn_pPowerTorsion_of_exact`: for `p` prime,
-  in an exact sequence `Z → M → N → P` whose outer terms have no `p`-power torsion and whose terms
-  `Z` and `M` are torsion, `M → N` is a bijection of `p`-power torsion (surjectivity needs neither
-  `Z` nor primality);
+* `TauCeti.injOn_pPowerTorsion_of_exact`, `TauCeti.surjOn_pPowerTorsion_of_exact`: in an
+  exact sequence `Z → M → N → P` whose outer terms have no `p`-power torsion and whose terms `Z`
+  and `M` are torsion, `M → N` is a bijection of `p`-power torsion (`p` need not be prime, and
+  surjectivity does not need `Z`);
 * `TauCeti.primaryComponent_toIntSubmodule_eq`: the additive `p`-primary component agrees with
   the primary component of the ideal `(p)` over the integers.
 * `Ideal.primaryComponent_directSum_eq_top`: direct sums of ideal-power torsion modules are torsion;
@@ -153,31 +154,22 @@ section Exact
 variable {Z M N P : Type*} [AddCommMonoid Z] [Module A Z] [AddCommMonoid P] [Module A P]
 
 /-- **The `p`-power torsion is injective along an exact sequence** `Z → M → N` whose first term is
-torsion and has no `p`-power torsion, for `p` prime: the map `M → N` is injective on the `p`-power
-torsion of `M`. -/
+torsion and has no `p`-power torsion: the map `M → N` is injective on the `p`-power torsion of
+`M`. Here `p` need not be prime. -/
 theorem injOn_pPowerTorsion_of_exact [AddCommGroup M] [Module A M]
-    [AddCommMonoid N] [Module A N] [Fact p.Prime]
+    [AddCommMonoid N] [Module A N]
     {ψ : Z →ₗ[A] M} {φ : M →ₗ[A] N}
     (hψφ : Function.Exact ψ φ) (hZt : IsAddTorsion Z) (hZ : pPowerTorsion p A Z = ⊥) :
     Set.InjOn φ (pPowerTorsion p A M) := by
-  have hp : p.Prime := Fact.out
   intro x hx y hy hxy
   obtain ⟨k, hk⟩ := (AddCommGroup.primaryComponent M p).sub_mem hx hy
   obtain ⟨z, hz⟩ := (hψφ (x - y)).mp (by
     simpa only [sub_eq_add_neg, map_add, hxy] using map_add_eq_zero φ (add_neg_cancel y))
-  obtain ⟨a, m, hpm, hzam⟩ :=
-    Nat.exists_eq_pow_mul_and_not_dvd (hZt z).addOrderOf_pos.ne' p hp.one_lt.ne'
-  -- The `p`-power torsion of `Z` vanishes, so `z` is killed by the prime-to-`p` part `m` of its
-  -- order.
-  have hzm : m • z = 0 := by
-    have hz' : m • z ∈ pPowerTorsion p A Z :=
-      ⟨a, by rw [smul_smul, ← hzam, addOrderOf_nsmul_eq_zero]⟩
-    rwa [hZ, Submodule.mem_bot] at hz'
-  have hm : m • (x - y) = 0 := by rw [← hz, ← map_nsmul, hzm, map_zero]
-  -- `x - y` is killed by the coprime numbers `m` and `p ^ k`, so its order is one.
-  exact sub_eq_zero.mp <| AddMonoid.addOrderOf_eq_one_iff.mp <| Nat.eq_one_of_dvd_coprimes
-    (((hp.coprime_iff_not_dvd).mpr hpm).symm.pow_right k) (addOrderOf_dvd_of_nsmul_eq_zero hm)
-    (addOrderOf_dvd_of_nsmul_eq_zero hk)
+  -- The element `z` can be corrected by one killed by a power of `p`, and there is none but `0`.
+  obtain ⟨z', hz', h⟩ := exists_mem_primaryComponent_apply_eq ψ (hZt z) ⟨k, by rwa [hz]⟩
+  have h0 : z' ∈ pPowerTorsion p A Z := hz'
+  rw [hZ, Submodule.mem_bot] at h0
+  exact sub_eq_zero.mp (by rw [← hz, ← h, h0, map_zero])
 
 /-- **The `p`-power torsion is surjective along an exact sequence** `M → N → P` whose first term is
 torsion and whose last term has no `p`-power torsion: every `p`-power torsion element of `N` is
@@ -321,16 +313,9 @@ when each generator `g ∈ G` kills it after raising to some power. -/
 theorem mem_primaryComponent_span_iff {N : Type*} [AddCommMonoid N] [Module R N] (G : Finset R)
     {y : N} : y ∈ (span (G : Set R)).primaryComponent N ↔ ∀ g ∈ G, ∃ n : ℕ, g ^ n • y = 0 := by
   simp only [primaryComponent_mem, mem_torsionBySet_iff, Subtype.forall, SetLike.mem_coe]
-  constructor
-  · rintro ⟨n, hn⟩ g hg
-    exact ⟨n, hn _ (pow_mem_pow (subset_span hg) n)⟩
-  · intro h
-    obtain ⟨n, hn⟩ := exists_pow_le_of_le_radical_of_fg (J := torsionOf R N y)
-      (span_le.mpr fun g hg ↦ by
-        obtain ⟨n, hn⟩ := h g hg
-        exact ⟨n, (mem_torsionOf_iff _ _).mpr hn⟩)
-      ⟨G, rfl⟩
-    exact ⟨n, fun r hr ↦ (mem_torsionOf_iff _ _).mp (hn hr)⟩
+  simpa only [Submodule.mem_bot, Finset.mem_coe] using
+    Submodule.exists_forall_mem_span_pow_smul_mem_iff (⊥ : Submodule R N) y
+      (fg_span G.finite_toSet)
 
 /-- On a Noetherian module, an element lies in the primary component of the ideal generated by an
 arbitrary set `s` exactly when each generator `g ∈ s` kills it after raising to some power. For
@@ -553,13 +538,42 @@ end Ideal
 
 namespace TauCeti
 
+variable {R : Type*} [CommRing R] (p : ℕ) {B : Type*} [AddCommMonoid B] [Module R B]
+
+/-- The `(p)`-primary submodule consists of elements killed by some natural power of `p`. -/
+theorem mem_primaryComponent_iff_exists_pow_nsmul (b : B) :
+    b ∈ (Ideal.span {(p : R)}).primaryComponent B ↔ ∃ n : ℕ, p ^ n • b = 0 := by
+  simp only [Ideal.mem_primaryComponent_span_singleton_iff, ← Nat.cast_pow,
+    Nat.cast_smul_eq_nsmul R]
+
+/-- The primary submodule for the ideal generated by a natural number `p` is an
+additive `p`-group. -/
+theorem isAddPGroup_primaryComponent_span_natCast (R B : Type*) [CommRing R]
+    [AddCommGroup B] [Module R B] :
+    IsAddPGroup p ((Ideal.span {(p : R)}).primaryComponent B) := by
+  intro x
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul (R := R) p _).mp x.property
+  exact ⟨n, Subtype.ext hn⟩
+
 /-- The additive `p`-primary component is the `(p)`-primary submodule over the integers. -/
 theorem primaryComponent_toIntSubmodule_eq (A : Type*) [AddCommGroup A] (p : ℕ) :
     (AddCommGroup.primaryComponent A p).toIntSubmodule =
       (Ideal.span {(p : ℤ)}).primaryComponent A := by
   ext x
   rw [← SetLike.mem_coe, AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe]
-  simp only [AddCommGroup.mem_primaryComponent,
-    Ideal.mem_primaryComponent_span_singleton_iff, ← Int.natCast_pow, natCast_zsmul]
+  simp only [AddCommGroup.mem_primaryComponent, mem_primaryComponent_iff_exists_pow_nsmul]
 
 end TauCeti
+
+open TauCeti in
+/-- A single power of `p` kills every value of a homomorphism from a finitely generated
+abelian group to an additive `p`-group. -/
+theorem IsAddPGroup.exists_pow_nsmul_addMonoidHom_eq_zero {p : ℕ} {A B : Type*}
+    [AddCommGroup A] [Module.Finite ℤ A] [AddCommGroup B] (hB : IsAddPGroup p B) (f : A →+ B) :
+    ∃ n : ℕ, p ^ n • f = 0 := by
+  let I := Ideal.span {(p : ℤ)}
+  have h (x : B) : x ∈ I.primaryComponent B :=
+    (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p x).mpr (hB x)
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul (R := ℤ) p _).mp
+    (I.mem_primaryComponent_linearMap_of_finite h f.toIntLinearMap)
+  exact ⟨n, AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hn x⟩

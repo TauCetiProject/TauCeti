@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.DiskSphere
 public import TauCeti.AlgebraicTopology.Singular.RelativeHomeomorphism
 public import TauCeti.Topology.Homotopy.Attach
 public import TauCeti.Topology.Maps.IsClosedEmbedding
+import TauCeti.AlgebraicTopology.Disk.RadialPush
 
 /-!
 # Relative homology of an attachment
@@ -23,8 +25,8 @@ degree (`TopPair.isIso_singularHomologyMap_of_attach`).
 
 This is the homology of a relative homeomorphism out of a good pair. Typical instances are the
 attachment of a closed disc along its boundary sphere, where `O` is the outer half of the disc and
-`H` the radial push onto the sphere, and of the disc bundle of a vector bundle along its sphere
-bundle, where the same push runs in every fibre.
+`H` the radial push onto the sphere (`TopPair.isIso_singularHomologyMap_of_attach_disk`), and of the
+disc bundle of a vector bundle along its sphere bundle, where the same push runs in every fibre.
 
 This is the case of a closed embedding of the theorem on relative homeomorphisms
 (`TopPair.isIso_singularHomologyMap_ofSubsetMap_of_neighborhoodDeformation`). The deformation `H`
@@ -35,6 +37,8 @@ extension pushes the open set `X ∪ φ(O)` (`Topology.IsClosedEmbedding.isOpen_
 
 * `TopPair.isIso_singularHomologyMap_of_attach`: attaching along a subspace with a deformation
   neighbourhood induces isomorphisms on relative singular homology.
+* `TopPair.isIso_singularHomologyMap_of_attach_disk`: attaching a disk along its boundary sphere
+  is an isomorphism `Hₘ(Dⁿ, Sⁿ⁻¹) ≅ Hₘ(X, A)`.
 
 ## References
 
@@ -92,5 +96,30 @@ theorem isIso_singularHomologyMap_of_attach (f : P ⟶ ofSubset X) (hX : IsClose
   have := (singularHomologyMapIso R (isoOfSubsetRange P) n).isIso_hom
   rw [← isoOfSubsetRange_hom_comp_ofSubsetMap f, singularHomologyMap_comp]
   exact IsIso.comp_isIso' this ‹_›
+
+/-- **Attaching a disk along its boundary sphere.** Let `X` be a Hausdorff space covered by a closed
+subspace `A` and the image of an injective map `χ : Dⁿ → X` sending exactly the boundary sphere
+into `A`. Then `χ` induces isomorphisms `Hₘ(Dⁿ, Sⁿ⁻¹) ≅ Hₘ(X, A)` on relative singular homology,
+with coefficients in any abelian category with coproducts. -/
+theorem isIso_singularHomologyMap_of_attach_disk {n : ℕ} {X : TopCat.{w}} [T2Space X] {A : Set X}
+    (hA : IsClosed A) (χ : diskBoundaryPair.{w} n ⟶ ofSubset A)
+    (hχ : Function.Injective (Hom.fst χ))
+    (hχA : ∀ w, Hom.fst χ w ∈ A → w ∈ range (TopCat.diskBoundaryInclusion.{w} n))
+    (hcover : A ∪ range (Hom.fst χ) = univ) (m : ℕ) :
+    IsIso (TopPair.singularHomologyMap χ R m) := by
+  have h2 : (0 : ℝ) < 2⁻¹ := by norm_num
+  have hcont : Continuous fun w : TopCat.disk.{w} n ↦ ‖w.down.val‖ := by fun_prop
+  have : CompactSpace (diskBoundaryPair.{w} n).fst := inferInstanceAs (CompactSpace (TopCat.disk n))
+  have : T2Space (ofSubset A).fst := ‹T2Space X›
+  refine isIso_singularHomologyMap_of_attach R m χ hA
+    ((Hom.fst χ).hom.continuous.isClosedEmbedding hχ) hχA hcover
+    (O := {w : TopCat.disk.{w} n | 2⁻¹ < ‖w.down.val‖}) (isOpen_lt continuous_const hcont) ?_
+    (TopCat.diskRadialPush n h2.le) (TopCat.diskRadialPush_zero h2.le) ?_ fun w hw ↦ ?_
+  · rintro _ ⟨s, rfl⟩
+    exact (by norm_num : (2⁻¹ : ℝ) < 1).trans_eq (TopCat.norm_diskBoundaryInclusion s).symm
+  · rintro t _ ⟨s, rfl⟩
+    exact TopCat.diskRadialPush_diskBoundaryInclusion h2 (by norm_num) t s
+  · exact (mem_range_diskBoundaryInclusion_iff _).2
+      (TopCat.norm_diskRadialPush_one h2 (le_of_lt hw))
 
 end TopPair

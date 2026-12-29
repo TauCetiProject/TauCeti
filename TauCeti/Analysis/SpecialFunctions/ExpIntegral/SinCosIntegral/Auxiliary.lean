@@ -6,15 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.SinCosIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.ClosedHalfPlane
 import TauCeti.Analysis.Complex.ReImTopology
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.RationalKernel
-import TauCeti.Basic.Complex.Basic
-import TauCeti.Basic.Complex.OfRealSub
-import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.SlitPlane
 
 /-!
@@ -258,12 +253,10 @@ theorem sinIntegralAuxG_continuation_sub_pi_mul_I (w : ℂ) :
 
 /-! ### Laplace integrals -/
 
-/-- The Laplace transform of `1/(t − i)`, which is `g + i f` on the right half-plane. -/
-private def auxK (z : ℂ) : ℂ := ∫ t in Ioi (0 : ℝ), cexp (-z * t) • ((t : ℂ) - I)⁻¹
-
 /-- Rotate the Kummer integral for `e^{−iz} E₁(−iz)` onto the positive imaginary axis. -/
-private theorem auxG_add_I_mul_auxF_eq_auxK {z : ℂ} (hz : 0 < z.re) :
-    sinIntegralAuxG z + I * sinIntegralAuxF z = auxK z := by
+private theorem auxG_add_I_mul_auxF_eq_integral {z : ℂ} (hz : 0 < z.re) :
+    sinIntegralAuxG z + I * sinIntegralAuxF z =
+      ∫ t in Ioi (0 : ℝ), cexp (-z * t) • ((t : ℂ) - I)⁻¹ := by
   have hE : cosIntegral z + I * sinIntegralTail z = -expIntegralE 1 (-I * z) := by
     rw [cosIntegral_eq_expIntegralE hz, sinIntegralTail_def, sinIntegral_eq_expIntegralE hz]
     linear_combination ((expIntegralE 1 (-I * z) - expIntegralE 1 (I * z)) / 2) * I_sq
@@ -283,35 +276,24 @@ private theorem auxG_add_I_mul_auxF_eq_auxK {z : ℂ} (hz : 0 < z.re) :
     have h := kummerLaplace_eq_ray_integral_of_abs_le_of_re_mul_exp_mul_I_pos 0 (-1)
       (z := -I * z) (θ := π / 2) (abs_of_pos (by positivity)).le (by rwa [hθ, hrot])
     simpa only [hθ, pow_zero, mul_one, cpow_neg_one] using h
-  rw [hkummer, hray, auxK, ← integral_const_mul]
+  rw [hkummer, hray, ← integral_const_mul]
   congr 1 with t
   have hker : (1 + t * I : ℂ) = (t - I) * I := by linear_combination I_sq
   have hexp : -(-I * z) * (t * I) = -z * t := by linear_combination z * t * I_sq
   rw [hker, hexp, smul_eq_mul]
   field_simp
 
-private theorem auxK_eq {z : ℂ} (hz : 0 < z.re) :
-    auxK z = (∫ t in Ioi (0 : ℝ), t * cexp (-(z * t)) / (t ^ 2 + 1)) +
-      I * ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1) := by
-  rw [auxK, ← integral_const_mul, ← integral_add (integrableOn_mul_exp_neg_mul_div_sq_add_one hz)
-    ((integrableOn_exp_neg_mul_div_sq_add_one hz.le).const_mul I)]
-  congr 1 with t
-  have h1 := Complex.ofReal_sub_ne_zero_of_im_ne_zero (z := I) (by simp) t
-  have h2 : (t : ℂ) ^ 2 + 1 ≠ 0 := (add_comm _ _).trans_ne (one_add_ofReal_sq_ne_zero t)
-  rw [smul_eq_mul, neg_mul]
-  field_simp
-  linear_combination I_sq
-
-/-- Both Laplace integrals on the open right half-plane: `g + i f` is `auxK`, and conjugation gives
-`g − i f`. -/
+/-- Both Laplace integrals on the open right half-plane: `g + i f` is the transform of
+`1/(t − i)`, and conjugation gives `g − i f`. -/
 private theorem auxG_eq_and_auxF_eq {z : ℂ} (hz : 0 < z.re) :
     sinIntegralAuxG z = ∫ t in Ioi (0 : ℝ), t * cexp (-(z * t)) / (t ^ 2 + 1) ∧
       sinIntegralAuxF z = ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) / (t ^ 2 + 1) := by
   have hz' : 0 < (conj z).re := by simpa using hz
-  have h1 := auxG_add_I_mul_auxF_eq_auxK hz
-  have h2 := congrArg conj (auxG_add_I_mul_auxF_eq_auxK hz')
-  rw [auxK_eq hz] at h1
-  rw [auxK_eq hz', sinIntegralAuxG_conj (Or.inl hz), sinIntegralAuxF_conj (Or.inl hz)] at h2
+  have h1 := auxG_add_I_mul_auxF_eq_integral hz
+  have h2 := congrArg conj (auxG_add_I_mul_auxF_eq_integral hz')
+  rw [integral_exp_neg_mul_smul_inv_sub_I_eq hz] at h1
+  rw [integral_exp_neg_mul_smul_inv_sub_I_eq hz',
+    sinIntegralAuxG_conj (Or.inl hz), sinIntegralAuxF_conj (Or.inl hz)] at h2
   simp only [map_add, map_mul, conj_conj, conj_I, ← integral_conj, map_div₀, ← Complex.exp_conj,
     map_neg, map_pow, conj_ofReal, map_one] at h2
   constructor
@@ -356,10 +338,7 @@ theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one_sinIntegralAuxG {z : ℂ
   convert tendsto_integral_mul_exp_neg_mul_div_sq_add_one hz hz0 using 2
   have hq : IntegrableOn
       (fun t : ℝ ↦ Real.exp (-0 * t) • ((1 - (t : ℂ) ^ 2) / ((t : ℂ) ^ 2 + 1) ^ 2)) (Ioi 0) := by
-    refine integrable_inv_one_add_sq.integrableOn.mono'
-      (by simpa using (continuous_exp_neg_mul_one_sub_sq_div_sq_add_one_sq 0).aestronglyMeasurable)
-      ((ae_restrict_iff' measurableSet_Ioi).2 <| ae_of_all _ fun t ht ↦ ?_)
-    simpa using norm_exp_neg_mul_one_sub_sq_div_sq_add_one_sq_le (z := 0) le_rfl (le_of_lt ht)
+    simpa using integrableOn_exp_neg_mul_one_sub_sq_div_sq_add_one_sq (z := 0) le_rfl
   have hF : ContinuousOn
       (fun w : ℂ ↦ ∫ t in Ioi (0 : ℝ), cexp (-(w * t)) * ((1 - t ^ 2) / (t ^ 2 + 1) ^ 2))
       {w | 0 ≤ w.re} := by

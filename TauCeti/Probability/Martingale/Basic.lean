@@ -72,7 +72,13 @@ sample space a finite horizon also admits a martingale in a finite-dimensional s
 with the same filtration and values
 (`MeasureTheory.Martingale.exists_finiteDimensional_martingale_up_to`).
 
-The following results need only a preordered time index. Sampling along a monotone time map
+The following results need only a preordered time index. An adapted integrable process which is
+almost surely nondecreasing is a submartingale
+(`MeasureTheory.StronglyAdapted.submartingale_of_ae_le`), and one which is almost surely
+nonincreasing is a supermartingale (`MeasureTheory.StronglyAdapted.supermartingale_of_ae_ge`). The
+values of a martingale are integrable,
+also when the codomain is not complete (`MeasureTheory.Martingale.integrable'`).
+Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
 `MeasureTheory.Submartingale.comp`). The norm of a Banach-valued
@@ -162,6 +168,17 @@ theorem supermartingale_nat_of_condExp_succ_le (hadp : StronglyAdapted ℱ f)
 
 end OfSucc
 
+/-- The values of a martingale are integrable. Unlike `MeasureTheory.Martingale.integrable`, this
+does not require the codomain to be complete. -/
+theorem Martingale.integrable' {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {ℱ : Filtration ι m} {X : ι → Ω → E}
+    (hX : Martingale X ℱ μ) (t : ι) : Integrable (X t) μ := by
+  -- otherwise the conditional expectation of `X t` would vanish, forcing `X t = 0`
+  by_contra h
+  have h0 := hX.condExp_ae_eq (le_refl t)
+  rw [condExp_of_not_integrable h] at h0
+  exact h ((integrable_zero _ _ _).congr h0)
+
 section Sampling
 
 variable {Ω ι κ E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
@@ -187,6 +204,30 @@ theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone 
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
 
 end Sampling
+
+/-- An adapted integrable process which is almost surely nondecreasing between any two dates is a
+submartingale. The process takes values in an ordered Banach space, for instance `ℝ`. -/
+theorem StronglyAdapted.submartingale_of_ae_le {Ω ι E : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hint : ∀ t, Integrable (X t) μ) (hle : ∀ s t, s ≤ t → X s ≤ᵐ[μ] X t) :
+    Submartingale X ℱ μ := by
+  refine ⟨hX, fun {s t} hst ↦ ?_, hint⟩
+  rw [← condExp_of_stronglyMeasurable (ℱ.le s) (hX s) (hint s)]
+  exact condExp_mono (hint s) (hint t) (hle s t hst)
+
+/-- An adapted integrable process which is almost surely nonincreasing between any two dates is a
+supermartingale. The process takes values in an ordered Banach space, for instance `ℝ`. -/
+theorem StronglyAdapted.supermartingale_of_ae_ge {Ω ι E : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [PartialOrder E] [ClosedIciTopology E] [IsOrderedAddMonoid E] [IsOrderedModule ℝ E]
+    {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : StronglyAdapted ℱ X)
+    (hint : ∀ t, Integrable (X t) μ) (hge : ∀ s t, s ≤ t → X t ≤ᵐ[μ] X s) :
+    Supermartingale X ℱ μ := by
+  refine ⟨hX, fun {s t} hst ↦ ?_, hint⟩
+  rw [← condExp_of_stronglyMeasurable (ℱ.le s) (hX s) (hint s)]
+  exact condExp_mono (hint t) (hint s) (hge s t hst)
 
 /-- An adapted integrable process is a martingale exactly when its integrals on every
 event known at an earlier date are unchanged between the two dates. -/
@@ -764,18 +805,12 @@ omit [CompleteSpace E] in
 /-- A martingale frozen at a fixed date `w`, `t ↦ X (min w t)`, is a martingale. -/
 theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ) (w : ι) :
     Martingale (fun t ↦ X (min w t)) ℱ μ := by
-  -- `X w` is integrable: otherwise its conditional expectation would vanish, forcing `X w = 0`
-  have hint : Integrable (X w) μ := by
-    by_contra h
-    have h0 := hX.condExp_ae_eq (le_refl w)
-    rw [condExp_of_not_integrable h] at h0
-    exact h ((integrable_zero _ _ _).congr h0)
   refine ⟨fun t ↦ hX.stronglyAdapted.stronglyMeasurable_le (min_le_right _ _),
     fun {s t} hst ↦ ?_⟩
   rcases le_or_gt w s with hws | hsw
   · rw [min_eq_left (hws.trans hst), min_eq_left hws,
       condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
-        hint]
+        (hX.integrable' w)]
   · rw [min_eq_right hsw.le]
     exact hX.condExp_ae_eq (le_min hsw.le hst)
 

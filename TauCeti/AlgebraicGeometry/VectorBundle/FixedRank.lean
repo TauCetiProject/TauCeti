@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Core
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.CategoryTheory.Equivalence.FullSubcategory
 
 /-!
 # Finite locally free sheaves of fixed rank
@@ -26,11 +29,16 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.isConstantRank`: the property that the rank is constantly `r`;
+* `FiniteLocallyFreeSheaf.exists_isConstantRank`: on a connected scheme the rank is constant;
 * `FiniteLocallyFreeSheaf.FixedRank X r`: finite locally free sheaves of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.toFixedRank`: on a preconnected scheme, a finite locally free sheaf of
   rank `r` at one point, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
-  and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`;
+  and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`, and
+  `FixedRank.pullbackFreeIso` identifying the pullback of a free sheaf. It is an equivalence along
+  an isomorphism of schemes (`FixedRank.pullbackEquivOfIso`), and commutative squares in the
+  groupoids of fixed-rank sheaves are those of the underlying sheaves
+  (`FixedRank.comp_pullback_core_map_eq_iff`);
 * `FiniteLocallyFreeSheaf.pullbackFixedRank`: the pullback of a finite locally free sheaf along a
   morphism into the locus where it has rank `r`, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.twist`: the twist `E ⊗ L` of a fixed-rank sheaf by an
@@ -42,7 +50,11 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
   `s`, of rank `r + s`, with `FixedRank.biprodObjIso` identifying its underlying sheaf with the
   direct sum of the underlying sheaves;
 * `InvertibleSheaf.fixedRankOneEquiv`: the equivalence between invertible sheaves and finite
-  locally free sheaves of fixed rank one.
+  locally free sheaves of fixed rank one;
+* `AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank`: the property that a module is finite
+  locally free of constant rank `n`. It is stable under pullback
+  (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_pullback`), and in rank one it is
+  invertibility (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one`).
 -/
 
 public section
@@ -74,6 +86,13 @@ theorem isConstantRank_iff (E : FiniteLocallyFreeSheaf X) (r : ℕ) :
     isConstantRank X r E ↔ ∀ x, E.rank x = r :=
   Iff.rfl
 
+/-- A finite locally free sheaf on a connected scheme has constant rank. -/
+theorem exists_isConstantRank [PreconnectedSpace X] (E : FiniteLocallyFreeSheaf X) :
+    ∃ r, isConstantRank X r E :=
+  let ⟨r, hr⟩ := E.rank.exists_eq_const
+  ⟨r, (isConstantRank_iff E r).2 fun x ↦ by
+    rw [hr, LocallyConstant.coe_const, Function.const_apply]⟩
+
 /-- Constant rank is preserved by isomorphisms of finite locally free sheaves. -/
 instance (X : Scheme.{u}) (r : ℕ) : (isConstantRank X r).IsClosedUnderIsomorphisms where
   of_iso {E F} e hE := by
@@ -81,6 +100,14 @@ instance (X : Scheme.{u}) (r : ℕ) : (isConstantRank X r).IsClosedUnderIsomorph
     rw [← hE x]
     exact (congrArg (fun q : LocallyConstant X ℕ ↦ q x) (rank_eq_of_iso
       ((Scheme.Modules.isFiniteLocallyFree X).ι.mapIso e))).symm
+
+/-- For a surjective morphism `f`, a finite locally free sheaf has constant rank `r` if and only if
+its pullback along `f` does. -/
+@[simp]
+theorem isConstantRank_inverseImage_pullback {Y : Scheme.{u}} (f : X ⟶ Y) [Surjective f] (r : ℕ) :
+    (isConstantRank X r).inverseImage (pullback f) = isConstantRank Y r := by
+  ext E
+  simp [f.surjective.forall]
 
 /-- The full category of finite locally free sheaves of rank `r` at every point of `X`. -/
 abbrev FixedRank (X : Scheme.{u}) (r : ℕ) : Type _ :=
@@ -115,10 +142,14 @@ theorem rank_apply (E : FixedRank X r) (x : X) : E.obj.rank x = r :=
 
 variable (X) (r)
 
+-- Exposed, like `FiniteLocallyFreeSheaf.free`, so that the underlying sheaf is definitionally
+-- Mathlib's free sheaf.
 /-- The free sheaf on a universe lift of `Fin r`, as a finite locally free sheaf of fixed rank
 `r`. -/
+@[expose]
 def free : FixedRank X r :=
-  ⟨FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin r)), fun x ↦ by simp⟩
+  ⟨FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin r)),
+    (isConstantRank_iff _ r).2 fun x ↦ by simp⟩
 
 /-- Forgetting the fixed rank of the standard free sheaf gives the free finite locally free
 sheaf on a universe lift of `Fin r`. -/
@@ -129,11 +160,14 @@ theorem free_obj :
 
 variable {X} {r}
 
+-- Exposed so that the underlying sheaf of a pullback is definitionally the ordinary pullback:
+-- morphisms between restrictions of the underlying sheaves to opens then need no transport.
 /-- Pullback of finite locally free sheaves of fixed rank. -/
+@[expose]
 def pullback {Y : Scheme.{u}} (f : X ⟶ Y) : FixedRank Y r ⥤ FixedRank X r :=
   (isConstantRank X r).lift
     ((isConstantRank Y r).ι ⋙ FiniteLocallyFreeSheaf.pullback f)
-    fun E x ↦ by simp
+    fun E ↦ (isConstantRank_iff _ r).2 fun x ↦ by simp
 
 /-- The underlying finite locally free sheaf of a fixed-rank pullback is the ordinary pullback. -/
 @[simp]
@@ -210,6 +244,122 @@ theorem pullbackComp_inv_app_hom {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
         (FiniteLocallyFreeSheaf.pullbackComp f g).inv.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) :=
   ((Category.id_comp _).trans (congrArg _ (Category.comp_id _))).symm
+
+variable (r) in
+-- The body is exposed because the statements of the lemmas below about the unit and the counit
+-- typecheck only by unfolding the two functors.
+/-- Pullback along an isomorphism `e : X ≅ Y` of schemes is an equivalence between the sheaves of
+fixed rank `r` on `Y` and on `X`, with inverse the pullback along `e.inv`. On underlying finite
+locally free sheaves it is `FiniteLocallyFreeSheaf.pullbackEquivOfIso`. -/
+@[expose]
+def pullbackEquivOfIso {Y : Scheme.{u}} (e : X ≅ Y) : FixedRank Y r ≌ FixedRank X r :=
+  (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).congrFullSubcategory
+    (isConstantRank_inverseImage_pullback e.hom r)
+
+/-- The functor of `pullbackEquivOfIso r e` is pullback along `e.hom`. -/
+@[simp]
+theorem pullbackEquivOfIso_functor {Y : Scheme.{u}} (e : X ≅ Y) :
+    (pullbackEquivOfIso r e).functor = pullback e.hom := (rfl)
+
+/-- The inverse of `pullbackEquivOfIso r e` is pullback along `e.inv`. -/
+@[simp]
+theorem pullbackEquivOfIso_inverse {Y : Scheme.{u}} (e : X ≅ Y) :
+    (pullbackEquivOfIso r e).inverse = pullback e.inv := (rfl)
+
+/-- On underlying finite locally free sheaves, the unit of `pullbackEquivOfIso r e` is that of
+`FiniteLocallyFreeSheaf.pullbackEquivOfIso e`. -/
+@[simp]
+theorem pullbackEquivOfIso_unitIso_hom_app_hom {Y : Scheme.{u}} (e : X ≅ Y)
+    (E : FixedRank Y r) :
+    ((pullbackEquivOfIso r e).unitIso.hom.app E).hom =
+      (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).unitIso.hom.app E.obj :=
+  Equivalence.congrFullSubcategory_unitIso_hom_app_hom _ _ E
+
+/-- On underlying finite locally free sheaves, the inverse of the unit of `pullbackEquivOfIso r e`
+is that of `FiniteLocallyFreeSheaf.pullbackEquivOfIso e`. -/
+@[simp]
+theorem pullbackEquivOfIso_unitIso_inv_app_hom {Y : Scheme.{u}} (e : X ≅ Y)
+    (E : FixedRank Y r) :
+    ((pullbackEquivOfIso r e).unitIso.inv.app E).hom =
+      (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).unitIso.inv.app E.obj :=
+  Equivalence.congrFullSubcategory_unitIso_inv_app_hom _ _ E
+
+/-- On underlying finite locally free sheaves, the counit of `pullbackEquivOfIso r e` is that of
+`FiniteLocallyFreeSheaf.pullbackEquivOfIso e`. -/
+@[simp]
+theorem pullbackEquivOfIso_counitIso_hom_app_hom {Y : Scheme.{u}} (e : X ≅ Y)
+    (E : FixedRank X r) :
+    ((pullbackEquivOfIso r e).counitIso.hom.app E).hom =
+      (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).counitIso.hom.app E.obj :=
+  Equivalence.congrFullSubcategory_counitIso_hom_app_hom _ _ E
+
+/-- On underlying finite locally free sheaves, the inverse of the counit of `pullbackEquivOfIso r e`
+is that of `FiniteLocallyFreeSheaf.pullbackEquivOfIso e`. -/
+@[simp]
+theorem pullbackEquivOfIso_counitIso_inv_app_hom {Y : Scheme.{u}} (e : X ≅ Y)
+    (E : FixedRank X r) :
+    ((pullbackEquivOfIso r e).counitIso.inv.app E).hom =
+      (FiniteLocallyFreeSheaf.pullbackEquivOfIso e).counitIso.inv.app E.obj :=
+  Equivalence.congrFullSubcategory_counitIso_inv_app_hom _ _ E
+
+/-- Pullback of fixed-rank sheaves along an isomorphism of schemes is an equivalence. -/
+instance isEquivalence_pullback {Y : Scheme.{u}} (f : X ⟶ Y) [IsIso f] :
+    (pullback (r := r) f).IsEquivalence :=
+  (pullbackEquivOfIso r (asIso f)).isEquivalence_functor
+
+/-- A square in the groupoids of sheaves of fixed rank `r`, two of whose sides are pulled back along
+`f`, commutes if and only if the square of the underlying morphisms of finite locally free sheaves
+does. -/
+theorem comp_pullback_core_map_eq_iff {Y : Scheme.{u}} (f : X ⟶ Y)
+    {E E' F F' : Core (FixedRank Y r)}
+    (m : (pullback f).core.obj E ⟶ (pullback f).core.obj E')
+    (m' : (pullback f).core.obj F ⟶ (pullback f).core.obj F') (a : E ⟶ F) (b : E' ⟶ F') :
+    m ≫ (pullback f).core.map b = (pullback f).core.map a ≫ m' ↔
+      m.iso.hom.hom ≫ (FiniteLocallyFreeSheaf.pullback f).map b.iso.hom.hom =
+        (FiniteLocallyFreeSheaf.pullback f).map a.iso.hom.hom ≫ m'.iso.hom.hom :=
+  -- Composition in `Core` and in `FixedRank`, and `FixedRank.pullback` on morphisms, are those of
+  -- the underlying morphisms of sheaves by definition.
+  ⟨fun h ↦ congrArg (fun q ↦ q.iso.hom.hom) h, fun h ↦ Core.hom_ext (ObjectProperty.hom_ext _ h)⟩
+
+/-- On the empty scheme every sheaf of modules is zero, so there is exactly one morphism between any
+two finite locally free sheaves of fixed rank `r`. -/
+instance uniqueHomOfIsEmpty [IsEmpty X] (E F : FixedRank X r) : Unique (E ⟶ F) :=
+  -- `by` keeps this proof out of the exposed body, so that its import can stay private.
+  have h : Limits.IsZero F.obj.obj := by exact Scheme.Modules.isZero_of_isEmpty _
+  { default := ObjectProperty.homMk (ObjectProperty.homMk (h.from_ _))
+    uniq _ := ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ (h.eq_of_tgt _ _)) }
+
+variable (r) in
+/-- The pullback of the standard free sheaf of rank `r` is the standard free sheaf of rank `r`. On
+underlying finite locally free sheaves it is `FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
+def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) : (pullback f).obj (free Y r) ≅ free X r :=
+  ObjectProperty.isoMk _ (FiniteLocallyFreeSheaf.pullbackFreeIso f (ULift.{u} (Fin r)))
+
+variable (r) in
+/-- On underlying modules, `pullbackFreeIso r f` is Mathlib's identification of the pullback of a
+free sheaf. -/
+@[simp]
+theorem pullbackFreeIso_hom_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).hom.hom.hom =
+      eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) ≫
+        (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).hom :=
+  FiniteLocallyFreeSheaf.pullbackFreeIso_hom_hom f _
+
+variable (r) in
+/-- On underlying modules, the inverse of `pullbackFreeIso r f` is the inverse of Mathlib's
+identification of the pullback of a free sheaf. -/
+@[simp]
+theorem pullbackFreeIso_inv_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).inv.hom.hom =
+      (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).inv ≫
+        eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) :=
+  FiniteLocallyFreeSheaf.pullbackFreeIso_inv_hom f _
+
+/-- If the pullback of `E` along `g` is trivial, then so is its pullback along any `f ≫ g`. -/
+theorem nonempty_pullback_comp_iso_free {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (E : FixedRank Z r) (h : Nonempty ((pullback g).obj E ≅ free Y r)) :
+    Nonempty ((pullback (f ≫ g)).obj E ≅ free X r) :=
+  h.map fun e ↦ ((pullbackComp f g).app E).symm ≪≫ (pullback f).mapIso e ≪≫ pullbackFreeIso r f
 
 /-- The twist `E ⊗ L` of a finite locally free sheaf `E` of constant rank `r` by an invertible
 sheaf `L`. It has constant rank `r · 1 = r`. -/
@@ -567,6 +717,61 @@ theorem fixedRankOneEquiv_counitIso_hom_app_hom_hom (X : Scheme.{u})
   (rfl)
 
 end InvertibleSheaf
+
+/-- A module over a scheme is a vector bundle of rank `n` if it is finite locally free and its rank
+is `n` at every point. -/
+def _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank (X : Scheme.{u}) (n : ℕ) :
+    ObjectProperty X.Modules :=
+  fun M ↦ ∃ h : Scheme.Modules.isFiniteLocallyFree X M,
+    FiniteLocallyFreeSheaf.isConstantRank X n ⟨M, h⟩
+
+section IsVectorBundleOfRank
+
+variable {n : ℕ}
+
+/-- A module is a vector bundle of rank `n` exactly when it is finite locally free and, as a finite
+locally free sheaf, has constant rank `n`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_iff {M : X.Modules} :
+    Scheme.Modules.isVectorBundleOfRank X n M ↔ ∃ h : Scheme.Modules.isFiniteLocallyFree X M,
+      FiniteLocallyFreeSheaf.isConstantRank X n ⟨M, h⟩ :=
+  Iff.rfl
+
+/-- The module underlying a finite locally free sheaf of fixed rank `n` is a vector bundle of
+rank `n`. -/
+lemma FiniteLocallyFreeSheaf.FixedRank.isVectorBundleOfRank_obj_obj
+    (E : FiniteLocallyFreeSheaf.FixedRank X n) :
+    Scheme.Modules.isVectorBundleOfRank X n E.obj.obj :=
+  Scheme.Modules.isVectorBundleOfRank_iff.2 ⟨E.obj.property, E.property⟩
+
+instance (X : Scheme.{u}) (n : ℕ) :
+    (Scheme.Modules.isVectorBundleOfRank X n).IsClosedUnderIsomorphisms where
+  of_iso {M M'} e hM := by
+    obtain ⟨h, hn⟩ := Scheme.Modules.isVectorBundleOfRank_iff.1 hM
+    have h' := (Scheme.Modules.isFiniteLocallyFree X).prop_of_iso e h
+    exact Scheme.Modules.isVectorBundleOfRank_iff.2 ⟨h',
+      (FiniteLocallyFreeSheaf.isConstantRank X n).prop_of_iso (ObjectProperty.isoMk _ e :
+        (⟨M, h⟩ : FiniteLocallyFreeSheaf X) ≅ ⟨M', h'⟩) hn⟩
+
+/-- The pullback of a vector bundle of rank `n` is a vector bundle of rank `n`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_pullback {Y : Scheme.{u}}
+    (f : X ⟶ Y) {M : Y.Modules} (hM : Scheme.Modules.isVectorBundleOfRank Y n M) :
+    Scheme.Modules.isVectorBundleOfRank X n ((Scheme.Modules.pullback f).obj M) := by
+  obtain ⟨h, hn⟩ := Scheme.Modules.isVectorBundleOfRank_iff.1 hM
+  -- The module underlying `pullbackFixedRank f ⟨M, h⟩ _` is by definition the pullback of `M`.
+  exact (FiniteLocallyFreeSheaf.pullbackFixedRank f ⟨M, h⟩ fun x ↦
+    (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).1 hn (f x)).isVectorBundleOfRank_obj_obj
+
+/-- The vector bundles of rank one are the invertible modules. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_one :
+    Scheme.Modules.isVectorBundleOfRank X 1 = SheafOfModules.isInvertible X := by
+  ext M
+  rw [Scheme.Modules.isVectorBundleOfRank_iff]
+  exact ⟨fun ⟨h, hM⟩ ↦
+      ((FiniteLocallyFreeSheaf.FixedRank.toInvertible X).obj ⟨⟨M, h⟩, hM⟩).property,
+    fun h ↦ ((InvertibleSheaf.toFixedRankOne X).obj ⟨M, h⟩).isVectorBundleOfRank_obj_obj⟩
+
+end IsVectorBundleOfRank
 
 end
 

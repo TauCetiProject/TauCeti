@@ -52,6 +52,8 @@ the program relative to every oracle extending those answers.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln`: when the answers are exactly the values
   of an oracle, the values of a program relative to that oracle are exactly the outputs of its
   successful runs.
+* `TauCeti.Oracle.Single.Code.exists_forall_evaln_eq_some_of_computable`: a computable function is
+  computed by a program whose runs have use `0`, whatever answers are supplied.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln_range_map`: the values of a program
   relative to a total oracle are exactly the outputs of its successful runs against the finite
   initial segments of the oracle.
@@ -636,6 +638,21 @@ theorem mem_eval_iff_exists_evaln {O : ℕ →. ℕ} (hσ : ∀ z y, σ z = some
   ⟨exists_evaln_eq_some_of_mem_eval fun z y => (hσ z y).2, fun ⟨_, _, h, hy⟩ =>
     hy ▸ evaln_sound h fun z _ y' hy' => (hσ z y').1 hy'⟩
 
+/-- A value returned on the everywhere undefined oracle is returned without queries, at one fuel
+for every answer table. -/
+theorem exists_forall_evaln_eq_some_of_mem_eval_none {c : Code} {y : ℕ}
+    (h : y ∈ eval (fun _ => Part.none) c n) : ∃ k, ∀ σ, evaln σ k c n = some ⟨y, 0⟩ := by
+  obtain ⟨k, ⟨y, u⟩, hd, rfl⟩ := exists_evaln_eq_some_of_mem_eval (σ := fun _ => none) (by simp) h
+  obtain rfl : u = 0 := Nat.le_zero.1 (evaln_use_le_of_forall_eq_none (fun _ _ => rfl) hd)
+  exact ⟨k, fun σ => evaln_eq_some_of_use_eq_zero σ hd rfl⟩
+
+/-- A computable function is computed by a program that makes no queries. The fuel for each input
+does not depend on the answers supplied. -/
+theorem exists_forall_evaln_eq_some_of_computable {g : ℕ → ℕ} (hg : Computable g) :
+    ∃ c : Code, ∀ n, ∃ k, ∀ σ, evaln σ k c n = some ⟨g n, 0⟩ := by
+  obtain ⟨c, hc⟩ := exists_code_of_computable hg
+  exact ⟨c, fun n => exists_forall_evaln_eq_some_of_mem_eval_none (hc _ n ▸ Part.mem_some (g n))⟩
+
 /-- If `t` computes the address `q` on the everywhere undefined oracle, then at sufficient
 fuel `comp oracle t` looks up `q` with use `q + 1` when the answer is supplied, and fails
 otherwise. The same threshold works for every answer table. -/
@@ -643,14 +660,9 @@ theorem exists_forall_evaln_comp_oracle_eq_map_of_mem_eval_none {t : Code} {x q 
     (h : q ∈ eval (fun _ => Part.none) t x) :
     ∃ K, ∀ (σ : ℕ → Option ℕ) (k : ℕ), K ≤ k →
       evaln σ k (comp oracle t) x = (σ q).map (fun y => ⟨y, q + 1⟩) := by
-  obtain ⟨j, ⟨q, u⟩, hr, rfl⟩ := exists_evaln_eq_some_of_mem_eval (σ := fun _ => none)
-    (by simp) h
-  have hzero : u = 0 := Nat.eq_zero_of_le_zero
-    (evaln_use_le_of_forall_eq_none (fun _ _ => rfl) hr)
-  subst u
+  obtain ⟨j, hj⟩ := exists_forall_evaln_eq_some_of_mem_eval_none h
   refine ⟨max j (q + 1), fun σ k hk => ?_⟩
-  have hrun := evaln_eq_some_of_use_eq_zero σ
-    (evaln_mono ((le_max_left _ _).trans hk) hr) rfl
+  have hrun := evaln_mono ((le_max_left _ _).trans hk) (hj σ)
   have hq : q < k := (le_max_right j (q + 1)).trans hk
   simp [evaln_comp_oracle, hrun, hq]
 

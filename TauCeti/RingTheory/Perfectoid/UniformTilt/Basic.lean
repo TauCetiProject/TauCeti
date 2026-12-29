@@ -87,6 +87,10 @@ coordinates of a Cauchy filter then form a compatible system, its limit in `B♭
   is perfect, and of characteristic `p` when `B` is nonzero.
 * `TauCeti.Perfectoid.uniformTilt.coeff_map`, `TauCeti.Perfectoid.uniformTilt.map_id` and
   `TauCeti.Perfectoid.uniformTilt.map_comp`: `g♭` acts coordinatewise, and tilting is a functor.
+* `TauCeti.Perfectoid.uniformTilt.coeff_iterateFrobeniusEquiv_symm`: the `m`-th coordinate of the
+  `p ^ n`-th root of `x` is `x⁽ᵐ⁺ⁿ⁾`.
+* `TauCeti.Perfectoid.uniformTilt.monoidHom_ext`: a multiplicative map from a perfect monoid to a
+  tilt is determined by the zeroth coordinates of its values.
 * `TauCeti.Perfectoid.uniformTilt.isEmbedding_coeff`: the coordinates embed the tilt into
   `ℕ → B`.
 * `TauCeti.Perfectoid.uniformTilt.tendsto_nhds_iff` and
@@ -841,6 +845,13 @@ instance charP [Nontrivial B] : CharP (uniformTilt p B) p := by
   exact tendsto_nhds_unique (tendsto_tiltLim isUnit_one hconst N)
     (hpn.out.comp (tendsto_atTop_mono (fun m ↦ (Nat.lt_pow_self hp.out.one_lt).le) tendsto_id))
 
+/-- The `m`-th coordinate of the `p ^ n`-th root of `x` is the `(m + n)`-th coordinate of `x`. -/
+@[simp]
+theorem coeff_iterateFrobeniusEquiv_symm [Nontrivial B] (m n : ℕ) (x : uniformTilt p B) :
+    coeff p B m ((iterateFrobeniusEquiv (uniformTilt p B) p n).symm x) = coeff p B (m + n) x := by
+  obtain ⟨y, rfl⟩ := (iterateFrobeniusEquiv (uniformTilt p B) p n).surjective x
+  rw [RingEquiv.symm_apply_apply, iterateFrobeniusEquiv_def, map_pow, coeff_pow_p_pow]
+
 section Topology
 
 /-- The coordinates `x ↦ (x⁽ⁿ⁾)ₙ` embed the tilt, with its inverse-limit topology, into the
@@ -1094,6 +1105,14 @@ theorem map_map (g₁ : B →+* C) (hg₁ : Continuous g₁) (g₂ : C →+* D) 
 @[fun_prop, continuity]
 theorem continuous_map (g : B →+* C) (hg : Continuous g) : Continuous (map (p := p) g hg) :=
   continuous_iff.mpr fun n ↦ by simp only [coeff_map]; fun_prop
+
+/-- **A multiplicative map from a perfect monoid to a tilt is determined by the zeroth coordinates
+of its values.** -/
+theorem monoidHom_ext {M : Type*} [CommMonoid M] [PerfectRing M p] {f g : M →* uniformTilt p C}
+    (h : ∀ x, coeff p C 0 (f x) = coeff p C 0 (g x)) : f = g :=
+  -- `uniformTilt p C` is the type synonym `Perfection C p` with the same multiplication, and the
+  -- inverse of Mathlib's `Perfection.liftMonoidHom` is composition with the zeroth coordinate
+  (Perfection.liftMonoidHom p M C).symm.injective (MonoidHom.ext h)
 
 end Map
 

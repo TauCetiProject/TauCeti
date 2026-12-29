@@ -158,10 +158,8 @@ theorem Module.Basis.coefficientMatrix_mem_unitaryCoefficientSet {A M ι : Type*
   let e := Fintype.equivFin ι
   let b' := b.reindex e
   have hmat : coefficientMatrix (C := A) b' =
-      Matrix.reindexStarAlgEquiv ℂ A e (coefficientMatrix (C := A) b) := Matrix.ext fun p q ↦ by
-    have hcoord : b'.coord p = b.coord (e.symm p) :=
-      LinearMap.ext fun m ↦ by simp [b', Basis.coord_apply]
-    simp [b', coefficientMatrix_apply, hcoord]
+      Matrix.reindexStarAlgEquiv ℂ A e (coefficientMatrix (C := A) b) := by
+    rw [b.coefficientMatrix_reindex, Matrix.coe_reindexStarAlgEquiv, Matrix.reindex_apply]
   have hb' : coefficientMatrix (C := A) b' ∈
       unitary (Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) A) := by
     rw [hmat]
@@ -245,6 +243,23 @@ theorem coefficientMatrix_dualBasis_of_mem_unitary (b : Basis ι R M)
 end TauCeti.Comodule
 
 end HopfDual
+
+namespace Module.Basis
+
+variable {R A M ι : Type*} [CommSemiring R] [Semiring A] [StarRing A]
+  [AddCommMonoid M] [Module R M] [Fintype ι] [DecidableEq ι]
+
+/-- The entrywise star of a unitary coefficient matrix is invertible. -/
+theorem isUnit_map_star_coefficientMatrix [HopfAlgebra R A] [Comodule R A M]
+    (b : Basis ι R M) (hb : coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A)) :
+    IsUnit ((coefficientMatrix (C := A) b).map star) := by
+  have := Module.Finite.of_basis b
+  have := Module.Free.of_basis b
+  let _ := Comodule.dual (R := R) (H := A) (M := M)
+  rw [← coefficientMatrix_dualBasis_of_mem_unitary b hb]
+  exact ⟨⟨_, _, coefficientMatrix_mul_map_antipode _, map_antipode_mul_coefficientMatrix _⟩, rfl⟩
+
+end Module.Basis
 
 section Hopf
 

@@ -47,6 +47,8 @@ as for `diagonalNormalizerPerm`, and transposition matrices correspond to root r
   from the diagonal normalizer quotient to the Weyl group of `diagonalRootDatum`.
 * `TauCeti.GeneralLinear.diagonalNormalizerQuotientMulEquivWeylGroup_smul_apply`: its action on
   the character lattice.
+* `TauCeti.GeneralLinear.diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap`: a transposition of
+  coordinates corresponds to the reflection in the root of its two indices.
 * `TauCeti.GeneralLinear.diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap`: a
   transposition matrix maps to the corresponding root reflection.
 * `TauCeti.GeneralLinear.diagonalTorusWeylGroupMulEquivWeylGroup`: over a domain, the equivalence
@@ -148,7 +150,10 @@ private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_weightMap_appl
       w.val.weightMap x :=
   weylGroupMulEquivOfEq_symm_weightMap_apply _ _ _ w x
 
-private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply
+/-- Transport from coordinate Weyl elements to diagonal Weyl elements preserves their action on
+cocharacters. -/
+@[simp]
+theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply
     (w : (SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))).weylGroup)
     (x : ULift.{u} (Fin n) → ℤ) (a : ULift.{u} (Fin n)) :
     ((diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm w).val.coweightMap x a =
@@ -312,7 +317,7 @@ theorem diagonalNormalizerQuotientMulEquivWeylGroup_indexEquiv_apply
 
 /-- The root-datum automorphism attached to a transposition of coordinates is the reflection in
 the corresponding diagonal root. -/
-private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap
+theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap
     (i j : Fin n) (hij : i ≠ j) :
     (diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm
         (SplitTorus.coordinatePermMulEquivWeylGroup
@@ -438,8 +443,7 @@ theorem diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup_cow
     (diagonalTorusWeylGroupMulEquivWeylGroup
         (permToDiagonalTorusWeylGroup (R := R) σ)).val.coweightMap y a =
       y (ULift.up (σ a.down)) := by
-  simp [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup,
-    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply]
+  simp [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup]
 
 /-- The root-datum automorphism attached to the permutation matrix of `σ` applies `σ`
 simultaneously to both entries of a root index. -/

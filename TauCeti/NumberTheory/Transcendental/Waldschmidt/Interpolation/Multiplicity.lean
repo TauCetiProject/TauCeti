@@ -115,11 +115,7 @@ theorem coeff_optionEquivLeft_waldschmidtDerivation
     simp only [map_add, Polynomial.coeff_add, hp, hq, nsmul_add]
     abel
   | monomial m G =>
-    have hG : (optionEquivLeft K (Fin (n + 1))).symm (Polynomial.monomial m G) =
-        rename some G * X none ^ m := by
-      apply (optionEquivLeft K (Fin (n + 1))).injective
-      simp [optionEquivLeft_rename_some, optionEquivLeft_X_none, Polynomial.C_mul_X_pow_eq_monomial]
-    rw [hG, waldschmidtDerivation_rename_mul_pow]
+    rw [optionEquivLeft_symm_monomial, waldschmidtDerivation_rename_mul_pow]
     simp only [map_mul, map_pow, optionEquivLeft_rename_some, optionEquivLeft_X_none,
       Polynomial.coeff_C_mul_X_pow]
     split_ifs <;> simp_all [Nat.cast_smul_eq_nsmul]

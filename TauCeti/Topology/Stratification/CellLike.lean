@@ -18,16 +18,17 @@ import TauCeti.Topology.Homeomorph.SetCongr
 /-!
 # Cell-like stratifications
 
-A *stratification* of a topological space `X` by a poset `S` (Pardon, Definition 6.1.1) is a map
-`σ : X → S` for which every closed stratum `X^≤s = σ⁻¹(Iic s)` is closed
-(`TauCeti.IsStratification`). For a finite poset the open-boundary strata `X^<s = σ⁻¹(Iio s)`,
-and more generally the preimages of all lower sets, are closed as well
+A *stratification* of a topological space `X` by a poset `S` is here a map `σ : X → S` for which
+every closed stratum `X^≤s = σ⁻¹(Iic s)` is closed (`TauCeti.IsStratification`). Pardon, Definition
+6.1.1, asks instead that every `σ⁻¹(Ici s)` be open. The two agree when `S` is finite, and for
+infinite `S` the condition here can be weaker. For a finite poset the open-boundary strata
+`X^<s = σ⁻¹(Iio s)`, and more generally the preimages of all lower sets, are closed as well
 (`TauCeti.IsStratification.isClosed_preimage`), so a stratification by a finite poset is a
-continuous map to `S` with the upper set topology (`TauCeti.isStratification_iff_continuous`).
-In such a stratification, if the closed stratum `X^≤s` of an `s ≥ σ x` is not a neighbourhood of
-`x`, then `x` lies strictly below a stratum not below `s`
-(`TauCeti.IsStratification.exists_lt_of_preimage_Iic_notMem_nhds`).
-Stratifications pull back along continuous maps (`TauCeti.IsStratification.comp`).
+continuous map to `S` with the upper set topology (`TauCeti.isStratification_iff_continuous`). In
+such a stratification, if the closed stratum `X^≤s` of an `s ≥ σ x` is not a neighbourhood of `x`,
+then `x` lies strictly below a stratum not below `s`
+(`TauCeti.IsStratification.exists_lt_of_preimage_Iic_notMem_nhds`). Stratifications pull back along
+continuous maps (`TauCeti.IsStratification.comp`).
 
 A stratification with a dimension function `dim : S → ℤ` is *cell-like* (Pardon, Definition 6.1.2)
 when every pair `(X^≤s, X^<s)` is a topological manifold with boundary of dimension `dim s`: every
@@ -98,8 +99,9 @@ section Stratification
 
 variable [Preorder S]
 
-/-- A **stratification** of `X` by a poset `S` (Pardon, Definition 6.1.1): a map `σ : X → S` all
-of whose closed strata `X^≤s = σ⁻¹(Iic s)` are closed. -/
+/-- A **stratification** of `X` by a poset `S`: a map `σ : X → S` all of whose closed strata
+`X^≤s = σ⁻¹(Iic s)` are closed. For finite `S` this is Pardon, Definition 6.1.1, where every
+`σ⁻¹(Ici s)` is asked to be open; for infinite `S` it can be weaker. -/
 def IsStratification (σ : X → S) : Prop :=
   ∀ s, IsClosed (σ ⁻¹' Iic s)
 

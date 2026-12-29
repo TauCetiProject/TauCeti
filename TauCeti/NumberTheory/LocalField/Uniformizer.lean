@@ -17,7 +17,11 @@ on `Kˣ`, where the normalized valuation is defined.  The characterization below
 the irreducible elements of the ring of integers, the convention used by the local-fields
 infrastructure.
 
-A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`).
+The uniformizers generate `Kˣ`: two monoid homomorphisms out of `Kˣ` that agree at every
+uniformizer are equal (`TauCeti.monoidHom_ext_of_isUniformizer`).
+
+A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`), and it has order one for
+`(valuation K).discreteNormalization` (`TauCeti.IsUniformizer.ord_discreteNormalization`).
 
 An element of `𝒪[K]` with the valuation of an irreducible element is itself irreducible
 (`TauCeti.irreducible_of_valuation_eq`); this does not need `K` to be a local field.
@@ -141,6 +145,30 @@ theorem exists_isUniformizer : ∃ π : Kˣ, IsUniformizer (K := K) π := by
   refine ⟨Units.mk0 (ϖ : K) (fun h => hϖ.ne_zero (Subtype.ext h)), ?_⟩
   exact (isUniformizer_iff_exists_irreducible K _).2 ⟨ϖ, hϖ, rfl⟩
 
+/-- **The uniformizers generate `Kˣ`.** Two monoid homomorphisms out of `Kˣ` that agree at every
+uniformizer are equal. -/
+theorem monoidHom_ext_of_isUniformizer {M : Type*} [Monoid M] {f g : Kˣ →* M}
+    (h : ∀ π : Kˣ, IsUniformizer K π → f π = g π) : f = g := by
+  -- Compare the maps into `Mˣ`, which can be evaluated on integer powers.
+  have hU (π : Kˣ) (hπ : IsUniformizer K π) : f.toHomUnits π = g.toHomUnits π :=
+    Units.ext (h π hπ)
+  obtain ⟨π, hπ⟩ := exists_isUniformizer K
+  refine MonoidHom.ext fun x ↦ ?_
+  -- `x = (x π ^ (1 - n)) · π ^ (n - 1)` with `n = v(x)`, and `x π ^ (1 - n)` is a uniformizer.
+  set n := (normalizedValuation K x).toAdd
+  have hxπ : IsUniformizer K (x * π ^ (1 - n)) := by
+    rw [isUniformizer_def, map_mul, map_zpow, (isUniformizer_def π).1 hπ]
+    -- Compare valuations on the additive side, where the claim is `n + (1 - n) = 1`.
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_mul, toAdd_zpow, toAdd_ofAdd, smul_eq_mul, mul_one]
+    omega
+  have hx : x * π ^ (1 - n) * π ^ (n - 1) = x := by
+    rw [mul_assoc, ← zpow_add, show 1 - n + (n - 1) = 0 by omega, zpow_zero, mul_one]
+  have hxU : f.toHomUnits x = g.toHomUnits x := by
+    rw [← hx, map_mul f.toHomUnits, map_mul g.toHomUnits, map_zpow f.toHomUnits,
+      map_zpow g.toHomUnits, hU _ hxπ, hU _ hπ]
+  exact congrArg Units.val hxU
+
 /-- A uniformizer is not `1`. -/
 theorem IsUniformizer.ne_one {π : Kˣ} (hπ : IsUniformizer K π) : (π : K) ≠ 1 := by
   -- a uniformizer is irreducible in the ring of integers, so it is not `1`
@@ -149,6 +177,11 @@ theorem IsUniformizer.ne_one {π : Kˣ} (hπ : IsUniformizer K π) : (π : K) �
   have hϖ1 : ϖ = 1 := Subtype.ext (by simp [hϖπ, h1])
   rw [hϖ1] at hϖ
   exact not_irreducible_one hϖ
+
+/-- A uniformizer has order one for `(valuation K).discreteNormalization`. -/
+theorem IsUniformizer.ord_discreteNormalization {π : Kˣ} (hπ : IsUniformizer K π) :
+    (valuation K).discreteNormalization.ord (π : K) = 1 := by
+  rw [← toAdd_normalizedValuation_eq_ord, (isUniformizer_def π).1 hπ, toAdd_ofAdd]
 
 /-- A uniformizer has valuation `ValuativeRel.uniformizer K`. -/
 theorem IsUniformizer.valuation_eq {π : Kˣ} (hπ : IsUniformizer K π) :

@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.Finiteness.Subalgebra
 import Mathlib.RingTheory.Localization.Submodule
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
@@ -68,7 +69,7 @@ of `L`.
 * `Submodule.isFullLattice_span`: the span of a finite set spanning the ambient module is a full
   lattice; `Module.Basis.isFullLattice_span_range` specializes this to the span of a finite basis.
 * `Submodule.isFullLattice_span_singleton`: over a ring inside a field `K`, the span of a vector
-  spanning over `K` is a full lattice.
+  spanning over `K` is a full lattice; `Submodule.isFullLattice_one` is the case of `R` in `K`.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
   linear map over a localization of a Noetherian commutative ring.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
@@ -119,8 +120,18 @@ of `L`.
   lies in a submodule spanning the ambient space over the fraction field, such as a full lattice.
 * `Submodule.exists_ne_zero_smul_mem_baseChange`: the same holds for every element of a scalar
   extension and the base change of such a submodule.
+* `Submodule.linearMap_ext_of_span_eq_top`: an `R`-linear map from the ambient space to a
+  torsion-free module is determined by its restriction to such a submodule.
 * `Submodule.IsLattice.exists_ne_zero_forall_smul_mem`: a single nonzero scalar multiplies a
   finitely generated submodule into a submodule spanning the ambient space over `K`.
+* `Submodule.IsFullLattice.exists_common_free_lattice`: a free full lattice and a spanning
+  submodule contain a common free full lattice.
+* `Submodule.exists_pow_smul_mem_of_span_eq_top`: if every scalar is moved into the coefficient
+  ring by a power of `u`, then every vector is moved into a given spanning submodule by a power of
+  `u`.
+* `Submodule.exists_sub_eq_zpow_smul_of_span_eq_top`: if `F = A + uⁿ O` for all `n`, then
+  `V = Q + uⁿ L` for all `n`, where `Q` is an `A`-submodule which spans `V` over `F`, and `L`
+  is an `O`-submodule into which every vector is moved by a power of `u`.
 * `Submodule.IsFullLattice.exists_maximalIdeal_pow_smul_le`: over a discrete valuation ring, a power
   of the maximal ideal multiplies a finitely generated submodule into a full lattice.
 * `Submodule.IsFullLattice.exists_span_pair_eq`: over a principal ideal domain, a full lattice in a
@@ -794,19 +805,8 @@ theorem isFullLattice_comap_of_isLocalization (M : Submonoid R) [IsLocalization 
     have hA : LinearIndepOn A id (f '' s) :=
       IsLattice.linearIndepOn (f '' s) (Set.image_subset_iff.mpr hs) hR
     exact LinearIndepOn.of_comp f ((linearIndepOn_iff_image hf.injOn).mpr hA)
-  span_eq_top := by
-    apply top_unique
-    intro w _
-    obtain ⟨r, hr⟩ := multiple_mem_span_of_mem_localization_span M A (S : Set V) (f w)
-      (by rw [_root_.Submodule.IsFullLattice.span_eq_top]; exact Submodule.mem_top)
-    have hmem : (r : R) • w ∈ S.comap (f.restrictScalars R) := by
-      simpa only [Submonoid.smul_def, Submodule.span_eq, Submodule.mem_comap,
-        LinearMap.restrictScalars_apply, LinearMap.map_smul_of_tower] using hr
-    have hspan : algebraMap R A (r : R) • w ∈
-        Submodule.span A (S.comap (f.restrictScalars R) : Set W) := by
-      rw [algebraMap_smul]
-      exact Submodule.subset_span hmem
-    exact (Submodule.smul_mem_iff_of_isUnit _ (IsLocalization.map_units A r)).mp hspan
+  span_eq_top :=
+    Submodule.span_comap_eq_top_of_isLocalization M f _root_.Submodule.IsFullLattice.span_eq_top
 
 /-- Pulling back a full lattice along an injective linear map over the total ring of fractions
 of a Noetherian commutative ring gives a full lattice. -/
@@ -933,6 +933,12 @@ theorem isFullLattice_span_singleton {K : Type*} [Field K] [Algebra R K] [Faithf
   · let b : Basis Unit K V :=
       .mk (v := fun _ => v) (LinearIndependent.of_subsingleton () hv0) (by simp [hv])
     simpa only [b, Basis.coe_mk, Set.range_const] using IsFullLattice.span_range_basis (R := R) K b
+
+/-- The image of `R` in a field `K` is a full lattice, when `R → K` is injective. -/
+instance isFullLattice_one {K : Type*} [Field K] [Algebra R K] [FaithfulSMul R K] :
+    (1 : Submodule R K).IsFullLattice K := by
+  rw [one_eq_span]
+  exact isFullLattice_span_singleton R (by simp)
 
 end Span
 
@@ -1172,6 +1178,20 @@ theorem exists_ne_zero_smul_mem (S : Submodule R V') (hS : Submodule.span K (S :
   exact ⟨r, nonZeroDivisors.coe_ne_zero r, hr⟩
 
 variable (K) in
+omit [IsDomain R] in
+/-- Two `R`-linear maps from the ambient space to a torsion-free `R`-module are equal if they agree
+on a submodule spanning the ambient space over the fraction field `K`, in particular on a full
+lattice. -/
+theorem _root_.Submodule.linearMap_ext_of_span_eq_top {W : Type*} [AddCommMonoid W] [Module R W]
+    [Module.IsTorsionFree R W] (S : Submodule R V') (hS : Submodule.span K (S : Set V') = ⊤)
+    {f g : V' →ₗ[R] W} (h : ∀ v ∈ S, f v = g v) : f = g := by
+  have := IsDomain.of_faithfulSMul R K
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨r, hr, hrv⟩ := exists_ne_zero_smul_mem K S hS v
+  refine smul_right_injective W hr ?_
+  simpa only [map_smul] using h _ hrv
+
+variable (K) in
 /-- Every element of a scalar extension `T ⊗[R] V'` has a nonzero multiple in the base change of a
 submodule spanning `V'` over the fraction field `K`. -/
 theorem _root_.Submodule.exists_ne_zero_smul_mem_baseChange {T : Type*} [CommSemiring T]
@@ -1214,6 +1234,34 @@ theorem exists_ne_zero_forall_smul_mem (S : Submodule R V')
   obtain ⟨r, hr, h⟩ := hM.exists_smul_mem_of_le_span (F := K) (nonZeroDivisors R) (M := S)
     (by rw [hS]; exact fun _ _ ↦ Submodule.mem_top)
   exact ⟨r, nonZeroDivisors.ne_zero hr, h⟩
+
+variable (K) in
+omit [IsDomain R] in
+/-- A free full lattice and a spanning submodule contain a common free full lattice.
+If the original lattice is already contained in the submodule, we can keep it unchanged. -/
+theorem _root_.Submodule.IsFullLattice.exists_common_free_lattice (M N : Submodule R V')
+    [M.IsFullLattice K] [Module.Free R M] (hN : Submodule.span K (N : Set V') = ⊤) :
+    ∃ L : Submodule R V', Module.Free R L ∧ L.IsFullLattice K ∧ L ≤ M ∧ L ≤ N ∧
+      (M ≤ N → L = M) := by
+  by_cases h : M ≤ N
+  · exact ⟨M, inferInstance, inferInstance, le_rfl, h, fun _ ↦ rfl⟩
+  obtain ⟨r, hr, hrN⟩ := exists_ne_zero_forall_smul_mem K N hN (IsLattice.fg K M)
+  let a := Units.mk0 (algebraMap R K r) ((map_ne_zero_iff _
+    (IsFractionRing.injective R K)).mpr hr)
+  let e := LinearEquiv.smulOfUnit (M := V') a
+  have hle {P : Submodule R V'} (hP : ∀ w ∈ M, r • w ∈ P) :
+      M.map (e.restrictScalars R).toLinearMap ≤ P := by
+    rw [Submodule.map_le_iff_le_comap]
+    intro w hw
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+    unfold e
+    rw [LinearEquiv.smulOfUnit_apply, Units.val_mk0, IsScalarTower.algebraMap_smul]
+    exact hP w hw
+  refine ⟨M.map (e.restrictScalars R).toLinearMap, ?_, ?_,
+    hle (fun _ hw ↦ M.smul_mem r hw), hle hrN, fun h' ↦ (h h').elim⟩
+  · exact Module.Free.of_equiv (M.equivMapOfInjective _ (e.restrictScalars R).injective)
+  · rw [LinearEquiv.restrictScalars_toLinearMap]
+    exact IsFullLattice.map M e
 
 variable (K) in
 /-- **Commensurability over a discrete valuation ring.** A power of the maximal ideal multiplies a
@@ -1375,3 +1423,74 @@ theorem _root_.Submodule.IsFullLattice.of_maximalIdeal_smul_le {L M : Submodule 
 end Pointwise
 
 end Submodule.IsLattice
+
+namespace Submodule
+
+section PowSMul
+
+variable {O F V : Type*} [CommRing O] [Field F] [Algebra O F] [AddCommGroup V] [Module F V]
+  [Module O V] [IsScalarTower O F V] {u : F}
+
+/-- If every scalar is moved into `O` by a power of `u`, then every vector is moved into a spanning
+`O`-submodule by a power of `u`. -/
+theorem exists_pow_smul_mem_of_span_eq_top [IsFractionRing O F]
+    (hu : ∀ f : F, ∃ n : ℕ, ∃ r : O, u ^ n * f = algebraMap O F r) (L : Submodule O V)
+    (hL : span F (L : Set V) = ⊤) (v : V) : ∃ n : ℕ, u ^ n • v ∈ L := by
+  obtain ⟨c, hc, hcv⟩ := IsLattice.exists_ne_zero_smul_mem F L hL v
+  have hc' : algebraMap O F c ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective O F)).2 hc
+  obtain ⟨n, r, hr⟩ := hu (algebraMap O F c)⁻¹
+  refine ⟨n, ?_⟩
+  have h : u ^ n • v = r • c • v := by
+    rw [← algebraMap_smul F c v, ← algebraMap_smul F r, ← hr, smul_smul,
+      inv_mul_cancel_right₀ hc']
+  rw [h]
+  exact L.smul_mem r hcv
+
+/-- Let `Q` and `L` be submodules over algebras `A` and `O` in a field `F`, with `Q` spanning `V`.
+If every scalar lies in `A + uⁿ O` for all `n`, and every vector is moved into `L` by a power of
+`u`, then every vector lies in `Q + uⁿ L` for all `n`. -/
+theorem exists_sub_eq_zpow_smul_of_span_eq_top {A : Type*} [CommRing A] [Algebra A F] [Module A V]
+    [IsScalarTower A F V]
+    (happrox : ∀ (f : F) (n : ℤ), ∃ a : A, ∃ r : O,
+      f - algebraMap A F a = u ^ n * algebraMap O F r)
+    (Q : Submodule A V) (L : Submodule O V) (hQ : span F (Q : Set V) = ⊤)
+    (hL : ∀ v : V, ∃ m : ℤ, u ^ m • v ∈ L) (v : V) (n : ℤ) :
+    ∃ a ∈ Q, ∃ w ∈ L, v - a = u ^ n • w := by
+  rcases eq_or_ne u 0 with rfl | hu
+  · -- For `u = 0` the case `n = 1` of `happrox` says that `A → F` is surjective, so `Q = V`.
+    have hs : Function.Surjective (algebraMap A F) := fun f => by
+      obtain ⟨a, r, h⟩ := happrox f 1
+      exact ⟨a, by rwa [zpow_one, zero_mul, sub_eq_zero, eq_comm] at h⟩
+    have hQ' := restrictScalars_span A F hs (Q : Set V)
+    rw [hQ, span_eq, restrictScalars_top] at hQ'
+    exact ⟨v, hQ' ▸ mem_top, 0, L.zero_mem, by rw [sub_self, smul_zero]⟩
+  have hv : v ∈ span F (Q : Set V) := hQ ▸ mem_top
+  -- Include an arbitrary coefficient in the induction motive so that scalar multiplication
+  -- preserves the approximation property without requiring `Q` to be a vector subspace.
+  have h : ∀ c : F, ∀ n : ℤ, ∃ a ∈ Q, ∃ w ∈ L, c • v - a = u ^ n • w := by
+    induction hv using Submodule.span_induction with
+    | mem x hx =>
+      intro c n
+      obtain ⟨m, hm⟩ := hL x
+      obtain ⟨p, r, hp⟩ := happrox c (n + m)
+      refine ⟨p • x, Q.smul_mem p hx, r • (u ^ m • x), L.smul_mem r hm, ?_⟩
+      rw [← algebraMap_smul F p x, ← algebraMap_smul F r (u ^ m • x), ← sub_smul, hp, smul_smul,
+        smul_smul, zpow_add₀ hu]
+      congr 1
+      ring
+    | zero => intro c n; exact ⟨0, Q.zero_mem, 0, L.zero_mem, by simp⟩
+    | add x y _ _ hx hy =>
+      intro c n
+      obtain ⟨a, ha, w, hw, hwa⟩ := hx c n
+      obtain ⟨b, hb, z, hz, hzb⟩ := hy c n
+      refine ⟨a + b, Q.add_mem ha hb, w + z, L.add_mem hw hz, ?_⟩
+      rw [smul_add, smul_add, ← hwa, ← hzb]
+      abel
+    | smul d x _ hx =>
+      intro c n
+      simpa only [smul_smul] using hx (c * d) n
+  simpa only [one_smul] using h 1 n
+
+end PowSMul
+
+end Submodule

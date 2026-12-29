@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Algebraic.Cardinality
@@ -33,6 +35,12 @@ transcendence degree of at least `n` provides `n` algebraically independent elem
   transcendence degree over the prime subfields.
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
+* `TauCeti.lift_trdeg_eq_of_isAlgebraic_top` and `TauCeti.trdeg_eq_of_isAlgebraic_top`: an
+  injective algebraic extension of domains preserves transcendence degree over any base ring.
+* `Ideal.trdeg_residueField`: the residue field of a prime `p` of `A` has the transcendence degree
+  of `A ⧸ p`.
+* `TauCeti.iSup_toENat_trdeg_residueField`: the transcendence degree of a domain is the supremum of
+  those of its residue fields.
 * `TauCeti.lift_trdeg_int_eq_lift_trdeg_rat`: a domain of characteristic zero has the same
   transcendence degree over `ℤ` as its fraction field over `ℚ`.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
@@ -44,6 +52,8 @@ transcendence degree of at least `n` provides `n` algebraically independent elem
   basis.
 * `Transcendental.exists_isTranscendenceBasis_mem`: a transcendental element lies in a
   transcendence basis.
+* `Transcendental.exists_finite_adjoin_simple`: a transcendental `x` in a finitely generated
+  field extension `F` is transcendental over some `K` with `F` finite over `K(x)`.
 * `AlgebraicIndependent.exists_isTranscendenceBasis_units`: an algebraically independent family
   of units of a field extends to a transcendence basis consisting of units.
 * `IsTranscendenceBasis.isAlgebraic_mvPolynomial`: an algebra is algebraic over the polynomial ring
@@ -107,6 +117,50 @@ theorem trdeg_eq_of_isAlgebraic_base
   rw [Algebra.trdeg, Algebra.trdeg,
     funext fun _ ↦ propext (Algebra.IsAlgebraic.algebraicIndependent_iff R S (A := A)).symm]
 
+/-- An injective algebraic extension `S → A` of domains preserves transcendence degree over any
+commutative ring `R` with compatible maps to `S` and `A`, with cardinal lifts allowing `S` and `A`
+to lie in different universes. The map `R → S` need not be injective. -/
+theorem lift_trdeg_eq_of_isAlgebraic_top
+    [NoZeroDivisors A] [FaithfulSMul S A] [Algebra.IsAlgebraic S A] :
+    Cardinal.lift.{w} (Algebra.trdeg R S) = Cardinal.lift.{v} (Algebra.trdeg R A) := by
+  by_cases h : Function.Injective (algebraMap R S)
+  · cases subsingleton_or_nontrivial R
+    · simp [trdeg_subsingleton]
+    · have := (faithfulSMul_iff_algebraMap_injective R S).2 h
+      simpa [trdeg_eq_zero] using lift_trdeg_add_eq R S A
+  · -- If `R → S` is not injective, then `R → A` is not either, and both degrees are zero.
+    rw [trdeg_eq_zero_of_not_injective h, trdeg_eq_zero_of_not_injective (R := R) (A := A),
+      Cardinal.lift_zero, Cardinal.lift_zero]
+    rw [IsScalarTower.algebraMap_eq R S A, RingHom.coe_comp]
+    exact fun h' ↦ h h'.of_comp
+
+/-- An injective algebraic extension `S → A` of domains in the same universe preserves
+transcendence degree over any commutative ring `R` with compatible maps to `S` and `A`. For
+instance, a field and its perfect closure have the same transcendence degree over every subfield of
+the former. -/
+theorem trdeg_eq_of_isAlgebraic_top {A : Type v} [CommRing A] [Algebra S A] [Algebra R A]
+    [IsScalarTower R S A] [NoZeroDivisors A] [FaithfulSMul S A] [Algebra.IsAlgebraic S A] :
+    Algebra.trdeg R S = Algebra.trdeg R A := by
+  simpa only [Cardinal.lift_id] using lift_trdeg_eq_of_isAlgebraic_top (R := R) (S := S) (A := A)
+
+/-- The transcendence degree over `R` of the residue field `κ(p)` is that of the domain `A ⧸ p`. -/
+theorem _root_.Ideal.trdeg_residueField (R : Type*) {A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] (p : Ideal A) [p.IsPrime] :
+    Algebra.trdeg R p.ResidueField = Algebra.trdeg R (A ⧸ p) :=
+  (trdeg_eq_of_isAlgebraic_top (S := A ⧸ p)).symm
+
+/-- The supremum of the transcendence degrees over `R` of the residue fields of a domain `A` is the
+transcendence degree of `A`. It is attained at the prime ideal `⊥`. -/
+theorem iSup_toENat_trdeg_residueField (R A : Type*) [CommRing R] [CommRing A] [IsDomain A]
+    [Algebra R A] :
+    ⨆ P : PrimeSpectrum A, ((Algebra.trdeg R P.asIdeal.ResidueField).toENat : WithBot ℕ∞) =
+      (Algebra.trdeg R A).toENat := by
+  simp only [Ideal.trdeg_residueField]
+  refine le_antisymm (iSup_le fun P ↦ WithBot.coe_le_coe.2 <| Cardinal.toENat.monotone' <|
+    trdeg_le_of_surjective _ (Ideal.Quotient.mkₐ_surjective R P.asIdeal))
+      (le_iSup_of_le ⟨⊥, Ideal.isPrime_bot⟩ ?_)
+  rw [(AlgEquiv.quotientBot R A).trdeg_eq]
+
 variable [Nontrivial R] [FaithfulSMul R S] [FaithfulSMul S A]
 
 /-- In an injective tower `R → S → A`, if `A` has finite transcendence degree over `S` that is
@@ -142,14 +196,13 @@ field `K` over `ℚ`, since `K` is algebraic over `A` and `ℚ` is algebraic ove
 theorem TauCeti.lift_trdeg_int_eq_lift_trdeg_rat (A : Type u) (K : Type v) [CommRing A] [Field K]
     [Algebra A K] [CharZero K] [IsFractionRing A K] :
     Cardinal.lift.{v} (Algebra.trdeg ℤ A) = Cardinal.lift.{u} (Algebra.trdeg ℚ K) := by
-  have : IsDomain A := (IsFractionRing.injective A K).isDomain (algebraMap A K)
-  have : CharZero A := (algebraMap A K).charZero
+  have : Nontrivial A := (algebraMap A K).domain_nontrivial
   have : FaithfulSMul A K := (faithfulSMul_iff_algebraMap_injective A K).2
     (IsFractionRing.injective A K)
   have : Algebra.IsAlgebraic A K := IsLocalization.isAlgebraic K (nonZeroDivisors A)
   have : Algebra.IsAlgebraic ℤ ℚ := IsLocalization.isAlgebraic ℚ (nonZeroDivisors ℤ)
-  simpa [trdeg_eq_zero, ← trdeg_eq_of_isAlgebraic_base (R := ℤ) (S := ℚ) (A := K)] using
-    lift_trdeg_add_eq ℤ A K
+  rw [trdeg_eq_of_isAlgebraic_base (R := ℤ) (S := ℚ)]
+  exact lift_trdeg_eq_of_isAlgebraic_top
 
 /-- A commutative ring over which some element of `A` is transcendental acts faithfully on `A`. -/
 theorem Transcendental.faithfulSMul {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}
@@ -253,6 +306,25 @@ theorem IsTranscendenceBasis.isAlgebraic_adjoin_adjoin_image_compl {k M ι : Typ
   change Algebra.IsAlgebraic ((IntermediateField.adjoin (IntermediateField.adjoin k
     (x '' {j}ᶜ)) {x j}).restrictScalars k) M
   exact h
+
+open IntermediateField in
+/-- An element `x` transcendental over `k` in a finitely generated field extension `F / k` lies
+over a field `K` between `k` and `F` such that `x` is transcendental over `K` and `F` is finite
+over `K(x)`. -/
+theorem Transcendental.exists_finite_adjoin_simple {k F : Type*} [Field k] [Field F]
+    [Algebra k F] [Algebra.EssFiniteType k F] {x : F} (hx : Transcendental k x) :
+    ∃ K : IntermediateField k F, Transcendental K x ∧ Module.Finite K⟮x⟯ F := by
+  obtain ⟨s, hxs, hs⟩ := hx.exists_isTranscendenceBasis_mem
+  -- `K = k(s \ {x})`, generated by the other elements of the transcendence basis.
+  have htr : Transcendental (adjoin k (Subtype.val '' ({⟨x, hxs⟩}ᶜ : Set s))) x :=
+    IntermediateField.transcendental_adjoin_iff.2
+      (hs.1.transcendental_adjoin (i := ⟨x, hxs⟩) (by simp))
+  let K := adjoin k (Subtype.val '' ({⟨x, hxs⟩}ᶜ : Set s))
+  refine ⟨K, htr, ?_⟩
+  have : Algebra.IsAlgebraic K⟮x⟯ F := hs.isAlgebraic_adjoin_adjoin_image_compl ⟨x, hxs⟩
+  have : Algebra.EssFiniteType K F := .of_comp k K F
+  have : Algebra.EssFiniteType K⟮x⟯ F := .of_comp K K⟮x⟯ F
+  exact Algebra.finite_of_essFiniteType_of_isAlgebraic
 
 /-- An algebraically independent family in a field that generates the field together with
 the image of the coefficients forms a transcendence basis. -/

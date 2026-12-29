@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Units.Equiv
+import Mathlib.Algebra.Group.Commute.Units
 
 /-!
 # Units in monoids
@@ -34,6 +35,7 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   sends `u⁻¹` to `B u⁻¹ * A u⁻¹`.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
   `a` by `u` equals `z` exactly when `a` does.
+* `Units.inv_mul_cancel_comm`: in a commutative monoid, `u⁻¹ * a * u = a` for a unit `u`.
 * `Units.inv_pow_mul_eq_iff_eq_pow_mul`: for a unit `u`, `u⁻¹ ^ n * a = b ↔ a = u ^ n * b`,
   the cancellation used to read off the coefficient laws of a change of Weierstrass variables.
 * `Units.map_coeHom_bijective`: `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective: it is
@@ -51,6 +53,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.mul_zpow_mul_zpow`: multiplying two elements scaled on the right by integer powers of
   a unit `x` moves the first power past the middle factor by conjugation.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
+* `TauCeti.funext_units`, `DFunLike.ext_units`: maps on a monoid agreeing at units and nonunits are
+  equal.
 -/
 
 public section
@@ -89,6 +93,11 @@ theorem map_pow_toNat_eq_val_zpow {M N F : Type*} [Monoid M] [Monoid N] [FunLike
     [MonoidHomClass F M N] (f : F) {r : M} {u : Nˣ} (h : f r = u) {k : ℤ} (hk : 0 ≤ k) :
     f (r ^ k.toNat) = ((u ^ k : Nˣ) : N) := by
   rw [map_pow, h, ← Units.val_pow_eq_pow_val, ← zpow_natCast, Int.toNat_of_nonneg hk]
+
+/-- Dependent functions on a monoid are equal if they agree at the units and at the nonunits. -/
+theorem funext_units {M : Type*} [Monoid M] {X : M → Sort*} {f g : ∀ x, X x}
+    (h : ∀ u : Mˣ, f u = g u) (h₀ : ∀ x, ¬IsUnit x → f x = g x) : f = g :=
+  funext fun x ↦ (em (IsUnit x)).elim (fun ⟨u, hu⟩ ↦ hu ▸ h u) (h₀ x)
 
 end TauCeti
 
@@ -133,6 +142,12 @@ when `a` does. -/
 theorem mul_mul_inv_eq_iff_eq_of_commute {A : Type*} [Monoid A] {a z : A} (u : Aˣ)
     (hz : Commute z u) : (u : A) * a * ↑u⁻¹ = z ↔ a = z := by
   rw [Units.mul_inv_eq_iff_eq_mul, hz.eq, Units.mul_right_inj]
+
+/-- In a commutative monoid, conjugation by a unit is trivial: `u⁻¹ * a * u = a`. -/
+@[simp]
+theorem inv_mul_cancel_comm {M : Type*} [CommMonoid M] (u : Mˣ) (a : M) :
+    (↑u⁻¹ : M) * a * u = a :=
+  Units.commute_iff_inv_mul_cancel.mp (.all _ _)
 
 /-- Multiplication by the `n`-th power of the inverse of a unit `u` is undone by multiplication by
 `u ^ n`: `u⁻¹ ^ n * a = b` exactly when `a = u ^ n * b`. -/
@@ -217,3 +232,8 @@ theorem mul_zpow_neg_natCast_succ_mul {M : Type*} [DivisionCommMonoid M] {a : M}
   rw [← Int.negSucc_eq, zpow_negSucc, h, mul_inv, ha.inv_mul_cancel_right]
 
 end IsUnit
+
+/-- Bundled dependent maps on a monoid are equal if they agree at the units and at the nonunits. -/
+theorem DFunLike.ext_units {F M : Type*} {X : M → Sort*} [Monoid M] [DFunLike F M X] {f g : F}
+    (h : ∀ u : Mˣ, f u = g u) (h₀ : ∀ x, ¬IsUnit x → f x = g x) : f = g :=
+  DFunLike.ext' (TauCeti.funext_units h h₀)

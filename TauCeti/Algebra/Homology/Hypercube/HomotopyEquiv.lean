@@ -76,6 +76,8 @@ the transfer along graded contractions gives a graded homotopy
 * `TauCeti.ChainHypercube.HomotopyEquiv.exists_hom_eq_iff`: a map of hypercubes is the forward map
   of a homotopy equivalence of hypercubes exactly when each of its vertex maps is the forward map
   of a homotopy equivalence of the vertex complexes.
+* `TauCeti.ChainHypercube.HomotopyEquiv.exists_hom_eq_of_linearEquiv`: this holds in particular when
+  the vertex maps are linear equivalences.
 * `TauCeti.ChainHypercube.Hom.isGraded_cone_iff`: the mapping cone of a map of hypercubes is graded
   exactly when the hypercubes and the map are.
 * `TauCeti.ChainHypercube.HomotopyEquiv.isGraded_ofVertex` and
@@ -468,6 +470,14 @@ theorem exists_hom_eq_iff (F : Hom H H') :
   refine ⟨fun ⟨e, he⟩ S ↦ ⟨e.vertex S, by rw [vertex_hom, he]⟩, fun h ↦ ?_⟩
   choose e he using h
   exact ⟨ofVertex F e he, ofVertex_hom F e he⟩
+
+/-- **A map of hypercubes whose vertex maps are linear equivalences is the forward map of a homotopy
+equivalence of hypercubes.** -/
+theorem exists_hom_eq_of_linearEquiv (F : Hom H H') (e : ∀ S, C S ≃ₗ[R] C' S)
+    (he : ∀ S, F.arrow S S = (e S).toLinearMap) : ∃ E : HomotopyEquiv H H', E.hom = F :=
+  (exists_hom_eq_iff F).2 fun S ↦
+    ⟨.ofLinearEquiv (e S) (by rw [← he, F.arrow_comp_arrow_self]),
+      (LinearHomotopyEquiv.ofLinearEquiv_hom _ _).trans (he S).symm⟩
 
 /-! ### Graded homotopy equivalences -/
 

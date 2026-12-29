@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
-public import TauCeti.Algebra.Coalgebra.Comodule.ScalarExtension
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Scalar extension of finite comodules
@@ -15,18 +18,26 @@ Let `C` be a coalgebra over a commutative semiring `R`, and let `A` be a commuta
 Scalar extension sends a finite `C`-comodule `M` to the finite comodule `A ⊗[R] M` over the
 coalgebra `A ⊗[R] C`, and a morphism `f` to `id ⊗ f`. This is the restriction of
 `TauCeti.ComoduleCat.baseChange` to finite comodules. For rings `R` and `A`, with `A` faithfully
-flat over `R`, the functor is faithful. This applies to every nonzero algebra over a field.
+flat over `R`, the functor is faithful. This applies to every nonzero algebra over a field. If `C`
+is a bialgebra, the functor is monoidal: the comparisons are the canonical equivalences
+`A ⊗[R] R ≃ A` and `A ⊗[R] (M ⊗[R] N) ≃ (A ⊗[R] M) ⊗[A] (A ⊗[R] N)`.
 
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.baseChange`: the scalar extension of finite comodules as a functor.
+* `TauCeti.FGComoduleCat.baseChangeCompForget₂Iso`: scalar extension followed by the functor that
+  forgets the coaction is `TauCeti.FGComoduleCat.scalarExtensionFunctor`.
+* `TauCeti.FGComoduleCat.instMonoidalBaseChange`: its monoidal structure for a bialgebra.
 
 ## Main results
 
 * `TauCeti.FGComoduleCat.baseChange_comp_incl`: compatibility with the inclusion into all comodules.
-* `TauCeti.FGComoduleCat.baseChange_map_hom`: the value on morphisms.
+* `TauCeti.FGComoduleCat.baseChange_map_hom` and
+  `TauCeti.FGComoduleCat.baseChange_map_toLinearMap`: the value on morphisms.
 * `TauCeti.FGComoduleCat.additive_baseChange`: additivity for rings.
 * `TauCeti.FGComoduleCat.faithful_baseChange`: faithfulness for a faithfully flat algebra.
+* `TauCeti.FGComoduleCat.baseChange_ε_toLinearMap`, `baseChange_η_toLinearMap`,
+  `baseChange_μ_toLinearMap` and `baseChange_δ_toLinearMap`: the unit and tensor comparisons.
 
 ## References
 
@@ -36,7 +47,7 @@ flat over `R`, the functor is faithful. This applies to every nonzero algebra ov
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 open scoped TensorProduct
 
 namespace TauCeti
@@ -82,6 +93,38 @@ theorem baseChange_map_hom {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
     ((baseChange R C A).map f).hom = (ComoduleCat.baseChange R C A).map f.hom :=
   (rfl)
 
+/-- The linear map underlying the scalar extension of `f` is the scalar extension of the linear map
+underlying `f`. -/
+theorem baseChange_map_toLinearMap {M N : FGComoduleCat.{u, v, w} R C} (f : M ⟶ N) :
+    ((baseChange R C A).map f).hom.toLinearMap = f.hom.toLinearMap.baseChange A :=
+  ComoduleCat.baseChange_map_toLinearMap R C A f.hom
+
+/-- Forgetting the coaction of the scalar extension of a finite comodule gives the scalar extension
+of the underlying semimodule. The components are the identifications of both sides with
+`A ⊗[R] M`. -/
+noncomputable def baseChangeCompForget₂Iso :
+    baseChange.{u, v, w, x} R C A ⋙
+        forget₂ (FGComoduleCat.{x, max x v, max x w} A (A ⊗[R] C)) (SemimoduleCat.{max x w} A) ≅
+      scalarExtensionFunctor R C A :=
+  NatIso.ofComponents (fun M ↦ (eqToIso (scalarExtensionFunctor_obj R C A M)).symm)
+    fun {M N} f ↦ by
+      rw [scalarExtensionFunctor_map]
+      simp
+
+/-- The components of `baseChangeCompForget₂Iso` are the identifications with `A ⊗[R] M`. -/
+@[simp]
+theorem baseChangeCompForget₂Iso_hom_app (M : FGComoduleCat.{u, v, w} R C) :
+    (baseChangeCompForget₂Iso R C A).hom.app M =
+      eqToHom (scalarExtensionFunctor_obj R C A M).symm :=
+  (rfl)
+
+/-- The inverse components of `baseChangeCompForget₂Iso` are the identifications with
+`A ⊗[R] M`. -/
+@[simp]
+theorem baseChangeCompForget₂Iso_inv_app (M : FGComoduleCat.{u, v, w} R C) :
+    (baseChangeCompForget₂Iso R C A).inv.app M = eqToHom (scalarExtensionFunctor_obj R C A M) :=
+  (rfl)
+
 end CommSemiring
 
 /-- Scalar extension of finite comodules is an additive functor. -/
@@ -95,6 +138,84 @@ instance faithful_baseChange (R : Type u) [CommRing R] (C : Type v) [AddCommMono
     [Coalgebra R C] (A : Type x) [CommRing A] [Algebra R A] [Module.FaithfullyFlat R A] :
     (baseChange.{u, v, w, x} R C A).Faithful :=
   inferInstanceAs ((ComoduleCat.isFG (R := A) (C := A ⊗[R] C)).lift _ _).Faithful
+
+section Monoidal
+
+open TensorProduct.AlgebraTensorModule
+
+variable (R : Type u) [CommSemiring R] (H : Type v) [Semiring H] [Bialgebra R H]
+variable (A : Type u) [CommSemiring A] [Algebra R A]
+
+/-- **Scalar extension of finite comodules over a bialgebra is monoidal.** -/
+noncomputable instance instMonoidalBaseChange : (baseChange.{u, v, u, u} R H A).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := (isoOfLinearEquiv (M := (baseChange R H A).obj (𝟙_ _)) (N := 𝟙_ _)
+        (TensorProduct.AlgebraTensorModule.rid R A A)
+        (Comodule.map_coact_rid_baseChange (R := R) (H := H) A)).symm
+      μIso M N := (isoOfLinearEquiv (M := (baseChange R H A).obj (M ⊗ N))
+        (N := (baseChange R H A).obj M ⊗ (baseChange R H A).obj N) (distribBaseChange R A M N)
+        (Comodule.map_coact_distribBaseChange (R := R) (H := H) (M := M) (N := N) A)).symm
+      -- After `toLinearMap_comp` and the `toLinearMap` lemmas, the comparisons are the inverse
+      -- linear equivalences by definition, and each law is a lemma on `distribBaseChange`.
+      μIso_hom_natural_left f N := hom_ext_toLinearMap <| by
+        have h := distribBaseChange_symm_comp_map_baseChange (A := A) f.hom.toLinearMap
+          (LinearMap.id : N →ₗ[R] N)
+        rw [LinearMap.baseChange_id] at h
+        simp only [toLinearMap_comp, whiskerRight_toLinearMap, baseChange_map_toLinearMap]
+        exact h
+      μIso_hom_natural_right M f := hom_ext_toLinearMap <| by
+        have h := distribBaseChange_symm_comp_map_baseChange (A := A) (LinearMap.id : M →ₗ[R] M)
+          f.hom.toLinearMap
+        rw [LinearMap.baseChange_id] at h
+        simp only [toLinearMap_comp, whiskerLeft_toLinearMap, baseChange_map_toLinearMap]
+        exact h
+      associativity M N P := hom_ext_toLinearMap <| by
+        simp only [toLinearMap_comp, associator_hom_toLinearMap, baseChange_map_toLinearMap]
+        exact TensorProduct.ext_threefold fun x y z ↦
+          baseChange_assoc_distribBaseChange_symm_tmul x y z
+      left_unitality M := hom_ext_toLinearMap <| by
+        simp only [toLinearMap_comp, leftUnitor_hom_toLinearMap, baseChange_map_toLinearMap]
+        refine TensorProduct.ext' fun a x ↦ ?_
+        have h := congrArg (a • ·) (baseChange_lid_distribBaseChange_symm_one_tmul (R := R) x)
+        simp only [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one] at h
+        exact h.symm
+      right_unitality M := hom_ext_toLinearMap <| by
+        simp only [toLinearMap_comp, rightUnitor_hom_toLinearMap, baseChange_map_toLinearMap]
+        refine TensorProduct.ext' fun x a ↦ ?_
+        have h := congrArg (a • ·) (baseChange_rid_distribBaseChange_symm_tmul_one (R := R) x)
+        simp only [← map_smul, ← TensorProduct.tmul_smul, TensorProduct.smul_tmul', smul_eq_mul,
+          mul_one] at h
+        exact h.symm }
+
+/-- The unit comparison of scalar extension is `a ↦ a ⊗ 1`. -/
+@[simp]
+theorem baseChange_ε_toLinearMap :
+    (Functor.LaxMonoidal.ε (baseChange.{u, v, u, u} R H A)).hom.toLinearMap =
+      (TensorProduct.AlgebraTensorModule.rid R A A).symm.toLinearMap :=
+  (rfl)
+
+/-- The inverse unit comparison of scalar extension is `a ⊗ r ↦ r • a`. -/
+@[simp]
+theorem baseChange_η_toLinearMap :
+    (Functor.OplaxMonoidal.η (baseChange.{u, v, u, u} R H A)).hom.toLinearMap =
+      (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap :=
+  (rfl)
+
+/-- The tensor comparison of scalar extension is the inverse of `distribBaseChange`. -/
+@[simp]
+theorem baseChange_μ_toLinearMap (M N : FGComoduleCat.{u, v, u} R H) :
+    (Functor.LaxMonoidal.μ (baseChange R H A) M N).hom.toLinearMap =
+      (distribBaseChange R A M N).symm.toLinearMap :=
+  (rfl)
+
+/-- The inverse tensor comparison of scalar extension is `distribBaseChange`. -/
+@[simp]
+theorem baseChange_δ_toLinearMap (M N : FGComoduleCat.{u, v, u} R H) :
+    (Functor.OplaxMonoidal.δ (baseChange R H A) M N).hom.toLinearMap =
+      (distribBaseChange R A M N).toLinearMap :=
+  (rfl)
+
+end Monoidal
 
 end FGComoduleCat
 

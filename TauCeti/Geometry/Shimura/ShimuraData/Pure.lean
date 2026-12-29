@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
@@ -21,7 +22,9 @@ A pure Shimura datum consists of a connected reductive rational group and a full
 conjugacy class of algebraic homomorphisms from the Deligne torus satisfying SV1–SV3.
 We use the represented quotient by the scheme-theoretic center to test the Cartan and
 rational nontriviality conditions. Morphisms are rational group homomorphisms preserving
-the marked conjugacy class, and their maps on points are given by composition.
+the marked conjugacy class, and their maps on points are given by composition. The rational points
+of the group act on the conjugacy class by conjugation through `G(ℚ) → G(ℝ)`, and the central ones
+act trivially.
 
 See J. S. Milne, *Introduction to Shimura Varieties*, Definitions 5.5 and 5.15.
 -/
@@ -121,6 +124,24 @@ theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
   have hker : CommHopfAlgCat.kernelHopfIdeal f = ⊥ :=
     bot_unique (hA ▸ HopfIdeal.le_augmentation ℚ A (CommHopfAlgCat.kernelHopfIdeal f))
   exact CommHopfAlgCat.augmentation_eq_bot_of_kernelHopfIdeal_eq_bot f hf hker
+
+/-- The rational nontriviality condition holds as soon as every rational homomorphism which becomes
+trivial after composition with `h` is trivial. -/
+theorem IsNontrivialOnRationalQuotients.of_forall_eq_unit_comp_counit
+    {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
+    (H : ∀ ⦃Q : FiniteTypeCommHopfAlgCat.{0, 0} ℚ⦄ (f : Q.obj ⟶ A),
+      CommHopfAlgCat.baseChangeMap f ≫ h =
+        CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℝ S₀).comp
+          (Bialgebra.counitBialgHom ℝ (CommHopfAlgCat.baseChange (K := ℝ) Q.obj))) →
+      f = CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom ℚ A).comp
+        (Bialgebra.counitBialgHom ℚ Q.obj))) :
+    IsNontrivialOnRationalQuotients h := by
+  refine ⟨fun Q f hf hQ hfh ↦ hQ ((eq_bot_iff).2 fun x hx ↦ hf.injective ?_)⟩
+  have hx₀ : Coalgebra.counit (R := ℚ) x = 0 := (HopfIdeal.mem_augmentation ..).1 hx
+  have hfx := congrArg (fun φ ↦ φ.hom x) (H f hfh)
+  simp only [CommHopfAlgCat.hom_ofHom, BialgHom.comp_apply, Bialgebra.counitBialgHom_apply, hx₀,
+    map_zero] at hfx
+  exact hfx.trans (map_zero _).symm
 
 /-- A pure Shimura datum in Hopf coordinates. The quotient by the full scheme-theoretic
 center is determined by the rational reductive group. Axioms SV2 and SV3 refer to the
@@ -278,6 +299,65 @@ theorem comp_mapPoint (f : D ⟶ E) (g : E ⟶ F) (h : D.Point) :
   apply Subtype.ext
   rw [Hom.coe_mapPoint, Hom.coe_mapPoint, Hom.coe_mapPoint, comp_comap,
     (Fℝ).map_comp, Category.assoc]
+
+/-- The map `X → X'` induced by a morphism of data is equivariant for the map on real points. -/
+theorem Hom.mapPoint_real_smul (f : D ⟶ E)
+    (g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)) (h : D.Point) :
+    f.mapPoint (g • h) =
+      BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f.comap).hom g • f.mapPoint h := by
+  apply Subtype.ext
+  rw [Hom.coe_mapPoint, CommHopfAlgCat.baseChangeFunctor_map]
+  simp only [Hom.coe_mapPoint, MulAction.orbitRel.Quotient.orbit.coe_smul]
+  exact CommHopfAlgCat.Hom.comp_smul _ g h.val
+
+/-- The group `G(ℚ)` of rational points of a pure Shimura datum `(G, X)`. -/
+abbrev RationalPoints (D : PureDatum) : Type := WithConv (D.G.obj.obj →ₐ[ℚ] ℚ)
+
+/-- The rational points act on the conjugacy class by conjugation through `G(ℚ) → G(ℝ)`. -/
+instance : MulAction D.RationalPoints D.Point :=
+  MulAction.compHom _ (AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ)
+
+/-- A rational point acts through its image in the real points. -/
+theorem rational_smul_def (γ : D.RationalPoints) (x : D.Point) :
+    γ • x = AlgHom.pointsBaseChange (A := D.G.obj.obj) ℝ γ • x :=
+  (rfl)
+
+/-- **Central rational points act trivially** on the conjugacy class of a datum. -/
+theorem smul_of_isCentralPoint {γ : D.RationalPoints} (hγ : HopfAlgebra.IsCentralPoint γ)
+    (x : D.Point) : γ • x = x := by
+  apply Subtype.ext
+  rw [rational_smul_def, MulAction.orbitRel.Quotient.orbit.coe_smul]
+  exact (hγ.pointsBaseChange ℝ).smul_hom x.val
+
+/-- The homomorphism `G(ℚ) → G'(ℚ)` induced by a morphism `(G, X) ⟶ (G', X')` of pure Shimura
+data. -/
+def Hom.mapRationalPoints (f : D ⟶ E) : D.RationalPoints →* E.RationalPoints :=
+  BialgHom.mapDomain f.comap.hom
+
+/-- The map on rational points is composition with the coordinate morphism. -/
+theorem Hom.mapRationalPoints_apply (f : D ⟶ E) (q : D.RationalPoints) :
+    f.mapRationalPoints q = BialgHom.mapDomain f.comap.hom q :=
+  (rfl)
+
+/-- The identity morphism of a datum induces the identity on rational points. -/
+@[simp]
+theorem id_mapRationalPoints (q : D.RationalPoints) : Hom.mapRationalPoints (𝟙 D) q = q := by
+  simp only [Hom.mapRationalPoints_apply, id_comap, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply]
+
+/-- The map on rational points respects composition of morphisms of data. -/
+@[simp]
+theorem comp_mapRationalPoints (f : D ⟶ E) (g : E ⟶ F) (q : D.RationalPoints) :
+    Hom.mapRationalPoints (f ≫ g) q = g.mapRationalPoints (f.mapRationalPoints q) := by
+  simp only [Hom.mapRationalPoints_apply, comp_comap, CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
+/-- The map `X → X'` induced by a morphism of data is equivariant for the map on rational points. -/
+@[simp]
+theorem Hom.mapPoint_smul (f : D ⟶ E) (q : D.RationalPoints) (x : D.Point) :
+    f.mapPoint (q • x) = f.mapRationalPoints q • f.mapPoint x := by
+  rw [rational_smul_def, rational_smul_def, mapPoint_real_smul, mapRationalPoints_apply,
+    ← BialgHom.mapDomain_pointsBaseChange, CommHopfAlgCat.hom_baseChangeMap]
 
 end PureDatum
 

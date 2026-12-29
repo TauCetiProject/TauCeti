@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.RealAlgebraic.Stack.Basic
 public import TauCeti.Topology.Connected.Basic
 public import TauCeti.Topology.Order.FiniteFamily
+import TauCeti.Data.Set.Pairwise
 
 /-!
 # Partitions of a cylinder into sections and sectors
@@ -82,68 +83,47 @@ theorem exists_eq_range_sectionSet_union_range_sectorSet [PreconnectedSpace X] [
       (∀ x, StrictMono fun i ↦ θ i x) ∧ A ∈ range (sectionSet θ) ∪ range (sectorSet θ)) :
     ∃ k, ∃ θ : Fin k → X → ℝ, (∀ i, Continuous (θ i)) ∧ (∀ x, StrictMono fun i ↦ θ i x) ∧
       𝒜 = range (sectionSet θ) ∪ range (sectorSet θ) := by
-  have hgraph {k : ℕ} (θ : Fin k → X → ℝ) (i : Fin k) : sectionSet θ i = (θ i).graph := by
-    ext ⟨x, t⟩
-    simp
   -- The continuous functions whose graphs are cells are pointwise distinct, so they form the
   -- common stack.
-  set G := {g : X → ℝ | Continuous g ∧ g.graph ∈ 𝒜}
-  obtain ⟨k, θ, hθG, hθ⟩ := exists_strictMono_range_eq (G := G)
+  obtain ⟨k, θ, hθG, hθ⟩ := exists_strictMono_range_eq (G := {g | Continuous g ∧ g.graph ∈ 𝒜})
     (hfin.preimage graph_injective.injOn |>.subset fun _ hg ↦ hg.2) (fun _ hg ↦ hg.1)
-    fun f hf g hg hfg x hx ↦ hfg <| graph_injective <| hdisj.elim hf.2 hg.2 <|
-      not_disjoint_iff.2 ⟨(x, f x), by simp, by simp [hx]⟩
-  have hc (i : Fin k) : Continuous (θ i) := (hθG ▸ mem_range_self i : θ i ∈ G).1
-  have hsection : range (sectionSet θ) = {A ∈ 𝒜 | ∃ g : X → ℝ, Continuous g ∧ A = g.graph} := by
-    ext A
-    refine ⟨?_, fun ⟨hA, g, hg, hAg⟩ ↦ ?_⟩
-    · rintro ⟨i, rfl⟩
-      have hi : θ i ∈ G := hθG ▸ mem_range_self i
-      exact ⟨hgraph θ i ▸ hi.2, θ i, hi.1, hgraph θ i⟩
-    · obtain ⟨i, hi⟩ : g ∈ range θ := hθG ▸ ⟨hg, hAg ▸ hA⟩
-      exact ⟨i, by rw [hAg, ← hi, hgraph]⟩
-  -- A cell that is not a graph is a sector of its own stack, hence open and preconnected.
-  have hsector (A : Set (X × ℝ)) (hA : A ∈ 𝒜) (hAS : A ∉ range (sectionSet θ)) :
-      IsOpen A ∧ IsPreconnected A := by
-    obtain ⟨k', θ', hc', hθ', ⟨i, rfl⟩ | ⟨j, rfl⟩⟩ := hcell A hA
-    · exact absurd (hsection ▸ ⟨hA, θ' i, hc' i, hgraph θ' i⟩) hAS
-    · exact ⟨isOpen_sectorSet hc' j, isPreconnected_sectorSet hc' hθ' j⟩
-  -- A point of a sector of the common stack lies in a cell that is not a graph.
-  have hmem {w : X × ℝ} {j : Fin (k + 1)} (hw : w ∈ sectorSet θ j) :
-      ∃ B ∈ 𝒜, B ∉ range (sectionSet θ) ∧ w ∈ B := by
-    obtain ⟨B, hB, hwB⟩ := mem_sUnion.1 (hcover ▸ mem_univ w)
-    refine ⟨B, hB, ?_, hwB⟩
-    rintro ⟨i, rfl⟩
-    exact disjoint_left.1 (disjoint_sectionSet_sectorSet θ i j) hwB hw
-  -- A cell that is not a graph is exactly one sector of the common stack.
-  have hcellSector (B : Set (X × ℝ)) (hB : B ∈ 𝒜) (hBS : B ∉ range (sectionSet θ))
-      (hBne : B.Nonempty) : ∃ j, sectorSet θ j = B := by
-    obtain ⟨_, hBc⟩ := hsector B hB hBS
-    obtain ⟨j, hj⟩ := hBc.exists_subset_sectorSet hc (fun x ↦ (hθ x).monotone) fun i ↦
-      hdisj (hsection ▸ mem_range_self i).1 hB fun h ↦ hBS (h ▸ mem_range_self i)
-    refine ⟨j, Subset.antisymm ?_ hj⟩
-    -- The preconnected sector `j` is covered by the open cells that are not graphs.
-    let 𝒪 := {C | C ∈ 𝒜 ∧ C ∉ range (sectionSet θ)}
-    refine (isPreconnected_sectorSet hc hθ j).subset_of_subset_iUnion (u := ((↑) : 𝒪 → _))
-      (i := ⟨B, hB, hBS⟩) (fun C ↦ (hsector C C.property.1 C.property.2).1)
-      (fun C C' hCC' ↦ hdisj C.property.1 C'.property.1 (Subtype.coe_injective.ne hCC'))
-          (fun w hw ↦ ?_)
-      (hBne.mono fun w hw ↦ ⟨hj hw, hw⟩)
-    obtain ⟨C, hC, hCS, hwC⟩ := hmem hw
-    exact mem_iUnion.2 ⟨⟨C, hC, hCS⟩, hwC⟩
-  refine ⟨k, θ, hc, hθ, Subset.antisymm (fun B hB ↦ ?_) (union_subset ?_ ?_)⟩
-  · by_cases hBS : B ∈ range (sectionSet θ)
-    · exact Or.inl hBS
-    · rcases B.eq_empty_or_nonempty with rfl | hBne
-      · -- The empty set is not a cell, since sectors are nonempty.
-        obtain ⟨k', θ', -, hθ', ⟨i, hi⟩ | ⟨j, hj⟩⟩ := hcell ∅ hB
-        · exact absurd hi (sectionSet_nonempty θ' i).ne_empty
-        · exact absurd hj (sectorSet_nonempty hθ' j).ne_empty
-      · exact Or.inr (hcellSector B hB hBS hBne)
-  · exact hsection.trans_subset (sep_subset _ _)
-  · rintro _ ⟨j, rfl⟩
+    fun f hf g hg hfg x hx ↦ hfg <| graph_injective <|
+      hdisj.elim_set hf.2 hg.2 (x, f x) (by simp) (by simp [hx])
+  have hθ' (i : Fin k) : Continuous (θ i) ∧ (θ i).graph ∈ 𝒜 := hθG.subset (mem_range_self i)
+  have hc (i : Fin k) : Continuous (θ i) := (hθ' i).1
+  have hS : range (sectionSet θ) ⊆ 𝒜 :=
+    range_subset_iff.2 fun i ↦ sectionSet_eq_graph θ i ▸ (hθ' i).2
+  -- A cell that is not a graph is a sector of its own stack, hence open, preconnected and nonempty.
+  have hsector {A : Set (X × ℝ)} (hA : A ∈ 𝒜 \ range (sectionSet θ)) :
+      IsOpen A ∧ IsPreconnected A ∧ A.Nonempty := by
+    obtain ⟨k', θ', hc', hθ', ⟨i, rfl⟩ | ⟨j, rfl⟩⟩ := hcell A hA.1
+    · obtain ⟨i', hi'⟩ := hθG.superset ⟨hc' i, sectionSet_eq_graph θ' i ▸ hA.1⟩
+      exact absurd ⟨i', by rw [sectionSet_eq_graph, hi', sectionSet_eq_graph]⟩ hA.2
+    · exact ⟨isOpen_sectorSet hc' j, isPreconnected_sectorSet hc' hθ' j, sectorSet_nonempty hθ' j⟩
+  have hdisjA : (𝒜 \ range (sectionSet θ)).PairwiseDisjoint id := hdisj.subset sdiff_subset
+  have hdisjS : (range (sectorSet θ)).PairwiseDisjoint id :=
+    (pairwise_disjoint_sectorSet θ).range_pairwise
+  -- The cells that are not graphs and the sectors of the common stack refine each other.
+  have hsub (B) (hB : B ∈ 𝒜 \ range (sectionSet θ)) : ∃ A ∈ range (sectorSet θ), B ⊆ A := by
+    obtain ⟨j, hj⟩ := (hsector hB).2.1.exists_subset_sectorSet hc (fun x ↦ (hθ x).monotone)
+      fun i ↦ hdisj (hS (mem_range_self i)) hB.1 fun h ↦ hB.2 (h ▸ mem_range_self i)
+    exact ⟨_, mem_range_self j, hj⟩
+  have hsup (A) (hA : A ∈ range (sectorSet θ)) : ∃ B ∈ 𝒜 \ range (sectionSet θ), A ⊆ B := by
+    obtain ⟨j, rfl⟩ := hA
+    have hcov : sectorSet θ j ⊆ ⋃ B : ↥(𝒜 \ range (sectionSet θ)), B := fun w hw ↦ by
+      obtain ⟨B, hB, hwB⟩ := mem_sUnion.1 (hcover ▸ mem_univ w)
+      refine mem_iUnion.2 ⟨⟨B, hB, ?_⟩, hwB⟩
+      rintro ⟨i, rfl⟩
+      exact disjoint_left.1 (disjoint_sectionSet_sectorSet θ i j) hwB hw
     obtain ⟨w, hw⟩ := sectorSet_nonempty hθ j
-    obtain ⟨B, hB, hBS, hwB⟩ := hmem hw
-    obtain ⟨j', rfl⟩ := hcellSector B hB hBS ⟨w, hwB⟩
-    rwa [pairwise_disjoint_sectorSet θ |>.eq (not_disjoint_iff.2 ⟨w, hwB, hw⟩)] at hB
+    obtain ⟨B, hwB⟩ := mem_iUnion.1 (hcov hw)
+    exact ⟨B, B.property, (isPreconnected_sectorSet hc hθ j).subset_of_subset_iUnion
+      (u := fun C : ↥(𝒜 \ range (sectionSet θ)) ↦ C.val) (fun C ↦ (hsector C.property).1)
+      (Set.Pairwise.subtype _ _ hdisjA) hcov ⟨w, hw, hwB⟩⟩
+  refine ⟨k, θ, hc, hθ, ?_⟩
+  rw [← (hdisjA.subset_of_forall_exists_le (fun h ↦ (hsector h).2.2.ne_empty rfl) hsub
+    hsup).antisymm (hdisjS.subset_of_forall_exists_le ?_ hsup hsub), union_sdiff_cancel hS]
+  rintro ⟨j, hj⟩
+  exact (sectorSet_nonempty hθ j).ne_empty hj
 
 end TauCeti

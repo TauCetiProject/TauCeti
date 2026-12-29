@@ -10,6 +10,7 @@ public import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Tilted
+import TauCeti.Probability.GaltonWatson.PoissonExtinction
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.MarkovChain.StrongMarkov.Basic
 import TauCeti.Probability.MarkovChain.Reachability
@@ -47,6 +48,9 @@ produces, since the chain started from `j` individuals dies out with probability
   law `ν'`.
 * `MeasureTheory.Measure.IsGaltonWatson.cond_extinct_poissonMeasure`: conditioned on extinction, a
   process with Poisson offspring of mean `c` has Poisson offspring of mean `c q`.
+* `MeasureTheory.Measure.IsGaltonWatson.cond_extinct_bernoulliMeasure_two_zero`: for
+  `1 / 2 ≤ a < 1`, conditioned on extinction, binary splitting `(1 - a) δ₀ + a δ₂` is binary
+  splitting with `a` and `1 - a` exchanged.
 
 ## References
 
@@ -197,11 +201,8 @@ theorem IsGaltonWatson.cond_extinct_poissonMeasure {c : ℝ≥0}
     IsGaltonWatson (poissonMeasure (c * (poissonMeasure c).extinctionProb.toNNReal)) Z
       μ[|{ω | ∃ n, Z n ω = 0}] := by
   set q := (poissonMeasure c).extinctionProb
-  -- `q` is a fixed point of the generating function `s ↦ exp (c (s - 1))`
-  have hfix : Real.exp (c * (q - 1)) = q := by
-    rw [← pgf_poissonMeasure]
-    exact pgf_extinctionProb
-  have hq : 0 < q := hfix ▸ Real.exp_pos _
+  have hfix : Real.exp (c * (q - 1)) = q := exp_mul_extinctionProb_poissonMeasure_sub_one c
+  have hq : 0 < q := extinctionProb_poissonMeasure_pos c
   -- the dual law is the tilt of the Poisson law by `exp (t k) = q ^ k`, where `t = c (q - 1)`
   set t : ℝ := c * (q - 1)
   have hexp (k : ℕ) : Real.exp (t * k) = q ^ k := by rw [Real.exp_mul_natCast, hfix]
@@ -217,5 +218,21 @@ theorem IsGaltonWatson.cond_extinct_poissonMeasure {c : ℝ≥0}
     rw [hdual, TauCeti.tilted_singleton, hZ, hexp, ← zpow_natCast_sub_one₀ hq.ne' k]
   rw [measureReal_def, hmass, ENNReal.toReal_mul, ENNReal.toReal_ofReal (zpow_nonneg hq.le _),
     ← measureReal_def]
+
+/-- **The dual of binary splitting.** For `1 / 2 ≤ a < 1`, binary splitting with probability `a`,
+conditioned to die out, is binary splitting with probability `1 - a`. For `a = 1` the process almost
+surely never dies out, and the conditioned measure is `0`. -/
+theorem IsGaltonWatson.cond_extinct_bernoulliMeasure_two_zero {a : unitInterval}
+    (ha : 1 / 2 ≤ (a : ℝ)) (ha1 : a ≠ 1) (h : IsGaltonWatson (bernoulliMeasure 2 0 a) Z μ) :
+    IsGaltonWatson (bernoulliMeasure 2 0 (unitInterval.symm a)) Z μ[|{ω | ∃ n, Z n ω = 0}] := by
+  have hq := extinctionProb_bernoulliMeasure_two_zero_of_half_le ha
+  have ha0 : (0 : ℝ) < a := by linarith
+  have ha1' : (0 : ℝ) < 1 - a := by grind
+  refine h.cond_extinct (hq ▸ div_pos ha1' ha0) fun k => ?_
+  rw [hq]
+  obtain rfl | rfl | hk : k = 0 ∨ k = 2 ∨ (k ≠ 0 ∧ k ≠ 2) := by omega
+  · simp [field]
+  · norm_num [field]
+  · simp [hk.1.symm, hk.2.symm]
 
 end MeasureTheory.Measure

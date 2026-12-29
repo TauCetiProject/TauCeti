@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Norm.Character
 public import TauCeti.RingTheory.Norm.Complex
-public import TauCeti.RingTheory.Norm.Equiv
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Order.Ring.Units
 
@@ -60,9 +59,9 @@ section Real
 are the norms `|z|²` of nonzero complex numbers. -/
 theorem normCharacter_real_complex_eq_one_iff (a : ℝˣ) :
     normCharacter ℝ ℂ a = 1 ↔ 0 < (a : ℝ) := by
-  have h : (Algebra.normUnits ℝ : ℂˣ →* ℝˣ).range.index ∣ 2 := by
-    rw [← normGroup_def, normGroup_real_complex, Units.index_posSubgroup]
-  rw [normCharacter_eq_one_iff h, ← normGroup_def, normGroup_real_complex, Units.mem_posSubgroup]
+  have h : (normGroup ℝ ℂ).index ∣ 2 := by
+    rw [normGroup_real_complex, Units.index_posSubgroup]
+  rw [normCharacter_eq_one_iff h, normGroup_real_complex, Units.mem_posSubgroup]
 
 /-- The norm character of `ℂ/ℝ` is `-1` exactly at the negative reals. -/
 theorem normCharacter_real_complex_eq_neg_one_iff (a : ℝˣ) :
@@ -72,8 +71,8 @@ theorem normCharacter_real_complex_eq_neg_one_iff (a : ℝˣ) :
 
 /-- The norm character of `ℂ/ℝ` is continuous: its kernel, the positive reals, is open. -/
 theorem continuous_normCharacter_real_complex : Continuous (normCharacter ℝ ℂ) := by
-  refine continuous_normCharacter ?_
-  rw [← normGroup_def, normGroup_real_complex, Units.coe_posSubgroup]
+  refine continuous_normCharacter_of_isOpen ?_
+  rw [normGroup_real_complex, Units.coe_posSubgroup]
   exact isOpen_Ioi.preimage Units.continuous_val
 
 end Real

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.RingTheory.Nilpotent.Log
@@ -50,6 +51,8 @@ upper unitriangular matrices are of this form, with `𝔲` its Lie algebra.
   `NormedSpace.exp_eq_one_add_of_sq_eq_zero` is the square-zero case `exp a = 1 + a`.
 * `IsNilpotent.normedSpace_exp_eq_exp`: on a nilpotent element, `NormedSpace.exp` is the finite
   exponential.
+* `IsNilpotent.normedSpace_exp_apply_of_apply_eq_zero`: the exponential of a nilpotent
+  continuous linear endomorphism fixes its kernel without a completeness assumption.
 * `IsNilpotent.normedSpace_log_eq_log`: on a unipotent element, `NormedSpace.log` is the finite
   logarithm.
 * `IsNilpotent.continuousOn_exp`, `IsNilpotent.continuousOn_log`: continuity on the elements
@@ -96,6 +99,25 @@ include 𝕂 in
 /-- An element of square zero has exponential `1 + a`. -/
 theorem exp_eq_one_add_of_sq_eq_zero {a : A} (ha : a ^ 2 = 0) : exp a = 1 + a := by
   simp [exp_eq_sum_of_pow_eq_zero 𝕂 ha, sum_range_succ]
+
+/-- In a complete normed real or complex algebra, the exponential of a scalar multiple of a
+scalar-plus-nilpotent element is a scalar exponential times a finite exponential series. -/
+theorem exp_smul_eq_exp_smul_sum_of_pow_eq_zero {𝕜 B : Type*} [RCLike 𝕜] [NormedRing B]
+    [NormedAlgebra 𝕜 B] [CompleteSpace B] (c r : 𝕜) (a n : B) (ell : ℕ)
+    (ha : a = r • (1 : B) + n) (hn : n ^ ell = 0) :
+    exp (c • a) =
+      exp (c * r) • ∑ j ∈ range ell, (j.factorial : 𝕜)⁻¹ • (c ^ j • n ^ j) := by
+  let := NormedAlgebra.restrictScalars ℚ 𝕜 B
+  have hcomm : Commute (c • (r • (1 : B))) (c • n) :=
+    (((Commute.one_left n).smul_left r).smul_left c).smul_right c
+  have hscalar : exp ((c * r) • (1 : B)) = exp (c * r) • 1 := by
+    simp only [← Algebra.algebraMap_eq_smul_one]
+    exact (algebraMap_exp_comm (𝔸 := B) (c * r)).symm
+  rw [ha, smul_add, exp_add_of_commute hcomm,
+    exp_eq_sum_of_pow_eq_zero 𝕜 (a := c • n) (n := ell)
+      (by rw [smul_pow, hn, smul_zero]),
+    smul_smul, hscalar, Algebra.smul_mul_assoc, one_mul]
+  simp only [smul_pow]
 
 end NormedSpace
 
@@ -198,6 +220,17 @@ theorem simplyConnectedSpace_image_exp {s : Set A} {x : A} (hs : StarConvex ℝ 
   inferInstance
 
 end TopologicalAlgebra
+
+/-- The exponential of a nilpotent continuous linear endomorphism fixes every vector in its
+kernel. The exponential series terminates, so no completeness assumption is needed. -/
+theorem normedSpace_exp_apply_of_apply_eq_zero {𝕜 V : Type*}
+    [NontriviallyNormedField 𝕜] [CharZero 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+    {A : V →L[𝕜] V} (hA : IsNilpotent A) {v : V} (hv : A v = 0) :
+    NormedSpace.exp A v = v := by
+  obtain ⟨k, hk⟩ := hA
+  have hsucc : A ^ (k + 1) = 0 := by rw [_root_.pow_succ, hk, zero_mul]
+  rw [NormedSpace.exp_eq_sum_of_pow_eq_zero 𝕜 hsucc, Finset.sum_range_succ']
+  simp [add_apply, sum_apply, smul_apply, _root_.pow_succ, mul_apply_eq_comp, hv]
 
 section Normed
 

@@ -23,6 +23,7 @@ import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.PowerSeries.Ideal
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Regular.SMul
+import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 -- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
@@ -67,6 +68,8 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
   constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
   `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
+* `PowerSeries.mk_span_X_eq_iff`: two power series are congruent modulo `(X)` exactly when their
+  constant coefficients agree.
 * `PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`: a natural number is left-regular in
   `S⟦X⟧ ⧸ (X)` exactly when it is left-regular in `S`.
 * `PowerSeries.rank_quotSMulTop_X_eq_rank_quotient`: through this isomorphism, the `S`-rank of
@@ -74,6 +77,11 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
 * `PowerSeries.quotSMulTopXPiEquiv`: the constant coefficients identify the reduction
   `R⟦X⟧ ^ ι ⧸ X R⟦X⟧ ^ ι` with `R ^ ι`.
 * `PowerSeries.height_span_X`: over a nontrivial noetherian ring, `(X)` has height one.
+* `PowerSeries.comap_map_span_X`: along an injective change of coefficients, `(X)` pulls back to
+  `(X)`; `PowerSeries.map_algebraMap_span_X`: along any extension of coefficients, `(X)` extends
+  to `(X)`.
+* `PowerSeries.span_X_subtype_lTensor_injective`: along any extension of coefficients `R → S`, the
+  ideal `(X)` of `R⟦X⟧` stays a submodule after tensoring with `S⟦X⟧`.
 * `PowerSeries.isLocalHom_constantCoeff` and `PowerSeries.isLocalHom_algebraMap`: the constant
   coefficient and the inclusion of the constant series are local homomorphisms.
 * `AlgHom.isLocalHom_powerSeries`: an `R`-algebra homomorphism from a local `R`-algebra to `R⟦X⟧`
@@ -184,6 +192,13 @@ theorem quotientSpanXAlgEquiv_comp_mk :
     ((quotientSpanXAlgEquiv A S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S).comp
       (Ideal.Quotient.mk _)) = constantCoeff :=
   RingHom.ext quotientSpanXAlgEquiv_mk
+
+/-- Two power series are congruent modulo `X` exactly when their constant coefficients agree. -/
+theorem mk_span_X_eq_iff {f g : S⟦X⟧} :
+    Ideal.Quotient.mk (Ideal.span {X}) f = Ideal.Quotient.mk (Ideal.span {X}) g ↔
+      constantCoeff f = constantCoeff g := by
+  rw [← (quotientSpanXAlgEquiv ℕ S).injective.eq_iff, quotientSpanXAlgEquiv_mk,
+    quotientSpanXAlgEquiv_mk]
 
 /-- A natural number is left-regular in `S⟦X⟧ ⧸ (X) ≃ S` exactly when it is left-regular in `S`;
 for instance `p` is a nonzerodivisor on `ℤ_p⟦X⟧ ⧸ (X)`. -/
@@ -300,6 +315,33 @@ theorem height_span_X [CommRing R] [Nontrivial R] [IsNoetherianRing R] :
   Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
     (mem_nonZeroDivisors_iff_left.mpr fun _ h ↦ X_mul_cancel (h.trans (mul_zero X).symm))
     fun h ↦ by simpa using isUnit_constantCoeff _ h
+
+/-- Along an injective change of coefficients `f : R → S`, the ideal `(X)` of `S⟦X⟧` pulls back to
+the ideal `(X)` of `R⟦X⟧`. -/
+theorem comap_map_span_X {R S : Type*} [CommSemiring R] [CommSemiring S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    (Ideal.span {(X : S⟦X⟧)}).comap (map f) = Ideal.span {X} := by
+  ext g
+  simp [Ideal.mem_span_singleton, X_dvd_iff, map_eq_zero_iff f hf]
+
+/-- Along an extension of coefficients `R → S`, the ideal `(X)` of `R⟦X⟧` extends to the ideal `(X)`
+of `S⟦X⟧`. -/
+@[simp]
+theorem map_algebraMap_span_X {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] :
+    (Ideal.span {(X : R⟦X⟧)}).map (algebraMap R⟦X⟧ S⟦X⟧) = Ideal.span {X} := by
+  rw [Ideal.map_span, Set.image_singleton, algebraMap_X]
+
+/-- **`Tor₁` with `R⟦X⟧ ⧸ (X)` vanishes.** For every `R`-algebra `S`, flat or not, the map
+`S⟦X⟧ ⊗ (X) → S⟦X⟧ ⊗ R⟦X⟧` over `R⟦X⟧` is injective, since multiplication by `X` is injective on
+`S⟦X⟧`. For commutative rings this is the vanishing of `Tor₁`; over commutative semirings only the
+injectivity is meaningful. -/
+theorem span_X_subtype_lTensor_injective {R S : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] : Function.Injective ((Ideal.span {(X : R⟦X⟧)}).subtype.lTensor S⟦X⟧) :=
+  (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2 <|
+    IsSMulRegular.span_singleton_subtype_rTensor_injective <|
+      (isSMulRegular_algebraMap_iff S⟦X⟧).1 <| by
+        rw [algebraMap_X]
+        exact X_mul_injective
 
 /-- Reduction modulo `X` makes the power series ring finite over its coefficients. -/
 instance finite_quotient_span_X (R : Type*) [CommRing R] :

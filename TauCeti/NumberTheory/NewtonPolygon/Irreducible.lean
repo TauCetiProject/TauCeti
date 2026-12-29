@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.Mul
 public import TauCeti.RingTheory.Polynomial.Factors
 
+import TauCeti.Algebra.Polynomial.Coeff.Basic
+
 /-!
 # Irreducibility of pure polynomials with integral valuations
 
@@ -37,6 +39,8 @@ a prime ideal, for primitive polynomials.
 
 * `Polynomial.newtonSlopes_eq_zero_of_irreducible_of_coeff_zero_eq_zero`: an irreducible
   polynomial over a field vanishing at zero has no finite slopes.
+* `Polynomial.dvd_natDegree_of_forall_mem_newtonSlopes_of_dvd`: a common divisor of the slope
+  denominators divides the degree of every factor when the constant coefficient is nonzero.
 * `Polynomial.den_dvd_natDegree_of_dvd`: the denominator of the slope of a pure polynomial with
   nonzero constant coefficient divides the degree of each of its factors.
 * `Polynomial.irreducible_of_forall_mem_newtonSlopes_eq`: a pure polynomial with nonzero constant
@@ -66,24 +70,32 @@ section Ring
 
 variable {R : Type*} [Ring R] {v : AddValuation R (WithTop ℝ)}
 
+/-- For an integer-valued valuation and a polynomial with nonzero constant coefficient, any
+common divisor of the denominators of its finite slopes divides the degree of every factor. -/
+theorem dvd_natDegree_of_forall_mem_newtonSlopes_of_dvd
+    (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = ((n : ℝ) : WithTop ℝ))
+    {f g : R[X]} (hf : f.coeff 0 ≠ 0) {d : ℕ}
+    (hd : ∀ m ∈ f.newtonSlopes v, ∃ q : ℚ, m = q ∧ d ∣ q.den)
+    (hgf : g ∣ f) : d ∣ g.natDegree := by
+  have hv := AddValuation.eq_zero_of_eq_top_of_forall_ne_zero hint
+  have hle := newtonSlopes_le_of_dvd
+    (newtonPolygon_ne_top_of_ne_zero hv (ne_zero_of_coeff_ne_zero hf)) hgf
+  have hg := coeff_zero_ne_zero_of_dvd hgf hf
+  rw [← Nat.sub_zero g.natDegree, ← natTrailingDegree_eq_zero_of_constantCoeff_ne_zero hg,
+    ← card_newtonSlopes g v hv, ← Multiset.toFinset_sum_count_eq]
+  refine Finset.dvd_sum fun m hm ↦ ?_
+  obtain ⟨q, rfl, hq⟩ := hd m (Multiset.mem_of_le hle (Multiset.mem_toFinset.1 hm))
+  exact hq.trans (den_dvd_count_newtonSlopes
+    (fun _ hi ↦ hint _ fun h0 ↦ hi (by rw [h0, v.map_zero])) q)
+
 /-- If the valuation takes integer values on nonzero elements and `f` has nonzero constant
 coefficient and every finite slope equal to the rational number `q`, then the denominator of
 `q` divides the degree of every factor of `f`. -/
 theorem den_dvd_natDegree_of_dvd (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = ((n : ℝ) : WithTop ℝ))
     {f g : R[X]} (hf : f.coeff 0 ≠ 0) {q : ℚ} (hq : ∀ m ∈ f.newtonSlopes v, m = q)
     (hgf : g ∣ f) : q.den ∣ g.natDegree := by
-  have hv := AddValuation.eq_zero_of_eq_top_of_forall_ne_zero hint
-  have hf₀ : f ≠ 0 := by
-    rintro rfl
-    exact hf (coeff_zero 0)
-  have hle := newtonSlopes_le_of_dvd (newtonPolygon_ne_top_of_ne_zero hv hf₀) hgf
-  have hdvd := den_dvd_card_newtonSlopes hint fun m hm => hq m (Multiset.subset_of_le hle hm)
-  obtain ⟨h, rfl⟩ := hgf
-  have hg : g.coeff 0 ≠ 0 := by
-    intro hg
-    exact hf (by rw [mul_coeff_zero, hg, zero_mul])
-  rwa [card_newtonSlopes g v hv, natTrailingDegree_eq_zero_of_constantCoeff_ne_zero hg,
-    Nat.sub_zero] at hdvd
+  exact dvd_natDegree_of_forall_mem_newtonSlopes_of_dvd hint hf
+    (fun m hm ↦ ⟨q, hq m hm, dvd_refl _⟩) hgf
 
 end Ring
 

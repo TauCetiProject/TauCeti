@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosureOrder
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 import TauCeti.RingTheory.GradedAlgebra.Homogenization
@@ -34,6 +35,10 @@ deduced from the description of the closure of a projective orbit by homogeneous
 (`TauCeti.Comodule.projectiveOrbitMap_mem_closure_range_iff`) by homogenizing polynomials on `M` and
 restricting homogeneous polynomials on `M × k` to the affine chart `M × {1}`.
 
+If a subspace `W ⊆ M` meets only finitely many orbits, then one of them contains `W` in its closure,
+because `W` is irreducible. It is the greatest orbit that meets `W`: the orbit of a generic vector
+of `W`.
+
 Applied to the adjoint representation of `G` on its Lie algebra, this is the closure order on
 adjoint orbits, in particular on nilpotent orbits.
 
@@ -53,6 +58,10 @@ adjoint orbits, in particular on nilpotent orbits.
   at every `w` with `mk w ≤ mk v`.
 * `TauCeti.Comodule.VectorOrbit.mk_le_mk_iff_forall_lift_eval_eq_zero`: conversely, the closure
   order is cut out by these polynomials.
+* `TauCeti.Comodule.VectorOrbit.mk_le_mk_zero_iff`: only the zero vector lies in the closure of the
+  zero orbit.
+* `TauCeti.Comodule.VectorOrbit.exists_isGreatest_image_mk`: among finitely many orbits meeting a
+  subspace, one is the greatest.
 
 ## References
 
@@ -206,6 +215,52 @@ theorem mk_le_mk_iff_forall_lift_eval_eq_zero {v w : M} :
     fun _ P _ hP ↦ ?_
   rw [← hD]
   exact h _ fun g ↦ by rw [hD, ← basePointsRepresentation_prodTrivial, hP g]
+
+/-- The orbit of `w` lies in the closure of the zero orbit only if `w = 0`. -/
+@[simp]
+theorem mk_le_mk_zero_iff {w : M} : (mk w : VectorOrbit k H M) ≤ mk 0 ↔ w = 0 := by
+  refine ⟨fun h ↦ (Module.forall_dual_apply_eq_zero_iff k w).mp fun φ ↦ ?_, fun h ↦ h ▸ le_rfl⟩
+  -- Linear forms vanish on the zero orbit.
+  simpa using mk_le_mk_iff_forall_lift_eval_eq_zero.mp h (SymmetricAlgebra.ι k _ φ) (by simp)
+
+/-- An orbit that is dense in the projective completion of the representation is the greatest
+orbit. -/
+theorem isTop_mk_of_closure_range_projectiveOrbitMap_eq_univ {v : M}
+    (h : closure (Set.range (projectiveOrbitMap (H := H) ((v, 1) : M × k)
+      (Module.isUnimodular_mk_one v))) = Set.univ) : IsTop (mk v : VectorOrbit k H M) := by
+  intro O
+  induction O using VectorOrbit.ind with | h w
+  exact mk_le_mk_iff.mpr (h ▸ Set.mem_univ _)
+
+/-- **The generic orbit of a subspace.** If a subspace `W` of a representation meets only finitely
+many rational orbits, then one of them is the greatest in the closure order: it meets `W`, and its
+closure contains `W`. The subspace need not be stable under the group. -/
+theorem exists_isGreatest_image_mk {W : Submodule k M}
+    (hW : ((mk : M → VectorOrbit k H M) '' W).Finite) :
+    ∃ O : VectorOrbit k H M, IsGreatest (mk '' (W : Set M)) O := by
+  by_contra! hO
+  -- Each orbit meeting `W` has a polynomial that vanishes on it, but not on all of `W`.
+  have key : ∀ O ∈ (mk : M → VectorOrbit k H M) '' W, ∃ p : SymmetricAlgebra k (Module.Dual k M),
+      (∀ v, mk v = O → SymmetricAlgebra.lift (Module.Dual.eval k M v) p = 0) ∧
+        SymmetricAlgebra.map k W.subtype.dualMap p ≠ 0 := by
+    rintro _ ⟨v, hv, rfl⟩
+    obtain ⟨_, ⟨w, hw, rfl⟩, hle⟩ : ∃ O ∈ (mk : M → VectorOrbit k H M) '' W, ¬O ≤ mk v := by
+      simpa [IsGreatest, upperBounds, Set.mem_image_of_mem mk hv] using hO (mk v)
+    rw [mk_le_mk_iff_forall_lift_eval_eq_zero] at hle
+    push Not at hle
+    obtain ⟨p, hp, hpw⟩ := hle
+    refine ⟨p, fun u hu ↦ ?_, fun h0 ↦ hpw ?_⟩
+    · obtain ⟨g, rfl⟩ := mk_eq_mk_iff.mp hu.symm
+      exact hp g
+    · simpa [h0] using (SymmetricAlgebra.lift_eval_map_dualMap k W.subtype ⟨w, hw⟩ p).symm
+  choose! p hp hp0 using key
+  -- The product of their restrictions to `W` is a nonzero polynomial that vanishes on `W`.
+  refine Finset.prod_ne_zero_iff.mpr (fun O hO ↦ hp0 O (hW.mem_toFinset.mp hO))
+    (SymmetricAlgebra.eq_of_forall_lift_eval_eq fun w ↦ ?_)
+  rw [map_prod, map_zero]
+  refine Finset.prod_eq_zero (hW.mem_toFinset.mpr (Set.mem_image_of_mem mk w.property)) ?_
+  rw [SymmetricAlgebra.lift_eval_map_dualMap]
+  exact hp _ (Set.mem_image_of_mem mk w.property) _ rfl
 
 end VectorOrbit
 
