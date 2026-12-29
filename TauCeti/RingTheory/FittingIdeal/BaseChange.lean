@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.FittingIdeal.Generators
 import Mathlib.RingTheory.Etale.Kaehler
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
@@ -54,6 +55,8 @@ compatible ring isomorphisms of the bases and of the algebras.
 * `TauCeti.fittingIdeal_baseChange`: `Fitt_k(S ⊗[R] M) = Fitt_k(M) S`.
 * `IsBaseChange.fittingIdeal_eq_map`: the same for any base change of `M`, in particular for a
   localization of `M`.
+* `Ideal.fittingIdeal_map_of_injective`: `Fitt_k(I B) = Fitt_k(I) B` for an ideal `I` of `A` with
+  `B ⊗[A] I → B ⊗[A] A` injective.
 * `Submonoid.fittingIdeal_localizedModule`: `Fitt_k(S⁻¹M) = S⁻¹ Fitt_k(M)`.
 * `TauCeti.fittingIdeal_map_eq_bot_iff_lt_finrank`: `Fitt_k(M) K = 0` for a field `K` exactly
   when `k < dim_K K ⊗[R] M`.
@@ -326,6 +329,26 @@ theorem fittingIdeal_zero_ne_bot_iff_isTorsion [IsDomain R] :
     IsLocalizedModule.subsingleton_iff (nonZeroDivisors R) (LocalizedModule.mkLinearMap _ M)]
   exact ⟨fun h m ↦ let ⟨r, hr, h⟩ := h m; ⟨⟨r, hr⟩, h⟩,
     fun h m ↦ let ⟨r, h⟩ := h (x := m); ⟨r, r.property, h⟩⟩
+
+section Ideal
+
+variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+
+/-- If an ideal `I` of `A` stays injective in `B ⊗[A] A` after extension of scalars to `B`, for
+instance if `B` is flat over `A`, then the Fitting ideals of the extended ideal `I B` are the
+extensions of those of `I`. -/
+theorem _root_.Ideal.fittingIdeal_map_of_injective (I : Ideal A) [Module.Finite A I]
+    [Module.Finite B (I.map (algebraMap A B))]
+    (h : Function.Injective (I.subtype.lTensor B)) (k : ℕ) :
+    fittingIdeal B (I.map (algebraMap A B)) k = (fittingIdeal A I k).map (algebraMap A B) := by
+  let f : B ⊗[A] I →ₗ[B] B := (AlgebraTensorModule.rid A B B).toLinearMap ∘ₗ I.subtype.baseChange B
+  have hf : Function.Injective f := (AlgebraTensorModule.rid A B B).injective.comp h
+  have hr : LinearMap.range f = I.map (algebraMap A B) := by
+    rw [Ideal.map_eq_baseChange_map_rid, LinearMap.range_comp, Submodule.baseChange]
+  rw [← fittingIdeal_congr ((LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)),
+    fittingIdeal_baseChange]
+
+end Ideal
 
 section Kaehler
 

@@ -39,6 +39,8 @@ for any finite-dimensional Hopf algebra `H` over a field `k`:
 * `TauCeti.exists_isFrobeniusFunctional_of_hopfAlgebra`: `H` admits a Frobenius functional;
 * `TauCeti.finrank_leftIntegral` and `TauCeti.finrank_rightIntegral`: the spaces of left and right
   integrals in `H` are one-dimensional;
+* `LinearMap.IsFrobeniusFunctional.apply_ne_zero_of_mem_leftIntegral`: a Frobenius functional does
+  not vanish on a nonzero left integral;
 * `TauCeti.exists_isLeftCointegral_apply_eq_one`: every nonzero left integral is normalized by a
   left cointegral;
 * `TauCeti.antipode_bijective`: the antipode of `H` is bijective;
@@ -226,6 +228,14 @@ theorem IsLeftCointegral.isFrobeniusFunctional {φ : Module.Dual k H}
     (hφ : IsLeftCointegral φ) (h0 : φ ≠ 0) : φ.IsFrobeniusFunctional :=
   (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mpr hφ).isFrobeniusFunctional h0
 
+omit [FiniteDimensional k H] in
+/-- A Frobenius functional on a Hopf algebra does not vanish on a nonzero left integral `Λ`: as
+`φ (a * Λ) = ε(a) φ Λ`, otherwise `Λ` would pair to zero with every `a`. -/
+theorem _root_.LinearMap.IsFrobeniusFunctional.apply_ne_zero_of_mem_leftIntegral
+    {φ : Module.Dual k H} (hφ : φ.IsFrobeniusFunctional) {Λ : H} (hΛ : Λ ∈ leftIntegral k H)
+    (hΛ0 : Λ ≠ 0) : φ Λ ≠ 0 := fun h ↦
+  hΛ0 (hφ.eq_zero_of_forall_right fun a ↦ by simp [(mem_leftIntegral_iff.mp hΛ) a, h])
+
 variable (k H)
 
 /-- **Larson–Sweedler Cointegral Theorem (right)**: the space of right cointegrals on a
@@ -305,11 +315,8 @@ left cointegral: there is a left cointegral `φ` with `φ Λ = 1`. -/
 theorem exists_isLeftCointegral_apply_eq_one {Λ : H} (hΛ : Λ ∈ leftIntegral k H) (hΛ0 : Λ ≠ 0) :
     ∃ φ : Module.Dual k H, IsLeftCointegral φ ∧ φ Λ = 1 := by
   obtain ⟨φ, hφ, hφ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (leftCointegrals_ne_bot k H)
-  -- `φ (a * Λ) = ε(a) φ Λ` for every `a`, so `φ Λ = 0` would make `Λ` pair to zero against the
-  -- Frobenius functional `φ`.
-  have hφΛ : φ Λ ≠ 0 := fun h ↦ hΛ0 <|
-    ((mem_leftCointegrals φ).1 hφ |>.isFrobeniusFunctional hφ0).eq_zero_of_forall_right
-      fun a ↦ by simp [(mem_leftIntegral_iff.mp hΛ) a, h]
+  have hφΛ : φ Λ ≠ 0 := ((mem_leftCointegrals φ).1 hφ).isFrobeniusFunctional hφ0
+    |>.apply_ne_zero_of_mem_leftIntegral hΛ hΛ0
   exact ⟨(φ Λ)⁻¹ • φ, (mem_leftCointegrals _).1 (Submodule.smul_mem _ _ hφ), by simp [hφΛ]⟩
 
 /-- **Larson–Sweedler Antipode Bijectivity Theorem**: the antipode of any finite-dimensional Hopf

@@ -71,6 +71,11 @@ def IsUnimodular : Prop := leftIntegral R H = rightIntegral R H
 theorem isUnimodular_iff : IsUnimodular R H ↔ leftIntegral R H = rightIntegral R H :=
   Iff.rfl
 
+/-- A commutative bialgebra is unimodular. -/
+theorem isUnimodular_of_commSemiring (R H : Type*) [CommSemiring R] [CommSemiring H]
+    [Bialgebra R H] : IsUnimodular R H :=
+  Submodule.ext fun t ↦ forall_congr' fun h ↦ by rw [mul_comm]
+
 variable {R H}
 
 theorem mem_leftIntegral_iff {t : H} :
