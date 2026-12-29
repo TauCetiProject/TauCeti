@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.SectionAlgebra
 public import TauCeti.AlgebraicGeometry.RelativeProj.BaseChange.Functoriality
-import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 
 /-!
 # Flat base change of the morphism to the relative `Proj` of the section algebra

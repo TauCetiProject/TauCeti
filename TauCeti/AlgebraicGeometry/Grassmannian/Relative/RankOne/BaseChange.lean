@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Comap.Pullback
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.RankOne.UniversalQuotient
-public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange.Basic
 
 /-!
 # Base change of the identification of `G(1, F)` with `P(F)`
