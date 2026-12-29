@@ -34,6 +34,8 @@ these statements needs `V` to be finite-dimensional.
 ## Main results
 
 * `Module.Basis.isBalancedTriple_span_range`: a basis of `V` spans a balanced triple.
+* `TauCeti.latticeSections_one`: for `V = K(T)` and the triple `(K[T, T⁻¹], A₀, A_∞)`, the space `E`
+  is `K`.
 * `TauCeti.isBalancedTriple_iff_isBaseChange_form`,
   `TauCeti.isBalancedTriple_iff_isBaseChange_zeroLattice` and
   `TauCeti.isBalancedTriple_iff_isBaseChange_inftyLattice`: the triple is balanced exactly when
@@ -78,6 +80,16 @@ theorem _root_.Module.Basis.latticeSections_span_range (b : Module.Basis ι (Rat
   all_goals
     obtain ⟨c, hc⟩ := h i
     exact ⟨algebraMap K _ c, (IsScalarTower.algebraMap_apply K _ (RatFunc K) c).symm.trans hc⟩
+
+variable (K) in
+/-- For the triple `(K[T, T⁻¹], A₀, A_∞)` in `K(T)`, the space `E` consists of the constants. -/
+@[simp]
+theorem latticeSections_one :
+    latticeSections (1 : Submodule (laurentToRatFunc K).range (RatFunc K))
+      (1 : Submodule (regularSubring (0 : K)) (RatFunc K))
+      (1 : Submodule (Place.infty K).integers (RatFunc K)) = 1 := by
+  simpa only [Set.range_unique, Module.Basis.singleton_apply, ← Submodule.one_eq_span] using
+    (Module.Basis.singleton Unit (RatFunc K)).latticeSections_span_range
 
 /-- If `L₀` has a basis over `A₀` which is a `K`-basis of `E`, then `E → L₀ / T L₀` is bijective. -/
 private theorem bijective_latticeSectionsToZeroLattice_of_basis

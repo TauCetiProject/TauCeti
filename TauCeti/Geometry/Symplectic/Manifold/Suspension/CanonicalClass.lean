@@ -51,7 +51,7 @@ in which the line labels and chambers of the suspension
 (`TauCeti.SmoothMappingTorus.`
 `singularKronecker_suspensionCanonicalClass_eq_zero_of_eq_singularHomologyCrossBilinear`). For a
 periodic point `x` of least period `d > 0`, the orbit torus `(ℝ / ℤ) × γ` over its closed orbit `γ`
-is an embedded pseudoholomorphic curve whose class, read with chain coefficients `ℤ`, is minus the
+is an embedded pseudoholomorphic curve whose class, read with chain coefficients `ℤ`, is the
 cross product `[ℝ / ℤ] × [γ]`
 (`TauCeti.SmoothMappingTorus.`
 `uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmostComplexStructure`). So
@@ -275,11 +275,11 @@ theorem singularKronecker_suspensionCanonicalClass_embeddedCurveClass_range_orbi
       (embeddedCurveClass (suspensionAlmostComplexStructure φ hK hs ht)
         (Set.range (orbitTorus φ hx))) = 0 :=
   -- Read with chain coefficients `ℤ`, the class of the orbit torus is the cross product
-  -- `[ℝ / ℤ] × (-[γ])`.
+  -- `[ℝ / ℤ] × [γ]`.
   singularKronecker_suspensionCanonicalClass_eq_zero_of_eq_singularHomologyCrossBilinear hK hs ht G
-    hφ hE hKo (c := -closedOrbitHomologyClass hx)
+    hφ hE hKo (c := closedOrbitHomologyClass hx)
     ((uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus_suspensionAlmostComplexStructure
-      hx hmin).trans (by rw [orbitTorusHomologyClass_def, map_neg]))
+      hx hmin).trans (orbitTorusHomologyClass_def hx))
 
 /-- **Naturality of the canonical class.** Let `ψ` be an orientation-preserving diffeomorphism of a
 second oriented surface `N`, with a periodic, seam-compatible family `K'` of almost complex

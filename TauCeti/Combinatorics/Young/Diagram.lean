@@ -45,9 +45,10 @@ satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_r
 product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).  In
 particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column indices to
 `∑ᵢ (μᵢ choose 2)` (`YoungDiagram.sum_cells_fst_eq_sum_range`,
-`YoungDiagram.sum_cells_snd_eq_sum_range`).  Products and sums over the cells of the transposed
-diagram are products and sums over the cells of the diagram itself with the two coordinates
-exchanged (`YoungDiagram.prod_cells_transpose`).
+`YoungDiagram.sum_cells_snd_eq_sum_range`); the former is also `∑ⱼ (μ'ⱼ choose 2)` over the
+columns (`YoungDiagram.sum_cells_fst_eq_sum_range_choose_colLen`).  Products and sums over the
+cells of the transposed diagram are products and sums over the cells of the diagram itself with
+the two coordinates exchanged (`YoungDiagram.prod_cells_transpose`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -57,7 +58,8 @@ Reading the rows also describes containment: one diagram is contained in another
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
 has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
 locally finite order.  Columns are monotone in
-containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
+containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
+`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
 (`YoungDiagram.card_filter_colLen_eq_rowLen_sub`); in particular its columns all have even length
@@ -82,7 +84,8 @@ by `YoungDiagram.mem_iff_of_colLen_le_one` and counted by
 `YoungDiagram.card_eq_rowLen_of_colLen_le_one`.
 
 Finally, `YoungDiagram.cellContent` is the *content* `j - i` of the cell `(i, j)`, its column index
-minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), the product of
+minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), and so negates the
+sum of the contents of the cells (`YoungDiagram.sum_cellContent_transpose`), the product of
 `n + j - i` over the cells is the same whether the subtraction is truncated or not
 (`YoungDiagram.natCast_prod_cells_add_sub`), and `YoungDiagram.transposeCellsEquiv` identifies the
 cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Deleting the first
@@ -110,6 +113,10 @@ theorem rowLen_pos_iff {μ : YoungDiagram} {i : ℕ} : 0 < μ.rowLen i ↔ i < �
 below the end of the first column. -/
 theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ μ.colLen 0 ≤ i := by
   rw [← Nat.not_lt, ← rowLen_pos_iff, Nat.not_lt, Nat.le_zero]
+
+/-- A column of a Young diagram is empty exactly from the length of its first row on. -/
+theorem colLen_eq_zero_iff {μ : YoungDiagram} {j : ℕ} : μ.colLen j = 0 ↔ μ.rowLen 0 ≤ j := by
+  rw [← rowLen_transpose, rowLen_eq_zero_iff, colLen_transpose]
 
 /-- The lengths of the first `m` rows, read from the last of them to the first, weakly increase. -/
 theorem monotone_rowLen_rev (μ : YoungDiagram) (m : ℕ) :
@@ -302,6 +309,14 @@ theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f :
     ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
   Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
 
+/-- The sum of the row indices of the cells of a Young diagram is `∑ⱼ (μ'ⱼ choose 2)`, where `μ'ⱼ`
+is the length of column `j` and the rows are numbered from `0`. For the diagram of a partition this
+is the statistic `n(μ)` of Macdonald. -/
+theorem sum_cells_fst_eq_sum_range_choose_colLen (μ : YoungDiagram) {N : ℕ}
+    (hN : μ.rowLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.1 = ∑ j ∈ Finset.range N, (μ.colLen j).choose 2 := by
+  simpa using μ.transpose.sum_cells_snd_eq_sum_range (N := N) (by simpa using hN)
+
 /-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
 is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
 list of row lengths, the form in which partial sums enter the dominance order on partitions. -/
@@ -404,6 +419,15 @@ theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]
   exact rowLen_le_of_le (YoungDiagram.transpose_mono h) j
+
+/-- The cells of the skew diagram `μ / ν` number `∑ⱼ (μ'ⱼ - ν'ⱼ)`, summed over any range of
+columns covering `μ`. -/
+theorem sum_range_colLen_tsub_colLen {μ ν : YoungDiagram} (h : ν ≤ μ) {N : ℕ}
+    (hN : μ.rowLen 0 ≤ N) : ∑ j ∈ Finset.range N, (μ.colLen j - ν.colLen j) = μ.card - ν.card := by
+  have hμ := μ.sum_colLen_eq_card hN
+  have hν := ν.sum_colLen_eq_card ((rowLen_le_of_le h 0).trans hN)
+  rw [Fin.sum_univ_eq_sum_range] at hμ hν
+  rw [Finset.sum_tsub_distrib _ fun j _ ↦ colLen_le_of_le h j, hμ, hν]
 
 /-- A row of a Young diagram is at least `k` long exactly when it contains its first `k` cells. -/
 theorem le_rowLen_iff_forall_mem {ν : YoungDiagram} {i k : ℕ} :
@@ -616,6 +640,11 @@ theorem cellContent_mk (i j : ℕ) : cellContent (i, j) = j - i := (rfl)
 @[simp]
 theorem cellContent_swap (c : ℕ × ℕ) : cellContent c.swap = -cellContent c := by
   simp [cellContent_def]
+
+/-- Transposing a Young diagram negates the sum of the contents of its cells. -/
+theorem sum_cellContent_transpose (μ : YoungDiagram) :
+    ∑ c ∈ μ.transpose.cells, cellContent c = -∑ c ∈ μ.cells, cellContent c := by
+  simp only [sum_cells_transpose, cellContent_swap, Finset.sum_neg_distrib]
 
 /-- The product of `n + j - i` over the cells `(i, j)`, with subtraction in the natural numbers, is
 the product of `n` plus the content of the cell, taken in the ring. The factors agree when the

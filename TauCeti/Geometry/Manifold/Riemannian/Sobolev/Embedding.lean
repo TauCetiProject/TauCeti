@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 public import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.Analysis.PDE.Yamabe.Bubble.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Basic
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -18,12 +19,14 @@ import TauCeti.MeasureTheory.Integral.AbsRpow
 Let `M` be a compact boundaryless manifold of dimension `n > 2` with a continuous Riemannian metric
 and volume `dV`. Extending the smooth Sobolev inequality
 (`TauCeti.Manifold.exists_eLpNorm_le_mul_eLpNorm_mgradient_two_add`) by continuity from dense smooth
-functions and composing with `MeasureTheory.Lp.ofExponentLEL` yields the continuous linear inclusion
+functions and composing with `MeasureTheory.Lp.ofExponentLEL` yields the continuous linear value map
 
 `TauCeti.Manifold.SobolevH1.toLpOfLE : H¹(M) →L[ℝ] L^q(M)`
 
 for every `1 ≤ q ≤ 2 n / (n - 2)`, preserving the underlying equivalence class
-(`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). Consequently `toLp w ∈ L^q(M)` for all
+(`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). On a smooth Hausdorff manifold with a `C¹` metric
+this map is injective (`TauCeti.Manifold.SobolevH1.toLpOfLE_injective`). Consequently
+`toLp w ∈ L^q(M)` for all
 `q ≤ 2 n / (n - 2)` (`TauCeti.Manifold.SobolevH1.memLp_toLp`), both `w ↦ ∫ |toLp w| ^ p dV` and
 `v ↦ ∫ |toLp w| ^ (p - 2) (toLp w) (toLp v) dV` are norm-continuous on `H¹(M)` for
 `1 ≤ p ≤ 2 n / (n - 2)` (`TauCeti.Manifold.SobolevH1.continuous_integral_abs_toLp_rpow`,
@@ -52,9 +55,8 @@ section Exponents
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private theorem two_lt_criticalReal (hn : 2 < finrank ℝ E) :
-    2 < (2 * finrank ℝ E / (finrank ℝ E - 2) : ℝ) := by
-  have hn' : (2 : ℝ) < finrank ℝ E := by exact_mod_cast hn
-  rw [lt_div_iff₀ (by linarith)]; linarith
+    2 < (2 * finrank ℝ E / (finrank ℝ E - 2) : ℝ) :=
+  Yamabe.criticalExponent_def _ ▸ Yamabe.two_lt_criticalExponent hn
 
 private theorem one_le_ofReal_critical (hn : 2 < finrank ℝ E) :
     (1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
@@ -101,7 +103,7 @@ private theorem exists_norm_toLp_critical_le (hn : 2 < finrank ℝ E) :
         rw [← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _), ← ENNReal.ofReal_coe_nnreal,
           ← ENNReal.ofReal_mul C.coe_nonneg]; ring_nf
 
-/-- The critical Sobolev inclusion `H¹(M) →L[ℝ] L^{2n/(n-2)}(M)` constructed by completion. -/
+/-- The critical Sobolev map `H¹(M) →L[ℝ] L^{2n/(n-2)}(M)` constructed by completion. -/
 private def toCriticalLpAux (hn : 2 < finrank ℝ E) :
     letI : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
       ⟨one_le_ofReal_critical hn⟩
@@ -116,25 +118,29 @@ private def toCriticalLpAux (hn : 2 < finrank ℝ E) :
           M; ℝ⟯ →ₗ[ℝ] C(M, ℝ)))
     (exists_norm_toLp_critical_le hn)
 
-/-- **The Sobolev embedding on a closed Riemannian manifold.** On a compact manifold without
-boundary of dimension `n > 2` with a continuous Riemannian metric, `H¹(M)` embeds continuously and
-linearly into `L^q(M)` for every `1 ≤ q ≤ 2 n / (n - 2)`, preserving the underlying equivalence
-class (`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). -/
-def toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
+/-- **The Sobolev value map on a closed Riemannian manifold.** On a compact manifold without
+boundary of dimension `n` with a continuous Riemannian metric, this is the continuous linear map
+`H¹(M) →L[ℝ] L^q(M)` for `1 ≤ q ≤ 2 n / (n - 2)`, preserving the underlying equivalence class
+(`TauCeti.Manifold.SobolevH1.coeFn_toLpOfLE`). The bounds on `q` force `n > 2`. On a smooth
+Hausdorff manifold with a `C¹` metric it is injective, hence a Sobolev embedding
+(`TauCeti.Manifold.SobolevH1.toLpOfLE_injective`). -/
+def toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :
     SobolevH1 I M →L[ℝ] Lp ℝ q (riemannianVolume I M) :=
   letI : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
-    ⟨one_le_ofReal_critical hn⟩
-  (Lp.ofExponentLEL ℝ ℝ hq).comp (toCriticalLpAux hn)
+    ⟨(Fact.out : 1 ≤ q).trans hq⟩
+  (Lp.ofExponentLEL ℝ ℝ hq).comp
+    (toCriticalLpAux (Yamabe.two_lt_of_le_ofReal_criticalExponent (one_pos.trans_le Fact.out).ne'
+      (Yamabe.criticalExponent_def _ ▸ hq)))
 
 /-- On a smooth function `u`, the Sobolev embedding into `L^q(M)` gives the `L^q` class of `u`. -/
 @[simp]
-theorem toLpOfLE_ofSmooth {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
+theorem toLpOfLE_ofSmooth {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (u : C^∞⟮I, M; ℝ⟯) :
-    toLpOfLE hn hq (ofSmooth u) = ContinuousMap.toLp q (riemannianVolume I M) ℝ
+    toLpOfLE hq (ofSmooth u) = ContinuousMap.toLp q (riemannianVolume I M) ℝ
         (ContinuousMap.ofClass u) := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
-    ⟨one_le_ofReal_critical hn⟩
+    ⟨(Fact.out : 1 ≤ q).trans hq⟩
   rw [toLpOfLE, ContinuousLinearMap.comp_apply, toCriticalLpAux, liftSmooth_ofSmooth]
   simp only [LinearMap.coe_comp, ContinuousLinearMap.coe_coe, Function.comp_apply]
   refine Lp.ext ?_
@@ -146,79 +152,85 @@ theorem toLpOfLE_ofSmooth {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank �
 /-- Lowering the exponent commutes with `TauCeti.Manifold.SobolevH1.toLpOfLE`. -/
 @[simp]
 theorem ofExponentLEL_toLpOfLE {q r : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ r)]
-    (hn : 2 < finrank ℝ E) (hqr : q ≤ r)
+    (hqr : q ≤ r)
     (hr : r ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (w : SobolevH1 I M) :
-    Lp.ofExponentLEL ℝ ℝ hqr (toLpOfLE hn hr w) = toLpOfLE hn (hqr.trans hr) w := by
+    Lp.ofExponentLEL ℝ ℝ hqr (toLpOfLE hr w) = toLpOfLE (hqr.trans hr) w := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
-    ⟨one_le_ofReal_critical hn⟩
+    ⟨(Fact.out : 1 ≤ r).trans hr⟩
   simp [toLpOfLE]
 
 /-- At `q = 2`, the Sobolev embedding `toLpOfLE` coincides with `toLp`. -/
 @[simp]
-theorem toLpOfLE_two (hn : 2 < finrank ℝ E)
+theorem toLpOfLE_two
     (h2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :
-    toLpOfLE (I := I) (M := M) hn h2 = toLp := by
+    toLpOfLE (I := I) (M := M) h2 = toLp := by
   ext1 w; exact induction_on w (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ by simp
 
-/-- For every `1 ≤ q ≤ 2 n / (n - 2)`, `toLpOfLE hn hq w` has the same underlying function as the
+/-- For every `1 ≤ q ≤ 2 n / (n - 2)`, `toLpOfLE hq w` has the same underlying function as the
 `L²` value `toLp w`. -/
 @[simp]
-theorem coeFn_toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
+theorem coeFn_toLpOfLE {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (w : SobolevH1 I M) :
-    ⇑(toLpOfLE hn hq w) = ⇑(toLp w) := by
+    ⇑(toLpOfLE hq w) = ⇑(toLp w) := by
   have h2 : (2 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
-    ENNReal.ofReal_ofNat 2 ▸ ENNReal.ofReal_le_ofReal (two_lt_criticalReal hn).le
-  have h1 : Lp.ofExponentLEL ℝ ℝ (Fact.out : 1 ≤ q) (toLpOfLE hn hq w) =
+    ENNReal.ofReal_ofNat 2 ▸ ENNReal.ofReal_le_ofReal (two_lt_criticalReal
+      (Yamabe.two_lt_of_le_ofReal_criticalExponent (one_pos.trans_le Fact.out).ne'
+        (Yamabe.criticalExponent_def _ ▸ hq))).le
+  have h1 : Lp.ofExponentLEL ℝ ℝ (Fact.out : 1 ≤ q) (toLpOfLE hq w) =
       Lp.ofExponentLEL ℝ ℝ one_le_two (toLp w) := by
-    rw [ofExponentLEL_toLpOfLE, ← toLpOfLE_two hn h2, ofExponentLEL_toLpOfLE]
+    rw [ofExponentLEL_toLpOfLE, ← toLpOfLE_two h2, ofExponentLEL_toLpOfLE]
   simpa only [Lp.coeFn_ofExponentLEL] using congrArg (fun f : Lp ℝ 1 (riemannianVolume I M) ↦ ⇑f) h1
 
-/-- `toLpOfLE hn hq w` vanishes in `L^q(M)` if and only if `toLp w` vanishes in `L²(M)`. -/
-theorem toLpOfLE_eq_zero_iff_toLp_eq_zero {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
+/-- `toLpOfLE hq w` vanishes in `L^q(M)` if and only if `toLp w` vanishes in `L²(M)`. -/
+theorem toLpOfLE_eq_zero_iff_toLp_eq_zero {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (w : SobolevH1 I M) :
-    toLpOfLE hn hq w = 0 ↔ toLp w = 0 := by
+    toLpOfLE hq w = 0 ↔ toLp w = 0 := by
   rw [Lp.eq_zero_iff_ae_eq_zero, Lp.eq_zero_iff_ae_eq_zero, coeFn_toLpOfLE]
 
 /-- **Integrability up to the critical exponent.** On a closed Riemannian manifold of dimension
 `n > 2`, the value `toLp w` of every `w ∈ H¹(M)` belongs to `L^q(M)` for all
-`q ≤ 2 n / (n - 2)`. -/
-theorem memLp_toLp {q : ℝ≥0∞} (hn : 2 < finrank ℝ E)
+`q ≤ 2 n / (n - 2)`. For `n ≤ 2` the bound leaves only `q = 0`, so `n > 2` is not assumed. -/
+theorem memLp_toLp {q : ℝ≥0∞}
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (w : SobolevH1 I M) :
     MemLp (toLp w) q (riemannianVolume I M) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · exact (Lp.memLp (toLp w)).mono_exponent zero_le_two
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :=
-    ⟨one_le_ofReal_critical hn⟩
-  exact coeFn_toLpOfLE hn le_rfl w ▸ (Lp.memLp (toLpOfLE hn le_rfl w)).mono_exponent hq
+    ⟨one_le_ofReal_critical (Yamabe.two_lt_of_le_ofReal_criticalExponent hq0
+      (Yamabe.criticalExponent_def _ ▸ hq))⟩
+  exact coeFn_toLpOfLE le_rfl w ▸ (Lp.memLp (toLpOfLE le_rfl w)).mono_exponent hq
 
 /-! ### Integral functionals up to the critical exponent -/
 
 /-- For `1 ≤ q ≤ 2 n / (n - 2)`, `∫ |toLp w| ^ q dV` equals the `q`-th power of the `L^q` norm of
-`toLpOfLE hn hq w`. -/
+`toLpOfLE hq w`. -/
 theorem integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (hn : 2 < finrank ℝ E)
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (w : SobolevH1 I M) :
-    ∫ x, |toLp w x| ^ q.toReal ∂riemannianVolume I M = ‖toLpOfLE hn hq w‖ ^ q.toReal := by
-  simpa only [coeFn_toLpOfLE hn hq w, Real.norm_eq_abs] using Lp.integral_norm_rpow_eq_norm_rpow
+    ∫ x, |toLp w x| ^ q.toReal ∂riemannianVolume I M = ‖toLpOfLE hq w‖ ^ q.toReal := by
+  simpa only [coeFn_toLpOfLE hq w, Real.norm_eq_abs] using Lp.integral_norm_rpow_eq_norm_rpow
     (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hq)
-    (toLpOfLE hn hq w)
+    (toLpOfLE hq w)
 
-/-- **Norm continuity of `Lᵖ` moments on `H¹(M)`.** In dimension `n > 2`, for every
-`1 ≤ p ≤ 2 n / (n - 2)` the functional `w ↦ ∫ |toLp w| ^ p dV` is continuous on `H¹(M)`. -/
-theorem continuous_integral_abs_toLp_rpow (hn : 2 < finrank ℝ E) {p : ℝ}
+/-- **Norm continuity of `Lᵖ` moments on `H¹(M)`.** For every `1 ≤ p ≤ 2 n / (n - 2)`, which
+forces the dimension `n` to be greater than `2`, the functional `w ↦ ∫ |toLp w| ^ p dV` is
+continuous on `H¹(M)`. -/
+theorem continuous_integral_abs_toLp_rpow {p : ℝ}
     (hp1 : 1 ≤ p) (hp : p ≤ 2 * finrank ℝ E / (finrank ℝ E - 2)) :
     Continuous fun w : SobolevH1 I M ↦ ∫ x, |toLp w x| ^ p ∂riemannianVolume I M := by
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.2 hp1⟩
   have hp0 : 0 ≤ p := zero_le_one.trans hp1
   have heq (w : SobolevH1 I M) : ∫ x, |toLp w x| ^ p ∂riemannianVolume I M =
-      ‖toLpOfLE hn (ENNReal.ofReal_le_ofReal hp) w‖ ^ p := by
+      ‖toLpOfLE (ENNReal.ofReal_le_ofReal hp) w‖ ^ p := by
     simpa only [ENNReal.toReal_ofReal hp0] using
-      integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hn (ENNReal.ofReal_le_ofReal hp) w
+      integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow (ENNReal.ofReal_le_ofReal hp) w
   simp_rw [heq]
-  exact ((toLpOfLE hn (ENNReal.ofReal_le_ofReal hp)).continuous.norm).rpow_const fun _ ↦ Or.inr hp0
+  exact ((toLpOfLE (ENNReal.ofReal_le_ofReal hp)).continuous.norm).rpow_const fun _ ↦ Or.inr hp0
 
-/-- **Norm continuity of nonlinear `Lᵖ` pairings on `H¹(M)`.** In dimension `n > 2`, for every
-`1 ≤ p ≤ 2 n / (n - 2)` and fixed `w ∈ H¹(M)`, the functional
-`v ↦ ∫ |toLp w| ^ (p - 2) (toLp w) (toLp v) dV` is continuous on `H¹(M)`. -/
-theorem continuous_integral_abs_toLp_rpow_sub_two_mul (hn : 2 < finrank ℝ E) {p : ℝ}
+/-- **Norm continuity of nonlinear `Lᵖ` pairings on `H¹(M)`.** For every
+`1 ≤ p ≤ 2 n / (n - 2)`, which forces the dimension `n` to be greater than `2`, and fixed
+`w ∈ H¹(M)`, the functional `v ↦ ∫ |toLp w| ^ (p - 2) (toLp w) (toLp v) dV` is continuous on
+`H¹(M)`. -/
+theorem continuous_integral_abs_toLp_rpow_sub_two_mul {p : ℝ}
     (hp1 : 1 ≤ p) (hp : p ≤ 2 * finrank ℝ E / (finrank ℝ E - 2)) (w : SobolevH1 I M) :
     Continuous fun v : SobolevH1 I M ↦
       ∫ x, |toLp w x| ^ (p - 2) * toLp w x * toLp v x ∂riemannianVolume I M := by
@@ -231,22 +243,22 @@ theorem continuous_integral_abs_toLp_rpow_sub_two_mul (hn : 2 < finrank ℝ E) {
   have hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2)) :=
     ENNReal.ofReal_le_ofReal hp
   have hg : MemLp (fun x ↦ |toLp w x| ^ (p - 2) * toLp w x) q' μ :=
-    (memLp_toLp hn hq w).abs_rpow_sub_two_mul (q' := q')
+    (memLp_toLp hq w).abs_rpow_sub_two_mul (q' := q')
   let L : SobolevH1 I M →L[ℝ] ℝ :=
-    ((ContinuousLinearMap.mul ℝ ℝ).lpPairing μ q' q (hg.toLp _)).comp (toLpOfLE hn hq)
+    ((ContinuousLinearMap.mul ℝ ℝ).lpPairing μ q' q (hg.toLp _)).comp (toLpOfLE hq)
   refine L.continuous.congr fun v ↦ ?_
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_mul_eq_integral]
   refine integral_congr_ae ?_
   filter_upwards [hg.coeFn_toLp] with x hx
-  rw [hx, coeFn_toLpOfLE hn hq v]
+  rw [hx, coeFn_toLpOfLE hq v]
 
 /-- For `0 < p ≤ 2 n / (n - 2)`, `∫ |toLp w| ^ p dV` is positive if and only if `toLp w ≠ 0`. -/
-theorem integral_abs_toLp_rpow_pos_iff_toLp_ne_zero (hn : 2 < finrank ℝ E) {p : ℝ}
+theorem integral_abs_toLp_rpow_pos_iff_toLp_ne_zero {p : ℝ}
     (hp0 : 0 < p) (hp : p ≤ 2 * finrank ℝ E / (finrank ℝ E - 2)) {w : SobolevH1 I M} :
     0 < ∫ x, |toLp w x| ^ p ∂riemannianVolume I M ↔ toLp w ≠ 0 := by
   have hint : Integrable (fun x ↦ |toLp w x| ^ p) (riemannianVolume I M) := by
     simpa only [ENNReal.toReal_ofReal hp0.le, Real.norm_eq_abs] using
-      (memLp_toLp hn (ENNReal.ofReal_le_ofReal hp) w).integrable_norm_rpow
+      (memLp_toLp (ENNReal.ofReal_le_ofReal hp) w).integrable_norm_rpow
         (ENNReal.ofReal_ne_zero_iff.2 hp0) ENNReal.ofReal_ne_top
   rw [integral_pos_iff_support_of_nonneg_ae (.of_forall fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
     hint, pos_iff_ne_zero, Ne, measure_eq_zero_iff_ae_notMem, Ne, Lp.eq_zero_iff_ae_eq_zero]
@@ -264,11 +276,11 @@ theorem exists_integral_abs_toLp_rpow_rpow_le_mul_norm_sq (hn : 2 < finrank ℝ 
   set p : ℝ := 2 * finrank ℝ E / (finrank ℝ E - 2)
   have hp : 2 < p := two_lt_criticalReal hn
   have : Fact ((1 : ℝ≥0∞) ≤ ENNReal.ofReal p) := ⟨one_le_ofReal_critical hn⟩
-  set S := toLpOfLE (I := I) (M := M) hn (le_refl (ENNReal.ofReal p))
+  set S := toLpOfLE (I := I) (M := M) (le_refl (ENNReal.ofReal p))
   refine ⟨(‖S‖ + 1) ^ 2, by positivity, fun w ↦ ?_⟩
   have hI : ∫ x, |toLp w x| ^ p ∂riemannianVolume I M = ‖S w‖ ^ p := by
     simpa only [ENNReal.toReal_ofReal (by linarith : 0 ≤ p)] using
-      integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow hn (le_refl (ENNReal.ofReal p)) w
+      integral_abs_toLp_rpow_eq_norm_toLpOfLE_rpow (le_refl (ENNReal.ofReal p)) w
   rw [hI, ← Real.rpow_mul (norm_nonneg _), mul_div_cancel₀ _ (by linarith : p ≠ 0), Real.rpow_two,
     ← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _)
@@ -283,26 +295,26 @@ variable [IsManifold I ∞ M] [T2Space M]
 
 /-- On a closed manifold with a `C¹` metric, the Sobolev embedding `H¹(M) →L[ℝ] L^q(M)` is
 injective for every `1 ≤ q ≤ 2 n / (n - 2)`. -/
-theorem toLpOfLE_injective {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
+theorem toLpOfLE_injective {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) :
-    Function.Injective (toLpOfLE (I := I) (M := M) hn hq) :=
+    Function.Injective (toLpOfLE (I := I) (M := M) hq) :=
   (injective_iff_map_eq_zero _).2 fun w hw ↦
     toLp_injective (map_zero (toLp (I := I) (M := M)) ▸
-      (toLpOfLE_eq_zero_iff_toLp_eq_zero hn hq w).1 hw)
+      (toLpOfLE_eq_zero_iff_toLp_eq_zero hq w).1 hw)
 
 @[simp]
-theorem toLpOfLE_eq_zero_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hn : 2 < finrank ℝ E)
+theorem toLpOfLE_eq_zero_iff {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q ≤ ENNReal.ofReal (2 * finrank ℝ E / (finrank ℝ E - 2))) (w : SobolevH1 I M) :
-    toLpOfLE hn hq w = 0 ↔ w = 0 :=
-  map_eq_zero_iff _ (toLpOfLE_injective hn hq)
+    toLpOfLE hq w = 0 ↔ w = 0 :=
+  map_eq_zero_iff _ (toLpOfLE_injective hq)
 
-/-- **Positivity of `Lᵖ` moments on `H¹(M)`.** On a closed manifold of dimension `n > 2` with a
-`C¹` metric, for `0 < p ≤ 2 n / (n - 2)` and `w ∈ H¹(M)`, `0 < ∫ |toLp w| ^ p dV` holds if and only
-if `w ≠ 0`. -/
-theorem integral_abs_toLp_rpow_pos_iff (hn : 2 < finrank ℝ E) {p : ℝ}
+/-- **Positivity of `Lᵖ` moments on `H¹(M)`.** On a closed manifold of dimension `n` with a `C¹`
+metric, for `0 < p ≤ 2 n / (n - 2)`, which forces `n > 2`, and `w ∈ H¹(M)`,
+`0 < ∫ |toLp w| ^ p dV` holds if and only if `w ≠ 0`. -/
+theorem integral_abs_toLp_rpow_pos_iff {p : ℝ}
     (hp0 : 0 < p) (hp : p ≤ 2 * finrank ℝ E / (finrank ℝ E - 2)) {w : SobolevH1 I M} :
     0 < ∫ x, |toLp w x| ^ p ∂riemannianVolume I M ↔ w ≠ 0 := by
-  rw [integral_abs_toLp_rpow_pos_iff_toLp_ne_zero hn hp0 hp, Ne,
+  rw [integral_abs_toLp_rpow_pos_iff_toLp_ne_zero hp0 hp, Ne,
     map_eq_zero_iff _ toLp_injective]
 
 end Injectivity

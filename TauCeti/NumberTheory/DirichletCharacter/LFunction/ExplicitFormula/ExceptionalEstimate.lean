@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.ExplicitFormula.Dyadic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.PerronHeight
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.UniformTransfer
@@ -49,10 +50,7 @@ private theorem halving_error_le {q X T C A : ℝ} {J : ℕ}
   have hL₁ : 1 ≤ log (q * X) := (le_log_iff_exp_le (by linarith)).2
     (exp_one_lt_three.le.trans hqX)
   have hlog2 : 1 / 2 ≤ log 2 := by linarith [log_two_gt_d9]
-  have hlog4 : log 4 ≤ 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
-    norm_num
-    linarith [log_two_lt_d9]
+  have hlog4 := log_four_le_two
   have hlogX := log_le_log (by linarith : 0 < X)
     (le_mul_of_one_le_left (by positivity) (show 1 ≤ q by linarith))
   have hfloor : 1 ≤ ⌊X⌋₊ := Nat.le_floor (by simpa using hX)

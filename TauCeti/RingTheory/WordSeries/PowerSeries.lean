@@ -15,8 +15,9 @@ import Mathlib.Algebra.BigOperators.NatAntidiagonal
 For a one-element alphabet, a word is determined by its length. The ring equivalence
 `TauCeti.WordSeries.powerSeriesEquiv` identifies its coefficient with the coefficient of that
 degree in Mathlib's `PowerSeries`. It preserves constant series and sends the ordinary
-indeterminate to the unique letter. The multiplication comparison identifies the cuts of a
-word with the natural-number antidiagonal, so it respects the formal Cauchy product.
+indeterminate to the unique letter; a polynomial becomes its value at that letter. The
+multiplication comparison identifies the cuts of a word with the natural-number antidiagonal, so it
+respects the formal Cauchy product.
 -/
 
 public section
@@ -86,5 +87,24 @@ def powerSeriesEquiv : PowerSeries R ≃+* WordSeries ι R where
     simpa [Subsingleton.elim i default] using hi
   · intro h
     simp [h]
+
+/-- The power series of a constant one-letter word series is constant. -/
+@[simp] theorem powerSeriesEquiv_symm_C (r : R) :
+    powerSeriesEquiv.symm (C r : WordSeries ι R) = PowerSeries.C r := by
+  rw [RingEquiv.symm_apply_eq, powerSeriesEquiv_C]
+
+/-- The power series of the letter of a one-letter alphabet is the indeterminate. -/
+@[simp] theorem powerSeriesEquiv_symm_X (i : ι) :
+    powerSeriesEquiv.symm (X i : WordSeries ι R) = PowerSeries.X := by
+  rw [RingEquiv.symm_apply_eq, powerSeriesEquiv_X, Unique.eq_default i]
+
+/-- The one-letter word series of a polynomial is the value of the polynomial at the letter. -/
+theorem _root_.Polynomial.powerSeriesEquiv_coe {R : Type*} [CommSemiring R] (p : Polynomial R) :
+    powerSeriesEquiv (p : PowerSeries R) = Polynomial.aeval (X default : WordSeries ι R) p := by
+  have hC : (powerSeriesEquiv (R := R) (ι := ι) : PowerSeries R →+* WordSeries ι R).comp
+      PowerSeries.C = algebraMap R (WordSeries ι R) :=
+    RingHom.ext fun r => by simp [algebraMap_eq_C]
+  simpa [Polynomial.eval₂_C_X_eq_coe, hC, Polynomial.aeval_def] using
+    Polynomial.hom_eval₂ p PowerSeries.C (powerSeriesEquiv (ι := ι)).toRingHom PowerSeries.X
 
 end TauCeti.WordSeries

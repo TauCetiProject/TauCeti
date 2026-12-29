@@ -43,6 +43,11 @@ computed from the curves themselves, and proves the properties that hold for eve
   by the evaluation at the points on `S` is bijective, and then `d([S])` is twice the number of
   points on `S`
   (`TauCeti.SmoothAlmostComplexStructure.two_mul_ncard_eq_of_pointIncidenceSign_ne_zero`).
+  Exceptional spheres have `d([S]) = 0`, so one through one of the points has sign `0`
+  (`TauCeti.SmoothAlmostComplexStructure.pointIncidenceSign_eq_zero_of_mem_exceptionalImages`),
+  and the only images of negative square with nonzero weight are the exceptional spheres, with
+  multiplicity one
+  (`TauCeti.SmoothAlmostComplexStructure.mem_exceptionalImages_of_embeddedCurveWeight_ne_zero`).
   Square-zero tori have `d([S]) = 0`. So a configuration in the class `A` with nonzero weight has
   `d(A) ≤ 2 k` for the number `k` of points, with equality if no point lies on a square-zero
   torus. Hence the count vanishes if `d(A) > 2 k`
@@ -230,6 +235,38 @@ theorem mem_squareZeroTorusImages_or_of_embeddedCurveWeight_ne_zero {m : ℕ} (h
     exact h (embeddedCurveWeight_of_notMem_of_two_le hS (by omega))
   refine ⟨rfl, two_mul_ncard_eq_of_pointIncidenceSign_ne_zero G' fun h0 ↦ h ?_⟩
   rw [embeddedCurveWeight_one_of_notMem hS, h0, SignType.coe_zero]
+
+/-- **An exceptional sphere through one of the points has sign `0`.** -/
+theorem pointIncidenceSign_eq_zero_of_mem_exceptionalImages (hS : S ∈ exceptionalImages J BJ)
+    {i : P} (hi : y i ∈ S) : J.pointIncidenceSign hE y S = 0 := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin 2 → ℂ)) := ⟨by rw [finrank_fin_fun, hE]⟩
+  -- The index of an exceptional sphere is zero, while an image with nonzero sign has index twice
+  -- its number of points.
+  by_contra h
+  have h2 := two_mul_ncard_eq_of_pointIncidenceSign_ne_zero (Fin 2 → ℂ) h
+  rw [apply_self_eq_neg_one_of_mem_exceptionalImages hS,
+    J.intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages (Fin 2 → ℂ) hE hS] at h2
+  have : {i | y i ∈ S}.ncard = 0 := by omega
+  exact ((ncard_eq_zero (toFinite _)).1 this).subset hi
+
+/-- **The only images of negative square that contribute are the exceptional spheres.** An image of
+negative square with nonzero weight in some multiplicity `m ≠ 0` is an exceptional image, and
+`m = 1`. -/
+theorem mem_exceptionalImages_of_embeddedCurveWeight_ne_zero {m : ℕ} (hm : m ≠ 0)
+    (h : embeddedCurveWeight J hE BJ (fun S ↦ J.pointIncidenceSign hE y S) S m ≠ 0)
+    (hS : BJ (embeddedCurveClass J S) (embeddedCurveClass J S) < 0) :
+    S ∈ exceptionalImages J BJ ∧ m = 1 := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (Fin 2 → ℂ)) := ⟨by rw [finrank_fin_fun, hE]⟩
+  obtain hS₀ | ⟨rfl, hn⟩ :=
+    mem_squareZeroTorusImages_or_of_embeddedCurveWeight_ne_zero (Fin 2 → ℂ) hm h
+  · exact absurd (apply_self_eq_zero_of_mem_squareZeroTorusImages hS₀) hS.ne
+  · have hSJ : IsEmbeddedPseudoholomorphicImage J S := by
+      by_contra hSJ
+      rw [embeddedCurveClass_of_not hSJ, map_zero] at hS
+      exact lt_irrefl _ hS
+    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hSJ
+    rw [embeddedCurveClass_range] at hS hn
+    exact ⟨C.range_mem_exceptionalImages_of_apply_self_neg (Fin 2 → ℂ) hE (by omega) hS, rfl⟩
 
 omit [T2Space X] [CompactSpace X] [I.Boundaryless] [FiniteDimensional ℝ E]
   [RiemannianBundle (fun y : X ↦ TangentSpace I y)]

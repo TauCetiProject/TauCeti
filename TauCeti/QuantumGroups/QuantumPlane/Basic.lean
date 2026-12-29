@@ -26,8 +26,9 @@ that algebra maps out of the quantum plane are exactly the pairs `a, b` with `a 
 this is the quotient of the free algebra on `x, y` by the single relation `x y = q y x`.
 
 The construction is made over an arbitrary commutative semiring, so that it covers both the
-quantum plane over a field and its integral form over `ℤ[v, v⁻¹]`. Over `ℂ` it is a module algebra
-for the rank-one quantum group `UqSl2 q`; see `TauCeti.QuantumGroups.QuantumPlane.ModuleAlgebra`.
+quantum plane over a field and its integral form over `ℤ[v, v⁻¹]`. Over `ℂ`, for `q ≠ 0`, it is a
+module algebra for the rank-one quantum group `UqSl2 q`; see
+`TauCeti.QuantumGroups.QuantumPlane.ModuleAlgebra`.
 
 ## Main definitions
 

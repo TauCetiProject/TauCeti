@@ -8,11 +8,15 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Adic
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Two
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Steinberg
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Quotient
 
 /-!
 # The adic Tate symbol `K₂(K) → H²(G_K, ℤ_ℓ(2))`
@@ -43,6 +47,8 @@ of `h_K` to level `ℓʳ` is the Galois symbol modulo `ℓʳ`. No finiteness con
 
 * `TauCeti.adicKummerCup_eq_zero_of_add_eq_one`: the **Steinberg relation** in `H²(G_K, ℤ_ℓ(2))`.
 * `TauCeti.adicTateSymbol_symbol`: `h_K {a, b} = (a) ⌣ (b)`.
+* `TauCeti.tateTwistTwoProj_surjective`, `TauCeti.tateTwistTwoProj_eq_zero_iff`: the reduction
+  `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is surjective with kernel `ℓʳ ℤ_ℓ(2)`.
 * `TauCeti.explicitH2AddEquivContinuousCohomology_explicitCoeff2_adicTateSymbol`: the reduction of
   `h_K` to level `ℓʳ` is the Galois symbol `TauCeti.galoisSymbol` in degree two.
 
@@ -167,6 +173,48 @@ theorem continuous_tateTwistTwoProj (r : ℕ) : Continuous (tateTwistTwoProj ℓ
   (PadicInt.isLocallyConstant_of_pow_nsmul_eq_zero (r := r)
     (DiagonalTensorPower.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _) two_ne_zero)
     (tateTwistTwoProj ℓ K r).toAddMonoidHom).continuous
+
+/-- **The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is surjective.** If `ℓ = 0` in `K`, both sides vanish. -/
+theorem tateTwistTwoProj_surjective (r : ℕ) :
+    Function.Surjective (tateTwistTwoProj ℓ K r) := fun t ↦ by
+  rcases eq_or_ne (ℓ : K) 0 with h | h
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+    have := expChar_of_injective_algebraMap (algebraMap K (SeparableClosure K)).injective ℓ
+    have := subsingleton_rootsOfUnity_prime_pow (R := SeparableClosure K) ℓ r
+    refine ⟨0, ?_⟩
+    rw [map_zero, ← one_nsmul t]
+    exact (DiagonalTensorPower.nsmul_eq_zero (fun _ ↦ Subsingleton.elim _ _) two_ne_zero t).symm
+  have : NeZero (ℓ : K) := ⟨h⟩
+  obtain ⟨x, hx⟩ := PadicTateTwist.exists_span_singleton_eq_top ℓ (SeparableClosure K)
+  obtain ⟨y, rfl⟩ := (tmulPairing_bijective (PadicTateTwist.mem_zmultiples_proj hx r)).surjective t
+  obtain ⟨y, rfl⟩ := PadicTateTwist.proj_surjective r y
+  exact ⟨_, tateTwistTwoProj_tmul r x y⟩
+
+/-- **The kernel of the reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is `ℓʳ ℤ_ℓ(2)`.** -/
+theorem tateTwistTwoProj_eq_zero_iff {r : ℕ} {z : PadicTateTwistTwo ℓ (SeparableClosure K)} :
+    tateTwistTwoProj ℓ K r z = 0 ↔ ∃ w, ℓ ^ r • w = z := by
+  rcases eq_or_ne (ℓ : K) 0 with h | h
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+    have := expChar_of_injective_algebraMap (algebraMap K (SeparableClosure K)).injective ℓ
+    have := PadicTateTwist.subsingleton_of_expChar ℓ (SeparableClosure K)
+    have := (PadicTateTwistTwo.equivTensorProduct ℓ (SeparableClosure K)).toEquiv.subsingleton
+    exact ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun _ ↦ by rw [Subsingleton.elim z 0, map_zero]⟩
+  have : NeZero (ℓ : K) := ⟨h⟩
+  constructor
+  · obtain ⟨x, hx⟩ := PadicTateTwist.exists_span_singleton_eq_top ℓ (SeparableClosure K)
+    -- every element of `ℤ_ℓ(2)` is of the form `x ⊗ y`, for the generator `x` of `ℤ_ℓ(1)`
+    obtain ⟨y, hy⟩ := TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hx
+      (PadicTateTwistTwo.equivTensorProduct ℓ _ z)
+    obtain rfl : PadicTateTwistTwo.tmul ℓ _ x y = z :=
+      (PadicTateTwistTwo.equivTensorProduct ℓ _).injective (by simp [hy])
+    rw [tateTwistTwoProj_tmul,
+      map_eq_zero_iff _ (tmulPairing_bijective (PadicTateTwist.mem_zmultiples_proj hx r)).injective,
+      PadicTateTwist.proj_eq_zero_iff]
+    rintro ⟨w, rfl⟩
+    exact ⟨_, (map_nsmul _ _ _).symm⟩
+  · rintro ⟨w, rfl⟩
+    rw [map_nsmul]
+    exact DiagonalTensorPower.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _) two_ne_zero _
 
 /-- **The adic cup product reduces to the cup product of finite Kummer classes** of every level
 `ℓʳ`. -/

@@ -40,6 +40,8 @@ subspace of affine space, as used for the Slodowy slice `e + ker (ad f)` of an `
 ## Main results
 
 * `SymmetricAlgebra.restrictAffine_ι`: its value on a linear form.
+* `SymmetricAlgebra.restrictAffine_zero`: for `e = 0` it is the map induced by the restriction of
+  linear forms to `V`.
 * `SymmetricAlgebra.lift_restrictAffine` and `SymmetricAlgebra.lift_eval_restrictAffine`: the
   evaluation formulas.
 * `SymmetricAlgebra.algebraMapInv_restrictAffine`: the value at the base point `v = 0` is the
@@ -72,6 +74,12 @@ noncomputable def restrictAffine (e : M) (V : Submodule R M) :
 theorem restrictAffine_def (e : M) (V : Submodule R M) :
     restrictAffine e V = (map R V.dualRestrict).comp (translation (Dual.eval R M e)).toAlgHom :=
   (rfl)
+
+/-- Restriction to a linear subspace `V` is the map induced by `Submodule.dualRestrict V`. -/
+@[simp]
+theorem restrictAffine_zero (V : Submodule R M) : restrictAffine 0 V = map R V.dualRestrict := by
+  ext φ
+  simp [restrictAffine_def]
 
 /-- **Restriction of a linear form** `φ` to `e + V`: the affine function `φ e + φ|_V`. -/
 @[simp]
