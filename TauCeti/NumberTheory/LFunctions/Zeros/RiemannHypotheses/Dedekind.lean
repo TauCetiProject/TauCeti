@@ -36,16 +36,9 @@ theorem dedekindZetaData_generalizedRiemannHypothesis_iff :
       NumberField.ExtendedRiemannHypothesis K := by
   have hfe := dedekindZetaData_hasFunctionalEquation K
   rw [NumberField.extendedRiemannHypothesis_iff, ← dedekindZetaData_continuedL]
-  apply hfe.generalizedRiemannHypothesis_iff_zeroFreeRightOf_continuedL_of_shifts
-    (dedekindZetaData_hasMeromorphicContinuation K).meromorphic
-  · intro μ hμ
-    rw [dedekindZetaData_gammaR] at hμ
-    obtain rfl := Multiset.eq_of_mem_replicate hμ
-    simp
-  · intro ν hν
-    rw [dedekindZetaData_gammaC] at hν
-    obtain rfl := Multiset.eq_of_mem_replicate hν
-    simp
+  exact hfe.generalizedRiemannHypothesis_iff_zeroFreeRightOf_continuedL
+    (dedekindZetaData_hasMeromorphicContinuation K).meromorphic fun s hs ↦
+      dedekindZetaData_gammaFactor_ne_zero K (by linarith)
 
 end TauCeti.LFunctions
 
