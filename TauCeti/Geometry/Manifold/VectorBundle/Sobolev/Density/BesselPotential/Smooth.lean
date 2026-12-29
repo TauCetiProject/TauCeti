@@ -35,6 +35,8 @@ of the Schwartz reconstructions gives density of the smooth sections.
   into the distributional Sobolev space.
 * `TauCeti.SquareChartPartition.tendsto_ofContMDiffSection_of_le`: convergence of smooth sections
   in `H^s` implies convergence in `H^r` for `r ≤ s`.
+* `TauCeti.SquareChartPartition.exists_ofContMDiffSection_eq_of_forall_exists_inclusion_eq`: an
+  element of `H^r` that lifts to arbitrarily high orders is a smooth section.
 * `TauCeti.SquareChartPartition.denseRange_ofContMDiffSection`: that map has dense range.
 * `TauCeti.SquareChartPartition.eq_of_forall_ofContMDiffSection`: continuous functions on
   `H^s × H^t` are determined by their values on pairs of smooth sections.
@@ -120,6 +122,18 @@ theorem tendsto_ofContMDiffSection_of_le {r s : ℝ} (h : r ≤ s) {J : Type*} {
     Tendsto (fun j ↦ A.ofContMDiffSection r (u j)) l (𝓝 (A.ofContMDiffSection r v)) := by
   simpa only [Function.comp_def, inclusion_ofContMDiffSection] using
     ((A.inclusion h).continuous.tendsto _).comp hu
+
+/-- An element of a Sobolev space that lifts to arbitrarily high orders is a smooth section. -/
+theorem exists_ofContMDiffSection_eq_of_forall_exists_inclusion_eq {r : ℝ} {u : A.sobolevSpace r}
+    (hu : ∀ q, ∃ (t : ℝ) (_ : q ≤ t) (h : r ≤ t) (w : A.sobolevSpace t), A.inclusion h w = u) :
+    ∃ v, A.ofContMDiffSection r v = u := by
+  have h : BundleTest.singularSupport I (A.toDistribution r u) = ∅ :=
+    A.forall_memSobolev_iff_singularSupport_eq_empty.1 fun q ↦ by
+      obtain ⟨t, hqt, h, w, rfl⟩ := hu q
+      rw [toDistribution_inclusion]
+      exact (A.memSobolev_toDistribution t w).mono hqt
+  obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 h
+  exact ⟨v, A.toDistribution_injective r (by simp [hv])⟩
 
 /-- Distinct smooth sections give distinct elements of the Sobolev space. -/
 theorem ofContMDiffSection_injective (s : ℝ) : Function.Injective (A.ofContMDiffSection s) := by

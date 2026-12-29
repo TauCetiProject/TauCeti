@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Basic
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Bootstrap
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
-import TauCeti.Geometry.Manifold.Riemannian.CoulombGauge.HarmonicPart
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.CoulombGauge
 
 /-!
 # Compactness of the solutions of the Seiberg–Witten equations modulo gauge
@@ -19,29 +18,33 @@ whose positive half-spinors have complex dimension two. This file proves that th
 Levi-Civita connection are compact modulo gauge, uniformly in the perturbation: if `(A j, ψ j)`
 solve the equations with perturbations `η j`, and `η j⁺ → η₀⁺` in `H^t` with `t > 2`, then after
 gauge transformations a subsequence converges in `H^r`, for any `r < t + 1`, to a smooth solution
-with perturbation `η₀`.
+with perturbation `η₀`. The configurations and the perturbations, including the limit `η₀`, are
+smooth: the space of perturbations is the space of smooth two-forms with the topology of `H^t` on
+the self-dual parts, not its Sobolev completion.
 
 The proof fixes the connection `A'` of one solution and writes `A j = A' + i θ j`.
 
 * A gauge transformation `u` replaces `θ j` by `θ j - 2 (-i dlog u)`. The homotopy class of `u` and
   a factor `exp (i f)` can be chosen so that `θ j` is coclosed and its harmonic part lies in a
   compact parallelotope
-  (`TauCeti.exists_bound_forall_exists_codifferential_sub_smul_circleLogDeriv_eq_zero`).
+  (`TauCeti.SpinCStructure.exists_bound_forall_exists_smul_connection_eq_and_codifferential_eq_zero`).
 * Witten's bound and the elliptic bootstrap then bound `(θ j, ψ j)` in `H^(t + 1)`
   (`SpinCStructure.exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero`).
 * By Rellich's theorem a subsequence converges, and its limit solves the equations and is smooth
   (`TauCeti.SpinCStructure.exists_subseq_tendsto_of_monopoleMap_eq_zero`).
 
-Consequently the set of perturbations for which the equations have a solution is closed, so if the
-moduli space is empty for `η₀`, it is empty for all perturbations close to `η₀`.
+Consequently the set of smooth perturbations for which the equations have a solution is closed in
+this topology, so if the moduli space is empty for a smooth `η₀`, it is empty for all smooth
+perturbations close to `η₀`.
 
 ## Main results
 
 * `TauCeti.SpinCStructure.exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution`: bounds in
   `H^(t + 1)` for Coulomb representatives of all solutions.
-* `TauCeti.SpinCStructure.exists_smul_subseq_tendsto_of_isSolution`: compactness modulo gauge.
+* `TauCeti.SpinCStructure.exists_smul_subseq_tendsto_of_isSolution`: compactness modulo gauge, for
+  smooth perturbations converging to a smooth perturbation.
 * `TauCeti.SpinCStructure.exists_pos_forall_isEmpty_monopoleModuli`: emptiness of the moduli space
-  is an open condition on the perturbation.
+  is an open condition on the smooth perturbation.
 
 ## References
 
@@ -90,8 +93,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [ContinuousFiberNorm (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))]
   {s : SpinCStructure (CoordinateSpace n)
     (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) 4}
@@ -121,37 +122,6 @@ variable {om : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) X (Fin (2 + 2))
     fun x ↦ s.halfSpinorBundle o hQ b ρ hρ 1 x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
   (P₃ : SquareChartPartition κ₃ 𝓘(ℝ, CoordinateSpace n) (selfDual o hQ b →L[ℝ] ℝ)
     fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
-
-omit [ContinuousFiberNorm (CoordinateSpace n)
-    (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
-/-- **Coulomb representatives of configurations.** Relative to a connection form `A'` there are
-bounds `C α`, one for each harmonic one-form `α`, such that every configuration is gauge equivalent
-to one with connection `A' + i θ`, `d*θ = 0` and `|∫ ⟨θ, α⟩| ≤ C α` for all `α`. -/
-private theorem exists_forall_exists_smul_connection_eq [MeasurableSpace X] [BorelSpace X]
-    (om : Manifold.Orientation I₀ X (Fin (2 + 2)))
-    {A' : SmoothForm (𝓘(ℝ, CoordinateSpace n).prod (𝓡 1))
-      (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
-    (hA' : IsConnectionForm A') :
-    ∃ C : harmonicForms om (show 0 + 1 + 3 = 2 + 2 from rfl) → ℝ,
-      ∀ c : s.MonopoleConfiguration o hQ b ρ hρ I₀,
-      ∃ (u : C^∞⟮I₀, X; 𝓡 1, Circle⟯) (θ : SmoothForm I₀ X ℝ 1),
-        (u • c).connection.val = A' +
-          SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ I₀ (𝓡 1))
-            (SmoothForm.mapCoeff realToCircleLieAlgebra θ) ∧
-        SmoothForm.codifferential om (show 0 + 1 + 3 = 2 + 2 from rfl) θ = 0 ∧
-        ∀ α, |∫ x, alternatingFormInner (TangentSpace I₀ x) 1 (θ.val x) (α.val.val x)
-          ∂riemannianVolume I₀ X| ≤ C α := by
-  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) X
-  obtain ⟨C, hC⟩ := exists_bound_forall_exists_codifferential_sub_smul_circleLogDeriv_eq_zero om
-    (show 0 + 1 + 1 + 2 = 2 + 2 from rfl) (show 0 + 1 + 3 = 2 + 2 from rfl) two_pos
-  refine ⟨C, fun c ↦ ?_⟩
-  obtain ⟨θ, hθ, -⟩ :=
-    hA'.existsUnique_eq_add_mpullback_proj_mapCoeff c.connection.isConnectionForm
-  obtain ⟨u, hu, hα⟩ := hC θ
-  refine ⟨u, θ - (2 : ℝ) • u.circleLogDeriv, ?_, hu, hα⟩
-  have h : θ - (2 : ℝ) • u.circleLogDeriv = θ + (-2 : ℝ) • u.circleLogDeriv := by module
-  rw [MonopoleConfiguration.coe_connection_smul, hθ, add_assoc, ← map_add, ← map_add, h]
 
 omit [PathConnectedSpace X] in
 /-- A solution whose connection form is `A` solves the equations at `A`. -/
@@ -194,23 +164,22 @@ theorem exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution
         ‖P₁.ofContMDiffSection (t + 1) (SmoothBundleForm.toContMDiffSection (θ j))‖ ≤ R ∧
           ‖P₂.ofContMDiffSection (t + 1) (u j • c j).spinor‖ ≤ R := by
   borelize X
-  obtain ⟨C, hC⟩ := exists_forall_exists_smul_connection_eq (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
-    om hA'
+  obtain ⟨C, hC⟩ := exists_bound_forall_exists_smul_connection_eq_and_codifferential_eq_zero
+    (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ) om hA'
   choose u θ hu hθ hθC using fun j ↦ hC (c j)
-  have hA'' (j) := hA'.add_mpullback_proj (SmoothForm.mapCoeff realToCircleLieAlgebra (θ j))
   exact ⟨u, θ, hu, hθ, exists_forall_norm_ofContMDiffSection_le_of_monopoleMap_leviCivita_eq_zero
-    hs hom hA' P₁ P₂ P₃ h₂ hA'' (fun j ↦ monopoleMap_eq_zero_of_isSolution
-      ((MonopoleConfiguration.isSolution_smul_iff (u j)).2 (hc j)) (hA'' j) (hu j))
+    hs hom hA' P₁ P₂ P₃ h₂ (fun j ↦ monopoleMap_eq_zero_of_isSolution
+      ((MonopoleConfiguration.isSolution_smul_iff (u j)).2 (hc j)) _ (hu j))
     hθ (fun α hα ↦ ⟨C ⟨α, hα⟩, fun j ↦ hθC j ⟨α, hα⟩⟩) ht hη⟩
 
 include hom in
 /-- **Compactness of the Seiberg–Witten solutions modulo gauge.** On a closed connected oriented
 Riemannian four-manifold with a smooth `Spinᶜ` structure whose positive half-spinors have complex
 dimension two, let `c j` be solutions of the Seiberg–Witten equations for the Levi-Civita
-connection with perturbations `η j`, and let `η j⁺ → η₀⁺` in `H^t` with `t > 2`. Then there are
-gauge transformations `u j`, a subsequence `φ` and a smooth solution `c₀` with perturbation `η₀`
-such that `u j • c (φ j) → c₀` in `H^r`, where `r < t + 1`: the connections differ by `i θ j` with
-`θ j → 0`, and the spinors converge. -/
+connection with smooth perturbations `η j`, and let `η j⁺ → η₀⁺` in `H^t` with `t > 2`, where `η₀`
+is smooth. Then there are gauge transformations `u j`, a subsequence `φ` and a smooth solution `c₀`
+with perturbation `η₀` such that `u j • c (φ j) → c₀` in `H^r`, where `r < t + 1`: the connections
+differ by `i θ j` with `θ j → 0`, and the spinors converge. -/
 theorem exists_smul_subseq_tendsto_of_isSolution
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
     {c : ℕ → s.MonopoleConfiguration o hQ b ρ hρ I₀} {η : ℕ → SmoothForm I₀ X ℝ 2}
@@ -235,14 +204,13 @@ theorem exists_smul_subseq_tendsto_of_isSolution
   obtain ⟨Cη, hCη⟩ := (Metric.isBounded_range_of_tendsto _ hη).exists_norm_le
   obtain ⟨u, θ, hu, hθ, R, hR⟩ := exists_smul_forall_norm_ofContMDiffSection_le_of_isSolution hom
     P₁ P₂ P₃ h₂ hc ht ⟨Cη, fun j ↦ hCη _ ⟨j, rfl⟩⟩ hA'
-  have hA'' (j) := hA'.add_mpullback_proj (SmoothForm.mapCoeff realToCircleLieAlgebra (θ j))
   -- A subsequence converges in `H^q` for some `q` with `r ≤ q` and `2 < q < t + 1`.
   obtain ⟨q, hq, hqt⟩ := exists_between (max_lt hr (show 2 < t + 1 by linarith))
   obtain ⟨hrq, hq₂⟩ := max_lt_iff.1 hq
   obtain ⟨θ₀, ψ₀, φ, hφ, -, hsol₀, hθ₀, hψ₀⟩ := exists_subseq_tendsto_of_monopoleMap_eq_zero
     hs hom (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀) hA' P₁ P₂ P₃
-    rfl hA'' (fun j ↦ monopoleMap_eq_zero_of_isSolution
-      ((MonopoleConfiguration.isSolution_smul_iff (u j)).2 (hc j)) (hA'' j) (hu j))
+    rfl (fun j ↦ monopoleMap_eq_zero_of_isSolution
+      ((MonopoleConfiguration.isSolution_smul_iff (u j)).2 (hc j)) _ (hu j))
     hθ hq₂ hqt ⟨R, fun j ↦ (hR j).1⟩ ⟨R, fun j ↦ (hR j).2⟩
     (P₃.tendsto_ofContMDiffSection_of_le (by linarith) hη)
   have hA₀ := hA'.add_mpullback_proj (SmoothForm.mapCoeff realToCircleLieAlgebra θ₀)
@@ -257,8 +225,8 @@ include hom in
 /-- **Emptiness of the Seiberg–Witten moduli space is an open condition.** On a closed connected
 oriented Riemannian four-manifold with a smooth `Spinᶜ` structure whose positive half-spinors have
 complex dimension two, suppose that the Seiberg–Witten equations for the Levi-Civita connection
-have no solution for the perturbation `η₀`. Then they have none for any perturbation `η` with `η⁺`
-close to `η₀⁺` in `H^t`, `t > 2`. -/
+have no solution for the smooth perturbation `η₀`. Then they have none for any smooth perturbation
+`η` with `η⁺` close to `η₀⁺` in `H^t`, `t > 2`. -/
 theorem exists_pos_forall_isEmpty_monopoleModuli
     (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2) {t : ℝ} (ht : 2 < t) {η₀ : SmoothForm I₀ X ℝ 2}
     (h₀ : IsEmpty (MonopoleModuli o hQ b ρ hρ hs

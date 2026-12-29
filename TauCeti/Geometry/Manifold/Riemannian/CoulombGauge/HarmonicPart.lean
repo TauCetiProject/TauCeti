@@ -7,21 +7,20 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.CircleMapDecomposition
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Projection
+public import TauCeti.Geometry.Manifold.Morse.CWModel
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
-import TauCeti.Geometry.Manifold.Morse.CWModel
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Coulomb gauge with bounded harmonic part
 
-On a closed connected oriented Riemannian manifold `M`, a smooth circle-valued map `u` acts on a
-one-form `a` by the translation `a ↦ a - t (-i dlog u)`, where `t > 0` is the weight of the action.
-Maps `u = exp (i f)` translate by the exact form `t df`, and make `a` coclosed. The remaining
-components of `C^∞(M, U(1))` are the lattice `H¹(M; ℤ)`, and translate the harmonic part of `a`
-by `2πt` times the integral lattice. So every one-form has a coclosed translate whose harmonic
-part has coordinates in `[0, 2πt)` in the integral basis of `H¹_dR(M)`: the harmonic parts of
-these representatives stay in a compact parallelotope, which is the bound on them used in
-compactness theorems for gauge-theoretic equations.
+On a closed connected oriented Riemannian manifold `M` of dimension at least two, a smooth
+circle-valued map `u` acts on a one-form `a` by the translation `a ↦ a - t (-i dlog u)`, where
+`t > 0` is the weight of the action. A map `u = exp (i f)` sends `a` to `a - t df`, and `f` can be
+chosen so that this form is coclosed. The components of `C^∞(M, U(1))` form the lattice `H¹(M; ℤ)`,
+and translate the harmonic part of `a` by `2πt` times the integral lattice. So every one-form has a
+coclosed translate whose harmonic part has coordinates in `[0, 2πt)` in the integral basis of
+`H¹_dR(M)`: the harmonic parts of these representatives stay in a compact parallelotope, which is
+the bound on them used in compactness theorems for gauge-theoretic equations.
 
 ## Main results
 
@@ -54,32 +53,39 @@ variable {n : ℕ} {M : Type} [TopologicalSpace M] [ChartedSpace (CoordinateSpac
   [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] [T2Space M] [CompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] [T2Space M] [CompactSpace M]
   {m l l' : ℕ} (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
   (hkl : 0 + 1 + 1 + l = m) (hkl' : 0 + 1 + l' = m)
 
 /-- The de Rham class of the harmonic part of `-i dlog u` is the class of `-i dlog u`. -/
 theorem harmonicForms.toDeRhamCohomology_harmonicProjection_circleLogDeriv
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓡 1, Circle⟯) :
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
     harmonicForms.toDeRhamCohomology o hkl' (harmonicProjection o hkl hkl' u.circleLogDeriv) =
       u.circleLogDerivClass := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
   obtain rfl : l' = l + 1 := by omega
   rw [ContMDiffMap.circleLogDerivClass_def]
   exact harmonicForms.toDeRhamCohomology_harmonicProjection o hkl hkl' ⟨u.circleLogDeriv, _⟩
 
 /-- **The global Coulomb gauge with bounded harmonic part.** Let `t > 0`. On a closed connected
-oriented Riemannian manifold, every smooth one-form `a` has a translate `a - t (-i dlog u)` by a
-smooth circle-valued map `u` that is coclosed and whose harmonic part has coordinates in
-`[0, 2πt)` in the integral basis of `H¹_dR(M)`. The homotopy class of `u` moves the harmonic part
-into the parallelotope, and a factor `exp (i f)` then makes the form coclosed. -/
+oriented Riemannian manifold of dimension at least two, every smooth one-form `a` has a translate
+`a - t (-i dlog u)` by a smooth circle-valued map `u` that is coclosed and whose harmonic part has
+coordinates in `[0, 2πt)` in the integral basis of `H¹_dR(M)`. The homotopy class of `u` moves the
+harmonic part into the parallelotope, and a factor `exp (i f)` then makes the form coclosed. -/
 theorem exists_codifferential_sub_smul_circleLogDeriv_eq_zero_and_repr_mem_Ico
-    [PathConnectedSpace M] [AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1)]
-    {t : ℝ} (ht : 0 < t) (a : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) :
+    [PathConnectedSpace M] {t : ℝ} (ht : 0 < t) (a : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1) :
+    haveI := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+    haveI : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
+      addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
     ∃ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓡 1, Circle⟯,
       SmoothForm.codifferential o hkl' (a - t • u.circleLogDeriv) = 0 ∧
       ∀ j, (integralBasis 𝓘(ℝ, CoordinateSpace n) M).repr
         (harmonicForms.toDeRhamCohomology o hkl'
           (harmonicProjection o hkl hkl' (a - t • u.circleLogDeriv))) j ∈ Ico 0 (2 * π * t) := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
+    addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
   obtain ⟨x₀⟩ := (inferInstance : Nonempty M)
   -- The product `v` of the based generators brings the class of `t⁻¹ H a` into `[0, 2π)^b`.
   obtain ⟨N, hN⟩ := exists_integralBasis_repr_sub_circleLogDerivClass_mem_Ico
@@ -101,9 +107,9 @@ theorem exists_codifferential_sub_smul_circleLogDeriv_eq_zero_and_repr_mem_Ico
       (a - t • (v * g.circleExp).circleLogDeriv)) =
       t • (t⁻¹ • harmonicForms.toDeRhamCohomology o hkl' (harmonicProjection o hkl hkl' a) -
         v.circleLogDerivClass) := by
-    rw [hsub, map_sub, harmonicProjection_mextDerivₗ, sub_zero, map_sub, map_smul, map_sub,
-      map_smul, harmonicForms.toDeRhamCohomology_harmonicProjection_circleLogDeriv, smul_sub,
-      smul_inv_smul₀ ht.ne']
+    rw [hsub]
+    simp only [map_sub, map_smul, harmonicProjection_mextDerivₗ, sub_zero, smul_sub,
+      harmonicForms.toDeRhamCohomology_harmonicProjection_circleLogDeriv, smul_inv_smul₀ ht.ne']
   rw [hclass, map_smul, _root_.smul_apply, smul_eq_mul, mul_comm (2 * π)]
   exact ⟨mul_nonneg ht.le (hN j).1, mul_lt_mul_of_pos_left (hN j).2 ht⟩
 
@@ -112,10 +118,10 @@ attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianB
 
 include hkl in
 /-- **The global Coulomb gauge with bounded harmonic part, in terms of `L²` pairings.** Let `t > 0`.
-On a closed connected oriented Riemannian manifold there is a bound `C η` for each harmonic
-one-form `η` such that every smooth one-form `a` has a coclosed translate `a - t (-i dlog u)` by a
-smooth circle-valued map `u` with `|∫ ⟨a - t (-i dlog u), η⟩| ≤ C η` for all harmonic `η`. The
-bounds do not depend on `a`. -/
+On a closed connected oriented Riemannian manifold of dimension at least two there is a bound `C η`
+for each harmonic one-form `η` such that every smooth one-form `a` has a coclosed translate
+`a - t (-i dlog u)` by a smooth circle-valued map `u` with `|∫ ⟨a - t (-i dlog u), η⟩| ≤ C η` for
+all harmonic `η`. The bounds do not depend on `a`. -/
 theorem exists_bound_forall_exists_codifferential_sub_smul_circleLogDeriv_eq_zero
     [PathConnectedSpace M] {t : ℝ} (ht : 0 < t) :
     ∃ C : harmonicForms o hkl' → ℝ, ∀ a : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ 1,
@@ -125,6 +131,7 @@ theorem exists_bound_forall_exists_codifferential_sub_smul_circleLogDeriv_eq_zer
           |∫ x, alternatingFormInner (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) 1
             ((a - t • u.circleLogDeriv).val x) (η.val.val x)
             ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M| ≤ C η := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
   have : AddGroup.FG (((singularChains ℤ).obj (.of M)).homology 1) :=
     addGroup_fg_singularHomology_of_isManifold 𝓘(ℝ, CoordinateSpace n) 1
   let e := harmonicFormsEquivDeRhamCohomology o hkl'

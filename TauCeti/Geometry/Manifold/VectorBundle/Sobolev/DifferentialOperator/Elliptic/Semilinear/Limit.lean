@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Rellich.BesselPotential
 
 /-!
@@ -78,20 +77,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     (fun x ↦ V₂ x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-omit [CompactSpace M] in
-/-- An element of a Sobolev space that lifts to arbitrarily high orders is a smooth section. -/
-theorem SquareChartPartition.exists_ofContMDiffSection_eq_of_forall_exists_inclusion_eq
-    [SigmaCompactSpace M] {r : ℝ} {u : A₁.sobolevSpace r}
-    (hu : ∀ q, ∃ (t : ℝ) (_ : q ≤ t) (h : r ≤ t) (w : A₁.sobolevSpace t), A₁.inclusion h w = u) :
-    ∃ v, A₁.ofContMDiffSection r v = u := by
-  have h : BundleTest.singularSupport I₀ (A₁.toDistribution r u) = ∅ :=
-    A₁.forall_memSobolev_iff_singularSupport_eq_empty.1 fun q ↦ by
-      obtain ⟨t, hqt, h, w, rfl⟩ := hu q
-      rw [SquareChartPartition.toDistribution_inclusion]
-      exact (A₁.memSobolev_toDistribution t w).mono hqt
-  obtain ⟨v, hv⟩ := BundleDistribution.singularSupport_eq_empty_iff_exists_contMDiffSection.1 h
-  exact ⟨v, A₁.toDistribution_injective r (by simp [hv])⟩
 
 namespace IsSectionElliptic
 
@@ -216,7 +201,6 @@ theorem exists_ofContMDiffSection_eq_of_semilinear (hL₁e : IsSectionElliptic �
     fun x ↦ by simpa using DFunLike.congr_fun (B₁.ofContMDiffSection_injective _ h₁) x,
     fun x ↦ by simpa using DFunLike.congr_fun (B₂.ofContMDiffSection_injective _ h₂) x⟩
 
-include B₂ in
 /-- **Limits of solutions of first-order elliptic systems with a quadratic nonlinearity.** On a
 compact manifold of dimension `n`, let `(u j, v j)` be smooth solutions of
 `L₁ u = Q₁ (v, v) + f j`, `L₂ v = Q₂ (u, v)` that are bounded in `H^s`, where `L₁` and `L₂` are
@@ -239,6 +223,8 @@ theorem exists_subseq_tendsto_of_semilinear (hL₁e : IsSectionElliptic ⟨L₁,
       Tendsto (fun j ↦ A₂.ofContMDiffSection r (v (φ j))) atTop
         (𝓝 (A₂.ofContMDiffSection r v₀)) := by
   have hr' : (finrank ℝ (CoordinateSpace n) : ℝ) < 2 * r := by simpa using hr
+  obtain ⟨_, ⟨B₂⟩⟩ := exists_squareChartPartition (I := I₀) (F := G₂ →L[ℝ] ℝ)
+    (V := fun x ↦ W₂ x →L[ℝ] DensityBundle I₀ M x)
   obtain ⟨Cu, hu⟩ := hu
   obtain ⟨Cv, hv⟩ := hv
   -- Rellich's theorem gives a subsequence converging in `H^r`.
