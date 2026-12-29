@@ -497,25 +497,6 @@ theorem hochschildHomologyMap_homologyπ (φ : A →ₐ[k] B) (f : M →ₗ[k] N
         (HomologicalComplex.cyclesMap (hochschildChainComplexMap φ f hl hr) n z) :=
   HomologicalComplex.moduleCat_homologyMap_homologyπ _ n z
 
-/-- In degree zero, the map on Hochschild homology applies `f` to representatives in the
-coefficients. -/
-@[simp]
-theorem hochschildHomologyMap_hochschildHomologyZeroMk (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
-    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
-    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (m : M) :
-    hochschildHomologyMap φ f hl hr 0 (hochschildHomologyZeroMk k A M m) =
-      hochschildHomologyZeroMk k B N (f m) := by
-  rw [hochschildHomologyZeroMk_apply, hochschildHomologyZeroMk_apply, hochschildHomologyMap_def]
-  -- not rewrites, since the terms of degree zero of the complexes are the modules of chains only by
-  -- definition
-  refine (HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk _ _ _ _ _).trans ?_
-  congr 2
-  have hf : hochschildChainsMap φ f 0 ((hochschildChainsZeroEquiv k A M).symm m) =
-      (hochschildChainsZeroEquiv k B N).symm (f m) := by
-    rw [hochschildChainsZeroEquiv_symm_apply, hochschildChainsMap_tmul_tprod,
-      hochschildChainsZeroEquiv_symm_apply, Subsingleton.elim (φ ∘ _) isEmptyElim]
-  exact (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr 0) _).trans hf
-
 /-- The identities induce the identity on Hochschild homology. -/
 @[simp]
 theorem hochschildHomologyMap_id
@@ -605,6 +586,19 @@ theorem hochschildChainsZeroEquiv_iCycles_cyclesMap (φ : A →ₐ[k] B) (f : M 
     (LinearMap.congr_fun (hochschildChainComplexMap_f_hom φ f hl hr 0) _)).trans
       (hochschildChainsZeroEquiv_hochschildChainsMap φ f _)
 
+/-- In degree zero, the map on Hochschild homology applies `f` to representatives in the
+coefficients. -/
+@[simp]
+theorem hochschildHomologyMap_hochschildHomologyZeroMk (φ : A →ₐ[k] B) (f : M →ₗ[k] N)
+    (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
+    (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) (m : M) :
+    hochschildHomologyMap φ f hl hr 0 (hochschildHomologyZeroMk k A M m) =
+      hochschildHomologyZeroMk k B N (f m) := by
+  rw [hochschildHomologyZeroMk_apply, hochschildHomologyMap_homologyπ,
+    ← hochschildHomologyZeroMk_hochschildChainsZeroEquiv_iCycles,
+    hochschildChainsZeroEquiv_iCycles_cyclesMap,
+    hochschildChainsZeroEquiv_iCycles_moduleCatCyclesMk]
+
 /-- The image in `HH₀(B, N)` of the class of a cycle over `A` vanishes exactly when the image under
 `f` of the cycle, as an element of `M`, lies in the submodule `[B, N]` spanned by the
 commutators. -/
@@ -624,16 +618,12 @@ theorem hochschildHomologyMap_zero_surjective (φ : A →ₐ[k] B) {f : M →ₗ
     (hf : Function.Surjective f) (hl : ∀ (a : A) (m : M), f (a • m) = φ a • f m)
     (hr : ∀ (a : A) (m : M), f (op a • m) = op (φ a) • f m) :
     Function.Surjective (hochschildHomologyMap φ f hl hr 0) := by
-  have hc : Function.Surjective (hochschildChainsMap φ f 0) := fun y ↦ by
-    obtain ⟨m, hm⟩ := hf (hochschildChainsZeroEquiv k B N y)
-    exact ⟨(hochschildChainsZeroEquiv k A M).symm m, (hochschildChainsZeroEquiv k B N).injective (by
-      rw [hochschildChainsZeroEquiv_hochschildChainsMap, LinearEquiv.apply_symm_apply, hm])⟩
-  have : Epi ((hochschildChainComplexMap φ f hl hr).f 0) :=
-    (ModuleCat.epi_iff_range_eq_top _).2 (by
-      rw [hochschildChainComplexMap_f_hom]; exact LinearMap.range_eq_top.2 hc)
-  rw [hochschildHomologyMap_def]
-  exact (ModuleCat.epi_iff_surjective _).1
-    (HomologicalComplex.epi_homologyMap_of_epi_of_not_rel _ 0 (by simp))
+  have h : hochschildHomologyMap φ f hl hr 0 ∘ hochschildHomologyZeroMk k A M =
+      hochschildHomologyZeroMk k B N ∘ f :=
+    funext (hochschildHomologyMap_hochschildHomologyZeroMk φ f hl hr)
+  refine Function.Surjective.of_comp (g := hochschildHomologyZeroMk k A M) ?_
+  rw [h]
+  exact hochschildHomologyZeroMk_surjective.comp hf
 
 /-- The chain map induced by `φ` and `f` is a quasi-isomorphism exactly when the maps it induces on
 Hochschild homology are bijective. -/

@@ -62,7 +62,7 @@ when their difference is the Hochschild boundary of a chain
 * `TauCeti.hochschildHomologyZeroMk`: the class map `M → HH₀(A, M)`.
 * `TauCeti.quotientBimoduleCommutatorEquivHochschildHomologyZero`: the identification
   `M / [A, M] ≃ HH₀(A, M)`.
-* `TauCeti.hochschildHomologyZeroEquiv`: the identification `M ≃ HH₀(A, M)` for a symmetric
+* `TauCeti.hochschildHomologyZeroEquiv`: the identification `HH₀(A, M) ≃ M` for a symmetric
   bimodule.
 
 ## Main results
@@ -697,6 +697,17 @@ theorem hochschildHomologyZeroMk_apply (m : M) :
         ChainComplex.next_nat_zero (hochschildChainComplex_d_zero_apply _)) :=
   HomologicalComplex.moduleCatHomologyClass_apply _ _ _ _ _
 
+/-- Under `C₀(A, M) ≃ M`, the chain underlying the cycle `m ⊗ ()` is `m`. -/
+theorem hochschildChainsZeroEquiv_iCycles_moduleCatCyclesMk (m : M) :
+    hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0
+      ((hochschildChainComplex k A M).moduleCatCyclesMk ((hochschildChainsZeroEquiv k A M).symm m) 0
+        ChainComplex.next_nat_zero (hochschildChainComplex_d_zero_apply _))) = m :=
+  -- not rewrites, since the term of degree zero of the complex is the module of chains only by
+  -- definition
+  (congrArg (hochschildChainsZeroEquiv k A M)
+    (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans
+      ((hochschildChainsZeroEquiv k A M).apply_symm_apply m)
+
 /-- The class of a cycle of degree zero is the class of the corresponding element of `M`. -/
 theorem hochschildHomologyZeroMk_hochschildChainsZeroEquiv_iCycles
     (z : (hochschildChainComplex k A M).cycles 0) :
@@ -704,11 +715,9 @@ theorem hochschildHomologyZeroMk_hochschildChainsZeroEquiv_iCycles
         (hochschildChainsZeroEquiv k A M ((hochschildChainComplex k A M).iCycles 0 z)) =
       (hochschildChainComplex k A M).homologyπ 0 z := by
   rw [hochschildHomologyZeroMk_apply]
-  refine congrArg _ ((hochschildChainComplex k A M).moduleCat_iCycles_injective 0 ?_)
-  -- not rewrites, since the term of degree zero of the complex is the module of chains only by
-  -- definition
-  exact (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _).trans
-    ((hochschildChainsZeroEquiv k A M).symm_apply_apply _)
+  exact congrArg _ ((hochschildChainComplex k A M).moduleCat_iCycles_injective 0
+    ((hochschildChainsZeroEquiv k A M).injective
+      (hochschildChainsZeroEquiv_iCycles_moduleCatCyclesMk _)))
 
 /-- Every class in `HH₀(A, M)` is the class of an element of `M`. -/
 theorem hochschildHomologyZeroMk_surjective :
@@ -722,22 +731,10 @@ variable (k A M) in
 @[simp]
 theorem ker_hochschildHomologyZeroMk :
     LinearMap.ker (hochschildHomologyZeroMk k A M) = bimoduleCommutator k A M := by
-  have hb : LinearMap.range ((hochschildChainsZeroEquiv k A M).toLinearMap ∘ₗ
-      hochschildBoundary k A M 0) = bimoduleCommutator k A M := by
-    refine le_antisymm ?_ (bimoduleCommutator_le_iff.2 fun a m ↦
-      ⟨m ⊗ₜ tprod k fun _ ↦ a, hochschildChainsZeroEquiv_hochschildBoundary_zero k A M m a⟩)
-    rw [← (bimoduleCommutator k A M).ker_mkQ, LinearMap.range_le_ker_iff]
-    refine hochschildChains_hom_ext fun m a ↦ ?_
-    have ha : a = fun _ ↦ a 0 := funext fun i ↦ congrArg a (Fin.fin_one_eq_zero i)
-    rw [ha]
-    simp [hochschildChainsZeroEquiv_hochschildBoundary_zero, mk_op_smul_eq_mk_smul]
   ext m
-  rw [← hb, LinearMap.mem_range]
-  refine ((hochschildChainComplex k A M).moduleCatHomologyClass_eq_zero_iff _ _ _
-    (ChainComplex.prev ℕ 0) m).trans ?_
-  rw [hochschildChainComplex_d]
-  -- the terms of the complex are the modules of chains by definition
-  exact exists_congr fun y ↦ (hochschildChainsZeroEquiv k A M).eq_symm_apply
+  rw [LinearMap.mem_ker, hochschildHomologyZeroMk_apply,
+    hochschildChainComplex_homologyπ_zero_eq_zero_iff,
+    hochschildChainsZeroEquiv_iCycles_moduleCatCyclesMk]
 
 /-- In `HH₀(A, M)` the elements `m a` and `a m` have the same class. -/
 theorem hochschildHomologyZeroMk_op_smul (a : A) (m : M) :
@@ -777,21 +774,21 @@ variable (k A M) in
 /-- For a symmetric bimodule, such as a commutative algebra with coefficients in itself, Hochschild
 homology in degree zero is the module of coefficients. -/
 noncomputable def hochschildHomologyZeroEquiv [IsCentralScalar A M] :
-    M ≃ₗ[k] hochschildHomology k A M 0 :=
-  LinearEquiv.ofBijective (hochschildHomologyZeroMk k A M)
-    ⟨hochschildHomologyZeroMk_injective, hochschildHomologyZeroMk_surjective⟩
+    hochschildHomology k A M 0 ≃ₗ[k] M :=
+  (LinearEquiv.ofBijective (hochschildHomologyZeroMk k A M)
+    ⟨hochschildHomologyZeroMk_injective, hochschildHomologyZeroMk_surjective⟩).symm
 
 /-- The identification `M ≃ HH₀(A, M)` sends an element to its class. -/
 @[simp]
-theorem hochschildHomologyZeroEquiv_apply [IsCentralScalar A M] (m : M) :
-    hochschildHomologyZeroEquiv k A M m = hochschildHomologyZeroMk k A M m :=
+theorem hochschildHomologyZeroEquiv_symm_apply [IsCentralScalar A M] (m : M) :
+    (hochschildHomologyZeroEquiv k A M).symm m = hochschildHomologyZeroMk k A M m :=
   (rfl)
 
 /-- The identification `HH₀(A, M) ≃ M` sends the class of an element to this element. -/
 @[simp]
-theorem hochschildHomologyZeroEquiv_symm_hochschildHomologyZeroMk [IsCentralScalar A M] (m : M) :
-    (hochschildHomologyZeroEquiv k A M).symm (hochschildHomologyZeroMk k A M m) = m := by
-  rw [LinearEquiv.symm_apply_eq, hochschildHomologyZeroEquiv_apply]
+theorem hochschildHomologyZeroEquiv_hochschildHomologyZeroMk [IsCentralScalar A M] (m : M) :
+    hochschildHomologyZeroEquiv k A M (hochschildHomologyZeroMk k A M m) = m := by
+  rw [← hochschildHomologyZeroEquiv_symm_apply, LinearEquiv.apply_symm_apply]
 
 end HomologyZero
 

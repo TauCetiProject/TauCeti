@@ -139,7 +139,7 @@ variable (k)
 `TauCeti.hochschildHomologyZeroEquiv` for `k` as a bimodule over itself. -/
 noncomputable def hochschildHomologyBaseRingZeroIso :
     hochschildHomology k k k 0 ≅ ModuleCat.of k k :=
-  (hochschildHomologyZeroEquiv k k k).symm.toModuleIso
+  (hochschildHomologyZeroEquiv k k k).toModuleIso
 
 variable {k}
 
@@ -155,7 +155,7 @@ theorem hochschildHomologyBaseRingZeroIso_hom_homologyπ
     hochschildHomologyBaseRingZeroIso]
   -- the morphism underlying the isomorphism attached to a linear equivalence is this equivalence by
   -- definition
-  exact (hochschildHomologyZeroEquiv_symm_hochschildHomologyZeroMk _).trans
+  exact (hochschildHomologyZeroEquiv_hochschildHomologyZeroMk _).trans
     (LinearMap.congr_fun h _)
 
 /-- The Hochschild homology of the base ring vanishes in every positive degree. -/
