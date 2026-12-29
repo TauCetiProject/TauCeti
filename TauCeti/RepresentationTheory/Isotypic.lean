@@ -109,6 +109,15 @@ theorem apply_mem_isotypicComponent (f : IntertwiningMap σ ρ) (w : W) :
     f w ∈ ρ.isotypicComponent σ :=
   range_le_isotypicComponent f ⟨w, rfl⟩
 
+/-- An intertwining map sends isotypic components into isotypic components. -/
+theorem IntertwiningMap.map_mem_isotypicComponent {V' : Type*} [AddCommMonoid V'] [Module k V']
+    {ρ' : Representation k G V'} (f : IntertwiningMap ρ ρ') (σ : Representation k G W) {v : V}
+    (hv : v ∈ ρ.isotypicComponent σ) : f v ∈ ρ'.isotypicComponent σ := by
+  refine (ρ.isotypicComponent_le_iff σ
+    (P := (ρ'.isotypicComponent σ).comap f.toLinearMap)).2 ?_ hv
+  rintro φ _ ⟨w, rfl⟩
+  exact apply_mem_isotypicComponent (f.comp φ) w
+
 variable (ρ) in
 /-- Equivalent representations have the same isotypic component. -/
 theorem isotypicComponent_congr {W' : Type*} [AddCommMonoid W'] [Module k W']

@@ -121,7 +121,9 @@ end ContRepresentation
 
 namespace ContIntertwiningMap
 
-variable {k G V V' W : Type*} [Field k] [Monoid G]
+section CommRing
+
+variable {k G V V' W : Type*} [CommRing k] [Monoid G]
   [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module k V]
   [AddCommGroup V'] [TopologicalSpace V'] [IsTopologicalAddGroup V'] [Module k V']
   [AddCommGroup W] [Module k W]
@@ -131,11 +133,7 @@ variable {k G V V' W : Type*} [Field k] [Monoid G]
 theorem apply_mem_isotypicComponent (f : ContIntertwiningMap π π') (σ : Representation k G W)
     {v : V} (hv : v ∈ π.toRepresentation.isotypicComponent σ) :
     f v ∈ π'.toRepresentation.isotypicComponent σ :=
-  (π.toRepresentation.isotypicComponent_le_iff σ
-    (P := (π'.toRepresentation.isotypicComponent σ).comap f.toIntertwiningMap.toLinearMap)).2
-    (by
-      rintro φ _ ⟨w, rfl⟩
-      exact Representation.apply_mem_isotypicComponent (f.toIntertwiningMap.comp φ) w) hv
+  f.toIntertwiningMap.map_mem_isotypicComponent σ hv
 
 /-- **The isotypic block** of a continuous intertwining map at `σ`: its restriction to the
 `σ`-isotypic components. -/
@@ -161,30 +159,6 @@ theorem isotypicMap_comp {V'' : Type*} [AddCommGroup V''] [TopologicalSpace V'']
     (f.comp g).isotypicMap σ = f.isotypicMap σ ∘L g.isotypicMap σ :=
   ContinuousLinearMap.ext fun _ ↦ Subtype.ext rfl
 
-/-- **Intertwining maps are block diagonal.** The isotypic decompositions of the source and the
-target turn a continuous intertwining map into the product of its isotypic blocks. -/
-theorem isotypicEquivPi_apply_eq_piMap [IsSemisimpleRing k[G]] [ContinuousConstSMul k V]
-    [ContinuousConstSMul k V'] {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
-    [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)}
-    (hσ : Representation.IsCompleteIrreducibleFamily σ) (f : ContIntertwiningMap π π') (v : V) :
-    π'.isotypicEquivPi hσ (f v) =
-      ContinuousLinearMap.piMap (fun i ↦ f.isotypicMap (σ i)) (π.isotypicEquivPi hσ v) := by
-  obtain ⟨x, rfl⟩ := (π.isotypicEquivPi hσ).symm.surjective v
-  rw [ContinuousLinearEquiv.apply_symm_apply, ← ContinuousLinearEquiv.eq_symm_apply]
-  simp
-
-/-- The isotypic decompositions conjugate a continuous intertwining map to the product of its
-isotypic blocks: `ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap` as an equation of continuous
-linear maps. -/
-theorem isotypicEquivPi_comp [IsSemisimpleRing k[G]] [ContinuousConstSMul k V]
-    [ContinuousConstSMul k V'] {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
-    [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)}
-    (hσ : Representation.IsCompleteIrreducibleFamily σ) (f : ContIntertwiningMap π π') :
-    (π'.isotypicEquivPi hσ : V' →L[k] _) ∘L f.toContinuousLinearMap =
-      ContinuousLinearMap.piMap (fun i ↦ f.isotypicMap (σ i)) ∘L
-        (π.isotypicEquivPi hσ : V →L[k] _) :=
-  ContinuousLinearMap.ext fun v ↦ f.isotypicEquivPi_apply_eq_piMap hσ v
-
 /-- The blocks of an intertwining map at equivalent representations agree, on the common isotypic
 component. -/
 theorem ofEq_comp_isotypicMap {W' : Type*} [AddCommGroup W'] [Module k W']
@@ -195,5 +169,40 @@ theorem ofEq_comp_isotypicMap {W' : Type*} [AddCommGroup W'] [Module k W']
       f.isotypicMap τ ∘L (ContinuousLinearEquiv.ofEq _ _
         (π.toRepresentation.isotypicComponent_congr e) : _ →L[k] _) :=
   ContinuousLinearMap.ext fun _ ↦ Subtype.ext rfl
+
+end CommRing
+
+section Field
+
+variable {k G V V' : Type*} [Field k] [Monoid G] [IsSemisimpleRing k[G]]
+  [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module k V]
+  [ContinuousConstSMul k V]
+  [AddCommGroup V'] [TopologicalSpace V'] [IsTopologicalAddGroup V'] [Module k V']
+  [ContinuousConstSMul k V']
+  {π : ContRepresentation k G V} {π' : ContRepresentation k G V'}
+
+/-- **Intertwining maps are block diagonal.** The isotypic decompositions of the source and the
+target turn a continuous intertwining map into the product of its isotypic blocks. -/
+theorem isotypicEquivPi_apply_eq_piMap {ι : Type*} [Fintype ι] {W : ι → Type*}
+    [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)}
+    (hσ : Representation.IsCompleteIrreducibleFamily σ) (f : ContIntertwiningMap π π') (v : V) :
+    π'.isotypicEquivPi hσ (f v) =
+      ContinuousLinearMap.piMap (fun i ↦ f.isotypicMap (σ i)) (π.isotypicEquivPi hσ v) := by
+  obtain ⟨x, rfl⟩ := (π.isotypicEquivPi hσ).symm.surjective v
+  rw [ContinuousLinearEquiv.apply_symm_apply, ← ContinuousLinearEquiv.eq_symm_apply]
+  simp
+
+/-- The isotypic decompositions conjugate a continuous intertwining map to the product of its
+isotypic blocks: `ContIntertwiningMap.isotypicEquivPi_apply_eq_piMap` as an equation of continuous
+linear maps. -/
+theorem isotypicEquivPi_comp {ι : Type*} [Fintype ι] {W : ι → Type*}
+    [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)] {σ : ∀ i, Representation k G (W i)}
+    (hσ : Representation.IsCompleteIrreducibleFamily σ) (f : ContIntertwiningMap π π') :
+    (π'.isotypicEquivPi hσ : V' →L[k] _) ∘L f.toContinuousLinearMap =
+      ContinuousLinearMap.piMap (fun i ↦ f.isotypicMap (σ i)) ∘L
+        (π.isotypicEquivPi hσ : V →L[k] _) :=
+  ContinuousLinearMap.ext fun v ↦ f.isotypicEquivPi_apply_eq_piMap hσ v
+
+end Field
 
 end ContIntertwiningMap
