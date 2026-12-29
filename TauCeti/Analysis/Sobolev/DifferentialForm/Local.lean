@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 
 /-!
 # Locality of the weak exterior derivative
@@ -117,9 +118,9 @@ open Set
 theorem HasWeakExtDerivOn.ae_eq_zero_of_notMem_tsupport (h : HasWeakExtDerivOn μ Ω u w) :
     ∀ᵐ x ∂μ.restrict Ω, x ∉ tsupport u → w x = 0 := by
   let U : Opens V := ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl⟩
-  have hu : u =ᵐ[μ.restrict (↑(Ω ⊓ U) : Set V)] 0 := by
-    filter_upwards [ae_restrict_mem (Ω ⊓ U).isOpen.measurableSet] with x hx
-    exact image_eq_zero_of_notMem_tsupport hx.2
+  have hu : u =ᵐ[μ.restrict (↑(Ω ⊓ U) : Set V)] 0 :=
+    ae_restrict_of_ae_restrict_of_subset inter_subset_right
+      (ae_restrict_compl_eq_zero_of_tsupport_subset (f := u) subset_rfl)
   have hw := ((h.mono inf_le_left).congr_ae hu).ae_eq hasWeakExtDerivOn_zero
   rw [ae_restrict_iff' Ω.isOpen.measurableSet]
   filter_upwards [ae_imp_of_ae_restrict hw] with x hx hxΩ hxu
@@ -136,12 +137,9 @@ theorem HasWeakExtDerivOn.indicator_of_tsupport_subset (h : HasWeakExtDerivOn μ
   · exact ⟨Ω, hx, h.congr_ae_deriv (indicator_ae_eq_restrict Ω.isOpen.nullMeasurableSet).symm⟩
   let U : Opens V := ⟨(tsupport u)ᶜ, (isClosed_tsupport u).isOpen_compl⟩
   refine ⟨U, fun hxu ↦ hx (hs hxu), (hasWeakExtDerivOn_zero.congr_ae ?_).congr_ae_deriv ?_⟩
-  · filter_upwards [ae_restrict_mem U.isOpen.measurableSet] with y hy
-    exact (image_eq_zero_of_notMem_tsupport hy).symm
-  · filter_upwards [ae_restrict_mem U.isOpen.measurableSet,
-      ae_restrict_of_ae (ae_imp_of_ae_restrict h.ae_eq_zero_of_notMem_tsupport)] with y hy hw
-    by_cases hyΩ : y ∈ Ω
-    · rw [indicator_of_mem hyΩ, hw hyΩ hy, Pi.zero_apply]
-    · rw [indicator_of_notMem hyΩ, Pi.zero_apply]
+  · exact (ae_restrict_compl_eq_zero_of_tsupport_subset (f := u) subset_rfl).symm
+  · refine (indicator_ae_eq_zero_of_restrict_ae_eq_zero Ω.isOpen.measurableSet ?_).symm
+    rw [Measure.restrict_comm Ω.isOpen.measurableSet]
+    exact (ae_restrict_iff' U.isOpen.measurableSet).2 h.ae_eq_zero_of_notMem_tsupport
 
 end TauCeti
