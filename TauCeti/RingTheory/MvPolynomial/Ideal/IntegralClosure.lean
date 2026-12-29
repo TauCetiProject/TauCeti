@@ -26,17 +26,17 @@ is again a monomial ideal, so it is determined by the lattice points of the Newt
 polynomial is integral over `I` exactly when its Newton polytope lies in the Newton polyhedron of
 `I`.
 
-The *theorem of Reid, Roberts and Vitulli* says that in `d` variables only the first `d - 1` powers
-have to be tested: if `I, I ^ 2, …, I ^ (d - 1)` are integrally closed, so are all powers of `I`.
-In one variable the hypothesis is empty; in two variables it only asks that `I` be integrally
-closed.
+The *theorem of Reid, Roberts and Vitulli* says that in `d` variables over a reduced ring only the
+first `d - 1` powers have to be tested: if `I, I ^ 2, …, I ^ (d - 1)` are integrally closed, so are
+all powers of `I`. In one variable the condition on the powers is empty; in two variables it only
+asks that `I` be integrally closed.
 
 ## Method
 
 If `X ^ s` satisfies an equation of degree `d` over `I`, the coefficient of `X ^ (d • s)` in it
-shows that `X ^ (n • s) ∈ I ^ n` for some `0 < n ≤ d`. That the integral closure is monomial comes
-from the description of the integral closure of the Rees algebra of a monomial ideal in the algebra
-of a submonoid of a torsion-free group
+shows that `X ^ (n • s) ∈ I ^ n` for some `0 < n ≤ d`. That the integral closure is monomial over a
+reduced ring comes from the description of the integral closure of the Rees algebra of a monomial
+ideal in the algebra of a submonoid of a torsion-free group
 (`AddMonoidAlgebra.isIntegral_reesAlgebra_ideal_span_of'_image_iff`), applied to
 `σ →₀ ℕ ⊆ σ →₀ ℤ`.
 
@@ -57,7 +57,8 @@ exponents, so one of them, `a`, has weight at least `1`. Removing one copy of it
   integral closure of `I` are the lattice points of the Newton polyhedron of `I`.
 * `Ideal.IsMonomial.mem_integralClosure_iff_newtonPolytope_subset`: over a reduced ring, `f` is
   integral over `I` if and only if its Newton polytope lies in the Newton polyhedron of `I`.
-* `Ideal.IsMonomial.integralClosure_pow_eq_self`: the theorem of Reid, Roberts and Vitulli.
+* `Ideal.IsMonomial.integralClosure_pow_eq_self`: the theorem of Reid, Roberts and Vitulli, for
+  monomial ideals in finitely many variables over a reduced ring.
 
 ## References
 
@@ -265,9 +266,10 @@ private theorem exists_one_le_of_linearIndepOn [Finite σ] {κ : Type*} [Fintype
     rw [Finset.sum_const, nsmul_one] at this
     exact absurd (hsum.trans_lt this) (not_lt.2 (by exact_mod_cast hcard))
 
-/-- The inductive step in the theorem of Reid, Roberts and Vitulli: if `I ^ n` is integrally closed
-and `n + 1` is at least the number of variables, every monomial integral over `I ^ (n + 1)` is the
-product of a monomial of `I` and a monomial integral over `I ^ n`, hence lies in `I ^ (n + 1)`. -/
+/-- The inductive step in the theorem of Reid, Roberts and Vitulli, for a proper monomial ideal `I`:
+if `I ^ n` is integrally closed and `n + 1` is at least the number of variables, every monomial
+integral over `I ^ (n + 1)` is the product of a monomial of `I` and a monomial integral over
+`I ^ n`, hence lies in `I ^ (n + 1)`. -/
 private theorem IsMonomial.monomial_mem_pow_of_mem_integralClosure [Finite σ] (hI : I.IsMonomial)
     (hI0 : (1 : MvPolynomial σ R) ∉ I) {n : ℕ} (hn : Nat.card σ ≤ n + 1)
     (ih : (I ^ n).integralClosure ≤ I ^ n) {s : σ →₀ ℕ}
