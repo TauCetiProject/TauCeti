@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Subgroup.Stabilizer.Torsion
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient.RationalChernClass
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Orbifold.ChernClass
 
@@ -37,10 +38,12 @@ variation over the whole of such a chamber.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsMomentMap.isTorsionOnStabilizers_of_differential_surjective`: every
-  character is torsion on the stabilizers of a regular level of a proper moment map.
-* `TauCeti.SmoothTwoForm.IsMomentMap.borelAreaHom_gaussManinTransport_basicClass_eq_rational`: the
-  variation formula.
+The results are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
+
+* `isTorsionOnStabilizers_of_differential_surjective`: every character is torsion on the
+  stabilizers of a regular level of a proper moment map.
+* `borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernClass`: the variation
+  formula.
 
 ## References
 
@@ -91,13 +94,11 @@ theorem isTorsionOnStabilizers_of_differential_surjective {κ : Type*}
     (hi₀ : Manifold.IsSmoothEmbedding I' J ∞ i₀) (hi₀G : ∀ (g : G) p, i₀ (g • p) = g • i₀ p)
     (hi₀μ : range i₀ = μ ⁻¹' {c₀}) (χ : G →ₜ* Circle) : IsTorsionOnStabilizers P₀ χ := by
   have := hi₀.isEmbedding.t2Space
-  have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
-    hi₀.isEmbedding.isInducing (hi₀μ.trans (b.preimage_singleton_eq_preimage_apply μ c₀))
-  exact .of_isotropy_eq_bot I I' (fun p ↦ le_bot_iff.1 <|
-    (isotropy_fundamental_le_of_map_smul
-      ((hi₀.contMDiff p).mdifferentiableAt (by simp)) (hi₀G · p)).trans
-        (h.isotropy_eq_bot_of_differential_surjective
-          (hreg _ (hi₀μ.subset (mem_range_self p)))).le) χ
+  have : CompactSpace P₀ :=
+    b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
+  exact .of_isotropy_eq_bot I I' (h.isotropy_fundamental_eq_bot_of_forall_differential_surjective
+    (hi₀.contMDiff.mdifferentiable (by simp)) hi₀G
+      fun p ↦ hreg _ (hi₀μ.subset (mem_range_self p))) χ
 
 variable [I.Boundaryless] [BoundarylessManifold J M] [I'.Boundaryless]
   {P₁ : Type} [TopologicalSpace P₁] [ChartedSpace H' P₁] [IsManifold I' ∞ P₁] [MulAction G P₁]
@@ -125,7 +126,7 @@ class `z ∈ H₂((N × P₀) ⧸ G; ℤ)`
 where the basic classes are integrated after pullback to `N × P₀`, the class
 `c₁^ℚ(P₀, χ) ∈ H²(P₀ ⧸ G; ℚ)` is the rational first Chern class of the orbifold line bundle
 `P₀ ×_χ ℂ`, and `q : (N × P₀) ⧸ G → P₀ ⧸ G` is induced by the second projection. -/
-theorem borelAreaHom_gaussManinTransport_basicClass_eq_rational
+theorem borelAreaHom_gaussManinTransport_basicClass_eq_sub_rationalFirstChernClass
     (hμG : ∀ (g : G) x, μ (g • x) = μ x) {κ : Type*}
     (b : Module.Basis κ ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
     (hreg : ∀ x, μ x ∈ segment ℝ c₀ c₁ → Surjective (h.differential x))
@@ -144,8 +145,8 @@ theorem borelAreaHom_gaussManinTransport_basicClass_eq_rational
     haveI : Finite κ := Module.Finite.finite_basis b
     haveI := hμp.sigmaCompactSpace
     haveI := hi₀.isEmbedding.t2Space
-    haveI : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
-      hi₀.isEmbedding.isInducing (hi₀μ.trans (b.preimage_singleton_eq_preimage_apply μ c₀))
+    haveI : CompactSpace P₀ :=
+      b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
     haveI := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
     haveI := properSMul_of_compactSpace G N
@@ -171,8 +172,8 @@ theorem borelAreaHom_gaussManinTransport_basicClass_eq_rational
   have : Finite κ := Module.Finite.finite_basis b
   have := hμp.sigmaCompactSpace
   have := hi₀.isEmbedding.t2Space
-  have : CompactSpace P₀ := hμp.compactSpace_of_isInducing_of_range_eq
-    hi₀.isEmbedding.isInducing (hi₀μ.trans (b.preimage_singleton_eq_preimage_apply μ c₀))
+  have : CompactSpace P₀ :=
+    b.compactSpace_of_isInducing_of_range_eq hμp hi₀.isEmbedding.isInducing hi₀μ
   have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := P₀) ∞
   have := ContMDiffSMul.continuousSMul (I := I) (I' := J') (G := G) (M := N) ∞
   have := properSMul_of_compactSpace G N

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker.Integral
-public import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Quotient
 public import TauCeti.Topology.VectorBundle.Associated.Circle.OrbitSpace.Rational
 
@@ -26,14 +25,13 @@ pulls back to `M ⧸ G` as the rational image of the integral first Chern class 
 
 `⟨c₁^ℚ(X, χ), (a ⧸ G)_* z⟩ = ⟨c₁(M ×_χ ℂ), z⟩`
 
-on the image of every class `z ∈ H₂(M ⧸ G; ℤ)`. It also shows that for a locally free action on a
-compact manifold every character is torsion on the stabilizers, so that every orbifold line bundle
-of a character has a rational first Chern class.
+on the image of every class `z ∈ H₂(M ⧸ G; ℤ)`. For a locally free action on a compact manifold `X`
+every character is torsion on the stabilizers
+(`TauCeti.IsTorsionOnStabilizers.of_isotropy_eq_bot`), so that every orbifold line bundle of a
+character has a rational first Chern class.
 
 ## Main results
 
-* `TauCeti.IsTorsionOnStabilizers.of_isotropy_eq_bot`: for a locally free action of a compact Lie
-  group on a compact manifold, every character is torsion on the stabilizers.
 * `ProperSMul.singularCohomologyMap_rationalFirstChernClass_eq`: the pullback to `M ⧸ G`.
 * `ProperSMul.integralKronecker_rationalFirstChernClass`: the values on classes from `M ⧸ G`.
 
@@ -60,20 +58,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {H' : Type} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M]
-
-variable (I I') in
-/-- **Locally free actions.** If a compact Lie group acts smoothly on a compact Hausdorff manifold
-with trivial isotropy algebras, its stabilizers are finite, and every continuous character is
-torsion on them. -/
-theorem TauCeti.IsTorsionOnStabilizers.of_isotropy_eq_bot [CompactSpace M] [T2Space M]
-    (h : ∀ x : M, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) (χ : G →ₜ* Circle) :
-    IsTorsionOnStabilizers M χ := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := ContMDiffSMul.continuousSMul (I := I) (I' := I') (G := G) (M := M) ∞
-  have := properSMul_of_compactSpace G M
-  exact .of_finite_stabilizer
-    (fun x ↦ (ProperSMul.finite_stabilizer_of_isotropy_eq_bot I (h x)).to_subtype) χ
 
 namespace ProperSMul
 

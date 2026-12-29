@@ -39,6 +39,8 @@ coefficients, `TauCeti.OrbitCircle.rationalFirstChernClass`.
 ## Main definitions and results
 
 * `TauCeti.OrbitCircle.firstChernClass`: the first Chern class of the line of `χ` over `X ⧸ G`.
+* `TauCeti.OrbitCircle.firstChernClass_eq_characterFirstChernClass`: it is the class of the identity
+  character of the principal circle bundle `X ×_χ U(1)`.
 * `TauCeti.OrbitCircle.firstChernClass_mul`, `TauCeti.OrbitCircle.firstChernClass_one`,
   `TauCeti.OrbitCircle.firstChernClass_pow`, `TauCeti.OrbitCircle.firstChernClass_inv`: its
   dependence on `χ`.
@@ -78,7 +80,7 @@ def firstChernClass (hχ : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1) :
 
 /-- The first Chern class of `χ` over the orbit space is the class of the identity character of the
 principal circle bundle `X ×_χ U(1)`. -/
-private theorem firstChernClass_eq_characterFirstChernClass
+theorem firstChernClass_eq_characterFirstChernClass
     (hχ : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1) :
     letI := fiberBundle hχ
     haveI := principalBundle hχ
@@ -87,6 +89,12 @@ private theorem firstChernClass_eq_characterFirstChernClass
   letI := fiberBundle hχ
   haveI := principalBundle hχ
   (PrincipalBundle.characterFirstChernClass_id (Fiber X χ)).symm
+
+/-- The first Chern class over the orbit space depends only on the character. -/
+theorem firstChernClass_congr (e : χ = ψ) (hχ : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1)
+    (hψ : ∀ x : X, ∀ s ∈ stabilizer G x, ψ s = 1) : firstChernClass hχ = firstChernClass hψ := by
+  subst e
+  rfl
 
 /-- **Circle bundles with a map of weight `χ` have the class of `χ`.** Let `Q` be a principal circle
 bundle over `X ⧸ G` with a continuous map `φ : X → Q` over the orbit projection such that
@@ -139,16 +147,18 @@ theorem singularCohomologyMap_firstChernClass_eq_characterFirstChernClass
       PrincipalBundle.characterFirstChernClass P χ := by
   let := fiberBundle hχ
   have := principalBundle hχ
+  -- The map `p ↦ [F(p), 1]` from the fibres of `P` to those of `X ×_χ U(1)`.
+  let φ (b : B) (p : P b) : Fiber X χ (f b) :=
+    ⟨mk χ (F ⟨b, p⟩) 1, (proj_mk _ _).trans (hFf ⟨b, p⟩)⟩
+  have hφ (b : B) (p : P b) : (φ b p).val = mk χ (F ⟨b, p⟩) 1 := rfl
   rw [firstChernClass_eq_characterFirstChernClass]
   refine PrincipalBundle.singularCohomologyMap_characterFirstChernClass_of_equivariant P
-    (Fiber X χ) (φ := fun b p ↦ ⟨mk χ (F ⟨b, p⟩) 1, (proj_mk _ _).trans (hFf ⟨b, p⟩)⟩) (θ := χ)
-    (fun b p g ↦ ?_) (fun _ ↦ rfl) ?_
+    (Fiber X χ) (φ := φ) (θ := χ) (fun b p g ↦ ?_) (fun _ ↦ rfl) ?_
   · refine Subtype.ext ?_
     have h : F ⟨b, op g • p⟩ = g⁻¹ • F ⟨b, p⟩ := hFG g ⟨b, p⟩
-    rw [MapFiber.coe_smul proj_smul]
-    change mk χ (F ⟨b, op g • p⟩) 1 = op (χ g) • mk χ (F ⟨b, p⟩) 1
-    rw [h, mk_smul_left, op_smul_mk, map_inv, inv_inv, one_mul, mul_one]
-  · exact hF.totalSpaceMk_orbitCircle continuous_const fun _ ↦ rfl
+    rw [MapFiber.coe_smul proj_smul, hφ, hφ, h, mk_smul_left, op_smul_mk, map_inv, inv_inv, one_mul,
+      mul_one]
+  · exact hF.totalSpaceMk_orbitCircle continuous_const fun p ↦ hφ p.proj p.snd
 
 omit [TopologicalSpace X] [IsTopologicalGroup G] [CompactSpace G] [NormalSpace X] [T2Space X]
   [ContinuousSMul G X] in
@@ -238,6 +248,19 @@ theorem firstChernClass_pow (hχ : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1
     have h (x : X) (s : G) (hs : s ∈ stabilizer G x) : (χ ^ n) s = 1 := by
       rw [pow_apply, hχ x s hs, one_pow]
     simp only [pow_succ, succ_nsmul, firstChernClass_mul h hχ, ih h]
+
+/-- If `χᵐ` and `χⁿ` are trivial on the stabilizers, then `m c₁(X, χⁿ) = n c₁(X, χᵐ)`: both are the
+first Chern class of the line of `χᵐⁿ`. -/
+theorem nsmul_firstChernClass_pow_comm {m n : ℕ}
+    (hm : ∀ x : X, ∀ s ∈ stabilizer G x, (χ ^ m) s = 1)
+    (hn : ∀ x : X, ∀ s ∈ stabilizer G x, (χ ^ n) s = 1) :
+    m • firstChernClass hn = n • firstChernClass hm := by
+  have hnm (x : X) (s : G) (hs : s ∈ stabilizer G x) : ((χ ^ n) ^ m) s = 1 := by
+    rw [pow_apply, hn x s hs, one_pow]
+  have hmn (x : X) (s : G) (hs : s ∈ stabilizer G x) : ((χ ^ m) ^ n) s = 1 := by
+    rw [pow_apply, hm x s hs, one_pow]
+  rw [← firstChernClass_pow hn m hnm, firstChernClass_congr (pow_right_comm χ n m) hnm hmn,
+    firstChernClass_pow hm n hmn]
 
 /-- The line of the inverse character over the orbit space has the negative first Chern class. -/
 theorem firstChernClass_inv (hχ : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1)

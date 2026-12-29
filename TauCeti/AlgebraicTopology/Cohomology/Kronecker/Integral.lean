@@ -23,7 +23,10 @@ the reduction of homology modulo two is `TopCat.modTwoKronecker`.
 
 ## Main definitions and results
 
-* `TopCat.integralKronecker`: the value of a class of `Hⁿ(X; k)` on a class of `Hₙ(X; ℤ)`.
+* `TopCat.restrictScalarsHomologyMap_comp_map_singularKronecker`: the Kronecker map commutes with
+  a change of the coefficient ring.
+* `TopCat.integralKronecker`: the value of a class of `Hⁿ(X; k)` on a class of `Hₙ(X; ℤ)`, linear
+  over `k` in the class.
 * `TopCat.integralKronecker_singularCohomologyRingCoefficientMap`: its value on the image in
   `Hⁿ(X; k)` of an integral class.
 * `TopCat.integralKronecker_naturality`: `⟨f^* a, z⟩ = ⟨a, f_* z⟩`.
@@ -38,9 +41,50 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory AlgebraicTopology TauCeti
+open CategoryTheory MonoidalCategory AlgebraicTopology HomologicalComplex TauCeti
+
+universe w
 
 namespace TopCat
+
+/-- **The Kronecker map under a change of coefficient ring**, `⟨α, f_* x⟩ = ⟨f^* α, x⟩`: for a class
+`x ∈ Hₙ(X; T)` and `α ∈ Hⁿ(X; k)`, evaluating `α` over `k` on the comparison of `x` in `Hₙ(X; k)` is
+evaluating the restricted class `f^* α ∈ Hⁿ(X; T, G k)` on `x` over `R`, where `G` is the
+restriction of scalars along `f : R →+* k`. -/
+theorem restrictScalarsHomologyMap_comp_map_singularKronecker (X : TopCat.{w}) {R k : Type w}
+    [CommRing R] [CommRing k] (f : R →+* k) {T : ModuleCat.{w} R}
+    (c : T ⟶ (ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k))) (n : ℕ)
+    (α : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) n) :
+    X.restrictScalarsHomologyMap f c n ≫
+        (ModuleCat.restrictScalars f).map (X.singularKronecker k n α) =
+      X.singularKronecker R n (X.restrictScalarsCohomologyMap f c n α) := by
+  obtain ⟨φ, rfl⟩ := (ModuleCat.epi_iff_surjective
+    ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).homologyπ n)).1
+      inferInstance α
+  have hT := ConcreteCategory.congr_hom (X.map_homologyπ_restrictScalarsCohomologyMap f c n) φ
+  refine Eq.trans ?_ (congrArg (X.singularKronecker R n) hT).symm
+  refine (cancel_epi (((toSSet.obj X).chainComplex T).homologyπ n)).1 ?_
+  have hk := X.singularKronecker_homologyπ k n φ
+  have hR := X.singularKronecker_homologyπ R n
+    (cyclesMap (X.restrictScalarsCochainMap f c) n
+      ((((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).sc
+        n).mapCyclesIso (ModuleCat.restrictScalars f)).inv φ))
+  have hc : ((((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).sc n).mapCyclesIso
+        (ModuleCat.restrictScalars f)).hom ≫ (ModuleCat.restrictScalars f).map
+        (((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).iCycles n) =
+      (((ModuleCat.restrictScalars f).mapHomologicalComplex _).obj
+        ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k)))).iCycles n :=
+    ShortComplex.mapCyclesIso_hom_iCycles _ _
+  -- The class maps land in `homology` of the chain complexes, while the Kronecker maps and the
+  -- comparisons are stated on `singularHomologyFunctor`; the two agree only after unfolding, so
+  -- `rw` cannot cross the composites and the squares are pasted as terms.
+  exact (X.homologyπ_restrictScalarsHomologyMap_assoc f c n _).trans <|
+    (congrArg (_ ≫ _ ≫ ·) (((ModuleCat.restrictScalars f).map_comp _ _).symm.trans <|
+      (congrArg (ModuleCat.restrictScalars f).map hk).trans
+        ((ModuleCat.restrictScalars f).map_comp _ _))).trans <|
+    (congrArg (_ ≫ ·) ((reassoc_of% hc) _)).trans <|
+    (cyclesMap_i_assoc _ n _).trans <|
+    (congrArg (_ ≫ ·) (X.iCycles_cyclesMap_restrictScalarsCochainMap f c n φ).symm).trans hR.symm
 
 variable (X : TopCat.{0}) (k : Type) [CommRing k]
 
@@ -54,16 +98,33 @@ private def integralKroneckerAux (n : ℕ) :
     (X.restrictScalarsCohomologyMap (Int.castRingHom k)
       (ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom k)) n).hom.toAddMonoidHom
 
+/-- `TopCat.integralKroneckerAux` is `k`-linear in the class: over `k` it is the Kronecker map on
+the image of the integral class in `Hₙ(X; k)`. -/
+private theorem integralKroneckerAux_smul (n : ℕ) (r : k)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) n)
+    (z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X) :
+    (X.integralKroneckerAux k n (r • a) z : k) = r • (X.integralKroneckerAux k n a z : k) := by
+  have key (b : X.singularCohomology (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) n) :
+      (X.integralKroneckerAux k n b z : k) = (X.singularKronecker k n b).hom
+        (X.restrictScalarsHomologyMap (Int.castRingHom k)
+          (ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom k)) n z) :=
+    congr($(X.restrictScalarsHomologyMap_comp_map_singularKronecker (Int.castRingHom k)
+      (ModuleCat.uliftUnitToRestrictScalars (Int.castRingHom k)) n b).hom z).symm
+  rw [key, key, map_smul]
+  -- The action of `k` on morphisms of `k`-modules is pointwise (`ModuleCat.hom_smul`). The point is
+  -- an element of the restriction of scalars of `Hₙ(X; k)`, so `rw` cannot apply it.
+  exact LinearMap.smul_apply r (X.singularKronecker k n a).hom _
+
 /-- **The values of a cohomology class on integral homology classes.** A class `a ∈ Hⁿ(X; k)` with
 coefficients in a commutative ring `k` has a value `⟨a, z⟩ ∈ k` on every class `z ∈ Hₙ(X; ℤ)`,
-additive in `a` and in `z`. -/
+`k`-linear in `a` and additive in `z`. -/
 def integralKronecker (n : ℕ) :
-    X.singularCohomology (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) n →+
+    X.singularCohomology (𝟙_ (ModuleCat.{0} k)) k (𝟙_ (ModuleCat.{0} k)) n →ₗ[k]
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).obj X →+
         k) where
   toFun a := (X.integralKroneckerAux k n a).toAddMonoidHom
-  map_zero' := by ext z; exact congr($(map_zero (X.integralKroneckerAux k n)) z)
   map_add' a b := by ext z; exact congr($(map_add (X.integralKroneckerAux k n) a b) z)
+  map_smul' r a := by ext z; exact X.integralKroneckerAux_smul k n r a z
 
 /-- The value of `a` on an integral class is the Kronecker number of `a` read on integral chains. -/
 theorem integralKronecker_apply (n : ℕ)

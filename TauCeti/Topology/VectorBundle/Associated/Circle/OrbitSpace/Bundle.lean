@@ -148,13 +148,14 @@ theorem lift_mk {Y : Sort*} (f : X → Circle → Y)
   (rfl)
 
 /-- The projection `[x, w] ↦ [x]` of `X ×_χ U(1)` to the orbit space of `X`. -/
-def proj : OrbitCircle X χ → orbitRel.Quotient G X :=
-  lift (fun x _ ↦ Quotient.mk _ x) fun _ _ _ ↦ orbitRel.Quotient.quotient_smul_eq
+abbrev proj : OrbitCircle X χ → orbitRel.Quotient G X :=
+  BalancedProduct.proj (CharacterCircle χ) (q := Quotient.mk (orbitRel G X))
+    fun _ _ ↦ orbitRel.Quotient.quotient_smul_eq
 
 /-- The point `[x, w]` lies over the orbit of `x`. -/
 @[simp]
 theorem proj_mk (x : X) (w : Circle) : proj (mk χ x w) = Quotient.mk _ x :=
-  (rfl)
+  BalancedProduct.proj_mk (CharacterCircle χ) _ x _
 
 /-- The unit circle acts on `X ×_χ U(1)` from the right, by multiplication on the second factor. -/
 instance instMulActionOp : MulAction Circleᵐᵒᵖ (OrbitCircle X χ) where
@@ -173,7 +174,7 @@ theorem op_smul_mk (c : Circle) (x : X) (w : Circle) : op c • mk χ x w = mk �
 /-- The right action of the circle preserves the fibres of the projection. -/
 @[simp]
 theorem proj_smul (c : Circleᵐᵒᵖ) (z : OrbitCircle X χ) : proj (c • z) = proj z :=
-  z.ind fun _ _ ↦ rfl
+  z.ind fun _ _ ↦ by rw [← op_unop c, op_smul_mk, proj_mk, proj_mk]
 
 variable (X χ) in
 /-- The fibre of `X ×_χ U(1)` over an orbit of `X`. -/
@@ -205,11 +206,6 @@ theorem isOpenQuotientMap_mk [ContinuousConstSMul G X] :
     IsOpenQuotientMap fun p : X × Circle ↦ mk χ p.1 p.2 :=
   (MulAction.isOpenQuotientMap_quotientMk (T := X × CharacterCircle χ) (Γ := G)).comp
     ((Homeomorph.refl X).prodCongr (CharacterCircle.toCircle χ).symm).isOpenQuotientMap
-
-/-- The projection of `X ×_χ U(1)` to the orbit space of `X` is continuous. -/
-theorem continuous_proj [ContinuousConstSMul G X] :
-    Continuous (proj : OrbitCircle X χ → orbitRel.Quotient G X) :=
-  isOpenQuotientMap_mk.isQuotientMap.continuous_iff.2 (continuous_quot_mk.comp continuous_fst)
 
 /-- The point `[x, w]` of the total space of the circle bundle depends continuously on `x` and `w`,
 and may be placed over any expression `f z` for the orbit of `x`. -/
@@ -279,14 +275,16 @@ private def trivialization : Trivialization Circle (proj : OrbitCircle X χ → 
     rintro ⟨q, v⟩ ⟨hq, -⟩
     have hq' : Quotient.mk (orbitRel G X) q.out ∈ W := by rwa [Quotient.out_eq]
     simp only [proj_mk, Quotient.out_eq, coord_mk huχ hq', inv_mul_cancel_left]
-  open_source := hW.preimage continuous_proj
+  open_source := hW.preimage (BalancedProduct.continuous_proj _ _ continuous_quot_mk)
   open_target := hW.prod isOpen_univ
   continuousOn_toFun := by
-    refine continuous_proj.continuousOn.prodMk ?_
+    refine (BalancedProduct.continuous_proj _ _ continuous_quot_mk).continuousOn.prodMk ?_
     refine (isOpenQuotientMap_mk.isQuotientMap.continuousOn_isOpen_iff
-      (hW.preimage continuous_proj)).2 ?_
-    exact ((hu.comp continuousOn_fst fun p hp ↦ hp).inv.mul continuousOn_snd).congr
-      fun p hp ↦ coord_mk huχ hp p.2
+      (hW.preimage (BalancedProduct.continuous_proj _ _ continuous_quot_mk))).2 ?_
+    have hmem (p : X × Circle) (hp : p ∈ (fun p ↦ mk χ p.1 p.2) ⁻¹' (proj ⁻¹' W)) :
+        Quotient.mk (orbitRel G X) p.1 ∈ W := by simpa only [mem_preimage, proj_mk] using hp
+    exact ((hu.comp continuousOn_fst hmem).inv.mul continuousOn_snd).congr
+      fun p hp ↦ coord_mk huχ (hmem p hp) p.2
   continuousOn_invFun := by
     have hq : IsOpenQuotientMap (Prod.map (Quotient.mk (orbitRel G X)) (id : Circle → Circle)) :=
       MulAction.isOpenQuotientMap_quotientMk.prodMap .id
@@ -299,6 +297,12 @@ private def trivialization : Trivialization Circle (proj : OrbitCircle X χ → 
   source_eq := rfl
   target_eq := rfl
   proj_toFun _ _ := rfl
+
+/-- The second coordinate of the trivialization is the fibre coordinate. -/
+@[simp]
+private theorem trivialization_apply (z : OrbitCircle X χ) :
+    (trivialization hW hu huχ z).2 = coord huχ z :=
+  rfl
 
 end Chart
 
@@ -331,8 +335,9 @@ private theorem exists_trivialization (hχ : ∀ x : X, ∀ s ∈ stabilizer G x
   refine ⟨trivialization hW (hpre ▸ hu) huχ', (hmem x₀).2 hF₀, fun z hz c ↦ ?_⟩
   induction z using ind with
   | h x w =>
-    change coord huχ' (mk χ x (w * c)) = coord huχ' (mk χ x w) * c
-    rw [coord_mk huχ' hz, coord_mk huχ' hz, mul_assoc]
+    have hx : Quotient.mk (orbitRel G X) x ∈ W := by rwa [proj_mk] at hz
+    rw [trivialization_apply, trivialization_apply, op_smul_mk, coord_mk huχ' hx, coord_mk huχ' hx,
+      mul_assoc]
 
 /-- The equivariant trivializations of `X ×_χ U(1)`, as an atlas. -/
 private def atlas (hχ : ∀ x : X, ∀ s ∈ stabilizer G x, χ s = 1) :
