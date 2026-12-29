@@ -77,10 +77,11 @@ variable {K : Type*} [CommRing K]
 
 /-- **The explicit central `p`-polynomial of an element of the affine line.**  For every
 `u : AffineLine K` the linearized polynomial `ι u ^ p - u.fst ^ (p - 1) • ι u` is central in
-`U(L)`, where `u.fst` is the dilation coordinate of `u`.  It is monic of degree `p` and has zero
-constant term, so it is a central `p`-polynomial in the sense of
+`U(L)`, where `u.fst` is the dilation coordinate of `u`.  In positive characteristic it is monic of
+degree `p` and has zero constant term, so it is a central `p`-polynomial in the sense of
 `TauCeti.UniversalEnvelopingAlgebra.exists_pCentralPolynomial`, exhibited here with no
-Noetherian search.  In characteristic zero, where `p = 1`, it is the zero polynomial. -/
+Noetherian search.  In characteristic zero, where `p = 1`, it is the zero polynomial and the
+statement is trivial. -/
 theorem ι_pow_sub_smul_ι_mem_center (p : ℕ) [ExpChar K p] (u : AffineLine K) :
     _root_.UniversalEnvelopingAlgebra.ι K u ^ p -
         u.fst ^ (p - 1) • _root_.UniversalEnvelopingAlgebra.ι K u ∈
@@ -95,7 +96,8 @@ variable (K)
 
 /-- **The central `p`-polynomial of the dilation** `x` is `ι x ^ p - ι x`: the adjoint action of
 `x` is the projection onto the translation line, hence idempotent, so the linearized relation it
-satisfies is `T ^ p = T`. -/
+satisfies is `T ^ p = T`.  In characteristic zero, where `p = 1`, the element is `0` and the
+statement is trivial. -/
 theorem ι_dilation_pow_sub_ι_dilation_mem_center (p : ℕ) [ExpChar K p] :
     _root_.UniversalEnvelopingAlgebra.ι K (dilation K) ^ p -
         _root_.UniversalEnvelopingAlgebra.ι K (dilation K) ∈

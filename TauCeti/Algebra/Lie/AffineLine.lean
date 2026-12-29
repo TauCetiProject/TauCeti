@@ -107,14 +107,14 @@ instance instModule : Module K (AffineLine K) :=
 @[simp] theorem snd_smul (c : K) (u : AffineLine K) : (c • u).snd = c * u.snd := rfl
 
 /-- `TauCeti.LieAlgebra.AffineLine.toProd` as a linear equivalence. -/
-@[expose] def toProdl : AffineLine K ≃ₗ[K] K × K where
+def toProdl : AffineLine K ≃ₗ[K] K × K where
   __ := toProd
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-@[simp] theorem toProdl_apply (u : AffineLine K) : toProdl u = (u.fst, u.snd) := rfl
+@[simp] theorem toProdl_apply (u : AffineLine K) : toProdl u = (u.fst, u.snd) := (rfl)
 
-@[simp] theorem toProdl_symm_apply (p : K × K) : toProdl.symm p = ⟨p.1, p.2⟩ := rfl
+@[simp] theorem toProdl_symm_apply (p : K × K) : toProdl.symm p = ⟨p.1, p.2⟩ := (rfl)
 
 instance instIsNoetherian [IsNoetherian K K] : IsNoetherian K (AffineLine K) :=
   isNoetherian_of_linearEquiv toProdl.symm
@@ -367,10 +367,19 @@ variable {K : Type*} [TopologicalSpace K]
 instance instTopologicalSpace : TopologicalSpace (AffineLine K) := .induced toProd inferInstance
 
 /-- `TauCeti.LieAlgebra.AffineLine.toProd` as a homeomorphism. -/
-@[expose] def toProdHomeomorph : AffineLine K ≃ₜ K × K := toProd.toHomeomorphOfIsInducing ⟨rfl⟩
+def toProdHomeomorph : AffineLine K ≃ₜ K × K := toProd.toHomeomorphOfIsInducing ⟨rfl⟩
 
 @[simp] theorem toProdHomeomorph_apply (u : AffineLine K) :
-    toProdHomeomorph u = (u.fst, u.snd) := rfl
+    toProdHomeomorph u = (u.fst, u.snd) := (rfl)
+
+@[simp] theorem toProdHomeomorph_symm_apply (p : K × K) :
+    toProdHomeomorph.symm p = ⟨p.1, p.2⟩ := (rfl)
+
+@[fun_prop] nonrec theorem continuous_fst : Continuous (fst : AffineLine K → K) :=
+  continuous_fst.comp toProdHomeomorph.continuous
+
+@[fun_prop] nonrec theorem continuous_snd : Continuous (snd : AffineLine K → K) :=
+  continuous_snd.comp toProdHomeomorph.continuous
 
 instance instT2Space [T2Space K] : T2Space (AffineLine K) := toProdHomeomorph.symm.t2Space
 
