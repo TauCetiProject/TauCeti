@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.Probability.Martingale.OnCover.OperatorField
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
+import TauCeti.Probability.Process.AEStronglyAdapted
 
 /-!
 # Martingale property of predictable operator transforms
@@ -99,10 +100,10 @@ theorem IsTransformPath.exists_martingaleOnCover
   have hm (j : ℤ) := h.aestronglyMeasurable_of_forall_le j
     (fun i hi ↦ ((hf.stronglyAdapted i).mono (ℱ.mono hi)).aestronglyMeasurable) (hz j)
     (fun i hi x ↦ (hv i x).mono (ℱ.mono ((sub_le_self i zero_le_one).trans hi)))
-  let G (j : ℤ) := (hm j).mk (g j)
-  have he (j : ℤ) : g j =ᵐ[μ] G j := (hm j).ae_eq_mk
-  refine ⟨G, MartingaleOnCover.of_succ_sub (fun j ↦ (hm j).stronglyMeasurable_mk)
-    (fun i j hij ↦ (hg i j hij).congr (he j)) ?_, he⟩
+  obtain ⟨G, hG, hEq⟩ := aestronglyAdapted_def.mp
+    (aestronglyAdapted_iff_forall_aestronglyMeasurable.mpr hm)
+  refine ⟨G, MartingaleOnCover.of_succ_sub hG
+    (fun i j hij ↦ (hg i j hij).congr (hEq.ae_eq_eval j)) ?_, hEq.ae_eq_eval⟩
   intro i
   rw [Order.succ_eq_add_one]
   have hi : i ≤ i + 1 := by omega
@@ -114,7 +115,7 @@ theorem IsTransformPath.exists_martingaleOnCover
   simp only [Pi.zero_apply, map_zero, w, AddMonoidHom.coe_toRealLinearMap,
     AddMonoidHom.coe_ofClass] at hc
   refine hc.congr_left ?_
-  refine EventuallyEq.trans ?_ ((he (i + 1)).sub (he i))
+  refine EventuallyEq.trans ?_ ((hEq.ae_eq_eval (i + 1)).sub (hEq.ae_eq_eval i))
   simpa only [add_sub_cancel_right, Pi.sub_apply] using (h.ae_sub_eq_clm_apply (i + 1)).symm
 
 end TauCeti
