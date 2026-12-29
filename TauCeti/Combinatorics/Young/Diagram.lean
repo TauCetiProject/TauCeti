@@ -45,9 +45,10 @@ satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_r
 product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).  In
 particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column indices to
 `∑ᵢ (μᵢ choose 2)` (`YoungDiagram.sum_cells_fst_eq_sum_range`,
-`YoungDiagram.sum_cells_snd_eq_sum_range`).  Products and sums over the cells of the transposed
-diagram are products and sums over the cells of the diagram itself with the two coordinates
-exchanged (`YoungDiagram.prod_cells_transpose`).
+`YoungDiagram.sum_cells_snd_eq_sum_range`); the former is also `∑ⱼ (μ'ⱼ choose 2)` over the
+columns (`YoungDiagram.sum_cells_fst_eq_sum_range_choose_colLen`).  Products and sums over the
+cells of the transposed diagram are products and sums over the cells of the diagram itself with
+the two coordinates exchanged (`YoungDiagram.prod_cells_transpose`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -110,6 +111,10 @@ theorem rowLen_pos_iff {μ : YoungDiagram} {i : ℕ} : 0 < μ.rowLen i ↔ i < �
 below the end of the first column. -/
 theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ μ.colLen 0 ≤ i := by
   rw [← Nat.not_lt, ← rowLen_pos_iff, Nat.not_lt, Nat.le_zero]
+
+/-- A column of a Young diagram is empty exactly from the length of its first row on. -/
+theorem colLen_eq_zero_iff {μ : YoungDiagram} {j : ℕ} : μ.colLen j = 0 ↔ μ.rowLen 0 ≤ j := by
+  rw [← rowLen_transpose, rowLen_eq_zero_iff, colLen_transpose]
 
 /-- The lengths of the first `m` rows, read from the last of them to the first, weakly increase. -/
 theorem monotone_rowLen_rev (μ : YoungDiagram) (m : ℕ) :
@@ -301,6 +306,14 @@ cells of the diagram with the two coordinates exchanged. -/]
 theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f : ℕ × ℕ → M) :
     ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
   Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
+
+/-- The sum of the row indices of the cells of a Young diagram is `∑ⱼ (μ'ⱼ choose 2)`, where `μ'ⱼ`
+is the length of column `j` and the rows are numbered from `0`. For the diagram of a partition this
+is the statistic `n(μ)` of Macdonald. -/
+theorem sum_cells_fst_eq_sum_range_choose_colLen (μ : YoungDiagram) {N : ℕ}
+    (hN : μ.rowLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.1 = ∑ j ∈ Finset.range N, (μ.colLen j).choose 2 := by
+  simpa using μ.transpose.sum_cells_snd_eq_sum_range (N := N) (by simpa using hN)
 
 /-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
 is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the

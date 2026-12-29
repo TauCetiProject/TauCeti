@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Algebra.Polynomial.Degree.SmallDegree
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Polynomial evaluation and degree
@@ -28,6 +30,10 @@ scales the evaluation point by `f q` when the evaluation point commutes with `f 
 Equality of weighted power sums through degree `n - 1` also implies equality of weighted
 evaluations of any polynomial of natural degree less than `n`, and a polynomial of natural degree
 at most two is evaluated by its first three coefficients (`Polynomial.eval_eq_of_natDegree_le_two`).
+
+Over a field with `2 ≠ 0`, every polynomial `h` of natural degree at most one satisfies
+`e ^ 2 = h.eval e ^ 2` for some `e`. Cassels' lemma uses this fact
+(`Polynomial.exists_sq_eq_eval_sq_of_natDegree_le_one`).
 
 ## Provenance
 
@@ -103,5 +109,22 @@ theorem sum_mul_eval_eq_of_sum_mul_pow_eq {R ι κ : Type*} [CommSemiring R] [Fi
   refine Finset.sum_congr rfl fun k hk => ?_
   simp only [mul_left_comm (c _), mul_left_comm (d _), ← Finset.mul_sum,
     h k (Finset.mem_range.mp hk)]
+
+/-- An affine polynomial over a field of characteristic different from two takes the
+value `e` or `-e` at some point `e`. -/
+theorem exists_sq_eq_eval_sq_of_natDegree_le_one {F : Type*} [Field F]
+    (hF : (2 : F) ≠ 0) {h : F[X]}
+    (hdeg : h.natDegree ≤ 1) : ∃ e : F, e ^ 2 = h.eval e ^ 2 := by
+  rw [eq_X_add_C_of_natDegree_le_one hdeg]
+  set c := h.coeff 1
+  set d := h.coeff 0
+  simp only [eval_add, eval_mul, eval_C, eval_X]
+  -- The difference of the squares is `((1 - c) e - d) ((1 + c) e + d)`.
+  by_cases hc : 1 - c = 0
+  · have hc' : 1 + c ≠ 0 := fun h0 ↦ hF (by linear_combination hc + h0)
+    refine ⟨-d / (1 + c), ?_⟩
+    linear_combination ((1 - c) * (-d / (1 + c)) - d) * mul_div_cancel₀ (-d) hc'
+  · refine ⟨d / (1 - c), ?_⟩
+    linear_combination ((1 + c) * (d / (1 - c)) + d) * mul_div_cancel₀ d hc
 
 end Polynomial

@@ -37,7 +37,7 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChangeTriple`: scalar extension distributed
   over a tensor product of three modules.
-* `TensorProduct.AlgebraTensorModule.rTensor_distribBaseChange`: this distribution is compatible
+* `LinearMap.rTensor_distribBaseChange`: this distribution is compatible
   with tensoring a linear map on the right.
 * `TensorProduct.AlgebraTensorModule.tmulBaseChange`: the product
   `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)` given by the inverse of `distribBaseChange`, as an
@@ -309,10 +309,11 @@ theorem LinearMap.distribBaseChange_comp_baseChange_map
     using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
       (distribBaseChange R A M N x)).symm
 
+open TensorProduct.AlgebraTensorModule in
 /-- Scalar extension is compatible with tensoring a linear map `f : M → N ⊗[R] P` with `Q` on the
 right: distributing and then applying the extended map is the three-factor distribution of the
 extension of `f ⊗ Q`. -/
-theorem TensorProduct.AlgebraTensorModule.rTensor_distribBaseChange
+theorem LinearMap.rTensor_distribBaseChange
     {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
     [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
     [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]

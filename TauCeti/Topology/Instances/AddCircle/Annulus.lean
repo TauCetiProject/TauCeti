@@ -253,6 +253,18 @@ theorem preimage_preimage_stripReflection (U : Set (ℝ × Y)) :
   ext p
   simp
 
+/-- The reflection preserves every set `ℝ × t`. -/
+@[simp]
+theorem preimage_stripReflection_univ_prod (t : Set Y) :
+    stripReflection Y ⁻¹' (univ ×ˢ t) = univ ×ˢ t := by
+  ext p
+  simp
+
+/-- The reflection maps every set `ℝ × t` into itself. -/
+theorem mapsTo_stripReflection {t : Set Y} :
+    MapsTo (stripReflection Y) (univ ×ˢ t) (univ ×ˢ t) := fun p hp ↦ by
+  simpa using hp
+
 /-- The composition of two maps of the strip commuting with the deck translation commutes with it
 too. -/
 theorem trans_apply_add_of_apply_add {F G : ℝ × Y ≃ₜ ℝ × Y}

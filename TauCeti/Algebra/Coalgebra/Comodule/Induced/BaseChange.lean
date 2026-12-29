@@ -100,7 +100,7 @@ private theorem mem_induced_distribBaseChange_iff (t : A ⊗[R] (M ⊗[R] C)) :
   rw [mem_induced_iff, ← Hom.cofreeLift_lTensor_apply
     (Coalgebra.TensorProduct.map (CoalgHom.id A A) f :
       A ⊗[R] C →ₗ[A] A ⊗[R] D),
-    baseChange_coact, baseChangeCoact_def, rTensor_distribBaseChange, cofreeLift_distrib]
+    baseChange_coact, baseChangeCoact_def, LinearMap.rTensor_distribBaseChange, cofreeLift_distrib]
   exact (distribBaseChangeTriple R A M D C).injective.eq_iff
 
 private theorem baseChange_subtype_mem_induced (t : A ⊗[R] induced f M) :

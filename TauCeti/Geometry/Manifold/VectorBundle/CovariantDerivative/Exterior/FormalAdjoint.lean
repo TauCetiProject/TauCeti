@@ -43,6 +43,10 @@ equation `Δ α + d_∇* ζ = 0` splits into `∇* α = 0` and `d_∇* (d_∇ α
   integration by parts for `d_∇*`.
 * `IsMetricCompatible.integral_hilbertSchmidtInner_smoothOneFormLaplacian`: the
   energy identity.
+* `IsMetricCompatible.disjoint_range_smoothExteriorCodifferential_ker_smoothExteriorCovDeriv`,
+  `IsMetricCompatible.disjoint_range_smoothExteriorCovDeriv_ker_smoothExteriorCodifferential`:
+  on a compact manifold, the range of `d_∇*` meets the kernel of `d_∇` trivially, and the range of
+  `d_∇` meets the kernel of `d_∇*` trivially.
 * `IsMetricCompatible.ker_smoothOneFormLaplacian`: the kernel of `Δ` is the space
   of harmonic one-forms.
 * `IsMetricCompatible.smoothCovariantDerivative_eq_zero_of_smoothFormalAdjoint_add_eq_zero`: for a
@@ -337,6 +341,22 @@ theorem disjoint_range_smoothExteriorCodifferential_ker_smoothExteriorCovDeriv
     (μ := riemannianVolume I M) (ContMDiffSection.isClosed_tsupport _).isCompact ?_
   rw [hcov.integral_hilbertSchmidtInner_smoothExteriorCodifferential _ _
     (.inl (ContMDiffSection.isClosed_tsupport _).isCompact), LinearMap.mem_ker.1 hη]
+  simp
+
+/-- **The range of `d_∇` meets the kernel of `d_∇*` trivially** in the two-forms, on a compact
+manifold and for a metric connection. -/
+theorem disjoint_range_smoothExteriorCovDeriv_ker_smoothExteriorCodifferential
+    (hcov : cov.IsMetricCompatible) :
+    Disjoint (LinearMap.range cov.smoothExteriorCovDeriv)
+      (LinearMap.ker (cov.smoothExteriorCodifferential (leviCivitaConnection I M))) := by
+  let : MeasurableSpace M := borel M
+  have : BorelSpace M := ⟨rfl⟩
+  refine Submodule.disjoint_def.2 ?_
+  rintro _ ⟨α, rfl⟩ hα
+  refine ContMDiffSection.eq_zero_of_integral_valuedFormInner_self_eq_zero
+    (μ := riemannianVolume I M) (ContMDiffSection.isClosed_tsupport _).isCompact ?_
+  rw [← hcov.integral_hilbertSchmidtInner_smoothExteriorCodifferential _ _
+    (.inl (ContMDiffSection.isClosed_tsupport _).isCompact), LinearMap.mem_ker.1 hα]
   simp
 
 /-- **Harmonic one-forms.** On a compact manifold, for a metric connection, the kernel of

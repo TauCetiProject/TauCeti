@@ -161,7 +161,7 @@ private theorem collapseTriple_rTensor (ρ : M →ₗ[R] M ⊗[R] H) (a : A) (z 
             ((TensorProduct.AlgebraTensorModule.distribBaseChange R A M H)
               (a ⊗ₜ[R] z)))) =
       a ⊗ₜ[R] TensorProduct.assoc R M H H (ρ.rTensor H z) := by
-  rw [TensorProduct.AlgebraTensorModule.rTensor_distribBaseChange, LinearMap.baseChange_tmul]
+  rw [LinearMap.rTensor_distribBaseChange, LinearMap.baseChange_tmul]
   induction ρ.rTensor H z using TensorProduct.inductionOn with
   | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
   | tmul w h =>

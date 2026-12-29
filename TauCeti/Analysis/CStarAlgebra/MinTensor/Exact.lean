@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 public import TauCeti.Analysis.CStarAlgebra.Quotient
 
 /-!
@@ -28,6 +28,12 @@ one is surjective (`TauCeti.MinTensorProduct.map_surjective` with
 (`TauCeti.MinTensorProduct.map_mkStarAlgHom_map_starAlgHom_eq_zero`). Exactness is therefore the
 remaining inclusion, of the kernel in the image (`TauCeti.CStarAlgebra.isExact_iff`).
 
+For a *split* extension `0 → J → A → Q → 0`, with a star homomorphism `s : Q → A` such that
+`π ∘ s = 1`, the algebra `B` need not be exact: `x - (sπ ⊗ 1) x` comes from `J ⊗min B` for every
+`x ∈ A ⊗min B` (`TauCeti.MinTensorProduct.sub_map_comp_mem_range`), so the tensored sequences are
+exact for every `B` (`TauCeti.MinTensorProduct.exact_map_id_right`,
+`TauCeti.MinTensorProduct.exact_map_id_left`).
+
 The algebras `B` are quantified over a fixed universe `w`, a universe parameter of
 `TauCeti.CStarAlgebra.IsExact`.
 
@@ -39,6 +45,8 @@ The algebras `B` are quantified over a fixed universe `w`, a universe parameter 
 
 * `TauCeti.CStarAlgebra.isExact_iff`: the kernel formulation, exactness as the inclusion of the
   kernel in the image.
+* `TauCeti.MinTensorProduct.exact_map_id_right`, `TauCeti.MinTensorProduct.exact_map_id_left`:
+  tensoring with any C*-algebra preserves exactness of split extensions.
 * `TauCeti.CStarAlgebra.IsExact.of_starAlgEquiv`: exactness is invariant under star isomorphism.
 
 ## References
@@ -81,6 +89,67 @@ theorem map_mkStarAlgHom_map_starAlgHom_eq_zero (u : MinTensorProduct A J) :
   simp [map_map, h]
 
 end Ideal
+
+section Split
+
+open CStarTensorProduct
+
+variable {J Q : Type*} [NonUnitalCStarAlgebra J] [NonUnitalCStarAlgebra Q] {ι : J →⋆ₙₐ[ℂ] A}
+  {π : A →⋆ₙₐ[ℂ] Q} {s : Q →⋆ₙₐ[ℂ] A}
+
+/-- If `s` is a section of `π : A → Q` and the kernel of `π` lies in the image of `ι : J → A`, for
+instance for a split extension `0 → J → A → Q → 0`, then for every `x ∈ A ⊗min B` the element
+`x - (sπ ⊗ 1) x` comes from `J ⊗min B`. -/
+theorem sub_map_comp_mem_range (h : ∀ a, π a = 0 → a ∈ Set.range ι) (hs : π.comp s = .id ℂ Q)
+    (x : MinTensorProduct A B) :
+    x - map (s.comp π) (.id ℂ B) x ∈ Set.range (map ι (.id ℂ B)) := by
+  induction x using CStarTensorProduct.induction_on with
+  | hp =>
+    exact (NonUnitalStarAlgHom.isClosed_setRange _).preimage
+      (continuous_id.sub (map_continuous _))
+  | ih t =>
+    induction t using TensorProduct.inductionOn with
+    | tmul a b =>
+      obtain ⟨j, hj⟩ := h (a - s (π a)) <| by
+        rw [map_sub, sub_eq_zero]
+        exact (DFunLike.congr_fun hs (π a)).symm
+      exact ⟨of _ (j ⊗ₜ b), by simp [hj, TensorProduct.sub_tmul]⟩
+    | add t t' ht ht' =>
+      obtain ⟨u, hu⟩ := ht
+      obtain ⟨u', hu'⟩ := ht'
+      refine ⟨u + u', ?_⟩
+      simp only [map_add, hu, hu']
+      abel
+
+variable (B) in
+/-- **Split extensions stay exact.** If the extension `0 → J → A → Q → 0` has a star homomorphism as
+a section, then `J ⊗min B → A ⊗min B → Q ⊗min B` is exact for every `B`. -/
+theorem exact_map_id_right (h : Function.Exact ι π) (hs : π.comp s = .id ℂ Q) :
+    Function.Exact (map ι (.id ℂ B)) (map π (.id ℂ B)) := by
+  refine fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
+  · have hx' : map (s.comp π) (.id ℂ B) x = 0 := by
+      rw [← NonUnitalStarAlgHom.id_comp (.id ℂ B), map_comp, NonUnitalStarAlgHom.comp_apply, hx,
+        map_zero]
+    simpa [hx'] using sub_map_comp_mem_range (B := B) (fun a ↦ (h a).1) hs x
+  · rintro ⟨w, rfl⟩
+    have h₀ : π.comp ι = 0 := NonUnitalStarAlgHom.ext h.apply_apply_eq_zero
+    rw [map_map, h₀, map_zero_left, NonUnitalStarAlgHom.zero_apply]
+
+variable (B) in
+/-- **Split extensions stay exact.** If the extension `0 → J → A → Q → 0` has a star homomorphism as
+a section, then `B ⊗min J → B ⊗min A → B ⊗min Q` is exact for every `B`. -/
+theorem exact_map_id_left (h : Function.Exact ι π) (hs : π.comp s = .id ℂ Q) :
+    Function.Exact (map (.id ℂ B) ι) (map (.id ℂ B) π) := by
+  refine fun x ↦ ⟨fun hx ↦ ?_, ?_⟩
+  · -- transport along the flip `B ⊗min A ≃ A ⊗min B`
+    obtain ⟨w, hw⟩ := (exact_map_id_right B h hs (commHom minCStarTensorNorm_comm x)).1 <| by
+      rw [← commHom_map, hx, map_zero]
+    exact ⟨commHom minCStarTensorNorm_comm w, by rw [← commHom_map, hw, commHom_commHom]⟩
+  · rintro ⟨w, rfl⟩
+    have h₀ : π.comp ι = 0 := NonUnitalStarAlgHom.ext h.apply_apply_eq_zero
+    rw [map_map, h₀, map_zero_right, NonUnitalStarAlgHom.zero_apply]
+
+end Split
 
 end MinTensorProduct
 

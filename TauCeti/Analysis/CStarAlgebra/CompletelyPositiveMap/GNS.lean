@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.GNS.Basic
+import TauCeti.Analysis.InnerProductSpace.Contraction.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
@@ -85,6 +86,18 @@ theorem norm_gnsMap_le_one (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →�
     ‖φ.gnsMap f g‖ ≤ 1 :=
   LinearMap.opNorm_extendOfNorm_le f.denseRange_toGNS zero_le_one
     fun a ↦ by simpa using φ.norm_toGNS_map_le f g hφ hfg a
+
+/-- A GNS contraction preserves distances up to a square-root bound from a point `x`
+where it preserves the norm, for points no farther from the origin than `x`. -/
+theorem dist_toGNS_sq_le_of_norm_eq (E : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)
+    (hE : E 1 ≤ 1) (hfg : ∀ a, 0 ≤ a → g (E a) ≤ f a) {x y : A}
+    (hx : ‖g.toGNS (E x)‖ = ‖f.toGNS x‖) (hy : ‖f.toGNS y‖ ≤ ‖f.toGNS x‖) :
+    dist (f.toGNS y) (f.toGNS x) ^ 2 ≤
+      2 * ‖f.toGNS x‖ * dist (g.toGNS (E y)) (g.toGNS (E x)) := by
+  have hnorm : ‖E.gnsMap f g (f.toGNS x)‖ = ‖f.toGNS x‖ := by
+    rw [E.gnsMap_apply_toGNS f g hE hfg, hx]
+  simpa only [E.gnsMap_apply_toGNS f g hE hfg] using
+    ContinuousLinearMap.dist_sq_le_of_norm_apply_eq (E.norm_gnsMap_le_one f g hE hfg) hnorm hy
 
 /-- Identity maps induce identity operators on GNS Hilbert spaces. -/
 @[simp]
