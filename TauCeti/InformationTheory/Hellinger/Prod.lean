@@ -29,8 +29,6 @@ integrals.
 * `TauCeti.hellingerIntegral_prod`: the Hellinger integral of binary products.
 * `TauCeti.hellingerIntegral_pi`: the Hellinger integral of finite products, for dependent
   products.
-* `TauCeti.mutuallySingular_prod_iff`: binary products of measures with s-finite second factors are
-  mutually singular exactly when the first factors or the second factors are.
 * `TauCeti.mutuallySingular_pi_iff`: finite products of σ-finite measures are mutually singular
   exactly when the factors are mutually singular at some coordinate.
 
@@ -102,29 +100,6 @@ theorem hellingerIntegral_pi {ι : Type*} [Fintype ι] {X : ι → Type*}
   filter_upwards [hfin] with x hx
   rw [← ENNReal.prod_rpow_of_ne_top fun i _ ↦ (hx i).1.ne,
     ← ENNReal.prod_rpow_of_ne_top fun i _ ↦ (hx i).2.ne, ← Finset.prod_mul_distrib]
-
-/-- Binary products of measures with s-finite second factors are mutually singular exactly when the
-first factors or the second factors are mutually singular. -/
-@[simp]
-theorem mutuallySingular_prod_iff {P Q : Measure X} {P' Q' : Measure Y} [SFinite P'] [SFinite Q'] :
-    P.prod P' ⟂ₘ Q.prod Q' ↔ P ⟂ₘ Q ∨ P' ⟂ₘ Q' := by
-  constructor
-  · rintro ⟨s, hs, hP, hQ⟩
-    rw [Measure.measure_prod_null hs] at hP
-    rw [Measure.measure_prod_null hs.compl] at hQ
-    refine or_iff_not_imp_right.2 fun h ↦ ?_
-    -- The sections of `s` over a point cannot separate `P'` from `Q'`, so the points whose section
-    -- is not `P'`-null separate `P` from `Q`.
-    refine ⟨{x | P' (Prod.mk x ⁻¹' s) = 0}ᶜ,
-      (measurable_measure_prodMk_left hs (measurableSet_singleton 0)).compl, hP, ?_⟩
-    rw [compl_compl]
-    refine measure_mono_null ?_ (ae_iff.1 hQ)
-    exact fun x hx hx' ↦ h ⟨_, measurable_prodMk_left hs, hx, hx'⟩
-  · rintro (⟨s, hs, hP, hQ⟩ | ⟨s, hs, hP, hQ⟩)
-    · refine ⟨s ×ˢ Set.univ, hs.prod .univ, by simp [hP], ?_⟩
-      simp [Set.compl_prod_eq_union, hQ]
-    · refine ⟨Set.univ ×ˢ s, MeasurableSet.univ.prod hs, by simp [hP], ?_⟩
-      simp [Set.compl_prod_eq_union, hQ]
 
 /-- Finite products of σ-finite measures are mutually singular exactly when the two factors at some
 coordinate are mutually singular. -/
