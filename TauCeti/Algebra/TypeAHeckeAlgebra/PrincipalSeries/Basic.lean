@@ -30,8 +30,11 @@ acts by `ξ_i`.
 At `t = q²` the Bernstein basis shows that the module is free over `R` with basis the vectors
 `T_w · v`, where `v` is the generator and `w` runs over the permutations. So its rank is `n!`. In
 this basis, ordered by length, every Laurent polynomial `p` acts by a triangular matrix with
-diagonal entries the values of `p` at the reorderings of `ξ`. The joint weights of the lattice on
-the principal series are therefore the `n!` reorderings of `ξ`, counted with multiplicity.
+diagonal entries the values of `p` at the reorderings of `ξ`. So each Laurent polynomial `p` has
+characteristic polynomial `∏_w (X - p(ξ ∘ w))`, and over a field every joint weight of the lattice
+on the principal series is a reordering of `ξ`. On the regular locus every reordering occurs; this
+is `TauCeti.TypeAHeckeAlgebra.PrincipalSeries.exists_smul_eq_iff`, proved in
+`TauCeti.Algebra.TypeAHeckeAlgebra.PrincipalSeries.Irreducible`.
 
 ## Main definitions
 
@@ -128,7 +131,7 @@ variable (t : R) (ξ : Fin n → Rˣ)
 
 /-- A Laurent polynomial acts on the generator by its value at `ξ`. -/
 @[simp]
-theorem toDemazureLusztigSubalgebra_smul_gen (p : LaurentRing R (Fin n)) :
+theorem laurentRing_toDemazureLusztigSubalgebra_smul_gen (p : LaurentRing R (Fin n)) :
     LaurentRing.toDemazureLusztigSubalgebra t n p • gen t ξ = aeval ξ p • gen t ξ :=
   CharacterExtension.map_smul_gen (B := demazureLusztigSubalgebra t n) _ _ p
 
@@ -170,16 +173,28 @@ variable (q : Rˣ) (ξ : Fin n → Rˣ)
 /-- **The basis of the principal series** at `t = q²`: the vectors `T_w · v`, for `v` the generator
 and `w` a permutation. -/
 noncomputable def basis : Module.Basis (Equiv.Perm (Fin n)) R (PrincipalSeries ((q : R) ^ 2) ξ) :=
-  CharacterExtension.basisOfBijective (B := demazureLusztigSubalgebra ((q : R) ^ 2) n) _ _
-    (fun w ↦ toDemazureLusztigSubalgebra q n (Tw q (permCoxeterSystem n) w))
-    ((funext (bernsteinEquiv_apply (q := q))) ▸ (bernsteinEquiv q n).bijective)
+  CharacterExtension.basis (B := demazureLusztigSubalgebra ((q : R) ^ 2) n) (aeval ξ)
+    (bernsteinBasis q n)
+
+/-- The coordinates of `a · v`, for `v` the generator, are the values at `ξ` of the Bernstein
+coefficients of `a`. -/
+@[simp]
+theorem basis_repr_smul_gen (a : demazureLusztigSubalgebra ((q : R) ^ 2) n)
+    (w : Equiv.Perm (Fin n)) :
+    (basis q ξ).repr (a • gen ((q : R) ^ 2) ξ) w = aeval ξ ((bernsteinEquiv q n).symm a w) := by
+  refine (CharacterExtension.basis_repr_smul_gen (B := demazureLusztigSubalgebra ((q : R) ^ 2) n)
+    (aeval ξ) (bernsteinBasis q n) a w).trans ?_
+  rw [bernsteinBasis_repr_of, MulOpposite.unop_op]
 
 @[simp]
 theorem basis_apply (w : Equiv.Perm (Fin n)) :
     basis q ξ w =
-      toDemazureLusztigSubalgebra q n (Tw q (permCoxeterSystem n) w) • gen ((q : R) ^ 2) ξ :=
-  CharacterExtension.basisOfBijective_apply (B := demazureLusztigSubalgebra ((q : R) ^ 2) n)
-    _ _ _ _ w
+      toDemazureLusztigSubalgebra q n (Tw q (permCoxeterSystem n) w) • gen ((q : R) ^ 2) ξ := by
+  refine (CharacterExtension.basis_apply (B := demazureLusztigSubalgebra ((q : R) ^ 2) n)
+    (aeval ξ) (bernsteinBasis q n) w).trans ?_
+  rw [bernsteinBasis_apply, AddEquiv.symm_apply_apply]
+  -- The generator is by definition that of the character extension.
+  rfl
 
 instance : Module.Free R (PrincipalSeries ((q : R) ^ 2) ξ) := .of_basis (basis q ξ)
 
@@ -198,33 +213,16 @@ theorem basis_repr_smul_basis (p : LaurentRing R (Fin n)) {v w : Equiv.Perm (Fin
     (h : (permCoxeterSystem n).length w ≤ (permCoxeterSystem n).length v) :
     (basis q ξ).repr (LaurentRing.toDemazureLusztigSubalgebra ((q : R) ^ 2) n p • basis q ξ w) v =
       if v = w then aeval (ξ ∘ ⇑w⁻¹) p else 0 := by
-  have hker {a : demazureLusztigSubalgebra ((q : R) ^ 2) n}
-      (ha : a ∈ Submodule.span R {x | ∃ (u : Equiv.Perm (Fin n)) (p' : LaurentRing R (Fin n)),
-        (permCoxeterSystem n).length u < (permCoxeterSystem n).length w ∧
-          toDemazureLusztigSubalgebra q n (Tw q (permCoxeterSystem n) u) *
-            LaurentRing.toDemazureLusztigSubalgebra _ n p' = x}) :
-      (basis q ξ).repr (a • gen _ ξ) v = 0 := by
-    induction ha using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨u, p', hu, rfl⟩ := hx
-      rw [mul_smul, toDemazureLusztigSubalgebra_smul_gen, smul_algebra_smul_comm, ← basis_apply,
-        map_smul, Module.Basis.repr_self, smul_apply,
-        Finsupp.single_eq_of_ne (by rintro rfl; omega), smul_zero]
-    | zero => simp
-    | add x y _ _ hx hy => rw [add_smul, map_add, add_apply, hx, hy, add_zero]
-    | smul r x _ hx => rw [smul_assoc, map_smul, smul_apply, hx, smul_zero]
-  have h0 := (congrArg (fun x ↦ (basis q ξ).repr x v)
-    (sub_smul (R := demazureLusztigSubalgebra ((q : R) ^ 2) n) _ _ (gen _ ξ))).symm.trans
-      (hker (toDemazureLusztigSubalgebra_mul_Tw_sub_mem_span q w p))
-  rw [map_sub, sub_apply, sub_eq_zero, mul_smul, ← basis_apply, mul_smul,
-    toDemazureLusztigSubalgebra_smul_gen, smul_algebra_smul_comm, ← basis_apply,
-    map_smul (basis q ξ).repr (aeval ξ _), Module.Basis.repr_self, smul_apply, aeval_rename] at h0
-  rw [h0, Finsupp.single_apply]
-  simp
+  have h0 := (congrFun (map_sub (bernsteinEquiv q n).symm _ _) v).symm.trans <|
+    bernsteinEquiv_symm_apply_eq_zero_of_mem_lengthSpan
+      (laurentRing_toDemazureLusztigSubalgebra_mul_Tw_sub_mem_lengthSpan w p) h
+  rw [Pi.sub_apply, sub_eq_zero, bernsteinEquiv_symm_Tw_mul] at h0
+  rw [basis_apply, ← mul_smul, basis_repr_smul_gen, h0, Pi.single_apply, apply_ite (aeval ξ),
+    aeval_rename, map_zero]
 
 /-- **The lattice weights of the principal series.** The characteristic polynomial of a Laurent
 polynomial `p` acting on the principal series of `ξ` is the product over the permutations `w` of
-the factors `X - p(ξ ∘ w)`: the weights are the `n!` reorderings of `ξ`. -/
+the factors `X - p(ξ ∘ w)`. -/
 theorem charpoly_lsmul (p : LaurentRing R (Fin n)) :
     (Algebra.lsmul R R (PrincipalSeries ((q : R) ^ 2) ξ)
       (LaurentRing.toDemazureLusztigSubalgebra ((q : R) ^ 2) n p)).charpoly =

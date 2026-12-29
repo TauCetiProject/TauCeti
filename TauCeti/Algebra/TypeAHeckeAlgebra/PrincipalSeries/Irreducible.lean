@@ -58,40 +58,6 @@ namespace TypeAHeckeAlgebra.PrincipalSeries
 
 variable {K : Type*} [Field K] {n : ℕ}
 
-/-- Let `N` be a maximal submodule of `V` such that `V ⧸ N` has the same finite dimension as an
-induced module `P`, and let `v` be a vector which has the inducing character modulo `N`. Then `P` is
-isomorphic to `V ⧸ N`. So it is simple, and has a vector of every weight which occurs in `V ⧸ N`. -/
-private theorem isSimpleModule_and_exists_smul_eq_of_isCoatom {L B V P E : Type*} [Ring L]
-    [Algebra K L] [Ring B] [Algebra K B] [AddCommGroup V] [Module K V] [Module B V]
-    [IsScalarTower K B V] [AddCommGroup P] [Module K P] [Module B P] [IsScalarTower K B P]
-    [FiniteDimensional K P] [AddCommGroup E] [Module K E] {φ : L →ₐ[K] B} {χ : L →ₐ[K] K}
-    {N : Submodule B V} (hN : IsCoatom N) (f : V →ₗ[K] E) (hf : Function.Surjective f)
-    (hfN : ∀ v, v ∈ N ↔ f v = 0) (i : CharacterExtension φ χ ≃ₗ[B] P)
-    (hdim : Module.finrank K P = Module.finrank K E) {v : V} (hv0 : v ∉ N)
-    (hv : ∀ p, φ p • v - χ p • v ∈ N) :
-    IsSimpleModule B P ∧ ∀ {χ' : L →ₐ[K] K} {u : V}, u ∉ N → (∀ p, φ p • u - χ' p • u ∈ N) →
-      ∃ x : P, x ≠ 0 ∧ ∀ p, φ p • x = χ' p • x := by
-  have hsimple : IsSimpleModule B (V ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
-  have hmk {χ' : L →ₐ[K] K} {u : V} (hu : ∀ p, φ p • u - χ' p • u ∈ N) (p : L) :
-      φ p • N.mkQ u = χ' p • N.mkQ u :=
-    (Submodule.Quotient.eq N).mpr (hu p)
-  -- The map out of the induced module given by `v` is surjective by simplicity.
-  let g : P →ₗ[B] V ⧸ N := CharacterExtension.lift (N.mkQ v) (hmk hv) ∘ₗ i.symm.toLinearMap
-  have hg0 : g ≠ 0 := fun h ↦ hv0 <| (Submodule.Quotient.mk_eq_zero N).mp <| by
-    simpa [g] using LinearMap.congr_fun h (i (CharacterExtension.gen φ χ))
-  have hg : Function.Surjective g := LinearMap.surjective_of_ne_zero hg0
-  -- It is injective as both sides have the same dimension.
-  have hker : N.restrictScalars K = LinearMap.ker f := Submodule.ext hfN
-  let j : (V ⧸ N) ≃ₗ[K] E := (Submodule.Quotient.restrictScalarsEquiv K N).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ hker ≪≫ₗ f.quotKerEquivOfSurjective hf
-  have : FiniteDimensional K (V ⧸ N) := Module.Finite.of_surjective (g.restrictScalars K) hg
-  have hinj : Function.Injective g := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := g.restrictScalars K) (hdim.trans j.finrank_eq.symm)).mpr hg
-  let e := LinearEquiv.ofBijective g ⟨hinj, hg⟩
-  refine ⟨IsSimpleModule.congr e, fun {χ' u} hu0 hu ↦ ⟨e.symm (N.mkQ u), ?_, fun p ↦ ?_⟩⟩
-  · simpa using hu0
-  · rw [← map_smul, hmk hu, ← algebraMap_smul B, map_smul, algebraMap_smul]
-
 /-- Evaluation of Laurent polynomials at the reorderings of `ξ`. -/
 private noncomputable def orbitEval (ξ : Fin n → Kˣ) :
     LaurentRing K (Fin n) →ₐ[K] (Equiv.Perm (Fin n) → K) :=
@@ -176,15 +142,12 @@ private theorem exists_mem_orbitEval_eq_single {t : K} {ξ : Fin n → Kˣ}
   have hT := LaurentRing.adjDemazureLusztig_mem_demazureLusztigSubalgebra t n i
   refine isolate (J.smul_mem ⟨_, hT⟩ hg) fun h0 ↦ ?_
   have h := sub_mul_orbitEval_adjDemazureLusztig t ξ i g (v * u * (permCoxeterSystem n).simple i)
-  -- An element of the algebra of operators acts on the Laurent ring by applying it.
-  have h0' : orbitEval ξ (LaurentRing.adjDemazureLusztig t n i g)
-      (v * u * (permCoxeterSystem n).simple i) = 0 := h0
-  rw [h0', hgu,
-    CoxeterSystem.simple_mul_simple_cancel_right, Pi.single_eq_same,
-    Pi.single_eq_of_ne
-      (by simp [permCoxeterSystem_simple, transposition_eq_swap, strand_ne_strandSucc]),
-    mul_zero, mul_zero, zero_add, mul_one, eq_comm, sub_eq_zero, eq_comm] at h
-  exact ht _ _ ((Equiv.injective _).ne (strand_ne_strandSucc i).symm) h
+  rw [Subalgebra.smul_def, Module.End.smul_def] at h0
+  have hne : v * u * (permCoxeterSystem n).simple i ≠ v * u := by
+    simp [permCoxeterSystem_simple, transposition_eq_swap, strand_ne_strandSucc]
+  simp only [h0, hgu, Pi.single_eq_of_ne hne, CoxeterSystem.simple_mul_simple_cancel_right,
+    Pi.single_eq_same] at h
+  exact ht _ _ ((Equiv.injective _).ne (strand_ne_strandSucc i).symm) (by linear_combination h)
 
 private theorem isCoatom_orbitKer {t : K} {ξ : Fin n → Kˣ}
     (hξ : Function.Injective ξ) (ht : ∀ i j, i ≠ j → (ξ i : K) ≠ t * ξ j) :
@@ -204,6 +167,19 @@ private theorem isCoatom_orbitKer {t : K} {ξ : Fin n → Kˣ}
     simpa using add_mem hsub hsum
 
 variable {q : Kˣ} {ξ : Fin n → Kˣ}
+
+/-- The quotient of the Laurent ring by the Laurent polynomials vanishing on the orbit of `ξ` has
+the dimension of the principal series. -/
+private theorem finrank_quotient_orbitKer (hξ : Function.Injective ξ) :
+    Module.finrank K (LaurentRing K (Fin n) ⧸
+        (orbitKer ((q : K) ^ 2) hξ).restrictScalars K) =
+      Module.finrank K (PrincipalSeries ((q : K) ^ 2) ξ) := by
+  have hker : (orbitKer ((q : K) ^ 2) hξ).restrictScalars K =
+      LinearMap.ker (orbitEval ξ).toLinearMap :=
+    Submodule.ext fun _ ↦ mem_orbitKer (t := (q : K) ^ 2) (hξ := hξ)
+  rw [hker, ((orbitEval ξ).toLinearMap.quotKerEquivOfSurjective
+      (orbitEval_surjective hξ)).finrank_eq, finrank_eq_factorial,
+    Module.finrank_fintype_fun_eq_card, Fintype.card_perm, Fintype.card_fin]
 
 /-- On the regular locus, the principal series is the space of functions on the orbit of `ξ`, as a
 quotient of the polynomial representation. Hence it is simple, and every point of the orbit is the
@@ -226,15 +202,20 @@ private theorem isSimpleModule_and_exists_smul_eq (hξ : Function.Injective ξ)
     obtain rfl | hv := eq_or_ne v w
     · simp [orbitEval_apply]
     · simp [hv]
-  have hdim : Module.finrank K (PrincipalSeries ((q : K) ^ 2) ξ) =
-      Module.finrank K (Equiv.Perm (Fin n) → K) := by
-    rw [finrank_eq_factorial, Module.finrank_fintype_fun_eq_card, Fintype.card_perm,
-      Fintype.card_fin]
-  have h := isSimpleModule_and_exists_smul_eq_of_isCoatom
-    (B := demazureLusztigSubalgebra ((q : K) ^ 2) n)
-    (isCoatom_orbitKer hξ ht) (orbitEval ξ).toLinearMap (orbitEval_surjective hξ)
-    (fun _ ↦ mem_orbitKer) (characterExtensionEquiv ((q : K) ^ 2) ξ) hdim (hne 1) (hw 1)
-  exact ⟨h.1, fun w ↦ h.2 (hne w) (hw w)⟩
+  -- Both statements are proved for the module induced from the character, which the series is.
+  let i := characterExtensionEquiv ((q : K) ^ 2) ξ
+  have : FiniteDimensional K (CharacterExtension (B := demazureLusztigSubalgebra ((q : K) ^ 2) n)
+      (LaurentRing.toDemazureLusztigSubalgebra ((q : K) ^ 2) n) (aeval ξ)) :=
+    Module.Finite.equiv (i.restrictScalars K).symm
+  have hdim := (i.restrictScalars K).finrank_eq.trans (finrank_quotient_orbitKer hξ).symm
+  have := CharacterExtension.isSimpleModule_of_isCoatom (isCoatom_orbitKer hξ ht) hdim (hne 1)
+    (hw 1)
+  refine ⟨IsSimpleModule.congr i.symm, fun w ↦ ?_⟩
+  obtain ⟨x, hx0, hx⟩ := CharacterExtension.exists_smul_eq_of_isCoatom (isCoatom_orbitKer hξ ht)
+    hdim (hne 1) (hw 1) (hne w) (hw w)
+  exact ⟨i x, i.map_ne_zero_iff.mpr hx0, fun p ↦ by
+    rw [← map_smul, hx, ← algebraMap_smul (demazureLusztigSubalgebra ((q : K) ^ 2) n), map_smul,
+      algebraMap_smul]⟩
 
 /-- **The regular principal series is irreducible.** Let `K` be a field and `t = q²`. If the units
 `ξ_i` are distinct and `ξ_i ≠ t ξ_j` for `i ≠ j`, that is if no ratio `ξ_i / ξ_j` with `i ≠ j` is

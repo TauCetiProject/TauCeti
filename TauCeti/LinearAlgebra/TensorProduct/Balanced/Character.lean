@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basis
 
 /-!
 # The module induced from a character
@@ -18,7 +20,8 @@ one-dimensional module `R_χ`, on which `L` acts through `χ`. It is generated b
 modules and the principal series of Hecke algebras are of this form.
 
 If `B` is free as a right `L`-module with basis `b`, then the vectors `b_k · v` are a basis of the
-induced module over `R`.
+induced module over `R`: this is the basis theorem for balanced tensor products,
+`Module.Basis.balancedTensorProductEquiv`, for the module `R_χ`.
 
 ## Main definitions
 
@@ -26,10 +29,18 @@ induced module over `R`.
 * `TauCeti.CharacterExtension φ χ`: the induced module `B ⊗_L R_χ`.
 * `TauCeti.CharacterExtension.gen φ χ`: its generator.
 * `TauCeti.CharacterExtension.lift`: the universal property for `B`-linear maps out of it.
-* `TauCeti.CharacterExtension.liftRight`: the linear maps out of it induced by the linear maps out
-  of `B` on which `L` acts from the right through `χ`.
-* `TauCeti.CharacterExtension.basisOfBijective`: the basis coming from a basis of `B` as a right
-  `L`-module.
+* `TauCeti.CharacterExtension.basis`: the basis coming from a basis of `B` as a right `L`-module.
+
+## Main results
+
+* `TauCeti.CharacterExtension.basis_repr_smul_gen`: the coordinates of `a · v` are the values of `χ`
+  at the right coordinates of `a`.
+* `TauCeti.CharacterExtension.lift_bijective_of_finrank_eq`: over a field, a simple module of the
+  same finite dimension with a nonzero vector on which `L` acts through `χ` is isomorphic to the
+  induced module.
+* `TauCeti.CharacterExtension.isSimpleModule_of_isCoatom`,
+  `TauCeti.CharacterExtension.exists_smul_eq_of_isCoatom`: the resulting criterion for simplicity,
+  and the characters occurring in the induced module, when the simple module is a quotient `M ⧸ N`.
 -/
 
 public section
@@ -43,6 +54,13 @@ variable {R L B : Type*} [CommRing R] [Ring L] [Algebra R L] [Ring B] [Algebra R
 @[instance_reducible]
 def moduleOfCharacter (χ : L →ₐ[R] R) : Module L R :=
   Module.compHom R χ.toRingHom
+
+/-- In the one-dimensional module of a character `χ`, an element `p` acts by multiplication by
+`χ p`. -/
+theorem moduleOfCharacter_smul (χ : L →ₐ[R] R) (p : L) (r : R) :
+    letI := moduleOfCharacter χ
+    p • r = χ p * r :=
+  (rfl)
 
 /-- The extension of scalars `B ⊗_L R_χ` along `φ : L →ₐ[R] B` of the one-dimensional module of a
 character `χ` of `L`. -/
@@ -63,29 +81,18 @@ instance instModule : Module B (CharacterExtension φ χ) :=
 instance instModuleBase : Module R (CharacterExtension φ χ) :=
   Module.compHom _ (algebraMap R B)
 
+variable {φ χ} in
+/-- The ground ring acts on the induced module through `B`. -/
+theorem smul_def (r : R) (x : CharacterExtension φ χ) : r • x = algebraMap R B r • x :=
+  (rfl)
+
 instance instIsScalarTower : IsScalarTower R B (CharacterExtension φ χ) where
-  smul_assoc r b x := by
-    rw [Algebra.smul_def, mul_smul]
-    rfl
+  smul_assoc r b x := by rw [Algebra.smul_def, mul_smul, smul_def]
 
 /-- The generator `1 ⊗ 1` of the module induced from a character. -/
 def gen : CharacterExtension φ χ :=
   letI := moduleOfCharacter χ
   BalancedExtension.tmul (φ : L →+* B) 1 (1 : R)
-
-private theorem map_smul_gen_aux (p : L) :
-    letI := moduleOfCharacter χ
-    φ p • gen φ χ = BalancedExtension.tmul (φ : L →+* B) 1 (χ p) := by
-  let _ := moduleOfCharacter χ
-  exact (BalancedExtension.one_tmul_smul p 1).symm.trans (congrArg _ (mul_one _))
-
-/-- An element `p` of `L` acts on the generator by `χ p`. -/
-@[simp]
-theorem map_smul_gen (p : L) : φ p • gen φ χ = χ p • gen φ χ := by
-  let _ := moduleOfCharacter χ
-  have h := map_smul_gen_aux φ χ (algebraMap R L (χ p))
-  rw [φ.commutes, χ.commutes, algebraMap_smul, Algebra.algebraMap_self, RingHom.id_apply] at h
-  rw [h, map_smul_gen_aux]
 
 /-- The induced module is by definition an extension of scalars. -/
 def balancedExtensionEquiv :
@@ -94,6 +101,26 @@ def balancedExtensionEquiv :
   letI := moduleOfCharacter χ
   .refl _ _
 
+private theorem balancedExtensionEquiv_one_tmul_one :
+    letI := moduleOfCharacter χ
+    balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) 1 1) = gen φ χ :=
+  (rfl)
+
+private theorem map_smul_gen_eq_tmul (p : L) :
+    letI := moduleOfCharacter χ
+    φ p • gen φ χ =
+      balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) 1 (χ p)) := by
+  let _ := moduleOfCharacter χ
+  have h := BalancedExtension.one_tmul_smul (f := (φ : L →+* B)) p (1 : R)
+  rw [moduleOfCharacter_smul, mul_one] at h
+  rw [h, map_smul, balancedExtensionEquiv_one_tmul_one, AlgHom.coe_toRingHom]
+
+private theorem smul_gen_eq_tmul (r : R) :
+    letI := moduleOfCharacter χ
+    r • gen φ χ = balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) 1 r) := by
+  have h := map_smul_gen_eq_tmul φ χ (algebraMap R L r)
+  rwa [φ.commutes, χ.commutes, algebraMap_smul, Algebra.algebraMap_self, RingHom.id_apply] at h
+
 /-- The tensor `b ⊗ r` is `(r • b) · v`, for `v` the generator. -/
 @[simp]
 theorem balancedExtensionEquiv_tmul (b : B) (r : R) :
@@ -101,10 +128,13 @@ theorem balancedExtensionEquiv_tmul (b : B) (r : R) :
     balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) b r) =
       (r • b) • gen φ χ := by
   let _ := moduleOfCharacter χ
-  have h := map_smul_gen_aux φ χ (algebraMap R L r)
-  rw [φ.commutes, χ.commutes, algebraMap_smul, Algebra.algebraMap_self, RingHom.id_apply] at h
-  rw [BalancedExtension.tmul_eq_smul_one_tmul, map_smul, smul_assoc, ← smul_algebra_smul_comm, h]
-  rfl
+  rw [BalancedExtension.tmul_eq_smul_one_tmul, map_smul, ← smul_gen_eq_tmul, smul_assoc,
+    smul_algebra_smul_comm]
+
+/-- An element `p` of `L` acts on the generator by `χ p`. -/
+@[simp]
+theorem map_smul_gen (p : L) : φ p • gen φ χ = χ p • gen φ χ := by
+  rw [map_smul_gen_eq_tmul, smul_gen_eq_tmul]
 
 /-- The generator generates the induced module. -/
 theorem exists_smul_gen_eq (x : CharacterExtension φ χ) : ∃ b : B, b • gen φ χ = x := by
@@ -142,113 +172,160 @@ def lift (v : M) (hv : ∀ p, φ p • v = χ p • v) : CharacterExtension φ �
   (BalancedExtension.lift (f := (φ : L →+* B)) (P := R)
     { toFun := fun r ↦ r • v
       map_add' := fun r s ↦ add_smul r s v
-      map_smul' := fun p r ↦ (mul_smul (χ p) r v).trans <| by
-        rw [smul_comm, ← hv, ← smul_algebra_smul_comm]
-        rfl }).comp (balancedExtensionEquiv φ χ).symm.toLinearMap
+      map_smul' := fun p r ↦ by
+        rw [moduleOfCharacter_smul, mul_smul, smul_comm, ← hv, ← smul_algebra_smul_comm,
+          AlgHom.coe_toRingHom] }).comp (balancedExtensionEquiv φ χ).symm.toLinearMap
 
 @[simp]
-theorem lift_gen (v : M) (hv : ∀ p, φ p • v = χ p • v) : lift v hv (gen φ χ) = v :=
-  letI := moduleOfCharacter χ
-  (BalancedExtension.lift_tmul _ (1 : B) (1 : R)).trans ((one_smul B _).trans (one_smul R v))
+theorem lift_gen (v : M) (hv : ∀ p, φ p • v = χ p • v) : lift v hv (gen φ χ) = v := by
+  let _ := moduleOfCharacter χ
+  rw [lift, ← balancedExtensionEquiv_one_tmul_one, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, BalancedExtension.lift_tmul,
+    one_smul]
+  exact one_smul R v
 
 end Lift
-
-section LiftRight
-
-variable {N : Type*} [AddCommGroup N] [Module R N]
-
-private theorem exists_addMonoidHom_smul_gen (f : B →ₗ[R] N)
-    (hf : ∀ b p, f (b * φ p) = χ p • f b) :
-    ∃ g : CharacterExtension φ χ →+ N, ∀ b, g (b • gen φ χ) = f b := by
-  let _ := moduleOfCharacter χ
-  let f' : BalancedExtension.Scalars (φ : L →+* B) →+ N :=
-    f.toAddMonoidHom.comp (BalancedExtension.Scalars.of (φ : L →+* B)).symm.toAddMonoidHom
-  have hf' (b : B) : f' (BalancedExtension.Scalars.of (φ : L →+* B) b) = f b :=
-    congrArg f (AddEquiv.symm_apply_apply _ b)
-  refine ⟨(BalancedTensorProduct.lift (k := ℤ) (A := L) (N := R) (LinearMap.mk₂ ℤ
-    (fun b r ↦ r • f' b) (fun _ _ _ ↦ by rw [map_add, smul_add])
-    (fun _ _ _ ↦ by rw [map_zsmul, smul_comm]) (fun _ _ _ ↦ add_smul _ _ _)
-    (fun _ _ _ ↦ smul_assoc _ _ _)) fun p b r ↦ ?_).toAddMonoidHom, fun b ↦ ?_⟩
-  · obtain ⟨b, rfl⟩ := (BalancedExtension.Scalars.of (φ : L →+* B)).surjective b
-    rw [LinearMap.mk₂_apply, LinearMap.mk₂_apply, BalancedExtension.Scalars.op_smul_of, hf', hf',
-      AlgHom.coe_toRingHom, hf, smul_smul, mul_comm]
-    rfl
-  · have h : b • gen φ χ = BalancedExtension.tmul (φ : L →+* B) b (1 : R) :=
-      (BalancedExtension.tmul_eq_smul_one_tmul b (1 : R)).symm
-    rw [h, BalancedExtension.tmul_def]
-    refine (BalancedTensorProduct.lift_tmul _ _ _ _).trans ?_
-    rw [LinearMap.mk₂_apply, one_smul, hf']
-
-/-- A linear map `f` out of `B` with `f (b * φ p) = χ p • f b` descends to the induced module, along
-`b ↦ b · v` for `v` the generator. -/
-noncomputable def liftRight (f : B →ₗ[R] N) (hf : ∀ b p, f (b * φ p) = χ p • f b) :
-    CharacterExtension φ χ →ₗ[R] N where
-  __ := (exists_addMonoidHom_smul_gen f hf).choose
-  map_smul' r x := by
-    have h := (exists_addMonoidHom_smul_gen f hf).choose_spec
-    obtain ⟨b, rfl⟩ := exists_smul_gen_eq φ χ x
-    rw [← smul_assoc]
-    exact (h _).trans ((map_smul f r b).trans (congrArg (r • ·) (h b).symm))
-
-@[simp]
-theorem liftRight_smul_gen (f : B →ₗ[R] N) (hf : ∀ b p, f (b * φ p) = χ p • f b) (b : B) :
-    liftRight f hf (b • gen φ χ) = f b :=
-  (exists_addMonoidHom_smul_gen f hf).choose_spec b
-
-end LiftRight
 
 /-! ### The basis -/
 
 section Basis
 
-variable {κ : Type*} [Fintype κ] (φ χ) (b : κ → B)
-  (hb : Function.Bijective fun c : κ → L ↦ ∑ k, b k * φ (c k))
+open MulOpposite
 
-include hb in
-private theorem linearIndependent_smul_gen :
-    LinearIndependent R fun k ↦ b k • gen φ χ := by
-  let s : (κ → L) →ₗ[R] B := ∑ k, LinearMap.mulLeft R (b k) ∘ₗ φ.toLinearMap ∘ₗ LinearMap.proj k
-  have hs (c : κ → L) : s c = ∑ k, b k * φ (c k) := by simp [s]
-  let e : (κ → L) ≃ₗ[R] B := .ofBijective s (by simpa only [← hs] using hb)
-  have he (c : κ → L) : e c = ∑ k, b k * φ (c k) := hs c
-  have hmul (a : B) (p : L) (k : κ) : e.symm (a * φ p) k = e.symm a k * p := by
-    suffices h : e.symm (a * φ p) = fun k ↦ e.symm a k * p from congrFun h k
-    obtain ⟨c, rfl⟩ := e.surjective a
-    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply, he, he, Finset.sum_mul]
-    simp [mul_assoc]
-  refine Fintype.linearIndependent_iff.mpr fun c hc k ↦ ?_
-  -- Read off the coefficient with the character applied to the `k`-th right coordinate.
-  let f := liftRight (φ := φ) (χ := χ)
-    (χ.toLinearMap ∘ₗ LinearMap.proj k ∘ₗ e.symm.toLinearMap) fun a p ↦ by
-      simp [hmul, mul_comm]
-  have h : f ((e fun k ↦ algebraMap R L (c k)) • gen φ χ) = 0 := by
-    rw [he, Finset.sum_smul, ← map_zero f, ← hc]
-    refine congrArg f (Finset.sum_congr rfl fun k _ ↦ ?_)
-    rw [mul_smul, φ.commutes, algebraMap_smul, smul_algebra_smul_comm]
-  simpa using (liftRight_smul_gen _ _ _).symm.trans h
+variable {κ : Type*} (χ) (b : Module.Basis κ Lᵐᵒᵖ (BalancedExtension.Scalars (φ : L →+* B)))
 
-include hb in
-private theorem top_le_span_smul_gen :
-    ⊤ ≤ Submodule.span R (Set.range fun k ↦ b k • gen φ χ) := by
-  rintro x -
+/-- The coordinates on the induced module, as an additive map. -/
+private noncomputable def coordEquiv : CharacterExtension φ χ ≃+ (κ →₀ R) :=
+  letI := moduleOfCharacter χ
+  (balancedExtensionEquiv φ χ).symm.toAddEquiv.trans
+    (b.balancedTensorProductEquiv (k := ℤ) (N := R)).toAddEquiv
+
+private theorem coordEquiv_balancedExtensionEquiv
+    (x : letI := moduleOfCharacter χ; BalancedExtension (φ : L →+* B) R) :
+    letI := moduleOfCharacter χ
+    coordEquiv χ b (balancedExtensionEquiv φ χ x) =
+      b.balancedTensorProductEquiv (k := ℤ) (N := R) x :=
+  letI := moduleOfCharacter χ
+  congrArg (b.balancedTensorProductEquiv (k := ℤ) (N := R))
+    ((balancedExtensionEquiv φ χ).symm_apply_apply x)
+
+private theorem coordEquiv_smul_gen (a : B) (k : κ) :
+    coordEquiv χ b (a • gen φ χ) k =
+      χ (unop (b.repr (BalancedExtension.Scalars.of (φ : L →+* B) a) k)) := by
+  let _ := moduleOfCharacter χ
+  have h : a • gen φ χ =
+      balancedExtensionEquiv φ χ (BalancedExtension.tmul (φ : L →+* B) a 1) := by
+    rw [balancedExtensionEquiv_tmul, one_smul]
+  rw [h, coordEquiv_balancedExtensionEquiv, BalancedExtension.tmul_def,
+    Module.Basis.balancedTensorProductEquiv_tmul_apply, moduleOfCharacter_smul, mul_one]
+
+private theorem coordEquiv_smul (r : R) (x : CharacterExtension φ χ) :
+    coordEquiv χ b (r • x) = r • coordEquiv χ b x := by
   obtain ⟨a, rfl⟩ := exists_smul_gen_eq φ χ x
-  obtain ⟨c, rfl⟩ := hb.surjective a
-  rw [Finset.sum_smul]
-  refine Submodule.sum_mem _ fun k _ ↦ ?_
-  rw [mul_smul, map_smul_gen, smul_algebra_smul_comm]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+  ext k
+  have h : BalancedExtension.Scalars.of (φ : L →+* B) (r • a) =
+      op (algebraMap R L r) • BalancedExtension.Scalars.of (φ : L →+* B) a := by
+    rw [BalancedExtension.Scalars.op_smul_of, AlgHom.coe_toRingHom, φ.commutes,
+      ← Algebra.commutes, ← Algebra.smul_def]
+  rw [← smul_assoc, coordEquiv_smul_gen, h, map_smul, smul_apply, smul_apply,
+    coordEquiv_smul_gen, smul_eq_mul, smul_eq_mul, unop_mul, unop_op, map_mul, χ.commutes,
+    Algebra.algebraMap_self, RingHom.id_apply, mul_comm]
 
-/-- If every element of `B` is `∑ b_k φ(p_k)` for exactly one family `p` in `L`, that is if `b` is a
-basis of `B` as a right `L`-module, then the vectors `b_k · v` are a basis of the induced module,
-for `v` the generator. -/
-noncomputable def basisOfBijective : Module.Basis κ R (CharacterExtension φ χ) :=
-  .mk (linearIndependent_smul_gen φ χ b hb) (top_le_span_smul_gen φ χ b hb)
+/-- If `b` is a basis of `B` as a right `L`-module, then the vectors `b_k · v` are a basis of the
+induced module, for `v` the generator. -/
+noncomputable def basis : Module.Basis κ R (CharacterExtension φ χ) :=
+  .ofRepr { coordEquiv χ b with map_smul' := coordEquiv_smul χ b }
+
+/-- The coordinates of `a · v`, for `v` the generator, are the values of the character at the
+coordinates of `a` in the basis of `B` as a right `L`-module. -/
+@[simp]
+theorem basis_repr_smul_gen (a : B) (k : κ) :
+    (basis χ b).repr (a • gen φ χ) k =
+      χ (unop (b.repr (BalancedExtension.Scalars.of (φ : L →+* B) a) k)) :=
+  coordEquiv_smul_gen χ b a k
 
 @[simp]
-theorem basisOfBijective_apply (k : κ) : basisOfBijective φ χ b hb k = b k • gen φ χ := by
-  rw [basisOfBijective, Module.Basis.mk_apply]
+theorem basis_apply (k : κ) :
+    basis χ b k = (BalancedExtension.Scalars.of (φ : L →+* B)).symm (b k) • gen φ χ := by
+  classical
+  refine (basis χ b).repr.injective (Finsupp.ext fun l ↦ ?_)
+  rw [Module.Basis.repr_self, basis_repr_smul_gen, AddEquiv.apply_symm_apply,
+    Module.Basis.repr_self, Finsupp.single_apply, Finsupp.single_apply]
+  split_ifs <;> simp
 
 end Basis
+
+/-! ### Simplicity over a field -/
+
+section Field
+
+variable {K L B M : Type*} [Field K] [Ring L] [Algebra K L] [Ring B] [Algebra K B]
+  [AddCommGroup M] [Module K M] [Module B M] [IsScalarTower K B M]
+  {φ : L →ₐ[K] B} {χ : L →ₐ[K] K} [FiniteDimensional K (CharacterExtension φ χ)]
+
+/-- If `M` is a simple module of the same finite dimension as the module induced from `χ`, and `v`
+is a nonzero vector of `M` on which `L` acts through `χ`, then the map from the induced module to
+`M` given by `v` is bijective. -/
+theorem lift_bijective_of_finrank_eq [IsSimpleModule B M]
+    (hdim : Module.finrank K (CharacterExtension φ χ) = Module.finrank K M) {v : M} (hv0 : v ≠ 0)
+    (hv : ∀ p, φ p • v = χ p • v) : Function.Bijective (lift v hv) := by
+  have hsurj : Function.Surjective (lift v hv) :=
+    LinearMap.surjective_of_ne_zero fun h ↦ hv0 <| by rw [← lift_gen v hv, h, LinearMap.zero_apply]
+  have : FiniteDimensional K M := Module.Finite.of_surjective ((lift v hv).restrictScalars K) hsurj
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (f := (lift v hv).restrictScalars K) hdim).mpr hsurj, hsurj⟩
+
+variable {N : Submodule B M} {v : M}
+
+private theorem smul_mkQ_eq {χ' : L →ₐ[K] K} {u : M} (hu : ∀ p, φ p • u - χ' p • u ∈ N) (p : L) :
+    φ p • N.mkQ u = χ' p • N.mkQ u :=
+  (Submodule.Quotient.eq N).mpr (hu p)
+
+/-- Let `N` be a maximal submodule of `M` such that `M ⧸ N` has the same finite dimension as the
+module induced from `χ`, and let `v ∉ N` be a vector on which `L` acts through `χ` modulo `N`. Then
+the induced module is isomorphic to `M ⧸ N`, by the map sending the generator to the class
+of `v`. -/
+noncomputable def equivQuotientOfIsCoatom (hN : IsCoatom N)
+    (hdim : Module.finrank K (CharacterExtension φ χ) =
+      Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
+    (hv : ∀ p, φ p • v - χ p • v ∈ N) : CharacterExtension φ χ ≃ₗ[B] M ⧸ N :=
+  have : IsSimpleModule B (M ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
+  .ofBijective _ (lift_bijective_of_finrank_eq
+    (hdim.trans (Submodule.Quotient.restrictScalarsEquiv K N).finrank_eq)
+    ((Submodule.Quotient.mk_eq_zero N).not.mpr hv0) (smul_mkQ_eq hv))
+
+@[simp]
+theorem equivQuotientOfIsCoatom_gen (hN : IsCoatom N)
+    (hdim : Module.finrank K (CharacterExtension φ χ) =
+      Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
+    (hv : ∀ p, φ p • v - χ p • v ∈ N) :
+    equivQuotientOfIsCoatom hN hdim hv0 hv (gen φ χ) = N.mkQ v :=
+  lift_gen _ (smul_mkQ_eq hv)
+
+/-- The module induced from `χ` is simple if `L` acts through `χ` on some nonzero vector of a simple
+quotient `M ⧸ N` of the same finite dimension. -/
+theorem isSimpleModule_of_isCoatom (hN : IsCoatom N)
+    (hdim : Module.finrank K (CharacterExtension φ χ) =
+      Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
+    (hv : ∀ p, φ p • v - χ p • v ∈ N) : IsSimpleModule B (CharacterExtension φ χ) :=
+  have : IsSimpleModule B (M ⧸ N) := isSimpleModule_iff_isCoatom.mpr hN
+  IsSimpleModule.congr (equivQuotientOfIsCoatom hN hdim hv0 hv)
+
+/-- If `L` acts through `χ` on some nonzero vector of a simple quotient `M ⧸ N` of the same finite
+dimension as the module induced from `χ`, then every character `χ'` through which `L` acts on a
+nonzero vector of `M ⧸ N` also occurs in the induced module. -/
+theorem exists_smul_eq_of_isCoatom (hN : IsCoatom N)
+    (hdim : Module.finrank K (CharacterExtension φ χ) =
+      Module.finrank K (M ⧸ N.restrictScalars K)) (hv0 : v ∉ N)
+    (hv : ∀ p, φ p • v - χ p • v ∈ N) {χ' : L →ₐ[K] K} {u : M} (hu0 : u ∉ N)
+    (hu : ∀ p, φ p • u - χ' p • u ∈ N) :
+    ∃ x : CharacterExtension φ χ, x ≠ 0 ∧ ∀ p, φ p • x = χ' p • x := by
+  let e := equivQuotientOfIsCoatom hN hdim hv0 hv
+  refine ⟨e.symm (N.mkQ u), ?_, fun p ↦ ?_⟩
+  · simpa using hu0
+  · rw [← map_smul, smul_mkQ_eq hu, ← algebraMap_smul B, map_smul, algebraMap_smul]
+
+end Field
 
 end CharacterExtension
 
