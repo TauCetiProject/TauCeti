@@ -17,6 +17,9 @@ homomorphism to the acting group or followed by a homomorphism of the groups of 
 instances follow from `MonoidHom.finite_range_comp`, because the composite factors through the
 finite range.
 
+They are in a file of their own, because almost the whole library imports the file
+`TauCeti.Algebra.Group.Subgroup.Finite` of that theorem.
+
 ## Main results
 
 * `MonoidHom.finite_range_comp_of_left`: `g.comp f` has finite range if `g` has.

@@ -465,6 +465,7 @@ theorem comap_cocycle_apply (φ : LHom σ τ) (ι : W' →ₜ* W) (w : W') :
 
 /-- The point homomorphism of the pull-back of `(f, a)` is the restriction of the point
 homomorphism of `(f, a)`. -/
+@[simp]
 theorem map_pointHom_comap_apply [IsTopologicalSemiring E] (φ : LHom σ τ) (ι : W' →ₜ* W)
     (x : LGroup (σ.comp (ι : W' →* W)) E) :
     LGroup.map (σ' := τ) (𝟙 B) (ι : W' →* W) (fun _ ↦ by simp) E ((φ.comap ι).pointHom x) =

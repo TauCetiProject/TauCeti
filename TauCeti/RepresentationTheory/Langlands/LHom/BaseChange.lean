@@ -78,6 +78,7 @@ theorem baseChange_cocycle_apply (φ : LHom σ τ) (w : W) :
   CrossedCocycle.map_apply _ (pointsBaseChange_pointsAction τ) φ.cocycle w
 
 /-- The point homomorphism of the base change extends the point homomorphism. -/
+@[simp]
 theorem pointHom_baseChange_apply [IsTopologicalSemiring E] (φ : LHom σ τ) (x : LGroup σ E) :
     (φ.baseChange E').pointHom (LGroup.baseChange σ E' x) =
       LGroup.baseChange τ E' (φ.pointHom x) :=
