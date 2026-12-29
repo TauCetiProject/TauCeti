@@ -87,8 +87,7 @@ theorem geodesicEnergyMomentumMap_one (f g : ℝ → ℝ) (x : P × P) :
 theorem geodesicEnergyMomentumMap_apply (f g : ℝ → ℝ) (p w : P) :
     geodesicEnergyMomentumMap f g (p, w) =
       ![(f p.2 ^ 2 * w.1 ^ 2 + profileSpeedSq f g p.2 * w.2 ^ 2) / 2, f p.2 ^ 2 * w.1] := by
-  rw [geodesicEnergyMomentumMap_def, Function.comp_apply, energyMomentumCoord_eq_iff,
-    energyMomentumMap_fst, energyMomentumMap_snd, LinearMap.toSpanSingleton_apply_one]
+  rw [geodesicEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff]
   simp only [metric_apply, angularMomentum_def, Matrix.cons_val_zero, Matrix.cons_val_one,
     and_true]
   ring
@@ -99,8 +98,7 @@ map of the geodesic flow, the meridional velocity `w₂` at the profile paramete
 theorem sq_mul_profileSpeedSq_mul_sq_eq_of_geodesicEnergyMomentumMap_eq {f g : ℝ → ℝ}
     {x : P × P} {E a : ℝ} (hx : geodesicEnergyMomentumMap f g x = ![E, a]) :
     f x.1.2 ^ 2 * profileSpeedSq f g x.1.2 * x.2.2 ^ 2 = 2 * E * f x.1.2 ^ 2 - a ^ 2 := by
-  rw [geodesicEnergyMomentumMap_def, Function.comp_apply, energyMomentumCoord_eq_iff,
-    energyMomentumMap_fst, energyMomentumMap_snd, LinearMap.toSpanSingleton_apply_one] at hx
+  rw [geodesicEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff] at hx
   simp only [metric_apply, angularMomentum_def, Matrix.cons_val_zero, Matrix.cons_val_one] at hx
   obtain ⟨hE, ha⟩ := hx
   linear_combination 2 * f x.1.2 ^ 2 * hE - (f x.1.2 ^ 2 * x.2.1 + a) * ha
@@ -128,9 +126,8 @@ theorem geodesicEnergyMomentumMap_eq_of_isGeodesicCurveOn (hc : IsPreconnected s
     (hγ : IsGeodesicCurveOn IP γ s) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) :
     geodesicEnergyMomentumMap f g ((γ a).val, derivWithin (fun r ↦ (γ r).val) s a) =
       geodesicEnergyMomentumMap f g ((γ b).val, derivWithin (fun r ↦ (γ r).val) s b) := by
-  rw [geodesicEnergyMomentumMap_def, Function.comp_apply, energyMomentumCoord_eq_iff,
-    ← geodesicEnergyMomentumMap_def, geodesicEnergyMomentumMap_zero, geodesicEnergyMomentumMap_one,
-    energyMomentumMap_fst, energyMomentumMap_snd, LinearMap.toSpanSingleton_apply_one]
+  rw [geodesicEnergyMomentumMap_def, energyMomentumCoord_comp_eq_iff,
+    ← geodesicEnergyMomentumMap_def, geodesicEnergyMomentumMap_zero, geodesicEnergyMomentumMap_one]
   refine ⟨?_, angularMomentum_eq hmetric hf hg hc hγ ha hb⟩
   rw [← inner_curveVelocityWithin_self_eq_metric hmetric (hγ.mdifferentiableOn a ha)
       (hγ.uniqueDiffOn a ha),

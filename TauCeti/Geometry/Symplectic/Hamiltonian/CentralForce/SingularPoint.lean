@@ -157,21 +157,13 @@ private theorem hasFDerivAt_polarEnergyMomentumMap {U' : ℝ} (hr₀ : r₀ ≠ 
         nsmul_eq_mul, hc, x₀]
       field_simp
       ring
-  refine (hasFDerivAt_energyMomentumMap (Module.Basis.singleton Unit ℝ) energyMomentumCoord hH'
-    fun _ ↦ by
-      simp only [Module.Basis.singleton_apply, LinearMap.toSpanSingleton_apply_one]
-      exact polarL.hasFDerivAt).congr_fderiv ?_
-  refine ContinuousLinearMap.ext fun δ ↦ funext fun i ↦ ?_
-  fin_cases i <;> simp
+  exact hasFDerivAt_energyMomentumCoord_comp hH' polarL.hasFDerivAt
 
 /-- The polar energy–momentum map is `C²` off `r = 0` where the potential is. -/
 private theorem contDiffAt_polarEnergyMomentumMap (hm : m ≠ 0) {y : (ℝ × ℝ) × (ℝ × ℝ)}
     (hr : y.1.1 ≠ 0) (hU : ContDiffAt ℝ 2 U y.1.1) :
     ContDiffAt ℝ 2 (polarEnergyMomentumMap m U) y := by
-  refine (contDiffAt_energyMomentumMap_iff (Module.Basis.singleton Unit ℝ) energyMomentumCoord).2
-    ⟨?_, fun _ ↦ by
-      simp only [Module.Basis.singleton_apply, LinearMap.toSpanSingleton_apply_one]
-      exact polarL.contDiff.contDiffAt⟩
+  refine contDiffAt_energyMomentumCoord_comp_iff.2 ⟨?_, polarL.contDiff.contDiffAt⟩
   simp only [effectivePotential_apply]
   fun_prop (disch := simp [hm, hr])
 
@@ -239,8 +231,7 @@ private theorem hessianQuadraticForm_polarEnergyMomentumMap (hm : m ≠ 0) (hr�
   have hgP : (fun y ↦ g (y + a)) ∘ P = fun y ↦ l (Pi.single 0 1) *
       (effectivePotential m ℓ U y.1.1 + y.1.2 ^ 2 / (2 * m)) + ℓ * l (Pi.single 1 1) := by
     funext y
-    simp only [g, polarEnergyMomentumMap, Function.comp_apply, map_energyMomentumCoord,
-      energyMomentumMap_fst, energyMomentumMap_snd, LinearMap.toSpanSingleton_apply_one]
+    simp only [g, polarEnergyMomentumMap, comp_energyMomentumCoord_comp, Function.comp_apply]
     simp [P, a, mul_comm, add_comm, add_left_comm]
   have hcomp := congrArg (· δ) (ContinuousLinearMap.hessianQuadraticForm_comp P hga)
   simp only [QuadraticMap.comp_apply, ContinuousLinearMap.coe_coe, hPδ] at hcomp
