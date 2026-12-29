@@ -832,6 +832,20 @@ theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : Meas
 
 end TauCeti
 
+/-- For a translated difference the integral reduces to two endpoint integrals.
+The shift and both interval orientations are arbitrary. -/
+theorem intervalIntegral.integral_comp_add_sub_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {N : ℝ → E} {a b h : ℝ}
+    (hab : IntervalIntegrable N volume a b)
+    (hshift : IntervalIntegrable N volume (a + h) (b + h))
+    (hbridge : IntervalIntegrable N volume a (a + h)) :
+    (∫ t in a..b, (N (t + h) - N t)) =
+      (∫ t in b..b + h, N t) - ∫ t in a..a + h, N t := by
+  have hi : IntervalIntegrable (fun t ↦ N (t + h)) volume a b :=
+    (IntervalIntegrable.comp_add_right_iff (by finiteness)).mpr hshift
+  rw [intervalIntegral.integral_sub hi hab, intervalIntegral.integral_comp_add_right N]
+  exact intervalIntegral.integral_interval_sub_interval_comm' hshift hab hbridge.symm
+
 /-- A function integrable on `(a, b)` for a measure without mass at points is interval integrable
 between any two points `s, t ∈ [a, b]`. -/
 theorem MeasureTheory.IntegrableOn.intervalIntegrable_of_mem_Icc {E : Type*}
