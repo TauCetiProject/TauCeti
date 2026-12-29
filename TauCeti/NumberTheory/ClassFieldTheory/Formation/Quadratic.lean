@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.ArtinMap
 import TauCeti.NumberTheory.ClassFieldTheory.Formation.PrimeDegree
-import Mathlib.GroupTheory.PGroup
 
 /-!
 # Artin symbols of non-norms
@@ -31,14 +30,6 @@ namespace TauCeti.ClassFieldTheory.ClassFormation
 
 variable {G : Type} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [TotallyDisconnectedSpace G] {F : Formation G} (cf : ClassFormation F) (L : NormalLayer G)
-
-/-- The Artin symbols of non-norms are precisely the nonzero symbols. -/
-theorem image_artinMap_compl_normSubgroup :
-    cf.artinMap L '' {a | a ∉ L.normSubgroup F} = {0}ᶜ := by
-  have h : {a | a ∉ L.normSubgroup F} = cf.artinMap L ⁻¹' {0}ᶜ := by
-    ext a
-    exact (cf.artinMap_eq_zero_iff L a).not.symm
-  rw [h, Set.image_preimage_eq _ (cf.surjective_artinMap L)]
 
 /-- A fixed nonzero symbol detects non-norms exactly when the abelianization has order two.
 This criterion also applies to nonabelian layers. -/
@@ -64,16 +55,6 @@ theorem artinMap_quadratic_eq_nontrivial_iff_not_norm (hdegree : L.degree = 2)
     exact Nat.prime_two)
   refine (cf.forall_artinMap_eq_iff_not_norm_iff L hσ).2 ?_ a
   rw [← cf.natCard_normQuotient_eq_natCard_abelianization L, cf.natCard_normQuotient, hdegree]
-
-open scoped IsMulCommutative in
-/-- In an abelian layer of degree `n`, exactly `n - 1` symbols occur on non-norms. -/
-theorem ncard_image_artinMap_compl_normSubgroup [IsMulCommutative L.Gal] :
-    (cf.artinMap L '' {a | a ∉ L.normSubgroup F}).ncard = L.degree - 1 := by
-  rw [cf.image_artinMap_compl_normSubgroup, Set.ncard_compl _ (Set.finite_singleton _),
-    Set.ncard_singleton,
-    L.degree_eq_natCard_gal]
-  exact congrArg (· - 1) (Nat.card_congr
-    (Additive.toMul.trans Group.Abelianization.equivOfComm.symm.toEquiv))
 
 /-- In degree four, for any prescribed symbol there is a non-norm with a different symbol. -/
 theorem exists_not_norm_and_artinMap_ne_of_degree_eq_four (hdegree : L.degree = 4)
