@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.FieldTheory.Normal.Embeddings
-import TauCeti.GroupTheory.Exponent
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
 /-!
 # Finite separable subextensions and open fixing subgroups
@@ -39,10 +39,9 @@ have finite quotient (`Field.absoluteGaloisGroup.finite_quotient_of_isOpen`), an
 of any subgroup of `Gal(L/K)` have finite index there
 (`Field.absoluteGaloisGroup.finiteIndex_of_isOpen`).
 
-Degrees bound indices: the fixing subgroup of a finite intermediate field `M` has index at most
-`[M : K]` (`IntermediateField.index_fixingSubgroup_le_finrank`), and every open subgroup is the
-fixing subgroup of a finite intermediate field whose degree is its index
-(`IntermediateField.exists_finiteDimensional_fixingSubgroup_eq_of_isOpen`). Hence an open subgroup
+Every open subgroup is the fixing subgroup of a finite intermediate field whose degree is its
+index (`IntermediateField.exists_finiteDimensional_fixingSubgroup_eq_of_isOpen`). Since degrees
+bound indices (`IntermediateField.index_fixingSubgroup_le_finrank`), an open subgroup
 contains the fixing subgroup of an intermediate field of degree at most `n` exactly when its index
 is at most `n` (`IntermediateField.exists_finrank_le_fixingSubgroup_le_iff`), and a character with
 open kernel into the units of a domain becomes trivial over an extension of degree at most `n`
@@ -192,28 +191,6 @@ namespace IntermediateField
 
 variable {K Ω : Type*} [Field K] [Field Ω] [Algebra K Ω] [Normal K Ω]
 
-omit [Normal K Ω] in
-/-- The fixing subgroup of a finite intermediate field `M` of `Ω/K` has index at most `[M : K]`:
-its cosets are determined by the restrictions to `M`, which are distinct `K`-embeddings of `M`
-into `Ω`. For normal `Ω/K` the index is the separable degree of `M/K`, so the inequality is
-strict for a nontrivial purely inseparable `M`. -/
-theorem index_fixingSubgroup_le_finrank (M : IntermediateField K Ω) [FiniteDimensional K M] :
-    M.fixingSubgroup.index ≤ Module.finrank K M := by
-  have hres (σ τ : Gal(Ω/K)) : (σ : Ω →ₐ[K] Ω).comp M.val = (τ : Ω →ₐ[K] Ω).comp M.val ↔
-      σ⁻¹ * τ ∈ M.fixingSubgroup := by
-    rw [mem_fixingSubgroup_iff, AlgHom.ext_iff, Subtype.forall]
-    refine forall₂_congr fun x _ ↦ ?_
-    rw [AlgEquiv.mul_apply, AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq]
-    exact eq_comm
-  let f : Gal(Ω/K) ⧸ M.fixingSubgroup → (M →ₐ[K] Ω) :=
-    Quotient.lift (fun σ ↦ (σ : Ω →ₐ[K] Ω).comp M.val) fun σ τ h ↦
-      (hres σ τ).mpr (QuotientGroup.leftRel_apply.mp h)
-  have hf : Function.Injective f := by
-    rintro ⟨σ⟩ ⟨τ⟩ h
-    exact Quotient.sound (QuotientGroup.leftRel_apply.mpr ((hres σ τ).mp h))
-  rw [Subgroup.index_eq_card]
-  exact (Nat.card_le_card_of_injective f hf).trans (card_algHom_le_finrank K M Ω)
-
 /-- Every open subgroup `H` of `Gal(Ω/K)` is the fixing subgroup of a finite intermediate field
 whose degree is the index of `H`, namely the separable part of the fixed field of `H`. -/
 theorem exists_finiteDimensional_fixingSubgroup_eq_of_isOpen {H : Subgroup Gal(Ω/K)}
@@ -253,6 +230,6 @@ theorem exists_finrank_le_fixingSubgroup_le_ker_iff_orderOf_le {R : Type*} [Comm
   have : Finite ψ.range :=
     Nat.finite_of_card_ne_zero (Subgroup.index_ker ψ ▸ Subgroup.FiniteIndex.index_ne_zero)
   rw [exists_finrank_le_fixingSubgroup_le_iff hψ, Subgroup.index_ker ψ,
-    ← ψ.exponent_range_eq_orderOf, IsCyclic.exponent_eq_card]
+    ψ.card_range_eq_orderOf]
 
 end IntermediateField

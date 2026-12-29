@@ -12,7 +12,7 @@ import Mathlib.RingTheory.IntegralDomain
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.GroupTheory.Exponent
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
 
 /-!
 # Separation of a Galois character from twists of its bounded powers
@@ -48,6 +48,8 @@ have the same fixing subgroup, it is equivalent to test separable `L` only
   the property holds exactly when `χ ^ a * κ ^ s` has order greater than `N` for every integer
   `a` with `|a| ≤ 2t`. This rests on
   `IntermediateField.exists_finrank_le_fixingSubgroup_le_ker_iff_orderOf_le`.
+* `MonoidHom.isTwistSeparated_one_iff`: the trivial character is separated from the twists by a
+  character `κ` with open kernel exactly when `κ ^ s` has order greater than `N`.
 * `MonoidHom.isTwistSeparated_one_localModularCyclotomicCharacter_rat_iff`: over `ℚ`, the trivial
   character is separated in this sense from the twists by the cyclotomic character modulo `p`,
   with `s = 1`, exactly when `N < p - 1`.
@@ -133,12 +135,6 @@ theorem not_isTwistSeparated_pow_self (ht : 1 ≤ t) (hN : 1 ≤ N) :
     (by rwa [IntermediateField.finrank_bot]) 1 0 (by simpa using ht) (by simp)
   exact hne (by ext; simp)
 
-/-- If `x ^ m₁ = x ^ m₂ * y` in a commutative group, then `x ^ (m₂ - m₁) * y = 1`, and
-conversely. -/
-private theorem zpow_eq_zpow_mul_iff {G : Type*} [CommGroup G] (x y : G) (m₁ m₂ : ℤ) :
-    x ^ m₁ = x ^ m₂ * y ↔ x ^ (m₂ - m₁) * y = 1 := by
-  rw [zpow_sub, mul_right_comm, mul_inv_eq_one, eq_comm]
-
 /-- **Separation from twists for a character fixed by `Aut(k)`.** If `χ` is fixed by every
 automorphism of `k`, for instance if `k` is finite and `χ` takes values in its prime field, and
 `χ` and `κ` have open kernels, then `χ` is separated in `D(s, t, N)` from the twists by `κ`
@@ -177,9 +173,24 @@ theorem isTwistSeparated_iff_lt_orderOf (hχ : ∀ (σ : k ≃+* k) g, σ (χ g 
     obtain ⟨g, hg, hne⟩ := h (RingEquiv.refl k) L hL hLN (-(a / 2)) (a - a / 2)
       (by rw [abs_le] at *; omega) (by rw [abs_le] at *; omega)
     refine ⟨g, hg, fun hg' ↦ hne ?_⟩
-    rwa [hfix, zpow_eq_zpow_mul_iff, show a - a / 2 - -(a / 2) = a by ring]
+    rwa [hfix, eq_comm, ← mul_inv_eq_one, mul_right_comm, ← zpow_sub,
+      show a - a / 2 - -(a / 2) = a by ring]
   · obtain ⟨g, hg, hne⟩ := (hord (m₂ - m₁)).mp (h _ (by rw [abs_le] at *; omega)) L hL hLN
-    exact ⟨g, hg, by rwa [hfix, Ne, zpow_eq_zpow_mul_iff]⟩
+    exact ⟨g, hg, by
+      rwa [hfix, ne_comm, Ne, ← mul_inv_eq_one, mul_right_comm, ← zpow_sub]⟩
+
+/-- The trivial character is separated in `D(s, t, N)` from the twists by a character `κ` with open
+kernel exactly when `κ ^ s` has order greater than `N`. -/
+theorem isTwistSeparated_one_iff (hκo : IsOpen (κ.ker : Set (Field.absoluteGaloisGroup F))) :
+    (1 : Field.absoluteGaloisGroup F →* kˣ).IsTwistSeparated κ s t N ↔ N < orderOf (κ ^ s) := by
+  rw [isTwistSeparated_iff_lt_orderOf (by simp) (by simp) hκo]
+  -- The group laws of characters into `kˣ` are not found by `simp` at reducible transparency, so
+  -- `1 ^ a * κ ^ s = κ ^ s` is checked pointwise.
+  have hψ (a : ℤ) : (1 : Field.absoluteGaloisGroup F →* kˣ) ^ a * κ ^ s = κ ^ s := by
+    ext
+    simp
+  simp_rw [hψ]
+  exact ⟨fun h ↦ h 0 (by simp), fun h _ _ ↦ h⟩
 
 /-- Over `ℚ`, the trivial character is separated in `D(1, t, N)` from the twists by the
 cyclotomic character modulo a prime `p` exactly when `N < p - 1`: that character has order
@@ -188,20 +199,10 @@ theorem isTwistSeparated_one_localModularCyclotomicCharacter_rat_iff (p : ℕ) [
     (t N : ℕ) :
     (1 : Field.absoluteGaloisGroup ℚ →* (ZMod p)ˣ).IsTwistSeparated
       (TauCeti.localModularCyclotomicCharacter ℚ p) 1 t N ↔ N < p - 1 := by
-  have hord : orderOf (TauCeti.localModularCyclotomicCharacter ℚ p) = p - 1 := by
-    rw [← exponent_range_eq_orderOf, IsCyclic.exponent_eq_card,
-      range_eq_top.mpr (TauCeti.surjective_localModularCyclotomicCharacter_rat p),
-      Subgroup.card_top, Nat.card_eq_fintype_card, ZMod.card_units]
-  rw [isTwistSeparated_iff_lt_orderOf (by simp) (by simp)
-    (TauCeti.isOpen_ker_localModularCyclotomicCharacter ℚ p)]
-  -- The group laws of characters into `(ZMod p)ˣ` are not found by `simp` at reducible
-  -- transparency, so `1 ^ a * κ ^ 1 = κ` is checked pointwise.
-  have hψ (a : ℤ) : (1 : Field.absoluteGaloisGroup ℚ →* (ZMod p)ˣ) ^ a *
-      TauCeti.localModularCyclotomicCharacter ℚ p ^ 1 =
-        TauCeti.localModularCyclotomicCharacter ℚ p := by
-    ext
-    simp
-  simp_rw [hψ, hord]
-  exact ⟨fun h ↦ h 0 (by simp), fun h _ _ ↦ h⟩
+  rw [isTwistSeparated_one_iff (TauCeti.isOpen_ker_localModularCyclotomicCharacter ℚ p),
+    pow_one (TauCeti.localModularCyclotomicCharacter ℚ p),
+    (surjective_iff_orderOf_eq_natCard _).mp
+      (TauCeti.surjective_localModularCyclotomicCharacter_rat p),
+    Nat.card_eq_fintype_card, ZMod.card_units]
 
 end MonoidHom
