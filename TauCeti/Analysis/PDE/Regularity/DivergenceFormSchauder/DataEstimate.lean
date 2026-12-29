@@ -205,6 +205,29 @@ private theorem memLp_flux_and_norm_le
   refine ⟨hH.memLp_top hα hΩ.closure Ω.isOpen.measurableSet subset_closure, fun x hx => ?_⟩
   simpa [Real.coe_toNNReal _ h.ell.upper_nonneg] using hle x (subset_closure hx)
 
+/-- The lifted field `a ∇g - (G - e)` is essentially bounded on `Ω`, by `|ratio| λ M_g + K_G D^α`
+when `G` is within `K_G D^α` of the vector `e` on `closure Ω`. -/
+private theorem memLp_flux_sub_and_toReal_eLpNorm_le
+    (h : IsDirichletDatum α q ratio M Γ g a c f G Dg Ka KG Kg Mg lam Lam) (hα : 0 < α)
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) {D : ℝ} (hD : 0 ≤ D)
+    {e : EuclideanSpace ℝ (Fin (n + 1))}
+    (he : ∀ x ∈ closure (Ω : Set _), ‖G x - e‖ ≤ KG * D ^ (α : ℝ)) :
+    MemLp (fun x => continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x) - (G x - e)) ⊤
+        (volume.restrict (Ω : Set _)) ∧
+      (eLpNorm (fun x => continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x) -
+        (G x - e)) ⊤ (volume.restrict (Ω : Set _))).toReal ≤
+          |ratio| * lam * Mg + KG * D ^ (α : ℝ) := by
+  have hlam := h.ell.pos
+  obtain ⟨hH, hHle⟩ := h.memLp_flux_and_norm_le hα hΩ
+  have hF := hH.sub ((h.holder_G.memLp_top (μ := volume) hα hΩ.closure Ω.isOpen.measurableSet
+    subset_closure).sub (memLp_top_const e))
+  refine ⟨hF, (toReal_eLpNorm_top_le_max_of_ae_bound hF.aestronglyMeasurable
+    ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun x hx => (norm_sub_le _ _).trans ?_)).trans_eq
+      (max_eq_left (by positivity))⟩
+  refine add_le_add ((hHle x hx).trans ?_) (he x (subset_closure hx))
+  gcongr
+  exact h.le_ratio.trans (by gcongr; exact le_abs_self _)
+
 /-- The size of the lifted data `f - c g` and `a ∇g - (G - G(x₀))`, divided by `λ`, in terms of the
 original data. -/
 private theorem bookkeeping {KG Nf Γ Ng Mg lam V P ratio : ℝ} (hKG : 0 ≤ KG) (hNf : 0 ≤ Nf)
@@ -283,20 +306,11 @@ private theorem exists_ae_abs_value_sub_le_and_norm_sub_le {α : ℝ≥0} (hα :
   have hmem := ae_restrict_mem (μ := volume) Ω.isOpen.measurableSet
   have hc := memLp_top_of_bound h.meas_c _ (hmem.mono h.norm_c_le)
   have hG := h.holder_G.memLp_top (μ := volume) hα hΩ.closure Ω.isOpen.measurableSet subset_closure
-  obtain ⟨hH, hHle⟩ := h.memLp_flux_and_norm_le hα hΩ
+  obtain ⟨hH, -⟩ := h.memLp_flux_and_norm_le hα hΩ
   obtain ⟨e, he⟩ := hosc h.holder_G
   obtain ⟨hf', hf'le⟩ := memLp_sub_mul_and_toReal_eLpNorm_le (le_add_self.trans hnq.le)
     h.memLp_f h.meas_c (hmem.mono h.norm_c_le) hg
-  have hF : MemLp (fun x => continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x) -
-      (G x - e)) ⊤ (volume.restrict (Ω : Set _)) := hH.sub (hG.sub (memLp_top_const e))
-  have hFle : (eLpNorm (fun x => continuousLinearMapOfBilin (matrixBilinearForm (a x)).flip (Dg x) -
-      (G x - e)) ⊤ (volume.restrict (Ω : Set _))).toReal ≤
-        |ratio| * lam * Mg + KG * D ^ (α : ℝ) := by
-    refine (toReal_eLpNorm_top_le_max_of_ae_bound hF.aestronglyMeasurable
-      (hmem.mono fun x hx => (norm_sub_le _ _).trans ?_)).trans_eq (max_eq_left (by positivity))
-    refine add_le_add ((hHle x hx).trans ?_) (he x (subset_closure hx))
-    gcongr
-    exact h.le_ratio.trans (by gcongr; exact le_abs_self _)
+  obtain ⟨hF, hFle⟩ := h.memLp_flux_sub_and_toReal_eLpNorm_le hα hΩ hD he
   have hfv := fun v : W1p0 volume Ω 2 => W1p0.integrable_mul_value_of_memLp
     hΩ.measure_lt_top.ne (r := n + 1) (by simp) (by
       rw [finrank_euclideanSpace_fin]; push_cast; nlinarith [n.cast_nonneg (α := ℝ)])
