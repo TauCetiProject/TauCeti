@@ -58,8 +58,8 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
   order at most one.
 * `delBarCodifferentialSection_comp_delBarCodifferentialSection`: `∂bar* ∘ ∂bar* = 0` for
   integrable `J`.
-* `integral_inner_delBarSection_of_isCompact`: `∂bar*` is the formal adjoint of `∂bar`, on pairs of
-  sections one of which has compact support.
+* `integral_inner_delBarSection_of_isCompact_tsupport`: `∂bar*` is the formal adjoint of `∂bar`,
+  on pairs of sections one of which has compact support.
 * `integral_inner_delBarSection`: on a compact manifold, the same for all smooth sections.
 
 ## References
@@ -190,7 +190,7 @@ let `J` be a smooth almost complex structure that is skew-adjoint for the metric
 For the Riemannian volume and the Hermitian metrics of `ℂ ⊗ Λᵏ T*M` and `ℂ ⊗ Λᵏ⁺¹ T*M`
 complexifying the Gram metrics of forms, `∫ ⟪∂bar u, v⟫ = ∫ ⟪u, ∂bar* v⟫` for all smooth sections
 `u` and `v` one of which has compact support. No integrability of `J` is needed. -/
-theorem integral_inner_delBarSection_of_isCompact [T2Space M] [SigmaCompactSpace M]
+theorem integral_inner_delBarSection_of_isCompact_tsupport [T2Space M] [SigmaCompactSpace M]
     [BoundarylessManifold I M] [MeasurableSpace M] [BorelSpace M] :
     letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
       k).complexificationNormedAddCommGroup
@@ -222,7 +222,8 @@ theorem integral_inner_delBarSection_of_isCompact [T2Space M] [SigmaCompactSpace
         fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin j]→L[ℝ] Trivial M ℝ x)⟯}
       (hσ : IsCompact σ.tsupport) : IsCompact (J.typeProjectionSection j p q σ).tsupport :=
     hσ.of_isClosed_subset (isClosed_tsupport _)
-      (J.tsupport_typeProjectionSection_apply_subset p q σ)
+      (tsupport_complexDifferentialOperators_section_apply_subset
+        (J.typeProjectionSection_mem_differentialOperators_zero p q) σ)
   -- `d*_ℂ` is the Hermitian formal adjoint of `d_ℂ` when one of the supports is compact.
   have hD (a : Cₛ^∞⟮I; Complexification (E [⋀^Fin k]→L[ℝ] ℝ),
         fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x)⟯)
@@ -254,8 +255,8 @@ without boundary, of real dimension `2d`, let `J` be a smooth almost complex str
 skew-adjoint for the metric at every point. For the Riemannian volume and the Hermitian metrics of
 `ℂ ⊗ Λᵏ T*M` and `ℂ ⊗ Λᵏ⁺¹ T*M` complexifying the Gram metrics of forms,
 `∫ ⟪∂bar u, v⟫ = ∫ ⟪u, ∂bar* v⟫` for all smooth sections `u` and `v`. No integrability of `J` is
-needed. This is the case of `integral_inner_delBarSection_of_isCompact` in which every support is
-compact. -/
+needed. This is the case of `integral_inner_delBarSection_of_isCompact_tsupport` in which every
+support is compact. -/
 theorem integral_inner_delBarSection [CompactSpace M] [T2Space M] [BoundarylessManifold I M]
     [MeasurableSpace M] [BorelSpace M] :
     letI := (alternatingFormRiemannianMetric E I (fun x : M ↦ TangentSpace I x) ∞
@@ -268,7 +269,7 @@ theorem integral_inner_delBarSection [CompactSpace M] [T2Space M] [BoundarylessM
       (k + 1)).complexificationInnerProductSpace
     ∀ u v, ∫ x, ⟪J.delBarSection k u x, v x⟫_ℂ ∂riemannianVolume I M =
       ∫ x, ⟪u x, J.delBarCodifferentialSection o hkl v x⟫_ℂ ∂riemannianVolume I M :=
-  fun u v ↦ J.integral_inner_delBarSection_of_isCompact o hkl hJ u v
+  fun u v ↦ J.integral_inner_delBarSection_of_isCompact_tsupport o hkl hJ u v
     (.inl (isClosed_tsupport u).isCompact)
 
 end SmoothAlmostComplexStructure

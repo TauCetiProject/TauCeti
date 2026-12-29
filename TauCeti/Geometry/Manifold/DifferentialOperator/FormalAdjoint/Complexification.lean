@@ -81,8 +81,6 @@ and `i P_ℂ σ = P_ℂ (i σ)`, so the second identity is the first one applied
   Hermitian adjoint identity for all sections.
 * `ContMDiffSection.integrable_inner_complexification`: the Hermitian pairing of two smooth
   sections of `ℂ ⊗ V`, one of which has compact support, is integrable.
-* `ContMDiffSection.tsupport_complexifyLinearMap_apply_subset`: complexification preserves the
-  property of not enlarging supports.
 * `LinearMap.IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset`: for operators
   not enlarging supports, the Hermitian adjoint identity for the Hermitian metrics of the
   complexifications of `gV` and `gW` when one of the two sections has compact support.
@@ -215,20 +213,49 @@ theorem ContMDiffSection.integrable_inner_complexification [MeasurableSpace M]
   have := g.isContMDiffRiemannianBundle_rclikeToReal_complexification
   exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := n)
 
-omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
-  [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] in
-/-- The complexification of a section operator that does not enlarge supports does not enlarge
-supports either: it acts by the operator on the real and on the imaginary parts. -/
-theorem ContMDiffSection.tsupport_complexifyLinearMap_apply_subset {r r' : ℕ∞ω}
-    {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯} (hD : ∀ s, (D s).tsupport ⊆ s.tsupport)
-    (σ : Cₛ^r⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯) :
-    (complexifyLinearMap D σ).tsupport ⊆ σ.tsupport := by
-  rw [tsupport_eq_union_complexificationEquivProd, tsupport_eq_union_complexificationEquivProd]
-  simp only [complexificationEquivProd_apply, realPartLinearMap_complexifyLinearMap,
-    imaginaryPartLinearMap_complexifyLinearMap]
-  exact Set.union_subset_union (hD _) (hD _)
-
 namespace LinearMap
+
+/-- The common core of the Hermitian adjoint identities for complexified formal adjoints: the
+identity holds as soon as each of the three Hermitian pairings `⟪P_ℂ u, v⟫`, `⟪u, Q_ℂ v⟫` and
+`⟪u, v⟫` has a factor with compact support. -/
+private theorem IsFormalAdjoint.integral_inner_complexifyLinearMap_of_isCompact_or
+    [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {gV : ContMDiffRiemannianMetric I n F V} {gW : ContMDiffRiemannianMetric I n G W}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯} {Q : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    (h : ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    {u : Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯}
+    {v : Cₛ^∞⟮I; Complexification G, fun x ↦ ℂ ⊗[ℝ] W x⟯}
+    (hPuv : IsCompact (complexifyLinearMap P u).tsupport ∨ IsCompact v.tsupport)
+    (huQv : IsCompact u.tsupport ∨ IsCompact (complexifyLinearMap Q v).tsupport)
+    (huv : IsCompact u.tsupport ∨ IsCompact v.tsupport) :
+    letI := fun x ↦ gV.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gV.complexificationInnerProductSpace x
+    letI := fun x ↦ gW.complexificationNormedAddCommGroup x
+    letI := fun x ↦ gW.complexificationInnerProductSpace x
+    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ := by
+  set eV := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+    gV.toContinuousRiemannianMetric
+  set eW := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+    gW.toContinuousRiemannianMetric
+  -- Each of the four real pairings of parts is an instance of formal adjunction.
+  have key (a : Cₛ^∞⟮I; F, V⟯) (b : Cₛ^∞⟮I; G, W⟯)
+      (hab : IsCompact (eV a).tsupport ∨ IsCompact (eW b).tsupport) :
+      ∫ x, ⟪eW (P a) x, eW b x⟫_ℝ ∂μ = ∫ x, ⟪eV a x, eV (Q b) x⟫_ℝ ∂μ := by
+    simpa [eV, eW] using h.integral_inner_eq (s := eV a) (t := eW b) hab
+  rw [integral_inner_complexification gW hPuv, integral_inner_complexification gV huQv]
+  simp only [realPartLinearMap_complexifyLinearMap, imaginaryPartLinearMap_complexifyLinearMap]
+  rcases huv with hu | hv
+  · obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gV hu
+    rw [key _ _ (.inl h₁), key _ _ (.inl h₂), key _ _ (.inl h₁), key _ _ (.inl h₂)]
+  · obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gW hv
+    rw [key _ _ (.inr h₁), key _ _ (.inr h₂), key _ _ (.inr h₂), key _ _ (.inr h₁)]
 
 /-- **Complexified formal adjoints satisfy the Hermitian adjoint identity.** Let `Q` be a formal
 adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W` and the measure `μ`, that
@@ -255,19 +282,8 @@ theorem IsFormalAdjoint.integral_inner_complexifyLinearMap [MeasurableSpace M]
     letI := fun x ↦ gV.complexificationInnerProductSpace x
     letI := fun x ↦ gW.complexificationNormedAddCommGroup x
     letI := fun x ↦ gW.complexificationInnerProductSpace x
-    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ := by
-  set eV := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gV.toContinuousRiemannianMetric
-  set eW := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gW.toContinuousRiemannianMetric
-  -- Each of the four real pairings of parts is an instance of formal adjunction.
-  have key (a : Cₛ^∞⟮I; F, V⟯) (b : Cₛ^∞⟮I; G, W⟯) (ha : IsCompact (eV a).tsupport) :
-      ∫ x, ⟪eW (P a) x, eW b x⟫_ℝ ∂μ = ∫ x, ⟪eV a x, eV (Q b) x⟫_ℝ ∂μ := by
-    simpa [eV, eW] using h.integral_inner_eq (s := eV a) (t := eW b) (.inl ha)
-  rw [integral_inner_complexification gW (.inr hv), integral_inner_complexification gV (.inl hu)]
-  simp only [realPartLinearMap_complexifyLinearMap, imaginaryPartLinearMap_complexifyLinearMap]
-  obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gV hu
-  rw [key _ _ h₁, key _ _ h₂, key _ _ h₁, key _ _ h₂]
+    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ :=
+  h.integral_inner_complexifyLinearMap_of_isCompact_or (.inr hv) (.inl hu) (.inl hu)
 
 /-- **Formal adjunction through complexification.** On a compact manifold, the real operators `P`
 and `Q` are formally adjoint for the Riemannian metrics `gV` on `V` and `gW` on `W` and the
@@ -335,29 +351,13 @@ theorem IsFormalAdjoint.integral_inner_complexifyLinearMap_of_tsupport_subset
     letI := fun x ↦ gV.complexificationInnerProductSpace x
     letI := fun x ↦ gW.complexificationNormedAddCommGroup x
     letI := fun x ↦ gW.complexificationInnerProductSpace x
-    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ := by
-  set eV := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gV.toContinuousRiemannianMetric
-  set eW := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
-    gW.toContinuousRiemannianMetric
-  -- Each of the four real pairings of parts is an instance of formal adjunction.
-  have key (a : Cₛ^∞⟮I; F, V⟯) (b : Cₛ^∞⟮I; G, W⟯)
-      (hab : IsCompact (eV a).tsupport ∨ IsCompact (eW b).tsupport) :
-      ∫ x, ⟪eW (P a) x, eW b x⟫_ℝ ∂μ = ∫ x, ⟪eV a x, eV (Q b) x⟫_ℝ ∂μ := by
-    simpa [eV, eW] using h.integral_inner_eq (s := eV a) (t := eW b) hab
+    ∫ x, ⟪complexifyLinearMap P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, complexifyLinearMap Q v x⟫_ℂ ∂μ :=
   -- The complexified operators do not enlarge supports either.
-  have hPu : IsCompact u.tsupport → IsCompact (complexifyLinearMap P u).tsupport :=
-    (·.of_isClosed_subset (isClosed_tsupport _) (tsupport_complexifyLinearMap_apply_subset hP u))
-  have hQv : IsCompact v.tsupport → IsCompact (complexifyLinearMap Q v).tsupport :=
-    (·.of_isClosed_subset (isClosed_tsupport _) (tsupport_complexifyLinearMap_apply_subset hQ v))
-  rw [integral_inner_complexification gW (huv.imp_left hPu),
-    integral_inner_complexification gV (huv.imp_right hQv)]
-  simp only [realPartLinearMap_complexifyLinearMap, imaginaryPartLinearMap_complexifyLinearMap]
-  rcases huv with hu | hv
-  · obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gV hu
-    rw [key _ _ (.inl h₁), key _ _ (.inl h₂), key _ _ (.inl h₁), key _ _ (.inl h₂)]
-  · obtain ⟨h₁, h₂⟩ := isCompact_tsupport_parts gW hv
-    rw [key _ _ (.inr h₁), key _ _ (.inr h₂), key _ _ (.inr h₂), key _ _ (.inr h₁)]
+  h.integral_inner_complexifyLinearMap_of_isCompact_or
+    (huv.imp_left (·.of_isClosed_subset (isClosed_tsupport _)
+      (tsupport_complexifyLinearMap_apply_subset hP u)))
+    (huv.imp_right (·.of_isClosed_subset (isClosed_tsupport _)
+      (tsupport_complexifyLinearMap_apply_subset hQ v))) huv
 
 end LinearMap
 
