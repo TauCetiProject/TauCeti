@@ -119,13 +119,12 @@ theorem exists_pow_eq_and_dvd {K A : Type*} [Field K] [IsAlgClosed K] [CommRing 
   obtain ⟨f, N, a, b, hf, hN, rfl⟩ := hF.exists_eq_X_pow_mul_aeval_homogenize hF0 hw hpq hw₁
   -- In the fraction field `L` of `A`, the quotient `x 0 ^ p / x 1 ^ q` is a root of `f`.
   let L := FractionRing A
-  let y : Fin 2 → L := fun i ↦ algebraMap A L (x i)
+  let y : Fin 2 → L := algebraMap A L ∘ x
   have hy (i) : y i ≠ 0 := by simpa [y] using hx i
   have hu : Polynomial.aeval (y 0 ^ p / y 1 ^ q) f = 0 := by
     have h1 : aeval y (X 0 ^ a * X 1 ^ b * aeval ![X 0 ^ p, X 1 ^ q] (f.homogenize N) :
         MvPolynomial (Fin 2) K) = 0 := by
-      refine (aeval_algebraMap_apply L x _).trans ?_
-      rw [h, map_zero]
+      rw [aeval_algebraMap_apply, h, map_zero]
     have hy' : (fun i ↦ aeval y ((![X 0 ^ p, X 1 ^ q] : Fin 2 → MvPolynomial (Fin 2) K) i)) =
         ![y 0 ^ p, y 1 ^ q] := by
       ext i
@@ -141,7 +140,7 @@ theorem exists_pow_eq_and_dvd {K A : Type*} [Field K] [IsAlgClosed K] [CommRing 
   have hxr : x 0 ^ p = algebraMap K A r * x 1 ^ q := by
     apply IsFractionRing.injective A L
     rw [map_mul, map_pow, map_pow, ← IsScalarTower.algebraMap_apply]
-    exact (div_eq_iff (pow_ne_zero _ (hy 1))).1 hr.symm
+    simpa [y] using (div_eq_iff (pow_ne_zero _ (hy 1))).1 hr.symm
   refine ⟨r, ?_, hxr, Dvd.dvd.mul_left ?_ _⟩
   · rintro rfl
     exact pow_ne_zero p (hx 0) (by simpa using hxr)

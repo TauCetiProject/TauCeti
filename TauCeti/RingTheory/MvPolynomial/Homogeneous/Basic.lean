@@ -83,8 +83,8 @@ The top component of a nonzero polynomial is nonzero
 most `m` is the sum of its components of degree at most `m`
 (`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). The component of degree `m * deg p`
 of `p ^ m` is the `m`-th power of the top component of `p`
-(`MvPolynomial.homogeneousComponent_mul_totalDegree_pow`), and over a domain subtracting `r p ^ m`
-from `q` lowers the degree of `q` exactly when the leading forms cancel
+(`MvPolynomial.homogeneousComponent_mul_totalDegree_pow`), and without zero divisors subtracting
+`r p ^ m` from `q` lowers the degree of `q` exactly when the leading forms cancel
 (`MvPolynomial.totalDegree_sub_C_mul_pow_lt_iff`). Over a field, an ideal containing a
 nonzero form of degree zero is the unit ideal (`hp.eq_top_of_mem`). With no variables every
 homogeneous polynomial of positive degree is zero
@@ -496,16 +496,9 @@ even when it vanishes. -/
 theorem homogeneousComponent_mul_totalDegree_pow (p : MvPolynomial σ R) (m : ℕ) :
     homogeneousComponent (m * p.totalDegree) (p ^ m) =
       homogeneousComponent p.totalDegree p ^ m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ, pow_succ, ← ih, Nat.succ_mul]
-    refine weightedHomogeneousComponent_mul_of_weight_le
-      (fun d hd ↦ (le_weightedTotalDegree 1 hd).trans ?_)
-      (fun d hd ↦ (le_weightedTotalDegree 1 hd).trans ?_)
-    · rw [weightedTotalDegree_one]
-      exact totalDegree_pow p m
-    · rw [weightedTotalDegree_one]
+  have h := weightedHomogeneousComponent_pow_of_weight_le
+    (fun _ hd ↦ le_weightedTotalDegree (1 : σ → ℕ) hd) m (p := p)
+  simpa only [weightedHomogeneousComponent_one, weightedTotalDegree_one, smul_eq_mul] using h
 
 /-- Truncated degree-`d` homogenization of `p` with respect to `L`: the sum
 `∑ m ∈ Finset.range (d + 1), L ^ (d - m) * p.homogeneousComponent m`. Components of `p` of degree
@@ -861,10 +854,10 @@ theorem isHomogeneous_sub_C_of_totalDegree_le_one {p : MvPolynomial σ R}
   rw [sub_eq_of_eq_add' h.symm]
   exact homogeneousComponent_isHomogeneous 1 p
 
-/-- **Cancellation of leading forms.** Over a domain, subtracting `r p ^ m` lowers the total degree
-of a nonconstant polynomial `q` exactly when `deg q = m deg p` and the leading form of `q` is `r`
-times the `m`-th power of the leading form of `p`. -/
-theorem totalDegree_sub_C_mul_pow_lt_iff [IsDomain R] {p q : MvPolynomial σ R}
+/-- **Cancellation of leading forms.** Without zero divisors, subtracting `r p ^ m` lowers the total
+degree of a nonconstant polynomial `q` exactly when `deg q = m deg p` and the leading form of `q` is
+`r` times the `m`-th power of the leading form of `p`. -/
+theorem totalDegree_sub_C_mul_pow_lt_iff [NoZeroDivisors R] {p q : MvPolynomial σ R}
     (hq : 0 < q.totalDegree) (r : R) (m : ℕ) :
     (q - C r * p ^ m).totalDegree < q.totalDegree ↔ q.totalDegree = m * p.totalDegree ∧
       homogeneousComponent q.totalDegree q =

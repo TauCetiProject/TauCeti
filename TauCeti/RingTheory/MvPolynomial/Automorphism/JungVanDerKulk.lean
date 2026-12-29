@@ -8,8 +8,10 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Automorphism.Plane
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Algebra.MvPolynomial.Rename
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.MvPolynomial.Automorphism.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.TopForm
@@ -84,17 +86,18 @@ section Deformation
 
 variable {K : Type*} [Field K]
 
+/-- The variables other than `t` are `x` and `y`. -/
+private theorem range_castSucc_two : Set.range (Fin.castSucc : Fin 2 → Fin 3) = {2}ᶜ := by
+  ext i
+  fin_cases i <;> simp
+
 /-- A polynomial in `x, y, t` that does not involve `t` is determined by its value at `t = 0`. -/
 private theorem rename_killCompl_of_degreeOf_eq_zero {H : MvPolynomial (Fin 3) K}
     (h : H.degreeOf 2 = 0) :
-    rename Fin.castSucc (killCompl (Fin.castSucc_injective 2) H) = H := by
-  obtain ⟨g, rfl⟩ := exists_rename_eq_of_vars_subset_range H Fin.castSucc
-    (Fin.castSucc_injective 2) fun i hi ↦ by
-      refine ⟨i.castPred fun hl ↦ ?_, Fin.castSucc_castPred _ _⟩
-      subst hl
-      obtain ⟨d, hd, hid⟩ := (mem_vars_iff_mem_support _).1 hi
-      exact (Finsupp.mem_support_iff.1 hid) (Nat.le_zero.1 (h ▸ monomial_le_degreeOf 2 hd))
-  rw [killCompl_rename_app]
+    rename Fin.castSucc (killCompl (Fin.castSucc_injective 2) H) = H :=
+  rename_killCompl_of_vars_subset_range _ <| by
+    rw [range_castSucc_two, Set.subset_compl_singleton_iff, Finset.mem_coe]
+    exact fun hi ↦ mem_vars_iff_degreeOf_ne_zero.1 hi h
 
 /-- An estimate of the degree of `P` in `X l` from an equation `c P ^ m J = A D + B E` in which `A`
 and `B` do not involve `X l`. -/
@@ -109,10 +112,6 @@ private theorem mul_degreeOf_le_of_eq {σ : Type*} {l : σ} {c : K} (hc : c ≠ 
   rw [mul_assoc, degreeOf_C_mul _ _ (mem_nonZeroDivisors_of_ne_zero hc),
     degreeOf_mul_eq (pow_ne_zero _ hP) hJ]
   exact Nat.le_add_right _ _
-
-private theorem degreeOf_C_mul_X_pow_eq_zero {σ : Type*} {i l : σ} (hi : l ≠ i) (c : K) (n : ℕ) :
-    (C c * X i ^ n : MvPolynomial σ K).degreeOf l = 0 :=
-  Nat.le_zero.1 ((degreeOf_C_mul_le _ _ _).trans (degreeOf_X_pow_of_ne n hi).le)
 
 /-- If `P ^ p - r Q ^ q` does not involve `X l`, the degrees of `P ^ p` and `Q ^ q` in `X l`
 agree. -/
@@ -164,8 +163,8 @@ private theorem degreeOf_eq_zero_of_jacobian_ne_zero {P Q : MvPolynomial (Fin 3)
   have h0 := pderiv_pow_sub_pow h 0
   have h1 := pderiv_pow_sub_pow h 1
   rw [pderiv_X_self, pderiv_X_of_ne (by decide)] at h0 h1
-  have hA := degreeOf_C_mul_X_pow_eq_zero (K := K) (show (2 : Fin 3) ≠ 0 by decide) p (p - 1)
-  have hB := degreeOf_C_mul_X_pow_eq_zero (K := K) (show (2 : Fin 3) ≠ 1 by decide) (r * q) (q - 1)
+  have hA := degreeOf_C_mul_X_pow_eq_zero (i := (2 : Fin 3)) (j := 0) (by decide) (p : K) (p - 1)
+  have hB := degreeOf_C_mul_X_pow_eq_zero (i := (2 : Fin 3)) (j := 1) (by decide) (r * q) (q - 1)
   -- Eliminate `Q ^ (q - 1)`, respectively `P ^ (p - 1)`, from the two equations.
   have key1 : (p - 1) * P.degreeOf 2 ≤ Q.degreeOf 2 := mul_degreeOf_le_of_eq hpK hP hJ
     (by linear_combination pderiv 1 Q * h0 - pderiv 0 Q * h1) hA hB
@@ -241,7 +240,7 @@ private theorem exists_deformation (β : MvPolynomial (Fin 2) K ≃ₐ[K] MvPoly
   have hP : aeval (fun i ↦ Ψ (β.symm (X i))) = Ψ.comp β.symm.toAlgHom :=
     algHom_ext fun i ↦ by simp
   have h2 : killCompl (R := K) (Fin.castSucc_injective 2) (X 2) = 0 :=
-    killCompl_X_of_notMem_range _ fun ⟨i, hi⟩ ↦ (Fin.castSucc_lt_last i).ne hi
+    killCompl_X_of_notMem_range _ (by simp)
   have hκ : (killCompl (R := K) (Fin.castSucc_injective 2)).comp Ψ = β.toAlgHom :=
     algHom_ext fun j ↦ by
       simp [Ψ, killCompl_rename_app, apply_ite (killCompl (R := K) (Fin.castSucc_injective 2)), h2]
@@ -253,7 +252,7 @@ private theorem exists_deformation (β : MvPolynomial (Fin 2) K ≃ₐ[K] MvPoly
     have h0 := rename_killCompl_of_degreeOf_eq_zero
       (Nat.le_zero.1 (degreeOf_le_iff.2 fun d hd ↦ (h i d hd).le))
     rw [hκ'] at h0
-    exact h0.symm
+    simpa using h0.symm
   obtain ⟨j, hj⟩ := exists_ne l
   have h3 := DFunLike.congr_fun hι (β (X j))
   simp [Ψ, hj] at h3
@@ -262,19 +261,12 @@ private theorem exists_deformation (β : MvPolynomial (Fin 2) K ≃ₐ[K] MvPoly
 private theorem eq_single_of_mem_support {P : MvPolynomial (Fin 3) K} {i : Fin 2}
     (hP : killCompl (Fin.castSucc_injective 2) P = X i) {d : Fin 3 →₀ ℕ} (hd : d ∈ P.support)
     (hd2 : d 2 = 0) : d = single i.castSucc 1 := by
-  have hd' : mapDomain Fin.castSucc (d.comapDomain Fin.castSucc
-      (Fin.castSucc_injective 2).injOn) = d := by
-    refine mapDomain_comapDomain _ (Fin.castSucc_injective 2) _ fun j hj ↦ ?_
-    refine ⟨j.castPred ?_, Fin.castSucc_castPred _ _⟩
-    rintro rfl
-    exact Finsupp.mem_support_iff.1 hj hd2
-  have h1 := congr(($hP).coeff (d.comapDomain Fin.castSucc (Fin.castSucc_injective 2).injOn))
-  rw [coeff_killCompl, hd', coeff_X] at h1
-  have h2 : d.comapDomain Fin.castSucc (Fin.castSucc_injective 2).injOn = single i 1 := by
-    by_contra hne
-    simp only [hne, ite_false] at h1
-    exact MvPolynomial.mem_support_iff.1 hd h1
-  rw [← hd', h2, mapDomain_single]
+  obtain ⟨d', rfl⟩ := (mem_range_mapDomain_iff' Fin.castSucc d).2 fun j hj ↦ by
+    rw [range_castSucc_two, Set.notMem_compl_iff, Set.mem_singleton_iff] at hj
+    rwa [hj]
+  rw [MvPolynomial.mem_support_iff, ← coeff_killCompl (Fin.castSucc_injective 2), hP, coeff_X,
+    ite_ne_right_iff] at hd
+  rw [hd.1, mapDomain_single]
 
 /-- The choice of a weight for `t`. For weights `w` of `x` and `y`, there are weights `e w` of `x`
 and `y`, with `e > 0`, and `-s` of `t` for which the monomials of each `P i` have weight at most
@@ -330,29 +322,25 @@ private theorem exists_weighted_deformation {P : Fin 2 → MvPolynomial (Fin 3) 
   let r : ℕ →+ ℤ := (AddMonoidHom.mulLeft (e : ℤ)).comp (Nat.castAddMonoidHom ℤ)
   have hr_apply (a : ℕ) : r a = e * a := by simp [r]
   have hr : Function.Injective r := fun a b hab ↦ by simpa [hr_apply, he.ne'] using hab
+  have hrw (i : Fin 2) : (r ∘ w) i = e * w i := by simp [hr_apply]
   have hWr : W ∘ Fin.castSucc = r ∘ w := by ext i; fin_cases i <;> simp [W, hr_apply]
-  refine ⟨fun i ↦ weightedHomogeneousComponent W (r (w i)) (P i), fun i ↦ ?_,
+  refine ⟨fun i ↦ weightedHomogeneousComponent W ((r ∘ w) i) (P i), fun i ↦ ?_,
     ⟨i₀, d₀, ?_, hd₀2⟩, ?_⟩
   · rw [killCompl_weightedHomogeneousComponent, hP, hWr]
     exact (isWeightedHomogeneous_X K (r ∘ w) i).weightedHomogeneousComponent_same
   · rw [mem_support_iff, coeff_weightedHomogeneousComponent,
-      ite_eq_left (heq.trans (hr_apply _).symm)]
+      ite_eq_left (heq.trans (hrw i₀).symm)]
     exact mem_support_iff.1 hd₀
   · rw [← weightedHomogeneousComponent_comp_weight w hr]
     have hfr (d) (hd : d ∈ f.support) : weight (r ∘ w) d ≤ r n := by
       have h1 : (weight w d : ℤ) ≤ n := by exact_mod_cast hn d hd
-      have h2 : weight (r ∘ w) d = e * (weight w d : ℤ) := by
-        rw [weight_eq_sum, weight_eq_sum, Fin.sum_univ_two, Fin.sum_univ_two]
-        simp only [Function.comp_apply, hr_apply, smul_eq_mul]
-        push_cast
-        ring
-      rw [h2, hr_apply]
+      rw [weight_comp, hr_apply, hr_apply]
       exact mul_le_mul_of_nonneg_left h1 (Int.natCast_nonneg e)
     refine (weightedHomogeneousComponent_aeval_of_weight_le (v := r ∘ w)
-      (fun i d hd ↦ (hle i d hd).trans_eq (hr_apply _).symm) hfr).symm.trans ?_
+      (fun i d hd ↦ (hle i d hd).trans_eq (hrw i).symm) hfr).symm.trans ?_
     rw [hf, rename_eq_aeval]
     refine weightedHomogeneousComponent_aeval (fun i ↦ ?_) f (r n)
-    rw [← hWr]
+    rw [← hWr, Function.comp_apply, Function.comp_apply]
     exact isWeightedHomogeneous_X K W _
 
 /-- **Factors of the top form of a coordinate.** The top form of a coordinate `β (X l)` for
@@ -370,21 +358,17 @@ private theorem not_dvd_weightedHomogeneousComponent
     (map_ne_zero_iff _ (rename_injective _ (Fin.castSucc_injective 2))).2 h0
   have h2 : (rename (R := K) Fin.castSucc
       (weightedHomogeneousComponent w n (β (X l)))).degreeOf 2 = 0 := by
-    classical
-    refine Nat.le_zero.1 (degreeOf_le_iff.2 fun d hd ↦ ?_)
-    rw [support_rename_of_injective (Fin.castSucc_injective 2)] at hd
-    obtain ⟨d', -, rfl⟩ := Finset.mem_image.1 hd
-    exact (mapDomain_of_notMem_range _ _ fun ⟨i, hi⟩ ↦ (Fin.castSucc_lt_last i).ne hi).le
+    by_contra hne
+    obtain ⟨i, -, hi⟩ := mem_vars_rename _ _ (mem_vars_iff_degreeOf_ne_zero.2 hne)
+    exact absurd (Set.mem_range.2 ⟨i, hi⟩) (by simp)
   -- The two factors `x ^ p - r y ^ q` and `g` are sent to polynomials not involving `t`.
   rw [← hfQ, hg, map_mul] at hne h2
   rw [degreeOf_mul_eq (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne)] at h2
   have h3 := (Nat.add_eq_zero_iff.1 h2).1
   simp only [map_sub, map_mul, map_pow, aeval_X, algHom_C, algebraMap_eq] at h3
-  have h4 := degreeOf_eq_zero_of_pow_sub_pow (hQ 0) (hQ 1) hr hp hq hpq h3
-  have h5 : (Q i).degreeOf 2 = 0 := by
-    fin_cases i
-    exacts [h4.1, h4.2]
-  exact hd2 (Nat.le_zero.1 (h5 ▸ monomial_le_degreeOf 2 hd))
+  have h4 : ∀ i, (Q i).degreeOf 2 = 0 :=
+    Fin.forall_fin_two.2 (degreeOf_eq_zero_of_pow_sub_pow (hQ 0) (hQ 1) hr hp hq hpq h3)
+  exact hd2 (Nat.le_zero.1 (h4 i ▸ monomial_le_degreeOf 2 hd))
 
 end Deformation
 
@@ -430,13 +414,14 @@ private theorem exists_aeval_topForm_eq_zero {K : Type*} [Field K]
     rw [weight_eq_sum, sum_fintype _ _ (by simp)]
     exact Finset.sum_le_sum fun i _ ↦
       Nat.le_mul_of_pos_right _ (hw i ▸ totalDegree_algEquiv_X_pos α i)
-  have hαf : aeval (fun i ↦ α (X i)) f = X l :=
-    (DFunLike.congr_fun (aeval_unique α.toAlgHom) f).symm.trans (by simp [hf])
-  refine (weightedHomogeneousComponent_aeval_of_weight_le (w := (1 : Fin 2 → ℕ)) (v := w)
-    (c := fun i ↦ α (X i)) (fun i d hd ↦ ?_) hfn).symm.trans ?_
-  · exact (le_weightedTotalDegree 1 hd).trans (by rw [weightedTotalDegree_one, hw])
-  · rw [hαf]
-    exact homogeneousComponent_eq_zero _ _ (by simpa using hn1)
+  have hα1 : aeval (fun i ↦ α (X i)) = α.toAlgHom := algHom_ext fun i ↦ by simp
+  have hαf : aeval (fun i ↦ α (X i)) f = X l := by simp [hα1, hf]
+  have htop := weightedHomogeneousComponent_aeval_of_weight_le (w := (1 : Fin 2 → ℕ)) (v := w)
+    (c := fun i ↦ α (X i))
+    (fun i d hd ↦ (le_weightedTotalDegree 1 hd).trans (by rw [weightedTotalDegree_one, hw])) hfn
+  simp only [weightedHomogeneousComponent_one] at htop
+  rw [← htop, hαf]
+  exact homogeneousComponent_eq_zero _ _ (by simpa using hn1)
 
 /-- The leading form of `α y` is a multiple of a power of that of `α x`: the case of an
 algebraically closed field. -/
@@ -598,14 +583,13 @@ theorem closure_swap_shear_scaling_eq_top :
     rw [this]
     exact mul_mem (mul_mem hswap (hshear _)) hswap
   have htri : triangularSubgroup (Fin 2) k ≤ H := fun α hα ↦ by
-    obtain ⟨⟨h, ⟨x, c⟩⟩, hx⟩ := (triangularSubgroupFinTwoEquiv k).surjective ⟨α, hα⟩
-    have hα' := congr(($hx : MvPolynomial (Fin 2) k ≃ₐ[k] MvPolynomial (Fin 2) k))
-    rw [coe_triangularSubgroupFinTwoEquiv] at hα'
+    obtain ⟨⟨h, ⟨x, c⟩⟩, rfl⟩ : ∃ y, (triangularSubgroupFinTwoEquiv k y :
+        MvPolynomial (Fin 2) k ≃ₐ[k] MvPolynomial (Fin 2) k) = α :=
+      ((triangularSubgroupFinTwoEquiv k).surjective ⟨α, hα⟩).imp fun _ ↦ congrArg Subtype.val
     have hxc : ((x, c) : TauCeti.AffineGroup k × kˣ) =
         (SemidirectProduct.inl x.left, 1) * (SemidirectProduct.inr x.right, c) := by
       rw [Prod.mk_mul_mk, SemidirectProduct.inl_left_mul_inr_right, one_mul]
-    change α ∈ H
-    rw [← show _ = α from hα']
+    rw [coe_triangularSubgroupFinTwoEquiv]
     refine mul_mem (hshear h.toAdd) ?_
     rw [hxc, map_mul]
     exact mul_mem (htrans _) (hscale _ _)
@@ -623,10 +607,6 @@ private theorem jacobian_eq_or_eq_neg_of_mem_closure {R : Type*} [CommRing R]
     (hα : α ∈ Subgroup.closure ({swapAut R} ∪
       {α | ∃ (μ : R) (r : ℕ), α (X 0) = X 0 ∧ α (X 1) = X 1 - C μ * X 0 ^ r})) :
     (TauCeti.jacobian fun i ↦ α (X i)) = 1 ∨ (TauCeti.jacobian fun i ↦ α (X i)) = -1 := by
-  have hmul (α β : MvPolynomial (Fin 2) R ≃ₐ[R] MvPolynomial (Fin 2) R) :
-      (TauCeti.jacobian fun i ↦ (α * β) (X i)) =
-        α (TauCeti.jacobian fun i ↦ β (X i)) * TauCeti.jacobian fun i ↦ α (X i) :=
-    AlgHom.jacobian_comp α.toAlgHom β.toAlgHom
   induction hα using Subgroup.closure_induction with
   | mem α hα =>
     rcases hα with rfl | ⟨μ, r, h0, h1⟩
@@ -636,10 +616,10 @@ private theorem jacobian_eq_or_eq_neg_of_mem_closure {R : Type*} [CommRing R]
       simp [TauCeti.jacobian_eq_det, Matrix.det_fin_two, h0, h1]
   | one => exact .inl TauCeti.jacobian_X
   | mul α β _ _ hα hβ =>
-    rw [hmul]
+    rw [AlgEquiv.jacobian_mul]
     rcases hα with hα | hα <;> rcases hβ with hβ | hβ <;> simp [hα, hβ]
   | inv α _ hα =>
-    have h := hmul α⁻¹ α
+    have h := AlgEquiv.jacobian_mul α⁻¹ α
     rw [inv_mul_cancel] at h
     simp only [AlgEquiv.one_apply, TauCeti.jacobian_X] at h
     rcases hα with hα | hα

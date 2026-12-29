@@ -24,8 +24,6 @@ terms of a polynomial in the `c i` cannot cancel, which computes its degree.
 ## Main results
 
 * `MvPolynomial.weightedHomogeneousComponent_aeval_of_weight_le`: the top form of a substitution.
-* `MvPolynomial.killCompl_weightedHomogeneousComponent`: setting variables to zero commutes with
-  taking weighted homogeneous components.
 * `MvPolynomial.weightedTotalDegree_aeval_of_algebraicIndependent` and
   `MvPolynomial.totalDegree_aeval_of_algebraicIndependent`: the degree of a polynomial in
   polynomials with algebraically independent top forms.
@@ -39,57 +37,48 @@ namespace MvPolynomial
 
 variable {σ τ R : Type*} [CommSemiring R]
 
-/-- Setting the variables outside the range of an injection `f` to zero commutes with taking
-weighted homogeneous components, for the weights pulled back along `f`. -/
-theorem killCompl_weightedHomogeneousComponent {M : Type*} [AddCommMonoid M] {f : σ → τ}
-    (hf : Function.Injective f) (w : τ → M) (n : M) (p : MvPolynomial τ R) :
-    killCompl hf (weightedHomogeneousComponent w n p) =
-      weightedHomogeneousComponent (w ∘ f) n (killCompl hf p) := by
-  classical
-  ext d
-  have h : weight w (d.mapDomain f) = weight (w ∘ f) d := by
-    simp only [weight_apply, Function.comp_apply]
-    exact sum_mapDomain_index (by simp) (by simp [add_smul])
-  simp only [coeff_killCompl, coeff_weightedHomogeneousComponent, h]
-
-variable {M : Type*} [AddCommMonoid M] [PartialOrder M] [IsOrderedCancelAddMonoid M]
+variable {M : Type*} [AddCommMonoid M] [PartialOrder M]
 variable {w : τ → M} {v : σ → M} {c : σ → MvPolynomial τ R}
 
-/-- The case of a monomial in `weight_le_of_mem_support_aeval` and
-`weightedHomogeneousComponent_aeval_of_weight_le`. -/
-private theorem weight_le_and_weightedHomogeneousComponent_aeval_monomial
+/-- The case of a monomial in `weight_le_of_mem_support_aeval`. -/
+private theorem weight_le_of_mem_support_aeval_monomial [IsOrderedAddMonoid M]
     (hc : ∀ i, ∀ d ∈ (c i).support, weight w d ≤ v i) (a : σ →₀ ℕ) :
-    (∀ d ∈ (aeval c (monomial a (1 : R))).support, weight w d ≤ weight v a) ∧
-      weightedHomogeneousComponent w (weight v a) (aeval c (monomial a (1 : R))) =
-        aeval (fun i ↦ weightedHomogeneousComponent w (v i) (c i)) (monomial a (1 : R)) := by
-  classical
-  have h1 : (1 : MvPolynomial τ R).IsWeightedHomogeneous w 0 := isWeightedHomogeneous_one R w
-  have h0 : (∀ d ∈ (1 : MvPolynomial τ R).support, weight w d ≤ 0) ∧
-      weightedHomogeneousComponent w 0 (1 : MvPolynomial τ R) = 1 :=
-    ⟨fun d hd ↦ (h1 (mem_support_iff.1 hd)).le, h1.weightedHomogeneousComponent_same⟩
-  set g := fun i ↦ weightedHomogeneousComponent w (v i) (c i)
+    ∀ d ∈ (aeval c (monomial a (1 : R))).support, weight w d ≤ weight v a := by
   induction a using Finsupp.induction_linear with
-  | zero => simpa [← C_apply] using h0
+  | zero =>
+    intro d hd
+    have h1 : d ∈ (1 : MvPolynomial τ R).support := by simpa using hd
+    rw [map_zero, isWeightedHomogeneous_one R w (mem_support_iff.1 h1)]
   | add a b ha hb =>
-    have h : (monomial (a + b) (1 : R)) = monomial a 1 * monomial b 1 := by simp
-    rw [h, map_mul (aeval c), map_mul (aeval g), map_add, ← ha.2, ← hb.2]
-    exact ⟨weight_le_of_mem_support_mul ha.1 hb.1,
-      weightedHomogeneousComponent_mul_of_weight_le ha.1 hb.1⟩
+    have h : monomial (a + b) (1 : R) = monomial a 1 * monomial b 1 := by simp
+    rw [h, map_mul, map_add]
+    exact weight_le_of_mem_support_mul ha hb
   | single i k =>
-    induction k with
-    | zero => simpa [← C_apply] using h0
-    | succ k ih =>
-      have h : (monomial (single i (k + 1)) (1 : R)) = monomial (single i k) 1 * X i := by
-        rw [X, monomial_mul_monomial, one_mul, single_add]
-      rw [h, map_mul (aeval c), map_mul (aeval g), single_add, map_add, ← ih.2, aeval_X, aeval_X,
-        show weight v (single i 1) = v i by simp [weight_apply]]
-      exact ⟨weight_le_of_mem_support_mul ih.1 (hc i),
-        weightedHomogeneousComponent_mul_of_weight_le ih.1 (hc i)⟩
+    rw [← X_pow_eq_monomial, map_pow, aeval_X, weight_single]
+    exact weight_le_of_mem_support_pow (hc i) k
+
+/-- The case of a monomial in `weightedHomogeneousComponent_aeval_of_weight_le`. -/
+private theorem weightedHomogeneousComponent_aeval_monomial [IsOrderedCancelAddMonoid M]
+    (hc : ∀ i, ∀ d ∈ (c i).support, weight w d ≤ v i) (a : σ →₀ ℕ) :
+    weightedHomogeneousComponent w (weight v a) (aeval c (monomial a (1 : R))) =
+      aeval (fun i ↦ weightedHomogeneousComponent w (v i) (c i)) (monomial a (1 : R)) := by
+  induction a using Finsupp.induction_linear with
+  | zero =>
+    simpa [← C_apply] using (isWeightedHomogeneous_one R w).weightedHomogeneousComponent_same
+  | add a b ha hb =>
+    have h : monomial (a + b) (1 : R) = monomial a 1 * monomial b 1 := by simp
+    rw [h, map_mul (aeval _), map_mul (aeval _), map_add, ← ha, ← hb]
+    exact weightedHomogeneousComponent_mul_of_weight_le
+      (weight_le_of_mem_support_aeval_monomial hc a) (weight_le_of_mem_support_aeval_monomial hc b)
+  | single i k =>
+    rw [← X_pow_eq_monomial, map_pow (aeval _), map_pow (aeval _), aeval_X, aeval_X, weight_single]
+    exact weightedHomogeneousComponent_pow_of_weight_le (hc i) k
 
 /-- If the monomials of each `c i` have weight at most `v i` for the weights `w`, and those of `P`
 have weight at most `n` for the weights `v`, then the monomials of `aeval c P` have weight at most
 `n` for the weights `w`. -/
-theorem weight_le_of_mem_support_aeval (hc : ∀ i, ∀ d ∈ (c i).support, weight w d ≤ v i)
+theorem weight_le_of_mem_support_aeval [IsOrderedAddMonoid M]
+    (hc : ∀ i, ∀ d ∈ (c i).support, weight w d ≤ v i)
     {n : M} {P : MvPolynomial σ R} (hP : ∀ a ∈ P.support, weight v a ≤ n) :
     ∀ d ∈ (aeval c P).support, weight w d ≤ n := by
   classical
@@ -98,15 +87,14 @@ theorem weight_le_of_mem_support_aeval (hc : ∀ i, ∀ d ∈ (c i).support, wei
   obtain ⟨a, ha, had⟩ := Finset.mem_biUnion.1 (support_sum hd)
   have h : monomial a (P.coeff a) = P.coeff a • monomial a (1 : R) := by simp [smul_monomial]
   rw [h, map_smul] at had
-  exact ((weight_le_and_weightedHomogeneousComponent_aeval_monomial hc a).1 d
-    (support_smul had)).trans (hP a ha)
+  exact (weight_le_of_mem_support_aeval_monomial hc a d (support_smul had)).trans (hP a ha)
 
 /-- **Top forms of substitutions.** If the monomials of each `c i` have weight at most `v i` for the
 weights `w`, and those of `P` have weight at most `n` for the weights `v`, then the component of
 weight `n` of `aeval c P` is obtained by substituting the components of weight `v i` of the `c i`
 into the component of weight `n` of `P`. The weights lie in any ordered cancellative monoid, such
 as `ℤ`. -/
-theorem weightedHomogeneousComponent_aeval_of_weight_le
+theorem weightedHomogeneousComponent_aeval_of_weight_le [IsOrderedCancelAddMonoid M]
     (hc : ∀ i, ∀ d ∈ (c i).support, weight w d ≤ v i)
     {n : M} {P : MvPolynomial σ R} (hP : ∀ a ∈ P.support, weight v a ≤ n) :
     weightedHomogeneousComponent w n (aeval c P) =
@@ -118,12 +106,12 @@ theorem weightedHomogeneousComponent_aeval_of_weight_le
   rw [map_sum, map_sum, Finset.sum_filter]
   refine Finset.sum_congr rfl fun a ha ↦ ?_
   have h : monomial a (P.coeff a) = P.coeff a • monomial a (1 : R) := by simp [smul_monomial]
-  have ham := weight_le_and_weightedHomogeneousComponent_aeval_monomial hc a
   rw [h, map_smul, map_smul, map_smul]
   split_ifs with han
-  · rw [← han, ham.2]
+  · rw [← han, weightedHomogeneousComponent_aeval_monomial hc a]
   · rw [weightedHomogeneousComponent_eq_zero' _ _ fun d hd hdn ↦
-      han (le_antisymm (hP a ha) (hdn.symm.trans_le (ham.1 d hd))), smul_zero]
+      han (le_antisymm (hP a ha)
+        (hdn.symm.trans_le (weight_le_of_mem_support_aeval_monomial hc a d hd))), smul_zero]
 
 /-- **The degree of a polynomial in polynomials with independent initial forms.** If the initial
 forms of the `c i` are algebraically independent, no cancellation of top terms occurs in
