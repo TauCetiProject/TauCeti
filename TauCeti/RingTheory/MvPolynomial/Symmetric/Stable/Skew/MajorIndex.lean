@@ -69,7 +69,8 @@ namespace SkewStandardYoungTableau
 /-- **Statistics by comajor index and number of descents are statistics by major index and number of
 descents**: over the standard tableaux of a skew shape, `∑_T G(comaj(T), des(T))` is
 `∑_T G(maj(T), des(T))`. -/
-theorem sum_comajorIndex_card_descents {M : Type*} [AddCommMonoid M] (G : ℕ → ℕ → M) :
+theorem sum_comajorIndex_card_descents_eq_sum_majorIndex {M : Type*} [AddCommMonoid M]
+    (G : ℕ → ℕ → M) :
     ∑ T : SkewStandardYoungTableau inner outer, G T.comajorIndex #T.descents =
       ∑ T : SkewStandardYoungTableau inner outer, G T.majorIndex #T.descents := by
   simp only [comajorIndex_eq_comaj, majorIndex_eq_maj]
@@ -85,7 +86,7 @@ shape. -/
 theorem sum_pow_majorIndex_eq_sum_pow_comajorIndex {A : Type*} [Semiring A] (q : A) :
     ∑ T : SkewStandardYoungTableau inner outer, q ^ T.majorIndex =
       ∑ T : SkewStandardYoungTableau inner outer, q ^ T.comajorIndex :=
-  (sum_comajorIndex_card_descents inner outer fun a _ => q ^ a).symm
+  (sum_comajorIndex_card_descents_eq_sum_majorIndex inner outer fun a _ => q ^ a).symm
 
 end SkewStandardYoungTableau
 
@@ -102,8 +103,9 @@ theorem aeval_pow_skewSchurPoly_eq_sum_majorIndex {R : Type*} [CommSemiring R] [
       ∑ T : SkewStandardYoungTableau inner outer, q ^ T.majorIndex *
         gaussianBinomial q (m + (outer.card - inner.card) - 1 - #T.descents)
           (outer.card - inner.card) := by
-  rw [← SkewStandardYoungTableau.sum_comajorIndex_card_descents inner outer fun a d => q ^ a *
-      gaussianBinomial q (m + (outer.card - inner.card) - 1 - d) (outer.card - inner.card),
+  rw [← SkewStandardYoungTableau.sum_comajorIndex_card_descents_eq_sum_majorIndex inner outer
+      fun a d => q ^ a *
+        gaussianBinomial q (m + (outer.card - inner.card) - 1 - d) (outer.card - inner.card),
     skewSchurPoly_eq_sum_fundamentalQuasisymmetric, map_sum]
   refine sum_congr rfl fun T _ => ?_
   rw [T.descentComposition_eq_ofDescentSet, T.comajorIndex_eq_comaj,

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Young.SkewTableau.Kostka
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Descent
-import TauCeti.Order.Monotone.FiberCard
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.SkewSchur
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Reverse
 import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.SkewSchur
@@ -26,20 +25,18 @@ the distribution of the descent sets:
 
 For the first one, a semistandard tableau is determined by its content and its standardization, and
 the tableaux of a given content standardize to the standard tableaux whose descents are at places
-where the sorted word of the entries increases. So the standard tableaux without a descent at `i`
-are counted by the semistandard tableaux in which the letter `i` occurs twice and each of the other
-letters below `n - 1` once, and by the symmetry of `s_(λ/μ)` this number does not depend on which
-letter is repeated. The second one holds because reversing the order of the variables fixes
-`s_(λ/μ)` and sends the fundamental quasisymmetric function `F_α` to `F_(αʳ)`.
+where the sorted word of the entries increases (`TauCeti.skewKostkaNumber_card_filter_eq`). So the
+standard tableaux without a descent at `i` are counted by the semistandard tableaux in which the
+letter `i` occurs twice and each of the other letters below `n - 1` once, and by the symmetry of
+`s_(λ/μ)` this number does not depend on which letter is repeated. The second one holds because
+reversing the order of the variables fixes `s_(λ/μ)` and sends the fundamental quasisymmetric
+function `F_α` to `F_(αʳ)`.
 
 For example, of the two standard tableaux of shape `(2, 1)` one has the descent set `{0}` and the
 other the descent set `{1}`.
 
 ## Main results
 
-* `TauCeti.skewKostkaNumber_card_filter_eq`: the number of semistandard tableaux whose entries are
-  the letters of a weakly increasing word `f` is the number of standard tableaux `T` with
-  `f i < f (i + 1)` at each descent `i` of `T`.
 * `TauCeti.SkewStandardYoungTableau.card_mem_descents_eq`: the number of standard tableaux of a skew
   shape with a descent at `i` does not depend on `i`.
 * `TauCeti.SkewStandardYoungTableau.card_image_descents_eq` and
@@ -60,44 +57,6 @@ open Finset
 namespace TauCeti
 
 variable {inner outer : YoungDiagram}
-
-/-! ### Standardization and contents -/
-
-open MvPolynomial in
-/-- **Semistandard tableaux of a given content, by standardization**: for a weakly increasing word
-`f` of length `|λ| - |μ|`, the number of semistandard tableaux of shape `λ/μ` whose entries are the
-letters of `f`, with multiplicities, is the number of standard tableaux `T` of shape `λ/μ` such that
-`f i < f (i + 1)` for every descent `i` of `T`. -/
-theorem skewKostkaNumber_card_filter_eq {f : Fin (outer.card - inner.card) → ℕ} (hf : Monotone f) :
-    skewKostkaNumber inner outer (fun k => #{i | f i = k}) =
-      #{T : SkewStandardYoungTableau inner outer | ∀ i j : Fin (outer.card - inner.card),
-        (i : ℕ) ∈ T.descents → (j : ℕ) = i + 1 → f i < f j} := by
-  classical
-  obtain ⟨m, hm⟩ := (univ.image f).exists_nat_subset_range
-  have hlt (i) : f i < m := mem_range.mp (hm (mem_image_of_mem f (mem_univ i)))
-  -- Both sides are the coefficient of `x_(f 0) ⋯ x_(f (n - 1))` in `s_(λ/μ)`.
-  let e (g : Fin (outer.card - inner.card) → Fin m) : Fin m →₀ ℕ := ∑ i, Finsupp.single (g i) 1
-  have he (g) (k : Fin m) : e g k = #{i | g i = k} := by
-    simp [e, Finsupp.single_apply, eq_comm (a := k)]
-  let F : Fin (outer.card - inner.card) → Fin m := fun i => ⟨f i, hlt i⟩
-  have hF : Monotone F := fun _ _ h => hf h
-  have hcontent : ⇑(Finsupp.mapDomain Fin.val (e F)) = fun k => #{i | f i = k} := by
-    funext k
-    simp [e, F, Finsupp.mapDomain_finsetSum, Finsupp.mapDomain_single, Finsupp.single_apply,
-      eq_comm (a := k)]
-  have heF {g : Fin (outer.card - inner.card) → Fin m} (hg : Monotone g) : e F = e g ↔ g = F := by
-    refine ⟨fun h => hg.eq_of_card_filter_eq hF fun k => ?_, fun h => h ▸ rfl⟩
-    rw [← he, ← he, h]
-  have hX (g : Fin (outer.card - inner.card) → Fin m) :
-      ∏ i, X (g i) = (monomial (e g) 1 : MvPolynomial (Fin m) ℕ) := by
-    simp only [e, monomial_sum_one, X]
-  have h := coeff_skewSchurPoly_eq_skewKostkaNumber (R := ℕ) (inner := inner) (outer := outer) (e F)
-  rw [hcontent, Nat.cast_id, skewSchurPoly_eq_sum_sum_prod_X] at h
-  rw [← h, card_filter]
-  simp only [hX, coeff_sum, coeff_monomial]
-  refine sum_congr rfl fun T _ => ?_
-  rw [sum_congr rfl fun g hg => if_congr (heF (mem_filter.mp hg).2.1) rfl rfl, sum_ite_eq']
-  simp only [mem_filter_univ, hF, true_and, F, Fin.mk_lt_mk]
 
 namespace SkewStandardYoungTableau
 
