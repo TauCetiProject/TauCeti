@@ -20,7 +20,7 @@ one** `TauCeti.PolystableBlock.torus R σ = {u ∈ (Rˣ)^σ | ∏ uᵢ = 1}` act
 (`TauCeti.PolystableBlock.torusAction`): the relation `∏ X_i = ϖ` is preserved because the scalars
 multiply to `1`. A weight `χ` of the block, the class of `v : σ → ℤ` in
 `TauCeti.PolystableBlock.Weight σ = ℤ^σ / ℤ·(1, …, 1)`, gives the character
-`TauCeti.PolystableBlock.torusCharacter χ : u ↦ ∏ i, uᵢ ^ vᵢ` of the torus, which is well defined
+`TauCeti.PolystableBlock.weightCharacter χ : u ↦ ∏ i, uᵢ ^ vᵢ` of the torus, which is well defined
 for the same reason.
 
 * The torus acts on the monomial `X ^ d` through the character of the weight of `d`
@@ -36,11 +36,11 @@ for the same reason.
   (`TauCeti.PolystableBlock.torusAction_rootMap_mul`).
 * On the `n`-th root stage, the value of a character at an `n`-torsion point depends only on the
   reduction of the weight modulo `n`
-  (`TauCeti.PolystableBlock.torusCharacter_eq_of_toCharacter_eq`), and an `n`-torsion point acts
+  (`TauCeti.PolystableBlock.weightCharacter_eq_of_toCharacter_eq`), and an `n`-torsion point acts
   on the character summand of that reduction by this value
   (`TauCeti.PolystableBlock.torusAction_of_mem_characterSummand`). When `R` has no zero divisors
   and contains a primitive `n`-th root of unity, the characters of the deck group separate the
-  reductions (`TauCeti.PolystableBlock.exists_torusCharacter_ne_one`), so the character summands
+  reductions (`TauCeti.PolystableBlock.exists_weightCharacter_ne_one`), so the character summands
   are exactly the eigenspaces of the deck group
   (`TauCeti.PolystableBlock.toRootStage_mem_characterSummand_iff_forall_torusAction`).
 * For `n > 0`, the projection trace and the projection pairing of the root stage intertwine the
@@ -104,7 +104,7 @@ section Character
 variable {R σ : Type*} [CommRing R] [Fintype σ]
 
 /-- The characters of the torus, as a homomorphism out of the weight lattice. -/
-private noncomputable def torusCharacterHom : Weight σ →+ Additive (torus R σ →* Rˣ) :=
+private noncomputable def weightCharacterHom : Weight σ →+ Additive (torus R σ →* Rˣ) :=
   QuotientAddGroup.lift _
     { toFun := fun v ↦ Additive.ofMul ((weightChar R v).domRestrict (torus R σ))
       map_zero' := by
@@ -122,79 +122,79 @@ private noncomputable def torusCharacterHom : Weight σ →+ Additive (torus R �
 /-- The **character of a weight**: for the class of `v : σ → ℤ`, the character
 `u ↦ ∏ i, u i ^ v i` of the torus of block product one. It is well defined because the
 coordinates of a point of the torus multiply to `1`. -/
-noncomputable def torusCharacter (χ : Weight σ) : torus R σ →* Rˣ :=
-  (torusCharacterHom χ).toMul
+noncomputable def weightCharacter (χ : Weight σ) : torus R σ →* Rˣ :=
+  (weightCharacterHom χ).toMul
 
 /-- The character of the class of `v` is `u ↦ ∏ i, u i ^ v i`. -/
 @[simp]
-theorem torusCharacter_mk (v : σ → ℤ) (u : torus R σ) :
-    torusCharacter (v : Weight σ) u = ∏ i, (u : σ → Rˣ) i ^ v i :=
-  (weightChar_apply R v (u : σ → Rˣ)).trans (TauCeti.torusCharacter_def _ _)
+theorem weightCharacter_mk (v : σ → ℤ) (u : torus R σ) :
+    weightCharacter (v : Weight σ) u = ∏ i, (u : σ → Rˣ) i ^ v i :=
+  (weightChar_apply R v (u : σ → Rˣ)).trans (torusCharacter_def _ _)
 
 /-- The character of the weight of a monomial `X ^ d` is `u ↦ ∏ i, u i ^ d i`. -/
-theorem torusCharacter_weight_coordinateWeight (d : σ →₀ ℕ) (u : torus R σ) :
-    torusCharacter (Finsupp.weight (coordinateWeight σ) d) u = ∏ i, (u : σ → Rˣ) i ^ d i := by
+theorem weightCharacter_weight_coordinateWeight (d : σ →₀ ℕ) (u : torus R σ) :
+    weightCharacter (Finsupp.weight (coordinateWeight σ) d) u = ∏ i, (u : σ → Rˣ) i ^ d i := by
   simp
 
 /-- The character of the weight of the coordinate `X_i` is the `i`-th coordinate. -/
 @[simp]
-theorem torusCharacter_coordinateWeight (i : σ) (u : torus R σ) :
-    torusCharacter (coordinateWeight σ i) u = (u : σ → Rˣ) i := by
+theorem weightCharacter_coordinateWeight (i : σ) (u : torus R σ) :
+    weightCharacter (coordinateWeight σ i) u = (u : σ → Rˣ) i := by
   classical
-  rw [coordinateWeight_def, torusCharacter_mk, Fintype.prod_eq_single i fun j hj ↦ by simp [hj]]
+  rw [coordinateWeight_def, weightCharacter_mk, Fintype.prod_eq_single i fun j hj ↦ by simp [hj]]
   simp
 
 /-- The trivial weight has the trivial character. -/
 @[simp]
-theorem torusCharacter_zero : torusCharacter (0 : Weight σ) = (1 : torus R σ →* Rˣ) := by
-  simp [torusCharacter]
+theorem weightCharacter_zero : weightCharacter (0 : Weight σ) = (1 : torus R σ →* Rˣ) := by
+  simp [weightCharacter]
 
 /-- The characters multiply as the weights add. -/
 @[simp]
-theorem torusCharacter_add (χ ψ : Weight σ) :
-    torusCharacter (χ + ψ) = (torusCharacter χ * torusCharacter ψ : torus R σ →* Rˣ) := by
-  simp [torusCharacter]
+theorem weightCharacter_add (χ ψ : Weight σ) :
+    weightCharacter (χ + ψ) = (weightCharacter χ * weightCharacter ψ : torus R σ →* Rˣ) := by
+  simp [weightCharacter]
 
 /-- The opposite weight has the inverse character. -/
 @[simp]
-theorem torusCharacter_neg (χ : Weight σ) :
-    torusCharacter (-χ) = ((torusCharacter χ)⁻¹ : torus R σ →* Rˣ) := by
-  simp [torusCharacter]
+theorem weightCharacter_neg (χ : Weight σ) :
+    weightCharacter (-χ) = ((weightCharacter χ)⁻¹ : torus R σ →* Rˣ) := by
+  simp [weightCharacter]
 
 /-- The character of a difference of weights is a quotient of characters. -/
 @[simp]
-theorem torusCharacter_sub (χ ψ : Weight σ) :
-    torusCharacter (χ - ψ) = (torusCharacter χ / torusCharacter ψ : torus R σ →* Rˣ) := by
-  simp [torusCharacter]
+theorem weightCharacter_sub (χ ψ : Weight σ) :
+    weightCharacter (χ - ψ) = (weightCharacter χ / weightCharacter ψ : torus R σ →* Rˣ) := by
+  simp [weightCharacter]
 
 /-- The character of a multiple of a weight is a power of its character. -/
 @[simp]
-theorem torusCharacter_nsmul (n : ℕ) (χ : Weight σ) :
-    torusCharacter (n • χ) = (torusCharacter χ ^ n : torus R σ →* Rˣ) := by
-  simp [torusCharacter]
+theorem weightCharacter_nsmul (n : ℕ) (χ : Weight σ) :
+    weightCharacter (n • χ) = (weightCharacter χ ^ n : torus R σ →* Rˣ) := by
+  simp [weightCharacter]
 
 /-- The character of an integer multiple of a weight is an integer power of its character. -/
 @[simp]
-theorem torusCharacter_zsmul (z : ℤ) (χ : Weight σ) :
-    torusCharacter (z • χ) = (torusCharacter χ ^ z : torus R σ →* Rˣ) := by
-  simp [torusCharacter]
+theorem weightCharacter_zsmul (z : ℤ) (χ : Weight σ) :
+    weightCharacter (z • χ) = (weightCharacter χ ^ z : torus R σ →* Rˣ) := by
+  simp [weightCharacter]
 
 /-- **Characters of the deck group.** At a point of the torus killed by `n`, the value of the
 character of a weight depends only on the reduction of the weight modulo `n`. -/
-theorem torusCharacter_eq_of_toCharacter_eq {n : ℕ} {u : torus R σ} (hu : u ^ n = 1)
+theorem weightCharacter_eq_of_toCharacter_eq {n : ℕ} {u : torus R σ} (hu : u ^ n = 1)
     {χ ψ : Weight σ} (h : Weight.toCharacter n χ = Weight.toCharacter n ψ) :
-    torusCharacter χ u = torusCharacter ψ u := by
+    weightCharacter χ u = weightCharacter ψ u := by
   obtain ⟨φ, hφ⟩ := Weight.toCharacter_eq_toCharacter_iff.1 h
   rw [sub_eq_iff_eq_add'] at hφ
-  rw [hφ, torusCharacter_add, torusCharacter_nsmul, mul_apply, pow_apply,
+  rw [hφ, weightCharacter_add, weightCharacter_nsmul, mul_apply, pow_apply,
     ← map_pow, hu, map_one, mul_one]
 
 /-- **The characters of the deck group separate the reductions.** If `R` contains a primitive
 `n`-th root of unity and a weight does not reduce to the trivial character modulo `n`, then its
 character is nontrivial on the points of the torus killed by `n`. -/
-theorem exists_torusCharacter_ne_one {n : ℕ} {ω : Rˣ} (hω : IsPrimitiveRoot ω n)
+theorem exists_weightCharacter_ne_one {n : ℕ} {ω : Rˣ} (hω : IsPrimitiveRoot ω n)
     {χ : Weight σ} (hχ : Weight.toCharacter n χ ≠ 0) :
-    ∃ u : torus R σ, u ^ n = 1 ∧ torusCharacter χ u ≠ 1 := by
+    ∃ u : torus R σ, u ^ n = 1 ∧ weightCharacter χ u ≠ 1 := by
   classical
   induction χ using QuotientAddGroup.induction_on with | H v =>
   rw [Weight.toCharacter_mk, Ne, QuotientAddGroup.eq_zero_iff, AddMonoidHom.mem_range] at hχ
@@ -211,8 +211,8 @@ theorem exists_torusCharacter_ne_one {n : ℕ} {ω : Rˣ} (hω : IsPrimitiveRoot
       Pi.one_apply, mul_pow]
     by_cases hk : k = i <;> by_cases hk' : k = j <;>
       simp [hk, hk', hij, hij.symm, hω.pow_eq_one]
-  · rw [torusCharacter_mk, ← TauCeti.torusCharacter_def, TauCeti.torusCharacter_mul,
-      TauCeti.torusCharacter_mulSingle, TauCeti.torusCharacter_mulSingle, inv_zpow', ← zpow_add,
+  · rw [weightCharacter_mk, ← torusCharacter_def, torusCharacter_mul,
+      torusCharacter_mulSingle, torusCharacter_mulSingle, inv_zpow', ← zpow_add,
       Ne, hω.zpow_eq_one_iff_dvd, ← sub_eq_add_neg, ← ZMod.intCast_eq_intCast_iff_dvd_sub]
     exact fun h ↦ hv h.symm
 
@@ -279,9 +279,9 @@ theorem torusAction_mk_X (u : torus R σ) (i : σ) :
 `c X ^ d` by the value at `u` of the character of the weight of `d`. -/
 theorem torusAction_mk_monomial (u : torus R σ) (d : σ →₀ ℕ) (c : R) :
     torusAction b u ((π b) (monomial d c)) =
-      (torusCharacter (Finsupp.weight (coordinateWeight σ) d) u : R) • (π b) (monomial d c) := by
+      (weightCharacter (Finsupp.weight (coordinateWeight σ) d) u : R) • (π b) (monomial d c) := by
   rw [torusAction_mk, rescale_monomial, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _,
-    torusCharacter_weight_coordinateWeight, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul,
+    weightCharacter_weight_coordinateWeight, ← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul,
     smul_monomial, smul_eq_mul, Units.coe_prod]
   simp only [Units.val_pow_eq_pow_val]
 
@@ -320,7 +320,7 @@ variable [Nonempty σ]
 /-- **The torus acts on each weight line by its character.** -/
 @[simp]
 theorem torusAction_weightMonomial (u : torus R σ) (χ : Weight σ) :
-    torusAction b u (weightMonomial b χ) = (torusCharacter χ u : R) • weightMonomial b χ := by
+    torusAction b u (weightMonomial b χ) = (weightCharacter χ u : R) • weightMonomial b χ := by
   rw [weightMonomial_def, torusAction_mk_monomial, Weight.weight_exponent]
 
 /-- **The torus action is diagonal in the weight basis**, with the values of the characters as
@@ -328,9 +328,9 @@ its entries. -/
 @[simp]
 theorem weightBasis_repr_torusAction (u : torus R σ) (x : B b) (χ : Weight σ) :
     (weightBasis b).repr (torusAction b u x) χ =
-      torusCharacter χ u * (weightBasis b).repr x χ :=
+      weightCharacter χ u * (weightBasis b).repr x χ :=
   (weightBasis b).repr_apply_eq_mul_of_apply_eq_smul (weightBasis b)
-    (g := (torusAction b u).toLinearMap) (w := fun ψ ↦ (torusCharacter ψ u : R)) (by simp) x χ
+    (g := (torusAction b u).toLinearMap) (w := fun ψ ↦ (weightCharacter ψ u : R)) (by simp) x χ
 
 end WeightLine
 
@@ -342,7 +342,7 @@ stage as multiplication by the value of the character of `χ` at `u`. -/
 theorem torusAction_of_mem_characterSummand {n : ℕ} {u : torus R σ} (hu : u ^ n = 1)
     {χ : Weight σ} {x : B b}
     (hx : toRootStage n b x ∈ characterSummand n b (Weight.toCharacter n χ)) :
-    torusAction b u x = (torusCharacter χ u : R) • x := by
+    torusAction b u x = (weightCharacter χ u : R) • x := by
   obtain ⟨f, hf, hfx⟩ := mem_characterSummand.1 hx
   obtain rfl := (toRootStage n b).injective hfx.symm
   clear hx hfx
@@ -353,7 +353,7 @@ theorem torusAction_of_mem_characterSummand {n : ℕ} {u : torus R σ} (hu : u ^
     have h : Weight.toCharacter n (Finsupp.weight (coordinateWeight σ) d) =
         Weight.toCharacter n χ := by
       rw [Weight.toCharacter_weight_coordinateWeight, hd]
-    rw [torusAction_mk_monomial, torusCharacter_eq_of_toCharacter_eq hu h]
+    rw [torusAction_mk_monomial, weightCharacter_eq_of_toCharacter_eq hu h]
 
 /-- **The character summands are the eigenspaces of the deck group.** Over a ring without zero
 divisors containing a primitive `n`-th root of unity, an element of the `n`-th root stage lies in
@@ -362,7 +362,7 @@ acts on it by the character of `χ`. -/
 theorem toRootStage_mem_characterSummand_iff_forall_torusAction [NoZeroDivisors R] {n : ℕ}
     {ω : Rˣ} (hω : IsPrimitiveRoot ω n) {χ : Weight σ} {x : B b} :
     toRootStage n b x ∈ characterSummand n b (Weight.toCharacter n χ) ↔
-      ∀ u : torus R σ, u ^ n = 1 → torusAction b u x = (torusCharacter χ u : R) • x := by
+      ∀ u : torus R σ, u ^ n = 1 → torusAction b u x = (weightCharacter χ u : R) • x := by
   refine ⟨fun hx u hu ↦ torusAction_of_mem_characterSummand hu hx, fun h ↦ ?_⟩
   obtain _ | _ := isEmpty_or_nonempty σ
   · -- Without coordinates there is only one character, and its summand is everything.
@@ -375,11 +375,11 @@ theorem toRootStage_mem_characterSummand_iff_forall_torusAction [NoZeroDivisors 
   · -- A joint eigenvector has no coordinate at a weight of a different reduction.
     refine toRootStage_mem_characterSummand_iff_weightBasis_repr.2 fun ψ hψ ↦ ?_
     have hψχ : Weight.toCharacter n (ψ - χ) ≠ 0 := by rwa [map_sub, sub_ne_zero]
-    obtain ⟨u, hu, hne⟩ := exists_torusCharacter_ne_one hω hψχ
-    rw [torusCharacter_sub, div_apply, Ne, div_eq_one] at hne
+    obtain ⟨u, hu, hne⟩ := exists_weightCharacter_ne_one hω hψχ
+    rw [weightCharacter_sub, div_apply, Ne, div_eq_one] at hne
     exact (weightBasis b).repr_eq_zero_of_weight_ne
       (f := fun u : {u : torus R σ // u ^ n = 1} ↦ (torusAction b u.val).toLinearMap)
-      (a := fun ψ u ↦ (torusCharacter ψ u.val : R)) (c := fun u ↦ (torusCharacter χ u.val : R))
+      (a := fun ψ u ↦ (weightCharacter ψ u.val : R)) (c := fun u ↦ (weightCharacter χ u.val : R))
       (fun ψ u ↦ by simp) (fun u ↦ h u.val u.property)
       fun he ↦ hne (Units.val_injective (congrFun he ⟨u, hu⟩))
 
