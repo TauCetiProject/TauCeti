@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Basic
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # First moment of planar point vortices
@@ -21,7 +21,7 @@ of motion, even when the total circulation vanishes.
 
 public section
 
-open scoped ComplexConjugate Real
+attribute [local instance] Complex.finrank_real_complex_fact
 
 namespace TauCeti.PointVortex
 
@@ -31,23 +31,21 @@ variable {ι : Type*} [Fintype ι]
 The diagonal term vanishes by division by zero in Lean. The physical system uses
 injective configurations `z`, where only this self-interaction is omitted. -/
 noncomputable def velocity (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) : ℂ :=
-  Complex.I / (2 * π) * ∑ k, (Γ k : ℂ) / conj (z j - z k)
+  ∑ k, (Γ k : ℂ) * Complex.orientation.biotSavartKernel (z j - z k)
+
+/-- Each vortex moves with the sum of the Biot–Savart velocities induced by the others. -/
+theorem velocity_def (Γ : ι → ℝ) (z : ι → ℂ) (j : ι) :
+    velocity Γ z j = ∑ k, (Γ k : ℂ) * Complex.orientation.biotSavartKernel (z j - z k) :=
+  (rfl)
 
 /-- Pairwise cancellation of the circulation-weighted velocities. -/
+@[simp]
 theorem sum_mul_velocity_eq_zero (Γ : ι → ℝ) (z : ι → ℂ) :
     ∑ j, (Γ j : ℂ) * velocity Γ z j = 0 := by
-  let a (j k : ι) := (Γ j : ℂ) * (Complex.I / (2 * π) * (Γ k / conj (z j - z k)))
-  have h : (∑ j, ∑ k, a j k) = -(∑ j, ∑ k, a j k) := by
-    conv_lhs => rw [Finset.sum_comm]
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    unfold a
-    rw [← neg_sub (z k) (z j), map_neg, div_neg]
-    ring
-  simp only [velocity, Finset.mul_sum]
-  exact CharZero.neg_eq_self_iff.mp h.symm
+  simp only [velocity_def, Finset.mul_sum]
+  refine Finset.sum_sum_eq_zero_of_diag Finset.univ (fun j _ ↦ by simp) fun j _ k _ _ ↦ ?_
+  rw [← neg_sub (z k) (z j), Orientation.biotSavartKernel_neg]
+  ring
 
 /-- The first moment is conserved between any two times in an interval on which
 the positions satisfy the point-vortex equations, including at its endpoints. -/
