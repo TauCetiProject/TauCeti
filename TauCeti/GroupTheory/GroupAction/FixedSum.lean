@@ -56,6 +56,7 @@ def fixedSumAction : MulAction G {p : ι → A // ∑ i, p i = n} :=
   inferInstanceAs (MulAction G (fixedSumSubMulAction G ι n))
 
 /-- A group element permutes the entries of a tuple with sum `n`. -/
+@[simp]
 theorem fixedSumAction_smul_apply (g : G) (p : {p : ι → A // ∑ i, p i = n}) (i : ι) :
     letI := fixedSumAction G ι n
     (g • p).val i = p.val (g⁻¹ • i) := by

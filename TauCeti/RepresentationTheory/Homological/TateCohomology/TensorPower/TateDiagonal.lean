@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.TensorPower.Basic
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # The algebraic Tate diagonal
@@ -82,7 +83,8 @@ theorem map_factorPermMap_diagonalClass (f : M →ₗ[k] N) (m : M) :
       diagonalClass G ι (f m) := by
   rw [diagonalClass_def, diagonalClass_def, H0π_comp_tateCohomologyFunctor_map_apply]
   refine congrArg (H0π (factorPermRep k G ι N)) (Subtype.ext ?_)
-  exact (factorPermMap_hom_apply G ι f _).trans (PiTensorProduct.map_tprod _ _)
+  refine (Rep.invariantsFunctor_map_hom_apply_coe (factorPermMap G ι f) _).trans ?_
+  rw [factorPermMap_hom_apply, PiTensorProduct.map_tprod]
 
 variable {G ι}
 
@@ -106,8 +108,9 @@ theorem map_factorPermRetraction_diagonalClass [Fintype ι] {J : Type*} (b : Bas
         (zero_pow Fintype.card_ne_zero)), fun _ ↦ rfl⟩ := by
   rw [diagonalClass_def, H0π_comp_tateCohomologyFunctor_map_apply]
   refine congrArg (H0π (Rep.trivial k G M)) (Subtype.ext ?_)
+  refine (Rep.invariantsFunctor_map_hom_apply_coe (factorPermRetraction G ι b) _).trans ?_
   refine b.repr.injective (Finsupp.ext fun j ↦ ?_)
-  refine (repr_factorPermRetraction_hom G ι b _ j).trans ?_
+  rw [repr_factorPermRetraction_hom]
   simp
 
 variable [IsPretransitive G ι]

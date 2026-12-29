@@ -29,6 +29,7 @@ therefore a direct summand of the part of total degree `q * s`.
 
 * `TauCeti.koszulFactorPermRep G ι 𝒢 t`: the representation of `G` on the part of total degree `t`
   of the tensor power, with Koszul signs.
+* `TauCeti.koszulFactorPermMap`: the morphism induced by a linear map of degree zero.
 * `TauCeti.tprodConstOfPiece`: the tensor `⨂ₜ i, x`, for `x` in `M_s`, in total degree `q * s`.
 * `TauCeti.koszulFactorPermOfPiece` and `TauCeti.koszulFactorPermToPiece`: the inclusion of the
   tensor power of `M_s` in the part of total degree `q * s`, and its retraction.
@@ -39,6 +40,8 @@ therefore a direct summand of the part of total degree `q * s`.
 
 * `TauCeti.coe_koszulFactorPermRep_ρ_of_mem`: the action on a pure tensor of homogeneous factors.
 * `TauCeti.koszulFactorPermRep_ρ_mem_multidegreePiece`: a group element permutes the multidegrees.
+* `TauCeti.koszulFactorPermOfPiece_comp_koszulFactorPermMap`: the inclusion of the tensor power of
+  `M_s` is natural in `M`.
 -/
 
 public section
@@ -138,17 +141,72 @@ theorem koszulFactorPermRep_ρ_mem_multidegreePiece {t : ℤ} (g : G)
     have hx (i : ι) : (x (g⁻¹ • i) : M) ∈ 𝒢.piece ((g • p).val i) := by
       rw [fixedSumAction_smul_apply]
       exact (x (g⁻¹ • i)).property
+    have hmem := tprod_mem_multidegreePiece (fun _ : ι ↦ 𝒢.piece) hx
+      (z := ⟨⨂ₜ[k] i, (x (g⁻¹ • i) : M), by
+        simpa only [(g • p).property] using tprod_mem_totalDegreePiece hx⟩) rfl
     rw [map_smul, map_smul, PiTensorProduct.map_tprod]
     simp only [Submodule.subtype_apply]
     rw [koszulReindex_toPerm_tprod_of_mem 𝒢 g fun i ↦ (x i).property]
-    refine Submodule.smul_mem _ r (Submodule.smul_mem _ _ ⟨⨂ₜ[k] i, ⟨x (g⁻¹ • i), hx i⟩, ?_⟩)
-    rw [PiTensorProduct.map_tprod]
-    simp only [Submodule.subtype_apply]
+    exact Submodule.smul_mem _ r (Submodule.smul_mem _ _ ((mem_multidegreePiece _).1 hmem))
   | add y z hy hz =>
     rw [map_add, map_add]
     exact Submodule.add_mem _ hy hz
 
 end Basic
+
+/-! ### Functoriality -/
+
+section Map
+
+variable {k : Type u} (G : Type v) (ι : Type w) {M N P : Type x} [CommRing k] [Group G]
+  [MulAction G ι] [Fintype ι] [LinearOrder ι] [AddCommGroup M] [Module k M] [AddCommGroup N]
+  [Module k N] [AddCommGroup P] [Module k P] {𝒢 : InternalGrading k M ℤ}
+  {ℋ : InternalGrading k N ℤ} {𝒦 : InternalGrading k P ℤ}
+
+/-- The map of the parts of total degree `t` of the tensor powers induced by a linear map of degree
+zero, as a morphism of representations. -/
+def koszulFactorPermMap {f : M →ₗ[k] N} (hf : LinearMap.IsHomogeneous f 𝒢.piece ℋ.piece 0)
+    (t : ℤ) : koszulFactorPermRep G ι 𝒢 t ⟶ koszulFactorPermRep G ι ℋ t :=
+  have h : LinearMap.IsHomogeneous (PiTensorProduct.map fun _ : ι ↦ f)
+      (totalDegreePiece ι fun _ ↦ 𝒢.piece) (totalDegreePiece ι fun _ ↦ ℋ.piece) 0 := by
+    simpa only [Finset.sum_const_zero] using isHomogeneous_map (a := fun _ : ι ↦ (0 : ℤ)) fun _ ↦ hf
+  Rep.ofHom <| (h.restrict t).intertwiningMap_of_isIntertwiningMap _ _ fun g z ↦ Subtype.ext <| by
+    rw [h.coe_restrict_apply, coe_koszulFactorPermRep_ρ, coe_koszulFactorPermRep_ρ,
+      h.coe_restrict_apply, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+      koszulReindex_comp_map 𝒢 ℋ (fun _ ↦ f) fun _ ↦ hf]
+
+/-- The morphism `koszulFactorPermMap` applies the linear map in every factor. -/
+@[simp]
+theorem coe_koszulFactorPermMap_hom_apply {f : M →ₗ[k] N}
+    (hf : LinearMap.IsHomogeneous f 𝒢.piece ℋ.piece 0) {t : ℤ}
+    (z : totalDegreePiece ι (fun _ ↦ 𝒢.piece) t) :
+    ((koszulFactorPermMap G ι hf t).hom z : ⨂[k] _ : ι, N) =
+      PiTensorProduct.map (fun _ : ι ↦ f) (z : ⨂[k] _ : ι, M) :=
+  LinearMap.IsHomogeneous.coe_restrict_apply _ t z
+
+/-- The map of tensor powers induced by the identity is the identity. -/
+@[simp]
+theorem koszulFactorPermMap_id
+    (h : LinearMap.IsHomogeneous (LinearMap.id : M →ₗ[k] M) 𝒢.piece 𝒢.piece 0) (t : ℤ) :
+    koszulFactorPermMap G ι h t = 𝟙 _ := by
+  ext z
+  simp only [Representation.IntertwiningMap.coe_toLinearMap]
+  rw [coe_koszulFactorPermMap_hom_apply, PiTensorProduct.map_id, LinearMap.id_apply, Rep.id_apply]
+
+/-- The map of tensor powers induced by a composite is the composite. -/
+@[reassoc]
+theorem koszulFactorPermMap_comp {g : N →ₗ[k] P} {f : M →ₗ[k] N}
+    (hg : LinearMap.IsHomogeneous g ℋ.piece 𝒦.piece 0)
+    (hf : LinearMap.IsHomogeneous f 𝒢.piece ℋ.piece 0)
+    (hgf : LinearMap.IsHomogeneous (g ∘ₗ f) 𝒢.piece 𝒦.piece 0) (t : ℤ) :
+    koszulFactorPermMap G ι hgf t =
+      koszulFactorPermMap G ι hf t ≫ koszulFactorPermMap G ι hg t := by
+  ext z
+  simp only [Representation.IntertwiningMap.coe_toLinearMap]
+  rw [Rep.comp_apply, coe_koszulFactorPermMap_hom_apply, coe_koszulFactorPermMap_hom_apply,
+    coe_koszulFactorPermMap_hom_apply, PiTensorProduct.map_comp, LinearMap.comp_apply]
+
+end Map
 
 /-! ### The tensor power of a homogeneous piece -/
 
@@ -249,7 +307,7 @@ theorem koszulFactorPermOfPiece_comp_koszulFactorPermToPiece :
 
 /-- On the part of multidegree `(s, …, s)`, the projection to the tensor power of the degree-`s`
 piece is inverse to the inclusion. -/
-theorem koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom
+theorem koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom_of_mem_multidegreePiece
     {p : {p : ι → ℤ // ∑ i, p i = Fintype.card ι * s}} (hp : ∀ i, p.val i = s)
     {v : totalDegreePiece ι (fun _ ↦ 𝒢.piece) (Fintype.card ι * s)}
     (hv : v ∈ multidegreePiece (fun _ : ι ↦ 𝒢.piece) _ p) :
@@ -261,6 +319,21 @@ theorem koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom
     Subtype.ext ((coe_koszulFactorPermOfPiece_hom_apply 𝒢 hsign y).trans hy)
   exact congrArg (koszulFactorPermOfPiece 𝒢 hsign).hom
     (koszulFactorPermToPiece_hom_koszulFactorPermOfPiece_hom 𝒢 hsign y)
+
+/-- The inclusion of the tensor power of a homogeneous piece is natural in the graded module. -/
+@[reassoc]
+theorem koszulFactorPermOfPiece_comp_koszulFactorPermMap {N : Type x} [AddCommGroup N] [Module k N]
+    {ℋ : InternalGrading k N ℤ} {f : M →ₗ[k] N}
+    (hf : LinearMap.IsHomogeneous f 𝒢.piece ℋ.piece 0) :
+    koszulFactorPermOfPiece 𝒢 hsign ≫ koszulFactorPermMap G ι hf _ =
+      factorPermMap G ι (hf.restrict s) ≫ koszulFactorPermOfPiece ℋ hsign := by
+  ext x
+  simp only [LinearMap.compMultilinearMap_apply, Representation.IntertwiningMap.coe_toLinearMap]
+  rw [Rep.comp_apply, Rep.comp_apply, coe_koszulFactorPermMap_hom_apply,
+    coe_koszulFactorPermOfPiece_hom_apply, coe_koszulFactorPermOfPiece_hom_apply,
+    factorPermMap_hom_apply]
+  simp only [PiTensorProduct.map_tprod, Submodule.subtype_apply,
+    LinearMap.IsHomogeneous.coe_restrict_apply]
 
 end Piece
 

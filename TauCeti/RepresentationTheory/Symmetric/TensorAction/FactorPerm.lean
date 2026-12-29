@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Rep.Basic
+public import TauCeti.RepresentationTheory.Rep.MonomialBasis
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
+import TauCeti.Algebra.Group.Action.End
 
 /-!
 # The representation of a group permuting the factors of a tensor power
@@ -27,6 +29,8 @@ The representation is not the diagonal action of `GL n` on a tensor power, which
 * `TauCeti.factorPermMap`: the morphism of tensor powers induced by a linear map.
 * `TauCeti.factorPermDiagonal`: for a basis `b` of `M`, the morphism `M ⟶ ⨂[k] _ : ι, M` from the
   trivial representation with `b j ↦ ⨂ₜ i, b j`.
+* `TauCeti.factorPermRetraction`: the retraction of this diagonal which kills the tensors of the
+  nonconstant words in `b`.
 -/
 
 public section
@@ -134,6 +138,58 @@ theorem factorPermDiagonal_hom_basis (j : J) :
     (factorPermDiagonal G ι b).hom (b j) = ⨂ₜ[k] _ : ι, b j :=
   -- By definition, the underlying linear map is `b.constr k` of the diagonal tensors.
   b.constr_basis k _ j
+
+/-- The diagonal sends the basis vector `b j` to the basis vector of the tensor power at the
+constant word `j`. -/
+theorem factorPermDiagonal_hom_eq_piTensorProduct [Finite ι] (j : J) :
+    (factorPermDiagonal G ι b).hom (b j) =
+      Basis.piTensorProduct (fun _ : ι ↦ b) (Function.const ι j) := by
+  rw [factorPermDiagonal_hom_basis, Basis.piTensorProduct_apply]
+  simp only [Function.const_apply]
+
+variable [Finite ι] [Nonempty ι]
+
+/-- **The retraction onto the constant words.** For a basis `b` of `M`, the morphism from the tensor
+power to `M` with the trivial action which sends `⨂ₜ i, b j` to `b j` and the tensors of the
+nonconstant words in `b` to zero. -/
+def factorPermRetraction : factorPermRep k G ι M ⟶ Rep.trivial k G M :=
+  letI := arrowAction (G := G) (A := ι) (B := J)
+  Rep.monomialRetraction (factorPermDiagonal G ι b) b
+    (Basis.piTensorProduct fun _ : ι ↦ b) Function.const_injective
+    (factorPermDiagonal_hom_eq_piTensorProduct G ι b)
+    fun g w ↦ ⟨1, by
+      rw [one_smul, factorPermRep_ρ_piTensorProduct, arrowAction_smul_eq_comp, Function.comp_def]⟩
+
+/-- The retraction onto the constant words is a retraction of the diagonal. -/
+@[reassoc (attr := simp)]
+theorem factorPermDiagonal_comp_factorPermRetraction :
+    factorPermDiagonal G ι b ≫ factorPermRetraction G ι b = 𝟙 _ := by
+  rw [factorPermRetraction, Rep.comp_monomialRetraction]
+
+/-- The retraction sends the diagonal tensor `⨂ₜ i, b j` to `b j`. -/
+@[simp]
+theorem factorPermRetraction_hom_tprod_basis (j : J) :
+    (factorPermRetraction G ι b).hom (⨂ₜ[k] _ : ι, b j) = b j := by
+  rw [← factorPermDiagonal_hom_basis G ι b j, ← Rep.comp_apply,
+    factorPermDiagonal_comp_factorPermRetraction, Rep.id_apply]
+
+/-- The retraction kills the tensors of the nonconstant words in `b`. -/
+theorem factorPermRetraction_hom_tprod_of_notMem {w : ι → J}
+    (hw : w ∉ Set.range (Function.const ι)) :
+    (factorPermRetraction G ι b).hom (⨂ₜ[k] i, b (w i)) = 0 := by
+  let := arrowAction (G := G) (A := ι) (B := J)
+  rw [factorPermRetraction, ← Basis.piTensorProduct_apply (fun _ : ι ↦ b) w,
+    Rep.monomialRetraction_hom_of_notMem (hx := hw)]
+
+/-- The coordinates of the retraction are the coordinates at the constant words. -/
+theorem repr_factorPermRetraction_hom (z : ⨂[k] _ : ι, M) (j : J) :
+    b.repr ((factorPermRetraction G ι b).hom z) j =
+      (Basis.piTensorProduct fun _ : ι ↦ b).repr z (Function.const ι j) := by
+  let := arrowAction (G := G) (A := ι) (B := J)
+  rw [factorPermRetraction]
+  -- The module `M` is the carrier of `Rep.trivial k G M` by definition.
+  exact Rep.repr_monomialRetraction_hom (factorPermDiagonal G ι b) b
+    (Basis.piTensorProduct fun _ : ι ↦ b) _ _ _ z j
 
 end Diagonal
 

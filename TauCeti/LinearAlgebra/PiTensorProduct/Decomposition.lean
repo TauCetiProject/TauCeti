@@ -165,6 +165,13 @@ theorem mem_multidegreePiece {n : A} {p : {p : ι → A // ∑ i, p i = n}}
   simp only [LinearMap.mem_range, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     Subtype.ext_iff, coe_totalDegreePieceEquiv_symm_lof]
 
+/-- A pure tensor of homogeneous factors of degrees `p` has multidegree `p`. -/
+theorem tprod_mem_multidegreePiece {n : A} {p : {p : ι → A // ∑ i, p i = n}} {x : ∀ i, M i}
+    (hx : ∀ i, x i ∈ ℳ i (p.val i)) {z : totalDegreePiece ι ℳ n}
+    (hz : (z : ⨂[R] i, M i) = ⨂ₜ[R] i, x i) : z ∈ multidegreePiece ℳ n p := by
+  rw [mem_multidegreePiece, hz]
+  exact ⟨⨂ₜ[R] i, ⟨x i, hx i⟩, map_tprod _ _⟩
+
 /-- A total-degree piece is the internal direct sum of its parts of the multidegrees with that
 sum. -/
 theorem isInternal_multidegreePiece (n : A) : DirectSum.IsInternal (multidegreePiece ℳ n) := by

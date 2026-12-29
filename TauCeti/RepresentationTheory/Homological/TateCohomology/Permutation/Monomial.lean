@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Coinduced
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Linear
+public import TauCeti.RepresentationTheory.Rep.MonomialBasis
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.LinearAlgebra.End.DiagonalAction
@@ -27,19 +28,15 @@ trivial stabilizer, then `f` induces an isomorphism on Tate cohomology in every 
 (`TauCeti.TateCohomology.isIso_map_of_monomialBasis`).
 
 The proof exhibits `A` as a direct summand. The linear map `C → A` that kills the remaining basis
-vectors is a morphism of representations `r` (`TauCeti.TateCohomology.monomialRetraction`) with
-`f ≫ r = 𝟙 A`. The complementary idempotent `𝟙 C - r ≫ f` vanishes on the lines spanned by the basis
-vectors with a nontrivial stabilizer, and `G` permutes the other lines freely.
+vectors is a morphism of representations `r` (`Rep.monomialRetraction`) with `f ≫ r = 𝟙 A`. The
+complementary idempotent `𝟙 C - r ≫ f` vanishes on the lines spanned by the basis vectors with a
+nontrivial stabilizer, and `G` permutes the other lines freely.
 
 More generally, let `C` be the internal direct sum of submodules permuted by `G`, not necessarily
 free of rank one. A morphism `φ` from `C` which vanishes on the summands with a nontrivial
 stabilizer is the norm `x ↦ ∑ g, g φ(π(g⁻¹ x))`, where `π` is the projection onto the summands at
 chosen representatives of the orbits, and a norm induces zero on Tate cohomology
 (`TauCeti.TateCohomology.map_eq_zero_of_isInternal`). No finiteness of `X` is needed.
-
-## Main definitions
-
-* `TauCeti.TateCohomology.monomialRetraction`: the retraction `C ⟶ A` of `f`.
 
 ## Main results
 
@@ -70,94 +67,8 @@ namespace TauCeti.TateCohomology
 
 variable {k G : Type u} [CommRing k] [Group G] {A C : Rep.{u} k G} {X Y : Type*}
   (f : A ⟶ C) (a : Basis Y k A.V) (b : Basis X k C.V) {e : Y → X}
-
-/-- The linear map `C → A` which sends the basis vector `b (e y)` to `a y` and the other basis
-vectors to zero. -/
-private def retractionLinearMap (e : Y → X) : C.V →ₗ[k] A.V :=
-  b.constr k (Function.extend e a 0)
-
-private theorem retractionLinearMap_of_mem (he : Function.Injective e) (y : Y) :
-    retractionLinearMap a b e (b (e y)) = a y := by
-  rw [retractionLinearMap, Basis.constr_basis, he.extend_apply]
-
-private theorem retractionLinearMap_of_notMem {x : X} (hx : x ∉ Set.range e) :
-    retractionLinearMap a b e (b x) = 0 := by
-  rw [retractionLinearMap, Basis.constr_basis, Function.extend_apply' _ _ _ hx, Pi.zero_apply]
-
-variable (he : Function.Injective e) (hf : ∀ y, f.hom (a y) = b (e y))
-
-include he hf in
-private theorem retractionLinearMap_hom (v : A.V) :
-    retractionLinearMap a b e (f.hom v) = v := by
-  have h : retractionLinearMap a b e ∘ₗ f.hom.toLinearMap = LinearMap.id :=
-    a.ext fun y ↦ by simp [hf, retractionLinearMap_of_mem a b he]
-  rw [← Representation.IntertwiningMap.coe_toLinearMap, ← LinearMap.comp_apply, h,
-    LinearMap.id_apply]
-
-variable [MulAction G X] (hb : ∀ g x, ∃ u : k, C.ρ g (b x) = u • b (g • x))
-
-include hf hb in
-/-- If `g` moves an index outside the range of `e` into it, then the basis vector there is zero:
-this only happens over the zero ring. -/
-private theorem basis_smul_eq_zero (g : G) {x : X} (hx : x ∉ Set.range e)
-    (h : g • x ∈ Set.range e) : b (g • x) = 0 := by
-  -- `g⁻¹` moves `b (g • x)`, which is in the image of `f`, to a multiple `u • b x`, so `u = 0`.
-  obtain ⟨u, hu⟩ := hb g⁻¹ (g • x)
-  rw [inv_smul_smul] at hu
-  have hmem : C.ρ g⁻¹ (b (g • x)) ∈ Submodule.span k (b '' Set.range e) := by
-    obtain ⟨y, hy⟩ := h
-    have hle : LinearMap.range f.hom.toLinearMap ≤ Submodule.span k (b '' Set.range e) := by
-      rw [LinearMap.range_eq_map, ← a.span_eq, Submodule.map_span, Submodule.span_le]
-      rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
-      exact Submodule.subset_span ⟨e z, ⟨z, rfl⟩, (hf z).symm⟩
-    rw [← hy, ← hf, ← Rep.hom_comm_apply]
-    exact hle ⟨_, rfl⟩
-  have hu0 : u = 0 := by
-    have h0 := Finsupp.notMem_support_iff.1 fun hs ↦
-      hx (b.mem_span_image.1 hmem (Finset.mem_coe.2 hs))
-    simpa [hu] using h0
-  rw [← C.ρ.self_inv_apply g (b (g • x)), hu, hu0, zero_smul, map_zero]
-
-/-- **The retraction onto a part of a monomial basis.** Let `C` have a monomial basis `b` and let
-`f : A ⟶ C` send a basis `a` of `A` injectively to basis vectors of `C`. The linear map `C → A`
-inverse to `f` on these basis vectors and zero on the others is a morphism of representations. -/
-def monomialRetraction : C ⟶ A :=
-  Rep.ofHom <| (retractionLinearMap a b e).intertwiningMap_of_isIntertwiningMap _ _ fun g v ↦ by
-    have h : retractionLinearMap a b e ∘ₗ C.ρ g = A.ρ g ∘ₗ retractionLinearMap a b e :=
-      b.ext fun x ↦ by
-        rw [LinearMap.comp_apply, LinearMap.comp_apply]
-        by_cases hx : x ∈ Set.range e
-        · obtain ⟨y, rfl⟩ := hx
-          rw [retractionLinearMap_of_mem a b he, ← hf, ← Rep.hom_comm_apply,
-            retractionLinearMap_hom f a b he hf]
-        · obtain ⟨u, hu⟩ := hb g x
-          rw [retractionLinearMap_of_notMem a b hx, map_zero, hu, map_smul]
-          by_cases h : g • x ∈ Set.range e
-          · rw [basis_smul_eq_zero f a b hf hb g hx h, map_zero, smul_zero]
-          · rw [retractionLinearMap_of_notMem a b h, smul_zero]
-    rw [← LinearMap.comp_apply, h, LinearMap.comp_apply]
-
-private theorem monomialRetraction_hom_apply (v : C.V) :
-    (monomialRetraction f a b he hf hb).hom v = retractionLinearMap a b e v :=
-  (rfl)
-
-/-- The retraction sends the basis vector `b (e y) = f (a y)` to `a y`. -/
-theorem monomialRetraction_hom_of_mem (y : Y) :
-    (monomialRetraction f a b he hf hb).hom (b (e y)) = a y := by
-  rw [monomialRetraction_hom_apply, retractionLinearMap_of_mem a b he]
-
-/-- The retraction vanishes on the basis vectors which are not in the image of `f`. -/
-theorem monomialRetraction_hom_of_notMem {x : X} (hx : x ∉ Set.range e) :
-    (monomialRetraction f a b he hf hb).hom (b x) = 0 := by
-  rw [monomialRetraction_hom_apply, retractionLinearMap_of_notMem a b hx]
-
-/-- The retraction is a left inverse of `f` on underlying modules. -/
-@[reassoc (attr := simp)]
-theorem comp_monomialRetraction : f ≫ monomialRetraction f a b he hf hb = 𝟙 A := by
-  ext v
-  simp only [Representation.IntertwiningMap.coe_toLinearMap]
-  rw [Rep.comp_apply, monomialRetraction_hom_apply, retractionLinearMap_hom f a b he hf,
-    Rep.id_apply]
+  (he : Function.Injective e) (hf : ∀ y, f.hom (a y) = b (e y))
+  [MulAction G X] (hb : ∀ g x, ∃ u : k, C.ρ g (b x) = u • b (g • x))
 
 section Fintype
 
@@ -243,7 +154,7 @@ the retraction of `f` induces a right inverse, hence the inverse, of the map ind
 cohomology. -/
 @[reassoc]
 theorem map_monomialRetraction_comp_map (n : ℤ) :
-    (tateCohomologyFunctor n).map (monomialRetraction f a b he hf hb) ≫
+    (tateCohomologyFunctor n).map (Rep.monomialRetraction f a b he hf hb) ≫
       (tateCohomologyFunctor n).map f = 𝟙 (tateCohomology C n) := by
   classical
   -- `C` is the direct sum of the lines spanned by the basis vectors.
@@ -258,7 +169,8 @@ theorem map_monomialRetraction_comp_map (n : ℤ) :
     simp only [id_eq, Set.ofPred_eq_eq_singleton, Set.image_singleton,
       Submodule.mem_span_singleton] at hv
     obtain ⟨c, rfl⟩ := hv
-    rw [map_smul (monomialRetraction ..).hom, map_smul f.hom, monomialRetraction_hom_of_mem, hf]
+    rw [map_smul (Rep.monomialRetraction ..).hom, map_smul f.hom,
+      Rep.monomialRetraction_hom_basis, hf]
 
 include a b he hf hb hfree in
 /-- **Free orbits of a monomial basis do not contribute to Tate cohomology.** Let `C` be a
@@ -267,8 +179,8 @@ representation of a finite group `G` with a basis `b` indexed by a `G`-set `X` s
 of `C`. If the indices of the other basis vectors have trivial stabilizer, then `f` induces an
 isomorphism on Tate cohomology in every degree. -/
 theorem isIso_map_of_monomialBasis (n : ℤ) : IsIso ((tateCohomologyFunctor n).map f) :=
-  ⟨(tateCohomologyFunctor n).map (monomialRetraction f a b he hf hb), by
-    rw [← Functor.map_comp, comp_monomialRetraction, CategoryTheory.Functor.map_id],
+  ⟨(tateCohomologyFunctor n).map (Rep.monomialRetraction f a b he hf hb), by
+    rw [← Functor.map_comp, Rep.comp_monomialRetraction, CategoryTheory.Functor.map_id],
     map_monomialRetraction_comp_map f a b he hf hb hfree n⟩
 
 end Fintype

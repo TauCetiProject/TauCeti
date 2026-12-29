@@ -45,8 +45,8 @@ of `M` need not be free.
 * `TauCeti.TateCohomology.isIso_map_koszulFactorPermOfPiece`,
   `TauCeti.TateCohomology.isIso_map_koszulFactorPermDiagonal` and
   `TauCeti.TateCohomology.isZero_koszulFactorPermRep`: the computation described above.
-* `TauCeti.TateCohomology.finrank_koszulFactorPermRep`: if `p = 0` in `k` and `M_s` is free, every
-  Tate cohomology group of the part of total degree `q * s` has the rank of `M_s`.
+* `TauCeti.TateCohomology.finrank_tateCohomology_koszulFactorPermRep`: if `p = 0` in `k` and `M_s`
+  is free, every Tate cohomology group of the part of total degree `q * s` has the rank of `M_s`.
 
 ## References
 
@@ -104,7 +104,8 @@ theorem isIso_map_koszulFactorPermOfPiece (hG : (Nat.card G).Prime)
     (koszulFactorPermOfPiece_comp_koszulFactorPermToPiece 𝒢 hsign)
     (multidegreePiece (fun _ : ι ↦ 𝒢.piece) _) (isInternal_multidegreePiece _ _)
     (fun g _ _ hv ↦ koszulFactorPermRep_ρ_mem_multidegreePiece 𝒢 g hv) (fun p hp v hv ↦ ?_) n
-  refine koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom 𝒢 hsign (fun i ↦ ?_) hv
+  refine koszulFactorPermOfPiece_hom_koszulFactorPermToPiece_hom_of_mem_multidegreePiece 𝒢 hsign
+    (fun i ↦ ?_) hv
   have : Nonempty ι := ⟨i⟩
   -- A constant multidegree of total degree `card ι * s` is `(s, …, s)`.
   obtain ⟨r, hr⟩ := not_imp_comm.1 (stabilizer_fixedSumAction_eq_bot_of_prime_card G ι _ hG) hp
@@ -135,14 +136,14 @@ theorem isIso_map_koszulFactorPermDiagonal (hG : (Nat.card G).Prime) {J : Type*}
 /-- If the order of `G` is a prime which vanishes in `k`, and `G` permutes `ι` transitively, then
 every Tate cohomology group of the part of total degree `card ι * s` of the tensor power of a graded
 module `M`, whose degree-`s` piece is free, has the rank of this piece. -/
-theorem finrank_koszulFactorPermRep (hG : (Nat.card G).Prime) (hk : (Nat.card G : k) = 0) (s : ℤ)
-    [Module.Free k (𝒢.piece s)] (n : ℤ) :
+theorem finrank_tateCohomology_koszulFactorPermRep (hG : (Nat.card G).Prime)
+    (hk : (Nat.card G : k) = 0) (s : ℤ) [Module.Free k (𝒢.piece s)] (n : ℤ) :
     finrank k (tateCohomology (koszulFactorPermRep G ι 𝒢 (Fintype.card ι * s)) n) =
       finrank k (𝒢.piece s) := by
   have hsign := intCast_sign_toPerm_zpow_eq_one_of_prime_card (A := ι) hG hk s
   have := isIso_map_koszulFactorPermOfPiece 𝒢 hG hsign n
   rw [← (asIso ((tateCohomologyFunctor n).map
     (koszulFactorPermOfPiece 𝒢 hsign))).toLinearEquiv.finrank_eq]
-  exact finrank_factorPermRep k G ι (𝒢.piece s) hG hk n
+  exact finrank_tateCohomology_factorPermRep k G ι (𝒢.piece s) hG hk n
 
 end TauCeti.TateCohomology

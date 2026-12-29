@@ -270,8 +270,10 @@ theorem H0π_trivial_bijective {A : Type u} [AddCommGroup A] [Module R A]
     (hA : ∀ a : A, (Nat.card G : R) • a = 0) :
     Function.Bijective fun a : A ↦ H0π (Rep.trivial R G A) ⟨a, fun _ ↦ rfl⟩ := by
   refine ⟨fun a b h ↦ ?_, fun x ↦ ?_⟩
-  · obtain ⟨c, hc⟩ := (H0π_eq_iff _ _).1 h
-    rw [Representation.norm_trivial_apply, hA] at hc
+  · have h' := (H0π_eq_iff _ _).1 h
+    rw [Submodule.mem_submoduleOf, LinearMap.mem_range] at h'
+    obtain ⟨c, hc⟩ := h'
+    rw [Representation.norm_trivial_apply, hA, Submodule.coe_sub] at hc
     exact sub_eq_zero.1 hc.symm
   · obtain ⟨y, rfl⟩ := (ModuleCat.epi_iff_surjective (H0π (Rep.trivial R G A))).1 inferInstance x
     exact ⟨y, rfl⟩
