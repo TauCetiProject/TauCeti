@@ -172,6 +172,7 @@ noncomputable def orderIsoOfComap : {Z : Substack X // A Z} ≃o K :=
       exact ⟨k, Subtype.ext ((congrArg (kernMap p) hk).trans (kernMap_comap p _))⟩).symm
 
 /-- The inverse image of the substack corresponding to `k` is `F k`. -/
+@[simp]
 theorem comap_orderIsoOfComap_symm (k : K) :
     ((orderIsoOfComap p F hle hF hA hex).symm k).val.comap p = F k :=
   (comap_kernMap_eq_iff p _).2 (hF k)

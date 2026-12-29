@@ -189,10 +189,8 @@ theorem IsOpen.prop_iff {Z : Substack X} (hZ : Z.IsOpen) {T : Scheme.{u}}
         simp only [Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
           Stack.twoFiberProduct.fst_app_toFunctor] at h'
         refine Eq.trans h' ((ofScheme.objEquiv T T).injective ?_)
-        rw [Equiv.apply_symm_apply, ofScheme.objEquiv_def]
-        refine (ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ _).trans ?_
-        rw [ofSheaf.objEquiv_ofScheme_objEquiv_symm]
-        exact IsIso.inv_hom_id g
+        rw [ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj, Equiv.apply_symm_apply,
+          Equiv.apply_symm_apply, IsIso.inv_hom_id]
       rw [← hw, comap_prop_iff]
       exact (Z.prop _).prop_of_iso w.iso.symm w.snd.property
     refine (Z.prop _).prop_of_iso ?_ ((comap_prop_iff y Z _).1 hcomap)

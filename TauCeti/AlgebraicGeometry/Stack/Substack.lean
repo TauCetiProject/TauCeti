@@ -594,12 +594,9 @@ theorem comap_ofMono_of_isPullback {j : U ⟶ S} [Mono j] {j' : V ⟶ T} [Mono j
     (ofMono j).comap (Y := ofScheme T) (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) =
       ofMono j' := by
   refine Substack.ext fun W M ↦ ?_
-  have hM : ofScheme.objEquiv S W (((ofSheafMap (Scheme.fppfTopology.yoneda.map f)).app
-      (.mk (op W))).toFunctor.obj M) = ofScheme.objEquiv T W M ≫ f := by
-    rw [ofScheme.objEquiv_def, ofScheme.objEquiv_def]
-    exact ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ _
   refine (comap_prop_iff (X := ofScheme S) (Y := ofScheme T) _ _ M).trans ?_
-  rw [ofMono_prop_iff, ofMono_prop_iff, hM]
+  rw [ofMono_prop_iff, ofMono_prop_iff,
+    ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj]
   exact ⟨fun ⟨k, hk⟩ ↦ ⟨h.lift k _ hk, h.lift_snd _ _ _⟩,
     fun ⟨k, hk⟩ ↦ ⟨k ≫ g, by rw [Category.assoc, h.w, reassoc_of% hk]⟩⟩
 

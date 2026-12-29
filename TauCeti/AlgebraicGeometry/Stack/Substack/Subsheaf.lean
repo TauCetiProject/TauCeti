@@ -109,7 +109,7 @@ theorem toSubfunctor_inj {Z Z' : Substack (ofSheaf F)} :
 @[simp]
 theorem toSubfunctor_top : (⊤ : Substack (ofSheaf F)).toSubfunctor = ⊤ := by
   ext T s
-  exact iff_of_true trivial trivial
+  exact iff_of_true (mem_toSubfunctor_iff.2 (top_prop _)) (Set.mem_univ _)
 
 /-- The subsheaf of the inverse image of a substack under the morphism of stacks induced by `α` is
 the inverse image under `α`. -/

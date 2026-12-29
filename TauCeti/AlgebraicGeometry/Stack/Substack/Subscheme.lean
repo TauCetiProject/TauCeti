@@ -42,8 +42,9 @@ inverse image ideal sheaf under `s` and `t`.
 * `TauCeti.AlgebraicGeometry.Substack.isClosed_iff_exists_subschemeι`: closed substacks of the stack
   of a scheme and ideal sheaves.
 * `TauCeti.AlgebraicGeometry.Substack.comap_ofMono_subschemeι`: inverse images of closed substacks.
-* `TauCeti.AlgebraicGeometry.Substack.exists_etaleAtlas_isomGroupoid_R`: the schemes `R` exist if
-  `a` is representable by algebraic spaces.
+
+The schemes `R` exist if `a` is representable by algebraic spaces, by
+`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.exists_etaleAtlas_isomGroupoid_R`.
 
 ## References
 
@@ -73,6 +74,8 @@ through `j`. -/
 theorem toSubfunctor_ofMono (j : U ⟶ S) [Mono j] :
     (ofMono j).toSubfunctor = Subfunctor.range (yoneda.map j) := by
   rw [ofMono_eq_range]
+  -- `ofScheme S` is by definition the stack of the sheaf represented by `S`, whose underlying
+  -- presheaf is `yoneda.obj S`. `rw` does not apply, because it does not unfold `ofScheme`.
   exact toSubfunctor_range_ofSheafMap _ _
 
 /-- Let `Q` be a property of morphisms of schemes stable under base change. A substack of the stack
@@ -82,12 +85,14 @@ theorem exists_ofMono_eq {Q : MorphismProperty Scheme.{u}} [Q.IsStableUnderBaseC
     (Z : Substack (ofScheme S)) (hZ : RepresentableProperty Q.presheaf Z.ι) :
     ∃ (V : Scheme.{u}) (j : V ⟶ S) (_ : Mono j), Q j ∧ ofMono j = Z := by
   have h : Q.presheaf Z.toSubfunctor.ι := Z.representableProperty_presheaf_ι_iff.1 hZ
-  -- The subsheaf of `Z` is represented by its base change along the identity of `S`.
+  -- The subsheaf of `Z` is represented by its base change along the identity of `S`. It is a
+  -- subfunctor of `yoneda.obj S`, because `ofScheme S` is by definition the stack of the sheaf
+  -- represented by `S`, whose underlying presheaf is `yoneda.obj S`.
   have sq := h.rep.isPullback (𝟙 (yoneda.obj S))
   have : IsIso (h.rep.fst (𝟙 (yoneda.obj S))) := sq.isIso_fst_of_isIso
   have e : yoneda.map (h.rep.snd (𝟙 (yoneda.obj S))) =
-      h.rep.fst (𝟙 (yoneda.obj S)) ≫ Z.toSubfunctor.ι :=
-    ((Category.comp_id _).symm.trans sq.w.symm :)
+      h.rep.fst (𝟙 (yoneda.obj S)) ≫ Z.toSubfunctor.ι := by
+    rw [sq.w, Category.comp_id]
   have : Mono (yoneda.map (h.rep.snd (𝟙 (yoneda.obj S)))) := by rw [e]; infer_instance
   have hj : Mono (h.rep.snd (𝟙 (yoneda.obj S))) := yoneda.mono_of_mono_map this
   refine ⟨_, _, hj, h.property _ _ _ sq, le_antisymm (toSubfunctor_le_iff.1 ?_)
@@ -199,23 +204,8 @@ end Scheme
 
 section Atlas
 
-variable {X : StackInGroupoids.{u}} {U : Scheme.{u}} (a : (ofScheme U).Hom X)
-
-/-- **Schemes over the relation of an atlas.** If `a : U ⟶ X` is representable by algebraic spaces,
-for instance if it is a smooth atlas, then `U ×_X U` has an étale atlas `w : R ⟶ U ×_X U`, which is
-locally surjective for the fppf topology by `Spaces.EtaleAtlas.isLocallySurjective`. The two
-projections to `U` are morphisms of schemes `s, t : R ⟶ U`. -/
-theorem exists_etaleAtlas_isomGroupoid_R (ha : IsRepresentableBySpaces a) :
-    ∃ (R : Scheme.{u}) (s t : R ⟶ U) (w : yoneda.obj R ⟶ (Hom.isomGroupoid a).R),
-      Spaces.EtaleAtlas w ∧ w ≫ (Hom.isomGroupoid a).s = yoneda.map s ∧
-        w ≫ (Hom.isomGroupoid a).t = yoneda.map t := by
-  obtain ⟨R, w, hw⟩ :=
-    (Hom.isAlgebraicSpace_isomGroupoid_R ha (.yoneda_obj U)).exists_etaleAtlas
-  obtain ⟨s, hs⟩ := yoneda.map_surjective (w ≫ (Hom.isomGroupoid a).s)
-  obtain ⟨t, ht⟩ := yoneda.map_surjective (w ≫ (Hom.isomGroupoid a).t)
-  exact ⟨R, s, t, w, hw, hs.symm, ht.symm⟩
-
-variable {a} {R : Scheme.{u}} {s t : R ⟶ U} {w : yoneda.obj R ⟶ (Hom.isomGroupoid a).R}
+variable {X : StackInGroupoids.{u}} {U : Scheme.{u}} {a : (ofScheme U).Hom X}
+  {R : Scheme.{u}} {s t : R ⟶ U} {w : yoneda.obj R ⟶ (Hom.isomGroupoid a).R}
   [Presheaf.IsLocallySurjective Scheme.fppfTopology w]
   (hs : w ≫ (Hom.isomGroupoid a).s = yoneda.map s) (ht : w ≫ (Hom.isomGroupoid a).t = yoneda.map t)
 

@@ -113,6 +113,7 @@ theorem support_range (f : Y.Hom X) (hf : f.IsFiberwiseFullyFaithful) :
   exact Function.RightInverse.surjective (g := pointSetMap g) (congrFun he)
 
 /-- The support of the substack given by a monomorphism of schemes `j` is the image of `j`. -/
+@[simp]
 theorem preimage_support_ofMono {S U : Scheme.{u}} (j : U ⟶ S) [Mono j] :
     schemeEquivPointSet S ⁻¹' (ofMono j).support = Set.range j := by
   -- `ofSheafMap` is a morphism between the stacks `ofScheme U` and `ofScheme S`, which are by
