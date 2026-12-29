@@ -34,6 +34,7 @@ theorem Lp.inner_toSpanSingleton_compLp {α 𝕜 E : Type*} [MeasurableSpace α]
   filter_upwards [(toSpanSingleton 𝕜 x).coeFn_compLp f,
     (toSpanSingleton 𝕜 y).coeFn_compLp g] with ω hx hy
   rw [hx, hy]
-  exact TauCeti.inner_lsmul_lsmul (f ω) (g ω) x y
+  simpa only [toSpanSingleton_apply, lsmul_apply] using
+    TauCeti.inner_lsmul_lsmul (f ω) (g ω) x y
 
 end MeasureTheory

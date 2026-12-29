@@ -117,10 +117,17 @@ theorem firstChaos_equiv_lp_two (hi : iIndepFun (fun i ↦ ⇑(a i)) μ)
     simpa only [L2.inner_def, RCLike.inner_apply, RCLike.star_def, eq_comm] using h
   obtain ⟨S, hS, hS', -, hs⟩ := hi.firstChaos_changeExponent hj ha hb hA hB
   obtain ⟨U, hu⟩ := ho.firstChaos_linearIsometryEquiv (H := H)
-  refine ⟨S.trans U.toContinuousLinearEquiv,
-    (opNNNorm_linearIsometryEquiv_comp U S.toContinuousLinearMap).trans_le hS,
-    (opNNNorm_comp_linearIsometryEquiv S.symm.toContinuousLinearMap U.symm).trans_le hS',
-    fun F x ↦ ?_⟩
+  refine ⟨S.trans U.toContinuousLinearEquiv, ?_, ?_, fun F x ↦ ?_⟩
+  · rw [← ContinuousLinearEquiv.comp_coe, opNNNorm_linearIsometryEquiv_comp U]
+    exact hS
+  · have hinv : (S.trans U.toContinuousLinearEquiv).symm =
+        U.symm.toContinuousLinearEquiv.trans S.symm := by
+      refine ContinuousLinearEquiv.ext (funext fun x ↦ ?_)
+      simp only [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.trans_apply,
+        LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
+        LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    rw [hinv, ← ContinuousLinearEquiv.comp_coe, opNNNorm_comp_linearIsometryEquiv _ U.symm]
+    exact hS'
   rw [← firstChaos.hasSum_coe_iff, hs, firstChaos.hasSum_coe_iff, hu]
   simp only [ContinuousLinearEquiv.trans_apply, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
 
