@@ -381,15 +381,15 @@ noncomputable instance pullbackBraided : (pullback f).Braided :=
   SheafOfModules.pullbackBraided (toRingCatSheafHom f)
 
 /-- The unit comparison `f^* 𝒪_Y ⟶ 𝒪_X` of the inverse image is `pullbackObjUnitIso f`. -/
+@[simp]
 theorem pullback_η : Functor.OplaxMonoidal.η (pullback f) = (pullbackObjUnitIso f).hom :=
   (SheafOfModules.pullback_η _).trans (pullbackObjUnitIso_hom f).symm
 
 /-- The unit comparison `𝒪_X ⟶ f^* 𝒪_Y` of the inverse image is the inverse of
 `pullbackObjUnitIso f`. -/
+@[simp]
 theorem pullback_ε : Functor.LaxMonoidal.ε (pullback f) = (pullbackObjUnitIso f).inv := by
-  refine Iso.inv_ext' ?_
-  rw [← pullback_η]
-  exact Functor.Monoidal.η_ε _
+  simp only [← Functor.Monoidal.inv_η, pullback_η, IsIso.Iso.inv_hom]
 
 /-- **Flat inverse image is exact.** The inverse image of `𝒪_Y`-modules along a flat morphism
 `f : X ⟶ Y` of formal schemes preserves finite limits. It always preserves colimits, being a left
@@ -494,26 +494,16 @@ noncomputable instance toFormalSchemeModulesEquivInverseBraided :
   inferInstanceAs (𝟭 S.Modules).Braided
 
 /-- The unit comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
-theorem toFormalSchemeModulesEquiv_inverse_ε :
-    Functor.LaxMonoidal.ε S.toFormalSchemeModulesEquiv.inverse = 𝟙 _ :=
-  Functor.LaxMonoidal.id_ε (C := S.Modules)
-
-/-- The inverse unit comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
+@[simp]
 theorem toFormalSchemeModulesEquiv_inverse_η :
     Functor.OplaxMonoidal.η S.toFormalSchemeModulesEquiv.inverse = 𝟙 _ :=
   Functor.OplaxMonoidal.id_η (C := S.Modules)
 
-variable (M N : S.Modules)
-
 /-- The tensor comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
-theorem toFormalSchemeModulesEquiv_inverse_μ :
+@[simp]
+theorem toFormalSchemeModulesEquiv_inverse_μ (M N : S.Modules) :
     Functor.LaxMonoidal.μ S.toFormalSchemeModulesEquiv.inverse M N = 𝟙 _ :=
   Functor.LaxMonoidal.id_μ (C := S.Modules) M N
-
-/-- The inverse tensor comparison of `S.toFormalSchemeModulesEquiv.inverse` is the identity. -/
-theorem toFormalSchemeModulesEquiv_inverse_δ :
-    Functor.OplaxMonoidal.δ S.toFormalSchemeModulesEquiv.inverse M N = 𝟙 _ :=
-  Functor.OplaxMonoidal.id_δ (C := S.Modules) M N
 
 end Monoidal
 

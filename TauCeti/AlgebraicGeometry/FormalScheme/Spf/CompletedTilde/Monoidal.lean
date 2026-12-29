@@ -84,9 +84,7 @@ theorem pullbackTilde_η : η (pullbackTilde A) = (pullbackTildeSelfIso A).hom :
 /-- The unit comparison `𝒪 ⟶ i^* A~` of `M ↦ i^* M~` is the identification `𝒪 ≅ A^Δ`. -/
 @[simp]
 theorem pullbackTilde_ε : ε (pullbackTilde A) = (pullbackTildeSelfIso A).inv := by
-  refine Iso.inv_ext' ?_
-  rw [← pullbackTilde_η]
-  exact Functor.Monoidal.η_ε _
+  simp only [← Functor.Monoidal.inv_η, pullbackTilde_η, IsIso.Iso.inv_hom]
 
 variable {A} in
 /-- The tensor comparison `i^* M~ ⊗ i^* N~ ⟶ i^* (M ⊗ N)~` sends the tensor product of the global
