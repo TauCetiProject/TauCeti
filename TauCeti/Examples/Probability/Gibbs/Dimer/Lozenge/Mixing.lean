@@ -50,10 +50,9 @@ theorem covariance_two (hw : IsLiquidWeights (w 0) (w 1) (w 2)) {d : ℤ × ℤ}
         (lozengeLiquidMeasure w hw : Measure (TriEdge → Bool)).real {ω | ω ⟨d, 2⟩ = true} =
       -(w 2) ^ 2 * (lozengeKernel (w 0) (w 1) (w 2) d).re *
         (lozengeKernel (w 0) (w 1) (w 2) (-d)).re := by
-  have hinj {e e' : TriEdge} (hne : e ≠ e') : Function.Injective ![e, e'] := by
-    simpa [Function.Injective, Fin.forall_fin_two, eq_comm] using hne
   have h := lozengeLiquidMeasure_real_setOf_forall_eq_re hw
-    (hinj (e := ⟨0, 2⟩) (e' := ⟨d, 2⟩) fun h => hd (congrArg TriEdge.v h).symm)
+    ((Matrix.injective_pair_iff_ne (x := ⟨0, 2⟩) (y := ⟨d, 2⟩)).2
+      fun h => hd (congrArg TriEdge.v h).symm)
   simp only [Fin.forall_fin_two, Fin.prod_univ_two, Matrix.det_fin_two, Matrix.of_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, TriEdge.blackFace_mk, TriEdge.whiteFace_mk,
     Fin.reduceEq, ↓reduceIte, sub_self, sub_zero, zero_sub] at h
