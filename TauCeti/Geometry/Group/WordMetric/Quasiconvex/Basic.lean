@@ -28,8 +28,9 @@ free bases and for bases of free abelian groups. The optimal constant for the po
 where the powers of `g` form a `0`-quasiconvex geodesic line, is `⌊|n| / 2⌋`
 (`Group.Generators.isQuasiconvex_zpowers_zpow_iff`).
 
-For this generating family, the subgroup word length is bounded above by the ambient
-word length, and the reverse bound holds with factor `2 * K + 1`.
+For the generating family of the elements of length at most `2 * K + 1`, the word length of a
+`K`-quasiconvex subgroup is bounded above by the ambient word length, and the reverse bound holds
+with factor `2 * K + 1`.
 
 ## References
 

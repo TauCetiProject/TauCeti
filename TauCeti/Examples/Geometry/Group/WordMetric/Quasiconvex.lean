@@ -14,7 +14,7 @@ import TauCeti.Geometry.Group.WordMetric.Quasiconvex.Basis
 /-!
 # Quasiconvexity of subgroups of `ℤ` and `ℤ²`
 
-Outside hyperbolic groups, quasiconvexity of a subgroup depends on the generating family. The
+Outside hyperbolic groups, quasiconvexity of a subgroup can depend on the generating family. The
 diagonal of `ℤ²` is not quasiconvex for the generators `(1, 0)` and `(0, 1)`, and it is
 `0`-quasiconvex once the generator `(1, 1)` is added.
 
@@ -116,7 +116,8 @@ theorem isQuasiconvex_int_prod_int_diagonal :
   have h₃ := hfst (-(p, q) + (n, n))
   have h₄ := hsnd (-(p, q) + (n, n))
   have h₅ := hdiag n
-  simp only [AddMonoidHom.coe_fst, AddMonoidHom.coe_snd, Prod.neg_mk, Prod.mk_add_mk] at h₁ h₂ h₃ h₄ hpq
+  simp only [AddMonoidHom.coe_fst, AddMonoidHom.coe_snd, Prod.neg_mk, Prod.mk_add_mk]
+    at h₁ h₂ h₃ h₄ hpq
   obtain rfl : p = q := by omega
   exact ⟨(p, p), ⟨p, by simp⟩, by simp⟩
 
