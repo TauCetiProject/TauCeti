@@ -261,8 +261,10 @@ theorem fgContinuousOnCompacts_iff_isLocallyConstant_of_isOpen_torsionOf [Ring R
 injective linear map. -/
 theorem _root_.LinearMap.fgContinuousOnCompacts_comp_iff_of_injective [Ring R] [IsTopologicalRing R]
     [CompactSpace R] [T2Space R] [IsNoetherianRing R] {M M' : Type*} [AddCommMonoid M] [Module R M]
-    [AddCommGroup M'] [Module R M'] {f : X → M} (φ : M →ₗ[R] M') (hφ : Function.Injective φ) :
+    [AddCommMonoid M'] [Module R M'] {f : X → M} (φ : M →ₗ[R] M') (hφ : Function.Injective φ) :
     FGContinuousOnCompacts R (fun x ↦ φ (f x)) ↔ FGContinuousOnCompacts R f :=
+  -- A module over a ring is an additive group.
+  let _ : AddCommGroup M' := Module.addCommMonoidToAddCommGroup R
   forall₂_congr fun _ _ ↦ fgContinuous_comp_iff_of_injective φ hφ
 
 /-- Let `R` be a noetherian compact Hausdorff ring. On a weakly locally compact space, two functions

@@ -87,8 +87,8 @@ variable {k : Type u} [CommRing k] [TopologicalSpace k] [IsTopologicalRing k] [C
 section Points
 
 variable (h : IsDiscretization φ q i) (hq : IsLocallyConstant q) (hl : IsLeftCointegral l)
-  (hl1 : l 1 = 1) {A B : Type*} [Ring A] [Algebra k A] [Module.IsTorsionFree k A]
-  [Ring B] [Algebra k B] [Module.IsTorsionFree k B] {n : ℕ}
+  (hl1 : l 1 = 1) {A B : Type*} [Semiring A] [Algebra k A] [Module.IsTorsionFree k A]
+  [Semiring B] [Algebra k B] [Module.IsTorsionFree k B] {n : ℕ}
 
 /-- **The torsion-free quotient represents the condensed excursion families.** For a torsion-free
 algebra `A`, the points in `A` of the torsion-free quotient of the invariant word algebra of the
@@ -190,7 +190,7 @@ end Points
 section Universal
 
 variable (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
-  (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+  (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Semiring A] [Algebra k A]
   [Module.IsTorsionFree k A] {n : ℕ}
 
 variable (hφ) in
@@ -304,8 +304,9 @@ theorem torsionFreeQuotientEquiv_mk_ι {γ : Fin n → D} {γ' : Fin n → D'} (
 @[simp]
 theorem torsionFreeQuotientEquiv_self :
     h.torsionFreeQuotientEquiv hφ h hq hl hl1 = .refl :=
-  AlgEquiv.coe_toAlgHom_injective
-    (h.eq_torsionFreeQuotientEquiv h hq hl hl1 (ExcursionFamily.map_id _)).symm
+  AlgEquiv.coe_toAlgHom_injective <| by
+    rw [AlgEquiv.refl_toAlgHom,
+      ← h.eq_torsionFreeQuotientEquiv h hq hl hl1 (ExcursionFamily.map_id _)]
 
 @[simp]
 theorem torsionFreeQuotientEquiv_symm :
@@ -319,10 +320,14 @@ theorem torsionFreeQuotientEquiv_trans {D'' : Type x''} [Group D''] [Group.FG D'
     {i'' : D'' →* Γ} (h'' : IsDiscretization φ q i'') :
     (h.torsionFreeQuotientEquiv hφ h' hq hl hl1).trans
         (h'.torsionFreeQuotientEquiv hφ h'' hq hl hl1) =
-      h.torsionFreeQuotientEquiv hφ h'' hq hl hl1 :=
-  AlgEquiv.coe_toAlgHom_injective <| h.eq_torsionFreeQuotientEquiv h'' hq hl hl1 <|
-    (ExcursionFamily.map_map (h'.torsionFreeQuotientEquiv hφ h'' hq hl hl1).toAlgHom
-      (h.torsionFreeQuotientEquiv hφ h' hq hl hl1).toAlgHom _).symm.trans (by simp)
+      h.torsionFreeQuotientEquiv hφ h'' hq hl hl1 := by
+  refine AlgEquiv.coe_toAlgHom_injective (h.eq_torsionFreeQuotientEquiv h'' hq hl hl1 ?_)
+  have e : ((h.torsionFreeQuotientEquiv hφ h' hq hl hl1).trans
+      (h'.torsionFreeQuotientEquiv hφ h'' hq hl hl1)).toAlgHom =
+      (h'.torsionFreeQuotientEquiv hφ h'' hq hl hl1).toAlgHom.comp
+        (h.torsionFreeQuotientEquiv hφ h' hq hl hl1).toAlgHom := AlgHom.ext fun _ ↦ by simp
+  rw [e, ← ExcursionFamily.map_map, map_universalExcursionFamily_torsionFreeQuotientEquiv,
+    map_universalExcursionFamily_torsionFreeQuotientEquiv]
 
 end Independence
 

@@ -123,7 +123,7 @@ theorem IsCondensed.comap {Γ' : Type*} [MulOne Γ'] [TopologicalSpace Γ'] {q' 
 end Semiring
 
 variable [IsTopologicalRing k] [CompactSpace k] [T2Space k] [IsNoetherianRing k]
-  {A : Type*} [Semiring A] [Algebra k A] {B : Type*} [Ring B] [Algebra k B]
+  {A : Type*} [Semiring A] [Algebra k A] {B : Type*} [Semiring B] [Algebra k B]
 
 /-- Over a noetherian profinite ring, an excursion family is condensed exactly when its image under
 an injective homomorphism of the coefficients is condensed. -/
@@ -140,6 +140,8 @@ two condensed families of a weakly locally compact group agree if their restrict
 homomorphism with dense image agree. -/
 theorem IsCondensed.eq_of_comap_eq {Θ Θ' : ExcursionFamily N φ hφ q B} (hΘ : Θ.IsCondensed)
     (hΘ' : Θ'.IsCondensed) (hd : DenseRange i) (h : Θ.comap i hi = Θ'.comap i hi) : Θ = Θ' :=
+  -- An algebra over a ring is a ring.
+  let _ : Ring B := Algebra.semiringToRing k
   ext_apply fun n f γ ↦ (DenseRange.piMap fun _ : Fin n ↦ hd).induction_on
     (p := fun γ ↦ Θ.toAlgHom n f γ = Θ'.toAlgHom n f γ) γ ((hΘ n f).isClosed_eq (hΘ' n f))
     fun δ ↦ by
@@ -154,6 +156,8 @@ theorem IsCondensed.exists_map_eq_of_comap_eq_map {ψ : A →ₐ[k] B} (hψ : Fu
     {Θ : ExcursionFamily N φ hφ q B} (hΘ : Θ.IsCondensed) (hd : DenseRange i)
     {Ξ : ExcursionFamily N φ hφ qD A} (h : Θ.comap i hi = Ξ.map ψ) :
     ∃ Θ' : ExcursionFamily N φ hφ q A, Θ'.IsCondensed ∧ Θ'.map ψ = Θ ∧ Θ'.comap i hi = Ξ := by
+  -- An algebra over a ring is a ring.
+  let _ : Ring B := Algebra.semiringToRing k
   -- The values are in the range of `ψ`, because their classes modulo this range vanish on a dense
   -- subset.
   let π := (LinearMap.range ψ.toLinearMap).mkQ
@@ -254,22 +258,16 @@ theorem exists_comap_eq_cocycleComparison [Small.{a} D] (h : IsDiscretization φ
   -- By definition, the value of the functor at `B` is this type of crossed cocycles.
   let c : CrossedCocycle ((φ B).comp (q.comp i)) := e.homEquiv (𝟙 B)
   obtain ⟨c', hc', hcc'⟩ := h.exists_isCondensedFamily B c
-  let j : cocycleInvariants 𝐏[k, H] φ hφ (q.comp i) →ₐ[k] B :=
-    ((Pi.evalAlgHom k _ c).comp (Pi.evalAlgHom k _ B)).comp
-      (cocycleInvariants 𝐏[k, H] φ hφ (q.comp i)).val
-  -- By definition, `j` is the evaluation of an invariant function at `c`.
-  have hj_apply (F) : j F = F.val B c := rfl
-  have hj : Function.Injective j := fun F F' hF ↦
-    val_homEquiv_id_injective 𝐏[k, H] φ hφ (q.comp i) e (by simpa only [hj_apply] using hF)
+  let j := evalUniversal 𝐏[k, H] φ hφ (q.comp i) e
   -- The family of `c` is the image of the comparison under the evaluation at `c`.
   have hc : (ExcursionFamily.ofCocycle (hφ := hφ) c').comap i rfl =
       (ExcursionFamily.homEquiv (cocycleComparison 𝐏[k, H] φ hφ (q.comp i))).map j := by
     rw [ExcursionFamily.comap_ofCocycle, ← ExcursionFamily.homEquiv_comp,
       ← Equiv.symm_apply_eq, ExcursionFamily.homEquiv_symm_ofCocycle,
       CrossedCocycle.ext (c' := c) fun d ↦ (c'.comapOfEq_apply i _ d).trans (hcc' d)]
-    exact AlgHom.ext fun z ↦ (evalCocycle_apply c z).trans (hj_apply _).symm
+    exact AlgHom.ext fun z ↦ (evalCocycle_apply c z).trans (evalUniversal_apply ..).symm
   obtain ⟨Θ, hΘ, -, hΘ'⟩ := (ExcursionFamily.isCondensed_ofCocycle (hφ := hφ) hq
-    hc').exists_map_eq_of_comap_eq_map rfl hj h.denseRange hc
+    hc').exists_map_eq_of_comap_eq_map rfl (evalUniversal_injective ..) h.denseRange hc
   exact ⟨Θ, hΘ, hΘ'⟩
 
 variable [Group.FG D] {K : Type y} [CommRing K] [Algebra k K] [Module.Flat k K]
@@ -281,7 +279,7 @@ be a flat `k`-algebra such that `K ⊗ H` has a left cointegral with value `1` a
 embeds in `K ⊗ A`, then each excursion family of `D` with values in `A` is the restriction of a
 condensed excursion family of `Γ`. -/
 theorem exists_excursionFamily_isCondensed_comap_eq (h : IsDiscretization φ q i)
-    (hq : IsLocallyConstant q) (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A]
+    (hq : IsLocallyConstant q) (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Semiring A]
     [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
     (Ξ : ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A) :
@@ -300,7 +298,7 @@ theorem exists_excursionFamily_isCondensed_comap_eq (h : IsDiscretization φ q i
 `Γ` to the excursion families of `D`. The hypotheses are those of
 `TauCeti.CrossedCocycle.IsDiscretization.exists_excursionFamily_isCondensed_comap_eq`. -/
 def excursionFamilyRestrictEquiv (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
-    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Semiring A] [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A)) :
     {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed} ≃
       ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A :=
@@ -312,7 +310,7 @@ def excursionFamilyRestrictEquiv (h : IsDiscretization φ q i) (hq : IsLocallyCo
 
 @[simp]
 theorem excursionFamilyRestrictEquiv_apply (h : IsDiscretization φ q i) (hq : IsLocallyConstant q)
-    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A] [Algebra k A]
+    (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Semiring A] [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
     (Θ : {Θ : ExcursionFamily 𝐏[k, H] φ hφ q A // Θ.IsCondensed}) :
     h.excursionFamilyRestrictEquiv hq hl hl1 hA Θ = Θ.val.comap i rfl :=
@@ -321,7 +319,7 @@ theorem excursionFamilyRestrictEquiv_apply (h : IsDiscretization φ q i) (hq : I
 /-- The extension of an excursion family of the discretization restricts to this family. -/
 @[simp]
 theorem comap_excursionFamilyRestrictEquiv_symm (h : IsDiscretization φ q i)
-    (hq : IsLocallyConstant q) (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Ring A]
+    (hq : IsLocallyConstant q) (hl : IsLeftCointegral l) (hl1 : l 1 = 1) {A : Type*} [Semiring A]
     [Algebra k A]
     (hA : Function.Injective (Algebra.TensorProduct.includeRight : A →ₐ[k] K ⊗[k] A))
     (Ξ : ExcursionFamily 𝐏[k, H] φ hφ (q.comp i) A) :

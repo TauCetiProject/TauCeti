@@ -32,16 +32,18 @@ continuity condition. The group `W_K⁰ / P` is finitely presented, so these L-p
 points of an affine scheme of finite presentation over `R`.
 
 Let `N` be a subgroup of wild inertia that is normal in `W_K` and open in wild inertia, and suppose
-that `W_K / N` acts on `G` through a continuous homomorphism `q` to `Q`, that the kernel of this
-action is open, for instance because `Q` is discrete, and that the chosen Frobenius lift acts by an
-automorphism of finite order. Then the abstract group `W_K⁰ / N` is a discretization of the
-topological group `W_K / N`, for crossed cocycles with values in `G`
-(`TauCeti.CrossedCocycle.IsDiscretization`). So, for locally constant `q`, the results on condensed
-excursion families for finitely generated discretizations, for instance
-`TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv`, apply to these groups. The
-continuity condition is on `W_K / N`, with the topology from `W_K`. There is no condition on the
-group `W_K⁰ / N`, which is finitely presented
-(`TauCeti.ClassFieldTheory.WeilDiscretization.isFinitelyPresented_quotient_comap_toWeil`).
+that `W_K / N` acts on `G` through a homomorphism `q` to an abstract group, that the kernel of this
+action is open, and that the chosen Frobenius lift acts by an automorphism of finite order. Then the
+abstract group `W_K⁰ / N` is a discretization of the topological group `W_K / N`, for crossed
+cocycles with values in `G` (`TauCeti.CrossedCocycle.IsDiscretization`). The continuity condition is
+on `W_K / N`, with the topology from `W_K`. There is no condition on the group `W_K⁰ / N`, which is
+finitely presented
+(`TauCeti.ClassFieldTheory.WeilDiscretization.isFinitelyPresented_quotient_comap_toWeil`). So
+`W_K⁰ / N` and `W_K / N` satisfy the conditions on the groups in
+`TauCeti.CrossedCocycle.IsDiscretization.torsionFreePointsEquiv`, if `q` is locally constant. That
+theorem has two more hypotheses: the coordinate ring of `G` has a left cointegral with value `1` at
+the unit after extension of scalars to the total ring of fractions of `R`, which can fail for a
+closed subgroup of `GLₙ`, and the algebra of values is torsion-free.
 
 ## Main definitions
 
@@ -144,13 +146,14 @@ end Equiv
 
 section Discretization
 
-variable {N : Subgroup (WeilGroup K)} [N.Normal] {q : WeilGroup K ⧸ N →ₜ* Q}
+variable {N : Subgroup (WeilGroup K)} [N.Normal] {Q' : Type*} [Group Q'] {ρ' : Q' →* Aut H}
+  {q : WeilGroup K ⧸ N →* Q'}
 
 include hf hp hφ hτ hΔ in
 /-- **`W_K⁰ / N` is a discretization of `W_K / N`**, for a subgroup `N` of wild inertia that is
-normal in `W_K` and open in wild inertia. The group `W_K / N` acts through `q`, and the kernel of
-this action is open, for instance because `Q` is discrete. The image of `W_K⁰ / N` is dense, and
-each crossed cocycle of the abstract group `W_K⁰ / N` with values in `G(S)` extends to a condensed
+normal in `W_K` and open in wild inertia. The group `W_K / N` acts through a homomorphism `q` to an
+abstract group, and the kernel of this action is open. The image of `W_K⁰ / N` is dense, and each
+crossed cocycle of the abstract group `W_K⁰ / N` with values in `G(S)` extends to a condensed
 crossed cocycle of `W_K / N`. The extension is the descent to `W_K / N` of the L-parameter of `W_K`
 that `TauCeti.LParameter.finiteWildEquiv` attaches to the crossed cocycle. The other hypotheses are
 those of `TauCeti.LParameter.exists_forall_apply_toWeil_eq`. -/
@@ -158,9 +161,8 @@ theorem isDiscretization_weilDiscretization_quotient
     (hN : N ≤ (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K).range)
     (hNo : IsOpen (N.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K) :
       Set (wildInertiaSubgroup K)))
-    (hq : IsOpen ((ρ.comp (q : WeilGroup K ⧸ N →* Q)).ker : Set (WeilGroup K ⧸ N)))
-    (hqφ : IsOfFinOrder (ρ (q φ))) :
-    CrossedCocycle.IsDiscretization (fun S ↦ pointsAction ρ S) (q : WeilGroup K ⧸ N →* Q)
+    (hq : IsOpen ((ρ'.comp q).ker : Set (WeilGroup K ⧸ N))) (hqφ : IsOfFinOrder (ρ' (q φ))) :
+    CrossedCocycle.IsDiscretization (fun S ↦ pointsAction ρ' S) q
       (QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl) := by
   let i := QuotientGroup.map (N.comap (toWeil Δ)) N (toWeil Δ) le_rfl
   let π := QuotientTopGroup.mk N
@@ -171,28 +173,27 @@ theorem isDiscretization_weilDiscretization_quotient
     -- By definition, `W_K / N` is the quotient by this setoid, with the quotient topology.
     let _ : Setoid (WeilGroup K) := QuotientGroup.leftRel N
     exact (denseRange_toWeil_of_eq_closure hφ hτ hΔ).quotient
-  have hη : IsOpen ((ρ.comp (q.comp π : WeilGroup K →* Q)).ker : Set (WeilGroup K)) := by
-    convert hq.preimage π.continuous using 1
-    ext
-    simp [π, MonoidHom.mem_ker]
+  have hη : IsOpen (((ρ'.comp q).comp (π : WeilGroup K →* WeilGroup K ⧸ N)).ker :
+      Set (WeilGroup K)) := by
+    rw [← MonoidHom.comap_ker]
+    exact hq.preimage π.continuous
   -- The group `W_K⁰ / N`, with `N` as the image of a subgroup of wild inertia.
   have h := map_ofWild_comap_wildInertiaToWeil Δ hN
   have : ((N.comap (wildInertiaToWeil K : wildInertiaSubgroup K →* WeilGroup K)).map
       (ofWild Δ)).Normal := h ▸ inferInstance
   let e := QuotientGroup.quotientMulEquivOfEq h
   have he (x : WeilDiscretization Δ) : e x = x := QuotientGroup.quotientMulEquivOfEq_mk h x
-  let ψ := finiteWildEquiv (A := S) (η := q.comp π)
-    (ρ' := ρ.comp (((q : WeilGroup K ⧸ N →* Q).comp i).comp e.toMonoidHom))
-    hf hp hη hφ hqφ hτ hΔ hNo (fun x ↦ by simp [he, hi, π])
+  let ψ := finiteWildEquiv (A := S) (η := π) (ρ' := ρ'.comp ((q.comp i).comp e.toMonoidHom))
+    hf hp hη hφ (by simpa [π] using hqφ) hτ hΔ hNo (fun x ↦ by simp [he, hi, π])
     (c.comapOfEq e.toMonoidHom
-      ((MonoidHom.comp_assoc ..).trans (pointsAction_comp ρ _ S).symm))
+      ((MonoidHom.comp_assoc ..).trans (pointsAction_comp ρ' _ S).symm))
   have hψ (x : WeilDiscretization Δ) : ψ.val (toWeil Δ x) = c x :=
     (finiteWildEquiv_apply_toWeil ..).trans ((c.comapOfEq_apply ..).trans (congrArg c (he x)))
   have hψN (g : WeilGroup K) (hg : g ∈ N) : ψ.val.toCrossedCocycle g = 1 := by
     obtain ⟨w, rfl⟩ := hN hg
     exact (ψ.val.toCrossedCocycle_apply _).trans (ψ.property w hg)
-  let c' : CrossedCocycle ((pointsAction ρ S).comp (q : WeilGroup K ⧸ N →* Q)) :=
-    ψ.val.toCrossedCocycle.descend (fun _ ↦ by simp [π]) hψN
+  let c' : CrossedCocycle ((pointsAction ρ' S).comp q) :=
+    ψ.val.toCrossedCocycle.descend (fun _ ↦ by simp [pointsAction_comp, π]) hψN
   have hc' (γ : WeilGroup K) : c' γ = ψ.val γ :=
     (ψ.val.toCrossedCocycle.descend_apply _ hψN γ).trans (ψ.val.toCrossedCocycle_apply γ)
   refine ⟨c', QuotientGroup.isOpenQuotientMap_mk.isCondensedFamily_iff.2

@@ -81,7 +81,7 @@ theorem isFinitelyPresented_quotient_of_eq_closure {φ : WeilGroup K}
     Group.IsFinitelyPresented (WeilDiscretization Δ ⧸ P.map (ofWild Δ)) := by
   subst hΔ
   have := hφ.isFinitelyPresented_closure τ
-  exact isFinitelyPresented_quotient_map_ofWild (closure_le_range_weilToTameQuotient hφ τ) P hP
+  exact isFinitelyPresented_quotient_map_ofWild (closure_le_range_weilToTameQuotient φ τ) P hP
 
 /-- **Finite presentation of a finite-wild quotient**, for a subgroup `P` of `W_K` that lies in wild
 inertia, is open there, and has a normal preimage in `W_K⁰`, for instance if `P` is normal in `W_K`.

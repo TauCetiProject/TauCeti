@@ -37,8 +37,8 @@ the condensed group of points of `G` in the relatively discrete condensed algebr
 
 * `TauCeti.isCondensedFamily_iff_of_adjoin_eq_top`: it suffices to test the functions of a set that
   generates the coordinate ring.
-* `IsOpenQuotientMap.isCondensedFamily_iff`: a family on a quotient is condensed exactly when its
-  pullback is.
+* `IsOpenQuotientMap.isCondensedFamily_iff`: for an open quotient map from a weakly locally compact
+  space, a family on the quotient is condensed exactly when its pullback is.
 * `IsLocallyConstant.isCondensedFamily_apply`: a locally constant choice among condensed families is
   condensed.
 * `TauCeti.isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf`: if the coordinate ring is

@@ -42,6 +42,8 @@ components in `Q`.
 
 * `TauCeti.InvariantWordAlgebra.cocycleInvariants`: the natural invariant functions on crossed
   cocycles.
+* `TauCeti.InvariantWordAlgebra.evalUniversal`: the evaluation of invariant functions at the
+  universal crossed cocycle, if the crossed cocycles are corepresentable.
 * `TauCeti.InvariantWordAlgebra.cocycleInvariantsMap`: the pullback of invariant functions along
   the restriction of crossed cocycles to a homomorphism over `Q`.
 * `TauCeti.InvariantWordAlgebra.cocycleInvariantsCongr`: the isomorphism of the algebras of
@@ -57,8 +59,9 @@ components in `Q`.
 
 ## Main results
 
-* `TauCeti.InvariantWordAlgebra.val_homEquiv`: an invariant function is determined by its value at
-  the universal crossed cocycle, if the crossed cocycles are corepresentable.
+* `TauCeti.InvariantWordAlgebra.val_homEquiv` and
+  `TauCeti.InvariantWordAlgebra.evalUniversal_injective`: an invariant function is determined by its
+  value at the universal crossed cocycle, if the crossed cocycles are corepresentable.
 * `TauCeti.InvariantWordAlgebra.isTorsionFree_cocycleInvariants`: the invariant functions are
   torsion-free if a torsion-free algebra corepresents the crossed cocycles.
 * `CategoryTheory.Functor.CorepresentableBy.exists_finset_forall_val_eq`: if an algebra of finite
@@ -128,12 +131,28 @@ theorem val_homEquiv (η : Δ →* Q) {A : CommAlgCat.{a} k}
     ((mem_cocycleInvariants.1 F.property).1 p _).symm
 
 /-- If `A` corepresents the crossed cocycles, then the evaluation of invariant functions at the
+universal crossed cocycle is a homomorphism of algebras to `A`. -/
+def evalUniversal (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) : cocycleInvariants N φ hφ η →ₐ[k] A :=
+  ((Pi.evalAlgHom k _ (e.homEquiv (𝟙 A))).comp (Pi.evalAlgHom k _ A)).comp
+    (cocycleInvariants N φ hφ η).val
+
+@[simp]
+theorem evalUniversal_apply (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) (F : cocycleInvariants N φ hφ η) :
+    evalUniversal N φ hφ η e F = F.val A (e.homEquiv (𝟙 A)) :=
+  (rfl)
+
+/-- If `A` corepresents the crossed cocycles, then the evaluation of invariant functions at the
 universal crossed cocycle is injective. -/
-theorem val_homEquiv_id_injective (η : Δ →* Q) {A : CommAlgCat.{a} k}
+theorem evalUniversal_injective (η : Δ →* Q) {A : CommAlgCat.{a} k}
     (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
       fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) :
-    Function.Injective fun F : cocycleInvariants N φ hφ η ↦ F.val A (e.homEquiv (𝟙 A)) :=
+    Function.Injective (evalUniversal N φ hφ η e) :=
   fun F G h ↦ Subtype.ext <| funext fun R ↦ funext fun c ↦ by
+    rw [evalUniversal_apply, evalUniversal_apply] at h
     obtain ⟨p, rfl⟩ := e.homEquiv.surjective c
     exact (val_homEquiv N φ hφ η e F p).trans
       ((congrArg p.hom h).trans (val_homEquiv N φ hφ η e G p).symm)
@@ -144,8 +163,7 @@ theorem isTorsionFree_cocycleInvariants (η : Δ →* Q) {A : CommAlgCat.{a} k}
     (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
       fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A) [Module.IsTorsionFree k A] :
     Module.IsTorsionFree k (cocycleInvariants N φ hφ η) :=
-  -- The scalar multiplication of functions is pointwise by definition.
-  (val_homEquiv_id_injective N φ hφ η e).moduleIsTorsionFree _ fun _ _ ↦ rfl
+  (evalUniversal_injective N φ hφ η e).moduleIsTorsionFree _ (map_smul _)
 
 variable {N φ hφ} in
 /-- **Finitely many gauge invariant functions decide the values of all.** Let `k` be Noetherian and
@@ -160,7 +178,7 @@ theorem _root_.CategoryTheory.Functor.CorepresentableBy.exists_finset_forall_val
       (c c' : CrossedCocycle ((φ S).comp η)), (∀ F ∈ s, F.val S c = F.val S c') →
         ∀ F : cocycleInvariants N φ hφ η, F.val S c = F.val S c' := by
   classical
-  let E (F : cocycleInvariants N φ hφ η) : A := F.val A (e.homEquiv (𝟙 A))
+  let E := evalUniversal N φ hφ η e
   obtain ⟨t, ht, h⟩ := Set.exists_finset_subset_forall_eqOn (R := k) (Set.range E)
   obtain ⟨s, rfl⟩ := Finset.subset_range_iff.1 ht
   refine ⟨s, fun S c c' hs F ↦ ?_⟩
