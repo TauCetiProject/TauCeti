@@ -19,7 +19,9 @@ and its paths are almost surely right-continuous. Bare martingales are not stabl
 progressivity, random-time sampling need not even preserve literal adaptation. This file states the
 stability of several classes of regular martingales under indicator-stopping, in the sense of
 `ProbabilityTheory.IsStable`, and deduces that local martingales can be stopped and localized
-again. Local martingales are the processes `X` with `Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P`.
+again. Here a local martingale is a process `X` with `Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P`,
+without a condition on the paths. The predicate `ProbabilityTheory.IsLocalMartingale` is stronger:
+the localized martingales must also have càdlàg paths.
 
 The time index is a linear order with a least element and a second-countable order topology. It need
 be neither densely ordered nor without a greatest element, so `ℕ`, `ℝ≥0` and compact intervals are
@@ -34,7 +36,8 @@ covered.
 * `MeasureTheory.Filtration.isStable_martingale_isCadlag`: the martingales whose paths are all
   càdlàg form a stable class.
 * `ProbabilityTheory.IsLocalMartingale.add`, `ProbabilityTheory.IsLocalMartingale.sub`: sums and
-  differences of local martingales are local martingales.
+  differences of processes which are locally càdlàg martingales, in the sense of
+  `ProbabilityTheory.IsLocalMartingale`, are again of this kind.
 * `MeasureTheory.IsStronglyProgressive.locally_martingale_stopIndicator` and
   `MeasureTheory.IsStronglyProgressive.locally_martingale_stoppedProcess`: a strongly progressive
   local martingale with almost surely right-continuous paths, stopped at any stopping time, is a
@@ -136,15 +139,16 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι mΩ}
   [SigmaFiniteFiltration P ℱ] {X Y : ι → Ω → E}
 
-/-- The sum of two local martingales is a local martingale. No usual conditions are needed. -/
+/-- The sum of two processes which are locally càdlàg martingales is locally a càdlàg martingale.
+No usual conditions are needed. -/
 protected theorem add (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :
     IsLocalMartingale (X + Y) ℱ P :=
   isLocalMartingale_iff.2 <| Locally.map₂ ℱ.isStable_martingale_isCadlag
     ℱ.isStable_martingale_isCadlag (isLocalMartingale_iff.1 hX) (isLocalMartingale_iff.1 hY)
     (· + ·) (add_zero 0) fun _ _ h h' ↦ ⟨h.1.add h'.1, fun ω ↦ (h.2 ω).add (h'.2 ω)⟩
 
-/-- The difference of two local martingales is a local martingale. No usual conditions are
-needed. -/
+/-- The difference of two processes which are locally càdlàg martingales is locally a càdlàg
+martingale. No usual conditions are needed. -/
 protected theorem sub (hX : IsLocalMartingale X ℱ P) (hY : IsLocalMartingale Y ℱ P) :
     IsLocalMartingale (X - Y) ℱ P := by
   simpa only [sub_eq_add_neg] using hX.add hY.neg
