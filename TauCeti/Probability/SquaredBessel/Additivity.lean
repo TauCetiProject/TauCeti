@@ -24,6 +24,11 @@ integrate over it at the end. Applying this to `Z` given the path of `Z'`, and t
 the path of `Z`, moves both processes from the level `b` to the level `a`, and the powers of
 `1 + 2λ(b - a)` multiply.
 
+Independence is `ProbabilityTheory.IndepFun` of the two paths on `[0, T]`. The paths are
+null-measurable (`TauCeti.Probability.IsBESQLaw.nullMeasurable_path`), so independence stated as
+factorization of lower integrals gives this hypothesis by
+`ProbabilityTheory.indepFun_iff_lintegral_mul_eq_of_nullMeasurable`.
+
 ## Main statements
 
 * `TauCeti.Probability.IsBESQLaw.lintegral_mul_exp_of_indepFun`: the Laplace identity of a squared
@@ -47,14 +52,6 @@ namespace TauCeti.Probability.IsBESQLaw
 
 variable {Ω β : Type*} [MeasurableSpace Ω] [MeasurableSpace β] {P : Measure Ω} {δ δ' x x' : ℝ}
   {T : ℝ≥0∞} {Z Z' : ℝ≥0 → Ω → ℝ}
-
-/-- The path of a squared Bessel process up to its horizon is null-measurable. -/
-theorem nullMeasurable_path (hZ : IsBESQLaw P δ x T Z) :
-    NullMeasurable (fun ω (h : {h : ℝ≥0 // (h : ℝ≥0∞) ≤ T}) ↦ Z h ω) P := by
-  have h : Measurable (α := NullMeasurableSpace Ω P)
-      fun ω (h : {h : ℝ≥0 // (h : ℝ≥0∞) ≤ T}) ↦ Z h ω :=
-    measurable_pi_iff.2 fun h ↦ (hZ.aemeasurable h h.property).nullMeasurable.measurable'
-  exact fun _ hs ↦ h hs
 
 /-- **The squared Bessel Laplace transition given an independent variable.** The Laplace identity of
 a squared Bessel process `Z` still holds when the functional of the path on `[0, a]` also depends on

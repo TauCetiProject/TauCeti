@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Integral.Lebesgue.Completion
 import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Integration
 
 /-!
-# Expectations of functions of independent null-measurable variables
+# Independence of null-measurable variables and expectations
 
 If `X` and `Y` are independent, the expectation of a nonnegative measurable function `F (X, Y)` of
 the pair is the iterated expectation in which `X` and `Y` are sampled separately,
@@ -22,12 +23,19 @@ For almost everywhere measurable variables this is
 `ProbabilityTheory.IndepFun.lintegral_comp_prodMk_eq_lintegral_lintegral`, which integrates against
 the laws `P.map X` and `P.map Y`. Here the variables are only null-measurable. This covers the path
 `ω ↦ (Z t ω)ₜ` of a process over an uncountable index set with each `Z t` almost everywhere
-measurable: the path is null-measurable, but it need not be almost everywhere equal to a measurable
-map, and `Measure.map` is then the zero measure. The two sides above do not mention the laws.
+measurable: the path is null-measurable (`MeasureTheory.nullMeasurable_pi_iff`), but it need not be
+almost everywhere equal to a measurable map, and `Measure.map` is then the zero measure. The two
+sides above do not mention the laws.
+
+Independence of null-measurable variables is also equivalent to the factorization
+`∫⁻ ω, G (X ω) * G' (Y ω) ∂P = (∫⁻ ω, G (X ω) ∂P) * ∫⁻ ω, G' (Y ω) ∂P` for all measurable
+`G, G' ≥ 0`.
 
 ## Main statements
 
 * `ProbabilityTheory.IndepFun.lintegral_comp_prodMk_of_nullMeasurable`: the displayed identity.
+* `ProbabilityTheory.indepFun_iff_lintegral_mul_eq_of_nullMeasurable`: independence as the
+  factorization of lower integrals.
 -/
 
 public section
@@ -61,5 +69,26 @@ theorem IndepFun.lintegral_comp_prodMk_of_nullMeasurable [IsFiniteMeasure P] (h 
         (lintegral_map hF.lintegral_prod_right' hX').trans (lintegral_completion P _)
     _ = ∫⁻ ω, ∫⁻ ω', F (X ω, Y ω') ∂P ∂P := lintegral_congr fun ω ↦
         (lintegral_map (hF.comp measurable_prodMk_left) hY').trans (lintegral_completion P _)
+
+/-- Two null-measurable random variables are independent if and only if the lower integral of every
+product of nonnegative measurable functions of them factorizes. -/
+theorem indepFun_iff_lintegral_mul_eq_of_nullMeasurable (hX : NullMeasurable X P)
+    (hY : NullMeasurable Y P) :
+    X ⟂ᵢ[P] Y ↔ ∀ (G : α → ℝ≥0∞) (G' : β → ℝ≥0∞), Measurable G → Measurable G' →
+      ∫⁻ ω, G (X ω) * G' (Y ω) ∂P = (∫⁻ ω, G (X ω) ∂P) * ∫⁻ ω, G' (Y ω) ∂P := by
+  refine ⟨fun h G G' hG hG' ↦ lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun''
+    (hG.comp_nullMeasurable hX).aemeasurable (hG'.comp_nullMeasurable hY).aemeasurable
+    (h.comp hG hG'), fun h ↦ indepFun_iff_measure_inter_preimage_eq_mul.2 fun s t hs ht ↦ ?_⟩
+  -- Apply the factorization to the indicators of `s` and `t`.
+  have key := h (s.indicator 1) (t.indicator 1) (measurable_one.indicator hs)
+    (measurable_one.indicator ht)
+  have hmul (ω : Ω) : s.indicator (1 : α → ℝ≥0∞) (X ω) * t.indicator (1 : β → ℝ≥0∞) (Y ω) =
+      (X ⁻¹' s ∩ Y ⁻¹' t).indicator 1 ω := by
+    rw [Set.inter_indicator_one]
+    rfl
+  simp only [hmul] at key
+  rw [lintegral_indicator_one₀ ((hX hs).inter (hY ht))] at key
+  exact key.trans (congrArg₂ (· * ·) (lintegral_indicator_one₀ (hX hs))
+    (lintegral_indicator_one₀ (hY ht)))
 
 end ProbabilityTheory

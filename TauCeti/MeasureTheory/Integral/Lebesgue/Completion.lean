@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Map
+import TauCeti.MeasureTheory.Measure.NullMeasurable
 
 /-!
 # Lower integrals and completion of a measure
@@ -31,31 +33,23 @@ namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
 
-/-- Completing the measure does not change the lower integral of a null-measurable function. -/
-private theorem lintegral_completion_of_nullMeasurable {f : α → ℝ≥0∞} (hf : NullMeasurable f μ) :
-    ∫⁻ x, f x ∂μ.completion = ∫⁻ x, f x ∂μ := by
-  have hle : ‹MeasurableSpace α› ≤ (inferInstance : MeasurableSpace (NullMeasurableSpace α μ)) :=
-    fun _ hs ↦ MeasurableSet.nullMeasurableSet hs
-  have htrim : μ.completion.trim hle = μ :=
-    @Measure.ext α _ _ _ fun s hs ↦ trim_measurableSet_eq hle hs
-  have hae : f =ᵐ[μ] hf.aemeasurable.mk f := hf.aemeasurable.ae_eq_mk
-  calc ∫⁻ x, f x ∂μ.completion = ∫⁻ x, hf.aemeasurable.mk f x ∂μ.completion :=
-        lintegral_congr_ae hae
-    _ = ∫⁻ x, hf.aemeasurable.mk f x ∂μ.completion.trim hle :=
-        (lintegral_trim hle hf.aemeasurable.measurable_mk).symm
-    _ = ∫⁻ x, f x ∂μ := by rw [htrim]; exact (lintegral_congr_ae hae).symm
-
 /-- Completing the measure does not change lower integrals. No measurability of `f` is needed. -/
+@[simp]
 theorem lintegral_completion (μ : Measure α) (f : α → ℝ≥0∞) :
     ∫⁻ x, f x ∂μ.completion = ∫⁻ x, f x ∂μ := by
   apply le_antisymm
   · obtain ⟨g, hg, hgf, hfg⟩ :=
       exists_measurable_le_lintegral_eq (α := NullMeasurableSpace α μ) (μ := μ.completion) f
-    have hg' : NullMeasurable (α := α) g μ := fun _ hs ↦ hg hs
-    rw [hfg, lintegral_completion_of_nullMeasurable hg']
-    exact lintegral_mono hgf
+    have hg' : NullMeasurable (α := α) g μ :=
+      nullMeasurable_iff_measurable_nullMeasurableSpace.2 hg
+    calc ∫⁻ x, f x ∂μ.completion = ∫⁻ x, g x ∂μ.completion := hfg
+      _ = ∫⁻ x, g x ∂μ := MeasurePreserving.lintegral_comp' (α := NullMeasurableSpace α μ)
+        μ.measurePreserving_id_completion hg'.aemeasurable
+      _ ≤ ∫⁻ x, f x ∂μ := lintegral_mono hgf
   · obtain ⟨g, hg, hgf, hfg⟩ := exists_measurable_le_lintegral_eq (μ := μ) f
-    rw [hfg, ← lintegral_completion_of_nullMeasurable hg.nullMeasurable]
-    exact lintegral_mono hgf
+    calc ∫⁻ x, f x ∂μ = ∫⁻ x, g x ∂μ := hfg
+      _ = ∫⁻ x, g x ∂μ.completion := (MeasurePreserving.lintegral_comp
+        (α := NullMeasurableSpace α μ) μ.measurePreserving_id_completion hg).symm
+      _ ≤ ∫⁻ x, f x ∂μ.completion := lintegral_mono hgf
 
 end MeasureTheory
