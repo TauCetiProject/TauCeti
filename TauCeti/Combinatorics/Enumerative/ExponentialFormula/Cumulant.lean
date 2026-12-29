@@ -91,12 +91,14 @@ theorem cumulantSeq_of_ne_zero (μ : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
       (-1) ^ (#P.parts - 1) * ((#P.parts - 1)! : R) * ∏ B ∈ P.parts, μ #B :=
   ite_eq_right hn
 
-/-- **The cumulants by number of blocks**: for `n ≠ 0`,
+/-- **The cumulants by number of blocks**: for every `n`,
 `κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! B_{n,k}(μ₁, μ₂, …)`, where the partial Bell polynomial
-`B_{n,k}` collects the set partitions of `Fin n` into `k` blocks. -/
-theorem cumulantSeq_eq_sum_Icc (μ : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
+`B_{n,k}` collects the set partitions of `Fin n` into `k` blocks. For `n = 0` the sum is empty. -/
+theorem cumulantSeq_eq_sum_Icc (μ : ℕ → R) (n : ℕ) :
     cumulantSeq μ n = ∑ k ∈ Icc 1 n, (-1) ^ (k - 1) * ((k - 1)! : R) *
       MvPolynomial.eval μ (MvPolynomial.partialBell R n k) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
   rw [cumulantSeq_of_ne_zero μ hn, sum_finpartition_eq_sum_range_card_parts, card_univ,
     Fintype.card_fin]
   refine (sum_congr rfl fun k _ => ?_).trans (sum_subset (fun k hk => ?_) fun k _ hk => ?_).symm
@@ -113,11 +115,11 @@ theorem cumulantSeq_eq_sum_Icc (μ : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
 theorem eq_cumulantSeq_iff {μ κ : ℕ → R} (hκ : κ 0 = 0) :
     κ = cumulantSeq μ ↔ ∀ n, 1 ≤ n → κ n = ∑ k ∈ Icc 1 n, (-1) ^ (k - 1) * ((k - 1)! : R) *
       MvPolynomial.eval μ (MvPolynomial.partialBell R n k) := by
-  refine ⟨fun h n hn => h ▸ cumulantSeq_eq_sum_Icc μ (Nat.one_le_iff_ne_zero.1 hn), fun h => ?_⟩
+  refine ⟨fun h n _ => h ▸ cumulantSeq_eq_sum_Icc μ n, fun h => ?_⟩
   ext n
   rcases eq_or_ne n 0 with rfl | hn
   · rw [hκ, cumulantSeq_zero]
-  · rw [h n (Nat.one_le_iff_ne_zero.2 hn), cumulantSeq_eq_sum_Icc μ hn]
+  · rw [h n (Nat.one_le_iff_ne_zero.2 hn), cumulantSeq_eq_sum_Icc μ n]
 
 /-- **The Möbius form of the cumulants**: for `n ≠ 0`, `κₙ` is the sum, over the set partitions
 `P` of `Fin n`, of `μ(P, ⊤) ∏_{B ∈ P} μ_{|B|}`, with the Möbius function of the lattice of set
