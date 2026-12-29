@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.RationalMap.AbsoluteCanonicalHeight
 import TauCeti.NumberTheory.Height.Absolute
+import TauCeti.NumberTheory.Height.Northcott
 
 /-!
 # Preperiodic points of rational maps and canonical heights
@@ -35,8 +36,8 @@ a number field has finitely many preperiodic points in `ℙ¹(K)`, and over an a
   if and only if `P` is preperiodic.
 * `TauCeti.RationalMap.relCanonicalHeight_eq_zero_iff`: the same for the relative canonical height,
   over a field with the Northcott property.
-* `TauCeti.RationalMap.exists_absLogHeight_le_of_isPreperiodicPt`: preperiodic points have bounded
-  absolute height.
+* `TauCeti.RationalMap.exists_normalizedHeight_le_of_isPreperiodicPt`: preperiodic points have
+  bounded absolute height.
 * `TauCeti.RationalMap.finite_preperiodicPts`: over a field with the Northcott property, such as a
   number field, `f` has finitely many preperiodic points in `ℙ¹(K)`.
 * `TauCeti.RationalMap.finite_setOf_isPreperiodicPt_mk_one`: over a field algebraic over `ℚ`, `f`
@@ -119,9 +120,9 @@ theorem canonicalHeight_pos_iff (hf : 2 ≤ f.degree) {P : ℙ F (Fin 2 → F)} 
 /-- **Preperiodic points have bounded height**: for a rational map `f` of degree at least two over a
 field `F` algebraic over `ℚ`, the absolute logarithmic heights of all preperiodic points of `f` in
 `ℙ¹(F)` are bounded by one constant. -/
-theorem exists_absLogHeight_le_of_isPreperiodicPt (hf : 2 ≤ f.degree) :
-    ∃ C : ℝ, ∀ P : ℙ F (Fin 2 → F), IsPreperiodicPt (toEnd f) P → P.absLogHeight ≤ C := by
-  obtain ⟨C, -, hC⟩ := f.exists_abs_absLogHeight_toEnd_sub_le
+theorem exists_normalizedHeight_le_of_isPreperiodicPt (hf : 2 ≤ f.degree) :
+    ∃ C : ℝ, ∀ P : ℙ F (Fin 2 → F), IsPreperiodicPt (toEnd f) P → P.normalizedHeight ℚ ≤ C := by
+  obtain ⟨C, -, hC⟩ := f.exists_abs_normalizedHeight_toEnd_sub_le ℚ
   exact ⟨_, fun P hP ↦ le_div_sub_one_of_isPreperiodicPt (Nat.one_lt_cast.mpr hf) hC hP⟩
 
 /-- **Preperiodic points of bounded degree are finite in number**: for a rational map `f` of degree
@@ -130,12 +131,11 @@ at least two over a field `F` algebraic over `ℚ` and every `D`, there are only
 theorem finite_setOf_isPreperiodicPt_mk_one (hf : 2 ≤ f.degree) (D : ℕ) :
     {x : F | (minpoly ℚ x).natDegree ≤ D ∧
       IsPreperiodicPt (toEnd f) (Projectivization.mk F ![x, 1] (by simp))}.Finite := by
-  obtain ⟨C, hC⟩ := exists_absLogHeight_le_of_isPreperiodicPt hf
+  obtain ⟨C, hC⟩ := exists_normalizedHeight_le_of_isPreperiodicPt hf
   refine (finite_setOf_absMulHeight₁_le D (Real.exp C)).subset fun x hx ↦
     ⟨Algebra.IsAlgebraic.isAlgebraic x, hx.1, ?_⟩
-  rw [← Projectivization.absMulHeight_mk_one]
   refine Real.le_exp_of_log_le ?_
-  rw [← Projectivization.absLogHeight_eq_log_absMulHeight]
+  rw [← NumberField.absLogHeight₁, ← Projectivization.normalizedHeight_rat_mk_one]
   exact hC _ hx.2
 
 end TauCeti.RationalMap

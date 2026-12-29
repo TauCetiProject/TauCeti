@@ -41,14 +41,14 @@ theorem isPreperiodicPt_ofPolynomial_X_sq_mk_iff (x : F) :
     Function.IsPreperiodicPt (toEnd (ofPolynomial (X ^ 2 : F[X])))
       (Projectivization.mk F ![x, 1] (by simp)) ↔ x = 0 ∨ IsOfFinOrder x := by
   rw [← canonicalHeight_eq_zero_iff (by simp [degree_ofPolynomial]),
-    canonicalHeight_ofPolynomial_X_pow, Projectivization.absLogHeight_mk_one,
+    canonicalHeight_ofPolynomial_X_pow, Projectivization.normalizedHeight_rat_mk_one,
     absLogHeight₁_eq_zero_iff (Algebra.IsAlgebraic.isAlgebraic x).isIntegral]
 
 /-- The canonical height of `z ↦ z²` at `[2 : 1]` is `log 2`. -/
 theorem canonicalHeight_ofPolynomial_X_sq_mk_two :
     (ofPolynomial (X ^ 2 : F[X])).canonicalHeight (Projectivization.mk F ![2, 1] (by simp)) =
       Real.log 2 := by
-  rw [canonicalHeight_ofPolynomial_X_pow, Projectivization.absLogHeight_mk_one]
+  rw [canonicalHeight_ofPolynomial_X_pow, Projectivization.normalizedHeight_rat_mk_one]
   exact absLogHeight₁_ofNat 2
 
 /-- The point `[-2 : 1]` has canonical height zero for `z ↦ z² - 2`, being mapped to the fixed point
@@ -56,7 +56,7 @@ theorem canonicalHeight_ofPolynomial_X_sq_mk_two :
 theorem canonicalHeight_ofPolynomial_X_sq_sub_two :
     (ofPolynomial (X ^ 2 - C 2 : F[X])).canonicalHeight
         (Projectivization.mk F ![-2, 1] (by simp)) = 0 ∧
-      (Projectivization.mk F ![-2, 1] (by simp)).absLogHeight = Real.log 2 := by
+      (Projectivization.mk F ![-2, 1] (by simp)).normalizedHeight ℚ = Real.log 2 := by
   let f : RationalMap F := ofPolynomial (X ^ 2 - C 2)
   have hstep : toEnd f (Projectivization.mk F ![-2, 1] (by simp)) =
       Projectivization.mk F ![2, 1] (by simp) :=
@@ -69,7 +69,7 @@ theorem canonicalHeight_ofPolynomial_X_sq_sub_two :
       (by rw [degree_ofPolynomial, natDegree_X_pow_sub_C])).mpr
       (Function.isPreperiodicPt_iff_exists_iterate_add_eq.mpr ⟨1, 1, one_pos, ?_⟩)
     exact (congrArg (toEnd f) hstep).trans (hfix.trans hstep.symm)
-  · rw [Projectivization.absLogHeight_mk_one, absLogHeight₁_neg]
+  · rw [Projectivization.normalizedHeight_rat_mk_one, absLogHeight₁_neg]
     exact absLogHeight₁_ofNat 2
 
 /-- Over `ℚ` the absolute and the relative canonical heights agree. -/

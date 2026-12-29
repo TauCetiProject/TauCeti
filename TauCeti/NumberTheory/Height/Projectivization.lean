@@ -7,35 +7,35 @@ module
 
 public import Mathlib.NumberTheory.Height.Projectivization
 public import TauCeti.LinearAlgebra.Projectivization.BaseChange
-public import TauCeti.NumberTheory.Height.Northcott
+public import TauCeti.NumberTheory.Height.GeneralizedGlobalField.NormalizedHeight
 public import TauCeti.NumberTheory.Height.ProjectiveTuple
 import TauCeti.FieldTheory.IntermediateField.Algebraic
+import TauCeti.NumberTheory.Height.GeneralizedGlobalField.Extension.NormalizedHeight
+import TauCeti.NumberTheory.Height.Northcott
 
 /-!
 # The absolute height of a point of projective space
 
-Let `F` be a field algebraic over `ℚ`, for instance a number field or an algebraic closure of `ℚ`,
-and let `P` be a point of the projective space of `ι → F`. The coordinates of `P` lie in some number
-field `K`, and Mathlib's height `Projectivization.mulHeight` of `P` relative to `K`, raised to the
-power `1 / [K : ℚ]`, does not depend on `K`. This is the **absolute Weil height** of `P`. It is the
-absolute height `TauCeti.absoluteProjectiveTupleHeight` of any vector of homogeneous coordinates.
+Let `F` be a field algebraic over `ℚ`, for instance a number field or an algebraic closure of `ℚ`.
+The **absolute logarithmic height** of a point `P` of the projective space of `ι → F` is its
+normalized height over `ℚ`, `Projectivization.normalizedHeight ℚ P`. If the coordinates of `P` lie
+in a number field `L`, it is Mathlib's height `Projectivization.logHeight` of `P` relative to `L`
+divided by `[L : ℚ]`.
 
-The field `F` is assumed to be algebraic over `ℚ` because a tuple with a transcendental coordinate
-has a junk absolute height, which is not invariant under scaling.
-
-## Main definitions
-
-* `Projectivization.absMulHeight`, `Projectivization.absLogHeight`: the absolute multiplicative and
-  logarithmic height of a point of projective space over a field algebraic over `ℚ`.
+This file compares the normalized height over a number field with the relative heights and with the
+absolute heights `TauCeti.absoluteProjectiveTupleHeight` of tuples and `NumberField.absLogHeight₁`
+of elements, and deduces Northcott's theorem for it.
 
 ## Main results
 
-* `Projectivization.absMulHeight_eq_rpow`, `Projectivization.absLogHeight_eq_div`: over a number
-  field `K`, the absolute logarithmic height is `h_K(P) / [K : ℚ]`.
-* `Projectivization.absMulHeight_mapProjective`, `Projectivization.absLogHeight_mapProjective`:
-  invariance under field embeddings.
-* `Projectivization.absLogHeight_mk_one`: `h([x : 1]) = h(x)`.
-* `Projectivization.instNorthcottAbsLogHeight`: Northcott's theorem over a number field.
+* `Projectivization.normalizedHeight_mapProjective`: the normalized height is invariant under
+  embeddings of algebraic extensions.
+* `Projectivization.normalizedHeight_eq_logHeight_div`: for an extension `L / K` of number fields,
+  the normalized height over `K` of a point over `L` is `h_L(P) / [L : K]`.
+* `Height.GeneralizedGlobalField.normalizedHeight_rat_eq_log_absoluteProjectiveTupleHeight`: the
+  normalized height over `ℚ` of a tuple is the logarithm of its absolute height.
+* `Projectivization.normalizedHeight_rat_mk_one`: `h([x : 1]) = h(x)`.
+* `Projectivization.instNorthcottNormalizedHeight`: Northcott's theorem over a number field.
 * `Projectivization.exists_numberField_mapProjective_eq`: every point is defined over a number
   field containing a given one.
 
@@ -50,123 +50,52 @@ public section
 open Height Module NumberField TauCeti
 open scoped LinearAlgebra.Projectivization
 
+variable {ι : Type*} [Finite ι]
+
 namespace Projectivization
 
-variable {F F' ι : Type*} [Field F] [CharZero F] [Field F'] [CharZero F'] [Finite ι]
-
-section Absolute
-
-variable [Algebra.IsAlgebraic ℚ F] [Algebra.IsAlgebraic ℚ F']
-
-/-- The **absolute multiplicative height** of a point of projective space over a field algebraic
-over `ℚ`: the absolute height of any vector of homogeneous coordinates. -/
-noncomputable def absMulHeight (P : ℙ F (ι → F)) : ℝ :=
-  P.lift (fun x ↦ absoluteProjectiveTupleHeight x.val) fun x y t h ↦ by
-    have ht : t ≠ 0 := by
-      rintro rfl
-      exact x.property (by simpa using h)
-    rw [h, absoluteProjectiveTupleHeight_smul _ ht (Algebra.IsAlgebraic.isAlgebraic t)]
-
-/-- The **absolute logarithmic height** of a point of projective space over a field algebraic over
-`ℚ`. -/
-noncomputable def absLogHeight (P : ℙ F (ι → F)) : ℝ :=
-  Real.log P.absMulHeight
-
+/-- The normalized height over `K` of a projective point is invariant under every `K`-embedding of
+algebraic extensions of `K`. -/
 @[simp]
-theorem absMulHeight_mk {x : ι → F} (hx : x ≠ 0) :
-    (mk F x hx).absMulHeight = absoluteProjectiveTupleHeight x :=
-  (rfl)
-
-theorem absLogHeight_eq_log_absMulHeight (P : ℙ F (ι → F)) :
-    P.absLogHeight = Real.log P.absMulHeight :=
-  (rfl)
-
-@[simp]
-theorem absLogHeight_mk {x : ι → F} (hx : x ≠ 0) :
-    (mk F x hx).absLogHeight = Real.log (absoluteProjectiveTupleHeight x) :=
-  (rfl)
-
-theorem one_le_absMulHeight (P : ℙ F (ι → F)) : 1 ≤ P.absMulHeight := by
+theorem normalizedHeight_mapProjective (K : Type*) [Field K] [GeneralizedGlobalField K]
+    {Ω Ω' : Type*} [Field Ω] [Algebra K Ω] [Algebra.IsAlgebraic K Ω] [Field Ω'] [Algebra K Ω']
+    [Algebra.IsAlgebraic K Ω'] (τ : Ω →ₐ[K] Ω') (P : ℙ Ω (ι → Ω)) :
+    normalizedHeight K ((τ : Ω →+* Ω').mapProjective P) = normalizedHeight K P := by
   induction P using Projectivization.ind with | h x hx =>
-  rw [absMulHeight_mk]
-  exact one_le_absoluteProjectiveTupleHeight x
-
-theorem absMulHeight_pos (P : ℙ F (ι → F)) : 0 < P.absMulHeight :=
-  zero_lt_one.trans_le P.one_le_absMulHeight
-
-theorem absLogHeight_nonneg (P : ℙ F (ι → F)) : 0 ≤ P.absLogHeight :=
-  Real.log_nonneg P.one_le_absMulHeight
-
-/-- The absolute multiplicative height is invariant under field embeddings. -/
-@[simp]
-theorem absMulHeight_mapProjective (σ : F →+* F') (P : ℙ F (ι → F)) :
-    (σ.mapProjective P).absMulHeight = P.absMulHeight := by
-  induction P using Projectivization.ind with | h x hx =>
-  rw [RingHom.mapProjective_mk, absMulHeight_mk, absMulHeight_mk,
-    absoluteProjectiveTupleHeight_comp]
-
-/-- The absolute logarithmic height is invariant under field embeddings. -/
-@[simp]
-theorem absLogHeight_mapProjective (σ : F →+* F') (P : ℙ F (ι → F)) :
-    (σ.mapProjective P).absLogHeight = P.absLogHeight := by
-  rw [absLogHeight_eq_log_absMulHeight, absMulHeight_mapProjective,
-    absLogHeight_eq_log_absMulHeight]
-
-/-- The absolute height of the point `[x : 1]` of the projective line is that of `x`. -/
-theorem absMulHeight_mk_one (x : F) :
-    (mk F ![x, 1] (by simp)).absMulHeight = absMulHeight₁ x := by
-  rw [absMulHeight_mk, absMulHeight₁_eq_absoluteProjectiveTupleHeight]
-
-/-- The absolute logarithmic height of the point `[x : 1]` of the projective line is that of
-`x`. -/
-theorem absLogHeight_mk_one (x : F) :
-    (mk F ![x, 1] (by simp)).absLogHeight = absLogHeight₁ x := by
-  rw [absLogHeight_eq_log_absMulHeight, absMulHeight_mk_one, absLogHeight₁]
-
-/-- The point `∞ = [1 : 0]` of the projective line has absolute logarithmic height zero. -/
-theorem absLogHeight_mk_one_zero :
-    (mk F ![1, 0] (by simp) : ℙ F (Fin 2 → F)).absLogHeight = 0 := by
-  have h : (![1, 0] : Fin 2 → F) = ![0, 1] ∘ Equiv.swap 0 1 := by
-    ext i
-    fin_cases i <;> simp
-  rw [absLogHeight_mk, h, absoluteProjectiveTupleHeight_comp_equiv,
-    ← absMulHeight₁_eq_absoluteProjectiveTupleHeight, absMulHeight₁_zero, Real.log_one]
-
-end Absolute
+  rw [RingHom.mapProjective_mk, normalizedHeight_mk, normalizedHeight_mk]
+  exact GeneralizedGlobalField.normalizedHeight_algHom_comp_eq_normalizedHeight K τ x
 
 section NumberField
 
-variable {K : Type*} [Field K] [NumberField K]
+variable (K : Type*) [Field K] [NumberField K] {L : Type*} [Field L] [NumberField L] [Algebra K L]
 
-/-- Over a number field `K`, the absolute multiplicative height is the height relative to `K`
-raised to the power `1 / [K : ℚ]`. -/
-theorem absMulHeight_eq_rpow (P : ℙ K (ι → K)) :
-    P.absMulHeight = P.mulHeight ^ (finrank ℚ K : ℝ)⁻¹ := by
+/-- For an extension `L / K` of number fields, the normalized height over `K` of a point of
+projective space over `L` is its logarithmic height relative to `L` divided by `[L : K]`. -/
+theorem normalizedHeight_eq_logHeight_div (P : ℙ L (ι → L)) :
+    normalizedHeight K P = P.logHeight / finrank K L := by
   induction P using Projectivization.ind with | h x hx =>
-  rw [absMulHeight_mk, mulHeight_mk, absoluteProjectiveTupleHeight_eq]
+  rw [normalizedHeight_mk, logHeight_mk, eq_div_iff (Nat.cast_ne_zero.mpr finrank_pos.ne'),
+    mul_comm, ← GeneralizedGlobalField.normalizedHeight_eq_finrank_mul_of_numberField K L x]
+  exact GeneralizedGlobalField.normalizedHeight_algebraMap_comp L (Ω := L) x
 
-/-- Over a number field `K`, the absolute logarithmic height is the logarithmic height relative to
-`K` divided by `[K : ℚ]`. -/
-theorem absLogHeight_eq_div (P : ℙ K (ι → K)) :
-    P.absLogHeight = P.logHeight / finrank ℚ K := by
-  rw [absLogHeight_eq_log_absMulHeight, absMulHeight_eq_rpow, Real.log_rpow P.mulHeight_pos,
-    logHeight_eq_log_mulHeight, inv_mul_eq_div]
-
-/-- **Northcott's theorem for the absolute height**: the projective space of `ι → K` over a number
-field `K` has only finitely many points of bounded absolute logarithmic height. -/
-instance instNorthcottAbsLogHeight : Northcott (absLogHeight (F := K) (ι := ι)) where
+/-- **Northcott's theorem for the normalized height**: for an extension `L / K` of number fields,
+the projective space of `ι → L` has only finitely many points of bounded normalized height
+over `K`. -/
+instance instNorthcottNormalizedHeight :
+    Northcott (normalizedHeight K (Ω := L) (ι := ι)) where
   finite_le B := by
-    refine (Northcott.finite_le (h := logHeight (K := K) (ι := ι)) (B * finrank ℚ K)).subset
+    refine (Northcott.finite_le (h := logHeight (K := L) (ι := ι)) (B * finrank K L)).subset
       fun P hP ↦ ?_
-    rw [Set.mem_ofPred_eq, absLogHeight_eq_div,
+    rw [Set.mem_ofPred_eq, normalizedHeight_eq_logHeight_div,
       div_le_iff₀ (Nat.cast_pos.mpr finrank_pos)] at hP
     exact hP
 
-omit [CharZero F] in
+variable {K}
+
 /-- Every point of projective space over an algebraic extension `F` of a number field `K` is
 defined over a number field between `K` and `F`. -/
-theorem exists_numberField_mapProjective_eq [Algebra K F] [Algebra.IsAlgebraic K F]
-    (P : ℙ F (ι → F)) :
+theorem exists_numberField_mapProjective_eq {F : Type*} [Field F] [Algebra K F]
+    [Algebra.IsAlgebraic K F] (P : ℙ F (ι → F)) :
     ∃ (L : IntermediateField K F) (_ : NumberField L) (Q : ℙ L (ι → L)),
       (algebraMap L F).mapProjective Q = P := by
   induction P using Projectivization.ind with | h x hx =>
@@ -178,3 +107,30 @@ theorem exists_numberField_mapProjective_eq [Algebra K F] [Algebra.IsAlgebraic K
 end NumberField
 
 end Projectivization
+
+variable {F : Type*} [Field F] [CharZero F] [Algebra.IsAlgebraic ℚ F]
+
+/-- **The normalized height over `ℚ` is the absolute height**: for a tuple `x` over a field
+algebraic over `ℚ`, it is the logarithm of `TauCeti.absoluteProjectiveTupleHeight x`. -/
+theorem Height.GeneralizedGlobalField.normalizedHeight_rat_eq_log_absoluteProjectiveTupleHeight
+    (x : ι → F) : normalizedHeight ℚ x = Real.log (absoluteProjectiveTupleHeight x) := by
+  obtain ⟨E, _, y, rfl⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := ℚ) x
+    fun _ ↦ Algebra.IsIntegral.isIntegral _
+  have : NumberField E := {}
+  have hE : (finrank ℚ E : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
+  have h := normalizedHeight_eq_finrank_mul_of_numberField ℚ E y
+  have h' := normalizedHeight_algebraMap_comp E (Ω := E) y
+  have hy : absoluteProjectiveTupleHeight (E.val ∘ y) = absoluteProjectiveTupleHeight y :=
+    absoluteProjectiveTupleHeight_comp (E.val : E →+* F) y
+  rw [normalizedHeight_algHom_comp_eq_normalizedHeight, hy]
+  refine mul_left_cancel₀ hE ?_
+  rw [← h, ← logHeight_eq_finrank_mul_log_absoluteProjectiveTupleHeight]
+  exact h'
+
+/-- The absolute logarithmic height of the point `[x : 1]` of the projective line is that of
+`x`. -/
+theorem Projectivization.normalizedHeight_rat_mk_one (x : F) :
+    normalizedHeight ℚ (mk F ![x, 1] (by simp)) = absLogHeight₁ x := by
+  rw [normalizedHeight_mk,
+    GeneralizedGlobalField.normalizedHeight_rat_eq_log_absoluteProjectiveTupleHeight,
+    ← absMulHeight₁_eq_absoluteProjectiveTupleHeight, absLogHeight₁]
