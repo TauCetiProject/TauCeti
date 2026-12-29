@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ModelCategory.Projective.WellOrder.Latching
+public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Latching
 public import Mathlib.CategoryTheory.SmallObject.Iteration.FunctorOfCocone
 public import Mathlib.CategoryTheory.SmallObject.WellOrderInductionData
 
@@ -15,16 +15,17 @@ public import Mathlib.CategoryTheory.SmallObject.WellOrderInductionData
 `SmallObject.SuccStruct.ofCocone` appends a last vertex to a diagram on `Set.Iio j`.
 This file records when compatible natural transformations extend along that construction.
 The two directions are used for the two maps in a factorization and for diagonal lifts.
+The declarations in `CategoryTheory.MorphismProperty.WellOrder` are auxiliary API for
+the Reedy factorization and lifting constructions; no model structure is assumed.
 -/
 
--- Later map statements compute objects of these diagram functors and cocones.
-@[expose] public section
+public section
 
 open CategoryTheory Limits MorphismProperty
 
 universe w v u
 
-namespace HomotopicalAlgebra.Projective.WellOrder
+namespace CategoryTheory.MorphismProperty.WellOrder
 
 open SmallObject SuccStruct
 
@@ -34,11 +35,9 @@ variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 abbrev iicDiagram (X : J ⥤ C) (j : J) : Set.Iic j ⥤ C :=
   (Set.initialSegIic j).monotone.functor ⋙ X
 
-/-- Restrict a natural transformation to `Set.Iic j`. -/
-abbrev iicMap {X Y : J ⥤ C} (φ : X ⟶ Y) (j : J) : iicDiagram X j ⟶ iicDiagram Y j :=
-  Functor.whiskerLeft _ φ
-
 /-- The source latching diagrams agree under the closed-interval index comparison. -/
+-- The latching-object comparison and its injection formula use these component values.
+@[expose]
 def iicTopLatchingDiagramIso (X : J ⥤ C) (j : J) :
     (iicTopLatchingEquivalence j).functor ⋙ latchingDiagram (⊤ : MorphismProperty J) j ⋙ X ≅
       latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙ iicDiagram X j :=
@@ -49,6 +48,8 @@ def iicTopLatchingDiagramIso (X : J ⥤ C) (j : J) :
       (congrArg (fun q ↦ X.map q) (Subsingleton.elim _ _)).trans (Category.id_comp _).symm)
 
 /-- The source latching objects agree under the closed-interval index comparison. -/
+-- The injection formula for this comparison rewrites its defining colimit isomorphism.
+@[expose]
 noncomputable def iicTopLatchingObjIso (X : J ⥤ C) (j : J)
     [HasColimit (latchingDiagram (⊤ : MorphismProperty J) j ⋙ X)]
     [HasColimit (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
@@ -79,6 +80,8 @@ variable {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z
   (c : Cocone Z) (top : X.obj j ⟶ c.pt)
 
 /-- The components of a natural transformation into an appended cocone. -/
+-- The appended-natural-transformation component formulas reduce through this function.
+@[expose]
 def app (i : J) (hi : i ≤ j) : X.obj i ⟶ (ofCocone c).obj ⟨i, hi⟩ :=
   if h : i < j then
     τ.app ⟨i, h⟩ ≫ (ofCoconeObjIso c i h).inv
@@ -88,6 +91,8 @@ def app (i : J) (hi : i ≤ j) : X.obj i ⟶ (ofCocone c).obj ⟨i, hi⟩ :=
       eqToHom (by subst h'; rfl)
 
 /-- Compatibility needed at the appended vertex. -/
+-- Appending a natural transformation needs this compatibility predicate to unfold.
+@[expose]
 def Compatible : Prop := ∀ (i : J) (hi : i < j),
   X.map (homOfLE hi.le) ≫ top = τ.app ⟨i, hi⟩ ≫ c.ι.app ⟨i, hi⟩
 
@@ -117,6 +122,8 @@ lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤ i₂) (
 end ToLast
 
 /-- Extend a natural transformation into an appended cocone. -/
+-- Statements about components of an appended natural transformation need this value.
+@[expose]
 def toLast {j : J} {X : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : restriction X j ⟶ Z)
     (c : Cocone Z) (top : X.obj j ⟶ c.pt) (h : ToLast.Compatible τ c top) :
     iicDiagram X j ⟶ ofCocone c where
@@ -129,6 +136,8 @@ variable {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ restriction Y j
   (c : Cocone Z) (top : c.pt ⟶ Y.obj j)
 
 /-- The components of a natural transformation out of an appended cocone. -/
+-- The appended-natural-transformation component formulas reduce through this function.
+@[expose]
 def app (i : J) (hi : i ≤ j) : (ofCocone c).obj ⟨i, hi⟩ ⟶ Y.obj i :=
   if h : i < j then
     (ofCoconeObjIso c i h).hom ≫ τ.app ⟨i, h⟩
@@ -138,6 +147,8 @@ def app (i : J) (hi : i ≤ j) : (ofCocone c).obj ⟨i, hi⟩ ⟶ Y.obj i :=
       eqToHom (by rw [← h'])
 
 /-- Compatibility needed at the appended vertex. -/
+-- Appending a natural transformation needs this compatibility predicate to unfold.
+@[expose]
 def Compatible : Prop := ∀ (i : J) (hi : i < j),
   c.ι.app ⟨i, hi⟩ ≫ top = τ.app ⟨i, hi⟩ ≫ Y.map (homOfLE hi.le)
 
@@ -166,15 +177,17 @@ lemma naturality (h : Compatible τ c top) {i₁ i₂ : J} (f : i₁ ≤ i₂) (
 end FromLast
 
 /-- Extend a natural transformation out of an appended cocone. -/
+-- Statements about components of an appended natural transformation need this value.
+@[expose]
 def fromLast {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C} (τ : Z ⟶ restriction Y j)
     (c : Cocone Z) (top : c.pt ⟶ Y.obj j) (h : FromLast.Compatible τ c top) :
     ofCocone c ⟶ iicDiagram Y j where
   app i := FromLast.app τ c top i.val i.property
   naturality {_i₁ i₂} f := FromLast.naturality τ c top h (leOfHom f) i₂.property
 
-end HomotopicalAlgebra.Projective.WellOrder
+end CategoryTheory.MorphismProperty.WellOrder
 
-namespace HomotopicalAlgebra.Projective.WellOrder
+namespace CategoryTheory.MorphismProperty.WellOrder
 
 open SmallObject SuccStruct
 
@@ -214,20 +227,23 @@ lemma fromLast_app_top {j : J} {Y : J ⥤ C} {Z : Set.Iio j ⥤ C}
   rw [dite_eq_right (by simp)]
   simp
 
-end HomotopicalAlgebra.Projective.WellOrder
+end CategoryTheory.MorphismProperty.WellOrder
 
-namespace HomotopicalAlgebra.Projective.WellOrder
+namespace CategoryTheory.MorphismProperty.WellOrder
 
 open SmallObject SuccStruct
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 
 /-- The canonical cocone with last vertex `X.obj j`. -/
-@[implicit_reducible]
+-- The type of `toLastFixed` needs the point of this cocone to compute to `X.obj j`.
+@[expose, implicit_reducible]
 def fixedCocone (X : J ⥤ C) (j : J) : Cocone (restriction X j) :=
   (Set.principalSegIio j).cocone X
 
 /-- Comparison from an appended fixed diagram to the diagram on the closed interval. -/
+-- The component formulas for the fixed-cocone comparison rewrite this isomorphism.
+@[expose]
 def ofCoconeFixedIso (X : J ⥤ C) (j : J) : ofCocone (fixedCocone X j) ≅ iicDiagram X j where
   hom := fromLast (𝟙 _) (fixedCocone X j) (𝟙 _) (by
     intro i hi
@@ -255,7 +271,7 @@ def ofCoconeFixedIso (X : J ⥤ C) (j : J) : ofCocone (fixedCocone X j) ≅ iicD
       simp
 
 @[simp]
-lemma ofCoconeFixedIso_hom_app_of_lt (X : J ⥤ C) (j i : J) (hi : i < j) :
+private lemma ofCoconeFixedIso_hom_app_of_lt (X : J ⥤ C) (j i : J) (hi : i < j) :
     (ofCoconeFixedIso X j).hom.app ⟨i, hi.le⟩ =
       (ofCoconeObjIso (fixedCocone X j) i hi).hom := by
   dsimp only [ofCoconeFixedIso]
@@ -263,7 +279,7 @@ lemma ofCoconeFixedIso_hom_app_of_lt (X : J ⥤ C) (j i : J) (hi : i < j) :
   simp
 
 @[simp]
-lemma ofCoconeFixedIso_hom_app_top (X : J ⥤ C) (j : J) :
+private lemma ofCoconeFixedIso_hom_app_top (X : J ⥤ C) (j : J) :
     (ofCoconeFixedIso X j).hom.app ⟨j, by simp⟩ =
       (ofCoconeObjIsoPt (fixedCocone X j)).hom := by
   dsimp only [ofCoconeFixedIso]
@@ -294,4 +310,4 @@ lemma toLastFixed_app_top {j : J} {T X : J ⥤ C}
   rw [toLastFixed, NatTrans.comp_app, toLast_app_top, ofCoconeFixedIso_hom_app_top]
   simp
 
-end HomotopicalAlgebra.Projective.WellOrder
+end CategoryTheory.MorphismProperty.WellOrder

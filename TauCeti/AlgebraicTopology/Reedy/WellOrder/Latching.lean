@@ -16,16 +16,17 @@ The latching object at `t` is the colimit over the strict initial segment below 
 The strict-interval presentation is compared with upstream Reedy latching through one
 equivalence of indexing categories. All functoriality and stability under retracts come from
 `TauCeti.AlgebraicTopology.Reedy.Pair`.
+The declarations in `CategoryTheory.MorphismProperty.WellOrder` are auxiliary API for
+the Reedy factorization and lifting constructions; no model structure is assumed.
 -/
 
--- Later map statements compute objects of these diagram functors and cocones.
-@[expose] public section
+public section
 
 open CategoryTheory Limits MorphismProperty
 
 universe w v u
 
-namespace HomotopicalAlgebra.Projective.WellOrder
+namespace CategoryTheory.MorphismProperty.WellOrder
 
 variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 
@@ -39,6 +40,8 @@ abbrev restrictionMap {S T : J ⥤ C} (φ : S ⟶ T) (t : J) :
   Functor.whiskerLeft _ φ
 
 /-- The strict initial segment as the upstream latching indexing category. -/
+-- The strict-prefix equivalence and its object lemmas compute through this functor.
+@[expose]
 def latchingIndexIioFunctor (j : J) :
     Set.Iio j ⥤ (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory where
   obj s := ⟨Over.mk (homOfLE s.property.le),
@@ -52,6 +55,8 @@ def latchingIndexIioFunctor (j : J) :
   map_comp _ _ := by ext; simp
 
 /-- Recover a strict lower element from an upstream latching index. -/
+-- The strict-prefix equivalence and its object lemmas compute through this inverse.
+@[expose]
 def latchingIndexIioInverse (j : J) :
     (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory ⥤ Set.Iio j where
   obj f := ⟨f.obj.left, lt_of_le_of_ne (leOfHom f.obj.hom) (by
@@ -62,7 +67,17 @@ def latchingIndexIioInverse (j : J) :
   map_id _ := Subsingleton.elim _ _
   map_comp _ _ := Subsingleton.elim _ _
 
+end CategoryTheory.MorphismProperty.WellOrder
+
+namespace CategoryTheory.MorphismProperty
+
+open WellOrder
+
+variable {J : Type w} [LinearOrder J]
+
 /-- The single equivalence identifying strict intervals and upstream latching indices. -/
+-- Later latching-diagram statements need the object values of this equivalence.
+@[expose]
 def latchingIndexIioEquivalence (j : J) :
     Set.Iio j ≌ (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory where
   functor := latchingIndexIioFunctor j
@@ -81,28 +96,13 @@ def latchingIndexIioEquivalence (j : J) :
     ext
     simp [latchingIndexIioFunctor, latchingIndexIioInverse]
 
+/-- Recovering a strict-prefix element and reindexing it gives the original element. -/
 @[simp]
 lemma latchingIndexIioEquivalence_inverse_obj_functor_obj (j : J) (s : Set.Iio j) :
     (latchingIndexIioEquivalence j).inverse.obj
       ((latchingIndexIioEquivalence j).functor.obj s) = s := by
   apply Subtype.ext
   rfl
-
-/-- The strict interval below the top of `Set.Iic j` is the strict interval below `j`. -/
-def iicTopIioEquiv (j : J) : Set.Iio j ≃o Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) where
-  toFun s := ⟨⟨s.val, s.property.le⟩, s.property⟩
-  invFun s := ⟨s.val.val, s.property⟩
-  left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
-  map_rel_iff' := Iff.rfl
-
-/-- Compare upstream latching indices at the top of a closed interval and at its ambient stage. -/
-def iicTopLatchingEquivalence (j : J) :
-    (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory ≌
-    (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory :=
-  ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).symm.trans
-    (iicTopIioEquiv j).symm.equivalence).trans (latchingIndexIioEquivalence j)
 
 /-- Every upstream latching index is the image of its recovered strict-prefix element. -/
 @[simp]
@@ -113,23 +113,30 @@ lemma latchingIndexIioEquivalence_functor_obj_inverse_obj (j : J)
   ext
   rfl
 
-/-- The two strict-prefix diagrams agree componentwise. -/
-def latchingDiagramIioIso (X : J ⥤ C) (j : J) :
-    (latchingIndexIioEquivalence j).functor ⋙ latchingDiagram (⊤ : MorphismProperty J) j ⋙ X ≅
-      restriction X j :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) (by
-    intro a b f
-    simp only [latchingIndexIioEquivalence, latchingIndexIioFunctor, Functor.comp_obj,
-      Functor.comp_map, Iso.refl_hom, Category.comp_id, Category.id_comp]
-    apply congrArg (fun q ↦ X.map q)
-    exact Subsingleton.elim _ _)
+end CategoryTheory.MorphismProperty
 
-@[simp]
-lemma latchingDiagramIioIso_hom_app (X : J ⥤ C) (j : J) (s : Set.Iio j) :
-    (latchingDiagramIioIso X j).hom.app s = 𝟙 _ := rfl
+namespace CategoryTheory.MorphismProperty.WellOrder
 
-@[simp]
-lemma latchingDiagramIioIso_inv_app (X : J ⥤ C) (j : J) (s : Set.Iio j) :
-    (latchingDiagramIioIso X j).inv.app s = 𝟙 _ := rfl
+variable {J : Type w} [LinearOrder J]
 
-end HomotopicalAlgebra.Projective.WellOrder
+/-- The strict interval below the top of `Set.Iic j` is the strict interval below `j`. -/
+-- The closed-interval latching comparison computes through this order equivalence.
+@[expose]
+def iicTopIioEquiv (j : J) : Set.Iio j ≃o Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) where
+  toFun s := ⟨⟨s.val, s.property.le⟩, s.property⟩
+  invFun s := ⟨s.val.val, s.property⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Subtype.ext rfl
+  map_rel_iff' := Iff.rfl
+
+/-- Compare upstream latching indices at the top of a closed interval and at its ambient stage. -/
+-- The closed-interval latching-diagram statement needs the object values of this equivalence.
+@[expose]
+def iicTopLatchingEquivalence (j : J) :
+    (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory ≌
+    (latchingIndex (⊤ : MorphismProperty J) j).FullSubcategory :=
+  ((latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).symm.trans
+    (iicTopIioEquiv j).symm.equivalence).trans (latchingIndexIioEquivalence j)
+
+end CategoryTheory.MorphismProperty.WellOrder

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ModelCategory.Projective.WellOrder.Interval
+public import TauCeti.AlgebraicTopology.Reedy.WellOrder.Interval
 
 /-!
 # Factorizations on initial intervals of a well-order
@@ -14,16 +14,17 @@ A factorization on a subset consists of an intermediate diagram and two natural
 transformations with the prescribed composite. One extension step forms the pushout
 of the previous intermediate latching object and the new source object, factors its
 corner, and appends the result. The explicit corner factorization is retained.
+The declarations in `CategoryTheory.MorphismProperty.WellOrder` are auxiliary API for
+the Reedy factorization and lifting constructions; no model structure is assumed.
 -/
 
--- Later map statements compute objects of these diagram functors and cocones.
-@[expose] public section
+public section
 
 open CategoryTheory Limits MorphismProperty
 
 universe w v u
 
-namespace HomotopicalAlgebra.Projective.WellOrder
+namespace CategoryTheory.MorphismProperty.WellOrder
 
 open SmallObject SuccStruct
 
@@ -33,7 +34,7 @@ variable {J : Type w} [LinearOrder J] {C : Type u} [Category.{v} C]
 abbrev subsetDiagram (X : J ⥤ C) (s : Set J) : s ⥤ C :=
   s.subtypeVal_monotone.functor ⋙ X
 
-lemma subsetDiagram_map (X : J ⥤ C) (s : Set J) {a b : s} (f : a ⟶ b) :
+private lemma subsetDiagram_map (X : J ⥤ C) (s : Set J) {a b : s} (f : a ⟶ b) :
     (subsetDiagram X s).map f = X.map (homOfLE (leOfHom f)) := by
   apply congrArg (fun q ↦ X.map q)
   exact Subsingleton.elim _ _
@@ -64,6 +65,8 @@ lemma fac_app (d : FactorizationOn φ s) (a : s) :
   exact congr_app d.fac a
 
 /-- The cocone over the previous intermediate diagram with point `Y.obj j`. -/
+-- The extension statements need the point of this cocone to compute to `Y.obj j`.
+@[expose]
 def targetCocone (d : FactorizationOn φ (Set.Iio j)) : Cocone d.Z where
   pt := Y.obj j
   ι :=
@@ -76,37 +79,44 @@ def targetCocone (d : FactorizationOn φ (Set.Iio j)) : Cocone d.Z where
         rfl }
 
 /-- A strict lower element regarded as an element below the top of `Set.Iic j`. -/
+-- The appended cocone statement computes its strict-prefix indices through this function.
+@[expose]
 def topIio (s : J) (hs : s < j) : Set.Iio (⟨j, le_rfl⟩ : Set.Iic j) :=
   ⟨⟨s, hs.le⟩, hs⟩
 
 /-- The first factor of a strict-prefix factorization, extended to the top of `Set.Iic j`. -/
+-- Assembly statements about this extended first factor need its component values.
+@[expose]
 noncomputable def topI (d : FactorizationOn φ (Set.Iio j)) :
     iicDiagram X j ⟶ ofCocone (targetCocone d) :=
   toLast d.i (targetCocone d) (φ.app j) (by
     intro s hs
+    -- Unfold `ToLast.Compatible` and the cocone legs of `targetCocone`.
     change X.map (homOfLE hs.le) ≫ φ.app j = d.i.app ⟨s, hs⟩ ≫
       (d.p.app ⟨s, hs⟩ ≫ Y.map (homOfLE hs.le))
     rw [← Category.assoc, fac_app]
     exact φ.naturality (homOfLE hs.le))
 
 @[simp]
-lemma topI_app_top (d : FactorizationOn φ (Set.Iio j)) :
+private lemma topI_app_top (d : FactorizationOn φ (Set.Iio j)) :
     (topI d).app ⟨j, le_rfl⟩ =
       φ.app j ≫ (ofCoconeObjIsoPt (targetCocone d)).inv :=
   toLast_app_top _ _ _ _
 
+section LatchingColimits
+
+variable [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
+  (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
+
 /-- The upstream relative-latching corner at the top of `Set.Iic j`. -/
 noncomputable def corner (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C] :
+ :
     relativeLatchingObj (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ (topI d) ⟶
       (ofCocone (targetCocone d)).obj ⟨j, le_rfl⟩ :=
   MorphismProperty.relativeLatchingMap ⊤ ⟨j, le_rfl⟩ (topI d)
 
 @[simp, reassoc]
-lemma pushout_inl_corner (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C] :
+private lemma pushout_inl_corner (d : FactorizationOn φ (Set.Iio j)) :
     pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
       (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫
         corner d = (topI d).app ⟨j, le_rfl⟩ := by
@@ -114,9 +124,7 @@ lemma pushout_inl_corner (d : FactorizationOn φ (Set.Iio j))
     ⟨j, le_rfl⟩ (topI d)
 
 @[simp, reassoc]
-lemma pushout_inr_corner (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C] :
+private lemma pushout_inr_corner (d : FactorizationOn φ (Set.Iio j)) :
     pushout.inr (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
       (iicDiagram X j) ⟨j, le_rfl⟩) (latchingObjMap ⊤ ⟨j, le_rfl⟩ (topI d)) ≫
         corner d = MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
@@ -125,10 +133,9 @@ lemma pushout_inr_corner (d : FactorizationOn φ (Set.Iio j))
     ⟨j, le_rfl⟩ (topI d)
 
 /-- The cocone appended after factoring the upstream corner. -/
-@[implicit_reducible]
+-- The extension statements need the point of this cocone to compute to the factorization object.
+@[expose, implicit_reducible]
 noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) : Cocone d.Z where
   pt := hf.Z
   ι :=
@@ -155,12 +162,11 @@ noncomputable def newCocone (d : FactorizationOn φ (Set.Iio j))
           ofCocone (targetCocone d)).map g = (ofCocone (targetCocone d)).map
             (homOfLE (leOfHom f)) := rfl
         simp only [hm] at h
-        convert h using 1 <;> simp only [Category.assoc, Category.comp_id] <;> rfl }
+        convert h using 1 <;> simp only [Category.assoc, Category.comp_id]
+        all_goals apply Eq.refl }
 
 /-- Compatibility of the first map with the appended cocone. -/
 lemma compatible_i (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) :
     ToLast.Compatible d.i (newCocone d hf)
       (pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
@@ -168,6 +174,7 @@ lemma compatible_i (d : FactorizationOn φ (Set.Iio j))
   intro s hs
   let u := (latchingIndexIioEquivalence (J := Set.Iic j) ⟨j, le_rfl⟩).functor.obj
     (topIio s hs)
+  -- Unfold `ToLast.Compatible` and the map of `iicDiagram`.
   change (iicDiagram X j).map u.obj.hom ≫ _ = _
   rw [← MorphismProperty.ι_latchingMap (W := ⊤) (X := iicDiagram X j) (j := ⟨j, le_rfl⟩) u]
   slice_lhs 2 3 => rw [pushout.condition]
@@ -182,9 +189,8 @@ lemma compatible_i (d : FactorizationOn φ (Set.Iio j))
   simp only [Category.assoc]
 
 /-- The second corner leg computes the old second factor at every earlier stage. -/
-lemma inr_corner_comp (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C] (s : J) (hs : s < j) :
+private lemma inr_corner_comp (d : FactorizationOn φ (Set.Iio j))
+ (s : J) (hs : s < j) :
     (ofCoconeObjIso (targetCocone d) s hs).inv ≫
       colimit.ι (latchingDiagram (⊤ : MorphismProperty (Set.Iic j)) ⟨j, le_rfl⟩ ⋙
         ofCocone (targetCocone d))
@@ -196,6 +202,7 @@ lemma inr_corner_comp (d : FactorizationOn φ (Set.Iio j))
     (targetCocone d).ι.app ⟨s, hs⟩ := by
   dsimp [latchingIndexIioEquivalence, latchingIndexIioFunctor, topIio]
   simp only [pushout_inr_corner_assoc, MorphismProperty.ι_latchingMap_assoc]
+  -- Unfold `ofCocone` and `targetCocone` in the map to the last vertex.
   change (ofCoconeObjIso (targetCocone d) s hs).inv ≫
     (ofCocone (targetCocone d)).map (homOfLE hs.le) ≫
       (ofCoconeObjIsoPt (targetCocone d)).hom = _
@@ -204,8 +211,6 @@ lemma inr_corner_comp (d : FactorizationOn φ (Set.Iio j))
 
 /-- Compatibility of the second map with the appended cocone. -/
 lemma compatible_p (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) :
     FromLast.Compatible d.p (newCocone d hf)
       (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) := by
@@ -228,8 +233,6 @@ lemma compatible_p (d : FactorizationOn φ (Set.Iio j))
 
 /-- The first natural transformation in an extension. -/
 noncomputable abbrev extendI (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) :=
   toLast d.i (newCocone d hf)
     (pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
@@ -238,31 +241,23 @@ noncomputable abbrev extendI (d : FactorizationOn φ (Set.Iio j))
 
 /-- The second natural transformation in an extension. -/
 noncomputable abbrev extendP (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) :=
   fromLast d.p (newCocone d hf)
     (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) (compatible_p d hf)
 
 lemma extendI_app_of_lt (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) (s : J) (hs : s < j) :
     (extendI d hf).app ⟨s, hs.le⟩ = d.i.app ⟨s, hs⟩ ≫
       (ofCoconeObjIso (newCocone d hf) s hs).inv :=
   toLast_app_of_lt _ _ _ _ _ _
 
 lemma extendP_app_of_lt (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) (s : J) (hs : s < j) :
     (extendP d hf).app ⟨s, hs.le⟩ = (ofCoconeObjIso (newCocone d hf) s hs).hom ≫
       d.p.app ⟨s, hs⟩ :=
   fromLast_app_of_lt _ _ _ _ _ _
 
 lemma extendI_app_top (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) :
     (extendI d hf).app ⟨j, by simp⟩ =
       (pushout.inl (MorphismProperty.latchingMap (⊤ : MorphismProperty (Set.Iic j))
@@ -271,8 +266,6 @@ lemma extendI_app_top (d : FactorizationOn φ (Set.Iio j))
   toLast_app_top _ _ _ _
 
 lemma extendP_app_top (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) :
     (extendP d hf).app ⟨j, by simp⟩ = (ofCoconeObjIsoPt (newCocone d hf)).hom ≫
       (hf.p ≫ (ofCoconeObjIsoPt (targetCocone d)).hom) :=
@@ -280,8 +273,6 @@ lemma extendP_app_top (d : FactorizationOn φ (Set.Iio j))
 
 /-- Add the stage `j` using a chosen factorization of its upstream corner. -/
 noncomputable abbrev extend (d : FactorizationOn φ (Set.Iio j))
-    [HasColimitsOfShape (latchingIndex (⊤ : MorphismProperty (Set.Iic j))
-      (⟨j, le_rfl⟩ : Set.Iic j)).FullSubcategory C] [HasPushouts C]
     (hf : MapFactorizationData I J' (corner d)) : FactorizationOn φ (Set.Iic j) where
   Z := ofCocone (newCocone d hf)
   i := extendI d hf
@@ -323,6 +314,8 @@ noncomputable abbrev extend (d : FactorizationOn φ (Set.Iio j))
               (ofCoconeObjIsoPt (targetCocone d)).inv_hom_id).trans
                 (Category.comp_id _)
 
+end LatchingColimits
+
 end FactorizationOn
 
-end HomotopicalAlgebra.Projective.WellOrder
+end CategoryTheory.MorphismProperty.WellOrder
