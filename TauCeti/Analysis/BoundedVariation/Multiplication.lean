@@ -12,8 +12,8 @@ import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
 /-!
 # Multiplication of a function of bounded variation by a smooth function
 
-Let `Ω` be an open set of a finite-dimensional real inner product space `E`. For a smooth `χ`
-with `|χ| ≤ c`, this file bounds the total variation of `χ u` by
+Let `Ω` and `Ω'` be open sets of a finite-dimensional real inner product space `E`. For `χ` smooth
+on `Ω'` with `|χ| ≤ c` there, this file bounds the total variation of `χ u` by
 
 `|D(χ u)|(Ω') ≤ c |Du|(Ω) + ∫_{Ω'} ‖Dχ‖ |u|`
 
@@ -21,11 +21,12 @@ whenever `tsupport χ ∩ Ω' ⊆ Ω`, by the product rule `div (χ φ) = χ div
 fields. With a smooth cutoff supported in `Ω` and `Ω'` the whole space, this turns a function of
 bounded variation on `Ω` into one of bounded variation on the whole space.
 
-If moreover `‖Dχ‖ ≤ c'` on `Ω`, then `|D(χ u)|(Ω) ≤ c |Du|(Ω) + c' ‖u‖_{L¹(Ω)}`, so multiplication
-by `χ` preserves `TauCeti.MemBV μ Ω`. On almost-everywhere classes it is a bounded linear operator
-on the Banach space `TauCeti.BV μ Ω`, of norm at most `c + c'`, and it commutes with restriction to
-open subsets. Such multiplications localize BV functions by partitions of unity, for instance near
-the boundary of a domain.
+If moreover `‖Dχ‖ ≤ c'` on `Ω' ∩ Ω`, then `|D(χ u)|(Ω') ≤ c |Du|(Ω) + c' ‖u‖_{L¹(Ω)}`. For
+`Ω' = Ω` this shows that multiplication by `χ` preserves `TauCeti.MemBV μ Ω`. On almost-everywhere
+classes it is a bounded linear operator on the Banach space `TauCeti.BV μ Ω`, of norm at most
+`c + c'`, and it commutes with restriction to open subsets. The operator is additive and
+multiplicative in `χ`, and depends only on the values of `χ` on `Ω`. Such multiplications localize
+BV functions by partitions of unity, for instance near the boundary of a domain.
 
 ## Main results
 
@@ -34,11 +35,13 @@ the boundary of a domain.
 * `TauCeti.totalVariationOn_top_mul_le`: the variation on the whole space of `χ u` for a smooth
   cutoff `χ` supported in `Ω` with bounded derivative.
 * `TauCeti.totalVariationOn_mul_le_of_norm_fderiv_le`: the bound
-  `|D(χ u)|(Ω) ≤ c |Du|(Ω) + c' ‖u‖_{L¹(Ω)}` when `‖Dχ‖ ≤ c'` on `Ω`.
+  `|D(χ u)|(Ω') ≤ c |Du|(Ω) + c' ‖u‖_{L¹(Ω)}` when `‖Dχ‖ ≤ c'` on `Ω' ∩ Ω`.
 * `TauCeti.MemBV.mul_left`: multiplication by a smooth function with bounded values and bounded
   derivative preserves BV membership.
 * `TauCeti.BV.mulL`: multiplication by such a function as a continuous linear operator on
   `TauCeti.BV μ Ω`, with `TauCeti.BV.norm_mulL_le` bounding its norm by `c + c'`.
+* `TauCeti.BV.mulL_one`, `TauCeti.BV.mulL_add`, `TauCeti.BV.mulL_sum`, `TauCeti.BV.mulL_mulL`: the
+  dependence of the operator on the multiplier.
 
 ## References
 
@@ -58,15 +61,15 @@ open scoped ENNReal ContDiff Distributions
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {Ω : Opens E} {u : E → ℝ}
 
-/-- **Multiplication by a smooth function.** Let `χ` be smooth with `|χ| ≤ c`, and let `Ω'` be an
-open set with `tsupport χ ∩ Ω' ⊆ Ω`. Every `u` locally integrable on `Ω` satisfies
+/-- **Multiplication by a smooth function.** Let `Ω'` be an open set, and let `χ` be smooth on
+`Ω'` with `|χ| ≤ c` there and `tsupport χ ∩ Ω' ⊆ Ω`. Every `u` locally integrable on `Ω` satisfies
 
 `|D(χ u)|(Ω') ≤ c |Du|(Ω) + ∫_{Ω'} ‖Dχ‖ |u|`.
 
 For `Ω' = Ω` this is the Leibniz bound on `Ω`. For a cutoff with `tsupport χ ⊆ Ω` and `Ω'` the
 whole space, it bounds the variation on the whole space of `χ u`, which vanishes off `Ω`. -/
-theorem totalVariationOn_mul_le {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {c : ℝ}
-    (hχc : ∀ x, |χ x| ≤ c) {Ω' : Opens E} (hΩ' : tsupport χ ∩ Ω' ⊆ Ω)
+theorem totalVariationOn_mul_le {χ : E → ℝ} {Ω' : Opens E} (hχ : ContDiffOn ℝ ∞ χ Ω') {c : ℝ}
+    (hχc : ∀ x ∈ Ω', |χ x| ≤ c) (hΩ' : tsupport χ ∩ Ω' ⊆ Ω)
     (hu : LocallyIntegrableOn u Ω μ) :
     totalVariationOn μ Ω' (χ * u) ≤
       ENNReal.ofReal c * totalVariationOn μ Ω u + ∫⁻ x in Ω', ‖fderiv ℝ χ x‖ₑ * ‖u x‖ₑ ∂μ := by
@@ -93,7 +96,7 @@ theorem totalVariationOn_mul_le {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {c 
         refine (ENNReal.ofReal_le_ofReal ?_).trans ENNReal.ofReal_add_le
         linarith [neg_abs_le (∫ x, a x * u x ∂μ)]
     _ ≤ _ := add_le_add ((ENNReal.ofReal_le_ofReal (le_abs_self _)).trans
-          (ofReal_abs_integral_le_ofReal_mul_totalVariationOn χφ hχφ)) hrem
+          (by simpa using ofReal_abs_integral_le_ofReal_mul_totalVariationOn χφ hχφ)) hrem
 
 /-- The variation of a smooth splice is at most the sum of the variations of the two functions
 on their respective open regions, plus the derivative of the cutoff weighted by their difference.
@@ -106,12 +109,13 @@ theorem totalVariationOn_splice_le {a b χ : E → ℝ} {W Wi Wo : Opens E}
       totalVariationOn μ Wi b + totalVariationOn μ Wo a +
         ∫⁻ x in W, ‖fderiv ℝ χ x‖ₑ * ‖b x - a x‖ₑ ∂μ := by
   refine totalVariationOn_le_iff.2 fun φ hφ ↦ ?_
-  obtain ⟨ψi, ηi, _, hψi, hηi, hdivi⟩ := φ.exists_divergenceCLM_smul_eq hφ hχ
-    (fun x ↦ by rw [abs_of_nonneg (hχ₀ x)]; exact hχ₁ x) hWi
+  obtain ⟨ψi, ηi, _, hψi, hηi, hdivi⟩ := φ.exists_divergenceCLM_smul_eq hφ hχ.contDiffOn
+    (fun x _ ↦ by rw [abs_of_nonneg (hχ₀ x)]; exact hχ₁ x) hWi
   obtain ⟨ψo, ηo, _, hψo, hηo, hdivo⟩ := φ.exists_divergenceCLM_smul_eq hφ
-    (contDiff_const.sub hχ) (fun x ↦ by
+    (contDiff_const.sub hχ).contDiffOn (fun x _ ↦ by
       rw [abs_of_nonneg (sub_nonneg.mpr (hχ₁ x))]
       exact sub_le_self _ (hχ₀ x)) hWo
+  rw [max_eq_left zero_le_one] at hψi hψo
   have hηneg (x : E) : ηo x = -ηi x := by
     rw [hηo, fderiv_const_sub, neg_apply, hηi]
   have hintb (ψ : 𝓓(Wi, ℝ)) : Integrable (fun x ↦ ψ x * b x) μ := by
@@ -151,6 +155,29 @@ theorem totalVariationOn_splice_le {a b χ : E → ℝ} {W Wi Wo : Opens E}
         (ofReal_integral_le_totalVariationOn ψi hψi)
         (ofReal_integral_le_totalVariationOn ψo hψo))) hrem)
 
+/-- **Multiplication by a smooth function with bounded derivative.** Let `Ω'` be an open set, and
+let `χ` be smooth on `Ω'` with `|χ| ≤ c` there, `tsupport χ ∩ Ω' ⊆ Ω`, and `‖Dχ‖ ≤ c'` on
+`Ω' ∩ Ω`. Every `u` locally integrable on `Ω` satisfies
+
+`|D(χ u)|(Ω') ≤ c |Du|(Ω) + c' ‖u‖_{L¹(Ω)}`. -/
+theorem totalVariationOn_mul_le_of_norm_fderiv_le {χ : E → ℝ} {Ω' : Opens E}
+    (hχ : ContDiffOn ℝ ∞ χ Ω') {c c' : ℝ} (hχc : ∀ x ∈ Ω', |χ x| ≤ c)
+    (hΩ' : tsupport χ ∩ Ω' ⊆ Ω) (hdχ : ∀ x ∈ Ω' ⊓ Ω, ‖fderiv ℝ χ x‖ ≤ c')
+    (hu : LocallyIntegrableOn u Ω μ) :
+    totalVariationOn μ Ω' (χ * u) ≤
+      ENNReal.ofReal c * totalVariationOn μ Ω u + ENNReal.ofReal c' * ∫⁻ x in Ω, ‖u x‖ₑ ∂μ := by
+  refine (totalVariationOn_mul_le hχ hχc hΩ' hu).trans (add_le_add le_rfl ?_)
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    ← lintegral_indicator Ω.isOpen.measurableSet]
+  refine (setLIntegral_mono_ae' Ω'.isOpen.measurableSet (ae_of_all _ fun x hx' => ?_)).trans
+    (setLIntegral_le_lintegral (Ω' : Set E) _)
+  by_cases hx : x ∈ (Ω : Set E)
+  · rw [indicator_of_mem hx, ← ofReal_norm]
+    exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hdχ x ⟨hx', hx⟩)) le_rfl
+  · have h0 : fderiv ℝ χ x = 0 :=
+      image_eq_zero_of_notMem_tsupport fun hmem => hx (hΩ' ⟨tsupport_fderiv_subset ℝ hmem, hx'⟩)
+    rw [indicator_of_notMem hx, h0, ← ofReal_norm, norm_zero, ENNReal.ofReal_zero, zero_mul]
+
 /-- **Variation of a cut-off function on the whole space.** If `χ` is smooth with `|χ| ≤ c`,
 `‖Dχ‖ ≤ C` and `tsupport χ ⊆ Ω`, then every `u` locally integrable on `Ω` satisfies
 `|D(χ u)|(E) ≤ c |Du|(Ω) + C ∫_Ω |u|`. -/
@@ -158,53 +185,23 @@ theorem totalVariationOn_top_mul_le {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
     (hχc : ∀ x, |χ x| ≤ c) (hχΩ : tsupport χ ⊆ Ω) {C : ℝ} (hC : ∀ x, ‖fderiv ℝ χ x‖ ≤ C)
     (hu : LocallyIntegrableOn u Ω μ) :
     totalVariationOn μ ⊤ (χ * u) ≤
-      ENNReal.ofReal c * totalVariationOn μ Ω u + ENNReal.ofReal C * ∫⁻ x in Ω, ‖u x‖ₑ ∂μ := by
-  refine (totalVariationOn_mul_le hχ hχc (Ω' := ⊤) (by simpa using hχΩ) hu).trans
-    (add_le_add le_rfl ?_)
-  rw [Opens.coe_top, Measure.restrict_univ, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    ← lintegral_indicator Ω.isOpen.measurableSet]
-  refine lintegral_mono fun x => ?_
-  by_cases hx : x ∈ (Ω : Set E)
-  · rw [indicator_of_mem hx, ← ofReal_norm]
-    exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hC x)) le_rfl
-  · have h0 : fderiv ℝ χ x = 0 :=
-      image_eq_zero_of_notMem_tsupport fun hmem => hx (hχΩ (tsupport_fderiv_subset ℝ hmem))
-    rw [indicator_of_notMem hx, h0, ← ofReal_norm, norm_zero, ENNReal.ofReal_zero, zero_mul]
+      ENNReal.ofReal c * totalVariationOn μ Ω u + ENNReal.ofReal C * ∫⁻ x in Ω, ‖u x‖ₑ ∂μ :=
+  totalVariationOn_mul_le_of_norm_fderiv_le hχ.contDiffOn (fun x _ => hχc x)
+    (inter_subset_left.trans hχΩ) (fun x _ => hC x) hu
 
-omit [FiniteDimensional ℝ E] in
-/-- On `Ω`, the weight `‖Dχ‖` of the remainder term is at most `c'` when `‖Dχ‖ ≤ c'` there. -/
-private theorem setLIntegral_enorm_fderiv_mul_le {χ : E → ℝ} {c' : ℝ}
-    (hdχ : ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c') :
-    ∫⁻ x in Ω, ‖fderiv ℝ χ x‖ₑ * ‖u x‖ₑ ∂μ ≤ ENNReal.ofReal c' * ∫⁻ x in Ω, ‖u x‖ₑ ∂μ := by
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine setLIntegral_mono_ae' Ω.isOpen.measurableSet (ae_of_all _ fun x hx => ?_)
-  rw [← ofReal_norm]
-  exact mul_le_mul' (ENNReal.ofReal_le_ofReal (hdχ x hx)) le_rfl
-
-/-- **Multiplication by a smooth function with bounded derivative.** If `χ` is smooth with
-`|χ| ≤ c`, and `‖Dχ‖ ≤ c'` on `Ω`, then every `u` locally integrable on `Ω` satisfies
-
-`|D(χ u)|(Ω) ≤ c |Du|(Ω) + c' ‖u‖_{L¹(Ω)}`. -/
-theorem totalVariationOn_mul_le_of_norm_fderiv_le {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {c c' : ℝ}
-    (hχc : ∀ x, |χ x| ≤ c) (hdχ : ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c')
-    (hu : LocallyIntegrableOn u Ω μ) :
-    totalVariationOn μ Ω (χ * u) ≤
-      ENNReal.ofReal c * totalVariationOn μ Ω u + ENNReal.ofReal c' * ∫⁻ x in Ω, ‖u x‖ₑ ∂μ :=
-  (totalVariationOn_mul_le hχ hχc inter_subset_right hu).trans
-    (add_le_add le_rfl (setLIntegral_enorm_fderiv_mul_le hdχ))
-
-/-- **Multiplication by a smooth function preserves BV.** If `χ` is smooth and bounded, and its
-derivative is bounded on `Ω`, then `χ u` belongs to `BV(Ω)` whenever `u` does. -/
-theorem MemBV.mul_left {χ : E → ℝ} (hu : MemBV μ Ω u) (hχ : ContDiff ℝ ∞ χ)
-    (hχb : ∃ c, ∀ x, |χ x| ≤ c) (hdχb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c') :
+/-- **Multiplication by a smooth function preserves BV.** If `χ` is smooth on `Ω`, and `χ`
+and its derivative are bounded on `Ω`, then `χ u` belongs to `BV(Ω)` whenever `u` does. -/
+theorem MemBV.mul_left {χ : E → ℝ} (hu : MemBV μ Ω u) (hχ : ContDiffOn ℝ ∞ χ Ω)
+    (hχb : ∃ c, ∀ x ∈ Ω, |χ x| ≤ c) (hdχb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c') :
     MemBV μ Ω (χ * u) := by
   obtain ⟨c, hχc⟩ := hχb
   obtain ⟨c', hdχ⟩ := hdχb
   refine memBV_iff.mpr ⟨?_, ?_⟩
-  · exact hu.integrableOn.bdd_mul hχ.continuous.aestronglyMeasurable
-      (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hχc x))
-  · refine (totalVariationOn_mul_le_of_norm_fderiv_le hχ hχc hdχ
-      hu.integrableOn.locallyIntegrableOn).trans_lt ?_
+  · exact hu.integrableOn.bdd_mul (hχ.continuousOn.aestronglyMeasurable Ω.isOpen.measurableSet)
+      (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx =>
+        (Real.norm_eq_abs _).trans_le (hχc x hx))
+  · refine (totalVariationOn_mul_le_of_norm_fderiv_le hχ hχc inter_subset_right
+      (fun x hx => hdχ x hx.2) hu.integrableOn.locallyIntegrableOn).trans_lt ?_
     exact ENNReal.add_lt_top.mpr ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top
       hu.totalVariationOn_lt_top, ENNReal.mul_lt_top ENNReal.ofReal_lt_top
       hu.integrableOn.hasFiniteIntegral⟩
@@ -213,26 +210,26 @@ namespace BV
 
 variable {χ : E → ℝ} {c c' : ℝ}
 
-/-- The BV norm of `χ u` is at most `(c + c') ‖u‖` when `|χ| ≤ c`, and `0 ≤ c'` bounds `‖Dχ‖` on
-`Ω`. -/
-private theorem norm_ofFunction_mul_le (hχ : ContDiff ℝ ∞ χ) (hχc : ∀ x, |χ x| ≤ c)
-    (hdχ : ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c') (hc' : 0 ≤ c') (u : BV μ Ω)
+/-- The BV norm of `χ u` is at most `(c + c') ‖u‖` when `0 ≤ c` bounds `|χ|` and `0 ≤ c'` bounds
+`‖Dχ‖` on `Ω`. -/
+private theorem norm_ofFunction_mul_le (hχ : ContDiffOn ℝ ∞ χ Ω) (hχc : ∀ x ∈ Ω, |χ x| ≤ c)
+    (hdχ : ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c') (hc : 0 ≤ c) (hc' : 0 ≤ c') (u : BV μ Ω)
     (hχu : MemBV μ Ω (χ * (u : E → ℝ))) :
     ‖ofFunction (χ * (u : E → ℝ)) hχu‖ ≤ (c + c') * ‖u‖ := by
-  have hc : 0 ≤ c := (abs_nonneg _).trans (hχc 0)
   set a := ∫ x in Ω, ‖u x‖ ∂μ
   have hL1u : ‖u.toL1‖ = a := L1.norm_eq_integral_norm _
   have hL1 : ‖(ofFunction (χ * (u : E → ℝ)) hχu).toL1‖ ≤ c * a := by
     rw [toL1_ofFunction, L1.norm_of_fun_eq_integral_norm, ← integral_const_mul]
-    refine integral_mono hχu.integrableOn.norm (u.integrableOn.norm.const_mul c) fun x => ?_
+    refine setIntegral_mono_on hχu.integrableOn.norm (u.integrableOn.norm.const_mul c)
+      Ω.isOpen.measurableSet fun x hx => ?_
     rw [Pi.mul_apply, norm_mul, Real.norm_eq_abs (χ x)]
-    exact mul_le_mul_of_nonneg_right (hχc x) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_right (hχc x hx) (norm_nonneg _)
   have hlint : ∫⁻ x in Ω, ‖u x‖ₑ ∂μ = ENNReal.ofReal a :=
     (ofReal_integral_norm_eq_lintegral_eNorm u.integrableOn).symm
   have hvar : (totalVariationOn μ Ω (ofFunction (χ * (u : E → ℝ)) hχu)).toReal ≤
       c * (totalVariationOn μ Ω u).toReal + c' * a := by
-    have hbound := totalVariationOn_mul_le_of_norm_fderiv_le (μ := μ) hχ hχc hdχ
-      u.integrableOn.locallyIntegrableOn
+    have hbound := totalVariationOn_mul_le_of_norm_fderiv_le (μ := μ) hχ hχc inter_subset_right
+      (fun x hx => hdχ x hx.2) u.integrableOn.locallyIntegrableOn
     rw [hlint] at hbound
     rw [totalVariationOn_ofFunction]
     have htv := u.totalVariationOn_lt_top.ne
@@ -245,10 +242,10 @@ private theorem norm_ofFunction_mul_le (hχ : ContDiff ℝ ∞ χ) (hχc : ∀ x
   nlinarith
 
 /-- **Multiplication by a smooth function** as a continuous linear operator on `BV(Ω)`: the class
-of `u` goes to the class of `χ u`, for `χ` smooth and bounded with derivative bounded on `Ω`. Its
-norm is at most `c + c'` when `|χ| ≤ c` and `0 ≤ c'` bounds `‖Dχ‖` on `Ω`
+of `u` goes to the class of `χ u`, for `χ` smooth on `Ω` with `χ` and `Dχ` bounded there. Its norm
+is at most `c + c'` when `0 ≤ c` bounds `|χ|` and `0 ≤ c'` bounds `‖Dχ‖` on `Ω`
 (`TauCeti.BV.norm_mulL_le`). -/
-def mulL (hχ : ContDiff ℝ ∞ χ) (hχb : ∃ c, ∀ x, |χ x| ≤ c)
+def mulL (hχ : ContDiffOn ℝ ∞ χ Ω) (hχb : ∃ c, ∀ x ∈ Ω, |χ x| ≤ c)
     (hdχb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c') : BV μ Ω →L[ℝ] BV μ Ω :=
   LinearMap.mkContinuousOfExistsBound
     { toFun u := ofFunction (χ * (u : E → ℝ)) (u.memBV.mul_left hχ hχb hdχb)
@@ -272,10 +269,11 @@ def mulL (hχ : ContDiff ℝ ∞ χ) (hχb : ∃ c, ∀ x, |χ x| ≤ c)
         rw [h₁, h₂, h₃, h₄, mul_left_comm] } <| by
     obtain ⟨c, hχc⟩ := hχb
     obtain ⟨c', hdχ⟩ := hdχb
-    exact ⟨c + max c' 0, fun u => norm_ofFunction_mul_le hχ hχc
-      (fun x hx => (hdχ x hx).trans (le_max_left _ _)) (le_max_right _ _) u _⟩
+    exact ⟨max c 0 + max c' 0, fun u => norm_ofFunction_mul_le hχ
+      (fun x hx => (hχc x hx).trans (le_max_left _ _))
+      (fun x hx => (hdχ x hx).trans (le_max_left _ _)) (le_max_right _ _) (le_max_right _ _) u _⟩
 
-variable {hχ : ContDiff ℝ ∞ χ} {hχb : ∃ c, ∀ x, |χ x| ≤ c}
+variable {hχ : ContDiffOn ℝ ∞ χ Ω} {hχb : ∃ c, ∀ x ∈ Ω, |χ x| ≤ c}
   {hdχb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c'}
 
 /-- The class `mulL hχ hχb hdχb u` is represented by `χ u` almost everywhere on `Ω`. -/
@@ -301,18 +299,92 @@ theorem mulL_ofFunction (u : E → ℝ) (hu : MemBV μ Ω u) :
     with x h₁ h₂
   rw [h₂, Pi.mul_apply, Pi.mul_apply, h₁]
 
-/-- **Multiplication by a smooth function is bounded on `BV(Ω)`.** If `|χ| ≤ c` and `0 ≤ c'`
-bounds `‖Dχ‖` on `Ω`, multiplication by `χ` has operator norm at most `c + c'`. -/
-theorem norm_mulL_le (hχc : ∀ x, |χ x| ≤ c) (hdχ : ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c')
-    (hc' : 0 ≤ c') : ‖mulL (μ := μ) hχ hχb hdχb‖ ≤ c + c' :=
-  ContinuousLinearMap.opNorm_le_bound _ (add_nonneg ((abs_nonneg _).trans (hχc 0)) hc')
-    fun u => norm_ofFunction_mul_le hχ hχc hdχ hc' u _
+/-- The total variation of the class `mulL hχ hχb hdχb u` is that of the product `χ u`. -/
+@[simp]
+theorem totalVariationOn_mulL (u : BV μ Ω) :
+    totalVariationOn μ Ω (mulL hχ hχb hdχb u) = totalVariationOn μ Ω (χ * (u : E → ℝ)) :=
+  totalVariationOn_congr_ae (coeFn_mulL u)
+
+/-- **Multiplication by a smooth function is bounded on `BV(Ω)`.** If `0 ≤ c` bounds `|χ|` and
+`0 ≤ c'` bounds `‖Dχ‖` on `Ω`, multiplication by `χ` has operator norm at most `c + c'`. -/
+theorem norm_mulL_le (hχc : ∀ x ∈ Ω, |χ x| ≤ c) (hdχ : ∀ x ∈ Ω, ‖fderiv ℝ χ x‖ ≤ c')
+    (hc : 0 ≤ c) (hc' : 0 ≤ c') : ‖mulL (μ := μ) hχ hχb hdχb‖ ≤ c + c' :=
+  ContinuousLinearMap.opNorm_le_bound _ (add_nonneg hc hc')
+    fun u => norm_ofFunction_mul_le hχ hχc hdχ hc hc' u _
+
+section Multiplier
+
+variable {χ₁ χ₂ : E → ℝ}
+  {hχ₁ : ContDiffOn ℝ ∞ χ₁ Ω} {hχb₁ : ∃ c, ∀ x ∈ Ω, |χ₁ x| ≤ c}
+  {hdχb₁ : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ χ₁ x‖ ≤ c'}
+  {hχ₂ : ContDiffOn ℝ ∞ χ₂ Ω} {hχb₂ : ∃ c, ∀ x ∈ Ω, |χ₂ x| ≤ c}
+  {hdχb₂ : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ χ₂ x‖ ≤ c'}
+
+/-- Multiplication by `χ` depends only on the values of `χ` on `Ω`. -/
+theorem mulL_congr (h : EqOn χ₁ χ₂ Ω) :
+    mulL (μ := μ) hχ₁ hχb₁ hdχb₁ = mulL hχ₂ hχb₂ hdχb₂ := by
+  ext1 u
+  refine (mulL_eq_iff _ _).mpr ?_
+  filter_upwards [coeFn_mulL (hχ := hχ₂) (hχb := hχb₂) (hdχb := hdχb₂) u,
+    ae_restrict_mem Ω.isOpen.measurableSet] with x hx hxΩ
+  rw [hx, Pi.mul_apply, Pi.mul_apply, h hxΩ]
+
+/-- Multiplication by the constant function `1` is the identity. -/
+@[simp]
+theorem mulL_one {hχ : ContDiffOn ℝ ∞ (1 : E → ℝ) Ω} {hχb : ∃ c, ∀ x ∈ Ω, |(1 : E → ℝ) x| ≤ c}
+    {hdχb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ (1 : E → ℝ) x‖ ≤ c'} :
+    mulL hχ hχb hdχb = ContinuousLinearMap.id ℝ (BV μ Ω) := by
+  ext1 u
+  exact (mulL_eq_iff _ _).mpr (by simp)
+
+/-- Multiplication by `χ₁ + χ₂` is the sum of the multiplications by `χ₁` and `χ₂`. -/
+theorem mulL_add {hχ : ContDiffOn ℝ ∞ (χ₁ + χ₂) Ω} {hχb : ∃ c, ∀ x ∈ Ω, |(χ₁ + χ₂) x| ≤ c}
+    {hdχb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ (χ₁ + χ₂) x‖ ≤ c'} :
+    mulL (μ := μ) hχ hχb hdχb = mulL hχ₁ hχb₁ hdχb₁ + mulL hχ₂ hχb₂ hdχb₂ := by
+  ext1 u
+  refine (mulL_eq_iff _ _).mpr ?_
+  filter_upwards [coeFn_add (mulL hχ₁ hχb₁ hdχb₁ u) (mulL hχ₂ hχb₂ hdχb₂ u),
+    coeFn_mulL (hχ := hχ₁) (hχb := hχb₁) (hdχb := hdχb₁) u,
+    coeFn_mulL (hχ := hχ₂) (hχb := hχb₂) (hdχb := hdχb₂) u] with x h h₁ h₂
+  rw [add_apply, h, Pi.add_apply, h₁, h₂, add_mul, Pi.add_apply]
+
+/-- Multiplication by a finite sum of functions is the sum of the multiplications. -/
+theorem mulL_sum {ι : Type*} (s : Finset ι) {χ : ι → E → ℝ}
+    {hχ : ∀ i, ContDiffOn ℝ ∞ (χ i) Ω} {hχb : ∀ i, ∃ c, ∀ x ∈ Ω, |χ i x| ≤ c}
+    {hdχb : ∀ i, ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ (χ i) x‖ ≤ c'}
+    {hs : ContDiffOn ℝ ∞ (∑ i ∈ s, χ i) Ω} {hsb : ∃ c, ∀ x ∈ Ω, |(∑ i ∈ s, χ i) x| ≤ c}
+    {hdsb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ (∑ i ∈ s, χ i) x‖ ≤ c'} :
+    mulL (μ := μ) hs hsb hdsb = ∑ i ∈ s, mulL (hχ i) (hχb i) (hdχb i) := by
+  ext1 u
+  refine (mulL_eq_iff _ _).mpr ?_
+  have hsum : ((∑ i ∈ s, mulL (hχ i) (hχb i) (hdχb i) u : BV μ Ω) : E → ℝ)
+      =ᵐ[μ.restrict Ω] (∑ i ∈ s, χ i) * (u : E → ℝ) := by
+    clear hs hsb hdsb
+    induction s using Finset.cons_induction with
+    | empty => simpa using coeFn_zero (μ := μ) (Ω := Ω)
+    | cons i s hi ih =>
+      rw [Finset.sum_cons, Finset.sum_cons, add_mul]
+      exact (coeFn_add (mulL (hχ i) (hχb i) (hdχb i) u) _).trans ((coeFn_mulL u).add ih)
+  rw [sum_apply]
+  exact hsum.symm
+
+/-- Multiplying by `χ₂` and then by `χ₁` is multiplication by `χ₁ * χ₂`. -/
+theorem mulL_mulL {hχ : ContDiffOn ℝ ∞ (χ₁ * χ₂) Ω} {hχb : ∃ c, ∀ x ∈ Ω, |(χ₁ * χ₂) x| ≤ c}
+    {hdχb : ∃ c', ∀ x ∈ Ω, ‖fderiv ℝ (χ₁ * χ₂) x‖ ≤ c'} (u : BV μ Ω) :
+    mulL hχ₁ hχb₁ hdχb₁ (mulL hχ₂ hχb₂ hdχb₂ u) = mulL hχ hχb hdχb u := by
+  refine (mulL_eq_iff _ _).mpr ?_
+  filter_upwards [coeFn_mulL (hχ := hχ₂) (hχb := hχb₂) (hdχb := hdχb₂) u,
+    coeFn_mulL (hχ := hχ) (hχb := hχb) (hdχb := hdχb) u] with x h₂ h
+  rw [h, Pi.mul_apply, h₂, Pi.mul_apply, Pi.mul_apply, Pi.mul_apply, mul_assoc]
+
+end Multiplier
 
 /-- Multiplication by `χ` commutes with restriction to an open subset. -/
 @[simp]
 theorem restrictL_mulL {U : Opens E} (hU : U ≤ Ω) (u : BV μ Ω) :
     restrictL hU (mulL hχ hχb hdχb u) =
-      mulL hχ hχb (hdχb.imp fun _ h x hx => h x (hU hx)) (restrictL hU u) := by
+      mulL (hχ.mono hU) (hχb.imp fun _ h x hx => h x (hU hx))
+        (hdχb.imp fun _ h x hx => h x (hU hx)) (restrictL hU u) := by
   refine ((restrictL_eq_iff _ _ _).mpr ?_)
   filter_upwards [coeFn_mulL (restrictL hU u), coeFn_restrictL hU u,
     ae_restrict_of_ae_restrict_of_subset hU (coeFn_mulL (hχ := hχ) (hχb := hχb) (hdχb := hdχb) u)]
