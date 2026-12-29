@@ -101,7 +101,9 @@ theorem exists_basis_sum_algebraMap {F : Type*} (L : Type*) [Field F] [NumberFie
   have hN : LinearMap.range f = ((LinearMap.range (Algebra.linearMap F L)).restrictScalars ℤ).comap
       ((Algebra.linearMap (𝓞 L) L).restrictScalars ℤ) := by
     ext y
-    exact mem_range_algebraMap_iff_coe_mem_range y
+    simpa only [f, LinearMap.mem_range, Submodule.mem_comap, Submodule.restrictScalars_mem,
+      LinearMap.restrictScalars_apply, Algebra.linearMap_apply, Set.mem_range]
+      using mem_range_algebraMap_iff_coe_mem_range y
   have : IsTorsionFree ℤ (𝓞 L ⧸ LinearMap.range f) := by
     rw [hN]
     infer_instance
@@ -120,7 +122,8 @@ theorem exists_basis_sum_algebraMap {F : Type*} (L : Type*) [Field F] [NumberFie
   · have hy' : y ∈ LinearMap.range f := by
       obtain ⟨a, rfl⟩ := hy
       exact ⟨a, Algebra.linearMap_apply _ _ a⟩
-    simp [e₀, (Submodule.Quotient.mk_eq_zero _).2 hy']
+    rw [Basis.repr_reindex_apply, Equiv.sumCongr_symm, Equiv.sumCongr_apply, Sum.map_inr]
+    exact Basis.sumQuot_repr_inr_of_mem _ _ y hy' _
 
 open IsDedekindDomain in
 /-- A field with a height-one prime in its ring of integers `𝓞 K` has characteristic zero. -/
