@@ -22,7 +22,7 @@ numbers of diameter `600`.
   (`TauCeti.SieveMaynard.card_image_nth_prime`).
 * `TauCeti.SieveMaynard.isAdmissible_zero_two_six_eight_twelve`: `{0, 2, 6, 8, 12}` is
   admissible.
-* `TauCeti.SieveMaynard.isAdmissible_in_twelve_iff`: only two patterns fit five or more
+* `Finset.isAdmissible_in_twelve_iff`: only two patterns fit five or more
   elements in an interval of length twelve, up to translation.
 * `TauCeti.SieveMaynard.maynardTuple_def`, `TauCeti.SieveMaynard.zero_mem_maynardTuple`,
   `TauCeti.SieveMaynard.six_hundred_mem_maynardTuple`: the explicit set written out, and its two
@@ -125,7 +125,7 @@ theorem isAdmissible_zero_two_six_eight_twelve : IsAdmissible {0, 2, 6, 8, 12} :
 
 /-- After normalization there are two possible patterns. Each choice of a missed residue
 modulo two and a missed residue modulo three leaves at most five candidates. -/
-theorem IsAdmissible.eq_of_five_le_card_of_le_twelve {H : Finset ℕ} (hH : IsAdmissible H)
+theorem IsAdmissible.eq_or_eq_of_five_le_card_of_le_twelve {H : Finset ℕ} (hH : IsAdmissible H)
     (hc : 5 ≤ #H) (hb : ∀ x ∈ H, x ≤ 12) :
     H = {0, 2, 6, 8, 12} ∨ H = {0, 4, 6, 10, 12} := by
   obtain ⟨u, hu⟩ := (isAdmissible_def H).mp hH 2 Nat.prime_two
@@ -144,7 +144,7 @@ theorem IsAdmissible.eq_of_five_le_card_of_le_twelve {H : Finset ℕ} (hH : IsAd
 
 /-- The admissible sets of at least five elements in any interval of length twelve are
 exactly the translates of Maynard's five shifts and of their reflection. -/
-theorem isAdmissible_in_twelve_iff (H : Finset ℕ) (a : ℕ) :
+theorem _root_.Finset.isAdmissible_in_twelve_iff (H : Finset ℕ) (a : ℕ) :
     IsAdmissible H ∧ 5 ≤ #H ∧ (∀ x ∈ H, a ≤ x ∧ x ≤ a + 12) ↔
       H = ({0, 2, 6, 8, 12} : Finset ℕ).image (· + a) ∨
       H = ({0, 4, 6, 10, 12} : Finset ℕ).image (· + a) := by
@@ -152,7 +152,7 @@ theorem isAdmissible_in_twelve_iff (H : Finset ℕ) (a : ℕ) :
   · rintro ⟨hH, hc, hb⟩
     let G := H.image (· - a)
     have hg : G.image (· + a) = H := by
-      rw [show G = H.image (· - a) from rfl, image_image]
+      simp only [G, image_image]
       exact (image_congr (g := fun x ↦ x)
         (fun x hx ↦ Nat.sub_add_cancel (hb x hx).1)).trans image_id'
     have ha := (isAdmissible_image_add_right_iff (H := G) a).mp (hg.symm ▸ hH)
@@ -163,7 +163,7 @@ theorem isAdmissible_in_twelve_iff (H : Finset ℕ) (a : ℕ) :
       have := hb y hy
       omega
     rw [← hg]
-    exact (ha.eq_of_five_le_card_of_le_twelve hn hu).imp
+    exact (ha.eq_or_eq_of_five_le_card_of_le_twelve hn hu).imp
       (fun h ↦ by rw [h]) (fun h ↦ by rw [h])
   · have aux (G : Finset ℕ) (h : IsAdmissible G ∧ 5 ≤ #G ∧ ∀ x ∈ G, x ≤ 12) :
         IsAdmissible (G.image (· + a)) ∧ 5 ≤ #(G.image (· + a)) ∧
@@ -173,7 +173,9 @@ theorem isAdmissible_in_twelve_iff (H : Finset ℕ) (a : ℕ) :
       obtain ⟨y, hy, rfl⟩ := mem_image.mp hx
       have := h.2.2 y hy
       omega
-    rintro (rfl | rfl) <;> exact aux _ (by decide +kernel)
+    rintro (rfl | rfl)
+    · exact aux _ ⟨isAdmissible_zero_two_six_eight_twelve, by decide +kernel⟩
+    · exact aux _ (by decide +kernel)
 
 /-- An admissible set with at least five elements spans at least twelve units. -/
 theorem IsAdmissible.exists_add_twelve_le {H : Finset ℕ} (hH : IsAdmissible H)
@@ -182,7 +184,7 @@ theorem IsAdmissible.exists_add_twelve_le {H : Finset ℕ} (hH : IsAdmissible H)
   let a := H.min' hn
   refine ⟨a, min'_mem _ _, ?_⟩
   by_contra! h
-  have he := (isAdmissible_in_twelve_iff H a).mp
+  have he := (H.isAdmissible_in_twelve_iff a).mp
     ⟨hH, hc, fun x hx ↦ ⟨min'_le _ x hx, (h x hx).le⟩⟩
   have hm : 12 + a ∈ H := by
     rcases he with he | he <;> rw [he] <;> exact mem_image_of_mem _ (by decide)
