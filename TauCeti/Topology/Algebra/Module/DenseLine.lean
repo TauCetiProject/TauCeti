@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.NumberTheory.Real.Irrational
-public import Mathlib.Topology.Algebra.ConstMulAction
-public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
 
 /-!

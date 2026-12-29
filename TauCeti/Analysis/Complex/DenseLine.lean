@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.Real.Irrational
-public import Mathlib.Topology.Algebra.ConstMulAction
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Topology.Algebra.Module.DenseLine
 
