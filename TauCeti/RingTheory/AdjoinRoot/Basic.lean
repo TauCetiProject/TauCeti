@@ -80,6 +80,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   in a nontrivial commutative algebra has the multiplicative order of `AdjoinRoot.root p`.
 * `AdjoinRoot.root_X_pow_sub_one_pow`: the class of `X` in `R[X]/(X ^ n - 1)` is an `n`th root of
   unity.
+* `AdjoinRoot.root_X_pow_pow_eq_zero`: the `n`th power of the class of `X` in `R[X]/(X ^ n)` is
+  zero.
 * `AdjoinRoot.root_X_pow_sub_C_pow`: the class of `X` in `R[X]/(X ^ n - C a)` is an `n`th root
   of `a`, over any commutative ring. Mathlib states this only over a field.
 * `AdjoinRoot.root_X_pow_sub_C_pow_eq_mul_pow_mod`: the `k`th power of that root is
@@ -559,6 +561,11 @@ theorem liftMap_mk {σ : R →+* R} {f r : R[X]} (hf : f ∣ (f.map σ).comp r) 
 theorem root_X_pow_sub_one_pow (n : ℕ) : root (X ^ n - 1 : R[X]) ^ n = 1 := by
   rw [← sub_eq_zero, ← mk_X, ← map_pow, ← map_one (mk _), ← map_sub, mk_self]
 
+/-- The `n`th power of the class of `X` in `R[X]/(X ^ n)` is zero. -/
+@[simp]
+theorem root_X_pow_pow_eq_zero (n : ℕ) : root (X ^ n : R[X]) ^ n = 0 := by
+  rw [← mk_X, ← map_pow, mk_self]
+
 /-- The class of `X` in `R[X]/(X ^ n - C a)` is an `n`th root of `a`. Mathlib's
 `root_X_pow_sub_C_pow` is the same statement over a field. -/
 @[simp]
@@ -852,7 +859,7 @@ theorem root_X_pow_pow_mul_eq_zero_iff {n i : ℕ} (c : AdjoinRoot (X ^ n : R[X]
       obtain rfl := (isRegular_X_pow i).left hq
       exact ⟨mk _ q, by rw [map_mul, map_pow, mk_X]⟩
     · rintro ⟨d, rfl⟩
-      rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' hi, ← mk_X, ← map_pow, mk_self, zero_mul]
+      rw [← mul_assoc, ← pow_add, Nat.add_sub_cancel' hi, root_X_pow_pow_eq_zero, zero_mul]
   · have h0 : root (X ^ n : R[X]) ^ i = 0 := by
       rw [← mk_X, ← map_pow, mk_eq_zero]
       exact pow_dvd_pow X hi.le

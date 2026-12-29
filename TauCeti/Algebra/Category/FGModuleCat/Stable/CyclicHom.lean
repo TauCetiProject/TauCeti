@@ -168,8 +168,8 @@ theorem finrank_stableModuleHom_cyclicModule_root_pow {i j : ℕ} :
       min (min i j) (min (n - i) (n - j)) := by
   have := (monic_X_pow n).finite_adjoinRoot (R := K)
   -- `x ^ n = 0`, so `x ^ j = x ^ min j n` and we may assume `j ≤ n`.
-  have hx : AdjoinRoot.root (X ^ n : K[X]) ^ n = 0 := by
-    rw [AdjoinRoot.root, ← map_pow, AdjoinRoot.mk_self]
+  have hx : AdjoinRoot.root (X ^ n : K[X]) ^ n = 0 :=
+    AdjoinRoot.root_X_pow_pow_eq_zero n
   have hxj : AdjoinRoot.root (X ^ n : K[X]) ^ j = AdjoinRoot.root (X ^ n : K[X]) ^ (min j n) := by
     rcases le_total j n with h | h
     · rw [min_eq_left h]
