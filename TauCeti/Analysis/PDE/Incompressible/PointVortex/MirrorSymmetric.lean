@@ -30,7 +30,9 @@ for `k = 1, 2`. In the statements below the indices `1` and `2` are the elements
 * `TauCeti.PointVortex.IsSolutionOn.apply_perm_eq_conj`: mirror symmetry is preserved, for any
   number of vortices.
 * `TauCeti.PointVortex.mirrorPairs` and `TauCeti.PointVortex.mirrorCirculation`: the four mirror
-  symmetric vortices and their circulations.
+  symmetric vortices and their circulations. The exchange `j ↦ j + 2` of mirror images acts on them
+  by `TauCeti.PointVortex.mirrorPairs_add_two`, `TauCeti.PointVortex.mirrorCirculation_add_two` and
+  `TauCeti.PointVortex.velocity_mirrorPairs_add_two`.
 * `TauCeti.PointVortex.isSolutionOn_mirrorPairs_iff`: the reduction to two equations.
 * `TauCeti.PointVortex.IsSolutionOn.eq_mirrorPairs`: a solution with these circulations which is
   mirror symmetric at one time is mirror symmetric at all times.
@@ -81,13 +83,18 @@ theorem mirrorPairs_def (z : Fin 2 → ℂ) :
 theorem mirrorCirculation_def : mirrorCirculation = ![π, π, -π, -π] :=
   (rfl)
 
+/-- The first two of the four points are `z₁` and `z₂`. -/
+@[simp]
+theorem mirrorPairs_castAdd (z : Fin 2 → ℂ) (k : Fin 2) : mirrorPairs z (k.castAdd 2) = z k := by
+  fin_cases k <;> simp [mirrorPairs]
+
 /-- Exchanging the pairs, `j ↦ j + 2`, reverses the circulations. -/
-private theorem mirrorCirculation_add_two (j : Fin 4) :
+theorem mirrorCirculation_add_two (j : Fin 4) :
     mirrorCirculation (j + 2) = -mirrorCirculation j := by
   fin_cases j <;> simp [mirrorCirculation]
 
 /-- Exchanging the pairs, `j ↦ j + 2`, reflects the four points in the real axis. -/
-private theorem mirrorPairs_add_two (z : Fin 2 → ℂ) (j : Fin 4) :
+theorem mirrorPairs_add_two (z : Fin 2 → ℂ) (j : Fin 4) :
     mirrorPairs z (j + 2) = conj (mirrorPairs z j) := by
   fin_cases j <;> simp [mirrorPairs]
 
@@ -124,7 +131,7 @@ theorem velocity_mirrorPairs_castAdd (z : Fin 2 → ℂ) (k : Fin 2) :
   fin_cases k <;> simp [Fin.sum_univ_four, mirrorPairs, mirrorCirculation] <;> ring
 
 /-- The velocities of the mirror images are the mirror images of the velocities. -/
-private theorem velocity_mirrorPairs_add_two (z : Fin 2 → ℂ) (j : Fin 4) :
+theorem velocity_mirrorPairs_add_two (z : Fin 2 → ℂ) (j : Fin 4) :
     velocity mirrorCirculation (mirrorPairs z) (j + 2) =
       conj (velocity mirrorCirculation (mirrorPairs z) j) := by
   have h := congrFun (velocity_comp_equiv mirrorCirculation (mirrorPairs z) (Equiv.addRight 2)) j
@@ -132,7 +139,7 @@ private theorem velocity_mirrorPairs_add_two (z : Fin 2 → ℂ) (j : Fin 4) :
     funext mirrorCirculation_add_two
   have hz : mirrorPairs z ∘ Equiv.addRight 2 = fun j ↦ conj (mirrorPairs z j) :=
     funext (mirrorPairs_add_two z)
-  rw [hΓ, hz, velocity_neg, velocity_conj, Pi.neg_apply, neg_neg] at h
+  rw [hΓ, hz, velocity_neg_left, velocity_conj, Pi.neg_apply, neg_neg] at h
   exact h.symm
 
 /-- **Two mirror-symmetric pairs.** The four vortices `z₁, z₂, conj z₁, conj z₂` with circulations
@@ -145,21 +152,21 @@ theorem isSolutionOn_mirrorPairs_iff {z : ℝ → Fin 2 → ℂ} {s : Set ℝ} :
         ∀ k, HasDerivWithinAt (fun τ ↦ z τ k)
           (I / 2 * (1 / conj (z t k - z t k.rev) - 1 / conj (z t k - conj (z t k)) -
             1 / conj (z t k - conj (z t k.rev)))) s t := by
-  have hcast (w : Fin 2 → ℂ) (k : Fin 2) : mirrorPairs w (k.castAdd 2) = w k := by
-    fin_cases k <;> simp [mirrorPairs]
   simp only [← injective_mirrorPairs_iff, ← velocity_mirrorPairs_castAdd]
   refine ⟨fun h t ht ↦ ⟨h.injective t ht, fun k ↦ ?_⟩, fun h ↦ ⟨fun t ht ↦ (h t ht).1,
     fun t ht ↦ hasDerivWithinAt_pi.2 fun j ↦ ?_⟩⟩
-  · simpa only [hcast] using hasDerivWithinAt_pi.1 (h.hasDerivWithinAt t ht) (k.castAdd 2)
+  · simpa only [mirrorPairs_castAdd] using
+      hasDerivWithinAt_pi.1 (h.hasDerivWithinAt t ht) (k.castAdd 2)
   · -- The derivatives of the last two components are the conjugates of those of the first two.
     have hfst (k : Fin 2) := (h t ht).2 k
-    simp only [← hcast (z _)] at hfst
+    simp only [← mirrorPairs_castAdd (z _)] at hfst
     have hsnd (i : Fin 4) (hi : HasDerivWithinAt (fun τ ↦ mirrorPairs (z τ) i)
         (velocity mirrorCirculation (mirrorPairs (z t)) i) s t) :
         HasDerivWithinAt (fun τ ↦ mirrorPairs (z τ) (i + 2))
           (velocity mirrorCirculation (mirrorPairs (z t)) (i + 2)) s t := by
       simp only [mirrorPairs_add_two, velocity_mirrorPairs_add_two]
-      exact conjCLE.hasFDerivAt.comp_hasDerivWithinAt t hi
+      simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, conjCLE_apply] using
+        conjCLE.hasFDerivAt.comp_hasDerivWithinAt t hi
     fin_cases j
     exacts [hfst 0, hfst 1, hsnd 0 (hfst 0), hsnd 1 (hfst 1)]
 

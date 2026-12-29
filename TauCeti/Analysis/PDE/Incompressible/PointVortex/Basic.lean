@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Analytic.Constructions
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.Transpose
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.InnerProductSpace.NormPow
 
@@ -43,9 +44,10 @@ The circulations are arbitrary reals, of either sign and possibly zero.
 * `TauCeti.PointVortex.analyticOnNhd_velocity`: it is real-analytic on the configurations with
   pairwise distinct positions, which form an open set (`TauCeti.isOpen_setOf_injective`).
 * `TauCeti.PointVortex.IsSolutionOn`: solutions on a set of times.
-* `TauCeti.PointVortex.IsSolutionOn.affine`, `TauCeti.PointVortex.IsSolutionOn.reflect`,
-  `TauCeti.PointVortex.IsSolutionOn.comp_equiv`: similarities, changes of the time scale,
-  reflection and relabelling map solutions to solutions.
+* `TauCeti.PointVortex.IsSolutionOn.affine`, `TauCeti.PointVortex.IsSolutionOn.comp_add_const`,
+  `TauCeti.PointVortex.IsSolutionOn.reflect`, `TauCeti.PointVortex.IsSolutionOn.comp_equiv`:
+  similarities, changes of the time scale, time translations, reflection and relabelling map
+  solutions to solutions.
 * `TauCeti.PointVortex.hamiltonian`, with `TauCeti.PointVortex.hamiltonian_eq_sum_sum_Ioi`,
   `TauCeti.PointVortex.fderiv_hamiltonian_single_I` and
   `TauCeti.PointVortex.fderiv_hamiltonian_single_one`: the Hamiltonian form of the system.
@@ -169,16 +171,16 @@ theorem velocity_const_mul (Γ : ι → ℝ) (z : ι → ℂ) (a : ℂ) :
   rw [div_eq_mul_inv, div_eq_mul_inv (Γ l : ℂ), mul_inv]
   ring
 
-/-- The velocities are linear in the circulations. -/
-theorem velocity_smul (c : ℝ) (Γ : ι → ℝ) (z : ι → ℂ) :
+/-- Multiplying all circulations by `c` multiplies the velocities by `c`. -/
+theorem velocity_smul_left (c : ℝ) (Γ : ι → ℝ) (z : ι → ℂ) :
     velocity (c • Γ) z = c • velocity Γ z := by
   ext j
   simp only [velocity_eq_sum_biotSavartKernel, Pi.smul_apply, smul_eq_mul, mul_smul, smul_sum]
 
 /-- Reversing all circulations reverses the velocities. -/
 @[simp]
-theorem velocity_neg (Γ : ι → ℝ) (z : ι → ℂ) : velocity (-Γ) z = -velocity Γ z := by
-  simpa using velocity_smul (-1) Γ z
+theorem velocity_neg_left (Γ : ι → ℝ) (z : ι → ℂ) : velocity (-Γ) z = -velocity Γ z := by
+  simpa using velocity_smul_left (-1) Γ z
 
 /-- Reflecting the configuration in the real axis reflects and reverses the velocities: a reflection
 changes the sense of rotation. -/
@@ -209,12 +211,30 @@ structure IsSolutionOn (Γ : ι → ℝ) (z : ℝ → ι → ℂ) (s : Set ℝ) 
 
 namespace IsSolutionOn
 
-variable {Γ : ι → ℝ} {z : ℝ → ι → ℂ} {s s' : Set ℝ}
+variable {Γ : ι → ℝ} {z w : ℝ → ι → ℂ} {s s' : Set ℝ}
 
 /-- A solution on `s` is a solution on every subset of `s`. -/
 theorem mono (h : IsSolutionOn Γ z s) (hs : s' ⊆ s) : IsSolutionOn Γ z s' where
   injective t ht := h.injective t (hs ht)
   hasDerivWithinAt t ht := (h.hasDerivWithinAt t (hs ht)).mono hs
+
+/-- A curve which agrees with a solution on `s` is a solution on `s`. -/
+theorem congr (h : IsSolutionOn Γ z s) (hw : Set.EqOn w z s) : IsSolutionOn Γ w s where
+  injective t ht := by
+    rw [hw ht]
+    exact h.injective t ht
+  hasDerivWithinAt t ht := by
+    rw [hw ht]
+    exact (h.hasDerivWithinAt t ht).congr hw (hw ht)
+
+/-- **Time translation.** The system is autonomous: if `z` is a solution on `s`, then
+`t ↦ z (t + τ)` is a solution at the times `t` with `t + τ ∈ s`. -/
+theorem comp_add_const (h : IsSolutionOn Γ z s) (τ : ℝ) :
+    IsSolutionOn Γ (fun t ↦ z (t + τ)) ((· + τ) ⁻¹' s) where
+  injective t ht := h.injective _ ht
+  hasDerivWithinAt t ht := by
+    simpa [Function.comp_def] using (h.hasDerivWithinAt (t + τ) ht).scomp t
+      ((hasDerivAt_id t).add_const τ).hasDerivWithinAt (Set.mapsTo_preimage _ _)
 
 /-- **Similarities and changes of the time scale.** If `z` solves the system with circulations `Γ`
 on `s`, then for `a ≠ 0` the curve `t ↦ a z(c t) + b` solves the system with circulations
@@ -228,7 +248,7 @@ theorem affine (h : IsSolutionOn Γ z s) {a : ℂ} (ha : a ≠ 0) (b : ℂ) (c :
       ((hasDerivAt_id t).const_mul c).hasDerivWithinAt (Set.mapsTo_preimage _ _)
     have hv : velocity ((c * ‖a‖ ^ 2) • Γ) (fun j ↦ a * z (c * t) j + b) j =
         a * (c * velocity Γ (z (c * t)) j) := by
-      rw [velocity_smul, Pi.smul_apply, velocity_add_const Γ (fun j ↦ a * z (c * t) j),
+      rw [velocity_smul_left, Pi.smul_apply, velocity_add_const Γ (fun j ↦ a * z (c * t) j),
         velocity_const_mul, real_smul, ofReal_mul, ofReal_pow, ← mul_conj']
       field_simp [(map_ne_zero (starRingEnd ℂ)).2 ha]
     rw [hv]
@@ -240,9 +260,10 @@ theorem reflect (h : IsSolutionOn Γ z s) : IsSolutionOn (-Γ) (fun t j ↦ conj
   injective t ht := (starRingEnd ℂ).injective.comp (h.injective t ht)
   hasDerivWithinAt t ht := by
     refine hasDerivWithinAt_pi.2 fun j ↦ ?_
-    rw [velocity_neg, velocity_conj, Pi.neg_apply, neg_neg]
-    exact conjCLE.hasFDerivAt.comp_hasDerivWithinAt t
-      (hasDerivWithinAt_pi.1 (h.hasDerivWithinAt t ht) j)
+    rw [velocity_neg_left, velocity_conj, Pi.neg_apply, neg_neg]
+    simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, conjCLE_apply] using
+      conjCLE.hasFDerivAt.comp_hasDerivWithinAt t
+        (hasDerivWithinAt_pi.1 (h.hasDerivWithinAt t ht) j)
 
 /-- **Relabelling.** Relabelling the vortices of a solution, together with their circulations, gives
 a solution. -/
@@ -269,10 +290,12 @@ theorem hamiltonian_def (Γ : ι → ℝ) (z : ι → ℂ) :
   (rfl)
 
 /-- The Hamiltonian as the sum `-(1 / 2π) ∑_{j < l} Γⱼ Γₗ log |zⱼ - zₗ|` over unordered pairs. -/
-theorem hamiltonian_eq_sum_sum_Ioi [LinearOrder ι] [LocallyFiniteOrderBot ι]
-    [LocallyFiniteOrderTop ι] (Γ : ι → ℝ) (z : ι → ℂ) :
+theorem hamiltonian_eq_sum_sum_Ioi [LinearOrder ι] [LocallyFiniteOrderTop ι] (Γ : ι → ℝ)
+    (z : ι → ℂ) :
     hamiltonian Γ z =
       -((2 * π)⁻¹ * ∑ j, ∑ l ∈ Ioi j, Γ j * Γ l * Real.log ‖z j - z l‖) := by
+  let _ : LocallyFiniteOrderBot ι :=
+    LocallyFiniteOrderBot.ofIic ι (fun i ↦ univ.filter (· ≤ i)) fun _ _ ↦ by simp
   have h : ∑ j, ∑ l, Γ j * Γ l * Real.log ‖z j - z l‖ =
       2 • ∑ j, ∑ l ∈ Ioi j, Γ j * Γ l * Real.log ‖z j - z l‖ := by
     rw [← sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ fun i j ↦ by
@@ -289,17 +312,14 @@ private theorem sum_sum_inner_eq (Γ : ι → ℝ) (z v : ι → ℂ) :
       ∑ j, Γ j * ((velocity Γ z j).re * (v j).im - (velocity Γ z j).im * (v j).re) := by
   have hanti : ∑ j, ∑ l, Γ j * Γ l * ((‖z j - z l‖ ^ 2)⁻¹ * ⟪z j - z l, v l⟫) =
       -∑ j, ∑ l, Γ j * Γ l * ((‖z j - z l‖ ^ 2)⁻¹ * ⟪z j - z l, v j⟫) := by
-    rw [sum_comm, ← sum_neg_distrib]
-    refine sum_congr rfl fun j _ ↦ ?_
-    rw [← sum_neg_distrib]
-    refine sum_congr rfl fun l _ ↦ ?_
+    refine eq_neg_of_add_eq_zero_left (sum_sum_add_sum_sum_eq_zero univ univ
+      (fun l j ↦ Γ j * Γ l * ((‖z j - z l‖ ^ 2)⁻¹ * ⟪z j - z l, v l⟫))
+      (fun j l ↦ Γ j * Γ l * ((‖z j - z l‖ ^ 2)⁻¹ * ⟪z j - z l, v j⟫)) fun j _ l _ ↦ ?_)
     rw [norm_sub_rev, ← neg_sub (z j) (z l), inner_neg_left]
     ring
   have hvel (j : ι) : Γ j * ((velocity Γ z j).re * (v j).im - (velocity Γ z j).im * (v j).re) =
       -((2 * π)⁻¹ * ∑ l, Γ j * Γ l * ((‖z j - z l‖ ^ 2)⁻¹ * ⟪z j - z l, v j⟫)) := by
-    rw [re_velocity, im_velocity, neg_mul, mul_assoc, mul_assoc, sum_mul, sum_mul, ← neg_add',
-      ← mul_add, ← sum_add_distrib, mul_neg, mul_left_comm, mul_sum]
-    congr 2
+    simp only [re_velocity, im_velocity, mul_sum, sum_mul, ← sum_neg_distrib, ← sum_sub_distrib]
     refine sum_congr rfl fun l _ ↦ ?_
     rw [Complex.inner, mul_re, conj_re, conj_im, sub_re, sub_im]
     ring
@@ -345,15 +365,15 @@ def firstMoment (Γ : ι → ℝ) (z : ι → ℂ) : ℂ :=
 theorem firstMoment_def (Γ : ι → ℝ) (z : ι → ℂ) : firstMoment Γ z = ∑ j, Γ j * z j :=
   (rfl)
 
-/-- The velocities have zero first moment: the double sum `∑ⱼ ∑ₗ Γⱼ Γₗ / conj (zⱼ - zₗ)` is
-antisymmetric. -/
+/-- The velocities have zero first moment, `∑ⱼ Γⱼ velocity Γ z j = 0`. This is why the first moment
+is conserved, `TauCeti.PointVortex.IsSolutionOn.firstMoment_eq`. -/
 @[simp]
 theorem firstMoment_velocity (Γ : ι → ℝ) (z : ι → ℂ) : firstMoment Γ (velocity Γ z) = 0 := by
   have h : ∑ j, ∑ l, (Γ j : ℂ) * (Γ l / conj (z j - z l)) = 0 := by
-    refine self_eq_neg.1 ?_
-    conv_lhs => rw [sum_comm]
-    simp only [← sum_neg_distrib]
-    refine sum_congr rfl fun j _ ↦ sum_congr rfl fun l _ ↦ ?_
+    -- The summand is antisymmetric in `(j, l)`.
+    refine self_eq_neg.1 (eq_neg_of_add_eq_zero_left (sum_sum_add_sum_sum_eq_zero univ univ
+      (fun l j ↦ (Γ j : ℂ) * (Γ l / conj (z j - z l)))
+      (fun j l ↦ (Γ j : ℂ) * (Γ l / conj (z j - z l))) fun j _ l _ ↦ ?_))
     rw [← neg_sub (z j) (z l), map_neg, div_neg]
     ring
   calc firstMoment Γ (velocity Γ z)

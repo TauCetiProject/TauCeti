@@ -62,6 +62,8 @@ set `U ⊆ ℝ × E` of times and states.
   through `x₀` at time `t₀`.
 * `TauCeti.odeMaximalSolution V U t₀ x₀`: the maximal solution, junk-valued at `x₀` outside the
   maximal interval.
+* `TauCeti.IsODEMaximalSolution V U z I`: the curve `z` is a maximal solution in `U`, with interval
+  of existence `I`.
 
 ## Main results
 
@@ -102,6 +104,14 @@ set `U ⊆ ℝ × E` of times and states.
   `TauCeti.mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc`: compact containment of the graph
   on `[t₀, b)`, respectively `(a, t₀]`, forces existence at the finite time `b`, respectively
   `a`.
+* `TauCeti.isODEMaximalSolution_odeMaximalSolution`: the maximal solution through a point of `U`
+  satisfies the predicate `TauCeti.IsODEMaximalSolution`. For any `z` and `I` which do,
+  `TauCeti.IsODEMaximalSolution.odeMaximalInterval_eq` and
+  `TauCeti.IsODEMaximalSolution.eqOn_odeMaximalSolution` recover them from any of their points;
+  `TauCeti.IsODEMaximalSolution.subset_and_eqOn` and `TauCeti.IsODEMaximalSolution.eq_and_eqOn` are
+  the extension property and uniqueness; and
+  `TauCeti.IsODEMaximalSolution.eventually_notMem_nhdsLT` and
+  `TauCeti.IsODEMaximalSolution.eventually_notMem_nhdsGT` are the escape at a finite endpoint.
 
 ## References
 
@@ -689,6 +699,136 @@ theorem eqOn_odeMaximalSolution_of_ordConnected {J : Set ℝ} (hJ : J.OrdConnect
 end TauCeti
 
 namespace TauCeti
+
+/-! ### Maximal solutions as a predicate
+
+`TauCeti.odeMaximalSolution` constructs the maximal solution through a given point. Here being
+maximal is a property of a curve and an interval, with no initial time singled out; the two agree by
+`TauCeti.IsODEMaximalSolution.odeMaximalInterval_eq` and
+`TauCeti.IsODEMaximalSolution.eqOn_odeMaximalSolution`. -/
+
+/-- `z` is a maximal solution of `z' t = V (t, z t)` in `U`, and `I` is its interval of existence:
+`z` is a solution in `U` on the nonempty interval `I`, which need not be assumed open and on which
+derivatives are taken within `I`, and no solution in `U` on a larger interval extends it. Values of
+`z` outside `I` play no role (`TauCeti.IsODEMaximalSolution.congr`). -/
+structure IsODEMaximalSolution (V : ℝ × E → E) (U : Set (ℝ × E)) (z : ℝ → E) (I : Set ℝ) :
+    Prop where
+  /-- A maximal solution solves the equation in `U`. -/
+  hasDerivWithinAt_and_mem : ∀ t ∈ I, HasDerivWithinAt z (V (t, z t)) I t ∧ (t, z t) ∈ U
+  /-- The times of existence form an interval. -/
+  ordConnected : I.OrdConnected
+  /-- The interval of existence is nonempty. -/
+  nonempty : I.Nonempty
+  /-- No solution on a larger interval extends a maximal solution. -/
+  eq_of_subset : ∀ (J : Set ℝ) (w : ℝ → E), J.OrdConnected → I ⊆ J →
+    (∀ t ∈ J, HasDerivWithinAt w (V (t, w t)) J t ∧ (t, w t) ∈ U) → EqOn w z I → J = I
+
+section IsODEMaximalSolution
+
+variable {V : ℝ × E → E} {U : Set (ℝ × E)} {t₀ : ℝ} {x₀ : E} {z w : ℝ → E} {I J : Set ℝ}
+  {a b : ℝ}
+
+/-- A curve which agrees with a maximal solution on its interval of existence is a maximal solution
+with the same interval. -/
+theorem IsODEMaximalSolution.congr (h : IsODEMaximalSolution V U z I) (hw : EqOn w z I) :
+    IsODEMaximalSolution V U w I where
+  hasDerivWithinAt_and_mem t ht := by
+    rw [hw ht]
+    exact ⟨(h.hasDerivWithinAt_and_mem t ht).1.congr hw (hw ht),
+      (h.hasDerivWithinAt_and_mem t ht).2⟩
+  ordConnected := h.ordConnected
+  nonempty := h.nonempty
+  eq_of_subset J y hJ hIJ hy hyw := h.eq_of_subset J y hJ hIJ hy (hyw.trans hw)
+
+variable [CompleteSpace E]
+  (hVL : ∀ p ∈ U, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+    ∀ r, LipschitzOnWith K (fun x ↦ V (r, x)) {x | (r, x) ∈ s})
+  (hU : IsOpen U) (hVc : ContinuousOn V U)
+include hVL hU hVc
+
+/-- **Existence of maximal solutions.** The curve `TauCeti.odeMaximalSolution V U t₀ x₀` through a
+point `(t₀, x₀)` of `U` is a maximal solution, with interval of existence
+`TauCeti.odeMaximalInterval V U t₀ x₀`. -/
+theorem isODEMaximalSolution_odeMaximalSolution (h₀ : (t₀, x₀) ∈ U) :
+    IsODEMaximalSolution V U (odeMaximalSolution V U t₀ x₀) (odeMaximalInterval V U t₀ x₀) := by
+  have hself := (self_mem_odeMaximalInterval_iff hU hVc hVL).2 h₀
+  refine ⟨fun t ht ↦ ⟨(hasDerivAt_odeMaximalSolution hVL ht).hasDerivWithinAt,
+    prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval ht⟩, ordConnected_odeMaximalInterval,
+    ⟨t₀, hself⟩, fun J w hJ hIJ hw hwz ↦ hIJ.antisymm' ?_⟩
+  have hw₀ : w t₀ = x₀ := (hwz hself).trans odeMaximalSolution_self
+  simpa only [hw₀] using subset_odeMaximalInterval hVL hU hVc hJ (hIJ hself) hw
+
+namespace IsODEMaximalSolution
+
+/-- A maximal solution agrees on its interval of existence with the maximal solution constructed
+through any of its points. -/
+theorem eqOn_odeMaximalSolution (h : IsODEMaximalSolution V U z I) (ht₀ : t₀ ∈ I) :
+    EqOn (odeMaximalSolution V U t₀ (z t₀)) z I :=
+  eqOn_odeMaximalSolution_of_ordConnected hVL hU hVc h.ordConnected ht₀ h.hasDerivWithinAt_and_mem
+
+/-- The interval of existence of a maximal solution is the maximal interval through any of its
+points. -/
+theorem odeMaximalInterval_eq (h : IsODEMaximalSolution V U z I) (ht₀ : t₀ ∈ I) :
+    odeMaximalInterval V U t₀ (z t₀) = I :=
+  h.eq_of_subset _ _ ordConnected_odeMaximalInterval
+    (subset_odeMaximalInterval hVL hU hVc h.ordConnected ht₀ h.hasDerivWithinAt_and_mem)
+    (isODEMaximalSolution_odeMaximalSolution hVL hU hVc
+      (h.hasDerivWithinAt_and_mem t₀ ht₀).2).hasDerivWithinAt_and_mem
+    (h.eqOn_odeMaximalSolution hVL hU hVc ht₀)
+
+/-- The interval of existence of a maximal solution is open. -/
+theorem isOpen (h : IsODEMaximalSolution V U z I) : IsOpen I := by
+  obtain ⟨t₀, ht₀⟩ := h.nonempty
+  rw [← h.odeMaximalInterval_eq hVL hU hVc ht₀]
+  exact isOpen_odeMaximalInterval
+
+/-- **A maximal solution extends every solution.** A solution in `U` on an interval `J` that meets a
+maximal solution at some time lives within its interval of existence, and agrees with it. -/
+theorem subset_and_eqOn (h : IsODEMaximalSolution V U z I)
+    (hw : ∀ t ∈ J, HasDerivWithinAt w (V (t, w t)) J t ∧ (t, w t) ∈ U) (hJ : J.OrdConnected)
+    (ht₀ : t₀ ∈ I) (ht₀' : t₀ ∈ J) (h₀ : w t₀ = z t₀) : J ⊆ I ∧ EqOn w z J := by
+  have hsub := subset_odeMaximalInterval hVL hU hVc hJ ht₀' hw
+  have heq := eqOn_odeMaximalSolution_of_ordConnected hVL hU hVc hJ ht₀' hw
+  rw [h₀] at hsub heq
+  rw [h.odeMaximalInterval_eq hVL hU hVc ht₀] at hsub
+  exact ⟨hsub, heq.symm.trans ((h.eqOn_odeMaximalSolution hVL hU hVc ht₀).mono hsub)⟩
+
+/-- **Uniqueness of the maximal solution.** Two maximal solutions which agree at one time have the
+same interval of existence and agree on it. -/
+theorem eq_and_eqOn (h : IsODEMaximalSolution V U z I) (hw : IsODEMaximalSolution V U w J)
+    (ht₀ : t₀ ∈ I) (ht₀' : t₀ ∈ J) (h₀ : w t₀ = z t₀) : J = I ∧ EqOn w z I := by
+  have hJI := h.subset_and_eqOn hVL hU hVc hw.hasDerivWithinAt_and_mem hw.ordConnected ht₀ ht₀' h₀
+  have hIJ := hw.subset_and_eqOn hVL hU hVc h.hasDerivWithinAt_and_mem h.ordConnected ht₀' ht₀
+    h₀.symm
+  exact ⟨hJI.1.antisymm hIJ.1, hIJ.2.symm⟩
+
+/-- **Escape at a finite final time.** If the interval of existence of a maximal solution ends at
+the finite time `b`, its graph eventually leaves every compact subset of `U` as `t → b⁻`. -/
+theorem eventually_notMem_nhdsLT (h : IsODEMaximalSolution V U z I) (hb : IsLUB I b)
+    {C : Set (ℝ × E)} (hC : IsCompact C) (hCU : C ⊆ U) : ∀ᶠ t in 𝓝[<] b, (t, z t) ∉ C := by
+  obtain ⟨t₀, ht₀⟩ := h.nonempty
+  have heq := h.eqOn_odeMaximalSolution hVL hU hVc ht₀
+  rw [← h.odeMaximalInterval_eq hVL hU hVc ht₀] at hb heq
+  obtain ⟨a, ha, hlt, hsub⟩ := exists_Ioo_subset_odeMaximalInterval_of_isLUB hb
+  filter_upwards [eventually_notMem_nhdsLT_odeMaximalSolution hVL hU hVc hb hC hCU,
+    Ioo_mem_nhdsLT (ha.trans hlt)] with t ht htb
+  rwa [heq (hsub htb)] at ht
+
+/-- **Escape at a finite initial time.** If the interval of existence of a maximal solution begins
+at the finite time `a`, its graph eventually leaves every compact subset of `U` as `t → a⁺`. -/
+theorem eventually_notMem_nhdsGT (h : IsODEMaximalSolution V U z I) (ha : IsGLB I a)
+    {C : Set (ℝ × E)} (hC : IsCompact C) (hCU : C ⊆ U) : ∀ᶠ t in 𝓝[>] a, (t, z t) ∉ C := by
+  obtain ⟨t₀, ht₀⟩ := h.nonempty
+  have heq := h.eqOn_odeMaximalSolution hVL hU hVc ht₀
+  rw [← h.odeMaximalInterval_eq hVL hU hVc ht₀] at ha heq
+  obtain ⟨b, hb, hlt, hsub⟩ := exists_Ioo_subset_odeMaximalInterval_of_isGLB ha
+  filter_upwards [eventually_notMem_nhdsGT_odeMaximalSolution hVL hU hVc ha hC hCU,
+    Ioo_mem_nhdsGT (hlt.trans hb)] with t ht hta
+  rwa [heq (hsub hta)] at ht
+
+end IsODEMaximalSolution
+
+end IsODEMaximalSolution
 
 /-! ### Concatenation
 

@@ -22,6 +22,8 @@ public import Mathlib.Analysis.RCLike.Basic
 * `TauCeti.RCLike.mul_conj_eq_one_iff`: a scalar times its conjugate is `1` exactly when it has
   norm `1`.
 * `TauCeti.RCLike.mem_unitary_iff_norm_eq_one`: a scalar is unitary exactly when it has norm `1`.
+* `RCLike.div_conj_eq_mul_div_norm_sq`: division by the conjugate of `w` is multiplication by
+  `w / ‖w‖ ^ 2`.
 * `RCLike.div_conj_eq_div_norm_sq`: division by the conjugate squares the normalized scalar.
 * `RCLike.star_inv_norm_smul_mul_self`, `RCLike.star_inv_norm_smul_mul`,
   `RCLike.star_mul_inv_norm_smul`: the phase `ω = ‖z‖⁻¹ • z` of a nonzero scalar `z` satisfies
@@ -187,6 +189,13 @@ theorem exists_ofReal_mul_self_eq_of_pos {z : K} (hz : 0 < z) :
   rw [← ofReal_mul, Real.mul_self_sqrt hre.le, re_eq_self_of_nonneg hz.le]
 
 end ComplexOrder
+
+/-- Dividing by `conj w` is multiplying by `w / ‖w‖ ^ 2`, including at `w = 0`. -/
+theorem div_conj_eq_mul_div_norm_sq (c w : K) : c / conj w = c * w / (‖w‖ : K) ^ 2 := by
+  by_cases hw : w = 0
+  · simp [hw]
+  · rw [← RCLike.mul_conj]
+    field_simp
 
 /-- Division by the conjugate squares the normalized scalar `z / ‖z‖`, including at zero. -/
 theorem div_conj_eq_div_norm_sq (z : K) : z / conj z = (z / (‖z‖ : K)) ^ 2 := by

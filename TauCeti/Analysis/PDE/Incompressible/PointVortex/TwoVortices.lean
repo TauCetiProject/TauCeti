@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.PointVortex.Maximal
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Inner
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The motion of two point vortices
@@ -30,8 +33,8 @@ interval is a piece of one of them.
   `TauCeti.PointVortex.IsSolutionOn.eq_rotatingPair`: the rotating pair.
 * `TauCeti.PointVortex.isMaximalSolution_translatingPair` and
   `TauCeti.PointVortex.IsSolutionOn.eq_translatingPair`: the translating pair, with
-  `TauCeti.PointVortex.norm_velocity_fin_two` and
-  `TauCeti.PointVortex.inner_velocity_fin_two` for its speed and direction.
+  `TauCeti.PointVortex.norm_velocity_fin_two_of_add_eq_zero` and
+  `TauCeti.PointVortex.inner_velocity_sub_eq_zero_of_add_eq_zero` for its speed and direction.
 * `TauCeti.PointVortex.IsSolutionOn.norm_sub_eq`: the distance is conserved in both cases.
 
 ## References
@@ -53,22 +56,19 @@ variable {Γ : Fin 2 → ℝ} {z : ℝ → Fin 2 → ℂ} {s : Set ℝ} {t₀ t 
 
 /-! ### The velocities of two vortices -/
 
-private theorem div_conj_eq (c w : ℂ) : c / conj w = c * w / (‖w‖ : ℂ) ^ 2 := by
-  rcases eq_or_ne w 0 with rfl | hw
-  · simp
-  have hw' : conj w ≠ 0 := (map_ne_zero _).2 hw
-  rw [← mul_conj', div_eq_div_iff hw' (mul_ne_zero hw hw')]
-  ring
-
 /-- The first of two vortices moves with the velocity `(i / 2π) Γ₁ (z₀ - z₁) / |z₀ - z₁|²`. -/
 theorem velocity_fin_two_zero (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) :
     velocity Γ z 0 = I / (2 * π) * (Γ 1 * (z 0 - z 1) / (‖z 0 - z 1‖ : ℂ) ^ 2) := by
-  simp [velocity_apply, ← div_conj_eq]
+  have h := RCLike.div_conj_eq_mul_div_norm_sq (Γ 1 : ℂ) (z 0 - z 1)
+  rw [RCLike.ofReal_eq_complex_ofReal] at h
+  simp [velocity_apply, ← h]
 
 /-- The second of two vortices moves with the velocity `-(i / 2π) Γ₀ (z₀ - z₁) / |z₀ - z₁|²`. -/
 theorem velocity_fin_two_one (Γ : Fin 2 → ℝ) (z : Fin 2 → ℂ) :
     velocity Γ z 1 = -(I / (2 * π) * (Γ 0 * (z 0 - z 1) / (‖z 0 - z 1‖ : ℂ) ^ 2)) := by
-  rw [← div_conj_eq, ← neg_sub (z 1) (z 0)]
+  have h := RCLike.div_conj_eq_mul_div_norm_sq (Γ 0 : ℂ) (z 0 - z 1)
+  rw [RCLike.ofReal_eq_complex_ofReal] at h
+  rw [← h, ← neg_sub (z 1) (z 0)]
   simp only [velocity_apply, Fin.sum_univ_two, sub_self, map_zero, div_zero, add_zero, map_neg,
     div_neg, mul_neg, neg_neg]
 
@@ -146,14 +146,12 @@ theorem isMaximalSolution_rotatingPair (hΓ : Γ 0 + Γ 1 ≠ 0) {z₀ : Fin 2 �
   · exact hz₀ (sub_left_injective (mul_left_cancel₀ (exp_ne_zero _) (add_left_cancel hij)))
   refine (hasDerivAt_pi.2 fun j ↦ ?_).hasDerivWithinAt
   -- The configuration at time `t` is the image of `z₀` under a rotation and a translation.
-  set e := exp ((ω * (t - t₀) : ℝ) * I) with he
+  set e := exp ((ω * (t - t₀) : ℝ) * I)
   have hrot : rotatingPair Γ z₀ t₀ t = fun j ↦ e * z₀ j + (c - e * c) := by
     ext j
     rw [rotatingPair_apply]
     ring
-  have hconj : (conj e)⁻¹ = e := by
-    rw [he, ← exp_conj, ← exp_neg]
-    simp
+  have hconj : (conj e)⁻¹ = e := inv_conj_eq_self_of_norm_eq_one (norm_exp_ofReal_mul_I _)
   have hv : velocity Γ (rotatingPair Γ z₀ t₀ t) j = e * (ω * I) * (z₀ j - c) := by
     rw [hrot, velocity_add_const Γ (fun j ↦ e * z₀ j), velocity_const_mul]
     simp only [hconj, velocity_eq_angularVelocity_mul hΓ, ← hω, ← hc]
@@ -184,27 +182,22 @@ theorem velocity_fin_two_of_add_eq_zero (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → �
     ring
 
 /-- The speed `|Γ₀| / (2π d)` of a pair of vortices with `Γ₀ + Γ₁ = 0` at distance `d`. -/
-theorem norm_velocity_fin_two (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → ℂ) (j : Fin 2) :
+theorem norm_velocity_fin_two_of_add_eq_zero (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → ℂ) (j : Fin 2) :
     ‖velocity Γ z j‖ = |Γ 0| / (2 * π * ‖z 0 - z 1‖) := by
-  rw [velocity_fin_two_of_add_eq_zero hΓ]
-  rcases eq_or_ne (z 0 - z 1) 0 with h | h
-  · simp [h]
-  have h' : ‖z 0 - z 1‖ ≠ 0 := norm_ne_zero_iff.2 h
-  simp only [norm_neg, norm_mul, norm_div, norm_I, norm_pow, norm_real, Real.norm_eq_abs,
-    one_mul, abs_of_pos Real.pi_pos, norm_ofNat, abs_norm]
-  field_simp
+  have hΓ' : |Γ 1| = |Γ 0| := by rw [← neg_eq_of_add_eq_zero_right hΓ, abs_neg]
+  rw [velocity_eq_sum_biotSavartKernel, Fin.sum_univ_two]
+  fin_cases j <;>
+    simp [Orientation.norm_biotSavartKernel, hΓ', norm_sub_rev (z 1), div_eq_mul_inv]
 
 /-- A pair of vortices with `Γ₀ + Γ₁ = 0` moves perpendicularly to its separation. -/
-theorem inner_velocity_fin_two (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → ℂ) (j : Fin 2) :
+theorem inner_velocity_sub_eq_zero_of_add_eq_zero (hΓ : Γ 0 + Γ 1 = 0) (z : Fin 2 → ℂ) (j : Fin 2) :
     ⟪velocity Γ z j, z 0 - z 1⟫ = 0 := by
   have h : velocity Γ z j =
       ((-(Γ 0 / (2 * π) / ‖z 0 - z 1‖ ^ 2) : ℝ) : ℂ) * (I * (z 0 - z 1)) := by
     rw [velocity_fin_two_of_add_eq_zero hΓ]
     push_cast
     ring
-  rw [h, ← real_smul, real_inner_smul_left, Complex.inner]
-  simp only [mul_re, mul_im, I_re, I_im, conj_re, conj_im]
-  ring
+  rw [h, ← mul_assoc, real_inner_mul_self_left, re_ofReal_mul, I_re, mul_zero, zero_mul]
 
 /-- **The translating pair.** Two vortices with `Γ₀ + Γ₁ = 0` move for all times along parallel
 lines with the constant velocity `TauCeti.PointVortex.velocity_fin_two_of_add_eq_zero`. -/
