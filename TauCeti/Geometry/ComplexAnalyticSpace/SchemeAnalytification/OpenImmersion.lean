@@ -20,8 +20,8 @@ the inclusions into `Y^an` and with the comparisons, and it is natural in `j`. I
 analytification of an open subscheme `U` of `Y` is the open subspace `φ_Y⁻¹(U)` of `Y^an`, as a
 ringed space and not only on points.
 
-The open-immersion identification uses the universal property. The space `X^an` with the composite `X^an ⟶ X ⟶ Y` is
-an analytification of the open subset `U` of `Y`
+The open-immersion identification uses the universal property. The space `X^an` with the
+composite `X^an ⟶ X ⟶ Y` is an analytification of the open subset `U` of `Y`
 (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.comp_isOpenImmersion`), and so is the open
 subspace of `Y^an` over `U` (`TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.restrict`).
 
