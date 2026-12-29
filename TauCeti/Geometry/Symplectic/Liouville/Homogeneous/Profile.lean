@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
+import TauCeti.Topology.LimUnder
 
 /-!
 # The boundary profile of a function homogeneous at infinity
@@ -17,23 +18,33 @@ Let `Z` be the Liouville field of a completion `M` of a Liouville domain, with f
 `𝔠`, and let `ι : S → M` be a section of the flow (`TauCeti.IsLiouvilleSection`), such as the
 boundary of the domain. The flow-out `(t, s) ↦ ψₜ(ι s)` identifies `ℝ × S` with `M \ 𝔠`. In these
 coordinates `Z = ∂_t`, so a function `F` with `Z F = d F` near infinity
-(`TauCeti.IsHomogeneousAtInfinity`) is `e^{d t} f(s)` for large `t`, with `r = eᵗ` the function
-`r^d f(s)`. This file constructs the coefficient `f`, the **boundary profile** of `F`, as the limit
-of `e^{-d t} F(ψₜ(ι s))` (`TauCeti.liouvilleBoundaryProfile`), and shows that `F ↦ f` is a bijection
-from the smooth functions homogeneous of degree `d` at infinity, up to equality outside a compact
-set, onto the smooth functions on `S`:
+(`TauCeti.IsHomogeneousAtInfinity`) which is differentiable outside a compact set is `e^{d t} f(s)`
+for large `t`, with `r = eᵗ` the function `r^d f(s)`. This file constructs the coefficient `f`, the
+**boundary profile** of `F`, as the limit of `e^{-d t} F(ψₜ(ι s))`
+(`TauCeti.liouvilleBoundaryProfile`), and shows that `F ↦ f` is a bijection from the smooth
+functions homogeneous of degree `d` at infinity, up to equality outside a compact set, onto the
+smooth functions on `S`:
 
-* `F` agrees outside a compact set with the function `e^{d c} f ∘ π`, for the crossing time `c` and
-  the projection `π` of the section (`TauCeti.IsLiouvilleSection.homogeneousExtension`,
+* if `F` is differentiable outside a compact set, it agrees outside a compact set with the function
+  `e^{d c} f ∘ π`, for the crossing time `c` and the projection `π` of the section
+  (`TauCeti.IsLiouvilleSection.homogeneousExtension`,
   `TauCeti.IsHomogeneousAtInfinity.eventuallyEq_homogeneousExtension`);
 * the profile of a function smooth near infinity is smooth
   (`TauCeti.IsHomogeneousAtInfinity.contMDiff_liouvilleBoundaryProfile`);
 * every smooth function on `S` is the profile of a function which is smooth on all of `M`
   (`TauCeti.IsLiouvilleSection.exists_contMDiff_liouvilleBoundaryProfile_eq`);
-* two functions homogeneous of the same degree have the same profile exactly when they agree outside
-  a compact set (`TauCeti.IsHomogeneousAtInfinity.liouvilleBoundaryProfile_eq_iff`).
+* two functions homogeneous of the same degree and differentiable outside a compact set have the
+  same profile exactly when they agree outside a compact set
+  (`TauCeti.IsHomogeneousAtInfinity.liouvilleBoundaryProfile_eq_iff`).
 
-For `d = 1` these are the functions linear at infinity of Ganatra, Pardon and Shende.
+The profile is linear in such functions
+(`TauCeti.IsHomogeneousAtInfinity.liouvilleBoundaryProfile_add`,
+`TauCeti.IsHomogeneousAtInfinity.liouvilleBoundaryProfile_const_smul`). The differentiability cannot
+be dropped: `Z F` is read through the junk value `0` of the derivative, so for `d = 0` every nowhere
+differentiable function satisfies `Z F = d F`, whether or not it has a profile.
+
+For `d = 1` the smooth such functions are the functions linear at infinity of Ganatra, Pardon and
+Shende.
 
 ## References
 
@@ -83,6 +94,37 @@ theorem homogeneousExtension_of_notMem {x : M} (hx : x ∉ liouvilleSkeleton Z) 
     hσ.homogeneousExtension d f x =
       Real.exp (d * hσ.crossingTime ⟨x, hx⟩) * f (hσ.projection ⟨x, hx⟩) :=
   dite_eq_right hx
+
+/-- The homogeneous extension of the zero function is zero. -/
+@[simp]
+theorem homogeneousExtension_zero : hσ.homogeneousExtension d (0 : S → ℝ) = 0 := by
+  funext x
+  by_cases hx : x ∈ liouvilleSkeleton Z <;>
+    simp [hx, homogeneousExtension_of_notMem]
+
+/-- The homogeneous extension of a sum is the sum of the homogeneous extensions. -/
+@[simp]
+theorem homogeneousExtension_add (f g : S → ℝ) : hσ.homogeneousExtension d (f + g) =
+    hσ.homogeneousExtension d f + hσ.homogeneousExtension d g := by
+  funext x
+  by_cases hx : x ∈ liouvilleSkeleton Z <;>
+    simp [hx, homogeneousExtension_of_notMem, mul_add]
+
+/-- The homogeneous extension of `-f` is minus the homogeneous extension of `f`. -/
+@[simp]
+theorem homogeneousExtension_neg (f : S → ℝ) :
+    hσ.homogeneousExtension d (-f) = -hσ.homogeneousExtension d f := by
+  funext x
+  by_cases hx : x ∈ liouvilleSkeleton Z <;>
+    simp [hx, homogeneousExtension_of_notMem]
+
+/-- The homogeneous extension of `c • f` is `c` times the homogeneous extension of `f`. -/
+@[simp]
+theorem homogeneousExtension_const_smul (c : ℝ) (f : S → ℝ) :
+    hσ.homogeneousExtension d (c • f) = c • hσ.homogeneousExtension d f := by
+  funext x
+  by_cases hx : x ∈ liouvilleSkeleton Z <;>
+    simp [hx, homogeneousExtension_of_notMem, mul_left_comm]
 
 section Flow
 
@@ -170,9 +212,10 @@ end IsLiouvilleSection
 /-! ### The boundary profile -/
 
 /-- The **boundary profile** of degree `d` of a function `F : M → ℝ` along a map `ι : S → M`, for
-the flow `ψ` of a vector field `Z`: the limit of `e^{-d t} F(ψₜ(ι s))` as `t → ∞`. For the section
-`ι` of the Liouville flow of a completion and a function `F` homogeneous of degree `d` at infinity
-the expression is constant for large `t`, uniformly in `s`
+the flow `ψ` of a vector field `Z`: the limit of `e^{-d t} F(ψₜ(ι s))` as `t → ∞`. For a
+boundaryless section `ι` of the Liouville flow of a completion and a function `F` homogeneous of
+degree `d` at infinity and differentiable outside a compact set, the expression is constant for
+large `t`, uniformly in `s`
 (`TauCeti.IsHomogeneousAtInfinity.eventually_forall_apply_flowOf_eq`). Where the limit does not
 exist the value is arbitrary. -/
 noncomputable def liouvilleBoundaryProfile (Z : (x : M) → TangentSpace I x) (ι : S → M) (d : ℝ)
@@ -180,13 +223,35 @@ noncomputable def liouvilleBoundaryProfile (Z : (x : M) → TangentSpace I x) (�
   limUnder atTop fun t : ℝ ↦ Real.exp (-(d * t)) * F (flowOf Z t (ι s))
 
 omit [TopologicalSpace S] in
+/-- The boundary profile is the limit of `e^{-d t} F(ψₜ(ι s))` as `t → ∞`. -/
+theorem liouvilleBoundaryProfile_def (Z : (x : M) → TangentSpace I x) (ι : S → M) (d : ℝ)
+    (F : M → ℝ) (s : S) : liouvilleBoundaryProfile Z ι d F s =
+      limUnder atTop fun t : ℝ ↦ Real.exp (-(d * t)) * F (flowOf Z t (ι s)) :=
+  (rfl)
+
+omit [TopologicalSpace S] in
+/-- If `e^{-d t} F(ψₜ(ι s))` tends to `a` as `t → ∞`, then the boundary profile of `F` at `s` is
+`a`. -/
+theorem liouvilleBoundaryProfile_eq_of_tendsto {a : ℝ} {s : S}
+    (h : Tendsto (fun t : ℝ ↦ Real.exp (-(d * t)) * F (flowOf Z t (ι s))) atTop (𝓝 a)) :
+    liouvilleBoundaryProfile Z ι d F s = a :=
+  (liouvilleBoundaryProfile_def ..).trans h.limUnder_eq
+
+omit [TopologicalSpace S] in
+/-- The boundary profile of the zero function is zero. -/
+@[simp]
+theorem liouvilleBoundaryProfile_zero : liouvilleBoundaryProfile Z ι d (0 : M → ℝ) = 0 :=
+  funext fun s ↦ liouvilleBoundaryProfile_eq_of_tendsto (by simp)
+
+omit [TopologicalSpace S] in
 /-- If `F(ψₜ(ι s)) = e^{d t} a` for all large `t`, then the boundary profile of `F` at `s` is
 `a`. -/
 theorem liouvilleBoundaryProfile_eq_of_eventually {a : ℝ} {s : S}
     (h : ∀ᶠ t in atTop, F (flowOf Z t (ι s)) = Real.exp (d * t) * a) :
     liouvilleBoundaryProfile Z ι d F s = a :=
-  (tendsto_const_nhds.congr' <| h.mono fun t ht ↦ by
-    rw [ht, ← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]).limUnder_eq
+  liouvilleBoundaryProfile_eq_of_tendsto <| tendsto_const_nhds.congr' <| h.mono fun t ht ↦ by
+    dsimp only
+    rw [ht, ← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
 
 /-- **The boundary profile of a homogeneous extension is the function.** -/
 @[simp]
@@ -211,8 +276,10 @@ omit [TopologicalSpace S] in
 along a map which avoids the skeleton. -/
 theorem _root_.Filter.EventuallyEq.liouvilleBoundaryProfile_eq (hFG : F =ᶠ[cocompact M] G)
     (hι : ∀ s, ι s ∉ liouvilleSkeleton Z) :
-    liouvilleBoundaryProfile Z ι d F = liouvilleBoundaryProfile Z ι d G :=
-  funext fun s ↦ congrArg lim <| Filter.map_congr <|
+    liouvilleBoundaryProfile Z ι d F = liouvilleBoundaryProfile Z ι d G := by
+  funext s
+  rw [liouvilleBoundaryProfile_def, liouvilleBoundaryProfile_def]
+  exact limUnder_congr <|
     (((h.notMem_liouvilleSkeleton_iff hZα).1 (hι s)).eventually hFG).mono fun t ht ↦ by
       simp only [ht]
 
@@ -221,8 +288,9 @@ namespace IsHomogeneousAtInfinity
 variable (hF : IsHomogeneousAtInfinity Z d F)
 include hF
 
-/-- **A function homogeneous at infinity scales along the forward Liouville flow of a completion**:
-outside a compact set, `F(ψₜ(x)) = e^{d t} F(x)` for all `t ≥ 0`. -/
+/-- **A function homogeneous at infinity and differentiable outside a compact set scales along the
+forward Liouville flow of a completion**: outside a compact set, `F(ψₜ(x)) = e^{d t} F(x)` for all
+`t ≥ 0`. -/
 theorem eventually_forall_apply_flowOf_eq_exp_mul
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     ∀ᶠ x in cocompact M, ∀ t, 0 ≤ t → F (flowOf Z t x) = Real.exp (d * t) * F x := by
@@ -233,15 +301,71 @@ theorem eventually_forall_apply_flowOf_eq_exp_mul
   obtain ⟨T, hT⟩ := (h.eventually_subset_image_flowOf hZα hK).exists
   filter_upwards [(h.isCompact_image_flowOf hZα h.isCompact T).compl_mem_cocompact] with x hx t ht
   -- The backward flow preserves `ψ_T(W)`, so the forward trajectory of `x` avoids `K`.
-  refine hKF x t fun u hu huK ↦ ?_
+  refine hKF x t fun u hu huK ↦ hx ((h.mem_image_flowOf_iff hZα).2 ?_)
   rw [uIcc_of_le ht] at hu
-  obtain ⟨y, hy, hyu⟩ := hT huK
-  refine hx ⟨flowOf Z (-u) y, h.flowOf_neg_mem hZα hc hy hu.1, ?_⟩
-  rw [h.flowOf_flowOf hZα, add_comm, ← h.flowOf_flowOf hZα, hyu, h.flowOf_flowOf hZα,
-    neg_add_cancel, flowOf_zero Z]
+  have huT := (h.mem_image_flowOf_iff hZα).1 (hT huK)
+  rw [h.flowOf_flowOf hZα, ← sub_eq_neg_add, ← neg_sub] at huT
+  exact h.flowOf_neg_mem_of_le hZα huT (sub_le_self T hu.1)
 
-/-- **A function homogeneous at infinity agrees outside a compact set with the homogeneous extension
-of its boundary profile.** -/
+section Linear
+
+omit [TopologicalSpace S]
+
+/-- **The boundary profile is a limit**: if `F` is homogeneous of degree `d` at infinity and
+differentiable outside a compact set, then `e^{-d t} F(ψₜ(ι s))` tends to the boundary profile of
+`F` at `s` as `t → ∞`, for every `s` with `ι s` off the skeleton. -/
+theorem tendsto_liouvilleBoundaryProfile
+    (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) {s : S}
+    (hs : ι s ∉ liouvilleSkeleton Z) :
+    Tendsto (fun t : ℝ ↦ Real.exp (-(d * t)) * F (flowOf Z t (ι s))) atTop
+      (𝓝 (liouvilleBoundaryProfile Z ι d F s)) := by
+  obtain ⟨T, hT⟩ := (((h.notMem_liouvilleSkeleton_iff hZα).1 hs).eventually
+    (hF.eventually_forall_apply_flowOf_eq_exp_mul h hZα hFd)).exists
+  -- The expression is constant from the time `T` on.
+  have hlim : Tendsto (fun t : ℝ ↦ Real.exp (-(d * t)) * F (flowOf Z t (ι s))) atTop
+      (𝓝 (Real.exp (-(d * T)) * F (flowOf Z T (ι s)))) := by
+    refine tendsto_const_nhds.congr' ((eventually_ge_atTop T).mono fun t ht ↦ ?_)
+    have := hT (t - T) (sub_nonneg.2 ht)
+    rw [h.flowOf_flowOf hZα, sub_add_cancel] at this
+    dsimp only
+    rw [this, ← mul_assoc, ← Real.exp_add]
+    ring_nf
+  rwa [liouvilleBoundaryProfile_eq_of_tendsto hlim]
+
+/-- **The boundary profile is additive**, on functions homogeneous of degree `d` at infinity and
+differentiable outside a compact set. -/
+theorem liouvilleBoundaryProfile_add (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
+    (hG : IsHomogeneousAtInfinity Z d G)
+    (hGd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) G x)
+    (hι : ∀ s, ι s ∉ liouvilleSkeleton Z) :
+    liouvilleBoundaryProfile Z ι d (F + G) =
+      liouvilleBoundaryProfile Z ι d F + liouvilleBoundaryProfile Z ι d G :=
+  funext fun s ↦ liouvilleBoundaryProfile_eq_of_tendsto <| by
+    simpa only [Pi.add_apply, mul_add] using
+      (hF.tendsto_liouvilleBoundaryProfile h hZα hFd (hι s)).add
+        (hG.tendsto_liouvilleBoundaryProfile h hZα hGd (hι s))
+
+/-- The boundary profile of `c • F` is `c` times the boundary profile of `F`, for `F` homogeneous of
+degree `d` at infinity and differentiable outside a compact set. -/
+theorem liouvilleBoundaryProfile_const_smul
+    (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
+    (hι : ∀ s, ι s ∉ liouvilleSkeleton Z) (c : ℝ) :
+    liouvilleBoundaryProfile Z ι d (c • F) = c • liouvilleBoundaryProfile Z ι d F :=
+  funext fun s ↦ liouvilleBoundaryProfile_eq_of_tendsto <| by
+    simpa only [Pi.smul_apply, smul_eq_mul, mul_left_comm] using
+      (hF.tendsto_liouvilleBoundaryProfile h hZα hFd (hι s)).const_mul c
+
+/-- The boundary profile of `-F` is minus the boundary profile of `F`, for `F` homogeneous of degree
+`d` at infinity and differentiable outside a compact set. -/
+theorem liouvilleBoundaryProfile_neg (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
+    (hι : ∀ s, ι s ∉ liouvilleSkeleton Z) :
+    liouvilleBoundaryProfile Z ι d (-F) = -liouvilleBoundaryProfile Z ι d F := by
+  simpa only [neg_one_smul] using hF.liouvilleBoundaryProfile_const_smul h hZα hFd hι (-1)
+
+end Linear
+
+/-- **A function homogeneous at infinity and differentiable outside a compact set agrees outside a
+compact set with the homogeneous extension of its boundary profile.** -/
 theorem eventuallyEq_homogeneousExtension
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     F =ᶠ[cocompact M] hσ.homogeneousExtension d (liouvilleBoundaryProfile Z ι d F) := by
@@ -261,8 +385,8 @@ theorem eventuallyEq_homogeneousExtension
 include hσ
 
 /-- **The boundary profile determines a function homogeneous at infinity outside a compact set**:
-two functions homogeneous of degree `d` at infinity have the same boundary profile exactly when
-they agree outside a compact set. -/
+two functions homogeneous of degree `d` at infinity, both differentiable outside a compact set, have
+the same boundary profile exactly when they agree outside a compact set. -/
 theorem liouvilleBoundaryProfile_eq_iff
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) (hG : IsHomogeneousAtInfinity Z d G)
     (hGd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) G x) :
@@ -273,9 +397,9 @@ theorem liouvilleBoundaryProfile_eq_iff
   rw [← hFG] at hG'
   exact (hF.eventuallyEq_homogeneousExtension hσ h hZα hFd).trans hG'.symm
 
-/-- **A function homogeneous at infinity is `e^{d t} f(s)` on the end**, for its boundary profile
-`f`: if the section is boundaryless, there is a time after which `F(ψₜ(ι s)) = e^{d t} f(s)` for
-every point `s` of the section. -/
+/-- **A function homogeneous at infinity and differentiable outside a compact set is `e^{d t} f(s)`
+on the end**, for its boundary profile `f`: if the section is boundaryless, there is a time after
+which `F(ψₜ(ι s)) = e^{d t} f(s)` for every point `s` of the section. -/
 theorem eventually_forall_apply_flowOf_eq [IsManifold J (⊤ : ℕ∞) S] [BoundarylessManifold J S]
     (hFd : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     ∀ᶠ t in atTop, ∀ s, F (flowOf Z t (ι s)) =
@@ -366,15 +490,8 @@ theorem IsLiouvilleSection.exists_contMDiff_liouvilleBoundaryProfile_eq {m : ℕ
     mem_of_superset h.isCompact.compl_mem_cocompact fun x hx ↦
       (hF fun hx' ↦ hx (interior_subset hx')).symm
   refine ⟨F, F.contMDiff, ?_, ?_⟩
-  · -- Near every point off `W` the two functions agree, so they have the same differential.
-    refine isHomogeneousAtInfinity_def.2 ?_
-    filter_upwards [h.isCompact.compl_mem_cocompact] with x hx
-    have hxF : hσ.homogeneousExtension d f =ᶠ[𝓝 x] F :=
-      mem_of_superset (h.isClosed.isOpen_compl.mem_nhds hx) fun y hy ↦
-        (hF fun hy' ↦ hy (interior_subset hy')).symm
-    rw [← hxF.mvfderiv_eq, ← hxF.eq_of_nhds]
-    exact hσ.mvfderiv_homogeneousExtension hZ hc (hsub fun hx' ↦ hx (interior_subset hx'))
-      (hf.mdifferentiable (by exact_mod_cast hm) _)
+  · exact (hσ.isHomogeneousAtInfinity_homogeneousExtension h hZα
+      (hf.mdifferentiable (by exact_mod_cast hm))).congr hev
   · rw [← hev.liouvilleBoundaryProfile_eq h hZα hσ.notMem_liouvilleSkeleton,
       hσ.liouvilleBoundaryProfile_homogeneousExtension (hZ.of_le (by simp)) hc]
 

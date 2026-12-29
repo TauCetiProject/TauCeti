@@ -72,6 +72,8 @@ point-set description of the end; the identification of the primitive on it with
   `M \ int W`.
 * `TauCeti.IsLiouvilleCompletion.flowOf_flowOf`: the Liouville flow of a completion is a global
   flow, satisfying the group law.
+* `TauCeti.IsLiouvilleCompletion.mem_image_flowOf_iff`: a point lies in the image `ψ_t(K)` exactly
+  when the backward flow `ψ_{-t}` carries it into `K`.
 * `TauCeti.IsLiouvilleCompletion.isCompact_image_flowOf`: its time-`t` map carries compact sets to
   compact sets.
 * `TauCeti.IsLiouvilleCompletion.flowOf_neg_mem_of_le`,
@@ -385,6 +387,16 @@ theorem flowOf_flowOf (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interi
     (s t : ℝ) (x : M) : flowOf Z s (flowOf Z t x) = flowOf Z (s + t) x :=
   TauCeti.flowOf_flowOf ((h.contMDiff_of_interior_eq hZ).of_le (by simp))
     (h.isCompleteVectorField hZ) s t x
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **The flow images of a set are described by the backward flow**: `x ∈ ψ_t(K)` exactly when
+`ψ_{-t}(x) ∈ K`. -/
+theorem mem_image_flowOf_iff (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {K : Set M} {t : ℝ} {x : M} :
+    x ∈ flowOf Z t '' K ↔ flowOf Z (-t) x ∈ K := by
+  refine ⟨?_, fun hx ↦ ⟨_, hx, by rw [h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]⟩⟩
+  rintro ⟨y, hy, rfl⟩
+  rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- Once the backward Liouville flow of a completion has carried a point into the Liouville

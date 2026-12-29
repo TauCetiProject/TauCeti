@@ -281,7 +281,7 @@ theorem mpullback_comp_idealBoundaryDiffeomorph_symm :
       hσ.idealContactForm hZ hc α := by
   let := hσ.chartedSpace hZ hc
   have := hσ.isManifold_chartedSpace hZ hc
-  exact (SmoothForm.mpullback_mpullback ..).symm
+  rw [idealContactForm, SmoothForm.mpullback_mpullback]
 
 /-- The diffeomorphism from a section to the ideal contact boundary is a strict contactomorphism: it
 pulls the contact form of the section back to the restriction `ι^* α` of the Liouville form. -/

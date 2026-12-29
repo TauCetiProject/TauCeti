@@ -30,9 +30,11 @@ field `Z`, every section `ι : S → M` of the flow, with `S` boundaryless,
 (`TauCeti.IsLiouvilleSection.idealBoundaryHomeomorph`), whose inverse is induced by the projection
 to the section. On a completion of a Liouville domain `S` is therefore compact
 (`TauCeti.IsLiouvilleSection.compactSpace`), and the neighbourhoods of infinity are described by the
-flow-out of `S` at large times (`TauCeti.IsLiouvilleSection.eventually_cocompact_iff`). The smooth
-and contact structures of `∂∞M` are in
-`TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact`.
+flow-out of `S` at large times (`TauCeti.IsLiouvilleSection.eventually_cocompact_iff`). Every point
+of `∂∞M` is the class of points outside every compact set
+(`TauCeti.IsLiouvilleCompletion.frequently_openMk_eq`). The smooth and contact structures of `∂∞M`
+are in
+`TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Contact.Basic`.
 
 ## Main definitions
 
@@ -272,6 +274,17 @@ theorem coe_frontierHomeomorph_symm_mk (x : ↥(liouvilleSkeleton Z)ᶜ) :
     ((h.frontierHomeomorph hZ).symm (.mk x) : M) = flowOf Z (-liouvilleBoundaryTime Z W x) x := by
   rw [frontierHomeomorph, homeomorphOfSection_symm_mk, ContinuousMap.coe_mk]
 
+/-- **Every point of the ideal contact boundary of a completion is the class of points outside every
+compact set**, since the trajectories off the skeleton escape to infinity. -/
+theorem frequently_openMk_eq (q : IdealContactBoundary Z) :
+    ∃ᶠ x in cocompact M, ∃ hx : x ∈ liouvilleSkeletonCompl Z, openMk ⟨x, hx⟩ = q := by
+  have hZ1 : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
+  obtain ⟨x, rfl⟩ := mk_surjective q
+  refine ((h.notMem_liouvilleSkeleton_iff hZ).1 x.property).frequently (.of_forall fun t ↦ ?_)
+  exact ⟨(mem_liouvilleSkeletonCompl_iff (h.isCompact_liouvilleSkeleton hZ).isClosed).2
+    ((flowOf_mem_liouvilleSkeleton_iff hZ1 t).not.2 x.property),
+    (openMk_apply _).trans (mk_eq_mk_of_flowOf_eq rfl).symm⟩
+
 /-- The ideal contact boundary of a Liouville manifold is compact. -/
 theorem compactSpace_idealContactBoundary : CompactSpace (IdealContactBoundary Z) :=
   have := isCompact_iff_compactSpace.1 (h.isCompact.of_isClosed_subset isClosed_frontier
@@ -368,12 +381,10 @@ theorem eventually_cocompact_iff [I.Boundaryless] {ω : SmoothTwoForm I M}
   -- `ψₜ(ι s)` lies in `ψ_T(W)` exactly when its boundary time `τ(ι s) + t` is at most `T`.
   have hmem (t T : ℝ) (s : S) : flowOf Z t (ι s) ∈ flowOf Z T '' W ↔
       liouvilleBoundaryTime Z W (ι s) + t ≤ T := by
-    rw [← sub_nonpos, add_sub_assoc, ← h.liouvilleBoundaryTime_flowOf hZα
-      (hσ.notMem_liouvilleSkeleton s), h.liouvilleBoundaryTime_nonpos_iff hZα]
-    refine ⟨fun ⟨y, hy, hyt⟩ ↦ ?_, fun hs ↦ ⟨_, hs, ?_⟩⟩
-    · rwa [sub_eq_neg_add, ← h.flowOf_flowOf hZα, ← hyt, h.flowOf_flowOf hZα, neg_add_cancel,
-        flowOf_zero Z]
-    · rw [h.flowOf_flowOf hZα, add_sub_cancel]
+    have hs := hσ.notMem_liouvilleSkeleton s
+    rw [h.mem_image_flowOf_iff hZα,
+      h.flowOf_neg_mem_iff hZα ((flowOf_mem_liouvilleSkeleton_iff hZ1 t).not.2 hs),
+      h.liouvilleBoundaryTime_flowOf hZα hs]
   constructor
   · intro hp
     obtain ⟨K, hK, hKp⟩ := hasBasis_cocompact.eventually_iff.1 hp
@@ -386,9 +397,9 @@ theorem eventually_cocompact_iff [I.Boundaryless] {ω : SmoothTwoForm I M}
     filter_upwards [(h.isCompact_image_flowOf hZα h.isCompact (T + B)).compl_mem_cocompact]
       with x hx
     -- The skeleton lies in `ψ_{T + B}(W)`, so `x` is on the flow-out of the section.
-    have hxZ : x ∉ liouvilleSkeleton Z := fun hxZ ↦ hx ⟨flowOf Z (-(T + B)) x, interior_subset
-      (h.liouvilleSkeleton_subset_interior hZα ((flowOf_mem_liouvilleSkeleton_iff hZ1 _).2 hxZ)),
-      by rw [h.flowOf_flowOf hZα, add_neg_cancel, flowOf_zero Z]⟩
+    have hxZ : x ∉ liouvilleSkeleton Z := fun hxZ ↦ hx <| (h.mem_image_flowOf_iff hZα).2 <|
+      interior_subset <| h.liouvilleSkeleton_subset_interior hZα <|
+        (flowOf_mem_liouvilleSkeleton_iff hZ1 _).2 hxZ
     have hxe : flowOf Z _ (ι _) = x := hσ.flowOf_crossingTime_projection ⟨x, hxZ⟩
     rw [← hxe] at hx ⊢
     rw [mem_compl_iff, hmem, not_le] at hx
