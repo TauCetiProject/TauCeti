@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.OptimalStopping.Secretary.OptimalThreshold
+public import TauCeti.Probability.OptimalStopping.Odds.Threshold
 public import TauCeti.Probability.OptimalStopping.Secretary.ThresholdRule
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Probability.OptimalStopping.Odds.Optimality
 
 /-!
@@ -25,6 +27,10 @@ even when the whole rank is observed at each step. The increments of
 
 * For `n ≥ 1`, `TauCeti.isGreatest_thresholdWinProb` gives the maximum over thresholds in
   `[1, n]` and `TauCeti.isLeast_secretaryThreshold` identifies the first to attain it.
+* `TauCeti.le_oddsThreshold_inv_add_one_iff`: for `k ≥ 1`, the odds threshold for the success
+  probabilities `1 / (j + 1)` is at least `k` exactly when `1 / k + ⋯ + 1 / (n - 1) ≥ 1`.
+* `TauCeti.secretaryValue_eq_oneSuccessProb_oddsThreshold`: the value is that of the odds problem
+  with success probabilities `1 / (j + 1)`.
 * `TauCeti.secretary_isGreatest` gives the maximum expected reward over stopping times of the
   rank filtration that stop before `n` everywhere, for `n ≥ 1`.
 * `TauCeti.integral_stoppedValue_thresholdRule_secretaryThreshold` evaluates the expected
@@ -115,6 +121,38 @@ theorem isGreatest_thresholdWinProb (hn : n ≠ 0) :
   exact isMaxOn_iff.mp (isMaxOn_Icc_of_mono_anti (strictMonoOn_thresholdWinProb n).monotoneOn
     (antitoneOn_thresholdWinProb n)) r hr
 
+/-- For `k ≥ 1`, the odds threshold of the secretary problem, with success probabilities
+`1 / (j + 1)`, is at least `k` exactly when `1 / k + ⋯ + 1 / (n - 1) ≥ 1`: trial `j ≥ 1` has odds
+`1 / j`. -/
+theorem le_oddsThreshold_inv_add_one_iff {k : ℕ} (hk : k ≠ 0) :
+    k ≤ oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) n ↔ 1 ≤ ∑ j ∈ Ico k n, ((j : ℝ))⁻¹ := by
+  rw [le_oddsThreshold_iff_one_le_sum_div
+    (fun j _ ↦ ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩)
+    (fun j hj ↦ inv_lt_one_of_one_lt₀ (by
+      exact_mod_cast (by have := (mem_Ico.1 hj).1; omega : 1 < j + 1))) hk]
+  rw [sum_congr rfl fun j _ ↦ inv_add_one_div_one_sub_inv_add_one (Nat.cast_add_one_ne_zero j)]
+
+/-- **The secretary problem as an odds problem.** The value of the secretary problem with `n`
+candidates is the value of Bruss's odds problem for trials of success probabilities `1 / (j + 1)`,
+the probabilities that candidate `j` is relatively best: the probability of exactly one success
+from the odds threshold on. -/
+theorem secretaryValue_eq_oneSuccessProb_oddsThreshold (n : ℕ) :
+    secretaryValue n = oneSuccessProb (fun j ↦ ((j : ℝ) + 1)⁻¹)
+      (oddsThreshold (fun j ↦ ((j : ℝ) + 1)⁻¹) n) n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  have hp (j : ℕ) (_ : j < n) : 0 ≤ ((j : ℝ) + 1)⁻¹ ∧ ((j : ℝ) + 1)⁻¹ ≤ 1 :=
+    ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩
+  refine le_antisymm ?_ ?_
+  · -- The least optimal threshold rule starts at trial `secretaryThreshold n - 1`.
+    rw [secretaryValue_def, ← Nat.sub_add_cancel (one_le_secretaryThreshold n),
+      thresholdWinProb_add_one_eq_oneSuccessProb]
+    exact oneSuccessProb_le_oneSuccessProb_oddsThreshold hp _
+  · -- The odds rule is the threshold rule with threshold `oddsThreshold + 1`.
+    rw [← thresholdWinProb_add_one_eq_oneSuccessProb]
+    exact (isGreatest_thresholdWinProb hn).2
+      ⟨_, ⟨Nat.le_add_left 1 _, Nat.lt_iff_add_one_le.mp (oddsThreshold_lt hn)⟩, rfl⟩
+
 section StoppingTimes
 
 variable {Ω : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} {R : ℕ → Ω → ℕ}
@@ -142,21 +180,16 @@ theorem secretary_isGreatest (hR : ∀ i, Measurable (R i)) (h : IsRelativeRanks
     (hn : n ≠ 0) :
     IsGreatest {x | ∃ τ : Ω → WithTop ℕ, IsStoppingTime (rankFiltration R hR) τ ∧
       (∀ ω, τ ω < n) ∧ ∫ ω, stoppedValue (secretaryReward n R) τ ω ∂μ = x} (secretaryValue n) := by
-  refine ⟨⟨_, isStoppingTime_thresholdRule hR, fun ω ↦ ?_,
+  refine ⟨⟨_, isStoppingTime_rankRule hR, fun ω ↦ ?_,
     integral_stoppedValue_thresholdRule_secretaryThreshold
       (fun i _ ↦ (measurableSet_eq_fun (hR i) measurable_const).nullMeasurableSet) h⟩, ?_⟩
-  · exact (thresholdRule_le ω).trans_lt (Nat.cast_lt.mpr (by omega))
+  · exact (rankRule_le _ _ _ _ ω).trans_lt (Nat.cast_lt.mpr (by omega))
   rintro _ ⟨τ, hτ, hτn, rfl⟩
   have := h.isProbabilityMeasure
   have ha : Adapted (rankFiltration R hR) R := fun _ ↦ measurable_rankFiltration hR le_rfl
   have hf := fun i (hi : i + 1 < n) ↦ h.indep_comap_rankFiltration hR i.lt_succ_self hi
-  let p (j : ℕ) := ((j : ℝ) + 1)⁻¹
-  -- The odds rule starts at trial s, which corresponds to secretary threshold s + 1.
-  let s := oddsThreshold p n
-  have hs : s + 1 ∈ Set.Icc 1 n := ⟨Nat.succ_pos _, Nat.lt_iff_add_one_le.mp (oddsThreshold_lt hn)⟩
-  refine le_trans ?_ ((isGreatest_thresholdWinProb hn).2 (Set.mem_image_of_mem _ hs))
-  rw [thresholdWinProb_add_one_eq_oneSuccessProb, funext (secretaryReward_def n R)]
-  have hbound := integral_stoppedValue_lastSuccessReward_le (p := p) (τ := τ)
+  rw [secretaryValue_eq_oneSuccessProb_oddsThreshold, funext (secretaryReward_def n R)]
+  have hbound := integral_stoppedValue_lastSuccessReward_le (p := fun j ↦ ((j : ℝ) + 1)⁻¹) (τ := τ)
     ha (measurableSet_singleton 0) hf
   simp only [Set.mem_singleton_iff] at hbound
   exact hbound (fun j hj ↦ (h.measureReal_rank_eq hj (Nat.zero_le j)).symm) hτ hτn

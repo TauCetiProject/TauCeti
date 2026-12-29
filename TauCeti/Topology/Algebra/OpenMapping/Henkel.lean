@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.OpenMapping.Complete
+public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Maps.Strict.Module
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import Mathlib.Topology.Baire.CompleteMetrizable
@@ -16,14 +17,15 @@ import TauCeti.Topology.Algebra.Module.Submodule
 
 A surjective equivariant additive map out of a complete first-countable uniform additive group is
 open, provided the scalars carry a zero sequence of units and the target is a Baire space. This
-file assembles that statement from the pieces built around it.
+file assembles that statement from the pieces built around it, in the stronger form that asks only
+that the range of the map is not meagre in the target.
 
 Each hypothesis pays for one step and no other.
 
-* The zero sequence of units and the Baire property give
+* The zero sequence of units and a range that is not meagre give
   `TauCeti.HasZeroSequenceOfUnits.closure_image_mem_nhds_zero`: the *closure* of the image of a
-  neighbourhood of zero is a neighbourhood of zero. Supplying that closure step is the only use
-  the Baire hypothesis is put to here; whether a weaker hypothesis would do is not addressed.
+  neighbourhood of zero is a neighbourhood of zero. A surjection onto a Baire space has such a
+  range, and this is the only use the Baire hypothesis is put to here.
 * Completeness and countable generation of `𝓝 0` remove the closure in
   `TauCeti.isOpenMap_of_closure_image_mem_nhds` via an antitone basis of zero-neighbourhoods
   `V` with `V (n + 1) + V (n + 1) ⊆ V n`.
@@ -32,6 +34,8 @@ This file feeds the Baire step into `TauCeti.isOpenMap_of_closure_image_mem_nhds
 
 ## Main results
 
+* `TauCeti.HasZeroSequenceOfUnits.isOpenMap_of_not_isMeagre_range`: an equivariant additive map out
+  of a complete first-countable uniform additive group is open as soon as its range is not meagre.
 * `TauCeti.HasZeroSequenceOfUnits.isOpenMap`: Henkel's open mapping theorem for complete
   first-countable uniform additive groups.
 * `TauCeti.HasZeroSequenceOfUnits.isQuotientMap`: the surjective map in `isOpenMap` induces the
@@ -68,21 +72,37 @@ namespace TauCeti
 variable {A M N : Type*} [MonoidWithZero A] [TopologicalSpace A] [HasZeroSequenceOfUnits A]
   [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M] [CompleteSpace M]
   [(𝓝 (0 : M)).IsCountablyGenerated] [MulActionWithZero A M]
-  [AddGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T0Space N] [BaireSpace N]
+  [AddGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T0Space N]
   [MulAction A N] [ContinuousConstSMul A N]
+
+/-- **Openness from a non-meagre range.** An `A`-equivariant additive map from a complete
+first-countable uniform additive group to a `T₀` topological additive group is open when its range
+is not meagre and `A` has a zero sequence of units. The target need be neither a Baire space nor
+complete.
+
+Only continuity at zero is asked of `f`, and only continuity in the scalar at zero is asked of
+the action, in the form `hc` that the Baire step already uses. -/
+theorem HasZeroSequenceOfUnits.isOpenMap_of_not_isMeagre_range {F : Type*} [FunLike F M N]
+    [MulActionHomClass F A M N] [AddMonoidHomClass F M N] (f : F) (hf : ¬ IsMeagre (Set.range f))
+    (hfc : ContinuousAt (f : M → N) 0) (hc : ∀ x : M, ContinuousAt (fun a : A ↦ a • x) 0) :
+    IsOpenMap (f : M → N) :=
+  isOpenMap_of_closure_image_mem_nhds f hfc fun _ hU ↦
+    HasZeroSequenceOfUnits.closure_image_mem_nhds_zero f hf hc hU
+
+variable [BaireSpace N]
 
 /-- **Henkel's open mapping theorem.** A surjective `A`-equivariant additive map from a complete
 first-countable uniform additive group to a `T₀` Baire space is open, when `A` has a zero sequence
 of units.
 
-Only continuity at zero is asked of `f`, and only continuity in the scalar at zero is asked of
-the action, in the form `hc` that the Baire step already uses. -/
+This is `TauCeti.HasZeroSequenceOfUnits.isOpenMap_of_not_isMeagre_range`, since a nonempty Baire
+space is not meagre in itself. -/
 theorem HasZeroSequenceOfUnits.isOpenMap {F : Type*} [FunLike F M N] [MulActionHomClass F A M N]
     [AddMonoidHomClass F M N] (f : F) (hf : Function.Surjective f)
     (hfc : ContinuousAt (f : M → N) 0) (hc : ∀ x : M, ContinuousAt (fun a : A ↦ a • x) 0) :
     IsOpenMap (f : M → N) :=
-  isOpenMap_of_closure_image_mem_nhds f hfc fun _ hU ↦
-    HasZeroSequenceOfUnits.closure_image_mem_nhds_zero f hf hc hU
+  HasZeroSequenceOfUnits.isOpenMap_of_not_isMeagre_range f
+    (hf.range_eq ▸ not_isMeagre_of_isOpen isOpen_univ ⟨0, Set.mem_univ 0⟩) hfc hc
 
 /-- **Henkel's theorem in quotient form.** Under exactly the hypotheses of
 `TauCeti.HasZeroSequenceOfUnits.isOpenMap`, the map does not merely carry open sets to open sets:

@@ -54,9 +54,12 @@ Stopping at a measurable random time preserves joint strong measurability of a p
 
 An integrable random variable known at a stopping time `τ` is unchanged on `{τ ≤ σ}` by conditioning
 on the past of a stopping time `σ`
-(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable`). Consequently
-conditioning a variable known at `τ` on the past of `σ` or on the past of `min σ τ` gives the same
-result (`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
+(`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable`). Without a topology
+on time, this holds as soon as the events known at `τ` are known at `min τ σ` once restricted to
+`{τ ≤ σ}` (`MeasureTheory.condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le`).
+Consequently, for a second-countable order topology on time, conditioning a variable known at `τ` on
+the past of `σ` or on the past of `min σ τ` gives the same result
+(`MeasureTheory.condExp_min_stopping_time_ae_eq_of_stronglyMeasurable`). This second identity
 needs no integrability, since both of its sides vanish for a function which is not integrable. It
 reduces optional sampling of a martingale at two stopping times `σ`, `τ` with `τ` bounded to
 sampling at the ordered times `min σ τ ≤ τ`.
@@ -74,6 +77,9 @@ process `u^τ` from `i` to `Order.succ i` is the increment of `u` on the event `
 `u - u^τ` is the increment of `u` on `{τ ≤ i}`
 (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 
+A property which holds almost surely on `{τ ≤ t}` for every time `t` holds almost surely on
+`{τ < ∞}`, for any random time `τ`, if the time index has a countable cofinal family
+(`MeasureTheory.ae_imp_of_forall_ae_le_imp`).
 Simultaneous almost-surely diverging random times eventually leave every deterministic time
 below the stopping horizon (`MeasureTheory.ae_eventuallyEq_stoppedProcess`). Simultaneous
 almost-sure nonnegativity controls random-time evaluations, including stopped processes
@@ -332,9 +338,33 @@ section ConditionalExpectation
 open Filter Set
 
 variable {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
-  [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [LinearOrder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {ℱ : Filtration ι m} {τ σ : Ω → WithTop ι} {f : Ω → E}
+
+/-- If every event known at the stopping time `τ` is known at `min τ σ` once restricted to
+`{τ ≤ σ}`, then an integrable random variable known at `τ` agrees on `{τ ≤ σ}` with its conditional
+expectation given the past of the stopping time `σ`. The hypothesis holds for all stopping times if
+time has a second-countable order topology (`IsStoppingTime.measurableSet_inter_le`); stating it
+separately allows other criteria, which need no topology on time. -/
+theorem condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le
+    (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ)
+    [SigmaFinite (μ.trim hσ.measurableSpace_le)]
+    (hinter : ∀ s, MeasurableSet[hτ.measurableSpace] s →
+      MeasurableSet[(hτ.min hσ).measurableSpace] (s ∩ {ω | τ ω ≤ σ ω}))
+    (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
+  have hmin {t : Set Ω} (ht : MeasurableSet[hτ.measurableSpace] t) :=
+    (hτ.measurableSet_min_iff hσ _).1 (hinter t ht)
+  obtain ⟨hA, hB⟩ := hmin .univ
+  rw [univ_inter] at hA hB
+  refine condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator hσ.measurableSpace_le hint hB
+    (StronglyMeasurable.aestronglyMeasurable ?_)
+  refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
+    (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ indicator_of_notMem hω _)
+  have h := (hmin ht).2
+  rwa [inter_right_comm, inter_self] at h
+
+variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
 
 /-- An integrable random variable which is known at the stopping time `τ` is also known at the
 stopping time `σ` on the event `{τ ≤ σ}`: there it agrees with its conditional expectation given
@@ -342,15 +372,9 @@ the past of `σ`. -/
 theorem condExp_stopping_time_ae_eq_restrict_le_of_stronglyMeasurable (hτ : IsStoppingTime ℱ τ)
     (hσ : IsStoppingTime ℱ σ) [SigmaFinite (μ.trim hσ.measurableSpace_le)]
     (hf : StronglyMeasurable[hτ.measurableSpace] f) (hint : Integrable f μ) :
-    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f := by
-  have hA := hτ.measurableSet_le_stopping_time hσ
-  refine condExp_ae_eq_restrict_of_aestronglyMeasurable_indicator hσ.measurableSpace_le hint
-    (hτ.measurableSet_stopping_time_le hσ) (StronglyMeasurable.aestronglyMeasurable ?_)
-  refine StronglyMeasurable.stronglyMeasurable_of_measurableSpace_le_on hA
-    (fun t ht ↦ ?_) (hf.indicator hA) (fun ω hω ↦ indicator_of_notMem hω _)
-  rw [inter_comm, hτ.measurableSet_inter_le_iff hσ,
-    IsStoppingTime.measurableSet_min_iff hτ hσ] at ht
-  simpa only [inter_comm] using ht.2
+    μ[f | hσ.measurableSpace] =ᵐ[μ.restrict {ω | τ ω ≤ σ ω}] f :=
+  condExp_stopping_time_ae_eq_restrict_le_of_measurableSet_inter_le hτ hσ
+    (hτ.measurableSet_inter_le hσ) hf hint
 
 /-- For a random variable known at the stopping time `τ`, conditioning on the past of a stopping
 time `σ` is the same as conditioning on the past of `min σ τ`. -/
@@ -608,6 +632,19 @@ theorem ae_nonneg_stoppedProcess_indicator
     exact Set.indicator_apply_nonneg (fun _ ↦ hω t)
   · rw [stoppedProcess_eq_of_ge (le_of_not_ge ht)]
     exact Set.indicator_apply_nonneg (fun _ ↦ hω _)
+
+/-- If a property holds almost surely on `{τ ≤ t}` for every time `t`, then it holds almost surely
+on `{τ < ∞}`. The time index is directed with a countable cofinal family, and the random time `τ`
+need be neither measurable nor a stopping time. -/
+theorem ae_imp_of_forall_ae_le_imp {ι Ω : Type*} [Preorder ι] [Nonempty ι] [IsDirectedOrder ι]
+    [(atTop : Filter ι).IsCountablyGenerated] {_ : MeasurableSpace Ω} {μ : Measure Ω}
+    {τ : Ω → WithTop ι} {p : Ω → Prop} (h : ∀ t : ι, ∀ᵐ ω ∂μ, τ ω ≤ t → p ω) :
+    ∀ᵐ ω ∂μ, τ ω < ⊤ → p ω := by
+  obtain ⟨u, hu⟩ := exists_seq_tendsto (atTop : Filter ι)
+  filter_upwards [ae_all_iff.2 fun n ↦ h (u n)] with ω hω hfin
+  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 hfin.ne
+  obtain ⟨n, hn⟩ := (hu.eventually (eventually_ge_atTop s)).exists
+  exact hω n (hs ▸ WithTop.coe_le_coe.2 hn)
 
 /-- If random times `τ` diverge almost surely to `⊤` along a filter `l`, then at any fixed time
 `t` the stopped process `stoppedProcess X (τ k) t` eventually agrees with `X t` almost surely. -/

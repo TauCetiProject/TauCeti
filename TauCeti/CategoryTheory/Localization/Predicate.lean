@@ -51,6 +51,9 @@ adjoint is fully faithful. Mathlib's `CategoryTheory.Adjunction.isLocalization'`
   `w`-small category is essentially `w`-small.
 * `CategoryTheory.Functor.IsLocalization.isEquivalence_of_le_isomorphisms`: a localization with
   respect to a class of isomorphisms is an equivalence.
+* `CategoryTheory.Functor.IsLocalization.of_le` and
+  `CategoryTheory.Functor.IsLocalization.iff_of_le`: enlarging a class of morphisms by morphisms
+  that its localization inverts does not change the localization functors.
 * `CategoryTheory.Localization.isZero_obj`: a localization functor preserves zero objects.
 * `CategoryTheory.Adjunction.isIso_counit_of_isLocalization`: the counit of an adjunction whose left
   adjoint is a localization functor is an isomorphism.
@@ -89,6 +92,23 @@ theorem isEquivalence_of_le_isomorphisms [L.IsLocalization W]
     (hW : W ≤ MorphismProperty.isomorphisms C) : L.IsEquivalence := by
   have : (𝟭 C).IsLocalization W := for_id W hW
   exact isEquivalence_of_iso (Localization.isoUniqFunctor (𝟭 C) L W L L.leftUnitor).symm
+
+/-- A localization functor for `W₁` is also one for every larger class of morphisms that it
+inverts. -/
+theorem of_le {W₁ W₂ : MorphismProperty C} [L.IsLocalization W₁] (h : W₁ ≤ W₂)
+    (hL : W₂.IsInvertedBy L) : L.IsLocalization W₂ :=
+  .of_equivalence_source L W₁ L W₂ .refl (h.trans W₂.le_isoClosure) hL L.leftUnitor
+
+/-- Let `W₁ ≤ W₂` be classes of morphisms such that inverting `W₁` also inverts `W₂`. Then the
+localization functors for `W₁` and for `W₂` are the same. -/
+theorem iff_of_le {W₁ W₂ : MorphismProperty C} (h : W₁ ≤ W₂) (h' : W₂.IsInvertedBy W₁.Q) :
+    L.IsLocalization W₁ ↔ L.IsLocalization W₂ := by
+  refine ⟨fun _ ↦ of_le L h ?_, fun _ ↦ ?_⟩
+  · exact (MorphismProperty.IsInvertedBy.iff_of_iso W₂ (Localization.compUniqFunctor W₁.Q L W₁)).1
+      (.of_comp W₂ _ h' _)
+  · have := of_le W₁.Q h h'
+    exact of_equivalence_target W₁.Q W₁ L (Localization.uniq W₁.Q L W₂)
+      (Localization.compUniqFunctor W₁.Q L W₂)
 
 /-- **A localization of an essentially small category is essentially small.** -/
 theorem essentiallySmall [L.IsLocalization W] [EssentiallySmall.{w} C] :
