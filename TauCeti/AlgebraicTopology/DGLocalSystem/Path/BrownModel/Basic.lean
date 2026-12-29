@@ -259,6 +259,16 @@ theorem changePhantom_comparison {H' : Type uH'} (M : BrownModel B b H' R P ind)
         (M.comparison x) :=
   (rfl)
 
+/-- Moving a Brown model to another phantom parameter (`TauCeti.BrownModel.changePhantom`) does
+not change the augmentations of its comparison. -/
+@[simp]
+theorem augmentation_changePhantom_comparison {H' : Type uH'} (N : BrownModel B b H' R P ind)
+    (x : P) :
+    cubicalChainModuleAugmentation (MoorePathFrom B b) H R ((N.changePhantom H).comparison x) =
+      cubicalChainModuleAugmentation (MoorePathFrom B b) H' R (N.comparison x) := by
+  rw [changePhantom_comparison, cubicalChainModuleLeftPhantomEquiv_apply,
+    cubicalChainModulePhantomEquiv_apply, cubicalChainModuleAugmentation_linearMap]
+
 /-- **Brown models are unique up to homotopy.** Two Brown models `M` and `M'` of the chains on the
 based path space, with generators in any two universes, are homologous: there are continuation
 cocycles in both directions whose composites are homotopic to the identities. When the generators
