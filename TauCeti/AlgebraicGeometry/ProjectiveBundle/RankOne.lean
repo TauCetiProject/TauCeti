@@ -33,7 +33,8 @@ The convention is that of quotients: `P(L) = Proj_S (Sym L)` parametrizes invert
 ## Main declarations
 
 * `isIso_projection_of_isInvertible` and `rankOne`: the projection `P(L) ⟶ S` is an isomorphism.
-* `rankOne_inv_comp_relativeProjMap`: its inverse is natural in `L` along isomorphisms.
+* `rankOne_inv_comp_relativeProjMap` and `rankOne_inv_comp_relativeProjMap_assoc`: its inverse is
+  natural in `L` along isomorphisms.
 * `universalQuotientIso`: the tautological quotient as an isomorphism `π^* L ≅ 𝒪(1)`.
 * `tensorZPowPullbackIsoTwistingSheaf`: `(π^* L)^{⊗ n} ≅ 𝒪(n)` for every `n ∈ ℤ`, compatible with
   multiplication by `π^* L ≅ 𝒪(1)`.
@@ -142,6 +143,19 @@ theorem rankOne_inv_comp_relativeProjMap {L M : InvertibleSheaf S} (e : L ≅ M)
   -- terms.
   exact (Category.assoc _ _ _).trans ((congrArg ((rankOne M).inv ≫ ·)
     (CommMon.relativeProjMap_relativeProjToBase _ _)).trans (rankOne_inv_projection M))
+
+/-- `rankOne_inv_comp_relativeProjMap`, followed by any morphism out of `P(L)`. It is stated by
+hand: `P(L)` is the relative `Proj` of `Sym L` only after unfolding
+`InvertibleSheaf.toQuasicoherent`, so `@[reassoc]` cannot reassociate the composite. -/
+theorem rankOne_inv_comp_relativeProjMap_assoc {L M : InvertibleSheaf S} (e : L ≅ M) {Z : Scheme}
+    (h : projectiveBundle S L.obj ⟶ Z) :
+    (rankOne M).inv ≫
+        CommMon.relativeProjMap
+          ((gradedSymmetricAlgebra S).mapIso ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom
+          (fun U _ ↦ CommMon.irrelevant_le_map_of_isIso ((gradedSymmetricAlgebra S).mapIso
+            ((InvertibleSheaf.toQuasicoherent S).mapIso e)).hom.hom U) ≫ h =
+      (rankOne L).inv ≫ h :=
+  (Category.assoc _ _ _).symm.trans (congrArg (· ≫ h) (rankOne_inv_comp_relativeProjMap e))
 
 /-- On the projective bundle of a line bundle, the tautological quotient is the isomorphism
 from its pullback to `𝒪(1)`. -/

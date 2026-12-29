@@ -305,8 +305,7 @@ theorem toRelativeProjSectionAlgebra_comp_relativeProjMap_sectionAlgebra_map
   -- As in `toRelativeProjSectionAlgebra_relativeProjToBase`, the composites out of
   -- `projectiveBundle X M.obj` cannot be reassociated by `rw`, so the steps are terms.
   exact (Category.assoc _ _ _).trans ((congrArg ((projectiveBundle.rankOne M).inv ≫ ·) key).trans
-    ((Category.assoc _ _ _).symm.trans
-      (congrArg (· ≫ _) (projectiveBundle.rankOne_inv_comp_relativeProjMap e))))
+    (projectiveBundle.rankOne_inv_comp_relativeProjMap_assoc e _))
 
 /-- **The morphism to the relative `Proj` of the section algebra pulls `𝒪(n)` back to
 `L^{⊗ n}`**, for every `n ∈ ℤ`. Along the three factors of `toRelativeProjSectionAlgebra`, the

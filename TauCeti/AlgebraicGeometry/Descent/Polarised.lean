@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Descent.RelativelyAmple
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.BaseChange
 public import TauCeti.AlgebraicGeometry.LineBundle.SectionAlgebra
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Polarised descent, with the polarisation
@@ -50,12 +51,13 @@ SGA 1, Exposé VIII, §7. When `L'` is relatively globally generated, so is `L`
 have their morphisms `X ⟶ Proj_{S'}(A)` and `Y ⟶ Proj_S(A')` to the relative `Proj` of their
 section algebras (`TauCeti.AlgebraicGeometry.InvertibleSheaf.toRelativeProjSectionAlgebra`). The
 identification `p^* A' ≅ A` followed by the base change projection gives a morphism
-`π : Proj_{S'}(A) ⟶ Proj_S(A')`, cartesian over `p`
-(`TauCeti.DescentDatum.ModuleDatum.relativeProjSectionAlgebraPullbackHom`), and the square formed
-by the quotient map `X ⟶ Y`, the two morphisms to relative `Proj` and `π` is cartesian
-(`TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`). So the image of `X`
-in `Proj_{S'}(A)` is the preimage under `π` of the image of `Y`, and, `p` being surjective, the
-image of `Y` in `Proj_S(A')` is the image under `π` of the image of `X`
+`π : Proj_{S'}(A) ⟶ Proj_S(A')`
+(`TauCeti.DescentDatum.ModuleDatum.relativeProjSectionAlgebraPullbackHom`), cartesian over `p`
+(`TauCeti.DescentDatum.ModuleDatum.isPullback_relativeProjSectionAlgebraPullbackHom`), and the
+square formed by the quotient map `X ⟶ Y`, the two morphisms to relative `Proj` and `π` is
+cartesian (`TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`). So the
+image of `X` in `Proj_{S'}(A)` is the preimage under `π` of the image of `Y`, and, `p` being
+surjective, the image of `Y` in `Proj_S(A')` is the image under `π` of the image of `X`
 (`TauCeti.DescentDatum.ModuleDatum.range_toRelativeProjSectionAlgebra`). When `L'` is moreover
 relatively ample, `Y ⟶ Proj_S(A')` is an open immersion
 (`TauCeti.AlgebraicGeometry.InvertibleSheaf.isOpenImmersion_toRelativeProjSectionAlgebra`), so
@@ -92,9 +94,9 @@ descends to `u^* L' ≅ L₁'` (`TauCeti.DescentDatum.ModuleDatum.descendMapPull
   algebra**. The section algebra of the polarisation is the pullback of the section algebra of the
   descended polarisation, as graded quasicoherent algebras (`pullbackSectionAlgebraIso_hom`); its
   compatibility with the descent datum is not proved here.
-* `TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`: **recovery by
-  relative `Proj`**. The morphism of `X` to the relative `Proj` of its section algebra is the base
-  change of that of the descended scheme `Y`.
+* `TauCeti.DescentDatum.ModuleDatum.isPullback_toRelativeProjSectionAlgebra`: **base change of
+  the morphism to relative `Proj`**. The morphism of `X` to the relative `Proj` of its section
+  algebra is the base change of that of the descended scheme `Y`.
 * `TauCeti.DescentDatum.ModuleDatum.range_toRelativeProjSectionAlgebra` and
   `TauCeti.DescentDatum.ModuleDatum.preimage_range_toRelativeProjSectionAlgebra`: the image of
   `Y` in `Proj_S(A')` is the image of the image of `X` in `Proj_{S'}(A)`, and the image of `X` is
@@ -351,8 +353,7 @@ theorem ModuleDatum.relativeProjSectionAlgebraPullbackHom_eq_relativeProjMap_com
       (InvertibleSheaf.sectionAlgebraBaseChangeIso g.isPullback_hom L').hom.hom ≫
         ((InvertibleSheaf.sectionAlgebra X.hom).map
           (φ.pullbackIsoOfIsoDescentData g.isPullback_act_snd e).hom).hom := by
-    rw [ModuleDatum.pullbackSectionAlgebraIso_hom]
-    rfl
+    rw [ModuleDatum.pullbackSectionAlgebraIso_hom, ObjectProperty.FullSubcategory.comp_hom]
   have hb (U : S'.Opens) (_ : IsAffineOpen U) := CommMon.irrelevant_le_map_of_isIso
     (InvertibleSheaf.sectionAlgebraBaseChangeIso g.isPullback_hom L').hom.hom U
   have hq (U : S'.Opens) (_ : IsAffineOpen U) := CommMon.irrelevant_le_map_of_isIso
@@ -382,11 +383,11 @@ theorem ModuleDatum.toRelativeProjSectionAlgebra_comp_relativeProjSectionAlgebra
       (LineBundleClass.pullback_mk _ L' ▸ hL'.pullback_of_commSq g.isPullback_hom.toCommSq),
     InvertibleSheaf.toRelativeProjSectionAlgebra_comp_relativeProjSectionAlgebraPullbackHom]
 
-/-- **The descended scheme is recovered by relative `Proj`.** For a relatively globally generated
-`L'`, the square formed by the quotient map `q : X ⟶ Y`, the morphisms `X ⟶ Proj_{S'}(A)`
-and `Y ⟶ Proj_S(A')` to the relative `Proj`s of the section algebras, and
-`Proj_{S'}(A) ⟶ Proj_S(A')` is cartesian: `X` is the fibre product of `Y` and `Proj_{S'}(A)` over
-`Proj_S(A')`. -/
+/-- **The morphism to the relative `Proj` of the section algebra is a base change of the descended
+one.** For a relatively globally generated `L'`, the square formed by the quotient map
+`q : X ⟶ Y`, the morphisms `X ⟶ Proj_{S'}(A)` and `Y ⟶ Proj_S(A')` to the relative `Proj`s of
+the section algebras, and `Proj_{S'}(A) ⟶ Proj_S(A')` is cartesian: `X` is the fibre product of
+`Y` and `Proj_{S'}(A)` over `Proj_S(A')`. -/
 theorem ModuleDatum.isPullback_toRelativeProjSectionAlgebra
     (hL' : (LineBundleClass.mk L').IsRelativelyGloballyGenerated Y.hom) :
     IsPullback (CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p)
@@ -408,10 +409,9 @@ theorem ModuleDatum.preimage_range_toRelativeProjSectionAlgebra
     φ.relativeProjSectionAlgebraPullbackHom g e ⁻¹'
         Set.range (InvertibleSheaf.toRelativeProjSectionAlgebra L' Y.hom hL') =
       Set.range (InvertibleSheaf.toRelativeProjSectionAlgebra L X.hom
-        (φ.isRelativelyGloballyGenerated_of_iso_descentData g e hL')) := by
-  have H := φ.isPullback_toRelativeProjSectionAlgebra g e hL'
-  rw [← H.isoPullback_hom_snd, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-    Set.range_eq_univ.mpr H.isoPullback.hom.surjective, Set.image_univ, Scheme.Pullback.range_snd]
+        (φ.isRelativelyGloballyGenerated_of_iso_descentData g e hL')) :=
+  (Scheme.Pullback.range_snd_of_isPullback
+    (φ.isPullback_toRelativeProjSectionAlgebra g e hL')).symm
 
 /-- **The image of the descended scheme in the relative `Proj` of the descended section
 algebra.** If `p` is surjective, the image of `Y` in `Proj_S(A')` is the image under
@@ -424,10 +424,11 @@ theorem ModuleDatum.range_toRelativeProjSectionAlgebra [Surjective p]
           (φ.isRelativelyGloballyGenerated_of_iso_descentData g e hL')) := by
   have hq : Surjective (CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p) :=
     MorphismProperty.of_isPullback g.isPullback_hom.flip ‹Surjective p›
-  rw [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
-    φ.toRelativeProjSectionAlgebra_comp_relativeProjSectionAlgebraPullbackHom g e hL',
-    Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, Set.range_eq_univ.mpr hq.surj,
-    Set.image_univ]
+  have h := φ.toRelativeProjSectionAlgebra_comp_relativeProjSectionAlgebraPullbackHom g e hL'
+  generalize CategoryTheory.inv g.hom.left ≫ pullback.fst Y.hom p = q at hq h
+  replace h := congrArg (fun f : X.left ⟶ _ ↦ ⇑f.base) h
+  simp only [Scheme.Hom.comp_base, TopCat.coe_comp] at h
+  rw [← Set.range_comp, h, hq.surj.range_comp]
 
 end RelativeProj
 
