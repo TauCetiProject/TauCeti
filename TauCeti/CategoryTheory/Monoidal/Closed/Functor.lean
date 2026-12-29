@@ -28,7 +28,8 @@ It is the mate, under the two tensor--Hom adjunctions, of the tensorator
 `F.obj A ⊗ F.obj B ⟶ F.obj (A ⊗ B)`. This file packages the comparison as a natural
 transformation in `B`, characterizes it by evaluation and coevaluation, and proves its
 contravariant naturality in `A`. These formulas allow closed-structure comparisons to be used
-without unfolding the mates construction.
+without unfolding the mates construction. The comparison also preserves the enriched units
+and compositions of `MonoidalClosed.id` and `MonoidalClosed.comp`.
 
 The construction generalizes Mathlib's Cartesian-closed `CategoryTheory.expComparison`; its
 definition and characteristic formulas follow the mate-based development in
@@ -41,6 +42,9 @@ definition and characteristic formulas follow the mate-based development in
 * `CategoryTheory.Functor.ihomComparison_ev`: its characteristic equation against evaluation;
 * `CategoryTheory.Functor.whiskerLeft_ihomComparison_app_unit_comp_map_η_comp_ev`: the
   comparison of duals is compatible with evaluation when the functor also has an oplax structure;
+* `CategoryTheory.Functor.ε_comp_map_ihom_id_comp_ihomComparison` and
+  `CategoryTheory.Functor.μ_comp_map_ihom_comp_comp_ihomComparison`: preservation of enriched
+  identities and composition;
 * `CategoryTheory.Functor.ihomComparison_app_eq_curry`: its componentwise curry formula;
 * `CategoryTheory.Functor.ihomComparison_isIso_of_tensor_comparison`: an explicit
   compatibility criterion which turns that formula into an isomorphism;
@@ -137,6 +141,52 @@ theorem uncurry_ihomComparison (A B : C) [Closed A] [Closed (F.obj A)] :
     MonoidalClosed.uncurry ((ihomComparison F A).app B) =
       Functor.LaxMonoidal.μ F A ((ihom A).obj B) ≫ F.map ((ihom.ev A).app B) := by
   rw [uncurry_eq, ihomComparison_ev]
+
+open LaxMonoidal in
+/-- The uncurrying of the image of a morphism followed by the internal Hom comparison is the
+tensorator followed by the image of the uncurried morphism. -/
+theorem uncurry_map_comp_ihomComparison (A B X : C) [Closed A] [Closed (F.obj A)]
+    (g : X ⟶ (ihom A).obj B) :
+    MonoidalClosed.uncurry (F.map g ≫ (F.ihomComparison A).app B) =
+      μ F A X ≫ F.map (MonoidalClosed.uncurry g) := by
+  rw [uncurry_natural_left, uncurry_ihomComparison, μ_natural_right_assoc, ← F.map_comp,
+    ← uncurry_eq]
+
+open LaxMonoidal in
+/-- The internal-Hom comparison carries the image of the enriched identity to the enriched
+identity, using the lax monoidal unit map. -/
+@[reassoc (attr := simp)]
+theorem ε_comp_map_ihom_id_comp_ihomComparison (A : C) [Closed A] [Closed (F.obj A)] :
+    ε F ≫ F.map (MonoidalClosed.id A) ≫ (F.ihomComparison A).app A =
+      MonoidalClosed.id (F.obj A) := by
+  apply uncurry_injective
+  rw [uncurry_natural_left, uncurry_map_comp_ihomComparison]
+  simp only [MonoidalClosed.id_eq, uncurry_curry, right_unitality]
+
+open LaxMonoidal in
+/-- The internal-Hom comparison carries the image of enriched composition to enriched
+composition, using the lax monoidal tensor map. -/
+@[reassoc (attr := simp)]
+theorem μ_comp_map_ihom_comp_comp_ihomComparison (A B E : C)
+    [Closed A] [Closed B] [Closed (F.obj A)] [Closed (F.obj B)] :
+    μ F ((ihom A).obj B) ((ihom B).obj E) ≫ F.map (MonoidalClosed.comp A B E) ≫
+        (F.ihomComparison A).app E =
+      ((F.ihomComparison A).app B ⊗ₘ (F.ihomComparison B).app E) ≫
+        MonoidalClosed.comp (F.obj A) (F.obj B) (F.obj E) := by
+  apply uncurry_injective
+  rw [uncurry_natural_left, uncurry_map_comp_ihomComparison, uncurry_natural_left]
+  simp only [comp_eq, uncurry_curry, compTranspose_eq, F.map_comp]
+  -- Use associativity and naturality of the tensorator on the source composite.
+  rw [associativity_inv_assoc, ← μ_natural_left_assoc]
+  dsimp only [Functor.id_obj]
+  have hα := associator_inv_naturality_assoc (𝟙 (F.obj A))
+    ((F.ihomComparison A).app B) ((F.ihomComparison B).app E)
+    ((ihom.ev (F.obj A)).app (F.obj B) ▷ _ ≫ (ihom.ev (F.obj B)).app (F.obj E))
+  dsimp only [Functor.comp_obj] at hα
+  rw [← id_tensorHom (F.obj A), hα, tensorHom_comp_whiskerRight_assoc,
+    id_tensorHom, tensorHom_def_assoc]
+  dsimp only [Functor.id_obj]
+  simp only [ihomComparison_ev, comp_whiskerRight_assoc]
 
 /-- Each component of the internal Hom comparison is the curry of the tensorator followed by
 the image of evaluation. -/

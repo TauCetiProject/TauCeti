@@ -39,6 +39,10 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
   sieve contains an fpqc covering family of flat morphisms.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology`: the flat arrows of
   an fpqc covering sieve are jointly surjective on points.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_flat_isPullback_of_mem_fpqcTopology`: refine a family
+  of pullback squares over an fpqc covering sieve to one over a small flat covering family.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_spec_ofArrows_mem_fpqcTopology`: every fpqc covering
+  sieve contains a small flat covering family of affine schemes.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology` and
   `TauCeti.AlgebraicGeometry.Scheme.jointlySurjective_of_mem_fpqcTopology`: fpqc covering sieves
   and families are jointly surjective on points.
@@ -99,6 +103,43 @@ theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_flat_ofArrows_mem_fpqcPre
     exact 𝒱.mem₀
   exact ⟨𝒱.I₀, 𝒱.X, 𝒱.f, fun i ↦ (propQCPrecoverage_le_precoverage _ h𝒱).2 ⟨i⟩,
     fun i ↦ hle _ _ ⟨_⟩, 𝒱.mem₀⟩
+
+/-- Every fpqc covering sieve contains a small family of flat morphisms from affine schemes
+which generates a covering sieve. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_spec_ofArrows_mem_fpqcTopology
+    {X : Scheme.{u}} {S : Sieve X} (hS : S ∈ fpqcTopology X) :
+    ∃ (ι : Type u) (R : ι → CommRingCat.{u}) (g : ∀ i, Spec (R i) ⟶ X),
+      (∀ i, Flat (g i)) ∧ (∀ i, S (g i)) ∧
+        Sieve.ofArrows (fun i ↦ Spec (R i)) g ∈ fpqcTopology X := by
+  obtain ⟨κ, Y, f, hflat, hf, hcover⟩ :=
+    TauCeti.AlgebraicGeometry.Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hS
+  let V (k : κ) := (Y k).affineOpenCover
+  refine ⟨Σ k, (V k).I₀, fun i ↦ (V i.1).X i.2, fun i ↦ (V i.1).f i.2 ≫ f i.1,
+    fun _ ↦ inferInstance, fun i ↦ S.downward_closed (hf i.1) _, ?_⟩
+  have h := fpqcTopology.bindOfArrows (Precoverage.generate_mem_toGrothendieck hcover)
+    fun k ↦ zariskiTopology_le_fpqcTopology _ (V k).openCover.mem_grothendieckTopology
+  rwa [Presieve.bindOfArrows_ofArrows] at h
+
+open Limits in
+/-- A family generating an fpqc covering sieve has a small flat refinement. Given pullback
+squares over the original family, pulling them back along the factorization maps gives pullback
+squares over this refinement. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_flat_isPullback_of_mem_fpqcTopology
+    {X Y : Scheme.{u}} {p : X ⟶ Y} {ι : Type v} {X' Y' : ι → Scheme.{u}}
+    {p' : ∀ i, X' i ⟶ Y' i} {a : ∀ i, X' i ⟶ X} {g : ∀ i, Y' i ⟶ Y}
+    (hg : Sieve.ofArrows Y' g ∈ Scheme.fpqcTopology Y)
+    (H : ∀ i, IsPullback (a i) (p' i) p (g i)) :
+    ∃ (κ : Type u) (Z : κ → Scheme.{u}) (q : ∀ k, Z k ⟶ Y) (i : κ → ι)
+      (l : ∀ k, Z k ⟶ Y' (i k)), (∀ k, Flat (q k)) ∧ Presieve.ofArrows Z q ∈ fpqcPrecoverage Y ∧
+        (∀ k, q k = l k ≫ g (i k)) ∧
+        ∀ k, IsPullback (pullback.fst (p' (i k)) (l k) ≫ a (i k))
+          (pullback.snd (p' (i k)) (l k)) p (q k) := by
+  obtain ⟨κ, Z, q, hq, hmem, hcover⟩ :=
+    TauCeti.AlgebraicGeometry.Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hg
+  choose i l hl using fun k ↦ (Sieve.mem_ofArrows_iff _ _ _).mp (hmem k)
+  refine ⟨κ, Z, q, i, l, hq, hcover, hl, fun k ↦ ?_⟩
+  rw [hl]
+  exact (IsPullback.of_hasPullback _ _).paste_horiz (H (i k))
 
 -- The point-lifting results adapt `Scheme.exists_mem_range_of_mem_hTopology`
 -- and `Scheme.jointlySurjective_of_mem_hTopology` from `Sites/Big/H.lean`.

@@ -67,6 +67,11 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
   polynomials and `x` is the Laurent polynomial `g / f`.
 * `TauCeti.CycloCompletion.fromLaurent_injective_iff`: the Laurent map is injective exactly when
   `S` contains a positive order or `R` is the zero ring.
+* `TauCeti.CycloCompletion.denseRange_fromLaurent`,
+  `TauCeti.CycloCompletion.hasBasis_comap_fromLaurent_nhds_zero`: the Laurent map has dense image,
+  and the topology it induces on `R[q, q⁻¹]` is defined by the ideals `(f)`, for the indices `f`.
+* `TauCeti.CycloCompletion.existsUnique_continuous_comp_fromLaurent_eq`: the universal property of
+  `R[q]^S` for continuous extensions of ring homomorphisms out of `R[q, q⁻¹]`.
 * `TauCeti.CycloCompletion.val_inv_unitX_eq_factorialSeries`: in the full completion,
   `q⁻¹ = ∑_{n ≥ 0} q ^ n P_n`. More generally
   `TauCeti.CycloCompletion.val_inv_unitX_mul_factorialSeries` divides any factorial series by `q`.
@@ -87,6 +92,7 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
 public section
 
 open Finset LaurentPolynomial Polynomial
+open scoped Topology
 
 namespace TauCeti
 
@@ -286,6 +292,44 @@ theorem fromLaurent_injective_iff :
 theorem fromLaurent_injective {n : ℕ} (hn : n ∈ S) (hpos : 0 < n) :
     Function.Injective (fromLaurent R S) :=
   fromLaurent_injective_iff.mpr (.inl ⟨n, hn, hpos⟩)
+
+/-! ### Density and the universal property -/
+
+variable (R S) in
+/-- The Laurent map `R[q, q⁻¹] → R[q]^S` has dense image. -/
+theorem denseRange_fromLaurent : DenseRange (fromLaurent R S) :=
+  (denseRange_fromPoly R S).mono <| by
+    rintro _ ⟨p, rfl⟩
+    exact ⟨toLaurent p, fromLaurent_toLaurent p⟩
+
+variable (R S) in
+/-- The ideals `(f)` of `R[q, q⁻¹]`, for the indices `f` of `R[q]^S`, form a basis of the
+neighborhoods of zero for the topology induced from `R[q]^S` by the Laurent map. -/
+theorem hasBasis_comap_fromLaurent_nhds_zero :
+    ((𝓝 (0 : CycloCompletion R S)).comap (fromLaurent R S)).HasBasis
+      (fun _ : cycloIndex R S ↦ True)
+      fun f ↦ (Ideal.span {toLaurent (f : R[X])} : Set R[T;T⁻¹]) := by
+  convert (hasBasis_nhds_zero R S).comap (fromLaurent R S) using 2 with f
+  rw [← ker_proj_comp_fromLaurent]
+  -- Both sides are the set of all `p` with `proj f (fromLaurent R S p) = 0`.
+  rfl
+
+/-- **Universal property for Laurent polynomials.** A ring homomorphism `ψ : R[q, q⁻¹] → B` into a
+complete Hausdorff topological ring whose restriction to `R[q]` is `S`-cyclotomically continuous
+extends uniquely along the Laurent map to a continuous ring homomorphism `R[q]^S → B`. -/
+theorem existsUnique_continuous_comp_fromLaurent_eq {B : Type*} [Ring B] [UniformSpace B]
+    [IsUniformAddGroup B] [IsTopologicalRing B] [T2Space B] [CompleteSpace B]
+    {ψ : R[T;T⁻¹] →+* B} (hψ : IsCycloContinuous S (ψ.comp toLaurent)) :
+    ∃! φ : CycloCompletion R S →+* B,
+      Continuous φ ∧ φ.comp (fromLaurent R S : R[T;T⁻¹] →+* CycloCompletion R S) = ψ := by
+  have hcomp : (fromLaurent R S : R[T;T⁻¹] →+* CycloCompletion R S).comp toLaurent = fromPoly R S :=
+    RingHom.ext fromLaurent_toLaurent
+  have h (φ : CycloCompletion R S →+* B) :
+      φ.comp (fromLaurent R S : R[T;T⁻¹] →+* CycloCompletion R S) = ψ ↔
+        φ.comp (fromPoly R S : R[X] →+* CycloCompletion R S) = ψ.comp toLaurent := by
+    rw [← hcomp, ← RingHom.comp_assoc]
+    exact ⟨fun h ↦ by rw [h], fun h ↦ IsLocalization.ringHom_ext (.powers (X : R[X])) h⟩
+  simpa only [h] using existsUnique_continuous_comp_fromPoly_eq R S _ hψ
 
 /-! ### The factorial expansion of `q⁻¹` in the full completion -/
 

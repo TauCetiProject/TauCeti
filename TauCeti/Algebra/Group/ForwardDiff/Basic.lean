@@ -9,11 +9,14 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Order.Filter.AtTopBot.Defs
+public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import Mathlib.Algebra.Polynomial.Eval.Subring
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Factorial.NatCast
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.Abel
+import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -80,6 +83,8 @@ an integer.
   `{0, …, n - 1}`.
 * `TauCeti.sum_range_succ_smul_sub`: Abel's identity, the form of the same formula in which only the
   coefficients of the sum occur.
+* `TauCeti.abs_add_nsmul_le_two_pow_nsmul_of_abs_fwdDiff_iter_le`: if the differences of `f` at `x`
+  of order at most `n` are bounded by `B`, then `|f (x + n • h)| ≤ 2 ^ n • B`.
 * `TauCeti.shift_eq_sum_fwdDiff_iter_of_fwdDiff_iter_eq_zero`: the Gregory–Newton formula with
   `d + 1` terms for a function annihilated by `Δ^(d + 1)`.
 * `TauCeti.fwdDiff_iter_mul_eq_zero`: `Δᵐ⁺ⁿ (f g) = 0` when `Δᵐ f = 0` and `Δⁿ g = 0`.
@@ -92,8 +97,12 @@ an integer.
   iterated difference along each family `c ↦ x + c • l` with `l ∈ L`, is zero.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_apply_one`: `Δᵏ (t ↦ t ^ m) (1) = k! S(m + 1, k + 1)`.
+* `AddSubgroup.fwdDiff_iter_mem_of_forall_mem` and `TauCeti.dvd_fwdDiff_iter_of_forall_dvd`:
+  iterated differences preserve additive subgroup membership and common divisibility.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
+* `Polynomial.factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer`: Newton’s formula with
+  denominators cleared by a factorial.
 * `Polynomial.fwdDiff_iter_eval_of_natDegree_le`: over any ring, the `d`-th difference of the
   values of a polynomial of degree at most `d` is `d!` times the coefficient of `X ^ d`;
   `Polynomial.fwdDiff_iter_eval_natCast_of_natDegree_le` is its restriction to the sequence of
@@ -107,6 +116,15 @@ an integer.
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
 * `Polynomial.exists_intCast_eq_factorial_mul_coeff`: `d! * p.coeff d` is an integer when
   `p.natDegree ≤ d` and `p` is integer-valued at all large natural numbers.
+* `Polynomial.factorial_smul_coeff_mem_of_forall_le_eval_mem`: if the values at `0, …, m` lie in
+  an additive subgroup and the degree is at most `m`, so do the coefficients of `m! f`.
+* `Polynomial.exists_map_eq_factorial_smul_of_forall_le_eval_mem_range`: under the same degree
+  bound, values in the image of a ring homomorphism give a lift of `m! f`.
+
+## References
+
+* G. Pólya and G. Szegő, *Problems and Theorems in Analysis II*, Springer, 1976, Part VIII,
+  Problem 86, p. 129.
 -/
 
 public section
@@ -202,6 +220,23 @@ theorem fwdDiff_iter_nsmul_eq_sum (F : M → G) (m r : ℕ) (h x : M) :
     refine Fintype.sum_congr _ _ fun i ↦ ?_
     simp [Fin.sum_univ_succ, add_nsmul, add_assoc, add_comm ((a : ℕ) • h),
       Function.iterate_succ_apply]
+
+/-- The order-`k` difference belongs to any additive subgroup containing the `k + 1` values
+used to compute it. -/
+theorem _root_.AddSubgroup.fwdDiff_iter_mem_of_forall_mem {f : M → G} {x h : M} {k : ℕ}
+    (A : AddSubgroup G)
+    (hf : ∀ n ≤ k, f (x + n • h) ∈ A) : Δ_[h]^[k] f x ∈ A := by
+  rw [fwdDiff_iter_eq_sum_shift]
+  exact A.sum_mem fun j hj ↦ A.zsmul_mem (hf j (Nat.le_of_lt_succ (Finset.mem_range.mp hj))) _
+
+/-- A common divisor of the first `k + 1` values along a progression divides the order-`k`
+forward difference at its start. -/
+theorem dvd_fwdDiff_iter_of_forall_dvd {R : Type*} [NonUnitalRing R]
+    {f : M → R} {x h : M} {k : ℕ} {d : R}
+    (hd : ∀ n ≤ k, d ∣ f (x + n • h)) : d ∣ Δ_[h]^[k] f x := by
+  obtain ⟨r, hr⟩ := (AddMonoidHom.mulLeft d).range.fwdDiff_iter_mem_of_forall_mem
+    (f := f) (x := x) (h := h) (k := k) fun n hn ↦ (hd n hn).imp fun _ he ↦ he.symm
+  exact ⟨r, hr.symm⟩
 
 section Ring
 
@@ -329,6 +364,18 @@ theorem sum_range_succ_smul_sub [Module R G] (f : ℕ → R) (z : ℕ → G) (n 
   abel
 
 end Ring
+
+/-! ### Growth of a function with bounded forward differences -/
+
+/-- If the forward differences of `f` at `x` of order at most `n` are bounded by `B`, then
+`|f (x + n • h)| ≤ 2 ^ n • B`, by the Gregory–Newton formula. -/
+theorem abs_add_nsmul_le_two_pow_nsmul_of_abs_fwdDiff_iter_le [LinearOrder G]
+    [IsOrderedAddMonoid G] {h : M} {f : M → G} {x : M} {n : ℕ} {B : G}
+    (hB : ∀ k ≤ n, |Δ_[h]^[k] f x| ≤ B) : |f (x + n • h)| ≤ 2 ^ n • B := by
+  rw [shift_eq_sum_fwdDiff_iter h f n x, ← Nat.sum_range_choose, Finset.sum_smul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k hk ↦ ?_)
+  rw [abs_nsmul]
+  exact nsmul_le_nsmul_right (hB k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk))) _
 
 /-! ### Functions annihilated by an iterated forward difference -/
 
@@ -651,5 +698,69 @@ theorem exists_intCast_eq_factorial_mul_coeff {R : Type*} [CommRing R] {p : R[X]
   rw [zsmul_eq_mul, nsmul_one, ← Nat.cast_add, hm k]
   push_cast
   ring
+
+open Finset
+open scoped Nat
+
+/-- **Newton's forward-difference formula**, with cleared denominators: if `f` has degree at most
+`m`, then `m! f = ∑_{k ≤ m} (m! / k!) (Δᵏ f)(0) X (X - 1) ⋯ (X - k + 1)`, over any ring. -/
+theorem factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer {R : Type*} [Ring R] (f : R[X])
+    {m : ℕ} (hf : f.natDegree ≤ m) :
+    m ! • f = ∑ k ∈ range (m + 1),
+      (m ! / k !) • (Δ_[1]^[k] (fun x ↦ f.eval x) 0 • descPochhammer R k) := by
+  -- Both sides are linear in `f`. The `k`-th difference of `X ^ i` at `0` is `k! S(i, k)`, where
+  -- `S(i, k)` is the coordinate of `X ^ i` in the basis of falling factorials.
+  refine induction_with_natDegree_le (fun f ↦ m ! • f = ∑ k ∈ range (m + 1),
+    (m ! / k !) • (Δ_[1]^[k] (fun x ↦ f.eval x) 0 • descPochhammer R k)) m ?_ ?_ ?_ f hf
+  · simp [fwdDiff_iter_eq_sum_shift]
+  · intro i r _ hi
+    have hD (k : ℕ) : Δ_[1]^[k] (fun x ↦ (C r * X ^ i : R[X]).eval x) 0 =
+        r * (k ! * i.stirlingSecond k) := by
+      have hr : (fun x ↦ (C r * X ^ i : R[X]).eval x) = r • fun x : R ↦ x ^ i := by
+        ext x
+        rw [C_mul_X_pow_eq_monomial, eval_monomial, Pi.smul_apply, smul_eq_mul]
+      rw [hr, fwdDiff_iter_const_smul, Pi.smul_apply, smul_eq_mul,
+        TauCeti.fwdDiff_iter_pow_apply_zero]
+    simp only [hD]
+    rw [TauCeti.X_pow_eq_sum_stirlingSecond_mul_descPochhammer, mul_sum, smul_sum]
+    refine sum_subset_zero_on_sdiff (range_mono (by omega)) (fun k hk ↦ ?_) fun k hk ↦ ?_
+    · rw [Nat.stirlingSecond_eq_zero_of_lt (by simp only [mem_sdiff, mem_range] at hk; omega)]
+      simp
+    · obtain ⟨a, ha⟩ := Nat.factorial_dvd_factorial (by rw [mem_range] at hk; omega : k ≤ m)
+      rw [ha, Nat.mul_div_cancel_left _ k.factorial_pos]
+      simp only [smul_eq_C_mul, map_mul, map_natCast, nsmul_eq_mul, Nat.cast_mul, mul_assoc]
+      rw [(Nat.cast_commute (k !) (a : R[X])).left_comm,
+        (Nat.cast_commute (k !) (C r)).left_comm]
+  · intro f g _ _ hf hg
+    have hD (k : ℕ) : Δ_[1]^[k] (fun x ↦ (f + g).eval x) 0 =
+        Δ_[1]^[k] (fun x ↦ f.eval x) 0 + Δ_[1]^[k] (fun x ↦ g.eval x) 0 := by
+      simpa only [eval_add, Pi.add_def] using congrFun (fwdDiff_iter_add 1 f.eval g.eval k) 0
+    simp only [hD, add_smul, smul_add, sum_add_distrib, hf, hg]
+
+/-- If the values of `f` at `0, …, m` lie in an additive subgroup and `f` has degree at most
+`m`, every coefficient of `m! f` lies in that subgroup. -/
+theorem factorial_smul_coeff_mem_of_forall_le_eval_mem {R : Type*} [Ring R] (f : R[X])
+    {m : ℕ} (hf : f.natDegree ≤ m) (A : AddSubgroup R) (h : ∀ n ≤ m, f.eval (n : R) ∈ A)
+    (i : ℕ) : m ! • f.coeff i ∈ A := by
+  rw [← AddMonoidAlgebra.coeff_smul_apply,
+    factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer f hf, finsetSum_coeff]
+  refine A.sum_mem fun k hk ↦ ?_
+  rw [AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul,
+    ← descPochhammer_map (Int.castRingHom R), coeff_map, Int.coe_castRingHom, ← zsmul_eq_mul']
+  apply A.nsmul_mem
+  apply A.zsmul_mem
+  refine A.fwdDiff_iter_mem_of_forall_mem fun j hj ↦ ?_
+  simpa only [zero_add, nsmul_one] using h j (by rw [mem_range] at hk; omega)
+
+/-- **Clearing denominators** (Pólya–Szegő, Part VIII, Problem 86). If the values at `0, …, m` of a
+polynomial of degree at most `m` lie in the image of `φ`, then `m! f` lifts along `φ`.
+Taking `φ` to be the integer cast clears denominators of integer-valued rational polynomials. -/
+theorem exists_map_eq_factorial_smul_of_forall_le_eval_mem_range {R S : Type*} [Ring R] [Ring S]
+    (f : R[X]) {m : ℕ} (hf : f.natDegree ≤ m) (φ : S →+* R)
+    (h : ∀ n ≤ m, f.eval (n : R) ∈ φ.range) : ∃ g : S[X], g.map φ = m ! • f := by
+  apply (mem_map_range φ).mpr
+  intro i
+  rw [AddMonoidAlgebra.coeff_smul_apply]
+  exact f.factorial_smul_coeff_mem_of_forall_le_eval_mem hf φ.range.toAddSubgroup h i
 
 end Polynomial

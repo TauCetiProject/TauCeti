@@ -116,6 +116,11 @@ theorem reflection_apply (s : B) (x : X) :
     P.reflection s x = x - P.coroot s x • P.root s :=
   preReflection_apply ..
 
+/-- The reflection `s` moves `x` by `α_s^∨(x) α_s`: `x - s(x) = α_s^∨(x) α_s`. -/
+theorem sub_reflection_apply (s : B) (x : X) :
+    x - P.reflection s x = P.coroot s x • P.root s := by
+  rw [reflection_apply, sub_sub_cancel]
+
 /-- The reflections of a realization satisfy the Coxeter relations. -/
 theorem isLiftable_reflection : M.IsLiftable P.reflection :=
   P.isLiftable
@@ -134,6 +139,11 @@ theorem reflection_root_self (s : B) : P.reflection s (P.root s) = -P.root s :=
 theorem reflection_apply_of_coroot_eq_zero {s : B} {x : X} (hx : P.coroot s x = 0) :
     P.reflection s x = x :=
   preReflection_apply_of_eq_zero hx
+
+/-- The reflection `s` translates a vector `x` with `α_s^∨(x) = 1` by `-α_s`. -/
+theorem reflection_apply_of_coroot_eq_one {s : B} {x : X} (hx : P.coroot s x = 1) :
+    P.reflection s x = x - P.root s := by
+  rw [reflection_apply, hx, one_smul]
 
 /-- The reflection `s` moves every vector by a multiple of `α_s`. -/
 theorem reflection_apply_sub_mem_span (s : B) (x : X) :

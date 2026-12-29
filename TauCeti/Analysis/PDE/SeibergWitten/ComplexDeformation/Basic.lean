@@ -409,6 +409,17 @@ theorem inner_deformationTargetComplexStructure_left (J : SmoothAlmostComplexStr
     neg_apply, LinearMap.map_neg, mul_neg] at h
   linarith
 
+/-- Right multiplication by a smooth function `f` multiplies the value of a pair of forms at `x` by
+`f(x)`. -/
+theorem deformationTargetEval_deformationTargetMulRight (f : SmoothForm I M ℝ 0)
+    (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) (x : M) :
+    deformationTargetEval o x (deformationTargetMulRight o f p) =
+      f.val x 0 • deformationTargetEval o x p := by
+  let _ := o.fact_finrank_tangentSpace x
+  refine Prod.ext ?_ ?_
+  · simp [SmoothForm.wedge_apply_zero_right, mul_comm]
+  · simp [SmoothForm.wedge_zero_right_apply_eq_smul]
+
 /-- `deformationTargetComplexStructure o J hJo` commutes with right multiplication by smooth
 functions (`C^∞(M)`-linearity). -/
 theorem deformationTargetComplexStructure_mulRight (J : SmoothAlmostComplexStructure I M)
@@ -416,16 +427,10 @@ theorem deformationTargetComplexStructure_mulRight (J : SmoothAlmostComplexStruc
     (p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) :
     deformationTargetComplexStructure o J hJo (deformationTargetMulRight o f p) =
       deformationTargetMulRight o f (deformationTargetComplexStructure o J hJo p) := by
-  have hmulfib (r : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) (x : M) :
-      deformationTargetEval o x (deformationTargetMulRight o f r) =
-        f.val x 0 • deformationTargetEval o x r := by
-    let _ := o.fact_finrank_tangentSpace x
-    refine Prod.ext ?_ ?_
-    · simp [SmoothForm.wedge_apply_zero_right, mul_comm]
-    · simp [SmoothForm.wedge_zero_right_apply_eq_smul]
   refine ext_deformationTarget o fun x ↦ ?_
   let _ := o.fact_finrank_tangentSpace x
-  rw [deformationTargetEval_complexStructure, hmulfib, map_smul, hmulfib,
+  rw [deformationTargetEval_complexStructure, deformationTargetEval_deformationTargetMulRight,
+    map_smul, deformationTargetEval_deformationTargetMulRight,
     deformationTargetEval_complexStructure]
 
 end Target

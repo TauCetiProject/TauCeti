@@ -225,20 +225,13 @@ theorem IsQuadrangulation.faceDegree_eq (hM : M.IsQuadrangulation) (d : D) :
 /-- The face permutation of a quadrangulation returns to its starting dart after four steps. -/
 theorem IsQuadrangulation.facePerm_iterate_four (hM : M.IsQuadrangulation) (d : D) :
     M.facePerm^[4] d = d := by
-  have hdeg : minimalPeriod M.facePerm d = 4 := by
-    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
-  have h := isPeriodicPt_minimalPeriod M.facePerm d
-  rw [hdeg] at h
-  exact h
+  simpa only [hM.faceDegree_eq d] using M.iterate_facePerm_faceDegree d
 
 /-- The first three iterates of the face permutation of a quadrangulation differ from the
 starting dart. -/
 theorem IsQuadrangulation.facePerm_iterate_ne_self (hM : M.IsQuadrangulation) (d : D) {k : ℕ}
-    (hk1 : 0 < k) (hk4 : k < 4) : M.facePerm^[k] d ≠ d := by
-  have hdeg : minimalPeriod M.facePerm d = 4 := by
-    simpa [faceDegree_def] using (M.isQuadrangulation_iff.1 hM d)
-  exact fun h ↦ Function.not_isPeriodicPt_of_pos_of_lt_minimalPeriod
-    (f := (M.facePerm : D → D)) hk1.ne' (by omega) h
+    (hk1 : 0 < k) (hk4 : k < 4) : M.facePerm^[k] d ≠ d :=
+  mt (M.iterate_facePerm_eq_self_iff (hk4.trans_eq (hM.faceDegree_eq d).symm)).1 hk1.ne'
 
 variable (M) in
 /-- The mirror image of a map is a quadrangulation iff the map is. -/
