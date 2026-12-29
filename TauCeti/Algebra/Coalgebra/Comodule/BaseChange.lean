@@ -52,7 +52,8 @@ needed to compare geometric unipotence before and after a field extension.
 * `TauCeti.Comodule.baseChange_ofBaseChange`: extending the scalars of that comodule gives back
   the comodule it was made from.
 * `TauCeti.Comodule.baseChange_injective` and `TauCeti.Comodule.Hom.baseChange_injective`: along a
-  faithfully flat algebra, comodules and their morphisms are determined by their scalar extensions.
+  faithfully flat algebra, comodule structures on a fixed module and morphisms between fixed
+  comodules are determined by their scalar extensions.
 * `LinearMap.map_coact_of_baseChange`: a linear map between comodules is colinear if its
   scalar extension along a faithfully flat algebra is colinear.
 
@@ -327,8 +328,8 @@ theorem baseChange_tmul (f : Hom R H M N) (a : A) (m : M) :
   rw [← coe_toLinearMap (baseChange A f), ← coe_toLinearMap f,
     baseChange_toLinearMap, LinearMap.baseChange_tmul]
 
-/-- Along a faithfully flat algebra, a morphism of comodules is determined by its scalar
-extension. -/
+/-- Along a faithfully flat algebra, a morphism between fixed comodules is determined by
+its scalar extension. -/
 theorem baseChange_injective {R : Type*} (S : Type*) {H M N : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [Module.FaithfullyFlat R S] [AddCommMonoid H] [Module R H] [Coalgebra R H]
     [AddCommMonoid M] [Module R M] [Comodule R H M] [AddCommMonoid N] [Module R N]
@@ -395,7 +396,8 @@ theorem baseChange_ofBaseChange {R S H M : Type*} [CommRing R] [CommRing S] [Alg
   refine Comodule.ext ?_
   rw [baseChange_coact, baseChangeCoact_def, ofBaseChange_coact, hρ]
 
-/-- Along a faithfully flat algebra, a comodule is determined by its scalar extension. -/
+/-- Along a faithfully flat `R`-algebra `S`, an `H`-comodule structure on a fixed `R`-module `M`
+is determined by its scalar extension to `S ⊗[R] M`. -/
 theorem baseChange_injective {R : Type*} (S : Type*) {H M : Type*} [CommRing R] [CommRing S]
     [Algebra R S] [Module.FaithfullyFlat R S] [AddCommMonoid H] [Module R H] [Coalgebra R H]
     [AddCommMonoid M] [Module R M] :
