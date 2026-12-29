@@ -105,11 +105,9 @@ theorem MonoidHom.apply_eq_one_iff_pow_eq_one [Group G] [IsCyclic G] [Finite G] 
     [Group H] {f : G →* H} (hf : Function.Surjective f) {d : ℕ}
     (hd : d * Nat.card H = Nat.card G) {x : G} : f x = 1 ↔ x ^ d = 1 := by
   let _ : CommGroup G := IsCyclic.commGroup
-  have hker : Nat.card f.ker = d := by
-    have h := f.ker.card_mul_index
-    have hi : f.ker.index ≠ 0 := Subgroup.index_ne_zero_of_finite
-    rw [Subgroup.index_ker, MonoidHom.range_eq_top.2 hf, Subgroup.card_top] at h hi
-    exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hi) (h.trans hd.symm)
+  have := Finite.of_surjective f hf
+  have hker : Nat.card f.ker = d := Nat.eq_of_mul_eq_mul_right Nat.card_pos
+    ((Subgroup.card_ker_mul_card_of_surjective hf).trans hd.symm)
   -- a finite cyclic group has at most one subgroup of each order
   have h : f.ker = (powMonoidHom d : G →* G).ker := IsCyclic.subgroup_eq_iff_card_eq.2 <| by
     rw [IsCyclic.card_powMonoidHom_ker, hker, ← hd, Nat.gcd_mul_right_left]

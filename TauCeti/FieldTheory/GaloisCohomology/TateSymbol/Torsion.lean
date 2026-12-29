@@ -52,8 +52,8 @@ and `d y'` agree over `L`, hence over `K`, because change of field from `K` to `
 
 * `TauCeti.nsmul_eq_zero_iff_exists_adicTateSymbol_eq`: the classes killed by `ℓ` are the Tate
   symbols of the elements killed by `ℓ`, for every field.
-* `TauCeti.galoisSymbolMod_natCast_pow_injective`: the Galois symbol modulo `ℓ ^ r` is injective on
-  `K₂(K)/ℓ ^ r` if it is for `r = 1`.
+* `TauCeti.galoisSymbolMod_two_natCast_pow_injective`: the Galois symbol modulo `ℓ ^ r` is injective
+  on `K₂(K)/ℓ ^ r` if it is for `r = 1`.
 * `TauCeti.isGreatest_ker_adicTateSymbol`: the kernel of `h_K`.
 * `TauCeti.nsmul_quotient_range_adicTateSymbol_injective`: the cokernel of `h_K`.
 * `TauCeti.maxDivisible_primaryComponent_symbolGroup_eq_ker`: `Div(K₂(K){ℓ})` is the kernel of `h_K`
@@ -152,13 +152,14 @@ theorem exists_nsmul_eq_of_nsmul_eq_adicTateSymbol (x : SymbolGroup K)
     ((exists_prime_nsmul_eq_adicTateSymbol_iff hℓ x).1 ⟨y, hxy⟩)
   exact ⟨MilnorK.degreeTwoEquiv K x', by rw [← map_nsmul, hx', LinearEquiv.apply_symm_apply]⟩
 
-/-- **Injectivity of the Galois symbol modulo `ℓ` implies injectivity modulo `ℓ ^ r`**, on `K₂`: a
-class of `K₂(K)` whose Galois symbol modulo `ℓ ^ r` vanishes has adic Tate symbol divisible by
-`ℓ ^ r`, and the adic Tate symbol is injective modulo every power of `ℓ`. -/
-theorem galoisSymbolMod_natCast_pow_injective (r : ℕ) :
+/-- **Injectivity of the Galois symbol modulo `ℓ` implies injectivity modulo `ℓ ^ r`**, on `K₂`: if
+`K₂(K)/ℓ → H²(G_K, μ_ℓ^{⊗2})` is injective, so is `K₂(K)/ℓ ^ r → H²(G_K, μ_{ℓ^r}^{⊗2})` for every
+`r`. -/
+theorem galoisSymbolMod_two_natCast_pow_injective (r : ℕ) :
     Function.Injective (galoisSymbolMod (hℓ.natCast_pow r) (h := 2) two_ne_zero) := by
   refine (galoisSymbolMod_injective_iff _ _).2 fun x hx ↦ ?_
   obtain ⟨x, rfl⟩ := (MilnorK.degreeTwoEquiv K).symm.surjective x
+  -- the adic Tate symbol of `x` is divisible by `ℓ ^ r`, and it is injective modulo `ℓ ^ r`
   obtain ⟨y, hy⟩ := (exists_nsmul_eq_adicTateSymbol_iff hℓ r x).2 hx
   obtain ⟨x', rfl, -⟩ := (adicTateSymbol ℓ K hℓ).exists_pow_nsmul_eq_and_apply_eq
     (exists_nsmul_eq_of_nsmul_eq_adicTateSymbol hℓ hinj)

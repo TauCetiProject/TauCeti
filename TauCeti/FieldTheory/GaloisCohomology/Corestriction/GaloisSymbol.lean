@@ -10,13 +10,11 @@ public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.AllDegrees
 public import TauCeti.RingTheory.MilnorK.Transfer.Norm
-import TauCeti.Algebra.Group.Exponent
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.ProjectionFormula
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
 # Corestriction of the Galois symbol
@@ -65,7 +63,7 @@ Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Propos
 ## Main definitions
 
 * `TauCeti.kummerTensorCoeffMapSymm`: the identification `μₙ(Lˢ)^{⊗h} → μₙ(Kˢ)^{⊗h}` along `σ`.
-* `TauCeti.kummerTensorCor`: corestriction `Hʰ(G_L, μₙ^{⊗h}) → Hʰ(G_K, μₙ^{⊗h})` along `σ`.
+* `TauCeti.kummerTensorCor`: corestriction `H^q(G_L, μₙ^{⊗h}) → H^q(G_K, μₙ^{⊗h})` along `σ`.
 
 ## Main results
 
@@ -73,8 +71,8 @@ Gille–Szamuely deduce it from a residue comparison (Corollary 7.5.4 and Propos
   transported to `Gal(Kˢ/σ(L))`, is restriction.
 * `TauCeti.kummerTensorCor_kummerTensorBaseChange`: change of field followed by corestriction is
   multiplication by `[L : K]`.
-* `TauCeti.kummerTensorBaseChange_injective`: change of field is injective when `[L : K]` is prime
-  to `n`.
+* `TauCeti.kummerTensorBaseChange_injective`: change of field is injective when `L/K` is separable
+  and `[L : K]` is prime to `n`.
 * `TauCeti.resMap_kummerCupProduct_eq_res`: the transported cup product of the Kummer classes of
   elements of `K` is the restriction of their cup product over `K`.
 * `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
@@ -301,26 +299,26 @@ section Finite
 
 variable [FiniteDimensional K L]
 
-/-- **Corestriction `Hʰ(G_L, μₙ^{⊗h}) → Hʰ(G_K, μₙ^{⊗h})`** along a `K`-embedding
+/-- **Corestriction `H^q(G_L, μₙ^{⊗h}) → H^q(G_K, μₙ^{⊗h})`** along a `K`-embedding
 `σ : L →ₐ[K] Kˢ` of a finite extension: the transport along
 `absoluteGaloisGroupEquivFixingSubgroup K L σ : G_L ≃ₜ* Gal(Kˢ/σ(L))` with the coefficient
 identification `TauCeti.kummerTensorCoeffMapSymm`, followed by corestriction from the open subgroup
 `Gal(Kˢ/σ(L))` of `G_K`. -/
-def kummerTensorCor (h : ℕ) :
-    continuousCohomology.{0, u, u} h (μ⊗ L h) ⟶ continuousCohomology h (μ⊗ K h) :=
-  _root_.ContinuousCohomology.resMap ψ (pairT h) h ≫
+def kummerTensorCor (h q : ℕ) :
+    continuousCohomology.{0, u, u} q (μ⊗ L h) ⟶ continuousCohomology q (μ⊗ K h) :=
+  _root_.ContinuousCohomology.resMap ψ (pairT h) q ≫
     ContinuousCohomology.corestriction (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-      (isOpen_fixingSubgroup_fieldRange K L σ) h
+      (isOpen_fixingSubgroup_fieldRange K L σ) q
 
 /-- The definition of `TauCeti.kummerTensorCor` as transport followed by corestriction. -/
-theorem kummerTensorCor_def (h : ℕ) :
-    kummerTensorCor K n L σ h =
-      _root_.ContinuousCohomology.resMap ψ (pairT h) h ≫
+theorem kummerTensorCor_def (h q : ℕ) :
+    kummerTensorCor K n L σ h q =
+      _root_.ContinuousCohomology.resMap ψ (pairT h) q ≫
         ContinuousCohomology.corestriction (G := AbsoluteGaloisGroup K)
           σ.fieldRange.fixingSubgroup
           (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-          (isOpen_fixingSubgroup_fieldRange K L σ) h :=
+          (isOpen_fixingSubgroup_fieldRange K L σ) q :=
   (rfl)
 
 /-- **Corestriction of a Kummer class is the Kummer class of the norm**, read on continuous
@@ -342,7 +340,7 @@ theorem corestriction_resMap_kummerMapCanonical (hn : IsUnit (n : L)) (b : Lˣ) 
 being over `L` of the images of the `aᵢ` in `L`. -/
 theorem kummerTensorCor_kummerCupProduct_snoc (hn : IsUnit (n : K)) {h : ℕ} (a : Fin h → Kˣ)
     (b : Lˣ) :
-    kummerTensorCor K n L σ (h + 1)
+    kummerTensorCor K n L σ (h + 1) (h + 1)
         (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
           (Fin.snoc (fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) b)) =
       kummerCupProduct K n hn (Fin.snoc a (Algebra.normUnits K b)) := by
@@ -363,36 +361,33 @@ theorem kummerTensorCor_kummerCupProduct_snoc (hn : IsUnit (n : K)) {h : ℕ} (a
   rw [corestriction_resMap_kummerMapCanonical K n L σ hnL b, snocTopPairing_def]
 
 /-- **Change of field followed by corestriction is multiplication by the degree**:
-`cor_{L/K} (res x) = [L : K] x` for `x ∈ Hʰ(G_K, μₙ^{⊗h})`. -/
+`cor_{L/K} (res x) = [L : K] x` for `x ∈ H^q(G_K, μₙ^{⊗h})`. -/
 @[simp]
-theorem kummerTensorCor_kummerTensorBaseChange {h : ℕ}
-    (x : continuousCohomology.{0, u, u} h (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
+theorem kummerTensorCor_kummerTensorBaseChange {h q : ℕ}
+    (x : continuousCohomology.{0, u, u} q (ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
       (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))) :
-    kummerTensorCor K n L σ h (kummerTensorBaseChange K L n h h x) = Module.finrank K L • x := by
+    kummerTensorCor K n L σ h q (kummerTensorBaseChange K L n h q x) = Module.finrank K L • x := by
   rw [kummerTensorCor_def, ConcreteCategory.comp_apply, resMap_kummerTensorBaseChange,
     ← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup]
   exact ContinuousCohomology.corestriction_res (G := AbsoluteGaloisGroup K)
     σ.fieldRange.fixingSubgroup
     (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h)
-    (isOpen_fixingSubgroup_fieldRange K L σ) h x
+    (isOpen_fixingSubgroup_fieldRange K L σ) q x
 
 omit [FiniteDimensional K L] in
-/-- **Change of field is injective in degree prime to `n`**: if `[L : K]` is prime to `n`, then
-`Hʰ(G_K, μₙ^{⊗h}) → Hʰ(G_L, μₙ^{⊗h})` is injective for `h ≥ 1`. -/
-theorem kummerTensorBaseChange_injective [Algebra.IsSeparable K L] {h : ℕ} (hh : h ≠ 0)
+/-- **Change of field is injective in degree prime to `n`**: if `L/K` is separable and `[L : K]` is
+prime to `n`, then `H^q(G_K, μₙ^{⊗h}) → H^q(G_L, μₙ^{⊗h})` is injective for `h ≥ 1` and every
+`q`. -/
+theorem kummerTensorBaseChange_injective [Algebra.IsSeparable K L] {h : ℕ} (hh : h ≠ 0) (q : ℕ)
     (hL : n.Coprime (Module.finrank K L)) :
-    Function.Injective (kummerTensorBaseChange K L n h h) := by
+    Function.Injective (kummerTensorBaseChange K L n h q) := by
   -- `[L : K]` acts bijectively on a group killed by `n`, and it factors through the change of field
-  have hd := (nsmul_right_bijective_of_coprime
-    (TauCeti.ContinuousCohomology.nsmul_continuousCohomology_eq_zero
-      (X := ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
-        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))
-      (nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero n) hh) h) hL.symm).injective
+  have hd := (nsmul_kummerTensor_bijective_of_coprime (K := K) hh q hL.symm).injective
   -- an extension of infinite degree is only allowed for `n = 1`, where the source vanishes
   obtain h0 | h0 := eq_or_ne (Module.finrank K L) 0
   · exact fun x y _ ↦ hd (by simp only [h0, zero_smul])
   have := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h0)
-  refine Function.Injective.of_comp (f := kummerTensorCor K n L IsSepClosed.lift h) ?_
+  refine Function.Injective.of_comp (f := kummerTensorCor K n L IsSepClosed.lift h q) ?_
   simpa only [Function.comp_def, kummerTensorCor_kummerTensorBaseChange] using hd
 
 /-- **Corestriction of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`,
@@ -400,7 +395,7 @@ theorem kummerTensorBaseChange_injective [Algebra.IsSeparable K L] {h : ℕ} (hh
 `L` of the images of the `aᵢ` in `L`. -/
 theorem kummerTensorCor_kummerCupProduct_algebraMap (hn : IsUnit (n : K)) {h : ℕ}
     (a : Fin h → Kˣ) :
-    kummerTensorCor K n L σ h (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
+    kummerTensorCor K n L σ h h (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
         fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
       Module.finrank K L • kummerCupProduct K n hn a := by
   rw [← kummerTensorCor_kummerTensorBaseChange K n L σ,
@@ -413,7 +408,7 @@ theorem kummerTensorCor_kummerCupProduct_algebraMap (hn : IsUnit (n : K)) {h : �
 @[simp]
 theorem kummerTensorCor_galoisSymbol_degreeMap_algebraMap (hn : IsUnit (n : K)) {h : ℕ}
     (x : MilnorK.degree K h) :
-    kummerTensorCor K n L σ h (galoisSymbol (by simpa using hn.map (algebraMap K L)) h
+    kummerTensorCor K n L σ h h (galoisSymbol (by simpa using hn.map (algebraMap K L)) h
         (MilnorK.degreeMap (algebraMap K L) h x)) = Module.finrank K L • galoisSymbol hn h x := by
   rw [← kummerTensorBaseChange_galoisSymbol hn L x, kummerTensorCor_kummerTensorBaseChange]
 
@@ -422,7 +417,7 @@ for `a₁, …, a_h ∈ Kˣ` and `b ∈ Lˣ`,
 `cor_{L/K} h_L{a₁, …, a_h, b} = h_K{a₁, …, a_h, N_{L/K} b}`. -/
 theorem kummerTensorCor_galoisSymbol_symbol_snoc (hn : IsUnit (n : K)) {h : ℕ} (a : Fin h → Kˣ)
     (b : Lˣ) :
-    kummerTensorCor K n L σ (h + 1)
+    kummerTensorCor K n L σ (h + 1) (h + 1)
         (galoisSymbol (by simpa using hn.map (algebraMap K L)) (h + 1)
           ⟨MilnorK.symbol (List.ofFn
             (Fin.snoc (fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) b : Fin (h + 1) → Lˣ)),
@@ -451,7 +446,7 @@ theorem galoisSymbol_simpleTransfer_symbol_snoc (hα : IsIntegral K α)
         ⟨MilnorK.symbol (List.ofFn (Fin.snoc
           (fun i ↦ Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯) (a i)) b : Fin (h + 1) → K⟮α⟯ˣ)),
           MilnorK.symbol_ofFn_mem_degree _⟩) =
-      kummerTensorCor K n K⟮α⟯ τ (h + 1)
+      kummerTensorCor K n K⟮α⟯ τ (h + 1) (h + 1)
         (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) (h + 1)
           ⟨MilnorK.symbol (List.ofFn (Fin.snoc
             (fun i ↦ Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯) (a i)) b : Fin (h + 1) → K⟮α⟯ˣ)),
@@ -470,7 +465,7 @@ theorem galoisSymbol_simpleTransfer_zero (hα : IsIntegral K α)
     (τ : K⟮α⟯ →ₐ[K] SeparableClosure K) (hn : IsUnit (n : K)) (x : MilnorK.degree K⟮α⟯ 0) :
     haveI := IntermediateField.adjoin.finiteDimensional hα
     galoisSymbol hn 0 (MilnorK.simpleTransfer hα 0 x) =
-      kummerTensorCor K n K⟮α⟯ τ 0
+      kummerTensorCor K n K⟮α⟯ τ 0 0
         (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) 0 x) := by
   have := IntermediateField.adjoin.finiteDimensional hα
   -- every class of degree zero comes from `K_0ᴹ(K) = ℤ`
@@ -492,7 +487,7 @@ theorem galoisSymbol_simpleTransfer_of_mem_span (hα : IsIntegral K α)
         ∀ u ∈ l, u ∈ (Units.map (algebraMap K K⟮α⟯ : K →* K⟮α⟯)).range})) :
     haveI := IntermediateField.adjoin.finiteDimensional hα
     galoisSymbol hn (h + 1) (MilnorK.simpleTransfer hα (h + 1) x) =
-      kummerTensorCor K n K⟮α⟯ τ (h + 1)
+      kummerTensorCor K n K⟮α⟯ τ (h + 1) (h + 1)
         (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) (h + 1) x) := by
   have := IntermediateField.adjoin.finiteDimensional hα
   have hnL : IsUnit (n : K⟮α⟯) := by simpa using hn.map (algebraMap K K⟮α⟯)
@@ -500,7 +495,7 @@ theorem galoisSymbol_simpleTransfer_of_mem_span (hα : IsIntegral K α)
   have H := MilnorK.degree_linearMap_apply_eq_of_mem_span_symbol_cons
     (f := ((galoisSymbol hn (h + 1)).comp
       (MilnorK.simpleTransfer hα (h + 1)).toAddMonoidHom).toIntLinearMap)
-    (g := ((kummerTensorCor K n K⟮α⟯ τ (h + 1)).hom.toLinearMap.toAddMonoidHom.comp
+    (g := ((kummerTensorCor K n K⟮α⟯ τ (h + 1) (h + 1)).hom.toLinearMap.toAddMonoidHom.comp
       (galoisSymbol hnL (h + 1))).toIntLinearMap)
     (fun a y ↦ by
       simpa only [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp, Function.comp_apply,
@@ -519,7 +514,7 @@ theorem galoisSymbol_simpleTransfer_of_splits (hα : IsIntegral K α)
     (x : MilnorK.degree K⟮α⟯ h) :
     haveI := IntermediateField.adjoin.finiteDimensional hα
     galoisSymbol hn h (MilnorK.simpleTransfer hα h x) =
-      kummerTensorCor K n K⟮α⟯ τ h
+      kummerTensorCor K n K⟮α⟯ τ h h
         (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) := by
   cases h with
   | zero => exact galoisSymbol_simpleTransfer_zero K n hα τ hn x
@@ -537,7 +532,7 @@ theorem galoisSymbol_simpleTransfer_of_finrank_eq_two (hα : IsIntegral K α)
     (hdeg : Module.finrank K K⟮α⟯ = 2) {h : ℕ} (x : MilnorK.degree K⟮α⟯ h) :
     haveI := IntermediateField.adjoin.finiteDimensional hα
     galoisSymbol hn h (MilnorK.simpleTransfer hα h x) =
-      kummerTensorCor K n K⟮α⟯ τ h
+      kummerTensorCor K n K⟮α⟯ τ h h
         (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) :=
   galoisSymbol_simpleTransfer_of_splits K n hα τ hn
     (fun _ hf ↦ .of_natDegree_le_one (by omega)) x
@@ -552,7 +547,7 @@ theorem galoisSymbol_simpleTransfer_of_finrank_eq {p : ℕ}
     (hdeg : Module.finrank K K⟮α⟯ = p) {h : ℕ} (x : MilnorK.degree K⟮α⟯ h) :
     haveI := IntermediateField.adjoin.finiteDimensional hα
     galoisSymbol hn h (MilnorK.simpleTransfer hα h x) =
-      kummerTensorCor K n K⟮α⟯ τ h
+      kummerTensorCor K n K⟮α⟯ τ h h
         (galoisSymbol (by simpa using hn.map (algebraMap K K⟮α⟯)) h x) :=
   galoisSymbol_simpleTransfer_of_splits K n hα τ hn
     (fun _ hf ↦ .of_natDegree_lt_of_forall_irreducible_natDegree_eq_pow hK (hdeg ▸ hf)) x

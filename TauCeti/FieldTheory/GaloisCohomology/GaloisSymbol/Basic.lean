@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.Steinberg
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Unit
 public import TauCeti.RingTheory.MilnorK.Grading
+import TauCeti.FieldTheory.GaloisCohomology.Kummer.TensorPower
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Functoriality
 
 /-!
@@ -42,9 +43,9 @@ h_K : K_hᴹ(K) → Hʰ(G_K, μₙ^{⊗h}),   {a₀, …, a_{h-1}} ↦ (a₀) �
 ```
 
 (`TauCeti.galoisSymbol`). In positive degree its values are `n`-torsion, since `n` kills
-`H¹(G_K, μₙ)`, so it factors through `K_hᴹ(K)/n` (`TauCeti.galoisSymbolMod`). In degree one it is
-the Kummer map, carried along `μₙ ≅ μₙ^{⊗1}` (`TauCeti.galoisSymbol_one`), and in degree two it is
-the cup product of the two Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`
+`Hʰ(G_K, μₙ^{⊗h})`, so it factors through `K_hᴹ(K)/n` (`TauCeti.galoisSymbolMod`). In degree one
+it is the Kummer map, carried along `μₙ ≅ μₙ^{⊗1}` (`TauCeti.galoisSymbol_one`), and in degree two
+it is the cup product of the two Kummer classes along `μₙ × μₙ → μₙ^{⊗2}`
 (`TauCeti.kummerCupProduct_two`).
 
 All cohomology here is Mathlib's continuous cohomology of `G_K`, on which the cup product is
@@ -166,11 +167,10 @@ theorem kummerCupProduct_eq_zero_of_add_eq_one : ∀ {h : ℕ} (a : Fin h → K�
         cup_kummerMapCanonical_eq_zero_of_add_eq_one _ _ hn hai', map_zero, map_zero]
 
 /-- **In positive degree the cup product of Kummer classes is `n`-torsion**, because `n` kills
-`H¹(G_K, μₙ)`. -/
+`Hʰ(G_K, μₙ^{⊗h})`. -/
 theorem nsmul_kummerCupProduct_eq_zero {h : ℕ} (a : Fin (h + 1) → Kˣ) :
-    n • kummerCupProduct K n hn a = 0 := by
-  rw [kummerCupProduct_succ, ← map_nsmul, explicitIso_kummerMap, ← map_nsmul,
-    nsmul_H1_kummerCoeff_eq_zero, map_zero, map_zero]
+    n • kummerCupProduct K n hn a = 0 :=
+  nsmul_kummerTensor_eq_zero h.succ_ne_zero _ _
 
 open CategoryTheory in
 /-- **In degree one the cup product of Kummer classes is the Kummer class** `(a₀) ∈ H¹(G_K, μₙ)`,
@@ -272,16 +272,10 @@ theorem galoisSymbol_one (a : Fin 1 → Kˣ) :
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   rw [galoisSymbol_symbol, kummerCupProduct_one]
 
-/-- **In positive degree the Galois symbol is `n`-torsion**: `n` kills `H¹(G_K, μₙ)`. -/
+/-- **In positive degree the Galois symbol is `n`-torsion**: `n` kills `Hʰ(G_K, μₙ^{⊗h})`. -/
 theorem nsmul_galoisSymbol_eq_zero {h : ℕ} (hh : h ≠ 0) (x : MilnorK.degree K h) :
-    n • galoisSymbol hn h x = 0 := by
-  obtain ⟨h, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hh
-  have hzero : n • galoisSymbol hn (h + 1) = 0 :=
-    AddMonoidHom.toIntLinearMap_injective <| MilnorK.degree_linearMap_ext fun a ↦ by
-      rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_toIntLinearMap,
-        smul_apply, galoisSymbol_symbol, nsmul_kummerCupProduct_eq_zero,
-        zero_apply]
-  exact DFunLike.congr_fun hzero x
+    n • galoisSymbol hn h x = 0 :=
+  nsmul_kummerTensor_eq_zero hh _ _
 
 /-- **The Galois symbol on `K_hᴹ(K)/n`** in positive degree `h`: the factorization of
 `TauCeti.galoisSymbol`, which vanishes on `n • K_hᴹ(K)`, through the reduction

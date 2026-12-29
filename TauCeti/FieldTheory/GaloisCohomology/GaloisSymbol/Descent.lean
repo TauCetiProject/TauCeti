@@ -9,12 +9,10 @@ public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Functoriality
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 import TauCeti.Algebra.Group.Coprime
-import TauCeti.Algebra.Group.Exponent
 import TauCeti.FieldTheory.GaloisCohomology.Corestriction.GaloisSymbol
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.LevelSequence
 import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Torsion
 import TauCeti.NumberTheory.Cyclotomic.Aut
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
 # Descent of bijectivity of the Galois symbol
@@ -41,7 +39,7 @@ to extensions of degree prime to `n` and to prime levels.
 **Change of level.** Surjectivity at levels `a` and `b` implies surjectivity at level `ab`, by the
 exact sequence `Hʰ(μ_a^{⊗h}) → Hʰ(μ_{ab}^{⊗h}) → Hʰ(μ_b^{⊗h})`. For `K₂`, injectivity at a prime
 level `ℓ` implies injectivity at level `ℓ ^ r` by Tate's theorem on the adic symbol
-(`TauCeti.galoisSymbolMod_natCast_pow_injective`), and the levels `ℓ ^ r` for different `ℓ` are
+(`TauCeti.galoisSymbolMod_two_natCast_pow_injective`), and the levels `ℓ ^ r` for different `ℓ` are
 independent.
 
 Together, the Galois symbol on `K₂(K)/n` is bijective as soon as it is bijective over the cyclotomic
@@ -143,11 +141,7 @@ theorem galoisSymbolMod_surjective_of_coprime_finrank [IsGalois K L]
   rw [galoisSymbolMod_surjective_iff] at H ⊢
   intro y
   -- the degree is prime to the exponent `n` of `Hʰ(G_K, μₙ^{⊗h})`, so `y` is a multiple of it
-  obtain ⟨y, rfl⟩ := (nsmul_right_bijective_of_coprime
-    (ContinuousCohomology.nsmul_continuousCohomology_eq_zero
-      (X := ofDiscreteModule ℤ (AbsoluteGaloisGroup K)
-        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h))
-      (nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero n) hh) h) hL.symm).surjective y
+  obtain ⟨y, rfl⟩ := (nsmul_kummerTensor_bijective_of_coprime hh h hL.symm).surjective y
   -- an extension of infinite degree is only allowed for `n = 1`, where the target vanishes
   obtain h0 | h0 := eq_or_ne (Module.finrank K L) 0
   · exact ⟨0, by simp only [h0, zero_smul, map_zero]⟩
@@ -155,7 +149,7 @@ theorem galoisSymbolMod_surjective_of_coprime_finrank [IsGalois K L]
   obtain ⟨z, hz⟩ := H (kummerTensorBaseChange K L n h h y)
   obtain ⟨s, hs⟩ := IntermediateField.fg_top K L
   have hl : IntermediateField.adjoin K {b | b ∈ s.toList} = ⊤ := by simpa using hs
-  refine ⟨MilnorK.towerTransfer hl h z, kummerTensorBaseChange_injective K n L hh hL ?_⟩
+  refine ⟨MilnorK.towerTransfer hl h z, kummerTensorBaseChange_injective K n L hh h hL ?_⟩
   simp only [kummerTensorBaseChange_galoisSymbol_towerTransfer hn L hl
     (fun b ↦ Normal.splits inferInstance b) hz, map_nsmul]
 
@@ -167,7 +161,7 @@ section Level
 
 /-- **Surjectivity of the Galois symbol at levels `a` and `b` implies surjectivity at level `ab`**,
 in every degree `h ≥ 1`. -/
-theorem galoisSymbol_surjective_mul (hh : h ≠ 0) {a b : ℕ} (ha : IsUnit (a : K))
+theorem galoisSymbol_mul_surjective (hh : h ≠ 0) {a b : ℕ} (ha : IsUnit (a : K))
     (hb : IsUnit (b : K)) (hab : IsUnit ((a * b : ℕ) : K))
     (Ha : Function.Surjective (galoisSymbol ha h)) (Hb : Function.Surjective (galoisSymbol hb h)) :
     Function.Surjective (galoisSymbol hab h) := by
@@ -191,14 +185,11 @@ theorem galoisSymbolMod_surjective_of_forall_prime (hh : h ≠ 0)
   induction n using induction_on_primes with
   | zero => simp at hn
   | one =>
-    refine fun y ↦ ⟨0, ?_⟩
-    rw [map_zero, ← one_smul ℕ y]
-    exact (ContinuousCohomology.nsmul_continuousCohomology_eq_zero
-      (nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero 1) hh) h y).symm
+    exact fun y ↦ ⟨0, by rw [map_zero, ← one_smul ℕ y, nsmul_kummerTensor_eq_zero hh]⟩
   | prime_mul p a hp ih =>
     have hp' : IsUnit (p : K) := isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_mul_right p a)) hn
     have ha : IsUnit (a : K) := isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_mul_left a p)) hn
-    exact galoisSymbol_surjective_mul hh hp' ha hn (H p hp' hp (Nat.dvd_mul_right p a))
+    exact galoisSymbol_mul_surjective hh hp' ha hn (H p hp' hp (Nat.dvd_mul_right p a))
       (ih ha fun q hq hq' hqa ↦ H q hq hq' (hqa.mul_left p))
 
 /-- **Injectivity of the Galois symbol on `K₂` may be checked at prime levels.** -/
@@ -213,7 +204,7 @@ theorem galoisSymbolMod_two_injective_of_forall_prime
     have := Fact.mk hp
     have hp' : IsUnit (p : K) :=
       isUnit_of_dvd_unit (Nat.cast_dvd_cast (dvd_pow_self p hr.ne')) hn
-    exact galoisSymbolMod_natCast_pow_injective hp' (H p hp' hp (dvd_pow_self p hr.ne')) r
+    exact galoisSymbolMod_two_natCast_pow_injective hp' (H p hp' hp (dvd_pow_self p hr.ne')) r
   | coprime a b _ _ hab iha ihb =>
     have ha : IsUnit (a : K) := isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_mul_right a b)) hn
     have hb : IsUnit (b : K) := isUnit_of_dvd_unit (Nat.cast_dvd_cast (Nat.dvd_mul_left b a)) hn
