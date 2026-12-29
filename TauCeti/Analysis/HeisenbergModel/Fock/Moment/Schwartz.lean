@@ -43,7 +43,8 @@ under `ℐ` generate the Schwartz topology.
 * `TauCeti.Fock.schwartzToFiniteMoments`: `ℐ` as a continuous linear map into the subspace of
   vectors with finite moments.
 * `TauCeti.Fock.schwartzToFiniteMomentsEquiv`: the linear equivalence given by `ℐ`.
-  Its linear map is `TauCeti.Fock.toLinearMap_schwartzToFiniteMomentsEquiv`, and
+  Its underlying linear map is that of `TauCeti.Fock.schwartzToFiniteMoments`
+  (`TauCeti.Fock.toLinearMap_schwartzToFiniteMomentsEquiv`), and
   `TauCeti.Fock.schwartzToFockSpace_schwartzToFiniteMomentsEquiv_symm` characterizes its inverse.
 
 ## Main results
