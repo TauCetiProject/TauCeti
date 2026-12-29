@@ -109,61 +109,6 @@ variable {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E�
   {ι : C^∞⟮I₀, N₀; I, N⟯} {f : C^∞⟮𝓘(ℝ, ℂ), S; I₀, N₀⟯}
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless] in
-/-- The differential of a target map along a curve, on a vector given by its real reading. -/
-private theorem targetDifferentialSection_fiberEquiv_symm
-    {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) (x : S)
-    (v : ((f : S → N) *ᵖ (TangentSpace I)) x) :
-    targetDifferentialSection G G' g f hg x
-        (((J.pullbackComplexStructure f).fiberEquiv x).symm v) =
-      ((J'.pullbackComplexStructure (g.comp f)).fiberEquiv x).symm (mfderiv I I' g (f x) v) := by
-  refine ((J'.pullbackComplexStructure (g.comp f)).fiberEquiv x).injective ?_
-  -- `v` is a vector of `T_(f x) N` only by unfolding the pullback bundle, so the evaluation lemmas
-  -- are applied as terms.
-  exact (fiberEquiv_targetDifferentialSection_apply G G' g f hg x _).trans <|
-    (congrArg (mfderiv I I' g (f x))
-      (((J.pullbackComplexStructure f).fiberEquiv x).apply_symm_apply v)).trans
-        (((J'.pullbackComplexStructure (g.comp f)).fiberEquiv x).apply_symm_apply _).symm
-
-omit [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless] in
-private theorem targetDifferentialSection_injective
-    {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) {x : S}
-    (h : Injective (mfderiv I I' g (f x))) :
-    Injective (targetDifferentialSection G G' g f hg x) := fun v w hvw ↦
-  ((J.pullbackComplexStructure f).fiberEquiv x).injective <| h <| by
-    rw [← fiberEquiv_targetDifferentialSection_apply G G' g f hg,
-      ← fiberEquiv_targetDifferentialSection_apply G G' g f hg, hvw]
-
-omit [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless] in
-private theorem targetDifferentialSection_surjective
-    {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) {x : S}
-    (h : Surjective (mfderiv I I' g (f x))) :
-    Surjective (targetDifferentialSection G G' g f hg x) := fun w ↦ by
-  obtain ⟨v, hv⟩ := h ((J'.pullbackComplexStructure (g.comp f)).fiberEquiv x w)
-  exact ⟨_, (targetDifferentialSection_fiberEquiv_symm G G' hg x v).trans
-    ((ContinuousLinearEquiv.symm_apply_eq _).2 hv)⟩
-
-omit [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless] [I₀.Boundaryless] in
-private theorem targetDifferentialSection_exact
-    (hι : ∀ x, IsPseudoholomorphicAt J₀ J ι (f x))
-    (hg : ∀ x, IsPseudoholomorphicAt J J' g (ι (f x))) {x : S}
-    (h : Exact (mfderiv I₀ I ι (f x)) (mfderiv I I' g (ι (f x)))) :
-    Exact (targetDifferentialSection G₀ G ι f hι x)
-      (targetDifferentialSection G G' g (ι.comp f) hg x) := by
-  intro v
-  constructor
-  · intro hv
-    obtain ⟨w, hw⟩ := (h ((J.pullbackComplexStructure (ι.comp f)).fiberEquiv x v)).1 <|
-      (fiberEquiv_targetDifferentialSection_apply G G' g (ι.comp f) hg x v).symm.trans <|
-        (congrArg _ hv).trans (map_zero _)
-    exact ⟨_, (targetDifferentialSection_fiberEquiv_symm G₀ G hι x w).trans
-      ((ContinuousLinearEquiv.symm_apply_eq _).2 hw)⟩
-  · rintro ⟨w, rfl⟩
-    refine ((J'.pullbackComplexStructure (g.comp (ι.comp f))).fiberEquiv x).injective ?_
-    refine (fiberEquiv_targetDifferentialSection_apply G G' g (ι.comp f) hg x _).trans ?_
-    refine (congrArg _ (fiberEquiv_targetDifferentialSection_apply G₀ G ι f hι x w)).trans ?_
-    exact (h.apply_apply_eq_zero _).trans (map_zero _).symm
-
-omit [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless] in
 private theorem targetDifferentialSection_hasLeftInverse
     {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x)) {x : S}
     (h : Injective (mfderiv I I' g (f x))) :

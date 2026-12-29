@@ -14,7 +14,6 @@ import TauCeti.Geometry.Manifold.LocallyEquiconnected
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Nearby
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Orientation
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Family
-import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NegativeCurve
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Regularity
 import TauCeti.Topology.Homotopy.LocallyEquiconnected.Nearby
@@ -159,10 +158,13 @@ private theorem eventually_exists_homologyClass_eq_of_path (s : ℝ) {t₀ : ℝ
       Nonempty (D.carrier ≃ₜ C.carrier) ∧ D.homologyClass = C.homologyClass := by
   -- Extend the path to a family over `ℂ` which is constant in the imaginary direction.
   let ρ : C^∞⟮𝓘(ℝ, ℂ), ℂ; 𝓘(ℝ), ℝ⟯ := ⟨Complex.re, Complex.reCLM.contDiff.contMDiff⟩
+  have hρt (t : ℝ) : ρ (t : ℂ) = t := Complex.ofReal_re t
   have hρ (t : ℝ) : (J.comp ρ).freezeSmooth (t : ℂ) = J.freezeSmooth t :=
     SmoothAlmostComplexStructure.toEndomorphism_injective <| by
-      rw [freezeSmooth_toEndomorphism, J.freeze_comp, freezeSmooth_toEndomorphism]; rfl
+      rw [freezeSmooth_toEndomorphism, J.freeze_comp, freezeSmooth_toEndomorphism, hρt]
   rw [J.orientation_freezeSmooth_eq hE s t₀] at hC
+  -- The type of `C` depends on its almost complex structure, so `hρ` cannot be rewritten in it:
+  -- the statement is proved for every structure `K` equal to `J_{t₀}`.
   have key (K : SmoothAlmostComplexStructure I X)
       (hKρ : (J.comp ρ).freezeSmooth (t₀ : ℂ) = K) (C : EmbeddedPseudoholomorphicCurve K)
       (hg : RiemannSurface.genus C.carrier = 0)

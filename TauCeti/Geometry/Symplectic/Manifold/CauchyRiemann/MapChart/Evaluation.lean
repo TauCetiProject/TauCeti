@@ -8,8 +8,10 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.RightInverse
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Convergence
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.SmoothCokernel
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.Convergence
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.LocalModuli
@@ -19,19 +21,20 @@ import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.MapChart.LocalModuli
 
 Let `u` be a pseudoholomorphic curve from a closed Riemann surface `S` to an almost complex manifold
 `(N, J)`, and suppose that `u` is regular: the linearized Cauchy–Riemann operator `D_u` is onto. The
-curves near `u` then form a manifold with tangent space `ker D_u` at `u`. This file determines the
-curves near `u` by their values at one point `y₀` of `S`. If `h` is a function near `u y₀` with
-values in a finite-dimensional vector space `P`, and the vectors `dh (ξ y₀)` for `ξ` in `ker D_u`
-fill `P`, then every `τ` near `h (u y₀)` is the value `h (v y₀)` of a pseudoholomorphic curve `v`
-near `u`, and `v` converges to `u` in `C¹` as `τ` tends to `h (u y₀)`
+curves near `u` then form a manifold with tangent space `ker D_u` at `u`. This file shows that
+curves near `u` can be found with prescribed values of a function `h` at one point `y₀` of `S`. If
+`h` is a function near `u y₀` with values in a finite-dimensional vector space `P`, and the vectors
+`dh (ξ y₀)` for `ξ` in `ker D_u` fill `P`, then every `τ` near `h (u y₀)` is the value `h (v y₀)` of
+a pseudoholomorphic curve `v` near `u`, and `v` converges to `u` in `C¹` as `τ` tends to `h (u y₀)`
 (`TauCeti.exists_tendsto_isPseudoholomorphic_apply_eq`).
 
 For the proof, the curves near `u` are written `exp_u ξ` for small sections `ξ` of `u^* TN` of class
 `W^{1,p}`. By the implicit function theorem the solutions are parametrized by `ker D_u`. The
 composite of this parametrization with `ξ ↦ h (exp_{u y₀} (ξ y₀))` has derivative `ξ ↦ dh (ξ y₀)`,
-which is onto by hypothesis, so it has a local right inverse. Convergence in `W^{1,p}` of
+which is onto by hypothesis, so it has a local right inverse
+(`HasStrictFDerivAt.exists_tendsto_eventually_apply_eq`). Convergence in `W^{1,p}` of
 pseudoholomorphic curves is convergence in `C¹`
-(`TauCeti.SobolevSection.tendsto_fderiv_expChart`).
+(`TauCeti.SobolevSection.tendsto_fderiv_expChart_of_isPseudoholomorphic`).
 
 ## References
 
@@ -48,32 +51,6 @@ open Bundle Filter Function MeasureTheory Module Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology TauCeti.ComplexManifold
 
 namespace TauCeti
-
-/-- If the composite of the strict derivatives of `φ` at `a` and of `F` at `φ a` is onto, then
-`F ∘ φ` has a right inverse near `F (φ a)` which tends to `a`. -/
-private theorem exists_tendsto_eventually_apply_eq {K X P : Type*} [NormedAddCommGroup K]
-    [NormedSpace ℝ K] [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup P]
-    [NormedSpace ℝ P] [FiniteDimensional ℝ P] {φ : K → X} {φ' : K →L[ℝ] X} {F : X → P}
-    {F' : X →L[ℝ] P} {a : K} (hF : HasStrictFDerivAt F F' (φ a)) (hφ : HasStrictFDerivAt φ φ' a)
-    (hs : ∀ c, ∃ k, F' (φ' k) = c) :
-    ∃ g : P → K, Tendsto g (𝓝 (F (φ a))) (𝓝 a) ∧ ∀ᶠ τ in 𝓝 (F (φ a)), F (φ (g τ)) = τ := by
-  set T := F ∘ φ
-  set T' := F'.comp φ'
-  have hT : HasStrictFDerivAt T T' a := hF.comp a hφ
-  obtain ⟨R, hR⟩ := T'.toLinearMap.exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hs)
-  let R' : P →L[ℝ] K := LinearMap.toContinuousLinearMap R
-  have hT0 : HasStrictFDerivAt T T' (a + R' 0) := by simpa using hT
-  have hc : HasStrictFDerivAt (fun τ : P ↦ T (a + R' τ))
-      ((ContinuousLinearEquiv.refl ℝ P : P ≃L[ℝ] P) : P →L[ℝ] P) 0 := by
-    convert hT0.comp (0 : P) (R'.hasStrictFDerivAt.const_add a) using 1
-    ext v
-    exact (LinearMap.congr_fun hR v).symm
-  have h1 := hc.localInverse_tendsto
-  have h2 := hc.eventually_right_inverse
-  simp only [map_zero, add_zero] at h1 h2
-  refine ⟨fun τ ↦ a + R' (hc.localInverse _ _ _ τ), ?_, h2⟩
-  have h3 := ((R'.continuous.tendsto 0).comp h1).const_add a
-  rwa [map_zero, add_zero] at h3
 
 namespace SobolevSection
 
@@ -172,9 +149,10 @@ private theorem exists_tendsto_expChart_apply_eq
   obtain ⟨φ, _, W, -, -, hφ0, hφ, hφ', -, -, hev'⟩ :=
     exists_parametrization_expChart_isPseudoholomorphic A B hp hU hr hp_top huU hJ hsurj
   obtain ⟨T', hT', hT'ev⟩ := hasStrictFDerivAt_comp_expChart_apply (A := A) hp hU hr hh
-  have hφs := hφ.hasStrictFDerivAt_fderiv (by simp)
   rw [← hφ0] at hT'
-  obtain ⟨g, hg, hg'⟩ := exists_tendsto_eventually_apply_eq hT' hφs fun c ↦ by
+  -- The composite of the parametrization with `h ∘ ev_{y₀}` has a surjective derivative onto the
+  -- finite-dimensional space `P`, so it has a local right inverse `g` tending to `0`.
+  have hTs : Surjective (T'.comp (fderiv ℝ φ 0)) := fun c ↦ by
     obtain ⟨ξ, hξ, hξc⟩ := hev c
     rw [linearizedCauchyRiemannSmoothL_def] at hξ
     have h1 := (hT'ev _).trans <| (congrArg (mvfderiv I' h (u y₀))
@@ -183,6 +161,8 @@ private theorem exists_tendsto_expChart_apply_eq
     exact ⟨IsRealCauchyRiemannOperator.kerSmoothLEquivSobolevL B _ _ hp1 ⟨ξ, hξ⟩,
       (congrArg T' ((hφ' _).trans (congrArg (pullbackFiberEquivL u J A B p).symm
         (IsRealCauchyRiemannOperator.coe_kerSmoothLEquivSobolevL B _ _ hp1 ⟨ξ, hξ⟩)))).trans h1⟩
+  obtain ⟨g, hg, hg'⟩ := (hT'.comp 0 (hφ.hasStrictFDerivAt_fderiv (by simp)))
+    |>.exists_tendsto_eventually_apply_eq (.of_surjective_of_finiteDimensional hTs)
   simp only [hφ0, expChart_zero, ContinuousMap.coe_mk] at hg hg'
   refine ⟨φ ∘ g, tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩, hg'⟩
   · simpa only [hφ0] using hφ.continuousAt.tendsto.comp hg
@@ -267,8 +247,8 @@ theorem exists_tendsto_isPseudoholomorphic_apply_eq
     exact (congrFun hq q.2).symm
   · obtain ⟨i, hi⟩ := A.exists_mem_dom x
     refine ⟨A.center i, A.dom_subset_chart_source i hi, ?_⟩
-    refine ((tendsto_fderiv_expChart (u := ⟨u, u.contMDiff.continuous⟩) u.contMDiff hU hr hp
-      (by norm_num) huU J hi).comp (hg.prodMap tendsto_id)).congr' ?_
+    refine ((tendsto_fderiv_expChart_of_isPseudoholomorphic (u := ⟨u, u.contMDiff.continuous⟩)
+      u.contMDiff hU hr hp (by norm_num) huU J hi).comp (hg.prodMap tendsto_id)).congr' ?_
     filter_upwards [tendsto_fst.eventually hV] with q hq
     simp only [comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
     rw [hq]

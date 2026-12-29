@@ -16,14 +16,19 @@ import Mathlib.Geometry.Manifold.Complex
 A smooth family `J_p` of almost complex structures on `M`, parametrized by a manifold `P` with an
 almost complex structure `j`, is the same thing as the almost complex structure
 `(ξ, v) ↦ (j ξ, J_p v)` on `P × M`
-(`TauCeti.ContMDiffAlmostComplexStructureFamily.totalStructure`). The projection to `P` and the
-inclusions `M → {p} × M` of the fibres are pseudoholomorphic, and a map into the fibre over `p` is
-pseudoholomorphic for the total structure exactly when it is `J_p`-holomorphic
+(`TauCeti.ContMDiffAlmostComplexStructureFamily.totalStructure`). A map `u` into `P × M` is
+pseudoholomorphic for the total structure exactly when its first component is `j`-holomorphic and
+its second component is `J_p`-holomorphic at points mapped over `p`
+(`TauCeti.ContMDiffAlmostComplexStructureFamily.isPseudoholomorphicAt_totalStructure_iff`). So the
+projection to `P` and the inclusions `M → {p} × M` of the fibres are pseudoholomorphic, and a map
+into the fibre over `p` is pseudoholomorphic for the total structure exactly when it is
+`J_p`-holomorphic
 (`TauCeti.ContMDiffAlmostComplexStructureFamily.isPseudoholomorphicAt_prodMk_totalStructure_iff`).
 
-If the family is parametrized by `ℂ`, then the first component of a closed connected
-pseudoholomorphic curve in the total space is a holomorphic function, hence constant. So these
-curves are the pairs of a parameter `τ` and a closed connected `J_τ`-holomorphic curve
+If the family is parametrized by a finite-dimensional complex vector space `W`, such as `ℂ`, then
+the first component of a pseudoholomorphic map from a compact connected complex manifold to the
+total space is a holomorphic function, hence constant. So these maps are the pairs of a parameter
+`τ` and a `J_τ`-holomorphic map
 (`TauCeti.ContMDiffAlmostComplexStructureFamily.exists_forall_fst_eq_of_isPseudoholomorphic`). This
 turns a statement about curves for one almost complex structure, applied to the total space, into a
 statement about curves for a varying one.
@@ -76,37 +81,48 @@ variable {EC HC C : Type*} [NormedAddCommGroup EC] [NormedSpace ℝ EC] [Topolog
   {IC : ModelWithCorners ℝ EC HC} [TopologicalSpace C] [ChartedSpace HC C] [IsManifold IC ∞ C]
   {i : SmoothAlmostComplexStructure IC C} {u : C → M} {c : C}
 
+/-- **Maps into the total space.** A map `u` into `P × M` is pseudoholomorphic at `c` for the total
+structure exactly when its first component is `j`-holomorphic at `c` and its second component is
+pseudoholomorphic at `c` for the member `J_p` of the family over `p = (u c).1`. -/
+theorem isPseudoholomorphicAt_totalStructure_iff {u : C → P × M} :
+    IsPseudoholomorphicAt i (J.totalStructure j) u c ↔
+      IsPseudoholomorphicAt i j (fun c ↦ (u c).1) c ∧
+        IsPseudoholomorphicAt i (J.freezeSmooth (u c).1) (fun c ↦ (u c).2) c := by
+  constructor
+  · intro h
+    refine ⟨((J.isPseudoholomorphic_fst_totalStructure j).isPseudoholomorphicAt (u c)).comp h, ?_⟩
+    refine isPseudoholomorphicAt_of_hasMFDerivAt
+      ((hasMFDerivAt_snd (I := IP) (I' := I) _).comp c h.mdifferentiableAt.hasMFDerivAt) fun v ↦ ?_
+    have h' := congrArg (fun a : TangentSpace (IP.prod I) (u c) ↦
+      (Manifold.tangentSpaceProdEquiv (u c) a).2) (h.mfderiv_apply_commute v)
+    simp only [totalStructure_apply, ContinuousLinearEquiv.apply_symm_apply] at h'
+    -- `tangentSpaceProdEquiv` is the identity of the underlying pairs, read in the product tangent
+    -- space, and the differential of `Prod.snd` takes the second component; both are applied as
+    -- terms, since `rw` does not identify the two readings of the tangent space.
+    exact (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply (u c) _)).symm.trans <|
+      h'.trans <| congrArg (J.freezeSmooth (u c).1 (u c).2)
+        (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply (u c) _))
+  · rintro ⟨h₁, h₂⟩
+    refine isPseudoholomorphicAt_of_hasMFDerivAt
+      (h₁.mdifferentiableAt.hasMFDerivAt.prodMk h₂.mdifferentiableAt.hasMFDerivAt) fun v ↦ ?_
+    refine Eq.trans ?_ (J.totalStructure_apply j (u c) _).symm
+    -- `tangentSpaceProdEquiv` is the identity of the underlying pairs; as above, its evaluation
+    -- lemmas are applied as terms.
+    refine Eq.trans ?_ (Manifold.tangentSpaceProdEquiv_symm_apply (u c) _).symm
+    have hv := Manifold.tangentSpaceProdEquiv_apply (I := IP) (J := I) (u c)
+      ((mfderiv IC IP (fun c ↦ (u c).1) c).prod (mfderiv IC I (fun c ↦ (u c).2) c) v)
+    exact congrArg₂ Prod.mk
+      ((h₁.mfderiv_apply_commute v).trans (congrArg (j (u c).1) (congrArg Prod.fst hv).symm))
+      ((h₂.mfderiv_apply_commute v).trans
+        (congrArg (J.freezeSmooth (u c).1 (u c).2) (congrArg Prod.snd hv).symm))
+
 /-- **Curves in a fibre.** A map `u` into the fibre over `p` is pseudoholomorphic for the total
 structure exactly when it is pseudoholomorphic for the member `J_p` of the family. -/
 theorem isPseudoholomorphicAt_prodMk_totalStructure_iff (p : P) :
     IsPseudoholomorphicAt i (J.totalStructure j) (fun c ↦ (p, u c)) c ↔
       IsPseudoholomorphicAt i (J.freezeSmooth p) u c := by
-  constructor
-  · intro h
-    refine isPseudoholomorphicAt_of_hasMFDerivAt
-      ((hasMFDerivAt_snd (I := IP) (I' := I) _).comp c h.mdifferentiableAt.hasMFDerivAt) fun v ↦ ?_
-    have h' := congrArg (fun a : TangentSpace (IP.prod I) (p, u c) ↦
-      (Manifold.tangentSpaceProdEquiv (p, u c) a).2) (h.mfderiv_apply_commute v)
-    simp only [totalStructure_apply, ContinuousLinearEquiv.apply_symm_apply] at h'
-    -- `tangentSpaceProdEquiv` is the identity of the underlying pairs, read in the product tangent
-    -- space, and the differential of `Prod.snd` takes the second component; both are applied as
-    -- terms, since `rw` does not identify the two readings of the tangent space.
-    exact (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply (p, u c) _)).symm.trans <|
-      h'.trans <| congrArg (J.freezeSmooth p (u c))
-        (congrArg Prod.snd (Manifold.tangentSpaceProdEquiv_apply (p, u c) _))
-  · intro h
-    refine isPseudoholomorphicAt_of_hasMFDerivAt
-      ((hasMFDerivAt_const p c).prodMk h.mdifferentiableAt.hasMFDerivAt) fun v ↦ ?_
-    refine Eq.trans ?_ (J.totalStructure_apply j (p, u c) _).symm
-    -- `tangentSpaceProdEquiv` is the identity of the underlying pairs; as above, its evaluation
-    -- lemmas are applied as terms.
-    refine Eq.trans ?_ (Manifold.tangentSpaceProdEquiv_symm_apply (p, u c) _).symm
-    have hv := Manifold.tangentSpaceProdEquiv_apply (I := IP) (J := I) (p, u c)
-      ((0 : EC →L[ℝ] EP).prod (mfderiv IC I u c) v)
-    exact congrArg₂ Prod.mk
-      ((map_zero (j.toEndomorphism p)).symm.trans (congrArg (j p) (congrArg Prod.fst hv).symm))
-      ((h.mfderiv_apply_commute v).trans
-        (congrArg (J.freezeSmooth p (u c)) (congrArg Prod.snd hv).symm))
+  rw [isPseudoholomorphicAt_totalStructure_iff]
+  exact and_iff_right (isPseudoholomorphicAt_const i j p c)
 
 /-- A map `u` into the fibre over `p` is pseudoholomorphic for the total structure exactly when it
 is pseudoholomorphic for the member `J_p` of the family. -/
@@ -120,22 +136,25 @@ theorem isPseudoholomorphic_prodMk_totalStructure (p : P) :
     IsPseudoholomorphic (J.freezeSmooth p) (J.totalStructure j) (Prod.mk p : M → P × M) :=
   (J.isPseudoholomorphic_prodMk_totalStructure_iff j p).2 (isPseudoholomorphic_id _)
 
-/-- **Closed curves in the total space of a family over `ℂ` lie in fibres.** A pseudoholomorphic map
-`u` from a compact connected complex manifold to the total space `ℂ × M` of a family `J` has
-constant first component `τ`, and its second component is `J_τ`-holomorphic. -/
-theorem exists_forall_fst_eq_of_isPseudoholomorphic {S : Type*} [TopologicalSpace S]
-    [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S] [CompactSpace S] [ConnectedSpace S]
-    (J : ContMDiffAlmostComplexStructureFamily I M 𝓘(ℝ, ℂ) ℂ ⊤) {u : S → ℂ × M}
-    (hu : IsPseudoholomorphic (ofComplexManifold ℂ S) (J.totalStructure (ofComplexManifold ℂ ℂ))
+/-- **Closed curves in the total space of a family over a complex vector space lie in fibres.** A
+pseudoholomorphic map `u` from a compact connected complex manifold to the total space `W × M` of a
+family `J` parametrized by a finite-dimensional complex vector space `W` has constant first
+component `τ`, and its second component is `J_τ`-holomorphic. -/
+theorem exists_forall_fst_eq_of_isPseudoholomorphic {ES S W : Type*} [NormedAddCommGroup ES]
+    [NormedSpace ℂ ES] [TopologicalSpace S] [ChartedSpace ES S] [IsManifold 𝓘(ℂ, ES) ∞ S]
+    [CompactSpace S] [ConnectedSpace S] [NormedAddCommGroup W] [NormedSpace ℂ W]
+    [FiniteDimensional ℝ W] (J : ContMDiffAlmostComplexStructureFamily I M 𝓘(ℝ, W) W ⊤)
+    {u : S → W × M}
+    (hu : IsPseudoholomorphic (ofComplexManifold ES S) (J.totalStructure (ofComplexManifold W W))
       u) :
-    ∃ τ : ℂ, (∀ x, (u x).1 = τ) ∧
-      IsPseudoholomorphic (ofComplexManifold ℂ S) (J.freezeSmooth τ) fun x ↦ (u x).2 := by
+    ∃ τ : W, (∀ x, (u x).1 = τ) ∧
+      IsPseudoholomorphic (ofComplexManifold ES S) (J.freezeSmooth τ) fun x ↦ (u x).2 := by
   have h := isPseudoholomorphic_ofComplexManifold_iff.1
     ((J.isPseudoholomorphic_fst_totalStructure _).comp hu)
-  have := IsManifold.of_le (I := 𝓘(ℂ)) (M := S) (n := ∞) (m := 1) (by simp)
-  obtain ⟨τ, hτ⟩ := MDifferentiable.exists_eq_const_of_compactSpace (I := 𝓘(ℂ)) h
+  have := IsManifold.of_le (I := 𝓘(ℂ, ES)) (M := S) (n := ∞) (m := 1) (by simp)
+  obtain ⟨τ, hτ⟩ := MDifferentiable.exists_eq_const_of_compactSpace (I := 𝓘(ℂ, ES)) h
   have h1 (x : S) : (u x).1 = τ := congrFun hτ x
-  refine ⟨τ, h1, (J.isPseudoholomorphic_prodMk_totalStructure_iff (ofComplexManifold ℂ ℂ) τ).1 ?_⟩
+  refine ⟨τ, h1, (J.isPseudoholomorphic_prodMk_totalStructure_iff (ofComplexManifold W W) τ).1 ?_⟩
   convert hu using 1
   exact funext fun x ↦ Prod.ext (h1 x).symm rfl
 

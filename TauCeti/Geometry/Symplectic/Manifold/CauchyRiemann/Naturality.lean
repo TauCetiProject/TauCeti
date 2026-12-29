@@ -35,8 +35,11 @@ in the target.
 
 For a pseudoholomorphic map `g : (N, J) → (N', J')` and a pseudoholomorphic curve `f`, the
 differential of `g` along `f` is a smooth bundle map `f^*(TN, J) → (g ∘ f)^*(TN', J')`
-(`TauCeti.targetDifferentialSection`), complex linear on the fibres, and it intertwines the
-linearized Cauchy–Riemann operators
+(`TauCeti.targetDifferentialSection`), complex linear on the fibres. It is injective, surjective
+or exact on a fibre when the manifold derivatives are
+(`TauCeti.targetDifferentialSection_injective`, `TauCeti.targetDifferentialSection_surjective`,
+`TauCeti.targetDifferentialSection_exact`), and it intertwines the linearized Cauchy–Riemann
+operators
 (`TauCeti.linearizedCauchyRiemannOperator_targetDifferentialSection`). If it is onto on the fibres,
 for instance when `g` is a submersion, and `f` is regular, that is `D_f` is onto, then `g ∘ f` is
 regular (`TauCeti.linearizedCauchyRiemannSmoothL_comp_surjective`).
@@ -256,6 +259,65 @@ theorem targetDifferentialSection_I_smul (hg : ∀ x, IsPseudoholomorphicAt J J'
   map_smul ((Jf).fiberMapOfIntertwines (f := id) Jgf (mfderivAlong g f)
     (mfderivAlong_pullbackComplexStructure_apply g f hg) x) Complex.I v
 
+/-- Read in the real pullback bundles, `TauCeti.targetDifferentialSection` sends the vector of the
+fibre of `f^*(TN, J)` with real reading `v` to the vector with real reading `dg v`. -/
+theorem targetDifferentialSection_fiberEquiv_symm (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x))
+    (x : S) (v : ((f : S → N) *ᵖ (TangentSpace I)) x) :
+    targetDifferentialSection G G' g f hg x (((Jf).fiberEquiv x).symm v) =
+      ((Jgf).fiberEquiv x).symm (mfderiv I I' g (f x) v) := by
+  refine ((Jgf).fiberEquiv x).injective ?_
+  -- `v` is a vector of `T_(f x) N` only by unfolding the pullback bundle, so the evaluation lemmas
+  -- are applied as terms.
+  exact (fiberEquiv_targetDifferentialSection_apply G G' g f hg x _).trans <|
+    (congrArg (mfderiv I I' g (f x)) (((Jf).fiberEquiv x).apply_symm_apply v)).trans
+      (((Jgf).fiberEquiv x).apply_symm_apply _).symm
+
+/-- The differential of a target map along a curve is injective at `x` if the manifold derivative
+of the map at `f x` is. -/
+theorem targetDifferentialSection_injective (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x))
+    {x : S} (h : Function.Injective (mfderiv I I' g (f x))) :
+    Function.Injective (targetDifferentialSection G G' g f hg x) := fun v w hvw ↦
+  ((Jf).fiberEquiv x).injective <| h <| by
+    rw [← fiberEquiv_targetDifferentialSection_apply G G' g f hg,
+      ← fiberEquiv_targetDifferentialSection_apply G G' g f hg, hvw]
+
+/-- The differential of a target map along a curve is surjective at `x` if the manifold derivative
+of the map at `f x` is. -/
+theorem targetDifferentialSection_surjective (hg : ∀ x, IsPseudoholomorphicAt J J' g (f x))
+    {x : S} (h : Function.Surjective (mfderiv I I' g (f x))) :
+    Function.Surjective (targetDifferentialSection G G' g f hg x) := fun w ↦ by
+  obtain ⟨v, hv⟩ := h ((Jgf).fiberEquiv x w)
+  exact ⟨_, (targetDifferentialSection_fiberEquiv_symm G G' hg x v).trans
+    ((ContinuousLinearEquiv.symm_apply_eq _).2 hv)⟩
+
+/-- For maps `ι : N₀ → N` and `g : N → N'` pseudoholomorphic along a curve `f` in `N₀`, the
+differentials of `ι` and `g` along `f` form an exact sequence of bundle maps at `x` if the manifold
+derivatives of `ι` at `f x` and of `g` at `ι (f x)` do. -/
+theorem targetDifferentialSection_exact {E₀ H₀ N₀ : Type*} [NormedAddCommGroup E₀]
+    [NormedSpace ℝ E₀] [FiniteDimensional ℝ E₀] [TopologicalSpace H₀]
+    {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace N₀] [ChartedSpace H₀ N₀]
+    [IsManifold I₀ ∞ N₀] (G₀ : Type*) [NormedAddCommGroup G₀] [NormedSpace ℂ G₀]
+    [FiniteDimensional ℂ G₀] [Fact (finrank ℝ E₀ = 2 * finrank ℂ G₀)]
+    {J₀ : SmoothAlmostComplexStructure I₀ N₀} {ι : C^∞⟮I₀, N₀; I, N⟯}
+    {f : C^∞⟮𝓘(ℝ, ℂ), S; I₀, N₀⟯} (hι : ∀ x, IsPseudoholomorphicAt J₀ J ι (f x))
+    (hg : ∀ x, IsPseudoholomorphicAt J J' g (ι (f x))) {x : S}
+    (h : Function.Exact (mfderiv I₀ I ι (f x)) (mfderiv I I' g (ι (f x)))) :
+    Function.Exact (targetDifferentialSection G₀ G ι f hι x)
+      (targetDifferentialSection G G' g (ι.comp f) hg x) := by
+  intro v
+  constructor
+  · intro hv
+    obtain ⟨w, hw⟩ := (h ((pullbackComplexStructure J (ι.comp f)).fiberEquiv x v)).1 <|
+      (fiberEquiv_targetDifferentialSection_apply G G' g (ι.comp f) hg x v).symm.trans <|
+        (congrArg _ hv).trans (map_zero _)
+    exact ⟨_, (targetDifferentialSection_fiberEquiv_symm G₀ G hι x w).trans
+      ((ContinuousLinearEquiv.symm_apply_eq _).2 hw)⟩
+  · rintro ⟨w, rfl⟩
+    refine ((pullbackComplexStructure J' (g.comp (ι.comp f))).fiberEquiv x).injective ?_
+    refine (fiberEquiv_targetDifferentialSection_apply G G' g (ι.comp f) hg x _).trans ?_
+    refine (congrArg _ (fiberEquiv_targetDifferentialSection_apply G₀ G ι f hι x w)).trans ?_
+    exact (h.apply_apply_eq_zero _).trans (map_zero _).symm
+
 variable [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [I'.Boundaryless]
 
 /-- **The differential of a pseudoholomorphic target map intertwines the linearized operators.** For
@@ -292,10 +354,7 @@ theorem linearizedCauchyRiemannSmoothL_comp_surjective [T2Space S] [SigmaCompact
   have hg' (x : S) : IsPseudoholomorphicAt J J' g (f x) := hg.isPseudoholomorphicAt _
   exact IsRealCauchyRiemannOperator.smoothL_surjective_of_bundleMap
     (targetDifferentialSection G G' g f hg') (targetDifferentialSection_I_smul G G' hg') _ _ _ _
-    (fun x w ↦ by
-      obtain ⟨v, hv⟩ := (hsub x).comp ((Jf).fiberEquiv x).surjective ((Jgf).fiberEquiv x w)
-      exact ⟨v, ((Jgf).fiberEquiv x).injective
-        ((fiberEquiv_targetDifferentialSection_apply G G' g f hg' x v).trans hv)⟩)
+    (fun x ↦ targetDifferentialSection_surjective G G' hg' (hsub x))
     (fun σ x v ↦ linearizedCauchyRiemannOperator_targetDifferentialSection G G' hg'
       (.of_forall hg.isPseudoholomorphicAt) (hf.isPseudoholomorphicAt x)
       ((σ.contMDiff x).mdifferentiableAt (by simp)) v) h

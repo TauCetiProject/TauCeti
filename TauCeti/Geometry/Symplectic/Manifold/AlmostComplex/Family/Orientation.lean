@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family
 public import TauCeti.Geometry.Symplectic.Manifold.Orientation
-import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
-import TauCeti.Geometry.Symplectic.ExistsCompatible
+import TauCeti.Geometry.Symplectic.Orientation.LocallyConstant
 
 /-!
 # The complex orientation is constant in a family of almost complex structures
@@ -36,20 +35,6 @@ open Bundle Filter Module
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
-
-/-- **The orientation of a complex structure is locally constant.** In a family of complex
-structures on a finite-dimensional real vector space which is continuous at `x`, the structures at
-points near `x` induce the orientation of the structure at `x`. -/
-theorem AlmostComplexStructure.eventually_orientation_eq_of_continuousAt {X V : Type*}
-    [TopologicalSpace X] [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-    {J : X → AlmostComplexStructure V} {x : X}
-    (hJ : ContinuousAt (fun y ↦ LinearMap.toContinuousLinearMap (J y).toLinearMap) x) {k : ℕ}
-    (hk : finrank ℝ V = k) :
-    ∀ᶠ y in 𝓝 x, (J y).orientation hk = (J x).orientation hk := by
-  obtain ⟨σ, hσ⟩ := (J x).exists_tames
-  filter_upwards [hσ.eventually_of_continuousAt hJ] with y hy
-  rw [AlmostComplexStructure.orientation_eq_of_tames hy,
-    AlmostComplexStructure.orientation_eq_of_tames hσ]
 
 namespace ContMDiffAlmostComplexStructureFamily
 

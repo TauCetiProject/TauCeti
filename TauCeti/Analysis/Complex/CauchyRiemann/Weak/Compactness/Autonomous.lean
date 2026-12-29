@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.Analysis.Calculus.ContDiff.TendstoAt
-import TauCeti.Analysis.Calculus.Equicontinuity
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Compactness.Uniform
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -20,9 +19,10 @@ Let `F` be a `C¹` field of complex structures on a ball in a finite-dimensional
 values in a smaller closed ball. If the `f n` converge locally uniformly on `Ω` and their
 derivatives are bounded in `Lᵖ(Ω)` for some `2 < p < ∞`, then the derivatives converge locally
 uniformly on `Ω` to the derivative of the limit
-(`TauCeti.tendstoLocallyUniformlyOn_fderiv_of_eLpNorm_fderiv_le`). This is the case of a fixed
-structure independent of the point of the domain, and of first derivatives of classical solutions,
-of `TauCeti.forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn`.
+(`TauCeti.tendstoLocallyUniformlyOn_fderiv_of_fderiv_add_eq_zero_of_eLpNorm_fderiv_le`). This is
+the case of a fixed structure independent of the point of the domain, and of first derivatives of
+classical solutions, of
+`TauCeti.forall_le_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_of_contDiffOn`.
 
 ## References
 
@@ -45,8 +45,8 @@ radius `ε` about `a`, and let the `f n` be `C¹` on `Ω` with values in the clo
 `r < ε` about `a`, solutions of `∂ₛf + F(f) ∂ₜf = 0`, with derivatives bounded in `Lᵖ(Ω)` uniformly
 in `n`. If the `f n` converge locally uniformly on `Ω` to `v`, then `v` is `C¹` on `Ω` and the
 derivatives of the `f n` converge locally uniformly on `Ω` to that of `v`. -/
-theorem tendstoLocallyUniformlyOn_fderiv_of_eLpNorm_fderiv_le {p : ℝ≥0∞} (hp : 2 < p)
-    (hp_top : p ≠ ⊤) {F : V → V →L[ℝ] V} {a : V} {r ε : ℝ} (hr : 0 < r) (hrε : r < ε)
+theorem tendstoLocallyUniformlyOn_fderiv_of_fderiv_add_eq_zero_of_eLpNorm_fderiv_le {p : ℝ≥0∞}
+    (hp : 2 < p) (hp_top : p ≠ ⊤) {F : V → V →L[ℝ] V} {a : V} {r ε : ℝ} (hr : 0 < r) (hrε : r < ε)
     (hF : ContDiffOn ℝ 1 F (ball a ε)) (hF2 : ∀ w ∈ ball a ε, F w * F w = -1)
     {Ω : Opens ℂ} {f : ℕ → ℂ → V} {v : ℂ → V} (hf : ∀ n, ContDiffOn ℝ 1 (f n) Ω)
     (hmaps : ∀ n, MapsTo (f n) Ω (closedBall a r))

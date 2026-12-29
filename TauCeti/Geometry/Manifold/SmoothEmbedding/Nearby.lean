@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
-import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Family
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Injective
+import TauCeti.Topology.Compactness.Injectivity
 
 /-!
 # Maps close to an embedding in `C¹` are embeddings
@@ -26,8 +28,8 @@ needed.
 The proof compares pairs of points. Near a pair of distinct points `u i` separates them because the
 values converge. Near a pair `(x, x)` it is injective by the mean value inequality, since in a chart
 its derivative is close to one injective linear map
-(`Convex.injOn_and_injective_of_norm_hasFDerivWithin_sub_le`). Compactness of `M × M` makes both
-uniform.
+(`TauCeti.exists_mem_nhds_eventually_injOn_of_tendsto_fderiv`). Compactness of `M × M` makes both
+uniform (`IsCompact.eventually_forall_eq_of_tendsto`).
 
 ## Main results
 
@@ -48,30 +50,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-/-- **Maps with derivative close to an injective linear map are uniformly locally injective.** Let
-`f i` be maps between normed spaces which are differentiable near `z₀` for `i` near `l`, and whose
-derivatives `D (f i) z` converge to an injective linear map as `i` tends to `l` and `z` to `z₀`.
-Then `f i` is injective on one neighbourhood of `z₀` for all `i` near `l`. -/
-theorem eventually_injOn_of_tendsto_fderiv {ι E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-    {l : Filter ι} {f : ι → E → F} {z₀ : E} {A : E →L[ℝ] F} (hA : Injective A)
-    (hd : ∀ᶠ q : ι × E in l ×ˢ 𝓝 z₀, DifferentiableAt ℝ (f q.1) q.2)
-    (hf : Tendsto (fun q : ι × E ↦ fderiv ℝ (f q.1) q.2) (l ×ˢ 𝓝 z₀) (𝓝 A)) :
-    ∃ t ∈ 𝓝 z₀, ∀ᶠ i in l, InjOn (f i) t := by
-  obtain ⟨P, hP⟩ := A.toLinearMap.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
-  let P' : F →L[ℝ] E := LinearMap.toContinuousLinearMap P
-  have hPA : LeftInverse P' A := fun v ↦ LinearMap.congr_fun hP v
-  have hclose : ∀ᶠ q : ι × E in l ×ˢ 𝓝 z₀, ‖P'‖ * ‖fderiv ℝ (f q.1) q.2 - A‖ ≤ 1 / 2 := by
-    have h : Tendsto (fun q : ι × E ↦ ‖P'‖ * ‖fderiv ℝ (f q.1) q.2 - A‖) (l ×ˢ 𝓝 z₀) (𝓝 0) := by
-      simpa using (hf.sub_const A).norm.const_mul ‖P'‖
-    exact (h.eventually_lt_const (by norm_num)).mono fun _ ↦ le_of_lt
-  obtain ⟨p, hp, r, hr, h⟩ := eventually_prod_iff.1 (hd.and hclose)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hr
-  refine ⟨Metric.ball z₀ ε, Metric.ball_mem_nhds _ hε, hp.mono fun i hi ↦ ?_⟩
-  exact ((convex_ball z₀ ε).injOn_and_injective_of_norm_hasFDerivWithin_sub_le hPA
-    (fun z hz ↦ (h hi (hball z hz)).1.hasFDerivAt.hasFDerivWithinAt)
-    fun z hz ↦ (h hi (hball z hz)).2).1
-
 variable {ι E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M]
@@ -83,47 +61,6 @@ variable {ι E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [
 section Local
 
 variable [IsManifold I 1 M] [IsManifold I' 1 N] {x c : M} {A : E →L[ℝ] E'}
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
-/-- The reading of a differentiable map `f` in the charts at `c` and `d` is differentiable, and its
-derivative is injective exactly when the manifold derivative of `f` is. -/
-private theorem differentiableAt_reading_and_injective_fderiv_iff {f : M → N}
-    {d : N} {y : M} (hc : y ∈ (chartAt H c).source) (hd : f y ∈ (chartAt H' d).source)
-    (hf : MDifferentiableAt I I' f y) :
-    DifferentiableAt ℝ (extChartAt I' d ∘ f ∘ (extChartAt I c).symm) (extChartAt I c y) ∧
-      (Injective (fderiv ℝ (extChartAt I' d ∘ f ∘ (extChartAt I c).symm) (extChartAt I c y)) ↔
-        Injective (mfderiv I I' f y)) := by
-  have hy : y ∈ (extChartAt I c).source := by rwa [extChartAt_source]
-  have hinv : (extChartAt I c).symm (extChartAt I c y) = y := (extChartAt I c).left_inv hy
-  have hsymm : MDifferentiableAt 𝓘(ℝ, E) I (extChartAt I c).symm (extChartAt I c y) :=
-    ((contMDiffOn_extChartAt_symm (n := 1) c).contMDiffAt
-      ((isOpen_extChartAt_target c).mem_nhds ((extChartAt I c).map_source hy))).mdifferentiableAt
-        one_ne_zero
-  have hext : MDifferentiableAt I' 𝓘(ℝ, E') (extChartAt I' d) (f y) :=
-    mdifferentiableAt_extChartAt hd
-  have hR : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E')
-      (extChartAt I' d ∘ f ∘ (extChartAt I c).symm) (extChartAt I c y) :=
-    MDifferentiableAt.comp_of_eq (y := f y) _ hext
-      (MDifferentiableAt.comp_of_eq (y := y) _ hf hsymm hinv) (congrArg f hinv)
-  refine ⟨hR.differentiableAt, ?_⟩
-  -- Near `y` the reading, composed with the chart at `c`, is the chart at `d` after `f`.
-  have heq : (extChartAt I' d ∘ f ∘ (extChartAt I c).symm) ∘ extChartAt I c =ᶠ[𝓝 y]
-      extChartAt I' d ∘ f := by
-    filter_upwards [(isOpen_extChartAt_source c).mem_nhds hy] with z hz
-    simp only [comp_apply, (extChartAt I c).left_inv hz]
-  have hcomp := (mfderiv_comp y hR (mdifferentiableAt_extChartAt hc)).symm.trans
-    (heq.mfderiv_eq.trans (mfderiv_comp y hext hf))
-  have hbij := (isInvertible_mfderiv_extChartAt (I := I) hy).bijective
-  have hinj' := (isInvertible_mfderiv_extChartAt (I := I') (x := d) (y := f y)
-    (by rwa [extChartAt_source])).injective
-  have h1 : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E')
-      (extChartAt I' d ∘ f ∘ (extChartAt I c).symm) (extChartAt I c y)) ↔
-        Injective (mfderiv I I' f y) := by
-    refine (Injective.of_comp_iff' _ hbij).symm.trans (Iff.trans ?_ (hinj'.of_comp_iff _))
-    exact iff_of_eq (congrArg Injective (congrArg DFunLike.coe hcomp))
-  refine Iff.trans ?_ h1
-  rw [mfderiv_eq_fderiv]
-  exact ((NormedSpace.fromTangentSpace _).symm.injective.of_comp_iff _).symm
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in
 /-- Near `x`, for `i` near `l`, the reading of `u i` in the charts at `c` and at `u₀ x` is
@@ -138,7 +75,8 @@ private theorem eventually_differentiableAt_and_injective_mfderiv (hc : x ∈ (c
   filter_upwards [tendsto_snd.eventually ((chartAt H c).open_source.mem_nhds hc),
     hu.eventually ((chartAt H' (u₀ x)).open_source.mem_nhds (mem_chart_source H' (u₀ x))),
     tendsto_fst.eventually hdiff] with q hq hq' hd
-  exact differentiableAt_reading_and_injective_fderiv_iff hq hq' (hd q.2)
+  exact ⟨(hd q.2).differentiableAt_extChartAt_comp_extChartAt_symm hq hq',
+    (hd q.2).injective_fderiv_extChartAt_comp_extChartAt_symm_iff hq hq'⟩
 
 /-- Near `x`, and for `i` near `l`, the maps `u i` are immersions and are injective on one
 neighbourhood of `x`, if their readings in charts at `x` and `u₀ x` converge in `C¹` to a map with
@@ -171,7 +109,7 @@ private theorem eventually_injective_mfderiv_and_eq (hc : x ∈ (chartAt H c).so
     filter_upwards [hback.eventually hloc, tendsto_snd.eventually
       ((isOpen_extChartAt_target c).mem_nhds ((extChartAt I c).map_source hx₀))] with q hq hqt
     simpa only [(extChartAt I c).right_inv hqt] using hq.1
-  obtain ⟨t, ht, hinj⟩ := eventually_injOn_of_tendsto_fderiv
+  obtain ⟨t, ht, hinj⟩ := exists_mem_nhds_eventually_injOn_of_tendsto_fderiv
     (f := fun i ↦ extChartAt I' (u₀ x) ∘ u i ∘ (extChartAt I c).symm) hA hdiff' hd
   have hfst : Tendsto (fun q : ι × (M × M) ↦ q.2.1) (l ×ˢ 𝓝 (x, x)) (𝓝 x) :=
     continuousAt_fst.tendsto.comp tendsto_snd
@@ -207,25 +145,17 @@ theorem eventually_injective_and_forall_injective_mfderiv [IsManifold I 1 M] [Is
       ∀ᶠ q : ι × (M × M) in l ×ˢ 𝓝 (x, x), u q.1 q.2.1 = u q.1 q.2.2 → q.2.1 = q.2.2 := by
     obtain ⟨c, hc, hc'⟩ := hd x
     exact eventually_injective_mfderiv_and_eq hc (hu x) hdiff
-      ((differentiableAt_reading_and_injective_fderiv_iff hc (mem_chart_source H' (u₀ x))
-        (hu₀ x)).2.2 (himm₀ x)) hc'
+      (((hu₀ x).injective_fderiv_extChartAt_comp_extChartAt_symm_iff hc
+        (mem_chart_source H' (u₀ x))).2 (himm₀ x)) hc'
   have h₁ : ∀ᶠ i in l, ∀ x, Injective (mfderiv I I' (u i) x) := by
     have h : {q : ι × M | Injective (mfderiv I I' (u q.1) q.2)} ∈ l ×ˢ 𝓝ˢ (univ : Set M) :=
       isCompact_univ.mem_prod_nhdsSet_of_forall fun x _ ↦ (himm x).1
     exact (Eventually.curry h).mono fun i hi x ↦ hi.self_of_nhdsSet x (mem_univ x)
-  have h₂ : ∀ᶠ i in l, ∀ p : M × M, u i p.1 = u i p.2 → p.1 = p.2 := by
-    have h : {q : ι × (M × M) | u q.1 q.2.1 = u q.1 q.2.2 → q.2.1 = q.2.2} ∈
-        l ×ˢ 𝓝ˢ (univ : Set (M × M)) := by
-      refine isCompact_univ.mem_prod_nhdsSet_of_forall fun ⟨x, y⟩ _ ↦ ?_
-      rcases eq_or_ne x y with rfl | hxy
-      · exact (himm x).2
-      -- Distinct points have distinct images under `u₀`, which are separated by open sets.
-      have hx := (hu x).comp (tendsto_id.prodMap (continuousAt_fst (p := (x, y))).tendsto)
-      have hy := (hu y).comp (tendsto_id.prodMap (continuousAt_snd (p := (x, y))).tendsto)
-      filter_upwards [(hx.prodMk_nhds hy).eventually
-        (isClosed_diagonal.isOpen_compl.mem_nhds (hinj.ne hxy))] with q hq heq
-      exact absurd heq hq
-    exact (Eventually.curry h).mono fun i hi p ↦ hi.self_of_nhdsSet p (mem_univ p)
+  have h₂ : ∀ᶠ i in l, ∀ p : M × M, u i p.1 = u i p.2 → p.1 = p.2 :=
+    (isCompact_univ.eventually_forall_eq_of_tendsto (fun q _ ↦ ⟨hu q.1, hu q.2⟩)
+      fun ⟨x, y⟩ _ hxy ↦ by
+        obtain rfl : x = y := hinj hxy
+        exact ⟨rfl, (himm x).2⟩).mono fun i hi p ↦ hi p (mem_univ p)
   filter_upwards [h₁, h₂] with i hi hi'
   exact ⟨fun x y hxy ↦ hi' (x, y) hxy, hi⟩
 

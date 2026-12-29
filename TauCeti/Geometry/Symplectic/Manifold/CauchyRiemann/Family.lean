@@ -103,9 +103,10 @@ private theorem injective_exact_surjective_mfderiv (τ : ℂ) (v : C^∞⟮𝓘(
         ContinuousLinearMap.fst ℝ ℂ E := mfderiv_fst
   refine ⟨fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · rw [hdι]
-    exact fun a b hab ↦ congrArg Prod.snd hab
+    exact LinearMap.inr_injective
   · rw [hdι, hdg]
-    exact fun a ↦ ⟨fun ha ↦ ⟨a.2, Prod.ext (Eq.symm ha) rfl⟩, by rintro ⟨b, rfl⟩; rfl⟩
+    -- The tangent spaces are not syntactically `ℂ`, `E` and `ℂ × E`, so the spaces are named.
+    exact Function.Exact.inr_fst (R := ℝ) (M := ℂ) (N := E)
   · rw [hdg]
     exact Prod.fst_surjective
 
@@ -148,21 +149,6 @@ private theorem surjective_and_forall_exists_mem_ker (hχ : 0 < eulerChar S)
     ((fiberInclusion (I := I) τ₀).comp v) (fun _ ↦ hg.isPseudoholomorphicAt _) y₀ (ξ y₀)).symm.trans
       ((ContinuousLinearEquiv.eq_symm_apply _).1 h1)
 
-/-- A map into a product with constant first component has the derivative of its second
-component. -/
-private theorem fderiv_eq_snd_comp_fderiv {X Y Z : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {f : X → Y × Z} {g : X → Z} {c : Y} (hf : f = fun x ↦ (c, g x)) (x : X) :
-    fderiv ℝ g x = (ContinuousLinearMap.snd ℝ Y Z).comp (fderiv ℝ f x) := by
-  subst hf
-  by_cases h : DifferentiableAt ℝ g x
-  · rw [(hasFDerivAt_const c x).prodMk h.hasFDerivAt |>.fderiv]
-    ext v
-    rfl
-  · have h' : ¬ DifferentiableAt ℝ (fun x ↦ (c, g x)) x := fun h' ↦ h h'.snd
-    rw [fderiv_zero_of_not_differentiableAt h, fderiv_zero_of_not_differentiableAt h',
-      ContinuousLinearMap.comp_zero]
-
 variable [T2Space M] [SigmaCompactSpace M]
 
 /-- **Regular curves of genus zero persist.** Let `J_τ` be a smooth family of almost complex
@@ -201,10 +187,16 @@ theorem exists_tendsto_isPseudoholomorphic_freezeSmooth (hχ : 0 < eulerChar S)
   have hread (f : S → ℂ × M) {τ : ℂ} (hf : ∀ x, (f x).1 = τ) (z : ℂ) :
       fderiv ℝ (extChartAt I (v x) ∘ (fun x ↦ (f x).2) ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z =
         (ContinuousLinearMap.snd ℝ ℂ E).comp (fderiv ℝ (extChartAt (𝓘(ℝ, ℂ).prod I) (τ₀, v x) ∘ f ∘
-          (extChartAt 𝓘(ℝ, ℂ) c).symm) z) :=
-    fderiv_eq_snd_comp_fderiv (c := extChartAt 𝓘(ℝ, ℂ) τ₀ τ) (funext fun z ↦ by
-      rw [comp_apply, comp_apply, extChartAt_prod]
-      exact congrArg (fun a ↦ (extChartAt 𝓘(ℝ, ℂ) τ₀ a, extChartAt I (v x) (f _).2)) (hf _)) z
+          (extChartAt 𝓘(ℝ, ℂ) c).symm) z) := by
+    -- In the product chart the first coordinate of the reading of `f` is constant.
+    have hf' : extChartAt (𝓘(ℝ, ℂ).prod I) (τ₀, v x) ∘ f ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm =
+        fun z ↦ (extChartAt 𝓘(ℝ, ℂ) τ₀ τ,
+          (extChartAt I (v x) ∘ (fun x ↦ (f x).2) ∘ (extChartAt 𝓘(ℝ, ℂ) c).symm) z) :=
+      funext fun z ↦ by
+        rw [comp_apply, comp_apply, extChartAt_prod]
+        exact congrArg (fun a ↦ (extChartAt 𝓘(ℝ, ℂ) τ₀ a, extChartAt I (v x) (f _).2)) (hf _)
+    rw [hf', TauCeti.fderiv_const_prodMk, ← ContinuousLinearMap.comp_assoc,
+      ContinuousLinearMap.snd_comp_inr, ContinuousLinearMap.id_comp]
   have hlim := ((ContinuousLinearMap.compL ℝ ℂ (ℂ × E) E
     (ContinuousLinearMap.snd ℝ ℂ E)).continuous.tendsto _).comp hd
   have h0 := hread (fun x ↦ (τ₀, v x)) (fun _ ↦ rfl) (extChartAt 𝓘(ℝ, ℂ) c x)
