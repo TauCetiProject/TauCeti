@@ -481,10 +481,15 @@ theorem negIso_hom_base (X : EllObj B) : X.negIso.hom.base = 𝟙 X.base :=
 theorem negIso_hom_total (X : EllObj B) : X.negIso.hom.total = X.curve.neg :=
   (rfl)
 
+/-- The negation automorphism is its own inverse. -/
+@[simp]
+theorem negIso_inv (X : EllObj B) : X.negIso.inv = X.negIso.hom :=
+  hom_ext X.curve.inv_neg
+
 /-- The negation automorphism is an involution. -/
 @[simp]
 theorem negIso_symm (X : EllObj B) : X.negIso.symm = X.negIso :=
-  Iso.ext (hom_ext X.curve.inv_neg)
+  Iso.ext X.negIso_inv
 
 /-! ### Base change along an arrow of `Ell/B` -/
 

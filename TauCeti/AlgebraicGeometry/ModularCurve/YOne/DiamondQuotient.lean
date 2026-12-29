@@ -116,16 +116,16 @@ theorem homEquiv_symm_base_comp_yOneDiamond (a : (ZMod N)ˣ) (X : EllObj B)
         (yOneDiamond hN h4 a).asIso.hom =
       ((gammaOneRepresentableBy (hN := hN) h4).homEquiv.symm
         ((gammaOneDiamondHom a).app _ α)).base := by
-  rw [yOneDiamond_asIso_hom]
-  -- the classifying morphisms of `yOneCoarseModuliData` are those to the fine moduli scheme
+  rw [yOneDiamond_asIso_hom, ← ofRepresentableBy_classify, ← ofRepresentableBy_classify]
   exact classify_map _ _ _ X α
 
+-- not a `simp` lemma: `EllObj.yOne_structureMap` rewrites the structure morphism of `Y₁(N)`
 /-- The diamond operators on `Y₁(N)` are automorphisms over `B`. -/
 @[reassoc]
 theorem yOneDiamond_asIso_hom_comp_structureMap (a : (ZMod N)ˣ) :
     (yOneDiamond hN h4 a).asIso.hom ≫ (EllObj.yOne B N).structureMap =
       (EllObj.yOne B N).structureMap := by
-  rw [yOneDiamond_asIso_hom]
+  rw [yOneDiamond_asIso_hom, ← ofRepresentableBy_structureMap (gammaOneRepresentableBy h4)]
   exact map_structureMap _ _ _
 
 /-- **The diamond operator `⟨-1⟩` is trivial on `Y₁(N)`**: the negation of `E` is an isomorphism
@@ -133,7 +133,7 @@ from `(E, P)` to `(E, -P)`. -/
 theorem yOneDiamond_neg_one : yOneDiamond hN h4 (-1) = 1 := by
   ext1
   ext1
-  rw [yOneDiamond_asIso_hom]
+  rw [yOneDiamond_asIso_hom, Aut.one_asIso, Iso.refl_hom]
   exact (map_eq_map_of_forall_exists _ _ fun X α ↦
     ⟨X.negIso.hom, X.negIso_hom_base, gammaOne_map_negIso_hom X α⟩).symm.trans (map_id _)
 
@@ -202,7 +202,7 @@ theorem isCategoricalQuotient_yOneQuotientπ_comap
       (QuotientGroup.mk'_surjective _))).mp (isCategoricalQuotient_yOneQuotientπ hN h4 _)
 
 /-- The projection `Y₁(N) ⟶ Y_H` is invariant under the diamond operators in `H`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem yOneDiamond_asIso_hom_comp_yOneQuotientπ {a : (ZMod N)ˣ} (ha : a ∈ H) :
     (yOneDiamond hN h4 a).asIso.hom ≫ yOneQuotientπ hN h4 H = yOneQuotientπ hN h4 H :=
   (isCategoricalQuotient_yOneQuotientπ hN h4 H).asIso_hom_comp ⟨a, ha⟩
@@ -351,12 +351,10 @@ theorem map_yOneQuotientCoarseModuliData :
 /-- The structure morphism of the coarse moduli scheme `Y_H` is `yOneQuotientToBase`. -/
 @[simp]
 theorem yOneQuotientCoarseModuliData_structureMap :
-    (yOneQuotientCoarseModuliData hN h4 H).structureMap = yOneQuotientToBase hN h4 H := by
-  have h := (yOneCoarseModuliData hN h4).map_structureMap (yOneQuotientCoarseModuliData hN h4 H)
-    (gammaOneQuotientπ hN H)
-  rw [map_yOneQuotientCoarseModuliData] at h
-  exact (cancel_epi (yOneQuotientπ hN h4 H)).mp
-    (h.trans (yOneQuotientπ_comp_yOneQuotientToBase hN h4 H).symm)
+    (yOneQuotientCoarseModuliData hN h4 H).structureMap = yOneQuotientToBase hN h4 H :=
+  (cancel_epi (yOneQuotientπ hN h4 H)).mp <|
+    (KatzMazurQuotientData.comp_coarseModuliDataOfIsCategoricalQuotient_structureMap _ _ _ _).trans
+      (yOneQuotientπ_comp_yOneQuotientToBase hN h4 H).symm
 
 /-- The point of `Y_H` classifying the `[Γ₁(N)]/H`-structure of `(E, P)` is the image of the point
 of `Y₁(N)` classifying `(E, P)`. -/
@@ -365,7 +363,7 @@ theorem yOneQuotientCoarseModuliData_classify_gammaOneQuotientπ (X : EllObj B)
     (α : (gammaOne B N).obj (op X)) :
     (yOneQuotientCoarseModuliData hN h4 H).classify X ((gammaOneQuotientπ hN H).app _ α) =
       ((gammaOneRepresentableBy (hN := hN) h4).homEquiv.symm α).base ≫ yOneQuotientπ hN h4 H := by
-  rw [← map_yOneQuotientCoarseModuliData]
+  rw [← ofRepresentableBy_classify, ← map_yOneQuotientCoarseModuliData]
   exact (classify_map _ _ _ X α).symm
 
 /-- **Points of `Y_H` over a field.** Let `k` be a field over `B`. Two points `P` and `P'` of exact
@@ -417,12 +415,20 @@ theorem map_yOneQuotientTopCoarseModuliData :
 `yOneQuotientToBase`. -/
 @[simp]
 theorem yOneQuotientTopCoarseModuliData_structureMap :
-    (yOneQuotientTopCoarseModuliData hN h4).structureMap = yOneQuotientToBase hN h4 ⊤ := by
-  have h := (yOneCoarseModuliData hN h4).map_structureMap (yOneQuotientTopCoarseModuliData hN h4)
-    (gammaOneToGammaZero B N)
-  rw [map_yOneQuotientTopCoarseModuliData] at h
-  exact (cancel_epi (yOneQuotientπ hN h4 ⊤)).mp
-    (h.trans (yOneQuotientπ_comp_yOneQuotientToBase hN h4 ⊤).symm)
+    (yOneQuotientTopCoarseModuliData hN h4).structureMap = yOneQuotientToBase hN h4 ⊤ :=
+  (cancel_epi (yOneQuotientπ hN h4 ⊤)).mp <|
+    (KatzMazurQuotientData.comp_coarseModuliDataOfIsCategoricalQuotient_structureMap _ _ _ _).trans
+      (yOneQuotientπ_comp_yOneQuotientToBase hN h4 ⊤).symm
+
+/-- The point of `Y₁(N)/(ℤ/Nℤ)ˣ` classifying the `[Γ₀(N)]`-structure `(E, ⟨P⟩)` is the image of the
+point of `Y₁(N)` classifying `(E, P)`. -/
+@[simp]
+theorem yOneQuotientTopCoarseModuliData_classify_gammaOneToGammaZero (X : EllObj B)
+    (α : (gammaOne B N).obj (op X)) :
+    (yOneQuotientTopCoarseModuliData hN h4).classify X ((gammaOneToGammaZero B N).app _ α) =
+      ((gammaOneRepresentableBy (hN := hN) h4).homEquiv.symm α).base ≫ yOneQuotientπ hN h4 ⊤ := by
+  rw [← ofRepresentableBy_classify, ← map_yOneQuotientTopCoarseModuliData]
+  exact (classify_map _ _ _ X α).symm
 
 include hN h4 in
 /-- **The coarse moduli scheme `Y₀(N)` of `[Γ₀(N)]` is a smooth relative curve** over a locally
@@ -431,10 +437,12 @@ used to write it as a quotient of the fine moduli scheme `Y₁(N)`. -/
 theorem smoothOfRelativeDimension_one_structureMap_gammaZero [IsLocallyNoetherian B]
     [∀ b : B, IsRegularLocalRing (B.presheaf.stalk b)] (C : CoarseModuliData (gammaZero B N)) :
     SmoothOfRelativeDimension 1 C.structureMap := by
-  have : IsAffineHom (yOneCoarseModuliData hN h4).structureMap :=
-    EllObj.isAffineHom_yOne_structureMap B N
-  have : SmoothOfRelativeDimension 1 (yOneCoarseModuliData hN h4).structureMap :=
-    EllObj.smoothOfRelativeDimension_one_yOne_structureMap B N hN h4
+  have : IsAffineHom (yOneCoarseModuliData hN h4).structureMap := by
+    rw [ofRepresentableBy_structureMap]
+    exact EllObj.isAffineHom_yOne_structureMap B N
+  have : SmoothOfRelativeDimension 1 (yOneCoarseModuliData hN h4).structureMap := by
+    rw [ofRepresentableBy_structureMap]
+    exact EllObj.smoothOfRelativeDimension_one_yOne_structureMap B N hN h4
   exact (gammaZeroKatzMazurQuotientData B N hN).smoothOfRelativeDimension_one_structureMap
     (yOneCoarseModuliData hN h4) C
 
@@ -483,8 +491,9 @@ theorem yOneQuotientMap_comp_yOneQuotientToJLine {H K : Subgroup (ZMod N)ˣ} (h 
 
 /-- **The `j`-map of `Y_H` is finite** over a Noetherian ring in which `N` is invertible. -/
 instance isFinite_yOneQuotientToJLine [IsNoetherianRing R] :
-    IsFinite (yOneQuotientToJLine hN h4 H) :=
-  isFinite_toJLine _ _ (hasProperty_isFinite_gammaOneQuotientRelRepData hN H)
+    IsFinite (yOneQuotientToJLine hN h4 H) := by
+  rw [← yOneQuotientCoarseModuliData_toJLine]
+  exact isFinite_toJLine _ _ (hasProperty_isFinite_gammaOneQuotientRelRepData hN H)
 
 end JLine
 

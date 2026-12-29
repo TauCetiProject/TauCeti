@@ -224,6 +224,7 @@ noncomputable def coarseModuliDataOfIsCategoricalQuotient {H : Type w} [Monoid H
     |>.coconePointUniqueUpToIso hq.nonempty_isColimit.some
 
 /-- The morphism of coarse moduli schemes induced by `𝒫 ⟶ 𝒫/H` is the given quotient morphism. -/
+@[simp]
 theorem map_coarseModuliDataOfIsCategoricalQuotient {H : Type w} [Monoid H]
     (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
     {M : Scheme.{u}} {q : C.M ⟶ M}
@@ -231,6 +232,29 @@ theorem map_coarseModuliDataOfIsCategoricalQuotient {H : Type w} [Monoid H]
     C.map (K.coarseModuliDataOfIsCategoricalQuotient C C' hq) K.q = q :=
   (C.map_ofIso C' _ K.q).trans <| (K.isCategoricalQuotient_map C C').nonempty_isColimit.some
     |>.comp_coconePointUniqueUpToIso_hom hq.nonempty_isColimit.some (SingleObj.star H)
+
+/-- The given quotient morphism is a morphism over `B`. -/
+@[simp]
+theorem comp_coarseModuliDataOfIsCategoricalQuotient_structureMap {H : Type w} [Monoid H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
+    {M : Scheme.{u}} {q : C.M ⟶ M}
+    (hq : CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) q) :
+    q ≫ (K.coarseModuliDataOfIsCategoricalQuotient C C' hq).structureMap = C.structureMap :=
+  (congrArg (· ≫ (K.coarseModuliDataOfIsCategoricalQuotient C C' hq).structureMap)
+    (K.map_coarseModuliDataOfIsCategoricalQuotient C C' hq)).symm.trans (C.map_structureMap _ K.q)
+
+/-- The classifying morphism of the `𝒫/H`-structure given by a `𝒫`-structure `α` is that of `α`
+followed by the given quotient morphism. -/
+@[simp]
+theorem coarseModuliDataOfIsCategoricalQuotient_classify {H : Type w} [Monoid H]
+    (K : KatzMazurQuotientData P P' H) (C : CoarseModuliData P) (C' : CoarseModuliData P')
+    {M : Scheme.{u}} {q : C.M ⟶ M}
+    (hq : CategoryTheory.IsCategoricalQuotient (C.mapAut.comp K.act) q) (X : EllObj B)
+    (α : P.obj (op X)) :
+    (K.coarseModuliDataOfIsCategoricalQuotient C C' hq).classify X (K.q.app _ α) =
+      C.classify X α ≫ q :=
+  (C.classify_map _ K.q X α).symm.trans
+    (congrArg (C.classify X α ≫ ·) (K.map_coarseModuliDataOfIsCategoricalQuotient C C' hq))
 
 /-- **Smoothness of the coarse moduli scheme of a quotient problem.** Let `B` be locally Noetherian
 with regular local rings, let `H` be finite, and let `M(𝒫)` be a smooth affine relative curve over
