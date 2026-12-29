@@ -247,8 +247,10 @@ theorem IsDeltaZero.relabel {β : Type*} {m : ℕ} (h : φ.IsDeltaZero) (g : α 
     · refine congrArg (rel mem) (funext (Fin.forall_fin_two.2 ⟨?_, rfl⟩))
       simp [relabelAux]
     · rcases t.toVar with a | i
-      · rcases hg : g a with b | j <;> simp [relabelAux, hg, Fin.ext_iff]
-        omega
+      · rcases hg : g a with b | j
+        · simp [relabelAux, hg]
+        · simp [relabelAux, hg, Fin.ext_iff]
+          omega
       · simp [relabelAux, Fin.ext_iff]
         omega
 

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.DeltaZero
-import TauCeti.ModelTheory.Substitution
 
 /-!
 # The Lévy hierarchy of formulas of set theory
@@ -263,13 +262,13 @@ noncomputable def pushNot : ∀ {k : ℕ}, Language.set.BoundedFormula α k →
     if φ.ex.IsDeltaZero then φ.ex.not else φ.pushNot.all
   | _, φ => φ.not
 
-/-- The negation of `∀ x, φ` is `∃ x, ¬ φ` when `∀ x, φ` is not `Δ₀`. -/
+/-- `pushNot (∀ x, φ)` is `¬ ∀ x, φ` when `∀ x, φ` is `Δ₀`, and `∃ x, pushNot φ` otherwise. -/
 theorem pushNot_all (φ : Language.set.BoundedFormula α (k + 1)) [Decidable φ.all.IsDeltaZero] :
     φ.all.pushNot = if φ.all.IsDeltaZero then φ.all.not else φ.pushNot.ex := by
   rw [BoundedFormula.pushNot]
   congr
 
-/-- The negation of `∃ x, φ` is `∀ x, ¬ φ` when `∃ x, φ` is not `Δ₀`. -/
+/-- `pushNot (∃ x, φ)` is `¬ ∃ x, φ` when `∃ x, φ` is `Δ₀`, and `∀ x, pushNot φ` otherwise. -/
 theorem pushNot_ex (φ : Language.set.BoundedFormula α (k + 1)) [Decidable φ.ex.IsDeltaZero] :
     φ.ex.pushNot = if φ.ex.IsDeltaZero then φ.ex.not else φ.pushNot.all := by
   -- Unfold `∃ x, φ` to the pattern `¬ ∀ x, ¬ φ` of the definition of `pushNot`.

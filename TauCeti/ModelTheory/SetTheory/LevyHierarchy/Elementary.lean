@@ -8,6 +8,7 @@ module
 public import Mathlib.ModelTheory.ElementaryMaps
 public import TauCeti.ModelTheory.SetTheory.Class
 public import TauCeti.ModelTheory.SetTheory.LevyHierarchy.Basic
+import TauCeti.Data.Finset.Equiv
 import TauCeti.ModelTheory.Semantics
 
 /-!
@@ -37,7 +38,7 @@ The maps which are `Σ_n`-elementary for all `n` are the elementary embeddings.
 * `FirstOrder.Language.IsSigmaElementary.realize_of_isLevySigma_succ`,
   `FirstOrder.Language.IsSigmaElementary.realize_of_isLevyPi_succ`: `Σ_{n+1}` formulas go up and
   `Π_{n+1}` formulas go down along a `Σ_n`-elementary map.
-* `FirstOrder.Language.isSigmaElementary_zero_of_embedding`,
+* `FirstOrder.Language.isSigmaElementary_zero_of_forall_mem_range`,
   `ZFClass.IsTransitive.isSigmaElementary_zero_val`: end extensions, in particular inclusions of
   transitive classes, are `Σ_0`-elementary.
 * `FirstOrder.Language.isSigmaElementary_succ_iff`: the Tarski-Vaught criterion.
@@ -77,28 +78,6 @@ theorem isSigmaElementary_def :
 theorem isSigmaElementary_id : IsSigmaElementary n (id : M → M) :=
   fun _ _ _ _ ↦ Iff.rfl
 
-/-- Finitely many elements of a type can be numbered by an initial segment of `ℕ`. -/
-private theorem exists_fin_leftInvOn {β : Type*} (s : Finset β) :
-    ∃ (m : ℕ) (g : β → Fin m) (h : Fin m → β), Set.LeftInvOn h g s := by
-  classical
-  rcases isEmpty_or_nonempty β with _ | ⟨⟨b₀⟩⟩
-  · exact ⟨0, isEmptyElim, Fin.elim0, fun b ↦ isEmptyElim b⟩
-  · let e := (insert b₀ s).equivFin
-    refine ⟨_, fun b ↦ e (if hb : b ∈ insert b₀ s then ⟨b, hb⟩ else ⟨b₀, by simp⟩),
-      fun i ↦ e.symm i, fun b hb ↦ ?_⟩
-    simp [Finset.mem_coe.1 hb]
-
-/-- Renaming the free variables of a formula by a map which is injective on them does not change its
-truth value. -/
-private theorem realize_relabel_toFormula {α : Type*} {k m : ℕ} [DecidableEq (α ⊕ Fin k)]
-    {φ : Language.set.BoundedFormula α k} {g : α ⊕ Fin k → Fin m} {h : Fin m → α ⊕ Fin k}
-    (hgh : Set.LeftInvOn h g φ.toFormula.freeVarFinset) (v : α → M) (xs : Fin k → M) :
-    (φ.toFormula.relabel g).Realize (Sum.elim v xs ∘ h) ↔ φ.Realize v xs := by
-  have key := φ.realize_toFormula (Sum.elim v xs)
-  rw [Sum.elim_comp_inl, Sum.elim_comp_inr] at key
-  rw [Formula.realize_relabel, ← key]
-  exact realize_congr_freeVarFinset (fun a ha ↦ congrArg (Sum.elim v xs) (hgh ha)) _
-
 namespace IsSigmaElementary
 
 /-- The composite of two `Σ_n`-elementary maps is `Σ_n`-elementary. -/
@@ -119,10 +98,12 @@ variables and with any number of bound positions. -/
 theorem boundedFormula_realize_iff (hf : IsSigmaElementary n f) (hφ : φ.IsLevySigma n) :
     φ.Realize (f ∘ v) (f ∘ xs) ↔ φ.Realize v xs := by
   classical
-  obtain ⟨m, g, h, hgh⟩ := exists_fin_leftInvOn φ.toFormula.freeVarFinset
-  rw [← realize_relabel_toFormula hgh, ← realize_relabel_toFormula hgh, ← Sum.comp_elim,
-    Function.comp_assoc]
-  exact hf m _ (hφ.toFormula.relabel _) _
+  obtain ⟨m, g, h, hgh⟩ := φ.toFormula.freeVarFinset.exists_fin_leftInvOn
+  have key := hf m (φ.toFormula.relabel g) (hφ.toFormula.relabel _) (Sum.elim v xs ∘ h)
+  rwa [← Function.comp_assoc, Formula.realize_relabel_comp_of_leftInvOn hgh,
+    Formula.realize_relabel_comp_of_leftInvOn hgh, realize_toFormula, realize_toFormula,
+    Sum.comp_elim, Sum.elim_comp_inl, Sum.elim_comp_inr, Sum.elim_comp_inl,
+    Sum.elim_comp_inr] at key
 
 /-- A `Σ_n`-elementary map preserves and reflects the truth of `Π_n` formulas, in any type of free
 variables and with any number of bound positions. -/
@@ -210,8 +191,8 @@ theorem isSigmaElementary_iff_forall_isLevyPi :
 
 /-- An embedding of structures is `Σ_0`-elementary when all members, in the larger structure, of an
 element of its range lie in its range. -/
-theorem isSigmaElementary_zero_of_embedding {F : Type*} [FunLike F M N] [EmbeddingLike F M N]
-    [Language.set.StrongHomClass F M N] (f : F)
+theorem isSigmaElementary_zero_of_forall_mem_range {F : Type*} [FunLike F M N]
+    [EmbeddingLike F M N] [Language.set.StrongHomClass F M N] (f : F)
     (hf : ∀ (x : M) (y : N), RelMap mem ![y, f x] → y ∈ Set.range f) :
     IsSigmaElementary 0 f := fun m φ hφ v ↦ by
   rw [Formula.Realize, Formula.Realize, ← (isLevySigma_zero_iff.1 hφ).realize_embedding f hf,

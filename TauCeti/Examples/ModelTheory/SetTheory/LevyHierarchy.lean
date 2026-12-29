@@ -52,7 +52,7 @@ theorem not_isSigmaElementary_one_val_singleton_empty :
   have := (h.realize_iff isLevySigma_existsMem (v := Fin.elim0)).1
     (realize_exs.2 ⟨![∅, {∅}], by simp⟩)
   obtain ⟨a, ha⟩ := realize_exs.1 this
-  have h₁ : (a 1 : ZFSet.{u}) = ∅ := (a 1).property
+  have h₁ : (a 1 : ZFSet.{u}) = ∅ := Set.mem_singleton_iff.1 (a 1).property
   simp [h₁] at ha
 
 end TauCeti.LevyHierarchyExample
