@@ -5,15 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.VectorValued.Slash
-public import Mathlib.RepresentationTheory.FiniteIndex
-public import Mathlib.Analysis.Normed.Module.Basic
-public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
+public import TauCeti.NumberTheory.ModularForms.VectorValued.Induction.Basic
 public import TauCeti.NumberTheory.ModularForms.Cusps.LevelRaise
-public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Analysis.Asymptotics.FiniteCoordinates
-import Mathlib.Analysis.Normed.Operator.Asymptotics
-import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # Scaling and inducing vector-valued modular forms
@@ -22,6 +16,10 @@ This module constructs the representation carried by `τ ↦ F (M τ)` on `Γ₀
 concrete coinduced finite-coset model. `Forms` assembles the actual induced functions: their
 `g`-coordinate is the weight-`k` slash translate of the scaled form by `g`. For a finite-index
 subgroup the coinduced model is canonically isomorphic to Mathlib's induced representation.
+
+The scaling-independent content lives in `ModularForms.VectorValued.Induction`, which inducts
+from an arbitrary finite-index subgroup `Γ ≤ SL₂(ℤ)`. Every declaration here is that general
+declaration at `Γ = Γ₀(M)` and the scaled coefficient representation.
 
 The slash convention here is a **right** action.  Subgroup covariance `f ∣ h = ρ(h) f` gives
 the defining relation `x(hg) = ρ(h) x(g)` in `Representation.coindV`.
@@ -210,193 +208,71 @@ The declarations in this section are purely algebraic and apply to an arbitrary 
 subgroup and coefficient representation.  The scaled `Γ₀(M)` construction below is their
 specialization. -/
 
-namespace General
-
-variable {W : Type*} [AddCommGroup W] [Module ℂ W]
-
-/-- The coinduced carrier of a representation of a subgroup. -/
-abbrev CoinducedCarrier (Γ : Subgroup SL(2, ℤ)) (σ : Representation ℂ Γ W) :=
-  Representation.coindV Γ.subtype σ
-
-/-- Coinduction of a subgroup representation to `SL₂(ℤ)`. -/
-def coinducedRepresentation (Γ : Subgroup SL(2, ℤ)) (σ : Representation ℂ Γ W) :
-    Representation ℂ SL(2, ℤ) (CoinducedCarrier Γ σ) :=
-  Representation.coind Γ.subtype σ
-
-/-- The general coinduced representation is Mathlib's right-translation representation. -/
-theorem coinducedRepresentation_def (Γ : Subgroup SL(2, ℤ)) (σ : Representation ℂ Γ W) :
-    coinducedRepresentation Γ σ = Representation.coind Γ.subtype σ := by
-  rfl
-
-/-- Coinduction acts by right translation on the evaluation argument. -/
-@[simp]
-theorem coinducedRepresentation_apply (Γ : Subgroup SL(2, ℤ))
-    (σ : Representation ℂ Γ W) (δ g : SL(2, ℤ)) (x : CoinducedCarrier Γ σ) :
-    coinducedRepresentation Γ σ δ x g = x (g * δ) :=
-  Representation.coe_coind_apply Γ.subtype σ δ g x
-
-/-- The carrier of the representation induced from a finite-index subgroup. -/
-abbrev InducedCarrier (Γ : Subgroup SL(2, ℤ)) (σ : Representation ℂ Γ W) :=
-  Representation.IndV Γ.subtype σ
-
-/-- The right-coset coordinate index of a subgroup. -/
-abbrev RightCosetIndex (Γ : Subgroup SL(2, ℤ)) :=
-  Quotient (QuotientGroup.rightRel Γ)
-
-/-- Induction of a subgroup representation to `SL₂(ℤ)`. -/
-noncomputable def inducedRepresentation (Γ : Subgroup SL(2, ℤ))
-    (σ : Representation ℂ Γ W) : Representation ℂ SL(2, ℤ) (InducedCarrier Γ σ) :=
-  Representation.ind Γ.subtype σ
-
-/-- The general induced representation is Mathlib's native induced action. -/
-theorem inducedRepresentation_def (Γ : Subgroup SL(2, ℤ)) (σ : Representation ℂ Γ W) :
-    inducedRepresentation Γ σ = Representation.ind Γ.subtype σ := by
-  rfl
-
-/-- The finite-index induction–coinduction equivalence intertwines the induced actions. -/
-theorem indCoindEquiv_inducedRepresentation (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
-    [DecidableRel (QuotientGroup.rightRel Γ)]
-    (σ : Representation ℂ Γ W) (δ : SL(2, ℤ)) (x : InducedCarrier Γ σ) :
-    Representation.indCoindEquiv σ (inducedRepresentation Γ σ δ x) =
-      coinducedRepresentation Γ σ δ (Representation.indCoindEquiv σ x) := by
-  classical
-  exact Representation.IntertwiningMap.isIntertwining _ _
-    (Representation.indCoindEquiv σ).toIntertwiningMap δ x
-
-/-- Evaluation is a linear coordinate on a coinduced carrier. -/
-def coinducedCoordinate (Γ : Subgroup SL(2, ℤ)) (σ : Representation ℂ Γ W)
-    (g : SL(2, ℤ)) : CoinducedCarrier Γ σ →ₗ[ℂ] W :=
-  LinearMap.proj g ∘ₗ (Representation.coindV Γ.subtype σ).subtype
-
-/-- A coinduced coordinate evaluates at its group argument. -/
-theorem coinducedCoordinate_apply (Γ : Subgroup SL(2, ℤ))
-    (σ : Representation ℂ Γ W) (g : SL(2, ℤ)) (x : CoinducedCarrier Γ σ) :
-    coinducedCoordinate Γ σ g x = x g := by
-  rfl
-
-/-- Coinduced coordinates jointly determine their carrier element. -/
-theorem coinducedCoordinate_ext (Γ : Subgroup SL(2, ℤ))
-    (σ : Representation ℂ Γ W) {x y : CoinducedCarrier Γ σ}
-    (h : ∀ g, coinducedCoordinate Γ σ g x = coinducedCoordinate Γ σ g y) : x = y := by
-  apply Subtype.ext
-  funext g
-  exact h g
-
-/-- Left multiplication by a subgroup element acts through the coefficient representation. -/
-@[simp]
-theorem coinducedCoordinate_subgroup (Γ : Subgroup SL(2, ℤ))
-    (σ : Representation ℂ Γ W) (γ : Γ) (g : SL(2, ℤ)) (x : CoinducedCarrier Γ σ) :
-    coinducedCoordinate Γ σ ((γ : SL(2, ℤ)) * g) x =
-      σ γ (coinducedCoordinate Γ σ g x) :=
-  x.property γ g
-
-/-- The full-group action moves a coinduced coordinate by right multiplication. -/
-@[simp]
-theorem coinducedCoordinate_action (Γ : Subgroup SL(2, ℤ))
-    (σ : Representation ℂ Γ W) (g δ : SL(2, ℤ)) (x : CoinducedCarrier Γ σ) :
-    coinducedCoordinate Γ σ g (coinducedRepresentation Γ σ δ x) =
-      coinducedCoordinate Γ σ (g * δ) x := by
-  simpa only [coinducedCoordinate_apply] using coinducedRepresentation_apply Γ σ δ g x
-
-/-- A coordinate on the induced carrier, transported through induction–coinduction. -/
-noncomputable def inducedCoordinate (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
-    [DecidableRel (QuotientGroup.rightRel Γ)]
-    (σ : Representation ℂ Γ W) (g : SL(2, ℤ)) : InducedCarrier Γ σ →ₗ[ℂ] W :=
-  by
-    classical
-    exact coinducedCoordinate Γ σ g ∘ₗ
-      (Representation.indCoindEquiv σ).toLinearEquiv.toLinearMap
-
-/-- An induced coordinate evaluates the corresponding coinduced function. -/
-theorem inducedCoordinate_apply (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
-    [DecidableRel (QuotientGroup.rightRel Γ)]
-    (σ : Representation ℂ Γ W) (g : SL(2, ℤ)) (x : InducedCarrier Γ σ) :
-    inducedCoordinate Γ σ g x = Representation.indCoindEquiv σ x g := by
-  classical
-  rfl
-
-/-- Induced coordinates jointly determine their carrier element. -/
-theorem inducedCoordinate_ext (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
-    [DecidableRel (QuotientGroup.rightRel Γ)]
-    (σ : Representation ℂ Γ W) {x y : InducedCarrier Γ σ}
-    (h : ∀ g, inducedCoordinate Γ σ g x = inducedCoordinate Γ σ g y) : x = y := by
-  classical
-  apply (Representation.indCoindEquiv σ).toLinearEquiv.injective
-  apply coinducedCoordinate_ext Γ σ
-  intro g
-  change inducedCoordinate Γ σ g x = inducedCoordinate Γ σ g y
-  exact h g
-
-/-- The full-group action moves an induced coordinate by right multiplication. -/
-@[simp]
-theorem inducedCoordinate_action (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
-    [DecidableRel (QuotientGroup.rightRel Γ)]
-    (σ : Representation ℂ Γ W) (g δ : SL(2, ℤ)) (x : InducedCarrier Γ σ) :
-    inducedCoordinate Γ σ g (inducedRepresentation Γ σ δ x) =
-      inducedCoordinate Γ σ (g * δ) x := by
-  classical
-  rw [inducedCoordinate_apply, inducedCoordinate_apply,
-    indCoindEquiv_inducedRepresentation, coinducedRepresentation_apply]
-
-/-- Left multiplication by a subgroup element acts on induced coordinates through `σ`. -/
-@[simp]
-theorem inducedCoordinate_subgroup (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex]
-    [DecidableRel (QuotientGroup.rightRel Γ)]
-    (σ : Representation ℂ Γ W) (γ : Γ) (g : SL(2, ℤ)) (x : InducedCarrier Γ σ) :
-    inducedCoordinate Γ σ ((γ : SL(2, ℤ)) * g) x =
-      σ γ (inducedCoordinate Γ σ g x) := by
-  classical
-  rw [inducedCoordinate_apply, inducedCoordinate_apply]
-  exact coinducedCoordinate_subgroup Γ σ γ g _
-
-end General
 
 /-- The native coinduced carrier for the scaled coefficient representation.  For the finite-index
 subgroup `Γ₀(M)`, Mathlib's `Rep.indCoindIso` identifies this carrier with native induction. -/
 abbrev CoinducedCarrier (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) :=
-  General.CoinducedCarrier (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ)
+  RepresentationInduction.CoinducedCarrier (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ)
 
 /-- The native full-group coinduced representation. -/
 def coinducedRepresentation (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) :
     Representation ℂ SL(2, ℤ) (CoinducedCarrier M ρ) :=
-  General.coinducedRepresentation (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ)
+  RepresentationInduction.coinducedRepresentation (CongruenceSubgroup.Gamma0 M)
+    (scaledRepresentation M ρ)
+
+/-- The level-raised coinduced representation is the general coinduction at `Γ₀(M)` of the scaled
+coefficient representation. -/
+theorem coinducedRepresentation_eq (M : ℕ) (ρ : Representation ℂ SL(2, ℤ) V) :
+    coinducedRepresentation M ρ = RepresentationInduction.coinducedRepresentation
+      (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ) := by
+  rfl
 
 /-- The concrete coinduced representation is Mathlib's right-translation representation. -/
 theorem coinducedRepresentation_def (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) :
     coinducedRepresentation M ρ =
-      Representation.coind (CongruenceSubgroup.Gamma0 M).subtype (scaledRepresentation M ρ) := by
-  rfl
+      Representation.coind (CongruenceSubgroup.Gamma0 M).subtype (scaledRepresentation M ρ) :=
+  RepresentationInduction.coinducedRepresentation_def (CongruenceSubgroup.Gamma0 M)
+    (scaledRepresentation M ρ)
 
 /-- The coinduced action shifts the evaluation argument by right multiplication. -/
 @[simp]
 theorem coinducedRepresentation_apply (M : ℕ) (ρ : Representation ℂ SL(2, ℤ) V)
     (δ g : SL(2, ℤ)) (x : CoinducedCarrier M ρ) :
     coinducedRepresentation M ρ δ x g = x (g * δ) :=
-  General.coinducedRepresentation_apply (CongruenceSubgroup.Gamma0 M)
+  RepresentationInduction.coinducedRepresentation_apply (CongruenceSubgroup.Gamma0 M)
     (scaledRepresentation M ρ) δ g x
 
 /-- The native induced carrier `Representation.IndV` of the scaled coefficient representation. -/
 abbrev InducedCarrier (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) :=
-  General.InducedCarrier (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ)
+  RepresentationInduction.InducedCarrier (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ)
 
 /-- The right cosets of `Γ₀(M)` in `SL(2, ℤ)`. -/
 abbrev RightCosetIndex (M : ℕ) :=
-  General.RightCosetIndex (CongruenceSubgroup.Gamma0 M)
+  RepresentationInduction.RightCosetIndex (CongruenceSubgroup.Gamma0 M)
 
 /-- The native representation induced from the conjugated coefficient representation. -/
 noncomputable def inducedRepresentation (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) :
     Representation ℂ SL(2, ℤ) (InducedCarrier M ρ) :=
-  General.inducedRepresentation (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ)
+  RepresentationInduction.inducedRepresentation (CongruenceSubgroup.Gamma0 M)
+    (scaledRepresentation M ρ)
 
 /-- The induced representation uses Mathlib's native action on the induced carrier. -/
 theorem inducedRepresentation_def (M : ℕ) (ρ : Representation ℂ SL(2, ℤ) V) :
     inducedRepresentation M ρ = Representation.ind (CongruenceSubgroup.Gamma0 M).subtype
-      (scaledRepresentation M ρ) := by
+      (scaledRepresentation M ρ) :=
+  RepresentationInduction.inducedRepresentation_def (CongruenceSubgroup.Gamma0 M)
+    (scaledRepresentation M ρ)
+
+/-- The level-raised induced representation is the general induction at `Γ₀(M)` of the scaled
+coefficient representation. -/
+theorem inducedRepresentation_eq (M : ℕ) (ρ : Representation ℂ SL(2, ℤ) V) :
+    inducedRepresentation M ρ = RepresentationInduction.inducedRepresentation
+      (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ) := by
   rfl
 
 open Classical in
@@ -408,9 +284,9 @@ theorem indCoindEquiv_inducedRepresentation (M : ℕ) [NeZero M]
       coinducedRepresentation M ρ δ
         (Representation.indCoindEquiv (scaledRepresentation M ρ) x) := by
   classical
-  rw [inducedRepresentation_def, coinducedRepresentation_def]
-  exact Representation.IntertwiningMap.isIntertwining _ _
-    (Representation.indCoindEquiv (scaledRepresentation M ρ)).toIntertwiningMap δ x
+  rw [inducedRepresentation_eq, coinducedRepresentation_eq]
+  exact RepresentationInduction.indCoindEquiv_inducedRepresentation
+    (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ) δ x
 
 /-- Central identity on the scaled coefficient representation induces central identity on the
 concrete coinduced representation. -/
@@ -430,10 +306,7 @@ theorem inducedRepresentation_negOne (M : ℕ) [NeZero M]
   classical
   apply LinearMap.ext
   intro x
-  apply (Representation.indCoindEquiv (scaledRepresentation M ρ)).toLinearEquiv.injective
-  change Representation.indCoindEquiv (scaledRepresentation M ρ)
-      (inducedRepresentation M ρ (-1) x) =
-    Representation.indCoindEquiv (scaledRepresentation M ρ) x
+  apply EquivLike.injective (Representation.indCoindEquiv (scaledRepresentation M ρ))
   rw [indCoindEquiv_inducedRepresentation, coinducedRepresentation_negOne M ρ hρ]
   rfl
 
@@ -441,20 +314,30 @@ theorem inducedRepresentation_negOne (M : ℕ) [NeZero M]
 def coinducedCoordinate (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) :
     CoinducedCarrier M ρ →ₗ[ℂ] V :=
-  General.coinducedCoordinate (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ) g
+  RepresentationInduction.coinducedCoordinate (CongruenceSubgroup.Gamma0 M)
+    (scaledRepresentation M ρ) g
+
+/-- The level-raised coinduced coordinate is the general coinduced coordinate at `Γ₀(M)` and the
+scaled coefficient representation. -/
+theorem coinducedCoordinate_def (M : ℕ)
+    (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) :
+    coinducedCoordinate M ρ g =
+      RepresentationInduction.coinducedCoordinate (CongruenceSubgroup.Gamma0 M)
+        (scaledRepresentation M ρ) g := by
+  rfl
 
 /-- A coinduced coordinate evaluates the carrier function at the specified group element. -/
 theorem coinducedCoordinate_apply (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ))
     (x : CoinducedCarrier M ρ) : coinducedCoordinate M ρ g x = x g :=
-  General.coinducedCoordinate_apply (CongruenceSubgroup.Gamma0 M)
+  RepresentationInduction.coinducedCoordinate_apply (CongruenceSubgroup.Gamma0 M)
     (scaledRepresentation M ρ) g x
 
 /-- All group coordinates jointly determine an element of the coinduced carrier. -/
 theorem coinducedCoordinate_ext (M : ℕ)
     (ρ : Representation ℂ SL(2, ℤ) V) {x y : CoinducedCarrier M ρ}
     (h : ∀ g, coinducedCoordinate M ρ g x = coinducedCoordinate M ρ g y) : x = y :=
-  General.coinducedCoordinate_ext (CongruenceSubgroup.Gamma0 M)
+  RepresentationInduction.coinducedCoordinate_ext (CongruenceSubgroup.Gamma0 M)
     (scaledRepresentation M ρ) h
 
 /-- The coefficient block at `γg` is the scaled coefficient action on the block at `g`. -/
@@ -464,7 +347,7 @@ theorem coinducedCoordinate_subgroup (M : ℕ)
     (g : SL(2, ℤ)) (x : CoinducedCarrier M ρ) :
     coinducedCoordinate M ρ ((γ : SL(2, ℤ)) * g) x =
       scaledRepresentation M ρ γ (coinducedCoordinate M ρ g x) :=
-  General.coinducedCoordinate_subgroup (CongruenceSubgroup.Gamma0 M)
+  RepresentationInduction.coinducedCoordinate_subgroup (CongruenceSubgroup.Gamma0 M)
     (scaledRepresentation M ρ) γ g x
 
 /-- The full-group action moves a coordinate by right multiplication. -/
@@ -474,7 +357,7 @@ theorem coinducedCoordinate_action (M : ℕ)
     (x : CoinducedCarrier M ρ) :
     coinducedCoordinate M ρ g (coinducedRepresentation M ρ δ x) =
       coinducedCoordinate M ρ (g * δ) x :=
-  General.coinducedCoordinate_action (CongruenceSubgroup.Gamma0 M)
+  RepresentationInduction.coinducedCoordinate_action (CongruenceSubgroup.Gamma0 M)
     (scaledRepresentation M ρ) g δ x
 
 /-- A linear coordinate on the native induced carrier, obtained through the finite-index
@@ -483,7 +366,18 @@ noncomputable def inducedCoordinate (M : ℕ) [NeZero M]
     (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) :
     InducedCarrier M ρ →ₗ[ℂ] V := by
   classical
-  exact General.inducedCoordinate (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ) g
+  exact RepresentationInduction.inducedCoordinate (CongruenceSubgroup.Gamma0 M)
+    (scaledRepresentation M ρ) g
+
+open Classical in
+/-- The level-raised induced coordinate is the general induced coordinate at `Γ₀(M)` and the
+scaled coefficient representation. -/
+theorem inducedCoordinate_def (M : ℕ) [NeZero M]
+    (ρ : Representation ℂ SL(2, ℤ) V) (g : SL(2, ℤ)) :
+    inducedCoordinate M ρ g =
+      RepresentationInduction.inducedCoordinate (CongruenceSubgroup.Gamma0 M)
+        (scaledRepresentation M ρ) g := by
+  rfl
 
 open Classical in
 /-- An induced coordinate evaluates its image under the native induction–coinduction equivalence. -/
@@ -493,7 +387,7 @@ theorem inducedCoordinate_apply (M : ℕ) [NeZero M]
       (Representation.indCoindEquiv (scaledRepresentation M ρ) x) g :=
   by
     classical
-    exact General.inducedCoordinate_apply (CongruenceSubgroup.Gamma0 M)
+    exact RepresentationInduction.inducedCoordinate_apply (CongruenceSubgroup.Gamma0 M)
       (scaledRepresentation M ρ) g x
 
 /-- All induced coordinates jointly determine an element of the native induced carrier. -/
@@ -501,7 +395,8 @@ theorem inducedCoordinate_ext (M : ℕ) [NeZero M]
     (ρ : Representation ℂ SL(2, ℤ) V) {x y : InducedCarrier M ρ}
     (h : ∀ g, inducedCoordinate M ρ g x = inducedCoordinate M ρ g y) : x = y := by
   classical
-  apply General.inducedCoordinate_ext (CongruenceSubgroup.Gamma0 M) (scaledRepresentation M ρ)
+  apply RepresentationInduction.inducedCoordinate_ext (CongruenceSubgroup.Gamma0 M)
+    (scaledRepresentation M ρ)
   intro g
   simpa only [inducedCoordinate] using h g
 
@@ -515,7 +410,7 @@ theorem inducedCoordinate_action (M : ℕ) [NeZero M]
       inducedCoordinate M ρ (g * δ) x := by
   classical
   simpa only [inducedCoordinate, inducedRepresentation] using
-    General.inducedCoordinate_action (CongruenceSubgroup.Gamma0 M)
+    RepresentationInduction.inducedCoordinate_action (CongruenceSubgroup.Gamma0 M)
       (scaledRepresentation M ρ) g δ x
 
 /-- Left multiplication by a subgroup element acts on the induced coordinate by
@@ -528,7 +423,7 @@ theorem inducedCoordinate_subgroup (M : ℕ) [NeZero M]
       scaledRepresentation M ρ γ (inducedCoordinate M ρ g x) := by
   classical
   simpa only [inducedCoordinate] using
-    General.inducedCoordinate_subgroup (CongruenceSubgroup.Gamma0 M)
+    RepresentationInduction.inducedCoordinate_subgroup (CongruenceSubgroup.Gamma0 M)
       (scaledRepresentation M ρ) γ g x
 
 end TauCeti.ScaledRepresentationInduction

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.Asymptotics
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Asymptotic bounds in finite dimensions
@@ -33,13 +34,11 @@ theorem exists_isBigO_exp_pi_of_forall {ι : Type*} [Fintype ι]
     (hF : ∀ i, ∃ C : ℝ, (fun x ↦ F x i) =O[l] fun x ↦ Real.exp (C * height x)) :
     ∃ C : ℝ, F =O[l] fun x ↦ Real.exp (C * height x) := by
   choose C hC using hF
-  let B : ℝ := ∑ i, |C i|
+  obtain ⟨B, hB⟩ := Finite.exists_le C
   refine ⟨B, isBigO_pi.mpr fun i ↦ (hC i).trans ?_⟩
   refine isBigO_iff.mpr ⟨1, .of_forall fun x ↦ ?_⟩
-  have hiB : C i ≤ B := (le_abs_self (C i)).trans <|
-    Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) (Finset.mem_univ i)
   simpa only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), one_mul] using
-    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hiB (hheight x))
+    Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right (hB i) (hheight x))
 
 end TauCeti
 

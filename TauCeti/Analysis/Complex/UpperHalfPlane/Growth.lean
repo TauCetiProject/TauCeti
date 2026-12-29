@@ -284,7 +284,7 @@ theorem mapsTo_strip_of_upperTriangular (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0)
   exact hmap
 
 /-- Precomposing with an upper-triangular matrix preserves exponential growth on bounded
-strips, with the rate rescaled by its height factor. -/
+strips. -/
 theorem hasStripExponentialGrowth_comp_smul_upperTriangular {V : Type*} [Norm V]
     {f : ℍ → V} (hC : HasStripExponentialGrowth f) (g : GL (Fin 2) ℝ)
     (hg : g 1 0 = 0) : HasStripExponentialGrowth (fun τ ↦ f (g • τ)) := by
@@ -324,9 +324,8 @@ theorem exists_norm_le_mul_exp_of_isBigO {W : Type*} [Norm W] {F : ℍ → W} {C
     _ = max c 0 * Real.exp (C * τ.im) := by
       rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
 
-/-- A continuous function with an eventual exponential strip bound has a literal bound above
-every prescribed positive height. The compact part below the eventual threshold is absorbed into
-the coefficient, and the exponential rate is enlarged to be nonnegative. -/
+/-- A continuous function with an eventual exponential strip bound obeys a literal exponential
+bound above every prescribed positive height. -/
 theorem exists_norm_le_mul_exp_of_isBigO_of_continuous {W : Type*}
     [NormedAddCommGroup W] {F : ℍ → W} {B a b : ℝ}
     (hF : F =O[atImInftyOnStrip a b] fun τ ↦ Real.exp (B * τ.im))
