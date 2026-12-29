@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.EvenGluedBasis
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.OddGluedBasis
+import TauCeti.LinearAlgebra.Matrix.WeightSupport.Submodule
 
 /-!
 # The glued basis of a graded space for either parity of the string
@@ -41,6 +42,7 @@ are `0`, `1`, `-1` and `-N`, so it is defined over any ring containing `N`. It i
   are those of the identity matrix.
 * `TauCeti.gradedGluedBasis_mulVec_inl_inl`, `TauCeti.gradedGluedBasis_mulVec_inl_inr_of_odd`,
   `TauCeti.gradedGluedBasis_mulVec_inr_of_odd`: the action of the glued basis on vectors.
+* `TauCeti.gradedGluedBasis_mulVec_indicator`: the glued basis commutes with grade projections.
 
 ## Attribution
 
@@ -263,5 +265,37 @@ theorem gradedGluedBasis_mulVec_inr_of_odd [Fintype X] [Semiring R] [StarMul R] 
   · simp [gradedGluedOddEquiv,
       show (⟨2 * (s / 2) - (2 * (s / 2) - b.val), by omega⟩ : Fin s) = b from
         Fin.ext (by dsimp; omega)]
+
+/-- The glued basis commutes with projection onto each grade. In an odd string the
+last definite vector and the middle string vector, which can mix, both have grade zero. -/
+theorem gradedGluedBasis_mulVec_indicator [Fintype X] [Semiring R] [StarMul R]
+    (u : unitary R) (a π : Rˣ) (p : ℤ) (v : (X ⊕ Unit) ⊕ Fin s → R) :
+    gradedGluedBasis X s u a π *ᵥ ((gradedGrade (X ⊕ Unit) s ⁻¹' {p}).indicator v) =
+      (gradedGrade (X ⊕ Unit) s ⁻¹' {p}).indicator (gradedGluedBasis X s u a π *ᵥ v) := by
+  have hB : gradedGluedBasis X s u a π ∈ weightSubmodule R (gradedGrade (X ⊕ Unit) s) 0 := by
+    refine mem_weightSubmodule.mpr fun i j hij ↦ ?_
+    have hne : i ≠ j := fun h ↦ hij (by rw [h, sub_self])
+    by_cases hs : Even s
+    · rw [gradedGluedBasis_of_even hs, evenGluedBasis_val, submatrix_diagonal_equiv,
+        diagonal_apply_ne _ hne]
+    have ho : Odd s := Nat.not_even_iff_odd.mp hs
+    have hsingle : Pi.single (M := fun _ ↦ R) j 1 i = 0 := by
+      rw [Pi.single_eq_of_ne hne]
+    rw [← col_apply (gradedGluedBasis X s u a π) j i, ← mulVec_single_one]
+    rcases i with (i | ⟨⟩) | b
+    · rw [gradedGluedBasis_mulVec_inl_inl, hsingle]
+    · rw [gradedGluedBasis_mulVec_inl_inr_of_odd ho, hsingle, mul_zero]
+    · rw [gradedGluedBasis_mulVec_inr_of_odd ho, hsingle, mul_zero]
+      by_cases hb : 2 * b.val + 1 = s
+      · have hgrade : gradedGrade (X ⊕ Unit) s (.inr b) = 0 := by
+          rw [gradedGrade_inr]
+          omega
+        have hlast : (.inl (.inr ()) : (X ⊕ Unit) ⊕ Fin s) ≠ j := by
+          intro h
+          apply hij
+          rw [← h, hgrade, gradedGrade_inl, sub_self]
+        simp only [ite_eq_left hb, Pi.single_eq_of_ne hlast, mul_zero, zero_add]
+      · simp only [ite_eq_right hb]
+  simpa only [zero_add] using mulVec_indicator_of_mem_weightSubmodule hB p v
 
 end TauCeti
