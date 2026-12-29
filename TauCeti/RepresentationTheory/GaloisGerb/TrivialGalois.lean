@@ -38,15 +38,9 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
 
 /-- The extension acts diagonally by evaluating each band point at the weights. -/
 def gradingSMul : E →* Module.End K M :=
-  G.isInternal.diagonalAlgHom.toMonoidHom.comp
-    { toFun := fun a x ↦ (S.inlEquivOfSubsingleton.symm a (.ofAdd x) : K)
-      map_one' := by
-        funext x
-        simp only [map_one, one_apply, Units.val_one, Pi.one_apply]
-      map_mul' := by
-        intro a b
-        funext x
-        rw [map_mul, mul_apply, Units.val_mul, Pi.mul_apply] }
+  G.isInternal.diagonalAlgHom.toMonoidHom.comp (MonoidHom.pi fun x ↦
+    ((Units.coeHom K).comp (MonoidHom.eval (Multiplicative.ofAdd x))).comp
+      S.inlEquivOfSubsingleton.symm.toMonoidHom)
 
 /-- On one piece the diagonal operator is scalar multiplication. -/
 theorem gradingSMul_apply_of_mem (a : E) {x : X} {m : M} (hm : m ∈ G.piece x) :
@@ -55,12 +49,8 @@ theorem gradingSMul_apply_of_mem (a : E) {x : X} {m : M} (hm : m ∈ G.piece x) 
     (S.inlEquivOfSubsingleton.symm a (.ofAdd y) : K)) hm
 
 /-- The diagonal operators form a distributive action of the extension group. -/
-@[expose, instance_reducible] def gradingDistribMulAction : DistribMulAction E M where
-  smul a m := gradingSMul S G a m
-  one_smul m := DFunLike.congr_fun (map_one (gradingSMul S G)) m
-  mul_smul a b m := DFunLike.congr_fun (map_mul (gradingSMul S G) a b) m
-  smul_zero a := map_zero (gradingSMul S G a)
-  smul_add a := map_add (gradingSMul S G a)
+@[expose, instance_reducible] def gradingDistribMulAction : DistribMulAction E M :=
+  DistribMulAction.compHom M (gradingSMul S G)
 
 /-- The bundled scalar action evaluates the diagonal operator. -/
 @[simp]
@@ -98,17 +88,6 @@ theorem ofGrading_smul [Module.Finite K M] (a : E) (m : (ofGrading S G rho).toEq
     a • m = gradingSMul S G a m := (rfl)
 
 variable {S rho}
-
-/-- Every action compatible with the weights agrees with the action built from the grading. -/
-theorem smul_eq_gradingSMul (V : GerbRep S rho) (a : E) (m : V.toEquivariant) :
-    a • m = gradingSMul S V.grading a m := by
-  induction m using DirectSum.Decomposition.inductionOn V.grading.piece with
-  | zero => rw [smul_zero, map_zero]
-  | add u v hu hv => rw [smul_add, map_add, hu, hv]
-  | @homogeneous x u =>
-    rw [gradingSMul_apply_of_mem S V.grading a u.prop]
-    simpa only [inl_inlEquivOfSubsingleton_symm] using
-      V.inl_smul x (S.inlEquivOfSubsingleton.symm a) u u.prop
 
 omit [Subsingleton (K ≃ₐ[F] K)] in
 /-- A graded linear map commutes with the band, even for different extensions and
@@ -155,5 +134,15 @@ theorem homEquivGraded_symm_apply_hom_hom
       ∀ x, Set.MapsTo g (V.grading.piece x) (W.grading.piece x)}) :
     letI := MulSemiringAction.compHom K S.rightHom
     ((homEquivGraded V W).symm g).hom.hom = g.val := (rfl)
+
+/-- Every action compatible with the weights agrees with the action built from the grading. -/
+theorem smul_eq_gradingSMul (a : E) (m : V.toEquivariant) :
+    a • m = gradingSMul S V.grading a m := by
+  let _ := MulSemiringAction.compHom K S.rightHom
+  have h := ((homEquivGraded V (ofGrading S V.grading rho)).symm
+    ⟨LinearMap.id, fun _ ↦ Set.mapsTo_id _⟩).hom.comm a m
+  rw [homEquivGraded_symm_apply_hom_hom, ofGrading_smul] at h
+  -- The identity has the same carrier at both ends, bundled with different actions.
+  exact h
 
 end GroupExtension.GerbRep
