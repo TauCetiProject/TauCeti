@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.ArcLength.IntegralCurve
 import TauCeti.Analysis.Calculus.Lojasiewicz
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -57,9 +58,10 @@ solution segments. Projection, lifting and length comparison allow boundaries.
   `exists_tendsto_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`,
   `TauCeti.IsRiemannianSubmersion.` +
   `exists_tendsto_atBot_and_riemannianEDist_le_mul_exp_maximalIntegralCurve_neg_mgradient_comp`).
-* **Tail length.** For a potential `C²` on the image and lower semicontinuous at the limit
-  within the image, the forward tail length estimate holds for every exponent `θ < 1`. No
-  compact trap is needed and both manifolds may have boundary (`TauCeti.IsRiemannianSubmersion.` +
+* **Tail length.** For a converging base trajectory the forward tail length estimate holds for
+  every exponent `θ < 1`. It suffices to check `C²` along projected solution segments and lower
+  semicontinuity at the limit within the image. Neither manifold needs to be boundaryless or
+  compact (`TauCeti.IsRiemannianSubmersion.` +
   `eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow`). For `θ = 1 / 2`
   the bound is proportional to the square root of the remaining energy
   (`TauCeti.IsRiemannianSubmersion.` +
@@ -154,7 +156,8 @@ end Projection
 
 section Flow
 
-variable [IsManifold J 2 N] (h : IsRiemannianSubmersion I J f)
+variable [IsManifold J 2 N] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+  [T2Space N] (h : IsRiemannianSubmersion I J f)
 include h
 
 -- Extend regularity just past the segment to compare both values and velocities.
@@ -165,7 +168,8 @@ private theorem exists_regular_projection [IsManifold I 1 M] {z : M} {t : ℝ}
     ∃ γ : ℝ → M, ∃ a b : ℝ, IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) (Ioo a b) ∧
       γ 0 = z ∧ 0 ∈ Ioo a b ∧ t ∈ Ioo a b ∧ maximalIntegralCurve (-mgradient I (g ∘ f)) z t = γ t ∧
       (∀ u ∈ Ioo a b, ContMDiffAt J 𝓘(ℝ) 2 g (f (γ u))) ∧
-      IsMIntegralCurveOn (f ∘ γ) (-mgradient J g) (Ioo a b) := by
+      IsMIntegralCurveOn (f ∘ γ) (-mgradient J g) (Ioo a b) ∧
+      EqOn (maximalIntegralCurve (-mgradient J g) (f z)) (f ∘ γ) (Ioo a b) := by
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   obtain ⟨γ, a, b, hγ, hzero, h0, ht', heq⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq hmem
@@ -183,10 +187,10 @@ private theorem exists_regular_projection [IsManifold I 1 M] {z : M} {t : ℝ}
   have hreg : ∀ u ∈ Ioo r s, ContMDiffAt J 𝓘(ℝ) 2 g (f (γ u)) := fun _ hu ↦ (hrs hu).2
   have hp := h.isMIntegralCurveOn_comp (fun u hu ↦ (hreg u hu).mdifferentiableAt two_ne_zero)
     (hγ.mono (hrs.trans inter_subset_left))
-  exact ⟨γ, r, s, hγ.mono (hrs.trans inter_subset_left), hzero, hseg' left_mem_uIcc,
-    hseg' right_mem_uIcc, heq, hreg, hp⟩
-
-variable [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] [T2Space N]
+  have h0' := hseg' left_mem_uIcc
+  exact ⟨γ, r, s, hγ.mono (hrs.trans inter_subset_left), hzero, h0',
+    hseg' right_mem_uIcc, heq, hreg, hp, hp.eqOn_maximalIntegralCurve
+      (fun u hu ↦ (hreg u hu).neg_mgradient_one) h0' (congrArg f hzero)⟩
 
 section
 
@@ -204,15 +208,13 @@ theorem apply_maximalIntegralCurve {z : M} {t : ℝ}
       t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) :
     f (maximalIntegralCurve (-mgradient I (g ∘ f)) z t) =
       maximalIntegralCurve (-mgradient J g) (f z) t := by
-  have : IsManifold J 1 N := IsManifold.of_le one_le_two
   by_cases hmem : t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z
   case neg =>
     rw [maximalIntegralCurve_eq_of_not_mem hmem, maximalIntegralCurve_eq_of_not_mem (mt ht hmem)]
-  obtain ⟨γ, a, b, -, hz, h0, ht', heq, hg, hp⟩ :=
+  obtain ⟨γ, a, b, -, -, -, ht', heq, -, -, hproj⟩ :=
     h.exists_regular_projection hmem (hseg hmem)
   rw [heq]
-  exact (hp.eqOn_maximalIntegralCurve (fun u hu ↦ (hg u hu).neg_mgradient_one)
-    h0 (congrArg f hz) ht').symm
+  exact (hproj ht').symm
 
 /-- **Projection at all times.** A lift projects to the base trajectory if it exists throughout
 the base interval and `g` is `C²` along projected solution segments in the lift's interval. -/
@@ -240,7 +242,7 @@ theorem eqOn_comp_maximalIntegralCurve_of_isMIntegralCurveOn
       (s ∩ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z) := by
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
   intro t ht
-  obtain ⟨γ, a, b, -, hzero, h0, hmem, heq, hg, hp⟩ :=
+  obtain ⟨γ, a, b, -, hzero, h0, hmem, heq, hg, hp, -⟩ :=
     h.exists_regular_projection ht.2 (hseg t ht)
   have hsub := ordConnected_Ioo.uIcc_subset h0 hmem
   rw [comp_apply, heq]
@@ -323,13 +325,11 @@ theorem pathELength_maximalIntegralCurve_eq_setLIntegral :
   apply setLIntegral_congr_fun (isOpen_maximalIntegralCurveInterval.measurableSet.inter
     measurableSet_Ioo)
   intro t ht
-  obtain ⟨γ, u, v, hγ, hz, h0, ht', -, hreg, hp⟩ :=
+  obtain ⟨γ, u, v, hγ, hz, h0, ht', -, hreg, hp, htgt⟩ :=
     h.exists_regular_projection ht.1 (hseg t ht)
   -- Both selected curves agree locally with the witness or its projection.
   have hsrc := hγ.eqOn_maximalIntegralCurve (fun s hs ↦ ((hreg s hs).comp (γ s)
     (h.isSubmersion.contMDiff.of_le (by simp) _)).neg_mgradient_one) h0 hz
-  have htgt := hp.eqOn_maximalIntegralCurve (fun s hs ↦ (hreg s hs).neg_mgradient_one)
-    h0 (congrArg f hz)
   have hU := isOpen_Ioo.mem_nhds ht'
   have hdiff : UniqueDiffWithinAt ℝ (Ioo u v) t := uniqueDiffWithinAt_of_mem_nhds hU
   simp only [← ofReal_norm, (eventuallyEq_of_mem hU hsrc).norm_curveVelocity_eq,
@@ -353,7 +353,7 @@ theorem pathELength_maximalIntegralCurve
   congr 2
   refine Subset.antisymm ?_ (fun t ht ↦ ⟨hab t ht.2 ht.1, ht.2⟩)
   intro t ht
-  obtain ⟨γ, u, v, -, hz, h0, ht', -, -, hp⟩ := h.exists_regular_projection ht.1 (hseg t ht)
+  obtain ⟨γ, u, v, -, hz, h0, ht', -, -, hp, -⟩ := h.exists_regular_projection ht.1 (hseg t ht)
   exact ⟨hp.subset_maximalIntegralCurveInterval h0 (congrArg f hz) ht', ht.2⟩
 
 end Length
@@ -427,19 +427,24 @@ section TailLength
 variable [IsManifold J 2 N] [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
   [T2Space N] [IsManifold I 2 M] [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [T2Space M] (h : IsRiemannianSubmersion I J f)
-  (hg : ∀ y, ContMDiffAt J 𝓘(ℝ) 2 g (f y)) {x : N}
+  {z : M} {x : N}
+  (hseg : ∀ᶠ t in atTop, t ∈ maximalIntegralCurveInterval (-mgradient I (g ∘ f)) z →
+    ∀ γ : ℝ → M, IsMIntegralCurveOn γ (-mgradient I (g ∘ f)) (uIcc 0 t) → γ 0 = z →
+      ∀ u ∈ uIcc 0 t, ContMDiffAt J 𝓘(ℝ) 2 g (f (γ u)))
   (hx : LowerSemicontinuousWithinAt g (range f) x)
-include h hg hx
+include h hseg hx
 
 /-- **Łojasiewicz's tail-length bound for a lifted trajectory.** Suppose the trajectory `c`
-through `f z` converges to `x`. Lower semicontinuity at `x` and the gradient inequality
+through `f z` converges to `x`. For all large times in the lifted domain, assume `g` is `C²`
+along projected solution segments from zero to that time. This need not hold at an unattained
+limit. Lower semicontinuity at `x` and the gradient inequality
 with `θ < 1` and `c₀ > 0` are only required within the image of `f`. For large `t` the length to
 any later time is at most `(g (c t) - g x) ^ (1 - θ) / (c₀ * (1 - θ))`. No forward existence
 of the lift is required, since its length vanishes beyond the maximal interval. -/
 theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
     {θ c₀ : ℝ} (hθ : θ < 1) (hc₀ : 0 < c₀)
     (hloj : ∀ᶠ y in 𝓝[range f] x, c₀ * |g y - g x| ^ θ ≤ ‖mgradient J g y‖)
-    {z : M} (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :
+    (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :
     ∀ᶠ t in atTop, ∀ s,
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) t s ≤
         ENNReal.ofReal ((g (maximalIntegralCurve (-mgradient J g) (f z) t) - g x) ^ (1 - θ) /
@@ -451,40 +456,48 @@ theorem eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow
     filter_upwards [eventually_pathELength_maximalIntegralCurve_eq_zero hIci] with t ht s
     simp [ht s]
   have : IsManifold J 1 N := IsManifold.of_le one_le_two
-  have hgf := h.contMDiff_comp hg
-  let γ := maximalIntegralCurve (-mgradient I (g ∘ f)) z
-  have hproj (t : ℝ) (ht : 0 ≤ t) : f (γ t) = maximalIntegralCurve (-mgradient J g) (f z) t :=
-    h.apply_maximalIntegralCurve (fun _ δ _ _ u _ ↦ hg (δ u)) (fun _ ↦ hIci ht)
-  have hlim : Tendsto (f ∘ γ) atTop (𝓝[range f] x) := tendsto_nhdsWithin_iff.2
-    ⟨hconv.congr' ((eventually_ge_atTop 0).mono fun t ht ↦ (hproj t ht).symm),
-      .of_forall fun t ↦ mem_range_self (γ t)⟩
-  obtain ⟨T, hT⟩ := eventually_atTop.1 ((hlim.eventually hloj).and (eventually_ge_atTop 0))
-  filter_upwards [eventually_ge_atTop T] with t ht s
-  have ht0 := (hT t ht).2
-  rw [← hproj t ht0]
-  refine pathELength_maximalIntegralCurve_neg_mgradient_le_rpow hgf hθ hc₀
-    (fun u hu ↦ hIci (ht0.trans hu.1)) ?_ ?_
-  · intro hts
-    have hs0 := ht0.trans hts.le
-    by_contra! hlt
-    obtain ⟨u, hu, hsu⟩ := ((hlim.eventually (hx _ hlt)).and (eventually_ge_atTop s)).exists
-    exact hu.not_ge (antitoneOn_comp_maximalIntegralCurve_neg_mgradient hgf
-      (hIci hs0) (hIci (hs0.trans hsu)) hsu)
-  · intro u hu
-    rw [h.norm_mgradient_comp ((hg _).mdifferentiableAt two_ne_zero)]
-    exact (hT u (ht.trans hu.1)).1
+  let c := maximalIntegralCurve (-mgradient J g) (f z)
+  -- Beyond a common time the selected base curve is a solution taking values in the image.
+  obtain ⟨T, hT⟩ := eventually_atTop.1 (hseg.and (eventually_ge_atTop 0))
+  have hreg (t : ℝ) (ht : T ≤ t) :
+      IsMIntegralCurveAt c (-mgradient J g) t ∧ MDifferentiableAt J 𝓘(ℝ) g (c t) ∧
+        c t ∈ range f := by
+    have hmem := hIci (hT t ht).2
+    obtain ⟨γ, a, b, -, -, -, ht', -, hg, hp, heq⟩ :=
+      h.exists_regular_projection hmem ((hT t ht).1 hmem)
+    refine ⟨(hp.congr heq).isMIntegralCurveAt (isOpen_Ioo.mem_nhds ht'), ?_⟩
+    rw [show c t = f (γ t) from heq ht']
+    exact ⟨(hg t ht').mdifferentiableAt two_ne_zero, mem_range_self _⟩
+  have hc : IsMIntegralCurveOn c (-mgradient J g) (Ici T) :=
+    IsMIntegralCurveAt.isMIntegralCurveOn fun u hu ↦ (hreg u hu).1
+  have hd : ∀ u ∈ Ici T, MDifferentiableAt J 𝓘(ℝ) g (c u) := fun u hu ↦ (hreg u hu).2.1
+  have hlim : Tendsto c atTop (𝓝[range f] x) := tendsto_nhdsWithin_iff.2
+    ⟨hconv, (eventually_ge_atTop T).mono fun t ht ↦ (hreg t ht).2.2⟩
+  filter_upwards [eventually_ge_atTop T, eventually_forall_ge_atTop.2 (hlim.eventually hloj)]
+    with t ht hU s
+  rw [h.pathELength_maximalIntegralCurve
+    (fun u hu ↦ (hT u (ht.trans hu.2.1.le)).1 hu.1)
+    (fun u hu _ ↦ hIci (hT u (ht.trans hu.1.le)).2)]
+  have hsub : Icc t s ⊆ Ici T := fun _ hu ↦ ht.trans hu.1
+  refine (hc.mono hsub).pathELength_neg_mgradient_le_rpow
+    (fun u hu ↦ hd u (hsub hu)) hθ hc₀ ?_ (fun u hu ↦ hU u hu.1)
+  intro hts
+  by_contra! hlt
+  obtain ⟨u, hu, hsu⟩ := ((hlim.eventually (hx _ hlt)).and (eventually_ge_atTop s)).exists
+  exact hu.not_ge (hc.antitoneOn_comp_neg_mgradient isPreconnected_Ici hd
+    (ht.trans hts.le) (ht.trans (hts.le.trans hsu)) hsu)
 
 /-- **Square-root tail length.** At exponent `1 / 2`, the remaining length of the lift is
 bounded by a constant times the square root of the remaining energy on the base. -/
 theorem exists_pathELength_le_mul_sqrt_maximalIntegralCurve_neg_mgradient_comp
     (hloj : ∃ lam > 0, ∀ᶠ y in 𝓝[range f] x, lam * |g y - g x| ≤ ‖mgradient J g y‖ ^ 2)
-    {z : M} (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :
+    (hconv : Tendsto (maximalIntegralCurve (-mgradient J g) (f z)) atTop (𝓝 x)) :
     ∃ K > 0, ∀ᶠ t in atTop, ∀ s,
       Manifold.pathELength I (maximalIntegralCurve (-mgradient I (g ∘ f)) z) t s ≤
         ENNReal.ofReal (K * √(g (maximalIntegralCurve (-mgradient J g) (f z) t) - g x)) := by
   obtain ⟨lam, hlam, hU⟩ := hloj
   refine ⟨(√lam * (1 / 2))⁻¹, by positivity, ?_⟩
-  have hlen := h.eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow hg hx
+  have hlen := h.eventually_pathELength_maximalIntegralCurve_neg_mgradient_comp_le_rpow hseg hx
     (by norm_num : (1 / 2 : ℝ) < 1) (Real.sqrt_pos.2 hlam)
     (hU.mono fun y hy ↦ sqrt_mul_rpow_le_of_mul_le_sq hlam.le (norm_nonneg _) hy) hconv
   filter_upwards [hlen] with t ht s

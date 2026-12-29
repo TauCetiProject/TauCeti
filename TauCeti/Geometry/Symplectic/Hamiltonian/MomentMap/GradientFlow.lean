@@ -57,10 +57,9 @@ points of `f` are in general not isolated, and the Morse–Bott inequality with 
 fails, so neither the convergence theorem for isolated critical points nor the exponential rate
 of a Morse–Bott function applies.
 
-The tails of these trajectories have finite length, with a bound that is uniform on each level of
-`f`. For every value `b` there is one constant `c > 0` such that every trajectory `γ` with a
-cluster point `p` at level `b` has, for large `t`, tail length and distance to `p` after time
-`t` at most
+For a uniform tail estimate, only a compact subset `C` of a level `f⁻¹(b)` is needed, even on a
+noncompact manifold. There is one constant `c > 0` such that every trajectory `γ` with a cluster
+point `p ∈ C` has, for large `t`, tail length and distance to `p` after time `t` at most
 
 `4 (f (γ t) - b) ^ (1 / 4) / c`
 
@@ -68,7 +67,7 @@ cluster point `p` at level `b` has, for large `t`, tail length and distance to `
 `TauCeti.SmoothTwoForm.IsMomentMap`).
 This is Łojasiewicz's bound `(f (γ t) - b) ^ (1 - θ) / (c (1 - θ))` for `θ = 3 / 4`
 (`TauCeti.eventually_pathELength_maximalIntegralCurve_neg_mgradient_le_rpow`), with the constant
-of the inequality near the compact level set `f⁻¹(b)`.
+of the inequality near `C`. In particular one can take `C = f⁻¹(b)` if the level set is compact.
 
 At a critical point `q` near `x₀` the inequality reads `c |f q - f x₀| ^ (3 / 4) ≤ 0`, so `f` is
 locally constant on its critical set, hence constant on every connected component of it
@@ -95,9 +94,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   a neighbourhood of a compact set on which `‖T ∘ μ‖²` is constant.
 * `exists_tendsto_maximalIntegralCurve_neg_mgradient`: on a compact manifold, every negative
   gradient trajectory of `‖T ∘ μ‖²` converges to a critical point.
-* `exists_forall_eventually_pathELength_le_and_riemannianEDist_le`: on a compact manifold, the
-  tail lengths of the trajectories converging into one level set are bounded by
-  `4 (f (γ t) - b) ^ (1 / 4) / c`, with one constant `c` for the whole level set.
+* `exists_forall_eventually_pathELength_le_and_riemannianEDist_le`: for trajectories with a
+  cluster point in a compact subset of a level set, one constant `c` gives the uniform tail
+  bound `4 (f (γ t) - b) ^ (1 / 4) / c`.
 * `norm_apply_sq_eq_of_isPreconnected`: `‖T ∘ μ‖²` is constant on each connected component of its
   critical set.
 * `eventually_nhdsSet_forall_maximalIntegralCurve_mem`: trapping neighbourhoods of a compact set
@@ -224,14 +223,19 @@ theorem exists_tendsto_maximalIntegralCurve_neg_mgradient (x : M) :
     fun y _ ↦ ⟨3 / 4, by norm_num, h.exists_mul_abs_sub_rpow_le_norm_mgradient hσ hG T y⟩
   exact ⟨p, hp.1, hconv⟩
 
-/-- **The tails of the negative gradient flow of the norm square of a torus moment map have
-uniformly bounded length.** In the setting of `exists_tendsto_maximalIntegralCurve_neg_mgradient`,
-for every value `b` there is a constant `c > 0` with the following property. If the maximal
-integral curve `γ` of `-grad f` through `x`, for `f = ‖T ∘ μ‖²`, has a cluster point `p` with
-`f p = b`, then for all large `t` both the Riemannian length of every piece of `γ` starting at time
-`t` and the Riemannian distance from `γ t` to `p` are at most `4 (f (γ t) - b) ^ (1 / 4) / c`. -/
-theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ) :
-    ∃ c > 0, ∀ x p, ‖T (μ p)‖ ^ 2 = b →
+variable {C : Set M} {b : ℝ} (hC : IsCompact C) (hCb : ∀ p ∈ C, ‖T (μ p)‖ ^ 2 = b)
+include hC hCb
+
+omit [CompactSpace M] in
+/-- **Uniform tail bounds near a compact subset of a level of the norm square of a torus
+moment map.** Equip the manifold in `exists_mul_abs_sub_rpow_le_norm_mgradient` with a `C¹`
+metric. Suppose `f = ‖T ∘ μ‖²` takes the value `b` on a compact set `C`, for instance a compact
+level set. If a maximal negative-gradient trajectory `γ` has a cluster point `p ∈ C`, then for
+all large `t` both the length of every piece of `γ` starting at time `t` and the Riemannian
+distance from `γ t` to `p` are at most `4 (f (γ t) - b) ^ (1 / 4) / c`. One constant `c > 0`
+works for all such trajectories. -/
+theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le :
+    ∃ c > 0, ∀ x, ∀ p ∈ C,
       MapClusterPt p atTop (maximalIntegralCurve (-mgradient I' (fun y ↦ ‖T (μ y)‖ ^ 2)) x) →
       ∀ᶠ t in atTop,
         (∀ s, Manifold.pathELength I'
@@ -246,14 +250,12 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I') (n := 1)
   set f : M → ℝ := fun y ↦ ‖T (μ y)‖ ^ 2
   have hf : ContMDiff I' 𝓘(ℝ) 2 f := h.contMDiff_two_norm_apply_sq T
-  -- One Łojasiewicz constant serves the whole level set `f⁻¹(b)`, which is compact.
-  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T
-    ((isClosed_singleton.preimage hf.continuous).isCompact) (b := b) fun _ hx ↦ hx
+  obtain ⟨c, hc, hloj⟩ := h.exists_mul_abs_sub_rpow_le_norm_mgradient_nhdsSet hσ hG T hC hCb
   refine ⟨c, hc, fun x p hp hcl ↦ ?_⟩
-  have hfp : f p = b := hp
+  have hfp : f p = b := hCb p hp
   have hlojp : ∀ᶠ y in 𝓝 p, c * |f y - f p| ^ (3 / 4 : ℝ) ≤ ‖mgradient I' f y‖ := by
     rw [hfp]
-    exact nhds_le_nhdsSet (Set.mem_preimage.2 (Set.mem_singleton_iff.2 hfp)) hloj
+    exact nhds_le_nhdsSet hp hloj
   -- Łojasiewicz's bound `(f (γ t) - b) ^ (1 - 3 / 4) / (c * (1 - 3 / 4))` is the stated one.
   have hbound (e : ℝ) : e ^ (1 - 3 / 4 : ℝ) / (c * (1 - 3 / 4)) = 4 * e ^ (1 / 4 : ℝ) / c := by
     rw [show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num]
@@ -266,9 +268,6 @@ theorem exists_forall_eventually_pathELength_le_and_riemannianEDist_le (b : ℝ)
   exact ⟨hlen, hdist⟩
 
 /-! ### Stable strata -/
-
-variable {C : Set M} {b : ℝ} (hC : IsCompact C) (hCb : ∀ p ∈ C, ‖T (μ p)‖ ^ 2 = b)
-include hC hCb
 
 /-- The hypotheses of the results on Łojasiewicz critical sets for `f = ‖T ∘ μ‖²` near `C`: `f` is
 `C²`, `-grad f` is complete, and `f` satisfies a Łojasiewicz inequality with exponent `3 / 4` near
