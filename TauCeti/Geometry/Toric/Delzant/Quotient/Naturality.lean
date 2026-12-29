@@ -48,11 +48,12 @@ quotients are symplectic manifolds (`TauCeti.Toric.IsDelzant.delzantQuotientSymp
 all these identifications are equivariant symplectomorphisms. Relabelling the coordinates of
 `ℂ^ι'` along `e` is a linear isometry on both factors of `ℂ^ι' = ℝ^ι' × ℝ^ι'`, so it preserves the
 standard symplectic form `⟪x₁, y₂⟫ - ⟪y₁, x₂⟫`. Restricted to the levels it is a
-diffeomorphism (`TauCeti.Toric.IsDelzant.delzantLevelCongrDiffeomorph`) preserving the restricted
-forms. Since the projections from the levels are surjective submersions, it descends to a
-diffeomorphism of Delzant quotients (`TauCeti.Toric.IsDelzant.delzantQuotientCongrDiffeomorph`),
-which pulls the symplectic form back to the symplectic form, because the reduced forms are
-characterized by their pullbacks to the levels
+diffeomorphism (`TauCeti.Toric.delzantLevelCongrDiffeomorph`, for simple presentations,
+specialized to Delzant ones as `TauCeti.Toric.IsDelzant.delzantLevelCongrDiffeomorph`) preserving
+the restricted forms. Since the projections from the levels are surjective submersions, it
+descends to a diffeomorphism of Delzant quotients
+(`TauCeti.Toric.IsDelzant.delzantQuotientCongrDiffeomorph`), which pulls the symplectic form back
+to the symplectic form, because the reduced forms are characterized by their pullbacks to the levels
 (`mpullback_delzantQuotientCongrDiffeomorph_delzantQuotientSymplecticForm`). In particular
 relabelling the facets, shifting the moment map and changing the lattice are symplectomorphisms
 (`TauCeti.Toric.IsDelzant.delzantQuotientRelabelDiffeomorph`,
@@ -68,6 +69,8 @@ manifolds obtained from the presentations of a Delzant polytope related by these
 * `TauCeti.Toric.DelzantQuotient.relabel`, `TauCeti.Toric.DelzantQuotient.translate`,
   `TauCeti.Toric.DelzantQuotient.latticeCongr`: the identifications of Delzant quotients under
   relabelling the facets, translating the polytope and changing the lattice.
+* `TauCeti.Toric.delzantLevelCongrDiffeomorph`: the relabelling of the levels of simple
+  presentations as a diffeomorphism.
 * `TauCeti.Toric.IsDelzant.delzantLevelCongrDiffeomorph`,
   `TauCeti.Toric.IsDelzant.delzantQuotientCongrDiffeomorph`,
   `TauCeti.Toric.IsDelzant.delzantQuotientRelabelDiffeomorph`,
@@ -86,7 +89,8 @@ manifolds obtained from the presentations of a Delzant polytope related by these
   `TauCeti.Toric.DelzantQuotient.reducedMomentMap_translate`,
   `TauCeti.Toric.DelzantQuotient.reducedMomentMap_latticeCongr_comp`: their effect on the reduced
   moment map.
-* `TauCeti.Toric.IsDelzant.mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel`:
+* `TauCeti.Toric.mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel` and
+  `TauCeti.Toric.IsDelzant.mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel`:
   relabelling the coordinates of the levels preserves the restricted standard symplectic forms.
 * `mpullback_delzantQuotientCongrDiffeomorph_delzantQuotientSymplecticForm`,
   `mpullback_delzantQuotientRelabelDiffeomorph_delzantQuotientSymplecticForm`,
@@ -347,6 +351,95 @@ end DelzantQuotient
 
 /-! ### Smooth structures and symplectic forms -/
 
+section SimpleCongr
+
+variable [FiniteDimensional ℝ V] [FiniteDimensional ℝ V']
+  (hΔ : ∀ y ∈ facetPolyhedron i u c,
+    LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y))
+  (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j)))
+  (hΔ' : ∀ y ∈ facetPolyhedron i' u' c',
+    LinearIndepOn ℝ (fun j ↦ i' (u' j)) (activeSet (facetPairing i' u') c' y))
+  (hβ' : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i' (u' j)))
+  (e : ι' ≃ ι) (hZ : ∀ x, weightReindex e x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i' u' c')
+
+/-- **Relabelling the coordinates of the level is a diffeomorphism.** For simple presentations
+whose real normals span and whose levels correspond along `e : ι' ≃ ι`, the relabelling
+`TauCeti.Toric.delzantLevelCongr` of coordinates is a smooth diffeomorphism of the levels, for
+their implicit-function atlases `TauCeti.Toric.delzantLevelChartedSpace`. -/
+def delzantLevelCongrDiffeomorph :
+    letI := delzantLevelChartedSpace hΔ hβ
+    letI := delzantLevelChartedSpace hΔ' hβ'
+    delzantLevel i' u' c' ≃ₘ⟮𝓘(ℝ, Fin (Fintype.card ι' + finrank ℝ V') → ℝ),
+      𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)⟯ delzantLevel i u c :=
+  letI := delzantLevelChartedSpace hΔ hβ
+  letI := delzantLevelChartedSpace hΔ' hβ'
+  -- Both maps are restrictions of the linear relabelling of coordinates and of its inverse.
+  { toEquiv := (delzantLevelCongr e hZ).toEquiv
+    contMDiff_toFun := by
+      convert contMDiff_codRestrict_delzantLevel hΔ hβ
+        ((weightReindex e).contDiff.contMDiff.comp
+            (contMDiff_coe_delzantLevel hΔ' hβ' (m := ∞)))
+        (fun x ↦ (hZ x).2 x.property) using 1
+      exact funext fun x ↦ Subtype.ext (coe_delzantLevelCongr e hZ x)
+    contMDiff_invFun := by
+      convert contMDiff_codRestrict_delzantLevel hΔ' hβ'
+        ((weightReindex e.symm).contDiff.contMDiff.comp
+            (contMDiff_coe_delzantLevel hΔ hβ (m := ∞)))
+        (fun x ↦ by
+          rw [Function.comp_apply, ← coe_delzantLevelCongr_symm e hZ]
+          exact Subtype.prop _) using 1
+      exact funext fun x ↦ Subtype.ext (coe_delzantLevelCongr_symm e hZ x) }
+
+@[simp]
+theorem coe_delzantLevelCongrDiffeomorph :
+    letI := delzantLevelChartedSpace hΔ hβ
+    letI := delzantLevelChartedSpace hΔ' hβ'
+    ⇑(delzantLevelCongrDiffeomorph hΔ hβ hΔ' hβ' e hZ) = delzantLevelCongr e hZ :=
+  (rfl)
+
+@[simp]
+theorem coe_delzantLevelCongrDiffeomorph_symm :
+    letI := delzantLevelChartedSpace hΔ hβ
+    letI := delzantLevelChartedSpace hΔ' hβ'
+    ⇑(delzantLevelCongrDiffeomorph hΔ hβ hΔ' hβ' e hZ).symm = (delzantLevelCongr e hZ).symm :=
+  (rfl)
+
+/-- **Relabelling the coordinates preserves the restricted symplectic form.** The diffeomorphism
+`TauCeti.Toric.delzantLevelCongrDiffeomorph` of levels pulls the restriction of the standard
+symplectic form of `ℂ^ι` back to the restriction of the standard symplectic form of `ℂ^ι'`:
+relabelling coordinates along `e` is a linear isometry applied to both factors of
+`ℂ^ι' = ℝ^ι' × ℝ^ι'`. -/
+theorem mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel :
+    letI := delzantLevelChartedSpace hΔ hβ
+    letI := delzantLevelChartedSpace hΔ' hβ'
+    haveI := isManifold_delzantLevel hΔ hβ ∞
+    haveI := isManifold_delzantLevel hΔ' hβ' ∞
+    SmoothForm.mpullback (delzantLevelCongrDiffeomorph hΔ hβ hΔ' hβ' e hZ)
+        (delzantLevelCongrDiffeomorph hΔ hβ hΔ' hβ' e hZ).contMDiff
+        (SmoothForm.mpullback ((↑) : delzantLevel i u c → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)
+          (contMDiff_coe_delzantLevel hΔ hβ) stdSymplecticForm.constSmooth) =
+      SmoothForm.mpullback
+        ((↑) : delzantLevel i' u' c' → EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι')
+        (contMDiff_coe_delzantLevel hΔ' hβ') stdSymplecticForm.constSmooth := by
+  let _ := delzantLevelChartedSpace hΔ hβ
+  let _ := delzantLevelChartedSpace hΔ' hβ'
+  have := isManifold_delzantLevel hΔ hβ ∞
+  have := isManifold_delzantLevel hΔ' hβ' ∞
+  -- Read in `ℂ^ι' → ℂ^ι`, the relabelling of the levels is the linear equivalence
+  -- `weightReindex e`, which preserves the standard symplectic forms.
+  have hL : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
+      (weightReindex e : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃ₗ[ℝ]
+        EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :=
+    SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ stdSymplecticForm_weightReindex e v w
+  rw [SmoothForm.mpullback_mpullback_of_comp_eq
+      (delzantLevelCongrDiffeomorph hΔ hβ hΔ' hβ' e hZ).contMDiff
+      (contMDiff_coe_delzantLevel hΔ hβ) (contMDiff_coe_delzantLevel hΔ' hβ')
+      (weightReindex e).toDiffeomorph.contMDiff
+      (funext fun x ↦ coe_delzantLevelCongr e hZ x),
+    SymplecticForm.IsSymplectomorphism.mpullback_constSmooth hL]
+
+end SimpleCongr
+
 namespace IsDelzant
 
 variable [FiniteDimensional ℝ V] [FiniteDimensional ℝ V'] (hΔ : IsDelzant i u c)
@@ -363,30 +456,20 @@ include hZ in
 /-- **Relabelling the coordinates of the level is a diffeomorphism.** For Delzant presentations in
 integral lattices whose levels correspond along `e : ι' ≃ ι`, the relabelling
 `TauCeti.Toric.delzantLevelCongr` of coordinates is a smooth diffeomorphism of the levels, for
-their implicit-function atlases `TauCeti.Toric.IsDelzant.delzantLevelChartedSpace`. -/
+their implicit-function atlases `TauCeti.Toric.IsDelzant.delzantLevelChartedSpace`. It is
+`TauCeti.Toric.delzantLevelCongrDiffeomorph` for the simple presentations underlying `(u, c)` and
+`(u', c')`. -/
 def delzantLevelCongrDiffeomorph :
     letI := hΔ.delzantLevelChartedSpace hi
     letI := hΔ'.delzantLevelChartedSpace hi'
     delzantLevel i' u' c' ≃ₘ⟮𝓘(ℝ, Fin (Fintype.card ι' + finrank ℝ V') → ℝ),
       𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)⟯ delzantLevel i u c :=
-  letI := hΔ.delzantLevelChartedSpace hi
-  letI := hΔ'.delzantLevelChartedSpace hi'
-  -- Both maps are restrictions of the linear relabelling of coordinates and of its inverse.
-  { toEquiv := (delzantLevelCongr e hZ).toEquiv
-    contMDiff_toFun := by
-      convert hΔ.contMDiff_codRestrict_delzantLevel hi
-        ((weightReindex e).contDiff.contMDiff.comp
-            (hΔ'.contMDiff_coe_delzantLevel hi' (m := ∞)))
-        (fun x ↦ (hZ x).2 x.property) using 1
-      exact funext fun x ↦ Subtype.ext (coe_delzantLevelCongr e hZ x)
-    contMDiff_invFun := by
-      convert hΔ'.contMDiff_codRestrict_delzantLevel hi'
-        ((weightReindex e.symm).contDiff.contMDiff.comp
-            (hΔ.contMDiff_coe_delzantLevel hi (m := ∞)))
-        (fun x ↦ by
-          rw [Function.comp_apply, ← coe_delzantLevelCongr_symm e hZ]
-          exact Subtype.prop _) using 1
-      exact funext fun x ↦ Subtype.ext (coe_delzantLevelCongr_symm e hZ x) }
+  Toric.delzantLevelCongrDiffeomorph
+    (fun _ ↦ hΔ.isRationalSimple.linearIndepOn_real_activeSet hi)
+    (surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination)
+    (fun _ ↦ hΔ'.isRationalSimple.linearIndepOn_real_activeSet hi')
+    (surjective_linearCombination_real hi'.span_range_eq_top hΔ'.surjective_linearCombination)
+    e hZ
 
 @[simp]
 theorem coe_delzantLevelCongrDiffeomorph :
@@ -458,8 +541,9 @@ theorem coe_delzantQuotientCongrDiffeomorph_symm :
 
 /-- **Relabelling the coordinates preserves the restricted symplectic form.** The diffeomorphism
 `delzantLevelCongrDiffeomorph` of levels pulls the restriction of the standard symplectic form of
-`ℂ^ι` back to the restriction of the standard symplectic form of `ℂ^ι'`: relabelling coordinates
-along `e` is a linear isometry applied to both factors of `ℂ^ι' = ℝ^ι' × ℝ^ι'`. -/
+`ℂ^ι` back to the restriction of the standard symplectic form of `ℂ^ι'`. This is
+`TauCeti.Toric.mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel` for the simple
+presentations underlying `(u, c)` and `(u', c')`. -/
 theorem mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel :
     letI := hΔ.delzantLevelChartedSpace hi
     letI := hΔ'.delzantLevelChartedSpace hi'
@@ -471,23 +555,8 @@ theorem mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel :
           (hΔ.contMDiff_coe_delzantLevel hi) stdSymplecticForm.constSmooth) =
       SmoothForm.mpullback
         ((↑) : delzantLevel i' u' c' → EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι')
-        (hΔ'.contMDiff_coe_delzantLevel hi') stdSymplecticForm.constSmooth := by
-  let _ := hΔ.delzantLevelChartedSpace hi
-  let _ := hΔ'.delzantLevelChartedSpace hi'
-  have := hΔ.isManifold_delzantLevel hi ∞
-  have := hΔ'.isManifold_delzantLevel hi' ∞
-  -- Read in `ℂ^ι' → ℂ^ι`, the relabelling of the levels is the linear equivalence
-  -- `weightReindex e`, which preserves the standard symplectic forms.
-  have hL : SymplecticForm.IsSymplectomorphism stdSymplecticForm stdSymplecticForm
-      (weightReindex e : (EuclideanSpace ℝ ι' × EuclideanSpace ℝ ι') ≃ₗ[ℝ]
-        EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :=
-    SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ stdSymplecticForm_weightReindex e v w
-  rw [SmoothForm.mpullback_mpullback_of_comp_eq
-      (hΔ.delzantLevelCongrDiffeomorph hΔ' hi hi' e hZ).contMDiff
-      (hΔ.contMDiff_coe_delzantLevel hi) (hΔ'.contMDiff_coe_delzantLevel hi')
-      (weightReindex e).toDiffeomorph.contMDiff
-      (funext fun x ↦ coe_delzantLevelCongr e hZ x),
-    SymplecticForm.IsSymplectomorphism.mpullback_constSmooth hL]
+        (hΔ'.contMDiff_coe_delzantLevel hi') stdSymplecticForm.constSmooth :=
+  Toric.mpullback_delzantLevelCongrDiffeomorph_mpullback_coe_delzantLevel _ _ _ _ e hZ
 
 /-- **Changing the presentation of a Delzant quotient is a symplectomorphism.** The
 diffeomorphism `delzantQuotientCongrDiffeomorph` pulls the symplectic form `ω_Δ` of the Delzant

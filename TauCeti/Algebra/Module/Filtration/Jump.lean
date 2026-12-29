@@ -52,7 +52,8 @@ equality when `v` and `w` are nonzero with different jumps.
   ultrametric inequality, with equality for distinct jumps.
 * `TauCeti.filtrationJump_comap`: the jump for the pulled-back filtration
   `fun d ↦ (G d).comap f` is the jump of the image (`TauCeti.filtrationJump_comap_eq_comp` as
-  functions); `TauCeti.HasFiltrationJump.le_of_le_comap`:
+  functions); `TauCeti.HasFiltrationJump.le_of_le_comap` and
+  `TauCeti.HasFiltrationJump.filtrationJump_le_of_le_comap`:
   a filtered map does not decrease jumps.
 
 ## References
@@ -249,6 +250,14 @@ theorem filtrationJump_comap_eq_comp (f : M →ₛₗ[τ] N) :
 theorem HasFiltrationJump.le_of_le_comap (hG : Antitone G) {f : M →ₛₗ[τ] N}
     (hf : ∀ i, F i ≤ (G i).comap f) (hv : v ∈ F a) (hfv : HasFiltrationJump G (f v) b) : a ≤ b :=
   (hfv.mem_iff hG).1 (hf a hv)
+
+/-- A map carrying each step `F i` into `G i` does not decrease jumps, for `F` and `G` decreasing
+and `F` exhaustive: if `f v` has jump `b`, then the jump of `v` is at most `b`. -/
+theorem HasFiltrationJump.filtrationJump_le_of_le_comap (hF : Antitone F) (hex : ⨆ i, F i = ⊤)
+    (hG : Antitone G) {f : M →ₛₗ[τ] N} (hf : ∀ i, F i ≤ (G i).comap f)
+    (hfv : HasFiltrationJump G (f v) b) : filtrationJump F v ≤ b :=
+  csSup_le ((Submodule.mem_iSup_of_directed F hF.directed_le).1 (hex ▸ Submodule.mem_top))
+    fun _ ha ↦ hfv.le_of_le_comap hG hf ha
 
 end Comap
 

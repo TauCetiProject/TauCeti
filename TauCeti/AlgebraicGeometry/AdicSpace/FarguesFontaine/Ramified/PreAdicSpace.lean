@@ -100,9 +100,7 @@ variable [IsTopologicalRing (RamifiedWittVector π R)] {ϖ : R}
 Every element of the `(π, [ϖ])`-adic ring `W_π(R)` is power-bounded, so `W_π(R)` is a plus ring of
 itself. -/
 abbrev ramifiedSpaPreAdicSpace : PreAdicSpace.{v} :=
-  presentationLimitPreAdicSpace P (⊤ : Subring (W R))
-    (fun _ _ ↦ haveI := hI.isLinearTopology
-      isPowerBounded_iff.mpr (isBounded_of_isLinearTopology _)) le_top
+  presentationLimitPreAdicSpace P (⊤ : Subring (W R)) (fun a _ ↦ hI.isPowerBounded a) le_top
 
 /-- **`𝒴` as a pre-adic space**: the restriction of the pre-adic space `Spa(W_π(R), W_π(R))` to the
 open subset `𝒴 = D(π) ∩ D([ϖ])`. -/
