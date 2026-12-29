@@ -12,6 +12,7 @@ public import TauCeti.Data.ZMod.MonoidHomEquiv
 public import TauCeti.NumberTheory.Modular.CycleGroup
 import TauCeti.Algebra.Order.BigOperators.Group.List
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.GroupTheory.Coprod.PingPong
 import TauCeti.NumberTheory.Modular.CycleGroup.Polygon
 
 /-!
@@ -35,7 +36,7 @@ statement says that the theta group `⟨T², S⟩` is `ℤ ∗ ℤ/2ℤ`: the di
   the generator of `ℤ` to `Tᵐ` and the generator of the `k`-th `ℤ/2ℤ` to the half-turn about
   `N_k + i`.
 * `TauCeti.ModularGroup.range_cycleGroupLift`: its range is the cycle group, for every list.
-* `TauCeti.ModularGroup.injective_cycleGroupLift`: it is injective when the list is nonempty with
+* `TauCeti.ModularGroup.cycleGroupLift_injective`: it is injective when the list is nonempty with
   every digit at least `2`.
 * `TauCeti.ModularGroup.cycleGroupEquivCoprod`: the resulting isomorphism
   `Γ(n) ≃* ℤ ∗ (ℤ/2ℤ)^{∗ℓ}`, whose inverse is `cycleGroupLift n`
@@ -44,8 +45,9 @@ statement says that the theta group `⟨T², S⟩` is `ℤ ∗ ℤ/2ℤ`: the di
 
 ## Implementation notes
 
-Injectivity is the ping-pong lemma `Monoid.CoprodI.lift_injective_of_ping_pong`, applied to the
-factor subgroups of the free product acting on `ℍ` through `cycleGroupLift n`:
+Injectivity is the ping-pong lemma `Monoid.Coprod.lift_injective_of_ping_pong` for free products
+`G ∗ (∗ᵢ Hᵢ)` (a form of Mathlib's `Monoid.CoprodI.lift_injective_of_ping_pong`), for the action of
+`PSL(2, ℤ)` on `ℍ`:
 
 * a nontrivial half-turn `S_k` maps everything outside the closed unit disc about `N_k` into the
   open unit disc about `N_k`, and the closed unit discs about distinct centres are disjoint because
@@ -76,7 +78,7 @@ variable {n : List ℕ}
 each digit of `n`, to `PSL(2, ℤ)`: it sends the generator of `ℤ` to the translation `Tᵐ` by the
 digit sum `m`, and the generator of the `k`-th factor `ℤ/2ℤ` to the half-turn about `N_k + i`.
 Its range is the cycle group (`range_cycleGroupLift`), and it is injective for nonempty lists with
-every digit at least `2` (`injective_cycleGroupLift`). -/
+every digit at least `2` (`cycleGroupLift_injective`). -/
 def cycleGroupLift (n : List ℕ) :
     Monoid.Coprod (Multiplicative ℤ)
         (Monoid.CoprodI fun _ : Fin n.length ↦ Multiplicative (ZMod 2)) →*
@@ -133,37 +135,22 @@ theorem range_cycleGroupLift (n : List ℕ) :
 
 /-! ### The ping-pong argument -/
 
-/-- The factor subgroups of the free product: the copy of `ℤ` at `none` and the `k`-th copy of
-`ℤ/2ℤ` at `some k`. -/
-private def factor (n : List ℕ) (i : Option (Fin n.length)) :
-    Subgroup (Monoid.Coprod (Multiplicative ℤ)
-      (Monoid.CoprodI fun _ : Fin n.length ↦ Multiplicative (ZMod 2))) :=
-  i.elim Monoid.Coprod.inl.range fun k ↦ (Monoid.Coprod.inr.comp (Monoid.CoprodI.of (i := k))).range
+/-- The ping-pong set of the factor `ℤ`: the complement `{Re z < -1} ∪ {Re z > m - 1}` of the
+strip. -/
+private def pingPongOuter (n : List ℕ) : Set ℍ :=
+  {z | z.re < -1 ∨ (n.sum : ℝ) - 1 < z.re}
 
-/-- The factor subgroups generate the free product. -/
-private theorem surjective_lift_factor_subtype :
-    Function.Surjective (Monoid.CoprodI.lift fun i ↦ (factor n i).subtype) := by
-  intro x
-  induction x using Monoid.Coprod.induction_on with
-  | inl t => exact ⟨.of (i := none) ⟨.inl t, t, rfl⟩, by simp⟩
-  | inr y =>
-    induction y using Monoid.CoprodI.induction_on with
-    | one => exact ⟨1, by simp⟩
-    | of k x => exact ⟨.of (i := some k) ⟨.inr (.of x), x, rfl⟩, by simp⟩
-    | mul x y hx hy =>
-      obtain ⟨a, ha⟩ := hx
-      obtain ⟨b, hb⟩ := hy
-      exact ⟨a * b, by simp [ha, hb]⟩
-  | mul x y hx hy =>
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact ⟨a * b, map_mul _ _ _⟩
+/-- The ping-pong set of the `k`-th factor `ℤ/2ℤ`: the open unit disc about `N_k`. -/
+private def pingPongDisc (n : List ℕ) (k : ℕ) : Set ℍ :=
+  {z | Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) < 1}
 
-/-- The ping-pong sets in `ℍ`: the complement `{Re z < -1} ∪ {Re z > m - 1}` of the strip at
-`none`, and the open unit disc about `N_k` at `some k`. -/
-private def pingPongSet (n : List ℕ) (i : Option (Fin n.length)) : Set ℍ :=
-  i.elim {z | z.re < -1 ∨ (n.sum : ℝ) - 1 < z.re}
-    fun k ↦ {z | Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) < 1}
+private theorem mem_pingPongOuter {z : ℍ} :
+    z ∈ pingPongOuter n ↔ z.re < -1 ∨ (n.sum : ℝ) - 1 < z.re :=
+  Iff.rfl
+
+private theorem mem_pingPongDisc {k : ℕ} {z : ℍ} :
+    z ∈ pingPongDisc n k ↔ Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) < 1 :=
+  Iff.rfl
 
 /-- For digits at least `2`, the generating centres `N_k`, `k < ℓ`, satisfy `N_k ≤ m - 2`. -/
 private theorem sum_take_add_two_le_sum (hdigits : ∀ a ∈ n, 2 ≤ a) (k : Fin n.length) :
@@ -173,136 +160,113 @@ private theorem sum_take_add_two_le_sum (hdigits : ∀ a ∈ n, 2 ≤ a) (k : Fi
   exact_mod_cast h
 
 /-- The open unit disc about a generating centre lies in the strip `-1 < Re z < m - 1`. -/
-private theorem re_mem_Ioo_of_mem_pingPongSet_some (hdigits : ∀ a ∈ n, 2 ≤ a)
-    {k : Fin n.length} {z : ℍ} (hz : z ∈ pingPongSet n (some k)) :
+private theorem re_mem_Ioo_of_mem_pingPongDisc (hdigits : ∀ a ∈ n, 2 ≤ a)
+    {k : Fin n.length} {z : ℍ} (hz : z ∈ pingPongDisc n k) :
     -1 < z.re ∧ z.re < (n.sum : ℝ) - 1 := by
   have h : (z.re - (n.take k).sum) ^ 2 < 1 := by
     have := Complex.normSq_sub_natCast (z : ℂ) (n.take k).sum
     rw [coe_re, coe_im] at this
-    change Complex.normSq _ < 1 at hz
+    rw [mem_pingPongDisc] at hz
     nlinarith [sq_nonneg z.im]
   have hk := sum_take_add_two_le_sum hdigits k
   constructor <;> nlinarith [((n.take k).sum).cast_nonneg (α := ℝ)]
 
-/-- For digits at least `2`, every point of a ping-pong set other than the disc about `N_k` lies
-outside the closed unit disc about `N_k`. -/
-private theorem one_lt_normSq_sub_of_mem_pingPongSet (hdigits : ∀ a ∈ n, 2 ≤ a)
-    {k : Fin n.length} {j : Option (Fin n.length)} (hjk : j ≠ some k) {z : ℍ}
-    (hz : z ∈ pingPongSet n j) :
+/-- For digits at least `2`, every point of the complement of the strip lies outside the closed
+unit disc about a generating centre `N_k`. -/
+private theorem one_lt_normSq_sub_of_mem_pingPongOuter (hdigits : ∀ a ∈ n, 2 ≤ a)
+    (k : Fin n.length) {z : ℍ} (hz : z ∈ pingPongOuter n) :
     1 < Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) := by
-  rcases j with _ | j
-  · have hk := sum_take_add_two_le_sum hdigits k
-    rw [Complex.normSq_sub_natCast, coe_re, coe_im]
-    have h1 : 1 < (z.re - (n.take k).sum) ^ 2 := by
-      rcases hz with hz | hz <;> nlinarith [((n.take k).sum).cast_nonneg (α := ℝ)]
-    nlinarith [sq_nonneg z.im]
-  · have hjk' : (j : ℕ) ≠ k := fun h ↦ hjk (congrArg some (Fin.ext h))
-    exact lt_of_not_ge fun h ↦ Set.disjoint_left.mp
-      (disjoint_setOf_normSq_sub_take_sum_le_one hdigits hjk' j.isLt.le k.isLt.le)
-      (show Complex.normSq _ < 1 from hz).le h
+  have hk := sum_take_add_two_le_sum hdigits k
+  rw [Complex.normSq_sub_natCast, coe_re, coe_im]
+  have h1 : 1 < (z.re - (n.take k).sum) ^ 2 := by
+    rcases mem_pingPongOuter.mp hz with hz | hz <;>
+      nlinarith [((n.take k).sum).cast_nonneg (α := ℝ)]
+  nlinarith [sq_nonneg z.im]
+
+/-- For digits at least `2`, every point of the open unit disc about one generating centre lies
+outside the closed unit disc about any other. -/
+private theorem one_lt_normSq_sub_of_mem_pingPongDisc (hdigits : ∀ a ∈ n, 2 ≤ a)
+    {j k : Fin n.length} (hjk : j ≠ k) {z : ℍ} (hz : z ∈ pingPongDisc n j) :
+    1 < Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ)) :=
+  lt_of_not_ge fun h ↦ Set.disjoint_left.mp
+    (disjoint_setOf_normSq_sub_take_sum_le_one hdigits (Fin.val_ne_of_ne hjk) j.isLt.le
+      k.isLt.le) (mem_pingPongDisc.mp hz).le h
 
 /-- A nontrivial power of `Tᵐ` maps the open unit disc about a generating centre into the
 complement of the strip. -/
-private theorem T_pow_sum_zpow_smul_mem_pingPongSet_none (hdigits : ∀ a ∈ n, 2 ≤ a)
-    {t : ℤ} (ht : t ≠ 0) {k : Fin n.length} {z : ℍ} (hz : z ∈ pingPongSet n (some k)) :
-    ((T : PSL(2, ℤ)) ^ n.sum) ^ t • z ∈ pingPongSet n none := by
-  obtain ⟨h1, h2⟩ := re_mem_Ioo_of_mem_pingPongSet_some hdigits hz
+private theorem T_pow_sum_zpow_smul_mem_pingPongOuter (hdigits : ∀ a ∈ n, 2 ≤ a)
+    {t : ℤ} (ht : t ≠ 0) {k : Fin n.length} {z : ℍ} (hz : z ∈ pingPongDisc n k) :
+    ((T : PSL(2, ℤ)) ^ n.sum) ^ t • z ∈ pingPongOuter n := by
+  obtain ⟨h1, h2⟩ := re_mem_Ioo_of_mem_pingPongDisc hdigits hz
   have hm : (0 : ℝ) ≤ n.sum := Nat.cast_nonneg _
-  rw [← zpow_natCast, ← zpow_mul, coe_T_zpow_smul]
-  change ((_ : ℝ) +ᵥ z).re < -1 ∨ (n.sum : ℝ) - 1 < ((_ : ℝ) +ᵥ z).re
-  rw [vadd_re, Int.cast_mul, Int.cast_natCast]
+  rw [← zpow_natCast, ← zpow_mul, coe_T_zpow_smul, mem_pingPongOuter, vadd_re, Int.cast_mul,
+    Int.cast_natCast]
   rcases ht.lt_or_gt with ht | ht
   · have ht' : (t : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt ht
     exact Or.inl (by nlinarith [mul_nonneg hm (by linarith : (0 : ℝ) ≤ -1 - t)])
   · have ht' : (1 : ℝ) ≤ t := by exact_mod_cast ht
     exact Or.inr (by nlinarith [mul_nonneg hm (by linarith : (0 : ℝ) ≤ t - 1)])
 
-/-- The half-turn about a generating centre `N_k` maps every other ping-pong set into the open unit
-disc about `N_k`. -/
-private theorem halfTurn_smul_mem_pingPongSet_some (hdigits : ∀ a ∈ n, 2 ≤ a)
-    {k : Fin n.length} {j : Option (Fin n.length)} (hjk : j ≠ some k) {z : ℍ}
-    (hz : z ∈ pingPongSet n j) :
-    halfTurn (n.take k).sum • z ∈ pingPongSet n (some k) := by
-  change Complex.normSq _ < 1
+/-- The half-turn about a generating centre `N_k` maps every point outside the closed unit disc
+about `N_k` into the open unit disc about `N_k`. -/
+private theorem halfTurn_smul_mem_pingPongDisc {k : ℕ} {z : ℍ}
+    (hz : 1 < Complex.normSq ((z : ℂ) - ((n.take k).sum : ℂ))) :
+    halfTurn (n.take k).sum • z ∈ pingPongDisc n k := by
   have h := normSq_sub_halfTurn_smul ((n.take k).sum : ℤ) z
   rw [Int.cast_natCast] at h
-  rw [h]
-  exact inv_lt_one_of_one_lt₀ (one_lt_normSq_sub_of_mem_pingPongSet hdigits hjk hz)
+  rw [mem_pingPongDisc, h]
+  exact inv_lt_one_of_one_lt₀ hz
 
-/-- The ping-pong sets are nonempty. -/
-private theorem pingPongSet_nonempty (i : Option (Fin n.length)) : (pingPongSet n i).Nonempty := by
-  rcases i with _ | k
-  · exact ⟨(n.sum : ℝ) +ᵥ _root_.UpperHalfPlane.I, Or.inr (by simp)⟩
-  · refine ⟨UpperHalfPlane.mk ⟨(n.take k).sum, 1 / 2⟩ (by norm_num), ?_⟩
-    change Complex.normSq _ < 1
-    rw [Complex.normSq_sub_natCast, UpperHalfPlane.coe_mk]
-    norm_num
-
-/-- For digits at least `2`, the ping-pong sets are pairwise disjoint. -/
-private theorem pairwise_disjoint_pingPongSet (hdigits : ∀ a ∈ n, 2 ≤ a) :
-    Pairwise (Function.onFun Disjoint (pingPongSet n)) := by
-  intro i j hij
-  rw [Function.onFun, Set.disjoint_left]
-  intro z hzi hzj
-  rcases i with _ | i
-  · rcases j with _ | j
-    · exact hij rfl
-    · exact (one_lt_normSq_sub_of_mem_pingPongSet hdigits (j := none) (by simp) hzi).not_ge
-        (show Complex.normSq _ < 1 from hzj).le
-  · exact (one_lt_normSq_sub_of_mem_pingPongSet hdigits (Ne.symm hij) hzj).not_ge
-      (show Complex.normSq _ < 1 from hzi).le
-
-/-- For digits at least `2`, every nontrivial element of a factor subgroup maps each other ping-pong
-set into the ping-pong set of its own factor. -/
-private theorem cycleGroupLift_smul_pingPongSet_subset (hdigits : ∀ a ∈ n, 2 ≤ a) :
-    Pairwise fun i j ↦ ∀ h : factor n i, h ≠ 1 →
-      cycleGroupLift n h • pingPongSet n j ⊆ pingPongSet n i := by
-  rintro (_ | k) j hij ⟨h, hh⟩ h1 _ ⟨z, hz, rfl⟩
-  · obtain ⟨t, rfl⟩ := hh
-    rcases j with _ | j
-    · exact (hij rfl).elim
-    have ht : t.toAdd ≠ 0 := fun ht ↦ h1 (Subtype.ext (by simp [show t = 1 from ht]))
-    simpa using T_pow_sum_zpow_smul_mem_pingPongSet_none hdigits ht hz
-  · obtain ⟨x, rfl⟩ := hh
-    -- the only nontrivial element of `ℤ/2ℤ` is its generator
-    obtain rfl : x = .ofAdd 1 :=
-      (by decide : ∀ y : Multiplicative (ZMod 2), y ≠ 1 → y = .ofAdd 1) x
-        fun hx ↦ h1 (Subtype.ext (by simp [hx]))
-    simpa using halfTurn_smul_mem_pingPongSet_some hdigits (Ne.symm hij) hz
+/-- The nontrivial elements of `ℤ/2ℤ` act through `cycleGroupLift n` as the half-turns. -/
+private theorem zmodLift_halfTurn_of_ne_one {k : Fin n.length} {x : Multiplicative (ZMod 2)}
+    (hx : x ≠ 1) :
+    zmodLift (halfTurn (n.take k).sum) (halfTurn_sq _) (fun h ↦ absurd h two_ne_zero) x =
+      halfTurn (n.take k).sum := by
+  -- the only nontrivial element of `ℤ/2ℤ` is its generator
+  obtain rfl : x = .ofAdd 1 :=
+    (by decide : ∀ y : Multiplicative (ZMod 2), y ≠ 1 → y = .ofAdd 1) x hx
+  exact zmodLift_ofAdd_one _ _ _
 
 /-- **Ping-pong.** For a nonempty list with every digit at least `2`, the homomorphism
 `cycleGroupLift n` from `ℤ ∗ (ℤ/2ℤ)^{∗ℓ}` to `PSL(2, ℤ)` is injective: the translation `Tᵐ` and
 the half-turns about the points `N_k + i`, `0 ≤ k < ℓ`, satisfy no relations beyond the
 involution relations of the half-turns. -/
-theorem injective_cycleGroupLift (hn : n ≠ []) (hdigits : ∀ a ∈ n, 2 ≤ a) :
+theorem cycleGroupLift_injective (hn : n ≠ []) (hdigits : ∀ a ∈ n, 2 ≤ a) :
     Function.Injective (cycleGroupLift n) := by
   have : Nonempty (Fin n.length) := ⟨⟨0, List.length_pos_iff.mpr hn⟩⟩
-  have : Infinite (factor n none) :=
-    Infinite.of_injective (fun t ↦ (⟨.inl t, t, rfl⟩ : factor n none))
-      fun a b h ↦ Monoid.Coprod.inl_injective (congrArg Subtype.val h)
-  -- ping-pong for the factor subgroups acting on `ℍ` through `cycleGroupLift n`
-  have hpp := Monoid.CoprodI.lift_injective_of_ping_pong
-    (fun i ↦ (cycleGroupLift n).comp (factor n i).subtype)
-    (Or.inr ⟨none, Cardinal.ofNat_lt_aleph0.le.trans (Cardinal.aleph0_le_mk _)⟩)
-    (pingPongSet n) pingPongSet_nonempty (pairwise_disjoint_pingPongSet hdigits)
-    (cycleGroupLift_smul_pingPongSet_subset hdigits)
-  -- the factor subgroups generate the free product, so `cycleGroupLift n` is injective
-  intro x y hxy
-  obtain ⟨a, rfl⟩ := surjective_lift_factor_subtype (n := n) x
-  obtain ⟨b, rfl⟩ := surjective_lift_factor_subtype (n := n) y
-  have hcomp : Monoid.CoprodI.lift (fun i ↦ (cycleGroupLift n).comp (factor n i).subtype) =
-      (cycleGroupLift n).comp (Monoid.CoprodI.lift fun i ↦ (factor n i).subtype) :=
-    Monoid.CoprodI.ext_hom _ _ fun i ↦ by ext; simp
-  exact congrArg _ (hpp (by simpa only [hcomp, MonoidHom.comp_apply] using hxy))
+  rw [cycleGroupLift]
+  refine Monoid.Coprod.lift_injective_of_ping_pong _ _
+    (.inr (.inl (Cardinal.ofNat_lt_aleph0.le.trans (Cardinal.aleph0_le_mk _))))
+    (pingPongOuter n) (fun k ↦ pingPongDisc n k) ⟨(n.sum : ℝ) +ᵥ _root_.UpperHalfPlane.I, ?_⟩
+    (fun k ↦ ⟨UpperHalfPlane.mk ⟨(n.take k).sum, 1 / 2⟩ (by norm_num), ?_⟩)
+    (fun k ↦ Set.disjoint_left.mpr fun z hz hz' ↦
+      (one_lt_normSq_sub_of_mem_pingPongOuter hdigits k hz).not_gt (mem_pingPongDisc.mp hz'))
+    (fun j k hjk ↦ Set.disjoint_left.mpr fun z hz hz' ↦
+      (one_lt_normSq_sub_of_mem_pingPongDisc hdigits hjk hz).not_gt (mem_pingPongDisc.mp hz'))
+    ?_ ?_ ?_
+  · rw [mem_pingPongOuter]
+    simp
+  · rw [mem_pingPongDisc, Complex.normSq_sub_natCast, UpperHalfPlane.coe_mk]
+    norm_num
+  · rintro t ht k _ ⟨z, hz, rfl⟩
+    simpa using T_pow_sum_zpow_smul_mem_pingPongOuter hdigits (toAdd_eq_zero.not.mpr ht) hz
+  · rintro k x hx _ ⟨z, hz, rfl⟩
+    beta_reduce
+    rw [zmodLift_halfTurn_of_ne_one hx]
+    exact halfTurn_smul_mem_pingPongDisc (one_lt_normSq_sub_of_mem_pingPongOuter hdigits k hz)
+  · rintro k j hkj x hx _ ⟨z, hz, rfl⟩
+    beta_reduce
+    rw [zmodLift_halfTurn_of_ne_one hx]
+    exact halfTurn_smul_mem_pingPongDisc (one_lt_normSq_sub_of_mem_pingPongDisc hdigits hkj.symm hz)
 
 /-! ### The isomorphism -/
 
 /-- For a nonempty list with every digit at least `2`, `cycleGroupLift n` is a bijection onto the
 cycle group. -/
-private theorem bijective_codRestrict_cycleGroupLift (hn : n ≠ []) (hdigits : ∀ a ∈ n, 2 ≤ a) :
+private theorem codRestrict_cycleGroupLift_bijective (hn : n ≠ []) (hdigits : ∀ a ∈ n, 2 ≤ a) :
     Function.Bijective
       ((cycleGroupLift n).codRestrict (cycleGroup n) cycleGroupLift_mem_cycleGroup) := by
-  refine ⟨fun _ _ h ↦ injective_cycleGroupLift hn hdigits (congrArg Subtype.val h), fun g ↦ ?_⟩
+  refine ⟨fun _ _ h ↦ cycleGroupLift_injective hn hdigits (congrArg Subtype.val h), fun g ↦ ?_⟩
   obtain ⟨x, hx⟩ := (range_cycleGroupLift n).symm.subset g.property
   exact ⟨x, Subtype.ext hx⟩
 
@@ -313,7 +277,7 @@ and the generator of the `k`-th factor `ℤ/2ℤ` to the half-turn about `N_k + 
 def cycleGroupEquivCoprod (hn : n ≠ []) (hdigits : ∀ a ∈ n, 2 ≤ a) :
     cycleGroup n ≃* Monoid.Coprod (Multiplicative ℤ)
       (Monoid.CoprodI fun _ : Fin n.length ↦ Multiplicative (ZMod 2)) :=
-  (MulEquiv.ofBijective _ (bijective_codRestrict_cycleGroupLift hn hdigits)).symm
+  (MulEquiv.ofBijective _ (codRestrict_cycleGroupLift_bijective hn hdigits)).symm
 
 /-- The inverse of `cycleGroupEquivCoprod` is `cycleGroupLift`. -/
 @[simp]
@@ -331,6 +295,7 @@ theorem cycleGroupLift_cycleGroupEquivCoprod (hn : n ≠ []) (hdigits : ∀ a �
   rw [← coe_cycleGroupEquivCoprod_symm_apply hn hdigits, MulEquiv.symm_apply_apply]
 
 /-- The isomorphism `Γ(n) ≃* ℤ ∗ (ℤ/2ℤ)^{∗ℓ}` sends the translation `Tᵐ` to the generator of `ℤ`. -/
+@[simp]
 theorem cycleGroupEquivCoprod_T_pow_sum (hn : n ≠ []) (hdigits : ∀ a ∈ n, 2 ≤ a) :
     cycleGroupEquivCoprod hn hdigits ⟨(T : PSL(2, ℤ)) ^ n.sum, T_pow_sum_mem_cycleGroup n⟩ =
       .inl (.ofAdd 1) := by
