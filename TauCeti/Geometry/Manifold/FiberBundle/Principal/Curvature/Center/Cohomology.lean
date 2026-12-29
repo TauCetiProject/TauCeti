@@ -100,13 +100,16 @@ in degree two.
   some connection has curvature with zero central part.
 * `TauCeti.PrincipalBundle.adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero`: a flat
   connection forces the class to vanish.
+* `TauCeti.PrincipalBundle.exists_isConnectionForm_gaugeCurvature_eq_zero_iff`: for an abelian Lie
+  algebra, the class vanishes exactly when the bundle carries a flat connection.
 * `TauCeti.PrincipalBundle.adCenterCohomology.descendedPairing_adCenterCurvatureClass`: an
   `Ad`-invariant linear form sends `[F^𝔷_A]` to the de Rham class of `L ∘ F_A`.
 
 ## References
 
-* J. Huebschmann, *Symplectic and Poisson structures of certain moduli spaces I*, Duke Math. J. 80
-  (1995), 737–756, §1.2 (the central part of the curvature and its class).
+* J. Huebschmann, *The singularities of Yang–Mills connections for bundles on a surface. I. The
+  local model*, Math. Z. 220 (1995), 595–609, arXiv:dg-ga/9411006, §1.2 (the central part of the
+  curvature and its class).
 * M. F. Atiyah and R. Bott, *The Yang–Mills equations over Riemann surfaces*, Philos. Trans.
   Roy. Soc. London Ser. A 308 (1983), 523–615, §6 (the central curvature determined by the
   topology of the bundle).
@@ -501,6 +504,21 @@ theorem adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero (hA : IsConnect
   (adCenterCurvatureClass_eq_zero_iff hβ hA).2
     ⟨A', hA', by rw [show adCurvature hβ hA' = 0 from
       Subtype.ext (by rw [coe_adCurvature, hflat, Submodule.coe_zero]), map_zero]⟩
+
+/-- **For an abelian Lie algebra the central curvature class is the obstruction to flatness**: if
+`𝔨` is abelian, for instance for a torus or for `O(2)`, the bundle carries a flat connection form
+exactly when `[F^𝔷_A] = 0`. The whole curvature is then central. -/
+theorem exists_isConnectionForm_gaugeCurvature_eq_zero_iff [IsLieAbelian (GroupLieAlgebra IG G)]
+    (hA : IsConnectionForm A) :
+    (∃ A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1,
+        IsConnectionForm A' ∧ gaugeCurvature β A' = 0) ↔ adCenterCurvatureClass hβ hA = 0 := by
+  refine ⟨fun ⟨_, hA', h⟩ ↦ adCenterCurvatureClass_eq_zero_of_gaugeCurvature_eq_zero hβ hA hA' h,
+    fun h ↦ ?_⟩
+  obtain ⟨A', hA', h'⟩ := (adCenterCurvatureClass_eq_zero_iff hβ hA).1 h
+  rw [(adCenterProjection_adCurvature_eq_self_iff hβ hA').2 fun _ _ _ ↦
+    (hβ _ _).trans
+      (trivial_lie_zero (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) _ _)] at h'
+  exact ⟨A', hA', by rw [← coe_adCurvature hβ hA', h', Submodule.coe_zero]⟩
 
 namespace adCenterCohomology
 

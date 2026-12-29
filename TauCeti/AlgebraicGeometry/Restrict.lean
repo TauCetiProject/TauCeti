@@ -266,14 +266,20 @@ theorem IsZariskiLocalAtSource.pullback_snd_sigmaDesc_comp (P : MorphismProperty
 
 end
 
-/-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
-range. -/
-theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {V : Y.Opens}
-    (hV : V ≤ f.opensRange) : IsIso (f ∣_ V) := by
-  refine (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, ⟨fun y ↦ ?_⟩⟩
+/-- Restricting a morphism to an open contained in its image gives a surjective morphism. -/
+theorem Scheme.Hom.surjective_morphismRestrict_of_subset_range {V : Y.Opens}
+    (hV : (V : Set Y) ⊆ Set.range f) : Surjective (f ∣_ V) := by
+  refine ⟨fun y ↦ ?_⟩
   obtain ⟨z, hz⟩ := hV y.property
   exact ⟨⟨z, (Scheme.Hom.mem_preimage _).mpr (hz ▸ y.property)⟩,
     Subtype.ext ((morphismRestrict_base_coe _ _ _).trans hz)⟩
+
+/-- An open immersion `f` restricts to an isomorphism over every open `V` contained in its
+range. -/
+theorem Scheme.Hom.isIso_morphismRestrict_of_le_opensRange [IsOpenImmersion f] {V : Y.Opens}
+    (hV : V ≤ f.opensRange) : IsIso (f ∣_ V) :=
+  (isIso_iff_isOpenImmersion_and_surjective _).mpr
+    ⟨inferInstance, f.surjective_morphismRestrict_of_subset_range hV⟩
 
 /-- Restricting `f` over an open `U` of the target, with source the open `V = f ⁻¹ᵁ U` (up to a
 propositional equality), gives a pullback of `f` along the inclusion of `U`. -/
@@ -374,11 +380,8 @@ theorem Scheme.Hom.isIso_morphismRestrict_of_isIso_comp {Z : Scheme.{u}} (ι : Z
 /-- If `φ : S' ⟶ Y` is an isomorphism over `U`, then the projection `X ×_Y S' ⟶ X` is an
 isomorphism over `f⁻¹(U)`: it is the base change of `φ⁻¹(U) ≅ U` along `f⁻¹(U) ⟶ U`. -/
 theorem Scheme.Hom.isIso_pullbackFst_morphismRestrict {S' : Scheme.{u}} (φ : S' ⟶ Y)
-    {U : Y.Opens} (hU : IsIso (φ ∣_ U)) : IsIso (Limits.pullback.fst f φ ∣_ (f ⁻¹ᵁ U)) := by
-  have s := (isPullback_morphismRestrict (Limits.pullback.fst f φ) (f ⁻¹ᵁ U)).flip.paste_horiz
-    (IsPullback.of_hasPullback f φ).flip
-  rw [← morphismRestrict_ι] at s
-  exact (s.of_right' (isPullback_morphismRestrict φ U).flip).isIso_snd_of_isIso
+    {U : Y.Opens} (hU : IsIso (φ ∣_ U)) : IsIso (Limits.pullback.fst f φ ∣_ (f ⁻¹ᵁ U)) :=
+  ((IsPullback.of_hasPullback f φ).flip.restrictTarget (le_refl (f ⁻¹ᵁ U))).isIso_snd_of_isIso hU
 
 /-- If `f⁻¹(U)` is all of `X` and `φ : S' ⟶ Y` is an isomorphism over `U`, then the projection
 `X ×_Y S' ⟶ X` is an isomorphism. -/

@@ -156,8 +156,7 @@ variable (K) in
 /-- `ω_{-s} = ω_s⁻¹`. -/
 theorem normalizedAbsCpowCharacter_neg (s : ℂ) :
     normalizedAbsCpowCharacter K (-s) = (normalizedAbsCpowCharacter K s)⁻¹ :=
-  eq_inv_of_mul_eq_one_left <| by
-    rw [← normalizedAbsCpowCharacter_add, neg_add_cancel, normalizedAbsCpowCharacter_zero]
+  MonoidHom.cpowCharacter_neg _ _ s
 
 variable (K) in
 /-- `ω_s` is the unramified character `x ↦ (q ^ (-s)) ^ v_K(x)`. -/

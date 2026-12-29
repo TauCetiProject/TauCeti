@@ -45,10 +45,9 @@ The Euclidean norm of a vector `v : ι → 𝕜` is written `‖WithLp.toLp 2 v�
   if `(A v)* (b - A x) = 0` for every `v ∈ K_k(A, r₀)`.
 * `Matrix.exists_isGMRESIterate`: a `k`-th iterate exists, for every square `A`.
 * `Matrix.IsGMRESIterate.mulVec_eq`: any two `k`-th iterates have the same residual.
-* `Matrix.IsGMRESIterate.exists_sub_mulVec_eq_aeval_mulVec`,
-  `Matrix.IsGMRESIterate.norm_sub_mulVec_le_norm_aeval_mulVec`: the residual of a `k`-th
-  iterate is `p(A) r₀` for some `p` with `deg p ≤ k` and `p(0) = 1`, and its norm is at most
-  `‖p(A) r₀‖` for every such `p`.
+* `Matrix.IsGMRESIterate.norm_sub_mulVec_le_norm_aeval_mulVec`: the residual of a `k`-th iterate,
+  which is `p(A) r₀` for some `p` with `deg p ≤ k` and `p(0) = 1`
+  (`Matrix.exists_sub_mulVec_eq_aeval_mulVec`), has norm at most `‖p(A) r₀‖` for every such `p`.
 * `Matrix.IsGMRESIterate.norm_sub_mulVec_le_mul_norm_sub_mulVec`: for a normal complex matrix,
   if such a `p` satisfies `|p| ≤ M` on the spectrum, the residual has norm at most `M ‖r₀‖`.
 * `Matrix.IsGMRESIterate.mulVec_eq_of_finrank_le`: for invertible `A`, a `k`-th iterate solves
@@ -161,21 +160,6 @@ theorem IsGMRESIterate.mulVec_eq {y : ι → 𝕜} (hx : IsGMRESIterate A b x₀
 private theorem sub_mulVec_aeval_mulVec (r : ι → 𝕜) (q : 𝕜[X]) :
     r - A *ᵥ (aeval A q *ᵥ r) = aeval A (1 - X * q) *ᵥ r := by
   simp [mulVec_mulVec, sub_mulVec]
-
-/-- **Polynomial form of the residual.** The residual of a `k`-th minimal residual iterate is
-`p(A) r₀` for a polynomial `p` of degree at most `k` with `p(0) = 1`. -/
-theorem IsGMRESIterate.exists_sub_mulVec_eq_aeval_mulVec (hx : IsGMRESIterate A b x₀ k x) :
-    ∃ p : 𝕜[X], p.natDegree ≤ k ∧ p.eval 0 = 1 ∧
-      b - A *ᵥ x = aeval A p *ᵥ (b - A *ᵥ x₀) := by
-  obtain ⟨q, hq, hqx⟩ := mem_krylov_iff.1 hx.1
-  refine ⟨1 - X * q, ?_, by simp, ?_⟩
-  · have hXq : (X * q).natDegree ≤ k := by
-      rcases eq_or_ne q 0 with rfl | hq0
-      · simp
-      rw [natDegree_X_mul hq0]
-      exact (natDegree_lt_iff_degree_lt hq0).2 hq
-    exact (natDegree_sub_le _ _).trans (max_le (by simp) hXq)
-  · rw [sub_mulVec_eq_sub_sub_mulVec_sub (x₀ := x₀) x, ← hqx, sub_mulVec_aeval_mulVec]
 
 /-- **Polynomial optimality.** The residual of a `k`-th minimal residual iterate has Euclidean norm
 at most `‖p(A) r₀‖` for every polynomial `p` of degree at most `k` with `p(0) = 1`. -/

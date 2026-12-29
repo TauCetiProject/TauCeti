@@ -136,12 +136,25 @@ theorem adams_adamsEquiv_symm (n : ℕ+) (a : A) : Λ.adams n ((h.adamsEquiv n).
 theorem adamsEquiv_symm_adams (n : ℕ+) (a : A) : (h.adamsEquiv n).symm (Λ.adams n a) = a :=
   (h.adamsEquiv n).symm_apply_apply a
 
+/-- The inverse Adams operations fix the image of a ring that is epi over `ℤ`, for instance a
+localization of `ℤ`. -/
+@[simp]
+theorem adamsEquiv_symm_algebraMap {R : Type*} [CommRing R] [Algebra R A] [Algebra.IsEpi ℤ R]
+    (n : ℕ+) (r : R) : (h.adamsEquiv n).symm (algebraMap R A r) = algebraMap R A r := by
+  rw [RingEquiv.symm_apply_eq, adamsEquiv_apply, adams_algebraMap]
+
 /-- `ψ_{m * k}⁻¹ ∘ ψ_k = ψ_m⁻¹`. -/
 @[simp]
 theorem adamsEquiv_symm_mul_adams (m k : ℕ+) (a : A) :
     (h.adamsEquiv (m * k)).symm (Λ.adams k a) = (h.adamsEquiv m).symm a := by
   rw [RingEquiv.symm_apply_eq, adamsEquiv_apply, mul_comm, ← Λ.adams_adams,
     adams_adamsEquiv_symm]
+
+/-- `ψ_k ∘ ψ_{m * k}⁻¹ = ψ_m⁻¹`. -/
+@[simp]
+theorem adams_adamsEquiv_symm_mul (m k : ℕ+) (a : A) :
+    Λ.adams k ((h.adamsEquiv (m * k)).symm a) = (h.adamsEquiv m).symm a := by
+  rw [RingEquiv.eq_symm_apply, adamsEquiv_apply, Λ.adams_adams, adams_adamsEquiv_symm]
 
 /-- The inverse `ψ_n⁻¹` of an Adams operation of a perfect `Λ`-structure is a `Λ`-map. -/
 def adamsInvHom (n : ℕ+) : ArithmeticLambdaHom Λ Λ :=

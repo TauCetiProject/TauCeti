@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The principal square root and the slit plane
@@ -21,7 +22,9 @@ transformations involving sums of principal roots. The file also records the val
 `√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
-for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
+for real `r ≥ 0`, with `√(z t) = √z √t` and `√(z / t) = √z / √t` for a real factor `t ≥ 0` in the
+second place (`Complex.sqrt_mul_ofReal`, `Complex.sqrt_div_ofReal`), and the identification of the
+real square root of `x ≥ 0` with the complex
 half-power `x ^ (1 / 2)` (also for natural numbers and numerals, `Complex.natCast_cpow_one_half`,
 `Complex.ofNat_cpow_one_half`), records that the real square root of a nonnegative real, cast to
 `ℂ`, squares back to it, proves the negation law `Complex.sqrt_neg` and inversion product law
@@ -37,9 +40,10 @@ real `x` squares to `x` (`Complex.sq_ofReal_sqrt`, and `Complex.sq_ofReal_sqrt_t
 `Complex.mul_self_ofReal_sqrt_natCast`), so its inverse squares to `x⁻¹`
 (`Complex.inv_ofReal_sqrt_mul_self`). Together with `1 + i ≠ 0` (`Complex.one_add_I_ne_zero`),
 these at `x = 2` are the arithmetic facts behind `e^{π i / 4} = (1 + i) / √2`. It also follows
-that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). On the real axis the principal
-square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for `x ≤ 0`
-(`Complex.sqrt_ofReal_of_nonpos`).
+that `i√x` squares to `-x` (`Complex.I_mul_ofReal_sqrt_sq`). For every real `x`, the inverse of
+`√x`, cast to `ℂ`, has norm `(√x)⁻¹` (`Complex.norm_inv_ofReal_sqrt`). On the real axis the
+principal square root of `x` is `√x` for `x ≥ 0` (`Complex.sqrt_ofReal_of_nonneg`) and `√(-x) i` for
+`x ≤ 0` (`Complex.sqrt_ofReal_of_nonpos`).
 -/
 
 public section
@@ -54,6 +58,18 @@ namespace Complex
 theorem mul_self_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) * √x = x := by
   exact_mod_cast Real.mul_self_sqrt hx
 
+/-- Factoring the scaled square of `√(1 + y² / x²)` into conjugate complex factors. -/
+theorem mul_self_ofReal_sqrt_one_add_sq_div_sq_mul_sq {x : ℝ} (hx : x ≠ 0) (y : ℝ) :
+    (√(1 + y ^ 2 / x ^ 2) : ℂ) * √(1 + y ^ 2 / x ^ 2) * (x : ℂ) ^ 2 =
+      (x + y * I) * (x - y * I) := by
+  have h := mul_conj (x + y * I)
+  rw [normSq_eq_norm_sq, norm_add_mul_I, Real.sqrt_sq_add_eq_mul_sqrt hx,
+    mul_pow, sq_abs] at h
+  simp only [ofReal_pow, ofReal_mul, map_add, map_mul, conj_ofReal, conj_I, mul_neg,
+    ← sub_eq_add_neg] at h
+  rw [h]
+  ring
+
 /-- The square of the principal square root is the original complex number. -/
 @[simp]
 theorem sq_sqrt (z : ℂ) : sqrt z ^ 2 = z :=
@@ -64,6 +80,10 @@ theorem sq_sqrt (z : ℂ) : sqrt z ^ 2 = z :=
 theorem sqrt_eq_zero_iff {z : ℂ} : sqrt z = 0 ↔ z = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ sqrt_zero⟩
   rw [← sq_sqrt z, h, zero_pow two_ne_zero]
+
+/-- The principal square root is nonzero on the open right half-plane. -/
+theorem sqrt_ne_zero_of_re_pos {z : ℂ} (hz : 0 < z.re) : sqrt z ≠ 0 :=
+  sqrt_eq_zero_iff.not.2 (ne_zero_of_re_pos hz)
 
 /-- The real square root of a nonnegative real number is its principal complex half-power. -/
 theorem ofReal_sqrt_eq_cpow {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) = (x : ℂ) ^ (1 / 2 : ℂ) := by
@@ -198,6 +218,11 @@ theorem sqrt_re_pos_iff (z : ℂ) : 0 < (sqrt z).re ↔ z ∈ slitPlane := by
     have hlt := lt_of_le_of_ne h hz
     linarith
 
+/-- If `Re z ≥ 0` and `w` lies in the slit plane, then `z + √w` has positive real part, and so is
+nonzero. -/
+theorem add_sqrt_ne_zero {z w : ℂ} (hz : 0 ≤ z.re) (hw : w ∈ slitPlane) : z + sqrt w ≠ 0 :=
+  ne_zero_of_re_pos (add_pos_of_nonneg_of_pos hz ((sqrt_re_pos_iff w).2 hw))
+
 /-- The principal half-power `z ^ (1 / 2)` has positive real part exactly on the slit plane. -/
 theorem cpow_one_half_re_pos_iff (z : ℂ) : 0 < (z ^ (1 / 2 : ℂ)).re ↔ z ∈ slitPlane := by
   simpa only [sqrt, one_div] using sqrt_re_pos_iff z
@@ -291,6 +316,10 @@ theorem mul_self_ofReal_sqrt_natCast (n : ℕ) : (√(n : ℝ) : ℂ) * √(n : 
 theorem inv_ofReal_sqrt_mul_self {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ)⁻¹ * (√x : ℂ)⁻¹ = (x : ℂ)⁻¹ := by
   rw [← mul_inv, mul_self_ofReal_sqrt hx]
 
+/-- The inverse of the real square root of a real `x`, cast to `ℂ`, has norm `(√x)⁻¹`. -/
+theorem norm_inv_ofReal_sqrt (x : ℝ) : ‖(√x : ℂ)⁻¹‖ = (√x)⁻¹ := by
+  rw [norm_inv, Complex.norm_of_nonneg x.sqrt_nonneg]
+
 /-- For a nonnegative real `x`, `i√x` is a square root of `-x`: `(i√x) ^ 2 = -x`. -/
 theorem I_mul_ofReal_sqrt_sq {x : ℝ} (hx : 0 ≤ x) : (I * √x) ^ 2 = -x := by
   rw [mul_pow, I_sq, sq_ofReal_sqrt hx]
@@ -299,6 +328,17 @@ theorem I_mul_ofReal_sqrt_sq {x : ℝ} (hx : 0 ≤ x) : (I * √x) ^ 2 = -x := b
 /-- The principal square root of a nonnegative real is its real square root. -/
 theorem sqrt_ofReal_of_nonneg {x : ℝ} (hx : 0 ≤ x) : sqrt x = √x := by
   rw [sqrt_of_nonneg (zero_le_real.2 hx), ofReal_re]
+
+/-- The principal square root splits across a nonnegative real factor on the right:
+`√(z t) = √z √t`, where `√t` is the real square root. -/
+theorem sqrt_mul_ofReal (z : ℂ) {t : ℝ} (ht : 0 ≤ t) : sqrt (z * t) = sqrt z * √t := by
+  rw [mul_comm, sqrt_ofReal_mul ht, sqrt_ofReal_of_nonneg ht, mul_comm]
+
+/-- The principal square root splits across division by a nonnegative real:
+`√(z / t) = √z / √t`, where `√t` is the real square root. -/
+theorem sqrt_div_ofReal (z : ℂ) {t : ℝ} (ht : 0 ≤ t) : sqrt (z / t) = sqrt z / √t := by
+  rw [div_eq_mul_inv, ← ofReal_inv, sqrt_mul_ofReal z (inv_nonneg.2 ht), Real.sqrt_inv,
+    ofReal_inv, div_eq_mul_inv]
 
 /-- The principal square root of a nonpositive real `x` is `√(-x) i`. -/
 theorem sqrt_ofReal_of_nonpos {x : ℝ} (hx : x ≤ 0) : sqrt x = √(-x) * I := by

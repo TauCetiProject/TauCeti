@@ -66,6 +66,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.conj_inl_left_of_one`: the coordinate in `N` of such a conjugate, when the
   action is trivial.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
+* `SemidirectProduct.ker_map_of_injective_right`: the kernel of a map of semidirect products that is
+  injective on the acting groups is the kernel on the normal factors.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.inl_mem_center_iff`: `inl n` is central exactly when `n` is central in the
   normal factor and fixed by the action.
@@ -88,6 +90,9 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   `|P| = |B| · |Q|`.
 * `SemidirectProduct.lift_apply`: the external lift evaluates a pair by multiplying the
   images of its components.
+* `SemidirectProduct.liftOfInvariant`: extend an invariant homomorphism from the normal factor
+  trivially across the acting group. `SemidirectProduct.liftOfInvariant_unique` characterizes
+  the extension by its restrictions to the two factors.
 * `SemidirectProduct.range_monoidHomSubgroup`: the range of the semidirect-product
   multiplication homomorphism is `H ⊔ K`.
 * `SemidirectProduct.ker_rightHom_sup_range_inr`: the kernel of the projection to the acting group
@@ -315,6 +320,44 @@ theorem lift_apply {N D : Type*} [Group N] [Group D] {φ : G →* MulAut N}
       rw [inl_left_mul_inr_right]
     _ = f x.left * g x.right := by rw [map_mul, lift_inl, lift_inr]
 
+section LiftOfInvariant
+
+variable {N D : Type*} [Group N] [MulOneClass D] {φ : G →* MulAut N}
+  (f : N →* D) (hf : ∀ g n, f (φ g n) = f n)
+
+/-- Extend an invariant homomorphism on the normal factor trivially across the acting group. -/
+def liftOfInvariant : N ⋊[φ] G →* D where
+  toFun x := f x.left
+  map_one' := by simp
+  map_mul' x y := by simp [hf]
+
+/-- The extension of an invariant homomorphism uses only the normal coordinate. -/
+@[simp]
+theorem liftOfInvariant_apply (x : N ⋊[φ] G) :
+    liftOfInvariant f hf x = f x.left := (rfl)
+
+/-- Restriction to the normal factor recovers the given homomorphism. -/
+@[simp]
+theorem liftOfInvariant_comp_inl : (liftOfInvariant f hf).comp inl = f :=
+  MonoidHom.ext fun n ↦ by simp
+
+/-- The extension is trivial on the acting group. -/
+@[simp]
+theorem liftOfInvariant_comp_inr : (liftOfInvariant f hf).comp inr = 1 :=
+  MonoidHom.ext fun g ↦ by simp
+
+/-- The two restrictions determine the extension, even without associativity in the target. -/
+theorem liftOfInvariant_unique (F : N ⋊[φ] G →* D) (hl : F.comp inl = f)
+    (hr : F.comp inr = 1) : F = liftOfInvariant f hf := by
+  refine MonoidHom.ext fun x ↦ ?_
+  calc
+    F x = F (inl x.left * inr x.right) := by rw [inl_left_mul_inr_right]
+    _ = liftOfInvariant f hf x := by
+      rw [map_mul, ← MonoidHom.comp_apply, hl, ← MonoidHom.comp_apply, hr, one_apply,
+        mul_one, liftOfInvariant_apply]
+
+end LiftOfInvariant
+
 section ComapRightHomMap
 
 variable {N N' Q : Type*} [Group N] [Group N'] [Group Q] {φ : Q →* MulAut N}
@@ -388,6 +431,17 @@ theorem ker_map_id_left {N Q Q' : Type*} [Group N] [Group Q] [Group Q']
     (map (MonoidHom.id N) f h).ker = f.ker.map inr := by
   ext x
   simp [MonoidHom.mem_ker, Subgroup.mem_map, SemidirectProduct.ext_iff, eq_comm, and_comm]
+
+/-- If the homomorphism of acting groups is injective, then the kernel of a semidirect product map
+is the image of the kernel on the normal factor. -/
+theorem ker_map_of_injective_right {N N' Q Q' : Type*} [Group N] [Group N'] [Group Q] [Group Q']
+    {φ : Q →* MulAut N} {φ' : Q' →* MulAut N'} (fn : N →* N') {f : Q →* Q'}
+    (h : ∀ q, fn.comp (φ q).toMonoidHom = (φ' (f q)).toMonoidHom.comp fn)
+    (hf : Function.Injective f) : (map fn f h).ker = fn.ker.map inl := by
+  ext x
+  simp only [MonoidHom.mem_ker, SemidirectProduct.ext_iff, map_left, map_right, one_left, one_right,
+    map_eq_one_iff f hf, Subgroup.mem_map, left_inl, right_inl]
+  exact ⟨fun hx ↦ ⟨x.left, hx.1, rfl, hx.2.symm⟩, by rintro ⟨n, hn, rfl, hx⟩; exact ⟨hn, hx.symm⟩⟩
 
 /-- The kernel of the projection of a semidirect product to the acting group, together with the
 image of the acting group, generates the semidirect product. -/

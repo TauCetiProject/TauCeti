@@ -30,12 +30,11 @@ is concentrated on `U` (`TauCeti.ae_mem_weightedAreaMeasure`), and a weight cont
 on `U` gives the domination (`TauCeti.exists_restrict_le_smul_weightedAreaMeasure`), so such a
 weighted area measure is a Bergman measure (`TauCeti.isBergmanMeasure_weightedAreaMeasure`).
 
-Under these hypotheses the mean-value property bounds the values of a holomorphic representative
-on a compact subset of `U` by its `L²(μ)` norm, so the weighted Bergman space is closed
-(`TauCeti.WeightedBergmanSpace.isClosed`), hence a Banach space
-(`TauCeti.WeightedBergmanSpace.instCompleteSpace`), and evaluation of the holomorphic
-representative at a point of `U` is a continuous linear map
-(`TauCeti.WeightedBergmanSpace.evalCLM`).
+Under these hypotheses, for complete values, the mean-value property bounds the values of a
+holomorphic representative on a compact subset of `U` by its `L²(μ)` norm, so the weighted Bergman
+space is closed (`TauCeti.WeightedBergmanSpace.isClosed`), hence a Banach space
+(`TauCeti.WeightedBergmanSpace.instCompleteSpace`), and evaluation of the holomorphic representative
+at a point of `U` is a continuous linear map (`TauCeti.WeightedBergmanSpace.evalCLM`).
 
 The unweighted spaces are the analytic Banach stages used for holomorphic Čech cochains in
 Forster's finiteness argument for compact Riemann-surface cohomology. Weighted area measures such as
@@ -45,7 +44,7 @@ Forster's finiteness argument for compact Riemann-surface cohomology. Weighted a
 ## References
 
 * O. Forster, *Lectures on Riemann Surfaces*, GTM 81, §14.
-* J. B. Conway, *Functions of One Complex Variable II*, Chapter I.
+* J. B. Conway, *Functions of One Complex Variable II*, Chapter 18, §1.
 * Goodman–de la Harpe–Jones, *Coxeter Graphs and Towers of Algebras*, §3.3, pp. 142–148
   (square-integrable representations and the holomorphic discrete series of `PSL₂(ℝ)`).
 -/
@@ -229,8 +228,8 @@ end Representatives
 
 variable [CompleteSpace F] [IsBergmanMeasure U μ]
 
-/-- **Weighted Bergman spaces are closed.** For a Bergman measure, the classes with a holomorphic
-representative form a closed subspace of native `L²(μ)`. -/
+/-- **Weighted Bergman spaces are closed.** For a Bergman measure and complete values, the classes
+with a holomorphic representative form a closed subspace of native `L²(μ)`. -/
 theorem isClosed : IsClosed (weightedBergmanSpace F U μ : Set (Lp F 2 μ)) := by
   refine IsSeqClosed.isClosed fun v u hv hlim ↦ ?_
   choose f hf hu using hv
@@ -247,9 +246,9 @@ theorem isClosed : IsClosed (weightedBergmanSpace F U μ : Set (Lp F 2 μ)) := b
 instance instCompleteSpace : CompleteSpace (weightedBergmanSpace F U μ) :=
   isClosed.completeSpace_coe
 
-/-- On a compact subset, values of every holomorphic representative are uniformly controlled
-by its native `L²(μ)` norm. The constant depends only on the compact set, the containing open set
-and `μ`. -/
+/-- For a Bergman measure and complete values, on a compact subset the values of every holomorphic
+representative are uniformly controlled by its native `L²(μ)` norm. The constant depends only on the
+compact set, the containing open set and `μ`. -/
 theorem exists_norm_representative_le {K : Set ℂ} (hK : IsCompact K) (hKU : K ⊆ U) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : weightedBergmanSpace F U μ, ∀ x ∈ K,
       ‖representative u x‖ ≤ C * ‖u‖ := by
@@ -258,8 +257,8 @@ theorem exists_norm_representative_le {K : Set ℂ} (hK : IsCompact K) (hKU : K 
   exact ⟨C, hC0, fun u x hx ↦ hC u _ (differentiableOn_representative u)
     (coeFn_ae_eq_representative u) x hx⟩
 
-/-- Evaluation of the holomorphic representative at a point of the open set is a continuous
-linear map from the weighted Bergman space to the values. -/
+/-- For a Bergman measure and complete values, evaluation of the holomorphic representative at a
+point of the open set is a continuous linear map from the weighted Bergman space to the values. -/
 def evalCLM {z : ℂ} (hz : z ∈ U) : weightedBergmanSpace F U μ →L[ℂ] F :=
   LinearMap.mkContinuousOfExistsBound
     { toFun := fun u ↦ representative u z

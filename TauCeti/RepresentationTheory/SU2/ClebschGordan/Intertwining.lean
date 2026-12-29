@@ -70,23 +70,6 @@ namespace TauCeti.SU2
 
 /-! ### The matrices of the representations and of the coefficients -/
 
-/-- The matrix `D^j(g)` of the matrix elements of the unitary model of spin `d / 2`. -/
-private def repMatrix (d : ℕ) (g : SU2) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
-  Matrix.of fun i k ↦ matrixElement d i k g
-
-private theorem repMatrix_apply (d : ℕ) (g : SU2) (i k : Fin (d + 1)) :
-    repMatrix d g i k = matrixElement d i k g := by
-  rw [repMatrix, Matrix.of_apply]
-
-private theorem repMatrix_mul (d : ℕ) (g h : SU2) :
-    repMatrix d (g * h) = repMatrix d g * repMatrix d h := by
-  ext i k
-  simp only [repMatrix_apply, Matrix.mul_apply, matrixElement_mul]
-
-private theorem repMatrix_one (d : ℕ) : repMatrix d 1 = 1 := by
-  ext i k
-  rw [repMatrix_apply, matrixElement_one, Matrix.one_apply]
-
 /-- The matrix of Clebsch–Gordan coefficients: rows indexed by the product basis, columns by the
 magnetic index of the coupled spin. -/
 private def cgMatrix (d₁ d₂ d : ℕ) : Matrix (Fin (d₁ + 1) × Fin (d₂ + 1)) (Fin (d + 1)) ℂ :=
@@ -160,13 +143,6 @@ private theorem lieMatrixY_mul_cgMatrix (d₁ d₂ d : ℕ) :
 
 /-! ### The intertwining property in matrix form -/
 
-private theorem repMatrix_torusExp (d : ℕ) (θ : ℝ) :
-    repMatrix d (torusExp θ) =
-      Matrix.diagonal fun i : Fin (d + 1) ↦
-        Complex.exp (2 * magneticWeight d i * θ * Complex.I) := by
-  ext i k
-  rw [repMatrix_apply, matrixElement_torusExp, Matrix.diagonal_apply]
-
 private theorem intertwines_torusExp (d₁ d₂ d : ℕ) (θ : ℝ) :
     (repMatrix d₁ (torusExp θ) ⊗ₖ repMatrix d₂ (torusExp θ)) * cgMatrix d₁ d₂ d =
       cgMatrix d₁ d₂ d * repMatrix d (torusExp θ) := by
@@ -191,9 +167,8 @@ private theorem intertwines_eulerMiddle (d₁ d₂ d : ℕ) (β : ℝ) :
     with hB_def
   set Y : Matrix (Fin (d₁ + 1) × Fin (d₂ + 1)) (Fin (d₁ + 1) × Fin (d₂ + 1)) ℂ :=
     lieMatrixY d₁ ⊗ₖ 1 + 1 ⊗ₖ lieMatrixY d₂ with hY
-  have hA (s : ℝ) (p q : Fin (d₁ + 1) × Fin (d₂ + 1)) : HasDerivWithinAt (fun t ↦ A t p q)
-      ((A s * Y) p q) Set.univ s := by
-    rw [hasDerivWithinAt_univ]
+  have hA (s : ℝ) (p q : Fin (d₁ + 1) × Fin (d₂ + 1)) :
+      HasDerivAt (fun t ↦ A t p q) ((A s * Y) p q) s := by
     convert (hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d₁ p.1 q.1 s).mul
       (hasDerivAt_matrixElement_eulerMiddle_sum_mul_lieMatrixY d₂ p.2 q.2 s) using 1
     · ext t
@@ -202,32 +177,16 @@ private theorem intertwines_eulerMiddle (d₁ d₂ d : ℕ) (β : ℝ) :
         Matrix.mul_one, Matrix.mul_one, Matrix.add_apply, Matrix.kroneckerMap_apply,
         Matrix.kroneckerMap_apply]
       simp only [Matrix.mul_apply, repMatrix_apply]
-  have hB (s : ℝ) (k i : Fin (d + 1)) : HasDerivWithinAt (fun t ↦ B t k i)
-      ((-(lieMatrixY d * B s)) k i) Set.univ s := by
-    rw [hasDerivWithinAt_univ]
-    convert (hasDerivAt_matrixElement_eulerMiddle_sum_lieMatrixY_mul d k i (-s)).scomp s
-      (hasDerivAt_neg s) using 1
-    · ext t
-      simp only [hB_def, Function.comp_apply, repMatrix_apply]
-    · simp only [hB_def, Matrix.neg_apply, Matrix.mul_apply, repMatrix_apply, neg_one_smul]
-  have hC (s : ℝ) (p : Fin (d₁ + 1) × Fin (d₂ + 1)) (k : Fin (d + 1)) :
-      HasDerivWithinAt (fun _ ↦ cgMatrix d₁ d₂ d p k) ((0 : Matrix _ (Fin (d + 1)) ℂ) p k)
-        Set.univ s :=
-    hasDerivWithinAt_const _ _ _
-  have hF (s : ℝ) (p : Fin (d₁ + 1) × Fin (d₂ + 1)) (i : Fin (d + 1)) :
-      HasDerivAt (fun t ↦ (A t * cgMatrix d₁ d₂ d * B t) p i) 0 s := by
-    have h := Matrix.hasDerivWithinAt_mul_of_entries
-      (Matrix.hasDerivWithinAt_mul_of_entries (hA s) (hC s)) (hB s) p i
-    rw [hasDerivWithinAt_univ] at h
-    convert h using 1
-    rw [Matrix.mul_zero, add_zero, Matrix.mul_assoc (A s), hY, lieMatrixY_mul_cgMatrix]
-    simp only [Matrix.mul_assoc, Matrix.mul_neg, add_neg_cancel, Matrix.zero_apply]
   have hconst : A β * cgMatrix d₁ d₂ d * B β = cgMatrix d₁ d₂ d := by
-    ext p i
-    rw [is_const_of_deriv_eq_zero (fun t ↦ (hF t p i).differentiableAt) (fun t ↦ (hF t p i).deriv)
-      β 0]
-    simp only [hA_def, hB_def, neg_zero, eulerMiddle_zero, repMatrix_one, one_kronecker_one,
-      Matrix.one_mul, Matrix.mul_one]
+    refine (Matrix.mul_mul_eq_of_hasDerivAt_of_entries (G := fun _ ↦ cgMatrix d₁ d₂ d)
+      (G' := 0) (B := B) hA (fun s _ _ ↦ hasDerivAt_const s _)
+      (fun s i k ↦ hasDerivAt_repMatrix_eulerMiddle_neg_apply d i k s) (fun s ↦ ?_) β
+      0).trans ?_
+    · rw [Pi.zero_apply, Matrix.mul_zero, Matrix.zero_mul, add_zero, Matrix.mul_assoc (A s), hY,
+        lieMatrixY_mul_cgMatrix]
+      simp only [hB_def, Matrix.mul_assoc, Matrix.mul_neg, add_neg_cancel]
+    · simp only [hA_def, hB_def, neg_zero, eulerMiddle_zero, repMatrix_one, one_kronecker_one,
+        Matrix.one_mul, Matrix.mul_one]
   calc A β * cgMatrix d₁ d₂ d = A β * cgMatrix d₁ d₂ d * (B β * repMatrix d (eulerMiddle β)) := by
         rw [hB_def, ← repMatrix_mul, ← eulerMiddle_add, neg_add_cancel, eulerMiddle_zero,
           repMatrix_one, Matrix.mul_one]

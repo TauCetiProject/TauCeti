@@ -83,14 +83,10 @@ theorem eventually_subsingleton_cohomology_tensorPow_tensor_pushforward
   filter_upwards [L'.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple hL' (i ≫ f)
     (G ⊗ P')] with n h q hq
   -- `i^* (P ⊗ L^{⊗n}) ≅ i^* P ⊗ (i^* L)^{⊗n}`, since pullback is monoidal.
-  let epow := (Scheme.Modules.pullback i).mapTensorPowIso L.obj n ≪≫
-    eqToIso (congrArg (fun N ↦ TauCeti.tensorPow N n) (InvertibleSheaf.pullback_obj_obj i L).symm)
-  let epb : (Scheme.Modules.pullback i).obj (P.obj ⊗ TauCeti.tensorPow L.obj n) ≅
-      P' ⊗ TauCeti.tensorPow L'.obj n :=
-    (Functor.Monoidal.μIso (Scheme.Modules.pullback i) P.obj (TauCeti.tensorPow L.obj n)).symm ≪≫
-      whiskerLeftIso P' epow
+  let epb := (Scheme.Modules.pullback i).mapTensorTensorPowIso P.obj L.obj n
   have h' : Subsingleton (Cohomology (G ⊗ P' ⊗ TauCeti.tensorPow L'.obj n) q) :=
     (subsingleton_cohomology_congr (α_ G P' _) q).mp (h q hq)
+  rw [InvertibleSheaf.pullback_obj_obj] at h'
   exact (subsingleton_cohomology_congr (β_ _ _) q).mpr
     ((i.subsingleton_cohomology_tensor_pullback_iff_pushforward_tensor G _ epb q).mp h')
 

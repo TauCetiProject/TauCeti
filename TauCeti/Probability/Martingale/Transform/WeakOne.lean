@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.Lorentz
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.Probability.Martingale.Gundy
 
@@ -50,14 +49,13 @@ with constant `34 K`, is `TauCeti.MartingaleOnCover.eLorentzNorm_transform_le` i
 ## Implementation notes
 
 At a height `t > 0` the martingale is split by its Gundy decomposition
-(`MeasureTheory.Martingale.exists_gundy_decomposition`) at the height `t / (4 K)`. The bounded
-good part is controlled in `Lᵠ` by `L¹`–`L^∞` interpolation
-(`MeasureTheory.setLIntegral_enorm_le_rpow_le`) and then by the weak `(q, q)` hypothesis, the bad
-part by the measure of the set where it has moved, and the part of small variation by Markov's
-inequality. These contribute `6 K`, `12 K` and `8 L` to the constant. The initial value of the
-bounded good part is `1_{‖f 0‖ < t} f 0`, which is `m₀`-measurable when `f 0` is. The
-choice of height needs `K > 0`; the case `K = 0` follows by letting a positive bound decrease to
-zero.
+(`MeasureTheory.Martingale.exists_gundy_decomposition`) at the height `t / (4 K)`. The transform of
+the good part is controlled by the `Lᵠ` bound of the decomposition and the weak `(q, q)`
+hypothesis, that of the bad part by the measure of the set where it has moved, and that of the part
+of small variation by Markov's inequality. These contribute `6 K`, `12 K` and `8 L` to the
+constant. The initial value of the good part is `1_{‖f 0‖ < t / (4 K)} f 0`, which is
+`m₀`-measurable when `f 0` is. The choice of height needs `K > 0`; the case `K = 0` follows by
+letting a positive bound decrease to zero.
 
 ## References
 
@@ -133,7 +131,7 @@ private theorem lintegral_eNorm_transform_le {L : ℝ≥0}
         rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top, eLpNorm_one_eq_lintegral_eNorm (hdiff k)]
         simp only [Pi.sub_apply]
 
-/-- The constant of the good part: with `c = s / K`, the factor in front of `‖g n‖₁` is `2 K`. -/
+/-- The constant of the good part: with `c = s / K`, the factor in front of `A` is `2 K`. -/
 private theorem ofReal_mul_rpow_mul_rpow_eq {q : ℝ} {K : ℝ≥0} (hK0 : 0 < K) {s : ℝ} (hs : 0 < s)
     {c : ℝ≥0} (hc : (c : ℝ) = s / K) :
     ENNReal.ofReal (2 * s) * ENNReal.ofReal (s ^ (-q)) * (K : ℝ≥0∞) ^ q * (c : ℝ≥0∞) ^ (q - 1) =
@@ -150,34 +148,25 @@ private theorem ofReal_mul_rpow_mul_rpow_eq {q : ℝ} {K : ℝ≥0} (hK0 : 0 < K
   rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)]
   simpa [ENNReal.toReal_ofReal, ← ENNReal.toReal_rpow, hs.le, Real.rpow_nonneg] using h
 
-/-- The good part: a process bounded by `s / K` at time `n` whose transform satisfies the weak
-`(q, q)` bound with constant `K` has `2 s μ {‖T g‖ > s} ≤ 2 K ‖g n‖₁`. -/
-private theorem mul_measure_lt_eNorm_transform_le_of_bounded {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
+/-- The good part: a process with `‖g n‖_q ^ q ≤ (s / K) ^ (q - 1) A` whose transform satisfies
+the weak `(q, q)` bound with constant `K` has `2 s μ {‖T g‖ > s} ≤ 2 K A`. -/
+private theorem mul_measure_lt_eNorm_transform_le_of_rpow_le {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
     (hK0 : 0 < K) {s : ℝ} (hs : 0 < s) {c : ℝ≥0} (hc : (c : ℝ) = s / K) {g : ℕ → Ω → E}
-    (hgm : AEStronglyMeasurable (g n) μ) (hgle : ∀ᵐ ω ∂μ, ‖g n ω‖ ≤ c)
-    (hg1 : eLpNorm (g n) 1 μ ≠ ∞)
+    {A : ℝ≥0∞} (hA : A ≠ ∞)
+    (hgq : eLpNorm (g n) (ENNReal.ofReal q) μ ^ q ≤ (c : ℝ≥0∞) ^ (q - 1) * A)
     (hK : MemLp (g n) (ENNReal.ofReal q) μ →
       eLorentzNorm (transform z v n g) (ENNReal.ofReal q) ∞ μ ≤
         K * eLpNorm (g n) (ENNReal.ofReal q) μ) :
     ENNReal.ofReal (2 * s) * μ {ω | ENNReal.ofReal s < ‖transform z v n g ω‖ₑ} ≤
-      2 * K * eLpNorm (g n) 1 μ := by
+      2 * K * A := by
   have hq0 : 0 < q := zero_lt_one.trans_le hq
-  -- `L¹`–`L^∞` interpolation: `‖g n‖_q ^ q ≤ c ^ (q - 1) ‖g n‖₁`.
-  have hgq : eLpNorm (g n) (ENNReal.ofReal q) μ ^ q ≤
-      (c : ℝ≥0∞) ^ (q - 1) * eLpNorm (g n) 1 μ := by
-    have h := setLIntegral_enorm_le_rpow_le hgm hq0 hq (c : ℝ≥0∞)
-    rw [Measure.restrict_eq_self_of_ae_mem (hgle.mono fun ω hω ↦ eNorm_le_coe.2 hω)] at h
-    rw [eLpNorm_eq_eLpNorm' (ENNReal.ofReal_pos.2 hq0).ne' ENNReal.ofReal_ne_top hgm,
-      ENNReal.toReal_ofReal hq0.le, ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hq0,
-      eLpNorm_one_eq_lintegral_eNorm hgm]
-    simpa only [ENNReal.rpow_one] using h
-  -- `g n ∈ L¹ ∩ L^∞ ⊆ Lᵠ`.
-  have hgmem : MemLp (g n) (ENNReal.ofReal q) μ :=
-    (memLp_one_iff_integrable.2 ⟨hgm, (hasFiniteIntegral_def _ _).2 <| by
-        rw [← eLpNorm_one_eq_lintegral_eNorm hgm]; exact hg1.lt_top⟩).of_le_of_le
-      (memLp_top_of_bound hgm c hgle) one_ne_zero (ENNReal.one_le_ofReal.2 hq) le_top
+  have hgmem : MemLp (g n) (ENNReal.ofReal q) μ := by
+    rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hq0).ne',
+      ← ENNReal.rpow_lt_top_iff_of_pos hq0]
+    exact hgq.trans_lt (ENNReal.mul_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg (sub_nonneg.2 hq) ENNReal.coe_ne_top) hA.lt_top)
   have hW : eLorentzNorm (transform z v n g) (ENNReal.ofReal q) ∞ μ ^ q ≤
-      (K : ℝ≥0∞) ^ q * ((c : ℝ≥0∞) ^ (q - 1) * eLpNorm (g n) 1 μ) := by
+      (K : ℝ≥0∞) ^ q * ((c : ℝ≥0∞) ^ (q - 1) * A) := by
     calc _ ≤ ((K : ℝ≥0∞) * eLpNorm (g n) (ENNReal.ofReal q) μ) ^ q :=
           ENNReal.rpow_le_rpow (hK hgmem) hq0.le
       _ = (K : ℝ≥0∞) ^ q * eLpNorm (g n) (ENNReal.ofReal q) μ ^ q :=
@@ -185,13 +174,13 @@ private theorem mul_measure_lt_eNorm_transform_le_of_bounded {q : ℝ} (hq : 1 �
       _ ≤ _ := by gcongr
   calc ENNReal.ofReal (2 * s) * μ {ω | ENNReal.ofReal s < ‖transform z v n g ω‖ₑ}
       ≤ ENNReal.ofReal (2 * s) * (ENNReal.ofReal (s ^ (-q)) *
-          ((K : ℝ≥0∞) ^ q * ((c : ℝ≥0∞) ^ (q - 1) * eLpNorm (g n) 1 μ))) := by
+          ((K : ℝ≥0∞) ^ q * ((c : ℝ≥0∞) ^ (q - 1) * A))) := by
         gcongr
         exact (measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top hq0 hs).trans
           (by gcongr)
     _ = (ENNReal.ofReal (2 * s) * ENNReal.ofReal (s ^ (-q)) * (K : ℝ≥0∞) ^ q *
-          (c : ℝ≥0∞) ^ (q - 1)) * eLpNorm (g n) 1 μ := by ring
-    _ = 2 * K * eLpNorm (g n) 1 μ := by rw [ofReal_mul_rpow_mul_rpow_eq hK0 hs hc]
+          (c : ℝ≥0∞) ^ (q - 1)) * A := by ring
+    _ = 2 * K * A := by rw [ofReal_mul_rpow_mul_rpow_eq hK0 hs hc]
 
 /-- The part of small variation: a process starting at zero has
 `2 s μ {‖T h‖ > s} ≤ 2 L ∑_{k < n} ‖h (k + 1) - h k‖₁`. -/
@@ -258,14 +247,13 @@ private theorem mul_measure_lt_eNorm_transform_le [CompleteSpace E] [SigmaFinite
   obtain ⟨g, b, h, hg, -, hh, hfgbh, hg0, -, hh0, -, hbd⟩ := hf.exists_gundy_decomposition a
   have hg0m : StronglyMeasurable[m₀] (g 0) := hg0 ▸
     hf₀.indicator (measurableSet_lt hf₀.norm.measurable measurable_const)
-  obtain ⟨hgle, hg1, hbset, hhvar⟩ := hbd n
+  obtain ⟨-, -, hgp, hbset, hhvar⟩ := hbd n
   have hmeas {u : ℕ → Ω → E} (hu : Martingale u ℱ μ) (k : ℕ) : AEStronglyMeasurable (u k) μ :=
     (hu.integrable k).aestronglyMeasurable
   set N := eLpNorm (f n) 1 μ
   have hN : N ≠ ∞ := (memLp_one_iff_integrable.2 (hf.integrable n)).eLpNorm_ne_top
-  have hA := mul_measure_lt_eNorm_transform_le_of_bounded hq hK0 hs h2a (hmeas hg n)
-    (by simpa using hgle)
-    (ne_top_of_le_ne_top (ENNReal.mul_ne_top (by norm_num) hN) hg1) (hK g hg hg0m)
+  have hA := mul_measure_lt_eNorm_transform_le_of_rpow_le (A := 3 * N) hq hK0 hs h2a
+    (ENNReal.mul_ne_top (by norm_num) hN) (by simpa using hgp q hq) (hK g hg hg0m)
   have hC := mul_measure_lt_eNorm_transform_le_of_variation hz hv hvL (hmeas hh) hh0 s
   -- The bad part: `2 s = 4 K a`.
   have hta : ENNReal.ofReal (2 * s) = 4 * K * a := by
@@ -283,7 +271,7 @@ private theorem mul_measure_lt_eNorm_transform_le [CompleteSpace E] [SigmaFinite
         exact (measure_mono (setOf_lt_eNorm_transform_subset hfgbh hs.le)).trans
           ((measure_union_le _ _).trans (by gcongr; exact measure_union_le _ _))
     _ ≤ 2 * K * (3 * N) + 4 * K * (3 * N) + 2 * L * (4 * N) :=
-        add_le_add (add_le_add (hA.trans (by gcongr)) (by gcongr)) (hC.trans (by gcongr))
+        add_le_add (add_le_add hA (by gcongr)) (hC.trans (by gcongr))
     _ = (18 * K + 8 * L) * N := by ring
 
 /-- **Weak `L¹` bound for martingale transforms.** Let `f` be a martingale indexed by `ℕ` with

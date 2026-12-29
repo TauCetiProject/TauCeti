@@ -75,6 +75,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
   upper half-plane or on the negative real axis.
 * `Complex.arg_add_pos`: the sum of two complex numbers of positive argument has positive argument.
+* `Complex.arg_add_le_max`: for two points of the closed upper half-plane, the argument of the sum
+  is at most the larger of the two arguments.
 * `Complex.ne_zero_of_im_pos`: a point of the open upper half-plane is nonzero.
 * `Complex.arg_div_of_im_pos`: if `0 < x.im` and `0 < y.im`, then `arg (x / y) = arg x - arg y`.
 * `Complex.im_div_sub_ofReal_neg`: if `0 < z.im` and `0 < r`, then `z / (z - r)` has
@@ -158,6 +160,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   bisecting-ray positivity on `slitPlane`, and angular convexity of `{θ | 0 < (z * e^{iθ}).re}`
   on intervals of length at most `π`.
 * `Complex.exp_mem_slitPlane_of_abs_im_lt`: `exp x` lies in the slit plane when `|im x| < π`.
+* `Complex.re_exp_pos_of_abs_im_lt`: `exp x` has positive real part when `|im x| < π / 2`.
 * `Complex.abs_arg_le_pi_div_two_mul_norm_sub_one`: on the unit circle, `|arg z| ≤ (π / 2) ‖z - 1‖`.
 * `Complex.contDiffAt_arg`: the argument is smooth on the slit plane.
 * `TauCeti.continuousAt_abs_arg`: `|arg z|`, the unoriented angle with `1`, is continuous away
@@ -322,6 +325,35 @@ theorem arg_add_pos {z w : ℂ} (hz : 0 < arg z) (hw : 0 < arg w) : 0 < arg (z +
   rw [arg_pos_iff] at hz hw ⊢
   rw [add_im, add_re]
   grind
+
+/-- The argument of a sum of two points of the closed upper half-plane is at most the larger of
+their arguments. For points on both sides of the real axis this can fail: the sum of two conjugate
+points of negative real part has argument `π`. -/
+theorem arg_add_le_max {z w : ℂ} (hz : 0 ≤ arg z) (hw : 0 ≤ arg w) :
+    arg (z + w) ≤ max (arg z) (arg w) := by
+  wlog h : arg z ≤ arg w generalizing z w
+  · rw [add_comm, max_comm]
+    exact this hw hz (le_of_not_ge h)
+  rw [max_eq_right h]
+  rcases eq_or_ne z 0 with rfl | hz₀
+  · rw [zero_add]
+  rcases eq_or_ne w 0 with rfl | hw₀
+  · rwa [add_zero]
+  rcases eq_or_ne (z + w) 0 with hzw | hzw
+  · rwa [hzw, arg_zero]
+  rcases hw.eq_or_lt with hw' | hw'
+  · -- both points are nonnegative real numbers
+    obtain ⟨hzr, hzi⟩ := arg_eq_zero_iff.1 (hz.antisymm' (h.trans_eq hw'.symm))
+    obtain ⟨hwr, hwi⟩ := arg_eq_zero_iff.1 hw'.symm
+    rw [← hw', arg_eq_zero_iff.2 ⟨by simpa using add_nonneg hzr hwr, by simp [hzi, hwi]⟩]
+  have hzw₀ : 0 ≤ arg (z + w) := arg_nonneg_iff.2 <| by
+    simpa using add_nonneg (arg_nonneg_iff.1 hz) (arg_nonneg_iff.1 hw)
+  -- the determinants of `z`, `w` and of `z + w`, `w` agree
+  rw [arg_le_arg_iff_of_sub_mem_Ioc hz₀ hw₀
+    ⟨by linarith [arg_le_pi z], by linarith [arg_le_pi w]⟩] at h
+  rw [arg_le_arg_iff_of_sub_mem_Ioc hzw hw₀
+    ⟨by linarith [arg_le_pi (z + w)], by linarith [arg_le_pi w]⟩, add_re, add_im]
+  linarith
 
 /-- Every point in the open upper half-plane is nonzero. -/
 theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
@@ -742,6 +774,12 @@ theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ 
   obtain ⟨h₁, h₂⟩ := abs_lt.1 hx
   rw [exp_mem_slitPlane, (toIocMod_eq_self _).2 ⟨h₁, by linarith [pi_pos]⟩]
   exact h₂.ne
+
+/-- The exponential of a point of the horizontal strip `|im x| < π / 2` lies in the right
+half-plane. -/
+theorem re_exp_pos_of_abs_im_lt {x : ℂ} (hx : |x.im| < π / 2) : 0 < (exp x).re := by
+  rw [exp_re]
+  exact mul_pos (Real.exp_pos _) (Real.cos_pos_of_mem_Ioo (abs_lt.1 hx))
 
 /-- **The argument near one on the unit circle.** A unit complex number `z` has
 `|arg z| ≤ (π / 2) ‖z - 1‖`: writing `z = exp (i θ)` with `θ = arg z`, `‖z - 1‖ = 2 |sin (θ / 2)|`

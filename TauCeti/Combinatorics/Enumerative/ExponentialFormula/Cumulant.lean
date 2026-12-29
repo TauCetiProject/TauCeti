@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.BellPolynomial
 public import TauCeti.Order.Partition.Setoid
-import Mathlib.Algebra.MvPolynomial.Eval
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Setoid
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 
@@ -38,14 +37,21 @@ set partitions, so the formula is also a Möbius inversion.
 
 * `TauCeti.cumulantSeq`: the cumulant sequence of a sequence.
 * `TauCeti.cumulantSeq_eq_sum_Icc`: the formula for `cumulantSeq μ n` grouped by the number of
-  blocks.
+  blocks, `κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! B_{n,k}(μ₁, μ₂, …)`, where `B_{n,k}` is the
+  partial Bell polynomial `MvPolynomial.partialBell`.
+* `TauCeti.eq_cumulantSeq_iff`: for `κ 0 = 0`, this formula at every `n ≥ 1` characterizes
+  `κ = cumulantSeq μ`.
 * `TauCeti.cumulantSeq_eq_sum_mu`: the formula with the Möbius function of the partition lattice.
 * `TauCeti.egf_cumulantSeq`: `egf (cumulantSeq μ) = logOf (egf μ)` for `μ 0 = 1`.
 * `TauCeti.egf_eq_subst_exp_iff_eq_cumulantSeq`: `egf μ = exp (egf κ)` if and only if
   `κ = cumulantSeq μ`, for `μ 0 = 1` and `κ 0 = 0`.
+* `TauCeti.egf_eq_subst_exp_iff`: the same equivalence with the formula in partial Bell polynomials.
 * `TauCeti.blockProductSum_cumulantSeq`, `TauCeti.cumulantSeq_blockProductSum`,
   `TauCeti.eq_blockProductSum_iff_eq_cumulantSeq`: over every commutative ring, `cumulantSeq` and
   `blockProductSum` are inverse to each other on the sequences with `μ 0 = 1` and `κ 0 = 0`.
+* `TauCeti.forall_eq_eval_completeBell_iff`: over every commutative ring, for `μ 0 = 1`, the
+  moments are the complete Bell polynomials in the cumulants, `μₙ = Yₙ(κ₁, …, κₙ)`, if and only if
+  the cumulants are given by the formula in partial Bell polynomials.
 * `TauCeti.cumulantSeq_hurwitzMul`: cumulants are additive, turning the binomial convolution of two
   moment sequences into a sum.
 
@@ -85,23 +91,35 @@ theorem cumulantSeq_of_ne_zero (μ : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
       (-1) ^ (#P.parts - 1) * ((#P.parts - 1)! : R) * ∏ B ∈ P.parts, μ #B :=
   ite_eq_right hn
 
-/-- **The cumulants by number of blocks**: for `n ≠ 0`,
-`κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! ∑_P ∏_{B ∈ P} μ_{|B|}`, where `P` runs over the partitions
-of `Fin n` into `k` blocks. The inner sum is the partial Bell polynomial `B_{n,k}(μ₁, μ₂, …)`. -/
-theorem cumulantSeq_eq_sum_Icc (μ : ℕ → R) {n : ℕ} (hn : n ≠ 0) :
+/-- **The cumulants by number of blocks**: for every `n`,
+`κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! B_{n,k}(μ₁, μ₂, …)`, where the partial Bell polynomial
+`B_{n,k}` collects the set partitions of `Fin n` into `k` blocks. For `n = 0` the sum is empty. -/
+theorem cumulantSeq_eq_sum_Icc (μ : ℕ → R) (n : ℕ) :
     cumulantSeq μ n = ∑ k ∈ Icc 1 n, (-1) ^ (k - 1) * ((k - 1)! : R) *
-      ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k, ∏ B ∈ P.parts, μ #B := by
+      MvPolynomial.eval μ (MvPolynomial.partialBell R n k) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
   rw [cumulantSeq_of_ne_zero μ hn, sum_finpartition_eq_sum_range_card_parts, card_univ,
     Fintype.card_fin]
   refine (sum_congr rfl fun k _ => ?_).trans (sum_subset (fun k hk => ?_) fun k _ hk => ?_).symm
-  · rw [mul_sum]
+  · rw [MvPolynomial.eval_partialBell, mul_sum]
     exact sum_congr rfl fun P hP => by rw [(mem_filter.1 hP).2]
   · exact mem_range.2 (Nat.lt_succ_of_le (mem_Icc.1 hk).2)
-  · -- Only `k = 0` is left, and a partition of a nonempty set has a block.
+  · -- Only `k = 0` is left, and `B_{n,0} = 0` for `n ≠ 0`.
     obtain rfl : k = 0 := by simp_all
-    have : NeZero n := ⟨hn⟩
-    rw [filter_eq_empty_iff.2 fun P _ => (P.parts_nonempty univ_nonempty.ne_empty).card_pos.ne',
-      sum_empty, mul_zero]
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    simp
+
+/-- A sequence `κ` with `κ 0 = 0` is the cumulant sequence of `μ` if and only if
+`κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! B_{n,k}(μ₁, μ₂, …)` for every `n ≥ 1`. -/
+theorem eq_cumulantSeq_iff {μ κ : ℕ → R} (hκ : κ 0 = 0) :
+    κ = cumulantSeq μ ↔ ∀ n, 1 ≤ n → κ n = ∑ k ∈ Icc 1 n, (-1) ^ (k - 1) * ((k - 1)! : R) *
+      MvPolynomial.eval μ (MvPolynomial.partialBell R n k) := by
+  refine ⟨fun h n _ => h ▸ cumulantSeq_eq_sum_Icc μ n, fun h => ?_⟩
+  ext n
+  rcases eq_or_ne n 0 with rfl | hn
+  · rw [hκ, cumulantSeq_zero]
+  · rw [h n (Nat.one_le_iff_ne_zero.2 hn), cumulantSeq_eq_sum_Icc μ n]
 
 /-- **The Möbius form of the cumulants**: for `n ≠ 0`, `κₙ` is the sum, over the set partitions
 `P` of `Fin n`, of `μ(P, ⊤) ∏_{B ∈ P} μ_{|B|}`, with the Möbius function of the lattice of set
@@ -163,6 +181,17 @@ theorem egf_eq_subst_exp_iff_eq_cumulantSeq {μ κ : ℕ → R} (hμ : μ 0 = 1)
     rw [h, logOf_subst_exp (by simpa using hκ)]
   · intro h
     rw [h, subst_exp_logOf (by simpa using hμ)]
+
+/-- **The inverse moment–cumulant formula** (Pitman, Exercise 1.3.1, (1.30), p. 21; Charalambides,
+(11.22), p. 424, and Example 11.4, p. 426). For sequences with `μ 0 = 1` and `κ 0 = 0`,
+`egf μ = exp (egf κ)` if and only if
+`κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! B_{n,k}(μ₁, μ₂, …)` for every `n ≥ 1`, with the partial
+Bell polynomials `B_{n,k}`. -/
+theorem egf_eq_subst_exp_iff {μ κ : ℕ → R} (hμ : μ 0 = 1) (hκ : κ 0 = 0) :
+    egf μ = (exp R).subst (egf κ) ↔
+      ∀ n, 1 ≤ n → κ n = ∑ k ∈ Icc 1 n, (-1) ^ (k - 1) * ((k - 1)! : R) *
+        MvPolynomial.eval μ (MvPolynomial.partialBell R n k) := by
+  rw [egf_eq_subst_exp_iff_eq_cumulantSeq hμ hκ, eq_cumulantSeq_iff hκ]
 
 end Algebra
 
@@ -238,6 +267,26 @@ theorem eq_blockProductSum_iff_eq_cumulantSeq {μ κ : ℕ → R} (hμ : μ 0 = 
     μ = blockProductSum κ ↔ κ = cumulantSeq μ :=
   ⟨fun h => by rw [h, cumulantSeq_blockProductSum κ hκ],
     fun h => by rw [h, blockProductSum_cumulantSeq μ hμ]⟩
+
+/-- **The moment–cumulant formula in Bell polynomials**, over a commutative ring. For `μ 0 = 1`,
+the forward formula `μₙ = Yₙ(κ₁, …, κₙ)` with the complete Bell polynomials holds for every `n` if
+and only if the inverse formula `κₙ = ∑_{k=1}^n (-1) ^ (k - 1) (k - 1)! B_{n,k}(μ₁, μ₂, …)` with
+the partial Bell polynomials holds for every `n ≥ 1`. The entry `κ 0` occurs on neither side. -/
+theorem forall_eq_eval_completeBell_iff {μ κ : ℕ → R} (hμ : μ 0 = 1) :
+    (∀ n, μ n = MvPolynomial.eval κ (MvPolynomial.completeBell R n)) ↔
+      ∀ n, 1 ≤ n → κ n = ∑ k ∈ Icc 1 n, (-1) ^ (k - 1) * ((k - 1)! : R) *
+        MvPolynomial.eval μ (MvPolynomial.partialBell R n k) := by
+  -- Neither side changes when the entry `κ 0` is replaced by `0`.
+  have hne {m : ℕ} (hm : m ≠ 0) : Function.update κ 0 0 m = κ m := Function.update_of_ne hm _ _
+  have hκ : blockProductSum κ = blockProductSum (Function.update κ 0 0) := by
+    ext n
+    simp only [blockProductSum_def]
+    exact sum_congr rfl fun P _ => prod_congr rfl fun B hB =>
+      (hne (P.nonempty_of_mem_parts hB).card_ne_zero).symm
+  simp_rw [MvPolynomial.eval_completeBell, hκ]
+  rw [← funext_iff, eq_blockProductSum_iff_eq_cumulantSeq hμ (Function.update_self ..),
+    eq_cumulantSeq_iff (Function.update_self ..)]
+  exact forall₂_congr fun n hn => by rw [hne (Nat.one_le_iff_ne_zero.1 hn)]
 
 /-- **Additivity of cumulants.** For sequences with `μ 0 = 1` and `ν 0 = 1`, the cumulants of the
 binomial convolution `n ↦ ∑ₖ (n choose k) μₖ νₙ₋ₖ` are the sums of the cumulants of `μ` and `ν`.

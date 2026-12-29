@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.RingTheory.TensorProduct.Maps
-import TauCeti.AlgebraicGeometry.Descent.Etale
+import TauCeti.AlgebraicGeometry.Descent.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FiberProduct
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact

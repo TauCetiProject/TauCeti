@@ -910,34 +910,6 @@ lemma pullbackSectionsLEBaseLinear_apply (g' : X' ⟶ X) (M : X.Modules) (w : Co
   intro _ _ _ _ _ _ s
   rfl
 
-/-- Pulling sections back along the inclusion of the open subscheme `UX` identifies the sections
-of `M` over `UX` with the global sections of the pullback to `UX`, linearly over `Γ(S, W)`. -/
-private lemma exists_linearEquiv_pullbackSectionsLE_ι (M : X.Modules) {W : S.Opens}
-    (hW : IsAffineOpen W) {UX : X.Opens} (eX : UX ≤ f ⁻¹ᵁ W) :
-    letI : Algebra Γ(S, W) Γ(X, UX) := (f.appLE W UX eX).hom.toAlgebra
-    letI : UX.toScheme.Over (Spec (.of Γ(S, W))) := ⟨f.resLE W UX eX ≫ hW.isoSpec.hom⟩
-    letI : Algebra Γ(S, W) Γ(UX.toScheme, ⊤) :=
-      ((UX.toScheme.baseRingToStructurePresheaf Γ(S, W)).app (op ⊤)).hom.toAlgebra
-    ∀ [Module Γ(S, W) Γ(M, UX)] [Module Γ(S, W) Γ((pullback UX.ι).obj M, ⊤)]
-      [IsScalarTower Γ(S, W) Γ(X, UX) Γ(M, UX)]
-      [IsScalarTower Γ(S, W) Γ(UX.toScheme, ⊤) Γ((pullback UX.ι).obj M, ⊤)],
-      ∃ e : Γ(M, UX) ≃ₗ[Γ(S, W)] Γ((pullback UX.ι).obj M, ⊤),
-        ∀ s, e s = UX.ι.pullbackSectionsLE M UX ⊤ (by simp) s := by
-  let : Algebra Γ(S, W) Γ(X, UX) := (f.appLE W UX eX).hom.toAlgebra
-  let : UX.toScheme.Over (Spec (.of Γ(S, W))) := ⟨f.resLE W UX eX ≫ hW.isoSpec.hom⟩
-  let : Algebra Γ(S, W) Γ(UX.toScheme, ⊤) :=
-    ((UX.toScheme.baseRingToStructurePresheaf Γ(S, W)).app (op ⊤)).hom.toAlgebra
-  intro _ _ _ _
-  refine ⟨LinearEquiv.ofBijective
-    { toFun := UX.ι.pullbackSectionsLE M UX ⊤ (by simp)
-      map_add' := map_add _
-      map_smul' r m := by
-        rw [← IsScalarTower.algebraMap_smul Γ(X, UX) r m, map_smulₛₗ, RingHom.id_apply,
-          ← IsScalarTower.algebraMap_smul Γ(UX.toScheme, ⊤) r,
-          algebraMap_baseRingToStructurePresheaf_eq_appLE f hW UX eX ⊤ r,
-          RingHom.algebraMap_toAlgebra] }
-    (Scheme.Modules.bijective_pullbackSectionsLE_ι M UX ⊤ rfl), fun _ ↦ rfl⟩
-
 /-- Pulling sections back along the inclusions of the open subschemes `UX` and `UY` identifies the
 sections of `g'^* M` over `UY` with the global sections of the pullback of the pullback of `M` to
 `UX` along `UY ⟶ UX`, linearly over `Γ(S', W')`. -/
@@ -1059,8 +1031,13 @@ private lemma isBaseChange_pullbackSectionsLEBaseLinear_aux (g' : X' ⟶ X) (M :
     exact ⟨this, isCompact_iff_compactSpace.mp hc,
       (isQuasiSeparated_iff_quasiSeparatedSpace _ UX.isOpen).mp hq⟩
   -- Pulling sections back to the open subschemes `UX` and `UY` identifies them with global
-  -- sections there, linearly over the base rings.
-  obtain ⟨eM, heM⟩ := exists_linearEquiv_pullbackSectionsLE_ι (f := f) M hW eX
+  -- sections there, linearly over the base rings. For `eM`, the two arguments say that `Γ(S, W)`
+  -- acts through `f.appLE W UX eX` on the sections of `M` over `UX` and on the global sections of
+  -- its pullback to `UX`.
+  obtain ⟨eM, heM⟩ := M.exists_linearEquiv_pullbackSectionsLE_ι UX (f.appLE W UX eX)
+    (fun r s ↦ (IsScalarTower.algebraMap_smul Γ(X, UX) r s).symm) fun r t ↦ by
+      rw [← algebraMap_baseRingToStructurePresheaf_eq_appLE f hW UX eX ⊤ r,
+        IsScalarTower.algebraMap_smul]
   obtain ⟨eN, heN⟩ := exists_linearEquiv_pullbackSectionsLE_pullback (f' := f') g' M hW' eY eY'
   have hc : UY.ι ≫ g' = g₀ ≫ UX.ι := (g'.resLE_comp_ι eY).symm
   refine (IsBaseChange.iff_of_equiv_comm eM eN (LinearMap.ext fun s ↦ ?_)).mpr key
