@@ -85,7 +85,7 @@ theorem occurrenceCount_map_range (u v : ℕ → β) (n N : ℕ) :
       #{i ∈ range (N + 1) | ∀ k < n, u (i + k) = v k} := by
   simp [occurrenceCount_def]
 
-theorem occurrenceCount_mono (u : ℕ → β) (w : List β) : Monotone (occurrenceCount u w) := by
+theorem occurrenceCount_monotone (u : ℕ → β) (w : List β) : Monotone (occurrenceCount u w) := by
   intro M N h
   rw [occurrenceCount_eq_visitCount, occurrenceCount_eq_visitCount]
   exact TauCeti.visitCount_monotone _ _ (by gcongr)

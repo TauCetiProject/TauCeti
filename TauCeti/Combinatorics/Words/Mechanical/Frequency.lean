@@ -39,7 +39,7 @@ or the upper mechanical word of slope `α` and intercept `ρ`.
 * `abs_occurrenceCount_sub_mul_le`: among the first `N + 1` positions, the factor attached
   to a point with gap `g` occurs at `(N + 1) g` of them, up to an error of at most `2 n`.
 * `tendsto_occurrenceCount_div`: the frequency of this factor exists and is `g`.
-* `tendsto_occurrenceCount_div_frequency`: every finite word has a frequency in `u`.
+* `tendsto_occurrenceCount_div_nhds_frequency`: every finite word has a frequency in `u`.
 * `map_frequency_orbitFract`: the frequencies, listed over the points, are the multiset
   `gaps (-α) (n + 1)`.
 * `ncard_image_frequency_range_factor_le_three` and
@@ -316,7 +316,7 @@ theorem range_factor_eq_image_orbitFract
 /-- Every finite word `w` has a frequency in the lower and the upper mechanical words of slope `α`.
 For the words attached to the points of `orbitFract (-α) (n + 1)`, `tendsto_occurrenceCount_div`
 gives the value; the words of length `n` that are not among them do not occur. -/
-theorem tendsto_occurrenceCount_div_frequency
+theorem tendsto_occurrenceCount_div_nhds_frequency
     (hu : (∀ n : ℕ, u n = ⌊((n : ℝ) + 1) * α + ρ⌋ - ⌊(n : ℝ) * α + ρ⌋) ∨
       ∀ n : ℕ, u n = ⌈((n : ℝ) + 1) * α + ρ⌉ - ⌈(n : ℝ) * α + ρ⌉) (w : List ℤ) :
     Tendsto (fun N : ℕ ↦ (occurrenceCount u w N : ℝ) / (N + 1)) atTop (𝓝 (frequency u w)) := by
