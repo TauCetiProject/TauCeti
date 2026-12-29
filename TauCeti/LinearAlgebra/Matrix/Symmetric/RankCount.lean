@@ -216,10 +216,13 @@ private theorem sum_mul_borderCoeff (q n k : ℕ) (g : ℕ → ℚ) (hg : ∀ t,
       else if k = r + 2 then q ^ (n + 1) - q ^ (r + 1) else 0 : ℕ) : ℚ) =
       g k * q ^ k + (if 1 ≤ k then g (k - 1) * ((q - 1) * q ^ (k - 1) : ℕ) else 0) +
         if 2 ≤ k then g (k - 2) * ((q ^ (n + 1) - q ^ (k - 2 + 1) : ℕ) : ℚ) else 0 := by
-  have h0 := sum_range_ite_add_eq n 0 k (fun r => g r * (q ^ r : ℕ)) fun t ht => by simp [hg t ht]
-  have h1 := sum_range_ite_add_eq n 1 k (fun r => g r * ((q - 1) * q ^ r : ℕ))
-    fun t ht => by simp [hg t ht]
-  have h2 := sum_range_ite_add_eq n 2 k (fun r => g r * ((q ^ (n + 1) - q ^ (r + 1) : ℕ) : ℚ))
+  have hterm (d : ℕ) (f : ℕ → ℚ) (hf : ∀ t, n < t → f t = 0) :
+      ∑ r ∈ range (n + 1), (if k = r + d then f r else 0) = if d ≤ k then f (k - d) else 0 := by
+    rw [sum_range_ite_add_eq]
+    split_ifs <;> first | rfl | omega | exact (hf _ (by omega)).symm
+  have h0 := hterm 0 (fun r => g r * (q ^ r : ℕ)) fun t ht => by simp [hg t ht]
+  have h1 := hterm 1 (fun r => g r * ((q - 1) * q ^ r : ℕ)) fun t ht => by simp [hg t ht]
+  have h2 := hterm 2 (fun r => g r * ((q ^ (n + 1) - q ^ (r + 1) : ℕ) : ℚ))
     fun t ht => by simp [hg t ht]
   simp only [add_zero, zero_le, ↓reduceIte, Nat.sub_zero, Nat.cast_pow] at h0
   rw [← h1, ← h2, ← h0, ← sum_add_distrib, ← sum_add_distrib]

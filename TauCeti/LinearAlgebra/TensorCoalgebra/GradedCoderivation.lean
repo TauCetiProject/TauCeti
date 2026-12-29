@@ -327,7 +327,8 @@ theorem ReducedTensorWords.gradedCoderiv_subword (G : InternalGrading R M ℤ)
       exact (Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun d _ ↦
         hvanish p d (Or.inl (Nat.zero_le p))).symm
     rw [subword_eq_of_tprod R x hb hab, gradedCoderiv_of,
-      ← sum_sum_range_eq_of_eq_zero_right hK _ hvanish]
+      sum_sum_range_eq_of_eq_zero hK (Nat.add_le_add_right hK 1) _ fun p _ d _ h ↦
+        hvanish p d (h.imp_right fun hd ↦ by omega)]
     exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun d _ ↦
       gradedCoderivSummand_tprod_of_eq G F q x (fun j : Fin b => x ⟨a + j, by omega⟩) hab
         (fun j ↦ rfl) p d
@@ -829,7 +830,7 @@ private theorem sum_subword_twistedTuple_tmul_splice_eq (G : InternalGrading R M
               (F (subword R x (c + p) d))) = 0 :=
     fun c p hp ↦ sum_tmul_splice_eq_zero R (twistedTuple G q x c p)
       (subword R (twistedTuple G q x 0 c) 0 c) (fun d => F (subword R x (c + p) d)) hp
-  rw [(sum_range_triangle n _ hg).symm]
+  rw [(sum_range_triangle n _ fun c _ p _ hp ↦ hg c p hp).symm]
   rw [Finset.sum_congr rfl fun p (_ : p ∈ Finset.range n) ↦ Finset.sum_comm]
   refine Finset.sum_congr rfl fun P hP ↦ Finset.sum_congr rfl fun c hc ↦
     Finset.sum_congr rfl fun d _ ↦ ?_

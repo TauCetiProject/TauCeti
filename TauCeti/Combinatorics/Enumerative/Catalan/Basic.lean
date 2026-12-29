@@ -144,7 +144,8 @@ theorem catalan_add_mul_prod_range {K : Type*} [Field K] [NeZero (2 : K)] (α j 
     push_cast at h
     linear_combination h - 2 * catalan k * h2
   have h := TauCeti.prod_range_mul_eq_prod_range_mul (a := fun k : ℕ ↦ (k : K) + 2)
-    (b := fun k : ℕ ↦ 4 * ((k : K) + 1 / 2)) (t := fun k ↦ (catalan k : K)) hrec α j
+    (b := fun k : ℕ ↦ 4 * ((k : K) + 1 / 2)) (t := fun k ↦ (catalan k : K)) α j
+    fun k _ _ ↦ hrec k
   have hA : ∏ i ∈ Finset.range j, ((↑(α + i) : K) + 2) =
       ∏ m ∈ Finset.range j, ((α : K) + ((↑(m + 1) : K) + 1)) :=
     Finset.prod_congr rfl fun _ _ ↦ by push_cast; ring

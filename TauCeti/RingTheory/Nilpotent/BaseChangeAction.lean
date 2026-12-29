@@ -411,7 +411,7 @@ private theorem sum_pow_smul_mul_sum_pow_smul {R : Type*} [CommSemiring R]
   simp_rw [smul_mul_smul, hmul, ← Nat.cast_smul_eq_nsmul R, smul_smul]
   rw [← sum_range_triangle k
     (fun m n => (t ^ m * u ^ n * (Nat.choose (m + n) m : R)) • D (m + n))
-    (fun m n h => by rw [hzero _ h, smul_zero])]
+    (fun m _ n _ h => by rw [hzero _ h, smul_zero])]
   refine sum_congr rfl fun n _ => ?_
   rw [(Commute.all t u).add_pow, sum_smul]
   refine sum_congr rfl fun m hm => ?_

@@ -11,10 +11,13 @@ public import Mathlib.Algebra.Group.Idempotent
 /-!
 # Basic identities for finite products and sums in monoids and groups
 
-This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with four identities:
+This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with identities for finite
+products and sums:
 
 * `Finset.mul_prod_congr` (`Finset.add_sum_congr`): if `a * f i = a * g i` for every `i ∈ s`, then
   `a * ∏ i ∈ s, f i = a * ∏ i ∈ s, g i`.
+* `Finset.prod_eq_mul_mul_of_mem` (`Finset.sum_eq_add_add_of_mem`): a product over `s` whose
+  factors are `1` outside three pairwise distinct elements `a, b, c ∈ s` is `f a * f b * f c`.
 * `Finset.prod_eq_pow_card_mul_prod_div` (`Finset.sum_eq_card_nsmul_add_sum_sub`): the product over
   `t` of a family equal to a constant `c` outside a subfinset `s ⊆ t` is `c ^ #t` times the product
   of `g i / c` over `s`.
@@ -41,6 +44,19 @@ theorem mul_prod_congr {ι M : Type*} [CommMonoid M] {a : M} (s : Finset ι) {f 
   | insert i s hi ih =>
     rw [prod_insert hi, prod_insert hi, ← mul_assoc, h i (mem_insert_self i s), mul_assoc,
       mul_left_comm a, ih fun j hj ↦ h j (mem_insert_of_mem hj), mul_left_comm]
+
+/-- A product over a finset `s` whose factors are `1` outside three pairwise distinct elements
+`a, b, c ∈ s` is the product of the factors at those three elements. -/
+@[to_additive /-- A sum over a finset `s` whose terms vanish outside three pairwise distinct
+elements `a, b, c ∈ s` is the sum of the terms at those three elements. -/]
+theorem prod_eq_mul_mul_of_mem {ι M : Type*} [CommMonoid M] {s : Finset ι} {f : ι → M}
+    (a b c : ι) (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+    (h₀ : ∀ x ∈ s, x ≠ a → x ≠ b → x ≠ c → f x = 1) :
+    ∏ x ∈ s, f x = f a * f b * f c := by
+  classical
+  rw [← prod_subset (s₁ := ({a, b, c} : Finset ι)) (by grind) (by grind),
+    prod_insert (by simp [hab, hac]), prod_pair hbc, ← mul_assoc]
 
 /-- The product over `t` of a family that equals `c` outside a subfinset `s ⊆ t` is `c ^ #t` times
 the product of `g i / c` over `s`. -/

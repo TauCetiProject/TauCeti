@@ -164,8 +164,8 @@ theorem HasDetailedBalance.mul_prod_range_eq [CommMonoid R] {Q : Matrix n n R} {
     π (c 0) * ∏ k ∈ range m, Q (c k) (c (k + 1)) =
       π (c m) * ∏ k ∈ range m, Q (c (k + 1)) (c k) := by
   have hrec := TauCeti.prod_range_mul_eq_prod_range_mul (t := fun k ↦ π (c k))
-    (a := fun k ↦ Q (c (k + 1)) (c k)) (b := fun k ↦ Q (c k) (c (k + 1)))
-    (fun k ↦ by rw [mul_comm, ← hasDetailedBalance_iff.mp h, mul_comm]) 0 m
+    (a := fun k ↦ Q (c (k + 1)) (c k)) (b := fun k ↦ Q (c k) (c (k + 1))) 0 m
+    fun k _ _ ↦ by rw [mul_comm, ← hasDetailedBalance_iff.mp h, mul_comm]
   simp only [zero_add] at hrec
   rw [mul_comm, ← hrec, mul_comm]
 

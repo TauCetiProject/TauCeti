@@ -211,7 +211,8 @@ theorem coderiv_subword (F : ReducedTensorWords R M →ₗ[R] M) {n : ℕ} (x : 
       exact (Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun d _ ↦
         hvanish p d (Or.inl (Nat.zero_le p))).symm
     rw [subword_eq_of_tprod R x hb hab, coderiv_of,
-      ← sum_sum_range_eq_of_eq_zero_right hK _ hvanish]
+      sum_sum_range_eq_of_eq_zero hK (Nat.add_le_add_right hK 1) _ fun p _ d _ h ↦
+        hvanish p d (h.imp_right fun hd ↦ by omega)]
     exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun d _ ↦
       coderivSummand_tprod_of_eq R F x _ hab (fun j hj ↦ rfl) p d
   · rw [subword_eq_zero_of_lt_add R x (by omega), map_zero]
@@ -437,7 +438,7 @@ theorem isCoderivation_coderiv (F : ReducedTensorWords R M →ₗ[R] M) :
         (∑ d ∈ Finset.range (n.val + 1), subword R x 0 c ⊗ₜ[R]
           splice R x c (n.val - c) q d (F (subword R x (c + q) d))) = 0 :=
       fun c q h ↦ sum_tmul_splice_eq_zero R x (subword R x 0 c) _ h
-    refine Eq.trans ?_ (sum_range_triangle n.val _ hg)
+    refine Eq.trans ?_ (sum_range_triangle n.val _ fun c _ q _ h ↦ hg c q h)
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun c hc ↦ Finset.sum_congr rfl fun d _ ↦ ?_
