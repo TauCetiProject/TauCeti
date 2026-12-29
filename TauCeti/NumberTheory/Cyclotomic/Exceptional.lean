@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.Cyclotomic.Irreducible
 
 /-!
 # Exceptional fields
@@ -49,6 +50,8 @@ fields (a real place, a totally real intersection with `ℚ(μ_{2^∞})`, an odd
 * `TauCeti.IsExceptional.not_of_sqrt_neg_one_mem`, `TauCeti.IsExceptional.not_of_sqrt_neg_two_mem`,
   `TauCeti.IsExceptional.not_of_charP`: a field containing a square root of `-1` or of `-2`, or of
   positive characteristic, is not exceptional.
+* `TauCeti.IsExceptional.exponent_aut`: over an exceptional field `F`, the Galois group of
+  `F(μ_{2^ν}) / F` has exponent `[F(μ_{2^ν}) : F(μ₄)]`, half its order, for all large `ν`.
 
 ## References
 
@@ -196,6 +199,52 @@ theorem not_of_sqrt_neg_two_mem (h : IsSquare (-2 : F)) : ¬ IsExceptional F := 
   rw [h0, zero_pow two_ne_zero, eq_comm, pow_eq_zero_iff two_ne_zero, map_eq_zero] at ht
   rw [ht, mul_zero] at hs
   norm_num at hs
+
+open scoped IsMulCommutative in
+/-- **The exponents of the two-power cyclotomic Galois groups of an exceptional field.** Let `F` be
+exceptional and `E` a fourth cyclotomic extension of `F`, with a primitive `2 ^ a`-th but no
+primitive `2 ^ (a + 1)`-th root of unity. For `ν > a`, the Galois group of a `2 ^ ν`-th cyclotomic
+extension `L` of `F` has exponent `2 ^ (ν - a) = [L : E]`, half its order. -/
+theorem exponent_aut (h : IsExceptional F) (E : Type*) [Field E] [Algebra F E]
+    [IsCyclotomicExtension {4} F E] {a : ℕ} {ζ : E} (hζ : IsPrimitiveRoot ζ (2 ^ a))
+    (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (2 ^ (a + 1))) {ν : ℕ} (hν : a < ν)
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {2 ^ ν} F L] :
+    Monoid.exponent Gal(L/F) = 2 ^ (ν - a) := by
+  have := h.charZero
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap F E).injective
+  have : IsCyclotomicExtension {2 ^ 2} F E := by rwa [show 2 ^ 2 = 4 by norm_num]
+  have ha : 2 ≤ a := IsCyclotomicExtension.two_le_of_forall_not_isPrimitiveRoot F hmax
+  have : IsAbelianGalois F L := IsCyclotomicExtension.isAbelianGalois {2 ^ ν} F L
+  have : FiniteDimensional F L := IsCyclotomicExtension.finiteDimensional {2 ^ ν} F L
+  have hcard : Nat.card Gal(L/F) = 2 ^ (ν - a + 1) := by
+    rw [IsGalois.card_aut_eq_finrank, pow_succ',
+      IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := ν) Nat.prime_two
+        two_ne_zero (by norm_num) (by omega) hζ hmax L,
+      IsCyclotomicExtension.finrank_four_eq_two (fun hs ↦ not_of_sqrt_neg_one_mem hs h) E]
+  -- The exponent is a power `2 ^ k` with `k ≤ ν - a`, as the group is not cyclic.
+  have hcyc : ¬ IsCyclic Gal(L/F) := by
+    refine (IsCyclotomicExtension.not_isCyclic_aut_two_pow_iff F L).2
+      ⟨h.exists_apply_eq_inv ν L, ?_⟩
+    rw [hcard]
+    exact (by norm_num : 2 < 2 ^ 2).trans_le (Nat.pow_le_pow_right two_pos (by omega))
+  obtain ⟨k, hk, hexp⟩ := (Nat.dvd_prime_pow Nat.prime_two).1
+    (hcard ▸ Group.exponent_dvd_nat_card (G := Gal(L/F)))
+  have hne : k ≠ ν - a + 1 := by
+    rintro rfl
+    exact hcyc (IsCyclic.iff_exponent_eq_card.2 (hexp.trans hcard.symm))
+  -- It is divisible by the order `2 ^ (ν - a)` of the cyclic Galois group over `E`.
+  let M := CyclotomicField (2 ^ ν) E
+  have : FiniteDimensional E M := IsCyclotomicExtension.finiteDimensional {2 ^ ν} E M
+  have : IsGalois E M := IsCyclotomicExtension.isGalois {2 ^ ν} E M
+  have hcycE : IsCyclic Gal(M/E) := not_imp_comm.1 (of_not_isCyclic ν M) <|
+    not_of_sqrt_neg_one_mem (IsCyclotomicExtension.isSquare_neg_one F E)
+  obtain ⟨r, hr⟩ := IsCyclotomicExtension.exists_injective_monoidHom_aut (n := 2 ^ ν) F E M L
+  have hdvd := Monoid.exponent_dvd_of_monoidHom r hr
+  rw [IsCyclic.exponent_eq_card, IsGalois.card_aut_eq_finrank, hexp,
+    IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub (ν := ν) Nat.prime_two hζ (by omega)
+      (by omega) hmax M,
+    Nat.pow_dvd_pow_iff_le_right one_lt_two] at hdvd
+  rw [hexp, le_antisymm (by omega) hdvd]
 
 /-- **A field of positive characteristic is not exceptional.** -/
 theorem not_of_charP (p : ℕ) [CharP F p] (hp : p ≠ 0) : ¬ IsExceptional F := fun hF ↦

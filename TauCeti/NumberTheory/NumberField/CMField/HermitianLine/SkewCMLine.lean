@@ -32,6 +32,8 @@ thus statements about all skew-hermitian lines.
 
 * `TauCeti.NumberField.IsCMField.SkewHermitianCMLine.exists_nonempty_iso_ofIsSkewCMLine`: every
   skew-hermitian line is isometric to one given by a skew CM line.
+* `TauCeti.NumberField.IsCMField.SkewHermitianCMLine.exists_coe_form_eq_mul_mul_complexConj`: the
+  pairing of a skew-hermitian line is `δ * x * conj y` in a suitable linear coordinate.
 * `TauCeti.NumberField.IsCMField.SkewHermitianCMLine.cmType_ofIsSkewCMLine`: the CM type of the
   skew-hermitian line given by a skew CM line.
 
@@ -185,6 +187,20 @@ theorem exists_nonempty_iso_ofIsSkewCMLine (X : SkewHermitianCMLine K) :
     simpa only [LinearMap.comp_apply, Algebra.linearMap_apply] using hform x y
   refine ⟨_, _, h, ⟨HermitianLine.isoMk e' fun x y ↦ Subtype.ext ?_⟩⟩
   rw [coe_fractionalIdealForm_apply, he', he', hform x y]
+
+/-- **Coordinates on a skew-hermitian line.** Every skew-hermitian line `X` over a CM field `K` has
+an injective linear map `φ : X → K` and a totally imaginary `δ : K`, with `Im τ(δ) > 0` for every
+`τ` in the CM type of `X`, such that `b x y = δ * φ x * conj (φ y)`. -/
+theorem exists_coe_form_eq_mul_mul_complexConj (X : SkewHermitianCMLine K) :
+    ∃ (φ : X →ₗ[𝓞 K] K) (δ : K), Function.Injective φ ∧ complexConj K δ = -δ ∧
+      (∀ τ ∈ X.cmType, 0 < (τ δ).im) ∧
+      ∀ x y, (X.form x y : K) = δ * φ x * complexConj K (φ y) := by
+  obtain ⟨B, δ, h, ⟨e⟩⟩ := X.exists_nonempty_iso_ofIsSkewCMLine
+  refine ⟨(B : Submodule (𝓞 K) K).subtype.comp e.hom.toLinearEquiv.toLinearMap, δ,
+    Subtype.val_injective.comp e.hom.toLinearEquiv.injective, h.complexConj_eq_neg,
+    fun τ ↦ (h.mem_iff_im_pos τ).1, fun x y ↦ ?_⟩
+  rw [← e.hom.form_map x y]
+  exact coe_fractionalIdealForm_apply B δ (fun x hx y hy ↦ (h.mem_iff x).1 hx y hy) _ _
 
 /-- The CM type of the skew-hermitian line given by a skew CM line `(B, δ)` is the type of
 `(B, δ)`. -/

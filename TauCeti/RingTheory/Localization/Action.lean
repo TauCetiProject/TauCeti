@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.RingTheory.Localization.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Algebra.Basic
@@ -29,6 +30,8 @@ fraction `a / s` through its numerator.
 
 * `TauCeti.IsLocalization.localizationRingEnd B hU`: the action of `G` on a localization `B` of `A`
   at a submonoid `S`, given that `g • s` becomes a unit in `B` for every `g : G` and `s ∈ S`.
+* `TauCeti.IsLocalization.localizationRingAut B hU`: for a group `G`, the same action by ring
+  automorphisms.
 * `TauCeti.Localization.instMulSemiringActionLocalization`: for `[SMulCommClass G R A]` and a
   submonoid `M` of `R`, the instance `MulSemiringAction G (Localization (Algebra.algebraMapSubmonoid
   A M))` given by `localizationRingEnd`.
@@ -103,6 +106,35 @@ theorem localizationRingEnd_mk' (g : G) (a : A) (s : S) (hs : g • (s : A) ∈ 
     (IsLocalization.mk'_spec' B (g • a) ⟨g • s, hs⟩).symm
 
 end Localization
+
+section Group
+
+variable {G A : Type*} [Group G] [CommSemiring A] [MulSemiringAction G A] {S : Submonoid A}
+  (B : Type*) [CommSemiring B] [Algebra A B] [IsLocalization S B]
+  (hU : ∀ (g : G) (s : S), IsUnit (algebraMap A B (g • (s : A))))
+
+/-- For a group `G`, the action `localizationRingEnd B hU` of `G` on a localization `B` of `A` is by
+ring automorphisms. -/
+noncomputable def localizationRingAut : G →* B ≃+* B :=
+  letI := MulSemiringAction.compHom B (localizationRingEnd B hU)
+  MulSemiringAction.toRingAut G B
+
+@[simp]
+theorem localizationRingAut_apply (g : G) (b : B) :
+    localizationRingAut B hU g b = localizationRingEnd B hU g b :=
+  (rfl)
+
+@[simp]
+theorem localizationRingAut_symm_apply (g : G) (b : B) :
+    (localizationRingAut B hU g).symm b = localizationRingEnd B hU g⁻¹ b := by
+  rw [← localizationRingAut_apply, map_inv, RingAut.inv_apply]
+
+/-- `localizationRingAut B hU g` extends the action of `g` on `A`. -/
+theorem localizationRingAut_algebraMap (g : G) (a : A) :
+    localizationRingAut B hU g (algebraMap A B a) = algebraMap A B (g • a) := by
+  simp
+
+end Group
 
 variable {R : Type*} [CommSemiring R] [Algebra R A] [SMulCommClass G R A] {M : Submonoid R}
 

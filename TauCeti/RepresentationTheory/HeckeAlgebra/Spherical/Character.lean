@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Level
 import TauCeti.RepresentationTheory.Intertwining
 
@@ -15,7 +16,9 @@ The spherical Hecke algebra at `K` acts through a prescribed character if the fi
 is nonzero and every operator acts on the entire fixed space as the prescribed scalar.
 When every double coset is a finite union of left cosets,
 `Representation.hasSphericalCharacter_iff_doubleCosetOperator` reduces the test to the
-double coset operators. For the level algebra, the kernel of `x ↦ f x⁻¹` must act on the
+double coset operators. `Representation.hasSphericalCharacter_iff_of_isCosetSystem` tests
+only a family of representatives covering all double cosets, using a finite system of
+left cosets for each. For the level algebra, the kernel of `x ↦ f x⁻¹` must act on the
 right as the scalar `χ f` for every Hecke function `f`
 (`Representation.hasSphericalCharacter_iff_rightAction`).
 -/
@@ -95,7 +98,11 @@ theorem Equiv.hasSphericalCharacter_iff (e : π.Equiv σ) :
     π.HasSphericalCharacter K χ ↔ σ.HasSphericalCharacter K χ :=
   ⟨fun h ↦ h.map e, fun h ↦ h.map e.symm⟩
 
-variable (π K χ) [FiniteStabilizerOrbits G (G ⧸ K)]
+variable (π K χ)
+
+section
+
+variable [FiniteStabilizerOrbits G (G ⧸ K)]
 
 /-- The character is `χ` iff the fixed space is nonzero and each double coset operator
 `[K g K]` acts there by the scalar `χ (indicatorDoubleCoset K A g)`. -/
@@ -116,6 +123,33 @@ theorem hasSphericalCharacter_iff_doubleCosetOperator :
           LinearMap.smulRight_apply, Submodule.coe_smul]
         exact (he g v).trans (h.2 g v v.property))
     simpa using LinearMap.congr_fun H f
+
+end
+
+/-- A representation has character `χ` on the spherical Hecke algebra iff the fixed space
+is nonzero and, for each `j`, the sum over the given representatives of `K (γ j) K / K`
+acts by `χ` evaluated at the indicator of `K (γ j) K`. One system per double coset suffices. -/
+theorem hasSphericalCharacter_iff_of_isCosetSystem
+    {J : Type*} (γ : J → G) (hγ : ∀ g, ∃ j, g ∈ DoubleCoset.doubleCoset (γ j) K K)
+    {ι : J → Type*} [∀ j, Fintype (ι j)] {r : ∀ j, ι j → G}
+    (hr : ∀ j, K.IsCosetSystem K (γ j) (r j)) :
+    letI := IsHeckeTriple.top_of_isCosetSystem γ hγ hr
+    π.HasSphericalCharacter K χ ↔
+      Nontrivial (weightSpace (π.comp K.subtype) 1) ∧
+        ∀ (j : J) (v : V), v ∈ weightSpace (π.comp K.subtype) 1 →
+          ∑ i, π (r j i) v = χ (indicatorDoubleCoset K A (γ j)) • v := by
+  have := IsHeckeTriple.top_of_isCosetSystem γ hγ hr
+  rw [hasSphericalCharacter_iff_doubleCosetOperator]
+  refine and_congr_right fun _ ↦ ⟨fun h j v hv ↦ ?_, fun h g v hv ↦ ?_⟩
+  · simpa only [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem (hr j) hv,
+      finsum_eq_sum_of_fintype] using h (γ j) v hv
+  · obtain ⟨j, hj⟩ := hγ g
+    have hi : indicatorDoubleCoset K A g = indicatorDoubleCoset K A (γ j) := by
+      apply DFunLike.coe_injective
+      rw [coe_indicatorDoubleCoset, coe_indicatorDoubleCoset, DoubleCoset.doubleCoset_eq_of_mem hj]
+    have hg := (Subgroup.isCosetSystem_congr_of_mem hj).mpr (hr j)
+    rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem hg hv, finsum_eq_sum_of_fintype, hi]
+    exact h j v hv
 
 end Representation
 

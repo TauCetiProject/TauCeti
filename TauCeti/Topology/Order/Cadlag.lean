@@ -61,7 +61,9 @@ on each coordinate (`TauCeti.isCadlag_pi_iff`), and a pair of càdlàg functions
 (`IsCadlag.prodMk`).
 
 A càdlàg function into a preregular (R₁) space is continuous at `t` exactly when its left limit
-there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`).
+there is inseparable from its value (`IsCadlag.inseparable_leftLim_iff`). A uniform bound on the
+distance between two càdlàg functions on `(-∞, T]` also bounds the distance between their left
+limits there (`IsCadlag.edist_leftLim_le`, `IsCadlag.dist_leftLim_le`).
 Left limits commute with continuous functions of two càdlàg functions, such as their difference
 (`IsCadlag.leftLim_continuous_comp₂`).
 Near `t`, a càdlàg function takes its values in every common neighbourhood of its value and of its
@@ -77,16 +79,20 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
 
-A càdlàg path has a left value at every time `s`, namely its limit along `atTop` on `Iio s`
-(`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It differs from `Function.leftLim` when `s` has
-a predecessor: it is then the value of the path there. If `s` has no predecessor, the left value is
-`Function.leftLim` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`).
+On a linear order which may have gaps, the left value of a function `f` at `s` is its limit along
+`atTop` on `Iio s`. It lies in every closed set containing the values of `f` on some `[a, s)` with
+`a < s` (`IsClosed.mem_of_tendsto_coe_Iio_atTop`), and the function of left values on `(a, b]`,
+extended by zero, is left-continuous
+(`TauCeti.isLeftContinuous_indicator_Ioc_of_tendsto_coe_Iio_atTop`). A càdlàg path has a left value
+at every time `s` (`IsCadlag.exists_forall_tendsto_coe_Iio_atTop`). It is `Function.leftLim` when
+`s` has no predecessor (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`), and the value of the path at the
+predecessor of `s` otherwise.
 -/
 
 public section
 
 open Filter Function Set TopologicalSpace
-open scoped Topology
+open scoped ENNReal Topology
 
 /-- Right continuity at a bottom element of a partial order implies continuity there. -/
 theorem ContinuousWithinAt.continuousAt_of_isBot {α β : Type*} [PartialOrder α]
@@ -119,7 +125,46 @@ theorem leftLim_add_one_eq_of_not_continuousAt {α : Type*} [LinearOrder α]
 
 end Monotone
 
+/-- The left value of a function at `s` lies in every closed set which contains the values of the
+function on some `[a, s)` with `a < s`. -/
+theorem IsClosed.mem_of_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X] [TopologicalSpace Y]
+    {C : Set Y} (hC : IsClosed C) {f : X → Y} {a s : X} {y : Y} (has : a < s)
+    (hf : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) (hfC : ∀ x ∈ Ico a s, f x ∈ C) : y ∈ C := by
+  have : Nonempty (Iio s) := ⟨⟨a, has⟩⟩
+  refine hC.mem_of_tendsto hf ?_
+  filter_upwards [eventually_ge_atTop (⟨a, has⟩ : Iio s)] with x hx
+  exact hfC x ⟨hx, x.property⟩
+
 namespace TauCeti
+
+/-- If `f'` is the function of left values of `f` on `(a, b]`, then `f'`, extended by zero, is
+left-continuous. -/
+theorem isLeftContinuous_indicator_Ioc_of_tendsto_coe_Iio_atTop {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [ClosedIicTopology X] [TopologicalSpace Y] [RegularSpace Y] [Zero Y]
+    {f f' : X → Y} {a b : X}
+    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
+    IsLeftContinuous ((Ioc a b).indicator f') := by
+  intro s
+  have hzero {x : X} (hx : x ∉ Ioc a b) : (Ioc a b).indicator f' x = 0 := indicator_of_notMem hx _
+  obtain hsa | has := le_or_gt s a
+  · refine continuousWithinAt_const.congr_of_eventuallyEq ?_ (hzero fun h ↦ h.1.not_ge hsa)
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    exact hzero fun h ↦ (h.1.trans hx).not_ge hsa
+  obtain hbs | hsb := lt_or_ge b s
+  · refine continuousWithinAt_const.congr_of_eventuallyEq ?_ (hzero fun h ↦ h.2.not_gt hbs)
+    filter_upwards [Ioo_mem_nhdsLT hbs] with x hx
+    exact hzero fun h ↦ h.2.not_gt hx.1
+  have hs : s ∈ Ioc a b := ⟨has, hsb⟩
+  have : Nonempty (Iio s) := ⟨⟨a, has⟩⟩
+  rw [ContinuousWithinAt, indicator_of_mem hs]
+  refine (closed_nhds_basis (f' s)).tendsto_right_iff.2 fun V ⟨hV, hVc⟩ ↦ ?_
+  -- On `(c, s)` the path stays in the closed set `V`, hence so do its left values.
+  obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hf' s hs hV)
+  filter_upwards [Ioo_mem_nhdsLT (max_lt has c.property)] with x hx
+  have hxab : x ∈ Ioc a b := ⟨(le_max_left _ _).trans_lt hx.1, hx.2.le.trans hsb⟩
+  rw [indicator_of_mem hxab]
+  exact hVc.mem_of_tendsto_coe_Iio_atTop ((le_max_right _ _).trans_lt hx.1) (hf' x hxab)
+    fun y hy ↦ hc ⟨y, hy.2.trans hx.2⟩ hy.1
 
 /-- A single step, with the right-hand value at the jump, is càdlàg. -/
 theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
@@ -299,6 +344,23 @@ theorem inseparable_leftLim_iff {X Y : Type*} [LinearOrder X] [TopologicalSpace 
   rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
   · simp [hbot, leftLim_eq_of_eq_bot _ hbot, Inseparable.refl]
   · exact ⟨fun h ↦ h.nhds_eq ▸ hf.tendsto_nhdsLT_leftLim t, fun h ↦ h.inseparable_leftLim⟩
+
+/-- A uniform bound on the extended distance also bounds the extended distance between
+corresponding left limits. -/
+theorem edist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoEMetricSpace E] {f g : X → E} (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ≥0∞}
+    (h : ∀ s ≤ T, edist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    edist (f.leftLim t) (g.leftLim t) ≤ C :=
+  TauCeti.edist_leftLim_le (hf.tendsto_nhdsLT t) (hg.tendsto_nhdsLT t)
+    (eventually_nhdsWithin_of_forall fun s hs ↦ h s (le_trans hs ht))
+
+/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
+theorem dist_leftLim_le {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [PseudoMetricSpace E] {f g : X → E} (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
+    (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    dist (f.leftLim t) (g.leftLim t) ≤ C :=
+  TauCeti.dist_leftLim_le (hf.tendsto_nhdsLT t) (hg.tendsto_nhdsLT t)
+    (eventually_nhdsWithin_of_forall fun s hs ↦ h s (le_trans hs ht))
 
 /-- The left limits of a continuous function of two càdlàg functions are its values at their left
 limits. -/
