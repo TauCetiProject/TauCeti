@@ -38,8 +38,10 @@ Let `c` be a continuous crossed cocycle on a nonarchimedean group, with coeffici
 small subgroups. If `c` is multiplicative on an open subgroup, for example because the action has
 open kernel, then `c` is locally constant
 (`TauCeti.CrossedCocycle.isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups`; for restrictions to
-subgroups see `TauCeti.CrossedCocycle.isLocallyConstant_restrict_of_hasNoSmallSubgroups`). If the
-coefficients form a topological group, it is enough that the group acts through a finite quotient
+subgroups see `TauCeti.CrossedCocycle.isLocallyConstant_restrict_of_hasNoSmallSubgroups`). On a
+compact subgroup it then has finite image
+(`TauCeti.CrossedCocycle.finite_image_of_hasNoSmallSubgroups`). If the coefficients form a
+topological group, it is enough that the group acts through a finite quotient
 (`TauCeti.CrossedCocycle.isLocallyConstant_of_hasNoSmallSubgroups`).
 -/
 
@@ -196,6 +198,19 @@ theorem isLocallyConstant_restrict_of_hasNoSmallSubgroups {Γ H : Type*} [Group 
   refine isLocallyConstant_of_isOpen_of_hasNoSmallSubgroups (hcomap ▸ hc.domRestrict) hH hα
     fun γ hγ δ _ ↦ ?_
   simp [c.apply_mul, MonoidHom.mem_ker.1 (Subgroup.mem_subgroupOf.1 hγ)]
+
+/-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
+finite image when its coefficients have no small subgroups and the action has open kernel there. In
+particular the action may factor through a discrete group via a homomorphism continuous on the
+subgroup. -/
+theorem finite_image_of_hasNoSmallSubgroups {Γ H : Type*} [Group Γ] [TopologicalSpace Γ] [Group H]
+    [TopologicalSpace H] {α : Γ →* MulAut H} {c : CrossedCocycle α} {P : Subgroup Γ}
+    [NonarchimedeanGroup P] (hP : IsCompact (P : Set Γ)) (hc : ContinuousOn c P)
+    (hα : IsOpen (α.ker.subgroupOf P : Set P)) (hH : HasNoSmallSubgroups H) :
+    (c '' P).Finite := by
+  have := isCompact_iff_compactSpace.mp hP
+  rw [Set.image_eq_range]
+  exact (isLocallyConstant_restrict_of_hasNoSmallSubgroups hc hα hH).range_finite
 
 /-- **Continuous crossed cocycles with values in a group with no small subgroups are locally
 constant.** Here `Γ` is a nonarchimedean group, for example a profinite group, that acts on `H`

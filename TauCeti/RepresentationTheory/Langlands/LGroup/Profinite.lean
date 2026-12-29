@@ -60,19 +60,17 @@ public section
 open CategoryTheory WithConv SemidirectProduct
 open TauCeti TauCeti.CommHopfAlgCat TauCeti.Langlands TauCeti.Langlands.LGroup
 
-universe u
-
-variable {k K : Type u} [Field k] [NormedField K] [NormSMulClass ℤ K] [Algebra k K]
-  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {W : Type*} [Group W]
-  [TopologicalSpace W] {σ : W →* Aut H} [Finite σ.range]
+universe u w
 
 namespace ContinuousMonoidHom
 
-variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
-
 /-- The `G(K)`-coordinate of a continuous homomorphism from a nonarchimedean group to the L-group is
-locally constant, for `K = ℂ` and other normed fields with `‖n • x‖ = |n| * ‖x‖`. -/
-theorem isLocallyConstant_left_lGroup [NonarchimedeanGroup Γ] (φ : Γ →ₜ* LGroup σ K) :
+locally constant. Here `K` is a normed commutative algebra with `‖n • x‖ = |n| * ‖x‖` for integers
+`n`, for example `ℂ`. -/
+theorem isLocallyConstant_left_lGroup {k : Type u} [CommRing k] {K : Type w} [NormedCommRing K]
+    [NormSMulClass ℤ K] [Algebra k K] {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
+    {W : Type*} [Group W] [TopologicalSpace W] {σ : W →* Aut H} [Finite σ.range] {Γ : Type*}
+    [Group Γ] [TopologicalSpace Γ] [NonarchimedeanGroup Γ] (φ : Γ →ₜ* LGroup σ K) :
     IsLocallyConstant fun γ ↦ (φ γ).left := by
   have : (pointsAction σ K).ker.FiniteIndex :=
     Subgroup.finiteIndex_of_le (ker_le_ker_pointsAction σ K)
@@ -85,6 +83,16 @@ theorem isLocallyConstant_left_lGroup [NonarchimedeanGroup Γ] (φ : Γ →ₜ* 
     ((continuous_left.comp φ.continuous).congr fun γ ↦ (hc γ).symm)
     PointTopology.hasNoSmallSubgroups
   exact funext hc ▸ h
+
+end ContinuousMonoidHom
+
+variable {k K : Type u} [Field k] [NormedField K] [NormSMulClass ℤ K] [Algebra k K]
+  {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {W : Type*} [Group W]
+  [TopologicalSpace W] {σ : W →* Aut H} [Finite σ.range]
+
+namespace ContinuousMonoidHom
+
+variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
 
 /-- **Continuous homomorphisms from a profinite group to a complex L-group have semisimple
 values.** -/

@@ -75,9 +75,6 @@ homomorphisms from compact groups to `T₁` spaces is `MonoidHom.isOpen_ker_iff_
 * `TauCeti.CrossedCocycle.isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups`: for nonarchimedean
   `P`, continuity of the cocycle, coefficients with no small subgroups and openness of the kernel
   of the action quotient in `P` imply that the cutoff is open.
-* `TauCeti.CrossedCocycle.finite_image_of_hasNoSmallSubgroups`: for compact nonarchimedean `P`,
-  for example profinite `P`, a continuous cocycle with coefficients with no small subgroups has
-  finite image on `P` as soon as the action itself has open kernel in `P`.
 
 ## References
 
@@ -262,19 +259,6 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
   convert hc₁.inter hη using 1
   ext p
   simp [Subgroup.mem_subgroupOf]
-
-/-- A continuous cocycle on a compact nonarchimedean subgroup, for example a profinite subgroup, has
-finite image when its coefficients have no small subgroups and the action has open kernel there. In
-particular the action may factor through a discrete group via a homomorphism continuous on the
-subgroup. -/
-theorem finite_image_of_hasNoSmallSubgroups {α : Γ →* MulAut H} {d : CrossedCocycle α}
-    [NonarchimedeanGroup P] [TopologicalSpace H] (hP : IsCompact (P : Set Γ))
-    (hd : ContinuousOn d P) (hα : IsOpen (α.ker.subgroupOf P : Set P))
-    (hH : HasNoSmallSubgroups H) :
-    (d '' P).Finite := by
-  have := isCompact_iff_compactSpace.mp hP
-  rw [Set.image_eq_range]
-  exact (isLocallyConstant_restrict_of_hasNoSmallSubgroups hd hα hH).range_finite
 
 end Topology
 

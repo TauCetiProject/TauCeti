@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.Group.NoSmallSubgroups
 public import Mathlib.RingTheory.FiniteType
 import Mathlib.Analysis.Asymptotics.Lemmas
+import TauCeti.Algebra.Coalgebra.Convolution.Ideal
 
 /-!
 # Groups of points with no small subgroups
@@ -47,26 +48,6 @@ namespace TauCeti.PointTopology
 variable {k H E : Type*} [CommRing k] [CommRing H] [HopfAlgebra k H] [NormedCommRing E]
   [Algebra k E]
 
-/- The expansion of `x(g ^ 2) - x(1)` to second order at `g = 1`, for a coordinate `x`. It is the
-identity `g * g - 1 - 2 (g - 1) = (g - 1) * (g - 1)` in the convolution algebra. -/
-private theorem mul_self_apply_sub (g : WithConv (H →ₐ[k] E)) (x : H) :
-    ((g * g).ofConv x - (1 : WithConv (H →ₐ[k] E)).ofConv x) -
-        (2 : ℤ) • (g.ofConv x - (1 : WithConv (H →ₐ[k] E)).ofConv x) =
-      ∑ i ∈ (Coalgebra.Repr.arbitrary k x).index,
-        (g.ofConv ((Coalgebra.Repr.arbitrary k x).left i) -
-          (1 : WithConv (H →ₐ[k] E)).ofConv ((Coalgebra.Repr.arbitrary k x).left i)) *
-        (g.ofConv ((Coalgebra.Repr.arbitrary k x).right i) -
-          (1 : WithConv (H →ₐ[k] E)).ofConv ((Coalgebra.Repr.arbitrary k x).right i)) := by
-  have hr (a b : WithConv (H →ₐ[k] E)) : (a * b).ofConv x =
-      ∑ i ∈ (Coalgebra.Repr.arbitrary k x).index,
-        a.ofConv ((Coalgebra.Repr.arbitrary k x).left i) *
-          b.ofConv ((Coalgebra.Repr.arbitrary k x).right i) := by
-    rw [AlgHom.convMul_apply, ← (Coalgebra.Repr.arbitrary k x).eq]
-    simp
-  simp only [sub_mul, mul_sub, Finset.sum_sub_distrib, ← hr, one_mul, mul_one]
-  rw [two_zsmul]
-  abel
-
 /- Every coordinate is bounded near `1` by the coordinates in a finite set of generators, after the
 values at `1` are subtracted. -/
 private theorem isBigO_apply_sub {s : Set H} (hs : Algebra.adjoin k s = ⊤) [Fintype s] (x : H) :
@@ -101,14 +82,18 @@ theorem hasNoSmallSubgroups [NormSMulClass ℤ E] [Algebra.FiniteType k H] :
   have hsq : (fun g ↦ V (g * g) - (2 : ℤ) • V g) =o[𝓝 1] V := by
     rw [isLittleO_pi]
     intro a
-    simp only [V, Pi.sub_apply, Pi.smul_apply, mul_self_apply_sub]
-    refine IsLittleO.fun_sum fun i _ ↦ ?_
-    have ho : (fun g : WithConv (H →ₐ[k] E) ↦
-        g.ofConv ((Coalgebra.Repr.arbitrary k (a : H)).right i) -
-          (1 : WithConv (H →ₐ[k] E)).ofConv ((Coalgebra.Repr.arbitrary k (a : H)).right i))
-        =o[𝓝 1] fun _ ↦ (1 : ℝ) :=
-      (isLittleO_one_iff ℝ).2 (tendsto_sub_nhds_zero_iff.2 ((continuous_eval_ofConv _).tendsto 1))
-    simpa using ((isBigO_apply_sub hs _).norm_right.mul_isLittleO ho)
+    -- The error term is the sum of the products of coordinates of `g - 1`.
+    refine (IsLittleO.fun_sum fun i _ ↦ ?_).congr_left fun g ↦
+      (AlgHom.convMul_apply_sub_eq_sum g g (Coalgebra.Repr.arbitrary k (a : H))).symm.trans ?_
+    · have ho : (fun g : WithConv (H →ₐ[k] E) ↦
+          g.ofConv ((Coalgebra.Repr.arbitrary k (a : H)).right i) -
+            (1 : WithConv (H →ₐ[k] E)).ofConv ((Coalgebra.Repr.arbitrary k (a : H)).right i))
+          =o[𝓝 1] fun _ ↦ (1 : ℝ) :=
+        (isLittleO_one_iff ℝ).2 (tendsto_sub_nhds_zero_iff.2
+          ((continuous_eval_ofConv _).tendsto 1))
+      simpa [V] using (isBigO_apply_sub hs _).norm_right.mul_isLittleO ho
+    · simp only [V, Pi.sub_apply, two_zsmul, Pi.add_apply]
+      abel
   have hV : Tendsto V (𝓝 1) (𝓝 0) := tendsto_pi_nhds.2 fun a ↦
     tendsto_sub_nhds_zero_iff.2 ((continuous_eval_ofConv _).tendsto 1)
   refine .of_forall_pow_mem ⟨_, (hsq.bound (by norm_num : (0 : ℝ) < 1 / 2)).and

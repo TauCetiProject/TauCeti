@@ -15,10 +15,10 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 # Crossed cocycles with unipotent values in an L-group
 
 Let a group `W` act trivially on an affine group `G`, let `𝔾ₐ → G` be a homomorphism and let
-`ν : W → K` be a homomorphism to the additive group of a field. The composite `W → K → G(K)` is a
-crossed cocycle with unipotent values. If `𝔾ₐ → G` is a closed immersion, then the element
-`(a(w), w)` of the L-group is semisimple only if `ν w = 0`. For `G = GL₂` and the upper triangular
-root group, this element is `(!![1, ν w; 0, 1], w)`.
+`ν : W → K` be a homomorphism to the additive group of a commutative ring. The composite
+`W → K → G(K)` is a crossed cocycle `a` with unipotent values. If `K` is a field and `𝔾ₐ → G` is a
+closed immersion, then the element `(a(w), w)` of the L-group is semisimple only if `ν w = 0`. For
+`G = GL₂` and the upper triangular root group, this element is `(!![1, ν w; 0, 1], w)`.
 
 So a nonzero continuous `ν` gives a continuous crossed cocycle `a` for which `(a(w), w)` is not
 always semisimple. Over `ℂ` there is no such `ν` if `W` is profinite, and then all continuous
@@ -50,12 +50,12 @@ open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat TauCeti.Ho
 
 namespace TauCeti.Langlands.LGroup
 
-universe u
+universe u w
 
 section Cocycle
 
-variable {k K : Type u} [Field k] [Field K] [Algebra k K] {H : _root_.CommHopfAlgCat.{u} k}
-  {W : Type*} [Group W] {σ : W →* Aut H}
+variable {k : Type u} [CommRing k] {K : Type w} [CommRing K] [Algebra k K]
+  {H : _root_.CommHopfAlgCat.{u} k} {W : Type*} [Group W] {σ : W →* Aut H}
 
 /-- **The crossed cocycle with unipotent values** of a homomorphism `ν` from `W` to the additive
 group of `K` and a homomorphism `φ` from `𝔾ₐ` to an affine group `G` on which `W` acts trivially. It
@@ -80,21 +80,6 @@ theorem isUnipotentPoint_unipotentCocycle (hσ : σ = 1)
   rw [unipotentCocycle_apply]
   exact (AdditiveGroup.isUnipotentPoint k _).mapDomain _
 
-/-- **The value of the crossed cocycle at `w` is semisimple only if `ν w` is trivial.** If `𝔾ₐ → G`
-is a closed immersion, then `(a(w), w)` is semisimple in the L-group exactly when `ν w` is
-trivial, where `a` is the crossed cocycle of `ν`. -/
-theorem isSemisimple_unipotentCocycle_iff [Finite σ.range] (hσ : σ = 1)
-    {φ : H ⟶ AdditiveGroup.coordinateHopfAlgebra k} (hφ : Function.Surjective φ.hom)
-    (ν : W →* Multiplicative K) (w : W) :
-    IsSemisimple (⟨unipotentCocycle hσ φ ν w, w⟩ : LGroup σ K) ↔ ν w = 1 := by
-  have h1 : unipotentCocycle hσ φ ν w = 1 ↔ ν w = 1 := by
-    rw [unipotentCocycle_apply, map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective _ hφ),
-      EmbeddingLike.map_eq_one_iff]
-  refine Iff.trans ⟨fun h ↦ h.left_eq_one_of_isUnipotentPoint (by simp [hσ])
-    (isUnipotentPoint_unipotentCocycle hσ φ ν w), fun h : unipotentCocycle hσ φ ν w = 1 ↦ ?_⟩ h1
-  rw [h]
-  exact (isSemisimple_inr_iff w).2 (by simp [hσ])
-
 /-- The crossed cocycle of a continuous homomorphism `ν` is continuous. -/
 theorem continuous_unipotentCocycle [TopologicalSpace W] [TopologicalSpace K]
     [IsTopologicalSemiring K] (hσ : σ = 1) (φ : H ⟶ AdditiveGroup.coordinateHopfAlgebra k)
@@ -116,5 +101,27 @@ theorem pointsMulEquiv_unipotentCocycle {n : ℕ}
     GeneralLinear.pointsMulEquiv_rootSubgroupPoints, MulEquiv.apply_symm_apply]
 
 end Cocycle
+
+section Semisimple
+
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] {H : _root_.CommHopfAlgCat.{u} k}
+  {W : Type*} [Group W] {σ : W →* Aut H}
+
+/-- **The value of the crossed cocycle at `w` is semisimple only if `ν w` is trivial.** If `𝔾ₐ → G`
+is a closed immersion, then `(a(w), w)` is semisimple in the L-group exactly when `ν w` is
+trivial, where `a` is the crossed cocycle of `ν`. -/
+theorem isSemisimple_unipotentCocycle_iff [Finite σ.range] (hσ : σ = 1)
+    {φ : H ⟶ AdditiveGroup.coordinateHopfAlgebra k} (hφ : Function.Surjective φ.hom)
+    (ν : W →* Multiplicative K) (w : W) :
+    IsSemisimple (⟨unipotentCocycle hσ φ ν w, w⟩ : LGroup σ K) ↔ ν w = 1 := by
+  have h1 : unipotentCocycle hσ φ ν w = 1 ↔ ν w = 1 := by
+    rw [unipotentCocycle_apply, map_eq_one_iff _ (BialgHom.mapDomain_injective_of_surjective _ hφ),
+      EmbeddingLike.map_eq_one_iff]
+  refine Iff.trans ⟨fun h ↦ h.left_eq_one_of_isUnipotentPoint (by simp [hσ])
+    (isUnipotentPoint_unipotentCocycle hσ φ ν w), fun h : unipotentCocycle hσ φ ν w = 1 ↦ ?_⟩ h1
+  rw [h]
+  exact (isSemisimple_inr_iff w).2 (by simp [hσ])
+
+end Semisimple
 
 end TauCeti.Langlands.LGroup
