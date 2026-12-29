@@ -200,8 +200,10 @@ instance projective_hochschildBarChains [Module.Projective k A] (n : ℕ) :
 
 /-- **The bar resolution.** If `A` is projective over `k`, the bar complex is a projective
 resolution of `A` as a module over its enveloping algebra. -/
--- Exposed so that its complex unfolds to the bar complex.
-@[expose, simps] noncomputable def hochschildBarResolution [Module.Projective k A] :
+-- Exposed, and reducible in implicit arguments, so that its complex unfolds to the bar complex in
+-- the types of morphisms.
+@[expose, simps, implicit_reducible]
+noncomputable def hochschildBarResolution [Module.Projective k A] :
     ProjectiveResolution (ModuleCat.of (A ⊗[k] Aᵐᵒᵖ) A) where
   complex := hochschildBarComplex k A
   projective n := (IsProjective.iff_projective _).1

@@ -59,8 +59,9 @@ measure, `‖f x‖ₑ ≤ ‖f‖_{L^∞(μ.restrict s)}` whenever `f` is conti
 half-disc (`ContinuousWithinAt.eNorm_le_eLpNorm_top_restrict_of_mem_closure_interior`); its case
 of a neighbourhood `s` of `x` is `ContinuousWithinAt.eNorm_le_eLpNorm_top_restrict`, and the
 statement for `ContinuousAt` is its case `s = univ`. In particular, on a nonempty open interval
-`(a, b) ⊆ ℝ`, the real-valued `L^∞` norm of the identity function equals `max |a| |b|`
-(`MeasureTheory.Measure.lpNorm_id_exponent_top_restrict_Ioo`).
+`(a, b) ⊆ ℝ`, the `L^∞` seminorm of the identity function equals `max |a| |b|`
+(`MeasureTheory.Measure.eLpNorm_id_exponent_top_restrict_Ioo`, and
+`MeasureTheory.Measure.lpNorm_id_exponent_top_restrict_Ioo` for the real-valued norm).
 -/
 
 public section
@@ -263,23 +264,29 @@ theorem TauCeti.integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one [CompactSpace X] 
   rw [← hsplit, hnorm u hu, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity] at h
   exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun i _ ↦ by positivity)).1 h
 
+/-- For an open-positive measure `μ` on `ℝ` and a nonempty open interval `(a, b)`, the `L^∞`
+seminorm of the identity function is `max |a| |b|`. -/
+@[simp]
+theorem MeasureTheory.Measure.eLpNorm_id_exponent_top_restrict_Ioo (μ : Measure ℝ)
+    [μ.IsOpenPosMeasure] {a b : ℝ} (hab : a < b) :
+    eLpNorm (id : ℝ → ℝ) ∞ (μ.restrict (Set.Ioo a b)) = ENNReal.ofReal (max |a| |b|) := by
+  rw [eLpNorm_exponent_top continuous_id.aestronglyMeasurable, eLpNormEssSup_eq_essSup_eNorm]
+  simp only [id_eq]
+  rw [TauCeti.essSup_eq_iSup_support _ continuous_eNorm.lowerSemicontinuous Measure.support_mem_ae,
+    Measure.support_restrict_of_isOpen μ isOpen_Ioo, closure_Ioo hab.ne]
+  refine le_antisymm (iSup₂_le fun x hx => ?_) ?_
+  · rw [Real.eNorm_eq_ofReal_abs]
+    exact ENNReal.ofReal_le_ofReal (abs_le_max_abs_abs hx.1 hx.2)
+  · rw [ENNReal.ofReal_max]
+    exact max_le
+      (le_iSup₂_of_le a (Set.left_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs a).ge)
+      (le_iSup₂_of_le b (Set.right_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs b).ge)
+
 /-- For an open-positive measure `μ` on `ℝ` and a nonempty open interval `(a, b)`, the real-valued
 `L^∞` norm of the identity function is `max |a| |b|`. -/
 @[simp]
 theorem MeasureTheory.Measure.lpNorm_id_exponent_top_restrict_Ioo (μ : Measure ℝ)
     [μ.IsOpenPosMeasure] {a b : ℝ} (hab : a < b) :
     lpNorm (id : ℝ → ℝ) ∞ (μ.restrict (Set.Ioo a b)) = max |a| |b| := by
-  rw [← toReal_eLpNorm, eLpNorm_exponent_top continuous_id.aestronglyMeasurable,
-    eLpNormEssSup_eq_essSup_eNorm]
-  simp only [id_eq]
-  rw [TauCeti.essSup_eq_iSup_support _ continuous_eNorm.lowerSemicontinuous Measure.support_mem_ae,
-    Measure.support_restrict_of_isOpen μ isOpen_Ioo, closure_Ioo hab.ne]
-  have hsup : (⨆ x ∈ Set.Icc a b, ‖x‖ₑ) = ENNReal.ofReal (max |a| |b|) := by
-    refine le_antisymm (iSup₂_le fun x hx => ?_) ?_
-    · rw [Real.eNorm_eq_ofReal_abs]
-      exact ENNReal.ofReal_le_ofReal (abs_le_max_abs_abs hx.1 hx.2)
-    · rw [ENNReal.ofReal_max]
-      exact max_le
-        (le_iSup₂_of_le a (Set.left_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs a).ge)
-        (le_iSup₂_of_le b (Set.right_mem_Icc.2 hab.le) (Real.eNorm_eq_ofReal_abs b).ge)
-  rw [hsup, ENNReal.toReal_ofReal (le_max_of_le_left (abs_nonneg a))]
+  rw [← toReal_eLpNorm, eLpNorm_id_exponent_top_restrict_Ioo μ hab,
+    ENNReal.toReal_ofReal (le_max_of_le_left (abs_nonneg a))]

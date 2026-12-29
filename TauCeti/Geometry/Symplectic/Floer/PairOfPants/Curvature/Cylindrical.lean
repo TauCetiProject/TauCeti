@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Cutoff
 
@@ -19,9 +20,9 @@ three ends `q`, for period-one `C¹` Hamiltonians `H_q`. This covers the pair-of
 `S`, such as those used to achieve transversality. Beyond the height `max T₀ 2`, `K` agrees with
 the pair-of-pants perturbation, whose curvature vanishes there. So the curvature `R_K` is supported
 over a compact part of `S`. Along a continuous map it is therefore integrable, and its integral is
-bounded uniformly over all maps `u : S → Q` into a compact set `Q ⊆ M`. Without a sign condition on
-`K` this is what bounds the energy of the solutions of the Floer equation in terms of their
-asymptotic orbits.
+bounded, uniformly over all maps `u : S → M` with values in a given compact set. Without a sign
+condition on `K` this is what bounds the energy of the solutions of the Floer equation in terms of
+their asymptotic orbits.
 
 The module `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore` bounds the curvature of
 families of perturbations of the pair-of-pants perturbation which are supported where it vanishes.
@@ -37,12 +38,18 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `hamiltonianCurvature_eq_zero_of_eq_smul_endAngularForm`: the curvature vanishes far out on the
   ends.
-* `IsNondegenerate.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm`: the curvature is
-  integrable over `S` along a continuous map.
-* `IsNondegenerate.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm`: the
-  uniform bound on the integrated curvature.
-* `IsNondegenerate.exists_forall_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm`:
-  the bound for a compact family of perturbations, uniform over the family.
+
+In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
+
+* `integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm`: the curvature is integrable over
+  `S` along a continuous map.
+* `exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm`: the uniform bound on
+  the integrated curvature, over the maps with values in a compact set.
+* `exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact`: the bound
+  for a compact family of perturbations, uniform over the family.
+
+The namespace `TauCeti.SymplecticForm` has the integrability and the bound for one perturbation for
+a symplectic vector space, which are the case of a constant form.
 
 ## References
 
@@ -133,10 +140,10 @@ theorem integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (hω : ω.Is
 /-- **The integrated curvature of a compact family is uniformly bounded.** Let `K_p` be
 perturbations, with values in the functions on a manifold `M`, which are `C¹` jointly in a parameter
 `p` and a point of `S × M`. Let `A` be a compact set of parameters and suppose that for `p ∈ A` the
-perturbation `K_p` is `H_{p,q}(t) dt` beyond one height `T₀` on every end `q`. Let `Q ⊆ M` be
-compact. The integral over `S` of the curvature of `K_p` along a map `u : S → Q` is bounded by a
-constant which depends neither on `p ∈ A` nor on `u`. -/
-theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+perturbation `K_p` is `H_{p,q}(t) dt` beyond one height `T₀` on every end `q`. Let `Q` be a compact
+subset of `M`. The integral over `S` of the curvature of `K_p` along a map `u : S → M` with values
+in `Q` is bounded by a constant which depends neither on `p ∈ A` nor on `u`. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact
     (hω : ω.IsNondegenerate) {E' G' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
     [TopologicalSpace G'] {I' : ModelWithCorners ℝ E' G'} [TopologicalSpace N] [ChartedSpace G' N]
     [IsManifold I' 1 N] {K : N → ℂ → M → ℂ →L[ℝ] ℝ} {H : N → Puncture → ℝ → M → ℝ}
@@ -198,8 +205,9 @@ theorem exists_forall_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngu
 
 /-- **The integrated curvature is uniformly bounded.** Let `K` be a `C¹` perturbation, with values
 in the functions on a manifold `M`, which is `H_q(t) dt` beyond some height on every end `q`, and
-let `Q ⊆ M` be compact. The integral over `S` of its curvature along a map `u : S → Q` is bounded by
-a constant which does not depend on `u`. -/
+let `Q` be a compact subset of `M`. The integral over `S` of its curvature along a map `u : S → M`
+with values in `Q` is bounded by a constant which does not depend on `u`. If `M` is compact, `Q` can
+be all of `M`. -/
 theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
     (hω : ω.IsNondegenerate)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
@@ -215,7 +223,7 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C := by
   obtain ⟨C, hC, h⟩ :=
-    hω.exists_forall_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+    hω.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact
       (I' := 𝓘(ℝ)) (K := fun _ : ℝ ↦ K) (H := fun _ ↦ H)
       (fun p z hz x v ↦ (hK z hz x v).comp ((p, z), x)
         (contMDiff_fst.snd.prodMk contMDiff_snd).contMDiffAt)
@@ -225,5 +233,57 @@ theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
 end IsNondegenerate
 
 end SmoothTwoForm
+
+/-! ### Targets in a symplectic vector space -/
+
+namespace SymplecticForm
+
+open Floer
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
+
+/-- **The curvature is integrable over the pair of pants**, along a map to a symplectic vector space
+which is continuous on `S`, for a `C¹` perturbation which is `H_q(t) dt` beyond some height on every
+end `q`. -/
+theorem integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (ω : SymplecticForm V)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
+      ContDiffAt ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) {u : ℝ × ℝ → V}
+    (hu : ContinuousOn u thricePuncturedSphereReal) :
+    IntegrableOn (fun z ↦ ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      thricePuncturedSphereReal := by
+  simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
+    |>.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ contMDiffAt_prod_modelWithCornersSelf_iff.2 (hK z hz x v).contMDiffAt) hKH hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hu
+
+/-- **The integrated curvature is uniformly bounded over a compact set.** Let `K` be a `C¹`
+perturbation, with values in the functions on a symplectic vector space `V`, which is `H_q(t) dt`
+beyond some height on every end `q`, and let `Q` be a compact subset of `V`. The integral over `S`
+of its curvature along a map `u : S → V` with values in `Q` is bounded by a constant which does not
+depend on `u`. -/
+theorem exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+    (ω : SymplecticForm V)
+    (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
+      ContDiffAt ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
+    {Q : Set V} (hQ : IsCompact Q) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ℝ × ℝ → V, MapsTo u thricePuncturedSphereReal Q →
+      |∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)| ≤ C := by
+  simpa only [hamiltonianCurvature_constSmooth] using (isNondegenerate_constSmooth ω)
+    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+      (fun z hz x v ↦ contMDiffAt_prod_modelWithCornersSelf_iff.2 (hK z hz x v).contMDiffAt) hKH hH
+      (fun q ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs q).contMDiff) hQ
+
+end SymplecticForm
 
 end TauCeti

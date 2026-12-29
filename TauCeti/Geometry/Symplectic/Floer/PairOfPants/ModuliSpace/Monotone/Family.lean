@@ -130,7 +130,7 @@ theorem exists_forall_setIntegral_floerEnergyDensity_le_of_index_le_of_isCompact
           (fun z x ↦ K p (equivRealProdCLM.symm z) x Complex.I) u z ≤ C := by
   intro μ
   obtain ⟨B, -, hB⟩ := hσ.isNondegenerate
-    |>.exists_forall_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm
+    |>.exists_abs_setIntegral_hamiltonianCurvature_le_of_eq_smul_endAngularForm_of_isCompact
       (H := fun _ ↦ H) (fun p z hz x v ↦ (hK p z hz x v).of_le (by simp)) hA hKH (fun _ _ ↦ hH)
       (fun _ _ q ↦ (hHs q).of_le (by simp)) isCompact_univ
   obtain ⟨C, hC⟩ := exists_forall_setIntegral_floerEnergyDensity_le_of_index_le_of_family
