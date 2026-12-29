@@ -17,18 +17,19 @@ import TauCeti.Topology.Order.OrderClosed
 /-!
 # Gelfand and Hilbert numbers of the inclusion `ℓ¹ → ℓ∞`
 
-Let `I : ℓ¹(ι) → ℓ∞(ι)` be the inclusion over `𝕜 = ℝ` or `ℂ`, for an infinite index type `ι`. Then
-for every `n`
+Let `I : ℓ¹(ι) → ℓ∞(ι)` be the inclusion, over a nontrivially normed field `𝕜`. Then for every `n`
 
-* `1 / 2 ≤ cₙ(I) ≤ 1`, and
-* `hₙ(I) = 1 / (n + 1)`, which holds as soon as `ι` has at least `n + 1` elements.
+* `cₙ(I) ≤ 1`, for every index type `ι`;
+* `1 / 2 ≤ cₙ(I)`, if `𝕜` is locally compact and `ι` is infinite;
+* `hₙ(I) = 1 / (n + 1)`, if `𝕜 = ℝ` or `ℂ` and `ι` has at least `n + 1` elements.
 
-Hence `(n + 1) / 2 * hₙ(I) ≤ cₙ(I) ≤ aₙ(I)`. The general upper bound `aₙ(T) ≤ e (n + 1) hₙ(T)`
+Hence `(n + 1) / 2 * hₙ(I) ≤ cₙ(I) ≤ aₙ(I)` for `𝕜 = ℝ` or `ℂ` and `ι` infinite. The general
+upper bound `aₙ(T) ≤ e (n + 1) hₙ(T)`
 (`ContinuousLinearMap.singularValue_le_exp_mul_hilbertNumber`) therefore has the right order: no
 bound `aₙ(T) ≤ φ(n) hₙ(T)` with `φ(n) = o(n)` holds for all operators.
 
-For the Gelfand numbers, every subspace of `ℓ¹` of finite codimension contains a vector with `ℓ¹`
-norm close to `2` and a coordinate of norm close to `1`
+For the lower bound on the Gelfand numbers, every subspace of `ℓ¹` of finite codimension contains,
+for every `ε > 0`, a vector of `ℓ¹` norm at most `2 + ε` with a coordinate of norm at least `1 - ε`
 (`lp.exists_mem_norm_le_two_add_and_one_sub_le_norm_apply`).
 
 For the Hilbert numbers, a compression `B ∘ I ∘ A` with `A : ℓ² → ℓ¹` and `B : ℓ∞ → ℓ²` factors

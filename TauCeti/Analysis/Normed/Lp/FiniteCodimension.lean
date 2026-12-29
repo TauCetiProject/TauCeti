@@ -15,9 +15,9 @@ import TauCeti.Analysis.Normed.Operator.Compact.Basic
 # Subspaces of `ℓ¹` of finite codimension
 
 Let `M` be a subspace of `ℓ¹(ι, 𝕜)` of finite codimension, for an infinite index type `ι` and a
-locally compact field `𝕜`. Then `M` contains vectors of `ℓ¹` norm close to `2` with a coordinate of
-norm close to `1`. So the inclusion of `M`, with the `ℓ¹` norm, into `ℓ∞` has norm at least `1 / 2`,
-however large the codimension is.
+locally compact nontrivially normed field `𝕜`. Then `M` contains, for every `ε > 0`, a vector of
+`ℓ¹` norm at most `2 + ε` with a coordinate of norm at least `1 - ε`. So the inclusion of `M`, with
+the `ℓ¹` norm, into `ℓ∞` has norm at least `1 / 2`, however large the codimension is.
 
 For the proof, the images of the coordinate vectors `eₖ` in the finite-dimensional quotient of `ℓ¹`
 by the closure of `M` are bounded, so two of them, those of `eₖ` and `eₗ`, are as close as we like.
