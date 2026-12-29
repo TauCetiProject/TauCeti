@@ -39,6 +39,9 @@ is determined up to equivalence by its character.
 
 ## Main results
 
+* `Representation.exists_equiv_contRepresentation_of_continuous`: a finite-dimensional
+  representation with continuous matrix coefficients has an operator-norm continuous model on a
+  Euclidean space.
 * `Representation.isSemisimpleRepresentation_of_continuous`: a finite-dimensional representation
   of a compact group with continuous matrix coefficients is semisimple.
 * `ContRepresentation.isSemisimpleRepresentation_of_continuous`: so is a representation on a
@@ -59,6 +62,29 @@ open ContRepresentation
 
 namespace Representation
 
+/-- **A continuous Euclidean model.** A finite-dimensional representation whose matrix coefficients
+`g ↦ f (ρ g v)` are continuous is transported by a linear equivalence to an operator-norm continuous
+representation on a Euclidean space. -/
+theorem exists_equiv_contRepresentation_of_continuous {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G]
+    [TopologicalSpace G] [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V]
+    (ρ : Representation 𝕜 G V)
+    (hρ : ∀ (f : Module.Dual 𝕜 V) (v : V), Continuous fun g => f (ρ g v)) :
+    ∃ (T : V ≃ₗ[𝕜] EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)))
+      (π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)))),
+      Continuous π ∧ ∀ g v, π g (T v) = T (ρ g v) := by
+  let b := Module.finBasis 𝕜 V
+  let T : V ≃ₗ[𝕜] EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)) :=
+    b.equivFun.trans (EuclideanSpace.equiv _ 𝕜).symm.toLinearEquiv
+  let π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V))) := .ofMonoidHom
+    { toFun g := LinearMap.toContinuousLinearMap (T.conj (ρ g))
+      map_one' := by ext; simp
+      map_mul' g h := by ext; simp }
+  refine ⟨T, π, continuous_clm_apply.mpr fun y => ?_, fun g v =>
+    -- `π g` is `T ∘ ρ g ∘ T⁻¹` by definition.
+    congrArg (fun w => T (ρ g w)) (T.symm_apply_apply v)⟩
+  refine (EuclideanSpace.equiv _ 𝕜).symm.continuous.comp (continuous_pi fun i => ?_)
+  exact hρ (b.coord i) (T.symm y)
+
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V]
 
@@ -68,21 +94,7 @@ subrepresentation has an invariant complement. -/
 theorem isSemisimpleRepresentation_of_continuous (ρ : Representation 𝕜 G V)
     (hρ : ∀ (f : Module.Dual 𝕜 V) (v : V), Continuous fun g => f (ρ g v)) :
     ρ.IsSemisimpleRepresentation := by
-  let b := Module.finBasis 𝕜 V
-  -- Transport `ρ` to a continuous representation on a Euclidean space along the basis `b`.
-  let T : V ≃ₗ[𝕜] EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V)) :=
-    b.equivFun.trans (EuclideanSpace.equiv _ 𝕜).symm.toLinearEquiv
-  let π : ContRepresentation 𝕜 G (EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 V))) := .ofMonoidHom
-    { toFun g := LinearMap.toContinuousLinearMap (T.conj (ρ g))
-      map_one' := by ext; simp
-      map_mul' g h := by ext; simp }
-  have hπT (g : G) (v : V) : π g (T v) = T (ρ g v) :=
-    -- `π g` is `T ∘ ρ g ∘ T⁻¹` by definition.
-    congrArg (fun w => T (ρ g w)) (T.symm_apply_apply v)
-  have hπ : Continuous π := by
-    refine continuous_clm_apply.mpr fun y => ?_
-    refine (EuclideanSpace.equiv _ 𝕜).symm.continuous.comp (continuous_pi fun i => ?_)
-    exact hρ (b.coord i) (T.symm y)
+  obtain ⟨T, π, hπ, hπT⟩ := exists_equiv_contRepresentation_of_continuous ρ hρ
   obtain ⟨e, he⟩ := exists_isUnitary_congr π hπ
   -- The composite equivalence intertwines `ρ` with the unitary model `e.congr π`.
   let T' := T.trans (e : _ ≃L[𝕜] _).toLinearEquiv

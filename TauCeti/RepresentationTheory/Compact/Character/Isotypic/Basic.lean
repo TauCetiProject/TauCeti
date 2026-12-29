@@ -43,6 +43,9 @@ Mathlib's `isotypicComponent` of type `sigma`.
 * `ContRepresentation.isotypicKernel_eq_of_equiv`,
   `ContRepresentation.isotypicProjector_eq_of_equiv`: kernel and projector depend on `sigma` only
   through its isomorphism type.
+* `ContRepresentation.integratedOperator_isotypicKernel_self`,
+  `ContRepresentation.integratedOperator_isotypicKernel_eq_zero`: the kernel of an irreducible acts
+  as the identity on it and as zero on every inequivalent irreducible.
 * `ContRepresentation.isotypicProjector_apply_subtype_of_equiv`: the projector is the identity on
   an irreducible subrepresentation of `rho` of the selected isomorphism type.
 * `ContRepresentation.isotypicProjector_apply_subtype_of_not_equiv`: it vanishes on an irreducible
@@ -116,6 +119,12 @@ theorem isotypicKernel_apply (sigma : ContRepresentation k G W) (hsigma : Contin
     isotypicKernel sigma hsigma g =
       (Module.finrank k W : k) * star (character sigma hsigma g) := by
   simp only [isotypicKernel, smul_apply, ContinuousMap.star_apply, smul_eq_mul]
+
+/-- The isotypic kernel as a scalar multiple of the conjugate character. -/
+theorem isotypicKernel_eq_smul_star_character (sigma : ContRepresentation k G W)
+    (hsigma : Continuous sigma) :
+    isotypicKernel sigma hsigma = (Module.finrank k W : k) • star (character sigma hsigma) :=
+  (rfl)
 
 -- Not `@[simp]`: `isotypicKernel_apply` above already rewrites the left-hand side to
 -- `↑(Module.finrank k W) * star (character sigma hsigma (h * g * h⁻¹))`, and the character is then
@@ -232,6 +241,17 @@ theorem isotypicProjector_eq_of_equiv {sigma : ContRepresentation k G W}
   ext v
   simp only [toContinuousLinearMap_isotypicProjector, isotypicKernel_eq_of_equiv hsigma htau e]
 
+/-- **The isotypic kernel of an irreducible acts as zero on every inequivalent irreducible.** -/
+theorem integratedOperator_isotypicKernel_eq_zero
+    (hirrRho : Representation.IsIrreducible rho.toRepresentation)
+    (sigma : ContRepresentation k G W) (hsigma : Continuous sigma)
+    (hirr : Representation.IsIrreducible sigma.toRepresentation)
+    (hne : IsEmpty (_root_.ContRepresentation.Equiv rho sigma)) :
+    integratedOperator rho hrho (isotypicKernel sigma hsigma) = 0 := by
+  rw [isotypicKernel, integratedOperator_smul,
+    integratedOperator_star_character_eq_zero sigma hsigma rho hrho
+      fun phi ↦ by simp [eq_zero_of_isEmpty_equiv hirrRho hirr hne phi], smul_zero]
+
 /-- **The isotypic projector is computed blockwise.** On an invariant subspace `tau` of `rho` the
 projector is the integrated action of the same kernel on the restricted representation, read back
 through the inclusion; this is naturality of integration applied to the inclusion of `tau`. -/
@@ -268,6 +288,13 @@ private theorem isotypicProjector_apply_coe (sigma : ContRepresentation k G W)
 
 variable [IsAlgClosed k]
 
+/-- **The isotypic kernel of an irreducible acts as the identity on it.** -/
+theorem integratedOperator_isotypicKernel_self
+    (hirrRho : Representation.IsIrreducible rho.toRepresentation) :
+    integratedOperator rho hrho (isotypicKernel rho hrho) = ContinuousLinearMap.id k V := by
+  rw [isotypicKernel, integratedOperator_smul,
+    finrank_smul_integratedOperator_star_character_self rho hrho hirrRho]
+
 /-- **The isotypic projector is the identity on every equivalent irreducible block.** -/
 theorem isotypicProjector_apply_subtype_of_equiv
     (sigma : ContRepresentation k G W) (hsigma : Continuous sigma)
@@ -291,8 +318,7 @@ theorem isotypicProjector_apply_subtype_of_equiv
     isotypicKernel_eq_of_equiv hTau hsigma phi
   have hblock : integratedOperator rhoTau hTau (isotypicKernel sigma hsigma) =
       ContinuousLinearMap.id k tau.toSubmodule := by
-    rw [← hkernel, isotypicKernel, integratedOperator_smul,
-      finrank_smul_integratedOperator_star_character_self rhoTau hTau hirrTau]
+    rw [← hkernel, integratedOperator_isotypicKernel_self rhoTau hTau hirrTau]
   rw [isotypicProjector_apply_coe rho hrho sigma hsigma hblock, ContinuousLinearMap.id_apply]
 
 /-- The isotypic projector fixes every vector in the selected isotypic component. -/
@@ -368,13 +394,8 @@ theorem isotypicProjector_apply_subtype_of_not_equiv
         exact phi'
       exact hne.false (tau.asModuleEquivAsSubmodule.symm.trans
         (Representation.asModuleLinearEquivOfEquiv phi'))⟩
-  have hzero : integratedOperator rhoTau hTau (star (character sigma hsigma)) = 0 :=
-    integratedOperator_star_character_eq_zero sigma hsigma rhoTau hTau
-      fun phi ↦ by
-        simpa using congrArg ContIntertwiningMap.toContinuousLinearMap
-          (eq_zero_of_isEmpty_equiv hirrTau hirr hempty phi)
-  have hblock : integratedOperator rhoTau hTau (isotypicKernel sigma hsigma) = 0 := by
-    rw [isotypicKernel, integratedOperator_smul, hzero, smul_zero]
+  have hblock : integratedOperator rhoTau hTau (isotypicKernel sigma hsigma) = 0 :=
+    integratedOperator_isotypicKernel_eq_zero rhoTau hTau hirrTau sigma hsigma hirr hempty
   rw [isotypicProjector_apply_coe rho hrho sigma hsigma hblock, zero_apply,
     ZeroMemClass.coe_zero]
 

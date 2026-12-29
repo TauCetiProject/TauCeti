@@ -619,21 +619,9 @@ private theorem convolutionOperator_matrixCoeffLp (model : IrrepModel 𝕜 G) (k
     convolutionOperator k (ContRepresentation.matrixCoeffLp model.rep model.continuous_rep v w)
       = ContRepresentation.matrixCoeffLp model.rep model.continuous_rep v
           (ContRepresentation.integratedOperator model.rep model.continuous_rep k w) := by
-  have hint : Integrable (fun g : G => k g • model.rep g w) (haarProb G) :=
-    integrable_continuousMap G ⟨fun g => k g • model.rep g w,
-      k.continuous.smul (model.continuous_rep.clm_apply continuous_const)⟩
   rw [ContRepresentation.matrixCoeffLp_def, convolutionOperator_apply,
-    ContRepresentation.matrixCoeffLp_def]
-  congr 1
-  ext x
-  rw [convolutionCLM_toLp_apply, ContRepresentation.matrixCoeff_apply,
-    ContRepresentation.integratedOperator_apply, ← integral_inner hint]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-  -- `integral_congr_ae` leaves the two integrands applied but unreduced.
-  beta_reduce
-  have hmul : model.rep (z⁻¹ * x) v = model.rep z⁻¹ (model.rep x v) := by simp [map_mul]
-  rw [ContRepresentation.matrixCoeff_apply, hmul, inner_smul_right,
-    model.isUnitary.inner_map_left z⁻¹ (model.rep x v) w, inv_inv]
+    ContRepresentation.matrixCoeffLp_def,
+    ContRepresentation.convolutionCLM_toLp_matrixCoeff model.continuous_rep model.isUnitary]
 
 /-- **The character averaging operator of the `π`-block**: convolution against the kernel
 `dim V_π · conj χ_π`.

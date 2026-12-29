@@ -8,9 +8,8 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import Mathlib.RepresentationTheory.Semisimple
-import TauCeti.RepresentationTheory.Compact.Semisimple
+public import TauCeti.RepresentationTheory.Compact.ContinuousGFinite
 import TauCeti.RepresentationTheory.GKModule.Subquotient
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Compatible modules for a compact group
@@ -25,6 +24,8 @@ of a finitely generated admissible compatible module are admissible.
 
 ## Main statements
 
+* `TauCeti.GKModule.IsCompatible.isContinuousGFinite`: the action of `K` on a compatible
+  `(𝔤, K)`-module is continuous and locally finite.
 * `TauCeti.GKModule.IsCompatible.isSemisimpleRepresentation`: the action of a compact Lie group `K`
   on a compatible `(𝔤, K)`-module is semisimple.
 * `TauCeti.GKModule.IsCompatible.hasFiniteMultiplicities_quotient`: a quotient of an admissible
@@ -55,22 +56,17 @@ variable {k 𝔤 : Type*} [RCLike k] [LieRing 𝔤] [LieAlgebra k 𝔤] [Module 
   {Ad : Representation k K 𝔤} [Ad.IsLieAction] {V : Type*} [AddCommGroup V] [Module k V]
   [LieRingModule 𝔤 V] [LieModule k 𝔤 V] {M : GKModule Ad V} {ι : GroupLieAlgebra I K →ₗ[ℝ] 𝔤}
 
+omit [IsTopologicalGroup K] [CompactSpace K] in
+/-- The action of `K` on a compatible `(𝔤, K)`-module is continuous and locally finite. -/
+theorem isContinuousGFinite (hM : M.IsCompatible ι) : M.ρ.IsContinuousGFinite where
+  isGFinite := M.isGFinite
+  continuous_dual_apply f v := (hM.contMDiff f v).continuous
+
 /-- **The action of a compact Lie group `K` on a compatible `(𝔤, K)`-module is semisimple**: every
 `K`-stable subspace has a `K`-stable complement. -/
 theorem isSemisimpleRepresentation (hM : M.IsCompatible ι) :
-    M.ρ.IsSemisimpleRepresentation := by
-  refine isSemisimpleRepresentation_of_iSup_eq_top (σ := M.ρ.cyclicSubrepresentation)
-    (fun v ↦ ?_) (eq_top_iff.2 fun v _ ↦
-      Submodule.mem_iSup_of_mem v (M.ρ.mem_cyclicSubrepresentation_self v))
-  have : FiniteDimensional k (M.ρ.cyclicSubrepresentation v).toSubmodule := by
-    rw [toSubmodule_cyclicSubrepresentation]
-    exact (isGFinite_iff _ _).1 (M.isGFinite v)
-  refine isSemisimpleRepresentation_of_continuous _ fun f w ↦ ?_
-  -- Extend the functional `f` from the subspace to `V`.
-  obtain ⟨F, hF⟩ := LinearMap.exists_extend f
-  refine (hM.contMDiff F w).continuous.congr fun g ↦ ?_
-  rw [← hF, LinearMap.comp_apply, Submodule.subtype_apply,
-    Subrepresentation.coe_toRepresentation_apply]
+    M.ρ.IsSemisimpleRepresentation :=
+  hM.isContinuousGFinite.isSemisimpleRepresentation
 
 /-- A quotient of an admissible compatible `(𝔤, K)`-module, for a compact Lie group `K`, is
 admissible. -/
