@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.Algebra.Monoid
+import TauCeti.LinearAlgebra.Basis.Span.Extend
 import TauCeti.Topology.Algebra.Group.Connected
 
 /-!
@@ -16,12 +17,14 @@ import TauCeti.Topology.Algebra.Group.Connected
 For a family of curves `c i` in a Lie group `G`, indexed by a finite linear order, this file studies
 the product `t ↦ c i₁ (t i₁) * ⋯ * c iₙ (t iₙ)` of their values at independent times
 (`TauCeti.curveProd`). If every curve passes through `1` at time `0` with velocity `w i`, the
-differential of the product at `0` is `t ↦ ∑ i, t i • w i`. So when the velocities form a basis of
-the Lie algebra, the product gives local coordinates of `G` at the identity. For the one-parameter
-subgroups of a basis these are the coordinates of the second kind `TauCeti.lieExpProd`.
+differential of the product at `0` is `t ↦ ∑ i, t i • w i`. So when the curves are `C¹` and their
+velocities form a basis of the Lie algebra, the product gives local coordinates of `G` at the
+identity. For the one-parameter subgroups of a basis these are the coordinates of the second kind
+`TauCeti.lieExpProd`.
 
-It follows that a subgroup of a preconnected Lie group is the whole group as soon as it contains
-`C¹` curves through `1` whose initial velocities span the Lie algebra.
+It follows that a submonoid of a finite-dimensional preconnected Lie group, in particular a
+subgroup, is the whole group as soon as it contains `C¹` curves through `1` whose initial velocities
+span the Lie algebra.
 
 ## Main definitions
 
@@ -33,10 +36,11 @@ It follows that a subgroup of a preconnected Lie group is the whole group as soo
   axis.
 * `TauCeti.contMDiff_curveProd` and `TauCeti.mdifferentiableAt_curveProd`: regularity.
 * `TauCeti.mfderiv_curveProd_zero_apply`: the differential at zero.
-* `TauCeti.isLocalDiffeomorphAt_curveProd_zero`: when the initial velocities form a basis of the Lie
-  algebra, the product is a local diffeomorphism at zero.
-* `Subgroup.eq_top_of_span_velocity_eq_top`: a subgroup of a preconnected Lie group containing
-  curves through `1` whose velocities span the Lie algebra is the whole group.
+* `TauCeti.isLocalDiffeomorphAt_curveProd_zero`: when the initial velocities of `C^n` curves,
+  `1 ≤ n`, form a basis of the Lie algebra, the product is a `C^n` local diffeomorphism at zero.
+* `Submonoid.eq_top_of_span_velocity_eq_top` and `Subgroup.eq_top_of_span_velocity_eq_top`: a
+  submonoid or subgroup of a finite-dimensional preconnected Lie group containing `C¹` curves
+  through `1` whose velocities span the Lie algebra is the whole group.
 
 ## References
 
@@ -77,12 +81,14 @@ theorem curveProd_mem [Monoid G] {S : Type*} [SetLike S G] [SubmonoidClass S G] 
     exact h i
 
 /-- The ordered product at zero times of curves through `1` is `1`. -/
+@[simp]
 theorem curveProd_zero [Monoid G] [Zero R] {c : ι → R → G} (h₀ : ∀ i, c i 0 = 1) :
     curveProd c 0 = 1 := by
   simp [curveProd_def, h₀]
 
 /-- Along the `i`-th coordinate axis the ordered product of curves through `1` is the curve
 `c i`. -/
+@[simp]
 theorem curveProd_single [Monoid G] [Zero R] {c : ι → R → G} (h₀ : ∀ i, c i 0 = 1) (i : ι)
     (s : R) : curveProd c (Pi.single i s) = c i s := by
   rw [curveProd_def, List.prod_map_eq_pow_single i,
@@ -195,13 +201,14 @@ theorem isLocalDiffeomorphAt_curveProd_zero {𝕜 : Type*} [RCLike 𝕜]
 end Smooth
 
 /-- **Curves whose velocities span the Lie algebra generate a connected Lie group.** Let `U` be a
-subgroup of a preconnected Lie group `G`, not assumed closed. If the Lie algebra of `G` is spanned
-by the initial velocities of `C¹` curves through `1` with values in `U`, then `U = G`. -/
-theorem _root_.Subgroup.eq_top_of_span_velocity_eq_top {𝕜 : Type*} [RCLike 𝕜]
+submonoid of a finite-dimensional preconnected Lie group `G`, not assumed closed. If the Lie algebra
+of `G` is spanned by the initial velocities of `C¹` curves through `1` with values in `U`, then
+`U = G`. -/
+theorem _root_.Submonoid.eq_top_of_span_velocity_eq_top {𝕜 : Type*} [RCLike 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G]
-    [PreconnectedSpace G] {U : Subgroup G} {W : Set (GroupLieAlgebra I G)}
+    [PreconnectedSpace G] {U : Submonoid G} {W : Set (GroupLieAlgebra I G)}
     (hW : Submodule.span 𝕜 W = ⊤)
     (h : ∀ w ∈ W, ∃ c : 𝕜 → G, ContMDiff 𝓘(𝕜, 𝕜) I 1 c ∧ (∀ t, c t ∈ U) ∧ c 0 = 1 ∧
       HasMFDerivAt 𝓘(𝕜, 𝕜) I c 0 ((1 : 𝕜 →L[𝕜] 𝕜).smulRight w)) :
@@ -210,11 +217,7 @@ theorem _root_.Subgroup.eq_top_of_span_velocity_eq_top {𝕜 : Type*} [RCLike �
   -- `GroupLieAlgebra I G` is the model space `E` by definition.
   have : FiniteDimensional 𝕜 (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional 𝕜 E)
   -- Choose a basis inside `W`, and curves in `U` with these velocities.
-  obtain ⟨b, hbW, hspan, hli⟩ := exists_linearIndependent 𝕜 W
-  let v₀ : Module.Basis b 𝕜 (GroupLieAlgebra I G) :=
-    .mk hli (by rw [Subtype.range_coe, hspan, hW])
-  let v := v₀.reindex (v₀.indexEquiv (Module.finBasis 𝕜 _))
-  have hvW (i) : v i ∈ W := hbW (by simp [v, v₀])
+  obtain ⟨v, hvW⟩ := (Module.finBasis 𝕜 _).exists_forall_mem_of_span_eq_top hW
   choose c hc hcU hc₀ hcv using fun i ↦ h (v i) (hvW i)
   -- Their ordered product takes values in `U` and covers a neighbourhood of the identity.
   have hloc := isLocalDiffeomorphAt_curveProd_zero le_rfl v hc₀ hc hcv
@@ -224,7 +227,21 @@ theorem _root_.Subgroup.eq_top_of_span_velocity_eq_top {𝕜 : Type*} [RCLike �
   have hsub : range (curveProd c) ⊆ (U : Set G) := by
     rintro _ ⟨t, rfl⟩
     exact curveProd_mem fun i ↦ hcU i (t i)
-  have hU := Subgroup.closure_eq_top_of_mem_nhds_one (mem_of_superset hnhds hsub)
-  rwa [Subgroup.closure_eq] at hU
+  exact Submonoid.eq_top_of_mem_nhds_one (mem_of_superset hnhds hsub)
+
+/-- **A subgroup containing curves whose velocities span the Lie algebra is the whole group.** This
+is `Submonoid.eq_top_of_span_velocity_eq_top` for a subgroup `U`, not assumed closed, of a
+finite-dimensional preconnected Lie group `G`. -/
+theorem _root_.Subgroup.eq_top_of_span_velocity_eq_top {𝕜 : Type*} [RCLike 𝕜]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+    {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I 1 G]
+    [PreconnectedSpace G] {U : Subgroup G} {W : Set (GroupLieAlgebra I G)}
+    (hW : Submodule.span 𝕜 W = ⊤)
+    (h : ∀ w ∈ W, ∃ c : 𝕜 → G, ContMDiff 𝓘(𝕜, 𝕜) I 1 c ∧ (∀ t, c t ∈ U) ∧ c 0 = 1 ∧
+      HasMFDerivAt 𝓘(𝕜, 𝕜) I c 0 ((1 : 𝕜 →L[𝕜] 𝕜).smulRight w)) :
+    U = ⊤ :=
+  Subgroup.toSubmonoid_injective
+    (Submonoid.eq_top_of_span_velocity_eq_top (U := U.toSubmonoid) hW h)
 
 end TauCeti

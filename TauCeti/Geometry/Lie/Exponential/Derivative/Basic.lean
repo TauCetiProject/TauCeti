@@ -39,8 +39,8 @@ calculation supplies reusable chain rules for functions along translated exponen
   around a fixed group element give a smooth two-parameter map.
 * `hasMFDerivAt_mulInvariantExp_smul_zero`: an exponential line has its generator as initial
   velocity.
-* `hasMFDerivAt_lieExp_smul_zero`: the one-parameter subgroup of a left-invariant derivation has
-  the tangent vector of that derivation as initial velocity.
+* `LeftInvariantDerivation.hasMFDerivAt_lieExp_smul_zero`: the one-parameter subgroup of a
+  left-invariant derivation has the tangent vector of that derivation as initial velocity.
 * `hasMFDerivAt_mulInvariantExp_zero`: the tangent-space exponential has derivative the identity
   at `0`.
 * `forall_mulInvariantExp_smul_eq_one_iff`: an exponential line is constant exactly when its
@@ -438,7 +438,7 @@ variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] [T2Space G]
 
 /-- The one-parameter subgroup of `X` has initial velocity `X`, read in the tangent space at the
 identity. -/
-theorem hasMFDerivAt_lieExp_smul_zero (X : LeftInvariantDerivation I G) :
+theorem LeftInvariantDerivation.hasMFDerivAt_lieExp_smul_zero (X : LeftInvariantDerivation I G) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I (fun t : ℝ ↦ lieExp (I := I) (t • X)) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint X)) := by

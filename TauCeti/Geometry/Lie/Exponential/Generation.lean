@@ -7,6 +7,7 @@ module
 public import TauCeti.Geometry.Lie.Exponential.LocalInverse
 public import TauCeti.Topology.Algebra.Group.Connected
 import TauCeti.Geometry.Lie.CurveProduct
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Generation of a Lie group by its exponential image
@@ -86,15 +87,14 @@ theorem range_lieExp_mem_nhds_one : range (lieExp (I := I) (G := G)) ∈ 𝓝 (1
 theorem closure_biUnion_range_lieExp_smul_eq_top [PreconnectedSpace G]
     {A : Set (LeftInvariantDerivation I G)} (hA : Submodule.span ℝ A = ⊤) :
     Subgroup.closure (⋃ X ∈ A, range fun t : ℝ ↦ lieExp (t • X)) = ⊤ := by
-  let e := (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
-    BoundarylessManifold.isInteriorPoint).toLinearMap
-  have he : LinearMap.range e = ⊤ := LinearEquiv.range _
-  refine Subgroup.eq_top_of_span_velocity_eq_top (I := I) (W := e '' A) ?_ ?_
-  · rw [Submodule.span_image, hA, Submodule.map_top, he]
-  · rintro _ ⟨X, hX, rfl⟩
-    exact ⟨fun t ↦ lieExp (t • X), (contMDiff_lieExp_smul X).of_le (by simp),
-      fun t ↦ Subgroup.subset_closure (mem_biUnion hX ⟨t, rfl⟩), by simp,
-      hasMFDerivAt_lieExp_smul_zero X⟩
+  let e := leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  refine Subgroup.eq_top_of_span_velocity_eq_top (I := I) (W := e '' A)
+    (Submodule.span_image_eq_top_of_surjective (f := e.toLinearMap) hA e.surjective) ?_
+  rintro _ ⟨X, hX, rfl⟩
+  exact ⟨fun t ↦ lieExp (t • X), X.contMDiff_lieExp_smul.of_le (by simp),
+    fun t ↦ Subgroup.subset_closure (mem_biUnion hX ⟨t, rfl⟩), by simp,
+    X.hasMFDerivAt_lieExp_smul_zero⟩
 
 variable [IsTopologicalGroup G]
 

@@ -63,8 +63,8 @@ presentation is modelled on Euclidean space, the model of the Frobenius leaf, in
 * `TauCeti.Lie.ImmersedLieSubgroupData.eq_integralLeafSubgroup_of_range_lieMapToHom_eq`: every
   connected immersed Lie subgroup with differential range `S` is the integral leaf subgroup of `S`.
 * `TauCeti.Lie.ImmersedLieSubgroupData.contMDiff_of_toHom_comp`: connected immersed Lie subgroups
-  are weakly embedded, that is, a `C^n` map into `G` with values in such a subgroup is `C^n` into
-  its intrinsic manifold structure.
+  are weakly embedded, that is, for `n ≤ ∞` a `C^n` map into `G` with values in such a subgroup is
+  `C^n` into its intrinsic manifold structure.
 * `LieSubalgebra.lieSubalgebraOfSubgroup_integralLeafSubgroup`: the Lie algebra of the integral
   leaf subgroup of `S` is `S`.
 * `LieSubalgebra.integralLeafSubgroup_eq_closure_lieExp_image`: the integral leaf subgroup of `S`
@@ -226,7 +226,7 @@ private theorem mem_of_forall_lieExp_smul_mem [T2Space G]
   set c : ℝ → G := fun t ↦ lieExp (t • X)
   let f : ℝ → (integralLeaf S).carrier := fun t ↦ (leafEquiv S).symm ⟨c t, hX t⟩
   have hfc : leafHom S ∘ f = c := funext fun t ↦ leafHom_leafEquiv_symm S ⟨c t, hX t⟩
-  have hc : ContMDiff 𝓘(ℝ, ℝ) I ∞ c := contMDiff_lieExp_smul X
+  have hc : ContMDiff 𝓘(ℝ, ℝ) I ∞ c := X.contMDiff_lieExp_smul
   have hf : ContMDiff 𝓘(ℝ, ℝ) (𝓡 (finrank ℝ S)) ∞ f :=
     contMDiff_of_leafHom_comp S le_rfl (hfc ▸ hc)
   have hf0 : f 0 = 1 := by
@@ -236,7 +236,7 @@ private theorem mem_of_forall_lieExp_smul_mem [T2Space G]
   -- The initial velocity of `c` is the tangent vector of `X` at the identity.
   have hderiv : HasMFDerivAt 𝓘(ℝ, ℝ) I c 0 ((1 : ℝ →L[ℝ] ℝ).smulRight (e X)) := by
     rw [leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
-    exact hasMFDerivAt_lieExp_smul_zero X
+    exact X.hasMFDerivAt_lieExp_smul_zero
   -- Through the lift, the same velocity is the image of a tangent vector of the leaf.
   have hcomp : HasMFDerivAt 𝓘(ℝ, ℝ) I c 0
       ((mfderiv (𝓡 (finrank ℝ S)) I (leafHom S) 1).comp

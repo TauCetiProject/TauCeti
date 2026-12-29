@@ -19,8 +19,8 @@ ordered product of curves.
 
 ## Main results
 
-* `lieExpProd_def`: the product of the one-parameter subgroups at the given times.
-* `lieExpProd_eq_curveProd`: it is an ordered product of curves.
+* `lieExpProd_eq_curveProd`: the product is the ordered product of the one-parameter subgroups.
+* `lieExpProd_def`: its value at the given times.
 * `lieExpProd_mem`: a submonoid containing every factor contains the product.
 * `lieExpProd_zero` and `lieExpProd_single`: evaluation at zero and on a coordinate axis.
 * `contMDiff_lieExpProd`: the product is smooth for any ordered family.
@@ -56,38 +56,38 @@ one-parameter subgroups of `v`, with the indices `i₁ < ⋯ < iₙ` in increasi
 times `t`. When `v` is a basis it gives local coordinates of the second kind at the identity
 (`Module.Basis.isLocalDiffeomorphAt_lieExpProd_zero`). -/
 noncomputable def lieExpProd (v : ι → LeftInvariantDerivation I G) (t : ι → ℝ) : G :=
-  ((Finset.univ.sort (· ≤ ·)).map fun i ↦ lieExp (t i • v i)).prod
+  curveProd (fun i (s : ℝ) ↦ lieExp (s • v i)) t
+
+/-- The ordered exponential product is the ordered product of the one-parameter subgroups; the body
+of `lieExpProd` is not exposed to importing modules. -/
+theorem lieExpProd_eq_curveProd (v : ι → LeftInvariantDerivation I G) :
+    lieExpProd v = curveProd fun i (s : ℝ) ↦ lieExp (s • v i) :=
+  (rfl)
 
 /-- The ordered exponential product at `t` is the product of the factors `lieExp (t i • v i)` in
-increasing order of `i`; the body of `lieExpProd` is not exposed to importing modules. -/
+increasing order of `i`. -/
 theorem lieExpProd_def (v : ι → LeftInvariantDerivation I G) (t : ι → ℝ) :
-    lieExpProd v t = ((Finset.univ.sort (· ≤ ·)).map fun i ↦ lieExp (t i • v i)).prod :=
-  (rfl)
+    lieExpProd v t = ((Finset.univ.sort (· ≤ ·)).map fun i ↦ lieExp (t i • v i)).prod := by
+  rw [lieExpProd_eq_curveProd, curveProd_def]
 
 /-- A submonoid containing each factor `lieExp (t i • v i)` contains their ordered product. -/
 theorem lieExpProd_mem {S : Type*} [SetLike S G] [SubmonoidClass S G] {s : S}
     {v : ι → LeftInvariantDerivation I G} {t : ι → ℝ}
     (h : ∀ i, lieExp (t i • v i) ∈ s) : lieExpProd v t ∈ s := by
-  rw [lieExpProd_def]
-  exact list_prod_mem fun _ hg ↦ by
-    obtain ⟨i, -, rfl⟩ := List.mem_map.mp hg
-    exact h i
-
-/-- The ordered exponential product is the ordered product of the one-parameter subgroups. -/
-theorem lieExpProd_eq_curveProd (v : ι → LeftInvariantDerivation I G) :
-    lieExpProd v = curveProd fun i (s : ℝ) ↦ lieExp (s • v i) :=
-  funext fun t ↦ (lieExpProd_def v t).trans
-    (curveProd_def (fun i (s : ℝ) ↦ lieExp (s • v i)) t).symm
+  rw [lieExpProd_eq_curveProd]
+  exact curveProd_mem h
 
 /-- The ordered exponential product at zero times is the identity. -/
 @[simp] theorem lieExpProd_zero (v : ι → LeftInvariantDerivation I G) :
-    lieExpProd v 0 = 1 := by simp [lieExpProd_def]
+    lieExpProd v 0 = 1 := by
+  rw [lieExpProd_eq_curveProd]
+  exact curveProd_zero fun i ↦ by simp
 
 /-- The product of the given one-parameter subgroups is smooth in the time coordinates. -/
 theorem contMDiff_lieExpProd (v : ι → LeftInvariantDerivation I G) :
     ContMDiff 𝓘(ℝ, ι → ℝ) I ∞ (lieExpProd v) := by
   rw [lieExpProd_eq_curveProd]
-  exact contMDiff_curveProd fun i ↦ contMDiff_lieExp_smul (v i)
+  exact contMDiff_curveProd fun i ↦ (v i).contMDiff_lieExp_smul
 
 /-- Along the `i`-th coordinate axis the product is the one-parameter subgroup of `v i`. -/
 @[simp]
@@ -106,7 +106,7 @@ theorem mfderiv_lieExpProd_zero_apply (v : ι → LeftInvariantDerivation I G) (
   refine (mfderiv_curveProd_zero_apply (c := fun i (s : ℝ) ↦ lieExp (s • v i))
     (w := fun i ↦ leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint (v i)) (fun i ↦ by simp)
-    (fun i ↦ hasMFDerivAt_lieExp_smul_zero (v i)) t).trans ?_
+    (fun i ↦ (v i).hasMFDerivAt_lieExp_smul_zero) t).trans ?_
   exact ((map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ map_smul _ (t i) (v i))).symm
 
 /-- An ordered basis of the Lie algebra gives local coordinates of the second kind at the
@@ -118,8 +118,8 @@ theorem _root_.Module.Basis.isLocalDiffeomorphAt_lieExpProd_zero
   refine isLocalDiffeomorphAt_curveProd_zero (by simp)
     (v.map (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
       BoundarylessManifold.isInteriorPoint))
-    (fun i ↦ by simp) (fun i ↦ contMDiff_lieExp_smul (v i)) fun i ↦ ?_
+    (fun i ↦ by simp) (fun i ↦ (v i).contMDiff_lieExp_smul) fun i ↦ ?_
   rw [Module.Basis.map_apply]
-  exact hasMFDerivAt_lieExp_smul_zero (v i)
+  exact (v i).hasMFDerivAt_lieExp_smul_zero
 
 end TauCeti

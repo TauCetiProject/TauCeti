@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Correspondence
 public import TauCeti.Geometry.Manifold.PiecewisePath
-import Mathlib.Analysis.Calculus.Deriv.Slope
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Subalgebra.LieSpan
+import TauCeti.Analysis.Calculus.Deriv.Submodule
 import TauCeti.Geometry.Lie.Adjoint.Infinitesimal
 import TauCeti.Geometry.Lie.CurveProduct
 import TauCeti.Geometry.Manifold.ContMDiff.Curve
@@ -22,7 +23,7 @@ Let `K` be a subgroup of a second-countable finite-dimensional real Lie group `G
 closed. If every element of `K` is joined to `1` by a piecewise `C¹` arc of `G` which stays in `K`,
 then `K` is a connected immersed Lie subgroup of `G`
 (`TauCeti.Lie.isImmersedLieSubgroup_of_forall_exists_isPiecewiseContMDiffOn`). Conversely the
-elements of a connected immersed Lie subgroup are joined to `1` by such arcs, even by `C¹` curves
+elements of a connected immersed Lie subgroup are joined to `1` by such arcs, even by smooth curves
 defined on all of `ℝ`. The arcs are arcs of the manifold `G`: nothing is assumed about a topology
 on `K`.
 
@@ -40,12 +41,14 @@ The proof studies the set `V` of the initial velocities of the `C¹` curves thro
 
 It follows that the span of `V` is the Lie algebra `TauCeti.Lie.lieSubalgebraOfSubgroup K`, and even
 that `V` is this Lie algebra: a tangent vector at `1` is the initial velocity of a `C¹` curve in `K`
-exactly when its one-parameter subgroup lies in `K`.
+exactly when its one-parameter subgroup lies in `K`. Since one-parameter subgroups are smooth, `C^n`
+curves with `1 ≤ n ≤ ∞` have the same initial velocities.
 
 ## Main results
 
 * `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_iff_exists_contMDiff`: the Lie algebra of an arbitrary
-  subgroup `K` consists of the initial velocities of the `C¹` curves through `1` in `K`.
+  subgroup `K` consists of the initial velocities of the `C^n` curves through `1` in `K`, for every
+  `1 ≤ n ≤ ∞`.
 * `TauCeti.Lie.mem_integralLeafSubgroup_lieSubalgebraOfSubgroup_of_contMDiff`: a `C¹` curve through
   `1` in `K` stays in the largest connected immersed Lie subgroup contained in `K`; the version for
   piecewise `C¹` arcs is
@@ -53,8 +56,8 @@ exactly when its one-parameter subgroup lies in `K`.
 * `TauCeti.Lie.isImmersedLieSubgroup_of_forall_exists_isPiecewiseContMDiffOn`: a subgroup connected
   by piecewise `C¹` arcs is a connected immersed Lie subgroup.
 * `TauCeti.Lie.isImmersedLieSubgroup_iff_forall_exists_contMDiff`: the connected immersed Lie
-  subgroups are exactly the subgroups whose elements are joined to `1` by `C¹` curves in the
-  subgroup.
+  subgroups are exactly the subgroups whose elements are joined to `1` by `C^n` curves in the
+  subgroup, for every `1 ≤ n ≤ ∞`.
 
 ## References
 
@@ -68,36 +71,13 @@ public section
 
 noncomputable section
 
-open Set Filter Topology Manifold TauCeti.Manifold
+open Set Manifold TauCeti.Manifold
 open scoped ContDiff Manifold
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
 namespace TauCeti.Lie
-
-/-! ### Velocities of curves -/
-
-section Velocity
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The chain rule for the velocity of the image of a curve, with the base point given by an
-equation. -/
-private theorem hasMFDerivAt_comp_curve
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {F : M → N} {c : ℝ → M} {t : ℝ} {x : M}
-    (hx : c t = x) {v : TangentSpace I x} (hF : MDifferentiableAt I J F x)
-    (hc : HasMFDerivAt 𝓘(ℝ, ℝ) I c t ((1 : ℝ →L[ℝ] ℝ).smulRight v)) :
-    HasMFDerivAt 𝓘(ℝ, ℝ) J (F ∘ c) t ((1 : ℝ →L[ℝ] ℝ).smulRight (mfderiv I J F x v)) := by
-  subst hx
-  exact (hF.hasMFDerivAt.comp t hc).congr_mfderiv
-    (ContinuousLinearMap.comp_toSpanSingleton (mfderiv I J F (c t)) v)
-
-end Velocity
 
 /-! ### The span of the velocities is a Lie subalgebra -/
 
@@ -125,17 +105,8 @@ private theorem tangentAd_mem_velocitySet {k : G} (hk : k ∈ K) {ξ : GroupLieA
   · rw [tangentAd_apply, adjointContinuousLinearMap_apply]
     -- The velocity of the image curve lies in the tangent space at `k * 1 * k⁻¹`, and the adjoint
     -- action in the one at `1`; both are the model space `E`.
-    exact hasMFDerivAt_comp_curve hc₀
+    exact hasMFDerivAt_comp_curve_of_eq hc₀
       ((conjDiffeomorph (I := I) (n := 1) k).mdifferentiable one_ne_zero 1) hξ
-
-/-- The derivative of `g ↦ Ad g ζ` at the identity, with the base point given by an equation. -/
-private theorem mvfderiv_tangentAd_apply_of_eq_one {x : G} (hx : x = 1)
-    (ξ ζ : GroupLieAlgebra I G) :
-    mvfderiv I (fun g : G ↦ show E from tangentAd (I := I) g ζ) x
-      (show TangentSpace I x from ξ) = (show E from (⁅ξ, ζ⁆ : GroupLieAlgebra I G)) := by
-  subst hx
-  exact Eq.trans (mvfderiv_tangentAd_apply_one ξ ζ)
-    (LieAlgebra.ad_apply (R := ℝ) (L := GroupLieAlgebra I G) ξ ζ)
 
 /-- The bracket of two velocities of curves in `K` lies in the linear span of these velocities: it
 is the derivative at `0` of the curve `t ↦ Ad (c t) ζ`, which stays in the set of velocities. -/
@@ -143,20 +114,23 @@ private theorem lie_mem_span_velocitySet {ξ ζ : GroupLieAlgebra I G}
     (hξ : ξ ∈ velocitySet (I := I) K) (hζ : ζ ∈ velocitySet (I := I) K) :
     (⁅ξ, ζ⁆ : GroupLieAlgebra I G) ∈ Submodule.span ℝ (velocitySet (I := I) K) := by
   obtain ⟨c, -, hcK, hc₀, hcξ⟩ := hξ
-  -- The span, as a subspace of the model space `E`, to which `GroupLieAlgebra I G` reduces.
+  -- The span and the adjoint orbit map, read in the model space `E`, to which `GroupLieAlgebra I G`
+  -- reduces, because the derivative of a curve is only defined in a normed space.
   let S : Submodule ℝ E := Submodule.span ℝ (velocitySet (I := I) K)
   let T : G → E := fun g ↦ show E from tangentAd (I := I) g ζ
   have hT : MDifferentiableAt I 𝓘(ℝ, E) T (c 0) :=
     (contMDiff_tangentAd_apply_const (I := I) (G := G) (show E from ζ)).mdifferentiableAt (by simp)
+  -- The derivative of `T` at `1`, with `ξ` carried to the tangent space at a point equal to `1`.
+  have hT₁ {x : G} (hx : x = 1) : mvfderiv I T x (tangentSpaceCast I (1 : G) x ξ) =
+      (show E from (⁅ξ, ζ⁆ : GroupLieAlgebra I G)) := by
+    subst hx
+    exact Eq.trans (mvfderiv_tangentAd_apply_one ξ ζ)
+      (LieAlgebra.ad_apply (R := ℝ) (L := GroupLieAlgebra I G) ξ ζ)
   have hderiv : HasDerivAt (T ∘ c) (show E from (⁅ξ, ζ⁆ : GroupLieAlgebra I G)) 0 :=
-    (hasDerivAt_comp_curve (w := (show TangentSpace I (c 0) from ξ)) hT hcξ).congr_deriv
-      (mvfderiv_tangentAd_apply_of_eq_one hc₀ ξ ζ)
+    (hasDerivAt_comp_curve (w := tangentSpaceCast I (1 : G) (c 0) ξ) hT hcξ).congr_deriv (hT₁ hc₀)
   have hTS (t : ℝ) : (T ∘ c) t ∈ S := Submodule.subset_span (tangentAd_mem_velocitySet (hcK t) hζ)
-  have hmem : (show E from (⁅ξ, ζ⁆ : GroupLieAlgebra I G)) ∈ S := by
-    refine S.isClosed_of_finiteDimensional.mem_of_tendsto
-      (hasDerivAt_iff_tendsto_slope.mp hderiv) (Eventually.of_forall fun t ↦ ?_)
-    rw [slope_def_module]
-    exact S.smul_mem _ (S.sub_mem (hTS t) (hTS 0))
+  have hmem := S.deriv_mem_of_forall_mem S.isClosed_of_finiteDimensional hTS 0
+  rw [hderiv.deriv] at hmem
   exact hmem
 
 /-- The linear span of the velocities of `C¹` curves in `K`, as a Lie subalgebra of the Lie algebra
@@ -175,19 +149,8 @@ private theorem map_velocityAlgebra (K : Subgroup G) :
     (ContMDiffMul.isInteriorPoint (n := ∞) (by simp) (1 : G))
   have hspan := LieSubalgebra.coe_lieSpan_eq_span_of_forall_lie_mem_span
     (R := ℝ) (s := velocitySet (I := I) K) fun ξ hξ ζ hζ ↦ lie_mem_span_velocitySet hξ hζ
-  rw [← hspan]
-  ext ξ
-  rw [LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_toSubmodule, LieSubalgebra.mem_map]
-  constructor
-  · rintro ⟨X, hX, rfl⟩
-    exact (LieSubalgebra.mem_comap _ _).mp hX
-  · intro hξ
-    have he : e.toLieHom (e.symm ξ) = ξ := e.apply_symm_apply ξ
-    have hmem : e.toLieHom (e.symm ξ) ∈
-        LieSubalgebra.lieSpan ℝ (GroupLieAlgebra I G) (velocitySet (I := I) K) := by
-      rw [he]
-      exact hξ
-    exact ⟨e.symm ξ, (LieSubalgebra.mem_comap _ _).mpr hmem, he⟩
+  rw [← hspan, LieSubalgebra.map_toSubmodule]
+  exact Submodule.map_comap_eq_of_surjective (f := e.toLieHom.toLinearMap) e.surjective _
 
 /-- A derivation whose tangent vector is the velocity of a curve in `K` lies in
 `velocityAlgebra K`. -/
@@ -219,7 +182,7 @@ private theorem mfderiv_inv_mul_curveVelocity_mem {c : ℝ → G} (hc : ContMDif
     have h₁ : (curveVelocity I (fun s ↦ c (s + t)) 0 : E) = (curveVelocity I c t : E) :=
       Eq.trans (curveVelocity_comp_add_right (I := I) c 0 t)
         (congrArg (fun s ↦ (curveVelocity I c s : E)) (zero_add t))
-    exact hasMFDerivAt_comp_curve (c := fun s ↦ c (s + t)) (t := 0) (v := curveVelocity I c t)
+    exact hasMFDerivAt_comp_curve_of_eq (γ := fun s ↦ c (s + t)) (t := 0) (v := curveVelocity I c t)
       hshift₀ mdifferentiableAt_mul_left
       (h₀.congr_mfderiv (congrArg (fun v : E ↦ (1 : ℝ →L[ℝ] ℝ).smulRight v) h₁))
 
@@ -288,7 +251,7 @@ private theorem exists_mem_velocitySet_comap {L : Subgroup G} (d : ImmersedLieSu
   have hη : HasMFDerivAt 𝓘(ℝ, ℝ) d.I' f 0 ((1 : ℝ →L[ℝ] ℝ).smulRight η) :=
     hasMFDerivAt_curveVelocity (hf₁.mdifferentiableAt one_ne_zero)
   refine ⟨η, ⟨f, hf₁, fun t ↦ Subgroup.mem_comap.mpr (by rw [hf]; exact hcK t), hf₀, hη⟩, ?_⟩
-  have h := hasMFDerivAt_comp_curve hf₀
+  have h := hasMFDerivAt_comp_curve_of_eq hf₀
     (d.contMDiff_toHom.mdifferentiableAt (x := 1) (by simp)) hη
   rw [hfc] at h
   -- Both velocities are read in the tangent space at `c 0`, which is `E` by definition.
@@ -343,8 +306,8 @@ private theorem velocityAlgebra_eq (K : Subgroup G) :
   refine le_antisymm ((gc_integralLeafSubgroup_lieSubalgebraOfSubgroup _ _).mp
     (integralLeafSubgroup_velocityAlgebra_le K)) fun X hX ↦ mem_velocityAlgebra ?_
   rw [leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
-  exact ⟨fun t ↦ lieExp (t • X), (contMDiff_lieExp_smul X).of_le (by simp),
-    (mem_lieSubalgebraOfSubgroup_iff K).mp hX, by simp, hasMFDerivAt_lieExp_smul_zero X⟩
+  exact ⟨fun t ↦ lieExp (t • X), X.contMDiff_lieExp_smul.of_le (by simp),
+    (mem_lieSubalgebraOfSubgroup_iff K).mp hX, by simp, X.hasMFDerivAt_lieExp_smul_zero⟩
 
 /-- **Curves in a subgroup stay in a Lie subgroup.** A `C¹` curve through `1` with values in a
 subgroup `K`, closed or not, has values in the integral leaf subgroup of the Lie algebra of `K`,
@@ -358,20 +321,22 @@ theorem mem_integralLeafSubgroup_lieSubalgebraOfSubgroup_of_contMDiff {c : ℝ �
 
 /-- **The Lie algebra of a subgroup through curves.** For every subgroup `K` of a second-countable
 Lie group, closed or not, a derivation `X` lies in the Lie algebra of `K` exactly when its tangent
-vector at `1` is the initial velocity of a `C¹` curve through `1` with values in `K`. -/
-theorem mem_lieSubalgebraOfSubgroup_iff_exists_contMDiff {X : LeftInvariantDerivation I G} :
+vector at `1` is the initial velocity of a `C^n` curve through `1` with values in `K`. Every
+`1 ≤ n ≤ ∞` gives the same condition. -/
+theorem mem_lieSubalgebraOfSubgroup_iff_exists_contMDiff {n : ℕ∞} (hn : 1 ≤ n)
+    {X : LeftInvariantDerivation I G} :
     X ∈ lieSubalgebraOfSubgroup (I := I) K ↔
-      ∃ c : ℝ → G, ContMDiff 𝓘(ℝ, ℝ) I 1 c ∧ (∀ t, c t ∈ K) ∧ c 0 = 1 ∧
+      ∃ c : ℝ → G, ContMDiff 𝓘(ℝ, ℝ) I n c ∧ (∀ t, c t ∈ K) ∧ c 0 = 1 ∧
         HasMFDerivAt 𝓘(ℝ, ℝ) I c 0 ((1 : ℝ →L[ℝ] ℝ).smulRight
           (leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
             BoundarylessManifold.isInteriorPoint X)) := by
-  refine ⟨fun hX ↦ ⟨fun t ↦ lieExp (t • X), (contMDiff_lieExp_smul X).of_le (by simp),
-    (mem_lieSubalgebraOfSubgroup_iff K).mp hX, by simp, hasMFDerivAt_lieExp_smul_zero X⟩,
-    fun h ↦ ?_⟩
+  refine ⟨fun hX ↦ ⟨fun t ↦ lieExp (t • X), X.contMDiff_lieExp_smul.of_le (mod_cast le_top),
+    (mem_lieSubalgebraOfSubgroup_iff K).mp hX, by simp, X.hasMFDerivAt_lieExp_smul_zero⟩, ?_⟩
+  rintro ⟨c, hc, h⟩
   rw [← velocityAlgebra_eq]
   refine mem_velocityAlgebra ?_
   rw [leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
-  exact h
+  exact ⟨c, hc.of_le (mod_cast hn), h⟩
 
 /-! ### Subgroups connected by arcs -/
 
@@ -436,12 +401,12 @@ theorem isImmersedLieSubgroup_of_forall_exists_isPiecewiseContMDiffOn
 omit [T2Space G] in
 /-- **Connected immersed Lie subgroups through curves.** A subgroup `K` of a second-countable
 finite-dimensional real Lie group is a connected immersed Lie subgroup exactly when every element of
-`K` is joined to `1` by a `C¹` curve of `G` with values in `K`. By
-`TauCeti.Lie.isImmersedLieSubgroup_of_forall_exists_isPiecewiseContMDiffOn`, piecewise `C¹` arcs
-suffice for the converse direction. -/
-theorem isImmersedLieSubgroup_iff_forall_exists_contMDiff :
+`K` is joined to `1` by a `C^n` curve of `G` with values in `K`. Every `1 ≤ n ≤ ∞` gives the same
+condition. By `TauCeti.Lie.isImmersedLieSubgroup_of_forall_exists_isPiecewiseContMDiffOn`, piecewise
+`C¹` arcs suffice for the converse direction. -/
+theorem isImmersedLieSubgroup_iff_forall_exists_contMDiff {n : ℕ∞} (hn : 1 ≤ n) :
     IsImmersedLieSubgroup (I := I) K ↔
-      ∀ k ∈ K, ∃ c : ℝ → G, ContMDiff 𝓘(ℝ, ℝ) I 1 c ∧ (∀ t, c t ∈ K) ∧ c 0 = 1 ∧ c 1 = k := by
+      ∀ k ∈ K, ∃ c : ℝ → G, ContMDiff 𝓘(ℝ, ℝ) I n c ∧ (∀ t, c t ∈ K) ∧ c 0 = 1 ∧ c 1 = k := by
   constructor
   · intro h k hk
     obtain ⟨d⟩ := isImmersedLieSubgroup_iff.mp h
@@ -453,17 +418,19 @@ theorem isImmersedLieSubgroup_iff_forall_exists_contMDiff :
     let _ := d.chartedSpace
     let _ := d.lieGroup
     let _ := d.connectedSpace
-    have : IsManifold d.I' 1 d.X := IsManifold.of_le (n := ∞) (by simp)
+    have hn' : (n : ℕ∞ω) ≤ ∞ := mod_cast le_top
+    have : IsManifold d.I' n d.X := IsManifold.of_le (n := ∞) hn'
     rw [← d.range_eq] at hk
     obtain ⟨x, rfl⟩ := MonoidHom.mem_range.mp hk
-    obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := exists_contMDiff_curve (I := d.I') (n := 1) (1 : d.X) x
-    refine ⟨d.toHom ∘ γ, (d.contMDiff_toHom.of_le (by simp)).comp hγ, fun t ↦ ?_, ?_, ?_⟩
+    obtain ⟨γ, hγ, hγ₀, hγ₁⟩ := exists_contMDiff_curve (I := d.I') (n := n) (1 : d.X) x
+    refine ⟨d.toHom ∘ γ, (d.contMDiff_toHom.of_le hn').comp hγ, fun t ↦ ?_, ?_, ?_⟩
     · exact d.range_eq.le (MonoidHom.mem_range.mpr ⟨γ t, rfl⟩)
     · rw [Function.comp_apply, hγ₀ 0 le_rfl, map_one]
     · rw [Function.comp_apply, hγ₁ 1 le_rfl]
   · intro h
     refine isImmersedLieSubgroup_of_forall_exists_isPiecewiseContMDiffOn fun k hk ↦ ?_
     obtain ⟨c, hc, hcK, hc₀, hc₁⟩ := h k hk
-    exact ⟨c, 0, 1, .of_contMDiffOn zero_lt_one hc.contMDiffOn, fun t _ ↦ hcK t, hc₀, hc₁⟩
+    exact ⟨c, 0, 1, .of_contMDiffOn zero_lt_one
+      (hc.of_le (mod_cast hn)).contMDiffOn, fun t _ ↦ hcK t, hc₀, hc₁⟩
 
 end TauCeti.Lie
