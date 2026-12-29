@@ -27,9 +27,10 @@ this is Pietsch's formula
 
 `aₙ(D_σ) = (∑_{k ≥ n} |σₖ|^r)^(1/r)`,
 
-and in particular `‖D_σ‖ = ‖σ‖_r`. For `σ = 1` it gives `aₙ(id) = (m - n)^(1/p - 1/q)` for the
-identity from `ℓ^q` to `ℓ^p` in dimension `m > n`. The infinite exponents `q = ∞`, with `r = p`, and
-`r = ∞`, with `p = q`, are included. The Gelfand numbers of `D_σ` have the same values.
+which for `n = 0` is the formula `‖D_σ‖ = ‖σ‖_r` of `TauCeti.norm_matrixCLM_diagonal`. For `σ = 1`
+it gives `aₙ(id) = (m - n)^(1/p - 1/q)` for the identity from `ℓ^q` to `ℓ^p` in dimension `m > n`.
+The infinite exponents `q = ∞`, with `r = p`, and `r = ∞`, with `p = q`, are included. The Gelfand
+numbers of `D_σ` have the same values.
 
 The upper bound deletes entries of `σ` and applies Hölder's inequality. For the lower bound, let `M`
 be a subspace of codimension at most `n`. The families `e` with `(|σᵢ|^(r/q) eᵢ)ᵢ ∈ M` also form a
@@ -49,7 +50,6 @@ If `q ≤ p`, then `‖D_σ‖ = max |σᵢ|`, and every s-number sequence satis
 * `TauCeti.gelfandNumber_matrixCLM_diagonal`: `cₙ(D_σ) = aₙ(D_σ)` for `p ≤ q`.
 * `TauCeti.singularValue_matrixCLM_diagonal_fin`,
   `TauCeti.singularValue_matrixCLM_diagonal_fin_eq_sum`: Pietsch's formula for nonincreasing `|σ|`.
-* `TauCeti.norm_matrixCLM_diagonal`: `‖D_σ‖ = ‖σ‖_r`.
 * `TauCeti.singularValue_id_piLp`: the approximation numbers of the identity from `ℓ^q` to `ℓ^p`.
 * `TauCeti.SNumbers.IsSNumberSequence.apply_matrixCLM_diagonal_le_of_card`,
   `TauCeti.SNumbers.IsSNumberSequence.apply_matrixCLM_diagonal_fin_le`: the upper bound for `q ≤ p`.
@@ -118,7 +118,8 @@ private theorem exists_weighted_flat_mem {q : ℝ≥0∞} {n : ℕ}
   let f : (ι → 𝕜) →ₗ[𝕜] PiLp q fun _ : ι ↦ 𝕜 :=
     (WithLp.linearEquiv q 𝕜 (ι → 𝕜)).symm.toLinearMap ∘ₗ LinearMap.pi fun i ↦ w i • LinearMap.proj i
   obtain ⟨e, heM, he, hcard⟩ := (M.comap f).exists_mem_forall_norm_le_one_and_finrank_le_card
-  refine ⟨e, he, ?_, heM⟩
+  have hf : f e = toLp q fun i ↦ w i * e i := by ext i; simp [f]
+  refine ⟨e, he, ?_, hf ▸ Submodule.mem_comap.1 heM⟩
   have hquot : finrank 𝕜 ((ι → 𝕜) ⧸ M.comap f) ≤ n :=
     finrank_le_of_rank_le (Submodule.rank_quotient_comap_le_of_le hM f)
   have h1 := (M.comap f).finrank_quotient_add_finrank
@@ -128,47 +129,13 @@ private theorem exists_weighted_flat_mem {q : ℝ≥0∞} {n : ℕ}
   rw [card_univ] at h2
   omega
 
-/-- The identity of exponents behind `norm_toLp_mul_weight_mul`. -/
-private theorem mul_rpow_mul_rpow_eq {P R t a b : ℝ} (hP : 0 < P) (hR : 0 < R)
-    (h : P⁻¹ = R⁻¹ + t) (ht : 0 ≤ t) (ha : 0 ≤ a) (hb : 0 ≤ b) :
-    (a * (a ^ (R * t) * b)) ^ P = a ^ R * b ^ P := by
-  have hexp : (1 + R * t) * P = R := by
-    have : 1 + R * t = R * P⁻¹ := by rw [h, mul_add, mul_inv_cancel₀ hR.ne']
-    rw [this, inv_mul_cancel_right₀ hP.ne']
-  rw [← mul_assoc, Real.mul_rpow (by positivity) hb]
-  nth_rewrite 1 [← Real.rpow_one a]
-  rw [← Real.rpow_add_of_nonneg ha zero_le_one (by positivity), ← Real.rpow_mul ha, hexp]
-
-/-- The norm of `(σᵢ |σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^p`, for `1/p = 1/r + 1/q`. -/
-private theorem norm_toLp_mul_weight_mul {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hR : 0 < r.toReal)
-    (hinv : p.toReal⁻¹ = r.toReal⁻¹ + q.toReal⁻¹) (σ e : ι → 𝕜) :
-    ‖toLp p fun i ↦ σ i * (((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i)‖ =
-      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ p.toReal⁻¹ := by
-  rw [PiLp.norm_eq_sum hP, one_div]
-  congr 1
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [← mul_rpow_mul_rpow_eq hP hR hinv (by positivity) (norm_nonneg _) (norm_nonneg _),
-    norm_mul, norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-
-/-- The norm of `(|σᵢ|^(r/q) eᵢ)ᵢ` in `ℓ^q`, for `|eᵢ| ≤ 1` and `p ≤ q`. -/
-private theorem norm_toLp_weight_mul_le {p q r : ℝ≥0∞} (hP : 0 < p.toReal) (hpq : p ≤ q)
-    (σ : ι → 𝕜) {e : ι → 𝕜} (he : ∀ i, ‖e i‖ ≤ 1) :
-    ‖toLp q fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜) * e i‖ ≤
-      (∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal) ^ q.toReal⁻¹ := by
-  rcases eq_or_ne q ∞ with rfl | hq
-  · simpa [PiLp.norm_eq_ciSup] using Real.iSup_le he zero_le_one
-  have hpq' := ENNReal.toReal_mono hq hpq
-  have hQ : 0 < q.toReal := hP.trans_le hpq'
-  rw [PiLp.norm_eq_sum hQ, one_div]
-  refine Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity) (sum_le_sum fun i _ ↦ ?_)
-    (by positivity)
-  rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
-    Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul (norm_nonneg _),
-    inv_mul_cancel_right₀ hQ.ne']
-  gcongr ?_ * ?_
-  exact Real.rpow_le_rpow_of_exponent_ge' (norm_nonneg _) (he i) hP.le hpq'
-
 variable [DecidableEq ι]
+
+/-- On a subspace `M`, an operator is bounded by the norm of its restriction to `M`. -/
+private theorem norm_apply_le_of_mem {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : E →L[𝕜] F) {M : Submodule 𝕜 E} {x : E}
+    (hx : x ∈ M) : ‖T x‖ ≤ ‖T ∘L M.subtypeL‖ * ‖x‖ := by
+  simpa using (T ∘L M.subtypeL).le_opNorm ⟨x, hx⟩
 
 /-- The lower bound for the restriction of `D_σ` to a subspace of codimension at most `n`, when
 `r < ∞`. -/
@@ -178,43 +145,22 @@ private theorem exists_norm_toLp_indicator_compl_le_of_ne_top {p q r : ℝ≥0�
     ∃ s : Finset ι, #s ≤ n ∧ ‖toLp r ((s : Set ι)ᶜ.indicator σ)‖ ≤
       ‖matrixCLM q p (Matrix.diagonal σ) ∘L M.subtypeL‖ := by
   have hp0 : p ≠ 0 := (one_pos.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hq0 : q ≠ 0 := (one_pos.trans_le (Fact.out : 1 ≤ q)).ne'
-  have hpr : p ≤ r := ENNReal.HolderTriple.le r q p
-  have hP : 0 < p.toReal := ENNReal.toReal_pos hp0 (ne_top_of_le_ne_top hr hpr)
-  have hR : 0 < r.toReal := hP.trans_le (ENNReal.toReal_mono hr hpr)
-  have hinv : p.toReal⁻¹ = r.toReal⁻¹ + q.toReal⁻¹ := by
-    simp only [← ENNReal.toReal_inv]
-    rw [ENNReal.HolderTriple.inv_eq r q p, ENNReal.toReal_add
-      (by simpa using (hp0.bot_lt.trans_le hpr).ne') (by simpa using hq0)]
+  have hr0 : r ≠ 0 := (hp0.bot_lt.trans_le (ENNReal.HolderTriple.le r q p)).ne'
+  have hR : 0 < r.toReal := ENNReal.toReal_pos hr0 hr
   obtain ⟨e, he, hcard, heM⟩ := exists_weighted_flat_mem hM
     fun i ↦ ((‖σ i‖ ^ (r.toReal * q.toReal⁻¹) : ℝ) : 𝕜)
-  refine ⟨({i | ‖e i‖ ≠ 1} : Finset ι), hcard, ?_⟩
   set D := matrixCLM q p (Matrix.diagonal σ)
-  have hDx := norm_toLp_mul_weight_mul hP hR hinv σ e
-  have hx := norm_toLp_weight_mul_le (r := r) hP (ENNReal.HolderTriple.le q r p) σ he
-  set S : ℝ := ∑ i, ‖σ i‖ ^ r.toReal * ‖e i‖ ^ p.toReal
-  have hS : 0 ≤ S := sum_nonneg fun i _ ↦ by positivity
-  -- Where `‖e i‖ = 1`, the summand of `S` is `‖σ i‖ ^ r`.
-  have htail : ‖toLp r (((({i | ‖e i‖ ≠ 1} : Finset ι) : Set ι)ᶜ).indicator σ)‖ ≤
-      S ^ r.toReal⁻¹ := by
-    classical
-    rw [PiLp.norm_toLp_indicator_eq_sum hR, one_div, sum_filter]
-    refine Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity) (sum_le_sum fun i _ ↦ ?_)
-      (by positivity)
-    by_cases hi : ‖e i‖ = 1
-    · simp [hi]
-    · simpa [hi] using by positivity
-  refine htail.trans ?_
-  rcases hS.eq_or_lt with hS0 | hS0
-  · rw [← hS0, Real.zero_rpow (inv_pos.2 hR).ne']
-    exact norm_nonneg (D ∘L M.subtypeL)
-  have hle := ((D ∘L M.subtypeL).le_opNorm ⟨_, heM⟩).trans
-    (mul_le_mul_of_nonneg_left hx (norm_nonneg (D ∘L M.subtypeL)))
-  refine le_of_mul_le_mul_right (Eq.trans_le ?_ hle) (Real.rpow_pos_of_pos hS0 q.toReal⁻¹)
-  rw [← Real.rpow_add hS0, ← hinv, ← hDx]
-  congr 1
-  ext i
-  simp [D, Matrix.mulVec_diagonal]
+  refine ⟨({i | ‖e i‖ ≠ 1} : Finset ι), hcard, le_trans ?_
+    (rpow_sum_le_of_norm_matrixCLM_diagonal_le hp0 hr σ he (norm_nonneg (D ∘L M.subtypeL))
+      (norm_apply_le_of_mem D heM))⟩
+  -- Where `‖e i‖ = 1`, the summand on the right is `‖σ i‖ ^ r`.
+  classical
+  rw [PiLp.norm_toLp_indicator_eq_sum hR, sum_filter]
+  refine Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity) (sum_le_sum fun i _ ↦ ?_)
+    (by positivity)
+  by_cases hi : ‖e i‖ = 1
+  · simp [hi]
+  · simpa [hi] using by positivity
 
 /-- The lower bound for the restriction of `D_σ` to a subspace of codimension at most `n`, when
 `p = q` and hence `r = ∞`. -/
@@ -249,7 +195,7 @@ private theorem exists_norm_toLp_top_indicator_compl_le {p : ℝ≥0∞} [Fact (
     have hx0 : 0 < ‖x‖ := PiLp.norm_pos_of_norm_apply_pos (i := i) <| by
       simp [hx, his, hi, hσ i his]
     exact ((mul_lt_mul_of_pos_right hcj hx0).trans_le hDx).not_ge
-      ((D ∘L M.subtypeL).le_opNorm ⟨x, heM⟩)
+      (norm_apply_le_of_mem D heM)
   · refine (PiLp.norm_toLp _).trans_le ((pi_norm_le_iff_of_nonneg (norm_nonneg (D ∘L M.subtypeL))).2
       fun i ↦ ?_)
     by_cases hi : c < ‖σ i‖
@@ -292,14 +238,6 @@ theorem isLeast_singularValue_matrixCLM_diagonal (σ : ι → 𝕜) (n : ℕ) :
   exact ⟨s, hs, (hle.trans <| NNReal.coe_le_coe.2 <|
     ContinuousLinearMap.gelfandNumber_le_singularValue _ n).antisymm
       (singularValue_matrixCLM_diagonal_le r σ hs)⟩
-
-/-- For `1/p = 1/r + 1/q`, the norm of a diagonal operator from `ℓ^q` to `ℓ^p` is the `ℓ^r` norm of
-its diagonal. -/
-theorem norm_matrixCLM_diagonal (σ : ι → 𝕜) :
-    ‖matrixCLM q p (Matrix.diagonal σ)‖ = ‖toLp r σ‖ := by
-  obtain ⟨s, hs, h⟩ := (isLeast_singularValue_matrixCLM_diagonal (p := p) (q := q) r σ 0).1
-  obtain rfl : s = ∅ := by simpa using hs
-  simpa using h.symm
 
 /-- **Pietsch's formula.** Let `1/p = 1/r + 1/q` and let `σ₀, …, σ_{m-1}` have nonincreasing moduli.
 The approximation number at index `n` of the diagonal operator from `ℓ^q` to `ℓ^p` is the `ℓ^r` norm
@@ -354,9 +292,9 @@ theorem singularValue_id_piLp (hpq : p ≤ q) {n : ℕ} (hn : n < Fintype.card �
   set r := (p⁻¹ - q⁻¹)⁻¹
   have hr : r ≠ 0 := ((one_pos.trans_le Fact.out).trans_le (ENNReal.HolderTriple.le r q p)).ne'
   have hexp : 1 / r.toReal = 1 / p.toReal - 1 / q.toReal := by
-    have hp : p⁻¹ ≠ ∞ := by simpa using (one_pos.trans_le (Fact.out : 1 ≤ p)).ne'
-    simp only [r, one_div, ← ENNReal.toReal_inv, inv_inv]
-    exact ENNReal.toReal_sub_of_le (ENNReal.inv_le_inv.2 hpq) hp
+    have hp0 : p ≠ 0 := (one_pos.trans_le (Fact.out : 1 ≤ p)).ne'
+    simpa only [one_div] using eq_sub_of_add_eq
+      (ENNReal.toReal_inv_add_inv_eq_inv hp0 (ENNReal.HolderTriple.inv_add_inv_eq_inv r q p))
   have hid : ((PiLp.continuousLinearEquiv q 𝕜 (fun _ : ι ↦ 𝕜)).trans
       (PiLp.continuousLinearEquiv p 𝕜 (fun _ : ι ↦ 𝕜)).symm).toContinuousLinearMap =
       matrixCLM q p (Matrix.diagonal fun _ ↦ 1) := by
@@ -409,7 +347,7 @@ theorem apply_matrixCLM_diagonal_fin_le {𝕜 : Type u} [NontriviallyNormedField
     {m : ℕ} {σ : Fin m → 𝕜} (hσ : Antitone fun k ↦ ‖σ k‖) (k : Fin m) :
     s (matrixCLM q p (Matrix.diagonal σ)) k ≤ ‖σ k‖₊ :=
   hs.apply_matrixCLM_diagonal_le_of_card hqp σ (Fin.card_Iio k).le fun i hi ↦
-    hσ (by simpa using hi)
+    NNReal.coe_le_coe.1 (by simpa using hσ (show k ≤ i by simpa using hi))
 
 end SNumbers.IsSNumberSequence
 

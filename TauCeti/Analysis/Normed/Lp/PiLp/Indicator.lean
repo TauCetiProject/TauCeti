@@ -57,17 +57,6 @@ theorem norm_toLp_indicator_const {ι E : Type*} [Fintype ι] [SeminormedAddComm
     rw [Real.mul_rpow (by positivity) (by positivity), one_div,
       Real.rpow_rpow_inv (norm_nonneg c) hR.ne']
 
-/-- For a nonnegative antitone tuple, the sum over the indices from `n` on is at most the sum over
-the complement of a set of at most `n` indices. -/
-private theorem sum_filter_le_sum_compl_of_antitone {m n : ℕ} {g : Fin m → ℝ} (hg : Antitone g)
-    (hg0 : ∀ k, 0 ≤ g k) {s : Finset (Fin m)} (hs : #s ≤ n) :
-    ∑ k with n ≤ k.val, g k ≤ ∑ k ∈ sᶜ, g k := by
-  have hle := (hg.sum_le_prefixSum s).trans (TauCeti.monotone_prefixSum hg0 hs)
-  simp only [TauCeti.prefixSum_def, ← not_le] at hle
-  have h1 := sum_filter_add_sum_filter_not univ (fun k : Fin m ↦ n ≤ k.val) g
-  have h2 := sum_add_sum_compl s g
-  linarith
-
 /-- Among the truncations of a tuple with decreasing lengths that delete at most `n` entries, the
 one deleting the first `n` entries has the smallest `ℓʳ` norm. -/
 theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddCommGroup E] (r : ℝ≥0∞)
@@ -84,7 +73,8 @@ theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddCommGroup E
       refine sum_congr rfl fun k _ ↦ ?_
       by_cases hk : k ∈ t <;> by_cases h : ‖f k‖ = 0 <;> simp [hk, h]
     rw [hcard, hcard, hcompl]
-    refine sum_filter_le_sum_compl_of_antitone (fun i j hij ↦ ?_) (fun k ↦ by positivity) hs
+    refine Antitone.sum_filter_le_sum_compl (fun i j hij ↦ ?_)
+      (Pi.le_def.2 fun k ↦ by simp only [Pi.zero_apply]; positivity) hs
     have h0 : ‖f i‖ = 0 → ‖f j‖ = 0 := fun h ↦ le_antisymm ((hf hij).trans_eq h) (norm_nonneg _)
     by_cases h : ‖f i‖ = 0
     · simp [h, h0 h]
@@ -105,8 +95,8 @@ theorem norm_toLp_indicator_le_of_antitone {E : Type*} [SeminormedAddCommGroup E
     · simp [hk]
   · rw [norm_toLp_indicator_eq_sum hR, norm_toLp_indicator_eq_sum hR, hcompl]
     exact Real.rpow_le_rpow (sum_nonneg fun i _ ↦ by positivity)
-      (sum_filter_le_sum_compl_of_antitone
+      (Antitone.sum_filter_le_sum_compl
         (fun i j hij ↦ Real.rpow_le_rpow (norm_nonneg _) (hf hij) hR.le)
-        (fun k ↦ by positivity) hs) (by positivity)
+        (Pi.le_def.2 fun k ↦ Real.rpow_nonneg (norm_nonneg _) _) hs) (by positivity)
 
 end PiLp

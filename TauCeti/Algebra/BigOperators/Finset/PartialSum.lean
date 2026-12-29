@@ -68,6 +68,8 @@ This file contains basic facts about finite partial sums.
   prefix sums.
 * `Antitone.sum_le_prefixSum`: the sum of an antitone tuple over a set of indices is at most its
   prefix sum of the same length.
+* `Antitone.sum_filter_le_sum_compl`: for a nonnegative antitone tuple, the sum over the indices
+  from `k` on is at most the sum over the complement of any set of at most `k` indices.
 * `Antitone.sum_le_add_prefixSum`: for an antitone tuple, the sum over a set that contains `i` is
   at most the coordinate `i` plus the prefix sum of length one less than the size of the set.
 * `TauCeti.eq_zero_of_forall_sum_Iic_eq_zero`: a function on a locally finite order whose sums
@@ -415,6 +417,18 @@ theorem _root_.Antitone.sum_le_prefixSum [Preorder M] [IsOrderedAddMonoid M] {f 
         simp only [RelEmbedding.coe_toEmbedding, e]
     _ ≤ ∑ j : Fin #s, f (Fin.castLE hk j) := sum_le_sum fun j _ ↦ hf (hle j)
     _ = prefixSum #s f := (prefixSum_eq_sum_castLE hk f).symm
+
+/-- For a nonnegative antitone tuple, the sum over the indices from `k` on is at most the sum over
+the complement of a set of at most `k` indices. -/
+theorem _root_.Antitone.sum_filter_le_sum_compl [Preorder M] [IsOrderedCancelAddMonoid M]
+    {f : Fin n → M} (hf : Antitone f) (hf0 : 0 ≤ f) {k : ℕ} {s : Finset (Fin n)} (hs : #s ≤ k) :
+    ∑ i with k ≤ i.val, f i ≤ ∑ i ∈ sᶜ, f i := by
+  have hle : ∑ i ∈ s, f i ≤ prefixSum k f :=
+    (hf.sum_le_prefixSum s).trans (monotone_prefixSum hf0 hs)
+  have htotal : prefixSum k f + ∑ i with k ≤ i.val, f i = ∑ i ∈ s, f i + ∑ i ∈ sᶜ, f i := by
+    rw [sum_add_sum_compl, prefixSum_def]
+    simpa only [not_lt] using sum_filter_add_sum_filter_not univ (fun i : Fin n ↦ i.val < k) f
+  exact le_of_add_le_add_left (htotal.trans_le (add_le_add_left hle _))
 
 /-- For an antitone tuple, the sum over a set `s` that contains `i` is at most the coordinate `i`
 plus the prefix sum of length `#s - 1`. -/
