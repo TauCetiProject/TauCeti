@@ -23,8 +23,9 @@ The two orders of composing these hom maps recover the whole tensor hom object
 composite is the identity over a braided base. Through `(x, y')`, the second coordinate changes
 first. That composite starts from `(y ⟶[V] y') ⊗ (x ⟶[V] x')` and equals the braiding to
 `(x ⟶[V] x') ⊗ (y ⟶[V] y')` over a braided base. Over a symmetric base, precomposing it with the
-forward braiding therefore gives the identity. Composing with the hom map of any enriched functor
-`H` on `C × D` recovers `H.map` on the whole tensor hom object.
+forward braiding therefore gives the identity, by `SymmetricCategory.symmetry`. Composing with
+the hom map of any enriched functor `H` on `C × D` recovers `H.map` on the whole tensor hom
+object.
 
 ## Main definitions
 
@@ -37,11 +38,9 @@ forward braiding therefore gives the identity. Composing with the hom map of any
 * `TauCeti.tensorEnrichedSectLMap_sectRMap_comp_eComp_eq_id`: the path through `(x', y)` is the
   identity.
 * `TauCeti.tensorEnrichedSectRMap_sectLMap_comp_eComp_eq_braiding`: the path through `(x, y')` is
-  the braiding, and `TauCeti.braiding_comp_tensorEnrichedSectRMap_sectLMap_comp_eComp_eq_id` is its
-  symmetric specialization.
-* `CategoryTheory.EnrichedFunctor.sectL_sectR_comp_eq_map`,
-  `CategoryTheory.EnrichedFunctor.sectR_sectL_comp_eq_braiding_comp_map` and
-  `CategoryTheory.EnrichedFunctor.braiding_comp_sectR_sectL_comp_eq_map`: the same paths followed
+  the braiding.
+* `CategoryTheory.EnrichedFunctor.sectL_sectR_comp_eq_map` and
+  `CategoryTheory.EnrichedFunctor.sectR_sectL_comp_eq_braiding_comp_map`: the same paths followed
   by the hom maps of an enriched functor `H : C × D → E` recover `H.map`.
 
 ## References
@@ -104,12 +103,13 @@ def tensorEnrichedSectL (y : D) : EnrichedFunctor V C (C × D) where
     rw [tensorEnrichedSectLMap_def, ← rightUnitor_inv_comp_tensorHom, eId_tensor_eq,
       unitors_inv_equal]
   map_comp x x' x'' := by
-    rw [tensorEnrichedSectLMap_def, tensorEnrichedSectLMap_def, tensorEnrichedSectLMap_def,
-      ← id_tensorHom, ← id_tensorHom, ← id_tensorHom, ← tensorHom_comp_tensorHom,
-      Category.assoc, tensorHom_tensorHom_comp_eComp,
-      rightUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ_assoc, id_tensorHom_id,
-      Category.id_comp, eId_tensorHom_eId_comp_eComp, whiskerLeft_comp_tensorHom,
-      Iso.inv_hom_id_assoc, rightUnitor_inv_comp_tensorHom (eComp V x x' x''), id_tensorHom]
+    simp only [tensorEnrichedSectLMap_def, ← id_tensorHom, ← tensorHom_comp_tensorHom,
+      Category.assoc]
+    rw [tensorHom_tensorHom_comp_eComp,
+      rightUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ_assoc]
+    simp only [id_tensorHom_id, Category.id_comp, eId_tensorHom_eId_comp_eComp,
+      whiskerLeft_comp_tensorHom, Iso.inv_hom_id_assoc]
+    rw [rightUnitor_inv_comp_tensorHom (eComp V x x' x''), id_tensorHom]
 
 /-- The enriched inclusion `D → C × D` fixing the first coordinate `x`, the enriched analogue of
 `CategoryTheory.Prod.sectR` and the partial functor with fixed object of Kelly's (1.20). Its body
@@ -122,12 +122,13 @@ def tensorEnrichedSectR (x : C) : EnrichedFunctor V D (C × D) where
   map_id y := by
     rw [tensorEnrichedSectRMap_def, ← leftUnitor_inv_comp_tensorHom, eId_tensor_eq]
   map_comp y y' y'' := by
-    rw [tensorEnrichedSectRMap_def, tensorEnrichedSectRMap_def, tensorEnrichedSectRMap_def,
-      ← tensorHom_id, ← tensorHom_id, ← tensorHom_id, ← tensorHom_comp_tensorHom,
-      Category.assoc, tensorHom_tensorHom_comp_eComp,
-      leftUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ_assoc, id_tensorHom_id,
-      Category.id_comp, eId_tensorHom_eId_comp_eComp, whiskerRight_comp_tensorHom,
-      Iso.inv_hom_id_assoc, leftUnitor_inv_comp_tensorHom (g := eComp V y y' y''), tensorHom_id]
+    simp only [tensorEnrichedSectRMap_def, ← tensorHom_id, ← tensorHom_comp_tensorHom,
+      Category.assoc]
+    rw [tensorHom_tensorHom_comp_eComp,
+      leftUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ_assoc]
+    simp only [id_tensorHom_id, Category.id_comp, eId_tensorHom_eId_comp_eComp,
+      whiskerRight_comp_tensorHom, Iso.inv_hom_id_assoc]
+    rw [leftUnitor_inv_comp_tensorHom (g := eComp V y y' y''), tensorHom_id]
 
 /-- The path through `(x', y)` of Kelly's diagram (1.21): changing the first coordinate and then
 the second is the identity on the whole tensor hom object. -/
@@ -135,10 +136,12 @@ the second is the identity on the whole tensor hom object. -/
 theorem tensorEnrichedSectLMap_sectRMap_comp_eComp_eq_id (x x' : C) (y y' : D) :
     (tensorEnrichedSectLMap y x x' ⊗ₘ tensorEnrichedSectRMap x' y y') ≫
       eComp V ((x, y) : C × D) (x', y) (x', y') = 𝟙 ((x ⟶[V] x') ⊗ (y ⟶[V] y')) := by
-  rw [tensorEnrichedSectLMap_def, tensorEnrichedSectRMap_def, ← id_tensorHom, ← tensorHom_id,
-    ← tensorHom_comp_tensorHom, Category.assoc, tensorHom_tensorHom_comp_eComp,
-    rightUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ_assoc, tensorHom_comp_tensorHom,
-    id_tensorHom, tensorHom_id, e_comp_id, e_id_comp, id_tensorHom_id]
+  simp only [tensorEnrichedSectLMap_def, tensorEnrichedSectRMap_def, ← id_tensorHom,
+    ← tensorHom_id, ← tensorHom_comp_tensorHom, Category.assoc]
+  rw [tensorHom_tensorHom_comp_eComp,
+    rightUnitor_inv_tensorHom_leftUnitor_inv_comp_tensorμ_assoc]
+  simp only [id_tensorHom, tensorHom_id, tensorHom_comp_tensorHom, e_comp_id, e_id_comp,
+    id_whiskerRight]
 
 /-- The path through `(x, y')` of Kelly's diagram (1.21): changing the second coordinate and then
 the first, on `(y ⟶[V] y') ⊗ (x ⟶[V] x')`, is the braiding to `(x ⟶[V] x') ⊗ (y ⟶[V] y')`. -/
@@ -146,28 +149,14 @@ the first, on `(y ⟶[V] y') ⊗ (x ⟶[V] x')`, is the braiding to `(x ⟶[V] x
 theorem tensorEnrichedSectRMap_sectLMap_comp_eComp_eq_braiding (x x' : C) (y y' : D) :
     (tensorEnrichedSectRMap x y y' ⊗ₘ tensorEnrichedSectLMap y' x x') ≫
       eComp V ((x, y) : C × D) (x, y') (x', y') = (β_ (y ⟶[V] y') (x ⟶[V] x')).hom := by
-  rw [tensorEnrichedSectLMap_def, tensorEnrichedSectRMap_def, ← id_tensorHom, ← tensorHom_id,
-    ← tensorHom_comp_tensorHom, Category.assoc, tensorHom_tensorHom_comp_eComp,
-    leftUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ_assoc, tensorHom_comp_tensorHom,
-    tensorHom_id, id_tensorHom, e_id_comp, e_comp_id, id_tensorHom_id, Category.comp_id]
+  simp only [tensorEnrichedSectLMap_def, tensorEnrichedSectRMap_def, ← id_tensorHom,
+    ← tensorHom_id, ← tensorHom_comp_tensorHom, Category.assoc]
+  rw [tensorHom_tensorHom_comp_eComp,
+    leftUnitor_inv_tensorHom_rightUnitor_inv_comp_tensorμ_assoc]
+  simp only [tensorHom_id, id_tensorHom, tensorHom_comp_tensorHom, e_id_comp, e_comp_id,
+    id_whiskerRight, Category.comp_id]
 
 end Braided
-
-section Symmetric
-
-variable {V : Type u} [Category.{v} V] [MonoidalCategory V] [SymmetricCategory V]
-  {C : Type u₁} [EnrichedCategory V C] {D : Type u₂} [EnrichedCategory V D]
-
-/-- Over a symmetric base, the path through `(x, y')` of Kelly's diagram (1.21), preceded by the
-forward braiding, is the identity on `(x ⟶[V] x') ⊗ (y ⟶[V] y')`. -/
-@[reassoc]
-theorem braiding_comp_tensorEnrichedSectRMap_sectLMap_comp_eComp_eq_id (x x' : C) (y y' : D) :
-    (β_ (x ⟶[V] x') (y ⟶[V] y')).hom ≫
-      (tensorEnrichedSectRMap x y y' ⊗ₘ tensorEnrichedSectLMap y' x x') ≫
-        eComp V ((x, y) : C × D) (x, y') (x', y') = 𝟙 ((x ⟶[V] x') ⊗ (y ⟶[V] y')) := by
-  rw [tensorEnrichedSectRMap_sectLMap_comp_eComp_eq_braiding, SymmetricCategory.symmetry]
-
-end Symmetric
 
 end TauCeti
 
@@ -204,24 +193,5 @@ theorem sectR_sectL_comp_eq_braiding_comp_map (H : EnrichedFunctor V (C × D) E)
     tensorEnrichedSectRMap_sectLMap_comp_eComp_eq_braiding_assoc]
 
 end Braided
-
-section Symmetric
-
-variable {V : Type u} [Category.{v} V] [MonoidalCategory V] [SymmetricCategory V]
-  {C : Type u₁} [EnrichedCategory V C] {D : Type u₂} [EnrichedCategory V D]
-  {E : Type u₃} [EnrichedCategory V E]
-
-/-- Over a symmetric base, the path through `(x, y')` of Kelly's diagram (1.21) for an enriched
-functor `H`, preceded by the forward braiding, recovers `H.map` on the whole tensor hom object. -/
-@[reassoc]
-theorem braiding_comp_sectR_sectL_comp_eq_map (H : EnrichedFunctor V (C × D) E)
-    (x x' : C) (y y' : D) :
-    (β_ (x ⟶[V] x') (y ⟶[V] y')).hom ≫
-      ((tensorEnrichedSectRMap x y y' ≫ H.map (x, y) (x, y')) ⊗ₘ
-        (tensorEnrichedSectLMap y' x x' ≫ H.map (x, y') (x', y'))) ≫
-          eComp V (H.obj (x, y)) (H.obj (x, y')) (H.obj (x', y')) = H.map (x, y) (x', y') := by
-  rw [sectR_sectL_comp_eq_braiding_comp_map, SymmetricCategory.symmetry_assoc]
-
-end Symmetric
 
 end CategoryTheory.EnrichedFunctor
