@@ -10,7 +10,7 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Div
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Shift
 
 /-!
-# Highest weights of type-1 modules are dominant
+# Dominance of highest weights under eventual vanishing of divided powers
 
 Let `U_k` be the specialized integral form of a quantized enveloping algebra, over a field `k` and
 at an arbitrary `q ∈ kˣ`, so that roots of unity are included. If a highest-weight vector `m` of a
@@ -20,8 +20,8 @@ finite-dimensional.
 
 Suppose that `⟨λ, hᵢ⟩ = -(n + 1)` for some `n ≥ 0`. Since every `Eᵢ^(r)` with `r > 0` kills `m`, the
 commutation formula gives `Eᵢ^(r) Fᵢ^(r) m = ± [n + r choose r] m`, with the Gaussian binomial taken
-at `qᵢ`. At a root of unity some of these binomials vanish, but for fixed `n` they are nonzero for
-arbitrarily large `r` (`exists_algebraMap_laurentQuantumBinomial_ne_zero`), a contradiction.
+at `qᵢ`. At a root of unity some of these binomials may vanish, but for fixed `n` they are nonzero
+for arbitrarily large `r` (`exists_algebraMap_laurentQuantumBinomial_ne_zero`), a contradiction.
 
 ## Main results
 
