@@ -69,10 +69,10 @@ theorem differentialEntropy_of_not_absolutelyContinuous {X : Type*} [MeasureSpac
   rw [differentialEntropy_eq_neg_boltzmannEntropy,
     boltzmannEntropy_of_not_absolutelyContinuous h, EReal.neg_top]
 
-/-- A measurable equivalence preserving σ-finite `volume` preserves differential entropy,
-including infinite values. -/
-theorem differentialEntropy_map_of_measurePreserving {X : Type*} [MeasureSpace X]
-    [SigmaFinite (volume : Measure X)] (e : X ≃ᵐ X)
+/-- A measurable equivalence between two spaces preserving σ-finite `volume` preserves differential
+entropy, including infinite values. -/
+theorem differentialEntropy_map_of_measurePreserving {X Y : Type*} [MeasureSpace X]
+    [MeasureSpace Y] [SigmaFinite (volume : Measure X)] (e : X ≃ᵐ Y)
     (he : MeasurePreserving e volume volume) (μ : Measure X) :
     differentialEntropy (μ.map e) = differentialEntropy μ := by
   have h : internalEnergy (fun r ↦ r * Real.log r) (volume.map e) (μ.map e) =

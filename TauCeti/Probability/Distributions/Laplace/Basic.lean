@@ -62,6 +62,7 @@ hypothesis.
 * `laplaceMeasure_map_add_const` — translation adds to the location parameter;
 * `integrableExpSet_id_laplaceMeasure` — exponential moments are finite exactly on
   `(-b⁻¹, b⁻¹)`;
+* `memLp_id_laplaceMeasure` — moments of every finite order are finite;
 * `mgf_id_laplaceMeasure`, `cgf_id_laplaceMeasure`, and `charFun_laplaceMeasure` — the three
   standard transforms;
 * `measurable_laplaceMeasure` — the family is measurable in its two parameters, so it can be used
@@ -97,7 +98,7 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Set
 
-open scoped ENNReal Nat
+open scoped ENNReal NNReal Nat
 
 namespace TauCeti
 
@@ -639,6 +640,15 @@ theorem integrableExpSet_id_laplaceMeasure (hb : 0 < b) (μ : ℝ) :
     integrableExpSet id (laplaceMeasure μ b) = Set.Ioo (-b⁻¹) b⁻¹ := by
   ext t
   simpa [integrableExpSet] using integrable_exp_mul_laplaceMeasure_iff hb μ t
+
+/-- The identity belongs to every finite `Lᵖ` under every Laplace law, including the zero measure
+at a nonpositive scale. -/
+theorem memLp_id_laplaceMeasure (μ b : ℝ) (p : ℝ≥0) : MemLp id p (laplaceMeasure μ b) := by
+  rcases le_or_gt b 0 with hb | hb
+  · simp [laplaceMeasure_of_nonpos hb]
+  refine memLp_of_mem_interior_integrableExpSet ?_ p
+  rw [integrableExpSet_id_laplaceMeasure hb, interior_Ioo]
+  simpa using hb
 
 /-- **The moment-generating function of a Laplace law** with location `μ` and positive scale `b`,
 on its exact finiteness domain. -/
