@@ -106,12 +106,12 @@ theorem toDoubleCo_naturality (F : StrictPseudofunctor B C) :
   simp only [comp_toPseudofunctor, co_toPseudofunctor]
   exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
-/-- Double unwrapping commutes with every strict 2-functor. -/
+/-- Double unwrapping commutes with every strict 2-functor. This is the square of
+`toDoubleCo_naturality` read through the two inverse laws. -/
 theorem fromDoubleCo_naturality (F : StrictPseudofunctor B C) :
-    F.co.co.comp (fromDoubleCo C) = (fromDoubleCo B).comp F := by
-  apply ext
-  simp only [comp_toPseudofunctor, co_toPseudofunctor]
-  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    F.co.co.comp (fromDoubleCo C) = (fromDoubleCo B).comp F :=
+  (section_comp_eq_comp_retraction (fromDoubleCo_comp_toDoubleCo B)
+    (toDoubleCo_comp_fromDoubleCo C) (toDoubleCo_naturality F)).symm
 
 variable (B)
 
@@ -122,11 +122,13 @@ theorem toDoubleCo_co : (toDoubleCo B).co = toDoubleCo (Co B) := by
   simp only [co_toPseudofunctor]
   exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
-/-- Reversing the unwrapping map agrees with unwrapping the 2-cell dual. -/
+/-- Reversing the unwrapping map agrees with unwrapping the 2-cell dual. Both are inverse to
+the same map by `toDoubleCo_co`, so this follows from the inverse laws. -/
 @[simp]
 theorem fromDoubleCo_co : (fromDoubleCo B).co = fromDoubleCo (Co B) := by
-  apply ext
-  simp only [co_toPseudofunctor]
-  exact PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  simpa only [comp_id, id_comp] using
+    section_comp_eq_comp_retraction (F := id (Co B)) (G := id (Co (Co (Co B))))
+      (by rw [← co_comp, fromDoubleCo_comp_toDoubleCo, co_id])
+      (toDoubleCo_comp_fromDoubleCo (Co B)) (by rw [id_comp, comp_id, toDoubleCo_co])
 
 end CategoryTheory.StrictPseudofunctor
