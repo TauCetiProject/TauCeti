@@ -15,11 +15,11 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 /-!
 # The trajectory section on the space of Sobolev paths
 
-Let `x` and `y` be points of a manifold `N` modelled on a normed space `E`, and let `X s` be a
-vector field on `N` depending on the time `s`, equal near `-∞` to a fixed field `X⁻` vanishing at
-`x` and near `+∞` to a fixed field `X⁺` vanishing at `y`. For instance, `X` can be a field
-independent of time with zeros `x` and `y`, such as minus the gradient of a function with critical
-points `x` and `y`. The **trajectory section** of `X` is
+Let `x` and `y` be points of a manifold `N` modelled on a finite-dimensional normed space `E`, and
+let `X s` be a vector field on `N` depending on the time `s`, equal near `-∞` to a fixed field `X⁻`
+vanishing at `x` and near `+∞` to a fixed field `X⁺` vanishing at `y`. For instance, `X` can be a
+field independent of time with zeros `x` and `y`, such as minus the gradient of a function with
+critical points `x` and `y`. The **trajectory section** of `X` is
 
 `β ↦ β' - X(β)`
 
@@ -33,19 +33,20 @@ and the section is
 `ξ ↦ ξ' - Y(·, ξ) ∈ Lᵖ(ℝ, E)`,
 
 where `Y` is the field `X` read in the tube (`TauCeti.pathTubeField`). This file defines this
-coordinate expression, `TauCeti.IsPathTube.trajectorySection`, and proves:
+coordinate expression, `TauCeti.IsPathTube.trajectorySection`, and proves, for `X` of class `C¹`:
 
 * its zeros in the domain of the chart are the paths `β` with `β' s = X s (β s)` for all `s`;
-* it is as regular as `X`, as a map on the manifold `P^{1,p}(x, y)`;
+* if `X` is `C^n`, `n ≥ 1`, then so is the section, as a map on the manifold `P^{1,p}(x, y)`;
 * in two tubes `Θ` and `Θ'` the expressions differ by the derivative `∂ᵥτ` in space of the change of
   coordinates `τ` from `Θ` to `Θ'`: if `F β` and `F' β` in `Lᵖ(ℝ, E)` are the values at `β` of the
   section read in `Θ` and in `Θ'`, and `ξ` gives `β` in the chart of `Θ`, then
   `F' β s = ∂ᵥτ (s, ξ s) (F β s)` for almost every `s`. This is the law by which the coordinate
   expressions of an `Lᵖ` vector field along a path change from one tube to another;
 * its derivative at `ξ₀` in the chart is the trajectory operator `η ↦ η' - ∂ᵥY(·, ξ₀) η`;
-* if `p = 2` and the linearizations `DX⁻(x)` and `DX⁺(y)` are hyperbolic, that is, have no purely
-  imaginary eigenvalue, this derivative is a Fredholm operator from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)`,
-  of index `dim Eᵘ(DX⁻(x)) - dim Eᵘ(DX⁺(y))`, with `Eᵘ` the unstable subspace.
+* if `p = 2`, `N` has no boundary, and the linearizations `DX⁻(x)` and `DX⁺(y)` are hyperbolic, that
+  is, have no purely imaginary eigenvalue, this derivative is a Fredholm operator from
+  `W^{1,2}(ℝ, E)` to `L²(ℝ, E)`, of index `dim Eᵘ(DX⁻(x)) - dim Eᵘ(DX⁺(y))`, with `Eᵘ` the unstable
+  subspace.
 
 The path `β` need not be a trajectory for the last two statements. For minus the gradient of a Morse
 function the index is the difference of the Morse indices of `x` and `y`.

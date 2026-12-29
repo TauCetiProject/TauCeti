@@ -125,6 +125,10 @@ theorem mfderiv_apply_fst (h : IsPathTube J x y Θ) {z : ℝ × E} (hz : z ∈ �
       (ContinuousLinearMap.fst ℝ ℝ E) := by
     refine (hasMFDerivAt_fst (I := 𝓘(ℝ, ℝ)) (I' := 𝓘(ℝ, E)) z).congr_of_eventuallyEq_abuse ?_
     filter_upwards [Θ.open_source.mem_nhds hz] with z' hz' using h.fst_apply hz'
+  -- Both derivatives are evaluated at `w`: the composite `fst ∘ dΘ` gives `(dΘ w).1`, and `fst`
+  -- gives `w.1`. In the composite `fst` is typed on the product of the tangent spaces of `ℝ` and
+  -- `N`, and `dΘ` on the tangent space of `ℝ × N`, which is this product only by definition. So
+  -- `ContinuousLinearMap.comp_apply` does not rewrite, and the evaluation is definitional.
   exact DFunLike.congr_fun (hasMFDerivAt_unique h₁ h₂) w
 
 /-- The time slice `w ↦ (Θ (s, w)).2` of a tube has an invertible derivative. -/

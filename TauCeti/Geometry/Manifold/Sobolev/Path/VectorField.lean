@@ -24,8 +24,9 @@ Let `X s` be a vector field on `N` depending on the time `s`. The **field in the
 Suppose that near `-∞` the field `X s` is a fixed field vanishing at `x`, and near `+∞` a fixed
 field vanishing at `y`; this holds for a field independent of time with zeros `x` and `y`. Then `Y`
 does not depend on the time near `±∞`, and vanishes at the origin there. At these times
-`Y (s, ·)` is the pullback of the field on `N` by the coordinates `θ_s` at `x` or at `y`, so its
-derivative at the origin is conjugate to the linearization of the field on `N` at this zero.
+`Y (s, ·)` is the pullback of the field on `N` by the coordinates `θ_s` at `x` or at `y`. So if the
+field is `C¹` and `N` has no boundary, the derivative of `Y (s, ·)` at the origin is conjugate to
+the linearization of the field on `N` at this zero.
 
 ## Main definitions
 
@@ -97,7 +98,7 @@ theorem mfderiv_apply_pathTubeField (h : IsPathTube J x y Θ) {z : ℝ × E} (hz
   rw [h₁, timeDependentSuspensionField_fst] at h₂
   rw [← h₁]
   congr 1
-  exact Prod.ext h₂ rfl
+  exact Prod.ext h₂ (pathTubeField_def Θ X z)
 
 /-- The field in a tube is determined by its image under the derivative of the tube. -/
 theorem pathTubeField_eq_of_mfderiv_apply_eq (h : IsPathTube J x y Θ) {z : ℝ × E}
@@ -179,6 +180,10 @@ theorem hasMFDerivAt_snd_apply_iff (h : IsPathTube J x y Θ) {ξ : ℝ → E}
       rw [← h.apply_mk ht, Θ.left_inv ht]
     have hξ' := (hd.differentiableAt.congr_of_eventuallyEq hfun).hasDerivAt
     -- Its derivative `w` satisfies `dΘ (1, w) = (1, X)`, which characterizes the field.
+    -- Both derivatives in `hasMFDerivAt_unique` are of the form `smulRight 1 c`, with value `1 • c`
+    -- at `1`. They are typed on tangent spaces of `ℝ` and `N`, so
+    -- `ContinuousLinearMap.smulRight_apply` does not rewrite. The evaluation to `1 • c` is
+    -- definitional, and `one_smul` removes the factor.
     have hw := (one_smul ℝ _).symm.trans ((DFunLike.congr_fun
       (hasMFDerivAt_unique (h.hasMFDerivAt_snd_apply hs hξ') hβ) (1 : ℝ)).trans (one_smul ℝ _))
     rwa [h.pathTubeField_eq_of_mfderiv_apply_eq hs (t := 1) (v := deriv ξ s)
@@ -205,6 +210,11 @@ private theorem apply_pathTubeField_of_hasMFDerivAt (h : IsPathTube J x y Θ) {s
     filter_upwards [Θ.open_source.mem_nhds hv, hs.prod_inl_nhds v] with ⟨t, w⟩ htw ht
       using ht w htw
   have key := DFunLike.congr_fun (hasMFDerivAt_unique h₂ h₁) (1, pathTubeField J Θ X (s, v))
+  -- Evaluated at `(1, Y (s, v))`, for the field `Y` in the tube, the composite `L ∘ snd` gives
+  -- `L (Y (s, v))`, and `snd ∘ dΘ` gives `(dΘ (1, Y (s, v))).2`. The factors are typed on tangent
+  -- spaces of `ℝ × E` and `ℝ × N`, which are products only by definition, so
+  -- `ContinuousLinearMap.comp_apply` and `ContinuousLinearMap.coe_snd'` do not rewrite `key`. Both
+  -- evaluations are definitional: the first in `Eq.trans key`, the second in the last line.
   refine Eq.trans key ?_
   have := congrArg Prod.snd (h.mfderiv_apply_pathTubeField (X := X) hv)
   rwa [timeDependentSuspensionField_snd, h.fst_apply hv] at this
