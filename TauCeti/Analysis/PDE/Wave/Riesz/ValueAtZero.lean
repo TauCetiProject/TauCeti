@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Wave.Riesz.Continuation
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Analysis.Calculus.Deriv.Support
 import TauCeti.Analysis.Calculus.Hadamard.CompactSupport
 import TauCeti.Analysis.Calculus.WeylFractionalIntegral.ComplexOrder
+import TauCeti.Analysis.MellinTransform.NormalizedContinuation
 import TauCeti.Analysis.PDE.Wave.Riesz.Laplace
 import TauCeti.Topology.Algebra.Support.Prod
 
@@ -52,12 +52,10 @@ the origin is a sum of such products, so `R(0)[φ] = φ(0) R(0)[ψ]` for any tes
 The constant is computed with `ψ(t, x) = f(t) χ(x)`, where `χ = 1` on the part of the future cone
 above the support of `f`. Integrating out space first, the slice integral
 `∫ R(α)(t, x) dx = t^{α-1}/Γ(α)` (`TauCeti.Minkowski.integral_rieszFunction_prodMk`) turns
-`∫ R(α) ψ` into the Weyl integral `I^α_- f(0) = Γ(α)⁻¹ ∫₀^∞ t^{α-1} f(t) dt`
-(`TauCeti.weylIntegral`). Integration by parts, `I^(α + k)_- f⁽ᵏ⁾ = (-1)ᵏ I^α_- f`
-(`TauCeti.weylIntegral_add_natCast_iterate_deriv`), gives
-`R(α)[f ⊗ χ] = (-1)ⁿ R(α + n)[f⁽ⁿ⁾ ⊗ χ]` on a half-plane and hence, by uniqueness of the
-continuation, at `α = 0`. At `α + n = n` the pairing is an integral again, and `n - 1` further
-integrations by parts reduce it to `I^1_- f'(0) = ∫₀^∞ f' = -f(0)`.
+`∫ R(α) ψ` into the Weyl integral `I^α_- f(0) = Γ(α)⁻¹ ∫₀^∞ t^{α-1} f(t) dt = M(f, α) / Γ(α)`
+(`TauCeti.weylIntegral`). This quotient has the entire continuation
+`TauCeti.normalizedMellinContinuation f`, whose value at `0` is `f(0)`, so by uniqueness of the
+continuation `R(0)[ψ] = f(0)`.
 
 ## References
 
@@ -164,44 +162,35 @@ private theorem rieszPairing_zero_mul {f : ℝ → ℂ} (hf : ContDiff ℝ ∞ f
     (hfc : HasCompactSupport f) {χ : E → ℂ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hχ1 : ∀ t ∈ tsupport f, ∀ x : E, ‖x‖ < t → χ x = 1) :
     rieszPairing volume 0 (fun p ↦ f p.1 * χ p.2) = f 0 := by
-  set n := finrank ℝ E
-  obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := Nat.exists_eq_add_one.2 Module.finrank_pos
-  -- The test functions `f⁽ᵏ⁾ ⊗ χ`, equal to `f⁽ᵏ⁾(t)` on the open future cone.
-  set φ : ℕ → ℝ × E → ℂ := fun k p ↦ deriv^[k] f p.1 * χ p.2
-  have hφ : ∀ k, ContDiff ℝ ∞ (φ k) := fun k ↦
-    ((hf.iterate_deriv k).comp contDiff_fst).mul (hχ.comp contDiff_snd)
-  have hφc : ∀ k, HasCompactSupport (φ k) := fun k ↦
-    hasCompactSupport_fst_mul_snd (hfc.iterate_deriv k) hχc
-  have hcone : ∀ k, ∀ p : ℝ × E, ‖p.2‖ < p.1 → φ k p = deriv^[k] f p.1 := fun k p hp ↦ by
+  have hφ : ContDiff ℝ ∞ fun p : ℝ × E ↦ f p.1 * χ p.2 :=
+    (hf.comp contDiff_fst).mul (hχ.comp contDiff_snd)
+  have hφc : HasCompactSupport fun p : ℝ × E ↦ f p.1 * χ p.2 :=
+    hasCompactSupport_fst_mul_snd hfc hχc
+  have hcone : ∀ p : ℝ × E, ‖p.2‖ < p.1 → f p.1 * χ p.2 = f p.1 := fun p hp ↦ by
     by_cases h : p.1 ∈ tsupport f
-    · simp [φ, hχ1 _ h _ hp]
-    · simp [φ, image_eq_zero_of_notMem_tsupport fun h' ↦ h (tsupport_iterate_deriv_subset k h')]
-  -- By `n`-fold integration by parts, `R(α)[f ⊗ χ] = (-1)ⁿ R(α + n)[f⁽ⁿ⁾ ⊗ χ]` for every `α`.
-  have hF := eq_rieszPairing_of_differentiable (μ := volume) (hφ 0) (hφc 0)
-    (F := fun α ↦ (-1) ^ n * rieszPairing volume (α + n) (φ n))
-    (((differentiable_rieszPairing (hφ n) (hφc n)).comp
-      (differentiable_id.add_const _)).const_mul _) ((n : ℝ) - 1) fun z hz ↦ by
-    have hz0 : 0 < z.re := by linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m), (by exact_mod_cast hm :
-      (n : ℝ) = m + 1)]
-    rw [rieszPairing_eq_integral (hφ n) (hφc n) (by simp; linarith),
-      integral_rieszFunction_mul_of_eq_on_cone (by simp; linarith) (hφ n).continuous (hφc n)
-        (hcone n), integral_rieszFunction_mul_of_eq_on_cone hz (hφ 0).continuous (hφc 0)
-        (hcone 0), weylIntegral_add_natCast_iterate_deriv hz0 (hf.of_le (by simp)) hfc,
-      smul_eq_mul, ← mul_assoc, ← mul_pow]
+    · simp [hχ1 _ h _ hp]
+    · simp [image_eq_zero_of_notMem_tsupport h]
+  -- The derivatives of `f` vanish near `+∞`, so `M(f, α) / Γ(α)` has the entire continuation
+  -- `L_f = TauCeti.normalizedMellinContinuation f`, with `L_f(0) = f(0)`.
+  have hdecay : IsSmoothExpDecay f := by
+    refine ⟨hf.contDiffOn, fun n ↦
+      ⟨1, one_pos, (Asymptotics.isBigO_zero _ _).congr' ?_ EventuallyEq.rfl⟩⟩
+    have h := hfc.iteratedFDeriv (𝕜 := ℝ) n
+    rw [hasCompactSupport_iff_eventuallyEq, coclosedCompact_eq_cocompact] at h
+    filter_upwards [h.filter_mono atTop_le_cocompact, eventually_ge_atTop 0] with t ht ht0
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Ici 0)
+      (hf.contDiffAt.of_le (mod_cast le_top)) ht0, iteratedDeriv_eq_iteratedFDeriv, ht]
     simp
-  -- At `α = 0` the right side is an integral again, and `m = n - 1` more integrations by parts
-  -- reduce it to `∫₀^∞ f' = -f(0)`.
-  have hweyl : weylIntegral n (deriv^[n] f) 0 = (-1) ^ m * -f 0 := by
-    rw [hm, Function.iterate_succ_apply, show ((m + 1 : ℕ) : ℂ) = 1 + m by push_cast; ring,
-      weylIntegral_add_natCast_iterate_deriv (by simp) ((contDiff_infty_iff_deriv.1 hf).2.of_le
-        (by simp)) hfc.deriv, weylIntegral_one, hfc.integral_Ioi_deriv_eq (hf.of_le (by simp)),
-      smul_eq_mul]
-  have hφ0 : (fun p : ℝ × E ↦ f p.1 * χ p.2) = φ 0 := rfl
-  have hsq : (-1 : ℂ) ^ m * (-1) ^ m = 1 := by rw [← mul_pow]; simp
-  rw [hφ0, ← congrFun hF 0, zero_add, rieszPairing_eq_integral (hφ n) (hφc n) (by simp [n]),
-    integral_rieszFunction_mul_of_eq_on_cone (by simp [n]) (hφ n).continuous (hφc n) (hcone n),
-    hweyl, hm]
-  linear_combination f 0 * hsq
+  -- On `Re α > n - 1`, `R(α)[f ⊗ χ] = I^α_- f(0) = M(f, α) / Γ(α)`, so `L_f` is the continuation.
+  have hF := eq_rieszPairing_of_differentiable (μ := volume) hφ hφc
+    hdecay.differentiable_normalizedMellinContinuation ((finrank ℝ E : ℝ) - 1) fun z hz ↦ by
+    have hz0 : 0 < z.re := by
+      linarith [(by exact_mod_cast Module.finrank_pos : (1 : ℝ) ≤ finrank ℝ E)]
+    rw [integral_rieszFunction_mul_of_eq_on_cone hz hφ.continuous hφc hcone, weylIntegral_def,
+      hdecay.normalizedMellinContinuation_eq_mellin_div hz0]
+    simp [mellin, div_eq_inv_mul]
+  rw [← congrFun hF 0]
+  simpa using hdecay.normalizedMellinContinuation_neg_nat 0
 
 /-- **The Riesz distribution at zero is the Dirac measure**: `R(0) = δ₀`, that is, `R(0)[φ] = φ(0)`
 for every smooth compactly supported `φ` on Minkowski space `ℝ × E`, with Lebesgue measure on
