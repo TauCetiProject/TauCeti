@@ -7,16 +7,15 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.DoubleDual
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Duality
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-import TauCeti.LinearAlgebra.Matrix.TensorProduct
 
 /-!
 # The matrix of the double dual under a gauge
 
 Let `P` be a system of F-symbols for which `a ↦ ā` gives duals (`TauCeti.FSymbols.IsDuality`), and
 let `g` be a normalized gauge. It rescales the basis vector of the one-dimensional space
-`S ā ⊗ S a ⟶ S u` by a unit `x_a`, and so the one of `S a ⊗ S ā ⟶ S u` by `y_a = x_ā`. This file
-computes the matrices of the rotation and of the double dual for `g • P`:
+`S ā ⊗ S a ⟶ S u` by a unit `x_a` (`TauCeti.FSymbols.IsDuality.gaugeScalar`), and so the one of
+`S a ⊗ S ā ⟶ S u` by `y_a = x_ā`. This file computes the matrices of the rotation and of the double
+dual for `g • P`:
 
 * `Ρ^{abc}` becomes `(y_c / y_a) • g^{ab}_c * Ρ^{abc} * (g^{bc'}_{a'})⁻¹`, where `a'` and `c'` are
   the duals of `a` and `c`;
@@ -24,10 +23,6 @@ computes the matrices of the rotation and of the double dual for `g • P`:
 
 If `g^{ab}_c` commutes with `D^{ab}_c`, for example if `g` changes only the basis vectors of the
 spaces `S ā ⊗ S a ⟶ S u` or if `N_{ab}^c ≤ 1`, then `D^{ab}_c` is only multiplied by the scalar.
-
-## Main definitions
-
-* `TauCeti.FSymbols.IsDuality.gaugeScalar`: the homomorphism `g ↦ x_a`.
 
 ## Main results
 
@@ -110,40 +105,6 @@ namespace FSymbols.IsDuality
 
 variable {P : FSymbols R N} {bar : ι → ι} (h : P.IsDuality bar) (g : N.gaugeGroup R)
 
-/-- The unit `x_a` by which a normalized gauge rescales the basis vector of `S ā ⊗ S a ⟶ S u`, as a
-homomorphism from the group of gauges. Its value at `ā` is the unit `y_a` for `S a ⊗ S ā ⟶ S u`. -/
-def gaugeScalar (a : ι) : N.gaugeGroup R →* Rˣ where
-  -- The gauge on `S ā ⊗ S a ⟶ S u` is an invertible `1 × 1` matrix.
-  toFun g := Units.map (Matrix.finOneAlgEquiv R R).symm.toMonoidHom
-    ((finCongr (h.N_bar_self_unit a)).reindexGL R (g.val (bar a) a N.unit))
-  map_one' := by simp only [Subgroup.coe_one, Pi.one_apply, map_one]
-  map_mul' g g' := by simp only [Subgroup.coe_mul, Pi.mul_apply, map_mul]
-
-/-- The defining property of `TauCeti.FSymbols.IsDuality.gaugeScalar`. The label `a'` is `bar a`; it
-is a variable, so that the lemma also applies to `bar a` and its dual `a`. -/
-theorem gauge_val_apply {a a' : ι} (ha : bar a = a') (i j : Fin (N.N a' a N.unit)) :
-    (g.val a' a N.unit).val i j = h.gaugeScalar a g := by
-  subst ha
-  have := Fin.subsingleton_iff_le_one.2 (h.N_bar_self_unit a).le
-  rw [Subsingleton.elim i ((finCongr (h.N_bar_self_unit a)).symm 0),
-    Subsingleton.elim j ((finCongr (h.N_bar_self_unit a)).symm 0)]
-  simp [gaugeScalar]
-
-/-- The entry of the inverse gauge on `S ā ⊗ S a ⟶ S u` is the inverse of
-`TauCeti.FSymbols.IsDuality.gaugeScalar`. -/
-theorem gauge_inv_apply {a a' : ι} (ha : bar a = a') (i j : Fin (N.N a' a N.unit)) :
-    (g.val a' a N.unit).inv i j = ↑(h.gaugeScalar a g)⁻¹ := by
-  rw [← map_inv, ← h.gauge_val_apply g⁻¹ ha i j, Subgroup.coe_inv, Pi.inv_apply, Pi.inv_apply,
-    Pi.inv_apply, Units.inv_eq_val_inv]
-
-/-- A normalized gauge does not rescale the basis vector of `S u ⊗ S u ⟶ S u`. -/
-@[simp]
-theorem gaugeScalar_unit : h.gaugeScalar N.unit = 1 := by
-  refine MonoidHom.ext fun g ↦ Units.ext ?_
-  rw [← h.gauge_val_apply g h.bar_unit (N.unitLeft N.unit) (N.unitLeft N.unit),
-    FusionRules.gaugeGroup.unit_left, Units.val_one, Matrix.one_apply_eq, one_apply,
-    Units.val_one]
-
 /-- **The matrix `Ρ^{abc}` under a gauge.** It becomes
 `(y_c / y_a) • g^{ab}_c * Ρ^{abc} * (g^{bc'}_{a'})⁻¹`, where `a'` and `c'` are the duals of `a` and
 `c`, and `y_a` and `y_c` are the values of `gaugeScalar` at `a'` and `c'`. -/
@@ -153,16 +114,12 @@ theorem rotation_smul {a a' c c' : ι} (ha : bar a = a') (hc : bar c = c') (b : 
   subst ha hc
   let i₀ : Fin (N.N (bar a) a N.unit) := ⟨0, h.N_bar_self_unit_pos rfl⟩
   let k₀ : Fin (N.N c (bar c) N.unit) := ⟨0, h.N_self_bar_unit_pos rfl⟩
-  have hs : (h.smul g).scalar (bar a) =
-      h.gaugeScalar (bar a) g * h.scalar (bar a) * (h.gaugeScalar a g)⁻¹ := Units.ext <| by
-    rw [h.scalar_smul g (bar a) ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩,
-      h.gauge_val_apply g rfl, h.gauge_inv_apply g (h.involutive (bar a)), h.involutive a,
-      Units.val_mul, Units.val_mul]
   rw [(h.smul g).rotation_eq_smul rfl rfl b i₀ k₀, h.rotation_eq_smul rfl rfl b i₀ k₀,
     FusionRules.gaugeGroup.smul_fSymbols_toPreFSymbols,
     FusionRules.gaugeGroup.smul_rotation g _ _ _ _ _ _ (h.N_bar_self_unit a).le
       (h.N_self_bar_unit c).le,
-    h.gauge_inv_apply g rfl, h.gauge_val_apply g (h.involutive c), hs]
+    h.gauge_inv_apply g rfl, h.gauge_val_apply g (h.involutive c),
+    h.scalar_smul_eq_gaugeScalar g (bar a), h.involutive a]
   simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, ← Units.val_mul]
   congr 2
   rw [mul_inv, mul_inv, inv_inv]
@@ -182,15 +139,11 @@ theorem doubleDual_smul (a b c : ι) :
   have hg (a b c : ι) (m : Type) [Fintype m] (A : Matrix (Fin (N.N a b c)) m R) :
       (g.val a b c).inv * ((g.val a b c).val * A) = A := by
     rw [← Matrix.mul_assoc, Units.inv_val, Matrix.one_mul]
-  have hs (a : ι) : (h.smul g).scalar a =
-      h.gaugeScalar a g * h.scalar a * (h.gaugeScalar (bar a) g)⁻¹ := Units.ext <| by
-    rw [h.scalar_smul g a ⟨0, h.N_bar_self_unit_pos rfl⟩ ⟨0, h.N_self_bar_unit_pos rfl⟩,
-      h.gauge_val_apply g rfl, h.gauge_inv_apply g (h.involutive a), Units.val_mul, Units.val_mul]
   simp only [doubleDual_eq, h.rotation_smul g, Matrix.mul_smul, Matrix.smul_mul, smul_smul,
     Matrix.mul_assoc, hg, ← Units.val_mul]
   congr 2
-  simp only [hs, h.involutive _, ← div_eq_mul_inv, div_div, div_mul_eq_mul_div,
-    mul_div_assoc', div_div_eq_mul_div, div_eq_div_iff_mul_eq_mul]
+  simp only [h.scalar_smul_eq_gaugeScalar g, h.involutive _, ← div_eq_mul_inv, div_div,
+    div_mul_eq_mul_div, mul_div_assoc', div_div_eq_mul_div, div_eq_div_iff_mul_eq_mul]
   ac_rfl
 
 /-- If `g^{ab}_c` commutes with `D^{ab}_c`, for example if `g^{ab}_c = 1`, then `D^{ab}_c` is
